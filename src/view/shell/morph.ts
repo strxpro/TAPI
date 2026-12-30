@@ -55,6 +55,8 @@ function ghostOf(element: HTMLElement, box: Box): HTMLElement {
   }
   const looks = getComputedStyle(element);
   for (const name of INHERITED) ghost.style[name] = looks[name];
+  // Tones like `tint` are mixed from the colours of the block around, and the copy has left it.
+  for (const name of ['--of', '--oi']) ghost.style.setProperty(name, looks.getPropertyValue(name));
   Object.assign(ghost.style, {
     position: 'absolute', inset: 'auto', left: '0', top: '0', margin: '0', width: `${box.w}px`, height: `${box.h}px`,
     minWidth: '0', maxWidth: 'none', minHeight: '0', maxHeight: 'none', transformOrigin: '0 0', transition: 'none', animation: 'none', visibility: 'visible', opacity: '1',
@@ -69,9 +71,12 @@ class Shared {
   readonly #nearCorner: number;
   readonly #near: HTMLElement;
   readonly #photo: boolean;
+  /** The photo of the screen has not come yet: the one from the block stands for it all the way. */
+  readonly #waiting: boolean;
 
   constructor(host: HTMLElement, private readonly target: HTMLElement, source: HTMLElement, private readonly from: Box, private readonly to: Box, photo: boolean) {
     this.#photo = photo;
+    this.#waiting = photo && !target.querySelector('img[data-shown]') && source.querySelector('img[data-shown]') !== null;
     this.#nearCorner = cornerOf(source, from);
     this.#farCorner = cornerOf(target, to);
     this.#near = ghostOf(source, from);
@@ -93,6 +98,10 @@ class Shared {
     this.#place(this.#near, from, at, this.#nearCorner, q);
     this.#place(this.#far, to, at, this.#farCorner, q);
     // The same shape in the same colour: the new one covers the old one before the old one goes.
+    if (this.#waiting) {
+      this.#far.style.opacity = '0';
+      return;
+    }
     this.#far.style.opacity = String(this.#photo ? smooth(q, 0, 0.1) : smooth(q, 0.04, 0.3));
     this.#near.style.opacity = String(1 - smooth(q, 0.3, 0.5));
   }
