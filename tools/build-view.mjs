@@ -30,7 +30,7 @@ const TARGET = ['safari16.4', 'chrome100'];
 const args = process.argv.slice(2);
 const has = (flag) => args.includes(flag);
 const valueOf = (flag) => args.find((a) => a.startsWith(`${flag}=`))?.slice(flag.length + 1);
-const OUT = resolve(ROOT, valueOf('--out') ?? 'assets/app.html');
+const OUT = resolve(ROOT, valueOf('--out') || 'assets/app.html');
 const ENTRY = resolve(ROOT, valueOf('--entry') ?? 'src/view/main.tsx');
 const DEV = has('--dev');
 
@@ -325,8 +325,8 @@ function isStale() {
   const built = statSync(OUT).mtimeMs;
   const outside = ['package-lock.json', 'tools/build-view.mjs', '.env', '.env.local', 'assets/sounds', 'assets/stojak.glb'];
   const sources = [
-    VIEW,
-    ...readdirSync(VIEW, { recursive: true }).map((f) => join(VIEW, f)),
+    // The view speaks the bridge's language, so its protocol is a source too.
+    ...[VIEW, join(ROOT, 'src/bridge')].flatMap((dir) => [dir, ...readdirSync(dir, { recursive: true }).map((f) => join(dir, f))]),
     ...outside.map((f) => join(ROOT, f)).filter(existsSync),
   ];
   return sources.some((f) => statSync(f).mtimeMs > built);

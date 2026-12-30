@@ -2,7 +2,13 @@
 
 Stukasz telefonem w stojak w lokalu i od razu masz jego kartę, ofertę i punkty, a mapa miasta odsłania się z każdą wizytą. Jedna aplikacja dla gości, lokali i właściciela TAPI.
 
-## Uruchom na telefonie
+## Otwórz na telefonie bez komputera
+
+Zainstaluj **Expo Go**, wejdź na telefonie na https://tapi-expo.vercel.app i stuknij „Otwórz na iPhonie”. To wersja pokazowa: dane są przykładowe i zostają w telefonie.
+
+Nową wersję pakuje `node tools/expo-go.mjs https://tapi-expo.vercel.app`. Folder `dist-expo-go` wgraj na ten adres (`npx vercel deploy dist-expo-go --prod`).
+
+## Uruchom z komputera
 
 Potrzebujesz komputera z [Node.js](https://nodejs.org) 22.13 lub nowszym i aplikacji **Expo Go** na telefonie (App Store albo Google Play).
 
@@ -30,6 +36,8 @@ npm run demo
 ```
 
 Otwórz http://localhost:4321. Widok składa się sam po każdej zmianie, wystarczy odświeżyć stronę.
+
+Ta sama aplikacja jako strona do wgrania na dowolny serwer: `node tools/preview.mjs` (folder `dist-pokaz`).
 
 ## Zbuduj aplikację
 
