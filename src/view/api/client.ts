@@ -235,6 +235,10 @@ export class DataClient {
   get online(): boolean {
     return this.#online;
   }
+  /** False while the app is in the background: nothing asks by itself. */
+  get active(): boolean {
+    return this.#active;
+  }
 
   #switch(person: Id | null): void {
     const before = this.#person;
@@ -702,6 +706,7 @@ export class DataClient {
         entry.timer = undefined;
       }
     }
+    this.#changed();
   }
 
   /** The phone says the network is back, or gone. It only knows about the cable, so "back" means: try. */

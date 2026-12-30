@@ -42,6 +42,8 @@ export const NOTE = {
   /** A sign-in code on its way: the person may leave for the mail app and the system may kill the view. */
   code: 'api.code',
   snapshot: 'api.snapshot',
+  /** Messages nobody has confirmed yet and half-written ones, of the person who is signed in. Gone with the sign-out. */
+  outbox: 'api.outbox',
 } as const;
 
 export function readNote(notes: Notes, key: string): unknown {

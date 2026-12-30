@@ -1230,7 +1230,7 @@ export interface TalkSync {
   older: string | null;
   /** The conversation, when anything in it changed since `since` (people, name, colour, pin, my switches), otherwise `null`. */
   talk: Talk | null;
-  /** How far the others have read, always all of them. Empty when I or they switched receipts off. */
+  /** How far the others have read: always everybody who shows it. Empty when I switched my receipts off. */
   reads: { personId: Id; no: number }[];
   /** How far I have read, on any phone, before this call. */
   readTo: number;
