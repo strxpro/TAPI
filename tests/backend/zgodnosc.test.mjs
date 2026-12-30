@@ -21,13 +21,15 @@ const DATABASE = process.env.TAPI_DB ?? 'tapi_zgodnosc';
 
 const ready = await hasPostgres();
 
-const RANDOM = '\\.codes\\[0\\]: |\\.document: ';
+const RANDOM = '\\.codes\\[0\\]: |\\.document: |\\.content\\.file: ';
+const NUMBERS = '"Będzie o |talks\\..*(\\.no|\\.readTo): \\d+ ↔ \\d+$';
 /**
  * Where the two may say something else, and why it does no harm: Ania is the admin of the demo from the first second;
  * two entries of one tap have the same moment; the live client always sends a key; the live `last seen` waits for
- * `session.get`; the export tells the same story in the words of its own tables.
+ * `session.get`; the export tells the same story in the words of its own tables; messages are numbered through all
+ * conversations in the database and inside each one in the demo; „Będzie o…” carries the minute of its run.
  */
-const HARMLESS = new RegExp(`${RANDOM}|Ania profile\\.acceptTerms |"(first_)?visit" ↔ "(first_)?visit"|\\.key: null ↔|\\.lastSeenAt: |account\\.export \\.data\\.(messages\\[\\d\\]\\.content\\.venueId|venues|reports\\[0\\]\\.email|phones|consents|applications): `);
+const HARMLESS = new RegExp(`${RANDOM}|Ania profile\\.acceptTerms |"(first_)?visit" ↔ "(first_)?visit"|\\.key: null ↔|\\.lastSeenAt: |account\\.export \\.data\\.(rooms\\[\\d+\\]\\.room|messages\\[\\d+\\]\\.(room|content\\..*)|venues|reports\\[0\\]\\.email|phones|consents|applications|reactions|pollVotes): |${NUMBERS}`);
 /** The moments when days get mixed up: just before and after midnight, before the tapping day turns at 5:00, both clock changes. */
 const MOMENTS = process.env.TAPI_CLOCKS === 'all'
   ? ['2026-12-31T22:50:00Z', '2027-01-04T23:30:00Z', '2027-02-01T03:55:00Z', '2027-03-28T00:30:00Z', '2027-03-28T01:10:00Z', '2027-10-31T00:20:00Z', '2027-10-31T01:20:00Z']
@@ -121,7 +123,7 @@ describe('demo and live agree', { skip: ready ? false : 'no PostgreSQL to test o
     assert.deepEqual(lost.broken, []);
     assert.deepEqual(apart(live, lost), []);
     // Two things may differ: the log says twice that contact details were shown twice, and news of a decision waits for "undo".
-    const fair = new RegExp(`admin\\.audit\\.list |inbox\\.list \\.items: |\\.history: |\\.unread: |\\.inbox: |${RANDOM}`);
+    const fair = new RegExp(`admin\\.audit\\.list |inbox\\.list \\.items: |\\.history: |\\.unread: |\\.inbox: |${NUMBERS}|${RANDOM}`);
     const wrong = lost.steps.flatMap((one, i) => ('value' in one && 'value' in live.steps[i] ? differences(plain(live.steps[i].value), plain(one.value)).map((what) => `${name(one, i)} ${what}`) : []));
     assert.deepEqual(wrong.filter((what) => !fair.test(what)), []);
   });

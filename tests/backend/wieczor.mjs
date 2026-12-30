@@ -4,6 +4,7 @@ import { METHODS, isApiError } from '../../src/view/api/contract.ts';
 import { BUILDING as WITHOUT_DEMO } from '../../src/view/api/demo/building.ts';
 import { LIMITS, TERMS } from '../../src/view/config/business.ts';
 import { ALWAYS, APPLY, NONE, PIN, address, dateIn, inDays, l10n, workDay } from './swiaty.mjs';
+import { blockedTalk, crewTalk, eveningTalk, pairTalk } from './wieczor-rozmowy.mjs';
 
 const OFFER = {
   title: l10n('Ciastko do kawy'), terms: l10n('Jedno na osobę'), reward: { type: 'gift' }, cost: 50, stock: 20, perGuest: 1,
@@ -60,6 +61,7 @@ export async function scenario(world) {
   };
   const part = async (name, work) => {
     chapter = name;
+    await world.rest();
     await work().catch((error) => broken.push(error.message));
   };
 
@@ -498,10 +500,19 @@ export async function scenario(world) {
     await no('Celina', 'rooms.removeMember', { roomId, personId: world.ids.Darek });
     await ask('Bartek', 'rooms.removeMember', { roomId, personId: world.ids.Darek });
     await no('Darek', 'rooms.messages', { roomId });
+    await eveningTalk({ ask, no, world }, { roomId });
+    await ask('Celina', 'rooms.messages', { roomId });
     await ask('Bartek', 'rooms.leave', { roomId });
     await ask('Celina', 'rooms.get', { roomId });
+  });
+
+  await part('we dwoje', async () => {
+    const { items: [plan] } = await ask('Bartek', 'plans.mine', {});
+    await pairTalk({ ask, no, world }, { v, planId: plan.id });
     await ask('Bartek', 'plans.remove', { planId: plan.id });
   });
+  await part('ekipa', () => crewTalk({ ask, no, world }, { v }));
+  await part('blokada w rozmowie', () => blockedTalk({ ask, no, world }));
 
   await part('wyniki lokalu', async () => {
     await ask('Darek', 'biz.today.get', { venueId: v });

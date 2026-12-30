@@ -66,8 +66,11 @@ update public.feature_flags set is_on = true where key in ('menu_scan', 'room_ph
 /* ─── kubły ─── */
 select pg_temp.is('publiczny jest publiczny', (select public from storage.buckets where id = 'public'), true);
 select pg_temp.is('prywatny jest prywatny', (select public from storage.buckets where id = 'private'), false);
-select pg_temp.is('rozmiar jak w business.ts', (select count(*) from storage.buckets where file_size_limit = private.cfg_int('limits', 'photoBytes')), 2::bigint);
-select pg_temp.is('tylko zdjęcia', (select count(*) from storage.buckets where allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp']), 2::bigint);
+select pg_temp.is('rozmiar jak w business.ts', (select jsonb_object_agg(id, file_size_limit) from storage.buckets),
+  jsonb_build_object('public', private.cfg_int('limits', 'photoBytes'), 'private', greatest(private.cfg_int('limits', 'photoBytes'), private.cfg_int('talk', 'voiceBytes'))));
+select pg_temp.is('publiczny: tylko zdjęcia', (select allowed_mime_types from storage.buckets where id = 'public'), array['image/jpeg', 'image/png', 'image/webp']);
+select pg_temp.is('prywatny: także głosówki', (select allowed_mime_types @> array['image/jpeg', 'image/png', 'image/webp', 'audio/mp4', 'audio/webm'] and not 'image/svg+xml' = any (allowed_mime_types)
+  and not 'text/html' = any (allowed_mime_types) from storage.buckets where id = 'private'), true);
 
 /* ─── dodawanie ─── */
 \set u '00000000-0000-4000-8000-0000000000'

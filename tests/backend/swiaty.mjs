@@ -12,7 +12,7 @@ import { seed } from '../../src/view/api/demo/seed/index.ts';
 import { createLive } from '../../src/view/api/live.ts';
 import { LiveAuth } from '../../src/view/api/session.ts';
 import { memoryNotes, memoryVault } from '../../src/view/api/storage.ts';
-import { TERMS } from '../../src/view/config/business.ts';
+import { TALK, TERMS } from '../../src/view/config/business.ts';
 import { prepareDatabase } from './shim.mjs';
 
 export const MIGRATIONS = globSync(process.env.TAPI_MIGRATIONS ?? 'supabase/migrations/*.sql').sort();
@@ -103,6 +103,10 @@ export const GUEST_TERMS = TERMS.guest;
 export const APPLY = { termsVersion: TERMS.biz, phone: '+48 600 100 200', message: 'Prowadzę ten lokal.' };
 /* ════════════════════════════════════════════════════════ two engines, one shape ═══ */
 
+/** The beginning of an m4a: what a file says about itself is not enough, the client reads the first bytes. */
+const M4A = new Uint8Array([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, 0x4d, 0x34, 0x41, 0x20, 0, 0, 0, 0]);
+const WAVE = Array.from({ length: TALK.waveBars }, (_, i) => (i * 7) % 101);
+
 export const address = (name) => `${name.toLowerCase()}@zgodnosc.test`;
 
 /** `empty`: a city without the sample venues, like a fresh database. */
@@ -132,8 +136,12 @@ export async function demoWorld({ empty = false } = {}) {
       return api;
     },
     async makeAdmin() {},
+    async rest() {},
     async photo(name, purpose) {
       return (await this.phone(name)).media.upload(new Blob(['x'], { type: 'image/jpeg' }), purpose);
+    },
+    async voice(name, seconds) {
+      return (await this.phone(name)).media.uploadVoice(new Blob([M4A], { type: 'audio/mp4' }), { seconds, wave: WAVE });
     },
   };
 }
@@ -171,19 +179,26 @@ export async function liveWorld(shim, { probing = true, fetch: ask = fetch } = {
       }
       return createLive({ ...project, auth, fetch: ask });
     },
+    /** An hour later: a person needs an evening for what the scenario does in a second. */
+    async rest() {
+      await shim.sql("delete from public.rate_counters where bucket in ('writes', 'codes')");
+    },
     async makeAdmin(name) {
       await shim.sql('insert into public.app_admins (user_id) values ($1) on conflict do nothing', [ids[name]]);
     },
     /** There is no canvas here to draw the picture again, so the file goes in the way storage-js would send it. */
     async photo(name, purpose) {
       const { auth } = await this.phone(name);
-      const bucket = ['room', 'document', 'menu_scan'].includes(purpose) ? 'private' : 'public';
+      const bucket = ['room', 'document', 'menu_scan', 'talk', 'talk_picture'].includes(purpose) ? 'private' : 'public';
       const path = `${purpose}/${crypto.randomUUID()}.jpg`;
       const answer = await fetch(`${shim.url}/storage/v1/object/${bucket}/${path}`, {
         method: 'POST', body: 'x', headers: { authorization: `Bearer ${await auth.token()}`, 'content-type': 'image/jpeg' },
       });
       assert.equal(answer.status, 200, await answer.text());
       return { ref: `${bucket}/${path}`, width: 800, height: 1_000, color: '#445566', focal: { x: 0.5, y: 0.5 } };
+    },
+    async voice(name, seconds) {
+      return (await this.phone(name)).media.uploadVoice(new Blob([M4A], { type: 'audio/mp4' }), { seconds, wave: WAVE });
     },
   };
 }
@@ -252,10 +267,12 @@ const refusalOf = ({ code, details }) => ({
 });
 /** Values worth a look when they differ; ids, codes, moments and file names replaced by a word. */
 export function plain(value, key = '') {
+  // The two of a pair have no order: there is no owner, and both came in at the same moment.
+  if (value?.kind === 'pair' && value.people) value = { ...value, people: value.people.toSorted((a, b) => a.name.localeCompare(b.name)) };
   if (Array.isArray(value)) return value.map((one) => plain(one, key));
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, one]) => [k, plain(one, k)]));
   if (typeof value !== 'string') return value;
-  if (/id$|ids$|^(ref|avatar|token|code|slug|cursor|key|shareCode|cell|voters)$/i.test(key) || /^\d{4}-\d\d-\d\d(T|$)|^\d\d:\d\d$/.test(value)) return typeof value;
+  if (/id$|ids$|^(ref|avatar|token|code|slug|cursor|key|shareCode|cell|voters|winner)$/i.test(key) || /^\d{4}-\d\d-\d\d(T|$)|^\d\d:\d\d$/.test(value)) return typeof value;
   return value;
 }
 export function differences(a, b, path = '') {

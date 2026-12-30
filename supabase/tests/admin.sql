@@ -170,12 +170,13 @@ select pg_temp.yes('odblokowana, stolik wraca, lokal o niczym nie wie', (select 
 select pg_temp.call(:A, 'admin.queue.decide', jsonb_build_object('itemId', :'r2', 'approve', false, 'reason', 'other', 'text', 'Nie.'));
 
 /* Decyzja i „Cofnij” dla każdego rodzaju sprawy: po cofnięciu baza ma być dokładnie taka jak przed decyzją. */
+-- `change_no` rośnie przy każdej zmianie, także przy cofnięciu: po nim telefony poznają, że wiadomość wróciła.
 create function pg_temp.state() returns jsonb language plpgsql as $$
 declare t text; one jsonb; r jsonb := '{}';
 begin
   foreach t in array array['venues', 'venue_applications', 'venue_members', 'report_cases', 'offers', 'events', 'stories', 'reviews', 'room_messages', 'room_photos', 'profiles', 'bookings', 'plan_periods',
       'stand_orders', 'stands', 'billing_requests', 'notifications', 'push_outbox', 'queue_items'] loop
-    execute format('select coalesce(jsonb_agg(to_jsonb(x) - ''last_seen_at'' - ''undone_at'' order by to_jsonb(x)::text), ''[]'') from public.%I x', t) into one;
+    execute format('select coalesce(jsonb_agg(to_jsonb(x) - ''last_seen_at'' - ''undone_at'' - ''change_no'' order by to_jsonb(x)::text), ''[]'') from public.%I x', t) into one;
     r := r || jsonb_build_object(t, one);
   end loop;
   return r;
@@ -471,7 +472,7 @@ select pg_temp.yes('osoba zniknęła, wynik lokalu został', not exists (select 
 set role service_role;
 select public.edge_push_take('{"limit":500}') as m \gset
 reset role;
-select pg_temp.yes('dzwonki tylko do tych, co są', jsonb_array_length(:'m'::jsonb -> 'messages') > 0 and pg_temp.keys(:'m'::jsonb #> '{messages,0}', 'id notificationId token topic title body link badge consent quiet expiresAt attempt')
+select pg_temp.yes('dzwonki tylko do tych, co są', jsonb_array_length(:'m'::jsonb -> 'messages') > 0 and pg_temp.keys(:'m'::jsonb #> '{messages,0}', 'id notificationId token topic title body link badge consent quiet expiresAt attempt silent')
   and not exists (select 1 from jsonb_array_elements(:'m'::jsonb -> 'messages') x where x ->> 'token' <> 'ExponentPushToken[wlasciciel01]'));
 select pg_temp.yes('drugi raz nic', public.edge_push_take('{}') = '{"messages":[]}');
 select public.edge_push_report(jsonb_build_object('results', (select jsonb_agg(jsonb_build_object('id', x ->> 'id', 'outcome', 'sent', 'ticket', 't-1')) from jsonb_array_elements(:'m'::jsonb -> 'messages') x)));

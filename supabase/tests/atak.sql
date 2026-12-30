@@ -48,9 +48,10 @@ end $$;
 \set adm '''a1000000-0000-4000-8000-000000000006'''
 \set zly '''a1000000-0000-4000-8000-000000000007'''
 \set byly '''a1000000-0000-4000-8000-000000000008'''
+\set ewa '''a1000000-0000-4000-8000-000000000009'''
 
 insert into auth.users (id, email) select ('a1000000-0000-4000-8000-00000000000' || n)::uuid, x || '@tapi.test'
-  from unnest(array['ola', 'jan', 'szef', 'obsluga', 'obcy', 'adm', 'zly', 'byly']) with ordinality u(x, n);
+  from unnest(array['ola', 'jan', 'szef', 'obsluga', 'obcy', 'adm', 'zly', 'byly', 'ewa']) with ordinality u(x, n);
 insert into public.profiles (id, email) select u.id, u.email from auth.users u on conflict (id) do nothing;
 update public.profiles p set name = initcap(split_part(u.email, '@', 1)), email = u.email, phone = '+48 600 700 80' || right(u.id::text, 1),
     terms_version = private.cfg_text('terms', 'guest'), biz_terms_version = private.cfg_text('terms', 'biz') from auth.users u where u.id = p.id;
@@ -99,7 +100,7 @@ select pg_temp.yes('w public nikt niczego nie utworzy', not has_schema_privilege
 -- Wszystko, co telefon może zawołać. Lista pisana ręcznie: nowa otwarta funkcja ma tu boleć.
 select pg_temp.yes('anonim woła tylko: ' || (select string_agg(p.proname, ' ' order by p.proname) from pg_proc p where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and has_function_privilege('anon', p.oid, 'execute')),
   (select string_agg(p.proname, ' ' order by p.proname) from pg_proc p where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and has_function_privilege('anon', p.oid, 'execute')) =
-  'api_bookings_slots api_coupons_list api_events_get api_events_list api_invites_preview api_plans_fit api_plans_generate api_plans_get api_plans_swaps api_reports_create api_reviews_list api_session_get api_stories_list api_stories_seen api_tap_preview api_venues_get api_venues_list api_venues_menu api_venues_pins api_venues_surprise');
+  'api_bookings_slots api_coupons_list api_events_get api_events_list api_invites_preview api_plans_fit api_plans_generate api_plans_get api_plans_swaps api_reports_create api_reviews_list api_session_get api_stories_list api_stories_seen api_talks_preview api_tap_preview api_venues_get api_venues_list api_venues_menu api_venues_pins api_venues_surprise');
 select pg_temp.yes('poza api_* zalogowany woła tylko te trzy', (select string_agg(p.proname, ' ' order by p.proname) from pg_proc p
    where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and p.proname not like 'api\_%' and has_function_privilege('authenticated', p.oid, 'execute'))
   = 'edge_menu_scan_begin may_open_file may_upload');
@@ -175,6 +176,19 @@ begin
 end $$;
 
 -- To samo głębiej: dobre żądanie i w nim po kolei każde pole, także zagnieżdżone, zamienione na śmieć.
+-- Rozmowy Oli i Ewy: we dwoje i ekipa, a w ekipie po jednej wiadomości, na której da się coś zrobić.
+insert into public.friends (a, b) values (:ola, :ewa);
+insert into public.rooms (id, kind, code, name, theme, pair_a, pair_b) values ('d0000000-0000-4000-8000-000000000001', 'crew', 'CREWAB', 'Ekipa', 'mint', null, null),
+  ('d0000000-0000-4000-8000-000000000002', 'pair', null, '', 'sky', :ola, :ewa);
+insert into public.room_members (room_id, user_id, owner) select r.id, u, r.kind = 'crew' and u = :ola from public.rooms r cross join unnest(array[:ola, :ewa]::uuid[]) u where r.kind <> 'evening';
+insert into storage.objects (bucket_id, name, owner_id) values ('private', 'talk/aaaaaaaaaaaaaaaa05.jpg', :ola), ('private', 'talk/aaaaaaaaaaaaaaaa06.m4a', :ola), ('private', 'talk_picture/aaaaaaaaaaaaaaaa07.jpg', :ola);
+insert into public.room_messages (id, room_id, user_id, type, text, data) values
+  ('d1000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000001', :ola, 'text', 'hej', null),
+  ('d1000000-0000-4000-8000-000000000002', 'd0000000-0000-4000-8000-000000000001', :ola, 'poll', 'Kiedy?', '{"topic":"own","options":[{"id":"a","text":"Dziś"},{"id":"b","text":"Jutro"}],"many":false,"closedAt":null}'),
+  ('d1000000-0000-4000-8000-000000000003', 'd0000000-0000-4000-8000-000000000001', :ola, 'eta', null, jsonb_build_object('arriveAt', private.iso(now() + interval '20 minutes'), 'arrivedAt', null, 'moved', false));
+-- „Jestem tu” o lokalu wymaga stuknięcia; po śmieciach znika, bo dalej liczymy punkty.
+insert into public.taps (user_id, venue_id, at, visit_no, cell) values (:ola, 'trzeci', now() - interval '5 minutes', 1, '0_0');
+
 create temp table base (who text, m text, p jsonb);
 insert into base
   with x as (select '{"pl":"Kawa","en":"","it":""}'::jsonb as t, to_char(now() + interval '3 days', 'YYYY-MM-DD"T"HH24:MI:00"Z"') as soon,
@@ -224,6 +238,36 @@ insert into base
     ('adm', 'admin.broadcast.send', jsonb_build_object('title', t, 'body', t, 'link', '{"to":"venue","venueId":"mlask"}'::jsonb, 'audience', '{"locales":["pl"],"interests":["coffee"],"visitedVenueId":"mlask","quietDays":3}'::jsonb, 'sendAt', soon)), ('adm', 'admin.business.setGoal', '{"mrrGrosze":100,"payingVenues":2}'),
     ('adm', 'admin.events.save', jsonb_build_object('event', jsonb_build_object('title', t, 'about', t, 'kind', 'music', 'startsAt', soon, 'endsAt', null, 'priceGrosze', 0, 'ticketUrl', null, 'cover', null, 'venueId', 'mlask', 'place', '{"name":"x","address":"y","lat":50,"lng":19.9}'::jsonb))),
     ('adm', 'admin.flags.set', '{"key":"rooms","on":true}'), ('adm', 'admin.spots.save', jsonb_build_object('spot', jsonb_build_object('name', t, 'note', t, 'kind', 'park', 'lat', 50, 'lng', 19.9, 'moods', '["calm"]'::jsonb, 'stayMin', 60, 'priceGrosze', 0, 'week', week, 'cover', null, 'active', true, 'interests', '[]'::jsonb))),
+    ('ola', 'talks.list', '{"cursor":"1.d0000000-0000-4000-8000-000000000001","limit":3}'),
+    ('ola', 'talks.messages', '{"talkId":"d0000000-0000-4000-8000-000000000001","cursor":"1.2","limit":3}'),
+    ('ola', 'talks.sync', '{"talkId":"d0000000-0000-4000-8000-000000000001","since":"1.1.1","readTo":2,"doing":"typing"}'),
+    ('anon', 'talks.preview', '{"code":"CREWAB"}'),
+    ('ola', 'talks.setNight', '{"on":true,"from":"22:00","to":"08:00"}'),
+    ('ola', 'talks.openPair', '{"personId":"a1000000-0000-4000-8000-000000000009"}'),
+    ('ola', 'talks.create', jsonb_build_object('name', 'Nowa', 'personIds', '["a1000000-0000-4000-8000-000000000009"]'::jsonb, 'sign', 'cup', 'theme', 'mint', 'picture', photo || '{"ref":"private/talk_picture/aaaaaaaaaaaaaaaa07.jpg"}', 'onceKey', 'f0000000-0000-4000-8000-000000000002')),
+    ('ola', 'talks.join', '{"code":"CREWAB"}'),
+    ('ola', 'talks.update', jsonb_build_object('talkId', 'd0000000-0000-4000-8000-000000000001', 'name', 'Inna', 'sign', 'cup', 'theme', 'mint', 'picture', photo || '{"ref":"private/talk_picture/aaaaaaaaaaaaaaaa07.jpg"}')),
+    ('ola', 'talks.setPrefs', '{"talkId":"d0000000-0000-4000-8000-000000000001","mute":"hour","pinned":true,"receipts":false,"mentionsRing":true}'),
+    ('ola', 'talks.addPeople', '{"talkId":"d0000000-0000-4000-8000-000000000001","personIds":["a1000000-0000-4000-8000-000000000009"]}'),
+    ('ola', 'talks.removePerson', '{"talkId":"d0000000-0000-4000-8000-000000000001","personId":"a1000000-0000-4000-8000-000000000009"}'),
+    ('ola', 'talks.renewCode', '{"talkId":"d0000000-0000-4000-8000-000000000001","onceKey":"f0000000-0000-4000-8000-000000000003"}'),
+    ('ola', 'talks.send', '{"talkId":"d0000000-0000-4000-8000-000000000001","content":{"type":"text","text":"hej"},"replyTo":"d1000000-0000-4000-8000-000000000001","effect":"loud","mentions":[{"personId":"a1000000-0000-4000-8000-000000000009","at":0,"length":3}],"onceKey":"f0000000-0000-4000-8000-000000000004"}'),
+    ('ola', 'talks.send', jsonb_build_object('talkId', 'd0000000-0000-4000-8000-000000000002', 'content', jsonb_build_object('type', 'photo', 'text', 'podpis', 'photo', photo || '{"ref":"private/talk/aaaaaaaaaaaaaaaa05.jpg"}'))),
+    ('ola', 'talks.send', jsonb_build_object('talkId', 'd0000000-0000-4000-8000-000000000002', 'content', jsonb_build_object('type', 'voice', 'voice', jsonb_build_object('ref', 'private/talk/aaaaaaaaaaaaaaaa06.m4a', 'seconds', 12, 'wave', (select jsonb_agg(i) from generate_series(1, private.cfg_int('talk', 'waveBars')) i))))),
+    ('ola', 'talks.send', '{"talkId":"d0000000-0000-4000-8000-000000000001","content":{"type":"poll","topic":"own","question":"Co?","options":[{"text":"Dziś"},{"text":"Jutro"}],"many":true}}'),
+    ('ola', 'talks.send', jsonb_build_object('talkId', 'd0000000-0000-4000-8000-000000000001', 'content', jsonb_build_object('type', 'eta', 'arriveAt', to_char(now() + interval '30 minutes', 'YYYY-MM-DD"T"HH24:MI:00"Z"')))),
+    ('ola', 'talks.send', '{"talkId":"d0000000-0000-4000-8000-000000000001","content":{"type":"here","point":{"lat":50.05,"lng":19.94}}}'),
+    ('ola', 'talks.send', '{"talkId":"d0000000-0000-4000-8000-000000000001","content":{"type":"here","venueId":"trzeci"}}'),
+    ('ola', 'talks.send', '{"talkId":"d0000000-0000-4000-8000-000000000001","content":{"type":"sticker","key":"coffee"}}'),
+    ('ola', 'talks.send', '{"talkId":"d0000000-0000-4000-8000-000000000001","content":{"type":"draw","venueIds":["mlask","sasiad"]}}'),
+    ('ola', 'talks.send', '{"talkId":"d0000000-0000-4000-8000-000000000001","content":{"type":"draw","personIds":["a1000000-0000-4000-8000-000000000001","a1000000-0000-4000-8000-000000000009"]}}'),
+    ('ola', 'talks.send', '{"talkId":"d0000000-0000-4000-8000-000000000001","content":{"type":"poll","topic":"where","options":[{"venueId":"mlask"},{"venueId":"sasiad"}],"many":false}}'),
+    ('ola', 'talks.send', '{"talkId":"d0000000-0000-4000-8000-000000000001","content":{"type":"poll","topic":"when","options":[{"at":"2030-01-01T18:00:00Z"},{"at":"2030-01-01T19:00:00Z"}],"many":false}}'),
+    ('ola', 'talks.edit', '{"talkId":"d0000000-0000-4000-8000-000000000001","messageId":"d1000000-0000-4000-8000-000000000001","text":"inaczej","mentions":[]}'),
+    ('ola', 'talks.react', '{"talkId":"d0000000-0000-4000-8000-000000000001","messageId":"d1000000-0000-4000-8000-000000000001","key":"heart"}'),
+    ('ola', 'talks.pin', '{"talkId":"d0000000-0000-4000-8000-000000000001","messageId":"d1000000-0000-4000-8000-000000000001"}'),
+    ('ola', 'talks.votePoll', '{"talkId":"d0000000-0000-4000-8000-000000000001","messageId":"d1000000-0000-4000-8000-000000000002","optionIds":["a"]}'),
+    ('ola', 'talks.setEta', jsonb_build_object('talkId', 'd0000000-0000-4000-8000-000000000001', 'messageId', 'd1000000-0000-4000-8000-000000000003', 'arriveAt', to_char(now() + interval '40 minutes', 'YYYY-MM-DD"T"HH24:MI:00"Z"'))),
     ('adm', 'admin.audit.list', '{"q":"x","cursor":"1.1"}')) b(who, m, p);
 update base set p = '{"venueId":"mlask"}' || p where who = 'szef';
 
@@ -249,6 +293,7 @@ begin
 end $$;
 select pg_temp.yes(format('śmieć wywołał błąd bazy, wyciek albo zatkał serwer: %s', (select string_agg(concat_ws(' ', who, f, k, v, state, says, ms || ' ms'), E'\n' order by ms desc) from (select * from fuzz order by ms desc limit 20) z)),
   not exists (select 1 from fuzz));
+delete from public.taps where user_id = :ola;
 
 /* ═════════════════════════════════════════════════════════ cudze drzwi ═══ */
 
@@ -359,6 +404,26 @@ select pg_temp.no('cudzy plan: udostępnienie', :jan, 'plans.share', '{"planId":
 select pg_temp.no('cudzy pokój', :jan, m, '{"roomId":"c0000000-0000-4000-8000-000000000001","content":{"type":"text","text":"x"},"venueId":"mlask"}', 'not_found') from unnest(array['rooms.get', 'rooms.messages', 'rooms.photos', 'rooms.send', 'rooms.vote']) m;
 select pg_temp.call(:jan, 'reviews.remove', '{"reviewId":"d1000000-0000-4000-8000-000000000001"}'), pg_temp.call(:jan, 'plans.remove', '{"planId":"d4000000-0000-4000-8000-000000000001"}');
 select pg_temp.yes('cudza opinia i cudzy plan stoją', exists (select 1 from public.reviews where id = 'd1000000-0000-4000-8000-000000000001') and exists (select 1 from public.plans where id = 'd4000000-0000-4000-8000-000000000001'));
+-- każda metoda, która wymienia rozmowę: obca osoba dostaje to samo co przy numerze z powietrza
+do $$
+declare
+  f text;
+  r jsonb;
+  want text;
+  p jsonb := '{"talkId":"d0000000-0000-4000-8000-000000000001","messageId":"d1000000-0000-4000-8000-000000000001","content":{"type":"text","text":"x"},"personId":"a1000000-0000-4000-8000-000000000009",
+    "personIds":["a1000000-0000-4000-8000-000000000009"],"text":"x","key":"heart","optionIds":["a"],"arriveAt":null,"name":"x"}';
+begin
+  for f in select x.proname from pg_proc x where x.pronamespace = 'public'::regnamespace and x.proname like 'api\_talks\_%' and x.prosrc ~ 'my_talk|''talkId''' loop
+    r := pg_temp.call('a1000000-0000-4000-8000-000000000002', substr(f, 5), p);
+    -- te dwie mówią „ok” zawsze i nikomu niczego nie zdradzają
+    want := case when f not in ('api_talks_leave', 'api_talks_remove_message') then 'not_found' end;
+    if r ->> 'error' is distinct from want or r is distinct from pg_temp.call('a1000000-0000-4000-8000-000000000002', substr(f, 5), p || '{"talkId":"d0000000-0000-4000-8000-0000000000ff"}') then
+      raise 'DZIURA: cudza rozmowa: % daje %', f, left(r::text, 300) using errcode = 'XX000';
+    end if;
+  end loop;
+  if (select count(*) from public.room_members where room_id = 'd0000000-0000-4000-8000-000000000001') <> 2
+     or (select text from public.room_messages where id = 'd1000000-0000-4000-8000-000000000001') is distinct from 'hej' then raise 'DZIURA: obcy coś zmienił' using errcode = 'XX000'; end if;
+end $$;
 select pg_temp.no('obcej osoby nie da się zablokować po numerze', :jan, 'friends.block', '{"personId":"a1000000-0000-4000-8000-000000000001"}', 'not_found');
 select to_jsonb(p) - '{name,interests,locale}'::text[] as profil from public.profiles p where id = :jan \gset
 select pg_temp.call(:jan, 'profile.update', '{"name":"Jan","is_business":true,"isAdmin":true,"points":9999,"blocked_at":null,"id":"a1000000-0000-4000-8000-000000000001","userId":"a1000000-0000-4000-8000-000000000001","email":"adm@tapi.test","terms_version":"x"}');
