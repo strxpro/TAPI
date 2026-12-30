@@ -148,6 +148,10 @@ begin
   end if;
   if c.done is null then
     perform private.lock_venue(c.v);
+    -- Czekaliśmy na blokadę: w tym czasie właściciel mógł usunąć lokal.
+    if exists (select 1 from public.venues x where x.id = c.v and x.removed_at is not null) then
+      perform private.not_allowed('role');
+    end if;
   end if;
   return c;
 end $$;
@@ -265,7 +269,7 @@ begin
       if links ? 'googleReview' then n.google_review := private.a_link(links, 'googleReview', 'googleReview', 'links.googleReview'); end if;
     end if;
   end if;
-  if t ? 'priceLevel' then n.price_level := (private.lok_pick(t, 'priceLevel', '[1, 2, 3]', false) #>> '{}')::smallint; end if;
+  if t ? 'priceLevel' then n.price_level := (private.lok_pick(t, 'priceLevel', '[1, 2, 3]', false) #>> '{}')::numeric::smallint; end if;
   if t ? 'moods' then
     n.moods := private.a_enums(t, 'moods', array['calm', 'foodie', 'culture', 'party', 'romantic', 'outdoors']);
     if n.moods is null then perform private.bad('moods', 'format'); end if;
@@ -665,7 +669,7 @@ begin
   elsif not '[1, 2, 3, 4, 5, 6, 7]'::jsonb @> (w -> 'days') then
     perform private.bad('window.days', 'unknown');
   else
-    select jsonb_agg(d order by d) into days from (select distinct x::integer as d from jsonb_array_elements_text(w -> 'days') x) u;
+    select jsonb_agg(d order by d) into days from (select distinct x::numeric::integer as d from jsonb_array_elements_text(w -> 'days') x) u;
   end if;
   return jsonb_build_object('days', days, 'from', private.a_time(w, 'from', true, 'window.from'), 'to', private.a_time(w, 'to', true, 'window.to'));
 end $$;
@@ -826,7 +830,7 @@ begin
   if c.done is not null then return c.done; end if;
   perform private.need_flag('stories');
   words := private.a_l10n(t, 'text', private.lok_text_max('story'), jsonb_typeof(t -> 'photo') is distinct from 'object');
-  hours := (private.lok_pick(t, 'hours', private.cfg('limits', 'storyHours')) #>> '{}')::integer;
+  hours := (private.lok_pick(t, 'hours', private.cfg('limits', 'storyHours')) #>> '{}')::numeric::integer;
   if jsonb_typeof(t -> 'action') = 'object' then
     goes := private.a_enum(a, 'to', array['offer', 'event'], true, 'action');
   end if;
@@ -1048,7 +1052,7 @@ declare
   o uuid;
 begin
   if c.done is not null then return c.done; end if;
-  quantity := (private.lok_pick(p, 'quantity', '[1, 3]') #>> '{}')::integer;
+  quantity := (private.lok_pick(p, 'quantity', '[1, 3]') #>> '{}')::numeric::integer;
   delivery := private.a_enum(p, 'delivery', array['courier', 'handover']);
   color := private.a_enum(design, 'color', array['black', 'white'], true, 'design.color');
   caption := coalesce(private.a_line(design, 'caption', private.lok_text_max('standCaption'), false, 0, 'design.caption'), '');
