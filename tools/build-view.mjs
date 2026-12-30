@@ -100,6 +100,34 @@ const partsPlugin = {
   },
 };
 
+/**
+ * `import features from 'tapi:screens'` = the default exports of every src/view/<world>/<feature>/index.tsx.
+ * A team adds a folder and its screens are in the app; there is no list to edit.
+ */
+const screensPlugin = {
+  name: 'screens',
+  setup(build) {
+    build.onResolve({ filter: /^tapi:screens$/ }, () => ({ path: 'screens', namespace: 'screens' }));
+    build.onLoad({ filter: /.*/, namespace: 'screens' }, () => {
+      const worlds = ['guest', 'biz', 'admin'].map((world) => join(VIEW, world)).filter(existsSync);
+      const folders = worlds.flatMap((world) =>
+        readdirSync(world, { withFileTypes: true })
+          .filter((entry) => entry.isDirectory())
+          .map((entry) => join(world, entry.name))
+          .sort(),
+      );
+      const files = folders.map((folder) => join(folder, 'index.tsx')).filter(existsSync);
+      const imports = files.map((file, i) => `import f${i} from ${JSON.stringify(`./${relative(VIEW, file).replaceAll('\\', '/')}`)};`);
+      return {
+        contents: `${imports.join('\n')}\nexport default [${files.map((_, i) => `f${i}`).join(', ')}];`,
+        resolveDir: VIEW,
+        // A new folder or a new index.tsx counts as a change.
+        watchDirs: [VIEW, ...worlds, ...folders],
+      };
+    });
+  },
+};
+
 function options(env) {
   return {
     absWorkingDir: ROOT,
@@ -137,7 +165,7 @@ function options(env) {
         Object.entries(env).map(([k, v]) => [`process.env.${k}`, JSON.stringify(v)]),
       ),
     },
-    plugins: [partsPlugin],
+    plugins: [partsPlugin, screensPlugin],
   };
 }
 
