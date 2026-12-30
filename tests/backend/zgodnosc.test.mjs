@@ -63,6 +63,10 @@ describe('demo and live agree', { skip: ready ? false : 'no PostgreSQL to test o
   let check;
   before(async () => {
     check = contractChecker();
+    // Free tables change every quarter of an hour, and all three evenings have to fit in the same one.
+    const quarter = 15 * 60_000;
+    const left = quarter - (Date.now() % quarter);
+    if (left < 60_000) await new Promise((resolve) => setTimeout(resolve, left + 1_000));
     await prepareDatabase(DATABASE, [{ sql: SUPABASE }, ...MIGRATIONS, { sql: PROBE }]);
     shim = await startShim({ database: DATABASE });
     demo = await scenario(await demoWorld());
