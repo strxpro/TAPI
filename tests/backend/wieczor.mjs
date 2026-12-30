@@ -151,6 +151,12 @@ export async function scenario(world) {
     await no('Ola', 'biz.menu.saveItem', { venueId: v, sectionId: cakes.id, item: { ...ITEM, name: l10n('Wino'), alcohol: true, priceGrosze: 900, discount: { regularGrosze: 1_800, lowest30Grosze: 1_800 } } });
     await no('Ola', 'biz.menu.saveItem', { venueId: v, sectionId: cakes.id, item: { ...ITEM, priceGrosze: -1 } });
     await no('Ola', 'biz.menu.saveItem', { venueId: v, sectionId: 'nie-ma', item: ITEM });
+    await ask('Ola', 'biz.menu.setAvailable', { venueId: v, itemId: cake.id, available: false });
+    await ask(null, 'venues.menu', { venueId: v });
+    await ask('Ola', 'biz.menu.setAvailable', { venueId: v, itemId: cake.id, available: true });
+    await no('Ola', 'biz.menu.setAvailable', { venueId: v, itemId: 'nie-ma', available: true });
+    await no('Ola', 'biz.menu.setAvailable', { venueId: v, itemId: cake.id, available: 'tak' });
+    await no('Bartek', 'biz.menu.setAvailable', { venueId: v, itemId: cake.id, available: false });
     await no('Bartek', 'biz.menu.saveSection', { venueId: v, name: l10n('Moje') });
     const all = await ask('Ola', 'biz.menu.import', {
       venueId: v, draft: { sections: [{ name: l10n('Napoje'), items: [{ name: l10n('Espresso'), note: NONE, priceGrosze: 900, alcohol: false }, { name: l10n('Lampka wina'), note: NONE, priceGrosze: 1_900, alcohol: true }] }] },
@@ -190,6 +196,9 @@ export async function scenario(world) {
     await ask('Darek', 'biz.team.join', { code: join });
     await no('Darek', 'biz.team.join', { code: 'zlykodzlykodzlykod1234' });
     await no('Darek', 'biz.menu.saveSection', { venueId: v, name: l10n('Moje') });
+    // Behind the bar: what is sold out today is said by whoever serves it.
+    const dish = (await ask('Darek', 'biz.menu.get', { venueId: v })).flatMap(({ items }) => items)[0];
+    for (const available of [false, true]) await ask('Darek', 'biz.menu.setAvailable', { venueId: v, itemId: dish.id, available });
     const { members } = await ask('Ola', 'biz.team.list', { venueId: v });
     const [ola, darek] = ['Ola', 'Darek'].map((who) => members.find(({ person }) => person.name.startsWith(who)));
     await ask('Ola', 'biz.team.setRole', { venueId: v, memberId: darek.id, role: 'owner' });

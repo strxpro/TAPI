@@ -537,6 +537,23 @@ begin
 end $$;
 select private.expose('biz.menu.saveItem', 'user');
 
+/** Dziś nie ma albo znowu jest. Cały zespół: pierwszy wie ten, kto podaje. */
+create function public.api_biz_menu_set_available(p jsonb default '{}') returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  c private.lok_call := private.lok_write('biz.menu.setAvailable', p, false, false);
+  ref uuid := private.a_id(p, 'itemId');
+begin
+  if jsonb_typeof(p -> 'available') is distinct from 'boolean' then
+    perform private.invalid('available', 'format');
+  end if;
+  perform private.ok();
+  update public.menu_items x set available = (p ->> 'available')::boolean where x.id = ref and x.venue_id = c.v;
+  if not found then perform private.not_found(); end if;
+  return private.lok_end(c, private.lok_menu(c.v));
+end $$;
+select private.expose('biz.menu.setAvailable', 'user');
+
 create function public.api_biz_menu_remove_item(p jsonb default '{}') returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare

@@ -206,6 +206,11 @@ begin
   perform pg_temp.yes('kształt MenuItem', pg_temp.keys(v #> '{0,items,0}') = 'alcohol allergens available diet discount id name note photo priceGrosze' and v #>> '{0,items,0,photo,color}' = '#aa5500');
   v := pg_temp.good('owner', 'biz.menu.saveItem', jsonb_build_object('sectionId', s1, 'itemId', i1, 'item', dish || '{"priceGrosze":1500,"discount":{"regularGrosze":1800,"lowest30Grosze":1700},"allergens":null}'));
   perform pg_temp.yes('przecena, zdjęcie zostaje, brak wiedzy o alergenach to null', v #>> '{0,items,0,discount,lowest30Grosze}' = '1700' and v #> '{0,items,0,photo}' <> 'null' and v #> '{0,items,0,allergens}' = 'null');
+  v := pg_temp.good('staff', 'biz.menu.setAvailable', jsonb_build_object('itemId', i1, 'available', false));
+  perform pg_temp.yes('obsługa mówi, że dziś nie ma, reszta dania bez zmian', v #> '{0,items,0,available}' = 'false' and v #>> '{0,items,0,discount,lowest30Grosze}' = '1700');
+  perform pg_temp.good('staff', 'biz.menu.setAvailable', jsonb_build_object('itemId', i1, 'available', true));
+  perform pg_temp.bad('staff', 'biz.menu.setAvailable', '{"itemId":"x","available":true}', 'not_found');
+  perform pg_temp.bad('staff', 'biz.menu.setAvailable', jsonb_build_object('itemId', i1), 'invalid', 'available');
   v := pg_temp.good('owner', 'biz.menu.saveItem', jsonb_build_object('sectionId', s2, 'itemId', i1, 'item', dish || '{"photo":null}'));
   perform pg_temp.yes('przeniesione, bez zdjęcia', v #> '{0,items}' = '[]' and v #>> '{1,items,0,id}' = i1 and v #> '{1,items,0,photo}' = 'null');
   perform pg_temp.good('owner', 'biz.menu.saveItem', jsonb_build_object('sectionId', s2, 'item', dish || '{"name":{"pl":"Aperol Spritz"},"alcohol":true}'));

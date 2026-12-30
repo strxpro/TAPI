@@ -109,7 +109,8 @@ describe('hours: the demo and the database at the same moments', { skip: ready ?
     // In March Warsaw is an hour ahead: the bar closes at 3:00 UTC, which is 4:00 on Saturday morning. A tap counts for an hour more, the offer is Friday's until 3:00.
     for (const [index, moment] of ['2027-03-19T16:01', '2027-03-19T17:30', '2027-03-19T20:59', '2027-03-19T21:01', '2027-03-19T23:30', '2027-03-20T01:58', '2027-03-20T02:05', '2027-03-20T02:58',
       '2027-03-20T03:50', '2027-03-20T04:05', '2027-03-20T05:30', '2027-03-20T10:30', '2027-03-20T11:05', '2027-03-20T21:01', '2027-03-21T04:20', '2027-03-21T05:35'].entries()) {
-      await jump(shim, Date.parse(`${moment}:00Z`));
+      // Half a minute past: a week later "every moment" asks on the full minute, and "up to this hour a week ago" must not hang on milliseconds.
+      await jump(shim, Date.parse(`${moment}:30Z`));
       const [a, b] = await Promise.all([demo, live].map(async (world) => {
         const said = {};
         const ask = async (label, who, method, args) => (said[label] = await world.call(who, method, args).catch(({ code, details }) => ({ refusal: code, details })));
