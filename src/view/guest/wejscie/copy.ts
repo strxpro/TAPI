@@ -2,9 +2,9 @@ import { defineCopy } from '../../i18n/core';
 
 /** The headline says what the account is for: the thing the person has just touched. */
 export const reasons = defineCopy({
-  pl: { points: 'Zbieraj punkty', coupon: 'Weź kupon', booking: 'Twój stolik', save: 'Zapisz miejsce', crew: 'Twoja ekipa', review: 'Twoja opinia', plan: 'Twój plan', venue: 'Twój lokal', panel: 'Panel TAPI', account: 'Twoje konto' },
-  en: { points: 'Collect points', coupon: 'Take the coupon', booking: 'Your table', save: 'Save the place', crew: 'Your crew', review: 'Your review', plan: 'Your plan', venue: 'Your venue', panel: 'TAPI panel', account: 'Your account' },
-  it: { points: 'Raccogli punti', coupon: 'Prendi il coupon', booking: 'Il tuo tavolo', save: 'Salva il locale', crew: 'La tua squadra', review: 'La tua recensione', plan: 'Il tuo itinerario', venue: 'Il tuo locale', panel: 'Pannello TAPI', account: 'Il tuo account' },
+  pl: { points: 'Zbieraj punkty', coupon: 'Weź kupon', booking: 'Twój stolik', save: 'Zapisz na potem', crew: 'Twoja ekipa', review: 'Twoja opinia', plan: 'Twój plan', venue: 'Twój lokal', panel: 'Panel TAPI', account: 'Twoje konto' },
+  en: { points: 'Collect points', coupon: 'Take the coupon', booking: 'Your table', save: 'Save for later', crew: 'Your crew', review: 'Your review', plan: 'Your plan', venue: 'Your venue', panel: 'TAPI panel', account: 'Your account' },
+  it: { points: 'Raccogli punti', coupon: 'Prendi il coupon', booking: 'Il tuo tavolo', save: 'Salva per dopo', crew: 'La tua squadra', review: 'La tua recensione', plan: 'Il tuo itinerario', venue: 'Il tuo locale', panel: 'Pannello TAPI', account: 'Il tuo account' },
 });
 
 export const copy = defineCopy({

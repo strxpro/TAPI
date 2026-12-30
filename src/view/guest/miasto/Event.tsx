@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useMutation, useProblem, useQuery } from '../../api';
-import type { EventDetail } from '../../api/contract';
+import type { EventCard, EventDetail } from '../../api/contract';
 import { boot, notify, open as phone } from '../../feel/bridge';
 import { Block, Empty, feel, Line, Offline, Pair, Photo, Problem, say, Screen, Stack, Text, TextButton, Wait, Word } from '../../kit';
 import { useFormat, useLocale, useT } from '../../i18n/core';
@@ -8,6 +8,7 @@ import { glossary } from '../../i18n/glossary';
 import { router, sheets, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { copy } from './copy';
+import { knownEvent } from './known';
 import { shortTime, useMinute } from './hours';
 import { useNear } from './near';
 import { eventTone, isOn } from './Places';
@@ -20,6 +21,8 @@ export default function Event({ params, entryKey, active }: ScreenProps<'guest.e
   const event = useQuery('events.get', { eventId: params.eventId, ...(near.status === 'on' && { near: near.at }) });
   const problem = useProblem(event.error);
   const close = () => void router.back();
+  const card = knownEvent(params.eventId);
+  if (event.status === 'loading' && card) return <Sheet event={card} entryKey={entryKey} active={active} close={close} />;
   if (event.status === 'loading') return <Screen onClose={close}><Wait blocks={[1, 0.6, 1.6, 0.4, 0.5]} /></Screen>;
   if (event.status === 'error') {
     const gone = event.error.code === 'not_found';
@@ -33,7 +36,7 @@ export default function Event({ params, entryKey, active }: ScreenProps<'guest.e
   return <Sheet event={event.data} entryKey={entryKey} active={active} close={close} />;
 }
 
-function Sheet({ event, entryKey, active, close }: { event: EventDetail; entryKey: string; active: boolean; close(): void }) {
+function Sheet({ event, entryKey, active, close }: { event: EventCard & Partial<EventDetail>; entryKey: string; active: boolean; close(): void }) {
   const t = useT(copy);
   const f = useFormat();
   const words = glossary[useLocale()];
@@ -85,7 +88,7 @@ function Sheet({ event, entryKey, active, close }: { event: EventDetail; entryKe
 
   const price = event.priceGrosze === null ? null : event.priceGrosze === 0 ? t('free') : f.money(event.priceGrosze);
   const ticket = event.ticketUrl?.startsWith('https://') ? event.ticketUrl : null;
-  const about = f.pick(event.about);
+  const about = event.about ? f.pick(event.about) : '';
   return (
     <Screen scroll scrollRef={list} tone={eventTone(event)} left={on ? when : `${when}, ${f.date(event.startsAt, 'short')}`} onClose={close}>
       <Word height={138} style={{ margin: '0 14px 12px' }}>{f.time(event.startsAt)}</Word>

@@ -7,6 +7,7 @@ import { useFormat, useLocale, useT, type Format } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
 import { router } from '../../shell/app';
 import { copy } from './copy';
+import { openEvent } from './known';
 import { shortTime, usePlaceWords } from './hours';
 
 export const openVenue = (venueId: string) => (press: Press) => router.push('guest.venue', { venueId }, press);
@@ -139,7 +140,7 @@ export function EventBlock({ event, now, grow = 1.25 }: { event: EventCard; now:
   const title = f.pick(event.title);
   return (
     <Block tone={eventTone(event)} grow={grow} morph={`event-${event.id}`} pad="18px 14px 14px" label={`${title}, ${when}, ${event.place.name}`}
-      onPress={(press) => router.push('guest.event', { eventId: event.id }, press)}>
+      onPress={openEvent(event)}>
       <Text style={{ margin: '0 6px' }}>{when}</Text>
       <div className="c-share" data-share="title" style={{ margin: '4px 6px 10px' }}><Word valign="middle">{title}</Word></div>
       <Photo photo={event.cover} radius={32} grow={1.1} />

@@ -15,6 +15,8 @@ async function toSignIn(h) {
   await h.wait(900);
   await h.tap(button(h, 'Zapisz'));
   await expect(email(h)).toBeVisible();
+  // Typing into a sheet that is still rising would scroll the frame; a finger cannot do that.
+  await h.wait(600);
 }
 async function toCode(h, address = 'ala@poczta.pl') {
   await email(h).fill(address);
@@ -26,7 +28,7 @@ async function toCode(h, address = 'ala@poczta.pl') {
 
 test('G-WEJSCIE-03 G-WEJSCIE-07 G-WEJSCIE-09 od „Zapisz” przez kod i zgody z powrotem do „Zapisane”', city, async (h) => {
   await toSignIn(h);
-  await expect(dialog(h).getByRole('heading')).toHaveText('Zapisz miejsce');
+  await expect(dialog(h).getByRole('heading')).toHaveText('Zapisz na potem');
   await expect(h.page.getByText(/Google|Apple/)).toHaveCount(0);
   const digits = await toCode(h);
   expect(digits).toHaveLength(6);
@@ -34,6 +36,7 @@ test('G-WEJSCIE-03 G-WEJSCIE-07 G-WEJSCIE-09 od „Zapisz” przez kod i zgody z
   await code(h).fill(digits);
   const name = h.page.getByRole('textbox', { name: 'Imię' });
   await expect(name).toBeVisible({ timeout: 8000 });
+  await h.wait(600);
   const boxes = h.page.getByRole('checkbox');
   await expect(boxes).toHaveCount(2);
   for (const box of await boxes.all()) await expect(box).toHaveAttribute('aria-checked', 'false');
@@ -75,6 +78,7 @@ test('G-WEJSCIE-08 regulamin i polityka otwierają się w środku i oddają to, 
   await code(h).fill(await toCode(h));
   const name = h.page.getByRole('textbox', { name: 'Imię' });
   await expect(name).toBeVisible({ timeout: 8000 });
+  await h.wait(600);
   await name.fill('Ala');
   await h.tap(h.page.getByRole('checkbox').first());
   for (const open of [/^Czytaj/, 'Polityka prywatności']) {

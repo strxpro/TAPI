@@ -10,6 +10,7 @@ import { router } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
 import { copy } from './copy';
 import { usePlaceWords } from '../miasto/hours';
+import { openEvent } from '../miasto/known';
 import { useNear } from '../miasto/near';
 import { eventTone } from '../miasto/Places';
 import { comeBack, NOTHING, useWanted, want, type Filter, type Wanted } from './store';
@@ -179,7 +180,7 @@ function EventResult({ event, height }: { event: EventCard; height: number }) {
   const big = height > 200;
   return (
     <Block tone={eventTone(event)} height={Math.max(112, height)} pad={big ? '18px 20px' : '12px 18px'} radius={big ? 44 : 34} morph={`event-${event.id}`} label={`${title}, ${when}`}
-      onPress={(press) => { comeBack(); router.push('guest.event', { eventId: event.id }, press); }}>
+      onPress={(press) => { comeBack(); openEvent(event)(press); }}>
       {big ? <Text>{when}</Text> : null}
       <div className="q-row">
         <div className="c-share" data-share="title"><Word valign="middle">{title}</Word></div>

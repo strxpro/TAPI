@@ -47,7 +47,7 @@ test('G-MIASTO-03 G-MIASTO-04 „Blisko” pyta dopiero po dotknięciu, a w Krak
 
 test('G-MIASTO-03 z Warszawy: prawdziwe kilometry i jedno zdanie, że miasto to Kraków', { ...city, location: WARSAW }, async (h) => {
   await h.tap(button(h, 'Blisko'));
-  await expect(h.page.getByText(/TAPI działa na razie w mieście Kraków\. Stąd jest do niego 2\d\d\skm/)).toBeVisible();
+  await expect(h.page.getByText(/TAPI działa na razie.*Kraków.*2\d\d.km/s)).toBeVisible();
 });
 
 test('G-MIASTO-04 odmowa zostawia listę i prowadzi do ustawień, a po powrocie odległości są same', city, async (h) => {

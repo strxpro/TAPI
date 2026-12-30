@@ -36,7 +36,7 @@
 
 /* ── stories ── */
 .s-room { position: relative; flex: 1 1 0px; min-height: 0; display: flex; border-radius: var(--r-big); overflow: hidden; }
-.s-room > .k-photo { flex: 1; }
+.s-room > .k-photo { flex: 1; border-radius: inherit; }
 .s-plain { flex: 1; display: flex; padding: 90px 24px 120px; }
 .s-bars { display: flex; gap: 4px; padding: 2px 8px 8px; }
 .s-bars > i { flex: 1; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--i) 26%, var(--f)); overflow: hidden; }
