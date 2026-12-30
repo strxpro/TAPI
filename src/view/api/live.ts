@@ -12,6 +12,7 @@ import {
   type CallArgs,
   type ErrorCode,
   type ErrorDetails,
+  type InvalidReason,
   type MediaClient,
   type MediaRef,
   type MethodName,
@@ -19,6 +20,8 @@ import {
   type ResultOf,
   type UploadPurpose,
 } from './contract';
+import { VOICE_ENDINGS, voiceMime } from '../../bridge/voice';
+import { TALK } from '../config/business';
 import { BUILDING, underConstruction } from './building';
 import { leave } from './goodbye';
 import { redraw } from './picture';
@@ -218,8 +221,29 @@ export function createLive({ url, key, auth, fetch: ask = (input, init) => fetch
           await wait(REPEAT_MS);
         }
       },
-      async uploadVoice() {
-        throw underConstruction();
+      async uploadVoice(file, { seconds, wave }) {
+        const wrong = (reason: InvalidReason) => new ApiError('invalid', { fields: { voice: reason } });
+        const upTo = (max: number) => (value: number) => Number.isInteger(value) && value >= 0 && value <= max;
+        if (!upTo(TALK.voiceSeconds)(seconds) || seconds < 1 || wave.length !== TALK.waveBars || !wave.every(upTo(100))) throw wrong('format');
+        if (file.size > TALK.voiceBytes) throw wrong('too_big');
+        const type = voiceMime(new Uint8Array(await file.slice(0, 16).arrayBuffer()));
+        if (!type) throw wrong('format');
+        if (!(await auth.token())) throw signedOut();
+        const path = `talk/${uuid()}.${VOICE_ENDINGS[type]}`;
+        // The storage reads the type from the file itself, and the recorder adds the codec to it.
+        const body = new Blob([file], { type });
+        for (let attempt = 0; ; attempt++) {
+          const { error } = await within(UPLOAD_MS, supabase.storage.from('private').upload(path, body, { contentType: type, cacheControl: '31536000' }));
+          const status = error && Number(error.statusCode ?? error.status ?? 0);
+          if (!error || (attempt > 0 && status === 409)) return { ref: `private/${path}`, seconds, wave };
+          if (status === 413) throw wrong('too_big');
+          if (status === 415) throw wrong('format');
+          // As with photos: whoever gets this far may send, so it is the number of recordings a day.
+          if (status === 403) throw new ApiError('limit', { what: 'messages', max: TALK.voicesPerDay, retryAt: null });
+          if (status) throw broken();
+          if (attempt > 0) throw offline();
+          await wait(REPEAT_MS);
+        }
       },
       async url(ref) {
         const file = place(ref);
