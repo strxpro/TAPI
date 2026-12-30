@@ -13,3 +13,7 @@ end $$;
 -- Pulpit admina liczy ostatni tydzień i miesiąc całego miasta: bez tych dwóch czyta wszystkie stuknięcia od początku.
 create index taps_at on public.taps (at);
 create index claims_at on public.claims (created_at);
+
+-- Wizytówka pyta zawsze o jeden lokal po kluczu, a Postgres układał jej plany od nowa przy każdej z pięćdziesięciu na liście.
+-- Ustawienie obejmuje też funkcje, które woła (oferta, godziny, relacje).
+alter function private.venue_card(text, uuid, double precision, double precision) set plan_cache_mode = force_generic_plan;
