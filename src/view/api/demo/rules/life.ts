@@ -185,6 +185,11 @@ export function tendLife(ctx: Ctx): void {
       continue;
     }
     ctx.db.patch('acts', row.id, { done: true });
-    perform(then, row);
+    // This runs before every answer of the demo: one act that fails must not take the whole app with it.
+    try {
+      perform(then, row);
+    } catch (error) {
+      console.error(`demo: act ${row.id}`, error);
+    }
   }
 }

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { describe, test } from 'node:test';
+import { afterEach, beforeEach, describe, mock, test } from 'node:test';
 import { ALCOHOL, findAlcohol } from '../../config/business';
 import type { Id, TalkDraft, TalkMessage } from '../contract';
 import { plain } from './context';
@@ -10,6 +10,15 @@ import { DAY, HOUR, MINUTE, iso } from './time';
 const SECOND = 1_000;
 const text = (words: string): TalkDraft => ({ type: 'text', text: words });
 const said = ({ content }: TalkMessage): string => (content.type === 'text' ? content.text : content.type);
+// A failed act is skipped and written to the console, so here a word in the console is a failed test.
+beforeEach(() => void mock.method(console, 'error', () => undefined));
+afterEach(() => {
+  const { calls } = (console.error as unknown as { mock: { calls: { arguments: unknown[] }[] } }).mock;
+  const said = calls.map((call) => call.arguments);
+  mock.restoreAll();
+  assert.deepEqual(said, []);
+});
+
 /** What came after my last message, oldest first, by whom it came. */
 async function answers(b: Bench, talkId: Id): Promise<TalkMessage[]> {
   const { items } = await b.api.call('talks.messages', { talkId });
@@ -160,6 +169,25 @@ test('it happens at its own moment also when the app was closed, and waits in th
   assert.ok(Date.parse(reply.at) - Date.parse(mine.at) < 30 * SECOND);
   const entry = (await b.api.call('inbox.list')).items.find(({ kind }) => kind === 'pair_message');
   assert.deepEqual([entry?.at, entry?.link], [reply.at, { to: 'talk', talkId: 't-zosia' }]);
+});
+
+test('one that fails is skipped, the rest of the app goes on', async () => {
+  const b = await bench();
+  await b.enter('Ania');
+  await b.api.call('talks.send', { talkId: 't-ola', content: text('Hejka') });
+  await new Promise((done) => setImmediate(done));
+  const state = JSON.parse(b.storage.get('demo.state') ?? '') as { overlay: { acts: Record<string, { act: unknown }> } };
+  const [first] = Object.values(state.overlay.acts);
+  assert.ok(first);
+  first.act = null;
+  b.storage.set('demo.state', JSON.stringify(state));
+  b.pass(MINUTE);
+  await b.restart();
+  await b.api.call('session.get');
+  assert.equal((await b.api.call('talks.messages', { talkId: 't-ola' })).items.some(({ content }) => content.type === 'text' && content.text === 'Hejka'), true);
+  const { mock: log } = console.error as unknown as ReturnType<typeof mock.fn>;
+  assert.equal(log.callCount(), 1);
+  log.resetCalls();
 });
 
 test('stops at once when I take it back, block them, go or am them', async () => {
