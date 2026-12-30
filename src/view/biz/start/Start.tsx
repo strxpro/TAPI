@@ -8,7 +8,7 @@ import { Area, Block, feel, Field, Line, say, Screen, Stack, Text, toneFor, Wait
 import { CONSENTS, DOC_NAMES, type ConsentId } from '../../legal';
 import { CityMap, type CityMapHandle } from '../../map';
 import { look } from '../../theme';
-import { router, useBlock, worlds } from '../../shell/app';
+import { router, sheets, useBlock, worlds } from '../../shell/app';
 import { useFullScreen } from '../../shell/bar';
 import type { ScreenProps } from '../../shell/routes';
 import { Alert, Trouble } from '../dzis/venue';
@@ -243,6 +243,8 @@ function Address({ draft, put }: StepProps) {
   );
 }
 
+/** What the two blocks take from the map: the pin stands in the middle of what is left, the credits above them. */
+const ROOM = { top: 76, bottom: 234 };
 const inCity = ({ lat, lng }: { lat: number; lng: number }): boolean => {
   const [south, west, north, east] = CITY.bounds;
   return lat >= south && lat <= north && lng >= west && lng <= east;
@@ -287,6 +289,7 @@ function Pin({ draft, put, back }: StepProps) {
           ref={map}
           theme={look()}
           locale={locale}
+          padding={ROOM}
           start={{ ...at.current, zoom: draft.at ? 18 : 15 }}
           picker={{ onPick: (point) => { at.current = point; setOutside(!inCity(point)); } }}
           style={{ position: 'absolute', inset: 0 }}
@@ -435,7 +438,7 @@ function Tick({ id, on, onTick }: { id: ConsentId; on: boolean; onTick(id: Conse
         <span className="st-tick" aria-hidden="true">{on ? <b>✓</b> : null}</span>
         <Word valign="bottom" style={{ marginTop: 14 }}>{label}</Word>
       </Block>
-      {consent.doc ? <Block pad="14px 12px" onPress={(press) => router.push('guest.legal', { doc: 'biz' }, press)}><Word align="middle" valign="middle">{t('read')}</Word></Block> : null}
+      {consent.doc ? <Block pad="14px 12px" onPress={() => sheets.open('biz-law')}><Word align="middle" valign="middle">{t('read')}</Word></Block> : null}
     </Line>
   );
 }

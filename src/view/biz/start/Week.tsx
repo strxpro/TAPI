@@ -4,6 +4,7 @@ import type { HoursRange, WeekHours, Weekday } from '../../api/contract';
 import { useFormat, useT } from '../../i18n/core';
 import { Block, feel, Line, Stack, Text, Word } from '../../kit';
 import { BigToggle } from '../dzis/BigToggle';
+import { useShort } from '../dzis/short';
 import { TimeBlock } from '../dzis/TimeBlock';
 import { copy } from './copy';
 
@@ -25,14 +26,15 @@ export function WeekBlocks({ week, onChange, fill = false }: { week: WeekHours; 
   const ranges = week[lead];
   const range = ranges[0];
   const put = (next: HoursRange[]) => onChange({ ...week, ...Object.fromEntries(marked.map((day) => [day, next])) });
+  const row = useShort() && fill;
   const Pack = fill ? Stack : Line;
   const edit = (patch: Partial<HoursRange>) => put([{ ...(range ?? USUAL), ...patch }, ...ranges.slice(1)]);
   return (
     <>
       {range ? (
         <Pack {...(fill ? { grow: 3.4 } : { height: 196 })}>
-          <TimeBlock title={t('opens')} label={t('opens')} earlier={t('earlier')} later={t('later')} step={30} value={range.open} onChange={(open) => edit({ open })} />
-          <TimeBlock title={t('closes')} label={t('closes')} earlier={t('earlier')} later={t('later')} step={30} value={range.close} onChange={(close) => edit({ close })} />
+          <TimeBlock row={row} title={t('opens')} label={t('opens')} earlier={t('earlier')} later={t('later')} step={30} value={range.open} onChange={(open) => edit({ open })} />
+          <TimeBlock row={row} title={t('closes')} label={t('closes')} earlier={t('earlier')} later={t('later')} step={30} value={range.close} onChange={(close) => edit({ close })} />
         </Pack>
       ) : fill ? <Block tone="active" grow={3.4}><Word align="middle" valign="middle">{t('closedOn')}</Word></Block> : null}
       <BigToggle {...(fill ? { grow: 0.62 } : { height: 76 })} label={t('openOn')} value={ranges.length > 0} onChange={(open) => put(open ? [USUAL] : [])} on={[t('openOn'), t('closedOn')]} off={[t('openOn'), t('closedOn')]} />

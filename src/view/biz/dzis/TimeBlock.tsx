@@ -20,21 +20,23 @@ interface Props {
   /** px. Without it the block shares the room of its stack or line. */
   height?: number;
   title?: string;
+  /** The keys stand on both sides instead of below: for a low block. */
+  row?: boolean;
 }
 
-export function TimeBlock({ value, onChange, step, label, earlier, later, tone = 'card', height, title }: Props) {
+export function TimeBlock({ value, onChange, step, label, earlier, later, tone = 'card', height, title, row = false }: Props) {
   const move = (by: number) => {
     feel('przeskok');
     onChange(toTime(toMinutes(value) + by * step));
   };
+  const key = (by: 1 | -1) => (
+    <Block tone="tint" radius={28} pad={0} label={`${label}: ${by < 0 ? earlier : later}`} onPress={() => move(by)}><Word align="middle" valign="middle" maxSize={52}>{by < 0 ? '−' : '+'}</Word></Block>
+  );
+  const word = <Word grow={2.6} align="middle" valign="middle" lines={1} label={`${label}: ${value}`} style={{ margin: '2px 8px 6px' }}>{value}</Word>;
   return (
     <Block tone={tone} pad={10} {...(height !== undefined && { height })}>
-      {title ? <Text kind="small" style={{ padding: '4px 10px 0' }}>{title}</Text> : null}
-      <Word align="middle" valign="middle" lines={1} label={`${label}: ${value}`} style={{ margin: '2px 8px 6px' }}>{value}</Word>
-      <Line height={58}>
-        <Block tone="tint" radius={28} pad={0} label={`${label}: ${earlier}`} onPress={() => move(-1)}><Word align="middle" valign="middle" maxSize={52}>−</Word></Block>
-        <Block tone="tint" radius={28} pad={0} label={`${label}: ${later}`} onPress={() => move(1)}><Word align="middle" valign="middle" maxSize={52}>+</Word></Block>
-      </Line>
+      {title ? <Text kind="small" style={{ padding: '0 10px' }}>{title}</Text> : null}
+      {row ? <Line>{key(-1)}{word}{key(1)}</Line> : <>{word}<Line height={58}>{key(-1)}{key(1)}</Line></>}
     </Block>
   );
 }

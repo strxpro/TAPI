@@ -174,3 +174,18 @@ check('W-08 czekający lokal: jeden następny krok, nic o gotowości', { venue: 
   await expect(h.page.getByText('Na mapie')).toHaveCount(0);
   await expect(button(h, 'Dodaj zdjęcia')).toBeVisible();
 });
+
+check('B-START-04 regulamin czyta się na miejscu, a zgody i dane zostają', fresh, async (h) => {
+  await name(h).fill('gałg');
+  await h.page.getByText('Brodzińskiego').waitFor();
+  await press(h, /Gałgan/);
+  await h.page.getByRole('textbox', { name: 'Telefon' }).fill('600700800');
+  await press(h, 'Dalej');
+  await TAPS(h).nth(1).click();
+  await press(h, 'Czytaj');
+  await h.wait(600);
+  expect((await h.page.locator('.st-law').last().innerText()).length).toBeGreaterThan(2000);
+  await h.emit('back', {});
+  await h.wait(700);
+  await expect(TAPS(h).nth(1)).toHaveAttribute('aria-checked', 'true');
+});

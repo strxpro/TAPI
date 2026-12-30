@@ -20,7 +20,7 @@ check('B-REZERWACJE-01 lekkie przesunięcie nic nie robi, mocne decyduje; odmowa
   expect((await one(h, first.id)).status).toBe('pending');
   await press(h, 'Brak miejsc');
   await h.wait(500);
-  expect(await one(h, first.id)).toMatchObject({ status: 'declined', reason: 'Nie mamy już wolnych miejsc o tej porze.' });
+  expect(await one(h, first.id)).toMatchObject({ status: 'declined', reason: expect.stringMatching(/^Nie mamy już wolnych miejsc o\s*tej porze\.$/) });
   await press(h, 'Przyjmij jednak');
   await expect.poll(async () => (await one(h, first.id)).status).toBe('confirmed');
 });

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { BizHint, BizToday, Id } from '../../api/contract';
 import { data, describeError, useMutation, useQuery } from '../../api';
 import { useFormat, useLocale, useT } from '../../i18n/core';
@@ -10,17 +10,9 @@ import { BigToggle } from './BigToggle';
 import { AskCard } from '../rezerwacje/AskCard';
 import { GoodNews, useGoodNews, VenueStatus } from '../start/Status';
 import { copy } from './copy';
+import { useShort } from './short';
 import { Trouble, useHere, useLostAccess } from './venue';
 import './dzis.css';
-
-/** A small phone: only the number, the one thing to answer and the switch. */
-const useShort = (): boolean => useSyncExternalStore(
-  (change) => {
-    window.addEventListener('resize', change);
-    return () => window.removeEventListener('resize', change);
-  },
-  () => window.innerHeight < 720,
-);
 
 const SHAPE = [1.62, 1.02, 0.4] as const;
 

@@ -102,8 +102,8 @@ export function GoodNews({ venue, onDone }: { venue: BizVenueRef; onDone(): void
         <Block tone="card" grow={2} className="st-joy">
           <Word align="middle" valign="middle" heading={1}>{t('onMap')}</Word>
           <Text align="middle">{t('onMapText', { name: venue.name })}</Text>
+          <span className="st-stamp"><Stamp hit size={140} date={f.date(new Date(data.serverNow()).toISOString(), 'short')}>{venue.name}</Stamp></span>
         </Block>
-        <div style={{ display: 'flex', justifyContent: 'center', padding: 10 }}><Stamp hit size={140} date={f.date(new Date(data.serverNow()).toISOString(), 'short')}>{venue.name}</Stamp></div>
         <Block tone="number" grow={0.7} onPress={onDone}><Word align="middle" valign="middle">{t('letsGo')}</Word></Block>
       </Stack>
     </Screen>
