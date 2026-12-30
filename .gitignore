@@ -46,3 +46,5 @@ assets/app.html.*.tmp
 
 # Zrzuty z testów
 tests/e2e/.artifacts/
+
+dist-pokaz/

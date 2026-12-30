@@ -1,7 +1,7 @@
 /** Files of the demo: sample photos built into the app, and what the person added, kept on the phone. */
 import { LIMITS } from '../../config/business';
 import { ApiError, type MediaClient, type NewPhoto, type UploadPurpose } from '../contract';
-import { redraw } from '../live';
+import { redraw } from '../picture';
 import { fail, newId, overLimit, type Ctx } from './context';
 import { faultFor } from './faults';
 import { isRevealed, memberId } from './rules/rooms';
