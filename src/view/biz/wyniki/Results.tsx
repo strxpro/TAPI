@@ -22,6 +22,7 @@ const weekdayOf = (date: DateKey): Weekday => ((new Date(`${date}T12:00:00Z`).ge
 
 export default function Results({ entryKey }: ScreenProps<'biz.results'>) {
   const t = useT(copy);
+  const room = useRoom();
   const venueId = useVenueId();
   const [range, setRange] = useState<Range>('week');
   const box = useRef<HTMLDivElement>(null);
@@ -49,7 +50,7 @@ export default function Results({ entryKey }: ScreenProps<'biz.results'>) {
       onClose={() => router.back()}
       footer={venue.data ? <Choice label={t('range')} value={range} onChange={setRange} height={66} options={[{ id: 'week', name: t('week') }, { id: 'month', name: t('month') }]} /> : null}
     >
-      {failed ? <Trouble error={failed} onAgain={again} height={430} />
+      {failed ? <Trouble error={failed} onAgain={again} height={room(690)} />
         : venue.data && !allowed ? <Locked />
         : venue.data && results.data ? <Answer key={range} range={range} name={venue.data.name} plan={plan} owner={venue.data.role === 'owner'} results={results.data} old={results.old} />
         : <Loading />}

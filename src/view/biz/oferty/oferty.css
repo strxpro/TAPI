@@ -7,3 +7,5 @@
 .b-only { flex: 1; min-height: 0; display: flex; }
 .b-ideas { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .b-ideas > * { min-width: 0; }
+/* One word on half of a row: with big letters it must not break in the middle. */
+.b-floor .k-mid { font-size: min(var(--t-small), 4.7vw); }

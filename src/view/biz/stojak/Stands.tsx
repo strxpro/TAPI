@@ -28,7 +28,7 @@ export default function Stands({ entryKey, active }: ScreenProps<'biz.stands'>) 
   const failed = list.status === 'error' ? list : venue.status === 'error' ? venue : null;
   return (
     <Screen scroll scrollRef={box} left={<h1 className="k-text k-sub">{t('title')}</h1>} onClose={() => router.back()}>
-      {failed ? <Trouble error={failed.error} height={460} onAgain={() => { void list.refetch(); void venue.refetch(); }} />
+      {failed ? <Trouble error={failed.error} height={room(690)} onAgain={() => { void list.refetch(); void venue.refetch(); }} />
         : list.data && venue.data ? <Shelf venue={venue.data} stands={list.data.stands} orders={list.data.orders} active={active} old={list.old} />
         : <Wait blocks={[3.4, 0.5, 0.6]} height={room(600)} />}
     </Screen>

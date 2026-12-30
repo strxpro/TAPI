@@ -55,11 +55,16 @@ export function Trouble({ error, onAgain, height, tone }: { error: unknown; onAg
 export function Refused({ error, children }: { error: unknown; children?: ReactNode }) {
   const w = useWords();
   const problem = useProblem(error);
+  const box = useRef<HTMLDivElement>(null);
+  // In a long form this stands far from the button that was pressed: it comes to the eye, every time again.
+  useEffect(() => {
+    box.current?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, [error]);
   if (!problem) return null;
   const plans = isApiError(error, 'limit') || (isApiError(error, 'not_allowed') && error.details.reason === 'plan');
   return (
     <Block tone="card" grow={0} pad="16px 20px">
-      <div className="b-hug" role="alert">
+      <div ref={box} className="b-hug" role="alert">
         <Text>{problem.title}</Text>
         <Text kind="small">{problem.body}</Text>
         {children}

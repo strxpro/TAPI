@@ -12,6 +12,7 @@ import { LeaveAsk, noText, PhotoSource, Refused, Trouble, useBiz, useLeave, useP
 import { DragNumber } from '../lokal/DragNumber';
 import { linkOf } from '../lokal/links';
 import { readMoney, writeMoney } from '../lokal/money';
+import { OwnerOnly } from '../wyniki/Trouble';
 import { copy } from './copy';
 import './relacje.css';
 
@@ -47,6 +48,8 @@ export default function EventEdit(props: ScreenProps<'biz.event-edit'>) {
   }, [event, list]);
   if (biz.error || list.status === 'error') return <Screen left={t('event')} onClose={back}><Trouble error={biz.error ?? list.error} onAgain={() => (biz.again(), void list.refetch())} /></Screen>;
   if (!biz.venue || (event === undefined && (list.status !== 'ready' || list.hasMore))) return <Screen left={t('event')} onClose={back}><Wait blocks={[2, 1, 1]} /></Screen>;
+  // The server takes events from the owner only: better to say it before the writing than after.
+  if (!biz.owner) return <Screen left={t('event')} onClose={back}><OwnerOnly /></Screen>;
   if (event === undefined) return <Screen left={t('event')} onClose={back}><div style={{ padding: 14 }}><Word heading={1} height={160}>{t('eventGone')}</Word></div></Screen>;
   return <Editor {...props} biz={biz} event={event} />;
 }

@@ -9,3 +9,5 @@
 .rz-pad { padding: 18px 74px 14px 16px; }
 @media (prefers-reduced-motion: reduce) { .rz-hour > div:last-child { transition: none; } }
 .rz-save { position: sticky; bottom: 8px; z-index: 4; }
+/* Rows pass behind the button, not under it. */
+.rz-save::before { content: ''; position: absolute; z-index: -1; inset: 50% -8px -60px; background: var(--ground); pointer-events: none; }

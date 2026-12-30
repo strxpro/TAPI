@@ -10,6 +10,7 @@ import { router, sheets, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { LeaveAsk, PhotoSource, Refused, Trouble, useBiz, useLeave, usePhoto, useWords, Write } from '../lokal/common';
 import { DragNumber } from '../lokal/DragNumber';
+import { OwnerOnly } from '../wyniki/Trouble';
 import { copy } from './copy';
 import { check, dateIn, draftKey, formOf, inputOf, type OfferForm, type Wrong } from './state';
 import './oferty.css';
@@ -26,6 +27,7 @@ export default function OfferEdit(props: ScreenProps<'biz.offer-edit'>) {
   if (error || list.status === 'error') return <Screen left={t('title')} onClose={back}><Trouble error={error ?? list.error} onAgain={() => (again(), void list.refetch())} /></Screen>;
   if (!venue || !list.data) return <Screen left={t('title')} onClose={back} tone={toneFor(venueId)}><Wait tone="tint" blocks={[1.4, 1.6, 1]} /></Screen>;
   const offer = id === undefined ? null : list.data.find((one) => one.id === id);
+  if (!owner && !offer) return <Screen left={t('title')} onClose={back}><OwnerOnly /></Screen>;
   if (offer === undefined) return <Screen left={t('title')} onClose={back}><div style={{ padding: 14 }}><Word height={170} heading={1}>{t('gone')}</Word></div></Screen>;
   return <Editor {...props} venue={venue} offer={offer} offers={list.data} plan={plan.data} owner={owner} />;
 }

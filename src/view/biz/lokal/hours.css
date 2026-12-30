@@ -4,7 +4,7 @@
 .b-hours-shut { flex: none; display: flex; flex-direction: column; padding: 0 14px 10px; }
 .b-day { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .b-day-room { position: relative; flex: 1; min-height: 0; margin: 8px 4px 0; }
-.b-day-name { flex: none; padding: 7px 0 11px; text-align: center; }
+.b-day-name { white-space: nowrap; flex: none; padding: 7px 0 11px; text-align: center; }
 .b-day-shut { position: absolute; inset: 0; margin: auto; writing-mode: vertical-rl; transform: rotate(180deg); display: grid; place-items: center; opacity: 0.8; }
 .b-day[data-target] .b-piece { opacity: 0.55; }
 .b-piece { position: absolute; left: 0; right: 0; border-radius: 20px; min-height: 12px; container-type: size; }
@@ -22,3 +22,5 @@
 /* Too short for two hours one over the other: the big numbers above say them. */
 @container (max-height: 62px) { .b-edge > b { display: none; } }
 @container (max-height: 26px) { .b-edge::before { opacity: 0; } }
+/* Seven names share the width of a phone, however big the letters are. */
+.b-day .b-day-name { font-size: min(var(--t-nav), 3.7vw); }

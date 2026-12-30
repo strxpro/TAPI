@@ -8,6 +8,8 @@ import { router, sheets, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { Trouble, useHere, useLostAccess } from '../dzis/venue';
 import { AskCard } from './AskCard';
+import { useNarrow } from '../dzis/short';
+import { useRoom } from '../wyniki/room';
 import { copy } from './copy';
 import './rezerwacje.css';
 
@@ -28,6 +30,8 @@ export default function Bookings({ params, entryKey }: ScreenProps<'biz.bookings
 function Book({ venueId, base, owner, params, entryKey }: { venueId: Id; base: boolean; owner: boolean; params: ScreenProps<'biz.bookings'>['params']; entryKey: string }) {
   const t = useT(copy);
   const f = useFormat();
+  const room = useRoom();
+  const narrow = useNarrow();
   const box = useRef<HTMLDivElement>(null);
   useScroll(entryKey, box);
   const today = workday();
@@ -78,7 +82,7 @@ function Book({ venueId, base, owner, params, entryKey }: { venueId: Id; base: b
       className="b-floor"
       scroll
       scrollRef={box}
-      left={f.date(date, 'weekday', { now: data.serverNow() })}
+      left={f.date(date, narrow ? 'long' : 'weekday', { now: data.serverNow() })}
       {...(!base && { right: <TextButton onPress={() => sheets.open('biz-booking-new', { date })}>{t('add')}</TextButton> })}
     >
       <Days label={t('day')} days={days} value={date} today={today} onChange={pick} />
@@ -93,7 +97,7 @@ function Book({ venueId, base, owner, params, entryKey }: { venueId: Id; base: b
         <Block tone="card" height={132} onPress={(press) => router.push('biz.booking-settings', {}, press)}><Word>{t('off')}</Word>{owner ? <Text kind="small">{t('offText')}</Text> : null}</Block>
       ) : null}
       {!fresh ? (
-        day.status === 'error' ? <Trouble error={day.error} onAgain={day.refetch} height={340} /> : <Wait blocks={[1.6, [1, 1], [1.5, 1]]} height={420} />
+        day.status === 'error' ? <Trouble error={day.error} onAgain={day.refetch} height={room(440)} /> : <Wait blocks={[1.6, [1, 1], [1.5, 1]]} height={420} />
       ) : (
         <>
           {ask ? <AskCard venueId={venueId} booking={ask} behind={asks.length - 1} height={264 + Math.min(3, asks.length - 1) * 21} /> : null}

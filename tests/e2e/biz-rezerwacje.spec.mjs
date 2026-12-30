@@ -114,5 +114,7 @@ check('B-REZERWACJE-08 obsługa widzi zasady, ale ich nie zmienia; bez PRO jedno
   await h.wait(500);
   await h.page.locator('.nav button').filter({ hasText: 'Rezerwacje' }).click();
   await h.wait(700);
-  await expect(button(h, /Nowe tylko z PRO/)).toBeVisible();
+  await expect(h.page.getByText(/Nowe tylko z PRO/).last()).toBeVisible();
+  // Plans are the owner's; and the server takes no booking on BASE, so nothing here offers one.
+  await expect(h.page.getByRole('button', { name: /Nowe tylko z PRO|^Dopisz/ })).toHaveCount(0);
 });

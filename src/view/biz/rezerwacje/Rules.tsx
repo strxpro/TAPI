@@ -9,6 +9,7 @@ import type { ScreenProps } from '../../shell/routes';
 import { BigToggle } from '../dzis/BigToggle';
 import { Trouble, useHere } from '../dzis/venue';
 import { WeekBlocks } from '../start/Week';
+import { useRoom } from '../wyniki/room';
 import { copy } from './copy';
 import './rezerwacje.css';
 
@@ -17,12 +18,13 @@ const { bounds } = BOOKING;
 
 export default function Rules({ entryKey }: ScreenProps<'biz.booking-settings'>) {
   const t = useT(copy);
+  const room = useRoom();
   const { id, owner, venue } = useHere();
   const rules = useQuery('biz.bookings.settings', { venueId: id ?? '' }, { enabled: id !== null });
   const card = useQuery('biz.venue.get', { venueId: id ?? '' }, { enabled: id !== null });
   return (
     <Screen scroll left={t('rulesTitle')} onClose={() => router.back()}>
-      {rules.status === 'error' ? <Trouble error={rules.error} onAgain={rules.refetch} height={420} />
+      {rules.status === 'error' ? <Trouble error={rules.error} onAgain={rules.refetch} height={room(690)} />
         : rules.status === 'loading' || !id ? <Wait blocks={[0.6, 1.4, 1, 1]} height={520} />
           : <Form key={id} venueId={id} entryKey={entryKey} saved={rules.data} week={card.data?.week ?? null} owner={owner} base={venue?.plan === 'base'} />}
     </Screen>

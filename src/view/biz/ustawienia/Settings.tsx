@@ -20,6 +20,7 @@ const onError = (error: unknown) => {
 
 export default function Settings({ entryKey, active }: ScreenProps<'biz.settings'>) {
   const t = useT(copy);
+  const room = useRoom();
   const venueId = useVenueId();
   const box = useRef<HTMLDivElement>(null);
   useScroll(entryKey, box);
@@ -42,9 +43,9 @@ export default function Settings({ entryKey, active }: ScreenProps<'biz.settings
   return (
     <Screen scroll scrollRef={box} left={<h1 className="k-text k-sub">{t('title')}</h1>} onClose={() => router.back()}>
       {lost ? <Wait blocks={[1.6, 1.6, 0.8]} height={600} />
-        : venue.status === 'error' ? <Trouble error={venue.error} onAgain={venue.refetch} height={460} />
+        : venue.status === 'error' ? <Trouble error={venue.error} onAgain={venue.refetch} height={room(690)} />
         : venue.data && mine.data ? <Body venue={venue.data} own={own} />
-        : mine.status === 'error' ? <Trouble error={mine.error} onAgain={mine.refetch} height={460} />
+        : mine.status === 'error' ? <Trouble error={mine.error} onAgain={mine.refetch} height={room(690)} />
         : <Wait blocks={[1.6, 1.6, 0.8]} rows={2} height={600} />}
     </Screen>
   );

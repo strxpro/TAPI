@@ -43,7 +43,7 @@ export default function Team({ entryKey }: ScreenProps<'biz.team'>) {
 
   return (
     <Screen scroll scrollRef={box} left={t('title')} onClose={() => router.back()}>
-      {team.status === 'error' ? <Trouble error={team.error} onAgain={team.refetch} height={420} /> : team.status === 'loading' ? <Wait blocks={[1.6, 0.8, 0.5, 0.5]} height={520} /> : (
+      {team.status === 'error' ? <Trouble error={team.error} onAgain={team.refetch} height={room(690)} /> : team.status === 'loading' ? <Wait blocks={[1.6, 0.8, 0.5, 0.5]} height={520} /> : (
         <>
           <Block tone="number" height={tall} pad="14px 20px">
             <Line height={tall - 28}>
