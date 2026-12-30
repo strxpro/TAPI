@@ -2,6 +2,7 @@ import { defineCopy } from '../../i18n/core';
 
 export const copy = defineCopy({
   pl: {
+    searchHint: 'Szukaj lokalu', quietOnes: 'Ciche', quietText: 'Zadzwoń, zanim odejdą', hours: 'Godziny',
     search: 'Szukaj',
     clear: 'Wyczyść',
     onMap: 'na mapie',
@@ -82,6 +83,7 @@ export const copy = defineCopy({
     stay: 'Zostaję',
   },
   en: {
+    searchHint: 'Find a venue', quietOnes: 'Quiet', quietText: 'Call before they leave', hours: 'Hours',
     search: 'Search',
     clear: 'Clear',
     onMap: 'on the map',
@@ -162,6 +164,7 @@ export const copy = defineCopy({
     stay: 'Stay',
   },
   it: {
+    searchHint: 'Cerca un locale', quietOnes: 'Fermi', quietText: 'Chiama prima che se ne vadano', hours: 'Orari',
     search: 'Cerca',
     clear: 'Cancella',
     onMap: 'sulla mappa',

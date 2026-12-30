@@ -4,10 +4,12 @@ import type { AdminVenue, PlanId } from '../../api/contract';
 import { PRICES } from '../../config/business';
 import { useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Block, Button, Choice, Field, say, Wait, Word } from '../../kit';
+import { Button, Field, say, Segments, SheetHead, Wait } from '../../kit';
 import type { SheetProps } from '../../shell/sheets';
 import { Refused, Trouble } from '../ludzie/shared';
+import { Group, Tiles } from '../parts';
 import { copy } from './copy';
+import './lokale.css';
 
 type Span = 'month' | 'quarter' | 'year';
 const MONTHS: Record<Span, number> = { month: 1, quarter: 3, year: 12 };
@@ -54,22 +56,22 @@ function Form({ of: { venue, plan: now }, close }: { of: AdminVenue; close(): vo
     close();
   };
   return (
-    <>
-      <Block tone="block" height={104} pad="20px 82px 16px 22px"><Word heading={2} maxSize={64}>{venue.name}</Word></Block>
-      <Choice<PlanId> label={t('plan')} value={plan} height={118} activeTone="lime" onChange={(next) => { setPlan(next); setPrice(String(usual(next) / 100)); }}
+    <div className="lo-form">
+      <SheetHead eyebrow={t('plan')} title={venue.name} />
+      <Tiles<PlanId> columns={3} label={t('plan')} value={plan} onChange={(next) => { setPlan(next); setPrice(String(usual(next) / 100)); }}
         options={(['base', 'pro', 'vip'] as const).map((id) => ({ id, name: words.plan[id].name }))} />
       {paid ? (
-        <>
-          <Choice<Span> label={t('howLong')} value={span} height={64} letters="text" onChange={(next) => { setSpan(next); setUntil(after(from, MONTHS[next])); }}
+        <Group title={t('howLong')}>
+          <Segments<Span> label={t('howLong')} value={span} onChange={(next) => { setSpan(next); setUntil(after(from, MONTHS[next])); }}
             options={(['month', 'quarter', 'year'] as const).map((id) => ({ id, name: t(id) }))} />
           <Field label={t('toDay')} type="date" value={until} min={today} onChange={(next) => { setUntil(next); setSpan(null); }}
             error={past ? words.fields.in_past : tried && !until ? t('whichDay') : refused.until} />
           <Field label={t('price')} inputMode="decimal" value={price} onChange={setPrice} hint={zloty === 0 ? t('gift') : undefined} error={tried && zloty === null ? t('whichPrice') : refused.monthGrosze} />
-        </>
+        </Group>
       ) : null}
       <Field label={t('note')} hint={t('noteHint')} value={note} onChange={setNote} maxLength={300} error={refused.note} />
       <Refused error={save.error} />
       <Button busy={save.busy} onPress={() => void send()}>{t('set', { plan: words.plan[plan].name })}</Button>
-    </>
+    </div>
   );
 }

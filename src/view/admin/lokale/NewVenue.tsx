@@ -4,12 +4,14 @@ import type { LatLng, VenueKind } from '../../api/contract';
 import { TEXT, VENUE_KINDS } from '../../config/business';
 import { useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Block, Button, Chips, feel, Field, Line, say, Screen, Text, toneFor, Word } from '../../kit';
+import { Block, Button, Chips, feel, Field, KIND_ICON, Line, say, Screen, Text, TextButton, Word } from '../../kit';
 import { router, sheets, useBlock } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { Where } from '../kolejka/Card';
 import { Refused } from '../ludzie/shared';
+import { Group, Lead, Note, Title } from '../parts';
 import { copy } from './copy';
+import './lokale.css';
 
 const KINDS = Object.keys(VENUE_KINDS) as VenueKind[];
 
@@ -57,24 +59,28 @@ export default function NewVenue({ entryKey }: ScreenProps<'admin.venue-new'>) {
     router.replace('admin.venue', { venueId: made.value.id });
   };
   return (
-    <Screen scroll nav={false} onClose={() => router.back()} left={t('newTitle')} footer={leaving ? (
-      <Line height={84}>
-        <Block tone="no" pad="16px 18px" onPress={drop}><Word align="middle" valign="middle">{t('drop')}</Word></Block>
-        <Block tone="yes" grow={1.4} pad="16px 18px" onPress={() => setLeaving(false)}><Word align="middle" valign="middle">{t('stay')}</Word></Block>
+    <Screen scroll nav={false} onClose={() => router.back()} footer={leaving ? (
+      <Line>
+        <Button look="quiet" onPress={drop}>{t('drop')}</Button>
+        <Button onPress={() => setLeaving(false)}>{t('stay')}</Button>
       </Line>
-    ) : twinId ? null : <Button busy={create.busy} onPress={() => void send()}>{t('put')}</Button>}>
-      <Block tone="number" grow={0} pad={0} morph="venue-new">
-        <Field tone="number" look="word" label={t('name')} value={name} onChange={setName} maxLength={TEXT.venueName} autoComplete="off" autoCapitalize="words" error={need(name) ?? refused.name} />
-      </Block>
-      <div style={{ flex: 'none', margin: '10px 0 8px' }}>
-        <Text kind="small" style={{ margin: '0 16px 10px' }}>{tried && !kind ? `${t('kind')}. ${words.fields.required}` : t('kind')}</Text>
-        <Chips<VenueKind> label={t('kind')} value={kind ? [kind] : []} onChange={(next) => setKind(next.at(-1) ?? null)} options={KINDS.map((id) => ({ id, name: words.venueKinds[id] }))} />
-      </div>
-      <Field label={t('street')} value={address} onChange={setAddress} maxLength={TEXT.address} autoComplete="off" error={need(address) ?? refused.address} />
-      <Block tone={at ? 'block' : tried ? 'open' : 'sky'} height={at ? 210 : 112} pad={at ? 8 : '18px 24px'} label={t(at ? 'pinSet' : 'pinAsk')} onPress={() => void pin()}>
-        {at ? <Where at={at} pins={[]} zoom={16} /> : <Word align="middle" valign="middle">{t('pinAsk')}</Word>}
-        {at ? <Text kind="small" style={{ margin: '8px 14px 4px' }}>{t('pinSet')}</Text> : tried ? <Text kind="small">{t('pinNeeded')}</Text> : null}
-      </Block>
+    ) : twinId ? undefined : <Button busy={create.busy} onPress={() => void send()}>{t('put')}</Button>}>
+      <Title>{t('newTitle')}</Title>
+      <Field look="word" label={t('name')} value={name} onChange={setName} maxLength={TEXT.venueName} autoComplete="off" autoCapitalize="words" error={need(name) ?? refused.name} />
+      <Group title={t('kind')}>
+        <Chips<VenueKind> label={t('kind')} value={kind ? [kind] : []} onChange={(next) => setKind(next.at(-1) ?? null)} options={KINDS.map((id) => ({ id, name: words.venueKinds[id], icon: KIND_ICON[id] }))} />
+        {tried && !kind ? <Note alert>{words.fields.required}</Note> : null}
+      </Group>
+      <Group title={t('pin')}>
+        <Field label={t('street')} value={address} onChange={setAddress} maxLength={TEXT.address} autoComplete="off" error={need(address) ?? refused.address} />
+        {at ? (
+          <>
+            <Where at={at} pins={[]} zoom={16} />
+            <TextButton onPress={() => void pin()}>{t('pinSet')}</TextButton>
+          </>
+        ) : <Lead look="paper" icon="pin" title={t('pinAsk')} sub={t('pinNeeded')} label={t('pinAsk')} onPress={() => void pin()} />}
+        {tried && !at ? <Note alert>{words.fields.required}</Note> : null}
+      </Group>
       {twinId ? <Twin id={twinId} busy={create.busy} onAnother={() => void send(true)} /> : <Refused error={create.error} />}
     </Screen>
   );
@@ -87,11 +93,11 @@ function Twin({ id, busy, onAnother }: { id: string; busy: boolean; onAnother():
   const name = twin.data?.venue.name;
   return (
     <>
-      <Block tone={toneFor(id)} height={190} pad="20px 24px 18px" role="alert" morph={`venue-${id}`} onPress={(press) => router.push('admin.venue', { venueId: id }, press)}>
-        <Word valign="middle" style={{ marginBottom: 8 }}>{name ? t('exists', { name }) : t('exists', { name: '' }).replace(/:\s*$/, '')}</Word>
+      <Block tone="open" role="alert" morph={`venue-${id}`} onPress={(press) => router.push('admin.venue', { venueId: id }, press)}>
+        <Word heading={2}>{name ? t('exists', { name }) : t('exists', { name: '' }).replace(/:\s*$/, '')}</Word>
         <Text kind="small">{t('existsBody')}</Text>
       </Block>
-      <Button tone="block" busy={busy} onPress={onAnother}>{t('another')}</Button>
+      <Button look="quiet" busy={busy} onPress={onAnother}>{t('another')}</Button>
     </>
   );
 }

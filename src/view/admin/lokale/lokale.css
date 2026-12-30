@@ -1,0 +1,5 @@
+.lo-photo { display: flex; height: clamp(170px, 27vh, 230px); }
+.lo-photo > * { flex: 1; }
+.lo-said { display: grid; gap: 6px; padding: 16px; border-radius: var(--r-card); background: var(--soft); }
+.lo-form { display: flex; flex-direction: column; gap: 12px; }
+.lo-end { padding-top: 14px; }

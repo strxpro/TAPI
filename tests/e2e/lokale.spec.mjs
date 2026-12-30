@@ -10,7 +10,7 @@ test('A-LOKALE-01 zawieszenie z uzasadnieniem i przywrócenie', calm, async (h) 
   await expect(h.page.locator('body')).toContainText('Zawiesić Zorzyk?');
   await h.wait(500);
   expect((await get(h)).venue.status).toBe('verified');
-  await onScreen(h).locator('.aq-room .k-block').first().click();
+  await onScreen(h).locator('.aq-why .k-block').first().click();
   await expect.poll(async () => (await get(h)).venue.status).toBe('suspended');
   const { statement } = (await get(h)).venue;
   expect(statement.text.length).toBeGreaterThan(10);
@@ -25,7 +25,7 @@ test('A-LOKALE-01 zawieszenie z uzasadnieniem i przywrócenie', calm, async (h) 
 test('A-LOKALE-02 szukanie bez ogonków i ciche lokale', calm, async (h) => {
   await enter(h, 'admin.venues');
   await h.page.fill('input[inputmode=search]', 'galgan');
-  await expect(onScreen(h).locator('.k-block', { hasText: 'Gałgan' }).last()).toBeVisible();
+  await expect(onScreen(h).locator('.k-venue', { hasText: 'Gałgan' })).toBeVisible();
   await h.page.fill('input[inputmode=search]', '');
   await h.wait(400);
   await onScreen(h).getByRole('button', { name: /Pokaż ciche lokale/ }).click();
@@ -114,13 +114,13 @@ test('A-LOKALE-01 W-02 zawieszenie bez odpowiedzi serwera: nic nie udaje, powód
   await expect(h.page.locator('body')).toContainText('Zawiesić Zorzyk?');
   await h.wait(500);
   await faults(h, { 'admin.venues.suspend': { code: 'server' } });
-  await onScreen(h).locator('.aq-room .k-block').first().click();
+  await onScreen(h).locator('.aq-why .k-block').first().click();
   await h.wait(900);
   expect((await get(h)).venue.status).toBe('verified');
   expect(await h.page.evaluate(() => window.router.screen.name)).toBe('admin.venue-suspend');
   await faults(h, {});
   await h.wait(300);
-  await onScreen(h).locator('.aq-room .k-block').first().click();
+  await onScreen(h).locator('.aq-why .k-block').first().click();
   await expect.poll(async () => (await get(h)).venue.status).toBe('suspended');
   await expect(onScreen(h)).toContainText('Zawieszony');
 });

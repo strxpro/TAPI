@@ -45,3 +45,5 @@
   .ap-lead, .ap-tiles > button { transition: none; }
   .ap-seen { animation: k-in var(--fade) linear both; }
 }
+.ap-search { flex: none; display: flex; align-items: center; gap: 10px; }
+.ap-search > .k-search { flex: 1; min-width: 0; }
