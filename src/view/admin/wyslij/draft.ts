@@ -1,7 +1,7 @@
 /** What is being written. It outlives the screen, so a look at another tab does not lose it. */
 import { LIMITS } from '../../config/business';
 import type { Audience, BroadcastLink, Iso, L10n, Locale } from '../../api/contract';
-import { toUtc, toVenueTime } from '../../api';
+import { toUtc, toVenueTime } from '../../api/time';
 
 export interface Draft {
   title: L10n;

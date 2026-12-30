@@ -1,7 +1,7 @@
 /** Venues that are on the map already and look like this one: the same word in the name, or the same door. */
 import type { BizVenue, VenuePin } from '../../api/contract';
 import { VENUE_KINDS } from '../../config/business';
-import { distanceM } from '../../map';
+import { distanceM } from '../../map/geo';
 
 export interface Similar {
   pin: VenuePin;

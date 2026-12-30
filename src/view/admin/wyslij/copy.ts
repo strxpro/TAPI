@@ -65,7 +65,7 @@ export const copy = defineCopy({
     writeBody: 'One sentence somebody will read on a locked screen.',
     writeFirst: 'Write the text',
     who: 'Who', when: 'When', where: 'Where to',
-    everyone: 'everyone', narrowed: 'chosen', nowWord: 'at once',
+    everyone: 'all', narrowed: 'chosen', nowWord: 'at once',
     changeWho: 'Change who',
     nobody: 'Nobody in this group agreed to offers.',
     night: 'It is night. It goes out: {when}.',

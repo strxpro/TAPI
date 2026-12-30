@@ -3,9 +3,10 @@ import type { BizVenue, MediaRef, QueueItem, VenueApplication } from '../../api/
 import { copyText, open } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Block, Button, Item, List, Photo, say, Stack, Text, Word } from '../../kit';
+import { Block, Button, Item, List, Photo, say, Stack, Text, Wait, Word } from '../../kit';
 import { router } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
+import { Trouble } from '../ludzie/shared';
 import { copy } from './copy';
 import { TONES } from './words';
 
@@ -14,6 +15,8 @@ export default function Matter({ params, close }: SheetProps<'admin-matter'>) {
   const t = useT(copy);
   const queue = useQuery('admin.queue.list', { limit: 30 });
   const item = queue.data?.items.find(({ id }) => id === params.itemId);
+  if (queue.status === 'loading') return <Wait blocks={[1, 2]} height={320} />;
+  if (!item && queue.error) return <Trouble error={queue.error} onAgain={queue.refetch} height={260} />;
   if (!item) {
     return (
       <Stack style={{ flex: 'none' }}>

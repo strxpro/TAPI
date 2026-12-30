@@ -1,7 +1,7 @@
 .aq { flex: 1 1 0px; min-height: 0; display: flex; flex-direction: column; gap: var(--gap); }
 .aq > .k-stack, .aq-why > .k-stack { flex: 1 1 0px; min-height: 0; }
-.aq-head { flex: none; height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 14px; }
-.aq-head > [data-late] { background: var(--f); color: var(--i); border-radius: 20px; padding: 7px 14px; margin-left: -8px; }
+.aq-head { flex: none; height: 56px; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 0 14px 8px; }
+.aq-head > [data-late] { background: var(--f); color: var(--i); border-radius: 20px; padding: 7px 14px; margin: 0 0 -7px -8px; }
 /* "Cofnij" lies on the pile, under the thumb. The pile keeps its room to the end, so the card never jumps. */
 .aq-undo { position: absolute; left: 0; right: 0; bottom: 0; height: 60px; border-radius: 30px; overflow: hidden; background: var(--f); color: var(--i); animation: aq-in 320ms var(--ease) both; }
 .aq-undo-left { position: absolute; inset: 0; background: color-mix(in srgb, var(--f) 85%, var(--i)); transform-origin: 0 50%; }
@@ -38,6 +38,11 @@
 .aq-pile { flex: none; display: flex; flex-direction: column-reverse; gap: var(--gap); }
 .aq-pile > i { height: 15px; border-radius: 7.5px; background: var(--f); animation: aq-fall 520ms var(--ease) both; }
 @keyframes aq-fall { from { transform: translateY(-60vh); } 70% { transform: translateY(0) scale(1, 0.6); } }
+/* A small phone: the question keeps its size, the quote gives way. */
+@media (max-height: 700px) {
+  .aq-card .k-quote { font-size: var(--t-small); margin: 4px 12px !important; }
+  .aq-line .k-textbutton { padding-block: 0; }
+}
 @media (prefers-reduced-motion: reduce) {
   .aq-undo, .aq-pile > i { animation: none; }
 }

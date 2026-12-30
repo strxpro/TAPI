@@ -79,13 +79,13 @@ export default function Send() {
         <Block tone="card" grow={4.4} radius={54} pad="18px 24px 22px" morph="broadcast-new" onPress={() => void text()} label={title ? `${title}. ${body}` : t('writeFirst')}>
           <div className="ws-from k-text k-small"><span><i data-tone="action" aria-hidden="true">T</i>TAPI</span><span>{planned ? f.moment(new Date(goes).toISOString(), { now }) : t('now')}</span></div>
           <Word heading={1} valign="middle" weight={title ? 850 : 430}>{title || t('write')}</Word>
-          <Text kind="body" lines={5}>{body || t('writeBody')}</Text>
+          <Text kind="body" lines={4}>{body || t('writeBody')}</Text>
         </Block>
         {alcohol.length ? <Notice>{t('alcohol', { words: alcohol.join(', ') })}</Notice>
           : people === 0 ? <Notice>{t('nobody')}</Notice>
           : night && title ? <Notice>{t('night', { when: f.moment(new Date(goes).toISOString(), { now }) })}</Notice>
           : title && body && others.length ? <Text kind="small" style={{ margin: '4px 18px' }}>{t('asPolish', { langs: others.join(', ') })}</Text> : null}
-        <Line height={104}>
+        <Line grow={1}>
           <Pick name={t('who')} value={everyone ? t('everyone') : t('narrowed')} onPress={() => void who()} />
           <Pick name={t('when')} value={planned ? hours : t('nowWord')} onPress={() => void when()} />
           <Pick name={t('where')} value={linkWord} onPress={() => void where()} />
@@ -94,7 +94,7 @@ export default function Send() {
         {!title || !body || alcohol.length ? <Next onPress={() => void text()}>{t('writeFirst')}</Next>
           : people === 0 ? <Next onPress={() => void who()}>{t('changeWho')}</Next>
           : (
-            <Hold tone="flip" height={132} pad="16px 24px" label={`${t('hold')}, ${t(planned ? 'holdPlan' : 'holdSend')}`} busy={send.busy} disabled={people === undefined} onDone={() => void go()}>
+            <Hold tone="flip" grow={1.3} pad="14px 24px" label={`${t('hold')}, ${t(planned ? 'holdPlan' : 'holdSend')}`} busy={send.busy} disabled={people === undefined} onDone={() => void go()}>
               <Word align="middle" valign="middle" lines={2}>{`${t('hold')}\n${t(planned ? 'holdPlan' : 'holdSend')}`}</Word>
             </Hold>
           )}
@@ -111,7 +111,7 @@ function Pick({ name, value, onPress }: { name: string; value: string; onPress()
     </Block>
   );
 }
-const Next = ({ children, onPress }: { children: string; onPress(): void }) => <Block tone="flip" height={132} pad="20px 26px" onPress={onPress}><Word align="middle" valign="middle">{children}</Word></Block>;
+const Next = ({ children, onPress }: { children: string; onPress(): void }) => <Block tone="flip" grow={1.3} pad="18px 26px" onPress={onPress}><Word align="middle" valign="middle">{children}</Word></Block>;
 const Notice = ({ children }: { children: string }) => <div className="ws-notice k-text k-small" data-tone="open" role="status">{children}</div>;
 
 function Trouble({ error, onAgain }: { error: unknown; onAgain: (() => void) | null }) {
