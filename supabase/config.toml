@@ -1,0 +1,20 @@
+# Used by `supabase functions deploy` and `supabase functions serve`. Nothing here is secret.
+project_id = "tapi"
+
+# verify_jwt is off everywhere on purpose. The gateway check knows only the old kind of key and lets the
+# public one through anyway, so it protects nothing. Each function checks its caller itself:
+#   push, clean-files   the header x-cron-secret (forClock in _shared/http.ts)
+#   biz-menu-scan       the person's token, judged by the database (edge_menu_scan_begin)
+#   plan-day            open for everybody, the paid part only for a signed-in person within a daily limit
+
+[functions.push]
+verify_jwt = false
+
+[functions.clean-files]
+verify_jwt = false
+
+[functions.biz-menu-scan]
+verify_jwt = false
+
+[functions.plan-day]
+verify_jwt = false

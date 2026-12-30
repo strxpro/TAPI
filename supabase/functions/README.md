@@ -17,13 +17,13 @@ Dawna funkcja `places` (Google) została usunięta. Powód: w Europejskim Obszar
 - Nie udało się: kod HTTP inny niż 2xx i `{"error":{"code":"…","details":{…}}}`, czyli `WireFailure` z `contract.ts`. Klient robi z tego `ApiError`.
 - `server.ref` to numer, po którym znajdziesz wpis w dzienniku funkcji. Treści błędów dostawcy nie wychodzą na telefon.
 
-`biz-menu-scan`: `POST {"venueId","photo"}` z tokenem osoby, wynik `MenuDraft`.
+`biz-menu-scan`: `POST {"venueId","photo"}` z tokenem osoby, wynik `MenuDraft`. Pełna karta potrafi zająć pół minuty: klient czeka do 70 sekund i sam nie powtarza, bo każda próba liczy się do limitu.
 
 `plan-day`: `POST {"locale","request": PlanRequest,"stops": PlanPlaceRef[]}`, wynik `{"title","intro","notes":[jedno zdanie na przystanek],"ai":true|false}`. Funkcja sama pyta bazę (`plans.fit`), co to za miejsca i o której, więc telefon nie podrzuci własnych faktów. Bez konta, po limicie, bez klucza i przy każdej awarii AI wynik i tak przychodzi: zwykłe zdania złożone z danych planu, `ai: false`.
 
 ## Czego funkcje potrzebują od bazy
 
-Wszystkie w `public`, argument `p jsonb`, wynik `jsonb`, `security definer`, `set search_path = ''`. Prawo wywołania ma **tylko `service_role`**, z wyjątkiem opisanym przy skanie. Gotowy, sprawdzony na PostgreSQL wzór jest w `edge.sql`.
+Wszystkie w `public`, argument `p jsonb`, wynik `jsonb`, `security definer`, `set search_path = ''`. Prawo wywołania ma **tylko `service_role`**, z wyjątkiem opisanym przy skanie.
 
 ### `edge_push_take` — `{limit}` → `{messages: PushMessage[]}`
 
