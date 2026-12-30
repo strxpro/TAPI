@@ -1,0 +1,649 @@
+/**
+ * Every number the business runs on, in one place. Change it here and nowhere else.
+ *
+ * `APP_CONFIG` at the bottom is the part the database must know as well: each of its keys is one row
+ * of the table `app_config (key text primary key, value jsonb)`. The view may show these numbers,
+ * the database decides by them. The rest of this file is for the view only.
+ *
+ * Money in grosze, VAT is not added (TAPI is VAT-exempt).
+ */
+
+import type {
+  Allergen,
+  BookingSettings,
+  DecisionReason,
+  EventKind,
+  InterestId,
+  L10n,
+  Level,
+  Mood,
+  NotificationKind,
+  NotifyTopic,
+  Pace,
+  PlanId,
+  PlanLimits,
+  ReportReason,
+  VenueKind,
+} from '../api/contract';
+
+/* ═════════════════════════════════════════════════════════════════ prices ═══ */
+
+export const PRICES = {
+  pro: { month: 9_900, year: 99_000 },
+  /** The first 30 paying venues: 79 zł a month for 12 months, then the usual price. */
+  founder: { month: 7_900, months: 12, places: 30 },
+  /** No yearly price yet. Sponsored places are always marked „Reklama”. */
+  vip: { month: 19_900, year: null },
+  stand: { one: 9_900, three: 24_900, courier: 1_900, handover: 0 },
+  /** TAPI takes nothing from bookings. */
+  bookingFeePercent: 0,
+} as const;
+
+/** 30 days of PRO, no card, once per venue. Afterwards the venue is on BASE by itself. */
+export const TRIAL = { days: 30, plan: 'pro', remindDaysBefore: 5 } as const;
+
+/**
+ * What a plan includes. When a venue drops to a smaller plan nothing is deleted:
+ * the newest things up to the limit stay, the rest is paused and hidden.
+ */
+export const PLANS: Record<PlanId, PlanLimits> = {
+  base: { activeOffers: 1, liveStories: 0, upcomingEvents: 0, photos: 6, team: 2, bookings: false, resultsDays: 7, sponsored: false },
+  pro: { activeOffers: 10, liveStories: 5, upcomingEvents: 20, photos: 20, team: 10, bookings: true, resultsDays: 90, sponsored: false },
+  vip: { activeOffers: 20, liveStories: 10, upcomingEvents: 40, photos: 30, team: 20, bookings: true, resultsDays: 365, sponsored: true },
+};
+
+/** Break-even without a founder's salary is 22–25 paying venues, with one 78–87. */
+export const GOAL = { mrrGrosze: 245_000, payingVenues: 25 } as const;
+
+/* ═════════════════════════════════════════════════════ taps, points, levels ═══ */
+
+export const TAP = {
+  /** One tap with points per venue and guest. */
+  againAfterHours: 20,
+  /** Venues with points per guest in 20 hours. */
+  maxPerDay: 8,
+  /** The same tap sent again within this time returns the first result. */
+  repeatMinutes: 2,
+  /** When the guest gives the location: farther than this plus its accuracy (at most 200 m) is refused. */
+  maxDistanceM: 300,
+  maxAccuracyM: 200,
+  /** Outside opening hours a tap works this long before and after. A venue without hours is not checked. */
+  closedMarginMinutes: 60,
+} as const;
+
+/** Points come from taps alone, never from a review, here or in Google. They do not expire. */
+export const POINTS = {
+  visit: 50,
+  /** On top of `visit`, once per venue. */
+  firstVisit: 50,
+  /** On top, for the first tap of a week from the second week in a row: weeks × 10, at most 50. */
+  streakPerWeek: 10,
+  streakMax: 50,
+} as const;
+
+/** By points ever earned from taps. Levels give a badge, never something venues pay for. */
+export const LEVELS: readonly { level: Level; from: number; name: L10n }[] = [
+  { level: 1, from: 0, name: { pl: 'Przechodzień', en: 'Passer-by', it: 'Passante' } },
+  { level: 2, from: 300, name: { pl: 'Bywalec', en: 'Regular', it: 'Habitué' } },
+  { level: 3, from: 1_000, name: { pl: 'Odkrywca', en: 'Explorer', it: 'Esploratore' } },
+  { level: 4, from: 2_500, name: { pl: 'Przewodnik', en: 'Guide', it: 'Guida' } },
+  { level: 5, from: 6_000, name: { pl: 'Legenda miasta', en: 'City legend', it: 'Leggenda della città' } },
+];
+
+/** Cells of about 278 × 287 m in Kraków, counted in whole millionths of a degree so both engines agree. */
+export const FOG = { latStep: 2_500, lngStep: 4_000, clearRadiusM: 350 } as const;
+
+/** SQL: floor(round(lat::numeric * 1000000) / 2500) || '_' || floor(round(lng::numeric * 1000000) / 4000) */
+export const fogCell = (lat: number, lng: number): string =>
+  `${Math.floor(Math.round(lat * 1e6) / FOG.latStep)}_${Math.floor(Math.round(lng * 1e6) / FOG.lngStep)}`;
+
+/* ══════════════════════════════════════════════════════════ offers, coupons ═══ */
+
+export const OFFER = {
+  minCost: 0,
+  maxCost: 2_000,
+  costStep: 10,
+  maxPercent: 50,
+  maxStock: 1_000,
+  /** Suggested price of a small reward: three first visits. */
+  suggestedCost: 300,
+} as const;
+
+export const COUPON = {
+  minutes: 10,
+  codeLength: 6,
+  /** Coupons one guest can take in 24 hours. One active at a time. */
+  perDay: 5,
+  /** Wrong codes one staff member can try in 10 minutes. */
+  wrongCodes: 30,
+} as const;
+
+/* ═════════════════════════════════════════════════════════════════ bookings ═══ */
+
+export const BOOKING = {
+  daysAhead: 60,
+  /** Waiting or confirmed bookings one guest can have in the future. */
+  perGuest: 3,
+  /** An unanswered request runs out after this time, and at the start at the latest. */
+  answerHours: 24,
+  remindHours: 3,
+  /** „Przyszli” can be marked this long before the start, and corrected until this hour the next day. */
+  arriveEarlyMin: 60,
+  correctUntil: '12:00',
+  /** `few` when at most this many seats are left after the party sits down. */
+  fewSeats: 4,
+  /** The last slot starts this long before closing. */
+  lastSlotBeforeCloseMin: 60,
+  /** What a venue starts with. */
+  settings: {
+    enabled: false, slotMin: 30, seats: 20, stayMin: 90, maxParty: 8, leadMin: 60, autoConfirmUpTo: 4, hours: null,
+  } satisfies BookingSettings,
+  bounds: { seats: [1, 500], stayMin: [30, 360], maxParty: [1, 30], leadMin: [0, 2_880] },
+} as const;
+
+/* ════════════════════════════════════════════════════════════════ day plans ═══ */
+
+export const PLANNER = {
+  stops: { slow: 3, normal: 4, fast: 5 } satisfies Record<Pace, number>,
+  /** Minutes at one place. */
+  stay: { slow: 100, normal: 75, fast: 50 } satisfies Record<Pace, number>,
+  /** Presets for the question "when". */
+  parts: {
+    morning: { from: '09:00', to: '13:00' },
+    afternoon: { from: '13:00', to: '18:00' },
+    evening: { from: '18:00', to: '23:00' },
+    day: { from: '10:00', to: '20:00' },
+  },
+  /** Estimated spending of one person by price level, used for the budget and always shown with „ok.”. */
+  spendGrosze: { 1: 2_500, 2: 5_000, 3: 10_000 },
+  /** Metres per minute on foot, after a straight line is stretched by 1.3 for streets. */
+  walkMPerMin: 75,
+  streetFactor: 1.3,
+  /** No two stops farther apart than this. */
+  maxHopM: 2_500,
+  /** score = mood + interest + offer + event − distance × km. Closed or too expensive places are out. */
+  weights: { mood: 3, interest: 2, offer: 1, event: 2, rating: 0.5, perKm: 1.5 },
+  savedPerPerson: 50,
+} as const;
+
+/* ═════════════════════════════════════════════════════════ friends and rooms ═══ */
+
+export const FRIENDS = { inviteDays: 7, inviteUses: 20, max: 200 } as const;
+
+export const ROOM = {
+  members: 20,
+  /** Rooms one person can be in at the same time. */
+  perPerson: 10,
+  /** Photos unlock the next day at this hour. An evening lasts until `nightEnds`: a room for 00:30 belongs to the day before. */
+  revealAt: '10:00',
+  nightEnds: '05:00',
+  photosPerPerson: 10,
+  messagesPerMinute: 20,
+  /** Deleted this long after the photos unlock. */
+  keepDays: 30,
+} as const;
+
+/* ═══════════════════════════════════════════════════════════════════ limits ═══ */
+
+export const LIMITS = {
+  /** Wrong stand, friend, room or team codes per person and hour. */
+  wrongCodesPerHour: 10,
+  venuesPerPerson: 5,
+  menuItems: 300,
+  reportsPerDay: 10,
+  exportsPerDay: 3,
+  menuScansPerDay: 10,
+  teamInviteDays: 7,
+  storyHours: [6, 24, 48],
+  eventDaysAhead: 365,
+  openStandOrders: 1,
+  standCodeChangesPerDay: 3,
+  revealsPerDay: 30,
+  /** An account that owns a venue is deleted by this time at the latest. */
+  deletionDays: 30,
+  /** Seconds to undo a decision from the admin queue. Messages about it wait that long. */
+  undoSeconds: 8,
+  /** Marketing: no more than this in 7 days, never in quiet hours (Europe/Warsaw). */
+  broadcastsPerWeek: 2,
+  quietFrom: '21:00',
+  quietTo: '09:00',
+  /** A paying venue without a tap for this long shows up for a call. */
+  quietVenueDays: 10,
+  photoBytes: 6_000_000,
+  minAge: 16,
+} as const;
+
+/** The longest text that is accepted, in characters. Each language counts on its own. */
+export const TEXT = {
+  personName: 40,
+  venueName: 60,
+  tagline: 80,
+  about: 1_000,
+  address: 160,
+  menuSection: 40,
+  menuItem: 80,
+  menuNote: 200,
+  offerTitle: 60,
+  offerTerms: 300,
+  story: 160,
+  eventTitle: 80,
+  eventAbout: 2_000,
+  bookingName: 40,
+  bookingNote: 300,
+  reason: 300,
+  review: 1_000,
+  reviewMin: 10,
+  reply: 600,
+  planName: 60,
+  roomName: 40,
+  message: 1_000,
+  report: 1_000,
+  standCaption: 24,
+  broadcastTitle: 50,
+  broadcastBody: 160,
+} as const;
+
+/* ══════════════════════════════════════════════════════════════════ alcohol ═══ */
+
+/**
+ * Alcohol cannot be a reward, a coupon, a story, an event or a notification.
+ *
+ * How a text is checked (the database does exactly the same, `ALCOHOL_EXAMPLES` prove it):
+ *  1. Split into words of letters and digits; compare them in small letters without accents (ł → l).
+ *  2. Words inside an `allowed` phrase are skipped („bez alkoholu”, „ginger beer”).
+ *  3. A word is blocked when it is in `words`, starts with one of `stems`, or belongs to one of `phrases`.
+ * „Piwo bezalkoholowe” stays blocked: from 1.06.2027 the ban covers it too.
+ * This is a net, not a judge: it lets a rare word through, and reports catch the rest.
+ */
+export const ALCOHOL = {
+  stems: [
+    'alkohol', 'alcohol', 'alcol', 'winiar', 'wodk', 'wodecz', 'vodk', 'whisk', 'bourbon', 'koniak', 'cognac', 'brandy',
+    'tequil', 'mezcal', 'likier', 'liqueur', 'nalewk', 'bimber', 'bimbr', 'champagne', 'prosecc', 'frizzant', 'cydr',
+    'wermut', 'vermut', 'vermouth', 'aperol', 'campari', 'spritz', 'negroni', 'mojito', 'daiquiri', 'jagermeister', 'grappa',
+    'limoncell', 'amaretto', 'sangri', 'birr', 'piwosz',
+  ],
+  words: [
+    'wino', 'wina', 'winu', 'winem', 'winie', 'winko', 'winka', 'winami', 'winach', 'wine', 'wines', 'vino', 'vini',
+    'piwo', 'piwa', 'piwu', 'piwem', 'piwie', 'piwami', 'piwko', 'piwka', 'piwny', 'piwna', 'piwne', 'piwnej', 'piwnego',
+    'beer', 'beers', 'lager', 'ipa', 'cider', 'sidro', 'gin', 'ginu', 'ginem', 'rum', 'rumu', 'rumem', 'absynt', 'absinthe',
+    'liquor', 'liquors', 'liquore', 'liquori', 'szampan', 'szampana', 'szampanem', 'szampany', 'grzaniec', 'grzanca', 'grzancem',
+    'shot', 'shota', 'shoty', 'shotow', 'shots', 'drink', 'drinka', 'drinki', 'drinkow', 'drinkiem', 'drinks', 'cocktail', 'cocktails',
+  ],
+  phrases: ['degustacja win', 'degustacje win', 'degustacji win', 'karta win', 'selekcja win', 'miod pitny', 'miodu pitnego'],
+  allowed: [
+    'bez alkoholu', 'nie obejmuje alkoholu', 'nie dotyczy alkoholu', 'z wylaczeniem alkoholu', 'oprocz alkoholu', 'poza alkoholem',
+    'alcohol free', 'non alcoholic', 'excluding alcohol', 'except alcohol', 'alcohol excluded', 'alcohol not included',
+    'senza alcol', 'escluso alcol', 'alcol escluso', 'esclusi alcolici', 'alcolici esclusi', 'bevande alcoliche escluse',
+    'shot imbirowy', 'shota imbirowego', 'shoty imbirowe', 'shot espresso', 'espresso shot', 'ginger shot', 'ginger shots',
+    'ginger beer', 'root beer', 'soft drink', 'soft drinks', 'hot drink', 'hot drinks', 'cold drink', 'cold drinks',
+    'energy drink', 'energy drinks', 'food and drink', 'food drink', 'fruit cocktail',
+  ],
+} as const;
+
+export const ALCOHOL_EXAMPLES = {
+  blocked: [
+    'Kieliszek bianco frizzante do pierwszego zamówienia', 'Wino gratis', 'Drugie PIWO za 1 zł', 'Wódka i śledź', 'Aperol Spritz −20%',
+    'Degustacja win', 'Piwo bezalkoholowe', '2 shoty w cenie 1', 'Darmowy drink', 'Free glass of wine', 'Birra artigianale', 'Grzaniec na rynku',
+    'Whisky-sour', 'Miód pitny', 'Gin z tonikiem', 'Lemoniada bez alkoholu albo wino',
+  ],
+  allowed: [
+    'Lemoniada za stuknięcie', 'Bezalkoholowa lemoniada', 'Rabat nie obejmuje alkoholu', 'Kawa, ale z mlekiem owsianym', 'Koncert w piwnicy',
+    'Grzanka z serem', 'Pizza Margarita', '20 procent taniej', 'Shot imbirowy', 'Free soft drink', 'Win a free coffee', 'Imbir i cytryna (ginger)',
+    'Koktajl truskawkowy', 'Bukiet piwonii', 'Winogrona i sery', 'Winylowy czwartek', 'Alcohol-free lemonade', 'Dolce senza alcol', 'Rumianek z miodem',
+  ],
+} as const;
+
+const bare = (word: string): string =>
+  word.toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/\p{Mn}/gu, '');
+
+/** Positions of the words that belong to one of the phrases. */
+function covered(words: readonly string[], phrases: readonly string[]): Set<number> {
+  const hits = new Set<number>();
+  for (const phrase of phrases) {
+    const parts = phrase.split(' ');
+    words.forEach((_, start) => {
+      if (parts.every((part, i) => words[start + i] === part)) parts.forEach((_part, i) => hits.add(start + i));
+    });
+  }
+  return hits;
+}
+
+/** The blocked words as they were typed, `[]` = the text is fine. */
+export function findAlcohol(text: string): string[] {
+  const typed = text.normalize('NFC').match(/[\p{L}\p{N}]+/gu) ?? [];
+  const words = typed.map(bare);
+  const fine = covered(words, ALCOHOL.allowed);
+  const named = covered(words, ALCOHOL.phrases);
+  const known: ReadonlySet<string> = new Set(ALCOHOL.words);
+  return typed.filter((_, i) => {
+    const word = words[i] ?? '';
+    return !fine.has(i) && (named.has(i) || known.has(word) || ALCOHOL.stems.some((stem) => word.startsWith(stem)));
+  });
+}
+
+/* ═════════════════════════════════════════════════════════ names of things ═══ */
+
+export const VENUE_KINDS: Record<VenueKind, L10n> = {
+  cafe: { pl: 'Kawiarnia', en: 'Café', it: 'Caffetteria' },
+  sweets: { pl: 'Słodkie i piekarnia', en: 'Bakery & sweets', it: 'Dolci e forno' },
+  restaurant: { pl: 'Restauracja', en: 'Restaurant', it: 'Ristorante' },
+  bar: { pl: 'Bar', en: 'Bar', it: 'Pub e bar' },
+  club: { pl: 'Klub', en: 'Club', it: 'Club' },
+  culture: { pl: 'Kultura', en: 'Culture', it: 'Cultura' },
+  shop: { pl: 'Sklep i pracownia', en: 'Shop & studio', it: 'Negozio e bottega' },
+  beauty: { pl: 'Uroda', en: 'Beauty', it: 'Bellezza' },
+  stay: { pl: 'Nocleg', en: 'Stay', it: 'Alloggio' },
+  other: { pl: 'Inne', en: 'Other', it: 'Altro' },
+};
+
+export const MOODS: Record<Mood, L10n> = {
+  calm: { pl: 'Spokojnie', en: 'Laid-back', it: 'Con calma' },
+  foodie: { pl: 'Dobrze zjeść', en: 'Eat well', it: 'Mangiare bene' },
+  culture: { pl: 'Kulturalnie', en: 'Culture', it: 'Cultura' },
+  party: { pl: 'Impreza', en: 'Night out', it: 'Festa' },
+  romantic: { pl: 'We dwoje', en: 'For two', it: 'A due' },
+  outdoors: { pl: 'Na powietrzu', en: 'Outdoors', it: 'All’aperto' },
+};
+
+/** `kinds` and `events` say what an interest matches, for the order of lists and for the planner. */
+export const INTERESTS: Record<InterestId, { name: L10n; kinds: readonly VenueKind[]; events: readonly EventKind[] }> = {
+  coffee: { name: { pl: 'Kawa', en: 'Coffee', it: 'Caffè' }, kinds: ['cafe'], events: [] },
+  breakfast: { name: { pl: 'Śniadania', en: 'Breakfast', it: 'Colazione' }, kinds: ['cafe', 'sweets'], events: ['food'] },
+  dinner: { name: { pl: 'Kolacja', en: 'Dinner', it: 'Cena' }, kinds: ['restaurant'], events: ['food'] },
+  street_food: { name: { pl: 'Street food', en: 'Street food', it: 'Street food' }, kinds: ['restaurant'], events: ['food', 'market'] },
+  sweets: { name: { pl: 'Słodkie', en: 'Sweets', it: 'Dolci' }, kinds: ['sweets', 'cafe'], events: [] },
+  live_music: { name: { pl: 'Koncerty', en: 'Live music', it: 'Concerti' }, kinds: ['bar', 'club', 'culture'], events: ['music'] },
+  clubs: { name: { pl: 'Kluby', en: 'Clubs', it: 'Locali notturni' }, kinds: ['club'], events: ['party'] },
+  art: { name: { pl: 'Sztuka', en: 'Art', it: 'Arte' }, kinds: ['culture'], events: ['art', 'workshop'] },
+  cinema: { name: { pl: 'Kino', en: 'Cinema', it: 'Cinema' }, kinds: ['culture'], events: ['film'] },
+  markets: { name: { pl: 'Targi', en: 'Markets', it: 'Mercatini' }, kinds: ['shop'], events: ['market'] },
+  books: { name: { pl: 'Książki', en: 'Books', it: 'Libri' }, kinds: ['shop', 'cafe'], events: ['workshop'] },
+  vinyl: { name: { pl: 'Winyle', en: 'Vinyl', it: 'Vinili' }, kinds: ['shop', 'bar'], events: ['music'] },
+};
+
+export const EVENT_KINDS: Record<EventKind, L10n> = {
+  music: { pl: 'Muzyka', en: 'Music', it: 'Musica' },
+  party: { pl: 'Impreza', en: 'Party', it: 'Festa' },
+  food: { pl: 'Jedzenie', en: 'Food', it: 'Cibo' },
+  art: { pl: 'Sztuka', en: 'Art', it: 'Arte' },
+  market: { pl: 'Targ', en: 'Market', it: 'Mercatino' },
+  film: { pl: 'Film', en: 'Film', it: 'Film' },
+  workshop: { pl: 'Warsztaty', en: 'Workshop', it: 'Laboratorio' },
+  other: { pl: 'Inne', en: 'Other', it: 'Altro' },
+};
+
+export const ALLERGENS: Record<Allergen, L10n> = {
+  gluten: { pl: 'gluten', en: 'gluten', it: 'glutine' },
+  crustaceans: { pl: 'skorupiaki', en: 'crustaceans', it: 'crostacei' },
+  eggs: { pl: 'jaja', en: 'eggs', it: 'uova' },
+  fish: { pl: 'ryby', en: 'fish', it: 'pesce' },
+  peanuts: { pl: 'orzeszki ziemne', en: 'peanuts', it: 'arachidi' },
+  soy: { pl: 'soja', en: 'soy', it: 'soia' },
+  milk: { pl: 'mleko', en: 'milk', it: 'latte' },
+  nuts: { pl: 'orzechy', en: 'tree nuts', it: 'frutta a guscio' },
+  celery: { pl: 'seler', en: 'celery', it: 'sedano' },
+  mustard: { pl: 'gorczyca', en: 'mustard', it: 'senape' },
+  sesame: { pl: 'sezam', en: 'sesame', it: 'sesamo' },
+  sulphites: { pl: 'siarczyny', en: 'sulphites', it: 'solfiti' },
+  lupin: { pl: 'łubin', en: 'lupin', it: 'lupini' },
+  molluscs: { pl: 'mięczaki', en: 'molluscs', it: 'molluschi' },
+};
+
+export const REPORT_REASONS: Record<ReportReason, L10n> = {
+  wrong_info: { pl: 'Błędne dane', en: 'Wrong information', it: 'Dati sbagliati' },
+  closed_for_good: { pl: 'Tego miejsca już nie ma', en: 'Closed for good', it: 'Chiuso definitivamente' },
+  offensive: { pl: 'Obraża kogoś', en: 'Offensive', it: 'Offensivo' },
+  spam: { pl: 'Spam', en: 'Spam', it: 'Spam' },
+  fake: { pl: 'Zmyślone albo oszustwo', en: 'Fake or a scam', it: 'Falso o truffa' },
+  alcohol: { pl: 'Promuje alkohol', en: 'Promotes alcohol', it: 'Promuove alcolici' },
+  privacy: { pl: 'Pokazuje mnie lub moje dane', en: 'Shows me or my data', it: 'Mostra me o i miei dati' },
+  illegal: { pl: 'Łamie prawo', en: 'Against the law', it: 'Contro la legge' },
+  other: { pl: 'Coś innego', en: 'Something else', it: 'Altro' },
+};
+
+/** The admin picks one and adds a sentence. The person concerned reads both. */
+export const DECISION_REASONS: Record<DecisionReason, L10n> = {
+  wrong_data: { pl: 'Dane się nie zgadzają', en: 'The details do not match', it: 'I dati non corrispondono' },
+  no_proof: { pl: 'Nie wiemy, czy to Twój lokal', en: 'We could not confirm it is your venue', it: 'Non abbiamo potuto verificare che il locale sia tuo' },
+  duplicate: { pl: 'Taki lokal już jest w TAPI', en: 'This venue is already on TAPI', it: 'Questo locale è già su TAPI' },
+  not_a_venue: { pl: 'To nie jest miejsce dla gości', en: 'Not a place for guests', it: 'Non è un luogo aperto agli ospiti' },
+  alcohol: { pl: 'Promuje alkohol', en: 'Promotes alcohol', it: 'Promuove alcolici' },
+  offensive: { pl: 'Obraża innych', en: 'Offensive', it: 'Offensivo' },
+  spam: { pl: 'Spam', en: 'Spam', it: 'Spam' },
+  fake: { pl: 'Nieprawdziwe', en: 'Not genuine', it: 'Non autentico' },
+  privacy: { pl: 'Narusza czyjąś prywatność', en: 'Violates someone’s privacy', it: 'Viola la privacy di qualcuno' },
+  illegal: { pl: 'Łamie prawo', en: 'Against the law', it: 'Contro la legge' },
+  terms: { pl: 'Łamie regulamin', en: 'Breaks the terms', it: 'Viola il regolamento' },
+  other: { pl: 'Inny powód', en: 'Another reason', it: 'Altro motivo' },
+};
+
+/* ════════════════════════════════════════════════════════════ notifications ═══ */
+
+/**
+ * The server fills `{…}` and stores the text in the recipient's language.
+ * `topic`: which switch of the recipient silences the push; the inbox gets it anyway.
+ *   a guest's switch (NotifyTopic) · 'biz.…' a switch of the team member for this venue
+ *   'offers' only with the consent to offers, inbox included · 'always' cannot be switched off
+ * `push: false`: inbox only. An empty `{text}` leaves no double space or loose full stop behind.
+ */
+export type NotificationTopic = NotifyTopic | 'biz.bookings' | 'biz.reviews' | 'biz.weeklyReport' | 'offers' | 'always';
+
+export const NOTIFICATIONS: Record<NotificationKind, { topic: NotificationTopic; push: boolean; title: L10n; body: L10n }> = {
+  claim_refunded: {
+    topic: 'points', push: false,
+    title: { pl: 'Kupon wygasł, punkty wróciły', en: 'Coupon expired, points are back', it: 'Coupon scaduto, punti restituiti' },
+    body: { pl: '{points} pkt za „{offer}” masz znowu na koncie.', en: '{points} pts for “{offer}” are back in your balance.', it: '{points} punti per “{offer}” sono di nuovo sul tuo saldo.' },
+  },
+  points_adjusted: {
+    topic: 'points', push: true,
+    title: { pl: 'Punkty: {points}', en: 'Points: {points}', it: 'Punti: {points}' },
+    body: { pl: '{text}', en: '{text}', it: '{text}' },
+  },
+  booking_confirmed: {
+    topic: 'bookings', push: true,
+    title: { pl: 'Rezerwacja przyjęta', en: 'Booking confirmed', it: 'Prenotazione confermata' },
+    body: { pl: '{venue}, {date} o {time}. Do zobaczenia.', en: '{venue}, {date} at {time}. See you there.', it: '{venue}, {date} alle {time}. A presto.' },
+  },
+  booking_declined: {
+    topic: 'bookings', push: true,
+    title: { pl: 'Tym razem brak miejsca', en: 'No room this time', it: 'Stavolta non c’è posto' },
+    body: { pl: '{venue}, {date} o {time}. {text}', en: '{venue}, {date} at {time}. {text}', it: '{venue}, {date} alle {time}. {text}' },
+  },
+  booking_cancelled: {
+    topic: 'bookings', push: true,
+    title: { pl: 'Lokal odwołał rezerwację', en: 'The venue cancelled your booking', it: 'Il locale ha annullato la prenotazione' },
+    body: { pl: '{venue}, {date} o {time}. {text}', en: '{venue}, {date} at {time}. {text}', it: '{venue}, {date} alle {time}. {text}' },
+  },
+  booking_expired: {
+    topic: 'bookings', push: true,
+    title: { pl: 'Lokal nie odpowiedział', en: 'No answer from the venue', it: 'Nessuna risposta dal locale' },
+    body: { pl: '{venue}, {date} o {time}. Zadzwoń albo wybierz inny termin.', en: '{venue}, {date} at {time}. Call them or pick another time.', it: '{venue}, {date} alle {time}. Chiama o scegli un altro orario.' },
+  },
+  booking_reminder: {
+    topic: 'bookings', push: true,
+    title: { pl: 'Dziś o {time}: {venue}', en: 'Today at {time}: {venue}', it: 'Oggi alle {time}: {venue}' },
+    body: { pl: 'Coś Ci wypadło? Odwołaj, żeby zwolnić miejsce.', en: 'Change of plans? Cancel so someone else can sit down.', it: 'Cambio di programma? Annulla e libera il posto.' },
+  },
+  event_cancelled: {
+    topic: 'bookings', push: true,
+    title: { pl: 'Odwołane: {event}', en: 'Cancelled: {event}', it: 'Annullato: {event}' },
+    body: { pl: '{place}, {date}. To wydarzenie się nie odbędzie.', en: '{place}, {date}. This event will not take place.', it: '{place}, {date}. L’evento non si terrà.' },
+  },
+  friend_joined: {
+    topic: 'social', push: true,
+    title: { pl: '{name} dołącza do ekipy', en: '{name} joined your crew', it: '{name} è nella tua squadra' },
+    body: { pl: 'Załóżcie wspólny wieczór.', en: 'Plan a night out together.', it: 'Organizzate una serata insieme.' },
+  },
+  room_message: {
+    topic: 'social', push: true,
+    title: { pl: '{room}', en: '{room}', it: '{room}' },
+    body: { pl: '{name}: {text}', en: '{name}: {text}', it: '{name}: {text}' },
+  },
+  room_photos: {
+    topic: 'social', push: true,
+    title: { pl: 'Zdjęcia odsłonięte: {room}', en: 'Photos unlocked: {room}', it: 'Foto sbloccate: {room}' },
+    body: { pl: 'Zobacz, jak było wczoraj.', en: 'See what last night looked like.', it: 'Guarda com’è andata ieri.' },
+  },
+  review_reply: {
+    topic: 'social', push: true,
+    title: { pl: '{venue}: odpowiedź na Twoją opinię', en: '{venue} replied to your review', it: '{venue} ha risposto alla tua recensione' },
+    body: { pl: '{text}', en: '{text}', it: '{text}' },
+  },
+  report_accepted: {
+    topic: 'always', push: false,
+    title: { pl: 'Twoje zgłoszenie było słuszne', en: 'Your report was right', it: 'La tua segnalazione era corretta' },
+    body: { pl: 'Zajęliśmy się tym. Dzięki.', en: 'We have dealt with it. Thank you.', it: 'Ce ne siamo occupati. Grazie.' },
+  },
+  report_rejected: {
+    topic: 'always', push: false,
+    title: { pl: 'Sprawdziliśmy Twoje zgłoszenie', en: 'We checked your report', it: 'Abbiamo controllato la tua segnalazione' },
+    body: { pl: 'Zostawiamy tę treść. {text}', en: 'We are keeping this content. {text}', it: 'Il contenuto resta online. {text}' },
+  },
+  content_removed: {
+    topic: 'always', push: true,
+    title: { pl: 'Usunęliśmy Twoją treść', en: 'We removed your content', it: 'Abbiamo rimosso un tuo contenuto' },
+    body: { pl: '{reason}. {text}', en: '{reason}. {text}', it: '{reason}. {text}' },
+  },
+  broadcast: {
+    topic: 'offers', push: true,
+    title: { pl: '{title}', en: '{title}', it: '{title}' },
+    body: { pl: '{body}', en: '{body}', it: '{body}' },
+  },
+  biz_booking_new: {
+    topic: 'biz.bookings', push: true,
+    title: { pl: 'Rezerwacja: {date}, {time}', en: 'Booking: {date}, {time}', it: 'Prenotazione: {date}, {time}' },
+    body: { pl: '{name}, liczba osób: {party}', en: '{name}, party of {party}', it: '{name}, persone: {party}' },
+  },
+  biz_booking_cancelled: {
+    topic: 'biz.bookings', push: true,
+    title: { pl: 'Gość odwołał: {date}, {time}', en: 'Guest cancelled: {date}, {time}', it: 'Annullata dal cliente: {date}, {time}' },
+    body: { pl: '{name}. Miejsca są znowu wolne: {party}', en: '{name}. Seats free again: {party}', it: '{name}. Posti di nuovo liberi: {party}' },
+  },
+  biz_review_new: {
+    topic: 'biz.reviews', push: true,
+    title: { pl: 'Nowa opinia: {stars}/5', en: 'New review: {stars}/5', it: 'Nuova recensione: {stars}/5' },
+    body: { pl: '{text}', en: '{text}', it: '{text}' },
+  },
+  biz_team_joined: {
+    topic: 'always', push: false,
+    title: { pl: '{name} dołącza do zespołu', en: '{name} joined the team', it: '{name} è nel team' },
+    body: { pl: '{venue}', en: '{venue}', it: '{venue}' },
+  },
+  biz_venue_verified: {
+    topic: 'always', push: true,
+    title: { pl: '{venue}: jesteście na mapie', en: '{venue}: you are on the map', it: '{venue}: siete sulla mappa' },
+    body: { pl: 'Goście już Was widzą. Dodaj pierwszą ofertę.', en: 'Guests can see you now. Add your first offer.', it: 'Gli ospiti ora vi vedono. Aggiungi la prima offerta.' },
+  },
+  biz_venue_rejected: {
+    topic: 'always', push: true,
+    title: { pl: '{venue}: popraw zgłoszenie', en: '{venue}: please correct your submission', it: '{venue}: correggi la richiesta' },
+    body: { pl: '{reason}. {text}', en: '{reason}. {text}', it: '{reason}. {text}' },
+  },
+  biz_venue_suspended: {
+    topic: 'always', push: true,
+    title: { pl: '{venue}: wizytówka zawieszona', en: '{venue}: page suspended', it: '{venue}: scheda sospesa' },
+    body: { pl: '{reason}. {text}', en: '{reason}. {text}', it: '{reason}. {text}' },
+  },
+  biz_venue_restored: {
+    topic: 'always', push: true,
+    title: { pl: '{venue}: znowu na mapie', en: '{venue}: back on the map', it: '{venue}: di nuovo sulla mappa' },
+    body: { pl: 'Wizytówka działa jak wcześniej.', en: 'Your page works as before.', it: 'La scheda funziona come prima.' },
+  },
+  biz_change_accepted: {
+    topic: 'always', push: false,
+    title: { pl: '{venue}: nowe dane już widać', en: '{venue}: your changes are live', it: '{venue}: i nuovi dati sono online' },
+    body: { pl: 'Sprawdziliśmy nazwę i adres.', en: 'We checked the name and the address.', it: 'Abbiamo verificato nome e indirizzo.' },
+  },
+  biz_change_rejected: {
+    topic: 'always', push: true,
+    title: { pl: '{venue}: zostają poprzednie dane', en: '{venue}: keeping the previous details', it: '{venue}: restano i dati precedenti' },
+    body: { pl: '{reason}. {text}', en: '{reason}. {text}', it: '{reason}. {text}' },
+  },
+  biz_trial_ending: {
+    topic: 'always', push: true,
+    title: { pl: 'Próba PRO trwa do {date}', en: 'Your PRO trial ends on {date}', it: 'La prova PRO finisce il {date}' },
+    body: { pl: '{venue} przejdzie potem na BASE za 0 zł. Niczego nie pobierzemy.', en: '{venue} then moves to BASE for 0 zł. We will not charge anything.', it: '{venue} passerà poi a BASE, 0 zł. Non addebiteremo nulla.' },
+  },
+  biz_trial_ended: {
+    topic: 'always', push: true,
+    title: { pl: 'Koniec próby PRO', en: 'Your PRO trial is over', it: 'La prova PRO è finita' },
+    body: { pl: '{venue} działa dalej na BASE. Nadmiarowe oferty czekają wstrzymane.', en: '{venue} keeps running on BASE. Extra offers are paused.', it: '{venue} continua con BASE. Le offerte in più sono in pausa.' },
+  },
+  biz_plan_active: {
+    topic: 'always', push: true,
+    title: { pl: '{plan} działa do {date}', en: '{plan} is active until {date}', it: '{plan} attivo fino al {date}' },
+    body: { pl: '{venue}', en: '{venue}', it: '{venue}' },
+  },
+  biz_plan_rejected: {
+    topic: 'always', push: true,
+    title: { pl: 'Nie włączyliśmy planu {plan}', en: 'We did not activate {plan}', it: 'Non abbiamo attivato {plan}' },
+    body: { pl: '{venue}. {text}', en: '{venue}. {text}', it: '{venue}. {text}' },
+  },
+  biz_stand_accepted: {
+    topic: 'always', push: true,
+    title: { pl: 'Stojak: mamy zamówienie', en: 'Stand: we have your order', it: 'Espositore: ordine ricevuto' },
+    body: { pl: 'Odezwiemy się z fakturą.', en: 'We will send you the invoice.', it: 'Ti invieremo la fattura.' },
+  },
+  biz_stand_shipped: {
+    topic: 'always', push: true,
+    title: { pl: 'Stojak w drodze', en: 'Your stand is on its way', it: 'Il tuo espositore è in viaggio' },
+    body: { pl: '{venue}. {text}', en: '{venue}. {text}', it: '{venue}. {text}' },
+  },
+  biz_stand_cancelled: {
+    topic: 'always', push: true,
+    title: { pl: 'Zamówienie stojaka odwołane', en: 'Stand order cancelled', it: 'Ordine dell’espositore annullato' },
+    body: { pl: '{venue}. {text}', en: '{venue}. {text}', it: '{venue}. {text}' },
+  },
+  biz_weekly_report: {
+    topic: 'biz.weeklyReport', push: true,
+    title: { pl: 'Tydzień: stuknięcia {taps}, kupony {coupons}', en: 'This week: taps {taps}, coupons {coupons}', it: 'Settimana: tocchi {taps}, coupon {coupons}' },
+    body: { pl: '{venue}. Nowi goście: {newGuests}', en: '{venue}. New guests: {newGuests}', it: '{venue}. Nuovi ospiti: {newGuests}' },
+  },
+  admin_queue_new: {
+    topic: 'always', push: true,
+    title: { pl: 'Nowa sprawa w kolejce', en: 'New item in the queue', it: 'Nuovo caso in coda' },
+    body: { pl: '{text}', en: '{text}', it: '{text}' },
+  },
+};
+
+/* ═════════════════════════════════════════════════════════ what the DB knows ═══ */
+
+export const CITY = {
+  name: 'Kraków',
+  timezone: 'Europe/Warsaw',
+  center: { lat: 50.0547, lng: 19.9452 },
+  /** A pin outside is refused: [south, west, north, east]. */
+  bounds: [49.96, 19.78, 50.13, 20.23],
+} as const;
+
+/** Raise it when the terms change: everyone is asked again. */
+export const TERMS_VERSION = '2027-01-01';
+
+/**
+ * One key = one row of `app_config`. The database reads these rows, never numbers written into
+ * functions. The migration that fills the table is generated from this object, never typed by hand.
+ */
+export const APP_CONFIG = {
+  terms_version: TERMS_VERSION,
+  city: CITY,
+  prices: PRICES,
+  trial: TRIAL,
+  plans: PLANS,
+  goal: GOAL,
+  tap: TAP,
+  points: POINTS,
+  levels: LEVELS.map(({ level, from }) => ({ level, from })),
+  fog: FOG,
+  offer: OFFER,
+  coupon: COUPON,
+  booking: BOOKING,
+  planner: PLANNER,
+  friends: FRIENDS,
+  room: ROOM,
+  limits: LIMITS,
+  text: TEXT,
+  alcohol: ALCOHOL,
+  interests: INTERESTS,
+  decision_reasons: DECISION_REASONS,
+  notifications: NOTIFICATIONS,
+} as const;
