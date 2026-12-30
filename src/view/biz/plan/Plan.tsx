@@ -90,7 +90,7 @@ function Opened({ id, state, price, period }: { id: PlanId; state: PlanState; pr
       <Word valign="middle" lines={1} heading={2} label={trial ? t('leftSay', { left: t('left', { count: left }) }) : id.toUpperCase()} style={{ margin: '8px 0' }}>{trial ? t('left', { count: left }) : id.toUpperCase()}</Word>
       {trial ? <Left days={left} /> : null}
       <div style={{ display: 'grid', gap: 5, margin: '6px 0 0' }}>
-        {gives(t, mine ? state.limits : PLANS[id], mine ? state.used : null).map(([name, value]) => <Pair key={name} kind="small"><span>{name}</span><span>{value}</span></Pair>)}
+        {gives(t, mine ? state.limits : PLANS[id], mine ? state.used : null).map(([name, value]) => <Pair key={name} kind="small"><span style={{ flex: 'none' }}>{name}</span><span style={{ flex: '0 1 auto' }}>{value}</span></Pair>)}
       </div>
       {founder ? <Text kind="note" style={{ marginTop: 10 }}>{t('founder', { price: f.money(PRICES.founder.month), months: PRICES.founder.months, then: f.money(PRICES.pro.month), count: state.founderPlaces })}</Text> : null}
     </>

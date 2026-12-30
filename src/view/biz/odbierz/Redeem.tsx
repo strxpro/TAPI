@@ -9,6 +9,7 @@ import { router, useStarting } from '../../shell/app';
 import { useFullScreen } from '../../shell/bar';
 import type { ScreenProps } from '../../shell/routes';
 import { Alert, Trouble, useHere, useLostAccess } from '../dzis/venue';
+import { useNarrow } from '../dzis/short';
 import { copy } from './copy';
 import './odbierz.css';
 
@@ -114,12 +115,13 @@ function Counter({ venueId, code, entryKey, active }: { venueId: Id; code: strin
     setWrong(false);
     setStep({ at: 'ready' });
   };
+  const narrow = useNarrow();
   const used = today.data?.coupons.used ?? 0;
 
   switch (step.at) {
     case 'ready':
       return (
-        <Screen tone="action" left={t('title')} right={used ? t('today', { count: used }) : ''}>
+        <Screen tone="action" left={t('title')} right={used && !narrow ? t('today', { count: used }) : ''}>
           <Stack>
             {may === 'granted' || may === null ? (
               <Block key="scan" tone="deep" grow={2.4} onPress={() => void scan()} pad={24}><Word align="middle" valign="middle" tall>{t('scan')}</Word></Block>

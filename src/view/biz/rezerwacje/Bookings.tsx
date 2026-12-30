@@ -8,7 +8,7 @@ import { router, sheets, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { Trouble, useHere, useLostAccess } from '../dzis/venue';
 import { AskCard } from './AskCard';
-import { useNarrow } from '../dzis/short';
+import { useLetters, useNarrow } from '../dzis/short';
 import { useRoom } from '../wyniki/room';
 import { copy } from './copy';
 import './rezerwacje.css';
@@ -32,6 +32,7 @@ function Book({ venueId, base, owner, params, entryKey }: { venueId: Id; base: b
   const f = useFormat();
   const room = useRoom();
   const narrow = useNarrow();
+  const letters = useLetters();
   const box = useRef<HTMLDivElement>(null);
   useScroll(entryKey, box);
   const today = workday();
@@ -100,7 +101,7 @@ function Book({ venueId, base, owner, params, entryKey }: { venueId: Id; base: b
         day.status === 'error' ? <Trouble error={day.error} onAgain={day.refetch} height={room(440)} /> : <Wait blocks={[1.6, [1, 1], [1.5, 1]]} height={420} />
       ) : (
         <>
-          {ask ? <AskCard venueId={venueId} booking={ask} behind={asks.length - 1} height={264 + Math.min(3, asks.length - 1) * 21} /> : null}
+          {ask ? <AskCard venueId={venueId} booking={ask} behind={asks.length - 1} height={Math.round(264 * (1 + (letters - 1) * 0.3)) + Math.min(3, asks.length - 1) * 21} /> : null}
           {guests ? (
             <Block tone="number" height={ask ? 132 : 210} pad="14px 18px 12px">
               <Line height={ask ? 104 : 182}>

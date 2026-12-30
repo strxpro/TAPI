@@ -97,7 +97,7 @@ export function Columns({ columns, label, value, onChange, height, tone = 'block
             >
               <div className="k-bar-in">
                 {on ? <Word height={34} align="middle" lines={1} max={110}>{column.value}</Word> : null}
-                {column.name && (!many || on) ? <Text kind="note" align="middle">{column.name}</Text> : null}
+                {column.name && (!many || on) ? <Text kind="note" align="middle" style={{ whiteSpace: 'nowrap', fontSize: 'min(var(--t-nav), 3.9vw)' }}>{column.name}</Text> : null}
               </div>
             </Block>
           );

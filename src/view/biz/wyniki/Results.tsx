@@ -7,6 +7,7 @@ import { glossary, noun } from '../../i18n/glossary';
 import { Block, Choice, Count, Empty, Item, Line, List, Pair, Screen, Text, Wait, Word } from '../../kit';
 import { router, useScroll, useVenueId } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
+import { useLetters } from '../dzis/short';
 import { Columns, type Column } from './Columns';
 import { copy } from './copy';
 import { useRoom } from './room';
@@ -84,6 +85,7 @@ function Answer({ range, name, plan, owner, results, old }: { range: Range; name
   const f = useFormat();
   const locale = useLocale();
   const room = useRoom();
+  const letters = useLetters();
   const [day, setDay] = useState<DateKey | null>(null);
   const { taps, guests, before, coupons, bookings, days } = results;
   const last = results.to;
@@ -115,7 +117,7 @@ function Answer({ range, name, plan, owner, results, old }: { range: Range; name
 
   return (
     <>
-      <Block tone="number" height={room(330)} pad="18px 20px 20px">
+      <Block tone="number" height={Math.round(room(330) * (1 + (letters - 1) * 0.6))} pad="18px 20px 20px">
         <Pair kind="small"><span>{open ? f.date(open.date, 'weekday') : name}</span><span>{open ? '' : compared}</span></Pair>
         <div style={{ flex: 1, display: 'flex', margin: '10px 0' }} aria-live="polite">
           {open
