@@ -4,6 +4,7 @@ import { cache } from 'react';
 import { pickText } from '@tapi/api/contract';
 import { CITY } from '@tapi/config/business';
 import { JsonLd } from '@/components/JsonLd';
+import { Lead } from '@/components/Note';
 import { Picture } from '@/components/Picture';
 import { venue as copy } from '@/copy/venue';
 import { openInApp } from '@/lib/appLink';
@@ -13,6 +14,7 @@ import { localePath } from '@/lib/i18n';
 import { mapLink } from '@/lib/media';
 import { pageMeta } from '@/lib/meta';
 import { localeOf, type LinkParams } from '@/lib/page';
+import { toneFor } from '@tapi/theme/tokens';
 import { eventSchema } from '@/lib/schema';
 import s from '@/styles/site.module.css';
 
@@ -35,25 +37,26 @@ export default async function EventPage({ params }: LinkParams<'id'>) {
   return (
     <>
       <JsonLd data={eventSchema(event, locale)} />
-      <article className={s.section}>
-        <h1>{pickText(event.title, locale)}</h1>
+      <article className={s.page}>
+        <Lead title={pickText(event.title, locale)} tone={toneFor(event.id)}>
         {event.cancelled && <p><strong>{t.events.cancelled}</strong></p>}
-        <dl className={s.stack}>
-          <div><dt className={s.muted}>{t.events.when}</dt><dd><time dateTime={event.startsAt}>{dateTime(event.startsAt, locale, CITY.timezone)}</time></dd></div>
+        <dl className={s.facts}>
+          <div><dt>{t.events.when}</dt><dd><time dateTime={event.startsAt}>{dateTime(event.startsAt, locale, CITY.timezone)}</time></dd></div>
           <div>
-            <dt className={s.muted}>{t.events.at}</dt>
+            <dt>{t.events.at}</dt>
             <dd>{event.venue ? <a href={localePath(locale, `/v/${event.venue.slug}`)}>{event.place.name}</a> : event.place.name}, {event.place.address}</dd>
           </div>
-          {event.priceGrosze !== null && <div><dt className={s.muted}>{t.events.price}</dt><dd>{event.priceGrosze === 0 ? t.events.free : money(event.priceGrosze, locale)}</dd></div>}
+          {event.priceGrosze !== null && <div><dt>{t.events.price}</dt><dd>{event.priceGrosze === 0 ? t.events.free : money(event.priceGrosze, locale)}</dd></div>}
         </dl>
         <p className={s.row}>
           <a className={s.button} href={await openInApp('event', event.id, locale)}>{t.openInApp}</a>
           <a className={`${s.button} ${s.quiet}`} href={mapLink(event.place.lat, event.place.lng)} rel="noopener">{t.map}</a>
           {event.ticketUrl && !event.cancelled && <a className={`${s.button} ${s.quiet}`} href={event.ticketUrl} rel="noopener nofollow">{t.events.tickets}</a>}
         </p>
+        </Lead>
         <Picture photo={event.cover} alt="" sizes="(min-width: 68rem) 68rem, 90vw" first />
-        {hasText(event.about) && <p className={s.prose} style={{ whiteSpace: 'pre-line' }}>{pickText(event.about, locale)}</p>}
-        <p><a className={s.textLink} href={`${localePath(locale, '/kontakt')}?co=event&id=${encodeURIComponent(event.id)}#zglos`} rel="nofollow">{t.report}</a></p>
+        {hasText(event.about) && <p className={`${s.block} ${s.lead}`} data-tone="block" style={{ whiteSpace: 'pre-line' }}>{pickText(event.about, locale)}</p>}
+        <p className={s.foot}><a className={s.textLink} href={`${localePath(locale, '/kontakt')}?co=event&id=${encodeURIComponent(event.id)}#zglos`} rel="nofollow">{t.report}</a></p>
       </article>
     </>
   );

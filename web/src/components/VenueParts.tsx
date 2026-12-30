@@ -85,7 +85,8 @@ export function Menu({ sections, locale }: { sections: MenuSection[]; locale: Lo
   );
 }
 
-function OfferBox({ offer, venue, locale }: { offer: Offer; venue: Pick<VenueDetail, 'slug' | 'timezone'>; locale: Locale }) {
+/** `slim`: beside the table the menu matters most, so an offer is one line that opens. */
+function OfferBox({ offer, venue, locale, slim }: { offer: Offer; venue: Pick<VenueDetail, 'slug' | 'timezone'>; locale: Locale; slim: boolean }) {
   const t = copy[locale];
   const { reward } = offer;
   const limits = [
@@ -94,31 +95,50 @@ function OfferBox({ offer, venue, locale }: { offer: Offer; venue: Pick<VenueDet
     offer.left !== null && fill(t.offers.left, { n: offer.left }),
   ].filter(Boolean);
   const terms = pickText(offer.terms, locale);
-  return (
-    <li className={v.offer}>
-      <h3><Word ratio={2.5} wide={2.5}>{pickText(offer.title, locale)}</Word></h3>
-      <p className={v.offerCost}>
+  const cost = (
+      <>
         {reward.type === 'gift' && t.offers.gift}
         {reward.type === 'percent' && fill(t.offers.percent, { percent: reward.percent })}
         {reward.type === 'price' && <><strong>{money(reward.priceGrosze, locale)}</strong> ({fill(t.menu.was, { price: money(reward.regularGrosze, locale) })}, {fill(t.menu.lowest, { price: money(reward.lowest30Grosze, locale) })})</>}
         {', '}
         {offer.cost > 0 ? fill(t.offers.cost, { points: plural(offer.cost, locale, common[locale].points) }) : t.offers.afterTap}
-      </p>
+      </>
+  );
+  const rest = (
+    <>
       {terms && <p className={s.small}>{terms}</p>}
       {limits.length > 0 && <p className={`${s.muted} ${s.small}`}>{limits.join(' · ')}</p>}
       <p className={s.small}><a href={`${localePath(locale, '/kontakt')}?co=offer&id=${encodeURIComponent(offer.id)}&lokal=${venue.slug}#zglos`} rel="nofollow">{t.report}</a></p>
+    </>
+  );
+  if (slim) {
+    return (
+      <li>
+        <details className={`${v.offer} ${v.slim}`}>
+          <summary><h3>{pickText(offer.title, locale)}</h3><span className={v.offerCost}>{cost}</span></summary>
+          <p>{t.offers.how}</p>
+          {rest}
+        </details>
+      </li>
+    );
+  }
+  return (
+    <li className={v.offer}>
+      <h3><Word ratio={2.5} wide={2.5}>{pickText(offer.title, locale)}</Word></h3>
+      <p className={v.offerCost}>{cost}</p>
+      {rest}
     </li>
   );
 }
 
-export function Offers({ venue, locale }: { venue: VenueDetail; locale: Locale }) {
+export function Offers({ venue, locale, slim = false }: { venue: VenueDetail; locale: Locale; slim?: boolean }) {
   if (!venue.offers.length) return null;
   const t = copy[locale].offers;
   return (
     <section className={v.offers} aria-labelledby="oferta">
       <h2 id="oferta" className={v.quietTitle}>{t.title}</h2>
-      <ul role="list" className={v.offerList}>{venue.offers.map((offer) => <OfferBox key={offer.id} offer={offer} venue={venue} locale={locale} />)}</ul>
-      <p className={v.how}>{t.how}</p>
+      <ul role="list" className={v.offerList}>{venue.offers.map((offer) => <OfferBox key={offer.id} offer={offer} venue={venue} locale={locale} slim={slim} />)}</ul>
+      {!slim && <p className={v.how}>{t.how}</p>}
     </section>
   );
 }

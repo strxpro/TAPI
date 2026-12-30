@@ -27,7 +27,9 @@ export async function generateMetadata({ params }: LocaleParams): Promise<Metada
 export default async function Home({ params }: LocaleParams) {
   const locale = await localeOf(params);
   const t = copy[locale];
-  const { items: places } = await orEmpty(data.read('venues.list', { limit: 12 }), { items: [], cursor: null });
+  const { items } = await orEmpty(data.read('venues.list', { limit: 12 }), { items: [], cursor: null });
+  // The first block a visitor sees is a place that is open now.
+  const places = [...items].sort((a, b) => Number(b.open.open) - Number(a.open.open));
   // The scenes below are played by a real place: its menu, its offer, its colours.
   const star = places.find((place) => place.offer && !place.sponsored && place.name.length <= 6) ?? places.find((place) => place.offer) ?? places[0] ?? null;
   const venue = star && (await orEmpty(venueBy(star.slug), null));
@@ -42,7 +44,10 @@ export default async function Home({ params }: LocaleParams) {
     <>
       <section className={m.hero} data-scene="">
         <h1><Word ratio={1.02} wide={2.3} dot="i">{t.title}</Word></h1>
-        <p className={s.lead}>{t.lead}</p>
+        <div className={m.start}>
+          <p className={s.lead}>{t.lead}</p>
+          {go && <a className={s.button} href={go.href}>{t.start}</a>}
+        </div>
       </section>
 
       <section id="miejsca" aria-label={t.places.label} data-scene="" className={m.city}>

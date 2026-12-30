@@ -11,7 +11,7 @@ export function start(): () => void {
   const root = document.documentElement;
   root.dataset.live = '';
   const scenes = [...document.querySelectorAll<HTMLElement>('[data-scene]')];
-  const steps = scenes.filter((scene) => scene.dataset.scene === 'steps').map((el) => ({ el, at: -1 }));
+  const steps = scenes.filter((scene) => scene.dataset.scene === 'steps').map((el) => ({ el, at: null as number | null }));
   let asleep = true;
   let before = 0;
   let id = 0;
@@ -27,7 +27,8 @@ export function start(): () => void {
   const measure = (): void => { walls.forEach((wall) => wall.measure()); dot.measure(); wake(); };
 
   function tick(now: number): void {
-    const dt = Math.min(0.034, (now - before) / 1000);
+    // The time of a frame can be earlier than the clock that woke the loop: never step backwards.
+    const dt = clamp((now - before) / 1000 / 0.034) * 0.034;
     before = now;
     let busy = false;
     walls.forEach((wall, track) => {
@@ -37,11 +38,11 @@ export function start(): () => void {
     // How far a pinned scene is, for its style sheet: 0 when it sticks, 1 when it lets go.
     for (const scene of steps) {
       const want = clamp(-scene.el.getBoundingClientRect().top / Math.max(1, scene.el.offsetHeight - innerHeight));
-      if (scene.at < 0) scene.at = want;
-      const next = scene.at + (want - scene.at) * (1 - Math.exp(-dt * 14));
+      const from = scene.at ?? want;
+      const next = from + (want - from) * (1 - Math.exp(-dt * 14));
       const done = Math.abs(want - next) < 0.0005;
       const value = done ? want : next;
-      if (value !== scene.at || !scene.el.style.length) scene.el.style.setProperty('--p', value.toFixed(4));
+      if (value !== scene.at) scene.el.style.setProperty('--p', value.toFixed(4));
       scene.at = value;
       busy = busy || !done;
     }

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { makeLink, pickText, type Locale, type ReportTarget } from '@tapi/api/contract';
 import { QUEUE_DUE_HOURS, REPORT_REASONS, TEXT } from '@tapi/config/business';
+import { Lead } from '@/components/Note';
 import { ReportForm } from '@/components/ReportForm';
 import { pages } from '@/copy/pages';
 import { data, orEmpty, venueBy } from '@/lib/data';
@@ -39,16 +40,16 @@ export default async function Contact({ params, searchParams }: LocaleParams & {
   const t = pages[locale].contact;
   const about = await reported(await searchParams, locale);
   return (
-    <div className={`${s.section} ${s.prose}`}>
-      <h1>{t.title}</h1>
-      <p>{t.lead}</p>
+    <div className={s.page}>
+      <Lead title={t.title}>
+      <p className={s.lead}>{t.lead}</p>
       {contactEmail ? (
-        <dl className={s.stack}>
-          <div><dt className={s.muted}>{t.email}</dt><dd><a href={`mailto:${contactEmail}`}>{contactEmail}</a></dd></div>
-          {operator.phone && <div><dt className={s.muted}>{t.phone}</dt><dd><a href={`tel:${operator.phone.replace(/[^+\d]/g, '')}`}>{operator.phone}</a></dd></div>}
+        <dl className={s.facts}>
+          <div><dt>{t.email}</dt><dd><a href={`mailto:${contactEmail}`}>{contactEmail}</a></dd></div>
+          {operator.phone && <div><dt>{t.phone}</dt><dd><a href={`tel:${operator.phone.replace(/[^+\d]/g, '')}`}>{operator.phone}</a></dd></div>}
           {operator.name && (
             <div>
-              <dt className={s.muted}>{t.company}</dt>
+              <dt>{t.company}</dt>
               <dd>{[operator.name, operator.address, operator.nip && `${t.nip} ${operator.nip}`, operator.register].filter(Boolean).join(', ')}</dd>
             </div>
           )}
@@ -56,7 +57,8 @@ export default async function Contact({ params, searchParams }: LocaleParams & {
       ) : <p><strong>{t.missing}</strong></p>}
       <p>{t.dsa}</p>
       {reportsEmail && reportsEmail !== contactEmail && <p>{fill(t.dsaEmail, { email: reportsEmail })}</p>}
-      <section className={s.section} aria-labelledby="zglos">
+      </Lead>
+      <section className={s.block} data-tone="block" aria-labelledby="zglos">
         <h2 id="zglos">{t.report.title}</h2>
         {data.mode === 'live' ? (
           <>

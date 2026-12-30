@@ -7,9 +7,11 @@ import { attempt, data } from '@/lib/data';
 import { dateTime } from '@/lib/format';
 import { fill, localePath } from '@/lib/i18n';
 import s from '@/styles/site.module.css';
-import { Note } from './Note';
+import { webApp } from '@/lib/env';
+import { Lead, Note } from './Note';
 
 type Kind = InvitePreview['kind'];
+const TONES: Record<Kind, string> = { friend: 'pink', room: 'indigo', team: 'biz' };
 
 function words(invite: InvitePreview, locale: Locale): { title: string; body: ReactNode } {
   const t = copy[locale];
@@ -24,10 +26,10 @@ function words(invite: InvitePreview, locale: Locale): { title: string; body: Re
     title: fill(t.room.title, { name: invite.host }),
     body: (
       <>
-        <dl>
-          <div><dt className={s.muted}>{t.room.what}</dt><dd>{invite.room}</dd></div>
-          <div><dt className={s.muted}>{t.room.when}</dt><dd><time dateTime={invite.startsAt}>{dateTime(invite.startsAt, locale, CITY.timezone)}</time></dd></div>
-          <div><dt className={s.muted}>{t.room.people}</dt><dd>{invite.members}</dd></div>
+        <dl className={s.facts}>
+          <div><dt>{t.room.what}</dt><dd>{invite.room}</dd></div>
+          <div><dt>{t.room.when}</dt><dd><time dateTime={invite.startsAt}>{dateTime(invite.startsAt, locale, CITY.timezone)}</time></dd></div>
+          <div><dt>{t.room.people}</dt><dd>{invite.members}</dd></div>
         </dl>
         <p>{t.room.body}</p>
       </>
@@ -43,18 +45,19 @@ export async function InvitePage({ kind, code: typed, locale }: { kind: Kind; co
   if (!answer.ok) {
     const gone = answer.code === 'not_found' || answer.code === 'expired';
     const note = gone ? t.unknown : answer.code === 'limit' ? t.limit : t.failed;
-    return <Note {...note}><a className={`${s.button} ${s.quiet}`} href={localePath(locale, '/')}>{t.home}</a></Note>;
+    return <Note tone="sky" {...note}><a className={`${s.button} ${s.quiet}`} href={localePath(locale, '/')}>{t.home}</a></Note>;
   }
   const { title, body } = words(answer.value, locale);
   return (
-    <div className={`${s.section} ${s.prose}`}>
-      <h1>{title}</h1>
-      <div className={s.stack}>{body}</div>
-      <p className={s.row}>
-        <a className={s.button} href={await openInApp(kind, code, locale)}>{t.open}</a>
-        <a className={`${s.button} ${s.quiet}`} href={localePath(locale, '/pobierz')}>{t.get}</a>
-      </p>
-      <p>{fill(t.code, { code })}. <span className={s.muted}>{t.codeHelp}</span></p>
+    <div className={s.page}>
+      <Lead title={title} tone={TONES[kind]}>
+        {body}
+        <p className={s.row}>
+          <a className={s.button} href={await openInApp(kind, code, locale)}>{t.open}</a>
+          {!webApp && <a className={`${s.button} ${s.quiet}`} href={localePath(locale, '/pobierz')}>{t.get}</a>}
+        </p>
+        <p>{fill(t.code, { code })}. {t.codeHelp}</p>
+      </Lead>
     </div>
   );
 }

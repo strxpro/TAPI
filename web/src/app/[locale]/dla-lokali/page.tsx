@@ -5,7 +5,8 @@ import { LeadForm } from '@/components/LeadForm';
 import { Squeeze, type Tile } from '@/components/Squeeze';
 import { Word } from '@/components/Word';
 import { venues as copy } from '@/copy/venues';
-import { contactEmail } from '@/lib/env';
+import { data } from '@/lib/data';
+import { appUrl, contactEmail } from '@/lib/env';
 import { count, money } from '@/lib/format';
 import { fill, localePath } from '@/lib/i18n';
 import { pageMeta } from '@/lib/meta';
@@ -16,7 +17,8 @@ import { PLANS, PRICES, TRIAL } from '@tapi/config/business';
 
 export async function generateMetadata({ params }: LocaleParams): Promise<Metadata> {
   const locale = await localeOf(params);
-  return pageMeta({ locale, path: '/dla-lokali', ...copy[locale].meta });
+  const { title, description } = copy[locale].meta;
+  return pageMeta({ locale, path: '/dla-lokali', title, description: fill(description, { base: money(0, locale), pro: money(PRICES.pro.month, locale) }) });
 }
 
 const PLAN_IDS: readonly PlanId[] = ['base', 'pro', 'vip'];
@@ -28,6 +30,7 @@ export default async function ForVenues({ params }: LocaleParams) {
   const locale = await localeOf(params);
   const t = copy[locale];
   const p = t.plans;
+  const sample = data.mode === 'demo';
   const yes = (value: boolean): string => (value ? p.yes : p.no);
   const month: Record<PlanId, number> = { base: 0, pro: PRICES.pro.month, vip: PRICES.vip.month };
   const rows: [label: string, cell: (plan: PlanId) => ReactNode][] = [
@@ -59,7 +62,8 @@ export default async function ForVenues({ params }: LocaleParams) {
       <section className={b.hero} data-scene="" style={{ viewTransitionName: 'biz' }}>
         <h1><Word ratio={0.98} wide={2.5} dot=".">{t.title}</Word></h1>
         <p className={s.lead}>{t.lead}</p>
-        <p><a className={s.button} href="#kontakt">{t.start}</a></p>
+        <p className={b.cost}>{fill(t.cost, { base: money(0, locale), pro: money(PRICES.pro.month, locale), days: TRIAL.days })}</p>
+        <p className={s.row}><a className={s.button} href="#start">{fill(t.start, { base: money(0, locale) })}</a><a className={`${s.button} ${s.quiet}`} href="#ceny">{p.title}</a></p>
       </section>
 
       <section aria-label={t.scene.title}>
@@ -144,15 +148,33 @@ export default async function ForVenues({ params }: LocaleParams) {
         <p className={b.title}><a className={s.textLink} href={localePath(locale, '/umowa-dla-lokali')}>{t.terms}</a></p>
       </section>
 
-      <section className={`${s.block} ${b.contact}`} data-tone="card" aria-labelledby="kontakt">
-        <h2 id="kontakt">{t.form.title}</h2>
-        {contactEmail ? (
+      <section className={b.begin} data-tone="number" aria-labelledby="start">
+        <h2 id="start"><Word ratio={1.75} wide={3.2}>{t.begin.title}</Word></h2>
+        <ol role="list" className={b.steps}>
+          {t.begin.steps.map((step, i) => (
+            <li key={step.word} className={b.step}>
+              <span className={b.stepNumber} aria-hidden="true">{i + 1}</span>
+              <div className={s.tight}><h3>{step.word}</h3><p>{fill(step.body, { stand: money(PRICES.stand.one, locale) })}</p></div>
+            </li>
+          ))}
+        </ol>
+        {appUrl && (
+          <div className={b.beginLow}>
+            <a className={`${s.button} ${b.beginButton}`} href={appUrl}>{sample ? t.begin.demo : t.begin.app}</a>
+            <p>{sample ? t.begin.demoHow : t.begin.appHow}</p>
+          </div>
+        )}
+      </section>
+
+      {contactEmail && (
+        <section className={`${s.block} ${b.contact}`} data-tone="card" aria-labelledby="kontakt">
+          <h2 id="kontakt">{t.form.title}</h2>
           <div className={s.section}>
             <p>{t.form.lead}</p>
             <LeadForm locale={locale} copy={t.form} email={contactEmail} />
           </div>
-        ) : <p>{t.form.noAddress}</p>}
-      </section>
+        </section>
+      )}
     </>
   );
 }

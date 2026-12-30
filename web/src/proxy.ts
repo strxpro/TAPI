@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { indexable } from '@/lib/env';
 import { isLocale, localePath, preferredLocale } from '@/lib/i18n';
 
 /** Header with the language of the page, for the parts that get no route params (404, error). */
@@ -73,6 +74,8 @@ export function proxy(request: NextRequest) {
   url.pathname = path === '/' ? `/${locale}` : `/${locale}${path}`;
   const response = NextResponse.rewrite(url, { request: { headers } });
   response.headers.set('Content-Security-Policy', csp);
+  // The pages say it too; this one also counts for machines that never read the HTML.
+  if (!indexable) response.headers.set('X-Robots-Tag', 'noindex, nofollow');
   response.headers.set('Vary', 'Accept-Language, Sec-Fetch-Site');
   return response;
 }

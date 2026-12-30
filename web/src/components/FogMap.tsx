@@ -25,7 +25,7 @@ export function FogMap({ venues }: { venues: VenueCard[] }) {
   return (
     <svg className={m.map} viewBox="-113 -190 226 500" aria-hidden="true">
       <clipPath id="odkryte">
-        {open.map(({ id, xy: [x, y] }, i) => <circle key={id} className={m.hole} style={{ '--n': i } as CSSProperties} cx={x} cy={y} r={i % 2 ? 38 : 43} />)}
+        {open.map(({ id, xy: [x, y] }, i) => <circle key={id} className={m.hole} style={{ '--n': i, '--r': `${i % 2 ? 38 : 43}px` } as CSSProperties} cx={x} cy={y} r={i % 2 ? 38 : 43} />)}
       </clipPath>
       <g clipPath="url(#odkryte)">
         <rect className={m.land} x="-400" y="-400" width="800" height="800" />

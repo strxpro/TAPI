@@ -10,7 +10,7 @@ const pl = {
   codeHelp: 'Możesz go też wpisać w aplikacji.',
   open: 'Otwórz w TAPI',
   get: 'Pobierz TAPI',
-  unknown: { title: 'To zaproszenie już nie działa', body: 'Mogło wygasnąć albo zostać wycofane. Poproś o nowe.' },
+  unknown: { title: 'Zaproszenie już nie działa', body: 'Mogło wygasnąć albo zostać wycofane. Poproś o nowe.' },
   unknownPlan: { title: 'Tego planu już tu nie ma', body: 'Autor mógł wycofać link. Poproś o nowy.' },
   limit: { title: 'Za dużo prób naraz', body: 'Spróbuj jeszcze raz za chwilę.' },
   failed: { title: 'Nie udało się wczytać', body: 'Sprawdź internet i odśwież stronę.' },

@@ -7,6 +7,7 @@ import { common } from '@/copy/common';
 import { venue as copy } from '@/copy/venue';
 import { openInApp } from '@/lib/appLink';
 import { attempt, data, menuOf, venueBy } from '@/lib/data';
+import { webApp } from '@/lib/env';
 import { openLabel, plural } from '@/lib/format';
 import { fill, localePath } from '@/lib/i18n';
 import { pageMeta } from '@/lib/meta';
@@ -24,7 +25,7 @@ export async function generateMetadata({ params }: LinkParams<'code'>): Promise<
 function Refused({ code, locale }: { code: ErrorCode; locale: Locale }) {
   const t = copy[locale].stand;
   const words = code === 'not_found' ? t.unknown : code === 'not_allowed' ? t.off : code === 'limit' ? t.limit : t.failed;
-  return <Note {...words}><a className={`${s.button} ${s.quiet}`} href={`${localePath(locale, '/')}#miejsca`}>{t.places}</a></Note>;
+  return <Note tone="sky" {...words}><a className={`${s.button} ${s.quiet}`} href={`${localePath(locale, '/')}#miejsca`}>{t.places}</a></Note>;
 }
 
 /**
@@ -47,9 +48,9 @@ export default async function StandPage({ params }: LinkParams<'code'>) {
       <div className={v.front} data-tone={toneFor(venue.id)} style={{ viewTransitionName: `v-${venue.slug}` }}>
         <header className={v.head}>
           <p className={v.open}>{openLabel(venue.open, venue.timezone, locale, common[locale].open)}</p>
-          <h1><Word ratio={long ? 1.7 : 2.4} wide={long ? 2.8 : 3.8}>{venue.name}</Word></h1>
+          <h1><Word ratio={long ? 2 : 2.8} wide={long ? 2.8 : 3.8}>{venue.name}</Word></h1>
         </header>
-        <Offers venue={venue} locale={locale} />
+        <Offers venue={venue} locale={locale} slim />
         {menu.ok ? <Menu sections={menu.value} locale={locale} /> : <p role="alert">{t.stand.failed.title}. {t.stand.failed.body}</p>}
       </div>
       <div className={v.rest}><Hours venue={venue} locale={locale} /></div>
@@ -57,8 +58,12 @@ export default async function StandPage({ params }: LinkParams<'code'>) {
         {points > 0 && <h2>{fill(t.stand.invite, { points: plural(points, locale, common[locale].points) })}</h2>}
         <p>{t.stand.inviteBody}</p>
         <p className={s.row}>
-          <a className={s.button} href={localePath(locale, '/pobierz')}>{t.stand.get}</a>
-          <a className={`${s.button} ${s.quiet}`} href={app}>{t.stand.has}</a>
+          {webApp ? <a className={s.button} href={app}>{t.stand.browser}</a> : (
+            <>
+              <a className={s.button} href={localePath(locale, '/pobierz')}>{t.stand.get}</a>
+              <a className={`${s.button} ${s.quiet}`} href={app}>{t.stand.has}</a>
+            </>
+          )}
         </p>
       </aside>
       <p className={v.foot}><a className={s.textLink} href={localePath(locale, `/v/${venue.slug}`)}>{t.stand.whole}</a></p>

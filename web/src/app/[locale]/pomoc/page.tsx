@@ -17,14 +17,14 @@ export default async function Help({ params }: LocaleParams) {
   const t = pages[locale].help;
   const numbers = { hours: TAP.againAfterHours, max: TAP.maxPerDay, minutes: COUPON.minutes };
   return (
-    <div className={`${s.section} ${s.prose}`}>
-      <h1><Word ratio={2.4} wide={2.8}>{t.title}</Word></h1>
+    <div className={s.page}>
+      <h1 className={s.pageTitle}><Word ratio={2.4} wide={2.8}>{t.title}</Word></h1>
       <div>
         {t.items.map((item) => (
           <details key={item.q} className={s.faq} data-tone="block"><summary>{item.q}</summary><p>{fill(item.a, numbers)}</p></details>
         ))}
       </div>
-      <p>{t.more} <a href={localePath(locale, '/kontakt')}>{t.contact}</a></p>
+      <p className={s.foot}>{t.more} <a href={localePath(locale, '/kontakt')}>{t.contact}</a></p>
     </div>
   );
 }

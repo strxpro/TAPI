@@ -52,7 +52,8 @@ export function Word({ children, ratio, wide = ratio, lines, wideLines = lines, 
   const big = fit(text, { ratio: wide, lines: wideLines, max });
   // Usually the same lines in two sizes. Only words cut in another way on a wide screen are written twice.
   const two = cutOf(small) !== cutOf(big);
-  const picture = two || Boolean(dot);
+  // Words cut into lines are read and copied as one sentence.
+  const picture = two || Boolean(dot) || small.lines.length > 1;
   return (
     <span className={w.word}>
       {picture && <span className={w.say}>{text.replace(/\n/g, ' ')}</span>}

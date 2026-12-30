@@ -1,5 +1,8 @@
 .hero { display: grid; gap: var(--space-3); padding: 0 max(0.875rem, var(--edge)) var(--space-3); }
 .hero > p { padding-inline: 4px; }
+.start { display: grid; gap: var(--space-2) var(--space-4); align-items: center; }
+.start p { padding-inline: 4px; }
+@media (min-width: 48rem) { .start { grid-template-columns: auto auto; justify-content: space-between; } .start > a { min-width: 20rem; min-height: 5rem; } }
 .pad { padding: var(--space-3) var(--pad); }
 .city { position: relative; }
 
@@ -41,7 +44,8 @@
 
 /* 3. Uncover */
 .map { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.hole { transform-box: fill-box; transform-origin: center; transform: scale(clamp(0, (var(--p) - var(--n) * 0.1 + 0.3) * 4, 1)); }
+/* The radius, not a transform: Safari places a transformed circle of a clip path wrongly. */
+.hole { r: calc(var(--r) * clamp(0, (var(--p) - var(--n) * 0.1 + 0.3) * 4, 1)); }
 .land { fill: var(--ground); }
 .river { fill: none; stroke: var(--river); stroke-linejoin: round; }
 .park { fill: var(--park); }

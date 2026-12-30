@@ -18,8 +18,46 @@
 .section { display: grid; gap: var(--space-3); align-content: start; min-width: 0; }
 .stack { display: grid; gap: var(--space-2); align-content: start; min-width: 0; }
 .tight { display: grid; gap: var(--space-1); align-content: start; }
+/* Pages that say one thing: one block of colour, a headline as wide as it, the rest at the bottom. */
+.page { display: grid; gap: var(--gap); padding: 0 var(--gap); min-width: 0; }
+.front { display: grid; gap: var(--space-4); align-content: space-between; min-height: min(70svh, 44rem); padding: var(--pad); border-radius: var(--r-big); min-width: 0; }
+.frontLess { min-height: 0; gap: var(--space-3); }
+.frontTitle { max-width: 64rem; min-width: 0; }
+.frontShort { max-width: 44rem; min-width: 0; }
+.plainTitle { font-size: clamp(3.5rem, 16vw, 9rem); overflow-wrap: normal; }
+.frontLow { display: grid; gap: var(--space-2); align-content: end; }
+.frontLow > p { max-width: var(--measure); }
+.facts { display: grid; gap: var(--space-2); }
+.facts dt { font-size: var(--size-small); }
+.facts dd { font-size: var(--size-lead); font-weight: 740; font-stretch: 82%; line-height: 1.15; }
+.pageTitle { max-width: 44rem; min-width: 0; padding: var(--space-2) var(--pad) var(--space-2) 0.75rem; }
+.toc { margin: 0; padding: 0 var(--pad) var(--pad) calc(var(--pad) + 1.25em); }
+.toc a { display: inline-block; padding-block: 0.5rem; }
+.foot { padding: 0 var(--pad) var(--space-3); }
+.text { display: grid; gap: var(--space-3); align-content: start; min-width: 0; padding: var(--space-3) var(--pad) var(--space-5); }
+.text > * { max-width: calc(var(--measure) + 4rem); }
+.text h2 { font-size: clamp(1.6875rem, 4vw, 2.25rem); }
 .prose { max-width: var(--measure); }
-.main > .prose { max-width: calc(var(--measure) + 4rem); }
+.main > /* Pages that say one thing: one block of colour, a headline as wide as it, the rest at the bottom. */
+.page { display: grid; gap: var(--gap); padding: 0 var(--gap); min-width: 0; }
+.front { display: grid; gap: var(--space-4); align-content: space-between; min-height: min(70svh, 44rem); padding: var(--pad); border-radius: var(--r-big); min-width: 0; }
+.frontLess { min-height: 0; gap: var(--space-3); }
+.frontTitle { max-width: 64rem; min-width: 0; }
+.frontShort { max-width: 44rem; min-width: 0; }
+.plainTitle { font-size: clamp(3.5rem, 16vw, 9rem); overflow-wrap: normal; }
+.frontLow { display: grid; gap: var(--space-2); align-content: end; }
+.frontLow > p { max-width: var(--measure); }
+.facts { display: grid; gap: var(--space-2); }
+.facts dt { font-size: var(--size-small); }
+.facts dd { font-size: var(--size-lead); font-weight: 740; font-stretch: 82%; line-height: 1.15; }
+.pageTitle { max-width: 44rem; min-width: 0; padding: var(--space-2) var(--pad) var(--space-2) 0.75rem; }
+.toc { margin: 0; padding: 0 var(--pad) var(--pad) calc(var(--pad) + 1.25em); }
+.toc a { display: inline-block; padding-block: 0.5rem; }
+.foot { padding: 0 var(--pad) var(--space-3); }
+.text { display: grid; gap: var(--space-3); align-content: start; min-width: 0; padding: var(--space-3) var(--pad) var(--space-5); }
+.text > * { max-width: calc(var(--measure) + 4rem); }
+.text h2 { font-size: clamp(1.6875rem, 4vw, 2.25rem); }
+.prose { max-width: calc(var(--measure) + 4rem); }
 .prose h2 { font-size: clamp(1.6875rem, 4vw, 2.25rem); }
 .lead { font-size: var(--size-lead); font-weight: 650; font-stretch: 84%; line-height: 1.18; max-width: 24em; }
 .muted { color: var(--muted); }
@@ -32,6 +70,8 @@
 .grid { display: grid; gap: var(--gap); grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
 .row { display: flex; flex-wrap: wrap; gap: var(--gap); align-items: center; }
 
+.row > .button { flex: 1 1 auto; }
+@media (min-width: 48rem) { .row > .button { flex: 0 1 auto; } }
 .button { display: inline-flex; align-items: center; justify-content: center; min-height: 4rem; padding: 0.75rem 1.75rem; border-radius: var(--r-button); background: var(--ink); color: var(--ground); font-size: 1.5rem; font-weight: 780; font-stretch: 80%; line-height: 1.05; text-decoration: none; text-align: center; transition: transform var(--press) var(--ease); touch-action: manipulation; }
 [data-tone] .button { background: var(--i); color: var(--f); }
 .quiet { background: color-mix(in srgb, var(--ground) 87%, var(--ink)); color: var(--ink); }

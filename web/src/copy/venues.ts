@@ -1,10 +1,23 @@
 import type { Locale } from '@tapi/api/contract';
 
 const pl = {
-  meta: { title: 'TAPI dla lokali: stojak, menu, kupony i rezerwacje', description: 'Gość stuka w stojak i widzi Twoje menu oraz ofertę. Ty widzisz, ile osób stuka i wraca. Plan BASE za 0 zł, PRO za 99 zł miesięcznie.' },
+  meta: { title: 'TAPI dla lokali: stojak, menu, kupony i rezerwacje', description: 'Gość stuka w stojak i widzi Twoje menu oraz ofertę. Ty widzisz, ile osób stuka i wraca. Plan BASE za {base}, PRO za {pro} miesięcznie.' },
   title: 'Gość stuka.\nTy widzisz,\nże wraca.',
-  lead: 'Stojak na stoliku, menu w telefonie gościa, kupony i rezerwacje bez prowizji. Działa od pierwszego dnia, także dla gości bez aplikacji.',
-  start: 'Zostaw kontakt',
+  lead: 'Stojak na stoliku, menu w telefonie gościa, kupony i rezerwacje bez prowizji.',
+  cost: '{base} na zawsze albo PRO za {pro} miesięcznie. PRO sprawdzasz {days} dni bez karty.',
+  start: 'Zacznij za {base}',
+  begin: {
+    title: 'Jak\nzacząć',
+    steps: [
+      { word: 'Dodaj', body: 'Znajdź swój lokal na liście albo wpisz nazwę, adres i godziny.' },
+      { word: 'Poczekaj', body: 'Sprawdzamy każdy lokal. Do tego czasu widzisz go tylko Ty.' },
+      { word: 'Postaw', body: 'Drukujesz kod QR za darmo albo zamawiasz stojak za {stand}. Od teraz goście stukają.' },
+    ],
+    demo: 'Otwórz pokaz',
+    demoHow: 'Dotknij „Pokaz” na górze ekranu i wybierz „Firma”. Lokale w pokazie są wymyślone, a to, co zmienisz, zostaje w Twoim telefonie.',
+    app: 'Otwórz TAPI',
+    appHow: 'W aplikacji wejdź w „Ja” i dotknij „Masz lokal?”.',
+  },
   scene: {
     title: 'Co robi stojak',
     items: [
@@ -72,17 +85,29 @@ const pl = {
     ready: 'Wiadomość jest gotowa, ale jeszcze niewysłana.',
     readyBody: 'Otwórz ją w swojej poczcie i naciśnij „Wyślij”. Jeśli poczta się nie otworzy, skopiuj tekst i wyślij go na {email}.',
     open: 'Otwórz w poczcie',
-    noAddress: 'Adres do kontaktu podamy, gdy TAPI ruszy. Na razie nie mamy dokąd przyjąć wiadomości, więc niczego tu nie wysyłaj.',
     subject: 'TAPI w lokalu: {venue}',
     errors: { required: 'Uzupełnij to pole.', too_long: 'To za długi tekst.' },
   },
 };
 
 const en: typeof pl = {
-  meta: { title: 'TAPI for venues: stand, menu, coupons and bookings', description: 'A guest taps the stand and sees your menu and offer. You see how many tap and how many come back. BASE is 0 zł, PRO is 99 zł a month.' },
+  meta: { title: 'TAPI for venues: stand, menu, coupons and bookings', description: 'A guest taps the stand and sees your menu and offer. You see how many tap and how many come back. BASE is {base}, PRO is {pro} a month.' },
   title: 'Guests tap.\nYou see them\ncome back.',
-  lead: 'A stand on the table, your menu on the guest’s phone, coupons and bookings without commission. It works from day one, for guests without the app too.',
-  start: 'Get in touch',
+  lead: 'A stand on the table, your menu on the guest’s phone, coupons and bookings without commission.',
+  cost: '{base} for good, or PRO for {pro} a month. Try PRO for {days} days, no card.',
+  start: 'Start for {base}',
+  begin: {
+    title: 'How to\nstart',
+    steps: [
+      { word: 'Add', body: 'Find your place on the list, or type its name, address and opening hours.' },
+      { word: 'Wait', body: 'We check every place. Until then only you can see it.' },
+      { word: 'Set up', body: 'Print the QR code for free, or order a stand for {stand}. From then on guests tap.' },
+    ],
+    demo: 'Open the demo',
+    demoHow: 'Tap “Demo” at the top of the screen and choose “Venue”. The places in it are made up, and whatever you change stays on your phone.',
+    app: 'Open TAPI',
+    appHow: 'In the app go to “Me” and tap “Got a venue?”.',
+  },
   scene: {
     title: 'What the stand does',
     items: [
@@ -150,17 +175,29 @@ const en: typeof pl = {
     ready: 'Your message is ready, but not sent yet.',
     readyBody: 'Open it in your mailbox and press Send. If nothing opens, copy the text and send it to {email}.',
     open: 'Open in my mailbox',
-    noAddress: 'We will publish a contact address when TAPI launches. There is nowhere to receive messages yet, so please do not send anything here.',
     subject: 'TAPI at {venue}',
     errors: { required: 'Please fill this in.', too_long: 'This text is too long.' },
   },
 };
 
 const it: typeof pl = {
-  meta: { title: 'TAPI per i locali: espositore, menu, coupon e prenotazioni', description: 'Il cliente tocca l’espositore e vede menu e offerta. Tu vedi quanti toccano e quanti tornano. BASE costa 0 zł, PRO 99 zł al mese.' },
+  meta: { title: 'TAPI per i locali: espositore, menu, coupon e prenotazioni', description: 'Il cliente tocca l’espositore e vede menu e offerta. Tu vedi quanti toccano e quanti tornano. BASE costa {base}, PRO {pro} al mese.' },
   title: 'Il cliente tocca.\nTu vedi\nche torna.',
-  lead: 'Un espositore sul tavolo, il menu sul telefono del cliente, coupon e prenotazioni senza commissioni. Funziona dal primo giorno, anche per chi non ha l’app.',
-  start: 'Contattaci',
+  lead: 'Un espositore sul tavolo, il menu sul telefono del cliente, coupon e prenotazioni senza commissioni.',
+  cost: '{base} per sempre, oppure PRO a {pro} al mese. Provi PRO per {days} giorni, senza carta.',
+  start: 'Inizia con {base}',
+  begin: {
+    title: 'Come\niniziare',
+    steps: [
+      { word: 'Aggiungi', body: 'Trova il tuo locale nella lista, o scrivi nome, indirizzo e orari.' },
+      { word: 'Aspetta', body: 'Controlliamo ogni locale. Fino ad allora lo vedi solo tu.' },
+      { word: 'Esponi', body: 'Stampi il codice QR gratis o ordini un espositore a {stand}. Da lì i clienti iniziano a toccare.' },
+    ],
+    demo: 'Apri la demo',
+    demoHow: 'Tocca “Demo” in alto e scegli “Locale”. I locali sono inventati e quello che cambi resta sul tuo telefono.',
+    app: 'Apri TAPI',
+    appHow: 'Nell’app vai su “Profilo” e tocca “Hai un locale?”.',
+  },
   scene: {
     title: 'Cosa fa l’espositore',
     items: [
@@ -228,7 +265,6 @@ const it: typeof pl = {
     ready: 'Il messaggio è pronto, ma non è ancora partito.',
     readyBody: 'Aprilo nella tua posta e premi Invia. Se non si apre nulla, copia il testo e mandalo a {email}.',
     open: 'Apri nella mia posta',
-    noAddress: 'Pubblicheremo un indirizzo quando TAPI sarà attivo. Per ora non possiamo ricevere messaggi, quindi non inviare nulla da qui.',
     subject: 'TAPI nel locale {venue}',
     errors: { required: 'Compila questo campo.', too_long: 'Il testo è troppo lungo.' },
   },

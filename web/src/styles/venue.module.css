@@ -14,6 +14,18 @@
 .offerList { display: grid; gap: var(--gap); }
 .offer { display: grid; gap: 0.75rem; padding: var(--pad); border-radius: var(--r-mid); background: var(--i); color: var(--f); }
 .offerCost { font-size: 1.5rem; font-weight: 740; font-stretch: 82%; line-height: 1.15; }
+/* One line that opens; the plus turns into a cross. */
+.slim { position: relative; display: block; padding: 0; }
+.slim summary { display: grid; gap: 0.25rem; min-height: 5rem; padding: 1.125rem 4.25rem 1.125rem calc(var(--pad) - 6px); align-content: center; cursor: pointer; list-style: none; border-radius: var(--r-mid); touch-action: manipulation; }
+.slim summary::-webkit-details-marker { display: none; }
+.slim summary:focus-visible { outline-color: var(--f); outline-offset: -8px; }
+.slim h3 { font-size: 1.9375rem; font-weight: 850; font-stretch: 76%; line-height: 1; }
+.slim .offerCost { font-size: 1.25rem; }
+.slim summary::before, .slim summary::after { content: ''; position: absolute; right: 1.5rem; top: 2.5rem; width: 1.5rem; height: 5px; margin-top: -2.5px; border-radius: 3px; background: currentColor; transition: transform 420ms var(--settle); }
+.slim summary::after { transform: rotate(90deg); }
+.slim[open] summary::before { transform: rotate(45deg); }
+.slim[open] summary::after { transform: rotate(135deg); }
+.slim > p { padding: 0 calc(var(--pad) - 6px) 0.75rem; }
 .how { padding-inline: calc(var(--pad) - 6px); }
 
 .menu { display: grid; gap: var(--space-3); padding: var(--pad); border-radius: var(--r-mid); background: color-mix(in srgb, var(--f) 88%, var(--i)); }
@@ -41,7 +53,7 @@
   .photos > * { height: min(46vw, 36rem); }
   .actions > a { flex: 0 1 auto; padding-inline: 2.25rem; }
   .actions > :first-child { flex: 1 1 24rem; }
-  .menu, .offer { padding: 2.25rem; }
+  .menu, .offer:not(.slim) { padding: 2.25rem; }
   .menuPart ul { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--space-5); }
   .menuItem:nth-child(2) { border-top: 0; }
   .offerList { grid-template-columns: repeat(auto-fit, minmax(24rem, 1fr)); }
