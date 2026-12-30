@@ -141,7 +141,7 @@ export function Stamp({ children, date, tone = 'action', size = 120, hit = false
   useLayoutEffect(() => {
     if (fall.p === 1) return;
     let landed = false;
-    const off = onDraw(() => {
+    const draw = () => {
       if (!el.current) return;
       const p = fall.p;
       el.current.style.transform = `rotate(${turn}deg) scale(${(1 + (1 - p) * 1.5).toFixed(3)})`;
@@ -150,7 +150,10 @@ export function Stamp({ children, date, tone = 'action', size = 120, hit = false
         landed = true;
         feel('stempel');
       }
-    });
+    };
+    const off = onDraw(draw);
+    // Before the first paint too: it must not lie there for a frame and then fall.
+    draw();
     fall.to(1);
     return () => {
       off();
