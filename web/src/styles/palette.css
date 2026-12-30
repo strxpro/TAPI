@@ -1,62 +1,70 @@
 /* Written by scripts/palette.mjs from src/view/theme/tokens.ts. Do not edit. */
-:root{--biz:#4FE394;--action:#FF4A1F;--on-action:#2B0600;--river:#7CC4FF;--park:#B7DC45;--mark:#FFC21A;--on-mark:#2E1C00;--danger:#A81C06}
-:root{--ground:#FFFFFF;--ink:#111214;--f:#FFFFFF;--i:#111214;color-scheme:light}
-[data-tone=block]{--f:#E6E9ED;--i:#111214}
-[data-tone=active]{--f:#111214;--i:#FFFFFF}
-[data-tone=card]{--f:#E6E9ED;--i:#111214}
-[data-tone=number]{--f:#111214;--i:#FFFFFF}
-[data-tone=yes]{--f:#111214;--i:#FFFFFF}
-[data-tone=no]{--f:#E6E9ED;--i:#111214}
-[data-tone=open]{--f:#FFC21A;--i:#2E1C00}
-[data-tone=nav]{--f:#E6E9ED;--i:#17181A}
-[data-world=biz]{--ground:#4FE394;--ink:#00382A;--f:#4FE394;--i:#00382A;color-scheme:light}
-[data-world=biz] [data-tone=block]{--f:#2BC277;--i:#002A1E}
-[data-world=biz] [data-tone=active]{--f:#00382A;--i:#D5FFE6}
-[data-world=biz] [data-tone=card]{--f:#FFFFFF;--i:#00382A}
-[data-world=biz] [data-tone=number]{--f:#00382A;--i:#6BF5A8}
-[data-world=biz] [data-tone=yes]{--f:#006B47;--i:#C9FFDF}
-[data-world=biz] [data-tone=no]{--f:#2BC277;--i:#002A1E}
-[data-world=biz] [data-tone=open]{--f:#FFC21A;--i:#2E1C00}
-[data-world=biz] [data-tone=nav]{--f:#2BC277;--i:#002A1E}
-[data-tone=pink]{--f:#FF9CCB;--i:#4A0A22}
-[data-tone=amber]{--f:#FFB21A;--i:#3D1800}
-[data-tone=indigo]{--f:#2C36F0;--i:#FFD9EC}
-[data-tone=forest]{--f:#00573C;--i:#B4F5A0}
-[data-tone=lemon]{--f:#F7DF3E;--i:#362B00}
-[data-tone=wine]{--f:#5E0B26;--i:#FFB3C6}
-[data-tone=teal]{--f:#1FCDB8;--i:#002E2A}
-[data-tone=sky]{--f:#7CC4FF;--i:#0E1A86}
-[data-tone=lime]{--f:#B7DC45;--i:#1A3000}
-[data-tone=biz]{--f:#4FE394;--i:#00382A}
-[data-tone=action]{--f:#FF4A1F;--i:#2B0600}
+:root{--shade:22 24 28}
+:root{--press-field:#194a39}
+[data-world=biz]{--press-field:#233da3}
+:root{--mark:#EFE6C6;--on-mark:#4A3C0C;--danger:#A81C06}
+:root{--paper:#F4F2ED;--ink:#16181C;--sub:#63666C;--surf:#FFFFFF;--hair:rgba(22,24,28,0.10);--acc:#1F5A46;--acct:#1F5A46;--accl:#57C39F;--soft:rgba(31,90,70,0.10);--onacc:#FBFAF7;--ground:#F4F2ED;--f:#F4F2ED;--i:#16181C;color-scheme:light}
+[data-tone=block]{--f:#FFFFFF;--i:#16181C;}
+[data-tone=active]{--f:#16181C;--i:#FBFAF7;}
+[data-tone=card]{--f:#FFFFFF;--i:#16181C;}
+[data-tone=number]{--f:#dfe3dc;--i:#1F5A46;}
+[data-tone=yes]{--f:#1F5A46;--i:#FBFAF7;}
+[data-tone=no]{--f:#FFFFFF;--i:#16181C;}
+[data-tone=open]{--f:#dfe3dc;--i:#1F5A46;}
+[data-tone=nav]{--f:#FFFFFF;--i:#63666C;}
+[data-tone=action]{--f:#1F5A46;--i:#FBFAF7;}
+[data-world=biz]{--paper:#F4F2ED;--ink:#16181C;--sub:#63666C;--surf:#FFFFFF;--hair:rgba(22,24,28,0.10);--acc:#2B4AC7;--acct:#2B4AC7;--accl:#9CB0FF;--soft:rgba(43,74,199,0.10);--onacc:#FBFAF7;--ground:#F4F2ED;--f:#F4F2ED;--i:#16181C;color-scheme:light}
+[data-world=biz] [data-tone=block]{--f:#FFFFFF;--i:#16181C;}
+[data-world=biz] [data-tone=active]{--f:#16181C;--i:#FBFAF7;}
+[data-world=biz] [data-tone=card]{--f:#FFFFFF;--i:#16181C;}
+[data-world=biz] [data-tone=number]{--f:#e0e1e9;--i:#2B4AC7;}
+[data-world=biz] [data-tone=yes]{--f:#2B4AC7;--i:#FBFAF7;}
+[data-world=biz] [data-tone=no]{--f:#FFFFFF;--i:#16181C;}
+[data-world=biz] [data-tone=open]{--f:#e0e1e9;--i:#2B4AC7;}
+[data-world=biz] [data-tone=nav]{--f:#FFFFFF;--i:#63666C;}
+[data-world=biz] [data-tone=action]{--f:#2B4AC7;--i:#FBFAF7;}
+[data-tone=pink]{--f:#EBD5DC;--i:#5A2438;}
+[data-tone=amber]{--f:#F1DDC0;--i:#56330F;}
+[data-tone=indigo]{--f:#D8DEF5;--i:#24337F;}
+[data-tone=forest]{--f:#CFE1D7;--i:#174A38;}
+[data-tone=lemon]{--f:#EFE6C6;--i:#4A3C0C;}
+[data-tone=wine]{--f:#E4CDD2;--i:#561D2E;}
+[data-tone=teal]{--f:#CDE4E0;--i:#134943;}
+[data-tone=sky]{--f:#D4E4F0;--i:#1B4260;}
+[data-tone=lime]{--f:#DFE7CA;--i:#38470F;}
+[data-tone=biz]{--f:#2B4AC7;--i:#FBFAF7;}
+[data-night]{--paper:#14161A;--ink:#EDECE8;--sub:#A3A6AC;--surf:#1D2025;--hair:rgba(237,236,232,0.13);--acc:#1F5A46;--acct:#57C39F;--accl:#57C39F;--soft:rgba(87,195,159,0.16);--onacc:#FBFAF7;--ground:#14161A;--f:#14161A;--i:#EDECE8;color-scheme:dark}
 @media (prefers-color-scheme:dark){
-:root{--biz:#00231A;--action:#FF4A1F;--on-action:#2B0600;--river:#7CC4FF;--park:#B7DC45;--mark:#FFC21A;--on-mark:#2E1C00;--danger:#FF9A80}
-:root{--ground:#0C0D0F;--ink:#F4F5F7;--f:#0C0D0F;--i:#F4F5F7;color-scheme:dark}
-[data-tone=block]{--f:#24262B;--i:#F4F5F7}
-[data-tone=active]{--f:#F4F5F7;--i:#111214}
-[data-tone=card]{--f:#24262B;--i:#F4F5F7}
-[data-tone=number]{--f:#F4F5F7;--i:#111214}
-[data-tone=yes]{--f:#F4F5F7;--i:#111214}
-[data-tone=no]{--f:#24262B;--i:#F4F5F7}
-[data-tone=open]{--f:#FFC21A;--i:#2E1C00}
-[data-tone=nav]{--f:#24262B;--i:#E9EBEE}
-[data-world=biz]{--ground:#00231A;--ink:#D5FFE6;--f:#00231A;--i:#D5FFE6;color-scheme:dark}
-[data-world=biz] [data-tone=block]{--f:#00402D;--i:#9BE8BC}
-[data-world=biz] [data-tone=active]{--f:#7DF5AE;--i:#00301F}
-[data-world=biz] [data-tone=card]{--f:#0B5C42;--i:#EFFFF5}
-[data-world=biz] [data-tone=number]{--f:#00402D;--i:#7DF5AE}
-[data-world=biz] [data-tone=yes]{--f:#7DF5AE;--i:#00301F}
-[data-world=biz] [data-tone=no]{--f:#00402D;--i:#9BE8BC}
-[data-world=biz] [data-tone=open]{--f:#FFC21A;--i:#2E1C00}
-[data-world=biz] [data-tone=nav]{--f:#003526;--i:#9BE8BC}
-[data-tone=pink]{--f:#4A0A22;--i:#FF9CCB}
-[data-tone=amber]{--f:#3D1800;--i:#FFB21A}
-[data-tone=indigo]{--f:#2C36F0;--i:#FFD9EC}
-[data-tone=forest]{--f:#00573C;--i:#B4F5A0}
-[data-tone=lemon]{--f:#362B00;--i:#F7DF3E}
-[data-tone=wine]{--f:#5E0B26;--i:#FFB3C6}
-[data-tone=teal]{--f:#002E2A;--i:#1FCDB8}
-[data-tone=sky]{--f:#0E1A86;--i:#7CC4FF}
-[data-tone=lime]{--f:#1A3000;--i:#B7DC45}
-[data-tone=biz]{--f:#00231A;--i:#D5FFE6}
+:root{--shade:0 0 0}
+:root{--mark:#4A3C0C;--on-mark:#EFE6C6;--danger:#FF9A80}
+:root{--paper:#14161A;--ink:#EDECE8;--sub:#A3A6AC;--surf:#1D2025;--hair:rgba(237,236,232,0.13);--acc:#1F5A46;--acct:#57C39F;--accl:#57C39F;--soft:rgba(87,195,159,0.16);--onacc:#FBFAF7;--ground:#14161A;--f:#14161A;--i:#EDECE8;color-scheme:dark}
+[data-tone=block]{--f:#1D2025;--i:#EDECE8;}
+[data-tone=active]{--f:#EDECE8;--i:#14161A;}
+[data-tone=card]{--f:#1D2025;--i:#EDECE8;}
+[data-tone=number]{--f:#1f322f;--i:#57C39F;}
+[data-tone=yes]{--f:#1F5A46;--i:#FBFAF7;}
+[data-tone=no]{--f:#1D2025;--i:#EDECE8;}
+[data-tone=open]{--f:#1f322f;--i:#57C39F;}
+[data-tone=nav]{--f:#1D2025;--i:#A3A6AC;}
+[data-tone=action]{--f:#1F5A46;--i:#FBFAF7;}
+[data-world=biz]{--paper:#14161A;--ink:#EDECE8;--sub:#A3A6AC;--surf:#1D2025;--hair:rgba(237,236,232,0.13);--acc:#2B4AC7;--acct:#9CB0FF;--accl:#9CB0FF;--soft:rgba(143,164,255,0.16);--onacc:#FBFAF7;--ground:#14161A;--f:#14161A;--i:#EDECE8;color-scheme:dark}
+[data-world=biz] [data-tone=block]{--f:#1D2025;--i:#EDECE8;}
+[data-world=biz] [data-tone=active]{--f:#EDECE8;--i:#14161A;}
+[data-world=biz] [data-tone=card]{--f:#1D2025;--i:#EDECE8;}
+[data-world=biz] [data-tone=number]{--f:#2a2f3f;--i:#9CB0FF;}
+[data-world=biz] [data-tone=yes]{--f:#2B4AC7;--i:#FBFAF7;}
+[data-world=biz] [data-tone=no]{--f:#1D2025;--i:#EDECE8;}
+[data-world=biz] [data-tone=open]{--f:#2a2f3f;--i:#9CB0FF;}
+[data-world=biz] [data-tone=nav]{--f:#1D2025;--i:#A3A6AC;}
+[data-world=biz] [data-tone=action]{--f:#2B4AC7;--i:#FBFAF7;}
+[data-tone=pink]{--f:#5A2438;--i:#EBD5DC;}
+[data-tone=amber]{--f:#56330F;--i:#F1DDC0;}
+[data-tone=indigo]{--f:#24337F;--i:#D8DEF5;}
+[data-tone=forest]{--f:#174A38;--i:#CFE1D7;}
+[data-tone=lemon]{--f:#4A3C0C;--i:#EFE6C6;}
+[data-tone=wine]{--f:#561D2E;--i:#E4CDD2;}
+[data-tone=teal]{--f:#134943;--i:#CDE4E0;}
+[data-tone=sky]{--f:#1B4260;--i:#D4E4F0;}
+[data-tone=lime]{--f:#38470F;--i:#DFE7CA;}
+[data-tone=biz]{--f:#2B4AC7;--i:#FBFAF7;}
 }

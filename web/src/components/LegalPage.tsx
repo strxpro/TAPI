@@ -32,16 +32,16 @@ export function LegalPage({ id, locale }: { id: DocId; locale: Locale }) {
   return (
     <article className={s.page}>
       <div lang={doc.locale} className={s.page} style={{ padding: 0 }}>
-        <Lead title={doc.title} short>
+        <Lead title={doc.title}>
           {/* A draft is in force from no day at all. */}
           {draft ? <p lang={locale} className={s.lead}>{t.draft}</p> : <p className={s.lead}>{doc.validFrom}</p>}
           {doc.locale !== locale && <p lang={locale}>{t.polishOnly}</p>}
         </Lead>
-        <section className={s.block} data-tone="active" aria-labelledby="w-skrocie">
+        <section className={s.block} aria-labelledby="w-skrocie">
           <h2 id="w-skrocie" lang={locale}>{t.short}</h2>
           <ul>{doc.short.map((line) => <li key={line}><Text>{line}</Text></li>)}</ul>
         </section>
-        <details className={s.faq} data-tone="block">
+        <details className={s.faq}>
           <summary>{t.toc}</summary>
           <ol className={s.toc}>{doc.sections.map((section) => <li key={section.id}><a href={`#${section.id}`}>{section.title}</a></li>)}</ol>
         </details>

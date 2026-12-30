@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import { cleanCode, type ErrorCode, type Locale } from '@tapi/api/contract';
 import { Note } from '@/components/Note';
 import { Hours, Menu, Offers } from '@/components/VenueParts';
-import { Word } from '@/components/Word';
 import { common } from '@/copy/common';
 import { venue as copy } from '@/copy/venue';
 import { openInApp } from '@/lib/appLink';
@@ -14,7 +13,6 @@ import { pageMeta } from '@/lib/meta';
 import { localeOf, type LinkParams } from '@/lib/page';
 import s from '@/styles/site.module.css';
 import v from '@/styles/venue.module.css';
-import { toneFor } from '@tapi/theme/tokens';
 
 export async function generateMetadata({ params }: LinkParams<'code'>): Promise<Metadata> {
   const locale = await localeOf(params);
@@ -25,7 +23,7 @@ export async function generateMetadata({ params }: LinkParams<'code'>): Promise<
 function Refused({ code, locale }: { code: ErrorCode; locale: Locale }) {
   const t = copy[locale].stand;
   const words = code === 'not_found' ? t.unknown : code === 'not_allowed' ? t.off : code === 'limit' ? t.limit : t.failed;
-  return <Note tone="sky" {...words}><a className={`${s.button} ${s.quiet}`} href={`${localePath(locale, '/')}#miejsca`}>{t.places}</a></Note>;
+  return <Note {...words}><a className={`${s.button} ${s.quiet}`} href={`${localePath(locale, '/')}#miejsca`}>{t.places}</a></Note>;
 }
 
 /**
@@ -42,19 +40,18 @@ export default async function StandPage({ params }: LinkParams<'code'>) {
   const [menu, app] = await Promise.all([attempt(menuOf(venue)), openInApp('stand', code, locale)]);
   const t = copy[locale];
   const { points } = preview.value;
-  const long = venue.name.length > 12;
   return (
     <div className={v.place}>
-      <div className={v.front} data-tone={toneFor(venue.id)} style={{ viewTransitionName: `v-${venue.slug}` }}>
+      <div className={v.front} style={{ viewTransitionName: `v-${venue.slug}` }}>
         <header className={v.head}>
-          <p className={v.open}>{openLabel(venue.open, venue.timezone, locale, common[locale].open)}</p>
-          <h1><Word ratio={long ? 2 : 2.8} wide={long ? 2.8 : 3.8}>{venue.name}</Word></h1>
+          <p className={v.open} data-open={venue.open.why === 'no_hours' ? 'unknown' : venue.open.open}>{openLabel(venue.open, venue.timezone, locale, common[locale].open)}</p>
+          <h1>{venue.name}</h1>
         </header>
         <Offers venue={venue} locale={locale} slim />
         {menu.ok ? <Menu sections={menu.value} locale={locale} /> : <p role="alert">{t.stand.failed.title}. {t.stand.failed.body}</p>}
       </div>
       <div className={v.rest}><Hours venue={venue} locale={locale} /></div>
-      <aside className={s.block} data-tone="active">
+      <aside className={`${s.block} ${v.invite}`}>
         {points > 0 && <h2>{fill(t.stand.invite, { points: plural(points, locale, common[locale].points) })}</h2>}
         <p>{t.stand.inviteBody}</p>
         <p className={s.row}>

@@ -1,38 +1,45 @@
 /* The look of the app on a page: colours in palette.css (written from src/view/theme/tokens.ts), the rest here. */
+@property --p { syntax: '<number>'; inherits: true; initial-value: 1; }
 :root {
-  --bg: var(--ground);
-  --fg: var(--ink);
-  --muted: color-mix(in srgb, var(--ink) 74%, var(--ground));
-  --line: color-mix(in srgb, var(--ink) 16%, var(--ground));
-  --focus: var(--ink);
+  --font-head: var(--archivo), var(--archivo-ext), 'Helvetica Neue', Arial, sans-serif;
+  --font-text: var(--jakarta), var(--jakarta-ext), system-ui, sans-serif;
 
-  --font-text: var(--anybody), var(--anybody-ext), system-ui, sans-serif;
-  --font-display: var(--font-text);
-  --size-1: clamp(2.75rem, 11vw, 6.5rem);
-  --size-2: clamp(1.9375rem, 6vw, 3.25rem);
-  --size-3: 1.6875rem;
-  --size-lead: clamp(1.5rem, 1.25rem + 0.9vw, 2rem);
-  --size-text: 1.25rem;
-  --size-small: 1.125rem;
+  /* Headlines: calm, tight, very large on a wide screen. */
+  --t-hero: clamp(2.75rem, 1.05rem + 7.4vw, 7.5rem);
+  --t-1: clamp(2.625rem, 1.5rem + 4.9vw, 6rem);
+  --t-2: clamp(2.125rem, 1.4rem + 3vw, 4.25rem);
+  --t-3: 1.5rem;
+  --t-row: 1.1875rem;
+  --t-lead: clamp(1.125rem, 1rem + 0.55vw, 1.4375rem);
+  --t-body: 1.0625rem;
+  --t-small: 0.9375rem;
+  --t-eyebrow: 0.75rem;
 
-  --gap: 6px;
-  --pad: clamp(1.25rem, 3vw, 2rem);
+  --edge: max(1.25rem, env(safe-area-inset-left));
+  --wrap: 82rem;
+  --air: clamp(5.5rem, 3rem + 9vw, 11rem);
+  --gap: 10px;
   --space-1: 0.5rem;
   --space-2: 1rem;
   --space-3: 1.5rem;
   --space-4: 2.5rem;
-  --space-5: 5rem;
+  --space-5: 4rem;
   --measure: 40rem;
-  --edge: max(6px, env(safe-area-inset-left));
+  --tap: 2.75rem;
 
-  --r-big: 44px;
-  --r-mid: 38px;
-  --r-button: 32px;
-  --r-small: 18px;
-  --tap: 3rem;
+  --r-sheet: 28px;
+  --r-card: 20px;
+  --r-button: 16px;
+  --r-small: 12px;
+
+  --lift: 0 8px 24px -14px rgb(var(--shade) / 0.22);
+  --lift-high: 0 28px 60px -34px rgb(var(--shade) / 0.5);
+  --lift-button: 0 18px 32px -20px rgb(var(--shade) / 0.85);
 
   --press: 120ms;
-  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-  /* What a spring of 420 / 24 looks like. */
-  --settle: linear(0, 0.12 5%, 0.42 13%, 0.78 23%, 1.02 33%, 1.08 41%, 1.06 50%, 1.01 62%, 0.99 74%, 1);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-draw: cubic-bezier(0.5, 0, 0.25, 1);
+  --ease-spring: cubic-bezier(0.28, 1.4, 0.4, 1);
 }
+@media (min-width: 48rem) { :root { --edge: 2.25rem; } }
+@media (min-width: 80rem) { :root { --edge: 3.5rem; } }

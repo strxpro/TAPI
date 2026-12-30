@@ -23,13 +23,13 @@ export default async function PlanPage({ params }: LinkParams<'code'>) {
   const answer = await attempt(data.read('plans.get', { shareCode: code }));
   if (!answer.ok) {
     const note = answer.code === 'not_found' || answer.code === 'invalid' ? t.unknownPlan : t.failed;
-    return <Note tone="sky" {...note}><a className={`${s.button} ${s.quiet}`} href={localePath(locale, '/')}>{t.home}</a></Note>;
+    return <Note {...note}><a className={`${s.button} ${s.quiet}`} href={localePath(locale, '/')}>{t.home}</a></Note>;
   }
   const plan = answer.value;
   const { stops, walkM, costGrosze } = plan.draft;
   return (
     <article className={s.page}>
-      <Lead title={fill(t.plan.title, { name: plan.name })} tone="lemon">
+      <Lead title={fill(t.plan.title, { name: plan.name })}>
       <p className={s.lead}>
         {[
           calendarDay(plan.date, locale), fill(t.plan.by, { name: plan.author }),

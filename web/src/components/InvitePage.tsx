@@ -11,7 +11,6 @@ import { webApp } from '@/lib/env';
 import { Lead, Note } from './Note';
 
 type Kind = InvitePreview['kind'];
-const TONES: Record<Kind, string> = { friend: 'pink', room: 'indigo', team: 'biz' };
 
 function words(invite: InvitePreview, locale: Locale): { title: string; body: ReactNode } {
   const t = copy[locale];
@@ -45,12 +44,12 @@ export async function InvitePage({ kind, code: typed, locale }: { kind: Kind; co
   if (!answer.ok) {
     const gone = answer.code === 'not_found' || answer.code === 'expired';
     const note = gone ? t.unknown : answer.code === 'limit' ? t.limit : t.failed;
-    return <Note tone="sky" {...note}><a className={`${s.button} ${s.quiet}`} href={localePath(locale, '/')}>{t.home}</a></Note>;
+    return <Note {...note}><a className={`${s.button} ${s.quiet}`} href={localePath(locale, '/')}>{t.home}</a></Note>;
   }
   const { title, body } = words(answer.value, locale);
   return (
     <div className={s.page}>
-      <Lead title={title} tone={TONES[kind]}>
+      <Lead title={title}>
         {body}
         <p className={s.row}>
           <a className={s.button} href={await openInApp(kind, code, locale)}>{t.open}</a>

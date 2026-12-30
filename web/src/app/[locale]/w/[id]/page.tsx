@@ -14,7 +14,6 @@ import { localePath } from '@/lib/i18n';
 import { mapLink } from '@/lib/media';
 import { pageMeta } from '@/lib/meta';
 import { localeOf, type LinkParams } from '@/lib/page';
-import { toneFor } from '@tapi/theme/tokens';
 import { eventSchema } from '@/lib/schema';
 import s from '@/styles/site.module.css';
 
@@ -38,7 +37,7 @@ export default async function EventPage({ params }: LinkParams<'id'>) {
     <>
       <JsonLd data={eventSchema(event, locale)} />
       <article className={s.page}>
-        <Lead title={pickText(event.title, locale)} tone={toneFor(event.id)}>
+        <Lead title={pickText(event.title, locale)}>
         {event.cancelled && <p><strong>{t.events.cancelled}</strong></p>}
         <dl className={s.facts}>
           <div><dt>{t.events.when}</dt><dd><time dateTime={event.startsAt}>{dateTime(event.startsAt, locale, CITY.timezone)}</time></dd></div>
@@ -55,7 +54,7 @@ export default async function EventPage({ params }: LinkParams<'id'>) {
         </p>
         </Lead>
         <Picture photo={event.cover} alt="" sizes="(min-width: 68rem) 68rem, 90vw" first />
-        {hasText(event.about) && <p className={`${s.block} ${s.lead}`} data-tone="block" style={{ whiteSpace: 'pre-line' }}>{pickText(event.about, locale)}</p>}
+        {hasText(event.about) && <p className={`${s.block} ${s.lead}`} style={{ whiteSpace: 'pre-line' }}>{pickText(event.about, locale)}</p>}
         <p className={s.foot}><a className={s.textLink} href={`${localePath(locale, '/kontakt')}?co=event&id=${encodeURIComponent(event.id)}#zglos`} rel="nofollow">{t.report}</a></p>
       </article>
     </>

@@ -4,7 +4,7 @@ import { pages } from '@/copy/pages';
 import { fill, localePath } from '@/lib/i18n';
 import { pageMeta } from '@/lib/meta';
 import { localeOf, type LocaleParams } from '@/lib/page';
-import { Word } from '@/components/Word';
+import { Lead } from '@/components/Note';
 import s from '@/styles/site.module.css';
 
 export async function generateMetadata({ params }: LocaleParams): Promise<Metadata> {
@@ -18,10 +18,10 @@ export default async function Help({ params }: LocaleParams) {
   const numbers = { hours: TAP.againAfterHours, max: TAP.maxPerDay, minutes: COUPON.minutes };
   return (
     <div className={s.page}>
-      <h1 className={s.pageTitle}><Word ratio={2.4} wide={2.8}>{t.title}</Word></h1>
+      <Lead title={t.title} />
       <div>
         {t.items.map((item) => (
-          <details key={item.q} className={s.faq} data-tone="block"><summary>{item.q}</summary><p>{fill(item.a, numbers)}</p></details>
+          <details key={item.q} className={s.faq}><summary>{item.q}</summary><p>{fill(item.a, numbers)}</p></details>
         ))}
       </div>
       <p className={s.foot}>{t.more} <a href={localePath(locale, '/kontakt')}>{t.contact}</a></p>

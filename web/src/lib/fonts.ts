@@ -1,12 +1,16 @@
 import localFont from 'next/font/local';
 
-/** The two files of the app (OFL), so the site and the app always speak with the same voice. */
-const latin = localFont({
-  src: '../../../src/view/theme/fonts/anybody-latin.woff2', variable: '--anybody', weight: '100 900', display: 'block',
-  declarations: [{ prop: 'font-stretch', value: '50% 150%' }], adjustFontFallback: false, preload: true,
+/** The files of the app (OFL), so the site and the app always speak with the same voice. */
+const archivo = localFont({
+  src: '../../../src/view/theme/fonts/archivo-latin.woff2', variable: '--archivo', weight: '400 800', display: 'block', adjustFontFallback: false,
 });
-const extended = localFont({
-  src: '../../../src/view/theme/fonts/anybody-latin-ext.woff2', variable: '--anybody-ext', weight: '100 900', display: 'block',
-  declarations: [{ prop: 'font-stretch', value: '50% 150%' }], adjustFontFallback: false, preload: true,
+const archivoExt = localFont({
+  src: '../../../src/view/theme/fonts/archivo-latin-ext.woff2', variable: '--archivo-ext', weight: '400 800', display: 'block', adjustFontFallback: false,
 });
-export const fonts = `${latin.variable} ${extended.variable}`;
+const jakarta = localFont({
+  src: '../../../src/view/theme/fonts/jakarta-latin.woff2', variable: '--jakarta', weight: '200 800', display: 'block', adjustFontFallback: false,
+});
+const jakartaExt = localFont({
+  src: '../../../src/view/theme/fonts/jakarta-latin-ext.woff2', variable: '--jakarta-ext', weight: '200 800', display: 'block', adjustFontFallback: false,
+});
+export const fonts = [archivo, archivoExt, jakarta, jakartaExt].map((font) => font.variable).join(' ');

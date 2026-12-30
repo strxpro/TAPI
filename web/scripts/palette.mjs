@@ -4,29 +4,34 @@
  */
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ACTION, groundOf, pairOf, PLACE_TONES, WORLD_TONES } from '../../src/view/theme/tokens.ts';
+import { mix, paletteCss, pairOf } from '../../src/view/theme/tokens.ts';
 
-const pair = ([field, letters]) => `--f:${field};--i:${letters}`;
-const rules = (look) => {
-  const out = [];
-  for (const world of ['guest', 'biz']) {
-    const at = world === 'guest' ? ':root' : '[data-world=biz]';
-    const [ground, ink] = groundOf(world, look);
-    out.push(`${at}{--ground:${ground};--ink:${ink};${pair([ground, ink])};color-scheme:${look}}`);
-    for (const tone of WORLD_TONES) out.push(`${world === 'guest' ? '' : `${at} `}[data-tone=${tone}]{${pair(pairOf(tone, look, world))}}`);
-  }
-  for (const tone of [...PLACE_TONES, 'biz']) out.push(`[data-tone=${tone}]{${pair(pairOf(tone, look))}}`);
-  return out.join('\n');
-};
+const rules = paletteCss().split('\n').filter((rule) => !/data-accent|data-world=admin|data-tone=admin/.test(rule));
 
-/** The dot, the marked gap in a document, and the red of a mistake (readable on every block of the look). */
+/** The rules of one look with the names of the site: the guest is the page itself, a world inside it says so. */
+const of = (look) => rules
+  .filter((rule) => rule.includes(`[data-theme=${look}]`))
+  .map((rule) => rule
+    .replaceAll(`[data-world=guest][data-theme=${look}] `, '')
+    .replaceAll(`[data-world=guest][data-theme=${look}]`, ':root')
+    .replaceAll(`[data-world=biz][data-theme=${look}]`, '[data-world=biz]')
+    .replaceAll(`[data-theme=${look}] `, ''))
+  .join('\n');
+
+/** What the app has no name for: the marked gap in a document and the red of a mistake. */
 const extra = (look) => {
-  const [mark, on] = pairOf('open', look);
-  const [river, park] = ['sky', 'lime'].map((tone) => pairOf(tone, look)[look === 'dark' ? 1 : 0]);
-  return `:root{--biz:${groundOf('biz', look)[0]};--action:${ACTION[0]};--on-action:${ACTION[1]};--river:${river};--park:${park};--mark:${mark};--on-mark:${on};--danger:${look === 'dark' ? '#FF9A80' : '#A81C06'}}`;
+  const [mark, on] = pairOf('lemon', look);
+  return `:root{--mark:${mark};--on-mark:${on};--danger:${look === 'dark' ? '#FF9A80' : '#A81C06'}}`;
 };
+
+/** The scanner is dark by day as well: the names of the night on any block. */
+const night = rules.find((rule) => rule.startsWith('[data-world=guest][data-theme=dark]{')).replace('[data-world=guest][data-theme=dark]', '[data-night]');
+/** Shadows are the ink, thinned: --shade is its three numbers. */
+const shade = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(' ');
+const shades = `:root{--shade:${shade(pairOf('active', 'light')[0])}}`;
+const deep = (world) => mix(pairOf('yes', 'light', world)[0], '#000000', 0.18);
 
 writeFileSync(
   join(import.meta.dirname, '../src/styles/palette.css'),
-  `/* Written by scripts/palette.mjs from src/view/theme/tokens.ts. Do not edit. */\n${extra('light')}\n${rules('light')}\n[data-tone=action]{${pair(ACTION)}}\n@media (prefers-color-scheme:dark){\n${extra('dark')}\n${rules('dark')}\n}\n`,
+  `/* Written by scripts/palette.mjs from src/view/theme/tokens.ts. Do not edit. */\n${shades}\n:root{--press-field:${deep('guest')}}\n[data-world=biz]{--press-field:${deep('biz')}}\n${extra('light')}\n${of('light')}\n${night}\n@media (prefers-color-scheme:dark){\n:root{--shade:0 0 0}\n${extra('dark')}\n${of('dark')}\n}\n`,
 );

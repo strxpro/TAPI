@@ -24,7 +24,7 @@ export default async function RemoveAccount({ params }: LocaleParams) {
       </Lead>
       <div className={s.grid}>
       {[t.gone, t.stays].map((part) => (
-        <section key={part.title} className={s.block} data-tone="block">
+        <section key={part.title} className={s.block}>
           <h2>{part.title}</h2>
           <ul>{part.items.map((item) => <li key={item}>{item}</li>)}</ul>
         </section>

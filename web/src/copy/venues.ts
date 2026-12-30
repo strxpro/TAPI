@@ -2,6 +2,8 @@ import type { Locale } from '@tapi/api/contract';
 
 const pl = {
   meta: { title: 'TAPI dla lokali: stojak, menu, kupony i rezerwacje', description: 'Gość stuka w stojak i widzi Twoje menu oraz ofertę. Ty widzisz, ile osób stuka i wraca. Plan BASE za {base}, PRO za {pro} miesięcznie.' },
+  phoneName: 'Zorzyk',
+  phoneNote: 'Pierwszy ekran właściciela. Liczby na zdjęciu są przykładowe.',
   title: 'Gość stuka.\nTy widzisz,\nże wraca.',
   lead: 'Stojak na stoliku, menu w telefonie gościa, kupony i rezerwacje bez prowizji.',
   cost: '{base} na zawsze albo PRO za {pro} miesięcznie. PRO sprawdzasz {days} dni bez karty.',
@@ -19,7 +21,7 @@ const pl = {
     appHow: 'Logujesz się kodem z e-maila i dodajesz lokal.',
   },
   scene: {
-    title: 'Co robi stojak',
+    title: 'Co dostajesz',
     items: [
       { word: '+1', body: 'Każde stuknięcie się liczy. Widzisz, ile ich było dziś, ile osób przyszło pierwszy raz i ile wróciło. Same liczby, bez nazwisk.' },
       { word: 'Menu', body: 'Karta otwiera się w telefonie gościa od razu, także bez aplikacji. Zmieniasz cenę raz i wszędzie jest nowa.' },
@@ -39,13 +41,14 @@ const pl = {
     perMonth: 'miesięcznie',
     orYear: 'albo {price} za rok',
     free: 'na zawsze',
-    base: { name: 'BASE', body: 'Wizytówka na mapie, menu i kod QR. Oferty naraz: {offers}.' },
-    pro: { name: 'PRO', body: 'Do tego rezerwacje, wydarzenia i wyniki z {days} dni. Oferty naraz: {offers}.' },
+    base: { name: 'BASE', body: 'Wizytówka na mapie, menu i kod QR.' },
+    pro: { name: 'PRO', body: 'Do tego rezerwacje, wydarzenia i relacje.' },
     vip: { name: 'VIP', body: 'Wszystko z PRO i wyróżnienie w mieście, zawsze podpisane „Reklama”.' },
     founder: 'Pierwsze {places} płacących lokali: {price} miesięcznie przez {months} miesięcy.',
     trial: 'PRO przez {days} dni na próbę. Bez karty. Potem lokal sam wraca na BASE.',
     vat: 'Ceny są końcowe: nie doliczamy VAT.',
     pay: 'Karty nigdzie nie podajesz. Prosisz o plan w aplikacji, wysyłamy fakturę, plan rusza po wpłacie.',
+    lines: { offers: 'Aktywne oferty: {n}', days: 'Wyniki z {n} dni', team: 'Osoby w zespole: {n}' },
     table: 'Porównanie planów',
     rows: {
       price: 'Cena miesięcznie',
@@ -92,6 +95,8 @@ const pl = {
 
 const en: typeof pl = {
   meta: { title: 'TAPI for venues: stand, menu, coupons and bookings', description: 'A guest taps the stand and sees your menu and offer. You see how many tap and how many come back. BASE is {base}, PRO is {pro} a month.' },
+  phoneName: 'Zorzyk',
+  phoneNote: 'The owner’s first screen. The numbers in the picture are samples.',
   title: 'Guests tap.\nYou see them\ncome back.',
   lead: 'A stand on the table, your menu on the guest’s phone, coupons and bookings without commission.',
   cost: '{base} for good, or PRO for {pro} a month. Try PRO for {days} days, no card.',
@@ -109,7 +114,7 @@ const en: typeof pl = {
     appHow: 'Sign in with a code from your e-mail and add your place.',
   },
   scene: {
-    title: 'What the stand does',
+    title: 'What you get',
     items: [
       { word: '+1', body: 'Every tap counts. You see how many there were today, how many people came for the first time and how many came back. Just numbers, no names.' },
       { word: 'Menu', body: 'Your menu opens on the guest’s phone right away, even without the app. Change a price once and it is new everywhere.' },
@@ -129,13 +134,14 @@ const en: typeof pl = {
     perMonth: 'a month',
     orYear: 'or {price} a year',
     free: 'for good',
-    base: { name: 'BASE', body: 'Your page on the map, your menu and a QR code. Offers at a time: {offers}.' },
-    pro: { name: 'PRO', body: 'Plus bookings, events and results for {days} days. Offers at a time: {offers}.' },
+    base: { name: 'BASE', body: 'Your page on the map, your menu and a QR code.' },
+    pro: { name: 'PRO', body: 'Plus bookings, events and stories.' },
     vip: { name: 'VIP', body: 'Everything in PRO and a highlighted spot in the city, always labelled as an ad.' },
     founder: 'The first {places} paying venues: {price} a month for {months} months.',
     trial: 'Try PRO for {days} days. No card. Afterwards you are back on BASE automatically.',
     vat: 'Prices are final: no VAT is added.',
     pay: 'You never enter a card. Ask for the plan in the app, we send an invoice, and it starts once paid.',
+    lines: { offers: 'Active offers: {n}', days: 'Results for {n} days', team: 'People in the team: {n}' },
     table: 'Plans compared',
     rows: {
       price: 'Price per month',
@@ -182,6 +188,8 @@ const en: typeof pl = {
 
 const it: typeof pl = {
   meta: { title: 'TAPI per i locali: espositore, menu, coupon e prenotazioni', description: 'Il cliente tocca l’espositore e vede menu e offerta. Tu vedi quanti toccano e quanti tornano. BASE costa {base}, PRO {pro} al mese.' },
+  phoneName: 'Zorzyk',
+  phoneNote: 'La prima schermata del titolare. I numeri nell’immagine sono d’esempio.',
   title: 'Il cliente tocca.\nTu vedi\nche torna.',
   lead: 'Un espositore sul tavolo, il menu sul telefono del cliente, coupon e prenotazioni senza commissioni.',
   cost: '{base} per sempre, oppure PRO a {pro} al mese. Provi PRO per {days} giorni, senza carta.',
@@ -199,7 +207,7 @@ const it: typeof pl = {
     appHow: 'Accedi con un codice via e-mail e aggiungi il tuo locale.',
   },
   scene: {
-    title: 'Cosa fa l’espositore',
+    title: 'Cosa ottieni',
     items: [
       { word: '+1', body: 'Ogni tocco conta. Vedi quanti sono stati oggi, quante persone sono venute per la prima volta e quante sono tornate. Solo numeri, niente nomi.' },
       { word: 'Menu', body: 'Il menu si apre subito sul telefono del cliente, anche senza app. Cambi un prezzo una volta e vale ovunque.' },
@@ -219,13 +227,14 @@ const it: typeof pl = {
     perMonth: 'al mese',
     orYear: 'oppure {price} all’anno',
     free: 'per sempre',
-    base: { name: 'BASE', body: 'La scheda sulla mappa, il menu e il codice QR. Offerte attive: {offers}.' },
-    pro: { name: 'PRO', body: 'In più prenotazioni, eventi e risultati degli ultimi {days} giorni. Offerte attive: {offers}.' },
+    base: { name: 'BASE', body: 'La scheda sulla mappa, il menu e il codice QR.' },
+    pro: { name: 'PRO', body: 'In più prenotazioni, eventi e storie.' },
     vip: { name: 'VIP', body: 'Tutto PRO e un posto in evidenza in città, sempre con la scritta “Pubblicità”.' },
     founder: 'I primi {places} locali paganti: {price} al mese per {months} mesi.',
     trial: 'PRO in prova per {days} giorni. Senza carta. Poi il locale torna da solo a BASE.',
     vat: 'I prezzi sono finali: non si aggiunge IVA.',
     pay: 'Non inserisci mai una carta. Chiedi il piano nell’app, inviamo la fattura e il piano parte dopo il pagamento.',
+    lines: { offers: 'Offerte attive: {n}', days: 'Risultati di {n} giorni', team: 'Persone nel team: {n}' },
     table: 'Confronto dei piani',
     rows: {
       price: 'Prezzo al mese',

@@ -2,56 +2,61 @@
 @import './tokens.css';
 
 *, ::before, ::after { box-sizing: border-box; }
-html { background: var(--ground); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; scroll-padding-top: var(--space-2); }
-/* The page behind the page: what shows when a phone pulls past the edge. */
-html:has([data-world='biz']), html:has([data-world='biz']) body { background: var(--biz); }
+html { background: var(--paper); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; scroll-padding-top: var(--space-3); }
 body {
   margin: 0;
-  background: var(--ground);
+  background: var(--paper);
   color: var(--ink);
   font-family: var(--font-text);
-  font-size: var(--size-text);
-  font-weight: 560;
-  font-stretch: 92%;
-  line-height: 1.4;
+  font-size: var(--t-body);
+  font-weight: 450;
+  line-height: 1.55;
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
   overflow-wrap: break-word;
 }
-h1, h2, h3 { margin: 0; font-weight: 850; font-stretch: 78%; line-height: 1; letter-spacing: 0.005em; text-wrap: balance; }
-h1 { font-size: var(--size-1); line-height: 0.94; }
-h2 { font-size: var(--size-2); }
-h3 { font-size: var(--size-3); font-weight: 780; line-height: 1.1; }
+h1, h2, h3, h4 { margin: 0; font-family: var(--font-head); font-weight: 450; letter-spacing: -0.03em; line-height: 1.04; text-wrap: balance; }
+h1 { font-size: var(--t-1); line-height: 0.98; letter-spacing: -0.04em; }
+h2 { font-size: var(--t-2); letter-spacing: -0.036em; }
+h3 { font-size: var(--t-3); line-height: 1.16; letter-spacing: -0.024em; }
+h4 { font-size: var(--t-row); line-height: 1.25; letter-spacing: -0.015em; }
 p, ul, ol, dl, dd, figure, fieldset, blockquote { margin: 0; }
 p { text-wrap: pretty; }
 ul, ol { padding-inline-start: 1.1em; }
 ul[role='list'], ol[role='list'] { list-style: none; padding: 0; }
 img, svg { display: block; max-width: 100%; height: auto; }
-a { color: inherit; text-underline-offset: 0.18em; text-decoration-thickness: 0.08em; }
-strong { font-weight: 780; }
+a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+a:hover { text-decoration-color: currentColor; }
+strong { font-weight: 650; }
 mark { background: var(--mark); color: var(--on-mark); border-radius: 4px; padding-inline: 0.2em; }
 table { border-collapse: collapse; width: 100%; }
 fieldset { border: 0; padding: 0; min-width: 0; }
 button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
 button { cursor: pointer; background: none; border: 0; }
-:focus-visible { outline: 4px solid var(--i, var(--focus)); outline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--acct); outline-offset: 3px; }
 main:focus { outline: none; }
+::selection { background: var(--acc); color: var(--onacc); }
 [data-tone] { background-color: var(--f); color: var(--i); }
+[data-night] { background: var(--paper); color: var(--ink); }
 
-/* The dot. A seat paints itself; while the dot can travel, only the seat it rests on does. */
-[data-seat] { background: var(--action); border-radius: 50%; }
-circle[data-seat] { fill: var(--action); }
-[data-live] [data-seat]:not([data-home]) { background: transparent; fill: transparent; }
-[data-seat] + * { transition: opacity 160ms; }
-[data-live] [data-seat]:not([data-home]) + * { opacity: 0; }
-.dot { position: fixed; left: 0; top: 0; z-index: 20; width: 100px; height: 100px; border-radius: 50%; background: var(--action); pointer-events: none; will-change: transform; }
-
+/* Lines draw themselves. A path says pathLength="100"; without scripts or with less motion it is simply there. */
+@keyframes draw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes pop { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: none; } }
+@keyframes drop { 0% { opacity: 0; transform: translateY(-34px) scale(0.6); } 60% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes ring { from { opacity: 0.55; transform: scale(0.35); } to { opacity: 0; transform: scale(1); } }
 @media (prefers-reduced-motion: no-preference) {
-  /* A block of the wall grows into the page behind it. Browsers that cannot do it simply open the page. */
+  [data-line] { stroke-dasharray: 100 200; animation: draw var(--long, 0.9s) var(--ease-draw) var(--wait, 0s) both; }
+  [data-pop] { transform-box: fill-box; transform-origin: 50% 80%; animation: pop 0.6s var(--ease-spring) var(--wait, 0s) both; }
+  [data-drop] { transform-box: fill-box; transform-origin: 50% 100%; animation: drop 0.7s var(--ease-spring) var(--wait, 0s) both; }
+  [data-rise] { animation: rise 0.8s var(--ease) var(--wait, 0s) both; }
+  /* Below the first screen the same things wait until somebody can see them. Only a running script makes them wait. */
+  [data-live] [data-in]:not([data-seen]) :is([data-line], [data-pop], [data-drop], [data-rise]),
+  [data-live] [data-in][data-rise]:not([data-seen]) { animation-play-state: paused; }
   @view-transition { navigation: auto; }
-  ::view-transition-group(*) { animation-duration: 420ms; animation-timing-function: cubic-bezier(0.2, 0.9, 0.25, 1); }
+  ::view-transition-group(*) { animation-duration: 420ms; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
   ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 200ms; }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  *, ::before, ::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }

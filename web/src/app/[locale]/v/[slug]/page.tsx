@@ -4,12 +4,10 @@ import { pickText, type VenueDetail } from '@tapi/api/contract';
 import { VENUE_KINDS } from '@tapi/config/business';
 import { JsonLd } from '@/components/JsonLd';
 import { Picture } from '@/components/Picture';
-import { Word } from '@/components/Word';
 import { About, Events, Hours, Menu, Offers, Reviews } from '@/components/VenueParts';
 import { common } from '@/copy/common';
 import { venue as copy } from '@/copy/venue';
 import { openInApp } from '@/lib/appLink';
-import { toneFor } from '@tapi/theme/tokens';
 import { data, menuOf, orEmpty, venueBy } from '@/lib/data';
 import { hasText, openLabel } from '@/lib/format';
 import { fill, localePath } from '@/lib/i18n';
@@ -49,10 +47,10 @@ export default async function VenuePage({ params }: LinkParams<'slug'>) {
     <>
       <JsonLd data={venueSchema(venue, menu, locale)} />
       <article className={v.place}>
-        <div className={v.front} data-tone={toneFor(venue.id)} style={{ viewTransitionName: `v-${venue.slug}` }}>
+        <div className={v.front} style={{ viewTransitionName: `v-${venue.slug}` }}>
           <header className={v.head}>
             <p className={v.open} data-open={venue.open.why === 'no_hours' ? 'unknown' : venue.open.open}>{openLabel(venue.open, venue.timezone, locale, common[locale].open)}</p>
-            <h1><Word ratio={venue.name.length > 12 ? 1.5 : 2.1} wide={venue.name.length > 12 ? 2.6 : 3.4}>{venue.name}</Word></h1>
+            <h1>{venue.name}</h1>
             {hasText(venue.tagline) && <p className={s.lead}>{pickText(venue.tagline, locale)}</p>}
             <p>
               {[venue.sponsored ? common[locale].sponsored : null, VENUE_KINDS[venue.kind][locale], venue.address].filter(Boolean).join(' · ')}

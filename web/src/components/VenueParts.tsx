@@ -8,14 +8,13 @@ import { calendarDay, dateTime, day, hasHours, hasText, money, nextExceptions, p
 import { fill, localePath } from '@/lib/i18n';
 import s from '@/styles/site.module.css';
 import v from '@/styles/venue.module.css';
-import { Word } from './Word';
 
 export function Hours({ venue, locale }: { venue: VenueDetail; locale: Locale }) {
   const t = copy[locale].hours;
   const today = todayAt(venue.timezone);
   const other = nextExceptions(venue);
   return (
-    <section className={s.block} data-tone="block" aria-labelledby="godziny">
+    <section className={s.block} aria-labelledby="godziny">
       <h2 id="godziny">{t.title}</h2>
       {hasHours(venue) ? (
         <dl className={v.hours}>
@@ -73,7 +72,7 @@ export function Menu({ sections, locale }: { sections: MenuSection[]; locale: Lo
   const filled = sections.filter((section) => section.items.length > 0);
   return (
     <section className={v.menu} aria-labelledby="menu">
-      <h2 id="menu"><Word ratio={2.6} wide={3.2}>{t.title}</Word></h2>
+      <h2 id="menu">{t.title}</h2>
       {filled.length === 0 && <p>{t.empty}</p>}
       {filled.map((section) => (
         <div key={section.id} className={v.menuPart}>
@@ -124,7 +123,7 @@ function OfferBox({ offer, venue, locale, slim }: { offer: Offer; venue: Pick<Ve
   }
   return (
     <li className={v.offer}>
-      <h3><Word ratio={2.5} wide={2.5}>{pickText(offer.title, locale)}</Word></h3>
+      <h3>{pickText(offer.title, locale)}</h3>
       <p className={v.offerCost}>{cost}</p>
       {rest}
     </li>
@@ -147,7 +146,7 @@ export function Events({ events, timezone, locale }: { events: EventCard[]; time
   if (!events.length) return null;
   const t = copy[locale].events;
   return (
-    <section className={s.block} data-tone="block" aria-labelledby="wydarzenia">
+    <section className={s.block} aria-labelledby="wydarzenia">
       <h2 id="wydarzenia">{t.title}</h2>
       <ul role="list" className={s.stack}>
         {events.map((event) => (
@@ -169,7 +168,7 @@ export function Reviews({ reviews, venue, locale }: { reviews: Review[]; venue: 
   if (!reviews.length) return null;
   const t = copy[locale].reviews;
   return (
-    <section className={s.block} data-tone="block" aria-labelledby="opinie">
+    <section className={s.block} aria-labelledby="opinie">
       <h2 id="opinie">{t.title}</h2>
       <p className={s.muted}>{t.how}</p>
       <ul role="list" className={s.stack}>
@@ -191,7 +190,7 @@ export function Reviews({ reviews, venue, locale }: { reviews: Review[]; venue: 
 
 export const About = ({ venue, locale }: { venue: VenueDetail; locale: Locale }) =>
   hasText(venue.about) ? (
-    <section className={s.block} data-tone="block" aria-labelledby="o-miejscu">
+    <section className={s.block} aria-labelledby="o-miejscu">
       <h2 id="o-miejscu">{copy[locale].about}</h2>
       {pickText(venue.about, locale).split(/\n{2,}/).map((paragraph, i) => <p key={i} style={{ whiteSpace: 'pre-line' }}>{paragraph}</p>)}
     </section>

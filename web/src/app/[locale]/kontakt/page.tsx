@@ -58,7 +58,7 @@ export default async function Contact({ params, searchParams }: LocaleParams & {
       <p>{t.dsa}</p>
       {reportsEmail && reportsEmail !== contactEmail && <p>{fill(t.dsaEmail, { email: reportsEmail })}</p>}
       </Lead>
-      <section className={s.block} data-tone="block" aria-labelledby="zglos">
+      <section className={s.block} aria-labelledby="zglos">
         <h2 id="zglos">{t.report.title}</h2>
         {data.mode === 'live' ? (
           <>

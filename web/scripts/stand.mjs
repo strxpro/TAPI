@@ -23,7 +23,7 @@ const font = (file) => readFileSync(join(ROOT, 'src/view/theme/fonts', file)).to
 const FACES = [['Archivo', 'archivo'], ['Jakarta', 'jakarta']];
 const SETS = [
   { name: 'las', color: 'black', accent: ACCENTS.las.hex, size: 960, yaws: [-0.42] },
-  { name: 'przod', color: 'black', accent: ACCENTS.las.hex, size: 960, yaws: [0] },
+  { name: 'jasny', color: 'white', accent: ACCENTS.las.hex, size: 960, yaws: [0.16] },
   { name: 'kobalt', color: 'white', accent: ACCENTS.kobalt.hex, size: 720, yaws: Array.from({ length: 24 }, (_, i) => (i / 24) * Math.PI * 2) },
 ];
 

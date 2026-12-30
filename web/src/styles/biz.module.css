@@ -1,74 +1,105 @@
-.hero { display: grid; gap: var(--space-3); padding: 0 max(0.875rem, var(--edge)) var(--space-4); }
-.cost { font-size: 1.375rem; font-weight: 740; font-stretch: 84%; line-height: 1.2; max-width: 26em; }
-.title { padding-inline: 0.875rem; }
+.line { display: block; }
+.big { font-size: var(--t-1); margin-bottom: clamp(2rem, 4vw, 3.5rem); }
 
-/* What the stand does: four blocks, one open at a time */
-.does { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; padding: clamp(18px, 6cqh, 26px) 24px; }
-.doesWord { display: block; width: min(100%, 62cqh); }
-.doesBody { font-size: clamp(1.0625rem, min(5.4cqw, 4.6cqh), 1.75rem); font-weight: 650; font-stretch: 84%; line-height: 1.2; max-width: 24em; }
-@media (min-width: 48rem) { .doesWord { width: min(100%, 60cqh); } .doesBody { font-size: clamp(1.25rem, 4.4cqw, 1.875rem); } }
-
-/* One honest sum. Radio buttons and CSS: it works before the script and without it. */
-.calc { display: grid; gap: var(--space-3); margin: var(--gap); padding: var(--pad); border-radius: var(--r-big); }
-.sums { display: grid; gap: var(--space-3); position: relative; }
-.sums legend { padding: 0; margin-bottom: var(--space-3); }
-.radio { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.choice { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap); }
-.choice label { display: grid; place-items: center; min-height: 5rem; border-radius: var(--r-button); background: color-mix(in srgb, var(--f) 85%, var(--i)); font-size: clamp(1.25rem, 5.6vw, 1.875rem); font-weight: 820; font-stretch: 66%; cursor: pointer; transition: transform 420ms var(--settle); transform: scale(0.94, 0.92); }
-.choice label:active { transform: scale(0.88, 0.8); transition-duration: 70ms; }
-.radio:nth-of-type(1):checked ~ .choice label:nth-child(1), .radio:nth-of-type(2):checked ~ .choice label:nth-child(2),
-.radio:nth-of-type(3):checked ~ .choice label:nth-child(3), .radio:nth-of-type(4):checked ~ .choice label:nth-child(4) { background: var(--i); color: var(--f); transform: scale(1.03, 1.14); }
-.radio:nth-of-type(1):focus-visible ~ .choice label:nth-child(1), .radio:nth-of-type(2):focus-visible ~ .choice label:nth-child(2),
-.radio:nth-of-type(3):focus-visible ~ .choice label:nth-child(3), .radio:nth-of-type(4):focus-visible ~ .choice label:nth-child(4) { outline: 4px solid var(--i); outline-offset: 3px; }
-.results { display: grid; }
-.result { grid-area: 1 / 1; visibility: hidden; opacity: 0; }
-.radio:nth-of-type(1):checked ~ .results .result:nth-child(1), .radio:nth-of-type(2):checked ~ .results .result:nth-child(2),
-.radio:nth-of-type(3):checked ~ .results .result:nth-child(3), .radio:nth-of-type(4):checked ~ .results .result:nth-child(4) { visibility: visible; opacity: 1; animation: land 460ms var(--settle); }
-@keyframes land { from { transform: scale(1, 0.55); } }
-.result { transform-origin: 0 100%; }
-
-.prices { display: grid; gap: var(--space-3); padding: var(--space-5) var(--gap) var(--gap); }
-.plans { display: grid; gap: var(--gap); }
-.plan { display: grid; gap: var(--space-3); align-content: space-between; padding: var(--pad); border-radius: var(--r-big); }
-.plan h3 { font-size: 2rem; font-weight: 850; }
-.price { font-size: inherit; }
-.notes { display: grid; gap: var(--space-2); padding: var(--space-2) 0.875rem; }
-.notes p:last-child { max-width: var(--measure); }
-.table { padding: 0 var(--pad) var(--pad); }
-
-.stand { display: grid; gap: var(--space-3); margin: var(--gap); padding: 0 var(--pad) var(--pad); border-radius: var(--r-big); overflow: hidden; }
-.arch { width: min(62vw, 22rem); aspect-ratio: 0.86; margin: var(--pad) auto 0; border-radius: 12rem 12rem var(--r-mid) var(--r-mid); background: var(--i); color: var(--f); container-type: inline-size; padding: 3.25rem 2.25rem 0; }
-.standPrice { color: inherit; }
-
-.rules { display: grid; gap: var(--space-3); padding: var(--space-5) var(--gap) var(--space-3); }
-/* How to start: three steps with numbers one can read from behind the bar. */
-.begin { display: grid; gap: var(--space-4); margin: var(--gap); padding: var(--pad); border-radius: var(--r-big); }
-.steps { display: grid; gap: var(--space-3); }
-.step { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); align-items: start; gap: var(--space-2); }
-.stepNumber { font-size: 7.5rem; font-weight: 850; font-stretch: 62%; line-height: 0.74; padding-top: 0.05em; }
-.step h3 { font-size: 2.25rem; font-weight: 850; line-height: 1; }
-.beginLow { display: grid; gap: var(--space-2); }
-.beginLow p { max-width: var(--measure); }
-.begin .beginButton { min-height: 5.25rem; font-size: 1.875rem; }
-.contact { margin: var(--gap); padding-block: var(--space-4); gap: var(--space-3); }
-.contact > p { max-width: var(--measure); }
-
-@media (min-width: 48rem) {
-  .hero { padding-inline: 1.25rem; }
-  .calc { grid-template-columns: 1fr 1.15fr; gap: var(--space-5); padding: 3rem; }
-  .plans { grid-template-columns: 1fr 1.3fr 1fr; }
-  .plan { min-height: 30rem; }
-  .title, .notes { padding-inline: 1.25rem; }
-  .rules { grid-template-columns: 1fr 1.6fr; }
-  .rules > p { grid-column: 2; }
-  .stand { grid-template-columns: 1fr 1fr; align-items: center; gap: var(--space-5); padding: 3rem; }
-  .arch { margin: 0 auto; width: min(34vw, 30rem); padding: min(9vw, 8rem) min(5.5vw, 5rem) 0; border-radius: 17rem 17rem var(--r-mid) var(--r-mid); }
-  .begin { padding: 3rem; gap: 3rem; }
-  .begin > h2 { max-width: 56rem; }
-  .steps { grid-template-columns: repeat(3, 1fr); gap: var(--space-4); }
-  .step { grid-template-columns: 1fr; align-content: start; gap: var(--space-3); }
-  .stepNumber { font-size: 11rem; }
-  .beginLow { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-4); }
-  .begin .beginButton { padding-inline: 3rem; }
-  .contact { grid-template-columns: 1fr 1.15fr; gap: var(--space-5); padding: 3rem; }
+/* ── 1. the stand that turns under a finger ── */
+.hero { display: grid; gap: var(--space-3); padding-block: clamp(1.25rem, 4vw, 3rem) clamp(2.5rem, 6vw, 5rem); }
+.words { display: grid; gap: var(--space-3); align-content: center; }
+.words h1 { font-size: clamp(2.75rem, 1.2rem + 6vw, 6.75rem); line-height: 0.96; letter-spacing: -0.045em; margin-left: -0.04em; }
+.words .line { white-space: nowrap; }
+.act { width: 100%; }
+.turn { position: relative; width: min(100%, 30rem); margin: -1rem auto -1.5rem; aspect-ratio: 1; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.turn > * { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+[data-live] .turn { cursor: grab; }
+[data-live] .turn:active { cursor: grabbing; }
+@media (min-width: 60rem) {
+  .hero { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); align-items: center; min-height: min(calc(100svh - 4.25rem), 54rem); }
+  .turn { width: 118%; max-width: none; margin: -2rem -12% -2rem -6%; }
 }
+
+/* ── 2. what the owner gets: big words beside his first screen ── */
+.gives { padding-block: var(--air); background: var(--surf); border-block: 1px solid var(--hair); }
+.givesIn { display: grid; gap: var(--space-4); }
+.gives h2 { font-size: var(--t-1); }
+.side { display: grid; gap: var(--space-2); justify-items: center; text-align: center; }
+.side p { max-width: 19rem; }
+.phone { --k: 0.74; }
+.list > li { display: grid; gap: 0.5rem; padding-block: 1.75rem; border-top: 1px solid var(--hair); }
+.list > li:last-child { border-bottom: 1px solid var(--hair); }
+.list h3 { font-size: clamp(3.25rem, 2.2rem + 4vw, 6rem); letter-spacing: -0.045em; line-height: 0.95; color: var(--acct); font-variant-numeric: tabular-nums; }
+.list p { max-width: 30em; color: var(--sub); }
+@media (min-width: 40rem) { .list > li { grid-template-columns: minmax(11rem, 0.8fr) 1fr; align-items: center; gap: 1.5rem; } }
+@media (min-width: 60rem) {
+  .givesIn { grid-template-columns: auto minmax(0, 1fr); column-gap: clamp(4rem, 9vw, 9rem); row-gap: clamp(2.5rem, 5vw, 4.5rem); }
+  .gives h2 { grid-column: 1 / -1; }
+  .side { position: sticky; top: 2rem; align-self: start; }
+  .phone { --k: 0.8; }
+  .list { align-self: center; }
+}
+
+/* ── 3. three steps under the owner's welcome drawing ── */
+.begin { display: grid; gap: var(--space-4); padding-block: var(--air); }
+.beginTop { position: relative; display: grid; place-items: center; overflow: hidden; padding: 1.5rem; border-radius: var(--r-sheet); background: var(--soft); }
+.beginTop svg { width: min(100%, 30rem); height: auto; }
+.beginTop > i { position: absolute; width: 84%; aspect-ratio: 1; border: 1px solid var(--acct); border-radius: 50%; opacity: 0.16; }
+.beginWords { display: grid; gap: var(--space-4); align-content: center; }
+.beginWords h2 { font-size: var(--t-1); }
+.steps { display: grid; gap: var(--space-3); }
+.steps > li { display: grid; grid-template-columns: 2.5rem 1fr; gap: 1.125rem; }
+.steps > li > span { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--acc); color: var(--onacc); font-weight: 650; }
+.steps h3 { line-height: 2.5rem; }
+.steps p { color: var(--sub); max-width: 28em; }
+.show { display: grid; gap: 0.875rem; justify-items: start; }
+.show > a { width: 100%; }
+.show p { max-width: 30em; }
+@media (min-width: 30rem) { .show > a { width: auto; } }
+@media (min-width: 60rem) { .begin { grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); gap: clamp(3rem, 7vw, 7rem); } .beginTop { min-height: 36rem; } .beginTop svg { width: 88%; max-width: 40rem; } }
+
+/* ── 4. prices, as in the owner's „pakiety” ── */
+.white { padding-block: var(--air); background: var(--surf); border-block: 1px solid var(--hair); }
+.plans { display: grid; gap: 0.875rem; }
+.plan { display: grid; gap: 0.875rem; align-content: start; padding: clamp(1.375rem, 2.6vw, 2.25rem); border: 1px solid var(--hair); border-radius: var(--r-sheet); background: var(--paper); }
+.plan[data-main] { border: 1.5px solid var(--acct); background: color-mix(in srgb, var(--acc) 8%, var(--surf)); box-shadow: var(--lift-high); }
+.planTop { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.planTop h3 { font-family: var(--font-text); font-size: 1rem; font-weight: 700; letter-spacing: 0.1em; }
+.price { font-family: var(--font-head); font-size: clamp(3rem, 2.2rem + 2.6vw, 4.75rem); letter-spacing: -0.045em; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.per { text-align: end; margin-top: -0.75rem; }
+.plan li { display: flex; align-items: center; gap: 0.75rem; padding-block: 0.375rem; }
+.plan li svg { flex: none; color: var(--acct); }
+.trial { padding: 0.875rem 1.0625rem; border-radius: var(--r-small); background: var(--soft); color: var(--acct); font-size: var(--t-small); font-weight: 600; }
+.notes { display: grid; gap: var(--space-2); margin-block: var(--space-4); }
+.founder { font-family: var(--font-head); font-size: clamp(1.375rem, 1.1rem + 1vw, 2rem); letter-spacing: -0.025em; line-height: 1.25; max-width: 24em; text-wrap: balance; }
+.notes p:last-child { max-width: var(--measure); }
+@media (min-width: 60rem) { .plans { grid-template-columns: 1fr 1.12fr 1fr; align-items: center; } .notes { grid-template-columns: 1.2fr 1fr; gap: var(--space-5); align-items: center; } }
+
+/* ── 5. the reader's own sum: radios, so it works without a script ── */
+.calc { padding-block: var(--air); }
+.sums { display: grid; gap: var(--space-3); }
+.ask { display: grid; gap: var(--space-2); }
+.radio { position: absolute; opacity: 0; pointer-events: none; }
+.choice { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; max-width: 34rem; padding: 4px; border: 1px solid var(--hair); border-radius: var(--r-button); background: var(--surf); }
+.choice label { display: grid; place-items: center; min-height: 3rem; border-radius: 12px; font-size: var(--t-small); font-weight: 600; cursor: pointer; transition: background-color 200ms, color 200ms; }
+.radio:nth-of-type(1):checked ~ .choice label:nth-child(1), .radio:nth-of-type(2):checked ~ .choice label:nth-child(2), .radio:nth-of-type(3):checked ~ .choice label:nth-child(3), .radio:nth-of-type(4):checked ~ .choice label:nth-child(4) { background: var(--ink); color: var(--paper); }
+.radio:nth-of-type(1):focus-visible ~ .choice label:nth-child(1), .radio:nth-of-type(2):focus-visible ~ .choice label:nth-child(2), .radio:nth-of-type(3):focus-visible ~ .choice label:nth-child(3), .radio:nth-of-type(4):focus-visible ~ .choice label:nth-child(4) { outline: 3px solid var(--acct); outline-offset: 3px; }
+.results { display: grid; min-height: clamp(6.5rem, 17vw, 15rem); align-items: center; }
+.result { grid-area: 1 / 1; display: none; font-family: var(--font-head); font-size: clamp(6.5rem, 17vw, 15rem); letter-spacing: -0.055em; line-height: 1; color: var(--acct); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.result span { font-size: 0.36em; letter-spacing: -0.03em; color: var(--ink); margin-left: -0.05em; }
+.radio:nth-of-type(1):checked ~ .results .result:nth-child(1), .radio:nth-of-type(2):checked ~ .results .result:nth-child(2), .radio:nth-of-type(3):checked ~ .results .result:nth-child(3), .radio:nth-of-type(4):checked ~ .results .result:nth-child(4) { display: block; }
+.sumsLow { display: grid; gap: var(--space-1); max-width: 34rem; }
+@media (min-width: 60rem) {
+  .sums { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); column-gap: var(--space-5); }
+  .ask { grid-area: 1 / 1; } .choice { grid-area: 2 / 1; align-self: start; width: 100%; } .sumsLow { grid-area: 3 / 1; }
+  .results { grid-area: 1 / 2 / 4 / 3; justify-content: end; }
+}
+
+/* ── 6. the stand and its price ── */
+.stand { display: grid; gap: var(--space-2); align-items: center; }
+.stand > img { width: min(100%, 26rem); margin: -1rem auto; }
+.stand > div { display: grid; gap: var(--space-2); }
+.standPrice { font-family: var(--font-head); font-size: var(--t-1); letter-spacing: -0.045em; line-height: 1; color: var(--acct); }
+@media (min-width: 60rem) { .stand { grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); gap: var(--space-5); } .stand > img { width: 100%; max-width: 40rem; margin-block: -3rem; } }
+
+/* ── 7. fair play, and a letter ── */
+.rules { display: grid; gap: var(--space-4); padding-block: var(--air); }
+@media (min-width: 60rem) { .rules { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr); gap: var(--space-5); } .rules h2 { position: sticky; top: 2rem; align-self: start; } }
+.contact { padding-bottom: var(--air); }
+@media (min-width: 60rem) { .contact > div { grid-template-columns: 0.8fr 1fr; gap: var(--space-5); padding: 3.5rem; } }

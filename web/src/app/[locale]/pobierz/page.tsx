@@ -19,7 +19,7 @@ export default async function Download({ params }: LocaleParams) {
   if (!inStores) {
     return (
       <div className={s.page}>
-        <Lead title={t.soonTitle} tone="pink">
+        <Lead title={t.soonTitle}>
           <p className={s.lead}>{fill(t.soon, { preview: appUrl ? t.withPreview : t.withoutPreview })}</p>
           <p className={s.row}>{appUrl && <a className={s.button} href={appUrl}>{t.preview}</a>}{places}</p>
         </Lead>
@@ -28,7 +28,7 @@ export default async function Download({ params }: LocaleParams) {
   }
   return (
     <div className={s.page}>
-      <Lead title={t.title} tone="pink">
+      <Lead title={t.title}>
       <p className={s.lead}>{t.lead}</p>
       <p className={s.row}>
         {stores.apple && <a className={s.button} href={stores.apple}>{t.apple}</a>}
