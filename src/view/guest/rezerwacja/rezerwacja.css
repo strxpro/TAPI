@@ -1,7 +1,7 @@
 /* choosing a table */
 .b-peek { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
-.b-days { display: grid; grid-template-columns: auto auto 1fr; gap: var(--gap); }
-.b-days > button { min-height: 44px; padding: 0 12px; border-radius: 22px; transition: transform var(--press) ease-out; }
+.b-days { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--gap); }
+.b-days > button { min-height: 44px; padding: 0 8px; border-radius: 22px; text-align: center; transition: transform var(--press) ease-out; }
 .b-days > button:active { transform: scale(0.94); }
 @media (max-width: 350px) {
   .b-days > button { padding: 0 9px; }
@@ -9,9 +9,10 @@
   .b-peek .k-stepper { gap: 6px; }
 }
 .b-days > button { white-space: nowrap; }
-.b-hours { position: relative; }
-.b-hours > .k-key { position: absolute; right: 0; bottom: 0; width: calc((100% - 2 * var(--gap)) / 3); min-height: 56px; }
-.b-peek > .b-hours { flex: 0 1 auto; }
+.b-peek > .b-hours { flex: 0 1 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap); }
+/* „Więcej” is the sixth hour: one grid for both. */
+.b-hours > .k-times { display: contents; }
+.b-hours > .k-key.k-small { font-size: var(--t-small); font-stretch: 78%; }
 .b-peek .k-times .k-key, .b-peek .b-hours > .k-key { min-height: 62px; }
 .b-peek .k-stepper { white-space: nowrap; }
 .b-say { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }

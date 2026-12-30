@@ -89,7 +89,7 @@ export const copy = defineCopy({
     faster: 'Somebody was faster. Pick another time.',
     showOther: 'Show that one',
 
-    go: 'Go there',
+    go: 'Directions',
     waits: 'Waiting for the venue',
     waitsText: 'It has a day to answer. You will see it here.',
     noAnswer: 'The venue did not answer',

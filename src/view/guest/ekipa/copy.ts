@@ -22,7 +22,7 @@ export const copy = defineCopy({
     kick: 'Usuń z wieczoru', kickAsk: 'Usunąć z wieczoru?', kickText: 'Straci dostęp do czatu i zdjęć. Link wymienimy na nowy.', kicked: 'Poza wieczorem',
     blocked: 'Zablokowane', noFriends: 'Pusto tu', noFriendsText: 'Wyślij link. Znajomi dołączą jednym ruchem.', nobody: 'Nie ma tu już tej osoby.',
     host: 'Zakłada wieczór', ahead: 'Przed Wami', past: 'Za Wami', photosReady: 'Zdjęcia są odsłonięte',
-    name: 'Nazwa wieczoru', defaultName: '{day} wieczorem', when: 'Dzień', time: 'Godzina',
+    name: 'Nazwa wieczoru', defaultName: '{day} wieczorem', tonight: 'Dziś wieczorem', when: 'Dzień', time: 'Godzina',
     code: 'Kod z zaproszenia', codeText: 'Osiem znaków', codeWrong: 'Nie znamy takiego kodu. Sprawdź, czy wszystkie znaki się zgadzają.',
   },
   en: {
@@ -46,7 +46,7 @@ export const copy = defineCopy({
     kick: 'Remove from this night', kickAsk: 'Remove from this night?', kickText: 'They lose the chat and the photos. The link gets replaced.', kicked: 'Out of this night',
     blocked: 'Blocked', noFriends: 'Quiet here', noFriendsText: 'Send a link. Friends join in one tap.', nobody: 'This person is no longer here.',
     host: 'Hosting', ahead: 'Coming up', past: 'Been and gone', photosReady: 'The photos are out',
-    name: 'Name of the night', defaultName: '{day} night', when: 'Day', time: 'Time',
+    name: 'Name of the night', defaultName: '{day} night', tonight: 'Tonight', when: 'Day', time: 'Time',
     code: 'Code from the invitation', codeText: 'Eight characters', codeWrong: 'We don’t know this code. Check that every character matches.',
   },
   it: {
@@ -70,7 +70,7 @@ export const copy = defineCopy({
     kick: 'Togli dalla serata', kickAsk: 'Togliere dalla serata?', kickText: 'Perde chat e foto. Il link viene sostituito.', kicked: 'Fuori dalla serata',
     blocked: 'Bloccati', noFriends: 'Tutto vuoto', noFriendsText: 'Manda un link. Gli amici entrano con un tocco.', nobody: 'Questa persona non è più qui.',
     host: 'Organizza', ahead: 'In arrivo', past: 'Già passate', photosReady: 'Le foto sono visibili',
-    name: 'Nome della serata', defaultName: '{day} sera', when: 'Giorno', time: 'Ora',
+    name: 'Nome della serata', defaultName: '{day} sera', tonight: 'Stasera', when: 'Giorno', time: 'Ora',
     code: 'Codice dell’invito', codeText: 'Otto caratteri', codeWrong: 'Non conosciamo questo codice. Controlla che ogni carattere sia giusto.',
   },
 });

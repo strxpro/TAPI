@@ -8,16 +8,19 @@ import { glossary } from '../../i18n/glossary';
 import { Offline, Problem, type Tone } from '../../kit';
 import { distanceM } from '../../map/geo';
 import { router } from '../../shell/app';
+import { kinds } from '../miasto/copy';
 import { copy } from './copy';
 
 /** Under this many minutes the hour is not enough: say how long is left. */
 const SOON_MIN = 45;
+const ONE_LINE = 23;
 
 /** „Kawiarnia do 20:00”, „Otwarte jeszcze 25 min”, „Zamknięte do jutra, 08:00”. Changes by itself, at the right minute. */
 export function useOpenWords(venue: { kind: VenueKind; open: OpenState; timezone?: string } | undefined, onChange: () => void): string {
   const t = useT(copy);
   const f = useFormat();
   const w = glossary[useLocale()];
+  const k = useT(kinds);
   const edge = venue ? (venue.open.open ? venue.open.closesAt : venue.open.opensAt) : null;
   const left = useCountdown(edge);
   const tell = useRef(onChange);
@@ -28,15 +31,18 @@ export function useOpenWords(venue: { kind: VenueKind; open: OpenState; timezone
   }, [over]);
   if (!venue) return '';
   const { open } = venue;
-  const kind = w.venueKinds[venue.kind];
   const options = { now: data.serverNow(), ...(venue.timezone && { timeZone: venue.timezone }) };
   if (open.open && open.closesAt) {
     // The answer from before closing time is not true any more.
     if (over) return t('justClosed');
     const minutes = Math.ceil(left / 60_000);
-    return minutes <= SOON_MIN ? t('stillOpen', { time: f.duration(minutes) }) : t('kindTill', { kind, time: f.time(open.closesAt, options) });
+    if (minutes <= SOON_MIN) return t('stillOpen', { time: f.duration(minutes) });
+    const time = f.time(open.closesAt, options);
+    const whole = t('kindTill', { kind: w.venueKinds[venue.kind], time });
+    // „Słodkie i piekarnia do 21:00” would break into two lines beside the ×.
+    return whole.length > ONE_LINE ? t('kindTill', { kind: k(venue.kind), time }) : whole;
   }
-  return open.open ? t('kindAlways', { kind }) : f.open(open, options);
+  return open.open ? t('kindAlways', { kind: w.venueKinds[venue.kind].length > 14 ? k(venue.kind) : w.venueKinds[venue.kind] }) : f.open(open, options);
 }
 
 /** Why nothing came, and the one step from here. */

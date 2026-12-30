@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { LatLng, VenueCard } from '../../api/contract';
 import { describeError, useAsk } from '../../api';
-import { Block, feel, say, Stack, Text, toneFor, Word, type BlockHandle } from '../../kit';
+import { Block, feel, Photo, say, Stack, Text, toneFor, Word, type BlockHandle } from '../../kit';
 import { calm } from '../../motion';
 import { useLocale, useT } from '../../i18n/core';
 import { copy } from './copy';
@@ -12,6 +12,8 @@ import { openVenue } from './Places';
 interface Props {
   /** What is known already: names to run through, and who opens first when all is shut. */
   venues: readonly VenueCard[];
+  /** On the screen already: drawing one of them would tell nothing new. */
+  beside: readonly VenueCard[];
   near: LatLng | undefined;
   active: boolean;
   rolling: boolean;
@@ -29,7 +31,7 @@ type State = { step: 'idle' } | { step: 'spin'; venue: VenueCard | null } | { st
 const first = (venues: readonly VenueCard[]): VenueCard | undefined =>
   venues.filter((venue) => !venue.open.open && venue.open.opensAt).sort((a, b) => ((a.open.opensAt ?? '') < (b.open.opensAt ?? '') ? -1 : 1))[0];
 
-export function Surprise({ venues, near, active, rolling, onRolling, grow }: Props) {
+export function Surprise({ venues, beside, near, active, rolling, onRolling, grow }: Props) {
   const t = useT(copy);
   const locale = useLocale();
   const words = usePlaceWords();
@@ -56,6 +58,8 @@ export function Surprise({ venues, near, active, rolling, onRolling, grow }: Pro
     setState({ step: 'spin', venue: crowd[0] ?? null });
 
     const draw = async (): Promise<VenueCard | null | undefined> => {
+      const fresh = await ask.run({ ...(near && { near }), notIds: [...had.current, ...beside.map(({ id }) => id)] });
+      if (fresh.ok && fresh.value) return fresh.value;
       const once = await ask.run({ ...(near && { near }), notIds: had.current });
       if (!once.ok) {
         if (here()) say(describeError(once.error, locale).title);
@@ -110,6 +114,7 @@ export function Surprise({ venues, near, active, rolling, onRolling, grow }: Pro
         data={{ 'data-roll': state.step }}
       >
         <Word align="middle" valign="middle">{venue?.name ?? t('dunno')}</Word>
+        {landed && venue?.cover ? <Photo photo={venue.cover} radius={30} grow={1.5} style={{ margin: '8px -8px 10px' }} /> : null}
         {landed && venue ? <Text kind="small" align="middle">{state.shut ? `${t('nightTitle')}. ${words(venue).line}` : words(venue).line}</Text> : null}
       </Block>
       {landed ? <Block grow={1} onPress={() => void roll()}><Word align="middle" valign="middle">{t('another')}</Word></Block> : null}

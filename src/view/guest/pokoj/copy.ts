@@ -4,7 +4,7 @@ export const copy = defineCopy({
   pl: {
     where: 'Dokąd', chat: 'Czat', photos: 'Zdjęcia', people: 'Ekipa wieczoru',
     votes: { one: '{count} głos', few: '{count} głosy', many: '{count} głosów' }, fresh: { one: '{count} nowa', few: '{count} nowe', many: '{count} nowych' },
-    myVote: 'Twój głos', noVotes: 'Bez głosu', addPlace: 'Dodaj miejsce', whereEmpty: 'Dokąd\nidziemy?', whereEmptyText: 'Rzuć pierwsze miejsce. Reszta zagłosuje.', whereOver: 'Tym razem bez głosowania.',
+    myVote: 'Twój głos', vote: 'Zagłosuj', noVotes: 'Bez głosu', addPlace: 'Dodaj miejsce', whereEmpty: 'Dokąd\nidziemy?', whereEmptyText: 'Rzuć pierwsze miejsce. Reszta zagłosuje.', whereOver: 'Tym razem bez głosowania.',
     write: 'Napisz', send: 'Wyślij', sending: 'Wysyłam', failed: 'Nie poszło', again: 'Ponów', drop: 'Usuń', someone: 'Ktoś', removed: 'Wiadomość usunięta', left: { one: 'Został {count} znak', few: 'Zostały {count} znaki', many: 'Zostało {count} znaków' },
     start: 'Zacznij', newest: 'Najnowsze', older: 'Starsze nie doszły', dayPlan: 'Plan dnia', planGone: 'Autor wyłączył link',
     created: '{name} zakłada wieczór', joined: '{name} dołącza', leftRoom: '{name} wychodzi', voted: '{name} głosuje: {venue}', photo: '{name} dodaje zdjęcie',
@@ -19,7 +19,7 @@ export const copy = defineCopy({
   en: {
     where: 'Where', chat: 'Chat', photos: 'Photos', people: 'Who’s in',
     votes: { one: '{count} vote', other: '{count} votes' }, fresh: { one: '{count} new', other: '{count} new' },
-    myVote: 'Your vote', noVotes: 'No votes', addPlace: 'Add a place', whereEmpty: 'Where are\nwe going?', whereEmptyText: 'Throw in the first place. The others will vote.', whereOver: 'No vote this time.',
+    myVote: 'Your vote', vote: 'Vote', noVotes: 'No votes', addPlace: 'Add a place', whereEmpty: 'Where are\nwe going?', whereEmptyText: 'Throw in the first place. The others will vote.', whereOver: 'No vote this time.',
     write: 'Write', send: 'Send', sending: 'Sending', failed: 'Didn’t go through', again: 'Try again', drop: 'Delete', someone: 'Someone', removed: 'Message deleted', left: { one: '{count} character left', other: '{count} characters left' },
     start: 'Start', newest: 'Latest', older: 'Older ones didn’t load', dayPlan: 'Day plan', planGone: 'The author switched the link off',
     created: '{name} sets up the night', joined: '{name} joins', leftRoom: '{name} leaves', voted: '{name} votes: {venue}', photo: '{name} adds a photo',
@@ -34,7 +34,7 @@ export const copy = defineCopy({
   it: {
     where: 'Dove', chat: 'Chat', photos: 'Foto', people: 'Chi viene',
     votes: { one: '{count} voto', other: '{count} voti' }, fresh: { one: '{count} nuovo', other: '{count} nuovi' },
-    myVote: 'Il tuo voto', noVotes: 'Senza voti', addPlace: 'Aggiungi un posto', whereEmpty: 'Dove\nandiamo?', whereEmptyText: 'Proponi il primo posto. Gli altri voteranno.', whereOver: 'Stavolta nessun voto.',
+    myVote: 'Il tuo voto', vote: 'Vota', noVotes: 'Senza voti', addPlace: 'Aggiungi un posto', whereEmpty: 'Dove\nandiamo?', whereEmptyText: 'Proponi il primo posto. Gli altri voteranno.', whereOver: 'Stavolta nessun voto.',
     write: 'Scrivi', send: 'Invia', sending: 'Invio', failed: 'Non è partito', again: 'Riprova', drop: 'Elimina', someone: 'Qualcuno', removed: 'Messaggio eliminato', left: { one: '{count} carattere rimasto', other: '{count} caratteri rimasti' },
     start: 'Inizia', newest: 'Più recenti', older: 'I più vecchi non sono arrivati', dayPlan: 'Itinerario', planGone: 'L’autore ha spento il link',
     created: '{name} crea la serata', joined: '{name} entra', leftRoom: '{name} esce', voted: '{name} vota: {venue}', photo: '{name} aggiunge una foto',

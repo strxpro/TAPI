@@ -19,6 +19,7 @@ export default function Plans({ entryKey }: ScreenProps<'guest.plans'>) {
   const plans = usePages('plans.mine');
   const now = serverNow();
   const items = plans.data?.items ?? [];
+  const alone = items.length === 1;
   const planner = () => (router.nav.stacks[router.tab].at(-2)?.name === 'guest.planner' ? router.back() : router.push('guest.planner'));
   const title = <h1 style={{ font: 'inherit', fontStretch: 'inherit' }}>{t('mine')}</h1>;
   if (plans.status === 'loading') return <Screen onClose={() => router.back()} left={title}><Wait blocks={[1.8, 1, 1]} /></Screen>;
@@ -31,9 +32,9 @@ export default function Plans({ entryKey }: ScreenProps<'guest.plans'>) {
   }
   if (!items.length) return <Screen onClose={() => router.back()} left={title}><Stack><Empty tone="lemon" title={words.empty.dayPlans.title} next={{ name: words.buttons.planDay, onPress: planner }}>{words.empty.dayPlans.body}</Empty></Stack></Screen>;
   return (
-    <Screen scroll scrollRef={box} onClose={() => router.back()} left={title} footer={<Block tone="active" height={84} pad="12px 20px" onPress={planner}><Word align="middle" valign="middle">{t('newPlan')}</Word></Block>}>
+    <Screen {...(alone ? {} : { scroll: true, scrollRef: box })} onClose={() => router.back()} left={title} footer={<Block tone="active" height={84} pad="12px 20px" onPress={planner}><Word align="middle" valign="middle">{t('newPlan')}</Word></Block>}>
       {items.map((plan, i) => (
-        <Block key={plan.id} height={i ? 138 : 330} tone={toneFor(plan.id)} morph={`plan-${plan.id}`} pad={i ? '14px 14px 14px 20px' : '18px 20px 20px'} onPress={(press) => router.push('guest.plan', { planId: plan.id }, press)} label={`${plan.name}, ${f.day(plan.date, { now })}, ${counted(locale, plan.stops, 'stop')}`}>
+        <Block key={plan.id} {...(i ? { height: 138 } : alone ? { grow: 1 } : { height: 330 })} tone={toneFor(plan.id)} morph={`plan-${plan.id}`} pad={i ? '14px 14px 14px 20px' : '18px 20px 20px'} onPress={(press) => router.push('guest.plan', { planId: plan.id }, press)} label={`${plan.name}, ${f.day(plan.date, { now })}, ${counted(locale, plan.stops, 'stop')}`}>
           {i ? (
             <div className="plans-row">
               <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}><span className="k-text k-small">{cap(f.day(plan.date, { now }))}</span><Word valign="middle">{plan.name}</Word></div>
@@ -43,7 +44,7 @@ export default function Plans({ entryKey }: ScreenProps<'guest.plans'>) {
             <>
               <Pair><span>{cap(f.day(plan.date, { now }))}</span><span>{counted(locale, plan.stops, 'stop')}</span></Pair>
               <Word valign="middle">{plan.name}</Word>
-              {plan.cover ? <Photo photo={plan.cover} shape="soft" height={132} radius={24} /> : null}
+              {plan.cover ? <Photo photo={plan.cover} shape="soft" {...(alone ? { grow: 1.6 } : { height: 132 })} radius={24} /> : null}
             </>
           )}
         </Block>

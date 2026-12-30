@@ -95,7 +95,7 @@ function Happening({ event }: { event: EventCard }) {
   return (
     <Block tone="flip" height={238} morph={`event-${event.id}`} label={`${f.pick(event.title)}, ${f.moment(event.startsAt, { now })}`} onPress={(press) => router.push('guest.event', { eventId: event.id }, press)}>
       <Pair kind="small"><span>{event.cancelled ? t('eventOff') : f.time(event.startsAt)}</span><span>{free}</span></Pair>
-      <Word valign="middle">{f.day(event.startsAt, { now })}</Word>
+      <Word valign="middle">{capital(f.day(event.startsAt, { now }))}</Word>
       <Text kind="sub" style={{ marginTop: 14 }}>{f.pick(event.title)}</Text>
     </Block>
   );

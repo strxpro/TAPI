@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { data } from '../../api';
-import type { Slot } from '../../api/contract';
+import type { Id, Slot } from '../../api/contract';
 import { open as phone } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
@@ -23,16 +23,20 @@ function nearest(slots: readonly Slot[], isToday: boolean): Slot[] {
 }
 
 /** Choosing a table inside the page of a venue: open, touch an hour, book. */
-export function TablePeek({ venue }: { venue: BookedVenue }) {
+export function TablePeek({ venue, onBooked }: { venue: BookedVenue; onBooked(): void }) {
   const table = useTable(venue);
-  return table.slot ? <Chosen table={table} /> : <Hours table={table} />;
+  const show = (bookingId: Id) => {
+    showBooking(bookingId);
+    onBooked();
+  };
+  return table.slot ? <Chosen table={table} onBooked={show} /> : <Hours table={table} onBooked={show} />;
 }
 
-function Hours({ table }: { table: Table }) {
+function Hours({ table, onBooked }: { table: Table; onBooked(bookingId: Id): void }) {
   const t = useT(copy);
   const { venue, party, date, today, slots } = table;
   const all = () => {
-    void sheets.ask('book', { venueId: venue.id, date }).then((booked) => booked && showBooking(booked.bookingId));
+    void sheets.ask('book', { venueId: venue.id, date }).then((booked) => booked && onBooked(booked.bookingId));
   };
   const shown = slots ? nearest(slots, date === today) : [];
   const more = (slots?.filter(isFree).length ?? 0) > shown.length;
@@ -82,7 +86,7 @@ function Say({ table, text }: { table: Table; text: string | null }) {
 }
 
 /** One hour is left and it is the only number on the block. */
-function Chosen({ table }: { table: Table }) {
+function Chosen({ table, onBooked }: { table: Table; onBooked(bookingId: Id): void }) {
   const t = useT(copy);
   const f = useFormat();
   const { slot, date, party, venue } = table;
@@ -96,11 +100,11 @@ function Chosen({ table }: { table: Table }) {
     if (name === undefined) return;
     if (name === null) {
       const booked = await sheets.ask('book', { venueId: venue.id, date });
-      if (booked) showBooking(booked.bookingId);
+      if (booked) onBooked(booked.bookingId);
       return;
     }
     const bookingId = await table.book({ name });
-    if (bookingId) showBooking(bookingId);
+    if (bookingId) onBooked(bookingId);
   };
   return (
     <div className="b-peek b-chosen">

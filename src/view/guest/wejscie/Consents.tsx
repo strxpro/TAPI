@@ -2,7 +2,7 @@
  * The last step for a new person, and the only one when the terms have changed: the name, the age, the terms.
  * Nothing is ticked in advance. Offers are asked about apart, and saying no costs nothing.
  */
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { isApiError, useMutation, useProblem } from '../../api';
 import type { Session } from '../../api/contract';
 import { Block, Button, feel, Field, Line, Text, TextButton, Toggle, Word } from '../../kit';
@@ -50,13 +50,17 @@ export function Consents({ session, onDone, intro }: { session: Session; onDone(
     onDone();
   };
 
+  // A step inside an open sheet: the frame has already put the cursor once, in the first step.
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => form.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus({ preventScroll: true }), []);
+
   if (doc) return <Doc id={doc} onBack={() => setDoc(null)} />;
   const labelOf = (id: 'terms' | 'age' | 'offers') => {
     const { label, doc: link } = CONSENTS[id];
     return f.pick(label).replace('{doc}', link ? f.pick(DOC_NAMES[link]) : '');
   };
   return (
-    <form className="w" noValidate onSubmit={(event) => { event.preventDefault(); if (age && terms) void send(); }}>
+    <form ref={form} className="w" noValidate onSubmit={(event) => { event.preventDefault(); if (age && terms) void send(); }}>
       {intro ?? <div className="w-head"><Word heading={2} height={72} valign="middle">{t('hello')}</Word></div>}
       {known ? null : (
         <Field label={t('name')} value={name} onChange={(value) => { setName(value); setNameError(null); }} autoComplete="given-name" autoCapitalize="words" enterKeyHint="next" maxLength={most}

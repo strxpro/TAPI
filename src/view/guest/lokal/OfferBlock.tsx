@@ -38,6 +38,7 @@ function useWhy(offer: Offer) {
     return missing > 0 ? t('missing', { points: f.points(missing) }) : w.offerWhy.points;
   }
   if (why === 'window' && when) return when;
+  if (why === 'sign_in') return t('signIn');
   return w.offerWhy[why];
 }
 

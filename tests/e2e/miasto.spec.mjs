@@ -62,7 +62,7 @@ test('G-MIASTO-05 pięć razy „Nie wiem”: pięć różnych otwartych miejsc'
   const seen = new Set();
   const landed = h.page.locator('[data-roll=landed]');
   for (let i = 0; i < 5; i++) {
-    await h.tap(button(h, i ? 'Inne' : 'Nie wiem'));
+    await h.tap(button(h, i ? 'Jeszcze raz' : 'Nie wiem'));
     await expect(landed).toHaveCount(0);
     await expect(landed).toHaveCount(1, { timeout: 5000 });
     const label = await landed.evaluate((el) => (el.matches('[aria-label]') ? el : el.querySelector('[aria-label]')).getAttribute('aria-label'));

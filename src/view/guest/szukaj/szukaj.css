@@ -2,6 +2,6 @@
 .q-head { padding-right: 66px; }
 .q-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 12px; min-height: 44px; }
 .q-row { flex: 1; display: flex; align-items: stretch; gap: 14px; min-width: 0; }
-.q-row > .k-text { align-self: center; max-width: 38%; }
+.q-row > .k-text { align-self: center; max-width: 44%; }
 .q-foot { padding: 12px 14px 18px; }
 .q input::-webkit-search-cancel-button { display: none; }

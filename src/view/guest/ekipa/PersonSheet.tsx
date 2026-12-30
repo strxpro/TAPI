@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useMutation, useQuery } from '../../api';
 import { useFormat, useT } from '../../i18n/core';
-import { Block, Button, feel, Person, say, Text, toneFor, Wait, Word } from '../../kit';
+import { Block, Button, feel, Line, Person, say, Text, toneFor, Wait, Word } from '../../kit';
 import { sheets } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
 import { copy } from './copy';
+import { newEvening } from './Crew';
 import { Ask, firstName, Gap, Trouble, useWords } from './parts';
 
 export default function PersonSheet({ params: { personId, roomId }, close }: SheetProps<'crew-person'>) {
@@ -45,10 +46,13 @@ export default function PersonSheet({ params: { personId, roomId }, close }: She
       {asking === 'kick' && roomId ? <Ask title={t('kickAsk')} body={t('kickText')} busy={kick.busy} error={kick.error} onYes={() => void kick.run({ roomId, personId })} onNo={() => setAsking(null)} /> : null}
       {asking ? null : (
         <>
+          {friend && !roomId ? <Button onPress={() => { close(); void newEvening(); }}>{t('newEvening')}</Button> : null}
           {friend ? <Button tone="block" onPress={() => setAsking('remove')}>{t('remove')}</Button> : null}
           {roomId && room.data?.mine && member && !member.me ? <Button tone="block" onPress={() => setAsking('kick')}>{t('kick')}</Button> : null}
-          <Button tone="block" onPress={() => setAsking('block')}>{words.buttons.block}</Button>
-          <Button tone="block" onPress={() => sheets.open('report', { target: 'person', targetId: personId })}>{words.buttons.report}</Button>
+          <Line height={64}>
+            <Button size="small" tone="block" onPress={() => setAsking('block')}>{words.buttons.block}</Button>
+            <Button size="small" tone="block" onPress={() => sheets.open('report', { target: 'person', targetId: personId })}>{words.buttons.report}</Button>
+          </Line>
         </>
       )}
     </Gap>

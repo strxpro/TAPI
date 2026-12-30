@@ -14,7 +14,8 @@ export const copy = defineCopy({
 
     menu: 'Menu',
     table: 'Stolik',
-    call: 'Dzwoń',
+    yourTable: 'Masz tu stolik',
+    call: 'Zadzwoń',
     site: 'Strona',
     save: 'Zapisz',
     saved: 'Zapisane',
@@ -38,6 +39,7 @@ export const copy = defineCopy({
     offerGoneText: 'Rozeszła się albo lokal ją zakończył.',
     toVenue: 'Zobacz lokal',
     showCoupon: 'Pokaż kupon',
+    signIn: 'Zaloguj się',
     howToPoints: 'Jak zdobyć punkty',
 
     today: 'Dziś',
@@ -92,11 +94,12 @@ export const copy = defineCopy({
 
     menu: 'Menu',
     table: 'Table',
+    yourTable: 'You have a table',
     call: 'Call',
     site: 'Website',
     save: 'Save',
     saved: 'Saved',
-    go: 'Go there',
+    go: 'Directions',
     share: 'Share',
     wholeMenu: 'Whole menu',
     photosOf: 'Photos: {name}',
@@ -116,6 +119,7 @@ export const copy = defineCopy({
     offerGoneText: 'It ran out or the venue ended it.',
     toVenue: 'See the venue',
     showCoupon: 'Show the coupon',
+    signIn: 'Sign in',
     howToPoints: 'How to get points',
 
     today: 'Today',
@@ -170,6 +174,7 @@ export const copy = defineCopy({
 
     menu: 'Menu',
     table: 'Tavolo',
+    yourTable: 'Hai un tavolo',
     call: 'Chiama',
     site: 'Sito',
     save: 'Salva',
@@ -194,6 +199,7 @@ export const copy = defineCopy({
     offerGoneText: 'È esaurita o il locale l’ha chiusa.',
     toVenue: 'Vedi il locale',
     showCoupon: 'Mostra il coupon',
+    signIn: 'Accedi',
     howToPoints: 'Come avere punti',
 
     today: 'Oggi',

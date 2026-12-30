@@ -26,7 +26,8 @@ export default function Draft({ params: { request, stops, name }, entryKey }: Sc
     const changed = Object.keys(bench.stays).length > 0;
     if (changed) await keepStays(done.value.id, bench.stays);
     feel('zgoda');
-    say(t(changed ? 'savedHere' : 'saved'));
+    // At the top: the next thing to do is the button at the bottom.
+    say(t(changed ? 'savedHere' : 'saved'), { at: 'top' });
     router.replace('guest.plan', { planId: done.value.id });
   };
   const short = stops.length < PLANNER.stops[request.pace];

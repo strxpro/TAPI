@@ -13,7 +13,7 @@ export const copy = defineCopy({
     emptyPlan: 'Nic tu\nnie zostało', emptyPlanText: 'Wszystkie przystanki usunięte.', again: 'Ułóż od nowa', back: 'Cofnij',
     author: 'Układa: {name}', goneTitle: 'Nie działa', goneText: 'Ten link już nie działa. Autor mógł go wyłączyć albo usunąć plan.', city: 'Do miasta',
     share: 'Wyślij plan', shareText: 'Plan na {day}: {name}', shareLink: 'Wyślij link', toCrew: 'Do ekipy', toCrewText: 'Wyląduje w czacie wieczoru.', sent: 'Plan jest w czacie: {name}', linkOff: 'Wyłącz link', linkOn: 'Kto ma link, widzi plan i Twoje imię.',
-    rename: 'Nazwa', name: 'Nazwa planu', delete: 'Usuń plan', unsavedTitle: 'Zapisać zmiany?', unsavedText: 'Bez zapisu plan zostanie taki, jak był.', dontSave: 'Nie zapisuj', newPlan: 'Nowy plan', weekdayMood: '{weekday}: {mood}',
+    rename: 'Zmień nazwę', name: 'Nazwa planu', delete: 'Usuń plan', unsavedTitle: 'Zapisać zmiany?', unsavedText: 'Bez zapisu plan zostanie taki, jak był.', dontSave: 'Nie zapisuj', newPlan: 'Nowy plan', weekdayMood: '{weekday}: {mood}',
   },
   en: {
     title: 'Day plan', mine: 'Saved', mood: 'What mood?', when: 'When?', pace: 'Pace', budget: 'At most, per person', noLimit: 'No limit',
@@ -27,7 +27,7 @@ export const copy = defineCopy({
     emptyPlan: 'Nothing\nleft', emptyPlanText: 'All the stops are gone.', again: 'Start over', back: 'Undo',
     author: 'Planned by {name}', goneTitle: 'No luck', goneText: 'This link no longer works. The author may have switched it off or deleted the plan.', city: 'To the city',
     share: 'Send the plan', shareText: 'A plan for {day}: {name}', shareLink: 'Send link', toCrew: 'To the crew', toCrewText: 'It lands in the chat of that night.', sent: 'The plan is in the chat: {name}', linkOff: 'Switch the link off', linkOn: 'Whoever has the link sees the plan and your first name.',
-    rename: 'Name', name: 'Name of the plan', delete: 'Delete plan', unsavedTitle: 'Save the changes?', unsavedText: 'Otherwise the plan stays as it was.', dontSave: 'Don’t save', newPlan: 'New plan', weekdayMood: '{weekday}: {mood}',
+    rename: 'Rename', name: 'Name of the plan', delete: 'Delete plan', unsavedTitle: 'Save the changes?', unsavedText: 'Otherwise the plan stays as it was.', dontSave: 'Don’t save', newPlan: 'New plan', weekdayMood: '{weekday}: {mood}',
   },
   it: {
     title: 'Itinerario', mine: 'Salvati', mood: 'Che atmosfera?', when: 'Quando?', pace: 'Ritmo', budget: 'Al massimo a persona', noLimit: 'Senza limite',
@@ -41,6 +41,6 @@ export const copy = defineCopy({
     emptyPlan: 'Non è\nrimasto nulla', emptyPlanText: 'Tutte le tappe sono state tolte.', again: 'Ricomincia', back: 'Annulla',
     author: 'Di {name}', goneTitle: 'Non va', goneText: 'Questo link non funziona più. L’autore può averlo spento o aver eliminato l’itinerario.', city: 'In città',
     share: 'Manda il giro', shareText: 'Un giro per {day}: {name}', shareLink: 'Manda il link', toCrew: 'Alla squadra', toCrewText: 'Arriva nella chat della serata.', sent: 'L’itinerario è in chat: {name}', linkOff: 'Spegni il link', linkOn: 'Chi ha il link vede l’itinerario e il tuo nome.',
-    rename: 'Nome', name: 'Nome dell’itinerario', delete: 'Elimina', unsavedTitle: 'Salvare le modifiche?', unsavedText: 'Altrimenti l’itinerario resta com’era.', dontSave: 'Non salvare', newPlan: 'Nuovo giro', weekdayMood: '{weekday}: {mood}',
+    rename: 'Rinomina', name: 'Nome dell’itinerario', delete: 'Elimina', unsavedTitle: 'Salvare le modifiche?', unsavedText: 'Altrimenti l’itinerario resta com’era.', dontSave: 'Non salvare', newPlan: 'Nuovo giro', weekdayMood: '{weekday}: {mood}',
   },
 });

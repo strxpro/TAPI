@@ -1,12 +1,15 @@
 /* Only what the kit has no word for. Colours come from the tone of the block around. */
 .v-first { flex: none; height: calc(100dvh - var(--safe-top, 0px) - var(--name, 112px) - max(var(--safe-bottom, 0px), 10px) - 98px); min-height: 470px; }
 .v-first.v-open { min-height: 520px; }
-@media (max-width: 350px) { .v-first { min-height: 570px; } }
+@media (max-width: 350px) { .v-first.v-open { min-height: 570px; } }
 .v-offer-foot { flex: none; margin-top: 8px; }
 .v-cap::first-letter, .v-cap > :first-child::first-letter { text-transform: uppercase; }
 .v-cap > :first-child { display: inline-block; }
 .v-peek { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: space-evenly; gap: 6px; }
 .v-peek .k-pair > :first-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.v-mine { flex: 1; min-height: 0; display: flex; align-items: center; gap: 16px; }
+.v-mine > .k-word { align-self: stretch; }
+.v-mine > .k-text { flex: none; }
 .v-sheet { display: flex; flex-direction: column; gap: var(--gap); border-radius: 38px; background: var(--f); color: var(--i); padding: 6px; --of: var(--f); --oi: var(--i); }
 .v-facts { list-style: none; padding: 12px 16px 16px; display: grid; gap: 8px; }
 .v-rows { display: flex; flex-direction: column; gap: 10px; }

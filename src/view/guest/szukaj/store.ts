@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react';
 import type { VenueKind } from '../../api/contract';
 import { router, sheets } from '../../shell/app';
 
-export type Filter = 'open' | 'offer' | 'booking' | 'cheap' | 'middle';
+export type Filter = 'open' | 'offer' | 'booking' | 'cheap';
 export interface Wanted {
   q: string;
   kinds: readonly VenueKind[];

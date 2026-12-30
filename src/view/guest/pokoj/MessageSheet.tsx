@@ -18,11 +18,11 @@ export default function MessageSheet({ params: { roomId, messageId, authorId, au
       <Block grow={0} pad="20px 76px 22px 22px"><h2 className="k-text k-small">{mine ? t('you') : author}</h2><Text read lines={6}>{text}</Text></Block>
       {asking ? <Ask what="blockPerson" busy={block.busy} error={block.error} onYes={() => void block.run({ personId: authorId })} onNo={() => setAsking(false)} /> : (
         <>
-          <Button tone="block" onPress={async () => { if (await copyLink(text, words.done.copied)) close(); }}>{t('copyText')}</Button>
-          {mine ? <Button busy={remove.busy} onPress={() => void remove.run({ roomId, messageId })}>{t('drop')}</Button> : (
+          <Button onPress={async () => { if (await copyLink(text, words.done.copied)) close(); }}>{t('copyText')}</Button>
+          {mine ? <Button tone="block" busy={remove.busy} onPress={() => void remove.run({ roomId, messageId })}>{t('drop')}</Button> : (
             <>
               <Button tone="block" onPress={() => setAsking(true)}>{words.buttons.block}</Button>
-              <Button onPress={() => sheets.replace('report', { target: 'room_message', targetId: messageId })}>{words.buttons.report}</Button>
+              <Button tone="block" onPress={() => sheets.replace('report', { target: 'room_message', targetId: messageId })}>{words.buttons.report}</Button>
             </>
           )}
           <Refusal error={remove.error} />

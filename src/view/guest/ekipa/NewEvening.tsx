@@ -22,7 +22,7 @@ export default function NewEvening({ close }: SheetProps<'crew-new'>) {
   const create = useMutation('rooms.create', { reason: 'crew' });
   const problem = useProblem(create.error);
   const days = useMemo(() => Array.from({ length: ROOM.daysAhead }, (_, i) => ({ date: plus(today, i) })), [today]);
-  const auto = t('defaultName', { day: cap(f.day(date, { now })) }).slice(0, TEXT.roomName);
+  const auto = date === today ? t('tonight') : t('defaultName', { day: cap(f.day(date, { now })) }).slice(0, TEXT.roomName);
 
   const send = async () => {
     const done = await create.run({ name: name.trim() || auto, startsAt: toUtc(date, time) });

@@ -29,6 +29,8 @@ export function Votes({ room, over }: { room: Room; over: boolean }) {
   const order = useRef<string[]>([]);
   for (const { venue } of room.votes) if (!order.current.includes(venue.id)) order.current.push(venue.id);
   const votes = order.current.flatMap((id) => room.votes.find(({ venue }) => venue.id === id) ?? []);
+  // The faces already count the votes; until this person has one, the blocks say what a touch does.
+  const quiet = !over && !votes.some(({ mine }) => mine);
   const name = new Map(room.people.map((person) => [person.id, person]));
 
   const add = async () => {
@@ -48,7 +50,7 @@ export function Votes({ room, over }: { room: Room; over: boolean }) {
           <Word valign="middle">{venue.name}</Word>
           <div className="room-voters">
             <span className="room-faces">{voters.slice(0, 5).map((id) => <Person key={id} name={name.get(id)?.name ?? t('someone')} id={id} avatar={name.get(id)?.avatar ?? null} tone="flip" size={34} silent />)}</span>
-            <Text kind="small">{mine ? t('myVote') : count ? t('votes', { count }) : t('noVotes')}</Text>
+            <Text kind="small">{mine ? t('myVote') : quiet ? t('vote') : count ? t('votes', { count }) : t('noVotes')}</Text>
           </div>
         </Block>
       ))}

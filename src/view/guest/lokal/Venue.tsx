@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { data, useMutation, useProblem, useQuery } from '../../api';
-import type { VenueDetail } from '../../api/contract';
+import { data, useMutation, useProblem, useQuery, useSession } from '../../api';
+import type { Booking, VenueDetail } from '../../api/contract';
 import { open as phone } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
@@ -34,12 +34,17 @@ export default function Venue({ params, entryKey, active }: ScreenProps<'guest.v
   );
 }
 
+/** By then the opened screen lies over this one. */
+const UNDER_MS = 700;
+const YOUR_TABLE = 104;
+
 type Opened = 'menu' | 'table' | null;
 
 function Page({ venue, active }: { venue: VenueDetail; active: boolean }) {
   const t = useT(copy);
   const [opened, setOpened] = useState<Opened>(null);
   const { booking, phone: number } = venue;
+  const mine = useYourTable(venue.id);
   const height = nameHeight(venue.name);
   const offer = venue.offers.find((one) => one.id === venue.offer?.id) ?? venue.offers.find((one) => one.my.canClaim) ?? venue.offers[0];
   const bare = !offer && !venue.hasMenu && !booking && !number;
@@ -48,6 +53,8 @@ function Page({ venue, active }: { venue: VenueDetail; active: boolean }) {
     feel(next ? 'zatrzask' : 'cofnij');
     setOpened(next);
   };
+  // Its screen covers this one: coming back, nobody should be asked to book the same hour again.
+  const booked = () => void setTimeout(() => setOpened(null), UNDER_MS);
   // On a small phone the block that has just grown may end under the edge of the screen.
   useEffect(() => {
     if (!opened) return;
@@ -63,7 +70,7 @@ function Page({ venue, active }: { venue: VenueDetail; active: boolean }) {
     <>
       {venue.preview ? <Block tone="flip" grow={0} pad="12px 20px" radius={24}><Text kind="small">{t('onlyYou')}</Text></Block> : null}
       <Word heading={1} height={height} {...nameShape(venue.name)} style={{ margin: '0 14px 2px' }}>{venue.name}</Word>
-      <Stack className={`v-first ${opened ? 'v-open' : ''} ${bare ? 'v-bare' : ''}`} height={0} style={{ '--name': `${height}px`, height: undefined } as React.CSSProperties}>
+      <Stack className={`v-first ${opened ? 'v-open' : ''} ${bare ? 'v-bare' : ''}`} height={0} style={{ '--name': `${height + (mine ? YOUR_TABLE + 6 : 0)}px`, height: undefined } as React.CSSProperties}>
         <Block
           tone="flip" pad={0} grow={opened ? 0.62 : 2.15} morph={`photos-${venue.id}`} label={t('photosOf', { name: venue.name })}
           {...((opened || venue.photos.length) && { onPress: (press: Press) => (opened ? toggle(null) : router.push('guest.photos', { venueId: venue.id }, press)) })}
@@ -84,7 +91,7 @@ function Page({ venue, active }: { venue: VenueDetail; active: boolean }) {
             {booking ? (
               opened === 'table' ? (
                 <Block key="table" tone="tint" tempo="choose" grow={3.4} pad="12px 14px" role="group" label={t('table')} data={{ 'data-part': 'table' }}>
-                  <TablePeek venue={{ ...venue, booking }} />
+                  <TablePeek venue={{ ...venue, booking }} onBooked={booked} />
                 </Block>
               ) : (
                 <Block key="table" tone="tint" tempo="choose" pad="14px 12px" label={t('table')} data={{ 'data-part': 'table' }} onPress={() => toggle('table')}>
@@ -100,9 +107,33 @@ function Page({ venue, active }: { venue: VenueDetail; active: boolean }) {
         ) : null}
         {offer ? <OfferBlock key={offer.id} offer={offer} grow={opened ? 0.8 : 1.3} short={opened !== null} onMore={() => sheets.open('offer', { offerId: offer.id, venueId: venue.id })} /> : null}
       </Stack>
+      {mine ? <YourTable booking={mine} timezone={venue.timezone} /> : null}
       <Keep venue={venue} />
       <Rest venue={venue} shownOffer={offer?.id} active={active} />
     </>
+  );
+}
+
+/** The nearest table this person has here. */
+function useYourTable(venueId: string) {
+  const signedIn = Boolean(useSession()?.me);
+  const mine = useQuery('bookings.mine', { when: 'upcoming' }, { enabled: signedIn });
+  return mine.data?.items.find((one) => one.venue.id === venueId && (one.status === 'confirmed' || one.status === 'pending'));
+}
+
+/** Its hour, one touch from its screen. */
+function YourTable({ booking, timezone }: { booking: Booking; timezone: string }) {
+  const t = useT(copy);
+  const f = useFormat();
+  const when = f.day(booking.date, { timeZone: timezone, now: data.serverNow() });
+  const time = f.time(booking.time);
+  return (
+    <Block tone="flip" height={YOUR_TABLE} pad="14px 22px" morph={`booking-${booking.id}`} label={`${t('yourTable')}: ${when}, ${time}`} onPress={(press) => router.push('guest.booking', { bookingId: booking.id }, press)}>
+      <div className="v-mine">
+        <Word valign="middle" lines={1}>{time}</Word>
+        <Text as="div" align="end"><span className="v-cap"><span>{when}</span></span><br />{t('yourTable')}</Text>
+      </div>
+    </Block>
   );
 }
 

@@ -39,7 +39,7 @@ const argsOf = ({ kinds, filters }: Wanted, q: string) => ({
   ...(filters.includes('open') && { openNow: true }),
   ...(filters.includes('offer') && { hasOffer: true }),
   ...(filters.includes('booking') && { takesBookings: true }),
-  ...(filters.includes('cheap') ? { maxPriceLevel: 1 as const } : filters.includes('middle') ? { maxPriceLevel: 2 as const } : {}),
+  ...(filters.includes('cheap') && { maxPriceLevel: 1 as const }),
 });
 
 /** The fewer there are, the bigger each one is. */
@@ -77,6 +77,9 @@ export default function Search({ params, active }: SheetProps<'search'>) {
   const count = (list?.length ?? 0) + found.length;
   const busy = Boolean(wanted.q || wanted.kinds.length || wanted.filters.length);
   const height = heightFor(count);
+  // Somebody who types the name of a place wants the place, then what goes on in it.
+  const named = Boolean(q) && Boolean(list?.some((venue) => plain(venue.name).includes(plain(q))));
+  const happening = found.map((event) => <EventResult key={event.id} event={event} height={height} />);
 
   // The number of results is felt when it changes to one: the only answer.
   const before = useRef(count);
@@ -85,11 +88,6 @@ export default function Search({ params, active }: SheetProps<'search'>) {
     before.current = count;
   }, [count]);
 
-  const filter = (next: Filter[]) => {
-    // „Tanio” and „Niedrogo” answer the same question: the last one touched counts.
-    const fresh = next.find((one) => !wanted.filters.includes(one));
-    want({ filters: next.filter((one) => !((fresh === 'cheap' && one === 'middle') || (fresh === 'middle' && one === 'cheap'))) });
-  };
   const clear = () => {
     feel('cofnij');
     want(NOTHING);
@@ -105,9 +103,9 @@ export default function Search({ params, active }: SheetProps<'search'>) {
       <Chips
         line
         label={t('filters')}
-        options={[{ id: 'open', name: t('open') }, { id: 'offer', name: t('offer') }, { id: 'booking', name: t('booking') }, { id: 'cheap', name: t('cheap') }, { id: 'middle', name: t('middle') }]}
+        options={[{ id: 'open', name: t('open') }, { id: 'offer', name: t('offer') }, { id: 'booking', name: t('booking') }, { id: 'cheap', name: t('cheap') }]}
         value={wanted.filters}
-        onChange={filter}
+        onChange={(next: Filter[]) => want({ filters: next })}
       />
       {venues.status === 'loading' ? <Wait blocks={[1, 1, 1, 1]} height={420} />
         : venues.status === 'error' ? (venues.error.code === 'offline' ? <Offline height={320} onAgain={venues.refetch} /> : <Problem height={320} onAgain={venues.refetch}>{problem?.body}</Problem>)
@@ -119,8 +117,9 @@ export default function Search({ params, active }: SheetProps<'search'>) {
                   {busy ? <TextButton onPress={clear}>{t('clear')}</TextButton> : null}
                 </Text>
                 <Stack>
-                  {found.map((event) => <EventResult key={event.id} event={event} height={height} />)}
+                  {named ? null : happening}
                   {list?.map((venue, i) => <VenueResult key={venue.id} venue={venue} height={height} q={q} looks={active && i < 6} />)}
+                  {named ? happening : null}
                 </Stack>
                 {venues.hasMore ? <Button tone="block" onPress={() => void venues.loadMore()} busy={venues.refreshing}>{t('more')}</Button> : null}
                 <div className="q-foot">
@@ -151,7 +150,7 @@ function VenueResult({ venue, height, q, looks }: { venue: VenueCard; height: nu
   const side = served ?? words.line;
   return (
     <Block
-      tone={toneFor(venue.id)} height={height} pad={big ? '18px 20px' : '12px 18px'} radius={big ? 44 : 34} morph={`venue-${venue.id}`}
+      tone={toneFor(venue.id)} height={venue.sponsored ? Math.max(height, 112) : height} pad={big ? '18px 20px' : '12px 18px'} radius={big ? 44 : 34} morph={`venue-${venue.id}`}
       label={[venue.name, served, words.line, away, venue.sponsored ? w.legal.ad : null].filter(Boolean).join(', ')}
       onPress={(press) => { comeBack(); router.push('guest.venue', { venueId: venue.id }, press); }}
     >
