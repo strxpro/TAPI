@@ -71,7 +71,10 @@ export function Chat({ roomId, active, onTyping }: { roomId: string; active: boo
   return (
     <Block grow={3.6} pad={0} role="group" label={t('chat')}>
       <div className="chat-frame">
-        <div ref={box} className="chat" role="log" onScroll={(event) => {
+        <div ref={box} className="chat" role="log" onMouseDown={(event) => {
+          // A tap on "again" or on a message must not close the keyboard first: the list would move from under the finger.
+          if (event.target instanceof Element && event.target.closest('button')) event.preventDefault();
+        }} onScroll={(event) => {
           const el = event.currentTarget;
           if (el.scrollTop > -AWAY && fresh) setFresh(0);
           if (talk.hasMore && !talk.loadingMore && !talk.moreError && el.scrollHeight + el.scrollTop - el.clientHeight < 400) void talk.loadMore();

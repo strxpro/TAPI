@@ -2,13 +2,13 @@ import { defineCopy } from '../../i18n/core';
 
 export const copy = defineCopy({
   pl: {
-    title: 'Plan dnia', mine: 'Zapisane', mood: 'Jaki klimat?', when: 'Kiedy?', pace: 'Tempo', budget: 'Budżet na osobę', noLimit: 'Bez limitu', upTo: 'do {money}',
+    title: 'Plan dnia', mine: 'Zapisane', mood: 'Jaki klimat?', when: 'Kiedy?', pace: 'Tempo', budget: 'Najwyżej na osobę', noLimit: 'Bez limitu',
     morning: 'Rano', afternoon: 'Po południu', evening: 'Wieczór', day: 'Cały dzień', build: 'Układamy', building: 'Szukam',
     nothing: 'Pusto\no tej porze', nothingText: 'Nic, co pasuje, nie jest wtedy otwarte. Spróbuj innej pory albo innego klimatu.', otherTime: 'Zmień porę', otherMood: 'Inny klimat', few: { one: 'O tej porze pasuje tylko {count} miejsce.', few: 'O tej porze pasują tylko {count} miejsca.', many: 'O tej porze pasuje tylko {count} miejsc.' },
     about: 'ok. {what}', walk: 'ok. {distance} w linii prostej', costPerson: 'ok. {money} za osobę', costAtLeast: 'co najmniej ok. {money} za osobę', costUnknown: 'cen nie znamy',
     closed: 'Wtedy zamknięte', late: 'Po końcu dnia', edge: 'Czas w: {name}', swapNone: 'O tej porze nic innego nie pasuje', swapped: 'Teraz: {name}',
     save: 'Zapisz', saveChanges: 'Zapisz zmiany', send: 'Wyślij', keepMine: 'Zapisz u siebie', saved: 'Plan zapisany', savedHere: 'Plan zapisany. Zmienione czasy zostają w tym telefonie', stop: 'Przystanek {n}: {name}, {from} do {to}',
-    how: 'Przytrzymaj, żeby przestawić. Przesuń w bok, żeby wymienić.',
+    how: 'Przytrzymaj i przestaw. Przesuń w bok i wymień.',
     stay: '{time} na miejscu', swap: 'Wymień', earlier: 'Wcześniej', later: 'Później', remove: 'Usuń z planu', removed: 'Bez: {name}', go: 'Prowadź', open: 'Wizytówka', eventTime: 'Wydarzenie ma swoją godzinę.', stayLabel: 'Ile czasu',
     emptyPlan: 'Nic tu\nnie zostało', emptyPlanText: 'Wszystkie przystanki usunięte.', again: 'Ułóż od nowa', back: 'Cofnij',
     author: 'Układa: {name}', goneTitle: 'Nie działa', goneText: 'Ten link już nie działa. Autor mógł go wyłączyć albo usunąć plan.', city: 'Do miasta',
@@ -16,7 +16,7 @@ export const copy = defineCopy({
     rename: 'Nazwa', name: 'Nazwa planu', delete: 'Usuń plan', unsavedTitle: 'Zapisać zmiany?', unsavedText: 'Bez zapisu plan zostanie taki, jak był.', dontSave: 'Nie zapisuj', newPlan: 'Nowy plan', weekdayMood: '{weekday}: {mood}',
   },
   en: {
-    title: 'Day plan', mine: 'Saved', mood: 'What mood?', when: 'When?', pace: 'Pace', budget: 'Budget per person', noLimit: 'No limit', upTo: 'up to {money}',
+    title: 'Day plan', mine: 'Saved', mood: 'What mood?', when: 'When?', pace: 'Pace', budget: 'At most, per person', noLimit: 'No limit',
     morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', day: 'All day', build: 'Build it', building: 'Looking',
     nothing: 'Nothing on\nthen', nothingText: 'Nothing that fits is open then. Try another time or another mood.', otherTime: 'Change the time', otherMood: 'Other mood', few: { one: 'Only {count} place fits at that time.', other: 'Only {count} places fit at that time.' },
     about: 'about {what}', walk: 'about {distance} as the crow flies', costPerson: 'about {money} per person', costAtLeast: 'at least about {money} per person', costUnknown: 'prices unknown',
@@ -30,7 +30,7 @@ export const copy = defineCopy({
     rename: 'Name', name: 'Name of the plan', delete: 'Delete plan', unsavedTitle: 'Save the changes?', unsavedText: 'Otherwise the plan stays as it was.', dontSave: 'Don’t save', newPlan: 'New plan', weekdayMood: '{weekday}: {mood}',
   },
   it: {
-    title: 'Itinerario', mine: 'Salvati', mood: 'Che atmosfera?', when: 'Quando?', pace: 'Ritmo', budget: 'Budget a persona', noLimit: 'Senza limite', upTo: 'fino a {money}',
+    title: 'Itinerario', mine: 'Salvati', mood: 'Che atmosfera?', when: 'Quando?', pace: 'Ritmo', budget: 'Al massimo a persona', noLimit: 'Senza limite',
     morning: 'Mattina', afternoon: 'Pomeriggio', evening: 'Sera', day: 'Tutto il giorno', build: 'Componi', building: 'Cerco',
     nothing: 'Niente\na quell’ora', nothingText: 'A quell’ora non c’è niente di adatto aperto. Prova un altro orario o un’altra atmosfera.', otherTime: 'Cambia orario', otherMood: 'Altra atmosfera', few: { one: 'A quell’ora va bene solo {count} posto.', other: 'A quell’ora vanno bene solo {count} posti.' },
     about: 'circa {what}', walk: 'circa {distance} in linea d’aria', costPerson: 'circa {money} a persona', costAtLeast: 'almeno circa {money} a persona', costUnknown: 'prezzi non noti',

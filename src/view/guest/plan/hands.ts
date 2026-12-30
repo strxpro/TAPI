@@ -49,7 +49,7 @@ export function useHands(box: RefObject<HTMLElement | null>, options: Options): 
       if (mode === 'sweep') target.style.transform = mine.p ? `translateX(${mine.p.toFixed(1)}px) rotate(${(mine.p / 90).toFixed(2)}deg)` : '';
       else if (mode === 'carry') {
         all.forEach((el, i) => {
-          if (el === target) el.style.transform = `translateY(${mine.p.toFixed(1)}px) scale(${calm() ? 1 : 1.035})`;
+          if (el === target) el.style.transform = `translateY(${mine.p.toFixed(1)}px) scale(${calm() ? 1 : 1.02})`;
           else el.style.transform = others[i]?.p ? `translateY(${others[i].p.toFixed(1)}px)` : '';
         });
       }

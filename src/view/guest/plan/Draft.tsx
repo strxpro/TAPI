@@ -35,7 +35,7 @@ export default function Draft({ params: { request, stops, name }, entryKey }: Sc
       footer={bench.refs.length ? <><Line height={92}><Big busy={save.busy} onPress={() => void keep()} data={{ 'data-save': '' }}>{t('save')}</Big></Line><Refusal error={save.error} /></> : undefined}
     >
       {bench.status === 'loading' ? <Wait height={520} blocks={stops.map(() => 1)} /> : bench.status === 'error' ? <Trouble error={bench.error} height={460} onAgain={bench.refetch} />
-        : bench.refs.length ? <Board bench={bench} board={entryKey} scroller={scroller} editable foot={<>{sums}<br />{short ? t('few', { count: stops.length }) : t('how')}</>} /> : <NoStops onUndo={() => bench.put(stops, {})} />}
+        : bench.refs.length ? <Board bench={bench} board={entryKey} scroller={scroller} editable foot={short ? <>{t('few', { count: stops.length })}<br />{sums}</> : sums} /> : <NoStops onUndo={() => bench.put(stops, {})} />}
     </Screen>
   );
 }

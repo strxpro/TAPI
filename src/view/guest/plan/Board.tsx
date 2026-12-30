@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useFormat, useT } from '../../i18n/core';
+import { storage } from '../../feel/bridge';
 import { Block, feel, Photo, Stack, Text, toneFor, Word } from '../../kit';
 import { useDrag } from '../../motion';
 import { sheets } from '../../shell/app';
@@ -12,6 +13,7 @@ import './plan.css';
 /** The lowest a stop can get and still be read and hit. */
 const LOW = 82;
 const GAP = 30;
+const LEARNT = 'tapi.plan.hands';
 
 /** The day as a pile: a stop is as high as the time spent there. */
 export function Board({ bench, board, scroller, editable, foot }: { bench: Bench; board: string; scroller: RefObject<HTMLDivElement | null>; editable: boolean; foot?: ReactNode }) {
@@ -20,17 +22,30 @@ export function Board({ bench, board, scroller, editable, foot }: { bench: Bench
   const box = useRef<HTMLDivElement>(null);
   const room = useRoom(scroller, box);
   const { slots, warnings, counting } = bench;
+  /** The hint is there until the hands have learnt it. */
+  const [known, setKnown] = useState(() => storage.get(LEARNT) !== null);
+  const learn = () => {
+    if (known) return;
+    setKnown(true);
+    void storage.set(LEARNT, '1');
+  };
   const total = slots.reduce((sum, { from, to }) => sum + to - from, 0);
   const gaps = GAP * slots.length;
-  const height = Math.max(room, slots.length * (LOW + 14) + gaps);
+  const height = Math.max(room, slots.length * (LOW + 6) + gaps);
   const free = height - gaps;
   /** Time decides, but nobody gets lower than readable. */
   const shares = slots.map(({ from, to }) => Math.max(to - from, (LOW / Math.max(1, free)) * total));
   const perPx = shares.reduce((sum, share) => sum + share, 0) / Math.max(1, free);
   const hands = useHands(box, {
     scroller, disabled: !editable || slots.length < 1,
-    onMove: bench.move,
-    onSwap: async (at) => (await bench.swap(at)) !== null,
+    onMove(from, to) {
+      learn();
+      bench.move(from, to);
+    },
+    async onSwap(at) {
+      learn();
+      return (await bench.swap(at)) !== null;
+    },
   });
   return (
     <div ref={box} className="plan" onPointerDown={hands} onContextMenu={(event) => event.preventDefault()}>
@@ -58,7 +73,7 @@ export function Board({ bench, board, scroller, editable, foot }: { bench: Bench
           })}
         </Stack>
       ) : null}
-      {foot ? <Text kind="note" align="middle" className="plan-foot">{foot}</Text> : null}
+      <Text kind="note" align="middle" className="plan-foot">{foot}{editable && !known ? <><br />{t('how')}</> : null}</Text>
     </div>
   );
 }
@@ -108,17 +123,20 @@ function Edge({ slot, next, name, editable, perPx, onStay }: { slot: Slot; next:
 function useRoom(scroller: RefObject<HTMLDivElement | null>, box: RefObject<HTMLDivElement | null>): number {
   const [room, setRoom] = useState(0);
   useLayoutEffect(() => {
-    const view = scroller.current;
+    // The ref of a parent is set after the effects of its children, so on the first pass it is found from here.
+    const view = scroller.current ?? box.current?.closest<HTMLElement>('.k-view');
     if (!view) return;
+    const foot = box.current?.querySelector<HTMLElement>('.plan-foot');
     const read = () => {
+      if (!box.current) return;
       const pad = Number.parseFloat(getComputedStyle(view).paddingBottom) || 0;
-      const top = (box.current?.offsetTop ?? 0) - view.offsetTop;
-      const foot = box.current?.querySelector<HTMLElement>('.plan-foot')?.offsetHeight ?? 0;
-      setRoom(Math.max(300, view.clientHeight - pad - Math.max(0, top) - foot));
+      const top = box.current.getBoundingClientRect().top - view.getBoundingClientRect().top + view.scrollTop;
+      setRoom(Math.max(300, Math.floor(view.clientHeight - pad - top - (foot?.offsetHeight ?? 0))));
     };
     read();
     const observer = new ResizeObserver(read);
     observer.observe(view);
+    if (foot) observer.observe(foot);
     return () => observer.disconnect();
   }, [scroller, box]);
   return room;

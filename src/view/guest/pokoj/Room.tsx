@@ -64,10 +64,10 @@ function Evening({ room, active, back }: { room: RoomData; active: boolean; back
   return (
     <Screen
       onClose={back}
-      left={cap(f.moment(room.startsAt, { now: serverNow() }))}
+      left={over ? f.date(room.startsAt) : cap(f.moment(room.startsAt, { now: serverNow() }))}
       right={<TextButton onPress={() => sheets.open('room-people', { roomId: room.id })}>{counted(locale, room.members, 'person')}</TextButton>}
     >
-      {typing ? null : <Word heading={1} height={room.name.length > 12 ? 104 : 88} valign="middle" style={{ margin: '0 14px 4px' }}>{room.name}</Word>}
+      {typing ? null : <Word heading={1} height={room.name.length > 17 ? 118 : 88} valign="middle" style={{ margin: '0 14px 4px' }}>{room.name}</Word>}
       <Stack>
         {part === 'where' ? <Votes key="votes" room={room} over={over} /> : typing ? null : bar('where', t('where'), leader ? <>{leader.venue.name}<br />{t('votes', { count: leader.count })}</> : null, leader ? toneFor(leader.venue.id) : 'block')}
         {part === 'chat' ? <Chat key="talk" roomId={room.id} active={active} onTyping={setTyping} /> : bar('chat', t('chat'), room.unread ? t('fresh', { count: room.unread }) : null, room.unread ? 'active' : 'block')}

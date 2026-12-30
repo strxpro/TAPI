@@ -13,7 +13,7 @@ import { anchored, refOf } from './times';
 type Part = keyof typeof PLANNER.parts;
 type Step = 'mood' | 'when' | 'pace';
 const TONES: Record<Mood, PlaceTone> = { calm: 'sky', foodie: 'amber', culture: 'indigo', party: 'pink', romantic: 'wine', outdoors: 'lime' };
-const PAIRS: readonly (readonly [Mood, Mood])[] = [['calm', 'foodie'], ['romantic', 'culture'], ['party', 'outdoors']];
+const ORDER: readonly Mood[] = ['calm', 'foodie', 'romantic', 'culture', 'party', 'outdoors'];
 const PARTS: readonly (readonly [Part, Part])[] = [['morning', 'afternoon'], ['evening', 'day']];
 const BUDGETS = ['5000', '10000', '20000', 'none'] as const;
 const DAYS_AHEAD = 14;
@@ -58,8 +58,8 @@ export default function Planner({ entryKey }: ScreenProps<'guest.planner'>) {
     const weekday = new Intl.DateTimeFormat(f.locale, { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${date}T12:00:00Z`));
     router.push('guest.draft', { request: anchored(answer.value), stops: answer.value.stops.map(({ place }) => refOf(place)), name: cap(t('weekdayMood', { weekday, mood: f.pick(MOODS[mood]).toLocaleLowerCase(f.locale) })) }, press);
   };
-  const bar = (id: Step, word: string, answered: boolean, tone: PlaceTone | 'active' | 'block', disabled = false) => (
-    <Block key={id} grow={0.62} tone={answered ? tone : 'block'} disabled={disabled} pad="10px 22px" tempo="choose" data={{ 'data-ask': id }} onPress={() => go(id)}><Word valign="middle" align="middle">{word}</Word></Block>
+  const bar = (id: Step, word: string, answered: boolean, tone: PlaceTone | 'active' | 'block') => (
+    <Block key={id} grow={0.62} tone={answered ? tone : 'block'} pad="10px 22px" tempo="choose" data={{ 'data-ask': id }} onPress={() => go(id)}><Word valign="middle" align="middle">{word}</Word></Block>
   );
   const question = (text: string, children: ReactNode) => (
     <Stack key={text} grow={4}>
@@ -71,10 +71,9 @@ export default function Planner({ entryKey }: ScreenProps<'guest.planner'>) {
   return (
     <Screen left={<h1 style={{ font: 'inherit', fontStretch: 'inherit' }}>{t('title')}</h1>} right={<TextButton onPress={() => router.push('guest.plans')}>{t('mine')}</TextButton>} onClose={() => router.back()}>
       <Stack>
-        {step === 'mood' ? question(t('mood'), PAIRS.map((pair) => (
-          <Line key={pair[0]}>
-            {pair.map((id) => <Block key={id} tone={TONES[id]} grow={id === mood ? 1.5 : 1} pressed={id === mood} pad="14px 18px" data={{ 'data-mood': id }} onPress={() => { setMood(id); go('when'); }}><Word valign="middle">{f.pick(MOODS[id])}</Word></Block>)}
-          </Line>
+        {/* A question that has not come up yet is not on the screen. */}
+        {step === 'mood' ? question(t('mood'), ORDER.map((id) => (
+          <Block key={id} tone={TONES[id]} grow={id === mood ? 1.5 : 1} pressed={id === mood} pad="10px 22px" tempo="choose" data={{ 'data-mood': id }} onPress={() => { setMood(id); go('when'); }}><Word valign="middle">{f.pick(MOODS[id])}</Word></Block>
         ))) : bar('mood', mood ? f.pick(MOODS[mood]) : t('mood'), mood !== null, mood ? TONES[mood] : 'block')}
 
         {step === 'when' ? question(t('when'), (
@@ -91,7 +90,7 @@ export default function Planner({ entryKey }: ScreenProps<'guest.planner'>) {
               </Line>
             ))}
           </>
-        )) : bar('when', part ? `${cap(f.day(date, { now }))}, ${t(part).toLocaleLowerCase(f.locale)}` : t('when'), part !== null, 'active', mood === null)}
+        )) : mood === null ? null : bar('when', part ? `${cap(f.day(date, { now }))}, ${t(part).toLocaleLowerCase(f.locale)}` : t('when'), part !== null, 'active')}
 
         {step === 'pace' ? (nothing ? (
           <Empty key="nothing" grow={4} tone="wine" title={t('nothing')} next={{ name: t('otherTime'), onPress: () => go('when') }}>{t('nothingText')}</Empty>
@@ -99,11 +98,11 @@ export default function Planner({ entryKey }: ScreenProps<'guest.planner'>) {
           <>
             <Choice label={t('pace')} grow={1.25} value={pace} onChange={setPace} options={(['slow', 'normal', 'fast'] as const).map((id) => ({ id, name: words.pace[id] }))} />
             <Text kind="small" style={{ flex: 'none', padding: '6px 14px 0' }}>{t('budget')}</Text>
-            <Choice label={t('budget')} grow={0.7} big={1.35} letters="text" value={budget} onChange={setBudget} options={BUDGETS.map((id) => ({ id, name: id === 'none' ? t('noLimit') : t('upTo', { money: f.money(Number(id)) }) }))} />
+            <Choice label={t('budget')} grow={0.7} big={1.35} letters="text" value={budget} onChange={setBudget} options={BUDGETS.map((id) => ({ id, name: id === 'none' ? t('noLimit') : f.money(Number(id)) }))} />
             <Block key="go" tone="lemon" grow={1.7} morph="plan-draft" className={ask.busy ? 'k-breathe' : ''} disabled={ask.busy} data={{ 'data-build': '' }} onPress={(press) => void build(press)}><Word align="middle" valign="middle">{ask.busy ? t('building') : t('build')}</Word></Block>
             {ask.error ? <div style={{ flex: 'none' }}><Refusal error={ask.error} /></div> : null}
           </>
-        ))) : bar('pace', t('pace'), false, 'block', part === null)}
+        ))) : part === null ? null : bar('pace', words.pace[pace], true, 'active')}
       </Stack>
     </Screen>
   );

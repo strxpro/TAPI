@@ -2,8 +2,7 @@
 .room-bar { flex: 1; min-height: 0; display: flex; align-items: stretch; gap: 16px; }
 .room-bar > .k-text { align-self: center; max-width: 52%; }
 .room-voters { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 34px; margin-top: 6px; }
-.room-faces { display: flex; }
-.room-faces > * + * { margin-left: -8px; }
+.room-faces { display: flex; gap: 4px; }
 .room-scroll { flex: var(--grow, 1) 1 0px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; display: flex; flex-direction: column; gap: var(--gap); border-radius: 40px; }
 .room-scroll > * { flex-shrink: 0; }
 .place-row { flex: 1; min-height: 0; display: flex; align-items: stretch; gap: 14px; }
