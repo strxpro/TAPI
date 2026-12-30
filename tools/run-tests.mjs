@@ -39,7 +39,7 @@ try {
     jsx: 'automatic',
     sourcemap: 'inline',
     logLevel: 'error',
-    loader: { '.css': 'empty', '.woff2': 'empty', '.webp': 'empty', '.png': 'empty', '.svg': 'empty', '.jpg': 'empty', '.glb': 'empty' },
+    loader: { '.css': 'empty', '.woff2': 'empty', '.webp': 'file', '.png': 'empty', '.svg': 'empty', '.jpg': 'empty', '.glb': 'empty' },
   });
   const built = globSync('**/*.test.mjs', { cwd: out }).map((f) => join(out, f));
   status = spawnSync(process.execPath, ['--enable-source-maps', '--test', '--test-reporter=spec', ...built], { cwd: ROOT, stdio: 'inherit' }).status ?? 1;
