@@ -24,7 +24,7 @@ import esbuild from 'esbuild';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const VIEW = join(ROOT, 'src/view');
 /** `start` is parsed before the first picture; the rest of the document waits as inert text. */
-const BUDGET = { start: 1.6 * 1024 * 1024, all: 5 * 1024 * 1024 };
+const BUDGET = { start: 2.2 * 1024 * 1024, all: 6 * 1024 * 1024 };
 const TARGET = ['safari16.4', 'chrome100'];
 
 const args = process.argv.slice(2);
@@ -91,6 +91,13 @@ const partsPlugin = {
       const id = partId(path);
       const contents = `import * as all from '${path}'; globalThis['${id}'] = { __esModule: true, ...all };`;
       return { contents: await usePart(id, true, { format: 'iife', stdin: { contents, resolveDir: ROOT } }) };
+    });
+
+    // So does the 3D stand, which only the few who open it need.
+    build.onLoad({ filter: /\.glb$/, namespace: 'file' }, async ({ path }) => {
+      const id = `part-${relative(ROOT, path).replace(/[^a-z0-9]+/gi, '-')}`;
+      parts.set(id, { isScript: false, code: (await readFile(path)).toString('base64') });
+      return { contents: `export default Uint8Array.from(atob(document.getElementById('${id}').textContent), (c) => c.charCodeAt(0));`, watchFiles: [path] };
     });
 
     // Photographs lie beside the script, so starting the app does not parse a megabyte of them.

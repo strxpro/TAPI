@@ -48,3 +48,4 @@ assets/app.html.*.tmp
 tests/e2e/.artifacts/
 
 dist-pokaz/
+dist-expo-go/
