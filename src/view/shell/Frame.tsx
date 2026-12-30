@@ -12,7 +12,7 @@ import { DemoBadge } from './DemoBadge';
 import { Flood, type FloodOrder } from './Flood';
 import { Nav } from './Nav';
 import { navStands, navVersion, subscribeNav } from './bar';
-import { isTab, preloadRest, TABS, type Tab } from './routes';
+import { isTab, preload, preloadRest, TABS, type Tab } from './routes';
 import { screenOn } from './router';
 import { SheetRoom } from './SheetRoom';
 import { Layer, layersOf, stage } from './Transitions';
@@ -58,6 +58,9 @@ export function Frame({ session, online, demo, queue = 0 }: FrameProps) {
   const target = flooding?.after.world;
   const origin = flooding?.motion.kind === 'flood' ? flooding.motion.origin : null;
   const order = useMemo<FloodOrder | null>(() => (id && target ? { id, world: target, origin } : null), [id, target, origin]);
+  // The code of the first screen over there is fetched while the colour spreads, not after it.
+  const landing = flooding ? screenOn(flooding.after).name : null;
+  useEffect(() => void (landing && preload(landing).catch(() => {})), [landing]);
   const onCovered = useCallback((done: number) => setCovered(done), []);
 
   /* ─── tabs that were seen stay alive ─── */
@@ -132,7 +135,7 @@ export function Frame({ session, online, demo, queue = 0 }: FrameProps) {
         ))}
       </main>
       <Nav world={world} tab={shown.nav.tabs[world]} badges={badges} frameRef={stage.nav} bounce={bounce} />
-      {demo && <DemoBadge shown={stands && !transition} />}
+      {demo && <DemoBadge shown={stands && !transition} screen={top} />}
       {/* The demo needs no network. */}
       {!online && !demo && (
         <p className="strip" role="status" data-tone="open">

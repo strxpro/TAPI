@@ -1,5 +1,5 @@
 /** "Pokaz": one small mark that the data are samples. A touch explains it and changes the sample person. */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { engineInfo, switchEngine, useSession } from '../api';
 import { feel } from '../feel/feel';
 import { app } from '../feel/bridge';
@@ -32,10 +32,26 @@ const copy = defineCopy({
   },
 });
 
-export function DemoBadge({ shown }: { shown: boolean }) {
+/** The mark stands in a row of its own above the content. When the content has gone up into that row, it steps aside. */
+function useRowTaken(screen: string, shown: boolean): boolean {
+  const [taken, setTaken] = useState(false);
+  useEffect(() => {
+    const look = () => {
+      const layer = [...document.querySelectorAll('.layer:not([data-away])')].at(-1);
+      setTaken([...(layer?.querySelectorAll('.k-view') ?? [])].some(({ scrollTop }) => scrollTop > 6));
+    };
+    look();
+    document.addEventListener('scroll', look, { capture: true, passive: true });
+    return () => document.removeEventListener('scroll', look, { capture: true });
+  }, [screen, shown]);
+  return taken;
+}
+
+export function DemoBadge({ shown, screen }: { shown: boolean; screen: string }) {
+  const taken = useRowTaken(screen, shown);
   const word = glossary[useLocale()].state.demo;
   return (
-    <button type="button" className="demo-mark" hidden={!shown} onClick={() => (feel('dotyk'), void sheets.open('demo'))}>
+    <button type="button" className="demo-mark" hidden={!shown || taken} onClick={() => (feel('dotyk'), void sheets.open('demo'))}>
       <span data-tone="nav">{word}</span>
     </button>
   );
