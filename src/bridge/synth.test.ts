@@ -22,3 +22,26 @@ for (const name of SOUNDS) {
     assert.ok(file.equals(toWav(samples)), 'run: node assets/sounds/make.mjs');
   });
 }
+
+test('sounds are far enough apart to tell them without looking', () => {
+  // Zero crossings say how high it is, energy over time says how it moves.
+  const print = (name: (typeof SOUNDS)[number]) => {
+    const samples = render(name);
+    const step = RATE / 25;
+    const total = samples.reduce((sum, v) => sum + v * v, 0);
+    return Array.from({ length: 38 }, (_, i) => {
+      const part = samples.slice(i * step, (i + 1) * step);
+      const energy = part.reduce((sum, v) => sum + v * v, 0) / total;
+      const crossings = part.reduce((sum, v, j) => sum + (j > 0 && v > 0 !== (part[j - 1] ?? 0) > 0 ? 1 : 0), 0);
+      return [energy, energy * Math.log2(1 + crossings)] as const;
+    }).flat();
+  };
+  const prints = SOUNDS.map((name) => [name, print(name)] as const);
+  for (const [name, mine] of prints) {
+    for (const [other, theirs] of prints) {
+      if (name >= other) continue;
+      const apart = Math.sqrt(mine.reduce((sum, v, i) => sum + (v - (theirs[i] ?? 0)) ** 2, 0));
+      assert.ok(apart > 0.5, `${name} and ${other}: ${apart.toFixed(2)}`);
+    }
+  }
+});

@@ -27,7 +27,68 @@ export const RHYTHM = {
   swiat: [8, 14, 14, 14, 24, 14, 38],
 } as const satisfies Record<string, readonly number[]>;
 
-export type FeelName = keyof typeof RHYTHM;
+/** Counts down like a wheel that loses speed. The last step is the result: show the winner then. */
+const WHEEL = [0, 60, 125, 200, 290, 400, 540] as const;
+export const DRAW_MS = 720;
+
+/**
+ * Conversations. Written step by step, because the soft and the rigid tap have no length in the rhythm above,
+ * and a chat happens in a pocket: seven moments have to differ without looking.
+ */
+const CHAT = {
+  /** Mine has left: a click, then something slides away. */
+  poszlo: [
+    { t: 0, type: 'rigid', intensity: 0.7 },
+    { t: 46, type: 'selection' },
+    { t: 0, sound: 'sent', volume: 0.6 },
+  ],
+  /** Theirs has come while I am looking: a drop. */
+  przyszlo: [
+    { t: 0, type: 'soft' },
+    { t: 110, type: 'selection' },
+    { t: 0, sound: 'drop', volume: 0.6 },
+  ],
+  /** A reaction hops onto a message. */
+  reakcja: [
+    { t: 0, type: 'light' },
+    { t: 70, type: 'medium' },
+    { t: 0, sound: 'bubble', volume: 0.6 },
+  ],
+  /** A loud message shakes the screen. */
+  glosno: [
+    { t: 0, type: 'heavy' },
+    { t: 80, type: 'heavy' },
+    { t: 160, type: 'heavy' },
+    { t: 290, type: 'medium' },
+    { t: 0, sound: 'boom' },
+  ],
+  /** One bang, then paper falling where it wants. */
+  konfetti: [
+    { t: 0, type: 'heavy' },
+    { t: 130, type: 'light' },
+    { t: 185, type: 'selection' },
+    { t: 270, type: 'light' },
+    { t: 320, type: 'selection' },
+    { t: 430, type: 'selection' },
+    { t: 580, type: 'selection' },
+    { t: 0, sound: 'confetti' },
+  ],
+  losowanie: [
+    ...WHEEL.flatMap((t) => [{ t, type: 'selection' } as const, { t, sound: 'tick' } as const]),
+    { t: DRAW_MS, type: 'rigid' },
+    { t: DRAW_MS + 90, type: 'medium' },
+    { t: DRAW_MS, sound: 'coin' },
+  ],
+  /** Pressed on, and the edges smoothed down. */
+  naklejka: [
+    { t: 0, type: 'rigid' },
+    { t: 60, type: 'soft' },
+    { t: 105, type: 'soft', intensity: 0.4 },
+    { t: 0, sound: 'stick', volume: 0.8 },
+  ],
+} as const satisfies Record<string, Pattern>;
+
+export type FeelName = keyof typeof RHYTHM | keyof typeof CHAT;
 
 const NOTICE: Partial<Record<FeelName, HapticType>> = { zgoda: 'success', odmowa: 'warning' };
 const HEAVY: readonly FeelName[] = ['bum', 'stempel'];
@@ -50,7 +111,7 @@ function strength(ms: number): { type: HapticType; intensity: number } {
   return { type: 'heavy', intensity: 1 };
 }
 
-function build(name: FeelName): Pattern {
+function build(name: keyof typeof RHYTHM): Pattern {
   const steps: Pattern[number][] = [];
   const notice = NOTICE[name];
   if (notice) steps.push({ t: 0, type: notice });
@@ -66,7 +127,8 @@ function build(name: FeelName): Pattern {
   return steps;
 }
 
-export const PATTERNS = Object.fromEntries((Object.keys(RHYTHM) as FeelName[]).map((name) => [name, build(name)])) as Record<FeelName, Pattern>;
+const built = Object.fromEntries((Object.keys(RHYTHM) as (keyof typeof RHYTHM)[]).map((name) => [name, build(name)])) as Record<keyof typeof RHYTHM, Pattern>;
+export const PATTERNS: Record<FeelName, Pattern> = { ...built, ...CHAT };
 
 /** One tick of a hold. `scale` 0.6 → 3.2 while it fills: the taps get heavier. */
 export function growing(scale: number): Pattern {

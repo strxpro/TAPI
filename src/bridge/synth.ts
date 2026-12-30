@@ -123,6 +123,49 @@ const RECIPES: Record<SoundName, () => Float32Array<ArrayBuffer>> = {
       .add(0, length, sine(75), () => 0.2)
       .finish(0.14);
   },
+  // Off it goes: a flick and air closing behind it.
+  sent: () =>
+    new Take(0.24)
+      .add(0, 0.12, slide(420, 980, 0.05), (t) => 0.8 * decay(0.035)(t))
+      .add(0.02, 0.2, noise(31, (t) => 900 + 5200 * (t / 0.2)), (t) => 0.7 * Math.sin((Math.PI * t) / 0.2) ** 2)
+      .finish(0.13),
+  // A drop falls into water: down, then its ring a little higher.
+  drop: () =>
+    new Take(0.3)
+      .add(0, 0.1, slide(1180, 640, 0.018), decay(0.03))
+      .add(0.075, 0.2, struck(880, GLASS), (t) => soft(0.5)(t) * decay(0.07)(t))
+      .finish(0.15),
+  // Two bubbles, the second one bigger.
+  bubble: () =>
+    new Take(0.22)
+      .add(0, 0.07, slide(520, 940, 0.02), (t) => 0.6 * decay(0.02)(t))
+      .add(0.07, 0.12, slide(400, 1050, 0.03), decay(0.032))
+      .finish(0.16),
+  // A big drum in a small room.
+  boom: () =>
+    new Take(0.62)
+      .add(0, 0.55, slide(170, 52, 0.045), decay(0.14))
+      .add(0, 0.05, noise(41, () => 1800), decay(0.012))
+      .add(0.08, 0.4, slide(126, 58, 0.04), (t) => 0.55 * decay(0.09)(t))
+      .add(0.16, 0.4, slide(112, 52, 0.04), (t) => 0.4 * decay(0.1)(t))
+      .finish(0.34),
+  // A party popper and paper coming down.
+  confetti: () => {
+    const take = new Take(0.85)
+      .add(0, 0.09, slide(520, 130, 0.012), decay(0.022))
+      .add(0, 0.3, noise(53, (t) => 7000 - 15_000 * t), decay(0.045));
+    [2093, 2793, 2349, 3136, 2637].forEach((hz, i) => {
+      take.add(0.13 + i * 0.085 + (i % 2) * 0.03, 0.16, struck(hz, [[1, 1, 0.035], [2.7, 0.2, 0.012]]), soft(0.22 - i * 0.03));
+    });
+    return take.finish(0.2);
+  },
+  // Wet paper slapped on a wall.
+  stick: () =>
+    new Take(0.2)
+      .add(0, 0.05, noise(67, (t) => 5200 - 80_000 * t), decay(0.012))
+      .add(0.004, 0.12, slide(260, 150, 0.015), (t) => 0.9 * decay(0.024)(t))
+      .add(0.06, 0.1, noise(71, () => 1400), (t) => 0.5 * Math.sin((Math.PI * t) / 0.1) ** 2)
+      .finish(0.24),
 };
 
 export const render = (name: SoundName): Float32Array<ArrayBuffer> => RECIPES[name]();
