@@ -74,7 +74,7 @@ export default function Inbox({ entryKey }: ScreenProps<'guest.inbox'>) {
   const now = data.serverNow();
   const first = items.find((one) => !one.read)?.id;
   return (
-    <Screen {...frame} scroll scrollRef={box} right={first ? <TextButton disabled={read.busy} onPress={() => void readAll()}>{t('readAll')}</TextButton> : undefined}>
+    <Screen {...frame} scroll scrollRef={box} left={<span style={{ whiteSpace: 'nowrap' }}>{t('inbox')}</span>} right={first ? <TextButton disabled={read.busy} onPress={() => void readAll()}>{t('readAll')}</TextButton> : undefined}>
       {[...days].map(([day, all]) => (
         <Fragment key={day}>
           <Text as="h2" kind="small" style={{ padding: '14px 18px 6px' }}>{f.day(day, { now })}</Text>

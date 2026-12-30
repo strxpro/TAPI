@@ -35,7 +35,7 @@ test('G-LOKAL-03 dzwoń, strona, wyślij i trasa wołają telefon', phone, async
   await h.tap(top(h).getByRole('button', { name: 'Prowadź' }));
   await expect.poll(() => h.calls('open.maps').length).toBe(1);
   expect(h.calls('open.maps')[0].params).toMatchObject({ lat: value.lat, lng: value.lng });
-  await h.tap(top(h).getByRole('button', { name: 'Dzwoń' }));
+  await h.tap(top(h).getByRole('button', { name: 'Zadzwoń' }));
   await h.tap(top(h).getByRole('button', { name: 'Strona' }));
   await expect.poll(() => h.calls('open.url').length).toBe(2);
   expect(h.calls('open.url').map((one) => one.params.url)).toEqual([expect.stringContaining('tel:'), value.links.website]);
@@ -74,7 +74,7 @@ test('G-LOKAL-05 oferta z panelu, a lokal bez oferty nie ma tej części', phone
 
 test('G-LOKAL-06 każdy powód ma swoje słowa, a cena trzy kwoty', phone, async (h) => {
   await venue(h, 'v-zorzyk');
-  await expect(top(h).locator('[data-morph^=offer-]').first()).toContainText('Potrzebne konto');
+  await expect(top(h).locator('[data-morph^=offer-]').first()).toContainText('Zaloguj się');
   await signIn(h);
   await h.wait(600);
   await expect(top(h).locator('[data-morph^=offer-]').first()).toContainText('Przytrzymaj');

@@ -22,7 +22,7 @@ export function Trouble({ error, onAgain, height, grow }: { error: ApiError | nu
   const next = isApiError(error, 'not_signed_in') || (isApiError(error, 'not_allowed') && error.details.reason === 'terms')
     ? { name: words.buttons.signIn, onPress: () => void requireSession(async () => onAgain(), 'crew') }
     : { name: words.buttons.retry, onPress: onAgain };
-  const state = isApiError(error, 'offline') ? <Offline onAgain={onAgain} {...size} /> : <Problem next={next} {...size} {...(problem && { title: problem.title })}>{problem?.body}</Problem>;
+  const state = isApiError(error, 'server') ? <Problem onAgain={onAgain} {...size}>{problem?.body}</Problem> : isApiError(error, 'offline') ? <Offline onAgain={onAgain} {...size} /> : <Problem next={next} {...size} {...(problem && { title: problem.title })}>{problem?.body}</Problem>;
   // Alone on a screen it takes the whole of it.
   return height === undefined && grow === undefined ? <Stack>{state}</Stack> : state;
 }

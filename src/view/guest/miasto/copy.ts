@@ -9,8 +9,8 @@ export const kinds = defineCopy({
 
 export const copy = defineCopy({
   pl: {
-    till: 'do {time}', always: 'całą dobę', unknown: 'godziny nieznane', shut: 'Zamknięte',
-    opens: 'Otwiera o {time}', opensTomorrow: 'Otwiera jutro o {time}', opensDay: 'Otwiera {day} o {time}',
+    till: 'do\u00a0{time}', always: 'całą dobę', unknown: 'godziny nieznane', shut: 'Zamknięte',
+    opens: 'Otwiera o\u00a0{time}', opensTomorrow: 'Otwiera jutro o\u00a0{time}', opensDay: 'Otwiera {day} o\u00a0{time}',
     top: 'Na początek listy', near: 'Blisko', search: 'Szukaj', next: 'Następne miejsca',
     offlineAt: 'Bez sieci, {time}',
     nearSearching: 'Szukam, gdzie jesteś',
@@ -29,8 +29,8 @@ export const copy = defineCopy({
     storyNext: 'Następna', storyBack: 'Poprzednia', storyPlace: '{index} z {count}', seeOffer: 'Oferta', seeEvent: 'Wydarzenie', seeVenue: 'Lokal',
   },
   en: {
-    till: 'till {time}', always: '24 hours', unknown: 'hours unknown', shut: 'Closed',
-    opens: 'Opens {time}', opensTomorrow: 'Opens tomorrow {time}', opensDay: 'Opens {day} {time}',
+    till: 'till\u00a0{time}', always: '24 hours', unknown: 'hours unknown', shut: 'Closed',
+    opens: 'Opens\u00a0{time}', opensTomorrow: 'Opens tomorrow\u00a0{time}', opensDay: 'Opens {day}\u00a0{time}',
     top: 'Back to the first places', near: 'Near', search: 'Search', next: 'More places',
     offlineAt: 'Offline, {time}',
     nearSearching: 'Finding where you are',
@@ -49,8 +49,8 @@ export const copy = defineCopy({
     storyNext: 'Next', storyBack: 'Previous', storyPlace: '{index} of {count}', seeOffer: 'Offer', seeEvent: 'Event', seeVenue: 'Venue',
   },
   it: {
-    till: 'fino alle {time}', always: '24 ore su 24', unknown: 'orari sconosciuti', shut: 'Chiuso',
-    opens: 'Apre alle {time}', opensTomorrow: 'Apre domani alle {time}', opensDay: 'Apre {day} alle {time}',
+    till: 'fino alle\u00a0{time}', always: '24 ore su 24', unknown: 'orari sconosciuti', shut: 'Chiuso',
+    opens: 'Apre alle\u00a0{time}', opensTomorrow: 'Apre domani alle\u00a0{time}', opensDay: 'Apre {day} alle\u00a0{time}',
     top: 'Torna ai primi locali', near: 'Vicino', search: 'Cerca', next: 'Altri locali',
     offlineAt: 'Senza rete, {time}',
     nearSearching: 'Cerco dove sei',

@@ -9,7 +9,7 @@ import { Block, Button, feel, Item, List, Person, Problem, say, Screen, Stack, T
 import { router, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { copy } from './copy';
-import { Enter, Flip, sayWhy, useStanding, useWish } from './parts';
+import { Enter, Flip, lettering, sayWhy, useStanding, useWish } from './parts';
 
 /** What a new account starts with, shown to somebody without one. */
 const START: PrivacyData = { friendsSeeVisits: false, inFriendsRanking: true };
@@ -28,7 +28,7 @@ function Switches() {
     wish({ ...now, ...part });
   };
   return (
-    <Stack height={330}>
+    <Stack height={Math.round(330 * lettering())}>
       <Flip tone="teal" name={t('friendsSee')} label={t('friendsSeeLabel')} value={now.friendsSeeVisits} onChange={(friendsSeeVisits) => set({ friendsSeeVisits })}>
         {now.friendsSeeVisits ? t('friendsSeeOn') : t('friendsSeeOff')}
       </Flip>
@@ -68,7 +68,7 @@ function MyData() {
   };
   const trouble = problem ? `${problem.title}. ${problem.body}` : failed ? t('fileFailed') : null;
   return (
-    <Block tone={file ? 'teal' : 'block'} height={250} pad="20px 20px 14px" role="group" label={t('myData')}>
+    <Block tone={file ? 'teal' : 'block'} height={Math.round(250 * lettering())} pad="20px 20px 14px" role="group" label={t('myData')}>
       <Word heading={2} valign="middle">{file ? t('fileReady') : t('myData')}</Word>
       <div role="status" style={{ margin: '6px 0 14px' }}>
         <Text kind="small">{trouble ?? (file ? t('fileSaved', { name: file.name, size: file.size }) : t('myDataText'))}</Text>

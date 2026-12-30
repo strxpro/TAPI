@@ -1,4 +1,5 @@
 /** The three roads that cross the worlds, walked on one phone with the same person: guest, venue, admin. */
+import { asStaff } from './biz-liczby/demo.mjs';
 import { ask, check, enter, expect, faults, go, place, tab, top, DAY } from './journeys/lib.mjs';
 
 const word = (h, name) => h.page.getByRole('button', { name }).last();
@@ -146,4 +147,26 @@ check('W-08 klocki nie puchną po zmianie zakładki na wolnym telefonie', { worl
   const nav = await h.page.locator('.nav').boundingBox();
   const code = await word(h, 'Wpisz kod').boundingBox();
   expect(code.y + code.height).toBeLessThanOrEqual(nav.y + 1);
+});
+
+check('W-02 W-06 bez sieci długi formularz pokazuje powód nad przyciskiem, tekst zostaje', { world: 'biz' }, async (h) => {
+  await go(h, 'biz.event-edit');
+  await h.page.getByRole('textbox').first().fill('Wieczór z kotem');
+  await faults(h, { 'biz.events.save': { code: 'offline' } });
+  await press(h, /^Opublikuj/, 1200);
+  await expect(h.page.getByText('Nie ma sieci', { exact: true })).toBeInViewport();
+  await expect(h.page.getByRole('textbox').first()).toHaveValue('Wieczór z kotem');
+  expect(await place(h)).toBe('biz.event-edit');
+});
+
+check('B-OFERTY obsługa nie dostaje formularza, którego serwer nie przyjmie', { world: 'biz', before: async (_, demo) => {
+  await asStaff(demo);
+  await demo.enter('Bruno');
+} }, async (h) => {
+  for (const route of ['biz.offer-edit', 'biz.event-edit']) {
+    await go(h, route);
+    await expect(top(h).getByRole('heading', { name: 'Tylko szef' })).toBeVisible();
+    await expect(top(h).getByRole('textbox')).toHaveCount(0);
+    await press(h, 'Wróć');
+  }
 });

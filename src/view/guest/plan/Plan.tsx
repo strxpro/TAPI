@@ -87,7 +87,7 @@ function Open({ plan, entryKey }: { plan: PlanData; entryKey: string }) {
     </>
   );
   return (
-    <Screen scroll scrollRef={scroller} onClose={back} left={cap(f.day(plan.date, { now: serverNow() }))} {...(plan.mine && { right: <TextButton onPress={() => sheets.open('plan-name', { planId: plan.id })}>{t('rename')}</TextButton> })} footer={footer}>
+    <Screen scroll scrollRef={scroller} onClose={back} left={cap(f.day(plan.date, { now: serverNow() }))} {...(plan.mine && { right: <span className="plan-rename"><TextButton onPress={() => sheets.open('plan-name', { planId: plan.id })}>{t('rename')}</TextButton></span> })} footer={footer}>
       <Word heading={1} height={70} valign="middle" maxSize={62} style={{ margin: '0 14px' }}>{plan.name}</Word>
       {bench.status === 'loading' ? <Wait height={460} blocks={saved.map(() => 1)} /> : bench.status === 'error' ? <Trouble error={bench.error} height={420} onAgain={bench.refetch} />
         : bench.refs.length ? <Board bench={bench} board={entryKey} scroller={scroller} editable={plan.mine} foot={plan.mine ? sums : <>{t('author', { name: plan.author })}<br />{sums}</>} /> : <NoStops {...(saved.length > 0 && { onUndo: () => bench.put(saved, kept) })} />}

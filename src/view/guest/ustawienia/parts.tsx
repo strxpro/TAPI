@@ -56,7 +56,9 @@ const onResize = (listener: () => void) => {
   window.addEventListener('resize', listener);
   return () => window.removeEventListener('resize', listener);
 };
-const heightNow = () => window.innerHeight / (parseFloat(getComputedStyle(document.documentElement).fontSize) / 16);
+/** 1.3 = the phone shows letters a third bigger than usual. What holds text by height grows with it. */
+export const lettering = (): number => parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
+const heightNow = () => window.innerHeight / lettering();
 
 /** Blocks that share the height of the phone. On one shorter than `min` they keep their size and the screen scrolls. */
 export function Room({ min = 0, children, ...screen }: Omit<ScreenProps, 'scroll'> & { min?: number }) {
@@ -64,7 +66,7 @@ export function Room({ min = 0, children, ...screen }: Omit<ScreenProps, 'scroll
   const chrome = screen.onClose ? 130 : 210;
   return (
     <Screen {...screen} scroll={tight}>
-      <Stack {...(tight && { height: min - chrome })}>{children}</Stack>
+      <Stack {...(tight && { height: Math.round((min - chrome) * lettering()) })}>{children}</Stack>
     </Screen>
   );
 }

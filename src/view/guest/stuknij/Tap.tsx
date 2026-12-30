@@ -9,6 +9,7 @@ import { preloadMap } from '../../map';
 import { router, sheets } from '../../shell/app';
 import { preload, type ParamsOf, type ScreenProps } from '../../shell/routes';
 import { ACTION } from '../../theme';
+import { lettering } from '../ustawienia/parts';
 import { copy } from './copy';
 import { Scene } from './Scene';
 
@@ -77,7 +78,7 @@ export default function Tap({ active }: ScreenProps<'guest.tap'>) {
 
   const why = trouble === 'off' ? words.permissions.cameraTap.off : trouble === 'broken' ? t('noCamera') : nfc ? t('nearWhy') : t('scanWhy');
   // Half a letter would look broken: on a short phone only the edge of the other phone shows.
-  const short = window.innerHeight < 640;
+  const short = window.innerHeight / lettering() < 640;
   const camOnly = nfc ? t('scan') : null;
   return (
     <Screen className="tap-home">

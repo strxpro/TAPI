@@ -9,7 +9,7 @@ const N = {
 
 export const copy = defineCopy({
   pl: {
-    settings: 'Ustawienia', look: 'Wygląd', light: 'Jasny', dark: 'Ciemny', phone: 'Telefon',
+    settings: 'Ustawienia', look: 'Wygląd', light: 'Jasny', dark: 'Ciemny', phone: 'Auto',
     feel: 'Dotyk', notify: 'Powiadomienia', likes: 'Lubię', privacy: 'Prywatność', help: 'Pomoc', account: 'Konto',
     signIn: 'Zaloguj', finish: 'Dokończ', language: 'Język', on: 'Włączone', off: 'Wyłączone',
 
@@ -53,7 +53,7 @@ export const copy = defineCopy({
     copyDoc: 'Kopiuj', shareDoc: 'Wyślij', notCopied: 'Nie udało się skopiować. Wyślij dokument jako plik.', notSent: 'Nie udało się. Skopiuj tekst.',
   },
   en: {
-    settings: 'Settings', look: 'Look', light: 'Light', dark: 'Dark', phone: 'Phone',
+    settings: 'Settings', look: 'Look', light: 'Light', dark: 'Dark', phone: 'Auto',
     feel: 'Touch', notify: 'Notifications', likes: 'I like', privacy: 'Privacy', help: 'Help', account: 'Account',
     signIn: 'Sign in', finish: 'Finish', language: 'Language', on: 'On', off: 'Off',
 
@@ -97,7 +97,7 @@ export const copy = defineCopy({
     copyDoc: 'Copy', shareDoc: 'Share', notCopied: 'That did not copy. Share it as a file.', notSent: 'That did not work. Copy the text instead.',
   },
   it: {
-    settings: 'Impostazioni', look: 'Aspetto', light: 'Chiaro', dark: 'Scuro', phone: 'Telefono',
+    settings: 'Impostazioni', look: 'Aspetto', light: 'Chiaro', dark: 'Scuro', phone: 'Auto',
     feel: 'Tatto', notify: 'Notifiche', likes: 'Mi piace', privacy: 'Privacy', help: 'Aiuto', account: 'Account',
     signIn: 'Accedi', finish: 'Completa', language: 'Lingua', on: 'Attivo', off: 'Spento',
 

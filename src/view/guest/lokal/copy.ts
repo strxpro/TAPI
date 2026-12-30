@@ -2,7 +2,7 @@ import { defineCopy } from '../../i18n/core';
 
 export const copy = defineCopy({
   pl: {
-    kindTill: '{kind} do {time}',
+    kindTill: '{kind} do\u00a0{time}',
     kindAlways: '{kind} całą dobę',
     stillOpen: 'Otwarte jeszcze {time}',
     justClosed: 'Już zamknięte',
@@ -82,7 +82,7 @@ export const copy = defineCopy({
     thanks: 'Dzięki',
   },
   en: {
-    kindTill: '{kind} until {time}',
+    kindTill: '{kind} until\u00a0{time}',
     kindAlways: '{kind}, open 24 hours',
     stillOpen: 'Open for {time} more',
     justClosed: 'Just closed',
@@ -162,7 +162,7 @@ export const copy = defineCopy({
     thanks: 'Thanks',
   },
   it: {
-    kindTill: '{kind} fino alle {time}',
+    kindTill: '{kind} fino alle\u00a0{time}',
     kindAlways: '{kind}, 24 ore su 24',
     stillOpen: 'Aperto ancora {time}',
     justClosed: 'Appena chiuso',

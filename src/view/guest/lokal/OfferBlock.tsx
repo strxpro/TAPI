@@ -93,8 +93,9 @@ export function OfferBlock({ offer, grow = 1, height, short = false, onTaken, on
   if (offer.my.canClaim && !mine) {
     return (
       <Hold {...size} morph={morph} pad={short ? '14px 22px 16px' : '18px 22px 20px'} label={t('claimFor', { title, points: cost })} busy={claim.busy} onDone={() => void take()}>
-        <Word valign="middle" heading={2}>{title}</Word>
-        {about && (!short || prices || problem) ? <Text kind="note" lines={3} style={{ flex: 'none', marginTop: 8 }}>{about}</Text> : null}
+        {/* Little room: what went wrong stands where the name was, the button still says the rest. */}
+        {short && problem ? <div className="k-mid" style={{ flex: 1 }}><Text kind="note" lines={3}>{about}</Text></div> : <Word valign="middle" heading={2}>{title}</Word>}
+        {about && (short ? prices && !problem : true) ? <Text kind="note" lines={3} style={{ flex: 'none', marginTop: 8 }}>{about}</Text> : null}
         <Pair kind={short ? 'small' : 'sub'} className="v-offer-foot"><span>{cost}</span><span>{t('hold')}</span></Pair>
       </Hold>
     );

@@ -7,6 +7,7 @@ import { OPERATOR } from '../../legal';
 import { router, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { copy } from './copy';
+import { lettering } from './parts';
 
 const QUESTIONS = [['q1', 'a1'], ['q2', 'a2'], ['q3', 'a3'], ['q4', 'a4'], ['q5', 'a5']] as const;
 
@@ -23,7 +24,7 @@ function Contact() {
   };
   if (!email && !number) {
     return (
-      <Block tone="lemon" height={184} role="group">
+      <Block tone="lemon" height={Math.round(184 * lettering())} role="group">
         <Word heading={2} valign="middle">{t('noContactTitle')}</Word>
         <Text kind="small" style={{ marginTop: 8 }}>{t('noContact')}</Text>
       </Block>
@@ -44,7 +45,7 @@ export default function Help({ entryKey }: ScreenProps<'guest.help'>) {
   useScroll(entryKey, box);
   return (
     <Screen scroll scrollRef={box} left={t('help')} onClose={() => router.back()}>
-      <Choice label={t('questions')} axis="y" height={620} big={3.1} value={question} onChange={setQuestion} options={QUESTIONS.map(([id, answer]) => ({
+      <Choice label={t('questions')} axis="y" height={Math.round(620 * lettering())} big={3.1} value={question} onChange={setQuestion} options={QUESTIONS.map(([id, answer]) => ({
         id, name: t(id), ...(id === question && { tone: 'amber' as const }),
         open: <><Word heading={2} valign="middle">{t(id)}</Word><Text kind="small" read style={{ flex: 'none', marginTop: 8 }}>{t(answer)}</Text></>,
       }))} />

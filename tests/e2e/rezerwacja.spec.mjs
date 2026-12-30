@@ -111,7 +111,7 @@ test('G-REZERWACJA-06 za dużo osób: numer lokalu', phone, async (h) => {
 test('G-REZERWACJA-08 lokal bez rezerwacji nie ma przycisku', phone, async (h) => {
   await venue(h, 'v-galgan');
   await expect(top(h).locator('[data-part=table]')).toHaveCount(0);
-  await expect(top(h).getByRole('button', { name: 'Dzwoń' })).toBeVisible();
+  await expect(top(h).getByRole('button', { name: 'Zadzwoń' })).toBeVisible();
 });
 
 test('G-NAGRODY-03 krótkie przytrzymanie nic, długie bierze raz i świeci ekranem', phone, async (h) => {

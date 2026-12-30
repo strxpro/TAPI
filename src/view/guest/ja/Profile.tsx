@@ -5,9 +5,10 @@ import { getPhoto, open as phone } from '../../feel/bridge';
 import { TEXT } from '../../config/business';
 import { useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Block, Button, feel, Field, Line, Person, say, Text, TextButton, Word } from '../../kit';
+import { Block, Button, feel, Field, Line, Person, say, Text, TextButton, toneFor, Word } from '../../kit';
 import type { SheetProps } from '../../shell/sheets';
 import { copy } from './copy';
+import './ja.css';
 
 export default function Profile({ close }: SheetProps<'profile'>) {
   const t = useT(copy);
@@ -60,16 +61,15 @@ export default function Profile({ close }: SheetProps<'profile'>) {
   const why = trouble ? describeError(trouble, undefined, data.serverNow()) : null;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--gap)' }}>
-      <Block height={250} tone="block" role="group" pad="20px 20px 18px" className={taking ? 'k-button k-breathe' : ''}>
-        <div style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'end', gap: 18 }}>
-          <Person name={me.name} id={me.id} avatar={me.avatar} size={164} silent />
-          {me.avatar && <Text kind="small" as="div"><TextButton disabled={taking} onPress={() => void setPhoto(null)}>{t('noPhoto')}</TextButton></Text>}
-        </div>
-        <h2 className="k-hidden" style={{ position: 'absolute', opacity: 0, pointerEvents: 'none' }}>{t('profile')}</h2>
+      {/* The person is the block: the photo fills it, and without one the name does, letter by letter as it is typed. */}
+      <Block height={250} tone={toneFor(me.id)} role="group" pad={me.avatar ? 0 : '22px 74px 22px 22px'} className={`me-face${taking ? ' k-breathe' : ''}`}>
+        <h2 className="k-sr">{t('profile')}</h2>
+        {me.avatar ? <Person name={me.name} id={me.id} avatar={me.avatar} size={250} silent /> : <span aria-hidden="true"><Word valign="middle" lines={1}>{name.trim().split(/\s+/)[0] || '?'}</Word></span>}
       </Block>
       <Line height={72}>
         <Block pad="16px 14px" disabled={taking} onPress={() => void setPhoto('camera')}><Word align="middle" valign="middle">{t('camera')}</Word></Block>
         <Block pad="16px 14px" disabled={taking} onPress={() => void setPhoto('library')}><Word align="middle" valign="middle">{t('library')}</Word></Block>
+        {me.avatar ? <Block pad="16px 14px" disabled={taking} onPress={() => void setPhoto(null)}><Word align="middle" valign="middle">{t('noPhoto')}</Word></Block> : null}
       </Line>
       {(why || noAccess) && (
         <div role="alert" style={{ padding: '8px 16px' }}>

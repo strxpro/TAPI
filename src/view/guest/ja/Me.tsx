@@ -5,7 +5,7 @@ import { useFormat, useT } from '../../i18n/core';
 import { Block, Count, Line, Offline, Pair, Person, Problem, Stack, Text, TextButton, toneFor, Wait, Word } from '../../kit';
 import { gate, router, sheets, useAccess } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
-import { Room } from '../ustawienia/parts';
+import { lettering, Room } from '../ustawienia/parts';
 import { useKeepLocale } from '../ustawienia/locale';
 import { copy } from './copy';
 import { enterWorld } from './enter';
@@ -114,7 +114,8 @@ function Known({ me, session }: { me: MeData; session: Session }) {
         <TextButton label={`${me.name}. ${t('edit')}`} onPress={() => sheets.open('profile')}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <Person name={me.name} id={me.id} avatar={me.avatar} size={40} silent />
-            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '32vw' }}>{me.name.split(' ')[0]}</span>
+            {/* Big letters on a narrow phone: the face stays, the name would run into „Ustawienia”. */}
+            {window.innerWidth / lettering() < 300 ? null : <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '32vw' }}>{me.name.split(' ')[0]}</span>}
           </span>
         </TextButton>
       }
