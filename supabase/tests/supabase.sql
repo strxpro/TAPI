@@ -6,6 +6,7 @@ begin
   if to_regrole('anon') is null then create role anon nologin noinherit; end if;
   if to_regrole('authenticated') is null then create role authenticated nologin noinherit; end if;
   if to_regrole('service_role') is null then create role service_role nologin noinherit bypassrls; end if;
+  if not (select rolbypassrls from pg_roles where rolname = 'service_role') then alter role service_role bypassrls; end if;
 exception when duplicate_object or unique_violation then null; -- drugi test zakłada te same role w tej samej chwili
 end $$;
 

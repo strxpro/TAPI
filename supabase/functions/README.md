@@ -78,7 +78,7 @@ Jedyna wołana **tokenem osoby** (`authenticated`). W jednej transakcji sprawdza
 
 ### `edge_quota` — `{personId, what, max, hours}` → `{ok: boolean, retryAt: Iso | null}`
 
-Zlicza użycie płatnej usługi przez osobę w ruchomym oknie. `ok: false` nic nie dopisuje.
+Zlicza użycie płatnej usługi przez osobę. Okno zaczyna się od pierwszego użycia i trwa `hours` (najwyżej 168). `ok: false` nic nie dopisuje. Osoba zablokowana albo usunięta dostaje `ok: false` bez godziny.
 
 ### `edge_files_take` — `{limit}` → `{files: {bucket, path}[]}` · `edge_files_done` — `{files}` → `{ok: true}`
 
@@ -100,6 +100,8 @@ Funkcja szuka najpierw w zmiennych środowiska (Edge Functions → Secrets), pot
 | `ALLOWED_ORIGINS` | dodatkowe adresy stron, po przecinku, np. `http://localhost:4321` | nie |
 
 ## Sprawdzanie
+
+`npm run test:db -- zegar` sprawdza, że każda funkcja bazy wołana stąd istnieje, ma te argumenty i te prawa, oraz że `cron.sql` działa.
 
 ```
 npx deno@2 task check
