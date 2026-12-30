@@ -45,7 +45,7 @@ export default function Audit({ params: { targetId }, entryKey }: ScreenProps<'a
           {first.why ? <Text kind="body" lines={2}>{first.why}</Text> : null}
         </Block>
       ) : null}
-      <Field label={t('search')} value={typed} onChange={setTyped} type="search" enterKeyHint="search" autoComplete="off" spellCheck={false}
+      <Field label={t('search')} value={typed} onChange={setTyped} enterKeyHint="search" autoComplete="off" spellCheck={false}
         {...(typed && { end: <TextButton onPress={() => setTyped('')}>{t('clear')}</TextButton> })} />
       {targetId ? null : (
         <Chips<Kind> label={t('filter')} value={kind ? [kind] : []} onChange={(next) => setKind(next.at(-1) ?? null)} options={(['people', 'venues', 'city', 'flags'] as const).map((id) => ({ id, name: t(id) }))} />

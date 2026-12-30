@@ -67,7 +67,7 @@ export function Languages({ value, onChange, texts }: { value: Locale; onChange(
   const lacks = (['en', 'it'] as const).filter((locale) => texts.some((text) => text.pl.trim() && !text[locale].trim()));
   return (
     <>
-      <Choice<Locale> label={t('language')} value={value} onChange={onChange} height={64} letters="text" options={(['pl', 'en', 'it'] as const).map((id) => ({ id, name: t(id) }))} />
+      <Choice<Locale> label={t('language')} value={value} onChange={onChange} height={60} big={1.4} options={(['pl', 'en', 'it'] as const).map((id) => ({ id, name: t(id) }))} />
       {lacks.length ? <Text kind="small" style={{ padding: '4px 16px 8px' }}>{t('missing', { languages: lacks.map((one) => t(one === 'en' ? 'langEn' : 'langIt')).join(', ') })}</Text> : null}
     </>
   );

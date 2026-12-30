@@ -30,8 +30,9 @@ export default function People({ entryKey }: ScreenProps<'admin.people'>) {
 
   return (
     <Screen scroll scrollRef={box}>
-      <Block tone="number" grow={0} pad="10px 6px 12px">
-        <Field look="word" tone="number" label={t('who')} hint={t('whoHint')} value={typed} onChange={setTyped} type="search" enterKeyHint="search" autoComplete="off" autoCapitalize="off" spellCheck={false}
+      {/* A whole e-mail does not fit in poster letters, and it is what gets pasted here most. */}
+      <Block tone="number" height={140} pad="10px 6px 12px">
+        <Field look={typed.length > 11 ? 'text' : 'word'} tone="number" label={t('who')} hint={t('whoHint')} value={typed} onChange={setTyped} enterKeyHint="search" autoComplete="off" autoCapitalize="off" spellCheck={false}
           {...(typed && { end: <TextButton onPress={() => setTyped('')}>{t('clear')}</TextButton> })} />
       </Block>
       <Choice<Which> label={t('filter')} value={which} onChange={setWhich} height={64} big={1.3}

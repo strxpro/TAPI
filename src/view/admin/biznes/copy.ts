@@ -34,7 +34,7 @@ export const copy = defineCopy({
     seeTrials: 'See trials', until: 'until {date}', lastTap: 'Last tap: {when}', tapsMonth: { one: '{count} tap in 30 days', other: '{count} taps in 30 days' },
   },
   it: {
-    monthly: 'ogni mese', goalIs: 'obiettivo {money}', ofGoal: '{percent} dell’obiettivo', goalLabel: '{money} ogni mese, obiettivo {goal}. Cambia obiettivo', noGoal: 'Fissa un obiettivo',
+    monthly: 'al mese', goalIs: 'obiettivo {money}', ofGoal: 'obiettivo: {percent}', goalLabel: '{money} ogni mese, obiettivo {goal}. Cambia obiettivo', noGoal: 'Fissa un obiettivo',
     paying: 'pagano', trial: 'in prova', free: 'gratis', shares: 'Locali sulla mappa', shareLabel: '{name}: {count}. Vedi la lista',
     call: 'Chiama', noPhone: 'Il locale non ha dato un numero.', silent: { one: 'Silenzio da {count} giorno', other: 'Silenzio da {count} giorni' }, silentAlways: 'Ancora nessun tocco',
     moreQuiet: { one: 'E ancora {count}', other: 'E altri {count}' },

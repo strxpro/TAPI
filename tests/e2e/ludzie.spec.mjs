@@ -100,6 +100,7 @@ test('[W-05][W-06] ludzie: szukanie, pustka, brak sieci i powrót', { ...phone, 
   await expect(onScreen(h).locator('.k-item').first()).toBeVisible();
   const field = onScreen(h).getByLabel('Kto?');
   await field.fill('eulalia@example.com');
+  await expect(onScreen(h).locator('.k-item')).toHaveCount(0);
   await expect(onScreen(h).getByRole('button', { name: /^E/ })).toHaveCount(1);
   await h.tap(onScreen(h).getByRole('button', { name: /^E/ }));
   await expect.poll(() => h.page.evaluate(() => window.router.screen.name)).toBe('admin.person');
