@@ -71,7 +71,7 @@ export default function Menu({ entryKey }: ScreenProps<'biz.menu'>) {
       scrollRef={box}
       left={count ? t('dishes', { count }) : t('title')}
       onClose={back}
-      footer={leave.asking ? <LeaveAsk onDrop={leave.go} onSave={leave.stay} busy={false} /> : undefined}
+      footer={leave.asking ? <LeaveAsk onDrop={leave.go} onStay={leave.stay} /> : undefined}
     >
       {empty && naming === null ? (
         <>

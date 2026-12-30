@@ -72,7 +72,7 @@ export default function StoryNew({ entryKey }: ScreenProps<'biz.story-new'>) {
   const ready = Boolean(picked.photo || (text.trim() && !picked.preview)) && !spirit;
 
   return (
-    <Screen tone={toneFor(venueId)} left={t('story')} onClose={back} footer={leave.asking ? <LeaveAsk busy={false} onDrop={() => (storage.set(draft, null), leave.go())} onSave={leave.go} can /> : undefined}>
+    <Screen tone={toneFor(venueId)} left={t('story')} onClose={back} footer={leave.asking ? <LeaveAsk onDrop={() => (storage.set(draft, null), leave.go())} onStay={leave.stay} /> : undefined}>
       <div className="b-own">
       <div className="b-scene" data-plain={!picked.preview || undefined}>
         {picked.preview ? <img src={picked.preview} alt="" className={picked.busy ? 'b-sending' : undefined} /> : null}

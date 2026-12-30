@@ -89,14 +89,15 @@ export function useLeave(entryKey: string, dirty: boolean) {
     },
   };
 }
-export function LeaveAsk({ onDrop, onSave, busy, can = true }: { onDrop(): void; onSave(): void; busy: boolean; can?: boolean }) {
+/** With `onStay` where nothing can be saved half-done: then the second way is to go on with it. */
+export function LeaveAsk({ onDrop, onSave, onStay, busy = false }: { onDrop(): void; onSave?(): void; onStay?(): void; busy?: boolean }) {
   const t = useT(copy);
   return (
     <Stack height={172}>
-      <Block tone="active" grow={1.2} pad="14px 20px"><Word align="middle" valign="middle" heading={2}>{t('unsaved')}</Word></Block>
+      <Block tone="active" grow={1.2} pad="14px 20px"><Word align="middle" valign="middle" heading={2}>{t(onSave ? 'unsaved' : 'leave')}</Word></Block>
       <Line>
         <Block tone="no" onPress={onDrop} pad="14px 18px" disabled={busy}><Word align="middle" valign="middle">{t('drop')}</Word></Block>
-        <Block tone="yes" onPress={onSave} pad="14px 18px" disabled={busy || !can}><Word align="middle" valign="middle">{t('saveIt')}</Word></Block>
+        <Block tone="yes" onPress={() => (onSave ?? onStay)?.()} pad="14px 18px" disabled={busy}><Word align="middle" valign="middle">{t(onSave ? 'saveIt' : 'stay')}</Word></Block>
       </Line>
     </Stack>
   );

@@ -58,7 +58,7 @@ test('[B-MENU-03] „dziś nie ma” przesunięciem, a otwarte danie ze zmianą 
   await press(h, /^Flat white/);
   await expect(h.page.getByLabel('Nazwa', { exact: true })).toHaveValue('Cappuccino duże');
   await back(h);
-  await expect(h.page.getByText('Zapisać zmiany?')).toBeVisible();
+  await expect(h.page.getByText('Wyjść bez zapisu?')).toBeVisible();
   await press(h, 'Porzuć', 1000);
   expect(await guestSees(h)).toContain('Zorzyk');
   await h.close();

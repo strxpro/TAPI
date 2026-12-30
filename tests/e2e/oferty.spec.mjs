@@ -81,13 +81,17 @@ test('[B-OFERTY-03] wstrzymana znika gościom od razu, wznowiona wraca, usunięt
   await tab(h, 'Lokal');
   expect(await guestSees(h)).not.toContain('Przelew za darmo');
   await tab(h, 'Oferty');
-  await press(h, /^Przelew za darmo\. Wstrzymana/);
+  const mine = h.page.getByRole('button', { name: /^Przelew za darmo/ });
+  // The first touch opens it, the next one goes into it.
+  const grow = async () => {
+    if (!(await mine.getAttribute('aria-label')).endsWith('Zmień')) await press(h, /^Przelew za darmo/);
+  };
+  await grow();
   await press(h, 'Wznów');
   await tab(h, 'Lokal');
   expect(await guestSees(h)).toContain('Przelew za darmo');
   await tab(h, 'Oferty');
-  const mine = h.page.getByRole('button', { name: /^Przelew za darmo\. Działa/ });
-  if (!(await mine.getAttribute('aria-label')).endsWith('Zmień')) await press(h, /^Przelew za darmo/);
+  await grow();
   await press(h, /^Przelew za darmo/, 1100);
   const remove = h.page.getByRole('button', { name: /^Usunąć ofertę/ }).last();
   await remove.evaluate((element) => element.scrollIntoView({ block: 'center' }));

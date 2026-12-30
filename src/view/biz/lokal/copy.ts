@@ -3,7 +3,7 @@ import { defineCopy } from '../../i18n/core';
 export const copy = defineCopy({
   pl: {
     // shared by the screens of the venue
-    unsaved: 'Zapisać zmiany?', drop: 'Porzuć', saveIt: 'Zapisz', typeIt: 'Wpisz: {what}', failedPhoto: 'Zdjęcie nie doszło. Czeka tutaj, nic nie trzeba wybierać drugi raz.',
+    unsaved: 'Zapisać zmiany?', drop: 'Porzuć', leave: 'Wyjść bez zapisu?', stay: 'Zostaję', saveIt: 'Zapisz', typeIt: 'Wpisz: {what}', failedPhoto: 'Zdjęcie nie doszło. Czeka tutaj, nic nie trzeba wybierać drugi raz.',
     camera: 'Aparat', gallery: 'Galeria', sending: 'Wysyłam', photoWhy: 'Aparat włączy się tylko na czas zdjęcia. Z galerii zobaczymy tylko to, co wskażesz.',
     ownerOnly: 'Zmienia to właściciel lokalu.', oldData: 'Bez sieci. To ostatnie, co mamy.',
     // the venue
@@ -27,7 +27,7 @@ export const copy = defineCopy({
     noHours: 'Godziny nieznane', noHoursText: 'Dopóki nic tu nie ma, goście czytają „Godziny nieznane”.', firstHours: 'Ustaw 9–17',
   },
   en: {
-    unsaved: 'Save changes?', drop: 'Discard', saveIt: 'Save', typeIt: 'Type: {what}', failedPhoto: 'The photo did not get through. It is waiting here, no need to pick it again.',
+    unsaved: 'Save changes?', drop: 'Discard', leave: 'Leave without saving?', stay: 'Stay', saveIt: 'Save', typeIt: 'Type: {what}', failedPhoto: 'The photo did not get through. It is waiting here, no need to pick it again.',
     camera: 'Camera', gallery: 'Gallery', sending: 'Sending', photoWhy: 'The camera is on only while you take the photo. From the gallery we see only what you pick.',
     ownerOnly: 'Only the owner can change this.', oldData: 'No network. This is the last we have.',
     guestEyes: 'Preview', addPhoto: 'Add a photo', addHours: 'Add hours', addMenu: 'Add a menu', menu: 'Menu', addAbout: 'Add one sentence about your place',
@@ -47,7 +47,7 @@ export const copy = defineCopy({
     noHours: 'Hours unknown', noHoursText: 'While this is empty, guests read “Hours unknown”.', firstHours: 'Set 9–17',
   },
   it: {
-    unsaved: 'Salvare le modifiche?', drop: 'Scarta', saveIt: 'Salva', typeIt: 'Scrivi: {what}', failedPhoto: 'La foto non è arrivata. Aspetta qui, non serve sceglierla di nuovo.',
+    unsaved: 'Salvare le modifiche?', drop: 'Scarta', leave: 'Uscire senza salvare?', stay: 'Resto', saveIt: 'Salva', typeIt: 'Scrivi: {what}', failedPhoto: 'La foto non è arrivata. Aspetta qui, non serve sceglierla di nuovo.',
     camera: 'Fotocamera', gallery: 'Galleria', sending: 'Invio', photoWhy: 'La fotocamera resta accesa solo per lo scatto. Dalla galleria vediamo solo ciò che scegli.',
     ownerOnly: 'Lo cambia il titolare del locale.', oldData: 'Senza rete. È l’ultima versione che abbiamo.',
     guestEyes: 'Anteprima', addPhoto: 'Aggiungi foto', addHours: 'Aggiungi orari', addMenu: 'Aggiungi menù', menu: 'Menù', addAbout: 'Aggiungi una frase sul locale',
