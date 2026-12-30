@@ -1,6 +1,6 @@
 # TAPI — zasady dla każdego, kto tu pisze kod
 
-Najpierw przeczytaj: `docs/PRODUKT.md` (co budujemy i czego nie wolno), `docs/ARCHITEKTURA.md` (foldery, właściciele, kontrakt), `docs/DESIGN.md` (wygląd, ruch, czucie), jeśli już istnieje.
+Najpierw przeczytaj: `docs/PRODUKT.md` (co budujemy i czego nie wolno), `docs/ARCHITEKTURA.md` (foldery, właściciele, kontrakt), `docs/DESIGN.md` (wygląd, ruch, czucie).
 
 - Expo SDK 58. To jedyna wersja, którą otwiera Expo Go z App Store. API Expo zmienia się między wersjami: sprawdzaj typy w `node_modules/expo-*/build`, nie pamięć.
 - Widok jest w `src/view` (React 19 + TypeScript, bez `any`). Jeden plik wynikowy, żadnych skryptów, czcionek ani stylów z sieci.
@@ -11,4 +11,4 @@ Najpierw przeczytaj: `docs/PRODUKT.md` (co budujemy i czego nie wolno), `docs/AR
 - Telefon najpierw: 360–430 px, jedna ręka, cele dotyku ≥ 44 px, działa przy `prefers-reduced-motion`, w ciemnym i jasnym trybie, przy długich nazwach i przy pustych danych.
 - Zanim powiesz „gotowe”: uruchom, przeklikaj, obejrzyj zrzut własnymi oczami.
 - Kod i komentarze po angielsku, dokumenty i interfejs po polsku. Komentarz tylko tam, gdzie kod nie tłumaczy dlaczego.
-- Nie wpisuj do kodu, commitów ani dokumentów nazwy modelu AI.
+- Nie wpisuj do kodu ani dokumentów nazwy modelu AI. Podpis commita według instrukcji sesji.
