@@ -1,15 +1,35 @@
 /** The screens as layers. React says which ones exist, `stage` decides who is seen, touched and moved. */
 import { createElement, memo, Suspense, type ComponentType } from 'react';
 import { app } from '../feel/bridge';
+import { locale as currentLocale } from '../i18n/core';
 import { ErrorBoundary } from './ErrorBoundary';
 import { NotReady, Stuck, Waiting } from './Placeholder';
 import { screenOf, TABS, type Tab, type World } from './routes';
 import type { Entry, Nav, Rect, Snapshot } from './router';
 import { router, worlds } from './app';
 import { navStands } from './bar';
+import { tabWord } from './Nav';
 import { Stage } from './stage';
 
-export const stage = new Stage(router, (nav) => navStands(nav, worlds.starting()));
+/** A neighbour that a finger pulls in before it was ever opened: its name and the shape of a list, made by hand because React is not asked during a pull. */
+function peek(tab: Tab): HTMLElement {
+  const box = document.createElement('div');
+  box.className = 'peek';
+  box.ariaHidden = 'true';
+  const name = document.createElement('h2');
+  name.textContent = tabWord(currentLocale(), tab);
+  box.append(name);
+  for (let i = 0; i < 5; i++) {
+    const row = document.createElement('div');
+    row.className = 'peek-row';
+    row.style.opacity = String(1 - i * 0.17);
+    row.innerHTML = '<i></i><span><b></b><small></small></span>';
+    box.append(row);
+  }
+  return box;
+}
+
+export const stage = new Stage(router, (nav) => navStands(nav, worlds.starting()), peek);
 
 /** Screens kept alive under the top one, in each tab. Deeper ones are built again when they come back. */
 const KEEP = 3;

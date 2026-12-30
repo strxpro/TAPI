@@ -8,42 +8,58 @@
 .layer[data-away] { visibility: hidden; content-visibility: hidden; }
 .layer-body { height: 100%; transform-origin: 0 0; }
 .ghosts { position: absolute; inset: 0; pointer-events: none; }
-.flood { position: absolute; inset: 0; z-index: 8; overflow: hidden; pointer-events: none; }
-.flood-disc { position: absolute; border-radius: 50%; will-change: transform; transform: scale(0); background: var(--f); }
-.flood-disc[data-world] { background: var(--ground); }
+/* Another world: its paper covers the old one for a moment, the sign of the new one stands on it. */
+.flood { position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: var(--paper); color: var(--ink); opacity: 0; }
+.flood b { font: 500 1.625rem/1.15 var(--font-head); letter-spacing: -0.02em; animation: flood-word 480ms var(--ease) 60ms both; }
+.flood-sign { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 22px; background: var(--acc); color: var(--onacc); animation: flood-sign 520ms cubic-bezier(0.24, 1.3, 0.4, 1) both; }
+@keyframes flood-sign { from { transform: scale(0.72); } }
+@keyframes flood-word { from { opacity: 0; transform: translateY(10px); } }
+
+/* The corner that belongs to the face. A screen with a way out of its own has no face, so its title may be wider. */
+.layer { --avatar-room: 0px; }
+.layer[data-face] { --avatar-room: 64px; }
+
+/* A tab that was never opened, seen while a finger pulls it in: its sign, its name, the shape of a list. */
+.layer[data-swiped] { background: var(--paper); box-shadow: 0 0 60px -20px rgb(22 24 28 / 0.35); }
+.peek { position: absolute; inset: 0; z-index: 2; padding: calc(var(--safe-top, 0px) + var(--mark-row, 0px) + 24px) var(--edge) 0; background: var(--paper); box-shadow: 0 0 60px -20px rgb(22 24 28 / 0.35); overflow: hidden; pointer-events: none; }
+.peek h2 { font: 500 var(--t-title)/1.05 var(--font-head); letter-spacing: -0.03em; margin-bottom: 22px; }
+.peek-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; padding: 11px; border-radius: 16px; background: var(--surf); border: 1px solid var(--hair); }
+.peek-row > i { flex: none; width: 58px; height: 58px; border-radius: 12px; background: var(--soft); }
+.peek-row > span { flex: 1; }
+.peek-row b, .peek-row small { display: block; border-radius: 6px; background: var(--soft); }
+.peek-row b { height: 10px; width: 62%; }
+.peek-row small { height: 8px; width: 40%; margin-top: 8px; }
 
 /* Without a network everything stands one row lower and the sentence has that row: it covers no word and no button. */
 .frame[data-offline] { --strip-row: 2.125rem; --phone-top: var(--safe-top, 0px); }
 .frame[data-offline] .layer { --safe-top: calc(var(--phone-top) + var(--strip-row)); }
 .strip {
-  position: absolute; z-index: 7; left: 50%; top: calc(var(--safe-top, 0px) + 2px); transform: translateX(-50%);
-  max-width: calc(100% - 16px); height: calc(var(--strip-row) - 4px); padding: 0 14px; border-radius: 15px; display: grid; place-items: center;
-  font-size: 0.875rem; line-height: 1; font-weight: 750; font-stretch: 76%; white-space: nowrap;
-  animation: strip var(--fade) var(--ease) both;
+  position: absolute; z-index: 7; left: 50%; top: calc(var(--safe-top, 0px) + 3px); transform: translateX(-50%); display: flex; align-items: center; gap: 7px;
+  max-width: calc(100% - 24px); height: calc(var(--strip-row) - 6px); padding: 0 13px; border-radius: 999px; background: var(--ink); color: var(--paper);
+  font-size: var(--t-small); line-height: 1; font-weight: 600; white-space: nowrap; animation: strip var(--fade) var(--ease) both;
 }
 @keyframes strip { from { opacity: 0; } }
 
-/* In the demo every tab starts one narrow row lower and the mark stands in that row, over nothing. 44 px to touch. */
-.frame[data-demo] { --mark-row: 1.625rem; --phone-top: var(--safe-top, 0px); }
+/* In the demo every tab starts a little lower, and the mark stands in that strip, over nothing. 44 px to touch. */
+.frame[data-demo] { --mark-row: 0.875rem; --phone-top: var(--safe-top, 0px); }
 .frame[data-demo] .layer:not(.deep) { --safe-top: calc(var(--phone-top) + var(--mark-row)); }
-.demo-mark { position: absolute; z-index: 4; top: calc(var(--safe-top, 0px) + var(--mark-row) / 2 - 22px); left: 50%; min-width: 76px; height: 44px; transform: translateX(-50%); display: grid; place-items: center; transition: opacity var(--fade); }
-.demo-mark span { padding: 0 11px; height: calc(var(--mark-row) - 4px); border-radius: 12px; display: grid; place-items: center; font-size: 0.8125rem; line-height: 1; font-weight: 750; font-stretch: 78%; }
+.frame[data-demo][data-offline] .layer:not(.deep) { --safe-top: calc(var(--phone-top) + var(--mark-row) + var(--strip-row, 0px)); }
+.demo-mark { position: absolute; z-index: 4; top: calc(var(--safe-top, 0px) - 10px); left: 50%; min-width: 76px; height: 44px; transform: translateX(-50%); display: grid; place-items: center; transition: opacity var(--fade); }
+.demo-mark span { display: flex; align-items: center; gap: 6px; height: 20px; padding: 0 9px; border-radius: 999px; background: var(--soft); color: var(--acct); font-size: 0.6875rem; line-height: 1; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
 .demo-mark[hidden] { display: grid; opacity: 0; visibility: hidden; }
-.demo { display: flex; flex-direction: column; gap: var(--gap); }
-.demo-big { border-radius: 38px; padding: 22px 74px 24px 22px; }
-.demo-big h2 { font-size: 3.5rem; line-height: 0.95; font-weight: 850; font-stretch: 62%; }
-.demo-big p { margin-top: 12px; margin-right: -50px; font-size: var(--t-small); line-height: 1.35; }
-.demo button { min-height: 64px; border-radius: var(--r-button); padding: 8px 22px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: var(--t-sub); font-weight: 750; font-stretch: 78%; transition: transform var(--press) var(--ease); }
-.demo .demo-door { min-height: 96px; font-size: 3rem; line-height: 1; font-weight: 850; font-stretch: 62%; }
-.demo .demo-door small { font-stretch: 78%; }
-.demo button:active { transform: scale(0.97); }
-.demo button small { font-size: 1rem; font-weight: 650; flex: none; }
-.demo button:disabled { opacity: 0.6; }
-.demo [role='alert'] { padding: 6px 22px; font-size: var(--t-small); }
-
-.intro { position: absolute; inset: 0; z-index: 9; overflow: hidden; }
-.intro-ground { position: absolute; inset: 0; background: var(--ground); }
-.intro-block { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; will-change: transform; }
-.intro-block svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.intro-dot { position: absolute; left: 0; top: 0; width: 96px; height: 96px; border-radius: 50%; will-change: transform; }
-.frame[data-opening] .nav .dot { visibility: hidden; }
+.demo { display: flex; flex-direction: column; gap: 10px; }
+.demo-door { display: flex; align-items: center; gap: 13px; min-height: 72px; padding: 12px 14px; border-radius: var(--r-card); background: var(--surf); border: 1px solid var(--hair); box-shadow: var(--lift); font-size: var(--t-row); font-weight: 600; letter-spacing: -0.01em; color: var(--ink); transition: transform 350ms var(--ease); }
+.demo-door:active, .demo-person:active { transform: scale(0.97); transition-duration: var(--press); }
+.demo-door > i { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--acc); color: var(--onacc); }
+.demo-door > span, .demo-person > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; overflow-wrap: anywhere; }
+.demo small { font-size: var(--t-small); line-height: 1.35; font-weight: 500; color: var(--sub); letter-spacing: 0; }
+.demo-door > svg { flex: none; color: var(--sub); }
+.demo h3 { margin: 12px 2px 0; font-size: var(--t-eyebrow); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--sub); }
+.demo-people { border-radius: var(--r-card); background: var(--surf); border: 1px solid var(--hair); overflow: hidden; }
+.demo-person { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 8px 14px; font-size: var(--t-body); font-weight: 600; transition: transform 350ms var(--ease); }
+.demo-person + .demo-person { border-top: 1px solid var(--hair); }
+.demo-person > i { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--soft); color: var(--acct); font-style: normal; font-weight: 700; font-size: var(--t-small); }
+.demo-person > svg { color: var(--acct); }
+.demo button:disabled:not([data-mine]) { opacity: 0.55; }
+.demo > [role='alert'] { font-size: var(--t-small); }
+@media (prefers-reduced-motion: reduce) { .flood *, .strip { animation: none; } }

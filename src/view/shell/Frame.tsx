@@ -19,6 +19,7 @@ import { isTab, preload, preloadRest, TABS, type Tab } from './routes';
 import { screenOn } from './router';
 import { SheetRoom } from './SheetRoom';
 import { Layer, layersOf, stage } from './Transitions';
+import { Welcome } from './Welcome';
 import './frame.css';
 
 /** A finger on a venue: its card is on the way before the finger is lifted. */
@@ -33,6 +34,8 @@ export interface FrameProps {
   demo: boolean;
   /** Things that wait for the admin. */
   queue?: number;
+  /** The very first start on this phone: the door comes before the city. */
+  welcome?: boolean;
 }
 
 /** Light letters of the clock over a dark top, dark ones over a light top. Read once, when nothing moves. */
@@ -49,7 +52,7 @@ function tintClock(): void {
   app.chrome({ statusBar: (r * 299 + g * 587 + b * 114) / 1000 < 128 ? 'light' : 'dark', background: groundNow() });
 }
 
-export function Frame({ session, online, demo, queue = 0 }: FrameProps) {
+export function Frame({ session, online, demo, queue = 0, welcome = false }: FrameProps) {
   useSessionInShell(session);
   const snapshot = useNav();
   const { nav, transition } = snapshot;
@@ -141,20 +144,23 @@ export function Frame({ session, online, demo, queue = 0 }: FrameProps) {
 
   const sheets = transition?.motion.kind === 'sheet' || transition?.direction === 'forward' ? unique([...transition.before.sheets, ...nav.sheets, ...transition.after.sheets]) : nav.sheets;
   const stands = navStands(nav, starting);
+  const [door, setDoor] = useState(welcome);
+  const closeDoor = useCallback(() => setDoor(false), []);
   const badges = useMemo(() => ({ 'guest.me': unread, 'admin.queue': queue }) satisfies Partial<Record<Tab, number>>, [unread, queue]);
   return (
     <div ref={frame} className="frame" data-frame={world} data-demo={demo || undefined} data-offline={(!online && !demo) || undefined} data-opening={opening || undefined}>
-      <main className="layers" onPointerDownCapture={warm}>
+      <main className="layers" inert={door} onPointerDownCapture={warm}>
         {layers.map((entry) => (
           <Layer key={entry.key} entry={entry} deep={!isTab(entry.name)} face={hasAvatar(entry.key)} active={entry.key === top && !nav.sheets.length} />
         ))}
       </main>
       <Nav world={world} tab={shown.nav.tabs[world]} badges={badges} frameRef={stage.nav} />
       <Avatar session={session} world={world} frameRef={stage.avatar} stands={stands && hasAvatar(top)} />
-      {demo && <DemoBadge shown={stands && !transition} screen={top} />}
+      {door && <Welcome session={session} onEnd={closeDoor} />}
+      {demo && !door && <DemoBadge shown={stands && !transition} screen={top} />}
       {/* The demo needs no network. */}
       {!online && !demo && (
-        <p className="strip" role="status" data-tone="open">
+        <p className="strip" role="status">
           {words.state.offlineOld}
         </p>
       )}

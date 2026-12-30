@@ -162,7 +162,8 @@ export async function open(options = {}) {
   } = options;
   if (!existsSync(view)) throw new Error(`Nie ma ${view}. Złóż widok: npm run view`);
   const html = readFileSync(view, 'utf8');
-  const memory = Object.fromEntries(Object.entries(storage).map(([k, v]) => [k, typeof v === 'string' ? v : JSON.stringify(v)]));
+  // The door of the very first start is behind this person. A test of the door asks for `storage: { 'shell.welcome': null }`.
+  const memory = Object.fromEntries(Object.entries({ 'shell.welcome': '1', ...storage }).filter(([, v]) => v !== null).map(([k, v]) => [k, typeof v === 'string' ? v : JSON.stringify(v)]));
   const fake = phone({ locale, theme, location, safeArea, storage: memory, boot });
 
   const context = await (await sharedBrowser()).newContext({
@@ -209,7 +210,7 @@ export async function open(options = {}) {
     if (sessionStorage.getItem('__harness')) return;
     sessionStorage.setItem('__harness', '1');
     for (const [key, value] of entries) localStorage.setItem(key, value);
-  }, Object.entries(memory));
+  }, Object.entries(memory).filter(([key]) => native === false || key !== 'shell.welcome'));
 
   // The wire format: { type:'tapi/call', id?, method, params } out, __tapiReply / __tapiEmit back.
   // A message without an id expects no answer.

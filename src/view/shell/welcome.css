@@ -1,0 +1,47 @@
+.hello {
+  position: absolute; inset: 0; z-index: 4; overflow-y: auto; scrollbar-width: none; outline: 0; background: var(--paper); color: var(--ink);
+  display: flex; flex-direction: column; padding: calc(var(--safe-top, 0px) + 40px) 26px calc(var(--safe-bottom, 0px) + 20px);
+}
+.hello::-webkit-scrollbar { display: none; }
+.hello[data-leaving] { opacity: 0; transform: scale(1.02); transition: opacity 300ms ease, transform 300ms var(--ease); pointer-events: none; }
+.hello-top { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px 0 28px; text-align: center; }
+.hello-top .logo-motto { margin-top: 15px; animation: hello-fade 700ms ease 500ms both; }
+.hello-top h1 { margin-top: 14px; max-width: 270px; font: 400 1.5rem/1.25 var(--font-head); letter-spacing: -0.02em; text-wrap: balance; animation: hello-rise 600ms var(--ease) 160ms both; }
+.hello-ways { flex: none; display: flex; flex-direction: column; gap: 9px; animation: hello-rise 650ms var(--ease) 240ms both; }
+.hello-way, .hello-skip { border-radius: 14px; border: 1px solid var(--hair); font-size: var(--t-body); font-weight: 500; transition: transform 350ms var(--ease); }
+.hello-way { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 18px; background: var(--surf); box-shadow: 0 10px 24px -20px rgb(22 24 28 / 0.9); }
+.hello-way > span { flex: 1; }
+.hello-way > svg:last-child { color: var(--sub); }
+.hello-skip { min-height: 52px; padding: 8px 18px; text-align: center; }
+.hello-way:active, .hello-skip:active { transform: scale(0.97); transition-duration: var(--press); }
+.hello-skip:active { background: var(--soft); }
+.hello-or { display: flex; align-items: center; gap: 12px; margin: 6px 0 2px; font-size: 0.6875rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--sub); }
+.hello-or::before, .hello-or::after { content: ''; flex: 1; height: 1px; background: var(--hair); }
+.hello-biz { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 8px; margin-top: 10px; padding-top: 6px; border-top: 1px solid var(--hair); font-size: var(--t-small); color: var(--sub); }
+.hello-biz button { min-height: 44px; font-weight: 600; color: var(--acct); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.hello :focus-visible, .tour :focus-visible { outline: 2px solid var(--acct); outline-offset: 2px; }
+@keyframes hello-rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes hello-fade { from { opacity: 0; } }
+
+.tour { position: absolute; inset: 0; z-index: 7; animation: hello-fade 280ms ease both; }
+.tour[data-leaving] { opacity: 0; transition: opacity 200ms ease; pointer-events: none; }
+/* The same box as the tabs of the bar, one fifth of it lit. */
+.tour-light { position: absolute; inset: 0; overflow: hidden; }
+.tour-light > i { position: absolute; left: 18px; width: calc((100% - 36px) / 5); bottom: max(12px, calc(var(--safe-bottom, 0px) - 10px)); height: var(--nav); transition: transform 550ms var(--ease); }
+.tour-light b { position: absolute; left: 50%; width: 68px; margin-left: -34px; top: -3px; bottom: -3px; border-radius: 999px; border: 1.5px solid rgb(255 255 255 / 0.5); box-shadow: 0 0 0 200vmax rgb(14 16 20 / 0.8); }
+.tour-card {
+  position: absolute; left: 18px; right: 18px; bottom: calc(max(12px, var(--safe-bottom, 0px) - 10px) + var(--nav) + 18px); padding: 18px; border-radius: 22px;
+  background: var(--paper); color: var(--ink); box-shadow: 0 24px 50px -26px rgb(0 0 0 / 0.9); animation: tour-in 500ms var(--ease) both;
+}
+@keyframes tour-in { 0% { opacity: 0; transform: translateY(26px) scale(0.9); } 62% { opacity: 1; transform: scale(1.012); } }
+.tour-dots { display: flex; gap: 7px; }
+.tour-dots i { flex: 1; height: 3px; border-radius: 3px; background: var(--hair); transition: background 500ms ease; }
+.tour-dots i[data-on] { background: var(--acct); }
+.tour-words { animation: hello-rise 420ms var(--ease) both; }
+.tour h2 { margin-top: 14px; font: 500 1.625rem/1.12 var(--font-head); letter-spacing: -0.025em; }
+.tour p { min-height: 2.9em; margin-top: 7px; color: var(--sub); text-wrap: pretty; }
+.tour-ways { display: flex; gap: 9px; margin-top: 16px; }
+.tour-ways button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-radius: 14px; border: 1px solid var(--hair); font-size: var(--t-body); font-weight: 500; color: var(--sub); transition: transform 350ms var(--ease); }
+.tour-ways .tour-next { flex: 1.6; border: 0; background: var(--acc); color: var(--onacc); font-weight: 600; }
+.tour-ways button:active { transform: scale(0.96); transition-duration: var(--press); }
+@media (prefers-reduced-motion: reduce) { .hello *, .tour, .tour * { animation-name: hello-fade; transition: none; } .hello[data-leaving] { transform: none; } }

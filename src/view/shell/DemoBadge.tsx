@@ -5,6 +5,8 @@ import { feel } from '../feel/feel';
 import { app } from '../feel/bridge';
 import { defineCopy, useLocale, useT } from '../i18n/core';
 import { glossary } from '../i18n/glossary';
+import { Button, Icon, SheetHead } from '../kit';
+import { look } from '../theme';
 import { demoPeople, pointOf, openDoor, sheets, useNav, worlds } from './app';
 import { defineFeature, type World } from './routes';
 import type { Point } from './router';
@@ -15,19 +17,19 @@ const copy = defineCopy({
   pl: {
     title: 'To jest pokaz',
     text: 'Lokale, ludzie i oferty są przykładowe. Zapisują się tylko w tym telefonie. Zajrzyj, gdzie chcesz.',
-    owner: 'Właściciel', guest: 'Gość', now: 'to Ty', busy: 'Chwila', live: 'Przejdź do prawdziwej aplikacji', city: 'Miasto', venue: 'Firma', panel: 'Admin', here: 'tu jesteś',
+    owner: 'Właściciel', guest: 'Gość', now: 'to Ty', busy: 'Chwila', live: 'Przejdź do prawdziwej aplikacji', city: 'Miasto', cityText: 'Tak widzi TAPI gość', venue: 'Firma', venueText: 'Pulpit właściciela lokalu', panel: 'Admin', panelText: 'Zgłoszenia, lokale i treści', here: 'Tu jesteś', people: 'Kim jesteś',
     failed: 'Nie udało się. Spróbuj jeszcze raz.',
   },
   en: {
     title: 'This is a demo',
     text: 'The venues, people and offers are samples, saved on this phone only. Look anywhere you like.',
-    owner: 'Owner', guest: 'Guest', now: 'you', busy: 'One moment', live: 'Go to the real app', city: 'City', venue: 'Venue', panel: 'Admin', here: 'you are here',
+    owner: 'Owner', guest: 'Guest', now: 'you', busy: 'One moment', live: 'Go to the real app', city: 'City', cityText: 'What a guest sees', venue: 'Business', venueText: 'The desk of a venue owner', panel: 'Admin', panelText: 'Requests, venues and content', here: 'You are here', people: 'Who you are',
     failed: 'That did not work. Try again.',
   },
   it: {
     title: 'Questa è una demo',
     text: 'Locali, persone e offerte sono esempi, salvati solo su questo telefono. Guarda dove vuoi.',
-    owner: 'Titolare', guest: 'Ospite', now: 'sei tu', busy: 'Un attimo', live: 'Passa all’app vera', city: 'Città', venue: 'Locale', panel: 'Admin', here: 'sei qui',
+    owner: 'Titolare', guest: 'Ospite', now: 'sei tu', busy: 'Un attimo', live: 'Passa all’app vera', city: 'Città', cityText: 'Quello che vede l’ospite', venue: 'Azienda', venueText: 'Il pannello del titolare', panel: 'Admin', panelText: 'Richieste, locali e contenuti', here: 'Sei qui', people: 'Chi sei',
     failed: 'Non è andata. Riprova.',
   },
 });
@@ -52,12 +54,12 @@ export function DemoBadge({ shown, screen }: { shown: boolean; screen: string })
   const word = glossary[useLocale()].state.demo;
   return (
     <button type="button" className="demo-mark" hidden={!shown || taken} onClick={() => (feel('dotyk'), void sheets.open('demo'))}>
-      <span data-tone="nav">{word}</span>
+      <span>{word}</span>
     </button>
   );
 }
 
-const DOORS = [['guest', 'city', 'pink'], ['biz', 'venue', 'biz'], ['admin', 'panel', 'admin']] as const;
+const DOORS = [['guest', 'city', 'cityText', 'pin'], ['biz', 'venue', 'venueText', 'shop'], ['admin', 'panel', 'panelText', 'eye']] as const;
 
 function Demo({ close }: SheetProps<'demo'>) {
   const t = useT(copy);
@@ -94,31 +96,30 @@ function Demo({ close }: SheetProps<'demo'>) {
     });
   return (
     <div className="demo">
-      <div className="demo-big" data-tone="amber">
-        <h2>{t('title')}</h2>
-        <p>{t('text')}</p>
-      </div>
+      <SheetHead title={t('title')} sub={t('text')} />
       {failed && <p role="alert">{t('failed')}</p>}
-      {DOORS.map(([to, word, tone]) => (
-        <button key={to} type="button" className="demo-door" data-tone={tone} disabled={busy !== null} onClick={(event) => void visit(to, pointOf(event))}>
-          {t(word)}
-          <small>{busy === to ? t('busy') : to === world ? t('here') : ''}</small>
+      {DOORS.map(([to, word, text, icon]) => (
+        <button key={to} type="button" className="demo-door" disabled={busy !== null} onClick={(event) => void visit(to, pointOf(event))}>
+          <i data-world={to} data-theme={look()}><Icon name={icon} size={21} /></i>
+          <span>{t(word)}<small>{busy === to ? t('busy') : to === world ? t('here') : t(text)}</small></span>
+          <Icon name="next" size={15} weight={2.2} />
         </button>
       ))}
-      {people?.list().map((person) => {
-        const mine = person.email === me?.email;
-        return (
-          <button key={person.email} type="button" data-tone={mine ? 'active' : 'block'} disabled={busy !== null || mine} onClick={() => void become(person)}>
-            {person.name || t(person.role)}
-            <small>{busy === person.email ? t('busy') : mine ? t('now') : person.name ? t(person.role) : ''}</small>
-          </button>
-        );
-      })}
-      {engineInfo().canGoLive && (
-        <button type="button" data-tone="block" onClick={() => void switchEngine('live').catch(() => app.restart())}>
-          {t('live')}
-        </button>
-      )}
+      <h3>{t('people')}</h3>
+      <div className="demo-people">
+        {people?.list().map((person) => {
+          const mine = person.email === me?.email;
+          const name = person.name || t(person.role);
+          return (
+            <button key={person.email} type="button" className="demo-person" data-mine={mine || undefined} disabled={busy !== null || mine} onClick={() => void become(person)}>
+              <i aria-hidden="true">{name.charAt(0)}</i>
+              <span>{name}<small>{busy === person.email ? t('busy') : mine ? t('now') : person.name ? t(person.role) : ''}</small></span>
+              {mine && <Icon name="check" size={16} weight={2.4} />}
+            </button>
+          );
+        })}
+      </div>
+      {engineInfo().canGoLive && <Button tone="block" onPress={() => void switchEngine('live').catch(() => app.restart())}>{t('live')}</Button>}
     </div>
   );
 }

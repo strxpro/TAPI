@@ -1,6 +1,8 @@
 /** What stands in place of a screen: while it loads, when it broke, and when it has not been built yet. */
 import { useEffect, useState } from 'react';
 import { defineCopy, useT } from '../i18n/core';
+import { Button } from '../kit/Button';
+import { Doodle } from '../kit/Drawing';
 import type { BrokenProps } from './ErrorBoundary';
 import './placeholder.css';
 
@@ -27,15 +29,12 @@ export function NotReady({ name, onBack }: { name?: string; onBack?: () => void 
   const t = useT(copy);
   return (
     <div className="stand-in" data-route={name}>
-      <div className="stand-in-big" data-tone="block">
+      <div className="stand-in-big">
+        <Doodle />
         <h2>{t('soonTitle')}</h2>
         <p>{t('soonText')}</p>
       </div>
-      {onBack && (
-        <button type="button" data-tone="active" onClick={onBack}>
-          {t('back')}
-        </button>
-      )}
+      {onBack && <Button onPress={onBack}>{t('back')}</Button>}
     </div>
   );
 }
@@ -44,23 +43,20 @@ export function Stuck({ retry, back, restart }: BrokenProps) {
   const t = useT(copy);
   return (
     <div className="stand-in" role="alert">
-      <div className="stand-in-big" data-tone="amber">
+      <div className="stand-in-big">
+        <Doodle />
         <h2>{t('brokenTitle')}</h2>
         <p>{t('brokenText')}</p>
       </div>
-      <button type="button" data-tone="active" onClick={restart ?? retry}>
-        {t(restart ? 'restart' : 'retry')}
-      </button>
-      {back && (
-        <button type="button" data-tone="block" onClick={back}>
-          {t('back')}
-        </button>
-      )}
+      <Button onPress={restart ?? retry}>{t(restart ? 'restart' : 'retry')}</Button>
+      {back && <Button tone="block" onPress={back}>{t('back')}</Button>}
     </div>
   );
 }
 
-/** Empty blocks, and only when the wait is long enough to be noticed. */
+const Row = ({ at }: { at: number }) => <div className="peek-row" style={{ opacity: 1 - at * 0.17, animationDelay: `${at * 70}ms` }}><i /><span><b /><small /></span></div>;
+
+/** The shape of a list, and only when the wait is long enough to be noticed. */
 export function Waiting({ rows = 4 }: { rows?: number }) {
   const t = useT(copy);
   const [late, setLate] = useState(false);
@@ -70,7 +66,8 @@ export function Waiting({ rows = 4 }: { rows?: number }) {
   }, []);
   return (
     <div className="stand-in" role="status" aria-label={t('loading')}>
-      {late && Array.from({ length: rows }, (_, i) => <div key={i} className="stand-in-wait" data-tone="tint" style={{ flexGrow: i ? 1 : 2.4, animationDelay: `${i * 90}ms` }} />)}
+      {late && <div className="stand-in-title" />}
+      {late && Array.from({ length: rows }, (_, i) => <Row key={i} at={i} />)}
     </div>
   );
 }

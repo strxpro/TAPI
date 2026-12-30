@@ -8,6 +8,7 @@ import { startShell, useNav } from './shell/app';
 import { Boot } from './shell/Boot';
 import { shellFeature } from './shell/DemoBadge';
 import { dress, Frame, linkFailed } from './shell/Frame';
+import { welcomeWaits } from './shell/Welcome';
 
 const INTRO_KEY = 'tapi.intro';
 
@@ -24,12 +25,15 @@ function firstStart(): boolean {
   return window.location.hash.length < 3;
 }
 
+const first = firstStart();
+const welcome = welcomeWaits(first);
+
 function App() {
   const session = useSession();
   const admin = useNav().nav.world === 'admin' && Boolean(session?.me?.isAdmin);
   const queue = useQuery('admin.queue.list', {}, { enabled: admin }).data;
   const waiting = queue ? Object.values(queue.counts).reduce((sum, count) => sum + count, 0) : 0;
-  return <Frame session={session} online={useOnline()} demo={engineInfo().mode === 'demo'} queue={waiting} />;
+  return <Frame session={session} online={useOnline()} demo={engineInfo().mode === 'demo'} queue={waiting} welcome={welcome} />;
 }
 
 async function load() {
@@ -41,4 +45,4 @@ async function load() {
 const root = document.getElementById('root');
 if (!root) throw new Error('#root is missing');
 dress();
-createRoot(root).render(<Boot intro={firstStart()} load={load} />);
+createRoot(root).render(<Boot intro={first} load={load} />);
