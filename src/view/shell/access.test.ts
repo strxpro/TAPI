@@ -256,7 +256,7 @@ describe('deep links', () => {
   test('every kind of notification has a place', async () => {
     const all: AppLink[] = [
       { to: 'venue', venueId: 'v' }, { to: 'event', eventId: 'e' }, { to: 'city' }, { to: 'points' }, { to: 'coupons' }, { to: 'claim', claimId: 'c' },
-      { to: 'booking', bookingId: 'b' }, { to: 'inbox' }, { to: 'room', roomId: 'r' }, { to: 'friends' },
+      { to: 'booking', bookingId: 'b' }, { to: 'inbox' }, { to: 'room', roomId: 'r' }, { to: 'talk', talkId: 't' }, { to: 'friends' },
       { to: 'biz_bookings', venueId: 'v', date: '2027-01-05', bookingId: 'b' }, { to: 'biz_today', venueId: 'v' }, { to: 'biz_reviews', venueId: 'v' },
       { to: 'biz_team', venueId: 'v' }, { to: 'biz_plan', venueId: 'v' }, { to: 'biz_stands', venueId: 'v' }, { to: 'biz_results', venueId: 'v' }, { to: 'biz_settings', venueId: 'v' },
       { to: 'biz_venue', venueId: 'v' }, { to: 'admin_queue' },

@@ -25,7 +25,14 @@ import type {
   PlanId,
   PlanLimits,
   QueueKind,
+  ReactionKey,
   ReportReason,
+  StickerKey,
+  TalkEffect,
+  TalkKind,
+  TalkPollTopic,
+  TalkSign,
+  TalkTheme,
   VenueKind,
 } from '../api/contract';
 
@@ -211,6 +218,60 @@ export const ROOM = {
   keepDays: 30,
 } as const;
 
+/**
+ * Conversations: `talks.*` in the contract. An evening keeps the numbers of `ROOM` for people, rooms and sealed photos.
+ * `friends` off closes pairs, `rooms` off closes crews and evenings, `room_photos` off refuses new photos and recordings.
+ */
+export const TALK = {
+  crewMembers: 30,
+  /** Crews one person can be in. Above: `limit: talks`. */
+  crewsPerPerson: 20,
+  /** Conversations one person can pin to the top. Above: `limit: talks`. */
+  pinnedPerPerson: 5,
+  /** Per person in one conversation, all kinds together. */
+  messagesPerMinute: 30,
+  /** Per person, in all conversations together. Above: `limit: photos`, for recordings `limit: messages`. */
+  photosPerDay: 60,
+  voicesPerDay: 100,
+  /** What `talks.sync` gives without `since`. */
+  page: 30,
+  /** More changes than this and `talks.sync` starts anew. */
+  syncMax: 100,
+  /** How long `doing` is believed after the call that said it. A call comes every 2 s. */
+  doingSeconds: 6,
+  editMin: 15,
+  mentions: 10,
+  voiceSeconds: 60,
+  /** A minute of AAC at 64 kb/s is half a megabyte. */
+  voiceBytes: 1_500_000,
+  waveBars: 48,
+  pollOptions: [2, 8],
+  drawEntries: [2, 12],
+  /** `arriveAt` is at most this far ahead. */
+  etaMaxMin: 180,
+  hereAfterTapMin: 180,
+  /** The point on the map is erased after this, the message stays. */
+  hereKeepHours: 24,
+  stickerVenues: 100,
+  /** „Do rana” ends at this hour (Europe/Warsaw). */
+  morning: '08:00',
+  /** Until the person sets their own. During it messages arrive without a sound. */
+  night: { on: true, from: '23:00', to: '08:00' },
+  /** Messages, photos and recordings of pairs and crews are deleted after this. The screen says so. Evenings: `ROOM.keepDays`. */
+  keepDays: 365,
+  /** The colour a new conversation starts with. */
+  firstTheme: { pair: 'mint', crew: 'peach', evening: 'lilac' } satisfies Record<TalkKind, TalkTheme>,
+} as const;
+
+/** Only the phone needs these: how often an open conversation asks. The usual pace is `pollMs` of `talks.sync`. */
+export const TALK_PACE = {
+  /** Nothing happened for this long: ask less often until something does. */
+  calmAfterMs: 120_000,
+  calmMs: 5_000,
+  /** Messages of one person closer than this make one block. */
+  togetherMs: 300_000,
+} as const;
+
 /* ═══════════════════════════════════════════════════════════════════ limits ═══ */
 
 export const LIMITS = {
@@ -283,8 +344,12 @@ export const TEXT = {
   reviewMin: 10,
   reply: 600,
   planName: 60,
+  /** Also the name of a crew. */
   roomName: 40,
   message: 1_000,
+  caption: 300,
+  pollQuestion: 120,
+  pollOption: 60,
   report: 1_000,
   standCaption: 24,
   broadcastTitle: 40,
@@ -449,6 +514,84 @@ export const REPORT_REASONS: Record<ReportReason, L10n> = {
   other: { pl: 'Coś innego', en: 'Something else', it: 'Altro' },
 };
 
+/* ─── conversations: for the screen reader, for notifications and where there is no drawing ─── */
+
+export const REACTIONS: Record<ReactionKey, L10n> = {
+  heart: { pl: 'Serce', en: 'Heart', it: 'Cuore' },
+  haha: { pl: 'Śmiech', en: 'Laugh', it: 'Risata' },
+  wow: { pl: 'Zaskoczenie', en: 'Wow', it: 'Stupore' },
+  sad: { pl: 'Smutek', en: 'Sad', it: 'Tristezza' },
+  clap: { pl: 'Brawa', en: 'Applause', it: 'Applausi' },
+  fire: { pl: 'Ogień', en: 'Fire', it: 'Fuoco' },
+  yes: { pl: 'Jestem za', en: 'I’m in', it: 'Ci sto' },
+  no: { pl: 'Odpadam', en: 'Not for me', it: 'Passo' },
+};
+export const TALK_EFFECTS: Record<TalkEffect, L10n> = {
+  loud: { pl: 'Głośno', en: 'Loud', it: 'Forte' },
+  whisper: { pl: 'Szeptem', en: 'Whisper', it: 'Sottovoce' },
+  confetti: { pl: 'Konfetti', en: 'Confetti', it: 'Coriandoli' },
+  hearts: { pl: 'Serca', en: 'Hearts', it: 'Cuori' },
+  rain: { pl: 'Deszcz', en: 'Rain', it: 'Pioggia' },
+};
+export const TALK_THEMES: Record<TalkTheme, L10n> = {
+  mint: { pl: 'Mięta', en: 'Mint', it: 'Menta' },
+  sky: { pl: 'Niebo', en: 'Sky', it: 'Cielo' },
+  lilac: { pl: 'Bez', en: 'Lilac', it: 'Lillà' },
+  rose: { pl: 'Róża', en: 'Rose', it: 'Rosa' },
+  peach: { pl: 'Brzoskwinia', en: 'Peach', it: 'Pesca' },
+  lemon: { pl: 'Cytryna', en: 'Lemon', it: 'Limone' },
+  sand: { pl: 'Piasek', en: 'Sand', it: 'Sabbia' },
+  coral: { pl: 'Koral', en: 'Coral', it: 'Corallo' },
+};
+export const TALK_SIGNS: Record<TalkSign, L10n> = {
+  cup: { pl: 'Kubek', en: 'Cup', it: 'Tazza' },
+  pizza: { pl: 'Pizza', en: 'Pizza', it: 'Pizza' },
+  note: { pl: 'Nuta', en: 'Music note', it: 'Nota' },
+  star: { pl: 'Gwiazda', en: 'Star', it: 'Stella' },
+  moon: { pl: 'Księżyc', en: 'Moon', it: 'Luna' },
+  sun: { pl: 'Słońce', en: 'Sun', it: 'Sole' },
+  bike: { pl: 'Rower', en: 'Bike', it: 'Bici' },
+  dice: { pl: 'Kostka', en: 'Dice', it: 'Dado' },
+  plant: { pl: 'Roślina', en: 'Plant', it: 'Pianta' },
+  cat: { pl: 'Kot', en: 'Cat', it: 'Gatto' },
+  key: { pl: 'Klucz', en: 'Key', it: 'Chiave' },
+  flag: { pl: 'Flaga', en: 'Flag', it: 'Bandiera' },
+};
+/** The starter set. The words stand on the stickers too. */
+export const STICKERS: Record<StickerKey, L10n> = {
+  hello: { pl: 'Cześć', en: 'Hello', it: 'Ciao' },
+  coming: { pl: 'Już idę', en: 'On my way', it: 'Arrivo' },
+  hungry: { pl: 'Głodno mi', en: 'So hungry', it: 'Che fame' },
+  coffee: { pl: 'Kawa?', en: 'Coffee?', it: 'Caffè?' },
+  dance: { pl: 'Tańczymy', en: 'Let’s dance', it: 'Si balla' },
+  goodnight: { pl: 'Dobranoc', en: 'Good night', it: 'Buonanotte' },
+  thanks: { pl: 'Dzięki', en: 'Thanks', it: 'Grazie' },
+  where: { pl: 'Gdzie jesteś?', en: 'Where are you?', it: 'Dove sei?' },
+};
+/** The questions of the two ready polls. */
+export const POLL_QUESTIONS: Record<Exclude<TalkPollTopic, 'own'>, L10n> = {
+  where: { pl: 'Dokąd idziemy?', en: 'Where to?', it: 'Dove andiamo?' },
+  when: { pl: 'Kiedy?', en: 'When?', it: 'Quando?' },
+};
+/**
+ * A message that is not a text, as one line: in a notification, in a quote and in the old `rooms.messages`. Filled in
+ * like NOTIFICATIONS, in the reader's language. A caption of a photo is said instead of the word „Zdjęcie”.
+ * {length} „0:12”, {time} „19:20”; the result of a draw is not given away.
+ */
+export const TALK_LINES = {
+  photo: { pl: 'Zdjęcie', en: 'Photo', it: 'Foto' },
+  voice: { pl: 'Głosówka, {length}', en: 'Voice message, {length}', it: 'Messaggio vocale, {length}' },
+  venue: { pl: 'Miejsce: {venue}', en: 'Place: {venue}', it: 'Posto: {venue}' },
+  plan: { pl: 'Plan: {plan}', en: 'Plan: {plan}', it: 'Piano: {plan}' },
+  poll: { pl: 'Ankieta: {question}', en: 'Poll: {question}', it: 'Sondaggio: {question}' },
+  eta: { pl: 'Będzie o {time}', en: 'Will be there at {time}', it: 'Arriva alle {time}' },
+  arrived: { pl: 'Już na miejscu', en: 'Has arrived', it: 'È sul posto' },
+  here: { pl: 'Teraz tutaj: {venue}', en: 'Here right now: {venue}', it: 'Ora è qui: {venue}' },
+  point: { pl: 'Punkt na mapie', en: 'A point on the map', it: 'Un punto sulla mappa' },
+  sticker: { pl: 'Naklejka: {sticker}', en: 'Sticker: {sticker}', it: 'Adesivo: {sticker}' },
+  draw: { pl: 'Losowanie. Zobacz, co wypadło', en: 'A draw. See who or what won', it: 'Sorteggio. Guarda cosa è uscito' },
+} as const satisfies Record<string, L10n>;
+
 /** The admin picks one and adds a sentence. The person concerned reads both. */
 export const DECISION_REASONS: Record<DecisionReason, L10n> = {
   wrong_data: { pl: 'Dane się nie zgadzają', en: 'The details do not match', it: 'I dati non corrispondono' },
@@ -499,6 +642,12 @@ export const MONTHS: Record<Locale, readonly string[]> = {
  * DECISION_REASONS; {text} what a person wrote, cut to 120 characters, for `admin_queue_new` from QUEUE_KINDS.
  *
  * `room_message`: one inbox entry per room, moved up and rewritten; one push until the person opens the room.
+ *
+ * Conversations (`room_message`, `pair_message`, `crew_message`, `talk_mention`): one entry per conversation, whatever
+ * the kind; the newest message rewrites it. The push carries `thread`, the id of the conversation: a newer one takes the
+ * place of the older on the lock screen, the sound comes once until the person looks in, later ones and those at night
+ * (`TalkNight`) are silent. A muted conversation sends no push; only `talk_mention` gets through, and only with `mentionsRing`.
+ * A mention in an evening is `talk_mention` too. An answer to my message counts as a mention.
  */
 export type NotificationTopic = NotifyTopic | 'biz.bookings' | 'biz.reviews' | 'biz.weeklyReport' | 'offers' | 'always';
 
@@ -555,6 +704,26 @@ export const NOTIFICATIONS: Record<
     topic: 'social', push: true, to: 'room',
     title: { pl: '{room}', en: '{room}', it: '{room}' },
     body: { pl: '{name}: {text}', en: '{name}: {text}', it: '{name}: {text}' },
+  },
+  pair_message: {
+    topic: 'social', push: true, to: 'talk',
+    title: { pl: '{name}', en: '{name}', it: '{name}' },
+    body: { pl: '{text}', en: '{text}', it: '{text}' },
+  },
+  crew_message: {
+    topic: 'social', push: true, to: 'talk',
+    title: { pl: '{room}', en: '{room}', it: '{room}' },
+    body: { pl: '{name}: {text}', en: '{name}: {text}', it: '{name}: {text}' },
+  },
+  talk_mention: {
+    topic: 'social', push: true, to: 'talk',
+    title: { pl: '{room}', en: '{room}', it: '{room}' },
+    body: { pl: '{name} do Ciebie: {text}', en: '{name} to you: {text}', it: '{name} a te: {text}' },
+  },
+  talk_added: {
+    topic: 'social', push: true, to: 'talk',
+    title: { pl: '{name} dodaje Cię do rozmowy', en: '{name} added you to a chat', it: '{name} ti aggiunge a una chat' },
+    body: { pl: '{room}', en: '{room}', it: '{room}' },
   },
   room_photos: {
     topic: 'social', push: true, to: 'room',
@@ -729,6 +898,7 @@ export const APP_CONFIG = {
   planner: PLANNER,
   friends: FRIENDS,
   room: ROOM,
+  talk: TALK,
   limits: LIMITS,
   queue_due_hours: QUEUE_DUE_HOURS,
   link_hosts: LINK_HOSTS,
@@ -738,5 +908,8 @@ export const APP_CONFIG = {
   decision_reasons: DECISION_REASONS,
   queue_kinds: QUEUE_KINDS,
   months: MONTHS,
+  stickers: STICKERS,
+  poll_questions: POLL_QUESTIONS,
+  talk_lines: TALK_LINES,
   notifications: NOTIFICATIONS,
 } as const;

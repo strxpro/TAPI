@@ -1,6 +1,7 @@
 /** Files of the demo: sample photos built into the app, and what the person added, kept on the phone. */
 import { LIMITS } from '../../config/business';
 import { ApiError, type MediaClient, type NewPhoto, type UploadPurpose } from '../contract';
+import { underConstruction } from '../building';
 import { redraw } from '../picture';
 import { fail, newId, overLimit, type Ctx } from './context';
 import { faultFor } from './faults';
@@ -10,7 +11,7 @@ import { sampleUrl } from './seed/photos';
 import type { DemoStorage } from './store';
 
 export const FILE_KEY = 'demo.file.';
-const PRIVATE: ReadonlySet<UploadPurpose> = new Set<UploadPurpose>(['room', 'document', 'menu_scan']);
+const PRIVATE: ReadonlySet<UploadPurpose> = new Set<UploadPurpose>(['room', 'document', 'menu_scan', 'talk', 'talk_picture']);
 /** The storage of a browser holds about 5 MB together, so the demo keeps smaller pictures than the server. */
 const EDGE = 1_000;
 const MAX_FILES = 40;
@@ -70,6 +71,9 @@ export function createDemoMedia({ storage, shrink = shrinkInBrowser, context, tr
       }
       transaction(() => ctx.db.put('uploads', { id: photo.ref, personId: me.id, purpose, at: ctx.at, bytes: dataUrl.length, used: false, photo }));
       return photo;
+    },
+    async uploadVoice() {
+      throw underConstruction();
     },
     async url(ref) {
       const sample = sampleUrl(ref);

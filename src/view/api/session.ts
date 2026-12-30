@@ -387,7 +387,7 @@ export function reasonFor(method: MethodName): GateReason {
   if (area === 'biz') return 'venue';
   if (area === 'admin') return 'panel';
   const reasons: Record<string, GateReason> = {
-    tap: 'points', points: 'points', coupons: 'coupon', bookings: 'booking', saves: 'save', friends: 'crew', rooms: 'crew', reviews: 'review', plans: 'plan',
+    tap: 'points', points: 'points', coupons: 'coupon', bookings: 'booking', saves: 'save', friends: 'crew', rooms: 'crew', talks: 'crew', reviews: 'review', plans: 'plan',
   };
   return reasons[area] ?? 'account';
 }

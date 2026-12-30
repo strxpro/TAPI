@@ -11,6 +11,7 @@
  */
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
+import { BUILDING } from '../../src/view/api/building.ts';
 import { METHODS } from '../../src/view/api/contract.ts';
 import { hasPostgres, prepareDatabase, startShim } from './shim.mjs';
 import { MIGRATIONS, PROBE, SUPABASE, apart, clockedDatabase, contractChecker, demoWorld, differences, liveWorld, lossy, name, plain, setAhead } from './swiaty.mjs';
@@ -82,10 +83,10 @@ describe('demo and live agree', { skip: ready ? false : 'no PostgreSQL to test o
     await bad?.close();
   });
 
-  test('every method of the contract has its database function', async () => {
+  test('every method of the contract has its database function, except those written down as under construction', async () => {
     const wire = (method) => `api_${method.replace(/\./g, '_').replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`)}`;
     const known = new Set((await shim.sql("select proname from pg_proc where pronamespace = 'public'::regnamespace")).map(({ proname }) => proname));
-    assert.deepEqual(Object.keys(METHODS).filter((method) => !METHODS[method].edge && !known.has(wire(method))), []);
+    assert.deepEqual(Object.keys(METHODS).filter((method) => !METHODS[method].edge && !known.has(wire(method))).sort(), [...BUILDING].sort());
   });
 
   test('both get to the end of the evening', () => {
@@ -93,7 +94,7 @@ describe('demo and live agree', { skip: ready ? false : 'no PostgreSQL to test o
   });
 
   test('every method worked at least once and refused at least once', () => {
-    const missing = (test) => Object.keys(METHODS).filter((method) => !METHODS[method].edge && !live.steps.some((one) => one.method === method && test(one)));
+    const missing = (test) => Object.keys(METHODS).filter((method) => !METHODS[method].edge && !BUILDING.has(method) && !live.steps.some((one) => one.method === method && test(one)));
     assert.deepEqual(missing((one) => 'value' in one), []);
     // These take nothing that could be wrong and are open to everybody.
     assert.deepEqual(missing((one) => one.error).filter((method) => METHODS[method].auth !== 'public'), []);

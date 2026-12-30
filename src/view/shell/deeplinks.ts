@@ -4,7 +4,7 @@
  *   tapi://s/BR7K2XQM · https://tapi.app/s/BR7K2XQM · https://<wherever the site stands>/s/BR7K2XQM
  *
  * What the letters mean is decided by the data contract: v venue, w event, s stand, k coupon,
- * z friend, p room, d plan, t team. `r` is read as a room too.
+ * z friend, p room, d plan, t team, c crew. `r` is read as a room too.
  */
 import { makeLink, parseLink, SITE, type AppLink, type Id, type LinkKind } from '../api/contract';
 import { screenOn, type Nav } from './router';
@@ -49,6 +49,9 @@ export function targetOfLink({ kind, code }: { kind: LinkKind; code: string }, f
     case 'friend':
     case 'room':
       return { place: { name: 'guest.invite', params: { kind, code } }, tab: 'guest.crew' };
+    case 'crew':
+      // The screen that shows `talks.preview` comes with the new look of the chat (docs/CZAT.md).
+      return { place: { name: 'guest.crew', params: {} }, tab: 'guest.crew' };
     case 'team':
       return { place: { name: 'guest.invite', params: { kind, code } }, tab: 'guest.me' };
     case 'plan':
@@ -76,6 +79,9 @@ export function targetOfAppLink(link: AppLink): Target {
       return { place: { name: 'guest.inbox', params: {} }, tab: 'guest.me' };
     case 'room':
       return { place: { name: 'guest.room', params: { roomId: link.roomId } }, tab: 'guest.crew' };
+    case 'talk':
+      // An evening is a conversation with the same id. Pairs and crews get their own screen with the new look (docs/CZAT.md).
+      return { place: { name: 'guest.room', params: { roomId: link.talkId } }, tab: 'guest.crew' };
     case 'friends':
       return { place: { name: 'guest.crew', params: {} }, tab: 'guest.crew' };
     case 'biz_bookings':
@@ -111,6 +117,7 @@ const FIELDS: Record<AppLink['to'], readonly string[]> = {
   booking: ['bookingId'],
   claim: ['claimId'],
   room: ['roomId'],
+  talk: ['talkId'],
   friends: [],
   inbox: [],
   biz_bookings: ['venueId', 'date', 'bookingId'],

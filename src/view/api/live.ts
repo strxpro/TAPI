@@ -19,6 +19,7 @@ import {
   type ResultOf,
   type UploadPurpose,
 } from './contract';
+import { BUILDING, underConstruction } from './building';
 import { leave } from './goodbye';
 import { redraw } from './picture';
 import { broken, offline, requestRef, signedOut, uuid, type LiveAuth, type Project } from './session';
@@ -147,6 +148,7 @@ export function createLive({ url, key, auth, fetch: ask = (input, init) => fetch
 
   async function call<M extends MethodName>(method: M, ...[args, options]: CallArgs<M>): Promise<ResultOf<M>> {
     const info = methodInfo(method);
+    if (BUILDING.has(method)) throw underConstruction();
     const p: Record<string, unknown> = { ...(args as ArgsOf<M> | undefined) };
     if (info.kind === 'write' && info.once) p.onceKey = options?.onceKey ?? uuid();
 
@@ -216,6 +218,9 @@ export function createLive({ url, key, auth, fetch: ask = (input, init) => fetch
           await wait(REPEAT_MS);
         }
       },
+      async uploadVoice() {
+        throw underConstruction();
+      },
       async url(ref) {
         const file = place(ref);
         if (!file) throw new ApiError('not_found', {});
@@ -245,6 +250,6 @@ function within<T>(ms: number, work: Promise<T>): Promise<T> {
   return Promise.race([work, limit]).finally(() => clearTimeout(timer));
 }
 
-const PRIVATE: ReadonlySet<UploadPurpose> = new Set<UploadPurpose>(['room', 'document', 'menu_scan']);
+const PRIVATE: ReadonlySet<UploadPurpose> = new Set<UploadPurpose>(['room', 'document', 'menu_scan', 'talk', 'talk_picture']);
 /** Short: whoever left the room must not keep opening its photos. A fresh address is refused by the server. */
 const SIGNED_S = 600;

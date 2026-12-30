@@ -190,7 +190,9 @@ export type LimitName =
   | 'exports'
   | 'broadcasts'
   | 'menu_scans'
-  | 'requests';
+  | 'requests'
+  /** Crews one person is in, or conversations pinned to the top. */
+  | 'talks';
 
 export type ErrorCode = keyof ErrorDetails;
 
@@ -341,6 +343,10 @@ export type NotificationKind =
   | 'friend_joined'
   | 'room_message'
   | 'room_photos'
+  | 'pair_message'
+  | 'crew_message'
+  | 'talk_mention'
+  | 'talk_added'
   | 'review_reply'
   | 'report_accepted'
   | 'report_rejected'
@@ -378,6 +384,8 @@ export type AppLink =
   | { to: 'booking'; bookingId: Id }
   | { to: 'claim'; claimId: Id }
   | { to: 'room'; roomId: Id }
+  /** Any conversation; for an evening `talkId` is its `roomId`. */
+  | { to: 'talk'; talkId: Id }
   | { to: 'friends' | 'inbox' }
   /** Opens the day and lights up this booking. */
   | { to: 'biz_bookings'; venueId: Id; date: DateKey; bookingId: Id }
@@ -956,6 +964,286 @@ export interface RoomPhoto {
   mine: boolean;
   /** `null` = still locked. Neither the method nor the storage gives the file before `revealAt`. */
   photo: Photo | null;
+}
+
+/* ═══════════════════════════════════════════════════════════ conversations ═══ */
+
+/**
+ * One engine for every conversation (`talks.*`). How a screen uses it: docs/CZAT.md.
+ *   pair     two friends, one conversation for the pair for ever
+ *   crew     a group with a name and no end date
+ *   evening  a `Room` seen as a conversation: the same id, the same messages, the same people. Its vote and its
+ *            sealed photos stay in `rooms.*`. The old `rooms.messages` keeps working and shows every newer kind
+ *            of message as a line of text (TALK_LINES in config/business.ts).
+ */
+export type TalkKind = 'pair' | 'crew' | 'evening';
+
+/** Keys only: how they look is the view's business, names for the screen reader are in config/business.ts. */
+export type TalkTheme = 'mint' | 'sky' | 'lilac' | 'rose' | 'peach' | 'lemon' | 'sand' | 'coral';
+/** The drawn sign of a crew without a photo. */
+export type TalkSign = 'cup' | 'pizza' | 'note' | 'star' | 'moon' | 'sun' | 'bike' | 'dice' | 'plant' | 'cat' | 'key' | 'flag';
+export type ReactionKey = 'heart' | 'haha' | 'wow' | 'sad' | 'clap' | 'fire' | 'yes' | 'no';
+/** How a message comes in, once per phone. */
+export type TalkEffect = 'loud' | 'whisper' | 'confetti' | 'hearts' | 'rain';
+/** The starter stickers of TAPI. All others are places where the person has been. */
+export type StickerKey = 'hello' | 'coming' | 'hungry' | 'coffee' | 'dance' | 'goodnight' | 'thanks' | 'where';
+
+export interface TalkCard {
+  id: Id;
+  kind: TalkKind;
+  /** pair: the other person. */
+  name: string;
+  /** crew and evening, `null` = none. Private: `api.media.url`. */
+  picture: Photo | null;
+  /** crew without a picture. */
+  sign: TalkSign | null;
+  /** The same for everybody inside. */
+  theme: TalkTheme;
+  /** At most 4 others, whoever wrote last first. For a pair exactly the other person. */
+  faces: Person[];
+  members: number;
+  /** `null` for the other kinds. */
+  evening: { startsAt: Iso; revealAt: Iso; leading: VenueRef | null } | null;
+  /** `null` = nobody has written yet. */
+  last: TalkLast | null;
+  /** The list is sorted by it: the last message, otherwise the beginning. */
+  at: Iso;
+  unread: number;
+  /** Among the unread somebody mentions me or answers me. */
+  called: boolean;
+  /** `null` = it rings. `until: null` = silent until I switch it back on. */
+  muted: { until: Iso | null } | null;
+  pinned: boolean;
+}
+export interface TalkLast {
+  at: Iso;
+  author: Person;
+  me: boolean;
+  type: TalkContent['type'];
+  info: TalkInfo | null;
+  /** The words in it (a text, a caption, a question, the name of a place or a plan), at most 120 characters. */
+  text: string | null;
+}
+export interface TalkList extends Page<TalkCard> {
+  /** Conversations with something unread, all pages together. Muted ones count only when `called`. */
+  unread: number;
+}
+export interface Talk extends TalkCard {
+  people: (Person & { owner: boolean; me: boolean })[];
+  /** Joining by a link: crew `makeLink('crew', code)`, evening `makeLink('room', code)`. `null` = not possible (any more). */
+  code: string | null;
+  /** What I may do here now. */
+  can: { write: boolean; add: boolean; edit: boolean; removePeople: boolean };
+  /** Why `can.write` is false. A pair that is no longer friends keeps what it wrote. */
+  closed: 'not_friends' | null;
+  /** The message pinned for everybody. */
+  pin: TalkMessage | null;
+  /** My own switches in this conversation. Off: nobody here sees how far I read, and I do not see how far they did. */
+  receipts: boolean;
+  /** A mention rings although the conversation is muted. */
+  mentionsRing: boolean;
+}
+/** What an opened crew link says before anybody joins. */
+export interface TalkPreview {
+  /** First name of the owner. */
+  host: string;
+  name: string;
+  sign: TalkSign | null;
+  theme: TalkTheme;
+  members: number;
+}
+
+export interface TalkMessage {
+  id: Id;
+  /** The order inside the conversation. It grows, but numbers may be missing: compare, never count. Never changes. */
+  no: number;
+  at: Iso;
+  author: Person;
+  me: boolean;
+  /** Only in my own: the `onceKey` it was sent with, so the bubble drawn at once is not drawn twice. */
+  key: string | null;
+  content: TalkContent;
+  /** The message it answers, as that one stands now. */
+  reply: TalkQuote | null;
+  /** One per person, in the order they came. */
+  reactions: TalkReaction[];
+  effect: TalkEffect | null;
+  /** Whose "@name" in the text is a mention. */
+  mentions: TalkMention[];
+  editedAt: Iso | null;
+}
+export interface TalkQuote {
+  id: Id;
+  author: Person;
+  type: TalkContent['type'];
+  /** As in `TalkLast`. `null` also when the original was removed. */
+  text: string | null;
+  /** Of a photo message. */
+  photo: Photo | null;
+}
+export interface TalkReaction {
+  personId: Id;
+  /** First name. Stays when the person leaves. */
+  name: string;
+  me: boolean;
+  key: ReactionKey;
+}
+/** `name` exactly as it stands in the text after "@": the whole name of the person or its first word. */
+export interface TalkMention {
+  personId: Id;
+  name: string;
+}
+
+/** A newer server may send a type this app does not know: draw a neutral line, never crash. */
+export type TalkContent =
+  | { type: 'text'; text: string }
+  /** Visible at once. The sealed photos of an evening are `rooms.photos`. */
+  | { type: 'photo'; photo: Photo; text: string | null }
+  | { type: 'voice'; voice: Voice }
+  | { type: 'venue'; venue: VenueRef }
+  /** Opens with `plan.shareCode`, `null` = the author took the link back. */
+  | { type: 'plan'; plan: PlanCard }
+  | { type: 'poll'; poll: TalkPoll }
+  | { type: 'eta'; eta: TalkEta }
+  | { type: 'here'; here: TalkHere }
+  | { type: 'sticker'; sticker: TalkSticker }
+  | { type: 'draw'; draw: TalkDraw }
+  | { type: 'info'; info: TalkInfo; /** Whom it is about, when not the author. */ person: Person | null; venue: VenueRef | null; /** The new name. */ text: string | null }
+  /** `tapi` = after a report. */
+  | { type: 'removed'; by: 'author' | 'tapi' };
+
+export interface Voice {
+  /** Private, m4a or webm. */
+  ref: MediaRef;
+  /** 1 to 60. */
+  seconds: number;
+  /** Loudness from 0 to 100, always `TALK.waveBars` numbers. */
+  wave: number[];
+}
+export type NewVoice = Voice;
+
+/** where: „Dokąd idziemy?”, when: „Kiedy?”, own: the question of the author. */
+export type TalkPollTopic = 'where' | 'when' | 'own';
+export interface TalkPoll {
+  topic: TalkPollTopic;
+  /** Only for `own`. */
+  question: string | null;
+  /** Several answers from one person. */
+  many: boolean;
+  options: TalkPollOption[];
+  /** People, not votes. */
+  voters: number;
+  closedAt: Iso | null;
+  /** The author and the owner of the conversation. */
+  canClose: boolean;
+}
+/** Exactly one of `text`, `venue`, `at` is there. */
+export interface TalkPollOption {
+  id: Id;
+  text: string | null;
+  venue: VenueRef | null;
+  at: Iso | null;
+  /** Everybody sees who chose what. */
+  votes: { personId: Id; /** First name. */ name: string }[];
+  mine: boolean;
+}
+/** „Będę za 15 min”. The person says it; the app never follows anybody. */
+export interface TalkEta {
+  arriveAt: Iso;
+  /** Moved since it was sent. */
+  moved: boolean;
+  /** „Jestem”. */
+  arrivedAt: Iso | null;
+  venue: VenueRef | null;
+}
+/** „Jestem tu”, said once. A place with a stand just tapped, or a point chosen by hand on the map. */
+export interface TalkHere {
+  venue: VenueRef | null;
+  /** The server forgets the point at `until`: then `null`. */
+  point: LatLng | null;
+  until: Iso;
+}
+/** Exactly one of the two. */
+export interface TalkSticker {
+  key: StickerKey | null;
+  venue: VenueRef | null;
+}
+/** Drawn once by the server. Everybody sees the same, however often it is played. */
+export interface TalkDraw {
+  what: 'venues' | 'people';
+  pool: { id: Id; name: string; venue: VenueRef | null; person: Person | null }[];
+  /** The `id` of the entry. `null` only in a bubble that has not been sent yet. */
+  winner: Id | null;
+}
+export type TalkInfo =
+  | 'created'
+  /** By the link. */
+  | 'joined'
+  /** `person` was added by the author. */
+  | 'added'
+  | 'left'
+  /** `person` was taken out by the author. */
+  | 'removed'
+  | 'renamed'
+  | 'picture'
+  | 'theme'
+  | 'pinned'
+  /** An evening only: the vote and the sealed photos. */
+  | 'voted'
+  | 'photo';
+
+/** What `talks.send` takes. */
+export type TalkDraft =
+  | { type: 'text'; text: string }
+  | { type: 'photo'; photo: NewPhoto; text?: string }
+  | { type: 'voice'; voice: NewVoice }
+  | { type: 'venue'; venueId: Id }
+  /** Also switches the link of the plan on, so the others can open it. */
+  | { type: 'plan'; planId: Id }
+  | { type: 'poll'; topic: TalkPollTopic; question?: string; many: boolean; options: TalkPollDraft[] }
+  /** A moment and not a number of minutes: the message may wait for a connection. */
+  | { type: 'eta'; arriveAt: Iso; venueId?: Id }
+  /** The place needs my tap there within `TALK.hereAfterTapMin`: `not_allowed: needs_tap`. */
+  | { type: 'here'; venueId: Id }
+  | { type: 'here'; point: LatLng }
+  | { type: 'sticker'; key: StickerKey }
+  /** One of `talks.stickers`. */
+  | { type: 'sticker'; venueId: Id }
+  | { type: 'draw'; venueIds: Id[] }
+  /** People of this conversation. */
+  | { type: 'draw'; personIds: Id[] };
+/** `venueId` only for `where`, `at` only for `when`, `text` everywhere. */
+export type TalkPollDraft = { text: string } | { venueId: Id } | { at: Iso };
+
+/** What changed since the last question. */
+export interface TalkSync {
+  /** Give it back as `since`. Opaque. */
+  cursor: string;
+  /**
+   * `true`: this is the newest page and not a difference, throw away what you have. Always without `since`; also when
+   * more than `TALK.syncMax` messages changed and after I blocked or unblocked somebody who is here.
+   */
+  fresh: boolean;
+  /** New ones and those that changed in any way (a reaction, an edit, a vote, a removal), whole. Newest first. */
+  messages: TalkMessage[];
+  /** With `fresh`: the cursor for `talks.messages`, `null` = nothing older. Otherwise `null` and without meaning. */
+  older: string | null;
+  /** The conversation, when anything in it changed since `since` (people, name, colour, pin, my switches), otherwise `null`. */
+  talk: Talk | null;
+  /** How far the others have read, always all of them. Empty when I or they switched receipts off. */
+  reads: { personId: Id; no: number }[];
+  /** How far I have read, on any phone, before this call. */
+  readTo: number;
+  /** Who is writing or recording right now, without me. */
+  doing: { personId: Id; what: TalkDoing }[];
+}
+export type TalkDoing = 'typing' | 'recording';
+
+/** When a conversation may not make a sound. Messages still arrive, quietly. */
+export interface TalkNight {
+  on: boolean;
+  from: HHmm;
+  to: HHmm;
 }
 
 /* ══════════════════════════════════════════════════════ reviews and reports ═══ */
@@ -1617,6 +1905,68 @@ export interface Methods {
   /** Only my own, also after they unlock. */
   'rooms.removePhoto': W<'user', { roomId: Id; photoId: Id }, Ok>;
 
+  /* ─── conversations ─── */
+  /** Pinned first, then by `at`, newest first. An empty pair is not here yet. */
+  'talks.list': R<'user', Paged, TalkList>;
+  'talks.get': R<'user', { talkId: Id }, Talk>;
+  /** Older messages, newest first. Marks nothing as read. A person who joined a crew sees what was written since. */
+  'talks.messages': R<'user', Paged & { talkId: Id }, Page<TalkMessage>>;
+  /**
+   * The only question an open conversation repeats, every `pollMs`; a closed one asks nothing. It also says two things
+   * about me, so that they need no calls of their own: `readTo`, the `no` of the last message I have seen (it never
+   * goes back), and `doing`, true for `TALK.doingSeconds` after the last call that said it.
+   */
+  'talks.sync': R<'user', { talkId: Id; since?: string; readTo?: number; doing?: TalkDoing }, TalkSync>;
+  /** A crew behind a link. */
+  'talks.preview': R<'public', { code: string }, TalkPreview>;
+  /** Places whose sticker I have: a real tap there, the place is public. The last visited first. */
+  'talks.stickers': R<'user', None, VenueRef[]>;
+  'talks.night': R<'user', None, TalkNight>;
+  'talks.setNight': W<'user', { on?: boolean; from?: HHmm; to?: HHmm }, TalkNight>;
+
+  /** „Napisz”. Only a friend, anybody else is `not_found`. Always the same conversation. The other person hears of it with the first message. */
+  'talks.openPair': W<'user', { personId: Id }, Talk>;
+  /** A crew. `personIds` are my friends, they may be none: then there is the link. */
+  'talks.create': W<'user', { name: string; personIds: Id[]; picture?: NewPhoto; sign?: TalkSign; theme?: TalkTheme }, Talk>;
+  /** By the code of a crew. Already inside: returns it. The code of an evening goes to `rooms.join`. */
+  'talks.join': W<'user', { code: string }, Talk>;
+  /** crew: anybody inside. evening: name and picture its owner. pair: the colour only. */
+  'talks.update': W<'user', { talkId: Id; name?: string; picture?: NewPhoto | null; sign?: TalkSign; theme?: TalkTheme }, Talk>;
+  /** Only mine, nobody sees it. `mute`: for an hour, until `TALK.morning`, until I switch it off; `null` = it rings again. */
+  'talks.setPrefs': W<'user', { talkId: Id; mute?: 'hour' | 'morning' | 'always' | null; pinned?: boolean; receipts?: boolean; mentionsRing?: boolean }, Talk>;
+  /**
+   * My friends, by anybody inside; into an evening until `revealAt`. Who is already here changes nothing. Who left by
+   * themselves comes back only by the link: missing in `people` of the answer, so offer to send it.
+   */
+  'talks.addPeople': W<'user', { talkId: Id; personIds: Id[] }, Talk>;
+  /** Owner only. Also changes the code. */
+  'talks.removePerson': W<'user', { talkId: Id; personId: Id }, Talk>;
+  /** Owner only: the old link stops working. */
+  'talks.renewCode': W<'user', { talkId: Id }, Talk>;
+  /**
+   * crew and evening: as `rooms.leave`. pair: empties it for me and takes it off my list; the other person keeps
+   * theirs, and the next message brings the conversation back.
+   */
+  'talks.leave': W<'user', { talkId: Id }, Ok>;
+  /** All of it, without opening: from the list, from a notification. */
+  'talks.markRead': W<'user', { talkId: Id }, Ok>;
+
+  'talks.send': W<'user', { talkId: Id; content: TalkDraft; replyTo?: Id; effect?: TalkEffect; mentions?: TalkMention[] }, TalkMessage>;
+  /** Only my own text or caption, for `TALK.editMin`: later `conflict: too_late`. */
+  'talks.edit': W<'user', { talkId: Id; messageId: Id; text: string; mentions?: TalkMention[] }, TalkMessage>;
+  /** Only my own, at any time. A trace stays, the content and its file do not, neither in quotes. */
+  'talks.removeMessage': W<'user', { talkId: Id; messageId: Id }, Ok>;
+  /** One per person: another key replaces it, `null` takes it back. */
+  'talks.react': W<'user', { talkId: Id; messageId: Id; key: ReactionKey | null }, TalkMessage>;
+  /** For everybody, by anybody inside. One at a time, `null` = none. */
+  'talks.pin': W<'user', { talkId: Id; messageId: Id | null }, Talk>;
+  /** My whole answer, `[]` takes it back. Closed: `not_allowed: state`. */
+  'talks.votePoll': W<'user', { talkId: Id; messageId: Id; optionIds: Id[] }, TalkMessage>;
+  /** The author or the owner of the conversation. For good. */
+  'talks.closePoll': W<'user', { talkId: Id; messageId: Id }, TalkMessage>;
+  /** Only my own. `null` = „jestem”, and that is for good. */
+  'talks.setEta': W<'user', { talkId: Id; messageId: Id; arriveAt: Iso | null }, TalkMessage>;
+
   /* ─── reviews, reports, account ─── */
   'reviews.list': R<'public', Paged & V, Page<Review>>;
   /** One per guest and venue: writing again replaces it. Not by the venue's own team. */
@@ -1861,12 +2211,17 @@ const BOOKINGS = [
   'biz.bookings.list', 'biz.bookings.days', 'biz.today.get', 'biz.results.get',
 ] as const satisfies readonly ReadName[];
 const MENU = ['biz.menu.get', 'venues.menu', 'venues.get', 'biz.venue.get', 'biz.today.get'] as const satisfies readonly ReadName[];
+/** Whatever a list of conversations or the head of one shows. */
+const TALKS = ['talks.list', 'talks.get'] as const satisfies readonly ReadName[];
+/** One message changed. The open conversation asks by itself (`talks.sync`), this is for whoever read it another way. */
+const TALK_LINE = ['talks.messages', 'rooms.messages'] as const satisfies readonly ReadName[];
 const QUEUE = ['admin.queue.list', 'admin.audit.list'] as const satisfies readonly ReadName[];
 const PERSON = ['admin.people.get', 'admin.people.list', 'admin.audit.list'] as const satisfies readonly ReadName[];
 /** A decision can touch almost everything a venue or a person has. */
 const DECISION = [
   ...QUEUE, ...CARD, ...PUBLIC, ...PLAN, 'session.get', 'biz.stands.list', 'biz.reviews.list', 'reviews.list',
   'rooms.messages', 'rooms.photos', 'admin.stands.list', 'admin.business.get', 'admin.people.list', 'admin.people.get',
+  ...TALKS, 'talks.messages',
 ] as const satisfies readonly ReadName[];
 
 export const METHODS = {
@@ -1935,26 +2290,53 @@ export const METHODS = {
   'invites.preview': { auth: 'public', kind: 'read', errors: ['not_found', 'expired'] },
   'friends.list': { auth: 'user', kind: 'read', errors: [] },
   'friends.invite': { auth: 'user', kind: 'write', errors: [], invalidates: [] },
-  'friends.accept': { auth: 'user', kind: 'write', once: true, counted: true, errors: ['not_found', 'expired', 'conflict', 'limit'], invalidates: ['friends.list', 'friends.ranking'] },
-  'friends.remove': { auth: 'user', kind: 'write', errors: [], invalidates: ['friends.list', 'friends.ranking'] },
-  'friends.block': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: ['friends.list', 'friends.ranking', 'friends.blocked', 'rooms.messages'] },
-  'friends.unblock': { auth: 'user', kind: 'write', errors: [], invalidates: ['friends.blocked', 'rooms.messages'] },
+  'friends.accept': { auth: 'user', kind: 'write', once: true, counted: true, errors: ['not_found', 'expired', 'conflict', 'limit'], invalidates: ['friends.list', 'friends.ranking', ...TALKS] },
+  'friends.remove': { auth: 'user', kind: 'write', errors: [], invalidates: ['friends.list', 'friends.ranking', ...TALKS] },
+  'friends.block': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: ['friends.list', 'friends.ranking', 'friends.blocked', ...TALK_LINE, ...TALKS] },
+  'friends.unblock': { auth: 'user', kind: 'write', errors: [], invalidates: ['friends.blocked', ...TALK_LINE, ...TALKS] },
   'friends.blocked': { auth: 'user', kind: 'read', errors: [] },
   'friends.ranking': { auth: 'user', kind: 'read', errors: [] },
 
   'rooms.mine': { auth: 'user', kind: 'read', pollMs: 30_000, errors: [] },
-  'rooms.create': { auth: 'user', kind: 'write', once: true, errors: ['limit'], invalidates: ['rooms.mine'] },
-  'rooms.join': { auth: 'user', kind: 'write', counted: true, errors: ['not_found', 'expired', 'full', 'limit'], invalidates: ['rooms.mine'] },
+  'rooms.create': { auth: 'user', kind: 'write', once: true, errors: ['limit'], invalidates: ['rooms.mine', 'talks.list'] },
+  'rooms.join': { auth: 'user', kind: 'write', counted: true, errors: ['not_found', 'expired', 'full', 'limit'], invalidates: ['rooms.mine', 'talks.list'] },
   'rooms.get': { auth: 'user', kind: 'read', pollMs: 10_000, errors: ['not_found'] },
-  'rooms.leave': { auth: 'user', kind: 'write', errors: [], invalidates: ['rooms.mine', 'rooms.get'] },
-  'rooms.removeMember': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: ['rooms.get', 'rooms.mine'] },
+  'rooms.leave': { auth: 'user', kind: 'write', errors: [], invalidates: ['rooms.mine', 'rooms.get', ...TALKS] },
+  'rooms.removeMember': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: ['rooms.get', 'rooms.mine', ...TALKS] },
   'rooms.messages': { auth: 'user', kind: 'read', pollMs: 3_000, errors: ['not_found'] },
-  'rooms.send': { auth: 'user', kind: 'write', once: true, errors: ['not_found', 'limit'], invalidates: ['rooms.messages', 'rooms.mine'] },
-  'rooms.removeMessage': { auth: 'user', kind: 'write', errors: [], invalidates: ['rooms.messages'] },
-  'rooms.vote': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: ['rooms.get', 'rooms.mine', 'rooms.messages'] },
+  'rooms.send': { auth: 'user', kind: 'write', once: true, errors: ['not_found', 'limit'], invalidates: [...TALK_LINE, 'rooms.mine', 'talks.list'] },
+  'rooms.removeMessage': { auth: 'user', kind: 'write', errors: [], invalidates: [...TALK_LINE, 'talks.list'] },
+  'rooms.vote': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: ['rooms.get', 'rooms.mine', ...TALK_LINE, 'talks.list'] },
   'rooms.photos': { auth: 'user', kind: 'read', errors: ['not_found'] },
   'rooms.addPhoto': { auth: 'user', kind: 'write', once: true, errors: ['not_found', 'limit'], invalidates: ['rooms.photos', 'rooms.get', 'rooms.messages'] },
   'rooms.removePhoto': { auth: 'user', kind: 'write', errors: [], invalidates: ['rooms.photos', 'rooms.get'] },
+
+  'talks.list': { auth: 'user', kind: 'read', pollMs: 15_000, errors: [] },
+  'talks.get': { auth: 'user', kind: 'read', errors: ['not_found'] },
+  'talks.messages': { auth: 'user', kind: 'read', errors: ['not_found'] },
+  'talks.sync': { auth: 'user', kind: 'read', pollMs: 2_000, errors: ['not_found'] },
+  'talks.preview': { auth: 'public', kind: 'read', errors: ['not_found'] },
+  'talks.stickers': { auth: 'user', kind: 'read', errors: [] },
+  'talks.night': { auth: 'user', kind: 'read', errors: [] },
+  'talks.setNight': { auth: 'user', kind: 'write', errors: [], invalidates: ['talks.night'] },
+  'talks.openPair': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: TALKS },
+  'talks.create': { auth: 'user', kind: 'write', once: true, errors: ['not_found', 'limit'], invalidates: TALKS },
+  'talks.join': { auth: 'user', kind: 'write', counted: true, errors: ['not_found', 'full', 'limit'], invalidates: TALKS },
+  'talks.update': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: [...TALKS, 'rooms.mine', 'rooms.get'] },
+  'talks.setPrefs': { auth: 'user', kind: 'write', errors: ['not_found', 'limit'], invalidates: TALKS },
+  'talks.addPeople': { auth: 'user', kind: 'write', errors: ['not_found', 'full', 'expired'], invalidates: [...TALKS, 'rooms.mine', 'rooms.get'] },
+  'talks.removePerson': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: [...TALKS, 'rooms.mine', 'rooms.get'] },
+  'talks.renewCode': { auth: 'user', kind: 'write', once: true, errors: ['not_found'], invalidates: [...TALKS, 'rooms.get'] },
+  'talks.leave': { auth: 'user', kind: 'write', errors: [], invalidates: [...TALKS, 'rooms.mine', 'rooms.get'] },
+  'talks.markRead': { auth: 'user', kind: 'write', errors: [], invalidates: [...TALKS, 'rooms.mine', 'inbox.list', 'session.get'] },
+  'talks.send': { auth: 'user', kind: 'write', once: true, errors: ['not_found', 'limit'], invalidates: [...TALK_LINE, 'talks.list', 'rooms.mine'] },
+  'talks.edit': { auth: 'user', kind: 'write', errors: ['not_found', 'conflict'], invalidates: [...TALK_LINE, 'talks.list'] },
+  'talks.removeMessage': { auth: 'user', kind: 'write', errors: [], invalidates: [...TALK_LINE, ...TALKS] },
+  'talks.react': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: ['talks.messages'] },
+  'talks.pin': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: ['talks.get', 'talks.messages'] },
+  'talks.votePoll': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: ['talks.messages'] },
+  'talks.closePoll': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: ['talks.messages'] },
+  'talks.setEta': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: ['talks.messages'] },
 
   'reviews.list': { auth: 'public', kind: 'read', errors: ['not_found'] },
   'reviews.save': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: ['reviews.list', 'venues.get', 'venues.list', 'biz.reviews.list', 'biz.today.get', 'biz.results.get'] },
@@ -2093,7 +2475,7 @@ export type _BizMethodsWithoutVenueId = Nothing<
 
 /**
  * Every code people read or type uses these 31 characters: no 0 O 1 I L.
- * Coupon 6 characters (unique among the coupons of the last day), all others (stand, friend, room, team) 8.
+ * Coupon 6 characters (unique among the coupons of the last day), all others (stand, friend, room, crew, team) 8.
  * The server draws them from a cryptographic source (`gen_random_bytes`, `crypto.getRandomValues`).
  */
 export const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
@@ -2102,7 +2484,7 @@ export const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 export const cleanCode = (typed: string): string => typed.toUpperCase().replace(/[^A-Z0-9]/g, '');
 
 export const SITE = 'https://tapi.app';
-const PATHS = { venue: 'v', event: 'w', stand: 's', claim: 'k', friend: 'z', room: 'p', plan: 'd', team: 't' } as const;
+const PATHS = { venue: 'v', event: 'w', stand: 's', claim: 'k', friend: 'z', room: 'p', plan: 'd', team: 't', crew: 'c' } as const;
 export type LinkKind = keyof typeof PATHS;
 
 /** The content of every QR code, NFC chip and shared link: https://tapi.app/s/BR7K2XQM */
@@ -2118,7 +2500,7 @@ export function parseLink(text: string): { kind: LinkKind; code: string } | null
   const code = match?.[2];
   const kind = (Object.keys(PATHS) as LinkKind[]).find((key) => PATHS[key] === path);
   if (!kind || !code) return null;
-  const typed = kind === 'stand' || kind === 'friend' || kind === 'room' || kind === 'team';
+  const typed = kind === 'stand' || kind === 'friend' || kind === 'room' || kind === 'team' || kind === 'crew';
   return { kind, code: typed ? cleanCode(code) : code };
 }
 
@@ -2159,14 +2541,20 @@ export interface AuthClient {
  * Files go straight to storage, methods get only the ref. The server attaches a ref only if the same
  * person sent it for the same purpose and it is not used yet; what nobody attached is deleted after a day.
  */
-export type UploadPurpose = 'avatar' | 'venue' | 'menu' | 'offer' | 'story' | 'event' | 'spot' | 'room' | 'document' | 'menu_scan';
+export type UploadPurpose = 'avatar' | 'venue' | 'menu' | 'offer' | 'story' | 'event' | 'spot' | 'room' | 'document' | 'menu_scan' | 'talk' | 'talk_picture';
 export interface MediaClient {
   /**
    * JPEG, PNG or WebP. The client draws it again as a JPEG no longer than 2000 px on a side, which also drops
-   * the place and the date hidden in the file. `room`, `document` and `menu_scan` become private.
+   * the place and the date hidden in the file. `room`, `document`, `menu_scan`, `talk` (a photo in a conversation)
+   * and `talk_picture` (the picture of a crew) become private.
    * Rejects with `invalid` (type, size), `limit`, `offline`.
    */
   upload(file: Blob, purpose: UploadPurpose): Promise<NewPhoto>;
+  /**
+   * A recording for `talks.send`, m4a or webm, at most `TALK.voiceBytes`. Sent as it is, private. `seconds` and `wave`
+   * come from the recorder and are only checked for shape. Rejects with `invalid` ({ voice }), `limit`, `offline`.
+   */
+  uploadVoice(file: Blob, about: { seconds: number; wave: number[] }): Promise<NewVoice>;
   /** Rejects with `not_found` when the file is gone or not yours to see. */
   url(ref: MediaRef): Promise<string>;
 }

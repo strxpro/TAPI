@@ -80,7 +80,7 @@ Powiadomienia na zablokowany ekran wymagają jeszcze zbudowanej aplikacji: `docs
 ## Warto wiedzieć
 
 - Darmowy projekt Supabase zasypia po tygodniu bez ruchu. Przed otwarciem dla gości przejdź na płatny: ma też codzienne kopie.
-- Zmieniasz cenę albo limit w `src/view/config/business.ts`? `node supabase/tests/app-config.mjs > supabase/migrations/0018_liczby.sql` (kolejny wolny numer), potem `npx supabase db push --remote`.
+- Zmieniasz cenę albo limit w `src/view/config/business.ts`? `node supabase/tests/app-config.mjs > supabase/migrations/0019_liczby.sql` (kolejny wolny numer), potem `npx supabase db push --remote`.
 - Wgranych migracji nie zmieniaj. Każda poprawka to nowy plik z następnym numerem.
 - `npm run test:db` sprawdza całą bazę na komputerze programisty, na pustym PostgreSQL, nigdy na prawdziwym projekcie.
 

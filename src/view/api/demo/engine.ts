@@ -7,7 +7,9 @@ import {
   ApiError, METHODS, isApiError, methodInfo,
   type Api, type ArgsOf, type AuthClient, type CallArgs, type DemoTools, type Id, type Locale, type MethodName, type ResultOf,
 } from '../contract';
+import { underConstruction } from '../building';
 import { CODE_LIFE_MS, RESEND_MS, cleanDigits, cleanEmail } from '../session';
+import { BUILDING } from './building';
 import { tick } from './clock';
 import { WrongCode, count, fail, notAllowed, type Ctx } from './context';
 import { faultFor } from './faults';
@@ -152,7 +154,7 @@ export async function createEngine({ storage, now = Date.now, random = randomByt
         const onceId = info.kind === 'write' && info.once && onceKey && ctx.me ? `${ctx.me.id}|${method}|${onceKey}` : null;
         const first = onceId === null ? undefined : db.get('once', onceId);
         if (first) return first.result as ResultOf<M>;
-        if (!handler) throw new Error(`no handler for ${method}`);
+        if (!handler) throw BUILDING.has(method) ? underConstruction() : new Error(`no handler for ${method}`);
         const result = wire(handler(ctx, args));
         // A refusal inside a success („ok: false”) may be tried again with the same key.
         const refused = typeof result === 'object' && result !== null && 'ok' in result && result.ok === false;

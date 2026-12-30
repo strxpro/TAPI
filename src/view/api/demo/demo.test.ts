@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, describe, test } from 'node:test';
 import { CODE_ALPHABET, METHODS, isApiError, type L10n, type MethodName } from '../contract';
 import { findAlcohol } from '../../config/business';
+import { BUILDING } from './building';
 import { bench, refusal } from './testing';
 import { faults } from './faults';
 import { unwritten } from './registry';
@@ -15,8 +16,17 @@ const code = (key: string): string => VENUES.find((venue) => venue.key === key)?
 const photo = async (api: Awaited<ReturnType<typeof bench>>['api']) => api.media.upload(new Blob(['x'], { type: 'image/jpeg' }), 'room');
 afterEach(() => faults.clear());
 
-test('every method of the contract has a handler', () => {
-  assert.deepEqual(unwritten(), []);
+test('every method of the contract has a handler, except those written down as under construction', () => {
+  assert.deepEqual(unwritten().sort(), [...BUILDING].sort());
+});
+
+test('a method under construction says so in words, also to a stranger who first has to sign in', async () => {
+  const [method] = BUILDING;
+  if (!method) return;
+  const b = await bench();
+  assert.deepEqual(await refusal(b.api.call('talks.openPair', { personId: 'p-ola' }), 'not_signed_in'), {});
+  await b.enter('Ania');
+  assert.deepEqual(await refusal(b.api.call(method, {} as never), 'not_allowed'), { reason: 'off' });
 });
 
 describe('sample data', () => {
@@ -180,7 +190,7 @@ describe('the engine', () => {
       'plans.fit': { request: { date: '2027-03-06', from: '10:00', to: '20:00', moods: [], pace: 'slow', budgetGrosze: null, start: null, seed: 1 }, stops: [{ type: 'venue', id: 'v-zarko' }] },
     };
     for (const method of Object.keys(METHODS) as MethodName[]) {
-      if (METHODS[method].kind !== 'read' || METHODS[method].auth === 'biz' || METHODS[method].auth === 'admin') continue;
+      if (METHODS[method].kind !== 'read' || METHODS[method].auth === 'biz' || METHODS[method].auth === 'admin' || BUILDING.has(method)) continue;
       await assert.doesNotReject(api.call(method, (args[method] ?? {}) as never), method);
     }
     const plan = await api.call('plans.get', { planId: 'pl-sobota' });

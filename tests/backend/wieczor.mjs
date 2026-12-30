@@ -1,5 +1,7 @@
 /** One evening of one venue, from the first sign-in to the deleted account: every method of the contract, wanted and unwanted. */
+import { BUILDING as WITHOUT_DATABASE } from '../../src/view/api/building.ts';
 import { METHODS, isApiError } from '../../src/view/api/contract.ts';
+import { BUILDING as WITHOUT_DEMO } from '../../src/view/api/demo/building.ts';
 import { LIMITS, TERMS } from '../../src/view/config/business.ts';
 import { ALWAYS, APPLY, NONE, PIN, address, dateIn, inDays, l10n, workDay } from './swiaty.mjs';
 
@@ -51,7 +53,7 @@ export async function scenario(world) {
   /** The same door tried by somebody it is closed to: every such method, with arguments that worked for the right person. */
   const closed = async (who, code, reason, those) => {
     for (const [method, info] of Object.entries(METHODS)) {
-      if (info.edge || !those(info, method)) continue;
+      if (info.edge || WITHOUT_DATABASE.has(method) || WITHOUT_DEMO.has(method) || !those(info, method)) continue;
       const { error } = await step(who, method, steps.findLast((one) => one.method === method && 'value' in one)?.args);
       if (error?.code !== code || error.details.reason !== reason) broken.push(`${chapter}: ${who ?? 'obcy'} ${method} should have been refused as ${reason ?? code}: ${JSON.stringify(error ?? 'ok')}`);
     }
