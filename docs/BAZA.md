@@ -51,7 +51,7 @@ Czytanie karty dań ze zdjęcia i ładniejsze opisy planu są dodatkiem. Chcesz 
 ## 5. Aplikacja i Ty jako admin
 
 1. Skopiuj `.env.example` do `.env.local`. Wpisz adres projektu i klucz `sb_publishable_…` (Project Settings → API Keys). Klucza `sb_secret_…` nigdy tu nie wpisuj.
-2. `npm start`, zaloguj się swoim mailem.
+2. `npm start`, zaloguj się swoim mailem. Na serwer budujący EAS plik `.env.local` nie trafia, więc przed pierwszym `eas build` wyślij go osobno: `npx eas-cli@latest env:push preview` i to samo z `production`.
 3. SQL Editor, z Twoim adresem:
 
 ```sql
