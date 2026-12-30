@@ -99,10 +99,12 @@ test('G-USTAWIENIA-06 pomoc, brak danych kontaktowych powiedziany wprost, regula
   await h.tap(h.page.getByRole('radio', { name: 'Kupon' }));
   await expect(h.page.getByText('działa 10 minut')).toBeVisible();
   await open(h, 'Regulamin');
-  await screen(h, 'guest.legal');
+  await expect(h.page.locator('.ls-text')).toBeVisible();
   await open(h, 'Wyślij');
   await expect.poll(() => h.calls('share.file').at(-1)?.params.mime).toBe('text/plain');
   expect(h.calls('share.file').at(-1).params.text.length).toBeGreaterThan(5000);
+  // The document lies over the help, so the first step back only puts it away.
   await back(h, 'guest.help');
+  await expect(h.page.locator('.ls-text')).toHaveCount(0);
   await back(h, 'guest.settings');
 });

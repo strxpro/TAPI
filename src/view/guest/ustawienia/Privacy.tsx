@@ -6,7 +6,7 @@ import { dateKey, useT } from '../../i18n/core';
 import { useLocale } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
 import { Block, Button, feel, Item, List, Person, Problem, say, Screen, Stack, Text, TextButton, Wait, Word } from '../../kit';
-import { router, useScroll } from '../../shell/app';
+import { router, sheets, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { copy } from './copy';
 import { Enter, Flip, lettering, sayWhy, useStanding, useWish } from './parts';
@@ -113,7 +113,7 @@ export default function Privacy({ entryKey }: ScreenProps<'guest.privacy'>) {
       {(standing === 'stranger' || standing === 'terms') && <Enter />}
       {standing !== 'stranger' && standing !== 'unknown' && <MyData />}
       {standing === 'ready' && <Blocked />}
-      <Block height={92} morph="legal-privacy" onPress={(press) => router.push('guest.legal', { doc: 'privacy' }, press)}><Word valign="middle">{t('policy')}</Word></Block>
+      <Block height={92} onPress={() => sheets.open('legal', { doc: 'privacy' })}><Word valign="middle">{t('policy')}</Word></Block>
     </Screen>
   );
 }

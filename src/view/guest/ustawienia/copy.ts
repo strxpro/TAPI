@@ -48,9 +48,6 @@ export const copy = defineCopy({
     noContactTitle: 'Kontakt',
     noMail: 'Nie ma tu programu pocztowego. Adres skopiowany: {address}', copyFailed: 'Napisz na {address}',
     terms: 'Regulamin', forVenues: 'Dla lokali', version: 'Wersja {version}', demo: 'pokaz z przykładowymi danymi',
-
-    legalShort: 'Najważniejsze', draft: 'To wersja robocza. Czeka na dane firmy i prawnika.', polishOnly: 'Ten dokument istnieje tylko po polsku.',
-    copyDoc: 'Kopiuj', shareDoc: 'Wyślij', notCopied: 'Nie udało się skopiować. Wyślij dokument jako plik.', notSent: 'Nie udało się. Skopiuj tekst.',
   },
   en: {
     settings: 'Settings', look: 'Look', light: 'Light', dark: 'Dark', phone: 'Auto',
@@ -92,9 +89,6 @@ export const copy = defineCopy({
     noContactTitle: 'Contact',
     noMail: 'No mail app here. Address copied: {address}', copyFailed: 'Write to {address}',
     terms: 'Terms', forVenues: 'For venues', version: 'Version {version}', demo: 'demo with sample data',
-
-    legalShort: 'In short', draft: 'This is a draft. It is waiting for the company details and a lawyer.', polishOnly: 'This document exists in Polish only.',
-    copyDoc: 'Copy', shareDoc: 'Share', notCopied: 'That did not copy. Share it as a file.', notSent: 'That did not work. Copy the text instead.',
   },
   it: {
     settings: 'Impostazioni', look: 'Aspetto', light: 'Chiaro', dark: 'Scuro', phone: 'Auto',
@@ -136,9 +130,6 @@ export const copy = defineCopy({
     noContactTitle: 'Contatti',
     noMail: 'Qui non c’è un’app di posta. Indirizzo copiato: {address}', copyFailed: 'Scrivi a {address}',
     terms: 'Condizioni', forVenues: 'Per i locali', version: 'Versione {version}', demo: 'demo con dati di esempio',
-
-    legalShort: 'In breve', draft: 'È una bozza. Mancano i dati dell’azienda e il parere di un avvocato.', polishOnly: 'Questo documento esiste solo in polacco.',
-    copyDoc: 'Copia', shareDoc: 'Invia', notCopied: 'Non è stato copiato. Invialo come file.', notSent: 'Non è andata. Copia il testo.',
   },
 });
 

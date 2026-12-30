@@ -4,7 +4,7 @@ import { boot, copyText, open as phone } from '../../feel/bridge';
 import { useT } from '../../i18n/core';
 import { Block, Choice, Line, say, Screen, Text, Word } from '../../kit';
 import { OPERATOR } from '../../legal';
-import { router, useScroll } from '../../shell/app';
+import { router, sheets, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { copy } from './copy';
 import { lettering } from './parts';
@@ -51,9 +51,9 @@ export default function Help({ entryKey }: ScreenProps<'guest.help'>) {
       }))} />
       <Contact />
       <Line height={92}>
-        <Block grow={1.1} morph="legal-terms" onPress={(press) => router.push('guest.legal', { doc: 'terms' }, press)}><Word align="middle" valign="middle">{t('terms')}</Word></Block>
-        <Block morph="legal-privacy" onPress={(press) => router.push('guest.legal', { doc: 'privacy' }, press)}><Word align="middle" valign="middle">{t('policy')}</Word></Block>
-        <Block morph="legal-biz" onPress={(press) => router.push('guest.legal', { doc: 'biz' }, press)}><Word align="middle" valign="middle">{t('forVenues')}</Word></Block>
+        <Block grow={1.1} onPress={() => sheets.open('legal', { doc: 'terms' })}><Word align="middle" valign="middle">{t('terms')}</Word></Block>
+        <Block onPress={() => sheets.open('legal', { doc: 'privacy' })}><Word align="middle" valign="middle">{t('policy')}</Word></Block>
+        <Block onPress={() => sheets.open('legal', { doc: 'biz' })}><Word align="middle" valign="middle">{t('forVenues')}</Word></Block>
       </Line>
       <Text kind="note" align="middle" style={{ padding: '10px 0 14px' }}>
         {t('version', { version: boot.appVersion })}{engineInfo().mode === 'demo' ? `, ${t('demo')}` : ''}
