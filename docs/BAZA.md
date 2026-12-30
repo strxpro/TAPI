@@ -84,4 +84,4 @@ Powiadomienia na zablokowany ekran wymagają jeszcze zbudowanej aplikacji: `docs
 - Wgranych migracji nie zmieniaj. Każda poprawka to nowy plik z następnym numerem.
 - `npm run test:db` sprawdza całą bazę na komputerze programisty, na pustym PostgreSQL, nigdy na prawdziwym projekcie.
 
-Nie sprawdzone na działającym projekcie Supabase: migracje, reguły zdjęć i funkcje przechodzą testy na zwykłym PostgreSQL 16 z atrapą Supabase, a polecenia są zgodne z pomocą Supabase CLI 3.8.
+Sprawdzone na zwykłym PostgreSQL 16 z atrapą Supabase: wgranie wszystkich migracji poleceniem `db push` (Supabase CLI 3.8), także na bazę ze starymi plikami 0001–0005, reguły zdjęć, zegar i funkcje. Nie sprawdzone na działającym projekcie Supabase: `config push`, wgranie funkcji, prawdziwa poczta.
