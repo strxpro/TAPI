@@ -7,7 +7,7 @@ import { router, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { knownVenue } from '../miasto/known';
 import { copy } from './copy';
-import { StarLine, Trouble } from './parts';
+import { average, StarLine, Trouble } from './parts';
 import { ReviewList } from './ReviewList';
 import { WriteReview } from './Stars';
 import './lokal.css';
@@ -29,7 +29,7 @@ export default function Reviews({ params, entryKey }: ScreenProps<'guest.reviews
       <PageHead bar={false} title={t('reviews')} />
       {rating ? (
         <div className="v-score">
-          <b aria-label={t('starsOf', { stars: f.number(rating.average) })}>{f.number(rating.average)}</b>
+          <b aria-label={t('starsOf', { stars: average(f, rating.average) })}>{average(f, rating.average)}</b>
           <div><StarLine value={rating.average} size={20} /><Text kind="small">{t('reviewsCount', { count: rating.count })}</Text></div>
         </div>
       ) : <Empty title={t('noReviews')}>{w.empty.reviews.body}</Empty>}

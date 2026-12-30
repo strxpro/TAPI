@@ -12,7 +12,7 @@ import type { ScreenProps } from '../../shell/routes';
 import { knownVenue } from '../miasto/known';
 import { copy } from './copy';
 import { OfferBlock } from './OfferBlock';
-import { StarLine, todayAt, Trouble, useKeep, useMetres, useOpenWords, weekdayOf } from './parts';
+import { average, StarLine, todayAt, Trouble, useKeep, useMetres, useOpenWords, weekdayOf } from './parts';
 import { Rest } from './Rest';
 import { Together } from './Together';
 import './lokal.css';
@@ -42,7 +42,7 @@ export default function Venue({ params, entryKey, active }: ScreenProps<'guest.v
       <Bar box={box} name={shown?.name ?? ''} scanned={Boolean(shown?.my?.nextTapAt)} />
       {shown ? <Page venue={shown} active={active} refetch={venue.refetch} /> : (
         <>
-          <div className="v-hero" />
+          <div className="v-hero" data-wait="" />
           <div className="v-lap"><Wait blocks={[1.9, 1.4, 0.9]} /></div>
         </>
       )}
@@ -89,7 +89,8 @@ function Page({ venue, active, refetch }: { venue: Shown; active: boolean; refet
         type="button" className="v-hero" data-tone={toneFor(venue.id)} data-morph={`photos-${venue.id}`} data-press="" aria-label={t('photosOf', { name: venue.name })} disabled={!photos}
         onClick={(event) => router.push('guest.photos', { venueId: venue.id }, pressOf(event, event.currentTarget, `photos-${venue.id}`))}
       >
-        {venue.cover ? <Photo photo={venue.cover} /> : <Icon name={KIND_ICON[venue.kind]} size={64} weight={1.3} />}
+        {/* Twice the same picture: only the part above the card travels, so it never lands over the card. */}
+        {venue.cover ? <><Photo photo={venue.cover} /><span className="v-hero-top" data-share="photo"><Photo photo={venue.cover} /></span></> : <Icon name={KIND_ICON[venue.kind]} size={64} weight={1.3} />}
         {photos > 1 ? <span className="v-count"><Icon name="image" size={13} weight={2} />{photos}</span> : null}
       </button>
       <Card venue={venue} refetch={refetch} />
@@ -127,7 +128,7 @@ function Card({ venue, refetch }: { venue: Shown; refetch(): void }) {
       <Word heading={1} className="v-name">{venue.name}</Word>
       {rating || priceLevel || venue.sponsored ? (
         <button type="button" className="v-rating" data-press="" disabled={!rating} onClick={(event) => router.push('guest.reviews', { venueId: venue.id }, pressOf(event, event.currentTarget))}>
-          {rating ? <><b>{f.number(rating.average)}</b><StarLine value={rating.average} /><span>{t('reviewsCount', { count: rating.count })}</span></> : null}
+          {rating ? <><b>{average(f, rating.average)}</b><StarLine value={rating.average} /><span>{t('reviewsCount', { count: rating.count })}</span></> : null}
           {priceLevel ? <span className="k-price" role="img" aria-label={t('price', { level: priceLevel })}>{[1, 2, 3].map((n) => <i key={n} data-on={n <= priceLevel || undefined} />)}</span> : null}
           {venue.sponsored ? <span className="k-tag">{w.legal.ad}</span> : null}
         </button>

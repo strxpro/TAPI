@@ -68,13 +68,15 @@ function Moments({ venue }: { venue: VenueDetail }) {
   const stories = rings.data?.find((ring) => ring.venue.id === venue.id)?.stories ?? [];
   const { events } = venue;
   useEffect(() => rememberEvents(events), [events]);
-  if (!stories.length && !events.length) return null;
+  const waiting = venue.stories !== 'none' && rings.status === 'loading';
+  if (!stories.length && !events.length && !waiting) return null;
   const now = data.serverNow();
   const when = (event: EventData) => (event.cancelled ? t('eventOff') : f.moment(event.startsAt, { timeZone: venue.timezone, now }));
   return (
     <>
       <SectionHead>{t('stories')}</SectionHead>
       <Rail label={t('stories')}>
+        {waiting ? <div className="v-moment-wait"><Wait blocks={[1.76]} /></div> : null}
         {stories.map((story, i) => (
           <Moment
             key={story.id} id={venue.id} photo={story.photo ?? venue.cover} title={f.pick(story.text)} tag={f.relative(story.publishedAt, { now })} seen={story.seen} story turn={i}

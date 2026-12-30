@@ -5,10 +5,12 @@
 
 /* ── the photograph and the way back over it ── */
 .v-hero { position: relative; display: grid; place-items: center; width: calc(100% + 2 * var(--edge)); height: calc(var(--safe-top, 0px) + 258px); margin: 0 calc(-1 * var(--edge)); background: var(--f, var(--soft)); color: var(--i, var(--acct)); overflow: hidden; }
-.v-hero > .k-photo { position: absolute; inset: 0; border-radius: 0; }
-.v-hero::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgba(12, 14, 16, .34), transparent 34%, transparent 74%, rgba(12, 14, 16, .28)); }
+.v-hero[data-wait] { background: var(--soft); }
+.v-hero > .k-photo, .v-hero-top > .k-photo { position: absolute; inset: 0; min-height: 0; border-radius: 0; }
+.v-hero-top { position: absolute; left: 0; right: 0; top: 0; bottom: 46px; display: block; overflow: hidden; }
+.v-hero-top > .k-photo { bottom: -46px; }
+.v-hero-top::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(12, 14, 16, .34), transparent 42%); }
 .v-hero > .k-icon { margin-top: 12px; opacity: .55; }
-.v-hero:not(:has(.k-photo))::after { content: none; }
 .v-count { position: absolute; z-index: 1; right: 16px; bottom: 48px; display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 9px; background: rgba(22, 24, 28, .72); color: #fff; font-size: .75rem; font-weight: 600; }
 .v-lap { margin-top: -46px; }
 .v-bar { position: sticky; top: 0; z-index: 8; height: 0; margin: 0 calc(-1 * var(--edge)) -12px; }
@@ -23,7 +25,7 @@
 .v-bar .k-iconbutton { pointer-events: auto; }
 
 /* ── the first card ── */
-.v-main { padding: 12px 16px 16px; box-shadow: inset 0 0 0 1px var(--hair), var(--lift-high); animation: k-rise 480ms var(--ease) both; }
+.v-main { padding: 12px 16px 16px; box-shadow: inset 0 0 0 1px var(--hair), var(--lift-high); }
 .v-top { display: flex; align-items: center; gap: 6px; padding-bottom: 10px; margin-bottom: 16px; border-bottom: 1px solid var(--hair); }
 .v-top > .k-eyebrow { flex: 1; min-width: 0; letter-spacing: .1em; }
 .v-tool { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 36px; min-height: 36px; padding: 6px 11px; border-radius: 11px; background: var(--soft); color: var(--acct); font-size: var(--t-small); font-weight: 600; transition: transform 320ms var(--ease-spring); }
@@ -81,6 +83,8 @@
 .v-moment-photo > i { position: absolute; left: 10px; right: 10px; top: 9px; height: 3px; border-radius: 2px; background: #fff; }
 .v-moment-photo > i[data-seen] { opacity: .5; }
 .v-moment-photo > b { position: absolute; left: 8px; bottom: 8px; max-width: calc(100% - 16px); padding: 4px 8px; border-radius: 8px; background: rgba(22, 24, 28, .78); color: #fff; font-size: .6875rem; font-weight: 600; line-height: 1.3; }
+.v-moment-wait { flex: none; width: 128px; }
+[data-part=menu] .k-wait-one { background: var(--paper); box-shadow: none; border-radius: 12px; }
 .v-moment-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin: 8px 2px 0; font-size: var(--t-small); font-weight: 600; line-height: 1.32; letter-spacing: -.01em; }
 .v-tile { flex: none; width: 176px; scroll-snap-align: start; border-radius: var(--r-card); background: var(--surf); box-shadow: inset 0 0 0 1px var(--hair); overflow: hidden; text-align: left; transition: transform 320ms var(--ease-spring); }
 .v-tile-photo { position: relative; display: grid; place-items: center; height: 104px; background: var(--f, var(--soft)); color: var(--i, var(--acct)); overflow: hidden; }
@@ -164,12 +168,12 @@
 .v-reel { position: relative; flex: 1; min-height: 0; overflow: hidden; border-radius: 24px; }
 .v-reel > div { position: absolute; inset: 0; will-change: transform; display: grid; place-items: center; }
 
+@media (max-height: 700px) { .v-hero { height: calc(var(--safe-top, 0px) + 200px); } }
 @media (max-width: 350px) {
   .v-name { font-size: 2.125rem; }
   .v-tool { padding-inline: 9px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .v-main { animation-name: k-in; }
   .v-tool, .v-moment, .v-tile, .v-open > .k-icon, .v-filter > .k-icon, .v-bar-name { transition-duration: 1ms; }
 }
 

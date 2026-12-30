@@ -7,7 +7,7 @@ import { glossary } from '../../i18n/glossary';
 import { Button, Chips, Eyebrow, feel, Icon, SectionHead, TextButton, Wait } from '../../kit';
 import { router, sheets } from '../../shell/app';
 import { copy } from './copy';
-import { StarLine, Trouble } from './parts';
+import { average, StarLine, Trouble } from './parts';
 
 type Sort = 'newest' | 'best' | 'worst';
 type Keep = 'anyStars' | 'only5' | 'from4' | 'from3';
@@ -38,7 +38,7 @@ export function ReviewList({ venue, few = false }: { venue: VenueDetail; few?: b
     <button type="button" className="v-filter" data-press="" data-on={chosen || undefined} aria-expanded={open} onClick={() => { feel('dotyk'); setOpen(!open); }}>{t('filter')}<Icon name="down" size={13} weight={2.2} /></button>
   );
   const head = few || (list.data?.items.length ?? 0) > 1 ? (
-    <SectionHead sub={few && total ? `${t('reviewsCount', { count: total.count })} · ${t('average', { average: f.number(total.average) })}` : undefined} aside={(list.data?.items.length ?? 0) > 1 ? pill : undefined}>{few ? t('reviews') : t('allReviews')}</SectionHead>
+    <SectionHead sub={few && total ? `${t('reviewsCount', { count: total.count })} · ${t('average', { average: average(f, total.average) })}` : undefined} aside={(list.data?.items.length ?? 0) > 1 ? pill : undefined}>{few ? t('reviews') : t('allReviews')}</SectionHead>
   ) : null;
 
   if (list.status === 'error') return <>{head}<Trouble error={list.error} onAgain={list.refetch} what="thing" /></>;

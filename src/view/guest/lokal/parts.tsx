@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { data, isApiError, useCountdown, useMutation, useProblem, venueToday } from '../../api';
 import type { LatLng, OpenState, VenueDetail, Weekday } from '../../api/contract';
 import { location } from '../../feel/bridge';
-import { useFormat, useLocale, useT } from '../../i18n/core';
+import { useFormat, useLocale, useT, type Format } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
 import { feel, Icon, Offline, Problem, say } from '../../kit';
 import { distanceM } from '../../map/geo';
@@ -106,3 +106,6 @@ export function useKeep(venue: { id: string; saved: boolean }): () => void {
   }, [save.error, problem]);
   return () => void save.run({ type: 'venue', id: venue.id, saved: !venue.saved });
 }
+
+/** "5,0", "4,7": an average always has its tenths. */
+export const average = (f: Format, value: number): string => value.toLocaleString(f.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
