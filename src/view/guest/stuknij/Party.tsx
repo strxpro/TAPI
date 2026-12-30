@@ -1,0 +1,234 @@
+/**
+ * The best second of the app. The table of times is in docs/DESIGN.md. The number is whole from its first frame,
+ * a touch anywhere brings everything else at once.
+ */
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useQuery } from '../../api';
+import type { TapResult } from '../../api/contract';
+import { LEVELS } from '../../config/business';
+import { useFormat, useLocale, useT } from '../../i18n/core';
+import { Block, Button, feel, Line, Pair, Photo, Screen, Stack, Stamp, Text, toneFor, Word, type BlockHandle } from '../../kit';
+import { CityMap, type CityMapHandle } from '../../map';
+import { calm, clamp, onDraw, Spring, SPRINGS } from '../../motion';
+import { router, sheets } from '../../shell/app';
+import { look, pairOf } from '../../theme';
+import { copy } from './copy';
+
+const FREEZE = 70;
+/** Milliseconds after the impact: the stamp with a piece of the city in fog, the fog leaving, the offer, the way on. */
+const STAMP = 560;
+const FOG = 1180;
+const OFFER = 1480;
+const NEXT = 1760;
+const LEVEL = 1080;
+const LEVEL_STAYS = 2400;
+
+interface Props {
+  result: TapResult;
+  /** The colour has covered the screen: what lies under it may go. */
+  onCovered(): void;
+}
+
+export function Party({ result, onCovered }: Props) {
+  const t = useT(copy);
+  const f = useFormat();
+  const { venue, offer, test } = result;
+  const tone = test ? 'yes' : toneFor(venue.id);
+  const layer = useRef<HTMLDivElement>(null);
+  const points = useRef<BlockHandle>(null);
+  const slam = useRef<HTMLDivElement>(null);
+  const last = test ? 1 : 3;
+  const [stage, setStage] = useState(calm() ? last : 0);
+  const [level, setLevel] = useState<'later' | 'now' | 'seen'>(result.levelUp ? (calm() ? 'now' : 'later') : 'seen');
+  const [size, setSize] = useState({ w: 378, h: 740 });
+  const covered = useRef(onCovered);
+  covered.current = onCovered;
+
+  // The impact: everything stands still for a moment, then the colour of the place comes out of the point of contact.
+  useLayoutEffect(() => {
+    const el = layer.current;
+    if (!el) return;
+    setSize({ w: el.clientWidth - 12, h: el.clientHeight - 90 });
+    feel('bum');
+    if (calm()) return covered.current();
+    const flood = new Spring(0, SPRINGS.tap);
+    const press = new Spring(1.9, { k: 330, c: 17 });
+    const far = Math.hypot(el.clientWidth, el.clientHeight);
+    el.style.clipPath = 'circle(0px at 50% 36%)';
+    let done = false;
+    const off = onDraw(() => {
+      if (!done) {
+        el.style.clipPath = `circle(${(far * clamp(flood.p, 0, 1)).toFixed(1)}px at 50% 36%)`;
+        if (flood.p > 0.86) {
+          done = true;
+          el.style.clipPath = '';
+          covered.current();
+        }
+      }
+      if (slam.current) slam.current.style.transform = press.still ? '' : `scale(${press.p.toFixed(4)})`;
+    });
+    const start = setTimeout(() => {
+      flood.to(1);
+      press.to(1);
+      feel('punkty');
+      points.current?.hit(150, 110, 150, 110);
+    }, FREEZE);
+    return () => {
+      clearTimeout(start);
+      off();
+      flood.stop();
+      press.stop();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (stage >= last || level === 'now') return;
+    const from = [0, STAMP, OFFER, NEXT];
+    if (stage === 1 && level === 'later') {
+      const id = setTimeout(() => {
+        setLevel('now');
+        feel('swiat');
+      }, LEVEL - STAMP);
+      return () => clearTimeout(id);
+    }
+    const id = setTimeout(() => setStage(stage + 1), (from[stage + 1] ?? NEXT) - (from[stage] ?? 0));
+    return () => clearTimeout(id);
+  }, [stage, last, level]);
+  useEffect(() => {
+    if (level !== 'now' || calm()) return;
+    const id = setTimeout(() => setLevel('seen'), LEVEL_STAYS);
+    return () => clearTimeout(id);
+  }, [level]);
+  useEffect(() => {
+    if (stage === 2 && offer) feel('oferta');
+  }, [stage, offer]);
+
+  /** A touch does not wait for the show; a new level is never lost. */
+  const hurry = () => {
+    if (level === 'now') return setLevel('seen');
+    if (level === 'later') {
+      setStage(1);
+      setLevel('now');
+      return feel('swiat');
+    }
+    setStage(last);
+  };
+  const playing = stage < last || level !== 'seen';
+
+  const stampSize = Math.floor(Math.min((size.w - 6) / 2, size.h * 0.27));
+  const offerHeight = Math.round(clamp(size.h * 0.17, 84, 128));
+  const toVenue = () => router.replace('guest.venue', { venueId: venue.id });
+  const toOffer = async () => {
+    if (!offer) return;
+    const taken = await sheets.ask('offer', { offerId: offer.id, venueId: venue.id }, { restore: true });
+    if (taken) router.push('guest.claim', { claimId: taken.claimId });
+  };
+  const levelName = LEVELS.find((one) => one.level === result.level.level)?.name;
+
+  return (
+    <div ref={layer} className="tap-party" data-tone={tone} onClickCapture={(event) => {
+      if (!playing) return;
+      event.stopPropagation();
+      hurry();
+    }}>
+      <Screen nav={false}>
+        <p className="k-sr" role="status">{test ? t('worksWhy') : t('sum', { points: f.points(result.earned), name: venue.name, balance: f.points(result.balance) })}</p>
+        <Stack>
+          <Block ref={points} tone={tone} pad="18px 20px 20px" {...(!test && { label: `+${result.earned}. ${f.points(result.balance)}`, onPress: (press) => router.push('guest.points', {}, press), morph: 'points' })}>
+            <Pair><span>{venue.name}</span><span>{test ? '' : f.points(result.balance)}</span></Pair>
+            <div ref={slam} className="tap-slam"><Word align="middle" valign="middle" tall>{test ? t('works') : `+${result.earned}`}</Word></div>
+            {test ? <Text>{t('worksWhy')}</Text> : null}
+            {result.parts.length > 1 ? (
+              <div className="tap-parts">
+                {result.parts.map((part) => (
+                  <span key={part.reason} className="k-text k-note"><b>{part.points}</b>{part.reason === 'streak' ? t('streak', { count: result.streak.weeks }) : t(part.reason)}</span>
+                ))}
+              </div>
+            ) : null}
+          </Block>
+          {!test && stage >= 1 ? (
+            <Line height={stampSize}>
+              <div className="tap-stampbox" role="button" tabIndex={0} aria-label={t('stamps')} onClick={() => (feel('ugiecie'), router.push('guest.visits', {}))} onKeyDown={(event) => event.key === 'Enter' && router.push('guest.visits', {})}>
+                <Stamp hit size={stampSize} date={f.date(result.at, 'short')}>{venue.name}</Stamp>
+              </div>
+              <MapPatch result={result} />
+            </Line>
+          ) : null}
+          {!test && offer && stage >= 2 ? (
+            <Block tone="card" height={offerHeight} pad="12px 12px 12px 20px" onPress={() => void toOffer()}>
+              <div className="tap-offer">
+                <div><Word valign="middle">{f.pick(offer.title)}</Word><Text kind="small">{offer.cost ? t('offerFor', { points: f.points(offer.cost) }) : t('offerFree')}</Text></div>
+                {offer.photo ? <Photo photo={offer.photo} radius={28} style={{ flex: 'none', width: offerHeight - 24 }} /> : null}
+              </div>
+            </Block>
+          ) : null}
+          {stage >= last ? <Button tone={test ? 'active' : tone} onPress={toVenue}>{t('next')}</Button> : null}
+        </Stack>
+      </Screen>
+      {level === 'now' && levelName ? <LevelUp number={result.level.level} name={f.pick(levelName)} word={t('level', { level: result.level.level })} tone={tone === 'lemon' ? 'amber' : 'lemon'} /> : null}
+    </div>
+  );
+}
+
+/** A new level takes the whole screen, once. */
+function LevelUp({ number, name, word, tone }: { number: number; name: string; word: string; tone: 'lemon' | 'amber' }) {
+  const el = useRef<HTMLDivElement>(null);
+  const big = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (calm()) return;
+    const grow = new Spring(0, SPRINGS.flood);
+    const fall = new Spring(1.7, { k: 240, c: 15 });
+    const off = onDraw(() => {
+      if (el.current) el.current.style.clipPath = grow.p > 0.985 ? '' : `circle(${(clamp(grow.p, 0, 1) * 122).toFixed(2)}% at 50% 74%)`;
+      if (big.current) big.current.style.transform = fall.still ? '' : `scale(${fall.p.toFixed(4)})`;
+    });
+    grow.to(1);
+    fall.to(1);
+    return () => {
+      off();
+      grow.stop();
+      fall.stop();
+    };
+  }, []);
+  return (
+    <div ref={el} className="tap-level" data-tone={tone} role="status" aria-label={`${word}. ${name}`} style={calm() ? undefined : { clipPath: 'circle(0px at 50% 74%)' }}>
+      <Screen nav={false} tone={tone} left={word}>
+        <Stack>
+          <div ref={big} className="tap-slam" style={{ flex: '3 1 0', padding: '0 20px' }}><Word align="middle" valign="middle">{number}</Word></div>
+          <Block tone={tone} grow={1} pad="10px 14px 26px"><Word align="middle" valign="middle">{name}</Word></Block>
+        </Stack>
+      </Screen>
+    </div>
+  );
+}
+
+/** The place on the map, with its fog leaving while one looks. */
+function MapPatch({ result: { venue, fog } }: { result: TapResult }) {
+  const t = useT(copy);
+  const seen = useQuery('tap.fog');
+  const map = useRef<CityMapHandle | null>(null);
+  const [due, setDue] = useState(false);
+  const [ready, setReady] = useState(false);
+  const theme = look();
+  const locale = useLocale();
+  useEffect(() => {
+    const id = setTimeout(() => setDue(true), calm() ? 0 : FOG - STAMP);
+    return () => clearTimeout(id);
+  }, []);
+  const loaded = seen.data !== undefined;
+  useEffect(() => {
+    if (!due || !ready || !loaded || !fog.isNew) return;
+    feel('mgla');
+    void map.current?.reveal({ lat: venue.lat, lng: venue.lng });
+  }, [due, ready, loaded]);
+  const [a, b] = pairOf(toneFor(venue.id), theme);
+  return (
+    <Block tone="block" pad={0} label={t('onMap', { name: venue.name })} onPress={() => router.open({ name: 'guest.map', params: { venueId: venue.id } })}>
+      <CityMap ref={map} className="tap-map" theme={theme} locale={locale} start={{ lat: venue.lat, lng: venue.lng, zoom: 14.2 }} fog={seen.data ?? null} padding={{ top: 54, bottom: 14 }}
+        {...(fog.isNew && { hold: { lat: venue.lat, lng: venue.lng } })}
+        pins={[{ id: venue.id, lat: venue.lat, lng: venue.lng, label: venue.name, state: 'visited', tone: theme === 'dark' ? { field: b, ink: a } : { field: a, ink: b } }]}
+        onReady={() => setReady(true)} />
+      <span className="tap-map-word" data-tone="block"><Word align="middle" valign="middle">{due || !fog.isNew ? t('uncovered') : t('fog')}</Word></span>
+    </Block>
+  );
+}
