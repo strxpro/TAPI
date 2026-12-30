@@ -1,43 +1,56 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+/** The counter: a dark room with one mint light. Scan the guest's coupon or type its six signs, hold, done. */
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { CODE_ALPHABET, SITE, cleanCode, parseLink, type ApiError, type Id, type RedeemCheck } from '../../api/contract';
 import { data, isApiError, useAsk, useCountdown, useMutation, useQuery } from '../../api';
 import { camera, holdScreen, open, type Permission } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Block, feel, Hold, Line, Pair, Screen, Stack, Stamp, Text, Wait, Word } from '../../kit';
+import { Button, feel, Hold, Icon, Line, PageHead, Screen, ScanFrame, Segments, Text, Wait, Word } from '../../kit';
 import { router, useStarting } from '../../shell/app';
 import { useFullScreen } from '../../shell/bar';
 import type { ScreenProps } from '../../shell/routes';
-import { Alert, Trouble, useHere, useLostAccess } from '../dzis/venue';
-import { useNarrow } from '../dzis/short';
+import { Trouble, useHere, useLostAccess } from '../dzis/venue';
+import { useShort } from '../dzis/short';
 import { copy } from './copy';
 import './odbierz.css';
 
 const LENGTH = 6;
 
+type Yes = Extract<RedeemCheck, { ok: true }>;
 type Step =
   | { at: 'ready' }
   | { at: 'keys'; typed: string }
   | { at: 'checking'; code: string }
   | { at: 'answer'; code: string; answer: RedeemCheck }
   | { at: 'unsure'; code: string; error: ApiError }
-  | { at: 'given'; title: string };
+  | { at: 'given'; code: string; answer: Yes };
+
+/** Always night in here, in the colours of the first drawing, whatever the rest of the phone wears. */
+const Dark = ({ children, onClose, title, over, nav = false }: { children: ReactNode; onClose?: () => void; title?: string; over?: ReactNode; nav?: boolean }) => (
+  <div className="od" data-world="guest" data-theme="dark">
+    <Screen {...(onClose && { onClose })} nav={nav}>
+      {title ? <PageHead title={title} eyebrow={over} /> : null}
+      {children}
+    </Screen>
+  </div>
+);
 
 export default function Redeem({ params, entryKey, active }: ScreenProps<'biz.redeem'>) {
   const t = useT(copy);
   const here = useHere();
   const waiting = here.venue && (here.venue.access !== 'active' || here.venue.status !== 'verified');
   if (here.status === 'loading' || !here.id) {
-    return <Screen tone="action">{here.status === 'error' ? <Trouble error={here.error} onAgain={here.again} /> : <Wait blocks={[2.2, 0.6]} />}</Screen>;
+    return <Dark title={t('title')} nav>{here.status === 'error' ? <Trouble error={here.error} onAgain={here.again} /> : <Wait blocks={[0.6, 2, 0.6]} />}</Dark>;
   }
   if (waiting) {
     return (
-      <Screen tone="action" left={t('title')}>
-        <Stack>
-          <Block tone="deep" grow={2.4} pad={24}><Word align="middle" valign="middle" heading={1}>{t('notActive')}</Word></Block>
-          <Block tone="card" grow={0.8} onPress={() => router.select('biz.today')}><Word align="middle" valign="middle">{t('seeWhy')}</Word></Block>
-        </Stack>
-      </Screen>
+      <Dark title={t('title')} nav>
+        <div className="od-middle">
+          <Round icon="clock" />
+          <Word heading={2} align="middle">{t('notActive')}</Word>
+          <Button size="small" onPress={() => router.select('biz.today')}>{t('seeWhy')}</Button>
+        </div>
+      </Dark>
     );
   }
   return <Counter key={here.id} venueId={here.id} code={params.code} entryKey={entryKey} active={active} />;
@@ -57,7 +70,8 @@ function Counter({ venueId, code, entryKey, active }: { venueId: Id; code: strin
   /** Only the newest check may speak: a slow answer to an older code must not cover a new one. */
   const run = useRef(0);
   const scanning = useRef(false);
-  useFullScreen(entryKey, step.at !== 'ready');
+  const short = useShort();
+  useFullScreen(entryKey, step.at !== 'ready' && (short || (step.at !== 'keys' && step.at !== 'checking')));
   useLostAccess(step.at === 'unsure' ? step.error : null);
 
   const check = useCallback(async (typed: string) => {
@@ -115,71 +129,83 @@ function Counter({ venueId, code, entryKey, active }: { venueId: Id; code: strin
     setWrong(false);
     setStep({ at: 'ready' });
   };
-  const narrow = useNarrow();
   const used = today.data?.coupons.used ?? 0;
 
   switch (step.at) {
     case 'ready':
-      return (
-        <Screen tone="action" left={t('title')} right={used && !narrow ? t('today', { count: used }) : ''}>
-          <Stack>
-            {may === 'granted' || may === null ? (
-              <Block key="scan" tone="deep" grow={2.4} onPress={() => void scan()} pad={24}><Word align="middle" valign="middle" tall>{t('scan')}</Word></Block>
-            ) : (
-              <Block key="scan" tone="deep" grow={2.4} onPress={() => (may === 'blocked' ? void open.settings() : void scan())} pad={24}>
-                <Text read>{may === 'blocked' ? words.permissions.cameraCoupon.off : words.permissions.cameraCoupon.body}</Text>
-                <Word valign="bottom">{may === 'blocked' ? t('settings') : t('camera')}</Word>
-              </Block>
-            )}
-            {wrong ? <Block tone="active" grow={0.4}><Alert middle>{t('notCoupon')}</Alert></Block> : null}
-            <Block tone="card" grow={0.8} onPress={() => { setWrong(false); setStep({ at: 'keys', typed: '' }); }}><Word align="middle" valign="middle">{t('type')}</Word></Block>
-          </Stack>
-        </Screen>
-      );
     case 'keys':
-    case 'checking':
+    case 'checking': {
+      const typing = step.at !== 'ready';
+      const off = may === 'blocked' || (may !== null && may !== 'granted');
       return (
-        <Screen tone="action" left={t('title')} onClose={next}>
-          <Keys
-            typed={step.at === 'keys' ? step.typed : step.code.slice(0, step.code.length === LENGTH ? LENGTH : 0)}
-            busy={step.at === 'checking'}
-            onType={(typed) => setStep({ at: 'keys', typed })}
-            onFull={(full) => void check(full)}
+        <Dark {...(!(typing && short) && { title: t('title') })} nav={!typing || !short} over={used ? t('today', { count: used }) : null}>
+          <Segments
+            label={t('how')}
+            value={typing ? 'type' : 'scan'}
+            options={[{ id: 'scan', name: t('byScan') }, { id: 'type', name: t('type') }]}
+            onChange={(id) => {
+              run.current++;
+              setWrong(false);
+              setStep(id === 'type' ? { at: 'keys', typed: '' } : { at: 'ready' });
+            }}
           />
-        </Screen>
+          {step.at === 'ready' ? (
+            <div className="od-scan k-rise">
+              <button type="button" className="od-frame" aria-hidden="true" tabIndex={-1} onClick={() => (may === 'blocked' ? void open.settings() : void scan())}>
+                <ScanFrame still={off}><Icon name={off ? 'camera' : 'qr'} size={74} weight={1.3} /></ScanFrame>
+              </button>
+              {wrong ? <p role="alert" className="od-hint" data-wrong="">{t('notCoupon')}</p>
+                : <p className="od-hint">{may === 'blocked' ? words.permissions.cameraCoupon.off : off ? words.permissions.cameraCoupon.body : t('ask')}</p>}
+              <Button icon="scan" onPress={() => (may === 'blocked' ? void open.settings() : void scan())}>{may === 'blocked' ? t('settings') : off ? t('camera') : t('scan')}</Button>
+            </div>
+          ) : (
+            <Keys
+              typed={step.at === 'keys' ? step.typed : step.code.length === LENGTH ? step.code : ''}
+              busy={step.at === 'checking'}
+              onType={(typed) => setStep({ at: 'keys', typed })}
+              onFull={(full) => void check(full)}
+            />
+          )}
+        </Dark>
       );
+    }
     case 'answer':
-      return step.answer.ok ? (
-        <Yes
-          key={step.code}
-          answer={step.answer}
+    case 'given': {
+      const { answer, code: typed } = step;
+      return answer.ok ? (
+        <Coupon
+          key={typed}
+          answer={answer}
+          given={step.at === 'given'}
+          used={used}
           busy={confirm.busy}
           failed={confirm.error}
           onClose={next}
-          onGive={async (claimId, title) => {
+          onGive={async (claimId) => {
             const done = await confirm.run({ venueId, claimId });
             if (!done.ok) return;
             if (!done.value.ok) {
               feel('odmowa');
-              setStep({ at: 'answer', code: step.code, answer: done.value });
+              setStep({ at: 'answer', code: typed, answer: done.value });
               return;
             }
             feel('stempel');
-            setStep({ at: 'given', title });
+            setStep({ at: 'given', code: typed, answer });
           }}
         />
       ) : (
         <No
           big={words.redeem.no}
-          why={step.answer.at && (step.answer.why === 'used' || step.answer.why === 'expired')
-            ? t(step.answer.why === 'used' ? 'usedAt' : 'expiredAt', { at: f.moment(step.answer.at, { now: data.serverNow() }) })
-            : step.answer.why === 'used' || step.answer.why === 'expired' ? words.redeem.why[step.answer.why] : t(step.answer.why)}
-          code={step.code}
+          why={answer.at && (answer.why === 'used' || answer.why === 'expired')
+            ? t(answer.why === 'used' ? 'usedAt' : 'expiredAt', { at: f.moment(answer.at, { now: data.serverNow() }) })
+            : answer.why === 'used' || answer.why === 'expired' ? words.redeem.why[answer.why] : t(answer.why)}
+          code={typed}
           action={t('next')}
           onAction={next}
           onClose={next}
         />
       );
+    }
     case 'unsure': {
       const { error } = step;
       const until = isApiError(error, 'limit') ? error.details.retryAt : null;
@@ -196,8 +222,6 @@ function Counter({ venueId, code, entryKey, active }: { venueId: Id; code: strin
         />
       );
     }
-    case 'given':
-      return <Given title={step.title} used={used} onNext={next} />;
   }
 }
 
@@ -233,88 +257,98 @@ function Keys({ typed, busy, onType, onFull }: { typed: string; busy: boolean; o
     return () => window.removeEventListener('keydown', down);
   }, []);
   return (
-    <Stack gap={10}>
-      <div className="od-code" role="img" aria-label={t('code', { count: typed.length })}>
+    <div className="od-type k-rise" data-busy={busy || undefined}>
+      <div className="od-code" role="img" aria-label={t('code', { count: typed.length })} data-busy={busy || undefined}>
         {Array.from({ length: LENGTH }, (_, i) => (
-          <span key={i} data-tone={typed[i] ? 'card' : 'deep'} data-on={typed[i] ? '' : undefined}>{typed[i] ? <Word align="middle" valign="middle" tall>{typed[i]}</Word> : null}</span>
+          <span key={i} data-on={typed[i] ? '' : undefined} data-next={(!busy && i === typed.length) || undefined}>{typed[i] ? <b>{typed[i]}</b> : null}</span>
         ))}
       </div>
-      <div role="status" data-hug=""><Text align="middle">{busy ? t('checking') : ' '}</Text></div>
-      <div className="od-keys" data-hug="">
-        {[...CODE_ALPHABET].map((key) => (
-          <Block key={key} tone="tint" radius={20} pad="10px 6px" label={t('key', { key })} onPress={() => press(key)}><Word align="middle" valign="middle" maxSize={34}>{key}</Word></Block>
-        ))}
-        <Block tone="deep" radius={20} pad={0} label={t('erase')} onPress={erase} disabled={!typed || busy} style={{ gridColumn: 'span 5' }}><Word align="middle" valign="middle" maxSize={34}>←</Word></Block>
+      <p role="status" className="od-hint">{busy ? t('checking') : t('typeHint')}</p>
+      <div className="od-keys" data-busy={busy || undefined}>
+        {[...CODE_ALPHABET].map((key) => <button key={key} type="button" data-press="" aria-label={t('key', { key })} onClick={() => press(key)}>{key}</button>)}
+        <button type="button" data-press="" data-erase="" aria-label={t('erase')} onClick={erase} disabled={!typed || busy}><Icon name="back" size={20} weight={2} /></button>
       </div>
-    </Stack>
+    </div>
   );
 }
 
-function Yes({ answer, busy, failed, onGive, onClose }: { answer: Extract<RedeemCheck, { ok: true }>; busy: boolean; failed: ApiError | null; onGive(claimId: Id, title: string): Promise<void>; onClose(): void }) {
+/** The mark over an answer: a tick that lands, a cross, a clock. */
+function Round({ icon, look = 'quiet' }: { icon: 'check' | 'close' | 'clock' | 'offline'; look?: 'yes' | 'no' | 'quiet' }) {
+  return (
+    <span className="od-round" data-look={look} {...(look === 'no' && { 'data-world': 'guest', 'data-accent': 'glina', 'data-theme': 'dark' })} aria-hidden="true">
+      {look === 'yes' ? <i /> : null}
+      <Icon name={icon} size={34} weight={2.8} />
+    </span>
+  );
+}
+
+/** Yes: what to hand over and for how long. Held to the end, the same card says that it is done. */
+function Coupon({ answer, given, used, busy, failed, onGive, onClose }: { answer: Yes; given: boolean; used: number; busy: boolean; failed: ApiError | null; onGive(claimId: Id): Promise<void>; onClose(): void }) {
   const t = useT(copy);
   const f = useFormat();
   const words = glossary[useLocale()];
   const left = useCountdown(answer.expiresAt);
   useEffect(() => holdScreen(), []);
+  const at = useRef('');
+  if (given && !at.current) at.current = f.time(new Date(data.serverNow()).toISOString());
+  const calmly = useCalmFinger(given);
   const title = f.pick(answer.title);
   const terms = f.pick(answer.terms);
   const { reward, guest } = answer;
-  const over = left <= 0 && !busy;
-  if (over) return <No big={words.redeem.no} why={t('over')} code="" action={t('next')} onAction={onClose} onClose={onClose} />;
+  if (left <= 0 && !busy && !given) return <No big={words.redeem.no} why={t('over')} code="" action={t('next')} onAction={onClose} onClose={onClose} />;
+  const worth = reward.type === 'percent' ? t('off', { count: reward.percent }) : reward.type === 'price' ? f.money(reward.priceGrosze) : '';
   return (
-    <Screen tone="yes" left={guest} right={<span role="timer">{t('left', { time: f.countdown(left) })}</span>} onClose={onClose}>
-      <Stack>
-        <Block tone="card" grow={2.1} pad="18px 20px" className="od-answer">
-          <Word align="middle" valign="middle" label={`${words.redeem.yes}. ${title}`} heading={1}>{words.redeem.yes}</Word>
-        </Block>
-        <Block tone="tint" grow={1.05} pad="16px 20px">
-          <Word valign="middle" style={{ marginBottom: 8 }}>{title}</Word>
-          <Pair kind="small"><span>{terms}</span><span>{reward.type === 'percent' ? t('off', { count: reward.percent }) : reward.type === 'price' ? f.money(reward.priceGrosze) : ''}</span></Pair>
-        </Block>
-        {failed ? <Alert middle>{t('notSure')}</Alert> : null}
-        <Hold tone="number" grow={0.72} busy={busy} label={t('holdLabel', { title, guest })} onDone={() => void onGive(answer.claimId, title)}>
-          <Word align="middle" valign="middle" style={{ margin: '14px 18px' }}>{t('hold')}</Word>
+    <Dark onClose={() => (given ? calmly(onClose) : onClose())}>
+      <div className="od-middle">
+        {given ? <Round key="given" icon="check" look="yes" /> : null}
+        <div key={given ? 'done' : 'yes'} className="od-word" data-yes={!given || undefined}>
+          <Word align="middle" heading={1} label={given ? t('done') : `${words.redeem.yes}. ${title}`}>{given ? t('done') : words.redeem.yes}</Word>
+        </div>
+        <div className="od-reward">
+          <b>{title}</b>
+          {terms || worth ? <p>{[worth, terms].filter(Boolean).join(' · ')}</p> : null}
+          <footer><span>{guest}</span><span>{given ? at.current : <span role="timer">{t('left', { time: f.countdown(left) })}</span>}</span></footer>
+        </div>
+        {given && used ? <p className="od-hint">{t('today', { count: used })}</p> : null}
+      </div>
+      {failed && !given ? <p role="alert" className="od-hint" data-wrong="">{t('notSure')}</p> : null}
+      {given ? (
+        <Line className="k-rise" style={{ '--turn': 4 } as CSSProperties}>
+          <Button look="quiet" onPress={() => calmly(onClose)}>{t('next')}</Button>
+          <Button onPress={() => calmly(() => { onClose(); router.select('biz.today'); })}>{t('ready')}</Button>
+        </Line>
+      ) : (
+        <Hold busy={busy} label={t('holdLabel', { title, guest })} onDone={() => void onGive(answer.claimId)}>
+          <Text align="middle" kind="row">{t('hold')}</Text>
         </Hold>
-      </Stack>
-    </Screen>
+      )}
+    </Dark>
   );
 }
 
 /** The finger that held the button is still there, and a fast typist is one tap ahead: a new screen is not pressed at once. */
-function useCalmFinger(action: () => void): () => void {
-  const [since] = useState(() => performance.now());
-  return () => void (performance.now() - since > 600 && action());
-}
-
-function Given({ title, used, onNext }: { title: string; used: number; onNext(): void }) {
-  const t = useT(copy);
-  const f = useFormat();
-  const next = useCalmFinger(onNext);
-  const [at] = useState(() => new Date(data.serverNow()).toISOString());
-  return (
-    <Screen tone="yes" onClose={next} left={title}>
-      <Stack>
-        <Block tone="card" grow={2.2} className="od-answer" pad="22px 20px 18px">
-          <Word align="middle" valign="middle" heading={1}>{t('done')}</Word>
-          <Text align="middle">{used ? t('today', { count: used }) : ''}</Text>
-          <span className="od-stamp"><Stamp hit size={132} date={f.time(at)}>{title}</Stamp></span>
-        </Block>
-        <Block tone="number" grow={0.8} onPress={next}><Word align="middle" valign="middle">{t('next')}</Word></Block>
-      </Stack>
-    </Screen>
-  );
+function useCalmFinger(state: unknown): (action: () => void) => void {
+  const since = useRef(0);
+  const was = useRef<unknown>(undefined);
+  if (!since.current || was.current !== state) {
+    since.current = performance.now();
+    was.current = state;
+  }
+  return (action) => void (performance.now() - since.current > 600 && action());
 }
 
 /** No, or no answer at all: the two must never look alike. */
 function No({ big, why, code, action, quiet = false, onAction, onClose }: { big: string; why: string; code: string; action: string; quiet?: boolean; onAction(): void; onClose(): void }) {
-  const act = useCalmFinger(onAction);
+  const calmly = useCalmFinger(true);
   return (
-    <Screen tone={quiet ? 'block' : 'number'} left={code.length === LENGTH ? code : ''} onClose={onClose}>
-      <Stack>
-        <Block tone={quiet ? 'card' : 'action'} grow={2.1} pad="18px 20px" className="od-answer"><Word align="middle" valign="middle" heading={1}>{big}</Word></Block>
-        <Block tone="deep" grow={0.95} pad="16px 22px"><Word valign="middle" maxSize={52}>{why}</Word></Block>
-        <Line grow={0.62}><Block tone="card" onPress={act}><Word align="middle" valign="middle">{action}</Word></Block></Line>
-      </Stack>
-    </Screen>
+    <Dark onClose={onClose}>
+      <div className="od-middle">
+        <Round icon={quiet ? 'offline' : 'close'} look={quiet ? 'quiet' : 'no'} />
+        <div className="od-word"><Word align="middle" heading={1}>{big}</Word></div>
+        <p className="od-why">{why}</p>
+        {code.length === LENGTH ? <p className="od-hint od-spelt">{code}</p> : null}
+      </div>
+      <Button onPress={() => calmly(onAction)}>{action}</Button>
+    </Dark>
   );
 }

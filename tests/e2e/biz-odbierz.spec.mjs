@@ -4,7 +4,8 @@ import { ask, check, faults, press } from './biz-start/phone.mjs';
 const at = 'redeem';
 const coupon = (api) => api.call('coupons.claim', { offerId: 'o-zorzyk-kawa' });
 const type = async (h, code, gap = 0) => {
-  await press(h, 'Wpisz kod');
+  await h.page.getByRole('radio', { name: 'Wpisz kod' }).last().click();
+  await h.wait(500);
   for (const key of code) {
     await h.page.getByRole('button', { name: `Znak ${key}`, exact: true }).click({ force: true });
     if (gap) await h.wait(gap);
@@ -17,7 +18,7 @@ check('B-ODBIERZ-01 B-ODBIERZ-02 kod wpisany: TAK, przytrzymanie, wydane; drugi 
   await expect(big(h, /^TAK/)).toBeVisible();
   expect((await ask(h, 'coupons.status', { claimId: h.extra.id })).value.status).toBe('active');
   await h.hold(h.page.locator('.k-hold-hand'), 1400);
-  await expect(big(h, 'Wydane')).toBeVisible();
+  await expect(big(h, 'Nagroda odebrana')).toBeVisible();
   expect((await ask(h, 'coupons.status', { claimId: h.extra.id })).value.status).toBe('used');
   await h.wait(600);
   await press(h, 'Następny');
@@ -40,13 +41,13 @@ check('B-ODBIERZ-01 zeskanowany kod gościa', {
   native: { 'camera.scan': () => ({ status: 'code', text: globalThis.__token }) },
 }, async (h) => {
   globalThis.__token = `https://tapi.app/k/${h.extra.token}`;
-  await press(h, 'Skanuj');
+  await press(h, /^Skanuj/);
   await expect(big(h, /^TAK/)).toBeVisible();
   expect(h.calls('camera.scan')[0].params.accept).toEqual(['https://tapi.app/k/']);
 });
 
 check('B-ODBIERZ-01 skan stojaka to nie kupon, zły kod to NIE', { at, native: { 'camera.scan': { status: 'code', text: 'https://tapi.app/s/ZRZYK222' } } }, async (h) => {
-  await press(h, 'Skanuj');
+  await press(h, /^Skanuj/);
   await expect(h.page.getByRole('alert')).toContainText('To nie jest kod kuponu');
   await type(h, 'ABCDEF');
   await expect(big(h, 'NIE')).toBeVisible();
@@ -60,14 +61,15 @@ check('B-ODBIERZ-01 kupon z innego lokalu', { at, before: (api) => api.call('cou
 });
 
 check('B-ODBIERZ-03 klawiatura: tylko znaki kodu, 56 px, szybkie palce niczego nie gubią', { at }, async (h) => {
-  await press(h, 'Wpisz kod');
+  await h.page.getByRole('radio', { name: 'Wpisz kod' }).last().click();
+  await h.wait(500);
   const keys = h.page.getByRole('button', { name: /^Znak / });
   expect((await keys.allInnerTexts()).join('').replace(/\s/g, '')).toBe('23456789ABCDEFGHJKMNPQRSTUVWXYZ');
   for (const key of await keys.all()) expect((await key.boundingBox()).height).toBeGreaterThanOrEqual(56);
   await faults(h, { 'biz.redeem.preview': { delayMs: 600 } });
   await h.page.evaluate(async () => {
     for (const key of 'QWERTY') {
-      const el = [...document.querySelectorAll('.od-keys [role=button]')].find((one) => one.getAttribute('aria-label') === `Znak ${key}`);
+      const el = [...document.querySelectorAll('.od-keys button')].find((one) => one.getAttribute('aria-label') === `Znak ${key}`);
       el.click();
       await new Promise((done) => setTimeout(done, 20));
     }
@@ -112,5 +114,5 @@ check('B-ODBIERZ-02 nie wiadomo, czy przeszło: drugi raz bezpiecznie', { at, be
   await expect(h.page.getByRole('alert')).toContainText('Nie wiemy, czy przeszło');
   await faults(h, {});
   await h.hold(h.page.locator('.k-hold-hand'), 1400);
-  await expect(big(h, 'Wydane')).toBeVisible();
+  await expect(big(h, 'Nagroda odebrana')).toBeVisible();
 });
