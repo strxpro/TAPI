@@ -1,6 +1,6 @@
 .boot { position: relative; height: 100dvh; max-width: 460px; margin: 0 auto; overflow: hidden; }
 .boot > .stand-in { height: 100%; }
-.frame { position: relative; height: 100%; width: 100%; overflow: hidden; background: var(--ground); color: var(--ink); contain: strict; }
+.frame { position: relative; height: 100%; width: 100%; overflow: clip; background: var(--ground); color: var(--ink); contain: strict; }
 .layers { position: absolute; inset: 0; }
 .layer { position: absolute; inset: 0; z-index: 1; overflow: hidden; }
 /* A full screen lies on whatever was below it; a tab lies on the ground of its world. */
