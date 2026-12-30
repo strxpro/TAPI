@@ -46,6 +46,13 @@ export async function phoneOf(prepare, { name = 'Jagna', date = DATE, time = TIM
 /** Opened by a notification of the venue: the shortest way to one screen. */
 export const at = (to, venueId = 'v-zorzyk', boot = {}) => ({ boot: { opened: { from: 'notification', link: { to, venueId } }, ...boot } });
 
+/** `prepare`: the phone changes hands. Bruno is on the staff of Zorzyk and nothing more: the first person of the demo is an admin too. */
+export async function asStaff(b) {
+  const { code } = await b.api.call('biz.team.invite', { venueId: 'v-zorzyk', role: 'staff' });
+  await b.enter('Bruno');
+  await b.api.call('biz.team.join', { code });
+}
+
 /** `prepare`: Gałgan, a venue nobody ran, belongs to the person now. It is on BASE and never had a trial. */
 export async function takeGalgan(b) {
   const { terms } = await b.api.call('session.get');
@@ -54,3 +61,12 @@ export async function takeGalgan(b) {
   const mine = items.find((item) => item.venue?.id === 'v-galgan');
   await b.api.call('admin.queue.decide', { itemId: mine.id, approve: true });
 }
+
+export const faults = (h, given) => h.page.evaluate((all) => { globalThis.__tapiFaults = all; }, given);
+/** The same faults, there before the first read. */
+export const faultsFromStart = async (h, given) => {
+  await h.page.addInitScript((all) => { globalThis.__tapiFaults = all; }, given);
+  await h.page.reload();
+};
+/** No letter over the edge and nothing to scroll sideways. */
+export const sideways = (h) => h.page.evaluate(() => Math.max(...[document.documentElement, ...document.querySelectorAll('.k-view')].map((el) => el.scrollWidth - el.clientWidth)));

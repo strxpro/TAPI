@@ -34,7 +34,8 @@ export default function Settings({ entryKey, active }: ScreenProps<'biz.settings
   // the sheet that did it has closed: `back` would only close that sheet.
   useEffect(() => {
     if (!lost || !active || !mine.data) return;
-    worlds.keepVenue(mine.data);
+    // Not `keepVenue`: it leaves an admin inside a venue that is not theirs, and this one is gone for good.
+    worlds.setVenue((mine.data.find(({ access }) => access === 'active') ?? mine.data[0])?.id ?? null);
     router.back();
   }, [lost, active, mine.data]);
 
@@ -111,7 +112,11 @@ function Signals({ venueId }: { venueId: Id }) {
     setWanted((before) => ({ ...before, [key]: value }));
     await set.run({ venueId, [key]: value });
     // Kept or refused, the server's answer counts from here.
-    setWanted((before) => (before[key] === value ? { ...before, [key]: undefined } : before));
+    setWanted((before) => {
+      if (before[key] !== value) return before;
+      const { [key]: _settled, ...rest } = before;
+      return rest;
+    });
   };
   return (
     <>

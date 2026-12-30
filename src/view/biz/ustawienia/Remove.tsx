@@ -19,6 +19,7 @@ export default function Remove({ close }: SheetProps<'venue-remove'>) {
   const days = useQuery('biz.bookings.days', { venueId, from, to }, { enabled: venue.data !== undefined });
   const [typed, setTyped] = useState('');
   const [wrong, setWrong] = useState(false);
+  const [tries, setTries] = useState(0);
   const field = useRef<HTMLDivElement>(null);
   const remove = useMutation('biz.venues.remove');
   const hide = useMutation('biz.venue.update');
@@ -33,6 +34,7 @@ export default function Remove({ close }: SheetProps<'venue-remove'>) {
     if (!same(typed, name)) {
       feel('odmowa');
       setWrong(true);
+      setTries(tries + 1);
       field.current?.querySelector('input')?.focus();
       return;
     }
@@ -69,7 +71,8 @@ export default function Remove({ close }: SheetProps<'venue-remove'>) {
       <div ref={field}>
         <Field label={t('type', { name })} name="confirm" autoComplete="off" autoCapitalize="words" maxLength={120} value={typed} disabled={remove.busy} error={wrong ? t('wrongName', { name }) : undefined} onChange={(value) => { setTyped(value); setWrong(false); }} />
       </div>
-      <Hold tone="no" height={124} pad="16px 22px 16px"  label={t('holdSay', { name })} busy={remove.busy} onDone={() => void go()}>
+      {/* A filled block empties when its work ends; a wrong name starts none, so it comes back as a new one. */}
+      <Hold key={tries} tone="no" height={124} pad="16px 22px 16px"  label={t('holdSay', { name })} busy={remove.busy} onDone={() => void go()}>
         <Word valign="middle" lines={1}>{t('delete')}</Word>
         <Text kind="small" style={{ marginTop: 8 }}>{t('hold')}</Text>
       </Hold>
