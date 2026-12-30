@@ -53,7 +53,7 @@ export default async function Home({ params }: LocaleParams) {
       <section id="miejsca" aria-label={t.places.label} data-scene="" className={m.city}>
         {places.length === 0 ? <p className={`${s.lead} ${m.pad}`}>{t.places.empty}</p> : (
           <Squeeze tiles={places.map((place, i) => placeTile(place, locale, i < 2))} {...wallPlans(places.length)} label={t.places.label}>
-            <button type="button" className={m.ball} data-draw="" aria-label={t.places.drawHelp}>
+            <button type="button" className={m.ball} data-draw="" aria-label={`${t.places.draw}. ${t.places.drawHelp}`}>
               <span data-seat="" /><span className={m.ballWord}>{t.places.draw}</span>
             </button>
           </Squeeze>

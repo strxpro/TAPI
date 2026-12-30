@@ -3,6 +3,8 @@
 
 *, ::before, ::after { box-sizing: border-box; }
 html { background: var(--ground); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; scroll-padding-top: var(--space-2); }
+/* The page behind the page: what shows when a phone pulls past the edge. */
+html:has([data-world='biz']), html:has([data-world='biz']) body { background: var(--biz); }
 body {
   margin: 0;
   background: var(--ground);

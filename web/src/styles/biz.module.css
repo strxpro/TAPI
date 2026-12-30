@@ -49,7 +49,7 @@
 .step h3 { font-size: 2.25rem; font-weight: 850; line-height: 1; }
 .beginLow { display: grid; gap: var(--space-2); }
 .beginLow p { max-width: var(--measure); }
-.beginButton { min-height: 5.25rem; font-size: 1.875rem; }
+.begin .beginButton { min-height: 5.25rem; font-size: 1.875rem; }
 .contact { margin: var(--gap); padding-block: var(--space-4); gap: var(--space-3); }
 .contact > p { max-width: var(--measure); }
 
@@ -69,6 +69,6 @@
   .step { grid-template-columns: 1fr; align-content: start; gap: var(--space-3); }
   .stepNumber { font-size: 11rem; }
   .beginLow { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-4); }
-  .beginButton { padding-inline: 3rem; }
+  .begin .beginButton { padding-inline: 3rem; }
   .contact { grid-template-columns: 1fr 1.15fr; gap: var(--space-5); padding: 3rem; }
 }

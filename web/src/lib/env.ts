@@ -39,7 +39,7 @@ export const inStores = Boolean(stores.apple || stores.google);
 export const indexable = Boolean(database && operatorKnown);
 
 /** The app that runs in a browser, when the owner has published it. Only a real https address counts. */
-const preview = process.env.NEXT_PUBLIC_APP_URL?.trim() ?? '';
+const preview = text('NEXT_PUBLIC_APP_URL') ?? '';
 export const appUrl = /^https?:\/\/[^\s]+$/.test(preview) ? preview : null;
 /** Nothing to install yet: every „open” button leads to the app in the browser. */
 export const webApp = inStores ? null : appUrl;

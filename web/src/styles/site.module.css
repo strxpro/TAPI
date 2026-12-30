@@ -11,7 +11,7 @@
 .links a:hover, .links a[aria-current] { text-decoration: underline; }
 .chip { min-height: 2.25rem; background: var(--f); color: var(--i); border-radius: 1.125rem; }
 
-.world { background: var(--ground); color: var(--ink); min-height: 100svh; overflow-x: clip; }
+.world { display: flow-root; background: var(--ground); color: var(--ink); min-height: 100svh; overflow-x: clip; }
 .main { display: block; min-height: 70svh; }
 /* Ordinary pages stand on the ground of their world. */
 .main > .section, .main > .stack { padding: var(--space-3) max(1.125rem, var(--edge)) var(--space-5); }

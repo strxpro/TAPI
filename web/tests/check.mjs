@@ -241,9 +241,78 @@ try {
     const html = await (await fetch(`${demo.url}/kontakt`)).text();
     assert.doesNotMatch(html, /mailto:/);
   });
+  await test('home: every scene plays to its end, also after the page was asleep', async () => {
+    const page = await contexts.pl.newPage();
+    await page.goto(demo.url, { waitUntil: 'networkidle' });
+    for (const part of [0.5, 1]) {
+      for (const [i] of (await page.locator('[data-scene=steps]').all()).entries()) {
+        await page.evaluate(([n, to]) => {
+          const scene = document.querySelectorAll('[data-scene=steps]')[n];
+          scrollTo(0, scene.getBoundingClientRect().top + scrollY + to * (scene.offsetHeight - innerHeight));
+        }, [i, part]);
+        await page.waitForTimeout(700);
+        const at = await page.evaluate((n) => Number(document.querySelectorAll('[data-scene=steps]')[n].style.getPropertyValue('--p')), i);
+        assert.ok(Math.abs(at - part) < 0.02, `scene ${i} stands at ${at}, not at ${part}`);
+      }
+    }
+    await page.close();
+  });
   for (const context of Object.values(contexts)) await context.close();
 } finally {
   demo.stop();
+}
+
+/* ── the public demo: no database, the app runs in a browser, another address than the printed one ── */
+console.log('\nPokaz z aplikacja w przegladarce');
+const APP = 'https://app.example.com';
+const HERE = 'https://demo.example.com';
+const shown = await site(3312, { TAPI_SUPABASE_URL: '', TAPI_SUPABASE_KEY: '', TAPI_SITE_URL: HERE, NEXT_PUBLIC_APP_URL: APP });
+try {
+  const context = await phone();
+  await test('canonical, languages and previews follow the address of the site, robots stay out', async () => {
+    for (const path of ['/', '/dla-lokali', '/pobierz']) {
+      const response = await fetch(`${shown.url}${path}`);
+      assert.match(response.headers.get('x-robots-tag'), /noindex/);
+      const html = await response.text();
+      assert.match(html, /<meta name="robots" content="noindex/);
+      const own = [...html.matchAll(/<(?:link rel="(?:canonical|alternate)"|meta property="og:(?:url|image)")[^>]*(?:href|content)="([^"]+)"/g)].map((m) => m[1]);
+      assert.ok(own.length >= 6, String(own.length));
+      assert.deepEqual(own.filter((url) => !url.startsWith(HERE)), []);
+    }
+  });
+  await test('the first screen of a phone says what to do, and it works', async () => {
+    const page = await context.newPage();
+    for (const [path, words, href] of [['/', 'Spróbuj teraz', APP], ['/pobierz', 'Spróbuj w przeglądarce', APP], ['/dla-lokali', 'Zacznij za 0', '#start']]) {
+      await page.goto(`${shown.url}${path}`, { waitUntil: 'networkidle' });
+      const button = page.locator(`main a:has-text("${words}")`).first();
+      assert.equal(await button.getAttribute('href'), href);
+      const box = await button.boundingBox();
+      assert.ok(box.y + box.height < 740, `${path}: ${box.y + box.height}`);
+    }
+    assert.equal(await page.getAttribute('a:has-text("Otwórz pokaz")', 'href'), `${APP}/#/firma`);
+    await page.close();
+  });
+  await test('no button asks for an app nobody can install', async () => {
+    for (const path of ['/v/zorzyk', '/s/ZRZYK222', '/k/abc', '/dla-lokali', '/']) {
+      const html = await (await fetch(`${shown.url}${path}`)).text();
+      assert.doesNotMatch(html, /href="(?:tapi|intent):/, path);
+    }
+    assert.match(await (await fetch(`${shown.url}/s/ZRZYK222`)).text(), /href="https:\/\/app\.example\.com\/#\/s\/ZRZYK222"/);
+  });
+  await test('after a tap the offer and the beginning of the menu are on the first screen', async () => {
+    const page = await context.newPage();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${shown.url}/s/ZRZYK222`, { waitUntil: 'networkidle' });
+    const y = async (selector) => { const box = await page.locator(selector).first().boundingBox(); return box.y + box.height; };
+    assert.ok((await y('#oferta')) < 400);
+    assert.ok((await y('#menu')) < 760, `menu ends at ${await y('#menu')}`);
+    await page.click('summary');
+    assert.ok(await page.locator('details[open]').innerText().then((text) => /Kupon bierzesz/.test(text) && /Zgłoś/.test(text)));
+    await page.close();
+  });
+  await context.close();
+} finally {
+  shown.stop();
 }
 
 /* ── with a database and an app in the stores ── */

@@ -38,7 +38,7 @@ export async function Site({ locale, children }: { locale: Locale; children: Rea
         </nav>
         <nav className={`${s.links} ${s.languages}`} aria-label={t.language}>
           {LOCALES.map((other) => (
-            <a key={other} href={localePath(other, path)} hrefLang={other} lang={other} aria-label={LANGUAGE[other]} aria-current={other === locale ? 'true' : undefined}>
+            <a key={other} href={localePath(other, path)} hrefLang={other} lang={other} aria-label={`${SHORT[other]}, ${LANGUAGE[other]}`} aria-current={other === locale ? 'true' : undefined}>
               {SHORT[other]}
             </a>
           ))}

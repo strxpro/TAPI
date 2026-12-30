@@ -1,5 +1,5 @@
 /* Written by scripts/palette.mjs from src/view/theme/tokens.ts. Do not edit. */
-:root{--action:#FF4A1F;--on-action:#2B0600;--river:#7CC4FF;--park:#B7DC45;--mark:#FFC21A;--on-mark:#2E1C00;--danger:#A81C06}
+:root{--biz:#4FE394;--action:#FF4A1F;--on-action:#2B0600;--river:#7CC4FF;--park:#B7DC45;--mark:#FFC21A;--on-mark:#2E1C00;--danger:#A81C06}
 :root{--ground:#FFFFFF;--ink:#111214;--f:#FFFFFF;--i:#111214;color-scheme:light}
 [data-tone=block]{--f:#E6E9ED;--i:#111214}
 [data-tone=active]{--f:#111214;--i:#FFFFFF}
@@ -30,7 +30,7 @@
 [data-tone=biz]{--f:#4FE394;--i:#00382A}
 [data-tone=action]{--f:#FF4A1F;--i:#2B0600}
 @media (prefers-color-scheme:dark){
-:root{--action:#FF4A1F;--on-action:#2B0600;--river:#7CC4FF;--park:#B7DC45;--mark:#FFC21A;--on-mark:#2E1C00;--danger:#FF9A80}
+:root{--biz:#00231A;--action:#FF4A1F;--on-action:#2B0600;--river:#7CC4FF;--park:#B7DC45;--mark:#FFC21A;--on-mark:#2E1C00;--danger:#FF9A80}
 :root{--ground:#0C0D0F;--ink:#F4F5F7;--f:#0C0D0F;--i:#F4F5F7;color-scheme:dark}
 [data-tone=block]{--f:#24262B;--i:#F4F5F7}
 [data-tone=active]{--f:#F4F5F7;--i:#111214}

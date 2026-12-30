@@ -23,7 +23,7 @@ const rules = (look) => {
 const extra = (look) => {
   const [mark, on] = pairOf('open', look);
   const [river, park] = ['sky', 'lime'].map((tone) => pairOf(tone, look)[look === 'dark' ? 1 : 0]);
-  return `:root{--action:${ACTION[0]};--on-action:${ACTION[1]};--river:${river};--park:${park};--mark:${mark};--on-mark:${on};--danger:${look === 'dark' ? '#FF9A80' : '#A81C06'}}`;
+  return `:root{--biz:${groundOf('biz', look)[0]};--action:${ACTION[0]};--on-action:${ACTION[1]};--river:${river};--park:${park};--mark:${mark};--on-mark:${on};--danger:${look === 'dark' ? '#FF9A80' : '#A81C06'}}`;
 };
 
 writeFileSync(

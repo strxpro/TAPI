@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import type { PlanId } from '@tapi/api/contract';
 import { LeadForm } from '@/components/LeadForm';
@@ -14,6 +14,12 @@ import { localeOf, type LocaleParams } from '@/lib/page';
 import s from '@/styles/site.module.css';
 import b from '@/styles/biz.module.css';
 import { PLANS, PRICES, TRIAL } from '@tapi/config/business';
+import { groundOf } from '@tapi/theme/tokens';
+
+/** The bars of the browser take the colour of this world. */
+export const viewport: Viewport = {
+  themeColor: (['light', 'dark'] as const).map((look) => ({ media: `(prefers-color-scheme: ${look})`, color: groundOf('biz', look)[0] })),
+};
 
 export async function generateMetadata({ params }: LocaleParams): Promise<Metadata> {
   const locale = await localeOf(params);
@@ -103,7 +109,7 @@ export default async function ForVenues({ params }: LocaleParams) {
                 <p className={b.price}><Word ratio={1.75} wide={id === 'pro' ? 1.5 : 1.2}>{money(month[id], locale).replace('\u00a0', ' ')}</Word></p>
                 <div className={s.tight}>
                   <p><strong>{id === 'base' ? p.free : p.perMonth}{year !== null && <>, {fill(p.orYear, { price: money(year, locale) })}</>}</strong></p>
-                  <p>{p[id].body}</p>
+                  <p>{fill(p[id].body, { offers: PLANS[id].activeOffers, days: PLANS[id].resultsDays })}</p>
                   {id === 'pro' && <p>{fill(p.trial, { days: TRIAL.days })}</p>}
                 </div>
               </li>
