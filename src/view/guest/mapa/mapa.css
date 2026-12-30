@@ -3,3 +3,9 @@
 .map-list > .k-list { flex: 1 1 0px; border-radius: 0; }
 .map-card { flex: none !important; touch-action: none; will-change: transform; }
 .map-dot { width: 40px; height: 40px; border-radius: 50%; display: block; }
+/* On a narrow screen the credit stays one line and leaves the middle to the pins. */
+@media (max-width: 350px), (max-height: 640px) {
+  .map-room .tmap-foot { left: 10px; right: 10px; bottom: 8px; line-height: 14px; }
+  .map-room .tmap-credit { font-size: 9.5px; font-stretch: 62%; white-space: nowrap; }
+  .map-room .tmap-note { font-size: 12px; line-height: 18px; }
+}

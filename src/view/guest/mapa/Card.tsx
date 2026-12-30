@@ -98,7 +98,7 @@ export function Card({ pin, distance, now, onClose, onStep }: Props) {
           <Word valign="middle" style={{ marginBottom: 8 }}>{pin.name}</Word>
           <Text kind="small">{facts.join(' · ')}</Text>
         </Block>
-        <Block tone="active" pad="18px 14px" onPress={() => void open.maps(pin.lat, pin.lng)}><Word align="middle" valign="middle" tall>{t('go')}</Word></Block>
+        <Block tone="active" pad="18px 14px" label={t('goTo', { name: pin.name })} onPress={() => void open.maps(pin.lat, pin.lng)}><Word align="middle" valign="middle">{t('go')}</Word></Block>
       </Line>
       <button type="button" className="k-sr" onClick={onClose}>{t('close')}</button>
     </div>

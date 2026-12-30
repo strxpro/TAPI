@@ -127,15 +127,15 @@ export default function Map({ params, entryKey, active }: ScreenProps<'guest.map
   return (
     <Screen left={CITY.name} right={<TextButton onPress={() => (setChosen(null), setListed(listed ? null : 'all'))}>{listed ? t('map') : t('list')}</TextButton>}>
       <Stack>
-        <Line height={short ? 78 : 104}>
-          <Block tone="active" grow={talks ? 0.62 : 2.2} tempo="choose" pad="14px 18px 12px" label={`${t('scoreLabel', { seen, all: all.length })}. ${seen ? '' : t('none')}`} onPress={(press) => (seen ? router.push('guest.visits', {}, press) : router.select('guest.tap'))}>
-            <Word valign="middle" lines={1} style={{ marginBottom: 7 }}>{query.data ? t('score', { seen, all: all.length }) : '…'}</Word>
-            {talks ? null : <Text kind="note">{seen || !query.data ? t('seen') : t('none')}</Text>}
+        {short && venue && !listed ? null : <Line height={short ? 78 : 104}>
+          <Block tone="active" grow={talks ? 0.62 : 2.2} tempo="choose" className={query.status === 'loading' ? 'k-breathe' : ''} pad="14px 18px 12px" label={query.data ? `${t('scoreLabel', { seen, all: all.length })}. ${seen ? '' : t('none')}` : lost ? t('lost') : t('map')} onPress={(press) => lost ? query.refetch() : (seen ? router.push('guest.visits', {}, press) : router.select('guest.tap'))}>
+            {query.data ? <Word valign="middle" lines={1} style={{ marginBottom: 7 }}>{t('score', { seen, all: all.length })}</Word> : lost ? <Word valign="middle" lines={1}>{t('lostBig')}</Word> : null}
+            {talks || !query.data ? null : <Text kind="note">{seen ? t('seen') : t('none')}</Text>}
           </Block>
           <Block grow={talks ? 2.2 : 1} tempo="choose" tone={where === 'found' ? 'sky' : 'block'} pad="14px 16px" className={where === 'busy' ? 'k-breathe' : ''} label={where === 'asking' ? `${t('whereWhy')} ${t('show')}` : where === 'off' ? t('off') : t('show')} onPress={() => void locate()}>
             {talks ? <><Text kind="note">{where === 'off' ? t('off') : t('whereWhy')}</Text><Word style={{ marginTop: 5 }}>{where === 'off' ? t('settings') : t('show')}</Word></> : <Word align="middle" valign="middle" lines={2}>{where === 'found' ? t('here') : t('where')}</Word>}
           </Block>
-        </Line>
+        </Line>}
 
         <Block pad={0} role="group" label={t('map2')} data={{ 'data-own-drag': '' }}>
           {rows ? (
@@ -154,14 +154,14 @@ export default function Map({ params, entryKey, active }: ScreenProps<'guest.map
               onMove={({ center, zoom }) => void (view.current = { ...center, zoom })}
               onPin={(pin) => (feel('klocek'), choose(pin.id))} onGroup={(group) => setListed(group.map((pin) => pin.id))} onTap={() => choose(null)}
               onReady={(ready) => {
-                if (!view.current && !chosen) void ready.fit(shown, { zoom: 15, ms: 0, margin: 68 });
+                if (!view.current && !chosen) void ready.fit(shown, { zoom: 15, ms: 0, margin: short ? 40 : 68 });
               }}
               onStatus={(status) => status === 'none' && setListed('all')} onLink={(url) => void open.url(url, true)} />
           )}
         </Block>
 
         {lost ? (
-          <Button tone="active" onPress={query.refetch}>{t('retry')}</Button>
+          <Button tone="active" busy={query.refreshing} onPress={query.refetch}>{t('retry')}</Button>
         ) : venue && !listed ? (
           <Card key="card" pin={venue} distance={me ? distanceM(me, venue) : null} now={data.serverNow()} onClose={() => choose(null)} onStep={near.length > 1 ? step : null} />
         ) : (

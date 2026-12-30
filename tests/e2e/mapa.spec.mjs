@@ -82,12 +82,12 @@ test('G-MAPA-05 karta otwiera wizytówkę', phone, async (h) => {
   expect(await opened).toEqual(['guest.venue', { venueId: pin.id }]);
 });
 
-test('G-MAPA-06 „Prowadź” otwiera Mapy z miejscem lokalu, bez zmyślonych minut', phone, async (h) => {
+test('G-MAPA-06 „Idź” otwiera Mapy z miejscem lokalu, bez zmyślonych minut', phone, async (h) => {
   await h.page.waitForFunction(() => Boolean(window.data?.engine));
   const [pin] = await pins(h);
   await choose(h, pin.id);
   await expect(top(h).locator('.map-card')).not.toContainText(/min|km|\bm\b/);
-  await h.tap(button(h, 'Prowadź'));
+  await h.tap(button(h, /^Idź do/));
   await expect.poll(() => h.calls('open').length).toBe(1);
   expect(JSON.stringify(h.calls('open')[0].params)).toContain(String(pin.lat).slice(0, 6));
 });
