@@ -293,6 +293,16 @@ begin
   perform pg_temp.no('od tyłu', pg_temp.call('celina', 'biz.results.get', pg_temp.at('zorza', jsonb_build_object('from', today + 2, 'to', today + 1))), 'invalid', '{"fields":{"from":"too_big","to":"too_far_ahead"}}');
   perform pg_temp.no('obcy', pg_temp.call('obcy', 'biz.results.get', pg_temp.at('zorza')), 'not_allowed', '{"reason":"role"}');
 
+  /* ─── admin w cudzym lokalu działa jak właściciel, a zmiany zostają w dzienniku ─── */
+  x := pg_temp.call('admin', 'biz.team.invite', pg_temp.at('zorza', '{"role":"staff"}'));
+  perform pg_temp.eq('admin unieważnia', pg_temp.call('admin', 'biz.team.cancelInvite', pg_temp.at('zorza', jsonb_build_object('inviteId', x -> 'id'))), '{"ok":true}');
+  x := pg_temp.call('admin', 'biz.bookings.setNote', pg_temp.at('zorza', jsonb_build_object('bookingId', pg_temp.v('stolik'), 'staffNote', 'od TAPI')));
+  x := pg_temp.call('admin', 'biz.bookings.setStatus', pg_temp.at('zorza', jsonb_build_object('bookingId', pg_temp.v('stolik'), 'status', 'cancelled')));
+  x := pg_temp.call('admin', 'biz.bookings.saveSettings', pg_temp.at('zorza', jsonb_build_object('settings', pg_temp.call('admin', 'biz.bookings.settings', pg_temp.at('zorza')))));
+  x := pg_temp.call('admin', 'biz.bookings.create', pg_temp.at('zorza', jsonb_build_object('date', cal + 2, 'time', '12:00', 'party', 1, 'name', 'Ola')));
+  perform pg_temp.eq('w dzienniku', (select jsonb_agg(l.action order by l.at) from public.audit_log l where l.actor = (select id from auth.users where email = 'admin@test.pl')),
+    '["biz.team.invite","biz.team.cancelInvite","biz.bookings.setNote","biz.bookings.setStatus","biz.bookings.saveSettings","biz.bookings.create"]');
+
   /* ─── odwołanie od zawieszenia ─── */
   update public.venues set status = 'suspended', statement_reason = 'spam', statement_text = 'x', statement_at = now() where id = v;
   perform pg_temp.no('zawieszony nie wpisuje nowych', pg_temp.call('ania', 'biz.bookings.create', pg_temp.at('zorza')), 'not_allowed', '{"reason":"state"}');
@@ -325,7 +335,7 @@ begin
     (select count(*) from public.billing_requests b where b.venue_id = v and b.status = 'open'), (select count(*) from public.venue_applications a where a.venue_id = v and a.status = 'open'),
     (select count(*) from public.offers o where o.venue_id = v and o.removed_at is null), (select count(*) from public.events e where e.venue_id = v and e.removed_at is null),
     (select count(*) from public.stands s where s.venue_id = v and s.active), (select count(*) from public.venue_members m where m.venue_id = v))), '[0,0,0,0,0,0,0,0]');
-  perform pg_temp.eq('dziennik', (select jsonb_agg(l.action order by l.at) from public.audit_log l where l.target_id = v), '["biz.venues.submit","biz.venues.submit","biz.venues.remove"]');
+  perform pg_temp.eq('dziennik', (select jsonb_agg(l.action order by l.at) from public.audit_log l where l.target_id = v and l.action like 'biz.venues.%'), '["biz.venues.submit","biz.venues.submit","biz.venues.remove"]');
   perform pg_temp.eq('nie ma go na liście', pg_temp.call('ania', 'biz.venues.mine'), '[]');
   perform pg_temp.eq('ani w szukaniu', pg_temp.call('obcy', 'biz.venues.search', '{"q":"zorza"}'), '[]');
 end $$;
@@ -423,6 +433,11 @@ begin
   p := jsonb_build_object('code', (select x.v from two x where x.k = 'code'));
   r := pg_temp.race(pg_temp.rpc('gosc@naraz.test', 'api_biz_team_join', p), pg_temp.rpc('a@naraz.test', 'api_biz_team_join', p));
   if r #>> '{0,role}' is distinct from 'staff' or r #>> '{1,refused}' is distinct from 'expired' or r -> 2 is distinct from 'true' then raise exception 'kod zadziałał dwa razy: %', r; end if;
+
+  -- właściciel usuwa lokal, a ktoś w tej samej chwili wpisuje rezerwację
+  r := pg_temp.race(pg_temp.rpc('b@naraz.test', 'api_biz_venues_remove', jsonb_build_object('venueId', v, 'confirmName', 'Naraz Test')),
+    pg_temp.rpc('gosc@naraz.test', 'api_biz_bookings_create', jsonb_build_object('venueId', v, 'date', day, 'time', '20:00', 'party', 1, 'name', 'Ola')));
+  if r #> '{0,ok}' is distinct from 'true' or r #>> '{1,refused}' is distinct from 'not_allowed' or r -> 2 is distinct from 'true' then raise exception 'rezerwacja w usuniętym lokalu: %', r; end if;
 end $$;
 
 select dblink_disconnect(n) from unnest(array['a', 'b']) n \g /dev/null

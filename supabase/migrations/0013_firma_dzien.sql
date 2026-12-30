@@ -13,6 +13,23 @@ language sql stable security definer set search_path = '' as $$
   select private.wall(d, private.cfg_text('day_starts'), tz);
 $$;
 
+/** Blokada lokalu przed zmianą. Gdy na nią czekaliśmy, właściciel mógł usunąć lokal albo nas z zespołu, więc sprawdzamy drugi raz. */
+create function private.fd_lock(p jsonb, owner boolean default false) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.lock_venue(p ->> 'venueId');
+  perform private.biz(p, owner);
+end $$;
+
+/** Zmiana admina w cudzym lokalu zostaje w dzienniku. */
+create function private.fd_log(me uuid, v text, m text, is_member boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not is_member then
+    perform private.audit(me, m, 'venue', v, (select x.name from public.venues x where x.id = v));
+  end if;
+end $$;
+
 /** `BizVenueRef`. `access` inne niż active mają tylko prośby „to mój lokal”. */
 create function private.biz_venue_ref(v text, role text, access text default 'active') returns jsonb
 language plpgsql security definer set search_path = '' as $$
@@ -426,7 +443,7 @@ begin
   if not (private.limits_of(v) ->> 'bookings')::boolean then
     perform private.not_allowed('plan');
   end if;
-  perform private.lock_venue(v);
+  perform private.fd_lock(p);
   select x.timezone, x.status into tz, state from public.venues x where x.id = v;
   if state = 'suspended' then
     perform private.not_allowed('state');
@@ -453,6 +470,7 @@ begin
   end if;
   insert into public.bookings (venue_id, source, status, date, time, starts_at, ends_at, party, name, phone, staff_note)
   values (v, 'manual', 'confirmed', d, t, a, b, party, name, phone, words) returning bookings.id into id;
+  perform private.fd_log(who.me, v, 'biz.bookings.create', who.is_member);
   return private.once_done(who.me, 'biz.bookings.create', p, private.biz_booking_view(id));
 end $$;
 select private.expose('biz.bookings.create', 'user');
@@ -472,7 +490,7 @@ begin
   perform private.throttle(who.me);
   v := who.venue_id;
   -- lokal przed rezerwacją: przywrócenie odmowy zajmuje miejsca
-  perform private.lock_venue(v);
+  perform private.fd_lock(p);
   select * into r from public.bookings b where b.id = private.to_id(p ->> 'bookingId') and b.venue_id = v for no key update;
   if r.id is null then
     perform private.not_found();
@@ -498,6 +516,7 @@ begin
          reason = case when wanted in ('declined', 'cancelled') then words end,
          cancelled_by = case when wanted = 'cancelled' then 'venue' end
    where b.id = r.id;
+  perform private.fd_log(who.me, v, 'biz.bookings.setStatus', who.is_member);
   kind := case wanted when 'confirmed' then 'booking_confirmed' when 'declined' then 'booking_declined' when 'cancelled' then 'booking_cancelled' end;
   if kind is not null and r.user_id is not null then
     perform private.notify(r.user_id, kind, private.booking_vars(r.id, words), jsonb_build_object('to', 'booking', 'bookingId', r.id), v);
@@ -522,6 +541,7 @@ begin
   words := private.a_text(p, 'staffNote', private.cfg_int('text', 'bookingNote'));
   perform private.ok();
   update public.bookings b set staff_note = words where b.id = wanted;
+  perform private.fd_log(who.me, who.venue_id, 'biz.bookings.setNote', who.is_member);
   return private.biz_booking_view(wanted);
 end $$;
 select private.expose('biz.bookings.setNote', 'user');
@@ -557,11 +577,12 @@ begin
   if is_on and not (private.limits_of(who.venue_id) ->> 'bookings')::boolean then
     perform private.not_allowed('plan');
   end if;
-  perform private.lock_venue(who.venue_id);
+  perform private.fd_lock(p, true);
   insert into public.booking_settings as b (venue_id, enabled, slot_min, seats, stay_min, max_party, lead_min, auto_confirm_up_to, hours)
   values (who.venue_id, is_on, slot, seats, stay, party, lead, auto, hours)
   on conflict (venue_id) do update set enabled = excluded.enabled, slot_min = excluded.slot_min, seats = excluded.seats, stay_min = excluded.stay_min,
     max_party = excluded.max_party, lead_min = excluded.lead_min, auto_confirm_up_to = excluded.auto_confirm_up_to, hours = excluded.hours;
+  perform private.fd_log(who.me, who.venue_id, 'biz.bookings.saveSettings', who.is_member);
   return private.booking_settings_of(who.venue_id);
 end $$;
 select private.expose('biz.bookings.saveSettings', 'user');
@@ -616,7 +637,7 @@ begin
   if out is not null then return out; end if;
   role := private.a_enum(p, 'role', array['owner', 'staff']);
   perform private.ok();
-  perform private.lock_venue(who.venue_id);
+  perform private.fd_lock(p, true);
   most := (private.limits_of(who.venue_id) ->> 'team')::integer;
   select (select count(*) from public.venue_members m where m.venue_id = who.venue_id)
        + (select count(*) from public.team_invites x where x.venue_id = who.venue_id and x.used_at is null and x.cancelled_at is null and x.expires_at > now())
@@ -631,6 +652,7 @@ begin
     on conflict do nothing returning * into i;
     exit when i.id is not null;
   end loop;
+  perform private.fd_log(who.me, who.venue_id, 'biz.team.invite', who.is_member);
   return private.once_done(who.me, 'biz.team.invite', p, private.fd_invite(i));
 end $$;
 select private.expose('biz.team.invite', 'user');
@@ -643,6 +665,9 @@ begin
   perform private.throttle(who.me);
   update public.team_invites i set cancelled_at = now()
    where i.id = private.to_id(p ->> 'inviteId') and i.venue_id = who.venue_id and i.used_at is null and i.cancelled_at is null;
+  if found then
+    perform private.fd_log(who.me, who.venue_id, 'biz.team.cancelInvite', who.is_member);
+  end if;
   return '{"ok":true}';
 end $$;
 select private.expose('biz.team.cancelInvite', 'user');
@@ -667,7 +692,7 @@ begin
   perform private.lock_venue(v);
   -- kod jest dla jednej osoby: czytamy go drugi raz, już z blokadą
   select * into i from public.team_invites x where x.id = i.id for update;
-  if i.id is null or i.cancelled_at is not null then
+  if i.id is null or i.cancelled_at is not null or exists (select 1 from public.venues y where y.id = v and y.removed_at is not null) then
     return private.once_done(me, 'biz.team.join', p, private.wrong_code(me));
   end if;
   if exists (select 1 from public.venue_members m where m.venue_id = v and m.user_id = me) then
@@ -695,7 +720,7 @@ declare
 begin
   select * into who from private.biz(p, true);
   perform private.throttle(who.me);
-  perform private.lock_venue(who.venue_id);
+  perform private.fd_lock(p, true);
   select * into m from public.venue_members x where x.id = private.to_id(p ->> 'memberId') and x.venue_id = who.venue_id;
   if m.id is null then
     perform private.not_found();
@@ -705,6 +730,7 @@ begin
   if m.role <> wanted then
     perform private.fd_keep_owner(m);
     update public.venue_members x set role = wanted where x.id = m.id returning * into m;
+    perform private.fd_log(who.me, who.venue_id, 'biz.team.setRole', who.is_member);
   end if;
   return private.fd_member(m, who.me);
 end $$;
@@ -718,7 +744,7 @@ declare
 begin
   select * into who from private.biz(p);
   perform private.throttle(who.me);
-  perform private.lock_venue(who.venue_id);
+  perform private.fd_lock(p);
   select * into m from public.venue_members x where x.id = private.to_id(p ->> 'memberId');
   if m.user_id <> who.me and who.role <> 'owner' then
     perform private.not_allowed('role');
@@ -726,6 +752,7 @@ begin
   if m.venue_id = who.venue_id then
     perform private.fd_keep_owner(m);
     delete from public.venue_members x where x.id = m.id;
+    perform private.fd_log(who.me, who.venue_id, 'biz.team.remove', who.is_member);
   end if;
   return '{"ok":true}';
 end $$;
@@ -807,8 +834,8 @@ declare
   n integer := 1;
   s jsonb := private.cfg('booking', 'settings');
 begin
-  -- dwa nowe lokale o tej samej nazwie nie mogą dostać tego samego adresu
-  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('venue_slug'));
+  -- dwa nowe lokale o tej samej nazwie nie mogą dostać tego samego adresu; ten sam zamek bierze admin.venues.create
+  perform pg_advisory_xact_lock(hashtextextended('tapi.venue_names', 0));
   while exists (select 1 from public.venues x where x.slug = word or x.id = word) loop
     n := n + 1;
     word := base || '-' || n;
@@ -949,6 +976,9 @@ begin
   end if;
   perform private.lock_person(me);
   perform private.lock_venue(v);
+  if not private.is_public(v) then
+    perform private.not_found();
+  end if;
   select a.id into open_id from public.venue_applications a where a.venue_id = v and a.user_id = me and a.kind = 'claim' and a.status = 'open';
   if open_id is not null then
     perform private.conflict('already_open', open_id::text);
@@ -975,7 +1005,7 @@ begin
   if out is not null then return out; end if;
   v := who.venue_id;
   perform private.lock_person(who.me);
-  perform private.lock_venue(v);
+  perform private.fd_lock(p, true);
   select * into place from public.venues x where x.id = v;
   select count(*) > 0 into is_open from public.venue_applications a where a.venue_id = v and a.kind in ('submit', 'appeal') and a.status = 'open';
   if is_open or place.status = 'pending' then
