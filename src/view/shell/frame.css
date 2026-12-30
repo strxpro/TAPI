@@ -21,7 +21,7 @@
 @keyframes strip { from { opacity: 0; } }
 
 /* Small to look at, 44 px to touch. */
-.demo-mark { position: absolute; z-index: 4; top: calc(var(--safe-top, 0px) - 2px); left: 50%; width: 76px; height: 44px; margin-left: -38px; display: grid; place-items: center; transition: opacity var(--fade); }
+.demo-mark { position: absolute; z-index: 4; top: calc(var(--safe-top, 0px) - 16px); left: 50%; width: 76px; height: 44px; margin-left: -38px; display: grid; place-items: center; transition: opacity var(--fade); }
 .demo-mark span { padding: 4px 11px; border-radius: 12px; font-size: 0.8125rem; line-height: 1.2; font-weight: 750; font-stretch: 78%; }
 .demo-mark[hidden] { display: grid; opacity: 0; visibility: hidden; }
 .demo { display: flex; flex-direction: column; gap: var(--gap); }
