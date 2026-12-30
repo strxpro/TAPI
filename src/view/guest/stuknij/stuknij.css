@@ -10,10 +10,10 @@
 
 .tap-samples { flex: none; display: flex; flex-direction: column; gap: 8px; }
 .tap-samples h2 { font: inherit; padding: 0 14px; }
-.tap-reel { display: flex; gap: var(--gap); height: 84px; margin: 0 calc(-1 * var(--edge)); padding: 0 var(--edge); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding: var(--edge); scrollbar-width: none; }
+.tap-reel { display: flex; gap: var(--gap); height: 64px; margin: 0 calc(-1 * var(--edge)); padding: 0 var(--edge); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding: var(--edge); scrollbar-width: none; }
 .tap-reel::-webkit-scrollbar { display: none; }
 .tap-reel > * { scroll-snap-align: start; }
-@media (max-height: 640px) { .tap-reel { height: 60px; } .tap-between { gap: 4px; padding-top: 8px; } }
+@media (max-height: 640px) { .tap-reel { height: 52px; } .tap-samples { gap: 4px; } .tap-home .tap-stand { padding: 18px 7% 8px; } .tap-between { gap: 4px; padding-top: 8px; } }
 
 /* The party stands on the letters' colour of the place; in the dark on the page itself. */
 .tap-party { position: absolute; inset: 0; background: var(--i); color: var(--f); }
@@ -21,12 +21,13 @@
 :root[data-theme=dark] .tap-party { background: var(--ground); color: var(--ink); }
 .tap-party[data-flying] { will-change: clip-path; }
 .tap-slam { flex: 1 1 0px; min-height: 0; display: flex; margin: 6px -8px 0; }
-.tap-stampbox { display: grid; place-items: center; }
+.tap-stampbox { display: grid; place-items: center; flex: 1 1 0px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; }
 .tap-map { position: absolute; inset: 0; pointer-events: none; }
 .tap-map-word { position: absolute; left: 0; right: 0; top: 0; height: 54px; padding: 11px 16px 7px; display: flex; background: var(--f); }
 /* A patch as wide as a thumb: the credit stays, only smaller. The whole map says the rest. */
 .tap-map .tmap-note { display: none; }
-.tap-map .tmap-credit { font-size: 8.5px; font-stretch: 72%; line-height: 1.2; padding: 2px 6px; }
+.tap-map .tmap-foot { left: 0; right: 0; bottom: 0; }
+.tap-map .tmap-credit { flex: 1; font-size: 8px; font-stretch: 58%; line-height: 1.15; padding: 2px 14px 6px; border-radius: 0; background: none; color: var(--i); text-align: center; }
 .tap-parts > * { flex: 1 1 0px; min-width: 0; border-radius: var(--r-small); padding: 8px 10px; background: color-mix(in srgb, var(--f) 85%, var(--i)); display: flex; flex-direction: column; }
 .tap-parts { display: flex; gap: var(--gap); flex: none; margin: 8px -8px -8px; }
 .tap-parts b { font-size: var(--t-body); font-weight: 850; }

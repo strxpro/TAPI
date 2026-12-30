@@ -22,6 +22,14 @@ export default function Stamp({ params: { code }, entryKey, active }: ScreenProp
   /** The phone has reached the stand: the answer waits for that, never the other way round. */
   const [touched, setTouched] = useState(false);
   const flying = useNav().transition !== null;
+  const [arrived] = useState(flying);
+  /** The last screen fades with its phone where it was; ours starts from the same place once it is seen. */
+  const [near, setNear] = useState(!arrived);
+  useEffect(() => {
+    if (near) return;
+    const id = setTimeout(() => setNear(true), 130);
+    return () => clearTimeout(id);
+  }, [near]);
   const party = won !== null && touched && (covered || !flying);
   const asked = useRef(false);
 
@@ -40,6 +48,11 @@ export default function Stamp({ params: { code }, entryKey, active }: ScreenProp
     const typed = await sheets.ask('type-code', {});
     if (typed) router.replace('guest.stamp', { code: typed.code, via: 'typed' });
   };
+  /** With the answer in hand the impact itself is felt; without it at least the contact. */
+  const touch = () => {
+    if (!won) feel('klocek');
+    setTouched(true);
+  };
   const leave = () => void router.back();
 
   const venue = won?.venue ?? preview.data?.venue ?? null;
@@ -57,7 +70,7 @@ export default function Stamp({ params: { code }, entryKey, active }: ScreenProp
     <>
       {party && covered ? null : (
         <div className="tap-full" data-tone="action" role="status" aria-label={won ? undefined : t('touching')}>
-          <Scene near hit={party ? 1 : 0} onTouch={() => setTouched(true)} stand={0.36} peek={0.2} />
+          <Scene near={near} waiting={arrived} hit={party ? 1 : 0} onTouch={touch} stand={0.36} peek={0.2} />
         </div>
       )}
       {party ? <Party result={won} onCovered={() => setCovered(true)} /> : null}

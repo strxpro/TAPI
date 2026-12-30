@@ -2,14 +2,16 @@
  * The best second of the app. The table of times is in docs/DESIGN.md. The number is whole from its first frame,
  * a touch anywhere brings everything else at once.
  */
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQuery } from '../../api';
 import type { TapResult } from '../../api/contract';
 import { LEVELS } from '../../config/business';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { Block, Button, feel, Line, Pair, Photo, Screen, Stack, Stamp, Text, toneFor, Word, type BlockHandle } from '../../kit';
-import { CityMap, type CityMapHandle } from '../../map';
+import { PackContext } from '../../kit/context';
+import { CityMap, GUEST_DARK, GUEST_LIGHT, type CityMapHandle } from '../../map';
 import { calm, clamp, onDraw, Spring, SPRINGS } from '../../motion';
+import { PackNode } from '../../motion/pack';
 import { router, sheets } from '../../shell/app';
 import { look, pairOf } from '../../theme';
 import { copy } from './copy';
@@ -52,7 +54,7 @@ export function Party({ result, onCovered }: Props) {
     feel('bum');
     if (calm()) return covered.current();
     const flood = new Spring(0, SPRINGS.tap);
-    const press = new Spring(1.9, { k: 330, c: 17 });
+    const press = new Spring(1.6, { k: 420, c: 23 });
     const far = Math.hypot(el.clientWidth, el.clientHeight);
     el.style.clipPath = 'circle(0px at 50% 36%)';
     let done = false;
@@ -117,6 +119,8 @@ export function Party({ result, onCovered }: Props) {
 
   const stampSize = Math.floor(Math.min((size.w - 6) / 2, size.h * 0.27));
   const offerHeight = Math.round(clamp(size.h * 0.17, 84, 128));
+  /** On a short phone the number needs the room more than its sum does; the status line still says it. */
+  const small = size.h < 520;
   const toVenue = () => router.replace('guest.venue', { venueId: venue.id });
   const toOffer = async () => {
     if (!offer) return;
@@ -135,10 +139,10 @@ export function Party({ result, onCovered }: Props) {
         <p className="k-sr" role="status">{test ? t('worksWhy') : t('sum', { points: f.points(result.earned), name: venue.name, balance: f.points(result.balance) })}</p>
         <Stack>
           <Block ref={points} tone={tone} pad="18px 20px 20px" {...(!test && { label: `+${result.earned}. ${f.points(result.balance)}`, onPress: (press) => router.push('guest.points', {}, press), morph: 'points' })}>
-            <Pair><span>{venue.name}</span><span>{test ? '' : f.points(result.balance)}</span></Pair>
+            <Pair><span>{venue.name}</span>{test ? null : <Tally to={result.balance} from={result.balance - result.earned} />}</Pair>
             <div ref={slam} className="tap-slam"><Word align="middle" valign="middle" tall={!test}>{test ? t('works') : `+${result.earned}`}</Word></div>
             {test ? <Text>{t('worksWhy')}</Text> : null}
-            {result.parts.length > 1 ? (
+            {result.parts.length > 1 && !(small && offer && stage >= 2) ? (
               <div className="tap-parts">
                 {result.parts.map((part) => (
                   <span key={part.reason} className="k-text k-note"><b>{part.points}</b>{part.reason === 'streak' ? t('streak', { count: result.streak.weeks }) : t(part.reason)}</span>
@@ -148,9 +152,9 @@ export function Party({ result, onCovered }: Props) {
           </Block>
           {!test && stage >= 1 ? (
             <Line height={stampSize}>
-              <div className="tap-stampbox" role="button" tabIndex={0} aria-label={t('stamps')} onClick={() => (feel('ugiecie'), router.push('guest.visits', {}))} onKeyDown={(event) => event.key === 'Enter' && router.push('guest.visits', {})}>
+              <StampSpot label={t('stamps')} onPress={() => router.push('guest.visits', {})}>
                 <Stamp hit size={stampSize} date={f.date(result.at, 'short')}>{venue.name}</Stamp>
-              </div>
+              </StampSpot>
               <MapPatch result={result} />
             </Line>
           ) : null}
@@ -168,6 +172,47 @@ export function Party({ result, onCovered }: Props) {
       {level === 'now' && levelName ? <LevelUp number={result.level.level} name={f.pick(levelName)} word={t('level', { level: result.level.level })} tone={tone === 'lemon' ? 'amber' : 'lemon'} /> : null}
     </div>
   );
+}
+
+/** The balance goes up while the number falls. */
+function Tally({ from, to }: { from: number; to: number }) {
+  const f = useFormat();
+  const el = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    if (calm()) return;
+    const sum = new Spring(from, { k: 60, c: 15 });
+    const off = onDraw(() => {
+      if (el.current) el.current.textContent = f.points(Math.min(to, Math.round(sum.p)));
+    });
+    sum.to(to);
+    return () => {
+      off();
+      sum.stop();
+      if (el.current) el.current.textContent = f.points(to);
+    };
+  }, [from, to]);
+  return <span ref={el}>{f.points(to)}</span>;
+}
+
+/** The stamp hits its place; from then on the place moves together with the blocks around it. */
+function StampSpot({ label, onPress, children }: { label: string; onPress(): void; children: ReactNode }) {
+  const el = useRef<HTMLButtonElement>(null);
+  const up = useContext(PackContext);
+  const [node] = useState(() => new PackNode('y'));
+  useLayoutEffect(() => {
+    if (!el.current) return;
+    let landed = calm();
+    node.draw = (now, rest) => {
+      if (!el.current) return;
+      // The blocks around it have come to it once: a tail of a spring too small to see must not hold it back.
+      if (!now || Math.abs(now.h - rest.h) < 2) landed = true;
+      if (!now || !landed) return void (el.current.style.transform = '');
+      const size = Math.min(now.w / (rest.w || 1), now.h / (rest.h || 1));
+      el.current.style.transform = `translate(${(now.x + now.w / 2 - rest.x - rest.w / 2).toFixed(1)}px,${(now.y + now.h / 2 - rest.y - rest.h / 2).toFixed(1)}px) scale(${size.toFixed(4)})`;
+    };
+    return node.attach(el.current, up);
+  }, [node, up]);
+  return <button ref={el} type="button" className="tap-stampbox" aria-label={label} onPointerDown={() => feel('ugiecie')} onClick={onPress}>{children}</button>;
 }
 
 /** A new level takes the whole screen, once. */
@@ -222,10 +267,12 @@ function MapPatch({ result: { venue, fog } }: { result: TapResult }) {
     void map.current?.reveal({ lat: venue.lat, lng: venue.lng });
   }, [due, ready, loaded]);
   const [a, b] = pairOf(toneFor(venue.id), theme);
+  // No names on a patch this small: the pin would stand on them.
+  const colors = useMemo(() => ({ ...(theme === 'dark' ? GUEST_DARK : GUEST_LIGHT), labelDistrict: 'rgba(0,0,0,0)', labelStreet: 'rgba(0,0,0,0)', labelWater: 'rgba(0,0,0,0)', labelHalo: 'rgba(0,0,0,0)' }), [theme]);
   return (
     <Block tone="block" pad={0} label={t('onMap', { name: venue.name })} onPress={() => router.open({ name: 'guest.map', params: { venueId: venue.id } })}>
       <div className="tap-map" inert>
-        <CityMap ref={map} className="tap-map" theme={theme} locale={locale} start={{ lat: venue.lat, lng: venue.lng, zoom: 14.2 }} fog={seen.data ?? null} padding={{ top: 54, bottom: 30 }}
+        <CityMap ref={map} className="tap-map" theme={theme} colors={colors} locale={locale} start={{ lat: venue.lat, lng: venue.lng, zoom: 12.9 }} fog={seen.data ?? null} padding={{ top: 54, bottom: 16 }}
         {...(fog.isNew && { hold: { lat: venue.lat, lng: venue.lng } })}
         pins={[{ id: venue.id, lat: venue.lat, lng: venue.lng, label: venue.name, state: 'visited', tone: theme === 'dark' ? { field: b, ink: a } : { field: a, ink: b } }]}
         onReady={() => setReady(true)} />

@@ -1,6 +1,6 @@
 /** The stand above, the phone below. `near`: they touch. */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { feel, Word } from '../../kit';
+import { Word } from '../../kit';
 import { useT } from '../../i18n/core';
 import { onDraw, Spring, SPRINGS, wake } from '../../motion';
 import { pairOf } from '../../theme';
@@ -9,6 +9,8 @@ import './stuknij.css';
 
 interface Props {
   near: boolean;
+  /** Where the phone comes from: below the edge, or from where the last screen left it. */
+  waiting?: boolean;
   /** Rises when the stand has answered: both give a little. */
   hit?: number;
   onTouch?(): void;
@@ -19,13 +21,13 @@ interface Props {
   peek?: number;
 }
 
-export function Scene({ near, hit = 0, onTouch, children, stand = 0.25, peek = 0.2 }: Props) {
+export function Scene({ near, waiting = false, hit = 0, onTouch, children, stand = 0.25, peek = 0.2 }: Props) {
   const t = useT(copy);
   const box = useRef<HTMLDivElement>(null);
   const phone = useRef<HTMLDivElement>(null);
   const plate = useRef<HTMLDivElement>(null);
   const between = useRef<HTMLDivElement>(null);
-  const [{ up, squeeze }] = useState(() => ({ up: new Spring(-0.55, SPRINGS.tap), squeeze: new Spring(1, SPRINGS.edge) }));
+  const [{ up, squeeze }] = useState(() => ({ up: new Spring(waiting ? 0 : -0.55, SPRINGS.tap), squeeze: new Spring(1, SPRINGS.edge) }));
   const height = useRef(0);
   const touched = useRef(onTouch);
   touched.current = onTouch;
@@ -44,7 +46,6 @@ export function Scene({ near, hit = 0, onTouch, children, stand = 0.25, peek = 0
       if (between.current) between.current.style.opacity = String(Math.max(0, Math.min(1, 1 - p * 2.6)));
       if (p > 0.97 && !wasNear) {
         wasNear = true;
-        feel('klocek');
         touched.current?.();
       } else if (p < 0.5) wasNear = false;
     };
@@ -71,7 +72,7 @@ export function Scene({ near, hit = 0, onTouch, children, stand = 0.25, peek = 0
 
   return (
     <div ref={box} className="tap-scene" style={{ '--stand': `${stand * 100}%`, '--peek': `calc(${peek} * 100cqh)` } as CSSProperties}>
-      <div ref={plate} className="tap-stand" aria-hidden="true"><Word align="middle" valign="middle">tapi</Word></div>
+      <div ref={plate} className="tap-stand" data-share="word" aria-hidden="true" style={{ background: pairOf('action', 'light')[1] }}><Word align="middle" valign="middle">tapi</Word></div>
       <div ref={between} className="tap-between">{children}</div>
       <div ref={phone} className="tap-phone" aria-hidden="true" style={{ background: pairOf('active', 'light')[1] }}><i /><Word align="middle" valign="middle">{t('you')}</Word></div>
     </div>

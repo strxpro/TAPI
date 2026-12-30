@@ -3,7 +3,7 @@ import { defineCopy } from '../../i18n/core';
 export const copy = defineCopy({
   pl: {
     scan: 'Skanuj', near: 'Zbliż', you: 'Ty', nearWhy: 'Telefon do stojaka. Nie łapie? Zeskanuj kod aparatem.',
-    typeIt: 'Wpisz kod', settings: 'Ustawienia', noCamera: 'Aparat nie odpowiada. Wpisz kod ze stojaka.',
+    scanWhy: 'Kod QR na stojaku. Nic nie nagrywamy.', typeIt: 'Wpisz kod', settings: 'Ustawienia', noCamera: 'Aparat nie odpowiada. Wpisz kod ze stojaka.',
     samples: 'Stojaki pokazowe', sampleTap: 'Stuknij w {name}',
     scanTitle: 'Kod na stojaku', scanHint: 'Skieruj aparat na kod QR.', scanWrong: 'To nie jest kod TAPI',
     codeTitle: 'Kod ze\u00a0stojaka', codeLabel: 'Kod ze stojaka, 8 znaków', codeWhere: 'Osiem znaków pod kodem QR.',
@@ -23,7 +23,7 @@ export const copy = defineCopy({
   },
   en: {
     scan: 'Scan', near: 'Tap', you: 'You', nearWhy: 'Hold your phone to the stand. No luck? Scan the code instead.',
-    typeIt: 'Type code', settings: 'Settings', noCamera: 'The camera is not responding. Type the code from the stand.',
+    scanWhy: 'The QR code on the stand. Nothing is recorded.', typeIt: 'Type code', settings: 'Settings', noCamera: 'The camera is not responding. Type the code from the stand.',
     samples: 'Sample stands', sampleTap: 'Tap at {name}',
     scanTitle: 'Code on the stand', scanHint: 'Point the camera at the QR code.', scanWrong: 'That’s not a TAPI code',
     codeTitle: 'Stand code', codeLabel: 'Code from the stand, 8 characters', codeWhere: 'Eight characters under the QR code.',
@@ -43,7 +43,7 @@ export const copy = defineCopy({
   },
   it: {
     scan: 'Inquadra', near: 'Avvicina', you: 'Tu', nearWhy: 'Telefono sull’espositore. Non va? Inquadra il codice.',
-    typeIt: 'Scrivi codice', settings: 'Impostazioni', noCamera: 'La fotocamera non risponde. Scrivi il codice dell’espositore.',
+    scanWhy: 'Il codice QR sull’espositore. Non registriamo niente.', typeIt: 'Scrivi codice', settings: 'Impostazioni', noCamera: 'La fotocamera non risponde. Scrivi il codice dell’espositore.',
     samples: 'Espositori di prova', sampleTap: 'Tocca da {name}',
     scanTitle: 'Codice sull’espositore', scanHint: 'Punta la fotocamera sul codice QR.', scanWrong: 'Non è un codice TAPI',
     codeTitle: 'Codice locale', codeLabel: 'Codice dell’espositore, 8 caratteri', codeWhere: 'Otto caratteri sotto il codice QR.',
