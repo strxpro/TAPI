@@ -760,10 +760,10 @@ $$;
 /** Miejsca słów, które należą do jednej z fraz. */
 create function private.covered(words text[], phrases jsonb) returns integer[]
 language sql immutable parallel safe set search_path = '' as $$
-  select coalesce(array_agg(s + g - 1), '{}')
+  select coalesce(array_agg((s + g - 1)::integer), '{}')
     from jsonb_array_elements_text(phrases) f
    cross join lateral (select string_to_array(f, ' ') a) x
-   cross join lateral generate_series(1, cardinality(words)) s
+   join unnest(words) with ordinality w(t, s) on w.t = x.a[1]
    cross join lateral generate_series(1, cardinality(x.a)) g
    where words[s : s + cardinality(x.a) - 1] = x.a;
 $$;
@@ -776,11 +776,15 @@ language sql stable security definer set search_path = '' as $$
       from regexp_matches(normalize(t, nfc), '([[:alnum:]]+)', 'g') with ordinality r(m, n)
   ), words as (
     select a, array(select private.bare(x) from unnest(a) with ordinality u(x, i) order by i) b from typed
-  ), rules as (select private.cfg('alcohol') v)
+  ), rules as (select private.cfg('alcohol') v
+  ), known as materialized (
+    -- raz na tekst, nie raz na słowo: opis z tysiąca krótkich słów liczył się półtorej minuty
+    select a, b, v, private.covered(b, v -> 'allowed') as fine, private.covered(b, v -> 'phrases') as wrong from words cross join rules
+  )
   select coalesce(array_agg(a[i] order by i), '{}')
-    from words cross join rules cross join lateral generate_series(1, cardinality(a)) i
-   where not i = any (private.covered(b, v -> 'allowed'))
-     and (i = any (private.covered(b, v -> 'phrases')) or v -> 'words' ? b[i]
+    from known cross join lateral generate_series(1, cardinality(a)) i
+   where not i = any (fine)
+     and (i = any (wrong) or v -> 'words' ? b[i]
           or exists (select 1 from jsonb_array_elements_text(v -> 'stems') s where starts_with(b[i], s)));
 $$;
 

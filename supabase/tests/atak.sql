@@ -429,3 +429,24 @@ select set_config('request.headers', '', true), set_config('request.jwt.claims',
 /* ─── nazwy, których nie widać albo które udają inne ─── */
 select pg_temp.no('imię z samych niewidocznych znaków', :ola, 'profile.update', jsonb_build_object('name', x), 'invalid', 'name') from unnest(array[U&'\200B\200B', U&'\3164', U&'\2800', U&'\200D', U&'\+0E0041', ' ']) x;
 select pg_temp.yes('odwrócony kierunek pisma i wieża ogonków znikają', private.clean(U&'Ala\202Egpj.exe') = 'Alagpj.exe' and char_length(private.clean('Z' || repeat(U&'\0335\0321', 500))) < 10);
+
+/* ═══════════════════════════════════════ jedno tanie żądanie, droga praca ═══ */
+
+/** Odpowiedź ma przyjść, zanim ktoś zdąży zająć nią wszystkie połączenia. Zapas na wolny komputer: zwykle to dziesiątki ms. */
+create function pg_temp.quick(what text, q text) returns void language plpgsql as $$
+declare
+  t timestamptz := clock_timestamp();
+  ms numeric;
+begin
+  begin execute q; exception when raise_exception then null; end;
+  ms := extract(epoch from clock_timestamp() - t) * 1000;
+  if ms > 3000 then raise 'DZIURA: % trwa % ms', what, round(ms) using errcode = 'XX000'; end if;
+end $$;
+select pg_temp.quick('opis wydarzenia z tysiąca słów, trzy języki', format('select pg_temp.call(%L, ''biz.events.save'', %L)', :szef, jsonb_build_object('venueId', 'mlask', 'event', jsonb_build_object(
+  'title', '{"pl":"Koncert","en":"","it":""}'::jsonb, 'about', jsonb_build_object('pl', btrim(repeat('a ', 1000)), 'en', btrim(repeat('b ', 1000)), 'it', btrim(repeat('c ', 1000))),
+  'kind', 'music', 'startsAt', to_char(now() + interval '5 days', 'YYYY-MM-DD"T"HH24:MI:00"Z"'), 'endsAt', null, 'priceGrosze', 0, 'ticketUrl', null, 'cover', null))));
+select pg_temp.yes('i to wydarzenie naprawdę powstało', exists (select 1 from public.events where venue_id = 'mlask' and about ->> 'pl' like 'a a a%'));
+select pg_temp.quick('imię na trzy megabajty', format('select pg_temp.call(%L, ''profile.update'', jsonb_build_object(''name'', repeat(''a '', 1500000)))', :ola));
+select pg_temp.quick('dwieście tysięcy identyfikatorów', format('select pg_temp.call(null, ''venues.surprise'', jsonb_build_object(''notIds'', (select jsonb_agg(''x'' || i) from generate_series(1, 200000) i)))'));
+select pg_temp.quick('menu z czterdziestoma tysiącami pozycji', format('select pg_temp.call(%L, ''biz.menu.import'', jsonb_build_object(''venueId'', ''mlask'', ''draft'', jsonb_build_object(''sections'',
+  jsonb_build_array(jsonb_build_object(''name'', ''{"pl":"x"}''::jsonb, ''items'', (select jsonb_agg(''{"name":{"pl":"x"}}''::jsonb) from generate_series(1, 40000)))))))', :szef));
