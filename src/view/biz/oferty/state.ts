@@ -1,0 +1,84 @@
+/** What the editor keeps, and how it becomes what the server takes. */
+import { toUtc, toVenueTime } from '../../api';
+import type { BizOffer, DateKey, HHmm, Id, L10n, OfferInput, OfferReward, Weekday } from '../../api/contract';
+import { OFFER } from '../../config/business';
+import { readMoney, writeMoney } from '../lokal/money';
+
+export interface OfferForm {
+  title: L10n;
+  terms: L10n;
+  type: OfferReward['type'];
+  regular: string;
+  price: string;
+  lowest: string;
+  percent: number;
+  cost: number;
+  stock: number | null;
+  perGuest: number | null;
+  /** Days from today, `null` = no end. */
+  days: number | null;
+  timed: boolean;
+  weekdays: Weekday[];
+  from: HHmm;
+  to: HHmm;
+}
+const DAY = 86_400_000;
+export const daysTo = (today: DateKey, date: DateKey): number => Math.round((Date.parse(`${date}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / DAY);
+export const dateIn = (today: DateKey, days: number): DateKey => new Date(Date.parse(`${today}T12:00:00Z`) + days * DAY).toISOString().slice(0, 10);
+
+export function formOf(offer: BizOffer | null, today: DateKey, zone: string, comma: string): OfferForm {
+  const reward = offer?.reward;
+  const price = reward?.type === 'price' ? reward : null;
+  return {
+    title: offer?.title ?? { pl: '', en: '', it: '' },
+    terms: offer?.terms ?? { pl: '', en: '', it: '' },
+    type: reward?.type ?? 'gift',
+    regular: writeMoney(price?.regularGrosze, comma),
+    price: writeMoney(price?.priceGrosze, comma),
+    lowest: writeMoney(price?.lowest30Grosze, comma),
+    percent: reward?.type === 'percent' ? reward.percent : 10,
+    cost: offer?.cost ?? OFFER.suggestedCost,
+    stock: offer ? offer.stock : 50,
+    perGuest: offer ? offer.perGuest : 1,
+    days: offer ? (offer.validTo === null ? null : Math.max(0, daysTo(today, toVenueTime(offer.validTo, zone).date))) : 30,
+    timed: Boolean(offer?.window),
+    weekdays: offer?.window?.days ?? [1, 2, 3, 4, 5],
+    from: offer?.window?.from ?? '12:00',
+    to: offer?.window?.to ?? '16:00',
+  };
+}
+
+export type Wrong = Partial<Record<'title' | 'regular' | 'price' | 'lowest' | 'weekdays', 'needWord' | 'badPrice' | 'notCheaper'>>;
+/** Everything that can be known without the server. */
+export function check(form: OfferForm): Wrong {
+  const wrong: Wrong = {};
+  if (!form.title.pl.trim()) wrong.title = 'needWord';
+  if (form.type === 'price') {
+    const [regular, price, lowest] = [readMoney(form.regular), readMoney(form.price), readMoney(form.lowest)];
+    if (!regular) wrong.regular = 'badPrice';
+    if (price === null || price === undefined) wrong.price = 'badPrice';
+    else if (regular && price >= regular) wrong.price = 'notCheaper';
+    if (!lowest) wrong.lowest = 'badPrice';
+  }
+  return wrong;
+}
+
+export function inputOf(form: OfferForm, old: BizOffer | null, today: DateKey, zone: string): Omit<OfferInput, 'photo'> {
+  const reward: OfferReward = form.type === 'gift' ? { type: 'gift' }
+    : form.type === 'percent' ? { type: 'percent', percent: form.percent }
+      : { type: 'price', regularGrosze: readMoney(form.regular) ?? 0, priceGrosze: readMoney(form.price) ?? 0, lowest30Grosze: readMoney(form.lowest) ?? 0 };
+  const kept = old?.validTo && form.days !== null && Math.max(0, daysTo(today, toVenueTime(old.validTo, zone).date)) === form.days && Date.parse(old.validTo) > Date.parse(`${today}T00:00:00Z`);
+  return {
+    title: form.title,
+    terms: form.terms,
+    reward,
+    cost: form.cost,
+    stock: form.stock,
+    perGuest: form.perGuest,
+    validFrom: old?.validFrom ?? null,
+    // An end that was not touched keeps its own minute.
+    validTo: form.days === null ? null : kept ? old.validTo : toUtc(dateIn(today, form.days), '23:59', zone),
+    window: form.timed && form.weekdays.length ? { days: [...form.weekdays].sort(), from: form.from, to: form.to } : null,
+  };
+}
+export const draftKey = (venueId: Id) => `biz.offer.${venueId}`;

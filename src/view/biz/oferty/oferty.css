@@ -1,0 +1,7 @@
+.b-offer { position: relative; z-index: 0; flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 18px 22px 20px; }
+.b-fill { position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; top: 0; transform-origin: 50% 100%; }
+.b-offer-foot { flex: none; margin-top: 10px; }
+.b-round { flex: none; }
+.b-look { padding: 6px; border-radius: 44px; }
+.b-over { position: relative; }
+.b-ideas { display: flex; flex-wrap: wrap; gap: 8px; }
