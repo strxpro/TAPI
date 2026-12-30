@@ -1126,8 +1126,7 @@ end $$;
 
 /**
  * Plan układa się też bez konta, a to najdroższe zapytania w bazie. Liczymy osobę, a bez konta skrót adresu.
- * Bez adresu w nagłówkach (testy, konsola) nie ma kogo liczyć. `fit` ma zapas, bo woła go też funkcja
- * `plan-day`, a wtedy wszyscy bez konta mają jeden adres: jej własny.
+ * Bez adresu w nagłówkach (testy, konsola) nie ma kogo liczyć. Funkcja `plan-day` podaje adres gościa: patrz caller().
  */
 create function private.plan_calls(b text, max integer) returns void
 language plpgsql security definer set search_path = '' as $$

@@ -139,7 +139,7 @@ end $$;
 create function private.a_line(p jsonb, k text, max integer, required boolean default false, min integer default 0, field text default null)
 returns text language sql set search_path = '' as $$
   select private.a_text(case when jsonb_typeof(p -> k) = 'string'
-    then jsonb_build_object(k, regexp_replace(p ->> k, '\s+', ' ', 'g')) else p end, k, max, required, min, field);
+    then jsonb_build_object(k, regexp_replace(left(p ->> k, 50000), '\s+', ' ', 'g')) else p end, k, max, required, min, field);
 $$;
 
 create function private.a_l10n(p jsonb, k text, max integer, required boolean default false, field text default null)
@@ -522,7 +522,7 @@ create function private.token() returns text
 language sql volatile set search_path = '' as $$ select encode(private.random_bytes(20), 'hex') $$;
 
 create function private.clean_code(t text) returns text
-language sql immutable set search_path = '' as $$ select left(regexp_replace(upper(coalesce(t, '')), '[^A-Z0-9]', '', 'g'), 40) $$;
+language sql immutable set search_path = '' as $$ select left(regexp_replace(upper(left(coalesce(t, ''), 300)), '[^A-Z0-9]', '', 'g'), 40) $$;
 
 /* ─────────────────────────────────────────────────────── czas w strefie lokalu ── */
 
@@ -859,6 +859,8 @@ begin
      or not (v ->> 'width')::numeric between 1 and 10000 or not (v ->> 'height')::numeric between 1 and 10000
      or coalesce(lower(v ->> 'color') !~ '^#[0-9a-f]{6}$', true)
      or jsonb_typeof(v #> '{focal,x}') is distinct from 'number' or jsonb_typeof(v #> '{focal,y}') is distinct from 'number'
+     -- ułamek może mieć piętnaście tysięcy cyfr, a oglądałby je każdy, komu pokażemy zdjęcie
+     or length(v #>> '{focal,x}') > 40 or length(v #>> '{focal,y}') > 40
      or not (v #>> '{focal,x}')::numeric between 0 and 1 or not (v #>> '{focal,y}')::numeric between 0 and 1 then
     perform private.bad(f, 'format');
     return null;
