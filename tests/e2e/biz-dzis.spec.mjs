@@ -108,6 +108,8 @@ check('B-DZIS-05 każda podpowiedź ma gotowe zdanie i prowadzi tam, gdzie się 
     const call = engine.call.bind(engine);
     engine.call = async (method, ...rest) => {
       const answer = await call(method, ...rest);
+      // Nothing to answer on any day we can open: then the sentence itself leads to the bookings.
+      if (method === 'biz.bookings.days') return answer.map((day) => ({ ...day, pending: 0 }));
       return method === 'biz.today.get' ? { ...answer, bookings: { ...answer.bookings, pending: 0, next: null }, hint: globalThis.__hint } : answer;
     };
   });
@@ -126,4 +128,15 @@ check('B-DZIS-05 każda podpowiedź ma gotowe zdanie i prowadzi tam, gdzie się 
     await h.page.evaluate(() => (globalThis.__shell.router.back(), globalThis.__shell.router.select('biz.today')));
     await h.wait(700);
   }
+});
+
+check('B-DZIS-02 piątek wieczorem: prośba na jutro stoi na Dziś, z dniem, i odpowiada się na nią jednym stuknięciem', { date: '2027-01-15', time: '19:40' }, async (h) => {
+  const tomorrow = { ...V, date: '2027-01-16' };
+  const waiting = async () => (await ask(h, 'biz.bookings.list', tomorrow)).value.bookings.filter(({ status }) => status === 'pending');
+  const [first, second] = await waiting();
+  await expect(h.page.locator('.rz-ask-day').last()).toHaveText('jutro');
+  await press(h, 'Przyjmij');
+  await expect.poll(async () => (await waiting()).map(({ id }) => id)).toEqual([second.id]);
+  await expect(h.page.locator('.rz-ask').last()).toHaveAttribute('aria-label', new RegExp(`jutro, ${second.time}`));
+  expect(first.id).not.toBe(second.id);
 });

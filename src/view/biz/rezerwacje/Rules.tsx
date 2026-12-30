@@ -144,7 +144,7 @@ function Dial({ name, value, text, min, max, step = 1, onChange }: { name: strin
   const go = (by: number) => onChange(Math.min(max, Math.max(min, value + by)));
   return (
     <Block radius={38} pad="12px 8px 8px" role="group" label={`${name}: ${text}`}>
-      <Text kind="small" lines={1} style={{ padding: '0 8px' }}>{name}</Text>
+      <Text kind="note" lines={2} style={{ padding: '0 8px' }}>{name}</Text>
       <Word align="middle" valign="middle" lines={text.length > 9 ? 2 : 1} max={110} style={{ margin: '6px 8px' }}>{text}</Word>
       <Line height={58}>
         <Step sign="−" label={name} disabled={value <= min} onPress={() => go(-step)} />

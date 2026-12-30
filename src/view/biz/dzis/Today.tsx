@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import type { BizHint, BizToday, Id } from '../../api/contract';
 import { data, describeError, useMutation, useQuery } from '../../api';
+import { BOOKING } from '../../config/business';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { counted, glossary } from '../../i18n/glossary';
 import { BigToggle, Block, Count, Empty, Line, Pair, say, Screen, Stack, Text, TextButton, Wait, Word, type BlockHandle, type Press } from '../../kit';
 import { router, sheets } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { AskCard } from '../rezerwacje/AskCard';
+import { addDays } from '../rezerwacje/Bookings';
 import { GoodNews, useGoodNews, VenueStatus } from '../start/Status';
 import { copy } from './copy';
 import { useShort } from './short';
@@ -79,12 +81,17 @@ function Blocks({ venueId, name, now }: { venueId: Id; name: string; now: BizTod
   const last = now.feed[0];
   const lastWord = last && t(({ first_tap: 'newGuest', tap: 'tap', coupon: 'coupon', booking: 'booking', review: 'review' } as const)[last.kind], { time: f.time(last.at) });
   const next = bookings.next;
-  // `next` is whoever comes next; the one that waits for an answer may come later in the evening.
-  const list = useQuery('biz.bookings.list', { venueId, date: now.date }, { enabled: bookings.pending > 0, keepPrevious: true });
-  const pending = bookings.pending > 0 ? (list.data?.bookings.filter(({ status }) => status === 'pending') ?? []) : [];
+  // `next` is whoever comes next; the one that waits for an answer may come later in the evening, or on another day.
+  // Either way it is answered here, with one touch.
+  const later = bookings.pending === 0 && hint?.key === 'answer_bookings' ? hint.count : 0;
+  const days = useQuery('biz.bookings.days', { venueId, from: now.date, to: addDays(now.date, BOOKING.daysAhead) }, { enabled: later > 0 });
+  const askDate = later ? days.data?.find(({ pending }) => pending > 0)?.date : now.date;
+  const list = useQuery('biz.bookings.list', { venueId, date: askDate ?? now.date }, { enabled: bookings.pending > 0 || (later > 0 && askDate !== undefined), keepPrevious: true });
+  const pending = bookings.pending || later ? (list.data?.bookings.filter(({ status, date }) => status === 'pending' && date === askDate) ?? []) : [];
   const asks = pending[0] ?? (next?.status === 'pending' ? next : undefined);
+  const looking = later > 0 && !asks && (days.status === 'loading' || (askDate !== undefined && list.status === 'loading'));
   const stays = now.closedToday && bookings.confirmed > 0;
-  const main = stays ? 'stay' : asks ? 'ask' : hint ? 'hint' : null;
+  const main = stays ? 'stay' : asks ? 'ask' : looking ? 'looking' : hint ? 'hint' : null;
 
   return (
     <>
@@ -104,7 +111,8 @@ function Blocks({ venueId, name, now }: { venueId: Id; name: string; now: BizTod
           {taps.today ? null : <Text align="middle">{t('waitingFor')}</Text>}
           {short ? null : <Pair kind="small"><span>{lastWord}</span><span>{taps.weekAgo ? t('weekAgo', { count: taps.weekAgo }) : ''}</span></Pair>}
         </Block>
-        {main === 'ask' && asks ? <AskCard key="ask" venueId={venueId} booking={asks} behind={bookings.pending - 1} grow={short ? 1.75 : 1.12} /> : null}
+        {main === 'ask' && asks ? <AskCard key="ask" venueId={venueId} booking={asks} behind={(later || bookings.pending) - 1} {...(later && { day: f.day(asks.date, { now: data.serverNow() }) })} grow={short ? 1.75 : 1.42} /> : null}
+        {main === 'looking' ? <Block key="ask" tone="card" grow={short ? 1.75 : 1.42} /> : null}
         {main === 'stay' ? (
           <Block key="stay" tone="card" grow={0.8} onPress={() => router.select('biz.bookings')}><Word valign="middle">{t('stay', { count: bookings.confirmed })}</Word></Block>
         ) : null}
