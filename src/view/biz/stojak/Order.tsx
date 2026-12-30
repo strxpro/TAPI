@@ -111,7 +111,7 @@ export default function Order({ params, close }: SheetProps<'stand-order'>) {
       <SheetHead eyebrow="TAPI Smart Stand" title={t('chooseTitle')} />
       <Steps at={2} of={2} label={t('step', { now: 2, all: 2 })} />
       <div className="bs-stage" data-own-drag="">
-        <Stand3D ref={stand} venue={venue?.name ?? ''} payload={code ? makeLink('stand', code.code) : ''} color={color} caption={caption} lang={locale} autoplay="sway" onTouch={() => feel('bum')} style={{ position: 'absolute', inset: '0 20px 14px' }} />
+        <Stand3D ref={stand} venue={venue?.name ?? ''} payload={code ? makeLink('stand', code.code) : ''} color={color} caption={caption} lang={locale} autoplay="sway" onTouch={() => feel('bum')} style={{ position: 'absolute', inset: '0 40px 34px' }} />
       </div>
       <Ask name={t('color')}>
         <div className="bs-colors" role="radiogroup" aria-label={t('color')}>

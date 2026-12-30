@@ -117,7 +117,7 @@ function CardPart({ biz: { venueId, owner, zone }, venue }: { biz: Biz; venue: B
       <div className="bv-eye">
         <span className="k-square"><Icon name="eye" size={16} /></span>
         <p>{t('asGuest')}</p>
-        {hasScreen('guest.venue') ? <TextButton onPress={() => router.push('biz.preview')}>{t('guestEyes')}</TextButton> : null}
+        <Button size="small" look={owner ? 'ink' : 'quiet'} onPress={edit}>{t(owner ? 'edit' : 'seeAll')}</Button>
       </div>
       <article ref={card} className="bv-card" data-morph="biz-card">
         <button type="button" className="bv-photo" data-tone={toneFor(venue.id)} data-press="" aria-label={owner ? `${t('photosTitle')}, ${t('photos', { count: venue.photos.length })}` : t('photosTitle')} onClick={(event) => (feel('dotyk'), router.push('biz.photos', {}, pressOf(event, event.currentTarget)))}>
@@ -133,7 +133,7 @@ function CardPart({ biz: { venueId, owner, zone }, venue }: { biz: Biz; venue: B
             {venue.district ? <span>{venue.district}</span> : null}
           </p>
           <p className="bv-about" data-empty={say ? undefined : ''}>{say || t('addAbout')}</p>
-          {owner ? <Button look="ink" icon="edit" onPress={edit}>{t('edit')}</Button> : <Button look="quiet" onPress={() => router.push('biz.card')}>{t('seeAll')}</Button>}
+          {hasScreen('guest.venue') ? <Button look="quiet" icon="eye" onPress={() => router.push('biz.preview')}>{t('guestEyes')}</Button> : null}
         </div>
       </article>
 
@@ -204,6 +204,7 @@ function DataPart({ biz: { venueId, owner, zone }, venue }: { biz: Biz; venue: B
   const f = useFormat();
   const w = useWords();
   const plan = useQuery('biz.plan.get', { venueId }, { enabled: owner });
+  const team = useQuery('biz.team.list', { venueId });
   const now = w.plan[plan.data?.plan ?? venue.plan].name;
   const rows: { name: RouteName; id: string; icon: IconName; label: string; sub?: string; on: boolean }[] = [
     { name: 'biz.card', id: 'biz-details', icon: 'shop', label: t('details'), sub: t('detailsSub'), on: true },
@@ -211,7 +212,7 @@ function DataPart({ biz: { venueId, owner, zone }, venue }: { biz: Biz; venue: B
     { name: 'biz.photos', id: 'biz-photos', icon: 'image', label: t('photosTitle'), sub: venue.photos.length ? t('photos', { count: venue.photos.length }) : t('addPhoto'), on: true },
     { name: 'biz.stands', id: 'biz-stands', icon: 'stand', label: t('stands'), sub: t('standsSub'), on: owner },
     { name: 'biz.plan', id: 'biz-plan', icon: 'crown', label: t('planTitle'), sub: `${t('planNow', { plan: now })}${plan.data?.by === 'trial' ? ` · ${w.terms.trial}` : ''}`, on: owner },
-    { name: 'biz.team', id: 'biz-team', icon: 'people', label: t('team'), ...(plan.data && { sub: t('teamSub', { count: plan.data.used.team }) }), on: true },
+    { name: 'biz.team', id: 'biz-team', icon: 'people', label: t('team'), ...(team.data && { sub: t('teamSub', { count: team.data.members.length }) }), on: true },
     { name: 'biz.results', id: 'biz-results', icon: 'chart', label: t('results'), sub: t('resultsSub'), on: true },
     { name: 'biz.settings', id: 'biz-settings', icon: 'bell', label: t('settings'), sub: t('settingsSub'), on: true },
   ];

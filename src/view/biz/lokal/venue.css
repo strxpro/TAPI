@@ -8,6 +8,7 @@
 .bv-pending { padding: 12px 14px; border-radius: 14px; background: var(--soft); color: var(--acct); font-size: var(--t-small); font-weight: 600; line-height: 1.45; }
 
 .bv-eye { display: flex; align-items: center; gap: 11px; min-height: 52px; padding: 8px 12px 8px 10px; border-radius: 16px; background: var(--surf); box-shadow: inset 0 0 0 1px var(--hair); }
+.bv-eye .k-button { flex: none; }
 .bv-eye > p { flex: 1; min-width: 0; font-size: var(--t-small); font-weight: 500; line-height: 1.35; }
 
 /* ── the card ── */
@@ -27,9 +28,8 @@
 .bv-data { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: var(--t-small); color: var(--sub); }
 .bv-data > .k-icon { color: var(--acct); }
 .bv-data > b { font-weight: 600; color: var(--ink); }
-.bv-data > span + span::before, .bv-data > b + span::before { content: '·'; margin-right: 6px; }
-.bv-about { font-size: .9375rem; line-height: 1.55; overflow-wrap: anywhere; }
-.bv-about[data-empty] { color: var(--sub); }
+.bv-data > b:not(:last-child)::after, .bv-data > span:not(:last-child)::after { content: '·'; margin-left: 6px; font-weight: 400; color: var(--sub); }
+.bv-about { font-size: .9375rem; line-height: 1.55; color: var(--sub); overflow-wrap: anywhere; }
 .bv-body > .k-button { margin-top: 5px; min-height: 50px; }
 .bv-name .b-input { padding: 11px 14px; font-family: var(--font-head); font-size: var(--t-section); font-weight: 500; letter-spacing: -.03em; line-height: 1.15; }
 

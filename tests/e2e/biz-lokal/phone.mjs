@@ -65,8 +65,8 @@ async function third(h, at) {
 export async function part(h, id) {
   if (id in THIRD) await third(h, THIRD[id]);
   const block = h.page.locator(`[data-morph="${id}"]`).last();
-  // The card of the venue is not one big button: "Edytuj" leads inside.
-  const inside = block.locator('.k-button');
+  // The card of the venue is not one big button: "Edytuj" above it leads inside.
+  const inside = id === 'biz-card' ? h.page.locator('.bv-eye .k-button') : block.locator('.k-button');
   const way = (await block.evaluate((element) => element.matches('button, [role=button]'))) || !(await inside.count()) ? block : inside.last();
   await way.evaluate((element) => element.scrollIntoView({ block: 'center' }));
   await h.wait(150);
