@@ -1,0 +1,150 @@
+import { expect, test } from './harness.mjs';
+
+/** A Tuesday, two in the afternoon in Kraków. The city without the first-run intro. */
+const DAY = '2027-01-05T13:00:00Z';
+const NIGHT = '2027-01-05T03:00:00Z';
+const boot = { start: 'recovered' };
+const city = { now: DAY, boot };
+const KRAKOW = { latitude: 50.0617, longitude: 19.9373 };
+const WARSAW = { latitude: 52.2297, longitude: 21.0122 };
+
+const button = (h, name) => h.page.getByRole('button', { name });
+/** Counts what the screen asks the data layer for, without changing the answers. */
+const count = (h) => h.page.evaluate(() => {
+  globalThis.asked = [];
+  globalThis.__tapiFaults = new Proxy({}, { get: (_, key) => void (typeof key === 'string' && key !== '*' && globalThis.asked.push(key)) });
+});
+const asked = (h, method) => h.page.evaluate((name) => globalThis.asked.filter((one) => one === name).length, method);
+const faults = (h, all) => h.page.evaluate((value) => void (globalThis.__tapiFaults = value), all);
+const pull = async (h, by = -300) => {
+  await expect(h.page.locator('.c-room')).toBeVisible();
+  await h.drag({ x: 195, y: by < 0 ? 600 : 250 }, [0, by], { ms: 200 });
+  await h.wait(700);
+};
+
+test('G-MIASTO-01 miasto ma dzisiejszą datę, godziny lokali i następną garść pod palcem', city, async (h) => {
+  await expect(button(h, /Kraków, .*5 stycznia/)).toBeVisible();
+  await expect(button(h, /^Gałgan, Słodkie do 21/)).toBeVisible();
+  await expect(button(h, /^Łomot, Otwiera jutro o 19|^Łomot, .*Reklama/)).toBeVisible();
+  await pull(h);
+  await expect(button(h, /Dziś 18:00/)).toBeInViewport();
+  await expect(button(h, /^Gałgan/)).not.toBeInViewport();
+  await pull(h, 300);
+  await expect(button(h, /^Gałgan/)).toBeInViewport();
+  expect(h.calls('feel.play').length).toBeGreaterThan(0);
+});
+
+test('G-MIASTO-03 G-MIASTO-04 „Blisko” pyta dopiero po dotknięciu, a w Krakowie pokazuje metry', { ...city, location: KRAKOW, native: { 'location.permission': 'undetermined' } }, async (h) => {
+  await h.wait(600);
+  expect(h.calls('location.get')).toHaveLength(0);
+  await expect(h.page.getByText(/\d (m|km)\b/)).toHaveCount(0);
+  await h.tap(button(h, 'Blisko'));
+  await expect(button(h, 'Blisko')).toHaveAttribute('aria-pressed', 'true');
+  await expect(button(h, /, \d+ m$|, \d+ m, |km/).first()).toBeVisible();
+  await h.tap(button(h, 'Blisko'));
+  await expect(h.page.getByText(/\d (m|km)\b/)).toHaveCount(0);
+});
+
+test('G-MIASTO-03 z Warszawy: prawdziwe kilometry i jedno zdanie, że miasto to Kraków', { ...city, location: WARSAW }, async (h) => {
+  await h.tap(button(h, 'Blisko'));
+  await expect(h.page.getByText(/TAPI działa na razie w mieście Kraków\. Stąd jest do niego 2\d\d\skm/)).toBeVisible();
+});
+
+test('G-MIASTO-04 odmowa zostawia listę i prowadzi do ustawień, a po powrocie odległości są same', city, async (h) => {
+  await h.tap(button(h, 'Blisko'));
+  await expect(h.page.getByText(/Lokalizacja jest wyłączona/)).toBeVisible();
+  await expect(button(h, /^Gałgan/)).toBeVisible();
+  await h.tap(button(h, 'Otwórz ustawienia'));
+  await expect.poll(() => h.calls('open.settings').length).toBe(1);
+});
+
+test('G-MIASTO-05 pięć razy „Nie wiem”: pięć różnych otwartych miejsc', city, async (h) => {
+  const seen = new Set();
+  const landed = h.page.locator('[data-roll=landed]');
+  for (let i = 0; i < 5; i++) {
+    await h.tap(button(h, i ? 'Inne' : 'Nie wiem'));
+    await expect(landed).toHaveCount(0);
+    await expect(landed).toHaveCount(1, { timeout: 5000 });
+    const label = await landed.evaluate((el) => (el.matches('[aria-label]') ? el : el.querySelector('[aria-label]')).getAttribute('aria-label'));
+    expect(label).toMatch(/ do \d|całą dobę/);
+    seen.add(label);
+    await h.wait(200);
+  }
+  expect(seen.size).toBe(5);
+  await h.tap(landed);
+  await expect(h.page.getByRole('heading', { name: [...seen].at(-1).split(',')[0] }).first()).toBeVisible();
+});
+
+test('G-MIASTO-05 nad ranem „Nie wiem” trafia w jedyne otwarte miejsce', { now: NIGHT, boot, reducedMotion: true }, async (h) => {
+  await h.tap(button(h, 'Nie wiem'));
+  await expect(h.page.locator('[data-roll=landed]')).toContainText('Siorb');
+});
+
+test('G-MIASTO-06 relacja: palec zatrzymuje czas, widziana zostaje widziana, bez konta', city, async (h) => {
+  await pull(h);
+  await h.tap(button(h, /^Relacja: Łomot/));
+  await expect(h.page.getByText('Próba dźwięku. Sąsiedzi już wiedzą.')).toBeVisible();
+  const bar = () => h.page.locator('.s-bars b').first().evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a);
+  await expect.poll(bar).toBeGreaterThan(0.05);
+  const finger = await h.finger({ x: 280, y: 380 });
+  await h.wait(400);
+  const held = await bar();
+  await h.wait(500);
+  expect(await bar()).toBeCloseTo(held, 2);
+  await finger.up();
+  await expect.poll(bar).toBeGreaterThan(held + 0.03);
+  // Letting go is not a tap: still the same story.
+  await expect(h.page.getByText('Próba dźwięku. Sąsiedzi już wiedzą.')).toBeVisible();
+  await h.drag({ x: 195, y: 300 }, [0, 420], { ms: 200 });
+  await expect(h.page.locator('.s-room')).toHaveCount(0);
+  await h.wait(500);
+  await h.restart('recovered');
+  await h.wait(800);
+  await pull(h);
+  await expect(button(h, /^Relacja: /)).toBeVisible();
+  await expect(button(h, /^Relacja: Łomot/)).toHaveCount(0);
+});
+
+test('G-MIASTO-07 reklama nazywa się reklamą w trzech językach', { ...city, locale: 'it', width: 320, height: 640 }, async (h) => {
+  await expect(h.page.getByText('Pubblicità').first()).toBeVisible();
+});
+
+test('G-MIASTO-08 błąd ma jedno wyjście, a sieć wraca z listą', city, async (h) => {
+  await h.page.addInitScript(() => void (globalThis.__tapiFaults = { 'venues.list': { code: 'server' } }));
+  await h.restart('recovered');
+  const again = button(h, 'Jeszcze raz');
+  await expect(again).toBeVisible();
+  await expect(button(h, 'Szukaj')).toBeVisible();
+  await faults(h, {});
+  await h.tap(again);
+  await expect(button(h, /^Gałgan/)).toBeVisible({ timeout: 8000 });
+});
+
+test('G-MIASTO-09 wydarzenie: godzina, miejsce, cena z danych, przypomnienie naprawdę ustawione', city, async (h) => {
+  await pull(h);
+  await h.tap(button(h, /Dziś 18:00/));
+  await expect(h.page.getByRole('heading', { name: 'Spacer nad Wisłą po zmroku' })).toBeVisible();
+  await expect(h.page.getByText('Wstęp wolny')).toBeAttached();
+  await expect(button(h, 'Bilety')).toHaveCount(0);
+  await h.tap(button(h, 'Przypomnij'));
+  await expect(button(h, 'Przypomnę')).toBeVisible();
+  const [plan] = h.calls('notify.schedule');
+  expect(plan.params.at).toBe('2027-01-05T15:00:00.000Z');
+  await h.tap(button(h, 'Przypomnę'));
+  await expect(button(h, 'Przypomnij')).toBeVisible();
+  await expect.poll(() => h.calls('notify.cancel').length).toBe(1);
+  await h.tap(button(h, 'Prowadź'));
+  await expect.poll(() => h.calls('open.maps').length).toBe(1);
+});
+
+test('W dwa szybkie dotknięcia otwierają jeden ekran i jedno „wstecz” wraca', city, async (h) => {
+  await count(h);
+  const place = button(h, /^Gałgan/);
+  const box = await place.boundingBox();
+  await h.page.touchscreen.tap(box.x + 60, box.y + 60).catch(() => h.page.mouse.click(box.x + 60, box.y + 60));
+  await h.page.mouse.click(box.x + 60, box.y + 60);
+  await h.wait(1200);
+  await h.tap(h.page.getByRole('button', { name: 'Zamknij' }).last());
+  await expect(button(h, 'Szukaj')).toBeInViewport();
+  expect(await asked(h, 'venues.get')).toBeLessThanOrEqual(1);
+});

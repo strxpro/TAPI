@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { useMutation, useProblem, useQuery } from '../../api';
 import type { EventDetail } from '../../api/contract';
 import { boot, notify, open as phone } from '../../feel/bridge';
-import { Block, Empty, feel, Line, Offline, Pair, Photo, Problem, say, Screen, Stack, Text, TextButton, toneFor, Wait, Word } from '../../kit';
+import { Block, Empty, feel, Line, Offline, Pair, Photo, Problem, say, Screen, Stack, Text, TextButton, Wait, Word } from '../../kit';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
 import { router, sheets, useScroll } from '../../shell/app';
@@ -56,10 +56,9 @@ function Sheet({ event, entryKey, active, close }: { event: EventDetail; entryKe
 
   const keep = async () => {
     const done = await save.run({ type: 'event', id: event.id, saved: !event.saved });
-    if (done.ok) {
-      feel('zatrzask');
-      say(done.value.saved ? words.done.saved : words.done.unsaved);
-    } else if (done.error) say(done.error.code === 'offline' ? words.errors.offline.title : words.errors.server.title, { urgent: true });
+    // The block itself says it.
+    if (done.ok) feel(done.value.saved ? 'zatrzask' : 'cofnij');
+    else if (done.error) say(done.error.code === 'offline' ? words.errors.offline.title : words.errors.server.title, { urgent: true });
   };
   const remind = async () => {
     if (asking) return;
@@ -88,8 +87,8 @@ function Sheet({ event, entryKey, active, close }: { event: EventDetail; entryKe
   const ticket = event.ticketUrl?.startsWith('https://') ? event.ticketUrl : null;
   const about = f.pick(event.about);
   return (
-    <Screen scroll scrollRef={list} tone={eventTone(event)} left={when} onClose={close}>
-      <Word height={138} style={{ margin: '0 14px' }}>{f.time(event.startsAt)}</Word>
+    <Screen scroll scrollRef={list} tone={eventTone(event)} left={on ? when : `${when}, ${f.date(event.startsAt, 'short')}`} onClose={close}>
+      <Word height={138} style={{ margin: '0 14px 12px' }}>{f.time(event.startsAt)}</Word>
       <div className="e-title" data-share="title"><Word heading={1} height={title.length > 14 ? 108 : 72} valign="middle">{title}</Word></div>
       {event.cancelled || over ? (
         <Block tone="flip" height={132} role="status">
@@ -97,7 +96,7 @@ function Sheet({ event, entryKey, active, close }: { event: EventDetail; entryKe
           {event.cancelled ? <Text kind="small">{t('cancelledText')}</Text> : null}
         </Block>
       ) : null}
-      {event.cover ? <Photo photo={event.cover} height={236} radius={44} /> : null}
+      {event.cover ? <Photo photo={event.cover} height={214} radius={44} /> : null}
       {event.cancelled || over ? null : (
         <Line height={92}>
           <Block tone={event.saved ? 'flip' : 'tint'} grow={event.saved ? 1.25 : 1} pad="14px 18px" pressed={event.saved} disabled={save.busy} onPress={() => void keep()}>
@@ -112,11 +111,10 @@ function Sheet({ event, entryKey, active, close }: { event: EventDetail; entryKe
       )}
       <Stack height={164}>
         <Line>
-          <Block tone={event.venue ? toneFor(event.venue.id) : 'tint'} grow={1.5} pad="18px 20px" {...(event.venue && { morph: `venue-${event.venue.id}` })} label={`${place}, ${event.place.address}`}
-            {...(event.venue && { onPress: (press) => event.venue && router.push('guest.venue', { venueId: event.venue.id }, press) })}
-            className={event.venue ? 'e-place' : ''}>
+          <Block tone="tint" grow={1.5} pad="18px 20px" {...(event.venue && { morph: `venue-${event.venue.id}` })} label={`${place}, ${event.place.address}`}
+            {...(event.venue && { onPress: (press) => event.venue && router.push('guest.venue', { venueId: event.venue.id }, press) })}>
             <Word valign="middle">{place}</Word>
-            <Text kind="small">{event.place.address}{event.distanceM === null ? '' : `, ${f.distance(event.distanceM)}`}</Text>
+            <Text kind="small" style={{ marginTop: 10 }}>{event.place.address}{event.distanceM === null ? '' : `, ${f.distance(event.distanceM)}`}</Text>
           </Block>
           <Block tone="tint" pad="14px 16px" onPress={() => void phone.maps(event.place.lat, event.place.lng).catch(() => say(t('wayFailed')))}>
             <Word align="middle" valign="middle">{t('way')}</Word>

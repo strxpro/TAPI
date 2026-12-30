@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { data as client, useMedia, useMutation, useProblem, useQuery, useSession } from '../../api';
 import type { Id, Story, StoryRing } from '../../api/contract';
-import { Block, Empty, feel, Offline, Photo, Problem, Screen, Text, TextButton, toneFor, Wait, Word } from '../../kit';
+import { Block, Empty, feel, Line, Offline, Photo, Problem, Screen, Text, TextButton, toneFor, Wait, Word } from '../../kit';
 import { onTick } from '../../motion';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
@@ -197,10 +197,10 @@ function Player({ queue, active, close }: { queue: readonly StoryRing[]; active:
         <button type="button" className="s-tap" data-side="next" aria-label={t('storyNext')} onClick={tap(1)} />
         {story.photo && text ? <div className="s-text"><Text>{text}</Text></div> : null}
       </div>
-      <div className="s-foot">
+      <Line height={76} style={{ marginTop: 'var(--gap)' }}>
         <Block
           tone={action ? 'flip' : 'tint'}
-          height={76}
+          grow={3}
           pad="14px 20px"
           onPress={(press) => {
             if (action?.to === 'event') router.push('guest.event', { eventId: action.id }, press);
@@ -210,8 +210,10 @@ function Player({ queue, active, close }: { queue: readonly StoryRing[]; active:
         >
           <Word align="middle" valign="middle">{action ? t(action.to === 'event' ? 'seeEvent' : 'seeOffer') : t('seeVenue')}</Word>
         </Block>
-        <TextButton onPress={() => sheets.open('report', { target: 'story', targetId: story.id })}>{words.buttons.report}</TextButton>
-      </div>
+        <Block tone="tint" pad="8px 10px" onPress={() => sheets.open('report', { target: 'story', targetId: story.id })}>
+          <Text kind="small" align="middle" className="k-mid">{words.buttons.report}</Text>
+        </Block>
+      </Line>
     </Screen>
   );
 }

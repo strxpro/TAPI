@@ -14,8 +14,8 @@ export const openVenue = (venueId: string) => (press: Press) => router.push('gue
 /** `cup` is an arch without a picture. */
 type Look = 'big' | 'round' | 'arch' | 'cup';
 
-/** One place. The name is the picture; under it what it is good for right now. */
-export function VenueBlock({ venue, look, grow = 1 }: { venue: VenueCard; look: Look; grow?: number }) {
+/** One place. The name is the picture; under it what it is good for right now. `quiet`: it has made room, only the name stays. */
+export function VenueBlock({ venue, look, grow = 1, quiet = false }: { venue: VenueCard; look: Look; grow?: number; quiet?: boolean }) {
   const f = useFormat();
   const words = usePlaceWords()(venue);
   const { ad } = glossary[useLocale()].legal;
@@ -38,16 +38,16 @@ export function VenueBlock({ venue, look, grow = 1 }: { venue: VenueCard; look: 
   if (look === 'round' || look === 'cup')
     return (
       <Block {...common} shape={look === 'round' ? 'round' : 'arch'} pad="8% 9%" className="c-mid">
-        <Text kind="small">{mark ?? words.what ?? '\u00a0'}</Text>
-        <Word align="middle" valign="middle" grow={0} height={76} style={{ margin: '4px 0' }}>{venue.name}</Word>
-        <Text kind="small">{away ? `${words.when}, ${away}` : words.when}</Text>
+        {quiet ? null : <Text kind="small">{mark ?? words.what ?? '\u00a0'}</Text>}
+        <Word align="middle" valign="middle" {...(quiet ? { grow: 1 } : { style: { flex: '0 1 76px', margin: '4px 0' } })}>{venue.name}</Word>
+        {quiet ? null : <Text kind="small">{away ? `${words.when}, ${away}` : words.when}</Text>}
       </Block>
     );
   return (
     <Block {...common} shape="arch" pad={16}>
-      <Word height={venue.name.length > 12 ? 92 : 64}>{venue.name}</Word>
-      <Text kind="small">{mark}{words.line}{away ? <><br />{away}</> : null}</Text>
-      <Photo photo={venue.cover} shape="round" style={{ flex: 'none', width: 'calc(100% + 12px)', aspectRatio: 1, margin: 'auto -6px -6px' }} />
+      <Word style={{ flex: `0 0 ${venue.name.length > 12 ? 88 : 64}px`, marginBottom: 6 }}>{venue.name}</Word>
+      {quiet ? null : <Text kind="small">{mark}{words.line}{away ? <><br />{away}</> : null}</Text>}
+      <Photo photo={venue.cover} shape="round" style={{ flex: 'none', width: 'calc(100% + 12px)', aspectRatio: 1, minHeight: 0, margin: 'auto -6px -6px' }} />
     </Block>
   );
 }
@@ -77,10 +77,10 @@ export function PlaceHandful({ venues, way, rolling, dunno }: HandfulProps) {
     return (
       <>
         <Line grow={rolling ? 1.6 : 1}>
-          <VenueBlock key={one.id} venue={one} look="arch" grow={rolling ? 0.5 : 1} />
+          <VenueBlock key={one.id} venue={one} look="arch" quiet={rolling} grow={rolling ? 0.5 : 1} />
           <Stack grow={rolling ? 1.5 : 0.96}>
             {dunno}
-            {two ? <VenueBlock key={two.id} venue={two} look="round" grow={rolling ? 0.7 : 1.95} /> : null}
+            {two ? <VenueBlock key={two.id} venue={two} look="round" quiet={rolling} grow={rolling ? 0.7 : 1.95} /> : null}
           </Stack>
         </Line>
         {wide}
@@ -91,7 +91,7 @@ export function PlaceHandful({ venues, way, rolling, dunno }: HandfulProps) {
       <>
         <Line grow={rolling ? 1.5 : 0.33}>{dunno}</Line>
         {wide}
-        {rest.length ? <Line grow={0.74 * small}>{rest.map((venue, i) => <VenueBlock key={venue.id} venue={venue} look={i ? 'round' : 'cup'} />)}</Line> : null}
+        {rest.length ? <Line grow={0.74 * small}>{rest.map((venue, i) => <VenueBlock key={venue.id} venue={venue} look={i ? 'round' : 'cup'} quiet={rolling} />)}</Line> : null}
       </>
     );
   return (
@@ -99,10 +99,10 @@ export function PlaceHandful({ venues, way, rolling, dunno }: HandfulProps) {
       {wide}
       <Line grow={rolling ? 1.6 : 1}>
         <Stack grow={rolling ? 1.6 : 1.04}>
-          {one ? <VenueBlock key={one.id} venue={one} look="round" grow={rolling ? 0.7 : 1.86} /> : null}
+          {one ? <VenueBlock key={one.id} venue={one} look="round" quiet={rolling} grow={rolling ? 0.7 : 1.86} /> : null}
           {dunno}
         </Stack>
-        {two ? <VenueBlock key={two.id} venue={two} look="arch" grow={rolling ? 0.5 : 1} /> : null}
+        {two ? <VenueBlock key={two.id} venue={two} look="arch" quiet={rolling} grow={rolling ? 0.5 : 1} /> : null}
       </Line>
     </>
   );

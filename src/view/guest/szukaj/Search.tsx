@@ -176,13 +176,16 @@ function EventResult({ event, height }: { event: EventCard; height: number }) {
   const f = useFormat();
   const title = f.pick(event.title);
   const when = f.moment(event.startsAt, { now: client.serverNow() });
+  const big = height > 200;
   return (
-    <Block tone={eventTone(event)} height={Math.max(112, height)} pad="12px 18px" radius={34} morph={`event-${event.id}`} label={`${title}, ${when}`}
+    <Block tone={eventTone(event)} height={Math.max(112, height)} pad={big ? '18px 20px' : '12px 18px'} radius={big ? 44 : 34} morph={`event-${event.id}`} label={`${title}, ${when}`}
       onPress={(press) => { comeBack(); router.push('guest.event', { eventId: event.id }, press); }}>
+      {big ? <Text>{when}</Text> : null}
       <div className="q-row">
         <div className="c-share" data-share="title"><Word valign="middle">{title}</Word></div>
-        <Text kind="small" align="end">{when}</Text>
+        {big ? null : <Text kind="small" align="end">{when}</Text>}
       </div>
+      {big ? <Photo photo={event.cover} radius={30} grow={1.1} style={{ margin: '10px -8px -6px' }} /> : null}
     </Block>
   );
 }
@@ -190,12 +193,14 @@ function EventResult({ event, height }: { event: EventCard; height: number }) {
 /** Never a dead end: the way out of the filters and three places that are really there. */
 function Nothing({ onClear }: { onClear(): void }) {
   const t = useT(copy);
-  const some = useQuery('venues.list', { limit: 3 });
+  const all = useQuery('venues.list', { limit: 12 });
+  // A way out, not an advertisement: what is open now comes first.
+  const some = [...(all.data?.items ?? [])].filter((venue) => !venue.sponsored).sort((a, b) => Number(b.open.open) - Number(a.open.open)).slice(0, 3);
   return (
     <>
       <Empty height={300} title={t('none')} next={{ name: t('clear'), onPress: onClear }}>{t('noneText')}</Empty>
-      {some.data?.items.length ? <Text className="q-line">{t('maybe')}</Text> : null}
-      {some.data?.items.map((venue) => <VenueResult key={venue.id} venue={venue} height={88} q="" looks={false} />)}
+      {some.length ? <Text className="q-line">{t('maybe')}</Text> : null}
+      {some.map((venue) => <VenueResult key={venue.id} venue={venue} height={88} q="" looks={false} />)}
     </>
   );
 }

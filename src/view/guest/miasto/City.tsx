@@ -96,7 +96,7 @@ export default function City({ active }: ScreenProps<'guest.city'>) {
             venues={hand}
             way={way}
             rolling={roll}
-            dunno={<Surprise venues={list} near={at} active={active && on} rolling={roll} onRolling={setRolling} grow={way % 3 === 1 ? 1 : 0.92} />}
+            dunno={<Surprise venues={list} near={at} active={active && on} rolling={roll} onRolling={setRolling} grow={way % 3 ? 1 : 0.92} />}
           />
         );
       },
