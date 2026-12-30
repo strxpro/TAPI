@@ -45,7 +45,7 @@
   .aq-ask { min-height: 50px; }
   .aq-card { gap: 6px; }
   .aq-card .k-quote { font-size: var(--t-small); margin: 4px 12px !important; flex: none; }
-  .aq-why .k-block { padding: 10px 20px !important; }
+  .aq-why .k-face { padding: 8px 20px 10px !important; }
   .aq-said { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
   .aq-line .k-textbutton { padding-block: 0; }
 }

@@ -382,7 +382,8 @@ export class Stage {
     const top = screenOn(nav).key;
     const upper = transition && transition.motion.kind !== 'flood' ? upperOf(transition) : null;
     const seen = new Set([top]);
-    if (transition && transition.motion.kind !== 'flood') seen.add(screenOn(transition.before).key).add(screenOn(transition.after).key);
+    // During a flood too: the old screen stands until the colour has covered it and React has taken it away.
+    if (transition) seen.add(screenOn(transition.before).key).add(screenOn(transition.after).key);
     for (const [key, layer] of this.#layers) {
       if (layer.dataset.sheet !== undefined) {
         layer.inert = key !== nav.sheets.at(-1)?.key && key !== upper?.key;

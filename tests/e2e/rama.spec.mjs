@@ -99,3 +99,19 @@ test('arkusz wyższy od ekranu przewija się do końca', { ...recovered, width: 
   expect(end.over === 0 || end.at > 0).toBe(true);
   expect(end.over).toBeGreaterThan(0);
 });
+
+test('zalanie: stary ekran stoi, dopóki kolor go nie zakryje', recovered, async (h) => {
+  await h.wait(1200);
+  await h.page.evaluate(() => {
+    window.__gone = null;
+    const look = () => {
+      const old = document.querySelector('.layer[data-screen="guest.city"]');
+      if (document.querySelector('.flood-disc') && old && window.__gone === null) window.__gone = getComputedStyle(old).visibility;
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await door(h, 1);
+  await expect(world(h)).toHaveAttribute('data-world', 'biz');
+  expect(await h.page.evaluate(() => window.__gone)).toBe('visible');
+});

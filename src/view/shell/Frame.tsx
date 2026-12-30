@@ -1,5 +1,5 @@
 /** The living frame: layers of screens, the bottom bar, sheets, the flood between worlds. */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react';
 import type { Session } from '../api/contract';
 import { app, boot, notify, on } from '../feel/bridge';
 import { defineCopy, tOf, useLocale } from '../i18n/core';
@@ -17,6 +17,11 @@ import { screenOn } from './router';
 import { SheetRoom } from './SheetRoom';
 import { Layer, layersOf, stage } from './Transitions';
 import './frame.css';
+
+/** A finger on a venue: its card is on the way before the finger is lifted. */
+const warm = (event: PointerEvent): void => {
+  if (event.target instanceof Element && event.target.closest('[data-morph^="venue-"]')) void preload('guest.venue').catch(() => {});
+};
 
 export interface FrameProps {
   session: Session | undefined;
@@ -129,7 +134,7 @@ export function Frame({ session, online, demo, queue = 0 }: FrameProps) {
   const badges = useMemo(() => ({ 'guest.me': unread, 'admin.queue': queue }) satisfies Partial<Record<Tab, number>>, [unread, queue]);
   return (
     <div ref={frame} className="frame" data-frame={world} data-demo={demo || undefined} data-opening={opening || undefined}>
-      <main className="layers">
+      <main className="layers" onPointerDownCapture={warm}>
         {layers.map((entry) => (
           <Layer key={entry.key} entry={entry} deep={!isTab(entry.name)} active={entry.key === top && !nav.sheets.length} />
         ))}

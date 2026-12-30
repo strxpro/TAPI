@@ -191,7 +191,9 @@ export const preloadSheet = (name: SheetName): Promise<void> => prepare(sheetKey
 export async function preloadRest(world: World): Promise<void> {
   const keys = [...loaders.keys()];
   const near = keys.filter((key) => key.startsWith('route:') && !isTab(key.slice(6)) && worldOf(key.slice(6)) === world);
-  for (const key of [...keys.filter((name) => name.startsWith('sheet:')), ...near]) {
+  // The card of a venue opens from almost everywhere, so it is never the one that is late.
+  const venue = near.filter((key) => key === 'route:guest.venue');
+  for (const key of new Set([...venue, ...keys.filter((name) => name.startsWith('sheet:')), ...near])) {
     if (ready.has(key)) continue;
     // A broken one says so when it is opened.
     await prepare(key).catch(() => {});
