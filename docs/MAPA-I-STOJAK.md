@@ -9,7 +9,7 @@ const map = useRef<CityMapHandle>(null);
   onPin={(pin) => open(pin.id)} onGroup={(pins) => list(pins)} onTap={close} style={{ position: 'absolute', inset: 0 }} />
 ```
 - `pins`: `{ id, lat, lng, label, tone: { field, ink }, state, offer?, sponsored? }`. `state`: `open` duża kropka, `closed` mała, `visited` cynobrowa. `offer` = punkt w środku. `sponsored` zawsze dopisuje „Reklama”. Nazwę ma tylko pinezka wybrana (`selectedId`).
-- `tone` przyjmuje też `var(--…)`. W ciemnym motywie podaj parę tak, żeby kropka była jasna: ciemne pole ginie we mgle.
+- `tone` z `theme`: jasny motyw `const [field, ink] = pairOf(toneFor(id), 'light')`, ciemny odwrotnie `const [ink, field] = pairOf(toneFor(id), 'dark')`, bo ciemne pole ginie we mgle. `theme={look()}`.
 - `fog`: wynik `tap.fog`. Bez pola = bez mgły, `null` = wszystko zakryte. `fogProgress(fog)` liczy uczciwy procent.
 - Po stuknięciu: podaj `hold={miejsce}`, a w chwili odsłonięcia wywołaj `map.current.reveal(miejsce)`. Od razu po otwarciu mapy zrób to w `onReady={(map) => …}`.
 - Uchwyt: `flyTo(at, { zoom, ms })`, `fit(points)`, `reveal(at)`, `center()`, `zoom()`. Lot zwraca `arrived` albo `interrupted` (palec przejął). Wywołane przed startem mapy czekają na nią.
