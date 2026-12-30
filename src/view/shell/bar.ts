@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { stackOf, type Nav } from './router';
 
 const claims = new Map<string, number>();
+const faceless = new Map<string, number>();
 const listeners = new Set<() => void>();
 let version = 0;
 
@@ -12,10 +13,10 @@ export const subscribeNav = (listener: () => void): (() => void) => {
 };
 export const navVersion = (): number => version;
 
-function claim(key: string, by: 1 | -1): void {
-  const count = (claims.get(key) ?? 0) + by;
-  if (count > 0) claims.set(key, count);
-  else claims.delete(key);
+function claim(which: Map<string, number>, key: string, by: 1 | -1): void {
+  const count = (which.get(key) ?? 0) + by;
+  if (count > 0) which.set(key, count);
+  else which.delete(key);
   version += 1;
   listeners.forEach((listener) => listener());
 }
@@ -27,10 +28,20 @@ function claim(key: string, by: 1 | -1): void {
 export function useFullScreen(entryKey: string, on = true): void {
   useEffect(() => {
     if (!on) return;
-    claim(entryKey, 1);
-    return () => claim(entryKey, -1);
+    claim(claims, entryKey, 1);
+    return () => claim(claims, entryKey, -1);
   }, [entryKey, on]);
 }
+
+/** A tab with the bar but without the face in the corner. */
+export function useNoAvatar(entryKey: string, on = true): void {
+  useEffect(() => {
+    if (!on) return;
+    claim(faceless, entryKey, 1);
+    return () => claim(faceless, entryKey, -1);
+  }, [entryKey, on]);
+}
+export const hasAvatar = (key: string): boolean => !faceless.has(key);
 
 export function navStands(nav: Nav, starting: boolean): boolean {
   const stack = stackOf(nav);

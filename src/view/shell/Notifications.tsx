@@ -57,7 +57,7 @@ export default function Notifications({ close }: SheetProps<'notifications'>) {
         <button key={one.id} type="button" className="news-one" style={{ animationDelay: `${i * 45}ms` }} onClick={() => void open(one)}>
           <i data-new={!one.read || undefined} role={one.read ? undefined : 'img'} aria-label={one.read ? undefined : t('unread')} />
           <span><b>{one.title}</b><small>{one.body}</small></span>
-          <time>{f.ago(one.at, now)}</time>
+          <time>{f.relative(one.at, { now })}</time>
         </button>
       ))}
       {items.length > 0 && (

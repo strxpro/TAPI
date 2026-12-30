@@ -10,9 +10,11 @@ import { onTheme, setLook, setWorld, groundNow } from '../theme';
 import { gate, router, useNav, useSessionInShell, useStarting } from './app';
 import { useOpening } from './Boot';
 import { DemoBadge } from './DemoBadge';
+import { Avatar } from './Avatar';
+import { wearAccent } from './accent';
 import { Flood, type FloodOrder } from './Flood';
 import { Nav } from './Nav';
-import { navStands, navVersion, subscribeNav } from './bar';
+import { hasAvatar, navStands, navVersion, subscribeNav } from './bar';
 import { isTab, preload, preloadRest, TABS, type Tab } from './routes';
 import { screenOn } from './router';
 import { SheetRoom } from './SheetRoom';
@@ -88,7 +90,6 @@ export function Frame({ session, online, demo, queue = 0 }: FrameProps) {
   const top = screenOn(shown.nav).key;
 
   /* ─── the stage follows ─── */
-  const [bounce, setBounce] = useState(0);
   useLayoutEffect(() => (frame.current ? stage.attach(frame.current) : undefined), []);
   useLayoutEffect(() => setWorld(world), [world]);
   useLayoutEffect(() => {
@@ -96,7 +97,6 @@ export function Frame({ session, online, demo, queue = 0 }: FrameProps) {
     if (covered < flooding.id) return;
     stage.arrive();
     router.settle(flooding.id);
-    setBounce((count) => count + 1);
   }, [covered, flooding]);
   // Not only when the router speaks: `visited` and `world` change the layers in the document too.
   useLayoutEffect(() => stage.sync(snapshot), [snapshot, visited, claimed, starting, world]);
@@ -131,8 +131,7 @@ export function Frame({ session, online, demo, queue = 0 }: FrameProps) {
   useEffect(() => {
     if (opening) return;
     // The opening has already told the phone that there is something to see.
-    if (opened.current) setBounce((count) => count + 1);
-    else app.ready();
+    if (!opened.current) app.ready();
     opened.current = opening;
   }, [opening]);
   useEffect(() => {
@@ -147,10 +146,11 @@ export function Frame({ session, online, demo, queue = 0 }: FrameProps) {
     <div ref={frame} className="frame" data-frame={world} data-demo={demo || undefined} data-offline={(!online && !demo) || undefined} data-opening={opening || undefined}>
       <main className="layers" onPointerDownCapture={warm}>
         {layers.map((entry) => (
-          <Layer key={entry.key} entry={entry} deep={!isTab(entry.name)} active={entry.key === top && !nav.sheets.length} />
+          <Layer key={entry.key} entry={entry} deep={!isTab(entry.name)} face={hasAvatar(entry.key)} active={entry.key === top && !nav.sheets.length} />
         ))}
       </main>
-      <Nav world={world} tab={shown.nav.tabs[world]} badges={badges} frameRef={stage.nav} bounce={bounce} />
+      <Nav world={world} tab={shown.nav.tabs[world]} badges={badges} frameRef={stage.nav} />
+      <Avatar session={session} world={world} frameRef={stage.avatar} stands={stands && hasAvatar(top)} />
       {demo && <DemoBadge shown={stands && !transition} screen={top} />}
       {/* The demo needs no network. */}
       {!online && !demo && (
@@ -183,4 +183,7 @@ export function linkFailed(why: 'foreign' | 'refused' | 'dismissed'): void {
 export function dress(): void {
   setLook(boot.scheme);
   setWorld(router.world);
+  wearAccent();
+  // Blur under the bar: iPhones draw it for free, elsewhere only a strong machine. The rest has an almost solid bar.
+  document.documentElement.toggleAttribute('data-glass', boot.platform === 'ios' || (navigator.hardwareConcurrency ?? 0) >= 8);
 }

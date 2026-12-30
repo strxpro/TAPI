@@ -34,10 +34,10 @@ export function layersOf({ nav, transition }: Snapshot, world: World, visited: R
   return [...found.values()];
 }
 
-export const Layer = memo(function Layer({ entry, active, deep }: { entry: Entry; active: boolean; deep: boolean }) {
+export const Layer = memo(function Layer({ entry, active, deep, face }: { entry: Entry; active: boolean; deep: boolean; /** The avatar stands in its corner. */ face: boolean }) {
   const Screen = screenOf(entry.name) as ComponentType<Record<string, unknown>> | null;
   return (
-    <section ref={stage.layer(entry.key)} className={deep ? 'layer deep' : 'layer'} data-screen={entry.name}>
+    <section ref={stage.layer(entry.key)} className={deep ? 'layer deep' : 'layer'} data-screen={entry.name} data-face={(!deep && face) || undefined}>
       <div className="layer-body">
         <ErrorBoundary resetKey={entry.key} {...(deep ? { onBack: () => router.back() } : {})} onRestart={app.restart} render={(props) => <Stuck {...props} />}>
           <Suspense fallback={<Waiting />}>
