@@ -16,6 +16,7 @@ import { after, before, describe, test } from 'node:test';
 import ts from 'typescript';
 import { METHODS, isApiError, rpcName } from '../../src/view/api/contract.ts';
 import { createEngine } from '../../src/view/api/demo/engine.ts';
+import { seed } from '../../src/view/api/demo/seed/index.ts';
 import { createLive } from '../../src/view/api/live.ts';
 import { LiveAuth } from '../../src/view/api/session.ts';
 import { memoryNotes, memoryVault } from '../../src/view/api/storage.ts';
@@ -95,10 +96,15 @@ function contractChecker() {
 
 const address = (name) => `${name.toLowerCase()}@zgodnosc.test`;
 
-async function demoWorld() {
+/** `empty`: a city without the sample venues, like a fresh database. */
+async function demoWorld({ empty = false } = {}) {
   const storage = new Map();
+  if (empty) {
+    const gone = Object.entries(seed(clock())).map(([table, rows]) => [table, Object.fromEntries(rows.map(({ id }) => [id, null]))]);
+    storage.set('demo.state', JSON.stringify({ version: 1, overlay: Object.fromEntries(gone) }));
+  }
   const api = await createEngine({
-    now: Date.now,
+    now: clock,
     storage: { get: (key) => storage.get(key) ?? null, set: (key, value) => void (value === null ? storage.delete(key) : storage.set(key, value)) },
     shrink: async () => ({ dataUrl: 'data:image/jpeg;base64,AAAA', width: 800, height: 1_000, color: '#445566' }),
   });
@@ -230,8 +236,13 @@ end $f$;`;
 const l10n = (pl) => ({ pl, en: pl, it: '' });
 const NONE = l10n('');
 const DAY = 86_400_000;
-const inDays = (days) => new Date(Date.now() + days * DAY).toISOString();
-const dateIn = (days) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw' }).format(Date.now() + days * DAY);
+/** How far ahead of the real one the clock of both worlds runs. */
+let ahead = 0;
+const clock = () => Date.now() + ahead;
+const inDays = (days) => new Date(clock() + days * DAY).toISOString();
+const dateIn = (days) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw' }).format(clock() + days * DAY);
+/** The day of taps and results turns at 5:00, so half past midnight still belongs to yesterday. */
+const workDay = (days = 0) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw' }).format(clock() + days * DAY - 5 * 3_600_000);
 /** `close` = `open`: around the clock, so the hour of the test does not matter. */
 const ALWAYS = Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((day) => [day, [{ open: '06:00', close: '06:00' }]]));
 const PIN = { lat: 50.0612, lng: 19.9371 };
@@ -246,7 +257,7 @@ const ITEM = {
 };
 /** A key is a uuid, as the app makes them. */
 const KEYS = { tap: crypto.randomUUID(), coupon: crypto.randomUUID(), message: crypto.randomUUID() };
-const PLAN = { date: dateIn(1), from: '11:00', to: '18:00', moods: ['foodie'], pace: 'normal', budgetGrosze: null, start: null, seed: 7 };
+const PLAN = { get date() { return dateIn(1); }, from: '11:00', to: '18:00', moods: ['foodie'], pace: 'normal', budgetGrosze: null, start: null, seed: 7 };
 
 /**
  * One evening of one venue. `ask(who, method, args)` = it has to work, `no(who, method, args)` = it has to be refused.
@@ -725,9 +736,9 @@ async function scenario(world) {
 
   await part('wyniki lokalu', async () => {
     await ask('Darek', 'biz.today.get', { venueId: v });
-    await ask('Darek', 'biz.results.get', { venueId: v, from: dateIn(-6), to: dateIn(0) });
-    await no('Darek', 'biz.results.get', { venueId: v, from: dateIn(-300), to: dateIn(0) });
-    await no('Darek', 'biz.results.get', { venueId: v, from: dateIn(0), to: dateIn(-3) });
+    await ask('Darek', 'biz.results.get', { venueId: v, from: workDay(-6), to: workDay() });
+    await no('Darek', 'biz.results.get', { venueId: v, from: workDay(-300), to: workDay() });
+    await no('Darek', 'biz.results.get', { venueId: v, from: workDay(), to: workDay(-3) });
     await ask('Darek', 'biz.hours.setToday', { venueId: v, closed: true });
     await ask('Celina', 'venues.get', { venueId: v });
     await no('Celina', 'coupons.claim', { offerId: offer });
@@ -877,7 +888,67 @@ function differences(a, b, path = '') {
   return a === b ? [] : [`${path}: ${JSON.stringify(a)?.slice(0, 80)} ↔ ${JSON.stringify(b)?.slice(0, 80)}`];
 }
 
+/** Where the two runs answer differently: worked or refused, code, reason. */
+function apart(one, two) {
+  const wrong = [];
+  for (let i = 0; i < Math.max(one.steps.length, two.steps.length); i++) {
+    const [a, b] = [one.steps[i], two.steps[i]];
+    if (a?.method !== b?.method || a.who !== b.who) {
+      wrong.push(`${i + 1}: the runs part here (${a?.method} ↔ ${b?.method})`);
+      break;
+    }
+    const [x, y] = [a, b].map(({ error }) => (error ? JSON.stringify(refusalOf(error), Object.keys(refusalOf(error)).concat(Object.keys(error.details.fields ?? {})).sort()) : 'ok'));
+    if (x !== y) wrong.push(`${name(a, i)}: ${x} ↔ ${y}`);
+  }
+  return wrong;
+}
+
+/**
+ * The database with its clock moved: every `now()` in the migrations asks a function that adds `tapi.ahead` seconds.
+ * That is the only way to be there at half past midnight in the middle of a working day.
+ */
+async function clockedDatabase(name) {
+  const sql = MIGRATIONS.map((file) => ({ sql: readFileSync(file, 'utf8').replace(/(?<![\w.])now\(\)/g, 'zegar.now()').replaceAll('clock_timestamp()', 'zegar.exact()') }));
+  await prepareDatabase(name, [{ sql: SUPABASE }, { sql: `create schema zegar; grant usage on schema zegar to public;
+    create function zegar.now() returns timestamptz language sql stable as $$ select pg_catalog.now() + make_interval(secs => ${ahead / 1_000}) $$;
+    create function zegar.exact() returns timestamptz language sql volatile as $$ select pg_catalog.clock_timestamp() + make_interval(secs => ${ahead / 1_000}) $$;` }, ...sql]);
+}
+
 const ready = await hasPostgres();
+
+const RANDOM = '\\.codes\\[0\\]: |\\.document: ';
+/**
+ * Where the two may say something else, and why it does no harm: Ania is the admin of the demo from the first second;
+ * two entries of one tap have the same moment; the live client always sends a key; the live `last seen` waits for
+ * `session.get`; the export tells the same story in the words of its own tables.
+ */
+const HARMLESS = new RegExp(`${RANDOM}|Ania profile\\.acceptTerms |"(first_)?visit" ↔ "(first_)?visit"|\\.key: null ↔|\\.lastSeenAt: |account\\.export \\.data\\.(messages\\[\\d\\]\\.content\\.venueId|venues|reports\\[0\\]\\.email|phones|consents|applications): `);
+/** The moments when days get mixed up: just before and after midnight, before the tapping day turns at 5:00, both clock changes. */
+const MOMENTS = process.env.TAPI_CLOCKS === 'all'
+  ? ['2026-12-31T22:50:00Z', '2027-01-04T23:30:00Z', '2027-02-01T03:55:00Z', '2027-03-28T00:30:00Z', '2027-03-28T01:10:00Z', '2027-10-31T00:20:00Z', '2027-10-31T01:20:00Z']
+  : ['2027-01-04T23:30:00Z'];
+
+describe('the same evening at another hour', { skip: ready ? false : 'no PostgreSQL to test on' }, () => {
+  for (const moment of MOMENTS) {
+    test(`${new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw', dateStyle: 'short', timeStyle: 'short' }).format(new Date(moment))} in Warsaw`, async () => {
+      ahead = Date.parse(moment) - Date.now();
+      const database = `${DATABASE}_zegar`;
+      await clockedDatabase(database);
+      const shim = await startShim({ database });
+      try {
+        const demo = await scenario(await demoWorld({ empty: true }));
+        const live = await scenario(await liveWorld(shim, { probing: false }));
+        assert.deepEqual({ demo: demo.broken, live: live.broken }, { demo: [], live: [] });
+        assert.deepEqual(apart(demo, live), []);
+        const wrong = live.steps.flatMap((one, i) => ('value' in one ? differences(plain(demo.steps[i].value), plain(one.value)).map((what) => `${name(one, i)} ${what}`) : []));
+        assert.deepEqual(wrong.filter((what) => !HARMLESS.test(what)), []);
+      } finally {
+        ahead = 0;
+        await shim.close();
+      }
+    });
+  }
+});
 
 describe('demo and live agree', { skip: ready ? false : 'no PostgreSQL to test on' }, () => {
   let shim;
@@ -933,21 +1004,6 @@ describe('demo and live agree', { skip: ready ? false : 'no PostgreSQL to test o
     if (process.env.TAPI_DIFF) console.log(live.tried.map(({ method, passed, refused }) => `${method}: ${passed} passed, ${refused} refused`).join('\n'));
   });
 
-  /** Where the two runs answer differently: worked or refused, code, reason. */
-  function apart(one, two) {
-    const wrong = [];
-    for (let i = 0; i < Math.max(one.steps.length, two.steps.length); i++) {
-      const [a, b] = [one.steps[i], two.steps[i]];
-      if (a?.method !== b?.method || a.who !== b.who) {
-        wrong.push(`${i + 1}: the runs part here (${a?.method} ↔ ${b?.method})`);
-        break;
-      }
-      const [x, y] = [a, b].map(({ error }) => (error ? JSON.stringify(refusalOf(error), Object.keys(refusalOf(error)).concat(Object.keys(error.details.fields ?? {})).sort()) : 'ok'));
-      if (x !== y) wrong.push(`${name(a, i)}: ${x} ↔ ${y}`);
-    }
-    return wrong;
-  }
-
   test('step by step: both work or both refuse, for the same reason', () => {
     assert.deepEqual(apart(demo, live), []);
   });
@@ -956,7 +1012,7 @@ describe('demo and live agree', { skip: ready ? false : 'no PostgreSQL to test o
     assert.deepEqual(lost.broken, []);
     assert.deepEqual(apart(live, lost), []);
     // Two things may differ: the log says twice that contact details were shown twice, and news of a decision waits for "undo".
-    const fair = /admin\.audit\.list |\.history: |\.unread: |\.codes\[0\]: |\.document: /;
+    const fair = new RegExp(`admin\\.audit\\.list |\\.history: |\\.unread: |\\.inbox: |${RANDOM}`);
     const wrong = lost.steps.flatMap((one, i) => ('value' in one && 'value' in live.steps[i] ? differences(plain(live.steps[i].value), plain(one.value)).map((what) => `${name(one, i)} ${what}`) : []));
     assert.deepEqual(wrong.filter((what) => !fair.test(what)), []);
   });

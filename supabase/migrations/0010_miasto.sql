@@ -1184,7 +1184,7 @@ begin
     'rooms', (select coalesce(jsonb_agg(jsonb_build_object('room', r.name, 'joinedAt', private.iso(m.joined_at), 'owner', m.owner) order by m.joined_at), '[]')
       from public.room_members m join public.rooms r on r.id = m.room_id where m.user_id = me),
     'messages', (select coalesce(jsonb_agg(jsonb_build_object('at', private.iso(m.at), 'room', r.name, 'content', jsonb_strip_nulls(jsonb_build_object(
-        'type', m.type, 'text', m.text, 'info', m.info, 'venueId', m.venue_id, 'planId', m.plan_id))) order by m.no), '[]')
+        'type', case when m.removed_at is null then m.type else 'removed' end, 'text', m.text, 'info', m.info, 'venueId', m.venue_id, 'planId', m.plan_id))) order by m.no), '[]')
       from public.room_messages m join public.rooms r on r.id = m.room_id where m.user_id = me),
     'photos', (select coalesce(jsonb_agg(jsonb_build_object('at', private.iso(f.at), 'room', r.name) order by f.at), '[]')
       from public.room_photos f join public.rooms r on r.id = f.room_id where f.user_id = me),
