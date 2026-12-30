@@ -292,6 +292,14 @@ async function scenario(world) {
     if (!error) throw new Error(`${chapter}: ${who} ${method} should have been refused`);
     return error;
   };
+  /** The same door tried by somebody it is closed to: every such method, with arguments that worked for the right person. */
+  const closed = async (who, code, reason, those) => {
+    for (const [method, info] of Object.entries(METHODS)) {
+      if (info.edge || !those(info, method)) continue;
+      const { error } = await step(who, method, steps.findLast((one) => one.method === method && 'value' in one)?.args);
+      if (error?.code !== code || error.details.reason !== reason) broken.push(`${chapter}: ${who ?? 'obcy'} ${method} should have been refused as ${reason ?? code}: ${JSON.stringify(error ?? 'ok')}`);
+    }
+  };
   const part = async (name, work) => {
     chapter = name;
     await work().catch((error) => broken.push(error.message));
@@ -360,6 +368,8 @@ async function scenario(world) {
     const { items } = await ask('Ania', 'admin.queue.list', { kinds: ['venue'] });
     const mine = items.find((item) => item.venue.id === v);
     await no('Ania', 'admin.queue.decide', { itemId: mine.id, approve: false });
+    await ask('Ania', 'admin.queue.reveal', { itemId: mine.id });
+    await no('Ania', 'admin.queue.reveal', { itemId: 'nie-ma' });
     const { decisionId } = await ask('Ania', 'admin.queue.decide', { itemId: mine.id, approve: false, reason: 'wrong_data', text: 'Popraw adres.' });
     await ask('Ola', 'biz.venue.get', { venueId: v });
     await ask('Ania', 'admin.queue.undo', { decisionId });
@@ -769,7 +779,7 @@ async function scenario(world) {
     await ask('Celina', 'points.ledger', {});
     await ask('Ania', 'admin.people.block', { personId, reason: 'spam', text: 'Reklamy w pokojach' });
     await ask('Celina', 'session.get');
-    await no('Celina', 'friends.list');
+    await closed('Celina', 'not_allowed', 'blocked', ({ auth, always }) => auth !== 'public' && !always);
     await ask('Celina', 'inbox.list', {});
     await ask('Ania', 'admin.people.unblock', { personId });
     await ask('Ania', 'admin.people.setAdmin', { personId, isAdmin: true });
@@ -819,6 +829,18 @@ async function scenario(world) {
     await ask('Bartek', 'inbox.markRead', { ids: 'all' });
     await ask('Ania', 'admin.audit.list', { targetId: v });
     await ask('Ania', 'admin.audit.list', { limit: 5 });
+  });
+
+  await part('drzwi', async () => {
+    await closed(null, 'not_signed_in', undefined, ({ auth }) => auth !== 'public');
+    await closed('Bartek', 'not_allowed', 'role', ({ auth }) => auth === 'biz' || auth === 'admin');
+    await closed('Darek', 'not_allowed', 'role', ({ auth, owner }) => owner || auth === 'admin');
+    // An account without the rules accepted is a stranger with a name.
+    await closed('Edek', 'not_allowed', 'terms', ({ auth, always }) => auth !== 'public' && !always);
+    const { members } = await ask('Ola', 'biz.team.list', { venueId: v });
+    await ask('Ola', 'biz.team.remove', { venueId: v, memberId: members.find(({ person }) => person.name.startsWith('Darek')).id });
+    await closed('Darek', 'not_allowed', 'role', ({ auth }) => auth === 'biz');
+    await ask('Darek', 'biz.venues.mine');
   });
 
   await part('koniec', async () => {
@@ -901,9 +923,12 @@ describe('demo and live agree', { skip: ready ? false : 'no PostgreSQL to test o
     assert.deepEqual({ demo: demo.broken, live: live.broken }, { demo: [], live: [] });
   });
 
-  test('the scenario calls every method', () => {
-    const called = new Set(demo.steps.map(({ method }) => method));
-    assert.deepEqual(Object.keys(METHODS).filter((method) => !METHODS[method].edge && !called.has(method)), []);
+  test('every method worked at least once and refused at least once', () => {
+    const missing = (test) => Object.keys(METHODS).filter((method) => !METHODS[method].edge && !live.steps.some((one) => one.method === method && test(one)));
+    assert.deepEqual(missing((one) => 'value' in one), []);
+    // These take nothing that could be wrong and are open to everybody.
+    assert.deepEqual(missing((one) => one.error).filter((method) => METHODS[method].auth !== 'public'), []);
+    console.log('public, never refused:', missing((one) => one.error).join(', '));
   });
 
   for (const [who, run] of [['demo', () => demo], ['live', () => live]]) {
