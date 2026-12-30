@@ -1,0 +1,155 @@
+/** The living frame: layers of screens, the bottom bar, sheets, the flood between worlds, the intro. */
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import type { Session } from '../api/contract';
+import { app, boot, notify, on } from '../feel/bridge';
+import { useLocale } from '../i18n/core';
+import { glossary } from '../i18n/glossary';
+import { onTheme, setLook, setWorld, groundNow } from '../theme';
+import { router, useNav, useSessionInShell, useStarting } from './app';
+import { DemoBadge } from './DemoBadge';
+import { Flood, type FloodOrder } from './Flood';
+import { Intro } from './Intro';
+import { Nav } from './Nav';
+import { navStands, navVersion, subscribeNav } from './nav';
+import { isTab, TABS, type Tab } from './routes';
+import { screenOn } from './router';
+import { SheetRoom } from './Sheets';
+import { Layer, layersOf, stage } from './Transitions';
+import './frame.css';
+
+export interface FrameProps {
+  session: Session | undefined;
+  online: boolean;
+  /** Sample data: show the mark. */
+  demo: boolean;
+  /** Things that wait for the admin. */
+  queue?: number;
+  /** Play the opening. */
+  intro: boolean;
+}
+
+/** Light letters of the clock over a dark top, dark ones over a light top. Read once, when nothing moves. */
+function tintClock(): void {
+  const { innerWidth } = window;
+  let background = '';
+  for (const element of document.elementsFromPoint(innerWidth / 2 - 60, 3)) {
+    const colour = getComputedStyle(element).backgroundColor;
+    if (!colour || colour === 'transparent' || /[,/]\s*0\)$/.test(colour)) continue;
+    background = colour;
+    break;
+  }
+  const [r = 255, g = 255, b = 255] = (background.match(/[\d.]+/g) ?? []).map(Number);
+  app.chrome({ statusBar: (r * 299 + g * 587 + b * 114) / 1000 < 128 ? 'light' : 'dark', background: groundNow() });
+}
+
+export function Frame({ session, online, demo, queue = 0, intro }: FrameProps) {
+  useSessionInShell(session);
+  const snapshot = useNav();
+  const { nav, transition } = snapshot;
+  const starting = useStarting();
+  const claimed = useSyncExternalStore(subscribeNav, navVersion);
+  const words = glossary[useLocale()];
+  const frame = useRef<HTMLDivElement>(null);
+
+  /* ─── the world on screen: the old one until the flood has covered it ─── */
+  const [covered, setCovered] = useState(0);
+  const flooding = transition?.motion.kind === 'flood' ? transition : null;
+  const world = flooding && covered < flooding.id ? flooding.before.world : nav.world;
+  const id = flooding?.id;
+  const target = flooding?.after.world;
+  const origin = flooding?.motion.kind === 'flood' ? flooding.motion.origin : null;
+  const order = useMemo<FloodOrder | null>(() => (id && target ? { id, world: target, origin } : null), [id, target, origin]);
+  const onCovered = useCallback((done: number) => setCovered(done), []);
+
+  /* ─── tabs that were seen stay alive ─── */
+  const [visited, setVisited] = useState<ReadonlySet<Tab>>(() => new Set<Tab>());
+  const tab = nav.tabs[nav.world];
+  useEffect(() => setVisited((seen) => new Set([...seen].filter((name) => (TABS[world] as readonly Tab[]).includes(name)).concat(tab))), [world, tab]);
+  const shown = useMemo(() => (world === nav.world ? snapshot : { nav: flooding?.before ?? nav, transition: null }), [world, nav, snapshot, flooding]);
+  const layers = layersOf(shown, world, visited);
+  const top = screenOn(shown.nav).key;
+
+  /* ─── the stage follows ─── */
+  const [bounce, setBounce] = useState(0);
+  useLayoutEffect(() => (frame.current ? stage.attach(frame.current) : undefined), []);
+  useLayoutEffect(() => setWorld(world), [world]);
+  useLayoutEffect(() => {
+    if (!flooding) return;
+    if (covered < flooding.id) return;
+    stage.arrive();
+    router.settle(flooding.id);
+    setBounce((count) => count + 1);
+  }, [covered, flooding]);
+  // Not only when the router speaks: `visited` and `world` change the layers in the document too.
+  useLayoutEffect(() => stage.sync(snapshot), [snapshot, visited, claimed, starting, world]);
+
+  useEffect(() => router.onReselect(() => {
+    const layer = frame.current?.querySelector('.layer:not([data-away])');
+    for (const box of layer?.querySelectorAll<HTMLElement>('*') ?? []) {
+      if (box.scrollTop > 0) box.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
+  }), []);
+
+  /* ─── the phone around it ─── */
+  useEffect(() => on('scheme', ({ scheme }) => setLook(scheme)), []);
+  useEffect(() => {
+    if (transition) return;
+    let last = requestAnimationFrame(tintClock);
+    const stop = onTheme(() => {
+      cancelAnimationFrame(last);
+      last = requestAnimationFrame(tintClock);
+    });
+    return () => {
+      stop();
+      cancelAnimationFrame(last);
+    };
+  }, [transition, top, world]);
+  const unread = session?.unread ?? 0;
+  useEffect(() => notify.badge(unread), [unread]);
+
+  /* ─── the opening ─── */
+  const [opening, setOpening] = useState(intro);
+  useLayoutEffect(() => {
+    if (opening) stage.holdNav(true);
+    else app.ready();
+    // Only the first picture matters.
+  }, []);
+  const go = useCallback(() => stage.holdNav(false), []);
+  const end = useCallback((landed: boolean) => {
+    setOpening(false);
+    if (landed) setBounce((count) => count + 1);
+  }, []);
+
+  const sheets = transition?.motion.kind === 'sheet' || transition?.direction === 'forward' ? unique([...transition.before.sheets, ...nav.sheets, ...transition.after.sheets]) : nav.sheets;
+  const stands = navStands(nav, starting);
+  const badges = useMemo(() => ({ 'guest.me': unread, 'admin.queue': queue }) satisfies Partial<Record<Tab, number>>, [unread, queue]);
+  return (
+    <div ref={frame} className="frame" data-frame={world} data-opening={opening || undefined}>
+      <main className="layers">
+        {layers.map((entry) => (
+          <Layer key={entry.key} entry={entry} deep={!isTab(entry.name)} active={entry.key === top && !nav.sheets.length} />
+        ))}
+      </main>
+      <Nav world={world} tab={shown.nav.tabs[world]} badges={badges} frameRef={stage.nav} bounce={bounce} />
+      {demo && <DemoBadge shown={stands && !transition} />}
+      {!online && (
+        <p className="strip" role="status" data-tone="open">
+          {words.state.offlineOld}
+        </p>
+      )}
+      {sheets.map((entry) => (
+        <SheetRoom key={entry.key} entry={entry} active={entry.key === nav.sheets.at(-1)?.key} />
+      ))}
+      <Flood order={order} onCovered={onCovered} />
+      {opening && <Intro onGo={go} onEnd={end} />}
+    </div>
+  );
+}
+
+const unique = <T extends { key: string }>(all: readonly T[]): T[] => all.filter((item, i) => all.findIndex(({ key }) => key === item.key) === i);
+
+/** What a page needs before the first render: the look chosen on the phone. */
+export function dress(): void {
+  setLook(boot.scheme);
+  setWorld(router.world);
+}

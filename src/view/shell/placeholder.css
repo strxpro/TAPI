@@ -1,0 +1,24 @@
+.stand-in {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-height: 100%;
+  padding: calc(var(--safe-top, 0px) + 12px) var(--edge) calc(var(--safe-bottom, 0px) + var(--edge));
+}
+.layer:not(.deep) .stand-in { padding-bottom: var(--nav-room); }
+.sheet .stand-in { padding: 0; min-height: 260px; }
+.stand-in-big {
+  flex: 1;
+  border-radius: var(--r-big);
+  padding: 24px 24px 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 14px;
+}
+.stand-in h2 { font-size: clamp(56px, 21vw, 104px); line-height: 0.92; font-weight: 850; font-stretch: 58%; overflow-wrap: anywhere; }
+.stand-in p { font-size: var(--t-body); line-height: 1.3; font-weight: 650; max-width: 22em; }
+.stand-in > button { min-height: 72px; border-radius: var(--r-button); padding: 0 24px; font-size: var(--t-row); font-weight: 780; font-stretch: 76%; transition: transform var(--press) var(--ease); }
+.stand-in > button:active { transform: scale(0.97); }
+.stand-in-wait { flex: 1 1 60px; border-radius: var(--r-mid); animation: stand-in var(--fade) both; }
+@keyframes stand-in { from { opacity: 0; } }

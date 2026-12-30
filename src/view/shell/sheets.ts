@@ -32,6 +32,8 @@ export interface SheetMap {
   /** Changes the world, and in the demo the person. */
   worlds: { params: None; result: void };
   language: { params: None; result: void };
+  /** What "Pokaz" means, and the switch of sample people. The shell's own. */
+  demo: { params: None; result: void };
 }
 
 export type SheetName = keyof SheetMap;

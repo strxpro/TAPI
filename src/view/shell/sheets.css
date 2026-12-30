@@ -1,0 +1,48 @@
+.sheet-room { position: absolute; inset: 0; z-index: 5; }
+.scrim { position: absolute; inset: 0; background: var(--scrim, rgb(0 0 0 / 0.56)); }
+.sheet-lift {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  align-items: flex-end;
+  transform: translateY(calc(min(0px, max(0px, var(--safe-bottom, 0px)) - var(--kb, 0px))));
+  transition: transform var(--kb-ms, 250ms) cubic-bezier(0.17, 0.59, 0.4, 0.77);
+}
+.sheet {
+  position: relative;
+  pointer-events: auto;
+  margin: 0 var(--edge) max(var(--edge), var(--safe-bottom, 0px));
+  width: calc(100% - 2 * var(--edge));
+  max-height: calc(100% - var(--safe-top, 0px) - 20px - max(var(--kb, 0px), var(--safe-bottom, 0px)));
+  border-radius: var(--r-big);
+  background: var(--ground);
+  color: var(--ink);
+  overflow: hidden;
+  display: flex;
+  outline: 0;
+  will-change: transform;
+}
+.sheet-body {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: none;
+  padding: var(--edge);
+}
+.sheet-body::-webkit-scrollbar { display: none; }
+.sheet-x { position: absolute; top: 14px; right: 14px; width: 52px; height: 52px; border-radius: 26px; }
+.sheet-x::before, .sheet-x::after {
+  content: '';
+  position: absolute;
+  left: 15px;
+  right: 15px;
+  top: 24px;
+  height: 4px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+.sheet-x::after { transform: rotate(-45deg); }

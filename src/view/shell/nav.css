@@ -1,0 +1,73 @@
+.nav {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  right: 0;
+  bottom: max(8px, var(--safe-bottom, 0px));
+  height: var(--nav);
+  pointer-events: none;
+  will-change: transform;
+  --ball: 96px;
+  --ring: calc(var(--ball) / 2 + 7px);
+  --under: 28px;
+}
+.nav > * { pointer-events: auto; }
+.nav-side { position: absolute; top: 0; bottom: 0; display: flex; gap: var(--gap); }
+.nav-left { left: 8px; right: calc(50% + var(--under)); }
+.nav-right { right: 8px; left: calc(50% + var(--under)); }
+.nav-tab {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 44px;
+  height: 100%;
+  padding: 0 7px;
+  border-radius: 29px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  font-size: calc(var(--t-nav) * var(--nav-size, 1));
+  font-stretch: var(--nav-stretch, 62%);
+  font-weight: 780;
+  transition: transform var(--press) var(--ease);
+}
+.nav-tab:active { transform: scale(1.06, 0.92); }
+/* What the ball stands on stays free of letters. */
+.nav-left .nav-tab:last-child { padding-right: calc(var(--ring) - var(--under) + 2px); }
+.nav-right .nav-tab:first-child { padding-left: calc(var(--ring) - var(--under) + 2px); }
+.nav-count {
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 9px;
+  font: 800 12px/17px Anybody, sans-serif;
+  font-stretch: 70%;
+  background: var(--i);
+  color: var(--f);
+}
+.nav-left .nav-tab:last-child .nav-count { left: calc(50% - var(--ring) / 2 + var(--under) / 2); }
+.nav-right .nav-tab:first-child .nav-count { left: calc(50% + var(--ring) / 2 - var(--under) / 2); }
+.nav-ring, .dot { position: absolute; left: 50%; border-radius: 50%; }
+.nav-ring {
+  width: calc(var(--ring) * 2);
+  height: calc(var(--ring) * 2);
+  margin-left: calc(var(--ring) * -1);
+  top: calc(23px - var(--ring));
+  background: var(--ground);
+  pointer-events: none;
+}
+.dot {
+  width: var(--ball);
+  height: var(--ball);
+  margin-left: calc(var(--ball) / -2);
+  top: calc(23px - var(--ball) / 2);
+  text-align: center;
+  font-size: 1.25rem;
+  font-weight: 850;
+  font-stretch: 58%;
+  white-space: nowrap;
+}
+@media (max-width: 379px) { .nav { --ring: calc(var(--ball) / 2 + 4px); } .nav-left { left: 6px; } .nav-right { right: 6px; } }
+.nav :focus-visible { outline: 3px solid currentColor; outline-offset: -6px; }

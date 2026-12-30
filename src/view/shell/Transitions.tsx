@@ -1,0 +1,68 @@
+/** The screens as layers. React says which ones exist, `stage` decides who is seen, touched and moved. */
+import { createElement, memo, Suspense, type ComponentType } from 'react';
+import { app } from '../feel/bridge';
+import { ErrorBoundary } from './ErrorBoundary';
+import { NotReady, Stuck, Waiting } from './Placeholder';
+import { screenOf, TABS, type Tab, type World } from './routes';
+import type { Entry, Nav, Rect, Snapshot } from './router';
+import { router, worlds } from './app';
+import { navStands } from './nav';
+import { Stage } from './stage';
+
+export const stage = new Stage(router, (nav) => navStands(nav, worlds.starting()));
+
+/** Screens kept alive under the top one, in each tab. Deeper ones are built again when they come back. */
+const KEEP = 3;
+
+/**
+ * Everything to be drawn for one world: the open tab, tabs visited before (their state and scroll stay),
+ * and the screen that is just leaving.
+ */
+export function layersOf({ nav, transition }: Snapshot, world: World, visited: ReadonlySet<Tab>): Entry[] {
+  const found = new Map<string, Entry>();
+  for (const tab of TABS[world]) {
+    if (tab !== nav.tabs[world] && !visited.has(tab)) continue;
+    const stack = nav.stacks[tab];
+    for (const [i, entry] of stack.entries()) if (i === 0 || i >= stack.length - KEEP) found.set(entry.key, entry);
+    if (transition && transition.before.world === world) {
+      for (const entry of transition.before.stacks[tab].slice(-1)) if (!found.has(entry.key)) found.set(entry.key, entry);
+    }
+    if (transition && transition.after.world === world) {
+      for (const entry of transition.after.stacks[tab].slice(-1)) if (!found.has(entry.key)) found.set(entry.key, entry);
+    }
+  }
+  return [...found.values()];
+}
+
+export const Layer = memo(function Layer({ entry, active, deep }: { entry: Entry; active: boolean; deep: boolean }) {
+  const Screen = screenOf(entry.name) as ComponentType<Record<string, unknown>> | null;
+  return (
+    <section ref={stage.layer(entry.key)} className={deep ? 'layer deep' : 'layer'} data-screen={entry.name}>
+      <div className="layer-body">
+        <ErrorBoundary resetKey={entry.key} {...(deep ? { onBack: () => router.back() } : {})} onRestart={app.restart} render={(props) => <Stuck {...props} />}>
+          <Suspense fallback={<Waiting />}>
+            {Screen ? createElement(Screen, { params: entry.params, entryKey: entry.key, active }) : <NotReady name={entry.name} {...(deep ? { onBack: () => router.back() } : {})} />}
+          </Suspense>
+        </ErrorBoundary>
+      </div>
+    </section>
+  );
+});
+
+/* ─────────────────────────────────────────────────────────── for screens ── */
+
+/**
+ * The touched block as `router.push` wants it:
+ *
+ *   <Block morph={`venue-${id}`} onPress={(event) => router.push('guest.venue', { venueId: id }, morphFrom(event))}>
+ *
+ * The element (or one around it) carries `data-morph`; without it the screen is pushed from the side.
+ */
+export function morphFrom(event: { currentTarget: EventTarget | null }): { morph?: { id: string; rect: Rect } } {
+  const block = event.currentTarget instanceof Element ? event.currentTarget.closest<HTMLElement>('[data-morph]') : null;
+  if (!block?.dataset.morph) return {};
+  const { x, y, width, height } = block.getBoundingClientRect();
+  return { morph: { id: block.dataset.morph, rect: { x, y, width, height } } };
+}
+
+export type { Nav };
