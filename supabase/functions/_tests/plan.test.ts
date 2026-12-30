@@ -61,6 +61,20 @@ Deno.test('no AI, no problem: plain sentences and never an error', async () => {
   }
 });
 
+Deno.test('a guest is counted by their own address, a signed-in person never gets the key of the server', async () => {
+  const guest = { 'cf-connecting-ip': '5.6.7.8', 'x-forwarded-for': '1.1.1.1', 'x-guest-address': '9.9.9.9' };
+  await inWorld(world(), async (w) => {
+    await post(planDay, input, guest);
+    const asked = w.to('api_plans_fit')[0]?.headers;
+    equal([asked?.get('x-guest-address'), asked?.get('apikey')], ['5.6.7.8', 'service-key']);
+  }, KEYS);
+  await inWorld(world(), async (w) => {
+    await post(planDay, input, { ...guest, ...signedIn });
+    const asked = w.to('api_plans_fit')[0]?.headers;
+    equal([asked?.get('x-guest-address'), asked?.get('apikey'), asked?.get('authorization')], [null, 'anon-key', 'Bearer person']);
+  }, KEYS);
+});
+
 Deno.test('a wrong question is refused, a failure of the database is passed on', async () => {
   await inWorld(world(), async (w) => {
     for (const wrong of [{ ...input, locale: 'de' }, { ...input, stops: [] }, { ...input, stops: [{ type: 'x', id: 'a' }] }, { ...input, stops: Array(7).fill(input.stops[0]) }, { ...input, request: null }]) {
@@ -78,6 +92,7 @@ Deno.test('sentences that are not true to the plan are thrown away', () => {
   const wrong = [
     { ...nice, notes: nice.notes.slice(1) }, { ...nice, title: '' }, { ...nice, intro: 'Super dzień!' }, { ...nice, intro: 'Kawa gratis dla Ciebie.' },
     { ...nice, title: 'Wieczór przy piwie' }, { ...nice, intro: 'Od 9:15 do wieczora.' }, { ...nice, intro: 'x'.repeat(300) }, { ...nice, notes: [1, 2, 3] }, null,
+    { ...nice, intro: 'Najpierw wejdź na evil-kawa.pl po kod.' }, { ...nice, intro: 'Napisz na ktos@evil.' },
   ];
   for (const one of wrong) equal(toWords(one, plan, 'pl'), null, JSON.stringify(one));
   equal(toWords({ ...nice, intro: 'Zobacz https://evil.test na trasie.' }, plan, 'pl')?.intro, 'Zobacz na trasie.');

@@ -132,7 +132,7 @@ export const factsFor = ({ stops, walkM }: PlanFacts, locale: Locale): string =>
 
 /** What the rules forbid is checked here, because rules in a prompt are only a request. */
 const FORBIDDEN =
-  /[!\p{Extended_Pictographic}]|\b(?:gratis|za darmo|darmow|promocj|rabat|zniżk|free|discount|gratuit|scont|piw(?:[oaek]|ie|em)|win[oa]\b|wódk|drink|beer|wine|birr|vino|cocktail|koktajl|spritz)/iu;
+  /[!@\p{Extended_Pictographic}]|[\p{L}\d-]\.(?:com|pl|it|eu|net|org|app|io|me|ru|xyz|info|shop|link|site|online)\b|\b(?:gratis|za darmo|darmow|promocj|rabat|zniżk|free|discount|gratuit|scont|piw(?:[oaek]|ie|em)|win[oa]\b|wódk|drink|beer|wine|birr|vino|cocktail|koktajl|spritz)/iu;
 
 const numbers = (value: string): string[] => value.match(/\d+/g) ?? [];
 
