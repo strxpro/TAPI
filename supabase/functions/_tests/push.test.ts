@@ -14,7 +14,7 @@ const NEVER_QUIET = { from: '00:00', to: '00:00' };
 const message = (n: number, extra: Partial<PushMessage> = {}): PushMessage => ({
   id: `m${n}`, notificationId: `n${n}`, token: `ExponentPushToken[t${n}]`, topic: 'bookings', title: 'Rezerwacja przyjęta',
   body: 'Café Nokturn, 5 sty o 18:30. Do zobaczenia.', link: { to: 'booking', bookingId: `b${n}` }, badge: 2, consent: false,
-  quiet: NEVER_QUIET, expiresAt: null, attempt: 1, ...extra,
+  quiet: NEVER_QUIET, expiresAt: null, attempt: 1, silent: false, ...extra,
 });
 const many = (n: number, from = 0) => Array.from({ length: n }, (_, i) => message(from + i));
 
@@ -175,6 +175,32 @@ Deno.test('offers: only with consent, never at night, never late', () => {
   equal([sent.channelId, sent.priority, sent.sound, 'badge' in sent], ['offers', 'normal', null, false]);
   equal(sent.expiration, Date.parse('2027-01-05T20:00:00Z') / 1000, 'a phone switched on at night stays silent');
   equal([...toExpo(message(1, { body: 'ż'.repeat(1000) }), day).body].length, 400);
+});
+
+Deno.test('a conversation: the first message rings, the next ones change it without a sound', () => {
+  const day = new Date('2027-01-05T12:00:00Z');
+  const link = { to: 'talk', talkId: 't1' };
+  const chat = (extra: Partial<PushMessage> = {}) => toExpo(message(1, { topic: 'social', title: 'Kasia', link, ...extra }), day);
+  const [first, next] = [chat({ body: 'Idziemy?' }), chat({ body: 'Halo', silent: true, badge: 3 })];
+  equal([first.sound, first.priority, first.channelId, first.interruptionLevel], ['default', 'high', 'social', undefined]);
+  equal([next.sound, next.priority, next.channelId, next.interruptionLevel], [null, 'normal', 'social_quiet', 'passive']);
+  equal([next.collapseId, next.tag], [first.collapseId, first.tag], 'it replaces the first one');
+  equal([next.body, next.badge, next.data], ['Halo', 3, { id: 'n1', link }], 'a quiet one still says what is new and where it leads');
+});
+
+Deno.test('on an iPhone one conversation is one stack, whatever came from it', () => {
+  const day = new Date('2027-01-05T12:00:00Z');
+  const thread = (n: number, link: PushMessage['link']) => toExpo(message(n, { link }), day).threadId;
+  equal(thread(1, { to: 'talk', talkId: 't1' }), thread(2, { to: 'talk', talkId: 't1' }));
+  equal(thread(3, { to: 'room', roomId: 'r1' }), 'r1');
+  equal('threadId' in toExpo(message(4), day), false, 'a booking is not a conversation');
+});
+
+Deno.test('an older database that says nothing about silence rings', () => {
+  const { silent: _, ...old } = message(1);
+  equal(readMessage(old)?.silent, false);
+  equal(readMessage({ ...old, silent: 'yes' })?.silent, false);
+  equal(readMessage({ ...old, silent: true })?.silent, true);
 });
 
 Deno.test('receipts: delivered, dead phone, not ready yet', async () => {

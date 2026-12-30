@@ -31,6 +31,8 @@ export interface PushMessage {
   quiet: { from: string; to: string };
   expiresAt: string | null;
   attempt: number;
+  /** Decided by the database: the sound of a conversation has already been, or it is night for this person. */
+  silent: boolean;
 }
 
 export type PushResult =
@@ -68,13 +70,16 @@ const CHANNEL: Record<NotificationTopic, string> = {
   'biz.weeklyReport': 'account',
 };
 
+/** Since Android 8 the channel makes the sound, not the message. The app names it in src/native/notifications.ts. */
+const QUIET_CHANNEL = 'social_quiet';
+
 const isTopic = (value: unknown): value is NotificationTopic => typeof value === 'string' && value in CHANNEL;
 const time = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 /** `null` = the database sent something we do not understand. */
 export function readMessage(raw: unknown): PushMessage | null {
   if (!isRecord(raw) || !isRecord(raw.quiet) || !isRecord(raw.link)) return null;
-  const { id, notificationId, token, topic, title, body, link, badge, consent, quiet, expiresAt, attempt } = raw;
+  const { id, notificationId, token, topic, title, body, link, badge, consent, quiet, expiresAt, attempt, silent } = raw;
   if (
     typeof id !== 'string' || typeof notificationId !== 'string' || typeof token !== 'string' || !isTopic(topic) ||
     typeof title !== 'string' || typeof body !== 'string' || typeof attempt !== 'number' ||
@@ -87,6 +92,7 @@ export function readMessage(raw: unknown): PushMessage | null {
     badge: typeof badge === 'number' && Number.isInteger(badge) && badge >= 0 ? badge : null,
     // Anything but a clear yes is a no.
     consent: consent === true,
+    silent: silent === true,
   };
 }
 
@@ -112,8 +118,14 @@ const cut = (text: string, max: number): string => {
   return letters.length <= max ? text : `${letters.slice(0, max - 1).join('').trimEnd()}…`;
 };
 
+/** The conversation a message belongs to: an evening links to its room, the others to the talk. */
+const talkOf = ({ talkId, roomId }: Record<string, unknown>): string | null =>
+  typeof talkId === 'string' ? talkId : typeof roomId === 'string' ? roomId : null;
+
 export function toExpo(message: PushMessage, now: Date): ExpoMessage {
   const offer = message.topic === 'offers';
+  const calm = offer || message.silent;
+  const talk = talkOf(message.link);
   const ends = [
     message.expiresAt ? Date.parse(message.expiresAt) : Infinity,
     // A phone switched on at two in the morning must not show an offer from the afternoon.
@@ -125,11 +137,13 @@ export function toExpo(message: PushMessage, now: Date): ExpoMessage {
     title: cut(message.title, TITLE_MAX),
     body: cut(message.body, BODY_MAX),
     data: { id: message.notificationId, link: message.link },
-    channelId: CHANNEL[message.topic],
-    priority: offer ? 'normal' : 'high',
-    sound: offer ? null : 'default',
+    channelId: message.silent ? QUIET_CHANNEL : CHANNEL[message.topic],
+    priority: calm ? 'normal' : 'high',
+    sound: calm ? null : 'default',
     collapseId: message.notificationId,
     tag: message.notificationId,
+    ...(message.silent ? { interruptionLevel: 'passive' as const } : {}),
+    ...(talk === null ? {} : { threadId: talk }),
     ...(message.badge === null ? {} : { badge: message.badge }),
     ...(expiration === Infinity ? {} : { expiration: Math.floor(expiration / 1000) }),
   };

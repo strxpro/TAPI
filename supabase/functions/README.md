@@ -43,6 +43,7 @@ interface PushMessage {
   quiet: { from: HHmm; to: HHmm }; // limits.quietFrom / quietTo
   expiresAt: Iso | null;   // po tej chwili nie ma sensu wysyłać (np. początek rezerwacji)
   attempt: number;         // która to próba, od 1
+  silent: boolean;         // bez dźwięku: kolejna wiadomość z rozmowy, do której osoba nie zajrzała, albo jej godziny ciszy; brak pola = z dźwiękiem
 }
 ```
 

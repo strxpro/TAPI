@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { Opened } from './protocol';
 import { DEFAULT_PREFS, isFromTalk, Mailbox, placeRefusal, readPrefs } from './rules';
@@ -41,4 +42,11 @@ test('opening a conversation clears its own notifications and nobody else’s', 
   for (const link of [{ to: 'talk', talkId: 't2' }, { to: 'booking', bookingId: 't1' }, { to: 'home' }, null, 't1', undefined]) {
     assert.equal(isFromTalk(link, 't1'), false, JSON.stringify(link));
   }
+});
+
+test('the function that sends and the phone that shows call the quiet channel the same', () => {
+  // On Android a channel nobody has named falls into the system's common one, and that one rings.
+  const name = (file: string) => /QUIET(?:_CHANNEL)? = '(\w+)'/.exec(readFileSync(file, 'utf8'))?.[1];
+  assert.ok(name('src/native/notifications.ts'));
+  assert.equal(name('supabase/functions/push/handler.ts'), name('src/native/notifications.ts'));
 });

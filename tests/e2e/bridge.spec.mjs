@@ -218,3 +218,19 @@ test('plik z tekstem idzie do telefonu w całości, a w przeglądarce się pobie
   expect(await readFile(await download.path(), 'utf8')).toBe(file.text);
   await page.close();
 });
+
+test('otwarta rozmowa zdejmuje z ekranu blokady tylko swoje powiadomienia', { view }, async (h) => {
+  await h.page.evaluate(() => bridge.notify.clear('rozmowa-1'));
+  await h.page.evaluate(() => bridge.notify.clear());
+  await expect.poll(() => h.calls('notify.clear').map((c) => c.params)).toEqual([{ talkId: 'rozmowa-1' }, {}]);
+});
+
+test('każdy moment czatu dochodzi do telefonu z dotykiem i dźwiękiem', { view }, async (h) => {
+  const names = ['poszlo', 'przyszlo', 'reakcja', 'glosno', 'konfetti', 'losowanie', 'naklejka'];
+  const before = h.calls('feel.play').length;
+  await h.page.evaluate((all) => all.forEach((name) => feel(name)), names);
+  await expect.poll(() => h.calls('feel.play').length).toBe(before + names.length);
+  for (const { params } of h.calls('feel.play').slice(before)) {
+    expect([params.pattern.some((step) => step.type), params.pattern.some((step) => step.sound)]).toEqual([true, true]);
+  }
+});

@@ -24,6 +24,10 @@ export interface ExpoMessage {
   /** The same message sent twice after a lost answer replaces itself: `collapseId` iPhone, `tag` Android. */
   collapseId: string;
   tag: string;
+  /** iPhone puts notifications of one thread into one stack: a message, a mention and an invitation from the same conversation. */
+  threadId?: string;
+  /** iPhone: on the lock screen without waking it. */
+  interruptionLevel?: 'passive';
 }
 
 /** What became of one message. */

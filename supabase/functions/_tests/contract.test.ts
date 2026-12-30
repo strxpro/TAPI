@@ -39,7 +39,7 @@ Deno.test('every template fits into a push without being cut', async () => {
     for (const locale of ['pl', 'en', 'it'] as const) {
       const message = toExpo({
         id: '1', notificationId: 'n', token: 'ExponentPushToken[x]', topic, title: title[locale], body: body[locale],
-        link: { to }, badge: null, consent: true, quiet: { from: LIMITS.quietFrom, to: LIMITS.quietTo }, expiresAt: null, attempt: 1,
+        link: { to }, badge: null, consent: true, quiet: { from: LIMITS.quietFrom, to: LIMITS.quietTo }, expiresAt: null, attempt: 1, silent: false,
       }, new Date('2027-01-05T12:00:00Z'));
       equal([message.title, message.body], [title[locale], body[locale]]);
     }

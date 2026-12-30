@@ -37,7 +37,7 @@ export const COPY: Record<Locale, Copy> = {
     brokenTitle: 'Coś się zacięło',
     brokenText: 'Aplikacja nie mogła się otworzyć. Spróbuj jeszcze raz.',
     retry: 'Spróbuj ponownie',
-    topics: { bookings: 'Rezerwacje', points: 'Punkty i kupony', social: 'Ekipa' },
+    topics: { bookings: 'Rezerwacje', points: 'Punkty i kupony', social: 'Znajomi' },
     quietTopic: 'Rozmowy po cichu',
   },
   en: {

@@ -18,6 +18,25 @@ Gdy Expo nie odpowiada, próbujemy jeszcze cztery razy, coraz rzadziej: po 30 se
 
 Zgodę i ciszę sprawdza baza, a potem jeszcze raz funkcja. Godziny są w `src/view/config/business.ts` (`LIMITS`).
 
+## Rozmowy nie zasypują telefonu
+
+- **Jedna rozmowa to jedno powiadomienie.** Kolejna wiadomość podmienia treść poprzedniej, zamiast dokładać następną.
+- **Dźwięk jest raz**, do chwili zajrzenia do rozmowy. Dwadzieścia wiadomości z rzędu to jeden dźwięk.
+- **Wyciszona rozmowa milczy.** Wspomnienie o Tobie albo odpowiedź na Twoją wiadomość przebija wyciszenie tylko wtedy, gdy sam to włączysz w tej rozmowie.
+- **Godziny ciszy** (na start 23:00–8:00, każdy ustawia swoje): powiadomienie przychodzi, ale bez dźwięku i bez wibracji, także wspomnienie.
+- Reakcje, głosy w ankiecie i przesunięcie „Będę o” nie wysyłają nic.
+- Kto ma rozmowę na ekranie, nie dostaje o niej powiadomienia.
+- **Dotknięcie otwiera tę rozmowę.** Otwarcie rozmowy w aplikacji zdejmuje z ekranu blokady tylko jej powiadomienia, reszta zostaje.
+
+O tym, czy ma być cicho, decyduje baza i zapisuje to przy wiadomości (`silent`). Funkcja `push` tylko to wykonuje:
+
+| | Pierwsza wiadomość | Kolejne i te w godzinach ciszy |
+|---|---|---|
+| iPhone | dźwięk, ekran się zapala | bez dźwięku, ekran się nie zapala; rozmowa jest jednym stosem |
+| Android | kanał „Znajomi”, dźwięk | kanał „Rozmowy po cichu”, bez dźwięku |
+
+Na Androidzie o dźwięku decyduje kanał, a kanał należy do osoby: kto zmieni go w ustawieniach telefonu, temu nic go nie przestawi.
+
 ## Co musisz kliknąć, żeby zadziałało
 
 Potrzebne raz. Bez tego aplikacja działa, tylko telefon milczy, a wiadomości są w skrzynce.
@@ -58,6 +77,7 @@ Android w Expo Go nie odbiera ich od wersji SDK 53, to decyzja Expo. Na iPhonie 
 | 404 | funkcja nie jest wgrana albo zły `PROJECT_URL` |
 | 200, a w dzienniku `InvalidCredentials` | brak klucza Apple albo Google w EAS |
 | 200 i `stopped: "http 401"` | w Expo włączono „Enhanced Security for Push”: dodaj sekret `EXPO_ACCESS_TOKEN` |
+| dzwoni każda wiadomość z rozmowy | na Androidzie aplikacja sprzed kanału „Rozmowy po cichu”: wystarczy ją zaktualizować i raz otworzyć |
 | 200 i `messages: {}` | nic nie czekało: telefon nie jest zarejestrowany albo osoba wyłączyła ten temat |
 
 Nie sprawdzone na prawdziwym telefonie ani na działającym projekcie Supabase: wysyłkę i jej błędy sprawdzają testy z podstawionym Expo. Szczegóły dla programisty: `supabase/functions/README.md`.
