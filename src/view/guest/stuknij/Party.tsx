@@ -26,6 +26,8 @@ const OFFER = 1480;
 const NEXT = 1760;
 const LEVEL = 1080;
 const LEVEL_STAYS = 2400;
+/** Taps closer together than this are one hurry. */
+const CALM_AFTER = 380;
 
 interface Props {
   result: TapResult;
@@ -124,6 +126,8 @@ export function Party({ result, onCovered }: Props) {
     setStage(last);
   };
   const playing = stage < last || level !== 'seen';
+  /** Somebody drumming to hurry the show is not choosing what has just come under the finger. */
+  const drummed = useRef(-CALM_AFTER);
 
   const stampSize = Math.floor(Math.min((size.w - 6) / 2, size.h * 0.27));
   const offerHeight = Math.round(clamp(size.h * 0.17, 84, 128));
@@ -139,9 +143,11 @@ export function Party({ result, onCovered }: Props) {
 
   return (
     <div ref={layer} className="tap-party" data-tone={tone} onClickCapture={(event) => {
-      if (!playing) return;
+      const rushing = event.detail > 0 && event.timeStamp - drummed.current < CALM_AFTER;
+      if (!playing && !rushing) return;
       event.stopPropagation();
-      hurry();
+      drummed.current = event.timeStamp;
+      if (playing) hurry();
     }}>
       <Screen nav={false}>
         <p className="k-sr" role="status">{test ? t('worksWhy') : t('sum', { points: f.points(result.earned), name: venue.name, balance: f.points(result.balance) })}</p>
@@ -269,6 +275,7 @@ function MapPatch({ result: { venue, fog } }: { result: TapResult }) {
   const map = useRef<CityMapHandle | null>(null);
   const [due, setDue] = useState(false);
   const [ready, setReady] = useState(false);
+  const [closed, setClosed] = useState(fog.isNew);
   const theme = look();
   const locale = useLocale();
   useEffect(() => {
@@ -277,9 +284,10 @@ function MapPatch({ result: { venue, fog } }: { result: TapResult }) {
   }, []);
   const loaded = seen.data !== undefined;
   useEffect(() => {
-    if (!due || !ready || !loaded || !fog.isNew) return;
+    if (!due || !ready || !loaded || !closed) return;
     feel('mgla');
-    void map.current?.reveal({ lat: venue.lat, lng: venue.lng });
+    // Once open it stays open, also when the map is built again after a visit to another screen.
+    void map.current?.reveal({ lat: venue.lat, lng: venue.lng }).then(() => setClosed(false));
   }, [due, ready, loaded]);
   const [a, b] = pairOf(toneFor(venue.id), theme);
   // No names on a patch this small: the pin would stand on them.
@@ -288,7 +296,7 @@ function MapPatch({ result: { venue, fog } }: { result: TapResult }) {
     <Block tone="block" pad={0} label={t('onMap', { name: venue.name })} onPress={() => router.open({ name: 'guest.map', params: { venueId: venue.id } })}>
       <div className="tap-map" inert>
         <CityMap ref={map} className="tap-map" theme={theme} colors={colors} locale={locale} start={{ lat: venue.lat, lng: venue.lng, zoom: 13.7 }} motion={MAP_MOTION} fog={seen.data ?? null} padding={{ top: 54, bottom: 16 }}
-        {...(fog.isNew && { hold: { lat: venue.lat, lng: venue.lng } })}
+        {...(closed && { hold: { lat: venue.lat, lng: venue.lng } })}
         pins={[{ id: venue.id, lat: venue.lat, lng: venue.lng, label: venue.name, state: 'visited', tone: theme === 'dark' ? { field: b, ink: a } : { field: a, ink: b } }]}
         onReady={() => setReady(true)} />
       </div>
