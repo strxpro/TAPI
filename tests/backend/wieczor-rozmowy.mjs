@@ -170,6 +170,8 @@ export async function crewTalk({ ask, no, world }, { v }) {
   await no('Darek', 'talks.messages', { talkId });
   await no('Darek', 'talks.send', { talkId, content: text('Halo?') });
   await no('Darek', 'talks.join', { code: crew.code });
+  // The new link does not let back in somebody the owner asked out.
+  await no('Darek', 'talks.join', { code: (await ask('Bartek', 'talks.get', { talkId })).code });
   await no('Bartek', 'talks.addPeople', { talkId, personIds: [Darek] });
   await ask('Bartek', 'talks.addPeople', { talkId, personIds: [Celina] });
   await ask('Bartek', 'talks.renewCode', { talkId });
@@ -221,6 +223,8 @@ export async function blockedTalk({ ask, no, world }) {
   await ask('Darek', 'talks.get', { talkId });
   await no('Darek', 'talks.send', { talkId, content: text('Halo') });
   await ask('Bartek', 'friends.block', { personId: Darek });
+  await ask('Bartek', 'inbox.list', {});
+  await ask('Darek', 'inbox.list', {});
   for (const who of ['Bartek', 'Darek']) {
     await no(who, 'talks.get', { talkId });
     await ask(who, 'talks.list', {});
