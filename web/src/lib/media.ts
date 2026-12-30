@@ -4,13 +4,13 @@ import type { MediaRef, Photo } from '@tapi/api/contract';
 import { SAMPLE_PHOTOS } from './data/samplePhotos';
 import { database, siteUrl } from './env';
 
-/** The file name without folders and extension: "asset/photos/pizza-1.webp" → "pizza-1". */
+/** The name of a sample photo: "sample/pizza-1" → "pizza-1". */
 export const sampleName = (ref: MediaRef): string => ref.split('/').pop()?.replace(/\.\w+$/, '') ?? '';
 
 /** An address `next/image` can fetch. `null` = not ours to show here (private files, files that are gone). */
 export function photoSource(photo: Photo | null): string | StaticImageData | null {
   if (!photo) return null;
-  if (photo.ref.startsWith('asset/')) return SAMPLE_PHOTOS[sampleName(photo.ref)] ?? null;
+  if (photo.ref.startsWith('sample/')) return SAMPLE_PHOTOS[sampleName(photo.ref)] ?? null;
   if (photo.ref.startsWith('public/') && database) return `${database.url}/storage/v1/object/${photo.ref.split('/').map(encodeURIComponent).join('/')}`;
   return null;
 }
