@@ -1,0 +1,31 @@
+import type { Id } from '../../api/contract';
+import { defineFeature } from '../../shell/routes';
+
+declare module '../../shell/sheets' {
+  interface SheetMap {
+    /** The link, the QR and the code: to my crew, or to one evening (its code never needs asking for). */
+    'crew-invite': { params: { kind: 'friend' } | { kind: 'room'; code: string; name: string }; result: void };
+    'crew-friends': { params: Record<string, never>; result: void };
+    'crew-evenings': { params: Record<string, never>; result: void };
+    'crew-new': { params: Record<string, never>; result: { roomId: Id } };
+    'crew-code': { params: Record<string, never>; result: void };
+    /** One person. With `roomId` also what the host of that evening may do. */
+    'crew-person': { params: { personId: Id; roomId?: Id }; result: void };
+  }
+}
+
+export default defineFeature({
+  routes: {
+    'guest.crew': () => import('./Crew'),
+    'guest.invite': () => import('./Invite'),
+    'guest.ranking': () => import('./Ranking'),
+  },
+  sheets: {
+    'crew-invite': () => import('./InviteSheet'),
+    'crew-friends': () => import('./FriendsSheet'),
+    'crew-evenings': () => import('./EveningsSheet'),
+    'crew-new': () => import('./NewEvening'),
+    'crew-code': () => import('./CodeSheet'),
+    'crew-person': () => import('./PersonSheet'),
+  },
+});

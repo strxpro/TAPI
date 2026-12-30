@@ -1,0 +1,31 @@
+import type { PlanPlaceRef, PlanRequest } from '../../api/contract';
+import { defineFeature } from '../../shell/routes';
+
+declare module '../../shell/routes' {
+  interface RouteParams {
+    /** A plan that nobody has saved yet. Everything needed to draw it again lies in the parameters. */
+    'guest.draft': { request: PlanRequest; stops: PlanPlaceRef[]; name: string };
+  }
+}
+declare module '../../shell/sheets' {
+  interface SheetMap {
+    /** One stop of the plan that is open under the sheet: everything the fingers can do, with buttons. */
+    'plan-stop': { params: { board: string; at: string }; result: void };
+    'plan-share': { params: { planId: string }; result: void };
+    'plan-name': { params: { planId: string }; result: void };
+  }
+}
+
+export default defineFeature({
+  routes: {
+    'guest.planner': () => import('./Planner'),
+    'guest.draft': () => import('./Draft'),
+    'guest.plan': () => import('./Plan'),
+    'guest.plans': () => import('./Plans'),
+  },
+  sheets: {
+    'plan-stop': () => import('./StopSheet'),
+    'plan-share': () => import('./ShareSheet'),
+    'plan-name': () => import('./NameSheet'),
+  },
+});

@@ -1,0 +1,50 @@
+.chat-bubble, .chat-card, .chat-pill, .chat-fresh, .chat-failed > button, .chat-field, .chat-send { background: var(--f); color: var(--i); }
+.room-bar { flex: 1; min-height: 0; display: flex; align-items: stretch; gap: 16px; }
+.room-bar > .k-text { align-self: center; max-width: 52%; }
+.room-voters { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 34px; margin-top: 6px; }
+.room-faces { display: flex; }
+.room-faces > * + * { margin-left: -8px; }
+.room-scroll { flex: var(--grow, 1) 1 0px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; display: flex; flex-direction: column; gap: var(--gap); border-radius: 40px; }
+.room-scroll > * { flex-shrink: 0; }
+.place-row { flex: 1; min-height: 0; display: flex; align-items: stretch; gap: 14px; }
+
+.chat-frame { position: relative; flex: 1 1 0px; min-height: 0; display: flex; }
+.chat { flex: 1; min-width: 0; display: flex; flex-direction: column-reverse; gap: 6px; overflow-y: auto; overflow-anchor: none; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; padding: 20px 14px 10px; }
+.chat::-webkit-scrollbar, .room-scroll::-webkit-scrollbar { display: none; }
+.chat > * { flex: none; }
+.chat-row { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; max-width: 86%; }
+.chat-row[data-me] { align-self: flex-end; align-items: flex-end; }
+.chat-row[data-first] { margin-top: 10px; }
+.chat-who { display: flex; align-items: center; gap: 8px; }
+.chat-bubble { max-width: 100%; min-height: 44px; padding: 10px 17px 11px; border-radius: 24px; text-align: start; white-space: pre-wrap; overflow-wrap: anywhere; transition: transform var(--press) ease-out; }
+.chat-row[data-state=waiting] .chat-bubble { opacity: 0.6; }
+.chat-bubble[data-gone] { opacity: 0.62; }
+button.chat-bubble:active, .chat-card:active, .chat-send:active, .chat-fresh:active { transform: scale(0.96); }
+.chat-card { display: flex; align-items: center; gap: 14px; padding: 8px 24px 8px 8px; border-radius: 40px; text-align: start; transition: transform var(--press) ease-out; max-width: 100%; }
+.chat-card:disabled { opacity: 0.55; }
+.chat-card .k-note { display: block; margin-top: 2px; }
+.chat-state { opacity: 0.7; padding-right: 8px; }
+.chat-failed { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.chat-failed > span { padding: 0 6px; }
+.chat-failed > button { min-height: 44px; padding: 0 16px; border-radius: 22px; font: inherit; font-stretch: inherit; }
+.chat-info { align-self: center; text-align: center; opacity: 0.68; padding: 6px 12px; }
+.chat-pill { align-self: center; min-height: 44px; padding: 0 18px; border-radius: 22px; }
+.chat-fresh { position: absolute; left: 50%; bottom: 10px; translate: -50% 0; min-height: 44px; padding: 0 20px; border-radius: 22px; transition: transform var(--press) ease-out; }
+.chat-empty { position: absolute; inset: 0; display: flex; pointer-events: none; }
+.chat-problem { padding: 0 22px 6px; }
+.chat-write { flex: none; display: flex; align-items: flex-end; gap: 6px; padding: 6px; }
+.chat-field { flex: 1; min-width: 0; display: flex; align-items: flex-end; border-radius: 30px; }
+.chat-field > textarea { flex: 1; min-width: 0; min-height: 60px; max-height: 132px; padding: 18px 8px 18px 22px; resize: none; background: none; border: 0; outline: 0; color: inherit; font: inherit; font-size: var(--t-small); font-weight: 560; font-stretch: 92%; line-height: 24px; scrollbar-width: none; }
+.chat-field > textarea::placeholder { color: inherit; opacity: 0.66; }
+.chat-field:focus-within { outline: 3px solid var(--i); outline-offset: -3px; }
+.chat-field > span { padding: 0 16px 20px 0; }
+.chat-send { flex: none; min-width: 84px; min-height: 60px; padding: 0 20px; border-radius: 30px; text-align: center; transition: transform var(--press) ease-out, opacity var(--press) linear; }
+.chat-send[aria-disabled=true] { opacity: 0.45; }
+
+.lids { display: flex; gap: 5px; margin-bottom: 12px; }
+.lids > span { flex: 1 1 0; max-width: 44px; height: 44px; border-radius: 14px; background: var(--f); }
+.album { position: relative; flex: var(--grow, 1) 1 0px; min-height: 0; display: flex; }
+.album-lid { position: absolute; inset: 0; display: flex; }
+.album-lid > * { flex: 1; }
+.album-photos { position: relative; }
+.photo-by { position: absolute; left: 10px; bottom: 10px; padding: 8px 14px; border-radius: 18px; background: var(--f); color: var(--i); }
