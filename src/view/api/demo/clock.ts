@@ -1,6 +1,7 @@
 /** Things that happen by themselves. Each may run twice without harm. They run before every call, so an answer is never out of date. */
 import { LIMITS, RENEWAL, TRIAL } from '../../config/business';
 import type { Ctx } from './context';
+import { ADMIN_JOBS } from './methods/admin.jobs';
 import { eraseDue } from './rules/account';
 import { expireBookings, forgetContacts, remindBookings } from './rules/bookings';
 import { expireCoupons } from './rules/coupons';
@@ -35,7 +36,6 @@ function sweep(ctx: Ctx): void {
   for (const row of ctx.db.all('uploads')) if (!row.used && row.at < dayAgo) ctx.db.remove('uploads', row.id);
 }
 
-/** Part two of the engine adds the jobs of the business and the admin here. */
-export const JOBS: ((ctx: Ctx) => void)[] = [expireCoupons, expireBookings, remindBookings, tendRooms, tendPlans, eraseDue, forgetContacts, sweep];
+export const JOBS: ((ctx: Ctx) => void)[] = [expireCoupons, expireBookings, remindBookings, tendRooms, tendPlans, eraseDue, forgetContacts, ...ADMIN_JOBS, sweep];
 
 export const tick = (ctx: Ctx): void => JOBS.forEach((job) => job(ctx));

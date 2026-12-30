@@ -1,6 +1,7 @@
 /** Every handler of the demo in one table. A method written twice is a mistake that must not start. */
 import { METHODS, type MethodName } from '../contract';
 import type { Handlers } from './context';
+import { admin } from './methods/admin';
 import { biz } from './methods/biz';
 import { bookings } from './methods/bookings';
 import { city } from './methods/city';
@@ -21,6 +22,6 @@ function merge(...groups: Handlers[]): Handlers {
   return all;
 }
 
-export const handlers: Handlers = merge(session, city, tap, coupons, bookings, plans, friends, reviews, venues, biz);
+export const handlers: Handlers = merge(session, city, tap, coupons, bookings, plans, friends, reviews, venues, biz, admin);
 
 export const unwritten = (): MethodName[] => (Object.keys(METHODS) as MethodName[]).filter((method) => !handlers[method]);

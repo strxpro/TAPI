@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, test } from 'node:test';
-import { CODE_ALPHABET, METHODS, type L10n, type MethodName } from '../contract';
+import { CODE_ALPHABET, METHODS, isApiError, type L10n, type MethodName } from '../contract';
 import { findAlcohol } from '../../config/business';
 import { bench, refusal } from './testing';
 import { faults } from './faults';
@@ -182,6 +182,20 @@ test('the owner’s reads answer in both sample venues', async () => {
       if (METHODS[method].kind !== 'read' || METHODS[method].auth !== 'biz') continue;
       await assert.doesNotReject(b.api.call(method, { venueId, ...args[method] } as never), method);
     }
+  }
+});
+
+test('the admin’s reads answer', async () => {
+  const b = await bench();
+  await b.enter('Ania');
+  const args: Partial<Record<MethodName, object>> = {
+    'admin.venues.get': { venueId: 'v-siorb' }, 'admin.people.get': { personId: 'p-ola' }, 'admin.people.list': { q: 'ola' }, 'admin.events.list': { when: 'upcoming' },
+  };
+  for (const method of Object.keys(METHODS) as MethodName[]) {
+    if (METHODS[method].kind !== 'read' || METHODS[method].auth !== 'admin') continue;
+    await b.api.call(method, (args[method] ?? {}) as never).catch((error: unknown) => {
+      if (!isApiError(error, 'invalid')) throw new Error(method, { cause: error });
+    });
   }
 });
 
