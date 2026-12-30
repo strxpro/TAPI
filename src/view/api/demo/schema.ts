@@ -1,0 +1,483 @@
+/** What the demo engine keeps. One interface = one table; the database has the same facts in its own shape. */
+import type {
+  Audience, BizNotifyPrefs, BookingSettings, BookingStatus, BroadcastLink, Broadcast, ClaimStatus, DateKey, DecisionReason, EventCard,
+  EventKind, FlagKey, Grosze, HHmm, HoursException, Id, InterestId, InvoiceData, Iso, L10n, LedgerReason, Locale, MediaRef, MenuSection,
+  Mood, Notification, NotifyPrefs, OfferReward, OfferWindow, Period, Photo, PlanId, PlanPlaceRef, PlanRequest, Points, Privacy, QueueKind,
+  ReportReason, ReportTarget, Spot, StandDesign, StandOrderStatus, Address, Statement, TapResult, UploadPurpose, VenueApplication, VenueKind,
+  VenueLinks, VenueRole, VenueStatus, AuditEntry, WeekHours,
+} from '../contract';
+
+export interface Row {
+  id: Id;
+  /** Sample data. */
+  demo?: true;
+}
+
+export interface PersonRow extends Row {
+  email: string;
+  name: string;
+  avatar: MediaRef | null;
+  locale: Locale;
+  interests: InterestId[];
+  createdAt: Iso;
+  /** The accepted version, `null` = never. */
+  terms: string | null;
+  bizTerms: string | null;
+  offersConsent: boolean;
+  privacy: Privacy;
+  notify: NotifyPrefs;
+  isAdmin: boolean;
+  blocked: Statement | null;
+  deletion: { requestedAt: Iso; dueAt: Iso } | null;
+  lastSeenAt: Iso | null;
+}
+/** One row, id 'me': who is signed in on this phone. */
+export interface SessionRow extends Row {
+  personId: Id | null;
+}
+/** id = the e-mail. */
+export interface SignInCodeRow extends Row {
+  code: string;
+  sentAt: Iso;
+  expiresAt: Iso;
+  wrong: number;
+}
+/** id = the token of the phone. */
+export interface PushRow extends Row {
+  personId: Id;
+  platform: 'ios' | 'android';
+}
+export interface NotificationRow extends Row, Omit<Notification, 'id'> {
+  personId: Id;
+  /** Would it also ring? (the switches of the person at that moment) */
+  push: boolean;
+}
+
+export interface VenueRow extends Row {
+  slug: string;
+  name: string;
+  kind: VenueKind;
+  tagline: L10n;
+  about: L10n;
+  address: string;
+  district: string | null;
+  lat: number;
+  lng: number;
+  timezone: string;
+  phone: string | null;
+  links: VenueLinks;
+  priceLevel: 1 | 2 | 3 | null;
+  moods: Mood[];
+  photos: Photo[];
+  week: WeekHours;
+  exceptions: HoursException[];
+  /** The working day closed with „Zamknięte dziś”. */
+  closedOn: DateKey | null;
+  hidden: boolean;
+  status: VenueStatus;
+  inReview: boolean;
+  statement: Statement | null;
+  application: VenueApplication | null;
+  pendingChange: { name: string | null; address: string | null; lat: number | null; lng: number | null } | null;
+  booking: BookingSettings;
+  /** `plan` counts until `until`; afterwards the venue is on BASE. Ask `planOf()`. */
+  plan: PlanId;
+  planBy: 'trial' | 'paid' | null;
+  planUntil: Iso | null;
+  monthGrosze: Grosze;
+  trialUsedAt: Iso | null;
+  /** The `planUntil` the team was already reminded of. */
+  remindedOf: Iso | null;
+  /** The first of the 30 founders' places, with the day the lower price ends. */
+  founderUntil: Iso | null;
+  createdAt: Iso;
+  /** First time on the map. */
+  publicSince: Iso | null;
+  /** Gone for good. The row stays, because visits and coupons remember the name. */
+  removedAt: Iso | null;
+}
+/** id = the venue. */
+export interface MenuRow extends Row {
+  sections: MenuSection[];
+}
+export interface MemberRow extends Row {
+  venueId: Id;
+  personId: Id;
+  role: VenueRole;
+  access: 'active' | 'waiting' | 'refused';
+  since: Iso;
+  /** When `access` last changed. */
+  decidedAt: Iso | null;
+  application: VenueApplication | null;
+  notify: BizNotifyPrefs;
+}
+export interface TeamInviteRow extends Row {
+  venueId: Id;
+  code: string;
+  role: VenueRole;
+  createdAt: Iso;
+  expiresAt: Iso;
+  usedAt: Iso | null;
+}
+export interface StandRow extends Row {
+  venueId: Id;
+  type: 'qr' | 'stand';
+  code: string;
+  active: boolean;
+  lastTapAt: Iso | null;
+  orderId: Id | null;
+}
+export interface StandOrderRow extends Row {
+  venueId: Id;
+  status: StandOrderStatus;
+  quantity: 1 | 3;
+  design: StandDesign;
+  delivery: 'courier' | 'handover';
+  address: Address;
+  itemsGrosze: Grosze;
+  shippingGrosze: Grosze;
+  paid: boolean;
+  tracking: string | null;
+  reason: string | null;
+  createdAt: Iso;
+  updatedAt: Iso;
+}
+export interface BillingRow extends Row {
+  venueId: Id;
+  plan: 'pro' | 'vip';
+  period: Period;
+  priceGrosze: Grosze;
+  invoice: InvoiceData;
+  status: 'open' | 'accepted' | 'rejected' | 'cancelled';
+  createdAt: Iso;
+  reason: string | null;
+}
+
+export interface TapRow extends Row {
+  /** `null` = the account is gone, the tap stays in the results. Sample guests have ids without a person. */
+  personId: Id | null;
+  venueId: Id;
+  at: Iso;
+  /** Somebody from the team tried the stand: never counted. */
+  test: boolean;
+  earned: Points;
+  parts: TapResult['parts'];
+  visitNo: number;
+  cell: string;
+  cellIsNew: boolean;
+  levelUp: boolean;
+}
+export interface LedgerRow extends Row {
+  personId: Id;
+  at: Iso;
+  points: Points;
+  reason: LedgerReason;
+  venueId: Id | null;
+  note: string | null;
+}
+export interface OfferRow extends Row {
+  venueId: Id;
+  title: L10n;
+  terms: L10n;
+  reward: OfferReward;
+  photo: Photo | null;
+  cost: Points;
+  stock: number | null;
+  perGuest: number | null;
+  validFrom: Iso | null;
+  validTo: Iso | null;
+  window: OfferWindow | null;
+  published: boolean;
+  paused: boolean;
+  createdAt: Iso;
+  removedAt: Iso | null;
+}
+export interface ClaimRow extends Row {
+  personId: Id | null;
+  offerId: Id;
+  venueId: Id;
+  title: L10n;
+  terms: L10n;
+  reward: OfferReward;
+  cost: Points;
+  token: string;
+  code: string;
+  status: ClaimStatus;
+  createdAt: Iso;
+  expiresAt: Iso;
+  /** The extra minute after TAK was given. */
+  extended: boolean;
+  usedAt: Iso | null;
+  /** The member of the team who confirmed it. */
+  usedBy: Id | null;
+}
+export interface BookingRow extends Row {
+  venueId: Id;
+  personId: Id | null;
+  source: 'app' | 'manual';
+  status: BookingStatus;
+  date: DateKey;
+  time: HHmm;
+  startsAt: Iso;
+  endsAt: Iso;
+  party: number;
+  name: string;
+  phone: string | null;
+  note: string | null;
+  staffNote: string | null;
+  reason: string | null;
+  cancelledBy: 'guest' | 'venue' | null;
+  createdAt: Iso;
+  /** When the status last changed. */
+  changedAt: Iso;
+  reminded: boolean;
+}
+
+export interface EventRow extends Row {
+  /** `null` = an event of the city. */
+  venueId: Id | null;
+  title: L10n;
+  about: L10n;
+  kind: EventKind;
+  startsAt: Iso;
+  endsAt: Iso | null;
+  priceGrosze: Grosze | null;
+  ticketUrl: string | null;
+  cover: Photo | null;
+  /** Only for events of the city; an event of a venue stands where the venue stands. */
+  place: EventCard['place'] | null;
+  cancelled: boolean;
+  createdAt: Iso;
+  removedAt: Iso | null;
+}
+export interface StoryRow extends Row {
+  venueId: Id;
+  photo: Photo | null;
+  text: L10n;
+  action: { to: 'offer' | 'event'; id: Id } | null;
+  publishedAt: Iso;
+  expiresAt: Iso;
+  removedAt: Iso | null;
+  /** Views by sample guests. */
+  baseViews: number;
+}
+/** id = `person:story`. */
+export interface StorySeenRow extends Row {
+  personId: Id;
+  storyId: Id;
+}
+/** id = `person:type:thing`. */
+export interface SaveRow extends Row {
+  personId: Id;
+  type: 'venue' | 'event';
+  thingId: Id;
+  at: Iso;
+}
+export interface PlanRow extends Row {
+  personId: Id;
+  name: string;
+  request: PlanRequest;
+  stops: PlanPlaceRef[];
+  shareCode: string | null;
+  createdAt: Iso;
+}
+
+/** Two rows for one friendship, id = `person:friend`. */
+export interface FriendRow extends Row {
+  personId: Id;
+  friendId: Id;
+  since: Iso;
+}
+/** id = the code. */
+export interface FriendInviteRow extends Row {
+  personId: Id;
+  createdAt: Iso;
+  expiresAt: Iso;
+  uses: number;
+  closed: boolean;
+}
+/** id = `person:blocked`. */
+export interface BlockRow extends Row {
+  personId: Id;
+  blockedId: Id;
+  at: Iso;
+}
+export interface RoomRow extends Row {
+  name: string;
+  startsAt: Iso;
+  revealAt: Iso;
+  code: string;
+  createdAt: Iso;
+  /** Places on the voting list, in the order they were proposed. */
+  venueIds: Id[];
+  revealed: boolean;
+}
+/** id = `room:person`. */
+export interface RoomMemberRow extends Row {
+  roomId: Id;
+  personId: Id;
+  owner: boolean;
+  joinedAt: Iso;
+  /** Order of the last message this person has seen. */
+  readNo: number;
+  voteId: Id | null;
+}
+export interface RoomMessageRow extends Row {
+  roomId: Id;
+  /** Grows by one in the whole store: two messages of one millisecond keep their order. */
+  no: number;
+  personId: Id;
+  at: Iso;
+  key: string | null;
+  content:
+    | { type: 'text'; text: string }
+    | { type: 'venue'; venueId: Id }
+    | { type: 'plan'; planId: Id }
+    | { type: 'info'; info: 'created' | 'joined' | 'left' | 'voted' | 'photo'; venueId: Id | null }
+    | { type: 'removed' };
+}
+export interface RoomPhotoRow extends Row {
+  roomId: Id;
+  personId: Id;
+  at: Iso;
+  photo: Photo;
+}
+
+export interface ReviewRow extends Row {
+  venueId: Id;
+  personId: Id;
+  stars: 1 | 2 | 3 | 4 | 5;
+  text: string;
+  visitedOn: DateKey;
+  at: Iso;
+  reply: { text: string; at: Iso } | null;
+}
+export interface ReportRow extends Row {
+  target: ReportTarget;
+  targetId: Id;
+  reason: ReportReason;
+  message: string;
+  personId: Id | null;
+  email: string | null;
+  at: Iso;
+}
+/** One matter for the admin. Several reports of the same thing are one matter. */
+export interface QueueRow extends Row {
+  kind: QueueKind;
+  at: Iso;
+  dueAt: Iso | null;
+  /** venue · venue_change: the venue; venue_claim: the member row; report: the first report; stand_order, billing: that row; account_deletion: the person. */
+  refId: Id;
+  /** Only for reports: `target:targetId`. */
+  about: string | null;
+  open: boolean;
+  /** Set by a decision, or when the matter went away by itself. */
+  closedAt: Iso | null;
+}
+
+export interface SpotRow extends Row, Omit<Spot, 'id'> {}
+export interface FlagRow extends Row {
+  id: FlagKey;
+  on: boolean;
+  updatedAt: Iso | null;
+}
+export interface BroadcastRow extends Row, Omit<Broadcast, 'id' | 'opened'> {
+  link: BroadcastLink;
+  audience: Audience;
+}
+export interface AuditRow extends Row, Omit<AuditEntry, 'id'> {}
+/** One row, id 'goal'. */
+export interface GoalRow extends Row {
+  mrrGrosze: Grosze;
+  payingVenues: number;
+}
+
+/** The first result of a `once` call, id = `person|method|key`. */
+export interface OnceRow extends Row {
+  at: Iso;
+  result: unknown;
+}
+/** Things that are counted to be limited: wrong codes, reports, exports… */
+export interface AttemptRow extends Row {
+  who: string;
+  what: string;
+  at: Iso;
+}
+/** A file sent from this phone. The bytes lie under their own key of the storage. id = the ref. */
+export interface UploadRow extends Row {
+  personId: Id;
+  purpose: UploadPurpose;
+  at: Iso;
+  bytes: number;
+  used: boolean;
+  photo: Omit<Photo, 'id'>;
+}
+/** A decision of the admin that can still be undone. For part two of the engine. */
+export interface DecisionRow extends Row {
+  queueId: Id;
+  approve: boolean;
+  reason: DecisionReason | null;
+  text: string;
+  at: Iso;
+  undoUntil: Iso;
+  settled: boolean;
+  /** Rows as they were before the decision. */
+  before: { table: string; id: Id; row: unknown }[];
+  /** Messages that go out when the time to undo is over. */
+  after: unknown[];
+}
+
+export interface Tables {
+  people: PersonRow;
+  session: SessionRow;
+  codes: SignInCodeRow;
+  push: PushRow;
+  notifications: NotificationRow;
+  venues: VenueRow;
+  menus: MenuRow;
+  members: MemberRow;
+  teamInvites: TeamInviteRow;
+  stands: StandRow;
+  standOrders: StandOrderRow;
+  billing: BillingRow;
+  taps: TapRow;
+  ledger: LedgerRow;
+  offers: OfferRow;
+  claims: ClaimRow;
+  bookings: BookingRow;
+  events: EventRow;
+  stories: StoryRow;
+  storySeen: StorySeenRow;
+  saves: SaveRow;
+  plans: PlanRow;
+  friends: FriendRow;
+  friendInvites: FriendInviteRow;
+  blocks: BlockRow;
+  rooms: RoomRow;
+  roomMembers: RoomMemberRow;
+  roomMessages: RoomMessageRow;
+  roomPhotos: RoomPhotoRow;
+  reviews: ReviewRow;
+  reports: ReportRow;
+  queue: QueueRow;
+  spots: SpotRow;
+  flags: FlagRow;
+  broadcasts: BroadcastRow;
+  audit: AuditRow;
+  goal: GoalRow;
+  once: OnceRow;
+  attempts: AttemptRow;
+  uploads: UploadRow;
+  decisions: DecisionRow;
+}
+export type TableName = keyof Tables;
+
+export const TABLES = [
+  'people', 'session', 'codes', 'push', 'notifications', 'venues', 'menus', 'members', 'teamInvites', 'stands', 'standOrders', 'billing',
+  'taps', 'ledger', 'offers', 'claims', 'bookings', 'events', 'stories', 'storySeen', 'saves', 'plans', 'friends', 'friendInvites', 'blocks',
+  'rooms', 'roomMembers', 'roomMessages', 'roomPhotos', 'reviews', 'reports', 'queue', 'spots', 'flags', 'broadcasts', 'audit', 'goal', 'once',
+  'attempts', 'uploads', 'decisions',
+] as const satisfies readonly TableName[];
+type Missing = Exclude<TableName, (typeof TABLES)[number]>;
+const complete: Missing extends never ? true : Missing = true;
+void complete;

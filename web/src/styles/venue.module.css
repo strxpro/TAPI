@@ -1,0 +1,14 @@
+.head { display: grid; gap: var(--space-2); }
+.name { font-size: var(--size-hero); }
+.open { font-weight: 600; }
+.photos { display: grid; gap: var(--space-1); grid-auto-flow: column; grid-auto-columns: min(80%, 20rem); overflow-x: auto; scroll-snap-type: x mandatory; }
+.photos > * { scroll-snap-align: start; }
+.hours { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem var(--space-3); max-width: 26rem; }
+.hours dd { font-variant-numeric: tabular-nums; }
+.today { font-weight: 700; }
+.menuItem { display: grid; grid-template-columns: 1fr auto; gap: 0.125rem var(--space-2); padding-block: 0.75rem; border-bottom: 1px solid var(--line); }
+.menuItem > .wide { grid-column: 1 / -1; }
+.price { font-variant-numeric: tabular-nums; white-space: nowrap; text-align: end; }
+.gone { opacity: 0.65; }
+.offer { display: grid; gap: 0.375rem; padding: var(--space-2); border: 1px solid var(--line); border-radius: var(--radius); }
+.invite { display: grid; gap: var(--space-2); padding: var(--space-3); background: var(--surface); border-radius: var(--radius); }

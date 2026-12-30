@@ -1,0 +1,51 @@
+import type { Locale } from '@tapi/api/contract';
+
+const pl = {
+  friend: { title: '{name} zaprasza Cię do ekipy', body: 'Razem umówicie wieczór i zagłosujecie, dokąd iść. {name} nie zobaczy, gdzie bywasz, dopóki na to nie pozwolisz.' },
+  room: { title: '{name} zaprasza na wieczór', what: 'Wieczór', when: 'Kiedy', people: 'Ile osób już jest', body: 'W środku jest czat i głosowanie, dokąd iść.' },
+  team: { title: 'Zaproszenie do zespołu: {venue}', role: { owner: 'Dołączysz jako właściciel.', staff: 'Dołączysz jako obsługa: rezerwacje i potwierdzanie kuponów.' }, body: 'Zaproszenie przyjmiesz w aplikacji, po zalogowaniu.' },
+  plan: { title: 'Plan dnia: {name}', by: 'Autor: {name}', walk: 'ok. {km} km w linii prostej', cost: 'ok. {price} na osobę', empty: 'Miejsc z tego planu już nie ma w TAPI.', body: 'W aplikacji możesz go zmienić i zapisać u siebie.' },
+  claim: { title: 'To jest kupon', body: 'Pokaż go obsłudze. Kupon potwierdza lokal w aplikacji TAPI, przyciskiem „Odbierz”.' },
+  code: 'Kod: {code}',
+  codeHelp: 'Możesz go też wpisać w aplikacji.',
+  open: 'Otwórz w TAPI',
+  get: 'Pobierz TAPI',
+  unknown: { title: 'To zaproszenie już nie działa', body: 'Mogło wygasnąć albo zostać wycofane. Poproś o nowe.' },
+  unknownPlan: { title: 'Tego planu już tu nie ma', body: 'Autor mógł wycofać link. Poproś o nowy.' },
+  limit: { title: 'Za dużo prób naraz', body: 'Spróbuj jeszcze raz za chwilę.' },
+  failed: { title: 'Nie udało się wczytać', body: 'Sprawdź internet i odśwież stronę.' },
+  home: 'Co to jest TAPI',
+};
+const en: typeof pl = {
+  friend: { title: '{name} wants you in their crew', body: 'Plan an evening together and vote on where to go. {name} will not see where you go unless you allow it.' },
+  room: { title: '{name} invites you out', what: 'Night out', when: 'When', people: 'People so far', body: 'Inside there is a chat and a vote on where to go.' },
+  team: { title: 'Join the team at {venue}', role: { owner: 'You will join as an owner.', staff: 'You will join as staff: bookings and confirming coupons.' }, body: 'You accept the invitation in the app, after signing in.' },
+  plan: { title: 'Day plan: {name}', by: 'Made by {name}', walk: 'approx. {km} km in a straight line', cost: 'approx. {price} per person', empty: 'The places in this plan are no longer on TAPI.', body: 'In the app you can change it and save your own copy.' },
+  claim: { title: 'This is a coupon', body: 'Show it to the staff. The venue confirms it in the TAPI app.' },
+  code: 'Code: {code}',
+  codeHelp: 'You can also type it in the app.',
+  open: 'Open in TAPI',
+  get: 'Get TAPI',
+  unknown: { title: 'This invitation no longer works', body: 'It may have expired or been withdrawn. Ask for a new one.' },
+  unknownPlan: { title: 'This plan is gone', body: 'Its author may have withdrawn the link. Ask for a new one.' },
+  limit: { title: 'Too many attempts at once', body: 'Try again in a moment.' },
+  failed: { title: 'We could not load this', body: 'Check your connection and refresh the page.' },
+  home: 'What is TAPI',
+};
+const it: typeof pl = {
+  friend: { title: '{name} ti vuole nella sua squadra', body: 'Organizzate la serata insieme e votate dove andare. {name} non vedrà dove vai, a meno che tu non lo permetta.' },
+  room: { title: '{name} ti invita a uscire', what: 'Serata', when: 'Quando', people: 'Quanti siete già', body: 'Dentro ci sono la chat e il voto su dove andare.' },
+  team: { title: 'Entra nel team di {venue}', role: { owner: 'Entrerai come proprietario.', staff: 'Entrerai come personale: prenotazioni e conferma dei coupon.' }, body: 'L’invito si accetta nell’app, dopo l’accesso.' },
+  plan: { title: 'Itinerario: {name}', by: 'Creato da {name}', walk: 'circa {km} km in linea d’aria', cost: 'circa {price} a persona', empty: 'I posti di questo itinerario non sono più su TAPI.', body: 'Nell’app puoi modificarlo e salvarlo.' },
+  claim: { title: 'Questo è un coupon', body: 'Mostralo al personale. Il locale lo conferma nell’app TAPI.' },
+  code: 'Codice: {code}',
+  codeHelp: 'Puoi anche scriverlo nell’app.',
+  open: 'Apri in TAPI',
+  get: 'Scarica TAPI',
+  unknown: { title: 'Questo invito non funziona più', body: 'Forse è scaduto o è stato ritirato. Chiedine uno nuovo.' },
+  unknownPlan: { title: 'Questo itinerario non c’è più', body: 'Forse l’autore ha ritirato il link. Chiedine uno nuovo.' },
+  limit: { title: 'Troppi tentativi insieme', body: 'Riprova tra un momento.' },
+  failed: { title: 'Non siamo riusciti a caricare la pagina', body: 'Controlla la connessione e ricarica.' },
+  home: 'Che cos’è TAPI',
+};
+export const links: Record<Locale, typeof pl> = { pl, en, it };

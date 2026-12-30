@@ -1,0 +1,325 @@
+/** A venue as the guest, its team and lists see it. */
+import type {
+  BizVenue, BizVenueRef, EventCard, EventDetail, Id, LatLng, Offer, OfferStatus, PlanId, PlanLimits, Review, Story, VenueCard, VenueContact,
+  VenueDetail, VenueRef, VenueRole,
+} from '../../contract';
+import { BOOKING, COUPON, PLANS, TAP } from '../../../config/business';
+import type { ClaimRow, EventRow, OfferRow, ReviewRow, StoryRow, VenueRow } from '../schema';
+import { localeOf, newest, strangerName, type Ctx } from '../context';
+import { HOUR, addDays, dateOf, instant, iso, ms, toLocal, workDayOf } from '../time';
+import { openAround, openSpans, openState, windowSpans, hasHours } from './hours';
+import { balanceOf, flagOn, memberOf, roleIn } from './people';
+
+export function distanceM(a: LatLng, b: LatLng): number {
+  const rad = Math.PI / 180;
+  const h = Math.sin(((b.lat - a.lat) * rad) / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(((b.lng - a.lng) * rad) / 2) ** 2;
+  return Math.round(2 * 6_371_000 * Math.asin(Math.sqrt(h)));
+}
+
+/* ─── who sees it ─── */
+
+export const isPublic = (venue: VenueRow): boolean => venue.status === 'verified' && !venue.hidden && venue.removedAt === null;
+/** The team and the admin see a venue before the others do. */
+export const maySee = (ctx: Ctx, venue: VenueRow): boolean =>
+  venue.removedAt === null && (isPublic(venue) || ctx.me?.isAdmin === true || roleIn(ctx, venue.id) !== null);
+export const publicVenues = (ctx: Ctx): VenueRow[] => ctx.db.all('venues').filter(isPublic);
+
+/* ─── plan ─── */
+
+export const planOf = (ctx: Ctx, venue: VenueRow): PlanId => {
+  if (venue.plan === 'base' || (venue.planUntil !== null && venue.planUntil <= ctx.at)) return 'base';
+  return venue.plan === 'vip' && !flagOn(ctx, 'vip') ? 'pro' : venue.plan;
+};
+export const limitsOf = (ctx: Ctx, venue: VenueRow): PlanLimits => PLANS[planOf(ctx, venue)];
+export const takesBookings = (ctx: Ctx, venue: VenueRow): boolean =>
+  isPublic(venue) && venue.booking.enabled && limitsOf(ctx, venue).bookings && flagOn(ctx, 'bookings') && hasHours({ week: venue.booking.hours ?? venue.week, exceptions: venue.exceptions });
+
+/** The hours in which tables can be booked. Days that are different stay different here too. */
+export const bookingHours = (venue: VenueRow) => ({ ...venue, week: venue.booking.hours ?? venue.week });
+
+/* ─── offers ─── */
+
+export function claimsOf(ctx: Ctx, offerId: Id): { taken: number; used: number; claimed: number } {
+  const claims = ctx.db.by('claims', 'offerId', offerId);
+  const used = claims.filter(({ status }) => status === 'used').length;
+  return { used, taken: used + claims.filter(({ status }) => status === 'active').length, claimed: claims.length };
+}
+export const leftOf = (ctx: Ctx, offer: OfferRow): number | null =>
+  offer.stock === null ? null : Math.max(0, offer.stock - claimsOf(ctx, offer.id).taken);
+
+const isOver = (ctx: Ctx, offer: OfferRow): boolean => offer.validTo !== null && offer.validTo <= ctx.at;
+/** Published, not stopped and not over: these take the places of the plan. */
+export const holdsPlace = (ctx: Ctx, offer: OfferRow): boolean => offer.published && !offer.paused && offer.removedAt === null && !isOver(ctx, offer);
+
+export function offerStatus(ctx: Ctx, offer: OfferRow): OfferStatus {
+  if (!offer.published) return 'draft';
+  if (isOver(ctx, offer)) return 'ended';
+  if (offer.paused) return 'paused';
+  const venue = ctx.db.get('venues', offer.venueId);
+  if (venue) {
+    // A smaller plan pauses the older offers by itself, a bigger one wakes them up.
+    const places = ctx.db.by('offers', 'venueId', venue.id).filter((row) => holdsPlace(ctx, row)).sort(newest((row) => row.createdAt));
+    if (places.findIndex((row) => row.id === offer.id) >= limitsOf(ctx, venue).activeOffers) return 'paused';
+  }
+  if (offer.validFrom !== null && offer.validFrom > ctx.at) return 'scheduled';
+  return leftOf(ctx, offer) === 0 ? 'sold_out' : 'live';
+}
+
+/** What guests see: also sold out offers, so that a coupon that comes back brings the offer back. */
+export function visibleOffers(ctx: Ctx, venue: VenueRow): OfferRow[] {
+  return ctx.db.by('offers', 'venueId', venue.id)
+    .filter((offer) => offer.removedAt === null && ['live', 'sold_out'].includes(offerStatus(ctx, offer)))
+    .sort((a, b) => a.cost - b.cost || newest<OfferRow>((row) => row.createdAt)(a, b));
+}
+
+/** Is there still a moment today in which the offer can be used? */
+function usableToday(ctx: Ctx, venue: VenueRow, offer: OfferRow): boolean {
+  if (offerStatus(ctx, offer) !== 'live') return false;
+  const endOfDay = instant(addDays(workDayOf(ctx.now, venue.timezone), 1), '05:00', venue.timezone);
+  const windows = offer.window ? windowSpans(offer.window, ctx.now, venue.timezone, 3) : [{ start: ctx.now, end: endOfDay }];
+  const open = hasHours(venue) ? openSpans(venue, addDays(dateOf(ctx.now, venue.timezone), -1), 3) : [{ start: ctx.now, end: endOfDay }];
+  return windows.some((w) => open.some((o) => {
+    const start = Math.max(w.start, o.start, ctx.now);
+    return start < endOfDay && start < Math.min(w.end, o.end);
+  }));
+}
+export const firstOffer = (ctx: Ctx, venue: VenueRow): OfferRow | null => visibleOffers(ctx, venue).find((offer) => usableToday(ctx, venue, offer)) ?? null;
+
+export type ClaimBlock = NonNullable<Offer['my']['why']>;
+
+export const activeClaim = (ctx: Ctx, personId: Id): ClaimRow | undefined => ctx.db.by('claims', 'personId', personId).find(({ status }) => status === 'active');
+export const CLAIMS_WINDOW = 24 * HOUR;
+export const TAP_WINDOW = TAP.againAfterHours * HOUR;
+
+/** The one rule behind the button „przytrzymaj, żeby odebrać” and behind `coupons.claim`. */
+export function claimBlock(ctx: Ctx, venue: VenueRow, offer: OfferRow): ClaimBlock | null {
+  const me = ctx.me;
+  const mine = me ? ctx.db.by('claims', 'personId', me.id) : [];
+  const active = mine.find(({ status }) => status === 'active');
+  if (active?.offerId === offer.id) return null;
+  if (leftOf(ctx, offer) === 0) return 'sold_out';
+  if (hasHours(venue) && !openState(venue, ctx.now).open) return 'closed';
+  if (offer.window && !windowSpans(offer.window, ctx.now, venue.timezone, 2).some(({ start, end }) => start <= ctx.now && ctx.now < end)) return 'window';
+  if (!me) return 'sign_in';
+  if (active) return 'other_active';
+  if (offer.perGuest !== null && mine.filter((claim) => claim.offerId === offer.id && claim.status === 'used').length >= offer.perGuest) return 'used';
+  if (mine.filter((claim) => claim.createdAt > iso(ctx.now - CLAIMS_WINDOW)).length >= COUPON.perDay) return 'day_limit';
+  if (offer.cost === 0 && !ctx.db.by('taps', 'personId', me.id).some((tap) => tap.venueId === venue.id && tap.at > iso(ctx.now - TAP_WINDOW))) return 'tap';
+  return balanceOf(ctx, me.id) < offer.cost ? 'points' : null;
+}
+
+export function offerView(ctx: Ctx, venue: VenueRow, offer: OfferRow): Offer {
+  const why = claimBlock(ctx, venue, offer);
+  return {
+    id: offer.id,
+    venue: venueRef(venue),
+    title: offer.title,
+    terms: offer.terms,
+    reward: offer.reward,
+    photo: offer.photo,
+    cost: offer.cost,
+    validTo: offer.validTo,
+    window: offer.window,
+    left: leftOf(ctx, offer),
+    my: { canClaim: why === null, why },
+  };
+}
+
+/* ─── stories ─── */
+
+export const isLiveStory = (ctx: Ctx, story: StoryRow): boolean => story.removedAt === null && story.publishedAt <= ctx.at && story.expiresAt > ctx.at;
+/** Oldest first. */
+export function liveStories(ctx: Ctx, venue: VenueRow): StoryRow[] {
+  if (!flagOn(ctx, 'stories')) return [];
+  return ctx.db.by('stories', 'venueId', venue.id)
+    .filter((story) => isLiveStory(ctx, story))
+    .sort(newest((story) => story.publishedAt))
+    .slice(0, limitsOf(ctx, venue).liveStories)
+    .reverse();
+}
+export const sawStory = (ctx: Ctx, storyId: Id): boolean => ctx.me !== null && ctx.db.get('storySeen', `${ctx.me.id}:${storyId}`) !== undefined;
+export function storyView(ctx: Ctx, story: StoryRow): Story {
+  const { action } = story;
+  let works = false;
+  if (action?.to === 'offer') {
+    const offer = ctx.db.get('offers', action.id);
+    works = offer !== undefined && offer.removedAt === null && offerStatus(ctx, offer) === 'live';
+  } else if (action) {
+    const event = ctx.db.get('events', action.id);
+    works = event !== undefined && !event.cancelled && isVisibleEvent(ctx, event);
+  }
+  return {
+    id: story.id, photo: story.photo, text: story.text, action: works ? action : null,
+    publishedAt: story.publishedAt, expiresAt: story.expiresAt, seen: sawStory(ctx, story.id),
+  };
+}
+
+/* ─── events ─── */
+
+/** An event without an end is over four hours after it began. */
+export const eventEnd = (event: EventRow): number => (event.endsAt ? ms(event.endsAt) : ms(event.startsAt) + 4 * HOUR);
+/** Upcoming events of a venue that fit in its plan: the newest ones, the rest waits. Past and cancelled take no place. */
+function fitsPlan(ctx: Ctx, venue: VenueRow, event: EventRow): boolean {
+  const upcoming = ctx.db.by('events', 'venueId', venue.id)
+    .filter((row) => row.removedAt === null && !row.cancelled && eventEnd(row) > ctx.now)
+    .sort(newest((row) => row.createdAt));
+  const place = upcoming.findIndex((row) => row.id === event.id);
+  return place < limitsOf(ctx, venue).upcomingEvents;
+}
+/** Also past and cancelled ones: a link to them still opens. */
+export function isVisibleEvent(ctx: Ctx, event: EventRow): boolean {
+  if (event.removedAt !== null) return false;
+  if (event.venueId === null) return true;
+  const venue = ctx.db.get('venues', event.venueId);
+  return venue !== undefined && isPublic(venue) && fitsPlan(ctx, venue, event);
+}
+export function eventCard(ctx: Ctx, event: EventRow, near?: LatLng): EventCard {
+  const venue = event.venueId === null ? undefined : ctx.db.get('venues', event.venueId);
+  const place = event.place ?? { name: venue?.name ?? '', address: venue?.address ?? '', lat: venue?.lat ?? 0, lng: venue?.lng ?? 0 };
+  return {
+    id: event.id, title: event.title, kind: event.kind, startsAt: event.startsAt, endsAt: event.endsAt, priceGrosze: event.priceGrosze,
+    venue: venue ? venueRef(venue) : null, place, distanceM: near ? distanceM(near, place) : null, cover: event.cover,
+    cancelled: event.cancelled, saved: isSaved(ctx, 'event', event.id),
+  };
+}
+export const eventDetail = (ctx: Ctx, event: EventRow, near?: LatLng): EventDetail => ({ ...eventCard(ctx, event, near), about: event.about, ticketUrl: event.ticketUrl });
+
+/* ─── the card ─── */
+
+export const isSaved = (ctx: Ctx, type: 'venue' | 'event', id: Id): boolean => ctx.me !== null && ctx.db.get('saves', `${ctx.me.id}:${type}:${id}`) !== undefined;
+
+export const venueRef = (venue: VenueRow): VenueRef => ({ id: venue.id, slug: venue.slug, name: venue.name, kind: venue.kind, cover: venue.photos[0] ?? null });
+export const refById = (ctx: Ctx, id: Id): VenueRef | null => {
+  const venue = ctx.db.get('venues', id);
+  return venue ? venueRef(venue) : null;
+};
+export const venueContact = (venue: VenueRow): VenueContact => ({ ...venueRef(venue), address: venue.address, lat: venue.lat, lng: venue.lng, phone: venue.phone });
+
+export function ratingOf(ctx: Ctx, venueId: Id): VenueCard['rating'] {
+  if (!flagOn(ctx, 'reviews')) return null;
+  const reviews = ctx.db.by('reviews', 'venueId', venueId);
+  if (!reviews.length) return null;
+  return { average: Math.round((reviews.reduce((sum, { stars }) => sum + stars, 0) / reviews.length) * 10) / 10, count: reviews.length };
+}
+
+export function venueCard(ctx: Ctx, venue: VenueRow, near?: LatLng): VenueCard {
+  const offer = isPublic(venue) ? firstOffer(ctx, venue) : null;
+  const stories = isPublic(venue) ? liveStories(ctx, venue) : [];
+  return {
+    ...venueRef(venue),
+    tagline: venue.tagline,
+    address: venue.address,
+    district: venue.district,
+    lat: venue.lat,
+    lng: venue.lng,
+    priceLevel: venue.priceLevel,
+    moods: venue.moods,
+    open: openState(venue, ctx.now),
+    rating: ratingOf(ctx, venue.id),
+    distanceM: near ? distanceM(near, venue) : null,
+    offer: offer ? { id: offer.id, title: offer.title, cost: offer.cost } : null,
+    stories: !stories.length ? 'none' : stories.every((story) => sawStory(ctx, story.id)) ? 'seen' : 'new',
+    takesBookings: takesBookings(ctx, venue),
+    sponsored: limitsOf(ctx, venue).sponsored,
+    saved: isSaved(ctx, 'venue', venue.id),
+    visits: ctx.me ? ctx.db.by('taps', 'personId', ctx.me.id).filter((tap) => tap.venueId === venue.id).length : 0,
+  };
+}
+
+/** When may this person tap here again, `null` = now. */
+export function nextTapAt(ctx: Ctx, venue: VenueRow): number | null {
+  if (!ctx.me || memberOf(ctx, venue.id, ctx.me.id)) return null;
+  const last = lastTap(ctx, venue.id);
+  return last !== null && last + TAP_WINDOW > ctx.now ? last + TAP_WINDOW : null;
+}
+function lastTap(ctx: Ctx, venueId: Id): number | null {
+  if (!ctx.me) return null;
+  const times = ctx.db.by('taps', 'personId', ctx.me.id).filter((tap) => tap.venueId === venueId).map((tap) => ms(tap.at));
+  return times.length ? Math.max(...times) : null;
+}
+
+export function reviewView(ctx: Ctx, review: ReviewRow): Review {
+  return {
+    id: review.id, stars: review.stars, text: review.text, author: strangerName(ctx.db.get('people', review.personId), localeOf(ctx)),
+    visitedOn: review.visitedOn, at: review.at, mine: review.personId === ctx.me?.id, reply: review.reply,
+  };
+}
+
+export function venueDetail(ctx: Ctx, venue: VenueRow, near?: LatLng): VenueDetail {
+  const today = dateOf(ctx.now, venue.timezone);
+  const last = lastTap(ctx, venue.id);
+  const next = nextTapAt(ctx, venue);
+  const mine = ctx.me ? ctx.db.by('reviews', 'venueId', venue.id).find((review) => review.personId === ctx.me?.id) : undefined;
+  const working = ctx.me ? memberOf(ctx, venue.id, ctx.me.id) !== undefined : false;
+  const tapped = ctx.me ? ctx.db.by('taps', 'personId', ctx.me.id).some((tap) => tap.venueId === venue.id && !tap.test) : false;
+  return {
+    ...venueCard(ctx, venue, near),
+    about: venue.about,
+    phone: venue.phone,
+    links: venue.links,
+    photos: venue.photos.slice(0, limitsOf(ctx, venue).photos),
+    timezone: venue.timezone,
+    week: venue.week,
+    exceptions: venue.exceptions.filter(({ date }) => date >= today && date < addDays(today, 30)),
+    offers: visibleOffers(ctx, venue).map((offer) => offerView(ctx, venue, offer)),
+    events: ctx.db.by('events', 'venueId', venue.id)
+      .filter((event) => !event.cancelled && eventEnd(event) > ctx.now && isVisibleEvent(ctx, event))
+      .sort((a, b) => (a.startsAt < b.startsAt ? -1 : 1))
+      .slice(0, 5)
+      .map((event) => eventCard(ctx, event, near)),
+    hasMenu: (ctx.db.get('menus', venue.id)?.sections ?? []).some(({ items }) => items.length > 0),
+    booking: takesBookings(ctx, venue) ? { maxParty: venue.booking.maxParty, lastDate: addDays(today, BOOKING.daysAhead) } : null,
+    preview: !isPublic(venue),
+    my: {
+      lastVisitAt: last === null ? null : iso(last),
+      nextTapAt: next === null ? null : iso(next),
+      canReview: tapped && !working && flagOn(ctx, 'reviews'),
+      review: mine ? reviewView(ctx, mine) : null,
+    },
+  };
+}
+
+/* ─── for the team ─── */
+
+export const bizVenueRef = (ctx: Ctx, venue: VenueRow, role: VenueRole, access: BizVenueRef['access'] = 'active'): BizVenueRef => ({
+  ...venueRef(venue), role, access, status: venue.status, plan: planOf(ctx, venue),
+});
+
+export function bizVenue(ctx: Ctx, venue: VenueRow, role: VenueRole): BizVenue {
+  const menu = ctx.db.get('menus', venue.id)?.sections ?? [];
+  const working = workDayOf(ctx.now, venue.timezone);
+  return {
+    ...bizVenueRef(ctx, venue, role),
+    tagline: venue.tagline,
+    about: venue.about,
+    address: venue.address,
+    district: venue.district,
+    lat: venue.lat,
+    lng: venue.lng,
+    timezone: venue.timezone,
+    phone: venue.phone,
+    links: venue.links,
+    priceLevel: venue.priceLevel,
+    moods: venue.moods,
+    photos: venue.photos,
+    week: venue.week,
+    exceptions: venue.exceptions.filter(({ date }) => date >= toLocal(ctx.now, venue.timezone).date),
+    closedToday: venue.closedOn === working,
+    open: openState(venue, ctx.now),
+    hidden: venue.hidden,
+    inReview: venue.inReview,
+    statement: venue.statement,
+    pendingChange: venue.pendingChange,
+    done: {
+      photo: venue.photos.length > 0,
+      hours: hasHours(venue),
+      menu: menu.some(({ items }) => items.length > 0),
+      offer: ctx.db.by('offers', 'venueId', venue.id).some((offer) => offer.published && offer.removedAt === null),
+      about: venue.about.pl.trim() !== '',
+    },
+  };
+}
+
+/** Is a stand of this venue usable now for a guest who is not from the team? */
+export const tapHours = (ctx: Ctx, venue: VenueRow): boolean => !hasHours(venue) || openAround(venue, ctx.now, TAP.closedMarginMinutes);
+

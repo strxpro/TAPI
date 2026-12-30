@@ -1,0 +1,41 @@
+/** Things that happen by themselves. Each may run twice without harm. They run before every call, so an answer is never out of date. */
+import { LIMITS, RENEWAL, TRIAL } from '../../config/business';
+import type { Ctx } from './context';
+import { eraseDue } from './rules/account';
+import { expireBookings, forgetContacts, remindBookings } from './rules/bookings';
+import { expireCoupons } from './rules/coupons';
+import { notifyTeam, shortDate } from './rules/notify';
+import { tendRooms } from './rules/rooms';
+import { DAY, HOUR, iso, ms } from './time';
+
+/** Trials and paid periods: a word five days before, then back to BASE. */
+function tendPlans(ctx: Ctx): void {
+  for (const venue of ctx.db.all('venues')) {
+    if (venue.plan === 'base' || venue.planUntil === null || venue.removedAt !== null) continue;
+    const trial = venue.planBy === 'trial';
+    const until = venue.planUntil;
+    const vars = (locale: 'pl' | 'en' | 'it') => ({ venue: venue.name, plan: venue.plan.toUpperCase(), date: shortDate(ms(until), locale, venue.timezone) });
+    const link = { to: 'biz_plan', venueId: venue.id } as const;
+    if (until <= ctx.at) {
+      ctx.db.patch('venues', venue.id, { plan: 'base', planBy: null, planUntil: null, monthGrosze: 0 });
+      notifyTeam(ctx, venue, { kind: trial ? 'biz_trial_ended' : 'biz_plan_ended', link, vars, at: until }, true);
+    } else if (venue.remindedOf !== until && ms(until) - (trial ? TRIAL : RENEWAL).remindDaysBefore * DAY <= ctx.now) {
+      ctx.db.patch('venues', venue.id, { remindedOf: until });
+      notifyTeam(ctx, venue, { kind: trial ? 'biz_trial_ending' : 'biz_plan_ending', link, vars }, true);
+    }
+  }
+}
+
+/** Keys of repeated calls live a day, attempts as long as the longest limit that counts them. */
+function sweep(ctx: Ctx): void {
+  const onceBefore = iso(ctx.now - LIMITS.onceHours * HOUR);
+  for (const row of ctx.db.all('once')) if (row.at < onceBefore) ctx.db.remove('once', row.id);
+  const dayAgo = iso(ctx.now - DAY);
+  for (const row of ctx.db.all('attempts')) if (row.at < dayAgo) ctx.db.remove('attempts', row.id);
+  for (const row of ctx.db.all('uploads')) if (!row.used && row.at < dayAgo) ctx.db.remove('uploads', row.id);
+}
+
+/** Part two of the engine adds the jobs of the business and the admin here. */
+export const JOBS: ((ctx: Ctx) => void)[] = [expireCoupons, expireBookings, remindBookings, tendRooms, tendPlans, eraseDue, forgetContacts, sweep];
+
+export const tick = (ctx: Ctx): void => JOBS.forEach((job) => job(ctx));

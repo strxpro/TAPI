@@ -1,0 +1,167 @@
+import { LIMITS, QUEUE_DUE_HOURS, REPORT_REASONS, TERMS, TEXT } from '../../../config/business';
+import type { ReportTarget } from '../../contract';
+import {
+  Check, count, ensureBelow, fail, forUsers, newId, newest, notAllowed, notFound, page, type Ctx, type Handlers,
+} from '../context';
+import type { QueueRow } from '../schema';
+import { DAY, HOUR, dateOf, iso, ms } from '../time';
+import { erasePerson, onlyOwnerOf } from '../rules/account';
+import { bookingView } from '../rules/bookings';
+import { claimView } from '../rules/coupons';
+import { notifyAdmins, notifyTeam } from '../rules/notify';
+import { flagOn, meView, memberOf, needFlag, visitsOf } from '../rules/people';
+import { memberId } from '../rules/rooms';
+import { isVisibleEvent, maySee, refById, reviewView } from '../rules/venues';
+import { shareRoom } from './friends';
+
+/** Puts a matter in the admin's queue and tells the admins. */
+export function enqueue(ctx: Ctx, kind: QueueRow['kind'], refId: string, about: string | null = null): QueueRow {
+  const hours = QUEUE_DUE_HOURS[kind];
+  notifyAdmins(ctx, kind);
+  return ctx.db.put('queue', { id: newId(ctx), kind, at: ctx.at, dueAt: hours === null ? null : iso(ctx.now + hours * HOUR), refId, about, open: true, closedAt: null });
+}
+
+/** Does the reported thing exist for the person who reports it? */
+function canReport(ctx: Ctx, target: ReportTarget, id: string): boolean {
+  const { db, me } = ctx;
+  const seen = (venueId: string): boolean => {
+    const venue = db.get('venues', venueId);
+    return venue !== undefined && maySee(ctx, venue);
+  };
+  switch (target) {
+    case 'venue': return seen(id);
+    case 'offer': {
+      const offer = db.get('offers', id);
+      return offer !== undefined && offer.published && offer.removedAt === null && seen(offer.venueId);
+    }
+    case 'event': {
+      const event = db.get('events', id);
+      return event !== undefined && isVisibleEvent(ctx, event);
+    }
+    case 'story': {
+      const story = db.get('stories', id);
+      return story !== undefined && story.removedAt === null && seen(story.venueId);
+    }
+    case 'review': {
+      const review = db.get('reviews', id);
+      return review !== undefined && seen(review.venueId);
+    }
+    case 'room_message':
+    case 'room_photo': {
+      const row = db.get(target === 'room_message' ? 'roomMessages' : 'roomPhotos', id);
+      return row !== undefined && me !== null && db.get('roomMembers', memberId(row.roomId, me.id)) !== undefined;
+    }
+    case 'person':
+      return me !== null && me.id !== id && db.get('people', id) !== undefined && (db.get('friends', `${me.id}:${id}`) !== undefined || shareRoom(ctx, me.id, id));
+  }
+}
+const TARGETS: readonly ReportTarget[] = ['venue', 'offer', 'event', 'story', 'review', 'room_message', 'room_photo', 'person'];
+
+export const reviews: Handlers = {
+  'reviews.list'(ctx, args) {
+    const venue = ctx.db.get('venues', args.venueId);
+    if (!venue || !maySee(ctx, venue)) return notFound();
+    const rows = flagOn(ctx, 'reviews') ? [...ctx.db.by('reviews', 'venueId', venue.id)].sort(newest((row) => row.at)) : [];
+    return page(rows, args, (row) => row.id, (row) => reviewView(ctx, row));
+  },
+
+  'reports.create'(ctx, { target, targetId, reason, message, email }) {
+    const check = new Check();
+    check.oneOf('target', target, TARGETS);
+    check.oneOf('reason', reason, Object.keys(REPORT_REASONS));
+    const words = check.text('message', message, TEXT.report);
+    const contact = ctx.me ? null : check.text('email', email, 200, { required: true }).toLowerCase();
+    if (contact && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact)) check.add('email', 'format');
+    check.done();
+    if (!canReport(ctx, target, targetId)) return notFound();
+    const about = `${target}:${targetId}`;
+    const same = ctx.db.by('reports', 'targetId', targetId).filter((row) => row.target === target);
+    const open = ctx.db.by('queue', 'about', about).find((row) => row.open);
+    // Saying the same twice does not make two people.
+    if (open && same.some((row) => row.at >= open.at && (ctx.me ? row.personId === ctx.me.id : row.email === contact))) return { ok: true };
+    const who = ctx.me?.id ?? 'nobody';
+    ensureBelow(ctx, who, 'report', DAY, 'reports', LIMITS.reportsPerDay);
+    count(ctx, who, 'report');
+    const row = ctx.db.put('reports', { id: newId(ctx), target, targetId, reason, message: words, personId: ctx.me?.id ?? null, email: contact, at: ctx.at });
+    if (!open) enqueue(ctx, 'report', row.id, about);
+    return { ok: true };
+  },
+
+  ...forUsers({
+    'reviews.save'(ctx, { venueId, stars, text }) {
+      needFlag(ctx, 'reviews');
+      const venue = ctx.db.get('venues', venueId);
+      if (!venue || !maySee(ctx, venue)) return notFound();
+      if (memberOf(ctx, venue.id, ctx.me.id)) return notAllowed('own_venue');
+      const last = visitsOf(ctx, ctx.me.id).filter((tap) => tap.venueId === venue.id).at(-1);
+      if (!last) return notAllowed('needs_tap');
+      const check = new Check();
+      check.int('stars', stars, 1, 5);
+      const words = check.text('text', text, TEXT.review, { required: true, min: TEXT.reviewMin });
+      check.done();
+      const old = ctx.db.by('reviews', 'venueId', venue.id).find((row) => row.personId === ctx.me.id);
+      if (old && old.stars === stars && old.text === words) return reviewView(ctx, old);
+      const row = ctx.db.put('reviews', {
+        id: old?.id ?? newId(ctx), venueId: venue.id, personId: ctx.me.id, stars, text: words, visitedOn: dateOf(ms(last.at), venue.timezone), at: ctx.at, reply: old?.reply ?? null,
+      });
+      if (!old) notifyTeam(ctx, venue, { kind: 'biz_review_new', link: { to: 'biz_reviews', venueId: venue.id }, vars: { stars, text: words } });
+      return reviewView(ctx, row);
+    },
+    'reviews.remove'(ctx, { reviewId }) {
+      if (ctx.db.get('reviews', reviewId)?.personId === ctx.me.id) ctx.db.remove('reviews', reviewId);
+      return { ok: true };
+    },
+
+    'account.export'(ctx) {
+      ensureBelow(ctx, ctx.me.id, 'export', DAY, 'exports', LIMITS.exportsPerDay);
+      count(ctx, ctx.me.id, 'export');
+      const { db, me } = ctx;
+      const name = (venueId: string | null): string | null => (venueId === null ? null : (refById(ctx, venueId)?.name ?? null));
+      const strip = <T extends { personId: string | null }>({ personId: _mine, ...row }: T): Omit<T, 'personId'> => row;
+      return {
+        generatedAt: ctx.at,
+        data: {
+          profile: { ...meView(me, TERMS.guest), termsVersion: me.terms, notifications: me.notify },
+          taps: db.by('taps', 'personId', me.id).map((row) => ({ at: row.at, venue: name(row.venueId), points: row.earned })),
+          points: db.by('ledger', 'personId', me.id).map((row) => ({ at: row.at, points: row.points, reason: row.reason, venue: name(row.venueId), note: row.note })),
+          coupons: db.by('claims', 'personId', me.id).map((row) => ({ ...claimView(ctx, row), token: undefined, code: undefined, venue: name(row.venueId) })),
+          bookings: db.by('bookings', 'personId', me.id).map((row) => ({ ...bookingView(ctx, row), venue: name(row.venueId) })),
+          saved: db.by('saves', 'personId', me.id).map((row) => ({ type: row.type, at: row.at, name: row.type === 'venue' ? name(row.thingId) : (db.get('events', row.thingId)?.title.pl ?? null) })),
+          plans: db.by('plans', 'personId', me.id).map(strip),
+          reviews: db.by('reviews', 'personId', me.id).map((row) => ({ ...strip(row), venue: name(row.venueId) })),
+          friends: db.by('friends', 'personId', me.id).map((row) => ({ name: db.get('people', row.friendId)?.name ?? null, since: row.since })),
+          blocked: db.by('blocks', 'personId', me.id).map((row) => ({ name: db.get('people', row.blockedId)?.name ?? null, at: row.at })),
+          rooms: db.by('roomMembers', 'personId', me.id).map((row) => ({ room: db.get('rooms', row.roomId)?.name ?? null, joinedAt: row.joinedAt, owner: row.owner })),
+          messages: db.by('roomMessages', 'personId', me.id).map((row) => ({ at: row.at, room: db.get('rooms', row.roomId)?.name ?? null, content: row.content })),
+          photos: db.by('roomPhotos', 'personId', me.id).map((row) => ({ at: row.at, room: db.get('rooms', row.roomId)?.name ?? null })),
+          venues: db.by('members', 'personId', me.id).map((row) => ({ venue: name(row.venueId), role: row.role, access: row.access, since: row.since })),
+          reports: db.by('reports', 'personId', me.id).map(strip),
+          inbox: db.by('notifications', 'personId', me.id).map(({ at, title, body, read }) => ({ at, title, body, read })),
+        },
+      };
+    },
+    'account.delete'(ctx, { confirm }) {
+      const check = new Check();
+      check.oneOf('confirm', confirm, [true]);
+      check.done();
+      if (ctx.me.deletion) return { status: 'scheduled', dueAt: ctx.me.deletion.dueAt };
+      if (ctx.me.isAdmin && !ctx.db.all('people').some((person) => person.isAdmin && person.id !== ctx.me.id && !person.blocked)) return fail('conflict', { reason: 'last_one', id: null });
+      if (!onlyOwnerOf(ctx, ctx.me.id).length) {
+        erasePerson(ctx, ctx.me);
+        return { status: 'deleted' };
+      }
+      const dueAt = iso(ctx.now + LIMITS.deletionDays * DAY);
+      ctx.db.patch('people', ctx.me.id, { deletion: { requestedAt: ctx.at, dueAt } });
+      enqueue(ctx, 'account_deletion', ctx.me.id);
+      return { status: 'scheduled', dueAt };
+    },
+    'account.keep'(ctx) {
+      if (!ctx.me.deletion) return meView(ctx.me, TERMS.guest);
+      const matter = ctx.db.by('queue', 'refId', ctx.me.id).find((row) => row.kind === 'account_deletion' && row.open);
+      // The admin has already said yes: the seconds that are left belong to the admin.
+      if (!matter) return fail('conflict', { reason: 'too_late', id: null });
+      ctx.db.patch('queue', matter.id, { open: false, closedAt: ctx.at });
+      return meView(ctx.db.patch('people', ctx.me.id, { deletion: null }), TERMS.guest);
+    },
+  }),
+};

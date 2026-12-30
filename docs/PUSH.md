@@ -52,7 +52,7 @@ Potrzebne raz. Bez tego aplikacja działa, tylko telefon milczy, a wiadomości s
 | Skrzynka w aplikacji | tak | tak | tak |
 | Przypomnienie ustawione w telefonie | tak | tak | tak |
 | Powiadomienie z serwera | powinno, bez gwarancji | **nie** | tak, po krokach wyżej |
-| Emulator | nie | nie | nie |
+| To samo na emulatorze zamiast telefonu | nie | nie | nie |
 
 Android w Expo Go nie odbiera ich od wersji SDK 53, to decyzja Expo. Na iPhonie w Expo Go powiadomienie przychodzi pod nazwą i ikoną Expo Go. W trybie „Pokaz” nic nie wychodzi z telefonu.
 

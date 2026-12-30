@@ -1,0 +1,88 @@
+/** Accounts, points and the settling of things whose time has passed. */
+import type { FlagKey, Flags, Id, LevelProgress, Me, Person, Points, Streak, VenueRole } from '../../contract';
+import { LEVELS, POINTS } from '../../../config/business';
+import type { LedgerRow, MemberRow, PersonRow, TapRow } from '../schema';
+import { notAllowed, type Ctx } from '../context';
+import { DAY, addDays, dateOf, daysBetween, instant, iso, mondayOf, ms } from '../time';
+
+export const DELETED_NAME = '—';
+
+export const personView = (row: PersonRow): Person => ({ id: row.id, name: row.name, avatar: row.avatar });
+
+export const meView = (row: PersonRow, termsVersion: string): Me => ({
+  ...personView(row),
+  email: row.email,
+  locale: row.locale,
+  interests: row.interests,
+  createdAt: row.createdAt,
+  termsAccepted: row.terms === termsVersion,
+  offersConsent: row.offersConsent,
+  privacy: row.privacy,
+  isAdmin: row.isAdmin,
+  blocked: row.blocked,
+  deletion: row.deletion,
+});
+
+/* ─── switches ─── */
+
+export const FLAGS: readonly FlagKey[] = ['bookings', 'planner', 'stories', 'friends', 'rooms', 'room_photos', 'reviews', 'menu_scan', 'vip', 'biz_signup'];
+export const flagOn = (ctx: Ctx, key: FlagKey): boolean => ctx.db.get('flags', key)?.on ?? key !== 'menu_scan';
+export const allFlags = (ctx: Ctx): Flags => Object.fromEntries(FLAGS.map((key) => [key, flagOn(ctx, key)])) as Flags;
+export const needFlag = (ctx: Ctx, key: FlagKey): void => {
+  if (!flagOn(ctx, key)) notAllowed('off');
+};
+
+/* ─── membership ─── */
+
+export const memberOf = (ctx: Ctx, venueId: Id, personId: Id | undefined): MemberRow | undefined =>
+  personId === undefined ? undefined : ctx.db.by('members', 'personId', personId).find((row) => row.venueId === venueId && row.access === 'active');
+export const roleIn = (ctx: Ctx, venueId: Id): VenueRole | null => (ctx.me ? (memberOf(ctx, venueId, ctx.me.id)?.role ?? null) : null);
+
+/* ─── points ─── */
+
+const FROM_TAPS: ReadonlySet<LedgerRow['reason']> = new Set(['visit', 'first_visit', 'streak']);
+const sum = (rows: readonly LedgerRow[]): Points => rows.reduce((total, row) => total + row.points, 0);
+
+export const balanceOf = (ctx: Ctx, personId: Id): Points => sum(ctx.db.by('ledger', 'personId', personId));
+/** From taps alone; `since` for the ranking of a month. */
+export const earnedBy = (ctx: Ctx, personId: Id, since = ''): Points =>
+  sum(ctx.db.by('ledger', 'personId', personId).filter((row) => FROM_TAPS.has(row.reason) && row.at >= since));
+
+export function levelFor(earned: Points): LevelProgress {
+  const reached = LEVELS.filter(({ from }) => earned >= from);
+  const next = LEVELS[reached.length];
+  return { level: reached.at(-1)?.level ?? 1, earned, toNext: next ? next.from - earned : null };
+}
+
+/** Real visits: the team trying its own stand does not count. */
+export const visitsOf = (ctx: Ctx, personId: Id): TapRow[] =>
+  ctx.db.by('taps', 'personId', personId).filter((tap) => !tap.test).sort((a, b) => (a.at < b.at ? -1 : 1));
+
+export function streakOf(visits: readonly TapRow[], now: number): Streak {
+  const week = (at: number): number => Math.floor(daysBetween('1970-01-05', mondayOf(dateOf(at))) / 7);
+  const weeks = [...new Set(visits.map((tap) => week(ms(tap.at))))].sort((a, b) => a - b);
+  const current = week(now);
+  let best = 0;
+  let run = 0;
+  let previous = -2;
+  for (const one of weeks) {
+    run = one === previous + 1 ? run + 1 : 1;
+    best = Math.max(best, run);
+    previous = one;
+  }
+  const thisWeek = previous === current;
+  const alive = thisWeek || previous === current - 1;
+  if (!alive) return { weeks: 0, thisWeek: false, best, endsAt: null };
+  const breaks = addDays(mondayOf(dateOf(now)), thisWeek ? 14 : 7);
+  return { weeks: run, thisWeek, best, endsAt: iso(instant(breaks, '00:00')) };
+}
+
+/** What a tap that is the first of its week adds. */
+export function streakBonus(before: Streak): Points {
+  const weeks = before.thisWeek ? 0 : before.weeks + 1;
+  return weeks < 2 ? 0 : Math.min(POINTS.streakMax, POINTS.streakPerWeek * weeks);
+}
+
+/* ─── lifetime of small things ─── */
+
+export const olderThan = (ctx: Ctx, days: number): string => iso(ctx.now - days * DAY);

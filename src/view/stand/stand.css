@@ -1,0 +1,115 @@
+/* Neutral defaults. The theme sets the same properties on :root or on any parent. */
+.stand3d {
+  --_accent: var(--stand-accent, #8a8a90);
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: var(--stand-ratio, 1 / 1);
+  container-type: size;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+}
+
+.stand3d[data-turns] {
+  /* Up and down scrolls the page, sideways turns the stand. */
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+.stand3d[data-turns]:active {
+  cursor: grabbing;
+}
+
+.stand3d:focus-visible {
+  outline: 2px solid var(--stand-focus, currentColor);
+  outline-offset: -4px;
+  border-radius: var(--stand-radius, 16px);
+}
+
+/* The light on the table. In a dark theme it is what the shadow falls on. */
+.stand3d::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 118cqmin;
+  height: 40cqmin;
+  translate: -50% 12cqmin;
+  background: radial-gradient(closest-side, var(--stand-pool, rgb(255 255 255 / 0.13)), transparent);
+}
+
+.stand3d-square {
+  position: relative;
+  width: 100cqmin;
+  height: 100cqmin;
+}
+
+.stand3d-still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.stand3d-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+
+.stand3d[data-mode='scene'] .stand3d-canvas {
+  opacity: 1;
+}
+
+/* Both show the same pose, so the swap needs no transition; two at once would double the shadow. */
+.stand3d[data-mode='scene'] .stand3d-still {
+  visibility: hidden;
+}
+
+.stand3d-pulse {
+  position: absolute;
+  left: 57%;
+  top: 46%;
+  width: 34%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border: 3px solid var(--_accent);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  animation: stand3d-pulse 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes stand3d-pulse {
+  from {
+    opacity: 1;
+    scale: 0.2;
+  }
+  to {
+    opacity: 0;
+    scale: 1.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stand3d-pulse {
+    animation-name: stand3d-pulse-calm;
+  }
+}
+
+@keyframes stand3d-pulse-calm {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
