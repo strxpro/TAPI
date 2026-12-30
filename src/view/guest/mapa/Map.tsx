@@ -6,7 +6,7 @@ import { location, open } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { Block, Button, Choice, feel, Item, Line, List, say, Screen, Stack, Text, TextButton, toneFor, Word } from '../../kit';
 import { CityMap, distanceM, type CityMapHandle, type MapPin } from '../../map';
-import { router } from '../../shell/app';
+import { router, useNav } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { look, onTheme, pairOf } from '../../theme';
 import { VENUE_KINDS } from '../../config/business';
@@ -44,6 +44,12 @@ export default function Map({ params, entryKey, active }: ScreenProps<'guest.map
   const [listed, setListed] = useState<'all' | readonly string[] | null>(null);
   const [me, setMe] = useState<Me | null>(null);
   const [where, setWhere] = useState<Where>('idle');
+  // Building the map takes a few frames: they belong to the movement that brings the screen, so it waits for the end.
+  const still = useNav().transition === null;
+  const [settled, setSettled] = useState(still);
+  useEffect(() => {
+    if (still) setSettled(true);
+  }, [still]);
   const view = useRef<(LatLng & { zoom?: number }) | undefined>(undefined);
   useEffect(() => onTheme(() => setTheme(look())), []);
 
@@ -149,7 +155,7 @@ export default function Map({ params, entryKey, active }: ScreenProps<'guest.map
               </List>
             </div>
           ) : (
-            <CityMap ref={map} className="map-room" theme={theme} locale={locale} pins={pins} selectedId={chosen} fog={fog ?? null} user={me} paused={!active} fogOpacity={0.88} padding={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            <CityMap ref={map} className="map-room" theme={theme} locale={locale} pins={pins} selectedId={chosen} fog={fog ?? null} user={me} paused={!active || !settled} fogOpacity={0.88} padding={{ top: 12, bottom: 12, left: 12, right: 12 }}
               {...(view.current && { start: view.current })}
               onMove={({ center, zoom }) => void (view.current = { ...center, zoom })}
               onPin={(pin) => (feel('klocek'), choose(pin.id))} onGroup={(group) => setListed(group.map((pin) => pin.id))} onTap={() => choose(null)}

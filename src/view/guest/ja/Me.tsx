@@ -6,6 +6,7 @@ import { Block, Count, Line, Offline, Pair, Person, Problem, Stack, Text, TextBu
 import { gate, router, sheets, useAccess } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { lettering, Room } from '../ustawienia/parts';
+import { useShown } from '../nagrody/seen';
 import { useKeepLocale } from '../ustawienia/locale';
 import { copy } from './copy';
 import { enterWorld } from './enter';
@@ -46,7 +47,12 @@ function Next() {
   return claim ? <Coupon key={claim.id} claim={claim} /> : booking ? <Table booking={booking} /> : null;
 }
 
-function Points() {
+/** Points that came while another tab was on screen run up when somebody is back to see it. */
+function Balance({ value, active }: { value: number; active: boolean }) {
+  return <Count value={useShown(value, active)} valign="middle" />;
+}
+
+function Points({ active }: { active: boolean }) {
   const t = useT(copy);
   const f = useFormat();
   const points = useQuery('points.get');
@@ -59,7 +65,7 @@ function Points() {
   return (
     <Block tone="amber" grow={2} morph="points" label={`${t('points')}: ${balance}`} pad="18px 20px 16px" onPress={(press) => router.push('guest.points', {}, press)}>
       <Pair kind="small"><span>{t('points')}</span><span>{name ? f.pick(name) : ''}</span></Pair>
-      <div style={{ flex: 1, minHeight: 0, display: 'flex', paddingTop: 10 }}><Count value={balance} valign="middle" /></div>
+      <div style={{ flex: 1, minHeight: 0, display: 'flex', paddingTop: 10 }}><Balance value={balance} active={active} /></div>
     </Block>
   );
 }
@@ -103,7 +109,7 @@ function Inbox({ unread, grow = 1 }: { unread: number; grow?: number }) {
   );
 }
 
-function Known({ me, session }: { me: MeData; session: Session }) {
+function Known({ me, session, active }: { me: MeData; session: Session; active: boolean }) {
   const t = useT(copy);
   const f = useFormat();
   useKeepLocale();
@@ -121,7 +127,7 @@ function Known({ me, session }: { me: MeData; session: Session }) {
       }
       right={<TextButton onPress={() => router.push('guest.settings')}>{t('settings')}</TextButton>}
     >
-      <Points />
+      <Points active={active} />
       {me.deletion ? (
         <Block tone="wine" grow={0.95} morph="set-account" pad="14px 20px 16px" onPress={(press) => router.push('guest.account', {}, press)}>
           <Text kind="small">{t('goneBy')}</Text>
@@ -177,7 +183,7 @@ function Outside({ session }: { session: Session }) {
   );
 }
 
-export default function Me(_: ScreenProps<'guest.me'>) {
+export default function Me({ active }: ScreenProps<'guest.me'>) {
   const t = useT(copy);
   const session = useQuery('session.get');
   if (session.status === 'loading') return <Room min={0} left={t('me')}><Wait blocks={[2, 1, [1, 1.12], 0.9]} /></Room>;
@@ -185,5 +191,5 @@ export default function Me(_: ScreenProps<'guest.me'>) {
     return <Room min={0} left={t('me')}>{session.error.code === 'offline' ? <Offline onAgain={session.refetch} /> : <Problem onAgain={session.refetch}>{t('failed')}</Problem>}</Room>;
   }
   const { me } = session.data;
-  return me?.termsAccepted && !me.blocked ? <Known me={me} session={session.data} /> : <Outside session={session.data} />;
+  return me?.termsAccepted && !me.blocked ? <Known me={me} session={session.data} active={active} /> : <Outside session={session.data} />;
 }

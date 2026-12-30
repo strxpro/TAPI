@@ -9,9 +9,10 @@ import { clamp, onDraw, Spring } from '../../motion';
 import { router, sheets, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { copy } from './copy';
+import { lookedAt, useLooked, useShown } from './seen';
 import './nagrody.css';
 
-export default function Points({ entryKey }: ScreenProps<'guest.points'>) {
+export default function Points({ entryKey, active }: ScreenProps<'guest.points'>) {
   const t = useT(copy);
   const f = useFormat();
   const locale = useLocale();
@@ -41,7 +42,7 @@ export default function Points({ entryKey }: ScreenProps<'guest.points'>) {
   const { balance, level, streak, places, visits } = points.data;
   return (
     <Screen left={words.terms.points} onClose={close} tone="amber" scroll scrollRef={box}>
-      <div className="pts-big"><Count value={balance} from={Math.max(0, balance - 60)} align="middle" valign="middle" heading={1} label={t('balance', { points: f.points(balance) })} /></div>
+      <Balance value={balance} personId={me?.id} active={active} />
       {visits === 0 && balance === 0 ? (
         <Block tone="active" height={168} pad="18px 20px" onPress={() => router.select('guest.tap')}>
           <Word valign="middle" style={{ marginBottom: 10 }}>{words.buttons.tap}</Word>
@@ -53,6 +54,23 @@ export default function Points({ entryKey }: ScreenProps<'guest.points'>) {
       <Album places={places} />
       {visits === 0 && balance === 0 ? null : <History />}
     </Screen>
+  );
+}
+
+/** Runs only from what this person saw the last time, and the coin falls only when there is more than then. */
+function Balance({ value, personId, active }: { value: number; personId: string | undefined; active: boolean }) {
+  const t = useT(copy);
+  const f = useFormat();
+  const shown = useShown(value, active);
+  const [before] = useState(() => (personId ? lookedAt(personId) : undefined));
+  const last = useRef(before ?? shown);
+  const more = shown > last.current;
+  useEffect(() => void (last.current = shown), [shown]);
+  useLooked(personId, shown);
+  return (
+    <div className="pts-big">
+      <Count value={shown} {...(before !== undefined && { from: before })} land={more ? 'punkty' : 'przeskok'} align="middle" valign="middle" heading={1} label={t('balance', { points: f.points(value) })} />
+    </div>
   );
 }
 

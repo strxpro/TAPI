@@ -6,6 +6,7 @@ import { useFormat, useT } from '../../i18n/core';
 import { Block, Button, feel, Pair, Screen, Stack, toneFor, Word } from '../../kit';
 import { router, sheets, useNav } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
+import { noteBefore } from '../nagrody/seen';
 import { copy } from './copy';
 import { isRestored } from './fresh';
 import { Party } from './Party';
@@ -46,6 +47,7 @@ export default function Stamp({ params: { code }, entryKey, active }: ScreenProp
     asked.current = true;
     const done = await tap.run({ code });
     if (!done.ok) return done.error ? feel('odmowa') : undefined;
+    if (me) noteBefore(me.id, done.value.balance - done.value.earned);
     setWon(done.value);
   };
   // Whoever touched the stand has already said what they want. An account is asked for with the points in sight.
