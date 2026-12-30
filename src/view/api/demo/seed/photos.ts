@@ -75,7 +75,11 @@ const FILES = {
 export type SampleId = keyof typeof FILES;
 
 const PREFIX = 'sample/';
-export const sampleUrl = (ref: MediaRef): string | null => (ref.startsWith(PREFIX) ? (FILES[ref.slice(PREFIX.length) as SampleId] ?? null) : null);
+export function sampleUrl(ref: MediaRef): string | null {
+  // The website reads this seed as well, and there a picture import is an object, not an address.
+  const file: unknown = ref.startsWith(PREFIX) ? FILES[ref.slice(PREFIX.length) as SampleId] : null;
+  return typeof file === 'string' ? file : null;
+}
 
 export function samplePhoto(id: SampleId): Photo {
   const file = list.find((one) => one.id === id);
