@@ -181,6 +181,65 @@ describe('phones in real life', { skip: ready ? false : 'no PostgreSQL to test o
     assert.ok(await phones[1].call('points.get'));
   });
 
+  test('a crowded evening: everybody does everything at once, no server error, and the books balance', async () => {
+    const crowd = Array.from({ length: 12 }, (_, i) => `Tlum${i}`);
+    for (const who of crowd) {
+      await join(who);
+      await give(who, 200);
+    }
+    const offers = [await offer({ title: l10n('Rogal'), stock: 5, perGuest: 2 }), await offer({ title: l10n('Herbata'), stock: 5, perGuest: 3, cost: 60 })];
+    const evening = { venueId, date: dateIn(8), party: 3, name: 'Gość' };
+    const bar = [await world.newPhone('Ola'), await world.newPhone('Ola')];
+    const seen = [];
+    const dare = (promise) => promise.catch((error) => {
+      seen.push(error.code ?? String(error));
+      return null;
+    });
+    // Everybody walks the same evening in a different order, the bar and the admin work in the middle of it.
+    const guest = async (who, n) => {
+      const api = await world.phone(who);
+      const steps = [
+        () => dare(api.call('tap.checkIn', { code })),
+        async () => {
+          const claim = await dare(api.call('coupons.claim', { offerId: offers[n % 2] }));
+          if (claim) await dare(n % 4 > 1 ? bar[n % 2].call('biz.redeem.confirm', { venueId, claimId: claim.id }) : api.call('coupons.cancel', { claimId: claim.id }));
+        },
+        async () => {
+          const booking = await dare(api.call('bookings.create', { ...evening, time: ['18:00', '18:30', '19:30'][n % 3] }));
+          if (booking && n % 4 === 0) await dare(api.call('bookings.cancel', { bookingId: booking.id }));
+        },
+        () => dare(api.call('coupons.claim', { offerId: offers[(n + 1) % 2] })),
+        () => dare(api.call('reviews.save', { venueId, stars: 4, text: 'Dobra kawa i miła obsługa.' })),
+        () => dare(api.call('saves.set', { type: 'venue', id: venueId, saved: n % 2 === 0 })),
+      ];
+      for (let i = 0; i < steps.length * 2; i += 1) await steps[(i + n) % steps.length]();
+    };
+    const work = async () => {
+      for (let i = 0; i < 6; i += 1) {
+        await dare(bar[0].call('biz.hours.setToday', { venueId, closed: i % 2 === 0 }));
+        await dare(bar[1].call('biz.today.get', { venueId }));
+        await dare(call('Ania', 'admin.people.adjustPoints', { personId: world.ids[crowd[i]], points: 10, reason: 'Na próbę' }));
+        await dare(call('Ania', 'admin.people.block', { personId: world.ids.Tlum11, reason: 'spam', text: 'Próba' }));
+        await dare(call('Ania', 'admin.people.unblock', { personId: world.ids.Tlum11 }));
+        await shim.sql('select private.tick()');
+      }
+    };
+    await Promise.all([...crowd.map(guest), work()]);
+    assert.deepEqual([...new Set(seen)].filter((why) => ['server', 'offline', 'invalid'].includes(why) || why.startsWith('Error')), [], JSON.stringify(seen));
+    const [done] = await shim.sql(`select (select count(*)::int from public.claims where offer_id = any ($1::uuid[]) and status = 'used') as used,
+      (select count(*)::int from public.claims where offer_id = any ($1::uuid[]) and status = 'cancelled') as cancelled, (select count(*)::int from public.bookings where date = $2 and status = 'confirmed') as tables`, [`{${offers.join(',')}}`, evening.date]);
+    assert.ok(Number(done.used) > 0 && Number(done.cancelled) > 0 && Number(done.tables) > 0, JSON.stringify(done));
+    const [books] = await shim.sql(`select
+      (select count(*)::int from (select l.user_id from public.points_ledger l group by l.user_id having sum(l.points) < 0) x) as below_zero,
+      (select count(*)::int from (select c.user_id from public.claims c where c.status = 'active' group by c.user_id having count(*) > 1) x) as two_active,
+      (select count(*)::int from public.offers o where o.stock is not null and o.stock < (select count(*) from public.claims c where c.offer_id = o.id and c.status in ('active', 'used'))) as over_stock,
+      (select count(*)::int from public.claims c where c.status = 'cancelled' and c.cost > 0 and (select sum(l.points) from public.points_ledger l where l.claim_id = c.id) <> 0) as not_given_back,
+      (select count(*)::int from (select b.starts_at, (select sum(o.party) from public.bookings o where o.venue_id = b.venue_id and o.status in ('confirmed', 'pending') and o.starts_at <= b.starts_at and b.starts_at < o.ends_at) as people
+         from public.bookings b where b.venue_id = $1 and b.status in ('confirmed', 'pending')) x where x.people > 8) as over_seats,
+      (select count(*)::int from (select t.user_id from public.taps t where not t.test group by t.user_id, t.venue_id having count(*) > 1) x) as tapped_twice`, [venueId]);
+    assert.deepEqual(Object.fromEntries(Object.entries(books).map(([key, n]) => [key, Number(n)])), { below_zero: 0, two_active: 0, over_stock: 0, not_given_back: 0, over_seats: 0, tapped_twice: 0 });
+  });
+
   test('a guest leaves: the answer gets lost, the other phone is signed out, the same address starts from zero', async () => {
     const phones = [await world.newPhone('Iga'), await world.newPhone('Iga')];
     const old = world.ids.Iga;
