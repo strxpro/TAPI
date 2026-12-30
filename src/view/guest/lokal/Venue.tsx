@@ -62,12 +62,12 @@ function Page({ venue, active }: { venue: VenueDetail; active: boolean }) {
     <>
       {venue.preview ? <Block tone="flip" grow={0} pad="12px 20px" radius={24}><Text kind="small">{t('onlyYou')}</Text></Block> : null}
       <Word heading={1} height={height} {...nameShape(venue.name)} style={{ margin: '0 14px 2px' }}>{venue.name}</Word>
-      <Stack className="v-first" height={0} style={{ '--name': `${height}px`, height: undefined } as React.CSSProperties} {...(opened && { 'data-open': '' })}>
+      <Stack className="v-first" height={0} style={{ '--name': `${height}px`, height: undefined } as React.CSSProperties} {...(opened && { 'data-open': '' })} {...(!(offer || venue.hasMenu || booking || number) && { 'data-bare': '' })}>
         <Block
           tone="flip" pad={0} grow={opened ? 0.62 : 2.15} morph={`photos-${venue.id}`} label={t('photosOf', { name: venue.name })}
           {...((opened || venue.photos.length) && { onPress: (press: Press) => (opened ? toggle(null) : router.push('guest.photos', { venueId: venue.id }, press)) })}
         >
-          <Photo photo={venue.cover} />
+          {venue.cover ? <Photo photo={venue.cover} /> : <Word valign="middle" align="middle" max={100} label=" " style={{ margin: opened ? 8 : 24 }}>{venue.name.trim().charAt(0).toLocaleUpperCase()}</Word>}
         </Block>
         {venue.hasMenu || booking || number ? (
           <Line grow={opened ? 2.5 : 1} role="group" aria-label={t('actions')}>

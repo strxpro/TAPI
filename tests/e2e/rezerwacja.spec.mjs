@@ -154,10 +154,20 @@ test('G-NAGRODY-05 o 0:00 kod znika, a punkty wracają', phone, async (h) => {
 test('G-NAGRODY-06 obsługa potwierdza, telefon świętuje sam', phone, async (h) => {
   await signIn(h);
   const claim = await take(h);
+  await h.page.evaluate(() => {
+    window.waves = new Set();
+    const look = () => {
+      const { clipPath } = document.querySelector('.c-flood')?.style ?? {};
+      if (clipPath) window.waves.add(clipPath);
+      requestAnimationFrame(look);
+    };
+    look();
+  });
   expect((await staffTakes(h, claim.id)).value.ok).toBe(true);
   await expect(top(h).getByRole('heading', { name: 'Miłego!' })).toBeVisible({ timeout: 3000 });
   await expect(top(h).locator('.c-qr')).toHaveCount(0);
   expect(h.calls('feel.play').length).toBeGreaterThan(0);
+  expect(await h.page.evaluate(() => window.waves.size)).toBeGreaterThan(1);
 });
 
 test('G-NAGRODY-07 cofnięcie nie oddaje kuponu, oddanie pyta', phone, async (h) => {

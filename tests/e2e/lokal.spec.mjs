@@ -135,11 +135,42 @@ test('G-LOKAL-10 menu: działy, ceny, alergeny, obniżka, brak „0 zł”', pho
   await expect(top(h).getByRole('heading', { name: 'Do kawy' })).toBeInViewport();
 });
 
+test('G-LOKAL-10 długie menu: szukanie, skok do działu, pozycje bez ceny', phone, async (h) => {
+  await signIn(h);
+  const word = (pl) => ({ pl, en: '', it: '' });
+  const sections = Array.from({ length: 11 }, (_, s) => ({
+    name: word(`Dział ${s + 1}`),
+    items: Array.from({ length: 25 }, (__, k) => ({ name: word(s === 9 && k === 7 ? 'Żurek na zakwasie' : `Danie z bardzo długą nazwą i dodatkami ${s}.${k}`), note: word(''), priceGrosze: k % 5 ? 1200 + k * 100 : null, alcohol: false })),
+  }));
+  expect((await call(h, 'biz.menu.import', { venueId: 'v-zorzyk', draft: { sections } })).code).toBe(undefined);
+  await show(h, 'guest.menu', { venueId: 'v-zorzyk' });
+  await expect(top(h).getByText(/^0\s?zł$/)).toHaveCount(0);
+  await h.tap(top(h).getByRole('button', { name: 'Dział 3' }));
+  await h.wait(1200);
+  await expect(top(h).getByRole('heading', { name: 'Dział 3', exact: true })).toBeInViewport();
+  await top(h).getByLabel('Szukaj w menu').fill('zurek');
+  await expect(top(h).locator('.v-dish')).toHaveCount(1);
+  await expect(top(h).getByText('Żurek na zakwasie')).toBeVisible();
+  await top(h).getByLabel('Szukaj w menu').fill('sushi');
+  await expect(top(h).getByRole('heading', { name: 'Nie ma tego w menu' })).toBeVisible();
+});
+
 test('G-LOKAL-11 lokal, którego nie ma, prowadzi do miasta', phone, async (h) => {
   await show(h, 'guest.venue', { slug: 'nie-ma-takiego' });
   await expect(top(h).getByRole('heading', { name: 'Nie ma takiego miejsca' })).toBeVisible();
   await h.tap(top(h).getByRole('button', { name: 'Pokaż miasto' }));
   await expect.poll(() => screenName(h)).toBe('guest.city');
+});
+
+test('G-LOKAL-11 swój szkic widzi tylko właściciel, bez menu, zdjęć i godzin', phone, async (h) => {
+  await signIn(h);
+  const made = await call(h, 'biz.venues.create', { name: 'Kącik u Babci Jadzi i Dziadka Staszka', kind: 'cafe', address: 'ul. Długa 1, Kraków', lat: 50.0655, lng: 19.9402, notDuplicate: true });
+  expect(made.code).toBe(undefined);
+  await venue(h, made.value.id);
+  await expect(top(h).getByText('Widzisz to tylko Ty')).toBeVisible();
+  await expect(top(h).locator('[data-part]')).toHaveCount(0);
+  await expect(top(h).getByRole('button', { name: 'Prowadź' })).toBeVisible();
+  await h.shot('lokal-szkic');
 });
 
 test('W-05 brak sieci ma swój ekran i drogę dalej', phone, async (h) => {

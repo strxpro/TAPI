@@ -33,3 +33,5 @@
 .v-rating > .k-word { flex: 1 1 0; min-width: 0; height: 100%; }
 .v-rating > span:last-child { flex: none; }
 .v-rating { flex: 1 1 0; min-height: 0; align-items: flex-end; }
+/* Nothing to do here yet, so the picture leaves room for the hours and the way. */
+.v-first[data-bare] { height: 300px; min-height: 0; }

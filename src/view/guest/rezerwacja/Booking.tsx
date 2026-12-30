@@ -41,6 +41,7 @@ function Shown({ booking }: { booking: Reservation }) {
   useEffect(() => {
     if (before.current === status) return;
     before.current = status;
+    data.invalidate(['bookings.mine']);
     if (status === 'confirmed') feel('zgoda');
     else if (status === 'declined' || status === 'expired') feel('odmowa');
     time.current?.hit(status === 'confirmed' ? 160 : -90);

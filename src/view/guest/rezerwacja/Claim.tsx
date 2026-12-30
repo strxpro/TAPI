@@ -30,15 +30,15 @@ export default function Claim({ params, active }: ScreenProps<'guest.claim'>) {
 function Shown({ claim, active, onAsk }: { claim: Coupon; active: boolean; onAsk(): void }) {
   const left = useCountdown(claim.status === 'active' ? claim.expiresAt : null);
   const live = claim.status === 'active' && left > 0;
-  /** The change happened in front of these eyes, so it is worth a celebration. */
-  const before = useRef(claim.status);
-  const [seen, setSeen] = useState<Coupon['status'] | null>(null);
+  /** It was open when this screen came: whatever happened since happened in front of these eyes. */
+  const [opened] = useState(claim.status === 'active');
+  const now = opened && claim.status !== 'active';
   useEffect(() => {
-    if (before.current === claim.status) return;
-    before.current = claim.status;
-    setSeen(claim.status);
+    if (!now) return;
+    // The staff's phone changed it, so nothing here knows that the lists are old.
+    data.invalidate(['coupons.mine', 'points.get', 'venues.get']);
     if (claim.status === 'expired') feel('opor');
-  }, [claim.status]);
+  }, [now, claim.status]);
   // The code dies in the same second. The server says what happened with the points.
   const over = claim.status === 'active' && left === 0;
   const ask = useRef(onAsk);
@@ -48,8 +48,8 @@ function Shown({ claim, active, onAsk }: { claim: Coupon; active: boolean; onAsk
   }, [over]);
   useEffect(() => (live && active ? holdScreen() : undefined), [live, active]);
 
-  if (claim.status === 'used') return <Used claim={claim} now={seen === 'used'} />;
-  if (claim.status !== 'active') return <Back claim={claim} now={seen !== null} />;
+  if (claim.status === 'used') return <Used claim={claim} now={now} />;
+  if (claim.status !== 'active') return <Back claim={claim} now={now} />;
   if (!live || !claim.token || !claim.code) return <Checking />;
   return <Code claim={claim} token={claim.token} code={claim.code} left={left} />;
 }
