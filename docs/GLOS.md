@@ -37,7 +37,7 @@ Jeden słownik dla wszystkich ekranów. Gotowe słowa w trzech językach są w `
 |---|---|---|---|---|
 | dotknięcie stojaka telefonem | stuknięcie, stuknij | tap | tocco, tocca | check-in, skan, meldunek |
 | to, w co się stuka | stojak | stand | espositore | naklejka, Smart Stand, tag |
-| punkty | punkty, pkt | points, pts | punti, pt | żetony, XP, monety |
+| punkty | punkty, pkt | points, pts | punti | żetony, XP, monety |
 | tygodnie z rzędu | seria | streak | serie | passa, streak |
 | ślad po wizycie | stempel | stamp | timbro | odznaka |
 | nieodkryte miasto | mgła | fog | nebbia | kwartał, teren |
@@ -114,20 +114,22 @@ Brak godzin to „Godziny nieznane”, nigdy „Zamknięte”. Brak alergenów t
 
 ## Liczby, daty, pieniądze
 
+Formatuje je `useFormat()` z `src/view/i18n/core.ts`, także „Otwarte do 22:00” i „Zamknięte do jutra, 08:00”. Nie składaj ich ręcznie.
+
 | Co | pl | en | it |
 |---|---|---|---|
 | cena | 12,50 zł · 99 zł | 12.50 zł · 99 zł | 12,50 zł · 99 zł |
 | zero | Za darmo · Wejście wolne · plan: 0 zł | Free · Free entry · 0 zł | Gratis · Ingresso libero · 0 zł |
 | tysiące | 1200 · 12 000 | 1,200 · 12,000 | 1200 · 12.000 |
-| godzina | 9:00 · 18:30 | 9:00 · 18:30 | 9:00 · 18:30 |
+| godzina | 09:00 · 18:30 | 09:00 · 18:30 (telefon na 12 h: 6:30 pm) | 09:00 · 18:30 |
 | dzień blisko | dziś · jutro · wczoraj | today · tomorrow · yesterday | oggi · domani · ieri |
-| dzień dalej | 5 sty · pt., 5 sty | 5 Jan · Fri 5 Jan | 5 gen · ven 5 gen |
+| dzień dalej | 5 sty | 5 Jan | 5 gen |
 | odległość | 350 m · 1,2 km w linii prostej | 350 m · 1.2 km in a straight line | 350 m · 1,2 km in linea d’aria |
 | szacunek | ok. 60 zł | approx. 60 zł | circa 60 zł |
 
 - Grosze tylko, gdy są. Między liczbą a słowem spacja nierozdzielająca. Waluta zawsze „zł”, nie „PLN”.
 - Liczba z rzeczownikiem zawsze przez `counted(locale, n, 'point')`: 1 punkt, 2 punkty, 5 punktów, 12 punktów, 22 punkty.
-- Chwila w zdaniu stoi po dwukropku („Następne punkty: jutro, 9:00”). Wtedy pasuje każda forma i nie trzeba „o”, „od”, „we”.
+- Chwila w zdaniu stoi po dwukropku („Następne punkty: jutro, 09:00”). Wtedy pasuje każda forma i nie trzeba „o”, „od”, „we”.
 - Odległości nie znamy? Nie ma jej wcale. Czas pieszo tylko z „ok.”.
 - Cudzysłów: „pl”, “en”, «it».
 

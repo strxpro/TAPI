@@ -192,16 +192,8 @@ interface Written {
   stopWarning: Record<Exclude<PlanStop['warning'], null>, string>;
   hint: Record<BizHint['key'], WordsWithButton>;
 
-  open: {
-    now: string;
-    until: string;
-    allDay: string;
-    closed: string;
-    opens: string;
-    closedToday: string;
-    unknown: string;
-  };
-  time: Record<'now' | 'today' | 'tomorrow' | 'yesterday' | 'about' | 'free' | 'freeEntry' | 'straightLine', string>;
+  /** Small words beside a number. Days, times and „Otwarte do …” come from `useFormat()` in core.ts. */
+  beside: Record<'about' | 'free' | 'freeEntry' | 'straightLine', string>;
   state: Record<'loading' | 'slow' | 'offlineOld' | 'demo', string>;
 
   errors: ErrorTexts;
@@ -249,9 +241,6 @@ export interface Glossary extends Written {
   notifications: Record<NotificationKind, Words>;
 }
 
-/** "09:00" → "9:00" */
-const clock = (time: string): string => time.replace(/^0/, '');
-const QUIET = { from: clock(LIMITS.quietFrom), to: clock(LIMITS.quietTo) };
 const CHECK_DAYS = (QUEUE_DUE_HOURS.venue ?? 48) / 24;
 const REPORT_HOURS = QUEUE_DUE_HOURS.report ?? 24;
 
@@ -362,14 +351,7 @@ const plWritten: Written = {
     quiet: { title: 'Dni bez stuknięcia: {days}', body: 'Sprawdź, czy stojak stoi tam, gdzie goście płacą.', button: 'show' },
   },
 
-  open: {
-    now: 'Otwarte', until: 'Otwarte do {time}', allDay: 'Otwarte całą dobę', closed: 'Zamknięte', opens: 'Zamknięte, otwierają: {time}',
-    closedToday: 'Dziś zamknięte', unknown: 'Godziny nieznane',
-  },
-  time: {
-    now: 'teraz', today: 'dziś', tomorrow: 'jutro', yesterday: 'wczoraj', about: 'ok.', free: 'Za darmo', freeEntry: 'Wejście wolne',
-    straightLine: 'w linii prostej',
-  },
+  beside: { about: 'ok.', free: 'Za darmo', freeEntry: 'Wejście wolne', straightLine: 'w linii prostej' },
   state: {
     loading: 'Wczytuję',
     slow: 'Jeszcze chwila, sieć ledwo dyszy',
@@ -531,7 +513,7 @@ const plWritten: Written = {
     termsConsent: 'Akceptuję regulamin.',
     age: `Mam skończone ${LIMITS.minAge} lat.`,
     offersConsent: 'Chcę dostawać od TAPI oferty i wydarzenia lokali: w aplikacji i jako powiadomienia na telefon.',
-    offersConsentNote: `Dobrowolnie. Najwyżej ${LIMITS.broadcastsPerWeek} w tygodniu, nigdy między ${QUIET.from} a ${QUIET.to}. Dobieramy je po języku, zainteresowaniach i wizytach. Wyłączysz je w każdej chwili w zakładce Ja.`,
+    offersConsentNote: `Dobrowolnie. Najwyżej ${LIMITS.broadcastsPerWeek} w tygodniu, nigdy między ${LIMITS.quietFrom} a ${LIMITS.quietTo}. Dobieramy je po języku, zainteresowaniach i wizytach. Wyłączysz je w każdej chwili w zakładce Ja.`,
     location: 'Mapę odsłaniają stuknięcia, nie śledzenie. Nie zapisujemy, którędy chodzisz.',
     cardsOff: 'Płatności kartą jeszcze nie ma. Wyślij prośbę, odezwiemy się z fakturą.',
     reported: `Zgłoszenia czyta człowiek. Staramy się odpowiedzieć do ${REPORT_HOURS} godzin.`,
@@ -640,14 +622,7 @@ const enWritten: Written = {
     quiet: { title: 'Days without a tap: {days}', body: 'Is the stand where guests pay?', button: 'show' },
   },
 
-  open: {
-    now: 'Open', until: 'Open until {time}', allDay: 'Open 24 hours', closed: 'Closed', opens: 'Closed, opens: {time}',
-    closedToday: 'Closed today', unknown: 'Hours unknown',
-  },
-  time: {
-    now: 'now', today: 'today', tomorrow: 'tomorrow', yesterday: 'yesterday', about: 'approx.', free: 'Free', freeEntry: 'Free entry',
-    straightLine: 'in a straight line',
-  },
+  beside: { about: 'approx.', free: 'Free', freeEntry: 'Free entry', straightLine: 'in a straight line' },
   state: {
     loading: 'Loading',
     slow: 'Hang on, the connection is slow',
@@ -809,7 +784,7 @@ const enWritten: Written = {
     termsConsent: 'I accept the terms.',
     age: `I am ${LIMITS.minAge} or older.`,
     offersConsent: 'I want TAPI to send me offers and events from venues: in the app and as notifications on my phone.',
-    offersConsentNote: `Your choice. At most ${LIMITS.broadcastsPerWeek} a week, never between ${QUIET.from} and ${QUIET.to}. We pick them by language, interests and visits. Turn them off any time under Me.`,
+    offersConsentNote: `Your choice. At most ${LIMITS.broadcastsPerWeek} a week, never between ${LIMITS.quietFrom} and ${LIMITS.quietTo}. We pick them by language, interests and visits. Turn them off any time under Me.`,
     location: 'Taps clear the map, not tracking. We do not store where you walk.',
     cardsOff: 'Card payments are not available yet. Send a request and we will come back with an invoice.',
     reported: `A person reads every report. We aim to answer within ${REPORT_HOURS} hours.`,
@@ -831,7 +806,7 @@ const itWritten: Written = {
     admin: { queue: 'Coda', venues: 'Locali', send: 'Invia', people: 'Persone', business: 'Business' },
   },
   terms: {
-    tap: 'Tocco', stand: 'Espositore', points: 'Punti', pointsShort: 'pt', level: 'Livello', streak: 'Serie', stamp: 'Timbro', fog: 'Nebbia',
+    tap: 'Tocco', stand: 'Espositore', points: 'Punti', pointsShort: 'punti', level: 'Livello', streak: 'Serie', stamp: 'Timbro', fog: 'Nebbia',
     offer: 'Offerta', coupon: 'Coupon', booking: 'Prenotazione', event: 'Evento', story: 'Storia', menu: 'Menù', review: 'Recensione',
     saved: 'Salvati', dayPlan: 'Itinerario', crew: 'Squadra', evening: 'Serata', inbox: 'Notifiche', page: 'Scheda', venue: 'Locale',
     guest: 'Ospite', team: 'Team', results: 'Risultati', plan: 'Piano', trial: 'Prova PRO', invoice: 'Fattura', hours: 'Orari',
@@ -923,14 +898,7 @@ const itWritten: Written = {
     quiet: { title: 'Giorni senza tocchi: {days}', body: 'L’espositore è dove gli ospiti pagano?', button: 'show' },
   },
 
-  open: {
-    now: 'Aperto', until: 'Aperto fino alle {time}', allDay: 'Aperto 24 ore', closed: 'Chiuso', opens: 'Chiuso, apre: {time}',
-    closedToday: 'Oggi chiuso', unknown: 'Orari sconosciuti',
-  },
-  time: {
-    now: 'ora', today: 'oggi', tomorrow: 'domani', yesterday: 'ieri', about: 'circa', free: 'Gratis', freeEntry: 'Ingresso libero',
-    straightLine: 'in linea d’aria',
-  },
+  beside: { about: 'circa', free: 'Gratis', freeEntry: 'Ingresso libero', straightLine: 'in linea d’aria' },
   state: {
     loading: 'Carico',
     slow: 'Un attimo, la rete è lenta',
@@ -1092,7 +1060,7 @@ const itWritten: Written = {
     termsConsent: 'Accetto i termini d’uso.',
     age: `Ho compiuto ${LIMITS.minAge} anni.`,
     offersConsent: 'Voglio ricevere da TAPI offerte ed eventi dei locali: nell’app e come notifiche sul telefono.',
-    offersConsentNote: `È facoltativo. Al massimo ${LIMITS.broadcastsPerWeek} a settimana, mai tra le ${QUIET.from} e le ${QUIET.to}. Li scegliamo in base a lingua, interessi e visite. Puoi disattivarli quando vuoi dal Profilo.`,
+    offersConsentNote: `È facoltativo. Al massimo ${LIMITS.broadcastsPerWeek} a settimana, mai tra le ${LIMITS.quietFrom} e le ${LIMITS.quietTo}. Li scegliamo in base a lingua, interessi e visite. Puoi disattivarli quando vuoi dal Profilo.`,
     location: 'La mappa si apre con i tocchi, non seguendoti. Non salviamo dove cammini.',
     cardsOff: 'I pagamenti con carta non ci sono ancora. Invia una richiesta, ti rispondiamo con la fattura.',
     reported: `Ogni segnalazione la legge una persona. Cerchiamo di rispondere entro ${REPORT_HOURS} ore.`,
@@ -1188,8 +1156,8 @@ export const counted = (locale: Locale, count: number, name: Noun): string =>
 /**
  * What to say about anything caught from `api.call`, `api.auth` or `api.media`.
  *
- * `when` writes a moment the short way: "18:30" today, otherwise "jutro, 9:00" or "5 sty, 18:30". Every text
- * puts it after a colon, so no form needs a preposition. A field error is named under the field: `glossary.fields`.
+ * `when` is `useFormat().moment`: "dziś, 18:30", "jutro, 09:00", "5 sty, 18:30". Every text puts it after a
+ * colon, so no form needs a preposition. A field error is named under the field: `glossary.fields`.
  */
 export function errorWords(error: unknown, locale: Locale, when: (at: Iso) => string): WordsWithButton {
   const texts = glossary[locale].errors;
