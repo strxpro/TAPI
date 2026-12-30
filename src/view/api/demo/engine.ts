@@ -1,0 +1,266 @@
+/**
+ * The demo engine: the whole product in the memory of this phone. Same methods, same rules and same refusals as
+ * the database, on sample data. No imports from the bridge: `index.ts` connects the phone, tests use memory.
+ */
+import { TERMS } from '../../config/business';
+import {
+  ApiError, METHODS, isApiError, methodInfo,
+  type Api, type ArgsOf, type AuthClient, type CallArgs, type DemoTools, type Id, type Locale, type MethodName, type ResultOf,
+} from '../contract';
+import { CODE_LIFE_MS, RESEND_MS, cleanDigits, cleanEmail } from '../session';
+import { tick } from './clock';
+import { WrongCode, count, fail, notAllowed, type Ctx } from './context';
+import { faultFor } from './faults';
+import { FILE_KEY, createDemoMedia, type ShrinkPhoto } from './media';
+import { handlers } from './registry';
+import { memberOf, roleIn } from './rules/people';
+import { isPublic, nextTapAt, tapHours, venueRef } from './rules/venues';
+import type { PersonRow } from './schema';
+import { FIRST_PERSON, seed, welcomeFirst } from './seed';
+import { Store, type DemoStorage, type Overlay } from './store';
+import { DAY, MINUTE, dateOf, iso } from './time';
+
+const STATE_KEY = 'demo.state';
+/** Raise it when the shape of the rows changes: older saved changes are then left behind. */
+const STATE_VERSION = 1;
+/** Five wrong digits and a new code is needed, as in the live app. */
+const CODE_TRIES = 5;
+
+export interface DemoOptions {
+  storage: DemoStorage;
+  now?: () => number;
+  random?: (bytes: number) => Uint8Array;
+  /** Tests have no canvas. */
+  shrink?: ShrinkPhoto;
+}
+export interface DemoApi extends Api {
+  mode: 'demo';
+  demo: DemoTools;
+}
+
+const randomBytes = (length: number): Uint8Array => crypto.getRandomValues(new Uint8Array(length));
+/** What would travel through the network: no shared objects, no `undefined`. */
+const wire = <T>(value: T): T => (value === undefined ? value : (JSON.parse(JSON.stringify(value)) as T));
+
+async function readOverlay(storage: DemoStorage): Promise<Overlay> {
+  const text = await storage.get(STATE_KEY);
+  if (!text) return {};
+  try {
+    const state = JSON.parse(text) as { version: number; overlay: Overlay };
+    return state.version === STATE_VERSION ? state.overlay : {};
+  } catch {
+    return {};
+  }
+}
+
+export async function createEngine({ storage, now = Date.now, random = randomBytes, shrink }: DemoOptions): Promise<DemoApi> {
+  let day = dateOf(now());
+  const db = new Store(seed(now()), await readOverlay(storage));
+  const listeners = new Set<(personId: Id | null) => void>();
+  let locale: Locale = 'pl';
+  const files = new Set(db.all('uploads').map((row) => row.id));
+  /** Writes one after another, so the last state is the one that stays. */
+  let writing: Promise<unknown> = Promise.resolve();
+
+  const whoIsIn = (): PersonRow | null => db.get('people', db.get('session', 'me')?.personId ?? '') ?? null;
+  let told: Id | null = whoIsIn()?.id ?? null;
+
+  const context = (onceKey: string | null = null): Ctx => {
+    const at = now();
+    return { db, now: at, at: iso(at), me: whoIsIn(), locale, role: null, random, onceKey };
+  };
+
+  function save(): void {
+    if (!db.dirty) return;
+    const touched = db.commit();
+    if (touched.has('uploads')) forgetFiles();
+    const text = JSON.stringify({ version: STATE_VERSION, overlay: db.overlay() });
+    writing = writing.then(() => storage.set(STATE_KEY, text)).catch((error: unknown) => console.error('demo: the state was not saved', error));
+  }
+
+  /** Bytes whose row is gone go too. */
+  function forgetFiles(): void {
+    for (const ref of files) {
+      if (db.get('uploads', ref)) continue;
+      files.delete(ref);
+      void Promise.resolve(storage.set(FILE_KEY + ref, null)).catch(() => {});
+    }
+    for (const row of db.all('uploads')) files.add(row.id);
+  }
+
+  /** Everything `work` wrote is kept or, when it throws, undone. */
+  function transaction<T>(work: () => T): T {
+    try {
+      const result = work();
+      save();
+      return result;
+    } catch (error) {
+      db.rollback();
+      throw error;
+    }
+  }
+
+  function tellListeners(): void {
+    const id = whoIsIn()?.id ?? null;
+    if (id === told) return;
+    told = id;
+    for (const listener of [...listeners]) listener(id);
+  }
+
+  /** What time does by itself. A new day brings new sample events, stories and history. */
+  function catchUp(): void {
+    const today = dateOf(now());
+    if (today !== day) {
+      day = today;
+      db.rebase(seed(now()));
+    }
+    transaction(() => {
+      const ctx = context();
+      tick(ctx);
+      if (ctx.me && (ctx.me.lastSeenAt === null || ctx.me.lastSeenAt < iso(ctx.now - 10 * MINUTE))) {
+        const me = db.get('people', ctx.me.id);
+        if (me) db.patch('people', me.id, { lastSeenAt: ctx.at });
+      }
+    });
+  }
+
+  function admit(ctx: Ctx, method: MethodName, args: Record<string, unknown>): void {
+    const info = methodInfo(method);
+    if (info.auth === 'public') return;
+    const me = ctx.me ?? fail('not_signed_in', {});
+    if (!info.always) {
+      if (me.blocked) notAllowed('blocked');
+      if (me.terms !== TERMS.guest) notAllowed('terms');
+    }
+    if (info.auth === 'admin' && !me.isAdmin) notAllowed('role');
+    if (info.auth === 'biz') {
+      const venue = db.get('venues', String(args.venueId));
+      const role = venue && venue.removedAt === null ? roleIn(ctx, venue.id) : null;
+      ctx.role = venue && venue.removedAt === null && me.isAdmin && !info.staffOnly ? 'owner' : role;
+      if (!ctx.role || (info.owner && ctx.role !== 'owner')) notAllowed('role');
+    }
+  }
+
+  function run<M extends MethodName>(method: M, args: ArgsOf<M>, onceKey: string | null): ResultOf<M> {
+    catchUp();
+    const handler = handlers[method];
+    try {
+      return transaction(() => {
+        const ctx = context(onceKey);
+        admit(ctx, method, args as Record<string, unknown>);
+        const info = methodInfo(method);
+        const onceId = info.kind === 'write' && info.once && onceKey && ctx.me ? `${ctx.me.id}|${method}|${onceKey}` : null;
+        const first = onceId === null ? undefined : db.get('once', onceId);
+        if (first) return first.result as ResultOf<M>;
+        if (!handler) throw new Error(`no handler for ${method}`);
+        const result = wire(handler(ctx, args));
+        // A refusal inside a success („ok: false”) may be tried again with the same key.
+        const refused = typeof result === 'object' && result !== null && 'ok' in result && result.ok === false;
+        if (onceId !== null && !refused) db.put('once', { id: onceId, at: ctx.at, result });
+        return result;
+      });
+    } catch (error) {
+      if (error instanceof WrongCode) {
+        transaction(() => count(context(), error.who, error.what));
+        throw error.refusal;
+      }
+      if (isApiError(error)) throw error;
+      console.error(`demo: ${method}`, error);
+      throw new ApiError('server', { ref: `demo:${method}` });
+    }
+  }
+
+  async function call<M extends MethodName>(method: M, ...[args, options]: CallArgs<M>): Promise<ResultOf<M>> {
+    if (!(method in METHODS)) throw new ApiError('server', { ref: `demo:${String(method)}` });
+    await faultFor(method);
+    const result = wire(run(method, wire((args ?? {}) as ArgsOf<M>), options?.onceKey ?? null));
+    tellListeners();
+    return result;
+  }
+
+  /* ─── signing in ─── */
+
+  /** The first person on this phone finds a history, runs sample venues and is the admin. */
+  function newPerson(ctx: Ctx, email: string): PersonRow {
+    const first = db.get('session', 'first') === undefined;
+    const id = first ? FIRST_PERSON : [...random(12)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+    if (first) db.put('session', { id: 'first', personId: id });
+    // The history of the first person is older than the account.
+    const createdAt = first ? iso(ctx.now - 40 * DAY) : ctx.at;
+    const person = db.put('people', {
+      id, email, name: '', avatar: null, locale, interests: [], createdAt, terms: null, bizTerms: first ? TERMS.biz : null, offersConsent: false,
+      privacy: { friendsSeeVisits: false, inFriendsRanking: true }, notify: { bookings: true, points: true, social: true },
+      isAdmin: first, blocked: null, deletion: null, lastSeenAt: ctx.at,
+    });
+    if (first) welcomeFirst(ctx);
+    return person;
+  }
+
+  const auth: AuthClient = {
+    async sendCode(typed, language) {
+      const email = cleanEmail(typed);
+      await faultFor('auth.sendCode');
+      locale = language;
+      const code = String([...random(4)].reduce((sum, byte) => sum * 256 + byte, 0) % 1_000_000).padStart(6, '0');
+      const at = now();
+      transaction(() => db.put('codes', { id: email, code, sentAt: iso(at), expiresAt: iso(at + CODE_LIFE_MS), wrong: 0 }));
+      return { resendAt: iso(at + RESEND_MS), shownCode: code };
+    },
+    async verifyCode(typed, digits) {
+      const email = cleanEmail(typed);
+      const code = cleanDigits(digits);
+      await faultFor('auth.verifyCode');
+      const ctx = context();
+      const sent = db.get('codes', email);
+      if (!sent || sent.expiresAt <= ctx.at) return fail('expired', { at: sent?.expiresAt ?? null });
+      if (sent.wrong >= CODE_TRIES) return fail('limit', { what: 'code_attempts', max: CODE_TRIES, retryAt: null });
+      if (sent.code !== code) {
+        transaction(() => db.patch('codes', email, { wrong: sent.wrong + 1 }));
+        return fail('invalid', { fields: { code: 'unknown' } });
+      }
+      const personId = transaction(() => {
+        db.remove('codes', email);
+        const person = db.by('people', 'email', email)[0] ?? newPerson(ctx, email);
+        db.put('session', { id: 'me', personId: person.id });
+        return person.id;
+      });
+      tellListeners();
+      return { personId };
+    },
+    async signOut() {
+      transaction(() => db.put('session', { id: 'me', personId: null }));
+      tellListeners();
+    },
+    onChange(listener) {
+      listeners.add(listener);
+      listener(whoIsIn()?.id ?? null);
+      return () => void listeners.delete(listener);
+    },
+  };
+
+  const media = createDemoMedia({ storage, shrink, context, transaction });
+
+  const demo: DemoTools = {
+    async stands() {
+      const ctx = context();
+      const stands = db.all('stands').flatMap((stand) => {
+        const venue = stand.active ? db.get('venues', stand.venueId) : undefined;
+        return venue && isPublic(venue) ? [{ code: stand.code, venue, works: tapHours(ctx, venue) && nextTapAt(ctx, venue) === null && !memberOf(ctx, venue.id, ctx.me?.id) }] : [];
+      });
+      // Those that give points right now come first.
+      return stands.sort((a, b) => Number(b.works) - Number(a.works)).map(({ code, venue }) => ({ code, venue: wire(venueRef(venue)) }));
+    },
+    async reset() {
+      db.rebase(seed(now()), {});
+      day = dateOf(now());
+      forgetFiles();
+      writing = writing.then(() => storage.set(STATE_KEY, null));
+      await writing;
+      locale = 'pl';
+      tellListeners();
+    },
+  };
+
+  catchUp();
+  return { mode: 'demo', demo, call, auth, media };
+}

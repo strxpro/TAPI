@@ -1,0 +1,26 @@
+/** Every handler of the demo in one table. A method written twice is a mistake that must not start. */
+import { METHODS, type MethodName } from '../contract';
+import type { Handlers } from './context';
+import { biz } from './methods/biz';
+import { bookings } from './methods/bookings';
+import { city } from './methods/city';
+import { coupons } from './methods/coupons';
+import { friends } from './methods/friends';
+import { plans } from './methods/plans';
+import { reviews } from './methods/reviews';
+import { session } from './methods/session';
+import { tap } from './methods/tap';
+import { venues } from './methods/venues';
+
+function merge(...groups: Handlers[]): Handlers {
+  const all: Handlers = {};
+  for (const group of groups) {
+    for (const method of Object.keys(group)) if (method in all) throw new Error(`demo: ${method} has two handlers`);
+    Object.assign(all, group);
+  }
+  return all;
+}
+
+export const handlers: Handlers = merge(session, city, tap, coupons, bookings, plans, friends, reviews, venues, biz);
+
+export const unwritten = (): MethodName[] => (Object.keys(METHODS) as MethodName[]).filter((method) => !handlers[method]);

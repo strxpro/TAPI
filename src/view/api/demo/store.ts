@@ -12,7 +12,7 @@ import { TABLES } from './schema';
 /** Where the demo lives between starts. `storage` from `feel/bridge` fits. */
 export interface DemoStorage {
   get(key: string): string | null | Promise<string | null>;
-  set(key: string, value: string | null): void | Promise<void>;
+  set(key: string, value: string | null): void | Promise<unknown>;
 }
 
 export type BaseRows = { [T in TableName]?: Tables[T][] };
