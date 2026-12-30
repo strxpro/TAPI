@@ -36,7 +36,7 @@ export const copy = defineCopy({
     seeTrials: 'See trials', until: 'until {date}', lastTap: 'Last scan: {when}', tapsMonth: { one: '{count} scan in 30 days', other: '{count} scans in 30 days' },
   },
   it: {
-    title: 'Attività', rest: 'Il resto', todayWeek: 'oggi, {week} in settimana', standsSent: 'spediti', eventsText: 'Concerti, mercati, passeggiate', spotsText: 'Viste e parchi nei piani del giorno', flagsText: 'Attiva o disattiva parti di TAPI', logText: 'Chi ha fatto cosa',
+    title: 'Business', rest: 'Il resto', todayWeek: 'oggi, {week} in settimana', standsSent: 'spediti', eventsText: 'Concerti, mercati, passeggiate', spotsText: 'Viste e parchi nei piani del giorno', flagsText: 'Attiva o disattiva parti di TAPI', logText: 'Chi ha fatto cosa',
     monthly: 'al mese', goalIs: 'obiettivo {money}', ofGoal: 'obiettivo: {percent}', goalLabel: '{money} ogni mese, obiettivo {goal}. Cambia obiettivo', noGoal: 'Fissa un obiettivo',
     paying: 'pagano', trial: 'in prova', free: 'gratis', shares: 'Locali sulla mappa', shareLabel: '{name}: {count}. Vedi la lista',
     call: 'Chiama', noPhone: 'Il locale non ha dato un numero.', silent: { one: 'Silenzio da {count} giorno', other: 'Silenzio da {count} giorni' }, silentAlways: 'Ancora nessuna scansione',
