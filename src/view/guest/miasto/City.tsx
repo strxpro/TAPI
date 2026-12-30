@@ -164,7 +164,7 @@ export default function City({ active }: ScreenProps<'guest.city'>) {
   const head = {
     left: (
       <button type="button" className="k-textbutton" onClick={() => { setRolling(false); pager.current?.go(0); }} aria-label={`${CITY.name}, ${f.date(new Date(now).toISOString())}`}>
-        {old ? t('offline') : CITY.name}<span className="c-date">{old ?? f.date(new Date(now).toISOString(), 'short')}</span>
+        {old && venues.error?.code !== 'offline' ? t('asOf', { time: old }) : <>{old ? t('offline') : CITY.name}<span className="c-date">{old ?? f.date(new Date(now).toISOString(), 'short')}</span></>}
       </button>
     ),
     right: (
