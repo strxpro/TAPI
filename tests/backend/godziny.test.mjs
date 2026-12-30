@@ -12,7 +12,7 @@ import { hasPostgres, startShim } from './shim.mjs';
 import { APPLY, GUEST_TERMS, PIN, clock, clockedDatabase, contractChecker, dateIn, demoWorld, differences, jump, l10n, liveWorld, plain, setAhead, workDay } from './swiaty.mjs';
 
 const DATABASE = `${process.env.TAPI_DB ?? 'tapi_godziny'}_bar`;
-const START = Date.parse('2027-03-22T09:00:00Z');
+const START = Date.parse('2027-03-15T09:00:00Z');
 const shift = (open, close) => [{ open, close }];
 const WEEK = {
   1: [], 2: shift('16:00', '00:00'), 3: [{ open: '08:00', close: '11:30' }, { open: '16:00', close: '23:45' }], 4: shift('18:00', '02:00'),
@@ -95,6 +95,42 @@ describe('hours: the demo and the database at the same moments', { skip: ready ?
   after(async () => {
     setAhead(0);
     await shim?.close();
+  });
+
+  test('one night at the bar: taps and coupons around midnight, closing time and the first train', async () => {
+    const wrong = [];
+    for (const world of [demo, live]) {
+      const saved = await world.call('Ola', 'biz.offers.save', { venueId: world.venueId, publish: true, offer: {
+        title: l10n('Kawa na drogę'), terms: l10n(''), reward: { type: 'gift' }, cost: 50, stock: null, perGuest: 9, photo: null, validFrom: null, validTo: null,
+        window: { days: [5], from: '22:00', to: '03:00' },
+      } });
+      world.offerId = saved.id;
+    }
+    // In March Warsaw is an hour ahead: the bar closes at 3:00 UTC, which is 4:00 on Saturday morning. A tap counts for an hour more, the offer is Friday's until 3:00.
+    for (const [index, moment] of ['2027-03-19T16:01', '2027-03-19T17:30', '2027-03-19T20:59', '2027-03-19T21:01', '2027-03-19T23:30', '2027-03-20T01:58', '2027-03-20T02:05', '2027-03-20T02:58',
+      '2027-03-20T03:50', '2027-03-20T04:05', '2027-03-20T05:30', '2027-03-20T10:30', '2027-03-20T11:05', '2027-03-20T21:01', '2027-03-21T04:20', '2027-03-21T05:35'].entries()) {
+      await jump(shim, Date.parse(`${moment}:00Z`));
+      const [a, b] = await Promise.all([demo, live].map(async (world) => {
+        const said = {};
+        const ask = async (label, who, method, args) => (said[label] = await world.call(who, method, args).catch(({ code, details }) => ({ refusal: code, details })));
+        await ask('tap', 'Bartek', 'tap.checkIn', { code: world.code });
+        // Somebody who comes in at this very moment.
+        const guest = `G${index}`;
+        await world.call(guest, 'profile.acceptTerms', { version: GUEST_TERMS, name: guest, age16: true, offersConsent: false, locale: 'pl' });
+        await ask('first tap', guest, 'tap.checkIn', { code: world.code });
+        const claim = await ask('claim', 'Bartek', 'coupons.claim', { offerId: world.offerId });
+        // Every second coupon is left to run out, the rest is redeemed.
+        if (claim.id && moment.endsWith('0')) await ask('redeem', 'Ola', 'biz.redeem.confirm', { venueId: world.venueId, claimId: claim.id });
+        await ask('points', 'Bartek', 'points.get');
+        await ask('mine', 'Bartek', 'coupons.mine', {});
+        await ask('today', 'Ola', 'biz.today.get', { venueId: world.venueId });
+        await ask('results', 'Ola', 'biz.results.get', { venueId: world.venueId, from: workDay(-6), to: workDay() });
+        if (process.env.SHOW) console.log(local(clock()), said.tap.refusal ?? `+${said.tap.earned}`, said['first tap'].refusal ?? `+${said['first tap'].earned}`, said.claim.refusal ?? said.claim.status, JSON.stringify(said.claim.details ?? ''), said.redeem?.ok ?? '-', said.points.balance, said.today.date, said.today.taps.today);
+        return said;
+      }));
+      wrong.push(...differences(plain(minutes(a)), plain(minutes(b))).map((what) => `${local(clock())} ${what}`));
+    }
+    assert.deepEqual(wrong.filter((what) => !/"at \S+"/.test(what)).slice(0, 40), []);
   });
 
   test('every moment', async () => {

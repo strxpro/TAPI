@@ -158,16 +158,18 @@ export async function liveWorld(shim, { probing = true, fetch: ask = fetch } = {
       crashes.push(...answers.map(({ state, message, p }) => `${method} ${p.slice(0, 160)}: ${state} ${message}`));
     },
     async phone(name) {
-      if (!phones.has(name)) {
-        const project = { url: shim.url, key: shim.key };
-        const auth = new LiveAuth({ ...project, vault: memoryVault(), notes: memoryNotes() });
-        if (name !== null) {
-          await auth.sendCode(address(name), 'pl');
-          ids[name] = (await auth.verifyCode(address(name), shim.codes.get(address(name)))).personId;
-        }
-        phones.set(name, createLive({ ...project, auth, fetch: ask }));
-      }
+      if (!phones.has(name)) phones.set(name, await this.newPhone(name));
       return phones.get(name);
+    },
+    /** One more phone with the same account on it. */
+    async newPhone(name) {
+      const project = { url: shim.url, key: shim.key };
+      const auth = new LiveAuth({ ...project, vault: memoryVault(), notes: memoryNotes() });
+      if (name !== null) {
+        await auth.sendCode(address(name), 'pl');
+        ids[name] = (await auth.verifyCode(address(name), shim.codes.get(address(name)))).personId;
+      }
+      return createLive({ ...project, auth, fetch: ask });
     },
     async makeAdmin(name) {
       await shim.sql('insert into public.app_admins (user_id) values ($1) on conflict do nothing', [ids[name]]);
