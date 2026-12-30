@@ -6,7 +6,7 @@ import { camera, holdScreen, open, type Permission } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
 import { Button, feel, Hold, Icon, Line, PageHead, Screen, ScanFrame, Segments, Text, Wait, Word } from '../../kit';
-import { router, useStarting } from '../../shell/app';
+import { useBlock, router, useStarting } from '../../shell/app';
 import { useFullScreen } from '../../shell/bar';
 import type { ScreenProps } from '../../shell/routes';
 import { Trouble, useHere, useLostAccess } from '../dzis/venue';
@@ -129,6 +129,11 @@ function Counter({ venueId, code, entryKey, active }: { venueId: Id; code: strin
     setWrong(false);
     setStep({ at: 'ready' });
   };
+  // "Back" closes the answer, or stops the check, before it leaves the counter. While a coupon is being given it only waits.
+  useBlock(entryKey, step.at !== 'ready', () => {
+    if (!confirm.busy) next();
+    return true;
+  });
   const used = today.data?.coupons.used ?? 0;
 
   switch (step.at) {

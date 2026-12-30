@@ -36,6 +36,20 @@ check('B-ODBIERZ-05 przerwane przytrzymanie niczego nie wydaje', { at, before: c
   expect((await ask(h, 'coupons.status', { claimId: h.extra.id })).value.status).toBe('active');
 });
 
+check('B-ODBIERZ-05 wstecz w trakcie sprawdzania i na „TAK” wraca do skanera, kupon zostaje ważny', { at, before: coupon }, async (h) => {
+  await faults(h, { 'biz.redeem.preview': { delayMs: 1200, times: 1 } });
+  await type(h, h.extra.code);
+  await h.emit('back', {});
+  await h.wait(1500);
+  await expect(big(h, 'Odbierz nagrodę')).toBeVisible();
+  await expect(big(h, /^TAK/)).toHaveCount(0);
+  await type(h, h.extra.code);
+  await expect(big(h, /^TAK/)).toBeVisible();
+  await h.emit('back', {});
+  await expect(big(h, 'Odbierz nagrodę')).toBeVisible();
+  expect((await ask(h, 'coupons.status', { claimId: h.extra.id })).value.status).toBe('active');
+});
+
 check('B-ODBIERZ-01 zeskanowany kod gościa', {
   at, before: coupon,
   native: { 'camera.scan': () => ({ status: 'code', text: globalThis.__token }) },

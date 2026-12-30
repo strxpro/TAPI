@@ -48,3 +48,4 @@
 .od-reward > footer { display: flex; justify-content: space-between; gap: 12px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--hair); font-size: var(--t-body); font-weight: 600; font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { .od-code b, .od-word, .od-round { animation: k-in var(--fade) linear both; } .od-round > i { animation: none; opacity: 0; } }
 @media (max-height: 700px) { .od-type:not([data-busy]) > .od-hint { display: none; } }
+@media (max-height: 700px) { .od-scan { gap: 12px; padding-top: 0; } .od-frame { width: min(190px, 27vh); } }

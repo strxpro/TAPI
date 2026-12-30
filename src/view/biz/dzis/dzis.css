@@ -46,5 +46,3 @@
 .dz-quiet { margin-top: 8px; font-size: var(--t-small); color: var(--sub); }
 
 @media (prefers-reduced-motion: reduce) { .dz-code > i { animation: none; opacity: .7; transform: translateY(22px); } }
-/* A long tab ends where the bar begins: letters of the list and letters of the bar never lie on each other. */
-.b-floor::after { content: ''; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: calc(var(--nav) + var(--gap) + max(8px, var(--safe-bottom, 0px))); background: var(--ground); pointer-events: none; }
