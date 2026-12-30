@@ -14,4 +14,4 @@
 .q-options { display: flex; flex-direction: column; gap: 7px; }
 .q-switches { margin-top: 10px; }
 /* The main button waits at the lower edge of the sheet while the choices run under it. */
-.q-apply { position: sticky; bottom: 0; z-index: 2; margin: 8px calc(-1 * var(--edge)) 0; padding: 12px var(--edge) 6px; background: linear-gradient(transparent, var(--paper) 14px); }
+.q-apply { --end: calc(24px + var(--safe-bottom, 0px)); position: sticky; bottom: calc(-1 * var(--end)); z-index: 2; margin: 8px calc(-1 * var(--edge)) calc(-1 * var(--end)); padding: 16px var(--edge) calc(12px + max(8px, var(--safe-bottom, 0px))); background: linear-gradient(transparent, var(--paper) 16px); }

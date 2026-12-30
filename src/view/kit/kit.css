@@ -68,7 +68,7 @@
 .k-head { flex: none; display: flex; align-items: center; gap: 10px; min-height: 52px; margin-bottom: 8px; font-family: var(--font-head); font-size: var(--t-sub); font-weight: 500; letter-spacing: -.02em; line-height: 1.15; }
 .k-screen[data-nav] .k-head { padding-right: var(--avatar-room, 56px); }
 /* A long screen opened from another one: the way back never scrolls away. */
-.k-screen[data-scroll]:not([data-nav]) .k-head { position: sticky; top: var(--safe-top, 0px); z-index: 6; }
+.k-screen[data-scroll]:not([data-nav]) .k-head { position: sticky; top: 0; z-index: 6; }
 .k-screen[data-scroll]:not([data-nav]) .k-head::before { content: ''; position: absolute; z-index: -1; left: calc(-1 * var(--edge)); right: calc(-1 * var(--edge)); top: calc(-1 * var(--safe-top, 0px) - 8px); bottom: -10px; background: linear-gradient(var(--f, var(--paper)) calc(100% - 14px), transparent); pointer-events: none; }
 .k-head-left { flex: 1 1 auto; min-width: 0; text-wrap: balance; }
 .k-head-right { flex: none; max-width: 60%; font-family: var(--font-text); font-size: var(--t-small); letter-spacing: 0; }
@@ -191,7 +191,8 @@
 .k-field[data-look=word] .k-field-box { min-height: 66px; }
 .k-field[data-look=word] .k-field-box > label { height: 66px; font-family: var(--font-head); font-size: var(--t-section); letter-spacing: -.025em; }
 .k-field[data-look=word][data-filled] .k-field-box > label, .k-field[data-look=word] .k-field-box:focus-within > label { transform: translateY(-19px) scale(.48); letter-spacing: 0; }
-.k-field[data-look=word] input { padding: 25px 16px 7px; font-family: var(--font-head); font-size: var(--t-section); font-weight: 500; letter-spacing: -.025em; }
+/* A long name makes its letters smaller instead of running out of the field. */
+.k-field[data-look=word] input { padding: 25px 16px 7px; font-family: var(--font-head); font-size: clamp(16px, calc((min(100vw, 460px) - 2 * var(--edge) - 32px) / var(--letters, 8) * 1.9), var(--t-section)); font-weight: 500; letter-spacing: -.025em; }
 .k-field-note { padding: 0 4px; opacity: 1; color: var(--sub); }
 .k-field-note[role=alert] { color: var(--ink); font-weight: 600; }
 .k-area-grow { display: grid; flex: 1; min-width: 0; padding: 26px 16px 12px; font-size: max(16px, var(--t-body)); font-weight: 500; line-height: 1.4; }
@@ -240,7 +241,7 @@
 .k-choice, .k-choice-one { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 
 /* A chip is drawn 40 px high and answers 44: the clear border belongs to the finger. */
-.k-chips { display: flex; flex-wrap: wrap; gap: 4px 6px; flex: none; min-width: 0; }
+.k-chips { display: flex; flex-wrap: wrap; gap: 4px 6px; flex: none; min-width: 0; margin-inline: -2px; }
 .k-chips > button, .k-chip { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 22px; border: 2px solid transparent; background-clip: padding-box; box-shadow: none; font-size: var(--t-small); font-weight: 600; line-height: 1.2; transition: transform 320ms var(--ease-spring); }
 .k-chips > button::after, .k-chip::after { content: ''; position: absolute; inset: 0; border-radius: 20px; box-shadow: inset 0 0 0 1px var(--hair); pointer-events: none; }
 .k-chips > button[data-tone=active]::after, .k-chip[data-tone=active]::after { box-shadow: none; }
@@ -248,6 +249,7 @@
 .k-chips > button:disabled, .k-chip:disabled { opacity: .45; }
 .k-days, .k-chips[data-line], .k-rail { position: relative; display: flex; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin: 0 calc(-1 * var(--edge)); padding: 0 var(--edge); flex: none; }
 .k-days { gap: 7px; }
+.k-chips[data-line] { margin: 0 calc(-1 * var(--edge)); padding: 0 calc(var(--edge) - 2px); }
 .k-days::-webkit-scrollbar, .k-chips[data-line]::-webkit-scrollbar, .k-rail::-webkit-scrollbar { display: none; }
 .k-block .k-days, .k-block .k-chips[data-line] { margin: 0 -16px; padding: 0 16px; }
 .k-days > button { flex: none; min-width: 54px; min-height: 72px; padding: 8px 6px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--hair); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; transition: transform 320ms var(--ease-spring); }
@@ -302,10 +304,12 @@ button.k-item:active { background: color-mix(in srgb, var(--of) 95%, var(--oi));
 .k-venue-photo > .k-photo, .k-event-photo > .k-photo { position: absolute; inset: 0; min-height: 0; border-radius: inherit; }
 .k-venue-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .k-venue-name { font-family: var(--font-text); font-size: 1.0625rem; font-weight: 500; letter-spacing: -.02em; line-height: 1.2; }
-.k-venue-line { display: flex; flex-wrap: wrap; align-items: center; font-size: .8125rem; line-height: 1.35; color: var(--sub); }
-.k-venue-line > *:not(:last-child)::after { content: '·'; margin: 0 5px; color: var(--sub); }
-.k-venue-line > .k-tag:not(:last-child)::after { content: none; }
-.k-venue-line > .k-tag { margin-right: 7px; }
+.k-venue-line { display: flex; flex-wrap: wrap; align-items: center; margin-left: -13px; clip-path: inset(-2px 0 -2px 13px); font-size: .8125rem; line-height: 1.35; color: var(--sub); }
+/* The dot belongs to the item after it, so a line never ends with one: at the start of a line it is cut off. */
+.k-venue-line > * { position: relative; margin-left: 13px; }
+.k-venue-line > *::before { content: '·'; position: absolute; left: -8.5px; color: var(--sub); font-weight: 500; }
+.k-venue-line > .k-tag + * { margin-left: 8px; }
+.k-venue-line > .k-tag + *::before { content: none; }
 .k-venue-rating { display: inline-flex; align-items: center; gap: 3px; color: var(--ink); font-weight: 600; }
 .k-venue-rating > span { font-weight: 500; color: var(--sub); }
 .k-price { display: inline-flex; align-items: center; gap: 3px; }

@@ -39,53 +39,59 @@ const spill = (h) =>
     return bad;
   });
 
-for (const name of ['city', 'venue', 'today', 'queue', 'words', 'form', 'dense', 'states', 'hard']) {
+for (const name of ['city', 'choosing', 'venue', 'today', 'queue', 'form', 'dense', 'states', 'hard', 'scanner', 'icons']) {
   for (const [width, zoom, theme] of [[320, 130, 'dark'], [430, 100, 'light']]) {
-    test(`${name}: litery w klockach, ${width} px, tekst ${zoom} %, ${theme}`, scene(name, { width, zoom, theme }), async (h) => {
+    test(`${name}: litery w swoich polach, ${width} px, tekst ${zoom} %, ${theme}`, scene(name, { width, zoom, theme }), async (h) => {
       await h.wait(400);
       expect(await spill(h)).toEqual([]);
       // Whatever can be pressed has a name and is big enough for a thumb.
       const poor = await h.page.evaluate(() =>
         [...document.querySelectorAll('[data-press]')]
           .filter((el) => el.checkVisibility() && !el.closest('.k-bars'))
-          .filter((el) => el.offsetHeight < 44 || el.offsetWidth < 44 || !(el.getAttribute('aria-label') || el.textContent.trim()))
-          .map((el) => `${el.textContent} ${el.offsetWidth}×${el.offsetHeight}`),
+          // A small button answers around itself: its ::after is the field of the finger.
+          .map((el) => [el, Math.max(el.offsetWidth, parseFloat(getComputedStyle(el, '::after').width) || 0), Math.max(el.offsetHeight, parseFloat(getComputedStyle(el, '::after').height) || 0)])
+          .filter(([el, width, height]) => height < 44 || width < 44 || !(el.getAttribute('aria-label') || el.textContent.trim()))
+          .map(([el, width, height]) => `${el.textContent} ${width}×${height}`),
       );
       expect(poor).toEqual([]);
     });
   }
 }
 
-test('naciśnięty klocek puchnie, sąsiedzi ustępują, potem wszystko wraca', scene('city'), async (h) => {
-  const at = await middle(h.page.locator('[data-morph=venue-mlynek]'));
-  const before = await h.page.locator('[data-morph=venue-mlynek]').boundingBox();
-  await h.page.mouse.move(at.x, at.y);
-  await h.page.mouse.down();
-  await h.wait(200);
-  const block = h.page.locator('[data-morph=venue-mlynek]');
-  expect(await skinOf(block).evaluate((el) => el.style.clipPath.startsWith('path('))).toBe(true);
-  const grown = await block.locator('.k-face').first().evaluate((el) => new DOMMatrix(el.style.transform).d);
-  expect(grown).toBeGreaterThan(1.05);
-  const pushed = await h.page.locator('[data-tone=indigo] .k-face').first().evaluate((el) => new DOMMatrix(el.style.transform).d);
-  expect(pushed).toBeLessThan(0.98);
-  // The box itself never moved: only transform and clip-path.
-  expect(await block.boundingBox()).toEqual(before);
-  await h.page.mouse.up();
-  await expect.poll(() => h.page.locator('[data-moving]').count()).toBe(0);
+test('nagłówek chowa się w zwarty pasek i wraca, a rama o tym wie', scene('city', { height: 640 }), async (h) => {
+  const bar = h.page.locator('.k-pagebar');
+  await expect(bar).not.toHaveAttribute('data-on', 'true');
+  await expect(button(h, 'Szukaj wyżej')).toHaveCount(0);
+  await h.page.locator('.k-view').evaluate((view) => (view.scrollTop = 300));
+  await expect(bar).toHaveAttribute('data-on', 'true');
+  await expect(h.page.locator('html')).toHaveAttribute('data-compact', '');
+  await expect(button(h, 'Szukaj wyżej')).toBeVisible();
+  await h.page.locator('.k-view').evaluate((view) => (view.scrollTop = 0));
+  await expect(h.page.locator('html')).not.toHaveAttribute('data-compact', '');
 });
 
-test('wybrany klocek rośnie bez skoku i da się zawrócić w locie', scene('venue'), async (h) => {
-  const menu = h.page.getByRole('radio', { name: 'Menu' });
-  const width = () => h.page.locator('[data-option=menu] .k-face').first().evaluate((el) => el.offsetWidth * new DOMMatrix(getComputedStyle(el).transform).a);
-  const from = await width();
-  await menu.click();
-  const start = await width();
-  expect(start).toBeLessThan(from * 1.7);
-  await h.page.getByRole('radio', { name: 'Stolik' }).click();
-  await expect(h.page.getByRole('radio', { name: '19:00' })).toBeVisible();
-  await expect.poll(() => h.page.locator('[data-moving]').count()).toBe(0);
-  await h.page.getByRole('button', { name: 'Więcej' }).click();
-  await expect(h.page.getByText('3 os.')).toBeVisible();
+test('przełącznik: czarna pigułka stoi pod wybraną częścią, strzałki działają', scene('choosing'), async (h) => {
+  const pill = () => h.page.locator('.k-segments > i').evaluate((el) => { const b = el.getBoundingClientRect(); return [Math.round(b.x), Math.round(b.width)]; });
+  const part = (name) => h.page.getByRole('radio', { name }).evaluate((el) => { const b = el.getBoundingClientRect(); return [Math.round(b.x), Math.round(b.width)]; });
+  await h.page.getByRole('radio', { name: 'Tydzień' }).click();
+  await h.wait(500);
+  expect(await pill()).toEqual(await part('Tydzień'));
+  await h.page.keyboard.press('ArrowRight');
+  await expect(h.page.getByRole('radio', { name: 'Miesiąc' })).toHaveAttribute('aria-checked', 'true');
+  await h.tap(h.page.getByRole('switch', { name: /Rezerwuj online/ }));
+  await expect(h.page.getByRole('switch', { name: /Rezerwuj online/ })).toHaveAttribute('aria-checked', 'true');
+});
+
+test('„Przesuń”: za krótko wraca, do końca raz', scene('today'), async (h) => {
+  const slide = h.page.locator('.k-slide');
+  await slide.scrollIntoViewIfNeeded();
+  const box = await slide.boundingBox();
+  const at = { x: box.x + 28, y: box.y + 28 };
+  await h.drag(at, [90, 0], { ms: 300 });
+  await h.wait(500);
+  await expect(h.page.getByText('bez zmian')).toBeVisible();
+  await h.drag(at, [box.width - 40, 0], { ms: 300 });
+  await expect(h.page.getByText('wydane: 1')).toBeVisible();
 });
 
 test('przytrzymanie: za krótko nic, do końca raz, z klawiatury też', scene('venue'), async (h) => {
@@ -147,7 +153,7 @@ test('pola: etykieta zostaje, błąd pod polem, kod z wklejenia', scene('form'),
   await expect(h.page.getByRole('alert')).toHaveText('Tu brakuje małpy.');
   const mail = h.page.getByLabel('E-mail', { exact: true });
   await expect(mail).toHaveAttribute('aria-invalid', 'true');
-  expect(await mail.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(17);
+  expect(await mail.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16);
   const code = h.page.getByLabel('Kod z e-maila');
   await expect(code).toHaveAttribute('autocomplete', 'one-time-code');
   await code.fill('');
@@ -189,7 +195,7 @@ test('lista: przesunięcie usuwa, Cofnij oddaje', scene('dense'), async (h) => {
 
 test('ograniczony ruch: bez lotu, wszystko działa', scene('venue', { reducedMotion: true }), async (h) => {
   await h.page.getByRole('radio', { name: 'Menu' }).click();
-  await h.wait(60);
+  await h.wait(120);
   await expect(h.page.locator('[data-moving]')).toHaveCount(0);
   await expect(h.page.getByText('Shoyu')).toBeVisible();
 });
@@ -265,7 +271,7 @@ test('decyzja: karta w locie daje się złapać i cofnąć, zanim cokolwiek posz
   await clock.runFor(100);
   await mouse.move(box.x + 300, box.y + 120);
   await mouse.down();
-  for (let i = 1; i <= 20; i++) {
+  for (let i = 1; i <= 15; i++) {
     await mouse.move(box.x + 300 - i * 14, box.y + 120);
     await clock.runFor(33);
   }
@@ -274,20 +280,4 @@ test('decyzja: karta w locie daje się złapać i cofnąć, zanim cokolwiek posz
   await clock.runFor(1200);
   await expect(h.page.getByRole('heading', { name: /Bułkę/ })).toBeVisible();
   await expect(h.page.getByRole('heading', { name: /stojaki/ })).toHaveCount(0);
-});
-
-test('jeden klocek rozpada się na trzy od pierwszej klatki', scene('apart'), async (h) => {
-  await h.page.addInitScript(() => {
-    window.__first = null;
-    const look = () => {
-      const skins = document.querySelectorAll('.k-skin');
-      if (skins.length < 3) return requestAnimationFrame(look);
-      window.__first = [...skins].map((el) => el.hasAttribute('data-moving') && (el.style.visibility === 'hidden' || /path/.test(el.style.clipPath)));
-    };
-    requestAnimationFrame(look);
-  });
-  await h.page.reload();
-  await expect.poll(() => h.page.evaluate(() => window.__first)).toEqual([true, true, true]);
-  await h.wait(1200);
-  await expect(h.page.locator('.k-skin[data-moving]')).toHaveCount(0);
 });

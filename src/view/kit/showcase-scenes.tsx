@@ -1,83 +1,92 @@
 import { useRef, useState, type ReactNode } from 'react';
 import type { World } from '../shell/routes';
 import {
-  Area, Bars, BigToggle, Block, Button, Chips, Choice, Count, Days, Decide, Digits, Empty, Field, Hold, Item, Line, List, Messages, Offline, Pair, Person,
-  Photo, Problem, Qr, say, Screen, Stack, Stamp, Stepper, Text, TextButton, Times, Toggle, toneFor, Wait, Word, type DecideHandle, type Tone,
+  Area, Bars, BigToggle, Block, Button, Chip, Chips, Choice, Days, Decide, Digits, Empty, EventCard, EventRow, Eyebrow, Field, Hold, Icon, ICON_NAMES, IconButton, Item, Line, List,
+  Messages, Offline, OptionCard, PageHead, Pair, Person, Photo, Problem, Qr, Rail, say, ScanFrame, Screen, SearchField, SectionHead, Segments, SheetHead, Slide, Stack, Stamp, Stat,
+  Stepper, Steps, SwitchRow, Text, TextButton, Times, Toggle, toneFor, VenueRow, Wait, Word, type DecideHandle, type Tone,
 } from './index';
 
-/** What the shell draws; here only so that the pictures compare. */
-function Bar({ items, middle }: { items: [string, string, string, string]; middle: string }) {
-  return (
-    <div style={{ position: 'absolute', left: 8, right: 8, bottom: 'max(8px, var(--safe-bottom, 0px))', height: 58 }}>
-      <Line height={58}>
-        {items.slice(0, 2).map((item, i) => <Block key={item} tone={i ? 'nav' : 'active'} pad={0} radius={28} onPress={() => {}}><Text kind="note" align="middle" className="k-mid">{item}</Text></Block>)}
-        <div style={{ flex: 'none', width: 90 }} />
-        {items.slice(2).map((item) => <Block key={item} tone="nav" pad={0} radius={28} onPress={() => {}}><Text kind="note" align="middle" className="k-mid">{item}</Text></Block>)}
-      </Line>
-      <div style={{ position: 'absolute', left: '50%', bottom: -10, width: 96, height: 96, marginLeft: -48 }}>
-        <Block tone="action" shape="round" pad={12} height={96} onPress={() => {}}><Word align="middle" valign="middle" maxSize={42}>{middle}</Word></Block>
-      </div>
-    </div>
-  );
-}
-
+/** A tab: the head with its small bar, the search, a rail, rows of places and events. */
 function City() {
-  const [taps, setTaps] = useState(0);
+  const [q, setQ] = useState('');
+  const [kind, setKind] = useState('all');
+  const [saved, setSaved] = useState(false);
   return (
     <>
-      <Screen left="Kraków" right="Szukaj">
-        <Stack>
-          <Block tone="pink" radius={[44, 44, 86, 44]} grow={1.02} morph="venue-mlynek" onPress={() => setTaps(taps + 1)} pad="18px 20px 20px">
-            <Word grow={1}>Młynek</Word>
-            <div style={{ flex: '2 1 0', display: 'flex', alignItems: 'end' }}><Text>Kawa<br />do 20</Text></div>
-            <Photo photo="kawiarnia-2" shape="round" style={{ position: 'absolute', right: 12, bottom: 12, height: '52%', aspectRatio: 1 }} />
-          </Block>
-          <Line>
-            <Stack grow={1.04}>
-              <Block tone="indigo" shape="round" grow={1.86} pad="9% 10%" onPress={() => {}}>
-                <Text kind="small">Winyle</Text>
-                <Word align="middle" valign="middle" height={76} grow={0} style={{ margin: '4px 0' }}>Rowek</Word>
-                <Text kind="small">do 19</Text>
-              </Block>
-              <Block grow={0.92} onPress={() => {}}><Word align="middle" valign="middle">Nie wiem</Word></Block>
-            </Stack>
-            <Block tone="amber" shape="arch" pad={16} onPress={() => {}}>
-              <Word height={64}>Dymka</Word>
-              <Text kind="small">Ramen do 22</Text>
-              <Photo photo="ramen-1" shape="round" style={{ flex: 'none', width: 'calc(100% + 12px)', aspectRatio: 1, margin: 'auto -6px -6px' }} />
-            </Block>
-          </Line>
-          <Line height={9}><Block tone="forest" pad={0} radius={5} /><Block tone="teal" pad={0} radius={5} /></Line>
-          <Block tone="lemon" pad={0} radius={5} height={9} />
-        </Stack>
+      <Screen scroll>
+        <PageHead eyebrow="Czwartek, 18:24 · Kraków" title="Dobry wieczór" small="12 miejsc" tool={<IconButton icon="search" size={36} label="Szukaj wyżej" onPress={() => {}} />} />
+        <Line><SearchField label="Szukaj" placeholder="Szukaj lokalu, kuchni, wydarzenia" clearLabel="Wyczyść" value={q} onChange={setQ} /><IconButton icon="filter" size={48} badge={2} label="Filtry" onPress={() => {}} /></Line>
+        <SectionHead live aside={2}>Dziś w mieście</SectionHead>
+        <Rail label="Dziś w mieście">
+          <EventCard id="a" title="Silent disco, 3 kanały" photo={null} icon="music" tag="Teraz" live time="do 23:00" place="Hala Forum · 45 zł" label="Silent disco" onPress={() => {}} />
+          <EventCard id="b" title="Nowa karta jesienna" photo={null} icon="fork" tag="Dziś" time="18:00" place="Ostra Kuchnia" label="Nowa karta" onPress={() => {}} turn={1} />
+        </Rail>
+        <SectionHead aside="900 m">Blisko ciebie</SectionHead>
+        <div className="k-chips" data-line="">{[['all', 'Wszystko'], ['food', 'Restauracje'], ['cafe', 'Kawiarnie'], ['shop', 'Sklepy i pracownie']].map(([id = '', name]) => <Chip key={id} on={kind === id} onPress={() => setKind(id)}>{name}</Chip>)}</div>
+        <VenueRow id="mlynek" name="Kawiarnia Pod Ogonkiem i Złotym Gęsiem" photo={null} icon="cup" kind="Kawiarnia" price={2} rating={{ average: '4,9', count: '431' }} open={{ text: 'Otwarte do 21:00', now: true }} place="Kazimierz · 400 m" ad="Reklama" label="Kawiarnia Pod Ogonkiem" morph="venue-mlynek" onPress={() => {}} saved={saved} onSave={() => setSaved(!saved)} saveLabel="Zapisz Kawiarnię" />
+        <VenueRow id="knotek" name="Knotek" photo={null} icon="fork" kind="Restauracja" open={{ text: 'Zamknięte do jutra, 08:00', now: false }} place="Podgórze" label="Knotek" onPress={() => {}} turn={1} />
+        <EventRow title="Kwartet smyczkowy na dziedzińcu" date={{ month: 'gru', day: '31', weekday: 'czw' }} tag="Muzyka" time="Jutro, 20:00" place="Brama 7" price="45 zł" label="Kwartet" onPress={() => {}} saved={false} onSave={() => {}} saveLabel="Zapisz Kwartet" />
       </Screen>
-      <Bar items={['Miasto', 'Mapa', 'Ekipa', 'Ja']} middle="Stuknij" />
+      <Messages />
     </>
   );
 }
 
+/** Everything one chooses with. */
+function Choosing() {
+  const [part, setPart] = useState<'day' | 'week' | 'month'>('day');
+  const [sort, setSort] = useState('best');
+  const [on, setOn] = useState(false);
+  const [people, setPeople] = useState(2);
+  return (
+    <Screen scroll left="Wybieranie" onClose={() => {}}>
+      <Steps at={2} of={4} label="Krok 2 z 4" />
+      <SheetHead title="Filtruj i sortuj" action={<TextButton onPress={() => {}}>Wyczyść</TextButton>} />
+      <Eyebrow>Okres</Eyebrow>
+      <Segments label="Okres" value={part} onChange={setPart} options={[{ id: 'day', name: 'Dzień' }, { id: 'week', name: 'Tydzień' }, { id: 'month', name: 'Miesiąc' }]} />
+      <Eyebrow>Sortuj według</Eyebrow>
+      <div role="radiogroup" aria-label="Sortuj" style={{ display: 'grid', gap: 7 }}>
+        <OptionCard id="best" value={sort === 'best'} onPress={() => setSort('best')} sub="Dopasowane do tego, co lubisz">Polecane</OptionCard>
+        <OptionCard id="near" icon="near" value={sort === 'near'} onPress={() => setSort('near')} sub="Od najkrótszego dystansu">Najbliżej</OptionCard>
+      </div>
+      <SwitchRow value={on} onChange={setOn} sub="Stolik bez dzwonienia">Rezerwuj online</SwitchRow>
+      <Block><Stepper size="big" label="Ile osób" value={people} onChange={setPeople} min={1} max={12} /></Block>
+      <Button onPress={() => {}} arrow>Dalej</Button>
+      <Button look="ink" icon="scan" onPress={() => {}}>Skanuj</Button>
+      <Line><Button look="quiet" icon="phone" onPress={() => {}}>Zadzwoń</Button><Button look="soft" icon="route" onPress={() => {}}>Trasa</Button><IconButton icon="share" size={56} label="Wyślij" onPress={() => {}} /></Line>
+      <Button busy onPress={() => {}}>Wysyłam</Button>
+      <Button disabled onPress={() => {}}>Jeszcze nie</Button>
+    </Screen>
+  );
+}
+
+/** Numbers of a venue: tiles, bars, slide to confirm. */
 function Today() {
   const [value, setValue] = useState(48);
-  const [open, setOpen] = useState(true);
+  const [bar, setBar] = useState<string | null>('5');
+  const [done, setDone] = useState(0);
   return (
-    <>
-      <Screen>
-        <Stack>
-          <Block tone="number" grow={1.62} onPress={() => setValue(value + 1)} pad="20px 18px 12px">
-            <Pair><span>Młynek</span><span>stuknięć dziś</span></Pair>
-            <Count value={value} align="middle" valign="middle" />
-          </Block>
-          <Block tone="card" grow={1.02} pad={10}>
-            <div style={{ flex: 1, display: 'flex', padding: '8px 12px 0', gap: 12 }}><Word valign="middle">18:30</Word><Text align="end">Kasia<br />4 osoby</Text></div>
-            <Line height={76}><Block tone="no" radius={34} pad="16px 18px" onPress={() => {}}><Word align="middle" valign="middle">Odmów</Word></Block><Block tone="yes" radius={34} pad="16px 18px" onPress={() => {}}><Word align="middle" valign="middle">Przyjmij</Word></Block></Line>
-          </Block>
-          <Toggle grow={0.4} label="Lokal" value={open} onChange={setOpen} on={['Otwarte', 'Zamknij']} off={['Otwórz', 'Zamknięte dziś']} onTone="open" offTone="open" />
-        </Stack>
-      </Screen>
-      <Bar items={['Dziś', 'Rezerwacje', 'Oferty', 'Lokal']} middle="Odbierz" />
-    </>
+    <Screen scroll>
+      <PageHead eyebrow="Czwartek, 18:24" title="Młynek" />
+      <Line><Stat icon="tap" name="Wizyty" value={value} note="+3 dziś" onPress={() => setValue(value + 1)} /><Stat icon="ticket" name="Kupony" value={7} note={done ? `wydane: ${done}` : 'bez zmian'} /></Line>
+      <Block><Bars label="Wizyty w tym tygodniu" value={bar} onSelect={setBar} height={190} bars={[['pn', 12], ['wt', 18], ['śr', 9], ['cz', 22], ['pt', 41], ['sb', 58], ['nd', 0]].map(([n, v], i) => ({ id: String(i), name: String(n), value: Number(v) }))} /></Block>
+      <Slide label="Odbierz kawę" onDone={() => setDone(done + 1)}>Przesuń, żeby odebrać</Slide>
+    </Screen>
   );
 }
+
+const Scanner = () => (
+  <Screen nav={false} style={{ background: '#101215', color: '#EDECE8' }} scroll><div style={{ margin: 'auto 0' }}><ScanFrame /></div></Screen>
+);
+
+/** Every line drawing of the set. */
+const Icons = () => (
+  <Screen scroll left="Ikony" onClose={() => {}}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
+      {ICON_NAMES.map((name) => <div key={name} style={{ display: 'grid', justifyItems: 'center', gap: 6, padding: '10px 0' }}><span className="k-square"><Icon name={name} /></span><Text kind="small" align="middle">{name}</Text></div>)}
+    </div>
+  </Screen>
+);
 
 function Venue() {
   const [held, setHeld] = useState(0);
@@ -97,18 +106,6 @@ function Venue() {
           <Word>Gyoza</Word>
           <Pair><span>80 pkt</span><span>{held ? 'Twoje' : 'Przytrzymaj'}</span></Pair>
         </Hold>
-      </Stack>
-    </Screen>
-  );
-}
-
-const WORDS = ['A', '7', 'Ja', 'Święto', 'ŚŻĆŹÓ', 'ąęgjy', '1 210', 'Kawiarnia Pod Ogonkiem', 'Restauracja Hotelu Pod Różą i Złotym Gęsiem', 'Konstantynopolitańczykowianeczka'];
-function Words() {
-  return (
-    <Screen scroll>
-      <Stack>
-        {WORDS.map((word, i) => <Block key={word} tone={(['pink', 'amber', 'indigo', 'forest', 'lemon', 'wine', 'teal', 'sky', 'lime'] as const)[i % 9] ?? 'pink'} height={i > 6 ? 118 : 96} pad={12}><Word valign={i % 2 ? 'middle' : 'bottom'}>{word}</Word></Block>)}
-        <Line height={64}><Button onPress={() => {}} grow={1}>Zapisz</Button><Button busy onPress={() => {}} grow={1} tone="block">Wysyłam</Button></Line>
       </Stack>
     </Screen>
   );
@@ -146,7 +143,6 @@ function Queue() {
           </Decide>
         ) : <Empty title="Pusto" next={{ name: 'Od nowa', onPress: () => setAt(0) }}>Wszystko zrobione.</Empty>}
       </Screen>
-      <Bar items={['Kolejka', 'Lokale', 'Ludzie', 'Biznes']} middle="Wyślij" />
     </>
   );
 }
@@ -241,25 +237,15 @@ function Hard() {
   );
 }
 
-/** One block that comes apart into three on its first frame. */
-function Apart() {
-  return (
-    <Screen>
-      <Stack>
-        {['Zmyślone', 'Obraża', 'Prywatność'].map((word, i) => <Block key={word} tone="yes" born={i ? 0.02 : 3}><Word>{word}</Word></Block>)}
-      </Stack>
-    </Screen>
-  );
-}
-
 export const SCENES: Record<string, { world: World; View: () => ReactNode }> = {
   city: { world: 'guest', View: City },
   venue: { world: 'guest', View: Venue },
   form: { world: 'guest', View: Form },
   states: { world: 'guest', View: States },
-  apart: { world: 'admin', View: Apart },
   hard: { world: 'guest', View: Hard },
-  words: { world: 'guest', View: Words },
+  choosing: { world: 'guest', View: Choosing },
+  scanner: { world: 'biz', View: Scanner },
+  icons: { world: 'guest', View: Icons },
   today: { world: 'biz', View: Today },
   dense: { world: 'biz', View: Dense },
   queue: { world: 'admin', View: () => <><Queue /><Messages /></> },

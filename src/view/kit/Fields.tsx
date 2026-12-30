@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
+import { type CSSProperties, useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
 import { feel } from '../feel/feel';
 import { calm } from '../motion/spring';
 import { useT } from '../i18n/core';
@@ -43,7 +43,7 @@ export function Field({ label, value, onChange, error, hint, tone = 'card', end,
   const field = id ?? own;
   const note = error ?? hint;
   return (
-    <div ref={box} className="k-field" data-look={look} data-filled={value !== '' || undefined} data-wrong={Boolean(error) || undefined}>
+    <div ref={box} className="k-field" data-look={look} {...(look === 'word' && { style: { '--letters': Math.max(8, value.length) } as CSSProperties })} data-filled={value !== '' || undefined} data-wrong={Boolean(error) || undefined}>
       <div className="k-field-box" data-tone={tone}>
         <label htmlFor={field}>{label}</label>
         <input {...input} ref={ref} id={field} value={value} onChange={(event) => onChange(event.target.value)} aria-invalid={Boolean(error) || undefined} aria-describedby={note ? `${field}-note` : undefined} />

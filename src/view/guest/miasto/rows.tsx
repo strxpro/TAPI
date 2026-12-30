@@ -3,7 +3,7 @@ import type { EventCard as EventData, StoryRing, VenueCard } from '../../api/con
 import { useMutation } from '../../api';
 import { EventCard, EventRow, feel, KIND_ICON, say, VenueRow, type IconName, type Press } from '../../kit';
 import { useFormat, useLocale, useT, type Format } from '../../i18n/core';
-import { glossary } from '../../i18n/glossary';
+import { glossary, type Glossary } from '../../i18n/glossary';
 import { router } from '../../shell/app';
 import { copy } from './copy';
 import { openEvent, rememberVenues } from './known';
@@ -69,6 +69,9 @@ export const EVENT_ICON: Record<EventData['kind'], IconName> = {
   music: 'music', party: 'sparks', food: 'fork', art: 'image', market: 'shop', film: 'film', workshop: 'edit', other: 'calendar',
 };
 
+/** "Inne" says nothing: then it is simply an event. */
+export const eventKind = (w: Glossary, event: Pick<EventData, 'kind'>): string => (event.kind === 'other' ? w.terms.event : w.eventKinds[event.kind]);
+
 const DAY_MS = 86_400_000;
 /** When it is, in one line: "Dziś, 18:00", "Teraz, do 21:00"; an exhibition ends on a day, not at an hour. */
 export function eventWhen(f: Format, event: Pick<EventData, 'startsAt' | 'endsAt'>, now: number, words: { now: string; till(time: string): string }): { day: string; time: string } {
@@ -96,7 +99,7 @@ export function EventLine({ event, now, turn, onOpen }: { event: EventData; now:
   const away = event.distanceM === null ? null : f.distance(event.distanceM);
   return (
     <EventRow
-      title={title} date={dateTile(f, event.startsAt)} tag={event.cancelled ? t('cancelled') : w.eventKinds[event.kind]} time={`${day}, ${time}`}
+      title={title} date={dateTile(f, event.startsAt)} tag={event.cancelled ? t('cancelled') : eventKind(w, event)} time={`${day}, ${time}`}
       place={away ? `${place} · ${away}` : place} price={price} quiet={event.cancelled} morph={`event-${event.id}`} turn={turn}
       label={[title, `${day} ${time}`, place, price, event.cancelled ? t('cancelled') : null].filter(Boolean).join(', ')} onPress={onOpen ?? openEvent(event)}
       saved={event.saved} onSave={save.toggle} saveLabel={t(event.saved ? 'unsaveNamed' : 'saveNamed', { name: title })}

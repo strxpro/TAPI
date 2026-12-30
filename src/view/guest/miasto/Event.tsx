@@ -11,7 +11,7 @@ import { copy } from './copy';
 import { knownEvent } from './known';
 import { useMinute } from './hours';
 import { useNear } from './near';
-import { dateTile, eventPrice, EVENT_ICON, eventWhen, isOn, useSave } from './rows';
+import { dateTile, eventKind, eventPrice, eventWhen, isOn, useSave } from './rows';
 import { dropReminder, remindAt, setReminder, useReminders } from './remind';
 import './miasto.css';
 
@@ -90,7 +90,7 @@ function Sheet({ event, entryKey, active, close }: { event: EventCard & Partial<
   const lead = () => void phone.maps(event.place.lat, event.place.lng).catch(() => say(t('wayFailed')));
   return (
     <Screen
-      scroll scrollRef={list} left={<span className="k-eyebrow">{words.eventKinds[event.kind]}</span>} onClose={close}
+      scroll scrollRef={list} left={<span className="k-eyebrow">{eventKind(words, event)}</span>} onClose={close}
       {...(ticket && !gone && { footer: <Button icon="ticket" onPress={() => void phone.url(ticket).catch(() => say(t('ticketFailed')))}>{price && event.priceGrosze ? `${t('ticket')}, ${price}` : t('ticket')}</Button> })}
     >
       {photo ? (
@@ -115,7 +115,7 @@ function Sheet({ event, entryKey, active, close }: { event: EventCard & Partial<
           icon={event.venue ? 'pin' : 'map'} sub={away ? `${event.place.address} · ${away}` : event.place.address} label={`${place}, ${event.place.address}`}
           {...(event.venue && { morph: `venue-${event.venue.id}`, onPress: (press) => event.venue && router.push('guest.venue', { venueId: event.venue.id }, press) })}
         >{place}</Item>
-        {price ? <Item icon={EVENT_ICON[event.kind]} sub={t('price')}>{price}</Item> : null}
+        {price ? <Item icon="ticket" sub={t('price')}>{price}</Item> : null}
       </List>
       {about ? <><SectionHead>{t('about')}</SectionHead><Text read>{about}</Text></> : null}
       <div className="e-foot"><TextButton onPress={() => sheets.open('report', { target: 'event', targetId: event.id })}>{words.buttons.report}</TextButton></div>
