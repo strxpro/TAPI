@@ -1,0 +1,81 @@
+@font-face {
+  font-family: Anybody;
+  src: url('./fonts/anybody-latin.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 50% 150%;
+  font-display: block;
+  unicode-range: U+0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+2044, U+2122, U+2212, U+2215;
+}
+@font-face {
+  font-family: Anybody;
+  src: url('./fonts/anybody-latin-ext.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 50% 150%;
+  font-display: block;
+  unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B, U+20AC;
+}
+
+:root {
+  --gap: 6px;
+  --edge: 6px;
+  --r-big: 44px;
+  --r-mid: 40px;
+  --r-button: 32px;
+  --r-small: 18px;
+  /* What the bottom bar takes, with the ball that stands above it. */
+  --nav: 58px;
+  --nav-room: calc(94px + max(8px, var(--safe-bottom, 0px)));
+
+  /* rem, so the text size chosen on the phone counts */
+  --t-row: 1.6875rem;
+  --t-sub: 1.5625rem;
+  --t-body: 1.25rem;
+  --t-small: 1.125rem;
+  --t-nav: 1.03125rem;
+
+  --fade: 180ms;
+  --press: 120ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@media (max-width: 379px) {
+  :root {
+    --t-row: 1.5rem;
+    --t-sub: 1.375rem;
+    --t-nav: 0.90625rem;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; }
+html {
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+  background: var(--ground);
+}
+body {
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: Anybody, system-ui, sans-serif;
+  font-size: var(--t-small);
+  font-weight: 650;
+  font-stretch: 88%;
+  line-height: 1.2;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+#root { height: 100%; }
+button, input, textarea { font: inherit; color: inherit; background: none; border: 0; padding: 0; border-radius: 0; }
+button { text-align: inherit; touch-action: manipulation; cursor: pointer; }
+input, textarea { -webkit-user-select: text; user-select: text; outline: 0; }
+a { color: inherit; }
+img { display: block; -webkit-user-drag: none; }
+
+[data-tone] { background-color: var(--f); color: var(--i); }
+/* Tones inside a block lean on the pair of the block around them (--of, --oi, set by .k-face). */
+[data-tone=tint] { --f: color-mix(in srgb, var(--of, var(--ground)) 85%, var(--oi, var(--ink))); --i: var(--oi, var(--ink)); }
+[data-tone=deep] { --f: color-mix(in srgb, var(--of, var(--ground)) 73%, var(--oi, var(--ink))); --i: var(--oi, var(--ink)); }
+[data-tone=flip] { --f: var(--oi, var(--ink)); --i: var(--of, var(--ground)); }

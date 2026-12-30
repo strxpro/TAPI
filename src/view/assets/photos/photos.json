@@ -2,8 +2,8 @@
   {
     "id": "kawiarnia-1",
     "file": "kawiarnia-1.webp",
-    "w": 864,
-    "h": 1080,
+    "w": 720,
+    "h": 900,
     "subject_pl": "Bar kawiarni speciality w porannym słońcu",
     "dominant": "#080808",
     "focal": {
@@ -15,8 +15,8 @@
   {
     "id": "kawiarnia-2",
     "file": "kawiarnia-2.webp",
-    "w": 864,
-    "h": 1080,
+    "w": 720,
+    "h": 900,
     "subject_pl": "Barista nalewa mleko do cappuccino",
     "dominant": "#080808",
     "focal": {
@@ -28,8 +28,8 @@
   {
     "id": "piekarnia-1",
     "file": "piekarnia-1.webp",
-    "w": 864,
-    "h": 1080,
+    "w": 720,
+    "h": 900,
     "subject_pl": "Croissanty i słone wypieki w ladzie",
     "dominant": "#382818",
     "focal": {
@@ -41,8 +41,8 @@
   {
     "id": "piekarnia-2",
     "file": "piekarnia-2.webp",
-    "w": 864,
-    "h": 1080,
+    "w": 720,
+    "h": 900,
     "subject_pl": "Śniadanie: tosty z jajkiem i kawa na drewnianym stole",
     "dominant": "#182828",
     "focal": {
@@ -54,8 +54,8 @@
   {
     "id": "wieczor-1",
     "file": "wieczor-1.webp",
-    "w": 864,
-    "h": 1080,
+    "w": 720,
+    "h": 900,
     "subject_pl": "Długi stół nakryty przy świecach",
     "dominant": "#080808",
     "focal": {
@@ -67,8 +67,8 @@
   {
     "id": "wieczor-2",
     "file": "wieczor-2.webp",
-    "w": 864,
-    "h": 1080,
+    "w": 720,
+    "h": 900,
     "subject_pl": "Świeca na drewnianym stole",
     "dominant": "#d8d8d8",
     "focal": {
@@ -80,8 +80,8 @@
   {
     "id": "ramen-1",
     "file": "ramen-1.webp",
-    "w": 864,
-    "h": 1080,
+    "w": 720,
+    "h": 900,
     "subject_pl": "Miska ramenu z jajkiem i szczypiorkiem",
     "dominant": "#985828",
     "focal": {
@@ -93,8 +93,8 @@
   {
     "id": "ramen-2",
     "file": "ramen-2.webp",
-    "w": 864,
-    "h": 1080,
+    "w": 720,
+    "h": 900,
     "subject_pl": "Ramen i dodatki na drewnianym stole",
     "dominant": "#382818",
     "focal": {
@@ -106,8 +106,8 @@
   {
     "id": "pizza-1",
     "file": "pizza-1.webp",
-    "w": 864,
-    "h": 1080,
+    "w": 720,
+    "h": 900,
     "subject_pl": "Pizza neapolitańska wyjęta z pieca",
     "dominant": "#080808",
     "focal": {
@@ -119,8 +119,8 @@
   {
     "id": "pizza-2",
     "file": "pizza-2.webp",
-    "w": 864,
-    "h": 1080,
+    "w": 720,
+    "h": 900,
     "subject_pl": "Pizza przy ogniu w piecu opalanym drewnem",
     "dominant": "#080808",
     "focal": {
@@ -132,8 +132,8 @@
   {
     "id": "lody-1",
     "file": "lody-1.webp",
-    "w": 864,
-    "h": 1080,
+    "w": 720,
+    "h": 900,
     "subject_pl": "Kolorowe lody w wafelku",
     "dominant": "#b8b8a8",
     "focal": {
@@ -145,8 +145,8 @@
   {
     "id": "lody-2",
     "file": "lody-2.webp",
-    "w": 864,
-    "h": 1080,
+    "w": 720,
+    "h": 900,
     "subject_pl": "Gałka lodów w rożku na tle bruku",
     "dominant": "#887858",
     "focal": {
@@ -158,8 +158,8 @@
   {
     "id": "winyle-1",
     "file": "winyle-1.webp",
-    "w": 864,
-    "h": 1080,
+    "w": 720,
+    "h": 900,
     "subject_pl": "Ściana z płytami, gramofonami i kolumnami",
     "dominant": "#281818",
     "focal": {
@@ -171,8 +171,8 @@
   {
     "id": "winyle-2",
     "file": "winyle-2.webp",
-    "w": 864,
-    "h": 1080,
+    "w": 720,
+    "h": 900,
     "subject_pl": "Płyta na gramofonie, zbliżenie",
     "dominant": "#080808",
     "focal": {
@@ -184,8 +184,8 @@
   {
     "id": "ksiazki-1",
     "file": "ksiazki-1.webp",
-    "w": 864,
-    "h": 1080,
+    "w": 720,
+    "h": 900,
     "subject_pl": "Skórzana kanapa i regały w księgarni",
     "dominant": "#481808",
     "focal": {
@@ -197,8 +197,8 @@
   {
     "id": "ksiazki-2",
     "file": "ksiazki-2.webp",
-    "w": 864,
-    "h": 1080,
+    "w": 720,
+    "h": 900,
     "subject_pl": "Kawa na stoliku pod ścianą książek",
     "dominant": "#382818",
     "focal": {
@@ -210,8 +210,8 @@
   {
     "id": "burger-1",
     "file": "burger-1.webp",
-    "w": 864,
-    "h": 1080,
+    "w": 720,
+    "h": 900,
     "subject_pl": "Cheeseburger na desce, w tle ciepłe światła",
     "dominant": "#383838",
     "focal": {
@@ -223,8 +223,8 @@
   {
     "id": "burger-2",
     "file": "burger-2.webp",
-    "w": 864,
-    "h": 1080,
+    "w": 720,
+    "h": 900,
     "subject_pl": "Burger na papierze i drewnianej desce",
     "dominant": "#886848",
     "focal": {
@@ -236,8 +236,8 @@
   {
     "id": "ogrod-1",
     "file": "ogrod-1.webp",
-    "w": 864,
-    "h": 1080,
+    "w": 720,
+    "h": 900,
     "subject_pl": "Podwórko z bluszczem, leżakami i lampkami",
     "dominant": "#281808",
     "focal": {
@@ -249,8 +249,8 @@
   {
     "id": "ogrod-2",
     "file": "ogrod-2.webp",
-    "w": 864,
-    "h": 1080,
+    "w": 720,
+    "h": 900,
     "subject_pl": "Stoliki w ogrodzie pod girlandą światełek",
     "dominant": "#181808",
     "focal": {
@@ -262,8 +262,8 @@
   {
     "id": "scena-1",
     "file": "scena-1.webp",
-    "w": 864,
-    "h": 1080,
+    "w": 720,
+    "h": 900,
     "subject_pl": "Mała scena z instrumentami przed koncertem",
     "dominant": "#080808",
     "focal": {
@@ -275,8 +275,8 @@
   {
     "id": "scena-2",
     "file": "scena-2.webp",
-    "w": 864,
-    "h": 1080,
+    "w": 720,
+    "h": 900,
     "subject_pl": "Zespół jazzowy na małej scenie",
     "dominant": "#180808",
     "focal": {
@@ -288,8 +288,8 @@
   {
     "id": "ceramika-1",
     "file": "ceramika-1.webp",
-    "w": 864,
-    "h": 1080,
+    "w": 720,
+    "h": 900,
     "subject_pl": "Pracownia ceramiczna z długim stołem",
     "dominant": "#481808",
     "focal": {
@@ -301,8 +301,8 @@
   {
     "id": "ceramika-2",
     "file": "ceramika-2.webp",
-    "w": 864,
-    "h": 1080,
+    "w": 720,
+    "h": 900,
     "subject_pl": "Regały z surową ceramiką",
     "dominant": "#482818",
     "focal": {
@@ -314,8 +314,8 @@
   {
     "id": "wydarzenie-koncert",
     "file": "wydarzenie-koncert.webp",
-    "w": 864,
-    "h": 1080,
+    "w": 720,
+    "h": 900,
     "subject_pl": "Publiczność i pomarańczowe światła sceny",
     "dominant": "#181808",
     "focal": {
@@ -327,8 +327,8 @@
   {
     "id": "wydarzenie-targ",
     "file": "wydarzenie-targ.webp",
-    "w": 864,
-    "h": 1080,
+    "w": 720,
+    "h": 900,
     "subject_pl": "Warzywa na straganie w ciepłym świetle",
     "dominant": "#180808",
     "focal": {
@@ -340,8 +340,8 @@
   {
     "id": "wydarzenie-film",
     "file": "wydarzenie-film.webp",
-    "w": 864,
-    "h": 1080,
+    "w": 720,
+    "h": 900,
     "subject_pl": "Czerwone fotele i ekran w sali kinowej",
     "dominant": "#080808",
     "focal": {
@@ -353,8 +353,8 @@
   {
     "id": "wydarzenie-warsztat",
     "file": "wydarzenie-warsztat.webp",
-    "w": 864,
-    "h": 1080,
+    "w": 720,
+    "h": 900,
     "subject_pl": "Dłonie toczące naczynie na kole garncarskim",
     "dominant": "#b8b8b8",
     "focal": {
@@ -366,8 +366,8 @@
   {
     "id": "miasto-panorama",
     "file": "miasto-panorama.webp",
-    "w": 864,
-    "h": 1080,
+    "w": 720,
+    "h": 900,
     "subject_pl": "Kraków o zachodzie słońca, wieża kościoła nad dachami",
     "dominant": "#f8d898",
     "focal": {
@@ -379,8 +379,8 @@
   {
     "id": "miasto-wisla",
     "file": "miasto-wisla.webp",
-    "w": 864,
-    "h": 1080,
+    "w": 720,
+    "h": 900,
     "subject_pl": "Wieczór nad Wisłą w Krakowie",
     "dominant": "#181818",
     "focal": {
@@ -392,8 +392,8 @@
   {
     "id": "miasto-mariacki",
     "file": "miasto-mariacki.webp",
-    "w": 864,
-    "h": 1080,
+    "w": 720,
+    "h": 900,
     "subject_pl": "Kościół Mariacki na Rynku Głównym w Krakowie",
     "dominant": "#488898",
     "focal": {
@@ -405,8 +405,8 @@
   {
     "id": "miasto-wawel",
     "file": "miasto-wawel.webp",
-    "w": 864,
-    "h": 1080,
+    "w": 720,
+    "h": 900,
     "subject_pl": "Katedra na Wawelu",
     "dominant": "#486888",
     "focal": {
@@ -418,8 +418,8 @@
   {
     "id": "oferta-lemoniada",
     "file": "oferta-lemoniada.webp",
-    "w": 864,
-    "h": 1080,
+    "w": 720,
+    "h": 900,
     "subject_pl": "Lemoniada z cytryną i miętą",
     "dominant": "#f8e8d8",
     "focal": {
@@ -431,8 +431,8 @@
   {
     "id": "oferta-ciasto",
     "file": "oferta-ciasto.webp",
-    "w": 864,
-    "h": 1080,
+    "w": 720,
+    "h": 900,
     "subject_pl": "Kawałek ciasta na talerzyku, brzoskwiniowe tło",
     "dominant": "#c88848",
     "focal": {

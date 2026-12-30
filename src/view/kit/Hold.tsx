@@ -1,0 +1,198 @@
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { feel } from '../feel/feel';
+import { useT } from '../i18n/core';
+import { calm, HOLD_MS, lerp, onDraw, onTick, Spring, SPRINGS } from '../motion/spring';
+import type { Tone } from '../theme/tokens';
+import { Block, type BlockHandle } from './Block';
+import { Button } from './Button';
+import { copy } from './copy';
+import { Line } from './Stack';
+
+export interface HoldProps {
+  /** What lies on the block. Drawn twice: the second time in turned colours, uncovered as it fills. */
+  children: ReactNode;
+  /** Called once, when it is full. */
+  onDone(): void;
+  /** What will happen, for a screen reader: "Odbierz Gyoza za 80 punktów". */
+  label: string;
+  tone?: Tone;
+  grow?: number;
+  height?: number;
+  radius?: number;
+  pad?: number | string;
+  disabled?: boolean;
+  /** After `onDone`: stays full until the screen moves on. */
+  busy?: boolean;
+  morph?: string;
+}
+
+/** Hold to confirm: for what cannot be taken back. 1150 ms, because it shows time. */
+export function Hold({ children, onDone, label, tone = 'flip', grow = 1, height, radius, pad = 20, disabled = false, busy = false, morph }: HoldProps) {
+  const t = useT(copy);
+  const block = useRef<BlockHandle>(null);
+  const fill = useRef<HTMLDivElement>(null);
+  const [asking, setAsking] = useState(false);
+  const [hint, setHint] = useState('');
+  const [part] = useState(() => new Spring(0, SPRINGS.hold));
+  const run = useRef({ on: false, x: 0, y: 0, far: 1, since: 0, lastTap: 0, full: false });
+  const done = useRef(onDone);
+  done.current = onDone;
+
+  useEffect(() => {
+    const off = onDraw(() => {
+      const el = fill.current;
+      if (!el) return;
+      const { x, y, far } = run.current;
+      const v = part.p;
+      el.style.visibility = v > 0.004 ? '' : 'hidden';
+      if (v > 0.004) el.style.clipPath = `circle(${(far * v).toFixed(1)}px at ${x}px ${y}px)`;
+    });
+    return () => {
+      off();
+      run.current.on = false;
+      part.stop();
+    };
+  }, [part]);
+  // Done and no longer busy: it can be held again.
+  useEffect(() => {
+    if (busy || !run.current.full) return;
+    run.current.full = false;
+    part.tune(SPRINGS.hold).to(0);
+  }, [busy, part]);
+
+  const start = (x: number, y: number) => {
+    const r = run.current;
+    const handle = block.current;
+    if (r.on || r.full || disabled || busy || !handle) return;
+    const rect = handle.rect();
+    r.x = x - rect.x;
+    r.y = y - rect.y;
+    r.far = Math.hypot(Math.max(r.x, rect.width - r.x), Math.max(r.y, rect.height - r.y));
+    r.on = true;
+    r.since = performance.now();
+    let time = part.p * HOLD_MS;
+    let next = 0;
+    part.set(part.p);
+    feel('ugiecie');
+    handle.hit(-60);
+    onTick((dt) => {
+      if (!r.on) return false;
+      time += dt * 1000;
+      const v = Math.min(1, time / HOLD_MS);
+      part.set(v);
+      if (!calm()) handle.scale(1 + v * 0.5);
+      if (v < 1) {
+        if (time > next) {
+          feel('narasta', 0.6 + v * 2.6);
+          next = time + lerp(150, 34, v);
+          handle.hit(14 + v * 60);
+        }
+        return true;
+      }
+      r.on = false;
+      r.full = true;
+      feel('pekniecie');
+      handle.scale(1, { k: 420, c: 15 });
+      done.current();
+      return false;
+    });
+  };
+  const stop = () => {
+    const r = run.current;
+    if (!r.on) return;
+    r.on = false;
+    part.tune(SPRINGS.hold).to(0);
+    block.current?.scale(1, { k: 420, c: 15 });
+    feel('opor');
+  };
+
+  const onPointerDown = (event: PointerEvent<HTMLElement>) => {
+    if (event.button) return;
+    const { pointerId, clientX, clientY } = event;
+    start(clientX, clientY);
+    const move = (e: globalThis.PointerEvent) => {
+      if (e.pointerId === pointerId && Math.hypot(e.clientX - clientX, e.clientY - clientY) > 24) end();
+    };
+    const up = (e: globalThis.PointerEvent) => {
+      if (e.pointerId === pointerId) end();
+    };
+    const end = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      stop();
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+  };
+  /** Not held but tapped. A screen reader can only tap, so the second tap asks in plain words. */
+  const tapped = (detail: number) => {
+    const r = run.current;
+    if (disabled || busy || r.full) return;
+    const now = performance.now();
+    if (detail !== 0 && now - r.since > 400) return;
+    if (detail === 0 || now - r.lastTap < 4000) return setAsking(true);
+    r.lastTap = now;
+    setHint(t('holdLonger'));
+  };
+  const keys = (event: KeyboardEvent) => {
+    if (event.key !== ' ' && event.key !== 'Enter') return;
+    event.preventDefault();
+    if (event.type === 'keyup') return stop();
+    if (event.repeat || !block.current) return;
+    const { x, y, width, height: h } = block.current.rect();
+    start(x + width / 2, y + h / 2);
+  };
+
+  if (asking) {
+    return (
+      <div className="k-ask" role="group" aria-label={label} style={{ '--grow': grow, ...(height !== undefined && { flex: 'none', height }) } as CSSProperties}>
+        <p className="k-text k-small" role="alert">{label}?</p>
+        <Line height={64}>
+          <Button grow={1} tone="no" onPress={() => setAsking(false)}>{t('no')}</Button>
+          <Button
+            grow={1}
+            tone="yes"
+            onPress={() => {
+              setAsking(false);
+              feel('zgoda');
+              done.current();
+            }}
+          >
+            {t('yes')}
+          </Button>
+        </Line>
+      </div>
+    );
+  }
+  return (
+    <Block
+      ref={block}
+      tone={tone}
+      grow={grow}
+      pad={0}
+      className="k-hold"
+      {...(height !== undefined && { height })}
+      {...(radius !== undefined && { radius })}
+      {...(morph && { morph })}
+    >
+      <button
+        type="button"
+        className="k-hold-hand"
+        aria-label={`${label}. ${hint || t('holdLonger')}`}
+        disabled={disabled}
+        data-press=""
+        onPointerDown={onPointerDown}
+        onKeyDown={keys}
+        onKeyUp={keys}
+        onBlur={stop}
+        onClick={(event) => tapped(event.detail)}
+        onContextMenu={(event) => event.preventDefault()}
+      />
+      <div className="k-hold-face" style={{ padding: pad }}>{children}</div>
+      <div ref={fill} className="k-hold-face k-hold-fill" data-tone="flip" aria-hidden="true" style={{ padding: pad, visibility: 'hidden' }}>{children}</div>
+      <span className="k-sr" role="status">{hint}</span>
+    </Block>
+  );
+}
