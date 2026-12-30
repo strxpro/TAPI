@@ -25,6 +25,7 @@ create index queue_items_ref on public.queue_items (ref_id);
  */
 create function private.queue_add(kind text, target_id text, v text default null, who uuid default null, payload jsonb default null, summary text default null)
 returns uuid language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
 declare
   hours integer := private.cfg_int('queue_due_hours', queue_add.kind);
   item uuid;
@@ -254,6 +255,8 @@ begin
   delete from public.once_keys o where o.at < now() - make_interval(hours => private.cfg_int('limits', 'onceHours'));
   -- Najdłuższe okno licznika to tydzień (zdania do planu z funkcji brzegowej).
   delete from public.rate_counters r where r.since < now() - interval '8 days';
+  -- Po czasie na „Cofnij” kopia sprzed decyzji jest już tylko zbędnymi danymi osobowymi.
+  update public.queue_items q set before = null where q.before is not null and q.undo_until <= now();
   delete from public.push_outbox o where o.state in ('done', 'dead') and o.created_at < now() - interval '7 days';
 end $$;
 
@@ -1879,3 +1882,125 @@ begin
     'nextCursor', case when cardinality(rows) > n then private.cur((rows[n]).at, (rows[n]).id::text) end);
 end $$;
 select private.expose('admin.audit.list', 'user');
+
+/* ═══════════════════════════════════════ dla funkcji brzegowych (service_role) ═══ */
+
+/** Zabiera z kolejki paczkę dzwonków i rezerwuje ją na 5 minut. Opis kształtu: supabase/functions/README.md. */
+create or replace function public.edge_push_take(p jsonb default '{}') returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  most integer := least(1000, greatest(1, coalesce((p ->> 'limit')::integer, 500)));
+  ids uuid[];
+  quiet jsonb := jsonb_build_object('from', private.cfg_text('limits', 'quietFrom'), 'to', private.cfg_text('limits', 'quietTo'));
+begin
+  ids := array(select o.id from public.push_outbox o
+    where o.not_before <= now() and (o.state = 'waiting' or (o.state = 'taken' and o.taken_at < now() - interval '5 minutes'))
+    order by o.not_before, o.id limit most for update skip locked);
+  update public.push_outbox o set state = 'taken', taken_at = now(), attempts = o.attempts + 1 where o.id = any (ids);
+  -- Między zapisem a wysyłką ktoś mógł zostać zablokowany albo wyłączyć ten temat.
+  update public.push_outbox o set state = 'done', error = 'off'
+    from public.notifications n join public.profiles u on u.id = n.user_id
+   where o.id = any (ids) and n.id = o.notification_id and (u.blocked_at is not null
+      or not case private.cfg_text('notifications', n.kind, 'topic') when 'bookings' then u.notify_bookings when 'points' then u.notify_points when 'social' then u.notify_social
+        when 'biz.bookings' then coalesce((select m.notify_bookings from public.venue_members m where m.venue_id = n.venue_id and m.user_id = u.id), false)
+        when 'biz.reviews' then coalesce((select m.notify_reviews from public.venue_members m where m.venue_id = n.venue_id and m.user_id = u.id), false)
+        when 'biz.weeklyReport' then coalesce((select m.notify_weekly from public.venue_members m where m.venue_id = n.venue_id and m.user_id = u.id), false)
+        else true end);
+  return jsonb_build_object('messages', (select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'notificationId', n.id, 'token', o.token,
+      'topic', private.cfg_text('notifications', n.kind, 'topic'), 'title', n.title, 'body', n.body, 'link', n.link,
+      'badge', (select count(*) from public.notifications x where x.user_id = n.user_id and x.read_at is null and x.visible_at <= now()),
+      'consent', u.offers_consent, 'quiet', quiet, 'expiresAt', private.iso(n.expires_at), 'attempt', o.attempts) order by o.not_before, o.id), '[]')
+    from public.push_outbox o join public.notifications n on n.id = o.notification_id join public.profiles u on u.id = n.user_id
+   where o.id = any (ids) and o.state = 'taken'));
+end $$;
+
+/** Rozliczenie paczki. Drugi raz ten sam wynik niczego nie zmienia. */
+create or replace function public.edge_push_report(p jsonb default '{}') returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  r jsonb;
+  o public.push_outbox;
+begin
+  for r in select x from jsonb_array_elements(case when jsonb_typeof(p -> 'results') = 'array' then p -> 'results' else '[]' end) x order by x ->> 'id' loop
+    select * into o from public.push_outbox x where x.id = private.to_id(r ->> 'id') for update;
+    continue when not found or o.state not in ('taken', 'sent');
+    if r ->> 'outcome' in ('delivered', 'dropped') then
+      update public.push_outbox x set state = 'done', error = r ->> 'error' where x.id = o.id;
+    elsif r ->> 'outcome' = 'dead' then
+      update public.push_outbox x set state = 'dead', error = left(r ->> 'error', 200) where x.id = o.id;
+      -- Telefon, który zapisał się ponownie już po wysłaniu, zostaje.
+      delete from public.push_tokens k where k.token = o.token and k.updated_at <= o.taken_at;
+    elsif r ->> 'outcome' = 'failed' then
+      update public.push_outbox x set state = 'dead', error = left(r ->> 'error', 200) where x.id = o.id;
+    elsif o.state = 'taken' and r ->> 'outcome' = 'sent' then
+      update public.push_outbox x set state = 'sent', ticket = r ->> 'ticket', taken_at = now(), checked_at = null, error = null where x.id = o.id;
+    elsif o.state = 'taken' and r ->> 'outcome' = 'retry' then
+      update public.push_outbox x set state = 'waiting', not_before = now() + make_interval(secs => least(86400, greatest(1, (r ->> 'afterS')::numeric))), error = left(r ->> 'error', 200) where x.id = o.id;
+    elsif o.state = 'taken' and r ->> 'outcome' = 'hold' then
+      -- Cisza nocna nie zużywa próby.
+      update public.push_outbox x set state = 'waiting', not_before = (r ->> 'until')::timestamptz, attempts = greatest(0, x.attempts - 1) where x.id = o.id;
+    end if;
+  end loop;
+  return '{"ok":true}';
+end $$;
+
+/** Wysłane ponad kwadrans temu, bez pokwitowania. Expo trzyma pokwitowania dobę, potem nie ma o co pytać. */
+create or replace function public.edge_push_tickets(p jsonb default '{}') returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  most integer := least(1000, greatest(1, coalesce((p ->> 'limit')::integer, 1000)));
+  found_rows jsonb;
+begin
+  update public.push_outbox o set state = 'done', error = 'no_receipt' where o.state = 'sent' and (o.ticket is null or o.taken_at < now() - interval '24 hours');
+  with due as (
+    select o.id from public.push_outbox o where o.state = 'sent' and o.taken_at < now() - interval '15 minutes'
+       and (o.checked_at is null or o.checked_at < now() - interval '15 minutes') order by o.taken_at, o.id limit most for update skip locked),
+  marked as (update public.push_outbox o set checked_at = now() from due where o.id = due.id returning o.id, o.ticket)
+  select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'ticket', m.ticket)), '[]') into found_rows from marked m;
+  return jsonb_build_object('tickets', found_rows);
+end $$;
+
+/** Pliki starsze niż doba, których nie używa żadna żywa treść. */
+create or replace function public.edge_files_take(p jsonb default '{}') returns jsonb
+language plpgsql security definer set search_path = '' as $$
+begin
+  return jsonb_build_object('files', (select coalesce(jsonb_agg(jsonb_build_object('bucket', f.bucket_id, 'path', f.name)), '[]') from (
+    select o.bucket_id, o.name from storage.objects o
+     where o.bucket_id in ('public', 'private') and o.created_at < now() - interval '1 day'
+       and not exists (select 1 from private.media_refs r where r.ref = o.bucket_id || '/' || o.name)
+     order by o.created_at limit least(1000, greatest(1, coalesce((p ->> 'limit')::integer, 500)))) f));
+end $$;
+
+/** Wiersz w magazynie usuwa sam magazyn razem z plikiem, więc nie ma tu czego dopisywać. */
+create or replace function public.edge_files_done(p jsonb default '{}') returns jsonb
+language sql security definer set search_path = '' as $$ select '{"ok":true}'::jsonb $$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['edge_push_take', 'edge_push_report', 'edge_push_tickets', 'edge_files_take', 'edge_files_done'] loop
+    execute format('revoke all on function public.%I(jsonb) from public, anon, authenticated', f);
+    execute format('grant execute on function public.%I(jsonb) to service_role', f);
+  end loop;
+end $$;
+
+/* ══════════════════════════════════════════════════════════════ zamek ═══ */
+
+-- Pomocnicze funkcje są tylko dla bazy. Postgres domyślnie daje prawo wywołania każdemu.
+do $$
+declare f record;
+begin
+  for f in select p.oid::regprocedure as sig from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+            where n.nspname = 'private' and (p.proname like 'adm\_%' or p.proname like 'tick%'
+              or p.proname in ('queue_add', 'queue_close', 'erase_person', 'notification_context', 'push_waits')) loop
+    execute format('revoke all on function %s from public, anon, authenticated', f.sig);
+  end loop;
+end $$;
+
+-- Zegar bazy. Gdy pg_cron włączysz dopiero później, to samo polecenie trzeba uruchomić ręcznie.
+do $$
+begin
+  if exists (select 1 from pg_catalog.pg_extension where extname = 'pg_cron') then
+    execute $q$select cron.schedule('tapi-tick', '* * * * *', 'select private.tick()')$q$;
+  end if;
+end $$;
