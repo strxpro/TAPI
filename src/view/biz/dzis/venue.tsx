@@ -1,11 +1,11 @@
 /** Which venue the business world is about, and what to do when it is taken away. Shared by the daily screens. */
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { ApiError, BizVenueRef, Id } from '../../api/contract';
-import { data, isApiError, useProblem, useQuery } from '../../api';
-import { defineCopy, useLocale, useT } from '../../i18n/core';
-import { glossary } from '../../i18n/glossary';
-import { Offline, Problem, say, Text } from '../../kit';
+import { data, isApiError, useQuery } from '../../api';
+import { defineCopy, useT } from '../../i18n/core';
+import { say, Text } from '../../kit';
 import { useVenueId, worlds } from '../../shell/app';
+import { Trouble as Broken } from '../lokal/common';
 
 const copy = defineCopy({
   pl: { lost: 'Nie masz już dostępu do tego lokalu' },
@@ -59,16 +59,8 @@ export function useLostAccess(error: ApiError | null | undefined): void {
 
 /** Nothing to show: no network, or a refusal said in words. */
 export function Trouble({ error, onAgain, height }: { error: ApiError | null; onAgain(): void; height?: number }) {
-  const problem = useProblem(error, data.serverNow());
-  const words = glossary[useLocale()];
   useLostAccess(error);
-  const size = height === undefined ? {} : { height };
-  if (isApiError(error, 'offline')) return <Offline onAgain={onAgain} {...size} />;
-  return (
-    <Problem title={problem?.title} {...size} next={{ name: words.buttons[problem?.retry ? 'retry' : 'refresh'], onPress: onAgain }}>
-      {problem?.body}
-    </Problem>
-  );
+  return <Broken error={error} onAgain={onAgain} {...(height !== undefined && { height })} />;
 }
 
 /** A sentence that appears because something went wrong: read out at once. */
