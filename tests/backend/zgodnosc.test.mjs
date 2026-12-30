@@ -918,7 +918,6 @@ describe('demo and live agree', { skip: ready ? false : 'no PostgreSQL to test o
     assert.deepEqual(missing((one) => 'value' in one), []);
     // These take nothing that could be wrong and are open to everybody.
     assert.deepEqual(missing((one) => one.error).filter((method) => METHODS[method].auth !== 'public'), []);
-    console.log('public, never refused:', missing((one) => one.error).join(', '));
   });
 
   for (const [who, run] of [['demo', () => demo], ['live', () => live]]) {
@@ -957,7 +956,7 @@ describe('demo and live agree', { skip: ready ? false : 'no PostgreSQL to test o
     assert.deepEqual(lost.broken, []);
     assert.deepEqual(apart(live, lost), []);
     // Two things may differ: the log says twice that contact details were shown twice, and news of a decision waits for "undo".
-    const fair = /\.history: |\.unread: |\.codes\[0\]: |\.document: /;
+    const fair = /admin\.audit\.list |\.history: |\.unread: |\.codes\[0\]: |\.document: /;
     const wrong = lost.steps.flatMap((one, i) => ('value' in one && 'value' in live.steps[i] ? differences(plain(live.steps[i].value), plain(one.value)).map((what) => `${name(one, i)} ${what}`) : []));
     assert.deepEqual(wrong.filter((what) => !fair.test(what)), []);
   });

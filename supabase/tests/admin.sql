@@ -87,7 +87,7 @@ insert into public.taps (user_id, venue_id, at, visit_no, cell) values (:K, 'v-m
 do $$
 declare m text;
 begin
-  for m in select replace(x, ' ', '') from unnest(string_to_array('admin.queue.list admin.queue.decide admin.queue.undo admin.venues.list admin.venues.get admin.venues.create admin.venues.suspend admin.venues.restore admin.venues.setPlan admin.people.list admin.people.get admin.people.reveal admin.people.adjustPoints admin.people.block admin.people.unblock admin.people.setAdmin admin.broadcast.estimate admin.broadcast.send admin.broadcast.cancel admin.broadcast.list admin.business.get admin.business.setGoal admin.stands.list admin.stands.update admin.events.list admin.events.save admin.events.cancel admin.spots.list admin.spots.save admin.spots.remove admin.flags.list admin.flags.set admin.audit.list', ' ')) x loop
+  for m in select replace(x, ' ', '') from unnest(string_to_array('admin.queue.list admin.queue.decide admin.queue.undo admin.queue.reveal admin.venues.list admin.venues.get admin.venues.create admin.venues.suspend admin.venues.restore admin.venues.setPlan admin.people.list admin.people.get admin.people.reveal admin.people.adjustPoints admin.people.block admin.people.unblock admin.people.setAdmin admin.broadcast.estimate admin.broadcast.send admin.broadcast.cancel admin.broadcast.list admin.business.get admin.business.setGoal admin.stands.list admin.stands.update admin.events.list admin.events.save admin.events.cancel admin.spots.list admin.spots.save admin.spots.remove admin.flags.list admin.flags.set admin.audit.list', ' ')) x loop
     perform pg_temp.no('b0000000-0000-4000-8000-000000000001', m, '{}', 'not_allowed', '{"reason":"role"}');
     perform pg_temp.no(null, m, '{}', 'not_signed_in');
     perform pg_temp.yes('anon nie woła ' || m, not has_function_privilege('anon', format('public.%I(jsonb)', private.rpc_name(m)), 'execute'));
@@ -102,7 +102,10 @@ select pg_temp.yes('druga taka sama sprawa nie powstaje', private.queue_add('ven
 select pg_temp.yes('admin dostał jedną wiadomość', (select count(*) from public.notifications where user_id = :A and kind = 'admin_queue_new') = 1);
 select pg_temp.call(:A, 'admin.queue.list') as q \gset
 select pg_temp.yes('kształt listy', pg_temp.keys(:'q', 'items cursor counts') and (:'q'::jsonb #>> '{counts,venue}')::int = 1 and pg_temp.keys(:'q'::jsonb #> '{items,0}', 'id at dueAt kind venue contact')
-  and :'q'::jsonb #>> '{items,0,contact,phone}' = '+48 600 000 000' and (:'q'::jsonb #>> '{items,0,venue,inReview}')::boolean);
+  and :'q'::jsonb #>> '{items,0,contact,phone}' = '••• ••• 000' and (:'q'::jsonb #>> '{items,0,venue,inReview}')::boolean);
+select pg_temp.yes('numer odsłania osobne pytanie', pg_temp.call(:A, 'admin.queue.reveal', jsonb_build_object('itemId', :'q'::jsonb #>> '{items,0,id}')) = '{"name":null,"phone":"+48 600 000 000","emails":[]}');
+select pg_temp.yes('i zostaje w dzienniku', exists (select 1 from public.audit_log l where l.action = 'admin.queue.reveal' and l.target_id = 'v-nowy'));
+select pg_temp.no(:A, 'admin.queue.reveal', '{"itemId":"nie-ma"}', 'not_found');
 select :'q'::jsonb #>> '{items,0,id}' as item \gset
 select pg_temp.no(:A, 'admin.queue.list', '{"kinds":["bzdura"]}', 'invalid');
 select pg_temp.no(:A, 'admin.queue.decide', jsonb_build_object('itemId', :'item', 'approve', false), 'invalid', '{"fields":{"reason":"required","text":"required"}}');
@@ -149,7 +152,8 @@ insert into public.reports (case_id, user_id, email, reason, message) values ('9
 select private.queue_add('report', '91000000-0000-4000-8000-000000000001', 'v-mlask', :K) as r1, private.queue_add('report', '91000000-0000-4000-8000-000000000002', null, :K) as r2 \gset
 select pg_temp.call(:A, 'admin.queue.list', '{"kinds":["report"]}') as q \gset
 select pg_temp.yes('zgłoszenie', pg_temp.keys(:'q'::jsonb #> '{items,0,report}', 'target targetId reason message text photo venue count contacts')
-  and exists (select 1 from jsonb_array_elements(:'q'::jsonb -> 'items') x where x #>> '{report,text}' = 'Paskudna treść opinii' and x #>> '{report,count}' = '2' and x #> '{report,contacts}' = '["ktos@tapi.test"]')
+  and exists (select 1 from jsonb_array_elements(:'q'::jsonb -> 'items') x where x #>> '{report,text}' = 'Paskudna treść opinii' and x #>> '{report,count}' = '2' and x #> '{report,contacts}' = '["k•••@t•••.test"]'
+    and pg_temp.call(:A, 'admin.queue.reveal', jsonb_build_object('itemId', x ->> 'id')) = '{"name":null,"phone":null,"emails":["ktos@tapi.test"]}')
   and :'q' not like '%Zając%');
 select pg_temp.no(:A, 'admin.queue.decide', jsonb_build_object('itemId', :'r1', 'approve', true), 'invalid');
 select pg_temp.call(:A, 'admin.queue.decide', jsonb_build_object('itemId', :'r1', 'approve', true, 'reason', 'offensive', 'text', 'Bez wyzwisk.'));
@@ -354,8 +358,8 @@ select pg_temp.yes('lista wysyłek', jsonb_array_length(pg_temp.call(:A, 'admin.
 /* ───────────────────────────────────────────────── firma w liczbach ── */
 
 select pg_temp.call(:A, 'admin.business.setGoal', '{"mrrGrosze":500000,"payingVenues":50}') as b \gset
-select pg_temp.yes('kształt firmy', pg_temp.keys(:'b', 'mrrGrosze goal venues quietVenues renewals months guests taps coupons30 stands') and (:'b'::jsonb ->> 'mrrGrosze')::int = 7900
-  and :'b'::jsonb -> 'goal' = '{"mrrGrosze":500000,"payingVenues":50}' and pg_temp.keys(:'b'::jsonb -> 'venues', 'public paying trial pro vip founderPlaces') and jsonb_array_length(:'b'::jsonb -> 'months') = 12
+select pg_temp.yes('kształt firmy', pg_temp.keys(:'b', 'mrrGrosze goal venues trials quietVenues renewals months guests taps coupons30 stands') and (:'b'::jsonb ->> 'mrrGrosze')::int = 7900
+  and :'b'::jsonb -> 'goal' = '{"mrrGrosze":500000,"payingVenues":50}' and pg_temp.keys(:'b'::jsonb -> 'venues', 'public paying trial free pro vip founderPlaces') and jsonb_array_length(:'b'::jsonb -> 'months') = 12
   and :'b'::jsonb #> '{months,11}' = jsonb_build_object('month', to_char(now() at time zone 'Europe/Warsaw', 'YYYY-MM'), 'mrrGrosze', 7900, 'paying', 1, 'joined', 1, 'left', 0)
   and :'b'::jsonb -> 'guests' = '{"total":7,"active30":2,"twoPlaces30":1,"offersConsent":7}' and :'b'::jsonb #>> '{stands,shipped}' = '1' and :'b'::jsonb #>> '{quietVenues,0,id}' = 'v-mlask');
 select pg_temp.yes('odczyt daje to samo', pg_temp.call(:A, 'admin.business.get') = :'b'::jsonb);
@@ -510,6 +514,6 @@ select pg_temp.yes('funkcje brzegowe tylko dla serwera: ' || f, not has_function
 select pg_temp.yes('pomocnicze funkcje admina nie dla telefonu', not exists (select 1 from pg_proc p where p.pronamespace = 'private'::regnamespace and (p.proname like 'adm\_%' or p.proname like 'tick%' or p.proname in ('erase_person', 'queue_add', 'queue_close'))
   and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))));
 
-select pg_temp.yes('każda z 33 metod wywołana dobrze i z odmową', (select count(*) filter (where good) = 33 and count(*) filter (where not good) = 33 from tapi_seen));
+select pg_temp.yes('każda z 34 metod wywołana dobrze i z odmową', (select count(*) filter (where good) = 34 and count(*) filter (where not good) = 34 from tapi_seen));
 \o
 \echo admin.sql: dobrze

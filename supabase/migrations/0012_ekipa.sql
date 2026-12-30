@@ -850,22 +850,27 @@ language plpgsql security definer set search_path = '' as $$
 declare
   v jsonb := p -> 'stops';
   n integer;
+  c jsonb := private.cfg('planner');
 begin
   if jsonb_typeof(v) is distinct from 'array' then
     perform private.bad('stops', 'required');
     return '[]';
   end if;
   n := jsonb_array_length(v);
-  if n > private.cfg_int('planner', 'maxStops') then
+  if n > (c ->> 'maxStops')::integer then
     perform private.bad('stops', 'too_big');
   elsif required and n = 0 then
     perform private.bad('stops', 'required');
   elsif exists (select 1 from jsonb_array_elements(v) x where coalesce(x ->> 'type' not in ('venue', 'spot', 'event'), true)
-             or jsonb_typeof(x -> 'id') is distinct from 'string')
+             or jsonb_typeof(x -> 'id') is distinct from 'string'
+             -- ile tam posiedzieć, gdy gość ustawił to sam
+             or (x ? 'stayMin' and case when jsonb_typeof(x -> 'stayMin') = 'number' then (x ->> 'stayMin')::numeric not between (c ->> 'stayMin')::integer and (c ->> 'stayMax')::integer
+                  or (x ->> 'stayMin')::numeric % 1 <> 0 else true end))
      or (select count(distinct (x ->> 'type', x ->> 'id')) from jsonb_array_elements(v) x) <> n then
     perform private.bad('stops', 'format');
   else
-    return (select coalesce(jsonb_agg(jsonb_build_object('type', x ->> 'type', 'id', x ->> 'id') order by i), '[]')
+    return (select coalesce(jsonb_agg(jsonb_build_object('type', x ->> 'type', 'id', x ->> 'id')
+              || case when x ? 'stayMin' and x ->> 'type' <> 'event' then jsonb_build_object('stayMin', (x ->> 'stayMin')::numeric::integer) else '{}' end order by i), '[]')
               from jsonb_array_elements(v) with ordinality u(x, i));
   end if;
   return '[]';
@@ -977,7 +982,7 @@ end $$;
 
 /** Kolejność gościa: niczego nie wyrzucamy, tylko liczymy godziny. Miejsc, których już nie ma, nie pokazujemy. */
 create function private.plan_follow(me uuid, q jsonb, stops jsonb)
-returns table (n integer, place private.plan_place, arrive timestamptz, leave timestamptz, metres integer, works boolean)
+returns table (n integer, place private.plan_place, arrive timestamptz, leave timestamptz, metres integer, works boolean, chosen integer)
 language plpgsql stable security definer set search_path = '' as $$
 declare
   c jsonb := private.cfg('planner');
@@ -996,6 +1001,11 @@ begin
   foreach k in array keys loop
     select * into place from unnest(places) s where s.key = k;
     continue when not found;
+    -- wydarzenie ma swoją porę, reszta tyle, ile chce gość
+    chosen := case when (place).type <> 'event' then (select (x ->> 'stayMin')::integer from jsonb_array_elements(stops) x where x ->> 'type' = (place).type and x ->> 'id' = (place).id) end;
+    if chosen is not null then
+      place.stay_min := chosen;
+    end if;
     select v.arrive, v.leave, v.metres, v.works into arrive, leave, metres, works from private.plan_visit(place, at_lat, at_lng, free, q ->> 'pace', c) v;
     n := n + 1;
     return next;
@@ -1011,8 +1021,10 @@ declare day record;
 begin
   select * into day from private.plan_day(q);
   return private.plan_draft(q, array(
-    select private.plan_stop(f.place, f.arrive, f.leave, f.metres, q, case when not f.works then 'closed' when f.leave > day.b then 'late' end)
-      from private.plan_follow(me, q, stops) f order by f.n));
+    select case when f.chosen is null then x.stop else jsonb_set(x.stop, '{place,stayMin}', to_jsonb(f.chosen)) end
+      from private.plan_follow(me, q, stops) f
+     cross join lateral (select private.plan_stop(f.place, f.arrive, f.leave, f.metres, q, case when not f.works then 'closed' when f.leave > day.b then 'late' end) as stop) x
+     order by f.n));
 end $$;
 
 create function private.plan_swaps(me uuid, q jsonb, stops jsonb, idx integer) returns jsonb

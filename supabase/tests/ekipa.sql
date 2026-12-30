@@ -271,6 +271,8 @@ select pg_temp.is('noc bez otwartych miejsc: krótszy plan', jsonb_array_length(
 
 create function pg_temp.refs() returns jsonb language sql as $$ select jsonb_agg(jsonb_build_object('type', x #> '{place,type}', 'id', x #> '{place,id}') order by i) from jsonb_array_elements(pg_temp.get('plan') -> 'stops') with ordinality u(x, i) $$;
 select pg_temp.is('policzone od nowa: to samo', pg_temp.call(null, 'plans.fit', jsonb_build_object('request', pg_temp.get('q'), 'stops', pg_temp.refs())), pg_temp.get('plan'));
+select pg_temp.is('tyle, ile chce gość', (select (x #>> '{place,stayMin}') || ' ' || (x ->> 'leave')::time - (x ->> 'arrive')::time from jsonb_array_elements(pg_temp.call(null, 'plans.fit', jsonb_build_object('request', pg_temp.get('q'), 'stops',
+  jsonb_set(pg_temp.refs(), '{0,stayMin}', '35'))) -> 'stops') with ordinality u(x, i) where i = 1), '35 00:35:00');
 select pg_temp.is('zamknięte jest zaznaczone, nie wyrzucone', pg_temp.call(null, 'plans.fit', jsonb_build_object('request', pg_temp.get('q'), 'stops', '[{"type":"venue","id":"ek-8"},{"type":"venue","id":"nie-ma"},{"type":"venue","id":"ek-9"}]'::jsonb)) #>> '{stops,1,warning}', 'closed');
 select pg_temp.refused('to samo miejsce dwa razy', pg_temp.call(null, 'plans.fit', jsonb_build_object('request', pg_temp.get('q'), 'stops', '[{"type":"venue","id":"ek-1"},{"type":"venue","id":"ek-1"}]'::jsonb)), 'invalid', '{"fields":{"stops":"format"}}');
 select pg_temp.put('sw', pg_temp.call(null, 'plans.swaps', jsonb_build_object('request', pg_temp.get('q') || '{"budgetGrosze":null}', 'stops', pg_temp.refs(), 'index', 1)));

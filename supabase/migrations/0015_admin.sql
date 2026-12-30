@@ -311,6 +311,10 @@ language sql immutable set search_path = '' as $$
   select left(split_part(e, '@', 1), 1) || '•••@' || left(split_part(e, '@', 2), 1) || '•••' || coalesce(substring(split_part(e, '@', 2) from '\.[^.]*$'), '')
     from (select coalesce(t, '') as e) x;
 $$;
+create function private.adm_mask_phone(t text) returns text
+language sql immutable set search_path = '' as $$
+  select case when coalesce(t, '') = '' then '' else '••• ••• ' || right(regexp_replace(t, '\D', '', 'g'), 3) end;
+$$;
 create function private.adm_masked(who uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('id', p.id, 'name', private.adm_mask_name(p.name), 'email', private.adm_mask_email(p.email)) from public.profiles p where p.id = who;
@@ -611,12 +615,13 @@ declare
   c public.report_cases;
   r public.reports;
   w record;
+  o jsonb;
 begin
   case q.kind
     when 'venue', 'venue_claim' then
       a := private.adm_application(q);
       return head || jsonb_build_object('venue', private.biz_venue(q.venue_id, 'owner'),
-        'contact', jsonb_build_object('phone', coalesce(a.phone, ''), 'message', coalesce(a.message, ''), 'document', a.document));
+        'contact', jsonb_build_object('phone', private.adm_mask_phone(a.phone), 'message', coalesce(a.message, ''), 'document', a.document));
     when 'venue_change' then
       return head || jsonb_build_object('venue', private.biz_venue(q.venue_id, 'owner'));
     when 'report' then
@@ -626,12 +631,15 @@ begin
       return head || jsonb_build_object('report', jsonb_build_object('target', c.target, 'targetId', c.target_id, 'reason', r.reason, 'message', r.message,
         'text', w.said, 'photo', w.photo, 'venue', private.venue_ref(w.venue),
         'count', greatest(1, (select count(*) from public.reports x where x.case_id = c.id)),
-        'contacts', (select coalesce(jsonb_agg(e order by e), '[]') from (select distinct x.email as e from public.reports x where x.case_id = c.id and x.email is not null) s)));
+        'contacts', (select coalesce(jsonb_agg(private.adm_mask_email(e) order by e), '[]') from (select distinct x.email as e from public.reports x where x.case_id = c.id and x.email is not null) s)));
     when 'stand_order' then
-      return head || jsonb_build_object('order', private.adm_order(q.ref_id::uuid));
+      o := private.adm_order(q.ref_id::uuid);
+      return head || jsonb_build_object('order', o || jsonb_build_object('address', (o -> 'address') || jsonb_build_object(
+        'name', private.adm_mask_name(o #>> '{address,name}'), 'phone', private.adm_mask_phone(o #>> '{address,phone}'))));
     when 'billing' then
       return head || (select jsonb_build_object('venue', private.venue_ref(x.venue_id), 'request', jsonb_build_object('id', x.id, 'plan', x.plan, 'period', x.period,
-          'priceGrosze', x.price_grosze, 'invoice', x.invoice, 'status', x.status, 'createdAt', private.iso(x.created_at), 'reason', x.reason))
+          'priceGrosze', x.price_grosze, 'invoice', x.invoice || jsonb_build_object('email', private.adm_mask_email(x.invoice ->> 'email')), 'status', x.status,
+          'createdAt', private.iso(x.created_at), 'reason', x.reason))
         from public.billing_requests x where x.id::text = q.ref_id);
     when 'account_deletion' then
       return head || jsonb_build_object('person', private.adm_masked(private.to_id(q.ref_id)),
@@ -916,6 +924,38 @@ begin
   return private.once_done(me, 'admin.queue.undo', p, '{"ok":true}');
 end $$;
 select private.expose('admin.queue.undo', 'user');
+
+/** Dane do zadzwonienia albo napisania w jednej sprawie, bez maski. Liczy się i zostaje w dzienniku jak odsłonięcie osoby. */
+create function public.api_admin_queue_reveal(p jsonb default '{}') returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := private.admin();
+  q public.queue_items;
+  name text;
+  phone text;
+  emails text[] := '{}';
+begin
+  select * into q from private.adm_open_queue() x where x.id::text = p ->> 'itemId';
+  if q.id is null then
+    perform private.not_found();
+  end if;
+  perform private.lock_person(me);
+  perform private.rate_take('reveal', me::text, private.cfg_int('limits', 'revealsPerDay'), interval '1 day', 'requests');
+  perform private.adm_log_matter(me, q, 'admin.queue.reveal', null);
+  case q.kind
+    when 'venue', 'venue_claim' then
+      phone := nullif((private.adm_application(q)).phone, '');
+    when 'report' then
+      emails := array(select distinct x.email from public.reports x where x.case_id::text = q.ref_id and x.email is not null order by 1);
+    when 'stand_order' then
+      select o.address ->> 'name', o.address ->> 'phone' into name, phone from public.stand_orders o where o.id::text = q.ref_id;
+    when 'billing' then
+      emails := array(select b.invoice ->> 'email' from public.billing_requests b where b.id::text = q.ref_id and b.invoice ->> 'email' is not null);
+    else null;
+  end case;
+  return jsonb_build_object('name', name, 'phone', phone, 'emails', emails);
+end $$;
+select private.expose('admin.queue.reveal', 'user');
 
 /* ═════════════════════════════════════════════════════════════════ lokale ═══ */
 
@@ -1519,19 +1559,24 @@ declare
   today date := private.work_day(now(), tz);
   s record;
 begin
-  select count(*) filter (where z.pub) as pub, count(*) filter (where z.plan <> 'base' and z.by = 'paid') as paying,
+  select count(*) filter (where z.pub) as pub, count(*) filter (where z.pub and z.plan = 'base') as free, count(*) filter (where z.plan <> 'base' and z.by = 'paid') as paying,
       count(*) filter (where z.plan <> 'base' and z.by = 'trial') as trial, count(*) filter (where z.plan = 'pro') as pro, count(*) filter (where z.plan = 'vip') as vip,
       coalesce(sum(z.month) filter (where z.plan <> 'base' and z.by = 'paid'), 0) as mrr,
       coalesce(jsonb_agg(jsonb_build_object('venue', private.venue_ref(z.id), 'plan', z.plan, 'until', private.iso(z.ends)) order by z.ends)
-        filter (where z.plan <> 'base' and z.by = 'paid' and z.ends <= now() + make_interval(days => private.cfg_int('renewal', 'adminDaysBefore'))), '[]') as renewals
+        filter (where z.plan <> 'base' and z.by = 'paid' and z.ends <= now() + make_interval(days => private.cfg_int('renewal', 'adminDaysBefore'))), '[]') as renewals,
+      coalesce(jsonb_agg(private.venue_ref(z.id) || jsonb_build_object('until', private.iso(z.ends), 'phone', z.phone,
+        'taps30', (select count(*) from public.taps t where t.venue_id = z.id and not t.test and t.at > now() - interval '30 days')) order by z.ends, z.id)
+        filter (where z.plan <> 'base' and z.by = 'trial'), '[]') as trials
     into s from (
-      select v.id, private.is_public(v.id) as pub, private.plan_of(v.id) as plan, (n.x).by, (n.x).month_grosze as month, (n.x).ends_at as ends
+      select v.id, v.phone, private.is_public(v.id) as pub, private.plan_of(v.id) as plan, (n.x).by, (n.x).month_grosze as month, (n.x).ends_at as ends
         from public.venues v, lateral (select private.adm_period(v.id) as x) n where v.removed_at is null) z;
   return jsonb_build_object(
     'mrrGrosze', s.mrr,
     'goal', coalesce((select a.value from public.app_state a where a.key = 'goal'), private.cfg('goal')),
-    'venues', jsonb_build_object('public', s.pub, 'paying', s.paying, 'trial', s.trial, 'pro', s.pro, 'vip', s.vip, 'founderPlaces', private.founder_places()),
-    'quietVenues', (select coalesce(jsonb_agg(private.venue_ref(v.id) order by private.bare(v.name), v.id), '[]') from public.venues v where private.adm_quiet(v.id)),
+    'venues', jsonb_build_object('public', s.pub, 'paying', s.paying, 'trial', s.trial, 'free', s.free, 'pro', s.pro, 'vip', s.vip, 'founderPlaces', private.founder_places()),
+    'trials', s.trials,
+    'quietVenues', (select coalesce(jsonb_agg(private.venue_ref(v.id) || jsonb_build_object('lastTapAt', private.iso(l.at), 'phone', v.phone) order by l.at nulls first, v.id), '[]')
+      from public.venues v cross join lateral (select private.adm_last_tap(v.id) as at) l where private.adm_quiet(v.id)),
     'renewals', s.renewals,
     'months', private.adm_months(),
     'guests', (select jsonb_build_object('total', (select count(*) from public.profiles), 'active30', count(*), 'twoPlaces30', count(*) filter (where t.places > 1),
