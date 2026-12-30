@@ -1,6 +1,6 @@
 /** The menu as the guest reads it: a section is a huge word, a dish is a row that opens where it stands. */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { data, useMutation, useQuery, useSession } from '../../api';
+import { useMutation, useQuery, useSession } from '../../api';
 import type { Id, MenuDraft, MenuItem, MenuSection } from '../../api/contract';
 import { LIMITS, TEXT } from '../../config/business';
 import { useFormat, useLocale, useT } from '../../i18n/core';

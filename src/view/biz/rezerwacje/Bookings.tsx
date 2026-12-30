@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
 import type { BizBooking, DateKey, Id } from '../../api/contract';
 import { data, useQuery, venueToday } from '../../api';
 import { BOOKING, DAY_STARTS } from '../../config/business';
