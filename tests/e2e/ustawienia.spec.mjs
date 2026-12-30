@@ -85,6 +85,19 @@ test('G-USTAWIENIA-01 usunięcie konta: gość znika od razu, a puszczenie palca
   await expect(button(h, 'Zaloguj')).toBeVisible();
 });
 
+test('G-USTAWIENIA-01 cofnięcie z pytania o wylogowanie i usunięcie wraca do konta', async (h) => {
+  await become(h, 1);
+  await open(h, 'Ustawienia', 'Konto', 'Usuń konto');
+  await expect(button(h, 'Usuń konto na zawsze')).toBeVisible();
+  await back(h, 'guest.account');
+  await expect(button(h, 'Usuń konto na zawsze')).toHaveCount(0);
+  await open(h, 'Wyloguj');
+  await expect(h.page.getByText('Wylogować?')).toBeVisible();
+  await back(h, 'guest.account');
+  await expect(h.page.getByText('Wylogować?')).toHaveCount(0);
+  await back(h, 'guest.settings');
+});
+
 test('G-USTAWIENIA-01 właściciel albo ostatni admin: termin z możliwością powrotu albo jasna odmowa', async (h) => {
   await become(h, 0);
   await open(h, 'Ustawienia', 'Konto', 'Usuń konto');

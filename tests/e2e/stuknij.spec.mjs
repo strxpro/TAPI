@@ -33,6 +33,27 @@ test('G-STUKNIJ-01 święto czeka na odpowiedź i daje się pospieszyć dotknię
   await expect(button(h, 'Dalej')).toBeVisible({ timeout: 700 });
 });
 
+test('G-STUKNIJ-01 bębnienie palcem przyspiesza święto, ale niczego pod spodem nie otwiera', phone, async (h) => {
+  await signIn(h);
+  const [stand] = await stands(h);
+  await show(h, 'guest.stamp', { code: stand.code });
+  await expect(top(h).getByText('+100').first()).toBeVisible({ timeout: 4000 });
+  // From inside the page: a slow machine must not turn drumming into separate, calm touches.
+  await h.page.evaluate(async () => {
+    for (let i = 0; i < 9; i++) {
+      document.elementFromPoint(195, 300)?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: 195, clientY: 300 }));
+      await new Promise(requestAnimationFrame);
+    }
+  });
+  await expect(button(h, 'Dalej')).toBeVisible();
+  await h.wait(500);
+  expect(await screenName(h)).toBe('guest.stamp');
+  // A calm touch is a choice again.
+  await h.page.touchscreen.tap(195, 300);
+  await h.wait(800);
+  expect(await screenName(h)).toBe('guest.points');
+});
+
 test('G-STUKNIJ-02 drugi raz: ten sam wynik, potem godzina, po 20 godzinach znowu 50', phone, async (h) => {
   await signIn(h);
   const [stand] = await stands(h);

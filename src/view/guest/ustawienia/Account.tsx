@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { data, signOut, useMutation, useProblem, useQuery, useSession } from '../../api';
 import { notify } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
 import { Block, Button, feel, Hold, Line, Pair, say, Text, Wait, Word } from '../../kit';
-import { gate, router } from '../../shell/app';
+import { gate, router, useBlock } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { copy } from './copy';
 import { Room, sayWhy } from './parts';
@@ -18,19 +18,28 @@ async function leave(): Promise<void> {
   router.select('guest.me');
 }
 
-export default function Account(_: ScreenProps<'guest.account'>) {
+export default function Account({ entryKey }: ScreenProps<'guest.account'>) {
   const t = useT(copy);
   const f = useFormat();
   const { done, buttons } = glossary[useLocale()];
   const session = useSession();
   const me = session?.me;
   const [open, setOpen] = useState<'out' | 'delete' | null>(null);
-  const [tries, setTries] = useState(0);
   const [leaving, setLeaving] = useState(false);
   const mine = useQuery('biz.venues.mine', {}, { enabled: Boolean(me && session?.hasVenues) });
   const remove = useMutation('account.delete');
   const keep = useMutation('account.keep');
   const problem = useProblem(remove.error, data.serverNow());
+  /** Back from a question is an answer: no. It leads to the account, not out of it. */
+  const { reset, busy: removing } = remove;
+  const unask = useCallback(() => {
+    if (!removing) {
+      setOpen(null);
+      reset();
+    }
+    return true;
+  }, [removing, reset]);
+  useBlock(entryKey, open !== null && !leaving && Boolean(me && !me.deletion), unask);
 
   if (!session) return <Room min={600} left={t('account')} onClose={() => router.back()}><Wait blocks={[1.4, 1, 1]} /></Room>;
   if (!me) {
@@ -54,7 +63,7 @@ export default function Account(_: ScreenProps<'guest.account'>) {
       say(buttons.retry, { urgent: true });
     }
   };
-  const goAway = async () => {
+  const goAway = async (): Promise<boolean> => {
     const answer = await remove.run({ confirm: true });
     // The first try may have worked and only its answer got lost.
     const gone = answer.ok ? answer.value.status === 'deleted' : answer.error?.code === 'not_signed_in';
@@ -67,8 +76,8 @@ export default function Account(_: ScreenProps<'guest.account'>) {
       setOpen(null);
     } else {
       feel('odmowa');
-      setTries((before) => before + 1);
     }
+    return answer.ok || gone;
   };
   const stay = async () => {
     const answer = await keep.run();
@@ -105,12 +114,12 @@ export default function Account(_: ScreenProps<'guest.account'>) {
             {!problem && <Text kind="note">{responsible ? t('deleteVenue') : t('deleteStays')}</Text>}
           </div>
         </Block>
-        {/* Trying again helps with a lost connection, not with being the last admin. A new key empties the block. */}
-        {remove.error?.code !== 'conflict' && <Hold key={tries} grow={1.35} tone="active" label={t('deleteLabel')} busy={remove.busy} onDone={() => void goAway()}>
+        {/* Trying again helps with a lost connection, not with being the last admin. A refusal empties the block. */}
+        {remove.error?.code !== 'conflict' && <Hold grow={1.35} tone="active" label={t('deleteLabel')} busy={remove.busy} onDone={goAway}>
           <Word valign="middle">{t('deleteAccount')}</Word>
           <Pair kind="small"><span>{t('deleteHold')}</span></Pair>
         </Hold>}
-        <Block grow={0.8} disabled={remove.busy} onPress={() => (setOpen(null), remove.reset())}><Word align="middle" valign="middle">{t('keepAccount')}</Word></Block>
+        <Block grow={0.8} disabled={remove.busy} onPress={unask}><Word align="middle" valign="middle">{t('keepAccount')}</Word></Block>
       </Room>
     );
   }
