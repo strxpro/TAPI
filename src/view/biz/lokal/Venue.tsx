@@ -105,6 +105,7 @@ export default function Venue({ entryKey }: ScreenProps<'biz.venue'>) {
       <Block tone="number" height={118} morph="biz-results" onPress={(press) => router.push('biz.results', {}, press)} pad="16px 22px"><Word valign="middle">{t('results')}</Word></Block>
       <List>
         {open.map(({ name, label, end }) => <Item key={name} onPress={() => router.push(name as 'biz.team')} end={end}>{label}</Item>)}
+        <Item onPress={() => void worlds.enter('guest')}>{t('toCity')}</Item>
       </List>
       {others.length ? (
         <List title={t('others')}>

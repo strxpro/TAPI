@@ -9,7 +9,7 @@ export const copy = defineCopy({
     // the venue
     guestEyes: 'Podgląd', addPhoto: 'Dodaj zdjęcie', addHours: 'Dodaj godziny', addMenu: 'Dodaj menu', menu: 'Menu', addAbout: 'Dopisz jedno zdanie o lokalu',
     noReviews: 'Jeszcze bez opinii', reviews: { one: '{count} opinia', few: '{count} opinie', many: '{count} opinii' },
-    results: 'Wyniki', stands: 'Stojaki', team: 'Zespół', settings: 'Ustawienia', others: 'Twoje lokale', waiting: 'Czeka na zgodę TAPI', refused: 'Bez zgody TAPI', switched: 'Teraz: {name}',
+    results: 'Wyniki', stands: 'Stojaki', team: 'Zespół', settings: 'Ustawienia', toCity: 'Wróć na miasto', others: 'Twoje lokale', waiting: 'Czeka na zgodę TAPI', refused: 'Bez zgody TAPI', switched: 'Teraz: {name}',
     pendingName: 'Nowa nazwa czeka na TAPI: {name}', pendingAddress: 'Nowy adres czeka na TAPI: {address}', pendingPin: 'Nowa pinezka czeka na TAPI.',
     submit: 'Wyślij', previewTitle: 'Tak widzi to gość', previewHidden: 'Goście jeszcze tego nie widzą', showAgain: 'Pokaż gościom', photos: { one: '{count} zdjęcie', few: '{count} zdjęcia', many: '{count} zdjęć' },
     // the card
@@ -32,7 +32,7 @@ export const copy = defineCopy({
     ownerOnly: 'Only the owner can change this.', oldData: 'No network. This is the last we have.',
     guestEyes: 'Preview', addPhoto: 'Add a photo', addHours: 'Add hours', addMenu: 'Add a menu', menu: 'Menu', addAbout: 'Add one sentence about your place',
     noReviews: 'No reviews yet', reviews: { one: '{count} review', other: '{count} reviews' },
-    results: 'Results', stands: 'Stands', team: 'Team', settings: 'Settings', others: 'Your venues', waiting: 'Waiting for TAPI', refused: 'Not approved by TAPI', switched: 'Now: {name}',
+    results: 'Results', stands: 'Stands', team: 'Team', settings: 'Settings', toCity: 'Back to the city', others: 'Your venues', waiting: 'Waiting for TAPI', refused: 'Not approved by TAPI', switched: 'Now: {name}',
     pendingName: 'New name waiting for TAPI: {name}', pendingAddress: 'New address waiting for TAPI: {address}', pendingPin: 'New pin waiting for TAPI.',
     submit: 'Send', previewTitle: 'What a guest sees', previewHidden: 'Guests cannot see this yet', showAgain: 'Show to guests', photos: { one: '{count} photo', other: '{count} photos' },
     card: 'Page', name: 'Name', nameCheck: 'We check a new name and address first. Until then guests see the old ones.', tagline: 'One sentence', about: 'About',
@@ -52,7 +52,7 @@ export const copy = defineCopy({
     ownerOnly: 'Lo cambia il titolare del locale.', oldData: 'Senza rete. È l’ultima versione che abbiamo.',
     guestEyes: 'Anteprima', addPhoto: 'Aggiungi foto', addHours: 'Aggiungi orari', addMenu: 'Aggiungi menù', menu: 'Menù', addAbout: 'Aggiungi una frase sul locale',
     noReviews: 'Ancora nessuna recensione', reviews: { one: '{count} recensione', other: '{count} recensioni' },
-    results: 'Risultati', stands: 'Espositori', team: 'Team', settings: 'Impostazioni', others: 'I tuoi locali', waiting: 'In attesa di TAPI', refused: 'Non approvato da TAPI', switched: 'Ora: {name}',
+    results: 'Risultati', stands: 'Espositori', team: 'Team', settings: 'Impostazioni', toCity: 'Torna in città', others: 'I tuoi locali', waiting: 'In attesa di TAPI', refused: 'Non approvato da TAPI', switched: 'Ora: {name}',
     pendingName: 'Il nuovo nome aspetta TAPI: {name}', pendingAddress: 'Il nuovo indirizzo aspetta TAPI: {address}', pendingPin: 'La nuova posizione aspetta TAPI.',
     submit: 'Invia', previewTitle: 'Così lo vede un ospite', previewHidden: 'Gli ospiti non lo vedono ancora', showAgain: 'Mostra agli ospiti', photos: { one: '{count} foto', other: '{count} foto' },
     card: 'Scheda', name: 'Nome', nameCheck: 'Prima controlliamo il nuovo nome e indirizzo. Fino ad allora gli ospiti vedono quelli attuali.', tagline: 'Una frase', about: 'Descrizione',

@@ -1,4 +1,4 @@
-import { Block, Stack, Text, toneFor, Word } from '../../kit';
+import { Block, Line, Stack, Text, toneFor, Word } from '../../kit';
 import { useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
 import { router, worlds } from '../../shell/app';
@@ -30,15 +30,26 @@ export default function Venues({ close }: SheetProps<'biz-venues'>) {
           <Text kind="small">{venue.access === 'active' ? (venue.status === 'verified' ? words.role[venue.role] : words.venue[venue.status].title) : words.venue.pending.title}</Text>
         </Block>
       ))}
-      <Block
-        height={84}
-        onPress={() => {
-          close();
-          router.push('biz.start');
-        }}
-      >
-        <Word valign="middle">{t('addVenue')}</Word>
-      </Block>
+      <Line height={104}>
+        <Block
+          tone="active"
+          grow={1.35}
+          onPress={(press) => {
+            close();
+            void worlds.enter('guest', { origin: press.point });
+          }}
+        >
+          <Word align="middle" valign="middle">{t('city')}</Word>
+        </Block>
+        <Block
+          onPress={() => {
+            close();
+            router.push('biz.start');
+          }}
+        >
+          <Word align="middle" valign="middle">{t('addVenue')}</Word>
+        </Block>
+      </Line>
     </Stack>
   );
 }
