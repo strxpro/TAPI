@@ -12,6 +12,9 @@ import { feel } from '../feel/feel';
 import type { Box } from '../motion/body';
 import { calm, clamp, lerp, onDraw, smooth, Spring, SPRINGS, wake, type Feel } from '../motion/spring';
 
+/** Screens with a blow of their own right after they arrive: two would be felt as one long buzz. */
+const LANDS_BY_ITSELF: ReadonlySet<string> = new Set(['guest.stamp']);
+
 const AXES = ['x', 'y', 'w', 'h'] as const;
 type Kind = 'morph' | 'push' | 'sheet';
 /** Finger past this (px, with the flick counted in) closes. */
@@ -293,7 +296,7 @@ export class Stage {
         const opening = forward === (transition.target === 1);
         if (!run.landed && (opening ? q > 0.985 : q < 0.06)) {
           run.landed = true;
-          feel(opening ? 'zatrzask' : 'klocek');
+          if (!opening || run.kind === 'sheet' || !LANDS_BY_ITSELF.has(screenOn(transition.after).name)) feel(opening ? 'zatrzask' : 'klocek');
         }
         if (run.near(opening ? run.opened : run.closed)) this.#finish();
       }

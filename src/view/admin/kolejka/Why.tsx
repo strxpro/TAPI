@@ -19,12 +19,7 @@ export interface Said {
  */
 export function Why({ reasons, tone, title, send, busy, onPick, onBack }: { reasons: readonly Reason[]; tone: Tone; title: string; send: string; busy: boolean; onPick(said: Said): void; onBack(): void }) {
   const t = useT(copy);
-  const [apart, setApart] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => setApart(true));
-    return () => cancelAnimationFrame(frame);
-  }, []);
   useEffect(() => void (busy || setPicked(null)), [busy]);
   const own = async () => {
     const text = await sheets.ask('admin-words', { title, send });
@@ -32,14 +27,15 @@ export function Why({ reasons, tone, title, send, busy, onPick, onBack }: { reas
     setPicked('own');
     onPick({ reason: 'other', text });
   };
-  const share = (id: string, i: number) => (busy && picked ? (picked === id ? 3 : 0.5) : apart || i === 0 ? 1 : 0.02);
   return (
     <Stack>
       {reasons.map(({ reason, word, text }, i) => (
         <Block
           key={word}
           tone={tone}
-          grow={share(word, i)}
+          born={i ? 0.02 : 3}
+          grow={busy && picked ? (picked === word ? 3 : 0.5) : 1}
+          tempo="choose"
           disabled={busy}
           pad="16px 22px 18px"
           label={`${t(word)}. ${t(text)}`}

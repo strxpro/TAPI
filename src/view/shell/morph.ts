@@ -82,6 +82,8 @@ class Shared {
     this.#farCorner = cornerOf(target, to);
     this.#near = ghostOf(source, from);
     this.#far = ghostOf(target, to);
+    // Letters over photographs, as on the block and on the screen.
+    this.#near.style.zIndex = this.#far.style.zIndex = photo ? '0' : '1';
     host.append(this.#near, this.#far);
     target.style.visibility = 'hidden';
   }

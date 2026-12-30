@@ -64,15 +64,14 @@ export function useSlow(value: string, ms = 220): string {
 
 /**
  * A hold that needs something first, e.g. a reason. Held too early it says what is missing and empties again;
- * the plain one stays full until `busy` has come and gone.
+ * the plain one says so by itself only when the server refuses.
  */
 export function HoldWhen({ ready, onMissing, onDone, ...hold }: HoldProps & { ready: boolean; onMissing(): void }) {
-  const [round, setRound] = useState(0);
   const done = () => {
     if (ready) return onDone();
     feel('odmowa');
     onMissing();
-    setRound((before) => before + 1);
+    return false;
   };
-  return <Hold key={round} {...hold} onDone={done} />;
+  return <Hold {...hold} onDone={done} />;
 }

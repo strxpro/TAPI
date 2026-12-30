@@ -82,3 +82,20 @@ test('przewinięta lista zajmuje rząd znaczka, więc znaczek ustępuje i wraca'
   await scroll(0);
   await expect(h.page.locator('.demo-mark')).toBeVisible();
 });
+
+test('arkusz wyższy od ekranu przewija się do końca', { ...recovered, width: 320, height: 568 }, async (h) => {
+  await door(h, 2);
+  await expect(world(h)).toHaveAttribute('data-world', 'admin');
+  await h.wait(1500);
+  await h.tap('text=/^Więcej$/');
+  await h.wait(900);
+  await h.drag({ x: 160, y: 460 }, [0, -340], { ms: 160, rest: 120 });
+  await h.wait(500);
+  const end = await h.page.evaluate(() => {
+    const body = document.querySelector('.sheet-body');
+    return { inside: body.clientHeight <= innerHeight, over: body.scrollHeight - body.clientHeight, at: body.scrollTop };
+  });
+  expect(end.inside).toBe(true);
+  expect(end.over === 0 || end.at > 0).toBe(true);
+  expect(end.over).toBeGreaterThan(0);
+});
