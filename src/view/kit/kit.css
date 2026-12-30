@@ -56,6 +56,8 @@
 .k-main > [data-fill] { flex: 1 1 0px; }
 .k-screen[data-scroll] .k-main { flex: none; }
 .k-main > * { flex-shrink: 0; }
+/* One block alone, an empty state or an error, takes the whole screen. */
+.k-screen:not([data-scroll]) > .k-view > .k-main > .k-block:only-child { flex: 1 1 0px; }
 .k-head { flex: none; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 6px 0 12px; margin-bottom: 4px; }
 .k-head-left { flex: 1 1 auto; min-width: 0; }
 .k-head-right { flex: none; padding-right: 6px; }
