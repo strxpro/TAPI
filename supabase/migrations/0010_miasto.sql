@@ -1,18 +1,23 @@
 -- Miasto: godziny, plan, wizytówki, wydarzenia i powiadomienia (wspólne dla wszystkich plików 001x),
 -- a niżej metody konta, skrzynki, miasta, zapisanych, zgłoszeń i podglądu zaproszeń.
+--
+-- Krótkie funkcje są w plpgsql celowo: pamięta plan zapytania. Ta sama treść w `language sql` układałaby go od nowa
+-- przy każdym lokalu i lista miasta trwałaby sekundy.
 
 /* ─────────────────────────────────────────────────────────── osoba i słowa ── */
 
 create function private.person(who uuid) returns jsonb
-language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('id', p.id, 'name', coalesce(p.name, ''), 'avatar', p.avatar) from public.profiles p where p.id = who;
-$$;
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  return (select jsonb_build_object('id', p.id, 'name', coalesce(p.name, ''), 'avatar', p.avatar) from public.profiles p where p.id = who);
+end $$;
 
 /** Obcy widzą samo imię. */
 create function private.stranger_name(who uuid) returns text
-language sql stable security definer set search_path = '' as $$
-  select coalesce((select split_part(regexp_replace(btrim(p.name), '\s+', ' ', 'g'), ' ', 1) from public.profiles p where p.id = who), '');
-$$;
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  return (select coalesce((select split_part(regexp_replace(btrim(p.name), '\s+', ' ', 'g'), ' ', 1) from public.profiles p where p.id = who), ''));
+end $$;
 
 /** Nazwy rodzajów, tylko do wyszukiwarki. Te same słowa ma VENUE_KINDS i EVENT_KINDS w business.ts. */
 create function private.kind_words(k text) returns text
@@ -37,9 +42,23 @@ $$;
 
 /** Czy właściciel podał jakiekolwiek godziny. `w` zastępuje tydzień (godziny rezerwacji). */
 create function private.has_hours(v text, w jsonb default null) returns boolean
-language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.venues x cross join lateral jsonb_each(coalesce(w, x.week)) d where x.id = v and d.value <> '[]')
-      or exists (select 1 from public.venue_exceptions e where e.venue_id = v and e.ranges <> '[]');
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  return (select exists (select 1 from public.venues x cross join lateral jsonb_each(coalesce(w, x.week)) d where x.id = v and d.value <> '[]')
+      or exists (select 1 from public.venue_exceptions e where e.venue_id = v and e.ranges <> '[]'));
+end $$;
+
+-- Bez `set search_path` i `security definer`, żeby Postgres wkleił ją w zapytanie: liczy się tysiące razy na listę.
+/** Zakresy jednego dnia jako chwile: wyjątek zastępuje dzień tygodnia, `closed` = dzień pracy z „Zamknięte dziś”. */
+create function private.day_ranges(v text, w jsonb, closed date, tz text, d date) returns table (s timestamptz, e timestamptz)
+language sql stable as $$
+  select o.s, o.e
+    from (select 1) one
+    left join public.venue_exceptions ex on ex.venue_id = v and ex.date = d
+   cross join lateral jsonb_array_elements(case when ex.venue_id is not null then ex.ranges else w -> extract(isodow from d)::integer::text end) r
+   cross join lateral (select private.wall(d, r ->> 'open', tz) as s,
+     private.wall(case when r ->> 'close' <= r ->> 'open' then d + 1 else d end, r ->> 'close', tz) as e) o
+   where case when closed is null then true else private.work_day(o.s, tz) <> closed end;
 $$;
 
 /**
@@ -48,23 +67,19 @@ $$;
  */
 create function private.open_spans(v text, day_from date, days integer, w jsonb default null, ignore_closed boolean default false)
 returns table (starts_at timestamptz, ends_at timestamptz)
-language sql stable security definer set search_path = '' as $$
+language plpgsql stable security definer set search_path = '' as $$
+#variable_conflict use_column
+begin
+  return query
   with raw as (
-    select private.wall(d.d, r ->> 'open', x.timezone) s,
-           private.wall(case when r ->> 'close' <= r ->> 'open' then d.d + 1 else d.d end, r ->> 'close', x.timezone) e,
-           case when not ignore_closed then x.closed_on end as closed, x.timezone tz
-      from public.venues x
-     cross join lateral (select day_from + i as d from generate_series(0, days - 1) i) d
-      left join public.venue_exceptions ex on ex.venue_id = x.id and ex.date = d.d
-     cross join lateral jsonb_array_elements(case when ex.venue_id is not null then ex.ranges
-       else coalesce(w, x.week) -> extract(isodow from d.d)::integer::text end) r
+    select o.s, o.e from public.venues x cross join lateral generate_series(0, days - 1) i
+     cross join lateral private.day_ranges(x.id, coalesce(w, x.week), case when not ignore_closed then x.closed_on end, x.timezone, day_from + i) o
      where x.id = v
   ), kept as (
-    select s, e, coalesce(s > max(e) over (order by s, e rows between unbounded preceding and 1 preceding), true) as fresh
-      from raw where case when closed is null then true else private.work_day(s, tz) <> closed end
+    select s, e, coalesce(s > max(e) over (order by s, e rows between unbounded preceding and 1 preceding), true) as fresh from raw
   ), runs as (select s, e, count(*) filter (where fresh) over (order by s, e rows unbounded preceding) g from kept)
   select min(s), max(e) from runs group by g order by 1;
-$$;
+end $$;
 
 create function private.open_state(v text, at timestamptz default now()) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
@@ -92,55 +107,61 @@ end $$;
 
 /** Otwarte przez cały czas między dwiema chwilami. */
 create function private.open_through(v text, a timestamptz, b timestamptz) returns boolean
-language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.venues x cross join lateral private.open_spans(v, (a at time zone x.timezone)::date - 1, 3) o
-    where x.id = v and o.starts_at <= a and b <= o.ends_at);
-$$;
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  return (select exists (select 1 from public.venues x cross join lateral private.open_spans(v, (a at time zone x.timezone)::date - 1, 3) o
+    where x.id = v and o.starts_at <= a and b <= o.ends_at));
+end $$;
 
 /** Otwarte teraz albo najwyżej tyle minut wcześniej lub później. */
 create function private.open_around(v text, at timestamptz, margin_min integer) returns boolean
-language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.venues x cross join lateral private.open_spans(v, (open_around.at at time zone x.timezone)::date - 1, 3) o
-    where x.id = v and o.starts_at - margin_min * interval '1 minute' <= open_around.at and open_around.at <= o.ends_at + margin_min * interval '1 minute');
-$$;
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  return (select exists (select 1 from public.venues x cross join lateral private.open_spans(v, (open_around.at at time zone x.timezone)::date - 1, 3) o
+    where x.id = v and o.starts_at - margin_min * interval '1 minute' <= open_around.at and open_around.at <= o.ends_at + margin_min * interval '1 minute'));
+end $$;
 
 /** Wszystkie publiczne lokale otwarte teraz, jednym zapytaniem: mapa i lista pytają o całe miasto naraz. */
 create function private.open_now() returns setof text
-language sql stable security definer set search_path = '' as $$
+language plpgsql stable security definer set search_path = '' as $$
+#variable_conflict use_column
+begin
+  return query
   select distinct x.id
-    from public.venues x
-   cross join lateral (select (now() at time zone x.timezone)::date - i as d from generate_series(0, 1) i) d
-    left join public.venue_exceptions ex on ex.venue_id = x.id and ex.date = d.d
-   cross join lateral jsonb_array_elements(case when ex.venue_id is not null then ex.ranges else x.week -> extract(isodow from d.d)::integer::text end) r
-   cross join lateral (select private.wall(d.d, r ->> 'open', x.timezone) s,
-     private.wall(case when r ->> 'close' <= r ->> 'open' then d.d + 1 else d.d end, r ->> 'close', x.timezone) e) o
-   where x.status = 'verified' and not x.hidden and x.removed_at is null and o.s <= now() and now() < o.e
-     and case when x.closed_on is null then true else private.work_day(o.s, x.timezone) <> x.closed_on end;
-$$;
+    from public.venues x cross join lateral generate_series(0, 1) i
+   cross join lateral private.day_ranges(x.id, x.week, x.closed_on, x.timezone, (now() at time zone x.timezone)::date - i) o
+   where x.status = 'verified' and not x.hidden and x.removed_at is null and o.s <= now() and now() < o.e;
+end $$;
 
 /* ─────────────────────────────────────────────────── kto widzi, jaki plan ── */
 
 create function private.is_public(v text) returns boolean
-language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.venues x where x.id = v and x.status = 'verified' and not x.hidden and x.removed_at is null);
-$$;
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  return (select exists (select 1 from public.venues x where x.id = v and x.status = 'verified' and not x.hidden and x.removed_at is null));
+end $$;
 
 /** Zespół i admin widzą lokal wcześniej niż reszta. */
 create function private.may_see(v text, me uuid) returns boolean
-language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.venues x where x.id = v and x.removed_at is null
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  return (select exists (select 1 from public.venues x where x.id = v and x.removed_at is null
     and ((x.status = 'verified' and not x.hidden) or private.is_admin(me)
-      or exists (select 1 from public.venue_members m where m.venue_id = x.id and m.user_id = me)));
-$$;
+      or exists (select 1 from public.venue_members m where m.venue_id = x.id and m.user_id = me))));
+end $$;
 
 create function private.plan_of(v text) returns text
-language sql stable security definer set search_path = '' as $$
-  select coalesce((select case when q.plan = 'vip' and not private.flag('vip') then 'pro' else q.plan end
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  return (select coalesce((select case when q.plan = 'vip' and not private.flag('vip') then 'pro' else q.plan end
     from public.plan_periods q where q.venue_id = v and q.closed_at is null and q.starts_at <= now() and now() < q.ends_at
-   order by q.plan = 'vip' desc, q.ends_at desc limit 1), 'base');
-$$;
+   order by q.plan = 'vip' desc, q.ends_at desc limit 1), 'base'));
+end $$;
 create function private.limits_of(v text) returns jsonb
-language sql stable security definer set search_path = '' as $$ select private.cfg('plans', private.plan_of(v)) $$;
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  return (select private.cfg('plans', private.plan_of(v)));
+end $$;
 
 create function private.need_flag(k text) returns void
 language plpgsql security definer set search_path = '' as $$
@@ -151,75 +172,84 @@ end $$;
 /* ──────────────────────────────────────────────────────────── wizytówka ── */
 
 create function private.venue_ref(v text) returns jsonb
-language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('id', x.id, 'slug', coalesce(x.slug, x.id), 'name', x.name, 'kind', coalesce(x.kind, 'other'),
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  return (select jsonb_build_object('id', x.id, 'slug', coalesce(x.slug, x.id), 'name', x.name, 'kind', coalesce(x.kind, 'other'),
     'cover', (select f.photo from public.venue_photos f where f.venue_id = x.id order by f.pos, f.created_at, f.id limit 1))
-    from public.venues x where x.id = v;
-$$;
+    from public.venues x where x.id = v);
+end $$;
 
 create function private.venue_contact(v text) returns jsonb
-language sql stable security definer set search_path = '' as $$
-  select private.venue_ref(v) || jsonb_build_object('address', coalesce(x.address, ''), 'lat', x.lat, 'lng', x.lng, 'phone', x.phone)
-    from public.venues x where x.id = v;
-$$;
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  return (select private.venue_ref(v) || jsonb_build_object('address', coalesce(x.address, ''), 'lat', x.lat, 'lng', x.lng, 'phone', x.phone)
+    from public.venues x where x.id = v);
+end $$;
 
 create function private.takes_bookings(v text) returns boolean
-language sql stable security definer set search_path = '' as $$
-  select coalesce((select b.enabled and private.is_public(v) and private.flag('bookings') and (private.limits_of(v) ->> 'bookings')::boolean and private.has_hours(v, b.hours)
-    from public.booking_settings b where b.venue_id = v), false);
-$$;
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  return (select coalesce((select b.enabled and private.is_public(v) and private.flag('bookings') and (private.limits_of(v) ->> 'bookings')::boolean and private.has_hours(v, b.hours)
+    from public.booking_settings b where b.venue_id = v), false));
+end $$;
 
-/** Oferta na wierzch: żywa i do użycia jeszcze dziś, najtańsza, potem najnowsza. */
+/**
+ * Oferta na wierzch każdego lokalu: żywa i do użycia jeszcze dziś, najtańsza, potem najnowsza.
+ * Liczy całe miasto jednym zapytaniem, bo mapa i lista pytają o wszystkie lokale naraz.
+ */
+create function private.first_offers(only_venue text default null) returns table (venue_id text, offer_id uuid)
+language plpgsql stable security definer set search_path = '' as $$
+#variable_conflict use_column
+declare
+  plans constant jsonb := private.cfg('plans');
+  starts constant text := private.cfg_text('day_starts');
+begin
+  return query
+  with held as (
+    select f.id, f.venue_id, f.cost, f.created_at, f.valid_from, f.stock, nullif(f.time_window, 'null') as win, x.timezone tz, x.week, x.closed_on,
+           (now() at time zone x.timezone)::date as today, private.wall(private.work_day(now(), x.timezone) + 1, starts, x.timezone) as day_end,
+           row_number() over (partition by f.venue_id order by f.created_at desc, f.id desc) as place
+      from public.offers f join public.venues x on x.id = f.venue_id
+     where private.offer_holds(f) and case when only_venue is not null then x.id = only_venue else x.status = 'verified' and not x.hidden and x.removed_at is null end
+  )
+  select distinct on (o.venue_id) o.venue_id, o.id from held o
+   where o.place <= (plans -> private.plan_of(o.venue_id) ->> 'activeOffers')::integer and (o.valid_from is null or o.valid_from <= now())
+     and (o.stock is null or private.offer_left(o.id) > 0)
+     and exists (
+       select 1
+         from (select now() s, o.day_end e where o.win is null
+               union all
+               select private.wall(o.today + i, o.win ->> 'from', o.tz),
+                      private.wall(o.today + i + case when o.win ->> 'to' <= o.win ->> 'from' then 1 else 0 end, o.win ->> 'to', o.tz)
+                 from generate_series(-1, 1) i where o.win -> 'days' @> to_jsonb(extract(isodow from o.today + i)::integer)) w
+         join (select h.s, h.e from generate_series(-1, 1) i cross join lateral private.day_ranges(o.venue_id, o.week, o.closed_on, o.tz, o.today + i) h
+               union all select now(), o.day_end where not private.has_hours(o.venue_id)) h
+           on greatest(w.s, h.s, now()) < least(o.day_end, w.e, h.e))
+   order by o.venue_id, o.cost, o.created_at desc, o.id desc;
+end $$;
 create function private.first_offer(v text, me uuid) returns uuid
 language plpgsql stable security definer set search_path = '' as $$
-declare
-  o record;
-  tz text;
-  today date;
-  day_end timestamptz;
-  known boolean;
-begin
-  if not exists (select 1 from public.offers f where f.venue_id = v and f.published_at is not null and f.removed_at is null) then
-    return null;
-  end if;
-  select x.timezone into tz from public.venues x where x.id = v;
-  today := (now() at time zone tz)::date;
-  day_end := private.wall(private.work_day(now(), tz) + 1, private.cfg_text('day_starts'), tz);
-  known := private.has_hours(v);
-  for o in
-    select f.id, f.time_window from public.offers f where f.id in (select private.visible_offers(v, me)) order by f.cost, f.created_at desc, f.id desc
-  loop
-    if private.offer_status(o.id) = 'live' and exists (
-      select 1
-        from (select now() s, day_end e where o.time_window is null or o.time_window = 'null'
-              union all
-              select private.wall(today + i, o.time_window ->> 'from', tz),
-                     private.wall(today + i + case when o.time_window ->> 'to' <= o.time_window ->> 'from' then 1 else 0 end, o.time_window ->> 'to', tz)
-                from generate_series(-1, 1) i where o.time_window -> 'days' @> to_jsonb(extract(isodow from today + i)::integer)) w
-        join (select now() s, day_end e where not known
-              union all select h.starts_at, h.ends_at from private.open_spans(v, today - 1, 3) h where known) h
-          on greatest(w.s, h.s, now()) < least(day_end, w.e, h.e)) then
-      return o.id;
-    end if;
-  end loop;
-  return null;
-end $$;
+begin return (select f.offer_id from private.first_offers(v) f); end $$;
 
 /** Żywe relacje lokalu, od najstarszej, tyle, ile mieści plan. */
 create function private.live_stories(v text) returns setof public.stories
-language sql stable security definer set search_path = '' as $$
+language plpgsql stable security definer set search_path = '' as $$
+#variable_conflict use_column
+begin
+  return query
   select q.* from (
     select s.* from public.stories s
      where s.venue_id = v and s.removed_at is null and s.published_at <= now() and s.expires_at > now() and private.flag('stories')
      order by s.published_at desc, s.id desc limit (private.limits_of(v) ->> 'liveStories')::integer) q
    order by q.published_at, q.id;
-$$;
+end $$;
 
 create function private.rating_of(v text) returns jsonb
-language sql stable security definer set search_path = '' as $$
-  select case when count(*) > 0 and private.flag('reviews') then jsonb_build_object('average', round(avg(r.stars), 1), 'count', count(*)) end
-    from public.reviews r where r.venue_id = v and r.removed_at is null;
-$$;
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  return (select case when count(*) > 0 and private.flag('reviews') then jsonb_build_object('average', round(avg(r.stars), 1), 'count', count(*)) end
+    from public.reviews r where r.venue_id = v and r.removed_at is null);
+end $$;
 
 create function private.venue_card(v text, me uuid, lat double precision default null, lng double precision default null) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
@@ -275,8 +305,9 @@ begin
 end $$;
 
 create function private.event_card(e uuid, me uuid, lat double precision default null, lng double precision default null) returns jsonb
-language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object(
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  return (select jsonb_build_object(
     'id', x.id, 'title', coalesce(x.title, jsonb_build_object('pl', x.title_pl, 'en', x.title_en, 'it', x.title_it)), 'kind', coalesce(x.kind, 'other'),
     'startsAt', private.iso(x.starts_at), 'endsAt', private.iso(x.ends_at), 'priceGrosze', x.price_grosze,
     'venue', private.venue_ref(x.venue_id), 'place', p.place,
@@ -289,8 +320,8 @@ language sql stable security definer set search_path = '' as $$
      when x.venue_id is not null then jsonb_build_object('name', v.name, 'address', coalesce(v.address, ''), 'lat', v.lat, 'lng', v.lng)
      else jsonb_build_object('name', coalesce(x.spot ->> 'name', x.place, ''), 'address', coalesce(x.spot ->> 'address', ''),
        'lat', coalesce(x.spot -> 'lat', private.cfg('city', 'center', 'lat')), 'lng', coalesce(x.spot -> 'lng', private.cfg('city', 'center', 'lng'))) end as place) p
-   where x.id = e;
-$$;
+   where x.id = e);
+end $$;
 
 /* ─────────────────────────────────────────────────────────── powiadomienia ── */
 
@@ -705,7 +736,7 @@ begin
        and (dear is null or x.price_level <= dear) and private.has_words(x.search, q)
   ), found as materialized (
     select c.*, c.id in (select private.open_now()) as is_open,
-           case when way = 'smart' or only_offer then private.first_offer(c.id, me) is not null end as offers
+           c.id in (select f.venue_id from private.first_offers() f where way = 'smart' or only_offer) as offers
       from city c where (within is null or near is null or c.far <= within)
   ), kept as (
     select f.*, way = 'smart' and (private.limits_of(f.id) ->> 'sponsored')::boolean as ad,
@@ -741,11 +772,12 @@ declare me uuid := private.viewer();
 begin
   return coalesce((
     select jsonb_agg(jsonb_build_object('id', x.id, 'name', x.name, 'kind', coalesce(x.kind, 'other'), 'lat', x.lat, 'lng', x.lng,
-        'open', o.id is not null, 'offer', private.first_offer(x.id, me) is not null,
+        'open', o.id is not null, 'offer', f.venue_id is not null,
         'sponsored', (private.limits_of(x.id) ->> 'sponsored')::boolean,
         'visited', exists (select 1 from public.taps t where t.user_id = me and t.venue_id = x.id)) order by x.id)
       from (select * from public.venues z where z.status = 'verified' and not z.hidden and z.removed_at is null order by z.id limit 1000) x
-      left join (select private.open_now() as id) o on o.id = x.id), '[]');
+      left join (select private.open_now() as id) o on o.id = x.id
+      left join private.first_offers() f on f.venue_id = x.id), '[]');
 end $$;
 select private.expose('venues.pins', 'public');
 
