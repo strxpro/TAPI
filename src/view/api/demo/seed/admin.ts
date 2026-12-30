@@ -1,10 +1,9 @@
 /** What waits for the admin: every matter has its own trouble, so the first day shows what the stack is for. */
-import type { AuditEntry, Id, L10n, QueueKind } from '../../contract';
+import type { AuditEntry, Id, L10n, QueueKind, WeekHours } from '../../contract';
 import { BOOKING, POINTS, PRICES, QUEUE_DUE_HOURS, TRIAL, fogCell } from '../../../config/business';
 import type { AuditRow, BillingRow, PlanSpanRow, QueueRow, VenueRow } from '../schema';
 import type { BaseRows } from '../store';
 import { DAY, HOUR, addDays, instant, iso, weekdayOf } from '../time';
-import { EMPTY_WEEK } from '../rules/hours';
 import { sampleMember, samplePerson } from './biz';
 import { venueId, type Calendar } from './city';
 import { VENUES } from './venues';
@@ -35,19 +34,23 @@ function spans({ now, today }: Calendar): PlanSpanRow[] {
   return [...paid, { id: 'ps-galgan', demo: true, venueId: venueId('galgan'), plan: 'pro', by: 'paid', monthGrosze: PRICES.pro.month, from: iso(now - 101 * DAY), until: iso(now - 70 * DAY), endedAt: null }];
 }
 
-interface Applicant { key: string; person: [string, string]; name: string; kind: VenueRow['kind']; address: string; lat: number; lng: number; phone: string | null; message: string; hours: number; code: string }
+interface Applicant { key: string; person: [string, string]; name: string; kind: VenueRow['kind']; address: string; lat: number; lng: number; phone: string | null; message: string; hours: number; week: WeekHours; code: string }
+const daily = (open: string, close: string): WeekHours => {
+  const day = [{ open, close }];
+  return { 1: day, 2: day, 3: day, 4: day, 5: day, 6: day, 7: [] };
+};
 /** No proof, a copy of a venue that is here already, and something that is not a place for guests. */
 const APPLICANTS: Applicant[] = [
-  { key: 'ogorek', person: ['marian', 'Marian Ogórek'], name: 'Pod Ogórkiem', kind: 'restaurant', address: 'ul. Miodowa 191, Kraków', lat: 50.05302, lng: 19.94481, phone: null, message: 'Proszę dodać, to moje.', hours: 41, code: 'GRKPDA22' },
-  { key: 'cafe-zorzyk', person: ['iga', 'Iga Podmianka'], name: 'Cafe Zorzyk', kind: 'cafe', address: 'ul. Józefa 98, Kraków', lat: 50.05095, lng: 19.94657, phone: phoneOf(771), message: 'Tamto konto założył ktoś przede mną. Teraz ja tu rządzę.', hours: 26, code: 'CAFEZRZ3' },
-  { key: 'garaz', person: ['zdzislaw', 'Zdzisław Opona'], name: 'Garaż Zdzisława', kind: 'shop', address: 'ul. Zabłocie 199, garaż 14, Kraków', lat: 50.04871, lng: 19.96102, phone: phoneOf(772), message: 'Wymieniam opony po 18. Najpierw telefon, bo mogę być na rybach.', hours: 7, code: 'GARAZ444' },
+  { key: 'ogorek', person: ['marian', 'Marian Ogórek'], name: 'Pod Ogórkiem', kind: 'restaurant', address: 'ul. Miodowa 191, Kraków', lat: 50.05302, lng: 19.94481, phone: null, message: 'Proszę dodać, to moje.', hours: 41, week: daily('12:00', '22:00'), code: 'GRKPDA22' },
+  { key: 'cafe-zorzyk', person: ['iga', 'Iga Podmianka'], name: 'Cafe Zorzyk', kind: 'cafe', address: 'ul. Józefa 98, Kraków', lat: 50.05095, lng: 19.94657, phone: phoneOf(771), message: 'Tamto konto założył ktoś przede mną. Teraz ja tu rządzę.', hours: 26, week: daily('07:30', '19:00'), code: 'CAFEZRZ3' },
+  { key: 'garaz', person: ['zdzislaw', 'Zdzisław Opona'], name: 'Garaż Zdzisława', kind: 'shop', address: 'ul. Zabłocie 199, garaż 14, Kraków', lat: 50.04871, lng: 19.96102, phone: phoneOf(772), message: 'Wymieniam opony po 18. Najpierw telefon, bo mogę być na rybach.', hours: 7, week: daily('18:00', '21:00'), code: 'GARAZ444' },
 ];
 
 function applicants({ now }: Calendar): VenueRow[] {
   return APPLICANTS.map((one) => ({
     id: venueId(one.key), demo: true, slug: one.key, name: one.name, kind: one.kind, tagline: NOTHING, about: NOTHING, address: one.address, district: null, lat: one.lat, lng: one.lng, timezone: 'Europe/Warsaw',
-    phone: one.phone, links: { website: null, instagram: null, facebook: null, googleReview: null }, priceLevel: null, moods: [], photos: [], week: EMPTY_WEEK, exceptions: [], closedOn: null, hidden: false,
-    status: 'draft', inReview: true, statement: null, application: { phone: one.phone ?? phoneOf(770), message: one.message, document: null }, pendingChange: null, booking: { ...BOOKING.settings },
+    phone: one.phone, links: { website: null, instagram: null, facebook: null, googleReview: null }, priceLevel: null, moods: [], photos: [], week: one.week, exceptions: [], closedOn: null, hidden: false,
+    status: 'pending', inReview: true, statement: null, application: { phone: one.phone ?? phoneOf(770), message: one.message, document: null }, pendingChange: null, booking: { ...BOOKING.settings },
     plan: 'base', planBy: null, planUntil: null, monthGrosze: 0, trialUsedAt: null, remindedOf: null, founderUntil: null, createdAt: iso(now - (one.hours + 1) * HOUR), publicSince: null, removedAt: null,
   }));
 }

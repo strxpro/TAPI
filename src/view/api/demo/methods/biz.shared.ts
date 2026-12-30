@@ -3,7 +3,7 @@ import type { AuditEntry, HoursRange, L10n, NewPhoto, Period, Photo, PlanState, 
 import { PRICES, findAlcohol } from '../../../config/business';
 import { fail, newId, newest, notFound, type Check, type Ctx, type UserCtx } from '../context';
 import type { BillingRow, StandOrderRow, TapRow, VenueRow } from '../schema';
-import { DAY, addDays, instant, iso, minutesOf, ms, toLocal } from '../time';
+import { DAY, addDays, instant, iso, minutesOf, toLocal } from '../time';
 import { attachPhoto } from '../rules/files';
 import { eventEnd, holdsPlace, isLiveStory, limitsOf, planOf } from '../rules/venues';
 
@@ -165,5 +165,3 @@ export function closeMatters(ctx: Ctx, refId: string, kinds: readonly string[]):
     if (row.open && kinds.includes(row.kind)) ctx.db.patch('queue', row.id, { open: false, closedAt: ctx.at });
   }
 }
-export const startOfDay = (date: string, zone: string, startsAt: string): number => instant(date, startsAt, zone);
-export const inPast = (ctx: Ctx, at: string): boolean => ms(at) < ctx.now;
