@@ -13,7 +13,7 @@ export function spotsOf(places: readonly VenueCard[], most: number): Spot[] {
     const y = 0.5 + ((VIEW.lat - place.lat) * VIEW.latPx) / VIEW.h;
     if (x < 0.28 || x > 0.74 || y < 0.34 || y > 0.86) continue;
     const near = Math.min(...out.map((other) => Math.hypot((other.x - x) * 4, (other.y - y) * 3)));
-    if (near < 0.2) continue;
+    if (near < 0.24) continue;
     out.push({ place, x, y, wide: near < 0.36 });
     if (out.length === most) break;
   }

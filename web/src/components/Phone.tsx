@@ -88,7 +88,7 @@ export function PlaceScreen({ venue, menu, offer, locale }: AtPlace) {
         <p className={p.state}>{t.open}{venue && <span> · {VENUE_KINDS[venue.kind][locale]}</span>}</p>
         <div className={p.coupon}>
           <span><i className={p.eyebrow}>{t.coupon}</i><b>{offer}</b></span><span className={p.timer}>{COUPON.minutes}:00<i>{t.minutes}</i></span>
-          <div className={p.slider}><span className={p.knob}><Icon name="arrow" size={18} weight={2.2} /></span>{t.slide}</div>
+          <div className={p.slider}><span className={p.knob}><Icon name="arrow" size={18} weight={2.2} /></span><span className={p.slideWord}>{t.slide}</span></div>
         </div>
         <p className={p.heading}>{t.menu}</p>
         <div className={p.menu}>{dishes.map((dish) => <p key={dish.id}><span>{pickText(dish.name, locale)}</span><b>{money(dish.priceGrosze ?? 0, locale)}</b></p>)}</div>

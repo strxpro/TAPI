@@ -156,7 +156,7 @@ try {
     assert.equal(bot.status, 200);
     assert.equal((await fetch(`${demo.url}/pl/pomoc`, { redirect: 'manual' })).headers.get('location'), '/pomoc');
   });
-  await test('home: the wall opens, the dot lands, nothing jumps, little JavaScript', async () => {
+  await test('home: the map comes out of the fog, nothing jumps, little JavaScript', async () => {
     // An empty cache, or the scripts would weigh nothing.
     const fresh = await phone();
     const page = await fresh.newPage();
@@ -171,45 +171,51 @@ try {
       new PerformanceObserver((list) => list.getEntries().forEach((e) => (window.jumps += e.value))).observe({ type: 'layout-shift', buffered: true });
     });
     await page.goto(demo.url, { waitUntil: 'networkidle' });
-    const home = () => page.evaluate(() => document.querySelectorAll('[data-home]').length);
-    assert.equal(await home(), 1);
-    const tiles = page.locator('[data-tile]');
-    assert.equal(await tiles.count(), 12);
-    const high = async (i) => (await tiles.nth(i).boundingBox()).height;
-    const before = await high(11);
+    const clear = () => page.evaluate(() => [...document.querySelectorAll('#miejsca [class*=clear]')].filter((e) => getComputedStyle(e).display !== 'none').map((e) => Number(getComputedStyle(e).opacity)));
+    const before = await clear();
+    assert.ok(before.length > 2 && before.every((opacity) => opacity === 0), `fog at the start: ${before}`);
     const total = await page.evaluate(() => document.documentElement.scrollHeight);
     for (let y = 0; y < total; y += 300) { await page.mouse.wheel(0, 300); await page.waitForTimeout(40); }
-    await page.waitForTimeout(500);
-    assert.ok(before < 20 && (await high(11)) > 120, 'the last place opened');
-    assert.equal(await home(), 1);
+    await page.waitForTimeout(3_500);
+    assert.ok((await clear()).every((opacity) => opacity === 1), 'the fog is gone');
+    assert.equal(await page.locator('[data-in]:not([data-seen])').count(), 0, 'nothing waits at the end of the page');
     assert.ok((await page.evaluate(() => window.jumps)) < 0.02, 'layout shift');
     assert.ok(bytes > 0 && bytes < 200_000, `scripts: ${bytes} B`);
     console.log(`       skrypty ${Math.round(bytes / 1000)} kB`);
     await fresh.close();
   });
-  await test('home: the keyboard opens a block, a tap opens its page, „Nie wiem” draws one', async () => {
+  await test('home: twelve places, the keyboard brings one on the screen and opens it', async () => {
     const page = await contexts.pl.newPage();
     await page.goto(demo.url, { waitUntil: 'networkidle' });
-    await page.locator('[data-tile] a').nth(8).focus();
+    const places = page.locator('#miejsca li a');
+    assert.equal(await places.count(), 12);
+    await places.nth(8).focus();
     await page.keyboard.press('Tab');
     await page.waitForTimeout(1_200);
-    const box = await page.locator('[data-tile]').nth(9).boundingBox();
-    assert.ok(box.height > 120 && box.y > -5 && box.y + box.height < 760, JSON.stringify(box));
+    const box = await places.nth(9).boundingBox();
+    assert.ok(box.height > 80 && box.y > -5 && box.y + box.height < 760 && box.x > -5 && box.x + box.width < 380, JSON.stringify(box));
     await page.keyboard.press('Enter');
-    await page.waitForURL(/\/v\//);
-    await page.goto(demo.url, { waitUntil: 'networkidle' });
-    await page.mouse.wheel(0, 900);
-    await page.waitForTimeout(600);
-    await page.click('[data-draw]');
     await page.waitForURL(/\/v\//);
     await page.close();
   });
-  await test('less motion: a still wall, every word visible, no travelling dot', async () => {
-    const calm = await phone('pl-PL', { reducedMotion: 'reduce' });
-    const page = await visit(calm, demo.url, { shot: 'demo-calm' });
-    assert.equal(await page.locator('.dot').count(), 0);
-    assert.ok(await page.evaluate(() => [...document.querySelectorAll('[data-tile]')].every((tile) => tile.offsetHeight > 150)));
-    await calm.close();
+  await test('less motion, and no script at all: no pinned scene, every word and picture visible', async () => {
+    for (const more of [{ reducedMotion: 'reduce' }, { javaScriptEnabled: false }]) {
+      const calm = await phone('pl-PL', more);
+      for (const path of ['/', '/dla-lokali']) {
+        const page = await calm.newPage();
+        await page.goto(`${demo.url}${path}`, { waitUntil: 'networkidle' });
+        await page.waitForTimeout(more.reducedMotion ? 100 : 2_500);
+        const hidden = await page.evaluate(() => [...document.querySelectorAll('main h1, main h1 span, main h2, main h2 span, main p, main li, #miejsca [class*=spot] > span, [data-rise], [data-pop], [data-drop]')]
+          // The screens of the phone lie on each other: only the last one is meant to be seen. A pale line of a drawing says so itself.
+          .filter((e) => !e.closest('[class*=under], [class*=scan]') && !e.hasAttribute('opacity') && Number(getComputedStyle(e).opacity) < 0.6).map((e) => e.textContent.slice(0, 40)));
+        assert.deepEqual(hidden, [], path);
+        const scene = await page.evaluate(() => document.querySelector('[data-scene=steps]')?.offsetHeight ?? 0);
+        assert.ok(scene < 1_100, `the scene is ${scene} px high`);
+        if (shots && more.reducedMotion) await page.screenshot({ path: join(shots, `demo-calm${path.replace('/', '-')}.png`), fullPage: true });
+        await page.close();
+      }
+      await calm.close();
+    }
   });
   await test('404 in every language', async () => {
     for (const [locale, prefix] of LOCALES) {
@@ -282,7 +288,7 @@ try {
   });
   await test('the first screen of a phone says what to do, and it works', async () => {
     const page = await context.newPage();
-    for (const [path, words, href] of [['/', 'Spróbuj teraz', APP], ['/pobierz', 'Spróbuj w przeglądarce', APP], ['/dla-lokali', 'Zacznij za 0', '#start']]) {
+    for (const [path, words, href] of [['/', 'Spróbuj w przeglądarce', APP], ['/pobierz', 'Spróbuj w przeglądarce', APP], ['/dla-lokali', 'Zacznij za 0', '#start']]) {
       await page.goto(`${shown.url}${path}`, { waitUntil: 'networkidle' });
       const button = page.locator(`main a:has-text("${words}")`).first();
       assert.equal(await button.getAttribute('href'), href);
