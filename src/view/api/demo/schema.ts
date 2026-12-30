@@ -51,6 +51,8 @@ export interface NotificationRow extends Row, Omit<Notification, 'id'> {
   personId: Id;
   /** Would it also ring? (the switches of the person at that moment) */
   push: boolean;
+  /** The admin's message it came from, to count who opened it. */
+  broadcastId?: Id;
 }
 
 export interface VenueRow extends Row {
@@ -88,6 +90,8 @@ export interface VenueRow extends Row {
   trialUsedAt: Iso | null;
   /** The `planUntil` the team was already reminded of. */
   remindedOf: Iso | null;
+  /** The Monday of the last weekly report. */
+  reportedWeek?: DateKey;
   /** The first of the 30 founders' places, with the day the lower price ends. */
   founderUntil: Iso | null;
   createdAt: Iso;
@@ -151,6 +155,17 @@ export interface BillingRow extends Row {
   status: 'open' | 'accepted' | 'rejected' | 'cancelled';
   createdAt: Iso;
   reason: string | null;
+}
+
+/** What a venue had and paid, period after period: the history of the income. Ends at `until`, or earlier at `endedAt`. */
+export interface PlanSpanRow extends Row {
+  venueId: Id;
+  plan: 'pro' | 'vip';
+  by: 'trial' | 'paid';
+  monthGrosze: Grosze;
+  from: Iso;
+  until: Iso;
+  endedAt: Iso | null;
 }
 
 export interface TapRow extends Row {
@@ -412,7 +427,7 @@ export interface UploadRow extends Row {
   used: boolean;
   photo: Omit<Photo, 'id'>;
 }
-/** A decision of the admin that can still be undone. For part two of the engine. */
+/** A decision of the admin that can still be undone. */
 export interface DecisionRow extends Row {
   queueId: Id;
   approve: boolean;
@@ -440,6 +455,7 @@ export interface Tables {
   stands: StandRow;
   standOrders: StandOrderRow;
   billing: BillingRow;
+  planSpans: PlanSpanRow;
   taps: TapRow;
   ledger: LedgerRow;
   offers: OfferRow;
@@ -473,7 +489,7 @@ export interface Tables {
 export type TableName = keyof Tables;
 
 export const TABLES = [
-  'people', 'session', 'codes', 'push', 'notifications', 'venues', 'menus', 'members', 'teamInvites', 'stands', 'standOrders', 'billing',
+  'people', 'session', 'codes', 'push', 'notifications', 'venues', 'menus', 'members', 'teamInvites', 'stands', 'standOrders', 'billing', 'planSpans',
   'taps', 'ledger', 'offers', 'claims', 'bookings', 'events', 'stories', 'storySeen', 'saves', 'plans', 'friends', 'friendInvites', 'blocks',
   'rooms', 'roomMembers', 'roomMessages', 'roomPhotos', 'reviews', 'reports', 'queue', 'spots', 'flags', 'broadcasts', 'audit', 'goal', 'once',
   'attempts', 'uploads', 'decisions',
