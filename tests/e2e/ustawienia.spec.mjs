@@ -59,7 +59,7 @@ test('G-USTAWIENIA-04 moje dane: prawdziwy plik, a trzy na dobę to limit', asyn
   await expect.poll(() => h.calls('share.file').length).toBe(1);
   const { name, mime, text } = h.calls('share.file')[0].params;
   expect([mime, /^tapi-\d{4}-\d\d-\d\d$/.test(name)]).toEqual(['application/json', true]);
-  expect(JSON.stringify(JSON.parse(text))).toContain('Marta Lis');
+  expect(JSON.stringify(JSON.parse(text))).toContain('Kuba');
   await expect(h.page.getByText('Plik gotowy')).toBeVisible();
   for (const made of [2, 3]) {
     await open(h, 'Jeszcze raz');

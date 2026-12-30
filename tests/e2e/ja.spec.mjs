@@ -93,7 +93,7 @@ test('G-JA-04 wylogowanie bez sieci czyści telefon', async (h) => {
   await screen(h, 'guest.account');
   await open(h, 'Wyloguj');
   await screen(h, 'guest.me');
-  await expect(h.page.getByText('Marta')).toHaveCount(0);
+  await expect(h.page.getByText('Kuba')).toHaveCount(0);
   await faults(h, {});
   await h.restart('cold');
   await goToMe(h);

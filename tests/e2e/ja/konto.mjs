@@ -15,18 +15,11 @@ export async function goToMe(h) {
   await screen(h, 'guest.me');
 }
 
-/** `role`: 0 = the owner and admin, 1 = a guest with an empty account. */
-export async function become(h, role, name = 'Marta Lis') {
+/** `role`: 0 = the owner and admin, 1 = a guest with an empty account. Both have already said yes to the terms. */
+export async function become(h, role) {
   await goToMe(h);
   await h.tap('.demo-mark');
-  const demo = h.page.getByRole('dialog').last();
-  await h.tap(demo.getByRole('button').nth(role));
-  await h.tap(button(h, 'Dokończ'));
-  const terms = h.page.getByRole('dialog').last();
-  await terms.locator('input').first().fill(name);
-  await h.tap(terms.getByRole('checkbox').nth(0));
-  await h.tap(terms.getByRole('checkbox').nth(1));
-  await h.tap(terms.getByRole('button', { name: 'Wchodzę' }));
+  await h.tap(h.page.getByRole('dialog').last().getByRole('button', { name: role ? /^Kuba/ : /^Ola/ }));
   await expect(button(h, /^Twoje punkty/)).toBeVisible();
 }
 
