@@ -39,7 +39,7 @@ const spill = (h) =>
     return bad;
   });
 
-for (const name of ['city', 'venue', 'today', 'queue', 'words', 'form', 'dense', 'states']) {
+for (const name of ['city', 'venue', 'today', 'queue', 'words', 'form', 'dense', 'states', 'hard']) {
   for (const [width, zoom, theme] of [[320, 130, 'dark'], [430, 100, 'light']]) {
     test(`${name}: litery w klockach, ${width} px, tekst ${zoom} %, ${theme}`, scene(name, { width, zoom, theme }), async (h) => {
       await h.wait(400);
@@ -205,4 +205,89 @@ test('pętla rysowania gaśnie, gdy nic się nie rusza', scene('city'), async (h
     return count;
   });
   expect(frames).toBe(0);
+});
+
+test('przytrzymanie odmówione wraca i da się przytrzymać znowu', scene('hard', { height: 1200 }), async (h) => {
+  const hold = h.page.getByRole('button', { name: /^Usuń/ });
+  await h.hold(hold, 1500);
+  await expect(h.page.locator('.k-hold-face').first()).toContainText('Razy 1');
+  await expect(h.page.locator('.k-hold-fill')).toBeHidden();
+  await h.hold(hold, 1500);
+  await expect(h.page.locator('.k-hold-face').first()).toContainText('Razy 2');
+});
+
+test('wielkie litery w polu ustępują długiej nazwie', scene('hard'), async (h) => {
+  const field = h.page.locator('.k-field[data-look=word] input');
+  const size = () => field.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  await field.fill('Kot');
+  const short = await size();
+  await field.fill('Wieczór planszówek i pierogów');
+  expect(await size()).toBeLessThan(short);
+  expect(await field.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+});
+
+test('wiersz listy: słowa nie pękają, dopisek schodzi pod spód', scene('hard', { width: 320, zoom: 130 }), async (h) => {
+  const row = h.page.locator('.k-item', { hasText: 'Śródmiejska' });
+  const broken = await row.evaluate((el) => {
+    const range = document.createRange();
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const bad = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      for (const word of node.data.matchAll(/\p{L}+/gu)) {
+        range.setStart(node, word.index);
+        range.setEnd(node, word.index + word[0].length);
+        if (range.getClientRects().length > 1) bad.push(word[0]);
+      }
+    }
+    return bad;
+  });
+  expect(broken).toEqual([]);
+});
+
+test('jedno dotknięcie to jeden wzór: krótkie stuknięcie na przewijanym ekranie nie gra dwa razy', scene('hard', { height: 1200 }), async (h) => {
+  await h.page.evaluate(() => { window.__feelLog = []; });
+  await h.page.getByRole('radio', { name: 'Przerwij' }).evaluate((el) => {
+    const { x, y, width, height } = el.getBoundingClientRect();
+    const at = { bubbles: true, pointerId: 9, isPrimary: true, clientX: x + width / 2, clientY: y + height / 2 };
+    el.dispatchEvent(new PointerEvent('pointerdown', at));
+    el.dispatchEvent(new PointerEvent('pointerup', at));
+    el.click();
+  });
+  expect(await h.page.evaluate(() => window.__feelLog)).toEqual(['zatrzask']);
+});
+
+test('decyzja: karta w locie daje się złapać i cofnąć, zanim cokolwiek poszło', scene('queue'), async (h) => {
+  const { clock, mouse } = h.page;
+  const box = await h.page.locator('.k-decide').first().boundingBox();
+  // The page's own clock stands still between the steps, so a slow machine does not let the card land first.
+  await clock.pauseAt(new Date((await h.page.evaluate(() => Date.now())) + 1000));
+  await button(h, 'Tak').evaluate((yes) => yes.click());
+  await clock.runFor(100);
+  await mouse.move(box.x + 300, box.y + 120);
+  await mouse.down();
+  for (let i = 1; i <= 20; i++) {
+    await mouse.move(box.x + 300 - i * 14, box.y + 120);
+    await clock.runFor(33);
+  }
+  await expect(h.page.getByRole('heading', { name: /stojaki/ })).toHaveCount(0);
+  await mouse.up();
+  await clock.runFor(1200);
+  await expect(h.page.getByRole('heading', { name: /Bułkę/ })).toBeVisible();
+  await expect(h.page.getByRole('heading', { name: /stojaki/ })).toHaveCount(0);
+});
+
+test('jeden klocek rozpada się na trzy od pierwszej klatki', scene('apart'), async (h) => {
+  await h.page.addInitScript(() => {
+    window.__first = null;
+    const look = () => {
+      const skins = document.querySelectorAll('.k-skin');
+      if (skins.length < 3) return requestAnimationFrame(look);
+      window.__first = [...skins].map((el) => el.hasAttribute('data-moving') && (el.style.visibility === 'hidden' || /path/.test(el.style.clipPath)));
+    };
+    requestAnimationFrame(look);
+  });
+  await h.page.reload();
+  await expect.poll(() => h.page.evaluate(() => window.__first)).toEqual([true, true, true]);
+  await h.wait(1200);
+  await expect(h.page.locator('.k-skin[data-moving]')).toHaveCount(0);
 });

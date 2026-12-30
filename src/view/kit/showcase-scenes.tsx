@@ -241,11 +241,23 @@ function Hard() {
   );
 }
 
+/** One block that comes apart into three on its first frame. */
+function Apart() {
+  return (
+    <Screen>
+      <Stack>
+        {['Zmyślone', 'Obraża', 'Prywatność'].map((word, i) => <Block key={word} tone="yes" born={i ? 0.02 : 3}><Word>{word}</Word></Block>)}
+      </Stack>
+    </Screen>
+  );
+}
+
 export const SCENES: Record<string, { world: World; View: () => ReactNode }> = {
   city: { world: 'guest', View: City },
   venue: { world: 'guest', View: Venue },
   form: { world: 'guest', View: Form },
   states: { world: 'guest', View: States },
+  apart: { world: 'admin', View: Apart },
   hard: { world: 'guest', View: Hard },
   words: { world: 'guest', View: Words },
   today: { world: 'biz', View: Today },

@@ -33,6 +33,8 @@ export class PackNode {
   busy: (() => boolean) | null = null;
   /** How it goes to a new size after a change of layout. */
   tempo: Feel = SPRINGS.pack;
+  /** How big it is in the first frame of a new pack, 1 = at rest. */
+  born = 1;
   rest: Box = ZERO;
   now: Box = ZERO;
   /** Layout changes of this pack happen at once (while a finger or a transition moves the whole of it). */
@@ -140,9 +142,10 @@ export class PackNode {
         moved = true;
         if (node !== this) {
           const key = node.up?.axis === 'x' ? 'w' : 'h';
-          if (fresh || !animate) node.m.set(1);
+          if (fresh && node.born !== 1) node.m.set(node.born).tune(node.tempo).to(1);
+          else if (fresh || !animate) node.m.set(1);
           else if (before && rest[key] > 1) node.m.set(before[key] / rest[key]).tune(node.tempo).to(1);
-          else if (!before) node.m.set(0.02).tune(node.tempo).to(1);
+          else if (!before) node.m.set(node.born === 1 ? 0.02 : node.born).tune(node.tempo).to(1);
         }
       }
       node.rest = rest;

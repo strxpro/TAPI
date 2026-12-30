@@ -33,6 +33,8 @@ import { Screen, Stack, Line, Block, Word, Text } from '../../kit';
 | `height`, `radius`, `pad` | px; `pad={0}` dla zdjęcia |
 | `onPress(press)` | `press = { point, rect, morph? }`; idzie prosto do `router.push(…, press)`, a `press.point` do `worlds.enter(…, { origin })` |
 | `morph` | id wspólnego elementu; nowy ekran ma ten sam `morph` (atrybut `data-morph`) |
+| `tempo` | sprężyna zmiany rozmiaru; `choose`, gdy to wybór |
+| `born` | rozmiar w pierwszej klatce nowego ekranu (1 = zwykły): jeden klocek, który rozpada się na kilka |
 | `label` | dla czytnika, gdy same litery nie mówią, co się stanie |
 | `ref` | `BlockHandle`: `hit(60)` wygina krawędzie, `scale(1.2, SPRINGS.press)` zabiera miejsce sąsiadom |
 
@@ -46,7 +48,7 @@ Klocek w klocku: `tone="tint"` (15 %), `deep` (27 %, tylko duże litery), `flip`
 <Word heading={1} height={112}>{venue.name}</Word>
 ```
 
-**Count**: `value format from` + wszystko z `Word`. Dobija do nowej wartości: `<Count value={points} from={points - 50} />`.
+**Count**: `value format from` + wszystko z `Word`. Dobija do nowej wartości i ląduje cicho (`przeskok`). `land="punkty"` (moneta) tylko przy naprawdę zdobytych punktach: `<Count value={points} from={before} land="punkty" />`.
 
 **Text**: `kind` = `row` 27, `sub` 25 (domyślnie), `body` 20, `small` 18, `quote` (cudzy głos), `note` 16,5. `read` do długiego czytania, `lines` ucina (nigdy nazwy lokalu), `align`, `as`.
 **Pair**: dwa końce linii: `<Pair kind="row"><span>Shoyu</span><span>42 zł</span></Pair>`.
@@ -63,7 +65,7 @@ Klocek w klocku: `tone="tint"` (15 %), `deep` (27 %, tylko duże litery), `flip`
   <Pair><span>80 pkt</span><span>{t('hold')}</span></Pair>
 </Hold>
 ```
-Dwa krótkie stuknięcia (albo jedno z czytnika) pokazują pytanie Tak / Nie w miejscu klocka. Po `onDone` klocek zostaje pełny. Ustaw `busy` na czas wywołania: gdy wróci na `false`, da się przytrzymać znowu.
+Dwa krótkie stuknięcia (albo jedno z czytnika) pokazują pytanie Tak / Nie w miejscu klocka. Po `onDone` klocek zostaje pełny. Ustaw `busy` na czas wywołania: gdy wróci na `false`, da się przytrzymać znowu. `onDone`, które zwróci `false` (albo obietnicę `false`), to odmowa: klocek od razu się opróżnia. Nie trzeba do tego `key`.
 
 **Decide**: jedna sprawa, dwie drogi. `id` nowej sprawy = następna karta. `onDecide` zwraca `false` albo rzuca, gdy się nie udało: karta wraca. `waiting` = kolory czekających.
 ```tsx
@@ -78,7 +80,7 @@ const card = useRef<DecideHandle>(null);
 </Decide>
 ```
 
-**say**: `say('Zapisane')`, `say('Usunięte', { undo })`; `tone`, `action`, `urgent`, `at: 'top'` (gdy na dole są przyciski). Krótko po fakcie, nigdy zamiast wyniku. `<Messages />` montuje raz szkielet aplikacji.
+**say**: `say('Zapisane')`, `say('Usunięte', { undo })`; `tone`, `action`, `urgent`, `at: 'top'` (gdy na dole są przyciski). Krótko po fakcie, nigdy zamiast wyniku. `<Messages screen={top} />` montuje raz szkielet aplikacji; gdy `screen` się zmieni, wiadomość z góry schodzi na dół i nie zasłania nowego ekranu.
 
 ## Wybór
 
@@ -91,13 +93,14 @@ const card = useRef<DecideHandle>(null);
 ```tsx
 <Toggle label="Lokal" value={open} onChange={setOpen} on={['Otwarte', 'Zamknij']} off={['Otwórz', 'Zamknięte dziś']} onTone="open" offTone="open" />
 ```
+Krótkie słowa (do 12 znaków) są wielkie same; `letters="text"` wymusza zwykłe. `tone` = kolor niewybranego. **BigToggle**: ten sam przełącznik jako główna czynność ekranu; `off={[co zrobić, jak jest]}`.
 **Chips**: kilka naraz: `options value={string[]} onChange label max line` (`line` = jedna przewijana linia).
 **Stepper**: `<Stepper label="Ile osób" value={2} onChange={setPeople} min={1} max={12} text="2 osoby" />`
-**Days**: `days={[{ date: '2027-01-05', disabled, note }]} value onChange label today`. **Times**: `times={[{ time: '18:30', disabled }]} value onChange label columns`. Oba przyjmują daty i godziny lokalu, nie telefonu. `Stepper` i `Times` leżą na klocku, nie na gołym tle.
+**Days**: `days={[{ date: '2027-01-05', disabled, note }]} value onChange label today`. **Times**: `times={[{ time: '18:30', disabled }]} value onChange label columns`. Oba przyjmują daty i godziny lokalu, nie telefonu. `Chips`, `Days` i `Times` na kolorowym klocku: `tone="tint" activeTone="flip"`. `Stepper` i `Times` leżą na klocku, nie na gołym tle.
 
 ## Pola
 
-**Field**: `label value onChange error hint end tone look` i zwykłe atrybuty `input`. Etykieta leży w pustym polu i zostaje nad tekstem. `look="word"` = wielkie litery do szukania.
+**Field**: `label value onChange error hint end tone look` i zwykłe atrybuty `input`. Etykieta leży w pustym polu i zostaje nad tekstem. `look="word"` = wielkie litery do szukania i nazw; długie słowo je zmniejsza.
 ```tsx
 <Field label="E-mail" type="email" inputMode="email" autoComplete="email" value={mail} onChange={setMail} error={problem} />
 ```
@@ -106,7 +109,7 @@ const card = useRef<DecideHandle>(null);
 
 ## Listy i obrazy
 
-**List, Item**: gęste ekrany. `List`: `title aside tone scroll grow`. `Item`: `sub start end onPress morph strong disabled swipe`. To, co robi `swipe`, musi się dać zrobić także w otwartym wierszu.
+**List, Item**: gęste ekrany. `List`: `title aside tone scroll grow`. `Item`: `sub start end onPress morph strong disabled swipe`. Długa nazwa łamie się między słowami, a `end` schodzi wtedy pod spód. To, co robi `swipe`, musi się dać zrobić także w otwartym wierszu.
 ```tsx
 <List title="Dziś" aside="12">
   <Item start={<Person name={b.name} silent />} sub="18:30" end="4 os." onPress={open}

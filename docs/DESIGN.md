@@ -52,6 +52,7 @@ Jedna rodzina: **Anybody** (licencja OFL, zmienna: szerokość 50–150, gruboś
 |---|---|
 | Nacisk: klocek puchnie do 1,2, sąsiedzi ustępują | 620 / 30, puszczenie 620 / 17 |
 | Układanie klocków | 420 / 24 |
+| Wybór: wybrany rośnie, reszta się ściska | 320 / 22, bez falowania |
 | Klocek rośnie w ekran, ponowne otwarcie | 235 / 26, 300 / 26 |
 | Zamknięcie, zamknięcie z rzutu | 270 / 30, 270 / 25 |
 | Zmiana świata (zalanie) | 185 / 23, nowy świat od 96,5 % |
@@ -79,7 +80,30 @@ Jedna rodzina: **Anybody** (licencja OFL, zmienna: szerokość 50–150, gruboś
 | zgoda / odmowa / cofnij | 14,30,26 / 30,40,12 / 10,18,6 | decyzje |
 | swiat | 8,14,14,14,24,14,38 | wejście do Firmy lub Admina |
 
-Na telefonie: krótkie do 10 ms = selection, 14–30 = impact medium, `bum` i `stempel` = heavy, `zgoda` i `odmowa` = notification. iPhone nie gra dowolnych wzorów w Expo, więc `narasta` to seria impactów o rosnącej sile. Tego prototyp nie sprawdził: trzeba ręki i prawdziwego telefonu.
+### Który moment, który wzór
+Jeden moment = jeden wzór. Ten sam wzór w ciągu 60 ms gra tylko raz (poza `narasta` i `dotyk`). Naciśnięcie i to, co z niego wynika, to dwa momenty; szybkie stuknięcie na przewijanym ekranie gra tylko wynik.
+
+| Moment | Wzór | Dźwięk |
+|---|---|---|
+| Palec na klocku, zakładce, kuli, początek przeciągania | ugiecie | – |
+| Mały przycisk, pozycja na liście, litera kodu | dotyk | – |
+| Krok, godzina, próg przeciągania w tył, liczba na miejscu | przeskok | – |
+| Klocek usiadł, ekran wrócił na miejsce, nowa karta | klocek | – |
+| Wybrane, włączone, ekran się domknął, próg decyzji | zatrzask | pop, cicho |
+| Odznaczone, „Cofnij” | cofnij | – |
+| Nie da się, koniec listy, puszczone za wcześnie | opor | – |
+| Rzut palcem | rozped | – |
+| Przytrzymanie: rośnie, od 150 ms do 1150 ms | narasta | – |
+| Przytrzymane do końca | pekniecie | reveal |
+| Zapisane, wysłane, tak | zgoda | success |
+| Serwer odmówił, brakuje pola, nie | odmowa | error, cicho |
+| Telefon dotknął stojaka, kupon wydany | bum | – |
+| Zdobyte punkty (tylko prawdziwe) | punkty | coin |
+| Pieczątka | stempel | stamp |
+| Odsłonięta mapa / nowa oferta | mgla / oferta | – |
+| Wejście do Firmy lub Admina | swiat | swoosh |
+
+Na telefonie: do 6 ms = selection, do 10 ms = light, 11–32 = medium, dłuższe oraz pierwszy cios `bum` i `stempel` = heavy, `zgoda` = success, `odmowa` = warning. Wzór jest w `src/view/feel/patterns.ts`. iPhone nie gra dowolnych wzorów w Expo, więc `narasta` to seria ciosów: selection, light, medium, heavy. Siły na iPhonie i Androidzie nikt jeszcze nie sprawdził ręką: trzeba prawdziwego telefonu.
 
 ## Dziesięć kolejnych ekranów
 1. **Szukaj.** Wpisane słowo jest nagłówkiem. Wyniki to klocki w kolorach miejsc; im mniej trafień, tym większe.

@@ -12,7 +12,7 @@ export const SPRINGS = {
   press: { k: 620, c: 30 },
   release: { k: 620, c: 17 },
   pack: { k: 420, c: 24 },
-  choose: { k: 320, c: 17 },
+  choose: { k: 320, c: 22 },
   grow: { k: 235, c: 26 },
   regrow: { k: 300, c: 26 },
   shrink: { k: 270, c: 30 },

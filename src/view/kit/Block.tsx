@@ -59,6 +59,8 @@ export interface BlockProps {
   checked?: boolean;
   /** How it goes to a new size when the layout changes. */
   tempo?: SpringName;
+  /** Size in the first frame of a new screen (1 = at rest): one block that comes apart into a few. */
+  born?: number;
   /** `data-…` attributes. */
   data?: Readonly<Record<`data-${string}`, string>>;
   ref?: Ref<BlockHandle | null>;
@@ -83,7 +85,7 @@ const css = (radii: Radii) => radii.map((r) => (r === 'round' ? '9999px' : `${r}
 
 /** The one thing screens are made of. */
 export function Block(props: BlockProps) {
-  const { children, tone = 'block', shape = 'soft', grow = 1, height, radius, pad, onPress, morph, label, disabled = false, pressed, role, checked, tempo, data, ref, className, style } = props;
+  const { children, tone = 'block', shape = 'soft', grow = 1, height, radius, pad, onPress, morph, label, disabled = false, pressed, role, checked, tempo, born, data, ref, className, style } = props;
   const el = useRef<HTMLDivElement>(null);
   const skin = useRef<HTMLDivElement>(null);
   const face = useRef<HTMLDivElement>(null);
@@ -94,6 +96,7 @@ export function Block(props: BlockProps) {
   const look = useRef({ shape, radius });
   look.current = { shape, radius };
   node.tempo = SPRINGS[tempo ?? 'pack'];
+  node.born = born ?? 1;
   /** A block outside any stack is a pack of one. */
   const alone = up === null;
 

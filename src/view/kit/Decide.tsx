@@ -47,7 +47,7 @@ const R: Radii = [44, 44, 44, 44];
 /** From here on letting go means it. */
 const FAR = 0.42;
 /** The card has gone, and until then it can be caught. */
-const LEAVES_MS = 420;
+const LEAVES_MS = 340;
 
 /**
  * One thing, two ways out: to the right yes, to the left no, or a button. The answer takes from the card

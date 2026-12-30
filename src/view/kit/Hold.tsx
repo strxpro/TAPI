@@ -42,6 +42,7 @@ function swallowClick() {
 
 /** How long a full block waits for something to begin. */
 const GRACE_MS = 500;
+const LEAVING_MS = 360;
 
 /** Hold to confirm: for what cannot be taken back. 1150 ms, because it shows time. */
 export function Hold({ children, onDone, label, tone = 'flip', grow = 1, height, radius, pad = 20, disabled = false, busy = false, morph }: HoldProps) {
@@ -51,7 +52,7 @@ export function Hold({ children, onDone, label, tone = 'flip', grow = 1, height,
   const [asking, setAsking] = useState(false);
   const [hint, setHint] = useState('');
   const [part] = useState(() => new Spring(0, SPRINGS.hold));
-  const run = useRef({ on: false, x: 0, y: 0, far: 1, since: 0, lastTap: -Infinity, askedAt: 0, full: false, fired: false });
+  const run = useRef({ on: false, x: 0, y: 0, far: 1, since: 0, lastTap: -Infinity, askedAt: 0, full: false, over: false, fired: false });
   const done = useRef(onDone);
   done.current = onDone;
   const working = useRef(busy);
@@ -59,7 +60,7 @@ export function Hold({ children, onDone, label, tone = 'flip', grow = 1, height,
   const waiting = useRef<ReturnType<typeof setTimeout>>(undefined);
   const empty = () => {
     if (!run.current.full) return;
-    run.current.full = false;
+    run.current.full = run.current.over = false;
     part.tune(SPRINGS.hold).to(0);
   };
   const finish = () => {
@@ -68,6 +69,7 @@ export function Hold({ children, onDone, label, tone = 'flip', grow = 1, height,
     };
     void Promise.resolve(done.current()).then(refused, () => refused(false));
     // Nothing has begun and the screen is still here: a refusal that nobody has called one.
+    clearTimeout(waiting.current);
     waiting.current = setTimeout(() => working.current || empty(), GRACE_MS);
   };
 
@@ -87,23 +89,28 @@ export function Hold({ children, onDone, label, tone = 'flip', grow = 1, height,
       part.stop();
     };
   }, [part]);
-  // Done and no longer busy: it can be held again.
+  // Done and no longer busy: it can be held again, now. It empties a moment later: a success opens the next
+  // screen, and it must not blink back before that.
   useEffect(() => {
-    if (!busy) empty();
+    if (busy || !run.current.full) return;
+    run.current.over = true;
+    const timer = setTimeout(empty, LEAVING_MS);
+    return () => clearTimeout(timer);
   }, [busy]);
 
   const start = (x: number, y: number) => {
     const r = run.current;
     const handle = block.current;
-    if (r.on || r.full || disabled || busy || !handle) return;
+    if (r.on || (r.full && !r.over) || disabled || busy || !handle) return;
     const rect = handle.rect();
     r.x = x - rect.x;
     r.y = y - rect.y;
     r.far = Math.hypot(Math.max(r.x, rect.width - r.x), Math.max(r.y, rect.height - r.y));
     r.on = true;
-    r.fired = false;
+    r.full = r.over = r.fired = false;
     r.since = performance.now();
-    let time = part.p * HOLD_MS;
+    // Taken again on the way back: goes on from there, but never from full.
+    let time = Math.min(part.p, 0.5) * HOLD_MS;
     // The press itself is the first thing the hand feels.
     let next = time + 150;
     part.set(part.p);
