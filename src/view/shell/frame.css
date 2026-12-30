@@ -30,6 +30,7 @@
 .demo-big p { margin-top: 12px; margin-right: -50px; font-size: var(--t-small); line-height: 1.35; }
 .demo button { min-height: 64px; border-radius: var(--r-button); padding: 8px 22px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: var(--t-sub); font-weight: 750; font-stretch: 78%; transition: transform var(--press) var(--ease); }
 .demo .demo-door { min-height: 96px; font-size: 3rem; line-height: 1; font-weight: 850; font-stretch: 62%; }
+.demo .demo-door small { font-stretch: 78%; }
 .demo button:active { transform: scale(0.97); }
 .demo button small { font-size: 1rem; font-weight: 650; flex: none; }
 .demo button:disabled { opacity: 0.6; }
