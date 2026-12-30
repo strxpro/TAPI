@@ -23,6 +23,7 @@ import {
   type ScanRequest,
   type ScanResult,
 } from '../bridge/protocol';
+import { Mailbox } from '../bridge/rules';
 import { stopPattern } from './feel';
 import { handle, type Stage } from './handlers';
 import { firstOpened, watchNotifications } from './notifications';
@@ -34,8 +35,8 @@ import { getPrefs, loadStore } from './store';
 const VIEW: number = require('../../assets/app.html');
 /** The splash colours from app.json: nothing changes on the screen until the view draws itself. */
 const NIGHT = '#0C0D0F';
-const startChrome = (): Chrome =>
-  Appearance.getColorScheme() === 'dark' ? { statusBar: 'light', background: NIGHT } : { statusBar: 'dark', background: '#FFFFFF' };
+const chromeOf = (look: unknown): Chrome =>
+  look === 'dark' ? { statusBar: 'light', background: NIGHT } : { statusBar: 'dark', background: '#FFFFFF' };
 interface Chrome {
   statusBar: 'light' | 'dark';
   background: string;
@@ -77,14 +78,13 @@ export function Shell() {
   const insets = useSafeAreaInsets();
   const [page, setPage] = useState<Page | null>(null);
   const [broken, setBroken] = useState(false);
-  const [chrome, setChrome] = useState(startChrome);
+  const [chrome, setChrome] = useState(() => chromeOf(Appearance.getColorScheme()));
   const [scan, setScan] = useState<{ id: number; request: ScanRequest } | null>(null);
 
   const web = useRef<Web>(null);
   /** The view on the screen has called `app.ready` and listens to events. */
   const ready = useRef(false);
-  /** Came before the view was ready: delivered as soon as it is. */
-  const waiting = useRef<Opened[]>([]);
+  const [mail] = useState(() => new Mailbox());
   const insetsNow = useRef<Insets>(insets);
   const answer = useRef<((result: ScanResult) => void) | null>(null);
   const restarts = useRef<number[]>([]);
@@ -92,9 +92,11 @@ export function Shell() {
   const revive = useRef(false);
 
   const emit = useCallback(<E extends EventName>(name: E, payload: Events[E]) => {
-    if (ready.current) web.current?.injectJavaScript(emitScript(name, payload));
-    else if (name === 'opened') waiting.current.push(payload as Opened);
-  }, []);
+    if (ready.current) {
+      web.current?.injectJavaScript(emitScript(name, payload));
+      if (name === 'opened') mail.handedOver(payload as Opened, Date.now());
+    } else if (name === 'opened') mail.keep(payload as Opened);
+  }, [mail]);
 
   const answerScan = useCallback((result: ScanResult) => {
     answer.current?.(result);
@@ -110,7 +112,11 @@ export function Shell() {
     try {
       const [document, storage, opened] = await Promise.all([readView(), loadStore(), start === 'cold' ? firstLink() : null]);
       const { theme } = getPrefs();
-      if (theme !== 'system') Appearance.setColorScheme(theme);
+      if (theme !== 'system') {
+        Appearance.setColorScheme(theme);
+        // Behind the splash: the chosen look, so the first picture does not flash in the other one.
+        if (start === 'cold') setChrome(chromeOf(theme));
+      }
       const { top, right, bottom, left } = insetsNow.current;
       const boot: Boot = { ...describePhone(), start, insets: { top, right, bottom, left }, storage, opened };
       setBroken(false);
@@ -123,9 +129,10 @@ export function Shell() {
   }, []);
 
   const recover = useCallback(() => {
+    ready.current = false;
+    mail.viewLost(Date.now());
     if (AppState.currentState !== 'active') {
       revive.current = true;
-      ready.current = false;
       return;
     }
     const now = Date.now();
@@ -133,10 +140,12 @@ export function Shell() {
     if (restarts.current.length > MAX_RESTARTS) {
       setPage(null);
       setBroken(true);
+      // It may have died before its first picture, with the splash still over everything.
+      SplashScreen.hide();
     } else {
       void open('recovered');
     }
-  }, [open]);
+  }, [mail, open]);
 
   useEffect(() => {
     void open('cold');
@@ -195,7 +204,7 @@ export function Shell() {
     ready() {
       ready.current = true;
       SplashScreen.hide();
-      waiting.current.splice(0).forEach((event) => emit('opened', event));
+      mail.take().forEach((event) => emit('opened', event));
     },
     setChrome: (look) => setChrome((before) => ({ ...before, ...look })),
     restart: () => void open('restarted'),
@@ -337,12 +346,12 @@ function Broken({ onRetry }: { onRetry: () => void }) {
   const text = copy();
   return (
     <View style={styles.broken}>
-      <Text style={styles.title} accessibilityRole="header">
+      <Text style={styles.title} accessibilityRole="header" maxFontSizeMultiplier={1.4}>
         {text.brokenTitle}
       </Text>
-      <Text style={styles.text}>{text.brokenText}</Text>
+      <Text style={styles.text} maxFontSizeMultiplier={1.6}>{text.brokenText}</Text>
       <Pressable onPress={onRetry} accessibilityRole="button" style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
-        <Text style={styles.label}>{text.retry}</Text>
+        <Text style={styles.label} maxFontSizeMultiplier={1.4}>{text.retry}</Text>
       </Pressable>
     </View>
   );

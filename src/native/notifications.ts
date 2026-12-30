@@ -100,6 +100,8 @@ export function watchNotifications(emit: Emit): () => void {
   const listeners = [
     Notifications.addNotificationResponseReceivedListener((response) => {
       const event = opened(response);
+      // Otherwise the next start of the app in this process would take it for the tap that opened it.
+      Notifications.clearLastNotificationResponse();
       if (event) emit('opened', event);
     }),
     Notifications.addNotificationReceivedListener((notification) => {

@@ -18,6 +18,12 @@ export function isAllowedOutside(url: string): boolean {
   return HOST.test(url) || PHONE.test(url) || MAIL.test(url);
 }
 
+/** The bare address of a letter, for a phone without a mail app. */
+export function mailOf(url: string): string | null {
+  const address = /^mailto:([^?]+)/i.exec(url)?.[1];
+  return address === undefined ? null : decodeURIComponent(address);
+}
+
 /** Directions on foot. Both are ordinary https links that the maps app takes over. */
 export function mapsUrl(platform: 'ios' | 'android' | 'web', lat: number, lng: number): string {
   const point = `${lat.toFixed(6)},${lng.toFixed(6)}`;
@@ -28,12 +34,13 @@ export function mapsUrl(platform: 'ios' | 'android' | 'web', lat: number, lng: n
 
 /**
  * Turns any address the system opened us with into "tapi://<letter>/<code>".
- * Expo Go wraps it: exp://192.168.0.5:8081/--/s/BR7K2XQM. `null` = nothing for the view.
+ * Expo Go wraps it: exp://192.168.0.5:8081/--/s/BR7K2XQM, and a hosted project may have a folder or a channel
+ * before the "--". `null` = nothing for the view.
  * What the letter means is decided by `parseLink` in the data contract.
  */
 export function openedLink(url: string | null): string | null {
   if (!url) return null;
   const match =
-    /^(?:tapi:\/\/|https:\/\/(?:www\.)?tapi\.app\/|exps?:\/\/[^/?#]+\/--\/)([a-z])\/([a-z0-9_-]{1,80})\/?(?:[?#].*)?$/i.exec(url);
+    /^(?:tapi:\/\/|https:\/\/(?:www\.)?tapi\.app\/|exps?:\/\/[^?#]+?(?:\?[^#]*?)?\/--\/)([a-z])\/([a-z0-9_-]{1,80})\/?(?:[?#].*)?$/i.exec(url);
   return match ? `tapi://${match[1]?.toLowerCase()}/${match[2]}` : null;
 }

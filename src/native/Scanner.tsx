@@ -191,7 +191,7 @@ function Pill({ label, onPress, filled = false, selected }: { label: string; onP
       accessibilityState={selected === undefined ? undefined : { selected }}
       style={({ pressed }) => [styles.pill, filled && styles.filled, pressed && styles.pressed]}
     >
-      <Text style={[styles.label, filled && styles.filledLabel]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+      <Text style={[styles.label, filled && styles.filledLabel]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.3}>
         {label}
       </Text>
     </Pressable>

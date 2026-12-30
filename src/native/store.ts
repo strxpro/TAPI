@@ -1,14 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
-import type { FeelSettings, Locale, Theme } from '../bridge/protocol';
-
-/** What the shell itself has to know before the view starts. */
-export interface Prefs {
-  locale: Locale | null;
-  theme: Theme;
-  feel: FeelSettings;
-}
-const DEFAULTS: Prefs = { locale: null, theme: 'system', feel: { haptics: true, sounds: true } };
+import { DEFAULT_PREFS, readPrefs, type Prefs } from '../bridge/rules';
 
 const PREFS = 'shell';
 const VIEW = 'view:';
@@ -16,7 +8,7 @@ const VAULT = 'vault.';
 /** The only secrets the app has. A fixed list, so an uninstalled app leaves nothing behind. */
 const VAULT_KEYS: readonly string[] = ['session'];
 
-let prefs = DEFAULTS;
+let prefs = DEFAULT_PREFS;
 export const getPrefs = (): Prefs => prefs;
 
 export async function setPrefs(change: Partial<Prefs>): Promise<void> {
@@ -34,7 +26,7 @@ export async function loadStore(): Promise<Record<string, string>> {
     else if (value !== null && key.startsWith(VIEW)) storage[key.slice(VIEW.length)] = value;
   }
   if (saved !== null) {
-    prefs = { ...DEFAULTS, ...(JSON.parse(saved) as Partial<Prefs>) };
+    prefs = readPrefs(saved);
   } else {
     // First start. The iPhone's keychain outlives the app: a session left by the previous owner
     // of the phone must not sign anybody in.

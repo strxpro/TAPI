@@ -6,7 +6,7 @@ import * as SystemUI from 'expo-system-ui';
 import * as WebBrowser from 'expo-web-browser';
 import { Camera } from 'expo-camera';
 import { Appearance, BackHandler, Linking, Share } from 'react-native';
-import { isAllowedOutside, mapsUrl } from '../bridge/links';
+import { isAllowedOutside, mailOf, mapsUrl } from '../bridge/links';
 import { BridgeError, type Calls, type Method, type ParamsOf, type ResultOf, type ScanRequest, type ScanResult } from '../bridge/protocol';
 import { changeFeel, playPattern, stopPattern, warmUpFeel } from './feel';
 import { getLocation, locationPermission } from './location';
@@ -200,7 +200,14 @@ const handlers: Handlers = {
   async 'open.url'({ url, inside = false }) {
     check(typeof url === 'string' && isAllowedOutside(url), 'address not allowed');
     if (inside && /^https:/i.test(url)) await WebBrowser.openBrowserAsync(url);
-    else await Linking.openURL(url);
+    else {
+      await Linking.openURL(url).catch(async (error: unknown) => {
+        // Many iPhones have no mail app set up. The address to copy or send on is better than a dead button.
+        const address = mailOf(url);
+        if (!address) throw error;
+        await Share.share({ message: address });
+      });
+    }
     return null;
   },
   async 'open.maps'({ lat, lng }) {

@@ -97,6 +97,7 @@ export function startShell({ api, features, onSessionNeeded, onLinkFailed }: She
     });
 
   connectBack();
+  connectKeyboard();
   if (!native) connectHistory(open);
   let first = true;
   on('opened', (opened) => {
@@ -115,6 +116,24 @@ function connectBack(): void {
     if (keyboard() > 0 && field instanceof HTMLElement) field.blur();
     else if (router.back() === null) send('app.leave', {});
   });
+}
+
+const HOLDS_KEYBOARD = 'input, textarea, select, label, button, a, [role=button], [contenteditable]';
+
+/** A tap beside the field puts the keyboard away. The iPhone's web view does not, and its digits have no "done". */
+function connectKeyboard(): void {
+  let from: Point | null = null;
+  document.addEventListener('pointerdown', (event) => (from = event.isPrimary ? { x: event.clientX, y: event.clientY } : null), { capture: true, passive: true });
+  document.addEventListener(
+    'pointerup',
+    (event) => {
+      const field = document.activeElement;
+      const still = from && Math.hypot(event.clientX - from.x, event.clientY - from.y) < 10;
+      if (!still || keyboard() <= 0 || !(field instanceof HTMLElement) || !(event.target instanceof Element)) return;
+      if (!event.target.closest(HOLDS_KEYBOARD)) field.blur();
+    },
+    { capture: true, passive: true },
+  );
 }
 
 function connectHistory(open: (opened: OpenedBy) => void): void {

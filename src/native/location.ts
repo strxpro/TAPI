@@ -1,5 +1,6 @@
 import * as Location from 'expo-location';
 import type { LocationResult, Permission } from '../bridge/protocol';
+import { placeRefusal } from '../bridge/rules';
 import { permission } from './phone';
 
 export const locationPermission = async (): Promise<Permission> => permission(await Location.getForegroundPermissionsAsync());
@@ -14,9 +15,9 @@ const reading = ({ coords, timestamp }: Location.LocationObject): LocationResult
 });
 
 export async function getLocation({ precise = false, maxAgeMs = 60_000, timeoutMs = 12_000 }: { precise?: boolean; maxAgeMs?: number; timeoutMs?: number }): Promise<LocationResult> {
-  const allowed = permission(await Location.requestForegroundPermissionsAsync());
-  if (allowed !== 'granted') return { status: 'denied', permission: allowed };
-  if (!(await Location.hasServicesEnabledAsync())) return { status: 'off' };
+  const on = await Location.hasServicesEnabledAsync();
+  const refusal = placeRefusal(on, on ? permission(await Location.requestForegroundPermissionsAsync()) : 'undetermined');
+  if (refusal) return refusal;
 
   const known = maxAgeMs > 0 ? await Location.getLastKnownPositionAsync({ maxAge: maxAgeMs, requiredAccuracy: precise ? 50 : 500 }) : null;
   if (known) return reading(known);
