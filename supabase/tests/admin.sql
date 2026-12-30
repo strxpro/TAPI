@@ -305,6 +305,27 @@ select pg_temp.no(:A, 'admin.spots.save', '{"spotId":"nie","spot":{}}', 'not_fou
 select pg_temp.no(:A, 'admin.spots.save', '{"spot":{"stayMin":1}}', 'invalid', '{"fields":{"stayMin":"too_small","name.pl":"required","moods":"required"}}');
 select pg_temp.yes('usunięta, dwa razy', pg_temp.call(:A, 'admin.spots.remove', jsonb_build_object('spotId', :'s'::jsonb ->> 'id')) = '{"ok":true}' and pg_temp.call(:A, 'admin.spots.remove', jsonb_build_object('spotId', :'s'::jsonb ->> 'id')) = '{"ok":true}');
 
+/* okładki: pola nie ma = zostaje, null = znika, cudzy plik = odmowa */
+do $$
+begin
+  if to_regclass('storage.objects') is null then
+    create schema if not exists storage;
+    create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, owner_id text, created_at timestamptz default now());
+  end if;
+end $$;
+insert into storage.objects (bucket_id, name, owner_id, created_at) values ('public', 'event/aaaaaaaaaaaaaaaaaaaa.jpg', :A, now() - interval '2 days'), ('public', 'spot/bbbbbbbbbbbbbbbbbbbb.jpg', :A, now() - interval '2 days'),
+  ('public', 'spot/cccccccccccccccccccc.jpg', :K, now() - interval '2 days'), ('private', 'menu_scan/dddddddddddddddddddd.jpg', :O, now());
+select '{"width":1200,"height":800,"color":"#AABBCC","focal":{"x":0.5,"y":0.4}}'::jsonb as ph \gset
+select pg_temp.call(:A, 'admin.events.save', jsonb_build_object('event', :'ev'::jsonb || jsonb_build_object('cover', :'ph'::jsonb || '{"ref":"public/event/aaaaaaaaaaaaaaaaaaaa.jpg"}'))) as e2 \gset
+select pg_temp.yes('okładka wydarzenia', :'e2'::jsonb #>> '{cover,ref}' = 'public/event/aaaaaaaaaaaaaaaaaaaa.jpg');
+select pg_temp.yes('okładka zostaje, gdy pola nie ma', pg_temp.call(:A, 'admin.events.save', jsonb_build_object('eventId', :'e2'::jsonb ->> 'id', 'event', :'ev'::jsonb - 'cover')) -> 'cover' = :'e2'::jsonb -> 'cover');
+select pg_temp.yes('i gdy przyszła ta sama', pg_temp.call(:A, 'admin.events.save', jsonb_build_object('eventId', :'e2'::jsonb ->> 'id', 'event', :'ev'::jsonb || jsonb_build_object('cover', :'e2'::jsonb -> 'cover'))) -> 'cover' = :'e2'::jsonb -> 'cover');
+select pg_temp.yes('null ją zdejmuje', pg_temp.call(:A, 'admin.events.save', jsonb_build_object('eventId', :'e2'::jsonb ->> 'id', 'event', :'ev'::jsonb)) -> 'cover' = 'null');
+select '{"name":{"pl":"Zakrzówek"},"note":{"pl":"Weź ręcznik"},"lat":50.04,"lng":19.91,"address":"ul. Wyłom","priceGrosze":0,"stayMin":90,"moods":["outdoors","calm"],"interests":[],"week":null,"active":true}'::jsonb as sp \gset
+select pg_temp.no(:A, 'admin.spots.save', jsonb_build_object('spot', :'sp'::jsonb || jsonb_build_object('cover', :'ph'::jsonb || '{"ref":"public/spot/cccccccccccccccccccc.jpg"}')), 'invalid', '{"fields":{"cover.ref":"unknown"}}');
+select pg_temp.call(:A, 'admin.spots.save', jsonb_build_object('spot', :'sp'::jsonb || jsonb_build_object('cover', :'ph'::jsonb || '{"ref":"public/spot/bbbbbbbbbbbbbbbbbbbb.jpg"}'))) as s2 \gset
+select pg_temp.yes('okładka atrakcji', pg_temp.call(:A, 'admin.spots.save', jsonb_build_object('spotId', :'s2'::jsonb ->> 'id', 'spot', :'sp'::jsonb || '{"active":false}')) = :'s2'::jsonb || '{"active":false}' and :'s2'::jsonb #>> '{cover,color}' = '#aabbcc');
+
 /* ───────────────────────────────────────── przełączniki i dziennik ── */
 
 select pg_temp.yes('dziesięć przełączników', jsonb_array_length(pg_temp.call(:A, 'admin.flags.list')) = 10 and pg_temp.keys(pg_temp.call(:A, 'admin.flags.list') -> 0, 'key on updatedAt'));
@@ -376,6 +397,37 @@ select pg_temp.yes('pokwitowania raz na kwadrans', jsonb_array_length(:'t'::json
 update public.push_tokens set updated_at = now() - interval '1 day';
 select public.edge_push_report(jsonb_build_object('results', jsonb_build_array(jsonb_build_object('id', :'t'::jsonb #>> '{tickets,0,id}', 'outcome', 'dead', 'error', 'DeviceNotRegistered'))));
 select pg_temp.yes('odinstalowany telefon znika', not exists (select 1 from public.push_tokens));
+
+
+/* retry, hold, porzucona paczka, zablokowana osoba, telefon zapisany ponownie */
+delete from public.push_outbox;
+insert into public.push_tokens (token, user_id, platform) values ('ExponentPushToken[ola000000001]', :G, 'ios');
+insert into public.notifications (id, user_id, kind, title, body, link) values ('97000000-0000-4000-8000-000000000001', :G, 'event_cancelled', 'a', 'b', '{"to":"city"}'), ('97000000-0000-4000-8000-000000000002', :G, 'event_cancelled', 'a', 'b', '{"to":"city"}');
+insert into public.push_outbox (id, notification_id, token) values ('98000000-0000-4000-8000-000000000001', '97000000-0000-4000-8000-000000000001', 'ExponentPushToken[ola000000001]'),
+  ('98000000-0000-4000-8000-000000000002', '97000000-0000-4000-8000-000000000002', 'ExponentPushToken[ola000000001]');
+select pg_temp.yes('dwa po kolei', jsonb_array_length(public.edge_push_take('{"limit":1}') -> 'messages') = 1 and jsonb_array_length(public.edge_push_take('{"limit":9}') -> 'messages') = 1);
+update public.push_outbox set taken_at = now() - interval '6 minutes';
+select pg_temp.yes('porzucona paczka wraca, próba druga', public.edge_push_take('{}') #>> '{messages,1,attempt}' = '2');
+select public.edge_push_report('{"results":[{"id":"98000000-0000-4000-8000-000000000001","outcome":"retry","afterS":60,"error":"x"},{"id":"98000000-0000-4000-8000-000000000002","outcome":"hold","until":"2099-01-01T08:00:00Z"},{"id":"nie","outcome":"sent"}]}');
+select pg_temp.yes('retry zużywa próbę, hold nie', (select state = 'waiting' and attempts = 2 and not_before > now() + interval '50 seconds' from public.push_outbox where id = '98000000-0000-4000-8000-000000000001')
+  and (select state = 'waiting' and attempts = 1 and not_before = '2099-01-01T08:00:00Z' from public.push_outbox where id = '98000000-0000-4000-8000-000000000002'));
+update public.push_outbox set not_before = now() - interval '1 second';
+update public.profiles set blocked_at = now() where id = :G;
+select pg_temp.yes('zablokowanej osobie nic', public.edge_push_take('{}') = '{"messages":[]}');
+select pg_temp.yes('i nie wraca', (select bool_and(state = 'done') from public.push_outbox));
+update public.push_outbox set state = 'sent', ticket = 't', taken_at = now() - interval '1 hour';
+select public.edge_push_report('{"results":[{"id":"98000000-0000-4000-8000-000000000001","outcome":"dead"}]}');
+select pg_temp.yes('telefon zapisany po wysłaniu zostaje', (select count(*) from public.push_tokens) = 1);
+update public.push_outbox set taken_at = now() - interval '25 hours';
+select pg_temp.yes('po dobie nie pytamy', public.edge_push_tickets('{}') = '{"tickets":[]}');
+
+select pg_temp.yes('śmieci w plikach: stare i niczyje', (select public.edge_files_take('{}') -> 'files' @> '[{"bucket":"public","path":"event/aaaaaaaaaaaaaaaaaaaa.jpg"},{"bucket":"public","path":"spot/cccccccccccccccccccc.jpg"}]')
+  and not public.edge_files_take('{}') -> 'files' @> '[{"path":"spot/bbbbbbbbbbbbbbbbbbbb.jpg"}]' and not public.edge_files_take('{}') -> 'files' @> '[{"path":"menu_scan/dddddddddddddddddddd.jpg"}]');
+select pg_temp.yes('rozliczenie plików', public.edge_files_done('{"files":[]}') = '{"ok":true}');
+select pg_temp.yes('funkcje brzegowe tylko dla serwera: ' || f, not has_function_privilege('anon', f || '(jsonb)', 'execute') and not has_function_privilege('authenticated', f || '(jsonb)', 'execute') and has_function_privilege('service_role', f || '(jsonb)', 'execute'))
+  from unnest(array['public.edge_push_take', 'public.edge_push_report', 'public.edge_push_tickets', 'public.edge_files_take', 'public.edge_files_done']) f;
+select pg_temp.yes('pomocnicze funkcje admina nie dla telefonu', not exists (select 1 from pg_proc p where p.pronamespace = 'private'::regnamespace and (p.proname like 'adm\_%' or p.proname like 'tick%' or p.proname in ('erase_person', 'queue_add', 'queue_close'))
+  and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))));
 
 select pg_temp.yes('każda z 33 metod wywołana dobrze i z odmową', (select count(*) filter (where good) = 33 and count(*) filter (where not good) = 33 from tapi_seen));
 \o
