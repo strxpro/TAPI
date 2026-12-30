@@ -77,12 +77,16 @@
               "scheme": "https",
               "host": "tapi.app",
               "pathPrefix": "/t/"
+            },
+            {
+              "scheme": "https",
+              "host": "tapi.app",
+              "pathPrefix": "/c/"
             }
           ]
         }
       ],
       "blockedPermissions": [
-        "android.permission.RECORD_AUDIO",
         "android.permission.WRITE_SETTINGS",
         "android.permission.READ_EXTERNAL_STORAGE"
       ]
@@ -113,8 +117,8 @@
       [
         "expo-audio",
         {
-          "microphonePermission": false,
-          "recordAudioAndroid": false,
+          "microphonePermission": "Mikrofon nagrywa głosówki, które wysyłasz w rozmowach.",
+          "recordAudioAndroid": true,
           "enableBackgroundPlayback": false
         }
       ],
@@ -122,7 +126,7 @@
         "expo-camera",
         {
           "cameraPermission": "Aparat czyta kod QR ze stojaka w lokalu i kupony gości oraz robi zdjęcia, które sam dodajesz.",
-          "microphonePermission": false,
+          "microphonePermission": "Mikrofon nagrywa głosówki, które wysyłasz w rozmowach.",
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": true
         }
@@ -132,7 +136,7 @@
         {
           "photosPermission": "Wybierasz tu zdjęcia, które chcesz dodać do TAPI.",
           "cameraPermission": "Aparat czyta kod QR ze stojaka w lokalu i kupony gości oraz robi zdjęcia, które sam dodajesz.",
-          "microphonePermission": false
+          "microphonePermission": "Mikrofon nagrywa głosówki, które wysyłasz w rozmowach."
         }
       ],
       [

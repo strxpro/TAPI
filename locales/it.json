@@ -2,6 +2,7 @@
   "ios": {
     "NSCameraUsageDescription": "La fotocamera legge il codice QR sull'espositore del locale e i coupon degli ospiti, e scatta le foto che scegli di aggiungere.",
     "NSLocationWhenInUseUsageDescription": "La tua posizione mostra cosa c'è vicino a te e come arrivarci a piedi.",
+    "NSMicrophoneUsageDescription": "Il microfono registra i vocali che mandi nelle chat.",
     "NSPhotoLibraryUsageDescription": "Qui scegli le foto che vuoi aggiungere a TAPI."
   }
 }

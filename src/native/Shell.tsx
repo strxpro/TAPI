@@ -31,6 +31,7 @@ import { copy, describePhone, PLATFORM, scheme } from './phone';
 import { Scanner } from './Scanner';
 import { holdScreen, screenActive } from './screen';
 import { getPrefs, loadStore } from './store';
+import { voice } from './voice';
 
 const VIEW: number = require('../../assets/app.html');
 /** The colours of `theme`. The splash of app.json is NIGHT in both looks, like the opening the view draws after it. */
@@ -108,6 +109,7 @@ export function Shell() {
   const open = useCallback(async (start: Boot['start']) => {
     ready.current = false;
     stopPattern();
+    voice.cancel();
     void holdScreen({ awake: false, bright: false });
     setScan(null);
     answer.current = null;
@@ -177,7 +179,10 @@ export function Shell() {
         if (state === 'inactive') return;
         const active = state === 'active';
         screenActive(active);
-        if (!active) stopPattern();
+        if (!active) {
+          stopPattern();
+          voice.interrupt();
+        }
         if (active && revive.current) {
           revive.current = false;
           void open('recovered');
@@ -219,6 +224,7 @@ export function Shell() {
       answerScan({ status: 'cancelled' });
       setScan(null);
     },
+    emit,
   };
 
   const onMessage = useCallback(({ nativeEvent }: WebViewMessageEvent) => {

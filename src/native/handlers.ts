@@ -7,7 +7,17 @@ import * as WebBrowser from 'expo-web-browser';
 import { Camera } from 'expo-camera';
 import { Appearance, BackHandler, Linking, Share } from 'react-native';
 import { isAllowedOutside, mailOf, mapsUrl } from '../bridge/links';
-import { BridgeError, type Calls, type Method, type ParamsOf, type ResultOf, type ScanRequest, type ScanResult } from '../bridge/protocol';
+import {
+  BridgeError,
+  type Calls,
+  type EventName,
+  type Events,
+  type Method,
+  type ParamsOf,
+  type ResultOf,
+  type ScanRequest,
+  type ScanResult,
+} from '../bridge/protocol';
 import { changeFeel, playPattern, stopPattern, warmUpFeel } from './feel';
 import { getLocation, locationPermission } from './location';
 import { askToNotify, cancel, clearDelivered, nameChannels, notifyPermission, pushToken, schedule, setBadge } from './notifications';
@@ -15,6 +25,7 @@ import { can, permission, PLATFORM } from './phone';
 import { getPhoto } from './photo';
 import { holdScreen } from './screen';
 import { getSecret, isVaultKey, setItem, setPrefs, setSecret } from './store';
+import { voice, voicePermission } from './voice';
 
 /** What only the component on the screen can do. */
 export interface Stage {
@@ -23,6 +34,7 @@ export interface Stage {
   restart(): void;
   scan(request: ScanRequest): Promise<ScanResult>;
   closeScanner(): void;
+  emit<E extends EventName>(name: E, payload: Events[E]): void;
 }
 
 /**
@@ -119,6 +131,18 @@ const handlers: Handlers = {
     return getPhoto(request);
   },
 
+  'voice.permission': voicePermission,
+  'voice.start': (_, stage) => voice.start((moment) => stage.emit('voice', moment)),
+  'voice.result': () => voice.result(),
+  'voice.stop'() {
+    voice.stop();
+    return null;
+  },
+  'voice.cancel'() {
+    voice.cancel();
+    return null;
+  },
+
   'location.permission': locationPermission,
   'location.get'(request) {
     const { maxAgeMs, timeoutMs } = request;
@@ -145,8 +169,9 @@ const handlers: Handlers = {
     await setBadge(count);
     return null;
   },
-  async 'notify.clear'() {
-    await clearDelivered();
+  async 'notify.clear'({ talkId }) {
+    check(optional(talkId, (v) => isText(v, 100) && v !== ''), 'talkId');
+    await clearDelivered(talkId);
     return null;
   },
 

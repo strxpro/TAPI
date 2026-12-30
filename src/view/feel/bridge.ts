@@ -61,7 +61,7 @@ let lastId = 0;
 const pending = new Map<number, { resolve: (data: unknown) => void; reject: (error: BridgeError) => void }>();
 
 /** A person is deciding something on the other side: there is no "too long". */
-const PATIENT: readonly Method[] = ['camera.scan', 'photo.get', 'notify.ask', 'share.text', 'share.file', 'share.image', 'open.url', 'location.get'];
+const PATIENT: readonly Method[] = ['camera.scan', 'photo.get', 'voice.start', 'voice.result', 'notify.ask', 'share.text', 'share.file', 'share.image', 'open.url', 'location.get'];
 const LIMIT = 15_000;
 
 window.__tapiReply = (id, ok, data) => {
@@ -315,7 +315,8 @@ export const notify = {
   cancel: (...ids: string[]) => send('notify.cancel', { ids }),
   cancelAll: () => send('notify.cancel', {}),
   badge: (count: number) => send('notify.badge', { count }),
-  clear: () => send('notify.clear', {}),
+  /** Everything on the lock screen, or what one conversation left there: call it when that conversation opens. */
+  clear: (talkId?: string) => send('notify.clear', talkId ? { talkId } : {}),
 };
 
 export const share = (content: ParamsOf<'share.text'>) => call('share.text', content);

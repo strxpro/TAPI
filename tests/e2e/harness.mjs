@@ -64,7 +64,7 @@ function phone({ locale, theme, location, safeArea, storage, boot: changes }) {
     feel: { haptics: true, sounds: true },
     opened: null,
     ...changes,
-    can: { push: 'yes', reminders: true, nfc: 'none', haptics: true, camera: true, ...changes.can },
+    can: { push: 'yes', reminders: true, nfc: 'none', haptics: true, camera: true, voice: true, ...changes.can },
   };
   const memory = { storage: { ...storage, ...changes.storage }, vault: {} };
   const keep = (where) => ({ key, value }) => {
@@ -73,7 +73,7 @@ function phone({ locale, theme, location, safeArea, storage, boot: changes }) {
     return null;
   };
   const known = [
-    'app.ready', 'app.chrome', 'app.theme', 'app.locale', 'app.leave', 'app.restart', 'feel.play', 'feel.stop', 'camera.close',
+    'app.ready', 'app.chrome', 'app.theme', 'app.locale', 'app.leave', 'app.restart', 'feel.play', 'feel.stop', 'camera.close', 'voice.stop', 'voice.cancel',
     'notify.cancel', 'notify.badge', 'notify.clear', 'share.file', 'share.image', 'clipboard.set', 'open.url', 'open.maps', 'open.settings', 'screen.hold',
   ];
   const answers = {
@@ -87,6 +87,9 @@ function phone({ locale, theme, location, safeArea, storage, boot: changes }) {
     'camera.scan': { status: 'cancelled' },
     'camera.permission': 'granted',
     'photo.get': { status: 'cancelled' },
+    'voice.permission': 'granted',
+    'voice.start': { status: 'recording' },
+    'voice.result': { status: 'cancelled' },
     'location.permission': location ? 'granted' : 'denied',
     'location.get': () =>
       location

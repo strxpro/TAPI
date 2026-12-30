@@ -20,6 +20,7 @@ import {
   type Theme,
 } from '../../bridge/protocol';
 import { RATE, render } from '../../bridge/synth';
+import type { Booth } from '../../bridge/voice';
 
 /** Our own entries, hidden from `storage`. */
 const PREFS = '~shell';
@@ -57,6 +58,9 @@ function language(): Locale {
   return spoken === 'pl' || spoken === 'it' ? spoken : 'en';
 }
 
+/** An insecure page has no microphone to ask for, an old browser nothing to record with. */
+const canRecord = () => Boolean(navigator.mediaDevices?.getUserMedia) && typeof MediaRecorder !== 'undefined';
+
 export function browserBoot(): Boot {
   const storage: Record<string, string> = {};
   try {
@@ -90,6 +94,7 @@ export function browserBoot(): Boot {
       nfc: 'none',
       haptics: 'vibrate' in navigator,
       camera: Boolean(navigator.mediaDevices?.getUserMedia),
+      voice: canRecord(),
     },
   };
 }
@@ -188,7 +193,7 @@ const player = new PatternPlayer({
 
 const unavailable = (what: string) => new BridgeError('unavailable', `${what}: not in a browser`);
 
-const permissionOf = async (name: 'camera' | 'geolocation'): Promise<Permission> => {
+const permissionOf = async (name: 'camera' | 'geolocation' | 'microphone'): Promise<Permission> => {
   try {
     const { state } = await navigator.permissions.query({ name });
     return state === 'granted' ? 'granted' : state === 'denied' ? 'blocked' : 'undetermined';
@@ -197,6 +202,14 @@ const permissionOf = async (name: 'camera' | 'geolocation'): Promise<Permission>
     return 'undetermined';
   }
 };
+
+let recording: Promise<Booth> | undefined;
+/** Refused in words before anything is loaded or asked. */
+async function booth(): Promise<Booth> {
+  if (!canRecord()) throw unavailable('microphone');
+  recording ??= import('./browserVoice').then((voice) => voice.booth(() => permissionOf('microphone')));
+  return recording;
+}
 
 async function pickPhoto({ from, maxEdge = 1600, quality = 0.78, square = false }: PhotoRequest): Promise<PhotoResult> {
   const input = document.createElement('input');
@@ -318,6 +331,18 @@ export const browserHandlers: { [M in Method]: (params: ParamsOf<M>) => ResultOf
   },
   'camera.permission': () => permissionOf('camera'),
   'photo.get': pickPhoto,
+
+  'voice.permission': () => permissionOf('microphone'),
+  'voice.start': async () => (await booth()).start((moment) => emit('voice', moment)),
+  'voice.result': async () => (await booth()).result(),
+  async 'voice.stop'() {
+    (await booth()).stop();
+    return null;
+  },
+  async 'voice.cancel'() {
+    (await booth()).cancel();
+    return null;
+  },
 
   'location.permission': () => permissionOf('geolocation'),
   'location.get': ({ precise = false, maxAgeMs = 60_000, timeoutMs = 12_000 }) =>

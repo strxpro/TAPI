@@ -64,3 +64,10 @@ export class Mailbox {
     return this.#waiting.splice(0);
   }
 }
+
+/** Does a notification lead to this conversation? An evening is a conversation with the number of its room. */
+export function isFromTalk(link: unknown, talkId: string): boolean {
+  if (typeof link !== 'object' || link === null) return false;
+  const { talkId: talk, roomId: room } = link as Record<string, unknown>;
+  return talk === talkId || room === talkId;
+}

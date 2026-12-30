@@ -16,6 +16,7 @@ export const can: Capabilities = {
   nfc: EXPO_GO ? 'none' : 'system',
   haptics: Device.isDevice,
   camera: Device.isDevice,
+  voice: true,
 };
 
 export function locale(): Locale {

@@ -1,7 +1,9 @@
 /** A bare page with the bridge on `window`, so its tests do not depend on any screen of the app. */
 import * as bridge from '../../../src/view/feel/bridge';
+import { feel } from '../../../src/view/feel/feel';
+import * as voice from '../../../src/view/feel/voice';
 
-Object.assign(window, { bridge });
+Object.assign(window, { bridge, voice, feel });
 const root = document.getElementById('root');
 if (root) {
   root.innerHTML = `

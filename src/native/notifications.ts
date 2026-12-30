@@ -1,9 +1,12 @@
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import type { Events, Opened, Permission, PushToken, Reminder, ScheduleResult, Topic } from '../bridge/protocol';
+import { isFromTalk } from '../bridge/rules';
 import { can, copy, permission, PLATFORM } from './phone';
 
 const TOPICS: readonly Topic[] = ['bookings', 'points', 'social'];
+/** Since Android 8 the channel decides about the sound, not the message. The function `push` sends the silent ones here. */
+const QUIET = 'social_quiet';
 
 /** While the app is open the view shows the news itself, a system banner on top would double it. */
 Notifications.setNotificationHandler({
@@ -14,13 +17,19 @@ Notifications.setNotificationHandler({
 /** Android 13 shows no permission prompt until a channel exists. Names follow the app's language. */
 export async function nameChannels(): Promise<void> {
   if (PLATFORM !== 'android') return;
-  const { topics } = copy();
+  const { topics, quietTopic } = copy();
   for (const topic of TOPICS) {
     await Notifications.setNotificationChannelAsync(topic, {
       name: topics[topic],
       importance: topic === 'bookings' ? Notifications.AndroidImportance.HIGH : Notifications.AndroidImportance.DEFAULT,
     });
   }
+  await Notifications.setNotificationChannelAsync(QUIET, {
+    name: quietTopic,
+    importance: Notifications.AndroidImportance.LOW,
+    sound: null,
+    enableVibrate: false,
+  });
 }
 
 export const notifyPermission = async (): Promise<Permission> => permission(await Notifications.getPermissionsAsync());
@@ -36,6 +45,8 @@ let lastToken = '';
 export async function pushToken(device?: Notifications.DevicePushToken): Promise<PushToken> {
   if (can.push !== 'yes') return { token: null, reason: can.push };
   if ((await notifyPermission()) !== 'granted') return { token: null, reason: 'permission' };
+  // Asked at every start: whoever agreed before a channel was added gets it here.
+  await nameChannels();
   const extra = Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined;
   const projectId = extra?.eas?.projectId;
   if (!projectId) return { token: null, reason: 'not_configured', detail: 'extra.eas.projectId' };
@@ -73,9 +84,15 @@ export async function cancel(ids?: string[]): Promise<void> {
 }
 
 export const setBadge = (count: number): Promise<boolean> => Notifications.setBadgeCountAsync(count);
-export const clearDelivered = (): Promise<void> => Notifications.dismissAllNotificationsAsync();
 
 const linkOf = ({ request }: Notifications.Notification): unknown => request.content.data?.link ?? null;
+
+/** Everything on the lock screen, or only what one conversation has left there. */
+export async function clearDelivered(talkId?: string): Promise<void> {
+  if (talkId === undefined) return Notifications.dismissAllNotificationsAsync();
+  const shown = await Notifications.getPresentedNotificationsAsync();
+  await Promise.all(shown.filter((one) => isFromTalk(linkOf(one), talkId)).map(({ request }) => Notifications.dismissNotificationAsync(request.identifier)));
+}
 
 /** The system reports a tap that started the app twice: as "the last response" and as an event. */
 let handled = '';

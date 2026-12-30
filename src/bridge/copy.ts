@@ -17,6 +17,8 @@ interface Copy {
   brokenText: string;
   retry: string;
   topics: Record<Topic, string>;
+  /** The Android channel for messages that arrive without a sound. */
+  quietTopic: string;
 }
 
 export const COPY: Record<Locale, Copy> = {
@@ -36,6 +38,7 @@ export const COPY: Record<Locale, Copy> = {
     brokenText: 'Aplikacja nie mogła się otworzyć. Spróbuj jeszcze raz.',
     retry: 'Spróbuj ponownie',
     topics: { bookings: 'Rezerwacje', points: 'Punkty i kupony', social: 'Ekipa' },
+    quietTopic: 'Rozmowy po cichu',
   },
   en: {
     scanTitle: 'Scan the code',
@@ -53,6 +56,7 @@ export const COPY: Record<Locale, Copy> = {
     brokenText: 'The app couldn’t open. Please try again.',
     retry: 'Try again',
     topics: { bookings: 'Bookings', points: 'Points and coupons', social: 'Friends' },
+    quietTopic: 'Chats without a sound',
   },
   it: {
     scanTitle: 'Inquadra il codice',
@@ -70,5 +74,6 @@ export const COPY: Record<Locale, Copy> = {
     brokenText: 'L’app non si è aperta. Riprova.',
     retry: 'Riprova',
     topics: { bookings: 'Prenotazioni', points: 'Punti e coupon', social: 'Amici' },
+    quietTopic: 'Chat senza suono',
   },
 };

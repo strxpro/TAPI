@@ -13,6 +13,9 @@ import {
 } from '../bridge/pattern';
 import { getPrefs, setPrefs } from './store';
 
+/** The silent switch silences our sounds, and they never stop the music the guest is listening to. */
+export const FEEL_MODE = { playsInSilentMode: false, interruptionMode: 'mixWithOthers', shouldPlayInBackground: false } as const;
+
 const FILES: Record<SoundName, number> = {
   tick: require('../../assets/sounds/tick.wav') as number,
   tap: require('../../assets/sounds/tap.wav') as number,
@@ -100,6 +103,12 @@ function ring({ sound, volume = 1 }: SoundStep): void {
   voice.ready = false;
 }
 
+/** While a voice is being recorded: our own sounds would be in it. Touch stays, the finger is still there. */
+let hushed = false;
+export const hushFeel = (on: boolean): void => {
+  hushed = on;
+};
+
 const player = new PatternPlayer({
   now: () => performance.now(),
   wait(ms, then) {
@@ -111,7 +120,7 @@ const player = new PatternPlayer({
     if (getPrefs().feel.haptics) void touch(step).catch(() => {});
   },
   sound: (step) => {
-    if (!getPrefs().feel.sounds) return;
+    if (hushed || !getPrefs().feel.sounds) return;
     try {
       ring(step);
     } catch {
@@ -139,13 +148,10 @@ export function playPattern(value: unknown, id?: string): boolean {
 
 export const stopPattern = (id?: string): void => player.stop(id);
 
-/**
- * Loads the sounds before anyone needs them. The silent switch silences them, and they never
- * stop the music the guest is listening to.
- */
+/** Loads the sounds before anyone needs them. */
 export async function warmUpFeel(): Promise<void> {
   if (!getPrefs().feel.sounds || voices.size) return;
-  await setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers', shouldPlayInBackground: false });
+  if (!hushed) await setAudioModeAsync(FEEL_MODE);
   for (const name of Object.keys(FILES) as SoundName[]) {
     for (let i = 0; i < (VOICES[name] ?? 1); i++) addVoice(name);
   }

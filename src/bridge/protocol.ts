@@ -11,6 +11,7 @@
  *                  before it loads, so the first frame already knows everything in `Boot`
  */
 import type { Pattern } from './pattern';
+import type { VoiceEnding, VoiceMime } from './voice';
 
 /** The document is loaded under this address. It gives it a stable origin; nothing is served there. */
 export const ORIGIN = 'https://tapi.local';
@@ -51,6 +52,8 @@ export interface Capabilities {
   nfc: 'system' | 'none';
   haptics: boolean;
   camera: boolean;
+  /** There is something to record a voice with. `false`: do not draw the microphone at all. */
+  voice: boolean;
 }
 
 export interface Boot {
@@ -92,6 +95,8 @@ export interface Events {
   notification: { title: string; body: string; link: unknown };
   /** The push address of this phone changed: send it to `push.register` again. */
   pushToken: { token: string };
+  /** While a voice is being recorded, every `VOICE.everyMs`: how loud it is now (0–100) and how long it has been. */
+  voice: { level: number; seconds: number };
 }
 export type EventName = keyof Events;
 
@@ -136,6 +141,14 @@ export type PhotoResult =
   | { status: 'photo'; base64: string; mime: 'image/jpeg'; width: number; height: number }
   | { status: 'cancelled' }
   | { status: 'denied'; permission: Permission };
+
+export type VoiceStart = { status: 'recording' } | { status: 'denied'; permission: Permission };
+/** The phone keeps no copy: what is not sent is gone. */
+export type VoiceResult =
+  | { status: 'recorded'; base64: string; mime: VoiceMime; ms: number; ending: VoiceEnding }
+  /** A finger that slipped, nothing worth sending. */
+  | { status: 'short' }
+  | { status: 'cancelled' };
 
 export interface Position {
   lat: number;
@@ -203,6 +216,19 @@ export interface Calls {
   'camera.permission': Call<Nothing, Permission>;
   'photo.get': Call<PhotoRequest, PhotoResult>;
 
+  'voice.permission': Call<Nothing, Permission>;
+  /**
+   * Starts the microphone, one recording at a time. Asks for permission by itself, the first time only.
+   * 'unavailable': nothing to record with. 'failed': the system did not give the microphone, e.g. during a call.
+   */
+  'voice.start': Call<Nothing, VoiceStart>;
+  /** Waits for the end of the recording that has just started, whatever ends it. */
+  'voice.result': Call<Nothing, VoiceResult>;
+  /** Ends it and lets `voice.result` answer. */
+  'voice.stop': Call<Nothing, null>;
+  /** Ends it and throws it away. */
+  'voice.cancel': Call<Nothing, null>;
+
   'location.permission': Call<Nothing, Permission>;
   /** One reading, only while the app is open. Asks for permission by itself. */
   'location.get': Call<{ precise?: boolean; maxAgeMs?: number; timeoutMs?: number }, LocationResult>;
@@ -215,8 +241,8 @@ export interface Calls {
   /** Without `ids`: every reminder. */
   'notify.cancel': Call<{ ids?: string[] }, null>;
   'notify.badge': Call<{ count: number }, null>;
-  /** Clears what lies on the lock screen. */
-  'notify.clear': Call<Nothing, null>;
+  /** Clears what lies on the lock screen. With `talkId`: only what came from this conversation. */
+  'notify.clear': Call<{ talkId?: string }, null>;
 
   /** `shared` is false when closed without sharing. Android cannot tell and always says true. */
   'share.text': Call<{ text?: string; url?: string; title?: string }, { shared: boolean }>;
