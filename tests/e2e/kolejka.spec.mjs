@@ -146,3 +146,15 @@ test('W-08 cała kolejka niecierpliwym palcem: podwójne stuknięcie rozstrzyga 
   }
   await expect(onScreen(h)).toContainText('Czysto');
 });
+
+test('A-KOLEJKA-02 W-15 Wstecz przy powodach oddaje kartę, nic nie rozstrzyga', calm, async (h) => {
+  await enter(h);
+  const before = await left(h);
+  await button(h, 'Zostaw').click();
+  await expect(h.page.locator('.aq-why')).toBeVisible();
+  await h.wait(400);
+  await h.emit('back', {});
+  await expect(h.page.locator('.aq-why')).toHaveCount(0);
+  await expect(h.page.locator('.aq-ask')).toContainText('Usunąć');
+  expect(await left(h)).toEqual(before);
+});

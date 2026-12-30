@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { data, isApiError, useMutation, useProblem, useQuery } from '../../api';
 import type { DecisionReason, Id, Iso, QueueItem } from '../../api/contract';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { errorWords } from '../../i18n/glossary';
 import { Count, Block, Decide, feel, Line, Offline, Problem, say, Screen, Stack, Text, Wait, Word, type BlockHandle, type DecideHandle, type Side, type Tone } from '../../kit';
-import { router, sheets } from '../../shell/app';
+import { router, sheets, useBlock } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { Card } from './Card';
 import { copy } from './copy';
@@ -30,7 +30,7 @@ interface Asking {
 }
 const NONE: readonly QueueItem[] = [];
 
-export default function Queue({ active }: ScreenProps<'admin.queue'>) {
+export default function Queue({ active, entryKey }: ScreenProps<'admin.queue'>) {
   const t = useT(copy);
   const locale = useLocale();
   const f = useFormat();
@@ -49,6 +49,12 @@ export default function Queue({ active }: ScreenProps<'admin.queue'>) {
   const [asking, setAsking] = useState<Asking | null>(null);
   const [pile, setPile] = useState<readonly Tone[]>([]);
   const problem = useProblem(queue.error);
+  // Back in the middle of a decision takes back the decision, not the screen.
+  const unask = useCallback(() => {
+    asking?.end(false);
+    return true;
+  }, [asking]);
+  useBlock(entryKey, asking !== null && !decide.busy, unask);
 
   const all = queue.data?.items ?? NONE;
   const items = useMemo(() => {

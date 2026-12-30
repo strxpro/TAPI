@@ -124,3 +124,17 @@ test('A-LOKALE-01 W-02 zawieszenie bez odpowiedzi serwera: nic nie udaje, powód
   await expect.poll(async () => (await get(h)).venue.status).toBe('suspended');
   await expect(onScreen(h)).toContainText('Zawieszony');
 });
+
+test('W-15 podgląd oczami gościa i poprawki wracają do panelu, nie do cudzego świata', calm, async (h) => {
+  const screen = () => h.page.evaluate(() => window.router.screen.name);
+  await enter(h, 'admin.venue', { venueId: 'v-mlask' });
+  for (const [name, there] of [['Oczami gościa', 'guest.venue'], ['Popraw', 'biz.card']]) {
+    await onScreen(h).getByRole('button', { name }).click();
+    await expect.poll(screen).toBe(there);
+    await h.wait(900);
+    await h.emit('back', {});
+    await expect.poll(screen).toBe('admin.venue');
+    await expect(onScreen(h)).toContainText('Mlask');
+    await h.wait(900);
+  }
+});

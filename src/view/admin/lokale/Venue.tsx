@@ -5,11 +5,12 @@ import { open } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { errorWords, glossary } from '../../i18n/glossary';
 import { Block, Item, Line, List, Photo, say, Screen, Text, toneFor, Wait, Word } from '../../kit';
-import { router, sheets, useScroll, worlds } from '../../shell/app';
+import { router, sheets, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { useStory } from '../dziennik/story';
 import { Trouble } from '../ludzie/shared';
 import { copy } from './copy';
+import { visit } from './visit';
 
 const back = () => router.back();
 
@@ -83,8 +84,8 @@ function Body({ of }: { of: AdminVenue }) {
         </Block>
       </Line>
       <Line height={84}>
-        {isPublic ? <Block tone="flip" grow={1.5} pad="16px 18px" onPress={(press) => void worlds.open({ name: 'guest.venue', params: { venueId: venue.id } }, { origin: press.point })}><Word valign="middle" align="middle">{t('asGuest')}</Word></Block> : null}
-        <Block tone="block" pad="16px 18px" onPress={(press) => void worlds.open({ name: 'biz.card', params: {} }, { venueId: venue.id, origin: press.point })}><Word valign="middle" align="middle">{t('edit')}</Word></Block>
+        {isPublic ? <Block tone="flip" grow={1.5} pad="16px 18px" onPress={(press) => void visit({ name: 'guest.venue', params: { venueId: venue.id } }, venue.id, { origin: press.point })}><Word valign="middle" align="middle">{t('asGuest')}</Word></Block> : null}
+        <Block tone="block" pad="16px 18px" onPress={(press) => void visit({ name: 'biz.card', params: {} }, venue.id, { venueId: venue.id, origin: press.point })}><Word valign="middle" align="middle">{t('edit')}</Word></Block>
       </Line>
 
       <List>
