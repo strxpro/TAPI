@@ -29,12 +29,14 @@
 .textLink { display: inline-flex; align-items: center; min-height: var(--tap); }
 .prose { max-width: calc(var(--measure) + 4rem); }
 
-.section { display: grid; gap: var(--space-3); align-content: start; min-width: 0; }
 .stack { display: grid; gap: var(--space-2); align-content: start; min-width: 0; }
 .tight { display: grid; gap: var(--space-1); align-content: start; }
 
 /* ── ordinary pages: a title on paper, a white card for what can be done ── */
 .page { display: grid; gap: var(--space-4); width: 100%; max-width: calc(64rem + 2 * var(--edge)); margin-inline: auto; padding: clamp(2rem, 6vw, 5rem) var(--edge) var(--air); min-width: 0; }
+.withPhone { overflow: hidden; padding-bottom: 0; }
+.beside { --k: 0.8; justify-self: center; height: 28rem; border-end-start-radius: 0; border-end-end-radius: 0; padding-bottom: 0; }
+@media (min-width: 60rem) { .withPhone { grid-template-columns: minmax(0, 1fr) auto; max-width: calc(var(--wrap) + 2 * var(--edge)); padding-top: 3rem; } .withPhone > .front { align-self: center; padding-bottom: 3rem; } .beside { --k: 0.86; height: 38rem; } }
 .front { display: grid; gap: var(--space-4); min-width: 0; }
 .front > h1 { max-width: 15em; }
 .frontLow { display: grid; gap: var(--space-3); max-width: 46rem; }

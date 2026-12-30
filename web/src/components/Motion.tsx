@@ -7,7 +7,16 @@ const CALM = '(prefers-reduced-motion: reduce)';
 /** Starts what follows the scroll after the page is readable, and only for people who want motion. */
 export function Motion() {
   useEffect(() => {
-    // Without this query (Safari before 17) the page stays a plain wall, and the script must not touch it.
+    // A browser leaves a half visible link where it is: in a row that scrolls sideways the keyboard needs the whole card.
+    const whole = (event: FocusEvent): void => {
+      const card = event.target instanceof Element && event.target.matches(':focus-visible') ? event.target.closest('[data-row] li') : null;
+      card?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    };
+    addEventListener('focusin', whole);
+    return () => removeEventListener('focusin', whole);
+  }, []);
+  useEffect(() => {
+    // Without this query (Safari before 17) the page stays still, and the script must not touch it.
     if (!matchMedia('(scripting: enabled)').matches) return;
     if (!document.querySelector('[data-in], [data-scene], [data-spin]')) return;
     let stop: (() => void) | null = null;

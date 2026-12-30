@@ -21,7 +21,7 @@ export function start(): () => void {
   }, { rootMargin: '0px 0px -14% 0px', threshold: 0.12 });
   for (const el of waiting) if (!('seen' in el.dataset)) seen.observe(el);
 
-  const steps = [...document.querySelectorAll<HTMLElement>('[data-scene=steps]')].map((el) => ({ el, at: null as number | null }));
+  const steps = [...document.querySelectorAll<HTMLElement>('[data-scene=steps]')].map((el) => ({ el, parts: [el, ...el.querySelectorAll<HTMLElement>('[data-p]')], at: null as number | null }));
   const turns: Turn[] = [...document.querySelectorAll<HTMLElement>('[data-spin]')].map(turning);
   let asleep = true;
   let before = 0;
@@ -44,7 +44,7 @@ export function start(): () => void {
       const next = from + (want - from) * (1 - Math.exp(-dt * 14));
       const done = Math.abs(want - next) < 0.0005;
       const value = done ? want : next;
-      if (value !== scene.at) scene.el.style.setProperty('--p', value.toFixed(4));
+      if (value !== scene.at) for (const part of scene.parts) part.style.setProperty('--p', value.toFixed(4));
       scene.at = value;
       busy = busy || !done;
     }
@@ -60,7 +60,7 @@ export function start(): () => void {
     removeEventListener('scroll', wake);
     removeEventListener('resize', wake);
     for (const turn of turns) turn.stop();
-    for (const { el } of steps) el.style.removeProperty('--p');
+    for (const { parts } of steps) for (const part of parts) part.style.removeProperty('--p');
     delete root.dataset.live;
   };
 }

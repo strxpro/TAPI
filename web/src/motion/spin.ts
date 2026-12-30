@@ -11,9 +11,10 @@ export function turning(box: HTMLElement): Turn {
   const still = box.querySelector('img');
   const canvas = document.createElement('canvas');
   const to = canvas.getContext('2d');
-  const pictures: HTMLImageElement[] = [];
+  const pictures: ImageBitmap[] = [];
   let [angle, speed, shown, id, last, held, x] = [0, 0, -1, 0, 0, false, 0];
   let ready = false;
+  let gone = false;
 
   const draw = (): void => {
     const n = files.length;
@@ -43,15 +44,21 @@ export function turning(box: HTMLElement): Turn {
   };
   const up = (): void => { held = false; };
 
+  const drop = (): void => { for (const picture of pictures) picture?.close(); };
+
   // 24 pictures come only when somebody is looking, and the first turn shows that it can be turned.
   const near = new IntersectionObserver(([entry]) => {
     if (!entry?.isIntersecting) return;
     near.disconnect();
-    void Promise.all(files.map(async (src, i) => { const picture = new Image(); picture.src = src; await picture.decode(); pictures[i] = picture; })).then(() => {
-      const [first] = pictures;
-      if (!first || !still || !to) return;
-      canvas.width = first.naturalWidth;
-      canvas.height = first.naturalHeight;
+    // Bitmaps are decoded away from the main thread, no bigger than the place they are shown in.
+    const side = Math.min(720, Math.round(box.clientWidth * Math.min(devicePixelRatio, 1.6)));
+    const load = async (src: string, i: number): Promise<void> => {
+      pictures[i] = await createImageBitmap(await (await fetch(src)).blob(), { resizeWidth: side, resizeHeight: side, resizeQuality: 'medium' });
+    };
+    void Promise.all(files.map(load)).then(() => {
+      if (gone) { drop(); return; }
+      if (!still || !to) return;
+      canvas.width = canvas.height = side;
       canvas.setAttribute('aria-hidden', 'true');
       draw();
       still.style.opacity = '0';
@@ -68,6 +75,8 @@ export function turning(box: HTMLElement): Turn {
   box.addEventListener('pointercancel', up);
   return {
     stop: () => {
+      gone = true;
+      if (ready) drop();
       near.disconnect();
       cancelAnimationFrame(id);
       canvas.remove();

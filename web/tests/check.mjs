@@ -205,6 +205,8 @@ try {
         const page = await calm.newPage();
         await page.goto(`${demo.url}${path}`, { waitUntil: 'networkidle' });
         await page.waitForTimeout(more.reducedMotion ? 100 : 2_500);
+        // A picture makes the browser draw a frame: without one the animations stand at the time of the last one.
+        await page.screenshot();
         const hidden = await page.evaluate(() => [...document.querySelectorAll('main h1, main h1 span, main h2, main h2 span, main p, main li, #miejsca [class*=spot] > span, [data-rise], [data-pop], [data-drop]')]
           // The screens of the phone lie on each other: only the last one is meant to be seen. A pale line of a drawing says so itself.
           .filter((e) => !e.closest('[class*=under], [class*=scan]') && !e.hasAttribute('opacity') && Number(getComputedStyle(e).opacity) < 0.6).map((e) => e.textContent.slice(0, 40)));

@@ -12,8 +12,8 @@ import { Picture } from './Picture';
  * The phone of the site. Its screens are the owner's layout as live HTML, 390 points wide like a real phone and
  * scaled as a whole (`--k`), so they are sharp at any size and can move. Pictures: the words stand beside them.
  */
-export const Phone = ({ children, className = '' }: { children: ReactNode; className?: string }) => (
-  <div className={`${p.phone} ${className}`} aria-hidden="true"><div className={p.glass}><div className={p.screen}>{children}</div></div></div>
+export const Phone = ({ children, className = '', moves }: { children: ReactNode; className?: string; moves?: boolean }) => (
+  <div className={`${p.phone} ${className}`} data-p={moves ? '' : undefined} aria-hidden="true"><div className={p.glass}><div className={p.screen}>{children}</div></div></div>
 );
 
 const Bar = ({ icons, words, on }: { icons: readonly IconName[]; words: readonly string[]; on: number }) => (
@@ -88,7 +88,7 @@ export function PlaceScreen({ venue, menu, offer, locale }: AtPlace) {
         <p className={p.state}>{t.open}{venue && <span> · {VENUE_KINDS[venue.kind][locale]}</span>}</p>
         <div className={p.coupon}>
           <span><i className={p.eyebrow}>{t.coupon}</i><b>{offer}</b></span><span className={p.timer}>{COUPON.minutes}:00<i>{t.minutes}</i></span>
-          <div className={p.slider}><span className={p.knob}><Icon name="arrow" size={18} weight={2.2} /></span><span className={p.slideWord}>{t.slide}</span></div>
+          <div className={p.slider}><span className={p.knob} data-p=""><Icon name="arrow" size={18} weight={2.2} /></span><span className={p.slideWord} data-p="">{t.slide}</span></div>
         </div>
         <p className={p.heading}>{t.menu}</p>
         <div className={p.menu}>{dishes.map((dish) => <p key={dish.id}><span>{pickText(dish.name, locale)}</span><b>{money(dish.priceGrosze ?? 0, locale)}</b></p>)}</div>
@@ -101,7 +101,7 @@ export function CouponScreen({ venue, offer, locale }: Omit<AtPlace, 'menu'>) {
   const t = copy[locale];
   return (
     <div className={p.taken}>
-      <span className={p.tick}><svg viewBox="0 0 72 72" fill="none"><circle cx="36" cy="36" r="34" stroke="var(--accl)" strokeWidth="2" opacity="0.45" /><path className={p.tickLine} pathLength="100" d="M22 37l10 10 19-21" stroke="var(--accl)" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
+      <span className={p.tick}><svg viewBox="0 0 72 72" fill="none"><circle cx="36" cy="36" r="34" stroke="var(--accl)" strokeWidth="2" opacity="0.45" /><path className={p.tickLine} data-p="" pathLength="100" d="M22 37l10 10 19-21" stroke="var(--accl)" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
       <p className={p.takenName}>{venue?.name}</p>
       <p className={p.takenOffer}>{offer}</p>
       <p className={p.takenLeft}>{t.left}</p>

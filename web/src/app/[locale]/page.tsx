@@ -90,16 +90,16 @@ export default async function Home({ params }: LocaleParams) {
         <div className={m.scene} data-scene="steps">
           <div className={m.pin}>
             <div className={`${s.wrap} ${m.sceneIn}`}>
-              <h2 className={m.three}>{t.tap.lines.map((line, i) => <span key={line} style={nth(i)}>{line} </span>)}</h2>
+              <h2 className={m.three}>{t.tap.lines.map((line, i) => <span key={line} data-p="" style={nth(i)}>{line} </span>)}</h2>
               <div className={m.stage} aria-hidden="true">
-                <div className={m.sceneStand}>
+                <div className={m.sceneStand} data-p="">
                   <Image src={dark} alt="" sizes="(min-width: 60rem) 32rem, 70vw" />
-                  <i style={nth(0)} /><i style={nth(1)} /><i style={nth(2)} />
+                  {[0, 1, 2].map((i) => <i key={i} data-p="" style={nth(i)} />)}
                 </div>
-                <Phone className={m.scenePhone}>
+                <Phone className={m.scenePhone} moves>
                   <div className={m.under} data-day=""><PlaceScreen venue={venue} menu={menu} offer={offer} locale={locale} /></div>
-                  <div className={m.scan}><Scanner locale={locale} /></div>
-                  <div className={m.done} data-day=""><CouponScreen venue={venue} offer={offer} locale={locale} /></div>
+                  <div className={m.scan} data-p=""><Scanner locale={locale} /></div>
+                  <div className={m.done} data-day="" data-p=""><CouponScreen venue={venue} offer={offer} locale={locale} /></div>
                 </Phone>
               </div>
             </div>
@@ -124,7 +124,7 @@ export default async function Home({ params }: LocaleParams) {
           </div>
         )}
         {places.length === 0 ? <p className={s.lead}>{t.see.empty}</p> : (
-          <ul role="list" className={m.places} aria-label={t.see.label} tabIndex={0}>
+          <ul role="list" className={m.places} data-row="" aria-label={t.see.label} tabIndex={0}>
             {places.map((place) => (
               <li key={place.id}>
                 <a href={localePath(locale, `/v/${place.slug}`)} style={{ viewTransitionName: `v-${place.slug}` }}>
