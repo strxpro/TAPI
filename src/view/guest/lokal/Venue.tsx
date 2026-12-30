@@ -1,213 +1,164 @@
-import { useEffect, useRef, useState } from 'react';
-import { data, useMutation, useProblem, useQuery, useSession } from '../../api';
-import type { Booking, VenueCard, VenueDetail } from '../../api/contract';
+/** The page of a venue: its photograph, one card with everything needed to go there, the coupon, and the rest below. */
+import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useQuery } from '../../api';
+import type { VenueCard, VenueDetail } from '../../api/contract';
 import { open as phone } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
-import { CITY } from '../../config/business';
 import { glossary } from '../../i18n/glossary';
-import { Block, feel, Line, Pair, Photo, say, Screen, Stack, Text, toneFor, Wait, Word, type Press } from '../../kit';
-import { calm } from '../../motion';
+import { Button, feel, Icon, IconButton, KIND_ICON, Photo, Screen, toneFor, Wait, Word } from '../../kit';
+import { pressOf } from '../../kit/press';
 import { router, sheets, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { knownVenue } from '../miasto/known';
-import { TablePeek } from '../rezerwacja/TablePeek';
 import { copy } from './copy';
 import { OfferBlock } from './OfferBlock';
-import { nameHeight, nameShape, Trouble, useOpenWords } from './parts';
+import { StarLine, todayAt, Trouble, useKeep, useMetres, useOpenWords, weekdayOf } from './parts';
 import { Rest } from './Rest';
+import { Together } from './Together';
 import './lokal.css';
+
+/** The card first, the whole venue a moment later, on the same places. */
+type Shown = VenueCard & Partial<VenueDetail>;
+const isWhole = (venue: Shown): venue is VenueDetail => venue.offers !== undefined;
 
 export default function Venue({ params, entryKey, active }: ScreenProps<'guest.venue'>) {
   const venue = useQuery('venues.get', params);
   const id = 'venueId' in params ? params.venueId : venue.data?.id;
   const box = useRef<HTMLDivElement>(null);
   useScroll(entryKey, box);
-  // The block that was touched already said the name, the photo and the hours.
+  // The card that was touched already said the name, the photo and the hours.
   const card = id ? knownVenue(id) : null;
   const shown: Shown | null = venue.data ?? card;
-  const words = useOpenWords(shown ?? undefined, venue.refetch);
-  const w = glossary[useLocale()];
-  const tone = id ? { tone: toneFor(id) } : {};
-  const frame = { ...tone, onClose: () => void router.back(), scrollRef: box };
 
-  if (venue.status === 'loading' && !shown) return <Screen {...frame} left=" "><Wait blocks={[0.7, 2.1, 1, 1.2]} tone="tint" /></Screen>;
-  if (venue.status === 'error' || !shown)
+  if (venue.status === 'error' || (venue.status !== 'loading' && !shown)) {
     return (
-      <Screen {...frame} {...(card && { left: words })}>
-        {card ? <Word heading={1} height={nameHeight(card.name)} {...nameShape(card.name)} style={NAME}>{card.name}</Word> : null}
-        <Trouble error={venue.error} onAgain={venue.refetch} {...(id && { tone: 'tint' as const })} />
+      <Screen onClose={() => void router.back()} {...(card && { left: card.name })}>
+        <Trouble error={venue.error} onAgain={venue.refetch} />
       </Screen>
     );
+  }
   return (
-    <Screen {...frame} scroll left={words} right={shown.sponsored ? <Text kind="note" as="span">{w.legal.ad}</Text> : undefined}>
-      <Page venue={shown} active={active} />
+    <Screen scroll nav={false} scrollRef={box} className="v-page">
+      <Bar box={box} name={shown?.name ?? ''} scanned={Boolean(shown?.my?.nextTapAt)} />
+      {shown ? <Page venue={shown} active={active} refetch={venue.refetch} /> : (
+        <>
+          <div className="v-hero" />
+          <div className="v-lap"><Wait blocks={[1.9, 1.4, 0.9]} /></div>
+        </>
+      )}
     </Screen>
   );
 }
 
-/** By then the opened screen lies over this one. */
-const UNDER_MS = 700;
-const YOUR_TABLE = 104;
-
-const NAME = { margin: '0 14px 2px' };
-
-type Opened = 'menu' | 'table' | null;
-/** The card first, the whole venue a moment later, on the same blocks. */
-type Shown = VenueCard & Partial<VenueDetail>;
-const isWhole = (venue: Shown): venue is VenueDetail => venue.offers !== undefined;
-
-function Page({ venue, active }: { venue: Shown; active: boolean }) {
+/** The way back stays under the finger: over the photograph alone, further down on a small bar with the name. */
+function Bar({ box, name, scanned }: { box: RefObject<HTMLDivElement | null>; name: string; scanned: boolean }) {
   const t = useT(copy);
-  const [opened, setOpened] = useState<Opened>(null);
-  const f = useFormat();
-  const whole = isWhole(venue);
-  const { booking, phone: number } = venue;
-  const mine = useYourTable(venue.id);
-  const height = nameHeight(venue.name);
-  const offer = venue.offers?.find((one) => one.id === venue.offer?.id) ?? venue.offers?.find((one) => one.my.canClaim) ?? venue.offers?.[0];
-  const bare = whole && !offer && !venue.hasMenu && !booking && !number;
-  const both = venue.hasMenu && (booking || number);
-  const toggle = (next: Opened) => {
-    feel(next ? 'zatrzask' : 'cofnij');
-    setOpened(next);
-  };
-  // Its screen covers this one: coming back, nobody should be asked to book the same hour again.
-  const booked = () => void setTimeout(() => setOpened(null), UNDER_MS);
-  // On a small phone the block that has just grown may end under the edge of the screen.
+  const w = glossary[useLocale()];
+  const [away, setAway] = useState(false);
   useEffect(() => {
-    if (!opened) return;
-    const late = setTimeout(() => [...document.querySelectorAll(`[data-part=${opened}]`)].at(-1)?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'instant' : 'smooth' }), 260);
-    return () => clearTimeout(late);
-  }, [opened]);
-  // Something was closed or switched off while the block stood open.
-  useEffect(() => {
-    if (!whole) return;
-    if ((opened === 'table' && !booking) || (opened === 'menu' && !venue.hasMenu)) setOpened(null);
-  }, [opened, booking, venue.hasMenu, whole]);
-
+    const view = box.current;
+    if (!view) return;
+    let now = false;
+    const look = () => {
+      const next = view.scrollTop > (now ? 250 : 274);
+      if (next !== now) setAway((now = next));
+    };
+    look();
+    view.addEventListener('scroll', look, { passive: true });
+    return () => view.removeEventListener('scroll', look);
+  }, [box]);
   return (
-    <>
-      {venue.preview ? <Block tone="flip" grow={0} pad="12px 20px" radius={24}><Text kind="small">{t('onlyYou')}</Text></Block> : null}
-      <Word heading={1} height={height} {...nameShape(venue.name)} style={NAME}>{venue.name}</Word>
-      <Stack className={`v-first ${opened ? 'v-open' : ''} ${bare ? 'v-bare' : ''}`} height={0} style={{ '--name': `${height + (mine ? YOUR_TABLE + 6 : 0)}px`, height: undefined } as React.CSSProperties}>
-        <Block
-          tone="flip" pad={0} grow={opened ? 0.62 : 2.15} morph={`photos-${venue.id}`} label={t('photosOf', { name: venue.name })}
-          {...((opened || venue.photos?.length) && { onPress: (press: Press) => (opened ? toggle(null) : router.push('guest.photos', { venueId: venue.id }, press)) })}
-        >
-          {venue.cover ? <Photo photo={venue.cover} /> : <Word valign="middle" align="middle" max={100} label=" " style={{ margin: opened ? 8 : 24 }}>{venue.name.trim().charAt(0).toLocaleUpperCase()}</Word>}
-        </Block>
-        {!whole ? (
-          <Line aria-hidden="true">
-            <Block tone="tint" />
-            {venue.takesBookings ? <Block tone="tint" pad="14px 12px"><Word align="middle" valign="middle" lines={1} max={120}>{t('table')}</Word></Block> : null}
-          </Line>
-        ) : null}
-        {venue.hasMenu || booking || number ? (
-          <Line grow={opened ? 2.5 : 1} role="group" aria-label={t('actions')}>
-            {venue.hasMenu ? (
-              <Block
-                tone="tint" tempo="choose" grow={opened === 'menu' ? 3.4 : 1} pad={opened === 'menu' ? '16px 18px' : '14px 12px'} morph={`menu-${venue.id}`}
-                label={opened === 'menu' ? t('wholeMenu') : t('menu')} data={{ 'data-part': 'menu' }}
-                onPress={(press) => (opened === 'menu' ? router.push('guest.menu', { venueId: venue.id }, press) : toggle('menu'))}
-              >
-                {opened === 'menu' ? <MenuPeek venueId={venue.id} /> : <Word align="middle" valign="middle" lines={1} max={120} tall={opened !== null}>{t('menu')}</Word>}
-              </Block>
-            ) : null}
-            {booking ? (
-              opened === 'table' ? (
-                <Block key="table" tone="tint" tempo="choose" grow={3.4} pad="12px 14px" role="group" label={t('table')} data={{ 'data-part': 'table' }}>
-                  <TablePeek venue={{ ...venue, booking, phone: number ?? null, timezone: venue.timezone ?? CITY.timezone }} onBooked={booked} />
-                </Block>
-              ) : (
-                <Block key="table" tone="tint" tempo="choose" pad="14px 12px" label={t('table')} data={{ 'data-part': 'table' }} onPress={() => toggle('table')}>
-                  <Word align="middle" valign="middle" lines={1} max={120} tall={opened !== null}>{t('table')}</Word>
-                </Block>
-              )
-            ) : number ? (
-              <Block tone="tint" pad="14px 12px" label={t('call')} onPress={() => void phone.phone(number)}>
-                <Word align="middle" valign="middle" lines={1} max={120} tall={opened !== null && Boolean(both)}>{t('call')}</Word>
-              </Block>
-            ) : null}
-          </Line>
-        ) : null}
-        {offer ? <OfferBlock key={offer.id} offer={offer} grow={opened ? 0.8 : 1.3} short={opened !== null} onMore={() => sheets.open('offer', { offerId: offer.id, venueId: venue.id })} /> : !whole && venue.offer ? (
-          <Block tone="flip" grow={1.3} pad="18px 22px 20px"><Word valign="middle">{f.pick(venue.offer.title)}</Word></Block>
-        ) : null}
-      </Stack>
-      {mine ? <YourTable booking={mine} timezone={venue.timezone ?? CITY.timezone} /> : null}
-      <Keep venue={venue} />
-      {whole ? <Rest venue={venue} shownOffer={offer?.id} active={active} /> : null}
-    </>
-  );
-}
-
-/** The nearest table this person has here. */
-function useYourTable(venueId: string) {
-  const signedIn = Boolean(useSession()?.me);
-  const mine = useQuery('bookings.mine', { when: 'upcoming' }, { enabled: signedIn });
-  return mine.data?.items.find((one) => one.venue.id === venueId && (one.status === 'confirmed' || one.status === 'pending'));
-}
-
-/** Its hour, one touch from its screen. */
-function YourTable({ booking, timezone }: { booking: Booking; timezone: string }) {
-  const t = useT(copy);
-  const f = useFormat();
-  const when = f.day(booking.date, { timeZone: timezone, now: data.serverNow() });
-  const time = f.time(booking.time);
-  return (
-    <Block tone="flip" height={YOUR_TABLE} pad="14px 22px" morph={`booking-${booking.id}`} label={`${t('yourTable')}: ${when}, ${time}`} onPress={(press) => router.push('guest.booking', { bookingId: booking.id }, press)}>
-      <div className="v-mine">
-        <Word valign="middle" lines={1}>{time}</Word>
-        <Text as="div" align="end"><span className="v-cap"><span>{when}</span></span><br />{t('yourTable')}</Text>
+    <div className="v-bar" data-on={away || undefined}>
+      <div>
+        <IconButton icon="back" look="glass" label={w.buttons.back} onPress={() => void router.back()} />
+        <span className="v-bar-name" aria-hidden="true">{name}</span>
+        {scanned ? <span className="v-scanned k-pop"><Icon name="check" size={13} weight={2.8} />{t('scanned')}</span> : null}
       </div>
-    </Block>
-  );
-}
-
-/** The first four things from the menu; the block itself opens the rest. */
-function MenuPeek({ venueId }: { venueId: string }) {
-  const t = useT(copy);
-  const f = useFormat();
-  const menu = useQuery('venues.menu', { venueId });
-  if (menu.status === 'loading') return <Wait blocks={[1, 1, 1]} tone="deep" />;
-  if (menu.status === 'error') return <Text kind="small" className="k-mid">{t('wholeMenu')}</Text>;
-  const dishes = menu.data.flatMap((section) => section.items).filter((dish) => dish.available).slice(0, 4);
-  return (
-    <div className="v-peek">
-      {dishes.map((dish) => (
-        <Pair key={dish.id} kind="body"><span>{f.pick(dish.name)}</span><span>{dish.priceGrosze === null ? '' : f.money(dish.priceGrosze)}</span></Pair>
-      ))}
-      <Text kind="small" as="span"><u>{t('wholeMenu')}</u></Text>
     </div>
   );
 }
 
-/** Save and go: the two things people do before they are here. */
-function Keep({ venue }: { venue: VenueCard }) {
+function Page({ venue, active, refetch }: { venue: Shown; active: boolean; refetch(): void }) {
   const t = useT(copy);
-  const save = useMutation('saves.set', {
-    reason: 'save',
-    optimistic: (change, { id, saved }) => {
-      change('venues.get', (one) => (one.id === id ? { ...one, saved } : one));
-      change('venues.list', (page) => ({ ...page, items: page.items.map((one) => (one.id === id ? { ...one, saved } : one)) }));
-    },
-    onSuccess: ({ saved }) => feel(saved ? 'klocek' : 'cofnij'),
-  });
-  const problem = useProblem(save.error, data.serverNow());
-  const told = useRef<unknown>(null);
-  useEffect(() => {
-    if (!save.error || told.current === save.error) return;
-    told.current = save.error;
-    feel('odmowa');
-    if (problem) say(problem.title);
-  }, [save.error, problem]);
+  const whole = isWhole(venue);
+  const offer = venue.offers?.find((one) => one.id === venue.offer?.id) ?? venue.offers?.find((one) => one.my.canClaim) ?? venue.offers?.[0];
+  const photos = venue.photos?.length ?? 0;
   return (
-    <Line height={104}>
-      <Block tone={venue.saved ? 'flip' : 'tint'} tempo="choose" grow={venue.saved ? 1.5 : 1} pressed={venue.saved} onPress={() => void save.run({ type: 'venue', id: venue.id, saved: !venue.saved })} pad="16px 18px">
-        <Word align="middle" valign="middle" lines={1}>{venue.saved ? t('saved') : t('save')}</Word>
-      </Block>
-      <Block tone="tint" onPress={() => void phone.maps(venue.lat, venue.lng)} pad="16px 18px"><Word align="middle" valign="middle" lines={1}>{t('go')}</Word></Block>
-    </Line>
+    <>
+      <button
+        type="button" className="v-hero" data-tone={toneFor(venue.id)} data-morph={`photos-${venue.id}`} data-press="" aria-label={t('photosOf', { name: venue.name })} disabled={!photos}
+        onClick={(event) => router.push('guest.photos', { venueId: venue.id }, pressOf(event, event.currentTarget, `photos-${venue.id}`))}
+      >
+        {venue.cover ? <Photo photo={venue.cover} /> : <Icon name={KIND_ICON[venue.kind]} size={64} weight={1.3} />}
+        {photos > 1 ? <span className="v-count"><Icon name="image" size={13} weight={2} />{photos}</span> : null}
+      </button>
+      <Card venue={venue} refetch={refetch} />
+      {offer ? <OfferBlock offer={offer} onMore={() => sheets.open('offer', { offerId: offer.id, venueId: venue.id })} />
+        : whole ? null : <Wait blocks={venue.offer ? [1.5, 1] : [1]} />}
+      {whole ? <><Together venue={venue} /><Rest venue={venue} shownOffer={offer?.id} active={active} /></> : null}
+    </>
   );
 }
 
+/** The white card that laps over the photograph. */
+function Card({ venue, refetch }: { venue: Shown; refetch(): void }) {
+  const t = useT(copy);
+  const f = useFormat();
+  const w = glossary[useLocale()];
+  const open = useOpenWords(venue, refetch);
+  const keep = useKeep(venue);
+  const metres = useMetres(venue);
+  const [hours, setHours] = useState(false);
+  const whole = isWhole(venue);
+  const { rating, priceLevel, phone: number } = venue;
+  const website = venue.links?.website;
+  const known = venue.open.why !== 'no_hours';
+  const [first = '', ...others] = open.text.split(' ');
+  return (
+    <section className="v-card v-lap v-main">
+      <div className="v-top">
+        <p className="k-eyebrow">{[w.venueKinds[venue.kind], venue.district].filter(Boolean).join(' · ')}</p>
+        <button type="button" className="v-tool" data-press="" aria-pressed={venue.saved} onClick={keep}>
+          <Icon key={String(venue.saved)} name="bookmark" size={15} filled={venue.saved} {...(venue.saved && { className: 'k-pop' })} />{t(venue.saved ? 'saved' : 'save')}
+        </button>
+        <button type="button" className="v-tool" data-press="" aria-label={t('more3')} onClick={() => { feel('dotyk'); sheets.open('venue-more', { venueId: venue.id }); }}><Icon name="more" size={17} weight={2.6} /></button>
+      </div>
+      {venue.preview ? <p className="v-only"><Icon name="eye" size={14} />{t('onlyYou')}</p> : null}
+      <Word heading={1} className="v-name">{venue.name}</Word>
+      {rating || priceLevel || venue.sponsored ? (
+        <button type="button" className="v-rating" data-press="" disabled={!rating} onClick={(event) => router.push('guest.reviews', { venueId: venue.id }, pressOf(event, event.currentTarget))}>
+          {rating ? <><b>{f.number(rating.average)}</b><StarLine value={rating.average} /><span>{t('reviewsCount', { count: rating.count })}</span></> : null}
+          {priceLevel ? <span className="k-price" role="img" aria-label={t('price', { level: priceLevel })}>{[1, 2, 3].map((n) => <i key={n} data-on={n <= priceLevel || undefined} />)}</span> : null}
+          {venue.sponsored ? <span className="k-tag">{w.legal.ad}</span> : null}
+        </button>
+      ) : null}
+      <button type="button" className="v-open" data-press="" data-now={open.now || undefined} aria-expanded={hours} disabled={!whole || !known} onClick={() => { feel('dotyk'); setHours(!hours); }}>
+        <b>{first}</b><span>{others.join(' ')}</span>{known ? <Icon name="down" size={15} weight={2} /> : null}
+      </button>
+      {hours && whole ? <Week venue={venue} /> : null}
+      <div className="v-do">
+        <Button icon="pin" onPress={() => void phone.maps(venue.lat, venue.lng)}>{t('route')}</Button>
+        {number ? <Button look="quiet" icon="phone" onPress={() => void phone.phone(number)}>{t('call')}</Button> : null}
+        {website ? <IconButton icon="globe" size={50} label={t('site')} onPress={() => void phone.url(website)} /> : null}
+      </div>
+      <p className="v-where"><Icon name="pin" size={14} /><span>{venue.address}{metres === null ? null : ` · ${f.distance(metres)}`}</span></p>
+    </section>
+  );
+}
+
+/** The week, and the days that are different. */
+function Week({ venue }: { venue: VenueDetail }) {
+  const f = useFormat();
+  const today = todayAt(venue);
+  const day = weekdayOf(today);
+  return (
+    <dl className="v-week">
+      {f.week(venue.week).map((line) => (
+        <div key={line.from} data-on={(day >= line.from && day <= line.to) || undefined}><dt>{line.days}</dt><dd>{line.hours}</dd></div>
+      ))}
+      {venue.exceptions.slice(0, 4).map((one) => (
+        <div key={one.date} data-on={one.date === today || undefined}><dt>{f.date(one.date, 'long')}{one.note ? `, ${f.pick(one.note)}` : ''}</dt><dd>{f.dayHours(one.ranges)}</dd></div>
+      ))}
+    </dl>
+  );
+}

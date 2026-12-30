@@ -5,6 +5,11 @@ const jump = (h, iso) => h.page.clock.setSystemTime(new Date(iso));
 const offer = (h) => top(h).locator('[data-morph=offer-o-zorzyk-sernik]');
 const points = async (h) => (await call(h, 'points.get')).value.balance;
 const state = (h) => top(h).locator('.k-head [role=status]');
+/** The slider of the coupon: `far` in shares of the way. */
+const slide = async (h, far) => {
+  const track = await offer(h).locator('.k-slide').boundingBox();
+  await h.drag(offer(h).locator('.k-slide-knob'), [(track.width - 56) * far, 0], { ms: 300, rest: 80 });
+};
 const take = async (h, offerId = 'o-zorzyk-sernik') => {
   const { value } = await call(h, 'coupons.claim', { offerId });
   await show(h, 'guest.claim', { claimId: value.id });
@@ -18,9 +23,9 @@ test('G-REZERWACJA-01 stolik w trzech dotknięciach', phone, async (h) => {
   await venue(h, 'v-zorzyk');
   await h.tap(top(h).locator('[data-part=table]'));
   await h.wait(700);
-  await h.tap(top(h).locator('.b-hours .k-key').nth(1));
+  await h.tap(h.page.locator('.b-hours .k-key').nth(1));
   await h.wait(400);
-  await h.tap(top(h).getByRole('button', { name: 'Rezerwuj' }));
+  await h.tap(h.page.getByRole('button', { name: 'Rezerwuj', exact: true }));
   await expect.poll(() => screenName(h)).toBe('guest.booking');
   await expect(state(h)).toHaveText('Przyjęta');
   await expect(top(h).getByRole('heading', { level: 1 })).toHaveText('16:00');
@@ -35,7 +40,7 @@ test('G-REZERWACJA-01 W-08 podwójny dotyk rezerwuje raz, większa grupa czeka n
   await h.wait(500);
   await h.tap(h.page.locator('.k-times button:not([aria-disabled])').first());
   await h.wait(400);
-  const go = h.page.locator('.v-sheet').getByRole('button', { name: 'Rezerwuj' });
+  const go = h.page.getByRole('button', { name: 'Rezerwuj', exact: true });
   await go.scrollIntoViewIfNeeded();
   await go.dblclick();
   await expect.poll(async () => (await call(h, 'bookings.mine', { when: 'upcoming' })).value.items.filter((one) => one.venue.id === 'v-knotek' && one.status === 'pending').length).toBe(1);
@@ -46,12 +51,12 @@ test('G-REZERWACJA-02 ktoś był szybszy: zdanie i świeże godziny', phone, asy
   await venue(h, 'v-zorzyk');
   await h.tap(top(h).locator('[data-part=table]'));
   await h.wait(700);
-  await h.tap(top(h).locator('.b-hours .k-key').first());
+  await h.tap(h.page.locator('.b-hours .k-key').first());
   await h.wait(400);
   await faults(h, { 'bookings.create': { code: 'full' } });
-  await h.tap(top(h).getByRole('button', { name: 'Rezerwuj' }));
+  await h.tap(h.page.getByRole('button', { name: 'Rezerwuj', exact: true }));
   await expect(h.page.getByText('Ktoś był szybszy. Wybierz inną godzinę.')).toBeVisible();
-  await expect(top(h).locator('.b-hours .k-key').first()).toBeVisible();
+  await expect(h.page.locator('.b-hours .k-key').first()).toBeVisible();
   expect(await screenName(h)).toBe('guest.venue');
 });
 
@@ -114,15 +119,15 @@ test('G-REZERWACJA-08 lokal bez rezerwacji nie ma przycisku', phone, async (h) =
   await expect(top(h).getByRole('button', { name: 'Zadzwoń' })).toBeVisible();
 });
 
-test('G-NAGRODY-03 krótkie przytrzymanie nic, długie bierze raz i świeci ekranem', phone, async (h) => {
+test('G-NAGRODY-03 suwak puszczony w połowie nic, do końca bierze raz i świeci ekranem', phone, async (h) => {
   await signIn(h);
   await venue(h, 'v-zorzyk');
   const had = await points(h);
-  await h.hold(offer(h), 300);
+  await slide(h, 0.5);
   await h.wait(500);
   expect(await screenName(h)).toBe('guest.venue');
   expect(await points(h)).toBe(had);
-  await h.hold(offer(h), 1500);
+  await slide(h, 1.05);
   await expect.poll(() => screenName(h)).toBe('guest.claim');
   expect(await points(h)).toBe(had - 200);
   await expect.poll(() => h.calls('screen.hold').at(-1)?.params).toMatchObject({ awake: true, bright: true });
@@ -189,12 +194,12 @@ test('G-NAGRODY-08 drugi kupon naraz: prowadzi do otwartego', phone, async (h) =
   await signIn(h);
   const claim = await take(h);
   await venue(h, 'v-zorzyk');
-  await expect(offer(h)).toContainText('Pokaż kupon');
+  await expect(offer(h)).toContainText(claim.code);
   await sheet(h, 'offer', { offerId: 'o-zorzyk-kawa', venueId: 'v-zorzyk' });
   await expect(h.page.locator('.v-sheet')).toContainText('Masz już otwarty kupon');
   await h.emit('back', {});
   await h.wait(600);
-  await h.tap(offer(h));
+  await h.tap(offer(h).getByRole('button', { name: /^Pokaż kupon/ }));
   await expect.poll(() => h.page.evaluate(() => window.router.screen.params.claimId ?? '')).toBe(claim.id);
 });
 

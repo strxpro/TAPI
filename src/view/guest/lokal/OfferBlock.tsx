@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react';
-import { isApiError, requireSession, useMutation, useProblem, useQuery, useSession, data } from '../../api';
+import { useRef } from 'react';
+import { isApiError, requireSession, useMutation, useCountdown, useProblem, useQuery, useSession, data } from '../../api';
 import type { Offer, OfferReward } from '../../api/contract';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Block, feel, Hold, Pair, Text, Word } from '../../kit';
+import { Button, feel, Slide } from '../../kit';
+import { COUPON } from '../../config/business';
 import { router } from '../../shell/app';
 import { rememberClaim } from '../rezerwacja/known';
 import { copy } from './copy';
@@ -15,7 +16,7 @@ export function usePrices(reward: OfferReward): string | null {
   return reward.type === 'price' ? t('prices', { regular: f.money(reward.regularGrosze), lowest: f.money(reward.lowest30Grosze) }) : null;
 }
 
-/** „Działa pon., wt., 07:30–11:00” */
+/** "Działa pon., wt., 07:30–11:00" */
 export function useWindow(offer: Offer): string | null {
   const t = useT(copy);
   const f = useFormat();
@@ -45,90 +46,93 @@ function useWhy(offer: Offer) {
 
 export interface OfferBlockProps {
   offer: Offer;
-  grow?: number;
-  height?: number;
-  /** Only the name and the price in points: the room went to somebody else. */
-  short?: boolean;
   /** In the sheet: the coupon was taken, close before the next screen. */
   onTaken?(claimId: string): void;
-  /** Tapped when it cannot be held: the sheet says more. Left out in the sheet itself. */
+  /** What it costs and when it works, in full. Left out in the sheet itself. */
   onMore?(): void;
+  /** @deprecated The card knows its height. Goes when biz/oferty/Look.tsx stops passing it. */
+  height?: number;
 }
 
-/** The offer is the button: hold it, it fills and becomes the code. When it cannot be taken it says why. */
-export function OfferBlock({ offer, grow = 1, height, short = false, onTaken, onMore }: OfferBlockProps) {
+/** The coupon: what it is, how long it will live, and the slider that takes it. Once taken, its code stands here. */
+export function OfferBlock({ offer, onTaken, onMore }: OfferBlockProps) {
   const t = useT(copy);
   const f = useFormat();
-  const w = glossary[useLocale()];
   const claim = useMutation('coupons.claim', { reason: 'coupon' });
   const problem = useProblem(claim.error, data.serverNow());
   const prices = usePrices(offer.reward);
   const signedIn = Boolean(useSession()?.me);
   /** The coupon that is open right now: for this offer it is shown, for another one it stands in the way. */
-  const waiting = useQuery('coupons.mine', { status: 'active' }, { enabled: signedIn }).data?.items.find((one) => Date.parse(one.expiresAt) > data.serverNow());
-  const mine = waiting?.offerId === offer.id;
+  const open = useQuery('coupons.mine', { status: 'active' }, { enabled: signedIn }).data?.items.find((one) => Date.parse(one.expiresAt) > data.serverNow());
+  const left = useCountdown(open?.expiresAt ?? null);
+  const waiting = left > 0 ? open : undefined;
+  const mine = waiting?.offerId === offer.id ? waiting : undefined;
   const lack = useWhy(offer);
-  const why = mine ? t('showCoupon') : lack;
   const morph = `offer-${offer.id}`;
   const moved = useRef(false);
-  /** From the full hold until the code covers this screen: the block stays the one that was held. */
-  const [taking, setTaking] = useState(false);
   const title = f.pick(offer.title);
-  const cost = offer.cost ? f.points(offer.cost) : w.beside.free;
-  const size = { grow, ...(height !== undefined && { height }) };
+  const cost = offer.cost ? f.points(offer.cost) : null;
+  const { why } = offer.my;
 
-  const open = (claimId: string) => {
+  const show = (claimId: string) => {
     if (moved.current) return;
     moved.current = true;
-    setTimeout(() => {
-      moved.current = false;
-      setTaking(false);
-    }, 800);
+    setTimeout(() => { moved.current = false; }, 800);
     if (onTaken) return onTaken(claimId);
     const rect = [...document.querySelectorAll(`[data-morph="${CSS.escape(morph)}"]`)].at(-1)?.getBoundingClientRect();
     router.push('guest.claim', { claimId }, rect ? { morph: { id: morph, rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height } } } : {});
   };
-  const take = async () => {
-    setTaking(true);
+  const take = async (): Promise<boolean> => {
+    if (why === 'sign_in') {
+      // Signing in is not yet a decision to spend points: the slider goes back and is moved once more.
+      void requireSession(() => undefined, 'coupon');
+      return false;
+    }
     const done = await claim.run({ offerId: offer.id });
     if (done.ok) {
       rememberClaim(done.value);
-      open(done.value.id);
+      show(done.value.id);
       return true;
     }
     if (isApiError(done.error, 'conflict') && done.error.details.id) {
-      open(done.error.details.id);
+      show(done.error.details.id);
       return true;
     }
     if (done.error) feel('odmowa');
-    // Nothing was taken: the block empties at once.
-    setTaking(false);
     return false;
   };
 
-  const about = problem ? `${problem.title}. ${problem.body}` : [prices, f.pick(offer.terms)].filter(Boolean).join('. ').replace('..', '.');
-  if ((offer.my.canClaim && !mine) || taking) {
-    return (
-      <Hold {...size} morph={morph} pad={short ? '14px 22px 16px' : '18px 22px 20px'} label={t('claimFor', { title, points: cost })} busy={claim.busy} onDone={take}>
-        {/* Little room: what went wrong stands where the name was, the button still says the rest. */}
-        {short && problem ? <div className="k-mid" style={{ flex: 1 }}><Text kind="note" lines={3}>{about}</Text></div> : <Word valign="middle" heading={2}>{title}</Word>}
-        {about && (short ? prices && !problem : true) ? <Text kind="note" lines={3} style={{ flex: 'none', marginTop: 8 }}>{about}</Text> : null}
-        <Pair kind={short ? 'small' : 'sub'} className="v-offer-foot"><span>{cost}</span><span>{t('hold')}</span></Pair>
-      </Hold>
-    );
-  }
-  const step = () => {
-    if (offer.my.why === 'sign_in') return void requireSession(() => undefined, 'coupon');
-    if (waiting) return open(waiting.id);
-    if (offer.my.why === 'tap') return router.select('guest.tap');
-    onMore?.();
-  };
-  const acts = offer.my.why === 'sign_in' || Boolean(waiting) || offer.my.why === 'tap' || Boolean(onMore);
+  const terms = [prices, f.pick(offer.terms)].filter(Boolean).join('. ').replace('..', '.');
+  const have = data.peek('points.get', {}).data?.balance;
   return (
-    <Block tone="flip" {...size} morph={morph} pad={short ? '14px 22px 16px' : '18px 22px 20px'} label={`${title}. ${cost}. ${why ?? ''}`} {...(acts && { onPress: step })}>
-      <Word valign="middle" heading={2}>{title}</Word>
-      {about && (!short || prices) ? <Text kind="note" lines={3} style={{ flex: 'none', marginTop: 8 }}>{about}</Text> : null}
-      <Pair kind="small" className="v-offer-foot"><span>{cost}</span><span>{why}</span></Pair>
-    </Block>
+    <section className="v-card v-coupon" data-morph={morph} data-got={mine ? '' : undefined}>
+      <div className="v-coupon-head">
+        <div>
+          <p className="k-eyebrow" data-acc="">{cost ? t('couponFor', { points: cost }) : t('couponScan')}</p>
+          <h2>{title}</h2>
+        </div>
+        <p className="v-clock" data-on={mine ? '' : undefined}><b>{mine ? f.countdown(left) : f.countdown(COUPON.minutes * 60_000)}</b><span className="k-eyebrow">{t('min')}</span></p>
+      </div>
+      {terms ? <p className="v-terms">{terms}</p> : null}
+      {problem ? <p className="v-terms" role="alert"><b>{problem.title}. {problem.body}</b></p> : null}
+      {mine ? (
+        <button type="button" className="v-code k-pop" data-press="" aria-label={t('codeOf', { code: mine.code ?? '' })} onClick={() => { feel('ugiecie'); show(mine.id); }}>
+          <span>{t('codeShow')}</span>
+          <b>{mine.code}</b>
+          <i><i style={{ transform: `scaleX(${Math.min(1, left / (COUPON.minutes * 60_000)).toFixed(3)})` }} /></i>
+        </button>
+      ) : offer.my.canClaim || why === 'sign_in' ? (
+        <Slide label={why === 'sign_in' ? t('signIn') : t('claimFor', { title, points: cost ?? t('couponScan') })} busy={claim.busy} onDone={take}>{t(why === 'sign_in' ? 'slideSignIn' : 'slide')}</Slide>
+      ) : waiting ? (
+        <Button look="soft" arrow onPress={() => show(waiting.id)}>{t('otherOpen')}</Button>
+      ) : why === 'tap' ? (
+        <Button look="soft" icon="scan" onPress={() => router.select('guest.tap')}>{lack ?? ''}</Button>
+      ) : (
+        <button type="button" className="v-lack" data-press="" disabled={!onMore} onClick={() => { feel('dotyk'); onMore?.(); }}>
+          <span>{lack ?? ''}</span>
+          {why === 'points' && have !== undefined ? <i><i style={{ transform: `scaleX(${Math.min(1, have / offer.cost).toFixed(3)})` }} /></i> : null}
+        </button>
+      )}
+    </section>
   );
 }

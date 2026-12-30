@@ -4,7 +4,7 @@ import { makeLink, type Claim as Coupon } from '../../api/contract';
 import { holdScreen } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Button, Count, feel, Line, Pair, Qr, Screen, Stamp, Text, TextButton, toneFor, Wait, Word } from '../../kit';
+import { Button, Count, feel, Line, Pair, Qr, Screen, Stamp, Text, TextButton, Wait, Word } from '../../kit';
 import { calm, onDraw, Spring, SPRINGS } from '../../motion';
 import { router } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
@@ -22,15 +22,15 @@ export default function Claim({ params, active }: ScreenProps<'guest.claim'>) {
   // The code itself waits for the server: an old one must never be shown to the staff.
   if (claim.status === 'loading' && known)
     return (
-      <Screen {...frame} tone={toneFor(known.venue.id)} left={<><Text as="span" lines={2}>{f.pick(known.title)}</Text><Text as="span" kind="note">{known.venue.name}</Text></>}>
-        <Wait blocks={[2, 1.4, 0.5]} tone="tint" />
+      <Screen {...frame} left={<><Text as="span" lines={2}>{f.pick(known.title)}</Text><Text as="span" kind="note">{known.venue.name}</Text></>}>
+        <Wait blocks={[2, 1.4, 0.5]} />
       </Screen>
     );
   if (claim.status === 'loading') return <Screen {...frame} left=" "><Wait blocks={[2, 1.4, 0.5]} /></Screen>;
   if (claim.status === 'error') return <Screen {...frame}><Trouble error={claim.error} onAgain={claim.refetch} what="thing" /></Screen>;
   const { venue, title } = claim.data;
   return (
-    <Screen {...frame} tone={toneFor(venue.id)} left={<><Text as="span" lines={2}>{f.pick(title)}</Text><Text as="span" kind="note">{venue.name}</Text></>}>
+    <Screen {...frame} left={<><Text as="span" lines={2}>{f.pick(title)}</Text><Text as="span" kind="note">{venue.name}</Text></>}>
       <Shown claim={claim.data} active={active} onAsk={claim.refetch} />
     </Screen>
   );
@@ -65,7 +65,7 @@ function Shown({ claim, active, onAsk }: { claim: Coupon; active: boolean; onAsk
 
 function Checking() {
   const t = useT(copy);
-  return <><Text kind="row" style={{ padding: '20px 16px' }}>{t('checking')}</Text><Wait blocks={[2, 1]} tone="tint" /></>;
+  return <><Text kind="row" style={{ padding: '20px 16px' }}>{t('checking')}</Text><Wait blocks={[2, 1]} /></>;
 }
 
 function Code({ claim, token, code, left }: { claim: Coupon; token: string; code: string; left: number }) {
@@ -77,7 +77,6 @@ function Code({ claim, token, code, left }: { claim: Coupon; token: string; code
   const [asking, setAsking] = useState(false);
   const total = Math.max(1, Date.parse(claim.expiresAt) - Date.parse(claim.createdAt));
   const time = f.countdown(left);
-  const row = <><b className="c-clock">{time}</b><span>{t('showStaff')}</span></>;
   const giveBack = async () => {
     const done = await cancel.run({ claimId: claim.id });
     if (done.ok) feel('cofnij');
@@ -85,22 +84,21 @@ function Code({ claim, token, code, left }: { claim: Coupon; token: string; code
   };
   return (
     <>
-      <div className="c-qr"><Qr value={makeLink('claim', token)} size={320} /></div>
-      <Word grow={1} heading={1} valign="middle" label={t('codeLabel', { code: [...code].join(' ') })} style={{ margin: '14px 14px 10px' }}>{`${code.slice(0, 3)}\n${code.slice(3)}`}</Word>
+      <section className="v-card c-ticket">
+        <div className="c-qr"><Qr value={makeLink('claim', token)} size={320} /></div>
+        <p className="c-say">{t('showStaff')}</p>
+        <h1 className="c-code" aria-label={t('codeLabel', { code: [...code].join(' ') })}>{code.slice(0, 3)}<i />{code.slice(3)}</h1>
+      </section>
+      <section className="v-card c-time" role="timer" aria-label={t('timeLeft', { time })}>
+        <b className="c-clock">{time}</b><span className="k-eyebrow">min</span>
+        <i><i style={{ transform: `scaleX(${Math.min(1, Math.max(0, left - 1000) / total).toFixed(4)})` }} /></i>
+      </section>
       {asking ? (
-        <div role="alert" style={{ display: 'grid', gap: 8, padding: '0 0 4px' }}>
-          <Text kind="small" style={{ padding: '0 14px' }}>{problem ? `${problem.title}. ${problem.body}` : `${w.ask.returnCoupon.title} ${claim.cost ? w.ask.returnCoupon.body : ''}`}</Text>
-          <Line height={76}><Button grow={1} tone="flip" onPress={() => setAsking(false)}>{w.buttons.keep}</Button><Button grow={1} tone="tint" busy={cancel.busy} onPress={() => void giveBack()}>{w.buttons.returnCoupon}</Button></Line>
+        <div role="alert" className="v-own-more k-quick">
+          <Text kind="small" align="middle">{problem ? `${problem.title}. ${problem.body}` : `${w.ask.returnCoupon.title} ${claim.cost ? w.ask.returnCoupon.body : ''}`}</Text>
+          <Line><Button look="main" onPress={() => setAsking(false)}>{w.buttons.keep}</Button><Button look="quiet" busy={cancel.busy} onPress={() => void giveBack()}>{w.buttons.returnCoupon}</Button></Line>
         </div>
-      ) : (
-        <>
-          <div className="c-time k-text k-sub" role="timer" aria-label={t('timeLeft', { time })}>
-            <div aria-hidden="true">{row}</div>
-            <div aria-hidden="true" className="c-time-left" style={{ clipPath: `inset(0 ${(100 - (100 * Math.max(0, left - 1000)) / total).toFixed(2)}% 0 0 round 36px)` }}>{row}</div>
-          </div>
-          <div className="k-text k-small" style={{ alignSelf: 'center' }}><TextButton onPress={() => setAsking(true)}>{w.buttons.returnCoupon}</TextButton></div>
-        </>
-      )}
+      ) : <div className="c-return"><TextButton onPress={() => setAsking(true)}>{w.buttons.returnCoupon}</TextButton></div>}
     </>
   );
 }
@@ -131,12 +129,12 @@ function Used({ claim, now }: { claim: Coupon; now: boolean }) {
   }, [now, wave]);
   const when = claim.usedAt ? f.moment(claim.usedAt, { now: data.serverNow() }) : '';
   return (
-    <div ref={flood} className="c-flood" data-tone="flip" role="status" style={now && !calm() ? { clipPath: 'circle(0% at 50% 34%)' } : undefined}>
+    <div ref={flood} className="c-flood" data-tone="action" role="status" style={now && !calm() ? { clipPath: 'circle(0% at 50% 34%)' } : undefined}>
       <div>
       <span style={{ flex: 1, display: 'grid', placeItems: 'center' }}>{landed ? <Stamp hit={now} size={Math.round(Math.min(290, window.innerWidth * 0.7, window.innerHeight * 0.34))} date={claim.usedAt ? f.date(claim.usedAt, 'short') : ''}>{claim.venue.name}</Stamp> : null}</span>
       <Word grow={0.9} heading={1} valign="bottom" align="middle" style={{ margin: '14px 14px 0' }}>{t('enjoy')}</Word>
       <Pair><span style={{ padding: '14px' }}>{f.pick(claim.title)}</span><span style={{ padding: '14px' }}>{when}</span></Pair>
-      <Line height={76}><Button grow={1} tone="tint" onPress={() => void router.back()}>{t('backToVenue')}</Button></Line>
+      <Button look="quiet" onPress={() => void router.back()}>{t('backToVenue')}</Button>
       </div>
     </div>
   );
@@ -160,11 +158,13 @@ function Back({ claim, now }: { claim: Coupon; now: boolean }) {
     else router.replace('guest.venue', { venueId: claim.venue.id });
   };
   return (
-    <>
-      {back ? <Count value={claim.cost} from={now ? 0 : claim.cost} format={(value) => `+${f.number(value, 0)}`} heading={2} valign="middle" align="middle" style={{ margin: '0 14px' }} /> : null}
-      <Word heading={1} grow={0.8} valign="middle" align="middle" style={{ margin: '0 14px' }}>{title}</Word>
-      <Text style={{ padding: '14px 16px 20px' }}>{back ? (points.data ? t('pointsBack', { points: f.points(points.data.balance) }) : ' ') : t('freeBack')}</Text>
-      <Line height={76}><Button grow={1} tone="flip" onPress={go}>{t('backToVenue')}</Button></Line>
-    </>
+    <section className="v-card c-back">
+      <div className="c-back-in">
+        {back ? <Count value={claim.cost} from={now ? 0 : claim.cost} format={(value) => `+${f.number(value, 0)}`} heading={2} valign="middle" align="middle" /> : null}
+        <h1>{title}</h1>
+        <Text align="middle">{back ? (points.data ? t('pointsBack', { points: f.points(points.data.balance) }) : ' ') : t('freeBack')}</Text>
+      </div>
+      <Button onPress={go}>{t('backToVenue')}</Button>
+    </section>
   );
 }

@@ -1,4 +1,4 @@
-/** Choosing a table: how many, which day, what time. The same rules inside the page of a venue and in the sheet. */
+/** Choosing a table: how many, which day, what time. The rules of the sheet, and of the row on the page of a venue. */
 import { useEffect, useRef, useState } from 'react';
 import { data, isApiError, requireSession, useMutation, useProblem, useQuery, venueToday } from '../../api';
 import type { DateKey, Id, Slot, VenueDetail } from '../../api/contract';

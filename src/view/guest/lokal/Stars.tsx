@@ -4,18 +4,18 @@ import type { Review, VenueDetail } from '../../api/contract';
 import { TEXT } from '../../config/business';
 import { useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Area, Block, Button, feel, Line, say, Text, TextButton, Word, type BlockHandle } from '../../kit';
-import { SPRINGS, useDrag } from '../../motion';
+import { Area, Button, feel, Icon, Line, say, Text, TextButton } from '../../kit';
+import { useDrag } from '../../motion';
 import { copy } from './copy';
+import { StarLine } from './parts';
 
 type Rating = Review['stars'];
 const ALL: readonly Rating[] = [1, 2, 3, 4, 5];
 
-/** Five blocks. They swell under a finger that slides across them; the last one it touched stays. */
-export function Stars({ value, onChange, height = 92 }: { value: Rating | null; onChange(value: Rating): void; height?: number }) {
+/** Five squares with a star. They light up under a finger that slides across them; the last one it touched stays. */
+export function Stars({ value, onChange }: { value: Rating | null; onChange(value: Rating): void }) {
   const t = useT(copy);
   const row = useRef<HTMLDivElement>(null);
-  const blocks = useRef<(BlockHandle | null)[]>([]);
   const now = useRef(value);
   now.current = value;
   const at = (x: number): Rating => {
@@ -23,26 +23,13 @@ export function Stars({ value, onChange, height = 92 }: { value: Rating | null; 
     const part = box ? (x - box.x) / box.width : 0;
     return (Math.min(5, Math.max(1, Math.ceil(part * 5))) as Rating);
   };
-  const swell = (star: Rating | null) => blocks.current.forEach((block, i) => block?.scale(star === i + 1 ? 1.55 : 1, star === null ? SPRINGS.release : SPRINGS.press));
   const pick = (star: Rating) => {
     if (star === now.current) return;
     feel('przeskok');
     now.current = star;
     onChange(star);
   };
-  const drag = useDrag({
-    axis: 'x',
-    slop: 4,
-    onMove: ({ x }) => {
-      const star = at(x);
-      if (star !== now.current) swell(star);
-      pick(star);
-    },
-    onEnd: () => {
-      swell(null);
-      feel('klocek');
-    },
-  });
+  const drag = useDrag({ axis: 'x', slop: 4, onMove: ({ x }) => pick(at(x)), onEnd: () => feel('klocek') });
   const keys = (event: KeyboardEvent) => {
     const by = event.key === 'ArrowRight' || event.key === 'ArrowUp' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowDown' ? -1 : 0;
     if (!by) return;
@@ -53,20 +40,11 @@ export function Stars({ value, onChange, height = 92 }: { value: Rating | null; 
     <div
       ref={row} className="v-stars" role="slider" tabIndex={0} aria-label={t('stars')} aria-valuemin={1} aria-valuemax={5} aria-valuenow={value ?? undefined}
       aria-valuetext={value ? t('starsOf', { stars: value }) : ''} onKeyDown={keys} onPointerDown={drag.onPointerDown}
-      onClick={(event) => {
-        const star = at(event.clientX);
-        swell(star);
-        setTimeout(() => swell(null), 130);
-        pick(star);
-      }}
+      onClick={(event) => pick(at(event.clientX))}
     >
-      <Line height={height}>
-        {ALL.map((star) => (
-          <Block key={star} ref={(handle) => { blocks.current[star - 1] = handle; }} tone={value !== null && star <= value ? 'flip' : 'deep'} pad="14px 8px" radius={30}>
-            <Word align="middle" valign="middle" max={110}>{star}</Word>
-          </Block>
-        ))}
-      </Line>
+      {ALL.map((star) => (
+        <span key={star} data-on={(value !== null && star <= value) || undefined}><Icon name="star" size={21} filled weight={1.2} /></span>
+      ))}
     </div>
   );
 }
@@ -89,7 +67,7 @@ export function WriteReview({ venue, whyNot = false }: { venue: VenueDetail; why
     setText(mine?.text ?? '');
   }, [mine, open]);
 
-  if (!canReview && !mine) return whyNot ? <div className="v-quiet"><Text kind="small">{t('onlyGuests')}</Text></div> : null;
+  if (!canReview && !mine) return whyNot ? <p className="v-none">{t('onlyGuests')}</p> : null;
 
   const length = text.trim().length;
   const short = length > 0 && length < TEXT.reviewMin;
@@ -114,28 +92,34 @@ export function WriteReview({ venue, whyNot = false }: { venue: VenueDetail; why
   };
 
   if (mine && !open) {
-    return <Block tone="tint" height={76} pad="14px 18px" onPress={() => setOpen(true)}><Word align="middle" valign="middle">{t('change')}</Word></Block>;
+    return (
+      <section className="v-own" data-mine="">
+        <div className="v-own-head"><h3>{t('edit')}</h3><StarLine value={mine.stars} size={15} /></div>
+        {mine.text ? <p className="v-review-text">{mine.text}</p> : null}
+        <Button look="soft" size="small" icon="edit" label={t('changeMine')} onPress={() => setOpen(true)}>{t('change')}</Button>
+      </section>
+    );
   }
   return (
-    <Block tone="tint" grow={0} pad={18}>
-      <Word heading={2} height={64} style={{ marginBottom: 14 }}>{t('howWasIt')}</Word>
+    <section className="v-own">
+      <div className="v-own-head"><h3>{t(mine ? 'edit' : 'write')}</h3>{stars ? <b className="k-quick" key={stars}>{stars}/5</b> : null}</div>
       <Stars value={stars} onChange={(star) => { setStars(star); setOpen(true); }} />
       {open ? (
-        <div style={{ display: 'grid', gap: 8, marginTop: 8 }}>
-          <Area tone="deep" label={t('yourWords')} value={text} onChange={setText} max={TEXT.review} rows={3} hint={short ? t('letters', { count: TEXT.reviewMin - length }) : w.legal.noPointsForReviews} error={problem ? (problem.fields.text ?? `${problem.title}. ${problem.body}`) : undefined} />
-          <Button tone="flip" busy={save.busy} disabled={!stars || length < TEXT.reviewMin} onPress={() => void send()}>{t('publish')}</Button>
+        <div className="v-own-more k-quick">
+          <Area label={t('wordsHint')} value={text} onChange={setText} max={TEXT.review} rows={3} hint={short ? t('letters', { count: TEXT.reviewMin - length }) : w.legal.noPointsForReviews} error={problem ? (problem.fields.text ?? `${problem.title}. ${problem.body}`) : undefined} />
+          <Button busy={save.busy} disabled={!stars || length < TEXT.reviewMin} onPress={() => void send()}>{t(length < TEXT.reviewMin ? 'fewWords' : 'publish')}</Button>
           {mine ? (
             asking ? (
-              <div role="alert" style={{ display: 'grid', gap: 8, paddingTop: 8 }}>
+              <div role="alert" className="v-own-more">
                 <Text kind="small">{w.ask.removeReview.title} {w.ask.removeReview.body}</Text>
-                <Line height={60}><Button grow={1} tone="deep" onPress={() => setAsking(false)}>{w.buttons.keep}</Button><Button grow={1} tone="deep" busy={remove.busy} onPress={() => void drop()}>{w.buttons.remove}</Button></Line>
+                <Line><Button look="quiet" onPress={() => setAsking(false)}>{w.buttons.keep}</Button><Button look="soft" busy={remove.busy} onPress={() => void drop()}>{w.buttons.remove}</Button></Line>
               </div>
             ) : (
-              <div className="k-pair k-text k-small" style={{ padding: '0 8px' }}><TextButton onPress={() => setOpen(false)}>{w.buttons.close}</TextButton><TextButton onPress={() => setAsking(true)}>{w.buttons.remove}</TextButton></div>
+              <div className="v-own-foot"><TextButton onPress={() => setOpen(false)}>{w.buttons.close}</TextButton><TextButton onPress={() => setAsking(true)}>{w.buttons.remove}</TextButton></div>
             )
           ) : null}
         </div>
       ) : null}
-    </Block>
+    </section>
   );
 }

@@ -1,26 +1,22 @@
 /** What several screens of a venue share: its state in words, its troubles, where the reader stands. */
 import { useEffect, useRef, useState } from 'react';
-import { data, isApiError, useCountdown, useProblem, venueToday } from '../../api';
-import type { LatLng, OpenState, VenueDetail, VenueKind, Weekday } from '../../api/contract';
+import { data, isApiError, useCountdown, useMutation, useProblem, venueToday } from '../../api';
+import type { LatLng, OpenState, VenueDetail, Weekday } from '../../api/contract';
 import { location } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Offline, Problem, type Tone } from '../../kit';
+import { feel, Icon, Offline, Problem, say } from '../../kit';
 import { distanceM } from '../../map/geo';
 import { router } from '../../shell/app';
-import { kinds } from '../miasto/copy';
 import { copy } from './copy';
 
 /** Under this many minutes the hour is not enough: say how long is left. */
 const SOON_MIN = 45;
-const ONE_LINE = 23;
 
-/** „Kawiarnia do 20:00”, „Otwarte jeszcze 25 min”, „Zamknięte do jutra, 08:00”. Changes by itself, at the right minute. */
-export function useOpenWords(venue: { kind: VenueKind; open: OpenState; timezone?: string } | undefined, onChange: () => void): string {
+/** "Otwarte do 20:00", "Otwarte jeszcze 25 min", "Zamknięte do jutra, 08:00". Changes by itself, at the right minute. */
+export function useOpenWords(venue: { open: OpenState; timezone?: string } | undefined, onChange: () => void): { text: string; now: boolean } {
   const t = useT(copy);
   const f = useFormat();
-  const w = glossary[useLocale()];
-  const k = useT(kinds);
   const edge = venue ? (venue.open.open ? venue.open.closesAt : venue.open.opensAt) : null;
   const left = useCountdown(edge);
   const tell = useRef(onChange);
@@ -29,34 +25,28 @@ export function useOpenWords(venue: { kind: VenueKind; open: OpenState; timezone
   useEffect(() => {
     if (over) tell.current();
   }, [over]);
-  if (!venue) return '';
+  if (!venue) return { text: '', now: false };
   const { open } = venue;
-  const options = { now: data.serverNow(), ...(venue.timezone && { timeZone: venue.timezone }) };
   if (open.open && open.closesAt) {
     // The answer from before closing time is not true any more.
-    if (over) return t('justClosed');
+    if (over) return { text: t('justClosed'), now: false };
     const minutes = Math.ceil(left / 60_000);
-    if (minutes <= SOON_MIN) return t('stillOpen', { time: f.duration(minutes) });
-    const time = f.time(open.closesAt, options);
-    const whole = t('kindTill', { kind: w.venueKinds[venue.kind], time });
-    // „Słodkie i piekarnia do 21:00” would break into two lines beside the ×.
-    return whole.length > ONE_LINE ? t('kindTill', { kind: k(venue.kind), time }) : whole;
+    if (minutes <= SOON_MIN) return { text: t('stillOpen', { time: f.duration(minutes) }), now: true };
   }
-  return open.open ? t('kindAlways', { kind: w.venueKinds[venue.kind].length > 14 ? k(venue.kind) : w.venueKinds[venue.kind] }) : f.open(open, options);
+  return { text: f.open(open, { now: data.serverNow(), ...(venue.timezone && { timeZone: venue.timezone }) }), now: open.open };
 }
 
 /** Why nothing came, and the one step from here. */
-export function Trouble({ error, onAgain, height, what = 'venue', tone }: { error: unknown; onAgain(): void; height?: number; what?: 'venue' | 'thing'; tone?: Tone }) {
+export function Trouble({ error, onAgain, what = 'venue' }: { error: unknown; onAgain(): void; what?: 'venue' | 'thing' }) {
   const t = useT(copy);
   const w = glossary[useLocale()];
   const problem = useProblem(error, data.serverNow());
-  const size = { ...(height !== undefined && { height }), ...(tone && { tone }) };
-  if (isApiError(error, 'offline')) return <Offline onAgain={onAgain} {...size} />;
+  if (isApiError(error, 'offline')) return <Offline onAgain={onAgain} />;
   if (isApiError(error, 'not_found') && what === 'venue') {
-    return <Problem title={t('noVenue')} next={{ name: t('toCity'), onPress: () => router.select('guest.city') }} {...size}>{t('noVenueText')}</Problem>;
+    return <Problem title={t('noVenue')} next={{ name: t('toCity'), onPress: () => router.select('guest.city') }}>{t('noVenueText')}</Problem>;
   }
-  if (problem && !problem.retry) return <Problem title={problem.title} next={{ name: w.buttons.back, onPress: () => router.back() }} {...size}>{problem.body}</Problem>;
-  return <Problem onAgain={onAgain} {...size}>{problem?.body}</Problem>;
+  if (problem && !problem.retry) return <Problem title={problem.title} next={{ name: w.buttons.back, onPress: () => router.back() }}>{problem.body}</Problem>;
+  return <Problem onAgain={onAgain}>{problem?.body}</Problem>;
 }
 
 let lastHere: LatLng | null = null;
@@ -82,11 +72,37 @@ export function useMetres(venue: Pick<VenueDetail, 'lat' | 'lng' | 'distanceM'> 
 
 export const todayAt = (venue: Pick<VenueDetail, 'timezone'>): string => venueToday(data.serverNow(), venue.timezone);
 
-/** A long name needs more room to stay a picture. */
-export const nameHeight = (name: string): number => (name.length <= 12 ? 112 : name.length <= 26 ? 132 : 176);
-const threeLines = (name: string) => name.length > 26 && name.trim().split(/\s+/).length > 2;
-export const nameShape = (name: string): { lines?: number } => (threeLines(name) ? { lines: 3 } : {});
-
-
 export const weekdayOf = (date: string): Weekday => ((new Date(`${date}T12:00:00Z`).getUTCDay() || 7) as Weekday);
 export const capital = (text: string): string => text.charAt(0).toLocaleUpperCase() + text.slice(1);
+
+/** Five stars, filled as far as the average goes. A picture: the number stands beside it. */
+export function StarLine({ value, size = 14 }: { value: number; size?: number }) {
+  const row = [1, 2, 3, 4, 5].map((n) => <Icon key={n} name="star" size={size} filled weight={1} />);
+  return (
+    <span className="v-starline" aria-hidden="true">
+      <span>{row}</span>
+      <span style={{ clipPath: `inset(0 ${((1 - value / 5) * 100).toFixed(1)}% 0 0)` }}>{row}</span>
+    </span>
+  );
+}
+
+/** The bookmark fills under the finger. When the server says no it empties again, and that is said out loud. */
+export function useKeep(venue: { id: string; saved: boolean }): () => void {
+  const save = useMutation('saves.set', {
+    reason: 'save',
+    optimistic: (change, { id, saved }) => {
+      change('venues.get', (one) => (one.id === id ? { ...one, saved } : one));
+      change('venues.list', (page) => ({ ...page, items: page.items.map((one) => (one.id === id ? { ...one, saved } : one)) }));
+    },
+    onSuccess: ({ saved }) => feel(saved ? 'zatrzask' : 'cofnij'),
+  });
+  const problem = useProblem(save.error, data.serverNow());
+  const told = useRef<unknown>(null);
+  useEffect(() => {
+    if (!save.error || told.current === save.error) return;
+    told.current = save.error;
+    feel('odmowa');
+    if (problem) say(problem.title);
+  }, [save.error, problem]);
+  return () => void save.run({ type: 'venue', id: venue.id, saved: !venue.saved });
+}

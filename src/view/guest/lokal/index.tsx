@@ -8,6 +8,15 @@ declare module '../../shell/routes' {
   }
 }
 
+declare module '../../shell/sheets' {
+  interface SheetMap {
+    /** Everything else one can do with a venue: way, link, report, rules. */
+    'venue-more': { params: { venueId: Id }; result: void };
+    /** Sends a venue to one of my evenings, to a new one, or as a link. */
+    'venue-invite': { params: { venueId: Id }; result: void };
+  }
+}
+
 export default defineFeature({
   routes: {
     'guest.venue': () => import('./Venue'),
@@ -15,5 +24,5 @@ export default defineFeature({
     'guest.reviews': () => import('./Reviews'),
     'guest.photos': () => import('./Photos'),
   },
-  sheets: { offer: () => import('./Offer'), report: () => import('./Report') },
+  sheets: { offer: () => import('./Offer'), report: () => import('./Report'), 'venue-more': () => import('./More'), 'venue-invite': () => import('./InviteCrew') },
 });

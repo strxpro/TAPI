@@ -5,15 +5,16 @@ import { BOOKING, CITY } from '../../config/business';
 import { boot, notify, open as phone } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Block, feel, Hold, Line, Pair, say, Screen, Stack, Text, TextButton, toneFor, Wait, Word, type BlockHandle } from '../../kit';
+import { Button, feel, Hold, Icon, Item, Line, List, Photo, say, Screen, Text, TextButton, Wait } from '../../kit';
 import { router, sheets } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
-import { Trouble, weekdayOf } from '../lokal/parts';
+import { capital, Trouble } from '../lokal/parts';
 import { SignedOut } from './SignedOut';
 import { copy } from './copy';
 import { knownBooking } from './known';
 import { showBooking } from './table';
 import '../lokal/lokal.css';
+import './rezerwacja.css';
 
 export default function Booking({ params }: ScreenProps<'guest.booking'>) {
   const t = useT(copy);
@@ -29,15 +30,18 @@ export default function Booking({ params }: ScreenProps<'guest.booking'>) {
   }
   const { status, venue, cancelledBy } = shown;
   const line = status === 'pending' ? t('waits') : status === 'expired' ? t('noAnswer') : status === 'cancelled' && cancelledBy === 'venue' ? t('byVenue') : w.booking[status];
-  return <Screen {...frame} tone={toneFor(venue.id)} left={<span role="status">{line}</span>}><Shown booking={shown} /></Screen>;
+  return (
+    <Screen {...frame} scroll left={<span key={status} role="status" className="b-status k-pop" data-state={status}>{line}</span>}>
+      <Shown booking={shown} name={venue.name} />
+    </Screen>
+  );
 }
 
-function Shown({ booking }: { booking: Reservation }) {
+function Shown({ booking, name }: { booking: Reservation; name: string }) {
   const t = useT(copy);
   const f = useFormat();
   const w = glossary[useLocale()];
   const { venue, status } = booking;
-  const time = useRef<BlockHandle>(null);
   const before = useRef(status);
   const cancel = useMutation('bookings.cancel');
   const problem = useProblem(cancel.error, data.serverNow());
@@ -48,11 +52,10 @@ function Shown({ booking }: { booking: Reservation }) {
     data.invalidate(['bookings.mine']);
     if (status === 'confirmed') feel('zgoda');
     else if (status === 'declined' || status === 'expired') feel('odmowa');
-    time.current?.hit(status === 'confirmed' ? 160 : -90);
   }, [status]);
 
   const alive = status === 'pending' || status === 'confirmed';
-  const day = `${f.weekday(weekdayOf(booking.date))}, ${f.date(booking.date, 'short', { now: data.serverNow() })}`;
+  const day = capital(f.date(booking.date, 'weekday', { now: data.serverNow() }));
   const drop = async () => {
     const done = await cancel.run({ bookingId: booking.id });
     if (done.ok) {
@@ -64,28 +67,38 @@ function Shown({ booking }: { booking: Reservation }) {
   const anew = () => {
     void sheets.ask('book', { venueId: venue.id }).then((booked) => booked && showBooking(booked.bookingId));
   };
+  const under = status === 'pending' ? <p>{t('waitsText')}</p> : booking.reason ? <p className="b-quote">{booking.reason}</p> : status === 'confirmed' ? <Reminder booking={booking} /> : null;
   return (
-    <Stack>
-      <Block ref={time} tone={alive ? 'flip' : 'tint'} grow={2.4} pad="22px 22px 20px">
-        <Pair className="v-cap"><span>{day}</span><span>{t('people', { count: booking.party })}</span></Pair>
-        <Word heading={1} valign="middle" align="middle">{f.time(booking.time)}</Word>
-        {status === 'pending' ? <Text kind="small">{t('waitsText')}</Text> : booking.reason ? <Text kind="quote">{booking.reason}</Text> : booking.note && alive ? <Text kind="small">{booking.note}</Text> : status === 'confirmed' ? <Reminder booking={booking} /> : null}
-      </Block>
-      <Block tone="tint" grow={0.95} morph={`venue-${venue.id}`} label={venue.name} onPress={(press) => router.push('guest.venue', { venueId: venue.id }, press)}>
-        <Word valign="middle">{venue.name}</Word>
-        <Text kind="small" style={{ marginTop: 10 }}>{venue.address}</Text>
-      </Block>
-      <Line grow={0.62}>
-        {alive ? <Block tone="tint" pad="14px 12px" onPress={() => void phone.maps(venue.lat, venue.lng)}><Word align="middle" valign="middle" lines={1} max={110}>{t('go')}</Word></Block> : <Block tone="flip" pad="14px 12px" onPress={anew}><Word align="middle" valign="middle">{t('again')}</Word></Block>}
-        {venue.phone ? <Block tone="tint" pad="14px 12px" onPress={() => void phone.phone(venue.phone ?? '')}><Word align="middle" valign="middle" lines={1} max={110}>{t('call')}</Word></Block> : null}
-      </Line>
+    <>
+      <section className="v-card b-ticket" data-off={alive ? undefined : ''}>
+        <p className="k-eyebrow" data-acc={alive ? '' : undefined}>{day}</p>
+        <h1 className="b-time">{f.time(booking.time)}</h1>
+        <p className="b-who">{t('people', { count: booking.party })}</p>
+        {alive && booking.note ? <p className="b-note">{booking.note}</p> : null}
+        {under ? <div className="b-under">{under}</div> : null}
+      </section>
+      {alive ? (
+        <Line>
+          <Button icon="pin" onPress={() => void phone.maps(venue.lat, venue.lng)}>{t('go')}</Button>
+          {venue.phone ? <Button look="quiet" icon="phone" onPress={() => void phone.phone(venue.phone ?? '')}>{t('call')}</Button> : null}
+        </Line>
+      ) : (
+        <Line>
+          <Button icon="calendar" onPress={anew}>{t('again')}</Button>
+          {venue.phone ? <Button look="quiet" icon="phone" onPress={() => void phone.phone(venue.phone ?? '')}>{t('call')}</Button> : null}
+        </Line>
+      )}
+      <List>
+        <Item start={<Photo photo={venue.cover} size={36} radius={11} shape="soft" />} sub={venue.address} morph={`venue-${venue.id}`} arrow onPress={(press) => router.push('guest.venue', { venueId: venue.id }, press)}>{name}</Item>
+        {alive ? <Item icon="people" sub={t('inviteSub')} onPress={() => sheets.open('venue-invite', { venueId: venue.id })}>{t('invite')}</Item> : null}
+      </List>
       {booking.canCancel ? (
-        <Hold tone="tint" grow={0.5} pad="0 24px" busy={cancel.busy} label={t('cancelLabel', { name: venue.name, when: `${day}, ${f.time(booking.time)}` })} onDone={() => void drop()}>
-          <Pair className="k-mid"><span>{t('cancel')}</span><span>{t('holdToCancel')}</span></Pair>
+        <Hold tone="card" busy={cancel.busy} label={t('cancelLabel', { name, when: `${day}, ${f.time(booking.time)}` })} onDone={() => void drop()}>
+          <span className="b-cancel"><b>{t('cancel')}</b><span>{t('holdToCancel')}</span></span>
         </Hold>
       ) : null}
-      {problem ? <Text kind="small" style={{ padding: '4px 16px' }}>{problem.title}. {problem.body}</Text> : null}
-    </Stack>
+      {problem ? <div role="alert"><Text kind="small">{problem.title}. {problem.body}</Text></div> : null}
+    </>
   );
 }
 
@@ -113,11 +126,7 @@ function Reminder({ booking }: { booking: Reservation }) {
     if (Date.parse(at) <= data.serverNow() || !(boot.can.reminders || fromServer)) return setState('none');
     void notify.permission().then((permission) => (permission === 'granted' ? latest.current() : setState(permission === 'denied' ? 'none' : 'ask')), () => setState('none'));
   }, [at, fromServer]);
-  if (state === 'set') return <Text kind="small">{t('remind', { time: f.moment(at, { timeZone: CITY.timezone, now: data.serverNow() }) })}</Text>;
+  if (state === 'set') return <p className="b-bell"><Icon name="bell" size={15} />{t('remind', { time: f.moment(at, { timeZone: CITY.timezone, now: data.serverNow() }) })}</p>;
   if (state !== 'ask') return null;
-  return (
-    <div className="k-text k-small">
-      <TextButton onPress={() => void notify.ask().then((permission) => (permission === 'granted' ? set() : setState('none')))}>{t('remindMe')}</TextButton>
-    </div>
-  );
+  return <TextButton onPress={() => void notify.ask().then((permission) => (permission === 'granted' ? set() : setState('none')))}>{t('remindMe')}</TextButton>;
 }

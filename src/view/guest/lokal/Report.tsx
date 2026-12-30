@@ -4,7 +4,7 @@ import type { ReportReason, ReportTarget } from '../../api/contract';
 import { TEXT } from '../../config/business';
 import { useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Area, Block, Button, Chips, feel, Field, Text, Word } from '../../kit';
+import { Area, Button, feel, Field, Icon, Line, SheetHead, Text } from '../../kit';
 import type { SheetProps } from '../../shell/sheets';
 import { copy } from './copy';
 import './lokal.css';
@@ -34,11 +34,12 @@ export default function Report({ params, close }: SheetProps<'report'>) {
 
   if (done) {
     return (
-      <Block tone="active" height={340} role="status" pad={24}>
-        <Word heading={2} valign="middle">{t('thanks')}</Word>
-        <Text>{w.legal.reported}</Text>
-        <Button tone="flip" onPress={() => close()} >{w.buttons.close}</Button>
-      </Block>
+      <div className="v-thanks" role="status">
+        <span className="k-pop"><Icon name="check" size={26} weight={2.4} /></span>
+        <h2>{t('thanks')}</h2>
+        <Text align="middle">{w.legal.reported}</Text>
+        <Button onPress={() => close()}>{w.buttons.close}</Button>
+      </div>
     );
   }
   const go = async () => {
@@ -51,18 +52,26 @@ export default function Report({ params, close }: SheetProps<'report'>) {
       setDone(true);
     } else if (answer.error) feel('odmowa');
   };
+  const title = t(params.target === 'venue' ? 'reportVenue' : params.target === 'review' ? 'reportReview' : 'reportTitle');
   return (
-    <div style={{ display: 'grid', gap: 6 }}>
-      <Word heading={2} height={112} style={{ margin: '14px 76px 12px 14px' }}>{t('reportTitle')}</Word>
-      <Chips label={t('reportTitle')} value={reason ? [reason] : []} onChange={(all) => setReason(all.at(-1) ?? null)} options={REASONS[params.target].map((id) => ({ id, name: w.reportReasons[id] }))} />
+    <div className="v-sheet">
+      <SheetHead title={title} sub={w.legal.reported} />
+      <div className="v-card v-reasons" role="radiogroup" aria-label={title}>
+        {REASONS[params.target].map((id) => (
+          <button key={id} type="button" role="radio" data-press="" aria-checked={reason === id} onClick={() => { feel('dotyk'); setReason(id); }}><i />{w.reportReasons[id]}</button>
+        ))}
+      </div>
       {reason ? (
-        <>
-          <Area label={t('reportMore')} value={message} onChange={setMessage} max={TEXT.report} error={problem?.fields.message} />
+        <div className="v-own-more k-quick">
+          <Area label={t('reportMore')} value={message} onChange={setMessage} max={TEXT.report} rows={2} error={problem?.fields.message} />
           {signedIn ? null : <Field label={t('reportMail')} type="email" inputMode="email" autoComplete="email" value={email} onChange={setEmail} hint={t('reportMailHint')} error={problem?.fields.email} />}
-          {problem && !Object.keys(problem.fields).length ? <Text kind="small" style={{ padding: '6px 16px' }}>{problem.title}. {problem.body}</Text> : null}
-          <Button busy={send.busy} disabled={!signedIn && !email.trim()} onPress={() => void go()}>{t('reportSend')}</Button>
-        </>
+          {problem && !Object.keys(problem.fields).length ? <Text kind="small">{problem.title}. {problem.body}</Text> : null}
+        </div>
       ) : null}
+      <Line>
+        <Button look="quiet" grow={0.7} onPress={() => close()}>{w.buttons.close}</Button>
+        <Button grow={1.3} busy={send.busy} disabled={!reason || (!signedIn && !email.trim())} onPress={() => void go()}>{t('reportSend')}</Button>
+      </Line>
     </div>
   );
 }
