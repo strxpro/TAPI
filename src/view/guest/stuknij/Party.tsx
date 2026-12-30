@@ -26,6 +26,7 @@ const OFFER = 1480;
 const NEXT = 1760;
 const LEVEL = 1080;
 const LEVEL_STAYS = 2400;
+const AFTER_LEVEL = 180;
 /** Taps closer together than this are one hurry. */
 const CALM_AFTER = 380;
 
@@ -97,7 +98,9 @@ export function Party({ result, onCovered }: Props) {
       }, LEVEL - STAMP);
       return () => clearTimeout(id);
     }
-    const id = setTimeout(() => setStage(stage + 1), (from[stage + 1] ?? NEXT) - (from[stage] ?? 0));
+    // The new level has taken the time of the offer already: what is left follows at once.
+    const wait = stage === 1 && result.levelUp ? AFTER_LEVEL : (from[stage + 1] ?? NEXT) - (from[stage] ?? 0);
+    const id = setTimeout(() => setStage(stage + 1), wait);
     return () => clearTimeout(id);
   }, [stage, last, level]);
   useEffect(() => {

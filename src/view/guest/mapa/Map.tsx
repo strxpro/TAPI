@@ -136,7 +136,7 @@ export default function Map({ params, entryKey, active }: ScreenProps<'guest.map
         {short && venue && !listed ? null : <Line height={short ? 78 : 104}>
           <Block tone="active" grow={talks ? 0.62 : 2.2} tempo="choose" className={query.status === 'loading' ? 'k-breathe' : ''} pad="14px 18px 12px" label={query.data ? `${t('scoreLabel', { seen, all: all.length })}. ${seen ? '' : t('none')}` : lost ? t('lost') : t('map')} onPress={(press) => lost ? query.refetch() : (seen ? router.push('guest.visits', {}, press) : router.select('guest.tap'))}>
             {query.data ? <Word valign="middle" lines={1} style={{ marginBottom: 7 }}>{t('score', { seen, all: all.length })}</Word> : lost ? <Word valign="middle" lines={1}>{t('lostBig')}</Word> : null}
-            {talks || !query.data ? null : <Text kind="note">{seen ? t('seen') : t('none')}</Text>}
+            {talks || !query.data ? null : <Text kind="note">{seen || short ? t('seen') : t('none')}</Text>}
           </Block>
           <Block grow={talks ? 2.2 : 1} tempo="choose" tone={where === 'found' ? 'sky' : 'block'} pad="14px 16px" className={where === 'busy' ? 'k-breathe' : ''} label={where === 'asking' ? `${t('whereWhy')} ${t('show')}` : where === 'off' ? t('off') : t('show')} onPress={() => void locate()}>
             {talks ? <><Text kind="note">{where === 'off' ? t('off') : t('whereWhy')}</Text><Word style={{ marginTop: 5 }}>{where === 'off' ? t('settings') : t('show')}</Word></> : <Word align="middle" valign="middle" lines={2}>{where === 'found' ? t('here') : t('where')}</Word>}

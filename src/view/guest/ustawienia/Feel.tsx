@@ -41,7 +41,7 @@ export default function Feel(_: ScreenProps<'guest.feel'>) {
     });
   };
   return (
-    <Room min={600} left={t('feel')} onClose={() => router.back()}>
+    <Room min={690} left={t('feel')} onClose={() => router.back()}>
       {STEPS.map(({ word, tone, grow }, i) => (
         <Block key={word} ref={(block) => void (blocks.current[i] = block)} tone={any ? tone : 'block'} grow={grow} pad="10px 20px" onPress={() => strike(i)}>
           <Word valign="middle">{t(word)}</Word>

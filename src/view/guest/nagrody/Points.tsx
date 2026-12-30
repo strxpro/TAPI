@@ -140,11 +140,10 @@ function Level({ level }: { level: LevelProgress }) {
 const SHOWN = 8;
 function Weeks({ streak }: { streak: Streak }) {
   const t = useT(copy);
-  const f = useFormat();
-  const { weeks, thisWeek, best, endsAt } = streak;
+  const { weeks, thisWeek, best } = streak;
   // Eight weeks at a time. A long streak keeps the last place for the week that is still open.
   const done = weeks === 0 ? 0 : Math.min(weeks, thisWeek ? SHOWN : SHOWN - 1);
-  const line = weeks === 0 ? t('streakStart') : thisWeek || !endsAt ? t('streakSafe') : t('streakDue', { day: f.day(endsAt, { now: data.serverNow() }) });
+  const line = weeks === 0 ? t('streakStart') : thisWeek ? t('streakSafe') : t('streakDue');
   return (
     <Block tone="card" height={236} pad="16px 20px 20px">
       <Word valign="middle" style={{ marginBottom: 7 }}>{weeks ? t('weeks', { count: weeks }) : t('noStreak')}</Word>

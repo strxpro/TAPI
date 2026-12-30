@@ -56,6 +56,8 @@ test('G-MAPA-05 karta idzie za palcem, wraca, chowa się w dół i zmienia sąsi
   const at = await card.boundingBox();
   const finger = await h.finger(card);
   await finger.move(0, 20);
+  // A frame to follow the finger: both places are read at rest.
+  await h.wait(60);
   const start = (await card.boundingBox()).y;
   await finger.move(0, 30);
   await h.wait(60);
