@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePages, useProblem } from '../../api';
 import type { EventCard } from '../../api/contract';
 import { Button, Chip, Empty, Offline, PageHead, Problem, Screen, SectionHead, Wait } from '../../kit';
-import { dateKey, useFormat, useT } from '../../i18n/core';
+import { dateKey, useFormat, useT, useLocale } from '../../i18n/core';
+import { glossary } from '../../i18n/glossary';
 import { router, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { copy } from './copy';
@@ -28,6 +29,7 @@ const dayOf = (event: EventCard, today: string): string => {
 export default function Events({ entryKey, active }: ScreenProps<'guest.events'>) {
   const t = useT(copy);
   const f = useFormat();
+  const w = glossary[useLocale()];
   const now = useMinute(active);
   const near = useNear();
   const box = useRef<HTMLDivElement>(null);
@@ -88,7 +90,7 @@ export default function Events({ entryKey, active }: ScreenProps<'guest.events'>
             {when !== 'all' && nearest ? t('eventsNearest', { title: f.pick(nearest.title), when: f.moment(nearest.startsAt, { now }) }) : t('eventsNoneText')}
           </Empty>
         )}
-        {when === 'all' && hasMore ? <Button look="quiet" busy={refreshing} onPress={() => void loadMore()}>{t('eventsMore')}</Button> : null}
+        {when === 'all' && hasMore ? <Button look="quiet" busy={refreshing} onPress={() => void loadMore()}>{w.buttons.show}</Button> : null}
       </>
     );
   };
