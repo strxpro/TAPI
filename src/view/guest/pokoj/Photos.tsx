@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Room, RoomPhoto } from '../../api/contract';
-import { data, useMutation, useQuery, type ApiError } from '../../api';
+import { data, isApiError, useMutation, useQuery, type ApiError } from '../../api';
 import { asApiError } from '../../api/client';
 import { getPhoto, open, storage } from '../../feel/bridge';
 import { useFormat, useT } from '../../i18n/core';
@@ -19,12 +19,17 @@ export function Photos({ room, left }: { room: Room; left: number }) {
   // The clock on the phone may be a moment ahead of the server: ask until the lid is really off.
   const late = left <= 0 && photos.some(({ photo }) => photo === null);
   const { refetch } = album;
+  const { refetch: refetchRoom } = useQuery('rooms.get', { roomId: room.id });
   useEffect(() => {
     if (!late) return;
-    void refetch();
-    const timer = setInterval(() => void refetch(), 3000);
+    const ask = () => {
+      void refetch();
+      void refetchRoom();
+    };
+    ask();
+    const timer = setInterval(ask, 3000);
     return () => clearInterval(timer);
-  }, [late, refetch]);
+  }, [late, refetch, refetchRoom]);
 
   if (album.status === 'loading') return <Block grow={3.6}><Wait blocks={[2, 1]} tone="tint" /></Block>;
   if (album.status === 'error') return <Trouble grow={3.6} error={album.error} onAgain={() => void album.refetch()} />;
@@ -85,7 +90,7 @@ function Sealed({ room, left, photos }: { room: Room; left: number; photos: read
         <Block pad="12px 16px" disabled={step === 'busy'} onPress={() => void take('library')}><Word align="middle" valign="middle">{t('pick')}</Word></Block>
       </Line>
       {mine ? <div style={{ flex: 'none' }}><Button size="small" tone="block" busy={remove.busy} onPress={() => void remove.run({ roomId: room.id, photoId: mine.id })}>{t('removeSealed')}</Button></div> : null}
-      {add.error || typeof step === 'object' ? <div style={{ flex: 'none' }}><Refusal error={typeof step === 'object' ? step : add.error} /></div> : null}
+      {add.error || typeof step === 'object' ? <div style={{ flex: 'none' }}>{typeof step === 'object' && isApiError(step, 'invalid') ? <Text kind="small" style={{ padding: '6px 14px' }}><span role="alert">{t('badPhoto')}</span></Text> : <Refusal error={typeof step === 'object' ? step : add.error} />}</div> : null}
     </Stack>
   );
 }
@@ -121,9 +126,11 @@ function Opened({ roomId, photos }: { roomId: string; photos: readonly RoomPhoto
     };
     // Plays once for this opening.
   }, []);
-  if (!photos.length) return <Empty grow={3.6} title={t('noPhotos')}>{t('noPhotosText')}</Empty>;
+  if (!photos[0]) return <Empty grow={3.6} title={t('noPhotos')}>{t('noPhotosText')}</Empty>;
   const rest = photos.slice(1);
   const pairs = rest.flatMap((photo, i) => (i % 2 ? [] : [rest.slice(i, i + 2)]));
+  /** A few of them fill the room there is; more scroll. */
+  const few = photos.length <= 3;
   const tile = (one: RoomPhoto, height?: number) => (
     <Block key={one.id} pad={0} {...(height !== undefined && { height })} label={t('photoBy', { name: firstName(one.author.name || t('someone')) })} onPress={() => sheets.open('room-photo', { roomId, photoId: one.id })}>
       <Photo photo={one.photo} />
@@ -134,8 +141,11 @@ function Opened({ roomId, photos }: { roomId: string; photos: readonly RoomPhoto
     <div className="album" style={{ '--grow': 3.6 } as React.CSSProperties}>
       {closed ? <div className="album-lid"><Block ref={lid} tone="indigo"><Word align="middle" valign="middle">0:00</Word></Block></div> : null}
       <div ref={under} className="room-scroll album-photos">
-        {photos[0] ? tile(photos[0], 262) : null}
-        {pairs.map((pair) => <Line key={pair[0]?.id} height={188}>{pair.map((one) => tile(one))}</Line>)}
+        {few ? (
+          <Stack style={{ flex: '1 1 0px' }}>{tile(photos[0])}{rest.length ? <Line grow={0.7}>{rest.map((one) => tile(one))}</Line> : null}</Stack>
+        ) : (
+          <>{tile(photos[0], 262)}{pairs.map((pair) => <Line key={pair[0]?.id} height={188}>{pair.map((one) => tile(one))}</Line>)}</>
+        )}
       </div>
     </div>
   );

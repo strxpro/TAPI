@@ -26,14 +26,22 @@ test('G-POKOJ-01 nie ma takiego wieczoru: zdanie i droga do ekipy', phone, async
   await expect.poll(() => h.page.evaluate(() => window.router.screen.name)).toBe('guest.crew');
 });
 
-test('G-POKOJ-02 zdjęcia są zaklejone do rana, potem same wyskakują', phone, async (h) => {
-  await open(h);
+/** A real, tiny JPEG. */
+const PHOTO = { status: 'photo', base64: '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAMABADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAP/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAABAX/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCAACw//9k=', mime: 'image/jpeg', width: 16, height: 12 };
+test('G-POKOJ-02 zdjęcia są zaklejone do rana, potem same wyskakują', { ...phone, native: { 'photo.get': PHOTO } }, async (h) => {
+  await signIn(h);
+  const { value: { id: roomId } } = await call(h, 'rooms.create', { name: 'Urodziny', startsAt: '2027-01-14T18:00:00.000Z' });
+  await show(h, 'guest.room', { roomId });
   await part(h, 'photos');
-  await expect(top(h).locator('[data-sealed]')).toBeVisible();
+  await h.tap(button(top(h), 'Zrób zdjęcie'));
+  await expect(top(h).getByText(/1\szaklejone zdjęcie/)).toBeVisible();
   await expect(top(h).locator('[data-sealed] img')).toHaveCount(0);
-  await h.page.clock.setSystemTime(new Date('2027-01-16T09:00:05.000Z'));
-  await h.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-  await expect(top(h).locator('[data-sealed]')).toHaveCount(0, { timeout: 15000 });
+  expect((await call(h, 'rooms.photos', { roomId })).value.map(({ photo }) => photo)).toEqual([null]);
+  await h.page.clock.setSystemTime(new Date('2027-01-15T08:59:58.000Z'));
+  await h.wait(500);
+  await expect(top(h).locator('[data-sealed]')).toBeVisible();
+  await expect(top(h).locator('.album-photos .photo-by')).toHaveCount(1, { timeout: 15000 });
+  await expect(top(h).locator('[data-sealed]')).toHaveCount(0);
 });
 
 test('G-POKOJ-02 G-POKOJ-06 wspomnienia są otwarte i mówią, kiedy znikną', phone, async (h) => {
@@ -94,6 +102,21 @@ test('G-POKOJ-03 nowe wiadomości nie wyrywają z czytania starszych', phone, as
   await expect(chat.getByText('coś nowego')).toHaveCount(1, { timeout: 8000 });
   await h.wait(300);
   expect(Math.abs((await row.boundingBox()).y - before)).toBeLessThan(3);
+  // Somebody else writes: the sample city has nobody to do it, so the answer of the server gets one more message.
+  await h.page.evaluate(() => {
+    const { engine } = window.data;
+    const own = engine.call.bind(engine);
+    engine.call = async (method, args) => {
+      const answer = await own(method, args);
+      if (method !== 'rooms.messages') return answer;
+      return { ...answer, items: [{ id: 'cudza', at: new Date().toISOString(), author: { id: 'p-x', name: 'Zosia Kredka', avatar: null }, me: false, key: null, content: { type: 'text', text: 'już jadę' } }, ...answer.items] };
+    };
+  });
+  await expect(button(top(h), '1 nowa')).toBeVisible({ timeout: 8000 });
+  expect(Math.abs((await row.boundingBox()).y - before)).toBeLessThan(3);
+  await h.tap(button(top(h), '1 nowa'));
+  await expect(chat.getByText('już jadę')).toBeInViewport();
+  await expect(button(top(h), '1 nowa')).toHaveCount(0);
 });
 
 test('G-POKOJ-04 jeden głos na osobę, a miejsce z głosem rośnie', phone, async (h) => {
