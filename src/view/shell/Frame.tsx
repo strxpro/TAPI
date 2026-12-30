@@ -1,14 +1,15 @@
-/** The living frame: layers of screens, the bottom bar, sheets, the flood between worlds, the intro. */
+/** The living frame: layers of screens, the bottom bar, sheets, the flood between worlds. */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { Session } from '../api/contract';
 import { app, boot, notify, on } from '../feel/bridge';
-import { useLocale } from '../i18n/core';
+import { defineCopy, tOf, useLocale } from '../i18n/core';
 import { glossary } from '../i18n/glossary';
+import { Messages, say } from '../kit/say';
 import { onTheme, setLook, setWorld, groundNow } from '../theme';
 import { router, useNav, useSessionInShell, useStarting } from './app';
+import { useOpening } from './Boot';
 import { DemoBadge } from './DemoBadge';
 import { Flood, type FloodOrder } from './Flood';
-import { Intro } from './Intro';
 import { Nav } from './Nav';
 import { navStands, navVersion, subscribeNav } from './bar';
 import { isTab, preloadRest, TABS, type Tab } from './routes';
@@ -24,8 +25,6 @@ export interface FrameProps {
   demo: boolean;
   /** Things that wait for the admin. */
   queue?: number;
-  /** Play the opening. */
-  intro: boolean;
 }
 
 /** Light letters of the clock over a dark top, dark ones over a light top. Read once, when nothing moves. */
@@ -42,7 +41,7 @@ function tintClock(): void {
   app.chrome({ statusBar: (r * 299 + g * 587 + b * 114) / 1000 < 128 ? 'light' : 'dark', background: groundNow() });
 }
 
-export function Frame({ session, online, demo, queue = 0, intro }: FrameProps) {
+export function Frame({ session, online, demo, queue = 0 }: FrameProps) {
   useSessionInShell(session);
   const snapshot = useNav();
   const { nav, transition } = snapshot;
@@ -108,21 +107,19 @@ export function Frame({ session, online, demo, queue = 0, intro }: FrameProps) {
   useEffect(() => notify.badge(unread), [unread]);
 
   /* ─── the opening ─── */
-  const [opening, setOpening] = useState(intro);
-  useLayoutEffect(() => {
-    if (opening) stage.holdNav(true);
+  const opening = useOpening();
+  const opened = useRef(opening);
+  useEffect(() => {
+    if (opening) return;
+    // The opening has already told the phone that there is something to see.
+    if (opened.current) setBounce((count) => count + 1);
     else app.ready();
-    // Only the first picture matters.
-  }, []);
+    opened.current = opening;
+  }, [opening]);
   useEffect(() => {
     const timer = setTimeout(() => void preloadRest(world), 1200);
     return () => clearTimeout(timer);
   }, [world]);
-  const go = useCallback(() => stage.holdNav(false), []);
-  const end = useCallback((landed: boolean) => {
-    setOpening(false);
-    if (landed) setBounce((count) => count + 1);
-  }, []);
 
   const sheets = transition?.motion.kind === 'sheet' || transition?.direction === 'forward' ? unique([...transition.before.sheets, ...nav.sheets, ...transition.after.sheets]) : nav.sheets;
   const stands = navStands(nav, starting);
@@ -145,13 +142,23 @@ export function Frame({ session, online, demo, queue = 0, intro }: FrameProps) {
       {sheets.map((entry) => (
         <SheetRoom key={entry.key} entry={entry} active={entry.key === nav.sheets.at(-1)?.key} />
       ))}
+      <Messages above={stands && !nav.sheets.length ? 'nav' : 'edge'} />
       <Flood order={order} onCovered={onCovered} />
-      {opening && <Intro onGo={go} onEnd={end} />}
     </div>
   );
 }
 
 const unique = <T extends { key: string }>(all: readonly T[]): T[] => all.filter((item, i) => all.findIndex(({ key }) => key === item.key) === i);
+
+const links = defineCopy({
+  pl: { foreign: 'Ten link nie prowadzi do TAPI', refused: 'Tego miejsca nie możesz otworzyć na tym koncie' },
+  en: { foreign: 'This link does not lead to TAPI', refused: 'This account cannot open that place' },
+  it: { foreign: 'Questo link non porta a TAPI', refused: 'Con questo account non puoi aprire quel posto' },
+});
+/** For `startShell({ onLinkFailed })`. Somebody who closed the sign-in sheet knows why nothing opened. */
+export function linkFailed(why: 'foreign' | 'refused' | 'dismissed'): void {
+  if (why !== 'dismissed') say(tOf(links)(why));
+}
 
 /** What a page needs before the first render: the look chosen on the phone. */
 export function dress(): void {

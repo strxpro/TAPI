@@ -450,7 +450,7 @@ export class Stage {
     const layer = this.#layers.get(top);
     if (!layer?.contains(finger.target)) return;
     const left = this.#frame?.getBoundingClientRect().left ?? 0;
-    const edge = what === 'screen' && finger.x - left < EDGE && dx > Math.abs(dy);
+    const edge = what === 'screen' && finger.x - left < EDGE && dx > Math.abs(dy) && !finger.target.closest('[data-own-drag]');
     const down = dy > Math.abs(dx) * 1.2 && (what === 'sheet' || screenOn(nav).motion.kind === 'morph');
     if (!edge && (!down || !mayPull(finger.target, layer))) return;
     // React draws the screen underneath now, not after this event: the finger is already moving.
@@ -545,6 +545,8 @@ const scrimOf = (sheet: HTMLElement): HTMLElement | null => sheet.closest('.shee
 function mayPull(target: Element, layer: HTMLElement): boolean {
   for (let node: Element | null = target; node && node !== layer; node = node.parentElement) {
     if (node.matches('input[type=range], textarea, [data-own-drag], canvas')) return false;
+    // `useDrag` of the kit says with this style that up and down are its own.
+    if (/^(none|pan-x)$/.test(getComputedStyle(node).touchAction)) return false;
     if (node.scrollTop > 0 && node.scrollHeight > node.clientHeight + 1) return false;
   }
   return true;

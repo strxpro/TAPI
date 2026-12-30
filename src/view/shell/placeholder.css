@@ -3,10 +3,11 @@
   flex-direction: column;
   gap: var(--gap);
   min-height: 100%;
-  padding: calc(var(--safe-top, 0px) + 12px) var(--edge) calc(var(--safe-bottom, 0px) + var(--edge));
+  padding: calc(var(--safe-top, 0px) + 44px) var(--edge) calc(var(--safe-bottom, 0px) + var(--edge));
 }
 .layer:not(.deep) .stand-in { padding-bottom: var(--nav-room); }
 .sheet .stand-in { padding: 0; min-height: 260px; }
+.sheet .stand-in-big { padding-top: 72px; }
 .stand-in-big {
   flex: 1;
   border-radius: var(--r-big);

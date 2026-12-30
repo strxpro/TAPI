@@ -5,8 +5,9 @@ import { boot, native } from './feel/bridge';
 import { glossary } from './i18n/glossary';
 import { locale } from './i18n/core';
 import { startShell, useNav } from './shell/app';
+import { Boot } from './shell/Boot';
 import { shellFeature } from './shell/DemoBadge';
-import { dress, Frame } from './shell/Frame';
+import { dress, Frame, linkFailed } from './shell/Frame';
 
 const INTRO_KEY = 'tapi.intro';
 
@@ -23,26 +24,21 @@ function firstStart(): boolean {
   return window.location.hash.length < 3;
 }
 
-function App({ intro }: { intro: boolean }) {
+function App() {
   const session = useSession();
   const admin = useNav().nav.world === 'admin' && Boolean(session?.me?.isAdmin);
   const queue = useQuery('admin.queue.list', {}, { enabled: admin }).data;
   const waiting = queue ? Object.values(queue.counts).reduce((sum, count) => sum + count, 0) : 0;
-  return <Frame session={session} online={useOnline()} demo={engineInfo().mode === 'demo'} queue={waiting} intro={intro} />;
+  return <Frame session={session} online={useOnline()} demo={engineInfo().mode === 'demo'} queue={waiting} />;
 }
 
-async function start(): Promise<void> {
-  const root = document.getElementById('root');
-  if (!root) throw new Error('#root is missing');
+async function load() {
   const api = await startApi({ demo: () => import('./api/demo').then(({ createDemo }) => createDemo()) });
-  startShell({
-    api,
-    features: [...features, shellFeature],
-    onSessionNeeded,
-    onLinkFailed: (why) => console.warn('link', why),
-  });
-  dress();
-  createRoot(root).render(<App intro={firstStart()} />);
+  startShell({ api, features: [...features, shellFeature], onSessionNeeded, onLinkFailed: linkFailed });
+  return <App />;
 }
 
-void start();
+const root = document.getElementById('root');
+if (!root) throw new Error('#root is missing');
+dress();
+createRoot(root).render(<Boot intro={firstStart()} load={load} />);

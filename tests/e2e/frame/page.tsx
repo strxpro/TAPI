@@ -7,6 +7,8 @@ import { gate, router, sheets, startShell, useScroll, worlds } from '../../../sr
 import { dress, Frame } from '../../../src/view/shell/Frame';
 import { defineFeature, type ScreenProps } from '../../../src/view/shell/routes';
 import type { SheetProps } from '../../../src/view/shell/sheets';
+import { Boot } from '../../../src/view/shell/Boot';
+import { shellFeature } from '../../../src/view/shell/DemoBadge';
 import { morphFrom, stage } from '../../../src/view/shell/Transitions';
 import { feel } from '../../../src/view/feel/feel';
 import type { PlaceTone } from '../../../src/view/theme/tokens';
@@ -78,6 +80,11 @@ function List({ entryKey }: ScreenProps<'guest.ranking'>) {
 function Booking({ params }: ScreenProps<'guest.booking'>) {
   return <Screen left="Szczegół" onClose={() => router.back()}><Stack><Block tone="lemon"><Word>{`Wiersz ${params.bookingId}`}</Word></Block></Stack></Screen>;
 }
+function Long({ entryKey }: ScreenProps<'guest.map'>) {
+  const box = useRef<HTMLDivElement>(null);
+  useScroll(entryKey, box);
+  return <Screen left="Długa" scroll scrollRef={box}>{Array.from({ length: 12 }, (_, i) => <Block key={i} height={150}><Text>Klocek {i}</Text></Block>)}</Screen>;
+}
 function Me(_: ScreenProps<'guest.me'>) {
   return (
     <Screen left="Punkty" right="Bywalec">
@@ -119,18 +126,24 @@ const features = [
       'guest.venue': async () => ({ default: Venue }),
       'guest.ranking': async () => ({ default: List }),
       'guest.booking': async () => ({ default: Booking }),
+      'guest.map': async () => ({ default: Long }),
       'guest.me': async () => ({ default: Me }),
       'guest.help': async () => ({ default: () => { throw new Error('zepsuty ekran'); } }),
       'biz.today': async () => ({ default: Today }),
     },
     sheets: { report: async () => ({ default: Report }) },
   }),
+  shellFeature,
 ];
 window.__feelLog = [];
 Object.assign(window, { router, sheets, gate, worlds, stage, feel });
 const root = document.getElementById('root');
 if (root) {
-  startShell({ api: { mode: 'live' } as Api, features });
   dress();
-  createRoot(root).render(<Frame session={session} online={!location.search.includes('offline')} demo={!location.search.includes('offline')} intro={location.search.includes('intro')} queue={12} />);
+  const load = async () => {
+    startShell({ api: { mode: 'live' } as Api, features });
+    const offline = location.search.includes('offline');
+    return <Frame session={session} online={!offline} demo={!offline} queue={12} />;
+  };
+  createRoot(root).render(<Boot intro={location.search.includes('intro')} load={load} />);
 }

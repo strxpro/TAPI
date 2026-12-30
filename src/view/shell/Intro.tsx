@@ -3,13 +3,13 @@
  * the first blocks of the screen underneath and the ball drops into the bottom bar. Data loads behind it all the
  * time; a touch skips to the end. Drawn once per cold start.
  */
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { app } from '../feel/bridge';
 import { feel } from '../feel/feel';
 import type { Box } from '../motion/body';
 import { calm, clamp, lerp, onDraw, smooth, Spring, SPRINGS, type Feel } from '../motion/spring';
 import type { Tone } from '../theme/tokens';
-import { boxOf } from './morph';
+import { boxOf, skinOf } from './morph';
 
 const LETTERS: readonly { letter: string; tone: Tone; delay: number }[] = [
   { letter: 't', tone: 'pink', delay: 150 },
@@ -27,16 +27,26 @@ const LAND: Feel = { k: 520, c: 15 };
 const TURN: Feel = { k: 200, c: 24 };
 const DROP: Feel = { k: 190, c: 17 };
 
-interface Props {
+interface Calls {
   /** The blocks leave the mark: the bottom bar may come up. */
   onGo: () => void;
-  onEnd: (landed: boolean) => void;
+  onEnd: () => void;
+}
+interface Props extends Calls {
+  /** The screen underneath is there: the blocks have something to become. */
+  ready: boolean;
 }
 
-export function Intro({ onGo, onEnd }: Props) {
+export function Intro({ onGo, onEnd, ready }: Props) {
   const room = useRef<HTMLDivElement>(null);
-  const calls = useRef({ onGo, onEnd });
+  const calls = useRef<Calls>({ onGo, onEnd });
   calls.current = { onGo, onEnd };
+  const there = useRef(ready);
+  const waiting = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    there.current = ready;
+    if (ready) waiting.current?.();
+  }, [ready]);
 
   useLayoutEffect(() => {
     const host = room.current;
@@ -44,7 +54,11 @@ export function Intro({ onGo, onEnd }: Props) {
     let over = false;
     let clean = () => {};
     const start = () => {
-      if (!over) clean = play(host, calls.current);
+      if (!over) clean = play(host, calls.current, (then) => {
+        if (there.current) return true;
+        waiting.current = then;
+        return false;
+      });
     };
     // The letters are the picture: a moment for the font, never longer.
     void Promise.race([document.fonts.load('850 40px Anybody', 'tapı'), new Promise((done) => setTimeout(done, 250))]).then(start, start);
@@ -60,7 +74,7 @@ export function Intro({ onGo, onEnd }: Props) {
   );
 }
 
-function play(host: HTMLElement, { onGo, onEnd }: Props): () => void {
+function play(host: HTMLElement, { onGo, onEnd }: Calls, mayGo: (then: () => void) => boolean): () => void {
   const frame = host.getBoundingClientRect();
   const { width: W, height: H } = frame;
   const cw = (W - 3 * GAP) / 2;
@@ -78,7 +92,7 @@ function play(host: HTMLElement, { onGo, onEnd }: Props): () => void {
     Object.assign(element.style, { width: `${cw}px`, height: `${ch}px`, borderRadius: '44px' });
     const text = document.createElement('b');
     text.textContent = letter;
-    Object.assign(text.style, { position: 'absolute', fontSize: '100px', lineHeight: '1', fontWeight: '850', fontStretch: '110%' });
+    Object.assign(text.style, { position: 'absolute', fontSize: '100px', lineHeight: '1', fontWeight: '850', fontStretch: letter === 'ı' ? '110%' : '72%' });
     element.append(text);
     host.append(element);
     // The bottom of every letter but "p" stands on one line, 14 % from the edge.
@@ -107,10 +121,11 @@ function play(host: HTMLElement, { onGo, onEnd }: Props): () => void {
   const end = () => {
     if (ended) return;
     ended = true;
-    onEnd(landing !== null);
+    onEnd();
   };
   const go = () => {
     if (gone) return end();
+    if (!mayGo(go)) return;
     gone = true;
     if (quiet) {
       host.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' }).finished.then(end, () => {});
@@ -120,13 +135,20 @@ function play(host: HTMLElement, { onGo, onEnd }: Props): () => void {
     const screen = host.parentElement?.querySelector<HTMLElement>('.layer:not([data-away])');
     const found = [...(screen?.querySelectorAll<HTMLElement>('[data-morph], .k-block, .stand-in-big') ?? [])]
       .filter((element) => !element.parentElement?.closest('[data-morph], .k-block'))
-      .map((element) => boxOf(element, frame))
-      .filter((box) => box.w > 40 && box.h > 40 && box.y < H && box.y + box.h > 0)
-      .slice(0, 4);
-    blocks.forEach((block, i) => {
+      .map((element) => ({ box: boxOf(element, frame), colour: getComputedStyle(skinOf(element)).backgroundColor }))
+      .filter(({ box }) => box.w > 40 && box.h > 40 && box.y < H && box.y + box.h > 0);
+    // The pink one becomes the pink one; the rest take what is left, from the top.
+    for (const same of [true, false]) {
+      for (const block of blocks) {
+        if (block.goal) continue;
+        const at = found.findIndex(({ colour }) => !same || colour === getComputedStyle(block.element).backgroundColor);
+        block.goal = found.splice(at < 0 ? found.length : at, 1)[0]?.box ?? null;
+      }
+    }
+    blocks.forEach((block) => {
       block.y.to(0);
       // Without a partner on the screen a block gives up its room to the others.
-      block.goal = found[i] ?? { x: block.place.x, y: H - GAP, w: cw, h: 1 };
+      block.goal ??= { x: block.place.x, y: H - GAP, w: cw, h: 1 };
     });
     onGo();
     const button = host.parentElement?.querySelector<HTMLElement>('.nav .dot');
@@ -162,6 +184,10 @@ function play(host: HTMLElement, { onGo, onEnd }: Props): () => void {
       block.text.style.opacity = String(1 - smooth(q, 0.1, 0.45));
     }
     ground.style.opacity = String(1 - smooth(q, 0.15, 0.5));
+    if (!gone && ball.y.p > spot.y && ball.y.v > 0) {
+      ball.y.p = spot.y;
+      ball.y.v *= -0.3;
+    }
     dot.style.transform = `translate(${ball.x.p - BALL / 2}px,${ball.y.p - BALL / 2}px) scale(${ball.s.p})`;
     if (gone && !quiet && turn.p > 0.985 && (landing === null || Math.abs(ball.y.p - landing.y) < 3)) end();
   };

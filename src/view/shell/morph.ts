@@ -23,7 +23,7 @@ function cornerOf(element: Element, box: Box): number {
 }
 
 /** The coloured part of a block; `Block` of the kit keeps it one level lower. */
-const skinOf = (block: HTMLElement): HTMLElement => block.querySelector<HTMLElement>(':scope > .k-skin') ?? block;
+export const skinOf = (block: HTMLElement): HTMLElement => block.querySelector<HTMLElement>(':scope > .k-skin') ?? block;
 
 /**
  * What travels from the block into the screen. By itself: the first word, when the screen repeats it, and the first

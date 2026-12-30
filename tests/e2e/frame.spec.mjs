@@ -172,13 +172,20 @@ test('kropka zalewa ekran w obie strony', { view }, async (h) => {
   await clean(h);
 });
 
-test('dotknięta otwarta zakładka przewija na początek, znaczek liczy nieprzeczytane', { view }, async (h) => {
+test('dotknięta otwarta zakładka: najpierw początek listy; przewinięcie przeżywa zmianę zakładki', { view }, async (h) => {
   await expect(h.page.locator('.nav-count')).toHaveText('3');
-  await h.tap(dymka);
-  await clean(h);
-  await h.page.evaluate(() => router.select('guest.city'));
-  await isOn(h, 'guest.city');
-  await clean(h);
+  const top = () => h.page.evaluate(() => document.querySelector('.layer[data-screen="guest.map"] .k-view').scrollTop);
+  await h.tap('.nav >> text=Mapa');
+  await h.page.waitForTimeout(600);
+  await h.drag({ x: 200, y: 600 }, [0, -400], { ms: 250, rest: 100 });
+  await expect.poll(top).toBeGreaterThan(200);
+  await h.tap('.nav >> text=Miasto');
+  await h.page.waitForTimeout(600);
+  await h.tap('.nav >> text=Mapa');
+  await h.page.waitForTimeout(600);
+  expect(await top()).toBeGreaterThan(200);
+  await h.tap('.nav >> text=Mapa');
+  await expect.poll(top).toBe(0);
 });
 
 test('ekran, którego nie ma, i ekran, który się zepsuł, mówią o tym', { view }, async (h) => {
