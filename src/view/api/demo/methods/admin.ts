@@ -1,0 +1,7 @@
+/** The admin's side: decisions, venues, people, messages, the business. */
+import type { Handlers } from '../context';
+import { adminCity } from './admin.city';
+import { queue } from './admin.queue';
+import { adminVenues } from './admin.venues';
+
+export const admin: Handlers = { ...queue, ...adminVenues, ...adminCity };

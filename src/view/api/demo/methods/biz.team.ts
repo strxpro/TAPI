@@ -11,7 +11,7 @@ import { limitsOf } from '../rules/venues';
 import { enqueue } from './reviews';
 import { standCode } from './venues';
 import {
-  activeMembers, auditVenue, closeMatters, dropStands, givePlan, openInvites, orderView, planState, priceOf, refuseAlcohol, teamSize, venueOf,
+  activeMembers, auditVenue, closeMatters, dropStands, givePlan, lastTapOf, openInvites, orderView, planState, priceOf, refuseAlcohol, teamSize, venueOf,
 } from './biz.shared';
 
 const ROLES = ['owner', 'staff'];
@@ -21,7 +21,13 @@ function memberView(ctx: Ctx, row: MemberRow): TeamMember {
   return { id: row.id, person: person ? personView(person) : { id: row.personId, name: '', avatar: null }, role: row.role, me: row.personId === ctx.me?.id, since: row.since };
 }
 const inviteView = ({ id, code, role, expiresAt }: TeamInviteRow): TeamInvite => ({ id, code, role, expiresAt });
-export const standView = ({ id, type, code, active, lastTapAt }: StandRow): Stand => ({ id, type, code, active, lastTapAt });
+const standView = ({ id, type, code, active, lastTapAt }: StandRow): Stand => ({ id, type, code, active, lastTapAt });
+export function standsView(ctx: Ctx, venueId: string): Stand[] {
+  const stands = ctx.db.by('stands', 'venueId', venueId);
+  // The sample history does not say which stand was tapped. When there is only one, it was that one.
+  const last = stands.length === 1 ? lastTapOf(ctx, venueId) : null;
+  return stands.map((stand) => ({ ...standView(stand), lastTapAt: stand.lastTapAt ?? (stand.demo ? last : null) }));
+}
 
 const isLastOwner = (ctx: Ctx, row: MemberRow): boolean =>
   row.role === 'owner' && !activeMembers(ctx, row.venueId).some((other) => other.id !== row.id && other.role === 'owner');
@@ -99,7 +105,7 @@ export const team: Handlers = forUsers({
   },
 
   'biz.stands.list': (ctx, { venueId }) => ({
-    stands: ctx.db.by('stands', 'venueId', venueId).map(standView),
+    stands: standsView(ctx, venueId),
     orders: [...ctx.db.by('standOrders', 'venueId', venueId)].sort(newest((row) => row.createdAt)).map(orderView),
   }),
   'biz.stands.order'(ctx, { venueId, quantity, design, delivery, address }) {
