@@ -1162,7 +1162,7 @@ export const counted = (locale: Locale, count: number, name: Noun): string =>
 export function errorWords(error: unknown, locale: Locale, when: (at: Iso) => string): WordsWithButton {
   const texts = glossary[locale].errors;
   const say = (text: ErrorText, values: Record<string, string | number | null> = {}): WordsWithButton => {
-    const known = Object.values(values).every((value) => value !== null && value !== '');
+    const known = Object.values(values).every((value) => value != null && value !== '');
     const fill = (line: string): string => line.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ''));
     return { title: fill(text.title), body: fill(known ? text.body : (text.bare ?? text.body)), button: text.button };
   };

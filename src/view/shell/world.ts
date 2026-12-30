@@ -3,7 +3,7 @@
  * decision about one or is just adding one; the admin may look into any venue. Admin: only the admin.
  * This only decides what to show: every call is checked again by the database.
  */
-import type { Api, BizVenueRef, Id, Session } from '../api/contract';
+import type { Api, BizVenueRef, Id, Session, Locale } from '../api/contract';
 import type { Gate } from './gate';
 import type { Point, Router } from './router';
 import { worldOf, type Place, type Tab, type World } from './routes';
@@ -107,6 +107,9 @@ export class Worlds {
 
   /** Resolves when the session has been read, or after ten seconds without it. */
   readonly known = (): Promise<boolean> => this.#until((session) => session !== undefined);
+
+  /** Resolves when this person may walk in, or after ten seconds without that. */
+  readonly whenOpen = (world: World): Promise<boolean> => this.#until(() => this.access(world) === 'open');
 
   /** The way a person changes the world. `origin`: the point they touched, the colour floods from there. */
   enter(world: World, options: { origin?: Point | null; venueId?: Id } = {}): Promise<Entered> {
@@ -213,7 +216,10 @@ export interface DemoPerson {
 }
 
 /** Used until somebody of that role has signed in here with an address of their own. */
-const SAMPLE: Record<DemoPerson['role'], string> = { owner: 'pokaz@tapi.app', guest: 'gosc@tapi.app' };
+const SAMPLE: Record<DemoPerson['role'], DemoPerson> = {
+  owner: { email: 'pokaz@tapi.app', name: 'Ola', role: 'owner' },
+  guest: { email: 'gosc@tapi.app', name: 'Kuba', role: 'guest' },
+};
 const PEOPLE_KEY = 'shell.demo.people';
 
 /** Changes the person with one touch, only with sample data. In the live app it does not exist (`null`). */
@@ -246,13 +252,13 @@ export class DemoPeople {
 
   list(): DemoPerson[] {
     const missing = (['owner', 'guest'] as const).filter((role) => !this.#known.some((person) => person.role === role));
-    return [...this.#known, ...missing.map((role) => ({ email: SAMPLE[role], name: '', role }))];
+    return [...this.#known, ...missing.map((role) => SAMPLE[role])];
   }
 
-  async switchTo(person: DemoPerson): Promise<void> {
+  async switchTo(person: DemoPerson, locale: Locale = 'pl'): Promise<void> {
     // The first account on the phone becomes the owner, so a guest must not come first.
-    if (person.role === 'guest' && !this.#known.some(({ role }) => role === 'owner')) await this.#signIn(SAMPLE.owner);
-    await this.#signIn(person.email);
+    if (person.role === 'guest' && !this.#known.some(({ role }) => role === 'owner')) await this.#signIn(SAMPLE.owner, locale);
+    await this.#signIn(person, locale);
   }
 
   /** After `api.demo.reset()`. */
@@ -261,11 +267,19 @@ export class DemoPeople {
     this.memory.set(PEOPLE_KEY, null);
   }
 
-  async #signIn(email: string): Promise<void> {
+  /** The person who can open all three worlds. */
+  owner(): DemoPerson {
+    return this.#known.find(({ role }) => role === 'owner') ?? SAMPLE.owner;
+  }
+
+  async #signIn({ email, name, role }: DemoPerson, locale: Locale): Promise<void> {
     await this.api.auth.signOut();
-    const { shownCode } = await this.api.auth.sendCode(email, 'pl');
+    const { shownCode } = await this.api.auth.sendCode(email, locale);
     if (!shownCode) throw new Error('the demo has shown no code');
     await this.api.auth.verifyCode(email, shownCode);
-    this.notice(await this.api.call('session.get'));
+    const session = await this.api.call('session.get');
+    // The invented person has already said yes. Somebody who typed their own address is asked as in the real app.
+    const ready = session.me?.termsAccepted || email !== SAMPLE[role].email;
+    this.notice(ready ? session : await this.api.call('profile.acceptTerms', { version: session.terms.guest, name, age16: true, offersConsent: false, locale }));
   }
 }
