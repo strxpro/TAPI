@@ -1,10 +1,11 @@
 import { makeLink } from '../../api/contract';
 import { useMutation, useQuery } from '../../api';
 import { useFormat, useT } from '../../i18n/core';
-import { Block, Button, feel, Item, List, say, Text, Wait, Word } from '../../kit';
+import { Button, feel, Item, List, say, SectionHead, SheetHead, Wait } from '../../kit';
 import type { SheetProps } from '../../shell/sheets';
-import { cap, Gap, Refusal, sendLink, serverNow, SheetTitle, Trouble, useWords } from '../ekipa/parts';
+import { cap, Gap, Refusal, sendLink, serverNow, Trouble, useWords } from '../ekipa/parts';
 import { copy } from './copy';
+import './plan.css';
 
 export default function ShareSheet({ params: { planId }, close }: SheetProps<'plan-share'>) {
   const t = useT(copy);
@@ -15,7 +16,7 @@ export default function ShareSheet({ params: { planId }, close }: SheetProps<'pl
   const share = useMutation('plans.share', { reason: 'plan' });
   const off = useMutation('plans.share', { onSuccess: () => { feel('odmowa'); say(words.done.linkOff); } });
   const send = useMutation('rooms.send', { reason: 'crew' });
-  if (plan.status === 'loading') return <><SheetTitle>{t('share')}</SheetTitle><Wait height={300} blocks={[1.2, 1, 1]} /></>;
+  if (plan.status === 'loading') return <><SheetHead title={t('share')} /><Wait blocks={[0.6, 1, 1]} /></>;
   if (plan.status === 'error') return <Trouble error={plan.error} height={320} onAgain={() => void plan.refetch()} />;
   const { name, date, shareCode } = plan.data;
   const now = serverNow();
@@ -26,14 +27,16 @@ export default function ShareSheet({ params: { planId }, close }: SheetProps<'pl
   const ahead = rooms.data?.filter((room) => Date.parse(room.revealAt) > now) ?? [];
   return (
     <>
-      <SheetTitle>{t('share')}</SheetTitle>
+      <SheetHead eyebrow={cap(f.day(date, { now }))} title={t('share')} sub={name} />
       <Gap>
-        <Block tone="active" height={112} pad="16px 22px" className={share.busy ? 'k-breathe' : ''} disabled={share.busy} onPress={() => void link()}><Word align="middle" valign="middle">{t('shareLink')}</Word></Block>
-        <Text kind="note" style={{ padding: '0 14px' }}>{t('linkOn')}</Text>
+        <Button icon="share" busy={share.busy} onPress={() => void link()}>{t('shareLink')}</Button>
+        <p className="pl-small">{t('linkOn')}</p>
         {ahead.length ? (
-          <List title={t('toCrew')}>
+          <>
+            <SectionHead sub={t('toCrewText')}>{t('toCrew')}</SectionHead>
+            <List>
             {ahead.map((room) => (
-              <Item key={room.id} sub={cap(f.moment(room.startsAt, { now }))} disabled={send.busy} onPress={async () => {
+              <Item key={room.id} icon="chat" sub={cap(f.moment(room.startsAt, { now }))} disabled={send.busy} onPress={async () => {
                 const done = await send.run({ roomId: room.id, content: { type: 'plan', planId } });
                 if (!done.ok) return;
                 feel('zgoda');
@@ -41,9 +44,10 @@ export default function ShareSheet({ params: { planId }, close }: SheetProps<'pl
                 close();
               }}>{room.name}</Item>
             ))}
-          </List>
+            </List>
+          </>
         ) : null}
-        {shareCode ? <Button tone="block" size="small" busy={off.busy} onPress={() => void off.run({ planId, on: false })}>{t('linkOff')}</Button> : null}
+        {shareCode ? <Button look="quiet" size="small" busy={off.busy} onPress={() => void off.run({ planId, on: false })}>{t('linkOff')}</Button> : null}
         <Refusal error={share.error ?? send.error ?? off.error} />
       </Gap>
     </>

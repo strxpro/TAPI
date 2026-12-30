@@ -4,7 +4,8 @@ import { data, isApiError, requireSession, useProblem, type ApiError } from '../
 import { copyText, share } from '../../feel/bridge';
 import { glossary, type AskKey, type Glossary } from '../../i18n/glossary';
 import { useLocale } from '../../i18n/core';
-import { Block, Button, feel, Line, Offline, Problem, say, Stack, Text, Word } from '../../kit';
+import { Button, feel, Line, Offline, Problem, say, SheetHead, Stack, Text } from '../../kit';
+import './ekipa.css';
 
 export const useWords = (): Glossary => glossary[useLocale()];
 export const cap = (text: string): string => text.charAt(0).toLocaleUpperCase() + text.slice(1);
@@ -32,7 +33,7 @@ export function Refusal({ error }: { error: ApiError | null }) {
   const problem = useProblem(error, serverNow());
   if (!problem) return null;
   return (
-    <div role="alert" style={{ padding: '6px 14px' }}>
+    <div role="alert" className="cr-refusal">
       <Text kind="small">{problem.title}</Text>
       <Text kind="note">{problem.body}</Text>
     </div>
@@ -44,24 +45,19 @@ export function Ask({ what, title, body, yes, no, busy, error, onYes, onNo }: { 
   const words = useWords();
   const ask = what ? words.ask[what] : null;
   return (
-    <Stack>
-      <Block tone="active" grow={0} pad="22px 22px 24px">
-        <Text kind="row" as="h2">{title ?? ask?.title}</Text>
-        <Text kind="body" style={{ marginTop: 8 }}>{body ?? ask?.body}</Text>
-      </Block>
-      <Line height={76}>
-        <Button tone="block" grow={1} onPress={onNo}>{no ?? (ask ? words.buttons[ask.no] : words.buttons.back)}</Button>
+    <div className="cr-ask k-rise" role="group">
+      <h2>{title ?? ask?.title}</h2>
+      <p>{body ?? ask?.body}</p>
+      {error ? <Refusal error={error} /> : null}
+      <Line>
+        <Button look="quiet" grow={1} onPress={onNo}>{no ?? (ask ? words.buttons[ask.no] : words.buttons.back)}</Button>
         <Button grow={1} busy={busy} onPress={onYes}>{yes ?? (ask ? words.buttons[ask.yes] : words.buttons.remove)}</Button>
       </Line>
-      {error ? <Refusal error={error} /> : null}
-    </Stack>
+    </div>
   );
 }
 
-/** The title of a sheet: letters as wide as the free room, clear of the ×. */
-export const SheetTitle = ({ children, height = 62 }: { children: string; height?: number }) => (
-  <Word heading={2} height={height} maxSize={58} valign="middle" style={{ margin: '4px 76px 6px 14px' }}>{children}</Word>
-);
+export const SheetTitle = ({ children }: { children: string }) => <SheetHead title={children} />;
 
 export const Gap = ({ children }: { children: ReactNode }) => <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--gap)' }}>{children}</div>;
 

@@ -5,13 +5,20 @@ const dialog = (h) => h.page.locator('[role=dialog]').last();
 const button = (at, name) => at.getByRole('button', { name, exact: true });
 const stops = (h) => top(h).locator('[data-stop]').evaluateAll((all) => all.map((el) => el.getAttribute('data-stop')));
 const plans = async (h) => (await call(h, 'plans.mine')).value.items;
-/** Three taps and the plan. */
-const build = async (h, part = 'evening', mood = 'romantic') => {
+/** One question on a screen: when, how much, what. */
+const answer = async (h, part, mood) => {
   await show(h, 'guest.planner');
-  await h.tap(top(h).locator(`[data-mood=${mood}]`));
+  await h.tap(button(top(h), 'Zaczynamy'));
   await h.wait(500);
   await h.tap(top(h).locator(`[data-part=${part}]`));
+  await h.tap(button(top(h), 'Dalej'));
   await h.wait(500);
+  await h.tap(button(top(h), 'Dalej'));
+  await h.wait(500);
+  await h.tap(top(h).locator(`[data-mood=${mood}]`));
+};
+const build = async (h, part = 'evening', mood = 'romantic') => {
+  await answer(h, part, mood);
   await h.tap(top(h).locator('[data-build]'));
   await expect.poll(() => screenName(h)).toBe('guest.draft');
   await expect(top(h).locator('[data-stop]').first()).toBeVisible();
@@ -19,7 +26,7 @@ const build = async (h, part = 'evening', mood = 'romantic') => {
 };
 const height = async (h, i) => (await top(h).locator('[data-stop]').nth(i).boundingBox()).height;
 
-test('G-PLAN-01 trzy dotknięcia i plan z uczciwym „ok.”', phone, async (h) => {
+test('G-PLAN-01 kilka dotknięć i plan z uczciwym „ok.”', phone, async (h) => {
   await build(h);
   expect((await stops(h)).length).toBeGreaterThan(1);
   const seen = await top(h).innerText();
@@ -29,11 +36,7 @@ test('G-PLAN-01 trzy dotknięcia i plan z uczciwym „ok.”', phone, async (h) 
 
 test('G-PLAN-01 G-PLAN-06 nic nie pasuje: zdanie i zmiana pory', phone, async (h) => {
   await signIn(h);
-  await show(h, 'guest.planner');
-  await h.tap(top(h).locator('[data-mood=calm]'));
-  await h.wait(500);
-  await h.tap(top(h).locator('[data-part=evening]'));
-  await h.wait(500);
+  await answer(h, 'evening', 'calm');
   // An honest empty answer of the server, without inventing one in the app.
   await h.page.evaluate(() => {
     const { engine } = window.data;

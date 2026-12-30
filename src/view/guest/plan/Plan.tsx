@@ -2,32 +2,26 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Plan as PlanData } from '../../api/contract';
 import { isApiError, useMutation, useQuery } from '../../api';
 import { useFormat, useT } from '../../i18n/core';
-import { Block, feel, Line, say, Screen, Stack, Text, TextButton, Wait, Word } from '../../kit';
+import { counted } from '../../i18n/glossary';
+import { Button, Empty, feel, IconButton, PageHead, say, Screen, Wait } from '../../kit';
 import { router, sheets, useBlock, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { Ask, cap, Refusal, serverNow, Trouble } from '../ekipa/parts';
 import { useBench } from './bench';
 import { Board } from './Board';
 import { copy } from './copy';
-import { Big, NoStops, useSums } from './parts';
-import { keyOf, refOf, refsWith, staysOf } from './times';
+import { Cost, DayLine, NoStops } from './parts';
+import { clockOf, keyOf, refOf, refsWith, staysOf } from './times';
 
 const back = () => router.back();
 
 export default function Plan({ params, entryKey }: ScreenProps<'guest.plan'>) {
   const t = useT(copy);
   const plan = useQuery('plans.get', params);
-  if (plan.status === 'loading') return <Screen onClose={back} left=" "><Wait blocks={[1, 1, 1, 0.6]} /></Screen>;
+  if (plan.status === 'loading') return <Screen onClose={back} left=" "><Wait blocks={[0.8, 1.4, 1.4, 1.4]} /></Screen>;
   if (plan.status === 'error') {
-    if (!isApiError(plan.error, 'not_found') && !isApiError(plan.error, 'invalid')) return <Screen onClose={back} left=" "><Trouble error={plan.error} onAgain={() => void plan.refetch()} /></Screen>;
-    return (
-      <Screen onClose={back} left=" ">
-        <Stack>
-          <Block grow={2.4}><Word heading={1} valign="middle">{t('goneTitle')}</Word><Text>{t('goneText')}</Text></Block>
-          <Block tone="active" onPress={() => router.select('guest.city')}><Word align="middle" valign="middle">{t('city')}</Word></Block>
-        </Stack>
-      </Screen>
-    );
+    const gone = isApiError(plan.error, 'not_found') || isApiError(plan.error, 'invalid');
+    return <Screen onClose={back} left=" ">{gone ? <Empty title={t('goneTitle')} next={{ name: t('city'), onPress: () => router.select('guest.city') }}>{t('goneText')}</Empty> : <Trouble error={plan.error} onAgain={() => void plan.refetch()} />}</Screen>;
   }
   return <Open key={plan.data.id} plan={plan.data} entryKey={entryKey} />;
 }
@@ -41,7 +35,6 @@ function Open({ plan, entryKey }: { plan: PlanData; entryKey: string }) {
   const saved = useMemo(() => plan.draft.stops.map(({ place }) => refOf(place)), [plan.draft]);
   const [kept, setKept] = useState(() => staysOf(plan.draft.stops));
   const bench = useBench(entryKey, request, saved, kept);
-  const sums = useSums(bench.draft);
   const save = useMutation('plans.save', { reason: 'plan' });
   const [asking, setAsking] = useState(false);
   const leaving = useRef(false);
@@ -76,19 +69,24 @@ function Open({ plan, entryKey }: { plan: PlanData; entryKey: string }) {
     <Ask title={t('unsavedTitle')} body={t('unsavedText')} no={t('dontSave')} yes={t('save')} busy={save.busy} error={save.error} onNo={leave} onYes={async () => { if (await keep()) leave(); }} />
   ) : !bench.refs.length ? undefined : (
     <>
-      <Line height={84}>
-        {!plan.mine ? <Big busy={save.busy} onPress={() => void keep()}>{t('keepMine')}</Big>
-          : dirty ? <Big busy={save.busy} onPress={() => void keep()} data={{ 'data-save': '' }}>{t('saveChanges')}</Big>
-            : <Big onPress={() => sheets.open('plan-share', { planId: plan.id })} data={{ 'data-share-plan': '' }}>{t('send')}</Big>}
-      </Line>
       <Refusal error={save.error} />
+      {!plan.mine ? <Button icon="bookmark" busy={save.busy} onPress={() => void keep()}>{t('keepMine')}</Button>
+        : dirty ? <span data-save=""><Button busy={save.busy} onPress={() => void keep()}>{t('saveChanges')}</Button></span>
+          : <span data-share-plan=""><Button icon="share" onPress={() => sheets.open('plan-share', { planId: plan.id })}>{t('send')}</Button></span>}
     </>
   );
+  const { slots } = bench;
   return (
-    <Screen scroll scrollRef={scroller} onClose={back} left={cap(f.day(plan.date, { now: serverNow() }))} {...(plan.mine && { right: <span className="plan-rename"><TextButton onPress={() => sheets.open('plan-name', { planId: plan.id })}>{t('rename')}</TextButton></span> })} footer={footer}>
-      <Word heading={1} height={70} valign="middle" maxSize={62} style={{ margin: '0 14px' }}>{plan.name}</Word>
-      {bench.status === 'loading' ? <Wait height={460} blocks={saved.map(() => 1)} /> : bench.status === 'error' ? <Trouble error={bench.error} height={420} onAgain={bench.refetch} />
-        : bench.refs.length ? <Board bench={bench} board={entryKey} scroller={scroller} editable={plan.mine} foot={plan.mine ? sums : <>{t('author', { name: plan.author })}<br />{sums}</>} /> : <NoStops {...(saved.length > 0 && { onUndo: () => bench.put(saved, kept) })} />}
+    <Screen scroll scrollRef={scroller} onClose={back} left={<span className="k-eyebrow">{cap(f.day(plan.date, { now: serverNow() }))}</span>} {...(plan.mine && { right: <IconButton icon="edit" label={t('rename')} onPress={() => sheets.open('plan-name', { planId: plan.id })} /> })} footer={footer}>
+      <PageHead bar={false} title={plan.name} {...(!plan.mine && { sub: t('author', { name: plan.author }) })} />
+      {bench.status === 'loading' ? <Wait blocks={[1.4, ...saved.map(() => 1.4)]} /> : bench.status === 'error' ? <Trouble error={bench.error} height={420} onAgain={bench.refetch} />
+        : bench.refs.length ? (
+          <>
+            <Cost draft={bench.draft} />
+            <DayLine end={slots.length ? `${clockOf(slots[0]!.from)}–${clockOf(slots.at(-1)!.to)}` : ''}>{counted(f.locale, bench.refs.length, 'stop')}</DayLine>
+            <Board bench={bench} board={entryKey} scroller={scroller} editable={plan.mine} />
+          </>
+        ) : <NoStops {...(saved.length > 0 && { onUndo: () => bench.put(saved, kept) })} />}
     </Screen>
   );
 }

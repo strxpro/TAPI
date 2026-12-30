@@ -1,16 +1,18 @@
 import { useRef } from 'react';
 import { PLANNER } from '../../config/business';
-import { useMutation } from '../../api';
+import { useAsk, useMutation } from '../../api';
 import { useFormat, useT } from '../../i18n/core';
-import { feel, Line, say, Screen, Wait } from '../../kit';
+import { counted } from '../../i18n/glossary';
+import { Button, feel, PageHead, say, Screen, Wait } from '../../kit';
 import { router, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { cap, Refusal, serverNow, Trouble } from '../ekipa/parts';
 import { useBench } from './bench';
 import { Board } from './Board';
 import { copy } from './copy';
-import { Big, NoStops, useSums } from './parts';
-import { refsWith } from './times';
+import { Cost, DayLine, NoStops } from './parts';
+import { draftOf } from './Planner';
+import { clockOf, endOf, minutesOf, refsWith } from './times';
 
 export default function Draft({ params: { request, stops, name }, entryKey }: ScreenProps<'guest.draft'>) {
   const t = useT(copy);
@@ -19,22 +21,57 @@ export default function Draft({ params: { request, stops, name }, entryKey }: Sc
   useScroll(entryKey, scroller);
   const bench = useBench(entryKey, request, stops);
   const save = useMutation('plans.save', { reason: 'plan' });
-  const sums = useSums(bench.draft);
+  const again = useAsk('plans.generate');
   const keep = async () => {
     const done = await save.run({ name, request, stops: refsWith(bench.refs, bench.stays) });
     if (!done.ok) return;
     feel('zgoda');
-    // At the top: the next thing to do is the button at the bottom.
     say(t('saved'), { at: 'top' });
     router.replace('guest.plan', { planId: done.value.id });
   };
+  /** The same answers, another throw. What was there comes back with one touch. */
+  const shuffle = async () => {
+    const answer = await again.run({ ...request, seed: Math.floor(Math.random() * 1_000_000) });
+    if (!answer.ok || router.screen.key !== entryKey) return;
+    const next = draftOf(answer.value, name);
+    const same = next.stops.map(({ id }) => id).join() === bench.refs.map(({ id }) => id).join();
+    if (!next.stops.length || same) {
+      feel('opor');
+      return say(t('otherSame'));
+    }
+    feel('klocek');
+    const { refs, stays } = bench;
+    bench.put(next.stops, {});
+    scroller.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    say(t('otherDone'), { undo: () => bench.put(refs, stays) });
+  };
+  const { slots } = bench;
+  const hours = Math.max(1, Math.round((endOf(request) - minutesOf(request.from)) / 60));
   const short = stops.length < PLANNER.stops[request.pace];
   return (
-    <Screen scroll scrollRef={scroller} onClose={() => router.back()} left={<h1 style={{ font: 'inherit', fontStretch: 'inherit' }}>{cap(f.day(request.date, { now: serverNow() }))}</h1>}
-      footer={bench.refs.length ? <><Line height={92}><Big busy={save.busy} onPress={() => void keep()} data={{ 'data-save': '' }}>{t('save')}</Big></Line><Refusal error={save.error} /></> : undefined}
+    <Screen
+      scroll scrollRef={scroller} onClose={() => router.back()}
+      left={<span className="k-eyebrow">{cap(f.day(request.date, { now: serverNow() }))}</span>}
+      right={<button type="button" className="pl-edit" data-press="" onClick={() => { feel('dotyk'); router.back(); }}>{t('editAsk')}</button>}
+      footer={bench.refs.length ? (
+        <>
+          <Refusal error={save.error ?? again.error} />
+          <div className="pl-two">
+            <Button look="quiet" icon="refresh" busy={again.busy} onPress={() => void shuffle()}>{t('otherOne')}</Button>
+            <span data-save=""><Button icon="bookmark" busy={save.busy} onPress={() => void keep()}>{t('savePlan')}</Button></span>
+          </div>
+        </>
+      ) : undefined}
     >
-      {bench.status === 'loading' ? <Wait height={520} blocks={stops.map(() => 1)} /> : bench.status === 'error' ? <Trouble error={bench.error} height={460} onAgain={bench.refetch} />
-        : bench.refs.length ? <Board bench={bench} board={entryKey} scroller={scroller} editable foot={short ? <>{t('few', { count: stops.length })}<br />{sums}</> : sums} /> : <NoStops onUndo={() => bench.put(stops, {})} />}
+      <PageHead bar={false} title={t('planFor', { count: hours })} sub={short ? t('few', { count: stops.length }) : undefined} />
+      {bench.status === 'loading' ? <Wait blocks={[1.4, ...stops.map(() => 1.4)]} /> : bench.status === 'error' ? <Trouble error={bench.error} height={460} onAgain={bench.refetch} />
+        : bench.refs.length ? (
+          <>
+            <Cost draft={bench.draft} />
+            <DayLine end={slots.length ? `${clockOf(slots[0]!.from)}–${clockOf(slots.at(-1)!.to)}` : ''}>{counted(f.locale, bench.refs.length, 'stop')}</DayLine>
+            <Board bench={bench} board={entryKey} scroller={scroller} editable />
+          </>
+        ) : <NoStops onUndo={() => bench.put(stops, {})} />}
     </Screen>
   );
 }
