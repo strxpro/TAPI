@@ -8,11 +8,20 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#F4F2ED",
+    "locales": {
+      "pl": "./locales/pl.json",
+      "en": "./locales/en.json",
+      "it": "./locales/it.json"
+    },
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "app.tapi.mobile",
+      "usesAppleSignIn": true,
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "CFBundleDevelopmentRegion": "pl",
+        "CFBundleAllowMixedLocalizations": true,
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSPhotoLibraryUsageDescription": "Wybierasz tu zdjęcia, które chcesz dodać do TAPI."
       }
     },
     "android": {
@@ -23,13 +32,10 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
-    },
-    "web": {
-      "favicon": "./assets/favicon.png"
+      "predictiveBackGestureEnabled": false,
+      "blockedPermissions": ["android.permission.RECORD_AUDIO"]
     },
     "plugins": [
-      "expo-font",
       [
         "expo-splash-screen",
         {
@@ -39,15 +45,32 @@
           "resizeMode": "contain"
         }
       ],
-      "expo-localization",
       "expo-asset",
-      "expo-audio",
+      "expo-localization",
+      "expo-apple-authentication",
+      "expo-system-ui",
+      ["expo-secure-store", { "faceIDPermission": false }],
+      ["expo-audio", { "microphonePermission": false, "recordAudioAndroid": false, "enableBackgroundPlayback": false }],
       [
         "expo-camera",
         {
-          "cameraPermission": "TAPI potrzebuje aparatu, żeby zeskanować naklejkę w witrynie i przepisać kartę menu."
+          "cameraPermission": "Aparat czyta kod QR ze stojaka w lokalu i kupony gości oraz robi zdjęcia, które sam dodajesz.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": true
         }
-      ]
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Lokalizacja pokazuje, co jest blisko Ciebie i jak tam dojść.",
+          "locationAlwaysPermission": false,
+          "locationAlwaysAndWhenInUsePermission": false,
+          "motionUsagePermission": false,
+          "locationFullAccuracyPermission": false
+        }
+      ],
+      "expo-notifications"
     ],
     "extra": {
       "eas": {

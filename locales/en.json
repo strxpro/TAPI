@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "The camera reads the QR code on the stand in a venue and guests' coupons, and takes the photos you choose to add.",
+    "NSLocationWhenInUseUsageDescription": "Your location shows what is close to you and how to walk there.",
+    "NSPhotoLibraryUsageDescription": "This is where you pick the photos you want to add to TAPI."
+  }
+}
