@@ -216,7 +216,8 @@ Lokal, którego nie ma, odpowiada tak samo jak cudzy: `not_allowed: role`. Baza 
 
 | Metoda | Kto | | Co robi |
 |---|---|---|---|
-| `admin.queue.list` | admin | czyta | Sprawy do decyzji. |
+| `admin.queue.list` | admin | czyta | Sprawy do decyzji. Kontakt do ludzi zamaskowany. |
+| `admin.queue.reveal` | admin | zmienia | Pokazuje kontakt z jednej sprawy. Zostaje ślad w dzienniku. |
 | `admin.queue.decide` | admin | zmienia | Zgoda albo odmowa z powodem. |
 | `admin.queue.undo` | admin | zmienia | Cofa decyzję. |
 | `admin.venues.list` | admin | czyta | Wszystkie lokale. |
@@ -236,7 +237,7 @@ Lokal, którego nie ma, odpowiada tak samo jak cudzy: `not_allowed: role`. Baza 
 | `admin.broadcast.send` | admin | zmienia | Wysyła albo planuje. |
 | `admin.broadcast.cancel` | admin | zmienia | Odwołuje zaplanowaną. |
 | `admin.broadcast.list` | admin | czyta | Historia wysyłek. |
-| `admin.business.get` | admin | czyta | Przychód, cel, płacące lokale. |
+| `admin.business.get` | admin | czyta | Przychód, cel, lokale płacące, na próbie i za darmo, ciche lokale z telefonem. |
 | `admin.business.setGoal` | admin | zmienia | Zmienia cel. |
 | `admin.stands.list` | admin | czyta | Zamówienia stojaków. |
 | `admin.stands.update` | admin | zmienia | Status, wpłata, numer przesyłki. |
