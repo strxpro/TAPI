@@ -1,0 +1,492 @@
+/** Everything that talks to MapLibre. React stays outside, so a render never touches the camera. */
+import { LngLatBounds, Map as MapLibre, setWorkerCount, setWorkerUrl, type EaseToOptions, type LngLatLike, type MapMouseEvent } from 'maplibre-gl';
+import workerSource from 'worker:maplibre-gl/dist/maplibre-gl-worker.mjs';
+import type { LatLng } from '../api/contract';
+import { FOG } from '../config/business';
+import type { MapColors } from './colors';
+import { samePlace } from './fog';
+import { FogLayer, type Hole } from './fogLayer';
+import { partOfLine } from './geo';
+import { buildStyle, FOG_BELOW, layers, ROUTE, TILES, type LabelFont } from './style';
+import type { Arrival, CameraTarget, City, MapMotion, MapRoute, MapStatus, Padding } from './types';
+
+interface TileId {
+  z: number;
+  x: number;
+  y: number;
+}
+const keyOf = ({ z, x, y }: TileId): string => `${z}/${x}/${y}`;
+/** The tile an event is about; `null` when it is about the source itself. */
+function tileOf(event: object): TileId | null {
+  const { tile } = event as { tile?: { tileID?: { canonical?: TileId } } };
+  const id = tile?.tileID?.canonical;
+  return id ? { z: id.z, x: id.x, y: id.y } : null;
+}
+
+let workerReady = false;
+/** The worker lies in the document as text, so nothing is fetched. MapLibre revokes nothing it did not make. */
+function prepareWorker(): void {
+  if (workerReady) return;
+  workerReady = true;
+  setWorkerUrl(URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' })));
+  // Two are enough for one city; every worker holds its own copy of the code in memory.
+  setWorkerCount(Math.min(2, Math.max(1, Math.floor((navigator.hardwareConcurrency || 2) / 2))));
+}
+
+const toLngLat = ({ lat, lng }: LatLng): LngLatLike => [lng, lat];
+const fromLngLat = ({ lat, lng }: { lat: number; lng: number }): LatLng => ({ lat, lng });
+
+const RETRY_MS = [4_000, 8_000, 15_000, 30_000, 60_000];
+const LONG_PRESS_MS = 480;
+const LONG_PRESS_SLOP = 9;
+/** `closest()` of anything with this attribute means the finger was on a pin, not on the map. */
+export const PIN_ATTRIBUTE = 'data-map-pin';
+
+export interface EngineOptions {
+  container: HTMLElement;
+  city: City;
+  start?: LatLng & { zoom?: number };
+  colors: MapColors;
+  font: LabelFont;
+  motion: MapMotion;
+  reducedMotion: boolean;
+  quality: 'high' | 'low';
+  padding: Padding;
+  tilesUrl: string;
+  label: string;
+  /** `null` = no fog. */
+  fogOpacity: number | null;
+}
+
+export interface EngineEvents {
+  frame: () => void;
+  status: (status: MapStatus) => void;
+  tap: (at: LatLng) => void;
+  longPress: (at: LatLng) => void;
+  moveStart: () => void;
+  move: (view: { center: LatLng; zoom: number; byHand: boolean }) => void;
+}
+
+interface Reveal {
+  at: LatLng;
+  start: number;
+  done: () => void;
+}
+
+export class MapEngine {
+  readonly map: MapLibre;
+  motion: MapMotion;
+  reducedMotion: boolean;
+
+  private readonly on: EngineEvents;
+  private readonly city: City;
+  private readonly tilesUrl: string;
+  private readonly fog: FogLayer;
+  private readonly cleanup: (() => void)[] = [];
+
+  private colors: MapColors;
+  private font: LabelFont;
+  private fogOpacity: number | null;
+  private holes: LatLng[] = [];
+  private held: LatLng | null = null;
+  private reveals: Reveal[] = [];
+
+  private status: MapStatus = 'loading';
+  private failed = false;
+  /** Addresses that gave no answer. They are asked again one by one: a plain refresh waits forever for them. */
+  private readonly missing = new Map<string, TileId>();
+  private tries = 0;
+  private retryTimer: ReturnType<typeof setTimeout> | undefined;
+  private wasHeld = false;
+  private flights = 0;
+
+  private route: MapRoute | null = null;
+  private routeFrame = 0;
+  private ready = false;
+
+  constructor(options: EngineOptions, on: EngineEvents) {
+    prepareWorker();
+    this.on = on;
+    this.city = options.city;
+    this.colors = options.colors;
+    this.font = options.font;
+    this.motion = options.motion;
+    this.reducedMotion = options.reducedMotion;
+    this.tilesUrl = options.tilesUrl;
+    this.fogOpacity = options.fogOpacity;
+    const { city, start, quality } = options;
+
+    this.map = new MapLibre({
+      container: options.container,
+      style: buildStyle({
+        colors: options.colors, font: options.font, outline: city.outline, tilesUrl: options.tilesUrl, sketch: true, fadeMs: options.motion.colorMs,
+      }),
+      center: toLngLat(start ?? city.center),
+      zoom: start?.zoom ?? city.zoom,
+      minZoom: city.minZoom,
+      maxZoom: city.maxZoom,
+      maxBounds: [[city.bounds.west, city.bounds.south], [city.bounds.east, city.bounds.north]],
+      // North is always up and the ground always flat: one thing less to get lost in.
+      dragRotate: false, pitchWithRotate: false, touchPitch: false, maxPitch: 0,
+      attributionControl: false, maplibreLogo: false,
+      renderWorldCopies: false,
+      fadeDuration: 180,
+      // A third pixel per point is invisible on a map and costs more than everything else here.
+      pixelRatio: Math.min(window.devicePixelRatio || 1, quality === 'low' ? 1.25 : 2),
+      maxTileCacheSize: quality === 'low' ? 24 : 60,
+      validateStyle: false,
+      clickTolerance: 6,
+      reduceMotion: options.reducedMotion,
+      locale: { 'Map.Title': options.label },
+    });
+    this.map.touchZoomRotate.disableRotation();
+    this.map.keyboard.disableRotation();
+    this.map.setPadding(options.padding);
+
+    this.fog = new FogLayer(city.center, this.fogPaint());
+    this.listen();
+  }
+
+  /* ───────────────────────────────────────────────────────── life ── */
+
+  private listen(): void {
+    const { map } = this;
+    // Also runs after the system took the graphics memory away and gave it back.
+    map.on('style.load', () => {
+      this.ready = true;
+      if (this.fogOpacity !== null && !map.getLayer('fog')) map.addLayer(this.fog, FOG_BELOW);
+      this.paintSketch();
+      this.drawRoute(1);
+    });
+    map.on('render', () => {
+      this.stepReveals();
+      this.on.frame();
+    });
+    map.on('resize', () => this.on.frame());
+    map.on('error', (event) => {
+      // Having a listener keeps MapLibre from shouting in the console. Only the tiles can fail here.
+      if ('sourceId' in event && event.sourceId !== TILES) return;
+      this.tilesFailed(tileOf(event));
+    });
+    map.on('sourcedata', (event) => {
+      if (event.sourceId === TILES && 'tile' in event && event.tile) this.tilesCame(tileOf(event));
+    });
+    map.on('click', (event: MapMouseEvent) => {
+      const target = event.originalEvent.target;
+      if (this.wasHeld || (target instanceof Element && target.closest(`[${PIN_ATTRIBUTE}]`))) return;
+      this.on.tap(fromLngLat(event.lngLat));
+    });
+    map.on('movestart', () => this.on.moveStart());
+    map.on('moveend', (event) => {
+      this.on.move({ center: this.center(), zoom: map.getZoom(), byHand: Boolean((event as { originalEvent?: Event }).originalEvent) });
+    });
+    this.listenLongPress();
+
+    const online = () => this.retry();
+    const visible = () => document.visibilityState === 'visible' && this.failed && this.retry();
+    window.addEventListener('online', online);
+    document.addEventListener('visibilitychange', visible);
+    this.cleanup.push(() => {
+      window.removeEventListener('online', online);
+      document.removeEventListener('visibilitychange', visible);
+    });
+  }
+
+  private listenLongPress(): void {
+    const surface = this.map.getCanvasContainer();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let from = { x: 0, y: 0 };
+    let fingers = 0;
+    const stop = () => clearTimeout(timer);
+    const down = (event: PointerEvent) => {
+      fingers += 1;
+      stop();
+      this.wasHeld = false;
+      const onPin = event.target instanceof Element && event.target.closest(`[${PIN_ATTRIBUTE}]`);
+      if (fingers > 1 || onPin || event.button !== 0) return;
+      from = { x: event.clientX, y: event.clientY };
+      const moving = this.map.isMoving();
+      if (moving) return;
+      timer = setTimeout(() => {
+        this.wasHeld = true;
+        const box = surface.getBoundingClientRect();
+        this.on.longPress(fromLngLat(this.map.unproject([from.x - box.left, from.y - box.top])));
+      }, LONG_PRESS_MS);
+    };
+    const move = (event: PointerEvent) => {
+      if (Math.hypot(event.clientX - from.x, event.clientY - from.y) > LONG_PRESS_SLOP) stop();
+    };
+    const up = () => {
+      fingers = Math.max(0, fingers - 1);
+      stop();
+    };
+    const quiet = (event: Event) => event.preventDefault();
+    surface.addEventListener('pointerdown', down);
+    surface.addEventListener('contextmenu', quiet);
+    // On the window: a finger may leave the map before it goes up.
+    window.addEventListener('pointermove', move, { passive: true });
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+    this.cleanup.push(() => {
+      stop();
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+    });
+  }
+
+  destroy(): void {
+    clearTimeout(this.retryTimer);
+    cancelAnimationFrame(this.routeFrame);
+    for (const reveal of this.reveals.splice(0)) reveal.done();
+    for (const undo of this.cleanup) undo();
+    this.map.remove();
+  }
+
+  /* ──────────────────────────────────────── tiles, or the drawing ── */
+
+  private setStatus(status: MapStatus): void {
+    if (status === this.status) return;
+    this.status = status;
+    this.paintSketch();
+    this.on.status(status);
+  }
+
+  private hasTiles(): boolean {
+    return this.ready && this.map.querySourceFeatures(TILES, { sourceLayer: 'transportation' }).length > 0;
+  }
+
+  private tilesCame(tile: TileId | null): void {
+    if (tile) this.missing.delete(keyOf(tile));
+    if (this.status === 'tiles' && !this.failed) return;
+    // One tile can come from the cache while the others fail; look at what is on screen.
+    if (!this.hasTiles()) return;
+    this.setStatus('tiles');
+    if (this.missing.size) return;
+    this.failed = false;
+    this.tries = 0;
+    clearTimeout(this.retryTimer);
+  }
+
+  private tilesFailed(tile: TileId | null): void {
+    this.failed = true;
+    if (tile) this.missing.set(keyOf(tile), tile);
+    if (!this.hasTiles()) this.setStatus('sketch');
+    clearTimeout(this.retryTimer);
+    const wait = RETRY_MS[Math.min(this.tries, RETRY_MS.length - 1)];
+    this.retryTimer = setTimeout(() => {
+      if (document.visibilityState === 'visible') this.retry();
+    }, wait);
+  }
+
+  private retry(): void {
+    if (!this.failed || !this.ready) return;
+    this.tries += 1;
+    const source = this.map.getSource(TILES);
+    // Without the TileJSON there is nothing to refresh yet: ask for it again.
+    if (source && 'tiles' in source && source.tiles) {
+      const again = [...this.missing.values()];
+      // Those that left the screen are asked for by themselves when they come back.
+      this.missing.clear();
+      if (again.length) this.map.refreshTiles(TILES, again);
+      else this.failed = false;
+    } else if (source && 'setUrl' in source) (source as { setUrl(url: string): unknown }).setUrl(this.tilesUrl);
+  }
+
+  private paintSketch(): void {
+    if (!this.ready) return;
+    const sketch = this.status !== 'tiles';
+    for (const [id, property] of [
+      ['sketch-park', 'fill-opacity'], ['sketch-ring', 'line-opacity'], ['sketch-border', 'line-opacity'], ['sketch-river', 'line-opacity'],
+    ] as const) {
+      this.map.setPaintProperty(id, property, sketch ? 1 : 0);
+    }
+    this.map.setLayoutProperty('sketch-place', 'visibility', sketch ? 'visible' : 'none');
+  }
+
+  /* ──────────────────────────────────────────────────────── looks ── */
+
+  private fogPaint() {
+    return { color: this.colors.fog, light: this.colors.fogLight, reveal: this.colors.reveal, opacity: this.fogOpacity ?? 0 };
+  }
+
+  setLook(colors: MapColors, font: LabelFont): void {
+    if (colors === this.colors && font === this.font) return;
+    this.colors = colors;
+    this.font = font;
+    this.fog.setPaint(this.fogPaint());
+    this.whenReady(() => {
+      const options = { colors, font, sketch: this.status !== 'tiles', outline: this.city.outline };
+      for (const layer of layers(options)) {
+        for (const [name, value] of Object.entries(layer.paint ?? {})) {
+          if (name.endsWith('-color')) this.map.setPaintProperty(layer.id, name as 'fill-color', value);
+        }
+        if (layer.type === 'symbol' && layer.layout?.['text-font']) {
+          this.map.setLayoutProperty(layer.id, 'text-font', layer.layout['text-font']);
+          this.map.setLayoutProperty(layer.id, 'text-transform', layer.layout['text-transform'] ?? 'none');
+        }
+      }
+    });
+  }
+
+  private whenReady(run: () => void): void {
+    if (this.ready) run();
+    else this.map.once('style.load', run);
+  }
+
+  /* ─────────────────────────────────────────────────────── camera ── */
+
+  center = (): LatLng => fromLngLat(this.map.getCenter());
+
+  project(at: LatLng): { x: number; y: number } {
+    return this.map.project([at.lng, at.lat]);
+  }
+
+  private travel(start: () => void): Promise<Arrival> {
+    // Whoever was flying hears about it now: MapLibre ends the old flight inside `start`.
+    const flight = ++this.flights;
+    return new Promise((resolve) => {
+      start();
+      if (!this.map.isMoving()) return resolve('arrived');
+      let byHand = false;
+      const target = this.map.getCanvasContainer();
+      const touched = () => (byHand = true);
+      target.addEventListener('pointerdown', touched, { once: true });
+      target.addEventListener('wheel', touched, { once: true, passive: true });
+      this.map.once('moveend', () => {
+        target.removeEventListener('pointerdown', touched);
+        target.removeEventListener('wheel', touched);
+        resolve(byHand || flight !== this.flights ? 'interrupted' : 'arrived');
+      });
+    });
+  }
+
+  private timing(ms: number): EaseToOptions {
+    return this.reducedMotion ? { animate: false } : { duration: ms, easing: this.motion.ease, essential: true };
+  }
+
+  flyTo(at: LatLng, { zoom, ms = this.motion.flyMs }: CameraTarget = {}): Promise<Arrival> {
+    const { map } = this;
+    const target = zoom ?? Math.max(map.getZoom(), 15);
+    const p = map.project([at.lng, at.lat]);
+    const c = map.project(map.getCenter());
+    const { clientWidth, clientHeight } = map.getContainer();
+    // Near things slide straight, only far ones rise and land.
+    const near = Math.hypot(p.x - c.x, p.y - c.y) < 1.5 * Math.max(clientWidth, clientHeight);
+    return this.travel(() => {
+      const camera = { center: toLngLat(at), zoom: target, ...this.timing(ms) };
+      if (near || this.reducedMotion) map.easeTo(camera);
+      else map.flyTo({ ...camera, curve: 1.3 });
+    });
+  }
+
+  fit(points: readonly LatLng[], { zoom = 16.5, ms = this.motion.flyMs, margin = 48 }: CameraTarget & { margin?: number } = {}): Promise<Arrival> {
+    if (!points.length) return Promise.resolve('arrived');
+    const bounds = new LngLatBounds();
+    for (const p of points) bounds.extend([p.lng, p.lat]);
+    const camera = this.map.cameraForBounds(bounds, { padding: margin, maxZoom: zoom });
+    if (!camera) return Promise.resolve('arrived');
+    return this.travel(() => this.map.easeTo({ center: camera.center, zoom: camera.zoom, ...this.timing(ms) }));
+  }
+
+  setPadding(padding: Padding): void {
+    const now = this.map.getPadding();
+    if ((['top', 'right', 'bottom', 'left'] as const).every((side) => (now[side] ?? 0) === padding[side])) return;
+    // A flight on its way must not be cut short by a sheet sliding in, nor a finger by anything.
+    if (this.map.isMoving()) {
+      this.map.once('moveend', () => queueMicrotask(() => this.setPadding(padding)));
+      return;
+    }
+    this.map.easeTo({ padding, ...this.timing(this.motion.paddingMs) });
+  }
+
+  /* ────────────────────────────────────────────────────────── fog ── */
+
+  setFog(holes: LatLng[], held: LatLng | null, opacity: number | null): void {
+    this.holes = holes;
+    this.held = held;
+    if (opacity !== this.fogOpacity) {
+      const appears = this.fogOpacity === null;
+      this.fogOpacity = opacity;
+      this.fog.setPaint(this.fogPaint());
+      if (appears) this.whenReady(() => !this.map.getLayer('fog') && this.map.addLayer(this.fog, FOG_BELOW));
+      if (opacity === null) this.whenReady(() => this.map.getLayer('fog') && this.map.removeLayer('fog'));
+    }
+    this.cutHoles();
+  }
+
+  private cutHoles(now = performance.now()): void {
+    const full = { radiusM: FOG.clearRadiusM, clear: 1, glow: 0 };
+    const growing = (at: LatLng) => this.reveals.some((r) => samePlace(r.at, at));
+    const holes: Hole[] = this.holes
+      .filter((at) => !(this.held && samePlace(this.held, at)) && !growing(at))
+      .map((at) => ({ ...at, ...full }));
+    for (const { at, start } of this.reveals) {
+      const t = Math.min(1, Math.max(0, (now - start) / this.revealMs()));
+      if (this.reducedMotion) {
+        holes.push({ ...at, ...full, clear: t });
+      } else {
+        // Bursts out, passes the edge by a little and settles; the light on the rim dies on the way.
+        const out = 1 - (1 - t) ** 4;
+        const over = 0.09 * Math.sin(Math.PI * t) * t;
+        holes.push({ ...at, radiusM: FOG.clearRadiusM * (out + over), clear: Math.min(1, t * 6), glow: 0.85 * (1 - t) ** 1.5 });
+      }
+    }
+    this.fog.setHoles(holes);
+  }
+
+  private revealMs = (): number => (this.reducedMotion ? 300 : this.motion.revealMs);
+
+  private stepReveals(): void {
+    if (!this.reveals.length) return;
+    const now = performance.now();
+    const over = this.reveals.filter((r) => now - r.start >= this.revealMs());
+    this.reveals = this.reveals.filter((r) => !over.includes(r));
+    for (const { at, done } of over) {
+      // It stays open even if the new list from the server is still on its way.
+      if (!this.holes.some((hole) => samePlace(hole, at))) this.holes = [...this.holes, at];
+      if (this.held && samePlace(this.held, at)) this.held = null;
+      done();
+    }
+    this.cutHoles(now);
+  }
+
+  reveal(at: LatLng): Promise<void> {
+    return new Promise((done) => {
+      this.whenReady(() => {
+        this.reveals.push({ at, start: performance.now(), done });
+        this.cutHoles();
+      });
+    });
+  }
+
+  /* ──────────────────────────────────────────────────────── route ── */
+
+  setRoute(route: MapRoute | null): void {
+    if (route === this.route) return;
+    this.route = route;
+    cancelAnimationFrame(this.routeFrame);
+    if (!route || this.reducedMotion || !this.ready) return this.drawRoute(1);
+    const start = performance.now();
+    const step = () => {
+      const t = Math.min(1, (performance.now() - start) / this.motion.routeMs);
+      this.drawRoute(this.motion.ease(t));
+      if (t < 1) this.routeFrame = requestAnimationFrame(step);
+    };
+    step();
+  }
+
+  private drawRoute(share: number): void {
+    const source = this.map.getSource(ROUTE);
+    if (!source || !('setData' in source)) return;
+    const { route } = this;
+    const features = route && route.points.length > 1
+      ? [{
+          type: 'Feature' as const,
+          properties: { kind: route.kind },
+          geometry: { type: 'LineString' as const, coordinates: partOfLine(route.points, share).map((p) => [p.lng, p.lat]) },
+        }]
+      : [];
+    (source as { setData(data: object): unknown }).setData({ type: 'FeatureCollection', features });
+  }
+}

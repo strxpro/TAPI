@@ -1,0 +1,151 @@
+import type { CSSProperties, ReactNode, Ref } from 'react';
+import type { Fog, LatLng, Locale, VenuePin } from '../api/contract';
+import type { MapColors } from './colors';
+import type { Outline } from './outline';
+import type { LabelFont } from './style';
+
+export interface City {
+  center: LatLng;
+  zoom: number;
+  minZoom: number;
+  maxZoom: number;
+  /** The map does not leave this box. */
+  bounds: { south: number; west: number; north: number; east: number };
+  outline: Outline;
+}
+
+export interface Padding {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
+/** Milliseconds and curves. Everything that moves here takes them from this one object. */
+export interface MapMotion {
+  flyMs: number;
+  paddingMs: number;
+  /** Pins that part or join. */
+  pinMs: number;
+  revealMs: number;
+  routeMs: number;
+  colorMs: number;
+  /** For the camera and the line. */
+  ease: (t: number) => number;
+  /** The same curve for CSS. */
+  easeCss: string;
+}
+
+export interface MapRoute {
+  /**
+   * `walk` only when a routing service gave these points. `straight` is dashed and its label always
+   * says „w linii prostej”.
+   */
+  kind: 'straight' | 'walk';
+  points: readonly LatLng[];
+  /** For `walk`: what the service said, e.g. „6 min”. A straight line counts its own distance. */
+  label?: string;
+}
+
+/** Anything else that stands on the map and is never grouped: stops of a plan, a table of friends. */
+export interface MapMarker extends LatLng {
+  id: string;
+  node: ReactNode;
+  /** Which point of the node touches the ground. Default: center. */
+  anchor?: 'center' | 'bottom';
+}
+
+export interface PinState {
+  selected: boolean;
+  /** More than 1 = a group standing in for that many places. */
+  count: number;
+}
+
+/**
+ * - `loading` the drawing is on screen, streets are on their way
+ * - `tiles`   the full map
+ * - `sketch`  no network or the tile server is down: the drawing stays, the map keeps trying
+ * - `none`    the phone has no WebGL 2; a message is shown instead of the map
+ */
+export type MapStatus = 'loading' | 'tiles' | 'sketch' | 'none';
+
+export type Arrival = 'arrived' | 'interrupted';
+
+export interface CameraTarget {
+  /** Default: the current zoom, but not farther than street level. */
+  zoom?: number;
+  ms?: number;
+}
+
+export interface CityMapHandle {
+  /** Resolves when the camera stops; `interrupted` when a finger or another flight took over. */
+  flyTo(at: LatLng, target?: CameraTarget): Promise<Arrival>;
+  /** Shows all the points. `zoom` is the closest it may come. */
+  fit(points: readonly LatLng[], target?: CameraTarget & { margin?: number }): Promise<Arrival>;
+  /** Clears the fog around a place, growing from its middle. Resolves when it is over. */
+  reveal(at: LatLng): Promise<void>;
+  center(): LatLng;
+  zoom(): number;
+}
+
+export interface CityMapProps {
+  ref?: Ref<CityMapHandle>;
+  /** Default: Kraków. Read once. */
+  city?: City;
+  /** Where to start, when not in the middle of the city. Read once. */
+  start?: LatLng & { zoom?: number };
+  colors: MapColors;
+  labelFont: LabelFont;
+  motion?: Partial<MapMotion>;
+  /** Default: what the system says. */
+  reducedMotion?: boolean;
+  locale?: Locale;
+  /** `low` draws fewer pixels: for phones that drop frames. */
+  quality?: 'high' | 'low';
+  className?: string;
+  style?: CSSProperties;
+
+  pins?: readonly VenuePin[];
+  selectedId?: string | null;
+  /** The smallest distance between two pins, px. Not less than a finger: 44. Default 52. */
+  pinSpace?: number;
+  /** The look of a pin or of a group. Its point on the ground is `pinAnchor`. */
+  renderPin?: (pin: VenuePin, state: PinState) => ReactNode;
+  pinAnchor?: 'center' | 'bottom';
+  onPin?: (pin: VenuePin) => void;
+  /** A group that never parts, e.g. ten places in one building: show a list. Others fly apart by themselves. */
+  onGroup?: (pins: VenuePin[]) => void;
+  markers?: readonly MapMarker[];
+
+  /** `accuracyM` draws the honest circle around the dot. */
+  user?: (LatLng & { accuracyM?: number }) | null;
+  route?: MapRoute | null;
+
+  /** `undefined` = no fog at all, `null` = a guest without visits: everything is covered. */
+  fog?: Pick<Fog, 'cells' | 'places'> | null;
+  /** 0–1. Default 0.9. */
+  fogOpacity?: number;
+  /** Stays covered although the data already has it, until `reveal()` is called for it. */
+  hold?: LatLng | null;
+
+  /** Room taken by bars and sheets. The middle of the map moves to the middle of what is left. */
+  padding?: Partial<Padding>;
+
+  onTap?: (at: LatLng) => void;
+  onLongPress?: (at: LatLng) => void;
+  /** After every movement, not during. */
+  onMove?: (view: { center: LatLng; zoom: number; byHand: boolean }) => void;
+  onStatus?: (status: MapStatus) => void;
+  /** Links of the credit line. Default: a new tab. */
+  onLink?: (url: string) => void;
+
+  /** The owner sets the door of the venue: the pin stays in the middle, the map moves under it. */
+  picker?: {
+    onPick: (at: LatLng) => void;
+    /** Default: a plain drop. `lifted` while the map moves. */
+    render?: (lifted: boolean) => ReactNode;
+  } | null;
+
+  /** Another address with the same schema, for tests. */
+  tilesUrl?: string;
+}

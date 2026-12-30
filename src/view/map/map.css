@@ -1,0 +1,95 @@
+/* Neutral looks. Everything that can be seen is a custom property with a plain default. */
+.tmap { position: relative; overflow: hidden; background: var(--tmap-land); color: var(--tmap-ink); isolation: isolate; }
+/* Its own stack of layers, so no pin can cover the credit line. */
+.tmap-canvas { position: absolute; inset: 0; z-index: 0; }
+
+/* The few rules of MapLibre that are needed without its buttons and popups. */
+.maplibregl-canary { background-color: salmon; }
+.maplibregl-map { overflow: hidden; position: relative; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+.tmap-canvas.maplibregl-map { position: absolute; }
+.maplibregl-canvas { position: absolute; left: 0; top: 0; outline: none; }
+.maplibregl-canvas:focus-visible { outline: 3px solid var(--tmap-focus, currentColor); outline-offset: -3px; }
+.maplibregl-canvas-container { cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none; }
+.maplibregl-canvas-container .maplibregl-canvas { touch-action: none; }
+.maplibregl-canvas-container:active { cursor: grabbing; }
+.maplibregl-control-container { display: none; }
+
+/* A point of the ground without any size; what stands there hangs on it. */
+.tmap-at { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; z-index: 2; }
+.tmap-at[data-group] { z-index: 3; }
+.tmap-at[data-selected] { z-index: 6; }
+.tmap-user { z-index: 4; pointer-events: none; }
+.tmap-route { z-index: 5; pointer-events: none; }
+.tmap-marker { z-index: 5; }
+
+.tmap-button {
+  position: absolute; display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none;
+  color: inherit; font: inherit; cursor: pointer; transform: translate(-50%, -50%); -webkit-tap-highlight-color: transparent;
+}
+.tmap-button[data-anchor='bottom'] { transform: translate(-50%, -100%); transform-origin: 50% 100%; }
+
+.tmap-pin {
+  position: relative; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--tmap-pin, #8b8b87); border: 3px solid var(--tmap-pin-edge, #fff);
+  box-shadow: 0 1px 4px rgb(0 0 0 / .3); transition: scale var(--tmap-ms) var(--tmap-ease);
+}
+.tmap-pin-core { width: 8px; height: 8px; border-radius: 50%; background: var(--tmap-pin-edge, #fff); }
+[data-open] > .tmap-pin { background: var(--tmap-pin-open, #2b2b2a); }
+[data-visited] > .tmap-pin .tmap-pin-core { width: 100%; height: 100%; background: var(--tmap-pin-visited, #dcdcd8); scale: .6; }
+.tmap-pin-offer {
+  position: absolute; top: -6px; right: -6px; width: 12px; height: 12px; border-radius: 50%;
+  background: var(--tmap-pin-offer, #c98a1b); border: 2px solid var(--tmap-pin-edge, #fff);
+}
+[data-selected] > .tmap-pin { scale: 1.5; }
+.tmap-button:active > .tmap-pin { scale: .92; }
+.tmap-button:focus-visible { outline: 3px solid var(--tmap-focus, currentColor); outline-offset: -4px; border-radius: 50%; }
+.tmap-pin[data-group] { width: 36px; height: 36px; background: var(--tmap-group, #2b2b2a); color: var(--tmap-group-ink, #fff); font-weight: 700; font-size: 14px; line-height: 1; font-variant-numeric: tabular-nums; }
+.tmap-ad {
+  position: absolute; top: calc(50% + 17px); padding: 0 4px; border-radius: 4px; background: var(--tmap-halo); color: var(--tmap-ink);
+  font-size: 10px; line-height: 14px; white-space: nowrap;
+}
+[data-selected] > .tmap-ad { top: calc(50% + 24px); }
+
+.tmap-dot {
+  position: absolute; width: 18px; height: 18px; margin: -9px; box-sizing: border-box; border-radius: 50%;
+  background: var(--tmap-user, #2f6fed); border: 3px solid #fff; box-shadow: 0 1px 4px rgb(0 0 0 / .35);
+}
+/* Drawn once at 200 px and scaled: a circle that changes size on every frame must not cause layout. */
+.tmap-accuracy {
+  position: absolute; width: 200px; height: 200px; margin: -100px; border-radius: 50%; background: var(--tmap-user, #2f6fed); opacity: .16;
+  transform: scale(calc(var(--radius) * var(--map-scale, 0) / 100));
+}
+.tmap-route-label {
+  position: absolute; transform: translate(-50%, -50%); padding: 4px 10px; border-radius: var(--tmap-label-radius, 8px);
+  background: var(--tmap-label, #2b2b2a); color: var(--tmap-label-ink, #fff); font-size: 13px; line-height: 18px; font-weight: 600; white-space: nowrap;
+}
+
+/* The pin of the picker stands in the middle of what bars and sheets leave free. */
+.tmap-picker {
+  position: absolute; z-index: 3; width: 0; height: 0; pointer-events: none;
+  left: calc((100% + var(--tmap-left) - var(--tmap-right)) / 2); top: calc((100% + var(--tmap-top) - var(--tmap-bottom)) / 2);
+}
+.tmap-picker-pin { position: absolute; transform: translate(-50%, -100%); transition: transform var(--tmap-ms) var(--tmap-ease); }
+[data-lifted] > .tmap-picker-pin { transform: translate(-50%, calc(-100% - 14px)); }
+.tmap-picker-shadow {
+  position: absolute; width: 16px; height: 8px; margin: -4px -8px; border-radius: 50%; background: #000; opacity: .35;
+  transition: scale var(--tmap-ms) var(--tmap-ease), opacity var(--tmap-ms);
+}
+[data-lifted] > .tmap-picker-shadow { scale: .6; opacity: .2; }
+.tmap-drop { display: block; width: 34px; height: 34px; margin-bottom: 7px; rotate: 45deg; border-radius: 50% 50% 0 50%; background: var(--tmap-drop, #2b2b2a); border: 3px solid #fff; box-sizing: border-box; }
+.tmap-picker-hint {
+  position: absolute; top: 18px; width: 240px; margin: 0; transform: translateX(-50%); text-align: center; font-size: 14px; line-height: 20px; font-weight: 600;
+  text-shadow: 0 0 3px var(--tmap-halo), 0 0 3px var(--tmap-halo), 0 0 6px var(--tmap-halo); transition: opacity var(--tmap-ms);
+}
+[data-lifted] > .tmap-picker-hint { opacity: 0; }
+
+.tmap-foot {
+  position: absolute; z-index: 1; left: calc(var(--tmap-left) + 8px); right: calc(var(--tmap-right) + 8px); bottom: calc(var(--tmap-bottom) + 4px);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 10px; line-height: 16px; pointer-events: none;
+}
+.tmap-credit, .tmap-note { padding: 0 6px; border-radius: 5px; background: color-mix(in srgb, var(--tmap-halo) 78%, transparent); }
+.tmap-note { font-size: 12px; line-height: 20px; font-weight: 600; }
+.tmap-credit a { color: inherit; text-decoration: none; pointer-events: auto; }
+.tmap-credit a + a { margin-left: .4em; }
+.tmap-none { position: absolute; inset: 0; display: grid; place-content: center; margin: 0; padding: 32px; text-align: center; font-size: 16px; line-height: 24px; }
+@media (prefers-reduced-motion: reduce) { .tmap-picker-pin, .tmap-pin { transition: none; } }
