@@ -1,0 +1,148 @@
+# Privacy policy
+
+> **PROJEKT do sprawdzenia przez prawnika.** To nie jest porada prawna ani gotowy dokument.
+>
+> Plik powstaje z `src/view/legal/` poleceniem `node src/view/legal/check.mjs --export`. Uwagi nanoś tu, poprawki wchodzą tam.
+> Odcisk treści: `add43db3115eb619` (wspólny dla wszystkich języków).
+
+Valid from 1 January 2027.
+
+- We collect only what TAPI needs to work. We do not sell data, and we use no third-party tracking or advertising tools.
+- Your phone’s location is used to work out distances and is not stored. We do store every tap, with the venue and the time, because points come from taps.
+- A venue sees numbers, not people. It learns your first name only from a coupon, a booking or a review.
+- Friends do not see your visits unless you switch that on.
+- We send offers to your phone only if you agree. You can take that back with one tap.
+- You can download your data and delete your account in the app.
+
+## 1. Who is responsible for your data
+
+The controller of your data is [to be filled in: company name], [to be filled in: company address], Poland, tax number (NIP) [to be filled in: tax number (NIP)].
+
+For anything about your data, write to [to be filled in: e-mail address] or to the company’s address.
+
+## 2. What data, what for and for how long
+
+You can look around TAPI without an account. Then we do not know who you are. If you have an account, we store:
+
+| Data | What for | Legal basis (GDPR) | How long |
+| --- | --- | --- | --- |
+| Account: e-mail, name, photo (if you add one), language, interests, privacy settings, the day you joined and the day you were last here, the version of the terms you accepted and your confirmation of age | To sign you in, call you by your name and show TAPI your way | Contract (Art. 6(1)(b)) | Until you delete the account |
+| Visits: the venue and the time of each tap, points earned, your streak, uncovered parts of the map | Points, level, the map under the fog, the right to write a review | Contract (b) | Until you delete the account. After that only the number of visits stays with the venue, without you |
+| Points and coupons: points history, claimed and used coupons | Keeping points and rewards right, spotting abuse | Contract (b), our legitimate interest in fair play (f) | Until you delete the account |
+| Saved venues and events, day plans, stories you have seen | So that you can come back to them and stories start with new ones. A saved plan does not include the place you start from | Contract (b) | Until you remove them or delete the account |
+| Bookings: venue, date, time, number of people, name, and phone number and note if you add them | Passing the booking to the venue, a reminder, status changes | Contract (b) | Phone number and note: 30 days after the booking. The rest until you delete the account, then in the venue’s statistics without you |
+| Friends and nights out: your friends and the people you blocked, invitations, messages, votes, photos | Making plans with friends | Contract (b) | A night out with its chat and photos: 30 days after the photos unlock. The rest until you remove it or delete the account |
+| Reviews: stars, text, the day of the visit, your first name | So that others know what to expect | Contract (b) | Until you remove the review or delete the account |
+| Notifications: the inbox in the app and what you have read there, the topics you chose, your phone’s address for notifications (token) | News about bookings, points and friends | Contract (b). You allow showing them in your phone | The token until you turn notifications off or sign out. The inbox until you delete the account |
+| Consent to offers: whether you gave it and when it changed | Sending offers matched to your language, interests and the places you visited | Your consent (a). Proof of consent: legitimate interest (f) | We send until you take the consent back. The record of it stays until you delete the account |
+| Reports, appeals and decisions with reasons, also the e-mail of a person without an account, and the log of what TAPI’s administrator did | Removing illegal content, answering, defending against claims | Duties under the Digital Services Act (c), legitimate interest (f) | For [to be filled in: how long reports and decisions are kept] |
+| Security: wrong codes typed in, limits reached, the server’s log with the address of the connection and the time | Protection against fraud, finding errors | Legitimate interest in security (f) | The server’s log: for [to be filled in: how long server logs are kept] |
+| Letters and e-mails to us | Answering, complaints | Contract (b), legal duty (c) | For [to be filled in: how long reports and decisions are kept] |
+
+Your name, e-mail and confirmation of age are needed to open an account. Everything else is up to you.
+
+Do not write about your health in a booking note unless you have to. It is best to tell the staff about an allergy.
+
+When you delete your account, the data disappear from the app at once and from backups within [to be filled in: how long backups are kept]. Only reports and invoices stay, for as long as the tables say. A photo you send but never use is deleted after a day.
+
+## 3. If you run a venue or work in one
+
+| Data | What for | Legal basis (GDPR) | How long |
+| --- | --- | --- | --- |
+| Your role in the venue and the day you joined, notification settings for the venue, a record of changes in the venue | To know who may do what and who changed what | Contract (b), legitimate interest (f) | Until you leave the team or delete the account. The record of changes: for [to be filled in: how long reports and decisions are kept] |
+| The contact number, message and document sent to show that the venue is yours | Checking that the right person runs the venue | Contract (b), legitimate interest (f) | For [to be filled in: how long the venue’s document is kept] after the decision |
+| Invoice details, the address and phone number for sending a stand, orders and the plan | Invoice, delivery, settlement | Contract (b), tax law (c) | Invoices: 5 years from the end of the year in which the tax was due |
+
+What stands on a venue’s page (name, address, phone, photos) is public. A venue that nobody runs on TAPI yet is added by us, from what can be seen on the spot or what the venue has published itself. If it is yours, you can take it over, correct it or ask us to remove it.
+
+A booking taken by phone is entered into TAPI by the venue. The venue is responsible for those data, and we store them on its behalf.
+
+## 4. Location
+
+We ask for your location only when you want to see what is near or tap in a venue. You decide in your phone’s own window. TAPI works without it too, it just shows no distances.
+
+If you agree, your phone sends its location together with the question, the server works out the distance and forgets the location at once. We do not store it and do not pass it to venues or friends.
+
+We do not check your location in the background when the app is closed.
+
+Visits can show where you spend your time. That is why friends do not see them unless you switch it on, and then only the last venue and the day, without the hour. A venue never learns who tapped. In the administrator’s panel, a person’s points history does not show venues.
+
+The basis is your consent (Art. 6(1)(a) GDPR). You can take it back in your phone’s settings.
+
+## 5. What stays on your phone
+
+- the sign-in key, in your phone’s secure storage,
+- language, look, sounds and vibrations,
+- stories seen without an account,
+- a copy of screens you opened lately, and reminders you set.
+
+The app needs these to work, so we do not ask about them separately. We use no files or identifiers for advertising.
+
+The camera picture is used to read a code and stays on your phone. We send only photos that you add, without the place and date stored in them.
+
+## 6. Who else sees your data
+
+- The venue: with a booking, what you put in it; with a coupon, your first name. What the venue later does with the booking data is its own responsibility.
+- Everybody: your review with your first name and the day of the visit. A day plan with your first name is visible to anyone you send the link to.
+- Friends: your name, photo, level, points in the ranking (you can leave it) and what you write during a night out.
+- TAPI’s administrator: in the panel your name and e-mail are masked. They are uncovered only when needed, and every time is logged with the reason.
+- Courts, the police and authorities: when the law requires it. Invoices for venues go to the Polish national e-invoice system.
+
+These companies help us run TAPI:
+
+| Company | What it does | What data | Where |
+| --- | --- | --- | --- |
+| Supabase | Database, sign-in, files | Everything described above | [to be filled in: location of the database servers] |
+| [to be filled in: e-mail delivery provider] | Sends the e-mail with the sign-in code | E-mail address, the message | As agreed with the provider |
+| Expo (650 Industries, Inc.) | Passes notifications on | Your phone’s token, the notification | USA |
+| Apple and Google | Deliver notifications to your phone | Your phone’s token, the notification | USA and other countries |
+| [to be filled in: map provider] | Sends the drawing of the map | The address of your connection, the part of the map you look at | As agreed with the provider |
+
+When you open a link to Google, Instagram, a venue’s website or tickets, you leave TAPI. From there on, that site’s rules apply.
+
+## 7. Data outside Europe
+
+Some of these companies work in the USA. We pass data to them on the basis of the European Commission’s standard contractual clauses, or of its decision on adequate protection in the USA if the company is on the Data Privacy Framework list.
+
+For a copy of the safeguards, write to [to be filled in: e-mail address].
+
+## 8. Personalisation and advertising
+
+The interests you pick set the order of venues and help to put together a day plan. You can change or clear them in the “Me” tab.
+
+Only with your consent do we choose offers for your phone: by language, interests, venues you have visited and how long ago your last tap was. Without it we do not even count you in the audience. We decide what is sent; venues never get a list of people.
+
+We send offers at most 2 times a week and never between 21:00 and 09:00.
+
+No software here takes decisions that would have legal effects for you. Blocking an account is always decided by a human.
+
+## 9. Your rights
+
+- See and download your data: in the “Me” tab, at once, as a file.
+- Correct them: in your profile.
+- Delete them: with your account in the “Me” tab, or one by one, for example a review.
+- Take back consent: at any time. It changes nothing about the past, and you lose nothing by it.
+- Object to the use of data based on legitimate interest, and to offers always and without a reason.
+- Ask us to stop using your data for a while, apart from storing them.
+- Move your data to another service.
+
+For rights that are not in the app, write to [to be filled in: e-mail address]. We answer within a month at the latest. We may ask you to confirm that it is you.
+
+You can also complain to the President of the Personal Data Protection Office (Prezes UODO), ul. Stanisława Moniuszki 1A, 00-014 Warsaw, Poland, uodo.gov.pl. If you live in another EU country, you can go to the authority there.
+
+## 10. How we protect data
+
+- You sign in with a code from an e-mail, so there is no password to steal.
+- The connection is encrypted.
+- With every question the database checks who is asking and what they may see.
+- Photos from a night out and venues’ documents have no public address.
+
+If there were a leak that could harm you, we would write to you and inform the authority.
+
+## 11. Age
+
+Accounts are for people aged 16 and over. We ask you to confirm your age but do not check documents. If you know of an account of a younger child, write to [to be filled in: e-mail address]. We will delete it.
+
+## 12. Changes
+
+If we change how we use data, we will tell you in the app before the change takes effect. If a new consent is needed, we will ask for it separately.
