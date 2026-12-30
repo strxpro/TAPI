@@ -42,6 +42,7 @@ function Page({ venue, active }: { venue: VenueDetail; active: boolean }) {
   const { booking, phone: number } = venue;
   const height = nameHeight(venue.name);
   const offer = venue.offers.find((one) => one.id === venue.offer?.id) ?? venue.offers.find((one) => one.my.canClaim) ?? venue.offers[0];
+  const bare = !offer && !venue.hasMenu && !booking && !number;
   const both = venue.hasMenu && (booking || number);
   const toggle = (next: Opened) => {
     feel(next ? 'zatrzask' : 'cofnij');
@@ -62,7 +63,7 @@ function Page({ venue, active }: { venue: VenueDetail; active: boolean }) {
     <>
       {venue.preview ? <Block tone="flip" grow={0} pad="12px 20px" radius={24}><Text kind="small">{t('onlyYou')}</Text></Block> : null}
       <Word heading={1} height={height} {...nameShape(venue.name)} style={{ margin: '0 14px 2px' }}>{venue.name}</Word>
-      <Stack className="v-first" height={0} style={{ '--name': `${height}px`, height: undefined } as React.CSSProperties} {...(opened && { 'data-open': '' })} {...(!(offer || venue.hasMenu || booking || number) && { 'data-bare': '' })}>
+      <Stack className={`v-first ${opened ? 'v-open' : ''} ${bare ? 'v-bare' : ''}`} height={0} style={{ '--name': `${height}px`, height: undefined } as React.CSSProperties}>
         <Block
           tone="flip" pad={0} grow={opened ? 0.62 : 2.15} morph={`photos-${venue.id}`} label={t('photosOf', { name: venue.name })}
           {...((opened || venue.photos.length) && { onPress: (press: Press) => (opened ? toggle(null) : router.push('guest.photos', { venueId: venue.id }, press)) })}

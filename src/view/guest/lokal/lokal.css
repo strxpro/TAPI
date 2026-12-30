@@ -1,6 +1,6 @@
 /* Only what the kit has no word for. Colours come from the tone of the block around. */
 .v-first { flex: none; height: calc(100dvh - var(--safe-top, 0px) - var(--name, 112px) - max(var(--safe-bottom, 0px), 10px) - 98px); min-height: 470px; }
-.v-first[data-open] { min-height: 520px; }
+.v-first.v-open { min-height: 520px; }
 @media (max-width: 350px) { .v-first { min-height: 570px; } }
 .v-offer-foot { flex: none; margin-top: 8px; }
 .v-cap::first-letter, .v-cap > :first-child::first-letter { text-transform: uppercase; }
@@ -34,4 +34,4 @@
 .v-rating > span:last-child { flex: none; }
 .v-rating { flex: 1 1 0; min-height: 0; align-items: flex-end; }
 /* Nothing to do here yet, so the picture leaves room for the hours and the way. */
-.v-first[data-bare] { height: 300px; min-height: 0; }
+.v-first.v-bare { height: 300px; min-height: 0; }
