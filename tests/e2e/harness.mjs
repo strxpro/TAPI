@@ -74,7 +74,7 @@ function phone({ locale, theme, location, safeArea, storage, boot: changes }) {
   };
   const known = [
     'app.ready', 'app.chrome', 'app.theme', 'app.locale', 'app.leave', 'app.restart', 'feel.play', 'feel.stop', 'camera.close',
-    'notify.cancel', 'notify.badge', 'notify.clear', 'share.image', 'clipboard.set', 'open.url', 'open.maps', 'open.settings', 'screen.hold',
+    'notify.cancel', 'notify.badge', 'notify.clear', 'share.file', 'share.image', 'clipboard.set', 'open.url', 'open.maps', 'open.settings', 'screen.hold',
   ];
   const answers = {
     ...Object.fromEntries(known.map((method) => [method, null])),

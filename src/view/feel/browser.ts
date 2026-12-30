@@ -250,6 +250,22 @@ function openOutside(url: string): null {
 
 const nothing = () => null;
 
+/** The share sheet where the browser takes files, a download where it does not. */
+async function handOver(file: File): Promise<null> {
+  if (navigator.canShare?.({ files: [file] })) {
+    await navigator.share({ files: [file] }).catch((error: unknown) => {
+      if (!(error instanceof DOMException && error.name === 'AbortError')) throw error;
+    });
+    return null;
+  }
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(file);
+  link.download = file.name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+  return null;
+}
+
 export const browserHandlers: { [M in Method]: (params: ParamsOf<M>) => ResultOf<M> | Promise<ResultOf<M>> } = {
   'app.ready': nothing,
   'app.chrome': nothing,
@@ -341,22 +357,9 @@ export const browserHandlers: { [M in Method]: (params: ParamsOf<M>) => ResultOf
       throw error;
     }
   },
-  async 'share.image'({ base64, mime, name }) {
-    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-    const file = new File([bytes], `${name}.${mime === 'image/png' ? 'png' : 'jpg'}`, { type: mime });
-    if (navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file] }).catch((error: unknown) => {
-        if (!(error instanceof DOMException && error.name === 'AbortError')) throw error;
-      });
-      return null;
-    }
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(file);
-    link.download = file.name;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
-    return null;
-  },
+  'share.file': ({ text, mime, name }) => handOver(new File([text], `${name}.${mime === 'application/json' ? 'json' : 'txt'}`, { type: mime })),
+  'share.image': ({ base64, mime, name }) =>
+    handOver(new File([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))], `${name}.${mime === 'image/png' ? 'png' : 'jpg'}`, { type: mime })),
   async 'clipboard.set'({ text }) {
     if (!navigator.clipboard) throw unavailable('clipboard');
     await navigator.clipboard.writeText(text);

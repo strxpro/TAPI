@@ -1,5 +1,6 @@
 /** The view's side of the bridge, with a phone behind it and in a plain browser. */
 import { spawnSync } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import qrcode from 'qrcode-generator';
 import { ARTIFACTS, expect, test } from './harness.mjs';
@@ -203,4 +204,17 @@ test('przeglądarka: bez zgody na aparat można wpisać kod albo wyjść', { vie
   await scan(h, {});
   await h.page.keyboard.press('Escape');
   await expect.poll(() => h.page.evaluate(() => window.scanned)).toEqual({ status: 'cancelled' });
+});
+
+test('plik z tekstem idzie do telefonu w całości, a w przeglądarce się pobiera', { view }, async (h) => {
+  const file = { text: '{"imię":"Żółć"}', mime: 'application/json', name: 'tapi-moje-dane' };
+  await h.page.evaluate((f) => bridge.shareFile(f), file);
+  expect(h.calls('share.file').map((c) => c.params)).toEqual([file]);
+
+  const page = await h.page.context().browser().newPage();
+  await page.goto(`file://${view}`);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.evaluate((f) => bridge.shareFile(f), file)]);
+  expect(download.suggestedFilename()).toBe('tapi-moje-dane.json');
+  expect(await readFile(await download.path(), 'utf8')).toBe(file.text);
+  await page.close();
 });

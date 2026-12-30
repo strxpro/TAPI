@@ -160,6 +160,24 @@ const handlers: Handlers = {
     const { action } = await Share.share(content, { subject: title, dialogTitle: title });
     return { shared: action !== Share.dismissedAction };
   },
+  async 'share.file'({ text, mime, name, title }) {
+    check(oneOf(mime, ['application/json', 'text/plain']) && isText(text, 2_000_000) && text !== '', 'file');
+    check(/^[\w-]{1,60}$/.test(name) && optional(title, (v) => isText(v, 200)), 'name');
+    const file = new File(Paths.cache, `${name}.${mime === 'application/json' ? 'json' : 'txt'}`);
+    const remove = () => {
+      if (file.exists) file.delete();
+    };
+    file.create({ overwrite: true });
+    try {
+      await file.write(text);
+      await Sharing.shareAsync(file.uri, { mimeType: mime, dialogTitle: title, UTI: mime === 'application/json' ? 'public.json' : 'public.plain-text' });
+    } finally {
+      // It may hold personal data, so it does not stay. Android answers before the other app has read it.
+      if (PLATFORM === 'ios') remove();
+      else setTimeout(remove, 120_000);
+    }
+    return null;
+  },
   async 'share.image'({ base64, mime, name, title }) {
     check(oneOf(mime, ['image/png', 'image/jpeg']) && isText(base64, 12_000_000) && /^[A-Za-z0-9+/]+=*$/.test(base64), 'image');
     check(/^[\w-]{1,60}$/.test(name), 'name');

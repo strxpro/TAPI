@@ -61,7 +61,7 @@ let lastId = 0;
 const pending = new Map<number, { resolve: (data: unknown) => void; reject: (error: BridgeError) => void }>();
 
 /** A person is deciding something on the other side: there is no "too long". */
-const PATIENT: readonly Method[] = ['camera.scan', 'photo.get', 'notify.ask', 'share.text', 'share.image', 'apple.signIn', 'open.url', 'location.get'];
+const PATIENT: readonly Method[] = ['camera.scan', 'photo.get', 'notify.ask', 'share.text', 'share.file', 'share.image', 'apple.signIn', 'open.url', 'location.get'];
 const LIMIT = 15_000;
 
 window.__tapiReply = (id, ok, data) => {
@@ -319,6 +319,8 @@ export const notify = {
 };
 
 export const share = (content: ParamsOf<'share.text'>) => call('share.text', content);
+/** Saves or sends a text as a file. Closing the sheet is neither success nor error. */
+export const shareFile = (file: ParamsOf<'share.file'>) => call('share.file', file);
 export async function shareImage(image: Blob, name: string, title?: string): Promise<void> {
   const url = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();

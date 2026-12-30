@@ -222,6 +222,8 @@ export interface Calls {
 
   /** `shared` is false when closed without sharing. Android cannot tell and always says true. */
   'share.text': Call<{ text?: string; url?: string; title?: string }, { shared: boolean }>;
+  /** A file made from text: the person's own data, the terms. At most 2,000,000 characters. The ending comes from `mime`. */
+  'share.file': Call<{ text: string; mime: 'application/json' | 'text/plain'; name: string; title?: string }, null>;
   'share.image': Call<{ base64: string; mime: 'image/png' | 'image/jpeg'; name: string; title?: string }, null>;
   'clipboard.set': Call<{ text: string }, null>;
 
