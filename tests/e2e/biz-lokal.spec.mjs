@@ -69,7 +69,7 @@ test('[B-LOKAL-03] godziny: palec ciągnie krawędź co kwadrans, przerwa, kopia
   await part(h, 'biz-hours');
   const edge = h.page.getByRole('slider', { name: 'piątek, zamknięcie' }).last();
   const before = Number(await edge.getAttribute('aria-valuenow'));
-  await h.drag(edge, [0, 60], { ms: 400, rest: 150 });
+  await h.drag(h.page.locator('.h-row[data-on] .h-edge[data-end=to]').last(), [60, 0], { ms: 400, rest: 150 });
   await h.wait(400);
   const after = Number(await edge.getAttribute('aria-valuenow'));
   expect(after).toBeGreaterThan(before);
@@ -82,7 +82,7 @@ test('[B-LOKAL-03] godziny: palec ciągnie krawędź co kwadrans, przerwa, kopia
   await press(h, /^niedziela/);
   await press(h, 'Zamknij');
   await save(h);
-  await expect(h.page.getByText(/niedz\. zamknięte/)).toBeAttached();
+  await expect(h.page.getByRole('button', { name: /^niedziela, zamknięte/i })).toBeAttached();
   await expect(h.page.getByRole('button', { name: 'Zapisz zmiany' })).toHaveCount(0);
   expect(h.errors).toEqual([]);
   await h.close();

@@ -17,6 +17,8 @@ const screen = (h) => h.page.locator('body');
 const openOrder = async (h) => {
   await h.tap('role=button[name^="Zamów stojak"]');
   await h.wait(700);
+  await h.tap('role=button[name="Dalej, wybierz swój"]');
+  await h.wait(500);
 };
 /** Reads the QR out of a picture, the way a camera would. */
 const read = async (h, url) => {

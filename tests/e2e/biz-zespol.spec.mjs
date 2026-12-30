@@ -10,7 +10,7 @@ const invite = async (api, demo) => {
 
 check('B-ZESPOL-01 zaproszenie: kod, wysłanie, unieważnienie', {}, async (h) => {
   await go(h, 'biz.team');
-  await press(h, 'Zaproś');
+  await press(h, 'Zaproś osobę do panelu');
   await h.page.getByRole('group', { name: 'Kogo?' }).getByRole('button').first().click();
   await h.wait(900);
   const [made] = (await ask(h, 'biz.team.list', V)).value.invites;
@@ -22,6 +22,7 @@ check('B-ZESPOL-01 zaproszenie: kod, wysłanie, unieważnienie', {}, async (h) =
 });
 
 check('B-ZESPOL-01 dołączenie kodem prowadzi na Dziś; zużyty kod mówi, co zrobić', { venue: null, starting: true, before: invite }, async (h) => {
+  await press(h, 'Zaczynamy');
   await press(h, 'Mam kod zespołu');
   await h.page.getByRole('textbox', { name: 'Kod zespołu' }).fill(h.extra.toLowerCase());
   await h.wait(700);
@@ -36,6 +37,7 @@ check('B-ZESPOL-01 stary kod', { venue: null, starting: true, allowErrors: true,
   await demo.enter('Ela');
   return code;
 } }, async (h) => {
+  await press(h, 'Zaczynamy');
   await press(h, 'Mam kod zespołu');
   await h.page.getByRole('textbox', { name: 'Kod zespołu' }).fill(h.extra);
   await expect(h.page.getByText('Poproś o nowy.')).toBeVisible();
@@ -66,7 +68,7 @@ check('B-ZESPOL-03 ostatni właściciel nie odejdzie, dopóki nie odda roli', { 
 
 check('B-03 obsługa nie zaprasza i nie zmienia ról', { venue: 'v-ulep' }, async (h) => {
   await go(h, 'biz.team');
-  await expect(h.page.getByRole('button', { name: 'Zaproś' })).toHaveCount(0);
+  await expect(h.page.getByRole('button', { name: /^Zaproś/ })).toHaveCount(0);
   await press(h, /Hanka/);
   await h.wait(400);
   await expect(h.page.getByRole('radio')).toHaveCount(0);

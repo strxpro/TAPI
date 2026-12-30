@@ -2,9 +2,9 @@
 import { back, faults, guestSees, part, phone, press, slider, tab, write } from './biz-lokal/phone.mjs';
 import { expect, test } from './harness.mjs';
 
-const TITLE = 'Co dajesz?';
+const TITLE = 'Co dostaje gość';
 const publish = async (h) => {
-  await h.hold(h.page.getByRole('button', { name: /^Opublikuj ofertę/ }).last(), 1400);
+  await h.tap(h.page.getByRole('button', { name: /^Opublikuj kupon/ }).last());
   await h.wait(1300);
 };
 
@@ -20,7 +20,7 @@ test('[B-OFERTY-01, B-OFERTY-06] nowa oferta: słowo, punkty, trzy kwoty; gość
   const points = Number(await slider(h, 'Ile punktów').getAttribute('aria-valuenow'));
   expect(points).toBeLessThan(300);
   expect(points % 10).toBe(0);
-  await press(h, 'Taniej');
+  await press(h, 'Taniej w zł');
   await write(h, 'Cena z ofertą', '12,5');
   await write(h, 'Zwykła cena', '10');
   await publish(h);
@@ -34,7 +34,7 @@ test('[B-OFERTY-01, B-OFERTY-06] nowa oferta: słowo, punkty, trzy kwoty; gość
   await h.wait(900);
   await tab(h, 'Oferty');
   await expect(h.page.getByRole('button', { name: /^Tarta za pół ceny\. Działa/ })).toBeAttached();
-  await tab(h, 'Lokal');
+  await tab(h, 'Profil');
   expect(await guestSees(h)).toContain('Tarta za pół ceny');
   expect(h.errors).toEqual([]);
   await h.close();
@@ -52,7 +52,7 @@ test('[B-OFERTY-01, B-LOKAL-06] niedokończona oferta czeka, a szkicu gość nie
   await back(h);
   await press(h, 'Zapisz', 1300);
   await expect(h.page.getByText('Bułka na drogę').first()).toBeAttached();
-  await tab(h, 'Lokal');
+  await tab(h, 'Profil');
   expect(await guestSees(h)).not.toContain('Bułka na drogę');
   await h.close();
 });
@@ -63,35 +63,31 @@ test('[B-OFERTY-02] alkohol zatrzymuje publikację, pokazuje słowo i podaje zam
   await part(h, 'offer-new');
   await write(h, TITLE, 'Kieliszek wina do pizzy');
   await expect(h.page.locator('[data-test=alcohol]')).toContainText('„wina”');
-  await expect(h.page.getByRole('button', { name: /^Opublikuj ofertę/ }).last()).toBeDisabled();
+  await expect(h.page.getByRole('button', { name: /^Opublikuj kupon/ }).last()).toBeDisabled();
   await write(h, TITLE, 'Winogrona i sery');
   await expect(h.page.locator('[data-test=alcohol]')).toHaveCount(0);
   await write(h, TITLE, 'Piwo gratis');
-  await press(h, 'Lemoniada');
+  await press(h, 'Domowa lemoniada');
   await expect(h.page.locator('[data-test=alcohol]')).toHaveCount(0);
-  await expect(h.page.getByLabel(TITLE, { exact: true })).toHaveValue('Lemoniada');
+  await expect(h.page.getByLabel(TITLE, { exact: true })).toHaveValue('Domowa lemoniada');
   await h.close();
 });
 
 test('[B-OFERTY-03] wstrzymana znika gościom od razu, wznowiona wraca, usunięta nie', async () => {
   const h = await phone();
   await tab(h, 'Oferty');
-  await press(h, 'Wstrzymaj');
+  const works = h.page.getByRole('switch', { name: 'Czy oferta działa: Przelew za darmo' });
+  await h.tap(works);
+  await h.wait(800);
   await expect(h.page.getByRole('button', { name: /^Przelew za darmo\. Wstrzymana/ })).toBeAttached();
-  await tab(h, 'Lokal');
+  await tab(h, 'Profil');
   expect(await guestSees(h)).not.toContain('Przelew za darmo');
   await tab(h, 'Oferty');
-  const mine = h.page.getByRole('button', { name: /^Przelew za darmo/ });
-  // The first touch opens it, the next one goes into it.
-  const grow = async () => {
-    if (!(await mine.getAttribute('aria-label')).endsWith('Zmień')) await press(h, /^Przelew za darmo/);
-  };
-  await grow();
-  await press(h, 'Wznów');
-  await tab(h, 'Lokal');
+  await h.tap(works);
+  await h.wait(800);
+  await tab(h, 'Profil');
   expect(await guestSees(h)).toContain('Przelew za darmo');
   await tab(h, 'Oferty');
-  await grow();
   await press(h, /^Przelew za darmo/, 1100);
   const remove = h.page.getByRole('button', { name: /^Usunąć ofertę/ }).last();
   await remove.evaluate((element) => element.scrollIntoView({ block: 'center' }));
@@ -99,7 +95,7 @@ test('[B-OFERTY-03] wstrzymana znika gościom od razu, wznowiona wraca, usunięt
   await h.hold(remove, 1400);
   await h.wait(1300);
   await expect(h.page.getByRole('button', { name: /^Przelew za darmo/ })).toHaveCount(0);
-  await tab(h, 'Lokal');
+  await tab(h, 'Profil');
   expect(await guestSees(h)).not.toContain('Przelew za darmo');
   await h.close();
 });
@@ -119,7 +115,7 @@ test('[B-OFERTY-05] na BASE druga oferta: szkic, wstrzymanie tamtej albo plany',
   await part(h, 'offer-new');
   await write(h, TITLE, 'Miseczka w prezencie');
   await expect(h.page.locator('[data-test=limit]')).toContainText('BASE mieści 1 ofertę naraz');
-  await expect(h.page.getByRole('button', { name: /^Opublikuj ofertę/ })).toHaveCount(0);
+  await expect(h.page.getByRole('button', { name: /^Opublikuj kupon/ })).toHaveCount(0);
   await press(h, /^Wstrzymaj: /, 1200);
   await expect(h.page.locator('[data-test=limit]')).toHaveCount(0);
   await publish(h);
@@ -127,7 +123,7 @@ test('[B-OFERTY-05] na BASE druga oferta: szkic, wstrzymanie tamtej albo plany',
   await h.close();
 });
 
-test('[B-OFERTY-03] błąd zapisu nic nie gubi, podwójne przytrzymanie robi jedną ofertę', async () => {
+test('[B-OFERTY-03] błąd zapisu nic nie gubi, podwójne stuknięcie robi jedną ofertę', async () => {
   const h = await phone();
   await tab(h, 'Oferty');
   await part(h, 'offer-new');
@@ -136,7 +132,9 @@ test('[B-OFERTY-03] błąd zapisu nic nie gubi, podwójne przytrzymanie robi jed
   await publish(h);
   await expect(h.page.getByRole('alert')).toContainText('Nie ma sieci');
   await expect(h.page.getByLabel(TITLE, { exact: true })).toHaveValue('Ciastko do kawy');
-  await publish(h);
+  const go = await h.page.getByRole('button', { name: /^Opublikuj kupon/ }).last().boundingBox();
+  for (let i = 0; i < 2; i += 1) await h.page.mouse.click(go.x + go.width / 2, go.y + go.height / 2);
+  await h.wait(1500);
   await expect(h.page.getByRole('button', { name: /^Ciastko do kawy\. Działa/ })).toHaveCount(1);
   await h.close();
 });

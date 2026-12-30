@@ -1,5 +1,5 @@
 /** The week as seven bars, one under another. A touched day opens under them; its ends are pulled with a finger. */
-import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { data, useMutation, venueToday } from '../../api';
 import type { BizVenue, DateKey, HoursException, WeekHours, Weekday } from '../../api/contract';
 import { useDrag } from '../../motion/gestures';
@@ -214,9 +214,7 @@ function DayRow({ column, frame, on, target, piece, owner, short, say, onPick, o
             key={i}
             style={{ left: `${((span.from - frame.from) / long) * 100}%`, width: `${((span.to - span.from) / long) * 100}%` }}
             dim={on && spans.length > 1 && i !== piece}
-            names={[t('edgeOpen', { day: column.long }), t('edgeClose', { day: column.long })]}
             span={span}
-            say={say}
             owner={owner && on}
             perPx={() => long / (room.current?.offsetWidth || 1)}
             onStart={() => onPiece(i)}
@@ -240,15 +238,13 @@ function DayRow({ column, frame, on, target, piece, owner, short, say, onPick, o
 interface PieceProps {
   style: CSSProperties;
   dim: boolean;
-  names: readonly [string, string];
   span: Span;
-  say(at: number): string;
   owner: boolean;
   perPx(): number;
   onStart(): void;
   onPull(end: 'from' | 'to' | 'both', goal: number): void;
 }
-function Piece({ style, dim, names, span, say, owner, perPx, onStart, onPull }: PieceProps) {
+function Piece({ style, dim, span, owner, perPx, onStart, onPull }: PieceProps) {
   const latest = useRef(onPull);
   latest.current = onPull;
   const start = useRef({ at: 0, per: 1 });
@@ -267,21 +263,14 @@ function Piece({ style, dim, names, span, say, owner, perPx, onStart, onPull }: 
   const from = useDrag(drag('from'));
   const to = useDrag(drag('to'));
   const both = useDrag(drag('both'));
-  const keys = (end: 'from' | 'to') => (event: KeyboardEvent) => {
-    const by = { ArrowLeft: -STEP, ArrowDown: -STEP, ArrowRight: STEP, ArrowUp: STEP, PageDown: -60, PageUp: 60 }[event.key];
-    if (!by) return;
-    event.preventDefault();
-    onStart();
-    onPull(end, span[end] + by);
-  };
-  const slider = (end: 'from' | 'to', name: string) => ({ role: 'slider', tabIndex: 0, 'aria-label': name, 'aria-valuemin': 0, 'aria-valuemax': DAY * 2, 'aria-valuenow': span[end], 'aria-valuetext': say(span[end]), onKeyDown: keys(end) });
   return (
+    // For the finger. The two numbers below the week say the same to a keyboard and a screen reader.
     <div className="h-piece" data-own-drag={owner ? '' : undefined} data-late={span.to > DAY || undefined} data-dim={dim || undefined} style={style}>
       {owner ? (
         <>
           <span className="h-both" onPointerDown={both.onPointerDown} style={both.style} />
-          <span className="h-edge" data-end="from" {...slider('from', names[0])} onPointerDown={from.onPointerDown} style={from.style} />
-          <span className="h-edge" data-end="to" {...slider('to', names[1])} onPointerDown={to.onPointerDown} style={to.style} />
+          <span className="h-edge" data-end="from" aria-hidden="true" onPointerDown={from.onPointerDown} style={from.style} />
+          <span className="h-edge" data-end="to" aria-hidden="true" onPointerDown={to.onPointerDown} style={to.style} />
         </>
       ) : null}
     </div>

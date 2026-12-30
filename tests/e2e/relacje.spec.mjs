@@ -5,14 +5,13 @@ import { expect, test } from './harness.mjs';
 
 const picture = { ...PHOTO, mime: 'image/webp', width: 900, height: 1200, base64: readFileSync(new URL('../../src/view/assets/photos/burger-1.webp', import.meta.url)).toString('base64') };
 const show = async (h) => {
-  await h.hold(h.page.getByRole('button', { name: /^Opublikuj relację/ }).last(), 1400);
+  await h.tap(h.page.getByRole('button', { name: /^Opublikuj relację/ }).last());
   await h.wait(1300);
 };
 
 test('[B-RELACJE-01, B-RELACJE-02] relacja ze zdjęciem: przerwane wysyłanie czeka, potem wychodzi i daje się zdjąć', async () => {
   const h = await phone({ native: { 'photo.get': picture } });
   await tab(h, 'Oferty');
-  await part(h, 'story-new');
   await write(h, 'Jedno zdanie', 'Burgery prosto z rusztu');
   await faults(h, { 'media.upload': { code: 'offline', times: 1 } });
   await press(h, 'Galeria', 1500);
@@ -38,7 +37,6 @@ test('[B-RELACJE-01, B-RELACJE-02] relacja ze zdjęciem: przerwane wysyłanie cz
 test('[B-RELACJE-02] odmowa dostępu do aparatu prowadzi do ustawień', async () => {
   const h = await phone({ native: { 'photo.get': { status: 'denied' } } });
   await tab(h, 'Oferty');
-  await part(h, 'story-new');
   await press(h, 'Aparat');
   await press(h, 'Otwórz ustawienia');
   expect(h.calls('open').length + h.calls('settings').length).toBeGreaterThan(0);
@@ -48,7 +46,6 @@ test('[B-RELACJE-02] odmowa dostępu do aparatu prowadzi do ustawień', async ()
 test('[B-RELACJE-05] na BASE relacja mówi, co daje PRO, bez udawanego formularza', async () => {
   const h = await phone({ venue: 'v-ulep', name: 'Klemens' });
   await tab(h, 'Oferty');
-  await part(h, 'story-new');
   await expect(h.page.getByRole('heading', { name: 'Relacje są w PRO' })).toBeVisible();
   await expect(h.page.getByRole('button', { name: 'Aparat' })).toHaveCount(0);
   await h.close();
@@ -90,6 +87,6 @@ test('[B-LOKAL-06] zaczęte wydarzenie pyta raz przy wyjściu', async () => {
   await back(h);
   await expect(h.page.getByText('Zapisać zmiany?')).toBeVisible();
   await press(h, 'Porzuć', 1000);
-  await expect(h.page.getByText('Nowa oferta')).toBeVisible();
+  await expect(h.page.getByText('Nowy kupon')).toBeVisible();
   await h.close();
 });

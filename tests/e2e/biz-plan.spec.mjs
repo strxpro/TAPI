@@ -14,10 +14,10 @@ const fill = async (h, nip) => {
 const send = (h) => h.tap('role=button[name="Wyślij prośbę"]');
 
 test('[B-PLAN-01] trzy plany, prawdziwe ceny i liczba miejsc, żadnego „Kup” ani „Zapłać”', base, async (h) => {
-  await expect(h.page.getByRole('group', { name: 'PRO' })).toContainText('79 zł miesięcznie');
+  await expect(h.page.getByRole('group', { name: 'PRO' })).toContainText(/79\szł\s*miesięcznie/);
   await expect(h.page.getByRole('group', { name: 'PRO' })).toContainText(/79\szł przez 12 miesięcy, potem 99\szł\. Został[yao]/);
   await h.tap('role=button[name^="VIP"]');
-  await expect(h.page.getByRole('group', { name: 'VIP' })).toContainText('199 zł miesięcznie');
+  await expect(h.page.getByRole('group', { name: 'VIP' })).toContainText(/199\szł\s*miesięcznie/);
   await expect(h.page.getByRole('group', { name: 'VIP' })).toContainText('Reklama');
   await expect(screen(h)).not.toContainText(/\b(kup|zapłać|subskryb)/i);
 });
