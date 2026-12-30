@@ -7,5 +7,5 @@ import { copy } from './copy';
 export function CallButton({ phone, name }: { phone: string | null; name: string }) {
   const t = useT(copy);
   if (!phone) return <p className="k-text k-small">{t('noPhone')}</p>;
-  return <Button tone="yes" label={`${t('call')}: ${name}`} onPress={() => void open.phone(phone)}>{t('call')}</Button>;
+  return <Button look="ink" icon="phone" label={`${t('call')}: ${name}`} onPress={() => void open.phone(phone)}>{t('call')}</Button>;
 }

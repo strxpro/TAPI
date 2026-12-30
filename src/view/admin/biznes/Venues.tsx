@@ -2,20 +2,23 @@ import { useRef, type ReactNode } from 'react';
 import { data, usePages, useQuery } from '../../api';
 import type { AdminBusiness, AdminVenueRow, Id } from '../../api/contract';
 import { useFormat, useT } from '../../i18n/core';
-import { Block, Empty, Item, List, Pair, Screen, Wait, Word, type Tone } from '../../kit';
+import { Empty, feel, Icon, Item, List, Screen, Text, Wait, Word } from '../../kit';
+import { pressOf } from '../../kit/press';
 import { router, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { More, Trouble, useWords } from '../ludzie/shared';
 import { CallButton } from './CallBlock';
+import { Title } from '../parts';
 import { copy } from './copy';
+import './biznes.css';
 import type { VenueSet } from './index';
 
 const LOOK = {
-  paying: { title: 'listPaying', none: 'nonePaying', tone: 'yes' },
-  trial: { title: 'listTrial', none: 'noneTrial', tone: 'open' },
-  free: { title: 'listFree', none: 'noneFree', tone: 'block' },
-  quiet: { title: 'listQuiet', none: 'noneQuiet', tone: 'card' },
-} as const satisfies Record<VenueSet, { title: string; none: string; tone: Tone }>;
+  paying: { title: 'listPaying', none: 'nonePaying' },
+  trial: { title: 'listTrial', none: 'noneTrial' },
+  free: { title: 'listFree', none: 'noneFree' },
+  quiet: { title: 'listQuiet', none: 'noneQuiet' },
+} as const satisfies Record<VenueSet, { title: string; none: string }>;
 
 /** The venues behind one number of „Biznes”. */
 export default function Venues({ params: { which }, entryKey }: ScreenProps<'admin.business-venues'>) {
@@ -25,7 +28,7 @@ export default function Venues({ params: { which }, entryKey }: ScreenProps<'adm
   const look = LOOK[which];
   return (
     <Screen scroll scrollRef={box} onClose={() => router.back()}>
-      <div data-tone={look.tone} style={{ background: 'none', color: 'var(--ink)' }}><Word heading={1} height={104} style={{ margin: '0 12px 6px' }}>{t(look.title)}</Word></div>
+      <Title>{t(look.title)}</Title>
       {which === 'trial' ? <TrialRows /> : which === 'quiet' ? <QuietRows /> : which === 'free' ? <FreeRows /> : <PayingRows />}
     </Screen>
   );
@@ -33,14 +36,14 @@ export default function Venues({ params: { which }, entryKey }: ScreenProps<'adm
 
 function Nobody({ which }: { which: VenueSet }) {
   const t = useT(copy);
-  return <Empty height={330} title={t('none')} {...(which === 'paying' && { next: { name: t('seeTrials'), onPress: () => router.replace('admin.business-venues', { which: 'trial' as const }) } })}>{t(LOOK[which].none)}</Empty>;
+  return <Empty title={t('none')} {...(which === 'paying' && { next: { name: t('seeTrials'), onPress: () => router.replace('admin.business-venues', { which: 'trial' as const }) } })}>{t(LOOK[which].none)}</Empty>;
 }
 
 function Rows({ rows, end }: { rows: readonly AdminVenueRow[]; end(row: AdminVenueRow): string }) {
   const t = useT(copy);
   const f = useFormat();
   return (
-    <List tone="card">
+    <List>
       {rows.map((row) => (
         <Item key={row.id} morph={`venue-${row.id}`} sub={t('tapsMonth', { count: row.taps30 })} end={end(row)} onPress={(press) => router.push('admin.venue', { venueId: row.id }, press)} label={`${row.name}, ${end(row)}, ${f.number(row.taps30)}`}>{row.name}</Item>
       ))}
@@ -91,23 +94,23 @@ function TrialRows() {
   return (
     <FromBusiness>
       {({ trials }) => (trials.length ? trials.map((venue) => (
-        <Calling key={venue.id} venue={venue} alone={trials.length === 1} says={t('until', { date: f.date(venue.until, 'short') })} aside={t('tapsMonth', { count: venue.taps30 })} />
+        <Calling key={venue.id} venue={venue} says={t('until', { date: f.date(venue.until, 'short') })} aside={t('tapsMonth', { count: venue.taps30 })} />
       )) : <Nobody which="trial" />)}
     </FromBusiness>
   );
 }
 
-/** A venue that waits for a phone call: its name as big as the room allows, the reason, the button. */
-function Calling({ venue, says, aside, alone }: { venue: { id: Id; name: string; phone: string | null }; says: string; aside?: string; alone: boolean }) {
+/** A venue that waits for a phone call: its name, the reason, the button. */
+function Calling({ venue, says, aside }: { venue: { id: Id; name: string; phone: string | null }; says: string; aside?: string }) {
+  const morph = `venue-${venue.id}`;
   return (
-    <Block tone="card" grow={0} pad="10px 10px 10px">
-      <Block tone="block" height={alone ? Math.max(260, window.innerHeight - 430) : 128} radius={34} pad="16px 18px 12px" morph={`venue-${venue.id}`} label={`${venue.name}. ${says}`} onPress={(press) => router.push('admin.venue', { venueId: venue.id }, press)}>
-        <Word valign="middle" style={{ marginBottom: 8 }}>{venue.name}</Word>
-        <Pair kind="small"><span>{says}</span>{aside ? <span>{aside}</span> : null}</Pair>
-      </Block>
-      <div style={{ height: 10 }} />
+    <div className="bz-call" data-morph={morph}>
+      <button type="button" data-press="" aria-label={`${venue.name}. ${says}`} onPointerDown={() => feel('ugiecie')} onClick={(event) => router.push('admin.venue', { venueId: venue.id }, pressOf(event, event.currentTarget, morph))}>
+        <span><Word heading={2}>{venue.name}</Word><Text kind="small" as="span">{says}{aside ? <><br />{aside}</> : null}</Text></span>
+        <Icon name="next" size={18} weight={2} />
+      </button>
       <CallButton phone={venue.phone} name={venue.name} />
-    </Block>
+    </div>
   );
 }
 
@@ -117,7 +120,7 @@ function QuietRows() {
   return (
     <FromBusiness>
       {({ quietVenues }) => (quietVenues.length ? quietVenues.map((venue) => (
-        <Calling key={venue.id} venue={venue} alone={quietVenues.length === 1} says={venue.lastTapAt ? t('lastTap', { when: f.relative(venue.lastTapAt, { now: data.serverNow() }) }) : t('silentAlways')} />
+        <Calling key={venue.id} venue={venue} says={venue.lastTapAt ? t('lastTap', { when: f.relative(venue.lastTapAt, { now: data.serverNow() }) }) : t('silentAlways')} />
       )) : <Nobody which="quiet" />)}
     </FromBusiness>
   );

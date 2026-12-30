@@ -13,7 +13,7 @@ test('[A-BIZNES-01] wielka liczba, udziały i listy za nimi zgadzają się z dan
   for (const [name, count] of [['płaci', venues.paying], ['próbuje', venues.trial], ['za darmo', free]]) {
     await h.tap(button(h, `${name}: ${count}. Zobacz listę`));
     await where(h).toBe('admin.business-venues');
-    await expect(onScreen(h).locator('.k-item, .k-block .k-block:not(.k-button)')).toHaveCount(count);
+    await expect(onScreen(h).locator('.k-item, .bz-call')).toHaveCount(count);
     await h.emit('back', {});
     await where(h).toBe('admin.business');
     await h.wait(500);

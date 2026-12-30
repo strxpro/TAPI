@@ -2,6 +2,7 @@ import { defineCopy } from '../../i18n/core';
 
 export const copy = defineCopy({
   pl: {
+    title: 'Biznes', rest: 'Reszta panelu', todayWeek: 'dziś, w tydzień {week}', standsSent: 'wysłane', eventsText: 'Koncerty, targi, spacery', spotsText: 'Widoki i parki w planach dnia', flagsText: 'Włącz albo wyłącz część TAPI', logText: 'Kto co zrobił',
     monthly: 'co miesiąc', goalIs: 'cel {money}', ofGoal: '{percent} celu', goalLabel: 'Co miesiąc {money}, cel {goal}. Zmień cel', noGoal: 'Ustaw cel',
     paying: 'płaci', trial: 'próbuje', free: 'za darmo', shares: 'Lokale na mapie', shareLabel: '{name}: {count}. Zobacz listę',
     call: 'Zadzwoń', noPhone: 'Lokal nie podał numeru.', silent: { one: 'Cisza od {count} dnia', few: 'Cisza od {count} dni', many: 'Cisza od {count} dni' }, silentAlways: 'Jeszcze bez stuknięcia',
@@ -9,7 +10,7 @@ export const copy = defineCopy({
     ends: 'Kończy się', trialEnds: 'Próba PRO', planEnds: 'Plan {plan}', invoice: 'do {date}', allEnds: 'Wszystkie próby',
     months: 'Miesiące', joined: 'Przybyło: {count}', left: 'Ubyło: {count}', monthLabel: '{month}: {money}',
     stands: 'Stojaki', standsOut: { one: '{count} zamówienie wysłane', few: '{count} zamówienia wysłane', many: '{count} zamówień wysłanych' }, standsWait: 'czeka: {count}',
-    guests: 'Goście', active: 'aktywni w 30 dni', guestsLabel: 'Aktywni goście: {count}. Zobacz ludzi', twoPlaces: 'W dwóch miejscach i więcej', taps: 'Stuknięcia', today: 'Dziś {count}, w tydzień {week}', coupons: 'Kupony', couponsText: 'Wykorzystane {used} z {claimed} w 30 dni', places: 'Miejsca w cenie na start',
+    guests: 'Goście', active: 'aktywni w 30 dni', guestsLabel: 'Aktywni goście: {count}. Zobacz ludzi', twoPlaces: 'W dwóch miejscach i więcej', taps: 'Stuknięcia', coupons: 'Kupony', couponsText: 'z {claimed} w 30 dni', places: 'Miejsca w cenie na start',
     log: 'Dziennik', flags: 'Funkcje', events: 'Wydarzenia', spots: 'Miejsca',
     // goal
     goal: 'Cel', goalMoney: 'Przychód na miesiąc', goalVenues: 'Płacące lokale', nowIs: 'Teraz {money}', setGoal: 'Ustaw cel', goalSet: 'Cel ustawiony', perVenue: 'To średnio {money} od lokalu.', venuesCount: { one: '{count} lokal', few: '{count} lokale', many: '{count} lokali' }, sameGoal: 'To jest obecny cel',
@@ -19,6 +20,7 @@ export const copy = defineCopy({
     seeTrials: 'Zobacz próby', until: 'do {date}', lastTap: 'Ostatnie stuknięcie: {when}', tapsMonth: { one: '{count} stuknięcie w 30 dni', few: '{count} stuknięcia w 30 dni', many: '{count} stuknięć w 30 dni' },
   },
   en: {
+    title: 'Business', rest: 'More', todayWeek: 'today, {week} this week', standsSent: 'sent', eventsText: 'Concerts, markets, walks', spotsText: 'Views and parks in day plans', flagsText: 'Turn parts of TAPI on or off', logText: 'Who did what',
     monthly: 'every month', goalIs: 'goal {money}', ofGoal: '{percent} of the goal', goalLabel: '{money} every month, goal {goal}. Change the goal', noGoal: 'Set a goal',
     paying: 'paying', trial: 'on trial', free: 'free', shares: 'Venues on the map', shareLabel: '{name}: {count}. See the list',
     call: 'Call', noPhone: 'The venue gave no number.', silent: { one: 'Quiet for {count} day', other: 'Quiet for {count} days' }, silentAlways: 'No tap yet',
@@ -26,7 +28,7 @@ export const copy = defineCopy({
     ends: 'Ending soon', trialEnds: 'PRO trial', planEnds: '{plan} plan', invoice: 'until {date}', allEnds: 'All trials',
     months: 'Months', joined: 'Joined: {count}', left: 'Left: {count}', monthLabel: '{month}: {money}',
     stands: 'Stands', standsOut: { one: '{count} order shipped', other: '{count} orders shipped' }, standsWait: 'waiting: {count}',
-    guests: 'Guests', active: 'active in 30 days', guestsLabel: 'Active guests: {count}. See people', twoPlaces: 'In two places or more', taps: 'Taps', today: 'Today {count}, this week {week}', coupons: 'Coupons', couponsText: '{used} of {claimed} used in 30 days', places: 'Places at the starting price',
+    guests: 'Guests', active: 'active in 30 days', guestsLabel: 'Active guests: {count}. See people', twoPlaces: 'In two places or more', taps: 'Taps', coupons: 'Coupons', couponsText: 'of {claimed} in 30 days', places: 'Places at the starting price',
     log: 'Log', flags: 'Features', events: 'Events', spots: 'Places',
     goal: 'Goal', goalMoney: 'Revenue a month', goalVenues: 'Paying venues', nowIs: 'Now {money}', setGoal: 'Set the goal', goalSet: 'Goal set', perVenue: 'That is {money} per venue on average.', venuesCount: { one: '{count} venue', other: '{count} venues' }, sameGoal: 'This is the goal now',
     listPaying: 'Paying', listTrial: 'On trial', listFree: 'Free', listQuiet: 'Quiet',
@@ -34,6 +36,7 @@ export const copy = defineCopy({
     seeTrials: 'See trials', until: 'until {date}', lastTap: 'Last tap: {when}', tapsMonth: { one: '{count} tap in 30 days', other: '{count} taps in 30 days' },
   },
   it: {
+    title: 'Attività', rest: 'Il resto', todayWeek: 'oggi, {week} in settimana', standsSent: 'spediti', eventsText: 'Concerti, mercati, passeggiate', spotsText: 'Viste e parchi nei piani del giorno', flagsText: 'Attiva o disattiva parti di TAPI', logText: 'Chi ha fatto cosa',
     monthly: 'al mese', goalIs: 'obiettivo {money}', ofGoal: 'obiettivo: {percent}', goalLabel: '{money} ogni mese, obiettivo {goal}. Cambia obiettivo', noGoal: 'Fissa un obiettivo',
     paying: 'pagano', trial: 'in prova', free: 'gratis', shares: 'Locali sulla mappa', shareLabel: '{name}: {count}. Vedi la lista',
     call: 'Chiama', noPhone: 'Il locale non ha dato un numero.', silent: { one: 'Silenzio da {count} giorno', other: 'Silenzio da {count} giorni' }, silentAlways: 'Ancora nessun tocco',
@@ -41,7 +44,7 @@ export const copy = defineCopy({
     ends: 'In scadenza', trialEnds: 'Prova PRO', planEnds: 'Piano {plan}', invoice: 'fino al {date}', allEnds: 'Tutte le prove',
     months: 'Mesi', joined: 'Arrivati: {count}', left: 'Usciti: {count}', monthLabel: '{month}: {money}',
     stands: 'Espositori', standsOut: { one: '{count} ordine spedito', other: '{count} ordini spediti' }, standsWait: 'in attesa: {count}',
-    guests: 'Ospiti', active: 'attivi in 30 giorni', guestsLabel: 'Ospiti attivi: {count}. Vedi le persone', twoPlaces: 'In due posti o più', taps: 'Tocchi', today: 'Oggi {count}, in settimana {week}', coupons: 'Coupon', couponsText: 'Usati {used} su {claimed} in 30 giorni', places: 'Posti al prezzo di lancio',
+    guests: 'Ospiti', active: 'attivi in 30 giorni', guestsLabel: 'Ospiti attivi: {count}. Vedi le persone', twoPlaces: 'In due posti o più', taps: 'Tocchi', coupons: 'Coupon', couponsText: 'su {claimed} in 30 giorni', places: 'Posti al prezzo di lancio',
     log: 'Registro', flags: 'Funzioni', events: 'Eventi', spots: 'Luoghi',
     goal: 'Obiettivo', goalMoney: 'Entrate al mese', goalVenues: 'Locali paganti', nowIs: 'Ora {money}', setGoal: 'Fissa', goalSet: 'Obiettivo fissato', perVenue: 'In media {money} a locale.', venuesCount: { one: '{count} locale', other: '{count} locali' }, sameGoal: 'È già questo l’obiettivo',
     listPaying: 'Pagano', listTrial: 'In prova', listFree: 'Gratis', listQuiet: 'Silenzio',
