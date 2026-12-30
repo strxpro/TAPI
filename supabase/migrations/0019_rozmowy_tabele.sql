@@ -173,6 +173,10 @@ begin
    where r.id = new.room_id returning r.change_no into new.change_no;
   -- rozmowa właśnie znika razem z wiadomościami
   new.change_no := coalesce(new.change_no, 0);
+  if tg_op = 'INSERT' and new.at = now() then
+    -- now() to początek zapisu, a zapisy czekają tu na siebie: bez tego późniejsza wiadomość miałaby wcześniejszą godzinę
+    new.at := clock_timestamp();
+  end if;
   return new;
 end $$;
 create trigger room_messages_number before insert or update on public.room_messages
