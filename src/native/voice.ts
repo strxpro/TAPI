@@ -65,6 +65,7 @@ async function openMicrophone(interrupt: () => void): Promise<Microphone | Permi
     started.record();
     if (!started.getStatus().isRecording) throw new Error('the recorder did not start');
   } catch (error) {
+    if (started?.uri) remove(new File(started.uri));
     started?.release();
     await giveBack();
     throw error;

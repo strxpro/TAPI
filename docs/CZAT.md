@@ -16,7 +16,7 @@ import { useMedia, useProblem, useTalk, useTalkDraft, type TalkEvent, type TalkI
 
 export function Conversation({ talkId, active }: { talkId: string; active: boolean }) {
   const onEvent = (event: TalkEvent) => {
-    if (event.type === 'came') feel('klocek');
+    if (event.type === 'came') feel('przyszlo');
     if (event.type === 'effect') play(event.effect);
   };
   const talk = useTalk(talkId, { active, onEvent });
@@ -107,7 +107,7 @@ Nieznany rodzaj wiadomości: neutralna linia, nigdy błąd. Serwer może być no
 |---|---|---|
 | tekst | pole | `{ type: 'text', text }` |
 | zdjęcie | `getPhoto` z mostu | `{ type: 'photo', file, width, height, text }` |
-| głosówka | nagrywanie z mostu | `{ type: 'voice', file, seconds, wave }` |
+| głosówka | `useRecorder`, niżej | `{ type: 'voice', file, seconds, wave }` |
 | lokal | lista lokali | `{ type: 'venue', venue }` |
 | plan | `plans.mine` | `{ type: 'plan', plan }` |
 | ankieta „Dokąd?” | lokale lub tekst | `{ type: 'poll', topic: 'where', many, options: [{ venue }, { text }] }` |
@@ -119,6 +119,15 @@ Nieznany rodzaj wiadomości: neutralna linia, nigdy błąd. Serwer może być no
 | losowanie | miejsca albo ludzie z rozmowy | `{ type: 'draw', venues }` albo `{ type: 'draw', people }` |
 
 Podajesz całe obiekty (lokal, osobę, plan), nie same numery: dymek musi się narysować, zanim serwer się odezwie.
+
+**Głosówka.** Wszystko w `src/view/feel/voice.ts`, działający przykład w `tests/e2e/bridge/voice.tsx`.
+
+- Rysuj mikrofon tylko, gdy `boot.can.voice`. Pierwsze `start()` pokazuje pytanie systemu, więc wcześniej powiedz, po co mikrofon.
+- `useRecorder({ onMoment, onEnd })` daje `state`, `start()`, `stop()`, `cancel()`. „Nagrywam” pokaż dopiero przy `state === 'recording'`.
+- `onMoment({ level, seconds })` przychodzi 12 razy na sekundę: pisz do `ref`, nie do stanu. Po minucie nagranie kończy się samo.
+- `onEnd(end)`: przy `recorded` wołaj `talk.send({ type: 'voice', ...end })`. Gdy `end.ending === 'interrupted'` (telefon, blokada ekranu), najpierw zapytaj. W pozostałych przypadkach `voiceWords(end)` oddaje gotowe zdanie albo `null`.
+- Wibrację startu zagraj przed `start()`: iPhone nie wibruje, gdy nagrywa.
+- `usePlayer(item.key)`: `toggle(adres)`, `seek(sekundy)`, `nextRate()` (1, 1,5, 2, zapamiętane), `state`, `at`. Długość bierz z `voice.seconds`. Adres: `item.file` albo `useMedia(voice.ref).url`. `player.stop()` przy wyjściu z rozmowy, `player.onEnd(key)` mówi, kiedy puścić następną.
 
 **Wynik losowania.** Do odpowiedzi serwera `draw.winner` to `null`: niech się kręci, ale nie wolno pokazać wyniku. Zatrzymaj na `winner`, gdy przyjdzie zdarzenie `draw`.
 
@@ -150,15 +159,17 @@ Reakcje, głosy i edycje nie czekają: bez zasięgu odmawiają od razu.
 
 | Zdarzenie | Kiedy | Propozycja wibracji |
 |---|---|---|
-| `came` | ktoś napisał | `klocek` |
-| `sent` | moja doszła | `dotyk` |
+| `came` | ktoś napisał | `przyszlo` |
+| `sent` | moja doszła | `poszlo`, a przy naklejce `naklejka` |
 | `failed` | nie wyszła | `odmowa` |
-| `effect` | zagraj efekt. Mój od razu przy wysłaniu, cudzy, gdy przyjdzie | `bum` przy `loud`, `mgla` przy `whisper`, `rozped` przy reszcie |
-| `reaction` | ktoś zareagował | `przeskok` |
-| `draw` | jest wynik: kręć i zatrzymaj na `winner` | `narasta`, na końcu `zatrzask` |
+| `effect` | zagraj efekt. Mój od razu przy wysłaniu, cudzy, gdy przyjdzie | `glosno` przy `loud`, `mgla` przy `whisper`, `konfetti` przy konfetti, `rozped` przy reszcie |
+| `reaction` | ktoś zareagował | `reakcja` |
+| `draw` | jest wynik: kręć i zatrzymaj na `winner` | `losowanie`: tyka coraz wolniej, wynik pokaż po `DRAW_MS` (`src/view/feel/patterns.ts`) |
 | `pollClosed` | ankieta zamknięta | `stempel` |
 | `arrived` | ktoś jest na miejscu | `zgoda` |
 | `gone` | nie ma mnie już w tej rozmowie: zamknij ekran i powiedz | `cofnij` |
+
+Otwierając rozmowę, zawołaj `notify.clear(talkId)` z mostu: zdejmie z ekranu blokady tylko jej powiadomienia. Jedna chwila = jedna wibracja: gdy przychodzi wiadomość z efektem, zagraj efekt, bez `przyszlo`.
 
 Po otwarciu nie ma serii wibracji za wszystko, co przyszło wcześniej: silnik oddaje tylko najnowszy efekt i najnowsze losowanie z nieprzeczytanych. To, co robi palec (przytrzymanie, wybór reakcji, przeciągnięcie do odpowiedzi, start nagrywania), ekran czuje sam, w chwili dotyku.
 

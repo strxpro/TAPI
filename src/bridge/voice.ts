@@ -155,7 +155,7 @@ export class Booth {
   #take: Take | null = null;
   #starting = false;
   /** Ended before the microphone was ready: a short tap, or a view that has just died. */
-  #left = false;
+  #early: 'stop' | 'cancel' | null = null;
 
   /** `open` gives a microphone that is already recording, or the permission that refused it. */
   constructor(private readonly open: (interrupt: () => void) => Promise<Microphone | Permission>) {}
@@ -163,7 +163,6 @@ export class Booth {
   async start(tell: Tell): Promise<VoiceStart> {
     if (this.#starting) throw new BridgeError('failed', 'the microphone is already starting');
     this.#starting = true;
-    this.#left = false;
     try {
       // The one before gives the microphone back first.
       this.#take?.cancel();
@@ -173,10 +172,11 @@ export class Booth {
       if (typeof mic === 'string') return { status: 'denied', permission: mic };
       const take = new Take(mic, tell);
       this.#take = take;
-      if (this.#left) take.cancel();
+      if (this.#early) take[this.#early]();
       return { status: 'recording' };
     } finally {
       this.#starting = false;
+      this.#early = null;
     }
   }
 
@@ -191,11 +191,11 @@ export class Booth {
   }
 
   stop(): void {
-    this.#left = true;
+    if (this.#starting) this.#early ??= 'stop';
     this.#take?.stop();
   }
   cancel(): void {
-    this.#left = true;
+    if (this.#starting) this.#early = 'cancel';
     this.#take?.cancel();
   }
   /** The system question itself sends an Android app to the background, so this does not count while starting. */

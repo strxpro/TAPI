@@ -160,14 +160,14 @@ function studio(answer: Permission | 'mic' = 'mic') {
     if (answer !== 'mic') return answer;
     const name = ++count;
     const mic: Microphone = {
-      read: () => ({ running: true, ms: 5000, db: -20 }),
+      read: () => ({ running: true, ms: wait ? 40 : 5000, db: -20 }),
       finish: () => (log.push(`finish ${name}`), Promise.resolve({ base64: '', mime: 'audio/webm' as const })),
       discard: () => (log.push(`discard ${name}`), Promise.resolve()),
     };
     log.push(`open ${name}`);
     return mic;
   });
-  return { booth, log, hold: () => (wait = true), let: () => let_(), interrupt: () => interrupt() };
+  return { booth, log, hold: () => (wait = true), speak: () => (wait = false), let: () => let_(), interrupt: () => interrupt() };
 }
 const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -188,7 +188,7 @@ test('a second recording waits until the first one has given the microphone back
   assert.equal((await s.booth.result()).status, 'recorded');
 });
 
-test('a finger lifted before the microphone was ready records nothing', async () => {
+test('a finger lifted before the microphone was ready: too short, and it says so', async () => {
   const s = studio();
   s.hold();
   const started = s.booth.start(() => {});
@@ -197,8 +197,20 @@ test('a finger lifted before the microphone was ready records nothing', async ()
   s.booth.stop();
   s.let();
   assert.deepEqual(await started, { status: 'recording' });
-  assert.deepEqual(await s.booth.result(), { status: 'cancelled' });
+  assert.deepEqual(await s.booth.result(), { status: 'short' });
   assert.deepEqual(s.log, ['open 1', 'discard 1']);
+});
+
+test('thrown away before the microphone was ready', async () => {
+  const s = studio();
+  s.hold();
+  const started = s.booth.start(() => {});
+  await settled();
+  s.booth.stop();
+  s.booth.cancel();
+  s.let();
+  await started;
+  assert.deepEqual(await s.booth.result(), { status: 'cancelled' });
 });
 
 test('the system question puts the app aside, and the recording starts all the same', async () => {
@@ -209,6 +221,7 @@ test('the system question puts the app aside, and the recording starts all the s
   s.booth.interrupt();
   s.let();
   await started;
+  s.speak();
   s.interrupt();
   const result = await s.booth.result();
   assert.ok(result.status === 'recorded' && result.ending === 'interrupted');
