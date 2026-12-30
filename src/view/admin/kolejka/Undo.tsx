@@ -2,14 +2,14 @@ import { useEffect, useRef } from 'react';
 import { data } from '../../api';
 import type { Iso } from '../../api/contract';
 import { useT } from '../../i18n/core';
-import { feel, Word, type Side } from '../../kit';
+import { feel, Icon } from '../../kit';
 import { copy } from './copy';
 
 /** The server's last second is not promised to anybody: a tap needs a moment to get there. */
 const SPARE_MS = 500;
 
-/** What was done and the way back. The colour runs out together with the time. */
-export function Undo({ until, text, tone, busy, onUndo, onEnd }: { until: Iso; text: string; tone: Side; busy: boolean; onUndo(): void; onEnd(): void }) {
+/** What was done and the way back. The light runs out together with the time. */
+export function Undo({ until, text, busy, onUndo, onEnd }: { until: Iso; text: string; busy: boolean; onUndo(): void; onEnd(): void }) {
   const t = useT(copy);
   const bar = useRef<HTMLDivElement>(null);
   const end = useRef(onEnd);
@@ -25,7 +25,7 @@ export function Undo({ until, text, tone, busy, onUndo, onEnd }: { until: Iso; t
     };
   }, [until, busy]);
   return (
-    <div className="aq-undo" data-tone={tone}>
+    <div className="aq-undo">
       <div ref={bar} className="aq-undo-left" />
       <button
         type="button"
@@ -36,8 +36,9 @@ export function Undo({ until, text, tone, busy, onUndo, onEnd }: { until: Iso; t
           onUndo();
         }}
       >
-        <span className="aq-undo-word"><Word valign="middle" lines={1} max={130}>{t('undo')}</Word></span>
-        <span className="k-text k-small" role="status">{text}</span>
+        <Icon name="check" size={18} weight={2.4} />
+        <span role="status">{text}</span>
+        <b><Icon name="undo" size={16} weight={2.2} />{t('undo')}</b>
       </button>
     </div>
   );

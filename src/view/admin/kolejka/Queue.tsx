@@ -1,18 +1,19 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { data, isApiError, useMutation, useProblem, useQuery } from '../../api';
 import type { DecisionReason, Id, Iso, QueueItem } from '../../api/contract';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { errorWords } from '../../i18n/glossary';
-import { Count, Block, Decide, feel, Line, Offline, Problem, say, Screen, Stack, Text, Wait, Word, type BlockHandle, type DecideHandle, type Side, type Tone } from '../../kit';
-import { router, sheets, useBlock } from '../../shell/app';
+import { Decide, feel, Icon, Item, Line, List, Offline, PageHead, Problem, say, Screen, SectionHead, Stat, Wait, type DecideHandle, type Side, type Tone } from '../../kit';
+import { router, sheets, useBlock, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
+import { Lead } from '../parts';
 import { Card } from './Card';
 import { copy } from './copy';
 import { asksWhy, reasonsFor } from './reasons';
 import { similarTo } from './similar';
 import { Undo } from './Undo';
 import { Why, type Said } from './Why';
-import { TONES, wordsOf } from './words';
+import { ICONS, nameOf, wordsOf } from './words';
 import './queue.css';
 
 interface Done {
@@ -29,6 +30,8 @@ interface Asking {
   end(decided: boolean): void;
 }
 const NONE: readonly QueueItem[] = [];
+/** This many edges of cards show under the one on top. */
+const EDGES: readonly Tone[] = ['card', 'card'];
 
 export default function Queue({ active, entryKey }: ScreenProps<'admin.queue'>) {
   const t = useT(copy);
@@ -47,7 +50,9 @@ export default function Queue({ active, entryKey }: ScreenProps<'admin.queue'>) 
   const [pinned, setPinned] = useState<QueueItem | null>(null);
   const [last, setLast] = useState<Done | null>(null);
   const [asking, setAsking] = useState<Asking | null>(null);
-  const [pile, setPile] = useState<readonly Tone[]>([]);
+  const [worked, setWorked] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useScroll(entryKey, box);
   const problem = useProblem(queue.error);
   // Back in the middle of a decision takes back the decision, not the screen.
   const unask = useCallback(() => {
@@ -76,7 +81,7 @@ export default function Queue({ active, entryKey }: ScreenProps<'admin.queue'>) 
     if (done.ok) {
       const words = wordsOf(one, t);
       setLast({ ...done.value, item: one, side, text: side === 'yes' ? words.didYes : words.didNo });
-      setPile((tones) => [...tones, TONES[one.kind]]);
+      setWorked(true);
       leave(one);
       return true;
     }
@@ -121,67 +126,75 @@ export default function Queue({ active, entryKey }: ScreenProps<'admin.queue'>) 
     asking?.end(false);
     setLast(null);
     card.current?.back(side);
-    setPile((tones) => tones.slice(0, -1));
     setGone((ids) => ids.filter((id) => id !== one.id));
     setPinned(one);
   };
 
-  if (queue.status === 'loading') return <Screen><Wait blocks={[0.18, 3, 0.1, 0.1]} /></Screen>;
-  if (queue.status === 'error' || !queue.data) {
-    return <Screen>{queue.error?.code === 'offline' ? <Offline onAgain={queue.refetch} /> : <Problem {...(problem && { title: problem.title })} onAgain={queue.refetch}>{problem?.body}</Problem>}</Screen>;
-  }
   const now = data.serverNow();
-  const late = item?.dueAt != null && Date.parse(item.dueAt) < now;
-  const when = item && (item.dueAt ? (late ? `${t('late')}: ${f.moment(item.dueAt, { now })}` : t('due', { when: f.moment(item.dueAt, { now }) })) : t('since', { when: f.relative(item.at, { now }) }));
+  const today = f.date(new Date(now).toISOString(), 'weekday');
+  if (queue.status === 'loading') return <Screen><PageHead eyebrow={today} title={t('title')} /><Wait blocks={[2, 2, 0.6]} /></Screen>;
+  if (queue.status === 'error' || !queue.data) {
+    return <Screen><PageHead eyebrow={today} title={t('title')} />{queue.error?.code === 'offline' ? <Offline onAgain={queue.refetch} /> : <Problem {...(problem && { title: problem.title })} onAgain={queue.refetch}>{problem?.body}</Problem>}</Screen>;
+  }
+  const deadline = ({ dueAt, at }: QueueItem) =>
+    dueAt === null ? t('since', { when: f.relative(at, { now }) }) : Date.parse(dueAt) < now ? `${t('late')}: ${f.moment(dueAt, { now })}` : t('due', { when: f.moment(dueAt, { now }) });
   const words = item && wordsOf(item, t);
-  const waiting = items.slice(1, 4).map(({ kind }) => TONES[kind]);
+  const rest = items.slice(1);
   const said = async (what: Said) => {
     if (asking && (await post(asking.item, asking.side, what))) asking.end(true);
   };
+  /** Takes one out of the row, whatever its deadline. */
+  const first = (one: QueueItem) => {
+    setLater((ids) => ids.filter((id) => id !== one.id));
+    setPinned(one);
+    box.current?.scrollTo({ top: 0, behavior: 'smooth' });
+  };
   return (
-    <Screen>
-      <div className="aq">
-        {item ? <div className="aq-head k-text k-small"><span {...(late && { 'data-tone': 'open', 'data-late': '' })}>{when}</span><span>{t('matters', { count: total })}</span></div> : null}
-        <div className="aq-room" data-asking={asking ? '' : undefined} data-undo={last ? '' : undefined} style={{ '--strips': `${waiting.length * 21}px` } as CSSProperties}>
-          {item && words ? <>
-            <Decide ref={card} id={item.id} yes={words.yes} no={words.no} tone={TONES[item.kind]} waiting={waiting} onDecide={onDecide(item)} disabled={asking !== null}>
-              <Card item={item} ask={words.ask} similar={similar} onMore={() => void more(item)} />
-            </Decide>
-            {asking ? (
-              <div className="aq-why">
-                <Why
-                  key={`${asking.item.id}-${asking.side}`}
-                  tone={asking.side}
-                  title={asking.side === 'yes' ? words.yes : words.no}
-                  send={t('send')}
-                  reasons={reasonsFor(asking.item, asking.side === 'yes', similar.length > 0)}
-                  busy={decide.busy}
-                  onPick={(what) => void said(what)}
-                  onBack={() => asking.end(false)}
-                />
-              </div>
-            ) : null}
-          </> : <Clean pile={pile} active={active} />}
-          {last ? <Undo key={last.decisionId} until={last.undoUntil} text={last.text} tone={last.side} busy={undo.busy} onUndo={() => void takeBack()} onEnd={() => setLast(null)} /> : null}
+    <Screen scroll scrollRef={box}>
+      <PageHead eyebrow={today} title={item ? t('matters', { count: total }) : t('empty')} {...(item ? {} : { sub: t('emptyText') })} />
+      {item && words ? (
+        <div className="aq-room" data-asking={asking ? '' : undefined}>
+          <Decide ref={card} id={item.id} yes={words.yes} no={words.no} waiting={EDGES.slice(0, rest.length)} onDecide={onDecide(item)} disabled={asking !== null}>
+            <Card item={item} ask={words.ask} when={deadline(item)} similar={similar} onMore={() => void more(item)} />
+          </Decide>
+          {asking ? (
+            <div className="aq-why">
+              <Why
+                key={`${asking.item.id}-${asking.side}`}
+                title={asking.side === 'yes' ? words.yes : words.no}
+                about={nameOf(asking.item, t, f.money)}
+                send={t('send')}
+                reasons={reasonsFor(asking.item, asking.side === 'yes', similar.length > 0)}
+                busy={decide.busy}
+                onPick={(what) => void said(what)}
+                onBack={() => asking.end(false)}
+              />
+            </div>
+          ) : null}
         </div>
-      </div>
+      ) : <Clean worked={worked} active={active} />}
+      {rest.length && !asking ? (
+        <>
+          <SectionHead>{t('next')}</SectionHead>
+          <List label={t('next')}>
+            {rest.map((one) => <Item key={one.id} icon={ICONS[one.kind]} arrow={false} sub={`${t(`kind_${one.kind}`)} · ${deadline(one)}`} onPress={() => first(one)}>{nameOf(one, t, f.money)}</Item>)}
+          </List>
+        </>
+      ) : null}
+      <div className="aq-slot" />
+      {last ? <Undo key={last.decisionId} until={last.undoUntil} text={last.text} busy={undo.busy} onUndo={() => void takeBack()} onEnd={() => setLast(null)} /> : null}
     </Screen>
   );
 }
 
-/** Nothing waits. Everything decided since the start lies there as a pile, one strip each. */
-function Clean({ pile, active }: { pile: readonly Tone[]; active: boolean }) {
+/** Nothing waits. */
+function Clean({ worked, active }: { worked: boolean; active: boolean }) {
   const t = useT(copy);
   const f = useFormat();
   const log = useQuery('admin.audit.list', { limit: 50 });
-  const block = useRef<BlockHandle>(null);
-  const worked = pile.length > 0;
   useEffect(() => {
     if (!worked || !active) return;
-    const timer = setTimeout(() => {
-      feel('punkty');
-      block.current?.hit(260, 90, 160, 90);
-    }, 420);
+    const timer = setTimeout(() => feel('punkty'), 420);
     return () => clearTimeout(timer);
   }, [worked, active]);
   const now = data.serverNow();
@@ -190,22 +203,9 @@ function Clean({ pile, active }: { pile: readonly Tone[]; active: boolean }) {
   const last = decisions[0];
   return (
     <>
-    <Stack>
-      <Block ref={block} tone="yes" grow={2.6} pad="24px 26px"><Word valign="middle" align="middle" heading={1}>{t('empty')}</Word></Block>
-      {last ? (
-        <Line>
-          <Block tone="number" grow={1.2} label={`${today} ${t('today', { count: today })}`} pad="18px 22px">
-            <Count value={today} from={0} valign="middle" style={{ marginBottom: 8 }} />
-            <Text kind="small">{t('today', { count: today })}</Text>
-          </Block>
-          <Block tone="block" pad="18px 20px" onPress={() => router.push('admin.audit', {})}>
-            <Word valign="middle" style={{ marginBottom: 8 }}>{t('log')}</Word>
-            <Text kind="small">{t('last', { when: f.moment(last.at, { now }) })}</Text>
-          </Block>
-        </Line>
-      ) : null}
-    </Stack>
-      {pile.length ? <div className="aq-pile" aria-hidden="true">{pile.slice(-6).map((tone, i) => <i key={i} data-tone={tone} style={{ animationDelay: `${i * 70}ms` }} />)}</div> : <div className="aq-pile" />}
+      <div className="aq-clean"><Icon name="check" size={48} weight={1.6} /></div>
+      {today ? <Line><Stat name={t('todayName')} value={today} {...(last && { note: t('last', { when: f.time(last.at) }) })} /></Line> : null}
+      <Lead look="paper" icon="doc" title={t('log')} sub={t('logText')} onPress={() => router.push('admin.audit', {})} />
     </>
   );
 }

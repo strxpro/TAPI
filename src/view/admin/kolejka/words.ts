@@ -1,7 +1,7 @@
 /** What stands on the card of every kind of matter: the question, the two answers, what has happened. */
 import type { QueueItem } from '../../api/contract';
 import type { T } from '../../i18n/core';
-import type { Tone } from '../../kit';
+import type { IconName } from '../../kit';
 import type { copy } from './copy';
 
 export interface MatterWords {
@@ -14,10 +14,27 @@ export interface MatterWords {
 }
 type Say = T<(typeof copy)['pl']>;
 
-/** One colour per kind: the strip in the pile is the edge of the card that will come. */
-export const TONES: Record<QueueItem['kind'], Tone> = {
-  venue: 'card', venue_claim: 'sky', venue_change: 'teal', report: 'lemon', stand_order: 'amber', billing: 'lime', account_deletion: 'pink',
+export const ICONS: Record<QueueItem['kind'], IconName> = {
+  venue: 'shop', venue_claim: 'user', venue_change: 'edit', report: 'flag', stand_order: 'stand', billing: 'money', account_deletion: 'trash',
 };
+
+/** Whom or what it is about, for a row of the list. */
+export function nameOf(item: QueueItem, t: Say, money: (grosze: number) => string): string {
+  switch (item.kind) {
+    case 'venue':
+    case 'venue_claim':
+    case 'venue_change':
+      return item.venue.name;
+    case 'report':
+      return item.report.venue?.name ?? wordsOf(item, t).ask.replace('\n', ' ');
+    case 'stand_order':
+      return item.order.venue.name;
+    case 'billing':
+      return `${item.venue.name}, ${money(item.request.priceGrosze)}`;
+    case 'account_deletion':
+      return item.person.name;
+  }
+}
 
 export function wordsOf(item: QueueItem, t: Say): MatterWords {
   const both = { yes: t('yes'), no: t('no') };

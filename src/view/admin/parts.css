@@ -1,0 +1,47 @@
+/* Measures from the owner's business screens. */
+.ap-lead { position: relative; flex: none; display: flex; align-items: center; gap: 13px; width: 100%; min-height: 72px; padding: 14px 16px; border-radius: var(--r-card); text-align: start; background: var(--acc); color: var(--onacc); box-shadow: var(--lift-button); transition: transform 320ms var(--ease-spring); }
+.ap-lead[data-look=paper] { background: var(--surf); color: var(--ink); box-shadow: inset 0 0 0 1px var(--hair), var(--lift); }
+.ap-lead:active { transform: scale(.975); transition-duration: 90ms; }
+.ap-lead-icon { flex: none; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: color-mix(in srgb, var(--onacc) 16%, transparent); }
+.ap-lead[data-look=paper] .ap-lead-icon { background: var(--soft); color: var(--acct); }
+.ap-lead-main { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.ap-lead-main b { font-size: 1rem; font-weight: 600; line-height: 1.25; letter-spacing: -.01em; overflow-wrap: break-word; }
+.ap-lead-main small { font-size: var(--t-small); line-height: 1.35; opacity: .86; }
+.ap-lead[data-look=paper] small, .ap-lead[data-look=paper] > .k-icon { color: var(--sub); opacity: 1; }
+
+.ap-group { display: flex; flex-direction: column; gap: 8px; flex: none; min-width: 0; padding-top: 12px; }
+.ap-group-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ap-group-head > .k-textbutton { margin-block: -14px; }
+
+.ap-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex: none; }
+.ap-tiles[data-columns='3'] { grid-template-columns: repeat(3, 1fr); }
+.ap-tiles > button { display: flex; align-items: center; gap: 9px; min-width: 0; min-height: 52px; padding: 9px 14px; border-radius: 16px; text-align: start; font-size: .875rem; font-weight: 600; line-height: 1.25; color: var(--ink); background: var(--surf); box-shadow: inset 0 0 0 1px var(--hair); transition: transform 320ms var(--ease-spring); }
+.ap-tiles[data-columns='3'] > button { justify-content: center; text-align: center; padding-inline: 8px; }
+.ap-tiles > button > span { min-width: 0; overflow-wrap: break-word; }
+.ap-tiles small { display: block; margin-top: 1px; font-size: .75rem; font-weight: 500; color: var(--sub); }
+.ap-tiles > button[aria-checked=true] { color: var(--acct); background: linear-gradient(var(--soft), var(--soft)), var(--surf); box-shadow: inset 0 0 0 1.5px var(--acct); }
+.ap-tiles > button:active { transform: scale(.97); transition-duration: 90ms; }
+.ap-tiles > button:focus-visible, .ap-lead:focus-visible { outline: 2px solid var(--acct); outline-offset: 2px; }
+
+.ap-seen { flex: none; padding: 14px 16px 16px; border-radius: var(--r-card); background: #16181c; color: #f4f2ed; box-shadow: inset 0 0 0 1px var(--hair); animation: k-rise 420ms var(--ease) both; }
+.ap-seen > .k-eyebrow { color: rgba(244, 242, 237, .66); }
+.ap-seen > div { display: flex; align-items: flex-start; gap: 12px; margin-top: 10px; }
+.ap-seen-icon { flex: none; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: var(--accl); color: #16181c; }
+.ap-seen-main { min-width: 0; display: grid; gap: 3px; padding-top: 2px; }
+.ap-seen-main b { font-size: var(--t-body); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.ap-seen-main small { font-size: var(--t-small); line-height: 1.4; color: rgba(244, 242, 237, .78); overflow-wrap: anywhere; }
+
+.ap-hold { display: grid; justify-items: center; gap: 1px; text-align: center; }
+.ap-hold b { font-size: 1rem; font-weight: 600; line-height: 1.25; }
+.ap-hold small { font-size: var(--t-small); line-height: 1.3; opacity: .86; }
+
+.ap-note { flex: none; padding: 2px 4px; font-size: var(--t-small); line-height: 1.45; color: var(--sub); text-wrap: pretty; }
+.ap-note[role=alert] { color: var(--acct); font-weight: 600; }
+.ap-warn { flex: none; display: flex; align-items: flex-start; gap: 9px; padding: 11px 14px; border-radius: 14px; background: var(--soft); color: var(--acct); font-size: var(--t-small); font-weight: 600; line-height: 1.4; }
+.ap-warn > .k-icon { margin-top: 1px; }
+.ap-warn > span { min-width: 0; overflow-wrap: break-word; }
+@media (max-width: 340px) { .ap-tiles[data-columns='3'] > button { font-size: var(--t-small); } }
+@media (prefers-reduced-motion: reduce) {
+  .ap-lead, .ap-tiles > button { transition: none; }
+  .ap-seen { animation: k-in var(--fade) linear both; }
+}

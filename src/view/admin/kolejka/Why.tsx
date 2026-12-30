@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
+import type { DecisionReason } from '../../api/contract';
 import { useT } from '../../i18n/core';
-import { Block, Line, Stack, Text, Word, type Tone } from '../../kit';
+import { Block, Icon, Text, TextButton, Word } from '../../kit';
 import { sheets } from '../../shell/app';
 import { copy } from './copy';
 import type { Reason } from './reasons';
-import type { DecisionReason } from '../../api/contract';
 import './queue.css';
 
 /** A reason and the sentence that goes with it. */
@@ -13,11 +13,8 @@ export interface Said {
   text: string;
 }
 
-/**
- * One block comes apart into three: the usual reasons, each with the sentence the other side will read.
- * The chosen one takes the room of the rest until the server has answered.
- */
-export function Why({ reasons, tone, title, send, busy, onPick, onBack }: { reasons: readonly Reason[]; tone: Tone; title: string; send: string; busy: boolean; onPick(said: Said): void; onBack(): void }) {
+/** The usual reasons, each with the sentence the other side will read. One tap sends it. */
+export function Why({ reasons, title, about, send, busy, onPick, onBack }: { reasons: readonly Reason[]; /** The verb that is being explained. */ title: string; about?: string; send: string; busy: boolean; onPick(said: Said): void; onBack?: () => void }) {
   const t = useT(copy);
   const [picked, setPicked] = useState<string | null>(null);
   useEffect(() => void (busy || setPicked(null)), [busy]);
@@ -27,31 +24,34 @@ export function Why({ reasons, tone, title, send, busy, onPick, onBack }: { reas
     setPicked('own');
     onPick({ reason: 'other', text });
   };
+  const state = (word: string) => (busy ? (picked === word ? 'k-breathe' : 'aq-other') : '');
   return (
-    <Stack>
+    <>
+      <div className="aq-why-head">
+        <div>
+          <p className="k-eyebrow">{about ? `${title} · ${about}` : title}</p>
+          <Word heading={2}>{t('whyTitle')}</Word>
+        </div>
+        {onBack ? <TextButton onPress={onBack} disabled={busy}>{t('back')}</TextButton> : null}
+      </div>
       {reasons.map(({ reason, word, text }, i) => (
-        <Block
-          key={word}
-          tone={tone}
-          born={i ? 0.02 : 3}
-          grow={busy && picked ? (picked === word ? 3 : 0.5) : 1}
-          tempo="choose"
-          disabled={busy}
-          pad="16px 22px 18px"
-          label={`${t(word)}. ${t(text)}`}
-          onPress={() => {
-            setPicked(word);
-            onPick({ reason, text: t(text) });
-          }}
-        >
-          <Word valign="middle" lines={1} maxSize={92} style={{ marginBottom: 8 }}>{t(word)}</Word>
-          <Text kind="note" className="aq-said">{t(text)}</Text>
-        </Block>
+        <div key={word} className="k-rise" style={{ '--turn': i } as React.CSSProperties}>
+          <Block className={state(word)} disabled={busy && picked !== word} label={`${t(word)}. ${t(text)}`}
+            onPress={() => {
+              if (busy) return;
+              setPicked(word);
+              onPick({ reason, text: t(text) });
+            }}>
+            <Text kind="row">{t(word)}</Text>
+            <Text kind="note" className="aq-said">{t(text)}</Text>
+          </Block>
+        </div>
       ))}
-      <Line height={72}>
-        <Block tone="block" grow={1} disabled={busy} pad="14px 18px" onPress={onBack}><Word align="middle" valign="middle" max={110}>{t('back')}</Word></Block>
-        <Block tone="block" grow={1.7} disabled={busy} pad="14px 18px" onPress={() => void own()}><Word align="middle" valign="middle" max={110}>{t('ownWords')}</Word></Block>
-      </Line>
-    </Stack>
+      <div className="k-rise" style={{ '--turn': reasons.length } as React.CSSProperties}>
+        <Block className={state('own')} disabled={busy} onPress={() => void own()}>
+          <div className="aq-own"><Icon name="edit" size={18} /><Text kind="row">{t('ownWords')}</Text></div>
+        </Block>
+      </div>
+    </>
   );
 }

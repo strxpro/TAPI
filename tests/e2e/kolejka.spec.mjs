@@ -1,7 +1,7 @@
 import { expect, test } from './harness.mjs';
 import { call, enter, faults, onScreen, phone } from './admin-kolejka/admin.mjs';
 
-const button = (h, word) => h.page.locator('.k-decide-card [role=button]', { hasText: new RegExp(`^${word}$`) });
+const button = (h, word) => h.page.locator('.k-decide-card .k-button', { hasText: new RegExp(`^${word}$`) });
 const calm = { ...phone, reducedMotion: 'reduce' };
 const left = async (h) => (await call(h, 'admin.queue.list')).items.map(({ id }) => id);
 
@@ -135,7 +135,7 @@ test('W-08 cała kolejka niecierpliwym palcem: podwójne stuknięcie rozstrzyga 
   expect(open).toBeGreaterThan(5);
   while (open > 0) {
     await h.wait(500);
-    const box = await h.page.locator('.k-decide-card [role=button]').last().boundingBox();
+    const box = await h.page.locator('.k-decide-card .k-button').last().boundingBox();
     const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     await h.tap(at);
     await h.page.touchscreen.tap(at.x, at.y);

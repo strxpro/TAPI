@@ -4,12 +4,12 @@ import type { BizVenue, MediaRef, QueueContact, QueueItem, VenueApplication } fr
 import { copyText, open } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Block, Button, Item, List, Photo, say, Stack, Text, Wait, Word } from '../../kit';
+import { Button, Item, List, Photo, say, SheetHead, Text, Wait } from '../../kit';
 import { router } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
 import { Refused, Trouble } from '../ludzie/shared';
+import { Lead } from '../parts';
 import { copy } from './copy';
-import { TONES } from './words';
 
 /** Everything known about one matter, and what can be done before deciding: call, look, read. */
 export default function Matter({ params, close }: SheetProps<'admin-matter'>) {
@@ -20,26 +20,14 @@ export default function Matter({ params, close }: SheetProps<'admin-matter'>) {
   const item = queue.data?.items.find(({ id }) => id === params.itemId);
   if (queue.status === 'loading') return <Wait blocks={[1, 2]} height={320} />;
   if (!item && queue.error) return <Trouble error={queue.error} onAgain={queue.refetch} height={260} />;
-  if (!item) {
-    return (
-      <Stack style={{ flex: 'none' }}>
-        <Block height={150} pad="24px 80px 20px 22px"><Word heading={2}>{t('gone')}</Word></Block>
-        <Button onPress={() => close()}>{t('back')}</Button>
-      </Stack>
-    );
-  }
+  if (!item) return <><SheetHead title={t('gone')} /><Button look="quiet" onPress={() => close()}>{t('back')}</Button></>;
   return (
-    <Stack style={{ flex: 'none' }}>
+    <div className="aq-matter">
       <Facts item={item} contact={reveal.data ?? null} />
-      {reachable(item) && !reveal.data ? (
-        <Block tone="open" height={116} pad="18px 22px 16px" disabled={reveal.busy} onPress={() => void reveal.run({ itemId: item.id })}>
-          <Word valign="middle" lines={1} style={{ marginBottom: 6 }}>{t('showContact')}</Word>
-          <Text kind="small">{t('contactLogged')}</Text>
-        </Block>
-      ) : null}
+      {reachable(item) && !reveal.data ? <Lead look="paper" icon="eye" title={t('showContact')} sub={t('contactLogged')} onPress={() => !reveal.busy && void reveal.run({ itemId: item.id })} /> : null}
       <Refused error={reveal.error} />
-      <Button tone="block" onPress={() => close('later')}>{t('decideLater')}</Button>
-    </Stack>
+      <Button look="quiet" onPress={() => close('later')}>{t('decideLater')}</Button>
+    </div>
   );
 }
 
@@ -50,8 +38,10 @@ function reachable(item: QueueItem): boolean {
 }
 
 function Title({ item, children }: { item: QueueItem; children: string }) {
-  return <Block tone={TONES[item.kind]} height={132} pad="22px 82px 20px 22px"><Word heading={2} maxSize={96}>{children}</Word></Block>;
+  const t = useT(copy);
+  return <SheetHead eyebrow={t(`kind_${item.kind}`)} title={children} />;
 }
+const Quote = ({ children }: { children: string }) => <blockquote className="aq-quote" data-whole="">{`„${children}”`}</blockquote>;
 
 function Phone({ masked, clear }: { masked: string | null; clear: string | null }) {
   const t = useT(copy);
@@ -85,8 +75,8 @@ function Facts({ item, contact }: { item: QueueItem; contact: QueueContact | nul
         <>
           <Title item={item}>{item.venue.name}</Title>
           <List>
-            {next?.name ? <Item sub={t('willBe')} strong>{next.name}</Item> : null}
-            {next?.address ? <Item sub={t('willBe')} strong>{next.address}</Item> : null}
+            {next?.name ? <Item sub={t('willBe')}>{next.name}</Item> : null}
+            {next?.address ? <Item sub={t('willBe')}>{next.address}</Item> : null}
             <Item sub={t('was')}>{next?.name && !next.address ? item.venue.name : item.venue.address}</Item>
           </List>
           <VenueRows venue={item.venue} phone={<Phone masked={item.venue.phone} clear={item.venue.phone} />} />
@@ -98,8 +88,8 @@ function Facts({ item, contact }: { item: QueueItem; contact: QueueContact | nul
       return (
         <>
           <Title item={item}>{words.reportReasons[report.reason]}</Title>
-          {report.message ? <Block grow={0} tone="card"><Text kind="quote" read>{`„${report.message}”`}</Text></Block> : null}
-          {report.text ? <Block grow={0}><Text kind="body" read>{report.text}</Text></Block> : null}
+          {report.message ? <Quote>{report.message}</Quote> : null}
+          {report.text ? <Text kind="body" read>{report.text}</Text> : null}
           {report.contacts.length ? (
             <List title={t('noAccount')}>
               {(contact?.emails ?? report.contacts).map((mail, i) => <Mail key={i} sub={t('writeBack')} masked={mail} clear={contact?.emails[i]} />)}
@@ -163,7 +153,7 @@ function Facts({ item, contact }: { item: QueueItem; contact: QueueContact | nul
 function Application({ contact }: { contact: VenueApplication }) {
   return (
     <>
-      {contact.message ? <Block grow={0} tone="card"><Text kind="quote" read>{`„${contact.message}”`}</Text></Block> : null}
+      {contact.message ? <Quote>{contact.message}</Quote> : null}
       {contact.document ? <Document media={contact.document} /> : null}
     </>
   );
@@ -173,8 +163,8 @@ function Document({ media }: { media: MediaRef }) {
   const { url } = useMedia(media);
   return (
     <>
-      <Photo photo={{ id: media, ref: media, width: 0, height: 0, color: '', focal: { x: 0.5, y: 0.5 } }} height={220} radius={38} alt={t('document')} />
-      {url?.startsWith('https:') ? <Button size="small" tone="flip" onPress={() => void open.url(url, true)}>{t('openDocument')}</Button> : null}
+      <Photo photo={{ id: media, ref: media, width: 0, height: 0, color: '', focal: { x: 0.5, y: 0.5 } }} height={220} radius={20} alt={t('document')} />
+      {url?.startsWith('https:') ? <Button size="small" look="quiet" onPress={() => void open.url(url, true)}>{t('openDocument')}</Button> : null}
     </>
   );
 }

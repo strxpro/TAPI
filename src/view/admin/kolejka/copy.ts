@@ -2,6 +2,8 @@ import { defineCopy } from '../../i18n/core';
 
 export const copy = defineCopy({
   pl: {
+    title: 'Kolejka', next: 'Dalej w kolejce', emptyText: 'Nic nie czeka na Twoją decyzję.', todayName: 'Decyzje dziś', logText: 'Każda decyzja i kto ją podjął', whyTitle: 'Dlaczego?',
+    kind_venue: 'Nowy lokal', kind_venue_claim: 'Prośba o lokal', kind_venue_change: 'Zmiana danych', kind_report: 'Zgłoszenie', kind_stand_order: 'Stojak', kind_billing: 'Zamówiony plan', kind_account_deletion: 'Usunięcie konta',
     due: 'Termin: {when}',
     late: 'Po terminie',
     since: 'Czeka: {when}',
@@ -10,7 +12,6 @@ export const copy = defineCopy({
     moreLabel: 'Wszystko o tej sprawie',
     undo: 'Cofnij',
     empty: 'Czysto',
-    today: { one: 'decyzja dziś', few: 'decyzje dziś', many: 'decyzji dziś' },
     last: 'Ostatnia: {when}',
     log: 'Dziennik',
     gone: 'Ktoś już to rozstrzygnął',
@@ -160,6 +161,8 @@ export const copy = defineCopy({
     rTermsText: 'Lokal łamie regulamin TAPI. Możesz się odwołać w wizytówce.',
   },
   en: {
+    title: 'Queue', next: 'Next in line', emptyText: 'Nothing is waiting for your decision.', todayName: 'Decisions today', logText: 'Every decision and who made it', whyTitle: 'Why?',
+    kind_venue: 'New venue', kind_venue_claim: 'Venue claim', kind_venue_change: 'Change of details', kind_report: 'Report', kind_stand_order: 'Stand', kind_billing: 'Plan ordered', kind_account_deletion: 'Account deletion',
     due: 'Due: {when}',
     late: 'Overdue',
     since: 'Waiting: {when}',
@@ -168,7 +171,6 @@ export const copy = defineCopy({
     moreLabel: 'Everything about this case',
     undo: 'Undo',
     empty: 'All clear',
-    today: { one: 'decision today', other: 'decisions today' },
     last: 'Last one: {when}',
     log: 'Log',
     gone: 'Someone has already decided this',
@@ -318,6 +320,8 @@ export const copy = defineCopy({
     rTermsText: 'The venue breaks the terms of TAPI. You can appeal on the venue page.',
   },
   it: {
+    title: 'In coda', next: 'Le prossime', emptyText: 'Niente aspetta una tua decisione.', todayName: 'Decisioni di oggi', logText: 'Ogni decisione e chi l’ha presa', whyTitle: 'Perché?',
+    kind_venue: 'Nuovo locale', kind_venue_claim: 'Richiesta di gestione', kind_venue_change: 'Modifica dei dati', kind_report: 'Segnalazione', kind_stand_order: 'Espositore', kind_billing: 'Piano ordinato', kind_account_deletion: 'Eliminazione account',
     due: 'Scadenza: {when}',
     late: 'Scaduta',
     since: 'In attesa: {when}',
@@ -326,7 +330,6 @@ export const copy = defineCopy({
     moreLabel: 'Tutto su questa pratica',
     undo: 'Annulla',
     empty: 'Tutto fatto',
-    today: { one: 'decisione oggi', other: 'decisioni oggi' },
     last: 'Ultima: {when}',
     log: 'Registro',
     gone: 'Qualcuno ha già deciso',
