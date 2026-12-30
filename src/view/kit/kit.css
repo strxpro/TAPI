@@ -69,7 +69,7 @@
 .k-x { position: relative; flex: none; width: 52px; height: 52px; border-radius: 26px; background: var(--i, var(--ink)); transition: transform var(--press) ease-out; }
 .k-x::before, .k-x::after { content: ''; position: absolute; left: 15px; right: 15px; top: 24px; height: 4px; border-radius: 2px; background: var(--f, var(--ground)); transform: rotate(45deg); }
 .k-x::after { transform: rotate(-45deg); }
-.k-x:active, .k-textbutton:active, .k-key:active { transform: scale(0.92); }
+.k-x:active, .k-textbutton:active, .k-key:active { transform: scale(0.92); transition-duration: 50ms; }
 .k-x:focus-visible { outline-color: var(--f); outline-offset: -8px; }
 .k-textbutton { min-height: 44px; min-width: 44px; padding: 0 6px; margin: 0 -6px; border-radius: 14px; font-weight: inherit; font-stretch: inherit; transition: transform var(--press) ease-out; }
 .k-textbutton:disabled { opacity: 0.5; }
@@ -115,7 +115,7 @@
 .k-field[data-look=word] .k-field-box > label { height: 96px; font-size: 2.75rem; font-weight: 850; font-stretch: 80%; opacity: 0.62; }
 .k-field[data-look=word][data-filled] .k-field-box > label { opacity: 0; transform: none; }
 .k-field[data-look=word] .k-field-box:focus-within > label { transform: none; }
-.k-field[data-look=word] input { font-size: 2.75rem; font-weight: 850; font-stretch: 80%; padding: 0 22px; caret-color: #FF4A1F; }
+.k-field[data-look=word] input { font-size: 2.75rem; font-weight: 850; font-stretch: 80%; letter-spacing: 0.012em; padding: 0 22px; caret-color: #FF4A1F; }
 .k-field-note { padding: 0 22px; }
 .k-area-grow { display: grid; flex: 1; min-width: 0; padding: 28px 22px 14px; font-size: max(17px, var(--t-small)); font-weight: 650; font-stretch: 88%; line-height: 1.3; }
 .k-area-grow > * { grid-area: 1 / 1; white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
@@ -140,8 +140,8 @@
 .k-times .k-key[aria-disabled] { text-decoration: line-through; text-decoration-thickness: 3px; }
 .k-days, .k-chips[data-line] { position: relative; display: flex; gap: var(--gap); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin: 0 calc(-1 * var(--edge)); padding: 0 var(--edge); flex: none; }
 .k-days::-webkit-scrollbar, .k-chips[data-line]::-webkit-scrollbar { display: none; }
-.k-days > button { flex: none; width: 66px; min-height: 88px; border-radius: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; transition: transform var(--press) ease-out; }
-.k-days > button:active, .k-chips > button:active { transform: scale(0.94); }
+.k-days > button { flex: none; width: 66px; min-height: 88px; padding: 8px 0; border-radius: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; transition: transform var(--press) ease-out; }
+.k-days > button:active, .k-chips > button:active { transform: scale(0.94); transition-duration: 50ms; }
 .k-days b { font-size: 2rem; line-height: 1; font-weight: 850; font-stretch: 84%; }
 .k-days > button[aria-disabled] { opacity: 0.4; }
 .k-days-note { font-size: 0.8125rem; }
@@ -162,12 +162,15 @@
 .k-item-row:last-child { border-bottom-left-radius: 28px; border-bottom-right-radius: 28px; }
 .k-item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 9px 16px; background: color-mix(in srgb, var(--of) 93%, var(--oi)); color: var(--oi); transition: background-color var(--press) linear; }
 .k-item[data-strong] { background: color-mix(in srgb, var(--of) 80%, var(--oi)); }
-button.k-item:active { background: color-mix(in srgb, var(--of) 82%, var(--oi)); }
+button.k-item:active { background: color-mix(in srgb, var(--of) 82%, var(--oi)); transition-duration: 0s; }
 .k-item:disabled { opacity: 0.5; }
 .k-item-start { flex: none; display: flex; margin-left: -6px; }
-.k-item-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+/* A word is never broken while there is another way: what stands at the end goes under it first. */
+.k-item-body { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; }
+.k-item-main { flex: 1 1 min-content; min-width: 0; max-width: 100%; display: flex; flex-direction: column; gap: 2px; }
+.k-item .k-text { overflow-wrap: break-word; }
 .k-item-sub { opacity: 0.8; }
-.k-item-end { flex: none; max-width: 45%; text-align: end; }
+.k-item-end { flex: 0 1 auto; min-width: min-content; max-width: 45%; margin-left: auto; text-align: end; }
 .k-item-under { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding: 0 20px; }
 .k-item-slide { position: relative; }
 
@@ -186,6 +189,8 @@ button.k-item:active { background: color-mix(in srgb, var(--of) 82%, var(--oi));
 .k-person img { width: 100%; height: 100%; object-fit: cover; }
 
 /* ── states ── */
+/* On a coloured screen empty blocks are a step of its own colour, not the grey of the world. */
+.k-screen[data-tone] .k-wait [data-tone=block] { --f: color-mix(in srgb, var(--of) 85%, var(--oi)); --i: var(--oi); }
 .k-wait { flex: 1 1 0px; min-height: 0; display: flex; flex-direction: column; gap: var(--gap); opacity: 0; }
 .k-wait[data-late] { opacity: 1; transition: opacity var(--fade) linear; }
 .k-wait span[data-tone] { flex: 1 1 0px; border-radius: 40px; animation: k-wait 1.7s ease-in-out infinite; }

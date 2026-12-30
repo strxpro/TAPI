@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { calm, onDraw, Spring } from '../motion/spring';
-import { feel } from '../feel/feel';
+import { feel, type FeelName } from '../feel/feel';
 import { Word, type WordProps } from './Word';
 
 const group = (value: number) => String(Math.round(value)).replace(/\B(?=(\d{3})+$)/g, '\u00a0');
@@ -10,10 +10,12 @@ export interface CountProps extends Omit<WordProps, 'children' | 'lines'> {
   format?(value: number): string;
   /** Counts up from here when it appears. Without it the number is simply there. */
   from?: number;
+  /** What the hand feels when it lands. `punkty` (with the coin) only for points that somebody has just got. */
+  land?: FeelName;
 }
 
 /** A number that runs to its new value. A screen reader hears only the result. */
-export function Count({ value, format = group, from, ...word }: CountProps) {
+export function Count({ value, format = group, from, land = 'przeskok', ...word }: CountProps) {
   const box = useRef<HTMLSpanElement>(null);
   const spring = useRef<Spring | null>(null);
   spring.current ??= new Spring(from ?? value, { k: 90, c: 19 });
@@ -28,7 +30,7 @@ export function Count({ value, format = group, from, ...word }: CountProps) {
       if (span) span.textContent = s.still ? text : format(Math.max(0, Math.round(s.p)));
       if (!s.still) return;
       off();
-      feel('punkty');
+      feel(land);
     });
     s.to(value);
     return () => {

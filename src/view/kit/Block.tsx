@@ -1,9 +1,9 @@
 import { useContext, useImperativeHandle, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type Ref } from 'react';
-import { feel } from '../feel/feel';
+import { feel, feelCount } from '../feel/feel';
 import { Edges, outline, type Radii } from '../motion/body';
 import { pressKeys, useFinger } from '../motion/gestures';
 import { PackNode } from '../motion/pack';
-import { calm, smooth, SPRINGS, wake, type Feel, type SpringName } from '../motion/spring';
+import { calm, clamp, smooth, SPRINGS, wake, type Feel, type SpringName } from '../motion/spring';
 import type { Point, Rect } from '../shell/router';
 import type { Tone } from '../theme/tokens';
 import { FillContext, PackContext, PASSING_MS, ScrollContext } from './context';
@@ -160,13 +160,21 @@ export function Block(props: BlockProps) {
   }, [node, edges]);
 
   const active = Boolean(onPress) && !disabled;
+  const late = useRef(false);
   const finger = useFinger({
     disabled: !active,
     wait: inScroll ? PASSING_MS : 0,
-    onDown() {
-      feel('ugiecie');
+    onDown({ x, y, tapped }) {
+      // A tap that is already over is answered by what it does, below; twice would be a rattle.
+      late.current = tapped;
+      if (!tapped) feel('ugiecie');
       if (calm()) return el.current?.setAttribute('data-down', '');
-      edges.hit(alone ? -90 : 40);
+      // It leans towards the finger: the nearest edge gives the most.
+      const { w, h } = node.rest;
+      const at = el.current?.getBoundingClientRect();
+      const [rx, ry] = at && w && h ? [clamp(((x - at.x) / at.width) * 2 - 1, -1, 1), clamp(((y - at.y) / at.height) * 2 - 1, -1, 1)] : [0, 0];
+      const [all, more] = alone ? [-70, -60] : [40, 60];
+      edges.hit(all - more * ry, all + more * rx, all + more * ry, all - more * rx);
       if (!alone) node.press(true);
       node.stir();
     },
@@ -182,7 +190,10 @@ export function Block(props: BlockProps) {
     const rect = rectOf(el.current);
     const byKeys = event.detail === 0 && !event.clientX && !event.clientY;
     const point = byKeys ? { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 } : { x: event.clientX, y: event.clientY };
+    const before = feelCount();
     onPress({ point, rect, ...(morph && { morph: { id: morph, rect } }) });
+    if (late.current && feelCount() === before) feel('ugiecie');
+    late.current = false;
   };
 
   return (

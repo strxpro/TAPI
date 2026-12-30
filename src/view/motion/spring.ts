@@ -39,17 +39,21 @@ const tickers = new Set<(dt: number, now: number) => boolean | void>();
 const drawers = new Set<() => void>();
 let frame = 0;
 let last = 0;
+/** The clock has just started: there is no frame before to measure from. */
+let fresh = false;
 let dirty = false;
 
 /** Asks for one more frame. */
 export function wake(): void {
   dirty = true;
   if (frame || typeof requestAnimationFrame !== 'function') return;
-  last = performance.now();
+  fresh = true;
   frame = requestAnimationFrame(loop);
 }
 function loop(now: number): void {
-  const dt = Math.min(0.034, Math.max(0.001, (now - last) / 1000));
+  // The first frame moves too, so a press is answered in the very next one.
+  const dt = fresh ? 0.012 : Math.min(0.034, Math.max(0.001, (now - last) / 1000));
+  fresh = false;
   last = now;
   dirty = false;
   for (const spring of [...moving]) spring.step(dt);

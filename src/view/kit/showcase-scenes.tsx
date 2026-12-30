@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import type { World } from '../shell/routes';
 import {
-  Area, Bars, Block, Button, Chips, Choice, Count, Days, Decide, Digits, Empty, Field, Hold, Item, Line, List, Messages, Offline, Pair, Person,
+  Area, Bars, BigToggle, Block, Button, Chips, Choice, Count, Days, Decide, Digits, Empty, Field, Hold, Item, Line, List, Messages, Offline, Pair, Person,
   Photo, Problem, Qr, say, Screen, Stack, Stamp, Stepper, Text, TextButton, Times, Toggle, toneFor, Wait, Word, type DecideHandle, type Tone,
 } from './index';
 
@@ -210,11 +210,43 @@ function States() {
   );
 }
 
+/** Where things usually go wrong: long names, coloured blocks, a hold that is refused. */
+function Hard() {
+  const [name, setName] = useState('Kawiarnia Pod Psem');
+  const [on, setOn] = useState(true);
+  const [picked, setPicked] = useState<string[]>(['a']);
+  const [day, setDay] = useState<string | null>('2027-01-05');
+  const [held, setHeld] = useState(0);
+  return (
+    <Screen scroll left="Trudne" onClose={() => {}}>
+      <Field look="word" label="Nazwa wydarzenia" value={name} onChange={setName} />
+      <List>
+        <Item end="gospodarz">Aleksandra Konstantynopolitańczykowianeczka</Item>
+        <Item sub="Bartoszewicz-Kowalczykiewicz" end="+1 250 pkt" onPress={() => {}}>Rezerwacje na przyszły tydzień</Item>
+        <Item end="Zatrzymana do piątku" start={<Person name="Młynek" silent />} onPress={() => {}}>Śródmiejska Piekarnia</Item>
+        <Item end="12 zł" onPress={() => {}}>Rzodkiewka</Item>
+      </List>
+      <BigToggle height={96} label="Rezerwacje" value={on} onChange={setOn} on={['Przyjmujesz', 'Przerwij']} off={['Przyjmuj', 'Przerwa']} />
+      <Toggle label="Krótko" value={on} onChange={setOn} on={['Widać', 'Ukryj']} off={['Pokaż', 'Ukryte']} />
+      <Toggle label="Długo" value={on} onChange={setOn} on={['Dostajesz oferty', 'Nie chcę']} off={['Chcę oferty', 'Bez ofert']} />
+      <Block tone="wine" grow={0} pad={12}>
+        <div style={{ display: 'grid', gap: 8 }}>
+          <Toggle tone="tint" onTone="flip" offTone="flip" label="W klocku" value={on} onChange={setOn} on={['Tak', 'Nie']} off={['Tak', 'Nie']} />
+          <Chips tone="tint" activeTone="flip" label="Kiedy" value={picked} onChange={setPicked} options={[{ id: 'a', name: 'Rano' }, { id: 'b', name: 'Wieczorem' }]} />
+        </div>
+      </Block>
+      <Block tone="sky" grow={0} pad={12}><Days tone="tint" activeTone="flip" label="Dzień" today="2027-01-04" days={DAYS} value={day} onChange={setDay} /></Block>
+      <Hold height={96} label="Usuń" onDone={() => { setHeld(held + 1); return false; }}><Word align="middle" valign="middle">{`Razy ${held}`}</Word></Hold>
+    </Screen>
+  );
+}
+
 export const SCENES: Record<string, { world: World; View: () => ReactNode }> = {
   city: { world: 'guest', View: City },
   venue: { world: 'guest', View: Venue },
   form: { world: 'guest', View: Form },
   states: { world: 'guest', View: States },
+  hard: { world: 'guest', View: Hard },
   words: { world: 'guest', View: Words },
   today: { world: 'biz', View: Today },
   dense: { world: 'biz', View: Dense },

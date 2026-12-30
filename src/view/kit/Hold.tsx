@@ -11,8 +11,8 @@ import { Line } from './Stack';
 export interface HoldProps {
   /** What lies on the block. Drawn twice: the second time in turned colours, uncovered as it fills. */
   children: ReactNode;
-  /** Called once, when it is full. */
-  onDone(): void;
+  /** Called once, when it is full. `false` (or a promise of it) = refused: it empties and can be held again. */
+  onDone(): unknown;
   /** What will happen, for a screen reader: "Odbierz Gyoza za 80 punktów". */
   label: string;
   tone?: Tone;
@@ -40,6 +40,9 @@ function swallowClick() {
   setTimeout(() => window.removeEventListener('click', eat, true), 300);
 }
 
+/** How long a full block waits for something to begin. */
+const GRACE_MS = 500;
+
 /** Hold to confirm: for what cannot be taken back. 1150 ms, because it shows time. */
 export function Hold({ children, onDone, label, tone = 'flip', grow = 1, height, radius, pad = 20, disabled = false, busy = false, morph }: HoldProps) {
   const t = useT(copy);
@@ -51,6 +54,22 @@ export function Hold({ children, onDone, label, tone = 'flip', grow = 1, height,
   const run = useRef({ on: false, x: 0, y: 0, far: 1, since: 0, lastTap: -Infinity, askedAt: 0, full: false, fired: false });
   const done = useRef(onDone);
   done.current = onDone;
+  const working = useRef(busy);
+  working.current = busy;
+  const waiting = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const empty = () => {
+    if (!run.current.full) return;
+    run.current.full = false;
+    part.tune(SPRINGS.hold).to(0);
+  };
+  const finish = () => {
+    const refused = (answer: unknown) => {
+      if (answer === false && !working.current) empty();
+    };
+    void Promise.resolve(done.current()).then(refused, () => refused(false));
+    // Nothing has begun and the screen is still here: a refusal that nobody has called one.
+    waiting.current = setTimeout(() => working.current || empty(), GRACE_MS);
+  };
 
   useEffect(() => {
     const off = onDraw(() => {
@@ -64,15 +83,14 @@ export function Hold({ children, onDone, label, tone = 'flip', grow = 1, height,
     return () => {
       off();
       run.current.on = false;
+      clearTimeout(waiting.current);
       part.stop();
     };
   }, [part]);
   // Done and no longer busy: it can be held again.
   useEffect(() => {
-    if (busy || !run.current.full) return;
-    run.current.full = false;
-    part.tune(SPRINGS.hold).to(0);
-  }, [busy, part]);
+    if (!busy) empty();
+  }, [busy]);
 
   const start = (x: number, y: number) => {
     const r = run.current;
@@ -86,7 +104,8 @@ export function Hold({ children, onDone, label, tone = 'flip', grow = 1, height,
     r.fired = false;
     r.since = performance.now();
     let time = part.p * HOLD_MS;
-    let next = 0;
+    // The press itself is the first thing the hand feels.
+    let next = time + 150;
     part.set(part.p);
     feel('ugiecie');
     handle.hit(-60);
@@ -109,7 +128,7 @@ export function Hold({ children, onDone, label, tone = 'flip', grow = 1, height,
       r.fired = true;
       feel('pekniecie');
       handle.scale(1, { k: 420, c: 15 });
-      done.current();
+      finish();
       return false;
     });
   };
@@ -123,9 +142,10 @@ export function Hold({ children, onDone, label, tone = 'flip', grow = 1, height,
   };
 
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
-    if (event.button) return;
+    if (event.button || run.current.on) return;
     const { pointerId, clientX, clientY } = event;
     start(clientX, clientY);
+    if (!run.current.on) return;
     const move = (e: globalThis.PointerEvent) => {
       if (e.pointerId === pointerId && Math.hypot(e.clientX - clientX, e.clientY - clientY) > 24) end();
     };
@@ -179,7 +199,7 @@ export function Hold({ children, onDone, label, tone = 'flip', grow = 1, height,
               if (performance.now() - run.current.askedAt < 700) return;
               setAsking(false);
               feel('zgoda');
-              done.current();
+              void done.current();
             }}
           >
             {t('yes')}

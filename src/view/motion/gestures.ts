@@ -107,9 +107,9 @@ export function useDrag(options: DragHandlers & { axis?: 'x' | 'y' | 'both'; slo
 /**
  * Tells when a finger rests on the element and when it has gone, for the look only: the action itself is
  * the `click`, which the browser, a keyboard and a screen reader all know. In a scrolling list `wait` keeps
- * things calm until it is clear that the finger is not scrolling.
+ * things calm until it is clear that the finger is not scrolling; `tapped` = it was quicker than that and has gone.
  */
-export function useFinger(options: { onDown(at: { x: number; y: number }): void; onUp(): void; wait?: number; disabled?: boolean }): {
+export function useFinger(options: { onDown(at: { x: number; y: number; tapped: boolean }): void; onUp(): void; wait?: number; disabled?: boolean }): {
   onPointerDown(event: ReactPointerEvent<HTMLElement>): void;
 } {
   const latest = useRef(options);
@@ -123,12 +123,12 @@ export function useFinger(options: { onDown(at: { x: number; y: number }): void;
       if (inner && inner !== event.currentTarget && event.currentTarget.contains(inner)) return;
       const { pointerId, clientX: x, clientY: y } = event;
       let down = false;
-      const press = () => {
+      const press = (tapped = false) => {
         down = true;
-        latest.current.onDown({ x, y });
+        latest.current.onDown({ x, y, tapped });
       };
       const { wait = 0 } = latest.current;
-      const timer = wait ? setTimeout(press, wait) : undefined;
+      const timer = wait ? setTimeout(() => press(), wait) : undefined;
       if (!wait) press();
       const stop = () => {
         clearTimeout(timer);
@@ -144,7 +144,7 @@ export function useFinger(options: { onDown(at: { x: number; y: number }): void;
       const up = (e: PointerEvent) => {
         if (e.pointerId !== pointerId) return;
         // A tap quicker than the wait still shows that it was felt.
-        if (e.type === 'pointerup' && !down) press();
+        if (e.type === 'pointerup' && !down) press(true);
         stop();
       };
       end.current = stop;

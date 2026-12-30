@@ -48,11 +48,18 @@ const subscribe = (listener: () => void) => {
   return () => void listeners.delete(listener);
 };
 
-/** Mounted once by the shell, above the bottom bar. */
-export function Messages({ above = 'nav' }: { above?: 'nav' | 'edge' }) {
+/** Mounted once by the shell, above the bottom bar. `screen`: the key of the screen on top. */
+export function Messages({ above = 'nav', screen }: { above?: 'nav' | 'edge'; screen?: string }) {
   const all = useSyncExternalStore(subscribe, () => queue);
+  // What hung at the top belongs to the screen it was said on. The next one needs its header: "Cofnij" goes down.
+  const seen = useRef(screen);
+  useLayoutEffect(() => {
+    if (seen.current === screen) return;
+    seen.current = screen;
+    if (queue.some((message) => message.at === 'top')) change(queue.map((message) => (message.at === 'top' ? { ...message, at: 'bottom' as const } : message)));
+  }, [screen]);
   const now = all[0];
-  return <div className="k-say" data-above={now?.at === 'top' ? 'top' : above} role="region" aria-live="polite">{now ? <Bubble key={now.id} message={now} hurry={all.length > 1} /> : null}</div>;
+  return <div className="k-say" data-above={now?.at === 'top' ? 'top' : above} role="region" aria-live="polite">{now ? <Bubble key={`${now.id}${now.at ?? ''}`} message={now} hurry={all.length > 1} /> : null}</div>;
 }
 
 function Bubble({ message, hurry }: { message: Message; hurry: boolean }) {

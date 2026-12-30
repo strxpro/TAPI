@@ -4,6 +4,7 @@ import type { Tone } from '../theme/tokens';
 import { Block } from './Block';
 import { Stack, Line } from './Stack';
 import { Text } from './Text';
+import { LONG } from './lettering';
 import { Word } from './Word';
 
 export interface Option<T extends string> {
@@ -89,13 +90,18 @@ export interface ToggleProps {
   off: readonly [now: string, otherwise: string];
   onTone?: Tone;
   offTone?: Tone;
+  /** The half that is not true now. Inside a coloured block: `tint` or `deep`. */
+  tone?: Tone;
+  /** Letters fill the halves, or keep one size. By itself: they fill when every word is short. */
+  letters?: 'word' | 'text';
   height?: number;
   grow?: number;
   disabled?: boolean;
 }
 
 /** On or off: two blocks, the one that is true takes the room of the other. */
-export function Toggle({ value, onChange, label, on, off, onTone = 'active', offTone = 'active', height, grow, disabled = false }: ToggleProps) {
+export function Toggle({ value, onChange, label, on, off, onTone = 'active', offTone = 'active', tone = 'block', letters, height, grow, disabled = false }: ToggleProps) {
+  const big = (letters ?? ([...on, ...off].every((word) => word.length <= LONG) ? 'word' : 'text')) === 'word';
   const size = height ?? (grow === undefined ? 76 : undefined);
   const flip = () => {
     feel('zatrzask');
@@ -107,11 +113,29 @@ export function Toggle({ value, onChange, label, on, off, onTone = 'active', off
         const now = side === value;
         const word = side ? (value ? on[0] : off[0]) : value ? on[1] : off[1];
         return (
-          <Block key={String(side)} grow={now ? 1.9 : 1} tempo="choose" tone={now ? (side ? onTone : offTone) : 'block'} pad="8px 14px" disabled={disabled} pressed={now} onPress={() => !now && flip()}>
-            <Text align="middle" kind="small" className="k-mid">{word}</Text>
+          <Block key={String(side)} grow={now ? 1.9 : 1} tempo="choose" tone={now ? (side ? onTone : offTone) : tone} pad={big ? '12px 14px' : '8px 14px'} disabled={disabled} pressed={now} onPress={() => !now && flip()}>
+            {big ? <Word align="middle" valign="middle" lines={1} max={110}>{word}</Word> : <Text align="middle" kind="small" className="k-mid">{word}</Text>}
           </Block>
         );
       })}
     </Line>
+  );
+}
+
+export interface BigToggleProps extends Omit<ToggleProps, 'off' | 'letters' | 'disabled'> {
+  /** [what turns it on, how it is now]: left and right half, as they lie. */
+  off: readonly [otherwise: string, now: string];
+}
+
+/** On or off in the biggest letters: the half that is true says how it is, the other says what to do. */
+export function BigToggle({ value, onChange, label, on, off, onTone = 'open', offTone = 'active', tone = 'block', ...size }: BigToggleProps) {
+  return (
+    <Choice
+      label={label}
+      value={value ? 'on' : 'off'}
+      onChange={(side) => onChange(side === 'on')}
+      options={[{ id: 'on', name: value ? on[0] : off[0], tone: value ? onTone : tone }, { id: 'off', name: value ? on[1] : off[1], tone: value ? tone : offTone }]}
+      {...size}
+    />
   );
 }

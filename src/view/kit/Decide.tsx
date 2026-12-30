@@ -46,6 +46,8 @@ const GAP = 6;
 const R: Radii = [44, 44, 44, 44];
 /** From here on letting go means it. */
 const FAR = 0.42;
+/** The card has gone, and until then it can be caught. */
+const LEAVES_MS = 420;
 
 /**
  * One thing, two ways out: to the right yes, to the left no, or a button. The answer takes from the card
@@ -61,7 +63,7 @@ export function Decide({ id, children, yes, no, yesDone, noDone, onDecide, tone 
   const [d] = useState(() => new Spring(0, SPRINGS.decide));
   const [rise] = useState(() => new Spring(1, SPRINGS.decide));
   const [edges] = useState(() => new Edges());
-  const state = useRef({ w: 0, h: 0, from: 0, side: 0, busy: false });
+  const state = useRef({ w: 0, h: 0, from: 0, side: 0, busy: false, flight: 0 });
   const decide = useRef(onDecide);
   decide.current = onDecide;
   const [said, setSaid] = useState('');
@@ -154,11 +156,12 @@ export function Decide({ id, children, yes, no, yesDone, noDone, onDecide, tone 
         feel('opor');
         d.tune(SPRINGS.recoil).to(0);
       };
-      setTimeout(
+      s.flight = window.setTimeout(
         () => {
+          s.flight = 0;
           void Promise.resolve(decide.current(side)).then((ok) => ok === false && back(), back);
         },
-        calm() ? 200 : 520,
+        calm() ? 200 : LEAVES_MS,
       );
     },
     [d, edges, yes, no, yesDone, noDone],
@@ -170,10 +173,14 @@ export function Decide({ id, children, yes, no, yesDone, noDone, onDecide, tone 
     axis: 'x',
     disabled,
     onStart({ dx }) {
-      if (state.current.busy) return false;
-      // Caught in flight: goes on from where it is.
+      const s = state.current;
+      if (s.busy && !s.flight) return false;
+      // Caught in flight, also after the answer while nothing has been sent yet: goes on from where it is.
+      clearTimeout(s.flight);
+      s.busy = false;
+      s.flight = 0;
       start.current = d.p - dx;
-      state.current.side = 0;
+      s.side = 0;
       feel('ugiecie');
       return true;
     },

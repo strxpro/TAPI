@@ -101,6 +101,29 @@ export class PackNode {
   measure(animate: boolean): void {
     const { el } = this;
     if (!el || this.up || !el.isConnected) return;
+    // An opening screen squeezes the blocks around it with transforms of its own: they are not the layout.
+    const borrowed = this.#undress();
+    this.#read(el, animate);
+    for (const [other, transform] of borrowed) other.style.transform = transform;
+  }
+
+  /** Takes off every transform that somebody has put on a block or on what holds it. */
+  #undress(): [HTMLElement, string][] {
+    const taken: [HTMLElement, string][] = [];
+    const visit = (node: PackNode): void => {
+      for (const kid of node.kids) {
+        for (let at = kid.el; at && at !== node.el; at = at.parentElement) {
+          if (!at.style.transform) continue;
+          taken.push([at, at.style.transform]);
+          at.style.transform = '';
+        }
+        visit(kid);
+      }
+    };
+    visit(this);
+    return taken;
+  }
+  #read(el: HTMLElement, animate: boolean): void {
     const frame = el.getBoundingClientRect();
     if (!frame.width) return;
     // Somebody may be scaling the whole pack right now, and a change of tabs squeezes it from the sides only.

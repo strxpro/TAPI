@@ -213,6 +213,14 @@ export function fit(text: string, w: number, h: number, options: FitOptions = {}
   });
 }
 
+/** Letters of one line that is being typed: first they get narrower, then smaller, but never under `least`. */
+export function squeeze(text: string, w: number, size: number, max: number, least: number): { size: number; stretch: number } {
+  if (!text || w < 2) return { size, stretch: max };
+  const { em } = widthsOf(text, 850);
+  const room = w * 0.99;
+  return { size: Math.max(least, Math.min(size, room / widthAt(em, 50))), stretch: stretchFor(em, room / size, max) };
+}
+
 /* ────────────────────────────────────────────────────── the font ── */
 
 let ready = false;

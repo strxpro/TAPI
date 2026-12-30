@@ -1,9 +1,10 @@
-import { useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
 import { feel } from '../feel/feel';
 import { calm } from '../motion/spring';
 import { useT } from '../i18n/core';
 import type { Tone } from '../theme/tokens';
 import { copy } from './copy';
+import { squeeze, whenFont } from './lettering';
 
 /** Shakes when an error appears: again for the next one, not on every key. */
 function useShake(error: ReactNode, box: { current: HTMLElement | null }): void {
@@ -14,6 +15,35 @@ function useShake(error: ReactNode, box: { current: HTMLElement | null }): void 
     if (calm()) return;
     box.current?.animate([0, -9, 8, -5, 3, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 340, easing: 'ease-out' });
   }, [wrong, box]);
+}
+
+/** Big letters give way to what is written: narrower first, then smaller. The end of a very long name still scrolls. */
+function useSqueeze(on: boolean, box: { current: HTMLElement | null }, value: string, label: string): void {
+  const draw = useRef(() => {});
+  draw.current = () => {
+    const input = on ? box.current?.querySelector('input') : null;
+    if (!input) return;
+    const { paddingLeft, paddingRight } = getComputedStyle(input);
+    const w = input.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    for (const [el, text] of [[input, value || label], [input.labels?.[0], label]] as const) {
+      if (!el) continue;
+      const { size, stretch } = squeeze(text, w, rem * 2.75, 80, rem * 1.6);
+      el.style.fontSize = `${size.toFixed(2)}px`;
+      el.style.fontStretch = `${stretch.toFixed(2)}%`;
+    }
+  };
+  useLayoutEffect(() => draw.current(), [on, value, label]);
+  useLayoutEffect(() => {
+    if (!on || !box.current) return;
+    const observer = new ResizeObserver(() => draw.current());
+    observer.observe(box.current);
+    const off = whenFont(() => draw.current());
+    return () => {
+      observer.disconnect();
+      off();
+    };
+  }, [on, box]);
 }
 
 type Native = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'size' | 'height' | 'prefix' | 'className' | 'style' | 'children'>;
@@ -39,6 +69,7 @@ export function Field({ label, value, onChange, error, hint, tone = 'block', end
   const own = useId();
   const box = useRef<HTMLDivElement>(null);
   useShake(error, box);
+  useSqueeze(look === 'word', box, value, label);
   const field = id ?? own;
   const note = error ?? hint;
   return (

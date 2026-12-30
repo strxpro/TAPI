@@ -10,7 +10,7 @@ export { toneFor, type PlaceTone, type Tone } from '../theme';
 export { feel, type FeelName } from '../feel/feel';
 export { Block, type BlockHandle, type BlockProps, type Press, type Shape } from './Block';
 export { Button, CloseButton, TextButton, type ButtonProps } from './Button';
-export { Choice, Toggle, type ChoiceProps, type Option, type ToggleProps } from './Choice';
+export { BigToggle, Choice, Toggle, type BigToggleProps, type ChoiceProps, type Option, type ToggleProps } from './Choice';
 export { Count, type CountProps } from './Count';
 export { Decide, type DecideHandle, type DecideProps, type Side } from './Decide';
 export { Area, Digits, Field, Stepper, type AreaProps, type DigitsProps, type FieldProps, type StepperProps } from './Fields';

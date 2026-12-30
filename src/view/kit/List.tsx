@@ -113,11 +113,13 @@ export function Item({ children, sub, start, end, onPress, morph, label, strong,
   const inside = (
     <>
       {start ? <span className="k-item-start">{start}</span> : null}
-      <span className="k-item-main">
-        <span className="k-text k-body">{children}</span>
-        {sub ? <span className="k-text k-note k-item-sub">{sub}</span> : null}
+      <span className="k-item-body">
+        <span className="k-item-main">
+          <span className="k-text k-body">{children}</span>
+          {sub ? <span className="k-text k-note k-item-sub">{sub}</span> : null}
+        </span>
+        {end !== undefined && end !== null ? <span className="k-item-end k-text k-small">{end}</span> : null}
       </span>
-      {end !== undefined && end !== null ? <span className="k-item-end k-text k-small">{end}</span> : null}
     </>
   );
   const props = { className: 'k-item', 'data-strong': strong || undefined, ...(morph && { 'data-morph': morph }) };

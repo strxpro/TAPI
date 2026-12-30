@@ -1,6 +1,7 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { feel } from '../feel/feel';
 import { useFormat, useT } from '../i18n/core';
+import type { Tone } from '../theme/tokens';
 import { copy } from './copy';
 
 /** Arrows walk through a group of radios, as everywhere else. */
@@ -30,10 +31,13 @@ export interface DaysProps {
   label: string;
   /** Today in the time of the venue, YYYY-MM-DD: that day says "Dziś". */
   today?: string;
+  /** `tint` or `deep` inside a coloured block. */
+  tone?: Tone;
+  activeTone?: Tone;
 }
 
 /** Days in one line that scrolls under the finger. */
-export function Days({ days, value, onChange, label, today }: DaysProps) {
+export function Days({ days, value, onChange, label, today, tone = 'block', activeTone = 'active' }: DaysProps) {
   const t = useT(copy);
   const f = useFormat();
   const row = useRef<HTMLDivElement>(null);
@@ -55,7 +59,7 @@ export function Days({ days, value, onChange, label, today }: DaysProps) {
             type="button"
             role="radio"
             data-press=""
-            data-tone={on ? 'active' : 'block'}
+            data-tone={on ? activeTone : tone}
             aria-checked={on}
             aria-disabled={disabled || undefined}
             aria-label={`${parts({ weekday: 'long', day: 'numeric', month: 'long' })}${note ? `, ${note}` : ''}`}
@@ -84,10 +88,12 @@ export interface TimesProps {
   label: string;
   /** In a line. Default 3. */
   columns?: number;
+  tone?: Tone;
+  activeTone?: Tone;
 }
 
 /** Hours to choose from. A taken one stays visible, crossed out. */
-export function Times({ times, value, onChange, label, columns = 3 }: TimesProps) {
+export function Times({ times, value, onChange, label, columns = 3, tone = 'deep', activeTone = 'flip' }: TimesProps) {
   const t = useT(copy);
   return (
     <div className="k-times" role="radiogroup" aria-label={label} onKeyDown={walk} style={{ gridTemplateColumns: `repeat(${columns}, 1fr)` }}>
@@ -100,7 +106,7 @@ export function Times({ times, value, onChange, label, columns = 3 }: TimesProps
             role="radio"
             className="k-key"
             data-press=""
-            data-tone={on ? 'flip' : 'deep'}
+            data-tone={on ? activeTone : tone}
             aria-checked={on}
             aria-disabled={disabled || undefined}
             aria-label={disabled ? t('full', { time }) : time}
@@ -129,10 +135,13 @@ export interface ChipsProps<T extends string> {
   max?: number;
   /** One line that scrolls, for filters above a list. Default: wraps. */
   line?: boolean;
+  /** `tint` or `deep` inside a coloured block. */
+  tone?: Tone;
+  activeTone?: Tone;
 }
 
 /** Any number of small things: filters, interests. */
-export function Chips<T extends string>({ options, value, onChange, label, max = Infinity, line = false }: ChipsProps<T>) {
+export function Chips<T extends string>({ options, value, onChange, label, max = Infinity, line = false, tone = 'block', activeTone = 'active' }: ChipsProps<T>) {
   return (
     <div className="k-chips" role="group" aria-label={label} data-line={line || undefined}>
       {options.map(({ id, name, disabled }) => {
@@ -142,7 +151,7 @@ export function Chips<T extends string>({ options, value, onChange, label, max =
             key={id}
             type="button"
             data-press=""
-            data-tone={on ? 'active' : 'block'}
+            data-tone={on ? activeTone : tone}
             aria-pressed={on}
             disabled={disabled}
             onClick={() => {
