@@ -4,7 +4,7 @@ import type { Notification } from '../api/contract';
 import { feel } from '../feel/feel';
 import { defineCopy, useFormat, useT } from '../i18n/core';
 import { say } from '../kit/say';
-import { router, worlds } from './app';
+import { worlds } from './app';
 import { openTarget } from './deeplinks';
 import type { SheetProps } from './sheets';
 import './notifications.css';
@@ -63,7 +63,7 @@ export default function Notifications({ close }: SheetProps<'notifications'>) {
       {items.length > 0 && (
         <button type="button" className="news-all" onClick={() => {
           close();
-          router.push('guest.inbox');
+          void worlds.open({ name: 'guest.inbox', params: {} }, { tab: 'guest.me' });
         }}
         >
           {t('all')}

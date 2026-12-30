@@ -125,4 +125,4 @@ function Demo({ close }: SheetProps<'demo'>) {
 }
 
 /** Registered next to the teams' features in main.tsx. */
-export const shellFeature = defineFeature({ sheets: { demo: async () => ({ default: Demo }), legal: () => import('../legal/Sheet') } });
+export const shellFeature = defineFeature({ sheets: { demo: async () => ({ default: Demo }), notifications: () => import('./Notifications'), legal: () => import('../legal/Sheet') } });

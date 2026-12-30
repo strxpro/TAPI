@@ -36,8 +36,11 @@
   touch-action: pan-y;
   scrollbar-width: none;
   margin-top: 30px;
-  padding: 8px var(--edge) calc(24px + var(--safe-bottom, 0px));
+  --end: calc(24px + var(--safe-bottom, 0px));
+  padding: 8px var(--edge) var(--end);
 }
+/* The main button of a long sheet: always whole at its end, with paper under it, so nothing shows below. */
+.sheet-foot { position: sticky; bottom: calc(-1 * var(--end, 0px)); z-index: 2; margin-bottom: calc(-1 * var(--end, 0px)); padding: 8px 0 var(--end, 0px); background: var(--paper); box-shadow: 0 -14px 14px -4px var(--paper); }
 .sheet-body::-webkit-scrollbar { display: none; }
 /* The handle: a thin line to see, a whole thumb to touch. */
 .sheet-x { position: absolute; top: 0; left: 50%; width: 96px; height: 44px; margin-left: -48px; }

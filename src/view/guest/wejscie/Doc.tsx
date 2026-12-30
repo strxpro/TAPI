@@ -46,7 +46,7 @@ export function Doc({ id, onBack }: { id: DocId; onBack(): void }) {
           </section>
         ))}
       </div>
-      <div className="w-back"><Button onPress={onBack}>{t('back')}</Button></div>
+      <div className="sheet-foot"><Button onPress={onBack}>{t('back')}</Button></div>
     </div>
   );
 }

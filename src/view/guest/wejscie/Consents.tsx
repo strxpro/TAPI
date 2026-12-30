@@ -74,8 +74,8 @@ export function Consents({ session, onDone, intro }: { session: Session; onDone(
       </div>
       <SwitchRow value={offers} onChange={setOffers} sub={<>{CONSENTS.offers.detail ? f.pick(CONSENTS.offers.detail) : ''} {t('optional')}</>}>{labelOf('offers')}</SwitchRow>
       {problem && !problem.fields.name ? <p className="w-wrong" role="alert">{changed ? t('changed') : `${problem.title}. ${problem.body}`}</p> : null}
-      <div className="w-go"><Button onPress={() => void send()} busy={accept.busy} disabled={!age || !terms}>{known ? t('accept') : t('enter')}</Button></div>
       <Text align="middle" kind="small"><TextButton onPress={() => setDoc('privacy')}>{t('privacy')}</TextButton></Text>
+      <div className="sheet-foot"><Button onPress={() => void send()} busy={accept.busy} disabled={!age || !terms}>{known ? t('accept') : t('enter')}</Button></div>
     </form>
   );
 }

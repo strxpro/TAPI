@@ -9,7 +9,7 @@
   will-change: transform;
 }
 .nav-bar {
-  --glass: color-mix(in srgb, var(--surf) 95%, transparent);
+  --glass: color-mix(in srgb, var(--surf) 98%, transparent);
   position: relative;
   pointer-events: auto;
   height: 100%;
@@ -26,8 +26,8 @@
 }
 [data-theme] { --nav-far: rgb(22 24 28 / 0.5); --nav-near: rgb(22 24 28 / 0.18); }
 [data-theme=dark] { --nav-far: rgb(0 0 0 / 0.8); --nav-near: rgb(0 0 0 / 0.5); }
-/* Blur only where the phone draws it for free. */
-html[data-glass] .nav-bar { --glass: color-mix(in srgb, var(--surf) 86%, transparent); -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4); }
+/* Blur only where the phone draws it for free. Either way the words of a list never show between the words of the bar. */
+html[data-glass] .nav-bar { --glass: color-mix(in srgb, var(--surf) 94%, transparent); -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4); }
 @keyframes nav-up { from { opacity: 0; transform: translateY(26px) scale(0.96); } }
 
 /* The lens: two round ends and a stretched middle, so its corners stay round at every length. */

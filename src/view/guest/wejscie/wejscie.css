@@ -1,7 +1,7 @@
 /* The content of the sign-in sheet; the sheet itself belongs to the shell. */
 .w { display: flex; flex-direction: column; gap: var(--gap); }
 .w > .k-sheethead { padding-bottom: 8px; }
-.w .k-sheethead .k-textbutton { display: inline-flex; margin: -12px 0; }
+.w .k-sheethead .k-textbutton { display: inline-flex; margin: -12px 0; padding-inline: 0; }
 /* The ring that was cut in two and a dot in it: the gate of the original design. */
 .w-door { align-items: stretch; }
 .w-door > .k-sheethead { justify-content: center; text-align: center; padding-bottom: 12px; }
@@ -29,6 +29,4 @@
 .w-doc dt { font-weight: 600; }
 .w-doc dd { margin: 0 0 8px; color: var(--sub); }
 .w-doc a { color: var(--acct); }
-/* The way in is always whole on a low phone; the sheet scrolls under it. */
-.w-go, .w-back { position: sticky; bottom: 0; z-index: 1; padding: 6px 0; background: var(--paper); }
 @media (prefers-reduced-motion: reduce) { .w-mark, .w-mark::before, .w-check > i > svg { animation: none; } }
