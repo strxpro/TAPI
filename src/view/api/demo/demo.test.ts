@@ -184,7 +184,7 @@ describe('the engine', () => {
       'coupons.status': { claimId: 'c-lemoniada' }, 'bookings.slots': { venueId: 'v-knotek', date: '2027-03-06', party: 2 }, 'bookings.mine': { when: 'upcoming' },
       'bookings.get': { bookingId: 'b-kolacja' }, 'plans.get': { planId: 'pl-sobota' }, 'friends.ranking': { period: 'all' }, 'rooms.get': { roomId: 'r-piatek' },
       'rooms.messages': { roomId: 'r-piatek' }, 'rooms.photos': { roomId: 'r-spacer' }, 'reviews.list': { venueId: 'v-siorb' }, 'invites.preview': { kind: 'room', code: 'PATEK234' },
-      'biz.venues.search': { q: 'siorb' },
+      'biz.venues.search': { q: 'siorb' }, 'talks.get': { talkId: 't-ekipa' }, 'talks.messages': { talkId: 't-ola' }, 'talks.sync': { talkId: 'r-piatek' }, 'talks.preview': { code: 'ZAWSZE23' },
       'plans.generate': { date: '2027-03-06', from: '10:00', to: '20:00', moods: ['calm'], pace: 'normal', budgetGrosze: null, start: null, seed: 1 },
       'plans.swaps': { request: { date: '2027-03-06', from: '10:00', to: '20:00', moods: [], pace: 'slow', budgetGrosze: null, start: null, seed: 1 }, stops: [{ type: 'venue', id: 'v-zarko' }], index: 0 },
       'plans.fit': { request: { date: '2027-03-06', from: '10:00', to: '20:00', moods: [], pace: 'slow', budgetGrosze: null, start: null, seed: 1 }, stops: [{ type: 'venue', id: 'v-zarko' }] },

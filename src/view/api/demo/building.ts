@@ -5,9 +5,4 @@
  */
 import type { MethodName } from '../contract';
 
-export const BUILDING: ReadonlySet<MethodName> = new Set<MethodName>([
-  'talks.list', 'talks.get', 'talks.messages', 'talks.sync', 'talks.preview', 'talks.stickers', 'talks.night', 'talks.setNight',
-  'talks.openPair', 'talks.create', 'talks.join', 'talks.update', 'talks.setPrefs', 'talks.addPeople', 'talks.removePerson',
-  'talks.renewCode', 'talks.leave', 'talks.markRead', 'talks.send', 'talks.edit', 'talks.removeMessage', 'talks.react',
-  'talks.pin', 'talks.votePoll', 'talks.closePoll', 'talks.setEta',
-]);
+export const BUILDING: ReadonlySet<MethodName> = new Set<MethodName>([]);

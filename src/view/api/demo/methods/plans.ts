@@ -1,6 +1,6 @@
 import type { Plan, PlanCard, PlanPlaceRef } from '../../contract';
 import { PLANNER, TEXT } from '../../../config/business';
-import { Check, forUsers, newId, newToken, newest, notFound, overLimit, page, strangerName, localeOf, type Ctx, type Handlers } from '../context';
+import { Check, forUsers, newId, newToken, newest, notFound, overLimit, page, strangerName, localeOf, type Ctx, type Handlers, type UserCtx } from '../context';
 import type { PlanRow } from '../schema';
 import { needFlag } from '../rules/people';
 import { allPlaces, checkRequest, dayOf, fit, generate, swaps } from '../rules/planner';
@@ -18,6 +18,12 @@ export function planCard(ctx: Ctx, plan: PlanRow): PlanCard {
   const places = allPlaces(ctx, dayOf(plan.request));
   const alive = plan.stops.flatMap(({ type, id }) => places.get(`${type}:${id}`) ?? []);
   return { id: plan.id, name: plan.name, date: plan.request.date, stops: alive.length, cover: alive.find(({ cover }) => cover)?.cover ?? null, shareCode: plan.shareCode };
+}
+/** My plan on its way to others: its link has to work, so it switches on by itself. */
+export function sharedPlan(ctx: UserCtx, planId: string): PlanRow {
+  const plan = ctx.db.get('plans', planId);
+  if (plan?.personId !== ctx.me.id) return notFound();
+  return plan.shareCode === null ? ctx.db.patch('plans', plan.id, { shareCode: newToken(ctx) }) : plan;
 }
 const planView = (ctx: Ctx, plan: PlanRow): Plan => ({
   ...planCard(ctx, plan),

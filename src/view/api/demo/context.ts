@@ -2,15 +2,32 @@
 import {
   ApiError, CODE_ALPHABET,
   type ArgsOf, type ErrorDetails, type Id, type InvalidReason, type Iso, type L10n, type LimitName, type Locale, type MethodName, type Page,
-  type Paged, type Points, type ResultOf, type VenueRole,
+  type Paged, type Points, type ResultOf, type TalkDoing, type VenueRole,
 } from '../contract';
 import type { LocalTime } from './time';
 import { iso, toLocal } from './time';
 import type { PersonRow } from './schema';
 import type { Store } from './store';
 
+/** What an open conversation says every two seconds. Never saved, so asking does not write. The keys are `talk:person`. */
+export class Live {
+  /** Changes when the numbers of changes stop meaning anything: every cursor of `talks.sync` given before is then unknown. */
+  world = '';
+  readonly doing = new Map<string, { what: TalkDoing; until: number }>();
+  /** When somebody last had the conversation on the screen. */
+  readonly seen = new Map<string, number>();
+
+  constructor(private readonly random: (bytes: number) => Uint8Array) {
+    this.renew();
+  }
+  renew(): void {
+    this.world = [...this.random(4)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+  }
+}
+
 export interface Ctx {
   db: Store;
+  live: Live;
   /** The moment of this call. It does not move while the method runs. */
   now: number;
   at: Iso;

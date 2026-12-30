@@ -6,11 +6,12 @@ import { adminSeed } from './admin';
 import { bizSeed } from './biz';
 import { calendarFor, citySeed, type Calendar } from './city';
 import { peopleSeed } from './people';
+import { talksSeed } from './talks';
 
 export { FIRST_PERSON, FIRST_VENUES, welcomeFirst } from './people';
 export { venueId, type Calendar } from './city';
 
-const PARTS: ((calendar: Calendar) => BaseRows)[] = [citySeed, peopleSeed, bizSeed, adminSeed];
+const PARTS: ((calendar: Calendar) => BaseRows)[] = [citySeed, peopleSeed, talksSeed, bizSeed, adminSeed];
 
 export function seed(now: number): BaseRows {
   const calendar = calendarFor(now, dateOf(now));

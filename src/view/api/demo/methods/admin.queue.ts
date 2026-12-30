@@ -2,11 +2,13 @@
 import type { DecisionReason, Id, QueueContact, QueueItem, QueueKind, ReportCase, ReportTarget, Statement, VenueApplication } from '../../contract';
 import { LIMITS, QUEUE_KINDS } from '../../../config/business';
 import { Check, count, ensureBelow, fail, forUsers, newId, notAllowed, notFound, page, type Ctx, type Handlers } from '../context';
-import type { BillingRow, DecisionRow, QueueRow, ReportRow, Row, TableName } from '../schema';
+import type { BillingRow, DecisionRow, QueueRow, ReportRow, Row, TableName, TalkRow } from '../schema';
 import type { Store } from '../store';
 import { DAY, iso, ms } from '../time';
 import { onlyOwnerOf } from '../rules/account';
 import { notify, shortDate } from '../rules/notify';
+import { changeHead, wipe } from '../rules/rooms';
+import { contentView, lineOf } from '../rules/talks';
 import { bizVenue, venueRef } from '../rules/venues';
 import {
   adminOrder, because, blockPerson, maskEmail, maskName, maskPhone, maskedPerson, moveOrder, orderTarget, ownersOf, personTarget, postOwners, restoreVenue, seal, statementOf, suspendVenue,
@@ -53,7 +55,8 @@ function reported(ctx: Ctx, target: ReportTarget, id: Id): Reported | null {
     }
     case 'room_message': {
       const row = db.get('roomMessages', id);
-      return row ? { ...nothing, text: row.content.type === 'text' ? row.content.text : null, personId: row.personId } : null;
+      if (!row) return null;
+      return { ...nothing, text: lineOf(contentView(ctx, row.personId, row), 'pl') || null, photo: row.content.type === 'photo' ? row.content.photo : null, personId: row.personId };
     }
     case 'room_photo': {
       const row = db.get('roomPhotos', id);
@@ -191,7 +194,10 @@ function removeContent(ctx: Ctx, post: Post, first: ReportRow, statement: Statem
   if (target === 'event') db.patch('events', id, { removedAt: ctx.at });
   if (target === 'story') db.patch('stories', id, { removedAt: ctx.at });
   if (target === 'review') db.remove('reviews', id);
-  if (target === 'room_message') db.patch('roomMessages', id, { content: { type: 'removed' } });
+  if (target === 'room_message') {
+    const message = db.get('roomMessages', id);
+    if (message) wipe(ctx, message, 'tapi');
+  }
   if (target === 'room_photo') db.remove('roomPhotos', id);
   const authors = what.personId !== null ? [what.personId] : what.venueId !== null ? ownersOf(ctx, what.venueId).map(({ personId }) => personId) : [];
   for (const to of authors) post({ to, kind: 'content_removed', link: { to: 'inbox' }, vars: because(statement) });
@@ -365,9 +371,16 @@ export const queue: Handlers = forUsers({
     const row = ctx.db.get('decisions', decisionId) ?? notFound();
     if (row.settled || row.undoUntil <= ctx.at) return tooLate();
     for (const { table, id, row: old } of [...row.before].reverse()) {
+      if (table === 'talks') {
+        // The head of a conversation counts on: people may have written in the meantime. Only the pin comes back.
+        const pinId = (old as TalkRow | null)?.pinId;
+        if (pinId) changeHead(ctx, id, { pinId });
+        continue;
+      }
       if (old === null) ctx.db.remove(table as TableName, id);
       else ctx.db.put(table as TableName, old as Row as never);
     }
+    ctx.live.renew();
     ctx.db.remove('decisions', row.id);
     const matter = ctx.db.get('queue', row.queueId);
     if (matter) log(ctx, matter, 'admin.queue.undo', null);

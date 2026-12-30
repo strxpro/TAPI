@@ -1,13 +1,14 @@
 /** Files of the demo: sample photos built into the app, and what the person added, kept on the phone. */
-import { LIMITS } from '../../config/business';
-import { ApiError, type MediaClient, type NewPhoto, type UploadPurpose } from '../contract';
-import { underConstruction } from '../building';
+import { LIMITS, TALK } from '../../config/business';
+import { ApiError, type MediaClient, type NewPhoto, type UploadPurpose, type Voice } from '../contract';
 import { redraw } from '../picture';
-import { fail, newId, overLimit, type Ctx } from './context';
+import { fail, invalid, newId, overLimit, type Ctx } from './context';
 import { faultFor } from './faults';
 import { isRevealed, memberId } from './rules/rooms';
+import { canSee, placeOf } from './rules/talks';
 import type { UploadRow } from './schema';
 import { sampleUrl } from './seed/photos';
+import { sampleVoiceUrl } from './seed/voice';
 import type { DemoStorage } from './store';
 
 export const FILE_KEY = 'demo.file.';
@@ -40,10 +41,30 @@ interface Options {
   transaction: <T>(work: () => T) => T;
 }
 
+/** The same bytes as one address, 32 kB at a time: one call cannot take them all. */
+async function dataUrlOf(file: Blob, type: string): Promise<string> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let text = '';
+  for (let i = 0; i < bytes.length; i += 32_768) text += String.fromCharCode(...bytes.subarray(i, i + 32_768));
+  return `data:${type};base64,${btoa(text)}`;
+}
+
+/** What is in a conversation opens for those who see that message; also for the admin when somebody reported it. */
+function mayOpenTalk(ctx: Ctx, me: string, isAdmin: boolean, { id, personId, used }: UploadRow): boolean {
+  if (!used) return personId === me;
+  const head = ctx.db.all('talks').find(({ picture }) => picture?.ref === id);
+  if (head) return placeOf(ctx, head.id, me) !== null;
+  const message = ctx.db.all('roomMessages').find(({ content }) => (content.type === 'photo' ? content.photo.ref : content.type === 'voice' ? content.voice.ref : null) === id);
+  if (!message) return false;
+  const place = placeOf(ctx, message.roomId, me);
+  return (place !== null && canSee(ctx, place.mine, message)) || (isAdmin && ctx.db.by('reports', 'targetId', message.id).some(({ target }) => target === 'room_message'));
+}
+
 /** Public files open for everybody. A photo of an evening: for those who are in the room, after it unlocks. */
 function mayOpen(ctx: Ctx, upload: UploadRow): boolean {
   if (!upload.id.startsWith('private/')) return true;
   if (!ctx.me) return false;
+  if (upload.purpose === 'talk' || upload.purpose === 'talk_picture') return mayOpenTalk(ctx, ctx.me.id, ctx.me.isAdmin, upload);
   if (upload.purpose !== 'room') return ctx.me.isAdmin || upload.personId === ctx.me.id;
   const photo = ctx.db.all('roomPhotos').find((row) => row.photo.ref === upload.id);
   if (!photo) return upload.personId === ctx.me.id;
@@ -72,11 +93,29 @@ export function createDemoMedia({ storage, shrink = shrinkInBrowser, context, tr
       transaction(() => ctx.db.put('uploads', { id: photo.ref, personId: me.id, purpose, at: ctx.at, bytes: dataUrl.length, used: false, photo }));
       return photo;
     },
-    async uploadVoice() {
-      throw underConstruction();
+    async uploadVoice(file, { seconds, wave }) {
+      await faultFor('media.upload');
+      const { me } = context();
+      if (!me) return fail('not_signed_in', {});
+      const [, kind] = /^(?:audio|video)\/(mp4|x-m4a|m4a|aac|webm)(?:;|$)/.exec(file.type) ?? invalid('voice', 'format');
+      if (file.size > TALK.voiceBytes || !(seconds <= TALK.voiceSeconds)) return invalid('voice', 'too_big');
+      if (!file.size || !(seconds >= 1)) return invalid('voice', 'too_small');
+      if (!Array.isArray(wave) || wave.length !== TALK.waveBars || !wave.every((bar) => Number.isInteger(bar) && bar >= 0 && bar <= 100)) return invalid('voice', 'format');
+      const dataUrl = await dataUrlOf(file, kind === 'webm' ? 'audio/webm' : 'audio/mp4');
+      const ctx = context();
+      const kept = ctx.db.by('uploads', 'personId', me.id).length;
+      if (kept >= MAX_FILES) return overLimit('messages', MAX_FILES);
+      const voice: Voice = { ref: `private/talk/${newId(ctx)}.${kind === 'webm' ? 'webm' : 'm4a'}`, seconds, wave: [...wave] };
+      try {
+        await storage.set(FILE_KEY + voice.ref, dataUrl);
+      } catch {
+        return overLimit('messages', kept);
+      }
+      transaction(() => ctx.db.put('uploads', { id: voice.ref, personId: me.id, purpose: 'talk', at: ctx.at, bytes: dataUrl.length, used: false, photo: null, voice }));
+      return voice;
     },
     async url(ref) {
-      const sample = sampleUrl(ref);
+      const sample = sampleUrl(ref) ?? sampleVoiceUrl(ref);
       if (sample !== null) return sample;
       const ctx = context();
       const upload = ctx.db.get('uploads', ref);

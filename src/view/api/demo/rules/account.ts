@@ -1,10 +1,10 @@
 import type { Id } from '../../contract';
-import type { Ctx } from '../context';
+import { newId, type Ctx } from '../context';
 import type { BookingRow, PersonRow, VenueRow } from '../schema';
 import { ms } from '../time';
 import { bookingVars } from './bookings';
 import { notifyTeam } from './notify';
-import { leaveRoom } from './rooms';
+import { change, closeRoom, changeHead, headOf, leaveRoom } from './rooms';
 
 /** Venues that would be left without anybody responsible. */
 export const onlyOwnerOf = (ctx: Ctx, personId: Id): VenueRow[] =>
@@ -29,6 +29,40 @@ export function cancelFutureBookings(ctx: Ctx, personId: Id, by: 'guest' | 'venu
   });
 }
 
+/**
+ * What a person said goes everywhere: a conversation of two as a whole, in groups the messages, reactions, votes and the name.
+ * Before `erasePerson` removes the messages themselves.
+ */
+function eraseFromTalks(ctx: Ctx, id: Id): void {
+  const { db } = ctx;
+  for (const row of db.by('roomMembers', 'personId', id)) {
+    if (headOf(ctx, row.roomId)?.kind === 'pair') closeRoom(ctx, row.roomId);
+    else leaveRoom(ctx, row.roomId, id);
+  }
+  const own = new Set(db.by('uploads', 'personId', id).map((row) => row.id));
+  for (const head of db.all('talks')) if (head.picture && own.has(head.picture.ref)) changeHead(ctx, head.id, { picture: null });
+  for (const row of db.all('roomMessages')) {
+    if (row.personId === id) {
+      for (const entry of db.by('notifications', 'messageId', row.id)) db.remove('notifications', entry.id);
+      continue;
+    }
+    const { content } = row;
+    const not = (one: { personId: Id }): boolean => one.personId !== id;
+    const left = content.type === 'poll' ? { ...content, votes: content.votes.filter(not) }
+      : content.type === 'draw' && content.what === 'people' ? { ...content, ids: content.ids.map(noOne), winner: noOne(content.winner) }
+      : content.type === 'info' && content.personId === id ? { ...content, personId: null }
+      : content;
+    const said = JSON.stringify([content, row.reactions, row.mentions]);
+    if (said.includes(id)) change(ctx, row, { content: left, reactions: (row.reactions ?? []).filter(not), mentions: (row.mentions ?? []).filter(not) });
+  }
+  // Rows went without a trace: whoever has them on the screen has to start anew.
+  ctx.live.renew();
+
+  function noOne(one: Id): Id {
+    return one === id ? `nobody-${newId(ctx).slice(0, 8)}` : one;
+  }
+}
+
 /** The person disappears for good. What a venue counts stays, without the person. */
 export function erasePerson(ctx: Ctx, person: PersonRow): void {
   const { db } = ctx;
@@ -44,13 +78,13 @@ export function erasePerson(ctx: Ctx, person: PersonRow): void {
     if (row.status === 'used') db.patch('claims', row.id, { personId: null });
     else db.remove('claims', row.id);
   }
-  for (const row of db.by('roomMembers', 'personId', id)) leaveRoom(ctx, row.roomId, id);
-  for (const table of ['ledger', 'saves', 'plans', 'reviews', 'roomMessages', 'roomPhotos', 'notifications', 'push', 'storySeen', 'friendInvites', 'friends', 'blocks', 'members'] as const) {
+  eraseFromTalks(ctx, id);
+  for (const table of ['ledger', 'saves', 'plans', 'reviews', 'roomMessages', 'roomPhotos', 'talkLeavers', 'acts', 'notifications', 'push', 'storySeen', 'friendInvites', 'friends', 'blocks', 'members'] as const) {
     for (const row of db.by(table, 'personId', id)) db.remove(table, row.id);
   }
   for (const row of db.by('uploads', 'personId', id)) {
     // Pictures of a venue belong to the venue.
-    if (['avatar', 'room', 'document', 'menu_scan'].includes(row.purpose) || !row.used) db.remove('uploads', row.id);
+    if (['avatar', 'room', 'document', 'menu_scan', 'talk', 'talk_picture'].includes(row.purpose) || !row.used) db.remove('uploads', row.id);
     else db.patch('uploads', row.id, { personId: '' });
   }
   for (const row of db.by('friends', 'friendId', id)) db.remove('friends', row.id);
@@ -59,7 +93,8 @@ export function erasePerson(ctx: Ctx, person: PersonRow): void {
   for (const row of db.by('queue', 'refId', id)) {
     if (row.kind === 'account_deletion' && row.open) db.patch('queue', row.id, { open: false, closedAt: ctx.at });
   }
-  for (const row of db.all('once')) if (row.id.startsWith(`${id}|`)) db.remove('once', row.id);
+  // Also the kept answers of others in which this person stands.
+  for (const row of db.all('once')) if (row.id.startsWith(`${id}|`) || JSON.stringify(row.result ?? null).includes(id)) db.remove('once', row.id);
   for (const row of db.by('attempts', 'who', id)) db.remove('attempts', row.id);
   db.remove('codes', person.email);
   db.remove('people', id);

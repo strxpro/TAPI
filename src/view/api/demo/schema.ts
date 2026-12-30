@@ -2,9 +2,10 @@
 import type {
   Audience, BizNotifyPrefs, BookingSettings, BookingStatus, BroadcastLink, Broadcast, ClaimStatus, DateKey, DecisionReason, EventCard,
   EventKind, FlagKey, Grosze, HHmm, HoursException, Id, InterestId, InvoiceData, Iso, L10n, LedgerReason, Locale, MediaRef, MenuSection,
-  Mood, Notification, NotifyPrefs, OfferReward, OfferWindow, Period, Photo, PlanId, PlanPlaceRef, PlanRequest, Points, Privacy, QueueKind,
-  ReportReason, ReportTarget, Spot, StandDesign, StandOrderStatus, Address, Statement, TapResult, UploadPurpose, VenueApplication, VenueKind,
-  VenueLinks, VenueRole, VenueStatus, AuditEntry, WeekHours,
+  LatLng, Mood, Notification, NotifyPrefs, OfferReward, OfferWindow, Period, Photo, PlanId, PlanPlaceRef, PlanRequest, Points, Privacy, QueueKind,
+  ReactionKey, ReportReason, ReportTarget, Spot, StandDesign, StandOrderStatus, StickerKey, Address, Statement, TalkEffect, TalkInfo, TalkKind,
+  TalkMention, TalkNight, TalkPollTopic, TalkSign, TalkTheme, TapResult, UploadPurpose, VenueApplication, VenueKind, VenueLinks, VenueRole,
+  VenueStatus, Voice, AuditEntry, WeekHours,
 } from '../contract';
 
 export interface Row {
@@ -26,6 +27,8 @@ export interface PersonRow extends Row {
   offersConsent: boolean;
   privacy: Privacy;
   notify: NotifyPrefs;
+  /** Quiet hours of the conversations. Left out = never changed. */
+  night?: TalkNight;
   isAdmin: boolean;
   blocked: Statement | null;
   deletion: { requestedAt: Iso; dueAt: Iso } | null;
@@ -51,6 +54,10 @@ export interface NotificationRow extends Row, Omit<Notification, 'id'> {
   personId: Id;
   /** Would it also ring? (the switches of the person at that moment) */
   push: boolean;
+  /** Entries of conversations: it has made its one sound since the person last looked in. */
+  rang?: boolean;
+  /** Entries of conversations: the message it quotes. */
+  messageId?: Id;
   /** The admin's message it came from, to count who opened it. */
   broadcastId?: Id;
 }
@@ -327,6 +334,52 @@ export interface RoomRow extends Row {
   venueIds: Id[];
   revealed: boolean;
 }
+/**
+ * What makes a conversation: one row for a pair or a crew. An evening is a `RoomRow` and gets a row here only once something
+ * of the kind has happened in it. People and messages of all three stand in `roomMembers` and `roomMessages`, `roomId` = this id.
+ * Read it with `headOf`, never directly.
+ */
+export interface TalkRow extends Row {
+  kind: TalkKind;
+  /** pair: both ids, the lower one first, with „|” between: two friends never get a second conversation. */
+  pair: string | null;
+  /** crew. */
+  name: string;
+  /** crew. */
+  code: string | null;
+  sign: TalkSign | null;
+  /** `null` = the first colour of its kind. */
+  theme: TalkTheme | null;
+  picture: Photo | null;
+  /** The pinned message. */
+  pinId: Id | null;
+  createdAt: Iso;
+  /** The number of the last message, also when that one is gone. */
+  lastNo: number;
+  /** The number of the last change. */
+  rev: number;
+  /** Sample conversations move with the calendar until somebody does something in them. Then they stay where they are. */
+  kept?: true;
+}
+/** Who is out and may not simply be added again. id = `talk:person`. */
+export interface TalkLeaverRow extends Row {
+  roomId: Id;
+  personId: Id;
+  by: 'self' | 'owner';
+}
+/** What a sample friend is about to do in a conversation, see `rules/life.ts`. */
+export interface ActRow extends Row {
+  roomId: Id;
+  personId: Id;
+  at: Iso;
+  /** Since then the person is seen writing. */
+  from: Iso | null;
+  act: { do: 'read' } | { do: 'react'; key: ReactionKey } | { do: 'vote' } | { do: 'say'; content: MessageContent; quote: boolean };
+  /** What it is about. */
+  messageId: Id | null;
+  done: boolean;
+}
+
 /** id = `room:person`. */
 export interface RoomMemberRow extends Row {
   roomId: Id;
@@ -336,7 +389,32 @@ export interface RoomMemberRow extends Row {
   /** Order of the last message this person has seen. */
   readNo: number;
   voteId: Id | null;
+  /** Everything up to this `no` does not exist for this person: written before they came, or cleared by them. */
+  fromNo?: number;
+  muted?: { until: Iso | null } | null;
+  pinned?: boolean;
+  /** Left out = on. */
+  receipts?: boolean;
+  mentionsRing?: boolean;
 }
+export type MessageContent =
+  | { type: 'text'; text: string }
+  | { type: 'photo'; photo: Photo; text: string | null }
+  | { type: 'voice'; voice: Voice }
+  | { type: 'venue'; venueId: Id }
+  | { type: 'plan'; planId: Id }
+  | {
+    type: 'poll'; topic: TalkPollTopic; question: string | null; many: boolean; closedAt: Iso | null;
+    options: { id: Id; text: string | null; venueId: Id | null; at: Iso | null }[];
+    votes: { personId: Id; optionIds: Id[] }[];
+  }
+  | { type: 'eta'; arriveAt: Iso; moved: boolean; arrivedAt: Iso | null; venueId: Id | null }
+  | { type: 'here'; venueId: Id | null; point: LatLng | null; until: Iso }
+  | { type: 'sticker'; key: StickerKey | null; venueId: Id | null }
+  | { type: 'draw'; what: 'venues' | 'people'; ids: Id[]; winner: Id }
+  | { type: 'info'; info: TalkInfo; venueId: Id | null; personId?: Id | null; text?: string | null }
+  /** `by` left out = the author, as before there was a choice. */
+  | { type: 'removed'; by?: 'author' | 'tapi' };
 export interface RoomMessageRow extends Row {
   roomId: Id;
   /** Grows by one in the whole store: two messages of one millisecond keep their order. */
@@ -344,12 +422,16 @@ export interface RoomMessageRow extends Row {
   personId: Id;
   at: Iso;
   key: string | null;
-  content:
-    | { type: 'text'; text: string }
-    | { type: 'venue'; venueId: Id }
-    | { type: 'plan'; planId: Id }
-    | { type: 'info'; info: 'created' | 'joined' | 'left' | 'voted' | 'photo'; venueId: Id | null }
-    | { type: 'removed' };
+  content: MessageContent;
+  /** The number of its last change. Left out = `no`: it never changed. */
+  rev?: number;
+  /** The message it answers. */
+  replyId?: Id | null;
+  /** In the order they came, one per person. */
+  reactions?: { personId: Id; key: ReactionKey }[];
+  effect?: TalkEffect | null;
+  mentions?: TalkMention[];
+  editedAt?: Iso | null;
 }
 export interface RoomPhotoRow extends Row {
   roomId: Id;
@@ -425,7 +507,9 @@ export interface UploadRow extends Row {
   at: Iso;
   bytes: number;
   used: boolean;
-  photo: Omit<Photo, 'id'>;
+  /** `null` = a recording. */
+  photo: Omit<Photo, 'id'> | null;
+  voice?: Voice;
 }
 /** A decision of the admin that can still be undone. */
 export interface DecisionRow extends Row {
@@ -473,6 +557,9 @@ export interface Tables {
   roomMembers: RoomMemberRow;
   roomMessages: RoomMessageRow;
   roomPhotos: RoomPhotoRow;
+  talks: TalkRow;
+  talkLeavers: TalkLeaverRow;
+  acts: ActRow;
   reviews: ReviewRow;
   reports: ReportRow;
   queue: QueueRow;
@@ -491,8 +578,8 @@ export type TableName = keyof Tables;
 export const TABLES = [
   'people', 'session', 'codes', 'push', 'notifications', 'venues', 'menus', 'members', 'teamInvites', 'stands', 'standOrders', 'billing', 'planSpans',
   'taps', 'ledger', 'offers', 'claims', 'bookings', 'events', 'stories', 'storySeen', 'saves', 'plans', 'friends', 'friendInvites', 'blocks',
-  'rooms', 'roomMembers', 'roomMessages', 'roomPhotos', 'reviews', 'reports', 'queue', 'spots', 'flags', 'broadcasts', 'audit', 'goal', 'once',
-  'attempts', 'uploads', 'decisions',
+  'rooms', 'roomMembers', 'roomMessages', 'roomPhotos', 'talks', 'talkLeavers', 'acts', 'reviews', 'reports', 'queue', 'spots', 'flags', 'broadcasts',
+  'audit', 'goal', 'once', 'attempts', 'uploads', 'decisions',
 ] as const satisfies readonly TableName[];
 type Missing = Exclude<TableName, (typeof TABLES)[number]>;
 const complete: Missing extends never ? true : Missing = true;

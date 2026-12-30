@@ -6,7 +6,8 @@ import { eraseDue } from './rules/account';
 import { expireBookings, forgetContacts, remindBookings } from './rules/bookings';
 import { expireCoupons } from './rules/coupons';
 import { notifyTeam, shortDate } from './rules/notify';
-import { tendRooms } from './rules/rooms';
+import { tendMessages, tendRooms } from './rules/rooms';
+import { sweepFiles } from './rules/files';
 import { DAY, HOUR, iso, ms } from './time';
 
 /** Trials and paid periods: a word five days before, then back to BASE. */
@@ -34,8 +35,9 @@ function sweep(ctx: Ctx): void {
   const dayAgo = iso(ctx.now - DAY);
   for (const row of ctx.db.all('attempts')) if (row.at < dayAgo) ctx.db.remove('attempts', row.id);
   for (const row of ctx.db.all('uploads')) if (!row.used && row.at < dayAgo) ctx.db.remove('uploads', row.id);
+  sweepFiles(ctx);
 }
 
-export const JOBS: ((ctx: Ctx) => void)[] = [expireCoupons, expireBookings, remindBookings, tendRooms, tendPlans, eraseDue, forgetContacts, ...ADMIN_JOBS, sweep];
+export const JOBS: ((ctx: Ctx) => void)[] = [expireCoupons, expireBookings, remindBookings, tendRooms, tendMessages, tendPlans, eraseDue, forgetContacts, ...ADMIN_JOBS, sweep];
 
 export const tick = (ctx: Ctx): void => JOBS.forEach((job) => job(ctx));

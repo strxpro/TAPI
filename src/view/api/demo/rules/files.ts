@@ -1,17 +1,41 @@
-import type { MediaRef, NewPhoto, Photo, UploadPurpose } from '../../contract';
-import { invalid, newId, type UserCtx } from '../context';
+import type { MediaRef, NewPhoto, NewVoice, Photo, UploadPurpose, Voice } from '../../contract';
+import { invalid, newId, type Ctx, type UserCtx } from '../context';
+import type { UploadRow } from '../schema';
+
+function claim(ctx: UserCtx, field: string, ref: MediaRef, purpose: UploadPurpose): UploadRow {
+  const upload = ctx.db.get('uploads', ref);
+  if (!upload || upload.personId !== ctx.me.id || upload.purpose !== purpose || upload.used) return invalid(field, 'unknown');
+  return ctx.db.patch('uploads', ref, { used: true });
+}
 
 /** Attaches a file only when the same person sent it for this purpose and nothing uses it yet. */
 export function attach(ctx: UserCtx, field: string, ref: MediaRef, purpose: UploadPurpose): Photo {
-  const upload = ctx.db.get('uploads', ref);
-  if (!upload || upload.personId !== ctx.me.id || upload.purpose !== purpose || upload.used) return invalid(field, 'unknown');
-  ctx.db.patch('uploads', ref, { used: true });
-  return { id: newId(ctx), ...upload.photo };
+  const { photo } = claim(ctx, field, ref, purpose);
+  return photo ? { id: newId(ctx), ...photo } : invalid(field, 'unknown');
 }
+/** The length and the wave were checked when the recording came in. */
+export const attachVoice = (ctx: UserCtx, field: string, voice: NewVoice): Voice =>
+  claim(ctx, `${field}.ref`, voice?.ref, 'talk').voice ?? invalid(`${field}.ref`, 'unknown');
 
 /** The sizes and the colour come from the upload; from the caller only the point that must stay in view. */
 export function attachPhoto(ctx: UserCtx, field: string, photo: NewPhoto, purpose: UploadPurpose): Photo {
   const file = attach(ctx, `${field}.ref`, photo?.ref, purpose);
   const inside = (value: unknown): value is number => typeof value === 'number' && value >= 0 && value <= 1;
   return inside(photo.focal?.x) && inside(photo.focal?.y) ? { ...file, focal: { x: photo.focal.x, y: photo.focal.y } } : file;
+}
+
+const IN_TALKS: ReadonlySet<UploadPurpose> = new Set<UploadPurpose>(['talk', 'talk_picture', 'room']);
+/** Files of messages, pictures and sealed photos that are not there any more. One the admin has just removed waits until it cannot be undone. */
+export function sweepFiles(ctx: Ctx): void {
+  const used = ctx.db.all('uploads').filter((row) => row.used && IN_TALKS.has(row.purpose));
+  if (!used.length) return;
+  const needed = new Set<MediaRef>();
+  for (const { content } of ctx.db.all('roomMessages')) {
+    if (content.type === 'photo') needed.add(content.photo.ref);
+    if (content.type === 'voice') needed.add(content.voice.ref);
+  }
+  for (const { picture } of ctx.db.all('talks')) if (picture) needed.add(picture.ref);
+  for (const { photo } of ctx.db.all('roomPhotos')) needed.add(photo.ref);
+  for (const { before } of ctx.db.by('decisions', 'settled', false)) for (const [ref] of JSON.stringify(before).matchAll(/private\/[\w./-]+/g)) needed.add(ref);
+  for (const { id } of used) if (!needed.has(id)) ctx.db.remove('uploads', id);
 }

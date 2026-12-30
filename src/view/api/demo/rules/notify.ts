@@ -39,9 +39,27 @@ export interface Message {
   vars?: Vars | ((locale: Locale) => Vars);
   /** Team messages: the member's own switch for this venue. */
   venueId?: Id;
-  /** Replaces the last unread message with the same link (one entry per room). */
-  replace?: boolean;
+  /** A message in this conversation: one entry for the whole conversation, whatever its kind, and one sound until the person looks in. */
+  talk?: { id: Id; messageId: Id; /** The person has quiet hours now: it comes, but does not use up the sound. */ quiet: boolean };
   at?: Iso;
+}
+
+const TALK_KINDS: ReadonlySet<NotificationKind> = new Set<NotificationKind>(['room_message', 'pair_message', 'crew_message', 'talk_mention']);
+const isAbout = ({ link }: NotificationRow, talkId: Id): boolean =>
+  (link.to === 'talk' && link.talkId === talkId) || (link.to === 'room' && link.roomId === talkId);
+
+/** The person has looked in: the entry is read, and so is the one that said they were added. One about a message after `upTo` stays. */
+export function readEntries(ctx: Ctx, talkId: Id, personId: Id, upTo = Infinity): void {
+  for (const row of ctx.db.by('notifications', 'personId', personId)) {
+    if (row.read || !(TALK_KINDS.has(row.kind) || row.kind === 'talk_added') || !isAbout(row, talkId)) continue;
+    if ((ctx.db.get('roomMessages', row.messageId ?? '')?.no ?? 0) <= upTo) ctx.db.patch('notifications', row.id, { read: true });
+  }
+}
+/** The conversation is not there any more, for one person or, when nobody is named, for all. */
+export function dropEntries(ctx: Ctx, talkId: Id, personId?: Id): void {
+  for (const row of personId === undefined ? ctx.db.all('notifications') : ctx.db.by('notifications', 'personId', personId)) {
+    if ((TALK_KINDS.has(row.kind) || row.kind === 'talk_added') && isAbout(row, talkId)) ctx.db.remove('notifications', row.id);
+  }
 }
 
 function rings(ctx: Ctx, person: PersonRow, message: Message): boolean {
@@ -64,10 +82,10 @@ export function notify(ctx: Ctx, message: Message): NotificationRow | null {
     title: fillTemplate(template.title[person.locale], vars),
     body: fillTemplate(template.body[person.locale], vars),
   };
-  const link = JSON.stringify(message.link);
-  const old = message.replace
-    ? ctx.db.by('notifications', 'personId', person.id).find((row) => row.kind === message.kind && JSON.stringify(row.link) === link)
-    : undefined;
+  const { talk } = message;
+  const old = talk && ctx.db.by('notifications', 'personId', person.id).find((row) => TALK_KINDS.has(row.kind) && isAbout(row, talk.id));
+  const rang = old !== undefined && !old.read && (old.rang ?? old.push);
+  const push = rings(ctx, person, message) && !rang && !talk?.quiet;
   return ctx.db.put('notifications', {
     id: old?.id ?? newId(ctx),
     personId: person.id,
@@ -76,8 +94,8 @@ export function notify(ctx: Ctx, message: Message): NotificationRow | null {
     at: message.at ?? ctx.at,
     read: false,
     link: message.link,
-    // One ring per room until the person looks in.
-    push: rings(ctx, person, message) && (!old || old.read),
+    push,
+    ...(talk ? { rang: rang || push, messageId: talk.messageId } : {}),
   });
 }
 

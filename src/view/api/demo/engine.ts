@@ -11,11 +11,13 @@ import { underConstruction } from '../building';
 import { CODE_LIFE_MS, RESEND_MS, cleanDigits, cleanEmail } from '../session';
 import { BUILDING } from './building';
 import { tick } from './clock';
-import { WrongCode, count, fail, notAllowed, type Ctx } from './context';
+import { Live, WrongCode, count, fail, notAllowed, type Ctx, type UserCtx } from './context';
 import { faultFor } from './faults';
 import { FILE_KEY, createDemoMedia, type ShrinkPhoto } from './media';
 import { handlers } from './registry';
+import { AGAIN } from './methods/talks';
 import { memberOf, roleIn } from './rules/people';
+import { keepSample } from './rules/rooms';
 import { isPublic, nextTapAt, tapHours, venueRef } from './rules/venues';
 import type { PersonRow } from './schema';
 import { FIRST_PERSON, seed, welcomeFirst } from './seed';
@@ -23,8 +25,11 @@ import { Store, type DemoStorage, type Overlay } from './store';
 import { DAY, MINUTE, dateOf, iso } from './time';
 
 const STATE_KEY = 'demo.state';
-/** Raise it when the shape of the rows changes: older saved changes are then left behind. */
-const STATE_VERSION = 1;
+/**
+ * Raise it when the shape of the rows changes, and teach `upgrade` to lift the older ones: what a person did in the demo
+ * must survive a new version of the app. 2: conversations.
+ */
+const STATE_VERSION = 2;
 /** Five wrong digits and a new code is needed, as in the live app. */
 const CODE_TRIES = 5;
 
@@ -44,20 +49,34 @@ const randomBytes = (length: number): Uint8Array => crypto.getRandomValues(new U
 /** What would travel through the network: no shared objects, no `undefined`. */
 const wire = <T>(value: T): T => (value === undefined ? value : (JSON.parse(JSON.stringify(value)) as T));
 
-async function readOverlay(storage: DemoStorage): Promise<Overlay> {
+interface State {
+  version: number;
+  overlay: Overlay;
+}
+async function readState(storage: DemoStorage): Promise<State> {
+  const none: State = { version: STATE_VERSION, overlay: {} };
   const text = await storage.get(STATE_KEY);
-  if (!text) return {};
+  if (!text) return none;
   try {
-    const state = JSON.parse(text) as { version: number; overlay: Overlay };
-    return state.version === STATE_VERSION ? state.overlay : {};
+    const state = JSON.parse(text) as State;
+    const known = Number.isInteger(state.version) && state.version >= 1 && state.version <= STATE_VERSION;
+    return known && typeof state.overlay === 'object' && state.overlay !== null ? state : none;
   } catch {
-    return {};
+    return none;
   }
+}
+
+/** Every new field of version 2 may be missing, so the rows stay as they are. Only the moments need a hand. */
+function upgrade(ctx: Ctx, from: number): void {
+  // Sample messages used to be always „from yesterday”, also those above an answer written a week ago.
+  if (from < 2) for (const room of ctx.db.all('rooms')) if (ctx.db.by('roomMessages', 'roomId', room.id).some(({ demo }) => !demo)) keepSample(ctx, room.id);
 }
 
 export async function createEngine({ storage, now = Date.now, random = randomBytes, shrink }: DemoOptions): Promise<DemoApi> {
   let day = dateOf(now());
-  const db = new Store(seed(now()), await readOverlay(storage));
+  const { version, overlay } = await readState(storage);
+  const db = new Store(seed(now()), overlay);
+  const live = new Live(random);
   const listeners = new Set<(personId: Id | null) => void>();
   let locale: Locale = 'pl';
   const files = new Set(db.all('uploads').map((row) => row.id));
@@ -69,7 +88,7 @@ export async function createEngine({ storage, now = Date.now, random = randomByt
 
   const context = (onceKey: string | null = null): Ctx => {
     const at = now();
-    return { db, now: at, at: iso(at), me: whoIsIn(), locale, role: null, random, onceKey };
+    return { db, live, now: at, at: iso(at), me: whoIsIn(), locale, role: null, random, onceKey };
   };
 
   function save(): void {
@@ -115,6 +134,7 @@ export async function createEngine({ storage, now = Date.now, random = randomByt
     if (today !== day) {
       day = today;
       db.rebase(seed(now()));
+      live.renew();
     }
     transaction(() => {
       const ctx = context();
@@ -153,12 +173,13 @@ export async function createEngine({ storage, now = Date.now, random = randomByt
         const info = methodInfo(method);
         const onceId = info.kind === 'write' && info.once && onceKey && ctx.me ? `${ctx.me.id}|${method}|${onceKey}` : null;
         const first = onceId === null ? undefined : db.get('once', onceId);
-        if (first) return first.result as ResultOf<M>;
+        const again = AGAIN[method];
+        if (first) return (again && ctx.me ? wire(again(ctx as UserCtx, (first.result as { id: Id }).id)) : first.result) as ResultOf<M>;
         if (!handler) throw BUILDING.has(method) ? underConstruction() : new Error(`no handler for ${method}`);
         const result = wire(handler(ctx, args));
         // A refusal inside a success („ok: false”) may be tried again with the same key.
         const refused = typeof result === 'object' && result !== null && 'ok' in result && result.ok === false;
-        if (onceId !== null && !refused) db.put('once', { id: onceId, at: ctx.at, result });
+        if (onceId !== null && !refused) db.put('once', { id: onceId, at: ctx.at, result: again ? { id: (result as { id: Id }).id } : result });
         return result;
       });
     } catch (error) {
@@ -255,6 +276,9 @@ export async function createEngine({ storage, now = Date.now, random = randomByt
     async reset() {
       db.rebase(seed(now()), {});
       day = dateOf(now());
+      live.renew();
+      live.doing.clear();
+      live.seen.clear();
       forgetFiles();
       writing = writing.then(() => storage.set(STATE_KEY, null));
       await writing;
@@ -263,6 +287,7 @@ export async function createEngine({ storage, now = Date.now, random = randomByt
     },
   };
 
+  if (version < STATE_VERSION) transaction(() => upgrade(context(), version));
   catchUp();
   return { mode: 'demo', demo, call, auth, media };
 }

@@ -11,6 +11,7 @@ import { claimView } from '../rules/coupons';
 import { notifyAdmins, notifyTeam } from '../rules/notify';
 import { flagOn, meView, memberOf, needFlag, visitsOf } from '../rules/people';
 import { memberId } from '../rules/rooms';
+import { canSee, nameOf, placeOf } from '../rules/talks';
 import { isVisibleEvent, maySee, refById, reviewView } from '../rules/venues';
 import { shareRoom } from './friends';
 
@@ -46,9 +47,13 @@ function canReport(ctx: Ctx, target: ReportTarget, id: string): boolean {
       const review = db.get('reviews', id);
       return review !== undefined && seen(review.venueId);
     }
-    case 'room_message':
+    case 'room_message': {
+      const row = db.get('roomMessages', id);
+      const place = row && me ? placeOf(ctx, row.roomId, me.id) : null;
+      return row !== undefined && place !== null && canSee(ctx, place.mine, row);
+    }
     case 'room_photo': {
-      const row = db.get(target === 'room_message' ? 'roomMessages' : 'roomPhotos', id);
+      const row = db.get('roomPhotos', id);
       return row !== undefined && me !== null && db.get('roomMembers', memberId(row.roomId, me.id)) !== undefined;
     }
     case 'person':
@@ -117,6 +122,10 @@ export const reviews: Handlers = {
       count(ctx, ctx.me.id, 'export');
       const { db, me } = ctx;
       const name = (venueId: string | null): string | null => (venueId === null ? null : (refById(ctx, venueId)?.name ?? null));
+      const talk = (roomId: string): string | null => {
+        const place = placeOf(ctx, roomId, me.id);
+        return place && nameOf(place);
+      };
       const strip = <T extends { personId: string | null }>({ personId: _mine, ...row }: T): Omit<T, 'personId'> => row;
       return {
         generatedAt: ctx.at,
@@ -131,8 +140,8 @@ export const reviews: Handlers = {
           reviews: db.by('reviews', 'personId', me.id).map((row) => ({ ...strip(row), venue: name(row.venueId) })),
           friends: db.by('friends', 'personId', me.id).map((row) => ({ name: db.get('people', row.friendId)?.name ?? null, since: row.since })),
           blocked: db.by('blocks', 'personId', me.id).map((row) => ({ name: db.get('people', row.blockedId)?.name ?? null, at: row.at })),
-          rooms: db.by('roomMembers', 'personId', me.id).map((row) => ({ room: db.get('rooms', row.roomId)?.name ?? null, joinedAt: row.joinedAt, owner: row.owner })),
-          messages: db.by('roomMessages', 'personId', me.id).map((row) => ({ at: row.at, room: db.get('rooms', row.roomId)?.name ?? null, content: row.content })),
+          rooms: db.by('roomMembers', 'personId', me.id).map((row) => ({ room: talk(row.roomId), joinedAt: row.joinedAt, owner: row.owner })),
+          messages: db.by('roomMessages', 'personId', me.id).map((row) => ({ at: row.at, room: talk(row.roomId), content: row.content })),
           photos: db.by('roomPhotos', 'personId', me.id).map((row) => ({ at: row.at, room: db.get('rooms', row.roomId)?.name ?? null })),
           venues: db.by('members', 'personId', me.id).map((row) => ({ venue: name(row.venueId), role: row.role, access: row.access, since: row.since })),
           reports: db.by('reports', 'personId', me.id).map(strip),

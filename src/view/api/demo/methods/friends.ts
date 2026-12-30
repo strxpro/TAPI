@@ -1,31 +1,25 @@
-import type { Friend, InvitePreview, Room, RoomCard, RoomMessage, VenueCard } from '../../contract';
+import type { Friend, InvitePreview, Person, Room, RoomCard, RoomMessage, VenueCard } from '../../contract';
 import { cleanCode } from '../../contract';
 import { FRIENDS, ROOM, TEXT } from '../../../config/business';
 import {
-  Check, fail, forUsers, invalid, localeOf, newCode, newId, newToken, notAllowed, notFound, overLimit, page, strangerName, type Ctx, type Handlers, type UserCtx,
+  Check, fail, forUsers, invalid, localeOf, newCode, newId, notAllowed, notFound, overLimit, page, strangerName, type Ctx, type Handlers, type UserCtx,
 } from '../context';
 import type { FriendInviteRow, PersonRow, RoomMessageRow, RoomRow, VenueRow } from '../schema';
 import { DAY, HOUR, MINUTE, dateOf, instant, isIso, iso, ms } from '../time';
 import { attachPhoto } from '../rules/files';
-import { notify } from '../rules/notify';
+import { areFriends, blocks, eitherBlocks, unfriend } from '../rules/friends';
+import { notify, readEntries } from '../rules/notify';
 import { earnedBy, levelFor, needFlag, personView, visitsOf } from '../rules/people';
-import { isRevealed, leaveRoom, memberId, membersOf, photoView, revealFor, say } from '../rules/rooms';
+import { headOf, isRevealed, leaveRoom, memberId, membersOf, photoView, revealFor, say, wipe } from '../rules/rooms';
+import { announce, contentView, isSaid, leadingOf, lineOf } from '../rules/talks';
 import { isPublic, refById, venueCard, venueRef } from '../rules/venues';
-import { planCard } from './plans';
+import { sharedPlan } from './plans';
 import { guardCodes, wrongCode } from './tap';
 
 /* ─── friends ─── */
 
-const areFriends = (ctx: Ctx, a: string, b: string): boolean => ctx.db.get('friends', `${a}:${b}`) !== undefined;
-const blocks = (ctx: Ctx, by: string, whom: string): boolean => ctx.db.get('blocks', `${by}:${whom}`) !== undefined;
-const eitherBlocks = (ctx: Ctx, a: string, b: string): boolean => blocks(ctx, a, b) || blocks(ctx, b, a);
 export const shareRoom = (ctx: Ctx, a: string, b: string): boolean =>
   ctx.db.by('roomMembers', 'personId', a).some(({ roomId }) => ctx.db.get('roomMembers', memberId(roomId, b)) !== undefined);
-
-const unfriend = (ctx: Ctx, a: string, b: string): void => {
-  ctx.db.remove('friends', `${a}:${b}`);
-  ctx.db.remove('friends', `${b}:${a}`);
-};
 
 function friendView(ctx: Ctx, person: PersonRow, since: string): Friend {
   const last = person.privacy.friendsSeeVisits ? visitsOf(ctx, person.id).at(-1) : undefined;
@@ -46,8 +40,6 @@ function myRoom(ctx: UserCtx, roomId: string): RoomRow {
   return room && ctx.db.get('roomMembers', memberId(room.id, ctx.me.id)) ? room : notFound();
 }
 
-const isChat = (row: RoomMessageRow): boolean => row.content.type !== 'info' && row.content.type !== 'removed';
-
 function votesOf(ctx: UserCtx, room: RoomRow): { venue: VenueRow; voters: string[] }[] {
   const members = membersOf(ctx, room.id);
   return room.venueIds
@@ -60,11 +52,10 @@ function votesOf(ctx: UserCtx, room: RoomRow): { venue: VenueRow; voters: string
 
 function roomCard(ctx: UserCtx, room: RoomRow): RoomCard {
   const readNo = ctx.db.get('roomMembers', memberId(room.id, ctx.me.id))?.readNo ?? 0;
-  const [first] = votesOf(ctx, room);
   return {
     id: room.id, name: room.name, startsAt: room.startsAt, revealAt: room.revealAt, members: membersOf(ctx, room.id).length,
-    unread: ctx.db.by('roomMessages', 'roomId', room.id).filter((row) => row.no > readNo && isChat(row) && row.personId !== ctx.me.id && !blocks(ctx, ctx.me.id, row.personId)).length,
-    leading: first?.voters.length ? venueRef(first.venue) : null,
+    unread: ctx.db.by('roomMessages', 'roomId', room.id).filter((row) => row.no > readNo && isSaid(row) && row.personId !== ctx.me.id && !blocks(ctx, ctx.me.id, row.personId)).length,
+    leading: leadingOf(ctx, room),
   };
 }
 
@@ -86,27 +77,22 @@ function roomView(ctx: UserCtx, room: RoomRow): Room {
   };
 }
 
-function messageView(ctx: UserCtx, row: RoomMessageRow): RoomMessage {
-  const author = ctx.db.get('people', row.personId);
+/** The old view of an evening: five kinds of lines about people and votes, a text, a place, a plan. Everything newer is said in words. */
+function messageView(ctx: UserCtx, row: RoomMessageRow): RoomMessage | null {
+  const view = contentView(ctx, ctx.me.id, row);
   const me = row.personId === ctx.me.id;
-  const { content } = row;
-  const view = ((): RoomMessage['content'] => {
-    switch (content.type) {
-      case 'venue': {
-        const venue = refById(ctx, content.venueId);
-        return venue ? { type: 'venue', venue } : { type: 'removed' };
-      }
-      case 'plan': {
-        const plan = ctx.db.get('plans', content.planId);
-        return plan ? { type: 'plan', plan: planCard(ctx, plan) } : { type: 'removed' };
-      }
-      case 'info':
-        return { type: 'info', info: content.info, venue: content.venueId === null ? null : refById(ctx, content.venueId) };
-      default:
-        return content;
-    }
-  })();
-  return { id: row.id, at: row.at, author: author ? personView(author) : { id: row.personId, name: '', avatar: null }, me, key: me ? row.key : null, content: view };
+  const by = (author: Person, content: RoomMessage['content']): RoomMessage => ({ id: row.id, at: row.at, author, me: author.id === ctx.me.id, key: me ? row.key : null, content });
+  const person = ctx.db.get('people', row.personId);
+  const author = person ? personView(person) : { id: row.personId, name: '', avatar: null };
+  if (view.type === 'removed') return by(author, { type: 'removed' });
+  if (view.type === 'text' || view.type === 'venue' || view.type === 'plan') return by(author, view);
+  if (view.type !== 'info') return by(author, { type: 'text', text: lineOf(view, ctx.me.locale) });
+  switch (view.info) {
+    case 'added': return view.person && by(view.person, { type: 'info', info: 'joined', venue: null });
+    case 'removed': return view.person && by(view.person, { type: 'info', info: 'left', venue: null });
+    case 'created': case 'joined': case 'left': case 'voted': case 'photo': return by(author, { type: 'info', info: view.info, venue: view.venue });
+    default: return null;
+  }
 }
 
 const roomsNow = (ctx: UserCtx): RoomRow[] =>
@@ -244,7 +230,8 @@ export const friends: Handlers = {
       if (isRevealed(ctx, room)) return fail('expired', { at: room.revealAt });
       if (members.length >= ROOM.members) return fail('full', { left: 0 });
       ensureRoomLeft(ctx);
-      const readNo = ctx.db.by('roomMessages', 'roomId', room.id).reduce((last, { no }) => Math.max(last, no), 0);
+      const readNo = headOf(ctx, room.id)?.lastNo ?? 0;
+      ctx.db.remove('talkLeavers', memberId(room.id, ctx.me.id));
       ctx.db.put('roomMembers', { id: memberId(room.id, ctx.me.id), roomId: room.id, personId: ctx.me.id, owner: false, joinedAt: ctx.at, readNo, voteId: null });
       say(ctx, room.id, ctx.me.id, { type: 'info', info: 'joined', venueId: null });
       return roomView(ctx, room);
@@ -260,58 +247,44 @@ export const friends: Handlers = {
       if (personId === ctx.me.id) return invalid('personId', 'unknown');
       // Asked again after a lost answer: the person is out, which is what was wanted.
       if (!ctx.db.get('roomMembers', memberId(room.id, personId))) return roomView(ctx, room);
-      leaveRoom(ctx, room.id, personId);
+      leaveRoom(ctx, room.id, personId, ctx.me.id);
       return roomView(ctx, ctx.db.patch('rooms', room.id, { code: roomCode(ctx) }));
     },
     'rooms.messages'(ctx, args) {
       const room = myRoom(ctx, args.roomId);
-      const rows = ctx.db.by('roomMessages', 'roomId', room.id).filter((row) => !blocks(ctx, ctx.me.id, row.personId)).sort((a, b) => b.no - a.no);
       if (!args.cursor) {
         const member = ctx.db.get('roomMembers', memberId(room.id, ctx.me.id));
-        const newestNo = ctx.db.by('roomMessages', 'roomId', room.id).reduce((last, { no }) => Math.max(last, no), 0);
+        const newestNo = headOf(ctx, room.id)?.lastNo ?? 0;
         if (member && member.readNo < newestNo) ctx.db.patch('roomMembers', member.id, { readNo: newestNo });
-        for (const row of ctx.db.by('notifications', 'personId', ctx.me.id)) {
-          if (!row.read && row.kind === 'room_message' && row.link.to === 'room' && row.link.roomId === room.id) ctx.db.patch('notifications', row.id, { read: true });
-        }
+        readEntries(ctx, room.id, ctx.me.id);
       }
-      return page(rows, args, (row) => row.id, (row) => messageView(ctx, row));
+      const rows = ctx.db.by('roomMessages', 'roomId', room.id).filter((row) => !blocks(ctx, ctx.me.id, row.personId)).sort((a, b) => b.no - a.no);
+      return page(rows.flatMap((row) => messageView(ctx, row) ?? []), args, (message) => message.id, (message) => message);
     },
     'rooms.send'(ctx, { roomId, content }) {
       const room = myRoom(ctx, roomId);
       const minute = ctx.db.by('roomMessages', 'personId', ctx.me.id).filter((row) => row.at > iso(ctx.now - MINUTE)).sort((a, b) => (a.at < b.at ? -1 : 1));
       const oldest = minute[minute.length - ROOM.messagesPerMinute];
       if (oldest) return overLimit('messages', ROOM.messagesPerMinute, iso(ms(oldest.at) + MINUTE));
-      let row: RoomMessageRow;
-      let words: string;
-      if (content?.type === 'text') {
-        const check = new Check();
-        words = check.text('content.text', content.text, TEXT.message, { required: true });
-        check.done();
-        row = say(ctx, room.id, ctx.me.id, { type: 'text', text: words }, ctx.onceKey);
-      } else if (content?.type === 'venue') {
-        const venue = ctx.db.get('venues', content.venueId);
-        if (!venue || !isPublic(venue)) return notFound();
-        words = venue.name;
-        row = say(ctx, room.id, ctx.me.id, { type: 'venue', venueId: venue.id }, ctx.onceKey);
-      } else if (content?.type === 'plan') {
-        const plan = ctx.db.get('plans', content.planId);
-        if (plan?.personId !== ctx.me.id) return notFound();
-        if (plan.shareCode === null) ctx.db.patch('plans', plan.id, { shareCode: newToken(ctx) });
-        words = plan.name;
-        row = say(ctx, room.id, ctx.me.id, { type: 'plan', planId: plan.id }, ctx.onceKey);
-      } else return invalid('content', 'unknown');
-      for (const member of membersOf(ctx, room.id)) {
-        if (member.personId === ctx.me.id || blocks(ctx, member.personId, ctx.me.id)) continue;
-        notify(ctx, {
-          to: member.personId, kind: 'room_message', link: { to: 'room', roomId: room.id }, replace: true,
-          vars: { room: room.name, name: ctx.me.name.split(/\s+/)[0] ?? '', text: words },
-        });
-      }
-      return messageView(ctx, row);
+      const row = ((): RoomMessageRow => {
+        if (content?.type === 'text') {
+          const check = new Check();
+          const text = check.text('content.text', content.text, TEXT.message, { required: true });
+          check.done();
+          return say(ctx, room.id, ctx.me.id, { type: 'text', text }, ctx.onceKey);
+        }
+        if (content?.type === 'venue') {
+          const venue = ctx.db.get('venues', content.venueId);
+          return venue && isPublic(venue) ? say(ctx, room.id, ctx.me.id, { type: 'venue', venueId: venue.id }, ctx.onceKey) : notFound();
+        }
+        return content?.type === 'plan' ? say(ctx, room.id, ctx.me.id, { type: 'plan', planId: sharedPlan(ctx, content.planId).id }, ctx.onceKey) : invalid('content', 'unknown');
+      })();
+      announce(ctx, row);
+      return messageView(ctx, row) ?? notFound();
     },
     'rooms.removeMessage'(ctx, { roomId, messageId }) {
       const row = ctx.db.get('roomMessages', messageId);
-      if (row && row.roomId === roomId && row.personId === ctx.me.id && row.content.type !== 'info') ctx.db.patch('roomMessages', row.id, { content: { type: 'removed' } });
+      if (row && row.roomId === roomId && row.personId === ctx.me.id) wipe(ctx, row, 'author');
       return { ok: true };
     },
     'rooms.vote'(ctx, { roomId, venueId }) {
