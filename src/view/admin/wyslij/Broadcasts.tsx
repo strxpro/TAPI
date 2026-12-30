@@ -3,7 +3,7 @@ import { data, usePages } from '../../api';
 import type { Broadcast } from '../../api/contract';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Block, Count, Empty, Item, List, Screen, Text, Wait, Word } from '../../kit';
+import { Block, Count, Empty, Item, List, Screen, Stack, Text, Wait, Word } from '../../kit';
 import { router, sheets, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { More, Trouble } from '../ludzie/shared';
@@ -27,7 +27,7 @@ export default function Broadcasts({ entryKey }: ScreenProps<'admin.broadcasts'>
   const now = data.serverNow();
   if (pages.status === 'loading') return <Screen onClose={back} left={t('past')}><Wait blocks={[1.6, 1, 1, 1]} /></Screen>;
   if (pages.status === 'error') return <Screen onClose={back} left={t('past')}><Trouble error={pages.error} onAgain={pages.refetch} /></Screen>;
-  if (!items.length) return <Screen onClose={back} left={t('past')}><Empty title={t('none')} next={{ name: t('first'), onPress: () => router.select('admin.send') }}>{t('noneBody')}</Empty></Screen>;
+  if (!items.length) return <Screen onClose={back} left={t('past')}><Stack><Empty title={t('none')} next={{ name: t('first'), onPress: () => router.select('admin.send') }}>{t('noneBody')}</Empty></Stack></Screen>;
   return (
     <Screen scroll scrollRef={box} onClose={back} left={t('past')}>
       {waiting.map((one) => (

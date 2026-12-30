@@ -41,14 +41,14 @@ export default function Venues({ entryKey }: ScreenProps<'admin.venues'>) {
       {typed ? null : (
         <Line height={196}>
           <Block tone={which === 'quiet' ? 'block' : 'lime'} grow={1.45} pad="18px 22px" onPress={() => setWhich(null)} label={`${business.data?.venues.public ?? ''} ${t('onMap')}. ${t('all')}`}>
-            {business.data ? <Count value={business.data.venues.public} valign="middle" /> : <Wait blocks={[1]} />}
+            {business.data ? <Count value={business.data.venues.public} valign="middle" style={{ marginBottom: 8 }} /> : <Wait blocks={[1]} />}
             <Text kind="small">{t('onMap')}</Text>
           </Block>
           <Stack>
             <Block tone="action" pad="14px 20px" morph="venue-new" onPress={(press) => router.push('admin.venue-new', undefined, press)}><Word valign="middle">{t('add')}</Word></Block>
             {quiet > 0 ? (
               <Block tone={which === 'quiet' ? 'active' : 'open'} grow={1.35} pad="14px 20px" label={`${quiet} ${t('quiet', { count: quiet })}. ${t('quietShow')}`} onPress={() => setWhich(which === 'quiet' ? null : 'quiet')}>
-                <Count value={quiet} valign="middle" />
+                <Count value={quiet} valign="middle" style={{ marginBottom: 5 }} />
                 <Text kind="note">{t('quiet', { count: quiet })}</Text>
               </Block>
             ) : null}

@@ -3,7 +3,7 @@ import { data, usePages } from '../../api';
 import type { AdminStandOrder, StandOrderStatus } from '../../api/contract';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Block, Count, Empty, Item, List, Pair, Screen, Text, Wait, Word } from '../../kit';
+import { Block, Count, Empty, Item, List, Pair, Screen, Stack, Text, Wait, Word } from '../../kit';
 import { router, sheets, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { More, Trouble } from '../ludzie/shared';
@@ -23,7 +23,7 @@ export default function Stands({ entryKey }: ScreenProps<'admin.stands'>) {
   if (pages.status === 'loading') return <Screen onClose={back} left={t('stands')}><Wait blocks={[1.8, 1, 1, 1]} /></Screen>;
   if (pages.status === 'error') return <Screen onClose={back} left={t('stands')}><Trouble error={pages.error} onAgain={pages.refetch} /></Screen>;
   const items = pages.data?.items ?? [];
-  if (!items.length) return <Screen onClose={back} left={t('stands')}><Empty title={t('noStands')} next={{ name: words.tabs.admin.queue, onPress: () => router.select('admin.queue') }}>{t('allDoneBody')}</Empty></Screen>;
+  if (!items.length) return <Screen onClose={back} left={t('stands')}><Stack><Empty title={t('noStands')} next={{ name: words.tabs.admin.queue, onPress: () => router.select('admin.queue') }}>{t('allDoneBody')}</Empty></Stack></Screen>;
   const now = data.serverNow();
   // What is already being made goes first: it is one step from leaving.
   const todo = items.filter(({ status }) => status === 'accepted').concat(items.filter(({ status }) => status === 'requested'));

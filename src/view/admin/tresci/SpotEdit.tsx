@@ -3,7 +3,7 @@ import { useMutation, useProblem, useQuery } from '../../api';
 import type { InterestId, L10n, LatLng, Locale, Mood, NewPhoto, Spot, WeekHours } from '../../api/contract';
 import { TEXT } from '../../config/business';
 import { useFormat, useLocale, useT } from '../../i18n/core';
-import { Area, Block, Button, Chips, Choice, Empty, feel, Field, say, Screen, Stepper, Text, Toggle, Wait } from '../../kit';
+import { Area, Block, Button, Chips, Choice, Empty, feel, Field, say, Screen, Stack, Stepper, Text, Toggle, Wait } from '../../kit';
 import { router, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { Refused, Trouble, useWords } from '../ludzie/shared';
@@ -40,7 +40,7 @@ export default function SpotEdit({ params: { spotId }, entryKey }: ScreenProps<'
   if (spots.status === 'loading') return <Screen onClose={back}><Wait blocks={[1.6, 0.6, 1, 0.6]} /></Screen>;
   if (spots.status === 'error') return <Screen onClose={back}><Trouble error={spots.error} onAgain={spots.refetch} /></Screen>;
   const spot = spots.data.find(({ id }) => id === spotId);
-  if (!spot) return <Screen onClose={back}><Empty title={t('gone')} next={{ name: words.buttons.back, onPress: back }}>{t('goneText')}</Empty></Screen>;
+  if (!spot) return <Screen onClose={back}><Stack><Empty title={t('gone')} next={{ name: words.buttons.back, onPress: back }}>{t('goneText')}</Empty></Stack></Screen>;
   return <Editor key={spot.id} spot={spot} entryKey={entryKey} />;
 }
 

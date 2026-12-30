@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useProblem, type Pages } from '../../api';
 import { useLocale } from '../../i18n/core';
 import { glossary, type Glossary } from '../../i18n/glossary';
-import { Block, Button, feel, Hold, Offline, Problem, Text, type HoldProps } from '../../kit';
+import { Block, Button, feel, Hold, Offline, Problem, Stack, Text, type HoldProps } from '../../kit';
 
 export const useWords = (): Glossary => glossary[useLocale()];
 
@@ -12,8 +12,11 @@ export function Trouble({ error, onAgain, height }: { error: unknown; onAgain():
   const problem = useProblem(error);
   const size = height === undefined ? {} : { height };
   if (!problem) return null;
-  if ((error as { code?: string }).code === 'offline') return <Offline onAgain={onAgain} {...size} />;
-  return <Problem title={problem.title} {...(problem.retry && { onAgain })} {...size}>{problem.body}</Problem>;
+  const state = (error as { code?: string }).code === 'offline'
+    ? <Offline onAgain={onAgain} {...size} />
+    : <Problem title={problem.title} {...(problem.retry && { onAgain })} {...size}>{problem.body}</Problem>;
+  // Alone on a screen it takes the whole of it.
+  return height === undefined ? <Stack>{state}</Stack> : state;
 }
 
 /** One sentence under a form that was refused for a reason no field explains. */

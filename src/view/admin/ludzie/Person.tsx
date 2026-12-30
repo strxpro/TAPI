@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { useMutation, useProblem, useQuery, useSession } from '../../api';
 import type { AuditEntry } from '../../api/contract';
 import { useFormat, useT } from '../../i18n/core';
-import { Block, Button, Count, Empty, Item, Line, List, Pair, say, Screen, Text, TextButton, toneFor, Wait, Word } from '../../kit';
+import { Block, Button, Count, Empty, Item, Line, List, Pair, say, Screen, Stack, Text, TextButton, toneFor, Wait, Word } from '../../kit';
 import { router, sheets, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { useStory } from '../dziennik/story';
@@ -26,7 +26,7 @@ export default function Person({ params: { personId }, entryKey }: ScreenProps<'
   if (query.status === 'error') {
     return (
       <Screen onClose={back}>
-        {query.error.code === 'not_found' ? <Empty title={t('gone')} next={{ name: words.buttons.back, onPress: back }}>{t('goneText')}</Empty> : <Trouble error={query.error} onAgain={query.refetch} />}
+        {query.error.code === 'not_found' ? <Stack><Empty title={t('gone')} next={{ name: words.buttons.back, onPress: back }}>{t('goneText')}</Empty></Stack> : <Trouble error={query.error} onAgain={query.refetch} />}
       </Screen>
     );
   }

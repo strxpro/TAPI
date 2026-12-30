@@ -107,8 +107,9 @@ export default function Queue({ active }: ScreenProps<'admin.queue'>) {
     const { item: one, side, decisionId } = last;
     const done = await undo.run({ decisionId });
     if (!done.ok) {
-      setLast(null);
-      if (done.error) say(errorWords(done.error, locale, (at) => f.moment(at)).title, { at: 'top' });
+      // Without an answer the way back stays open for as long as the server keeps it open.
+      if (!isApiError(done.error, 'offline') && !isApiError(done.error, 'server')) setLast(null);
+      if (done.error) say(errorWords(done.error, locale, (at) => f.moment(at)).title, { at: 'top', urgent: true });
       return;
     }
     asking?.end(false);

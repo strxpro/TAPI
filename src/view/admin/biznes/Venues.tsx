@@ -96,7 +96,7 @@ function TrialRows() {
 function Calling({ venue, says, aside, alone }: { venue: AdminVenueRow; says: string; aside?: string; alone: boolean }) {
   return (
     <Block tone="card" grow={0} pad="10px 10px 10px">
-      <Block tone="block" height={alone ? 300 : 128} radius={34} pad="16px 18px 12px" morph={`venue-${venue.id}`} label={`${venue.name}. ${says}`} onPress={(press) => router.push('admin.venue', { venueId: venue.id }, press)}>
+      <Block tone="block" height={alone ? Math.max(260, window.innerHeight - 430) : 128} radius={34} pad="16px 18px 12px" morph={`venue-${venue.id}`} label={`${venue.name}. ${says}`} onPress={(press) => router.push('admin.venue', { venueId: venue.id }, press)}>
         <Word valign="middle" style={{ marginBottom: 8 }}>{venue.name}</Word>
         <Pair kind="small"><span>{says}</span>{aside ? <span>{aside}</span> : null}</Pair>
       </Block>

@@ -31,7 +31,7 @@ export default function Suspend({ params: { venueId } }: ScreenProps<'admin.venu
   };
   return (
     <Screen nav={false}>
-      <Block tone="block" height={186} pad="22px 24px 18px" morph={`suspend-${venueId}`}>
+      <Block tone="block" height={window.innerHeight < 700 ? 152 : 186} pad="18px 24px 16px" morph={`suspend-${venueId}`}>
         <Word heading={1} valign="middle">{t('suspendNow', { name: query.data.venue.name })}</Word>
         <Text kind="small">{t('suspendMeans')}</Text>
       </Block>

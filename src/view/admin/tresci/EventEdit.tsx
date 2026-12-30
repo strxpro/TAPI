@@ -3,7 +3,7 @@ import { data, toUtc, toVenueTime, useMutation, useProblem, useQuery, venueToday
 import type { EventDetail, EventKind, Id, L10n, LatLng, Locale, NewPhoto } from '../../api/contract';
 import { LIMITS, TEXT } from '../../config/business';
 import { useFormat, useLocale, useT } from '../../i18n/core';
-import { Area, Block, Button, Chips, Days, Empty, feel, Field, Line, say, Screen, Stepper, Text, TextButton, Wait, Word } from '../../kit';
+import { Area, Block, Button, Chips, Days, Empty, feel, Field, Line, say, Screen, Stack, Stepper, Text, TextButton, Wait, Word } from '../../kit';
 import { router, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { Refused, Trouble, useWords } from '../ludzie/shared';
@@ -54,7 +54,7 @@ export default function EventEdit({ params: { eventId }, ...props }: ScreenProps
   if (eventId === undefined) return <Editor event={null} {...props} />;
   if (query.status === 'loading') return <Screen onClose={back}><Wait blocks={[1.6, 0.6, 1, 0.6]} /></Screen>;
   if (query.status === 'error') {
-    return <Screen onClose={back}>{query.error.code === 'not_found' ? <Empty title={t('gone')} next={{ name: words.buttons.back, onPress: back }}>{t('goneText')}</Empty> : <Trouble error={query.error} onAgain={query.refetch} />}</Screen>;
+    return <Screen onClose={back}>{query.error.code === 'not_found' ? <Stack><Empty title={t('gone')} next={{ name: words.buttons.back, onPress: back }}>{t('goneText')}</Empty></Stack> : <Trouble error={query.error} onAgain={query.refetch} />}</Screen>;
   }
   const event = query.data;
   const over = Date.parse(event.endsAt ?? event.startsAt) + (event.endsAt ? 0 : 3 * 3_600_000) < data.serverNow();

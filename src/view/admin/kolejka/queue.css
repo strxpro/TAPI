@@ -40,7 +40,11 @@
 @keyframes aq-fall { from { transform: translateY(-60vh); } 70% { transform: translateY(0) scale(1, 0.6); } }
 /* A small phone: the question keeps its size, the quote gives way. */
 @media (max-height: 700px) {
-  .aq-card .k-quote { font-size: var(--t-small); margin: 4px 12px !important; }
+  .aq-ask { min-height: 62px; }
+  .aq-card { gap: 6px; }
+  .aq-card .k-quote { font-size: var(--t-small); margin: 4px 12px !important; flex: none; }
+  .aq-why .k-block { padding: 10px 20px !important; }
+  .aq-said { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
   .aq-line .k-textbutton { padding-block: 0; }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -71,11 +71,11 @@ function Body({ of }: { of: AdminVenue }) {
 
       <Line height={164}>
         <Block tone={plan.plan === 'base' ? 'block' : 'lime'} grow={1.25} pad="18px 22px" morph={`plan-${venue.id}`} label={t('planChange', { plan: words.plan[plan.plan].name })} onPress={() => sheets.open('admin-plan', { venueId: venue.id })}>
-          <Word valign="middle">{words.plan[plan.plan].name}</Word>
+          <Word valign="middle" style={{ marginBottom: 8 }}>{words.plan[plan.plan].name}</Word>
           <Text kind="small">{planLine}</Text>
         </Block>
         <Block tone="number" pad="18px 20px">
-          <Word valign="middle">{String(live.length)}</Word>
+          <Word valign="middle" style={{ marginBottom: 8 }}>{String(live.length)}</Word>
           <Text kind="small">{t('stands')}</Text>
           {stands.length > live.length ? <Text kind="note">{t('standsOff', { count: stands.length - live.length })}</Text> : null}
         </Block>

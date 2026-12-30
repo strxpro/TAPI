@@ -78,7 +78,7 @@ function Reported({ report }: { report: ReportCase }) {
         text.length <= SHORT ? (
           <div className="aq-ask" style={{ flexGrow: photo ? 0.7 : 1.7 }}><Word valign="middle" weight={430}>{`„${text}”`}</Word></div>
         ) : (
-          <Text kind={photo ? 'small' : 'quote'} lines={photo ? 2 : 6} style={{ margin: '8px 12px' }}>{`„${text}”`}</Text>
+          <Text kind={photo ? 'small' : 'quote'} lines={photo ? 2 : window.innerHeight < 700 ? 2 : 6} style={{ margin: '8px 12px' }}>{`„${text}”`}</Text>
         )
       ) : null}
       <Text kind="small" className="aq-line" style={{ display: 'block' }}>

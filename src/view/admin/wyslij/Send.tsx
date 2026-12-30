@@ -79,13 +79,13 @@ export default function Send() {
         <Block tone="card" grow={4.4} radius={54} pad="18px 24px 22px" morph="broadcast-new" onPress={() => void text()} label={title ? `${title}. ${body}` : t('writeFirst')}>
           <div className="ws-from k-text k-small"><span><i data-tone="action" aria-hidden="true">T</i>TAPI</span><span>{planned ? f.moment(new Date(goes).toISOString(), { now }) : t('now')}</span></div>
           <Word heading={1} valign="middle" weight={title ? 850 : 430}>{title || t('write')}</Word>
-          <Text kind="body" lines={4}>{body || t('writeBody')}</Text>
+          <Text kind="body" lines={window.innerHeight < 700 ? 2 : 4}>{body || t('writeBody')}</Text>
         </Block>
         {alcohol.length ? <Notice>{t('alcohol', { words: alcohol.join(', ') })}</Notice>
           : people === 0 ? <Notice>{t('nobody')}</Notice>
           : night && title ? <Notice>{t('night', { when: f.moment(new Date(goes).toISOString(), { now }) })}</Notice>
           : title && body && others.length ? <Text kind="small" style={{ margin: '4px 18px' }}>{t('asPolish', { langs: others.join(', ') })}</Text> : null}
-        <Line grow={1}>
+        <Line height={92}>
           <Pick name={t('who')} value={everyone ? t('everyone') : t('narrowed')} onPress={() => void who()} />
           <Pick name={t('when')} value={planned ? hours : t('nowWord')} onPress={() => void when()} />
           <Pick name={t('where')} value={linkWord} onPress={() => void where()} />
@@ -105,7 +105,7 @@ export default function Send() {
 
 function Pick({ name, value, onPress }: { name: string; value: string; onPress(): void }) {
   return (
-    <Block tone="tint" pad="14px 14px 12px 16px" label={`${name}: ${value}`} onPress={onPress}>
+    <Block tone="tint" pad="12px 10px 10px 14px" label={`${name}: ${value}`} onPress={onPress}>
       <Word valign="middle" lines={1} maxSize={34}>{name}</Word>
       <Text kind="small" lines={1}>{value}</Text>
     </Block>
