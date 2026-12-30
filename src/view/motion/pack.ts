@@ -103,13 +103,14 @@ export class PackNode {
     if (!el || this.up || !el.isConnected) return;
     const frame = el.getBoundingClientRect();
     if (!frame.width) return;
-    // Somebody may be scaling the whole pack right now.
-    const zoom = el.offsetWidth / frame.width || 1;
+    // Somebody may be scaling the whole pack right now, and a change of tabs squeezes it from the sides only.
+    const across = el.offsetWidth / frame.width || 1;
+    const down = el.offsetHeight / frame.height || 1;
     const fresh = !this.#measured;
     let moved = false;
     const visit = (node: PackNode): void => {
       const at = node.el?.getBoundingClientRect() ?? frame;
-      const rest: Box = { x: (at.left - frame.left) * zoom, y: (at.top - frame.top) * zoom, w: at.width * zoom, h: at.height * zoom };
+      const rest: Box = { x: (at.left - frame.left) * across, y: (at.top - frame.top) * down, w: at.width * across, h: at.height * down };
       const before = node.#measured ? node.now : null;
       node.kids.sort((a, b) => (a.el && b.el && a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_PRECEDING ? 1 : -1));
       if (!near(rest, node.rest)) {
