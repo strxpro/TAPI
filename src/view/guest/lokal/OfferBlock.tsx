@@ -87,16 +87,22 @@ export function OfferBlock({ offer, grow = 1, height, short = false, onTaken, on
     const done = await claim.run({ offerId: offer.id });
     if (done.ok) {
       rememberClaim(done.value);
-      return open(done.value.id);
+      open(done.value.id);
+      return true;
     }
-    if (isApiError(done.error, 'conflict') && done.error.details.id) return open(done.error.details.id);
+    if (isApiError(done.error, 'conflict') && done.error.details.id) {
+      open(done.error.details.id);
+      return true;
+    }
     if (done.error) feel('odmowa');
+    // Nothing was taken: the block empties at once.
+    return false;
   };
 
   const about = problem ? `${problem.title}. ${problem.body}` : [prices, f.pick(offer.terms)].filter(Boolean).join('. ').replace('..', '.');
   if (offer.my.canClaim && !mine) {
     return (
-      <Hold {...size} morph={morph} pad={short ? '14px 22px 16px' : '18px 22px 20px'} label={t('claimFor', { title, points: cost })} busy={claim.busy} onDone={() => void take()}>
+      <Hold {...size} morph={morph} pad={short ? '14px 22px 16px' : '18px 22px 20px'} label={t('claimFor', { title, points: cost })} busy={claim.busy} onDone={take}>
         {/* Little room: what went wrong stands where the name was, the button still says the rest. */}
         {short && problem ? <div className="k-mid" style={{ flex: 1 }}><Text kind="note" lines={3}>{about}</Text></div> : <Word valign="middle" heading={2}>{title}</Word>}
         {about && (short ? prices && !problem : true) ? <Text kind="note" lines={3} style={{ flex: 'none', marginTop: 8 }}>{about}</Text> : null}

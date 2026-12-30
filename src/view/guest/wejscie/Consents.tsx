@@ -77,7 +77,7 @@ export function Consents({ session, onDone, intro }: { session: Session; onDone(
       </div>
       <Toggle label={t('offersLabel')} value={offers} onChange={setOffers} on={[t('offersOn'), t('offersNo')]} off={[t('offersYes'), t('offersOff')]} height={64} />
       {problem && !problem.fields.name ? <Text kind="small" className="w-line" as="div"><span role="alert">{changed ? t('changed') : `${problem.title}. ${problem.body}`}</span></Text> : null}
-      <Button onPress={() => void send()} busy={accept.busy} disabled={!age || !terms}>{known ? t('accept') : t('enter')}</Button>
+      <div className="w-go"><Button onPress={() => void send()} busy={accept.busy} disabled={!age || !terms}>{known ? t('accept') : t('enter')}</Button></div>
       <Text align="middle" kind="small"><TextButton onPress={() => setDoc('privacy')}>{t('privacy')}</TextButton></Text>
     </form>
   );

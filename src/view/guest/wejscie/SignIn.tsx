@@ -89,7 +89,7 @@ export default function SignIn({ params, close }: SheetProps<'sign-in'>) {
       <Digits label={t('codeLabel')} value={code} onChange={setCode} onDone={(digits) => void verify(digits)} busy={entry.busy === 'verify'} error={refused ?? undefined} autoFocus />
       {entry.shownCode ? (
         <Block tone="open" height={84} pad="12px 20px" onPress={() => { const shown = entry.shownCode; if (!shown || entry.busy) return; setCode(shown); void verify(shown); }}>
-          <Text as="div" kind="small" className="w-code k-mid"><span>{t('demoCode', { code: entry.shownCode.replace(/(\d{3})(\d{3})/, '$1 $2') })}</span><b>{t('demoUse')}</b></Text>
+          <Text as="div" kind="small" className="w-code k-mid"><span>{t('demoCode', { code: entry.shownCode.replace(/(\d{3})(\d{3})/, '$1\u00a0$2') })}</span><b>{t('demoUse')}</b></Text>
         </Block>
       ) : null}
       <Button tone="block" size="small" onPress={() => void again()} busy={entry.busy === 'send'} disabled={left > 0}>{left > 0 ? t('resendIn', { time: f.countdown(left) }) : t('resend')}</Button>

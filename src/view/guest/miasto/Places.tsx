@@ -32,8 +32,8 @@ export function VenueBlock({ venue, look, grow = 1, quiet = false }: { venue: Ve
   if (look === 'big')
     return (
       <Block {...common} radius={[44, 44, 86, 44]} pad="18px 20px 20px">
-        <Word grow={1}>{venue.name}</Word>
-        <div className="c-foot" style={{ flex: '2 1 0', maxWidth: '46%' }}>
+        <Word grow={1.4}>{venue.name}</Word>
+        <div className="c-foot" style={{ flex: '1.8 1 0', maxWidth: '46%' }}>
           <Text as="div">{quiet ? null : <>{mark}{words.what ? <>{words.what}<br /></> : null}</>}{words.when}{away && !quiet ? <><br />{away}</> : null}</Text>
         </div>
         <Photo photo={venue.cover} shape="round" style={{ position: 'absolute', right: 12, bottom: 12, height: '52%', aspectRatio: 1 }} />

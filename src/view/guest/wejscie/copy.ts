@@ -31,7 +31,7 @@ export const copy = defineCopy({
   it: {
     why: 'Bastano un’e-mail e 6 cifre. Poi torni esattamente qui.', email: 'E-mail', emailWrong: 'Controlla l’indirizzo, per esempio anna@posta.it', send: 'Invia il codice',
     sixDigits: '6 cifre', sentTo: 'Il codice è partito per {email}', change: 'Altro indirizzo', codeLabel: 'Il codice dell’e-mail, 6 cifre',
-    demoCode: 'Demo: il tuo codice è {code}', demoUse: 'Scrivilo tu', codeWrong: 'Il codice non è questo. Riscrivilo.', codeOld: 'Questo codice è scaduto. Chiedine uno nuovo.',
+    demoCode: 'Demo: il tuo codice è {code}', demoUse: 'Inseriscilo', codeWrong: 'Il codice non è questo. Riscrivilo.', codeOld: 'Questo codice è scaduto. Chiedine uno nuovo.',
     resend: 'Invia un nuovo codice', resendIn: 'Nuovo codice tra {time}', resent: 'Il nuovo codice è in arrivo',
     hello: 'Chi sei?', name: 'Nome', nameHint: 'Lo vedranno la tua squadra e il personale.', nameWrong: 'Scrivi il tuo nome, al massimo {max} caratteri.', read: 'Leggi', privacy: 'Informativa sulla privacy',
     offersOn: 'Sì, volentieri', offersYes: 'Sì', offersOff: 'No, grazie', offersNo: 'No', offersLabel: 'Offerte sul telefono', optional: 'Tutto funziona anche senza.', enter: 'Entro',
