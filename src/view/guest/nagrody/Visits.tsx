@@ -1,10 +1,10 @@
-/** The wall of stamps: big coins in the colours of the places. A flick rolls them. */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+/** The stamps of all the places: a flick rolls the big ones, the small ones below lead to each. */
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { data, requireSession, usePages, useProblem, useSession } from '../../api';
 import type { Iso, VenueRef } from '../../api/contract';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { counted, glossary } from '../../i18n/glossary';
-import { Block, Empty, feel, Offline, Problem, Screen, Stack, Text, toneFor, Wait, Word } from '../../kit';
+import { Empty, feel, Icon, Offline, PageHead, pressOf, Problem, Screen, Stamp, Wait } from '../../kit';
 import { calm, clamp, onDraw, rubber, Spring, SPRINGS, useDrag, wake } from '../../motion';
 import { router } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
@@ -37,19 +37,16 @@ export default function Visits(_: ScreenProps<'guest.visits'>) {
     return [...all.values()];
   }, [history.data]);
 
-  const title = coins.length ? undefined : words.terms.stamp;
-  if (me === null) {
-    return <Screen left={title} onClose={close}><Stack><Empty title={words.empty.visits.title} next={{ name: t('signIn'), onPress: () => void requireSession(() => undefined, 'points') }}>{t('outStamps')}</Empty></Stack></Screen>;
-  }
-  if (history.status === 'loading') return <Screen left={title} onClose={close}><Wait blocks={[2, 0.7, 1]} /></Screen>;
-  if (history.status === 'error') {
-    return <Screen left={title} onClose={close}>{history.error.code === 'offline' ? <Offline onAgain={history.refetch} /> : <Problem title={problem?.title ?? ''} onAgain={history.refetch}>{problem?.body}</Problem>}</Screen>;
-  }
-  if (!coins.length) {
-    return <Screen left={title} onClose={close}><Stack><Empty title={words.empty.visits.title} next={{ name: words.buttons.tap, onPress: () => router.select('guest.tap') }}>{words.empty.visits.body}</Empty></Stack></Screen>;
-  }
+  const room = (inside: ReactNode) => <Screen onClose={close} scroll><PageHead bar={false} title={t('stamps')} />{inside}</Screen>;
+  if (me === null) return room(<Empty title={words.empty.visits.title} next={{ name: t('signIn'), onPress: () => void requireSession(() => undefined, 'points') }}>{t('outStamps')}</Empty>);
+  if (history.status === 'loading') return room(<Wait blocks={[2, 0.7, 1]} />);
+  if (history.status === 'error') return room(history.error.code === 'offline' ? <Offline onAgain={history.refetch} /> : <Problem title={problem?.title ?? ''} onAgain={history.refetch}>{problem?.body}</Problem>);
+  if (!coins.length) return room(<Empty title={words.empty.visits.title} next={{ name: words.buttons.tap, onPress: () => router.select('guest.tap') }}>{words.empty.visits.body}</Empty>);
   return <Wall coins={coins} onClose={close} />;
 }
+
+/** The letters of a big stamp, as a part of its width: the longest word stays inside the ring. */
+const faceOf = (name: string): number => Math.min(0.19, 1.15 / Math.max(...name.split(/\s+/).map((word) => word.length)), name.length > 22 ? 0.11 : 1);
 
 /** Drawn at the same time: the one in the middle and what peeks out beside it. */
 const AROUND = 2;
@@ -88,7 +85,7 @@ function Wall({ coins, onClose }: { coins: Coin[]; onClose(): void }) {
     if (!el) return;
     const measure = () => {
       size.current = { w: el.clientWidth, h: el.clientHeight };
-      setD(Math.round(Math.min(el.clientWidth * 0.8, el.clientHeight * 0.98)));
+      setD(Math.round(Math.min(el.clientWidth * 0.66, el.clientHeight * 0.9)));
     };
     measure();
     const watch = new ResizeObserver(measure);
@@ -141,29 +138,28 @@ function Wall({ coins, onClose }: { coins: Coin[]; onClose(): void }) {
   const open = coins.slice(Math.max(0, at - AROUND), at + AROUND + 1).map((one, i) => ({ one, i: i + Math.max(0, at - AROUND) }));
   const facts = coin.visits > 1 ? `${t('times', { count: coin.visits })}, ${t('last', { day: f.day(coin.last, { now }) })}` : t('once', { day: f.day(coin.last, { now }) });
   return (
-    <Screen left={counted(f.locale, coins.length, 'place')} onClose={onClose}>
-      <Stack>
-        <div ref={box} className="wall-reel" data-own-drag="" onPointerDown={drag.onPointerDown} aria-hidden="true">
-          {open.map(({ one, i }) => (
-            <div key={one.venue.id} ref={(el) => void (el ? els.current.set(i, el) : els.current.delete(i))} className="wall-coin" data-tone={toneFor(one.venue.id)} style={{ width: d, height: d }} onClick={() => i !== at && roll(i)}>
-              <span><Word align="middle" valign="middle" grow={2.6}>{one.venue.name}</Word><Text kind="sub" align="middle">{f.date(one.last, 'short', { now })}</Text></span>
-            </div>
+    <Screen onClose={onClose} scroll>
+      <PageHead bar={false} eyebrow={t('stamps')} title={counted(f.locale, coins.length, 'place')} />
+      <div ref={box} className="wall-reel" data-own-drag="" onPointerDown={drag.onPointerDown} aria-hidden="true">
+        {open.map(({ one, i }) => (
+          <div key={one.venue.id} ref={(el) => void (el ? els.current.set(i, el) : els.current.delete(i))} className="wall-coin" style={{ width: d, height: d }} onClick={() => i !== at && roll(i)}>
+            <b style={{ fontSize: d * faceOf(one.venue.name) }}>{one.venue.name}</b><small>{f.date(one.last, 'short', { now })}</small>
+          </div>
+        ))}
+      </div>
+      <button type="button" className="pts-card pts-album wall-now" data-press="" data-morph={`venue-${coin.venue.id}`} aria-label={`${t('open', { name: coin.venue.name })}. ${facts}`} onClick={(event) => (feel('dotyk'), router.push('guest.venue', { venueId: coin.venue.id }, pressOf(event, event.currentTarget)))}>
+        <span key={coin.venue.id}><b>{coin.venue.name}</b><small>{facts}</small></span>
+        <Icon name="next" size={15} weight={2} />
+      </button>
+      {coins.length > 1 ? (
+        <ul className="wall-all" aria-label={t('wall')}>
+          {coins.map((one, i) => (
+            <li key={one.venue.id}>
+              <button type="button" aria-label={one.venue.name} aria-current={i === at || undefined} onClick={() => (feel('dotyk'), roll(i))}><Stamp size={68} turn={((i * 7) % 5) * 6 - 12}>{one.venue.name}</Stamp></button>
+            </li>
           ))}
-        </div>
-        <Block tone={toneFor(coin.venue.id)} height={116} morph={`venue-${coin.venue.id}`} pad="14px 20px 16px" label={`${t('open', { name: coin.venue.name })}. ${facts}`} onPress={(press) => router.push('guest.venue', { venueId: coin.venue.id }, press)}>
-          <Word valign="middle" style={{ marginBottom: 8 }}>{coin.venue.name}</Word>
-          <Text kind="small">{facts}</Text>
-        </Block>
-        {coins.length > 1 ? (
-          <ul className="wall-all" data-tone="block" aria-label={t('wall')}>
-            {coins.map((one, i) => (
-              <li key={one.venue.id}>
-                <button type="button" data-tone={toneFor(one.venue.id)} aria-label={one.venue.name} aria-current={i === at || undefined} onClick={() => (feel('dotyk'), roll(i))}><Word align="middle" valign="middle">{one.venue.name}</Word></button>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </Stack>
+        </ul>
+      ) : null}
     </Screen>
   );
 }

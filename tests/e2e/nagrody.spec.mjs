@@ -62,11 +62,13 @@ test('G-01 bez konta punkty i stemple zapraszają, nie zamykają drzwi', phone, 
 });
 
 test('W-05 brak sieci i błąd mają swój ekran i drogę dalej', { ...phone, allowErrors: true }, async (h) => {
-  await signIn(h);
-  await faults(h, { 'points.get': { code: 'offline' }, 'tap.history': { code: 'server' } });
+  // Before signing in: the avatar's ring asks for the points at once, and what has been read once stays on the screen.
   await show(h, 'guest.points');
+  await faults(h, { 'points.get': { code: 'offline' }, 'tap.history': { code: 'server' } });
+  await signIn(h);
   const again = top(h).getByRole('button', { name: /raz|Spróbuj/i });
   await expect(again).toBeVisible({ timeout: 15_000 });
+  await h.wait(900); // It has come in and stands still.
   await faults(h, {});
   await h.tap(again);
   await expect(top(h).getByRole('heading', { name: 'Masz 0 pkt' })).toBeVisible();
