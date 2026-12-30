@@ -107,6 +107,21 @@ const partsPlugin = {
 const screensPlugin = {
   name: 'screens',
   setup(build) {
+    // A screen a team has listed but not written yet must not stop everyone else's build.
+    // The app says honestly that it is not there. `--check` (releases) still fails.
+    if (!has('--check')) {
+      build.onResolve({ filter: /^\.{1,2}\// }, ({ path, kind, importer, resolveDir }) => {
+        if (kind !== 'dynamic-import' || !/src[\\/]view[\\/](guest|biz|admin)[\\/][^\\/]+[\\/]index\.tsx$/.test(importer)) return null;
+        const file = resolve(resolveDir, path);
+        if ([file, `${file}.tsx`, `${file}.ts`, join(file, 'index.tsx')].some(existsSync)) return null;
+        console.warn(`  Uwaga: brakuje pliku ${relative(ROOT, file)}, w aplikacji będzie „Jeszcze nie ma”.`);
+        return { path: 'missing', namespace: 'missing-screen' };
+      });
+      build.onLoad({ filter: /.*/, namespace: 'missing-screen' }, () => ({
+        contents: `export { NotReady as default } from './shell/Placeholder';`,
+        resolveDir: VIEW,
+      }));
+    }
     build.onResolve({ filter: /^tapi:screens$/ }, () => ({ path: 'screens', namespace: 'screens' }));
     build.onLoad({ filter: /.*/, namespace: 'screens' }, () => {
       const worlds = ['guest', 'biz', 'admin'].map((world) => join(VIEW, world)).filter(existsSync);
