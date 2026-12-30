@@ -59,7 +59,7 @@
 .k-head { flex: none; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 6px 0 12px; margin-bottom: 4px; }
 .k-head-left { flex: 1 1 auto; min-width: 0; }
 .k-head-right { flex: none; padding-right: 6px; }
-.k-footer { flex: none; display: flex; flex-direction: column; gap: var(--gap); padding: var(--gap) var(--edge) calc(max(10px, var(--safe-bottom, 0px)) + var(--kb, 0px)); }
+.k-footer { --of: var(--f); --oi: var(--i); flex: none; display: flex; flex-direction: column; gap: var(--gap); padding: var(--gap) var(--edge) calc(max(10px, var(--safe-bottom, 0px)) + var(--kb, 0px)); }
 .k-screen:has(> .k-footer) > .k-view { padding-bottom: var(--gap); }
 .k-screen[data-nav] > .k-footer { padding-bottom: calc(var(--nav-room) + var(--gap)); }
 
