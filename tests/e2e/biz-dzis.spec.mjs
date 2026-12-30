@@ -93,3 +93,37 @@ check('W-20 dwa lokale: zmiana po nazwie, każdy ma swoje liczby', {}, async (h)
   const ulep = (await ask(h, 'biz.today.get', { venueId: 'v-ulep' })).value;
   await expect(h.page.getByRole('button', { name: new RegExp(`^Ulep, ${ulep.taps.today} stuknię`) })).toBeVisible();
 });
+
+const SOON = '2027-01-20T21:00:00.000Z';
+/** Every hint the server can give, and the place where it is done. */
+const HINTS = [
+  [{ key: 'finish_card' }, 'biz.start'], [{ key: 'waiting_for_tapi' }, 'biz.start'], [{ key: 'add_hours' }, 'biz.hours'], [{ key: 'add_photo' }, 'biz.photos'],
+  [{ key: 'add_menu' }, 'biz.menu'], [{ key: 'add_offer' }, 'biz.offer-edit'], [{ key: 'order_stand' }, 'biz.stands'], [{ key: 'answer_bookings', count: 2 }, 'biz.bookings'],
+  [{ key: 'answer_reviews', count: 3 }, 'biz.reviews'], [{ key: 'offer_ending', offerId: 'o-zorzyk-sernik', at: SOON }, 'biz.offer-edit'], [{ key: 'trial_ending', at: SOON, days: 7 }, 'biz.plan'],
+  [{ key: 'plan_ending', at: SOON, days: 7 }, 'biz.plan'], [{ key: 'quiet', days: 9 }, 'biz.stands'],
+];
+check('B-DZIS-05 każda podpowiedź ma gotowe zdanie i prowadzi tam, gdzie się to robi', {}, async (h) => {
+  await h.page.evaluate(() => {
+    const { engine } = globalThis.__shell.data;
+    const call = engine.call.bind(engine);
+    engine.call = async (method, ...rest) => {
+      const answer = await call(method, ...rest);
+      return method === 'biz.today.get' ? { ...answer, bookings: { ...answer.bookings, pending: 0, next: null }, hint: globalThis.__hint } : answer;
+    };
+  });
+  for (const [hint, place] of HINTS) {
+    await h.page.evaluate(async (given) => {
+      globalThis.__hint = given;
+      await globalThis.__shell.data.refreshAll();
+    }, hint);
+    const block = h.page.locator('[data-morph="biz-hint"]').last();
+    await expect(block, hint.key).toBeVisible();
+    await h.wait(400);
+    expect(await block.innerText(), hint.key).not.toMatch(/[{}]|undefined|NaN/);
+    await h.tap(block);
+    await h.wait(900);
+    expect(await h.page.evaluate(() => globalThis.__shell.router.screen.name), hint.key).toBe(place);
+    await h.page.evaluate(() => (globalThis.__shell.router.back(), globalThis.__shell.router.select('biz.today')));
+    await h.wait(700);
+  }
+});

@@ -24,9 +24,3 @@
 .st-code > input { position: absolute; inset: 0; opacity: 0; font-size: 40px; }
 @keyframes st-drop { from { transform: translateY(-34%) scaleY(1.35); } }
 @media (prefers-reduced-motion: reduce) { .st-code > span[data-on] > .k-word { animation: none; } }
-.st-law { font-size: var(--t-small); line-height: 1.38; font-weight: 600; font-stretch: 92%; -webkit-user-select: text; user-select: text; }
-.st-law p, .st-law ul, .st-law dl { margin-top: 10px; }
-.st-law > p:first-child { margin-top: 0; }
-.st-law ul { padding-left: 20px; }
-.st-law h3 { margin-top: 26px; font-size: var(--t-body); font-weight: 800; }
-.st-law dt { font-weight: 800; }

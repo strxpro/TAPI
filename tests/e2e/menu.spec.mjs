@@ -5,10 +5,8 @@ import { expect, test } from './harness.mjs';
 test('[B-MENU-01, B-MENU-02] odczyt ze zdjęcia jest wyłączony i mówi to wprost', async () => {
   const h = await phone();
   await part(h, 'biz-menu');
-  await press(h, 'Zdjęcie karty');
-  await expect(h.page.getByText('Czytanie menu ze zdjęcia jeszcze nie działa.', { exact: false })).toBeVisible();
-  await press(h, 'Gotowe');
-  await expect(h.page.getByRole('heading', { name: 'Kawa', exact: true })).toBeVisible();
+  await expect(h.page.getByText('Zdjęcia karty jeszcze nie czytamy.', { exact: false })).toBeAttached();
+  await expect(h.page.getByRole('button', { name: 'Zdjęcie karty' })).toHaveCount(0);
   await h.close();
 });
 
@@ -61,5 +59,20 @@ test('[B-MENU-03] „dziś nie ma” przesunięciem, a otwarte danie ze zmianą 
   await expect(h.page.getByText('Wyjść bez zapisu?')).toBeVisible();
   await press(h, 'Porzuć', 1000);
   expect(await guestSees(h)).toContain('Zorzyk');
+  await h.close();
+});
+
+test('[B-MENU-03] „dziś nie ma” też przyciskiem: dwa stuknięcia, a powrót jednym, bez zapisywania reszty', async () => {
+  const h = await phone();
+  await part(h, 'biz-menu');
+  await press(h, /^Espresso/);
+  await press(h, 'Dziś nie ma', 900);
+  await expect(h.page.getByRole('radio', { name: 'Dziś nie ma' })).toHaveAttribute('aria-checked', 'true');
+  await press(h, 'Gotowe');
+  await expect(h.page.locator('.b-off')).toHaveText('Espresso');
+  await press(h, 'Espresso, Znów jest', 900);
+  await expect(h.page.locator('.b-off')).toHaveCount(0);
+  await expect(h.page.getByRole('button', { name: 'Espresso, Znów jest' })).toHaveCount(0);
+  expect(h.errors).toEqual([]);
   await h.close();
 });

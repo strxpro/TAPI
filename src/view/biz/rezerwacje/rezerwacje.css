@@ -1,6 +1,8 @@
-.rz-ask { flex: 1 1 0px; min-height: 0; display: flex; gap: 14px; padding: 8px 12px 0; cursor: pointer; }
+.rz-ask { flex: 1 1 0px; min-height: 0; display: flex; gap: 14px; padding: 8px 12px 0; cursor: pointer; container-type: size; }
 .rz-ask > .k-word { flex: 1.35 1 0px; align-self: stretch; }
 .rz-ask-who { flex: 1 1 0px; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+/* A low card says who in smaller letters, never in half of a letter. */
+@container (max-height: 74px) { .rz-ask-who > .k-text { font-size: var(--t-small); line-height: 1.08; } }
 /* An hour that fills with people from the floor up: the full part is drawn over, letters turn where it reaches. */
 .rz-hour { position: relative; border-radius: 30px; overflow: hidden; }
 .rz-hour > div { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 12px 8px 12px; border-radius: 30px; }

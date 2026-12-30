@@ -24,13 +24,16 @@ export default function Menu({ entryKey }: ScreenProps<'biz.menu'>) {
   const f = useFormat();
   const locale = useLocale();
   const w = useWords();
+  const scans = useSession()?.flags.menu_scan ?? false;
   const { venueId, owner, error, again } = useBiz();
   const menu = useQuery('biz.menu.get', { venueId }, { enabled: venueId !== '' });
   const [open, setOpen] = useState<Open>(null);
   const [dirty, setDirty] = useState(false);
   const [mode, setMode] = useState<'list' | 'arrange' | 'scan'>('list');
   const [naming, setNaming] = useState<Id | 'new' | null>(null);
-  const setItem = useMutation('biz.menu.saveItem');
+  const setItem = useMutation('biz.menu.saveItem', {
+    optimistic: (change, { itemId, item }) => change('biz.menu.get', (all) => all.map((section) => ({ ...section, items: section.items.map((one) => (one.id === itemId ? { ...one, available: item.available } : one)) }))),
+  });
   const removeItem = useMutation('biz.menu.removeItem');
   const { going, remove } = useGoing((itemId) => removeItem.run({ venueId, itemId }));
   const leave = useLeave(entryKey, dirty);
@@ -46,6 +49,8 @@ export default function Menu({ entryKey }: ScreenProps<'biz.menu'>) {
   const sections = menu.data.map((section) => ({ ...section, items: section.items.filter(({ id }) => id !== going) }));
   const count = sections.reduce((sum, { items }) => sum + items.length, 0);
   const untold = locale === 'pl' ? sections.flatMap(({ items }) => items).filter(({ name }) => !name.en.trim() || !name.it.trim()).length : 0;
+  /** What has run out stands first, so it can come back with one touch. */
+  const gone = owner ? sections.flatMap(({ id, items }) => items.filter(({ id: itemId, available }) => !available && open?.item !== itemId).map((item) => ({ section: id, item }))) : [];
   /** An open dish with changes is never swept away by a tap on another one. */
   const go = (next: Open) => {
     if (dirty) {
@@ -60,7 +65,8 @@ export default function Menu({ entryKey }: ScreenProps<'biz.menu'>) {
     const available = !item.available;
     const { name, note, priceGrosze, discount, allergens, diet, alcohol } = item;
     const done = await setItem.run({ venueId, sectionId: section, itemId: item.id, item: { name, note, priceGrosze, discount, allergens, diet, alcohol, available } });
-    if (done.ok) say(t(available ? 'isBack' : 'isOut', { name: f.pick(name) }));
+    // An open dish says it itself.
+    if (done.ok && open?.item !== item.id) say(t(available ? 'isBack' : 'isOut', { name: f.pick(name) }));
   };
 
   if (mode === 'arrange') return <Arrange venueId={venueId} sections={sections} onDone={() => setMode('list')} />;
@@ -77,9 +83,14 @@ export default function Menu({ entryKey }: ScreenProps<'biz.menu'>) {
     >
       {empty && naming === null ? (
         <>
-          <Empty height={room(560)} title={w.empty.bizMenu.title} {...(owner && { next: { name: t('first'), onPress: () => setNaming('new') } })}>{w.empty.bizMenu.body}</Empty>
-          {owner ? <Block tone="block" height={76} pad="14px 20px" onPress={() => setMode('scan')}><Word align="middle" valign="middle">{t('scan')}</Word></Block> : null}
+          <Empty height={room(560)} title={w.empty.bizMenu.title} {...(owner && { next: { name: t('first'), onPress: () => setNaming('new') } })}>{scans ? w.empty.bizMenu.body : t('firstText')}</Empty>
+          {owner && scans ? <Block tone="block" height={76} pad="14px 20px" onPress={() => setMode('scan')}><Word align="middle" valign="middle">{t('scan')}</Word></Block> : null}
         </>
+      ) : null}
+      {gone.length ? (
+        <List tone="open" title={t('soldOut')} aside={t('backHow')}>
+          {gone.map(({ section, item }) => <Item key={item.id} label={`${f.pick(item.name)}, ${t('back')}`} end={t('back')} disabled={setItem.busy} onPress={() => void toggle(section, item)}>{f.pick(item.name)}</Item>)}
+        </List>
       ) : null}
       {setItem.error ? <Refused error={setItem.error} /> : null}
       {removeItem.error ? <Refused error={removeItem.error} /> : null}
@@ -94,7 +105,7 @@ export default function Menu({ entryKey }: ScreenProps<'biz.menu'>) {
             )}
           <List label={f.pick(section.name)}>
             {section.items.map((item) => open?.item === item.id ? (
-              <li key={item.id}><Dish venueId={venueId} sections={sections} sectionId={section.id} item={item} tone={tone} onDirty={onDirty} onClose={() => (setDirty(false), setOpen(null))} onRemove={() => {
+              <li key={item.id}><Dish venueId={venueId} sections={sections} sectionId={section.id} item={item} tone={tone} onDirty={onDirty} onAvailable={() => void toggle(section.id, item)} onClose={() => (setDirty(false), setOpen(null))} onRemove={() => {
                 setDirty(false);
                 setOpen(null);
                 remove(item.id, t('removed', { name: f.pick(item.name) }));
@@ -126,8 +137,9 @@ export default function Menu({ entryKey }: ScreenProps<'biz.menu'>) {
           {naming !== 'new' ? <Block tone="active" height={92} pad="16px 22px" onPress={() => dirty ? go(null) : (setOpen(null), setNaming('new'))}><Word align="middle" valign="middle">{t('newSection')}</Word></Block> : null}
           <Line height={76}>
             <Block tone="block" pad="14px 18px" onPress={() => dirty ? go(null) : (setOpen(null), setMode('arrange'))}><Word align="middle" valign="middle">{t('arrange')}</Word></Block>
-            <Block tone="block" grow={1.5} pad="14px 18px" onPress={() => dirty ? go(null) : setMode('scan')}><Word align="middle" valign="middle">{t('scan')}</Word></Block>
+            {scans ? <Block tone="block" grow={1.5} pad="14px 18px" onPress={() => dirty ? go(null) : setMode('scan')}><Word align="middle" valign="middle">{t('scan')}</Word></Block> : null}
           </Line>
+          {scans ? null : <Text kind="note" align="middle" style={{ padding: '10px 20px 0' }}>{t('scanOff')}</Text>}
           {untold ? <Text kind="note" align="middle" style={{ padding: '10px 20px' }}>{t('missing', { count: untold })}</Text> : null}
         </>
       ) : null}
@@ -226,11 +238,10 @@ function Moves({ rows, onOrder, big = false }: { rows: { id: Id; name: string }[
   );
 }
 
-/** A photo of the paper menu becomes a draft that a person checks. Says so plainly when it cannot. */
+/** A photo of the paper menu becomes a draft that a person checks. Only where reading works: elsewhere the menu says plainly that it does not. */
 function Scan({ venueId, onDone }: { venueId: Id; onDone(): void }) {
   const t = useT(copy);
   const locale = useLocale();
-  const on = useSession()?.flags.menu_scan ?? false;
   const picked = usePhoto('menu_scan');
   const scan = useMutation('biz.menu.scan');
   const add = useMutation('biz.menu.import');
@@ -240,9 +251,6 @@ function Scan({ venueId, onDone }: { venueId: Id; onDone(): void }) {
     // The picture of the paper is needed only until it has been read.
     if (draft) picked.clear();
   }, [draft]);
-  if (!on) {
-    return <Screen left={t('scan')} onClose={onDone}><Empty title={t('scan')} next={{ name: t('done'), onPress: onDone }}>{t('scanOff')}</Empty></Screen>;
-  }
   const read = async (photo: string) => {
     const done = await scan.run({ venueId, photo });
     if (done.ok) (feel('oferta'), setDraft(done.value));

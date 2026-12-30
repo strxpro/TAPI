@@ -72,7 +72,7 @@ function Body({ venue, own }: { venue: BizVenue; own: boolean }) {
       {own ? <Signals venueId={venue.id} /> : <Text kind="small" style={{ padding: '10px 18px 16px' }}>{t('admin')}</Text>}
       <List title={t('app')}>
         <Item end={t('languageName')} onPress={() => sheets.open('language', {})}>{t('language')}</Item>
-        <Item onPress={() => sheets.open('biz-terms', {})}>{t('terms')}</Item>
+        <Item onPress={() => sheets.open('legal', { doc: 'biz' })}>{t('terms')}</Item>
         {email ? <Item end={email} onPress={() => void write()}>{t('contact')}</Item> : <Item sub={t('noContactText')}>{t('noContact')}</Item>}
       </List>
       {owner && venue.status === 'verified' ? (
@@ -127,7 +127,7 @@ function Signals({ venueId }: { venueId: Id }) {
           <Block key={key} role="switch" checked={now[key]} label={t(key)} tone={now[key] ? 'active' : 'block'} grow={now[key] ? 1.7 : 0.8} tempo="choose" pad="12px 20px" onPress={() => void flip(key)}>
             <div style={{ flex: 1, display: 'flex', alignItems: 'end', gap: 14, minHeight: 0 }}>
               <Word valign="middle" lines={1} style={{ alignSelf: 'stretch' }}>{t(key)}</Word>
-              <Text kind="small" align="end" style={{ whiteSpace: 'nowrap' }}>{t(now[key] ? 'on' : 'off')}</Text>
+              <Text kind="sub" align="end" style={{ whiteSpace: 'nowrap' }}>{t(now[key] ? 'on' : 'off')}</Text>
             </div>
           </Block>
         ))}

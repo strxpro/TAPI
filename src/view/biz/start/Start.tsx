@@ -438,7 +438,7 @@ function Tick({ id, on, onTick }: { id: ConsentId; on: boolean; onTick(id: Conse
         <span className="st-tick" aria-hidden="true">{on ? <b>✓</b> : null}</span>
         <Word valign="bottom" style={{ marginTop: 14 }}>{label}</Word>
       </Block>
-      {consent.doc ? <Block pad="14px 12px" onPress={() => sheets.open('biz-law')}><Word align="middle" valign="middle">{t('read')}</Word></Block> : null}
+      {consent.doc ? <Block pad="14px 12px" onPress={() => sheets.open('legal', { doc: 'biz' })}><Word align="middle" valign="middle">{t('read')}</Word></Block> : null}
     </Line>
   );
 }

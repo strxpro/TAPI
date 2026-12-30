@@ -3,10 +3,9 @@ import type { BookingSettings, Id, WeekHours } from '../../api/contract';
 import { describeError, useMutation, useProblem, useQuery } from '../../api';
 import { BOOKING } from '../../config/business';
 import { useFormat, useT } from '../../i18n/core';
-import { Block, Button, Choice, feel, Line, Pair, say, Screen, Stepper, Text, Wait, Word } from '../../kit';
+import { BigToggle, Block, Button, Choice, feel, Line, Pair, say, Screen, Text, Wait, Word } from '../../kit';
 import { router, useBlock, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
-import { BigToggle } from '../dzis/BigToggle';
 import { Trouble, useHere } from '../dzis/venue';
 import { WeekBlocks } from '../start/Week';
 import { useRoom } from '../wyniki/room';
@@ -87,18 +86,16 @@ function Form({ venueId, entryKey, saved, week, owner, base }: { venueId: Id; en
       {base ? <Block tone="card" height={132} onPress={(press) => router.push('biz.plan', {}, press)}><Word>{t('noPlan')}</Word><Text kind="small">{t('noPlanText')}</Text></Block> : null}
       {base ? null : <BigToggle height={96} label={t('taking')} value={draft.enabled} onChange={(enabled) => change({ enabled })} on={[t('onNow'), t('onElse')]} off={[t('offElse'), t('offNow')]} />}
       {seats}
-      <Rule name={t('auto')} error={problem?.fields.autoConfirmUpTo}>
-        <Stepper label={t('auto')} value={draft.autoConfirmUpTo} min={0} max={draft.maxParty} onChange={(autoConfirmUpTo) => change({ autoConfirmUpTo })} text={draft.autoConfirmUpTo ? t('people', { count: draft.autoConfirmUpTo }) : t('autoNone')} />
-      </Rule>
-      <Rule name={t('maxParty')} error={problem?.fields.maxParty}>
-        <Stepper label={t('maxParty')} value={draft.maxParty} min={bounds.maxParty[0]} max={Math.min(bounds.maxParty[1], draft.seats)} onChange={(maxParty) => change({ maxParty, autoConfirmUpTo: Math.min(maxParty, draft.autoConfirmUpTo) })} text={t('people', { count: draft.maxParty })} />
-      </Rule>
-      <Rule name={t('stay')} error={problem?.fields.stayMin}>
-        <Stepper label={t('stay')} value={draft.stayMin} min={bounds.stayMin[0]} max={bounds.stayMin[1]} step={15} onChange={(stayMin) => change({ stayMin })} text={f.duration(draft.stayMin)} />
-      </Rule>
-      <Rule name={t('lead')} error={problem?.fields.leadMin}>
-        <Stepper label={t('lead')} value={draft.leadMin} min={bounds.leadMin[0]} max={bounds.leadMin[1]} step={draft.leadMin >= 180 ? 60 : 30} onChange={(leadMin) => change({ leadMin })} text={draft.leadMin ? f.duration(draft.leadMin) : t('leadNone')} />
-      </Rule>
+      <Line height={194}>
+        <Dial name={t('auto')} value={draft.autoConfirmUpTo} min={0} max={draft.maxParty} onChange={(autoConfirmUpTo) => change({ autoConfirmUpTo })} text={draft.autoConfirmUpTo ? t('people', { count: draft.autoConfirmUpTo }) : t('autoNone')} />
+        <Dial name={t('maxParty')} value={draft.maxParty} min={bounds.maxParty[0]} max={Math.min(bounds.maxParty[1], draft.seats)} onChange={(maxParty) => change({ maxParty, autoConfirmUpTo: Math.min(maxParty, draft.autoConfirmUpTo) })} text={t('people', { count: draft.maxParty })} />
+      </Line>
+      <Wrong error={problem?.fields.autoConfirmUpTo ?? problem?.fields.maxParty} />
+      <Line height={194}>
+        <Dial name={t('stay')} value={draft.stayMin} min={bounds.stayMin[0]} max={bounds.stayMin[1]} step={15} onChange={(stayMin) => change({ stayMin })} text={f.duration(draft.stayMin)} />
+        <Dial name={t('lead')} value={draft.leadMin} min={bounds.leadMin[0]} max={bounds.leadMin[1]} step={draft.leadMin >= 180 ? 60 : 30} onChange={(leadMin) => change({ leadMin })} text={draft.leadMin ? f.duration(draft.leadMin) : t('leadNone')} />
+      </Line>
+      <Wrong error={problem?.fields.stayMin ?? problem?.fields.leadMin} />
       <Text kind="small" style={{ padding: '14px 16px 4px' }}>{t('slot')}</Text>
       <Choice
         label={t('slot')}
@@ -137,18 +134,24 @@ function Form({ venueId, entryKey, saved, week, owner, base }: { venueId: Id; en
 
 function Step({ sign, label, disabled, onPress }: { sign: string; label: string; disabled: boolean; onPress(): void }) {
   return (
-    <Block tone="deep" radius={30} pad={0} label={`${sign} ${label}`} disabled={disabled} onPress={() => { feel('przeskok'); onPress(); }}>
+    <Block tone="deep" radius={30} pad="4px 0" label={`${sign} ${label}`} disabled={disabled} onPress={() => { feel('przeskok'); onPress(); }}>
       <Word align="middle" valign="middle" maxSize={64}>{sign}</Word>
     </Block>
   );
 }
-function Rule({ name, error, children }: { name: string; error?: string | undefined; children: React.ReactNode }) {
+/** One rule: its value in letters, and two halves for the thumb under it. */
+function Dial({ name, value, text, min, max, step = 1, onChange }: { name: string; value: number; text: string; min: number; max: number; step?: number; onChange(value: number): void }) {
+  const go = (by: number) => onChange(Math.min(max, Math.max(min, value + by)));
   return (
-    <Block grow={0} radius={34} pad="12px 16px 14px">
-      <Text kind="small">{name}</Text>
-      {children}
-      {error ? <Text kind="note">{error}</Text> : null}
+    <Block radius={38} pad="12px 8px 8px" role="group" label={`${name}: ${text}`}>
+      <Text kind="small" lines={1} style={{ padding: '0 8px' }}>{name}</Text>
+      <Word align="middle" valign="middle" lines={text.length > 9 ? 2 : 1} max={110} style={{ margin: '6px 8px' }}>{text}</Word>
+      <Line height={58}>
+        <Step sign="−" label={name} disabled={value <= min} onPress={() => go(-step)} />
+        <Step sign="+" label={name} disabled={value >= max} onPress={() => go(step)} />
+      </Line>
     </Block>
   );
 }
+const Wrong = ({ error }: { error: string | undefined }) => error ? <Text kind="small" style={{ padding: '4px 16px 8px' }}>{error}</Text> : null;
 const Fact = ({ name, value }: { name: string; value: string }) => <Block grow={0} radius={30} pad="14px 18px"><Pair kind="small"><span>{name}</span><span>{value}</span></Pair></Block>;

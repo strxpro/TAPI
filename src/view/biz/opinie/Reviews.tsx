@@ -104,7 +104,7 @@ function One({ review, venueId, owner, open, onOpen, entryKey }: { review: Revie
         </>
       ) : (
         <div className="b-review-row k-text k-small">
-          {owner ? <TextButton onPress={() => onOpen(true)}><u>{review.reply ? t('change') : w.buttons.reply}</u></TextButton> : <span />}
+          {owner && !review.reply ? <Button tone="yes" onPress={() => onOpen(true)}>{w.buttons.reply}</Button> : owner ? <TextButton onPress={() => onOpen(true)}><u>{t('change')}</u></TextButton> : <span />}
           <TextButton onPress={() => sheets.open('report', { target: 'review', targetId: review.id })}><u>{t('report')}</u></TextButton>
         </div>
       )}

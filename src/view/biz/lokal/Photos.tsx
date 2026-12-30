@@ -134,7 +134,7 @@ function Wall({ venue, entryKey }: ScreenProps<'biz.photos'> & { venue: BizVenue
           </div>
         </Block>
       ) : (
-        <PhotoSource picked={picked} onPhoto={(photo) => void attach(photo)} />
+        <PhotoSource picked={picked} height={photos.length ? 132 : 300} onPhoto={(photo) => void attach(photo)} />
       )}
     </Screen>
   );

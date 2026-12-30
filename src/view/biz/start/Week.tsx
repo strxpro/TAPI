@@ -2,8 +2,7 @@
 import { useState } from 'react';
 import type { HoursRange, WeekHours, Weekday } from '../../api/contract';
 import { useFormat, useT } from '../../i18n/core';
-import { Block, feel, Line, Stack, Text, Word } from '../../kit';
-import { BigToggle } from '../dzis/BigToggle';
+import { BigToggle, Block, feel, Line, Stack, Text, Word } from '../../kit';
 import { useShort } from '../dzis/short';
 import { TimeBlock } from '../dzis/TimeBlock';
 import { copy } from './copy';

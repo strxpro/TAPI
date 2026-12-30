@@ -184,7 +184,7 @@ check('B-START-04 regulamin czyta się na miejscu, a zgody i dane zostają', fre
   await TAPS(h).nth(1).click();
   await press(h, 'Czytaj');
   await h.wait(600);
-  expect((await h.page.locator('.st-law').last().innerText()).length).toBeGreaterThan(2000);
+  expect((await h.page.locator('.ls-text').last().innerText()).length).toBeGreaterThan(2000);
   await h.emit('back', {});
   await h.wait(700);
   await expect(TAPS(h).nth(1)).toHaveAttribute('aria-checked', 'true');

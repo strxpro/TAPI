@@ -1,5 +1,5 @@
 /** What every screen of the venue needs: which venue, who asks, what went wrong, letters that are a field, a photo. */
-import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { data, isApiError, useProblem, useQuery, type ApiError } from '../../api';
 import type { BizVenue, Id, L10n, NewPhoto, UploadPurpose } from '../../api/contract';
 import { getPhoto, open } from '../../feel/bridge';
@@ -108,17 +108,39 @@ export function LeaveAsk({ onDrop, onSave, onStay, busy = false }: { onDrop(): v
   );
 }
 
-/** Letters as big as the block. A touch turns them into a field, and back when the finger leaves. */
+/**
+ * Letters as big as the block, also while they are being written. The first touch goes on writing at the end;
+ * only a cursor put between the letters turns them into an ordinary field, because there it has to be exact.
+ */
 export function Write({ value, onChange, label, max, height, grow, heading, error, disabled = false, align = 'start', valign = 'middle' }: {
   value: string; onChange(value: string): void; label: string; max: number; height?: number; grow?: number; heading?: 1 | 2; error?: string | undefined; disabled?: boolean;
   align?: 'start' | 'middle'; valign?: 'top' | 'middle' | 'bottom';
 }) {
   const id = useId();
+  const box = useRef<HTMLDivElement>(null);
+  const caret = useRef<HTMLElement>(null);
+  const fresh = useRef(false);
+  const [writing, setWriting] = useState(false);
+  const [inside, setInside] = useState(false);
   const size = value.length > 34 ? 1.625 : value.length > 18 ? 2 : 2.5;
+  // The cursor stands behind the last letter that is seen, wherever the letters have just moved to.
+  useLayoutEffect(() => {
+    const line = box.current?.querySelector('.k-word > span:last-of-type');
+    if (!writing || inside || !box.current || !caret.current || !line) return;
+    const home = box.current.getBoundingClientRect();
+    const at = line.getBoundingClientRect();
+    const empty = value.trim() === '';
+    Object.assign(caret.current.style, {
+      left: `${Math.min(home.width - 1, (empty ? at.left - 9 : at.right + 3) - home.left)}px`,
+      top: `${at.top - home.top + at.height * 0.16}px`,
+      height: `${at.height * 0.68}px`,
+    });
+  }, [value, writing, inside, height, error]);
   return (
     <>
-      <div className="b-write" data-empty={value.trim() === '' || undefined} data-wrong={Boolean(error) || undefined} style={{ ...(grow !== undefined && { '--grow': grow }), ...(height !== undefined && { flex: 'none', height }) } as CSSProperties}>
+      <div ref={box} className="b-write" data-inside={(writing && inside) || undefined} data-empty={value.trim() === '' || undefined} data-wrong={Boolean(error) || undefined} style={{ ...(grow !== undefined && { '--grow': grow }), ...(height !== undefined && { flex: 'none', height }) } as CSSProperties}>
         <Word align={align} valign={valign} {...(heading && { heading })}>{value.trim() || label}</Word>
+        {writing && !inside ? <i ref={caret} className="b-caret" aria-hidden="true" /> : null}
         {disabled ? null : (
           <textarea
             aria-label={label}
@@ -129,10 +151,25 @@ export function Write({ value, onChange, label, max, height, grow, heading, erro
             rows={2}
             enterKeyHint="done"
             autoCapitalize="sentences"
-            onFocus={() => feel('dotyk')}
-            onChange={(event) => onChange(event.target.value.replace(/\n/g, ' '))}
+            onFocus={() => {
+              feel('dotyk');
+              fresh.current = true;
+              setInside(false);
+              setWriting(true);
+            }}
+            onBlur={() => setWriting(false)}
+            onClick={({ currentTarget: field }) => {
+              if (fresh.current) field.setSelectionRange(field.value.length, field.value.length);
+              else setInside(field.selectionEnd !== field.value.length);
+              fresh.current = false;
+            }}
+            onChange={(event) => {
+              fresh.current = false;
+              onChange(event.target.value.replace(/\n/g, ' '));
+            }}
             onKeyDown={(event) => {
               if (event.key === 'Enter') event.currentTarget.blur();
+              if (/^(Arrow|Home)/.test(event.key)) setInside(true);
             }}
             style={{ fontSize: `${size}rem`, fontStretch: '72%', textAlign: align === 'middle' ? 'center' : 'start' }}
           />
