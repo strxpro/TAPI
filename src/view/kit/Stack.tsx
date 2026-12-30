@@ -1,4 +1,4 @@
-import { useContext, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useContext, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { PackNode, type Axis } from '../motion/pack';
 import { FillContext, PackContext } from './context';
 
@@ -13,6 +13,7 @@ export interface StackProps {
   className?: string;
   style?: CSSProperties;
   role?: string;
+  onKeyDown?(event: KeyboardEvent<HTMLElement>): void;
   'aria-label'?: string;
 }
 

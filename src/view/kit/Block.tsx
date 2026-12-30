@@ -3,7 +3,7 @@ import { feel } from '../feel/feel';
 import { Edges, outline, type Radii } from '../motion/body';
 import { pressKeys, useFinger } from '../motion/gestures';
 import { PackNode } from '../motion/pack';
-import { calm, smooth, SPRINGS, wake, type Feel } from '../motion/spring';
+import { calm, smooth, SPRINGS, wake, type Feel, type SpringName } from '../motion/spring';
 import type { Point, Rect } from '../shell/router';
 import type { Tone } from '../theme/tokens';
 import { FillContext, PackContext, PASSING_MS, ScrollContext } from './context';
@@ -55,6 +55,12 @@ export interface BlockProps {
   /** This one is chosen (tabs, filters). */
   pressed?: boolean;
   role?: string;
+  /** For `role="radio"`, `"switch"`, `"checkbox"`. */
+  checked?: boolean;
+  /** How it goes to a new size when the layout changes. */
+  tempo?: SpringName;
+  /** `data-…` attributes. */
+  data?: Readonly<Record<`data-${string}`, string>>;
   ref?: Ref<BlockHandle | null>;
   className?: string;
   style?: CSSProperties;
@@ -77,7 +83,7 @@ const css = (radii: Radii) => radii.map((r) => (r === 'round' ? '9999px' : `${r}
 
 /** The one thing screens are made of. */
 export function Block(props: BlockProps) {
-  const { children, tone = 'block', shape = 'soft', grow = 1, height, radius, pad, onPress, morph, label, disabled = false, pressed, role, ref, className, style } = props;
+  const { children, tone = 'block', shape = 'soft', grow = 1, height, radius, pad, onPress, morph, label, disabled = false, pressed, role, checked, tempo, data, ref, className, style } = props;
   const el = useRef<HTMLDivElement>(null);
   const skin = useRef<HTMLDivElement>(null);
   const face = useRef<HTMLDivElement>(null);
@@ -87,6 +93,7 @@ export function Block(props: BlockProps) {
   const [edges] = useState(() => new Edges());
   const look = useRef({ shape, radius });
   look.current = { shape, radius };
+  node.tempo = SPRINGS[tempo ?? 'pack'];
   /** A block outside any stack is a pack of one. */
   const alone = up === null;
 
@@ -194,11 +201,13 @@ export function Block(props: BlockProps) {
             'data-press': '',
             'aria-disabled': disabled || undefined,
             'aria-pressed': role ? undefined : pressed,
+            'aria-checked': checked,
             onClick: press,
             onKeyDown: pressKeys,
             ...finger,
           }
         : { role })}
+      {...data}
       aria-label={label}
     >
       <div ref={skin} className="k-skin">
