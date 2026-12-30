@@ -1,7 +1,10 @@
-/** The real app with the admin's three features alone, so a broken folder of another team does not stop these tests. */
+/** The real app with the admin's features alone, so a broken folder of another team does not stop these tests. */
 import { createRoot } from 'react-dom/client';
 import kolejka from '../../../src/view/admin/kolejka';
+import dziennik from '../../../src/view/admin/dziennik';
 import lokale from '../../../src/view/admin/lokale';
+import ludzie from '../../../src/view/admin/ludzie';
+import tresci from '../../../src/view/admin/tresci';
 import wyslij from '../../../src/view/admin/wyslij';
 import { data, engineInfo, onSessionNeeded, startApi, useOnline, useSession } from '../../../src/view/api';
 import { router, sheets, startShell, worlds } from '../../../src/view/shell/app';
@@ -14,7 +17,7 @@ function App() {
 }
 async function load() {
   const api = await startApi({ demo: () => import('../../../src/view/api/demo').then(({ createDemo }) => createDemo()) });
-  startShell({ api, features: [kolejka, lokale, wyslij, shellFeature], onSessionNeeded, onLinkFailed: linkFailed });
+  startShell({ api, features: [kolejka, lokale, wyslij, dziennik, ludzie, tresci, shellFeature], onSessionNeeded, onLinkFailed: linkFailed });
   Object.assign(window, { router, sheets, worlds, data });
   return <App />;
 }
