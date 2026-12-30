@@ -1,17 +1,18 @@
 /** The guest's own screen of this venue, only to look at: every touch but the way out stops here. */
 import { useMemo, type MouseEvent } from 'react';
-import { feel, Screen, Text } from '../../kit';
+import { Button, feel, Icon, Screen, Text } from '../../kit';
 import { router } from '../../shell/app';
 import { screenOf, type ScreenProps } from '../../shell/routes';
 import { useT } from '../../i18n/core';
 import { copy } from './copy';
-import { useBiz, useWords } from './common';
+import { useBiz, useGuestSide, useWords } from './common';
 import './preview.css';
 
 export default function Preview({ entryKey, active }: ScreenProps<'biz.preview'>) {
   const t = useT(copy);
   const w = useWords();
   const { venueId, venue } = useBiz();
+  const guest = useGuestSide();
   const Guest = useMemo(() => screenOf('guest.venue'), []);
   if (!Guest || !venueId) return <Screen left={t('guestEyes')} onClose={() => router.back()}><Text>{w.state.loading}</Text></Screen>;
   const only = (event: MouseEvent) => {
@@ -28,14 +29,15 @@ export default function Preview({ entryKey, active }: ScreenProps<'biz.preview'>
         : wait?.name ? t('pendingName', { name: wait.name }) : wait?.address ? t('pendingAddress', { address: wait.address }) : t('previewTitle');
   return (
     <div className="b-preview">
-      <div className="b-preview-room" data-world="guest" onClickCapture={only} onPointerDownCapture={(event) => !(event.target instanceof Element && event.target.closest('.k-x')) && event.stopPropagation()}>
+      <div className="b-preview-room" {...guest} onClickCapture={only} onPointerDownCapture={(event) => !(event.target instanceof Element && event.target.closest('.k-x')) && event.stopPropagation()}>
         <Guest params={{ venueId }} entryKey={`${entryKey}-guest`} active={active} />
       </div>
       <div className="b-preview-bar">
-        <button type="button" data-tone="active" data-press="" onClick={() => (feel('dotyk'), router.back())}>
-          <Text kind="small">{why}</Text>
-          <Text kind="small">{w.buttons.back}</Text>
-        </button>
+        <div className="bv-eye">
+          <span className="k-square"><Icon name="eye" size={16} /></span>
+          <p>{why}</p>
+          <Button size="small" look="ink" onPress={() => router.back()}>{w.buttons.back}</Button>
+        </div>
       </div>
     </div>
   );

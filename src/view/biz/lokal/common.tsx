@@ -1,5 +1,5 @@
 /** What every screen of the venue needs: which venue, who asks, what went wrong, the fields of a form, a photo. */
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { data, isApiError, useProblem, useQuery, type ApiError } from '../../api';
 import type { BizVenue, Id, L10n, NewPhoto, UploadPurpose } from '../../api/contract';
 import { getPhoto, open } from '../../feel/bridge';
@@ -9,6 +9,7 @@ import { Button, feel, Icon, Line, Offline, Problem, TextButton, type Tone } fro
 import { calm } from '../../motion';
 import { router, useBlock, useVenueId, worlds } from '../../shell/app';
 import { copy } from './copy';
+import { look, onTheme } from '../../theme';
 import './common.css';
 
 export const useWords = () => glossary[useLocale()];
@@ -302,4 +303,9 @@ export function Denied({ picked }: { picked: Picked }) {
       </div>
     </div>
   );
+}
+
+/** Attributes of a piece the guest sees, in the guest's colours. A world only repaints together with its look. */
+export function useGuestSide() {
+  return { 'data-world': 'guest', 'data-theme': useSyncExternalStore(onTheme, look) } as const;
 }
