@@ -12,7 +12,7 @@ export const ms = (at: Iso): number => Date.parse(at);
 const pad = (n: number): string => String(n).padStart(2, '0');
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
-const offsets = new Map<string, number>();
+const offsets = new Map<string, Map<number, number>>();
 
 /**
  * Local time minus UTC. Asking Intl is slow and the demo asks thousands of times when it starts. A day that
@@ -25,8 +25,9 @@ function offsetAt(at: number, zone: string): number {
 }
 
 function readOffset(start: number, zone: string): number {
-  const key = `${zone}|${start}`;
-  const known = offsets.get(key);
+  let ofZone = offsets.get(zone);
+  if (!ofZone) offsets.set(zone, (ofZone = new Map()));
+  const known = ofZone.get(start);
   if (known !== undefined) return known;
   let formatter = formatters.get(zone);
   if (!formatter) {
@@ -39,8 +40,8 @@ function readOffset(start: number, zone: string): number {
   for (const { type, value } of formatter.formatToParts(start)) part[type] = Number(value);
   const local = Date.UTC(part.year ?? 0, (part.month ?? 1) - 1, part.day ?? 1, part.hour ?? 0, part.minute ?? 0);
   const offset = local - start;
-  if (offsets.size > 20_000) offsets.clear();
-  offsets.set(key, offset);
+  if (ofZone.size > 20_000) ofZone.clear();
+  ofZone.set(start, offset);
   return offset;
 }
 
@@ -71,7 +72,11 @@ export const timeOf = (minutes: number): HHmm => {
 /** `null` when the clock skips that time on that day. A time that comes twice means the first one. */
 export function exactInstant(date: DateKey, time: HHmm, zone: string = CITY.timezone): number | null {
   const wall = Date.parse(`${date}T${time}:00Z`);
-  const found = [offsetAt(wall - 12 * HOUR, zone), offsetAt(wall + 12 * HOUR, zone)]
+  const before = offsetAt(wall - 12 * HOUR, zone);
+  const after = offsetAt(wall + 12 * HOUR, zone);
+  // No change of the clock anywhere near: almost every time that is asked about.
+  if (before === after && Math.abs(before) < 12 * HOUR) return wall - before;
+  const found = [before, after]
     .map((offset) => ({ at: wall - offset, offset }))
     .filter(({ at, offset }) => offsetAt(at, zone) === offset)
     .map(({ at }) => at);
