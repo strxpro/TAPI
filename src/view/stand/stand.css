@@ -1,12 +1,5 @@
-/* Defaults from docs/DESIGN.md. The theme sets the same properties on :root or on any parent. */
-:where(:root) {
-  --stand-accent: #ff4a1f;
-  --stand-font-display: Anybody, 'Arial Black', system-ui, sans-serif;
-  --stand-font-text: Anybody, system-ui, sans-serif;
-}
-
 .stand3d {
-  --_accent: var(--stand-accent);
+  --_accent: var(--stand-accent, var(--stand-brand));
   position: relative;
   display: grid;
   place-items: center;

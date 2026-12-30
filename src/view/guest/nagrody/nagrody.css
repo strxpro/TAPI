@@ -82,3 +82,7 @@
 .wall-all button:active { transform: scale(.92); transition-duration: var(--press); }
 .wall-all button[aria-current] { opacity: 1; transform: scale(1.06); }
 @media (prefers-reduced-motion: reduce) { .wall-now > span:first-child { animation: none; } .wall-all button { transition: none; } }
+
+.calm > i { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; background: var(--soft); color: var(--acct); }
+.calm h2 { font: 500 1.5rem/1.15 var(--font-head); letter-spacing: -.03em; text-wrap: balance; }
+.calm > div > p { margin-top: 8px; font-size: var(--t-body); line-height: 1.5; color: var(--sub); text-wrap: balance; }

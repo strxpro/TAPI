@@ -4,10 +4,11 @@ import { data, requireSession, usePages, useProblem, useSession } from '../../ap
 import type { Iso, VenueRef } from '../../api/contract';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { counted, glossary } from '../../i18n/glossary';
-import { Empty, feel, Icon, Offline, PageHead, pressOf, Problem, Screen, Stamp, Wait } from '../../kit';
+import { feel, Icon, Offline, PageHead, pressOf, Problem, Screen, Stamp, Wait } from '../../kit';
 import { calm, clamp, onDraw, rubber, Spring, SPRINGS, useDrag, wake } from '../../motion';
 import { router } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
+import { Calm } from './Calm';
 import { copy } from './copy';
 import './nagrody.css';
 
@@ -38,10 +39,10 @@ export default function Visits(_: ScreenProps<'guest.visits'>) {
   }, [history.data]);
 
   const room = (inside: ReactNode) => <Screen onClose={close} scroll><PageHead bar={false} title={t('stamps')} />{inside}</Screen>;
-  if (me === null) return room(<Empty title={words.empty.visits.title} next={{ name: t('signIn'), onPress: () => void requireSession(() => undefined, 'points') }}>{t('outStamps')}</Empty>);
+  if (me === null) return room(<Calm icon="crown" title={words.empty.visits.title} next={{ name: t('signIn'), onPress: () => void requireSession(() => undefined, 'points') }}>{t('outStamps')}</Calm>);
   if (history.status === 'loading') return room(<Wait blocks={[2, 0.7, 1]} />);
   if (history.status === 'error') return room(history.error.code === 'offline' ? <Offline onAgain={history.refetch} /> : <Problem title={problem?.title ?? ''} onAgain={history.refetch}>{problem?.body}</Problem>);
-  if (!coins.length) return room(<Empty title={words.empty.visits.title} next={{ name: words.buttons.tap, onPress: () => router.select('guest.tap') }}>{words.empty.visits.body}</Empty>);
+  if (!coins.length) return room(<Calm icon="crown" title={words.empty.visits.title} next={{ name: words.buttons.tap, icon: 'scan', onPress: () => router.select('guest.tap') }}>{words.empty.visits.body}</Calm>);
   return <Wall coins={coins} onClose={close} />;
 }
 

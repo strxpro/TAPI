@@ -10,6 +10,7 @@ import {
   type Ref,
 } from 'react';
 import { holdGl, useOnScreen } from '../map/gl';
+import { ACCENTS } from '../theme/tokens';
 import { copy } from './copy';
 import type { Autoplay } from './motion';
 import type { StandScene, StandStats } from './scene';
@@ -35,14 +36,14 @@ export interface Stand3DProps {
   lang?: StandLang;
   color?: StandColor;
   finish?: StandFinish;
-  /** Any CSS colour. Left out: `--stand-accent`. */
+  /** Any CSS colour. Left out: `--stand-accent`, or the green of TAPI. */
   accent?: string;
   /** `StandDesign.caption`, printed under the logo. */
   caption?: string;
   /** Printed beside the contactless sign. */
   hint?: string;
   logo?: StandLogo;
-  /** CSS font families. Left out: `--stand-font-display`, `--stand-font-text`. */
+  /** CSS font families. Left out: `--font-head`, `--font-text` of the theme. */
   displayFont?: string;
   textFont?: string;
   /** Default `turn`. Never plays with reduced motion. */
@@ -67,6 +68,8 @@ export interface Stand3DProps {
 /** Fetches the 3D code ahead of time, for example when the sheet with the stand starts to open. */
 export const preloadStand = () => import('./scene').then(() => undefined);
 
+/** The green of TAPI in every world: the stand is a thing on a table, not a part of the interface. */
+const BRAND = ACCENTS.las.hex;
 const MAX_PIXEL_RATIO = 2;
 /** Once a phone has proved too slow, the next stands of this session start as pictures. */
 let tooSlow = false;
@@ -130,9 +133,9 @@ export function Stand3D({
       color,
       caption,
       hint: hint ?? copy[lang].hint,
-      accent: accent ?? value('--stand-accent'),
-      displayFont: displayFont ?? value('--stand-font-display'),
-      textFont: textFont ?? value('--stand-font-text'),
+      accent: accent ?? (value('--stand-accent') || BRAND),
+      displayFont: displayFont ?? value('--font-head'),
+      textFont: textFont ?? value('--font-text'),
       ...(logo && { logo }),
     };
     setPrint((before) => (JSON.stringify(before) === JSON.stringify(next) ? before : next));
@@ -293,7 +296,7 @@ export function Stand3D({
     <div
       ref={root}
       className={classes}
-      style={style}
+      style={{ '--stand-brand': BRAND, ...style } as CSSProperties}
       role="img"
       aria-label={label}
       data-mode={mode}

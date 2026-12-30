@@ -68,8 +68,11 @@ test('W-05 brak sieci i błąd mają swój ekran i drogę dalej', { ...phone, al
   await signIn(h);
   const again = top(h).getByRole('button', { name: /raz|Spróbuj/i });
   await expect(again).toBeVisible({ timeout: 15_000 });
-  await h.wait(900); // It has come in and stands still.
-  await faults(h, {});
+  await h.wait(900);
   await h.tap(again);
+  await expect(again).toBeVisible();
+  await faults(h, {});
+  // The network is back: it may recover by itself before the finger is there.
+  await h.tap(again).catch(() => {});
   await expect(top(h).getByRole('heading', { name: 'Masz 0 pkt' })).toBeVisible();
 });
