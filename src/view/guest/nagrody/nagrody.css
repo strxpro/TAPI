@@ -1,0 +1,24 @@
+.pts-big { height: clamp(150px, 30vh, 250px); display: flex; padding: 0 12px; }
+/* The same words twice, the second time in turned colours, cut where the points end. */
+.pts-level { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 4px; padding: 16px 20px 16px; }
+.pts-level[data-full] { background: var(--i); color: var(--f); }
+.pts-level > .k-pair { flex: none; }
+.pts-weeks { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; align-items: end; height: 74px; list-style: none; padding: 0; margin-top: 10px; }
+.pts-weeks li { border-radius: 12px; background: color-mix(in srgb, var(--f) 82%, var(--i)); transform-origin: 50% 100%; }
+.pts-weeks li[data-week=done] { background: var(--i); }
+.pts-weeks li[data-week=now] { background: none; box-shadow: inset 0 0 0 4px var(--i); }
+.pts-shelf { display: flex; gap: var(--gap); margin: 0 calc(-1 * var(--edge)); padding: 0 var(--edge); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding: var(--edge); scrollbar-width: none; }
+.pts-shelf::-webkit-scrollbar, .wall-all::-webkit-scrollbar { display: none; }
+.pts-shelf > * { flex: none; scroll-snap-align: start; }
+.pts-offer { flex: 1 1 0px; min-height: 0; display: flex; flex-direction: column; gap: 4px; }
+.pts-stamps { position: absolute; right: 12px; top: 0; bottom: 0; display: flex; align-items: center; }
+.pts-stamps > * { margin-left: -42px; }
+
+.wall-reel { position: relative; flex: 1 1 0px; min-height: 0; touch-action: pan-y; overflow: hidden; margin: 0 calc(-1 * var(--edge)); }
+.wall-coin { position: absolute; left: 50%; top: 50%; border-radius: 50%; display: flex; will-change: transform; background: var(--f); color: var(--i); }
+.wall-coin::after { content: ''; position: absolute; inset: 4.5%; border-radius: 50%; border: 6px solid currentColor; }
+.wall-coin > span { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 24% 15% 22%; }
+.wall-all { flex: 0 1 auto !important; max-height: 34%; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; border-radius: var(--r-mid); list-style: none; padding: 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 8px; align-content: start; }
+.wall-all button { width: 100%; aspect-ratio: 1; border-radius: 50%; background: var(--f); color: var(--i); display: flex; padding: 18% 12%; transition: transform var(--press) ease-out; }
+.wall-all button:active { transform: scale(0.9); }
+.wall-all button[aria-current] { box-shadow: 0 0 0 3px var(--of), 0 0 0 7px var(--f); }
