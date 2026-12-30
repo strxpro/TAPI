@@ -75,9 +75,11 @@ interface Props {
   frameRef: (element: HTMLElement | null) => void;
   /** Hidden: the panel has nothing to stand on. */
   stands: boolean;
+  /** The screen asked for its corner back (`useNoAvatar`) while the bar stays. Everything else is the stage's work. */
+  away: boolean;
 }
 
-export const Avatar = memo(function Avatar({ session, world, frameRef, stands }: Props) {
+export const Avatar = memo(function Avatar({ session, world, frameRef, stands, away }: Props) {
   const t = useT(copy);
   const me = session?.me;
   const [open, setOpen] = useState(false);
@@ -91,7 +93,7 @@ export const Avatar = memo(function Avatar({ session, world, frameRef, stands }:
   }, [stands]);
   return (
     <>
-      <div ref={frameRef} className="ava" data-open={open || undefined}>
+      <div ref={frameRef} className="ava" data-open={open || undefined} data-off={away || undefined}>
         <button ref={button} type="button" className="ava-hand" aria-haspopup="dialog" aria-expanded={open} aria-label={unread ? `${t('open')}. ${t('unread')}` : t('open')}
           onClick={() => {
             feel('dotyk');

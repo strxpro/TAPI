@@ -49,11 +49,12 @@ function useRowTaken(screen: string, shown: boolean): boolean {
   return taken;
 }
 
-export function DemoBadge({ shown, screen }: { shown: boolean; screen: string }) {
+/** `night`: the screen under it is dark whatever the theme (the scanner), so the mark takes the dark colours too. */
+export function DemoBadge({ shown, screen, world, night }: { shown: boolean; screen: string; world: World; night: boolean }) {
   const taken = useRowTaken(screen, shown);
   const word = glossary[useLocale()].state.demo;
   return (
-    <button type="button" className="demo-mark" hidden={!shown || taken} onClick={() => (feel('dotyk'), void sheets.open('demo'))}>
+    <button type="button" className="demo-mark" data-world={world} data-theme={night ? 'dark' : undefined} hidden={!shown || taken} onClick={() => (feel('dotyk'), void sheets.open('demo'))}>
       <span>{word}</span>
     </button>
   );

@@ -38,8 +38,8 @@ export interface FrameProps {
   welcome?: boolean;
 }
 
-/** Light letters of the clock over a dark top, dark ones over a light top. Read once, when nothing moves. */
-function tintClock(): void {
+/** Light letters of the clock over a dark top, dark ones over a light top. Read when nothing moves. Says if the top is dark. */
+function tintClock(): boolean {
   const { innerWidth } = window;
   let background = '';
   for (const element of document.elementsFromPoint(innerWidth / 2 - 60, 3)) {
@@ -49,7 +49,9 @@ function tintClock(): void {
     break;
   }
   const [r = 255, g = 255, b = 255] = (background.match(/[\d.]+/g) ?? []).map(Number);
-  app.chrome({ statusBar: (r * 299 + g * 587 + b * 114) / 1000 < 128 ? 'light' : 'dark', background: groundNow() });
+  const dark = (r * 299 + g * 587 + b * 114) / 1000 < 128;
+  app.chrome({ statusBar: dark ? 'light' : 'dark', background: groundNow() });
+  return dark;
 }
 
 export function Frame({ session, online, demo, queue = 0, welcome = false }: FrameProps) {
@@ -115,16 +117,21 @@ export function Frame({ session, online, demo, queue = 0, welcome = false }: Fra
   }), []);
 
   /* ─── the phone around it ─── */
+  const [night, setNight] = useState(false);
   useEffect(() => on('scheme', ({ scheme }) => setLook(scheme)), []);
   useEffect(() => {
     if (transition) return;
-    let last = requestAnimationFrame(tintClock);
+    const read = () => setNight(tintClock());
+    let last = requestAnimationFrame(read);
+    // The code of a screen may land a moment after the move: its ground is read once more.
+    const late = setTimeout(read, 400);
     const stop = onTheme(() => {
       cancelAnimationFrame(last);
-      last = requestAnimationFrame(tintClock);
+      last = requestAnimationFrame(read);
     });
     return () => {
       stop();
+      clearTimeout(late);
       cancelAnimationFrame(last);
     };
   }, [transition, top, world, opening, door]);
@@ -155,9 +162,9 @@ export function Frame({ session, online, demo, queue = 0, welcome = false }: Fra
         ))}
       </main>
       <Nav world={world} tab={shown.nav.tabs[world]} badges={badges} frameRef={stage.nav} />
-      <Avatar session={session} world={world} frameRef={stage.avatar} stands={stands && hasAvatar(top)} />
+      <Avatar session={session} world={world} frameRef={stage.avatar} stands={stands && hasAvatar(top)} away={!hasAvatar(top)} />
       {door && <Welcome session={session} onEnd={closeDoor} />}
-      {demo && !door && <DemoBadge shown={stands && !transition} screen={top} />}
+      {demo && !door && <DemoBadge shown={stands && !transition} screen={top} world={world} night={night} />}
       {/* The demo needs no network. */}
       {!online && !demo && (
         <p className="strip" role="status">
