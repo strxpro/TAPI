@@ -9,6 +9,7 @@
  */
 import { app, boot, native, notify, on, storage, vault } from '../feel/bridge';
 import type { GateReason } from '../shell/sheets';
+import { leave, leftByChoice } from './goodbye';
 import type { Api, CallArgs, MethodName, ResultOf, Session } from './contract';
 import { data } from './hooks';
 import { LiveAuth, reasonFor, type Project, type SessionNeed } from './session';
@@ -164,17 +165,11 @@ export const onSessionNeeded = (listener: (need: SessionNeed) => void): (() => v
 
 export { reasonFor };
 
-let leaving = false;
-/** Did the person sign out here, by themselves? Asked once per goodbye; otherwise the server has ended the session. */
-export function leftByChoice(): boolean {
-  const chosen = leaving;
-  leaving = false;
-  return chosen;
-}
+export { leftByChoice };
 
 /** Signs out, also without a connection. The next person on this phone gets no notifications of the last one. */
 export async function signOut(): Promise<void> {
-  leaving = true;
+  leave();
   if (native && data.engine.mode === 'live') {
     const forget = async () => {
       const push = await notify.token();

@@ -19,6 +19,7 @@ import {
   type ResultOf,
   type UploadPurpose,
 } from './contract';
+import { leave } from './goodbye';
 import { redraw } from './picture';
 import { broken, offline, requestRef, signedOut, uuid, type LiveAuth, type Project } from './session';
 
@@ -163,6 +164,7 @@ export function createLive({ url, key, auth, fetch: ask = (input, init) => fetch
     if ('error' in answer && answer.error.code === 'not_signed_in' && token) {
       // The first delete worked and only its answer was lost: there is nobody to answer to any more.
       if (method === 'account.delete' && repeated) {
+        leave();
         await auth.rejected();
         return { status: 'deleted' } as ResultOf<M>;
       }
@@ -173,7 +175,10 @@ export function createLive({ url, key, auth, fetch: ask = (input, init) => fetch
     if ('error' in answer) throw answer.error;
     const failure = info.counted ? failureIn(answer.data) : null;
     if (failure) throw failure;
-    if (method === 'account.delete' && (answer.data as ResultOf<'account.delete'>).status === 'deleted') await auth.rejected();
+    if (method === 'account.delete' && (answer.data as ResultOf<'account.delete'>).status === 'deleted') {
+      leave();
+      await auth.rejected();
+    }
     return answer.data as ResultOf<M>;
   }
 

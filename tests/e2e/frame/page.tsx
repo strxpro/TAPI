@@ -1,5 +1,5 @@
 /** The real frame with small sample screens: a stack of blocks, a full screen that repeats the block, rows, a sheet. */
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Api, Session } from '../../../src/view/api/contract';
 import { Block, Line, Screen, Stack, Text, Word } from '../../../src/view/kit';
@@ -143,7 +143,12 @@ if (root) {
   const load = async () => {
     startShell({ api: { mode: 'live' } as Api, features });
     const offline = location.search.includes('offline');
-    return <Frame session={session} online={!offline} demo={!offline} queue={12} />;
+    const Page = () => {
+      const [signedIn, setSignedIn] = useState(true);
+      Object.assign(window, { endSession: () => setSignedIn(false) });
+      return <Frame session={signedIn ? session : { ...session, me: null }} online={!offline} demo={!offline} queue={12} />;
+    };
+    return <Page />;
   };
   createRoot(root).render(<Boot intro={location.search.includes('intro')} load={load} />);
 }

@@ -68,7 +68,8 @@ test('przewinięty ekran nie zamyka się od ciągnięcia w dół', { view }, asy
 
 test('złapany w locie stoi pod palcem i daje się odrzucić', { view }, async (h) => {
   await h.page.locator(dymka).click();
-  await h.page.waitForTimeout(70);
+  // Early in the flight: one that has as good as landed is a screen to tap, not to catch.
+  await h.page.waitForTimeout(20);
   const f = await h.finger({ x: 300, y: 500 });
   const held = await now(h);
   expect(held.moving).toBe('hold');
@@ -78,6 +79,30 @@ test('złapany w locie stoi pod palcem i daje się odrzucić', { view }, async (
   await f.up();
   await isOn(h, 'guest.city');
   await clean(h);
+});
+
+test('stuknięcie w prawie otwarty ekran działa, choć ten jeszcze dosiada', { view }, async (h) => {
+  // The very frame in which the flight has come within a hair of the end, on any machine.
+  await h.page.evaluate(() => {
+    window.__clicks = 0;
+    const wait = () => {
+      const layer = document.querySelector('.layer[data-screen="guest.venue"]');
+      const moving = router.snapshot().transition;
+      if (!layer || !moving || router.progress() < 0.97) return void requestAnimationFrame(wait);
+      const button = layer.querySelector('button');
+      const box = button.getBoundingClientRect();
+      const at = { bubbles: true, cancelable: true, isPrimary: true, pointerId: 9, button: 0, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 };
+      document.addEventListener('click', (event) => { window.__clicks += event.defaultPrevented ? 0 : 1; }, { once: true });
+      button.dispatchEvent(new PointerEvent('pointerdown', at));
+      window.__held = router.snapshot().transition?.phase ?? null;
+      button.dispatchEvent(new PointerEvent('pointerup', at));
+      button.dispatchEvent(new MouseEvent('click', at));
+    };
+    requestAnimationFrame(wait);
+  });
+  await h.page.locator(dymka).click();
+  await expect.poll(() => h.page.evaluate(() => window.__clicks)).toBe(1);
+  expect(await h.page.evaluate(() => window.__held)).toBe('run');
 });
 
 test('dotknięcie w locie bez ruchu nie zatrzymuje na zawsze i nie klika', { view }, async (h) => {
@@ -202,6 +227,13 @@ test('ekran, którego nie ma, i ekran, który się zepsuł, mówią o tym', { vi
 
 test('brak sieci ma pasek', { view, path: '/?offline' }, async (h) => {
   await expect(h.page.locator('.strip')).toContainText('Brak sieci');
+});
+
+test('serwer kończy sesję: jedno zdanie i droga do logowania', { view, path: '/?offline' }, async (h) => {
+  await h.page.evaluate(() => { window.__asked = null; gate.ask = async (reason) => { window.__asked = reason; return false; }; endSession(); });
+  await expect(h.page.getByText('Sesja się skończyła')).toBeVisible();
+  await h.page.getByRole('button', { name: 'Zaloguj' }).click();
+  expect(await h.page.evaluate(() => window.__asked)).toBe('account');
 });
 
 test('znaczek „Pokaz” wyjaśnia', { view }, async (h) => {

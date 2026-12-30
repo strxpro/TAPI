@@ -59,7 +59,8 @@ export function Frame({ session, online, demo, queue = 0 }: FrameProps) {
   const before = useRef<string | null>(null);
   useEffect(() => {
     if (person === undefined) return;
-    const ended = before.current !== null && person === null && !leftByChoice() && !demo;
+    const chosen = leftByChoice();
+    const ended = before.current !== null && person === null && !chosen && !demo;
     before.current = person;
     // Their screens have just gone; without a word it would look like a fault of the phone.
     if (ended) say(tOf(links)('ended'), { action: tOf(links)('again'), undo: () => void gate.ask('account') });

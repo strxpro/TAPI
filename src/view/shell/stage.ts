@@ -422,7 +422,7 @@ export class Stage {
     const run = this.#run;
     // One that has as good as arrived looks ready, so a tap on it is a tap on a button. A pull still takes it, see #decide.
     const { transition } = this.router.snapshot();
-    const arrived = transition !== null && transition.phase === 'run' && (transition.direction === 'forward') === (transition.target === 1) && (run?.openness ?? 0) > 0.9;
+    const arrived = transition !== null && transition.phase === 'run' && (transition.direction === 'forward') === (transition.target === 1) && (run?.openness ?? 0) > 0.96;
     if (run && !arrived && !calm() && run.layer.contains(event.target)) {
       const gesture = this.router.grab();
       if (gesture) this.#take(finger, gesture, run, run.kind === 'push' ? 'edge' : 'down', event.clientX, event.clientY, true);
