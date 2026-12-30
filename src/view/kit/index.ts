@@ -9,6 +9,7 @@ import './kit.css';
 export { toneFor, type PlaceTone, type Tone } from '../theme';
 export { feel, type FeelName } from '../feel/feel';
 export { Block, type BlockHandle, type BlockProps, type Press, type Shape } from './Block';
+export { pressOf } from './press';
 export { Button, CloseButton, IconButton, TextButton, type ButtonProps, type IconButtonProps } from './Button';
 export { BigToggle, Choice, Toggle, type BigToggleProps, type ChoiceProps, type Option, type ToggleProps } from './Choice';
 export { isCompact, onCompact, setCompact } from './compact';

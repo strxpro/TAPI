@@ -1,150 +1,101 @@
-# Zestaw Klocki: jak z niego budować
+# Zestaw: papier i las
 
-Wszystko z jednego miejsca. Ekran nie ma własnych kolorów, czasów ani wibracji. Podgląd: `node tools/build-view.mjs --entry=src/view/kit/showcase.tsx --out=/tmp/kit.html`, potem `kit.html?s=city` (też `venue form states words today dense queue`, `&theme=dark`, `&zoom=130`). Kod przykładów: `src/view/kit/showcase-scenes.tsx`.
+Wszystko z `../../kit`. Ekran nie ma własnych kolorów, czasów ani wibracji. Podgląd: `node tools/build-view.mjs --entry=src/view/kit/showcase.tsx --out=/tmp/kit.html`, potem `kit.html#s=city` (też `choosing venue today queue form dense states hard scanner icons`, dalej `&zoom=130`). Kod przykładów: `src/view/kit/showcase-scenes.tsx`. Wzorzec całego ekranu: `src/view/guest/miasto/City.tsx`.
 
 ```tsx
-import { Screen, Stack, Line, Block, Word, Text } from '../../kit';
-```
-
-## Układ
-
-**Screen**: `left right onClose tone scroll nav footer scrollRef onScroll`. Bez `scroll` klocki dzielą całą wysokość; ze `scroll` każdy klocek potrzebuje `height`. `nav` zostawia miejsce na pasek (domyślnie tak, gdy nie ma `onClose`). `footer` stoi nad klawiaturą.
-```tsx
-<Screen left="Kraków" right={<TextButton onPress={search}>{t('search')}</TextButton>}>
-  <Stack>
-    <Block tone={toneFor(v.id)} grow={1.4} morph={`venue-${v.id}`}
-      onPress={(press) => router.push('guest.venue', { venueId: v.id }, press)}>
-      <Word>{v.name}</Word>
-      <Text>Kawa do 20</Text>
-    </Block>
-    <Line><Block onPress={dice}><Word align="middle" valign="middle">Nie wiem</Word></Block><Block tone="amber" shape="arch" /></Line>
-  </Stack>
+<Screen scroll>
+  <PageHead eyebrow="Czwartek, 18:24 · Kraków" title="Zapisane" small="12 miejsc" />
+  <SectionHead aside={3}>Lokale</SectionHead>
+  {venues.map((v, i) => <VenueRow key={v.id} … turn={i} />)}
 </Screen>
 ```
 
-**Stack, Line**: `grow gap height`. Dzieci dostają miejsce według `grow` (domyślnie 1). Zmiana `grow`, dodanie albo usunięcie klocka animuje się samo. W przewijanym ekranie `<Stack height={420}>` znów dzieli wysokość.
+## Ekran i nagłówki
 
-**Block**
-| Prop | Znaczenie |
+| Komponent | Użycie |
 |---|---|
-| `tone` | patrz „Kolory”; domyślnie `block` |
-| `shape` | `soft`, `round`, `arch`, `pill` |
-| `grow` | udział w miejscu; `0` = tyle, ile treść |
-| `height`, `radius`, `pad` | px; `pad={0}` dla zdjęcia |
-| `onPress(press)` | `press = { point, rect, morph? }`; idzie prosto do `router.push(…, press)`, a `press.point` do `worlds.enter(…, { origin })` |
-| `morph` | id wspólnego elementu; nowy ekran ma ten sam `morph` (atrybut `data-morph`) |
-| `tempo` | sprężyna zmiany rozmiaru; `choose`, gdy to wybór |
-| `born` | rozmiar w pierwszej klatce nowego ekranu (1 = zwykły): jeden klocek, który rozpada się na kilka |
-| `label` | dla czytnika, gdy same litery nie mówią, co się stanie |
-| `ref` | `BlockHandle`: `hit(60)` wygina krawędzie, `scale(1.2, SPRINGS.press)` zabiera miejsce sąsiadom |
+| `Screen` | `scroll` = zwykły ekran. `onClose` daje × po prawej, `left` tekst obok, `footer` stoi nad klawiaturą, `nav={false}` bez miejsca na pasek |
+| `PageHead` | `eyebrow title sub small tool end`: duży tytuł zakładki; po przewinięciu zostaje niski pasek: `tool`, `small`, `end`. Na ekranie z × dodaj `bar={false}` |
+| `SectionHead` | `<SectionHead aside={6} live>Dziś w mieście</SectionHead>`; `aside` to liczba albo mały przycisk |
+| `SheetHead` | `<SheetHead title="Filtruj i sortuj" action={<TextButton …/>} />`; pierwszy w arkuszu, × w arkuszu nie ma |
+| `Eyebrow`, `Steps` | mały nagłówek grupy; `<Steps at={2} of={4} label="Krok 2 z 4" />` |
+| `Line`, `Stack` | obok siebie (zawijają się, gdy ciasno) i pod sobą, odstęp 10 px |
 
-Klocek w klocku: `tone="tint"` (15 %), `deep` (27 %, tylko duże litery), `flip` (odwrócona para). Promień środka = promień klocka minus odstęp.
+## Karty i wiersze
 
-## Litery
+| Komponent | Użycie |
+|---|---|
+| `Block` | biała karta 20 px: `pad morph onPress(press)`. Bez `onPress` to zwykłe pudełko |
+| `VenueRow` | zdjęcie 72 × 84, nazwa, ocena, godziny, zakładka: `saved onSave saveLabel ad note turn` |
+| `EventCard` w `Rail` | karta ze zdjęciem w rzędzie przesuwanym w bok |
+| `EventRow` | wydarzenie z kafelkiem daty |
+| `List` + `Item` | ustawienia i spisy: `icon sub end onPress swipe`; strzałka pojawia się sama przy `onPress` |
+| `Stat` | `<Stat icon="tap" name="Wizyty" value={48} note="+3 dziś" />`, dwa w `Line` |
+| `Bars` | słupki; kreska zero zostaje, nic nie jest dorysowane |
+| `Photo`, `Person`, `Qr`, `Stamp` | zdjęcie z danych albo próbka; bez zdjęcia rysunek rodzaju lokalu na papierze, nigdy gradient |
 
-**Word**: jedno lub dwa słowa albo liczba. Wypełnia miejsce, które dostanie: najpierw szerokością litery, potem wysokością; ponad 12 znaków łamie na dwie linie, `\n` wymusza.
-`align` start/middle/end, `valign` top/middle/bottom (domyślnie bottom), `height` (gdy ekran się przewija), `heading` 1–3, `maxSize`, `max` (najszersza litera 50–150), `lines`, `weight`, `label`.
-```tsx
-<Word heading={1} height={112}>{venue.name}</Word>
-```
+## Dotykanie
 
-**Count**: `value format from` + wszystko z `Word`. Dobija do nowej wartości i ląduje cicho (`przeskok`). `land="punkty"` (moneta) tylko przy naprawdę zdobytych punktach: `<Count value={points} from={before} land="punkty" />`.
+| Komponent | Użycie |
+|---|---|
+| `Button` | 56 px. `look`: `main` (akcent, jeden na ekran), `ink`, `quiet` (biały), `soft`; `icon arrow busy size="small"` |
+| `IconButton` | `<IconButton icon="filter" label="Filtry" badge={2} onPress />`; `size` od 36, pole palca zawsze 44 |
+| `TextButton`, `CloseButton` | słowo w akcencie; × |
+| `Chip`, `Chips` | jeden albo grupa z wyborem wielu. Rząd do krawędzi: `<div className="k-chips" data-line="">` |
+| `Segments` | 2–4 części, czarna pigułka jedzie pod wybraną |
+| `Switch`, `SwitchRow` | włącz/wyłącz; `SwitchRow` to cała karta z opisem |
+| `OptionCard` | karta z kółkiem: `value onPress sub icon`; owiń w `role="radiogroup"` |
+| `SearchField`, `Field`, `Area`, `Digits` | szukanie, pole z etykietą i błędem pod spodem, dłuższy tekst, kod |
+| `Stepper`, `Days`, `Times` | liczba osób, dzień, godzina |
+| `Slide` | „Przesuń, żeby odebrać”; `onDone` zwraca `false` = wraca |
+| `Hold`, `Decide` | przytrzymaj (usuwanie); karta tak/nie w kolejce |
+| `ScanFrame` | ramka skanera; obraz z kamery leży pod nią |
 
-**Text**: `kind` = `row` 27, `sub` 25 (domyślnie), `body` 20, `small` 18, `quote` (cudzy głos), `note` 16,5. `read` do długiego czytania, `lines` ucina (nigdy nazwy lokalu), `align`, `as`.
-**Pair**: dwa końce linii: `<Pair kind="row"><span>Shoyu</span><span>42 zł</span></Pair>`.
+## Stany i rozmowa
 
-## Czynności
+| Komponent | Użycie |
+|---|---|
+| `Wait` | `rows={5}` albo `blocks={[1, [1, 1]]}`: miejsce na treść, ten sam układ |
+| `Empty`, `Problem`, `Offline` | rysunek, zdanie, jedno wyjście: `next={{ name, onPress }}`, `onAgain` |
+| `say(tekst, { undo })` | krótka wiadomość nad paskiem |
+| `Icon`, `Doodle`, `KIND_ICON` | jedyny zestaw ikon: `kit/icons.tsx`. Brakuje ikony = prośba w raporcie |
+| `Text`, `Word`, `Count`, `Pair` | tekst (`row body sub small note`), nagłówek, liczba, para obok siebie |
 
-**Button**: `<Button onPress={save} busy={saving}>Zapisz</Button>`; `tone`, `size="small"`, `disabled`, `grow` w ekranie stałej wysokości.
-**CloseButton**, **TextButton** (słowo, które coś robi, 44 px pod palcem).
+Klasy: `.k-eyebrow` (małe wersaliki), `.k-tag` (plakietka), `.k-acc` (słowo w akcencie), `.k-square` (ikona na jasnym polu), `.k-rise` z `--turn` (wejście jedno po drugim), `.k-pop` (liczba, która podskakuje).
 
-**Hold**: tylko to, czego nie da się cofnąć. `label` mówi cały skutek, bo z niego powstaje też pytanie Tak / Nie dla czytnika.
-```tsx
-<Hold label={t('claimFor', { points: 80 })} busy={claim.busy} onDone={claimIt} height={150}>
-  <Word>Gyoza</Word>
-  <Pair><span>80 pkt</span><span>{t('hold')}</span></Pair>
-</Hold>
-```
-Dwa krótkie stuknięcia (albo jedno z czytnika) pokazują pytanie Tak / Nie w miejscu klocka. Po `onDone` klocek zostaje pełny. Ustaw `busy` na czas wywołania: gdy wróci na `false`, da się przytrzymać znowu. `onDone`, które zwróci `false` (albo obietnicę `false`), to odmowa: klocek od razu się opróżnia. Nie trzeba do tego `key`.
+`Choice`, `Toggle` i `BigToggle` są po to, żeby starsze ekrany się składały; wyglądają jak `Segments`. W nowym kodzie bierz `Segments`, `SwitchRow` albo `OptionCard`. Kolory klocków (`toneFor`, `pink`, `amber`…) zostają dla pieczątek i awatarów, nie dla kart.
 
-**Decide**: jedna sprawa, dwie drogi. `id` nowej sprawy = następna karta. `onDecide` zwraca `false` albo rzuca, gdy się nie udało: karta wraca. `waiting` = kolory czekających.
-```tsx
-const card = useRef<DecideHandle>(null);
-<Decide ref={card} id={item.id} yes="Tak" no="Nie" yesDone="Jest w TAPI" waiting={['lemon', 'sky']}
-  onDecide={(side) => {
-    next();
-    say(side === 'yes' ? 'Jest w TAPI' : 'Odmowa', { at: 'top', undo: () => { card.current?.back(side); previous(); } });
-  }}>
-  <Photo photo={item.photo} radius={34} grow={2.6} />
-  <Word grow={2}>{'Wpuścić\nBułkę?'}</Word>
-</Decide>
-```
+## Zasady
 
-**say**: `say('Zapisane')`, `say('Usunięte', { undo })`; `tone`, `action`, `urgent`, `at: 'top'` (gdy na dole są przyciski). Krótko po fakcie, nigdy zamiast wyniku. `<Messages screen={top} />` montuje raz szkielet aplikacji; gdy `screen` się zmieni, wiadomość z góry schodzi na dół i nie zasłania nowego ekranu.
+1. Kolory: `--paper --surf --ink --sub --hair --acc --accl --soft --onacc`. Świat firmy i obsługi zmienia akcent sam.
+2. Karta rośnie w ekran, gdy obie strony mają ten sam `morph` (`venue-<id>`); przekaż `press` do `router.push(…, press)`. Zdjęcie i nazwę niosą `.k-photo` i `.k-word`; inne elementy oznacz `data-share="photo"` albo `"name"`.
+3. Awatar ma w zakładce własne miejsce (`--avatar-room`). Nic pod nim nie stawiaj.
+4. Tekst nie mniejszy niż 11 px, małe litery tylko w `.k-eyebrow` i `.k-tag`.
+5. Wibracje grają same w komponentach. Własny `<button>`: `data-press` i `feel('dotyk')`.
+6. Długa nazwa zawija się, nie znika. Sprawdź 320 px, tekst 130 %, ciemny wygląd i ograniczony ruch.
 
-## Wybór
+## Stara sekcja → komponent
 
-**Choice**: jedno z kilku, wybrany klocek rośnie. Opcja z `open` otwiera się w środku i ściska resztę (Menu / Stolik). `axis` x/y, `height` albo `grow`, `letters="text"` dla długich nazw.
-```tsx
-<Choice label="Wygląd" value={look} onChange={setLook}
-  options={[{ id: 'light', name: 'Jasny' }, { id: 'dark', name: 'Ciemny' }]} />
-```
-**Toggle**: dwa klocki; podaj oba słowa w obu stanach.
-```tsx
-<Toggle label="Lokal" value={open} onChange={setOpen} on={['Otwarte', 'Zamknij']} off={['Otwórz', 'Zamknięte dziś']} onTone="open" offTone="open" />
-```
-Krótkie słowa (do 12 znaków) są wielkie same; `letters="text"` wymusza zwykłe. `tone` = kolor niewybranego. **BigToggle**: ten sam przełącznik jako główna czynność ekranu; `off={[co zrobić, jak jest]}`.
-**Chips**: kilka naraz: `options value={string[]} onChange label max line` (`line` = jedna przewijana linia).
-**Stepper**: `<Stepper label="Ile osób" value={2} onChange={setPeople} min={1} max={12} text="2 osoby" />`
-**Days**: `days={[{ date: '2027-01-05', disabled, note }]} value onChange label today`. **Times**: `times={[{ time: '18:30', disabled }]} value onChange label columns`. Oba przyjmują daty i godziny lokalu, nie telefonu. `Chips`, `Days` i `Times` na kolorowym klocku: `tone="tint" activeTone="flip"`. `Stepper` i `Times` leżą na klocku, nie na gołym tle.
-
-## Pola
-
-**Field**: `label value onChange error hint end tone look` i zwykłe atrybuty `input`. Etykieta leży w pustym polu i zostaje nad tekstem. `look="word"` = wielkie litery do szukania i nazw; długie słowo je zmniejsza.
-```tsx
-<Field label="E-mail" type="email" inputMode="email" autoComplete="email" value={mail} onChange={setMail} error={problem} />
-```
-**Area**: dłuższy tekst, rośnie sam: `label value onChange max rows error hint`.
-**Digits**: kod w kratkach; wklejanie i kod z wiadomości działają same. `<Digits label="Kod z e-maila" value={code} onChange={setCode} onDone={verify} busy={busy} error={wrong} autoFocus />`. `letters` = kod kuponu.
-
-## Listy i obrazy
-
-**List, Item**: gęste ekrany. `List`: `title aside tone scroll grow`. `Item`: `sub start end onPress morph strong disabled swipe`. Długa nazwa łamie się między słowami, a `end` schodzi wtedy pod spód. To, co robi `swipe`, musi się dać zrobić także w otwartym wierszu.
-```tsx
-<List title="Dziś" aside="12">
-  <Item start={<Person name={b.name} silent />} sub="18:30" end="4 os." onPress={open}
-    swipe={{ name: 'Usuń', tone: 'flip', onAct: remove }}>{b.name}</Item>
-</List>
-```
-**Photo**: `photo` to `Photo` z kontraktu, id przykładowego zdjęcia (`ramen-1`) albo `null`. `shape` fill/round/soft, `size`, `height`, `radius`, `grow`, `alt`. Pilnuje punktu ostrości i koloru pod spodem.
-**Person**: `<Person name="Kasia Nowak" id={p.id} avatar={p.avatar} size={44} />`; `silent`, gdy imię stoi obok.
-**Bars**: `<Bars label="Stuknięcia" bars={[{ id: 'pn', name: 'pn', value: 12, label: 'poniedziałek, 12' }]} value={day} onSelect={setDay} height={220} />`. Połóż na klocku `tone="number"`.
-**Qr**: `<Qr value={url} size={220} />`, zawsze czarny na białym. **Stamp**: `<Stamp hit date="12 gru">Młynek</Stamp>`; `hit` = spada teraz.
-
-## Stany (obowiązkowe)
-
-```tsx
-if (q.status === 'loading') return <Wait blocks={[1.6, [1, 1.9], 0.4]} />;        // te same proporcje, co gotowy ekran; w liście rows={6}
-<Problem onAgain={q.refetch}>Serwer nie odpowiedział.</Problem>
-<Offline onAgain={q.refetch} />
-<Empty title="Cicho tu" next={{ name: 'Znajdź kawę', onPress: go }}>Tu pojawią się Twoje rezerwacje.</Empty>
-```
-W przewijanym ekranie dodaj `height={300}`.
-
-## Kolory
-
-- Miejsca: `toneFor(venueId)` → `pink amber indigo forest lemon wine teal sky lime`. Zawsze z id, nigdy z listy.
-- Znaczenia, każdy świat ma swoje: `block active card number yes no open nav`.
-- `action`: cynober, tylko środkowa akcja i jej ślady. `biz`, `admin`: drzwi do innego świata.
-- W CSS: `var(--f)` pole, `var(--i)` litery, `var(--ground)`, `var(--ink)`, `var(--gap)`, `var(--t-row|sub|body|small|nav)`, `var(--nav-room)`.
-- Poza CSS (mapa, WebGL): `pairOf(tone, look, world)`, `mix`, `onTheme` z `src/view/theme`.
-
-## Ruch i wibracje
-
-- `feel('klocek')`: nazwy w DESIGN.md. Klocki, pola i wybory wibrują same; dodaj tylko własne momenty (`punkty`, `mgla`, `oferta`, `bum`).
-- Własny ruch: `src/view/motion`. `new Spring(0, SPRINGS.grow)`, `.to(cel, prędkość)`, `.set(x)`, `onDraw(() => …)` (tylko zapis `transform`), `useDrag({ axis, onMove, onEnd })` daje prędkość w px/s, `Grow` = klocek rośnie w ekran i wraca pod palcem, `calm()` = ograniczony ruch.
-- Nie czytaj układu w `onDraw`. Nie animuj `width`, `height`, `top`, `box-shadow`.
-
-## Szkielet aplikacji
-
-Raz: `import '../kit'` (kolory i pismo), `await fontReady` przed pierwszym renderem, `setWorld(world)`, `setLook(scheme)`, `<Messages above="nav" />`.
+| W pierwotnym projekcie | Teraz |
+|---|---|
+| nagłówek „Dobry wieczór”, zwarty pasek | `PageHead` |
+| szukanie i lejek | `SearchField` (albo pole, które otwiera arkusz) + `IconButton badge` |
+| karta AI Planner | `Block` z `.c-plan` w `guest/miasto` |
+| „Dziś w mieście” | `SectionHead live` + `Rail` + `EventCard` |
+| kategorie, dni | `Chip` w `.k-chips[data-line]` |
+| „Rezerwuj online”, ustawienia z suwakiem | `SwitchRow` |
+| lista lokali, Zapisane | `VenueRow` |
+| nadchodzące wydarzenia | `EventRow` |
+| filtry i sortowanie | `SheetHead`, `Chips`, `OptionCard` |
+| skaner | `ScanFrame`, `Digits` |
+| wizytówka, menu lokalu | `Photo`, `Word`, `Line` z `Button`, `Segments`, `List` |
+| Zaplanuj wyjazd, samouczek | `Steps`, `OptionCard`, `Button arrow` |
+| Profil, Pomoc, Język | `Person`, `Stat`, `List` + `Item` |
+| Znajomi, Zaproś | `Item start={<Person/>}`, `Qr` |
+| Firma: liczby, wykres | `Stat`, `Bars`, `Segments` |
+| nowy kupon, Smart Stand | `Field`, `Stepper`, `OptionCard` |
+| odbiór nagrody | `Slide`, `Stamp` |
+| usuwanie konta | `Hold` |
+| pakiety | `OptionCard`, `Button` |
+| toast | `say()` |
+| awatar, nawigacja, arkusze, podgląd sąsiada | rama (`src/view/shell`), nie zestaw |
