@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { METHODS } from '../../src/view/api/contract.ts';
 import { hasPostgres, prepareDatabase, startShim } from './shim.mjs';
-import { MIGRATIONS, SUPABASE, liveWorld } from './swiaty.mjs';
+import { MIGRATIONS, SUPABASE, dateIn, liveWorld, workDay } from './swiaty.mjs';
 import { scenario } from './wieczor.mjs';
 
 const DATABASE = `${process.env.TAPI_DB ?? 'tapi_szybkosc'}_miasto`;
@@ -18,7 +18,7 @@ const CITY = `
 create function pg_temp.words(t text) returns jsonb language sql as $$ select jsonb_build_object('pl', t, 'en', t, 'it', '') $$;
 create function pg_temp.photo(i integer) returns jsonb language sql as $$
   select jsonb_build_object('id', 'f' || i, 'ref', 'public/venue/aaaaaaaaaaaaaaaaaaaa' || i || '.jpg', 'width', 800, 'height', 1000, 'color', '#445566', 'focal', '{"x":0.5,"y":0.5}'::jsonb) $$;
-insert into auth.users (id, email) select ('b0000000-0000-4000-8000-' || lpad(i::text, 12, '0'))::uuid, 'gosc' || i || '@miasto.test' from generate_series(1, 3000) i;
+insert into auth.users (id, email) select ('b0000000-0000-4000-8000-' || lpad(i::text, 12, '0'))::uuid, 'gosc' || i || '@zgodnosc.test' from generate_series(1, 3000) i;
 create temp table people as select id, row_number() over (order by id)::integer as i from auth.users;
 update public.profiles p set name = 'Gość ' || q.i, terms_version = (select value ->> 'guest' from public.app_config where key = 'terms'), terms_at = now(), offers_consent = q.i % 2 = 0, interests = array['coffee', 'vinyl'], last_seen_at = now()
   from people q where q.id = p.id;
@@ -53,6 +53,18 @@ insert into public.saved_venues (user_id, venue_id) select p.id, 'm' || (1 + (p.
 insert into public.notifications (user_id, kind, title, body, link, at, visible_at) select p.id, 'booking_confirmed', 'Tytuł', 'Treść', '{"to":"city"}', now() - make_interval(hours => n), now() - make_interval(hours => n) from people p, generate_series(1, 20) n;
 analyze;`;
 
+const V = { venueId: 'm20' };
+const near = { lat: 50.05, lng: 19.94 };
+const READS = [
+  ['session.get'], ['inbox.list', {}], ['venues.list', {}], ['venues.list', { near, sort: 'near', limit: 50 }], ['venues.list', { q: 'numer 7', openNow: true, hasOffer: true, takesBookings: true }],
+  ['venues.list', { sort: 'rating' }], ['venues.pins'], ['venues.get', { ...V, near }], ['venues.menu', V], ['venues.surprise', { near }], ['events.list', { near }], ['stories.list', { near }], ['saves.list', { near }],
+  ['tap.history', {}], ['tap.fog'], ['points.get'], ['points.ledger', {}], ['coupons.list', {}], ['coupons.list', { claimable: true, near, limit: 50 }], ['coupons.mine', {}],
+  ['bookings.slots', { ...V, date: dateIn(1), party: 2 }], ['bookings.mine', { when: 'past' }], ['friends.list'], ['friends.ranking', { period: 'all' }], ['rooms.mine'], ['reviews.list', V], ['account.export'],
+  ['plans.generate', { date: dateIn(1), from: '10:00', to: '22:00', moods: ['foodie', 'party'], pace: 'fast', budgetGrosze: 20_000, start: near, seed: 3 }],
+  ['biz.venues.mine'], ['biz.venues.search', { q: 'numer 7' }], ['biz.today.get', V], ['biz.results.get', { ...V, from: workDay(-364), to: workDay() }], ['biz.bookings.list', { ...V, date: dateIn(0) }],
+  ['biz.bookings.days', { ...V, from: dateIn(-30), to: dateIn(30) }], ['biz.offers.list', V], ['biz.reviews.list', V], ['biz.plan.get', V],
+];
+
 const ready = process.env.TAPI_BIG && (await hasPostgres());
 
 describe('speed in a big city', { skip: ready ? false : 'only with TAPI_BIG=1' }, () => {
@@ -82,6 +94,9 @@ describe('speed in a big city', { skip: ready ? false : 'only with TAPI_BIG=1' }
         } };
       };
       const { broken } = await scenario({ ...world, phone });
+      // The people of the scenario are new. This one has a year of taps, points for anything, and a venue on VIP.
+      const resident = await phone('Gosc20');
+      for (const [method, args] of READS) await resident.call(method, args);
       times.sort((a, b) => b.ms - a.ms);
       console.log(times.slice(0, Number(process.env.TAPI_TOP ?? 10)).map(({ ms, who, method }) => `${ms} ms  ${who} ${method}`).join('\n'));
       assert.deepEqual(broken, []);

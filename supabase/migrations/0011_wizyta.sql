@@ -581,16 +581,28 @@ declare
   active uuid;
   day_full boolean;
   open_ones text[] := '{}';
+  tapped text[] := '{}';
   ids text[];
   page record;
 begin
   perform private.ok();
   if me is not null then
+    tapped := array(select t.venue_id from public.taps t where t.user_id = me and t.at > now() - private.cfg_int('tap', 'againAfterHours') * interval '1 hour');
     select c.offer_id into active from public.claims c where c.user_id = me and c.status = 'active' and c.expires_at > now();
     day_full := (select count(*) from public.claims c where c.user_id = me and c.created_at > now() - interval '24 hours') >= private.cfg_int('coupon', 'perDay');
     open_ones := array(select private.open_now());
   end if;
-  -- Najpierw tanie warunki, dopiero dla tych, które je spełniają, pełna zasada: lista dotyczy całego miasta.
+  -- Ta sama zasada co `claim_block` i `visible_offers`, ale liczona zbiorczo: lista dotyczy całego miasta, a pytanie
+  -- po kolei o trzy tysiące ofert trwało dwie sekundy.
+  with town as materialized (
+    select v.id, v.timezone, v.lat, v.lng, (private.limits_of(v.id) ->> 'activeOffers')::integer as places
+      from public.venues v where v.status = 'verified' and not v.hidden and v.removed_at is null and (only_venue is null or v.id = only_venue)
+  ), held as (
+    select f.id, f.venue_id, f.cost, f.created_at, f.valid_from, f.per_guest, f.time_window, row_number() over (partition by f.venue_id order by f.created_at desc, f.id desc) as place
+      from public.offers f where private.offer_holds(f) and (only_venue is null or f.venue_id = only_venue)
+  ), mine as materialized (
+    select c.offer_id, count(*) as used from public.claims c where c.user_id = me and c.status = 'used' group by c.offer_id
+  )
   select array_agg(q.id::text order by q.rank, q.far, q.cost, q.created_at desc, q.id desc) into ids from (
     select r.id, r.cost, r.created_at, r.far, r.can, case when r.remaining = 0 then 3 when r.can then 0 when r.cost <= have then 1 else 2 end as rank
       from (
@@ -598,13 +610,17 @@ begin
                case when near is not null then private.dist((near ->> 'lat')::float8, (near ->> 'lng')::float8, v.lat, v.lng) else 0 end as far,
                case when me is null then false when f.id = active then true
                  when active is not null or day_full or f.cost > have or l.remaining = 0 then false
-                 else private.claim_block(f.id, me, v.id = any (open_ones) or not private.has_hours(v.id)) is null end as can
-          from public.venues v
-         cross join lateral private.visible_offers(v.id, me) o (id)
-          join public.offers f on f.id = o.id
-         cross join lateral (select private.offer_left(f.id) as remaining) l
-         where v.status = 'verified' and not v.hidden and v.removed_at is null and (only_venue is null or v.id = only_venue)
-           and exists (select 1 from public.offers a where a.venue_id = v.id and a.published_at is not null and a.removed_at is null)) r) q
+                 when m.used >= f.per_guest then false
+                 when f.cost = 0 and v.id <> all (tapped) then false
+                 when o.id is null and private.has_hours(v.id) then false
+                 when jsonb_typeof(f.time_window) = 'object' then exists (select 1 from private.window_spans(f.time_window, v.timezone, 2) s where s.starts_at <= now() and now() < s.ends_at)
+                 else true end as can
+          from town v
+          join held f on f.venue_id = v.id and f.place <= v.places and (f.valid_from is null or f.valid_from <= now())
+          left join mine m on m.offer_id = f.id
+          left join unnest(open_ones) o (id) on o.id = v.id
+         -- `offset 0`: zapas policzony raz, a nie w każdym warunku z osobna
+         cross join lateral (select private.offer_left(f.id) as remaining offset 0) l offset 0) r) q
    where q.can or not claimable;
   select * into page from private.page(ids, p);
   return jsonb_build_object('items', (select coalesce(jsonb_agg(private.offer_view(x::uuid, me) order by i), '[]') from unnest(page.page) with ordinality u(x, i)), 'cursor', page.cursor);
