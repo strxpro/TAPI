@@ -36,7 +36,7 @@
   padding: var(--edge);
 }
 .sheet-body::-webkit-scrollbar { display: none; }
-.sheet-x { position: absolute; top: 14px; right: 14px; width: 52px; height: 52px; border-radius: 26px; }
+.sheet-x { position: absolute; top: 14px; right: 14px; width: 52px; height: 52px; border-radius: 26px; box-shadow: 0 0 0 4px var(--ground); }
 .sheet-x::before, .sheet-x::after {
   content: '';
   position: absolute;
