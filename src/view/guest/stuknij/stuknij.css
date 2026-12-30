@@ -2,9 +2,10 @@
 .tap-scene { position: relative; container-type: size; flex: 1 1 0px; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .tap-stand { position: relative; flex: none; align-self: center; width: 66%; height: var(--stand); display: flex; padding: 8% 7% 6%; border-radius: 0 0 var(--r-big) var(--r-big); background: var(--i); color: var(--f); transform-origin: 50% 0; }
 .tap-between { flex: 1 1 0px; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 14px 20px calc(var(--peek) + 10px); }
-.tap-phone { position: absolute; left: 50%; top: 0; width: 48%; height: 48%; min-height: 190px; margin-left: -24%; border-radius: var(--r-mid); color: var(--i); display: flex; flex-direction: column; padding: 13px 9%; will-change: transform; }
+.tap-phone { position: absolute; left: 50%; top: 0; width: 48%; height: 48%; min-height: 190px; margin-left: -24%; border-radius: var(--r-mid); color: var(--i); display: flex; flex-direction: column; padding: 13px 9%; transform-origin: 50% 0; will-change: transform; }
 .tap-phone i { flex: none; align-self: center; width: 38%; height: 12px; border-radius: 6px; background: currentColor; }
 .tap-phone .k-word { flex: none; height: 96px; margin-top: 12px; }
+.tap-busy { margin-top: 18px; text-align: center; text-wrap: balance; }
 .tap-full { position: absolute; inset: 0; display: flex; max-width: 460px; margin: 0 auto; }
 .tap-full .tap-stand { padding-top: calc(var(--safe-top, 0px) + 5%); }
 
@@ -16,7 +17,7 @@
 @media (max-height: 640px) { .tap-reel { height: 52px; } .tap-samples { gap: 4px; } .tap-home .tap-stand { padding: 18px 7% 8px; } .tap-between { gap: 4px; padding-top: 8px; } }
 
 /* The party stands on the letters' colour of the place; in the dark on the page itself. */
-.tap-party { position: absolute; inset: 0; background: var(--i); color: var(--f); }
+.tap-party { position: absolute; inset: 0; z-index: 4; background: var(--i); color: var(--f); }
 .tap-party > .k-screen { background: none; }
 :root[data-theme=dark] .tap-party { background: var(--ground); color: var(--ink); }
 .tap-party[data-flying] { will-change: clip-path; }

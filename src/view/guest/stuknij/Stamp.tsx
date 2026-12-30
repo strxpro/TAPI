@@ -12,6 +12,9 @@ import { Party } from './Party';
 import { Refusal } from './Refusal';
 import { Scene } from './Scene';
 
+/** Shorter than this nobody notices the wait. */
+const PATIENCE = 500;
+
 export default function Stamp({ params: { code }, entryKey, active }: ScreenProps<'guest.stamp'>) {
   const t = useT(copy);
   const me = useSession()?.me;
@@ -30,7 +33,13 @@ export default function Stamp({ params: { code }, entryKey, active }: ScreenProp
     const id = setTimeout(() => setNear(true), 130);
     return () => clearTimeout(id);
   }, [near]);
-  const party = won !== null && touched && (covered || !flying);
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!touched || won) return;
+    const id = setTimeout(() => setSlow(true), PATIENCE);
+    return () => clearTimeout(id);
+  }, [touched, won]);
+  const party = won !== null && touched;
   const asked = useRef(false);
 
   const collect = async () => {
@@ -70,7 +79,7 @@ export default function Stamp({ params: { code }, entryKey, active }: ScreenProp
     <>
       {party && covered ? null : (
         <div className="tap-full" data-tone="action" role="status" aria-label={won ? undefined : t('touching')}>
-          <Scene near={near} waiting={arrived} hit={party ? 1 : 0} onTouch={touch} stand={0.36} peek={0.2} />
+          <Scene near={near} waiting={arrived} hit={party ? 1 : 0} busy={slow && !won ? t('touching') : undefined} onTouch={touch} stand={0.36} peek={0.2} />
         </div>
       )}
       {party ? <Party result={won} onCovered={() => setCovered(true)} /> : null}

@@ -19,6 +19,8 @@ import { copy } from './copy';
 const FREEZE = 70;
 /** Milliseconds after the impact: the stamp with a piece of the city in fog, the fog leaving, the offer, the way on. */
 const STAMP = 560;
+/** The stamp needs this long to fall; the block above feels it land. */
+const FALL = 90;
 const FOG = 1180;
 const OFFER = 1480;
 const NEXT = 1760;
@@ -104,6 +106,12 @@ export function Party({ result, onCovered }: Props) {
   useEffect(() => {
     if (stage === 2 && offer) feel('oferta');
   }, [stage, offer]);
+
+  useEffect(() => {
+    if (stage !== 1 || test || calm()) return;
+    const id = setTimeout(() => points.current?.hit(0, 0, -170, 0), FALL);
+    return () => clearTimeout(id);
+  }, [stage, test]);
 
   /** A touch does not wait for the show; a new level is never lost. */
   const hurry = () => {
@@ -194,25 +202,29 @@ function Tally({ from, to }: { from: number; to: number }) {
   return <span ref={el}>{f.points(to)}</span>;
 }
 
-/** The stamp hits its place; from then on the place moves together with the blocks around it. */
+/**
+ * The stamp hits its place; from then on the place moves together with the blocks around it. The button only
+ * holds the room: a transform of its own would be put back by the stack when it measures.
+ */
 function StampSpot({ label, onPress, children }: { label: string; onPress(): void; children: ReactNode }) {
   const el = useRef<HTMLButtonElement>(null);
+  const mark = useRef<HTMLSpanElement>(null);
   const up = useContext(PackContext);
   const [node] = useState(() => new PackNode('y'));
   useLayoutEffect(() => {
     if (!el.current) return;
     let landed = calm();
     node.draw = (now, rest) => {
-      if (!el.current) return;
+      if (!mark.current) return;
       // The blocks around it have come to it once: a tail of a spring too small to see must not hold it back.
       if (!now || Math.abs(now.h - rest.h) < 2) landed = true;
-      if (!now || !landed) return void (el.current.style.transform = '');
+      if (!now || !landed) return void (mark.current.style.transform = '');
       const size = Math.min(now.w / (rest.w || 1), now.h / (rest.h || 1));
-      el.current.style.transform = `translate(${(now.x + now.w / 2 - rest.x - rest.w / 2).toFixed(1)}px,${(now.y + now.h / 2 - rest.y - rest.h / 2).toFixed(1)}px) scale(${size.toFixed(4)})`;
+      mark.current.style.transform = `translate(${(now.x + now.w / 2 - rest.x - rest.w / 2).toFixed(1)}px,${(now.y + now.h / 2 - rest.y - rest.h / 2).toFixed(1)}px) scale(${size.toFixed(4)})`;
     };
     return node.attach(el.current, up);
   }, [node, up]);
-  return <button ref={el} type="button" className="tap-stampbox" aria-label={label} onPointerDown={() => feel('ugiecie')} onClick={onPress}>{children}</button>;
+  return <button ref={el} type="button" className="tap-stampbox" aria-label={label} onPointerDown={() => feel('ugiecie')} onClick={onPress}><span ref={mark}>{children}</span></button>;
 }
 
 /** A new level takes the whole screen, once. */
@@ -247,6 +259,9 @@ function LevelUp({ number, name, word, tone }: { number: number; name: string; w
   );
 }
 
+/** So close that the open circle reaches the edges, and quick enough to belong to the shake in the hand. */
+const MAP_MOTION = { revealMs: 1150 };
+
 /** The place on the map, with its fog leaving while one looks. */
 function MapPatch({ result: { venue, fog } }: { result: TapResult }) {
   const t = useT(copy);
@@ -272,7 +287,7 @@ function MapPatch({ result: { venue, fog } }: { result: TapResult }) {
   return (
     <Block tone="block" pad={0} label={t('onMap', { name: venue.name })} onPress={() => router.open({ name: 'guest.map', params: { venueId: venue.id } })}>
       <div className="tap-map" inert>
-        <CityMap ref={map} className="tap-map" theme={theme} colors={colors} locale={locale} start={{ lat: venue.lat, lng: venue.lng, zoom: 12.9 }} fog={seen.data ?? null} padding={{ top: 54, bottom: 16 }}
+        <CityMap ref={map} className="tap-map" theme={theme} colors={colors} locale={locale} start={{ lat: venue.lat, lng: venue.lng, zoom: 13.7 }} motion={MAP_MOTION} fog={seen.data ?? null} padding={{ top: 54, bottom: 16 }}
         {...(fog.isNew && { hold: { lat: venue.lat, lng: venue.lng } })}
         pins={[{ id: venue.id, lat: venue.lat, lng: venue.lng, label: venue.name, state: 'visited', tone: theme === 'dark' ? { field: b, ink: a } : { field: a, ink: b } }]}
         onReady={() => setReady(true)} />
