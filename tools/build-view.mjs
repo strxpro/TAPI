@@ -23,7 +23,8 @@ import esbuild from 'esbuild';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const VIEW = join(ROOT, 'src/view');
-const BUDGET = 3.5 * 1024 * 1024;
+/** `start` is parsed before the first picture; the rest of the document waits as inert text. */
+const BUDGET = { start: 1.6 * 1024 * 1024, all: 5 * 1024 * 1024 };
 const TARGET = ['safari16.4', 'chrome100'];
 
 const args = process.argv.slice(2);
@@ -90,6 +91,13 @@ const partsPlugin = {
       const id = partId(path);
       const contents = `import * as all from '${path}'; globalThis['${id}'] = { __esModule: true, ...all };`;
       return { contents: await usePart(id, true, { format: 'iife', stdin: { contents, resolveDir: ROOT } }) };
+    });
+
+    // Photographs lie beside the script, so starting the app does not parse a megabyte of them.
+    build.onLoad({ filter: /\.webp$/, namespace: 'file' }, async ({ path }) => {
+      const id = `photo-${relative(VIEW, path).replace(/[^a-z0-9]+/gi, '-')}`;
+      parts.set(id, { isScript: false, code: (await readFile(path)).toString('base64') });
+      return { contents: `export default 'data:image/webp;base64,' + document.getElementById('${id}').textContent;`, watchFiles: [path] };
     });
 
     // `import source from 'worker:pkg/file.mjs'` gives a bundled module worker as text.
@@ -261,7 +269,11 @@ function partOf(input) {
 const kb = (bytes) => `${Math.round(bytes / 1024).toLocaleString('pl-PL')} kB`.padStart(9);
 
 function report(metafile, total) {
-  const sizes = new Map([...parts].map(([id, { code }]) => [`${id.slice(5)} (na żądanie)`, Buffer.byteLength(code)]));
+  const sizes = new Map();
+  for (const [id, { code }] of parts) {
+    const name = id.startsWith('photo-') ? 'zdjęcia (obok skryptu)' : `${id.slice(5)} (na żądanie)`;
+    sizes.set(name, (sizes.get(name) ?? 0) + Buffer.byteLength(code));
+  }
   for (const output of Object.values(metafile.outputs)) {
     for (const [input, { bytesInOutput }] of Object.entries(output.inputs)) {
       const part = partOf(input);
@@ -272,8 +284,10 @@ function report(metafile, total) {
     if (bytes >= 1024) console.log(`  ${kb(bytes)}  ${part}`);
   }
   console.log(`  ${kb(total)}  razem → ${relative(ROOT, OUT)}`);
-  if (total > BUDGET) {
-    console.warn(`\n  UWAGA: widok waży więcej niż budżet ${kb(BUDGET).trim()}. Start na telefonie zwalnia.`);
+  const start = total - [...parts.values()].reduce((sum, { code }) => sum + Buffer.byteLength(code), 0);
+  console.log(`  ${kb(start)}  w tym na start`);
+  for (const [name, bytes, limit] of [['start', start, BUDGET.start], ['całość', total, BUDGET.all]]) {
+    if (bytes > limit) console.warn(`\n  UWAGA: ${name} waży ${kb(bytes).trim()}, budżet to ${kb(limit).trim()}. Aplikacja wolniej się otwiera.`);
   }
 }
 
