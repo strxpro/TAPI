@@ -4,6 +4,7 @@
 -- Każda metoda admin.* idzie tu przez publiczną funkcję, z rolą i tokenem jak z telefonu.
 \set ON_ERROR_STOP 1
 \set QUIET 1
+set client_min_messages = warning;
 \pset tuples_only on
 \pset format unaligned
 \o /dev/null
@@ -163,6 +164,80 @@ select pg_temp.call(:A, 'admin.queue.undo', jsonb_build_object('decisionId', :'r
 select pg_temp.yes('odblokowana, stolik wraca, lokal o niczym nie wie', (select blocked_at is null from public.profiles where id = :K) and (select status = 'confirmed' and cancelled_by is null from public.bookings where id = 'd0000000-0000-4000-8000-000000000001')
   and not exists (select 1 from public.notifications where kind = 'biz_booking_cancelled'));
 select pg_temp.call(:A, 'admin.queue.decide', jsonb_build_object('itemId', :'r2', 'approve', false, 'reason', 'other', 'text', 'Nie.'));
+
+/* Decyzja i „Cofnij” dla każdego rodzaju sprawy: po cofnięciu baza ma być dokładnie taka jak przed decyzją. */
+create function pg_temp.state() returns jsonb language plpgsql as $$
+declare t text; one jsonb; r jsonb := '{}';
+begin
+  foreach t in array array['venues', 'venue_applications', 'venue_members', 'report_cases', 'offers', 'events', 'stories', 'reviews', 'room_messages', 'room_photos', 'profiles', 'bookings', 'plan_periods',
+      'stand_orders', 'stands', 'billing_requests', 'notifications', 'push_outbox', 'queue_items'] loop
+    execute format('select coalesce(jsonb_agg(to_jsonb(x) - ''last_seen_at'' - ''undone_at'' order by to_jsonb(x)::text), ''[]'') from public.%I x', t) into one;
+    r := r || jsonb_build_object(t, one);
+  end loop;
+  return r;
+end $$;
+create function pg_temp.there_and_back(what text, item uuid, approve boolean, changed text) returns void language plpgsql as $$
+declare
+  before jsonb := pg_temp.state();
+  between jsonb;
+  d jsonb;
+  t text;
+begin
+  d := pg_temp.call('a0000000-0000-4000-8000-000000000001', 'admin.queue.decide', jsonb_build_object('itemId', item, 'approve', approve, 'reason', 'terms', 'text', 'Bo tak.'));
+  between := pg_temp.state();
+  foreach t in array string_to_array(changed || ' queue_items notifications', ' ') loop
+    perform pg_temp.yes(what || ': decyzja zmienia ' || t, before -> t <> between -> t);
+  end loop;
+  perform pg_temp.call('a0000000-0000-4000-8000-000000000001', 'admin.queue.undo', jsonb_build_object('decisionId', d ->> 'decisionId'));
+  between := pg_temp.state();
+  for t in select k from jsonb_object_keys(before) k where before -> k <> between -> k loop
+    raise exception '% po cofnięciu inne: %, było %, jest %', what, t, (select jsonb_agg(x) from jsonb_array_elements(before -> t) x where not between -> t @> jsonb_build_array(x)),
+      (select jsonb_agg(x) from jsonb_array_elements(between -> t) x where not before -> t @> jsonb_build_array(x)) using errcode = 'XX000';
+  end loop;
+end $$;
+
+begin;
+insert into public.offers (id, venue_id, title, reward, cost, published_at) values ('94000000-0000-4000-8000-0000000000f1', 'v-mlask', '{"pl":"Kawa","en":"","it":""}', '{"type":"gift"}', 100, now());
+insert into public.events (id, venue_id, title, kind, starts_at, title_pl, title_en, title_it) values ('94000000-0000-4000-8000-0000000000f2', 'v-mlask', '{"pl":"Jazz","en":"","it":""}', 'music', now() + interval '1 day', 'Jazz', '', '');
+insert into public.stories (id, venue_id, text, expires_at) values ('94000000-0000-4000-8000-0000000000f3', 'v-mlask', '{"pl":"Dziś ciasto","en":"","it":""}', now() + interval '1 day');
+insert into public.rooms (id, code, name, starts_at, reveal_at) values ('94000000-0000-4000-8000-0000000000f4', 'ZZZZZZ', 'X', now(), now() + interval '1 day');
+insert into public.room_members (room_id, user_id, owner) values ('94000000-0000-4000-8000-0000000000f4', :K, true);
+insert into public.room_messages (id, room_id, user_id, type, text) values ('94000000-0000-4000-8000-0000000000f5', '94000000-0000-4000-8000-0000000000f4', :K, 'text', 'Brzydkie słowo');
+insert into public.room_photos (id, room_id, user_id, photo) values ('94000000-0000-4000-8000-0000000000f6', '94000000-0000-4000-8000-0000000000f4', :K, '{"id":"x","ref":"private/room/eeeeeeeeeeeeeeeeeeee.jpg","width":10,"height":10,"color":"#aabbcc","focal":{"x":0.5,"y":0.5}}');
+create temp table matter (what text, id uuid default gen_random_uuid(), target_id text, changed text) on commit drop;
+insert into matter (what, target_id, changed) values ('offer', '94000000-0000-4000-8000-0000000000f1', 'offers'), ('event', '94000000-0000-4000-8000-0000000000f2', 'events'), ('story', '94000000-0000-4000-8000-0000000000f3', 'stories'),
+  ('room_message', '94000000-0000-4000-8000-0000000000f5', 'room_messages'), ('room_photo', '94000000-0000-4000-8000-0000000000f6', 'room_photos'), ('venue', 'v-mlask', 'venues'),
+  ('review', '90000000-0000-4000-8000-000000000001', 'reviews'), ('person', :K, 'profiles bookings');
+delete from public.reports; delete from public.report_cases;
+insert into public.report_cases (id, target, target_id) select id, what, target_id from matter;
+insert into public.reports (case_id, user_id, reason, message) select id, :G, 'offensive', '' from matter;
+select pg_temp.there_and_back('zgłoszenie: ' || what, private.queue_add('report', id::text, case when what in ('offer', 'event', 'story', 'venue', 'review') then 'v-mlask' end, null), true, changed || ' report_cases') from matter;
+select pg_temp.there_and_back('zgłoszenie odrzucone', q.id, false, 'report_cases') from public.queue_items q where q.kind = 'report' and q.status = 'open' limit 1;
+
+update public.venues set status = 'suspended', statement_reason = 'terms', statement_text = 'x', statement_at = now() where id = 'v-bez';
+insert into public.venue_applications (id, venue_id, user_id, kind, phone, terms_version) values ('e0000000-0000-4000-8000-0000000000f1', 'v-bez', :O2, 'appeal', '1', 'x');
+insert into public.venue_members (venue_id, user_id, role) values ('v-bez', :O2, 'owner');
+select private.queue_add('venue', 'e0000000-0000-4000-8000-0000000000f1', 'v-bez', :O2) as i \gset
+select pg_temp.there_and_back('odwołanie przyjęte', :'i', true, 'venues venue_applications');
+select pg_temp.there_and_back('odwołanie odrzucone', :'i', false, 'venues venue_applications');
+update public.venues set pending_name = 'Mlask Trzy', pending_address = 'ul. Inna 1', pending_lat = 50.07, pending_lng = 19.9 where id = 'v-mlask';
+select private.queue_add('venue_change', 'v-mlask', 'v-mlask', :O) as i \gset
+select pg_temp.there_and_back('zmiana danych przyjęta', :'i', true, 'venues');
+select pg_temp.there_and_back('zmiana danych odrzucona', :'i', false, 'venues');
+insert into public.stand_orders (id, venue_id, user_id, quantity, color, delivery, address, items_grosze, shipping_grosze) values
+  ('92000000-0000-4000-8000-0000000000f1', 'v-mlask', :O, 1, 'black', 'courier', '{"name":"a","street":"b","postCode":"30-001","city":"Kraków","phone":"1"}', 24900, 1900);
+select private.queue_add('stand_order', '92000000-0000-4000-8000-0000000000f1', 'v-mlask', :O) as i \gset
+select pg_temp.there_and_back('stojak przyjęty', :'i', true, 'stand_orders stands');
+select pg_temp.there_and_back('stojak odrzucony', :'i', false, 'stand_orders');
+update public.stand_orders set status = 'accepted', paid = true where id = '92000000-0000-4000-8000-0000000000f1';
+insert into public.stands (code, venue_id, order_id, type, active) values (private.code(8), 'v-mlask', '92000000-0000-4000-8000-0000000000f1', 'stand', false);
+select pg_temp.there_and_back('stojak wysłany', :'i', true, 'stand_orders stands');
+insert into public.plan_periods (venue_id, plan, by, starts_at, ends_at) values ('v-mlask', 'pro', 'trial', now() - interval '3 days', now() + interval '9 days');
+insert into public.billing_requests (id, venue_id, user_id, plan, period, price_grosze, invoice) values ('93000000-0000-4000-8000-0000000000f1', 'v-mlask', :O, 'vip', 'year', 199000, '{}');
+select private.queue_add('billing', '93000000-0000-4000-8000-0000000000f1', 'v-mlask', :O) as i \gset
+select pg_temp.there_and_back('plan przyjęty w trakcie próby', :'i', true, 'billing_requests plan_periods');
+select pg_temp.there_and_back('plan odrzucony', :'i', false, 'billing_requests');
+rollback;
 
 /* ───────────────────────────────────────────────────── stojak i plan ── */
 
@@ -372,6 +447,7 @@ select pg_temp.yes('przypomnienie raz', (select count(*) from public.notificatio
 select pg_temp.yes('telefon i notatka zapomniane', (select phone is null and note is null from public.bookings where id = 'd0000000-0000-4000-8000-000000000004'));
 select pg_temp.yes('zdjęcia odsłonięte raz, stary pokój zniknął', (select count(*) from public.notifications where kind = 'room_photos') = 1 and (select count(*) from public.rooms) = 1);
 select pg_temp.yes('koniec próby i przypomnienie o PRO', (select count(*) from public.notifications where kind = 'biz_trial_ended' and user_id = :O2) = 1 and (select count(*) from public.notifications where kind = 'biz_plan_ending' and user_id = :O) = 1);
+select pg_temp.yes('kopie sprzed decyzji skasowane po czasie', not exists (select 1 from public.queue_items where before is not null and undo_until <= now() - interval '1 minute') and exists (select 1 from public.queue_items where status = 'rejected' and before is null));
 select pg_temp.yes('klucze powtórzeń posprzątane', not exists (select 1 from public.once_keys where method = 'x'));
 select pg_temp.yes('raport tygodnia najwyżej raz', (select count(*) from public.notifications where kind = 'biz_weekly_report' and user_id = :O) <= 1 and (now() < private.wall(date_trunc('week', now() at time zone 'Europe/Warsaw')::date, '10:00', 'Europe/Warsaw')
   or (select count(*) from public.notifications where kind = 'biz_weekly_report' and user_id = :O) = 1));
