@@ -63,7 +63,7 @@ Klocek w klocku: `tone="tint"` (15 %), `deep` (27 %, tylko duże litery), `flip`
   <Pair><span>80 pkt</span><span>{t('hold')}</span></Pair>
 </Hold>
 ```
-Po `onDone` klocek zostaje pełny. Ustaw `busy` na czas wywołania: gdy wróci na `false`, da się przytrzymać znowu.
+Dwa krótkie stuknięcia (albo jedno z czytnika) pokazują pytanie Tak / Nie w miejscu klocka. Po `onDone` klocek zostaje pełny. Ustaw `busy` na czas wywołania: gdy wróci na `false`, da się przytrzymać znowu.
 
 **Decide**: jedna sprawa, dwie drogi. `id` nowej sprawy = następna karta. `onDecide` zwraca `false` albo rzuca, gdy się nie udało: karta wraca. `waiting` = kolory czekających.
 ```tsx
@@ -121,9 +121,9 @@ const card = useRef<DecideHandle>(null);
 ## Stany (obowiązkowe)
 
 ```tsx
-if (q.loading) return <Wait blocks={[1.6, [1, 1.9], 0.4]} />;        // te same proporcje, co gotowy ekran; w liście rows={6}
-<Problem onAgain={q.reload}>Serwer nie odpowiedział.</Problem>
-<Offline onAgain={q.reload} />
+if (q.status === 'loading') return <Wait blocks={[1.6, [1, 1.9], 0.4]} />;        // te same proporcje, co gotowy ekran; w liście rows={6}
+<Problem onAgain={q.refetch}>Serwer nie odpowiedział.</Problem>
+<Offline onAgain={q.refetch} />
 <Empty title="Cicho tu" next={{ name: 'Znajdź kawę', onPress: go }}>Tu pojawią się Twoje rezerwacje.</Empty>
 ```
 W przewijanym ekranie dodaj `height={300}`.

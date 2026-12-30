@@ -34,7 +34,7 @@ export function Hold({ children, onDone, label, tone = 'flip', grow = 1, height,
   const [asking, setAsking] = useState(false);
   const [hint, setHint] = useState('');
   const [part] = useState(() => new Spring(0, SPRINGS.hold));
-  const run = useRef({ on: false, x: 0, y: 0, far: 1, since: 0, lastTap: 0, full: false });
+  const run = useRef({ on: false, x: 0, y: 0, far: 1, since: 0, lastTap: -Infinity, askedAt: 0, full: false });
   const done = useRef(onDone);
   done.current = onDone;
 
@@ -132,7 +132,10 @@ export function Hold({ children, onDone, label, tone = 'flip', grow = 1, height,
     if (disabled || busy || r.full) return;
     const now = performance.now();
     if (detail !== 0 && now - r.since > 400) return;
-    if (detail === 0 || now - r.lastTap < 4000) return setAsking(true);
+    if (detail === 0 || now - r.lastTap < 4000) {
+      r.askedAt = now;
+      return setAsking(true);
+    }
     r.lastTap = now;
     setHint(t('holdLonger'));
   };
@@ -155,6 +158,8 @@ export function Hold({ children, onDone, label, tone = 'flip', grow = 1, height,
             grow={1}
             tone="yes"
             onPress={() => {
+              // The question appears under a thumb that has just tapped twice: a third tap is not an answer.
+              if (performance.now() - run.current.askedAt < 700) return;
               setAsking(false);
               feel('zgoda');
               done.current();

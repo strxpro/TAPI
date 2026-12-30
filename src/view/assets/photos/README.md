@@ -1,6 +1,6 @@
 # Zdjęcia przykładowe
 
-34 zdjęć do lokali pokazowych, wydarzeń, miasta i ofert. Wszystkie w formacie 4:5 (864 × 1080 px, WebP); przy cięciu do kwadratu użyj punktu `focal` jako `object-position`.
+34 zdjęć do lokali pokazowych, wydarzeń, miasta i ofert. Wszystkie w formacie 4:5 (720 × 900 px, WebP, 10–48 KB); przy cięciu do kwadratu użyj punktu `focal` jako `object-position`.
 
 - `photos.json`: lista (`id`, plik, wymiary, temat, kolor dominujący, punkt ostrości, do czego pasuje).
 - `placeholders.json`: rozmyte miniatury 24 px jako data URI, klucz = `id`.

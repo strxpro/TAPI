@@ -108,7 +108,17 @@ test('przytrzymanie: za krótko nic, do końca raz, z klawiatury też', scene('v
 test('przytrzymanie dla czytnika ekranu: stuknięcie pyta wprost', scene('venue'), async (h) => {
   await h.page.getByRole('button', { name: /Odbierz Gyoza/ }).evaluate((el) => el.click());
   await button(h, 'Tak').click();
+  await expect(h.page.getByText('Twoje')).toHaveCount(0);
+  await h.wait(700);
+  await button(h, 'Tak').click();
   await expect(h.page.getByText('Twoje').first()).toBeAttached();
+});
+
+test('jedno stuknięcie w Przytrzymaj niczego nie odbiera ani nie pyta', scene('venue'), async (h) => {
+  await h.tap(h.page.getByRole('button', { name: /Odbierz Gyoza/ }));
+  await h.wait(200);
+  await expect(button(h, 'Tak')).toHaveCount(0);
+  await expect(h.page.getByText('Twoje')).toHaveCount(0);
 });
 
 const pull = async (h, dx, steps = 8) => {
