@@ -4,10 +4,12 @@ import type { InvoiceData } from '../../api/contract';
 import { TEXT } from '../../config/business';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Block, Button, feel, Field, Pair, Text, Word } from '../../kit';
+import { Button, feel, Field, SheetHead } from '../../kit';
 import { useVenueId } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
 import { copy } from './copy';
+import '../lokal/common.css';
+import './plan.css';
 import { goodNip, priceOf, priceWords } from './price';
 
 type Key = keyof InvoiceData;
@@ -57,18 +59,16 @@ export default function Request({ params: { plan, period }, close }: SheetProps<
   const field = (key: Key) => ({ name: key, value: invoice[key], onChange: put(key), error: errorOf(key), disabled: send.busy });
 
   return (
-    <form ref={box} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 'var(--gap)' }} onSubmit={(event) => { event.preventDefault(); void submit(); }}>
-      <Block tone={plan === 'vip' ? 'open' : 'number'} height={190} pad="18px 20px 16px">
-        <Word heading={2} lines={1} style={{ margin: '0 60px 10px 0' }}>{plan.toUpperCase()}</Word>
-        <Pair><span>{price === null ? '' : priceWords(t, f, price, period)}</span></Pair>
-      </Block>
-      <Text kind="small" style={{ padding: '8px 16px 10px' }}>{words.legal.cardsOff}</Text>
+    <form ref={box} noValidate className="b-form" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
+      <SheetHead eyebrow={price === null ? plan.toUpperCase() : `${plan.toUpperCase()} · ${priceWords(t, f, price, period)}`} title={t('form')} sub={words.legal.cardsOff} />
+      <div className="bp-fields">
       <Field label={t('company')} autoComplete="organization" maxLength={TEXT.address} {...field('company')} />
       <Field label={t('nip')} inputMode="numeric" autoComplete="off" maxLength={16} {...field('nip')} />
       <Field label={t('address')} autoComplete="street-address" maxLength={TEXT.address} {...field('address')} />
       <Field label={t('email')} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" maxLength={200} {...field('email')} />
-      {problem && !Object.keys(problem.fields).length ? <div role="alert" style={{ padding: '6px 16px' }}><Text kind="small">{problem.title}. {problem.body}</Text></div> : null}
-      <Button tone="yes" busy={send.busy} onPress={() => void submit()}>{t('send')}</Button>
+      </div>
+      {problem && !Object.keys(problem.fields).length ? <p className="b-wrong" role="alert">{problem.title}. {problem.body}</p> : null}
+      <Button busy={send.busy} onPress={() => void submit()}>{t('send')}</Button>
       <button type="submit" hidden />
     </form>
   );

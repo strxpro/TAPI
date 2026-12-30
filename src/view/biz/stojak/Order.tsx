@@ -1,13 +1,16 @@
 import { useRef, useState } from 'react';
 import { data, isApiError, useMutation, useProblem, useQuery } from '../../api';
-import type { Address, StandDesign } from '../../api/contract';
+import { makeLink, type Address, type StandDesign } from '../../api/contract';
 import { findAlcohol, PRICES, TEXT } from '../../config/business';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Block, Button, Choice, Count, feel, Field, Pair, Text } from '../../kit';
+import { Button, feel, Field, Icon, Segments, SheetHead, Steps, TextButton, type IconName } from '../../kit';
 import { useVenueId } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
+import { Stand3D, type Stand3DHandle } from '../../stand';
+import { Ask, Picks } from '../lokal/common';
 import { copy } from './copy';
+import './stojak.css';
 
 type Key = keyof Address;
 const KEYS = ['name', 'street', 'postCode', 'city', 'phone'] as const satisfies readonly Key[];
@@ -23,9 +26,13 @@ function partsOf(address: string): Pick<Address, 'street' | 'postCode' | 'city'>
 export default function Order({ params, close }: SheetProps<'stand-order'>) {
   const t = useT(copy);
   const f = useFormat();
-  const words = glossary[useLocale()];
+  const locale = useLocale();
+  const words = glossary[locale];
   const venueId = useVenueId() ?? '';
   const venue = useQuery('biz.venue.get', { venueId }, { enabled: venueId !== '' }).data;
+  const list = useQuery('biz.stands.list', { venueId }, { enabled: venueId !== '' }).data;
+  const [step, setStep] = useState<'how' | 'yours'>('how');
+  const stand = useRef<Stand3DHandle>(null);
   const [color, setColor] = useState<StandDesign['color']>(params.color);
   const [quantity, setQuantity] = useState<'1' | '3'>('1');
   const [delivery, setDelivery] = useState<'courier' | 'handover'>('courier');
@@ -70,28 +77,72 @@ export default function Order({ params, close }: SheetProps<'stand-order'>) {
     },
   });
 
-  return (
-    <form ref={box} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 'var(--gap)' }} onSubmit={(event) => { event.preventDefault(); void submit(); }}>
-      <Block tone="number" height={210} pad="18px 20px 16px">
-        <div style={{ flex: 1, display: 'flex', marginRight: 60 }}>
-          <Count value={items + PRICES.stand[delivery]} format={(sum) => f.money(Math.round(sum / 100) * 100)} heading={2} valign="middle" label={t('sum', { price: f.money(items + PRICES.stand[delivery]) })} />
-        </div>
-        <Text kind="small" style={{ marginTop: 10 }}>{t('invoice')}</Text>
-      </Block>
-      <Choice label={t('quantity')} value={quantity} onChange={setQuantity} height={70} options={[{ id: '1', name: t('one') }, { id: '3', name: t('three') }]} />
-      <Choice label={t('color')} value={color} onChange={setColor} height={62} options={[{ id: 'black', name: t('black') }, { id: 'white', name: t('white') }]} />
-      <Choice label={t('delivery')} value={delivery} onChange={setDelivery} height={62} options={[{ id: 'courier', name: t('courier') }, { id: 'handover', name: t('handover') }]} />
-      <Pair kind="note"><span style={{ padding: '4px 16px 10px' }}>{delivery === 'courier' ? t('courierPrice', { price: f.money(PRICES.stand.courier) }) : t('handoverPrice')}</span></Pair>
-      <Field label={t('name')} autoComplete="organization" maxLength={TEXT.venueName} {...field('name')} />
-      <Field label={t('street')} autoComplete="street-address" maxLength={TEXT.address} {...field('street')} />
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.3fr', gap: 'var(--gap)' }}>
-        <Field label={t('postCode')} inputMode="numeric" autoComplete="postal-code" maxLength={6} {...field('postCode')} />
-        <Field label={t('city')} autoComplete="address-level2" maxLength={TEXT.personName} {...field('city')} />
+  const total = items + PRICES.stand[delivery];
+  const paint = (next: StandDesign['color']) => {
+    feel('zatrzask');
+    setColor(next);
+    stand.current?.faceFront();
+  };
+  const go = (next: typeof step) => {
+    setStep(next);
+    box.current?.closest('.sheet-scroll, [data-sheet]')?.scrollTo({ top: 0 });
+  };
+
+  const how: [IconName, string, string][] = [['tap', t('how1'), t('how1Text')], ['coin', t('how2'), t('how2Text')], ['offline', t('how3'), t('how3Text')]];
+  if (step === 'how') {
+    return (
+      <div className="b-form">
+        <SheetHead eyebrow="TAPI Smart Stand" title={t('standTitle')} sub={t('standText')} />
+        <Steps at={1} of={2} label={t('step', { now: 1, all: 2 })} />
+        <Ask name={t('how')}>
+          <ul className="bs-how">
+            {how.map(([icon, name, text], i) => (
+              <li key={icon} className="k-rise" style={{ '--turn': i } as object}><span className="k-square"><Icon name={icon} size={17} /></span><div><b>{name}</b><p>{text}</p></div></li>
+            ))}
+          </ul>
+        </Ask>
+        <Button arrow onPress={() => go('yours')}>{t('choose')}</Button>
       </div>
-      <Field label={t('phone')} type="tel" inputMode="tel" autoComplete="tel" maxLength={20} {...field('phone')} />
+    );
+  }
+  const code = list?.stands.find((one) => one.active) ?? list?.stands[0];
+  return (
+    <form ref={box} noValidate className="b-form k-rise" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
+      <SheetHead eyebrow="TAPI Smart Stand" title={t('chooseTitle')} />
+      <Steps at={2} of={2} label={t('step', { now: 2, all: 2 })} />
+      <div className="bs-stage" data-own-drag="">
+        <Stand3D ref={stand} venue={venue?.name ?? ''} payload={code ? makeLink('stand', code.code) : ''} color={color} caption={caption} lang={locale} autoplay="sway" onTouch={() => feel('bum')} style={{ position: 'absolute', inset: '0 20px 14px' }} />
+      </div>
+      <Ask name={t('color')}>
+        <div className="bs-colors" role="radiogroup" aria-label={t('color')}>
+          {(['black', 'white'] as const).map((id) => (
+            <button key={id} type="button" role="radio" aria-checked={color === id} data-press="" onClick={() => paint(id)}><i data-color={id} />{t(id)}</button>
+          ))}
+        </div>
+      </Ask>
       <Field label={t('caption')} name="caption" value={caption} maxLength={TEXT.standCaption} disabled={order.busy} error={wrong.caption ?? problem?.fields['design.caption']} hint={t('captionHint')} onChange={(value) => { touch(); setCaption(value); setWrong({ ...wrong, caption: undefined }); }} />
-      {problem && !Object.keys(problem.fields).length ? <div role="alert" style={{ padding: '6px 16px' }}><Text kind="small">{problem.title}. {problem.body}</Text></div> : null}
-      <Button tone="yes" busy={order.busy} onPress={() => void submit()}>{t('send')}</Button>
+      <Ask name={t('quantity')}><Picks label={t('quantity')} value={quantity} onChange={setQuantity} options={[{ id: '1', name: t('one') }, { id: '3', name: t('three') }]} /></Ask>
+      <Ask name={t('delivery')}><Segments label={t('delivery')} value={delivery} onChange={setDelivery} options={[{ id: 'courier', name: t('courier') }, { id: 'handover', name: t('handover') }]} /></Ask>
+      <Ask name={t('sendTo')}>
+        <div className="bs-fields">
+          <Field label={t('name')} autoComplete="organization" maxLength={TEXT.venueName} {...field('name')} />
+          <Field label={t('street')} autoComplete="street-address" maxLength={TEXT.address} {...field('street')} />
+          <div>
+            <Field label={t('postCode')} inputMode="numeric" autoComplete="postal-code" maxLength={6} {...field('postCode')} />
+            <Field label={t('city')} autoComplete="address-level2" maxLength={TEXT.personName} {...field('city')} />
+          </div>
+          <Field label={t('phone')} type="tel" inputMode="tel" autoComplete="tel" maxLength={20} {...field('phone')} />
+        </div>
+      </Ask>
+      <div className="bs-bill">
+        <p><span>{t('ours')}, {t(quantity === '3' ? 'three' : 'one')}</span><span>{f.money(items)}</span></p>
+        <p><span>{delivery === 'courier' ? t('courier') : t('handoverPrice')}</span><span>{f.money(PRICES.stand[delivery])}</span></p>
+        <p data-sum=""><span>{t('together')}</span><b className="k-pop" key={total}>{f.money(total)}</b></p>
+        <small>{t('invoice')}</small>
+      </div>
+      {problem && !Object.keys(problem.fields).length ? <p className="b-wrong" role="alert">{problem.title}. {problem.body}</p> : null}
+      <Button busy={order.busy} onPress={() => void submit()}>{t('send')}</Button>
+      <div className="b-center"><TextButton onPress={() => go('how')}>{t('backHow')}</TextButton></div>
       <button type="submit" hidden />
     </form>
   );

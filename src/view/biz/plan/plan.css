@@ -1,0 +1,40 @@
+.bp-badge { display: inline-flex; align-items: center; gap: 7px; min-height: 30px; padding: 6px 13px; border-radius: 15px; background: var(--acc); color: var(--onacc); font-size: var(--t-eyebrow); font-weight: 700; letter-spacing: .06em; line-height: 1.2; }
+.bp-badge > i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.bp-head { padding: 2px 0 8px; }
+.bp-head > h1 { font-family: var(--font-head); font-size: var(--t-title); font-weight: 400; letter-spacing: -.035em; line-height: 1.06; text-wrap: balance; }
+.bp-head > p { margin-top: 10px; font-size: var(--t-small); line-height: 1.55; color: var(--sub); }
+.bp-saving { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 8px 14px; border-radius: 14px; background: var(--soft); color: var(--acct); font-size: var(--t-small); font-weight: 600; line-height: 1.35; text-align: center; }
+.bp-saving > .k-icon { transform: rotate(-90deg); }
+
+.bp-card { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 18px; border-radius: 24px; background: var(--surf); box-shadow: inset 0 0 0 1px var(--hair), var(--lift); transition: transform 320ms var(--ease-spring), box-shadow var(--fade) linear; }
+.bp-card::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--soft); opacity: 0; transition: opacity var(--fade) linear; }
+.bp-card[data-on] { box-shadow: inset 0 0 0 1.5px var(--acct), var(--lift); }
+.bp-card[data-on]::before { opacity: 1; }
+.bp-card > * { position: relative; pointer-events: none; }
+.bp-card > .bp-pick { position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: auto; }
+.bp-card:has(.bp-pick:active) { transform: scale(.985); transition-duration: 90ms; }
+.bp-top { display: flex; align-items: flex-start; gap: 10px; }
+.bp-top > div:first-child { flex: 1; min-width: 0; }
+.bp-top h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: var(--t-body); font-weight: 700; letter-spacing: .08em; line-height: 1.4; }
+.bp-top p { margin-top: 4px; font-size: var(--t-small); line-height: 1.4; color: var(--sub); }
+.bp-price { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+.bp-price > s { font-size: var(--t-small); line-height: 1.1; color: var(--sub); }
+.bp-price > b { font-size: 1.6875rem; font-weight: 700; letter-spacing: -.04em; line-height: 1.1; white-space: nowrap; }
+.bp-price > small { font-size: var(--t-small); line-height: 1.3; color: var(--sub); }
+.bp-tag { align-self: flex-start; padding: 5px 10px; border-radius: 9px; background: var(--acc); color: var(--onacc); font-size: var(--t-small); font-weight: 700; line-height: 1.2; }
+.bp-card > ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
+.bp-card li { display: flex; align-items: baseline; gap: 10px; font-size: var(--t-small); line-height: 1.35; }
+.bp-card li > .k-icon { flex: none; align-self: center; color: var(--acct); }
+.bp-card li > span { flex: 1; min-width: 0; }
+.bp-card li > b { font-weight: 600; text-align: right; }
+.bp-founder { font-size: var(--t-small); line-height: 1.5; color: var(--sub); }
+
+.bp-asked { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 18px; border-radius: var(--r-card); background: var(--acc); color: var(--onacc); box-shadow: var(--lift-button); }
+.bp-asked > h2 { font-family: var(--font-head); font-size: var(--t-section); font-weight: 400; letter-spacing: -.025em; }
+.bp-asked > p { font-size: var(--t-small); line-height: 1.5; overflow-wrap: anywhere; }
+.bp-asked > .k-button { margin-top: 6px; background: var(--surf); color: var(--ink); }
+.bp-next { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
+.bp-next > .k-button, .bp-next > .k-block { width: 100%; }
+.bp-next > p { font-size: var(--t-small); line-height: 1.4; text-align: center; color: var(--sub); }
+.bp-next > .k-textbutton { margin: -8px 0; }
+.bp-fields { display: flex; flex-direction: column; gap: 8px; }

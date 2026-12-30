@@ -3,11 +3,12 @@ import { data, useMutation, useProblem, useQuery } from '../../api';
 import { makeLink } from '../../api/contract';
 import { copyText, shareImage } from '../../feel/bridge';
 import { useT } from '../../i18n/core';
-import { Block, Button, feel, Hold, Qr, say, Text, TextButton, Wait, Word } from '../../kit';
+import { Button, feel, Hold, Line, Qr, say, SheetHead, Wait } from '../../kit';
 import { useVenueId } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
 import { Trouble } from '../wyniki/Trouble';
 import { copy } from './copy';
+import './stojak.css';
 import { printOf } from './print';
 
 export default function Code({ params: { standId } }: SheetProps<'stand-code'>) {
@@ -24,10 +25,10 @@ export default function Code({ params: { standId } }: SheetProps<'stand-code'>) 
     },
   });
   const problem = useProblem(replace.error, data.serverNow());
-  if (list.status === 'error') return <Trouble error={list.error} height={360} onAgain={list.refetch} />;
-  if (!list.data) return <Wait blocks={[1]} height={420} />;
+  if (list.status === 'error') return <Trouble error={list.error} onAgain={list.refetch} />;
+  if (!list.data) return <Wait blocks={[3, 0.6]} />;
   const stand = list.data.stands.find(({ id }) => id === standId);
-  if (!stand) return <Text style={{ padding: '26px 80px 26px 18px' }} as="h2">{t('gone')}</Text>;
+  if (!stand) return <SheetHead title={t('gone')} />;
 
   const link = makeLink('stand', stand.code);
   const send = async () => {
@@ -51,20 +52,21 @@ export default function Code({ params: { standId } }: SheetProps<'stand-code'>) 
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--gap)' }}>
-      <Block tone="number" height={400} pad="18px 20px 18px">
-        <Word key={stand.code} heading={2} lines={1} valign="middle" label={stand.code.split('').join(' ')} style={{ marginRight: 62 }}>{stand.code}</Word>
-        <div style={{ flex: 'none', display: 'grid', placeItems: 'center', marginTop: 12 }}><Qr value={link} size={286} /></div>
-      </Block>
-      <Button tone="yes" busy={drawing} label={t('shareSay')} onPress={() => void send()}>{t('share')}</Button>
-      <div className="k-text k-small" style={{ textAlign: 'center' }}><TextButton onPress={() => void copyIt()}>{t('copyLink')}</TextButton></div>
+    <div className="b-form">
+      <SheetHead eyebrow={t(stand.type === 'qr' ? 'own' : 'ours')} title={t('yours')} />
+      <figure className="bs-print">
+        <Qr value={link} size={232} />
+        <figcaption key={stand.code} aria-label={stand.code.split('').join(' ')} className="k-quick">{stand.code}</figcaption>
+      </figure>
+      <Button icon="download" busy={drawing} label={t('shareSay')} onPress={() => void send()}>{t('share')}</Button>
+      <Line><Button look="quiet" icon="share" onPress={() => void copyIt()}>{t('copyLink')}</Button></Line>
       {stand.type === 'qr' ? (
-        <Hold tone="block" height={124} label={t('replaceSay')} busy={replace.busy} onDone={() => void replace.run({ venueId, standId })} pad="16px 22px 16px">
-          <Word valign="middle" lines={1}>{t('replace')}</Word>
-          <Text kind="small" style={{ marginTop: 8 }}>{t('replaceHold')}</Text>
-        </Hold>
-      ) : <Text kind="small" style={{ padding: '4px 16px 14px' }}>{t('fixed')}</Text>}
-      {problem ? <div role="alert" style={{ padding: '6px 16px 12px' }}><Text kind="small">{problem.title}. {problem.body}</Text></div> : null}
+        <div className="bs-replace">
+          <Hold tone="card" height={56} pad="0 20px" label={t('replaceSay')} busy={replace.busy} onDone={() => void replace.run({ venueId, standId })}><span className="b-hold">{t('replace')}</span></Hold>
+          <p className="b-hint b-mid">{t('replaceHold')}</p>
+        </div>
+      ) : <p className="b-hint">{t('fixed')}</p>}
+      {problem ? <p className="b-wrong" role="alert">{problem.title}. {problem.body}</p> : null}
     </div>
   );
 }

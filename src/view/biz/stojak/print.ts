@@ -5,7 +5,7 @@ import { fontReady } from '../../kit';
 const W = 1240;
 const H = 1748;
 const EDGE = 100;
-const FONT = 'Anybody, sans-serif';
+const FONT = 'Archivo, sans-serif';
 
 /** The code as a picture to print: the name of the venue, the QR, the 8 characters to type by hand. */
 export async function printOf({ venue, link, code, hint }: { venue: string; link: string; code: string; hint: string }): Promise<Blob> {
@@ -22,9 +22,9 @@ export async function printOf({ venue, link, code, hint }: { venue: string; link
   at.textBaseline = 'alphabetic';
 
   const write = (text: string, y: number, most: number) => {
-    at.font = `850 100px ${FONT}`;
+    at.font = `600 100px ${FONT}`;
     const size = Math.min(most, (100 * (W - 2 * EDGE)) / Math.max(1, at.measureText(text).width));
-    at.font = `850 ${size}px ${FONT}`;
+    at.font = `600 ${size}px ${FONT}`;
     at.fillText(text, W / 2, y);
   };
   write(venue, 280, 210);

@@ -1,64 +1,47 @@
+/** Packages: three cards to choose from and one button that says what happens next. */
 import { useState } from 'react';
 import { data, useMutation, useProblem, useQuery } from '../../api';
 import type { Period, PlanId, PlanLimits, PlanState } from '../../api/contract';
 import { PLANS, PRICES, TRIAL } from '../../config/business';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Block, Button, Choice, feel, Hold, Pair, say, Screen, Stack, Text, TextButton, Wait, Word, type Tone } from '../../kit';
+import { Button, feel, Hold, Icon, say, Screen, Segments, TextButton, Wait } from '../../kit';
 import { router, sheets, useVenueId } from '../../shell/app';
-import { useLetters } from '../dzis/short';
-import { useRoom } from '../wyniki/room';
 import { Trouble } from '../wyniki/Trouble';
 import { copy } from './copy';
 import { priceOf, priceWords, requestWords } from './price';
+import './plan.css';
 
 const ORDER: readonly PlanId[] = ['base', 'pro', 'vip'];
-const TONES: Record<PlanId, Tone> = { base: 'card', pro: 'number', vip: 'open' };
 
 export default function Plan() {
   const t = useT(copy);
+  const f = useFormat();
   const venueId = useVenueId();
   const plan = useQuery('biz.plan.get', { venueId: venueId ?? '' }, { enabled: venueId !== null });
-  // On a small phone the blocks keep their size and the screen scrolls: letters come before fitting.
-  const room = useRoom();
-  const letters = useLetters();
-  const short = room(844) / letters < 760;
-  return (
-    <Screen scroll={short} left={<h1 className="k-text k-sub">{t('title')}</h1>} onClose={() => router.back()}>
-      {plan.status === 'error' ? <Trouble error={plan.error} onAgain={plan.refetch} {...(short && { height: 460 })} />
-        : plan.data && venueId ? <Plans venueId={venueId} state={plan.data} {...(short && { height: 690 * letters })} />
-        : <Wait blocks={[0.45, 2.4, 0.45, 0.8]} {...(short && { height: 690 * letters })} />}
-    </Screen>
-  );
-}
-
-function Plans({ venueId, state, height }: { venueId: string; state: PlanState; height?: number }) {
-  const t = useT(copy);
-  const f = useFormat();
+  const state = plan.data;
   const [picked, setPicked] = useState<PlanId | null>(null);
   const [period, setPeriod] = useState<Period>('month');
-  const asked = state.request?.status === 'open' ? state.request : null;
-  // PRO first when there is nothing yet: BASE is what they already see in every other place.
-  const open = picked ?? asked?.plan ?? (state.plan === 'base' ? 'pro' : state.plan);
-  const now = open === 'vip' ? 'month' : period;
-  const price = priceOf(open, now, state.proMonthGrosze);
-
+  const asked = state?.request?.status === 'open' ? state.request : null;
+  // PRO first when there is nothing yet: BASE is what they already have.
+  const open = picked ?? asked?.plan ?? (!state || state.plan === 'base' ? 'pro' : state.plan);
+  const badge = !state ? '' : state.by === 'trial' && state.until ? `PRO ${t('until', { date: f.date(state.until, 'short') })}` : state.trialAvailable ? t('trialBadge', { days: TRIAL.days }) : t('yourPlan', { plan: state.plan.toUpperCase() });
+  const saving = state ? state.proMonthGrosze * 12 - PRICES.pro.year : 0;
   return (
-    <Stack {...(height !== undefined && { height })}>
-      {ORDER.map((id) => (id === open ? (
-        <Block key={id} tone={TONES[id]} grow={5} tempo="choose" pad="18px 20px 18px" role="group" label={id.toUpperCase()}>
-          <Opened id={id} state={state} price={price === null ? '' : priceWords(t, f, price, now)} period={now} />
-        </Block>
-      ) : (
-        <Block key={id} tone={TONES[id]} grow={0.72} tempo="choose" pad="12px 20px" label={`${id.toUpperCase()}, ${priceWords(t, f, priceOf(id, 'month', state.proMonthGrosze) ?? 0, 'month')}`} onPress={() => { feel('zatrzask'); setPicked(id); }}>
-          <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 16, minHeight: 0 }}>
-            <Word align="start" valign="middle" max={100} style={{ alignSelf: 'stretch' }}>{id.toUpperCase()}</Word>
-            <Text kind="small" align="end">{id === state.plan ? t(state.by === 'trial' ? 'trialNow' : 'now') : f.money(priceOf(id, 'month', state.proMonthGrosze) ?? 0)}</Text>
-          </div>
-        </Block>
-      )))}
-      {asked ? <Asked venueId={venueId} state={state} /> : <Next venueId={venueId} state={state} open={open} period={now} setPeriod={setPeriod} />}
-    </Stack>
+    <Screen scroll left={badge ? <span className="bp-badge"><i />{badge}</span> : undefined} onClose={() => router.back()}
+      footer={state && venueId && !asked ? <Next venueId={venueId} state={state} open={open} period={open === 'vip' ? 'month' : period} /> : undefined}>
+      <header className="bp-head"><h1>{t('headline')}</h1><p>{t(state?.trialAvailable ? 'leadTrial' : 'lead', { days: TRIAL.days })}</p></header>
+      {plan.status === 'error' ? <Trouble error={plan.error} onAgain={plan.refetch} />
+        : state && venueId ? (
+          <>
+            {asked ? <Asked venueId={venueId} state={state} /> : null}
+            <Segments label={t('period')} value={period} onChange={setPeriod} options={[{ id: 'month', name: t('month') }, { id: 'year', name: t('year') }]} />
+            {saving > 0 ? <p className="bp-saving"><Icon name="arrow" size={13} weight={2.4} />{t('saving', { price: f.money(saving) })}</p> : null}
+            {ORDER.map((id, i) => <Card key={id} id={id} turn={i} state={state} on={id === open} period={id === 'vip' ? 'month' : period} saving={saving} onPick={() => { feel('zatrzask'); setPicked(id); }} />)}
+          </>
+        )
+        : <Wait blocks={[0.5, 2, 3]} />}
+    </Screen>
   );
 }
 
@@ -77,36 +60,40 @@ function gives(t: ReturnType<typeof useT<(typeof copy)['pl']>>, limits: PlanLimi
   ];
 }
 
-function Opened({ id, state, price, period }: { id: PlanId; state: PlanState; price: string; period: Period }) {
+function Card({ id, turn, state, on, period, saving, onPick }: { id: PlanId; turn: number; state: PlanState; on: boolean; period: Period; saving: number; onPick(): void }) {
   const t = useT(copy);
   const f = useFormat();
+  const words = glossary[useLocale()];
+  const name = id.toUpperCase();
   const mine = id === state.plan;
-  const trial = mine && state.by === 'trial' && state.until !== null;
-  const left = trial && state.until ? Math.max(0, Math.ceil((Date.parse(state.until) - data.serverNow()) / 86_400_000)) : 0;
-  const founder = id === 'pro' && period === 'month' && state.proMonthGrosze < PRICES.pro.month && !trial;
+  const price = priceOf(id, period, state.proMonthGrosze) ?? 0;
+  const founder = id === 'pro' && period === 'month' && state.proMonthGrosze < PRICES.pro.month;
   return (
-    <>
-      <Pair kind="small"><span>{trial ? t('trialNow') : mine ? t('now') : price}</span><span>{trial ? `PRO ${t('until', { date: f.date(state.until ?? '', 'short') })}` : mine ? price : ''}</span></Pair>
-      <Word valign="middle" lines={1} heading={2} label={trial ? t('leftSay', { left: t('left', { count: left }) }) : id.toUpperCase()} style={{ margin: '8px 0' }}>{trial ? t('left', { count: left }) : id.toUpperCase()}</Word>
-      {trial ? <Left days={left} /> : null}
-      <div style={{ display: 'grid', gap: 5, margin: '6px 0 0' }}>
-        {gives(t, mine ? state.limits : PLANS[id], mine ? state.used : null).map(([name, value]) => <Pair key={name} kind="small"><span style={{ flex: 'none' }}>{name}</span><span style={{ flex: '0 1 auto' }}>{value}</span></Pair>)}
+    <section className="bp-card k-rise" style={{ '--turn': turn } as object} role="group" aria-label={name} data-on={on || undefined}>
+      <button type="button" className="bp-pick" data-press="" aria-pressed={on} aria-label={`${name}, ${priceWords(t, f, price, period)}`} onClick={onPick} />
+      <div className="bp-top">
+        <div>
+          <h2>{name}{mine ? <span className="k-tag">{t(state.by === 'trial' ? 'trialNow' : 'now')}</span> : null}</h2>
+          <p>{words.plan[id].line}</p>
+        </div>
+        <div className="bp-price">
+          {founder ? <s>{f.money(PRICES.pro.month)}</s> : null}
+          <b key={price} className="k-quick">{f.money(price)}</b>
+          <small>{id === 'base' ? t('forever') : t(period === 'year' ? 'yearly' : 'monthly')}</small>
+        </div>
+        <span className="k-tick" data-on={on ? '' : undefined}>{on ? <Icon name="check" size={13} weight={3} /> : null}</span>
       </div>
-      {founder ? <Text kind="note" style={{ marginTop: 10 }}>{t('founder', { price: f.money(PRICES.founder.month), months: PRICES.founder.months, then: f.money(PRICES.pro.month), count: state.founderPlaces })}</Text> : null}
-    </>
+      {id === 'pro' && period === 'year' && saving > 0 ? <span className="bp-tag">{t('savingTag', { price: f.money(saving) })}</span> : null}
+      <ul>
+        {gives(t, mine ? state.limits : PLANS[id], mine ? state.used : null).map(([what, value]) => <li key={what}><Icon name="check" size={13} weight={2.4} /><span>{what}</span> <b>{value}</b></li>)}
+      </ul>
+      {founder ? <p className="bp-founder">{t('founder', { price: f.money(PRICES.founder.month), months: PRICES.founder.months, then: f.money(PRICES.pro.month), count: state.founderPlaces })}</p> : null}
+    </section>
   );
 }
 
-/** Thirty small blocks, one for each day of the trial. */
-function Left({ days }: { days: number }) {
-  return (
-    <div aria-hidden="true" style={{ display: 'flex', gap: 3, height: 18, margin: '0 0 8px' }}>
-      {Array.from({ length: TRIAL.days }, (_, i) => <span key={i} data-tone={i < days ? 'flip' : 'tint'} style={{ flex: 1, borderRadius: 4 }} />)}
-    </div>
-  );
-}
-
-function Next({ venueId, state, open, period, setPeriod }: { venueId: string; state: PlanState; open: PlanId; period: Period; setPeriod(period: Period): void }) {
+/** What happens next with the chosen package. */
+function Next({ venueId, state, open, period }: { venueId: string; state: PlanState; open: PlanId; period: Period }) {
   const t = useT(copy);
   const f = useFormat();
   const words = glossary[useLocale()];
@@ -122,30 +109,26 @@ function Next({ venueId, state, open, period, setPeriod }: { venueId: string; st
   const until = state.until ? f.date(state.until) : '';
 
   if (open === 'base') {
-    return <Text kind="small" style={{ padding: '12px 18px 8px' }}>{mine ? t('baseNow') : t('baseLater')}</Text>;
+    return (
+      <div className="bp-next">
+        <Button onPress={() => router.back()}>{t(mine ? 'stay' : 'later')}</Button>
+        <p>{mine ? t('baseNow') : t('baseLater')}</p>
+      </div>
+    );
   }
   if (open === 'pro' && state.trialAvailable) {
     return (
-      <Stack grow={2} gap={0}>
-        <Hold tone="yes" label={t('trialSay', { days: TRIAL.days })} busy={start.busy} onDone={() => void start.run({ venueId })} pad="16px 22px 18px">
-          <Word valign="middle" lines={1}>{t('trial', { days: TRIAL.days })}</Word>
-          <Text style={{ marginTop: 8 }}>{t('trialHold')}</Text>
-        </Hold>
-        <div className="k-text k-small" role={problem ? 'alert' : undefined} style={{ flex: 'none', textAlign: 'center', padding: '4px 12px 0' }}>
-          {problem ? problem.title : <TextButton onPress={() => void sheets.ask('plan-request', { plan: 'pro', period })}>{t('askNow')}</TextButton>}
-        </div>
-      </Stack>
+      <div className="bp-next">
+        <Hold height={58} pad="0 20px" label={t('trialSay', { days: TRIAL.days })} busy={start.busy} onDone={() => void start.run({ venueId })}><span className="b-hold">{t('trial', { days: TRIAL.days })}</span></Hold>
+        <p role={problem ? 'alert' : undefined}>{problem ? problem.title : t('trialHold')}</p>
+        <TextButton onPress={() => void sheets.ask('plan-request', { plan: 'pro', period })}>{t('askNow')}</TextButton>
+      </div>
     );
   }
   return (
-    <div style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: 'var(--gap)' }}>
-      {refused || (mine && state.by !== 'free') ? (
-        <Text kind="small" style={{ padding: '10px 18px 8px' }}>
-          {refused ? `${t('refused', { plan: refused.plan.toUpperCase() })}${refused.reason ? `. ${refused.reason}` : ''}` : t(state.by === 'trial' ? 'afterTrial' : 'paidUntil', { date: until })}
-        </Text>
-      ) : null}
-      {open === 'pro' ? <Choice label={t('period')} value={period} onChange={setPeriod} height={60} options={[{ id: 'month', name: t('month') }, { id: 'year', name: t('year') }]} /> : null}
-      <Button tone="yes" onPress={() => void sheets.ask('plan-request', { plan: open, period })}>{mine && state.by === 'paid' ? t('askMore') : words.buttons.requestPlan}</Button>
+    <div className="bp-next">
+      <Button arrow onPress={() => void sheets.ask('plan-request', { plan: open, period })}>{mine && state.by === 'paid' ? t('askMore') : words.buttons.requestPlan}</Button>
+      <p>{refused ? `${t('refused', { plan: refused.plan.toUpperCase() })}${refused.reason ? `. ${refused.reason}` : ''}` : state.by !== 'free' && until ? t(state.by === 'trial' ? 'afterTrial' : 'paidUntil', { date: until }) : t('noCard')}</p>
     </div>
   );
 }
@@ -164,11 +147,11 @@ function Asked({ venueId, state }: { venueId: string; state: PlanState }) {
   const problem = useProblem(cancel.error, data.serverNow());
   if (!request) return null;
   return (
-    <Block tone="yes" grow={2.7} pad="16px 20px 10px" role="group">
-      <Word lines={1} valign="middle" heading={2}>{t('sent')}</Word>
-      <Text kind="small" style={{ margin: '8px 0 10px' }}>{t('sentText', { plan: request.plan.toUpperCase(), price: requestWords(t, f, request), email: request.invoice.email })}</Text>
-      {problem ? <Text kind="note">{problem.title}</Text> : null}
-      <Button size="small" tone="tint" busy={cancel.busy} onPress={() => void cancel.run({ venueId, requestId: request.id })}>{t('withdraw')}</Button>
-    </Block>
+    <section className="bp-asked k-rise" role="group" aria-label={t('sent')}>
+      <h2>{t('sent')}</h2>
+      <p>{t('sentText', { plan: request.plan.toUpperCase(), price: requestWords(t, f, request), email: request.invoice.email })}</p>
+      {problem ? <p role="alert">{problem.title}</p> : null}
+      <Button size="small" look="quiet" busy={cancel.busy} onPress={() => void cancel.run({ venueId, requestId: request.id })}>{t('withdraw')}</Button>
+    </section>
   );
 }

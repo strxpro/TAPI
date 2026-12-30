@@ -1,0 +1,6 @@
+.bu-part { display: flex; flex-direction: column; gap: 8px; }
+.bu-part > .k-eyebrow { padding: 6px 0 2px; }
+.bu-lost { padding: 18px; border-radius: var(--r-card); background: var(--surf); box-shadow: inset 0 0 0 1px var(--hair), var(--lift); }
+.bu-lost > b { font-family: var(--font-head); font-size: 2.75rem; font-weight: 500; letter-spacing: -.04em; line-height: 1; }
+.bu-lost > p { font-size: var(--t-body); font-weight: 600; line-height: 1.35; }
+.bu-lost > small { display: block; margin-top: 8px; font-size: var(--t-small); line-height: 1.5; color: var(--sub); }
