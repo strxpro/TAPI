@@ -1,0 +1,2 @@
+.zs-code { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; height: 190px; }
+.zs-code > span { display: flex; border-radius: 22px; padding: 8px 6px; }

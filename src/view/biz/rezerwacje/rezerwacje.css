@@ -1,0 +1,12 @@
+.rz-ask { flex: 1 1 0px; min-height: 0; display: flex; gap: 14px; padding: 8px 12px 0; cursor: pointer; }
+.rz-ask > .k-word { flex: 1.35 1 0px; align-self: stretch; }
+.rz-ask-who { flex: 1 1 0px; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+/* An hour that fills with people: the full part is drawn over, letters turn where it reaches. */
+.rz-hour { position: relative; flex: none; height: 46px; border-radius: 23px; overflow: hidden; }
+.rz-hour > div { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; border-radius: 23px; }
+.rz-hour > div:last-child { clip-path: inset(0 calc(100% - var(--share)) 0 0 round 23px); transition: clip-path 420ms cubic-bezier(0.2, 0.9, 0.3, 1.15); }
+.rz-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.rz-dim { opacity: 0.62; }
+.rz-pad { padding: 18px 74px 14px 16px; }
+@media (prefers-reduced-motion: reduce) { .rz-hour > div:last-child { transition: none; } }
+.rz-save { position: sticky; bottom: 8px; z-index: 4; }

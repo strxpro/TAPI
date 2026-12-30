@@ -1,0 +1,43 @@
+import { defineCopy } from '../../i18n/core';
+
+export const copy = defineCopy({
+  pl: {
+    tapsToday: { one: 'stuknięcie dziś', few: 'stuknięcia dziś', many: 'stuknięć dziś' },
+    waiting: 'Czekamy', waitingFor: 'na pierwsze stuknięcie',
+    weekAgo: 'tydzień temu {count}',
+    newGuest: '{time} nowa osoba', tap: '{time} stuknięcie', coupon: '{time} kupon', booking: '{time} rezerwacja', review: '{time} opinia',
+    open: 'Otwarte', close: 'Zamknij', reopen: 'Otwórz', closed: 'Zamknięte dziś', from: 'Od {time}', shut: 'Zamknięte', noHours: 'Bez godzin', venueSwitch: 'Czy lokal jest dziś otwarty',
+    results: 'Zobacz wyniki', change: 'Zmień lokal, teraz: {name}',
+    stay: { one: 'Zostaje {count} rezerwacja', few: 'Zostają {count} rezerwacje', many: 'Zostaje {count} rezerwacji' },
+    bookings: { one: '{count} rezerwacja', few: '{count} rezerwacje', many: '{count} rezerwacji' },
+    coupons: { one: '{count} kupon', few: '{count} kupony', many: '{count} kuponów' },
+    mine: 'Moje lokale', addVenue: 'Dodaj lokal', none: 'Masz lokal?', noneText: 'Znajdź go na liście albo dodaj. Resztę ustawisz tutaj.', find: 'Szukaj lokalu',
+    oldData: 'Bez sieci. To ostatnie, co wiemy.',
+  },
+  en: {
+    tapsToday: { one: 'tap today', other: 'taps today' },
+    waiting: 'Waiting', waitingFor: 'for the first tap',
+    weekAgo: 'a week ago {count}',
+    newGuest: '{time} new guest', tap: '{time} tap', coupon: '{time} coupon', booking: '{time} booking', review: '{time} review',
+    open: 'Open', close: 'Close', reopen: 'Reopen', closed: 'Closed today', from: 'From {time}', shut: 'Closed', noHours: 'No hours', venueSwitch: 'Is the venue open today',
+    results: 'See the results', change: 'Change venue, now: {name}',
+    stay: { one: '{count} booking stays', other: '{count} bookings stay' },
+    bookings: { one: '{count} booking', other: '{count} bookings' },
+    coupons: { one: '{count} coupon', other: '{count} coupons' },
+    mine: 'My venues', addVenue: 'Add a venue', none: 'Run a venue?', noneText: 'Find it on the list or add it. The rest happens here.', find: 'Find my venue',
+    oldData: 'No connection. This is the last we know.',
+  },
+  it: {
+    tapsToday: { one: 'tocco oggi', other: 'tocchi oggi' },
+    waiting: 'In attesa', waitingFor: 'del primo tocco',
+    weekAgo: 'una settimana fa {count}',
+    newGuest: '{time} nuovo ospite', tap: '{time} tocco', coupon: '{time} coupon', booking: '{time} prenotazione', review: '{time} recensione',
+    open: 'Aperto', close: 'Chiudi', reopen: 'Riapri', closed: 'Chiuso oggi', from: 'Dalle {time}', shut: 'Chiuso', noHours: 'Senza orari', venueSwitch: 'Il locale è aperto oggi',
+    results: 'Vedi i risultati', change: 'Cambia locale, ora: {name}',
+    stay: { one: '{count} prenotazione resta', other: '{count} prenotazioni restano' },
+    bookings: { one: '{count} prenotazione', other: '{count} prenotazioni' },
+    coupons: { one: '{count} coupon', other: '{count} coupon' },
+    mine: 'I miei locali', addVenue: 'Aggiungi un locale', none: 'Hai un locale?', noneText: 'Trovalo nella lista o aggiungilo. Il resto si fa qui.', find: 'Trova il locale',
+    oldData: 'Niente rete. Questo è l’ultimo stato noto.',
+  },
+});
