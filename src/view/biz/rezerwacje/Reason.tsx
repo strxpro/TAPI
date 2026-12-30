@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { TEXT } from '../../config/business';
-import { Area, Block, Button, Stack, Text, Word } from '../../kit';
+import { Area, Button, Item, List, SheetHead, Stack } from '../../kit';
 import { useT } from '../../i18n/core';
 import type { SheetProps } from '../../shell/sheets';
 import { copy } from './copy';
@@ -12,13 +12,13 @@ export default function Reason({ params, close }: SheetProps<'biz-reason'>) {
   const [own, setOwn] = useState<string | null>(null);
   return (
     <Stack>
-      <Text as="h2" className="rz-pad">{t(params.what === 'decline' ? 'whyDecline' : 'whyCancel')}</Text>
+      <SheetHead title={t(params.what === 'decline' ? 'whyDecline' : 'whyCancel')} {...(own === null && { sub: t('whyText') })} />
       {own === null ? (
-        <>
-          <Block tone="active" height={128} onPress={() => close({ text: t('reasonRoom') })}><Word valign="middle">{t('noRoom')}</Word></Block>
-          <Block tone="active" height={128} onPress={() => close({ text: t('reasonClosed') })}><Word valign="middle">{t('closing')}</Word></Block>
-          <Block height={96} onPress={() => setOwn('')}><Word valign="middle">{t('other')}</Word></Block>
-        </>
+        <List>
+          <Item icon="people" sub={t('reasonRoom')} onPress={() => close({ text: t('reasonRoom') })}>{t('noRoom')}</Item>
+          <Item icon="clock" sub={t('reasonClosed')} onPress={() => close({ text: t('reasonClosed') })}>{t('closing')}</Item>
+          <Item icon="edit" onPress={() => setOwn('')}>{t('other')}</Item>
+        </List>
       ) : (
         <>
           <Area label={t('ownWords')} tone="card" value={own} onChange={setOwn} max={TEXT.reason} rows={3} autoFocus />

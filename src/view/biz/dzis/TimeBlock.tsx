@@ -1,5 +1,4 @@
-/** An hour that is set with two big keys: the letters are the answer. */
-import { Block, Line, Text, Word, type Tone } from '../../kit';
+/** An hour that is set with two keys: a line of a card, like every other value. */
 import { Step } from '../rezerwacje/Dial';
 
 const two = (n: number) => String(n).padStart(2, '0');
@@ -17,23 +16,15 @@ interface Props {
   label: string;
   earlier: string;
   later: string;
-  tone?: Tone;
-  /** px. Without it the block shares the room of its stack or line. */
-  height?: number;
-  title?: string;
-  /** The keys stand on both sides instead of below: for a low block. */
-  row?: boolean;
 }
 
-export function TimeBlock({ value, onChange, step, label, earlier, later, tone = 'card', height, title, row = false }: Props) {
-  const key = (by: 1 | -1) => (
-    <Step sign={by < 0 ? '−' : '+'} tone="tint" label={`${label}: ${by < 0 ? earlier : later}`} onPress={() => onChange(toTime(toMinutes(value) + by * step))} />
-  );
-  const word = <Word grow={2.6} align="middle" valign="middle" lines={1} label={`${label}: ${value}`} style={{ margin: '2px 8px 6px' }}>{value}</Word>;
+export function TimeBlock({ value, onChange, step, label, earlier, later }: Props) {
+  const key = (by: 1 | -1) => <Step sign={by < 0 ? '−' : '+'} label={`${label}: ${by < 0 ? earlier : later}`} onPress={() => onChange(toTime(toMinutes(value) + by * step))} />;
   return (
-    <Block tone={tone} pad={10} {...(height !== undefined && { height })}>
-      {title ? <Text kind="note" style={{ padding: '2px 8px 0' }}>{title}</Text> : null}
-      {row ? <Line>{key(-1)}{word}{key(1)}</Line> : <>{word}<Line height={58}>{key(-1)}{key(1)}</Line></>}
-    </Block>
+    <div className="rz-dial" role="group" aria-label={`${label}: ${value}`}>
+      <span><small>{label}</small><b key={value} className="k-quick">{value}</b></span>
+      {key(-1)}
+      {key(1)}
+    </div>
   );
 }

@@ -1,18 +1,53 @@
-.rz-ask { flex: 1 1 0px; min-height: 0; display: flex; gap: 14px; padding: 8px 12px 0; cursor: pointer; container-type: size; }
-.rz-ask > .k-word { flex: 1.35 1 0px; align-self: stretch; }
-.rz-ask-who { flex: 1 1 0px; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
-.rz-ask-who > .k-text { flex: none; }
-/* A low card says who in smaller letters, never in half of a letter. */
-.rz-ask-who[data-day] > .k-text { font-size: var(--t-small); line-height: 1.08; }
-.rz-ask-who > .rz-ask-day { align-self: flex-end; padding: 2px 10px 3px; border-radius: 12px; background: var(--i); color: var(--f); }
-@container (max-height: 74px) { .rz-ask-who > .k-text { font-size: var(--t-small); line-height: 1.08; } }
-/* An hour that fills with people from the floor up: the full part is drawn over, letters turn where it reaches. */
-.rz-hour { position: relative; border-radius: 30px; overflow: hidden; }
-.rz-hour > div { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 12px 8px 12px; border-radius: 30px; }
-.rz-hour > div:last-child { clip-path: inset(calc(100% - var(--share)) 0 0 0); transition: clip-path 420ms cubic-bezier(0.2, 0.9, 0.3, 1.15); }
-.rz-dim { opacity: 0.62; }
-.rz-pad { padding: 18px 74px 14px 16px; }
-@media (prefers-reduced-motion: reduce) { .rz-hour > div:last-child { transition: none; } }
-.rz-save { position: sticky; bottom: 8px; z-index: 4; }
+/* ── a question that waits ── */
+.rz-ask { position: relative; display: flex; align-items: flex-start; gap: 16px; min-width: 0; cursor: pointer; }
+.rz-ask-time { flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.rz-ask-time .k-word { font-weight: 600; letter-spacing: -.04em; }
+.rz-ask-who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; padding-top: 1px; font-size: var(--t-small); color: var(--sub); }
+.rz-ask-who > b { font-size: 1.0625rem; font-weight: 600; letter-spacing: -.01em; line-height: 1.25; color: var(--ink); overflow-wrap: anywhere; }
+
+/* ── a line that leads somewhere ── */
+.rz-row { display: flex; align-items: center; gap: 13px; }
+.rz-row > span:nth-child(2) { flex: 1; min-width: 0; }
+.rz-row b { display: block; font-size: var(--t-body); font-weight: 600; letter-spacing: -.01em; line-height: 1.3; }
+.rz-row small { display: block; margin-top: 2px; font-size: var(--t-small); line-height: 1.4; color: var(--sub); }
+.rz-row > .k-icon { flex: none; color: var(--sub); }
+
+/* ── the day ── */
+.rz-day { display: flex; flex-direction: column; gap: var(--gap); padding-top: 4px; }
+.rz-dayhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; padding-top: 12px; }
+.rz-dayhead h2 { flex: 1; min-width: 0; font-family: var(--font-head); font-weight: 400; font-size: var(--t-section); letter-spacing: -.025em; line-height: 1.1; }
+.rz-dayhead p { flex-basis: 100%; font-size: var(--t-small); color: var(--sub); }
+.rz-dayhead .k-count, .rz-dayhead .k-word, .rz-dayhead .k-word > span { display: inline; }
+.rz-dayhead .k-word { font: inherit; font-weight: 700; letter-spacing: 0; color: var(--ink); }
+.rz-time { min-width: 2.7em; font-family: var(--font-head); font-size: 1.125rem; font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.rz-time[data-over] { color: var(--sub); font-weight: 500; }
+.rz-dim { color: var(--sub); }
+.rz-over { color: var(--sub); font-weight: 500; }
+
+/* ── a value and two keys ── */
+.rz-dials { padding: 2px 16px; border-radius: var(--r-card); background: var(--surf); box-shadow: inset 0 0 0 1px var(--hair), var(--lift); }
+.rz-dial { display: flex; align-items: center; gap: 8px; padding: 12px 0; }
+.rz-dials > * + * { border-top: 1px solid var(--hair); }
+.rz-dial > span { flex: 1; min-width: 0; }
+.rz-dial small { display: block; font-size: var(--t-small); line-height: 1.35; color: var(--sub); }
+.rz-dial b { display: block; margin-top: 1px; font-family: var(--font-head); font-size: var(--t-sub); font-weight: 600; letter-spacing: -.02em; line-height: 1.2; }
+.rz-seats { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 0 22px; }
+.rz-seats > div { flex: 1; text-align: center; }
+.rz-seats .k-word { --size: 3.5rem; font-weight: 600; letter-spacing: -.045em; line-height: 1; }
+.rz-seats small { font-size: var(--t-small); color: var(--sub); }
+.rz-seats .k-key { width: 52px; height: 52px; }
+.rz-fact { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 14px 0; font-size: var(--t-body); }
+.rz-fact > span { color: var(--sub); }
+.rz-fact > b { font-weight: 600; text-align: end; }
+.rz-label { padding: 12px 2px 0; }
+
+/* ── one booking ── */
+.rz-when { display: flex; align-items: flex-end; gap: 14px; }
+.rz-when .k-word { --size: 3.5rem; font-weight: 600; letter-spacing: -.045em; line-height: 1; }
+.rz-when > div { padding-bottom: 4px; font-size: var(--t-body); font-weight: 600; line-height: 1.35; }
+.rz-when small { display: block; font-size: var(--t-small); font-weight: 500; color: var(--sub); }
+.rz-said { padding: 2px 0 2px 14px; border-left: 2px solid var(--acct); font-size: var(--t-body); line-height: 1.5; }
+
+.rz-save { position: sticky; bottom: calc(8px + var(--safe-bottom, 0px)); z-index: 4; }
 /* Rows pass behind the button, not under it. */
-.rz-save::before { content: ''; position: absolute; z-index: -1; inset: 50% -8px -60px; background: var(--ground); pointer-events: none; }
+.rz-save::before { content: ''; position: absolute; z-index: -1; inset: -14px calc(-1 * var(--edge)) -60px; background: linear-gradient(to top, var(--paper) 62%, transparent); pointer-events: none; }

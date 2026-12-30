@@ -3,12 +3,12 @@ import type { DateKey } from '../../api/contract';
 import { data, describeError, isApiError, toVenueTime, useMutation, useProblem, useQuery } from '../../api';
 import { BOOKING, TEXT } from '../../config/business';
 import { useFormat, useT } from '../../i18n/core';
-import { Block, Button, Days, feel, Field, Line, say, Stack, Text, Word } from '../../kit';
+import { Button, Days, feel, Field, say, SheetHead, Stack, Text, Word } from '../../kit';
 import type { SheetProps } from '../../shell/sheets';
 import { router } from '../../shell/app';
 import { TimeBlock, toMinutes, toTime } from '../dzis/TimeBlock';
 import { useHere } from '../dzis/venue';
-import { addDays, workday } from './Bookings';
+import { addDays, workday } from './day';
 import { copy } from './copy';
 import { Dial } from './Dial';
 import './rezerwacje.css';
@@ -51,26 +51,20 @@ export default function NewBooking({ params, close }: SheetProps<'biz-booking-ne
   };
 
   return (
-    <Stack>
-      <Text as="h2" className="rz-pad">{f.date(date, 'weekday', { now: data.serverNow() })}</Text>
+    <Stack gap={14}>
+      <SheetHead title={t('newOne')} eyebrow={f.date(date, 'weekday', { now: data.serverNow() })} />
       <Days label={t('when')} today={today} value={date} onChange={change(setDate)} days={Array.from({ length: BOOKING.daysAhead }, (_, i) => ({ date: addDays(today, i) }))} />
-      <Line height={204}>
-        <TimeBlock value={time} onChange={change(setTime)} step={rules.data?.slotMin ?? 30} label={t('time')} title={t('time')} earlier={t('earlier')} later={t('later')} />
-        <Dial tone="card" name={t('party')} value={party} onChange={change(setParty)} min={1} max={BOOKING.bounds.seats[1]} text={t('people', { count: party })} />
-      </Line>
+      <div className="rz-dials">
+        <TimeBlock value={time} onChange={change(setTime)} step={rules.data?.slotMin ?? 30} label={t('time')} earlier={t('earlier')} later={t('later')} />
+        <Dial name={t('party')} value={party} onChange={change(setParty)} min={1} max={BOOKING.bounds.seats[1]} text={t('people', { count: party })} />
+      </div>
       <Field label={t('name')} tone="card" value={name} onChange={change(setName)} maxLength={TEXT.bookingName} autoComplete="off" enterKeyHint="next" error={problem?.fields.name} />
       <Field label={t('phone')} tone="card" type="tel" inputMode="tel" autoComplete="off" value={phone} onChange={change(setPhone)} error={problem?.fields.phone} />
-      {problem?.fields.time ? <Text kind="note" style={{ padding: '0 22px' }}>{problem.fields.time}</Text> : null}
-      {lacks > 0 ? (
-        <Block tone="open" height={176} pad="14px 16px 12px">
-          <Word valign="middle">{t('missing', { count: lacks })}</Word>
-          <Button tone="flip" busy={add.busy} onPress={() => void send(true)}>{t('overbook')}</Button>
-        </Block>
-      ) : plan ? (
-        <Button onPress={() => { close(); router.push('biz.plan'); }}>{t('plans')}</Button>
-      ) : (
-        <Button busy={add.busy} disabled={!name.trim()} onPress={() => void send()}>{t('save')}</Button>
-      )}
+      {problem?.fields.time ? <Text kind="note">{problem.fields.time}</Text> : null}
+      {lacks > 0 ? <div role="alert"><Word heading={3}>{t('missing', { count: lacks })}</Word></div> : null}
+      {lacks > 0 ? <Button look="ink" busy={add.busy} onPress={() => void send(true)}>{t('overbook')}</Button>
+        : plan ? <Button onPress={() => { close(); router.push('biz.plan'); }}>{t('plans')}</Button>
+        : <Button busy={add.busy} disabled={!name.trim()} onPress={() => void send()}>{t('save')}</Button>}
     </Stack>
   );
 }

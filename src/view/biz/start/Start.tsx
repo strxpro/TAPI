@@ -349,7 +349,7 @@ function Hours({ draft, put }: StepProps) {
   };
   return (
     <Stack>
-      <WeekBlocks fill week={draft.week} onChange={(week) => put({ week })} />
+      <WeekBlocks week={draft.week} onChange={(week) => put({ week })} />
       <Block tone="active" grow={0.9} disabled={!any || save.busy} onPress={() => void next()}><Word align="middle" valign="middle">{t(any ? 'next' : 'noHours')}</Word></Block>
     </Stack>
   );

@@ -1,39 +1,46 @@
-import { useEffect, useRef, useState } from 'react';
+/** „Dzisiaj u ciebie”: hand over a reward, answer a booking, see today's numbers. Everything else is one touch deeper. */
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { BizHint, BizToday, Id } from '../../api/contract';
 import { data, describeError, useMutation, useQuery } from '../../api';
 import { BOOKING } from '../../config/business';
 import { useFormat, useLocale, useT } from '../../i18n/core';
-import { counted, glossary } from '../../i18n/glossary';
-import { BigToggle, Block, Count, Empty, Line, Pair, say, Screen, Stack, Text, TextButton, Wait, Word, type BlockHandle, type Press } from '../../kit';
-import { router, sheets } from '../../shell/app';
+import { glossary } from '../../i18n/glossary';
+import { Bars, Block, Empty, Icon, Line, PageHead, say, Screen, Stat, Switch, Wait, type IconName, type Press } from '../../kit';
+import { calm } from '../../motion';
+import { router, sheets, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { AskCard } from '../rezerwacje/AskCard';
-import { addDays } from '../rezerwacje/Bookings';
+import { addDays } from '../rezerwacje/day';
 import { GoodNews, useGoodNews, VenueStatus } from '../start/Status';
 import { copy } from './copy';
-import { useShort } from './short';
 import { Trouble, useHere, useLostAccess } from './venue';
 import './dzis.css';
 
-const SHAPE = [1.62, 1.02, 0.4] as const;
+/** What will come: the big card, two rows of numbers, the week. */
+const SHAPE = [0.9, [1, 1], [1, 1], 1.9] as const;
+/** Events of today that are seen at once. */
+const FEED = 6;
+const turn = (n: number) => ({ '--turn': n }) as CSSProperties;
 
-export default function Today({ active }: ScreenProps<'biz.today'>) {
+export default function Today({ active, entryKey }: ScreenProps<'biz.today'>) {
   const t = useT(copy);
   const here = useHere();
   const [news, seen] = useGoodNews(here.venue);
-  if (here.status === 'loading' || (here.id === null && here.mine.length > 0)) return <Screen><Wait blocks={SHAPE} /></Screen>;
-  if (here.status === 'error') return <Screen><Trouble error={here.error} onAgain={here.again} /></Screen>;
+  if (here.status === 'loading' || (here.id === null && here.mine.length > 0)) return <Screen><PageHead title={t('title')} /><Wait blocks={SHAPE} /></Screen>;
+  if (here.status === 'error') return <Screen><PageHead title={t('title')} /><Trouble error={here.error} onAgain={here.again} /></Screen>;
   if (!here.venue || !here.id) {
-    return <Screen><Empty title={t('none')} next={{ name: t('find'), onPress: () => router.push('biz.start') }}>{t('noneText')}</Empty></Screen>;
+    return <Screen><PageHead title={t('title')} /><Empty title={t('none')} next={{ name: t('find'), onPress: () => router.push('biz.start') }}>{t('noneText')}</Empty></Screen>;
   }
   const { venue } = here;
   if (venue.access !== 'active' || venue.status !== 'verified') return <VenueStatus venue={venue} many={here.mine.length > 1} />;
   if (news) return <GoodNews venue={venue} onDone={seen} />;
-  return <Day key={here.id} venueId={here.id} name={venue.name} active={active} />;
+  return <Day key={here.id} venueId={here.id} name={venue.name} plan={here.owner ? venue.plan : null} active={active} entryKey={entryKey} />;
 }
 
-function Day({ venueId, name, active }: { venueId: Id; name: string; active: boolean }) {
+function Day({ venueId, name, plan, active, entryKey }: { venueId: Id; name: string; plan: string | null; active: boolean; entryKey: string }) {
   const t = useT(copy);
+  const box = useRef<HTMLDivElement>(null);
+  useScroll(entryKey, box);
   const today = useQuery('biz.today.get', { venueId });
   useLostAccess(today.error);
   const old = today.status === 'ready' && today.old;
@@ -43,44 +50,35 @@ function Day({ venueId, name, active }: { venueId: Id; name: string; active: boo
     if (!told.current) say(t('oldData'));
     told.current = true;
   }, [old, active, t]);
+  useEffect(() => router.onReselect((tab) => {
+    if (tab === 'biz.today') box.current?.scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' });
+  }), []);
 
   return (
-    <Screen>
-      {today.status === 'loading' ? <Wait blocks={SHAPE} /> : today.status === 'error' ? <Trouble error={today.error} onAgain={today.refetch} /> : <Blocks venueId={venueId} name={name} now={today.data} />}
-      {today.status === 'ready' ? (
-        <div className="dz-name" data-tone="number">
-          <TextButton label={t('change', { name })} onPress={() => sheets.open('biz-venues')}>{name}</TextButton>
-        </div>
-      ) : null}
+    <Screen scroll scrollRef={box}>
+      <PageHead
+        title={t('title')}
+        small={name}
+        eyebrow={(
+          <span className="dz-top">
+            <button type="button" className="dz-name" data-press="" aria-label={t('change', { name })} onClick={() => sheets.open('biz-venues')}>
+              <span>{name}</span><Icon name="down" size={12} weight={2.4} />
+            </button>
+            {plan ? <button type="button" className="k-tag dz-plan" data-press="" aria-label={t('plan', { plan: plan.toUpperCase() })} onClick={() => router.push('biz.plan')}>{plan.toUpperCase()}</button> : null}
+          </span>
+        )}
+      />
+      {today.status === 'loading' ? <Wait blocks={SHAPE} /> : today.status === 'error' ? <Trouble error={today.error} onAgain={today.refetch} /> : <Desk venueId={venueId} name={name} now={today.data} />}
     </Screen>
   );
 }
 
-function Blocks({ venueId, name, now }: { venueId: Id; name: string; now: BizToday }) {
+function Desk({ venueId, name, now }: { venueId: Id; name: string; now: BizToday }) {
   const t = useT(copy);
   const f = useFormat();
-  const locale = useLocale();
-  const short = useShort();
-  const number = useRef<BlockHandle>(null);
-  const before = useRef(now.taps.today);
-  const [fallen, setFallen] = useState(0);
-  const { taps, bookings, coupons, hint } = now;
-
-  // Somebody has just tapped: the ball falls into the number, the block gives way. The number itself is felt in the hand.
-  useEffect(() => {
-    const more = taps.today > before.current;
-    before.current = taps.today;
-    if (!more || document.hidden) return;
-    setFallen((n) => n + 1);
-    const timer = setTimeout(() => {
-      number.current?.hit(150, 60, 150, 60);
-    }, 380);
-    return () => clearTimeout(timer);
-  }, [taps.today]);
-
-  const last = now.feed[0];
-  const lastWord = last && t(({ first_tap: 'newGuest', tap: 'tap', coupon: 'coupon', booking: 'booking', review: 'review' } as const)[last.kind], { time: f.time(last.at) });
+  const { taps, bookings, coupons, hint, feed } = now;
   const next = bookings.next;
+
   // `next` is whoever comes next; the one that waits for an answer may come later in the evening, or on another day.
   // Either way it is answered here, with one touch.
   const later = bookings.pending === 0 && hint?.key === 'answer_bookings' ? hint.count : 0;
@@ -91,43 +89,46 @@ function Blocks({ venueId, name, now }: { venueId: Id; name: string; now: BizTod
   const asks = pending[0] ?? (next?.status === 'pending' ? next : undefined);
   const looking = later > 0 && !asks && (days.status === 'loading' || (askDate !== undefined && list.status === 'loading'));
   const stays = now.closedToday && bookings.confirmed > 0;
-  const main = stays ? 'stay' : asks ? 'ask' : looking ? 'looking' : hint ? 'hint' : null;
 
   return (
     <>
-      {fallen ? <i key={fallen} className="dz-dot" data-tone="action" aria-hidden="true" /> : null}
-      <Stack>
-        <Block
-          ref={number}
-          tone="number"
-          grow={short ? 1.35 : 1.62}
-          pad="16px 18px 14px"
-          morph="biz-results"
-          label={`${name}, ${taps.today ? `${taps.today} ${t('tapsToday', { count: taps.today })}` : `${t('waiting')} ${t('waitingFor')}`}. ${t('results')}`}
-          onPress={(press) => router.push('biz.results', {}, press)}
-        >
-          <Pair><span className="dz-gap">{name}</span><span>{taps.today ? t('tapsToday', { count: taps.today }) : ''}</span></Pair>
-          {taps.today ? <Count value={taps.today} align="middle" valign="middle" style={{ margin: '4px 0' }} /> : <Word align="middle" valign="middle">{t('waiting')}</Word>}
-          {taps.today ? null : <Text align="middle">{t('waitingFor')}</Text>}
-          {short ? null : <Pair kind="small"><span>{lastWord}</span><span>{taps.weekAgo ? t('weekAgo', { count: taps.weekAgo }) : ''}</span></Pair>}
-        </Block>
-        {main === 'ask' && asks ? <AskCard key="ask" venueId={venueId} booking={asks} behind={(later || bookings.pending) - 1} {...(later && { day: f.day(asks.date, { now: data.serverNow() }) })} grow={short ? 1.75 : 1.42} /> : null}
-        {main === 'looking' ? <Block key="ask" tone="card" grow={short ? 1.75 : 1.42} /> : null}
-        {main === 'stay' ? (
-          <Block key="stay" tone="card" grow={0.8} onPress={() => router.select('biz.bookings')}><Word valign="middle">{t('stay', { count: bookings.confirmed })}</Word></Block>
-        ) : null}
-        {main === 'hint' && hint ? <Hint key="hint" hint={hint} /> : null}
-        {!short && (bookings.confirmed || coupons.used) ? <Line grow={0.42}>
-          {bookings.confirmed ? <Block pad="10px 14px" onPress={() => router.select('biz.bookings')}><Word align="middle" valign="middle" lines={1} maxSize={30}>{next?.status === 'confirmed' ? `${next.time} ${next.name.split(' ')[0]}` : t('bookings', { count: bookings.confirmed })}</Word></Block> : null}
-          {coupons.used ? <Block pad="10px 14px" onPress={(press) => router.push('biz.results', {}, press)}><Word align="middle" valign="middle" maxSize={30}>{counted(locale, coupons.used, 'coupon')}</Word></Block> : null}
-        </Line> : null}
-        <OpenSwitch venueId={venueId} now={now} />
-      </Stack>
+      <OpenLine venueId={venueId} now={now} />
+      <Redeem />
+      {stays ? <Todo key="stay" icon="calendar" title={t('stay', { count: bookings.confirmed })} text={t('stayText')} onPress={() => router.select('biz.bookings')} />
+        : asks ? <AskCard key="ask" venueId={venueId} booking={asks} behind={(later || bookings.pending) - 1} {...(later && { day: f.day(asks.date, { now: data.serverNow() }) })} />
+        : looking ? <Wait key="ask" blocks={[1.8]} />
+        : hint ? <Hint key="hint" hint={hint} /> : null}
+      <Line className="k-rise" style={turn(2)}>
+        <Scans name={name} taps={taps} />
+        <Stat name={t('used')} value={coupons.used} {...(coupons.active > 0 && { note: t('held', { count: coupons.active }) })} onPress={() => router.select('biz.offers')} label={`${t('used')}: ${coupons.used}`} />
+      </Line>
+      <Line className="k-rise" style={turn(3)}>
+        <Stat name={t('fresh')} value={taps.newGuests} />
+        <Stat
+          name={t('booked')}
+          value={bookings.guests}
+          {...(bookings.confirmed > 0 && { note: next?.status === 'confirmed' ? t('next', { time: next.time }) : t('bookings', { count: bookings.confirmed }) })}
+          onPress={() => router.select('biz.bookings')}
+          label={`${t('booked')}: ${bookings.guests}`}
+        />
+      </Line>
+      <Week venueId={venueId} date={now.date} today={taps.today} />
+      <section className="dz-card k-rise" style={turn(5)} aria-label={t('live')}>
+        <p className="k-eyebrow dz-live">{t('live')}<i className="k-live" /></p>
+        {feed.length ? (
+          <ul>
+            {feed.slice(0, FEED).map(({ at, kind }) => (
+              <li key={`${at}${kind}`} className="k-rise"><time>{f.time(at)}</time><span>{t(kind)}</span></li>
+            ))}
+          </ul>
+        ) : <p className="dz-quiet">{t('quiet')}</p>}
+      </section>
     </>
   );
 }
 
-function OpenSwitch({ venueId, now }: { venueId: Id; now: BizToday }) {
+/** Open or not, and one switch that shuts the place for today. */
+function OpenLine({ venueId, now }: { venueId: Id; now: BizToday }) {
   const t = useT(copy);
   const f = useFormat();
   const set = useMutation('biz.hours.setToday', {
@@ -135,20 +136,106 @@ function OpenSwitch({ venueId, now }: { venueId: Id; now: BizToday }) {
     onError: (error) => say(describeError(error).title),
   });
   const { open } = now;
-  const word = open.why === 'no_hours' ? t('noHours') : open.open || (now.closedToday === false && open.why === 'closed_today') ? t('open') : open.opensAt && f.daysAway(open.opensAt, { now: data.serverNow() }) === 0 ? t('from', { time: f.time(open.opensAt) }) : t('shut');
+  const soon = open.opensAt && f.daysAway(open.opensAt, { now: data.serverNow() }) === 0 ? f.time(open.opensAt) : null;
+  const words = now.closedToday ? t('closed')
+    : open.why === 'no_hours' ? t('noHours')
+    : open.open ? (open.closesAt ? t('until', { time: f.time(open.closesAt) }) : t('open'))
+    : open.why === 'closed_today' ? t('open')
+    : soon ? t('from', { time: soon }) : t('shut');
   return (
-    <BigToggle
-      grow={0.52}
-      label={t('venueSwitch')}
-      value={!now.closedToday}
-      onChange={(isOpen) => void set.run({ venueId, closed: !isOpen })}
-      on={[word, t('close')]}
-      off={[t('reopen'), t('closed')]}
-    />
+    <div className="dz-open" data-open={(!now.closedToday && open.open) || undefined}>
+      <i aria-hidden="true" />
+      <span key={words} className="k-quick">{words}</span>
+      <Switch label={t('venueSwitch')} value={!now.closedToday} onChange={(isOpen) => void set.run({ venueId, closed: !isOpen })} />
+    </div>
+  );
+}
+
+/** The main thing of the day. The little beam passes over the code as it did in the first drawing. */
+function Redeem() {
+  const t = useT(copy);
+  return (
+    <Block tone="yes" pad={15} className="dz-redeem k-rise" onPress={() => router.select('biz.redeem')} label={`${t('redeem')}. ${t('redeemText')}`}>
+      <span className="dz-redeem-in">
+        <span className="dz-code"><Icon name="qr" size={22} weight={1.8} /><i /></span>
+        <span><b>{t('redeem')}</b><small>{t('redeemText')}</small></span>
+        <Icon name="next" size={18} weight={2} />
+      </span>
+    </Block>
+  );
+}
+
+function Scans({ name, taps }: { name: string; taps: BizToday['taps'] }) {
+  const t = useT(copy);
+  const card = useRef<HTMLDivElement>(null);
+  const before = useRef(taps.today);
+  // Somebody has just scanned: the card nods and the number runs. The number itself is felt in the hand.
+  useEffect(() => {
+    const more = taps.today > before.current;
+    before.current = taps.today;
+    if (!more || document.hidden || calm()) return;
+    const skin = card.current?.querySelector('.k-skin');
+    skin?.animate([{ transform: 'scale(1)' }, { transform: 'scale(.965)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'ease-out' });
+  }, [taps.today]);
+  return (
+    <div ref={card} className="dz-fill">
+      <Stat
+        name={t('scans')}
+        value={taps.today}
+        note={taps.today ? (taps.weekAgo ? t('weekAgo', { count: taps.weekAgo }) : undefined) : t('waiting')}
+        label={`${name}, ${taps.today ? `${taps.today} ${t('scansToday', { count: taps.today })}` : t('waiting')}. ${t('results')}`}
+        onPress={(press) => router.push('biz.results', {}, press)}
+      />
+    </div>
+  );
+}
+
+/** Seven days as bars. A touched one says its number; the arrow leads to all the results. */
+function Week({ venueId, date, today }: { venueId: Id; date: string; today: number }) {
+  const t = useT(copy);
+  const f = useFormat();
+  const [picked, setPicked] = useState<string | null>(null);
+  const week = useQuery('biz.results.get', { venueId, from: addDays(date, -6), to: date });
+  const bars = useMemo(() => week.data?.days.map((day) => {
+    // The day is still running: its number comes from the same place as the big one above.
+    const value = day.date === date ? Math.max(day.taps, today) : day.taps;
+    const name = day.date === date ? t('today') : f.weekday(((new Date(`${day.date}T12:00:00Z`).getUTCDay() + 6) % 7 + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7, 'short').replace('.', '');
+    return { id: day.date, name, value, label: `${f.date(day.date, 'weekday')}, ${t('scansWord', { count: value })}` };
+  }), [week.data, date, today, f, t]);
+  // Staff may not see the results: then the week is simply not here.
+  if (week.status === 'error') return null;
+  const all = bars?.reduce((sum, { value }) => sum + value, 0) ?? 0;
+  if (bars && all === 0) return null;
+  const best = bars?.reduce((most, one) => (one.value > most.value ? one : most));
+  return (
+    <section className="dz-card k-rise" style={turn(4)} aria-label={t('week')}>
+      <header>
+        <p className="k-eyebrow">{t('week')}</p>
+        <button type="button" className="dz-more" data-press="" aria-label={t('results')} onClick={() => router.push('biz.results')}><Icon name="next" size={16} weight={2} /></button>
+      </header>
+      {bars ? <Bars label={t('week')} bars={bars} value={picked ?? best?.id ?? null} onSelect={setPicked} height={128} /> : <div className="dz-bars-wait" aria-hidden="true" />}
+    </section>
   );
 }
 
 /** One thing worth doing now, straight to the place where it is done. */
+function Todo({ icon, title, text, onPress, morph }: { icon: IconName; title: string; text: ReactNode; onPress(press: Press): void; morph?: string }) {
+  return (
+    <Block pad="13px 15px" className="dz-todo k-rise" onPress={onPress} {...(morph && { morph })}>
+      <span className="dz-todo-in">
+        <span className="k-square"><Icon name={icon} size={17} /></span>
+        <span><b>{title}</b><small>{text}</small></span>
+        <Icon name="next" size={16} weight={2} />
+      </span>
+    </Block>
+  );
+}
+
+const HINT_ICON: Record<BizHint['key'], IconName> = {
+  finish_card: 'edit', add_hours: 'clock', add_photo: 'camera', add_menu: 'menu', add_offer: 'tag', order_stand: 'stand', waiting_for_tapi: 'clock',
+  answer_bookings: 'calendar', answer_reviews: 'chat', offer_ending: 'tag', trial_ending: 'crown', plan_ending: 'crown', quiet: 'stand',
+};
+
 function Hint({ hint }: { hint: BizHint }) {
   const f = useFormat();
   const words = glossary[useLocale()].hint[hint.key];
@@ -172,9 +259,5 @@ function Hint({ hint }: { hint: BizHint }) {
       case 'order_stand': case 'quiet': return router.push('biz.stands', {}, press);
     }
   };
-  return (
-    <Block tone="card" grow={1} morph="biz-hint" onPress={go} pad="16px 20px">
-      <Word valign="middle">{title}</Word>
-    </Block>
-  );
+  return <Todo icon={HINT_ICON[hint.key]} title={title} text={words.body} onPress={go} morph="biz-hint" />;
 }

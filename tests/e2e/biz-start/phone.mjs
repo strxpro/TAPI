@@ -56,7 +56,7 @@ export async function phone({ before, venue = 'v-zorzyk', world = 'biz', at, dat
   await h.wait(500);
   h.extra = extra;
   if (at) {
-    await h.page.locator('.nav button').filter({ hasText: { today: 'Dziś', bookings: 'Rezerwacje', redeem: 'Odbierz' }[at] }).click();
+    await h.page.locator('.nav button').filter({ hasText: { today: 'Pulpit', bookings: 'Rezerwacje', redeem: 'Odbierz' }[at] }).click();
     await h.wait(700);
   }
   return h;
