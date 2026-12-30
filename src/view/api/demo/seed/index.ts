@@ -2,13 +2,15 @@
 import type { BaseRows } from '../store';
 import type { TableName } from '../schema';
 import { dateOf } from '../time';
+import { adminSeed } from './admin';
+import { bizSeed } from './biz';
 import { calendarFor, citySeed, type Calendar } from './city';
 import { peopleSeed } from './people';
 
 export { FIRST_PERSON, FIRST_VENUES, welcomeFirst } from './people';
 export { venueId, type Calendar } from './city';
 
-const PARTS: ((calendar: Calendar) => BaseRows)[] = [citySeed, peopleSeed];
+const PARTS: ((calendar: Calendar) => BaseRows)[] = [citySeed, peopleSeed, bizSeed, adminSeed];
 
 export function seed(now: number): BaseRows {
   const calendar = calendarFor(now, dateOf(now));

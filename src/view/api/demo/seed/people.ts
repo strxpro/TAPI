@@ -15,7 +15,7 @@ import { VENUES } from './venues';
 
 /** Whoever signs in first on this phone. The row itself appears then; its history waits here. */
 export const FIRST_PERSON: Id = 'p-first';
-/** What this person runs. */
+/** Zorzyk is theirs, in Ulep they work: both sides of the business world on one phone. */
 export const FIRST_VENUES = { pro: venueId('zorzyk'), base: venueId('ulep') } as const;
 
 const FRIENDS = { ola: 'Ola Kapelusz', kuba: 'Kuba Latarnia', mati: 'Mati Rower', zosia: 'Zosia Kredka' } as const;
@@ -175,7 +175,7 @@ export function peopleSeed(calendar: Calendar): BaseRows {
   return {
     people: (Object.keys(NAMES) as Key[]).map((key, n) => person(key, NAMES[key], at(90 - n * 3, '12:00'))),
     members: Object.values(FIRST_VENUES).map((venue, n) => ({
-      id: `mb-first-${n}`, demo: true, venueId: venue, personId: FIRST_PERSON, role: 'owner', access: 'active', since: at(80 - n, '12:00'), decidedAt: at(79 - n, '12:00'), application: null,
+      id: `mb-first-${n}`, demo: true, venueId: venue, personId: FIRST_PERSON, role: n === 0 ? 'owner' : 'staff', access: 'active', since: at(80 - n, '12:00'), decidedAt: at(79 - n, '12:00'), application: null,
       notify: { bookings: true, reviews: true, weeklyReport: true },
     })),
     taps: all.flatMap(({ taps }) => taps),
