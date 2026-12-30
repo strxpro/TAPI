@@ -107,7 +107,15 @@ function stretchFor(em: readonly number[], target: number, max: number): number 
 
 /** Every way to cut the text into `count` lines at spaces; the most even one first. */
 function cut(text: string, count: number): string[] | null {
-  const words = text.split(/ +/).filter(Boolean);
+  // A one-letter word („u”, „z”, „w”) never ends a line: it goes with the next one.
+  const words: string[] = [];
+  let alone = '';
+  for (const word of text.split(/ +/).filter(Boolean)) {
+    if (/^\p{L}$/u.test(word)) { alone += `${word} `; continue; }
+    words.push(alone + word);
+    alone = '';
+  }
+  if (alone) words.push(alone.trim());
   if (words.length < count) return null;
   if (count === 1) return [words.join(' ')];
   let best: string[] | null = null;
