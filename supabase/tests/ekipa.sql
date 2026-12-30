@@ -241,7 +241,7 @@ select pg_temp.refused('za szybko', pg_temp.call(:zen, 'rooms.send', pg_temp.r('
 -- wyjście i wyproszenie
 select pg_temp.refused('tylko założyciel', pg_temp.call(:jan, 'rooms.removeMember', pg_temp.r(jsonb_build_object('personId', :zen))), 'not_allowed', '{"reason":"role"}');
 select pg_temp.refused('nie siebie', pg_temp.call(:ola, 'rooms.removeMember', pg_temp.r(jsonb_build_object('personId', :ola))), 'invalid');
-select pg_temp.refused('nie ma go tu', pg_temp.call(:ola, 'rooms.removeMember', pg_temp.r(jsonb_build_object('personId', :ewa))), 'not_found');
+select pg_temp.is('kogo już nie ma: nic się nie zmienia, kod też', pg_temp.call(:ola, 'rooms.removeMember', pg_temp.r(jsonb_build_object('personId', :ewa))) ->> 'code', pg_temp.get('room') ->> 'code');
 select pg_temp.put('after', pg_temp.call(:ola, 'rooms.removeMember', pg_temp.r(jsonb_build_object('personId', :zen))));
 select pg_temp.is('nowy kod', (pg_temp.get('after') ->> 'members') || (pg_temp.get('after') ->> 'code' <> pg_temp.get('room') ->> 'code')::text, '2true');
 select pg_temp.is('stary kod nie wpuszcza', pg_temp.call(:zen, 'rooms.join', pg_temp.get('room')) #>> '{error,code}', 'not_found');

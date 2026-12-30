@@ -6,14 +6,15 @@
  *   npm test -- backend/zgodnosc
  *   TAPI_DIFF=1 npm test -- backend/zgodnosc      also prints values that differ, for a person to judge
  *
- * Needs a PostgreSQL (TAPI_PG_PORT), resets the database `tapi_zgodnosc`, skips itself without a server.
+ * Needs a PostgreSQL (TAPI_PG_PORT), resets the databases `tapi_zgodnosc` and `tapi_zgodnosc_siec` (TAPI_DB = another
+ * name, for two people at once), skips itself without a server.
  */
 import assert from 'node:assert/strict';
 import { globSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import ts from 'typescript';
-import { METHODS, isApiError } from '../../src/view/api/contract.ts';
+import { METHODS, isApiError, rpcName } from '../../src/view/api/contract.ts';
 import { createEngine } from '../../src/view/api/demo/engine.ts';
 import { createLive } from '../../src/view/api/live.ts';
 import { LiveAuth } from '../../src/view/api/session.ts';
@@ -21,7 +22,8 @@ import { memoryNotes, memoryVault } from '../../src/view/api/storage.ts';
 import { TERMS } from '../../src/view/config/business.ts';
 import { hasPostgres, prepareDatabase, startShim } from './shim.mjs';
 
-const DATABASE = 'tapi_zgodnosc';
+const DATABASE = process.env.TAPI_DB ?? 'tapi_zgodnosc';
+const MIGRATIONS = globSync(process.env.TAPI_MIGRATIONS ?? 'supabase/migrations/*.sql').sort();
 /** What a Supabase project has before the first migration. */
 const SUPABASE = `
 create role anon; create role authenticated; create role service_role;
@@ -134,7 +136,7 @@ async function demoWorld() {
   };
 }
 
-async function liveWorld(shim) {
+async function liveWorld(shim, { probing = true, fetch: ask = fetch } = {}) {
   const phones = new Map();
   const ids = {};
   const probed = new Set();
@@ -146,7 +148,7 @@ async function liveWorld(shim) {
     tried,
     /** The same call with every argument spoiled in turn, each undone at once: a refusal is fine, a crash is not. */
     async probe(name, method, args) {
-      if (probed.has(method) || METHODS[method].edge) return;
+      if (!probing || probed.has(method) || METHODS[method].edge) return;
       probed.add(method);
       const answers = await shim.sql('select state, message, p from public.probe($1, $2, $3)', [name === null ? '' : ids[name], method, JSON.stringify(spoiled(args ?? {}))]);
       const count = answers.pop();
@@ -161,7 +163,7 @@ async function liveWorld(shim) {
           await auth.sendCode(address(name), 'pl');
           ids[name] = (await auth.verifyCode(address(name), shim.codes.get(address(name)))).personId;
         }
-        phones.set(name, createLive({ ...project, auth }));
+        phones.set(name, createLive({ ...project, auth, fetch: ask }));
       }
       return phones.get(name);
     },
@@ -200,6 +202,17 @@ function spoiled(args) {
   walk(args, (x) => x);
   return out;
 }
+/** A network that loses the first answer to every write: it was done, nobody knows, the app sends the same again. */
+const TWICE = new Set(Object.keys(METHODS).filter((method) => METHODS[method].kind === 'write').map((method) => rpcName(method)));
+let broke = false;
+const lossy = async (input, init) => {
+  const name = String(input).split('/').pop();
+  if (!TWICE.has(name)) return fetch(input, init);
+  await (await fetch(input, init)).arrayBuffer();
+  // The only one where the client itself has to know it was a repeat: afterwards there is nobody to answer to.
+  if (name === 'api_account_delete' && (broke = !broke)) throw new TypeError('the connection broke');
+  return fetch(input, init);
+};
 /** Runs a method as this person and takes everything back. Returns only what is not an answer of ours. */
 const PROBE = `
 create function public.probe(who text, method text, payloads text) returns table (state text, message text, p text) language plpgsql as $f$
@@ -586,7 +599,7 @@ async function scenario(world) {
     const small = await ask('Celina', 'bookings.create', { venueId: v, date: dateIn(2), time: '18:00', party: 2, name: 'Celina' });
     await ask('Celina', 'bookings.cancel', { bookingId: small.id });
     await ask('Celina', 'bookings.cancel', { bookingId: small.id });
-    const big = await ask('Celina', 'bookings.create', { venueId: v, date: dateIn(2), time: '18:00', party: 5, name: 'Celina' });
+    const big = await ask('Celina', 'bookings.create', { venueId: v, date: dateIn(2), time: '18:30', party: 5, name: 'Celina' });
     await ask('Ola', 'biz.bookings.setStatus', { venueId: v, bookingId: big.id, status: 'declined', reason: 'Mamy wesele' });
     await ask('Celina', 'bookings.get', { bookingId: big.id });
     await ask('Celina', 'bookings.mine', { when: 'past' });
@@ -858,17 +871,25 @@ describe('demo and live agree', { skip: ready ? false : 'no PostgreSQL to test o
   let shim;
   let demo;
   let live;
+  let lost;
+  let bad;
   let check;
   before(async () => {
     check = contractChecker();
-    await prepareDatabase(DATABASE, [{ sql: SUPABASE }, ...globSync('supabase/migrations/*.sql').sort(), { sql: PROBE }]);
+    await prepareDatabase(DATABASE, [{ sql: SUPABASE }, ...MIGRATIONS, { sql: PROBE }]);
     shim = await startShim({ database: DATABASE });
     demo = await scenario(await demoWorld());
     const world = await liveWorld(shim);
     live = await scenario(world);
     Object.assign(live, { crashes: world.crashes, tried: world.tried });
+    await prepareDatabase(`${DATABASE}_siec`, [{ sql: SUPABASE }, ...MIGRATIONS]);
+    bad = await startShim({ database: `${DATABASE}_siec` });
+    lost = await scenario(await liveWorld(bad, { probing: false, fetch: lossy }));
   });
-  after(() => shim?.close());
+  after(async () => {
+    await shim?.close();
+    await bad?.close();
+  });
 
   test('every method of the contract has its database function', async () => {
     const wire = (method) => `api_${method.replace(/\./g, '_').replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`)}`;
@@ -893,15 +914,16 @@ describe('demo and live agree', { skip: ready ? false : 'no PostgreSQL to test o
   }
 
   test('spoiled arguments are refused, never a crash', () => {
-    assert.deepEqual(live.crashes, []);
+    assert.deepEqual(live.crashes.slice(0, 30), []);
     assert.ok(live.tried.reduce((sum, { refused }) => sum + refused, 0) > 5_000);
     if (process.env.TAPI_DIFF) console.log(live.tried.map(({ method, passed, refused }) => `${method}: ${passed} passed, ${refused} refused`).join('\n'));
   });
 
-  test('step by step: both work or both refuse, for the same reason', () => {
+  /** Where the two runs answer differently: worked or refused, code, reason. */
+  function apart(one, two) {
     const wrong = [];
-    for (let i = 0; i < Math.max(demo.steps.length, live.steps.length); i++) {
-      const [a, b] = [demo.steps[i], live.steps[i]];
+    for (let i = 0; i < Math.max(one.steps.length, two.steps.length); i++) {
+      const [a, b] = [one.steps[i], two.steps[i]];
       if (a?.method !== b?.method || a.who !== b.who) {
         wrong.push(`${i + 1}: the runs part here (${a?.method} ↔ ${b?.method})`);
         break;
@@ -909,7 +931,20 @@ describe('demo and live agree', { skip: ready ? false : 'no PostgreSQL to test o
       const [x, y] = [a, b].map(({ error }) => (error ? JSON.stringify(refusalOf(error), Object.keys(refusalOf(error)).concat(Object.keys(error.details.fields ?? {})).sort()) : 'ok'));
       if (x !== y) wrong.push(`${name(a, i)}: ${x} ↔ ${y}`);
     }
-    assert.deepEqual(wrong, []);
+    return wrong;
+  }
+
+  test('step by step: both work or both refuse, for the same reason', () => {
+    assert.deepEqual(apart(demo, live), []);
+  });
+
+  test('the first answer to every write gets lost: the repeat ends the same evening the same way', () => {
+    assert.deepEqual(lost.broken, []);
+    assert.deepEqual(apart(live, lost), []);
+    // Two things may differ: the log says twice that contact details were shown twice, and news of a decision waits for "undo".
+    const fair = /\.history: |\.unread: |\.codes\[0\]: |\.document: /;
+    const wrong = lost.steps.flatMap((one, i) => ('value' in one && 'value' in live.steps[i] ? differences(plain(live.steps[i].value), plain(one.value)).map((what) => `${name(one, i)} ${what}`) : []));
+    assert.deepEqual(wrong.filter((what) => !fair.test(what)), []);
   });
 
   test('values that differ', { skip: process.env.TAPI_DIFF ? false : 'only with TAPI_DIFF=1' }, () => {
