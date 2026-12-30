@@ -50,7 +50,7 @@ export function usePill(value: unknown, box: { current: HTMLElement | null }, pi
 }
 
 export interface SegmentsProps<T extends string> {
-  options: readonly { id: T; name: string; icon?: IconName; disabled?: boolean }[];
+  options: readonly { id: T; name: string; icon?: IconName; disabled?: boolean; /** For a screen reader, when the name is a sign. */ label?: string }[];
   value: NoInfer<T> | null;
   onChange(value: NoInfer<T>): void;
   label: string;
@@ -65,7 +65,7 @@ export function Segments<T extends string>({ options, value, onChange, label, cl
   return (
     <div ref={box} className={`k-segments ${className ?? ''}`} role="radiogroup" aria-label={label} onKeyDown={walk}>
       <i ref={pill} aria-hidden="true" />
-      {options.map(({ id, name, icon, disabled }, i) => {
+      {options.map(({ id, name, icon, disabled, label: spoken }, i) => {
         const on = id === value;
         return (
           <button
@@ -76,6 +76,7 @@ export function Segments<T extends string>({ options, value, onChange, label, cl
             data-option={id}
             data-on={on || undefined}
             aria-checked={on}
+            aria-label={spoken}
             aria-disabled={disabled || undefined}
             tabIndex={on || (value === null && i === 0) ? 0 : -1}
             onClick={() => {

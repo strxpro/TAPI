@@ -1,0 +1,138 @@
+/** A place and an event as a row or a card, filled from the data. The city, the search and the list of events use the same ones. */
+import type { EventCard as EventData, StoryRing, VenueCard } from '../../api/contract';
+import { useMutation } from '../../api';
+import { EventCard, EventRow, feel, KIND_ICON, say, VenueRow, type IconName, type Press } from '../../kit';
+import { useFormat, useLocale, useT, type Format } from '../../i18n/core';
+import { glossary } from '../../i18n/glossary';
+import { router } from '../../shell/app';
+import { copy } from './copy';
+import { openEvent, rememberVenues } from './known';
+
+export const openVenue = (venue: VenueCard) => (press: Press): void => {
+  rememberVenues([venue]);
+  router.push('guest.venue', { venueId: venue.id }, press);
+};
+const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** The bookmark. It fills when the server has answered, and says out loud only what went wrong. */
+export function useSave(type: 'venue' | 'event', item: { id: string; saved: boolean }): { busy: boolean; toggle(): void } {
+  const words = glossary[useLocale()];
+  const save = useMutation('saves.set', { reason: 'save' });
+  return {
+    busy: save.busy,
+    toggle: () => {
+      if (save.busy) return;
+      void save.run({ type, id: item.id, saved: !item.saved }).then((done) => {
+        if (done.ok) feel(done.value.saved ? 'zatrzask' : 'cofnij');
+        else if (done.error) say(done.error.code === 'offline' ? words.errors.offline.title : words.errors.server.title, { urgent: true });
+      });
+    },
+  };
+}
+
+export interface VenueLineProps {
+  venue: VenueCard;
+  turn?: number;
+  /** The dish that was looked for: "Sernik, 18 zł". */
+  dish?: string | null;
+  onOpen?(press: Press): void;
+}
+
+export function VenueLine({ venue, turn, dish, onOpen }: VenueLineProps) {
+  const t = useT(copy);
+  const f = useFormat();
+  const w = glossary[useLocale()];
+  const save = useSave('venue', venue);
+  const open = f.open(venue.open);
+  const away = venue.distanceM === null ? null : f.distance(venue.distanceM);
+  const place = [venue.district, away].filter(Boolean).join(' · ') || null;
+  return (
+    <VenueRow
+      id={venue.id} name={venue.name} photo={venue.cover} icon={KIND_ICON[venue.kind]} kind={w.venueKinds[venue.kind]} price={venue.priceLevel}
+      rating={venue.rating && { average: venue.rating.average.toLocaleString(f.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), count: f.number(venue.rating.count, 0) }}
+      open={{ text: open, now: venue.open.open }} place={place} ad={venue.sponsored ? w.legal.ad : null}
+      note={dish ? <span className="k-tag">{dish}</span> : null}
+      label={[venue.name, dish, w.venueKinds[venue.kind], open, away, venue.sponsored ? w.legal.ad : null].filter(Boolean).join(', ')}
+      morph={`venue-${venue.id}`} turn={turn} onPress={onOpen ?? openVenue(venue)}
+      saved={venue.saved} onSave={save.toggle} saveLabel={t(venue.saved ? 'unsaveNamed' : 'saveNamed', { name: venue.name })}
+    />
+  );
+}
+
+/* ─────────────────────────────────────────────────────── what goes on in the city ── */
+
+export const isOn = (event: Pick<EventData, 'startsAt' | 'endsAt'>, now: number): boolean =>
+  Date.parse(event.startsAt) <= now && (event.endsAt === null || Date.parse(event.endsAt) > now);
+export const eventPrice = (f: Format, event: Pick<EventData, 'priceGrosze'>, free: string): string | null =>
+  event.priceGrosze === null ? null : event.priceGrosze === 0 ? free : f.money(event.priceGrosze);
+export const EVENT_ICON: Record<EventData['kind'], IconName> = {
+  music: 'music', party: 'sparks', food: 'fork', art: 'image', market: 'shop', film: 'film', workshop: 'edit', other: 'calendar',
+};
+
+const DAY_MS = 86_400_000;
+/** When it is, in one line: "Dziś, 18:00", "Teraz, do 21:00"; an exhibition ends on a day, not at an hour. */
+export function eventWhen(f: Format, event: Pick<EventData, 'startsAt' | 'endsAt'>, now: number, words: { now: string; till(time: string): string }): { day: string; time: string } {
+  if (!isOn(event, now)) return { day: capital(f.day(event.startsAt, { now })), time: f.time(event.startsAt) };
+  if (!event.endsAt) return { day: words.now, time: f.time(event.startsAt) };
+  const long = Date.parse(event.endsAt) - now > DAY_MS;
+  return { day: words.now, time: words.till(long ? f.date(event.endsAt, 'short') : f.time(event.endsAt)) };
+}
+
+/** The date tile of an event: "sty", "5", "wt". */
+export function dateTile(f: Format, startsAt: string): { month: string; day: string; weekday: string } {
+  const part = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(f.locale, { ...options, timeZone: 'Europe/Warsaw' }).format(new Date(startsAt)).replace('.', '');
+  return { month: part({ month: 'short' }), day: part({ day: 'numeric' }), weekday: part({ weekday: 'short' }) };
+}
+
+export function EventLine({ event, now, turn, onOpen }: { event: EventData; now: number; turn?: number; onOpen?(press: Press): void }) {
+  const t = useT(copy);
+  const f = useFormat();
+  const w = glossary[useLocale()];
+  const save = useSave('event', event);
+  const title = f.pick(event.title);
+  const { day, time } = eventWhen(f, event, now, { now: t('nowOn'), till: (at) => t('till', { time: at }) });
+  const price = event.cancelled ? null : eventPrice(f, event, t('free').toLowerCase());
+  const place = event.venue?.name ?? event.place.name;
+  const away = event.distanceM === null ? null : f.distance(event.distanceM);
+  return (
+    <EventRow
+      title={title} date={dateTile(f, event.startsAt)} tag={event.cancelled ? t('cancelled') : w.eventKinds[event.kind]} time={`${day}, ${time}`}
+      place={away ? `${place} · ${away}` : place} price={price} quiet={event.cancelled} morph={`event-${event.id}`} turn={turn}
+      label={[title, `${day} ${time}`, place, price, event.cancelled ? t('cancelled') : null].filter(Boolean).join(', ')} onPress={onOpen ?? openEvent(event)}
+      saved={event.saved} onSave={save.toggle} saveLabel={t(event.saved ? 'unsaveNamed' : 'saveNamed', { name: title })}
+    />
+  );
+}
+
+/** An event of today on the line "Dziś w mieście". */
+export function EventTile({ event, now, turn }: { event: EventData; now: number; turn?: number }) {
+  const t = useT(copy);
+  const f = useFormat();
+  const title = f.pick(event.title);
+  const on = isOn(event, now);
+  const { day, time } = eventWhen(f, event, now, { now: t('nowOn'), till: (at) => t('till', { time: at }) });
+  const place = event.venue?.name ?? event.place.name;
+  const price = eventPrice(f, event, t('free').toLowerCase());
+  return (
+    <EventCard
+      id={event.venue?.id ?? event.id} title={title} photo={event.cover ?? event.venue?.cover ?? null} icon={EVENT_ICON[event.kind]} tag={day} live={on} time={time}
+      place={price ? `${place} · ${price}` : place} label={`${title}, ${day} ${time}, ${place}`} morph={`event-${event.id}`} turn={turn} onPress={openEvent(event)}
+    />
+  );
+}
+
+/** A story of a place on the same line. */
+export function StoryTile({ ring, seen, turn }: { ring: StoryRing; seen: boolean; turn?: number }) {
+  const t = useT(copy);
+  const f = useFormat();
+  const newest = [...ring.stories].reverse();
+  const story = newest.find((one) => one.photo) ?? newest[0];
+  const text = story ? f.pick(story.text) : '';
+  return (
+    <EventCard
+      id={ring.venue.id} title={ring.venue.name} photo={story?.photo ?? ring.venue.cover} icon={KIND_ICON[ring.venue.kind]} tag={t('story')} live={!seen}
+      {...(story && { time: f.time(story.publishedAt) })} place={text} label={t('storyOf', { name: ring.venue.name })} morph={`story-${ring.venue.id}`} turn={turn}
+      onPress={(press) => router.push('guest.stories', { venueId: ring.venue.id }, press)}
+    />
+  );
+}

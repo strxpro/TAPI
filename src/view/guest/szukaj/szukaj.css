@@ -1,10 +1,17 @@
 /* As tall as a sheet can be, always: the field must not move when the list gets shorter. */
-.q { display: flex; flex-direction: column; gap: var(--gap); min-height: calc(100vh - var(--safe-top, 0px) - 20px - max(var(--kb, 0px), var(--safe-bottom, 0px)) - 2 * var(--edge)); }
-.q-head { padding-right: 66px; }
-/* With bigger letters in the phone the invitation must not run under the ×. */
-.q-head .k-field-box > label, .q-head input { font-size: min(2.75rem, 11.4vw) !important; }
-.q-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 12px; min-height: 44px; }
-.q-row { flex: 1; display: flex; align-items: stretch; gap: 14px; min-width: 0; }
-.q-row > .k-text { align-self: center; max-width: 44%; }
-.q-foot { padding: 12px 14px 18px; }
-.q input::-webkit-search-cancel-button { display: none; }
+.q { display: flex; flex-direction: column; gap: var(--gap); min-height: calc(100vh - var(--safe-top, 0px) - 64px - max(var(--kb, 0px), var(--safe-bottom, 0px)) - 2 * var(--edge)); }
+.q > * { flex: none; }
+.q-head { display: flex; align-items: center; gap: 8px; }
+.q-why { display: inline-flex; align-items: center; gap: 7px; }
+.q-foot { padding: 8px 2px 18px; }
+.q .c-line { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+
+.q-filters { display: flex; flex-direction: column; gap: 9px; }
+.q-filters > .k-eyebrow { margin-top: 12px; }
+.q-districts > .k-chip { padding-left: 9px; }
+.q-dot { min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: var(--soft); color: var(--acct); font-style: normal; font-size: 11px; font-weight: 700; line-height: 24px; text-align: center; }
+.k-chip[data-tone=active] > .q-dot { background: color-mix(in srgb, var(--paper) 20%, transparent); color: inherit; }
+.q-options { display: flex; flex-direction: column; gap: 7px; }
+.q-switches { margin-top: 10px; }
+/* The main button waits at the lower edge of the sheet while the choices run under it. */
+.q-apply { position: sticky; bottom: 0; z-index: 2; margin: 8px calc(-1 * var(--edge)) 0; padding: 12px var(--edge) 6px; background: linear-gradient(transparent, var(--paper) 14px); }

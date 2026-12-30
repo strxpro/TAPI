@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { data as client, useMedia, useMutation, useProblem, useQuery, useSession } from '../../api';
 import type { Id, Story, StoryRing } from '../../api/contract';
-import { Block, Empty, feel, Line, Offline, Photo, Problem, Screen, Text, TextButton, toneFor, Wait, Word } from '../../kit';
+import { Button, Empty, feel, IconButton, KIND_ICON, Icon, Offline, Photo, Problem, Screen, toneFor, Wait } from '../../kit';
 import { onTick } from '../../motion';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
@@ -41,11 +41,11 @@ export default function Stories({ params, active }: ScreenProps<'guest.stories'>
 
   if (all.status === 'error')
     return <Screen onClose={close}>{all.error.code === 'offline' ? <Offline onAgain={all.refetch} /> : <Problem onAgain={all.refetch}>{problem?.body}</Problem>}</Screen>;
-  if (!queue) return <Screen onClose={close} tone={toneFor(params.venueId)}><Wait blocks={[1]} tone="tint" /></Screen>;
+  if (!queue) return <Screen onClose={close}><Wait blocks={[2]} /></Screen>;
   if (!queue.length)
     return (
-      <Screen onClose={close} tone={toneFor(params.venueId)}>
-        <Empty tone="tint" title={t('storyGone')} next={{ name: t('venue'), onPress: () => router.replace('guest.venue', { venueId: params.venueId }) }}>{t('storyGoneText')}</Empty>
+      <Screen onClose={close}>
+        <Empty title={t('storyGone')} next={{ name: t('venue'), onPress: () => router.replace('guest.venue', { venueId: params.venueId }) }}>{t('storyGoneText')}</Empty>
       </Screen>
     );
   return <Player queue={queue} active={active} close={close} />;
@@ -168,8 +168,13 @@ function Player({ queue, active, close }: { queue: readonly StoryRing[]; active:
   };
   return (
     <Screen
-      tone={toneFor(ring.venue.id)}
-      left={<TextButton label={`${ring.venue.name}, ${t('seeVenue')}`} onPress={() => router.push('guest.venue', { venueId: ring.venue.id })}>{ring.venue.name}</TextButton>}
+      className="s-screen"
+      left={(
+        <button type="button" className="s-who" data-press="" aria-label={`${ring.venue.name}, ${t('seeVenue')}`} onClick={() => { feel('dotyk'); router.push('guest.venue', { venueId: ring.venue.id }); }}>
+          <span className="s-face" data-tone={toneFor(ring.venue.id)}>{ring.venue.cover ? <Photo photo={ring.venue.cover} /> : <Icon name={KIND_ICON[ring.venue.kind]} size={16} />}</span>
+          <span><b>{ring.venue.name}</b><small>{f.relative(story.publishedAt, { now: client.serverNow() })}</small></span>
+        </button>
+      )}
       onClose={close}
     >
       <div className="s-bars" role="img" aria-label={t('storyPlace', { index: list.indexOf(story) + 1, count: list.length })}>
@@ -192,28 +197,22 @@ function Player({ queue, active, close }: { queue: readonly StoryRing[]; active:
         }}
         onContextMenu={(event) => event.preventDefault()}
       >
-        {story.photo ? <Photo key={story.id} photo={story.photo} alt={text} /> : <div className="s-plain" data-tone="tint"><Word valign="middle">{text || ring.venue.name}</Word></div>}
+        {story.photo ? <Photo key={story.id} photo={story.photo} alt={text} /> : <div className="s-plain"><p>{text || ring.venue.name}</p></div>}
         <button type="button" className="s-tap" data-side="back" aria-label={t('storyBack')} onClick={tap(-1)} />
         <button type="button" className="s-tap" data-side="next" aria-label={t('storyNext')} onClick={tap(1)} />
-        {story.photo && text ? <div className="s-text"><Text>{text}</Text></div> : null}
+        {story.photo && text ? <p className="s-text">{text}</p> : null}
       </div>
-      <Line height={76} style={{ marginTop: 'var(--gap)' }}>
-        <Block
-          tone={action ? 'flip' : 'tint'}
-          grow={3}
-          pad="14px 20px"
+      <div className="s-do">
+        <Button
+          icon={action?.to === 'event' ? 'calendar' : action ? 'ticket' : 'pin'}
           onPress={(press) => {
             if (action?.to === 'event') router.push('guest.event', { eventId: action.id }, press);
             else if (action) sheets.open('offer', { offerId: action.id, venueId: ring.venue.id });
             else router.push('guest.venue', { venueId: ring.venue.id }, press);
           }}
-        >
-          <Word align="middle" valign="middle">{action ? t(action.to === 'event' ? 'seeEvent' : 'seeOffer') : t('seeVenue')}</Word>
-        </Block>
-        <Block tone="tint" pad="8px 10px" onPress={() => sheets.open('report', { target: 'story', targetId: story.id })}>
-          <Text kind="small" align="middle" className="k-mid">{words.buttons.report}</Text>
-        </Block>
-      </Line>
+        >{action ? t(action.to === 'event' ? 'seeEvent' : 'seeOffer') : t('seeVenue')}</Button>
+        <IconButton icon="flag" size={56} label={words.buttons.report} onPress={() => sheets.open('report', { target: 'story', targetId: story.id })} />
+      </div>
     </Screen>
   );
 }

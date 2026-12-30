@@ -11,20 +11,23 @@ export interface PageHeadProps {
   sub?: ReactNode;
   /** What stands in the bar once the page has been scrolled. Default: the title. */
   small?: string;
-  /** In the small bar at the left, e.g. a search button. */
+  /** In the small bar at the left, e.g. a search button, and at the right beside the avatar. */
   tool?: ReactNode;
+  end?: ReactNode;
+  /** `false` on a screen opened from another one: its × stays in reach by itself, there is no avatar and no small bar. */
+  bar?: boolean;
 }
 
 /**
  * The head of a tab: a line of data and a title. The right corner belongs to the avatar that the shell draws
  * (`--avatar-room`). When the page is scrolled a bar 52 px high takes over and the avatar becomes smaller with it.
  */
-export function PageHead({ eyebrow, title, sub, small, tool }: PageHeadProps) {
+export function PageHead({ eyebrow, title, sub, small, tool, end, bar = true }: PageHeadProps) {
   const head = useRef<HTMLElement>(null);
   const [away, setAway] = useState(false);
   useEffect(() => {
     const view = head.current?.closest('.k-view');
-    if (!view) return;
+    if (!view || !bar) return;
     let now = false;
     const look = () => {
       const next = view.scrollTop > (now ? AWAY - 24 : AWAY);
@@ -38,14 +41,17 @@ export function PageHead({ eyebrow, title, sub, small, tool }: PageHeadProps) {
       view.removeEventListener('scroll', look);
       setCompact(false);
     };
-  }, []);
+  }, [bar]);
   return (
     <>
-      <div className="k-pagebar" data-on={away || undefined} aria-hidden="true">
-        {tool}
-        <span>{small ?? title}</span>
-      </div>
-      <header ref={head} className="k-pagehead">
+      {bar ? <div className="k-pagebar" data-on={away || undefined}>
+        <div inert={!away}>
+          {tool}
+          <span aria-hidden="true" data-small={small ? '' : undefined}>{small ?? title}</span>
+          {end}
+        </div>
+      </div> : null}
+      <header ref={head} className="k-pagehead" data-bare={!bar || undefined}>
         {eyebrow ? <p className="k-eyebrow">{eyebrow}</p> : null}
         <h1>{title}</h1>
         {sub ? <p className="k-pagehead-sub">{sub}</p> : null}

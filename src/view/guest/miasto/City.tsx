@@ -1,193 +1,199 @@
+/** „Odkrywaj”: what to do now. A greeting, the search, the planner, what goes on today, places nearby and the calendar. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { data as client, useProblem, useQuery, usePages, useSession } from '../../api';
-import type { EventCard, StoryRing, VenueCard } from '../../api/contract';
-import { open as phone } from '../../feel/bridge';
-import { Block, Empty, feel, Line, Offline, Problem, say, Screen, Text, toneFor, Wait, Word, type Tone } from '../../kit';
-import { useFormat, useLocale, useT } from '../../i18n/core';
+import type { EventCard, VenueKind } from '../../api/contract';
+import { Block, Button, Chip, Empty, feel, Icon, IconButton, Offline, PageHead, Problem, Rail, say, Screen, SectionHead, SwitchRow, Wait, type Press } from '../../kit';
+import { dateKey, useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { CITY } from '../../config/business';
-import { router, sheets } from '../../shell/app';
+import { CITY, VENUE_KINDS } from '../../config/business';
+import { calm } from '../../motion';
+import { router, sheets, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
+import { argsOf, howMany, NO_FILTERS, NOTHING, useWanted, want } from '../szukaj/store';
+import { sorts } from '../szukaj/copy';
+import { useAskNear } from './askNear';
 import { copy } from './copy';
-import { Handfuls, type Handful, type HandfulsHandle } from './Handfuls';
 import { useMinute } from './hours';
-import { rememberVenues } from './known';
-import { findMe, forgetMe, useNear } from './near';
+import { rememberEvents, rememberVenues } from './known';
+import { forgetMe, useNear } from './near';
 import { shutAdsLast } from './order';
-import { EventBlock, eventTone, PlaceHandful, StoryBlock, stripsOf } from './Places';
+import { EventLine, EventTile, isOn, StoryTile, VenueLine } from './rows';
 import { isSeen, useSeen } from './seen';
 import { Surprise } from './Surprise';
+import { weekendOf } from './weekend';
 import './miasto.css';
 
-const EACH = 3;
-/** Farther from the middle than this is another town. */
-const FAR_M = 40_000;
+/** Rows of a list before "Pokaż wszystkie". */
+const FIRST = 6;
+const EVENTS = 4;
+type When = 'all' | 'tomorrow' | 'weekend' | 'later' | 'free';
 
-/**
- * Threes in the order of the list. Two places of one colour side by side would read as one block, so the next
- * place of another colour goes first when it is in the same state (open or not) and at most three places behind.
- */
-function handfulsOf(venues: readonly VenueCard[]): VenueCard[][] {
-  const left = [...venues];
-  const all: VenueCard[][] = [];
-  while (left.length) {
-    const hand: VenueCard[] = [];
-    while (hand.length < EACH && left.length) {
-      const tones = hand.map((venue) => toneFor(venue.id));
-      const at = left.slice(0, 4).findIndex((venue) => venue.open.open === left[0]?.open.open && !tones.includes(toneFor(venue.id)));
-      hand.push(...left.splice(Math.max(0, at), 1));
-    }
-    all.push(hand);
-  }
-  return all;
-}
-
-function metres(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
-  const rad = Math.PI / 180;
-  const x = (b.lng - a.lng) * rad * Math.cos(((a.lat + b.lat) / 2) * rad);
-  return Math.hypot(x, (b.lat - a.lat) * rad) * 6_371_000;
-}
-
-export default function City({ active }: ScreenProps<'guest.city'>) {
+export default function City({ entryKey, active }: ScreenProps<'guest.city'>) {
   const t = useT(copy);
+  const s = useT(sorts);
   const f = useFormat();
-  const locale = useLocale();
+  const w = glossary[useLocale()];
   const now = useMinute(active);
+  const box = useRef<HTMLDivElement>(null);
+  useScroll(entryKey, box);
   const near = useNear();
+  const askNear = useAskNear();
   const at = near.status === 'on' ? near.at : undefined;
-  const flags = useSession()?.flags;
+  const session = useSession();
+  const flags = session?.flags;
   const poll = { pollMs: active ? 60_000 : (false as const), keepPrevious: true };
-  const venues = usePages('venues.list', { ...(at && { near: at }) }, poll);
-  const events = useQuery('events.list', { limit: 5, ...(at && { near: at }) }, poll);
+  const wanted = useWanted();
+  const filters = howMany(wanted);
+  const venues = usePages('venues.list', argsOf({ ...wanted, q: '' }, at), poll);
+  // Names to draw from and kinds to choose from do not change with the filters.
+  const everything = usePages('venues.list', argsOf(NOTHING, at), poll);
+  const events = useQuery('events.list', { limit: 30, ...(at && { near: at }) }, poll);
   const stories = useQuery('stories.list', { ...(at && { near: at }) }, poll);
   const problem = useProblem(venues.error);
   const seen = useSeen();
-  const pager = useRef<HandfulsHandle>(null);
-  const [index, setIndex] = useState(0);
-  const [rolling, setRolling] = useState(false);
+  const [whole, setWhole] = useState(false);
+  const [when, setWhen] = useState<When>('all');
 
   useEffect(() => router.onReselect((tab) => {
-    if (tab !== 'guest.city') return;
-    setRolling(false);
-    pager.current?.go(0);
+    if (tab === 'guest.city') box.current?.scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' });
   }), []);
 
-  // One more turn of the wall: the next page is read before anybody gets there.
-  const { hasMore, loadMore } = venues;
-  const count = venues.data?.items.length ?? 0;
-  useEffect(() => {
-    if (hasMore && (index + 2) * EACH >= count) void loadMore();
-  }, [index, count, hasMore, loadMore]);
+  const items = venues.data?.items;
+  const list = useMemo(() => (items ? shutAdsLast(items) : []), [items]);
+  const all = everything.data?.items;
+  useEffect(() => { if (all) rememberVenues(all); }, [all]);
+  const happening = events.data?.items;
+  useEffect(() => { if (happening) rememberEvents(happening); }, [happening]);
+  const kinds = useMemo(() => {
+    const there = new Set(all?.map((venue) => venue.kind));
+    return (Object.keys(VENUE_KINDS) as VenueKind[]).filter((kind) => there.has(kind) || wanted.kinds.includes(kind));
+  }, [all, wanted.kinds]);
 
-  const happening = events.data?.items.filter((one) => !one.cancelled) ?? [];
-  const event: EventCard | undefined = happening[0];
-  const others = happening.length > 1;
-  const rings: readonly StoryRing[] = flags?.stories === false ? [] : stories.data ?? [];
-  const ring = rings.find((one) => !isSeen(one, seen)) ?? rings[0];
-  const planner = flags?.planner !== false;
+  const today = dateKey(now);
+  const [saturday, sunday] = weekendOf(today);
+  const live = (happening ?? []).filter((one) => !one.cancelled);
+  const todays = live.filter((one) => isOn(one, now) || dateKey(one.startsAt) === today).slice(0, 8);
+  const rings = flags?.stories === false ? [] : [...(stories.data ?? [])].sort((a, b) => Number(isSeen(a, seen)) - Number(isSeen(b, seen))).slice(0, 8);
+  const fits = (one: EventCard, which: When): boolean => {
+    const day = dateKey(one.startsAt);
+    if (day <= today) return false;
+    if (which === 'tomorrow') return f.daysAway(one.startsAt, { now }) === 1;
+    if (which === 'weekend') return day >= saturday && day <= sunday;
+    if (which === 'later') return f.daysAway(one.startsAt, { now }) >= 7;
+    return which === 'all' || one.priceGrosze === 0;
+  };
+  const upcoming = live.filter((one) => fits(one, 'all'));
+  const chosen = upcoming.filter((one) => fits(one, when));
 
-  const list = venues.data?.items;
-  useEffect(() => { if (list) rememberVenues(list); }, [list]);
-  const handfuls = useMemo<Handful[]>(() => {
-    if (!list?.length) return [];
-    const hands = handfulsOf(shutAdsLast(list));
-    const pages = hands.map((hand, way): Handful => ({
-      key: `hand-${way}`,
-      strips: stripsOf(hand, way),
-      render: (on) => {
-        const roll = rolling && on;
-        return (
-          <PlaceHandful
-            venues={hand}
-            way={way}
-            rolling={roll}
-            dunno={<Surprise venues={list} beside={hand} near={at} active={active && on} rolling={roll} onRolling={setRolling} grow={way % 3 ? 1 : 0.92} />}
-          />
-        );
-      },
-    }));
-    // What goes on in the city stands once, between the first places and the rest.
-    if (event || ring || planner) {
-      const plan: Tone = 'active';
-      const small: Tone[] = [...(ring ? [toneFor(ring.venue.id)] : []), ...(planner ? [plan] : [])];
-      pages.splice(1, 0, {
-        key: 'today',
-        strips: [...(event ? [[eventTone(event)]] : []), ...(small.length ? [small] : [])],
-        render: () => (
-          <>
-            {event ? <EventBlock event={event} now={now} /> : null}
-            {others ? (
-              <Block grow={0.34} pad="12px 20px" morph="events" onPress={(press) => router.push('guest.events', {}, press)}>
-                <Word align="middle" valign="middle" lines={1}>{t('events')}</Word>
-              </Block>
-            ) : null}
-            {small.length ? (
-              <Line grow={0.92}>
-                {ring ? <StoryBlock ring={ring} seen={isSeen(ring, seen)} /> : null}
-                {planner ? (
-                  <Block tone={plan} shape="arch" morph="planner" pad="26px 20px 34px" onPress={(press) => router.push('guest.planner', {}, press)}>
-                    <Word align="middle" valign="middle">{t('planDay').replace(' ', '\n')}</Word>
-                  </Block>
-                ) : null}
-              </Line>
-            ) : null}
-          </>
-        ),
-      });
-    }
-    return pages;
-  }, [list, at, active, rolling, event, others, ring, seen, planner, now, t]);
-
-  const searchNear = async () => {
+  const toggleNear = async () => {
     if (near.status === 'asking') return;
+    if (near.status !== 'on') return void askNear();
+    feel('cofnij');
+    if (wanted.sort === 'near') want({ sort: 'smart' });
+    forgetMe();
+  };
+  const openSearch = () => {
     feel('dotyk');
-    if (near.status === 'on') {
-      forgetMe();
-      return pager.current?.go(0);
-    }
-    const words = glossary[locale].permissions.locationNear;
-    // The reason stands on the screen while the system asks.
-    const hide = say(words.body);
-    const found = await findMe();
-    hide();
-    if (found.status === 'on') {
-      feel('klocek');
-      setRolling(false);
-      pager.current?.go(0);
-      const away = metres(found.at, CITY.center);
-      if (away > FAR_M) say(t('farAway', { city: CITY.name, distance: f.distance(away) }));
-    } else if (found.status === 'denied') say(words.off, { action: glossary[locale].buttons.openSettings, undo: () => void phone.settings() });
-    else say(t(found.status === 'disabled' ? 'nearOff' : 'nearSlow'));
+    want({ q: '' });
+    sheets.open('search', {});
+  };
+  const openFilters = () => sheets.open('filters', {});
+  const pick = (kind: VenueKind | null) => {
+    setWhole(false);
+    want({ kinds: kind ? [kind] : [] });
   };
 
   const old = venues.status === 'ready' && venues.old && venues.at ? f.time(new Date(client.toServer(venues.at)).toISOString()) : null;
-  const head = {
-    left: (
-      <button type="button" className="k-textbutton" onClick={() => { setRolling(false); pager.current?.go(0); }} aria-label={`${CITY.name}, ${f.date(new Date(now).toISOString())}`}>
-        {old && venues.error?.code !== 'offline' ? t('asOf', { time: old }) : <>{old ? t('offline') : CITY.name}<span className="c-date">{old ?? f.date(new Date(now).toISOString(), 'short')}</span></>}
-      </button>
-    ),
-    right: (
-      <div className="c-head">
-        <button type="button" className="k-textbutton" data-press="" data-tone={at ? 'active' : undefined} aria-pressed={Boolean(at)} aria-busy={near.status === 'asking'} onClick={() => void searchNear()}>{t('near')}</button>
-        <button type="button" className="k-textbutton" data-press="" onClick={() => { feel('dotyk'); sheets.open('search', {}); }}>{t('search')}</button>
-      </div>
-    ),
+  const iso = new Date(now).toISOString();
+  const weekday = new Intl.DateTimeFormat(f.locale, { weekday: 'long', timeZone: 'Europe/Warsaw' }).format(now);
+  const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Warsaw' }).format(now));
+  const name = session?.me?.name?.split(' ')[0];
+  const placesText = t('places', { count: list.length }).replace(/\d+/, (n) => (venues.hasMore ? `${n}+` : n));
+  const line = items ? t(at ? 'around' : 'inCity', { places: placesText, city: CITY.name }) : CITY.name;
+  const sortPill = (
+    <button type="button" className="c-sort" data-press="" aria-label={filters ? t('filtersOn', { count: filters }) : t('filters')} onClick={() => { feel('dotyk'); openFilters(); }}>
+      <Icon name="filter" size={13} weight={2.3} />{s(wanted.sort)}{filters ? <b key={filters} className="k-pop">{filters}</b> : null}
+    </button>
+  );
+
+  const feed = () => {
+    if (venues.status === 'loading') return <Wait blocks={[0.95, 1.9, [1, 1], 1, 1]} />;
+    if (venues.status === 'error') return venues.error.code === 'offline' ? <Offline onAgain={venues.refetch} /> : <Problem onAgain={venues.refetch}>{problem?.body}</Problem>;
+    if (!list.length && !filters && !live.length) return <Empty title={t('emptyTitle')} next={{ name: t('map'), onPress: () => router.select('guest.map') }}>{t('emptyText')}</Empty>;
+    const shown = whole ? list : list.slice(0, FIRST);
+    return (
+      <>
+        {flags?.planner !== false ? <Planner title={t('planTitle')} badge={t('planBadge')} onPress={(press) => router.push('guest.planner', {}, press)}>{t('planText')}</Planner> : null}
+
+        {todays.length || rings.length ? (
+          <>
+            <SectionHead live aside={todays.length + rings.length}>{t('today')}</SectionHead>
+            <Rail label={t('today')}>
+              {todays.map((event, i) => <EventTile key={event.id} event={event} now={now} turn={i} />)}
+              {rings.map((ring, i) => <StoryTile key={ring.venue.id} ring={ring} seen={isSeen(ring, seen)} turn={todays.length + i} />)}
+            </Rail>
+          </>
+        ) : null}
+
+        <SectionHead aside={<Chip icon="near" on={Boolean(at)} disabled={near.status === 'asking'} onPress={() => void toggleNear()}>{t('nearMe')}</Chip>}>{t(at ? 'near' : 'far')}</SectionHead>
+        <div className="k-chips" data-line="" role="group" aria-label={t('kinds')}>
+          <Chip on={!wanted.kinds.length} onPress={() => pick(null)}>{t('all')}</Chip>
+          {kinds.map((kind) => <Chip key={kind} on={wanted.kinds.includes(kind)} onPress={() => pick(wanted.kinds.includes(kind) ? null : kind)}>{w.venueKinds[kind]}</Chip>)}
+        </div>
+        <SwitchRow value={wanted.booking} onChange={(booking) => want({ booking })}>{t('booking')}</SwitchRow>
+        {shown.map((venue, i) => <VenueLine key={venue.id} venue={venue} turn={i} />)}
+        {list.length ? null : <Empty title={t('noneText')} next={{ name: w.buttons.clear, onPress: () => { feel('cofnij'); want(NO_FILTERS); } }} />}
+        {list.length > FIRST ? (
+          <Button look="quiet" onPress={() => { if (!whole && venues.hasMore) void venues.loadMore(); setWhole(!whole); }}>{whole ? t('fewer') : `${t('more')} (${venues.hasMore ? `${list.length}+` : list.length})`}</Button>
+        ) : null}
+        {whole && venues.hasMore ? <Button look="quiet" busy={venues.refreshing} onPress={() => void venues.loadMore()}>{w.buttons.show}</Button> : null}
+        {all?.length ? <Surprise venues={all} beside={shown} near={at} active={active} /> : null}
+
+        {upcoming.length ? (
+          <>
+            <SectionHead aside={upcoming.length}>{t('upcoming')}</SectionHead>
+            <div className="k-chips" data-line="" role="group" aria-label={t('eventsWhen')}>
+              {([['all', 'eventsAll'], ['tomorrow', 'eventsTomorrow'], ['weekend', 'eventsWeekend'], ['later', 'eventsLater'], ['free', 'eventsFree']] as const).map(([id, word]) => (
+                <Chip key={id} on={when === id} onPress={() => setWhen(id)}>{t(word)}</Chip>
+              ))}
+            </div>
+            {chosen.slice(0, EVENTS).map((event, i) => <EventLine key={event.id} event={event} now={now} turn={i} />)}
+            {chosen.length ? null : <p className="c-none">{t('eventsNoneThen')}</p>}
+            <Button look="quiet" icon="calendar" morph="events" onPress={(press) => router.push('guest.events', {}, press)}>{t('eventsMore')}</Button>
+          </>
+        ) : null}
+      </>
+    );
   };
 
-  if (venues.status === 'loading') return <Screen {...head}><Wait blocks={[1.02, [1.04, 1]]} /></Screen>;
-  if (venues.status === 'error')
-    return (
-      <Screen {...head}>
-        {venues.error.code === 'offline' ? <Offline onAgain={venues.refetch} /> : <Problem onAgain={venues.refetch}>{problem?.body}</Problem>}
-      </Screen>
-    );
-  if (!handfuls.length)
-    return <Screen {...head}><Empty title={t('emptyTitle')} next={{ name: t('map'), onPress: () => router.select('guest.map') }}>{t('emptyText')}</Empty></Screen>;
   return (
-    <Screen {...head}>
-      <h1 className="c-hidden"><Text as="span">{CITY.name}</Text></h1>
-      <Handfuls ref={pager} handfuls={handfuls} next={t('next')} onIndex={(i) => { setIndex(i); setRolling(false); }} />
+    <Screen scroll scrollRef={box}>
+      <PageHead
+        eyebrow={old ? <>{venues.error?.code === 'offline' ? <><Icon name="offline" size={13} />{t('offline')} · </> : null}{t('asOf', { time: old })}</> : `${weekday}, ${f.time(iso)} · ${CITY.name}`}
+        title={name ? t('hello', { name }) : t(hour >= 5 && hour < 18 ? 'morning' : 'evening')}
+        small={line} tool={<IconButton icon="search" size={36} label={t('search')} onPress={openSearch} />} end={sortPill}
+      />
+      <div className="c-find">
+        <button type="button" className="k-search c-field" data-press="" aria-label={t('search')} onClick={openSearch}><Icon name="search" size={17} /><span>{t('searchHint')}</span></button>
+        <IconButton icon="filter" size={48} badge={filters || undefined} label={filters ? t('filtersOn', { count: filters }) : t('filters')} onPress={openFilters} />
+      </div>
+      <div className="c-line"><p className="k-eyebrow">{line}</p>{sortPill}</div>
+      {feed()}
     </Screen>
+  );
+}
+
+/** The way to the planner. The one card on the screen that wears the accent. */
+function Planner({ title, badge, children, onPress }: { title: string; badge: string; children: string; onPress(press: Press): void }) {
+  return (
+    <Block className="c-plan" morph="planner" pad="16px 18px" onPress={onPress} label={`${title}. ${children}`}>
+      <div className="c-plan-in">
+        <div>
+          <p className="c-plan-title"><span className="c-plan-badge">{badge}</span><span>{title}</span></p>
+          <p className="c-plan-text">{children}</p>
+        </div>
+        <span className="c-plan-arrow"><Icon name="arrow" size={16} weight={2.4} /></span>
+      </div>
+    </Block>
   );
 }

@@ -1,13 +1,12 @@
-/** „Nie wiem”: names run through the block, slower and slower, and it lands on one open place. */
+/** "Nie wiem, wylosuj": names run through a card, slower and slower, and it lands on one open place. */
 import { useEffect, useRef, useState } from 'react';
 import type { LatLng, VenueCard } from '../../api/contract';
 import { describeError, useAsk } from '../../api';
-import { Block, feel, Photo, say, Stack, Text, toneFor, Word, type BlockHandle } from '../../kit';
+import { Button, feel, Icon, say } from '../../kit';
 import { calm } from '../../motion';
 import { useLocale, useT } from '../../i18n/core';
 import { copy } from './copy';
-import { usePlaceWords } from './hours';
-import { openVenue } from './Places';
+import { VenueLine } from './rows';
 
 interface Props {
   /** What is known already: names to run through, and who opens first when all is shut. */
@@ -16,9 +15,6 @@ interface Props {
   beside: readonly VenueCard[];
   near: LatLng | undefined;
   active: boolean;
-  rolling: boolean;
-  onRolling(on: boolean): void;
-  grow: number;
 }
 
 /** The first pause between two names and the last one; twelve names in a little over a second. */
@@ -26,36 +22,35 @@ const FAST = 46;
 const SLOW = 210;
 const NAMES = 12;
 
-type State = { step: 'idle' } | { step: 'spin'; venue: VenueCard | null } | { step: 'landed'; venue: VenueCard; shut: boolean };
+type State = { step: 'idle' } | { step: 'spin'; name: string | null } | { step: 'landed'; venue: VenueCard };
 
 const first = (venues: readonly VenueCard[]): VenueCard | undefined =>
   venues.filter((venue) => !venue.open.open && venue.open.opensAt).sort((a, b) => ((a.open.opensAt ?? '') < (b.open.opensAt ?? '') ? -1 : 1))[0];
 
-export function Surprise({ venues, beside, near, active, rolling, onRolling, grow }: Props) {
+export function Surprise({ venues, beside, near, active }: Props) {
   const t = useT(copy);
   const locale = useLocale();
-  const words = usePlaceWords();
   const ask = useAsk('venues.surprise');
   const [state, setState] = useState<State>({ step: 'idle' });
-  const block = useRef<BlockHandle>(null);
+  const box = useRef<HTMLDivElement>(null);
   const had = useRef<string[]>([]);
   const run = useRef(0);
 
-  // Leaving the handful puts everything back; a running draw is forgotten.
+  // Leaving the screen forgets a running draw; what has been drawn stays for the way back.
   useEffect(() => {
-    if (active && rolling) return;
-    if (!active) run.current++;
-    if (!rolling) setState({ step: 'idle' });
-  }, [active, rolling]);
+    if (active) return;
+    run.current++;
+    setState((now) => (now.step === 'spin' ? { step: 'idle' } : now));
+  }, [active]);
   useEffect(() => () => void run.current++, []);
 
   const roll = async () => {
     if (state.step === 'spin') return;
     const mine = ++run.current;
     const here = () => run.current === mine;
-    onRolling(true);
     const crowd = venues.filter((venue) => venue.open.open);
-    setState({ step: 'spin', venue: crowd[0] ?? null });
+    setState({ step: 'spin', name: crowd[0]?.name ?? null });
+    requestAnimationFrame(() => box.current?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }));
 
     const draw = async (): Promise<VenueCard | null | undefined> => {
       const fresh = await ask.run({ ...(near && { near }), notIds: [...had.current, ...beside.map(({ id }) => id)] });
@@ -77,47 +72,28 @@ export function Surprise({ venues, beside, near, active, rolling, onRolling, gro
         await new Promise((done) => setTimeout(done, FAST + (SLOW - FAST) * (i / NAMES) ** 2.4));
         if (!here()) return;
         feel('przeskok');
-        const venue = crowd[i % crowd.length];
-        if (venue) setState({ step: 'spin', venue });
+        setState({ step: 'spin', name: crowd[i % crowd.length]?.name ?? null });
       }
     }
     const drawn = await answer;
     if (!here()) return;
-    if (drawn === undefined) {
-      setState({ step: 'idle' });
-      return onRolling(false);
-    }
+    if (drawn === undefined) return setState({ step: 'idle' });
     const venue = drawn ?? first(venues);
     if (!venue) {
       setState({ step: 'idle' });
-      onRolling(false);
       return void say(t('nightTitle'));
     }
     if (drawn) had.current = [...had.current, drawn.id];
+    else say(t('nightTitle'));
     feel('zatrzask');
-    block.current?.hit(140, 140, 140, 140);
-    setState({ step: 'landed', venue, shut: drawn === null });
+    setState({ step: 'landed', venue });
   };
 
-  if (state.step === 'idle')
-    return <Block grow={grow} onPress={() => void roll()}><Word align="middle" valign="middle">{t('dunno')}</Word></Block>;
-  const { venue } = state;
-  const landed = state.step === 'landed';
   return (
-    <Stack grow={3}>
-      <Block
-        ref={block}
-        grow={3.2}
-        tone={venue ? toneFor(venue.id) : 'block'}
-        pad="16px 18px 18px"
-        {...(landed && venue ? { morph: `roll-${venue.id}`, onPress: openVenue(venue.id), label: `${venue.name}, ${words(venue).line}` } : {})}
-        data={{ 'data-roll': state.step }}
-      >
-        <Word align="middle" valign="middle">{venue?.name ?? t('dunno')}</Word>
-        {landed && venue?.cover ? <Photo photo={venue.cover} radius={30} grow={1.5} style={{ margin: '8px -8px 10px' }} /> : null}
-        {landed && venue ? <Text kind="small" align="middle">{state.shut ? `${t('nightTitle')}. ${words(venue).line}` : words(venue).line}</Text> : null}
-      </Block>
-      {landed ? <Block grow={1} onPress={() => void roll()}><Word align="middle" valign="middle">{t('another')}</Word></Block> : null}
-    </Stack>
+    <div ref={box} className="c-roll" data-roll={state.step}>
+      {state.step === 'spin' ? <p className="c-roll-card" role="status" aria-label={t('drawing')}><Icon name="sparks" size={18} /><b key={state.name}>{state.name ?? t('drawing')}</b></p> : null}
+      {state.step === 'landed' ? <VenueLine venue={state.venue} /> : null}
+      <Button look="quiet" icon="sparks" busy={state.step === 'spin'} onPress={() => void roll()}>{state.step === 'landed' ? t('another') : t('dunno')}</Button>
+    </div>
   );
 }
