@@ -1,113 +1,58 @@
-# TAPI — aplikacja mobilna
+# TAPI
 
-# TAPI - Aplikacja
+Stukasz telefonem w stojak w lokalu i od razu masz jego kartę, ofertę i punkty, a mapa miasta odsłania się z każdą wizytą. Jedna aplikacja dla gości, lokali i właściciela TAPI.
 
-Aplikacja TAPI, rozwijana we współpracy z AI.
+## Uruchom na telefonie
 
-## ⚠️ UWAGA DLA INNYCH MODELI AI (CRITICAL RULES) ⚠️
-
-1. **BIAŁY EKRAN (WHITE SCREEN BUG)**: Aplikacja korzysta z autorskiego, prostego parsera DOM (Custom Runtime). Parser ten jest BARDZO WRAŻLIWY na **niezamknięte lub źle zagnieżdżone tagi HTML** (np. `<div>`, `<sc-if>`).
-2. **NIGDY NIE ZOSTAWIAJ ROZBALANSOWANEGO HTML**: Każda edycja pliku `template.html` musi bezwzględnie zachowywać poprawną strukturę tagów (każdy tag otwierający musi mieć odpowiadający mu tag zamykający w odpowiednim miejscu). Jeśli aplikacja po Twoich zmianach ładuje się jako "biały ekran", oznacza to, że w `template.html` jest błąd składniowy (brakujący tag zamykający).
-3. **BUDOWANIE**: Po każdej zmianie w plikach źródłowych (np. `src/app/template.html`, `src/app/logic.js`) **MUSISZ** zbudować aplikację komendą:
-   `node tools/build-app.mjs`
-   Inaczej zmiany nie będą widoczne w `assets/app.html`.
-4. **EDYCJE**: Zawsze bądź niezwykle ostrożny podczas modyfikowania atrybutów lub zawartości wewnątrz dużych struktur (np. modale). Zawsze sprawdzaj, czy nie usunąłeś przez przypadek tagu `</div>`.
-5. **ATRYBUTY EVENTÓW**: Do eventów używamy atrybutów `sc-camel-on-*` (np. `sc-camel-on-click`, `sc-camel-on-pointer-down`). Wszelkie zmienne dynamiczne ze stanu `logic.js` wplatamy używając `{{ nazwaZmiennej }}`.
-
-Stan: **punkt 1 z „Kolejności wdrożenia" — fundament.**
-
----
-
-## 🤖 INSTRUKCJE DLA AI (AI GUIDELINES)
-**NIGDY NIE IGNORUJ TYCH ZASAD (CRITICAL):**
-1. **Zasada Białego Ekranu (Tag Balance):** Aplikacja opiera się na własnym silniku `dc-runtime` renderującym z pliku `src/app/template.html`. Silnik ten jest BARDZO czuły na niezamknięte tagi HTML (szczególnie `<div>` oraz `<sc-if>`). Jeśli zapomnisz zamknąć taga po usunięciu jakiegoś elementu, parser się wywala i aplikacja pokazuje "Biały ekran" (lub zatrzymuje się na ekranie Discover). Zawsze sprawdzaj, czy po usunięciu węzła HTML nie zostawiłeś osieroconych tagów zamykających lub otwierających!
-2. **Kompilacja (Build Step):** Zmiany w plikach `src/app/template.html`, `src/app/logic.js` oraz `src/app/index.html` **muszą** zostać skompilowane. Po jakiejkolwiek edycji użyj polecenia `node tools/build-app.mjs`, aby wygenerować `assets/app.html`. Bez tego WebView nie zobaczy Twoich zmian.
-3. **React Native vs Node Standard Library:** Pamiętaj, że środowisko React Native nie posiada bibliotek wbudowanych Node (np. `buffer`). Próba importowania paczek zależnych od `buffer` (np. niektórych modułów `react-native-svg` bez polyfilli) wysypie bundler Expo. Zawsze weryfikuj środowisko.
-4. **Mock-Data vs API:** Wszelkie mocki znajdują się w obiektach (np. `mock-data.js` czy na sztywno w `logic.js`). Zastępując mocki, buduj stabilne endpointy (np. przez Supabase).
-
----
-
-## Uruchomienie na iPhonie
-
-1. Zainstaluj **Expo Go** z App Store.
-2. Na komputerze:
+Potrzebujesz komputera z [Node.js](https://nodejs.org) 22.13 lub nowszym i aplikacji **Expo Go** na telefonie (App Store albo Google Play).
 
 ```bash
-cd "C:\Users\user\Downloads\TAPI2\tapi" && npx expo start
+npm ci
+npm start
 ```
 
-3. Telefon musi być w **tej samej sieci Wi-Fi** co komputer.
-4. Otwórz aparat w iPhonie i zeskanuj kod QR z terminala. Expo Go uruchomi aplikację.
+Telefon i komputer muszą być w tej samej sieci Wi-Fi. Zeskanuj kod QR z terminala: na iPhonie zwykłym aparatem, na Androidzie w Expo Go.
 
-Jeśli telefon nie widzi serwera, zapora Windows blokuje port 8081 — zezwól Node.js
-na sieć prywatną. Ostateczność, gdy sieci są odseparowane:
+| Problem | Co zrobić |
+|---|---|
+| Telefon nie widzi komputera | Zezwól Node.js na sieć prywatną w zaporze albo uruchom `npm start -- --tunnel` |
+| Expo Go pisze o niezgodnej wersji SDK | Zaktualizuj Expo Go. Projekt używa SDK 58 |
+| Widać starą wersję | Zatrzymaj, uruchom `npm start -- --clear` i otwórz projekt w Expo Go od nowa |
+
+Bez ustawionej bazy aplikacja działa w trybie pokazowym: dane są przykładowe i zapisują się w telefonie. Żeby podłączyć bazę, skopiuj `.env.example` do `.env.local`, wpisz adres i klucz publiczny Supabase i uruchom `npm start` ponownie.
+
+W Expo Go na Androidzie nie działają powiadomienia wysyłane z serwera. Do nich potrzebna jest własna wersja aplikacji.
+
+## Obejrzyj w przeglądarce
 
 ```bash
-npx expo start --tunnel
+npm run demo
 ```
 
-(za pierwszym razem doinstaluje `@expo/ngrok`, wymaga potwierdzenia w terminalu)
+Otwórz http://localhost:4321. Widok składa się sam po każdej zmianie, wystarczy odświeżyć stronę.
 
----
+## Zbuduj aplikację
 
-## Co działa w punkcie 1
-
-- **Nawigacja** — pasek z czterema zakładkami i wyróżnionym skanerem pośrodku,
-  kolejność jak w prototypie: Odkrywaj · Mapa · [Skanuj] · Wyjazd · Profil.
-  Przesunięcie palcem w bok przełącza zakładki (skaner poza kolejką gestu).
-- **Motywy** — `papier` i `noc` plus tryb `auto` idący za ustawieniem telefonu.
-  Wybór zapisuje się między uruchomieniami.
-- **Cztery kolory akcentu** — Las, Kobalt, Glina, Śliwka; każdy z osobnym
-  wariantem tła dla jasnego i ciemnego motywu.
-- **Trzy języki** — PL / EN / IT. Przy pierwszym uruchomieniu wykrywany jest
-  język telefonu; własny wybór ma pierwszeństwo i jest zapamiętywany.
-- **Typografia** — Archivo, Instrument Serif, Plus Jakarta Sans w skali z README
-  handoffu, dostępne przez warianty komponentu `Text`.
-- **Haptyka** — lekkie stuknięcie przy zmianie zakładki i ustawień.
-
-Wszystkie ekrany treściowe są celowo zastępcze. Panel do sprawdzenia fundamentu
-siedzi w zakładce **Profil**.
-
-## Czego jeszcze nie ma
-
-Punkty 2–7 z `CLAUDE.md`: Odkrywaj z wyszukiwarką, wizytówka lokalu, skaner
-i kupony, profil gościa, mapa z mgłą, panel lokalu, Smart Stand.
-
-**NFC** nie działa w Expo Go — wymaga budowy własnej wersji aplikacji
-(`npx expo run:ios` albo EAS). Aparat, QR, haptyka i lokalizacja działają
-w Expo Go bez przeszkód. Przejdziemy na własną wersję, gdy dojdziemy do NFC.
-
----
-
-## Struktura
-
-```
-App.tsx                      fonty, providery, powłoka z zakładkami
-src/
-├─ theme/
-│  ├─ tokens.ts              kolory, promienie, odstępy, cienie, ruch, skala pisma
-│  └─ ThemeProvider.tsx      motyw + akcent, zapis w pamięci urządzenia
-├─ i18n/
-│  ├─ dict.ts                48 kluczy × PL/EN/IT, przepisane z prototypu
-│  └─ I18nProvider.tsx       wykrycie języka telefonu, t() i l3()
-├─ nav/
-│  ├─ routes.ts              kolejność zakładek
-│  ├─ TabBar.tsx             pasek dolny ze skanerem pośrodku
-│  └─ ScreenHost.tsx         animacja screenIn + gest poziomy
-├─ ui/
-│  ├─ Text.tsx               warianty skali typograficznej
-│  └─ icons.tsx              ikony inline SVG
-└─ screens/
-   ├─ Placeholder.tsx        ekran zastępczy
-   └─ FoundationPanel.tsx    sterowanie motywem, akcentem i językiem
+```bash
+npx eas-cli login
+npx eas-cli build --platform android --profile preview      # plik .apk do instalacji
+npx eas-cli build --platform all --profile production       # do sklepów
 ```
 
-## Zasady
+iPhone wymaga płatnego konta Apple Developer. Adres i klucz Supabase dla wersji budowanych ustawia się w Expo: `npx eas-cli env:create`.
 
-Obowiązuje `CLAUDE.md` z `../design_handoff_tapi`: prototyp jest referencją
-wizualną, nie kodem do kopiowania; nie dodajemy kolorów ani krojów spoza README;
-każdy nowy tekst powstaje od razu w trzech językach.
+## Sprawdź, czy działa
 
-**Nawigacja bez routera** — stan zakładek trzymamy tak jak prototyp (`phase`, `tab`),
-bo model fazowy splash → auth → app źle się składa z routerem plikowym.
-Expo Router dołożymy, gdy będą potrzebne linki głębokie.
+| Polecenie | Co robi |
+|---|---|
+| `npm run view` | składa widok do `assets/app.html` i pokazuje, ile co waży |
+| `npm run typecheck` | sprawdza typy |
+| `npm test` | testy logiki (`*.test.ts`) |
+| `npm run e2e` | klika po aplikacji jak palec (`tests/e2e/*.spec.mjs`); `npm run e2e -- mapa` tylko wybrane |
+| `npm run export` | sprawdza, czy paczki na iPhone'a i Androida się składają |
+
+Testy `e2e` potrzebują Playwrighta: `npm install --no-save playwright && npx playwright install chromium`.
+
+## Gdzie co jest
+
+`docs/PRODUKT.md` mówi, co budujemy. `docs/ARCHITEKTURA.md` opisuje foldery i dane. `docs/HISTORIA.md` pamięta, co było wcześniej. Zasady dla piszących kod są w `AGENTS.md`.
