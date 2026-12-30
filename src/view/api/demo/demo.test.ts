@@ -171,6 +171,20 @@ describe('the engine', () => {
   });
 });
 
+test('the owner’s reads answer in both sample venues', async () => {
+  const b = await bench();
+  await b.enter('Ania');
+  const args: Partial<Record<MethodName, object>> = {
+    'biz.results.get': { from: '2027-03-01', to: '2027-03-05' }, 'biz.bookings.list': { date: '2027-03-05' }, 'biz.bookings.days': { from: '2027-03-01', to: '2027-03-07' }, 'biz.redeem.preview': { code: 'ZZZZZZ' }, 'biz.events.list': { when: 'upcoming' },
+  };
+  for (const venueId of Object.values(FIRST_VENUES)) {
+    for (const method of Object.keys(METHODS) as MethodName[]) {
+      if (METHODS[method].kind !== 'read' || METHODS[method].auth !== 'biz') continue;
+      await assert.doesNotReject(b.api.call(method, { venueId, ...args[method] } as never), method);
+    }
+  }
+});
+
 describe('taps', () => {
   test('once per venue in twenty hours, the same tap sent again changes nothing', async () => {
     const b = await bench();

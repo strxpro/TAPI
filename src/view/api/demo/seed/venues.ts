@@ -57,7 +57,7 @@ const dish = (name: L10n, zl: number, allergens: Allergen[], more: Omit<SampleDi
 const veg: DietTag[] = ['vegetarian'];
 const vegan: DietTag[] = ['vegetarian', 'vegan'];
 const ONE = l('Jeden kupon na osobę.', 'One coupon per person.', 'Un coupon a persona.');
-const DRINKS = l('Do picia', 'To drink', 'Da bere');
+const DRINKS = l('Do picia', 'Thirsty?', 'Da bere');
 const LEMONADE = l('Lemoniada z cytryną i miętą', 'Lemon and mint lemonade', 'Limonata con menta');
 const ESPRESSO = l('Espresso', 'Espresso', 'Espresso');
 
