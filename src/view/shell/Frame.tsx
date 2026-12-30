@@ -1,12 +1,13 @@
 /** The living frame: layers of screens, the bottom bar, sheets, the flood between worlds. */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react';
 import type { Session } from '../api/contract';
+import { leftByChoice } from '../api';
 import { app, boot, notify, on } from '../feel/bridge';
 import { defineCopy, tOf, useLocale } from '../i18n/core';
 import { glossary } from '../i18n/glossary';
 import { Messages, say } from '../kit/say';
 import { onTheme, setLook, setWorld, groundNow } from '../theme';
-import { router, useNav, useSessionInShell, useStarting } from './app';
+import { gate, router, useNav, useSessionInShell, useStarting } from './app';
 import { useOpening } from './Boot';
 import { DemoBadge } from './DemoBadge';
 import { Flood, type FloodOrder } from './Flood';
@@ -54,6 +55,15 @@ export function Frame({ session, online, demo, queue = 0 }: FrameProps) {
   const claimed = useSyncExternalStore(subscribeNav, navVersion);
   const words = glossary[useLocale()];
   const frame = useRef<HTMLDivElement>(null);
+  const person = session ? (session.me?.id ?? null) : undefined;
+  const before = useRef<string | null>(null);
+  useEffect(() => {
+    if (person === undefined) return;
+    const ended = before.current !== null && person === null && !leftByChoice() && !demo;
+    before.current = person;
+    // Their screens have just gone; without a word it would look like a fault of the phone.
+    if (ended) say(tOf(links)('ended'), { action: tOf(links)('again'), undo: () => void gate.ask('account') });
+  }, [person, demo]);
 
   /* ─── the world on screen: the old one until the flood has covered it ─── */
   const [covered, setCovered] = useState(0);
@@ -159,9 +169,9 @@ export function Frame({ session, online, demo, queue = 0 }: FrameProps) {
 const unique = <T extends { key: string }>(all: readonly T[]): T[] => all.filter((item, i) => all.findIndex(({ key }) => key === item.key) === i);
 
 const links = defineCopy({
-  pl: { foreign: 'Ten link nie prowadzi do TAPI', refused: 'Tego miejsca nie możesz otworzyć na tym koncie' },
-  en: { foreign: 'This link does not lead to TAPI', refused: 'This account cannot open that place' },
-  it: { foreign: 'Questo link non porta a TAPI', refused: 'Con questo account non puoi aprire quel posto' },
+  pl: { foreign: 'Ten link nie prowadzi do TAPI', refused: 'Tego miejsca nie możesz otworzyć na tym koncie', ended: 'Sesja się skończyła', again: 'Zaloguj' },
+  en: { foreign: 'This link does not lead to TAPI', refused: 'This account cannot open that place', ended: 'You have been signed out', again: 'Sign in' },
+  it: { foreign: 'Questo link non porta a TAPI', refused: 'Con questo account non puoi aprire quel posto', ended: 'La sessione è scaduta', again: 'Accedi' },
 });
 /** For `startShell({ onLinkFailed })`. Somebody who closed the sign-in sheet knows why nothing opened. */
 export function linkFailed(why: 'foreign' | 'refused' | 'dismissed'): void {

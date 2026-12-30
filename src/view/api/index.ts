@@ -164,8 +164,17 @@ export const onSessionNeeded = (listener: (need: SessionNeed) => void): (() => v
 
 export { reasonFor };
 
+let leaving = false;
+/** Did the person sign out here, by themselves? Asked once per goodbye; otherwise the server has ended the session. */
+export function leftByChoice(): boolean {
+  const chosen = leaving;
+  leaving = false;
+  return chosen;
+}
+
 /** Signs out, also without a connection. The next person on this phone gets no notifications of the last one. */
 export async function signOut(): Promise<void> {
+  leaving = true;
   if (native && data.engine.mode === 'live') {
     const forget = async () => {
       const push = await notify.token();
