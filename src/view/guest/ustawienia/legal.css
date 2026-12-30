@@ -1,0 +1,12 @@
+/* Long reading: the kit has sentences, not documents. */
+.law, .law-short { --of: var(--f); --oi: var(--i); border-radius: var(--r-big); padding: 26px 22px; display: flex; flex-direction: column; -webkit-user-select: text; user-select: text; overflow-wrap: anywhere; }
+.law-short { gap: 14px; font-size: var(--t-body); font-weight: 680; line-height: 1.25; }
+.law { gap: 34px; font-size: var(--t-small); font-weight: 480; font-stretch: 96%; line-height: 1.4; }
+.law section { display: flex; flex-direction: column; gap: 14px; scroll-margin-top: calc(var(--safe-top, 0px) + 12px); }
+.law h2, .law-short h2 { font-size: var(--t-row); font-weight: 820; font-stretch: 74%; line-height: 1.05; }
+.law ul { padding: 0 0 0 1.1em; display: flex; flex-direction: column; gap: 8px; }
+.law dl { border-radius: 22px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.law dt { font-weight: 780; font-stretch: 80%; font-size: 1rem; }
+.law dd { margin: 0; }
+.law a, .law-short a { display: inline-block; padding: 6px 0; margin: -6px 0; text-decoration: underline; text-underline-offset: 3px; }
+.law mark, .law-short mark { background: var(--i); color: var(--f); padding: 1px 6px; border-radius: 6px; font-weight: 700; }

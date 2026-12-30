@@ -1,0 +1,2 @@
+[data-turning]::view-transition-old(root), [data-turning]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+[data-turning]::view-transition-new(root) { z-index: 1; }
