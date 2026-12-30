@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { feel, Word } from '../../kit';
 import { useT } from '../../i18n/core';
 import { onDraw, Spring, SPRINGS, wake } from '../../motion';
+import { pairOf } from '../../theme';
 import { copy } from './copy';
 import './stuknij.css';
 
@@ -72,7 +73,7 @@ export function Scene({ near, hit = 0, onTouch, children, stand = 0.25, peek = 0
     <div ref={box} className="tap-scene" style={{ '--stand': `${stand * 100}%`, '--peek': `calc(${peek} * 100cqh)` } as CSSProperties}>
       <div ref={plate} className="tap-stand" aria-hidden="true"><Word align="middle" valign="middle">tapi</Word></div>
       <div ref={between} className="tap-between">{children}</div>
-      <div ref={phone} className="tap-phone" aria-hidden="true"><i /><Word align="middle" valign="middle">{t('you')}</Word></div>
+      <div ref={phone} className="tap-phone" aria-hidden="true" style={{ background: pairOf('active', 'light')[1] }}><i /><Word align="middle" valign="middle">{t('you')}</Word></div>
     </div>
   );
 }

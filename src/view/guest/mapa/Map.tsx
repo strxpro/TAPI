@@ -142,7 +142,7 @@ export default function Map({ params, entryKey, active }: ScreenProps<'guest.map
             <div className="map-list">
               <List scroll title={t('places')} aside={rows.length}>
                 {rows.map((pin) => (
-                  <Item key={pin.id} morph={`venue-${pin.id}`} start={<i className="map-dot" data-tone={pin.visited ? 'action' : toneFor(pin.id)} style={{ background: 'var(--f)' }} />}
+                  <Item key={pin.id} morph={`venue-${pin.id}`} start={<i className="map-dot" style={{ background: pairOf(pin.visited ? 'action' : toneFor(pin.id), 'light')[0] }} />}
                     sub={[f.pick(VENUE_KINDS[pin.kind]), pin.open ? t('open') : t('closed'), pin.visited ? t('visited') : '', pin.sponsored ? t('ad') : ''].filter(Boolean).join(' · ')}
                     onPress={(press) => router.push('guest.venue', { venueId: pin.id }, press)}>{pin.name}</Item>
                 ))}
