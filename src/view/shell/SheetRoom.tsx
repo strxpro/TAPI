@@ -18,6 +18,9 @@ const dismiss = (key: string) => {
   else sheets.close(key);
 };
 
+/** The second tap of an eager double tap falls on the scrim of the sheet the first one has just opened: not a wish to close it. */
+const EAGER_MS = 350;
+
 /** Speaks when the content of the sheet is really there, not its placeholder. */
 function Arrived({ tell }: { tell: () => void }) {
   useEffect(tell, [tell]);
@@ -26,6 +29,7 @@ function Arrived({ tell }: { tell: () => void }) {
 
 export const SheetRoom = memo(function SheetRoom({ entry, active }: { entry: SheetEntry; active: boolean }) {
   const box = useRef<HTMLElement | null>(null);
+  const opened = useRef(0);
   const words = glossary[useLocale()];
   const name = entry.sheet as SheetName;
   const Screen = sheetOf(name) as ComponentType<Record<string, unknown>> | null;
@@ -33,6 +37,7 @@ export const SheetRoom = memo(function SheetRoom({ entry, active }: { entry: She
   /** Back to where the focus was. Before `Arrived` below, which runs in the same turn when the sheet is already loaded. */
   useLayoutEffect(() => {
     const before = document.activeElement;
+    opened.current = performance.now();
     box.current?.focus({ preventScroll: true });
     return () => {
       if (before instanceof HTMLElement && before.isConnected) before.focus({ preventScroll: true });
@@ -49,7 +54,7 @@ export const SheetRoom = memo(function SheetRoom({ entry, active }: { entry: She
   const side = SHEETS_FROM_TOP.has(name) ? 'top' : 'bottom';
   return (
     <div className="sheet-room" data-side={side}>
-      <div className="scrim" onClick={() => dismiss(entry.key)} aria-hidden="true" />
+      <div className="scrim" onClick={() => performance.now() - opened.current > EAGER_MS && dismiss(entry.key)} aria-hidden="true" />
       <div className="sheet-lift">
         <section
           ref={(element) => {

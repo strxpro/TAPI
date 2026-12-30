@@ -212,7 +212,7 @@ export const termsEn = (o: Filled): Content => ({
       id: 'koniec',
       title: 'Ending the contract',
       body: [
-        'You can delete your account at any time and without giving a reason, in the “Me” tab. That ends the contract.',
+        'You can delete your account at any time and without giving a reason, in the “Profile” tab. That ends the contract.',
         `The account is gone at once. One exception: if you are the only person running a venue on TAPI, we close the venue’s matters first, in ${LIMITS.deletionDays} days at the most.`,
         `As a consumer you can also withdraw from the contract within 14 days of opening the account. Just delete the account or write to ${o.email}. The result is the same and it costs nothing.`,
         'We can end the contract for a serious reason, for example if we close TAPI or if someone keeps seriously breaking these terms after a warning. We tell you at least 30 days ahead. We block without notice only when somebody needs protection or the law requires it.',

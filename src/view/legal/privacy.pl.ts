@@ -203,7 +203,7 @@ export const privacyPl = (o: Filled): Content => ({
       id: 'dopasowanie',
       title: 'Dopasowanie i reklamy',
       body: [
-        'Zaznaczone przez Ciebie zainteresowania ustawiają kolejność lokali i pomagają ułożyć plan dnia. Zmienisz je albo wyczyścisz w zakładce „Ja”.',
+        'Zaznaczone przez Ciebie zainteresowania ustawiają kolejność lokali i pomagają ułożyć plan dnia. Zmienisz je albo wyczyścisz w zakładce „Profil”.',
         'Tylko za Twoją zgodą dobieramy oferty na telefon: po języku, zainteresowaniach, odwiedzonych lokalach i tym, jak dawno było ostatnie stuknięcie. Bez zgody nie liczymy Cię nawet do grupy odbiorców. Sami decydujemy o wysyłce, lokale nie dostają listy osób.',
         `Oferty wysyłamy najwyżej ${LIMITS.broadcastsPerWeek} razy w tygodniu i nigdy między ${LIMITS.quietFrom} a ${LIMITS.quietTo}.`,
         'Żaden automat nie podejmuje u nas decyzji, które miałyby dla Ciebie skutki prawne. O blokadzie konta zawsze decyduje człowiek.',
@@ -214,9 +214,9 @@ export const privacyPl = (o: Filled): Content => ({
       title: 'Twoje prawa',
       body: [
         [
-          'Zobaczyć i pobrać swoje dane: w zakładce „Ja”, od razu jako plik.',
+          'Zobaczyć i pobrać swoje dane: w zakładce „Profil”, od razu jako plik.',
           'Poprawić je: w profilu.',
-          'Usunąć: razem z kontem w zakładce „Ja” albo pojedynczo, na przykład opinię.',
+          'Usunąć: razem z kontem w zakładce „Profil” albo pojedynczo, na przykład opinię.',
           'Cofnąć zgodę: w każdej chwili. Nie zmienia to niczego wstecz i nic przez to nie tracisz.',
           'Sprzeciwić się używaniu danych opartemu na uzasadnionym interesie, a wobec ofert zawsze i bez powodu.',
           'Zażądać, żebyśmy na jakiś czas przestali używać danych poza ich przechowywaniem.',

@@ -212,7 +212,7 @@ export const termsPl = (o: Filled): Content => ({
       id: 'koniec',
       title: 'Koniec umowy',
       body: [
-        'Konto usuniesz w każdej chwili, bez podawania powodu, w zakładce „Ja”. To kończy umowę.',
+        'Konto usuniesz w każdej chwili, bez podawania powodu, w zakładce „Profil”. To kończy umowę.',
         `Konto znika od razu. Wyjątek: gdy jesteś jedyną osobą prowadzącą lokal w TAPI, najpierw zamykamy sprawy lokalu, najdłużej ${LIMITS.deletionDays} dni.`,
         `Jako konsument możesz też odstąpić od umowy w ciągu 14 dni od założenia konta. Wystarczy usunąć konto albo napisać na ${o.email}. Skutek jest ten sam i nic nie płacisz.`,
         'My możemy zakończyć umowę z ważnego powodu, na przykład gdy zamykamy TAPI albo gdy ktoś mimo ostrzeżenia dalej poważnie łamie regulamin. Uprzedzamy co najmniej 30 dni wcześniej. Bez uprzedzenia blokujemy tylko wtedy, gdy trzeba kogoś ochronić albo wymaga tego prawo.',

@@ -27,7 +27,7 @@ const pl = {
       { q: 'Nie przychodzi e-mail z kodem', a: 'Sprawdź spam i poczekaj minutę. Potem poproś o nowy kod: działa tylko ostatni.' },
       { q: 'Czy muszę włączać lokalizację?', a: 'Nie. Bez niej nie pokażemy odległości, reszta działa. Położenia nie zapisujemy.' },
       { q: 'Skąd wiecie, kto był w lokalu?', a: 'Tylko ze stuknięć. Lokal widzi liczby, nie Twoje nazwisko. Imię widzi dopiero przy rezerwacji albo kuponie.' },
-      { q: 'Jak usunąć konto?', a: 'W aplikacji w zakładce Ja albo na stronie „Usuń konto”.' },
+      { q: 'Jak usunąć konto?', a: 'W aplikacji w zakładce Profil albo na stronie „Usuń konto”.' },
     ],
     more: 'Nie ma tu Twojego pytania?',
     contact: 'Napisz do nas',

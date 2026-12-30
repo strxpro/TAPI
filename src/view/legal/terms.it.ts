@@ -212,7 +212,7 @@ export const termsIt = (o: Filled): Content => ({
       id: 'koniec',
       title: 'Fine del contratto',
       body: [
-        'Puoi eliminare l’account quando vuoi e senza motivo, nella scheda “Io”. Così il contratto finisce.',
+        'Puoi eliminare l’account quando vuoi e senza motivo, nella scheda “Profilo”. Così il contratto finisce.',
         `L’account sparisce subito. Un’eccezione: se sei l’unica persona che gestisce un locale su TAPI, prima chiudiamo le pratiche del locale, in ${LIMITS.deletionDays} giorni al massimo.`,
         `Come consumatore puoi anche recedere dal contratto entro 14 giorni dalla creazione dell’account. Basta eliminare l’account o scrivere a ${o.email}. L’effetto è lo stesso e non paghi nulla.`,
         'Noi possiamo chiudere il contratto per un motivo serio, per esempio se chiudiamo TAPI o se qualcuno continua a violare gravemente le condizioni dopo un avviso. Lo comunichiamo almeno 30 giorni prima. Blocchiamo senza preavviso solo quando bisogna proteggere qualcuno o lo impone la legge.',

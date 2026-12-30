@@ -198,7 +198,7 @@ export const privacyEn = (o: Filled): Content => ({
       id: 'dopasowanie',
       title: 'Personalisation and advertising',
       body: [
-        'The interests you pick set the order of venues and help to put together a day plan. You can change or clear them in the “Me” tab.',
+        'The interests you pick set the order of venues and help to put together a day plan. You can change or clear them in the “Profile” tab.',
         'Only with your consent do we choose offers for your phone: by language, interests, venues you have visited and how long ago your last tap was. Without it we do not even count you in the audience. We decide what is sent; venues never get a list of people.',
         `We send offers at most ${LIMITS.broadcastsPerWeek} times a week and never between ${LIMITS.quietFrom} and ${LIMITS.quietTo}.`,
         'No software here takes decisions that would have legal effects for you. Blocking an account is always decided by a human.',
@@ -209,9 +209,9 @@ export const privacyEn = (o: Filled): Content => ({
       title: 'Your rights',
       body: [
         [
-          'See and download your data: in the “Me” tab, at once, as a file.',
+          'See and download your data: in the “Profile” tab, at once, as a file.',
           'Correct them: in your profile.',
-          'Delete them: with your account in the “Me” tab, or one by one, for example a review.',
+          'Delete them: with your account in the “Profile” tab, or one by one, for example a review.',
           'Take back consent: at any time. It changes nothing about the past, and you lose nothing by it.',
           'Object to the use of data based on legitimate interest, and to offers always and without a reason.',
           'Ask us to stop using your data for a while, apart from storing them.',

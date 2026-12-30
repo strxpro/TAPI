@@ -198,7 +198,7 @@ export const privacyIt = (o: Filled): Content => ({
       id: 'dopasowanie',
       title: 'Personalizzazione e pubblicità',
       body: [
-        'Gli interessi che scegli stabiliscono l’ordine dei locali e aiutano a comporre il programma della giornata. Puoi cambiarli o cancellarli nella scheda “Io”.',
+        'Gli interessi che scegli stabiliscono l’ordine dei locali e aiutano a comporre il programma della giornata. Puoi cambiarli o cancellarli nella scheda “Profilo”.',
         'Solo con il tuo consenso scegliamo le offerte per il telefono: in base a lingua, interessi, locali visitati e tempo passato dall’ultimo tocco. Senza consenso non ti contiamo nemmeno tra i destinatari. Decidiamo noi che cosa inviare; i locali non ricevono mai un elenco di persone.',
         `Inviamo offerte al massimo ${LIMITS.broadcastsPerWeek} volte a settimana e mai tra le ${LIMITS.quietFrom} e le ${LIMITS.quietTo}.`,
         'Nessun programma automatico prende qui decisioni con effetti giuridici per te. Il blocco di un account lo decide sempre una persona.',
@@ -209,9 +209,9 @@ export const privacyIt = (o: Filled): Content => ({
       title: 'I tuoi diritti',
       body: [
         [
-          'Vedere e scaricare i tuoi dati: nella scheda “Io”, subito, in un file.',
+          'Vedere e scaricare i tuoi dati: nella scheda “Profilo”, subito, in un file.',
           'Correggerli: nel profilo.',
-          'Cancellarli: insieme all’account nella scheda “Io”, oppure uno per volta, per esempio una recensione.',
+          'Cancellarli: insieme all’account nella scheda “Profilo”, oppure uno per volta, per esempio una recensione.',
           'Revocare il consenso: in ogni momento. Non cambia nulla per il passato e non perdi niente.',
           'Opporti all’uso dei dati basato sul legittimo interesse, e alle offerte sempre e senza motivo.',
           'Chiederci di non usare i tuoi dati per un periodo, a parte conservarli.',
