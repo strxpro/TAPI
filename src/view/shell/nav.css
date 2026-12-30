@@ -76,6 +76,7 @@ html[data-glass] .nav-bar { --glass: color-mix(in srgb, var(--surf) 86%, transpa
   transition: transform 520ms var(--ease-spring);
 }
 .nav-tab[data-lit] .nav-word { font-weight: 650; transform: translateY(-0.5px); }
+@media (max-width: 359px) { .nav-word { letter-spacing: -0.035em; } }
 .nav-count {
   position: absolute;
   top: -7px;

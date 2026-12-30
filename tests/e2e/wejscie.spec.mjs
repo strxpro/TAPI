@@ -47,12 +47,13 @@ test('G-WEJSCIE-03 G-WEJSCIE-07 G-WEJSCIE-09 od „Zapisz” przez kod i zgody z
   await h.tap(boxes.nth(1));
   await h.tap(button(h, 'Wchodzę'));
   await expect(dialog(h)).toHaveCount(0, { timeout: 8000 });
-  await expect(button(h, 'Zapisane')).toHaveAttribute('aria-pressed', 'true');
+  const saved = button(h, /^Usuń z zapisanych/).last();
+  await expect(saved).toHaveAttribute('aria-pressed', 'true');
   // The account is real: a cold start still knows it, and saving asks for nothing.
   await h.restart('recovered');
-  await expect(button(h, 'Zapisane')).toBeVisible({ timeout: 8000 });
-  await h.tap(button(h, 'Zapisane'));
-  await expect(button(h, 'Zapisz')).toBeVisible();
+  await expect(saved).toBeVisible({ timeout: 8000 });
+  await h.tap(saved);
+  await expect(button(h, /^Zapisz/).last()).toBeVisible();
   await expect(dialog(h)).toHaveCount(0);
 });
 
@@ -109,7 +110,7 @@ test('G-WEJSCIE rezygnacja nic nie zapisuje', city, async (h) => {
 
 test('G-WEJSCIE-03 niski telefon: przycisk wejścia widać w całości, a arkusz przewija się pod nim', { ...city, width: 360, height: 640 }, async (h) => {
   await expect(button(h, /^Gałgan/)).toBeVisible();
-  await h.tap(h.page.getByRole('navigation').getByRole('button', { name: /^Ja/ }));
+  await h.tap(h.page.getByRole('navigation').getByRole('button', { name: /^Profil/ }));
   await h.wait(900);
   await h.tap(button(h, 'Zaloguj').first());
   await expect(email(h)).toBeVisible();

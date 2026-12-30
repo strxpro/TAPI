@@ -1,13 +1,18 @@
 /* Long reading: the kit has sentences, not documents. */
-.ls { display: flex; flex-direction: column; gap: var(--gap); }
-.ls-short, .ls-text { --of: var(--f); --oi: var(--i); border-radius: 38px; padding: 24px 20px; display: flex; flex-direction: column; -webkit-user-select: text; user-select: text; overflow-wrap: anywhere; }
-.ls-short { gap: 14px; font-size: var(--t-body); font-weight: 680; line-height: 1.25; }
-.ls-text { gap: 34px; font-size: var(--t-small); font-weight: 480; font-stretch: 96%; line-height: 1.4; }
-.ls-text section { display: flex; flex-direction: column; gap: 14px; scroll-margin-top: 76px; }
-.ls h3 { font-size: var(--t-row); font-weight: 820; font-stretch: 74%; line-height: 1.05; }
+.ls { display: flex; flex-direction: column; gap: 12px; }
+.ls > .k-sheethead { padding-bottom: 2px; }
+.ls-note { font-size: var(--t-small); color: var(--sub); }
+.ls-short, .ls-text { border-radius: var(--r-card); padding: 18px 16px; display: flex; flex-direction: column; -webkit-user-select: text; user-select: text; overflow-wrap: anywhere; }
+.ls-short { gap: 10px; background: var(--soft); font-size: var(--t-body); font-weight: 500; line-height: 1.45; }
+.ls-short h3 { color: var(--acct); }
+.ls-text { gap: 28px; background: var(--surf); border: 1px solid var(--hair); font-size: var(--t-body); font-weight: 450; line-height: 1.55; }
+.ls-text section { display: flex; flex-direction: column; gap: 12px; scroll-margin-top: 30px; }
+.ls h3 { font: 500 1.25rem/1.2 var(--font-head); letter-spacing: -0.02em; }
 .ls ul { padding: 0 0 0 1.1em; display: flex; flex-direction: column; gap: 8px; }
-.ls dl { border-radius: 20px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
-.ls dt { font-weight: 780; font-stretch: 80%; font-size: 1rem; }
-.ls dd { margin: 0; }
-.ls a { display: inline-block; padding: 6px 0; margin: -6px 0; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
-.ls mark { background: var(--i); color: var(--f); padding: 1px 6px; border-radius: 6px; font-weight: 700; }
+.ls dl { border-radius: var(--r-small); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; background: var(--paper); font-size: var(--t-small); }
+.ls dt { font-weight: 600; }
+.ls dd { margin: 0; color: var(--sub); }
+.ls a { display: inline-block; padding: 6px 0; margin: -6px 0; color: var(--acct); text-decoration: underline; text-underline-offset: 3px; }
+.ls mark { background: var(--soft); color: var(--acct); padding: 1px 6px; border-radius: 6px; font-weight: 600; }
+.ls-ways { display: flex; gap: var(--gap); }
+.ls-ways > * { flex: 1; width: auto; }

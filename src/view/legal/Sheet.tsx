@@ -8,7 +8,7 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { copyText, shareFile } from '../feel/bridge';
 import { useLocale, useT } from '../i18n/core';
-import { Block, feel, Line, say, Text, Word } from '../kit';
+import { Button, feel, say, SheetHead } from '../kit';
 import type { SheetProps } from '../shell/sheets';
 import { copy } from './copy';
 import { validFrom, getLegalDoc, isApproved, isTable, legalParts, legalPlainText, missingFields, type Block as LegalBlock } from './index';
@@ -23,7 +23,7 @@ function Paragraph({ block }: { block: LegalBlock }) {
   if (typeof block === 'string') return <p>{parts(block)}</p>;
   if (!isTable(block)) return <ul>{block.map((item) => <li key={item}>{parts(item)}</li>)}</ul>;
   return block.rows.map((row, i) => (
-    <dl key={i} data-tone="tint">
+    <dl key={i}>
       {row.map((cell, j) => <div key={j}><dt>{block.head[j]}</dt><dd>{parts(cell)}</dd></div>)}
     </dl>
   ));
@@ -50,17 +50,14 @@ export default function LegalSheet({ params }: SheetProps<'legal'>) {
     });
   return (
     <div ref={box} className="ls">
-      <Word heading={2} height={104} label={doc.title} style={{ margin: '14px 76px 0 14px' }}>{t(params.doc)}</Word>
-      <div style={{ padding: '0 16px 8px' }}>
-        <Text kind="small">{validFrom(params.doc, locale)}</Text>
-        {(!isApproved(params.doc) || missingFields().some(({ optional }) => !optional)) && <Text kind="small">{t('draft')}</Text>}
-        {doc.locale !== locale && <Text kind="small">{t('polishOnly')}</Text>}
-      </div>
-      <div className="ls-short" data-tone="lemon" lang={doc.locale}>
+      <SheetHead title={t(params.doc)} sub={validFrom(params.doc, locale)} />
+      {(!isApproved(params.doc) || missingFields().some(({ optional }) => !optional)) && <p className="ls-note">{t('draft')}</p>}
+      {doc.locale !== locale && <p className="ls-note">{t('polishOnly')}</p>}
+      <div className="ls-short" lang={doc.locale}>
         <h3 lang={locale}>{t('inShort')}</h3>
         {doc.short.map((line) => <p key={line}>{parts(line)}</p>)}
       </div>
-      <div className="ls-text" data-tone="block" lang={doc.locale}>
+      <div className="ls-text" lang={doc.locale}>
         {doc.sections.map((section, i) => (
           <section key={section.id} id={`ls-${section.id}`}>
             <h3>{i + 1}. {section.title}</h3>
@@ -68,10 +65,10 @@ export default function LegalSheet({ params }: SheetProps<'legal'>) {
           </section>
         ))}
       </div>
-      <Line height={76}>
-        <Block pad="16px 18px" onPress={() => void keep()}><Word align="middle" valign="middle">{t('copy')}</Word></Block>
-        <Block pad="16px 18px" tone="active" onPress={() => void send()}><Word align="middle" valign="middle">{t('send')}</Word></Block>
-      </Line>
+      <div className="ls-ways">
+        <Button look="quiet" onPress={() => void keep()}>{t('copy')}</Button>
+        <Button onPress={() => void send()}>{t('send')}</Button>
+      </div>
     </div>
   );
 }

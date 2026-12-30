@@ -59,6 +59,9 @@ export function Frame({ session, online, demo, queue = 0, welcome = false }: Fra
   const starting = useStarting();
   const claimed = useSyncExternalStore(subscribeNav, navVersion);
   const words = glossary[useLocale()];
+  const opening = useOpening();
+  const [door, setDoor] = useState(welcome);
+  const closeDoor = useCallback(() => setDoor(false), []);
   const frame = useRef<HTMLDivElement>(null);
   const person = session ? (session.me?.id ?? null) : undefined;
   const before = useRef<string | null>(null);
@@ -124,12 +127,11 @@ export function Frame({ session, online, demo, queue = 0, welcome = false }: Fra
       stop();
       cancelAnimationFrame(last);
     };
-  }, [transition, top, world]);
+  }, [transition, top, world, opening, door]);
   const unread = session?.unread ?? 0;
   useEffect(() => notify.badge(unread), [unread]);
 
   /* ─── the opening ─── */
-  const opening = useOpening();
   const opened = useRef(opening);
   useEffect(() => {
     if (opening) return;
@@ -144,8 +146,6 @@ export function Frame({ session, online, demo, queue = 0, welcome = false }: Fra
 
   const sheets = transition?.motion.kind === 'sheet' || transition?.direction === 'forward' ? unique([...transition.before.sheets, ...nav.sheets, ...transition.after.sheets]) : nav.sheets;
   const stands = navStands(nav, starting);
-  const [door, setDoor] = useState(welcome);
-  const closeDoor = useCallback(() => setDoor(false), []);
   const badges = useMemo(() => ({ 'guest.me': unread, 'admin.queue': queue }) satisfies Partial<Record<Tab, number>>, [unread, queue]);
   return (
     <div ref={frame} className="frame" data-frame={world} data-demo={demo || undefined} data-offline={(!online && !demo) || undefined} data-opening={opening || undefined}>

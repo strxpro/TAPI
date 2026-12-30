@@ -1,26 +1,34 @@
 /* The content of the sign-in sheet; the sheet itself belongs to the shell. */
 .w { display: flex; flex-direction: column; gap: var(--gap); }
-/* Room for the × of the sheet. */
-.w-head { padding: 18px 82px 6px 18px; display: flex; flex-direction: column; }
-.w-line { padding: 0 18px 10px; }
-.w-line button { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
-.w-code { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
-.w-code > b { flex: none; }
-.w-check { display: flex; align-items: center; gap: 14px; margin: auto 0; }
-.w-check > i { position: relative; flex: none; width: 30px; height: 30px; border-radius: 15px; box-shadow: inset 0 0 0 4px var(--i); }
-.w-check > i::after { content: ''; position: absolute; left: 10px; top: 4px; width: 10px; height: 17px; border: solid var(--f); border-width: 0 4px 4px 0; border-radius: 2px; transform: rotate(42deg) scale(0); transition: transform var(--press) ease-out; }
-[aria-checked=true] .w-check > i { background: var(--i); }
-[aria-checked=true] .w-check > i::after { transform: rotate(42deg) scale(1); }
-.w-doc { padding: 0 18px 18px; -webkit-user-select: text; user-select: text; }
+.w > .k-sheethead { padding-bottom: 8px; }
+.w .k-sheethead .k-textbutton { display: inline-flex; margin: -12px 0; }
+/* The ring that was cut in two and a dot in it: the gate of the original design. */
+.w-door { align-items: stretch; }
+.w-door > .k-sheethead { justify-content: center; text-align: center; padding-bottom: 12px; }
+.w-mark { position: relative; align-self: center; width: 54px; height: 54px; border-radius: 50%; border: 2px solid var(--acct); animation: w-in 500ms var(--ease-spring) both; }
+.w-mark::before { content: ''; position: absolute; left: 50%; top: 50%; width: 15px; height: 15px; margin: -7.5px; border-radius: 50%; background: var(--acct); animation: w-pulse 3s ease-in-out infinite; }
+@keyframes w-in { from { opacity: 0; transform: scale(0.8); } }
+@keyframes w-pulse { 0%, 100% { opacity: 0.45; transform: scale(1); } 50% { opacity: 1; transform: scale(1.12); } }
+.w-shown { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 56px; padding: 8px 16px; border-radius: 14px; background: var(--soft); font-size: var(--t-small); transition: transform 350ms var(--ease); }
+.w-shown:active { transform: scale(0.97); transition-duration: var(--press); }
+.w-shown > b { flex: none; font-weight: 600; color: var(--acct); }
+.w-checks { border-radius: 16px; background: var(--surf); border: 1px solid var(--hair); }
+.w-check { display: flex; align-items: center; gap: 12px; flex: 1; width: 100%; min-width: 0; min-height: 56px; padding: 10px 14px; font-size: var(--t-small); line-height: 1.4; }
+.w-check > i { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; border: 1.5px solid color-mix(in srgb, var(--ink) 45%, transparent); color: var(--onacc); transition: background 160ms ease; }
+.w-check[aria-checked=true] > i { background: var(--acc); border-color: var(--acc); }
+.w-check > i > svg { animation: w-in 260ms var(--ease-spring); }
+.w-pair { display: flex; align-items: center; border-top: 1px solid var(--hair); }
+.w-pair > .k-textbutton { flex: none; padding: 0 14px; }
+.w-wrong { font-size: var(--t-small); font-weight: 600; }
+.w-doc { -webkit-user-select: text; user-select: text; overflow-wrap: anywhere; }
 .w-doc h3 { margin: 26px 0 8px; }
 .w-doc p, .w-doc ul, .w-doc dl { margin: 0 0 12px; }
 .w-doc ul { padding-left: 20px; }
 .w-doc li { margin-bottom: 6px; }
-.w-doc dl { border-radius: 24px; background: var(--f); color: var(--i); padding: 14px 16px; }
-.w-doc dt { font-weight: 750; }
-.w-doc dd { margin: 0 0 8px; }
-.w-doc a { color: inherit; }
+.w-doc dl { border-radius: 16px; background: var(--surf); border: 1px solid var(--hair); padding: 14px 16px; font-size: var(--t-small); }
+.w-doc dt { font-weight: 600; }
+.w-doc dd { margin: 0 0 8px; color: var(--sub); }
+.w-doc a { color: var(--acct); }
 /* The way in is always whole on a low phone; the sheet scrolls under it. */
-.w-go { position: sticky; bottom: 0; z-index: 1; display: flex; flex-direction: column; border-radius: 40px; background: var(--ground); }
-.w-back { position: sticky; bottom: 0; z-index: 1; }
-@media (prefers-reduced-motion: reduce) { .w-check > i::after { transition: none; } }
+.w-go, .w-back { position: sticky; bottom: 0; z-index: 1; padding: 6px 0; background: var(--paper); }
+@media (prefers-reduced-motion: reduce) { .w-mark, .w-mark::before, .w-check > i > svg { animation: none; } }

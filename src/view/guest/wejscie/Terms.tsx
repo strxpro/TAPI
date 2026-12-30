@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useProblem, useQuery } from '../../api';
-import { Problem, Text, Wait, Word } from '../../kit';
+import { Problem, SheetHead, Wait } from '../../kit';
 import { useT } from '../../i18n/core';
 import type { SheetProps } from '../../shell/sheets';
 import { Consents } from './Consents';
@@ -20,8 +20,8 @@ export default function Terms({ close }: SheetProps<'terms'>) {
     done.current = true;
     close(true);
   }, [accepted, close]);
-  if (session.status === 'error') return <div className="w" style={{ paddingTop: 72 }}><Problem height={300} onAgain={session.refetch}>{problem?.body}</Problem></div>;
-  if (!session.data || !me || accepted) return <div className="w" style={{ paddingTop: 72 }}><Wait blocks={[1, 1, 1]} height={260} /></div>;
+  if (session.status === 'error') return <div className="w"><Problem height={300} onAgain={session.refetch}>{problem?.body}</Problem></div>;
+  if (!session.data || !me || accepted) return <div className="w"><Wait blocks={[1, 1, 1]} height={260} /></div>;
   return (
     <Consents
       session={session.data}
@@ -32,10 +32,7 @@ export default function Terms({ close }: SheetProps<'terms'>) {
       }}
       {...(me.name && {
         intro: (
-          <>
-            <div className="w-head"><Word heading={2} height={104} valign="middle">{t('newTerms')}</Word></div>
-            <Text kind="small" className="w-line">{t('newTermsText')}</Text>
-          </>
+          <SheetHead title={t('newTerms')} sub={t('newTermsText')} />
         ),
       })}
     />

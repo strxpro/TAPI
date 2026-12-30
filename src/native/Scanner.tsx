@@ -7,8 +7,9 @@ import type { ScanRequest, ScanResult } from '../bridge/protocol';
 import { playPattern } from './feel';
 import { copy } from './phone';
 
-const INK = '#F4F5F7';
-const NIGHT = '#0C0D0F';
+const INK = '#F4F2ED';
+const NIGHT = '#14161A';
+const MINT = '#57C39F';
 const FADE = 180;
 /** How long the frame stays closed on a read code before the scanner leaves. */
 const HOLD = 160;
@@ -111,7 +112,7 @@ export function Scanner({ request, onResult, onGone }: Props) {
   };
 
   const frame = Math.min(width - 96, height * 0.4, 300);
-  const accent = request.accent ?? INK;
+  const accent = request.accent ?? MINT;
   const blocked = permission !== null && !permission.granted && status !== 'undetermined';
   const askAgain = blocked && permission.canAskAgain;
   const manual = request.manual ?? true;
@@ -204,7 +205,7 @@ const styles = StyleSheet.create({
   corner: { position: 'absolute', width: 52, height: 52 },
   top: { flexDirection: 'row', alignItems: 'flex-start', gap: 16, paddingHorizontal: 20, paddingBottom: 24, backgroundColor: 'rgba(20,22,26,0.55)' },
   titles: { flex: 1, gap: 4 },
-  title: { color: INK, fontSize: 26, lineHeight: 31, fontWeight: '800', letterSpacing: -0.4 },
+  title: { color: INK, fontSize: 26, lineHeight: 31, fontWeight: '600', letterSpacing: -0.6 },
   hint: { color: INK, opacity: 0.8, fontSize: 16, lineHeight: 22 },
   wrong: { opacity: 1, fontWeight: '700' },
   close: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(244,242,237,0.16)', alignItems: 'center', justifyContent: 'center' },
@@ -212,15 +213,15 @@ const styles = StyleSheet.create({
   bottom: { flexDirection: 'row', gap: 12, paddingHorizontal: 20, paddingTop: 20, backgroundColor: 'rgba(20,22,26,0.55)' },
   // The label of the settings does not fit in half a phone.
   stacked: { flexDirection: 'column' },
-  pill: { flexGrow: 1, minHeight: 56, borderRadius: 28, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(244,242,237,0.16)' },
+  pill: { flexGrow: 1, minHeight: 56, borderRadius: 16, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(244,242,237,0.16)' },
   filled: { backgroundColor: INK },
-  label: { color: INK, fontSize: 17, fontWeight: '700' },
+  label: { color: INK, fontSize: 16, fontWeight: '600' },
   filledLabel: { color: NIGHT },
   pressed: { transform: [{ scale: 0.96 }] },
 });
 
 const R = 26;
-const W = 5;
+const W = 4;
 const CORNERS = [
   { top: 0, left: 0, borderTopWidth: W, borderLeftWidth: W, borderTopLeftRadius: R },
   { top: 0, right: 0, borderTopWidth: W, borderRightWidth: W, borderTopRightRadius: R },

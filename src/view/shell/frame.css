@@ -41,11 +41,11 @@
 @keyframes strip { from { opacity: 0; } }
 
 /* In the demo every tab starts a little lower, and the mark stands in that strip, over nothing. 44 px to touch. */
-.frame[data-demo] { --mark-row: 0.875rem; --phone-top: var(--safe-top, 0px); }
+.frame[data-demo] { --mark-row: 1.25rem; --phone-top: var(--safe-top, 0px); }
 .frame[data-demo] .layer:not(.deep) { --safe-top: calc(var(--phone-top) + var(--mark-row)); }
 .frame[data-demo][data-offline] .layer:not(.deep) { --safe-top: calc(var(--phone-top) + var(--mark-row) + var(--strip-row, 0px)); }
-.demo-mark { position: absolute; z-index: 4; top: calc(var(--safe-top, 0px) - 10px); left: 50%; min-width: 76px; height: 44px; transform: translateX(-50%); display: grid; place-items: center; transition: opacity var(--fade); }
-.demo-mark span { display: flex; align-items: center; gap: 6px; height: 20px; padding: 0 9px; border-radius: 999px; background: var(--soft); color: var(--acct); font-size: 0.6875rem; line-height: 1; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+.demo-mark { position: absolute; z-index: 4; top: calc(var(--safe-top, 0px) + var(--mark-row) / 2 - 22px); left: 50%; min-width: 76px; height: 44px; transform: translateX(-50%); display: grid; place-items: center; transition: opacity var(--fade); }
+.demo-mark span { display: flex; align-items: center; gap: 6px; height: calc(var(--mark-row) - 2px); padding: 0 9px; border-radius: 999px; background: var(--soft); color: var(--acct); font-size: 0.6875rem; line-height: 1; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
 .demo-mark[hidden] { display: grid; opacity: 0; visibility: hidden; }
 .demo { display: flex; flex-direction: column; gap: 10px; }
 .demo-door { display: flex; align-items: center; gap: 13px; min-height: 72px; padding: 12px 14px; border-radius: var(--r-card); background: var(--surf); border: 1px solid var(--hair); box-shadow: var(--lift); font-size: var(--t-row); font-weight: 600; letter-spacing: -0.01em; color: var(--ink); transition: transform 350ms var(--ease); }

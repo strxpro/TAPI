@@ -1,6 +1,6 @@
 /** A legal text inside the sheet: it opens without a connection, and what was typed before is still there after. */
 import { useLayoutEffect, useRef } from 'react';
-import { Button, Text, Word } from '../../kit';
+import { Button, SheetHead, Text } from '../../kit';
 import { useLocale, useT } from '../../i18n/core';
 import { getLegalDoc, isTable, legalParts, type Block as LegalBlock, type DocId } from '../../legal';
 import { copy } from './copy';
@@ -13,7 +13,7 @@ function Paragraph({ block }: { block: LegalBlock }) {
   return (
     <>
       {block.rows.map((row, n) => (
-        <dl key={n} data-tone="block" className="k-text" data-read="">
+        <dl key={n}>
           {row.map((cell, i) => <div key={i}><dt>{block.head[i]}</dt><dd><Parts text={cell} /></dd></div>)}
         </dl>
       ))}
@@ -34,9 +34,8 @@ export function Doc({ id, onBack }: { id: DocId; onBack(): void }) {
   }, []);
   return (
     <div ref={box} className="w" lang={doc.locale}>
-      <div className="w-head"><Word heading={2} height={72} valign="middle">{doc.title}</Word></div>
+      <SheetHead title={doc.title} sub={doc.validFrom} />
       <div className="w-doc">
-        <Text kind="small">{doc.validFrom}</Text>
         {doc.locale === locale ? null : <Text kind="small">{t('polishOnly')}</Text>}
         <Text as="h3" kind="sub">{t('inShort')}</Text>
         <ul>{doc.short.map((line) => <Text key={line} as="li" read>{line}</Text>)}</ul>

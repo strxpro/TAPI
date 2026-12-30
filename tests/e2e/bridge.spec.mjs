@@ -106,7 +106,7 @@ test('link w tekście otwiera telefon, nie widok', { view }, async (h) => {
 
 /* ── a plain browser ── */
 
-test('przeglądarka: ustawienia i zapisane rzeczy przeżywają odświeżenie', { view, native: false, locale: 'en', path: '/s/BR7K2XQM' }, async (h) => {
+test('przeglądarka: ustawienia i zapisane rzeczy przeżywają odświeżenie', { view, native: false, locale: 'en', path: '/s/BR7K2XQM', storage: { 'shell.welcome': null } }, async (h) => {
   const before = await h.page.evaluate(async () => {
     await bridge.storage.set('x', '1');
     await bridge.vault.setItem('', 'sekret');

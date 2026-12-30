@@ -7,7 +7,7 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#FFFFFF",
+    "backgroundColor": "#F4F2ED",
     "locales": {
       "pl": "./locales/pl.json",
       "en": "./locales/en.json",
@@ -28,7 +28,7 @@
     "android": {
       "package": "app.tapi.mobile",
       "adaptiveIcon": {
-        "backgroundColor": "#FFFFFF",
+        "backgroundColor": "#1F5A46",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -91,12 +91,12 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#FFFFFF",
+          "backgroundColor": "#14161A",
           "image": "./assets/splash-icon.png",
-          "imageWidth": 96,
+          "imageWidth": 64,
           "resizeMode": "contain",
           "dark": {
-            "backgroundColor": "#0C0D0F",
+            "backgroundColor": "#14161A",
             "image": "./assets/splash-icon.png"
           }
         }

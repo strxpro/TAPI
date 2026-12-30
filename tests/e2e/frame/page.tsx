@@ -59,7 +59,7 @@ function Venue({ params, entryKey }: ScreenProps<'guest.venue'>) {
     <Screen left="do 22:00" tone={place.tone} scroll scrollRef={box} onClose={() => router.back()}>
       <div style={{ padding: '0 14px' }}><Word height={110} heading={1}>{place.name}</Word></div>
       <div style={{ padding: '12px 6px' }}>{photo(place.photo, 38, 260)}</div>
-      {Array.from({ length: 6 }, (_, i) => <Block key={i} tone="tint" height={140}><Text>Klocek {i + 1}</Text></Block>)}
+      {Array.from({ length: 6 }, (_, i) => <div key={i} style={{ height: 146 }}><Text>Karta {i + 1}</Text></div>)}
     </Screen>
   );
 }
@@ -83,7 +83,7 @@ function Booking({ params }: ScreenProps<'guest.booking'>) {
 function Long({ entryKey }: ScreenProps<'guest.map'>) {
   const box = useRef<HTMLDivElement>(null);
   useScroll(entryKey, box);
-  return <Screen left="Długa" scroll scrollRef={box}>{Array.from({ length: 12 }, (_, i) => <Block key={i} height={150}><Text>Klocek {i}</Text></Block>)}</Screen>;
+  return <Screen left="Długa" scroll scrollRef={box}>{Array.from({ length: 12 }, (_, i) => <div key={i} style={{ height: 156 }}><Text>Karta {i}</Text></div>)}</Screen>;
 }
 function Me(_: ScreenProps<'guest.me'>) {
   return (

@@ -5,19 +5,18 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { isApiError, useMutation, useProblem } from '../../api';
 import type { Session } from '../../api/contract';
-import { Block, Button, feel, Field, Line, Text, TextButton, Toggle, Word } from '../../kit';
+import { Button, feel, Field, Icon, SheetHead, SwitchRow, Text, TextButton } from '../../kit';
 import { TEXT } from '../../config/business';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { CONSENTS, DOC_NAMES, type DocId } from '../../legal';
 import { copy } from './copy';
 import { Doc } from './Doc';
 
-function Check({ checked, onChange, children, grow = 1 }: { checked: boolean; onChange(value: boolean): void; children: string; grow?: number }) {
+function Check({ checked, onChange, children }: { checked: boolean; onChange(value: boolean): void; children: string }) {
   return (
-    <Block role="checkbox" checked={checked} tone={checked ? 'active' : 'block'} grow={grow} pad="12px 16px" radius={28} label={children}
-      onPress={() => { feel(checked ? 'cofnij' : 'zatrzask'); onChange(!checked); }}>
-      <Text as="div" kind="small" className="w-check"><i /><span>{children}</span></Text>
-    </Block>
+    <button type="button" role="checkbox" aria-checked={checked} className="w-check" onClick={() => { feel(checked ? 'cofnij' : 'zatrzask'); onChange(!checked); }}>
+      <i>{checked ? <Icon name="check" size={14} weight={3.2} /> : null}</i><span>{children}</span>
+    </button>
   );
 }
 
@@ -61,22 +60,20 @@ export function Consents({ session, onDone, intro }: { session: Session; onDone(
   };
   return (
     <form ref={form} className="w" noValidate onSubmit={(event) => { event.preventDefault(); if (age && terms) void send(); }}>
-      {intro ?? <div className="w-head"><Word heading={2} height={72} valign="middle">{t('hello')}</Word></div>}
+      {intro ?? <SheetHead title={t('hello')} />}
       {known ? null : (
         <Field label={t('name')} value={name} onChange={(value) => { setName(value); setNameError(null); }} autoComplete="given-name" autoCapitalize="words" enterKeyHint="next" maxLength={most}
           error={nameError ?? problem?.fields.name} hint={t('nameHint')} data-autofocus="" />
       )}
-      <Line height={68}><Check checked={age} onChange={setAge}>{labelOf('age')}</Check></Line>
-      <Line height={68}>
-        <Check checked={terms} onChange={setTerms} grow={2.7}>{labelOf('terms')}</Check>
-        <Block tone="block" pad="12px 10px" radius={28} label={`${t('read')}: ${f.pick(DOC_NAMES.terms)}`} onPress={() => setDoc('terms')}><Text align="middle" kind="small" className="k-mid">{t('read')}</Text></Block>
-      </Line>
-      <div className="w-line" style={{ paddingTop: 14 }}>
-        <Text kind="small">{labelOf('offers')}</Text>
-        <Text kind="note" style={{ marginTop: 4 }}>{CONSENTS.offers.detail ? f.pick(CONSENTS.offers.detail) : ''} {t('optional')}</Text>
+      <div className="w-checks">
+        <Check checked={age} onChange={setAge}>{labelOf('age')}</Check>
+        <div className="w-pair">
+          <Check checked={terms} onChange={setTerms}>{labelOf('terms')}</Check>
+          <TextButton label={`${t('read')}: ${f.pick(DOC_NAMES.terms)}`} onPress={() => setDoc('terms')}>{t('read')}</TextButton>
+        </div>
       </div>
-      <Toggle label={t('offersLabel')} value={offers} onChange={setOffers} on={[t('offersOn'), t('offersNo')]} off={[t('offersYes'), t('offersOff')]} height={64} />
-      {problem && !problem.fields.name ? <Text kind="small" className="w-line" as="div"><span role="alert">{changed ? t('changed') : `${problem.title}. ${problem.body}`}</span></Text> : null}
+      <SwitchRow value={offers} onChange={setOffers} sub={<>{CONSENTS.offers.detail ? f.pick(CONSENTS.offers.detail) : ''} {t('optional')}</>}>{labelOf('offers')}</SwitchRow>
+      {problem && !problem.fields.name ? <p className="w-wrong" role="alert">{changed ? t('changed') : `${problem.title}. ${problem.body}`}</p> : null}
       <div className="w-go"><Button onPress={() => void send()} busy={accept.busy} disabled={!age || !terms}>{known ? t('accept') : t('enter')}</Button></div>
       <Text align="middle" kind="small"><TextButton onPress={() => setDoc('privacy')}>{t('privacy')}</TextButton></Text>
     </form>

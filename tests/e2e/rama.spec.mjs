@@ -54,7 +54,7 @@ test('regulamin otwiera się nad Firmą i zostaje w jej świecie', recovered, as
 
 test('klawiatura chowa się po stuknięciu obok pola, nie w polu', recovered, async (h) => {
   await h.wait(1200);
-  await h.tap('.layer >> text=/^Szukaj$/');
+  await h.tap('.k-search');
   await h.wait(700);
   await h.page.locator('.sheet input').first().focus();
   await h.emit('keyboard', { height: 300, ms: 0 });
@@ -100,13 +100,13 @@ test('arkusz wyższy od ekranu przewija się do końca', { ...recovered, width: 
   expect(end.over).toBeGreaterThan(0);
 });
 
-test('zalanie: stary ekran stoi, dopóki kolor go nie zakryje', recovered, async (h) => {
+test('zmiana świata: stary ekran stoi, dopóki papier go nie zakryje', recovered, async (h) => {
   await h.wait(1200);
   await h.page.evaluate(() => {
     window.__gone = null;
     const look = () => {
       const old = document.querySelector('.layer[data-screen="guest.city"]');
-      if (document.querySelector('.flood-disc') && old && window.__gone === null) window.__gone = getComputedStyle(old).visibility;
+      if (document.querySelector('.flood') && old && window.__gone === null) window.__gone = getComputedStyle(old).visibility;
       requestAnimationFrame(look);
     };
     look();

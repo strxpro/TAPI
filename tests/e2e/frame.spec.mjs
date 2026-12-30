@@ -20,9 +20,9 @@ const clean = async (h) => {
     hidden: [...document.querySelectorAll('[data-morph], [data-share]')].filter((e) => e.style.visibility === 'hidden').length,
     squeezed: [...document.querySelectorAll('.layer .k-block, .layer .k-stack, .layer .k-line, .layer .k-head')].filter((e) => e.style.transform).length,
     seen: document.querySelectorAll('.layer:not([data-away])').length,
-    discs: document.querySelectorAll('.flood-disc').length,
+    floods: document.querySelectorAll('.flood').length,
   }));
-  await expect.poll(left).toEqual({ ghosts: 0, clipped: 0, hidden: 0, squeezed: 0, seen: 1, discs: 0 });
+  await expect.poll(left).toEqual({ ghosts: 0, clipped: 0, hidden: 0, squeezed: 0, seen: 1, floods: 0 });
 };
 const navGone = (h) => h.page.evaluate(() => getComputedStyle(document.querySelector('.nav')).visibility === 'hidden');
 
@@ -92,7 +92,7 @@ test('stuknięcie w prawie otwarty ekran działa, choć ten jeszcze dosiada', { 
       const button = layer.querySelector('button');
       const box = button.getBoundingClientRect();
       const at = { bubbles: true, cancelable: true, isPrimary: true, pointerId: 9, button: 0, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 };
-      document.addEventListener('click', (event) => { window.__clicks += event.defaultPrevented ? 0 : 1; }, { once: true });
+      button.addEventListener('click', (event) => { window.__clicks += event.defaultPrevented ? 0 : 1; }, { once: true });
       button.dispatchEvent(new PointerEvent('pointerdown', at));
       window.__held = router.snapshot().transition?.phase ?? null;
       button.dispatchEvent(new PointerEvent('pointerup', at));
@@ -182,15 +182,15 @@ test('arkusz: fokus w środku, klawiatura podnosi, palec zamyka', { view }, asyn
   await clean(h);
 });
 
-test('kropka zalewa ekran w obie strony', { view }, async (h) => {
-  await h.tap('.nav >> text=Ja');
+test('zmiana świata w obie strony: papier zakrywa, pasek i tło są już nowe', { view }, async (h) => {
+  await h.tap('.nav >> text=Profil');
   await h.page.waitForTimeout(600);
   await h.tap('.k-block[aria-label="Mój lokal"]');
   await isOn(h, 'biz.today');
   await expect(h.page.locator('html')).toHaveAttribute('data-world', 'biz');
   await clean(h);
-  await expect(h.page.locator('.nav .dot')).toHaveText('Odbierz');
-  await expect.poll(() => h.calls('app.chrome').at(-1)?.params.background).toBe('#4FE394');
+  await expect(h.page.locator('.nav-tab').nth(2)).toHaveText('Odbierz');
+  await expect.poll(() => h.calls('app.chrome').at(-1)?.params.background).toBe('#F4F2ED');
   await h.tap('.k-block[aria-label="Miasto"]');
   await expect(h.page.locator('html')).toHaveAttribute('data-world', 'guest');
   await isOn(h, 'guest.me');
@@ -204,7 +204,7 @@ test('dotknięta otwarta zakładka: najpierw początek listy; przewinięcie prze
   await h.page.waitForTimeout(600);
   await h.drag({ x: 200, y: 600 }, [0, -400], { ms: 250, rest: 100 });
   await expect.poll(top).toBeGreaterThan(200);
-  await h.tap('.nav >> text=Miasto');
+  await h.tap('.nav >> text=Odkrywaj');
   await h.page.waitForTimeout(600);
   await h.tap('.nav >> text=Mapa');
   await h.page.waitForTimeout(600);
@@ -214,7 +214,7 @@ test('dotknięta otwarta zakładka: najpierw początek listy; przewinięcie prze
 });
 
 test('ekran, którego nie ma, i ekran, który się zepsuł, mówią o tym', { view }, async (h) => {
-  await h.tap('.nav >> text=Ekipa');
+  await h.tap('.nav >> text=Znajomi');
   await expect(h.page.locator('.layer[data-screen="guest.crew"]')).toContainText('Ten ekran dopiero powstaje');
   await h.page.waitForTimeout(600);
   await h.page.evaluate(() => router.push('guest.help'));
@@ -282,10 +282,15 @@ for (const locale of ['pl', 'en', 'it']) {
       await h.page.evaluate((w) => void worlds.enter(w), world);
       await expect(h.page.locator('html')).toHaveAttribute('data-world', world);
       await clean(h);
-      const words = await h.page.evaluate(() =>
-        [...document.querySelectorAll('.nav-tab, .dot')].map((e) => ({ word: e.textContent, over: e.scrollWidth - e.clientWidth, width: e.clientWidth, letters: parseFloat(getComputedStyle(e).fontSize) })));
-      for (const { word, over, width } of words) expect({ word, fits: over <= 0 && width >= 44 }).toEqual({ word, fits: true });
-      console.log(locale, world, Math.min(...words.map((w) => w.letters)).toFixed(1));
+      // Whole words in letters of at least 11 px that never touch their neighbours.
+      const words = await h.page.evaluate(() => [...document.querySelectorAll('.nav-word')].map((e) => {
+        const { left, right } = e.getBoundingClientRect();
+        return { word: e.textContent, left, right, letters: parseFloat(getComputedStyle(e).fontSize), tab: e.parentElement.clientWidth };
+      }));
+      words.forEach(({ word, left, letters, tab }, i) => {
+        expect({ word, free: left - (words[i - 1]?.right ?? 12) >= 1.5, letters: letters >= 11, tab: tab >= 44 }).toEqual({ word, free: true, letters: true, tab: true });
+      });
+      expect(words.at(-1).right).toBeLessThanOrEqual(308);
     }
   });
 }
@@ -304,6 +309,7 @@ test('tani telefon (4×): klatki przy otwieraniu i zamykaniu', { view, cpu: 4 },
       const sorted = gaps.sort((a, b) => a - b);
       return { median: Math.round(sorted[Math.floor(sorted.length / 2)]), p90: Math.round(sorted[Math.floor(sorted.length * 0.9)]), worst: Math.round(sorted.at(-1)), frames: sorted.length };
     }, run);
+  await expect(h.page.locator(dymka)).toBeVisible();
   const open = await measure('document.querySelector("[data-morph=venue-dymka]").click()');
   const close = await measure('router.back()');
   const flood = await measure('worlds.enter("biz")');

@@ -33,10 +33,12 @@ import { holdScreen, screenActive } from './screen';
 import { getPrefs, loadStore } from './store';
 
 const VIEW: number = require('../../assets/app.html');
-/** The splash colours from app.json: nothing changes on the screen until the view draws itself. */
-const NIGHT = '#0C0D0F';
+/** The colours of `theme`. The splash of app.json is NIGHT in both looks, like the opening the view draws after it. */
+const NIGHT = '#14161A';
+const PAPER = '#F4F2ED';
+const SPLASH: Chrome = { statusBar: 'light', background: NIGHT };
 const chromeOf = (look: unknown): Chrome =>
-  look === 'dark' ? { statusBar: 'light', background: NIGHT } : { statusBar: 'dark', background: '#FFFFFF' };
+  look === 'dark' ? SPLASH : { statusBar: 'dark', background: PAPER };
 interface Chrome {
   statusBar: 'light' | 'dark';
   background: string;
@@ -78,7 +80,7 @@ export function Shell() {
   const insets = useSafeAreaInsets();
   const [page, setPage] = useState<Page | null>(null);
   const [broken, setBroken] = useState(false);
-  const [chrome, setChrome] = useState(() => chromeOf(Appearance.getColorScheme()));
+  const [chrome, setChrome] = useState(SPLASH);
   const [scan, setScan] = useState<{ id: number; request: ScanRequest } | null>(null);
 
   const web = useRef<Web>(null);
@@ -114,8 +116,6 @@ export function Shell() {
       const { theme } = getPrefs();
       if (theme !== 'system') {
         Appearance.setColorScheme(theme);
-        // Behind the splash: the chosen look, so the first picture does not flash in the other one.
-        if (start === 'cold') setChrome(chromeOf(theme));
       }
       const { top, right, bottom, left } = insetsNow.current;
       const boot: Boot = { ...describePhone(), start, insets: { top, right, bottom, left }, storage, opened };
@@ -363,9 +363,9 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   web: { flex: 1, backgroundColor: 'transparent' },
   broken: { ...StyleSheet.absoluteFill, backgroundColor: NIGHT, justifyContent: 'flex-end', padding: 24, paddingBottom: 56, gap: 8 },
-  title: { color: '#F4F5F7', fontSize: 32, lineHeight: 36, fontWeight: '800', letterSpacing: -0.6 },
-  text: { color: '#F4F5F7', opacity: 0.8, fontSize: 17, lineHeight: 24, marginBottom: 20 },
-  button: { minHeight: 56, borderRadius: 28, backgroundColor: '#FF4A1F', alignItems: 'center', justifyContent: 'center' },
-  label: { color: '#2B0600', fontSize: 17, fontWeight: '700' },
+  title: { color: PAPER, fontSize: 28, lineHeight: 33, fontWeight: '500', letterSpacing: -0.6 },
+  text: { color: PAPER, opacity: 0.8, fontSize: 17, lineHeight: 24, marginBottom: 20 },
+  button: { minHeight: 56, borderRadius: 16, backgroundColor: '#1F5A46', alignItems: 'center', justifyContent: 'center' },
+  label: { color: PAPER, fontSize: 17, fontWeight: '700' },
   pressed: { transform: [{ scale: 0.97 }] },
 });
