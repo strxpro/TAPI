@@ -8,13 +8,14 @@ import { calendarDay, dateTime, day, hasHours, hasText, money, nextExceptions, p
 import { fill, localePath } from '@/lib/i18n';
 import s from '@/styles/site.module.css';
 import v from '@/styles/venue.module.css';
+import { Word } from './Word';
 
 export function Hours({ venue, locale }: { venue: VenueDetail; locale: Locale }) {
   const t = copy[locale].hours;
   const today = todayAt(venue.timezone);
   const other = nextExceptions(venue);
   return (
-    <section className={s.section} aria-labelledby="godziny">
+    <section className={s.block} data-tone="block" aria-labelledby="godziny">
       <h2 id="godziny">{t.title}</h2>
       {hasHours(venue) ? (
         <dl className={v.hours}>
@@ -71,11 +72,11 @@ export function Menu({ sections, locale }: { sections: MenuSection[]; locale: Lo
   const t = copy[locale].menu;
   const filled = sections.filter((section) => section.items.length > 0);
   return (
-    <section className={s.section} aria-labelledby="menu">
-      <h2 id="menu">{t.title}</h2>
+    <section className={v.menu} aria-labelledby="menu">
+      <h2 id="menu"><Word ratio={2.6} wide={3.2}>{t.title}</Word></h2>
       {filled.length === 0 && <p>{t.empty}</p>}
       {filled.map((section) => (
-        <div key={section.id} className={s.tight}>
+        <div key={section.id} className={v.menuPart}>
           <h3>{pickText(section.name, locale)}</h3>
           <ul role="list">{section.items.map((item) => <Item key={item.id} item={item} locale={locale} />)}</ul>
         </div>
@@ -95,8 +96,8 @@ function OfferBox({ offer, venue, locale }: { offer: Offer; venue: Pick<VenueDet
   const terms = pickText(offer.terms, locale);
   return (
     <li className={v.offer}>
-      <h3>{pickText(offer.title, locale)}</h3>
-      <p>
+      <h3><Word ratio={2.5} wide={2.5}>{pickText(offer.title, locale)}</Word></h3>
+      <p className={v.offerCost}>
         {reward.type === 'gift' && t.offers.gift}
         {reward.type === 'percent' && fill(t.offers.percent, { percent: reward.percent })}
         {reward.type === 'price' && <><strong>{money(reward.priceGrosze, locale)}</strong> ({fill(t.menu.was, { price: money(reward.regularGrosze, locale) })}, {fill(t.menu.lowest, { price: money(reward.lowest30Grosze, locale) })})</>}
@@ -114,10 +115,10 @@ export function Offers({ venue, locale }: { venue: VenueDetail; locale: Locale }
   if (!venue.offers.length) return null;
   const t = copy[locale].offers;
   return (
-    <section className={s.section} aria-labelledby="oferta">
-      <h2 id="oferta">{t.title}</h2>
-      <ul role="list" className={s.grid}>{venue.offers.map((offer) => <OfferBox key={offer.id} offer={offer} venue={venue} locale={locale} />)}</ul>
-      <p className={s.muted}>{t.how}</p>
+    <section className={v.offers} aria-labelledby="oferta">
+      <h2 id="oferta" className={v.quietTitle}>{t.title}</h2>
+      <ul role="list" className={v.offerList}>{venue.offers.map((offer) => <OfferBox key={offer.id} offer={offer} venue={venue} locale={locale} />)}</ul>
+      <p className={v.how}>{t.how}</p>
     </section>
   );
 }
@@ -126,7 +127,7 @@ export function Events({ events, timezone, locale }: { events: EventCard[]; time
   if (!events.length) return null;
   const t = copy[locale].events;
   return (
-    <section className={s.section} aria-labelledby="wydarzenia">
+    <section className={s.block} data-tone="block" aria-labelledby="wydarzenia">
       <h2 id="wydarzenia">{t.title}</h2>
       <ul role="list" className={s.stack}>
         {events.map((event) => (
@@ -148,14 +149,14 @@ export function Reviews({ reviews, venue, locale }: { reviews: Review[]; venue: 
   if (!reviews.length) return null;
   const t = copy[locale].reviews;
   return (
-    <section className={s.section} aria-labelledby="opinie">
+    <section className={s.block} data-tone="block" aria-labelledby="opinie">
       <h2 id="opinie">{t.title}</h2>
       <p className={s.muted}>{t.how}</p>
       <ul role="list" className={s.stack}>
         {reviews.map((review) => (
           <li key={review.id} className={`${s.tight} ${s.prose}`}>
             <p><strong>{fill(t.stars, { n: review.stars })}</strong></p>
-            {review.text && <blockquote><p>{review.text}</p></blockquote>}
+            {review.text && <blockquote className={v.quote}><p>{review.text}</p></blockquote>}
             <p className={`${s.muted} ${s.small}`}>
               {fill(t.visited, { name: review.author, date: calendarDay(review.visitedOn, locale, true) })}{' · '}
               <a href={`${localePath(locale, '/kontakt')}?co=review&id=${encodeURIComponent(review.id)}&lokal=${venue.slug}#zglos`} rel="nofollow">{copy[locale].report}</a>
@@ -170,7 +171,7 @@ export function Reviews({ reviews, venue, locale }: { reviews: Review[]; venue: 
 
 export const About = ({ venue, locale }: { venue: VenueDetail; locale: Locale }) =>
   hasText(venue.about) ? (
-    <section className={`${s.section} ${s.prose}`} aria-labelledby="o-miejscu">
+    <section className={s.block} data-tone="block" aria-labelledby="o-miejscu">
       <h2 id="o-miejscu">{copy[locale].about}</h2>
       {pickText(venue.about, locale).split(/\n{2,}/).map((paragraph, i) => <p key={i} style={{ whiteSpace: 'pre-line' }}>{paragraph}</p>)}
     </section>

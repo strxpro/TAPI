@@ -15,7 +15,7 @@ const pl = {
     ],
   },
   calc: {
-    title: 'Policz to\nsam',
+    title: 'Policz\nsobie',
     ask: 'Ile zostaje Ci z jednego gościa, po kosztach?',
     guests: ['gość', 'gości', 'gości'] as [string, string, string],
     result: 'Tylu musi wrócić w miesiącu, żeby PRO za {price} się zwróciło.',

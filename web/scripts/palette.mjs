@@ -22,7 +22,7 @@ const rules = (look) => {
 /** The dot, the marked gap in a document, and the red of a mistake (readable on every block of the look). */
 const extra = (look) => {
   const [mark, on] = pairOf('open', look);
-  const [river, park] = [pairOf('sky', look)[0], pairOf('lime', look)[0]];
+  const [river, park] = ['sky', 'lime'].map((tone) => pairOf(tone, look)[look === 'dark' ? 1 : 0]);
   return `:root{--action:${ACTION[0]};--on-action:${ACTION[1]};--river:${river};--park:${park};--mark:${mark};--on-mark:${on};--danger:${look === 'dark' ? '#FF9A80' : '#A81C06'}}`;
 };
 

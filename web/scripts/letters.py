@@ -14,4 +14,7 @@ for name in ("anybody-latin.woff2", "anybody-latin-ext.woff2"):
         upm = font["head"].unitsPerEm
         for code, glyph in font.getBestCmap().items():
             out.setdefault(chr(code), [0] * 5)[i] = round(font["hmtx"][glyph][0] * 1000 / upm)
+    cut = instantiateVariableFont(TTFont(fonts / name), {"wght": 850, "wdth": 75})
+    cut.flavor = None
+    cut.save(web / "src/app/og" / name.replace(".woff2", ".ttf"))
 (web / "src/lib/letters.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")))

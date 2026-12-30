@@ -36,7 +36,7 @@
 .table { padding: 0 var(--pad) var(--pad); }
 
 .stand { display: grid; gap: var(--space-3); margin: var(--gap); padding: 0 var(--pad) var(--pad); border-radius: var(--r-big); overflow: hidden; }
-.arch { width: min(62vw, 22rem); aspect-ratio: 0.86; margin: var(--pad) auto 0; padding: 22% 16% 0; border-radius: 12rem 12rem var(--r-mid) var(--r-mid); background: var(--i); color: var(--f); container-type: inline-size; padding: 3.25rem 2.25rem 0; }
+.arch { width: min(62vw, 22rem); aspect-ratio: 0.86; margin: var(--pad) auto 0; border-radius: 12rem 12rem var(--r-mid) var(--r-mid); background: var(--i); color: var(--f); container-type: inline-size; padding: 3.25rem 2.25rem 0; }
 .standPrice { color: inherit; }
 
 .rules { display: grid; gap: var(--space-3); padding: var(--space-5) var(--gap) var(--space-3); }
@@ -52,6 +52,6 @@
   .rules { grid-template-columns: 1fr 1.6fr; }
   .rules > p { grid-column: 2; }
   .stand { grid-template-columns: 1fr 1fr; align-items: center; gap: var(--space-5); padding: 3rem; }
-  .arch { margin: 0 auto; width: min(34vw, 30rem); }
+  .arch { margin: 0 auto; width: min(34vw, 30rem); padding: min(9vw, 8rem) min(5.5vw, 5rem) 0; border-radius: 17rem 17rem var(--r-mid) var(--r-mid); }
   .contact { grid-template-columns: 1fr 1.15fr; gap: var(--space-5); padding: 3rem; }
 }

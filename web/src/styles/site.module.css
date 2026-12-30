@@ -23,6 +23,7 @@
 .prose h2 { font-size: clamp(1.6875rem, 4vw, 2.25rem); }
 .lead { font-size: var(--size-lead); font-weight: 650; font-stretch: 84%; line-height: 1.18; max-width: 24em; }
 .muted { color: var(--muted); }
+[data-tone] .muted { color: inherit; }
 .small { font-size: var(--size-small); }
 .title { padding-top: var(--space-2); }
 

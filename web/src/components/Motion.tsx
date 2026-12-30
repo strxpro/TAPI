@@ -7,6 +7,7 @@ const CALM = '(prefers-reduced-motion: reduce)';
 /** Starts the scroll scenes after the page is readable, and only for people who want motion. */
 export function Motion() {
   useEffect(() => {
+    if (!document.querySelector('[data-scene], [data-squeeze]')) return;
     let stop: (() => void) | null = null;
     let gone = false;
     const calm = matchMedia(CALM);

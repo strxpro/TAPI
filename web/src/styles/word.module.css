@@ -5,6 +5,8 @@
 .line > span { display: block; margin-top: var(--t); }
 .big { display: none; }
 @media (min-width: 48rem) {
+  .lines { font-size: var(--fw); }
+  .line { font-stretch: var(--sw); }
   .small { display: none; }
   .big { display: grid; }
 }

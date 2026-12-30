@@ -8,7 +8,9 @@ import { home } from '@/copy/home';
 import { data, orNull, venueBy } from '@/lib/data';
 import { dateTime, hasText } from '@/lib/format';
 import { isLocale } from '@/lib/i18n';
+import { poster } from '@/lib/letters';
 import { photoSource, sampleName } from '@/lib/media';
+import { groundOf, pairOf, toneFor, type PlaceTone } from '@tapi/theme/tokens';
 
 const SIZE = { width: 1200, height: 630 };
 
@@ -32,44 +34,55 @@ async function picture(photo: Photo | null): Promise<string | null> {
   }
 }
 
-interface Card { title: string; lines: string[]; photo: Photo | null }
+interface Card { title: string; lines: string[]; photo: Photo | null; tone: PlaceTone | 'biz' | 'home' }
 async function cardOf(kind: string, id: string, locale: Locale): Promise<Card | null> {
-  if (kind === 'strona') return { title: home[locale].title, lines: [home[locale].lead], photo: null };
+  if (kind === 'strona') return { title: home[locale].title, lines: [], photo: null, tone: 'home' };
   if (kind === 'v') {
     const venue = await venueBy(id);
     return venue && {
-      title: venue.name, photo: venue.cover,
+      title: venue.name, photo: venue.cover, tone: toneFor(venue.id),
       lines: [hasText(venue.tagline) ? pickText(venue.tagline, locale) : '', `${VENUE_KINDS[venue.kind][locale]}, ${venue.address}`].filter(Boolean),
     };
   }
   if (kind === 'w') {
     const event = await orNull(data.read('events.get', { eventId: id }));
-    return event && { title: pickText(event.title, locale), photo: event.cover, lines: [dateTime(event.startsAt, locale, CITY.timezone), event.place.name] };
+    return event && { title: pickText(event.title, locale), photo: event.cover, tone: toneFor(event.venue?.id ?? event.id), lines: [dateTime(event.startsAt, locale, CITY.timezone), event.place.name] };
   }
   return null;
 }
 
-/** The card a chat shows under a link: /og/v/kawiarnia?l=en. Colours are placeholders until the brand is chosen. */
+const FONTS = Promise.all(['anybody-latin', 'anybody-latin-ext'].map(async (file) => ({
+  name: file, weight: 800 as const, style: 'normal' as const, data: await readFile(join(process.cwd(), 'src/app/og', `${file}.ttf`)),
+})));
+
+/** The card a chat shows under a link: /og/v/zorzyk?l=en. A block in the colours of the place, its name as big as it gets. */
 export async function GET(request: Request, { params }: { params: Promise<{ kind: string; id: string }> }): Promise<Response> {
   const { kind, id } = await params;
   const wanted = new URL(request.url).searchParams.get('l') ?? '';
   const card = await cardOf(kind, id, isLocale(wanted) ? wanted : 'pl');
   if (!card) return new Response(null, { status: 404 });
   const src = await picture(card.photo);
-  const size = card.title.length > 44 ? 56 : card.title.length > 22 ? 68 : 84;
+  const [field, letters] = card.tone === 'home' ? groundOf('guest', 'light') : pairOf(card.tone, 'light');
+  const room = { w: src ? 640 : 1_104, h: card.lines.length ? 400 : 534 };
+  const { size, lines } = poster(card.title, room.w, room.h);
+  const [ball] = pairOf('action', 'light');
   return new ImageResponse(
     (
-      <div style={{ width: '100%', height: '100%', display: 'flex', background: '#ffffff', color: '#111111' }}>
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: 64 }}>
-          <div style={{ display: 'flex', fontSize: 36, fontWeight: 700 }}>TAPI</div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-            <div style={{ display: 'flex', fontSize: size, lineHeight: 1.05 }}>{card.title}</div>
-            {card.lines.map((line) => <div key={line} style={{ display: 'flex', fontSize: 30, lineHeight: 1.3 }}>{line}</div>)}
+      <div style={{ width: '100%', height: '100%', display: 'flex', background: groundOf('guest', 'light')[0], padding: 12, fontFamily: 'anybody-latin, anybody-latin-ext', color: letters }}>
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: 36, background: field, borderRadius: 72, position: 'relative' }}>
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            {lines.map((line) => <div key={line} style={{ display: 'flex', fontSize: size, lineHeight: 0.92, whiteSpace: 'nowrap' }}>{line}</div>)}
           </div>
+          {card.lines.length > 0 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: room.w }}>
+              {card.lines.map((line) => <div key={line} style={{ display: 'flex', fontSize: 32, lineHeight: 1.15 }}>{line}</div>)}
+            </div>
+          )}
+          {src && <img src={src} alt="" width={420} height={534} style={{ position: 'absolute', right: 36, top: 36, objectFit: 'cover', borderRadius: 210 }} />}
+          <div style={{ position: 'absolute', right: src ? 392 : 44, bottom: 40, width: 128, height: 128, borderRadius: 64, background: ball, display: 'flex' }} />
         </div>
-        {src && <img src={src} alt="" width={520} height={630} style={{ objectFit: 'cover' }} />}
       </div>
     ),
-    { ...SIZE, headers: { 'Cache-Control': 'public, max-age=3600, s-maxage=3600' } },
+    { ...SIZE, fonts: await FONTS, headers: { 'Cache-Control': 'public, max-age=3600, s-maxage=3600' } },
   );
 }

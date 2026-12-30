@@ -47,7 +47,7 @@ export function travelling(scenes: HTMLElement[]): Dot {
       if (!place) { place = here; at = seat; continue; }
       // A scene that already looks into the first screen must not steal the dot before anybody scrolled.
       const from0 = Math.min(height * 0.86, top + scrollY - 24);
-      const t = smooth((from0 - top) / (height * 0.52));
+      const t = smooth((from0 - top) / (height * 0.42));
       if (t === 0) break;
       if (t === 1) { place = here; at = seat; continue; }
       at = null;

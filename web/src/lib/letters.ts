@@ -91,3 +91,14 @@ function inkOf(line: string): { up: number; down: number } {
   return { up: Math.max(0.5, ...chars.map(above)), down: Math.max(0.01, ...chars.map(below)) };
 }
 export const LINE = { baseline: BASELINE, leading: LEADING } as const;
+
+/** For link previews, drawn with one cut of the font (width 75): the biggest size at which the words fit. */
+export function poster(text: string, w: number, h: number): { size: number; lines: string[] } {
+  const ways = text.includes('\n') ? [text.split('\n')] : [1, 2, 3, 4].map((count) => cut(text, count)).filter((way) => way !== null);
+  let best = { size: 0, lines: [text] };
+  for (const lines of ways) {
+    const size = Math.floor(Math.min(h / (lines.length * 0.92 + 0.1), (w * 0.97) / Math.max(...lines.map((line) => widthOf(line, 1)))));
+    if (size > best.size) best = { size, lines };
+  }
+  return best;
+}

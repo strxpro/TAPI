@@ -12,6 +12,7 @@ const pl = {
     applePending: 'Na iPhone’a: jeszcze nie w App Store.',
     googlePending: 'Na Androida: jeszcze nie w Google Play.',
     places: 'Zobacz lokale',
+    preview: 'Otwórz w przeglądarce',
   },
   help: {
     meta: { title: 'Pomoc', description: 'Najczęstsze pytania o stuknięcia, punkty, kupony, rezerwacje i konto w TAPI.' },
@@ -118,6 +119,7 @@ const en: typeof pl = {
     applePending: 'iPhone: not in the App Store yet.',
     googlePending: 'Android: not on Google Play yet.',
     places: 'See places',
+    preview: 'Open in the browser',
   },
   help: {
     meta: { title: 'Help', description: 'Common questions about taps, points, coupons, bookings and your TAPI account.' },
@@ -224,6 +226,7 @@ const it: typeof pl = {
     applePending: 'iPhone: non ancora su App Store.',
     googlePending: 'Android: non ancora su Google Play.',
     places: 'Vedi i locali',
+    preview: 'Apri nel browser',
   },
   help: {
     meta: { title: 'Aiuto', description: 'Domande frequenti su tocchi, punti, coupon, prenotazioni e account TAPI.' },

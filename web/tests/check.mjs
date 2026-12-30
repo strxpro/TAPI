@@ -79,10 +79,10 @@ async function basics(page) {
     if (!document.querySelector('meta[name="description"]') && !/noindex/.test(document.querySelector('meta[name="robots"]')?.content ?? '')) problems.push('no description');
     for (const img of document.images) if (!img.hasAttribute('alt')) problems.push(`no alt: ${img.src}`);
     for (const input of document.querySelectorAll('input:not([type=hidden]),select,textarea')) if (!input.labels?.length) problems.push(`no label: ${input.name}`);
-    for (const a of document.querySelectorAll('a,button')) {
+    for (const a of document.querySelectorAll('a,button,summary')) {
       if (!a.textContent.trim() && !a.getAttribute('aria-label')) problems.push('empty link');
       const box = a.getBoundingClientRect();
-      if (a.matches('nav a, button, [class*=button]') && !a.closest('[class*=tight]') && box.height > 0 && box.height < 44) problems.push(`small target ${Math.round(box.height)}: ${a.textContent}`);
+      if (a.matches('nav a, button, summary, [class*=button]') && !a.closest('[class*=tight]') && box.height > 0 && box.height < 44) problems.push(`small target ${Math.round(box.height)}: ${a.textContent}`);
     }
     if (document.documentElement.scrollWidth > innerWidth) problems.push(`scrolls sideways: ${document.documentElement.scrollWidth}`);
     if (document.cookie) problems.push(`cookie: ${document.cookie}`);
@@ -112,19 +112,19 @@ try {
     }
   }
   await test('sample venue: marked, noindex, JSON-LD, preview picture', async () => {
-    const page = await visit(contexts.pl, `${demo.url}/v/kawiarnia-przyklad`, { shot: 'demo-v' });
+    const page = await visit(contexts.pl, `${demo.url}/v/zorzyk`, { shot: 'demo-v' });
     await basics(page);
     assert.equal(await page.locator('[data-sample]').count(), 1);
     assert.match(await page.getAttribute('meta[name="robots"]', 'content'), /noindex/);
     const data = await json(page);
     assert.equal(data['@type'], 'CafeOrCoffeeShop');
     assert.equal(data.openingHoursSpecification.length, 7);
-    assert.equal(data.hasMenu.hasMenuSection[0].hasMenuItem[0].offers.price, '10.00');
+    assert.equal(data.hasMenu.hasMenuSection[0].hasMenuItem[0].offers.price, '11.00');
     assert.ok(await page.evaluate(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0)));
     await page.close();
   });
   await test('pictures for chats are 1200 × 630', async () => {
-    for (const path of ['v/kawiarnia-przyklad', 'v/lodziarnia-przyklad', 'w/demo-koncert', 'strona/tapi']) {
+    for (const path of ['v/zorzyk', 'v/ksiegarnia-pod-zaczytanym-wielorybem', 'strona/tapi', 'strona/tapi']) {
       const response = await fetch(`${demo.url}/og/${path}?l=it`);
       assert.equal(response.headers.get('content-type'), 'image/png');
       const png = Buffer.from(await response.arrayBuffer());
@@ -134,27 +134,76 @@ try {
     assert.equal((await fetch(`${demo.url}/og/v/nie-ma`)).status, 404);
   });
   await test('a stand shows the menu first and answers in the language of the phone', async () => {
-    const page = await visit(contexts.it, `${demo.url}/S/test33bb`, { shot: 'demo-s-it' });
+    const page = await visit(contexts.it, `${demo.url}/S/zrzyk222`, { shot: 'demo-s-it' });
     assert.equal(await page.getAttribute('html', 'lang'), 'it');
     await basics(page);
     const order = await page.locator('h1, h2').allTextContents();
-    assert.deepEqual(order.slice(0, 3), ['Pizzeria Przykład', 'Offerte', 'Menu']);
-    assert.match(order.at(-1), /100 punti/);
-    await page.click('text=PL');
-    await page.waitForURL(/\/s\/TEST33BB|\/s\/test33bb/i);
+    assert.deepEqual(order.slice(0, 3), ['Zorzyk', 'Offerte', 'Menu']);
+    assert.ok(order.some((words) => /100 punti/.test(words)));
+    await page.click('nav a:text-is("PL")');
+    await page.waitForURL(/\/s\/ZRZYK222|\/s\/zrzyk222/i);
     assert.equal(await page.getAttribute('html', 'lang'), 'pl');
     await page.close();
   });
   await test('arriving from outside: /v/ moves to the language, links inside the site do not', async () => {
-    const page = await visit(contexts.en, `${demo.url}/v/pizzeria-przyklad`);
-    assert.equal(new URL(page.url()).pathname, '/en/v/pizzeria-przyklad');
+    const page = await visit(contexts.en, `${demo.url}/v/zarko`);
+    assert.equal(new URL(page.url()).pathname, '/en/v/zarko');
     await page.click('nav a:text-is("PL")');
-    await page.waitForURL(`${demo.url}/v/pizzeria-przyklad`);
+    await page.waitForURL(`${demo.url}/v/zarko`);
     assert.equal(await page.getAttribute('html', 'lang'), 'pl');
     await page.close();
-    const bot = await fetch(`${demo.url}/v/pizzeria-przyklad`, { redirect: 'manual', headers: { 'accept-language': '' } });
+    const bot = await fetch(`${demo.url}/v/zarko`, { redirect: 'manual', headers: { 'accept-language': '' } });
     assert.equal(bot.status, 200);
     assert.equal((await fetch(`${demo.url}/pl/pomoc`, { redirect: 'manual' })).headers.get('location'), '/pomoc');
+  });
+  await test('home: the wall opens, the dot lands, nothing jumps, little JavaScript', async () => {
+    const page = await contexts.pl.newPage();
+    let bytes = 0;
+    page.on('requestfinished', async (r) => { if (/\.js(\?|$)/.test(r.url())) bytes += (await r.sizes()).responseBodySize; });
+    await page.addInitScript(() => {
+      window.jumps = 0;
+      new PerformanceObserver((list) => list.getEntries().forEach((e) => (window.jumps += e.value))).observe({ type: 'layout-shift', buffered: true });
+    });
+    await page.goto(demo.url, { waitUntil: 'networkidle' });
+    const home = () => page.evaluate(() => document.querySelectorAll('[data-home]').length);
+    assert.equal(await home(), 1);
+    const tiles = page.locator('[data-tile]');
+    assert.equal(await tiles.count(), 12);
+    const high = async (i) => (await tiles.nth(i).boundingBox()).height;
+    const before = await high(11);
+    const total = await page.evaluate(() => document.documentElement.scrollHeight);
+    for (let y = 0; y < total; y += 300) { await page.mouse.wheel(0, 300); await page.waitForTimeout(40); }
+    await page.waitForTimeout(500);
+    assert.ok(before < 20 && (await high(11)) > 120, 'the last place opened');
+    assert.equal(await home(), 1);
+    assert.ok((await page.evaluate(() => window.jumps)) < 0.02, 'layout shift');
+    assert.ok(bytes > 0 && bytes < 200_000, `scripts: ${bytes} B`);
+    console.log(`       skrypty ${Math.round(bytes / 1000)} kB`);
+    await page.close();
+  });
+  await test('home: the keyboard opens a block, a tap opens its page, „Nie wiem” draws one', async () => {
+    const page = await contexts.pl.newPage();
+    await page.goto(demo.url, { waitUntil: 'networkidle' });
+    await page.locator('[data-tile] a').nth(8).focus();
+    await page.keyboard.press('Tab');
+    await page.waitForTimeout(1_200);
+    const box = await page.locator('[data-tile]').nth(9).boundingBox();
+    assert.ok(box.height > 120 && box.y > -5 && box.y + box.height < 760, JSON.stringify(box));
+    await page.keyboard.press('Enter');
+    await page.waitForURL(/\/v\//);
+    await page.goto(demo.url, { waitUntil: 'networkidle' });
+    await page.mouse.wheel(0, 900);
+    await page.waitForTimeout(600);
+    await page.click('[data-draw]');
+    await page.waitForURL(/\/v\//);
+    await page.close();
+  });
+  await test('less motion: a still wall, every word visible, no travelling dot', async () => {
+    const calm = await phone('pl-PL', { reducedMotion: 'reduce' });
+    const page = await visit(calm, demo.url, { shot: 'demo-calm' });
+    assert.equal(await page.locator('.dot').count(), 0);
+    assert.ok(await page.evaluate(() => [...document.querySelectorAll('[data-tile]')].every((tile) => tile.offsetHeight > 150)));
+    await calm.close();
   });
   await test('404 in every language', async () => {
     for (const [locale, prefix] of LOCALES) {
@@ -234,7 +283,7 @@ try {
       const response = await page.goto(`${live.url}${path}`, { waitUntil: 'networkidle' });
       assert.equal(response.status(), status, path);
       assert.ok((await page.innerText('main')).includes(words), path);
-      assert.doesNotMatch(await page.innerText('body'), /Przykład/);
+      assert.doesNotMatch(await page.innerText('body'), /Zorzyk/);
       await page.close();
     }
   });

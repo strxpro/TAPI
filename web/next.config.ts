@@ -8,7 +8,7 @@ const database = process.env.TAPI_SUPABASE_URL ? new URL(process.env.TAPI_SUPABA
 const config: NextConfig = {
   turbopack: { root: repo },
   outputFileTracingRoot: repo,
-  outputFileTracingIncludes: { '/og/**': ['../src/view/assets/photos/*.webp'] },
+  outputFileTracingIncludes: { '/og/**': ['../src/view/assets/photos/*.webp', './src/app/og/*.ttf'] },
   poweredByHeader: false,
   reactStrictMode: true,
   images: {
