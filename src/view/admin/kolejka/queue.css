@@ -44,12 +44,11 @@
 .aq-undo > button:active { transform: scale(.97); }
 @keyframes aq-in { from { transform: translateY(24px) scale(.96); opacity: 0; } }
 
-.aq-clean { flex: none; align-self: center; margin: 44px 0 40px; width: 104px; height: 104px; border-radius: 50%; display: grid; place-items: center; background: var(--soft); color: var(--acct); animation: k-popin 520ms var(--ease-spring) both; }
 /* A small phone has no room under the card, so it comes from the top, like every other message. */
 @media (max-height: 740px) {
   .aq-undo { order: -1; top: 0; bottom: auto; z-index: 7; margin: 0 0 calc(-56px - var(--gap)); }
   .aq-slot { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { .aq-undo, .aq-clean { animation: k-in var(--fade) linear both; } }
+@media (prefers-reduced-motion: reduce) { .aq-undo { animation: k-in var(--fade) linear both; } }
 .aq-matter { display: flex; flex-direction: column; gap: 12px; }
 .aq-quote[data-whole] { display: block; margin: 0 0 6px; -webkit-user-select: text; user-select: text; }

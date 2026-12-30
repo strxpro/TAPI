@@ -64,7 +64,7 @@ test('A-WYSLIJ-02 bez odbiorców nie ma czego przytrzymać', calm, async (h) => 
   await enter(h, 'admin.send');
   await write(h);
   await done(h);
-  await onScreen(h).locator('.k-block', { hasText: 'Kto' }).click();
+  await onScreen(h).locator('.k-item', { hasText: 'Kto' }).click();
   await h.page.locator('.sheet .k-chips button', { hasText: 'Włoski' }).click();
   await expect(h.page.locator('.sheet')).toContainText('Nikt z tej grupy');
   await done(h);
@@ -89,7 +89,7 @@ test('A-WYSLIJ-04 zaplanowana wysyłka i odwołanie', calm, async (h) => {
   await enter(h, 'admin.send');
   await write(h);
   await done(h);
-  await onScreen(h).locator('.k-block', { hasText: 'Kiedy' }).click();
+  await onScreen(h).locator('.k-item', { hasText: 'Kiedy' }).click();
   await h.page.locator('.sheet').getByRole('radio', { name: 'Później' }).click();
   await h.page.locator('.sheet').getByText('18:30', { exact: true }).click();
   await done(h);

@@ -1,5 +1,30 @@
-.ws-from { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-.ws-from > :first-child { display: flex; align-items: center; gap: 10px; }
-.ws-from i { width: 30px; height: 30px; border-radius: 10px; background: var(--f); color: var(--i); display: grid; place-items: center; font-style: normal; font-weight: 850; }
-.ws-notice { flex: none; border-radius: 24px; padding: 11px 18px; background: var(--f); color: var(--i); }
-.ws-codes { display: grid; gap: 6px; }
+/* The top of a phone with the message on it: the hour is the one at which it will come. */
+.ws-phone > .k-skin { background: #16181c; border-radius: 28px 28px var(--r-card) var(--r-card) !important; box-shadow: var(--lift-high) !important; }
+.ws-screen { position: relative; padding: 18px 14px 16px; color: #f4f2ed; text-align: center; background: radial-gradient(120% 90% at 50% 118%, var(--acc), transparent 72%); }
+.ws-day { font-size: var(--t-small); opacity: .8; }
+.ws-clock { margin: 2px 0 16px; font-family: var(--font-head); font-size: 3.25rem; font-weight: 400; line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.ws-bubble { display: flex; gap: 11px; padding: 12px; border-radius: 18px; background: #f4f2ed; color: #16181c; text-align: start; }
+.ws-bubble > i { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--acc); color: var(--onacc); }
+.ws-bubble > div { flex: 1; min-width: 0; }
+.ws-from { display: flex; justify-content: space-between; gap: 12px; font-size: .75rem; font-weight: 600; color: #63666c; }
+.ws-title { font-size: 1rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.ws-title[data-empty], .ws-title[data-empty] + .k-text { color: #63666c; }
+
+.ws-form { display: flex; flex-direction: column; gap: 12px; }
+.ws-options { display: grid; gap: 8px; }
+.ws-people { display: grid; gap: 2px; padding: 0 0 4px; }
+.ws-live { margin-right: 8px; vertical-align: 1px; }
+.ws-opened { display: flex; align-items: baseline; gap: 8px; margin-top: 4px; font-size: var(--t-small); color: var(--sub); }
+.ws-share { display: block; height: 6px; margin: 6px 0 8px; border-radius: 3px; background: var(--soft); overflow: hidden; }
+.ws-share > i { display: block; height: 100%; border-radius: 3px; background: var(--acc); transform-origin: 0 50%; animation: ws-grow 700ms var(--ease) backwards; }
+@keyframes ws-grow { from { transform: scaleX(0); } }
+.ws-order { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+.ws-order > .k-text { color: var(--sub); }
+
+.ws-sent { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px 0; }
+.ws-sent > .k-text { color: var(--sub); }
+.ws-got { display: grid; justify-items: center; }
+@media (max-height: 700px) { .ws-clock { font-size: 2.25rem; margin-bottom: 10px; } .ws-screen { padding-top: 12px; } }
+@media (prefers-reduced-motion: reduce) { .ws-share > i { animation: none; } }
+.ws-opened > .k-count { color: var(--ink); }
+.ws-people .k-word, .ws-got .k-word { --size: 3.5rem; letter-spacing: -.045em; line-height: 1.05; font-weight: 600; }

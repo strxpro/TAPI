@@ -40,10 +40,12 @@
 .ap-warn { flex: none; display: flex; align-items: flex-start; gap: 9px; padding: 11px 14px; border-radius: 14px; background: var(--soft); color: var(--acct); font-size: var(--t-small); font-weight: 600; line-height: 1.4; }
 .ap-warn > .k-icon { margin-top: 1px; }
 .ap-warn > span { min-width: 0; overflow-wrap: break-word; }
+/* It is done: a tick lands in its ring. */
+.ap-done { flex: none; align-self: center; margin: 44px 0 40px; width: 104px; height: 104px; border-radius: 50%; display: grid; place-items: center; background: var(--soft); color: var(--acct); animation: k-popin 520ms var(--ease-spring) both; }
 @media (max-width: 340px) { .ap-tiles[data-columns='3'] > button { font-size: var(--t-small); } }
 @media (prefers-reduced-motion: reduce) {
   .ap-lead, .ap-tiles > button { transition: none; }
-  .ap-seen { animation: k-in var(--fade) linear both; }
+  .ap-seen, .ap-done { animation: k-in var(--fade) linear both; }
 }
 .ap-search { flex: none; display: flex; align-items: center; gap: 10px; }
 .ap-search > .k-search { flex: 1; min-width: 0; }

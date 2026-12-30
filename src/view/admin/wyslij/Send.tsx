@@ -4,14 +4,16 @@ import type { Broadcast } from '../../api/contract';
 import { findAlcohol } from '../../config/business';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Block, Count, Hold, Line, Screen, Stack, Text, TextButton, Word } from '../../kit';
-import { router, sheets } from '../../shell/app';
+import { Block, Button, Count, Icon, Item, Line, List, PageHead, Screen, Text, TextButton, Word } from '../../kit';
+import { router, sheets, useScroll } from '../../shell/app';
+import { HoldButton, Lead, Note, Warn } from '../parts';
+import type { ScreenProps } from '../../shell/routes';
 import { copy } from './copy';
 import { blank, keepDraft, keptDraft, missing, outOfQuiet, type Draft } from './draft';
 import './send.css';
 
-/** The phone it lands on is the screen: what stands on the card is what they will see. */
-export default function Send() {
+/** The top of a phone shows what they will see and when; under it whom, when and where to. */
+export default function Send({ entryKey }: ScreenProps<'admin.send'>) {
   const t = useT(copy);
   const f = useFormat();
   const locale = useLocale();
@@ -25,6 +27,8 @@ export default function Send() {
   const estimate = useQuery('admin.broadcast.estimate', { audience: draft.audience }, { keepPrevious: true });
   const send = useMutation('admin.broadcast.send');
   const [now, setNow] = useState(() => data.serverNow());
+  const box = useRef<HTMLDivElement>(null);
+  useScroll(entryKey, box);
   // The night can begin while the text is being written.
   useEffect(() => {
     const timer = setInterval(() => setNow(data.serverNow()), 20_000);
@@ -65,54 +69,45 @@ export default function Send() {
     setDraft(keepDraft(blank()));
     setSent(done.value);
   };
-  const hours = f.time(new Date(goes).toISOString());
-  const everyone = Object.values(draft.audience).every((value) => value === undefined || (Array.isArray(value) && value.length === 0));
-  const linkWord = draft.linkName || t(draft.link.to);
+  const arrives = new Date(goes).toISOString();
+  const { visitedVenueId, quietDays, ...lists } = draft.audience;
+  const narrowed = [visitedVenueId, quietDays, ...Object.values(lists).map((value) => value?.length)].filter(Boolean).length > 0;
+  const reach = people === undefined ? (estimate.status === 'error' ? words.errors.offline.title : t('counting')) : people === 0 ? t('toNobody') : t('to', { count: people });
 
   return (
-    <Screen
-      tone="action"
-      left={<span className="k-small" role="status">{people === undefined ? (estimate.status === 'error' ? words.errors.offline.title : t('counting')) : people === 0 ? t('toNobody') : t('to', { count: people })}</span>}
-      right={<TextButton onPress={() => router.push('admin.broadcasts')}>{t('past')}</TextButton>}
-    >
-      <Stack>
-        <Block tone="card" grow={4.4} radius={54} pad="18px 24px 22px" morph="broadcast-new" onPress={() => void text()} label={title ? `${title}. ${body}` : t('writeFirst')}>
-          <div className="ws-from k-text k-small"><span><i data-tone="action" aria-hidden="true">T</i>TAPI</span><span>{planned ? f.moment(new Date(goes).toISOString(), { now }) : t('now')}</span></div>
-          <Word heading={1} valign="middle" weight={title ? 850 : 430} style={{ marginBottom: 8 }}>{title || t('write')}</Word>
-          <Text kind="body" lines={window.innerHeight < 700 ? 2 : 4}>{body || t('writeBody')}</Text>
-        </Block>
-        {alcohol.length ? <Notice>{t('alcohol', { words: alcohol.join(', ') })}</Notice>
-          : people === 0 ? <Notice>{t('nobody')}</Notice>
-          : night && title ? <Notice>{t('night', { when: f.moment(new Date(goes).toISOString(), { now }) })}</Notice>
-          : title && body && others.length ? <Text kind="small" style={{ margin: '4px 18px' }}>{t('asPolish', { langs: others.join(', ') })}</Text> : null}
-        <Line height={92}>
-          <Pick name={t('who')} value={everyone ? t('everyone') : t('narrowed')} onPress={() => void who()} />
-          <Pick name={t('when')} value={planned ? hours : t('nowWord')} onPress={() => void when()} />
-          <Pick name={t('where')} value={linkWord} onPress={() => void where()} />
-        </Line>
-        <Trouble error={send.error ?? (estimate.data ? null : estimate.error)} onAgain={estimate.data ? null : estimate.refetch} />
-        {!title || !body || alcohol.length ? <Next onPress={() => void text()}>{t('writeFirst')}</Next>
-          : people === 0 ? <Next onPress={() => void who()}>{t('changeWho')}</Next>
-          : (
-            <Hold tone="flip" grow={1.3} pad="14px 24px" label={`${t('hold')}, ${t(planned ? 'holdPlan' : 'holdSend')}`} busy={send.busy} disabled={people === undefined} onDone={() => void go()}>
-              <Word align="middle" valign="middle" lines={2}>{`${t('hold')}\n${t(planned ? 'holdPlan' : 'holdSend')}`}</Word>
-            </Hold>
-          )}
-      </Stack>
+    <Screen scroll scrollRef={box}>
+      <PageHead eyebrow={t('fresh')} title={reach} small={t('fresh')} />
+      <Block pad={0} className="ws-phone" morph="broadcast-new" onPress={() => void text()} label={title ? `${title}. ${body}` : t('writeFirst')}>
+        <div className="ws-screen">
+          <p className="ws-day">{f.date(arrives, 'weekday')}</p>
+          <p className="ws-clock">{f.time(arrives)}</p>
+          <div className="ws-bubble">
+            <i aria-hidden="true"><Icon name="spark" size={16} weight={2} /></i>
+            <div>
+              <p className="ws-from"><span>TAPI</span><span>{planned ? f.day(arrives, { now }) : t('now')}</span></p>
+              <p className="ws-title" data-empty={title ? undefined : ''}>{title || t('write').replace('\n', ' ')}</p>
+              <Text kind="small" lines={4}>{body || t('writeBody')}</Text>
+            </div>
+          </div>
+        </div>
+      </Block>
+      {alcohol.length ? <Warn role="status">{t('alcohol', { words: alcohol.join(', ') })}</Warn>
+        : people === 0 ? <Warn role="status">{t('nobody')}</Warn>
+        : night && title ? <Warn role="status">{t('night', { when: f.moment(arrives, { now }) })}</Warn>
+        : title && body && others.length ? <Note>{t('asPolish', { langs: others.join(', ') })}</Note> : null}
+      <List label={t('settings')}>
+        <Item icon="people" sub={t('who')} onPress={() => void who()}>{t(narrowed ? 'narrowed' : 'everyone')}</Item>
+        <Item icon="clock" sub={t('when')} onPress={() => void when()}>{planned ? f.moment(arrives, { now }) : t('nowWord')}</Item>
+        <Item icon="arrow" sub={t('where')} onPress={() => void where()}>{draft.linkName || t(draft.link.to)}</Item>
+      </List>
+      <Trouble error={send.error ?? (estimate.data ? null : estimate.error)} onAgain={estimate.data ? null : estimate.refetch} />
+      {!title || !body || alcohol.length ? <Button icon="edit" onPress={() => void text()}>{t('writeFirst')}</Button>
+        : people === 0 ? <Button icon="people" onPress={() => void who()}>{t('changeWho')}</Button>
+        : <HoldButton word={t('hold')} sub={t(planned ? 'holdPlan' : 'holdSend')} label={`${t('hold')}, ${t(planned ? 'holdPlan' : 'holdSend')}`} busy={send.busy} disabled={people === undefined} onDone={() => void go()} />}
+      <Lead look="paper" icon="mail" title={t('past')} sub={t('pastText')} onPress={() => router.push('admin.broadcasts')} label={t('past')} />
     </Screen>
   );
 }
-
-function Pick({ name, value, onPress }: { name: string; value: string; onPress(): void }) {
-  return (
-    <Block tone="tint" pad="12px 10px 10px 14px" label={`${name}: ${value}`} onPress={onPress}>
-      <Word valign="middle" lines={1} maxSize={34} style={{ marginBottom: 4 }}>{name}</Word>
-      <Text kind="small" lines={1}>{value}</Text>
-    </Block>
-  );
-}
-const Next = ({ children, onPress }: { children: string; onPress(): void }) => <Block tone="flip" grow={1.3} pad="18px 26px" onPress={onPress}><Word align="middle" valign="middle">{children}</Word></Block>;
-const Notice = ({ children }: { children: string }) => <div className="ws-notice k-text k-small" data-tone="open" role="status">{children}</div>;
 
 function Trouble({ error, onAgain }: { error: unknown; onAgain: (() => void) | null }) {
   const words = glossary[useLocale()];
@@ -120,10 +115,10 @@ function Trouble({ error, onAgain }: { error: unknown; onAgain: (() => void) | n
   if (!problem) return null;
   const fields = isApiError(error, 'invalid') ? Object.values(problem.fields) : [];
   return (
-    <div className="ws-notice k-text k-small" data-tone="open" role="alert">
+    <Warn role="alert">
       {fields.length ? fields.join('. ') : `${problem.title}. ${problem.body}`}
       {onAgain ? <> <TextButton onPress={onAgain}>{words.buttons[problem.button]}</TextButton></> : null}
-    </div>
+    </Warn>
   );
 }
 
@@ -146,19 +141,23 @@ function Sent({ broadcast, onNew }: { broadcast: Broadcast; onNew(): void }) {
       window.removeEventListener('pointerup', lifted);
     };
   }, []);
+  const when = f.moment(broadcast.sendAt);
   return (
-    <Screen tone="action">
-      <Stack>
-        <Block tone="flip" grow={1.1} pad="24px 26px"><Word heading={1} align="middle" valign="middle">{t(planned ? 'planned' : 'sent')}</Word></Block>
-        <Block tone="card" grow={2} radius={54} pad="24px 26px 22px" label={planned ? t('willGo', { when: f.moment(broadcast.sendAt) }) : `${broadcast.people} ${t('gotIt', { count: broadcast.people })}`}>
-          {planned ? <Word valign="middle">{f.moment(broadcast.sendAt).replace(', ', '\n')}</Word> : <Count value={broadcast.people} from={0} valign="middle" />}
-          <Text kind="body">{planned ? broadcast.title.pl : t('gotIt', { count: broadcast.people })}</Text>
-        </Block>
-        <Line height={104}>
-          <Block tone="tint" pad="18px 20px" onPress={() => free.current && onNew()}><Word align="middle" valign="middle">{t('another')}</Word></Block>
-          <Block tone="flip" grow={1.6} pad="18px 20px" onPress={(press) => free.current && router.push('admin.broadcasts', undefined, press)}><Word align="middle" valign="middle">{t('past')}</Word></Block>
-        </Line>
-      </Stack>
+    <Screen>
+      <div className="ws-sent">
+        <span className="ap-done"><Icon name="check" size={48} weight={1.6} /></span>
+        <Word heading={1} align="middle">{t(planned ? 'planned' : 'sent')}</Word>
+        {planned ? <Text align="middle">{t('willGo', { when })}</Text> : (
+          <div className="ws-got" role="img" aria-label={`${broadcast.people} ${t('gotIt', { count: broadcast.people })}`}>
+            <Count value={broadcast.people} from={0} align="middle" />
+            <Text align="middle">{t('gotIt', { count: broadcast.people })}</Text>
+          </div>
+        )}
+      </div>
+      <Line>
+        <Button look="quiet" onPress={() => free.current && onNew()}>{t('another')}</Button>
+        <Button onPress={() => free.current && router.push('admin.broadcasts')}>{t('past')}</Button>
+      </Line>
     </Screen>
   );
 }

@@ -203,7 +203,7 @@ function Clean({ worked, active }: { worked: boolean; active: boolean }) {
   const last = decisions[0];
   return (
     <>
-      <div className="aq-clean"><Icon name="check" size={48} weight={1.6} /></div>
+      <div className="ap-done"><Icon name="check" size={48} weight={1.6} /></div>
       {today ? <Line><Stat name={t('todayName')} value={today} {...(last && { note: t('last', { when: f.time(last.at) }) })} /></Line> : null}
       <Lead look="paper" icon="doc" title={t('log')} sub={t('logText')} onPress={() => router.push('admin.audit', {})} />
     </>

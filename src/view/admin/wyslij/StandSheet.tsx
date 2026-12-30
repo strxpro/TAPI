@@ -5,12 +5,14 @@ import { TEXT } from '../../config/business';
 import { copyText, open } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Area, Block, Button, Field, Item, List, say, Text, TextButton, Toggle, Wait, Word } from '../../kit';
+import { Area, Button, Field, Item, List, say, SheetHead, SwitchRow, Text, TextButton, Wait } from '../../kit';
 import { router } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
 import { StandPicture } from '../kolejka/Card';
 import { Refused, Trouble } from '../ludzie/shared';
+import { Group } from '../parts';
 import { copy } from './copy';
+import './send.css';
 
 const NEXT: Partial<Record<StandOrderStatus, { status: StandOrderStatus; word: 'accept' | 'ship' | 'deliver'; done: 'didAccept' | 'didShip' | 'didDeliver' }>> = {
   requested: { status: 'accepted', word: 'accept', done: 'didAccept' },
@@ -24,7 +26,7 @@ export default function StandSheet({ params, close }: SheetProps<'stand-one'>) {
   const order = pages.data?.items.find(({ id }) => id === params.orderId);
   if (pages.status === 'loading') return <Wait blocks={[1, 1]} height={260} />;
   if (pages.status === 'error') return <Trouble error={pages.error} onAgain={pages.refetch} height={260} />;
-  if (!order) return <Block tone="block" height={150} pad="24px 82px 20px 22px"><Word heading={2}>{t('noOrder')}</Word></Block>;
+  if (!order) return <SheetHead title={t('noOrder')} />;
   return <One of={order} close={close} />;
 }
 
@@ -49,17 +51,11 @@ function One({ of, close }: { of: AdminStandOrder; close(): void }) {
   };
   const typed = tracking.trim() || null;
   return (
-    <>
-      <Block tone="amber" height={264} pad="18px 22px 16px">
-        <div style={{ flex: '2.2 1 0', minHeight: 0, display: 'flex', margin: '-8px 60px 4px 0' }}><StandPicture order={of} /></div>
-        <Word heading={2} valign="middle" style={{ marginBottom: 8 }}>{of.venue.name}</Word>
-        <Text kind="small">{`${t('pieces', { count: of.quantity })}, ${t(of.design.color)}, ${words.standOrder[of.status].toLowerCase()}`}</Text>
-      </Block>
-      {of.reason ? <Block tone="no" grow={0} pad="16px 22px"><Text kind="note">{t('reason')}</Text><Text kind="body" read>{of.reason}</Text></Block> : null}
-      {of.status !== 'cancelled' ? (
-        <Toggle label={t('paid')} value={of.paid} disabled={update.busy} onTone="yes" onChange={(paid) => void change({ paid }, t(paid ? 'paid' : 'unpaid'))}
-          on={[`${t('paid')}, ${f.money(of.itemsGrosze + of.shippingGrosze)}`, t('markUnpaid')]} off={[`${t('unpaid')}, ${f.money(of.itemsGrosze + of.shippingGrosze)}`, t('markPaid')]} />
-      ) : null}
+    <div className="ws-form">
+      <SheetHead eyebrow={words.standOrder[of.status]} title={of.venue.name} sub={`${t('pieces', { count: of.quantity })}, ${t(of.design.color)}`} />
+      <StandPicture order={of} />
+      {of.reason ? <Group title={t('reason')}><Text kind="body" read>{of.reason}</Text></Group> : null}
+      {of.status !== 'cancelled' ? <SwitchRow icon="money" sub={f.money(of.itemsGrosze + of.shippingGrosze)} value={of.paid} disabled={update.busy} onChange={(paid) => void change({ paid }, t(paid ? 'paid' : 'unpaid'))}>{t(of.paid ? 'paid' : 'unpaid')}</SwitchRow> : null}
       <List>
         <Item sub={t(of.delivery)} end={t('copy')} onPress={() => copyIt(lines)}>{`${address.name}, ${address.street}, ${address.postCode} ${address.city}`}</Item>
         <Item sub={t('phone')} end={t('call')} onPress={() => void open.phone(address.phone)}>{address.phone}</Item>
@@ -75,14 +71,14 @@ function One({ of, close }: { of: AdminStandOrder; close(): void }) {
       {dropping ? (
         <>
           <Area label={t('why')} hint={t('whyHint')} value={reason} onChange={setReason} max={TEXT.reason} rows={3} autoFocus />
-          <Button tone="no" busy={update.busy} disabled={!reason.trim()} onPress={() => void change({ status: 'cancelled', reason: reason.trim() }, t('didCancel'), true)}>{t('cancelOrder')}</Button>
+          <Button busy={update.busy} disabled={!reason.trim()} onPress={() => void change({ status: 'cancelled', reason: reason.trim() }, t('didCancel'), true)}>{t('cancelOrder')}</Button>
         </>
       ) : (
         <>
           {next ? <Button busy={update.busy} onPress={() => void change({ status: next.status, ...(next.status === 'shipped' && typed && { tracking: typed }) }, t(next.done), true)}>{t(next.word)}</Button> : null}
-          {open1 ? <Button size="small" tone="block" onPress={() => setDropping(true)}>{t('cancelOrder')}</Button> : null}
+          {open1 ? <Button look="quiet" onPress={() => setDropping(true)}>{t('cancelOrder')}</Button> : null}
         </>
       )}
-    </>
+    </div>
   );
 }

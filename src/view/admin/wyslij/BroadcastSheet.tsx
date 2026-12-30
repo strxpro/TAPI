@@ -2,10 +2,11 @@ import { data, usePages, useMutation, useQuery } from '../../api';
 import type { Broadcast } from '../../api/contract';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Block, Button, Item, List, say, Text, Wait, Word } from '../../kit';
+import { Button, Item, List, say, SheetHead, Text, Wait } from '../../kit';
 import type { SheetProps } from '../../shell/sheets';
 import { Refused, Trouble } from '../ludzie/shared';
 import { copy } from './copy';
+import './send.css';
 
 export default function BroadcastSheet({ params, close }: SheetProps<'send-one'>) {
   const t = useT(copy);
@@ -13,7 +14,7 @@ export default function BroadcastSheet({ params, close }: SheetProps<'send-one'>
   const one = pages.data?.items.find(({ id }) => id === params.broadcastId);
   if (pages.status === 'loading') return <Wait blocks={[1, 1]} height={260} />;
   if (pages.status === 'error') return <Trouble error={pages.error} onAgain={pages.refetch} height={260} />;
-  if (!one) return <Block tone="block" height={150} pad="24px 82px 20px 22px"><Word heading={2}>{t('gone')}</Word></Block>;
+  if (!one) return <SheetHead title={t('gone')} />;
   return <One of={one} close={close} />;
 }
 
@@ -34,16 +35,15 @@ function One({ of, close }: { of: Broadcast; close(): void }) {
     close();
   };
   return (
-    <>
-      <Block tone={of.status === 'scheduled' ? 'action' : 'number'} height={168} pad="22px 82px 18px 24px"><Word heading={2} valign="middle">{f.pick(of.title)}</Word></Block>
-      <Block tone="card" grow={0} pad="18px 22px"><Text kind="body" read>{f.pick(of.body)}</Text></Block>
+    <div className="ws-form">
+      <SheetHead eyebrow={`${words.broadcast[of.status]} · ${f.moment(of.sendAt, { now })}`} title={f.pick(of.title)} />
+      <Text kind="body" read>{f.pick(of.body)}</Text>
       <List>
-        <Item sub={words.broadcast[of.status]}>{f.moment(of.sendAt, { now })}</Item>
-        {of.status === 'sent' ? <Item sub={t('phones', { count: of.pushes })}>{t('openedOf', { count: of.people, opened: of.opened })}</Item> : null}
-        <Item sub={t('leads')}>{target ?? t(link.to)}</Item>
+        {of.status === 'sent' ? <Item icon="eye" sub={t('phones', { count: of.pushes })}>{t('openedOf', { count: of.people, opened: of.opened })}</Item> : null}
+        <Item icon="arrow" sub={t('leads')}>{target ?? t(link.to)}</Item>
       </List>
       <Refused error={cancel.error} />
-      {of.status === 'scheduled' ? <Button tone="no" busy={cancel.busy} onPress={() => void stop()}>{t('cancel')}</Button> : null}
-    </>
+      {of.status === 'scheduled' ? <Button busy={cancel.busy} onPress={() => void stop()}>{t('cancel')}</Button> : null}
+    </div>
   );
 }

@@ -27,7 +27,7 @@ export function Finder({ what, title, none, id, name, onPick }: { what: 'venue' 
     : (events.data?.items ?? []).map((event) => ({ id: event.id, name: f.pick(event.title), about: `${f.moment(event.startsAt)}, ${event.venue?.name ?? event.place.name}` }));
   const chosen = id === null ? null : (what === 'venue' ? pins.data?.find((pin) => pin.id === id)?.name : undefined) ?? name ?? '';
   if (chosen !== null) {
-    return <List><Item strong sub={title} end={<TextButton onPress={() => onPick(null)}>{glossary[f.locale].buttons.edit}</TextButton>}>{chosen}</Item></List>;
+    return <List><Item icon={what === 'venue' ? 'shop' : 'calendar'} sub={title} end={<TextButton onPress={() => onPick(null)}>{glossary[f.locale].buttons.edit}</TextButton>}>{chosen}</Item></List>;
   }
   return (
     <>

@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import type { BroadcastLink, Id } from '../../api/contract';
 import { useT } from '../../i18n/core';
-import { Button, Choice, Word } from '../../kit';
+import { Button, OptionCard, SheetHead, type IconName } from '../../kit';
 import type { SheetProps } from '../../shell/sheets';
 import { copy } from './copy';
 import { Finder } from './Finder';
+import './send.css';
 
 type To = BroadcastLink['to'];
+const TO: readonly [To, IconName][] = [['city', 'home'], ['points', 'star'], ['coupons', 'ticket'], ['venue', 'shop'], ['event', 'calendar']];
 
 export default function WhereSheet({ params, close }: SheetProps<'send-where'>) {
   const t = useT(copy);
@@ -19,12 +21,13 @@ export default function WhereSheet({ params, close }: SheetProps<'send-where'>) 
     if (one) close({ link: to === 'venue' ? { to, venueId: one.id } : { to, eventId: one.id }, name: one.name });
   };
   return (
-    <>
-      <Word heading={2} height={62} style={{ margin: '6px 74px 4px 12px' }}>{t('after')}</Word>
-      <Choice<To> axis="y" label={t('after')} height={410} value={to} onChange={(next) => { setTo(next); setOne(null); }}
-        options={(['city', 'points', 'coupons', 'venue', 'event'] as const).map((id) => ({ id, name: t(id) }))} />
+    <div className="ws-form">
+      <SheetHead title={t('after')} />
+      <div className="ws-options" role="radiogroup" aria-label={t('after')}>
+        {TO.map(([id, icon]) => <OptionCard key={id} id={id} icon={icon} value={to === id} onPress={() => { setTo(id); setOne(null); }}>{t(id)}</OptionCard>)}
+      </div>
       {to === 'venue' || to === 'event' ? <Finder key={to} what={to} title={t(to)} id={one?.id ?? null} name={one?.name ?? ''} onPick={setOne} /> : null}
       <Button disabled={(to === 'venue' || to === 'event') && !one} onPress={done}>{t('set')}</Button>
-    </>
+    </div>
   );
 }

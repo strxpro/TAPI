@@ -2,6 +2,8 @@ import { defineCopy } from '../../i18n/core';
 
 export const copy = defineCopy({
   pl: {
+    fresh: 'Nowa wysyłka', settings: 'Do kogo i kiedy', pastText: 'Co wyszło i kto otworzył', lastOne: 'Ostatnia',
+    openedShort: { one: 'z {count} osoby otworzyło', few: 'z {count} osób otworzyło', many: 'z {count} osób otworzyło' },
     to: { one: 'Do {count} osoby ze zgodą', few: 'Do {count} osób ze zgodą', many: 'Do {count} osób ze zgodą' },
     toNobody: 'Teraz do nikogo',
     counting: 'Liczymy',
@@ -11,7 +13,7 @@ export const copy = defineCopy({
     writeBody: 'Jedno zdanie, które ktoś przeczyta na zablokowanym ekranie.',
     writeFirst: 'Napisz tekst',
     who: 'Kto', when: 'Kiedy', where: 'Dokąd',
-    everyone: 'wszyscy', narrowed: 'wybrani', nowWord: 'od razu',
+    everyone: 'Wszyscy ze zgodą', narrowed: 'Wybrana grupa', nowWord: 'Od razu',
     changeWho: 'Zmień, do kogo',
     nobody: 'Nikt z tej grupy nie zgodził się na oferty.',
     night: 'Jest noc. Wyślemy: {when}.',
@@ -56,6 +58,8 @@ export const copy = defineCopy({
     noOrder: 'Nie ma takiego zamówienia', openVenue: 'Pokaż',
   },
   en: {
+    fresh: 'New message', settings: 'To whom and when', pastText: 'What went out and who opened it', lastOne: 'Last one',
+    openedShort: { one: 'of {count} person opened it', other: 'of {count} people opened it' },
     to: { one: 'To {count} person who agreed', other: 'To {count} people who agreed' },
     toNobody: 'To nobody right now',
     counting: 'Counting',
@@ -65,7 +69,7 @@ export const copy = defineCopy({
     writeBody: 'One sentence somebody will read on a locked screen.',
     writeFirst: 'Write the text',
     who: 'Who', when: 'When', where: 'Where to',
-    everyone: 'all', narrowed: 'some', nowWord: 'now',
+    everyone: 'Everyone who agreed', narrowed: 'A chosen group', nowWord: 'Right away',
     changeWho: 'Change who',
     nobody: 'Nobody in this group agreed to offers.',
     night: 'It is night. It goes out: {when}.',
@@ -110,6 +114,8 @@ export const copy = defineCopy({
     noOrder: 'No such order', openVenue: 'Show',
   },
   it: {
+    fresh: 'Nuovo invio', settings: 'A chi e quando', pastText: 'Cosa è partito e chi l’ha aperto', lastOne: 'Ultimo',
+    openedShort: { one: 'su {count} persona l’ha aperto', other: 'su {count} persone l’hanno aperto' },
     to: { one: 'A {count} persona che ha accettato', other: 'A {count} persone che hanno accettato' },
     toNobody: 'Per ora a nessuno',
     counting: 'Contiamo',
@@ -119,7 +125,7 @@ export const copy = defineCopy({
     writeBody: 'Una frase che si legge sullo schermo bloccato.',
     writeFirst: 'Scrivi il testo',
     who: 'Chi', when: 'Quando', where: 'Dove',
-    everyone: 'tutti', narrowed: 'alcuni', nowWord: 'subito',
+    everyone: 'Tutti quelli che hanno accettato', narrowed: 'Un gruppo scelto', nowWord: 'Subito',
     changeWho: 'Cambia a chi',
     nobody: 'Nessuno in questo gruppo ha accettato le offerte.',
     night: 'È notte. Parte: {when}.',

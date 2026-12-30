@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { data, toUtc, toVenueTime, venueToday } from '../../api';
 import { LIMITS } from '../../config/business';
 import { useFormat, useT } from '../../i18n/core';
-import { Button, Choice, Days, Text, Times } from '../../kit';
+import { Button, Days, SheetHead, Times } from '../../kit';
 import type { SheetProps } from '../../shell/sheets';
+import { Group, Note, Tiles } from '../parts';
 import { copy } from './copy';
+import './send.css';
 
 const DAYS = 21;
 const inMinutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
@@ -27,20 +29,19 @@ export default function WhenSheet({ params, close }: SheetProps<'send-when'>) {
   const [time, setTime] = useState<string | null>(start?.time ?? null);
   const good = time !== null && !late(day, time);
   return (
-    <>
-      <div style={{ marginRight: 74 }}>
-        <Choice label={t('when')} value={mode} height={74} onChange={setMode} options={[{ id: 'now', name: t('atOnce') }, { id: 'later', name: t('laterOn') }]} />
-      </div>
+    <div className="ws-form">
+      <SheetHead title={t('when')} />
+      <Tiles<'now' | 'later'> label={t('when')} value={mode} onChange={setMode} options={[{ id: 'now', name: t('atOnce'), icon: 'near' }, { id: 'later', name: t('laterOn'), icon: 'clock' }]} />
       {mode === 'later' ? (
         <>
-          <Days label={t('day')} today={today} value={day} onChange={setDay} days={days.map((date) => ({ date, disabled: TIMES.every((one) => late(date, one)) }))} />
-          <Times columns={4} label={t('time')} value={good ? time : null} onChange={setTime} times={TIMES.map((one) => ({ time: one, disabled: late(day, one) }))} />
+          <Group title={t('day')}><Days label={t('day')} today={today} value={day} onChange={setDay} days={days.map((date) => ({ date, disabled: TIMES.every((one) => late(date, one)) }))} /></Group>
+          <Group title={t('time')}><Times columns={4} label={t('time')} value={good ? time : null} onChange={setTime} times={TIMES.map((one) => ({ time: one, disabled: late(day, one) }))} /></Group>
         </>
       ) : null}
-      <Text kind="small" style={{ margin: '4px 16px' }}>{t('quietHours', { from: LIMITS.quietFrom, to: LIMITS.quietTo.replace(/^0/, '') })}</Text>
+      <Note>{t('quietHours', { from: LIMITS.quietFrom, to: LIMITS.quietTo.replace(/^0/, '') })}</Note>
       <Button disabled={mode === 'later' && !good} onPress={() => close({ at: mode === 'later' && time ? toUtc(day, time) : null })}>
         {mode === 'later' && good && time ? f.moment(toUtc(day, time), { now }) : t('set')}
       </Button>
-    </>
+    </div>
   );
 }
