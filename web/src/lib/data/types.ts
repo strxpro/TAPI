@@ -10,6 +10,7 @@ export type SiteRead =
   | 'reviews.list'
   | 'tap.preview'
   | 'invites.preview'
+  | 'talks.preview'
   | 'plans.get';
 
 type PublicOnly<M extends keyof Methods> = Methods[M]['auth'] extends 'public' ? M : never;

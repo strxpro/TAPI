@@ -231,7 +231,7 @@ try {
     for (const path of ['/v/nie-ma', '/w/nie-ma']) assert.equal((await fetch(`${demo.url}${path}`)).status, 404);
   });
   await test('unknown stand and old invitations explain themselves', async () => {
-    for (const path of ['/s/ZZZZZZZZ', '/z/ZZZZZZZZ', '/p/ZZZZZZZZ', '/t/ZZZZZZZZ', '/d/abc', '/k/abc']) {
+    for (const path of ['/s/ZZZZZZZZ', '/z/ZZZZZZZZ', '/p/ZZZZZZZZ', '/t/ZZZZZZZZ', '/c/ZZZZZZZZ', '/d/abc', '/k/abc']) {
       const page = await visit(contexts.pl, `${demo.url}${path}`);
       await basics(page);
       assert.match(await page.getAttribute('meta[name="robots"]', 'content'), /noindex/);
@@ -372,8 +372,8 @@ try {
       await page.close();
     }
   });
-  await test('invitations: friend, evening, team, day plan, event', async () => {
-    for (const [path, words, button] of [['/z/ekpa2345', 'Ola zaprasza Cię do ekipy', 'tapi://z/EKPA2345'], ['/p/EKPA2345', 'Ola zaprasza na wieczór', 'tapi://p/EKPA2345'], ['/t/EKPA2345', 'Zaproszenie do zespołu', 'tapi://t/EKPA2345'], ['/d/plan-Jeden_1', 'Plan dnia: Sobota', 'tapi://d/plan-Jeden_1'], ['/w/33333333-3333-4333-8333-333333333333', 'Koncert', 'tapi://w/33333333-3333-4333-8333-333333333333']]) {
+  await test('invitations: friend, evening, team, crew, day plan, event', async () => {
+    for (const [path, words, button] of [['/z/ekpa2345', 'Ola zaprasza Cię do ekipy', 'tapi://z/EKPA2345'], ['/p/EKPA2345', 'Ola zaprasza na wieczór', 'tapi://p/EKPA2345'], ['/t/EKPA2345', 'Zaproszenie do zespołu', 'tapi://t/EKPA2345'], ['/c/ekpa2345', 'Ola zaprasza Cię do ekipy „Czwartkowi”', 'tapi://c/EKPA2345'], ['/d/plan-Jeden_1', 'Plan dnia: Sobota', 'tapi://d/plan-Jeden_1'], ['/w/33333333-3333-4333-8333-333333333333', 'Koncert', 'tapi://w/33333333-3333-4333-8333-333333333333']]) {
       const page = await visit(context, `${live.url}${path}`, { shot: `live${path.slice(0, 2).replace('/', '-')}` });
       await basics(page);
       assert.ok((await page.innerText('h1')).includes(words), path);
@@ -464,7 +464,7 @@ try {
   await test('files that join the app with the site', async () => {
     const apple = await (await fetch(`${live.url}/.well-known/apple-app-site-association`)).json();
     assert.deepEqual(apple.applinks.details[0].appIDs, ['ABCDE12345.app.tapi.mobile']);
-    assert.deepEqual(apple.applinks.details[0].components.map((c) => c['/']), ['/v/*', '/w/*', '/s/*', '/k/*', '/z/*', '/p/*', '/d/*', '/t/*']);
+    assert.deepEqual(apple.applinks.details[0].components.map((c) => c['/']), ['/v/*', '/w/*', '/s/*', '/k/*', '/z/*', '/p/*', '/d/*', '/t/*', '/c/*']);
     const android = await (await fetch(`${live.url}/.well-known/assetlinks.json`)).json();
     assert.equal(android[0].target.package_name, 'app.tapi.mobile');
   });

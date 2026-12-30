@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { cleanCode, type InvitePreview, type Locale } from '@tapi/api/contract';
+import { cleanCode, type InvitePreview, type Locale, type TalkPreview } from '@tapi/api/contract';
 import { CITY } from '@tapi/config/business';
 import { links as copy } from '@/copy/links';
 import { openInApp } from '@/lib/appLink';
@@ -10,15 +10,31 @@ import s from '@/styles/site.module.css';
 import { webApp } from '@/lib/env';
 import { Lead, Note } from './Note';
 
-type Kind = InvitePreview['kind'];
+type Invite = InvitePreview | ({ kind: 'crew' } & TalkPreview);
+type Kind = Invite['kind'];
 
-function words(invite: InvitePreview, locale: Locale): { title: string; body: ReactNode } {
+/** The link of a crew belongs to its conversation, the other three are invitations. */
+const read = async (kind: Kind, code: string): Promise<Invite> =>
+  kind === 'crew' ? { kind, ...(await data.read('talks.preview', { code })) } : data.read('invites.preview', { kind, code });
+
+function words(invite: Invite, locale: Locale): { title: string; body: ReactNode } {
   const t = copy[locale];
   if (invite.kind === 'friend') return { title: fill(t.friend.title, { name: invite.name }), body: <p>{fill(t.friend.body, { name: invite.name })}</p> };
   if (invite.kind === 'team') {
     return {
       title: fill(t.team.title, { venue: invite.venue.name }),
       body: <><p>{t.team.role[invite.role]}</p><p>{t.team.body}</p></>,
+    };
+  }
+  if (invite.kind === 'crew') {
+    return {
+      title: fill(t.crew.title, { name: invite.host, crew: invite.name }),
+      body: (
+        <>
+          <dl className={s.facts}><div><dt>{t.room.people}</dt><dd>{invite.members}</dd></div></dl>
+          <p>{t.crew.body}</p>
+        </>
+      ),
     };
   }
   return {
@@ -40,7 +56,7 @@ function words(invite: InvitePreview, locale: Locale): { title: string; body: Re
 export async function InvitePage({ kind, code: typed, locale }: { kind: Kind; code: string; locale: Locale }) {
   const t = copy[locale];
   const code = cleanCode(typed);
-  const answer = await attempt(data.read('invites.preview', { kind, code }));
+  const answer = await attempt(read(kind, code));
   if (!answer.ok) {
     const gone = answer.code === 'not_found' || answer.code === 'expired';
     const note = gone ? t.unknown : answer.code === 'limit' ? t.limit : t.failed;

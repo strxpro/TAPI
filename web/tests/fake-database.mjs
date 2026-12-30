@@ -50,6 +50,7 @@ export function startFakeDatabase(port) {
       p.code === 'EKPA2345'
         ? ok(p.kind === 'friend' ? { kind: 'friend', name: 'Ola', avatar: null } : p.kind === 'team' ? { kind: 'team', venue: ref, role: 'staff' } : { kind: 'room', host: 'Ola', room: 'Piątek', startsAt: event.startsAt, members: 3 })
         : fail(p.code === 'STARE234' ? 'expired' : 'not_found', { at: null }),
+    api_talks_preview: (p) => (p.code === 'EKPA2345' ? ok({ host: 'Ola', name: 'Czwartkowi', sign: null, theme: 'peach', members: 4 }) : fail('not_found')),
     api_plans_get: (p) =>
       p.shareCode === 'plan-Jeden_1'
         ? ok({ id: 'p', name: 'Sobota', date: '2027-01-09', stops: 1, cover: null, shareCode: 'plan-Jeden_1', mine: false, author: 'Ola', draft: { request: {}, costGrosze: 5000, walkM: 1240, stops: [{ place: { type: 'venue', id: ref.id, name: l('Kawiarnia'), note: l(''), lat: 50, lng: 19, address: 'ul. Długa 1', cover: null }, arrive: '10:00', leave: '11:15', costGrosze: 5000, fromPreviousM: null }] } })

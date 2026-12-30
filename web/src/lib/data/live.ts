@@ -13,6 +13,7 @@ const KEEP: Record<SiteRead, number> = {
   // Codes can be replaced and invitations taken back at any moment.
   'tap.preview': 30,
   'invites.preview': 0,
+  'talks.preview': 0,
   'plans.get': 0,
 };
 

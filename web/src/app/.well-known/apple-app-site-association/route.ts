@@ -3,7 +3,7 @@ import { APP_ID, appleTeamId } from '@/lib/env';
 
 export const dynamic = 'force-dynamic';
 
-const KINDS: readonly LinkKind[] = ['venue', 'event', 'stand', 'claim', 'friend', 'room', 'plan', 'team'];
+const KINDS: readonly LinkKind[] = ['venue', 'event', 'stand', 'claim', 'friend', 'room', 'plan', 'team', 'crew'];
 
 /** Which links iPhones open in the app. Without a Team ID there is no app to name, so there is no file. */
 export function GET(): Response {
