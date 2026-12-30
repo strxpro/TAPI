@@ -42,8 +42,20 @@ export function Standing({ engine, onFrame, at, className, children, scale }: {
   return createPortal(<div ref={ref} className={`tmap-at ${className}`}>{children}</div>, engine.map.getCanvasContainer());
 }
 
-const PlainPin = ({ pin, state }: { pin: MapPin; state: PinState }) => {
-  if (state.count > 1) return <span className="tmap-group">{state.count}</span>;
+/** Three by three. The last one is a number when there are more. */
+const TILES_MAX = 9;
+
+const PlainPin = ({ pin, state, group }: { pin: MapPin; state: PinState; group: readonly MapPin[] }) => {
+  if (group.length > 1) {
+    // A block built of the places it stands for: how many and which can be seen before it is opened.
+    const cells = group.length > TILES_MAX ? group.slice(0, TILES_MAX - 1) : group;
+    return (
+      <span className="tmap-group" data-side={cells.length > 4 ? 3 : 2}>
+        {cells.map((one) => <i key={one.id} data-state={one.state} style={toneOf(one)} />)}
+        {cells.length < group.length && <b>{group.length - cells.length}</b>}
+      </span>
+    );
+  }
   if (state.selected) return <span className="tmap-name">{pin.label}</span>;
   return <span className="tmap-pin" data-state={pin.state ?? 'open'}>{pin.offer && <span className="tmap-offer" />}</span>;
 };
@@ -165,7 +177,7 @@ export const Pins = memo(function Pins(props: PinsProps) {
               aria-pressed={single ? state.selected : undefined}
               onClick={() => open(group)}
             >
-              {renderPin ? renderPin(lead, state) : <PlainPin pin={lead} state={state} />}
+              {renderPin ? renderPin(lead, state) : <PlainPin pin={lead} state={state} group={group.pins} />}
               {single && lead.sponsored && <span className="tmap-ad">{words.ad}</span>}
             </button>
           </div>

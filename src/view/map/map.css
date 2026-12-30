@@ -41,9 +41,15 @@
 .tmap-button:active > .tmap-pin { scale: 1.2; }
 .tmap-button:focus-visible { outline: 3px solid var(--tmap-focus, currentColor); outline-offset: 2px; border-radius: 28px; }
 .tmap-group {
-  display: grid; place-items: center; width: 46px; height: 46px; border-radius: 16px; background: var(--_field); color: var(--_ink);
-  font-weight: 850; font-size: 21px; line-height: 1; font-variant-numeric: tabular-nums;
+  display: grid; grid-template-columns: repeat(var(--_side, 2), 18px); grid-auto-rows: 18px; gap: 3px; justify-content: center; padding: 5px; border-radius: 16px;
+  background: var(--_page); color: var(--tmap-ink); transition: scale var(--tmap-ms) var(--tmap-ease);
 }
+.tmap-group[data-side='3'] { --_side: 3; }
+.tmap-group > i { border-radius: 7px; background: var(--tone-field, var(--_field)); }
+.tmap-group > i:first-child { border-top-left-radius: 11px; }
+.tmap-group > i[data-state='visited'] { border-radius: 50%; background: var(--_accent); }
+.tmap-group > b { place-self: center; font-weight: 850; font-size: 13px; line-height: 1; font-variant-numeric: tabular-nums; }
+.tmap-button:active > .tmap-group { scale: 1.15; }
 /* The dot grows into the name. Never cut with an ellipsis: a long one takes more lines. */
 .tmap-name {
   box-sizing: border-box; width: max-content; max-width: min(300px, 84vw); padding: 13px 22px 14px; border-radius: 28px;
@@ -91,6 +97,7 @@
 }
 [data-lifted] > .tmap-picker-hint { opacity: 0; }
 
+.tmap-frame { position: absolute; inset: 0; z-index: 1; container-type: size; pointer-events: none; }
 .tmap-foot {
   position: absolute; z-index: 1; left: calc(var(--tmap-left) + 8px); right: calc(var(--tmap-right) + 8px); bottom: calc(var(--tmap-bottom) + 4px);
   display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 11px; line-height: 18px; pointer-events: none;
@@ -99,5 +106,11 @@
 .tmap-note { font-size: 14.5px; line-height: 26px; border-radius: 13px; font-weight: 650; }
 .tmap-credit a { color: inherit; text-decoration: none; pointer-events: auto; }
 .tmap-credit a + a { margin-left: .4em; }
+/* On a small map the credit stays one quiet line, so that it takes no pin away. */
+@container (max-width: 340px) or (max-height: 230px) {
+  .tmap-foot { left: 10px; right: 10px; bottom: 6px; line-height: 14px; }
+  .tmap-credit { padding: 0 6px; font-size: 9.5px; font-stretch: 62%; white-space: nowrap; }
+  .tmap-note { padding: 0 6px; font-size: 12px; line-height: 18px; }
+}
 .tmap-none { position: absolute; inset: 0; display: grid; place-content: center; margin: 0; padding: 32px; text-align: center; font-size: 18px; line-height: 25px; }
 @media (prefers-reduced-motion: reduce) { .tmap-picker-pin, .tmap-pin { transition: none; } .tmap-name { animation: none; } }

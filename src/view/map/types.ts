@@ -97,11 +97,16 @@ export interface CameraTarget {
   ms?: number;
 }
 
+/** `margin`: room between the points and the edges, px. One number, or each side by itself: the credit line needs more at the bottom. */
+export interface FitTarget extends CameraTarget {
+  margin?: number | Partial<Padding>;
+}
+
 export interface CityMapHandle {
   /** Resolves when the camera stops; `interrupted` when a finger or another flight took over. */
   flyTo(at: LatLng, target?: CameraTarget): Promise<Arrival>;
   /** Shows all the points. `zoom` is the closest it may come. */
-  fit(points: readonly LatLng[], target?: CameraTarget & { margin?: number }): Promise<Arrival>;
+  fit(points: readonly LatLng[], target?: FitTarget): Promise<Arrival>;
   /** Clears the fog around a place, growing from its middle. Waits for the map; resolves when it is over. */
   reveal(at: LatLng): Promise<void>;
   center(): LatLng;

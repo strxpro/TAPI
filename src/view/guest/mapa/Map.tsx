@@ -149,12 +149,12 @@ export default function Map({ params, entryKey, active }: ScreenProps<'guest.map
               </List>
             </div>
           ) : (
-            <CityMap ref={map} className="map-room" theme={theme} locale={locale} pins={pins} selectedId={chosen} fog={fog ?? null} user={me} paused={!active} padding={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            <CityMap ref={map} className="map-room" theme={theme} locale={locale} pins={pins} selectedId={chosen} fog={fog ?? null} user={me} paused={!active} fogOpacity={0.88} padding={{ top: 12, bottom: 12, left: 12, right: 12 }}
               {...(view.current && { start: view.current })}
               onMove={({ center, zoom }) => void (view.current = { ...center, zoom })}
               onPin={(pin) => (feel('klocek'), choose(pin.id))} onGroup={(group) => setListed(group.map((pin) => pin.id))} onTap={() => choose(null)}
               onReady={(ready) => {
-                if (!view.current && !chosen) void ready.fit(shown, { zoom: 15, ms: 0, margin: short ? 40 : 68 });
+                if (!view.current && !chosen) void ready.fit(shown, { zoom: 15, ms: 0, margin: short ? { top: 28, right: 30, bottom: 50, left: 30 } : { top: 34, right: 36, bottom: 74, left: 36 } });
               }}
               onStatus={(status) => status === 'none' && setListed('all')} onLink={(url) => void open.url(url, true)} />
           )}

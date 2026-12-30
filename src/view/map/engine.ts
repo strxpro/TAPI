@@ -8,7 +8,7 @@ import { samePlace } from './fog';
 import { FogLayer, type Hole } from './fogLayer';
 import { partOfLine } from './geo';
 import { buildStyle, FOG_BELOW, layers, ROUTE, TILES, type LabelFont } from './style';
-import type { Arrival, CameraTarget, City, MapMotion, MapRoute, MapStatus, Padding } from './types';
+import type { Arrival, CameraTarget, FitTarget, City, MapMotion, MapRoute, MapStatus, Padding } from './types';
 
 interface TileId {
   z: number;
@@ -380,11 +380,12 @@ export class MapEngine {
     });
   }
 
-  fit(points: readonly LatLng[], { zoom = 16.5, ms = this.motion.flyMs, margin = 48 }: CameraTarget & { margin?: number } = {}): Promise<Arrival> {
+  fit(points: readonly LatLng[], { zoom = 16.5, ms = this.motion.flyMs, margin = 48 }: FitTarget = {}): Promise<Arrival> {
     if (!points.length) return Promise.resolve('arrived');
     const bounds = new LngLatBounds();
     for (const p of points) bounds.extend([p.lng, p.lat]);
-    const camera = this.map.cameraForBounds(bounds, { padding: margin, maxZoom: zoom });
+    const around = typeof margin === 'number' ? { top: margin, right: margin, bottom: margin, left: margin } : { top: 48, right: 48, bottom: 48, left: 48, ...margin };
+    const camera = this.map.cameraForBounds(bounds, { padding: around, maxZoom: zoom });
     if (!camera) return Promise.resolve('arrived');
     return this.travel(() => this.map.easeTo({ center: camera.center, zoom: camera.zoom, ...this.timing(ms) }));
   }

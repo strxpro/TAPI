@@ -244,7 +244,7 @@ export default function CityMap(props: CityMapProps) {
       {status === 'none' ? (
         <p className="tmap-none">{words.unsupported}</p>
       ) : (
-        <div className="tmap-foot">
+        <div className="tmap-frame"><div className="tmap-foot">
           {status === 'sketch' && <span className="tmap-note" role="status">{words.sketch}</span>}
           <span className="tmap-credit">
             {CREDIT.map(({ text, url }) => (
@@ -263,7 +263,7 @@ export default function CityMap(props: CityMapProps) {
               </a>
             ))}
           </span>
-        </div>
+        </div></div>
       )}
     </div>
   );
