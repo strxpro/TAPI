@@ -117,8 +117,8 @@ export default async function Home({ params }: LocaleParams) {
               {spots.map(({ place, x, y, wide }, i) => (
                 <span key={place.id} className={m.clear} data-wide={wide ? '' : undefined} style={nth(i, { '--x': x.toFixed(4), '--y': y.toFixed(4) })}><Image src={city} alt="" unoptimized /></span>
               ))}
-              {spots.map(({ place, x, y, wide }, i) => (
-                <span key={place.id} className={m.spot} data-wide={wide ? '' : undefined} style={nth(i, { '--x': x.toFixed(4), '--y': y.toFixed(4) })}><span><Picture photo={place.cover} alt="" sizes="72px" /><b>{place.name}</b></span></span>
+              {spots.map(({ place, x, y, wide, left }, i) => (
+                <span key={place.id} className={m.spot} data-left={left ? '' : undefined} data-wide={wide ? '' : undefined} style={nth(i, { '--x': x.toFixed(4), '--y': y.toFixed(4) })}><span><Picture photo={place.cover} alt="" sizes="72px" /><b>{place.name}</b></span></span>
               ))}
             </div>
           </div>
