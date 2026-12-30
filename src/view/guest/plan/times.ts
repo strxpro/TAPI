@@ -1,8 +1,9 @@
 /**
  * The hours of a plan whose stops the guest has made longer or shorter. The server knows places, opening
- * hours and walks (`plans.fit`); it does not know a length chosen by hand. So its answer is the skeleton,
+ * hours and walks (`plans.fit`) and keeps the lengths chosen by hand (`stayMin`). Its answer is the skeleton,
  * and this file only moves minutes between the stops. The day keeps its length: what one gets, the next give.
  */
+import { PLANNER } from '../../config/business';
 import type { HHmm, PlanDraft, PlanPlaceRef, PlanRequest, PlanStop } from '../../api/contract';
 
 export type Stays = Readonly<Record<string, number>>;
@@ -25,6 +26,14 @@ const DAY = 1440;
 
 export const keyOf = ({ type, id }: PlanPlaceRef): string => `${type}:${id}`;
 export const refOf = ({ type, id }: PlanPlaceRef): PlanPlaceRef => ({ type, id });
+/** What is saved: the place, and how long somebody wants to stay there when they chose it by hand. */
+export const refsWith = (refs: readonly PlanPlaceRef[], stays: Stays): PlanPlaceRef[] =>
+  refs.map((ref) => {
+    const stayMin = stays[keyOf(ref)];
+    return stayMin === undefined ? refOf(ref) : { ...refOf(ref), stayMin: Math.min(PLANNER.stayMax, Math.max(PLANNER.stayMin, Math.round(stayMin))) };
+  });
+export const staysOf = (stops: readonly { place: PlanPlaceRef }[]): Stays =>
+  Object.fromEntries(stops.flatMap(({ place }) => (place.stayMin === undefined ? [] : [[keyOf(place), place.stayMin]])));
 export const minutesOf = (time: HHmm): number => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
 export const clockOf = (minutes: number): HHmm => {
   const m = ((minutes % DAY) + DAY) % DAY;

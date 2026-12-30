@@ -16,6 +16,8 @@ export default function PlaceSheet({ close }: SheetProps<'room-place'>) {
     return () => clearTimeout(timer);
   }, [typed]);
   const venues = usePages('venues.list', q ? { q } : {}, { keepPrevious: true });
+  // Friends choose here, nobody buys the first place: what is paid for stands at the end.
+  const places = [...(venues.data?.items ?? [])].sort((a, b) => Number(a.sponsored) - Number(b.sponsored));
   return (
     <Gap>
       <h2 className="k-sr">{t('addPlace')}</h2>
@@ -23,7 +25,7 @@ export default function PlaceSheet({ close }: SheetProps<'room-place'>) {
       {venues.status === 'loading' ? <Wait rows={5} /> : null}
       {venues.status === 'error' ? <Trouble error={venues.error} height={300} onAgain={() => void venues.refetch()} /> : null}
       {venues.data?.items.length === 0 ? <Block height={120}><Text className="k-mid">{t('nothing')}</Text></Block> : null}
-      {venues.data?.items.map(({ id, name, tagline, cover }) => (
+      {places.map(({ id, name, tagline, cover }) => (
         <Block key={id} height={104} tone={toneFor(id)} pad="10px 10px 12px 20px" onPress={() => close({ venueId: id })} label={`${name}. ${f.pick(tagline)}`}>
           <div className="place-row"><Word valign="middle">{name}</Word><Photo photo={cover} shape="round" size={78} /></div>
         </Block>

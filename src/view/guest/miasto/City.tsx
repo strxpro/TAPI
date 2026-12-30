@@ -160,11 +160,11 @@ export default function City({ active }: ScreenProps<'guest.city'>) {
     else say(t(found.status === 'disabled' ? 'nearOff' : 'nearSlow'));
   };
 
-  const old = venues.status === 'ready' && venues.old && venues.at ? t('offlineAt', { time: f.time(new Date(client.toServer(venues.at)).toISOString()) }) : null;
+  const old = venues.status === 'ready' && venues.old && venues.at ? f.time(new Date(client.toServer(venues.at)).toISOString()) : null;
   const head = {
     left: (
       <button type="button" className="k-textbutton" onClick={() => { setRolling(false); pager.current?.go(0); }} aria-label={`${CITY.name}, ${f.date(new Date(now).toISOString())}`}>
-        {old ?? <>{CITY.name}<span className="c-date">{f.date(new Date(now).toISOString(), 'short')}</span></>}
+        {old ? t('offline') : CITY.name}<span className="c-date">{old ?? f.date(new Date(now).toISOString(), 'short')}</span>
       </button>
     ),
     right: (

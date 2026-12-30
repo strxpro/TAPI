@@ -8,8 +8,7 @@ import { router } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
 import { Ask, Gap, Refusal, SheetTitle, Trouble, useWords } from '../ekipa/parts';
 import { copy } from './copy';
-import { keepStays } from './parts';
-import { refOf } from './times';
+import { refsWith, staysOf } from './times';
 
 export default function NameSheet({ params: { planId }, close }: SheetProps<'plan-name'>) {
   const t = useT(copy);
@@ -31,13 +30,12 @@ function Form({ plan, close }: { plan: Plan; close(): void }) {
   const problem = useProblem(save.error);
   const remove = useMutation('plans.remove', {
     onSuccess: () => {
-      void keepStays(plan.id, {});
       say(words.done.removed);
       close();
       router.back();
     },
   });
-  const keep = () => name.trim() && void save.run({ planId: plan.id, name: name.trim(), request: plan.draft.request, stops: plan.draft.stops.map(({ place }) => refOf(place)) });
+  const keep = () => name.trim() && void save.run({ planId: plan.id, name: name.trim(), request: plan.draft.request, stops: refsWith(plan.draft.stops.map(({ place }) => place), staysOf(plan.draft.stops)) });
   if (asking) return <Ask what="removeDayPlan" busy={remove.busy} error={remove.error} onYes={() => void remove.run({ planId: plan.id })} onNo={() => setAsking(false)} />;
   return (
     <Gap>

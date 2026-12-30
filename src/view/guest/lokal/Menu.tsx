@@ -8,6 +8,7 @@ import { Empty, Field, feel, Pair, Photo, Screen, Text, toneFor, Wait, Word } fr
 import { calm } from '../../motion';
 import { router, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
+import { knownVenue } from '../miasto/known';
 import { copy } from './copy';
 import { capital, Trouble } from './parts';
 import './lokal.css';
@@ -33,7 +34,7 @@ export default function Menu({ params, entryKey }: ScreenProps<'guest.menu'>) {
     if (!wanted) return all.filter((section) => section.items.length);
     return all.map((section) => ({ ...section, items: section.items.filter((dish) => plain(`${f.pick(dish.name)} ${f.pick(dish.note)}`).includes(wanted)) })).filter((section) => section.items.length);
   }, [all, q, f]);
-  const frame = { tone: toneFor(venueId), onClose: () => void router.back(), scrollRef: box, left: venue.data?.name ?? ' ' };
+  const frame = { tone: toneFor(venueId), onClose: () => void router.back(), scrollRef: box, left: venue.data?.name ?? knownVenue(venueId)?.name ?? ' ' };
 
   if (menu.status === 'loading') return <Screen {...frame}><Wait blocks={[0.6, 1, 1, 1, 1]} tone="tint" /></Screen>;
   if (menu.status === 'error') return <Screen {...frame}><Trouble error={menu.error} onAgain={menu.refetch} tone="tint" /></Screen>;

@@ -113,6 +113,21 @@ test('G-PLAN-03 zapis z logowaniem po drodze, zmiana nie robi kopii, zostaje po 
   await expect(top(h).getByText('Środa:').first()).toBeVisible();
 });
 
+test('G-PLAN-02 G-PLAN-03 dłuższy postój zapisuje się w planie, nie tylko w telefonie', phone, async (h) => {
+  await signIn(h);
+  await show(h, 'guest.plan', { planId: 'pl-sobota' });
+  await h.tap(top(h).locator('[data-stop]').first());
+  await h.wait(700);
+  await h.tap(button(dialog(h), 'Więcej'));
+  await h.wait(400);
+  await h.emit('back', {});
+  await h.wait(500);
+  await h.tap(button(top(h), 'Zapisz zmiany'));
+  await expect(button(top(h), 'Wyślij')).toBeVisible();
+  const { value } = await call(h, 'plans.get', { planId: 'pl-sobota' });
+  expect(value.draft.stops[0].place.stayMin).toBeGreaterThan(0);
+});
+
 test('G-PLAN-03 W-02 nieudany zapis nie mówi, że zapisano', phone, async (h) => {
   await signIn(h);
   await build(h);

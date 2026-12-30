@@ -5,6 +5,7 @@ import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
 import { Block, feel, Hold, Pair, Text, Word } from '../../kit';
 import { router } from '../../shell/app';
+import { rememberClaim } from '../rezerwacja/known';
 import { copy } from './copy';
 
 /** The three prices the law wants beside a lower price. `null` when nothing is cheaper. */
@@ -84,7 +85,10 @@ export function OfferBlock({ offer, grow = 1, height, short = false, onTaken, on
   };
   const take = async () => {
     const done = await claim.run({ offerId: offer.id });
-    if (done.ok) return open(done.value.id);
+    if (done.ok) {
+      rememberClaim(done.value);
+      return open(done.value.id);
+    }
     if (isApiError(done.error, 'conflict') && done.error.details.id) return open(done.error.details.id);
     if (done.error) feel('odmowa');
   };

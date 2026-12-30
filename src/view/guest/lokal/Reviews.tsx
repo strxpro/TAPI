@@ -6,6 +6,7 @@ import { glossary } from '../../i18n/glossary';
 import { Block, Button, Empty, Screen, Text, TextButton, toneFor, Wait, Word } from '../../kit';
 import { router, sheets, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
+import { knownVenue } from '../miasto/known';
 import { copy } from './copy';
 import { Trouble } from './parts';
 import { WriteReview } from './Stars';
@@ -21,7 +22,7 @@ export default function Reviews({ params, entryKey }: ScreenProps<'guest.reviews
   const venue = useQuery('venues.get', { venueId });
   const list = usePages('reviews.list', { venueId });
   const rating = venue.data?.rating ?? null;
-  const frame = { tone: toneFor(venueId), onClose: () => void router.back(), scrollRef: box, left: venue.data?.name ?? ' ' };
+  const frame = { tone: toneFor(venueId), onClose: () => void router.back(), scrollRef: box, left: venue.data?.name ?? knownVenue(venueId)?.name ?? ' ' };
   const failed = list.status === 'error' ? list : venue.status === 'error' ? venue : null;
   if (failed) return <Screen {...frame}><Trouble error={failed.error} onAgain={failed.refetch} tone="tint" /></Screen>;
   if (list.status !== 'ready' || venue.status !== 'ready') return <Screen {...frame}><Wait blocks={[1.2, 1, 1, 1]} tone="tint" /></Screen>;

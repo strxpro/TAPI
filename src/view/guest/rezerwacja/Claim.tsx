@@ -9,6 +9,7 @@ import { calm, onDraw, Spring, SPRINGS } from '../../motion';
 import { router } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { Trouble } from '../lokal/parts';
+import { knownClaim } from './known';
 import { copy } from './copy';
 import '../lokal/lokal.css';
 import './rezerwacja.css';
@@ -17,6 +18,14 @@ export default function Claim({ params, active }: ScreenProps<'guest.claim'>) {
   const f = useFormat();
   const claim = useQuery('coupons.status', params, { staleMs: 0 });
   const frame = { onClose: () => void router.back() };
+  const [known] = useState(() => knownClaim(params.claimId));
+  // The code itself waits for the server: an old one must never be shown to the staff.
+  if (claim.status === 'loading' && known)
+    return (
+      <Screen {...frame} tone={toneFor(known.venue.id)} left={<><Text as="span" lines={2}>{f.pick(known.title)}</Text><Text as="span" kind="note">{known.venue.name}</Text></>}>
+        <Wait blocks={[2, 1.4, 0.5]} tone="tint" />
+      </Screen>
+    );
   if (claim.status === 'loading') return <Screen {...frame} left=" "><Wait blocks={[2, 1.4, 0.5]} /></Screen>;
   if (claim.status === 'error') return <Screen {...frame}><Trouble error={claim.error} onAgain={claim.refetch} what="thing" /></Screen>;
   const { venue, title } = claim.data;

@@ -6,6 +6,7 @@ import { feel, Photo, Screen, toneFor, Wait } from '../../kit';
 import { onDraw, rubber, Spring, SPRINGS, useDrag } from '../../motion';
 import { router } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
+import { knownVenue } from '../miasto/known';
 import { copy } from './copy';
 import { Trouble } from './parts';
 import './lokal.css';
@@ -15,7 +16,8 @@ export default function Photos({ params }: ScreenProps<'guest.photos'>) {
   const photos = venue.data?.photos.length ? venue.data.photos : venue.data?.cover ? [venue.data.cover] : [];
   const [at, setAt] = useState(params.at ?? 0);
   const frame = { tone: toneFor(params.venueId), onClose: () => void router.back(), left: photos.length > 1 ? `${at + 1}/${photos.length}` : ' ' };
-  if (venue.status === 'loading') return <Screen {...frame}><Wait blocks={[1]} tone="tint" /></Screen>;
+  const cover = knownVenue(params.venueId)?.cover;
+  if (venue.status === 'loading') return <Screen {...frame}>{cover ? <Photo photo={cover} grow={1} radius={44} /> : <Wait blocks={[1]} tone="tint" />}</Screen>;
   if (venue.status === 'error') return <Screen {...frame}><Trouble error={venue.error} onAgain={venue.refetch} tone="tint" /></Screen>;
   return <Screen {...frame}><Reel photos={photos} at={Math.min(at, Math.max(0, photos.length - 1))} onAt={setAt} name={venue.data.name} /></Screen>;
 }

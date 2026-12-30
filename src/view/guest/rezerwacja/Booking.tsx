@@ -11,6 +11,7 @@ import type { ScreenProps } from '../../shell/routes';
 import { Trouble, weekdayOf } from '../lokal/parts';
 import { SignedOut } from './SignedOut';
 import { copy } from './copy';
+import { knownBooking } from './known';
 import { showBooking } from './table';
 import '../lokal/lokal.css';
 
@@ -19,13 +20,16 @@ export default function Booking({ params }: ScreenProps<'guest.booking'>) {
   const w = glossary[useLocale()];
   const booking = useQuery('bookings.get', params);
   const frame = { onClose: () => void router.back() };
-  if (booking.status === 'loading') return <Screen {...frame} left=" "><Wait blocks={[2, 0.8, 0.8, 0.8]} /></Screen>;
-  if (booking.status === 'error') {
-    return <Screen {...frame}>{booking.error.code === 'not_signed_in' ? <SignedOut reason="booking" title={t('noBookings')} /> : <Trouble error={booking.error} onAgain={booking.refetch} what="thing" />}</Screen>;
+  // While the server is asked the screen keeps what the touched block said.
+  const [known] = useState(() => knownBooking(params.bookingId));
+  const shown = booking.data ?? known;
+  if (booking.status === 'loading' && !shown) return <Screen {...frame} left=" "><Wait blocks={[2, 0.8, 0.8, 0.8]} /></Screen>;
+  if (booking.status === 'error' || !shown) {
+    return <Screen {...frame}>{booking.error?.code === 'not_signed_in' ? <SignedOut reason="booking" title={t('noBookings')} /> : <Trouble error={booking.error} onAgain={booking.refetch} what="thing" />}</Screen>;
   }
-  const { status, venue, cancelledBy } = booking.data;
+  const { status, venue, cancelledBy } = shown;
   const line = status === 'pending' ? t('waits') : status === 'expired' ? t('noAnswer') : status === 'cancelled' && cancelledBy === 'venue' ? t('byVenue') : w.booking[status];
-  return <Screen {...frame} tone={toneFor(venue.id)} left={<span role="status">{line}</span>}><Shown booking={booking.data} /></Screen>;
+  return <Screen {...frame} tone={toneFor(venue.id)} left={<span role="status">{line}</span>}><Shown booking={shown} /></Screen>;
 }
 
 function Shown({ booking }: { booking: Reservation }) {

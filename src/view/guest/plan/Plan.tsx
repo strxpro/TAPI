@@ -9,8 +9,8 @@ import { Ask, cap, Refusal, serverNow, Trouble } from '../ekipa/parts';
 import { useBench } from './bench';
 import { Board } from './Board';
 import { copy } from './copy';
-import { Big, keepStays, NoStops, readStays, useSums } from './parts';
-import { keyOf, refOf } from './times';
+import { Big, NoStops, useSums } from './parts';
+import { keyOf, refOf, refsWith, staysOf } from './times';
 
 const back = () => router.back();
 
@@ -39,7 +39,7 @@ function Open({ plan, entryKey }: { plan: PlanData; entryKey: string }) {
   useScroll(entryKey, scroller);
   const { request } = plan.draft;
   const saved = useMemo(() => plan.draft.stops.map(({ place }) => refOf(place)), [plan.draft]);
-  const [kept, setKept] = useState(() => (plan.mine ? readStays(plan.id) : {}));
+  const [kept, setKept] = useState(() => staysOf(plan.draft.stops));
   const bench = useBench(entryKey, request, saved, kept);
   const sums = useSums(bench.draft);
   const save = useMutation('plans.save', { reason: 'plan' });
@@ -59,12 +59,10 @@ function Open({ plan, entryKey }: { plan: PlanData; entryKey: string }) {
   }, [dirty]);
 
   const keep = async (): Promise<boolean> => {
-    const done = await save.run({ ...(plan.mine && { planId: plan.id }), name: plan.name, request, stops: bench.refs.map(refOf) });
+    const done = await save.run({ ...(plan.mine && { planId: plan.id }), name: plan.name, request, stops: refsWith(bench.refs, bench.stays) });
     if (!done.ok) return false;
-    const changed = Object.keys(bench.stays).length > 0;
-    if (changed) await keepStays(done.value.id, bench.stays);
     feel('zgoda');
-    say(t(changed ? 'savedHere' : 'saved'));
+    say(t('saved'));
     if (!plan.mine) router.replace('guest.plan', { planId: done.value.id });
     setBase(now);
     setKept(bench.stays);

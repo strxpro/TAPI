@@ -9,8 +9,8 @@ import { cap, Refusal, serverNow, Trouble } from '../ekipa/parts';
 import { useBench } from './bench';
 import { Board } from './Board';
 import { copy } from './copy';
-import { Big, keepStays, NoStops, useSums } from './parts';
-import { refOf } from './times';
+import { Big, NoStops, useSums } from './parts';
+import { refsWith } from './times';
 
 export default function Draft({ params: { request, stops, name }, entryKey }: ScreenProps<'guest.draft'>) {
   const t = useT(copy);
@@ -21,13 +21,11 @@ export default function Draft({ params: { request, stops, name }, entryKey }: Sc
   const save = useMutation('plans.save', { reason: 'plan' });
   const sums = useSums(bench.draft);
   const keep = async () => {
-    const done = await save.run({ name, request, stops: bench.refs.map(refOf) });
+    const done = await save.run({ name, request, stops: refsWith(bench.refs, bench.stays) });
     if (!done.ok) return;
-    const changed = Object.keys(bench.stays).length > 0;
-    if (changed) await keepStays(done.value.id, bench.stays);
     feel('zgoda');
     // At the top: the next thing to do is the button at the bottom.
-    say(t(changed ? 'savedHere' : 'saved'), { at: 'top' });
+    say(t('saved'), { at: 'top' });
     router.replace('guest.plan', { planId: done.value.id });
   };
   const short = stops.length < PLANNER.stops[request.pace];

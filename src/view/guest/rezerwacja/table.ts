@@ -6,6 +6,7 @@ import { useT } from '../../i18n/core';
 import { feel, say } from '../../kit';
 import { router } from '../../shell/app';
 import { copy } from './copy';
+import { rememberBooking } from './known';
 
 export type BookedVenue = Pick<VenueDetail, 'id' | 'name' | 'timezone' | 'phone'> & { booking: NonNullable<VenueDetail['booking']> };
 
@@ -95,6 +96,7 @@ export function useTable(venue: BookedVenue, start?: DateKey): Table {
       const done = await create.run({ venueId: venue.id, date, time: slot.time, party, ...more });
       sending.current = false;
       if (done.ok) {
+        rememberBooking(done.value);
         feel(done.value.status === 'confirmed' ? 'zgoda' : 'klocek');
         return done.value.id;
       }
