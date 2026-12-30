@@ -1936,7 +1936,8 @@ export interface Methods {
   'talks.setPrefs': W<'user', { talkId: Id; mute?: 'hour' | 'morning' | 'always' | null; pinned?: boolean; receipts?: boolean; mentionsRing?: boolean }, Talk>;
   /**
    * My friends, by anybody inside; into an evening until `revealAt`. Who is already here changes nothing. Who left by
-   * themselves comes back only by the link: missing in `people` of the answer, so offer to send it.
+   * themselves comes back only by the link: missing in `people` of the answer, so offer to send it. Whom the owner took
+   * out, only the owner adds again.
    */
   'talks.addPeople': W<'user', { talkId: Id; personIds: Id[] }, Talk>;
   /** Owner only. Also changes the code. */

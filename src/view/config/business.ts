@@ -239,6 +239,8 @@ export const TALK = {
   syncMax: 100,
   /** How long `doing` is believed after the call that said it. A call comes every 2 s. */
   doingSeconds: 6,
+  /** Whoever asked this recently has the conversation on the screen: no notification. Longer than `TALK_PACE.calmMs`. */
+  presentSeconds: 10,
   editMin: 15,
   mentions: 10,
   voiceSeconds: 60,
@@ -644,9 +646,9 @@ export const MONTHS: Record<Locale, readonly string[]> = {
  * `room_message`: one inbox entry per room, moved up and rewritten; one push until the person opens the room.
  *
  * Conversations (`room_message`, `pair_message`, `crew_message`, `talk_mention`): one entry per conversation, whatever
- * the kind; the newest message rewrites it. The push carries `thread`, the id of the conversation: a newer one takes the
- * place of the older on the lock screen, the sound comes once until the person looks in, later ones and those at night
- * (`TalkNight`) are silent. A muted conversation sends no push; only `talk_mention` gets through, and only with `mentionsRing`.
+ * the kind. A newer message rewrites it and it keeps its id, so on the lock screen the new one takes the place of the
+ * old. The sound comes once until the person looks in; later ones and those at night (`TalkNight`) come silently.
+ * A muted conversation sends no push; only `talk_mention` gets through, and only with `mentionsRing`.
  * A mention in an evening is `talk_mention` too. An answer to my message counts as a mention.
  */
 export type NotificationTopic = NotifyTopic | 'biz.bookings' | 'biz.reviews' | 'biz.weeklyReport' | 'offers' | 'always';

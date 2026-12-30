@@ -2,7 +2,7 @@
 
 **Wersja 1, zamrożona.** Od teraz zmienia ją tylko lider, z wpisem na końcu tego dokumentu.
 
-Każda rzecz, którą aplikacja może przeczytać albo zmienić, ma jedną nazwę i jest na liście poniżej. Jest ich 166. Czego tu nie ma, tego aplikacja nie potrafi.
+Każda rzecz, którą aplikacja może przeczytać albo zmienić, ma jedną nazwę i jest na liście poniżej. Jest ich 194. Czego tu nie ma, tego aplikacja nie potrafi.
 
 | Plik | Co w nim jest |
 |---|---|
@@ -120,6 +120,39 @@ Lokal, którego nie ma, odpowiada tak samo jak cudzy: `not_allowed: role`. Baza 
 | `rooms.photos` | konto | czyta | Zdjęcia, zakryte do następnego dnia. |
 | `rooms.addPhoto` | konto | zmienia | Dodaje zdjęcie. |
 | `rooms.removePhoto` | konto | zmienia | Usuwa swoje zdjęcie. |
+
+### Rozmowy
+
+Zasady: „Rozmowa” niżej. Jak zbudować ekran: `docs/CZAT.md`.
+
+| Metoda | Kto | | Co robi |
+|---|---|---|---|
+| `talks.list` | konto | czyta | Wszystkie rozmowy na jednej liście: we dwoje, ekipy, wieczory. |
+| `talks.get` | konto | czyta | Jedna rozmowa: ludzie, wygląd, przypięta wiadomość, moje ustawienia. |
+| `talks.messages` | konto | czyta | Starsze wiadomości, stronami. |
+| `talks.sync` | konto | czyta | Co się zmieniło od ostatniego pytania. Mówi też, dokąd doczytałem i czy piszę. |
+| `talks.preview` | każdy | czyta | Co otwiera link do ekipy. Zanim się zgodzę. |
+| `talks.stickers` | konto | czyta | Lokale, których naklejki mam po wizycie. |
+| `talks.night` | konto | czyta | Moje godziny ciszy. |
+| `talks.setNight` | konto | zmienia | Ustawia godziny ciszy. |
+| `talks.openPair` | konto | zmienia | „Napisz” do znajomego. Zawsze ta sama rozmowa. |
+| `talks.create` | konto | zmienia | Zakłada stałą ekipę. |
+| `talks.join` | konto | zmienia | Dołącza do ekipy kodem. |
+| `talks.update` | konto | zmienia | Nazwa, zdjęcie albo znak, kolor. |
+| `talks.setPrefs` | konto | zmienia | Tylko moje: wyciszenie, przypięcie, potwierdzenia, wspomnienia. |
+| `talks.addPeople` | konto | zmienia | Dodaje znajomych. |
+| `talks.removePerson` | konto | zmienia | Założyciel usuwa osobę, kod się zmienia. |
+| `talks.renewCode` | konto | zmienia | Nowy link, stary przestaje działać. |
+| `talks.leave` | konto | zmienia | Wychodzi. We dwoje: czyści rozmowę u mnie. |
+| `talks.markRead` | konto | zmienia | Przeczytane, bez otwierania. |
+| `talks.send` | konto | zmienia | Wysyła wiadomość dowolnego rodzaju. |
+| `talks.edit` | konto | zmienia | Poprawia swój tekst przez 15 minut. |
+| `talks.removeMessage` | konto | zmienia | Usuwa swoją wiadomość. |
+| `talks.react` | konto | zmienia | Reakcja: jedna na osobę. |
+| `talks.pin` | konto | zmienia | Przypina jedną wiadomość dla wszystkich. |
+| `talks.votePoll` | konto | zmienia | Głos w ankiecie. |
+| `talks.closePoll` | konto | zmienia | Zamyka ankietę. |
+| `talks.setEta` | konto | zmienia | Przesuwa „Będę o” albo mówi „Jestem”. |
 
 ### Opinie, zgłoszenia, usunięcie konta
 
@@ -408,6 +441,79 @@ Ten sam `seed` musi dać ten sam plan w obrębie jednego silnika. Demo i baza mo
 
 Zawsze prawda: żadne miejsce dwa razy, najwyżej dwa z rzędu tego samego rodzaju, godziny się nie nakładają, budżet nie jest przekroczony. To samo pytanie z tym samym `seed` daje ten sam plan, dopóki dane się nie zmienią. Gdy otwartych miejsc jest mało, plan jest krótszy. Nigdy nie dopychamy go zamkniętymi.
 
+## Rozmowa
+
+**Trzy rodzaje, jedna lista.** We dwoje (`pair`), stała ekipa (`crew`) i wieczór (`evening`). Wieczór to dotychczasowy pokój: `talkId` = `roomId`. Metody `rooms.*` działają dalej i patrzą na te same dane. Wiadomość nowego rodzaju `rooms.messages` pokazuje jako tekst z `TALK_LINES`.
+
+| | We dwoje | Ekipa | Wieczór |
+|---|---|---|---|
+| Kto zaczyna | znajomy znajomemu | każdy | każdy (`rooms.create`) |
+| Ile osób | 2 | do 30 | jak pokój |
+| Kto dodaje | nikt | każdy w środku, swoich znajomych albo linkiem | jak ekipa, do odsłonięcia zdjęć |
+| Kto usuwa osobę | nikt | założyciel | założyciel |
+| Nowy widzi | | od chwili wejścia | wszystko |
+| Jak długo trwa | bez końca | bez końca | 30 dni po odsłonięciu zdjęć |
+
+Wiadomości we dwoje i w ekipie kasujemy po 365 dniach. Ekran mówi o tym w ustawieniach rozmowy.
+
+**We dwoje**
+
+- Dwie osoby mają jedną rozmowę, także gdy obie nacisną „Napisz” w tej samej chwili.
+- Pustej rozmowy nie ma na liście. Druga osoba dowiaduje się o niej z pierwszą wiadomością.
+- Koniec znajomości: można czytać, nie można pisać (`closed: not_friends`). Ponowna znajomość otwiera tę samą rozmowę.
+- Blokada: rozmowa znika u obu osób, `talks.get` odpowiada `not_found`. Zablokowany się nie dowiaduje. Odblokowanie i ponowna znajomość ją przywracają.
+- `talks.leave` czyści ją u mnie. Druga osoba zachowuje swoją, a jej następna wiadomość przywraca rozmowę bez starej treści.
+
+**W grupie**
+
+- Osoby, którą blokuję, nie widzę: jej wiadomości, reakcji i słów w cytatach. Ona widzi moje, bo inaczej by się domyśliła. Reszta widzi wszystko.
+- Kto wyszedł sam, wraca tylko linkiem. Kogo usunął założyciel, tego może dodać tylko założyciel.
+- Założyciel wychodzi: zostaje nim osoba, która jest najdłużej. Wychodzi ostatnia: ekipa znika.
+- Kto nie jest w środku, dostaje `not_found`, także przy pliku.
+
+**Wiadomość**
+
+- `no` rośnie i nigdy się nie zmienia. Kolejność na ekranie to `no`, nie godzina.
+- Tekst poprawia autor przez 15 minut, zostaje „edytowana”. Potem `conflict: too_late`.
+- Usunięta zostawia ślad bez treści. Plik znika, cytaty też pustoszeją. Admin usuwa po zgłoszeniu (`by: tapi`).
+- Reakcja: jedna na osobę, inna ją zastępuje.
+- Cytat pokazuje wiadomość taką, jaka jest teraz.
+- Wzmianka to imię po „@”, dokładnie jak w tekście, osoby będącej w rozmowie. Baza sprawdza jedno i drugie, resztę pomija bez błędu.
+- Nieznany rodzaj wiadomości ekran pokazuje jako neutralną linię, nigdy jako błąd.
+
+**Rodzaje, które mają własne zasady**
+
+| | |
+|---|---|
+| Ankieta | 2–8 odpowiedzi. Głosy są jawne. Zamyka autor albo założyciel, na stałe. |
+| „Będę o” | Wysyłamy chwilę, nie liczbę minut, bo wiadomość może czekać na zasięg. Najdalej 180 minut naprzód. „Jestem” jest na stałe. |
+| „Jestem tu” | Lokal: moje prawdziwe stuknięcie tam w ostatnich 180 minutach, inaczej `not_allowed: needs_tap`. Punkt: osoba wskazuje go sama. Po 24 godzinach baza kasuje punkt, wiadomość zostaje. Aplikacja nigdy nie śledzi. |
+| Naklejka z lokalu | Po prawdziwym stuknięciu w miejscu, które jest publiczne. Lokal z alkoholem w nazwie nie ma naklejki. |
+| Losowanie | 2–12 miejsc albo osób z rozmowy. Losuje baza (`gen_random_bytes`), raz, w chwili zapisu. Powtórzenie tego samego klucza oddaje ten sam wynik. |
+| Głosówka | Do 60 sekund i 1,5 MB, m4a albo webm. Kształt fali liczy telefon. |
+
+**`talks.sync`.** Jedyne pytanie, które powtarza otwarta rozmowa. Zamknięta nie pyta o nic.
+
+1. Każda zmiana w rozmowie (wiadomość, reakcja, głos, edycja, usunięcie, nazwa, ludzie) dostaje następny numer w tej rozmowie. `cursor` to ostatni numer, dla telefonu nieprzejrzysty.
+2. Odpowiedź niesie całe wiadomości zmienione po `since`, także te, które cytują zmienioną. Bez zmian: puste listy i ten sam kursor. To zapytanie ma być tanie, bo idzie co 2 sekundy.
+3. `fresh: true` znaczy „wyrzuć, co masz”: bez `since`, przy ponad 100 zmianach, po blokadzie i odblokowaniu, a także gdy silnik nie zna kursora (pokaz po „Zacznij od nowa”).
+4. Numer bierzemy pod blokadą rozmowy. Inaczej wolniejsza transakcja zapisałaby niższy numer po wyższym i telefon by jej nie zobaczył.
+5. `readTo` tylko rośnie. Zapis następuje, gdy naprawdę wzrósł. Czyści też wpis w skrzynce.
+6. `doing` żyje 6 sekund. Pytanie bez `doing` kasuje je od razu. Wysłana wiadomość też.
+7. Wyłączone potwierdzenia działają w obie strony: nikt nie widzi mojego „dokąd”, a ja dostaję pustą listę `reads`.
+
+Supabase Realtime może kiedyś przysyłać samo „coś się zmieniło” (bez treści), a telefon zapyta wtedy od razu. To dodatek. Rozmowa ma działać bez niego.
+
+**Powiadomienia.** Jedna rozmowa = jeden wpis w skrzynce i jedno powiadomienie na ekranie blokady, które podmienia treść.
+
+- Dźwięk jest raz, do chwili zajrzenia do rozmowy. Kolejne wiadomości podmieniają tekst po cichu.
+- Wyciszona rozmowa nie wysyła nic. Wspomnienie przebija wyciszenie tylko z włączonym `mentionsRing`. Odpowiedź na moją wiadomość liczy się jak wspomnienie.
+- Godziny ciszy (domyślnie 23:00–8:00): przychodzi bez dźwięku, także wspomnienie.
+- Reakcje, głosy i przesunięcie „Będę o” nie wysyłają nic. „Jestem” wysyła.
+- Kto ma rozmowę otwartą (`talks.sync` w ostatnich 10 sekundach), nie dostaje powiadomienia. Wystarczy zapisywać to raz na 5 sekund, nie przy każdym pytaniu.
+
+**Przełączniki.** `friends` wyłącza rozmowy we dwoje, `rooms` ekipy i wieczory, `room_photos` nowe zdjęcia i głosówki. Odpowiedź: `not_allowed: off`.
+
 ## Gdy coś się nie uda
 
 Metoda oddaje pełny wynik albo jeden z tych błędów. Nie ma „prawie się udało”.
@@ -446,7 +552,7 @@ Sieć w piwnicy gubi odpowiedzi, a palec potrafi stuknąć dwa razy.
 4. Zapamiętujemy tylko udany wynik. Po odmowie, także po NIE przy kuponie, wolno spróbować znowu.
 5. Pozostałe zmiany są bezpieczne same z siebie: ustawienie tego, co już jest ustawione, niczego nie zmienia i nie wysyła drugiego powiadomienia. Odwołanie odwołanego zwraca je. Usunięcie czegoś, czego nie ma, udaje się.
 
-Metody z kluczem: `tap.checkIn`, `coupons.claim`, `bookings.create`, `plans.save`, `friends.accept`, `rooms.create`, `rooms.send`, `rooms.addPhoto`, `reports.create`, `biz.venues.create`, `biz.venues.claim`, `biz.venues.submit`, `biz.venues.remove`, `biz.photos.add`, `biz.menu.saveSection`, `biz.menu.saveItem`, `biz.menu.import`, `biz.redeem.confirm`, `biz.bookings.create`, `biz.offers.save`, `biz.stories.publish`, `biz.events.save`, `biz.team.invite`, `biz.team.join`, `biz.stands.order`, `biz.stands.replaceCode`, `biz.plan.startTrial`, `biz.plan.request`, `admin.queue.decide`, `admin.queue.undo`, `admin.venues.create`, `admin.people.adjustPoints`, `admin.broadcast.send`, `admin.events.save`, `admin.spots.save`.
+Metody z kluczem: `tap.checkIn`, `coupons.claim`, `bookings.create`, `plans.save`, `friends.accept`, `rooms.create`, `rooms.send`, `rooms.addPhoto`, `talks.create`, `talks.renewCode`, `talks.send`, `reports.create`, `biz.venues.create`, `biz.venues.claim`, `biz.venues.submit`, `biz.venues.remove`, `biz.photos.add`, `biz.menu.saveSection`, `biz.menu.saveItem`, `biz.menu.import`, `biz.redeem.confirm`, `biz.bookings.create`, `biz.offers.save`, `biz.stories.publish`, `biz.events.save`, `biz.team.invite`, `biz.team.join`, `biz.stands.order`, `biz.stands.replaceCode`, `biz.plan.startTrial`, `biz.plan.request`, `admin.queue.decide`, `admin.queue.undo`, `admin.venues.create`, `admin.people.adjustPoints`, `admin.broadcast.send`, `admin.events.save`, `admin.spots.save`.
 
 ### Dwie osoby naraz
 
@@ -458,6 +564,8 @@ Blokady bierzemy zawsze w tej kolejności, inaczej dwie transakcje zablokują si
 | miejsca w rezerwacjach | lokal |
 | ostatnia sztuka | oferta |
 | potwierdzenie albo zwrot kuponu | kupon |
+| każda zmiana w rozmowie | rozmowa, po osobie |
+| rozmowa we dwoje, której jeszcze nie ma | para osób (niższy numer pierwszy) |
 
 ### Zasady dla funkcji w bazie
 
@@ -476,7 +584,8 @@ Blokady bierzemy zawsze w tej kolejności, inaczej dwie transakcje zablokują si
 | `bookings` | `BOOKING.perGuest` |
 | `code_attempts` | `LIMITS.wrongCodesPerHour`, przy kuponach `COUPON.wrongCodes` na 10 minut |
 | `messages` · `rooms` · `members` | `ROOM.messagesPerMinute` · `ROOM.perPerson` · `ROOM.members` |
-| `photos` | `ROOM.photosPerPerson`, w lokalu `PLANS[plan].photos` |
+| `messages` · `talks` · `members` w rozmowach | `TALK.messagesPerMinute`, głosówki `TALK.voicesPerDay` · `TALK.crewsPerPerson`, przypięte `TALK.pinnedPerPerson` · `TALK.crewMembers` |
+| `photos` | `ROOM.photosPerPerson`, w rozmowie `TALK.photosPerDay`, w lokalu `PLANS[plan].photos` |
 | `offers` · `stories` · `events` · `team` | `PLANS[plan]` |
 | `venues` · `menu_items` | `LIMITS.venuesPerPerson` · `LIMITS.menuItems` |
 | `friends` · `plans` | `FRIENDS.max` · `PLANNER.savedPerPerson` |
@@ -494,12 +603,15 @@ Baza i widok sprawdzają tę samą listę (`ALCOHOL`): oferty, relacje, wydarzen
 - Obcy (przy opinii, kuponie, planie z linku) widzą tylko pierwsze słowo imienia.
 - Admin widzi punkty osoby, ale nie widzi, w których lokalach była.
 - Link z zaproszeniem mówi tylko, kto albo co zaprasza. Listy osób w pokoju nie pokazuje.
+- Do obcych nie da się napisać. Rozmowę we dwoje zaczyna tylko znajomy, a „nie znam” i „nie ma takiej osoby” brzmią tak samo.
+- Czy ktoś jest w sieci, nie pokazujemy. Widać tylko „pisze…” i „nagrywa…” w otwartej rozmowie.
+- Treści rozmów i cudzych słów telefon nie zapisuje. Zapisuje moje niewysłane wiadomości i zaczęty tekst, do wylogowania.
 - Telefon gościa i notatki przy rezerwacji kasujemy 30 dni po niej.
 - Telefon usuwa ze zdjęcia ukryte dane (miejsce i datę zrobienia), zanim je wyśle.
 - Nie ma szukania ludzi. Znajomym zostaje się tylko przez kod albo link.
 - Adres zakrytego zdjęcia z pokoju nie wychodzi z serwera przed czasem. Czasu odsłonięcia nikt nie może przesunąć.
 - Położenie gościa służy do policzenia odległości i znika razem z odpowiedzią.
-- **Usunięcie konta** kasuje profil, punkty, kupony, zapisane, plany, opinie, wiadomości i zdjęcia. Przyszłe rezerwacje odwołuje. Stuknięcia i minione rezerwacje zostają w statystykach lokalu bez osoby. Jedyny właściciel lokalu czeka najwyżej 30 dni, a potem usuwa go zegar, także bez admina.
+- **Usunięcie konta** kasuje profil, punkty, kupony, zapisane, plany, opinie, wiadomości, reakcje, głosy, głosówki i zdjęcia. Rozmowa we dwoje znika też u drugiej osoby. Przyszłe rezerwacje odwołuje. Stuknięcia i minione rezerwacje zostają w statystykach lokalu bez osoby. Jedyny właściciel lokalu czeka najwyżej 30 dni, a potem usuwa go zegar, także bez admina.
 
 ## Zegar
 
@@ -515,15 +627,17 @@ Rzeczy, które dzieją się same. Każda musi znieść uruchomienie dwa razy.
 | koniec próby, przypomnienie 5 dni przed | co godzinę |
 | usunięcia kont, których termin minął | co godzinę |
 | koniec opłaconego planu, przypomnienie 5 dni przed | co godzinę |
+| punkty na mapie z „Jestem tu” po 24 godzinach | co godzinę |
+| wiadomości we dwoje i w ekipach po 365 dniach | raz w nocy |
 | pokoje 30 dni po odsłonięciu, telefony i notatki 30 dni po rezerwacji, klucze powtórzeń po dobie | raz w nocy |
 | pliki, których nikt nie użył albo których treść usunięto (funkcja brzegowa) | raz w nocy |
 | tygodniowy raport dla lokali | poniedziałek 10:00 |
 
-Z czatu w pokoju idzie jeden push, a następny dopiero, gdy osoba zajrzy do pokoju. Oferty wysyłamy najwyżej dwa razy w tygodniu (łącznie), nigdy między 21:00 a 9:00 i tylko do osób ze zgodą.
+Z rozmowy dźwięk idzie raz, a następny dopiero, gdy osoba do niej zajrzy (zasady: „Rozmowa”). Oferty wysyłamy najwyżej dwa razy w tygodniu (łącznie), nigdy między 21:00 a 9:00 i tylko do osób ze zgodą.
 
 ## Co baza musi znać
 
-Tabela `app_config` ma jeden wiersz na każdy klucz obiektu `APP_CONFIG` z `business.ts`: `terms`, `city`, `prices`, `trial`, `renewal`, `plans`, `goal`, `tap`, `points`, `day_starts`, `levels`, `fog`, `offer`, `coupon`, `booking`, `planner`, `friends`, `room`, `limits`, `queue_due_hours`, `link_hosts`, `text`, `alcohol`, `interests`, `decision_reasons`, `queue_kinds`, `months`, `notifications`.
+Tabela `app_config` ma jeden wiersz na każdy klucz obiektu `APP_CONFIG` z `business.ts`: `terms`, `city`, `prices`, `trial`, `renewal`, `plans`, `goal`, `tap`, `points`, `day_starts`, `levels`, `fog`, `offer`, `coupon`, `booking`, `planner`, `friends`, `room`, `talk`, `limits`, `queue_due_hours`, `link_hosts`, `text`, `alcohol`, `interests`, `decision_reasons`, `queue_kinds`, `months`, `stickers`, `poll_questions`, `talk_lines`, `notifications`.
 
 Migrację tworzymy z tego obiektu, nie przepisujemy ręcznie. Zmiana liczby = zmiana w `business.ts` i nowa migracja. Wyjątek: cel z panelu (`admin.business.setGoal`) baza trzyma u siebie.
 
@@ -533,6 +647,7 @@ Migrację tworzymy z tego obiektu, nie przepisujemy ręcznie. Zmiana liczby = zm
 |---|---|
 | profil, lokal, menu, oferta, relacja, wydarzenie, atrakcja | każdy (`public/…`) |
 | zdjęcia z pokoju | członkowie pokoju, po odsłonięciu; admin, gdy ktoś zgłosił zdjęcie (`private/…`) |
+| zdjęcie i głosówka z rozmowy, zdjęcie ekipy | osoby w tej rozmowie, dopóki w niej są; admin, gdy ktoś zgłosił wiadomość (`private/…`) |
 | dokument lokalu, zdjęcie karty do odczytania | nadawca i admin (`private/…`) |
 
 Przed odsłonięciem pilnuje też sam magazyn, nie tylko metoda. Ścieżka pliku jest losowa i nie zawiera numeru osoby.
@@ -547,6 +662,7 @@ Plik działa dopiero, gdy metoda go podepnie, i tylko temu, kto go wysłał. Nie
 
 ## Czego jeszcze nie ma
 
+- **Rozmowy (`talks.*`).** Kontrakt jest, obsługa powstaje. Czego brakuje na żywo, mówi `src/view/api/building.ts`, a czego w pokazie `src/view/api/demo/building.ts`. Taka metoda od razu odpowiada `not_allowed: off`, czyli „To jest teraz wyłączone”. Testy pilnują, żeby obie listy mówiły prawdę.
 - **Płatności.** Plan i stojak to prośba: „Odezwiemy się z fakturą”. Plan włącza admin po wpłacie.
 - **Menu ze zdjęcia.** `biz.menu.scan` to osobna usługa, nie funkcja w bazie. Dopóki nie działa, przełącznik `menu_scan` jest wyłączony, a w „Pokazie” ekran mówi to wprost.
 - **Pierwszy admin.** Pierwszą rolę nadaje się ręcznie w bazie. Kolejne z panelu.
@@ -557,3 +673,4 @@ Plik działa dopiero, gdy metoda go podepnie, i tylko temu, kto go wysłał. Nie
 ## Historia zmian
 
 - **Wersja 1** (30.12.2026): pierwsza zamrożona. Po przeglądzie ekran po ekranie doszły klucze powtórzeń, blokada całego lokalu przy rezerwacji, kody stojaków przed wysyłką, stuknięcie próbne zespołu, dzień pracy od 5:00, podgląd zaproszeń, odnowienia planu, narzędzia pokazu i węższe dane publiczne. Usunięte: logowanie Apple i osobne `clientId`.
+- **Dopisek** (30.12.2026): rozmowy. 26 metod `talks.*`, nowe rodzaje wiadomości, link do ekipy (`/c/<kod>`), cztery nowe powiadomienia, limit `talks`, pliki `talk` i `talk_picture` oraz głosówki. Nic nie znika: `rooms.*` działa jak dotąd. Liczba metod wcześniej mówiła 166, było 168.
