@@ -91,8 +91,8 @@ $$;
 /** Ile sztuk zostało, null = bez limitu. Kupon po czasie oddaje sztukę od razu. */
 create function private.offer_left(o uuid) returns integer
 language sql stable security definer set search_path = '' as $$
-  select greatest(0, x.stock - (select count(*) from public.claims c where c.offer_id = x.id
-      and (c.status = 'used' or (c.status = 'active' and c.expires_at > now()))))::integer
+  select case when x.stock is not null then greatest(0, x.stock - (select count(*) from public.claims c where c.offer_id = x.id
+      and (c.status = 'used' or (c.status = 'active' and c.expires_at > now()))))::integer end
     from public.offers x where x.id = o;
 $$;
 
@@ -431,7 +431,7 @@ declare
   parts jsonb := '[]';
   had integer;
   gets integer;
-  cell text;
+  field text;
   tap uuid := gen_random_uuid();
   part jsonb;
 begin
@@ -477,11 +477,11 @@ begin
   gets := private.parts_sum(parts);
   had := private.earned(me);
   -- szkic bez pinezki może wypróbować tylko zespół; taka wizyta nie odsłania mapy
-  cell := coalesce(private.fog_cell(v.lat, v.lng), '-');
+  field := coalesce(private.fog_cell(v.lat, v.lng), '-');
   insert into public.taps (id, user_id, venue_id, stand_id, test, first, parts, earned, visit_no, cell, cell_new, level_up)
   values (tap, me, v.id, s.id, team, last.id is null, parts, gets,
-    (select count(*) + 1 from public.taps t where t.user_id = me and t.venue_id = v.id), cell,
-    cell <> '-' and not exists (select 1 from public.taps t where t.user_id = me and t.cell = api_tap_check_in.cell),
+    (select count(*) + 1 from public.taps t where t.user_id = me and t.venue_id = v.id), field,
+    field <> '-' and not exists (select 1 from public.taps t where t.user_id = me and t.cell = field),
     (private.level_for(had + gets) ->> 'level')::integer > (private.level_for(had) ->> 'level')::integer);
   for part in select x from jsonb_array_elements(parts) x loop
     perform private.add_points(me, (part ->> 'points')::integer, part ->> 'reason', v.id, tap::text);
@@ -619,8 +619,8 @@ declare
   per_day constant integer := private.cfg_int('coupon', 'perDay');
   x public.offers;
   mine record;
-  status text;
-  id uuid;
+  state text;
+  claim uuid;
 begin
   if out is not null then return out; end if;
   perform private.ok();
@@ -633,10 +633,10 @@ begin
   if mine.offer_id = o then
     return private.once_done(me, 'coupons.claim', p, private.claim_view(mine.id));
   end if;
-  status := private.offer_status(o);
-  if status = 'ended' then
+  state := private.offer_status(o);
+  if state = 'ended' then
     perform private.fail('expired', jsonb_build_object('at', private.iso(x.valid_to)));
-  elsif status not in ('live', 'sold_out') then
+  elsif state not in ('live', 'sold_out') then
     perform private.not_found();
   end if;
 
@@ -663,11 +663,11 @@ begin
       from (select private.code(private.cfg_int('coupon', 'codeLength')) as code) k
      where not exists (select 1 from public.claims d where d.code = k.code and d.created_at > now() - interval '24 hours')
     on conflict (code) where status = 'active' do nothing
-    returning c.id into id;
-    exit when id is not null;
+    returning c.id into claim;
+    exit when claim is not null;
   end loop;
-  perform private.add_points(me, -x.cost, 'claim', x.venue_id, id::text);
-  return private.once_done(me, 'coupons.claim', p, private.claim_view(id));
+  perform private.add_points(me, -x.cost, 'claim', x.venue_id, claim::text);
+  return private.once_done(me, 'coupons.claim', p, private.claim_view(claim));
 end $$;
 select private.expose('coupons.claim', 'user');
 
@@ -675,12 +675,12 @@ create function public.api_coupons_status(p jsonb default '{}') returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
   me uuid := private.me();
-  id uuid := private.a_id(p, 'claimId');
+  claim uuid := private.a_id(p, 'claimId');
 begin
   perform private.ok();
   perform private.expire_claims(me);
-  if not exists (select 1 from public.claims c where c.id = api_coupons_status.id and c.user_id = me) then perform private.not_found(); end if;
-  return private.claim_view(id);
+  if not exists (select 1 from public.claims c where c.id = claim and c.user_id = me) then perform private.not_found(); end if;
+  return private.claim_view(claim);
 end $$;
 select private.expose('coupons.status', 'user');
 
@@ -688,13 +688,13 @@ create function public.api_coupons_cancel(p jsonb default '{}') returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
   me uuid := private.me();
-  id uuid := private.a_id(p, 'claimId');
+  claim uuid := private.a_id(p, 'claimId');
   x public.claims;
 begin
   perform private.ok();
   perform private.throttle(me);
   perform private.lock_person(me);
-  select * into x from public.claims c where c.id = api_coupons_cancel.id and c.user_id = me for update;
+  select * into x from public.claims c where c.id = claim and c.user_id = me for update;
   if x.id is null then perform private.not_found(); end if;
   if x.status = 'used' then
     perform private.fail('already_used', jsonb_build_object('at', private.iso(x.used_at)));
@@ -796,7 +796,7 @@ declare
   wall timestamptz;
   mine uuid;
   free integer;
-  id uuid;
+  booking uuid;
 begin
   if out is not null then return out; end if;
   perform private.ok();
@@ -847,9 +847,9 @@ begin
   insert into public.bookings as x (venue_id, user_id, status, date, time, starts_at, ends_at, party, name, phone, note, answer_by)
   values (v, me, case when guests <= s.auto_confirm_up_to then 'confirmed' else 'pending' end, day, hour, a, b, guests, who, number, words,
     case when guests > s.auto_confirm_up_to then least(a, now() + private.cfg_int('booking', 'answerHours') * interval '1 hour') end)
-  returning x.id into id;
-  perform private.notify_team(v, 'biz_booking_new', private.booking_vars(id), private.booking_link(id));
-  return private.once_done(me, 'bookings.create', p, private.booking_view(id));
+  returning x.id into booking;
+  perform private.notify_team(v, 'biz_booking_new', private.booking_vars(booking), private.booking_link(booking));
+  return private.once_done(me, 'bookings.create', p, private.booking_view(booking));
 end $$;
 select private.expose('bookings.create', 'user');
 
@@ -879,11 +879,11 @@ create function public.api_bookings_get(p jsonb default '{}') returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
   me uuid := private.me();
-  id uuid := private.a_id(p, 'bookingId');
+  booking uuid := private.a_id(p, 'bookingId');
 begin
   perform private.ok();
-  if not exists (select 1 from public.bookings x where x.id = api_bookings_get.id and x.user_id = me) then perform private.not_found(); end if;
-  return private.booking_view(id);
+  if not exists (select 1 from public.bookings x where x.id = booking and x.user_id = me) then perform private.not_found(); end if;
+  return private.booking_view(booking);
 end $$;
 select private.expose('bookings.get', 'user');
 
@@ -891,12 +891,12 @@ create function public.api_bookings_cancel(p jsonb default '{}') returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
   me uuid := private.me();
-  id uuid := private.a_id(p, 'bookingId');
+  booking uuid := private.a_id(p, 'bookingId');
   x public.bookings;
 begin
   perform private.ok();
   perform private.throttle(me);
-  select * into x from public.bookings k where k.id = api_bookings_cancel.id and k.user_id = me for update;
+  select * into x from public.bookings k where k.id = booking and k.user_id = me for update;
   if x.id is null then perform private.not_found(); end if;
   if x.status <> 'cancelled' then
     if private.booking_status(x) not in ('pending', 'confirmed') or x.starts_at <= now() then perform private.not_allowed('state'); end if;
@@ -935,11 +935,11 @@ language plpgsql security definer set search_path = '' as $$
 declare
   me uuid := private.me();
   v text := private.a_key(p, 'venueId');
-  stars integer;
+  given integer;
   words text;
   visited date;
   old public.reviews;
-  id uuid;
+  review uuid;
 begin
   perform private.ok();
   perform private.throttle(me);
@@ -949,7 +949,7 @@ begin
   select (max(t.at) at time zone x.timezone)::date into visited from public.taps t join public.venues x on x.id = t.venue_id
    where t.user_id = me and t.venue_id = v and not t.test group by x.timezone;
   if visited is null then perform private.not_allowed('needs_tap'); end if;
-  stars := private.a_int(p, 'stars', 1, 5);
+  given := private.a_int(p, 'stars', 1, 5);
   words := private.a_text(p, 'text', private.cfg_int('text', 'review'), true, private.cfg_int('text', 'reviewMin'));
   perform private.ok();
 
@@ -958,15 +958,15 @@ begin
   delete from public.reviews r where r.venue_id = v and r.user_id = me and r.removed_at is not null;
   select * into old from public.reviews r where r.venue_id = v and r.user_id = me for update;
   if old.id is null then
-    insert into public.reviews as r (venue_id, user_id, stars, text, visited_on) values (v, me, stars, words, visited) returning r.id into id;
-    perform private.notify_team(v, 'biz_review_new', jsonb_build_object('stars', stars, 'text', words), jsonb_build_object('to', 'biz_reviews', 'venueId', v));
+    insert into public.reviews as r (venue_id, user_id, stars, text, visited_on) values (v, me, given, words, visited) returning r.id into review;
+    perform private.notify_team(v, 'biz_review_new', jsonb_build_object('stars', given, 'text', words), jsonb_build_object('to', 'biz_reviews', 'venueId', v));
   else
-    id := old.id;
-    if old.stars <> stars or old.text <> words then
-      update public.reviews r set stars = api_reviews_save.stars, text = words, visited_on = visited, at = now() where r.id = old.id;
+    review := old.id;
+    if old.stars <> given or old.text <> words then
+      update public.reviews r set stars = given, text = words, visited_on = visited, at = now() where r.id = old.id;
     end if;
   end if;
-  return private.review_view(id, me);
+  return private.review_view(review, me);
 end $$;
 select private.expose('reviews.save', 'user');
 
@@ -974,11 +974,11 @@ create function public.api_reviews_remove(p jsonb default '{}') returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
   me uuid := private.me();
-  id uuid := private.a_id(p, 'reviewId');
+  review uuid := private.a_id(p, 'reviewId');
 begin
   perform private.ok();
   perform private.throttle(me);
-  delete from public.reviews r where r.id = api_reviews_remove.id and r.user_id = me and r.removed_at is null;
+  delete from public.reviews r where r.id = review and r.user_id = me and r.removed_at is null;
   return '{"ok":true}';
 end $$;
 select private.expose('reviews.remove', 'user');
