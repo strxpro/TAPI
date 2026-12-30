@@ -10,6 +10,7 @@ import { Trouble, useHere } from '../dzis/venue';
 import { WeekBlocks } from '../start/Week';
 import { useRoom } from '../wyniki/room';
 import { copy } from './copy';
+import { Dial, Step } from './Dial';
 import './rezerwacje.css';
 
 const SLOTS = ['15', '30', '60'] as const;
@@ -61,9 +62,9 @@ function Form({ venueId, entryKey, saved, week, owner, base }: { venueId: Id; en
   const seats = (
     <Block tone="number" height={236} pad="14px 14px 10px">
       <Line height={176}>
-        {owner ? <Step sign="−" label={t('seatsWord', { count: 2 })} disabled={draft.seats <= bounds.seats[0]} onPress={() => change({ seats: Math.max(bounds.seats[0], draft.seats - 1) })} /> : null}
+        {owner ? <Step sign="−" label={`− ${t('seatsWord', { count: 2 })}`} disabled={draft.seats <= bounds.seats[0]} onPress={() => change({ seats: Math.max(bounds.seats[0], draft.seats - 1) })} /> : null}
         <Word grow={3} align="middle" valign="middle">{draft.seats}</Word>
-        {owner ? <Step sign="+" label={t('seatsWord', { count: 2 })} disabled={draft.seats >= bounds.seats[1]} onPress={() => change({ seats: Math.min(bounds.seats[1], draft.seats + 1) })} /> : null}
+        {owner ? <Step sign="+" label={`+ ${t('seatsWord', { count: 2 })}`} disabled={draft.seats >= bounds.seats[1]} onPress={() => change({ seats: Math.min(bounds.seats[1], draft.seats + 1) })} /> : null}
       </Line>
       <Text align="middle" style={{ marginTop: 6 }}>{t('seatsWord', { count: draft.seats })}</Text>
     </Block>
@@ -132,26 +133,5 @@ function Form({ venueId, entryKey, saved, week, owner, base }: { venueId: Id; en
   );
 }
 
-function Step({ sign, label, disabled, onPress }: { sign: string; label: string; disabled: boolean; onPress(): void }) {
-  return (
-    <Block tone="deep" radius={30} pad="4px 0" label={`${sign} ${label}`} disabled={disabled} onPress={() => { feel('przeskok'); onPress(); }}>
-      <Word align="middle" valign="middle" maxSize={64}>{sign}</Word>
-    </Block>
-  );
-}
-/** One rule: its value in letters, and two halves for the thumb under it. */
-function Dial({ name, value, text, min, max, step = 1, onChange }: { name: string; value: number; text: string; min: number; max: number; step?: number; onChange(value: number): void }) {
-  const go = (by: number) => onChange(Math.min(max, Math.max(min, value + by)));
-  return (
-    <Block radius={38} pad="12px 8px 8px" role="group" label={`${name}: ${text}`}>
-      <Text kind="note" lines={2} style={{ padding: '0 8px' }}>{name}</Text>
-      <Word align="middle" valign="middle" lines={text.length > 9 ? 2 : 1} max={110} style={{ margin: '6px 8px' }}>{text}</Word>
-      <Line height={58}>
-        <Step sign="−" label={name} disabled={value <= min} onPress={() => go(-step)} />
-        <Step sign="+" label={name} disabled={value >= max} onPress={() => go(step)} />
-      </Line>
-    </Block>
-  );
-}
 const Wrong = ({ error }: { error: string | undefined }) => error ? <Text kind="small" style={{ padding: '4px 16px 8px' }}>{error}</Text> : null;
 const Fact = ({ name, value }: { name: string; value: string }) => <Block grow={0} radius={30} pad="14px 18px"><Pair kind="small"><span>{name}</span><span>{value}</span></Pair></Block>;

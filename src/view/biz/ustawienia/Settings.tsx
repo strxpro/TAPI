@@ -46,7 +46,7 @@ export default function Settings({ entryKey, active }: ScreenProps<'biz.settings
         : venue.status === 'error' ? <Trouble error={venue.error} onAgain={venue.refetch} height={room(690)} />
         : venue.data && mine.data ? <Body venue={venue.data} own={own} />
         : mine.status === 'error' ? <Trouble error={mine.error} onAgain={mine.refetch} height={room(690)} />
-        : <Wait blocks={[1.6, 1.6, 0.8]} rows={2} height={600} />}
+        : <Wait blocks={[1.6, 1.6, 0.8]} height={600} />}
     </Screen>
   );
 }

@@ -19,7 +19,6 @@ export default function Remove({ close }: SheetProps<'venue-remove'>) {
   const days = useQuery('biz.bookings.days', { venueId, from, to }, { enabled: venue.data !== undefined });
   const [typed, setTyped] = useState('');
   const [wrong, setWrong] = useState(false);
-  const [tries, setTries] = useState(0);
   const field = useRef<HTMLDivElement>(null);
   const remove = useMutation('biz.venues.remove');
   const hide = useMutation('biz.venue.update');
@@ -34,15 +33,15 @@ export default function Remove({ close }: SheetProps<'venue-remove'>) {
     if (!same(typed, name)) {
       feel('odmowa');
       setWrong(true);
-      setTries(tries + 1);
       field.current?.querySelector('input')?.focus();
-      return;
+      return false;
     }
     const done = await remove.run({ venueId, confirmName: typed.trim() });
-    if (!done.ok) return;
+    if (!done.ok) return false;
     // The settings under this sheet notice that the venue is gone and step out of it.
     say(t('removed', { name }));
     close(true);
+    return true;
   };
   const onlyHide = async () => {
     const done = await hide.run({ venueId, patch: { hidden: true } });
@@ -72,8 +71,7 @@ export default function Remove({ close }: SheetProps<'venue-remove'>) {
       <div ref={field}>
         <Field label={t('venueName')} name="confirm" autoComplete="off" autoCapitalize="words" maxLength={120} value={typed} disabled={remove.busy} error={wrong ? t('wrongName', { name }) : undefined} onChange={(value) => { setTyped(value); setWrong(false); }} />
       </div>
-      {/* A filled block empties when its work ends; a wrong name starts none, so it comes back as a new one. */}
-      <Hold key={tries} tone="no" height={124} pad="16px 22px 16px"  label={t('holdSay', { name })} busy={remove.busy} onDone={() => void go()}>
+      <Hold tone="no" height={124} pad="16px 22px 16px"  label={t('holdSay', { name })} busy={remove.busy} onDone={go}>
         <Word valign="middle" lines={1}>{t('delete')}</Word>
         <Text kind="small" style={{ marginTop: 8 }}>{t('hold')}</Text>
       </Hold>

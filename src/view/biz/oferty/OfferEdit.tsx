@@ -48,8 +48,6 @@ function Editor({ venue, offer, offers, plan, owner, entryKey }: EditorProps) {
   const [language, setLanguage] = useState<Locale>('pl');
   const [more, setMore] = useState(false);
   const [wrong, setWrong] = useState<Wrong>({});
-  /** A hold that was refused here starts from the beginning. */
-  const [tries, setTries] = useState(0);
   const [noPhoto, setNoPhoto] = useState(false);
   const picked = usePhoto('offer');
   const save = useMutation('biz.offers.save');
@@ -80,11 +78,10 @@ function Editor({ venue, offer, offers, plan, owner, entryKey }: EditorProps) {
     setWrong(bad);
     if (Object.keys(bad).length || (publish && spirits.length)) {
       feel('opor');
-      setTries((n) => n + 1);
       leave.stay();
       if (bad.title) setLanguage('pl');
       box.current?.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
+      return false;
     }
     const done = await save.run({
       venueId: venue.id, ...(offer && { offerId: offer.id }), publish,
@@ -93,13 +90,14 @@ function Editor({ venue, offer, offers, plan, owner, entryKey }: EditorProps) {
     if (!done.ok) {
       feel('odmowa');
       leave.stay();
-      return;
+      return false;
     }
     storage.set(draftKey(venue.id), null);
     feel(publish && !published ? 'oferta' : 'zgoda');
     leave.go();
     if (publish && !published) say(venue.status === 'verified' ? t('live') : t('notYet'));
     else if (!publish) say(t('drafted'));
+    return true;
   };
   const makeRoom = async () => {
     if (!other) return;
@@ -126,7 +124,7 @@ function Editor({ venue, offer, offers, plan, owner, entryKey }: EditorProps) {
   const footer = leave.asking ? <LeaveAsk busy={save.busy} onDrop={() => (storage.set(draftKey(venue.id), null), leave.go())} onSave={() => void send(published)} />
     : published ? (dirty ? <Button tone="flip" busy={save.busy || picked.busy} disabled={spirits.length > 0} onPress={() => void send(true)}>{t('save')}</Button> : undefined)
       : full ? <Button tone="flip" busy={save.busy || picked.busy} onPress={() => void send(false)}>{t('draft')}</Button>
-        : <Hold key={tries} height={96} pad="16px 22px" busy={save.busy} disabled={picked.busy || spirits.length > 0} label={t('publishLabel', { title: form.title.pl })} onDone={() => void send(true)}><Word align="middle" valign="middle">{t('publishHold')}</Word></Hold>;
+        : <Hold height={96} pad="16px 22px" busy={save.busy} disabled={picked.busy || spirits.length > 0} label={t('publishLabel', { title: form.title.pl })} onDone={() => send(true)}><Word align="middle" valign="middle">{t('publishHold')}</Word></Hold>;
 
   return (
     <Screen scroll scrollRef={box} tone={tone} left={offer ? w.offer[offer.status] : t('newOffer')} onClose={() => router.back()} footer={footer}>

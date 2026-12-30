@@ -3,13 +3,14 @@ import type { DateKey } from '../../api/contract';
 import { data, describeError, isApiError, toVenueTime, useMutation, useProblem, useQuery } from '../../api';
 import { BOOKING, TEXT } from '../../config/business';
 import { useFormat, useT } from '../../i18n/core';
-import { Block, Button, Days, feel, Field, say, Stack, Stepper, Text, Word } from '../../kit';
+import { Block, Button, Days, feel, Field, Line, say, Stack, Text, Word } from '../../kit';
 import type { SheetProps } from '../../shell/sheets';
 import { router } from '../../shell/app';
 import { TimeBlock, toMinutes, toTime } from '../dzis/TimeBlock';
 import { useHere } from '../dzis/venue';
 import { addDays, workday } from './Bookings';
 import { copy } from './copy';
+import { Dial } from './Dial';
 import './rezerwacje.css';
 
 /** The next full step from now, or the evening of another day. */
@@ -53,8 +54,10 @@ export default function NewBooking({ params, close }: SheetProps<'biz-booking-ne
     <Stack>
       <Text as="h2" className="rz-pad">{f.date(date, 'weekday', { now: data.serverNow() })}</Text>
       <Days label={t('when')} today={today} value={date} onChange={change(setDate)} days={Array.from({ length: BOOKING.daysAhead }, (_, i) => ({ date: addDays(today, i) }))} />
-      <TimeBlock value={time} onChange={change(setTime)} step={rules.data?.slotMin ?? 30} label={t('time')} earlier={t('earlier')} later={t('later')} height={170} />
-      <Block grow={0} radius={34} pad="12px 16px"><Stepper label={t('party')} value={party} onChange={change(setParty)} min={1} max={BOOKING.bounds.seats[1]} text={t('people', { count: party })} /></Block>
+      <Line height={204}>
+        <TimeBlock value={time} onChange={change(setTime)} step={rules.data?.slotMin ?? 30} label={t('time')} title={t('time')} earlier={t('earlier')} later={t('later')} />
+        <Dial tone="card" name={t('party')} value={party} onChange={change(setParty)} min={1} max={BOOKING.bounds.seats[1]} text={t('people', { count: party })} />
+      </Line>
       <Field label={t('name')} tone="card" value={name} onChange={change(setName)} maxLength={TEXT.bookingName} autoComplete="off" enterKeyHint="next" error={problem?.fields.name} />
       <Field label={t('phone')} tone="card" type="tel" inputMode="tel" autoComplete="off" value={phone} onChange={change(setPhone)} error={problem?.fields.phone} />
       {problem?.fields.time ? <Text kind="note" style={{ padding: '0 22px' }}>{problem.fields.time}</Text> : null}

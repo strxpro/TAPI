@@ -119,3 +119,19 @@ check('B-REZERWACJE-08 obsługa widzi zasady, ale ich nie zmienia; bez PRO jedno
   // Plans are the owner's; and the server takes no booking on BASE, so nothing here offers one.
   await expect(h.page.getByRole('button', { name: /Nowe tylko z PRO|^Dopisz|Zobacz plany/ })).toHaveCount(0);
 });
+
+check('B-REZERWACJE-06 przytrzymany plus biegnie sam i staje z palcem; krótkie stuknięcie to jeden krok', {}, async (h) => {
+  await go(h, 'biz.booking-settings');
+  const seats = async () => Number(await h.page.locator('.k-screen .k-word').filter({ hasText: /^\d+$/ }).filter({ visible: true }).first().innerText());
+  const before = await seats();
+  const plus = button(h, '+ miejsca');
+  await h.tap(plus);
+  await h.wait(200);
+  expect(await seats()).toBe(before + 1);
+  await h.hold(plus, 1400);
+  await h.wait(200);
+  const after = await seats();
+  expect(after).toBeGreaterThan(before + 4);
+  await h.wait(500);
+  expect(await seats()).toBe(after);
+});
