@@ -22,8 +22,8 @@ $$;
 create function private.may_upload(bucket text, name text) returns boolean
 language plpgsql stable security definer set search_path = '' as $$
 declare
-  -- 300 pozycji menu to najwięcej, ile lokal może mieć, i jeszcze zapas na galerię.
-  per_day constant integer := 400;
+  -- 300 pozycji menu to najwięcej, ile lokal może mieć, i jeszcze zapas na galerię. Gość dodaje awatar i zdjęcia w pokojach.
+  per_day integer := 60;
   purpose text := (regexp_match(name, '^([a-z_]+)/[0-9a-zA-Z_-]{16,64}\.(?:jpg|jpeg|png|webp)$'))[1];
   me uuid;
 begin
@@ -45,6 +45,9 @@ begin
     else private.is_admin(me) or exists (select 1 from public.venue_members m where m.user_id = me)
   end) then
     return false;
+  end if;
+  if purpose not in ('avatar', 'document', 'room') then
+    per_day := 400;
   end if;
   return (select count(*) from (select 1 from storage.objects o
     where o.owner_id = me::text and o.created_at > now() - interval '1 day' limit per_day) x) < per_day;
@@ -92,6 +95,8 @@ end $$;
 
 /* ═══════════════════════════════════════════════════ dla funkcji brzegowych ═══ */
 
+create index menu_scans_person on public.menu_scans (user_id, at desc);
+
 /**
  * Jedyna funkcja brzegowa wołana tokenem osoby: to ona ma prawo do lokalu, nie serwer.
  * Próba liczy się, zanim cokolwiek kosztuje. Wynik: gdzie leży zdjęcie.
@@ -112,11 +117,21 @@ begin
   if not coalesce(private.owns_file(photo, 'menu_scan', c.me), false) then
     perform private.invalid('photo', 'unknown');
   end if;
+  -- osoba przed lokalem, jak wszędzie
+  perform private.lock_person(c.me);
   perform private.lock_venue(c.venue_id);
   select count(*), min(s.at) into used, first_at from public.menu_scans s
    where s.venue_id = c.venue_id and s.at > now() - interval '1 day' and s.outcome is distinct from 'not_billed';
   if used >= most then
     perform private.over_limit('menu_scans', most, first_at + interval '1 day');
+  end if;
+  -- Lokal zakłada się w minutę, więc limit lokalu niczego sam nie zamyka: załóż, czytaj, usuń i od nowa.
+  if not private.is_admin(c.me) then
+    select count(*), min(s.at) into used, first_at from public.menu_scans s
+     where s.user_id = c.me and s.at > now() - interval '1 day' and s.outcome is distinct from 'not_billed';
+    if used >= 2 * most then
+      perform private.over_limit('menu_scans', 2 * most, first_at + interval '1 day');
+    end if;
   end if;
   insert into public.menu_scans (venue_id, user_id, photo_ref) values (c.venue_id, c.me, photo) returning id into scan;
   return jsonb_build_object('scanId', scan, 'bucket', split_part(photo, '/', 1), 'path', substr(photo, strpos(photo, '/') + 1));
@@ -161,6 +176,8 @@ end $$;
 revoke all on function public.edge_menu_scan_begin(jsonb), public.edge_menu_scan_end(jsonb), public.edge_quota(jsonb) from public, anon, authenticated;
 grant execute on function public.edge_menu_scan_begin(jsonb) to authenticated;
 grant execute on function public.edge_menu_scan_end(jsonb), public.edge_quota(jsonb) to service_role;
+-- plan-day pyta za gościa bez konta i podaje jego adres, żeby wszyscy goście nie dzielili jednego limitu (caller()).
+grant execute on function public.api_plans_fit(jsonb) to service_role;
 
 /* ═════════════════════════════════════════════════════════════════ zegar ═══ */
 

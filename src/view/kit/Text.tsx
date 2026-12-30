@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 
-/** row 27 · sub 25 · body 20 · small 18 · quote (someone else's voice, light) · note 16.5 */
+/** sub 17 · row 16/600 · body 15 · small 13 · note 13, grey · quote (someone else's voice) 17 */
 export type TextKind = 'row' | 'sub' | 'body' | 'small' | 'quote' | 'note';
 
 export interface TextProps {

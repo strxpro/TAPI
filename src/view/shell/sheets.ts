@@ -37,9 +37,13 @@ export interface SheetMap {
   legal: { params: { doc: DocId; section?: string }; result: void };
   /** What "Pokaz" means, and the switch of sample people. The shell's own. */
   demo: { params: None; result: void };
+  /** The newest notifications, from the top edge. The whole list is `guest.inbox`. The shell's own. */
+  notifications: { params: None; result: void };
 }
 
 export type SheetName = keyof SheetMap;
+/** These come down from the top edge and leave upwards. */
+export const SHEETS_FROM_TOP: ReadonlySet<SheetName> = new Set<SheetName>(['notifications']);
 export type SheetParams<N extends SheetName> = SheetMap[N]['params'];
 export type SheetResult<N extends SheetName> = SheetMap[N]['result'];
 

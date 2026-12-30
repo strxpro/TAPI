@@ -1,11 +1,14 @@
 /**
- * Another world: the ball grows from the touched point until nothing else can be seen, the ground of the new
- * world follows right behind it. The new world is built while everything is covered, so its first render
- * costs no frame that anybody can see.
+ * Another world, calmly: a sheet of the same paper covers the old one, the sign of the new one stands on it for a
+ * moment, and the new world is already behind. It is built while it is covered, so its first render costs no frame
+ * that anybody can see.
  */
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { feel } from '../feel/feel';
-import { calm, onDraw, Spring, SPRINGS } from '../motion/spring';
+import { useLocale } from '../i18n/core';
+import { glossary } from '../i18n/glossary';
+import { Icon, type IconName } from '../kit/icons';
+import { calm } from '../motion/spring';
 import { look } from '../theme';
 import type { World } from './routes';
 import type { Point } from './router';
@@ -13,7 +16,7 @@ import type { Point } from './router';
 export interface FloodOrder {
   id: number;
   world: World;
-  /** `null`: from the ball of the bottom bar. */
+  /** The touched point: the sign comes from there. `null`: nobody touched anything. */
   origin: Point | null;
 }
 interface Props {
@@ -22,60 +25,48 @@ interface Props {
   onCovered: (id: number) => void;
 }
 
-const BALL = 96;
-/** The ground sets off when the ball has come this far. */
-const FOLLOWS = 0.32;
+const SIGNS: Readonly<Record<World, IconName>> = { guest: 'pin', biz: 'shop', admin: 'eye' };
+const COVERS_MS = 200;
+/** Long enough to read one or two words. */
+const STANDS_MS = 420;
+const LEAVES_MS = 260;
 
 export function Flood({ order, onCovered }: Props) {
-  const room = useRef<HTMLDivElement>(null);
+  const words = glossary[useLocale()];
+  const [shown, setShown] = useState<FloodOrder | null>(null);
+  const sheet = useRef<HTMLDivElement>(null);
   const covered = useRef(onCovered);
   covered.current = onCovered;
 
   useLayoutEffect(() => {
-    const host = room.current;
-    if (!host || !order) return;
-    if (calm()) {
-      covered.current(order.id);
-      return;
-    }
-    const { width, height, left, top } = host.getBoundingClientRect();
-    const x = order.origin ? order.origin.x - left : width / 2;
-    const y = order.origin ? order.origin.y - top : height - BALL;
-    const reach = Math.hypot(Math.max(x, width - x), Math.max(y, height - y)) + 8;
-    const disc = (tone: string) => {
-      const element = document.createElement('i');
-      element.className = 'flood-disc';
-      Object.assign(element.dataset, tone === 'action' ? { tone } : { world: order.world, theme: look() });
-      Object.assign(element.style, { width: `${reach * 2}px`, height: `${reach * 2}px`, left: `${x - reach}px`, top: `${y - reach}px` });
-      return element;
-    };
-    const ball = disc('action');
-    const ground = disc('ground');
-    const first = BALL / 2 / reach;
-    const a = new Spring(first * 0.5, SPRINGS.flood).to(1.06);
-    const b = new Spring(0, SPRINGS.flood);
-    let done = false;
-    host.replaceChildren(ball, ground);
-    feel('swiat');
-    const paint = () => {
-      if (a.p > FOLLOWS && b.t === 0) b.to(1.06);
-      ball.style.transform = `scale(${a.p})`;
-      ground.style.transform = `scale(${b.p})`;
-      if (!done && b.p >= 1) {
-        done = true;
-        covered.current(order.id);
-        // One frame for React to draw the new world on the same ground, then the discs are not needed.
-        requestAnimationFrame(() => host.replaceChildren());
-      }
-    };
-    paint();
-    const stop = onDraw(paint);
-    return () => {
-      stop();
-      a.stop();
-      b.stop();
-      host.replaceChildren();
-    };
+    if (!order) return;
+    if (calm()) covered.current(order.id);
+    else setShown(order);
   }, [order]);
-  return <div ref={room} className="flood" aria-hidden="true" />;
+
+  useEffect(() => {
+    const element = sheet.current;
+    if (!shown || !element) return;
+    let over = false;
+    const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+    void (async () => {
+      feel('swiat');
+      await element.animate([{ opacity: 0 }, { opacity: 1 }], { duration: COVERS_MS, easing: 'ease-out', fill: 'forwards' }).finished;
+      if (over) return;
+      covered.current(shown.id);
+      await wait(STANDS_MS);
+      if (over) return;
+      await element.animate([{ opacity: 1 }, { opacity: 0 }], { duration: LEAVES_MS, easing: 'ease', fill: 'forwards' }).finished;
+      if (!over) setShown(null);
+    })().catch(() => {});
+    return () => void (over = true);
+  }, [shown]);
+
+  if (!shown) return null;
+  return (
+    <div key={shown.id} ref={sheet} className="flood" data-world={shown.world} data-theme={look()} aria-hidden="true">
+      <span className="flood-sign"><Icon name={SIGNS[shown.world]} size={32} /></span>
+      <b>{words.worlds[shown.world].name}</b>
+    </div>
+  );
 }

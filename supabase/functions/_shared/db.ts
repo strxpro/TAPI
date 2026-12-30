@@ -99,6 +99,16 @@ export const asCaller = (name: string, args: Record<string, unknown>, token: str
   return rpc(name, args, token ? headersFor(apikey, token) : headersFor(apikey));
 };
 
+/**
+ * For somebody without an account, with their address: otherwise the database would see only ours and all guests
+ * would share one limit. It believes the header only from the service key (`private.caller`).
+ */
+export const asGuest = (name: string, args: Record<string, unknown>, request: Request): Promise<unknown> => {
+  const from = request.headers;
+  const address = from.get('cf-connecting-ip') ?? from.get('x-real-ip') ?? from.get('x-forwarded-for')?.split(',')[0]?.trim();
+  return rpc(name, args, { ...headersFor(serviceKey()), ...(address ? { 'x-guest-address': address } : {}) });
+};
+
 /** The token of a signed-in person. A public key sent in its place counts as nobody. */
 export function tokenOf(request: Request): string | null {
   const token = /^Bearer\s+(\S+)$/i.exec(request.headers.get('authorization') ?? '')?.[1];

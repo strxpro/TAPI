@@ -12,7 +12,7 @@ export interface PhotoProps {
   /** px; without it the picture takes the room it is given. */
   size?: number;
   height?: number;
-  /** Corner in px: the corner of the block minus the gap between them. Default 38 for `soft`. */
+  /** Corner in px: the corner of the card minus the gap between them, at most 20. Default 12 for `soft`. */
   radius?: number;
   grow?: number;
   className?: string;
@@ -54,7 +54,7 @@ export function Photo({ photo, alt = '', shape = 'fill', size, height, radius, g
           '--grow': grow,
           ...(size !== undefined && { flex: 'none', width: size, height: size }),
           ...(height !== undefined && { flex: 'none', height }),
-          ...(radius !== undefined && { borderRadius: radius }),
+          ...(radius !== undefined && { borderRadius: Math.min(radius, 20) }),
           ...(!gone && color && { backgroundColor: color }),
           ...style,
         } as CSSProperties

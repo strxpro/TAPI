@@ -5,8 +5,8 @@ import { Edges, outline, type Box, type Radii } from '../motion/body';
 import { useDrag } from '../motion/gestures';
 import { calm, clamp, onDraw, Spring, SPRINGS, wake } from '../motion/spring';
 import type { Tone } from '../theme/tokens';
-import { Block } from './Block';
-import { FillContext, PackContext } from './context';
+import { Button } from './Button';
+import { InsideContext } from './context';
 import { copy } from './copy';
 import { Line } from './Stack';
 import { Word } from './Word';
@@ -42,8 +42,8 @@ export interface DecideProps {
   ref?: Ref<DecideHandle | null>;
 }
 
-const GAP = 6;
-const R: Radii = [44, 44, 44, 44];
+const GAP = 10;
+const R: Radii = [20, 20, 20, 20];
 /** From here on letting go means it. */
 const FAR = 0.42;
 /** The card has gone, and until then it can be caught. */
@@ -148,7 +148,6 @@ export function Decide({ id, children, yes, no, yesDone, noDone, onDecide, tone 
       const dir = side === 'yes' ? 1 : -1;
       feel(side === 'yes' ? 'zgoda' : 'odmowa');
       setSaid(side === 'yes' ? (yesDone ?? yes) : (noDone ?? no));
-      edges.hit(120, 220);
       d.tune(SPRINGS.decide).to(dir * (s.w + 8), velocity);
       const now = shown.current;
       const back = () => {
@@ -206,27 +205,25 @@ export function Decide({ id, children, yes, no, yesDone, noDone, onDecide, tone 
 
   return (
     <div className="k-decide" style={{ '--grow': grow, ...(height !== undefined && { flex: 'none', height }) } as CSSProperties}>
-      <PackContext value={null}>
-        <FillContext value={true}>
+      <InsideContext value={true}>
           <div ref={room} className="k-decide-room" onPointerDown={drag.onPointerDown} style={drag.style}>
             {(['yes', 'no'] as const).map((side) => (
               <div key={side} ref={answers[side]} className="k-decide-answer" data-tone={side === 'yes' ? yesTone : noTone} aria-hidden="true" style={{ visibility: 'hidden' }}>
-                <div className="k-decide-word"><Word align="middle" valign="middle">{side === 'yes' ? (yesDone ?? yes) : (noDone ?? no)}</Word></div>
+                <div className="k-decide-word"><Word align="middle" valign="middle" heading={2}>{side === 'yes' ? (yesDone ?? yes) : (noDone ?? no)}</Word></div>
               </div>
             ))}
             <div ref={card} className="k-decide-card" data-tone={tone}>
               <div ref={face} className="k-face k-decide-face">
                 {children}
-                <Line height={84}>
-                  <Block tone={noTone} radius={34} pad="16px 18px" disabled={disabled} onPress={() => commit('no')}><Word align="middle" valign="middle" max={110}>{no}</Word></Block>
-                  <Block tone={yesTone} radius={34} pad="16px 18px" disabled={disabled} onPress={() => commit('yes')}><Word align="middle" valign="middle" max={110}>{yes}</Word></Block>
+                <Line>
+                  <Button look="quiet" disabled={disabled} onPress={() => commit('no')}>{no}</Button>
+                  <Button disabled={disabled} onPress={() => commit('yes')}>{yes}</Button>
                 </Line>
               </div>
             </div>
           </div>
           {waiting.slice(0, 3).map((next, i) => <div key={i} className="k-strip" data-tone={next} />)}
-        </FillContext>
-      </PackContext>
+      </InsideContext>
       <span className="k-sr" role="status">{said && `${said}. ${t('undo')}?`}</span>
     </div>
   );

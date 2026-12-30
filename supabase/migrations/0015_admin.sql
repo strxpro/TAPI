@@ -38,7 +38,11 @@ begin
     select q.id into item from public.queue_items q where q.kind = queue_add.kind and q.ref_id = target_id and q.status = 'open';
     return item;
   end if;
-  perform private.notify_admins(queue_add.kind);
+  -- Złóż i cofnij w kółko nie może dzwonić bez końca: o tym samym lokalu albo osobie raz na godzinę. Sprawa i tak czeka w kolejce.
+  if not exists (select 1 from public.queue_items q where q.kind = queue_add.kind and q.id <> item and q.at > now() - interval '1 hour'
+       and q.kind <> 'report' and (q.venue_id = v or (v is null and q.person_id = who))) then
+    perform private.notify_admins(queue_add.kind);
+  end if;
   return item;
 end $$;
 
@@ -106,6 +110,7 @@ begin
     update public.queue_items q set status = 'closed', decided_at = now()
      where q.venue_id = v and q.status = 'open' and exists (select 1 from public.venues x where x.id = v and x.removed_at is not null);
   end loop;
+  perform private.fd_close_invites(m.venue_id) from public.venue_members m where m.user_id = who and m.role = 'owner';
   perform private.cancel_future_bookings(who);
   update public.bookings b set name = '—', phone = null, note = null, user_id = null where b.user_id = who;
   delete from public.claims c where c.user_id = who and c.status <> 'used';
@@ -490,6 +495,8 @@ begin
        from public.bookings b where b.user_id = who and b.status in ('pending', 'confirmed') and b.starts_at > now();
   end if;
   perform private.cancel_future_bookings(who);
+  -- zna kody zaproszeń do swoich lokali, a drugie konto zakłada się w minutę
+  perform private.fd_close_invites(m.venue_id) from public.venue_members m where m.user_id = who and m.role = 'owner';
 end $$;
 
 /** Od teraz lokal ma ten plan. Dotychczasowy okres kończy się, historia zostaje. `plan` = base: tylko koniec. */

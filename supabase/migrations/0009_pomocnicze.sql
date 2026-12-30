@@ -101,8 +101,12 @@ end $$;
 /** Tekst od człowieka: bez znaków sterujących i odwracających kierunek pisma, przycięty. "" = nic nie podano. */
 create function private.clean(t text) returns text
 language sql immutable parallel safe set search_path = '' as $$
-  select btrim(regexp_replace(regexp_replace(normalize(t, nfc), E'\r\n?', E'\n', 'g'),
-    U&'[\0001-\0008\000B\000C\000E-\001F\007F\200B\202A-\202E\2066-\2069\FEFF]', '', 'g'), E' \n\t\u00a0');
+  -- Dłuższe i tak odpadnie, a rozkładanie megabajta na litery kosztuje. Znaki, których nie widać, nie są treścią;
+  -- łącznik ZWJ zostaje, bo skleja emoji, ale sam jeden to nadal pusto. Ogonki: trzy na literę, nie sto.
+  select case when x ~ U&'^[\\s\200C\200D\034F\2800\FE00-\FE0F]*$' then '' else btrim(x, E' \n\t\u00a0') end
+    from (select regexp_replace(regexp_replace(regexp_replace(normalize(left(t, 50000), nfc), E'\r\n?', E'\n', 'g'),
+      U&'[\0001-\0008\000B\000C\000E-\001F\007F\00AD\061C\115F\1160\180E\200B\200E\200F\202A-\202E\2060-\206F\3164\FEFF\FFA0\+0E0001-\+0E007F]', '', 'g'),
+      U&'([\0300-\036F]{3})[\0300-\036F]+', '\1', 'g') x) c;
 $$;
 
 create function private.a_text(p jsonb, k text, max integer, required boolean default false, min integer default 0, field text default null)
@@ -336,7 +340,7 @@ begin
     if required then perform private.bad(k, 'required'); end if;
     return null;
   elsif jsonb_typeof(v) <> 'object' or jsonb_typeof(v -> 'lat') is distinct from 'number' or jsonb_typeof(v -> 'lng') is distinct from 'number'
-     or abs((v ->> 'lat')::numeric) > 90 or abs((v ->> 'lng')::numeric) > 180 then
+     or length(v ->> 'lat') > 40 or length(v ->> 'lng') > 40 or abs((v ->> 'lat')::numeric) > 90 or abs((v ->> 'lng')::numeric) > 180 then
     perform private.bad(k, 'format');
     return null;
   end if;
@@ -652,16 +656,15 @@ language sql volatile security definer set search_path = '' as $$
   returning n;
 $$;
 
-/** Sprawdza i od razu dopisuje. */
+/** Dopisuje i sprawdza. W tej kolejności, bo dopisanie ustawia równoczesne żądania w kolejce, a odmowa i tak je cofa. */
 create function private.rate_take(b text, who text, max integer, w interval, what text) returns void
 language plpgsql security definer set search_path = '' as $$
 declare r record;
 begin
-  select * into r from private.rate(b, who, max, w);
-  if r.is_full then
+  if private.rate_hit(b, who, w) > max then
+    select * into r from private.rate(b, who, max, w);
     perform private.over_limit(what, max, r.retry_at);
   end if;
-  perform private.rate_hit(b, who, w);
 end $$;
 
 /** Hamulec dla każdej zmiany: 120 zapisów na minutę od jednej osoby to już nie palec, tylko skrypt. */
@@ -671,6 +674,12 @@ begin
   perform private.rate_take('writes', who::text, 120, interval '1 minute', 'requests');
 end $$;
 
+/** Próby jednej osoby po kolei: bez tego sto połączeń naraz to sto prób, zanim licznik drgnie. Woła się przed innymi blokadami. */
+create function private.one_try(b text, who uuid) returns void
+language sql volatile set search_path = '' as $$
+  select pg_advisory_xact_lock(hashtextextended(b || ':' || who, 0));
+$$;
+
 /** Złe kody (stojak, znajomy, pokój, zespół) liczą się razem. Woła się przed szukaniem kodu. */
 create function private.codes_left(who uuid) returns void
 language plpgsql security definer set search_path = '' as $$
@@ -678,6 +687,7 @@ declare
   max integer := private.cfg_int('limits', 'wrongCodesPerHour');
   r record;
 begin
+  perform private.one_try('codes', who);
   select * into r from private.rate('codes', who::text, max, interval '1 hour');
   if r.is_full then
     perform private.over_limit('code_attempts', max, r.retry_at);

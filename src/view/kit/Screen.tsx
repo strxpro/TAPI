@@ -1,7 +1,7 @@
 import { useRef, type CSSProperties, type ReactNode, type Ref, type UIEvent } from 'react';
 import type { Tone } from '../theme/tokens';
 import { CloseButton } from './Button';
-import { FillContext, PackContext, ScrollContext } from './context';
+import { InsideContext, ScrollContext } from './context';
 
 export interface ScreenProps {
   children: ReactNode;
@@ -11,9 +11,9 @@ export interface ScreenProps {
   right?: ReactNode;
   /** Shows the ×. */
   onClose?(): void;
-  /** Colour of the whole screen, for one that has grown out of a block. */
+  /** The whole screen says yes, no or is a door to another world. Any other tone lies on paper. */
   tone?: Tone;
-  /** `true`: longer than the phone. Otherwise the blocks divide the height between them. */
+  /** `true`: longer than the phone, with a finger that may only be passing over the cards. */
   scroll?: boolean;
   /** Room for the bottom bar. Default: yes, unless the screen can be closed. */
   nav?: boolean;
@@ -26,18 +26,19 @@ export interface ScreenProps {
   style?: CSSProperties;
 }
 
+const WHOLE = new Set<Tone>(['yes', 'action', 'active', 'biz', 'admin']);
+
 /** The frame of a screen: safe edges, one line at the top, room for the bar. */
 export function Screen({ children, left, right, onClose, tone, scroll = false, nav = !onClose, footer, onScroll, scrollRef, className, style }: ScreenProps) {
   const own = useRef<HTMLDivElement>(null);
   const head = left !== undefined || right !== undefined || onClose;
   return (
-    <section className={`k-screen ${className ?? ''}`} data-tone={tone} data-scroll={scroll || undefined} data-nav={nav || undefined} style={style}>
+    <section className={`k-screen ${className ?? ''}`} data-tone={tone && WHOLE.has(tone) ? tone : undefined} data-scroll={scroll || undefined} data-nav={nav || undefined} style={style}>
       <ScrollContext value={scroll}>
-        <PackContext value={null}>
-          <FillContext value={!scroll}>
+        <InsideContext value={false}>
             <div ref={scrollRef ?? own} className="k-view" onScroll={onScroll}>
               {head ? (
-                <header className="k-head k-text k-sub">
+                <header className="k-head">
                   <div className="k-head-left">{left}</div>
                   <div className="k-head-right">{right}</div>
                   {onClose ? <CloseButton onPress={onClose} /> : null}
@@ -45,9 +46,8 @@ export function Screen({ children, left, right, onClose, tone, scroll = false, n
               ) : null}
               <div className="k-main">{children}</div>
             </div>
-            {footer ? <FillContext value={false}><div className="k-footer">{footer}</div></FillContext> : null}
-          </FillContext>
-        </PackContext>
+            {footer ? <div className="k-footer">{footer}</div> : null}
+        </InsideContext>
       </ScrollContext>
     </section>
   );

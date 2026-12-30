@@ -148,10 +148,9 @@ begin
   end if;
   if c.done is null then
     perform private.lock_venue(c.v);
-    -- Czekaliśmy na blokadę: w tym czasie właściciel mógł usunąć lokal.
-    if exists (select 1 from public.venues x where x.id = c.v and x.removed_at is not null) then
-      perform private.not_allowed('role');
-    end if;
+    -- Czekaliśmy na blokadę: w tym czasie właściciel mógł usunąć lokal albo nas z zespołu.
+    select * into b from private.biz(p, owner);
+    c.role := b.role; c.is_member := b.is_member;
   end if;
   return c;
 end $$;
@@ -610,6 +609,9 @@ begin
     perform private.invalid('draft', 'format');
   elsif jsonb_array_length(d) > top then
     perform private.invalid('draft', 'too_big');
+  elsif (select sum(jsonb_array_length(x -> 'items')) from jsonb_array_elements(d) x) > top then
+    -- przed pętlą: każda pozycja to kilka sprawdzeń, a na liście może ich być sto tysięcy
+    perform private.over_limit('menu_items', top);
   end if;
   for s in select x, 'sections.' || (n - 1) as f from jsonb_array_elements(d) with ordinality u(x, n) loop
     items := '[]';
@@ -1029,8 +1031,8 @@ begin
     perform private.ok();
     if r.reply_text is distinct from words then
       update public.reviews x set reply_text = words, reply_at = now() where x.id = r.id;
-      -- Poprawiona odpowiedź nie dzwoni drugi raz.
-      if r.reply_text is null then
+      -- Poprawiona odpowiedź nie dzwoni drugi raz, skasowana i dodana od nowa też nie.
+      if r.reply_text is null and private.rate_hit('ring_reply', r.id::text, interval '7 days') = 1 then
         perform private.notify(r.user_id, 'review_reply', jsonb_build_object('venue', (select x.name from public.venues x where x.id = c.v), 'text', words),
           jsonb_build_object('to', 'venue', 'venueId', c.v));
       end if;

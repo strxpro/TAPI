@@ -6,7 +6,7 @@
  * sentences go out instead, never an error.
  */
 import { type Locale, PLAN_STOPS, type PlanFacts, type PlanPlaceRef } from '../_shared/contract.ts';
-import { asCaller, asService, broken, Failure, failure, isRecord, personOf, tokenOf } from '../_shared/db.ts';
+import { asCaller, asGuest, asService, broken, Failure, failure, isRecord, personOf, tokenOf } from '../_shared/db.ts';
 import { ask } from '../_shared/gemini.ts';
 import { forApp } from '../_shared/http.ts';
 import { factsFor, plainWords, type PlanWords, rulesFor, SCHEMA, toWords } from './words.ts';
@@ -56,7 +56,8 @@ export default forApp(async (body, request): Promise<PlanWords> => {
 
   const token = tokenOf(request);
   const refs = stops.map(({ type, id }) => ({ type, id }));
-  const plan = await asCaller('api_plans_fit', { p: { request: wish, stops: refs } }, token);
+  const question = { p: { request: wish, stops: refs } };
+  const plan = await (token ? asCaller('api_plans_fit', question, token) : asGuest('api_plans_fit', question, request));
   if (!isPlan(plan)) throw broken('plans.fit gave no plan');
   if (!token || !plan.stops.length) return plainWords(plan, locale);
   try {

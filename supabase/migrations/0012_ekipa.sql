@@ -646,6 +646,11 @@ begin
     insert into public.room_places (room_id, venue_id) values (r.id, venue) on conflict do nothing;
     insert into public.room_votes (room_id, user_id, venue_id) values (r.id, me, venue)
     on conflict (room_id, user_id) do update set venue_id = excluded.venue_id, at = now();
+    -- Jedna osoba mogłaby przeklikać całe miasto, a pokój liczy kartę każdego miejsca: zostają te z głosami i kilka innych.
+    delete from public.room_places x where x.room_id = r.id and x.venue_id in (
+      select y.venue_id from public.room_places y
+       where y.room_id = r.id and not exists (select 1 from public.room_votes o where o.room_id = r.id and o.venue_id = y.venue_id)
+       order by y.at desc, y.venue_id offset 20);
     perform private.room_write(r.id, me, jsonb_build_object('type', 'info', 'info', 'voted', 'venueId', venue));
   end if;
   return private.room_view(r.id, me);
@@ -850,7 +855,8 @@ begin
   if moods is null then
     perform private.bad(prefix || 'moods', 'unknown');
   end if;
-  if jsonb_typeof(q -> 'seed') is distinct from 'number' then
+  -- liczba może mieć sto tysięcy cyfr, a liczymy z niej skrót dla każdego miejsca
+  if jsonb_typeof(q -> 'seed') is distinct from 'number' or length(q ->> 'seed') > 40 then
     perform private.bad(prefix || 'seed', 'format');
   end if;
   return jsonb_build_object('date', d, 'from', t_from, 'to', t_to, 'moods', to_jsonb(moods), 'pace', pace, 'budgetGrosze', budget,

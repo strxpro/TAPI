@@ -5,6 +5,7 @@ import { useDrag } from '../motion/gestures';
 import { calm, onDraw, rubber, Spring, SPRINGS } from '../motion/spring';
 import type { Tone } from '../theme/tokens';
 import { copy } from './copy';
+import { Icon, type IconName } from './icons';
 
 export interface SayOptions {
   /** Takes it back. The message then stays longer. */
@@ -14,8 +15,10 @@ export interface SayOptions {
   tone?: Tone;
   /** Read out at once, also while something else is being read. */
   urgent?: boolean;
-  /** `top`: where the bottom of the screen has buttons that are needed at once (a pile of decisions). */
+  /** Kept for older screens: every message comes from the top now, as in the original design. */
   at?: 'bottom' | 'top';
+  /** In the round field at the left. A tick by itself; `info` or `warning` when nothing has been done. */
+  icon?: IconName;
 }
 interface Message extends SayOptions {
   id: number;
@@ -48,33 +51,26 @@ const subscribe = (listener: () => void) => {
   return () => void listeners.delete(listener);
 };
 
-/** Mounted once by the shell, above the bottom bar. `screen`: the key of the screen on top. */
-export function Messages({ above = 'nav', screen }: { above?: 'nav' | 'edge'; screen?: string }) {
+/** Mounted once by the shell. The props are kept for it; a message hangs under the top edge on every screen. */
+export function Messages(_: { above?: 'nav' | 'edge'; screen?: string }) {
   const all = useSyncExternalStore(subscribe, () => queue);
-  // What hung at the top belongs to the screen it was said on. The next one needs its header: "Cofnij" goes down.
-  const seen = useRef(screen);
-  useLayoutEffect(() => {
-    if (seen.current === screen) return;
-    seen.current = screen;
-    if (queue.some((message) => message.at === 'top')) change(queue.map((message) => (message.at === 'top' ? { ...message, at: 'bottom' as const } : message)));
-  }, [screen]);
   const now = all[0];
-  return <div className="k-say" data-above={now?.at === 'top' ? 'top' : above} role="region" aria-live="polite">{now ? <Bubble key={`${now.id}${now.at ?? ''}`} message={now} hurry={all.length > 1} /> : null}</div>;
+  return <div className="k-say" role="region" aria-live="polite">{now ? <Bubble key={now.id} message={now} hurry={all.length > 1} /> : null}</div>;
 }
 
 function Bubble({ message, hurry }: { message: Message; hurry: boolean }) {
   const t = useT(copy);
   const el = useRef<HTMLDivElement>(null);
-  /** Which way out: down, or up when it hangs at the top. */
-  const side = message.at === 'top' ? -1 : 1;
-  const away = side * 130;
+  const away = -130;
+  // Time to read, and to reach for "Cofnij".
+  const time = Math.max(message.undo ? 6000 : 2600, message.text.length * 75);
   const [y] = useState(() => new Spring(calm() ? 0 : away, SPRINGS.pack));
   const leaving = useRef(false);
   const held = useRef(false);
   const leave = (velocity?: number) => {
     if (leaving.current) return;
     leaving.current = true;
-    y.tune(SPRINGS.shrink).to(side * 140, velocity);
+    y.tune(SPRINGS.shrink).to(-140, velocity);
     setTimeout(() => change(queue.filter((other) => other.id !== message.id)), calm() ? 0 : 240);
   };
   useLayoutEffect(() => {
@@ -88,8 +84,6 @@ function Bubble({ message, hurry }: { message: Message; hurry: boolean }) {
     };
   }, [y]);
   useEffect(() => {
-    // Time to read, and to reach for "Cofnij".
-    const time = Math.max(message.undo ? 6000 : 2600, message.text.length * 75);
     let timer = setTimeout(function end() {
       if (held.current || el.current?.contains(document.activeElement)) timer = setTimeout(end, 800);
       else leave();
@@ -99,22 +93,21 @@ function Bubble({ message, hurry }: { message: Message; hurry: boolean }) {
   const drag = useDrag({
     axis: 'y',
     onStart: () => void (held.current = true),
-    onMove: ({ dy }) => void y.set(dy * side < 0 ? rubber(dy, 30) : dy),
+    onMove: ({ dy }) => void y.set(dy > 0 ? rubber(dy, 30) : dy),
     onEnd({ dy, vy }) {
       held.current = false;
-      if ((dy + vy * 0.16) * side > 40) leave(vy);
+      if (dy + vy * 0.16 < -28) leave(vy);
       else y.to(0, vy);
     },
   });
   return (
-    <div ref={el} className="k-say-one" data-tone={message.tone ?? 'active'} role={message.urgent ? 'alert' : undefined} style={{ ...drag.style, transform: calm() ? undefined : `translateY(${away}px)` }} onPointerDown={drag.onPointerDown}>
-      <p className="k-text k-small">{message.text}</p>
+    <div ref={el} className="k-say-one" role={message.urgent ? 'alert' : undefined} style={{ ...drag.style, transform: calm() ? undefined : `translateY(${away}px)` }} onPointerDown={drag.onPointerDown}>
+      <span className="k-say-mark" aria-hidden="true"><Icon name={message.icon ?? (message.urgent ? 'warning' : 'check')} size={13} weight={2.6} /></span>
+      <p>{message.text}</p>
       {message.undo ? (
         <button
           type="button"
-          data-tone="flip"
           data-press=""
-          className="k-text k-small"
           onClick={() => {
             if (leaving.current) return;
             feel('cofnij');
@@ -125,6 +118,7 @@ function Bubble({ message, hurry }: { message: Message; hurry: boolean }) {
           {message.action ?? t('undo')}
         </button>
       ) : null}
+      <i className="k-say-time" aria-hidden="true" style={{ animationDuration: `${hurry && !message.undo ? 1300 : time}ms` }} />
     </div>
   );
 }

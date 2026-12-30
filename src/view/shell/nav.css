@@ -1,73 +1,93 @@
 .nav {
   position: absolute;
   z-index: 4;
-  left: 0;
-  right: 0;
-  bottom: max(8px, var(--safe-bottom, 0px));
+  left: 12px;
+  right: 12px;
+  bottom: max(12px, calc(var(--safe-bottom, 0px) - 10px));
   height: var(--nav);
   pointer-events: none;
   will-change: transform;
-  --ball: 96px;
-  --ring: calc(var(--ball) / 2 + 7px);
-  --under: 28px;
 }
-.nav > * { pointer-events: auto; }
-.nav-side { position: absolute; top: 0; bottom: 0; display: flex; gap: var(--gap); }
-.nav-left { left: 8px; right: calc(50% + var(--under)); }
-.nav-right { right: 8px; left: calc(50% + var(--under)); }
+.nav-bar {
+  --glass: color-mix(in srgb, var(--surf) 95%, transparent);
+  position: relative;
+  pointer-events: auto;
+  height: 100%;
+  display: flex;
+  align-items: stretch;
+  padding: 5px;
+  border-radius: calc(var(--nav) / 2);
+  background: var(--glass);
+  border: 1px solid var(--hair);
+  box-shadow: 0 22px 44px -20px var(--nav-far), 0 4px 12px -6px var(--nav-near);
+  touch-action: pan-y;
+  transform-origin: 50% 100%;
+  animation: nav-up 700ms var(--ease) both;
+}
+[data-theme] { --nav-far: rgb(22 24 28 / 0.5); --nav-near: rgb(22 24 28 / 0.18); }
+[data-theme=dark] { --nav-far: rgb(0 0 0 / 0.8); --nav-near: rgb(0 0 0 / 0.5); }
+/* Blur only where the phone draws it for free. */
+html[data-glass] .nav-bar { --glass: color-mix(in srgb, var(--surf) 86%, transparent); -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4); }
+@keyframes nav-up { from { opacity: 0; transform: translateY(26px) scale(0.96); } }
+
+/* The lens: two round ends and a stretched middle, so its corners stay round at every length. */
+.nav-room { position: absolute; inset: 5px; pointer-events: none; }
+.nav-lens { position: absolute; inset: 0; will-change: transform; }
+.nav-lens i { position: absolute; top: 0; bottom: 0; left: 0; transform-origin: 0 50%; will-change: transform; background: var(--lens); border: 0 solid var(--lens-edge); }
+.nav-lens .nav-lens-l { width: calc(var(--nav) / 2 - 6px); border-radius: 999px 0 0 999px; border-width: 1px 0 1px 1px; }
+.nav-lens .nav-lens-r { width: calc(var(--nav) / 2 - 6px); border-radius: 0 999px 999px 0; border-width: 1px 1px 1px 0; }
+.nav-lens .nav-lens-m { width: 100px; border-width: 1px 0; }
+.nav-lens .nav-lens-shade { width: 100px; top: 45%; bottom: -12px; border: 0; background: radial-gradient(closest-side, var(--lens-shade), transparent); }
+[data-theme] {
+  --lens: linear-gradient(180deg, rgb(255 255 255 / 0.5) 0 2px, rgb(255 255 255 / 0.95) 2px, rgb(255 255 255 / 0.35) 42%, transparent 43%), linear-gradient(180deg, #fff, color-mix(in srgb, var(--acc) 13%, #fff));
+  --lens-edge: color-mix(in srgb, var(--acc) 14%, #fff);
+  --lens-shade: rgb(22 24 28 / 0.3);
+}
+[data-theme=dark] {
+  --lens: linear-gradient(180deg, transparent 0 2px, rgb(255 255 255 / 0.16) 2px, rgb(255 255 255 / 0.03) 42%, transparent 43%), linear-gradient(180deg, color-mix(in srgb, var(--accl) 10%, #40444b), color-mix(in srgb, var(--accl) 22%, #20242a));
+  --lens-edge: rgb(255 255 255 / 0.16);
+  --lens-shade: rgb(0 0 0 / 0.6);
+}
+
 .nav-tab {
   position: relative;
-  flex: 1 1 auto;
-  min-width: 44px;
-  height: 100%;
-  padding: 0 7px;
-  border-radius: 29px;
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  font-size: calc(var(--t-nav) * var(--nav-size, 1));
-  font-stretch: var(--nav-stretch, 62%);
-  font-weight: 780;
-  transition: transform var(--press) var(--ease);
+  z-index: 1;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: var(--sub);
+  transition: color 350ms ease;
 }
-.nav-tab:active { transform: scale(1.06, 0.92); }
-/* What the ball stands on stays free of letters. */
-.nav-left .nav-tab:last-child { padding-right: calc(var(--ring) - var(--under) + 2px); }
-.nav-right .nav-tab:first-child { padding-left: calc(var(--ring) - var(--under) + 2px); }
+.nav-tab[data-lit] { color: var(--acct); }
+.nav-icon { position: relative; display: block; line-height: 0; transition: transform 520ms cubic-bezier(0.3, 1.5, 0.45, 1); }
+.nav-tab[data-lit] .nav-icon { transform: translateY(-2px) scale(1.14); }
+.nav-tab:active .nav-icon { transform: translateY(1px) scale(0.92); transition-duration: var(--press); }
+.nav-word {
+  /* Small, but it still grows with the letters of the phone as far as five words fit. */
+  font-size: clamp(11px, var(--t-nav), 3.35vw);
+  line-height: 1.15;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  transition: transform 520ms var(--ease-spring);
+}
+.nav-tab[data-lit] .nav-word { font-weight: 650; transform: translateY(-0.5px); }
 .nav-count {
   position: absolute;
-  top: 5px;
-  left: 50%;
-  min-width: 17px;
-  height: 17px;
-  padding: 0 4px;
+  top: -7px;
+  left: calc(50% + 3px);
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
   border-radius: 9px;
-  font: 800 12px/17px Anybody, sans-serif;
-  font-stretch: 70%;
-  background: var(--i);
-  color: var(--f);
-}
-.nav-left .nav-tab:last-child .nav-count { left: calc(50% - var(--ring) / 2 + var(--under) / 2); }
-.nav-right .nav-tab:first-child .nav-count { left: calc(50% + var(--ring) / 2 - var(--under) / 2); }
-.nav-ring, .dot { position: absolute; left: 50%; border-radius: 50%; }
-.nav-ring {
-  width: calc(var(--ring) * 2);
-  height: calc(var(--ring) * 2);
-  margin-left: calc(var(--ring) * -1);
-  top: calc(23px - var(--ring));
-  background: var(--ground);
-  pointer-events: none;
-}
-.dot {
-  width: var(--ball);
-  height: var(--ball);
-  margin-left: calc(var(--ball) / -2);
-  top: calc(23px - var(--ball) / 2);
+  font: 700 11px/18px var(--font-text);
   text-align: center;
-  font-size: 1.25rem;
-  font-weight: 850;
-  font-stretch: 58%;
-  white-space: nowrap;
+  background: var(--acc);
+  color: var(--onacc);
 }
-@media (max-width: 379px) { .nav { --ring: calc(var(--ball) / 2 + 4px); } .nav-left { left: 6px; } .nav-right { right: 6px; } }
-.nav :focus-visible { outline: 3px solid currentColor; outline-offset: -6px; }
+.nav :focus-visible { outline: 2px solid var(--acct); outline-offset: -4px; border-radius: 999px; }
+@media (prefers-reduced-motion: reduce) { .nav-bar { animation: none; } .nav-icon, .nav-word { transition: none; } }

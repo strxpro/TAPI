@@ -4,6 +4,7 @@ import type { Tone } from '../theme/tokens';
 import { Block } from './Block';
 import { Button } from './Button';
 import { copy } from './copy';
+import { Doodle } from './Drawing';
 import { Text } from './Text';
 import { Word } from './Word';
 
@@ -14,24 +15,25 @@ export interface NextStep {
   busy?: boolean;
 }
 export interface StateProps {
-  /** One or two words, as big as the block. */
+  /** One or two words. */
   title?: string;
   /** One sentence: what happened and what now. */
   children?: ReactNode;
   /** The one next step. */
   next?: NextStep;
+  /** Kept for screens that have not been rebuilt yet. */
   tone?: Tone;
   grow?: number;
-  /** px, on a scrolling screen. */
   height?: number;
 }
 
-function State({ title, children, next, tone = 'block', grow = 1, height, alert }: StateProps & { title: string; alert?: boolean }) {
+function State({ title, children, next, alert }: StateProps & { title: string; alert?: boolean }) {
   return (
-    <Block tone={tone} grow={grow} {...(height !== undefined && { height })} role={alert ? 'alert' : 'group'} pad="24px 24px 20px" className="k-state">
-      <Word valign="middle" heading={2} maxSize={150} grow={2}>{title}</Word>
-      {children ? <Text className="k-state-text">{children}</Text> : null}
-      {next ? <Button tone="flip" onPress={next.onPress} busy={next.busy ?? false}>{next.name}</Button> : null}
+    <Block tone="card" role={alert ? 'alert' : 'group'} pad="24px 18px 20px" className="k-state">
+      <Doodle />
+      <Word heading={2} align="middle">{title}</Word>
+      {children ? <Text kind="note" align="middle" className="k-state-text">{children}</Text> : null}
+      {next ? <Button size="small" icon={alert ? 'refresh' : 'arrow'} onPress={next.onPress} busy={next.busy ?? false}>{next.name}</Button> : null}
     </Block>
   );
 }

@@ -860,6 +860,8 @@ begin
   end if;
   free := s.seats - private.seats_taken(v, a, b);
   if free < guests then perform private.fail('full', jsonb_build_object('left', greatest(0, free))); end if;
+  -- Rezerwuj i odwołaj w kółko: każdy taki obrót dzwoniłby całemu zespołowi.
+  perform private.rate_take('booking_new', me::text, 20, interval '1 day', 'bookings');
 
   insert into public.bookings as x (venue_id, user_id, status, date, time, starts_at, ends_at, party, name, phone, note, answer_by)
   values (v, me, case when guests <= s.auto_confirm_up_to then 'confirmed' else 'pending' end, day, hour, a, b, guests, who, number, words,
@@ -976,7 +978,10 @@ begin
   select * into old from public.reviews r where r.venue_id = v and r.user_id = me for update;
   if old.id is null then
     insert into public.reviews as r (venue_id, user_id, stars, text, visited_on) values (v, me, given, words, visited) returning r.id into review;
-    perform private.notify_team(v, 'biz_review_new', jsonb_build_object('stars', given, 'text', words), jsonb_build_object('to', 'biz_reviews', 'venueId', v));
+    -- Skasuj i napisz od nowa: zespół słyszy o tym raz dziennie.
+    if private.rate_hit('ring_review:' || v, me::text, interval '1 day') = 1 then
+      perform private.notify_team(v, 'biz_review_new', jsonb_build_object('stars', given, 'text', words), jsonb_build_object('to', 'biz_reviews', 'venueId', v));
+    end if;
   else
     review := old.id;
     if old.stars <> given or old.text <> words then

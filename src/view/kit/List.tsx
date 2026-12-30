@@ -4,6 +4,8 @@ import { useDrag } from '../motion/gestures';
 import { clamp, onDraw, rubber, Spring, SPRINGS } from '../motion/spring';
 import type { Tone } from '../theme/tokens';
 import type { Press } from './Block';
+import { Icon, type IconName } from './icons';
+import { pressOf } from './press';
 
 export interface ListProps {
   children: ReactNode;
@@ -18,8 +20,8 @@ export interface ListProps {
   label?: string;
 }
 
-/** Rows in one block. They are told apart by a step of tone, not by lines. */
-export function List({ children, tone = 'block', title, aside, scroll = false, grow = 1, label }: ListProps) {
+/** Rows in one white card, a hairline between them. */
+export function List({ children, tone = 'card', title, aside, scroll = false, grow = 1, label }: ListProps) {
   return (
     <div className="k-list" data-tone={tone} data-scroll={scroll || undefined} data-hug={!scroll || undefined} style={{ '--grow': grow } as CSSProperties}>
       <div className="k-list-in">
@@ -41,11 +43,15 @@ export interface ItemProps {
   children: ReactNode;
   /** Under it, smaller. */
   sub?: ReactNode;
-  /** At the left edge: `<Person>` or a small `<Photo size={44}>`. */
+  /** At the left edge: a line icon in a soft square. */
+  icon?: IconName;
+  /** At the left edge instead of an icon: `<Person>` or a small `<Photo size={44}>`. */
   start?: ReactNode;
   /** At the right edge: a price, a state, a number. */
   end?: ReactNode;
   onPress?(press: Press): void;
+  /** An arrow at the end: leads to another screen. By itself when the row has an icon and can be tapped. */
+  arrow?: boolean;
   morph?: string;
   label?: string;
   /** Chosen, or not read yet: a stronger step of tone. */
@@ -58,7 +64,7 @@ export interface ItemProps {
   swipe?: SwipeAction;
 }
 
-export function Item({ children, sub, start, end, onPress, morph, label, strong, disabled, swipe }: ItemProps) {
+export function Item({ children, sub, icon, start, end, onPress, arrow = icon !== undefined && onPress !== undefined, morph, label, strong, disabled, swipe }: ItemProps) {
   const row = useRef<HTMLDivElement>(null);
   const under = useRef<HTMLSpanElement>(null);
   const [x] = useState(() => new Spring(0, SPRINGS.recoil));
@@ -105,21 +111,20 @@ export function Item({ children, sub, start, end, onPress, morph, label, strong,
     },
   });
   const press = (event: MouseEvent<HTMLElement>) => {
-    const { x: left, y, width, height } = event.currentTarget.getBoundingClientRect();
-    const rect = { x: left, y, width, height };
     feel('ugiecie');
-    onPress?.({ rect, point: event.detail ? { x: event.clientX, y: event.clientY } : { x: left + width / 2, y: y + height / 2 }, ...(morph && { morph: { id: morph, rect } }) });
+    onPress?.(pressOf(event, event.currentTarget, morph));
   };
   const inside = (
     <>
-      {start ? <span className="k-item-start">{start}</span> : null}
+      {start ? <span className="k-item-start">{start}</span> : icon ? <span className="k-square"><Icon name={icon} size={16} /></span> : null}
       <span className="k-item-body">
         <span className="k-item-main">
-          <span className="k-text k-body">{children}</span>
-          {sub ? <span className="k-text k-note k-item-sub">{sub}</span> : null}
+          <span className="k-item-name">{children}</span>
+          {sub ? <span className="k-item-sub">{sub}</span> : null}
         </span>
         {end !== undefined && end !== null ? <span className="k-item-end k-text k-small">{end}</span> : null}
       </span>
+      {arrow ? <Icon name="next" size={16} className="k-item-arrow" /> : null}
     </>
   );
   const props = { className: 'k-item', 'data-strong': strong || undefined, ...(morph && { 'data-morph': morph }) };

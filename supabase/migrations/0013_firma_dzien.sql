@@ -282,6 +282,7 @@ declare
   most integer := private.cfg_int('coupon', 'wrongCodes');
   r record;
 begin
+  perform private.one_try('wrong_coupon', me);
   select * into r from private.rate('wrong_coupon', me::text, most, interval '10 minutes');
   if r.is_full then
     perform private.over_limit('code_attempts', most, r.retry_at);
@@ -566,7 +567,7 @@ declare
   seats integer := private.a_int(s, 'seats', (bounds #>> '{seats,0}')::integer, (bounds #>> '{seats,1}')::integer);
   stay integer := private.a_int(s, 'stayMin', (bounds #>> '{stayMin,0}')::integer, (bounds #>> '{stayMin,1}')::integer);
   party integer := private.a_int(s, 'maxParty', (bounds #>> '{maxParty,0}')::integer, 
-    least((bounds #>> '{maxParty,1}')::numeric, case when jsonb_typeof(s -> 'seats') = 'number' then (s ->> 'seats')::numeric end)::integer);
+    greatest(-1, least((bounds #>> '{maxParty,1}')::numeric, case when jsonb_typeof(s -> 'seats') = 'number' then (s ->> 'seats')::numeric end))::integer);
   lead integer := private.a_int(s, 'leadMin', (bounds #>> '{leadMin,0}')::integer, (bounds #>> '{leadMin,1}')::integer);
   auto integer := private.a_int(s, 'autoConfirmUpTo', 0, (bounds #>> '{maxParty,1}')::integer);
   hours jsonb := private.a_week(s, 'hours', false);
@@ -610,15 +611,22 @@ begin
   end if;
 end $$;
 
+/** Kto przestaje być właścicielem, zna kody, które widział: bez tego wróciłby jednym z nich. */
+create function private.fd_close_invites(v text) returns void
+language sql volatile security definer set search_path = '' as $$
+  update public.team_invites i set cancelled_at = now() where i.venue_id = v and i.used_at is null and i.cancelled_at is null;
+$$;
+
 create function public.api_biz_team_list(p jsonb default '{}') returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare who record;
 begin
   select * into who from private.biz(p);
+  -- Kod właściciela w rękach obsługi to przejęty lokal: zaproszenia widzi tylko ten, kto może je wysłać.
   return jsonb_build_object(
     'members', (select coalesce(jsonb_agg(private.fd_member(m, who.me) order by m.since, m.id), '[]') from public.venue_members m where m.venue_id = who.venue_id),
     'invites', (select coalesce(jsonb_agg(private.fd_invite(i) order by i.created_at desc, i.id), '[]') from public.team_invites i
-                 where i.venue_id = who.venue_id and i.used_at is null and i.cancelled_at is null and i.expires_at > now()));
+                 where who.role = 'owner' and i.venue_id = who.venue_id and i.used_at is null and i.cancelled_at is null and i.expires_at > now()));
 end $$;
 select private.expose('biz.team.list', 'user');
 
@@ -731,6 +739,9 @@ begin
   if m.role <> wanted then
     perform private.fd_keep_owner(m);
     update public.venue_members x set role = wanted where x.id = m.id returning * into m;
+    if wanted = 'staff' then
+      perform private.fd_close_invites(who.venue_id);
+    end if;
     perform private.fd_log(who.me, who.venue_id, 'biz.team.setRole', who.is_member);
   end if;
   return private.fd_member(m, who.me);
@@ -746,6 +757,8 @@ begin
   select * into who from private.biz(p);
   perform private.throttle(who.me);
   perform private.fd_lock(p);
+  -- rola jeszcze raz: gdy czekaliśmy na blokadę, ktoś mógł ją zmienić
+  select * into who from private.biz(p);
   select * into m from public.venue_members x where x.id = private.to_id(p ->> 'memberId');
   if m.user_id <> who.me and who.role <> 'owner' then
     perform private.not_allowed('role');
@@ -753,6 +766,9 @@ begin
   if m.venue_id = who.venue_id then
     perform private.fd_keep_owner(m);
     delete from public.venue_members x where x.id = m.id;
+    if m.role = 'owner' then
+      perform private.fd_close_invites(who.venue_id);
+    end if;
     perform private.fd_log(who.me, who.venue_id, 'biz.team.remove', who.is_member);
   end if;
   return '{"ok":true}';
@@ -967,6 +983,7 @@ declare
   me uuid := private.me();
   out jsonb := private.once(me, 'biz.venues.claim', p);
   v text := private.a_key(p, 'venueId');
+  most integer := private.cfg_int('limits', 'venuesPerPerson');
   open_id uuid;
 begin
   if out is not null then return out; end if;
@@ -986,6 +1003,9 @@ begin
   end if;
   if exists (select 1 from public.venue_members m where m.venue_id = v and m.role = 'owner') then
     perform private.conflict('already_claimed', v);
+  end if;
+  if (select count(*) from public.venue_applications a where a.user_id = me and a.kind = 'claim' and a.status = 'open') >= most then
+    perform private.over_limit('venues', most);
   end if;
   perform private.queue_add('venue_claim', private.fd_apply(p, me, v, 'claim')::text, v, me, '{}'::jsonb, ''::text);
   return private.once_done(me, 'biz.venues.claim', p, private.biz_venue_ref(v, 'owner', 'waiting'));

@@ -1,15 +1,16 @@
 /** Things that only show: bars, a code, a stamp, a person. */
 import { encodeQR } from 'qr';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { MediaRef } from '../api/contract';
 import { useMedia } from '../api/hooks';
 import { feel } from '../feel/feel';
 import { useT } from '../i18n/core';
 import { calm, onDraw, Spring } from '../motion/spring';
 import { toneFor, type Tone } from '../theme/tokens';
-import { Block } from './Block';
+import { Block, type Press } from './Block';
 import { copy } from './copy';
-import { Line } from './Stack';
+import { Count } from './Count';
+import { Icon, type IconName } from './icons';
 import { Text } from './Text';
 import { Word } from './Word';
 
@@ -35,8 +36,8 @@ export interface BarsProps {
   format?(value: number): string;
 }
 
-/** Bars made of blocks. The touched one swells and shows its number, the others give way. */
-export function Bars({ bars, label, value = null, onSelect, tone = 'tint', activeTone = 'flip', height = 220, format = String }: BarsProps) {
+/** Rounded bars. The touched one takes the accent and shows its number. */
+export function Bars({ bars, label, value = null, onSelect, height = 132, format = String }: BarsProps) {
   const most = Math.max(1, ...bars.map((bar) => bar.value));
   const keys = (event: KeyboardEvent<HTMLElement>) => {
     const by = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
@@ -48,39 +49,59 @@ export function Bars({ bars, label, value = null, onSelect, tone = 'tint', activ
     event.currentTarget.querySelector<HTMLElement>(`[data-option="${CSS.escape(next.id)}"]`)?.focus();
   };
   return (
-    <Line height={height} role="group" aria-label={label} onKeyDown={keys} className="k-bars">
-      {bars.map((bar) => {
+    <div className="k-bars" role="group" aria-label={label} onKeyDown={keys} style={{ height: Math.min(height, 180) }} data-many={bars.length > 10 || undefined}>
+      {bars.map((bar, i) => {
         const on = bar.id === value;
-        const share = bar.value / most;
-        return (
-          <Block
+        const inside = (
+          <>
+            <span className="k-bar-value" aria-hidden="true">{on || (!onSelect && bars.length <= 8) ? format(bar.value) : ''}</span>
+            <span className="k-bar-room"><i style={{ height: `${Math.max(4, (bar.value / most) * 100).toFixed(1)}%`, animationDelay: `${i * 0.04}s` }} /></span>
+            <span className="k-bar-name">{bar.name}</span>
+          </>
+        );
+        const props = { className: 'k-bar', 'data-option': bar.id, 'data-on': on || undefined, 'aria-label': bar.label ?? `${bar.name}: ${format(bar.value)}` };
+        return onSelect ? (
+          <button
             key={bar.id}
-            tone={on ? activeTone : tone}
-            grow={on ? 2.4 : 1}
-            tempo="choose"
-            radius={bars.length > 10 ? 8 : 18}
-            pad={0}
-            className="k-bar"
-            data={{ 'data-option': bar.id }}
-            label={bar.label ?? `${bar.name}: ${format(bar.value)}`}
-            style={{ height: `max(44px, ${(share * 100).toFixed(1)}%)` }}
-            {...(onSelect && {
-              pressed: on,
-              onPress: () => {
-                if (on) return;
-                feel('zatrzask');
-                onSelect(bar.id);
-              },
-            })}
+            type="button"
+            {...props}
+            data-press=""
+            aria-pressed={on}
+            onClick={() => {
+              if (on) return;
+              feel('zatrzask');
+              onSelect(bar.id);
+            }}
           >
-            <div className="k-bar-in">
-              {on ? <Word height={34} align="middle" lines={1} max={110}>{format(bar.value)}</Word> : null}
-              <Text kind="note" align="middle">{bar.name}</Text>
-            </div>
-          </Block>
+            {inside}
+          </button>
+        ) : (
+          <span key={bar.id} {...props} role="img">{inside}</span>
         );
       })}
-    </Line>
+    </div>
+  );
+}
+
+export interface StatProps {
+  /** What is counted: "Wizyty". */
+  name: string;
+  value: number | string;
+  /** Under the number, in the accent: "+3 w tym tygodniu". */
+  note?: ReactNode;
+  icon?: IconName;
+  onPress?(press: Press): void;
+  label?: string;
+}
+
+/** A number on a small card. Two or three stand in a `Line`. */
+export function Stat({ name, value, note, icon, onPress, label }: StatProps) {
+  return (
+    <Block pad="14px 16px" className="k-stat" {...(onPress && { onPress })} {...(label && { label })}>
+      <span className="k-eyebrow">{icon ? <Icon name={icon} size={13} weight={2} /> : null}{name}</span>
+      {typeof value === 'number' ? <Count value={value} /> : <Word>{value}</Word>}
+      {note ? <span className="k-stat-note">{note}</span> : null}
+    </Block>
   );
 }
 
@@ -162,7 +183,7 @@ export function Stamp({ children, date, tone = 'action', size = 120, hit = false
   }, [fall, turn]);
   return (
     <div ref={el} className="k-stamp" data-tone={tone} style={{ width: size, height: size, transform: `rotate(${turn}deg)` }}>
-      <Word align="middle" valign={date ? 'bottom' : 'middle'} grow={date ? 1.5 : 1}>{children}</Word>
+      <Word align="middle" maxSize={size * Math.min(0.2, 1.1 / Math.max(4, ...children.split(/\s+/).map((word) => word.length)))}>{children}</Word>
       {date ? <Text kind="note" align="middle">{date}</Text> : null}
     </div>
   );
@@ -192,7 +213,7 @@ export function initials(name: string): string {
 export function Person({ name, id, avatar, tone, size = 44, silent = false }: PersonProps) {
   const { url, error } = useMedia(avatar);
   return (
-    <span className="k-person" data-tone={tone ?? toneFor(id ?? name)} style={{ width: size, height: size, fontSize: size * 0.42 }} {...(silent ? { 'aria-hidden': true } : { role: 'img', 'aria-label': name })}>
+    <span className="k-person" data-tone={tone ?? toneFor(id ?? name)} style={{ width: size, height: size, fontSize: size * 0.36 }} {...(silent ? { 'aria-hidden': true } : { role: 'img', 'aria-label': name })}>
       {url && !error ? <img src={url} alt="" decoding="async" draggable={false} /> : <b aria-hidden="true">{initials(name)}</b>}
     </span>
   );
@@ -208,24 +229,24 @@ export interface WaitProps {
   height?: number;
 }
 
-/** Blocks that breathe while the real ones are on their way. Shows up only after a moment: fast answers never blink. */
-export function Wait({ blocks = [1.6, 1, 0.5], rows, tone = 'block', height }: WaitProps) {
+/** Cards that wait for the real ones, with a light that passes over them. Fast answers never blink. */
+export function Wait({ blocks = [1.6, 1, 0.5], rows, height }: WaitProps) {
   const t = useT(copy);
   const [late, setLate] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setLate(true), 180);
     return () => clearTimeout(timer);
   }, []);
-  const style = (i: number, grow: number): CSSProperties => ({ flexGrow: grow, animationDelay: `${-1.1 + i * 0.16}s` });
+  const high = (share: number) => Math.round(Math.max(56, Math.min(190, 92 * share)));
   return (
-    <div className="k-wait" role="status" aria-label={t('loading')} data-late={late || undefined} style={height ? { flex: 'none', height } : undefined}>
+    <div className="k-wait" role="status" aria-label={t('loading')} data-late={late || undefined} style={height ? { minHeight: height } : undefined}>
       {rows
-        ? Array.from({ length: rows }, (_, i) => <span key={i} className="k-wait-row" data-tone={tone} style={{ animationDelay: `${-1.1 + i * 0.12}s` }} />)
+        ? Array.from({ length: rows }, (_, i) => <span key={i} className="k-wait-one" style={{ height: 92 }} />)
         : blocks.map((block, i) =>
             typeof block === 'number' ? (
-              <span key={i} data-tone={tone} style={style(i, block)} />
+              <span key={i} className="k-wait-one" style={{ height: high(block) }} />
             ) : (
-              <span key={i} className="k-wait-line" style={{ flexGrow: 1 }}>{block.map((share, j) => <span key={j} data-tone={tone} style={style(i + j, share)} />)}</span>
+              <span key={i} className="k-wait-line">{block.map((share, j) => <span key={j} className="k-wait-one" style={{ height: 92, flexGrow: share }} />)}</span>
             ),
           )}
     </div>

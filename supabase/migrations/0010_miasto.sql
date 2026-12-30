@@ -593,6 +593,9 @@ begin
    where o.token = phone and o.state = 'waiting' and n.id = o.notification_id and n.user_id <> me;
   insert into public.push_tokens as t (token, user_id, platform) values (phone, me, os)
   on conflict (token) do update set user_id = excluded.user_id, platform = excluded.platform, updated_at = now();
+  -- Nikt nie ma stu telefonów, a każda wiadomość idzie na każdy z nich.
+  delete from public.push_tokens t where t.user_id = me and t.token <> phone and t.token not in (
+    select x.token from public.push_tokens x where x.user_id = me and x.token <> phone order by x.updated_at desc, x.token limit 9);
   return '{"ok":true}';
 end $$;
 select private.expose('push.register', 'user');
@@ -1115,9 +1118,16 @@ create function private.caller() returns text
 language plpgsql stable set search_path = '' as $$
 declare
   h jsonb := coalesce(nullif(current_setting('request.headers', true), ''), '{}')::jsonb;
-  ip text := coalesce(h ->> 'cf-connecting-ip', h ->> 'x-real-ip', split_part(h ->> 'x-forwarded-for', ',', 1));
+  role text := coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb ->> 'role';
+  -- plan-day pyta w imieniu gościa ze swojego adresu, więc podaje jego. Wierzymy tylko naszej funkcji: gość wpisałby co chce.
+  ip text := btrim(coalesce(case when role = 'service_role' then h ->> 'x-guest-address' end,
+    h ->> 'cf-connecting-ip', h ->> 'x-real-ip', split_part(h ->> 'x-forwarded-for', ',', 1)));
 begin
-  return coalesce('ip:' || left(encode(sha256(convert_to(nullif(btrim(ip), ''), 'UTF8')), 'hex'), 32), 'nobody');
+  -- Jedno łącze IPv6 to 2^64 adresów: liczy się cała sieć /64.
+  if pg_input_is_valid(ip, 'inet') and family(ip::inet) = 6 then
+    ip := network(set_masklen(ip::inet, 64))::text;
+  end if;
+  return coalesce('ip:' || left(encode(sha256(convert_to(nullif(ip, ''), 'UTF8')), 'hex'), 32), 'nobody');
 end $$;
 
 create function public.api_reports_create(p jsonb default '{}') returns jsonb

@@ -1,21 +1,10 @@
-import { useEffect, useRef, type KeyboardEvent } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { feel } from '../feel/feel';
 import { useFormat, useT } from '../i18n/core';
 import type { Tone } from '../theme/tokens';
 import { copy } from './copy';
-
-/** Arrows walk through a group of radios, as everywhere else. */
-function walk(event: KeyboardEvent<HTMLElement>): void {
-  const by = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0;
-  if (!by) return;
-  const all = [...event.currentTarget.querySelectorAll<HTMLElement>('[role=radio]:not([aria-disabled])')];
-  const at = all.indexOf(document.activeElement as HTMLElement);
-  const next = all[(at + by + all.length) % all.length];
-  if (at < 0 || !next) return;
-  event.preventDefault();
-  next.focus();
-  next.click();
-}
+import { Icon, type IconName } from './icons';
+import { walk } from './Segments';
 
 export interface Day {
   /** YYYY-MM-DD */
@@ -37,7 +26,7 @@ export interface DaysProps {
 }
 
 /** Days in one line that scrolls under the finger. */
-export function Days({ days, value, onChange, label, today, tone = 'block', activeTone = 'active' }: DaysProps) {
+export function Days({ days, value, onChange, label, today, tone = 'card', activeTone = 'active' }: DaysProps) {
   const t = useT(copy);
   const f = useFormat();
   const row = useRef<HTMLDivElement>(null);
@@ -93,7 +82,7 @@ export interface TimesProps {
 }
 
 /** Hours to choose from. A taken one stays visible, crossed out. */
-export function Times({ times, value, onChange, label, columns = 3, tone = 'deep', activeTone = 'flip' }: TimesProps) {
+export function Times({ times, value, onChange, label, columns = 3, tone = 'card', activeTone = 'active' }: TimesProps) {
   const t = useT(copy);
   return (
     <div className="k-times" role="radiogroup" aria-label={label} onKeyDown={walk} style={{ gridTemplateColumns: `repeat(${columns}, 1fr)` }}>
@@ -127,7 +116,7 @@ export function Times({ times, value, onChange, label, columns = 3, tone = 'deep
 }
 
 export interface ChipsProps<T extends string> {
-  options: readonly { id: T; name: string; disabled?: boolean }[];
+  options: readonly { id: T; name: string; icon?: IconName; disabled?: boolean }[];
   value: readonly T[];
   onChange(value: T[]): void;
   label: string;
@@ -141,10 +130,10 @@ export interface ChipsProps<T extends string> {
 }
 
 /** Any number of small things: filters, interests. */
-export function Chips<T extends string>({ options, value, onChange, label, max = Infinity, line = false, tone = 'block', activeTone = 'active' }: ChipsProps<T>) {
+export function Chips<T extends string>({ options, value, onChange, label, max = Infinity, line = false, tone = 'card', activeTone = 'active' }: ChipsProps<T>) {
   return (
     <div className="k-chips" role="group" aria-label={label} data-line={line || undefined}>
-      {options.map(({ id, name, disabled }) => {
+      {options.map(({ id, name, icon, disabled }) => {
         const on = value.includes(id);
         return (
           <button
@@ -160,6 +149,7 @@ export function Chips<T extends string>({ options, value, onChange, label, max =
               onChange(on ? value.filter((other) => other !== id) : [...value, id]);
             }}
           >
+            {icon ? <Icon name={icon} size={15} /> : null}
             {name}
           </button>
         );
@@ -167,3 +157,33 @@ export function Chips<T extends string>({ options, value, onChange, label, max =
     </div>
   );
 }
+
+export interface ChipProps {
+  children: ReactNode;
+  icon?: IconName;
+  /** Chosen: ink with paper letters. */
+  on?: boolean;
+  onPress(): void;
+  label?: string;
+  disabled?: boolean;
+}
+
+/** One small thing to tap, alone or in a row of other things. For a group of filters use `Chips`. */
+export const Chip = ({ children, icon, on, onPress, label, disabled }: ChipProps) => (
+  <button
+    type="button"
+    className="k-chip"
+    data-press=""
+    data-tone={on ? 'active' : 'card'}
+    aria-pressed={on}
+    aria-label={label}
+    disabled={disabled}
+    onClick={() => {
+      feel('dotyk');
+      onPress();
+    }}
+  >
+    {icon ? <Icon name={icon} size={15} /> : null}
+    {children}
+  </button>
+);

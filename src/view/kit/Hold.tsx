@@ -9,7 +9,7 @@ import { copy } from './copy';
 import { Line } from './Stack';
 
 export interface HoldProps {
-  /** What lies on the block. Drawn twice: the second time in turned colours, uncovered as it fills. */
+  /** What lies on the block. Drawn twice: the second time on a darker field, uncovered as it fills. */
   children: ReactNode;
   /** Called once, when it is full. `false` (or a promise of it) = refused: it empties and can be held again. */
   onDone(): unknown;
@@ -45,7 +45,7 @@ const GRACE_MS = 500;
 const LEAVING_MS = 360;
 
 /** Hold to confirm: for what cannot be taken back. 1150 ms, because it shows time. */
-export function Hold({ children, onDone, label, tone = 'flip', grow = 1, height, radius, pad = 20, disabled = false, busy = false, morph }: HoldProps) {
+export function Hold({ children, onDone, label, tone = 'yes', grow = 1, height, radius, pad = '16px 20px', disabled = false, busy = false, morph }: HoldProps) {
   const t = useT(copy);
   const block = useRef<BlockHandle>(null);
   const fill = useRef<HTMLDivElement>(null);
@@ -196,11 +196,9 @@ export function Hold({ children, onDone, label, tone = 'flip', grow = 1, height,
     return (
       <div className="k-ask" role="group" aria-label={label} style={{ '--grow': grow, ...(height !== undefined && { flex: 'none', height }) } as CSSProperties}>
         <p className="k-text k-small" role="alert">{label}?</p>
-        <Line height={64}>
-          <Button grow={1} tone="no" onPress={() => setAsking(false)}>{t('no')}</Button>
+        <Line>
+          <Button look="quiet" onPress={() => setAsking(false)}>{t('no')}</Button>
           <Button
-            grow={1}
-            tone="yes"
             onPress={() => {
               // The question appears under a thumb that has just tapped twice: a third tap is not an answer.
               if (performance.now() - run.current.askedAt < 700) return;
@@ -240,7 +238,7 @@ export function Hold({ children, onDone, label, tone = 'flip', grow = 1, height,
         onContextMenu={(event) => event.preventDefault()}
       />
       <div className="k-hold-face" style={{ padding: pad }}>{children}</div>
-      <div ref={fill} className="k-hold-face k-hold-fill" data-tone="flip" aria-hidden="true" style={{ padding: pad, visibility: 'hidden' }}>{children}</div>
+      <div ref={fill} className="k-hold-face k-hold-fill" aria-hidden="true" style={{ padding: pad, visibility: 'hidden' }}>{children}</div>
       <span className="k-sr" role="status">{hint}</span>
     </Block>
   );

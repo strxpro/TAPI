@@ -1,11 +1,11 @@
 import { createContext } from 'react';
 import type { PackNode } from '../motion/pack';
 
-/** The stack a block lies in; `null` inside a block, which starts anew. */
+/** Kept for a screen that still moves its own blocks (the party after a tap). Always `null` now. */
 export const PackContext = createContext<PackNode | null>(null);
-/** Does the room have a fixed height that blocks divide between them? False on a scrolling screen. */
-export const FillContext = createContext(false);
 /** Inside something that scrolls a finger may only be passing. */
 export const ScrollContext = createContext(false);
-/** How long a finger must rest before a block in a scrolling list answers, ms. */
+/** Is this card inside another one? Then it has no shadow and a smaller corner. */
+export const InsideContext = createContext(false);
+/** How long a finger must rest before a card in a scrolling list answers, ms. */
 export const PASSING_MS = 55;

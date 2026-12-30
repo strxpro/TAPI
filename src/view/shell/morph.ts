@@ -1,14 +1,16 @@
 /**
- * The picture of one opening block, without any idea of routes: given a rectangle it draws the screen inside it,
- * carries the shared word and photo along and squeezes everything that was around the block.
+ * The picture of one opening card, without any idea of routes: given a rectangle it draws the screen inside it,
+ * carries the shared name and photo along and lets the page underneath step back.
  * Only `transform`, `opacity` and `clip-path` change. Measured once, before the first frame.
  */
-import { GAP } from '../theme/tokens';
 import type { Box } from '../motion/body';
 import { clamp, lerp, smooth } from '../motion/spring';
 
-/** The corner while a block is in the air; on the ground a full screen has none. */
-const AIR = 46;
+/** The corner while a card is in the air; on the ground a full screen has none. */
+const AIR = 28;
+/** How small the page underneath gets, and how pale. */
+const STEPS_BACK = 0.035;
+const FADES = 0.45;
 
 export function boxOf(element: Element, frame: DOMRect): Box {
   const { left, top, width, height } = element.getBoundingClientRect();
@@ -131,32 +133,10 @@ class Shared {
   }
 }
 
-interface Neighbour {
-  element: HTMLElement;
-  box: Box;
-  side: 'above' | 'below' | 'left' | 'right';
-}
-
-/** Whatever stands beside the block on any level, up to the screen itself. */
-function neighboursOf(block: HTMLElement, screen: HTMLElement, frame: DOMRect, home: Box): Neighbour[] {
-  const found: Neighbour[] = [];
-  for (let node: HTMLElement | null = block; node && node !== screen; node = node.parentElement) {
-    for (const element of node.parentElement?.children ?? []) {
-      if (element === node || !(element instanceof HTMLElement) || element.dataset.still !== undefined) continue;
-      const box = boxOf(element, frame);
-      if (!box.w || !box.h || box.y > frame.height || box.y + box.h < 0) continue;
-      const side = box.y + box.h <= home.y + 1 ? 'above' : box.y >= home.y + home.h - 1 ? 'below' : box.x + box.w <= home.x + 1 ? 'left' : box.x >= home.x + home.w - 1 ? 'right' : null;
-      if (side) found.push({ element, box, side });
-    }
-  }
-  return found;
-}
-
 export class MorphPicture {
   readonly #ghosts: HTMLElement;
   readonly #block: HTMLElement | null;
   readonly #blockGhost: HTMLElement | null = null;
-  readonly #neighbours: Neighbour[] = [];
   readonly #corner: number;
   readonly #sources = new Map<string, { element: HTMLElement; box: Box }>();
   readonly #twins = new Map<string, HTMLElement>();
@@ -170,19 +150,18 @@ export class MorphPicture {
   constructor(
     private readonly layer: HTMLElement,
     private readonly body: HTMLElement,
-    below: HTMLElement | null,
+    private readonly below: HTMLElement | null,
     block: HTMLElement | null,
     home: Box,
     private readonly frame: DOMRect,
   ) {
     this.#block = block;
     this.home = block ? boxOf(block, frame) : home;
-    this.#corner = block ? cornerOf(skinOf(block), this.home) : 44;
+    this.#corner = block ? cornerOf(skinOf(block), this.home) : 20;
     this.#ghosts = document.createElement('div');
     this.#ghosts.className = 'ghosts';
     this.#ghosts.setAttribute('aria-hidden', 'true');
     if (!block) return;
-    this.#neighbours = below ? neighboursOf(block, below, frame, this.home) : [];
     this.layer.style.backgroundColor = getComputedStyle(skinOf(block)).backgroundColor;
     const ghost = ghostOf(block, this.home);
     const plain = { borderRadius: '0', clipPath: 'none', visibility: 'visible' };
@@ -237,27 +216,18 @@ export class MorphPicture {
     } else {
       this.layer.style.opacity = String(smooth(q, 0, 0.3));
     }
-    for (const { element, box, side } of this.#neighbours) {
-      let k: number;
-      if (side === 'above') k = (R.y - GAP) / Math.max(1, home.y - GAP);
-      else if (side === 'below') k = (frame.height - R.y - R.h - GAP) / Math.max(1, frame.height - home.y - home.h - GAP);
-      else if (side === 'left') k = (R.x - GAP) / Math.max(1, home.x - GAP);
-      else k = (frame.width - R.x - R.w - GAP) / Math.max(1, frame.width - home.x - home.w - GAP);
-      k = clamp(k, 0.001, 1);
-      const end = side === 'below' ? frame.height : side === 'right' ? frame.width : 0;
-      element.style.transformOrigin = '0 0';
-      element.style.transform =
-        side === 'above' || side === 'below'
-          ? `translateY(${end + (box.y - end) * k - box.y}px) scaleY(${k})`
-          : `translateX(${end + (box.x - end) * k - box.x}px) scaleX(${k})`;
-    }
+    if (!this.below) return;
+    // Around the card, so the place it left does not slide away under it.
+    this.below.style.transformOrigin = `${home.x + home.w / 2}px ${home.y + home.h / 2}px`;
+    this.below.style.transform = `scale(${1 - STEPS_BACK * clamp(q, 0, 1)})`;
+    this.below.style.opacity = String(1 - FADES * clamp(q, 0, 1));
   }
 
   remove(): void {
     for (const shared of this.#shared.values()) shared.remove();
     this.#ghosts.remove();
     if (this.#block) this.#block.style.visibility = '';
-    for (const { element } of this.#neighbours) element.style.transform = element.style.transformOrigin = '';
+    if (this.below) this.below.style.transform = this.below.style.transformOrigin = this.below.style.opacity = '';
     clearWindow(this.layer, this.body);
   }
 }
@@ -271,6 +241,6 @@ export function paintWindow(layer: HTMLElement, body: HTMLElement, R: Box, frame
 }
 
 export function clearWindow(layer: HTMLElement, body: HTMLElement): void {
-  for (const name of ['clipPath', 'opacity', 'backgroundColor'] as const) layer.style[name] = '';
+  for (const name of ['clipPath', 'opacity', 'backgroundColor', 'transform'] as const) layer.style[name] = '';
   body.style.transform = body.style.opacity = '';
 }

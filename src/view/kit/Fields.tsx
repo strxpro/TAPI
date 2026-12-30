@@ -1,10 +1,10 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
+import { useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
 import { feel } from '../feel/feel';
 import { calm } from '../motion/spring';
 import { useT } from '../i18n/core';
 import type { Tone } from '../theme/tokens';
 import { copy } from './copy';
-import { squeeze, whenFont } from './lettering';
+import { Icon } from './icons';
 
 /** Shakes when an error appears: again for the next one, not on every key. */
 function useShake(error: ReactNode, box: { current: HTMLElement | null }): void {
@@ -15,35 +15,6 @@ function useShake(error: ReactNode, box: { current: HTMLElement | null }): void 
     if (calm()) return;
     box.current?.animate([0, -9, 8, -5, 3, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 340, easing: 'ease-out' });
   }, [wrong, box]);
-}
-
-/** Big letters give way to what is written: narrower first, then smaller. The end of a very long name still scrolls. */
-function useSqueeze(on: boolean, box: { current: HTMLElement | null }, value: string, label: string): void {
-  const draw = useRef(() => {});
-  draw.current = () => {
-    const input = on ? box.current?.querySelector('input') : null;
-    if (!input) return;
-    const { paddingLeft, paddingRight } = getComputedStyle(input);
-    const w = input.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    for (const [el, text] of [[input, value || label], [input.labels?.[0], label]] as const) {
-      if (!el) continue;
-      const { size, stretch } = squeeze(text, w, rem * 2.75, 80, rem * 1.6);
-      el.style.fontSize = `${size.toFixed(2)}px`;
-      el.style.fontStretch = `${stretch.toFixed(2)}%`;
-    }
-  };
-  useLayoutEffect(() => draw.current(), [on, value, label]);
-  useLayoutEffect(() => {
-    if (!on || !box.current) return;
-    const observer = new ResizeObserver(() => draw.current());
-    observer.observe(box.current);
-    const off = whenFont(() => draw.current());
-    return () => {
-      observer.disconnect();
-      off();
-    };
-  }, [on, box]);
 }
 
 type Native = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'size' | 'height' | 'prefix' | 'className' | 'style' | 'children'>;
@@ -60,16 +31,15 @@ export interface FieldProps extends Native {
   tone?: Tone;
   /** At the right edge: a unit ("zł") or a small button. */
   end?: ReactNode;
-  /** `word`: big letters, for a search or the name of an offer. */
+  /** `word`: letters of a heading, for the name of an offer or of a place. */
   look?: 'text' | 'word';
   ref?: Ref<HTMLInputElement>;
 }
 
-export function Field({ label, value, onChange, error, hint, tone = 'block', end, look = 'text', ref, id, ...input }: FieldProps) {
+export function Field({ label, value, onChange, error, hint, tone = 'card', end, look = 'text', ref, id, ...input }: FieldProps) {
   const own = useId();
   const box = useRef<HTMLDivElement>(null);
   useShake(error, box);
-  useSqueeze(look === 'word', box, value, label);
   const field = id ?? own;
   const note = error ?? hint;
   return (
@@ -101,7 +71,7 @@ export interface AreaProps {
 }
 
 /** A longer text. Grows with what is written. */
-export function Area({ label, value, onChange, error, hint, tone = 'block', max, rows = 3, ref, ...rest }: AreaProps) {
+export function Area({ label, value, onChange, error, hint, tone = 'card', max, rows = 3, ref, ...rest }: AreaProps) {
   const field = useId();
   const box = useRef<HTMLDivElement>(null);
   useShake(error, box);
@@ -138,7 +108,7 @@ export interface DigitsProps {
 }
 
 /** A code in boxes. It is one real field underneath, so paste and the code from the message work by themselves. */
-export function Digits({ value, onChange, onDone, label, length = 6, letters = false, error, busy = false, autoFocus, tone = 'block' }: DigitsProps) {
+export function Digits({ value, onChange, onDone, label, length = 6, letters = false, error, busy = false, autoFocus, tone = 'card' }: DigitsProps) {
   const box = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const [focus, setFocus] = useState(false);
@@ -198,10 +168,12 @@ export interface StepperProps {
   text?: string;
   /** What is being counted, for a screen reader. */
   label: string;
+  /** `big`: the number 40 px, for a step of its own ("ile osób"). */
+  size?: 'big' | 'small';
 }
 
-/** A small number with − and +. */
-export function Stepper({ value, onChange, min = 0, max = 99, step = 1, text, label }: StepperProps) {
+/** A number with − and +. */
+export function Stepper({ value, onChange, min = 0, max = 99, step = 1, text, label, size = 'small' }: StepperProps) {
   const t = useT(copy);
   const go = (by: number) => {
     const next = Math.min(max, Math.max(min, value + by));
@@ -209,12 +181,63 @@ export function Stepper({ value, onChange, min = 0, max = 99, step = 1, text, la
     if (next !== value) onChange(next);
   };
   return (
-    <div className="k-stepper" role="group" aria-label={label}>
-      <output className="k-text k-row" aria-live="polite">{text ?? value}</output>
+    <div className="k-stepper" role="group" aria-label={label} data-size={size}>
+      <output aria-live="polite"><span key={value} className="k-quick">{text ?? value}</span></output>
       <div>
-        <button type="button" className="k-key" data-tone="deep" data-press="" aria-label={t('less')} aria-disabled={value <= min || undefined} onClick={() => go(-step)}>{'\u2212'}</button>
-        <button type="button" className="k-key" data-tone="deep" data-press="" aria-label={t('more')} aria-disabled={value >= max || undefined} onClick={() => go(step)}>+</button>
+        <button type="button" className="k-key" data-press="" aria-label={t('less')} aria-disabled={value <= min || undefined} onClick={() => go(-step)}><Icon name="minus" size={18} weight={2} /></button>
+        <button type="button" className="k-key" data-more="" data-press="" aria-label={t('more')} aria-disabled={value >= max || undefined} onClick={() => go(step)}><Icon name="plus" size={18} weight={2} /></button>
       </div>
+    </div>
+  );
+}
+
+export interface SearchFieldProps extends Omit<Native, 'type'> {
+  value: string;
+  onChange(value: string): void;
+  label: string;
+  /** What lies in the empty field. Default: the label. */
+  placeholder?: string;
+  /** Beside the × when something is written. */
+  clearLabel: string;
+  ref?: Ref<HTMLInputElement>;
+}
+
+/** Search: 48 px, a glass at the left and a small × when there is something to clear. */
+export function SearchField({ value, onChange, label, placeholder, clearLabel, ref, ...input }: SearchFieldProps) {
+  const own = useRef<HTMLInputElement | null>(null);
+  return (
+    <div className="k-search" role="search">
+      <Icon name="search" size={17} />
+      <input
+        {...input}
+        ref={(el) => {
+          own.current = el;
+          if (typeof ref === 'function') ref(el);
+          else if (ref) ref.current = el;
+        }}
+        type="search"
+        aria-label={label}
+        placeholder={placeholder ?? label}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        autoCorrect="off"
+        spellCheck={false}
+      />
+      {value ? (
+        <button
+          type="button"
+          className="k-search-clear"
+          aria-label={clearLabel}
+          data-press=""
+          onClick={() => {
+            feel('dotyk');
+            onChange('');
+            own.current?.focus();
+          }}
+        >
+          <Icon name="close" size={11} weight={2.6} />
+        </button>
+      ) : null}
     </div>
   );
 }

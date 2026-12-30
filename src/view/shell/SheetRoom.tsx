@@ -1,10 +1,10 @@
-/** Sheets over the screen: a block that rises, a scrim that closes it, the focus kept inside. `stage.ts` moves them. */
+/** Sheets over the screen: paper that rises (or comes down from the top edge), a scrim that closes it, the focus kept inside. `stage.ts` moves them. */
 import { createElement, memo, Suspense, useCallback, useEffect, useLayoutEffect, useRef, type ComponentType } from 'react';
 import { ErrorBoundary } from './ErrorBoundary';
 import { NotReady, Stuck, Waiting } from './Placeholder';
 import type { SheetEntry } from './router';
 import { sheetOf } from './routes';
-import type { SheetName } from './sheets';
+import { SHEETS_FROM_TOP, type SheetName } from './sheets';
 import { router, sheets } from './app';
 import { stage } from './Transitions';
 import { useLocale } from '../i18n/core';
@@ -12,7 +12,7 @@ import { glossary } from '../i18n/glossary';
 import { app } from '../feel/bridge';
 import './sheets.css';
 
-/** The × , the scrim and Escape: one step back, so a sheet with unsaved changes can still ask. */
+/** The handle, the scrim and Escape: one step back, so a sheet with unsaved changes can still ask. */
 const dismiss = (key: string) => {
   if (router.nav.sheets.at(-1)?.key === key) router.back();
   else sheets.close(key);
@@ -46,8 +46,9 @@ export const SheetRoom = memo(function SheetRoom({ entry, active }: { entry: She
     if (first && document.activeElement === sheet) first.focus({ preventScroll: true });
   }, []);
 
+  const side = SHEETS_FROM_TOP.has(name) ? 'top' : 'bottom';
   return (
-    <div className="sheet-room">
+    <div className="sheet-room" data-side={side}>
       <div className="scrim" onClick={() => dismiss(entry.key)} aria-hidden="true" />
       <div className="sheet-lift">
         <section
@@ -57,6 +58,7 @@ export const SheetRoom = memo(function SheetRoom({ entry, active }: { entry: She
           }}
           className="sheet"
           data-sheet={name}
+          data-side={side}
           role="dialog"
           aria-modal="true"
           tabIndex={-1}
@@ -74,7 +76,7 @@ export const SheetRoom = memo(function SheetRoom({ entry, active }: { entry: She
               </Suspense>
             </ErrorBoundary>
           </div>
-          <button type="button" className="sheet-x" data-tone="active" aria-label={words.buttons.close} onClick={() => dismiss(entry.key)} />
+          <button type="button" className="sheet-x" aria-label={words.buttons.close} onClick={() => dismiss(entry.key)} />
         </section>
       </div>
     </div>

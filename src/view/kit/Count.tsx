@@ -24,7 +24,6 @@ export function Count({ value, format = group, from, land = 'przeskok', ...word 
     const s = spring.current;
     if (!s || s.p === value) return;
     if (calm()) return void s.set(value);
-    // Letters keep the shape of the final number, so nothing is measured on the way.
     const span = box.current?.querySelector('.k-word > span');
     const off = onDraw(() => {
       if (span) span.textContent = s.still ? text : format(Math.max(0, Math.round(s.p)));
@@ -40,8 +39,8 @@ export function Count({ value, format = group, from, land = 'przeskok', ...word 
     };
   }, [value, text]);
   return (
-    <span ref={box} className="k-count" style={{ '--grow': word.grow ?? 1 } as React.CSSProperties}>
-      <Word lines={1} {...word} label={word.label ?? text}>{text}</Word>
+    <span ref={box} className="k-count">
+      <Word {...word} label={word.label ?? text}>{text}</Word>
     </span>
   );
 }
