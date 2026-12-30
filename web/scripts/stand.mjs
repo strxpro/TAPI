@@ -66,6 +66,10 @@ try {
         scene.resize(size, size, 2);
         to.clearRect(0, 0, size, size);
         to.drawImage(canvas, 0, 0, size, size);
+        // The faint end of the shadow reaches the edge of the picture and would draw a square on the page.
+        const pixels = to.getImageData(0, 0, size, size);
+        for (let i = 3; i < pixels.data.length; i += 4) { const a = pixels.data[i]; if (a < 48) pixels.data[i] = Math.max(0, (a - 9) * (48 / 39)); }
+        to.putImageData(pixels, 0, 0);
         return picture.toDataURL('image/webp', 0.86);
       });
       scene.dispose();

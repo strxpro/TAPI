@@ -26,6 +26,8 @@ const extra = (look) => {
 
 /** The scanner is dark by day as well: the names of the night on any block. */
 const night = rules.find((rule) => rule.startsWith('[data-world=guest][data-theme=dark]{')).replace('[data-world=guest][data-theme=dark]', '[data-night]');
+/** … and a phone that lies in it lights up in the colours of the page again. */
+const day = (look) => rules.find((rule) => rule.startsWith(`[data-world=guest][data-theme=${look}]{`)).replace(`[data-world=guest][data-theme=${look}]`, '[data-day]');
 /** Shadows are the ink, thinned: --shade is its three numbers. */
 const shade = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(' ');
 const shades = `:root{--shade:${shade(pairOf('active', 'light')[0])}}`;
@@ -33,5 +35,5 @@ const deep = (world) => mix(pairOf('yes', 'light', world)[0], '#000000', 0.18);
 
 writeFileSync(
   join(import.meta.dirname, '../src/styles/palette.css'),
-  `/* Written by scripts/palette.mjs from src/view/theme/tokens.ts. Do not edit. */\n${shades}\n:root{--press-field:${deep('guest')}}\n[data-world=biz]{--press-field:${deep('biz')}}\n${extra('light')}\n${of('light')}\n${night}\n@media (prefers-color-scheme:dark){\n:root{--shade:0 0 0}\n${extra('dark')}\n${of('dark')}\n}\n`,
+  `/* Written by scripts/palette.mjs from src/view/theme/tokens.ts. Do not edit. */\n${shades}\n:root{--press-field:${deep('guest')}}\n[data-world=biz]{--press-field:${deep('biz')}}\n${extra('light')}\n${of('light')}\n${night}\n${day('light')}\n@media (prefers-color-scheme:dark){\n:root{--shade:0 0 0}\n${extra('dark')}\n${of('dark')}\n${day('dark')}\n}\n`,
 );

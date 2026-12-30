@@ -34,6 +34,7 @@
 [data-tone=lime]{--f:#DFE7CA;--i:#38470F;}
 [data-tone=biz]{--f:#2B4AC7;--i:#FBFAF7;}
 [data-night]{--paper:#14161A;--ink:#EDECE8;--sub:#A3A6AC;--surf:#1D2025;--hair:rgba(237,236,232,0.13);--acc:#1F5A46;--acct:#57C39F;--accl:#57C39F;--soft:rgba(87,195,159,0.16);--onacc:#FBFAF7;--ground:#14161A;--f:#14161A;--i:#EDECE8;color-scheme:dark}
+[data-day]{--paper:#F4F2ED;--ink:#16181C;--sub:#63666C;--surf:#FFFFFF;--hair:rgba(22,24,28,0.10);--acc:#1F5A46;--acct:#1F5A46;--accl:#57C39F;--soft:rgba(31,90,70,0.10);--onacc:#FBFAF7;--ground:#F4F2ED;--f:#F4F2ED;--i:#16181C;color-scheme:light}
 @media (prefers-color-scheme:dark){
 :root{--shade:0 0 0}
 :root{--mark:#4A3C0C;--on-mark:#EFE6C6;--danger:#FF9A80}
@@ -67,4 +68,5 @@
 [data-tone=sky]{--f:#1B4260;--i:#D4E4F0;}
 [data-tone=lime]{--f:#38470F;--i:#DFE7CA;}
 [data-tone=biz]{--f:#2B4AC7;--i:#FBFAF7;}
+[data-day]{--paper:#14161A;--ink:#EDECE8;--sub:#A3A6AC;--surf:#1D2025;--hair:rgba(237,236,232,0.13);--acc:#1F5A46;--acct:#57C39F;--accl:#57C39F;--soft:rgba(87,195,159,0.16);--onacc:#FBFAF7;--ground:#14161A;--f:#14161A;--i:#EDECE8;color-scheme:dark}
 }

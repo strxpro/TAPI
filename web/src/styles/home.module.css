@@ -13,8 +13,9 @@
 .figure { position: relative; height: 27.5rem; margin-top: 2.25rem; }
 .heroPhone { --k: 0.76; position: absolute; right: 0; top: 0; }
 .heroStand { position: absolute; left: -2.75rem; bottom: -1.375rem; width: 15.5rem; max-width: none; }
-.sky { position: absolute; left: 0; right: 0; bottom: 0; height: 7.5rem; }
-.sky svg { height: 100%; width: auto; max-width: none; overflow: visible; }
+.sky { display: none; position: absolute; left: 0; right: 0; bottom: 0; }
+.horizon { height: clamp(7rem, 17vw, 15rem); overflow: hidden; margin-bottom: -1px; }
+.sky svg, .horizon svg { height: 100%; width: auto; max-width: none; overflow: visible; }
 @media (min-width: 30rem) { .start > a { width: auto; } }
 @media (min-width: 60rem) {
   .hero { height: calc(100svh - 4.25rem); min-height: 41rem; max-height: 58rem; }
@@ -25,7 +26,7 @@
   .figure { height: 100%; margin: 0; }
   .heroPhone { --k: 0.9; right: clamp(0rem, 3vw, 4rem); top: clamp(0.75rem, 3svh, 2rem); }
   .heroStand { left: auto; right: clamp(14rem, 23vw, 24rem); bottom: -2.375rem; width: clamp(18rem, 27vw, 27rem); }
-  .sky { height: clamp(8.5rem, 24svh, 14rem); }
+  .sky { display: block; height: clamp(8.5rem, 24svh, 14rem); }
 }
 @media (min-width: 100rem) { .heroPhone { --k: 0.98; } }
 
@@ -51,8 +52,8 @@
 .sceneStand > i { position: absolute; left: 50%; top: 40%; width: 80%; aspect-ratio: 1; margin: -40% 0 0 -40%; border: 1.5px solid var(--accl); border-radius: 50%; opacity: calc((1 - var(--b)) * clamp(0, var(--b) * 8 - var(--n) * 1.1, 1)); transform: scale(calc(0.35 + var(--b) * 1.5 - var(--n) * 0.22)); }
 .scenePhone {
   --k: 0.6;
-  --x0: 34; --y0: -6; --r0: 16;
-  --x1: -34; --y1: 6; --r1: -13;
+  --x0: 58; --y0: 14; --r0: 14;
+  --x1: 6; --y1: 11; --r1: -11;
   position: absolute; right: 0; top: 0; transform-origin: 50% 40%; will-change: transform;
   transform:
     translate3d(calc((var(--x0) + (var(--x1) - var(--x0)) * var(--ea) - var(--x1) * var(--ec)) * 1%), calc((var(--y0) + (var(--y1) - var(--y0)) * var(--ea) - var(--y1) * var(--ec)) * 1%), 0)
@@ -68,7 +69,7 @@
   .sceneIn { grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); align-items: center; gap: var(--space-4); padding-block: 4rem; }
   .stage { height: 42rem; }
   .sceneStand { left: -3rem; bottom: 2.5rem; width: 31rem; }
-  .scenePhone { --k: 0.78; --x0: 46; --x1: -52; --y1: 4; right: 1rem; top: 50%; margin-top: calc(-434px * var(--k)); }
+  .scenePhone { --k: 0.78; --x0: 46; --y0: -6; --r0: 16; --r1: -13; --x1: -52; --y1: 4; right: 1rem; top: 50%; margin-top: calc(-434px * var(--k)); }
 }
 @media (min-width: 100rem) { .scenePhone { --k: 0.86; --x1: -44; right: 4rem; } .sceneStand { width: 34rem; } }
 @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
@@ -77,9 +78,9 @@
   .sceneIn { height: 100%; align-content: start; padding-block: clamp(1.5rem, 5svh, 3rem) 0; }
   .stage { height: auto; min-height: 0; align-self: stretch; }
   .sceneIn { grid-template-rows: auto minmax(0, 1fr); }
-  .three span { opacity: calc(0.26 + 0.74 * clamp(0, (var(--p) - var(--n) * 0.36 + 0.02) * 14, 1)); }
+  .three span { opacity: calc(0.26 + 0.74 * clamp(0, (var(--p) - var(--n) * 0.36) * 14 + 1 - min(var(--n), 1), 1)); }
   .sceneStand { opacity: calc(1 - var(--ec) * 0.55); transform: translate3d(calc(var(--ec) * -8%), 0, 0); }
-  @media (max-width: 59.99rem) { .scenePhone { --k: calc(0.5 + 0); right: 4%; } .sceneStand { bottom: 6svh; } }
+  @media (max-width: 59.99rem) { .scenePhone { --k: 0.5; right: 4%; } .sceneStand { bottom: 6svh; } }
   @media (min-width: 60rem) {
     .scene { height: 360svh; }
     .sceneIn { grid-template-rows: minmax(0, 1fr); align-content: stretch; padding-block: 0; }
@@ -91,14 +92,15 @@
 /* ── 3. the map comes out of the fog ── */
 .city { padding-block: var(--air) calc(var(--air) * 0.9); }
 .map { position: relative; container-type: size; height: min(120vw, 40rem); overflow: hidden; border: 1px solid var(--hair); border-radius: var(--r-sheet); background: var(--paper); }
-.land { --mw: max(100cqw, 133.4cqh); position: absolute; left: 50%; top: 50%; width: var(--mw); height: calc(var(--mw) * 0.75); transform: translate(-50%, -50%); }
-.fog { width: 100%; height: 100%; opacity: 0.2; }
-.clear { --side: calc(var(--mw) * 0.3); position: absolute; left: calc(var(--mw) * var(--x) - var(--side) / 2); top: calc(var(--mw) * 0.75 * var(--y) - var(--side) / 2); width: var(--side); height: var(--side); overflow: hidden; -webkit-mask-image: radial-gradient(closest-side, #000 52%, transparent); mask-image: radial-gradient(closest-side, #000 52%, transparent); }
+.land { --mw: max(140cqw, 160cqh); position: absolute; left: 50%; top: 50%; width: var(--mw); height: calc(var(--mw) * 0.75); transform: translate(-51%, -57%); }
+.fog { width: 100%; height: 100%; opacity: 0.17; }
+.clear { --side: calc(var(--mw) * 0.29); position: absolute; left: calc(var(--mw) * var(--x) - var(--side) / 2); top: calc(var(--mw) * 0.75 * var(--y) - var(--side) / 2); width: var(--side); height: var(--side); overflow: hidden; -webkit-mask-image: radial-gradient(closest-side, #000 60%, transparent); mask-image: radial-gradient(closest-side, #000 60%, transparent); }
 .clear img { position: absolute; max-width: none; width: var(--mw); height: calc(var(--mw) * 0.75); left: calc(var(--side) / 2 - var(--mw) * var(--x)); top: calc(var(--side) / 2 - var(--mw) * 0.75 * var(--y)); }
 .spot { position: absolute; left: calc(var(--x) * 100%); top: calc(var(--y) * 100%); }
 .spot > span { position: absolute; left: -1.625rem; bottom: 0.375rem; display: block; width: 3.25rem; height: 3.25rem; padding: 3px; border-radius: 50% 50% 50% 6px; background: var(--surf); box-shadow: 0 10px 20px -10px rgb(var(--shade) / 0.6); transform-origin: 50% 100%; }
 .spot > span > div { width: 100%; height: 100%; border-radius: 50%; }
 .spot b { position: absolute; left: calc(100% + 0.25rem); top: 50%; padding: 0.1875rem 0.5625rem; margin-top: -0.8125rem; border-radius: 999px; background: var(--surf); box-shadow: 0 6px 14px -9px rgb(var(--shade) / 0.6); font-size: 0.8125rem; font-weight: 600; white-space: nowrap; }
+@media (max-width: 59.99rem) { .map [data-wide] { display: none; } }
 @media (min-width: 60rem) { .map { height: min(54vw, 46rem); } .spot > span { width: 4.25rem; height: 4.25rem; left: -2.125rem; } .spot b { font-size: 0.9375rem; margin-top: -0.9375rem; padding: 0.25rem 0.6875rem; } }
 @media (prefers-reduced-motion: no-preference) {
   .clear { transition: opacity 1.3s ease calc(0.25s + var(--n) * 0.42s); }
@@ -120,7 +122,7 @@
 
 /* ── 4. the day: the route of the planner as wide as the page ── */
 .day { padding-block: var(--air); background: var(--surf); border-block: 1px solid var(--hair); }
-.asks { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
+.asks { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; }
 .asks > div { display: grid; gap: 0.375rem; }
 .asks dt { font-size: 0.8125rem; color: var(--sub); }
 .asks dd { padding: 0.5625rem 1rem; border-radius: var(--r-small); background: var(--ink); color: var(--paper); font-size: var(--t-small); font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -139,8 +141,8 @@
 .stop b { font-weight: 600; }
 .stop span { color: var(--sub); font-size: var(--t-small); }
 @media (min-width: 60rem) {
-  .trip { aspect-ratio: 1200 / 560; }
-  .way { display: block; position: absolute; left: 0; top: 0; width: 100%; height: 82.1%; max-width: none; overflow: visible; }
+  .trip { aspect-ratio: 1200 / 450; }
+  .way { display: block; position: absolute; left: 0; top: 0; width: 100%; height: 102.2%; max-width: none; overflow: visible; }
   .stops::before { display: none; }
   .stops { position: static; display: block; }
   .stops li { position: absolute; display: block; width: 21%; }
@@ -150,11 +152,11 @@
   .stop p { padding: 0.875rem 0.5rem 0; }
   .stop time { font-size: 2rem; }
   /* Where the dot, the pin, the box and the end stand on the drawing of the planner. */
-  .stops li:nth-child(1) { left: 0; top: 65.4%; } .stops li:nth-child(1) .node { left: 38%; top: 0; } .stops li:nth-child(1) .stop { position: absolute; left: 0; right: 0; bottom: 3rem; }
-  .stops li:nth-child(2) { left: 26.2%; top: 17.1%; } .stops li:nth-child(2) .node { left: 50%; } .stops li:nth-child(2) .stop { margin-top: 3rem; }
-  .stops li:nth-child(3) { left: 56.2%; top: 59.3%; } .stops li:nth-child(3) .node { left: 50%; } .stops li:nth-child(3) .stop { position: absolute; left: 0; right: 0; bottom: 3rem; }
-  .stops li:nth-child(4) { right: 0; top: 13.6%; } .stops li:nth-child(4) .node { left: 69%; } .stops li:nth-child(4) .stop { margin-top: 3rem; }
-  .trip figcaption { position: absolute; right: 0; bottom: 0; }
+  .stops li:nth-child(1) { left: 0; top: 81.3%; } .stops li:nth-child(1) .node { left: 38%; top: 0; } .stops li:nth-child(1) .stop { position: absolute; left: 0; right: 0; bottom: 3rem; }
+  .stops li:nth-child(2) { left: 26.2%; top: 21.3%; } .stops li:nth-child(2) .node { left: 50%; } .stops li:nth-child(2) .stop { margin-top: 3rem; }
+  .stops li:nth-child(3) { left: 56.2%; top: 73.8%; } .stops li:nth-child(3) .node { left: 50%; } .stops li:nth-child(3) .stop { position: absolute; left: 0; right: 0; bottom: 3rem; }
+  .stops li:nth-child(4) { right: 0; top: 16.9%; } .stops li:nth-child(4) .node { left: 69%; } .stops li:nth-child(4) .stop { margin-top: 3rem; }
+  .trip figcaption { position: absolute; right: 0; bottom: -2.5rem; }
 }
 
 /* ── 5. an evening: three pictures and the hands that chose ── */
@@ -194,6 +196,7 @@
 /* ── 7. questions, and the last word ── */
 .ask { display: grid; gap: var(--space-4); padding-block: var(--air); }
 @media (min-width: 60rem) { .ask { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr); gap: var(--space-5); } .ask h2 { position: sticky; top: 2rem; align-self: start; } }
-.end { display: grid; gap: var(--space-3); justify-items: center; padding-block: 0 var(--air); text-align: center; }
+.end { display: grid; gap: var(--space-3); justify-items: center; padding-block: 0 var(--space-5); text-align: center; }
 .end h2 { font-size: var(--t-hero); line-height: 0.96; letter-spacing: -0.045em; }
 .end p { max-width: 26em; }
+@media (min-width: 60rem) { .horizon svg { margin-left: calc(50vw - 41rem); } }

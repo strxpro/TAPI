@@ -35,12 +35,12 @@ export function Skyline() {
         <path transform={`translate(352 ${GROUND - 22 * 3.2}) scale(3.2)`} d={CHURCH} style={thin} />
         <path transform={`translate(488 ${GROUND - 12 * 2.7}) scale(2.7)`} d={HALL} style={thin} />
       </g>
-      <g data-rise="" style={at(0.75)} transform={`translate(592 ${GROUND - 100 * 1.36}) scale(1.36)`}>
+      <g data-rise="" style={at(0.75)}><g transform={`translate(592 ${GROUND - 100 * 1.36}) scale(1.36)`}>
         <path d="M32 100V52h60v48M68 100V70h18v30" style={thin} />
         <path d="M25 52l9-15h56l9 15zM34 52V37M52 52V37M70 52V37M88 52V37" stroke="var(--acct)" style={thin} />
         <g fill="var(--acct)" stroke="none"><rect x="41.4" y="65.4" width="4.6" height="4.6" rx="1.1" /><rect x="49.2" y="65.4" width="4.6" height="4.6" rx="1.1" /><rect x="41.4" y="73.2" width="4.6" height="4.6" rx="1.1" /><rect x="49.6" y="73.6" width="3.2" height="3.2" rx="0.9" opacity="0.6" /></g>
         <rect x="38" y="62" width="19" height="19" rx="3.4" stroke="var(--acct)" style={thin} />
-      </g>
+      </g></g>
       <path d="M735 190c34 0 26-74 62-82" stroke="var(--acct)" strokeDasharray="5 7" opacity="0.7" data-rise="" style={at(1)} />
       <g data-drop="" style={at(1.15)}>
         <path d="M812 128s21-17.6 21-31.200a21 21 0 10-42 0C791 110.400 812 128 812 128z" fill="var(--paper)" strokeWidth="1.8" /><circle cx="812" cy="95" r="7" fill="var(--acct)" stroke="none" />

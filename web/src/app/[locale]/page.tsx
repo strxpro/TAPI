@@ -31,6 +31,8 @@ export async function generateMetadata({ params }: LocaleParams): Promise<Metada
 const Lines = ({ children }: { children: string }) => children.split('\n').map((line, i) => <span key={line} className={m.line}>{i > 0 && ' '}{line}</span>);
 const nth = (i: number, more: Record<string, string | number> = {}) => ({ '--n': i, ...more }) as CSSProperties;
 
+/** The name on the photographs of the stand (scripts/stand.mjs): the phone beside it opens the same place. */
+const ON_STAND = 'zorzyk';
 /** The places of a sample day, in the order of its hours. Whatever the city does not have is left out. */
 const DAY: { kinds: VenueCard['kind'][]; time: string; icon: IconName }[] = [
   { kinds: ['cafe'], time: '10:00', icon: 'cup' }, { kinds: ['sweets'], time: '13:30', icon: 'cake' },
@@ -49,14 +51,15 @@ export default async function Home({ params }: LocaleParams) {
   const places = [...all].sort((a, b) => Number(b.open.open) - Number(a.open.open));
   const pictured = places.filter((place) => place.cover && place.name.length < 13);
   // The scene is played by a real place: its picture, its menu, its offer.
-  const star = pictured.find((place) => place.offer && !place.sponsored && place.kind === 'cafe') ?? pictured.find((place) => place.offer && !place.sponsored) ?? places[0] ?? null;
+  const star = places.find((place) => place.slug === ON_STAND) ?? pictured.find((place) => place.offer && !place.sponsored) ?? places[0] ?? null;
   const venue = star && (await orEmpty(venueBy(star.slug), null));
   const menu = venue ? await orEmpty(menuOf(venue), []) : [];
-  const offer = star?.offer ? pickText(star.offer.title, locale) : t.tap.lines[2] ?? '';
+  const deal = star?.offer?.title ?? venue?.offers[0]?.title;
+  const offer = deal ? pickText(deal, locale) : '';
   const sample = star && localePath(locale, standOf(star.slug) ?? `/v/${star.slug}`);
   const go = appUrl ? { href: appUrl, word: t.start } : sample ? { href: sample, word: t.show } : null;
   const button = go && <a className={s.button} href={go.href}>{go.word}<Icon name="arrow" size={17} weight={2.2} /></a>;
-  const spots = spotsOf([...pictured, ...places], 6);
+  const spots = spotsOf([...pictured, ...places], 7);
   const taken = new Set<string>();
   const day = DAY.flatMap(({ kinds, time, icon }, i) => {
     const place = pictured.find((one) => kinds.includes(one.kind) && !taken.has(one.id));
@@ -94,9 +97,9 @@ export default async function Home({ params }: LocaleParams) {
                   <i style={nth(0)} /><i style={nth(1)} /><i style={nth(2)} />
                 </div>
                 <Phone className={m.scenePhone}>
-                  <div className={m.under}><PlaceScreen venue={venue} menu={menu} offer={offer} locale={locale} /></div>
+                  <div className={m.under} data-day=""><PlaceScreen venue={venue} menu={menu} offer={offer} locale={locale} /></div>
                   <div className={m.scan}><Scanner locale={locale} /></div>
-                  <div className={m.done}><CouponScreen venue={venue} offer={offer} locale={locale} /></div>
+                  <div className={m.done} data-day=""><CouponScreen venue={venue} offer={offer} locale={locale} /></div>
                 </Phone>
               </div>
             </div>
@@ -111,11 +114,11 @@ export default async function Home({ params }: LocaleParams) {
           <div className={m.map} data-in="" aria-hidden="true">
             <div className={m.land}>
               <Image className={m.fog} src={city} alt="" unoptimized />
-              {spots.map(({ place, x, y }, i) => (
-                <span key={place.id} className={m.clear} style={nth(i, { '--x': x.toFixed(4), '--y': y.toFixed(4) })}><Image src={city} alt="" unoptimized /></span>
+              {spots.map(({ place, x, y, wide }, i) => (
+                <span key={place.id} className={m.clear} data-wide={wide ? '' : undefined} style={nth(i, { '--x': x.toFixed(4), '--y': y.toFixed(4) })}><Image src={city} alt="" unoptimized /></span>
               ))}
-              {spots.map(({ place, x, y }, i) => (
-                <span key={place.id} className={m.spot} style={nth(i, { '--x': x.toFixed(4), '--y': y.toFixed(4) })}><span><Picture photo={place.cover} alt="" sizes="72px" /><b>{place.name}</b></span></span>
+              {spots.map(({ place, x, y, wide }, i) => (
+                <span key={place.id} className={m.spot} data-wide={wide ? '' : undefined} style={nth(i, { '--x': x.toFixed(4), '--y': y.toFixed(4) })}><span><Picture photo={place.cover} alt="" sizes="72px" /><b>{place.name}</b></span></span>
               ))}
             </div>
           </div>
@@ -213,6 +216,7 @@ export default async function Home({ params }: LocaleParams) {
         {button}
         <p className={s.muted}>{inStores ? t.end.stores : appUrl ? t.end.soon : t.end.plain}</p>
       </section>
+      <div className={m.horizon} data-in=""><Skyline /></div>
     </>
   );
 }
