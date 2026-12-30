@@ -26,6 +26,20 @@ export interface HoldProps {
   morph?: string;
 }
 
+/**
+ * The screen may have changed under a finger that still rests on it. Lifting that finger must not press
+ * whatever stands there now, e.g. the button that undoes what the hold has just done.
+ */
+function swallowClick() {
+  const eat = (event: MouseEvent) => {
+    event.stopPropagation();
+    event.preventDefault();
+    window.removeEventListener('click', eat, true);
+  };
+  window.addEventListener('click', eat, true);
+  setTimeout(() => window.removeEventListener('click', eat, true), 300);
+}
+
 /** Hold to confirm: for what cannot be taken back. 1150 ms, because it shows time. */
 export function Hold({ children, onDone, label, tone = 'flip', grow = 1, height, radius, pad = 20, disabled = false, busy = false, morph }: HoldProps) {
   const t = useT(copy);
@@ -34,7 +48,7 @@ export function Hold({ children, onDone, label, tone = 'flip', grow = 1, height,
   const [asking, setAsking] = useState(false);
   const [hint, setHint] = useState('');
   const [part] = useState(() => new Spring(0, SPRINGS.hold));
-  const run = useRef({ on: false, x: 0, y: 0, far: 1, since: 0, lastTap: -Infinity, askedAt: 0, full: false });
+  const run = useRef({ on: false, x: 0, y: 0, far: 1, since: 0, lastTap: -Infinity, askedAt: 0, full: false, fired: false });
   const done = useRef(onDone);
   done.current = onDone;
 
@@ -69,6 +83,7 @@ export function Hold({ children, onDone, label, tone = 'flip', grow = 1, height,
     r.y = y - rect.y;
     r.far = Math.hypot(Math.max(r.x, rect.width - r.x), Math.max(r.y, rect.height - r.y));
     r.on = true;
+    r.fired = false;
     r.since = performance.now();
     let time = part.p * HOLD_MS;
     let next = 0;
@@ -91,6 +106,7 @@ export function Hold({ children, onDone, label, tone = 'flip', grow = 1, height,
       }
       r.on = false;
       r.full = true;
+      r.fired = true;
       feel('pekniecie');
       handle.scale(1, { k: 420, c: 15 });
       done.current();
@@ -120,6 +136,7 @@ export function Hold({ children, onDone, label, tone = 'flip', grow = 1, height,
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
+      if (run.current.fired) swallowClick();
       stop();
     };
     window.addEventListener('pointermove', move);
