@@ -469,8 +469,8 @@ export async function startShim({ database, port = 0, tokenSeconds = 3600, resen
 
   async function storage(request, path, body) {
     const who = caller(request);
-    // Only `sign` is an address of its own for POST; "public" is then the name of the bucket.
-    const upload = /^object\/(?!sign\/)([\w-]+)\/(.+)$/.exec(path);
+    // Only `sign` and `list` are addresses of their own for POST; "public" is then the name of the bucket.
+    const upload = /^object\/(?!sign\/|list\/)([\w-]+)\/(.+)$/.exec(path);
     if (request.method === 'POST' && upload) {
       const [, bucket, name] = upload;
       const [limits] = await run('select file_size_limit as size, allowed_mime_types::text as types from storage.buckets where id = $1', [bucket]);
@@ -484,7 +484,10 @@ export async function startShim({ database, port = 0, tokenSeconds = 3600, resen
       return { Id: randomUUID(), Key: `${bucket}/${name}` };
     }
     const list = /^object\/list\/([\w-]+)$/.exec(path);
-    if (request.method === 'POST' && list) return asPerson(who, 'select name from storage.objects where bucket_id = $1 order by name', [list[1]]);
+    if (request.method === 'POST' && list) {
+      const { prefix = '' } = JSON.parse(body.toString());
+      return asPerson(who, "select split_part(name, '/', -1) as name from storage.objects where bucket_id = $1 and array_to_string(storage.foldername(name), '/') = $2 order by name", [list[1], prefix]);
+    }
     if (request.method === 'DELETE' && /^object\/[\w-]+$/.test(path)) {
       const bucket = path.slice('object/'.length);
       const { prefixes } = JSON.parse(body.toString());
