@@ -156,8 +156,8 @@ begin
   perform wt.eq('tap.preview: kiedy znowu', wt.call(ola, 'tap.preview', '{"code":"AAAA2222"}') -> 'nextTapAt', to_jsonb(private.iso(now() + interval '19 hours')));
 
   -- trzeci tydzień z rzędu
-  update public.taps set at = at - interval '7 days' where user_id = ola;
-  insert into public.taps (user_id, venue_id, at, visit_no, cell) values (ola, 'wt-a', now() - interval '14 days 1 hour', 1, 'x');
+  update public.taps set at = now() - interval '7 days' where user_id = ola;
+  insert into public.taps (user_id, venue_id, at, visit_no, cell) values (ola, 'wt-a', now() - interval '14 days', 1, 'x');
   r := wt.call(ola, 'tap.checkIn', '{"code":"AAAA2222"}');
   perform wt.eq('seria 3 tygodni daje 30', r -> 'parts', '[{"reason":"visit","points":50},{"reason":"streak","points":30}]');
   perform wt.eq('seria po stuknięciu', (r -> 'streak') - 'endsAt', '{"weeks":3,"thisWeek":true,"best":3}');

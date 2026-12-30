@@ -3,6 +3,7 @@
 -- Kupon i prośba o stolik kończą się same, co do sekundy. Zegar sprząta co minutę, dlatego każda funkcja
 -- tutaj patrzy na godzinę, a nie tylko na zapisany status: nikt nie zobaczy żywego kuponu po czasie.
 -- Blokady: osoba → lokal → oferta → kupon albo rezerwacja.
+-- `set jit = off` przy cięższych metodach: kompilowanie jednego zapytania trwało dłużej niż ono samo.
 
 /* ──────────────────────────────────────────────────────────────── punkty ── */
 
@@ -392,7 +393,7 @@ begin
 end $$;
 
 create function public.api_tap_preview(p jsonb default '{}') returns jsonb
-language plpgsql security definer set search_path = '' as $$
+language plpgsql security definer set search_path = '' set jit = off as $$
 declare
   me uuid := private.viewer();
   s public.stands := private.stand_of(p ->> 'code');
@@ -415,7 +416,7 @@ end $$;
 select private.expose('tap.preview', 'public');
 
 create function public.api_tap_check_in(p jsonb default '{}') returns jsonb
-language plpgsql security definer set search_path = '' as $$
+language plpgsql security definer set search_path = '' set jit = off as $$
 declare
   me uuid := private.me();
   out jsonb := private.once(me, 'tap.checkIn', p);
@@ -570,7 +571,7 @@ select private.expose('points.ledger', 'user');
 /* ═══════════════════════════════════════════════════════════════════ kupony ══ */
 
 create function public.api_coupons_list(p jsonb default '{}') returns jsonb
-language plpgsql security definer set search_path = '' as $$
+language plpgsql security definer set search_path = '' set jit = off as $$
 declare
   me uuid := private.viewer();
   only_venue text := private.a_key(p, 'venueId', false);
@@ -746,7 +747,7 @@ begin
 end $$;
 
 create function public.api_bookings_slots(p jsonb default '{}') returns jsonb
-language plpgsql security definer set search_path = '' as $$
+language plpgsql security definer set search_path = '' set jit = off as $$
 declare
   v text := private.a_key(p, 'venueId');
   day date := private.a_date(p, 'date');
