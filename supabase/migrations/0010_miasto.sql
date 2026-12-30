@@ -8,6 +8,12 @@ language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('id', p.id, 'name', coalesce(p.name, ''), 'avatar', p.avatar) from public.profiles p where p.id = who;
 $$;
 
+/** Obcy widzą samo imię. */
+create function private.stranger_name(who uuid) returns text
+language sql stable security definer set search_path = '' as $$
+  select coalesce((select split_part(regexp_replace(btrim(p.name), '\s+', ' ', 'g'), ' ', 1) from public.profiles p where p.id = who), '');
+$$;
+
 /** Nazwy rodzajów, tylko do wyszukiwarki. Te same słowa ma VENUE_KINDS i EVENT_KINDS w business.ts. */
 create function private.kind_words(k text) returns text
 language sql immutable parallel safe set search_path = '' as $$
@@ -673,7 +679,7 @@ declare
   near jsonb := private.a_place(p, 'near');
   way text := coalesce(private.a_enum(p, 'sort', array['smart', 'near', 'rating', 'new'], false), 'smart');
   kinds text[] := nullif(private.a_enums(p, 'kinds', array['cafe', 'sweets', 'restaurant', 'bar', 'club', 'culture', 'shop', 'beauty', 'stay', 'other']), '{}');
-  moods text[] := nullif(private.a_enums(p, 'moods', array['calm', 'foodie', 'culture', 'party', 'romantic', 'outdoors']), '{}');
+  tastes text[] := nullif(private.a_enums(p, 'moods', array['calm', 'foodie', 'culture', 'party', 'romantic', 'outdoors']), '{}');
   within numeric := private.a_filter(p, 'withinM');
   dear numeric := private.a_filter(p, 'maxPriceLevel');
   q text := left(coalesce(p ->> 'q', ''), 100);
@@ -695,7 +701,7 @@ begin
            private.dist(private.lat(near), private.lng(near), x.lat, x.lng) as far
       from public.venues x
      where x.status = 'verified' and not x.hidden and x.removed_at is null
-       and (kinds is null or x.kind = any (kinds)) and (moods is null or x.moods && moods)
+       and (kinds is null or x.kind = any (kinds)) and (tastes is null or x.moods && tastes)
        and (dear is null or x.price_level <= dear) and private.has_words(x.search, q)
   ), found as materialized (
     select c.*, c.id in (select private.open_now()) as is_open,
@@ -1000,7 +1006,7 @@ begin
     if f.expires_at <= now() or f.uses >= private.cfg_int('friends', 'inviteUses') then
       perform private.fail('expired', jsonb_build_object('at', private.iso(f.expires_at)));
     end if;
-    return jsonb_build_object('kind', kind, 'name', private.first_name(f.user_id), 'avatar', private.person(f.user_id) -> 'avatar');
+    return jsonb_build_object('kind', kind, 'name', private.stranger_name(f.user_id), 'avatar', private.person(f.user_id) -> 'avatar');
   elsif kind = 'room' then
     perform private.need_flag('rooms');
     select * into r from public.rooms x where x.code = k;
@@ -1009,7 +1015,7 @@ begin
     if r.reveal_at <= now() or r.revealed_at is not null then
       perform private.fail('expired', jsonb_build_object('at', private.iso(r.reveal_at)));
     end if;
-    return jsonb_build_object('kind', kind, 'host', private.first_name(host), 'room', r.name, 'startsAt', private.iso(r.starts_at),
+    return jsonb_build_object('kind', kind, 'host', private.stranger_name(host), 'room', r.name, 'startsAt', private.iso(r.starts_at),
       'members', (select count(*) from public.room_members m where m.room_id = r.id));
   elsif kind = 'team' then
     select i.* into t from public.team_invites i join public.venues v on v.id = i.venue_id and v.removed_at is null where i.code = k and i.cancelled_at is null;
