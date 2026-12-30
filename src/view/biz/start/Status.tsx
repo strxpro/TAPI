@@ -57,10 +57,10 @@ export function VenueStatus({ venue, many }: { venue: BizVenueRef; many: boolean
           </Block>
         ) : null}
         {owner && full && state === 'rejected' ? <Block tone="active" grow={0.6} onPress={() => go('address')}><Word align="middle" valign="middle">{t('fix')}</Word></Block> : null}
-        {owner && full && state === 'suspended' && !full.inReview ? <Block tone="active" grow={0.6} onPress={() => go('send')}><Word align="middle" valign="middle">{t('appeal')}</Word></Block> : null}
+        {owner && full && state === 'suspended' && !full.inReview ? <Block tone="active" grow={0.6} onPress={() => go('contact')}><Word align="middle" valign="middle">{t('appeal')}</Word></Block> : null}
         {state === 'refused' ? (
           <Block tone="active" grow={0.6} onPress={() => {
-            keepDraft({ ...emptyDraft(me), step: 'claim', name: venue.name, venueId: venue.id });
+            keepDraft({ ...emptyDraft(me), step: 'contact', claim: true, name: venue.name, venueId: venue.id });
             router.push('biz.start');
           }}><Word align="middle" valign="middle">{t('again')}</Word></Block>
         ) : null}

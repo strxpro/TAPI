@@ -3,9 +3,10 @@ import type { BizHint, BizToday, Id } from '../../api/contract';
 import { data, describeError, useMutation, useQuery } from '../../api';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { counted, glossary } from '../../i18n/glossary';
-import { Block, Count, Empty, feel, Line, Pair, say, Screen, Stack, Text, TextButton, Toggle, Wait, Word, type BlockHandle, type Press } from '../../kit';
+import { Block, Count, Empty, feel, Line, Pair, say, Screen, Stack, Text, TextButton, Wait, Word, type BlockHandle, type Press } from '../../kit';
 import { router, sheets } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
+import { BigToggle } from './BigToggle';
 import { AskCard } from '../rezerwacje/AskCard';
 import { GoodNews, useGoodNews, VenueStatus } from '../start/Status';
 import { copy } from './copy';
@@ -78,7 +79,10 @@ function Blocks({ venueId, name, now }: { venueId: Id; name: string; now: BizTod
   const last = now.feed[0];
   const lastWord = last && t(({ first_tap: 'newGuest', tap: 'tap', coupon: 'coupon', booking: 'booking', review: 'review' } as const)[last.kind], { time: f.time(last.at) });
   const next = bookings.next;
-  const asks = next?.status === 'pending';
+  // `next` is whoever comes next; the one that waits for an answer may come later in the evening.
+  const list = useQuery('biz.bookings.list', { venueId, date: now.date }, { enabled: bookings.pending > 0, keepPrevious: true });
+  const pending = bookings.pending > 0 ? (list.data?.bookings.filter(({ status }) => status === 'pending') ?? []) : [];
+  const asks = pending[0] ?? (next?.status === 'pending' ? next : undefined);
   const stays = now.closedToday && bookings.confirmed > 0;
   const main = stays ? 'stay' : asks ? 'ask' : hint ? 'hint' : null;
 
@@ -99,14 +103,14 @@ function Blocks({ venueId, name, now }: { venueId: Id; name: string; now: BizTod
           {taps.today ? <Count value={taps.today} align="middle" valign="middle" style={{ margin: '4px 0' }} /> : <Word align="middle" valign="middle">{t('waiting')}</Word>}
           <Pair kind="small"><span>{lastWord}</span><span>{taps.weekAgo ? t('weekAgo', { count: taps.weekAgo }) : ''}</span></Pair>
         </Block>
-        {main === 'ask' && next ? <AskCard key="ask" venueId={venueId} booking={next} grow={1.08} /> : null}
+        {main === 'ask' && asks ? <AskCard key="ask" venueId={venueId} booking={asks} behind={bookings.pending - 1} grow={1.12} /> : null}
         {main === 'stay' ? (
           <Block key="stay" tone="card" grow={0.8} onPress={() => router.select('biz.bookings')}><Word valign="middle">{t('stay', { count: bookings.confirmed })}</Word></Block>
         ) : null}
         {main === 'hint' && hint ? <Hint key="hint" hint={hint} /> : null}
-        <Line grow={0.34}>
-          <Block pad="6px 12px" onPress={() => router.select('biz.bookings')}><Text kind="small" align="middle" className="k-mid">{next?.status === 'confirmed' ? `${next.time} ${next.name.split(' ')[0]}` : t('bookings', { count: bookings.confirmed })}</Text></Block>
-          <Block pad="6px 12px" onPress={(press) => router.push('biz.results', {}, press)}><Text kind="small" align="middle" className="k-mid">{counted(locale, coupons.used, 'coupon')}</Text></Block>
+        <Line grow={0.42}>
+          <Block pad="10px 14px" onPress={() => router.select('biz.bookings')}><Word align="middle" valign="middle" lines={1} maxSize={30}>{next?.status === 'confirmed' ? `${next.time} ${next.name.split(' ')[0]}` : t('bookings', { count: bookings.confirmed })}</Word></Block>
+          <Block pad="10px 14px" onPress={(press) => router.push('biz.results', {}, press)}><Word align="middle" valign="middle" maxSize={30}>{counted(locale, coupons.used, 'coupon')}</Word></Block>
         </Line>
         <OpenSwitch venueId={venueId} now={now} />
       </Stack>
@@ -124,15 +128,13 @@ function OpenSwitch({ venueId, now }: { venueId: Id; now: BizToday }) {
   const { open } = now;
   const word = open.why === 'no_hours' ? t('noHours') : open.open || (now.closedToday === false && open.why === 'closed_today') ? t('open') : open.opensAt && f.daysAway(open.opensAt, { now: data.serverNow() }) === 0 ? t('from', { time: f.time(open.opensAt) }) : t('shut');
   return (
-    <Toggle
-      grow={0.4}
+    <BigToggle
+      grow={0.52}
       label={t('venueSwitch')}
       value={!now.closedToday}
       onChange={(isOpen) => void set.run({ venueId, closed: !isOpen })}
       on={[word, t('close')]}
       off={[t('reopen'), t('closed')]}
-      onTone="open"
-      offTone="active"
     />
   );
 }

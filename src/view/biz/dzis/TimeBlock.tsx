@@ -17,17 +17,18 @@ interface Props {
   earlier: string;
   later: string;
   tone?: Tone;
+  /** px. Without it the block shares the room of its stack or line. */
   height?: number;
   title?: string;
 }
 
-export function TimeBlock({ value, onChange, step, label, earlier, later, tone = 'card', height = 190, title }: Props) {
+export function TimeBlock({ value, onChange, step, label, earlier, later, tone = 'card', height, title }: Props) {
   const move = (by: number) => {
     feel('przeskok');
     onChange(toTime(toMinutes(value) + by * step));
   };
   return (
-    <Block tone={tone} height={height} pad={10}>
+    <Block tone={tone} pad={10} {...(height !== undefined && { height })}>
       {title ? <Text kind="small" style={{ padding: '4px 10px 0' }}>{title}</Text> : null}
       <Word align="middle" valign="middle" lines={1} label={`${label}: ${value}`} style={{ margin: '2px 8px 6px' }}>{value}</Word>
       <Line height={58}>

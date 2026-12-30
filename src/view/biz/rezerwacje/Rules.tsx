@@ -3,9 +3,10 @@ import type { BookingSettings, Id, WeekHours } from '../../api/contract';
 import { describeError, useMutation, useProblem, useQuery } from '../../api';
 import { BOOKING } from '../../config/business';
 import { useFormat, useT } from '../../i18n/core';
-import { Block, Button, Choice, feel, Line, Pair, say, Screen, Stepper, Text, Toggle, Wait, Word } from '../../kit';
+import { Block, Button, Choice, feel, Line, Pair, say, Screen, Stepper, Text, Wait, Word } from '../../kit';
 import { router, useBlock, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
+import { BigToggle } from '../dzis/BigToggle';
 import { Trouble, useHere } from '../dzis/venue';
 import { WeekBlocks } from '../start/Week';
 import { copy } from './copy';
@@ -57,13 +58,13 @@ function Form({ venueId, entryKey, saved, week, owner, base }: { venueId: Id; en
   useBlock(entryKey, dirty && !told, stable);
 
   const seats = (
-    <Block tone="number" height={228} pad="14px 18px">
-      <Pair><span>{t('seatsWord', { count: draft.seats })}</span><span /></Pair>
-      <Line height={174}>
+    <Block tone="number" height={236} pad="14px 14px 10px">
+      <Line height={176}>
         {owner ? <Step sign="−" label={t('seatsWord', { count: 2 })} disabled={draft.seats <= bounds.seats[0]} onPress={() => change({ seats: Math.max(bounds.seats[0], draft.seats - 1) })} /> : null}
         <Word grow={3} align="middle" valign="middle">{draft.seats}</Word>
         {owner ? <Step sign="+" label={t('seatsWord', { count: 2 })} disabled={draft.seats >= bounds.seats[1]} onPress={() => change({ seats: Math.min(bounds.seats[1], draft.seats + 1) })} /> : null}
       </Line>
+      <Text align="middle" style={{ marginTop: 6 }}>{t('seatsWord', { count: draft.seats })}</Text>
     </Block>
   );
 
@@ -82,7 +83,7 @@ function Form({ venueId, entryKey, saved, week, owner, base }: { venueId: Id; en
   return (
     <>
       {base ? <Block tone="card" height={132} onPress={(press) => router.push('biz.plan', {}, press)}><Word>{t('noPlan')}</Word><Text kind="small">{t('noPlanText')}</Text></Block> : null}
-      <Toggle height={92} label={t('taking')} value={draft.enabled} onChange={(enabled) => change({ enabled })} on={[t('onNow'), t('onElse')]} off={[t('offElse'), t('offNow')]} onTone="open" offTone="active" disabled={base} />
+      {base ? null : <BigToggle height={96} label={t('taking')} value={draft.enabled} onChange={(enabled) => change({ enabled })} on={[t('onNow'), t('onElse')]} off={[t('offElse'), t('offNow')]} />}
       {seats}
       <Rule name={t('auto')} error={problem?.fields.autoConfirmUpTo}>
         <Stepper label={t('auto')} value={draft.autoConfirmUpTo} min={0} max={draft.maxParty} onChange={(autoConfirmUpTo) => change({ autoConfirmUpTo })} text={draft.autoConfirmUpTo ? t('people', { count: draft.autoConfirmUpTo }) : t('autoNone')} />

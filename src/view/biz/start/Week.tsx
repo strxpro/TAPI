@@ -2,7 +2,8 @@
 import { useState } from 'react';
 import type { HoursRange, WeekHours, Weekday } from '../../api/contract';
 import { useFormat, useT } from '../../i18n/core';
-import { Block, feel, Line, Text, Toggle, Word } from '../../kit';
+import { Block, feel, Line, Stack, Text, Word } from '../../kit';
+import { BigToggle } from '../dzis/BigToggle';
 import { TimeBlock } from '../dzis/TimeBlock';
 import { copy } from './copy';
 
@@ -10,7 +11,8 @@ export const WEEKDAYS: readonly Weekday[] = [1, 2, 3, 4, 5, 6, 7];
 const USUAL: HoursRange = { open: '10:00', close: '20:00' };
 const same = (a: readonly HoursRange[], b: readonly HoursRange[]) => JSON.stringify(a) === JSON.stringify(b);
 
-export function WeekBlocks({ week, onChange }: { week: WeekHours; onChange(week: WeekHours): void }) {
+/** `fill`: takes the whole screen, otherwise it has its own height and lies in a scrolled one. */
+export function WeekBlocks({ week, onChange, fill = false }: { week: WeekHours; onChange(week: WeekHours): void; fill?: boolean }) {
   const t = useT(copy);
   const f = useFormat();
   // The days that share the hours of Monday are set together, until somebody touches one of them.
@@ -23,17 +25,18 @@ export function WeekBlocks({ week, onChange }: { week: WeekHours; onChange(week:
   const ranges = week[lead];
   const range = ranges[0];
   const put = (next: HoursRange[]) => onChange({ ...week, ...Object.fromEntries(marked.map((day) => [day, next])) });
+  const Pack = fill ? Stack : Line;
   const edit = (patch: Partial<HoursRange>) => put([{ ...(range ?? USUAL), ...patch }, ...ranges.slice(1)]);
   return (
     <>
       {range ? (
-        <Line height={196}>
-          <TimeBlock title={t('opens')} label={t('opens')} earlier={t('earlier')} later={t('later')} step={30} value={range.open} onChange={(open) => edit({ open })} height={196} />
-          <TimeBlock title={t('closes')} label={t('closes')} earlier={t('earlier')} later={t('later')} step={30} value={range.close} onChange={(close) => edit({ close })} height={196} />
-        </Line>
-      ) : null}
-      <Toggle height={76} label={t('openOn')} value={ranges.length > 0} onChange={(open) => put(open ? [USUAL] : [])} on={[t('openOn'), t('closedOn')]} off={[t('openOn'), t('closedOn')]} onTone="open" offTone="active" />
-      <Line height={104} role="group" aria-label={t('days')} gap={4}>
+        <Pack {...(fill ? { grow: 3.4 } : { height: 196 })}>
+          <TimeBlock title={t('opens')} label={t('opens')} earlier={t('earlier')} later={t('later')} step={30} value={range.open} onChange={(open) => edit({ open })} />
+          <TimeBlock title={t('closes')} label={t('closes')} earlier={t('earlier')} later={t('later')} step={30} value={range.close} onChange={(close) => edit({ close })} />
+        </Pack>
+      ) : fill ? <Block tone="active" grow={3.4}><Word align="middle" valign="middle">{t('closedOn')}</Word></Block> : null}
+      <BigToggle {...(fill ? { grow: 0.62 } : { height: 76 })} label={t('openOn')} value={ranges.length > 0} onChange={(open) => put(open ? [USUAL] : [])} on={[t('openOn'), t('closedOn')]} off={[t('openOn'), t('closedOn')]} />
+      <Line {...(fill ? { grow: 0.9 } : { height: 104 })} role="group" aria-label={t('days')} gap={4}>
         {WEEKDAYS.map((day) => {
           const on = marked.includes(day);
           const hours = week[day][0];

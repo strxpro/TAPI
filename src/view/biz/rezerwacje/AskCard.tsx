@@ -43,7 +43,7 @@ export function AskCard({ venueId, booking, behind = 0, grow, height }: Props) {
       >
         <Word valign="middle" lines={1}>{time}</Word>
         <div className="rz-ask-who">
-          <Text align="end">{name}</Text>
+          <Text align="end" lines={2}>{height === undefined ? name.split(' ')[0] : name}</Text>
           <Text align="end">{t('people', { count: party })}</Text>
           {note && height !== undefined ? <Text kind="note" align="end" lines={2}>{note}</Text> : null}
         </div>

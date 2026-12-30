@@ -3,7 +3,7 @@ import type { BizBooking, DateKey, Id } from '../../api/contract';
 import { data, useQuery, venueToday } from '../../api';
 import { BOOKING, DAY_STARTS } from '../../config/business';
 import { useFormat, useT } from '../../i18n/core';
-import { Block, Count, Days, Empty, Line, Pair, Screen, Text, TextButton, Wait, Word, type Tone } from '../../kit';
+import { Block, Count, Days, Empty, Line, Pair, Screen, Stack, Text, TextButton, Wait, Word, type Tone } from '../../kit';
 import { router, sheets, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { Trouble, useHere, useLostAccess } from '../dzis/venue';
@@ -109,12 +109,12 @@ function Book({ venueId, base, owner, params, entryKey }: { venueId: Id; base: b
   );
 }
 
-/** Wide enough for a name, at most this many guests in one line. */
+/** Two to a line, a big party alone. */
 function lines(bookings: readonly BizBooking[]): BizBooking[][] {
   const out: BizBooking[][] = [];
   for (const booking of bookings) {
     const last = out.at(-1);
-    if (last && last.length < 3 && last.reduce((sum, { party }) => sum + party, booking.party) <= 9) last.push(booking);
+    if (last?.length === 1 && (last[0]?.party ?? 0) + booking.party <= 7) last.push(booking);
     else out.push([booking]);
   }
   return out;
@@ -143,19 +143,19 @@ function Hours({ bookings, asking, seats }: { bookings: readonly BizBooking[]; a
     <>
       {[...groups].map(([hour, list]) => {
         const taken = takenAt(hour);
-        const text = <><Text>{hour}</Text><Text kind="small">{t('seats', { taken, seats })}</Text></>;
+        const rows = lines(list);
+        const heights = rows.map((row) => 78 + Math.min(12, Math.max(...row.map(({ party }) => party))) * 9);
+        const face = <><Word align="middle" valign="middle" lines={1}>{String(Number(hour.slice(0, 2)))}</Word><Text kind="note" align="middle">{t('seats', { taken, seats })}</Text></>;
         return (
-          <div key={hour} style={{ display: 'contents' }}>
+          <Line key={hour} height={heights.reduce((sum, height) => sum + height, 0) + (rows.length - 1) * 6}>
             <div className="rz-hour" role="img" aria-label={t('seatsLabel', { time: hour, taken, seats })} style={{ '--share': `${Math.min(100, seats ? (taken / seats) * 100 : 100)}%` } as CSSProperties}>
-              <div data-tone="block" aria-hidden="true">{text}</div>
-              <div data-tone={taken > seats ? 'open' : 'number'} aria-hidden="true">{text}</div>
+              <div data-tone="block" aria-hidden="true">{face}</div>
+              <div data-tone={taken > seats ? 'open' : 'number'} aria-hidden="true">{face}</div>
             </div>
-            {lines(list).map((line) => (
-              <Line key={line[0]?.id} height={Math.max(...line.map(({ party }) => 96 + Math.min(party, 10) * 9))}>
-                {line.map((booking) => <Guest key={booking.id} booking={booking} />)}
-              </Line>
-            ))}
-          </div>
+            <Stack grow={3.3}>
+              {rows.map((row, i) => <Line key={row[0]?.id} grow={heights[i] ?? 1}>{row.map((booking) => <Guest key={booking.id} booking={booking} />)}</Line>)}
+            </Stack>
+          </Line>
         );
       })}
     </>
@@ -168,7 +168,9 @@ function Guest({ booking }: { booking: BizBooking }) {
   const t = useT(copy);
   const { name, party, time, status } = booking;
   const over = !SITS.has(status);
-  const short = name.split(' ')[0] ?? name;
+  // "Pan Teofil" is not "Pan".
+  const [first = name] = name.split(' ');
+  const short = first.length < 5 ? name : first;
   return (
     <Block
       tone={TONES[status] ?? 'block'}

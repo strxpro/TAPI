@@ -14,11 +14,12 @@ import type { ScreenProps } from '../../shell/routes';
 import { Alert, Trouble } from '../dzis/venue';
 import { copy } from './copy';
 import { emptyDraft, keepDraft, loadDraft, type Draft, type StepName } from './draft';
+import { BigType } from './BigType';
 import { WEEKDAYS, WeekBlocks } from './Week';
 import './start.css';
 
-const BACK: Record<StepName, StepName | null> = { find: null, code: 'find', kind: 'find', address: 'kind', pin: 'address', already: 'pin', hours: 'pin', send: 'hours', claim: 'find' };
-const WAY: Partial<Record<StepName, number>> = { kind: 1, address: 2, pin: 3, already: 3, hours: 4, send: 5 };
+const BACK: Record<StepName, StepName | null> = { find: null, code: 'find', kind: 'find', address: 'kind', pin: 'address', already: 'pin', hours: 'pin', contact: 'hours', terms: 'contact' };
+const WAY: Partial<Record<StepName, number>> = { kind: 1, address: 2, pin: 3, already: 3, hours: 4, contact: 5, terms: 6 };
 const KINDS = Object.keys(VENUE_KINDS) as VenueKind[];
 
 export default function Start({ entryKey }: ScreenProps<'biz.start'>) {
@@ -51,9 +52,9 @@ function Flow({ me, entryKey }: { me: Id; entryKey: string }) {
   step.current = draft;
   /** One step back inside the questions; from the first one the screen itself goes back. */
   const back = useCallback((): boolean => {
-    const { step: at, venueId } = step.current;
+    const { step: at, venueId, claim } = step.current;
     // What the server already has is not asked again from the start.
-    const to = venueId && at === 'hours' ? null : venueId && at === 'address' ? null : BACK[at];
+    const to = venueId && at === 'hours' ? null : venueId && at === 'address' ? null : claim && at === 'contact' ? 'find' : BACK[at];
     if (leaving.current || !to) return true;
     put({ step: to });
     return false;
@@ -76,10 +77,10 @@ function Flow({ me, entryKey }: { me: Id; entryKey: string }) {
     router.select('biz.today');
   };
   const props: StepProps = { draft, put, back: () => { if (back()) leave(); }, leave, done };
-  const way = WAY[draft.step];
-  const frame = (body: ReactNode, left: string, scroll = false) => (
-    <Screen left={left} onClose={leave} scroll={scroll}>
-      {way ? <div className="st-bar" data-tone="block" aria-hidden="true"><i style={{ transform: `scaleX(${way / 5})` }} /></div> : null}
+  const way = draft.claim ? undefined : WAY[draft.step];
+  const frame = (body: ReactNode, left: string) => (
+    <Screen left={left} onClose={leave}>
+      {way ? <div className="st-bar" data-tone="block" aria-hidden="true"><i style={{ transform: `scaleX(${way / 6})` }} /></div> : null}
       {body}
     </Screen>
   );
@@ -91,9 +92,9 @@ function Flow({ me, entryKey }: { me: Id; entryKey: string }) {
     case 'address': return frame(<Address {...props} />, t('askAddress'));
     case 'pin': return <Pin {...props} />;
     case 'already': return frame(<Already {...props} />, t('already'));
-    case 'hours': return frame(<Hours {...props} />, t('askHours'), true);
-    case 'send': return frame(<Send {...props} />, draft.name, true);
-    case 'claim': return frame(<Send {...props} claim />, draft.name, true);
+    case 'hours': return frame(<Hours {...props} />, t('askHours'));
+    case 'contact': return frame(<Contact {...props} />, t(draft.claim ? 'askClaim' : 'askContact'));
+    case 'terms': return frame(<Terms {...props} />, draft.name);
   }
 }
 
@@ -119,13 +120,7 @@ function Find({ draft, put }: StepProps) {
   const typed = name.trim().length >= 2;
   return (
     <Stack>
-      <Block tone="number" grow={list.length ? 1 : 1.7}>
-        <label className="st-name" data-empty={name ? undefined : ''}>
-          <Word valign="middle" className="st-word">{name || t('namePlace')}</Word>
-          <input ref={input} data-autofocus autoFocus value={name} maxLength={TEXT.venueName} aria-label={t('namePlace')} autoCapitalize="words" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="done" onChange={(event) => put({ name: event.target.value })} onKeyDown={(event) => event.key === 'Enter' && input.current?.blur()} />
-          {name ? null : <i className="st-caret" aria-hidden="true" />}
-        </label>
-      </Block>
+      <BigType ref={input} label={t('namePlace')} value={name} onChange={(next) => put({ name: next, claim: false })} grow={list.length ? 1 : 1.7} maxLength={TEXT.venueName} autoCapitalize="words" autoComplete="off" enterKeyHint="done" />
       {found.status === 'error' && typed ? <Alert>{describeError(found.error).title}</Alert> : null}
       {list.map((venue) => (
         <Block
@@ -133,13 +128,13 @@ function Find({ draft, put }: StepProps) {
           tone={toneFor(venue.id)}
           grow={0.72}
           pad="12px 20px 14px"
-          onPress={() => (venue.claimable ? put({ step: 'claim', venueId: venue.id, name: venue.name }) : say(t('ownerHas')))}
+          onPress={() => (venue.claimable ? put({ step: 'contact', claim: true, venueId: venue.id, name: venue.name }) : say(t('ownerHas')))}
         >
           <Word valign="middle">{venue.name}</Word>
           <Text kind="small" lines={1}>{venue.claimable ? venue.address : `${t('taken')}, ${venue.address}`}</Text>
         </Block>
       ))}
-      {typed ? <Block tone="active" grow={0.62} onPress={() => { input.current?.blur(); put({ step: 'kind', name: name.trim(), venueId: null }); }}><Word valign="middle" align="middle">{list.length ? t('addThis', { name: name.trim() }) : t('add')}</Word></Block>
+      {typed ? <Block tone="active" grow={0.62} onPress={() => { input.current?.blur(); put({ step: 'kind', name: name.trim(), venueId: null, claim: false }); }}><Word valign="middle" align="middle">{list.length ? t('addThis', { name: name.trim() }) : t('add')}</Word></Block>
         : <Block grow={0.42} onPress={() => put({ step: 'code' })}><Word valign="middle" align="middle">{t('haveCode')}</Word></Block>}
     </Stack>
   );
@@ -228,10 +223,9 @@ function Address({ draft, put }: StepProps) {
   return (
     <Stack>
       {venueId ? <Field label={t('namePlace')} tone="card" value={draft.name} maxLength={TEXT.venueName} onChange={(name) => put({ name })} /> : null}
-      <Field look="word" tone="card" label={t('street')} value={address} onChange={(value) => { setWarned(false); put({ address: value }); }} maxLength={TEXT.address} autoComplete="street-address" enterKeyHint="next" autoFocus data-autofocus="" onKeyDown={(event) => event.key === 'Enter' && ready && void next()} />
+      <BigType label={t('street')} value={address} onChange={(value) => { setWarned(false); put({ address: value }); }} onEnter={() => ready && void next()} grow={2} maxLength={TEXT.address} autoComplete="street-address" enterKeyHint="next" />
       {warned ? <Alert>{t('noNumber')}</Alert> : null}
-      <Button busy={save.busy} disabled={!ready} onPress={() => void next()}>{t('next')}</Button>
-      <div style={{ flex: '1 1 0' }} />
+      <Block tone="active" grow={0.7} disabled={!ready || save.busy} onPress={() => void next()}><Word align="middle" valign="middle">{t('next')}</Word></Block>
     </Stack>
   );
 }
@@ -322,7 +316,7 @@ function Already({ draft, put }: StepProps) {
           {venue.claimable ? null : <Text kind="small" read>{t('ownerHas')}</Text>}
         </Block>
       ) : null}
-      {venue?.claimable ? <Block tone="active" onPress={() => put({ step: 'claim', venueId: venue.id, name: venue.name })}><Word align="middle" valign="middle">{t('itIsThis')}</Word></Block> : null}
+      {venue?.claimable ? <Block tone="active" onPress={() => put({ step: 'contact', claim: true, venueId: venue.id, name: venue.name })}><Word align="middle" valign="middle">{t('itIsThis')}</Word></Block> : null}
       <Block grow={0.6} disabled={create.busy} onPress={() => void other()}><Word align="middle" valign="middle">{t('another')}</Word></Block>
     </Stack>
   );
@@ -332,71 +326,88 @@ function Hours({ draft, put }: StepProps) {
   const t = useT(copy);
   const save = useMutation('biz.hours.save', { onError: (error) => say(describeError(error).title, { urgent: true }) });
   const any = WEEKDAYS.some((day) => draft.week[day].length);
+  const next = async () => {
+    if (!draft.venueId) return put({ step: 'pin' });
+    const saved = await save.run({ venueId: draft.venueId, week: draft.week, exceptions: [] });
+    if (saved.ok) put({ step: 'contact' });
+  };
   return (
-    <>
-      <WeekBlocks week={draft.week} onChange={(week) => put({ week })} />
-      <Button
-        busy={save.busy}
-        disabled={!any}
-        onPress={() => draft.venueId && void save.run({ venueId: draft.venueId, week: draft.week, exceptions: [] }).then((saved) => saved.ok && put({ step: 'send' }))}
-      >
-        {t(any ? 'next' : 'noHours')}
-      </Button>
-    </>
+    <Stack>
+      <WeekBlocks fill week={draft.week} onChange={(week) => put({ week })} />
+      <Block tone="active" grow={0.9} disabled={!any || save.busy} onPress={() => void next()}><Word align="middle" valign="middle">{t(any ? 'next' : 'noHours')}</Word></Block>
+    </Stack>
   );
 }
 
-/** Who asks, and the two sentences. Nothing is ticked for anybody. */
-function Send({ draft, put, done, claim = false }: StepProps & { claim?: boolean }) {
+const digits = (phone: string): number => phone.replace(/\D/g, '').length;
+/** "600700800" → "600 700 800"; anything else stays as it was typed. */
+const grouped = (phone: string): string => (/^\d{4,9}$/.test(phone) ? phone.replace(/(\d{3})(?=\d)/g, '$1 ') : phone);
+
+/** How the person who checks reaches this one. */
+function Contact({ draft, put }: StepProps) {
   const t = useT(copy);
-  const session = useSession();
-  const [ticks, setTicks] = useState<readonly ConsentId[]>([]);
-  const [proof, setProof] = useState<string | null>(null);
+  const [more, setMore] = useState(draft.claim || draft.message !== '');
   const [adding, setAdding] = useState(false);
-  const submit = useMutation('biz.venues.submit');
-  const ask = useMutation('biz.venues.claim');
-  const error = claim ? ask.error : submit.error;
-  const busy = submit.busy || ask.busy;
-  const problem = useProblem(error, data.serverNow());
-  const phone = draft.phone.trim();
-  const lacks = phone.replace(/\D/g, '').length < 9 ? 'needPhone' : ticks.length < 2 ? 'needTerms' : null;
-  const tick = (id: ConsentId) => {
-    feel('zatrzask');
-    setTicks((now) => (now.includes(id) ? now.filter((one) => one !== id) : [...now, id]));
-  };
+  const { phone, message, claim, proof } = draft;
   const addProof = async () => {
     const photo = await getPhoto({ from: 'library' }).catch(() => null);
     if (photo?.status !== 'photo') return;
     setAdding(true);
     try {
-      setProof((await data.engine.media.upload(photo.file, 'document')).ref);
+      put({ proof: (await data.engine.media.upload(photo.file, 'document')).ref });
+      feel('zatrzask');
     } catch (cause) {
       say(describeError(cause).title);
     } finally {
       setAdding(false);
     }
   };
+  const ready = digits(phone) >= 9;
+  return (
+    <Stack>
+      <BigType label={t('phone')} type="tel" inputMode="tel" autoComplete="tel" value={phone} shown={grouped(phone)} onChange={(value) => put({ phone: value.replace(/[^\d+ ]/g, '') })} grow={1.5} maxLength={20} />
+      {more ? <Area label={t(claim ? 'message' : 'messageNew')} tone="card" rows={3} value={message} onChange={(value) => put({ message: value })} max={TEXT.report} />
+        : <Block tone="card" grow={0.5} onPress={() => setMore(true)}><Word align="middle" valign="middle">{t('messageNew')}</Word></Block>}
+      <Block grow={0.5} disabled={adding} onPress={() => (proof ? put({ proof: null }) : void addProof())}><Word align="middle" valign="middle">{proof ? `${t('documentIn')}. ${t('remove')}` : t('document')}</Word></Block>
+      <Block tone="active" grow={0.8} disabled={!ready} onPress={() => put({ step: 'terms' })}><Word align="middle" valign="middle">{t(ready ? 'next' : 'needPhone')}</Word></Block>
+    </Stack>
+  );
+}
+
+/** The two sentences. Nothing is ticked for anybody. */
+function Terms({ draft, put, done }: StepProps) {
+  const t = useT(copy);
+  const session = useSession();
+  const [ticks, setTicks] = useState<readonly ConsentId[]>([]);
+  const submit = useMutation('biz.venues.submit');
+  const ask = useMutation('biz.venues.claim');
+  const error = draft.claim ? ask.error : submit.error;
+  const busy = submit.busy || ask.busy;
+  const problem = useProblem(error, data.serverNow());
+  const ready = ticks.length === 2;
+  const tick = (id: ConsentId) => {
+    feel('zatrzask');
+    setTicks((now) => (now.includes(id) ? now.filter((one) => one !== id) : [...now, id]));
+  };
   const send = async () => {
-    if (!draft.venueId || !session || lacks) return;
-    const form = { venueId: draft.venueId, termsVersion: session.terms.biz, phone, message: draft.message.trim(), ...(proof && { document: proof }) };
-    const sent = claim ? await ask.run(form) : await submit.run(form);
-    if (!sent.ok) return;
-    feel('zgoda');
-    done(draft.venueId);
+    if (!draft.venueId || !session || !ready) return;
+    const form = { venueId: draft.venueId, termsVersion: session.terms.biz, phone: draft.phone.trim(), message: draft.message.trim(), ...(draft.proof && { document: draft.proof }) };
+    const sent = draft.claim ? await ask.run(form) : await submit.run(form);
+    if (sent.ok) {
+      feel('zgoda');
+      done(draft.venueId);
+    } else if (sent.error && isApiError(sent.error, 'invalid') && sent.error.details.fields.phone) {
+      say(describeError(sent.error).fields.phone ?? describeError(sent.error).title);
+      put({ step: 'contact' });
+    }
   };
   return (
-    <>
-      <Block tone="number" height={150} pad="14px 20px"><Word valign="middle" heading={1}>{t(claim ? 'askClaim' : 'askSend')}</Word></Block>
-      <Field label={t('phone')} tone="card" type="tel" inputMode="tel" autoComplete="tel" value={draft.phone} onChange={(value) => put({ phone: value })} error={problem?.fields.phone} />
-      <Area label={t(claim ? 'message' : 'messageNew')} tone="card" rows={claim ? 3 : 1} value={draft.message} onChange={(message) => put({ message })} max={TEXT.report} error={problem?.fields.message} />
-      <Block height={64} radius={30} pad="8px 20px" disabled={adding} onPress={() => (proof ? setProof(null) : void addProof())}>
-        <Line height={48} style={{ alignItems: 'center', justifyContent: 'space-between' }}><Text>{t(proof ? 'documentIn' : 'document')}</Text>{proof ? <Text kind="small">{t('remove')}</Text> : null}</Line>
-      </Block>
+    <Stack>
       <Tick id="biz_terms" on={ticks.includes('biz_terms')} onTick={tick} />
       <Tick id="biz_authority" on={ticks.includes('biz_authority')} onTick={tick} />
-      {error && !problem?.fields.phone ? <Alert>{`${problem?.title ?? ''}. ${problem?.body ?? ''}`}</Alert> : null}
-      <Button busy={busy} disabled={lacks !== null} onPress={() => void send()}>{t(lacks ?? 'askSend')}</Button>
-    </>
+      {error ? <Alert>{`${problem?.title ?? ''}. ${problem?.body ?? ''}`}</Alert> : null}
+      <Block tone={ready ? 'action' : 'active'} grow={0.95} disabled={!ready || busy} onPress={() => void send()}><Word align="middle" valign="middle">{t(ready ? 'askSend' : 'needTerms')}</Word></Block>
+    </Stack>
   );
 }
 
@@ -406,11 +417,12 @@ function Tick({ id, on, onTick }: { id: ConsentId; on: boolean; onTick(id: Conse
   const consent = CONSENTS[id];
   const label = f.pick(consent.label).replace('{doc}', consent.doc ? f.pick(DOC_NAMES[consent.doc]) : '');
   return (
-    <Line height={92}>
-      <Block role="checkbox" checked={on} tone={on ? 'active' : 'block'} grow={3} radius={30} pad="10px 18px" label={label} onPress={() => onTick(id)}>
-        <div className="st-consent k-mid"><span className="st-tick" aria-hidden="true">{on ? '✓' : ''}</span><Text>{label}</Text></div>
+    <Line grow={1.3}>
+      <Block role="checkbox" checked={on} tone={on ? 'yes' : 'card'} grow={3} label={label} onPress={() => onTick(id)}>
+        <span className="st-tick" aria-hidden="true">{on ? <b>✓</b> : null}</span>
+        <Word valign="bottom" style={{ marginTop: 14 }}>{label}</Word>
       </Block>
-      {consent.doc ? <Block radius={30} pad="14px 10px" onPress={(press) => router.push('guest.legal', { doc: 'biz' }, press)}><Text align="middle" className="k-mid">{t('read')}</Text></Block> : null}
+      {consent.doc ? <Block pad="14px 12px" onPress={(press) => router.push('guest.legal', { doc: 'biz' }, press)}><Word align="middle" valign="middle">{t('read')}</Word></Block> : null}
     </Line>
   );
 }
