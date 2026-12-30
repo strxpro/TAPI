@@ -449,7 +449,8 @@ export async function startShim({ database, port = 0, tokenSeconds = 3600, resen
   }
 
   async function storage(request, path, body) {
-    const upload = /^object\/(?!sign\/|public\/|authenticated\/)([\w-]+)\/(.+)$/.exec(path);
+    // Only `sign` is an address of its own for POST; "public" is then the name of the bucket.
+    const upload = /^object\/(?!sign\/)([\w-]+)\/(.+)$/.exec(path);
     if (request.method === 'POST' && upload) {
       const who = caller(request);
       const [, bucket, name] = upload;

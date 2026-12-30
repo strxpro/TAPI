@@ -137,8 +137,22 @@ async function demoWorld() {
 async function liveWorld(shim) {
   const phones = new Map();
   const ids = {};
+  const probed = new Set();
+  const crashes = [];
+  const tried = [];
   return {
     ids,
+    crashes,
+    tried,
+    /** The same call with every argument spoiled in turn, each undone at once: a refusal is fine, a crash is not. */
+    async probe(name, method, args) {
+      if (probed.has(method) || METHODS[method].edge) return;
+      probed.add(method);
+      const answers = await shim.sql('select state, message, p from public.probe($1, $2, $3)', [name === null ? '' : ids[name], method, JSON.stringify(spoiled(args ?? {}))]);
+      const count = answers.pop();
+      tried.push({ method, passed: Number(count.message), refused: Number(count.p) });
+      crashes.push(...answers.map(({ state, message, p }) => `${method} ${p.slice(0, 160)}: ${state} ${message}`));
+    },
     async phone(name) {
       if (!phones.has(name)) {
         const project = { url: shim.url, key: shim.key };
@@ -168,6 +182,49 @@ async function liveWorld(shim) {
   };
 }
 
+const RUBBISH = [null, '', ' ', 'x', 'y'.repeat(6_000), '\u202e<b>', '00000000-0000-4000-8000-000000000000', '2026-02-30', '99:99', '%_\\', -1, 0, 1.5, 1e15, true, [], [null], [1, 'x', {}], {}, { x: null }];
+/** Every argument, also inside objects and lists, replaced by everything it should not be, and left out. */
+function spoiled(args) {
+  const out = [];
+  const walk = (value, put) => {
+    for (const one of RUBBISH) out.push(put(one));
+    if (Array.isArray(value)) value.slice(0, 2).forEach((one, i) => walk(one, (x) => put(value.map((y, j) => (i === j ? x : y)))));
+    else if (value && typeof value === 'object') {
+      for (const [key, one] of Object.entries(value)) {
+        walk(one, (x) => put({ ...value, [key]: x }));
+        const { [key]: _, ...rest } = value;
+        out.push(put(rest));
+      }
+    }
+  };
+  walk(args, (x) => x);
+  return out;
+}
+/** Runs a method as this person and takes everything back. Returns only what is not an answer of ours. */
+const PROBE = `
+create function public.probe(who text, method text, payloads text) returns table (state text, message text, p text) language plpgsql as $f$
+declare one jsonb; r jsonb; passed integer := 0; refused integer := 0;
+begin
+  perform set_config('request.jwt.claim.sub', who, true), set_config('request.jwt.claim.role', case when who = '' then 'anon' else 'authenticated' end, true),
+    set_config('request.jwt.claims', case when who = '' then '{}' else json_build_object('sub', who, 'role', 'authenticated')::text end, true);
+  for one in select value from jsonb_array_elements(payloads::jsonb) loop
+    begin
+      perform set_config('tapi.bad', '', true);
+      execute format('select public.%I($1)', private.rpc_name(method)) into r using one;
+      raise exception using errcode = 'TAPIO';
+    exception when others then
+      if sqlstate not in ('P0001', 'TAPIO') then
+        state := sqlstate; message := sqlerrm; p := one::text; return next;
+      elsif sqlstate = 'TAPIO' then
+        passed := passed + 1;
+      else
+        refused := refused + 1;
+      end if;
+    end;
+  end loop;
+  state := 'count'; message := passed::text; p := refused::text; return next;
+end $f$;`;
+
 /* ══════════════════════════════════════════════════════════════ the scenario ═══ */
 
 const l10n = (pl) => ({ pl, en: pl, it: '' });
@@ -187,6 +244,8 @@ const EVENT = { title: l10n('Wieczór winyli'), about: l10n('Gramy z płyt.'), k
 const ITEM = {
   name: l10n('Sernik'), note: l10n('Z wiśniami'), priceGrosze: 1_800, discount: null, allergens: ['milk', 'eggs', 'gluten'], diet: ['vegetarian'], available: true, alcohol: false,
 };
+/** A key is a uuid, as the app makes them. */
+const KEYS = { tap: crypto.randomUUID(), coupon: crypto.randomUUID(), message: crypto.randomUUID() };
 const PLAN = { date: dateIn(1), from: '11:00', to: '18:00', moods: ['foodie'], pace: 'normal', budgetGrosze: null, start: null, seed: 7 };
 
 /**
@@ -203,6 +262,7 @@ async function scenario(world) {
     steps.push(entry);
     try {
       entry.value = await api.call(method, args, options);
+      await world.probe?.(who, method, args);
     } catch (error) {
       if (!isApiError(error)) throw error;
       entry.error = { code: error.code, details: error.details };
@@ -453,8 +513,8 @@ async function scenario(world) {
     await no('Bartek', 'coupons.claim', { offerId: offer });
     await no('Bartek', 'tap.checkIn', { code: 'XXXXXXXX' });
     await no('Bartek', 'tap.checkIn', { code, at: { lat: 50.1, lng: 20.1, accuracyM: 20 } });
-    await ask('Bartek', 'tap.checkIn', { code, at: { ...PIN, accuracyM: 20 } }, { onceKey: 'stuk-1' });
-    await ask('Bartek', 'tap.checkIn', { code }, { onceKey: 'stuk-1' });
+    await ask('Bartek', 'tap.checkIn', { code, at: { ...PIN, accuracyM: 20 } }, { onceKey: KEYS.tap });
+    await ask('Bartek', 'tap.checkIn', { code }, { onceKey: KEYS.tap });
     // Within two minutes the same tap is repeated, not refused.
     await ask('Bartek', 'tap.checkIn', { code });
     await ask('Celina', 'tap.checkIn', { code });
@@ -469,7 +529,7 @@ async function scenario(world) {
     await ask('Bartek', 'coupons.list', { venueId: v, claimable: true });
     await no(null, 'coupons.claim', { offerId: offer });
     await no('Bartek', 'coupons.claim', { offerId: 'nie-ma' });
-    const first = await ask('Bartek', 'coupons.claim', { offerId: offer }, { onceKey: 'kupon-1' });
+    const first = await ask('Bartek', 'coupons.claim', { offerId: offer }, { onceKey: KEYS.coupon });
     await ask('Bartek', 'coupons.claim', { offerId: offer });
     await ask('Bartek', 'coupons.cancel', { claimId: first.id });
     await ask('Bartek', 'coupons.cancel', { claimId: first.id });
@@ -558,7 +618,8 @@ async function scenario(world) {
     const one = items.find((item) => item.report.targetId === review.id);
     await ask('Ania', 'admin.queue.decide', { itemId: one.id, approve: true, reason: 'fake', text: 'Nieprawdziwa opinia' });
     await ask('Bartek', 'reviews.list', { venueId: v });
-    const second = await ask('Celina', 'reviews.save', { venueId: v, stars: 4, text: '' });
+    await no('Celina', 'reviews.save', { venueId: v, stars: 4, text: '' });
+    const second = await ask('Celina', 'reviews.save', { venueId: v, stars: 4, text: 'Miło, ale głośno.' });
     await ask('Celina', 'reviews.remove', { reviewId: second.id });
     await ask('Celina', 'reviews.remove', { reviewId: 'nie-ma' });
   });
@@ -600,6 +661,9 @@ async function scenario(world) {
     await ask('Bartek', 'inbox.list', {});
     await ask('Darek', 'friends.accept', { code: invite });
     await ask('Darek', 'friends.remove', { personId: world.ids.Bartek });
+    // Only somebody I know can be blocked: a friend or a person from my evening.
+    await no('Bartek', 'friends.block', { personId: world.ids.Darek });
+    await ask('Darek', 'friends.accept', { code: invite });
     await ask('Bartek', 'friends.block', { personId: world.ids.Darek });
     await no('Bartek', 'friends.block', { personId: 'nie-ma' });
     await ask('Bartek', 'friends.blocked');
@@ -619,7 +683,7 @@ async function scenario(world) {
     await ask('Celina', 'rooms.join', { code: room.code });
     await ask('Celina', 'rooms.join', { code: room.code });
     await ask('Darek', 'rooms.join', { code: room.code });
-    await ask('Bartek', 'rooms.send', { roomId, content: { type: 'text', text: 'To gdzie idziemy?' } }, { onceKey: 'wiad-1' });
+    await ask('Bartek', 'rooms.send', { roomId, content: { type: 'text', text: 'To gdzie idziemy?' } }, { onceKey: KEYS.message });
     await ask('Celina', 'rooms.send', { roomId, content: { type: 'venue', venueId: v } });
     const { items: [plan] } = await ask('Bartek', 'plans.mine', {});
     await ask('Bartek', 'rooms.send', { roomId, content: { type: 'plan', planId: plan.id } });
@@ -746,7 +810,8 @@ async function scenario(world) {
 
   await part('koniec', async () => {
     await ask('Celina', 'account.export');
-    await no('Bartek', 'account.keep');
+    // Nothing planned, nothing to undo: the answer is simply me.
+    await ask('Bartek', 'account.keep');
     const { items: [event] } = await ask('Ola', 'biz.events.list', { venueId: v, when: 'upcoming' });
     await ask('Ola', 'biz.events.cancel', { venueId: v, eventId: event.id });
     await no('Ola', 'account.delete', {});
@@ -796,10 +861,12 @@ describe('demo and live agree', { skip: ready ? false : 'no PostgreSQL to test o
   let check;
   before(async () => {
     check = contractChecker();
-    await prepareDatabase(DATABASE, [{ sql: SUPABASE }, ...globSync('supabase/migrations/*.sql').sort()]);
+    await prepareDatabase(DATABASE, [{ sql: SUPABASE }, ...globSync('supabase/migrations/*.sql').sort(), { sql: PROBE }]);
     shim = await startShim({ database: DATABASE });
     demo = await scenario(await demoWorld());
-    live = await scenario(await liveWorld(shim));
+    const world = await liveWorld(shim);
+    live = await scenario(world);
+    Object.assign(live, { crashes: world.crashes, tried: world.tried });
   });
   after(() => shim?.close());
 
@@ -825,6 +892,12 @@ describe('demo and live agree', { skip: ready ? false : 'no PostgreSQL to test o
     });
   }
 
+  test('spoiled arguments are refused, never a crash', () => {
+    assert.deepEqual(live.crashes, []);
+    assert.ok(live.tried.reduce((sum, { refused }) => sum + refused, 0) > 5_000);
+    if (process.env.TAPI_DIFF) console.log(live.tried.map(({ method, passed, refused }) => `${method}: ${passed} passed, ${refused} refused`).join('\n'));
+  });
+
   test('step by step: both work or both refuse, for the same reason', () => {
     const wrong = [];
     for (let i = 0; i < Math.max(demo.steps.length, live.steps.length); i++) {
@@ -833,7 +906,7 @@ describe('demo and live agree', { skip: ready ? false : 'no PostgreSQL to test o
         wrong.push(`${i + 1}: the runs part here (${a?.method} ↔ ${b?.method})`);
         break;
       }
-      const [x, y] = [a, b].map(({ error }) => (error ? JSON.stringify(refusalOf(error), Object.keys(refusalOf(error)).sort().concat(Object.keys(error.details.fields ?? {}))) : 'ok'));
+      const [x, y] = [a, b].map(({ error }) => (error ? JSON.stringify(refusalOf(error), Object.keys(refusalOf(error)).concat(Object.keys(error.details.fields ?? {})).sort()) : 'ok'));
       if (x !== y) wrong.push(`${name(a, i)}: ${x} ↔ ${y}`);
     }
     assert.deepEqual(wrong, []);

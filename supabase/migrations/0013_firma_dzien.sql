@@ -565,7 +565,8 @@ declare
   slot integer := private.a_int(s, 'slotMin', -1000000, 1000000);
   seats integer := private.a_int(s, 'seats', (bounds #>> '{seats,0}')::integer, (bounds #>> '{seats,1}')::integer);
   stay integer := private.a_int(s, 'stayMin', (bounds #>> '{stayMin,0}')::integer, (bounds #>> '{stayMin,1}')::integer);
-  party integer := private.a_int(s, 'maxParty', (bounds #>> '{maxParty,0}')::integer, least((bounds #>> '{maxParty,1}')::integer, seats));
+  party integer := private.a_int(s, 'maxParty', (bounds #>> '{maxParty,0}')::integer, 
+    least((bounds #>> '{maxParty,1}')::numeric, case when jsonb_typeof(s -> 'seats') = 'number' then (s ->> 'seats')::numeric end)::integer);
   lead integer := private.a_int(s, 'leadMin', (bounds #>> '{leadMin,0}')::integer, (bounds #>> '{leadMin,1}')::integer);
   auto integer := private.a_int(s, 'autoConfirmUpTo', 0, (bounds #>> '{maxParty,1}')::integer);
   hours jsonb := private.a_week(s, 'hours', false);
