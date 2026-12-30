@@ -7,6 +7,7 @@
  *     --if-stale   do nothing when assets/app.html is newer than its sources
  *     --dev        readable, unminified output
  *     --out=FILE   write somewhere else (default: assets/app.html)
+ *     --entry=FILE start from another module (default: src/view/main.tsx)
  *
  * A failed build never touches the previous document.
  */
@@ -27,7 +28,9 @@ const TARGET = ['safari16.4', 'chrome100'];
 
 const args = process.argv.slice(2);
 const has = (flag) => args.includes(flag);
-const OUT = resolve(ROOT, args.find((a) => a.startsWith('--out='))?.slice(6) ?? 'assets/app.html');
+const valueOf = (flag) => args.find((a) => a.startsWith(`${flag}=`))?.slice(flag.length + 1);
+const OUT = resolve(ROOT, valueOf('--out') ?? 'assets/app.html');
+const ENTRY = resolve(ROOT, valueOf('--entry') ?? 'src/view/main.tsx');
 const DEV = has('--dev');
 
 /** Same precedence as Expo: real environment, then .env.local, then .env. */
@@ -43,42 +46,64 @@ function publicEnv() {
   return env;
 }
 
-/** `import source from 'worker:pkg/file.mjs'` gives a bundled module worker as text. */
-const workerPlugin = {
-  name: 'worker-source',
+/**
+ * Heavy packages are kept out of the main script: their code lies in the document as inert
+ * text and becomes a script when the first module that imports them runs. Import them only
+ * from modules reached through import(), and the start of the app never pays for them.
+ */
+const PARTS = ['maplibre-gl', 'three'];
+const partId = (name) => `part-${name.replace(/[^a-z0-9]+/gi, '-')}`;
+const parts = new Map();
+
+async function bundlePart(settings) {
+  const { outputFiles } = await esbuild.build({
+    absWorkingDir: ROOT,
+    bundle: true,
+    write: false,
+    minify: !DEV,
+    legalComments: 'none',
+    target: TARGET,
+    define: { 'import.meta.url': '""' },
+    logLevel: 'silent',
+    ...settings,
+  });
+  return outputFiles[0].text;
+}
+
+/** Adds a part once and returns the module that reads it. */
+async function usePart(id, isScript, settings) {
+  if (!parts.has(id)) parts.set(id, { isScript, code: await bundlePart(settings) });
+  return isScript
+    ? `const script = document.createElement('script');
+       script.textContent = document.getElementById('${id}').textContent;
+       document.head.append(script);
+       script.remove();
+       module.exports = globalThis['${id}'];`
+    : `export default document.getElementById('${id}').textContent;`;
+}
+
+const partsPlugin = {
+  name: 'parts',
   setup(build) {
-    build.onResolve({ filter: /^worker:/ }, async ({ path, resolveDir }) => {
-      const found = await build.resolve(path.slice('worker:'.length), {
-        resolveDir,
-        kind: 'import-statement',
-      });
-      return found.errors.length ? { errors: found.errors } : { path: found.path, namespace: 'worker' };
+    build.onResolve({ filter: new RegExp(`^(${PARTS.join('|')})$`) }, ({ path }) => ({ path, namespace: 'part' }));
+    build.onLoad({ filter: /.*/, namespace: 'part' }, async ({ path }) => {
+      const id = partId(path);
+      const contents = `import * as all from '${path}'; globalThis['${id}'] = { __esModule: true, ...all };`;
+      return { contents: await usePart(id, true, { format: 'iife', stdin: { contents, resolveDir: ROOT } }) };
     });
-    build.onLoad({ filter: /.*/, namespace: 'worker' }, async ({ path }) => {
-      const { outputFiles, metafile } = await esbuild.build({
-        entryPoints: [path],
-        bundle: true,
-        write: false,
-        metafile: true,
-        format: 'esm',
-        minify: true,
-        legalComments: 'none',
-        target: TARGET,
-        logLevel: 'silent',
-      });
-      return {
-        contents: outputFiles[0].text,
-        loader: 'text',
-        watchFiles: Object.keys(metafile.inputs).map((f) => resolve(f)),
-      };
-    });
+
+    // `import source from 'worker:pkg/file.mjs'` gives a bundled module worker as text.
+    build.onResolve({ filter: /^worker:/ }, ({ path }) => ({ path: path.slice('worker:'.length), namespace: 'worker' }));
+    build.onLoad({ filter: /.*/, namespace: 'worker' }, async ({ path }) => ({
+      contents: await usePart(partId(path), false, { format: 'esm', entryPoints: [path] }),
+    }));
   },
 };
 
 function options(env) {
   return {
     absWorkingDir: ROOT,
-    entryPoints: ['src/view/main.tsx'],
+    entryPoints: { app: ENTRY },
     outdir: 'out',
     bundle: true,
     write: false,
@@ -112,20 +137,20 @@ function options(env) {
         Object.entries(env).map(([k, v]) => [`process.env.${k}`, JSON.stringify(v)]),
       ),
     },
-    plugins: [workerPlugin],
+    plugins: [partsPlugin],
   };
 }
 
 const sha256 = (text) => `'sha256-${createHash('sha256').update(text, 'utf8').digest('base64')}'`;
 
-function policy(script, env) {
+function policy(scripts, env) {
   // A local Supabase runs on plain http; https projects are covered by https:.
   const local = env.EXPO_PUBLIC_SUPABASE_URL.startsWith('http://')
     ? ` ${new URL(env.EXPO_PUBLIC_SUPABASE_URL).origin}`
     : '';
   return [
     "default-src 'none'",
-    `script-src ${sha256(script)}`,
+    `script-src ${scripts.map(sha256).join(' ')}`,
     'worker-src blob:',
     "style-src 'unsafe-inline'",
     'font-src data:',
@@ -137,18 +162,27 @@ function policy(script, env) {
   ].join('; ');
 }
 
-function page(js, css, env) {
-  // The only sequences that can end or confuse an inline <script>/<style>. In
-  // minified output they survive solely inside string literals.
-  const script = js.replace(/<\/(script)/gi, '<\\/$1').replaceAll('<!--', '\\x3c!--');
-  const style = css.replace(/<\/(style)/gi, '<\\/$1');
+/**
+ * The only sequences that can end or confuse an inline script. In esbuild's output they
+ * survive solely inside string literals, where these escapes mean the same.
+ */
+function inlineScript(code) {
+  const safe = code.replace(/<\/(script)/gi, '<\\/$1').replaceAll('<!--', '\\x3c!--');
   // The parser rewrites these characters, which would break the CSP hash.
-  if (/[\r\0]/.test(script)) throw new Error('skrypt zawiera znak CR albo NUL');
+  if (/[\r\0]/.test(safe)) throw new Error('skrypt zawiera znak CR albo NUL');
+  return safe;
+}
+
+function page(js, css, env) {
+  const script = inlineScript(js);
+  const style = css.replace(/<\/(style)/gi, '<\\/$1');
+  const lazy = [...parts].map(([id, { isScript, code }]) => ({ id, isScript, code: inlineScript(code) }));
+  const scripts = [script, ...lazy.filter((p) => p.isScript).map((p) => p.code)];
   return `<!doctype html>
 <html lang="pl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="${policy(script, env)}">
+<meta http-equiv="Content-Security-Policy" content="${policy(scripts, env)}">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -158,6 +192,7 @@ function page(js, css, env) {
 </head>
 <body>
 <div id="root"></div>
+${lazy.map((p) => `<script type="text/plain" id="${p.id}">${p.code}</script>`).join('\n')}
 <script>${script}</script>
 </body>
 </html>
@@ -167,7 +202,6 @@ function page(js, css, env) {
 const MEDIA = /\.(woff2|png|jpg|webp|avif|svg|wav|mp3|glb)$/;
 
 function partOf(input) {
-  if (input.startsWith('worker:')) return 'maplibre-gl (worker)';
   const pkg = input.match(/.*node_modules\/((?:@[^/]+\/)?[^/]+)/)?.[1];
   if (pkg) {
     if (pkg === 'react-dom' || pkg === 'scheduler' || pkg === 'react') return 'react';
@@ -184,14 +218,14 @@ function partOf(input) {
 const kb = (bytes) => `${Math.round(bytes / 1024).toLocaleString('pl-PL')} kB`.padStart(9);
 
 function report(metafile, total) {
-  const parts = new Map();
+  const sizes = new Map([...parts].map(([id, { code }]) => [`${id.slice(5)} (na żądanie)`, Buffer.byteLength(code)]));
   for (const output of Object.values(metafile.outputs)) {
     for (const [input, { bytesInOutput }] of Object.entries(output.inputs)) {
       const part = partOf(input);
-      parts.set(part, (parts.get(part) ?? 0) + bytesInOutput);
+      sizes.set(part, (sizes.get(part) ?? 0) + bytesInOutput);
     }
   }
-  for (const [part, bytes] of [...parts].sort((a, b) => b[1] - a[1])) {
+  for (const [part, bytes] of [...sizes].sort((a, b) => b[1] - a[1])) {
     if (bytes >= 1024) console.log(`  ${kb(bytes)}  ${part}`);
   }
   console.log(`  ${kb(total)}  razem → ${relative(ROOT, OUT)}`);
@@ -214,7 +248,7 @@ async function finish(result, env) {
 async function explain(error) {
   if (!error.errors) return console.error(`\n  ${error.stack ?? error}\n`);
   const lines = await esbuild.formatMessages(error.errors, { kind: 'error', color: process.stderr.isTTY });
-  console.error(`\n${lines.join('\n')}\n  Widok nie został złożony. Poprzedni assets/app.html zostaje bez zmian.\n`);
+  console.error(`\n${lines.join('\n')}\n  Widok nie został złożony. Poprzedni plik zostaje bez zmian.\n`);
 }
 
 function typesAreFine() {
@@ -227,6 +261,7 @@ function isStale() {
   const built = statSync(OUT).mtimeMs;
   const outside = ['package-lock.json', 'tools/build-view.mjs', '.env', '.env.local', 'assets/sounds', 'assets/stojak.glb'];
   const sources = [
+    VIEW,
     ...readdirSync(VIEW, { recursive: true }).map((f) => join(VIEW, f)),
     ...outside.map((f) => join(ROOT, f)).filter(existsSync),
   ];

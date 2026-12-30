@@ -40,7 +40,9 @@ yarn-error.*
 /ios
 /android
 
-# Dokument składany z src/app przez `npm run app` — powstaje z plików źródłowych,
-# więc nie trzymamy 4,7 MB w historii.
+# Składane przez `npm run view` (tools/build-view.mjs)
 assets/app.html
-assets/prototype.html
+assets/app.html.*.tmp
+
+# Zrzuty z testów
+tests/e2e/.artifacts/
