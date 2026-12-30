@@ -11,7 +11,7 @@ import { useLocale, useT } from '../i18n/core';
 import { Block, feel, Line, say, Text, Word } from '../kit';
 import type { SheetProps } from '../shell/sheets';
 import { copy } from './copy';
-import { getLegalDoc, isApproved, isTable, legalParts, legalPlainText, missingFields, type Block as LegalBlock } from './index';
+import { validFrom, getLegalDoc, isApproved, isTable, legalParts, legalPlainText, missingFields, type Block as LegalBlock } from './index';
 import './legal-sheet.css';
 
 const parts = (text: string): ReactNode[] =>
@@ -52,7 +52,7 @@ export default function LegalSheet({ params }: SheetProps<'legal'>) {
     <div ref={box} className="ls">
       <Word heading={2} height={104} label={doc.title} style={{ margin: '14px 76px 0 14px' }}>{t(params.doc)}</Word>
       <div style={{ padding: '0 16px 8px' }}>
-        <Text kind="small">{doc.validFrom}</Text>
+        <Text kind="small">{validFrom(params.doc, locale)}</Text>
         {(!isApproved(params.doc) || missingFields().some(({ optional }) => !optional)) && <Text kind="small">{t('draft')}</Text>}
         {doc.locale !== locale && <Text kind="small">{t('polishOnly')}</Text>}
       </div>

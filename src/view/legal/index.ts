@@ -47,6 +47,9 @@ function fill(operator: Operator, locale: Locale): Filled {
   return { ...filled, scansMenus: operator.menuScanProvider.trim() !== '' };
 }
 
+/** The day it starts to apply, in the language of the person who reads, also above a text that exists only in Polish. */
+export const validFrom = (id: DocId, locale: Locale): string => VALID_FROM[locale].replace('{date}', longDate(LEGAL_VERSIONS[id], locale));
+
 /** `operator` is for tests only, screens leave it out. */
 export function getLegalDoc(id: DocId, locale: Locale, operator: Operator = OPERATOR): LegalDoc {
   const own = TEXTS[id][locale];
@@ -56,7 +59,7 @@ export function getLegalDoc(id: DocId, locale: Locale, operator: Operator = OPER
     id,
     locale: spoken,
     version,
-    validFrom: VALID_FROM[spoken].replace('{date}', longDate(version, spoken)),
+    validFrom: validFrom(id, spoken),
     ...(own ?? TEXTS[id].pl)(fill(operator, spoken)),
   };
 }
