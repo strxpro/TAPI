@@ -76,3 +76,20 @@ test('[B-MENU-03] „dziś nie ma” też przyciskiem: dwa stuknięcia, a powró
   expect(h.errors).toEqual([]);
   await h.close();
 });
+
+test('[B-MENU-05] obsługa mówi, czego dziś nie ma, i nic więcej w daniu nie zmienia', async () => {
+  const h = await phone({ venue: 'v-ulep' });
+  await part(h, 'biz-menu');
+  const row = h.page.locator('.b-menu-section').getByRole('button').filter({ hasText: 'zł' }).first();
+  const name = (await row.locator('span').filter({ hasText: /\S/ }).first().innerText()).trim();
+  await h.tap(row);
+  await h.wait(800);
+  await expect(h.page.getByRole('textbox')).toHaveCount(0);
+  await expect(h.page.getByRole('button', { name: 'Usuń danie' })).toHaveCount(0);
+  await press(h, 'Dziś nie ma', 900);
+  await press(h, 'Gotowe');
+  await expect(h.page.locator('.b-off')).toHaveText(name);
+  await press(h, `${name}, Znów jest`, 900);
+  await expect(h.page.locator('.b-off')).toHaveCount(0);
+  await h.close();
+});

@@ -4,7 +4,7 @@ import { useMutation, useProblem } from '../../api';
 import type { Allergen, DietTag, Id, L10n, Locale, MenuItem, MenuSection } from '../../api/contract';
 import { ALLERGENS, TEXT } from '../../config/business';
 import { LOCALES, useFormat, useLocale, useT } from '../../i18n/core';
-import { Area, BigToggle, Button, Chips, Choice, feel, Field, Photo, Text, TextButton, Toggle, type Tone } from '../../kit';
+import { Area, BigToggle, Button, Chips, Choice, feel, Field, Photo, Text, TextButton, Toggle, Word, type Tone } from '../../kit';
 import { noText, PhotoSource, Refused, usePhoto, Write } from '../lokal/common';
 import { DragNumber } from '../lokal/DragNumber';
 import { readMoney, writeMoney } from '../lokal/money';
@@ -117,6 +117,21 @@ export function Dish({ venueId, sections, sectionId, item, tone, onDirty, onAvai
         <TextButton onPress={() => setMore(!more)}><u>{more ? t('less') : t('more')}</u></TextButton>
         {item ? <TextButton onPress={onRemove}>{t('remove')}</TextButton> : <TextButton onPress={onClose}>{t('cancel')}</TextButton>}
       </div>
+      </div>
+    </section>
+  );
+}
+
+/** What the staff may say about a dish: there is some today, or there is none. */
+export function DishToday({ item, tone, onAvailable, onClose }: { item: MenuItem; tone: Tone; onAvailable(): void; onClose(): void }) {
+  const t = useT(copy);
+  const f = useFormat();
+  return (
+    <section className="b-dish b-own-in" data-tone={tone} aria-label={f.pick(item.name)}>
+      <div className="b-own">
+        <Word height={76} valign="middle" heading={2}>{f.pick(item.name)}</Word>
+        <BigToggle label={t('todayIs')} height={96} tone="tint" value={item.available} onChange={onAvailable} on={[t('there'), t('soldOut')]} off={[t('back'), t('soldOut')]} offTone="flip" />
+        <Button tone="flip" onPress={onClose}>{t('done')}</Button>
       </div>
     </section>
   );

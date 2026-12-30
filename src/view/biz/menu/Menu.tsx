@@ -12,7 +12,7 @@ import { readMoney, writeMoney } from '../lokal/money';
 import { useGoing } from '../lokal/useGoing';
 import { useOrder } from '../lokal/useOrder';
 import { copy } from './copy';
-import { Dish } from './Dish';
+import { Dish, DishToday } from './Dish';
 import { useRoom } from '../wyniki/room';
 import './menu.css';
 
@@ -31,8 +31,8 @@ export default function Menu({ entryKey }: ScreenProps<'biz.menu'>) {
   const [dirty, setDirty] = useState(false);
   const [mode, setMode] = useState<'list' | 'arrange' | 'scan'>('list');
   const [naming, setNaming] = useState<Id | 'new' | null>(null);
-  const setItem = useMutation('biz.menu.saveItem', {
-    optimistic: (change, { itemId, item }) => change('biz.menu.get', (all) => all.map((section) => ({ ...section, items: section.items.map((one) => (one.id === itemId ? { ...one, available: item.available } : one)) }))),
+  const setItem = useMutation('biz.menu.setAvailable', {
+    optimistic: (change, { itemId, available }) => change('biz.menu.get', (all) => all.map((section) => ({ ...section, items: section.items.map((one) => (one.id === itemId ? { ...one, available } : one)) }))),
   });
   const removeItem = useMutation('biz.menu.removeItem');
   const { going, remove } = useGoing((itemId) => removeItem.run({ venueId, itemId }));
@@ -50,7 +50,7 @@ export default function Menu({ entryKey }: ScreenProps<'biz.menu'>) {
   const count = sections.reduce((sum, { items }) => sum + items.length, 0);
   const untold = locale === 'pl' ? sections.flatMap(({ items }) => items).filter(({ name }) => !name.en.trim() || !name.it.trim()).length : 0;
   /** What has run out stands first, so it can come back with one touch. */
-  const gone = owner ? sections.flatMap(({ id, items }) => items.filter(({ id: itemId, available }) => !available && open?.item !== itemId).map((item) => ({ section: id, item }))) : [];
+  const gone = sections.flatMap(({ items }) => items.filter(({ id, available }) => !available && open?.item !== id));
   /** An open dish with changes is never swept away by a tap on another one. */
   const go = (next: Open) => {
     if (dirty) {
@@ -61,12 +61,11 @@ export default function Menu({ entryKey }: ScreenProps<'biz.menu'>) {
     setNaming(null);
     setOpen(next);
   };
-  const toggle = async (section: Id, item: MenuItem) => {
+  const toggle = async (item: MenuItem) => {
     const available = !item.available;
-    const { name, note, priceGrosze, discount, allergens, diet, alcohol } = item;
-    const done = await setItem.run({ venueId, sectionId: section, itemId: item.id, item: { name, note, priceGrosze, discount, allergens, diet, alcohol, available } });
+    const done = await setItem.run({ venueId, itemId: item.id, available });
     // An open dish says it itself.
-    if (done.ok && open?.item !== item.id) say(t(available ? 'isBack' : 'isOut', { name: f.pick(name) }));
+    if (done.ok && open?.item !== item.id) say(t(available ? 'isBack' : 'isOut', { name: f.pick(item.name) }));
   };
 
   if (mode === 'arrange') return <Arrange venueId={venueId} sections={sections} onDone={() => setMode('list')} />;
@@ -89,7 +88,7 @@ export default function Menu({ entryKey }: ScreenProps<'biz.menu'>) {
       ) : null}
       {gone.length ? (
         <List tone="open" title={t('soldOut')} aside={t('backHow')}>
-          {gone.map(({ section, item }) => <Item key={item.id} label={`${f.pick(item.name)}, ${t('back')}`} end={t('back')} disabled={setItem.busy} onPress={() => void toggle(section, item)}>{f.pick(item.name)}</Item>)}
+          {gone.map((item) => <Item key={item.id} label={`${f.pick(item.name)}, ${t('back')}`} end={t('back')} disabled={setItem.busy} onPress={() => void toggle(item)}>{f.pick(item.name)}</Item>)}
         </List>
       ) : null}
       {setItem.error ? <Refused error={setItem.error} /> : null}
@@ -105,17 +104,18 @@ export default function Menu({ entryKey }: ScreenProps<'biz.menu'>) {
             )}
           <List label={f.pick(section.name)}>
             {section.items.map((item) => open?.item === item.id ? (
-              <li key={item.id}><Dish venueId={venueId} sections={sections} sectionId={section.id} item={item} tone={tone} onDirty={onDirty} onAvailable={() => void toggle(section.id, item)} onClose={() => (setDirty(false), setOpen(null))} onRemove={() => {
+              <li key={item.id}>{!owner ? <DishToday item={item} tone={tone} onAvailable={() => void toggle(item)} onClose={() => setOpen(null)} /> : <Dish venueId={venueId} sections={sections} sectionId={section.id} item={item} tone={tone} onDirty={onDirty} onAvailable={() => void toggle(item)} onClose={() => (setDirty(false), setOpen(null))} onRemove={() => {
                 setDirty(false);
                 setOpen(null);
                 remove(item.id, t('removed', { name: f.pick(item.name) }));
-              }} /></li>
+              }} />}</li>
             ) : (
               <Item
                 key={item.id}
                 sub={item.available ? f.pick(item.note) || undefined : t('soldOut')}
                 end={item.priceGrosze === null ? t('noPriceRow') : f.money(item.priceGrosze)}
-                {...(owner && { onPress: () => go({ section: section.id, item: item.id }), swipe: { name: item.available ? t('soldOut') : t('back'), tone: item.available ? 'no' as const : 'yes' as const, onAct: () => void toggle(section.id, item) } })}
+                onPress={() => go({ section: section.id, item: item.id })}
+                swipe={{ name: item.available ? t('soldOut') : t('back'), tone: item.available ? 'no' : 'yes', onAct: () => void toggle(item) }}
               >
                 <span className={item.available ? undefined : 'b-off'}>{f.pick(item.name)}</span>
               </Item>
