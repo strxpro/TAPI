@@ -1,5 +1,6 @@
 .place { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 0.75rem; padding: 7cqh 22px 22px; }
-.name { display: block; flex: none; width: min(100%, 138cqh); }
+/* The last part keeps the facts free on a low block (a small phone, the browser's bars out). 2.4 = the shape of a name. */
+.name { display: block; flex: none; width: min(100%, 138cqh, (93cqh - 80px) * 2.4); }
 .low { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex: 1; min-height: 0; }
 .facts { display: grid; font-size: clamp(1.0625rem, 7cqmin, 1.5625rem); font-weight: 720; font-stretch: 80%; line-height: 1.1; padding-bottom: 2px; min-width: 0; }
 .photo { position: relative; flex: 0 1 52%; align-self: stretch; overflow: hidden; border-radius: 34px 50% 50% 50% / 34px 50% 50% 50%; border-radius: 9rem; transform: translateZ(0); }
@@ -16,9 +17,13 @@
 [data-shape='round'] .facts { justify-items: center; }
 [data-shape='round'] .photo { flex: 1; width: 100%; align-self: center; }
 [data-shape='arch'] .place { padding-top: 20cqh; }
-[data-shape='arch'] .name { width: min(86%, 120cqh); margin-inline: auto; }
+[data-shape='arch'] .name { width: min(86%, 120cqh, (80cqh - 80px) * 2.4); margin-inline: auto; }
 @container (min-aspect-ratio: 1.3) {
   [data-shape='arch'] .place { padding-top: 11cqh; }
-  [data-shape='arch'] .name { width: min(72%, 130cqh); }
+  [data-shape='arch'] .name { width: min(72%, 130cqh, (89cqh - 80px) * 2.4); }
   [data-shape='round'] .name { width: 78%; margin-inline: auto; }
+}
+/* A circle on a small phone holds the name and the hour, nothing more. An ad keeps its label everywhere. */
+@container (max-height: 200px) and (max-aspect-ratio: 1.3) {
+  [data-shape='round'] .facts > :first-child:not([data-ad]), [data-shape='round'] .photo { display: none; }
 }

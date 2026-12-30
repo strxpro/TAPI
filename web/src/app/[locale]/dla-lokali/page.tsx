@@ -62,8 +62,8 @@ export default async function ForVenues({ params }: LocaleParams) {
       <section className={b.hero} data-scene="" style={{ viewTransitionName: 'biz' }}>
         <h1><Word ratio={0.98} wide={2.5} dot=".">{t.title}</Word></h1>
         <p className={s.lead}>{t.lead}</p>
-        <p className={b.cost}>{fill(t.cost, { base: money(0, locale), pro: money(PRICES.pro.month, locale), days: TRIAL.days })}</p>
         <p className={s.row}><a className={s.button} href="#start">{fill(t.start, { base: money(0, locale) })}</a><a className={`${s.button} ${s.quiet}`} href="#ceny">{p.title}</a></p>
+        <p className={b.cost}>{fill(t.cost, { base: money(0, locale), pro: money(PRICES.pro.month, locale), days: TRIAL.days })}</p>
       </section>
 
       <section aria-label={t.scene.title}>
@@ -160,7 +160,7 @@ export default async function ForVenues({ params }: LocaleParams) {
         </ol>
         {appUrl && (
           <div className={b.beginLow}>
-            <a className={`${s.button} ${b.beginButton}`} href={appUrl}>{sample ? t.begin.demo : t.begin.app}</a>
+            <a className={`${s.button} ${b.beginButton}`} href={`${appUrl.replace(/\/+$/, '')}/#/firma`}>{sample ? t.begin.demo : t.begin.app}</a>
             <p>{sample ? t.begin.demoHow : t.begin.appHow}</p>
           </div>
         )}

@@ -16,12 +16,11 @@ function Content({ block }: { block: Block }) {
   if (typeof block === 'string') return <p><Text>{block}</Text></p>;
   if (!isTable(block)) return <ul>{block.map((item) => <li key={item}><Text>{item}</Text></li>)}</ul>;
   return (
-    <div className={s.scroll} tabIndex={0} role="region" aria-label={block.head.join(', ')}>
-      <table className={s.table}>
-        <thead><tr>{block.head.map((cell) => <th key={cell} scope="col">{cell}</th>)}</tr></thead>
-        <tbody>{block.rows.map((row) => <tr key={row.join()}>{row.map((cell, i) => <td key={i}><Text>{cell}</Text></td>)}</tr>)}</tbody>
-      </table>
-    </div>
+    // On a phone every row is a card with its headings inside. The roles keep it a table for a screen reader.
+    <table className={`${s.table} ${s.cards}`} role="table">
+      <thead role="rowgroup"><tr role="row">{block.head.map((cell) => <th key={cell} scope="col" role="columnheader">{cell}</th>)}</tr></thead>
+      <tbody role="rowgroup">{block.rows.map((row) => <tr key={row.join()} role="row">{row.map((cell, i) => <td key={i} role="cell" data-head={block.head[i]}><Text>{cell}</Text></td>)}</tr>)}</tbody>
+    </table>
   );
 }
 
