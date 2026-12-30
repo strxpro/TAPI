@@ -11,6 +11,6 @@ function rows(count: number, pattern: readonly number[]): number[] {
   return out;
 }
 export const wallPlans = (count: number): { small: Plan; wide: Plan } => ({
-  small: { rows: rows(count, [1, 2]), along: 'rows', open: 2.4 },
+  small: { rows: rows(count, [1, 2]), along: 'rows', open: 2.05 },
   wide: { rows: rows(count, [3, 2, 3, 4]), along: 'rows', open: 1.7 },
 });

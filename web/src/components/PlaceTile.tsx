@@ -23,7 +23,7 @@ export function placeTile(venue: VenueCard, locale: Locale, first = false): Tile
     morph: `v-${venue.slug}`,
     body: (
       <span className={p.place}>
-        <span className={p.name}><Word ratio={long ? 1.9 : 2.5} wide={long ? 1.9 : 2.3}>{venue.name}</Word></span>
+        <span className={p.name}><Word ratio={long ? 2.45 : 2.4} wide={long ? 2.5 : 2.3}>{venue.name}</Word></span>
         <span className={p.low}>
           <span className={p.facts}>
             <span>{VENUE_KINDS[venue.kind][locale]}</span>

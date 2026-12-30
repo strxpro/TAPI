@@ -1,0 +1,57 @@
+.hero { display: grid; gap: var(--space-3); padding: 0 max(0.875rem, var(--edge)) var(--space-4); }
+.title { padding-inline: 0.875rem; }
+
+/* What the stand does: four blocks, one open at a time */
+.does { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; padding: 26px 24px; }
+.doesWord { display: block; width: min(100%, 78cqh); }
+.doesBody { font-size: clamp(1.25rem, 5.4cqw, 1.75rem); font-weight: 650; font-stretch: 84%; line-height: 1.2; max-width: 24em; }
+@media (min-width: 48rem) { .doesWord { width: min(100%, 60cqh); } .doesBody { font-size: clamp(1.25rem, 4.4cqw, 1.875rem); } }
+
+/* One honest sum. Radio buttons and CSS: it works before the script and without it. */
+.calc { display: grid; gap: var(--space-3); margin: var(--gap); padding: var(--pad); border-radius: var(--r-big); }
+.sums { display: grid; gap: var(--space-3); position: relative; }
+.sums legend { padding: 0; margin-bottom: var(--space-3); }
+.radio { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.choice { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap); }
+.choice label { display: grid; place-items: center; min-height: 5rem; border-radius: var(--r-button); background: color-mix(in srgb, var(--f) 85%, var(--i)); font-size: clamp(1.25rem, 5.6vw, 1.875rem); font-weight: 820; font-stretch: 66%; cursor: pointer; transition: transform 420ms var(--settle); transform: scale(0.94, 0.92); }
+.choice label:active { transform: scale(0.88, 0.8); transition-duration: 70ms; }
+.radio:nth-of-type(1):checked ~ .choice label:nth-child(1), .radio:nth-of-type(2):checked ~ .choice label:nth-child(2),
+.radio:nth-of-type(3):checked ~ .choice label:nth-child(3), .radio:nth-of-type(4):checked ~ .choice label:nth-child(4) { background: var(--i); color: var(--f); transform: scale(1.03, 1.14); }
+.radio:nth-of-type(1):focus-visible ~ .choice label:nth-child(1), .radio:nth-of-type(2):focus-visible ~ .choice label:nth-child(2),
+.radio:nth-of-type(3):focus-visible ~ .choice label:nth-child(3), .radio:nth-of-type(4):focus-visible ~ .choice label:nth-child(4) { outline: 4px solid var(--i); outline-offset: 3px; }
+.results { display: grid; }
+.result { grid-area: 1 / 1; visibility: hidden; opacity: 0; }
+.radio:nth-of-type(1):checked ~ .results .result:nth-child(1), .radio:nth-of-type(2):checked ~ .results .result:nth-child(2),
+.radio:nth-of-type(3):checked ~ .results .result:nth-child(3), .radio:nth-of-type(4):checked ~ .results .result:nth-child(4) { visibility: visible; opacity: 1; animation: land 460ms var(--settle); }
+@keyframes land { from { transform: scale(1, 0.55); } }
+.result { transform-origin: 0 100%; }
+
+.prices { display: grid; gap: var(--space-3); padding: var(--space-5) var(--gap) var(--gap); }
+.plans { display: grid; gap: var(--gap); }
+.plan { display: grid; gap: var(--space-3); align-content: space-between; padding: var(--pad); border-radius: var(--r-big); }
+.plan h3 { font-size: 2rem; font-weight: 850; }
+.price { font-size: inherit; }
+.notes { display: grid; gap: var(--space-2); padding: var(--space-2) 0.875rem; }
+.notes p:last-child { max-width: var(--measure); }
+.table { padding: 0 var(--pad) var(--pad); }
+
+.stand { display: grid; gap: var(--space-3); margin: var(--gap); padding: 0 var(--pad) var(--pad); border-radius: var(--r-big); overflow: hidden; }
+.arch { width: min(62vw, 22rem); aspect-ratio: 0.86; margin: var(--pad) auto 0; padding: 22% 16% 0; border-radius: 12rem 12rem var(--r-mid) var(--r-mid); background: var(--i); color: var(--f); container-type: inline-size; padding: 3.25rem 2.25rem 0; }
+.standPrice { color: inherit; }
+
+.rules { display: grid; gap: var(--space-3); padding: var(--space-5) var(--gap) var(--space-3); }
+.contact { margin: var(--gap); padding-block: var(--space-4); gap: var(--space-3); }
+.contact > p { max-width: var(--measure); }
+
+@media (min-width: 48rem) {
+  .hero { padding-inline: 1.25rem; }
+  .calc { grid-template-columns: 1fr 1.15fr; gap: var(--space-5); padding: 3rem; }
+  .plans { grid-template-columns: 1fr 1.3fr 1fr; }
+  .plan { min-height: 30rem; }
+  .title, .notes { padding-inline: 1.25rem; }
+  .rules { grid-template-columns: 1fr 1.6fr; }
+  .rules > p { grid-column: 2; }
+  .stand { grid-template-columns: 1fr 1fr; align-items: center; gap: var(--space-5); padding: 3rem; }
+  .arch { margin: 0 auto; width: min(34vw, 30rem); }
+  .contact { grid-template-columns: 1fr 1.15fr; gap: var(--space-5); padding: 3rem; }
+}

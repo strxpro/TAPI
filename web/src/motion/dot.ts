@@ -9,7 +9,7 @@ const smooth = (x: number): number => { const t = clamp(x); return t * t * (3 - 
 
 interface Place { x: number; y: number; w: number; h: number }
 const visible = (scene: HTMLElement): HTMLElement | null =>
-  [...scene.querySelectorAll<HTMLElement>('[data-seat]')].find((seat) => seat.offsetWidth > 0) ?? null;
+  [...scene.querySelectorAll<HTMLElement>('[data-seat]')].find((seat) => seat.getBoundingClientRect().width > 0) ?? null;
 
 export interface Dot { frame(dt: number): boolean; measure(): void; stop(): void }
 
@@ -45,7 +45,9 @@ export function travelling(scenes: HTMLElement[]): Dot {
     for (const { top, r, seat } of boxes) {
       const here: Place = { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height };
       if (!place) { place = here; at = seat; continue; }
-      const t = smooth((height * 0.86 - top) / (height * 0.56));
+      // A scene that already looks into the first screen must not steal the dot before anybody scrolled.
+      const from0 = Math.min(height * 0.86, top + scrollY - 24);
+      const t = smooth((from0 - top) / (height * 0.52));
       if (t === 0) break;
       if (t === 1) { place = here; at = seat; continue; }
       at = null;

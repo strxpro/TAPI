@@ -2,17 +2,24 @@ import type { Locale } from '@tapi/api/contract';
 
 const pl = {
   meta: { title: 'TAPI dla lokali: stojak, menu, kupony i rezerwacje', description: 'Gość stuka w stojak i widzi Twoje menu oraz ofertę. Ty widzisz, ile osób stuka i wraca. Plan BASE za 0 zł, PRO za 99 zł miesięcznie.' },
-  title: 'Gość stuka. Ty widzisz, że wraca.',
+  title: 'Gość stuka.\nTy widzisz,\nże wraca.',
   lead: 'Stojak na stoliku, menu w telefonie gościa, kupony i rezerwacje bez prowizji. Działa od pierwszego dnia, także dla gości bez aplikacji.',
   start: 'Zostaw kontakt',
-  what: {
-    title: 'Co dostajesz',
+  scene: {
+    title: 'Co robi stojak',
     items: [
-      { title: 'Stojak', body: 'Kod QR i chip NFC. Jedno stuknięcie otwiera Twoją kartę, a gościowi z aplikacją dolicza punkty.' },
-      { title: 'Liczby', body: 'Ile było stuknięć, ile osób przyszło po raz pierwszy i ile wróciło. Bez nazwisk, tylko liczby.' },
-      { title: 'Kupony', body: 'Ty decydujesz, co dajesz i za ile punktów. Obsługa skanuje kupon i od razu widzi TAK albo NIE.' },
-      { title: 'Rezerwacje', body: 'Gość wybiera godzinę, Ty przyjmujesz albo odmawiasz jednym ruchem. Prowizja: {fee}%.' },
+      { word: '+1', body: 'Każde stuknięcie się liczy. Widzisz, ile ich było dziś, ile osób przyszło pierwszy raz i ile wróciło. Same liczby, bez nazwisk.' },
+      { word: 'Menu', body: 'Karta otwiera się w telefonie gościa od razu, także bez aplikacji. Zmieniasz cenę raz i wszędzie jest nowa.' },
+      { word: 'TAK', body: 'Gość pokazuje kupon, obsługa go skanuje i widzi TAK albo NIE. Ty decydujesz, co dajesz i za ile punktów.' },
+      { word: '{fee}%', body: 'Tyle bierzemy od rezerwacji. Gość wybiera godzinę, Ty przyjmujesz albo odmawiasz jednym ruchem.' },
     ],
+  },
+  calc: {
+    title: 'Policz to\nsam',
+    ask: 'Ile zostaje Ci z jednego gościa, po kosztach?',
+    guests: ['gość', 'gości', 'gości'] as [string, string, string],
+    result: 'Tylu musi wrócić w miesiącu, żeby PRO za {price} się zwróciło.',
+    honest: 'Czy wrócą, nie obiecujemy. Zobaczysz to w wynikach, a przez pierwsze {days} dni nie płacisz nic.',
   },
   plans: {
     title: 'Ceny',
@@ -73,17 +80,24 @@ const pl = {
 
 const en: typeof pl = {
   meta: { title: 'TAPI for venues: stand, menu, coupons and bookings', description: 'A guest taps the stand and sees your menu and offer. You see how many tap and how many come back. BASE is 0 zł, PRO is 99 zł a month.' },
-  title: 'Guests tap. You see them come back.',
+  title: 'Guests tap.\nYou see them\ncome back.',
   lead: 'A stand on the table, your menu on the guest’s phone, coupons and bookings without commission. It works from day one, for guests without the app too.',
   start: 'Get in touch',
-  what: {
-    title: 'What you get',
+  scene: {
+    title: 'What the stand does',
     items: [
-      { title: 'A stand', body: 'A QR code and an NFC chip. One tap opens your menu, and gives points to guests who have the app.' },
-      { title: 'Numbers', body: 'How many taps, how many first visits, how many people came back. No names, just numbers.' },
-      { title: 'Coupons', body: 'You decide what you give and for how many points. Staff scan the coupon and see YES or NO straight away.' },
-      { title: 'Bookings', body: 'A guest picks a time, you accept or decline in one move. Commission: {fee}%.' },
+      { word: '+1', body: 'Every tap counts. You see how many there were today, how many people came for the first time and how many came back. Just numbers, no names.' },
+      { word: 'Menu', body: 'Your menu opens on the guest’s phone right away, even without the app. Change a price once and it is new everywhere.' },
+      { word: 'YES', body: 'A guest shows a coupon, your staff scan it and see YES or NO. You decide what you give and for how many points.' },
+      { word: '{fee}%', body: 'That is our cut of a booking. The guest picks a time, you accept or decline in one move.' },
     ],
+  },
+  calc: {
+    title: 'Do the\nmaths',
+    ask: 'What do you keep from one guest, after costs?',
+    guests: ['guest', 'guests', 'guests'] as [string, string, string],
+    result: 'That is how many have to come back in a month for PRO at {price} to pay for itself.',
+    honest: 'We do not promise that they will. You will see it in your results, and the first {days} days cost nothing.',
   },
   plans: {
     title: 'Prices',
@@ -144,17 +158,24 @@ const en: typeof pl = {
 
 const it: typeof pl = {
   meta: { title: 'TAPI per i locali: espositore, menu, coupon e prenotazioni', description: 'Il cliente tocca l’espositore e vede menu e offerta. Tu vedi quanti toccano e quanti tornano. BASE costa 0 zł, PRO 99 zł al mese.' },
-  title: 'I clienti toccano. Tu vedi chi torna.',
+  title: 'Il cliente tocca.\nTu vedi\nche torna.',
   lead: 'Un espositore sul tavolo, il menu sul telefono del cliente, coupon e prenotazioni senza commissioni. Funziona dal primo giorno, anche per chi non ha l’app.',
   start: 'Contattaci',
-  what: {
-    title: 'Cosa ottieni',
+  scene: {
+    title: 'Cosa fa l’espositore',
     items: [
-      { title: 'L’espositore', body: 'Un codice QR e un chip NFC. Un tocco apre il tuo menu e dà punti a chi ha l’app.' },
-      { title: 'I numeri', body: 'Quanti tocchi, quante prime visite, quante persone sono tornate. Niente nomi, solo numeri.' },
-      { title: 'I coupon', body: 'Decidi tu cosa offrire e per quanti punti. Il personale scansiona il coupon e vede subito SÌ o NO.' },
-      { title: 'Le prenotazioni', body: 'Il cliente sceglie l’orario, tu accetti o rifiuti con un gesto. Commissione: {fee}%.' },
+      { word: '+1', body: 'Ogni tocco conta. Vedi quanti sono stati oggi, quante persone sono venute per la prima volta e quante sono tornate. Solo numeri, niente nomi.' },
+      { word: 'Menu', body: 'Il menu si apre subito sul telefono del cliente, anche senza app. Cambi un prezzo una volta e vale ovunque.' },
+      { word: 'SÌ', body: 'Il cliente mostra il coupon, lo staff lo scansiona e vede SÌ o NO. Decidi tu cosa offrire e per quanti punti.' },
+      { word: '{fee}%', body: 'È quello che prendiamo su una prenotazione. Il cliente sceglie l’ora, tu accetti o rifiuti con un gesto.' },
     ],
+  },
+  calc: {
+    title: 'Fai\ni conti',
+    ask: 'Quanto ti resta da un cliente, tolte le spese?',
+    guests: ['cliente', 'clienti', 'clienti'] as [string, string, string],
+    result: 'Tanti devono tornare in un mese perché PRO a {price} si ripaghi.',
+    honest: 'Che tornino non lo promettiamo. Lo vedrai nei risultati, e i primi {days} giorni non costano nulla.',
   },
   plans: {
     title: 'Prezzi',

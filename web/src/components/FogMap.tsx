@@ -13,7 +13,7 @@ const path = (line: readonly (readonly [number, number])[]): string =>
 /** The city under fog with the places a visit would uncover. Real positions, the order of the list. */
 export function FogMap({ venues }: { venues: VenueCard[] }) {
   const spots = venues.map((venue) => ({ id: venue.id, tone: toneFor(venue.id), xy: at(venue.lng, venue.lat) }))
-    .filter(({ xy: [x, y] }) => Math.abs(x) < 95 && Math.abs(y) < 125);
+    .filter(({ xy: [x, y] }) => Math.abs(x) < 100 && Math.abs(y) < 150);
   // Far from each other first, so the holes open all over the map.
   const open: typeof spots = [];
   while (open.length < Math.min(6, spots.length)) {
@@ -23,7 +23,7 @@ export function FogMap({ venues }: { venues: VenueCard[] }) {
   }
   const [me] = open;
   return (
-    <svg className={m.map} viewBox="-100 -125 200 250" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <svg className={m.map} viewBox="-113 -190 226 500" aria-hidden="true">
       <clipPath id="odkryte">
         {open.map(({ id, xy: [x, y] }, i) => <circle key={id} className={m.hole} style={{ '--n': i } as CSSProperties} cx={x} cy={y} r={i % 2 ? 40 : 47} />)}
       </clipPath>

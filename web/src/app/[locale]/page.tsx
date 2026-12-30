@@ -29,7 +29,7 @@ export default async function Home({ params }: LocaleParams) {
   const t = copy[locale];
   const { items: places } = await orEmpty(data.read('venues.list', { limit: 12 }), { items: [], cursor: null });
   // The scenes below are played by a real place: its menu, its offer, its colours.
-  const star = places.find((place) => place.offer && place.name.length <= 9) ?? places[0] ?? null;
+  const star = places.find((place) => place.offer && !place.sponsored && place.name.length <= 6) ?? places.find((place) => place.offer) ?? places[0] ?? null;
   const venue = star && (await orEmpty(venueBy(star.slug), null));
   const menu = venue ? await orEmpty(menuOf(venue), []) : [];
   const tone = star ? toneFor(star.id) : 'pink';
@@ -41,7 +41,7 @@ export default async function Home({ params }: LocaleParams) {
   return (
     <>
       <section className={m.hero} data-scene="">
-        <h1><Word ratio={1.02} wide={2.55} dot="i">{t.title}</Word></h1>
+        <h1><Word ratio={1.02} wide={2.3} dot="i">{t.title}</Word></h1>
         <p className={s.lead}>{t.lead}</p>
       </section>
 
@@ -62,7 +62,7 @@ export default async function Home({ params }: LocaleParams) {
             <p className={s.lead}>{t.tap.body}</p>
           </div>
           <div className={m.play} aria-hidden="true">
-            <div className={m.stand} data-tone="active"><Word ratio={1.5} dot="i">tapi</Word></div>
+            <div className={m.stand} data-tone="block"><Word ratio={1.5} dot="i">tapi</Word></div>
             <div className={m.phone}><Phone venue={venue} menu={menu} tone={tone} locale={locale} /></div>
           </div>
         </div>
@@ -70,7 +70,7 @@ export default async function Home({ params }: LocaleParams) {
 
       <section className={`${m.scene} ${m.get}`} data-scene="steps">
         <div className={`${m.pin} ${m.full}`} data-tone={tone}>
-          <div className={m.plus} aria-hidden="true"><Word ratio={1.15} wide={1.75}>{`+${POINTS.visit}`}</Word></div>
+          <div className={m.plus} aria-hidden="true"><Word ratio={1.15} wide={2.3}>{`+${POINTS.visit}`}</Word></div>
           <div className={m.stamp} aria-hidden="true">
             <span data-seat="" />
             <span className={m.stampWord}>{star && <Word ratio={2.4}>{star.name}</Word>}<span>{t.get.stamp}</span></span>
@@ -105,7 +105,10 @@ export default async function Home({ params }: LocaleParams) {
             <span className={m.goWord}><Word ratio={2.6}>{go.word}</Word></span>
           </a>
         )}
-        <p className={s.lead}>{go?.body} {inStores ? t.end.stores : t.end.soon}</p>
+        <div className={s.tight}>
+          {go && <p className={s.lead}>{go.body}</p>}
+          <p>{inStores ? t.end.stores : t.end.soon}</p>
+        </div>
       </section>
 
       <a className={m.door} data-tone="biz" href={localePath(locale, '/dla-lokali')} style={{ viewTransitionName: 'biz' }}>
