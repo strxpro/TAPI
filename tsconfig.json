@@ -4,8 +4,20 @@
     "strict": true,
     "noFallthroughCasesInSwitch": true,
     "allowJs": false,
-    "types": ["node"]
+    "types": [
+      "node"
+    ]
   },
-  "include": ["App.tsx", "index.ts", "src", "tests", ".expo/types/**/*.ts", "expo-env.d.ts"],
-  "exclude": ["node_modules", "supabase", "web", "dist"]
+  "include": [
+    "App.tsx",
+    "index.ts",
+    "src",
+    "tests"
+  ],
+  "exclude": [
+    "node_modules",
+    "supabase",
+    "web",
+    "dist"
+  ]
 }
