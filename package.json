@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "main": "index.ts",
-  "engines": { "node": ">=22.13" },
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "prestart": "node tools/build-view.mjs --if-stale",
     "start": "expo start --go",
@@ -19,7 +21,6 @@
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",
     "expo": "~58.1.5",
-    "expo-apple-authentication": "~58.0.3",
     "expo-asset": "~58.0.21",
     "expo-audio": "~58.0.12",
     "expo-brightness": "~58.0.3",

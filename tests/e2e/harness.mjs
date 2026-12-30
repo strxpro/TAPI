@@ -64,7 +64,7 @@ function phone({ locale, theme, location, safeArea, storage, boot: changes }) {
     feel: { haptics: true, sounds: true },
     opened: null,
     ...changes,
-    can: { push: 'yes', reminders: true, appleSignIn: false, nfc: 'none', haptics: true, camera: true, ...changes.can },
+    can: { push: 'yes', reminders: true, nfc: 'none', haptics: true, camera: true, ...changes.can },
   };
   const memory = { storage: { ...storage, ...changes.storage }, vault: {} };
   const keep = (where) => ({ key, value }) => {
@@ -98,7 +98,6 @@ function phone({ locale, theme, location, safeArea, storage, boot: changes }) {
     'notify.schedule': { status: 'scheduled' },
     'share.text': { shared: true },
     'review.ask': { asked: true },
-    'apple.signIn': null,
   };
   return {
     boot,

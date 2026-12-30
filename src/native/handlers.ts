@@ -1,4 +1,3 @@
-import * as Apple from 'expo-apple-authentication';
 import * as Clipboard from 'expo-clipboard';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
@@ -222,21 +221,6 @@ const handlers: Handlers = {
   async 'screen.hold'({ awake, bright }) {
     await holdScreen({ ...(awake === undefined ? {} : { awake }), ...(bright === undefined ? {} : { bright }) });
     return null;
-  },
-  async 'apple.signIn'({ nonce }) {
-    if (!can.appleSignIn) throw new BridgeError('unavailable', 'needs an iPhone and our own build');
-    check(/^[0-9a-f]{64}$/.test(nonce), 'nonce');
-    try {
-      const { identityToken, fullName } = await Apple.signInAsync({
-        requestedScopes: [Apple.AppleAuthenticationScope.FULL_NAME, Apple.AppleAuthenticationScope.EMAIL],
-        nonce,
-      });
-      if (!identityToken) throw new BridgeError('failed', 'Apple sent no token');
-      return { identityToken, name: fullName?.givenName ?? null };
-    } catch (error) {
-      if (error instanceof Error && 'code' in error && error.code === 'ERR_REQUEST_CANCELED') return null;
-      throw error;
-    }
   },
 };
 

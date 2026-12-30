@@ -87,7 +87,6 @@ export function browserBoot(): Boot {
     can: {
       push: 'browser',
       reminders: false,
-      appleSignIn: false,
       nfc: 'none',
       haptics: 'vibrate' in navigator,
       camera: Boolean(navigator.mediaDevices?.getUserMedia),
@@ -377,8 +376,5 @@ export const browserHandlers: { [M in Method]: (params: ParamsOf<M>) => ResultOf
     if (awake !== undefined) hold = awake;
     await keepAwake();
     return null;
-  },
-  'apple.signIn'() {
-    throw unavailable('Apple');
   },
 };

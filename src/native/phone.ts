@@ -13,7 +13,6 @@ export const EXPO_GO = Constants.executionEnvironment === ExecutionEnvironment.S
 export const can: Capabilities = {
   push: !Device.isDevice ? 'emulator' : EXPO_GO && PLATFORM === 'android' ? 'expo_go' : 'yes',
   reminders: true,
-  appleSignIn: PLATFORM === 'ios' && !EXPO_GO,
   nfc: EXPO_GO ? 'none' : 'system',
   haptics: Device.isDevice,
   camera: Device.isDevice,

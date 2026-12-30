@@ -7,8 +7,8 @@ import type { ScanRequest, ScanResult } from '../bridge/protocol';
 import { playPattern } from './feel';
 import { copy } from './phone';
 
-const INK = '#F4F2ED';
-const NIGHT = '#14161A';
+const INK = '#F4F5F7';
+const NIGHT = '#0C0D0F';
 const FADE = 180;
 /** How long the frame stays closed on a read code before the scanner leaves. */
 const HOLD = 160;

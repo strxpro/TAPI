@@ -44,8 +44,6 @@ export interface Capabilities {
   push: 'yes' | 'expo_go' | 'emulator' | 'browser';
   /** Local reminders (`notify.schedule`). */
   reminders: boolean;
-  /** False in Expo Go: Apple would sign the token for Expo, not for TAPI. */
-  appleSignIn: boolean;
   /**
    * 'system': touching a stand opens the app by itself, the phone reads the chip, also in the background.
    * 'none': Expo Go and phones in a browser. The stand's web page opens instead, use the camera.
@@ -238,8 +236,6 @@ export interface Calls {
   'review.ask': Call<Nothing, { asked: boolean }>;
   /** While a code is shown to the staff: no sleep, full brightness. Undone in the background. */
   'screen.hold': Call<{ awake?: boolean; bright?: boolean }, null>;
-  /** `nonce`: SHA-256 of the raw nonce, hex. */
-  'apple.signIn': Call<{ nonce: string }, { identityToken: string; name: string | null } | null>;
 }
 export type Method = keyof Calls;
 export type ParamsOf<M extends Method> = Calls[M]['params'];

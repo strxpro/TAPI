@@ -7,7 +7,7 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#F4F2ED",
+    "backgroundColor": "#FFFFFF",
     "locales": {
       "pl": "./locales/pl.json",
       "en": "./locales/en.json",
@@ -16,8 +16,9 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "app.tapi.mobile",
-      "usesAppleSignIn": true,
-      "associatedDomains": ["applinks:tapi.app"],
+      "associatedDomains": [
+        "applinks:tapi.app"
+      ],
       "infoPlist": {
         "CFBundleDevelopmentRegion": "pl",
         "CFBundleAllowMixedLocalizations": true,
@@ -27,7 +28,7 @@
     "android": {
       "package": "app.tapi.mobile",
       "adaptiveIcon": {
-        "backgroundColor": "#14161A",
+        "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -37,15 +38,46 @@
         {
           "action": "VIEW",
           "autoVerify": true,
-          "category": ["BROWSABLE", "DEFAULT"],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ],
           "data": [
-            { "scheme": "https", "host": "tapi.app", "pathPrefix": "/v/" },
-            { "scheme": "https", "host": "tapi.app", "pathPrefix": "/w/" },
-            { "scheme": "https", "host": "tapi.app", "pathPrefix": "/s/" },
-            { "scheme": "https", "host": "tapi.app", "pathPrefix": "/z/" },
-            { "scheme": "https", "host": "tapi.app", "pathPrefix": "/p/" },
-            { "scheme": "https", "host": "tapi.app", "pathPrefix": "/d/" },
-            { "scheme": "https", "host": "tapi.app", "pathPrefix": "/t/" }
+            {
+              "scheme": "https",
+              "host": "tapi.app",
+              "pathPrefix": "/v/"
+            },
+            {
+              "scheme": "https",
+              "host": "tapi.app",
+              "pathPrefix": "/w/"
+            },
+            {
+              "scheme": "https",
+              "host": "tapi.app",
+              "pathPrefix": "/s/"
+            },
+            {
+              "scheme": "https",
+              "host": "tapi.app",
+              "pathPrefix": "/z/"
+            },
+            {
+              "scheme": "https",
+              "host": "tapi.app",
+              "pathPrefix": "/p/"
+            },
+            {
+              "scheme": "https",
+              "host": "tapi.app",
+              "pathPrefix": "/d/"
+            },
+            {
+              "scheme": "https",
+              "host": "tapi.app",
+              "pathPrefix": "/t/"
+            }
           ]
         }
       ],
@@ -59,18 +91,33 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#14161A",
+          "backgroundColor": "#FFFFFF",
           "image": "./assets/splash-icon.png",
-          "imageWidth": 160,
-          "resizeMode": "contain"
+          "imageWidth": 96,
+          "resizeMode": "contain",
+          "dark": {
+            "backgroundColor": "#0C0D0F",
+            "image": "./assets/splash-icon.png"
+          }
         }
       ],
       "expo-asset",
       "expo-localization",
-      "expo-apple-authentication",
       "expo-system-ui",
-      ["expo-secure-store", { "faceIDPermission": false }],
-      ["expo-audio", { "microphonePermission": false, "recordAudioAndroid": false, "enableBackgroundPlayback": false }],
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
+      ],
       [
         "expo-camera",
         {

@@ -61,7 +61,7 @@ let lastId = 0;
 const pending = new Map<number, { resolve: (data: unknown) => void; reject: (error: BridgeError) => void }>();
 
 /** A person is deciding something on the other side: there is no "too long". */
-const PATIENT: readonly Method[] = ['camera.scan', 'photo.get', 'notify.ask', 'share.text', 'share.file', 'share.image', 'apple.signIn', 'open.url', 'location.get'];
+const PATIENT: readonly Method[] = ['camera.scan', 'photo.get', 'notify.ask', 'share.text', 'share.file', 'share.image', 'open.url', 'location.get'];
 const LIMIT = 15_000;
 
 window.__tapiReply = (id, ok, data) => {
@@ -346,15 +346,6 @@ export const askForReview = () => call('review.ask', {});
 export function holdScreen(): () => void {
   send('screen.hold', { awake: true, bright: true });
   return () => send('screen.hold', { awake: false, bright: false });
-}
-
-/** `null` = the user closed Apple's window. The result goes to `api.auth.signInWithApple`. */
-export async function signInWithApple(): Promise<{ identityToken: string; nonce: string; name: string | null } | null> {
-  const hex = (bytes: Uint8Array) => [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
-  const nonce = hex(crypto.getRandomValues(new Uint8Array(16)));
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(nonce));
-  const result = await call('apple.signIn', { nonce: hex(new Uint8Array(digest)) });
-  return result && { ...result, nonce };
 }
 
 if (!native) connectBrowser((name, payload) => window.__tapiEmit?.(name, payload));
