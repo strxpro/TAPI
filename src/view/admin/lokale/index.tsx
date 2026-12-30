@@ -3,7 +3,7 @@ import { defineFeature } from '../../shell/routes';
 
 declare module '../../shell/routes' {
   interface RouteParams {
-    'admin.venue-new': undefined;
+    'admin.venue-new': Record<never, never>;
     'admin.venue-suspend': { venueId: Id };
   }
 }
