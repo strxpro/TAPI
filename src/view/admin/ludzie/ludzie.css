@@ -1,0 +1,17 @@
+.lu-card { display: flex; align-items: flex-start; gap: 14px; }
+.lu-card > div { min-width: 0; display: grid; gap: 4px; justify-items: start; }
+.lu-card .k-tag { margin-top: 4px; }
+.lu-who { flex: none; display: flex; align-items: flex-start; gap: 14px; }
+.lu-who > .k-pagehead { flex: 1; min-width: 0; }
+.lu-who h1 { padding-top: 10px; }
+.lu-points .k-word { --size: 3.5rem; letter-spacing: -.045em; line-height: 1.05; font-weight: 600; }
+.lu-points .k-eyebrow { align-self: center; }
+.lu-points .k-pair .k-acc { font-weight: 600; }
+.lu-gap { padding-top: 12px; }
+.lu-end { display: grid; gap: 8px; padding-top: 16px; }
+.lu-form { display: flex; flex-direction: column; gap: 12px; }
+.lu-mail { font-size: 1.0625rem; color: var(--ink); overflow-wrap: anywhere; }
+.lu-sum { display: grid; justify-items: stretch; gap: 4px; padding: 6px 0 10px; }
+.lu-sum .k-word { --size: 3.5rem; letter-spacing: -.045em; line-height: 1.05; font-weight: 600; }
+.lu-sum > .k-text { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 18px; color: var(--sub); }
+.lu-form .k-line > .k-button { padding-inline: 6px; font-variant-numeric: tabular-nums; }

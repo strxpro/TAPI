@@ -112,6 +112,8 @@ test('[W-05][W-06] ludzie: szukanie, pustka, brak sieci i powrót', { ...phone, 
   await faults(h, { 'admin.people.list': { code: 'offline', times: 9 } });
   await field.fill('mau');
   await expect(onScreen(h).getByRole('button', { name: /Jeszcze raz|Spróbuj/ })).toBeVisible();
+  // The list asks again by itself after a second; past that one there is time for a finger.
+  await h.wait(1500);
   await faults(h, {});
   await h.tap(onScreen(h).getByRole('button', { name: /Jeszcze raz|Spróbuj/ }));
   await expect(onScreen(h).getByRole('button', { name: /^M/ }).first()).toBeVisible();

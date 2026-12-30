@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useProblem, type Pages } from '../../api';
 import { useLocale } from '../../i18n/core';
 import { glossary, type Glossary } from '../../i18n/glossary';
-import { Block, Button, feel, Hold, Offline, Problem, Stack, Text, type HoldProps } from '../../kit';
+import { Button, feel, Offline, Problem, Stack } from '../../kit';
+import { HoldButton, Warn } from '../parts';
 
 export const useWords = (): Glossary => glossary[useLocale()];
 
@@ -23,12 +24,7 @@ export function Trouble({ error, onAgain, height }: { error: unknown; onAgain():
 export function Refused({ error }: { error: unknown }) {
   const problem = useProblem(error);
   if (!problem || Object.keys(problem.fields).length > 0) return null;
-  return (
-    <Block tone="open" grow={0} pad="16px 20px" role="alert">
-      <Text kind="body">{problem.title}</Text>
-      <Text kind="small">{problem.body}</Text>
-    </Block>
-  );
+  return <Warn role="alert"><b>{problem.title}</b><br />{problem.body}</Warn>;
 }
 
 /** Asks for the next page a screen before the end is seen. */
@@ -46,7 +42,7 @@ export function More({ pages }: { pages: Pages<unknown> }) {
     eye.observe(at);
     return () => eye.disconnect();
   }, [waits, count]);
-  if (pages.moreError) return <Button tone="block" onPress={() => void pages.loadMore()} busy={pages.loadingMore}>{words.buttons.retry}</Button>;
+  if (pages.moreError) return <Button look="quiet" onPress={() => void pages.loadMore()} busy={pages.loadingMore}>{words.buttons.retry}</Button>;
   return pages.hasMore ? <div ref={el} style={{ height: 1 }} /> : null;
 }
 
@@ -66,12 +62,12 @@ export function useSlow(value: string, ms = 220): string {
  * A hold that needs something first, e.g. a reason. Held too early it says what is missing and empties again;
  * the plain one says so by itself only when the server refuses.
  */
-export function HoldWhen({ ready, onMissing, onDone, ...hold }: HoldProps & { ready: boolean; onMissing(): void }) {
+export function HoldWhen({ ready, onMissing, onDone, ...hold }: Parameters<typeof HoldButton>[0] & { ready: boolean; onMissing(): void }) {
   const done = () => {
     if (ready) return onDone();
     feel('odmowa');
     onMissing();
     return false;
   };
-  return <Hold {...hold} onDone={done} />;
+  return <HoldButton {...hold} onDone={done} />;
 }
