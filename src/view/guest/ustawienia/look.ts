@@ -66,5 +66,18 @@ export function chooseLook(next: Theme, point: Point): void {
     // The browser skipped the picture; the look has changed all the same.
     () => {},
   );
-  void turn.finished.finally(() => delete root.dataset.turning);
+  // While the circle grows the page is a picture that no finger can hit: an impatient tap ends the show
+  // and lands on what lies under it.
+  const hurry = () => turn.skipTransition();
+  const land = (event: MouseEvent) => {
+    if (event.target === root) document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-press], button')?.click();
+  };
+  document.addEventListener('pointerdown', hurry, true);
+  document.addEventListener('click', land, true);
+  void turn.finished.finally(() => {
+    delete root.dataset.turning;
+    document.removeEventListener('pointerdown', hurry, true);
+    // The click of the tap that ended it comes after the end.
+    setTimeout(() => document.removeEventListener('click', land, true), 400);
+  });
 }

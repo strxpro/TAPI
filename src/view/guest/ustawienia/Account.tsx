@@ -3,7 +3,7 @@ import { data, signOut, useMutation, useProblem, useQuery, useSession } from '..
 import { notify } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Block, Button, feel, Hold, Line, Pair, say, Stack, Text, Wait, Word } from '../../kit';
+import { Block, Button, feel, Hold, Line, Pair, say, Text, Wait, Word } from '../../kit';
 import { gate, router } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { copy } from './copy';
@@ -15,6 +15,7 @@ async function leave(): Promise<void> {
   notify.clear();
   notify.badge(0);
   await signOut();
+  router.select('guest.me');
 }
 
 export default function Account(_: ScreenProps<'guest.account'>) {
@@ -86,13 +87,32 @@ export default function Account(_: ScreenProps<'guest.account'>) {
       </Room>
     );
   }
+  if (open === 'delete') {
+    return (
+      <Room min={620} left={t('deleteAccount')} onClose={() => router.back()}>
+        <Block grow={2.6} tone="wine" role="group">
+          <Word heading={1} valign="middle">{t('deleteTitle')}</Word>
+          {/* The refusal takes the place of the list: it is the news. */}
+          <div role={problem ? 'alert' : undefined} style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: 10, marginTop: 12 }}>
+            <Text kind="small">{problem ? `${problem.title}. ${problem.body}` : t('deleteList')}</Text>
+            {!problem && <Text kind="note">{responsible ? t('deleteVenue') : t('deleteStays')}</Text>}
+          </div>
+        </Block>
+        <Hold grow={1.35} tone="active" label={t('deleteLabel')} busy={remove.busy} onDone={() => void goAway()}>
+          <Word valign="middle">{t('deleteAccount')}</Word>
+          <Pair kind="small"><span>{t('deleteHold')}</span></Pair>
+        </Hold>
+        <Block grow={0.8} disabled={remove.busy} onPress={() => (setOpen(null), remove.reset())}><Word align="middle" valign="middle">{t('keepAccount')}</Word></Block>
+      </Room>
+    );
+  }
   return (
-    <Room min={open === 'delete' ? 760 : 600} left={t('account')} onClose={() => router.back()}>
-      <Block tone="block" grow={open ? 0.8 : 1.7} role="group">
+    <Room min={600} left={t('account')} onClose={() => router.back()}>
+      <Block tone="block" grow={open ? 1.1 : 1.7} role="group">
         <Word heading={1} valign="middle">{me.name || me.email}</Word>
-        {open !== 'delete' && me.name && <Text kind="small" style={{ overflowWrap: 'anywhere', marginTop: 8 }}>{me.email}</Text>}
+        {me.name && <Text kind="small" style={{ overflowWrap: 'anywhere', marginTop: 8 }}>{me.email}</Text>}
       </Block>
-      {open === 'out' ? (
+      {open ? (
         <Block grow={1.6} tone="active" role="group" pad={16}>
           <Word heading={2} valign="middle">{t('signOutAsk')}</Word>
           <Line grow={0} height={72}>
@@ -101,29 +121,9 @@ export default function Account(_: ScreenProps<'guest.account'>) {
           </Line>
         </Block>
       ) : (
-        <Block grow={open ? 0.5 : 1} onPress={() => setOpen('out')}><Word valign="middle">{t('signOut')}</Word></Block>
+        <Block onPress={() => setOpen('out')}><Word valign="middle">{t('signOut')}</Word></Block>
       )}
-      {open === 'delete' ? (
-        <Block grow={4.6} tone="wine" role="group" pad={16}>
-          <div style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: 10, padding: '4px 6px 12px' }}>
-            <Word heading={2} height={54}>{t('deleteTitle')}</Word>
-            {/* The refusal takes the place of the list: it is the news. */}
-            <div role={problem ? 'alert' : undefined} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <Text kind="small">{problem ? `${problem.title}. ${problem.body}` : t('deleteList')}</Text>
-              {!problem && <Text kind="note">{responsible ? t('deleteVenue') : t('deleteStays')}</Text>}
-            </div>
-          </div>
-          <Stack>
-            <Hold tone="flip" grow={1} label={t('deleteLabel')} busy={remove.busy} onDone={() => void goAway()} pad="14px 18px">
-            <Word valign="middle">{t('deleteAccount')}</Word>
-            <Pair kind="small"><span>{t('deleteHold')}</span></Pair>
-          </Hold>
-          <Button size="small" tone="tint" disabled={remove.busy} onPress={() => (setOpen(null), remove.reset())}>{t('keepAccount')}</Button>
-          </Stack>
-        </Block>
-      ) : (
-        <Block grow={open ? 0.5 : 0.7} onPress={() => setOpen('delete')}><Word valign="middle">{t('deleteAccount')}</Word></Block>
-      )}
+      <Block grow={open ? 0.5 : 0.7} onPress={() => setOpen('delete')}><Word valign="middle">{t('deleteAccount')}</Word></Block>
     </Room>
   );
 }
