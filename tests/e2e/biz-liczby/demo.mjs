@@ -58,7 +58,7 @@ export async function takeGalgan(b) {
   const { terms } = await b.api.call('session.get');
   await b.api.call('biz.venues.claim', { venueId: 'v-galgan', termsVersion: terms.biz, phone: '+48 601 202 303', message: 'To mój lokal.' });
   const { items } = await b.api.call('admin.queue.list', { kinds: ['venue_claim'] });
-  const mine = items.find((item) => item.venue?.id === 'v-galgan');
+  const mine = items.findLast((item) => item.venue?.id === 'v-galgan'); // the sample claim of the seed came first
   await b.api.call('admin.queue.decide', { itemId: mine.id, approve: true });
 }
 

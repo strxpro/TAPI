@@ -1,15 +1,15 @@
 /** The stack of decisions. A decision works at once, its messages wait for the seconds in which it can be undone. */
-import type { DecisionReason, Id, QueueItem, QueueKind, ReportCase, ReportTarget, Statement } from '../../contract';
+import type { DecisionReason, Id, QueueContact, QueueItem, QueueKind, ReportCase, ReportTarget, Statement, VenueApplication } from '../../contract';
 import { LIMITS, QUEUE_KINDS } from '../../../config/business';
-import { Check, fail, forUsers, newId, notAllowed, notFound, page, type Ctx, type Handlers } from '../context';
+import { Check, count, ensureBelow, fail, forUsers, newId, notAllowed, notFound, page, type Ctx, type Handlers } from '../context';
 import type { BillingRow, DecisionRow, QueueRow, ReportRow, Row, TableName } from '../schema';
 import type { Store } from '../store';
-import { iso, ms } from '../time';
+import { DAY, iso, ms } from '../time';
 import { onlyOwnerOf } from '../rules/account';
 import { notify, shortDate } from '../rules/notify';
 import { bizVenue, venueRef } from '../rules/venues';
 import {
-  adminOrder, because, blockPerson, maskName, maskedPerson, moveOrder, orderTarget, ownersOf, personTarget, postOwners, restoreVenue, seal, statementOf, suspendVenue,
+  adminOrder, because, blockPerson, maskEmail, maskName, maskPhone, maskedPerson, moveOrder, orderTarget, ownersOf, personTarget, postOwners, restoreVenue, seal, statementOf, suspendVenue,
   tooLate, type Mail, type Post,
 } from './admin.shared';
 import { addMonths, audit, auditVenue, billingView, givePlan } from './biz.shared';
@@ -70,17 +70,47 @@ function reported(ctx: Ctx, target: ReportTarget, id: Id): Reported | null {
 const reportsOf = (ctx: Ctx, matter: QueueRow, first: ReportRow): ReportRow[] =>
   ctx.db.by('reports', 'targetId', first.targetId).filter((row) => row.target === first.target && row.at >= matter.at);
 
+const emailsOf = (rows: readonly ReportRow[]): string[] => [...new Set(rows.flatMap(({ email }) => email ?? []))];
+
 function reportCase(ctx: Ctx, matter: QueueRow, first: ReportRow): ReportCase {
   const what = reported(ctx, first.target, first.targetId);
   const all = reportsOf(ctx, matter, first);
   const venue = what?.venueId ? ctx.db.get('venues', what.venueId) : undefined;
   return {
     target: first.target, targetId: first.targetId, reason: first.reason, message: first.message, text: what?.text ?? null, photo: what?.photo ?? null,
-    venue: venue ? venueRef(venue) : null, count: Math.max(1, all.length), contacts: [...new Set(all.flatMap(({ email }) => email ?? []))],
+    venue: venue ? venueRef(venue) : null, count: Math.max(1, all.length), contacts: emailsOf(all).map(maskEmail),
   };
 }
 
 const EMPTY_APPLICATION = { phone: '', message: '', document: null };
+const quietly = (application: VenueApplication | null): VenueApplication => (application ? { ...application, phone: maskPhone(application.phone) } : EMPTY_APPLICATION);
+
+/** Everybody the admin may have to call or write to in this matter. */
+function contactOf(ctx: Ctx, row: QueueRow): QueueContact {
+  const { db } = ctx;
+  const none: QueueContact = { name: null, phone: null, emails: [] };
+  switch (row.kind) {
+    case 'venue':
+      return { ...none, phone: db.get('venues', row.refId)?.application?.phone || null };
+    case 'venue_claim':
+      return { ...none, phone: db.get('members', row.refId)?.application?.phone || null };
+    case 'report': {
+      const first = db.get('reports', row.refId);
+      return { ...none, emails: first ? emailsOf(reportsOf(ctx, row, first)) : [] };
+    }
+    case 'stand_order': {
+      const address = db.get('standOrders', row.refId)?.address;
+      return address ? { ...none, name: address.name, phone: address.phone } : none;
+    }
+    case 'billing': {
+      const email = db.get('billing', row.refId)?.invoice.email;
+      return { ...none, emails: email ? [email] : [] };
+    }
+    case 'venue_change':
+    case 'account_deletion':
+      return none;
+  }
+}
 
 function itemView(ctx: Ctx, row: QueueRow): QueueItem | null {
   const { db } = ctx;
@@ -91,12 +121,12 @@ function itemView(ctx: Ctx, row: QueueRow): QueueItem | null {
       const venue = db.get('venues', row.refId);
       if (!venue) return null;
       const view = bizVenue(ctx, venue, 'owner');
-      return row.kind === 'venue' ? { ...head, kind: row.kind, venue: view, contact: venue.application ?? EMPTY_APPLICATION } : { ...head, kind: row.kind, venue: view };
+      return row.kind === 'venue' ? { ...head, kind: row.kind, venue: view, contact: quietly(venue.application) } : { ...head, kind: row.kind, venue: view };
     }
     case 'venue_claim': {
       const member = db.get('members', row.refId);
       const venue = member && db.get('venues', member.venueId);
-      return member && venue ? { ...head, kind: row.kind, venue: bizVenue(ctx, venue, 'owner'), contact: member.application ?? EMPTY_APPLICATION } : null;
+      return member && venue ? { ...head, kind: row.kind, venue: bizVenue(ctx, venue, 'owner'), contact: quietly(member.application) } : null;
     }
     case 'report': {
       const first = db.get('reports', row.refId);
@@ -104,12 +134,16 @@ function itemView(ctx: Ctx, row: QueueRow): QueueItem | null {
     }
     case 'stand_order': {
       const order = db.get('standOrders', row.refId);
-      return order ? { ...head, kind: row.kind, order: adminOrder(ctx, order) } : null;
+      if (!order) return null;
+      const view = adminOrder(ctx, order);
+      return { ...head, kind: row.kind, order: { ...view, address: { ...view.address, name: maskName(view.address.name), phone: maskPhone(view.address.phone) } } };
     }
     case 'billing': {
       const request = db.get('billing', row.refId);
       const venue = request && db.get('venues', request.venueId);
-      return request && venue ? { ...head, kind: row.kind, venue: venueRef(venue), request: billingView(request) } : null;
+      if (!request || !venue) return null;
+      const view = billingView(request);
+      return { ...head, kind: row.kind, venue: venueRef(venue), request: { ...view, invoice: { ...view.invoice, email: maskEmail(view.invoice.email) } } };
     }
     case 'account_deletion': {
       const person = db.get('people', row.refId);
@@ -174,7 +208,7 @@ function acceptBilling(ctx: Ctx, post: Post, request: BillingRow): void {
   ctx.db.patch('billing', request.id, { status: 'accepted' });
   postOwners(ctx, post, venue, {
     kind: 'biz_plan_active', link: { to: 'biz_plan', venueId: venue.id },
-    vars: (locale) => ({ venue: venue.name, plan: request.plan.toUpperCase(), date: shortDate(until, locale, venue.timezone) }),
+    vars: (locale) => ({ venue: venue.name, plan: request.plan.toUpperCase(), date: shortDate(until, locale, venue.timezone, ctx.now) }),
   });
 }
 
@@ -318,6 +352,14 @@ export const queue: Handlers = forUsers({
       settled: false, before, after,
     });
     return { decisionId: row.id, undoUntil };
+  },
+  'admin.queue.reveal'(ctx, { itemId }) {
+    const matter = ctx.db.get('queue', itemId);
+    if (!matter?.open) return notFound();
+    ensureBelow(ctx, ctx.me.id, 'reveal', DAY, 'requests', LIMITS.revealsPerDay);
+    count(ctx, ctx.me.id, 'reveal');
+    log(ctx, matter, 'admin.queue.reveal', null);
+    return contactOf(ctx, matter);
   },
   'admin.queue.undo'(ctx, { decisionId }) {
     const row = ctx.db.get('decisions', decisionId) ?? notFound();

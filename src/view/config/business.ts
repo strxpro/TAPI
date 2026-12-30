@@ -171,6 +171,9 @@ export const PLANNER = {
   maxStops: 6,
   /** Minutes at one place. */
   stay: { slow: 100, normal: 75, fast: 50 } satisfies Record<Pace, number>,
+  /** The shortest and the longest stay a guest may choose by hand. */
+  stayMin: 15,
+  stayMax: 720,
   /** Presets for the question "when". */
   parts: {
     morning: { from: '09:00', to: '13:00' },
@@ -284,7 +287,7 @@ export const TEXT = {
   message: 1_000,
   report: 1_000,
   standCaption: 24,
-  broadcastTitle: 50,
+  broadcastTitle: 40,
   broadcastBody: 160,
 } as const;
 
@@ -489,6 +492,7 @@ export const MONTHS: Record<Locale, readonly string[]> = {
  *   'offers' only with the consent to offers, inbox included · 'always' cannot be switched off
  * `push: false`: inbox only. An empty `{text}` leaves no double space or loose full stop behind.
  * `to`: where it leads (`AppLink`), `own` = the link the admin chose.
+ * A title has at most 40 characters, filled in: a locked phone shows no more. Names of venues and events go to the body.
  *
  * What stands in the braces: {date} „5 sty” (day and `MONTHS`), {time} „18:30”, both in the venue's time zone;
  * {points} of `points_adjusted` with its sign, „+50”; {name} the first name; {plan} „PRO”; {reason} from
@@ -534,13 +538,13 @@ export const NOTIFICATIONS: Record<
   },
   booking_reminder: {
     topic: 'bookings', push: true, to: 'booking',
-    title: { pl: 'Dziś o {time}: {venue}', en: 'Today at {time}: {venue}', it: 'Oggi alle {time}: {venue}' },
-    body: { pl: 'Coś Ci wypadło? Odwołaj, żeby zwolnić miejsce.', en: 'Change of plans? Cancel so someone else can sit down.', it: 'Cambio di programma? Annulla e libera il posto.' },
+    title: { pl: 'Dziś o {time} masz stolik', en: 'Your table is today at {time}', it: 'Oggi alle {time} hai un tavolo' },
+    body: { pl: '{venue}. Coś Ci wypadło? Odwołaj, żeby zwolnić miejsce.', en: '{venue}. Change of plans? Cancel so someone else can sit down.', it: '{venue}. Cambio di programma? Annulla e libera il posto.' },
   },
   event_cancelled: {
     topic: 'bookings', push: true, to: 'event',
-    title: { pl: 'Odwołane: {event}', en: 'Cancelled: {event}', it: 'Annullato: {event}' },
-    body: { pl: '{place}, {date}. To wydarzenie się nie odbędzie.', en: '{place}, {date}. This event will not take place.', it: '{place}, {date}. L’evento non si terrà.' },
+    title: { pl: 'Wydarzenie odwołane', en: 'Event cancelled', it: 'Evento annullato' },
+    body: { pl: '„{event}”, {place}, {date}. Nie odbędzie się.', en: '“{event}”, {place}, {date}. It will not take place.', it: '“{event}”, {place}, {date}. Non si terrà.' },
   },
   friend_joined: {
     topic: 'social', push: true, to: 'friends',
@@ -554,13 +558,13 @@ export const NOTIFICATIONS: Record<
   },
   room_photos: {
     topic: 'social', push: true, to: 'room',
-    title: { pl: 'Zdjęcia odsłonięte: {room}', en: 'Photos unlocked: {room}', it: 'Foto sbloccate: {room}' },
-    body: { pl: 'Zobacz, jak było wczoraj.', en: 'See what last night looked like.', it: 'Guarda com’è andata ieri.' },
+    title: { pl: 'Zdjęcia odsłonięte', en: 'Photos unlocked', it: 'Foto sbloccate' },
+    body: { pl: '{room}. Zobacz, jak było wczoraj.', en: '{room}. See what last night looked like.', it: '{room}. Guarda com’è andata ieri.' },
   },
   review_reply: {
     topic: 'social', push: true, to: 'venue',
-    title: { pl: '{venue}: odpowiedź na Twoją opinię', en: '{venue} replied to your review', it: '{venue} ha risposto alla tua recensione' },
-    body: { pl: '{text}', en: '{text}', it: '{text}' },
+    title: { pl: 'Odpowiedź na Twoją opinię', en: 'A reply to your review', it: 'Risposta alla tua recensione' },
+    body: { pl: '{venue}: {text}', en: '{venue}: {text}', it: '{venue}: {text}' },
   },
   report_accepted: {
     topic: 'always', push: false, to: 'inbox',
@@ -604,33 +608,33 @@ export const NOTIFICATIONS: Record<
   },
   biz_venue_verified: {
     topic: 'always', push: true, to: 'biz_today',
-    title: { pl: '{venue}: jesteście na mapie', en: '{venue}: you are on the map', it: '{venue}: siete sulla mappa' },
-    body: { pl: 'Goście już Was widzą. Dodaj pierwszą ofertę.', en: 'Guests can see you now. Add your first offer.', it: 'Gli ospiti ora vi vedono. Aggiungi la prima offerta.' },
+    title: { pl: 'Jesteście na mapie', en: 'You are on the map', it: 'Siete sulla mappa' },
+    body: { pl: '{venue}. Goście już Was widzą. Dodaj pierwszą ofertę.', en: '{venue}. Guests can see you now. Add your first offer.', it: '{venue}. Gli ospiti ora vi vedono. Aggiungi la prima offerta.' },
   },
   biz_venue_rejected: {
     topic: 'always', push: true, to: 'biz_venue',
-    title: { pl: '{venue}: popraw zgłoszenie', en: '{venue}: please correct your submission', it: '{venue}: correggi la richiesta' },
-    body: { pl: '{reason}. {text}', en: '{reason}. {text}', it: '{reason}. {text}' },
+    title: { pl: 'Popraw zgłoszenie lokalu', en: 'Your venue needs a correction', it: 'Correggi la richiesta del locale' },
+    body: { pl: '{venue}. {reason}. {text}', en: '{venue}. {reason}. {text}', it: '{venue}. {reason}. {text}' },
   },
   biz_venue_suspended: {
     topic: 'always', push: true, to: 'biz_venue',
-    title: { pl: '{venue}: wizytówka zawieszona', en: '{venue}: page suspended', it: '{venue}: scheda sospesa' },
-    body: { pl: '{reason}. {text}', en: '{reason}. {text}', it: '{reason}. {text}' },
+    title: { pl: 'Wizytówka zawieszona', en: 'Venue page suspended', it: 'Scheda del locale sospesa' },
+    body: { pl: '{venue}. {reason}. {text}', en: '{venue}. {reason}. {text}', it: '{venue}. {reason}. {text}' },
   },
   biz_venue_restored: {
     topic: 'always', push: true, to: 'biz_today',
-    title: { pl: '{venue}: znowu na mapie', en: '{venue}: back on the map', it: '{venue}: di nuovo sulla mappa' },
-    body: { pl: 'Wizytówka działa jak wcześniej.', en: 'Your page works as before.', it: 'La scheda funziona come prima.' },
+    title: { pl: 'Znowu na mapie', en: 'Back on the map', it: 'Di nuovo sulla mappa' },
+    body: { pl: '{venue}. Wizytówka działa jak wcześniej.', en: '{venue}. Your page works as before.', it: '{venue}. La scheda funziona come prima.' },
   },
   biz_change_accepted: {
     topic: 'always', push: false, to: 'biz_venue',
-    title: { pl: '{venue}: nowe dane już widać', en: '{venue}: your changes are live', it: '{venue}: i nuovi dati sono online' },
-    body: { pl: 'Sprawdziliśmy nazwę i adres.', en: 'We checked the name and the address.', it: 'Abbiamo verificato nome e indirizzo.' },
+    title: { pl: 'Nowe dane już widać', en: 'Your changes are live', it: 'I nuovi dati sono online' },
+    body: { pl: '{venue}. Sprawdziliśmy nazwę i adres.', en: '{venue}. We checked the name and the address.', it: '{venue}. Abbiamo verificato nome e indirizzo.' },
   },
   biz_change_rejected: {
     topic: 'always', push: true, to: 'biz_venue',
-    title: { pl: '{venue}: zostają poprzednie dane', en: '{venue}: keeping the previous details', it: '{venue}: restano i dati precedenti' },
-    body: { pl: '{reason}. {text}', en: '{reason}. {text}', it: '{reason}. {text}' },
+    title: { pl: 'Zostają poprzednie dane', en: 'The previous details stay', it: 'Restano i dati precedenti' },
+    body: { pl: '{venue}. {reason}. {text}', en: '{venue}. {reason}. {text}', it: '{venue}. {reason}. {text}' },
   },
   biz_trial_ending: {
     topic: 'always', push: true, to: 'biz_plan',

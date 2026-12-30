@@ -381,7 +381,7 @@ export type AppLink =
   | { to: 'friends' | 'inbox' }
   /** Opens the day and lights up this booking. */
   | { to: 'biz_bookings'; venueId: Id; date: DateKey; bookingId: Id }
-  | { to: 'biz_today' | 'biz_reviews' | 'biz_team' | 'biz_plan' | 'biz_stands' | 'biz_results' | 'biz_venue'; venueId: Id }
+  | { to: 'biz_today' | 'biz_reviews' | 'biz_team' | 'biz_plan' | 'biz_stands' | 'biz_results' | 'biz_venue' | 'biz_settings'; venueId: Id }
   | { to: 'admin_queue' };
 
 /** A push carries `{ id, link }` of its notification: open the link, then `inbox.markRead`. */
@@ -844,6 +844,8 @@ export interface PlanRequest {
 export interface PlanPlaceRef {
   type: 'venue' | 'spot' | 'event';
   id: Id;
+  /** Minutes chosen by hand, 15–720. Missing = as long as the pace of the plan says. An event keeps its own hours. */
+  stayMin?: number;
 }
 export interface PlanStop {
   place: PlanPlaceRef & {
@@ -1269,12 +1271,15 @@ export interface BizNotifyPrefs {
 
 /* ════════════════════════════════════════════════════════════════════ admin ═══ */
 
-/** "K••••• Z.", "k•••@g•••.com": the clear text comes only from `admin.people.reveal`. */
+/** "K••••• Z.", "k•••@g•••.com", "••• ••• 770": the clear text comes only from `admin.people.reveal` and `admin.queue.reveal`. */
 export type Masked = string;
 
 export type QueueKind = 'venue' | 'venue_claim' | 'venue_change' | 'report' | 'stand_order' | 'billing' | 'account_deletion';
 
-/** What the two directions mean for each kind stands in docs/KONTRAKT.md. */
+/**
+ * What the two directions mean for each kind stands in docs/KONTRAKT.md. How to reach a person is masked here:
+ * the phone of an application, the e-mails of a report, the name and the phone on a stand order, the e-mail on an invoice.
+ */
 export type QueueItem = {
   id: Id;
   at: Iso;
@@ -1291,7 +1296,7 @@ export type QueueItem = {
 );
 export interface VenueApplication {
   /** A business contact the applicant gave for this purpose. */
-  phone: string;
+  phone: Masked;
   message: string;
   document: MediaRef | null;
 }
@@ -1307,7 +1312,13 @@ export interface ReportCase {
   /** How many people reported the same thing. */
   count: number;
   /** E-mails left by people without an account. The app cannot write to them, the admin does it by hand. */
-  contacts: string[];
+  contacts: Masked[];
+}
+/** The clear contact behind one matter. `null` and `[]` = this kind has none. */
+export interface QueueContact {
+  name: string | null;
+  phone: string | null;
+  emails: string[];
 }
 
 export interface AdminVenueRow extends VenueRef {
@@ -1376,9 +1387,12 @@ export interface Broadcast {
 export interface AdminBusiness {
   mrrGrosze: Grosze;
   goal: { mrrGrosze: Grosze; payingVenues: number };
-  venues: { public: number; paying: number; trial: number; pro: number; vip: number; founderPlaces: number };
-  /** Paying or trial venues without a tap for 10 days: call them. */
-  quietVenues: VenueRef[];
+  /** `free`: public venues on BASE. */
+  venues: { public: number; paying: number; trial: number; free: number; pro: number; vip: number; founderPlaces: number };
+  /** Every venue on a trial, the one that ends first at the top. */
+  trials: (VenueRef & { until: Iso; taps30: number; phone: string | null })[];
+  /** Paying or trial venues without a tap for 10 days, the longest silence first: call them. The phone is the public one. */
+  quietVenues: (VenueRef & { lastTapAt: Iso | null; phone: string | null })[];
   /** Paid periods that end within 10 days: time for the next invoice. */
   renewals: { venue: VenueRef; plan: PlanId; until: Iso }[];
   /** The last 12 months, oldest first. */
@@ -1740,6 +1754,8 @@ export interface Methods {
   /** `reason` and `text` are required to reject, and to approve a report. Somebody was faster: `conflict: changed`. */
   'admin.queue.decide': W<'admin', { itemId: Id; approve: boolean; reason?: DecisionReason; text?: string }, { decisionId: Id; undoUntil: Iso }>;
   'admin.queue.undo': W<'admin', { decisionId: Id }, Ok>;
+  /** The contact of one open matter in clear text. It is written into the log and counts towards `LIMITS.revealsPerDay`. */
+  'admin.queue.reveal': W<'admin', { itemId: Id }, QueueContact>;
 
   'admin.venues.list': R<'admin', Paged & { q?: string; status?: VenueStatus; plan?: PlanId; quiet?: boolean }, Page<AdminVenueRow>>;
   'admin.venues.get': R<'admin', V, AdminVenue>;
@@ -2023,6 +2039,7 @@ export const METHODS = {
     auth: 'admin', kind: 'write', once: true, errors: ['not_found', 'conflict'],
     invalidates: DECISION,
   },
+  'admin.queue.reveal': { auth: 'admin', kind: 'write', errors: ['not_found', 'limit'], invalidates: ['admin.audit.list'] },
   'admin.venues.list': { auth: 'admin', kind: 'read', errors: [] },
   'admin.venues.get': { auth: 'admin', kind: 'read', errors: ['not_found'] },
   'admin.venues.create': { auth: 'admin', kind: 'write', once: true, errors: ['conflict'], invalidates: [...PUBLIC, 'biz.venues.search', 'admin.venues.list', 'admin.business.get', 'admin.audit.list'] },

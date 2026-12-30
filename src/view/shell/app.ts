@@ -7,7 +7,7 @@
  * files beside this one and is tested without a browser.
  */
 import { useEffect, useLayoutEffect, useSyncExternalStore, type RefObject } from 'react';
-import type { Api, Id, Session } from '../api/contract';
+import type { Api, Id, Locale, Session } from '../api/contract';
 import { boot, keyboard, native, on, onBack, send, app as phone, storage } from '../feel/bridge';
 import { startI18n } from '../i18n/core';
 import { openTarget, publicPath, readAddress, type OpenedBy, type OpenResult } from './deeplinks';
@@ -63,6 +63,17 @@ export interface ShellOptions {
 let demo: DemoPeople | null = null;
 /** Changes the sample person. `null` in the live app. */
 export const demoPeople = (): DemoPeople | null => demo;
+
+/** In the demo the sample owner walks in, who may open all three worlds. In the real app a person signs in as usual. */
+export async function openDoor(to: World, locale?: Locale): Promise<void> {
+  if (!demo) return;
+  await worlds.known();
+  if (worlds.access(to) !== 'open') await demo.switchTo(demo.owner(), locale);
+  if (!(await worlds.whenOpen(to))) throw new Error(`the sample owner cannot open ${to}`);
+}
+
+/** Addresses of whole worlds, for the web site: …/#/firma */
+const DOORS: Readonly<Record<string, World>> = { miasto: 'guest', firma: 'biz', admin: 'admin' };
 
 /** The result of `session.get`, with every read of it. */
 export function useSessionInShell(session: Session | undefined): void {
@@ -128,6 +139,8 @@ function connectHistory(open: (opened: OpenedBy) => void): void {
     },
   };
   const openTyped = (path: string) => {
+    const door = DOORS[path.replace(/^\/|\/$/g, '')];
+    if (door) return void openDoor(door).then(() => worlds.enter(door)).catch((error: unknown) => console.error(error));
     if (path.length > 1) open({ from: 'link', url: `https://tapi.app${path}` });
   };
   // The bridge has read an address at the root already. The site may also stand in a folder.

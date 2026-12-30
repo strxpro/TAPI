@@ -144,6 +144,27 @@ describe('the engine', () => {
     assert.equal((await b.api.call('tap.checkIn', { code: first?.code ?? '' })).earned > 0, true);
   });
 
+  test('a stay chosen by hand moves the rest of the day and is saved and shared', async () => {
+    const { api, enter } = await bench();
+    await enter('Ania');
+    const request = { date: '2027-03-06', from: '10:00', to: '20:00', moods: [], pace: 'slow' as const, budgetGrosze: null, start: null, seed: 1 };
+    const stops = [{ type: 'venue' as const, id: 'v-zarko' }, { type: 'venue' as const, id: 'v-siorb' }];
+    const usual = await api.call('plans.fit', { request, stops });
+    const [first, second] = stops as [(typeof stops)[0], (typeof stops)[0]];
+    const long = [{ ...first, stayMin: 160 }, second];
+    const fitted = await api.call('plans.fit', { request, stops: long });
+    assert.equal(fitted.stops[0]?.place.stayMin, 160);
+    assert.equal(fitted.stops[0]?.leave, '12:40');
+    assert.ok((fitted.stops[1]?.arrive ?? '') > (usual.stops[1]?.arrive ?? ''));
+    assert.equal(usual.stops[0] && 'stayMin' in usual.stops[0].place, false);
+    const saved = await api.call('plans.save', { name: 'Długi obiad', request, stops: long });
+    const { shareCode } = await api.call('plans.share', { planId: saved.id, on: true });
+    assert.ok(shareCode);
+    assert.deepEqual((await api.call('plans.get', { shareCode })).draft.stops, saved.draft.stops);
+    assert.equal(saved.draft.stops[0]?.leave, '12:40');
+    for (const stayMin of [5, 721, 30.5]) assert.deepEqual(await refusal(api.call('plans.fit', { request, stops: [{ ...first, stayMin }] }), 'invalid'), { fields: { stops: 'format' } });
+  });
+
   test('guest reads answer without a mistake for the first person', async () => {
     const b = await bench();
     await b.enter('Ania');

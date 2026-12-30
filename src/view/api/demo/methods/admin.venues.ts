@@ -151,7 +151,7 @@ export const adminVenues: Handlers = forUsers({
         }
         postOwners(ctx, postNow(ctx), venue, {
           kind: 'biz_plan_active', link: { to: 'biz_plan', venueId: venue.id },
-          vars: (locale) => ({ venue: venue.name, plan: plan.toUpperCase(), date: shortDate(ms(until), locale, venue.timezone) }),
+          vars: (locale) => ({ venue: venue.name, plan: plan.toUpperCase(), date: shortDate(ms(until), locale, venue.timezone, ctx.now) }),
         });
       }
       auditVenue(ctx, 'admin.venues.setPlan', venue, [plan.toUpperCase(), words].filter(Boolean).join('. '));

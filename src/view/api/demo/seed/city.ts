@@ -13,6 +13,8 @@ export interface Calendar {
   /** The first such day, today counted when `from` is 0. */
   next(days: readonly Weekday[], from?: number): DateKey;
 }
+/** Moved two doors away and got a longer name: guests see the old ones until somebody checks. */
+export const CHANGE = { venue: 'trzask', to: { name: 'Trzask i Szum', address: 'ul. Krakowska 145, Kraków', lat: null, lng: null }, hours: 9 } as const;
 export const venueId = (key: string): string => `v-${key}`;
 
 function venues({ now, today }: Calendar): BaseRows {
@@ -26,7 +28,7 @@ function venues({ now, today }: Calendar): BaseRows {
       phone: `+48 12 000 00 ${String(n + 11)}`,
       links: { website: `https://example.com/${v.key}`, instagram: null, facebook: null, googleReview: null },
       priceLevel: v.price, moods: v.moods, photos: v.photos.map(samplePhoto), week: v.week, exceptions: [], closedOn: null, hidden: false, status: 'verified',
-      inReview: false, statement: null, application: null, pendingChange: null,
+      inReview: false, statement: null, application: null, pendingChange: v.key === CHANGE.venue ? CHANGE.to : null,
       booking: { ...BOOKING.settings, enabled: v.seats !== undefined, seats: v.seats ?? BOOKING.settings.seats },
       plan: v.plan, planBy: v.plan === 'base' ? null : v.key === 'zorzyk' ? 'trial' : 'paid',
       planUntil: v.plan === 'base' ? null : iso(instant(addDays(today, v.key === 'zorzyk' ? 18 : 20 + n * 3), '12:00')),

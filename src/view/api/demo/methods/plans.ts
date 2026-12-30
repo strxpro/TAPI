@@ -10,6 +10,7 @@ function checkStops(check: Check, stops: readonly PlanPlaceRef[] | undefined, re
   else if (stops.length > PLANNER.maxStops) check.add('stops', 'too_big');
   else if (required && !stops.length) check.add('stops', 'required');
   else if (stops.some((stop) => !['venue', 'spot', 'event'].includes(stop?.type) || typeof stop.id !== 'string')) check.add('stops', 'format');
+  else if (stops.some(({ stayMin }) => stayMin !== undefined && !(Number.isInteger(stayMin) && stayMin >= PLANNER.stayMin && stayMin <= PLANNER.stayMax))) check.add('stops', 'format');
   else if (new Set(stops.map(({ type, id }) => `${type}:${id}`)).size !== stops.length) check.add('stops', 'format');
 }
 
@@ -78,7 +79,7 @@ export const plans: Handlers = {
         id: old?.id ?? newId(ctx), personId: ctx.me.id, name: title,
         // Where the day starts is somebody's home: it is never kept.
         request: { date, from, to, moods, pace, budgetGrosze, start: null, seed },
-        stops: stops.map(({ type, id }) => ({ type, id })), shareCode: old?.shareCode ?? null, createdAt: old?.createdAt ?? ctx.at,
+        stops: stops.map(({ type, id, stayMin }) => ({ type, id, ...(stayMin !== undefined && type !== 'event' && { stayMin }) })), shareCode: old?.shareCode ?? null, createdAt: old?.createdAt ?? ctx.at,
       }));
     },
     'plans.mine'(ctx, args) {

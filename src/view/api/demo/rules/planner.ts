@@ -121,17 +121,19 @@ interface Point {
   arrive: number;
   leave: number;
   fromPreviousM: number | null;
+  /** Minutes the guest set by hand. */
+  chosen?: number;
 }
 
 /** When could a person be there, coming from the previous stop? */
-function visit(place: Place, from: LatLng | null, free: number, request: PlanRequest): Point {
+function visit(place: Place, from: LatLng | null, free: number, request: PlanRequest, chosen?: number): Point {
   const metres = from ? distanceM(from, place.at) : null;
   const soonest = metres === null ? free : roundUp(free + walkMs(metres), 5);
   if (place.event) {
     const arrive = Math.max(soonest, place.event.start);
     return { place, arrive, leave: Math.max(arrive, Math.min(place.event.end, arrive + 3 * HOUR)), fromPreviousM: metres };
   }
-  return { place, arrive: soonest, leave: soonest + (place.stayMin ?? PLANNER.stay[request.pace]) * MINUTE, fromPreviousM: metres };
+  return { place, arrive: soonest, leave: soonest + (chosen ?? place.stayMin ?? PLANNER.stay[request.pace]) * MINUTE, fromPreviousM: metres, ...(chosen !== undefined && { chosen }) };
 }
 
 function works({ place, arrive, leave }: Point): boolean {
@@ -159,7 +161,7 @@ function score(place: Place, request: PlanRequest, metres: number | null): numbe
 function stopOf(point: Point, request: PlanRequest, warning: PlanStop['warning']): PlanStop {
   const { place } = point;
   return {
-    place: { ...place.ref, name: place.name, note: place.note, lat: place.at.lat, lng: place.at.lng, address: place.address, cover: place.cover },
+    place: { ...place.ref, ...(point.chosen !== undefined && { stayMin: point.chosen }), name: place.name, note: place.note, lat: place.at.lat, lng: place.at.lng, address: place.address, cover: place.cover },
     arrive: clock(point.arrive), leave: clock(point.leave), costGrosze: place.cost, fromPreviousM: point.fromPreviousM,
     why: reasons(place, request, point.fromPreviousM), warning,
   };
@@ -210,10 +212,10 @@ function follow(ctx: Ctx, request: PlanRequest, refs: readonly PlanPlaceRef[]): 
   const points: Point[] = [];
   let free = day.start;
   let from: LatLng | null = request.start;
-  for (const { type, id } of refs) {
+  for (const { type, id, stayMin } of refs) {
     const place = places.get(`${type}:${id}`);
     if (!place) continue;
-    const point = visit(place, from, free, request);
+    const point = visit(place, from, free, request, stayMin);
     points.push(point);
     free = point.leave;
     from = place.at;

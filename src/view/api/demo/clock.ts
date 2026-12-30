@@ -15,7 +15,7 @@ function tendPlans(ctx: Ctx): void {
     if (venue.plan === 'base' || venue.planUntil === null || venue.removedAt !== null) continue;
     const trial = venue.planBy === 'trial';
     const until = venue.planUntil;
-    const vars = (locale: 'pl' | 'en' | 'it') => ({ venue: venue.name, plan: venue.plan.toUpperCase(), date: shortDate(ms(until), locale, venue.timezone) });
+    const vars = (locale: 'pl' | 'en' | 'it') => ({ venue: venue.name, plan: venue.plan.toUpperCase(), date: shortDate(ms(until), locale, venue.timezone, ctx.now) });
     const link = { to: 'biz_plan', venueId: venue.id } as const;
     if (until <= ctx.at) {
       ctx.db.patch('venues', venue.id, { plan: 'base', planBy: null, planUntil: null, monthGrosze: 0 });

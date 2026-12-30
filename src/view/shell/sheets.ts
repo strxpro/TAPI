@@ -9,6 +9,7 @@
  */
 import type { ComponentType } from 'react';
 import type { DateKey, Id, ReportTarget } from '../api/contract';
+import type { DocId } from '../legal';
 import type { ParamArgs } from './routes';
 import type { Router } from './router';
 
@@ -32,6 +33,8 @@ export interface SheetMap {
   /** Changes the world, and in the demo the person. */
   worlds: { params: None; result: void };
   language: { params: None; result: void };
+  /** A legal document, whole, over any screen of any world. `section`: the part to open at. */
+  legal: { params: { doc: DocId; section?: string }; result: void };
   /** What "Pokaz" means, and the switch of sample people. The shell's own. */
   demo: { params: None; result: void };
 }

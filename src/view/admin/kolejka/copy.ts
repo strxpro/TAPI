@@ -62,7 +62,7 @@ export const copy = defineCopy({
     didDelete: 'Konto znika',
 
     similar: 'Podobny: {name}, {far}',
-    noPhone: 'Bez telefonu',
+    noPhone: 'Bez telefonu', showContact: 'Pokaż kontakt', contactLogged: 'Zostanie w dzienniku.',
     noProof: 'Bez dokumentu',
     appeal: 'Odwołanie od zawieszenia',
     pinMoved: 'Pinezka: {far} dalej',
@@ -110,7 +110,7 @@ export const copy = defineCopy({
     amount: 'Kwota',
     codes: 'Kody',
     stands: 'Wszystkie stojaki',
-    person: 'Konto',
+    person: 'Konto', recipient: 'Odbiorca',
     decideLater: 'Odłóż na koniec',
     openDocument: 'Otwórz dokument',
 
@@ -220,7 +220,7 @@ export const copy = defineCopy({
     didDelete: 'Account going',
 
     similar: 'Similar: {name}, {far}',
-    noPhone: 'No phone',
+    noPhone: 'No phone', showContact: 'Show contact', contactLogged: 'It goes into the log.',
     noProof: 'No document',
     appeal: 'Appeal against suspension',
     pinMoved: 'Pin moved by {far}',
@@ -268,7 +268,7 @@ export const copy = defineCopy({
     amount: 'Amount',
     codes: 'Codes',
     stands: 'All stands',
-    person: 'Account',
+    person: 'Account', recipient: 'Recipient',
     decideLater: 'Leave it for last',
     openDocument: 'Open document',
 
@@ -378,7 +378,7 @@ export const copy = defineCopy({
     didDelete: 'Account in uscita',
 
     similar: 'Simile: {name}, {far}',
-    noPhone: 'Senza telefono',
+    noPhone: 'Senza telefono', showContact: 'Mostra contatto', contactLogged: 'Resta nel registro.',
     noProof: 'Senza documento',
     appeal: 'Ricorso contro la sospensione',
     pinMoved: 'Puntina spostata di {far}',
@@ -426,7 +426,7 @@ export const copy = defineCopy({
     amount: 'Importo',
     codes: 'Codici',
     stands: 'Tutti gli espositori',
-    person: 'Account',
+    person: 'Account', recipient: 'Destinatario',
     decideLater: 'Lascia per ultima',
     openDocument: 'Apri il documento',
 

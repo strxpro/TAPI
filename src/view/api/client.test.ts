@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, mock, test } from 'node:test';
 import { DataClient } from './client';
 import { ApiError, type Api, type CallOptions, type MethodName, type Session } from './contract';
+import { CODE_LIFE_MS, codeToType } from './session';
 import { memoryNotes, NOTE } from './storage';
 import { isRealTime, toUtc, toVenueTime, venueToday } from './time';
 
@@ -380,5 +381,20 @@ describe('the clock of a venue', () => {
     assert.equal(toUtc('2027-03-28', '03:00'), '2027-03-28T01:00:00.000Z');
     assert.equal(toUtc('2026-10-25', '02:30'), '2026-10-25T00:30:00.000Z');
     assert.equal(toUtc('2026-10-25', '03:00'), '2026-10-25T02:00:00.000Z');
+  });
+});
+
+describe('a sign-in code on its way', () => {
+  test('the sheet goes on after a restart, with the code of its own engine only', async () => {
+    const notes = memoryNotes();
+    const at = Date.parse('2026-12-30T18:00:00Z');
+    assert.equal(codeToType(notes, 'demo', at), null);
+    await notes.set(NOTE.code, JSON.stringify({ email: 'ania@example.com', at, shown: '123456' }));
+    assert.deepEqual(codeToType(notes, 'demo', at + 60_000), { email: 'ania@example.com', at, shown: '123456', waiting: true });
+    assert.equal(codeToType(notes, 'demo', at + CODE_LIFE_MS)?.waiting, false);
+    assert.equal(codeToType(notes, 'live', at + 60_000), null);
+    await notes.set(NOTE.code, JSON.stringify({ email: 'ania@example.com', at }));
+    assert.equal(codeToType(notes, 'demo', at + 60_000), null);
+    assert.equal(codeToType(notes, 'live', at + 60_000)?.waiting, true);
   });
 });

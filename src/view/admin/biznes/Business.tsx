@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
-import { data, usePages, useQuery } from '../../api';
-import type { AdminBusiness, AdminVenueRow } from '../../api/contract';
+import { data, useQuery } from '../../api';
+import type { AdminBusiness } from '../../api/contract';
 import { PRICES } from '../../config/business';
 import { useFormat, useT } from '../../i18n/core';
 import { Bars, Block, Count, Item, Line, List, Pair, Screen, Text, TextButton, Wait, Word, type Tone } from '../../kit';
@@ -11,7 +11,6 @@ import { CallButton } from './CallBlock';
 import { copy } from './copy';
 import { Glass } from './Glass';
 import type { VenueSet } from './index';
-import { useTrials } from './trials';
 
 const DAY = 86_400_000;
 
@@ -39,7 +38,7 @@ function Numbers({ business }: { business: AdminBusiness }) {
         </Glass>
       </Block>
       <Shares venues={venues} />
-      <Quiet />
+      <Quiet rows={business.quietVenues} />
       <Endings business={business} />
       <Months months={business.months} />
       <Line height={196}>
@@ -79,7 +78,7 @@ function Shares({ venues }: { venues: AdminBusiness['venues'] }) {
   const parts: { which: Exclude<VenueSet, 'quiet'>; count: number; tone: Tone }[] = [
     { which: 'paying', count: venues.paying, tone: 'yes' },
     { which: 'trial', count: venues.trial, tone: 'open' },
-    { which: 'free', count: Math.max(0, venues.public - venues.paying - venues.trial), tone: 'block' },
+    { which: 'free', count: venues.free, tone: 'block' },
   ];
   const some = parts.filter(({ count }) => count > 0);
   if (!some.length) return null;
@@ -101,10 +100,8 @@ function Shares({ venues }: { venues: AdminBusiness['venues'] }) {
 const daysSince = (at: string) => Math.max(1, Math.floor((data.serverNow() - Date.parse(at)) / DAY));
 
 /** Whoever pays and has no guests leaves next: this is the call of the day. */
-function Quiet() {
+function Quiet({ rows }: { rows: AdminBusiness['quietVenues'] }) {
   const t = useT(copy);
-  const quiet = usePages('admin.venues.list', { quiet: true, limit: 50 });
-  const rows: AdminVenueRow[] = [...(quiet.data?.items ?? [])].sort((a, b) => ((a.lastTapAt ?? '') < (b.lastTapAt ?? '') ? -1 : 1));
   const [first] = rows;
   if (!first) return null;
   return (
@@ -116,33 +113,28 @@ function Quiet() {
         </Pair>
         <Word height={86} style={{ margin: '2px 0 14px' }}>{first.name}</Word>
       </div>
-      <CallButton venueId={first.id} name={first.name} />
+      <CallButton phone={first.phone} name={first.name} />
     </Block>
   );
 }
 
-function Endings({ business: { renewals } }: { business: AdminBusiness }) {
+function Endings({ business: { renewals, trials } }: { business: AdminBusiness }) {
   const t = useT(copy);
   const f = useFormat();
   const words = useWords();
-  const { rows: trials, probes } = useTrials();
   const now = data.serverNow();
-  const soon = trials.filter(({ until }) => until !== null && Date.parse(until) < now + 10 * DAY);
+  const soon = trials.filter(({ until }) => Date.parse(until) < now + 10 * DAY);
   const rows = [
     ...renewals.map(({ venue, plan, until }) => ({ id: venue.id, name: venue.name, sub: t('planEnds', { plan: words.plan[plan].name }), until })),
-    ...soon.map(({ venue, until }) => ({ id: venue.id, name: venue.name, sub: t('trialEnds'), until: until ?? '' })),
+    ...soon.map(({ id, name, until }) => ({ id, name, sub: t('trialEnds'), until })),
   ].sort((a, b) => (a.until < b.until ? -1 : 1));
+  if (!rows.length) return null;
   return (
-    <>
-      {probes}
-      {rows.length ? (
-        <List title={t('ends')} tone="open">
-          {rows.map(({ id, name, sub, until }) => (
-            <Item key={id} morph={`venue-${id}`} sub={sub} end={f.day(until, { now })} onPress={(press) => router.push('admin.venue', { venueId: id }, press)}>{name}</Item>
-          ))}
-        </List>
-      ) : null}
-    </>
+    <List title={t('ends')} tone="open">
+      {rows.map(({ id, name, sub, until }) => (
+        <Item key={id} morph={`venue-${id}`} sub={sub} end={f.day(until, { now })} onPress={(press) => router.push('admin.venue', { venueId: id }, press)}>{name}</Item>
+      ))}
+    </List>
   );
 }
 

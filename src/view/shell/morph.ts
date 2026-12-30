@@ -17,7 +17,8 @@ export function boxOf(element: Element, frame: DOMRect): Box {
 
 function cornerOf(element: Element, box: Box): number {
   const half = Math.min(box.w, box.h) / 2;
-  const value = getComputedStyle(element).borderTopLeftRadius;
+  // A block in flight has square corners in the style sheet; the kit keeps the real radius on the element itself.
+  const value = (element instanceof HTMLElement && element.style.borderRadius.split(' ')[0]) || getComputedStyle(element).borderTopLeftRadius;
   const size = Number.parseFloat(value) || 0;
   return Math.min(half, value.endsWith('%') ? (size / 100) * box.w : size);
 }

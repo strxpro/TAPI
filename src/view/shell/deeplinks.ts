@@ -92,6 +92,8 @@ export function targetOfAppLink(link: AppLink): Target {
       return { place: { name: 'biz.plan', params: {} }, tab: 'biz.venue', venueId: link.venueId };
     case 'biz_stands':
       return { place: { name: 'biz.stands', params: {} }, tab: 'biz.venue', venueId: link.venueId };
+    case 'biz_settings':
+      return { place: { name: 'biz.settings', params: {} }, tab: 'biz.venue', venueId: link.venueId };
     case 'biz_results':
       return { place: { name: 'biz.results', params: {} }, tab: 'biz.venue', venueId: link.venueId };
     case 'admin_queue':
@@ -118,6 +120,7 @@ const FIELDS: Record<AppLink['to'], readonly string[]> = {
   biz_plan: ['venueId'],
   biz_stands: ['venueId'],
   biz_results: ['venueId'],
+  biz_settings: ['venueId'],
   biz_venue: ['venueId'],
   admin_queue: [],
 };

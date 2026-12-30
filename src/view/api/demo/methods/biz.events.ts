@@ -19,7 +19,7 @@ export function tellSavers(ctx: Ctx, event: EventRow): void {
     if (save.type !== 'event') continue;
     notify(ctx, {
       to: save.personId, kind: 'event_cancelled', link: { to: 'event', eventId: event.id },
-      vars: (locale) => ({ event: event.title[locale] || event.title.pl, place: event.place?.name ?? venue?.name ?? '', date: shortDate(ms(event.startsAt), locale, venue?.timezone) }),
+      vars: (locale) => ({ event: event.title[locale] || event.title.pl, place: event.place?.name ?? venue?.name ?? '', date: shortDate(ms(event.startsAt), locale, venue?.timezone, ctx.now) }),
     });
   }
 }

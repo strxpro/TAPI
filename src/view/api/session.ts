@@ -47,9 +47,11 @@ interface Kept {
   expiresAt: number;
 }
 /** The code that was sent last. */
-interface Sent {
+export interface Sent {
   email: string;
   at: number;
+  /** The demo sends no letter, it shows the code: so it has to be shown again too. Never set by the real server. */
+  shown?: string;
 }
 
 const TIMEOUT_MS = 12_000;
@@ -346,7 +348,16 @@ export function lastCode(notes: Notes, now = Date.now()): Sent | null {
   const value = readNote(notes, NOTE.code);
   if (!isRecord(value) || !text(value.email) || typeof value.at !== 'number') return null;
   // Kept a little longer than the code lives: that is how we know a code is old and not wrong.
-  return now - value.at < 2 * CODE_LIFE_MS ? { email: text(value.email), at: value.at } : null;
+  if (now - value.at >= 2 * CODE_LIFE_MS) return null;
+  const shown = text(value.shown);
+  return { email: text(value.email), at: value.at, ...(shown && { shown }) };
+}
+
+/** What the sheet goes on with. A code of the demo means nothing to the real server, and the other way round. */
+export function codeToType(notes: Notes, mode: 'demo' | 'live', now = Date.now()): (Sent & { waiting: boolean }) | null {
+  const sent = lastCode(notes, now);
+  if (!sent || (mode === 'demo') !== (sent.shown !== undefined)) return null;
+  return { ...sent, waiting: now - sent.at < CODE_LIFE_MS };
 }
 
 /* ═════════════════════════════════════════════════════════ an account is needed ═══ */

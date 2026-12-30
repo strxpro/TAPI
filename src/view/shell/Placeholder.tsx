@@ -70,7 +70,7 @@ export function Waiting({ rows = 4 }: { rows?: number }) {
   }, []);
   return (
     <div className="stand-in" role="status" aria-label={t('loading')}>
-      {late && Array.from({ length: rows }, (_, i) => <div key={i} className="stand-in-wait" data-tone="block" style={{ flexGrow: i ? 1 : 2.4, animationDelay: `${i * 90}ms` }} />)}
+      {late && Array.from({ length: rows }, (_, i) => <div key={i} className="stand-in-wait" data-tone="tint" style={{ flexGrow: i ? 1 : 2.4, animationDelay: `${i * 90}ms` }} />)}
     </div>
   );
 }

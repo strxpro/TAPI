@@ -258,7 +258,8 @@ export const friends: Handlers = {
       const room = myRoom(ctx, roomId);
       if (!ctx.db.get('roomMembers', memberId(room.id, ctx.me.id))?.owner) return notAllowed('role');
       if (personId === ctx.me.id) return invalid('personId', 'unknown');
-      if (!ctx.db.get('roomMembers', memberId(room.id, personId))) return notFound();
+      // Asked again after a lost answer: the person is out, which is what was wanted.
+      if (!ctx.db.get('roomMembers', memberId(room.id, personId))) return roomView(ctx, room);
       leaveRoom(ctx, room.id, personId);
       return roomView(ctx, ctx.db.patch('rooms', room.id, { code: roomCode(ctx) }));
     },

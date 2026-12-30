@@ -24,7 +24,7 @@ test('the stack holds every kind of trouble, the most urgent first', async () =>
   const b = await bench();
   await b.enter('Ania');
   const { items, counts } = await b.api.call('admin.queue.list', { limit: 50 });
-  assert.deepEqual(counts, { venue: 3, venue_claim: 0, venue_change: 0, report: 2, stand_order: 2, billing: 3, account_deletion: 1 });
+  assert.deepEqual(counts, { venue: 3, venue_claim: 1, venue_change: 1, report: 2, stand_order: 2, billing: 3, account_deletion: 1 });
   const due = items.map(({ dueAt }) => dueAt ?? '9999');
   assert.deepEqual(due, [...due].sort());
   const gossip = items.find((item) => item.id === 'q-plotka');
@@ -131,6 +131,47 @@ test('a stand goes one step at a time and starts working when it is sent', async
   assert.equal((await made())?.active, true);
   assert.equal((await matters(b, 'stand_order')).some((item) => item.kind === 'stand_order' && item.order.id === 'so-zorzyk'), false);
   assert.ok((await inbox(b)).includes('biz_stand_shipped'));
+});
+
+test('the way to reach a person is masked in the stack; showing it is written down', async () => {
+  const b = await bench();
+  await b.enter('Ania');
+  const list = JSON.stringify((await b.api.call('admin.queue.list', { limit: 50 })).items);
+  for (const clear of ['hortek@example.com', 'ulep@example.com', '000 000 781', '000 000 773']) assert.equal(list.includes(clear), false, clear);
+  const show = (itemId: string) => b.api.call('admin.queue.reveal', { itemId });
+  assert.deepEqual(await show('q-proba'), { name: null, phone: null, emails: ['hortek@example.com'] });
+  assert.deepEqual(await show('q-prosba'), { name: null, phone: '+48 000 000 773', emails: [] });
+  assert.deepEqual(await show('q-stojak-hortensja'), { name: 'Podwórko u Ciotki Hortensji', phone: '+48 000 000 781', emails: [] });
+  assert.deepEqual((await show('q-plan-ulep')).emails, ['ulep@example.com']);
+  const seen = (await b.api.call('admin.audit.list', {})).items.slice(0, 4);
+  assert.ok(seen.every(({ action }) => action === 'admin.queue.reveal'));
+  assert.equal(JSON.stringify(seen).includes('hortek'), false);
+  await refusal(show('q-nie-ma'), 'not_found');
+  await b.enter('Bartek');
+  await refusal(show('q-proba'), 'not_allowed');
+});
+
+test('the sample claim and the sample change of details can be decided', async () => {
+  const b = await bench();
+  await b.enter('Ania');
+  await b.api.call('admin.queue.decide', { itemId: 'q-prosba', approve: true });
+  assert.equal((await b.api.call('admin.venues.get', { venueId: 'v-galgan' })).owners.length, 1);
+  assert.equal((await b.api.call('venues.get', { venueId: 'v-trzask' })).name, 'Trzask');
+  await b.api.call('admin.queue.decide', { itemId: 'q-zmiana', approve: true });
+  assert.equal((await b.api.call('venues.get', { venueId: 'v-trzask' })).name, 'Trzask i Szum');
+});
+
+test('trials, free venues and phones of quiet venues come with the business', async () => {
+  const b = await bench();
+  await b.enter('Ania');
+  const { venues, trials, quietVenues } = await b.api.call('admin.business.get');
+  assert.equal(venues.free, venues.public - venues.paying - venues.trial);
+  assert.equal(trials.length, venues.trial);
+  for (const { id, until, phone } of trials) {
+    const { plan, venue } = await b.api.call('admin.venues.get', { venueId: id });
+    assert.deepEqual([until, phone], [plan.until, venue.phone]);
+  }
+  assert.ok(quietVenues.length > 0 && quietVenues.every(({ phone }) => phone?.startsWith('+48')));
 });
 
 test('a plan request turns into a paid month, and the income counts it', async () => {
@@ -277,10 +318,12 @@ test('two people ask for one venue: one gets it, the other hears no, and a new a
   b.pass(HOUR);
   await ask('Celina');
   await b.enter('Ania');
-  const [first, second] = await matters(b, 'venue_claim');
+  const about = async (kind: 'venue_claim' | 'venue_change') => (await matters(b, kind)).filter((one) => 'venue' in one && one.venue.id === 'v-galgan' && one.id !== 'q-prosba');
+  const [first, second] = await about('venue_claim');
   assert.ok(first && second);
   await b.api.call('admin.queue.decide', { itemId: first.id, approve: true });
   assert.equal(await matter(b, second.id), undefined);
+  assert.equal(await matter(b, 'q-prosba'), undefined);
   b.pass(UNDO);
   await b.enter('Celina');
   assert.ok((await inbox(b)).includes('biz_venue_rejected'));
@@ -289,7 +332,7 @@ test('two people ask for one venue: one gets it, the other hears no, and a new a
   const venue = await b.api.call('biz.venue.update', { venueId: 'v-galgan', patch: { address: 'ul. Nowa 5, Kraków' } });
   assert.notEqual(venue.address, 'ul. Nowa 5, Kraków');
   await b.enter('Ania');
-  const [change] = await matters(b, 'venue_change');
+  const [change] = await about('venue_change');
   assert.ok(change);
   await b.api.call('admin.queue.decide', { itemId: change.id, approve: true });
   assert.equal((await b.api.call('venues.get', { venueId: 'v-galgan' })).address, 'ul. Nowa 5, Kraków');

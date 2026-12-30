@@ -3,14 +3,15 @@ import type { AppLink, Id, Iso, Locale, NotificationKind } from '../../contract'
 import { MONTHS, NOTIFICATIONS, QUEUE_KINDS } from '../../../config/business';
 import type { NotificationRow, PersonRow, VenueRow } from '../schema';
 import { newId, type Ctx } from '../context';
-import { toLocal } from '../time';
+import { DAY, toLocal } from '../time';
 
 type Vars = Record<string, string | number>;
 
-/** „5 sty” */
-export const shortDate = (at: number, locale: Locale, zone?: string): string => {
+/** „5 sty”; more than half a year away „5 sty 2028”, so that nobody takes it for this winter. */
+export const shortDate = (at: number, locale: Locale, zone?: string, now?: number): string => {
   const { date } = toLocal(at, zone);
-  return `${Number(date.slice(8))} ${MONTHS[locale][Number(date.slice(5, 7)) - 1]}`;
+  const far = now !== undefined && at - now > 180 * DAY;
+  return `${Number(date.slice(8))} ${MONTHS[locale][Number(date.slice(5, 7)) - 1]}${far ? ` ${date.slice(0, 4)}` : ''}`;
 };
 export const shortTime = (at: number, zone?: string): string => toLocal(at, zone).time;
 

@@ -12,7 +12,7 @@ import { eventDetail, isPublic, isVisibleEvent, planOf, venueRef } from '../rule
 import { adminOrder, moveOrder, orderTarget, postNow } from './admin.shared';
 import { auditView, isQuiet } from './admin.venues';
 import { cancelEvent, saveEvent, sortEvents } from './biz.events';
-import { audit, checkWeekOverlaps, founderPlaces, newPhoto, refuseAlcohol } from './biz.shared';
+import { audit, checkWeekOverlaps, founderPlaces, lastTapOf, newPhoto, refuseAlcohol } from './biz.shared';
 import { enqueue } from './reviews';
 import { checkPin, checkWeek } from './venues';
 
@@ -109,6 +109,7 @@ function business(ctx: Ctx): AdminBusiness {
   const venues = db.all('venues').filter(({ removedAt }) => removedAt === null);
   const paying = venues.filter((venue) => pays(ctx, venue));
   const plans = venues.map((venue) => planOf(ctx, venue));
+  const trials = venues.filter((venue) => planOf(ctx, venue) !== 'base' && venue.planBy === 'trial');
   const goal = db.get('goal', 'goal');
   const month = iso(ctx.now - 30 * DAY);
   const people = db.all('people');
@@ -127,10 +128,15 @@ function business(ctx: Ctx): AdminBusiness {
     mrrGrosze: paying.reduce((sum, { monthGrosze }) => sum + monthGrosze, 0),
     goal: { mrrGrosze: goal?.mrrGrosze ?? GOAL.mrrGrosze, payingVenues: goal?.payingVenues ?? GOAL.payingVenues },
     venues: {
-      public: venues.filter(isPublic).length, paying: paying.length, trial: venues.filter((venue) => planOf(ctx, venue) !== 'base' && venue.planBy === 'trial').length,
+      public: venues.filter(isPublic).length, paying: paying.length, trial: trials.length, free: venues.filter((venue) => isPublic(venue) && planOf(ctx, venue) === 'base').length,
       pro: plans.filter((plan) => plan === 'pro').length, vip: plans.filter((plan) => plan === 'vip').length, founderPlaces: founderPlaces(ctx),
     },
-    quietVenues: venues.filter((venue) => isQuiet(ctx, venue)).map(venueRef),
+    trials: trials
+      .map((venue) => ({ ...venueRef(venue), until: venue.planUntil ?? ctx.at, taps30: taps.filter(({ venueId, at }) => venueId === venue.id && at > month).length, phone: venue.phone }))
+      .sort((a, b) => (a.until < b.until ? -1 : 1)),
+    quietVenues: venues.filter((venue) => isQuiet(ctx, venue))
+      .map((venue) => ({ ...venueRef(venue), lastTapAt: lastTapOf(ctx, venue.id), phone: venue.phone }))
+      .sort((a, b) => ((a.lastTapAt ?? '') < (b.lastTapAt ?? '') ? -1 : 1)),
     renewals: paying
       .flatMap((venue) => (venue.planUntil !== null && ms(venue.planUntil) <= ctx.now + RENEWAL.adminDaysBefore * DAY ? [{ venue: venueRef(venue), plan: planOf(ctx, venue), until: venue.planUntil }] : []))
       .sort((a, b) => (a.until < b.until ? -1 : 1)),

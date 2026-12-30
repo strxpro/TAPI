@@ -24,6 +24,8 @@ export function maskEmail(email: string): Masked {
   const [user = '', host = ''] = email.split('@');
   return `${user[0] ?? ''}•••@${host[0] ?? ''}•••${host.slice(host.lastIndexOf('.'))}`;
 }
+/** "+48 512 345 770" → "••• ••• 770" */
+export const maskPhone = (phone: string): Masked => (phone ? `••• ••• ${phone.replace(/\D/g, '').slice(-3)}` : '');
 export const maskedPerson = (person: PersonRow) => ({ id: person.id, name: maskName(person.name), email: maskEmail(person.email) });
 export const ownersOf = (ctx: Ctx, venueId: Id): MemberRow[] => activeMembers(ctx, venueId).filter(({ role }) => role === 'owner');
 

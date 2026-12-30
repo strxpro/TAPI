@@ -1,6 +1,6 @@
-import { useRef } from 'react';
-import { data, usePages } from '../../api';
-import type { AdminVenueRow } from '../../api/contract';
+import { useRef, type ReactNode } from 'react';
+import { data, usePages, useQuery } from '../../api';
+import type { AdminBusiness, AdminVenueRow, Id } from '../../api/contract';
 import { useFormat, useT } from '../../i18n/core';
 import { Block, Empty, Item, List, Pair, Screen, Wait, Word, type Tone } from '../../kit';
 import { router, useScroll } from '../../shell/app';
@@ -9,7 +9,6 @@ import { More, Trouble, useWords } from '../ludzie/shared';
 import { CallButton } from './CallBlock';
 import { copy } from './copy';
 import type { VenueSet } from './index';
-import { useTrials } from './trials';
 
 const LOOK = {
   paying: { title: 'listPaying', none: 'nonePaying', tone: 'yes' },
@@ -78,22 +77,28 @@ function FreeRows() {
   );
 }
 
+/** The same numbers the first screen of „Biznes” has: nothing is asked for twice. */
+function FromBusiness({ children }: { children(business: AdminBusiness): ReactNode }) {
+  const business = useQuery('admin.business.get');
+  if (business.status === 'error') return <Trouble error={business.error} onAgain={business.refetch} height={330} />;
+  if (business.status === 'loading') return <Wait rows={4} />;
+  return children(business.data);
+}
+
 function TrialRows() {
   const t = useT(copy);
   const f = useFormat();
-  const { rows, probes, loading, error, again } = useTrials();
-  if (error) return <Trouble error={error} onAgain={again} height={330} />;
-  if (loading) return <Wait rows={4} />;
   return (
-    <>
-      {probes}
-      {rows.length ? rows.map(({ venue, until }) => <Calling key={venue.id} venue={venue} alone={rows.length === 1} says={until ? t('until', { date: f.date(until, 'short') }) : ''} aside={t('tapsMonth', { count: venue.taps30 })} />) : <Nobody which="trial" />}
-    </>
+    <FromBusiness>
+      {({ trials }) => (trials.length ? trials.map((venue) => (
+        <Calling key={venue.id} venue={venue} alone={trials.length === 1} says={t('until', { date: f.date(venue.until, 'short') })} aside={t('tapsMonth', { count: venue.taps30 })} />
+      )) : <Nobody which="trial" />)}
+    </FromBusiness>
   );
 }
 
 /** A venue that waits for a phone call: its name as big as the room allows, the reason, the button. */
-function Calling({ venue, says, aside, alone }: { venue: AdminVenueRow; says: string; aside?: string; alone: boolean }) {
+function Calling({ venue, says, aside, alone }: { venue: { id: Id; name: string; phone: string | null }; says: string; aside?: string; alone: boolean }) {
   return (
     <Block tone="card" grow={0} pad="10px 10px 10px">
       <Block tone="block" height={alone ? Math.max(260, window.innerHeight - 430) : 128} radius={34} pad="16px 18px 12px" morph={`venue-${venue.id}`} label={`${venue.name}. ${says}`} onPress={(press) => router.push('admin.venue', { venueId: venue.id }, press)}>
@@ -101,7 +106,7 @@ function Calling({ venue, says, aside, alone }: { venue: AdminVenueRow; says: st
         <Pair kind="small"><span>{says}</span>{aside ? <span>{aside}</span> : null}</Pair>
       </Block>
       <div style={{ height: 10 }} />
-      <CallButton venueId={venue.id} name={venue.name} />
+      <CallButton phone={venue.phone} name={venue.name} />
     </Block>
   );
 }
@@ -109,16 +114,11 @@ function Calling({ venue, says, aside, alone }: { venue: AdminVenueRow; says: st
 function QuietRows() {
   const t = useT(copy);
   const f = useFormat();
-  const quiet = usePages('admin.venues.list', { quiet: true, limit: 50 });
-  if (quiet.status === 'error') return <Trouble error={quiet.error} onAgain={quiet.refetch} height={330} />;
-  if (quiet.status === 'loading') return <Wait rows={4} />;
   return (
-    <>
-      {quiet.data.items.length === 0 ? <Nobody which="quiet" /> : null}
-      {quiet.data.items.map((row) => (
-        <Calling key={row.id} venue={row} alone={quiet.data.items.length === 1 && !quiet.hasMore} says={row.lastTapAt ? t('lastTap', { when: f.relative(row.lastTapAt, { now: data.serverNow() }) }) : t('silentAlways')} />
-      ))}
-      <More pages={quiet} />
-    </>
+    <FromBusiness>
+      {({ quietVenues }) => (quietVenues.length ? quietVenues.map((venue) => (
+        <Calling key={venue.id} venue={venue} alone={quietVenues.length === 1} says={venue.lastTapAt ? t('lastTap', { when: f.relative(venue.lastTapAt, { now: data.serverNow() }) }) : t('silentAlways')} />
+      )) : <Nobody which="quiet" />)}
+    </FromBusiness>
   );
 }

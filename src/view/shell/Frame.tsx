@@ -125,7 +125,7 @@ export function Frame({ session, online, demo, queue = 0 }: FrameProps) {
   const stands = navStands(nav, starting);
   const badges = useMemo(() => ({ 'guest.me': unread, 'admin.queue': queue }) satisfies Partial<Record<Tab, number>>, [unread, queue]);
   return (
-    <div ref={frame} className="frame" data-frame={world} data-opening={opening || undefined}>
+    <div ref={frame} className="frame" data-frame={world} data-demo={demo || undefined} data-opening={opening || undefined}>
       <main className="layers">
         {layers.map((entry) => (
           <Layer key={entry.key} entry={entry} deep={!isTab(entry.name)} active={entry.key === top && !nav.sheets.length} />
@@ -142,7 +142,7 @@ export function Frame({ session, online, demo, queue = 0 }: FrameProps) {
       {sheets.map((entry) => (
         <SheetRoom key={entry.key} entry={entry} active={entry.key === nav.sheets.at(-1)?.key} />
       ))}
-      <Messages above={stands && !nav.sheets.length ? 'nav' : 'edge'} />
+      <Messages screen={top} above={stands && !nav.sheets.length ? 'nav' : 'edge'} />
       <Flood order={order} onCovered={onCovered} />
     </div>
   );

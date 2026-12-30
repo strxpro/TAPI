@@ -25,7 +25,8 @@ import {
   type Session,
   type WriteName,
 } from './contract';
-import { CODE_LIFE_MS, RESEND_MS, lastCode } from './session';
+import { RESEND_MS, codeToType, type Sent } from './session';
+import { NOTE } from './storage';
 
 /** The one data client of the app. `startApi()` connects it. */
 export const data = new DataClient();
@@ -214,11 +215,11 @@ export interface SignIn {
 export function useSignIn(locale: Locale): SignIn {
   type State = Pick<SignIn, 'step' | 'email' | 'shownCode' | 'resendAt' | 'busy' | 'error'>;
   const [state, setState] = useState<State>(() => {
-    const sent = data.notes && data.engine.mode === 'live' ? lastCode(data.notes) : null;
-    const waiting = sent !== null && Date.now() - sent.at < CODE_LIFE_MS;
+    const sent = data.notes ? codeToType(data.notes, data.engine.mode) : null;
+    const waiting = sent?.waiting ?? false;
     return {
-      step: waiting ? 'code' : 'email', email: sent?.email ?? '', shownCode: null, busy: null, error: null,
-      resendAt: waiting ? new Date(data.toServer(sent.at + RESEND_MS)).toISOString() : null,
+      step: waiting ? 'code' : 'email', email: sent?.email ?? '', shownCode: (waiting && sent?.shown) || null, busy: null, error: null,
+      resendAt: sent && waiting ? new Date(data.toServer(sent.at + RESEND_MS)).toISOString() : null,
     };
   });
   const latest = useRef(state);
@@ -234,6 +235,8 @@ export function useSignIn(locale: Locale): SignIn {
       setState((before) => ({ ...before, email, busy: 'send', error: null }));
       try {
         const { resendAt, shownCode } = await data.engine.auth.sendCode(email, locale);
+        // The live client keeps this by itself.
+        if (shownCode !== null) void data.notes?.set(NOTE.code, JSON.stringify({ email: email.trim().toLowerCase(), at: Date.now(), shown: shownCode } satisfies Sent));
         setState({ step: 'code', email: email.trim(), shownCode, resendAt, busy: null, error: null });
         return true;
       } catch (error) {
@@ -251,6 +254,7 @@ export function useSignIn(locale: Locale): SignIn {
     setState((before) => ({ ...before, busy: 'verify', error: null }));
     try {
       const { personId } = await data.engine.auth.verifyCode(latest.current.email, code);
+      if (data.engine.mode === 'demo') void data.notes?.set(NOTE.code, null);
       setState((before) => ({ ...before, busy: null }));
       return personId;
     } catch (error) {

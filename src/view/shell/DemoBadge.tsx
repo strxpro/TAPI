@@ -5,7 +5,7 @@ import { feel } from '../feel/feel';
 import { app } from '../feel/bridge';
 import { defineCopy, useLocale, useT } from '../i18n/core';
 import { glossary } from '../i18n/glossary';
-import { demoPeople, pointOf, sheets, useNav, worlds } from './app';
+import { demoPeople, pointOf, openDoor, sheets, useNav, worlds } from './app';
 import { defineFeature, type World } from './routes';
 import type { Point } from './router';
 import type { SheetProps } from './sheets';
@@ -72,8 +72,7 @@ function Demo({ close }: SheetProps<'demo'>) {
   /** Straight into any world: the sample owner may open all of them, so that is who walks in. */
   const visit = (to: World, origin: Point) =>
     attempt(to, async () => {
-      if (worlds.access(to) !== 'open' && people) await people.switchTo(people.owner(), locale);
-      if (!(await worlds.whenOpen(to))) throw new Error(`the sample owner cannot open ${to}`);
+      await openDoor(to, locale);
       close();
       if (to !== world) await worlds.enter(to, { origin });
     });
@@ -109,4 +108,4 @@ function Demo({ close }: SheetProps<'demo'>) {
 }
 
 /** Registered next to the teams' features in main.tsx. */
-export const shellFeature = defineFeature({ sheets: { demo: async () => ({ default: Demo }) } });
+export const shellFeature = defineFeature({ sheets: { demo: async () => ({ default: Demo }), legal: () => import('../legal/Sheet') } });

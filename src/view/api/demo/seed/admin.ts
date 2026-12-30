@@ -5,7 +5,7 @@ import type { AuditRow, BillingRow, PlanSpanRow, QueueRow, VenueRow } from '../s
 import type { BaseRows } from '../store';
 import { DAY, HOUR, addDays, instant, iso, weekdayOf } from '../time';
 import { sampleMember, samplePerson } from './biz';
-import { venueId, type Calendar } from './city';
+import { CHANGE, venueId, type Calendar } from './city';
 import { VENUES } from './venues';
 
 const NOTHING: L10n = { pl: '', en: '', it: '' };
@@ -46,6 +46,9 @@ const APPLICANTS: Applicant[] = [
   { key: 'garaz', person: ['zdzislaw', 'Zdzisław Opona'], name: 'Garaż Zdzisława', kind: 'shop', address: 'ul. Zabłocie 199, garaż 14, Kraków', lat: 50.04871, lng: 19.96102, phone: phoneOf(772), message: 'Wymieniam opony po 18. Najpierw telefon, bo mogę być na rybach.', hours: 7, week: daily('18:00', '21:00'), code: 'GARAZ444' },
 ];
 
+/** Somebody asks for a venue that stands on the map without an owner. */
+const CLAIM = { venue: 'galgan', person: ['ludwika', 'Ludwika Wafel'], hours: 13, phone: phoneOf(773), message: 'Lody kręcę ja, babcia tylko pilnuje kolejki. Mogę oddzwonić z numeru z szyldu.' } as const;
+
 function applicants({ now }: Calendar): VenueRow[] {
   return APPLICANTS.map((one) => ({
     id: venueId(one.key), demo: true, slug: one.key, name: one.name, kind: one.kind, tagline: NOTHING, about: NOTHING, address: one.address, district: null, lat: one.lat, lng: one.lng, timezone: 'Europe/Warsaw',
@@ -79,11 +82,13 @@ export function adminSeed(calendar: Calendar): BaseRows {
     people: [
       ...Object.entries(OWNERS).map(([venue, [key, name]], n) => samplePerson(key, name, at(100 - n, '09:00'), venue === 'trzask' ? { deletion: { requestedAt: ago(52), dueAt: iso(now - 52 * HOUR + 30 * DAY) } } : {})),
       ...APPLICANTS.map(({ person: [key, name], hours }) => samplePerson(key, name, ago(hours + 2))),
+      samplePerson(CLAIM.person[0], CLAIM.person[1], ago(CLAIM.hours + 2)),
       samplePerson('maurycy', 'Maurycy Pogłoska', at(31, '18:00')),
     ],
     members: [
       ...Object.entries(OWNERS).map(([venue, [key]], n) => sampleMember(venue, venueId(venue), `p-${key}`, 'owner', at(100 - n, '09:30'))),
       ...APPLICANTS.map(({ key, person: [who], hours }) => sampleMember(key, venueId(key), `p-${who}`, 'owner', ago(hours + 1), { decidedAt: null })),
+      sampleMember('claim', venueId(CLAIM.venue), `p-${CLAIM.person[0]}`, 'owner', ago(CLAIM.hours), { access: 'waiting', decidedAt: null, application: { phone: CLAIM.phone, message: CLAIM.message, document: null } }),
     ],
     venues: applicants(calendar),
     menus: APPLICANTS.map(({ key }) => ({ id: venueId(key), demo: true, sections: [] })),
@@ -123,6 +128,7 @@ export function adminSeed(calendar: Calendar): BaseRows {
       matter('plotka', 'report', 'rp-plotka-1', 20, 'review:rv-plotka'), matter('proba', 'report', 'rp-proba', 25 / 60, 'story:s-lomot-4'),
       matter('stojak-zorzyk', 'stand_order', 'so-zorzyk', 19), matter('stojak-hortensja', 'stand_order', 'so-hortensja', 22),
       matter('plan-ulep', 'billing', 'bl-ulep', 18), matter('plan-kromus', 'billing', 'bl-kromus', 30), matter('plan-lomot', 'billing', 'bl-lomot', 4),
+      matter('prosba', 'venue_claim', 'mb-claim', CLAIM.hours), matter('zmiana', 'venue_change', venueId(CHANGE.venue), CHANGE.hours),
       matter('konto', 'account_deletion', 'p-teodor', 52),
     ],
     audit: [

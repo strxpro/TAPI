@@ -14,13 +14,13 @@ export interface Story {
   /** To the thing it is about. `null` = it has no screen of its own. */
   open: ((press?: Press) => void) | null;
 }
-type Key = Exclude<keyof typeof copy.pl, 'about' | 'decideReport'>;
+type Key = Exclude<keyof typeof copy.pl, 'about' | 'decideReport' | 'contactReport'>;
 
 const DEEDS: Record<string, Key> = {
   'admin.people.reveal': 'reveal', 'admin.people.adjustPoints': 'points', 'admin.people.block': 'block', 'admin.people.unblock': 'unblock',
   'admin.venues.create': 'venueCreate', 'admin.venues.suspend': 'venueSuspend', 'admin.venues.restore': 'venueRestore', 'admin.venues.setPlan': 'venuePlan',
   'biz.plan.startTrial': 'venueTrial', 'biz.venues.submit': 'venueSubmit', 'biz.venues.remove': 'venueRemove',
-  'admin.queue.decide': 'decide', 'admin.queue.undo': 'undo', 'admin.stands.update': 'stand',
+  'admin.queue.decide': 'decide', 'admin.queue.reveal': 'contact', 'admin.queue.undo': 'undo', 'admin.stands.update': 'stand',
   'admin.broadcast.send': 'broadcast', 'admin.broadcast.cancel': 'broadcastOff', 'admin.events.save': 'eventSave', 'admin.events.cancel': 'eventOff',
   'admin.spots.save': 'spotSave', 'admin.spots.remove': 'spotOff', 'admin.business.setGoal': 'goal',
 };
@@ -48,6 +48,7 @@ export function useStory(): (entry: AuditEntry) => Story {
     if (action === 'admin.people.setAdmin') return { what: say(note === '+' ? 'adminOn' : 'adminOff'), why: '', open };
     if (action === 'admin.flags.set') return { what: say(note === 'on' ? 'flagOn' : 'flagOff', flags(target.label as FlagKey)), why: '', open };
     if (action === 'admin.queue.decide' && target.type === 'report') return { what: t('decideReport'), why: note ?? '', open };
+    if (action === 'admin.queue.reveal' && target.type === 'report') return { what: t('contactReport'), why: '', open };
     if (action === 'admin.stands.update') {
       // The note begins with the new state: "shipped", "cancelled. Bo tak".
       const [state = '', ...rest] = (note ?? '').split('. ');

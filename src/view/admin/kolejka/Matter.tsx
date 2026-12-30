@@ -1,12 +1,13 @@
-import { useMedia, useQuery } from '../../api';
-import type { BizVenue, MediaRef, QueueItem, VenueApplication } from '../../api/contract';
+import type { ReactNode } from 'react';
+import { useMedia, useMutation, useQuery } from '../../api';
+import type { BizVenue, MediaRef, QueueContact, QueueItem, VenueApplication } from '../../api/contract';
 import { copyText, open } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
 import { Block, Button, Item, List, Photo, say, Stack, Text, Wait, Word } from '../../kit';
 import { router } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
-import { Trouble } from '../ludzie/shared';
+import { Refused, Trouble } from '../ludzie/shared';
 import { copy } from './copy';
 import { TONES } from './words';
 
@@ -14,6 +15,8 @@ import { TONES } from './words';
 export default function Matter({ params, close }: SheetProps<'admin-matter'>) {
   const t = useT(copy);
   const queue = useQuery('admin.queue.list', { limit: 30 });
+  // The clear contact lives in this sheet and nowhere else: closing it masks it again.
+  const reveal = useMutation('admin.queue.reveal');
   const item = queue.data?.items.find(({ id }) => id === params.itemId);
   if (queue.status === 'loading') return <Wait blocks={[1, 2]} height={320} />;
   if (!item && queue.error) return <Trouble error={queue.error} onAgain={queue.refetch} height={260} />;
@@ -27,17 +30,40 @@ export default function Matter({ params, close }: SheetProps<'admin-matter'>) {
   }
   return (
     <Stack style={{ flex: 'none' }}>
-      <Facts item={item} />
+      <Facts item={item} contact={reveal.data ?? null} />
+      {reachable(item) && !reveal.data ? (
+        <Block tone="open" height={116} pad="18px 22px 16px" disabled={reveal.busy} onPress={() => void reveal.run({ itemId: item.id })}>
+          <Word valign="middle" lines={1} style={{ marginBottom: 6 }}>{t('showContact')}</Word>
+          <Text kind="small">{t('contactLogged')}</Text>
+        </Block>
+      ) : null}
+      <Refused error={reveal.error} />
       <Button tone="block" onPress={() => close('later')}>{t('decideLater')}</Button>
     </Stack>
   );
+}
+
+/** Is there anybody to call or write to? */
+function reachable(item: QueueItem): boolean {
+  if (item.kind === 'venue' || item.kind === 'venue_claim') return item.contact.phone !== '';
+  return item.kind === 'stand_order' || item.kind === 'billing' || (item.kind === 'report' && item.report.contacts.length > 0);
 }
 
 function Title({ item, children }: { item: QueueItem; children: string }) {
   return <Block tone={TONES[item.kind]} height={132} pad="22px 82px 20px 22px"><Word heading={2} maxSize={96}>{children}</Word></Block>;
 }
 
-function Facts({ item }: { item: QueueItem }) {
+function Phone({ masked, clear }: { masked: string | null; clear: string | null }) {
+  const t = useT(copy);
+  if (!masked) return <Item sub={t('phone')}>{t('noPhone')}</Item>;
+  return clear ? <Item sub={t('phone')} end={t('call')} onPress={() => void open.phone(clear)}>{clear}</Item> : <Item sub={t('phone')}>{masked}</Item>;
+}
+function Mail({ masked, clear, sub }: { masked: string; clear: string | undefined; sub: string }) {
+  const t = useT(copy);
+  return clear ? <Item sub={sub} end={t('write')} onPress={() => void open.url(`mailto:${clear}`)}>{clear}</Item> : <Item sub={sub}>{masked}</Item>;
+}
+
+function Facts({ item, contact }: { item: QueueItem; contact: QueueContact | null }) {
   const t = useT(copy);
   const f = useFormat();
   const words = glossary[useLocale()];
@@ -50,7 +76,7 @@ function Facts({ item }: { item: QueueItem }) {
         <>
           <Title item={item}>{item.venue.name}</Title>
           <Application contact={item.contact} />
-          <VenueRows venue={item.venue} phone={item.contact.phone || item.venue.phone} />
+          <VenueRows venue={item.venue} phone={item.contact.phone ? <Phone masked={item.contact.phone} clear={contact?.phone ?? null} /> : <Phone masked={item.venue.phone} clear={item.venue.phone} />} />
         </>
       );
     case 'venue_change': {
@@ -63,7 +89,7 @@ function Facts({ item }: { item: QueueItem }) {
             {next?.address ? <Item sub={t('willBe')} strong>{next.address}</Item> : null}
             <Item sub={t('was')}>{next?.name && !next.address ? item.venue.name : item.venue.address}</Item>
           </List>
-          <VenueRows venue={item.venue} phone={item.venue.phone} />
+          <VenueRows venue={item.venue} phone={<Phone masked={item.venue.phone} clear={item.venue.phone} />} />
         </>
       );
     }
@@ -76,7 +102,7 @@ function Facts({ item }: { item: QueueItem }) {
           {report.text ? <Block grow={0}><Text kind="body" read>{report.text}</Text></Block> : null}
           {report.contacts.length ? (
             <List title={t('noAccount')}>
-              {report.contacts.map((mail) => <Item key={mail} sub={t('writeBack')} end={t('write')} onPress={() => void open.url(`mailto:${mail}`)}>{mail}</Item>)}
+              {(contact?.emails ?? report.contacts).map((mail, i) => <Mail key={i} sub={t('writeBack')} masked={mail} clear={contact?.emails[i]} />)}
             </List>
           ) : null}
           <List>
@@ -89,13 +115,14 @@ function Facts({ item }: { item: QueueItem }) {
     case 'stand_order': {
       const { order } = item;
       const { address } = order;
-      const lines = [address.name, address.street, `${address.postCode} ${address.city}`].join('\n');
+      const lines = [contact?.name, address.street, `${address.postCode} ${address.city}`].filter(Boolean).join('\n');
       return (
         <>
           <Title item={item}>{order.venue.name}</Title>
           <List>
             <Item sub={t(order.delivery === 'courier' ? 'courier' : 'handover')} end={t('copy')} onPress={() => copyIt(lines)}>{`${address.street}, ${address.postCode} ${address.city}`}</Item>
-            <Item sub={t('phone')} end={t('call')} onPress={() => void open.phone(address.phone)}>{address.phone}</Item>
+            <Item sub={t('recipient')}>{contact?.name ?? address.name}</Item>
+            <Phone masked={address.phone} clear={contact?.phone ?? null} />
             <Item sub={t('caption')}>{order.design.caption || order.venue.name}</Item>
             <Item sub={t('color')}>{t(order.design.color)}</Item>
             <Item sub={t(order.paid ? 'paid' : 'unpaid')}>{f.money(order.itemsGrosze + order.shippingGrosze)}</Item>
@@ -114,7 +141,7 @@ function Facts({ item }: { item: QueueItem }) {
             <Item sub={t('company')} end={t('copy')} onPress={() => copyIt(request.invoice.company)}>{request.invoice.company}</Item>
             <Item sub={t('nip')} end={t('copy')} onPress={() => copyIt(request.invoice.nip)}>{request.invoice.nip}</Item>
             <Item sub={t('address')} end={t('copy')} onPress={() => copyIt(request.invoice.address)}>{request.invoice.address}</Item>
-            <Item sub={t('email')} end={t('write')} onPress={() => void open.url(`mailto:${request.invoice.email}`)}>{request.invoice.email}</Item>
+            <Mail sub={t('email')} masked={request.invoice.email} clear={contact?.emails[0]} />
           </List>
         </>
       );
@@ -151,13 +178,13 @@ function Document({ media }: { media: MediaRef }) {
     </>
   );
 }
-function VenueRows({ venue, phone }: { venue: BizVenue; phone: string | null }) {
+function VenueRows({ venue, phone }: { venue: BizVenue; phone: ReactNode }) {
   const t = useT(copy);
   const f = useFormat();
   const hours = f.week(venue.week);
   return (
     <List>
-      {phone ? <Item sub={t('phone')} end={t('call')} onPress={() => void open.phone(phone)}>{phone}</Item> : <Item sub={t('phone')}>{t('noPhone')}</Item>}
+      {phone}
       <Item sub={t('address')} end={t('show')} onPress={() => void open.maps(venue.lat, venue.lng)}>{venue.address}</Item>
       {hours.map(({ days, hours: open }) => <Item key={days} end={open}>{days}</Item>)}
       <Item sub={t('venue')} end={t('show')} onPress={() => router.push('admin.venue', { venueId: venue.id })}>{venue.name}</Item>
