@@ -34,8 +34,10 @@ export default function Venues({ entryKey }: ScreenProps<'admin.venues'>) {
 
   return (
     <Screen scroll scrollRef={box}>
+      <Block tone="number" grow={0} pad={0}>
         <Field tone="number" look="word" label={t('search')} value={typed} onChange={setTyped} type="text" inputMode="search" role="searchbox" enterKeyHint="search" autoComplete="off" autoCapitalize="off" spellCheck={false}
           {...(typed && { end: <TextButton onPress={() => setTyped('')}>{t('clear')}</TextButton> })} />
+      </Block>
       {typed ? null : (
         <Line height={196}>
           <Block tone={which === 'quiet' ? 'block' : 'lime'} grow={1.45} pad="18px 22px" onPress={() => setWhich(null)} label={`${business.data?.venues.public ?? ''} ${t('onMap')}. ${t('all')}`}>
