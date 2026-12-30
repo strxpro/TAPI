@@ -48,10 +48,10 @@ function Form({ venueId, entryKey, saved, week, owner, base }: { venueId: Id; en
   const ask = useRef<() => boolean>(() => false);
   useEffect(() => {
     ask.current = () => {
-      if (told) return true;
+      if (told) return false;
       setTold(true);
       feel('opor');
-      return false;
+      return true;
     };
   }, [told]);
   const [stable] = useState(() => () => ask.current());

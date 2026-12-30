@@ -3,7 +3,7 @@ import type { BizHint, BizToday, Id } from '../../api/contract';
 import { data, describeError, useMutation, useQuery } from '../../api';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { counted, glossary } from '../../i18n/glossary';
-import { Block, Count, Empty, feel, Line, Pair, say, Screen, Stack, Text, TextButton, Wait, Word, type BlockHandle, type Press } from '../../kit';
+import { Block, Count, Empty, Line, Pair, say, Screen, Stack, Text, TextButton, Wait, Word, type BlockHandle, type Press } from '../../kit';
 import { router, sheets } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { BigToggle } from './BigToggle';
@@ -73,7 +73,7 @@ function Blocks({ venueId, name, now }: { venueId: Id; name: string; now: BizTod
   const [fallen, setFallen] = useState(0);
   const { taps, bookings, coupons, hint } = now;
 
-  // Somebody has just tapped: the ball falls into the number, the block gives way, the hand feels it once.
+  // Somebody has just tapped: the ball falls into the number, the block gives way. The number itself is felt in the hand.
   useEffect(() => {
     const more = taps.today > before.current;
     before.current = taps.today;
@@ -81,7 +81,6 @@ function Blocks({ venueId, name, now }: { venueId: Id; name: string; now: BizTod
     setFallen((n) => n + 1);
     const timer = setTimeout(() => {
       number.current?.hit(150, 60, 150, 60);
-      feel('punkty');
     }, 380);
     return () => clearTimeout(timer);
   }, [taps.today]);

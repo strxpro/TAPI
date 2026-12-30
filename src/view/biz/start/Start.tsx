@@ -50,14 +50,14 @@ function Flow({ me, entryKey }: { me: Id; entryKey: string }) {
   const leaving = useRef(false);
   const step = useRef(draft);
   step.current = draft;
-  /** One step back inside the questions; from the first one the screen itself goes back. */
+  /** One step back inside the questions: true when there was one. From the first one the screen itself goes back. */
   const back = useCallback((): boolean => {
     const { step: at, venueId, claim } = step.current;
     // What the server already has is not asked again from the start.
     const to = venueId && at === 'hours' ? null : venueId && at === 'address' ? null : claim && at === 'contact' ? 'find' : BACK[at];
-    if (leaving.current || !to) return true;
+    if (leaving.current || !to) return false;
     put({ step: to });
-    return false;
+    return true;
   }, [put]);
   useBlock(entryKey, draft.step !== 'find', back);
 
@@ -76,7 +76,7 @@ function Flow({ me, entryKey }: { me: Id; entryKey: string }) {
     setDraft(emptyDraft(me));
     router.select('biz.today');
   };
-  const props: StepProps = { draft, put, back: () => { if (back()) leave(); }, leave, done };
+  const props: StepProps = { draft, put, back: () => { if (!back()) leave(); }, leave, done };
   const way = draft.claim ? undefined : WAY[draft.step];
   const frame = (body: ReactNode, left: string) => (
     <Screen left={left} onClose={leave}>

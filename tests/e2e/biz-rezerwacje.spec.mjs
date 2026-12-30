@@ -1,0 +1,118 @@
+import { expect } from './harness.mjs';
+import { ask, button, check, faults, press } from './biz-start/phone.mjs';
+import { go } from './biz-start/phone.mjs';
+
+const V = { venueId: 'v-zorzyk' };
+const at = 'bookings';
+const day = async (h, date = '2027-01-13') => (await ask(h, 'biz.bookings.list', { ...V, date })).value;
+const one = async (h, id, date) => (await day(h, date)).bookings.find((booking) => booking.id === id);
+const pending = async (h) => (await day(h)).bookings.filter(({ status }) => status === 'pending');
+const card = (h) => h.page.locator('.rz-ask').last();
+
+check('B-REZERWACJE-01 lekkie przesunięcie nic nie robi, mocne decyduje; odmowa z powodem i powrót', { at }, async (h) => {
+  const [first] = await pending(h);
+  await h.drag(card(h), [90, 0]);
+  await h.wait(900);
+  expect((await one(h, first.id)).status).toBe('pending');
+  await h.drag(card(h), [-300, 0]);
+  await h.wait(1200);
+  await expect(h.page.getByRole('heading', { name: 'Dlaczego nie?' })).toBeVisible();
+  expect((await one(h, first.id)).status).toBe('pending');
+  await press(h, 'Brak miejsc');
+  await h.wait(500);
+  expect(await one(h, first.id)).toMatchObject({ status: 'declined', reason: 'Nie mamy już wolnych miejsc o tej porze.' });
+  await press(h, 'Przyjmij jednak');
+  await expect.poll(async () => (await one(h, first.id)).status).toBe('confirmed');
+});
+
+check('B-REZERWACJE-01 zamknięte pytanie o powód: karta wraca, nic nie wysłane', { at }, async (h) => {
+  const [first] = await pending(h);
+  await press(h, 'Odmów');
+  await h.wait(900);
+  await h.emit('back', {});
+  await h.wait(1200);
+  await expect(button(h, 'Przyjmij')).toBeVisible();
+  expect((await one(h, first.id)).status).toBe('pending');
+});
+
+check('B-REZERWACJE-02 ktoś odpowiedział pierwszy: mówi to i pokazuje, jak jest', { at, allowErrors: true }, async (h) => {
+  const [first] = await pending(h);
+  await ask(h, 'biz.bookings.setStatus', { ...V, bookingId: first.id, status: 'declined', reason: 'Pełna sala' });
+  await faults(h, { 'biz.bookings.setStatus': { code: 'conflict', details: { reason: 'changed', id: first.id }, times: 1 } });
+  await press(h, 'Przyjmij');
+  await expect(h.page.locator('.k-say')).toContainText('Ktoś już odpowiedział');
+  await expect(card(h)).not.toContainText(first.time);
+  expect((await one(h, first.id)).status).toBe('declined');
+});
+
+check('B-REZERWACJE-03 dni: sumy gości zgadzają się, pusty dzień mówi, czy zamknięty', { at }, async (h) => {
+  const { bookings } = await day(h, '2027-01-14');
+  const guests = bookings.filter(({ status }) => ['confirmed', 'arrived'].includes(status)).reduce((sum, { party }) => sum + party, 0);
+  await h.page.locator('.k-days button, .k-days [role=radio], .k-days [role=button]').filter({ hasText: '14' }).first().click();
+  await h.wait(800);
+  await expect(h.page.locator('.k-count').last()).toContainText(String(guests));
+  await h.page.evaluate(() => { const { router } = globalThis.__shell; router.setParams(router.screen.key, { date: '2027-03-01' }); });
+  await expect(h.page.getByText('Ktoś dzwoni?')).toBeVisible();
+});
+
+check('B-REZERWACJE-04 „Przyszli” tylko wtedy, gdy już wolno', { at }, async (h) => {
+  const later = (await day(h)).bookings.find(({ status, next }) => status === 'confirmed' && !next.includes('arrived'));
+  await press(h, new RegExp(`Pokaż rezerwację: ${later.time}`));
+  await h.wait(500);
+  await expect(button(h, 'Odwołaj')).toBeVisible();
+  await expect(h.page.getByRole('button', { name: 'Przyszli' })).toHaveCount(0);
+  await expect(h.page.getByText(/„Przyszli” zaznaczysz od/)).toBeVisible();
+  await h.emit('back', {});
+  await h.wait(700);
+  const soon = (await day(h)).bookings.find(({ next }) => next.includes('arrived') && next.includes('cancelled'));
+  if (!soon) return;
+  await press(h, new RegExp(`Pokaż rezerwację: ${soon.time}`));
+  await press(h, 'Przyszli');
+  await expect.poll(async () => (await one(h, soon.id)).status).toBe('arrived');
+});
+
+check('B-REZERWACJE-05 wpis z telefonu, a przy pełnej sali mówi, ilu miejsc brakuje', { at, allowErrors: true }, async (h) => {
+  await press(h, 'Dopisz');
+  await h.wait(500);
+  await h.page.getByRole('textbox', { name: 'Imię' }).fill('Teofil');
+  await h.page.getByRole('textbox', { name: /Telefon/ }).fill('600700800');
+  await faults(h, { 'biz.bookings.create': { code: 'full', details: { left: 0 }, times: 1 } });
+  await button(h, 'Dopisz').click();
+  await expect(h.page.getByText(/Brakuje 2/).or(h.page.locator('.k-word', { hasText: 'Brakuje' })).first()).toBeVisible();
+  await press(h, 'Wpisz mimo to');
+  await expect(h.page.locator('.k-say')).toContainText('Dopisane');
+  const made = (await day(h)).bookings.find(({ name }) => name === 'Teofil');
+  expect(made).toMatchObject({ source: 'manual', status: 'confirmed', party: 2, phone: expect.stringContaining('600') });
+});
+
+check('B-REZERWACJE-06 nowe zasady zostawiają przyjęte, a niezapisane zmiany nie giną po cichu', {}, async (h) => {
+  await go(h, 'biz.booking-settings');
+  const before = (await day(h)).bookings.filter(({ status }) => status === 'confirmed').length;
+  await press(h, /^\+ miejsc/);
+  await h.emit('back', {});
+  await h.wait(400);
+  await expect(button(h, 'Najpierw zapisz albo cofnij zmiany')).toBeVisible();
+  await press(h, 'Najpierw zapisz albo cofnij zmiany');
+  await expect(h.page.locator('.k-say')).toContainText('Zapisane');
+  expect((await ask(h, 'biz.bookings.settings', V)).value.seats).toBe(19);
+  expect((await day(h)).bookings.filter(({ status }) => status === 'confirmed')).toHaveLength(before);
+});
+
+check('B-REZERWACJE-07 telefon do gościa jednym dotknięciem', { at }, async (h) => {
+  const who = (await day(h)).bookings.find(({ status, phone }) => status === 'confirmed' && phone);
+  await press(h, new RegExp(`Pokaż rezerwację: ${who.time}, ${who.name}`));
+  await h.wait(500);
+  await press(h, /^Zadzwoń/);
+  expect(h.calls('open.url').at(-1).params.url).toMatch(/^tel:\+?\d{9,}$/);
+});
+
+check('B-REZERWACJE-08 obsługa widzi zasady, ale ich nie zmienia; bez PRO jedno spokojne zdanie', { venue: 'v-ulep' }, async (h) => {
+  await go(h, 'biz.booking-settings');
+  await expect(h.page.getByText('Zasady zmienia właściciel.')).toBeVisible();
+  await expect(h.page.getByRole('button', { name: /^\+|^−/ })).toHaveCount(0);
+  await h.emit('back', {});
+  await h.wait(500);
+  await h.page.locator('.nav button').filter({ hasText: 'Rezerwacje' }).click();
+  await h.wait(700);
+  await expect(button(h, /Nowe tylko z PRO/)).toBeVisible();
+});
