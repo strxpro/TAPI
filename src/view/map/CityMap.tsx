@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { LatLng } from '../api/contract';
+import { GUEST_DARK, GUEST_LIGHT } from './colors';
 import { copy, CREDIT } from './copy';
 import { MapEngine, type EngineEvents } from './engine';
 import { fogHoles } from './fog';
 import { alongM, formatDistance, lengthM } from './geo';
+import { holdGl, useOnScreen } from './gl';
 import { KRAKOW } from './krakow';
 import './map.css';
 import { Markers, Pins, Standing, type OnFrame } from './Pins';
-import { TILES_URL } from './style';
-import type { CityMapProps, MapMotion, MapStatus, Padding } from './types';
+import { TILES_URL, type LabelFont } from './style';
+import type { CityMapHandle, CityMapProps, MapMotion, MapStatus, Padding } from './types';
 
 const MOTION: MapMotion = {
   flyMs: 900,
@@ -22,6 +24,7 @@ const MOTION: MapMotion = {
 };
 const cssVars = (vars: Record<`--${string}`, string | number>): CSSProperties => vars as CSSProperties;
 const NO_FOG: LatLng[] = [];
+const FONT: LabelFont = { family: "Anybody, 'Arial Black', system-ui, sans-serif", weight: 'bold' };
 
 function useSystemReducedMotion(): boolean {
   const query = '(prefers-reduced-motion: reduce)';
@@ -36,7 +39,8 @@ function useSystemReducedMotion(): boolean {
 }
 
 export default function CityMap(props: CityMapProps) {
-  const { ref, city = KRAKOW, colors, labelFont, locale = 'pl', fog, fogOpacity = 0.9, hold = null, user, route, markers, picker } = props;
+  const { ref, city = KRAKOW, theme = 'light', labelFont = FONT, locale = 'pl', fog, fogOpacity = 1, hold = null, user, route, markers, picker } = props;
+  const colors = props.colors ?? (theme === 'dark' ? GUEST_DARK : GUEST_LIGHT);
   const words = copy[locale];
   const system = useSystemReducedMotion();
   const reducedMotion = props.reducedMotion ?? system;
@@ -44,7 +48,9 @@ export default function CityMap(props: CityMapProps) {
   const { top = 0, right = 0, bottom = 0, left = 0 } = props.padding ?? {};
   const padding = useMemo<Padding>(() => ({ top, right, bottom, left }), [top, right, bottom, left]);
 
+  const root = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
+  const wanted = useOnScreen(root).lately && !props.paused;
   const [engine, setEngine] = useState<MapEngine | null>(null);
   const [status, setStatus] = useState<MapStatus>('loading');
   const [lifted, setLifted] = useState(false);
@@ -67,11 +73,22 @@ export default function CityMap(props: CityMapProps) {
     latest.current.onStatus?.(next);
   }, []);
 
-  const first = useRef({ colors, labelFont, motion, reducedMotion, padding, label: words.map, fogOpacity: fog === undefined ? null : fogOpacity });
+  /** Where the map was when it gave its context back. */
+  const lastView = useRef<(LatLng & { zoom: number }) | null>(null);
+  /** Calls that came before the map did; `null` = it never will. */
+  const waiting = useRef(new Set<(engine: MapEngine | null) => void>());
+  const now = useRef<MapEngine | null>(null);
+
+  const first = { colors, labelFont, motion, reducedMotion, padding, label: words.map, fogOpacity: fog === undefined || picker ? null : fogOpacity };
+  const looks = useRef(first);
+  useLayoutEffect(() => {
+    looks.current = first;
+  });
   useEffect(() => {
-    if (!box.current) return;
-    const { labelFont: font, ...options } = first.current;
-    const { start, quality = 'high', tilesUrl = TILES_URL } = latest.current;
+    const canvas = box.current;
+    if (!canvas || !wanted) return;
+    const { labelFont: font, ...options } = looks.current;
+    const { quality = 'high', tilesUrl = TILES_URL } = latest.current;
     const events: EngineEvents = {
       frame: () => {
         for (const run of [...frames.current]) run();
@@ -91,19 +108,38 @@ export default function CityMap(props: CityMapProps) {
       },
     };
     let made: MapEngine | null = null;
-    try {
-      made = new MapEngine({ container: box.current, city, start, quality, tilesUrl, font, ...options }, events);
-    } catch {
-      changeStatus('none');
-      return;
-    }
-    setEngine(made);
-    return () => {
-      setEngine(null);
-      made?.destroy();
-    };
-    // One map for the life of the component.
+    return holdGl({
+      take() {
+        try {
+          made = new MapEngine({ container: canvas, city, start: lastView.current ?? latest.current.start, quality, tilesUrl, font, ...options }, events);
+        } catch {
+          changeStatus('none');
+          for (const go of waiting.current) go(null);
+          waiting.current.clear();
+          return;
+        }
+        now.current = made;
+        changeStatus('loading');
+        setEngine(made);
+      },
+      drop() {
+        if (!made) return;
+        lastView.current = { ...made.center(), zoom: made.map.getZoom() };
+        now.current = null;
+        setEngine(null);
+        made.destroy();
+        made = null;
+      },
+    });
+    // The city, the quality and the address are read once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wanted]);
+  useEffect(() => {
+    const calls = waiting.current;
+    return () => {
+      for (const go of calls) go(null);
+      calls.clear();
+    };
   }, []);
 
   useEffect(() => {
@@ -120,17 +156,25 @@ export default function CityMap(props: CityMapProps) {
   const cloud = fog === undefined || picking ? null : fogOpacity;
   useEffect(() => engine?.setFog(holes, hold, cloud), [engine, holes, hold, cloud]);
 
-  useImperativeHandle(
-    ref,
-    () => ({
-      flyTo: async (at, target) => (engine ? engine.flyTo(at, target) : 'interrupted'),
-      fit: async (points, target) => (engine ? engine.fit(points, target) : 'interrupted'),
-      reveal: async (at) => engine?.reveal(at),
-      center: () => engine?.center() ?? city.center,
-      zoom: () => engine?.map.getZoom() ?? city.zoom,
-    }),
-    [engine, city],
-  );
+  const handle = useMemo<CityMapHandle>(() => {
+    const ready = () =>
+      now.current ? Promise.resolve(now.current) : new Promise<MapEngine | null>((resolve) => void waiting.current.add(resolve));
+    return {
+      flyTo: async (at, target) => (await ready())?.flyTo(at, target) ?? 'interrupted',
+      fit: async (points, target) => (await ready())?.fit(points, target) ?? 'interrupted',
+      reveal: async (at) => (await ready())?.reveal(at),
+      center: () => now.current?.center() ?? lastView.current ?? city.center,
+      zoom: () => now.current?.map.getZoom() ?? lastView.current?.zoom ?? city.zoom,
+    };
+  }, [city]);
+  useImperativeHandle(ref, () => handle, [handle]);
+  // After the effects above: whoever waited finds the fog and the padding already in place.
+  useEffect(() => {
+    if (!engine) return;
+    for (const go of waiting.current) go(engine);
+    waiting.current.clear();
+    latest.current.onReady?.(handle);
+  }, [engine, handle]);
 
   const routeLabel = useMemo(() => {
     if (!route || route.points.length < 2) return null;
@@ -142,11 +186,13 @@ export default function CityMap(props: CityMapProps) {
   const overlay = engine && { engine, onFrame };
   return (
     <div
+      ref={root}
       className={`tmap ${props.className ?? ''}`}
+      data-theme={theme}
       data-status={status}
       style={{
         ...cssVars({
-          '--tmap-land': colors.land,
+          '--tmap-land': fog === undefined ? colors.land : colors.fog,
           '--tmap-ink': colors.labelDistrict,
           '--tmap-halo': colors.labelHalo,
           '--tmap-ms': `${reducedMotion ? 0 : motion.pinMs}ms`,

@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode, Ref } from 'react';
-import type { Fog, LatLng, Locale, VenuePin } from '../api/contract';
+import type { Fog, LatLng, Locale } from '../api/contract';
 import type { MapColors } from './colors';
 import type { Outline } from './outline';
 import type { LabelFont } from './style';
@@ -19,6 +19,26 @@ export interface Padding {
   right: number;
   bottom: number;
   left: number;
+}
+
+/** The pair of colours of a place. Any CSS colour, also `var(--…)`. */
+export interface Tone {
+  field: string;
+  ink: string;
+}
+
+export interface MapPin extends LatLng {
+  id: string;
+  /** The name: written on the pin when it is selected, always read by a screen reader. */
+  label: string;
+  /** Default: the active block of the guest's world. */
+  tone?: Tone;
+  /** `open` a big dot, `closed` a small one, `visited` the vermilion trace of a tap. Default `open`. */
+  state?: 'open' | 'closed' | 'visited';
+  /** A dot of ink inside. */
+  offer?: boolean;
+  /** Adds the word „Reklama”; the law and docs/PRODUKT.md want it there always. */
+  sponsored?: boolean;
 }
 
 /** Milliseconds and curves. Everything that moves here takes them from this one object. */
@@ -82,7 +102,7 @@ export interface CityMapHandle {
   flyTo(at: LatLng, target?: CameraTarget): Promise<Arrival>;
   /** Shows all the points. `zoom` is the closest it may come. */
   fit(points: readonly LatLng[], target?: CameraTarget & { margin?: number }): Promise<Arrival>;
-  /** Clears the fog around a place, growing from its middle. Resolves when it is over. */
+  /** Clears the fog around a place, growing from its middle. Waits for the map; resolves when it is over. */
   reveal(at: LatLng): Promise<void>;
   center(): LatLng;
   zoom(): number;
@@ -94,8 +114,12 @@ export interface CityMapProps {
   city?: City;
   /** Where to start, when not in the middle of the city. Read once. */
   start?: LatLng & { zoom?: number };
-  colors: MapColors;
-  labelFont: LabelFont;
+  /** Default: the guest's world in the current `theme`. */
+  colors?: MapColors;
+  /** Default `light`. Chooses the colours of the canvas and of the pins. */
+  theme?: 'light' | 'dark';
+  /** Default: Anybody, bold. */
+  labelFont?: LabelFont;
   motion?: Partial<MapMotion>;
   /** Default: what the system says. */
   reducedMotion?: boolean;
@@ -105,16 +129,16 @@ export interface CityMapProps {
   className?: string;
   style?: CSSProperties;
 
-  pins?: readonly VenuePin[];
+  pins?: readonly MapPin[];
   selectedId?: string | null;
   /** The smallest distance between two pins, px. Not less than a finger: 44. Default 52. */
   pinSpace?: number;
   /** The look of a pin or of a group. Its point on the ground is `pinAnchor`. */
-  renderPin?: (pin: VenuePin, state: PinState) => ReactNode;
+  renderPin?: (pin: MapPin, state: PinState) => ReactNode;
   pinAnchor?: 'center' | 'bottom';
-  onPin?: (pin: VenuePin) => void;
+  onPin?: (pin: MapPin) => void;
   /** A group that never parts, e.g. ten places in one building: show a list. Others fly apart by themselves. */
-  onGroup?: (pins: VenuePin[]) => void;
+  onGroup?: (pins: MapPin[]) => void;
   markers?: readonly MapMarker[];
 
   /** `accuracyM` draws the honest circle around the dot. */
@@ -123,7 +147,7 @@ export interface CityMapProps {
 
   /** `undefined` = no fog at all, `null` = a guest without visits: everything is covered. */
   fog?: Pick<Fog, 'cells' | 'places'> | null;
-  /** 0–1. Default 0.9. */
+  /** 0–1. Default 1: a flat block, nothing shows through. */
   fogOpacity?: number;
   /** Stays covered although the data already has it, until `reveal()` is called for it. */
   hold?: LatLng | null;
@@ -136,6 +160,8 @@ export interface CityMapProps {
   /** After every movement, not during. */
   onMove?: (view: { center: LatLng; zoom: number; byHand: boolean }) => void;
   onStatus?: (status: MapStatus) => void;
+  /** The map can move and reveal. The moment to start `flyTo` and `reveal` of a fresh visit. */
+  onReady?: (map: CityMapHandle) => void;
   /** Links of the credit line. Default: a new tab. */
   onLink?: (url: string) => void;
 
@@ -145,6 +171,9 @@ export interface CityMapProps {
     /** Default: a plain drop. `lifted` while the map moves. */
     render?: (lifted: boolean) => ReactNode;
   } | null;
+
+  /** Stops and gives the graphics memory back, e.g. under a full screen. Off screen it does so by itself. */
+  paused?: boolean;
 
   /** Another address with the same schema, for tests. */
   tilesUrl?: string;

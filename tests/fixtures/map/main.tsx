@@ -5,9 +5,9 @@
  */
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import type { LatLng, VenuePin } from '../../../src/view/api/contract';
+import type { LatLng } from '../../../src/view/api/contract';
 import { fogCell } from '../../../src/view/config/business';
-import { CityMap, NEUTRAL_DARK, NEUTRAL_LIGHT, type CityMapHandle } from '../../../src/view/map';
+import { CityMap, type CityMapHandle, type MapPin, type Tone } from '../../../src/view/map';
 
 const query = new URLSearchParams(location.search);
 const number = (name: string, otherwise = 0) => Number(query.get(name) ?? otherwise);
@@ -17,23 +17,25 @@ declare global {
     lab: {
       map: () => CityMapHandle | null;
       log: [string, unknown][];
-      set: (change: Partial<{ dark: boolean; sheet: number; visited: LatLng[]; hold: LatLng | null; selected: string | null; route: boolean }>) => void;
+      set: (change: Partial<{ dark: boolean; sheet: number; visited: LatLng[]; hold: LatLng | null; selected: string | null; route: boolean; paused: boolean; shown: boolean }>) => void;
     };
   }
 }
 
 let seed = 11;
 const random = () => ((seed = (seed * 48_271) % 2_147_483_647) / 2_147_483_647);
-const pins: VenuePin[] = Array.from({ length: number('pins') }, (_, i) => ({
+// Pairs of docs/DESIGN.md.
+const TONES: Tone[] = [['#FF9CCB', '#4A0A22'], ['#FFB21A', '#3D1800'], ['#2C36F0', '#FFD9EC'], ['#00573C', '#B4F5A0'], ['#F7DF3E', '#362B00'], ['#1FCDB8', '#002E2A'], ['#5E0B26', '#FFB3C6'], ['#7CC4FF', '#0E1A86'], ['#B7DC45', '#1A3000']]
+  .map(([field, ink]) => ({ field, ink }));
+const pins: MapPin[] = Array.from({ length: number('pins') }, (_, i) => ({
   id: `p${i}`,
-  name: `Lokal testowy ${i + 1}`,
-  kind: 'cafe',
+  label: i === 1 && query.has('long') ? 'Restauracja i Winiarnia Pod Złotym Jeleniem nad Potokiem' : `Lokal testowy ${i + 1}`,
+  tone: TONES[i % TONES.length],
   lat: 50.051 + (random() + random() - 1) * 0.016,
   lng: 19.945 + (random() + random() - 1) * 0.026,
-  open: random() > 0.4,
+  state: (['open', 'open', 'closed', 'visited'] as const)[Math.floor(random() * 4)],
   offer: random() > 0.7,
   sponsored: i === 3,
-  visited: random() > 0.75,
 }));
 // Three in one building: they can never part.
 if (query.has('tower')) for (const pin of pins.slice(0, 3)) Object.assign(pin, { lat: 50.0525, lng: 19.9465 });
@@ -41,7 +43,6 @@ if (query.has('tower')) for (const pin of pins.slice(0, 3)) Object.assign(pin, {
 const VISITED: LatLng[] = [{ lat: 50.0515, lng: 19.9455 }, { lat: 50.0532, lng: 19.9495 }, { lat: 50.0612, lng: 19.9373 }];
 const log: [string, unknown][] = [];
 const note = (name: string) => (value: unknown) => void log.push([name, value]);
-const font = { family: 'system-ui, sans-serif', weight: 'semibold' as const };
 
 function Lab() {
   const handle = useRef<CityMapHandle>(null);
@@ -52,6 +53,8 @@ function Lab() {
     hold: null as LatLng | null,
     selected: query.get('selected'),
     route: query.has('route'),
+    paused: false,
+    shown: true,
   });
   window.lab = { map: () => handle.current, log, set: useCallback((change) => setState((now) => ({ ...now, ...change })), []) };
   const fog = useMemo(
@@ -66,9 +69,9 @@ function Lab() {
   return (
     <CityMap
       ref={handle}
-      style={{ position: 'fixed', inset: 0, font: '16px system-ui' }}
-      colors={state.dark ? NEUTRAL_DARK : NEUTRAL_LIGHT}
-      labelFont={font}
+      style={{ position: 'fixed', inset: 0, font: '16px Anybody, system-ui', display: state.shown ? undefined : 'none' }}
+      theme={state.dark ? 'dark' : 'light'}
+      paused={state.paused}
       start={query.has('zoom') ? { lat: 50.0515, lng: 19.9455, zoom: number('zoom') } : undefined}
       pins={pins}
       selectedId={state.selected}
@@ -84,6 +87,7 @@ function Lab() {
       onLongPress={note('longPress')}
       onMove={note('move')}
       onStatus={note('status')}
+      onReady={() => note('ready')(true)}
     />
   );
 }

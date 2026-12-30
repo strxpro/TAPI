@@ -9,6 +9,7 @@ import {
   type PointerEvent,
   type Ref,
 } from 'react';
+import { holdGl, useOnScreen } from '../map/gl';
 import { copy } from './copy';
 import type { Autoplay } from './motion';
 import type { StandScene, StandStats } from './scene';
@@ -114,7 +115,7 @@ export function Stand3D({
   const [attempt, setAttempt] = useState(0);
   const systemReduced = useSystemReducedMotion();
   const calm = reducedMotion || systemReduced;
-  const seen = useSeen(root);
+  const { now: seen, lately } = useOnScreen(root);
   const live = seen && !paused;
   const latest = useRef({ autoplay, calm, finish, live, onTouch, onReady, print });
 
@@ -155,9 +156,8 @@ export function Stand3D({
   }, [print]);
 
   const wantsScene = quality !== 'still';
-  const everSeen = useRef(false);
-  everSeen.current ||= live;
-  const mayStart = wantsScene && everSeen.current;
+  // Out of sight for a few seconds: the scene is let go and the picture stands in for it.
+  const mayStart = wantsScene && lately;
 
   useEffect(() => {
     const host = root.current;
@@ -166,74 +166,87 @@ export function Stand3D({
       setMode('still');
       return;
     }
-    let made: StandScene | null = null;
-    let gone = false;
-    // A canvas of its own for every start: a context given back never works again on the same one.
-    const canvas = document.createElement('canvas');
-    canvas.className = 'stand3d-canvas';
-    canvas.setAttribute('aria-hidden', 'true');
-    host.append(canvas);
+    const start = (): (() => void) => {
+      let made: StandScene | null = null;
+      let gone = false;
+      // A canvas of its own for every start: a context given back never works again on the same one.
+      const canvas = document.createElement('canvas');
+      canvas.className = 'stand3d-canvas';
+      canvas.setAttribute('aria-hidden', 'true');
+      host.append(canvas);
 
-    const giveUp = () => {
-      canvas.remove();
-      made?.dispose();
-      if (scene.current === made) scene.current = null;
-      if (!gone) setMode('still');
+      const giveUp = () => {
+        canvas.remove();
+        made?.dispose();
+        if (scene.current === made) scene.current = null;
+        if (!gone) setMode('still');
+      };
+      const watcher = new ResizeObserver(() => {
+        made?.resize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio || 1);
+      });
+
+      void (async () => {
+        try {
+          const { createScene } = await import('./scene');
+          if (gone) return;
+          const now = latest.current;
+          made = createScene({
+            canvas,
+            autoplay: now.autoplay,
+            reducedMotion: now.calm,
+            maxPixelRatio: MAX_PIXEL_RATIO,
+            onLost: () => {
+              if (gone) return;
+              if (attempt >= 2) return giveUp();
+              // Phones take the context away in the background; a fresh one is a second try, not a crash.
+              setMode('waiting');
+              setAttempt(attempt + 1);
+            },
+            onTooSlow: () => {
+              tooSlow = true;
+              giveUp();
+            },
+          });
+          made.setFinish(now.finish);
+          made.resize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio || 1);
+          watcher.observe(canvas);
+          made.setPaused(!now.live);
+          if (now.print) await made.setPrint(now.print);
+          if (gone) return;
+          scene.current = made;
+          // Whatever changed while the first print was being drawn.
+          const after = latest.current;
+          if (after.print && after.print !== now.print) void made.setPrint(after.print);
+          made.setPaused(!after.live);
+          made.setAutoplay(after.autoplay);
+          made.setReducedMotion(after.calm);
+          made.setFinish(after.finish);
+          setMode('scene');
+        } catch (error) {
+          console.error('Stand3D: scene', error);
+          giveUp();
+        }
+      })();
+
+      return () => {
+        gone = true;
+        watcher.disconnect();
+        made?.dispose();
+        if (scene.current === made) scene.current = null;
+        canvas.remove();
+      };
     };
-    const watcher = new ResizeObserver(() => {
-      made?.resize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio || 1);
+    let stop: (() => void) | null = null;
+    return holdGl({
+      take() {
+        stop = start();
+      },
+      drop() {
+        stop?.();
+        stop = null;
+        setMode('waiting');
+      },
     });
-
-    void (async () => {
-      try {
-        const { createScene } = await import('./scene');
-        if (gone) return;
-        const now = latest.current;
-        made = createScene({
-          canvas,
-          autoplay: now.autoplay,
-          reducedMotion: now.calm,
-          maxPixelRatio: MAX_PIXEL_RATIO,
-          onLost: () => {
-            if (gone) return;
-            if (attempt >= 2) return giveUp();
-            // Phones take the context away in the background; a fresh one is a second try, not a crash.
-            setMode('waiting');
-            setAttempt(attempt + 1);
-          },
-          onTooSlow: () => {
-            tooSlow = true;
-            giveUp();
-          },
-        });
-        made.setFinish(now.finish);
-        made.resize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio || 1);
-        watcher.observe(canvas);
-        made.setPaused(!now.live);
-        if (now.print) await made.setPrint(now.print);
-        if (gone) return;
-        scene.current = made;
-        // Whatever changed while the first print was being drawn.
-        const after = latest.current;
-        if (after.print && after.print !== now.print) void made.setPrint(after.print);
-        made.setPaused(!after.live);
-        made.setAutoplay(after.autoplay);
-        made.setReducedMotion(after.calm);
-        made.setFinish(after.finish);
-        setMode('scene');
-      } catch (error) {
-        console.error('Stand3D: scene', error);
-        giveUp();
-      }
-    })();
-
-    return () => {
-      gone = true;
-      watcher.disconnect();
-      made?.dispose();
-      if (scene.current === made) scene.current = null;
-      canvas.remove();
-    };
   }, [mayStart, quality, attempt]);
 
   useEffect(() => {
@@ -357,27 +370,6 @@ function useGestures(scene: { readonly current: StandScene | null }) {
 }
 
 /* ─────────────────────────────────────────────────────────────── the page ─── */
-
-/** On the screen and the app in front. */
-function useSeen(target: { readonly current: HTMLElement | null }): boolean {
-  const [seen, setSeen] = useState(false);
-  useEffect(() => {
-    if (!target.current) return;
-    let near = false;
-    const update = () => setSeen(near && document.visibilityState === 'visible');
-    const watcher = new IntersectionObserver((entries) => {
-      near = entries.at(-1)?.isIntersecting ?? false;
-      update();
-    });
-    watcher.observe(target.current);
-    document.addEventListener('visibilitychange', update);
-    return () => {
-      watcher.disconnect();
-      document.removeEventListener('visibilitychange', update);
-    };
-  }, [target]);
-  return seen;
-}
 
 function useSystemReducedMotion(): boolean {
   const query = '(prefers-reduced-motion: reduce)';

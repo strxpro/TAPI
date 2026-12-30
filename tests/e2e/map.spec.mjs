@@ -111,7 +111,7 @@ test('palec: stuknięcie, przytrzymanie, przesunięcie', { view, network, path: 
   expect((await logged(h, 'move')).at(-1).byHand).toBe(true);
 });
 
-test('pinezka: wybór, a przeciągnięcie od pinezki przesuwa mapę', { view, network, path: '/?zoom=16&pins=60' }, async (h) => {
+test('pinezka: wybór, a przeciągnięcie od pinezki przesuwa mapę', { view, network, path: '/?zoom=15&pins=60' }, async (h) => {
   await until(h, 'tiles');
   // One that stands well inside the screen.
   const inside = await h.page.locator('.tmap-button').evaluateAll((all) =>
@@ -242,4 +242,38 @@ test('zmiana motywu i utrata pamięci grafiki: mgła i mapa wracają', { view, n
   await h.wait(3000);
   await look(h, 'po-utracie');
   expect(apart(await colourAt(h, FOG, 40), dark)).toBeLessThan(6);
+});
+
+test('wybrana pinezka pokazuje całą nazwę, nawet długą', { view, network, path: '/?pins=2&long=1&selected=p1&zoom=15&fog=1' }, async (h) => {
+  await until(h, 'tiles');
+  const name = h.page.locator('.tmap-name');
+  await expect(name).toHaveText('Restauracja i Winiarnia Pod Złotym Jeleniem nad Potokiem');
+  const size = await name.evaluate((e) => ({ over: e.scrollWidth - e.clientWidth, width: e.offsetWidth }));
+  expect(size.over).toBeLessThanOrEqual(0);
+  expect(size.width).toBeLessThanOrEqual(328);
+});
+
+test('schowana mapa oddaje pamięć grafiki i wraca w to samo miejsce', { view, network, path: '/?fog=1&pins=20&zoom=15' }, async (h) => {
+  await until(h, 'tiles');
+  const canvases = h.page.locator('canvas');
+  await h.page.evaluate(() => {
+    window.old = document.querySelector('canvas').getContext('webgl2');
+    return window.lab.map().flyTo({ lat: 50.0535, lng: 19.95 }, { ms: 1 });
+  });
+  const before = await camera(h);
+  await lab(h, { shown: false });
+  await expect(canvases).toHaveCount(0, { timeout: 8000 });
+  expect(await h.page.evaluate(() => window.old.isContextLost())).toBe(true);
+  // Asked for while there is no map: it waits and comes true.
+  await h.page.evaluate(() => void window.lab.map().reveal({ lat: 50.0535, lng: 19.95 }).then(() => (window.revealed = true)));
+  await lab(h, { shown: true });
+  await expect(canvases).toHaveCount(1);
+  await expect.poll(() => h.page.evaluate(() => window.revealed), { timeout: 8000 }).toBe(true);
+  const now = await camera(h);
+  expect(Math.abs(now.lat - before.lat) + Math.abs(now.lng - before.lng)).toBeLessThan(1e-6);
+
+  await lab(h, { paused: true });
+  await expect(canvases).toHaveCount(0);
+  await lab(h, { paused: false });
+  await expect(canvases).toHaveCount(1);
 });

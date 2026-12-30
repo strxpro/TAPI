@@ -120,7 +120,7 @@ export function layers({ colors: c, font, sketch, outline: { ringM, riverM } }: 
       'text-field': ['get', 'name'], 'text-font': district, 'text-transform': caps, 'text-size': byZoom(size, 1),
       'text-max-width': 7, 'text-letter-spacing': 0.02, 'text-padding': 12, 'symbol-sort-key': ['coalesce', ['get', 'rank'], 99],
     },
-    paint: { 'text-color': c.labelDistrict, ...halo },
+    paint: { 'text-color': c.labelDistrict },
   });
 
   return [
@@ -202,7 +202,7 @@ export function layers({ colors: c, font, sketch, outline: { ringM, riverM } }: 
         'text-size': byZoom([[11, 12], [15, 18]], 1), 'text-max-width': 7, 'text-letter-spacing': 0.02,
         'symbol-sort-key': ['case', ['get', 'big'], 0, 1],
       },
-      paint: { 'text-color': c.labelDistrict, ...halo },
+      paint: { 'text-color': c.labelDistrict },
     },
 
     {

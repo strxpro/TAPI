@@ -2,13 +2,13 @@
  * Things that stand on the map as real buttons. React decides what is there; where it is, is
  * written straight into `transform` on every frame of the map.
  */
-import { memo, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { memo, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import type { LatLng, Locale, VenuePin } from '../api/contract';
+import type { LatLng, Locale } from '../api/contract';
 import { cluster, splitZoom, zoomStep, type Group } from './cluster';
 import { copy } from './copy';
 import { PIN_ATTRIBUTE, type MapEngine } from './engine';
-import type { CityMapProps, MapMarker, PinState } from './types';
+import type { CityMapProps, MapMarker, MapPin, PinState } from './types';
 
 /** Runs on every drawn frame and once right away. */
 export type OnFrame = (run: () => void) => () => void;
@@ -42,12 +42,15 @@ export function Standing({ engine, onFrame, at, className, children, scale }: {
   return createPortal(<div ref={ref} className={`tmap-at ${className}`}>{children}</div>, engine.map.getCanvasContainer());
 }
 
-const PlainPin = ({ pin, state }: { pin: VenuePin; state: PinState }) => (
-  <span className="tmap-pin" data-group={state.count > 1 || undefined}>
-    {state.count > 1 ? state.count : <span className="tmap-pin-core" />}
-    {pin.offer && state.count === 1 && <span className="tmap-pin-offer" />}
-  </span>
-);
+const PlainPin = ({ pin, state }: { pin: MapPin; state: PinState }) => {
+  if (state.count > 1) return <span className="tmap-group">{state.count}</span>;
+  if (state.selected) return <span className="tmap-name">{pin.label}</span>;
+  return <span className="tmap-pin" data-state={pin.state ?? 'open'}>{pin.offer && <span className="tmap-offer" />}</span>;
+};
+
+/** Read by the styles of the pin and of anything drawn by `renderPin`. */
+const toneOf = ({ tone }: MapPin): CSSProperties | undefined =>
+  tone && ({ '--tone-field': tone.field, '--tone-ink': tone.ink } as CSSProperties);
 
 interface PinsProps extends Pick<CityMapProps, 'pins' | 'selectedId' | 'pinSpace' | 'renderPin' | 'pinAnchor' | 'onPin' | 'onGroup'> {
   engine: MapEngine;
@@ -114,7 +117,7 @@ export const Pins = memo(function Pins(props: PinsProps) {
     }
   }, [engine, groups]);
 
-  const open = (group: Group<VenuePin>) => {
+  const open = (group: Group<MapPin>) => {
     if (group.pins.length === 1) return onPin?.(group.lead);
     const max = engine.map.getMaxZoom();
     const split = splitZoom(group.pins, engine.map.getZoom(), space, max);
@@ -125,10 +128,10 @@ export const Pins = memo(function Pins(props: PinsProps) {
     });
   };
 
-  const label = ({ lead, pins: inside }: Group<VenuePin>) =>
+  const label = ({ lead, pins: inside }: Group<MapPin>) =>
     inside.length > 1
       ? words.group(inside.length)
-      : [lead.name, lead.open ? words.open : words.closed, lead.offer && words.offer, lead.visited && words.visited, lead.sponsored && words.ad]
+      : [lead.label, lead.state && words[lead.state], lead.offer && words.offer, lead.sponsored && words.ad]
           .filter(Boolean)
           .join(', ');
 
@@ -156,10 +159,8 @@ export const Pins = memo(function Pins(props: PinsProps) {
               className="tmap-button"
               {...{ [PIN_ATTRIBUTE]: lead.id }}
               data-anchor={pinAnchor}
+              style={toneOf(lead)}
               data-selected={state.selected || undefined}
-              data-open={(single && lead.open) || undefined}
-              data-visited={(single && lead.visited) || undefined}
-              data-offer={(single && lead.offer) || undefined}
               aria-label={label(group)}
               aria-pressed={single ? state.selected : undefined}
               onClick={() => open(group)}

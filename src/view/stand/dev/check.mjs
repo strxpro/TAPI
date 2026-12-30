@@ -60,7 +60,7 @@ async function open(props = {}, options = {}) {
   await page.evaluate((next) => window.preview.set(next), props);
   return { page, errors, close: () => context.close(), log: () => page.evaluate(() => window.preview.log), stats: () => page.evaluate(() => window.preview.stand.current?.stats() ?? null) };
 }
-const ready = (page, mode) => page.waitForSelector(`.stand3d[data-mode=${mode}]`, { timeout: 30_000 });
+const ready = (page, mode) => page.waitForSelector(`.stand3d[data-mode=${mode}]`, { state: 'attached', timeout: 30_000 });
 const shoot = async (page, name) => {
   const png = await page.locator('.stand3d').screenshot({ path: join(OUT, `${name}.png`) });
   return png;
@@ -166,6 +166,23 @@ await check('samo się obraca, poza ekranem i w tle stoi', async () => {
   });
   await wait(200);
   assert.equal((await view.stats()).running, false);
+  await view.close();
+});
+
+await check('schowany na dłużej oddaje pamięć grafiki, po powrocie wraca', async () => {
+  const view = await open();
+  await ready(view.page, 'scene');
+  await view.page.evaluate(() => {
+    window.old = document.querySelector('.stand3d-canvas').getContext('webgl2');
+    scrollTo(0, 1200);
+  });
+  await ready(view.page, 'waiting');
+  assert.equal(await view.page.evaluate(() => window.old.isContextLost()), true);
+  assert.equal(await view.page.locator('canvas').count(), 0);
+  assert.equal(await view.page.locator('.stand3d-still').count(), 1);
+  await view.page.evaluate(() => scrollTo(0, 0));
+  await ready(view.page, 'scene');
+  assert.deepEqual(view.errors, []);
   await view.close();
 });
 

@@ -12,7 +12,7 @@ const KAZIMIERZ = { lat: 50.0515, lng: 19.9455 };
 let seed = 3;
 const random = () => ((seed = (seed * 48_271) % 2_147_483_647) / 2_147_483_647);
 const many = Array.from({ length: 600 }, (_, i) => ({
-  id: `v${i}`, lat: 50.05 + random() * 0.03, lng: 19.92 + random() * 0.05, open: random() > 0.5, offer: random() > 0.8, visited: random() > 0.8,
+  id: `v${i}`, lat: 50.05 + random() * 0.03, lng: 19.92 + random() * 0.05, offer: random() > 0.8, state: random() > 0.5 ? ('open' as const) : ('closed' as const),
 }));
 
 test('odległość zgadza się z rachunkiem na kartce', () => {

@@ -1,9 +1,9 @@
 /**
- * The cloud over the city, drawn inside the map's own canvas so it can never lag behind it.
+ * The block over the city, drawn inside the map's own canvas so it can never lag behind it.
  *
  * Two cheap steps per frame: every hole is one soft square multiplied into a picture sixteen times
- * smaller than the screen, then one rectangle paints the cloud through that picture and frays the
- * edge with a small noise texture. The cost does not grow with the size of the city.
+ * smaller than the screen, then one rectangle paints a flat colour wherever that picture is over
+ * one half. Soft squares add up between two holes, so neighbours flow into one blob.
  *
  * Works on a flat map with north up, which is the only view CityMap allows.
  */
@@ -13,60 +13,50 @@ import { toWorld, worldPerMetre, worldPx } from './geo';
 
 export interface FogPaint {
   color: string;
-  light: string;
-  reveal: string;
-  /** 0–1. How much of the city the cloud hides. */
+  /** 0–1. How much of the city the block hides. */
   opacity: number;
 }
 
 export interface Hole extends LatLng {
   radiusM: number;
-  /** 0–1: how clear the inside is, and how bright the ring on its edge. */
-  clear: number;
-  glow: number;
+  /** Appears by fading (see `setHoles`) and not by growing. */
+  fading?: boolean;
 }
 
 const SHRINK = 4;
-const NOISE = 128;
-/** Metres covered by one repeat of the noise at whole zoom 0; halves with every zoom. */
-const NOISE_PX = 420;
+const FLOATS = 4;
 
 const HOLE_VS = `#version 300 es
-in vec2 corner; in vec4 hole; in vec2 power;
+in vec2 corner; in vec4 hole;
 uniform vec2 origin; uniform vec2 size; uniform float scale;
-out vec2 at; out vec2 how;
+out vec2 at; out float settled;
 void main() {
-  at = corner * 1.35; how = power;
+  at = corner * 1.35; settled = hole.w;
   vec2 px = origin + hole.xy * scale + at * hole.z * scale;
   gl_Position = vec4(px / size * vec2(2., -2.) + vec2(-1., 1.), 0., 1.);
 }`;
+// Red: every hole. Green: only those that do not fade.
 const HOLE_FS = `#version 300 es
 precision mediump float;
-in vec2 at; in vec2 how; out vec4 color;
+in vec2 at; in float settled; out vec4 color;
 void main() {
-  float d = length(at);
-  float ring = smoothstep(.62, .95, d) * (1. - smoothstep(.95, 1.3, d));
-  color = vec4(how.x * (1. - smoothstep(.5, 1.33, d)), 0., 0., how.y * ring);
+  float cut = 1. - smoothstep(.5, 1.33, length(at));
+  color = vec4(cut, cut * settled, 0., 0.);
 }`;
 const CLOUD_VS = `#version 300 es
-in vec2 corner; out vec2 uv; out vec2 px; uniform vec2 size;
-void main() { uv = corner * .5 + .5; px = vec2(uv.x, 1. - uv.y) * size; gl_Position = vec4(corner, 0., 1.); }`;
+in vec2 corner; out vec2 uv;
+void main() { uv = corner * .5 + .5; gl_Position = vec4(corner, 0., 1.); }`;
 const CLOUD_FS = `#version 300 es
 precision highp float;
-in vec2 uv; in vec2 px; out vec4 color;
-uniform sampler2D mask; uniform sampler2D noise;
-uniform vec3 near; uniform vec3 far; uniform float blend;
-uniform vec3 dark; uniform vec3 light; uniform vec3 shine; uniform float opacity;
+in vec2 uv; out vec4 color;
+uniform sampler2D mask; uniform vec3 paint; uniform float opacity; uniform float fade;
 void main() {
-  vec4 m = texture(mask, uv);
-  float n = mix(texture(noise, near.xy + px * near.z).r, texture(noise, far.xy + px * far.z).r, blend);
-  float edge = 4. * m.r * (1. - m.r);
-  float a = smoothstep(.3, .7, m.r + (n - .5) * edge * 1.5);
-  float body = clamp(n * .75 + (1. - m.r) * .8, 0., 1.);
-  vec3 c = mix(dark, light, body);
-  float alpha = a * opacity * (.93 + .07 * n);
-  float s = clamp(m.a, 0., 1.) * (.45 + .55 * n);
-  color = vec4(c * alpha * (1. - s) + shine * s, alpha * (1. - s) + s);
+  vec2 m = texture(mask, uv).rg;
+  // One pixel of edge; the constant is one step of an 8-bit picture.
+  vec2 w = fwidth(m) + .004;
+  vec2 a = smoothstep(.5 - w, .5 + w, m);
+  float alpha = mix(a.g, a.r, fade) * opacity;
+  color = vec4(paint * alpha, alpha);
 }`;
 
 /** Any CSS colour as 0–1 numbers. */
@@ -79,38 +69,6 @@ export function rgb(css: string): [number, number, number] {
   pen.fillRect(0, 0, 1, 1);
   const [r, g, b] = pen.getImageData(0, 0, 1, 1).data;
   return [r / 255, g / 255, b / 255];
-}
-
-/** Soft lumps that repeat without a seam. Always the same, so the cloud is the same every time. */
-function noisePixels(): Uint8Array {
-  let seed = 20_051;
-  const random = () => ((seed = (seed * 48_271) % 2_147_483_647) / 2_147_483_647);
-  const sum = new Float32Array(NOISE * NOISE);
-  for (let cells = 4, power = 1; cells <= 32; cells *= 2, power *= 0.5) {
-    const grid = Float32Array.from({ length: cells * cells }, random);
-    const at = (x: number, y: number) => grid[(y % cells) * cells + (x % cells)];
-    const step = NOISE / cells;
-    for (let y = 0; y < NOISE; y++) {
-      for (let x = 0; x < NOISE; x++) {
-        const gx = Math.floor(x / step);
-        const gy = Math.floor(y / step);
-        const fx = x / step - gx;
-        const fy = y / step - gy;
-        const sx = fx * fx * (3 - 2 * fx);
-        const sy = fy * fy * (3 - 2 * fy);
-        const top = at(gx, gy) + (at(gx + 1, gy) - at(gx, gy)) * sx;
-        const low = at(gx, gy + 1) + (at(gx + 1, gy + 1) - at(gx, gy + 1)) * sx;
-        sum[y * NOISE + x] += (top + (low - top) * sy) * power;
-      }
-    }
-  }
-  let min = Infinity;
-  let max = -Infinity;
-  for (const v of sum) {
-    min = Math.min(min, v);
-    max = Math.max(max, v);
-  }
-  return Uint8Array.from(sum, (v) => ((v - min) / (max - min)) * 255);
 }
 
 function program(gl: WebGL2RenderingContext, vs: string, fs: string): WebGLProgram {
@@ -138,7 +96,6 @@ interface Kit {
   cloudArray: WebGLVertexArrayObject;
   corners: WebGLBuffer;
   instances: WebGLBuffer;
-  noise: WebGLTexture;
   mask: WebGLTexture;
   target: WebGLFramebuffer;
   width: number;
@@ -153,7 +110,8 @@ export class FogLayer implements CustomLayerInterface {
 
   private map: MapLibre | null = null;
   private kit: Kit | null = null;
-  private paint: { dark: number[]; light: number[]; reveal: number[]; opacity: number };
+  private paint: { color: number[]; opacity: number };
+  private fade = 1;
   private data = new Float32Array(0);
   private count = 0;
   private dirty = true;
@@ -169,23 +127,25 @@ export class FogLayer implements CustomLayerInterface {
     this.paint = this.readPaint(paint);
   }
 
-  private readPaint = (p: FogPaint) => ({ dark: rgb(p.color), light: rgb(p.light), reveal: rgb(p.reveal), opacity: p.opacity });
+  private readPaint = (p: FogPaint) => ({ color: rgb(p.color), opacity: p.opacity });
 
   setPaint(paint: FogPaint): void {
     this.paint = this.readPaint(paint);
     this.map?.triggerRepaint();
   }
 
-  setHoles(holes: readonly Hole[]): void {
-    if (this.data.length < holes.length * 6) this.data = new Float32Array(Math.max(32, holes.length * 2) * 6);
+  /** `fade` 0–1: how far the fading ones are. */
+  setHoles(holes: readonly Hole[], fade = 1): void {
+    if (this.data.length < holes.length * FLOATS) this.data = new Float32Array(Math.max(32, holes.length * 2) * FLOATS);
     holes.forEach((hole, i) => {
       const world = toWorld(hole);
       this.data.set(
-        [(world.x - this.anchorWorld.x) / this.perMetre, (world.y - this.anchorWorld.y) / this.perMetre, hole.radiusM, 0, hole.clear, hole.glow],
-        i * 6,
+        [(world.x - this.anchorWorld.x) / this.perMetre, (world.y - this.anchorWorld.y) / this.perMetre, hole.radiusM, hole.fading ? 0 : 1],
+        i * FLOATS,
       );
     });
     this.count = holes.length;
+    this.fade = fade;
     this.dirty = true;
     this.map?.triggerRepaint();
   }
@@ -203,7 +163,6 @@ export class FogLayer implements CustomLayerInterface {
       cloudArray: gl.createVertexArray(),
       corners: gl.createBuffer(),
       instances: gl.createBuffer(),
-      noise: gl.createTexture(),
       mask: gl.createTexture(),
       target: gl.createFramebuffer(),
       width: 0,
@@ -225,22 +184,11 @@ export class FogLayer implements CustomLayerInterface {
     }
     gl.bindVertexArray(kit.holeArray);
     gl.bindBuffer(gl.ARRAY_BUFFER, kit.instances);
-    for (const [name, size, offset] of [['hole', 4, 0], ['power', 2, 16]] as const) {
-      const location = gl.getAttribLocation(holeProgram, name);
-      gl.enableVertexAttribArray(location);
-      gl.vertexAttribPointer(location, size, gl.FLOAT, false, 24, offset);
-      gl.vertexAttribDivisor(location, 1);
-    }
+    const hole = gl.getAttribLocation(holeProgram, 'hole');
+    gl.enableVertexAttribArray(hole);
+    gl.vertexAttribPointer(hole, FLOATS, gl.FLOAT, false, 0, 0);
+    gl.vertexAttribDivisor(hole, 1);
     gl.bindVertexArray(null);
-
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, kit.noise);
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, NOISE, NOISE, 0, gl.RED, gl.UNSIGNED_BYTE, noisePixels());
-    gl.generateMipmap(gl.TEXTURE_2D);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     this.kit = kit;
     this.dirty = true;
   }
@@ -257,7 +205,6 @@ export class FogLayer implements CustomLayerInterface {
     gl.deleteVertexArray(kit.cloudArray);
     gl.deleteBuffer(kit.corners);
     gl.deleteBuffer(kit.instances);
-    gl.deleteTexture(kit.noise);
     gl.deleteTexture(kit.mask);
     gl.deleteFramebuffer(kit.target);
   }
@@ -296,7 +243,7 @@ export class FogLayer implements CustomLayerInterface {
     gl.disable(gl.DEPTH_TEST);
     gl.disable(gl.CULL_FACE);
     gl.colorMask(true, true, true, true);
-    gl.clearColor(1, 0, 0, 0);
+    gl.clearColor(1, 1, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     if (!this.count) return;
 
@@ -304,16 +251,16 @@ export class FogLayer implements CustomLayerInterface {
     gl.bindVertexArray(kit.holeArray);
     if (this.dirty) {
       gl.bindBuffer(gl.ARRAY_BUFFER, kit.instances);
-      gl.bufferData(gl.ARRAY_BUFFER, this.data.subarray(0, this.count * 6), gl.DYNAMIC_DRAW);
+      gl.bufferData(gl.ARRAY_BUFFER, this.data.subarray(0, this.count * FLOATS), gl.DYNAMIC_DRAW);
       this.dirty = false;
     }
     gl.uniform2f(kit.uniform(kit.holeProgram, 'origin'), x, y);
     gl.uniform2f(kit.uniform(kit.holeProgram, 'size'), w, h);
     gl.uniform1f(kit.uniform(kit.holeProgram, 'scale'), worldPx(map.getZoom()) * this.perMetre);
-    // Fog multiplies (two half-clear holes are clearer together), light adds up.
+    // Two half-clear holes are clearer together.
     gl.enable(gl.BLEND);
     gl.blendEquation(gl.FUNC_ADD);
-    gl.blendFuncSeparate(gl.ZERO, gl.ONE_MINUS_SRC_COLOR, gl.ONE, gl.ONE);
+    gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_COLOR);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.count);
     gl.bindVertexArray(null);
   }
@@ -322,36 +269,14 @@ export class FogLayer implements CustomLayerInterface {
     const { map, kit, paint } = this;
     if (!map || !kit || paint.opacity <= 0) return;
     const { gl, cloudProgram: p } = kit;
-    const { w, h, x, y } = this.view(map);
-
     gl.useProgram(p);
     gl.bindVertexArray(kit.cloudArray);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, kit.mask);
-    gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, kit.noise);
     gl.uniform1i(kit.uniform(p, 'mask'), 0);
-    gl.uniform1i(kit.uniform(p, 'noise'), 1);
-    gl.uniform2f(kit.uniform(p, 'size'), w, h);
-
-    // The cloud is fixed to the ground. Lumps change size with every whole zoom, blended in between.
-    const zoom = map.getZoom();
-    const whole = Math.floor(zoom);
-    const octave = (level: number, name: string) => {
-      const perPx = 2 ** (level - zoom) / NOISE_PX;
-      const wrap = (v: number) => v - Math.floor(v);
-      gl.uniform3f(kit.uniform(p, name), wrap(-x * perPx), wrap(-y * perPx), perPx);
-    };
-    octave(whole, 'near');
-    octave(whole + 1, 'far');
-    gl.uniform1f(kit.uniform(p, 'blend'), zoom - whole);
-
-    const [dr, dg, db] = paint.dark;
-    const [lr, lg, lb] = paint.light;
-    const [rr, rg, rb] = paint.reveal;
-    gl.uniform3f(kit.uniform(p, 'dark'), dr, dg, db);
-    gl.uniform3f(kit.uniform(p, 'light'), lr, lg, lb);
-    gl.uniform3f(kit.uniform(p, 'shine'), rr, rg, rb);
+    const [r, g, b] = paint.color;
+    gl.uniform3f(kit.uniform(p, 'paint'), r, g, b);
+    gl.uniform1f(kit.uniform(p, 'fade'), this.fade);
     gl.uniform1f(kit.uniform(p, 'opacity'), paint.opacity);
     gl.enable(gl.BLEND);
     gl.blendEquation(gl.FUNC_ADD);

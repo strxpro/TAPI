@@ -11,13 +11,12 @@ function Preview() {
   const [{ shown = true, dark = false, ...props }, set] = useState<Partial<Stand3DProps> & { shown?: boolean; dark?: boolean }>({});
   update = (next) => set((before) => ({ ...before, ...next }));
   return (
-    <main style={{ background: dark ? '#121214' : '#efeeea', color: dark ? '#fff' : '#111', minHeight: '260vh' }}>
+    <main style={{ background: dark ? '#24262b' : '#e6e9ed', color: dark ? '#fff' : '#111', minHeight: '260vh' }}>
       {shown && (
         <Stand3D
           ref={stand}
           venue="Kawiarnia Pod Wawelem"
           payload="https://tapi.app/s/BR7K2XQM"
-          accent="#ff5a36"
           caption="Zbieraj punkty"
           quality="full"
           onReady={(mode) => log.push(`ready:${mode}`)}

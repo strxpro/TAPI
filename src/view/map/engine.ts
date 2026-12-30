@@ -307,7 +307,7 @@ export class MapEngine {
   /* ──────────────────────────────────────────────────────── looks ── */
 
   private fogPaint() {
-    return { color: this.colors.fog, light: this.colors.fogLight, reveal: this.colors.reveal, opacity: this.fogOpacity ?? 0 };
+    return { color: this.colors.fog, opacity: this.fogOpacity ?? 0 };
   }
 
   setLook(colors: MapColors, font: LabelFont): void {
@@ -416,23 +416,25 @@ export class MapEngine {
   }
 
   private cutHoles(now = performance.now()): void {
-    const full = { radiusM: FOG.clearRadiusM, clear: 1, glow: 0 };
+    const radiusM = FOG.clearRadiusM;
     const growing = (at: LatLng) => this.reveals.some((r) => samePlace(r.at, at));
     const holes: Hole[] = this.holes
       .filter((at) => !(this.held && samePlace(this.held, at)) && !growing(at))
-      .map((at) => ({ ...at, ...full }));
+      .map((at) => ({ ...at, radiusM }));
+    let fade = 1;
     for (const { at, start } of this.reveals) {
       const t = Math.min(1, Math.max(0, (now - start) / this.revealMs()));
       if (this.reducedMotion) {
-        holes.push({ ...at, ...full, clear: t });
+        fade = Math.min(fade, t);
+        holes.push({ ...at, radiusM, fading: true });
       } else {
-        // Bursts out, passes the edge by a little and settles; the light on the rim dies on the way.
+        // Bursts out, passes the edge by a little and settles.
         const out = 1 - (1 - t) ** 4;
         const over = 0.09 * Math.sin(Math.PI * t) * t;
-        holes.push({ ...at, radiusM: FOG.clearRadiusM * (out + over), clear: Math.min(1, t * 6), glow: 0.85 * (1 - t) ** 1.5 });
+        holes.push({ ...at, radiusM: radiusM * (out + over) });
       }
     }
-    this.fog.setHoles(holes);
+    this.fog.setHoles(holes, fade);
   }
 
   private revealMs = (): number => (this.reducedMotion ? 300 : this.motion.revealMs);

@@ -1,4 +1,4 @@
-/** Everything the map paints. Neutral on purpose: the look of the app comes in through props. */
+/** Everything the map paints on its canvas. Pins and labels are HTML: custom properties in map.css. */
 export interface MapColors {
   land: string;
   water: string;
@@ -8,61 +8,59 @@ export interface MapColors {
   roadMain: string;
   roadStreet: string;
   roadPath: string;
-  /** The thin edge of roads. */
+  /** The thin edge of roads. The same as `land` = no edge. */
   roadEdge: string;
   rail: string;
-  /** Names of districts, of streets, of water, and the halo behind them. */
+  /** Names of districts, of streets, of water, and what lies behind the names of streets. */
   labelDistrict: string;
   labelStreet: string;
   labelWater: string;
   labelHalo: string;
-  /** The cloud and its thinner, lit part. */
+  /** One flat block over everything that is still to be found. */
   fog: string;
-  fogLight: string;
-  /** The ring that runs ahead of the reveal. */
-  reveal: string;
   route: string;
   routeEdge: string;
 }
 
-export const NEUTRAL_LIGHT: MapColors = {
-  land: '#eeeeec',
-  water: '#c3d3dc',
-  park: '#dbe4d5',
-  building: '#e2e2df',
+/**
+ * The guest's world from docs/DESIGN.md: streets are the page showing between blocks (`#FFFFFF`,
+ * `#0C0D0F`), blocks are its block (`#E6E9ED`, `#24262B`), letters are its letters. The rest are
+ * steps between those two.
+ */
+export const GUEST_LIGHT: MapColors = {
+  land: '#e6e9ed',
+  water: '#c3cbd6',
+  park: '#dae3dc',
+  building: '#dde1e6',
   roadMain: '#ffffff',
-  roadStreet: '#fbfbfa',
-  roadPath: '#f6f6f3',
-  roadEdge: '#d8d8d4',
-  rail: '#cfcfca',
-  labelDistrict: '#3a3a38',
-  labelStreet: '#6b6b67',
-  labelWater: '#5d7b8a',
-  labelHalo: '#f4f4f2',
-  fog: '#c4c7cb',
-  fogLight: '#e4e6e8',
-  reveal: '#ffffff',
-  route: '#2b2b2a',
+  roadStreet: '#ffffff',
+  roadPath: '#f3f5f7',
+  roadEdge: '#e6e9ed',
+  rail: '#d0d5db',
+  labelDistrict: '#111214',
+  labelStreet: '#4b4f57',
+  labelWater: '#4b5563',
+  labelHalo: '#ffffff',
+  fog: '#c9ced6',
+  route: '#111214',
   routeEdge: '#ffffff',
 };
 
-export const NEUTRAL_DARK: MapColors = {
-  land: '#1b1c1e',
-  water: '#101a22',
-  park: '#1d2620',
-  building: '#242628',
-  roadMain: '#3f4246',
-  roadStreet: '#303337',
-  roadPath: '#292b2e',
-  roadEdge: '#16171a',
-  rail: '#2d3033',
-  labelDistrict: '#e2e2df',
-  labelStreet: '#a2a4a6',
-  labelWater: '#6f8a99',
-  labelHalo: '#151618',
-  fog: '#2d3239',
-  fogLight: '#474e57',
-  reveal: '#dfe6ee',
-  route: '#f2f2f0',
-  routeEdge: '#151618',
+export const GUEST_DARK: MapColors = {
+  land: '#2e3138',
+  water: '#1b2430',
+  park: '#29342f',
+  building: '#363a42',
+  roadMain: '#0c0d0f',
+  roadStreet: '#0c0d0f',
+  roadPath: '#212329',
+  roadEdge: '#2e3138',
+  rail: '#1d1f24',
+  labelDistrict: '#f4f5f7',
+  labelStreet: '#b9bdc6',
+  labelWater: '#93a1b5',
+  labelHalo: '#0c0d0f',
+  fog: '#17181c',
+  route: '#f4f5f7',
+  routeEdge: '#0c0d0f',
 };

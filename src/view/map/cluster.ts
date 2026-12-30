@@ -7,9 +7,8 @@ import { toWorld, worldPx } from './geo';
 
 export interface Clusterable extends LatLng {
   id: string;
-  open?: boolean;
+  state?: 'open' | 'closed' | 'visited';
   offer?: boolean;
-  visited?: boolean;
 }
 
 export interface Group<P extends Clusterable> {
@@ -23,7 +22,7 @@ export interface Group<P extends Clusterable> {
 export const zoomStep = (zoom: number): number => Math.floor(zoom * 2 + 1e-6) / 2;
 
 /** Who keeps their place when it gets tight. Being an ad is no reason. */
-const weight = (pin: Clusterable): number => (pin.offer ? 4 : 0) + (pin.open ? 2 : 0) + (pin.visited ? 1 : 0);
+const weight = (pin: Clusterable): number => (pin.offer ? 4 : 0) + (pin.state === 'visited' ? 2 : 0) + (pin.state === 'closed' ? 0 : 1);
 
 export function cluster<P extends Clusterable>(
   pins: readonly P[],
