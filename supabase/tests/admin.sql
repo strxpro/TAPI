@@ -333,6 +333,11 @@ select pg_temp.call(:A, 'admin.broadcast.send', jsonb_build_object('title', '{"p
   'sendAt', private.iso(now() + interval '2 days'))) as w \gset
 select pg_temp.yes('kształt wysyłki', pg_temp.keys(:'w', 'id title body link audience status sendAt people pushes opened') and :'w'::jsonb ->> 'status' = 'scheduled');
 select pg_temp.yes('odwołana, dwa razy to samo', pg_temp.call(:A, 'admin.broadcast.cancel', jsonb_build_object('broadcastId', :'w'::jsonb ->> 'id')) = pg_temp.call(:A, 'admin.broadcast.cancel', jsonb_build_object('broadcastId', :'w'::jsonb ->> 'id')));
+begin;
+update public.app_config set value = value || '{"quietFrom":"24:00","quietTo":"00:00"}' where key = 'limits';
+select pg_temp.yes('w dzień idzie od razu', pg_temp.call(:A, 'admin.broadcast.send', '{"title":{"pl":"Teraz","en":"Now"},"body":{"pl":"x"},"link":{"to":"city"},"audience":{"visitedVenueId":"v-mlask"}}') @> '{"status":"sent","people":2,"pushes":1,"opened":0}');
+select pg_temp.yes('i jest w skrzynce', (select count(*) from public.notifications where kind = 'broadcast' and title = 'Teraz' and body = 'x' and link = '{"to":"city"}') = 2);
+rollback;
 select pg_temp.call(:A, 'admin.broadcast.send', '{"title":{"pl":"Raz"},"body":{"pl":"x"},"link":{"to":"venue","venueId":"v-mlask"},"audience":{"visitedVenueId":"v-mlask"}}') as w \gset
 select pg_temp.call(:A, 'admin.broadcast.send', jsonb_build_object('title', '{"pl":"Dwa"}'::jsonb, 'body', '{"pl":"x"}'::jsonb, 'link', '{"to":"points"}'::jsonb, 'audience', '{}'::jsonb, 'sendAt', private.iso(now() + interval '1 day')));
 select pg_temp.no(:A, 'admin.broadcast.send', '{"title":{"pl":"Trzy"},"body":{"pl":"x"},"link":{"to":"city"},"audience":{}}', 'limit', '{"what":"broadcasts","max":2}');
