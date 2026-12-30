@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { BizHint, BizToday, Id } from '../../api/contract';
 import { data, describeError, useMutation, useQuery } from '../../api';
 import { useFormat, useLocale, useT } from '../../i18n/core';
@@ -12,6 +12,15 @@ import { GoodNews, useGoodNews, VenueStatus } from '../start/Status';
 import { copy } from './copy';
 import { Trouble, useHere, useLostAccess } from './venue';
 import './dzis.css';
+
+/** A small phone: only the number, the one thing to answer and the switch. */
+const useShort = (): boolean => useSyncExternalStore(
+  (change) => {
+    window.addEventListener('resize', change);
+    return () => window.removeEventListener('resize', change);
+  },
+  () => window.innerHeight < 720,
+);
 
 const SHAPE = [1.62, 1.02, 0.4] as const;
 
@@ -58,6 +67,7 @@ function Blocks({ venueId, name, now }: { venueId: Id; name: string; now: BizTod
   const t = useT(copy);
   const f = useFormat();
   const locale = useLocale();
+  const short = useShort();
   const number = useRef<BlockHandle>(null);
   const before = useRef(now.taps.today);
   const [fallen, setFallen] = useState(0);
@@ -93,25 +103,26 @@ function Blocks({ venueId, name, now }: { venueId: Id; name: string; now: BizTod
         <Block
           ref={number}
           tone="number"
-          grow={1.62}
+          grow={short ? 1.2 : 1.62}
           pad="16px 18px 14px"
           morph="biz-results"
-          label={`${name}, ${taps.today} ${t('tapsToday', { count: taps.today })}. ${t('results')}`}
+          label={`${name}, ${taps.today ? `${taps.today} ${t('tapsToday', { count: taps.today })}` : `${t('waiting')} ${t('waitingFor')}`}. ${t('results')}`}
           onPress={(press) => router.push('biz.results', {}, press)}
         >
-          <Pair><span className="dz-gap">{name}</span><span>{taps.today ? t('tapsToday', { count: taps.today }) : t('waitingFor')}</span></Pair>
+          <Pair><span className="dz-gap">{name}</span><span>{taps.today ? t('tapsToday', { count: taps.today }) : ''}</span></Pair>
           {taps.today ? <Count value={taps.today} align="middle" valign="middle" style={{ margin: '4px 0' }} /> : <Word align="middle" valign="middle">{t('waiting')}</Word>}
+          {taps.today ? null : <Text align="middle">{t('waitingFor')}</Text>}
           <Pair kind="small"><span>{lastWord}</span><span>{taps.weekAgo ? t('weekAgo', { count: taps.weekAgo }) : ''}</span></Pair>
         </Block>
-        {main === 'ask' && asks ? <AskCard key="ask" venueId={venueId} booking={asks} behind={bookings.pending - 1} grow={1.12} /> : null}
+        {main === 'ask' && asks ? <AskCard key="ask" venueId={venueId} booking={asks} behind={bookings.pending - 1} grow={short ? 1.75 : 1.12} /> : null}
         {main === 'stay' ? (
           <Block key="stay" tone="card" grow={0.8} onPress={() => router.select('biz.bookings')}><Word valign="middle">{t('stay', { count: bookings.confirmed })}</Word></Block>
         ) : null}
         {main === 'hint' && hint ? <Hint key="hint" hint={hint} /> : null}
-        <Line grow={0.42}>
-          <Block pad="10px 14px" onPress={() => router.select('biz.bookings')}><Word align="middle" valign="middle" lines={1} maxSize={30}>{next?.status === 'confirmed' ? `${next.time} ${next.name.split(' ')[0]}` : t('bookings', { count: bookings.confirmed })}</Word></Block>
-          <Block pad="10px 14px" onPress={(press) => router.push('biz.results', {}, press)}><Word align="middle" valign="middle" maxSize={30}>{counted(locale, coupons.used, 'coupon')}</Word></Block>
-        </Line>
+        {!short && (bookings.confirmed || coupons.used) ? <Line grow={0.42}>
+          {bookings.confirmed ? <Block pad="10px 14px" onPress={() => router.select('biz.bookings')}><Word align="middle" valign="middle" lines={1} maxSize={30}>{next?.status === 'confirmed' ? `${next.time} ${next.name.split(' ')[0]}` : t('bookings', { count: bookings.confirmed })}</Word></Block> : null}
+          {coupons.used ? <Block pad="10px 14px" onPress={(press) => router.push('biz.results', {}, press)}><Word align="middle" valign="middle" maxSize={30}>{counted(locale, coupons.used, 'coupon')}</Word></Block> : null}
+        </Line> : null}
         <OpenSwitch venueId={venueId} now={now} />
       </Stack>
     </>

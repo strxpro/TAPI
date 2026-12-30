@@ -1,6 +1,6 @@
 /** The real app with only the daily screens of a venue in it, so that these tests do not wait for other teams. */
 import { createRoot } from 'react-dom/client';
-import { onSessionNeeded, startApi, useOnline, useSession } from '../../../src/view/api';
+import { data, onSessionNeeded, startApi, useOnline, useSession } from '../../../src/view/api';
 import dzis from '../../../src/view/biz/dzis';
 import odbierz from '../../../src/view/biz/odbierz';
 import rezerwacje from '../../../src/view/biz/rezerwacje';
@@ -17,7 +17,7 @@ async function load() {
   const api = await startApi({ demo: () => import('../../../src/view/api/demo').then(({ createDemo }) => createDemo()) });
   startShell({ api, features: [dzis, odbierz, rezerwacje, start, zespol, shellFeature], onSessionNeeded, onLinkFailed: linkFailed });
   // The doors other teams build (the switch of worlds, buttons of the card): a test opens the place itself.
-  Object.assign(globalThis, { __shell: { router, sheets, worlds } });
+  Object.assign(globalThis, { __shell: { router, sheets, worlds, data } });
   return <App />;
 }
 const root = document.getElementById('root');

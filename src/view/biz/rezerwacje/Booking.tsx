@@ -43,8 +43,8 @@ function One({ venueId, booking, close }: { venueId: Id; booking: BizBooking; cl
 
   return (
     <Stack>
-      <Block tone="number" height={212} pad="18px 20px">
-        <Text as="h2" style={{ paddingRight: 60 }}>{booking.name}</Text>
+      <Block tone="number" height={238} pad="18px 20px">
+        <Text as="h2" lines={2} style={{ paddingRight: 60, minHeight: 50 }}>{booking.name}</Text>
         <Word valign="middle">{booking.time}</Word>
         <Pair><span>{t('people', { count: booking.party })}</span><span>{words.bizBooking[booking.status]}</span></Pair>
       </Block>

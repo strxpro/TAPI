@@ -186,18 +186,7 @@ function Counter({ venueId, code, entryKey, active }: { venueId: Id; code: strin
       );
     }
     case 'given':
-      return (
-        <Screen tone="yes" onClose={next} left={step.title}>
-          <Stack>
-            <Block tone="card" grow={2.2} className="od-answer">
-              <Word align="middle" valign="middle">{t('done')}</Word>
-              <Text align="middle">{used ? t('today', { count: used }) : ''}</Text>
-              <span className="od-stamp"><Stamp hit date={f.time(new Date(data.serverNow()).toISOString())}>{step.title}</Stamp></span>
-            </Block>
-            <Block tone="number" grow={0.8} onPress={next}><Word align="middle" valign="middle">{t('next')}</Word></Block>
-          </Stack>
-        </Screen>
-      );
+      return <Given title={step.title} used={used} onNext={next} />;
   }
 }
 
@@ -244,7 +233,7 @@ function Keys({ typed, busy, onType, onFull }: { typed: string; busy: boolean; o
         {[...CODE_ALPHABET].map((key) => (
           <Block key={key} tone="tint" radius={20} pad="10px 6px" label={t('key', { key })} onPress={() => press(key)}><Word align="middle" valign="middle" maxSize={34}>{key}</Word></Block>
         ))}
-        <Block tone="active" radius={20} pad={0} label={t('erase')} onPress={erase} disabled={!typed || busy} style={{ gridColumn: 'span 5' }}><Word align="middle" valign="middle" maxSize={34}>←</Word></Block>
+        <Block tone="deep" radius={20} pad={0} label={t('erase')} onPress={erase} disabled={!typed || busy} style={{ gridColumn: 'span 5' }}><Word align="middle" valign="middle" maxSize={34}>←</Word></Block>
       </div>
     </Stack>
   );
@@ -268,10 +257,10 @@ function Yes({ answer, busy, failed, onGive, onClose }: { answer: Extract<Redeem
           <Word align="middle" valign="middle" label={`${words.redeem.yes}. ${title}`} heading={1}>{words.redeem.yes}</Word>
         </Block>
         <Block tone="tint" grow={1.05} pad="16px 20px">
-          <Word valign="middle">{title}</Word>
+          <Word valign="middle" style={{ marginBottom: 8 }}>{title}</Word>
           <Pair kind="small"><span>{terms}</span><span>{reward.type === 'percent' ? t('off', { count: reward.percent }) : reward.type === 'price' ? f.money(reward.priceGrosze) : ''}</span></Pair>
         </Block>
-        {failed ? <Alert middle>{t(isApiError(failed, 'offline') ? 'noNet' : 'slow')}</Alert> : null}
+        {failed ? <Alert middle>{t('notSure')}</Alert> : null}
         <Hold tone="number" grow={0.72} busy={busy} label={t('holdLabel', { title, guest })} onDone={() => void onGive(answer.claimId, title)}>
           <Word align="middle" valign="middle" style={{ margin: '14px 18px' }}>{t('hold')}</Word>
         </Hold>
@@ -280,14 +269,40 @@ function Yes({ answer, busy, failed, onGive, onClose }: { answer: Extract<Redeem
   );
 }
 
+/** The finger that held the button is still there, and a fast typist is one tap ahead: a new screen is not pressed at once. */
+function useCalmFinger(action: () => void): () => void {
+  const [since] = useState(() => performance.now());
+  return () => void (performance.now() - since > 600 && action());
+}
+
+function Given({ title, used, onNext }: { title: string; used: number; onNext(): void }) {
+  const t = useT(copy);
+  const f = useFormat();
+  const next = useCalmFinger(onNext);
+  const [at] = useState(() => new Date(data.serverNow()).toISOString());
+  return (
+    <Screen tone="yes" onClose={next} left={title}>
+      <Stack>
+        <Block tone="card" grow={2.2} className="od-answer" pad="22px 20px 18px">
+          <Word align="middle" valign="middle" heading={1}>{t('done')}</Word>
+          <Text align="middle">{used ? t('today', { count: used }) : ''}</Text>
+          <span className="od-stamp"><Stamp hit size={132} date={f.time(at)}>{title}</Stamp></span>
+        </Block>
+        <Block tone="number" grow={0.8} onPress={next}><Word align="middle" valign="middle">{t('next')}</Word></Block>
+      </Stack>
+    </Screen>
+  );
+}
+
 /** No, or no answer at all: the two must never look alike. */
 function No({ big, why, code, action, quiet = false, onAction, onClose }: { big: string; why: string; code: string; action: string; quiet?: boolean; onAction(): void; onClose(): void }) {
+  const act = useCalmFinger(onAction);
   return (
-    <Screen tone={quiet ? 'block' : 'no'} left={code.length === LENGTH ? code : ''} onClose={onClose}>
+    <Screen tone={quiet ? 'block' : 'number'} left={code.length === LENGTH ? code : ''} onClose={onClose}>
       <Stack>
-        <Block tone={quiet ? 'card' : 'number'} grow={2.1} pad="18px 20px" className="od-answer"><Word align="middle" valign="middle" heading={1}>{big}</Word></Block>
-        <Block tone={quiet ? 'card' : 'deep'} grow={0.95} pad="16px 22px"><Word valign="middle" maxSize={52}>{why}</Word></Block>
-        <Line grow={0.62}><Block tone="card" onPress={onAction}><Word align="middle" valign="middle">{action}</Word></Block></Line>
+        <Block tone={quiet ? 'card' : 'action'} grow={2.1} pad="18px 20px" className="od-answer"><Word align="middle" valign="middle" heading={1}>{big}</Word></Block>
+        <Block tone="deep" grow={0.95} pad="16px 22px"><Word valign="middle" maxSize={52}>{why}</Word></Block>
+        <Line grow={0.62}><Block tone="card" onPress={act}><Word align="middle" valign="middle">{action}</Word></Block></Line>
       </Stack>
     </Screen>
   );

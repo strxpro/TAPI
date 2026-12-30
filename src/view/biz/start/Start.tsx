@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import type { Id, VenueContact, VenueKind } from '../../api/contract';
+import { cleanCode, parseLink, type Id, type VenueContact, type VenueKind } from '../../api/contract';
 import { data, describeError, isApiError, requireSession, useAsk, useMutation, useProblem, useQuery, useSession } from '../../api';
 import { CITY, TEXT, VENUE_KINDS } from '../../config/business';
 import { getPhoto, location } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
-import { Area, Block, Button, Digits, feel, Field, Line, say, Screen, Stack, Text, toneFor, Wait, Word } from '../../kit';
+import { Area, Block, feel, Field, Line, say, Screen, Stack, Text, toneFor, Wait, Word } from '../../kit';
 import { CONSENTS, DOC_NAMES, type ConsentId } from '../../legal';
 import { CityMap, type CityMapHandle } from '../../map';
 import { look } from '../../theme';
@@ -93,7 +93,7 @@ function Flow({ me, entryKey }: { me: Id; entryKey: string }) {
     case 'pin': return <Pin {...props} />;
     case 'already': return frame(<Already {...props} />, t('already'));
     case 'hours': return frame(<Hours {...props} />, t('askHours'));
-    case 'contact': return frame(<Contact {...props} />, t(draft.claim ? 'askClaim' : 'askContact'));
+    case 'contact': return frame(<Contact {...props} />, draft.claim ? draft.name : t('askContact'));
     case 'terms': return frame(<Terms {...props} />, draft.name);
   }
 }
@@ -148,7 +148,12 @@ function JoinTeam({ done }: StepProps) {
   const error = look.error ?? join.error;
   const problem = useProblem(error, data.serverNow());
   const team = look.data?.kind === 'team' ? look.data : null;
-  const type = (next: string) => {
+  const type = (text: string) => {
+    // A pasted invitation is read too, not only the bare code.
+    const link = /https?:\/\/\S+/.exec(text)?.[0];
+    const next = (parseLink(link ?? '')?.code ?? cleanCode(text)).slice(0, 8);
+    if (next === code) return;
+    feel(next.length > code.length ? 'dotyk' : 'przeskok');
     setCode(next);
     look.reset();
     join.reset();
@@ -156,20 +161,27 @@ function JoinTeam({ done }: StepProps) {
   };
   return (
     <Stack>
-      <Digits letters length={8} label={t('code')} value={code} onChange={type} autoFocus />
+      <label className="st-code">
+        {Array.from({ length: 8 }, (_, i) => (
+          <span key={i} data-tone={code[i] ? 'card' : i === code.length ? 'active' : 'block'} data-on={code[i] ? '' : undefined}>{code[i] ? <Word align="middle" valign="middle" tall>{code[i]}</Word> : null}</span>
+        ))}
+        <input data-autofocus="" autoFocus value={code} aria-label={t('code')} autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} onChange={(event) => type(event.target.value)} />
+      </label>
       {team ? (
         <>
           <Block tone={toneFor(team.venue.id)} grow={1.4}><Text>{t('joinTo')}</Text><Word valign="middle">{team.venue.name}</Word></Block>
-          <Button
-            busy={join.busy}
+          <Block
+            tone="action"
+            grow={0.6}
+            disabled={join.busy}
             onPress={() => void join.run({ code }).then((result) => {
               if (!result.ok) return;
               feel('zgoda');
               done(result.value.id);
             })}
           >
-            {t('join')}
-          </Button>
+            <Word align="middle" valign="middle">{t('join')}</Word>
+          </Block>
         </>
       ) : null}
       {error ? (
@@ -178,6 +190,7 @@ function JoinTeam({ done }: StepProps) {
           <Text read>{isApiError(error, 'expired') || isApiError(error, 'not_found') ? t('oldCodeText') : problem?.body}</Text>
         </Block>
       ) : null}
+      {team || error ? null : <div style={{ flexGrow: 0.7 }} />}
     </Stack>
   );
 }

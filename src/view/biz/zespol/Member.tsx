@@ -42,7 +42,7 @@ export default function Member({ params, close }: SheetProps<'biz-member'>) {
         <Text kind="small">{t('since', { date: f.date(member.since, 'long', { now: data.serverNow() }) })}</Text>
       </Block>
       {last ? (
-        <Block tone="open" height={150}><Word valign="middle">{t('last')}</Word><Text kind="small" read>{t('lastText')}</Text></Block>
+        <Block tone="open" height={172}><Word valign="middle" style={{ marginBottom: 10 }}>{t('last')}</Word><Text kind="small" read>{t('lastText')}</Text></Block>
       ) : null}
       {owner ? (
         <Choice
