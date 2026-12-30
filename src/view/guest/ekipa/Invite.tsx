@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { BizVenueRef, Friend } from '../../api/contract';
 import { isApiError, useMutation, useQuery } from '../../api';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { counted } from '../../i18n/glossary';
-import { Block, feel, Person, Photo, Screen, Stack, Text, toneFor, Wait, Word, type BlockHandle, type Press, type Tone } from '../../kit';
-import { calm, SPRINGS } from '../../motion';
+import { Button, feel, Icon, Person, Photo, Screen, Wait, type Press } from '../../kit';
 import { router, sheets, worlds } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { copy } from './copy';
@@ -27,17 +26,14 @@ export default function Invite({ params }: ScreenProps<'guest.invite'>) {
   const leave = () => (router.nav.stacks['guest.crew'].length > 1 ? router.back() : router.select('guest.city'));
 
   if (done) return <Joined done={done} />;
-  if (preview.status === 'loading') return <Screen onClose={leave} left=" "><Wait blocks={[2.6, 1]} /></Screen>;
+  if (preview.status === 'loading') return <Screen onClose={leave} left=" "><Wait blocks={[1.6, 0.6, 0.4]} /></Screen>;
 
   const own = isApiError(error, 'conflict');
   const refused = own ? null : isApiError(error, 'not_found') || isApiError(error, 'expired') ? error : preview.error;
   if (own) {
     return (
-      <Screen onClose={leave} left=" ">
-        <Stack>
-          <Block tone="lime" grow={2.4}><Word heading={1} valign="middle">{t('ownTitle')}</Word><Text>{t('ownText')}</Text></Block>
-          <Block tone="active" onPress={() => { leave(); sheets.open('crew-invite', { kind: 'friend' }); }}><Word align="middle" valign="middle">{t('sendLink')}</Word></Block>
-        </Stack>
+      <Screen onClose={leave} left=" " footer={<Button icon="share" onPress={() => { leave(); sheets.open('crew-invite', { kind: 'friend' }); }}>{t('sendLink')}</Button>}>
+        <Card face={<span className="cr-sign"><Icon name="share" size={34} /></span>} title={t('ownTitle')}>{t('ownText')}</Card>
       </Screen>
     );
   }
@@ -46,20 +42,13 @@ export default function Invite({ params }: ScreenProps<'guest.invite'>) {
     if (!late && !isApiError(refused, 'not_found') && !isApiError(refused, 'invalid')) return <Screen onClose={leave} left=" "><Trouble error={refused} onAgain={() => void preview.refetch()} /></Screen>;
     const room = kind === 'room';
     return (
-      <Screen onClose={leave} left=" ">
-        <Stack>
-          <Block grow={2.4}>
-            <Word heading={1} valign="middle">{late ? t(room ? 'lateRoomTitle' : 'lateTitle') : t('goneTitle')}</Word>
-            <Text>{t(late ? (room ? 'lateRoom' : 'lateText') : room ? 'goneRoom' : 'goneText')}</Text>
-          </Block>
-          <Block tone="active" onPress={leave}><Word align="middle" valign="middle">{t('city')}</Word></Block>
-        </Stack>
+      <Screen onClose={leave} left=" " footer={<Button onPress={leave}>{t('city')}</Button>}>
+        <Card face={<span className="cr-sign"><Icon name={late ? 'clock' : 'info'} size={34} /></span>} title={late ? t(room ? 'lateRoomTitle' : 'lateTitle') : t('goneTitle')}>{t(late ? (room ? 'lateRoom' : 'lateText') : room ? 'goneRoom' : 'goneText')}</Card>
       </Screen>
     );
   }
 
   const it = preview.data;
-  const tone: Tone = it.kind === 'friend' ? toneFor(it.name) : it.kind === 'room' ? toneFor(it.room) : toneFor(it.venue.id);
   const join = async () => {
     if (it.kind === 'friend') {
       const answer = await accept.run({ code });
@@ -75,33 +64,29 @@ export default function Invite({ params }: ScreenProps<'guest.invite'>) {
     }
   };
   return (
-    <Screen onClose={leave} left={it.kind === 'room' ? cap(f.moment(it.startsAt, { now: serverNow() })) : ' '}>
-      <Stack>
-        <Block tone={tone} grow={2.6} pad="22px">
-          {it.kind === 'friend' ? <Person name={it.name} avatar={it.avatar} tone="flip" size={104} silent /> : null}
-          {it.kind === 'team' ? <Photo photo={it.venue.cover} shape="soft" grow={1.2} radius={24} /> : null}
-          {it.kind === 'room' ? <Text>{t('invitesRoom', { name: it.host })}</Text> : null}
-          <Word heading={1} valign="middle">{it.kind === 'friend' ? firstName(it.name) : it.kind === 'room' ? it.room : it.venue.name}</Word>
-          <Text>{it.kind === 'friend' ? t('invites') : it.kind === 'room' ? counted(locale, it.members, 'person') : words.role[it.role]}</Text>
-        </Block>
-        <Block tone="active" grow={0.9} className={busy ? 'k-breathe' : ''} disabled={busy} onPress={() => void join()}><Word align="middle" valign="middle">{words.buttons.join}</Word></Block>
-        {error ? <Refusal error={error} /> : null}
-      </Stack>
+    <Screen onClose={leave} left=" " footer={<><Refusal error={error} /><Button arrow busy={busy} onPress={() => void join()}>{words.buttons.join}</Button></>}>
+      {it.kind === 'friend' ? <Card face={<Person name={firstName(it.name)} avatar={it.avatar} size={104} silent />} title={firstName(it.name)}>{t('invites')}</Card>
+        : it.kind === 'room' ? <Card face={<Person name={firstName(it.host)} size={104} silent />} over={t('invitesRoom', { name: firstName(it.host) })} title={it.room}>{cap(f.moment(it.startsAt, { now: serverNow() }))}, {counted(locale, it.members, 'person')}</Card>
+          : <Card face={it.venue.cover ? <span className="cr-cover-photo"><Photo photo={it.venue.cover} /></span> : <span className="cr-sign"><Icon name="shop" size={34} /></span>} over={t('team')} title={it.venue.name}>{words.role[it.role]}</Card>}
     </Screen>
+  );
+}
+
+/** One thing in the middle of the screen: who, what and a sentence. */
+function Card({ face, over, title, children }: { face: ReactNode; over?: string; title: string; children: ReactNode }) {
+  return (
+    <div className="cr-card">
+      <div className="cr-card-face">{face}</div>
+      {over ? <p className="cr-over">{over}</p> : null}
+      <h1>{title}</h1>
+      <p>{children}</p>
+    </div>
   );
 }
 
 function Joined({ done }: { done: { friend: Friend } | { venue: BizVenueRef } }) {
   const t = useT(copy);
-  const big = useRef<BlockHandle>(null);
-  useEffect(() => {
-    feel('zgoda');
-    if (calm()) return;
-    big.current?.hit(160, 160, 160, 160);
-    big.current?.scale(1.12, SPRINGS.press);
-    const timer = setTimeout(() => big.current?.scale(1, SPRINGS.release), 160);
-    return () => clearTimeout(timer);
-  }, []);
+  useEffect(() => feel('zgoda'), []);
   const friend = 'friend' in done ? done.friend : null;
   const on = (press: Press) => {
     if (friend) return router.select('guest.crew');
@@ -111,14 +96,8 @@ function Joined({ done }: { done: { friend: Friend } | { venue: BizVenueRef } })
     }
   };
   return (
-    <Screen left=" ">
-      <Stack>
-        <Block ref={big} tone={friend ? toneFor(friend.id) : 'biz'} grow={2.6} pad="22px">
-          <Word heading={1} valign="middle">{friend ? t('joined') : t('teamDone')}</Word>
-          <Text>{friend ? `${firstName(friend.name)}. ${t('joinedText')}` : 'venue' in done ? done.venue.name : ''}</Text>
-        </Block>
-        <Block tone="active" grow={0.9} onPress={on}><Word align="middle" valign="middle">{friend ? t('toCrew') : t('openVenue')}</Word></Block>
-      </Stack>
+    <Screen left=" " nav={false} footer={<Button arrow onPress={on}>{friend ? t('toCrew') : t('openVenue')}</Button>}>
+      <Card face={<span className="cr-sign" data-yes=""><Icon name="check" size={40} weight={2.4} /></span>} title={friend ? t('joined') : t('teamDone')}>{friend ? `${firstName(friend.name)}. ${t('joinedText')}` : 'venue' in done ? done.venue.name : ''}</Card>
     </Screen>
   );
 }

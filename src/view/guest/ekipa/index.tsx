@@ -6,7 +6,6 @@ declare module '../../shell/sheets' {
     /** The link, the QR and the code: to my crew, or to one evening (its code never needs asking for). */
     'crew-invite': { params: { kind: 'friend' } | { kind: 'room'; code: string; name: string }; result: void };
     'crew-friends': { params: Record<string, never>; result: void };
-    'crew-evenings': { params: Record<string, never>; result: void };
     'crew-new': { params: Record<string, never>; result: { roomId: Id } };
     'crew-code': { params: Record<string, never>; result: void };
     /** One person. With `roomId` also what the host of that evening may do. */
@@ -23,7 +22,6 @@ export default defineFeature({
   sheets: {
     'crew-invite': () => import('./InviteSheet'),
     'crew-friends': () => import('./FriendsSheet'),
-    'crew-evenings': () => import('./EveningsSheet'),
     'crew-new': () => import('./NewEvening'),
     'crew-code': () => import('./CodeSheet'),
     'crew-person': () => import('./PersonSheet'),

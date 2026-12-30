@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery } from '../../api';
 import { useT } from '../../i18n/core';
-import { Block, Button, Item, List, Person, Wait, Word } from '../../kit';
+import { Button, Item, List, Person, SheetHead, Wait } from '../../kit';
 import { router, sheets } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
 import { Ask, Gap, SheetTitle, Trouble } from '../ekipa/parts';
@@ -17,17 +17,17 @@ export default function PeopleSheet({ params: { roomId }, close }: SheetProps<'r
   const { people, code, name } = room.data;
   return (
     <>
-      <SheetTitle>{t('people')}</SheetTitle>
+      <SheetHead title={t('people')} sub={name} />
       <Gap>
         {asking ? <Ask what="leaveEvening" busy={leave.busy} error={leave.error} onYes={() => void leave.run({ roomId })} onNo={() => setAsking(false)} /> : (
           <>
-            {code ? <Block tone="active" height={92} pad="14px 22px" onPress={() => sheets.open('crew-invite', { kind: 'room', code, name })}><Word align="middle" valign="middle">{t('invite')}</Word></Block> : null}
+            {code ? <Button icon="share" onPress={() => sheets.open('crew-invite', { kind: 'room', code, name })}>{t('invite')}</Button> : null}
             <List label={t('people')}>
               {people.map((person) => (
-                <Item key={person.id} start={<Person name={person.name} id={person.id} avatar={person.avatar} size={48} silent />} {...(person.owner && { sub: t('host') })} {...(!person.me && { onPress: () => sheets.open('crew-person', { personId: person.id, roomId }) })}>{person.me ? t('you') : person.name}</Item>
+                <Item key={person.id} start={<Person name={person.name} id={person.id} avatar={person.avatar} size={44} silent />} {...(person.owner && { sub: t('host') })} arrow={!person.me} {...(!person.me && { onPress: () => sheets.open('crew-person', { personId: person.id, roomId }) })}>{person.me ? t('you') : person.name}</Item>
               ))}
             </List>
-            <Button tone="block" onPress={() => setAsking(true)}>{t('leave')}</Button>
+            <Button look="quiet" icon="out" onPress={() => setAsking(true)}>{t('leave')}</Button>
           </>
         )}
       </Gap>

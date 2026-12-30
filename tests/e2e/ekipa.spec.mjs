@@ -6,6 +6,12 @@ const crew = async (h) => {
   await h.page.evaluate(() => window.router.select('guest.crew'));
   await h.wait(700);
 };
+/** The two buttons under the ranking: lift them over the bar first, as a thumb would. */
+const reach = async (h, name) => {
+  await button(top(h), name).evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await h.wait(300);
+  await h.tap(button(top(h), name));
+};
 const button = (at, name) => at.getByRole('button', { name, exact: true });
 
 test('G-EKIPA-01 G-01 bez konta ekran zaprasza, a kod nie wymaga konta', phone, async (h) => {
@@ -22,7 +28,7 @@ test('G-EKIPA-01 G-01 bez konta ekran zaprasza, a kod nie wymaga konta', phone, 
 test('G-EKIPA-01 G-EKIPA-05 znajomi są prawdziwi, a ostatnia wizyta ma tylko dzień', phone, async (h) => {
   await signIn(h);
   await crew(h);
-  await h.tap(button(top(h), 'Znajomi'));
+  await reach(h, 'Znajomi');
   await h.wait(600);
   const { value } = await call(h, 'friends.list');
   for (const { name } of value.items ?? value) await expect(dialog(h).getByText(name, { exact: true })).toBeVisible();
@@ -48,7 +54,7 @@ test('G-EKIPA-03 blokada zdejmuje z listy, odblokowanie jest w tym samym miejscu
   const list = async () => { const { value } = await call(h, 'friends.list'); return (value.items ?? value).map((one) => one.name); };
   const [name] = await list();
   await crew(h);
-  await h.tap(button(top(h), 'Znajomi'));
+  await reach(h, 'Znajomi');
   await h.wait(600);
   await h.tap(dialog(h).getByText(name, { exact: true }));
   await h.wait(600);

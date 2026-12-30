@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { data } from '../../api';
 import { isApiError, parseLink, type InvitePreview } from '../../api/contract';
 import { useT } from '../../i18n/core';
-import { Digits, Text } from '../../kit';
+import { Digits, SheetHead } from '../../kit';
 import { router } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
 import { copy } from './copy';
-import { Gap, SheetTitle } from './parts';
+import { Gap } from './parts';
 
 /** One field for both kinds of invitation: a person does not know which one they were given. */
 export default function CodeSheet({ close }: SheetProps<'crew-code'>) {
@@ -34,9 +34,8 @@ export default function CodeSheet({ close }: SheetProps<'crew-code'>) {
   };
   return (
     <>
-      <SheetTitle>{t('haveCode')}</SheetTitle>
+      <SheetHead title={t('haveCode')} sub={t('codeText')} />
       <Gap>
-        <Text kind="body" style={{ padding: '0 14px 6px' }}>{t('codeText')}</Text>
         <Digits label={t('code')} letters length={8} value={code} onChange={change} onDone={(typed) => void open(typed)} busy={busy} error={wrong} autoFocus />
       </Gap>
     </>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation } from '../../api';
 import { useT } from '../../i18n/core';
-import { Block, Button, say, Text } from '../../kit';
+import { Item, List, say, SheetHead } from '../../kit';
 import { sheets } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
 import { Ask, copyLink, Gap, Refusal, useWords } from '../ekipa/parts';
@@ -15,16 +15,16 @@ export default function MessageSheet({ params: { roomId, messageId, authorId, au
   const block = useMutation('friends.block', { onSuccess: () => { say(words.done.blocked); close(); } });
   return (
     <Gap>
-      <Block grow={0} pad="20px 76px 22px 22px"><h2 className="k-text k-small">{mine ? t('you') : author}</h2><Text read lines={6}>{text}</Text></Block>
+      <SheetHead title={mine ? t('you') : author} />
+      <p className="room-quote">{text}</p>
       {asking ? <Ask what="blockPerson" busy={block.busy} error={block.error} onYes={() => void block.run({ personId: authorId })} onNo={() => setAsking(false)} /> : (
         <>
-          <Button onPress={async () => { if (await copyLink(text, words.done.copied)) close(); }}>{t('copyText')}</Button>
-          {mine ? <Button tone="block" busy={remove.busy} onPress={() => void remove.run({ roomId, messageId })}>{t('drop')}</Button> : (
-            <>
-              <Button tone="block" onPress={() => setAsking(true)}>{words.buttons.block}</Button>
-              <Button tone="block" onPress={() => sheets.replace('report', { target: 'room_message', targetId: messageId })}>{words.buttons.report}</Button>
-            </>
-          )}
+          <List label={t('message')}>
+            <Item icon="doc" arrow={false} onPress={async () => { if (await copyLink(text, words.done.copied)) close(); }}>{t('copyText')}</Item>
+            {mine ? <Item icon="trash" arrow={false} disabled={remove.busy} onPress={() => void remove.run({ roomId, messageId })}>{t('drop')}</Item> : null}
+            {mine ? null : <Item icon="lock" arrow={false} onPress={() => setAsking(true)}>{words.buttons.block}</Item>}
+            {mine ? null : <Item icon="flag" arrow={false} onPress={() => sheets.replace('report', { target: 'room_message', targetId: messageId })}>{words.buttons.report}</Item>}
+          </List>
           <Refusal error={remove.error} />
         </>
       )}

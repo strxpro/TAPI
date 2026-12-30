@@ -5,7 +5,7 @@ const ROOM = { roomId: 'r-piatek' };
 const dialog = (h) => h.page.locator('[role=dialog]').last();
 const button = (at, name) => at.getByRole('button', { name, exact: true });
 const part = async (h, name) => {
-  await h.tap(top(h).locator(`[data-part=${name}]`));
+  await h.tap(top(h).locator(`[data-option=${name}]`));
   await h.wait(600);
 };
 const write = async (h, text) => {

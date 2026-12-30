@@ -69,3 +69,12 @@ export function useOutbox(roomId: string): Box {
     return () => void listeners.delete(listener);
   }, () => boxOf(roomId));
 }
+
+/** The tab "Czat" opens an evening on its talk, whatever its own first view would be. Taken once. */
+let talkIn: string | null = null;
+export const openTalk = (roomId: string): void => void (talkIn = roomId);
+export const takeTalk = (roomId: string): boolean => {
+  const mine = talkIn === roomId;
+  if (mine) talkIn = null;
+  return mine;
+};

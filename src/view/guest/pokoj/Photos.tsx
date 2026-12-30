@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Room, RoomPhoto } from '../../api/contract';
 import { data, isApiError, useMutation, useQuery, type ApiError } from '../../api';
 import { asApiError } from '../../api/client';
 import { getPhoto, open, storage } from '../../feel/bridge';
 import { useFormat, useT } from '../../i18n/core';
-import { Block, Button, Empty, feel, Line, Photo, say, Stack, Text, Wait, Word, type BlockHandle } from '../../kit';
+import { Button, Empty, feel, Icon, Photo, say, TextButton, Wait } from '../../kit';
 import { calm, onDraw, Spring, SPRINGS } from '../../motion';
 import { sheets } from '../../shell/app';
 import { cap, firstName, Refusal, serverNow, Trouble, useWords } from '../ekipa/parts';
@@ -31,8 +31,8 @@ export function Photos({ room, left }: { room: Room; left: number }) {
     return () => clearInterval(timer);
   }, [late, refetch, refetchRoom]);
 
-  if (album.status === 'loading') return <Block grow={3.6}><Wait blocks={[2, 1]} tone="tint" /></Block>;
-  if (album.status === 'error') return <Trouble grow={3.6} error={album.error} onAgain={() => void album.refetch()} />;
+  if (album.status === 'loading') return <Wait blocks={[2, 0.5]} />;
+  if (album.status === 'error') return <Trouble error={album.error} onAgain={() => void album.refetch()} />;
   if (left > 0 || late) return <Sealed room={room} left={left} photos={photos} />;
   return <Opened roomId={room.id} photos={photos} />;
 }
@@ -47,7 +47,6 @@ function Sealed({ room, left, photos }: { room: Room; left: number; photos: read
   const t = useT(copy);
   const f = useFormat();
   const words = useWords();
-  const lid = useRef<BlockHandle>(null);
   const [step, setStep] = useState<'idle' | 'busy' | ApiError>('idle');
   const add = useMutation('rooms.addPhoto', { reason: 'crew' });
   const remove = useMutation('rooms.removePhoto', { onSuccess: () => say(words.done.removed) });
@@ -65,41 +64,36 @@ function Sealed({ room, left, photos }: { room: Room; left: number; photos: read
       if (shot.status !== 'photo') return setStep('idle');
       const photo = await data.engine.media.upload(shot.file, 'room');
       const done = await add.run({ roomId: room.id, photo });
-      if (done.ok) {
-        feel('klocek');
-        lid.current?.hit(140, 60, 140, 60);
-      }
+      if (done.ok) feel('klocek');
       setStep('idle');
     } catch (error) {
       setStep(asApiError(error));
     }
   };
   const days = Math.floor(left / 86_400_000);
+  const when = t('opens', { when: f.moment(room.revealAt, { now: serverNow() }) });
   return (
-    <Stack grow={3.6}>
-      <Block ref={lid} tone="indigo" grow={3} pad="20px 22px" data={{ 'data-sealed': '' }}>
-        <Text>{photos.length ? t('sealed', { count: photos.length }) : t('photos')}</Text>
-        <Word align="middle" valign="middle" label={t('opens', { when: f.moment(room.revealAt, { now: serverNow() }) })}>{days >= 2 ? t('days', { count: days }) : clockOf(left)}</Word>
-        {photos.length ? (
-          <div className="lids" aria-hidden="true">{photos.slice(0, 10).map((photo) => <span key={photo.id} data-tone={photo.mine ? 'flip' : 'deep'} />)}</div>
-        ) : null}
-        <Text kind="small">{photos.length ? t('opens', { when: f.moment(room.revealAt, { now: serverNow() }) }) : t('none')}</Text>
-      </Block>
-      <Line grow={0.95}>
-        <Block tone="active" grow={1.5} pad="12px 18px" className={step === 'busy' ? 'k-breathe' : ''} disabled={step === 'busy'} onPress={() => void take('camera')}><Word align="middle" valign="middle">{step === 'busy' ? t('uploading') : t('take')}</Word></Block>
-        <Block pad="12px 16px" disabled={step === 'busy'} onPress={() => void take('library')}><Word align="middle" valign="middle">{t('pick')}</Word></Block>
-      </Line>
-      {mine ? <div style={{ flex: 'none' }}><Button size="small" tone="block" busy={remove.busy} onPress={() => void remove.run({ roomId: room.id, photoId: mine.id })}>{t('removeSealed')}</Button></div> : null}
-      {add.error || typeof step === 'object' ? <div style={{ flex: 'none' }}>{typeof step === 'object' && isApiError(step, 'invalid') ? <Text kind="small" style={{ padding: '6px 14px' }}><span role="alert">{t('badPhoto')}</span></Text> : <Refusal error={typeof step === 'object' ? step : add.error} />}</div> : null}
-    </Stack>
+    <>
+      <section className="room-sealed k-rise" data-sealed="">
+        <span className="room-lock"><Icon name="lock" size={22} /></span>
+        <output aria-label={when}>{days >= 2 ? t('days', { count: days }) : clockOf(left)}</output>
+        <p>{when}</p>
+        {photos.length ? <div className="lids" aria-hidden="true">{photos.slice(0, 10).map((photo) => <span key={photo.id} className="k-quick" data-mine={photo.mine || undefined} />)}</div> : null}
+        <small>{photos.length ? t('sealed', { count: photos.length }) : t('none')}</small>
+      </section>
+      <Button icon="camera" busy={step === 'busy'} {...(step === 'busy' && { label: t('uploading') })} onPress={() => void take('camera')}>{t('take')}</Button>
+      <Button look="quiet" icon="image" disabled={step === 'busy'} onPress={() => void take('library')}>{t('pick')}</Button>
+      {mine ? <div className="room-mid"><TextButton disabled={remove.busy} onPress={() => void remove.run({ roomId: room.id, photoId: mine.id })}>{t('removeSealed')}</TextButton></div> : null}
+      {typeof step === 'object' && isApiError(step, 'invalid') ? <p className="room-note" role="alert">{t('badPhoto')}</p> : <Refusal error={typeof step === 'object' ? step : add.error} />}
+    </>
   );
 }
 
-/** The first look at them is a small event: the lid bends, cracks and the photos come from under it. */
+/** The first look at them is a small event: the lid presses in, opens and the photos come from under it. */
 function Opened({ roomId, photos }: { roomId: string; photos: readonly RoomPhoto[] }) {
   const t = useT(copy);
   const under = useRef<HTMLDivElement>(null);
-  const lid = useRef<BlockHandle>(null);
+  const lid = useRef<HTMLDivElement>(null);
   const [closed, setClosed] = useState(() => photos.length > 0 && storage.get(openedKey(roomId)) === null);
   useEffect(() => {
     if (!closed) return;
@@ -111,10 +105,10 @@ function Opened({ roomId, photos }: { roomId: string; photos: readonly RoomPhoto
     });
     if (under.current) under.current.style.clipPath = 'circle(0% at 50% 50%)';
     feel('narasta');
-    lid.current?.scale(1.08, SPRINGS.press);
+    lid.current?.animate([{ transform: 'none' }, { transform: 'scale(0.94)', offset: 0.75 }, { transform: 'scale(1.03)' }], { duration: 620, easing: 'ease-in-out', fill: 'forwards' });
     const crack = setTimeout(() => {
       feel('pekniecie');
-      lid.current?.hit(220, 220, 220, 220);
+      lid.current?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, fill: 'forwards' });
       part.to(1);
     }, 620);
     const end = setTimeout(() => setClosed(false), 1700);
@@ -126,26 +120,20 @@ function Opened({ roomId, photos }: { roomId: string; photos: readonly RoomPhoto
     };
     // Plays once for this opening.
   }, []);
-  if (!photos[0]) return <Empty grow={3.6} title={t('noPhotos')}>{t('noPhotosText')}</Empty>;
-  const rest = photos.slice(1);
-  const pairs = rest.flatMap((photo, i) => (i % 2 ? [] : [rest.slice(i, i + 2)]));
-  /** A few of them fill the room there is; more scroll. */
-  const few = photos.length <= 3;
-  const tile = (one: RoomPhoto, height?: number) => (
-    <Block key={one.id} pad={0} {...(height !== undefined && { height })} label={t('photoBy', { name: firstName(one.author.name || t('someone')) })} onPress={() => sheets.open('room-photo', { roomId, photoId: one.id })}>
-      <Photo photo={one.photo} />
-      <span className="photo-by k-text k-small" data-tone="active">{cap(firstName(one.author.name || t('someone')))}</span>
-    </Block>
-  );
+  if (!photos[0]) return <Empty title={t('noPhotos')}>{t('noPhotosText')}</Empty>;
   return (
-    <div className="album" style={{ '--grow': 3.6 } as React.CSSProperties}>
-      {closed ? <div className="album-lid"><Block ref={lid} tone="indigo"><Word align="middle" valign="middle">0:00</Word></Block></div> : null}
-      <div ref={under} className="room-scroll album-photos">
-        {few ? (
-          <Stack style={{ flex: '1 1 0px' }}>{tile(photos[0])}{rest.length ? <Line grow={0.7}>{rest.map((one) => tile(one))}</Line> : null}</Stack>
-        ) : (
-          <>{tile(photos[0], 262)}{pairs.map((pair) => <Line key={pair[0]?.id} height={188}>{pair.map((one) => tile(one))}</Line>)}</>
-        )}
+    <div className="album">
+      {closed ? <div ref={lid} className="album-lid" aria-hidden="true"><Icon name="lock" size={34} /></div> : null}
+      <div ref={under} className="album-photos">
+        {photos.map((one, i) => {
+          const name = firstName(one.author.name || t('someone'));
+          return (
+            <button key={one.id} type="button" data-press="" className="k-rise" style={{ '--turn': Math.min(i, 6) } as CSSProperties} aria-label={t('photoBy', { name })} onClick={() => sheets.open('room-photo', { roomId, photoId: one.id })}>
+              <Photo photo={one.photo} />
+              <span className="photo-by">{cap(name)}</span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );

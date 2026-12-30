@@ -3,7 +3,7 @@ import type { RoomMessage } from '../../api/contract';
 import { TEXT } from '../../config/business';
 import { useMutation, usePages, useProblem } from '../../api';
 import { dateKey, useFormat, useT } from '../../i18n/core';
-import { Block, Empty, feel, Person, Photo, Text, toneFor, Wait } from '../../kit';
+import { Empty, feel, Icon, Person, Photo, Text, toneFor, Wait } from '../../kit';
 import { router, sheets } from '../../shell/app';
 import { cap, firstName, serverNow, Trouble, useWords } from '../ekipa/parts';
 import { copy } from './copy';
@@ -55,16 +55,17 @@ export function Chat({ roomId, active, onTyping }: { roomId: string; active: boo
     box.current?.scrollTo({ top: 0, behavior: 'smooth' });
     setFresh(0);
   };
-  const submit = () => {
-    const text = draft.trim();
+  const say = (text: string) => {
     if (!text) return feel('opor');
     feel('dotyk');
+    const kept = draft;
     outbox.send(roomId, text, serverNow(), post);
+    if (kept.trim() !== text) outbox.write(roomId, kept);
     box.current?.scrollTo({ top: 0 });
   };
 
-  if (talk.status === 'loading') return <Block grow={3.6} pad={14}><Wait rows={4} tone="tint" /></Block>;
-  if (talk.status === 'error') return <Trouble error={talk.error} grow={3.6} onAgain={() => void talk.refetch()} />;
+  if (talk.status === 'loading') return <Wait blocks={[0.6, 0.9, 0.6, 0.6]} />;
+  if (talk.status === 'error') return <Trouble error={talk.error} onAgain={() => void talk.refetch()} />;
   // The answer to "send" and the next look at the list race: a message already in the list is not drawn twice.
   const taken = new Set<string>();
   const waiting = pending.filter((one) => {
@@ -75,7 +76,7 @@ export function Chat({ roomId, active, onTyping }: { roomId: string; active: boo
   });
   const empty = !waiting.length && !messages.some(({ content }) => content.type !== 'info');
   return (
-    <Block grow={3.6} pad={0} role="group" label={t('chat')}>
+    <section className="chat-room" aria-label={t('chat')}>
       <div className="chat-frame">
         <div ref={box} className="chat" role="log" onMouseDown={(event) => {
           // A tap on "again" or on a message must not close the keyboard first: the list would move from under the finger.
@@ -87,14 +88,15 @@ export function Chat({ roomId, active, onTyping }: { roomId: string; active: boo
         }}>
           {[...waiting].reverse().map((one) => <Mine key={`p${one.key}`} one={one} onAgain={() => outbox.again(roomId, one.key, post)} onDrop={() => outbox.drop(roomId, one.key)} />)}
           {messages.map((message, i) => <Line key={message.id} roomId={roomId} message={message} older={messages[i + 1]} />)}
-          {talk.moreError ? <button type="button" className="chat-pill k-text k-note" data-tone="deep" onClick={() => void talk.loadMore()}>{t('older')}. {t('again')}</button> : null}
+          {talk.moreError ? <button type="button" className="chat-pill" onClick={() => void talk.loadMore()}>{t('older')}. {t('again')}</button> : null}
         </div>
         {empty ? <div className="chat-empty"><Empty title={words.empty.chat.title}>{words.empty.chat.body}</Empty></div> : null}
-        {fresh ? <button type="button" className="chat-fresh k-text k-small" data-tone="active" data-press="" onClick={toNewest}>{t('fresh', { count: fresh })}</button> : null}
+        {fresh ? <button type="button" className="chat-fresh" data-press="" onClick={toNewest}>{t('fresh', { count: fresh })}</button> : null}
       </div>
       {problem && waiting.some(({ state }) => state === 'failed') ? <Text kind="note" className="chat-problem">{problem.body}</Text> : null}
-      <Composer draft={draft} onChange={(text) => outbox.write(roomId, text)} onSend={submit} onTyping={onTyping} />
-    </Block>
+      {draft ? null : <div className="chat-quick">{(['quick1', 'quick2', 'quick3'] as const).map((id) => <button key={id} type="button" data-press="" onPointerDown={(event) => event.preventDefault()} onClick={() => say(t(id))}>{t(id)}</button>)}</div>}
+      <Composer draft={draft} onChange={(text) => outbox.write(roomId, text)} onSend={() => say(draft.trim())} onTyping={onTyping} />
+    </section>
   );
 }
 
@@ -111,12 +113,12 @@ function Composer({ draft, onChange, onSend, onTyping }: { draft: string; onChan
   useEffect(() => () => onTyping(false), [onTyping]);
   return (
     <div className="chat-write">
-      <div className="chat-field" data-tone="tint">
+      <div className="chat-field">
         <textarea ref={field} rows={1} value={draft} maxLength={TEXT.message} placeholder={t('write')} aria-label={t('write')} enterKeyHint="enter" autoCapitalize="sentences" onFocus={() => onTyping(true)} onBlur={() => onTyping(false)} onChange={(event) => onChange(event.target.value)} />
-        {left <= 100 ? <span className="k-text k-note" role="status" aria-label={t('left', { count: left })}>{left}</span> : null}
+        {left <= 100 ? <span role="status" aria-label={t('left', { count: left })}>{left}</span> : null}
       </div>
       {/* The keyboard stays: the field must not lose its focus to the button. */}
-      <button type="button" className="chat-send k-text k-small" data-tone="active" data-press="" aria-disabled={!draft.trim()} onPointerDown={(event) => event.preventDefault()} onMouseDown={(event) => event.preventDefault()} onClick={onSend}>{t('send')}</button>
+      <button type="button" className="chat-send" data-press="" aria-label={t('send')} aria-disabled={!draft.trim()} onPointerDown={(event) => event.preventDefault()} onMouseDown={(event) => event.preventDefault()} onClick={onSend}><Icon name="arrow" size={20} weight={2.2} /></button>
     </div>
   );
 }
@@ -126,14 +128,14 @@ function Mine({ one, onAgain, onDrop }: { one: Pending; onAgain(): void; onDrop(
   const failed = one.state === 'failed';
   return (
     <div className="chat-row" data-me="" data-state={one.state}>
-      <div className="chat-bubble k-text" data-read="" data-tone="active">{one.text}</div>
+      <div className="chat-bubble">{one.text}</div>
       {failed ? (
-        <div className="chat-failed k-text k-note" role="alert">
+        <div className="chat-failed" role="alert">
           <span>{t('failed')}</span>
-          <button type="button" data-tone="flip" data-press="" onClick={onAgain}>{t('again')}</button>
-          <button type="button" data-tone="deep" data-press="" onClick={onDrop}>{t('drop')}</button>
+          <button type="button" data-main="" data-press="" onClick={onAgain}>{t('again')}</button>
+          <button type="button" data-press="" onClick={onDrop}>{t('drop')}</button>
         </div>
-      ) : one.state === 'waiting' ? <span className="chat-state k-text k-note">{t('sending')}</span> : null}
+      ) : one.state === 'waiting' ? <span className="chat-state">{t('sending')}</span> : null}
     </div>
   );
 }
@@ -144,40 +146,40 @@ function Line({ roomId, message, older }: { roomId: string; message: RoomMessage
   const { author, me, content, at } = message;
   const name = author.name ? firstName(author.name) : t('someone');
   const newDay = !older || dateKey(older.at) !== dateKey(at);
-  const day = newDay ? <div key="day" className="chat-info k-text k-note">{cap(f.day(at, { now: serverNow() }))}</div> : null;
+  const day = newDay ? <div key="day" className="chat-info">{cap(f.day(at, { now: serverNow() }))}</div> : null;
   if (content.type === 'info') {
     const venue = content.venue?.name ?? '';
     const said: Record<typeof content.info, string> = me
       ? { created: t('meCreated'), joined: t('meJoined'), left: t('meLeft'), voted: t('meVoted', { venue }), photo: t('mePhoto') }
       : { created: t('created', { name }), joined: t('joined', { name }), left: t('leftRoom', { name }), voted: t('voted', { name, venue }), photo: t('photo', { name }) };
-    return <>{<div className="chat-info k-text k-note" data-id={message.id}>{said[content.info]}</div>}{day}</>;
+    return <>{<div className="chat-info" data-id={message.id}>{said[content.info]}</div>}{day}</>;
   }
   const first = newDay || older.author.id !== author.id || older.content.type === 'info';
   const text = content.type === 'text' ? content.text : content.type === 'venue' ? content.venue.name : content.type === 'plan' ? content.plan.name : '';
   const menu = () => sheets.open('room-message', { roomId, messageId: message.id, authorId: author.id, author: name, mine: me, text });
   let bubble: ReactNode;
-  if (content.type === 'removed') bubble = <div className="chat-bubble k-text k-small" data-tone="tint" data-gone="">{t('removed')}</div>;
-  else if (content.type === 'text') bubble = <button type="button" className="chat-bubble k-text" data-read="" data-press="" data-tone={me ? 'active' : 'tint'} aria-haspopup="dialog" onClick={menu}>{content.text}</button>;
+  if (content.type === 'removed') bubble = <div className="chat-bubble" data-gone="">{t('removed')}</div>;
+  else if (content.type === 'text') bubble = <button type="button" className="chat-bubble" data-press="" aria-haspopup="dialog" onClick={menu}>{content.text}</button>;
   else if (content.type === 'venue') {
     const { venue } = content;
     bubble = (
-      <button type="button" className="chat-card" data-press="" data-tone={toneFor(venue.id)} onClick={() => router.push('guest.venue', { venueId: venue.id })}>
-        <Photo photo={venue.cover} shape="round" size={64} /><span className="k-text k-sub">{venue.name}</span>
+      <button type="button" className="chat-card" data-press="" onClick={() => router.push('guest.venue', { venueId: venue.id })}>
+        <span className="chat-photo" data-tone={toneFor(venue.id)}>{venue.cover ? <Photo photo={venue.cover} /> : <Icon name="pin" size={20} />}</span><span><b>{venue.name}</b></span><Icon name="next" size={15} />
       </button>
     );
   } else {
     const { plan } = content;
     const code = plan.shareCode;
     bubble = (
-      <button type="button" className="chat-card" data-press="" data-tone="sky" disabled={code === null} onClick={() => code !== null && router.push('guest.plan', { shareCode: code })}>
-        <Photo photo={plan.cover} shape="round" size={64} /><span className="k-text k-sub">{plan.name}<span className="k-text k-note">{code === null ? t('planGone') : t('dayPlan')}</span></span>
+      <button type="button" className="chat-card" data-press="" disabled={code === null} onClick={() => code !== null && router.push('guest.plan', { shareCode: code })}>
+        <span className="chat-photo" data-tone="sky">{plan.cover ? <Photo photo={plan.cover} /> : <Icon name="route" size={20} />}</span><span><b>{plan.name}</b><small>{code === null ? t('planGone') : t('dayPlan')}</small></span>{code === null ? null : <Icon name="next" size={15} />}
       </button>
     );
   }
   return (
     <>
       <div className="chat-row" data-id={message.id} data-me={me || undefined} data-first={first || undefined}>
-        {!me && first ? <div className="chat-who"><Person name={author.name || name} id={author.id} avatar={author.avatar} size={30} silent /><span className="k-text k-note">{name}</span></div> : null}
+        {!me && first ? <><span className="chat-face"><Person name={author.name || name} id={author.id} avatar={author.avatar} size={32} silent /></span><small className="chat-name">{name}</small></> : null}
         {bubble}
       </div>
       {day}
