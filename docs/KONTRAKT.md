@@ -153,6 +153,7 @@ Lokal, którego nie ma, odpowiada tak samo jak cudzy: `not_allowed: role`. Baza 
 | `biz.menu.saveSection` | właściciel | zmienia | Dodaje lub zmienia dział menu. |
 | `biz.menu.removeSection` | właściciel | zmienia | Usuwa dział. |
 | `biz.menu.saveItem` | właściciel | zmienia | Dodaje lub zmienia pozycję. |
+| `biz.menu.setAvailable` | zespół | zmienia | Dziś nie ma albo znowu jest. |
 | `biz.menu.removeItem` | właściciel | zmienia | Usuwa pozycję. |
 | `biz.menu.arrange` | właściciel | zmienia | Kolejność działów i pozycji. |
 | `biz.menu.scan` | właściciel | zmienia | Czyta zdjęcie karty. Niczego nie zapisuje. |

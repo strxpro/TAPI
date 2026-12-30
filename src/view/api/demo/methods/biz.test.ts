@@ -144,6 +144,12 @@ test('staff works at the counter, the owner decides', async () => {
   await hire(b, 'Celina');
   await b.api.call('biz.today.get', { venueId: ZORZYK });
   await b.api.call('biz.bookings.list', { venueId: ZORZYK, date: '2027-03-05' });
+  // Sold out is said by whoever serves it; the rest of the dish belongs to the owner.
+  const dish = (await b.api.call('biz.menu.get', { venueId: ZORZYK })).flatMap(({ items }) => items)[0]!;
+  const after = await b.api.call('biz.menu.setAvailable', { venueId: ZORZYK, itemId: dish.id, available: false });
+  assert.deepEqual(after.flatMap(({ items }) => items)[0], { ...dish, available: false });
+  await refusal(b.api.call('biz.menu.setAvailable', { venueId: ZORZYK, itemId: 'nie-ma', available: true }), 'not_found');
+  await refusal(b.api.call('biz.menu.removeItem', { venueId: ZORZYK, itemId: dish.id }), 'not_allowed');
   const owners: [MethodName, object][] = [
     ['biz.hours.save', { week: {} }], ['biz.team.invite', { role: 'staff' }], ['biz.plan.get', {}], ['biz.venues.remove', { confirmName: 'Zorzyk' }], ['biz.stands.list', {}],
   ];

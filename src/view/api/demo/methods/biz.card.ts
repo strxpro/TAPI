@@ -283,6 +283,12 @@ export const card: Handlers = forUsers({
       return { ...section, items: section.id === sectionId ? [...items, row] : items };
     }));
   },
+  'biz.menu.setAvailable'(ctx, { venueId, itemId, available }) {
+    if (typeof available !== 'boolean') return fail('invalid', { fields: { available: 'format' } });
+    const sections = sectionsOf(ctx, venueId);
+    if (!sections.some(({ items }) => items.some(({ id }) => id === itemId))) return notFound();
+    return saveMenu(ctx, venueId, sections.map((section) => ({ ...section, items: section.items.map((item) => (item.id === itemId ? { ...item, available } : item)) })));
+  },
   'biz.menu.removeItem': (ctx, { venueId, itemId }) =>
     saveMenu(ctx, venueId, sectionsOf(ctx, venueId).map((section) => ({ ...section, items: section.items.filter(({ id }) => id !== itemId) }))),
   'biz.menu.arrange'(ctx, { venueId, sections: order }) {

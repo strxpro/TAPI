@@ -1669,6 +1669,8 @@ export interface Methods {
   'biz.menu.removeSection': W<'biz', V & { sectionId: Id }, MenuSection[]>;
   /** With `itemId` it replaces the item. `photo`: left out = unchanged. */
   'biz.menu.saveItem': W<'biz', V & { sectionId: Id; itemId?: Id; item: Omit<MenuItemInput, 'photo'> & { photo?: NewPhoto | null } }, MenuSection[]>;
+  /** Sold out today, or back again. The whole team: who serves it knows it first. */
+  'biz.menu.setAvailable': W<'biz', V & { itemId: Id; available: boolean }, MenuSection[]>;
   'biz.menu.removeItem': W<'biz', V & { itemId: Id }, MenuSection[]>;
   /** The full new order of sections and items. Must hold exactly the ids that exist, or `conflict: changed`. */
   'biz.menu.arrange': W<'biz', V & { sections: { id: Id; itemIds: Id[] }[] }, MenuSection[]>;
@@ -1979,6 +1981,7 @@ export const METHODS = {
   'biz.menu.saveSection': { auth: 'biz', kind: 'write', once: true, owner: true, errors: ['not_found'], invalidates: MENU },
   'biz.menu.removeSection': { auth: 'biz', kind: 'write', owner: true, errors: [], invalidates: MENU },
   'biz.menu.saveItem': { auth: 'biz', kind: 'write', once: true, owner: true, errors: ['not_found', 'alcohol', 'limit'], invalidates: MENU },
+  'biz.menu.setAvailable': { auth: 'biz', kind: 'write', errors: ['not_found'], invalidates: MENU },
   'biz.menu.removeItem': { auth: 'biz', kind: 'write', owner: true, errors: [], invalidates: MENU },
   'biz.menu.arrange': { auth: 'biz', kind: 'write', owner: true, errors: ['conflict'], invalidates: MENU },
   'biz.menu.scan': { auth: 'biz', kind: 'write', owner: true, edge: true, errors: ['limit'], invalidates: [] },
