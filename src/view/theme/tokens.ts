@@ -85,7 +85,7 @@ const WORLDS: Record<World, Record<Look, WorldColours>> = {
     dark: {
       ground: ['#170A33', '#EDE6FF'],
       tones: {
-        block: ['#2B1560', '#D8CBFF'], active: ['#C6B2FF', '#1C0B45'], card: ['#C6B2FF', '#1C0B45'], number: ['#2B1560', '#D8CBFF'],
+        block: ['#2B1560', '#D8CBFF'], active: ['#F0EAFF', '#210C4F'], card: ['#C6B2FF', '#1C0B45'], number: ['#2B1560', '#D8CBFF'],
         yes: ['#1ED88A', '#00301F'], no: ['#05020D', '#C6B2FF'], open: ['#FFD84A', '#2E1C00'], nav: ['#2B1560', '#D8CBFF'],
       },
     },
