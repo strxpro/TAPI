@@ -1,0 +1,51 @@
+import { defineCopy } from '../../i18n/core';
+
+export const copy = defineCopy({
+  pl: {
+    monthly: 'co miesiąc', goalIs: 'cel {money}', ofGoal: '{percent} celu', goalLabel: 'Co miesiąc {money}, cel {goal}. Zmień cel', noGoal: 'Ustaw cel',
+    paying: 'płaci', trial: 'próbuje', free: 'za darmo', shares: 'Lokale na mapie', shareLabel: '{name}: {count}. Zobacz listę',
+    call: 'Zadzwoń', noPhone: 'Lokal nie podał numeru.', silent: { one: 'Cisza od {count} dnia', few: 'Cisza od {count} dni', many: 'Cisza od {count} dni' }, silentAlways: 'Jeszcze bez stuknięcia',
+    moreQuiet: { one: 'I jeszcze {count}', few: 'I jeszcze {count}', many: 'I jeszcze {count}' },
+    ends: 'Kończy się', trialEnds: 'Próba PRO', planEnds: 'Plan {plan}', invoice: 'do {date}', allEnds: 'Wszystkie próby',
+    months: 'Miesiące', joined: 'Przybyło: {count}', left: 'Ubyło: {count}', monthLabel: '{month}: {money}',
+    stands: 'Stojaki', standsOut: { one: '{count} zamówienie wysłane', few: '{count} zamówienia wysłane', many: '{count} zamówień wysłanych' }, standsWait: 'czeka: {count}',
+    guests: 'Goście', active: 'aktywni w 30 dni', guestsLabel: 'Aktywni goście: {count}. Zobacz ludzi', twoPlaces: 'W dwóch miejscach i więcej', taps: 'Stuknięcia', today: 'Dziś {count}, w tydzień {week}', coupons: 'Kupony', couponsText: 'Wykorzystane {used} z {claimed} w 30 dni', places: 'Miejsca w cenie na start',
+    log: 'Dziennik', flags: 'Funkcje', events: 'Wydarzenia', spots: 'Miejsca',
+    // goal
+    goal: 'Cel', goalMoney: 'Przychód na miesiąc', goalVenues: 'Płacące lokale', nowIs: 'Teraz {money}', setGoal: 'Ustaw cel', goalSet: 'Cel ustawiony', perVenue: 'To średnio {money} od lokalu.', venuesCount: { one: '{count} lokal', few: '{count} lokale', many: '{count} lokali' }, sameGoal: 'To jest obecny cel',
+    // venues behind a number
+    listPaying: 'Płacą', listTrial: 'Próbują', listFree: 'Za darmo', listQuiet: 'Cisza',
+    nonePaying: 'Jeszcze nikt nie płaci. Zadzwoń do tych, którym kończy się próba.', noneTrial: 'Nikt nie ma teraz próby PRO.', noneFree: 'Żaden lokal na mapie nie jest na planie BASE.', noneQuiet: 'W każdym płacącym lokalu ktoś ostatnio stukał.', none: 'Nikt',
+    seeTrials: 'Zobacz próby', until: 'do {date}', lastTap: 'Ostatnie stuknięcie: {when}', tapsMonth: { one: '{count} stuknięcie w 30 dni', few: '{count} stuknięcia w 30 dni', many: '{count} stuknięć w 30 dni' },
+  },
+  en: {
+    monthly: 'every month', goalIs: 'goal {money}', ofGoal: '{percent} of the goal', goalLabel: '{money} every month, goal {goal}. Change the goal', noGoal: 'Set a goal',
+    paying: 'paying', trial: 'on trial', free: 'free', shares: 'Venues on the map', shareLabel: '{name}: {count}. See the list',
+    call: 'Call', noPhone: 'The venue gave no number.', silent: { one: 'Quiet for {count} day', other: 'Quiet for {count} days' }, silentAlways: 'No tap yet',
+    moreQuiet: { one: 'And {count} more', other: 'And {count} more' },
+    ends: 'Ending soon', trialEnds: 'PRO trial', planEnds: '{plan} plan', invoice: 'until {date}', allEnds: 'All trials',
+    months: 'Months', joined: 'Joined: {count}', left: 'Left: {count}', monthLabel: '{month}: {money}',
+    stands: 'Stands', standsOut: { one: '{count} order shipped', other: '{count} orders shipped' }, standsWait: 'waiting: {count}',
+    guests: 'Guests', active: 'active in 30 days', guestsLabel: 'Active guests: {count}. See people', twoPlaces: 'In two places or more', taps: 'Taps', today: 'Today {count}, this week {week}', coupons: 'Coupons', couponsText: '{used} of {claimed} used in 30 days', places: 'Places at the starting price',
+    log: 'Log', flags: 'Features', events: 'Events', spots: 'Places',
+    goal: 'Goal', goalMoney: 'Revenue a month', goalVenues: 'Paying venues', nowIs: 'Now {money}', setGoal: 'Set the goal', goalSet: 'Goal set', perVenue: 'That is {money} per venue on average.', venuesCount: { one: '{count} venue', other: '{count} venues' }, sameGoal: 'This is the goal now',
+    listPaying: 'Paying', listTrial: 'On trial', listFree: 'Free', listQuiet: 'Quiet',
+    nonePaying: 'Nobody pays yet. Call those whose trial is ending.', noneTrial: 'Nobody is on a PRO trial now.', noneFree: 'No venue on the map is on BASE.', noneQuiet: 'Every paying venue has had a tap lately.', none: 'Nobody',
+    seeTrials: 'See trials', until: 'until {date}', lastTap: 'Last tap: {when}', tapsMonth: { one: '{count} tap in 30 days', other: '{count} taps in 30 days' },
+  },
+  it: {
+    monthly: 'ogni mese', goalIs: 'obiettivo {money}', ofGoal: '{percent} dell’obiettivo', goalLabel: '{money} ogni mese, obiettivo {goal}. Cambia obiettivo', noGoal: 'Fissa un obiettivo',
+    paying: 'pagano', trial: 'in prova', free: 'gratis', shares: 'Locali sulla mappa', shareLabel: '{name}: {count}. Vedi la lista',
+    call: 'Chiama', noPhone: 'Il locale non ha dato un numero.', silent: { one: 'Silenzio da {count} giorno', other: 'Silenzio da {count} giorni' }, silentAlways: 'Ancora nessun tocco',
+    moreQuiet: { one: 'E ancora {count}', other: 'E altri {count}' },
+    ends: 'In scadenza', trialEnds: 'Prova PRO', planEnds: 'Piano {plan}', invoice: 'fino al {date}', allEnds: 'Tutte le prove',
+    months: 'Mesi', joined: 'Arrivati: {count}', left: 'Usciti: {count}', monthLabel: '{month}: {money}',
+    stands: 'Espositori', standsOut: { one: '{count} ordine spedito', other: '{count} ordini spediti' }, standsWait: 'in attesa: {count}',
+    guests: 'Ospiti', active: 'attivi in 30 giorni', guestsLabel: 'Ospiti attivi: {count}. Vedi le persone', twoPlaces: 'In due posti o più', taps: 'Tocchi', today: 'Oggi {count}, in settimana {week}', coupons: 'Coupon', couponsText: 'Usati {used} su {claimed} in 30 giorni', places: 'Posti al prezzo di lancio',
+    log: 'Registro', flags: 'Funzioni', events: 'Eventi', spots: 'Luoghi',
+    goal: 'Obiettivo', goalMoney: 'Entrate al mese', goalVenues: 'Locali paganti', nowIs: 'Ora {money}', setGoal: 'Fissa', goalSet: 'Obiettivo fissato', perVenue: 'In media {money} a locale.', venuesCount: { one: '{count} locale', other: '{count} locali' }, sameGoal: 'È già questo l’obiettivo',
+    listPaying: 'Pagano', listTrial: 'In prova', listFree: 'Gratis', listQuiet: 'Silenzio',
+    nonePaying: 'Ancora nessuno paga. Chiama chi sta finendo la prova.', noneTrial: 'Nessuno è in prova PRO adesso.', noneFree: 'Nessun locale sulla mappa ha il piano BASE.', noneQuiet: 'In ogni locale pagante c’è stato un tocco di recente.', none: 'Nessuno',
+    seeTrials: 'Vedi le prove', until: 'fino al {date}', lastTap: 'Ultimo tocco: {when}', tapsMonth: { one: '{count} tocco in 30 giorni', other: '{count} tocchi in 30 giorni' },
+  },
+});

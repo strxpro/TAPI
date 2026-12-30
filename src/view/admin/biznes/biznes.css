@@ -1,0 +1,6 @@
+/* The kit has no block that fills up like a glass. Two faces, the upper one cut by a wave. */
+.bz-glass { position: relative; flex: 1 1 0px; min-height: 0; display: grid; }
+.bz-glass > div { grid-area: 1 / 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 18px 20px 16px; }
+.bz-glass > .bz-full { background: var(--f); color: var(--i); pointer-events: none; }
+.bz-parts { display: flex; justify-content: space-between; gap: 10px; padding: 2px 14px 10px; }
+.bz-door > * { pointer-events: none; }
