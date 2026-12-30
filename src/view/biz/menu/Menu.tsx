@@ -13,11 +13,13 @@ import { useGoing } from '../lokal/useGoing';
 import { useOrder } from '../lokal/useOrder';
 import { copy } from './copy';
 import { Dish } from './Dish';
+import { useRoom } from '../wyniki/room';
 import './menu.css';
 
 type Open = { section: Id; item: Id | 'new' } | null;
 
 export default function Menu({ entryKey }: ScreenProps<'biz.menu'>) {
+  const room = useRoom();
   const t = useT(copy);
   const f = useFormat();
   const locale = useLocale();
@@ -75,7 +77,7 @@ export default function Menu({ entryKey }: ScreenProps<'biz.menu'>) {
     >
       {empty && naming === null ? (
         <>
-          <Empty height={300} title={w.empty.bizMenu.title} {...(owner && { next: { name: t('first'), onPress: () => setNaming('new') } })}>{w.empty.bizMenu.body}</Empty>
+          <Empty height={room(560)} title={w.empty.bizMenu.title} {...(owner && { next: { name: t('first'), onPress: () => setNaming('new') } })}>{w.empty.bizMenu.body}</Empty>
           {owner ? <Block tone="block" height={76} pad="14px 20px" onPress={() => setMode('scan')}><Word align="middle" valign="middle">{t('scan')}</Word></Block> : null}
         </>
       ) : null}

@@ -7,11 +7,13 @@ import { Block, Count, feel, Item, Line, List, Person, say, Screen, Text, Wait, 
 import { router, sheets, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { Trouble, useHere, useLostAccess } from '../dzis/venue';
+import { useRoom } from '../wyniki/room';
 import { copy } from './copy';
 
 export default function Team({ entryKey }: ScreenProps<'biz.team'>) {
   const t = useT(copy);
   const f = useFormat();
+  const room = useRoom();
   const words = glossary[useLocale()];
   const { id, owner } = useHere();
   const box = useRef<HTMLDivElement>(null);
@@ -28,6 +30,8 @@ export default function Team({ entryKey }: ScreenProps<'biz.team'>) {
     },
   });
   const now = data.serverNow();
+  // A small team leaves room on the screen: the number takes it.
+  const tall = room(212 + 60 * Math.max(0, 3 - (team.data ? team.data.members.length + team.data.invites.length : 0)));
   const make = async (role: VenueRole) => {
     if (!id) return;
     const made = await invite.run({ venueId: id, role });
@@ -41,8 +45,8 @@ export default function Team({ entryKey }: ScreenProps<'biz.team'>) {
     <Screen scroll scrollRef={box} left={t('title')} onClose={() => router.back()}>
       {team.status === 'error' ? <Trouble error={team.error} onAgain={team.refetch} height={420} /> : team.status === 'loading' ? <Wait blocks={[1.6, 0.8, 0.5, 0.5]} height={520} /> : (
         <>
-          <Block tone="number" height={212} pad="14px 20px">
-            <Line height={184}>
+          <Block tone="number" height={tall} pad="14px 20px">
+            <Line height={tall - 28}>
               <Count value={team.data.members.length} valign="middle" />
               <Text align="end" style={{ alignSelf: 'end' }}>{t('people', { count: team.data.members.length })}</Text>
             </Line>
@@ -52,14 +56,14 @@ export default function Team({ entryKey }: ScreenProps<'biz.team'>) {
           ) : choosing ? (
             <Line height={150} role="group" aria-label={t('whom')}>
               {(['staff', 'owner'] as const).map((role) => (
-                <Block key={role} tone={role === 'staff' ? 'action' : 'card'} grow={role === 'staff' ? 1.4 : 1} disabled={invite.busy} onPress={() => void make(role)}>
+                <Block key={role} tone={role === 'staff' ? 'yes' : 'card'} grow={role === 'staff' ? 1.4 : 1} disabled={invite.busy} onPress={() => void make(role)}>
                   <Word>{words.role[role]}</Word>
                   <Text kind="note" lines={2}>{t(role === 'owner' ? 'owns' : 'works2')}</Text>
                 </Block>
               ))}
             </Line>
           ) : (
-            <Block tone="action" height={150} onPress={() => setChoosing(true)}><Word align="middle" valign="middle">{t('invite')}</Word></Block>
+            <Block tone="yes" height={150} onPress={() => setChoosing(true)}><Word align="middle" valign="middle">{t('invite')}</Word></Block>
           )}
           {team.data.members.length === 1 && owner ? <Text kind="small" read style={{ padding: '8px 16px' }}>{t('alone')}</Text> : null}
           <List>

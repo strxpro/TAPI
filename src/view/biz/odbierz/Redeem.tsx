@@ -5,7 +5,7 @@ import { camera, holdScreen, open, type Permission } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
 import { Block, feel, Hold, Line, Pair, Screen, Stack, Stamp, Text, Wait, Word } from '../../kit';
-import { useStarting } from '../../shell/app';
+import { router, useStarting } from '../../shell/app';
 import { useFullScreen } from '../../shell/bar';
 import type { ScreenProps } from '../../shell/routes';
 import { Alert, Trouble, useHere, useLostAccess } from '../dzis/venue';
@@ -29,7 +29,16 @@ export default function Redeem({ params, entryKey, active }: ScreenProps<'biz.re
   if (here.status === 'loading' || !here.id) {
     return <Screen tone="action">{here.status === 'error' ? <Trouble error={here.error} onAgain={here.again} /> : <Wait blocks={[2.2, 0.6]} />}</Screen>;
   }
-  if (waiting) return <Screen tone="action"><Block tone="deep"><Word valign="middle">{t('notActive')}</Word></Block></Screen>;
+  if (waiting) {
+    return (
+      <Screen tone="action" left={t('title')}>
+        <Stack>
+          <Block tone="deep" grow={2.4} pad={24}><Word align="middle" valign="middle" heading={1}>{t('notActive')}</Word></Block>
+          <Block tone="card" grow={0.8} onPress={() => router.select('biz.today')}><Word align="middle" valign="middle">{t('seeWhy')}</Word></Block>
+        </Stack>
+      </Screen>
+    );
+  }
   return <Counter key={here.id} venueId={here.id} code={params.code} entryKey={entryKey} active={active} />;
 }
 

@@ -124,7 +124,7 @@ export const copy = defineCopy({
     stories: 'Storie insieme',
     events: 'Eventi',
     photos: 'Foto',
-    team: 'Squadra',
+    team: 'Team',
     bookings: 'Prenotazioni',
     bookingsOn: 'senza commissioni',
     results: 'Risultati',

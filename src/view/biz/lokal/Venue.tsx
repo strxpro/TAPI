@@ -39,7 +39,7 @@ export default function Venue({ entryKey }: ScreenProps<'biz.venue'>) {
   ];
 
   return (
-    <Screen scroll scrollRef={box} left={venue.open.why === 'no_hours' ? w.venueKinds[venue.kind] : f.open(venue.open, { timeZone: zone })} right={hasScreen('guest.venue') ? <TextButton onPress={() => router.push('biz.preview')}>{t('guestEyes')}</TextButton> : undefined}>
+    <Screen className="b-floor" scroll scrollRef={box} left={venue.open.why === 'no_hours' ? w.venueKinds[venue.kind] : f.open(venue.open, { timeZone: zone })} right={hasScreen('guest.venue') ? <TextButton onPress={() => router.push('biz.preview')}>{t('guestEyes')}</TextButton> : undefined}>
       {old ? <Text kind="small" align="middle">{t('oldData')}</Text> : null}
       {!seen ? (
         <Block tone="open" grow={0} pad="16px 20px" {...((venue.status === 'draft' || venue.status === 'rejected') && owner && { onPress: () => router.push('biz.start') })}>
@@ -58,7 +58,7 @@ export default function Venue({ entryKey }: ScreenProps<'biz.venue'>) {
       <Stack height={556}>
         <Block tone={tone} grow={1.05} morph="biz-card" onPress={go('biz.card')} pad="14px 18px 16px" label={`${venue.name}. ${t('card')}`}>
           <Word heading={1} valign="middle">{venue.name}</Word>
-          <Text kind="small" lines={2}>{f.pick(venue.tagline) || t('addAbout')}</Text>
+          <Text kind="small" lines={2} style={{ paddingTop: 6 }}>{f.pick(venue.tagline) || t('addAbout')}</Text>
         </Block>
         <Block tone={tone} grow={1.7} pad={venue.photos.length ? 6 : 20} morph="biz-photos" onPress={go('biz.photos')} label={`${t('photosTitle')}, ${t('photos', { count: venue.photos.length })}`}>
           {venue.photos.length ? (

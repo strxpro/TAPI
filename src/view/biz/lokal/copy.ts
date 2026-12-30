@@ -52,7 +52,7 @@ export const copy = defineCopy({
     ownerOnly: 'Lo cambia il titolare del locale.', oldData: 'Senza rete. È l’ultima versione che abbiamo.',
     guestEyes: 'Anteprima', addPhoto: 'Aggiungi foto', addHours: 'Aggiungi orari', addMenu: 'Aggiungi menù', menu: 'Menù', addAbout: 'Aggiungi una frase sul locale',
     noReviews: 'Ancora nessuna recensione', reviews: { one: '{count} recensione', other: '{count} recensioni' },
-    results: 'Risultati', stands: 'Espositori', team: 'Squadra', settings: 'Impostazioni', others: 'I tuoi locali', waiting: 'In attesa di TAPI', refused: 'Non approvato da TAPI', switched: 'Ora: {name}',
+    results: 'Risultati', stands: 'Espositori', team: 'Team', settings: 'Impostazioni', others: 'I tuoi locali', waiting: 'In attesa di TAPI', refused: 'Non approvato da TAPI', switched: 'Ora: {name}',
     pendingName: 'Il nuovo nome aspetta TAPI: {name}', pendingAddress: 'Il nuovo indirizzo aspetta TAPI: {address}', pendingPin: 'La nuova posizione aspetta TAPI.',
     submit: 'Invia', previewTitle: 'Così lo vede un ospite', previewHidden: 'Gli ospiti non lo vedono ancora', showAgain: 'Mostra agli ospiti', photos: { one: '{count} foto', other: '{count} foto' },
     card: 'Scheda', name: 'Nome', nameCheck: 'Prima controlliamo il nuovo nome e indirizzo. Fino ad allora gli ospiti vedono quelli attuali.', tagline: 'Una frase', about: 'Descrizione',

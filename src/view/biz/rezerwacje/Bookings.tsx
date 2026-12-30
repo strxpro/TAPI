@@ -64,12 +64,22 @@ function Book({ venueId, base, owner, params, entryKey }: { venueId: Id; base: b
   const late = (night.data?.date === addDays(date, 1) ? night.data.bookings : []).filter(({ time, status }) => time < DAY_STARTS && SITS.has(status));
   const ask = asks[0];
 
+  // Without a plan nothing new can be written down, so nobody is asked to fill in a form that ends in a refusal.
+  if (base && strip.data && !strip.data.some((one) => one.pending || one.guests || one.confirmed) && fresh && !all.length) {
+    return (
+      <Screen left={t('title')}>
+        <Empty title={t('proTitle')} tone="number" {...(owner && { next: { name: t('plans'), onPress: () => router.push('biz.plan') } })}>{t('proText')}</Empty>
+      </Screen>
+    );
+  }
+
   return (
     <Screen
+      className="b-floor"
       scroll
       scrollRef={box}
       left={f.date(date, 'weekday', { now: data.serverNow() })}
-      right={<TextButton onPress={() => sheets.open('biz-booking-new', { date })}>{t('add')}</TextButton>}
+      {...(!base && { right: <TextButton onPress={() => sheets.open('biz-booking-new', { date })}>{t('add')}</TextButton> })}
     >
       <Days label={t('day')} days={days} value={date} today={today} onChange={pick} />
       {elsewhere ? (
@@ -78,7 +88,7 @@ function Book({ venueId, base, owner, params, entryKey }: { venueId: Id; base: b
         </Block>
       ) : null}
       {base ? (
-        <Block tone="card" height={132} onPress={(press) => router.push('biz.plan', {}, press)}><Word>{t('noPlan')}</Word><Text kind="small">{t('noPlanText')}</Text></Block>
+        <Block tone="card" height={132} {...(owner && { onPress: (press) => router.push('biz.plan', {}, press) })}><Word>{t('noPlan')}</Word><Text kind="small">{t('noPlanText')}</Text></Block>
       ) : rules.data && !rules.data.enabled ? (
         <Block tone="card" height={132} onPress={(press) => router.push('biz.booking-settings', {}, press)}><Word>{t('off')}</Word>{owner ? <Text kind="small">{t('offText')}</Text> : null}</Block>
       ) : null}
@@ -98,8 +108,8 @@ function Book({ venueId, base, owner, params, entryKey }: { venueId: Id; base: b
           <Hours bookings={rest} asking={asks} seats={fresh.seats} />
           {late.length ? <><Text kind="small" style={{ padding: '10px 14px 2px' }}>{t('night')}</Text><Hours bookings={late} asking={[]} seats={fresh.seats} /></> : null}
           {!all.length && !late.length ? (
-            <Empty title={t(fresh.open ? 'freeDay' : 'closedDay')} height={340} {...(fresh.open && { next: { name: t('add'), onPress: () => sheets.open('biz-booking-new', { date }) } })}>
-              {t(fresh.open ? 'freeDayText' : 'closedDayText')}
+            <Empty title={t(fresh.open ? 'freeDay' : 'closedDay')} height={340} {...(fresh.open && !base && { next: { name: t('add'), onPress: () => sheets.open('biz-booking-new', { date }) } })}>
+              {fresh.open ? (base ? null : t('freeDayText')) : t('closedDayText')}
             </Empty>
           ) : null}
         </>

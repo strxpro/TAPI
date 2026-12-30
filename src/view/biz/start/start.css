@@ -3,7 +3,7 @@
 .st-name .k-word { transition: opacity var(--fade); }
 .st-name[data-empty] .k-word { opacity: 0.34; }
 /* The cursor: letters are drawn, so it is drawn too. */
-.st-caret { position: absolute; right: -10px; top: 16%; bottom: 16%; width: 5px; border-radius: 3px; background: currentColor; animation: st-blink 1.1s steps(2) infinite; }
+.st-caret { position: absolute; left: -9px; top: 16%; bottom: 16%; width: 5px; border-radius: 3px; background: currentColor; animation: st-blink 1.1s steps(2) infinite; }
 @keyframes st-blink { 50% { opacity: 0; } }
 .st-kinds { flex: 1 1 0px; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 6px; }
 .st-map { position: absolute; inset: 0; }

@@ -94,7 +94,7 @@ function Blocks({ venueId, name, now }: { venueId: Id; name: string; now: BizTod
         <Block
           ref={number}
           tone="number"
-          grow={short ? 1.2 : 1.62}
+          grow={short ? 1.35 : 1.62}
           pad="16px 18px 14px"
           morph="biz-results"
           label={`${name}, ${taps.today ? `${taps.today} ${t('tapsToday', { count: taps.today })}` : `${t('waiting')} ${t('waitingFor')}`}. ${t('results')}`}
@@ -103,7 +103,7 @@ function Blocks({ venueId, name, now }: { venueId: Id; name: string; now: BizTod
           <Pair><span className="dz-gap">{name}</span><span>{taps.today ? t('tapsToday', { count: taps.today }) : ''}</span></Pair>
           {taps.today ? <Count value={taps.today} align="middle" valign="middle" style={{ margin: '4px 0' }} /> : <Word align="middle" valign="middle">{t('waiting')}</Word>}
           {taps.today ? null : <Text align="middle">{t('waitingFor')}</Text>}
-          <Pair kind="small"><span>{lastWord}</span><span>{taps.weekAgo ? t('weekAgo', { count: taps.weekAgo }) : ''}</span></Pair>
+          {short ? null : <Pair kind="small"><span>{lastWord}</span><span>{taps.weekAgo ? t('weekAgo', { count: taps.weekAgo }) : ''}</span></Pair>}
         </Block>
         {main === 'ask' && asks ? <AskCard key="ask" venueId={venueId} booking={asks} behind={bookings.pending - 1} grow={short ? 1.75 : 1.12} /> : null}
         {main === 'stay' ? (

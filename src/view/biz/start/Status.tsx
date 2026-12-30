@@ -45,7 +45,7 @@ export function VenueStatus({ venue, many }: { venue: BizVenueRef; many: boolean
   return (
     <Screen left={<TextButton label={venue.name} onPress={() => sheets.open('biz-venues')}>{venue.name}</TextButton>} right={many ? <TextButton onPress={() => sheets.open('biz-venues')}>{t('other')}</TextButton> : ''}>
       <Stack>
-        <Block tone={bad ? 'action' : 'open'} grow={1.7} pad="18px 20px">
+        <Block tone={bad ? 'number' : 'open'} grow={1.7} pad="18px 20px">
           <Word valign="middle" heading={1}>{says.title}</Word>
           <Text read>{full?.inReview && state === 'suspended' ? words.venue.pending.body : says.body}</Text>
         </Block>

@@ -3,7 +3,7 @@ import { defineCopy } from '../../i18n/core';
 export const copy = defineCopy({
   pl: {
     tapsToday: { one: 'stuknięcie dziś', few: 'stuknięcia dziś', many: 'stuknięć dziś' },
-    waiting: 'Czekamy', waitingFor: 'na pierwsze stuknięcie',
+    waiting: 'Czekamy', waitingFor: 'na pierwsze stuknięcie dziś',
     weekAgo: 'tydzień temu {count}',
     newGuest: '{time} nowa osoba', tap: '{time} stuknięcie', coupon: '{time} kupon', booking: '{time} rezerwacja', review: '{time} opinia',
     open: 'Otwarte', close: 'Zamknij', reopen: 'Otwórz', closed: 'Zamknięte dziś', from: 'Od {time}', shut: 'Zamknięte', noHours: 'Bez godzin', venueSwitch: 'Czy lokal jest dziś otwarty',
@@ -16,7 +16,7 @@ export const copy = defineCopy({
   },
   en: {
     tapsToday: { one: 'tap today', other: 'taps today' },
-    waiting: 'Waiting', waitingFor: 'for the first tap',
+    waiting: 'Waiting', waitingFor: 'for the first tap today',
     weekAgo: 'a week ago {count}',
     newGuest: '{time} new guest', tap: '{time} tap', coupon: '{time} coupon', booking: '{time} booking', review: '{time} review',
     open: 'Open', close: 'Close', reopen: 'Reopen', closed: 'Closed today', from: 'From {time}', shut: 'Closed', noHours: 'No hours', venueSwitch: 'Is the venue open today',
@@ -29,7 +29,7 @@ export const copy = defineCopy({
   },
   it: {
     tapsToday: { one: 'tocco oggi', other: 'tocchi oggi' },
-    waiting: 'In attesa', waitingFor: 'del primo tocco',
+    waiting: 'In attesa', waitingFor: 'del primo tocco di oggi',
     weekAgo: 'una settimana fa {count}',
     newGuest: '{time} nuovo ospite', tap: '{time} tocco', coupon: '{time} coupon', booking: '{time} prenotazione', review: '{time} recensione',
     open: 'Aperto', close: 'Chiudi', reopen: 'Riapri', closed: 'Chiuso oggi', from: 'Dalle {time}', shut: 'Chiuso', noHours: 'Senza orari', venueSwitch: 'Il locale è aperto oggi',

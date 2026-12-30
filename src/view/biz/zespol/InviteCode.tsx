@@ -36,7 +36,7 @@ export default function InviteCode({ params, close }: SheetProps<'biz-invite'>) 
       <Text kind="small" align="middle">{t('works', { date: f.date(invite.expiresAt, 'long', { now: data.serverNow() }) })}</Text>
       <Line height={96}>
         <Block onPress={() => void copyText(link).then(() => { feel('zatrzask'); say(t('copied')); })}><Word align="middle" valign="middle">{t('copy')}</Word></Block>
-        <Block tone="action" grow={1.4} onPress={() => void send()}><Word align="middle" valign="middle">{t('share')}</Word></Block>
+        <Block tone="yes" grow={1.4} onPress={() => void send()}><Word align="middle" valign="middle">{t('share')}</Word></Block>
       </Line>
       <Block
         height={64}

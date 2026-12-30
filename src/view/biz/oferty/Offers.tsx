@@ -41,7 +41,7 @@ export default function Offers({ entryKey }: ScreenProps<'biz.offers'>) {
   const edit = (offer: BizOffer) => () => router.push('biz.offer-edit', { offerId: offer.id });
 
   return (
-    <Screen scroll scrollRef={box} left={plan.data ? t('running', { used: plan.data.used.activeOffers, max: plan.data.limits.activeOffers }) : t('title')}>
+    <Screen className="b-floor" scroll scrollRef={box} left={plan.data ? t('running', { used: plan.data.used.activeOffers, max: plan.data.limits.activeOffers }) : t('title')}>
       {old ? <Text kind="small" align="middle">{w.errors.offline.title}</Text> : null}
       {standing.map((offer) => (
         <Fragment key={offer.id}>
