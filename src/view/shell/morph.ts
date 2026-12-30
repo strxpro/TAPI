@@ -11,6 +11,8 @@ const AIR = 28;
 /** How small the page underneath gets, and how pale. */
 const STEPS_BACK = 0.035;
 const FADES = 0.45;
+/** The photo is in its place before the rest of the screen appears around it, and the words hurry out of its way. */
+const LEAD = { photo: 1.6, words: 2.3 };
 
 export function boxOf(element: Element, frame: DOMRect): Box {
   const { left, top, width, height } = element.getBoundingClientRect();
@@ -67,6 +69,14 @@ function ghostOf(element: HTMLElement, box: Box): HTMLElement {
   return ghost;
 }
 
+interface Letters { size: number; middle: number }
+/** How big the letters are and where the middle of the first line is, so two letterings lie exactly on each other. */
+function lettersOf(element: HTMLElement): Letters {
+  const looks = getComputedStyle(element);
+  const size = Number.parseFloat(looks.fontSize) || 16;
+  return { size, middle: (Number.parseFloat(looks.paddingTop) || 0) + (Number.parseFloat(looks.lineHeight) || size * 1.2) / 2 };
+}
+
 /** A shared piece: `data-share="word"` in the block and in the screen. */
 class Shared {
   readonly #far: HTMLElement;
@@ -74,11 +84,14 @@ class Shared {
   readonly #nearCorner: number;
   readonly #near: HTMLElement;
   readonly #photo: boolean;
+  /** Sizes of the two letterings: words grow by their letters, never by the shape of their boxes. */
+  readonly #letters: { near: Letters; far: Letters };
   /** The photo of the screen has not come yet: the one from the block stands for it all the way. */
   readonly #waiting: boolean;
 
-  constructor(host: HTMLElement, private readonly target: HTMLElement, source: HTMLElement, private readonly from: Box, private readonly to: Box, photo: boolean) {
+  constructor(host: HTMLElement, private readonly target: HTMLElement, source: HTMLElement, private readonly from: Box, private readonly to: Box, photo: boolean, private readonly lead: number) {
     this.#photo = photo;
+    this.#letters = { near: lettersOf(source), far: lettersOf(target) };
     this.#waiting = photo && !target.querySelector('img[data-shown]') && source.querySelector('img[data-shown]') !== null;
     this.#nearCorner = cornerOf(source, from);
     this.#farCorner = cornerOf(target, to);
@@ -91,32 +104,33 @@ class Shared {
   }
 
   /** `near` and `far`: how much the block and the screen are scaled at the moment. */
-  draw(q: number, R: Box, near: { x: number; y: number }, far: number): void {
+  draw(q: number, R: Box, near: number, far: number): void {
     const { from, to } = this;
-    const t = smooth(q, 0, 1);
-    const at = {
-      x: R.x + lerp(from.x * near.x, to.x * far, t),
-      y: R.y + lerp(from.y * near.y, to.y * far, t),
-      w: lerp(from.w * near.x, to.w * far, t),
-      h: lerp(from.h * near.y, to.h * far, t),
-    };
-    this.#place(this.#near, from, at, this.#nearCorner, q);
-    this.#place(this.#far, to, at, this.#farCorner, q);
+    const t = Math.min(1, smooth(q, 0, 1) * this.lead);
+    const x = R.x + lerp(from.x * near, to.x * far, t);
+    if (this.#photo) {
+      const at = { x, y: R.y + lerp(from.y * near, to.y * far, t), w: lerp(from.w * near, to.w * far, t), h: lerp(from.h * near, to.h * far, t) };
+      this.#crop(this.#near, from, at, this.#nearCorner, q);
+      this.#crop(this.#far, to, at, this.#farCorner, q);
+    } else {
+      const { near: a, far: b } = this.#letters;
+      const size = lerp(a.size * near, b.size * far, t);
+      const y = R.y + lerp((from.y + a.middle) * near, (to.y + b.middle) * far, t);
+      this.#near.style.transform = `translate(${x}px,${y - (a.middle * size) / a.size}px) scale(${size / a.size})`;
+      this.#far.style.transform = `translate(${x}px,${y - (b.middle * size) / b.size}px) scale(${size / b.size})`;
+    }
     // The same shape in the same colour: the new one covers the old one before the old one goes.
     if (this.#waiting) {
       this.#far.style.opacity = '0';
       return;
     }
-    this.#far.style.opacity = String(this.#photo ? smooth(q, 0, 0.1) : smooth(q, 0.04, 0.3));
-    this.#near.style.opacity = String(1 - smooth(q, 0.3, 0.5));
+    this.#far.style.opacity = String(this.#photo ? smooth(q, 0, 0.1) : smooth(q, 0.02, 0.14));
+    // Two faces of letters never match: a short change instead of a long double exposure.
+    this.#near.style.opacity = String(1 - (this.#photo ? smooth(q, 0.3, 0.5) : smooth(q, 0.02, 0.14)));
   }
 
-  #place(ghost: HTMLElement, natural: Box, at: Box, corner: number, q: number): void {
-    if (!this.#photo) {
-      ghost.style.transform = `translate(${at.x}px,${at.y}px) scale(${at.w / natural.w},${at.h / natural.h})`;
-      return;
-    }
-    // A photo is cropped, never stretched.
+  /** A photo is cropped, never stretched. */
+  #crop(ghost: HTMLElement, natural: Box, at: Box, corner: number, q: number): void {
     const scale = Math.max(at.w / natural.w, at.h / natural.h);
     const cutX = Math.max(0, natural.w - at.w / scale) / 2;
     const cutY = Math.max(0, natural.h - at.h / scale) / 2;
@@ -137,6 +151,8 @@ export class MorphPicture {
   readonly #ghosts: HTMLElement;
   readonly #block: HTMLElement | null;
   readonly #blockGhost: HTMLElement | null = null;
+  /** The block is one plain colour: the layer itself is painted in it and the copy carries only the words. */
+  readonly #plain: boolean = false;
   readonly #corner: number;
   readonly #sources = new Map<string, { element: HTMLElement; box: Box }>();
   readonly #twins = new Map<string, HTMLElement>();
@@ -164,9 +180,11 @@ export class MorphPicture {
     if (!block) return;
     this.layer.style.backgroundColor = getComputedStyle(skinOf(block)).backgroundColor;
     const ghost = ghostOf(block, this.home);
+    this.#plain = getComputedStyle(skinOf(block)).backgroundImage === 'none' && getComputedStyle(block).backgroundImage === 'none';
     const plain = { borderRadius: '0', clipPath: 'none', visibility: 'visible' };
     Object.assign(ghost.style, plain);
     Object.assign(skinOf(ghost).style, plain);
+    if (this.#plain) for (const piece of [ghost, skinOf(ghost)]) Object.assign(piece.style, { background: 'none', boxShadow: 'none', borderColor: 'transparent' });
     // It may have been cloned while it was still bending under the finger.
     const face = ghost.querySelector<HTMLElement>('.k-face');
     if (face) face.style.transform = face.style.opacity = '';
@@ -196,7 +214,7 @@ export class MorphPicture {
       if (!target) continue;
       const to = boxOf(target, this.frame);
       if (to.w < 1 || to.h < 1 || to.y > this.frame.height) continue;
-      this.#shared.set(name, new Shared(this.#ghosts, target, element, box, to, name === 'photo'));
+      this.#shared.set(name, new Shared(this.#ghosts, target, element, box, to, name === 'photo', this.#sources.has('photo') ? (name === 'photo' ? LEAD.photo : LEAD.words) : 1));
       const twin = this.#twins.get(name);
       if (twin) twin.style.visibility = 'hidden';
     }
@@ -208,10 +226,10 @@ export class MorphPicture {
     if (q < 0.35) this.pair();
     paintWindow(this.layer, this.body, R, frame, lerp(this.#corner, q > 0.995 ? 0 : AIR, smooth(q, 0, 0.5)));
     if (this.#blockGhost) {
-      this.body.style.opacity = String(smooth(q, 0.3, 0.8));
-      this.#blockGhost.style.opacity = String(1 - smooth(q, 0.1, 0.6));
-      this.#blockGhost.style.transform = `translate(${R.x}px,${R.y}px) scale(${R.w / home.w},${R.h / home.h})`;
-      const near = { x: R.w / home.w, y: R.h / home.h };
+      const near = R.w / home.w;
+      this.body.style.opacity = String(this.#plain ? smooth(q, 0.3, 0.65) : smooth(q, 0.3, 0.8));
+      this.#blockGhost.style.opacity = String(1 - (this.#plain ? smooth(q, 0, 0.2) : smooth(q, 0.1, 0.6)));
+      this.#blockGhost.style.transform = `translate(${R.x}px,${R.y}px) scale(${near},${this.#plain ? near : R.h / home.h})`;
       for (const shared of this.#shared.values()) shared.draw(q, R, near, R.w / frame.width);
     } else {
       this.layer.style.opacity = String(smooth(q, 0, 0.3));

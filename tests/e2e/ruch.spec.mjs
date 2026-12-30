@@ -7,18 +7,20 @@ check('DESIGN-02 powrót z wizytówki: klocki miasta wracają na miejsce, żaden
   const block = city.locator('[data-morph^=venue-]').nth(1);
   await h.tap(block);
   await h.wait(1300);
-  const seen = h.page.evaluate(() => new Promise((done) => {
+  // Rows of the city are their own skin; the one that flies home is drawn by its copy.
+  const flying = await block.getAttribute('data-morph');
+  const seen = h.page.evaluate((home) => new Promise((done) => {
     const lost = new Set();
     const from = performance.now();
     const look = () => {
-      for (const skin of document.querySelectorAll('[data-screen="guest.city"] [data-morph^=venue-] > .k-skin')) {
-        if (skin.style.visibility === 'hidden') lost.add(skin.parentElement.dataset.morph);
+      for (const row of document.querySelectorAll('[data-screen="guest.city"] [data-morph^=venue-]')) {
+        if (row.style.visibility === 'hidden' && row.dataset.morph !== home) lost.add(row.dataset.morph);
       }
       if (performance.now() - from < 900) requestAnimationFrame(look);
       else done([...lost]);
     };
     look();
-  }));
-  await top(h).locator('.k-x').first().click();
+  }), flying);
+  await h.tap(top(h).getByRole('button', { name: 'Wróć' }));
   expect(await seen).toEqual([]);
 });
