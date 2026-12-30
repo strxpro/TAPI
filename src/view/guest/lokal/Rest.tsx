@@ -7,7 +7,7 @@ import { glossary } from '../../i18n/glossary';
 import { Block, Item, Line, List, Pair, Photo, Text, TextButton, Word } from '../../kit';
 import { router, sheets } from '../../shell/app';
 import { copy } from './copy';
-import { capital, todayAt, useMetres } from './parts';
+import { capital, todayAt, useMetres, weekdayOf } from './parts';
 import { WriteReview } from './Stars';
 
 export function Rest({ venue, shownOffer }: { venue: VenueDetail; shownOffer: string | undefined; active: boolean }) {
@@ -101,7 +101,6 @@ function Happening({ event }: { event: EventCard }) {
   );
 }
 
-const weekdayOf = (date: string): Weekday => ((new Date(`${date}T12:00:00Z`).getUTCDay() || 7) as Weekday);
 
 /** Today in the size of the block, the week under it. */
 function Hours({ venue }: { venue: VenueDetail }) {

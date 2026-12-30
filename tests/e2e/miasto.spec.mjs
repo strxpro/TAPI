@@ -25,7 +25,8 @@ const pull = async (h, by = -300) => {
 test('G-MIASTO-01 miasto ma dzisiejszą datę, godziny lokali i następną garść pod palcem', city, async (h) => {
   await expect(button(h, /Kraków, .*5 stycznia/)).toBeVisible();
   await expect(button(h, /^Gałgan, Słodkie do 21/)).toBeVisible();
-  await expect(button(h, /^Łomot, Otwiera jutro o 19|^Łomot, .*Reklama/)).toBeVisible();
+  // The paid place is shut until tomorrow: it does not stand in „where now”.
+  await expect(button(h, /^Łomot/)).toHaveCount(0);
   await pull(h);
   await expect(button(h, /Dziś 18:00/)).toBeInViewport();
   await expect(button(h, /^Gałgan/)).not.toBeInViewport();
@@ -66,7 +67,7 @@ test('G-MIASTO-05 pięć razy „Nie wiem”: pięć różnych otwartych miejsc'
     await expect(landed).toHaveCount(0);
     await expect(landed).toHaveCount(1, { timeout: 5000 });
     const label = await landed.evaluate((el) => (el.matches('[aria-label]') ? el : el.querySelector('[aria-label]')).getAttribute('aria-label'));
-    expect(label).toMatch(/ do \d|całą dobę/);
+    expect(label).toMatch(/\sdo\s\d|całą dobę/);
     seen.add(label);
     await h.wait(200);
   }
@@ -105,7 +106,8 @@ test('G-MIASTO-06 relacja: palec zatrzymuje czas, widziana zostaje widziana, bez
   await expect(button(h, /^Relacja: Łomot/)).toHaveCount(0);
 });
 
-test('G-MIASTO-07 reklama nazywa się reklamą w trzech językach', { ...city, locale: 'it', width: 320, height: 640 }, async (h) => {
+test('G-MIASTO-07 reklama nazywa się reklamą w trzech językach', { ...city, now: '2027-01-09T19:00:00Z', locale: 'it', width: 320, height: 640 }, async (h) => {
+  // Saturday, 20:00: the paid club is open, so it may stand first.
   await expect(h.page.getByText('Pubblicità').first()).toBeVisible();
 });
 
@@ -147,4 +149,41 @@ test('W dwa szybkie dotknięcia otwierają jeden ekran i jedno „wstecz” wrac
   await h.tap(h.page.getByRole('button', { name: 'Zamknij' }).last());
   await expect(button(h, 'Szukaj')).toBeInViewport();
   expect(await asked(h, 'venues.get')).toBeLessThanOrEqual(1);
+});
+
+/** A Friday, five in the afternoon. */
+const FRIDAY = '2027-01-08T16:00:00Z';
+
+test('G-MIASTO-06 wydarzenia: dziś, weekend, wszystkie i powrót', { ...city, now: FRIDAY }, async (h) => {
+  await pull(h);
+  await h.tap(button(h, 'Wydarzenia'));
+  const day = (name) => h.page.getByRole('radio', { name });
+  await expect(day('Dziś')).toHaveAttribute('aria-checked', 'true');
+  await expect(button(h, /^Spacer nad Wisłą/).last()).toBeVisible();
+  await expect(button(h, /^Targ sąsiedzki, Jutro/)).toBeVisible();
+  await h.wait(500);
+  await h.tap(day('Weekend'));
+  await expect(h.page.getByRole('heading', { name: /^Jutro/ })).toBeVisible();
+  await expect(h.page.getByRole('heading', { name: /^Niedziela/ })).toHaveCount(1);
+  await expect(button(h, /^Orkiestra dęta/)).toHaveCount(0);
+  await h.wait(500);
+  await h.tap(button(h, /^Warsztat/).first());
+  await expect(h.page.getByRole('heading', { level: 1, name: /Warsztat/ })).toBeVisible();
+  await h.wait(700);
+  await h.emit('back', {});
+  await expect(day('Weekend')).toHaveAttribute('aria-checked', 'true');
+});
+
+test('G-MIASTO-02 dotknięty lokal ma nazwę i zdjęcie od pierwszej klatki, także gdy sieć jest wolna albo jej nie ma', city, async (h) => {
+  await expect(button(h, /^Gałgan/)).toBeVisible();
+  await faults(h, { 'venues.get': { delayMs: 4000 } });
+  await h.tap(button(h, /^Gałgan/));
+  await expect(h.page.getByRole('heading', { level: 1, name: 'Gałgan' })).toBeVisible({ timeout: 1500 });
+  await h.wait(500);
+  await h.emit('back', {});
+  await h.wait(700);
+  await faults(h, { 'venues.get': { code: 'offline' } });
+  await h.tap(button(h, /^Siorb|^Mlask/).first());
+  await expect(h.page.getByText('Brak sieci')).toBeVisible();
+  await expect(h.page.getByRole('heading', { level: 1, name: /Siorb|Mlask/ })).toBeVisible();
 });

@@ -19,7 +19,7 @@ export const copy = defineCopy({
     title: 'Day plan', mine: 'Saved', mood: 'What mood?', when: 'When?', pace: 'Pace', budget: 'At most, per person', noLimit: 'No limit',
     morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', day: 'All day', build: 'Build it', building: 'Looking',
     nothing: 'Nothing on\nthen', nothingText: 'Nothing that fits is open then. Try another time or another mood.', otherTime: 'Change the time', otherMood: 'Other mood', few: { one: 'Only {count} place fits at that time.', other: 'Only {count} places fit at that time.' },
-    about: 'about {what}', walk: 'about {distance} as the crow flies', costPerson: 'about {money} per person', costAtLeast: 'at least about {money} per person', costUnknown: 'prices unknown',
+    about: 'about {what}', walk: 'about {distance} in a straight line', costPerson: 'about {money} per person', costAtLeast: 'at least about {money} per person', costUnknown: 'prices unknown',
     closed: 'Closed then', late: 'Past the end of the day', edge: 'Time at {name}', swapNone: 'Nothing else fits at that time', swapped: 'Now: {name}',
     save: 'Save', saveChanges: 'Save changes', send: 'Send', keepMine: 'Save a copy', saved: 'Plan saved', savedHere: 'Plan saved. Changed times stay on this phone', stop: 'Stop {n}: {name}, {from} to {to}',
     how: 'Hold to move. Swipe sideways to swap.',

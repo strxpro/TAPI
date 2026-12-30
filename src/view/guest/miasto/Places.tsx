@@ -12,6 +12,7 @@ import { shortTime, usePlaceWords } from './hours';
 
 export const openVenue = (venueId: string) => (press: Press) => router.push('guest.venue', { venueId }, press);
 
+const LOW_SCREEN = window.innerHeight < 640;
 /** `cup` is an arch without a picture. */
 type Look = 'big' | 'round' | 'arch' | 'cup';
 
@@ -25,6 +26,8 @@ export function VenueBlock({ venue, look, grow = 1, quiet = false }: { venue: Ve
     tone: toneFor(venue.id), grow, morph: `venue-${venue.id}`, onPress: openVenue(venue.id),
     label: [venue.name, words.line, away, venue.sponsored ? ad : null].filter(Boolean).join(', '),
   };
+  // On a low screen a slice of a photo says nothing: the letters take its room.
+  if (look === 'arch' && LOW_SCREEN) look = 'cup';
   const mark = venue.sponsored ? <Text kind="note" className="c-ad">{ad}</Text> : null;
   if (look === 'big')
     return (

@@ -1,7 +1,7 @@
 /** What several screens of a venue share: its state in words, its troubles, where the reader stands. */
 import { useEffect, useRef, useState } from 'react';
 import { data, isApiError, useCountdown, useProblem, venueToday } from '../../api';
-import type { LatLng, OpenState, VenueDetail, VenueKind } from '../../api/contract';
+import type { LatLng, OpenState, VenueDetail, VenueKind, Weekday } from '../../api/contract';
 import { location } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
@@ -88,4 +88,5 @@ const threeLines = (name: string) => name.length > 26 && name.trim().split(/\s+/
 export const nameShape = (name: string): { lines?: number } => (threeLines(name) ? { lines: 3 } : {});
 
 
+export const weekdayOf = (date: string): Weekday => ((new Date(`${date}T12:00:00Z`).getUTCDay() || 7) as Weekday);
 export const capital = (text: string): string => text.charAt(0).toLocaleUpperCase() + text.slice(1);

@@ -8,7 +8,7 @@ import { glossary } from '../../i18n/glossary';
 import { Block, feel, Hold, Line, Pair, say, Screen, Stack, Text, TextButton, toneFor, Wait, Word, type BlockHandle } from '../../kit';
 import { router, sheets } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
-import { Trouble } from '../lokal/parts';
+import { Trouble, weekdayOf } from '../lokal/parts';
 import { SignedOut } from './SignedOut';
 import { copy } from './copy';
 import { showBooking } from './table';
@@ -48,7 +48,7 @@ function Shown({ booking }: { booking: Reservation }) {
   }, [status]);
 
   const alive = status === 'pending' || status === 'confirmed';
-  const day = f.date(booking.date, 'weekday', { now: data.serverNow() });
+  const day = `${f.weekday(weekdayOf(booking.date))}, ${f.date(booking.date, 'short', { now: data.serverNow() })}`;
   const drop = async () => {
     const done = await cancel.run({ bookingId: booking.id });
     if (done.ok) {
