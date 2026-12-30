@@ -11,7 +11,7 @@ import { copy } from './copy';
 import { knownEvent } from './known';
 import { shortTime, useMinute } from './hours';
 import { useNear } from './near';
-import { eventTone, isOn } from './Places';
+import { eventPrice, eventTone, isOn } from './Places';
 import { dropReminder, remindAt, setReminder, useReminders } from './remind';
 import './miasto.css';
 
@@ -86,17 +86,17 @@ function Sheet({ event, entryKey, active, close }: { event: EventCard & Partial<
     }
   };
 
-  const price = event.priceGrosze === null ? null : event.priceGrosze === 0 ? t('free') : f.money(event.priceGrosze);
+  const price = eventPrice(f, event, t('free'));
   const ticket = event.ticketUrl?.startsWith('https://') ? event.ticketUrl : null;
   const about = event.about ? f.pick(event.about) : '';
   return (
     <Screen scroll scrollRef={list} tone={eventTone(event)} left={on ? when : `${when}, ${f.date(event.startsAt, 'short')}`} onClose={close}>
-      <Word height={138} style={{ margin: '0 14px 12px' }}>{f.time(event.startsAt)}</Word>
+      <div className="e-title" data-share="time"><Word height={138}>{f.time(event.startsAt)}</Word></div>
       <div className="e-title" data-share="title"><Word heading={1} height={title.length > 14 ? 108 : 72} valign="middle">{title}</Word></div>
       {event.cancelled || over ? (
-        <Block tone="flip" height={132} role="status">
+        <Block tone="flip" height={event.cancelled ? 148 : 124} role="status">
           <Word valign="middle">{event.cancelled ? t('cancelled') : t('over')}</Word>
-          {event.cancelled ? <Text kind="small">{t('cancelledText')}</Text> : null}
+          {event.cancelled ? <Text kind="small" style={{ flex: 'none', marginTop: 12 }}>{t('cancelledText')}</Text> : null}
         </Block>
       ) : null}
       {event.cover ? <Photo photo={event.cover} height={214} radius={44} /> : null}

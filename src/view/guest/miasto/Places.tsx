@@ -31,7 +31,7 @@ export function VenueBlock({ venue, look, grow = 1, quiet = false }: { venue: Ve
       <Block {...common} radius={[44, 44, 86, 44]} pad="18px 20px 20px">
         <Word grow={1}>{venue.name}</Word>
         <div className="c-foot" style={{ flex: '2 1 0', maxWidth: '46%' }}>
-          <Text as="div">{mark}{words.what ? <>{words.what}<br /></> : null}{words.when}{away ? <><br />{away}</> : null}</Text>
+          <Text as="div">{quiet ? null : <>{mark}{words.what ? <>{words.what}<br /></> : null}</>}{words.when}{away && !quiet ? <><br />{away}</> : null}</Text>
         </div>
         <Photo photo={venue.cover} shape="round" style={{ position: 'absolute', right: 12, bottom: 12, height: '52%', aspectRatio: 1 }} />
       </Block>
@@ -56,7 +56,7 @@ export function VenueBlock({ venue, look, grow = 1, quiet = false }: { venue: Ve
 /** Which place gets which block: the longest name needs the widest letters, otherwise the first comes first. */
 export function seat(venues: readonly VenueCard[]): { big: VenueCard | undefined; rest: VenueCard[] } {
   const longest = [...venues].sort((a, b) => b.name.length - a.name.length)[0];
-  const big = longest && longest.name.length > 12 ? longest : venues.find((venue) => venue.open.open && !venue.sponsored) ?? venues[0];
+  const big = longest && longest.name.length > 12 ? longest : venues.find((venue) => venue.open.open && !venue.sponsored) ?? venues.find((venue) => !venue.sponsored) ?? venues[0];
   return { big, rest: venues.filter((venue) => venue !== big) };
 }
 
@@ -73,7 +73,7 @@ export function PlaceHandful({ venues, way, rolling, dunno }: HandfulProps) {
   const { big, rest } = seat(venues);
   const [one, two] = rest;
   const small = rolling ? 0.42 : 1;
-  const wide = big ? <VenueBlock key={big.id} venue={big} look="big" grow={rolling ? 0.62 : 1.02} /> : null;
+  const wide = big ? <VenueBlock key={big.id} venue={big} look="big" quiet={rolling} grow={rolling ? 0.62 : 1.02} /> : null;
   if (way % 3 === 1 && one)
     return (
       <>
@@ -120,30 +120,39 @@ export function stripsOf(venues: readonly VenueCard[], way: number): Tone[][] {
 
 /* ─────────────────────────────────────────────────────── what goes on in the city ── */
 
+const DAY_MS = 86_400_000;
 /** „Dziś 20:00”, „Teraz”, „Jutro 18”. */
 export function eventWhen(f: Format, event: Pick<EventCard, 'startsAt' | 'endsAt'>, now: number, nowWord: string): { day: string; time: string } {
   const start = Date.parse(event.startsAt);
   const on = start <= now && (event.endsAt === null || Date.parse(event.endsAt) > now);
   const day = on ? nowWord : f.day(event.startsAt, { now });
-  return { day: day.charAt(0).toUpperCase() + day.slice(1), time: on && event.endsAt ? shortTime(f, event.endsAt) : f.time(event.startsAt) };
+  // An exhibition ends in three weeks: its hour alone would say „today”.
+  const long = event.endsAt !== null && Date.parse(event.endsAt) - now > DAY_MS;
+  const time = on && event.endsAt ? (long ? f.date(event.endsAt, 'short') : shortTime(f, event.endsAt)) : f.time(event.startsAt);
+  return { day: day.charAt(0).toUpperCase() + day.slice(1), time };
 }
+export const eventPrice = (f: Format, event: Pick<EventCard, 'priceGrosze'>, free: string): string | null =>
+  event.priceGrosze === null ? null : event.priceGrosze === 0 ? free : f.money(event.priceGrosze);
 export const isOn = (event: Pick<EventCard, 'startsAt' | 'endsAt'>, now: number): boolean =>
   Date.parse(event.startsAt) <= now && (event.endsAt === null || Date.parse(event.endsAt) > now);
 
 export const eventTone = (event: Pick<EventCard, 'id' | 'venue'>): Tone => toneFor(event.venue?.id ?? event.id);
 
-export function EventBlock({ event, now, grow = 1.25 }: { event: EventCard; now: number; grow?: number }) {
+/** `under`: the day already stands above the block. */
+export function EventBlock({ event, now, grow = 1.25, height, under = false }: { event: EventCard; now: number; grow?: number; height?: number; under?: boolean }) {
   const t = useT(copy);
   const f = useFormat();
   const { day, time } = eventWhen(f, event, now, t('nowOn'));
   const when = isOn(event, now) ? `${day}${event.endsAt ? ` ${t('till', { time })}` : ''}` : `${day} ${time}`;
   const title = f.pick(event.title);
+  // Without a photo the place and the price take its room, and the letters grow.
+  const price = eventPrice(f, event, t('free'));
   return (
-    <Block tone={eventTone(event)} grow={grow} morph={`event-${event.id}`} pad="18px 14px 14px" label={`${title}, ${when}, ${event.place.name}`}
+    <Block tone={eventTone(event)} {...(height ? { height } : { grow })} morph={`event-${event.id}`} pad="18px 14px 14px" label={`${title}, ${when}, ${event.place.name}`}
       onPress={openEvent(event)}>
-      <Text style={{ margin: '0 6px' }}>{when}</Text>
+      <Text style={{ margin: '0 6px' }}>{under && !isOn(event, now) ? time : when}</Text>
       <div className="c-share" data-share="title" style={{ margin: '4px 6px 10px' }}><Word valign="middle">{title}</Word></div>
-      <Photo photo={event.cover} radius={32} grow={1.1} />
+      {event.cover ? <Photo photo={event.cover} radius={32} grow={1.1} /> : <Text style={{ margin: '0 6px 6px' }}>{event.venue?.name ?? event.place.name}{price ? <><br />{price}</> : null}</Text>}
     </Block>
   );
 }

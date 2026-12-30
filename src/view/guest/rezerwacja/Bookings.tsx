@@ -30,7 +30,7 @@ export default function Bookings({ entryKey }: ScreenProps<'guest.bookings'>) {
   const row = (booking: Booking) => (
     <Item
       key={booking.id} start={<Photo photo={booking.venue.cover} size={44} shape="round" />} morph={`booking-${booking.id}`}
-      sub={capital(`${f.day(booking.date, { now })}, ${f.time(booking.time)}, ${t('people', { count: booking.party })}`)} end={w.booking[booking.status]} onPress={(press) => router.push('guest.booking', { bookingId: booking.id }, press)}
+      sub={capital(`${Math.abs(f.daysAway(booking.date, { now })) > 6 ? f.date(booking.date, 'short', { now }) : f.day(booking.date, { now })}, ${f.time(booking.time)}, ${t('people', { count: booking.party })}`)} end={w.booking[booking.status]} onPress={(press) => router.push('guest.booking', { bookingId: booking.id }, press)}
     >
       {booking.venue.name}
     </Item>
@@ -44,7 +44,7 @@ export default function Bookings({ entryKey }: ScreenProps<'guest.bookings'>) {
           <Pair className="v-cap"><span>{f.day(first.date, { now })}</span><span>{t('people', { count: first.party })}</span></Pair>
           <Word valign="middle" align="middle" heading={1} grow={1.5}>{f.time(first.time)}</Word>
           <Word valign="middle">{first.venue.name}</Word>
-          <Text>{first.status === 'pending' ? t('waits') : w.booking[first.status]}</Text>
+          <Text style={{ flex: 'none', marginTop: 14 }}>{first.status === 'pending' ? t('waits') : w.booking[first.status]}</Text>
         </Block>
       ) : <Empty height={300} title={t('noBookings')} next={find} />}
       {rest.length ? <List title={t('upcoming')}>{rest.map(row)}</List> : null}

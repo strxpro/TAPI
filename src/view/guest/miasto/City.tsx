@@ -11,7 +11,9 @@ import type { ScreenProps } from '../../shell/routes';
 import { copy } from './copy';
 import { Handfuls, type Handful, type HandfulsHandle } from './Handfuls';
 import { useMinute } from './hours';
+import { rememberVenues } from './known';
 import { findMe, forgetMe, useNear } from './near';
+import { shutAdsLast } from './order';
 import { EventBlock, eventTone, PlaceHandful, StoryBlock, stripsOf } from './Places';
 import { isSeen, useSeen } from './seen';
 import { Surprise } from './Surprise';
@@ -77,15 +79,18 @@ export default function City({ active }: ScreenProps<'guest.city'>) {
     if (hasMore && (index + 2) * EACH >= count) void loadMore();
   }, [index, count, hasMore, loadMore]);
 
-  const event: EventCard | undefined = events.data?.items.find((one) => !one.cancelled);
+  const happening = events.data?.items.filter((one) => !one.cancelled) ?? [];
+  const event: EventCard | undefined = happening[0];
+  const others = happening.length > 1;
   const rings: readonly StoryRing[] = flags?.stories === false ? [] : stories.data ?? [];
   const ring = rings.find((one) => !isSeen(one, seen)) ?? rings[0];
   const planner = flags?.planner !== false;
 
   const list = venues.data?.items;
+  useEffect(() => { if (list) rememberVenues(list); }, [list]);
   const handfuls = useMemo<Handful[]>(() => {
     if (!list?.length) return [];
-    const hands = handfulsOf(list);
+    const hands = handfulsOf(shutAdsLast(list));
     const pages = hands.map((hand, way): Handful => ({
       key: `hand-${way}`,
       strips: stripsOf(hand, way),
@@ -111,6 +116,11 @@ export default function City({ active }: ScreenProps<'guest.city'>) {
         render: () => (
           <>
             {event ? <EventBlock event={event} now={now} /> : null}
+            {others ? (
+              <Block grow={0.34} pad="12px 20px" morph="events" onPress={(press) => router.push('guest.events', {}, press)}>
+                <Word align="middle" valign="middle" lines={1}>{t('events')}</Word>
+              </Block>
+            ) : null}
             {small.length ? (
               <Line grow={0.92}>
                 {ring ? <StoryBlock ring={ring} seen={isSeen(ring, seen)} /> : null}
@@ -126,7 +136,7 @@ export default function City({ active }: ScreenProps<'guest.city'>) {
       });
     }
     return pages;
-  }, [list, at, active, rolling, event, ring, seen, planner, now, t]);
+  }, [list, at, active, rolling, event, others, ring, seen, planner, now, t]);
 
   const searchNear = async () => {
     if (near.status === 'asking') return;

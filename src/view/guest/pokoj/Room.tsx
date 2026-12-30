@@ -67,7 +67,7 @@ function Evening({ room, active, back }: { room: RoomData; active: boolean; back
   return (
     <Screen
       onClose={back}
-      left={over ? f.date(room.startsAt) : cap(f.moment(room.startsAt, { now: serverNow() }))}
+      left={over ? f.date(room.startsAt) : f.daysAway(room.startsAt, { now: serverNow() }) > 6 ? `${f.date(room.startsAt, 'short')}, ${f.time(room.startsAt)}` : cap(f.moment(room.startsAt, { now: serverNow() }))}
       right={<TextButton onPress={() => sheets.open('room-people', { roomId: room.id })}>{counted(locale, room.members, 'person')}</TextButton>}
     >
       {typing ? null : <Word heading={1} height={room.name.length > 17 ? 118 : LOW_SCREEN ? 60 : 88} valign="middle" style={{ margin: '0 14px 4px' }}>{room.name}</Word>}

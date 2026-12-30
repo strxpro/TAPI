@@ -34,6 +34,13 @@
 /* ── event ── */
 .e-title { flex: none; display: flex; flex-direction: column; margin: 0 14px 10px; }
 
+.e-row { flex: 1 1 0px; min-height: 0; display: flex; gap: 18px; }
+.e-row > :first-child { flex: 0 0 31%; min-width: 0; display: flex; }
+.e-row > :last-child { flex: 1 1 0px; min-width: 0; display: flex; }
+.e-day { display: flex; justify-content: space-between; align-items: baseline; padding: 16px 16px 6px; }
+.e-day::first-letter { text-transform: uppercase; }
+.e-day > span { font-size: var(--t-small); opacity: 0.62; }
+
 /* ── stories ── */
 .s-room { position: relative; flex: 1 1 0px; min-height: 0; display: flex; border-radius: var(--r-big); overflow: hidden; }
 .s-room > .k-photo { flex: 1; border-radius: inherit; }

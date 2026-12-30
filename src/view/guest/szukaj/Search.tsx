@@ -10,8 +10,9 @@ import { router } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
 import { copy } from './copy';
 import { usePlaceWords } from '../miasto/hours';
-import { openEvent } from '../miasto/known';
+import { openEvent, rememberVenues } from '../miasto/known';
 import { useNear } from '../miasto/near';
+import { shutAdsLast } from '../miasto/order';
 import { eventTone } from '../miasto/Places';
 import { comeBack, NOTHING, useWanted, want, type Filter, type Wanted } from './store';
 import './szukaj.css';
@@ -72,7 +73,8 @@ export default function Search({ params, active }: SheetProps<'search'>) {
     return (Object.keys(VENUE_KINDS) as VenueKind[]).filter((kind) => counted.has(kind) || wanted.kinds.includes(kind)).map((id) => ({ id, name: w.venueKinds[id] }));
   }, [pins.data, wanted.kinds, w]);
 
-  const list = useDeferredValue(venues.data?.items);
+  const items = venues.data?.items;
+  const list = useDeferredValue(useMemo(() => items && shutAdsLast(items), [items]));
   const found = q && !wanted.kinds.length && !wanted.filters.length ? events.data?.items ?? [] : [];
   const count = (list?.length ?? 0) + found.length;
   const busy = Boolean(wanted.q || wanted.kinds.length || wanted.filters.length);
@@ -152,7 +154,7 @@ function VenueResult({ venue, height, q, looks }: { venue: VenueCard; height: nu
     <Block
       tone={toneFor(venue.id)} height={venue.sponsored ? Math.max(height, 112) : height} pad={big ? '18px 20px' : '12px 18px'} radius={big ? 44 : 34} morph={`venue-${venue.id}`}
       label={[venue.name, served, words.line, away, venue.sponsored ? w.legal.ad : null].filter(Boolean).join(', ')}
-      onPress={(press) => { comeBack(); router.push('guest.venue', { venueId: venue.id }, press); }}
+      onPress={(press) => { comeBack(); rememberVenues([venue]); router.push('guest.venue', { venueId: venue.id }, press); }}
     >
       {big ? (
         <>
