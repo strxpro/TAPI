@@ -169,7 +169,7 @@ function PhoneOff() {
     <Block tone="open" height={220} pad="16px 20px 14px" role="group" label={t('phoneOff')}>
       <Word valign="middle" lines={1} heading={2}>{t('phoneOff')}</Word>
       <Text kind="small" style={{ margin: '6px 0 12px' }}>{t('phoneOffText')}</Text>
-      <Button size="small" tone="deep" onPress={() => void fix()}>{t(canAsk ? 'phoneAsk' : 'phoneSettings')}</Button>
+      <Button size="small" tone="flip" onPress={() => void fix()}>{t(canAsk ? 'phoneAsk' : 'phoneSettings')}</Button>
     </Block>
   );
 }

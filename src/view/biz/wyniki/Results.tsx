@@ -86,7 +86,7 @@ function Answer({ range, name, plan, owner, results, old }: { range: Range; name
     () => days.map(({ date, taps: value }): Column => ({
       id: date,
       value,
-      name: range === 'month' ? f.date(date, 'short') : date === last ? t('today') : f.weekday(weekdayOf(date), 'short').replace('.', ''),
+      name: range === 'month' ? f.date(date, 'short', { now: Date.parse(date) }) : date === last ? t('today') : f.weekday(weekdayOf(date), 'short').replace('.', ''),
       label: `${f.date(date, 'weekday')}, ${value} ${noun(locale, value, 'tap')}`,
     })),
     [days, range, last, f, t, locale],

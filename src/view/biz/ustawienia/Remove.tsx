@@ -54,7 +54,7 @@ export default function Remove({ close }: SheetProps<'venue-remove'>) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--gap)' }}>
-      <Block tone="no" height={lost ? 300 : 230} pad="18px 20px 18px">
+      <Block tone="no" height={lost ? 270 : 220} pad="18px 20px 18px">
         {lost ? (
           <>
             <Word heading={2} valign="middle" lines={1} label={`${lost} ${t('bookingsLost', { count: lost })}`} style={{ marginRight: 60 }}>{String(lost)}</Word>
@@ -68,8 +68,9 @@ export default function Remove({ close }: SheetProps<'venue-remove'>) {
           </>
         )}
       </Block>
+      <Text style={{ padding: '8px 18px 6px' }}>{t('type', { name })}</Text>
       <div ref={field}>
-        <Field label={t('type', { name })} name="confirm" autoComplete="off" autoCapitalize="words" maxLength={120} value={typed} disabled={remove.busy} error={wrong ? t('wrongName', { name }) : undefined} onChange={(value) => { setTyped(value); setWrong(false); }} />
+        <Field label={t('venueName')} name="confirm" autoComplete="off" autoCapitalize="words" maxLength={120} value={typed} disabled={remove.busy} error={wrong ? t('wrongName', { name }) : undefined} onChange={(value) => { setTyped(value); setWrong(false); }} />
       </div>
       {/* A filled block empties when its work ends; a wrong name starts none, so it comes back as a new one. */}
       <Hold key={tries} tone="no" height={124} pad="16px 22px 16px"  label={t('holdSay', { name })} busy={remove.busy} onDone={() => void go()}>
