@@ -1,9 +1,8 @@
 /*
- * The guest's world from docs/DESIGN.md: flat fields, no shadows, no third colour. Every colour is a
- * custom property with that world as its default; a parent may set `--tmap-*`.
+ * The map lies on the paper of the app: its bars, pins and labels take the names of the theme (--acc, --surf, --ink…).
+ * A parent may set `--tmap-*`.
  */
-.tmap { --_field: var(--tmap-field, #111214); --_ink: var(--tmap-on-field, #fff); --_page: var(--tmap-page, #fff); --_accent: var(--tmap-accent, #ff4a1f); }
-.tmap[data-theme='dark'] { --_field: var(--tmap-field, #f4f5f7); --_ink: var(--tmap-on-field, #111214); --_page: var(--tmap-page, #0c0d0f); }
+.tmap { --_field: var(--tmap-field, var(--acc)); --_ink: var(--tmap-on-field, var(--onacc)); --_page: var(--tmap-page, var(--surf)); }
 .tmap { position: relative; overflow: hidden; background: var(--tmap-land); color: var(--tmap-ink); isolation: isolate; }
 /* Its own stack of layers, so no pin can cover the credit line. */
 .tmap-canvas { position: absolute; inset: 0; z-index: 0; }
@@ -33,49 +32,52 @@
 }
 .tmap-button[data-anchor='bottom'] { transform: translate(-50%, -100%); transform-origin: 50% 100%; }
 
-.tmap-pin, .tmap-name { background: var(--tone-field, var(--_field)); color: var(--tone-ink, var(--_ink)); }
-.tmap-pin { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; transition: scale var(--tmap-ms) var(--tmap-ease); }
-.tmap-pin[data-state='closed'] { width: 20px; height: 20px; }
-.tmap-pin[data-state='visited'] { width: 24px; height: 24px; background: var(--_accent); color: var(--tmap-on-accent, #2b0600); }
-.tmap-offer { width: 32%; height: 32%; border-radius: 50%; background: currentColor; }
-.tmap-button:active > .tmap-pin { scale: 1.2; }
-.tmap-button:focus-visible { outline: 3px solid var(--tmap-focus, currentColor); outline-offset: 2px; border-radius: 28px; }
+.tmap-pin {
+  position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
+  background: var(--tone-field, var(--_field)); color: var(--tone-ink, var(--_ink)); border: 2px solid var(--_page);
+  box-shadow: 0 6px 14px -4px rgba(22, 24, 28, .45); font: 700 12px/1 var(--font-text); letter-spacing: -.02em; font-variant-numeric: tabular-nums;
+  transition: scale 320ms var(--ease-spring);
+}
+.tmap-pin[data-state='closed'] { background: var(--_page); color: var(--sub); border-color: transparent; box-shadow: 0 0 0 1px var(--hair), 0 6px 14px -6px rgba(22, 24, 28, .4); }
+.tmap-pin[data-state='visited'] { box-shadow: 0 0 0 2.5px var(--accl), 0 6px 14px -4px rgba(22, 24, 28, .45); }
+.tmap-pin[data-chosen] { background: var(--ink); color: var(--paper); scale: 1.3; }
+.tmap-offer { position: absolute; right: -4px; top: -4px; width: 12px; height: 12px; border-radius: 50%; background: var(--accl); border: 2px solid var(--_page); }
+.tmap-button:active > .tmap-pin { scale: .9; transition-duration: 90ms; }
+.tmap-button:focus-visible { outline: 2px solid var(--acct); outline-offset: 2px; border-radius: 28px; }
+/* A few places too close to each other: how many. */
 .tmap-group {
-  display: grid; grid-template-columns: repeat(var(--_side, 2), 18px); grid-auto-rows: 18px; gap: 3px; justify-content: center; padding: 5px; border-radius: 16px;
-  background: var(--_page); color: var(--tmap-ink); transition: scale var(--tmap-ms) var(--tmap-ease);
+  display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--_page); color: var(--acct);
+  box-shadow: inset 0 0 0 2px var(--_page), inset 0 0 0 3.5px var(--acct), 0 8px 18px -6px rgba(22, 24, 28, .45);
+  font: 700 15px/1 var(--font-head); letter-spacing: -.02em; font-variant-numeric: tabular-nums; transition: scale 320ms var(--ease-spring);
 }
-.tmap-group[data-side='3'] { --_side: 3; }
-.tmap-group > i { border-radius: 7px; background: var(--tone-field, var(--_field)); }
-.tmap-group > i:first-child { border-top-left-radius: 11px; }
-.tmap-group > i[data-state='visited'] { border-radius: 50%; background: var(--_accent); }
-.tmap-group > b { place-self: center; font-weight: 850; font-size: 13px; line-height: 1; font-variant-numeric: tabular-nums; }
-.tmap-button:active > .tmap-group { scale: 1.15; }
-/* The dot grows into the name. Never cut with an ellipsis: a long one takes more lines. */
+.tmap-button:active > .tmap-group { scale: .92; transition-duration: 90ms; }
+/* The coin opens into the name. Never cut with an ellipsis: a long one takes more lines. */
 .tmap-name {
-  box-sizing: border-box; width: max-content; max-width: min(300px, 84vw); padding: 13px 22px 14px; border-radius: 28px;
-  font-weight: 800; font-size: 25px; line-height: 1.05; text-align: center; text-wrap: balance; overflow-wrap: anywhere;
-  animation: tmap-name var(--tmap-ms) var(--tmap-ease);
+  box-sizing: border-box; width: max-content; max-width: min(260px, 80vw); padding: 10px 15px 11px; border-radius: 16px;
+  background: var(--tone-field, var(--_field)); color: var(--tone-ink, var(--_ink)); box-shadow: 0 12px 24px -12px rgba(22, 24, 28, .7);
+  font: 600 15px/1.2 var(--font-text); letter-spacing: -.01em; text-align: center; text-wrap: balance; overflow-wrap: anywhere;
+  animation: tmap-name 440ms var(--tmap-ease);
 }
-@keyframes tmap-name { from { scale: .3; } }
+@keyframes tmap-name { from { scale: .4; opacity: 0; } }
 .tmap-ad {
-  position: absolute; top: calc(50% + 19px); padding: 0 6px; border-radius: 8px; background: var(--_page); color: var(--tmap-ink);
-  font-size: 12px; line-height: 18px; font-weight: 650; white-space: nowrap;
+  position: absolute; top: calc(50% + 21px); padding: 0 7px; border-radius: 7px; background: var(--_page); color: var(--sub); box-shadow: 0 0 0 1px var(--hair);
+  font-size: 11px; line-height: 17px; font-weight: 600; white-space: nowrap;
 }
 [data-selected] > .tmap-ad { top: calc(100% + 4px); }
 
-/* The guest is a ring: no place looks like that, and it needs no colour of its own. */
+/* The guest is the blue dot everybody knows from a map: the only blue on it, so nobody has to ask what it is. */
 .tmap-dot {
   position: absolute; width: 24px; height: 24px; margin: -12px; box-sizing: border-box; border-radius: 50%;
-  background: var(--_page); border: 7px solid var(--tmap-user, var(--_field));
+  background: var(--tmap-user); border: 4px solid #fff; box-shadow: 0 4px 12px rgba(22, 24, 28, .4);
 }
 /* Drawn once at 200 px and scaled: a circle that changes size on every frame must not cause layout. */
 .tmap-accuracy {
-  position: absolute; width: 200px; height: 200px; margin: -100px; border-radius: 50%; background: var(--tmap-user, var(--_field)); opacity: .12;
+  position: absolute; width: 200px; height: 200px; margin: -100px; border-radius: 50%; background: var(--tmap-user); opacity: .14;
   transform: scale(calc(var(--radius) * var(--map-scale, 0) / 100));
 }
 .tmap-route-label {
   position: absolute; transform: translate(-50%, -50%); padding: 8px 14px; border-radius: 18px;
-  background: var(--_field); color: var(--_ink); font-size: 16.5px; line-height: 20px; font-weight: 750; white-space: nowrap;
+  background: var(--_field); color: var(--_ink); font-size: 14px; line-height: 20px; font-weight: 600; white-space: nowrap;
 }
 
 /* The pin of the picker stands in the middle of what bars and sheets leave free. */
@@ -90,10 +92,10 @@
   transition: scale var(--tmap-ms) var(--tmap-ease), opacity var(--tmap-ms);
 }
 [data-lifted] > .tmap-picker-shadow { scale: .6; opacity: .2; }
-.tmap-drop { display: block; width: 44px; height: 44px; margin-bottom: 9px; rotate: 45deg; border-radius: 50% 50% 0 50%; background: var(--_accent); }
+.tmap-drop { display: block; width: 44px; height: 44px; margin-bottom: 9px; rotate: 45deg; border-radius: 50% 50% 0 50%; background: var(--_field); }
 .tmap-picker-hint {
-  position: absolute; top: 22px; width: max-content; max-width: 260px; margin: 0; padding: 8px 14px; border-radius: 18px; transform: translateX(-50%);
-  background: var(--_page); text-align: center; font-size: 16.5px; line-height: 20px; font-weight: 650; transition: opacity var(--tmap-ms);
+  position: absolute; top: 22px; width: max-content; max-width: 260px; margin: 0; padding: 8px 14px; border-radius: 14px; box-shadow: 0 0 0 1px var(--hair), var(--lift); transform: translateX(-50%);
+  background: var(--_page); text-align: center; font-size: 14px; line-height: 20px; font-weight: 600; transition: opacity var(--tmap-ms);
 }
 [data-lifted] > .tmap-picker-hint { opacity: 0; }
 
@@ -103,14 +105,14 @@
   display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 11px; line-height: 18px; pointer-events: none;
 }
 .tmap-credit, .tmap-note { padding: 0 8px; border-radius: 9px; background: var(--_page); }
-.tmap-note { font-size: 14.5px; line-height: 26px; border-radius: 13px; font-weight: 650; }
+.tmap-note { font-size: 13px; line-height: 26px; border-radius: 13px; font-weight: 600; }
 .tmap-credit a { color: inherit; text-decoration: none; pointer-events: auto; }
 .tmap-credit a + a { margin-left: .4em; }
 /* On a small map the credit stays one quiet line, so that it takes no pin away. */
 @container (max-width: 340px) or (max-height: 230px) {
   .tmap-foot { left: 10px; right: 10px; bottom: 6px; line-height: 14px; }
-  .tmap-credit { padding: 0 6px; font-size: 9.5px; font-stretch: 62%; white-space: nowrap; }
+  .tmap-credit { padding: 0 6px; font-size: 9.5px; letter-spacing: -.02em; white-space: nowrap; }
   .tmap-note { padding: 0 6px; font-size: 12px; line-height: 18px; }
 }
-.tmap-none { position: absolute; inset: 0; display: grid; place-content: center; margin: 0; padding: 32px; text-align: center; font-size: 18px; line-height: 25px; }
+.tmap-none { position: absolute; inset: 0; display: grid; place-content: center; margin: 0; padding: 32px; text-align: center; font-size: 15px; line-height: 22px; color: var(--sub); }
 @media (prefers-reduced-motion: reduce) { .tmap-picker-pin, .tmap-pin { transition: none; } .tmap-name { animation: none; } }

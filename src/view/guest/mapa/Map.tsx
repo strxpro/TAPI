@@ -1,49 +1,46 @@
+/** The map: the city under its fog, a search and the kinds on top, "Odkryta mapa" or the chosen place at the bottom. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { data, useQuery, useSession } from '../../api';
-import type { LatLng, VenueKind, VenuePin } from '../../api/contract';
+import type { EventCard, LatLng, VenuePin } from '../../api/contract';
 import { CITY } from '../../config/business';
 import { location, open } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
-import { Block, Button, Choice, feel, Item, Line, List, say, Screen, Stack, Text, TextButton, toneFor, Word } from '../../kit';
+import { glossary } from '../../i18n/glossary';
+import { Button, Chip, feel, Icon, IconButton, KIND_ICON, say, Screen, SearchField, SectionHead, VenueRow } from '../../kit';
 import { CityMap, distanceM, type CityMapHandle, type MapPin } from '../../map';
-import { router, useNav } from '../../shell/app';
+import { router, sheets, useNav } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
-import { look, onTheme, pairOf } from '../../theme';
-import { VENUE_KINDS } from '../../config/business';
+import { look, onTheme } from '../../theme';
+import { EVENT_ICON, EventLine, VenueLine } from '../miasto/rows';
+import { rememberVenues } from '../miasto/known';
 import { Card } from './Card';
 import { copy } from './copy';
+import { inCity, KINDS, useDiscovery, usePlaces, type Category } from './places';
+import { Ring } from './Ring';
 import './mapa.css';
 
-type Category = 'all' | 'coffee' | 'food' | 'bars' | 'other';
-const KINDS: Record<Exclude<Category, 'all'>, readonly VenueKind[]> = {
-  coffee: ['cafe', 'sweets'],
-  food: ['restaurant'],
-  bars: ['bar', 'club'],
-  other: ['culture', 'shop', 'beauty', 'stay', 'other'],
-};
-const [SOUTH, WEST, NORTH, EAST] = CITY.bounds;
-const inCity = ({ lat, lng }: LatLng): boolean => lat >= SOUTH && lat <= NORTH && lng >= WEST && lng <= EAST;
-/** One broken row must not take the whole map away. */
-const drawable = (pin: VenuePin): boolean => Number.isFinite(pin.lat) && Number.isFinite(pin.lng) && inCity(pin);
-
 type Me = LatLng & { accuracyM: number };
-type Where = 'idle' | 'asking' | 'busy' | 'found' | 'off';
+const CATEGORIES: readonly Category[] = ['all', 'food', 'coffee', 'night', 'events', 'other'];
+const plain = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').replace(/ł/g, 'l').replace(/Ł/g, 'L').toLowerCase();
 
 export default function Map({ params, entryKey, active }: ScreenProps<'guest.map'>) {
   const t = useT(copy);
   const f = useFormat();
   const locale = useLocale();
+  const w = glossary[locale];
   const signedIn = Boolean(useSession()?.me);
-  const query = useQuery('venues.pins');
+  const { query, pins: all, cards } = usePlaces();
+  const discovery = useDiscovery(all);
   const fog = useQuery('tap.fog', {}, { enabled: signedIn }).data;
   const map = useRef<CityMapHandle>(null);
   const [theme, setTheme] = useState(look);
   const [category, setCategory] = useState<Category>('all');
   const [chosen, setChosen] = useState<string | null>(null);
+  const [q, setQ] = useState('');
   /** Shown as a list: all of them, or the ones that stand in one building. */
   const [listed, setListed] = useState<'all' | readonly string[] | null>(null);
   const [me, setMe] = useState<Me | null>(null);
-  const [where, setWhere] = useState<Where>('idle');
+  const [locating, setLocating] = useState(false);
   // Building the map takes a few frames: they belong to the movement that brings the screen, so it waits for the end.
   const still = useNav().transition === null;
   const [settled, setSettled] = useState(still);
@@ -53,27 +50,30 @@ export default function Map({ params, entryKey, active }: ScreenProps<'guest.map
   const view = useRef<(LatLng & { zoom?: number }) | undefined>(undefined);
   useEffect(() => onTheme(() => setTheme(look())), []);
 
-  const all = useMemo(() => (query.data ?? []).filter(drawable), [query.data]);
-  const shown = useMemo(() => (category === 'all' ? all : all.filter((pin) => KINDS[category].includes(pin.kind))), [all, category]);
-  const seen = all.filter((pin) => pin.visited).length;
+  const isEvents = category === 'events';
+  const happening = useQuery('events.list', { limit: 30 }, { enabled: isEvents });
+  const events = useMemo(() => (happening.data?.items ?? []).filter((event) => !event.cancelled && inCity(event.place)), [happening.data]);
+  const shown = useMemo(() => (category === 'all' ? all : category === 'events' ? [] : all.filter((pin) => KINDS[category].includes(pin.kind))), [all, category]);
   const pins = useMemo(
-    () =>
-      shown.map((pin): MapPin => {
-        const pair = pairOf(toneFor(pin.id), theme);
-        const [field, ink] = theme === 'dark' ? [pair[1], pair[0]] : pair;
-        return { id: pin.id, lat: pin.lat, lng: pin.lng, label: pin.name, tone: { field, ink }, state: pin.visited ? 'visited' : pin.open ? 'open' : 'closed', offer: pin.offer, sponsored: pin.sponsored };
-      }),
-    [shown, theme],
+    (): MapPin[] =>
+      isEvents
+        ? events.map((event) => ({ id: event.id, lat: event.place.lat, lng: event.place.lng, label: f.pick(event.title), icon: EVENT_ICON[event.kind] }))
+        : shown.map((pin) => {
+            const rating = cards.get(pin.id)?.rating;
+            return {
+              id: pin.id, lat: pin.lat, lng: pin.lng, label: pin.name, state: pin.visited ? 'visited' : pin.open ? 'open' : 'closed', offer: pin.offer, sponsored: pin.sponsored,
+              ...(rating ? { text: rating.average.toLocaleString(f.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) } : { icon: KIND_ICON[pin.kind] }),
+            };
+          }),
+    [isEvents, events, shown, cards, f],
   );
-  /** Whoever goes on without answering is not asked again. */
-  const calmDown = () => setWhere((now) => (now === 'asking' || now === 'off' ? 'idle' : now));
   const venue = shown.find((pin) => pin.id === chosen) ?? null;
+  const event = isEvents ? events.find((one) => one.id === chosen) ?? null : null;
 
-  const choose = (id: string | null) => {
+  const choose = (id: string | null, at?: LatLng) => {
     setChosen(id);
-    calmDown();
-    const pin = all.find((one) => one.id === id);
-    if (pin) void map.current?.flyTo(pin, { zoom: Math.max(15, map.current.zoom()) });
+    const to = at ?? all.find((one) => one.id === id) ?? events.find((one) => one.id === id)?.place;
+    if (id && to) void map.current?.flyTo(to, { zoom: Math.max(15, map.current.zoom()) });
   };
   useEffect(() => {
     const { venueId } = params;
@@ -84,38 +84,38 @@ export default function Map({ params, entryKey, active }: ScreenProps<'guest.map
     router.setParams<'guest.map'>(entryKey, {});
   }, [params, all]);
   useEffect(() => {
-    if (chosen && !venue) setChosen(null);
-  }, [chosen, venue]);
+    if (chosen && !venue && !event) setChosen(null);
+  }, [chosen, venue, event]);
 
-  /** The sentence that says why stands on the block first; the phone asks after the second touch. */
+  const busy = useRef(false);
   const locate = async () => {
-    if (where === 'busy') return;
-    if (where === 'found' && me) return void map.current?.flyTo(me, { zoom: 15.5 });
-    const allowed = await location.permission();
-    if (allowed === 'blocked') {
-      if (where === 'off') return void open.settings();
-      return setWhere('off');
-    }
-    if (allowed !== 'granted' && where !== 'asking') return setWhere('asking');
-    setWhere('busy');
-    const found = await location.get({ precise: true, maxAgeMs: 60_000, timeoutMs: 12_000 }).catch(() => ({ status: 'timeout' }) as const);
-    if (found.status === 'ok') {
-      if (!inCity(found)) {
-        setWhere('idle');
-        return say(t('away'));
+    if (busy.current) return;
+    if (me) return void map.current?.flyTo(me, { zoom: 15.5 });
+    busy.current = true;
+    try {
+      const allowed = await location.permission();
+      if (allowed === 'blocked') {
+        if (await sheets.ask('where', { off: true })) void open.settings();
+        return;
       }
-      setMe({ lat: found.lat, lng: found.lng, accuracyM: found.accuracyM });
-      setWhere('found');
-      setListed(null);
-      feel('klocek');
-      return void map.current?.flyTo(found, { zoom: 15.5 });
+      if (allowed !== 'granted' && !(await sheets.ask('where', { off: false }))) return;
+      setLocating(true);
+      const found = await location.get({ precise: true, maxAgeMs: 60_000, timeoutMs: 12_000 }).catch(() => ({ status: 'timeout' }) as const);
+      if (found.status === 'ok') {
+        if (!inCity(found)) return void say(t('away'));
+        setMe({ lat: found.lat, lng: found.lng, accuracyM: found.accuracyM });
+        setListed(null);
+        feel('klocek');
+        return void map.current?.flyTo(found, { zoom: 15.5 });
+      }
+      feel('opor');
+      if (found.status === 'timeout') return void say(t('noSignal'));
+      setLocating(false);
+      if (await sheets.ask('where', { off: true })) void open.settings();
+    } finally {
+      busy.current = false;
+      setLocating(false);
     }
-    feel('opor');
-    if (found.status === 'timeout') {
-      setWhere('idle');
-      return say(t('noSignal'));
-    }
-    setWhere('off');
   };
 
   const near = useMemo(() => (venue ? [...shown].sort((a, b) => a.lng - b.lng) : []), [shown, venue]);
@@ -124,57 +124,121 @@ export default function Map({ params, entryKey, active }: ScreenProps<'guest.map
     const next = near[(at + by + near.length) % near.length];
     if (next) choose(next.id);
   };
-  const rows = listed === null ? null : listed === 'all' ? shown : shown.filter((pin) => listed.includes(pin.id));
-  const talks = where === 'asking' || where === 'off';
-  // On a short phone the map would be left with nothing.
-  const short = window.innerHeight < 700;
+  const rows = isEvents || listed === null ? [] : listed === 'all' ? shown : shown.filter((pin) => listed.includes(pin.id));
+  const words = plain(q.trim());
+  const byName = (pin: VenuePin) => plain(pin.name).startsWith(words) ? 0 : plain(pin.name).includes(words) ? 1 : 2;
+  const found = words
+    ? all.filter((pin) => plain(`${pin.name} ${cards.get(pin.id)?.district ?? ''} ${w.venueKinds[pin.kind]}`).includes(words)).sort((a, b) => byName(a) - byName(b)).slice(0, 6)
+    : [];
   const lost = query.status === 'error';
 
+  const jump = (pin: VenuePin) => {
+    feel('przeskok');
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    setQ('');
+    setCategory('all');
+    setListed(null);
+    choose(pin.id);
+  };
+  const uncovered = async () => {
+    const answer = await sheets.ask('uncovered', {});
+    if (!answer) return;
+    const there = all.filter((pin) => cards.get(pin.id)?.district === answer.district);
+    setCategory('all');
+    setListed(null);
+    setChosen(null);
+    if (there.length) void map.current?.fit(there, { zoom: 15.5 });
+  };
+  const { quarters, places, share } = discovery;
+  const numbers = { q: quarters.seen, qs: quarters.all, p: places.seen, ps: places.all };
+  const covered = Boolean(listed);
+
   return (
-    <Screen left={CITY.name} right={<TextButton onPress={() => (setChosen(null), setListed(listed ? null : 'all'))}>{listed ? t('map') : t('list')}</TextButton>}>
-      <Stack>
-        {short && venue && !listed ? null : <Line height={short ? 78 : 104}>
-          <Block tone="active" grow={talks ? 0.62 : 2.2} tempo="choose" className={query.status === 'loading' ? 'k-breathe' : ''} pad="14px 18px 12px" label={query.data ? `${t('scoreLabel', { seen, all: all.length })}. ${seen ? '' : t('none')}` : lost ? t('lost') : t('map')} onPress={(press) => lost ? query.refetch() : (seen ? router.push('guest.visits', {}, press) : router.select('guest.tap'))}>
-            {query.data ? <Word valign="middle" lines={1} style={{ marginBottom: 7 }}>{t('score', { seen, all: all.length })}</Word> : lost ? <Word valign="middle" lines={1}>{t('lostBig')}</Word> : null}
-            {talks || !query.data ? null : <Text kind="note">{seen || short ? t('seen') : t('none')}</Text>}
-          </Block>
-          <Block grow={talks ? 2.2 : 1} tempo="choose" tone={where === 'found' ? 'sky' : 'block'} pad="14px 16px" className={where === 'busy' ? 'k-breathe' : ''} label={where === 'asking' ? `${t('whereWhy')} ${t('show')}` : where === 'off' ? t('off') : t('show')} onPress={() => void locate()}>
-            {talks ? <><Text kind="note">{where === 'off' ? t('off') : t('whereWhy')}</Text><Word style={{ marginTop: 5 }}>{where === 'off' ? t('settings') : t('show')}</Word></> : <Word align="middle" valign="middle" lines={2}>{where === 'found' ? t('here') : t('where')}</Word>}
-          </Block>
-        </Line>}
+    <Screen nav className="map">
+      <h1 className="k-sr">{t('title')}</h1>
+      <div className="map-room" role="group" aria-label={t('map2')} data-own-drag="" inert={covered}>
+        <CityMap
+          ref={map} className="map-city" theme={theme} locale={locale} pins={pins} selectedId={chosen} fog={fog ?? null} fogOpacity={theme === 'dark' ? 0.6 : 0.42} user={me} paused={!active || !settled || covered}
+          padding={{ top: 150, bottom: venue ? 398 : 216, left: 0, right: 0 }} {...(view.current && { start: view.current })}
+          onMove={({ center, zoom }) => void (view.current = { ...center, zoom })}
+          onPin={(pin) => (feel('klocek'), choose(pin.id))}
+          onGroup={(group) => (isEvents ? choose(group[0]?.id ?? null) : (setChosen(null), setListed(group.map((pin) => pin.id))))}
+          onTap={() => (setChosen(null), setQ(''))}
+          onReady={(ready) => {
+            if (!view.current && !chosen) void ready.fit(all, { zoom: 14.4, ms: 0, margin: 34 });
+          }}
+          onStatus={(status) => status === 'none' && setListed('all')} onLink={(url) => void open.url(url, true)}
+        />
+      </div>
 
-        <Block pad={0} role="group" label={t('map2')} data={{ 'data-own-drag': '' }}>
-          {rows ? (
-            <div className="map-list">
-              <List scroll title={t('places')} aside={rows.length}>
-                {rows.map((pin) => (
-                  <Item key={pin.id} morph={`venue-${pin.id}`} start={<i className="map-dot" style={{ background: pairOf(pin.visited ? 'action' : toneFor(pin.id), 'light')[0] }} />}
-                    sub={[f.pick(VENUE_KINDS[pin.kind]), pin.open ? t('open') : t('closed'), pin.visited ? t('visited') : '', pin.sponsored ? t('ad') : ''].filter(Boolean).join(' · ')}
-                    onPress={(press) => router.push('guest.venue', { venueId: pin.id }, press)}>{pin.name}</Item>
-                ))}
-              </List>
-            </div>
-          ) : (
-            <CityMap ref={map} className="map-room" theme={theme} locale={locale} pins={pins} selectedId={chosen} fog={fog ?? null} user={me} paused={!active || !settled} fogOpacity={0.88} padding={{ top: 12, bottom: 12, left: 12, right: 12 }}
-              {...(view.current && { start: view.current })}
-              onMove={({ center, zoom }) => void (view.current = { ...center, zoom })}
-              onPin={(pin) => (feel('klocek'), choose(pin.id))} onGroup={(group) => setListed(group.map((pin) => pin.id))} onTap={() => choose(null)}
-              onReady={(ready) => {
-                if (!view.current && !chosen) void ready.fit(shown, { zoom: 15, ms: 0, margin: short ? { top: 28, right: 30, bottom: 50, left: 30 } : { top: 34, right: 36, bottom: 74, left: 36 } });
-              }}
-              onStatus={(status) => status === 'none' && setListed('all')} onLink={(url) => void open.url(url, true)} />
+      {covered ? (
+        <div className="map-list">
+          {isEvents ? events.map((one, i) => <EventLine key={one.id} event={one} now={data.serverNow()} turn={i} />) : (
+            <>
+              <SectionHead aside={listed === 'all' ? rows.length : undefined}>{listed === 'all' ? t('places') : t('here', { count: rows.length })}</SectionHead>
+              <div role="list" aria-label={t('places')}>
+                {rows.map((pin, i) => <div role="listitem" key={pin.id}><Row pin={pin} turn={i} me={me} /></div>)}
+              </div>
+            </>
           )}
-        </Block>
+        </div>
+      ) : null}
 
-        {lost ? (
-          <Button tone="active" busy={query.refreshing} onPress={query.refetch}>{t('retry')}</Button>
-        ) : venue && !listed ? (
-          <Card key="card" pin={venue} distance={me ? distanceM(me, venue) : null} now={data.serverNow()} onClose={() => choose(null)} onStep={near.length > 1 ? step : null} />
+      <div className="map-top">
+        <div className="map-find">
+          <SearchField value={q} onChange={setQ} label={t('search')} placeholder={t('searchHint')} clearLabel={t('clear')} />
+          <IconButton icon={covered ? 'map' : 'menu'} label={t(covered ? 'map' : 'list')} onPress={() => (feel('przeskok'), setChosen(null), setListed(covered ? null : 'all'))} />
+        </div>
+        {words ? (
+          <div className="map-found" role="list" aria-label={t('search')}>
+            {found.map((pin) => (
+              <button key={pin.id} type="button" role="listitem" onClick={() => jump(pin)}>
+                <Icon name={KIND_ICON[pin.kind]} size={17} /><span><b>{pin.name}</b><small>{[w.venueKinds[pin.kind], cards.get(pin.id)?.district].filter(Boolean).join(' · ')}</small></span>
+              </button>
+            ))}
+            {found.length ? null : <p>{t('nothing')}</p>}
+          </div>
         ) : (
-          <Choice label={t('category')} value={category} onChange={(next) => (setCategory(next), calmDown())} height={64}
-            options={(['all', 'coffee', 'food', 'bars', 'other'] as const).map((id) => ({ id, name: t(id) }))} />
+          <div className="k-chips" data-line="" role="group" aria-label={t('category')}>
+            {CATEGORIES.map((id) => <Chip key={id} on={category === id} onPress={() => (setCategory(id), setChosen(null))}>{t(id)}</Chip>)}
+          </div>
         )}
-      </Stack>
+      </div>
+
+      {covered ? null : (
+        <div className="map-foot">
+          <button type="button" className="map-me" data-press="" data-on={me ? '' : undefined} data-busy={locating || undefined} aria-label={t('show')} onClick={() => (feel('dotyk'), void locate())}><Icon name="near" size={21} weight={1.9} /></button>
+          {lost ? (
+            <div className="map-lost" role="alert"><b>{t('lost')}</b><p>{t('lostText')}</p><Button size="small" busy={query.refreshing} onPress={query.refetch}>{t('retry')}</Button></div>
+          ) : venue ? (
+            <Card key="card" pin={venue} card={cards.get(venue.id) ?? null} distance={me ? distanceM(me, venue) : null} now={data.serverNow()} onClose={() => setChosen(null)} onStep={near.length > 1 ? step : null} />
+          ) : event ? (
+            <EventAt event={event} />
+          ) : isEvents && happening.data && !events.length ? (
+            <p className="map-quiet">{t('noEvents')}</p>
+          ) : (
+            <button type="button" className="map-score" data-press="" data-wait={!query.data || undefined} aria-label={`${t('progressLabel', numbers)}. ${places.seen ? '' : t('none')}`} onPointerDown={() => feel('ugiecie')} onClick={() => void uncovered()}>
+              <Ring value={share} size={46} stroke={4.5}><b>{Math.round(share * 100)}</b></Ring>
+              <span><b>{t('uncovered')}</b><small>{query.data ? (quarters.seen ? t('progress', numbers) : t('none')) : CITY.name}</small></span>
+              <Icon name="up" size={18} weight={2} />
+            </button>
+          )}
+        </div>
+      )}
     </Screen>
+  );
+}
+
+const EventAt = ({ event }: { event: EventCard }) => <div className="map-event" key={event.id}><EventLine event={event} now={data.serverNow()} /></div>;
+
+/** The same row as in the city; a place whose card has not come yet stands with what its pin knows. */
+function Row({ pin, turn, me }: { pin: VenuePin; turn: number; me: LatLng | null }) {
+  const t = useT(copy);
+  const w = glossary[useLocale()];
+  const card = usePlaces().cards.get(pin.id);
+  if (card) return <VenueLine venue={me ? { ...card, distanceM: distanceM(me, pin) } : card} turn={turn} onOpen={(press) => (rememberVenues([card]), router.push('guest.venue', { venueId: pin.id }, press))} />;
+  return (
+    <VenueRow id={pin.id} name={pin.name} photo={null} icon={KIND_ICON[pin.kind]} kind={w.venueKinds[pin.kind]} open={{ text: t(pin.open ? 'open' : 'closed'), now: pin.open }} ad={pin.sponsored ? t('ad') : null}
+      label={[pin.name, w.venueKinds[pin.kind], t(pin.open ? 'open' : 'closed'), pin.sponsored ? t('ad') : ''].filter(Boolean).join(', ')} morph={`venue-${pin.id}`} turn={turn} onPress={(press) => router.push('guest.venue', { venueId: pin.id }, press)} />
   );
 }

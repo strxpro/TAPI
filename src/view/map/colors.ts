@@ -1,3 +1,5 @@
+import { mix } from '../theme/tokens';
+
 /** Everything the map paints on its canvas. Pins and labels are HTML: custom properties in map.css. */
 export interface MapColors {
   land: string;
@@ -23,44 +25,48 @@ export interface MapColors {
 }
 
 /**
- * The guest's world from docs/DESIGN.md: streets are the page showing between blocks (`#FFFFFF`,
- * `#0C0D0F`), blocks are its block (`#E6E9ED`, `#24262B`), letters are its letters. The rest are
- * steps between those two.
+ * The paper of docs/DESIGN.md seen from above: white streets on warm paper, quiet green and water, and a warm
+ * grey veil over what is still to be found. At night the same with the light turned off.
  */
 export const GUEST_LIGHT: MapColors = {
-  land: '#e6e9ed',
-  water: '#c3cbd6',
-  park: '#dae3dc',
-  building: '#dde1e6',
+  land: '#f1eee7',
+  water: '#c9dadf',
+  park: '#d9e5d6',
+  building: '#e8e4da',
   roadMain: '#ffffff',
   roadStreet: '#ffffff',
-  roadPath: '#f3f5f7',
-  roadEdge: '#e6e9ed',
-  rail: '#d0d5db',
-  labelDistrict: '#111214',
-  labelStreet: '#4b4f57',
-  labelWater: '#4b5563',
-  labelHalo: '#ffffff',
-  fog: '#c9ced6',
-  route: '#111214',
+  roadPath: '#f8f6f1',
+  roadEdge: '#e0dbd0',
+  rail: '#d6d1c5',
+  labelDistrict: '#16181c',
+  labelStreet: '#5c5f65',
+  labelWater: '#4f6c77',
+  labelHalo: '#fbfaf7',
+  fog: '#8f8f8d',
+  route: '#1f5a46',
   routeEdge: '#ffffff',
 };
 
 export const GUEST_DARK: MapColors = {
-  land: '#2e3138',
-  water: '#1b2430',
-  park: '#29342f',
-  building: '#363a42',
-  roadMain: '#0c0d0f',
-  roadStreet: '#0c0d0f',
-  roadPath: '#212329',
-  roadEdge: '#2e3138',
-  rail: '#1d1f24',
-  labelDistrict: '#f4f5f7',
-  labelStreet: '#b9bdc6',
-  labelWater: '#93a1b5',
-  labelHalo: '#0c0d0f',
-  fog: '#17181c',
-  route: '#f4f5f7',
-  routeEdge: '#0c0d0f',
+  land: '#1d2025',
+  water: '#152730',
+  park: '#1c2b26',
+  building: '#252a30',
+  roadMain: '#3a4048',
+  roadStreet: '#30353c',
+  roadPath: '#282c32',
+  roadEdge: '#17191d',
+  rail: '#2b2f36',
+  labelDistrict: '#edece8',
+  labelStreet: '#a3a6ac',
+  labelWater: '#86a5b1',
+  labelHalo: '#14161a',
+  fog: '#090b0e',
+  route: '#57c39f',
+  routeEdge: '#14161a',
 };
+
+/** What stands there before the first street is drawn: the land, seen through the fog when there is any. */
+export function groundUnder({ land, fog }: MapColors, fogOpacity: number | null): string {
+  return fogOpacity === null || fogOpacity <= 0 ? land : mix(land, fog, fogOpacity);
+}

@@ -4,6 +4,7 @@ import { data, engineInfo, onSessionNeeded, startApi, useOnline, useSession } fr
 import stuknij from '../../../src/view/guest/stuknij';
 import mapa from '../../../src/view/guest/mapa';
 import nagrody from '../../../src/view/guest/nagrody';
+import powiadomienia from '../../../src/view/guest/powiadomienia';
 import { demoPeople, router, sheets, startShell, worlds } from '../../../src/view/shell/app';
 import { Boot } from '../../../src/view/shell/Boot';
 import { shellFeature } from '../../../src/view/shell/DemoBadge';
@@ -14,7 +15,7 @@ function App() {
 }
 async function load() {
   const api = await startApi({ demo: () => import('../../../src/view/api/demo').then(({ createDemo }) => createDemo()) });
-  startShell({ api, features: [stuknij, mapa, nagrody, shellFeature], onSessionNeeded, onLinkFailed: linkFailed });
+  startShell({ api, features: [stuknij, mapa, nagrody, powiadomienia, shellFeature], onSessionNeeded, onLinkFailed: linkFailed });
   Object.assign(window, { data, demoPeople, router, sheets, worlds });
   return <App />;
 }

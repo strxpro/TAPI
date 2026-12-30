@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { LatLng } from '../api/contract';
-import { GUEST_DARK, GUEST_LIGHT } from './colors';
+import { groundUnder, GUEST_DARK, GUEST_LIGHT } from './colors';
 import { copy, CREDIT } from './copy';
 import { MapEngine, type EngineEvents } from './engine';
 import { fogHoles } from './fog';
@@ -10,6 +10,7 @@ import { KRAKOW } from './krakow';
 import './map.css';
 import { Markers, Pins, Standing, type OnFrame } from './Pins';
 import { TILES_URL, type LabelFont } from './style';
+import { ACCENTS } from '../theme/tokens';
 import type { CityMapHandle, CityMapProps, MapMotion, MapStatus, Padding } from './types';
 
 const MOTION: MapMotion = {
@@ -20,11 +21,11 @@ const MOTION: MapMotion = {
   routeMs: 700,
   colorMs: 300,
   ease: (t) => 1 - (1 - t) ** 4,
-  easeCss: 'cubic-bezier(.22, 1, .36, 1)',
+  easeCss: 'cubic-bezier(0.16, 1, 0.3, 1)',
 };
 const cssVars = (vars: Record<`--${string}`, string | number>): CSSProperties => vars as CSSProperties;
 const NO_FOG: LatLng[] = [];
-const FONT: LabelFont = { family: "Anybody, 'Arial Black', system-ui, sans-serif", weight: 'bold' };
+const FONT: LabelFont = { family: "'Plus Jakarta Sans', system-ui, sans-serif", weight: 'semibold' };
 
 function useSystemReducedMotion(): boolean {
   const query = '(prefers-reduced-motion: reduce)';
@@ -192,8 +193,9 @@ export default function CityMap(props: CityMapProps) {
       data-status={status}
       style={{
         ...cssVars({
-          '--tmap-land': fog === undefined ? colors.land : colors.fog,
+          '--tmap-land': groundUnder(colors, fog === undefined ? null : fogOpacity),
           '--tmap-ink': colors.labelDistrict,
+          '--tmap-user': ACCENTS.kobalt.hex,
           '--tmap-halo': colors.labelHalo,
           '--tmap-ms': `${reducedMotion ? 0 : motion.pinMs}ms`,
           '--tmap-ease': motion.easeCss,

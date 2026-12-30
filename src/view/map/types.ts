@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode, Ref } from 'react';
 import type { Fog, LatLng, Locale } from '../api/contract';
+import type { IconName } from '../kit/icons';
 import type { MapColors } from './colors';
 import type { Outline } from './outline';
 import type { LabelFont } from './style';
@@ -31,11 +32,15 @@ export interface MapPin extends LatLng {
   id: string;
   /** The name: written on the pin when it is selected, always read by a screen reader. */
   label: string;
-  /** Default: the active block of the guest's world. */
+  /** Default: the accent. */
   tone?: Tone;
-  /** `open` a big dot, `closed` a small one, `visited` the vermilion trace of a tap. Default `open`. */
+  /** `open` a full accent coin, `closed` a white one, `visited` a full one with a ring around it. Default `open`. */
   state?: 'open' | 'closed' | 'visited';
-  /** A dot of ink inside. */
+  /** The rating, "4,7". */
+  text?: string;
+  /** Stands on the coin when there is no rating yet. */
+  icon?: IconName;
+  /** A small dot in the corner. */
   offer?: boolean;
   /** Adds the word „Reklama”; the law and docs/PRODUKT.md want it there always. */
   sponsored?: boolean;
@@ -123,7 +128,7 @@ export interface CityMapProps {
   colors?: MapColors;
   /** Default `light`. Chooses the colours of the canvas and of the pins. */
   theme?: 'light' | 'dark';
-  /** Default: Anybody, bold. */
+  /** Default: Plus Jakarta Sans, semibold. */
   labelFont?: LabelFont;
   motion?: Partial<MapMotion>;
   /** Default: what the system says. */
