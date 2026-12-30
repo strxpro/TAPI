@@ -429,6 +429,8 @@ select set_config('request.headers', '', true), set_config('request.jwt.claims',
 /* ─── nazwy, których nie widać albo które udają inne ─── */
 select pg_temp.no('imię z samych niewidocznych znaków', :ola, 'profile.update', jsonb_build_object('name', x), 'invalid', 'name') from unnest(array[U&'\200B\200B', U&'\3164', U&'\2800', U&'\200D', U&'\+0E0041', ' ']) x;
 select pg_temp.yes('odwrócony kierunek pisma i wieża ogonków znikają', private.clean(U&'Ala\202Egpj.exe') = 'Alagpj.exe' and char_length(private.clean('Z' || repeat(U&'\0335\0321', 500))) < 10);
+insert into auth.users (email, raw_user_meta_data) values ('dlugi@tapi.test', jsonb_build_object('full_name', U&'  Ala\202E ' || repeat('x', 100000), 'is_business', true, 'isAdmin', true));
+select pg_temp.yes('imię wpisane przy zakładaniu konta przechodzi to samo sito', (select name like 'Ala xxx%' and char_length(name) = 40 and not is_business from public.profiles where email = 'dlugi@tapi.test'));
 
 /* ═══════════════════════════════════════ jedno tanie żądanie, droga praca ═══ */
 

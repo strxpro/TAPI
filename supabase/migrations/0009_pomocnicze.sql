@@ -142,6 +142,15 @@ returns text language sql set search_path = '' as $$
     then jsonb_build_object(k, regexp_replace(left(p ->> k, 50000), '\s+', ' ', 'g')) else p end, k, max, required, min, field);
 $$;
 
+/** Nowe konto. `raw_user_meta_data` wpisuje sobie sam zakładający, więc imię przechodzi to samo sito co w profilu. */
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.profiles (id, email, name) values (new.id, new.email, nullif(btrim(left(regexp_replace(
+    private.clean(left(new.raw_user_meta_data ->> 'full_name', 500)), '\s+', ' ', 'g'), private.cfg_int('text', 'personName'))), ''));
+  return new;
+end $$;
+
 create function private.a_l10n(p jsonb, k text, max integer, required boolean default false, field text default null)
 returns jsonb language plpgsql set search_path = '' as $$
 declare
