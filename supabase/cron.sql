@@ -1,32 +1,25 @@
--- Zegar funkcji brzegowych. To nie jest migracja: uruchom raz, ręcznie, na działającym projekcie
--- (Supabase → SQL Editor), gdy funkcje są już wgrane. Można uruchomić drugi raz, niczego nie zdubluje.
+-- Zegar. To nie jest migracja: uruchom raz, ręcznie, na działającym projekcie (Supabase → SQL Editor),
+-- po migracjach i po wgraniu funkcji. Można uruchomić drugi raz, niczego nie zdubluje.
 --
--- Zanim uruchomisz:
---   1. Database → Extensions: włącz pg_cron i pg_net (poniżej robi to też sam plik).
---   2. Integrations → Vault: dodaj dwa sekrety, dokładnie o tych nazwach
---        PROJECT_URL   adres projektu, np. https://abcdefgh.supabase.co (bez ukośnika na końcu)
---        CRON_SECRET   długie losowe hasło, najmniej 32 znaki; zrobisz je poleceniem
---                      select encode(extensions.gen_random_bytes(32), 'hex');
---      Funkcje przeczytają CRON_SECRET z tego samego Vault. Nie wpisuj go w tym pliku.
---   3. Uruchom całość. Gdy brakuje sekretu, plik zatrzyma się i powie którego.
+-- Najpierw jedna linia w SQL Editor, z adresem Twojego projektu (Project Settings → Data API), bez ukośnika na końcu:
+--
+--   select vault.create_secret('https://abcdefgh.supabase.co', 'PROJECT_URL');
+--
+-- Potem całość tego pliku. Hasło CRON_SECRET, którym zegar przedstawia się funkcjom, powstaje tu samo i zostaje
+-- w Vault: funkcje czytają je z tego samego miejsca. Nie wpisuj go nigdzie indziej.
 
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
 
 do $$
-declare
-  missing text;
 begin
-  select string_agg(n.name, ', ') into missing
-    from (values ('PROJECT_URL'), ('CRON_SECRET')) as n(name)
-   where not exists (
-     select 1 from vault.decrypted_secrets s where s.name = n.name and length(btrim(s.decrypted_secret)) > 0
-   );
-  if missing is not null then
-    raise exception 'Brakuje w Vault: %', missing;
+  if not exists (select 1 from vault.decrypted_secrets s where s.name = 'PROJECT_URL' and length(btrim(s.decrypted_secret)) > 0) then
+    raise exception 'Brakuje w Vault: PROJECT_URL. Pierwsze linie tego pliku mówią, jak go dodać.';
   end if;
-  if exists (select 1 from vault.decrypted_secrets where name = 'CRON_SECRET' and length(btrim(decrypted_secret)) < 32) then
-    raise exception 'CRON_SECRET jest za krótki. Potrzeba najmniej 32 znaków.';
+  if not exists (select 1 from vault.decrypted_secrets s where s.name = 'CRON_SECRET') then
+    perform vault.create_secret(encode(extensions.gen_random_bytes(32), 'hex'), 'CRON_SECRET', 'Hasło zegara do funkcji brzegowych');
+  elsif exists (select 1 from vault.decrypted_secrets s where s.name = 'CRON_SECRET' and length(btrim(s.decrypted_secret)) < 32) then
+    raise exception 'CRON_SECRET jest za krótki. Usuń go w Integrations → Vault i uruchom ten plik jeszcze raz.';
   end if;
 end $$;
 
@@ -57,6 +50,10 @@ revoke all on function private.wake_edge(text) from public, anon, authenticated;
 
 -- cron.schedule z tą samą nazwą podmienia zadanie. Godziny pg_cron są w UTC.
 
+-- Zegar samej bazy: wygasłe kupony i rezerwacje, przypomnienia, koniec próby, usunięte konta. Migracja 0017
+-- włącza go sama, tu jest na wypadek, gdyby się jej nie udało.
+select cron.schedule('tapi-tick', '* * * * *', 'select private.tick()');
+
 -- Powiadomienia na telefon i pokwitowania: co minutę.
 select cron.schedule('tapi-push', '* * * * *', $$select private.wake_edge('push')$$);
 
@@ -72,5 +69,7 @@ select cron.schedule('tapi-cron-log', '40 3 * * *', $$delete from cron.job_run_d
 --     200 i {"messages":…}  jest dobrze
 --     401                   CRON_SECRET w Vault jest inny niż w Edge Functions → Secrets
 --     404                   funkcja nie jest wgrana albo zły PROJECT_URL
+--   select value from public.app_state where key = 'clock';
+--     "errors": {}          zegar bazy działa; inaczej jest tu nazwa zepsutej rzeczy i powód
 --
 -- Wyłączenie wysyłki od razu:   select cron.unschedule('tapi-push');

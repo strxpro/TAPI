@@ -119,7 +119,7 @@ select pg_temp.yes('cofnięte bez śladu', (select status = 'pending' and public
 select pg_temp.no(:A, 'admin.queue.undo', jsonb_build_object('decisionId', :'item'), 'not_found');
 select pg_temp.call(:A, 'admin.queue.decide', jsonb_build_object('itemId', :'item', 'approve', false, 'reason', 'wrong_data', 'text', 'Popraw adres.'));
 select pg_temp.yes('odmowa z powodem', (select status = 'rejected' and statement_text = 'Popraw adres.' from public.venues where id = 'v-nowy')
-  and (select body like 'Dane się nie zgadzają. Popraw adres%' from public.notifications where user_id = :O2 and kind = 'biz_venue_rejected'));
+  and (select body like '%. Dane się nie zgadzają. Popraw adres.' from public.notifications where user_id = :O2 and kind = 'biz_venue_rejected'));
 update public.queue_items set undo_until = now() - interval '1 second' where id = :'item';
 select pg_temp.no(:A, 'admin.queue.undo', jsonb_build_object('decisionId', :'item'), 'conflict', '{"reason":"too_late"}');
 

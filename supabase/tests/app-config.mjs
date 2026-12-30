@@ -9,7 +9,11 @@
 import { pathToFileURL } from 'node:url';
 
 export const businessUrl = new URL('../../src/view/config/business.ts', import.meta.url);
-export const loadBusiness = async () => import(businessUrl.href);
+/** Wiersze `app_config`: APP_CONFIG i nazwy rodzajów, po których szuka wyszukiwarka. */
+export async function loadConfig() {
+  const { APP_CONFIG, VENUE_KINDS, EVENT_KINDS } = await import(businessUrl.href);
+  return { ...APP_CONFIG, venue_kinds: VENUE_KINDS, event_kinds: EVENT_KINDS };
+}
 
 export function configSql(config) {
   const rows = Object.entries(config).map(([key, value]) => {
@@ -27,6 +31,5 @@ on conflict (key) do update set value = excluded.value, updated_at = now()
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const { APP_CONFIG } = await loadBusiness();
-  process.stdout.write(configSql(APP_CONFIG));
+  process.stdout.write(configSql(await loadConfig()));
 }

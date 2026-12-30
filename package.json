@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node tools/run-tests.mjs",
     "e2e": "node tests/e2e/run.mjs",
+    "test:db": "node --no-warnings tools/test-db.mjs",
     "export": "expo export -p ios -p android",
     "eas-build-post-install": "node tools/build-view.mjs --check"
   },

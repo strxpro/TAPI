@@ -19,17 +19,11 @@ begin
   return (select coalesce((select split_part(regexp_replace(btrim(p.name), '\s+', ' ', 'g'), ' ', 1) from public.profiles p where p.id = who), ''));
 end $$;
 
-/** Nazwy rodzajów, tylko do wyszukiwarki. Te same słowa ma VENUE_KINDS i EVENT_KINDS w business.ts. */
+/** Nazwy rodzajów, tylko do wyszukiwarki: VENUE_KINDS i EVENT_KINDS z business.ts we wszystkich językach. */
 create function private.kind_words(k text) returns text
-language sql immutable parallel safe set search_path = '' as $$
-  select case k
-    when 'cafe' then 'Kawiarnia Café Caffetteria' when 'sweets' then 'Słodkie i piekarnia Bakery & sweets Dolci e forno'
-    when 'restaurant' then 'Restauracja Restaurant Ristorante' when 'bar' then 'Bar Pub e bar' when 'club' then 'Klub Club'
-    when 'culture' then 'Kultura Culture Cultura' when 'shop' then 'Sklep i pracownia Shop & studio Negozio e bottega'
-    when 'beauty' then 'Uroda Beauty Bellezza' when 'stay' then 'Nocleg Stay Alloggio'
-    when 'music' then 'Muzyka Music Musica' when 'party' then 'Impreza Party Festa' when 'food' then 'Jedzenie Food Cibo'
-    when 'art' then 'Sztuka Art Arte' when 'market' then 'Targ Market Mercatino' when 'film' then 'Film'
-    when 'workshop' then 'Warsztaty Workshop Laboratorio' else 'Inne Other Altro' end;
+language sql stable parallel safe set search_path = '' as $$
+  select coalesce((select string_agg(distinct w.value, ' ') from public.app_config c cross join lateral jsonb_each_text(c.value -> k) w
+    where c.key in ('venue_kinds', 'event_kinds') and jsonb_typeof(c.value -> k) = 'object'), '');
 $$;
 
 /** Czy w tekście (już bez ogonków) są wszystkie słowa pytania. */
@@ -348,11 +342,13 @@ begin
   return btrim(regexp_replace(regexp_replace(done || rest, '\s{2,}', ' ', 'g'), '(^|\s)\.(?=\s|$)', '', 'g'));
 end $$;
 
-/** „5 sty” w trzech językach naraz, gotowe do `vars`. */
+/** „5 sty” w trzech językach naraz, gotowe do `vars`. Dalej niż pół roku także z rokiem: „do 30 gru” brzmi jak dziś. */
 create function private.short_date(at timestamptz, tz text default 'Europe/Warsaw') returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_object_agg(k, extract(day from short_date.at at time zone tz) || ' '
-    || (private.cfg('months', k) ->> (extract(month from short_date.at at time zone tz)::integer - 1))) from unnest(array['pl', 'en', 'it']) k;
+    || (private.cfg('months', k) ->> (extract(month from short_date.at at time zone tz)::integer - 1))
+    || case when abs(extract(epoch from short_date.at - now())) > 180 * 86400 then ' ' || extract(year from short_date.at at time zone tz) else '' end)
+    from unnest(array['pl', 'en', 'it']) k;
 $$;
 
 /**
@@ -513,8 +509,12 @@ begin
   if p ->> 'version' is distinct from now_is then
     perform private.conflict('changed');
   end if;
-  update public.profiles x set terms_version = now_is, terms_at = now(), locale = lang, offers_consent = offers, name = coalesce(typed, x.name) where x.id = me;
-  insert into public.consents (user_id, kind, granted, version) values (me, 'terms', true, now_is), (me, 'age16', true, now_is), (me, 'offers', offers, now_is);
+  -- powtórka po zgubionej odpowiedzi nie dopisuje drugiej zgody
+  insert into public.consents (user_id, kind, granted, version)
+  select me, k.kind, k.yes, now_is from public.profiles x, (values ('terms', true), ('age16', true), ('offers', offers)) k(kind, yes)
+   where x.id = me and (x.terms_version is distinct from now_is or (k.kind = 'offers' and x.offers_consent is distinct from offers));
+  update public.profiles x set terms_version = now_is, terms_at = case when x.terms_version = now_is then x.terms_at else now() end,
+    locale = lang, offers_consent = offers, name = coalesce(typed, x.name) where x.id = me;
   return private.session_view(me);
 end $$;
 select private.expose('profile.acceptTerms', 'user');
@@ -1025,19 +1025,22 @@ declare
   me uuid := private.viewer();
   kind text := p ->> 'kind';
   k text := private.clean_code(p ->> 'code');
-  f public.friend_invites;
+  f record;
   r public.rooms;
   t public.team_invites;
   host uuid;
 begin
   if kind = 'friend' then
     perform private.need_flag('friends');
-    select i.* into f from public.friend_invites i join public.profiles h on h.id = i.user_id and h.blocked_at is null where i.code = k and i.closed_at is null;
-    if f.code is null or (me is not null and private.is_blocked(me, f.user_id)) then perform private.not_found(); end if;
-    if f.expires_at <= now() or f.uses >= private.cfg_int('friends', 'inviteUses') then
+    -- Ta sama odpowiedź, którą za chwilę da friends.accept: stan zaproszenia liczy jedna funkcja.
+    select * into f from private.friend_invite(k);
+    if f.host is null or f.state = 'gone' or (me is not null and private.is_blocked(me, f.host))
+       or exists (select 1 from public.profiles h where h.id = f.host and h.blocked_at is not null) then
+      perform private.not_found();
+    elsif f.state = 'expired' and not exists (select 1 from public.friends x where x.a = least(me, f.host) and x.b = greatest(me, f.host)) then
       perform private.fail('expired', jsonb_build_object('at', private.iso(f.expires_at)));
     end if;
-    return jsonb_build_object('kind', kind, 'name', private.stranger_name(f.user_id), 'avatar', private.person(f.user_id) -> 'avatar');
+    return jsonb_build_object('kind', kind, 'name', private.stranger_name(f.host), 'avatar', private.person(f.host) -> 'avatar');
   elsif kind = 'room' then
     perform private.need_flag('rooms');
     select * into r from public.rooms x where x.code = k;

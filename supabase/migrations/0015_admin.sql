@@ -280,6 +280,22 @@ end $$;
 
 /* ════════════════════════════════════════════════════════════ klocki panelu ═══ */
 
+-- Gdyby dwa lokale miały już ten sam adres w linku: zostaje przy tym, który był pierwszy, reszta dostaje numer.
+do $$
+declare
+  v record;
+  n integer;
+begin
+  for v in select d.id, d.slug from (select x.id, x.slug,
+             row_number() over (partition by x.slug order by x.removed_at is not null, x.public_since nulls last, x.created_at, x.id) as nr
+             from public.venues x where x.slug is not null) d where d.nr > 1 order by d.slug, d.nr loop
+    n := 2;
+    while exists (select 1 from public.venues x where x.slug = v.slug || '-' || n or x.id = v.slug || '-' || n) loop
+      n := n + 1;
+    end loop;
+    update public.venues x set slug = v.slug || '-' || n where x.id = v.id;
+  end loop;
+end $$;
 create unique index if not exists venues_slug_key on public.venues (slug) where slug is not null;
 
 /** „Kasia Zając” → „K••••• Z.” */

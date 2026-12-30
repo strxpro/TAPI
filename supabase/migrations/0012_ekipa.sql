@@ -513,7 +513,8 @@ begin
   elsif who = me then
     perform private.invalid('personId', 'unknown');
   elsif not exists (select 1 from public.room_members m where m.room_id = r.id and m.user_id = who) then
-    perform private.not_found();
+    -- już jej nie ma, na przykład to powtórka po zgubionej odpowiedzi
+    return private.room_view(r.id, me);
   end if;
   perform private.leave_room(r.id, who);
   update public.rooms x set code = private.room_code() where x.id = r.id;
@@ -1093,10 +1094,25 @@ begin
     'draft', private.plan_fit(me, x.request, x.stops));
 end $$;
 
+/**
+ * Plan układa się też bez konta, a to najdroższe zapytania w bazie. Liczymy osobę, a bez konta skrót adresu.
+ * Bez adresu w nagłówkach (testy, konsola) nie ma kogo liczyć. `fit` ma zapas, bo woła go też funkcja
+ * `plan-day`, a wtedy wszyscy bez konta mają jeden adres: jej własny.
+ */
+create function private.plan_calls(b text, max integer) returns void
+language plpgsql security definer set search_path = '' as $$
+declare who text := coalesce(private.viewer()::text, private.caller());
+begin
+  if who <> 'nobody' then
+    perform private.rate_take(b, who, max, interval '10 minutes', 'requests');
+  end if;
+end $$;
+
 create function public.api_plans_generate(p jsonb default '{}') returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare q jsonb;
 begin
+  perform private.plan_calls('plan_make', 120);
   perform private.need_flag('planner');
   q := private.plan_request(p, '', true);
   perform private.ok();
@@ -1111,6 +1127,7 @@ declare
   stops jsonb;
   i integer;
 begin
+  perform private.plan_calls('plan_make', 120);
   perform private.need_flag('planner');
   q := private.plan_request(p -> 'request', 'request.', true);
   stops := private.plan_stops(p, true);
@@ -1126,6 +1143,7 @@ declare
   q jsonb := private.plan_request(p -> 'request', 'request.', false);
   stops jsonb := private.plan_stops(p);
 begin
+  perform private.plan_calls('plan_fit', 600);
   perform private.ok();
   return private.plan_fit(private.viewer(), q, stops);
 end $$;
@@ -1202,6 +1220,7 @@ declare
   me uuid := private.viewer();
   plan uuid;
 begin
+  perform private.plan_calls('plan_get', 600);
   if p ? 'planId' then
     select x.id into plan from public.plans x where x.id = private.to_id(p ->> 'planId') and x.user_id = me;
   else
