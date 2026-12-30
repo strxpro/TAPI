@@ -87,8 +87,8 @@ function Book({ venueId, base, owner, params, entryKey }: { venueId: Id; base: b
     >
       <Days label={t('day')} days={days} value={date} today={today} onChange={pick} />
       {elsewhere ? (
-        <Block tone="open" height={60} pad="0 22px" onPress={() => pick(elsewhere.date)}>
-          <Text className="k-mid">{t('waitElsewhere', { count: elsewhere.pending, day: f.day(elsewhere.date, { now: data.serverNow() }) })}</Text>
+        <Block tone="open" height={76} pad="12px 20px" onPress={() => pick(elsewhere.date)}>
+          <Word valign="middle" lines={1}>{t('waitElsewhere', { count: elsewhere.pending, day: f.day(elsewhere.date, { now: data.serverNow() }) })}</Word>
         </Block>
       ) : null}
       {base ? (

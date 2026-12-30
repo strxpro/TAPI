@@ -5,6 +5,7 @@ import { Block, feel, Field, Hold, say, Text, TextButton, Wait, Word } from '../
 import { BOOKING } from '../../config/business';
 import { useVenueId } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
+import { useLetters } from '../dzis/short';
 import { Trouble } from '../wyniki/Trouble';
 import { copy } from './copy';
 
@@ -17,6 +18,7 @@ export default function Remove({ close }: SheetProps<'venue-remove'>) {
   const from = venueToday(data.serverNow(), venue.data?.timezone);
   const to = new Date(Date.parse(from) + (BOOKING.daysAhead + 1) * 86_400_000).toISOString().slice(0, 10);
   const days = useQuery('biz.bookings.days', { venueId, from, to }, { enabled: venue.data !== undefined });
+  const letters = useLetters();
   const [typed, setTyped] = useState('');
   const [wrong, setWrong] = useState(false);
   const field = useRef<HTMLDivElement>(null);
@@ -53,7 +55,7 @@ export default function Remove({ close }: SheetProps<'venue-remove'>) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--gap)' }}>
-      <Block tone="no" height={lost ? 270 : 220} pad="18px 20px 18px">
+      <Block tone="no" height={(lost ? 270 : 220) * letters} pad="18px 20px 18px">
         {lost ? (
           <>
             <Word heading={2} valign="middle" lines={1} label={`${lost} ${t('bookingsLost', { count: lost })}`} style={{ marginRight: 60 }}>{String(lost)}</Word>

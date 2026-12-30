@@ -112,8 +112,8 @@ export function LeaveAsk({ onDrop, onSave, onStay, busy = false }: { onDrop(): v
  * Letters as big as the block, also while they are being written. The first touch goes on writing at the end;
  * only a cursor put between the letters turns them into an ordinary field, because there it has to be exact.
  */
-export function Write({ value, onChange, label, max, height, grow, heading, error, disabled = false, align = 'start', valign = 'middle' }: {
-  value: string; onChange(value: string): void; label: string; max: number; height?: number; grow?: number; heading?: 1 | 2; error?: string | undefined; disabled?: boolean;
+export function Write({ value, onChange, label, max, height, grow, heading, error, disabled = false, autoFocus = false, align = 'start', valign = 'middle' }: {
+  value: string; onChange(value: string): void; label: string; max: number; height?: number; grow?: number; heading?: 1 | 2; error?: string | undefined; disabled?: boolean; autoFocus?: boolean;
   align?: 'start' | 'middle'; valign?: 'top' | 'middle' | 'bottom';
 }) {
   const id = useId();
@@ -144,6 +144,7 @@ export function Write({ value, onChange, label, max, height, grow, heading, erro
         {disabled ? null : (
           <textarea
             aria-label={label}
+            autoFocus={autoFocus}
             aria-invalid={Boolean(error) || undefined}
             aria-describedby={error ? id : undefined}
             value={value}

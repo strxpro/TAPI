@@ -12,6 +12,8 @@
 .b-piece-both { position: absolute; inset: 0; }
 .b-edge { position: absolute; left: -4px; right: -4px; height: max(44px, 34%); display: flex; justify-content: center; font-size: 1.0625rem; font-stretch: 70%; line-height: 1; outline-offset: -3px; border-radius: 20px; }
 .b-edge > b { font-weight: 800; }
+/* Half past in a narrow day: smaller, but whole. */
+.b-edge > b[data-half] { font-size: min(1em, 46cqw); }
 .b-edge[data-end=from] { top: -12px; align-items: flex-start; padding-top: 22px; }
 .b-edge[data-end=to] { bottom: -12px; align-items: flex-end; padding-bottom: 22px; }
 .b-edge::before { content: ''; position: absolute; left: 50%; width: 18px; height: 4px; margin-left: -9px; border-radius: 2px; background: currentColor; opacity: 0.55; }

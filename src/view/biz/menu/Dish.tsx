@@ -83,7 +83,7 @@ export function Dish({ venueId, sections, sectionId, item, tone, onDirty, onAvai
   return (
     <section className="b-dish b-own-in" data-tone={tone} aria-label={f.pick(name) || t('newDish')}>
       <div className="b-own">
-      <Write height={76} label={t('name')} value={name[language]} max={TEXT.menuItem} onChange={(text) => setName({ ...name, [language]: text })} error={wrong.name ?? problem?.fields[`name.${language}`]} />
+      <Write height={76} autoFocus={!item} label={t('name')} value={name[language]} max={TEXT.menuItem} onChange={(text) => setName({ ...name, [language]: text })} error={wrong.name ?? problem?.fields[`name.${language}`]} />
       {item && onAvailable ? <BigToggle label={t('todayIs')} height={76} tone="tint" value={item.available} onChange={onAvailable} on={[t('there'), t('soldOut')]} off={[t('back'), t('soldOut')]} offTone="flip" /> : null}
       <DragNumber height={150} label={t('price')} value={price} onChange={setPrice} min={0} max={100_000} step={100} major={5} px={10} none="start" text={(value) => (value === null ? t('noPrice') : f.money(value))} read={readMoney} write={(value) => writeMoney(value, comma)} />
       <Toggle label={t('alcoholWhat')} height={60} value={alcohol} onChange={setAlcohol} on={[t('alcohol'), t('noAlcohol')]} off={[t('alcohol'), t('noAlcohol')]} onTone="flip" offTone="flip" />

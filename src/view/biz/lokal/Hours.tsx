@@ -314,8 +314,8 @@ function Piece({ style, dim, open, close, names, span, say, owner, perPx, onStar
   return (
     <div className="b-piece" data-tone="flip" data-own-drag="" data-dim={dim || undefined} style={style}>
       <span className="b-piece-both" onPointerDown={both.onPointerDown} style={both.style} />
-      <span className="b-edge" data-end="from" {...slider('from', names[0])} onPointerDown={from.onPointerDown} style={from.style}><b>{open}</b></span>
-      <span className="b-edge" data-end="to" {...slider('to', names[1])} onPointerDown={to.onPointerDown} style={to.style}><b>{close}</b></span>
+      <span className="b-edge" data-end="from" {...slider('from', names[0])} onPointerDown={from.onPointerDown} style={from.style}><b data-half={open.includes(':') || undefined}>{open}</b></span>
+      <span className="b-edge" data-end="to" {...slider('to', names[1])} onPointerDown={to.onPointerDown} style={to.style}><b data-half={close.includes(':') || undefined}>{close}</b></span>
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
 import { Block, Button, Choice, feel, Hold, Pair, say, Screen, Stack, Text, TextButton, Wait, Word, type Tone } from '../../kit';
 import { router, sheets, useVenueId } from '../../shell/app';
+import { useLetters } from '../dzis/short';
 import { useRoom } from '../wyniki/room';
 import { Trouble } from '../wyniki/Trouble';
 import { copy } from './copy';
@@ -20,12 +21,13 @@ export default function Plan() {
   const plan = useQuery('biz.plan.get', { venueId: venueId ?? '' }, { enabled: venueId !== null });
   // On a small phone the blocks keep their size and the screen scrolls: letters come before fitting.
   const room = useRoom();
-  const short = room(844) < 760;
+  const letters = useLetters();
+  const short = room(844) / letters < 760;
   return (
     <Screen scroll={short} left={<h1 className="k-text k-sub">{t('title')}</h1>} onClose={() => router.back()}>
       {plan.status === 'error' ? <Trouble error={plan.error} onAgain={plan.refetch} {...(short && { height: 460 })} />
-        : plan.data && venueId ? <Plans venueId={venueId} state={plan.data} {...(short && { height: 690 })} />
-        : <Wait blocks={[0.45, 2.4, 0.45, 0.8]} {...(short && { height: 690 })} />}
+        : plan.data && venueId ? <Plans venueId={venueId} state={plan.data} {...(short && { height: 690 * letters })} />
+        : <Wait blocks={[0.45, 2.4, 0.45, 0.8]} {...(short && { height: 690 * letters })} />}
     </Screen>
   );
 }
