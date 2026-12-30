@@ -38,7 +38,6 @@ button.cr-row:active, .cr-row:has(> .cr-cover:active) { transform: scale(0.98); 
 .cr-call { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; padding: 18px 16px 16px; border-radius: 20px; background: linear-gradient(135deg, var(--soft), color-mix(in srgb, var(--accl) 24%, var(--surf))); box-shadow: inset 0 0 0 1.5px var(--acc); }
 .cr-call h2 { font-size: var(--t-row); font-weight: 600; letter-spacing: -0.015em; line-height: 1.25; }
 .cr-call p { margin-bottom: 10px; font-size: var(--t-small); line-height: 1.5; color: var(--sub); }
-.cr-share { padding: 2px 16px; border-radius: 16px; background: var(--surf); box-shadow: inset 0 0 0 1px var(--hair), var(--lift); }
 
 .cr-talk { display: flex; flex-direction: column; gap: 12px; }
 .cr-talk-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

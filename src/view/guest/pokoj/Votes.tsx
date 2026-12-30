@@ -2,10 +2,10 @@ import { useRef, type CSSProperties } from 'react';
 import type { Room } from '../../api/contract';
 import { useMutation, useSession, type ApiError } from '../../api';
 import { useT } from '../../i18n/core';
-import { Empty, feel, Icon, IconButton, Person, Photo, toneFor } from '../../kit';
+import { Button, Empty, feel, Icon, IconButton, Person, Photo, toneFor } from '../../kit';
 import { router } from '../../shell/app';
 import { useFlip } from '../ekipa/flip';
-import { Refusal } from '../ekipa/parts';
+import { Call, Refusal } from '../ekipa/parts';
 import { copy } from './copy';
 
 /** The vote is there at once: the faces move before the server answers. */
@@ -39,7 +39,7 @@ export function Votes({ room, over, onAdd, adding, error }: { room: Room; over: 
   const name = new Map(room.people.map((person) => [person.id, person]));
 
   if (!votes.length) {
-    return over ? <Empty title={t('noVotes')}>{t('whereOver')}</Empty> : <Empty title={t('whereEmpty')} next={{ name: t('addPlace'), onPress: onAdd, busy: adding }}>{t('whereEmptyText')}</Empty>;
+    return over ? <Empty title={t('noVotes')}>{t('whereOver')}</Empty> : <><Call title={t('whereEmpty')} text={t('whereEmptyText')}><Button icon="plus" busy={adding} onPress={onAdd}>{t('addPlace')}</Button></Call><Refusal error={error} /></>;
   }
   return (
     <div ref={box} className="room-votes">
@@ -60,7 +60,7 @@ export function Votes({ room, over, onAdd, adding, error }: { room: Room; over: 
           </span>
           <span className="room-side">
             {over ? null : <span className="room-tick" aria-hidden="true">{mine ? <Icon name="check" size={14} weight={3} /> : null}</span>}
-            <IconButton icon="info" look="bare" size={34} label={t('about', { name: venue.name })} onPress={(press) => router.push('guest.venue', { venueId: venue.id }, press)} />
+            <IconButton icon="info" look="bare" size={44} label={t('about', { name: venue.name })} onPress={(press) => router.push('guest.venue', { venueId: venue.id }, press)} />
           </span>
         </div>
       ))}

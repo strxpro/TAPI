@@ -57,6 +57,15 @@ export function Ask({ what, title, body, yes, no, busy, error, onYes, onNo }: { 
   );
 }
 
+/** The next good thing to do together: an accent frame, a sentence and its button. */
+export const Call = ({ title, text, children }: { title: string; text: string; children: ReactNode }) => (
+  <section className="cr-call k-rise">
+    <h2>{title}</h2>
+    <p>{text}</p>
+    {children}
+  </section>
+);
+
 export const SheetTitle = ({ children }: { children: string }) => <SheetHead title={children} />;
 
 export const Gap = ({ children }: { children: ReactNode }) => <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--gap)' }}>{children}</div>;

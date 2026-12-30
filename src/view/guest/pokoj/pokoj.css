@@ -4,6 +4,7 @@
 .room-people > span { display: flex; }
 .room-people > span > * { box-shadow: 0 0 0 2px var(--surf); }
 .room-people > span > * + * { margin-left: -5px; }
+@media (max-width: 350px) { .room-people { padding-left: 14px; } .room-people > span { display: none; } }
 .room-note { margin: 6px 12px; font-size: var(--t-small); line-height: 1.5; color: var(--sub); text-align: center; text-wrap: balance; }
 .room-mid { display: flex; justify-content: center; }
 
@@ -24,7 +25,7 @@
 .room-faces > * { display: flex; border-radius: 50%; box-shadow: 0 0 0 2px var(--surf); animation: k-popin 360ms var(--ease-spring) both; }
 .room-faces > * + * { margin-left: -7px; }
 .room-side { position: relative; flex: none; align-self: stretch; display: flex; flex-direction: column; align-items: center; justify-content: space-between; pointer-events: none; }
-.room-side > button { pointer-events: auto; color: var(--sub); }
+.room-side > button { margin: -6px -6px -8px; pointer-events: auto; color: var(--sub); }
 .room-tick { display: grid; place-items: center; width: 26px; height: 26px; margin: 3px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--sub); color: var(--onacc); transition: background-color var(--fade) linear; }
 [data-mine] > .room-side > .room-tick { background: var(--acc); box-shadow: none; }
 

@@ -58,9 +58,7 @@ export function Live({ friends, evening, room }: { friends: readonly Friend[]; e
         )}
       </section>
       {me ? (
-        <div className="cr-share">
-          <SwitchRow icon="pin" sub={t('shareVisitsText')} value={me.privacy.friendsSeeVisits} disabled={update.busy} onChange={(next) => void update.run({ privacy: { friendsSeeVisits: next } })}>{t('shareVisits')}</SwitchRow>
-        </div>
+        <SwitchRow icon="pin" sub={t('shareVisitsText')} value={me.privacy.friendsSeeVisits} disabled={update.busy} onChange={(next) => void update.run({ privacy: { friendsSeeVisits: next } })}>{t('shareVisits')}</SwitchRow>
       ) : null}
       <Refusal error={update.error} />
       <p className="cr-note">{t('liveNote')}</p>

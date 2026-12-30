@@ -2,14 +2,14 @@ import { useEffect, useRef, type CSSProperties } from 'react';
 import type { RoomCard, RoomMessage } from '../../api/contract';
 import { useMutation, usePages, useQuery } from '../../api';
 import { useFormat, useT } from '../../i18n/core';
-import { Button, Empty, feel, Icon, Item, List, Person, type Press, pressOf, TextButton, toneFor, Wait } from '../../kit';
+import { Button, feel, Icon, Item, List, Person, type Press, pressOf, TextButton, toneFor, Wait } from '../../kit';
 import { router, sheets } from '../../shell/app';
 import { copy as roomCopy } from '../pokoj/copy';
 import { openTalk, outbox, useOutbox } from '../pokoj/outbox';
 import '../pokoj/pokoj.css';
 import { copy } from './copy';
 import { newEvening } from './evening';
-import { cap, firstName, serverNow, useWords } from './parts';
+import { Call, cap, firstName, serverNow, useWords } from './parts';
 
 /** The newest lines of an evening. Reading them here counts as reading, so nothing unread is left out. */
 const LINES = 3;
@@ -27,7 +27,7 @@ export function Talks({ rooms, evening, active }: { rooms: readonly RoomCard[]; 
   const others = rooms.filter((room) => room.id !== evening?.id);
   return (
     <>
-      {evening ? <Talk key={evening.id} room={evening} active={active} /> : <Empty title={t('noTalk')} next={{ name: t('newEvening'), onPress: () => void newEvening() }}>{t('noTalkText')}</Empty>}
+      {evening ? <Talk key={evening.id} room={evening} active={active} /> : <Call title={t('noTalk')} text={t('noTalkText')}><Button onPress={() => void newEvening()}>{t('newEvening')}</Button></Call>}
       {others.length ? (
         <List title={t('other')}>
           {others.map((room) => (

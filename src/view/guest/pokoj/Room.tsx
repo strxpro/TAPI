@@ -29,10 +29,10 @@ export default function Room({ params: { roomId }, active }: ScreenProps<'guest.
       </Screen>
     );
   }
-  return <Evening room={room.data} active={active} back={back} />;
+  return <Evening room={room.data} active={active} back={back} onRead={() => void room.refetch()} />;
 }
 
-function Evening({ room, active, back }: { room: RoomData; active: boolean; back(): void }) {
+function Evening({ room, active, back, onRead }: { room: RoomData; active: boolean; back(): void; /** The talk was open: the number of new ones is old. */ onRead(): void }) {
   const t = useT(copy);
   const f = useFormat();
   const locale = useLocale();
@@ -67,7 +67,7 @@ function Evening({ room, active, back }: { room: RoomData; active: boolean; back
     >
       {typing && chat ? null : <PageHead bar={false} title={room.name} />}
       {typing && chat ? null : (
-        <Segments label={room.name} value={part} onChange={setPart} options={[
+        <Segments label={room.name} value={part} onChange={(next) => { if (chat && room.unread) onRead(); setPart(next); }} options={[
           { id: 'where', name: t('where'), icon: 'pin' },
           { id: 'chat', name: room.unread && !chat ? `${t('chat')} (${room.unread})` : t('chat'), icon: 'chat' },
           { id: 'photos', name: t('photos'), icon: 'camera' },
