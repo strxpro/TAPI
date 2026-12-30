@@ -4,6 +4,7 @@ import { MONTHS, NOTIFICATIONS, QUEUE_KINDS } from '../../../config/business';
 import type { NotificationRow, PersonRow, VenueRow } from '../schema';
 import { newId, type Ctx } from '../context';
 import { DAY, toLocal } from '../time';
+import { pairOf } from './friends';
 
 type Vars = Record<string, string | number>;
 
@@ -59,6 +60,14 @@ export function readEntries(ctx: Ctx, talkId: Id, personId: Id, upTo = Infinity)
 export function dropEntries(ctx: Ctx, talkId: Id, personId?: Id): void {
   for (const row of personId === undefined ? ctx.db.all('notifications') : ctx.db.by('notifications', 'personId', personId)) {
     if ((TALK_KINDS.has(row.kind) || row.kind === 'talk_added') && isAbout(row, talkId)) ctx.db.remove('notifications', row.id);
+  }
+}
+
+/** Somebody was blocked: the conversation of the two is gone for both, and in groups the one who blocked sees no words of the other. */
+export function hideEntries(ctx: Ctx, personId: Id, blockedId: Id): void {
+  for (const { id } of ctx.db.by('talks', 'pair', pairOf(personId, blockedId))) dropEntries(ctx, id);
+  for (const row of ctx.db.by('notifications', 'personId', personId)) {
+    if (row.messageId && ctx.db.get('roomMessages', row.messageId)?.personId === blockedId) ctx.db.remove('notifications', row.id);
   }
 }
 

@@ -10,7 +10,7 @@ import {
 import type { MessageContent, RoomMemberRow, RoomMessageRow, TalkRow } from '../schema';
 import { DAY, HOUR, MINUTE, isIso, isTime, instant, addDays, dateOf, iso, ms } from '../time';
 import { attachPhoto, attachVoice } from '../rules/files';
-import { areFriends, blocks, eitherBlocks } from '../rules/friends';
+import { areFriends, blocks, eitherBlocks, pairOf } from '../rules/friends';
 import { dropEntries, notify, readEntries } from '../rules/notify';
 import { enliven, greet, voteAlong } from '../rules/life';
 import { needFlag, visitsOf } from '../rules/people';
@@ -45,8 +45,6 @@ function friendIds(ctx: UserCtx, ids: unknown, here: ReadonlySet<Id> = new Set()
 function tellAdded(ctx: UserCtx, talkId: Id, personId: Id, room: string): void {
   notify(ctx, { to: personId, kind: 'talk_added', link: { to: 'talk', talkId }, vars: { name: firstName(ctx.me.name), room } });
 }
-
-const pairOf = (a: Id, b: Id): string => [a, b].sort().join('|');
 
 function talkPhoto(ctx: UserCtx, photo: NewPhoto) {
   needFlag(ctx, 'room_photos');
@@ -345,7 +343,8 @@ export const talks: Handlers = {
       if (ctx.db.get('roomMembers', memberId(head.id, ctx.me.id))) return talkAgain(ctx, head.id);
       const members = membersOf(ctx, head.id);
       const owner = members.find((member) => member.owner);
-      if (owner && eitherBlocks(ctx, owner.personId, ctx.me.id)) return wrongCode(ctx);
+      // Whom the owner has shown the door only the owner brings back: a new link from somebody else is not enough.
+      if ((owner && eitherBlocks(ctx, owner.personId, ctx.me.id)) || ctx.db.get('talkLeavers', memberId(head.id, ctx.me.id))?.by === 'owner') return wrongCode(ctx);
       if (members.length >= TALK.crewMembers) return fail('full', { left: 0 });
       if (crewsOf(ctx, ctx.me.id) >= TALK.crewsPerPerson) return overLimit('talks', TALK.crewsPerPerson);
       enter(ctx, head.id, ctx.me.id, { fromNo: head.lastNo, readNo: head.lastNo });

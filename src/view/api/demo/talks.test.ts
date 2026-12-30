@@ -82,6 +82,28 @@ describe('a talk of two', () => {
     await send(b, id, say('Znowu działa'));
   });
 
+  test('blocking takes the entries that would lead nowhere out of both inboxes', async () => {
+    const { b, ids } = await friends();
+    const { id } = await b.api.call('talks.openPair', { personId: ids.bartek });
+    const crew = await crewOf(b, [ids.bartek, ids.celina]);
+    await send(b, id, say('Od Ani'));
+    await send(b, crew.id, say('Ania do wszystkich'));
+    await as(b, 'Bartek', async () => {
+      await b.api.call('talks.markRead', { talkId: crew.id });
+      await send(b, id, say('Od Bartka'));
+      await send(b, crew.id, say('Bartek do wszystkich'));
+    });
+    const inbox = async () => (await b.api.call('inbox.list')).items.filter(({ link }) => link.to === 'talk').map(({ kind }) => kind).sort();
+    await b.enter('Ania');
+    assert.deepEqual(await inbox(), ['crew_message', 'pair_message']);
+    await b.api.call('friends.block', { personId: ids.bartek });
+    assert.deepEqual(await inbox(), []);
+    await b.enter('Bartek');
+    assert.equal((await inbox()).includes('pair_message'), false);
+    await b.enter('Celina');
+    assert.equal((await inbox()).includes('crew_message'), true);
+  });
+
   test('cleared by me stays with the other, and comes back empty with their next message', async () => {
     const { b, ids } = await friends();
     const { id } = await b.api.call('talks.openPair', { personId: ids.bartek });
@@ -127,9 +149,10 @@ describe('a crew', () => {
     await b.enter('Darek');
     await refusal(b.api.call('talks.get', { talkId: crew.id }), 'not_found');
     await refusal(b.api.call('talks.join', { code: crew.code ?? '' }), 'not_found');
-    // Ania knows Darek, but the owner has shown him the door.
+    // Ania knows Darek, but the owner has shown him the door: neither she nor the new link lets him in.
     await b.enter('Ania');
     assert.equal((await b.api.call('talks.addPeople', { talkId: crew.id, personIds: [ids.darek] })).members, 3);
+    await as(b, 'Darek', () => refusal(b.api.call('talks.join', { code: fewer.code ?? '' }), 'not_found'));
 
     await as(b, 'Bartek', () => b.api.call('talks.leave', { talkId: crew.id }));
     await b.enter('Celina');

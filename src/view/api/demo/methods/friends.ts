@@ -8,7 +8,7 @@ import type { FriendInviteRow, PersonRow, RoomMessageRow, RoomRow, VenueRow } fr
 import { DAY, HOUR, MINUTE, dateOf, instant, isIso, iso, ms } from '../time';
 import { attachPhoto } from '../rules/files';
 import { areFriends, blocks, eitherBlocks, unfriend } from '../rules/friends';
-import { notify, readEntries } from '../rules/notify';
+import { hideEntries, notify, readEntries } from '../rules/notify';
 import { earnedBy, levelFor, needFlag, personView, visitsOf } from '../rules/people';
 import { headOf, isRevealed, leaveRoom, memberId, membersOf, photoView, revealFor, say, wipe } from '../rules/rooms';
 import { announce, contentView, isSaid, leadingOf, lineOf } from '../rules/talks';
@@ -178,6 +178,7 @@ export const friends: Handlers = {
       if (!areFriends(ctx, ctx.me.id, personId) && !shareRoom(ctx, ctx.me.id, personId)) return notFound();
       unfriend(ctx, ctx.me.id, personId);
       ctx.db.put('blocks', { id: `${ctx.me.id}:${personId}`, personId: ctx.me.id, blockedId: personId, at: ctx.at });
+      hideEntries(ctx, ctx.me.id, personId);
       return { ok: true };
     },
     'friends.unblock'(ctx, { personId }) {
