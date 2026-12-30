@@ -27,10 +27,8 @@ export async function scenario(world) {
     const api = await world.phone(who);
     const entry = { chapter, who, method, args };
     steps.push(entry);
-    const started = performance.now();
     try {
       entry.value = await api.call(method, args, options);
-      entry.ms = performance.now() - started;
       await world.probe?.(who, method, args);
     } catch (error) {
       if (!isApiError(error)) throw error;

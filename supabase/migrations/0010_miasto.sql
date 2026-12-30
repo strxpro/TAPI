@@ -895,17 +895,24 @@ declare
   pg record;
 begin
   perform private.ok();
+  -- to samo co `event_visible`, tylko dla wszystkich naraz: pytane po kolei o dwa tysiące wydarzeń trwało najdłużej
+  with coming as materialized (
+    select x.id, x.venue_id, row_number() over (partition by x.venue_id order by x.created_at desc, x.id desc) as place
+      from public.events x where x.cancelled_at is null and x.removed_at is null and private.event_end(x.starts_at, x.ends_at) > now()
+  ), room as materialized (
+    select z.id, (private.limits_of(z.id) ->> 'upcomingEvents')::integer as most from public.venues z where z.id in (select c.venue_id from coming c) and private.is_public(z.id)
+  ), shown as materialized (
+    select c.id from coming c left join room on room.id = c.venue_id where c.venue_id is null or c.place <= room.most
+  )
   select array_agg(e.id::text order by e.starts_at, e.id) into ids
-    from public.events e left join public.venues v on v.id = e.venue_id
-   where e.cancelled_at is null and e.removed_at is null and private.event_end(e.starts_at, e.ends_at) > now()
-     -- to, co zaczęło się wcześniej i jeszcze trwa, też należy do tych dni
-     and (d1 is null or private.event_end(e.starts_at, e.ends_at) > private.wall(d1, '00:00', tz))
+    from shown join public.events e on e.id = shown.id left join public.venues v on v.id = e.venue_id
+   -- to, co zaczęło się wcześniej i jeszcze trwa, też należy do tych dni
+   where (d1 is null or private.event_end(e.starts_at, e.ends_at) > private.wall(d1, '00:00', tz))
      and (d2 is null or e.starts_at < private.wall(d2 + 1, '00:00', tz))
      and (kinds is null or e.kind = any (kinds)) and (p -> 'free' is distinct from 'true' or e.price_grosze = 0)
      and (btrim(q) = '' or private.has_words(private.bare(concat_ws(' · ', e.title ->> 'pl', e.title ->> 'en', e.title ->> 'it',
        case when e.title is null then concat_ws(' · ', e.title_pl, e.title_en, e.title_it) end,
-       coalesce(v.name, e.spot ->> 'name', e.place), private.kind_words(coalesce(e.kind, 'other')))), q))
-     and private.event_visible(e.id, me);
+       coalesce(v.name, e.spot ->> 'name', e.place), private.kind_words(coalesce(e.kind, 'other')))), q));
   pg := private.page(ids, p);
   return jsonb_build_object('cursor', pg.cursor, 'items', coalesce((
     select jsonb_agg(private.event_card(u.id::uuid, me, private.lat(near), private.lng(near)) order by u.i) from unnest(pg.page) with ordinality u(id, i)), '[]'));
