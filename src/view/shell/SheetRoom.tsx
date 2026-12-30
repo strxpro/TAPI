@@ -1,5 +1,5 @@
 /** Sheets over the screen: a block that rises, a scrim that closes it, the focus kept inside. `stage.ts` moves them. */
-import { createElement, memo, Suspense, useCallback, useEffect, useRef, type ComponentType } from 'react';
+import { createElement, memo, Suspense, useCallback, useEffect, useLayoutEffect, useRef, type ComponentType } from 'react';
 import { ErrorBoundary } from './ErrorBoundary';
 import { NotReady, Stuck, Waiting } from './Placeholder';
 import type { SheetEntry } from './router';
@@ -30,8 +30,8 @@ export const SheetRoom = memo(function SheetRoom({ entry, active }: { entry: She
   const name = entry.sheet as SheetName;
   const Screen = sheetOf(name) as ComponentType<Record<string, unknown>> | null;
 
-  /** Back to where the focus was. */
-  useEffect(() => {
+  /** Back to where the focus was. Before `Arrived` below, which runs in the same turn when the sheet is already loaded. */
+  useLayoutEffect(() => {
     const before = document.activeElement;
     box.current?.focus({ preventScroll: true });
     return () => {
