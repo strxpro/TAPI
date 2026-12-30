@@ -4,6 +4,8 @@
  * One method = one database function `public.api_<area>_<name>(p jsonb) returns jsonb`
  * (see `rpcName`) and one function in the demo engine. This file has no imports.
  *
+ * VERSION 1, frozen. Only the lead changes it, with a line in the changelog of docs/KONTRAKT.md.
+ *
  * Rules that hold everywhere:
  *  - Every key of a result is always present. "Nothing" is `null` or `[]`, never a missing key.
  *  - An optional argument may be left out. In a patch: left out = unchanged, `null` = clear.
@@ -11,7 +13,16 @@
  *  - Prices, points, limits and expiry are decided by the server (numbers: config/business.ts).
  *  - Points balances and coupons are settled before they are returned: a coupon that ran out
  *    has already been refunded in the answer you are reading.
+ *  - A write may arrive twice (double tap, lost answer). Methods marked `once` in METHODS remember
+ *    the key of the call; all others are safe to repeat: setting what is already set changes nothing
+ *    and sends no second message, cancelling a cancelled thing returns it, removing what is not
+ *    there succeeds.
+ *  - What a person did keeps its `VenueRef` after the venue is gone (visits, coupons, bookings,
+ *    points, messages): the server keeps the name, `venues.get` answers `not_found`.
+ *  - Links given by an owner or the admin are `https://` only, hosts as in LINK_HOSTS (config/business.ts).
  */
+
+export const CONTRACT_VERSION = 1;
 
 /* ═══════════════════════════════════════════════════════════════ primitives ═══ */
 
@@ -29,7 +40,10 @@ export type Points = number;
 
 export type Locale = 'pl' | 'en' | 'it';
 
-/** Text written by an owner or the admin. All three keys are always present, "" = not translated. */
+/**
+ * Text written by an owner or the admin. All three keys are always present, "" = not translated.
+ * Where a text is required, `pl` is required: `invalid` with the field "title.pl".
+ */
 export interface L10n {
   pl: string;
   en: string;
@@ -62,6 +76,7 @@ export interface Paged {
  *   "public/…"  storage, anyone may see it
  *   "private/…" storage, needs a signed address (room photos, verification documents)
  *   "asset/…"   bundled with the view (sample data)
+ * The path is random and never contains the id of a person.
  */
 export type MediaRef = string;
 
@@ -95,7 +110,9 @@ export interface ErrorDetails {
       | 'too_far'
       /** A review needs a tap in that venue first. */
       | 'needs_tap'
-      /** The plan of the venue does not include this. */
+      /** Nobody reviews a venue they work in. */
+      | 'own_venue'
+      /** The plan of the venue does not include this at all (its limit is 0). Above a limit it is `limit`. */
       | 'plan'
       /** Switched off by a feature flag or by the venue. */
       | 'off'
@@ -202,8 +219,8 @@ export function isApiError<C extends ErrorCode = ErrorCode>(
  *
  * 1. The usual way, everything the function wrote is rolled back:
  *    `raise exception using errcode = 'P0001', message = '<ErrorCode>', detail = '<details as JSON>'`
- * 2. Only for methods marked `counted` in METHODS, because a failed attempt has to be remembered
- *    (guessing codes): return this object instead of raising.
+ * 2. Only for the wrong code in methods marked `counted` in METHODS, because a failed attempt has to
+ *    be remembered: return this object instead of raising. Their other failures are raised as usual.
  */
 export interface WireFailure {
   error: { [C in ErrorCode]: { code: C; details: ErrorDetails[C] } }[ErrorCode];
@@ -228,10 +245,12 @@ export type InterestId =
 /** What another person may see of you. Nothing more ever leaves the server. */
 export interface Person {
   id: Id;
+  /** As the person wrote it. Strangers (reviews, coupons, shared plans) get only its first word. */
   name: string;
   avatar: MediaRef | null;
 }
 
+/** `name` is "" only until the terms are accepted for the first time. */
 export interface Me extends Person {
   email: string;
   locale: Locale;
@@ -297,8 +316,8 @@ export interface Session {
   /** Unread notifications. */
   unread: number;
   flags: Flags;
-  /** Version of the terms that must be accepted now. */
-  termsVersion: string;
+  /** Versions that must be accepted now: by everyone, and by whoever runs a venue. */
+  terms: { guest: string; biz: string };
   /** Server time: count down against it, not against the phone's clock. */
   now: Iso;
 }
@@ -340,6 +359,8 @@ export type NotificationKind =
   | 'biz_change_rejected'
   | 'biz_trial_ending'
   | 'biz_trial_ended'
+  | 'biz_plan_ending'
+  | 'biz_plan_ended'
   | 'biz_plan_active'
   | 'biz_plan_rejected'
   | 'biz_stand_accepted'
@@ -349,17 +370,21 @@ export type NotificationKind =
   // admin
   | 'admin_queue_new';
 
-/** Where a tap on a notification (or on a push) leads. */
+/** Where the admin's message to guests can lead. */
+export type BroadcastLink = { to: 'venue'; venueId: Id } | { to: 'event'; eventId: Id } | { to: 'points' | 'coupons' | 'city' };
+/** Where a tap on a notification (or on a push) leads. Which kind leads where: `to` in NOTIFICATIONS. */
 export type AppLink =
-  | { to: 'venue'; venueId: Id }
-  | { to: 'event'; eventId: Id }
+  | BroadcastLink
   | { to: 'booking'; bookingId: Id }
   | { to: 'claim'; claimId: Id }
   | { to: 'room'; roomId: Id }
-  | { to: 'points' | 'coupons' | 'friends' | 'inbox' | 'city' }
-  | { to: 'biz_today' | 'biz_bookings' | 'biz_reviews' | 'biz_team' | 'biz_plan' | 'biz_stands' | 'biz_results' | 'biz_venue'; venueId: Id }
+  | { to: 'friends' | 'inbox' }
+  /** Opens the day and lights up this booking. */
+  | { to: 'biz_bookings'; venueId: Id; date: DateKey; bookingId: Id }
+  | { to: 'biz_today' | 'biz_reviews' | 'biz_team' | 'biz_plan' | 'biz_stands' | 'biz_results' | 'biz_venue'; venueId: Id }
   | { to: 'admin_queue' };
 
+/** A push carries `{ id, link }` of its notification: open the link, then `inbox.markRead`. */
 export interface Notification {
   id: Id;
   kind: NotificationKind;
@@ -418,7 +443,7 @@ export interface OpenState {
 
 export interface VenueRef {
   id: Id;
-  /** For addresses: `makeLink('venue', slug)`. */
+  /** For addresses: `makeLink('venue', slug)`. Never changes, not even with the name. */
   slug: string;
   name: string;
   kind: VenueKind;
@@ -446,7 +471,7 @@ export interface VenueCard extends VenueRef {
   rating: { average: number; count: number } | null;
   /** In a straight line. `null` when the guest gave no location: then show no distance at all. */
   distanceM: number | null;
-  /** The best offer that is live now. */
+  /** The offer to show first: live and usable today, the cheapest, then the newest. */
   offer: { id: Id; title: L10n; cost: Points } | null;
   stories: 'none' | 'seen' | 'new';
   takesBookings: boolean;
@@ -572,7 +597,7 @@ export interface Story {
   id: Id;
   photo: Photo | null;
   text: L10n;
-  /** What the button under the story opens. */
+  /** What the button under the story opens, `null` also when that offer or event is over. */
   action: { to: 'offer' | 'event'; id: Id } | null;
   publishedAt: Iso;
   expiresAt: Iso;
@@ -589,8 +614,9 @@ export interface StoryRing {
 
 export interface TapPreview {
   venue: VenueCard;
+  /** Chosen like `VenueCard.offer`. */
   offer: Offer | null;
-  /** What a tap would give right now. Without an account: as for a first visit. */
+  /** What a tap would give right now. Without an account: as for a first visit. For the team: 0. */
   points: Points;
   /** `null` = can tap now. */
   nextTapAt: Iso | null;
@@ -611,8 +637,13 @@ export interface TapResult {
   visitNo: number;
   /** `isNew`: the fog has just cleared here. */
   fog: { cell: string; isNew: boolean };
-  /** Today's offer of this venue. */
+  /** Today's offer, chosen like `VenueCard.offer`. */
   offer: Offer | null;
+  /**
+   * Somebody from the team tried their own stand: it works, but gives no points (`parts: []`) and
+   * stays out of the results. Works also before the venue is verified.
+   */
+  test: boolean;
   /** The same tap sent again after a lost answer. Celebrate as usual, nothing was added twice. */
   repeated: boolean;
 }
@@ -697,7 +728,7 @@ export interface Offer {
   my: {
     /** Hold to claim now. When false, `why` says what is missing. */
     canClaim: boolean;
-    why: null | 'sign_in' | 'points' | 'tap' | 'used' | 'window' | 'closed' | 'sold_out' | 'other_active';
+    why: null | 'sign_in' | 'points' | 'tap' | 'used' | 'window' | 'closed' | 'sold_out' | 'other_active' | 'day_limit';
   };
 }
 export interface OfferWindow {
@@ -708,7 +739,7 @@ export interface OfferWindow {
 }
 
 export type ClaimStatus = 'active' | 'used' | 'expired' | 'cancelled';
-/** A guest's coupon: one use, ten minutes. */
+/** A guest's coupon: one use, ten minutes. Title, terms, reward and cost stay as they were when it was taken. */
 export interface Claim {
   id: Id;
   status: ClaimStatus;
@@ -718,11 +749,12 @@ export interface Claim {
   reward: OfferReward;
   venue: VenueRef;
   cost: Points;
-  /** For the QR: `makeLink('claim', token)`. `null` unless active. */
+  /** For the QR: `makeLink('claim', token)`, at least 128 random bits. `null` unless active. */
   token: string | null;
   /** The same coupon to read aloud: 6 characters. `null` unless active. */
   code: string | null;
   createdAt: Iso;
+  /** May move once by a minute, when the staff has just seen TAK: count down to the latest answer. */
   expiresAt: Iso;
   usedAt: Iso | null;
   /** The points came back. */
@@ -734,6 +766,7 @@ export interface Claim {
 /**
  * pending → confirmed · declined · cancelled · expired
  * confirmed → arrived · no_show · cancelled        arrived ⇄ no_show (until noon the next day)
+ * declined → confirmed (a wrong swipe: 10 minutes, before the start, if there is still room)
  */
 export type BookingStatus = 'pending' | 'confirmed' | 'declined' | 'cancelled' | 'expired' | 'arrived' | 'no_show';
 
@@ -753,6 +786,7 @@ interface BookingBase {
   endsAt: Iso;
   party: number;
   name: string;
+  /** Phone and notes are erased 30 days after the booking. */
   phone: string | null;
   /** Written by the guest. */
   note: string | null;
@@ -795,12 +829,13 @@ export type Pace = 'slow' | 'normal' | 'fast';
 export interface PlanRequest {
   date: DateKey;
   from: HHmm;
+  /** `to` ≤ `from` ends the next day. */
   to: HHmm;
   moods: Mood[];
   pace: Pace;
   /** For one person, `null` = no limit. */
   budgetGrosze: Grosze | null;
-  /** Where the day starts. */
+  /** Where the day starts. Used for the answer only: a saved plan always has `null` here. */
   start: LatLng | null;
   /** The same request with the same seed gives the same plan. */
   seed: number;
@@ -834,6 +869,7 @@ export interface PlanDraft {
   stops: PlanStop[];
   /** Sum of the known costs. */
   costGrosze: Grosze;
+  /** Sum of `fromPreviousM`, so a straight line as well: „ok. … w linii prostej”. */
   walkM: number;
 }
 export interface PlanCard {
@@ -842,11 +878,14 @@ export interface PlanCard {
   date: DateKey;
   stops: number;
   cover: Photo | null;
+  /** For `makeLink('plan', shareCode)`, at least 128 random bits. `null` = not shared. */
   shareCode: string | null;
 }
 export interface Plan extends PlanCard {
   mine: boolean;
+  /** First name only. */
   author: string;
+  /** Counted again on every read. Places that are gone are left out. */
   draft: PlanDraft;
 }
 
@@ -863,6 +902,11 @@ export interface Invite {
   code: string;
   expiresAt: Iso;
 }
+/** What an opened link says before anybody joins anything. Only as much as the invitation itself tells. */
+export type InvitePreview =
+  | { kind: 'friend'; name: string; avatar: MediaRef | null }
+  | { kind: 'room'; host: string; room: string; startsAt: Iso; members: number }
+  | { kind: 'team'; venue: VenueRef; role: VenueRole };
 export interface FriendsRanking {
   /** Only friends who agreed, and me. Best first. */
   rows: { person: Person; points: Points; me: boolean }[];
@@ -892,9 +936,12 @@ export interface RoomMessage {
   at: Iso;
   author: Person;
   me: boolean;
+  /** Only in my own: the key it was sent with, so the bubble drawn at once is not drawn twice. */
+  key: string | null;
   content:
     | { type: 'text'; text: string }
     | { type: 'venue'; venue: VenueRef }
+    /** Opens with `plan.shareCode`, `null` = the author took the link back. */
     | { type: 'plan'; plan: PlanCard }
     /** Someone joined, left, voted… */
     | { type: 'info'; info: 'created' | 'joined' | 'left' | 'voted' | 'photo'; venue: VenueRef | null }
@@ -905,7 +952,7 @@ export interface RoomPhoto {
   at: Iso;
   author: Person;
   mine: boolean;
-  /** `null` = still locked. The server does not send the file's address before `revealAt`. */
+  /** `null` = still locked. Neither the method nor the storage gives the file before `revealAt`. */
   photo: Photo | null;
 }
 
@@ -915,6 +962,7 @@ export interface Review {
   id: Id;
   stars: 1 | 2 | 3 | 4 | 5;
   text: string;
+  /** First name only. */
   author: string;
   /** The day of the author's last tap before writing: „był tu 12 grudnia”. */
   visitedOn: DateKey;
@@ -947,8 +995,9 @@ export type VenueRole = 'owner' | 'staff';
 export type VenueStatus = 'draft' | 'pending' | 'verified' | 'rejected' | 'suspended';
 
 export interface BizVenueRef extends VenueRef {
+  /** For the admin in somebody else's venue: `owner`. */
   role: VenueRole;
-  /** `waiting` / `refused`: a claim for a venue that is already on the list. */
+  /** `waiting` / `refused`: a claim for a venue that is already on the list. A refusal is listed for 30 days. */
   access: 'active' | 'waiting' | 'refused';
   status: VenueStatus;
   plan: PlanId;
@@ -1040,7 +1089,7 @@ export interface StoryInput {
 }
 export interface BizStory extends Omit<Story, 'seen'> {
   live: boolean;
-  /** People, not openings. Never who. */
+  /** Signed-in people, not openings. Never who. */
   views: number;
 }
 
@@ -1056,6 +1105,7 @@ export interface EventInput {
 }
 
 export interface BizToday {
+  /** A day at work starts at 05:00 (`DAY_STARTS`): at one in the morning it is still yesterday. */
   date: DateKey;
   open: OpenState;
   closedToday: boolean;
@@ -1071,7 +1121,7 @@ export type BizHint =
   | { key: 'finish_card' | 'add_hours' | 'add_photo' | 'add_menu' | 'add_offer' | 'order_stand' | 'waiting_for_tapi' }
   | { key: 'answer_bookings' | 'answer_reviews'; count: number }
   | { key: 'offer_ending'; offerId: Id; at: Iso }
-  | { key: 'trial_ending'; at: Iso }
+  | { key: 'trial_ending' | 'plan_ending'; at: Iso }
   | { key: 'quiet'; days: number };
 
 export interface BizResults {
@@ -1082,7 +1132,7 @@ export interface BizResults {
   coupons: { claimed: number; used: number };
   bookings: { count: number; guests: number; noShows: number };
   reviews: { count: number; average: number | null };
-  /** Every day of the range, zeros included. */
+  /** Every day of the range, zeros included. Days as in `BizToday.date`, so both screens agree. */
   days: { date: DateKey; taps: number; coupons: number; bookings: number }[];
   /** Only hours with taps. */
   hours: { weekday: Weekday; hour: number; taps: number }[];
@@ -1128,6 +1178,7 @@ export interface Stand {
   type: 'qr' | 'stand';
   /** For the QR and the NFC chip: `makeLink('stand', code)`. */
   code: string;
+  /** Ours works from the moment it is shipped. */
   active: boolean;
   lastTapAt: Iso | null;
 }
@@ -1198,12 +1249,14 @@ export interface PlanState {
   by: 'free' | 'trial' | 'paid';
   /** End of the trial or of the paid period. */
   until: Iso | null;
+  /** Can be started now: never used, and the venue is verified. */
   trialAvailable: boolean;
   /** What this venue would pay for a month of PRO today. */
   proMonthGrosze: Grosze;
   /** Places left at the founders' price. */
   founderPlaces: number;
   limits: PlanLimits;
+  /** `team` counts open invitations too. */
   used: { activeOffers: number; liveStories: number; upcomingEvents: number; photos: number; team: number };
   request: BillingRequest | null;
 }
@@ -1232,7 +1285,7 @@ export type QueueItem = {
   | { kind: 'venue_claim'; venue: BizVenue; contact: VenueApplication }
   | { kind: 'venue_change'; venue: BizVenue }
   | { kind: 'report'; report: ReportCase }
-  | { kind: 'stand_order'; venue: VenueRef; order: StandOrder }
+  | { kind: 'stand_order'; order: AdminStandOrder }
   | { kind: 'billing'; venue: VenueRef; request: BillingRequest }
   | { kind: 'account_deletion'; person: { id: Id; name: Masked; email: Masked }; venues: VenueRef[] }
 );
@@ -1253,6 +1306,8 @@ export interface ReportCase {
   venue: VenueRef | null;
   /** How many people reported the same thing. */
   count: number;
+  /** E-mails left by people without an account. The app cannot write to them, the admin does it by hand. */
+  contacts: string[];
 }
 
 export interface AdminVenueRow extends VenueRef {
@@ -1287,6 +1342,7 @@ export interface AdminPersonRow {
 export interface AdminPerson extends AdminPersonRow {
   statement: Statement | null;
   level: Level;
+  /** The last 20. `venue` is always `null` here: where a person was is not the admin's business. */
   ledger: LedgerEntry[];
   venueList: BizVenueRef[];
   reportsMade: number;
@@ -1306,13 +1362,14 @@ export interface Broadcast {
   id: Id;
   title: L10n;
   body: L10n;
-  link: AppLink;
+  link: BroadcastLink;
   audience: Audience;
   status: 'scheduled' | 'sending' | 'sent' | 'cancelled';
   sendAt: Iso;
-  /** Counted when it goes out. */
+  /** 0 until it goes out. */
   people: number;
   pushes: number;
+  /** People who read it (`inbox.markRead`). */
   opened: number;
 }
 
@@ -1322,6 +1379,8 @@ export interface AdminBusiness {
   venues: { public: number; paying: number; trial: number; pro: number; vip: number; founderPlaces: number };
   /** Paying or trial venues without a tap for 10 days: call them. */
   quietVenues: VenueRef[];
+  /** Paid periods that end within 10 days: time for the next invoice. */
+  renewals: { venue: VenueRef; plan: PlanId; until: Iso }[];
   /** The last 12 months, oldest first. */
   months: { month: string; mrrGrosze: Grosze; paying: number; joined: number; left: number }[];
   guests: { total: number; active30: number; twoPlaces30: number; offersConsent: number };
@@ -1332,6 +1391,8 @@ export interface AdminBusiness {
 
 export interface AdminStandOrder extends StandOrder {
   venue: VenueRef;
+  /** To print and to write into the chips. One per stand, made when the order is accepted. */
+  codes: string[];
 }
 
 /** A sight or a walk the day planner can use. Not a venue. */
@@ -1378,9 +1439,10 @@ export interface AuditEntry {
  * Who may call:
  *   public  anyone; a signed-in person additionally gets what is theirs
  *   user    signed in, terms accepted, not blocked
- *   biz     an active member of `args.venueId`; the server checks that first, and then that every
- *           other id in the arguments belongs to that same venue
- *   admin   isAdmin
+ *   biz     a `user` who is an active member of `args.venueId` (or the admin); the server checks that
+ *           first, and then that every other id in the arguments belongs to that same venue. A venue
+ *           that does not exist answers like a foreign one: `not_allowed: role`
+ *   admin   a `user` with isAdmin
  */
 export type Auth = 'public' | 'user' | 'biz' | 'admin';
 
@@ -1389,18 +1451,15 @@ type W<A extends Auth, Args, Result> = { kind: 'write'; auth: A; args: Args; res
 type None = Record<string, never>;
 type Ok = { ok: true };
 type V = { venueId: Id };
-/**
- * A UUID made by the phone for one intention. Sending the same one again returns the first
- * result and does nothing, so a lost answer can be repeated safely.
- */
-type Once = { clientId: string };
 
 export interface Methods {
   /* ─── session, profile, notifications ─── */
   'session.get': R<'public', None, Session>;
-  'profile.acceptTerms': W<'user', { version: string; age16: true; offersConsent: boolean; locale: Locale }, Session>;
+  /** `name` is required the first time. A version that is no longer current: `conflict: changed`. */
+  'profile.acceptTerms': W<'user', { version: string; name?: string; age16: true; offersConsent: boolean; locale: Locale }, Session>;
   'profile.update': W<'user', { name?: string; avatar?: MediaRef | null; locale?: Locale; interests?: InterestId[]; privacy?: Partial<Privacy> }, Me>;
   'profile.setOffersConsent': W<'user', { granted: boolean }, Me>;
+  /** A phone belongs to one account: registering takes the token away from any other. */
   'push.register': W<'user', { token: string; platform: 'ios' | 'android' }, Ok>;
   'push.unregister': W<'user', { token: string }, Ok>;
   'inbox.list': R<'user', Paged, Page<Notification>>;
@@ -1413,6 +1472,7 @@ export interface Methods {
   'venues.list': R<
     'public',
     Paged & {
+      /** Name, kind, district, dishes. Without accents and capitals. */
       q?: string;
       /** Used for distances and never stored. */
       near?: LatLng;
@@ -1450,7 +1510,10 @@ export interface Methods {
   'saves.set': W<'user', { type: 'venue' | 'event'; id: Id; saved: boolean }, { saved: boolean }>;
 
   /* ─── taps, points, coupons ─── */
-  /** What is behind a stand code (from `parseLink(scanned)` or typed), before signing in and before the tap. */
+  /**
+   * What is behind a stand code (from `parseLink(scanned)` or typed), before signing in and before the
+   * tap. A venue that takes no taps now: `not_allowed: off`.
+   */
   'tap.preview': R<'public', { code: string }, TapPreview>;
   /** `at` only when the guest gave the location: checked, not stored. */
   'tap.checkIn': W<'user', { code: string; at?: LatLng & { accuracyM: number } }, TapResult>;
@@ -1462,6 +1525,7 @@ export interface Methods {
   'coupons.list': R<'public', Paged & { venueId?: Id; near?: LatLng; claimable?: boolean }, Page<Offer>>;
   /**
    * Takes the points and gives a ten-minute coupon. The same offer claimed again returns the active coupon.
+   * `offer_per_guest` counts active and used coupons, the daily `claims` limit every coupon taken.
    * `full`: no pieces left. `closed`: the venue is shut or outside the offer's hours. `expired`: the offer
    * ended. `conflict: already_open`: another coupon is active, `id` is that coupon.
    */
@@ -1478,8 +1542,9 @@ export interface Methods {
    * `slots: []` = no booking that day.
    */
   'bookings.slots': R<'public', V & { date: DateKey; party: number }, { slots: Slot[]; open: boolean }>;
-  /** A second booking for the same venue and moment returns the first one. */
+  /** My other booking here overlaps with this time: `conflict: already_open`, `id` is that booking. */
   'bookings.create': W<'user', V & { date: DateKey; time: HHmm; party: number; name: string; phone?: string; note?: string }, Booking>;
+  /** `upcoming` soonest first, `past` newest first. */
   'bookings.mine': R<'user', Paged & { when: 'upcoming' | 'past' }, Page<Booking>>;
   'bookings.get': R<'user', { bookingId: Id }, Booking>;
   'bookings.cancel': W<'user', { bookingId: Id }, Booking>;
@@ -1487,7 +1552,7 @@ export interface Methods {
   /* ─── day plan ─── */
   /** Nothing is saved. Fewer stops than usual, or none, when not enough is open. */
   'plans.generate': R<'public', PlanRequest, PlanDraft>;
-  /** Other places for one stop, at most 5, the best first. */
+  /** At most `PLANNER.maxStops` stops, here and below. Other places for one stop, at most 5, the best first. */
   'plans.swaps': R<'public', { request: PlanRequest; stops: PlanPlaceRef[]; index: number }, PlanStop[]>;
   /** Counts the times again after the guest moved, removed or swapped stops. */
   'plans.fit': R<'public', { request: PlanRequest; stops: PlanPlaceRef[] }, PlanDraft>;
@@ -1500,11 +1565,12 @@ export interface Methods {
   'plans.remove': W<'user', { planId: Id }, Ok>;
 
   /* ─── friends and rooms ─── */
+  /** What an opened link is, before joining: a friend, a room or a venue's team. */
+  'invites.preview': R<'public', { kind: InvitePreview['kind']; code: string }, InvitePreview>;
   'friends.list': R<'user', None, Friend[]>;
   /** My current invite, a new one when the old ran out. There is no searching for people. */
   'friends.invite': W<'user', { renew?: boolean }, Invite>;
-  /** Who invites, before accepting. */
-  'friends.preview': R<'public', { code: string }, Person>;
+  /** Both become friends at once. Already friends: returns the friend. My own code: `conflict: already_member`. */
   'friends.accept': W<'user', { code: string }, Friend>;
   'friends.remove': W<'user', { personId: Id }, Ok>;
   /** Ends the friendship, hides their messages from me and closes my invites and rooms to them. They are not told. */
@@ -1515,16 +1581,19 @@ export interface Methods {
   'friends.ranking': R<'user', { period: 'month' | 'all' }, FriendsRanking>;
 
   'rooms.mine': R<'user', None, RoomCard[]>;
+  /** At most `ROOM.daysAhead` ahead. */
   'rooms.create': W<'user', { name: string; startsAt: Iso }, Room>;
+  /** Already inside: returns the room. */
   'rooms.join': W<'user', { code: string }, Room>;
   'rooms.get': R<'user', { roomId: Id }, Room>;
   /** The last owner's room passes to the longest member; the last one out closes it. */
   'rooms.leave': W<'user', { roomId: Id }, Ok>;
   /** Owner only. Also changes the code. */
   'rooms.removeMember': W<'user', { roomId: Id; personId: Id }, Room>;
-  /** Newest first. Reading also marks the room as read. */
+  /** Newest first. Reading the first page also marks the room as read. */
   'rooms.messages': R<'user', Paged & { roomId: Id }, Page<RoomMessage>>;
-  'rooms.send': W<'user', Once & { roomId: Id; content: { type: 'text'; text: string } | { type: 'venue'; venueId: Id } | { type: 'plan'; planId: Id } }, RoomMessage>;
+  /** Sending a plan also switches its link on, so the others can open it. */
+  'rooms.send': W<'user', { roomId: Id; content: { type: 'text'; text: string } | { type: 'venue'; venueId: Id } | { type: 'plan'; planId: Id } }, RoomMessage>;
   /** Only my own. */
   'rooms.removeMessage': W<'user', { roomId: Id; messageId: Id }, Ok>;
   /** One vote per person; a venue nobody proposed yet joins the list. `null` takes the vote back. */
@@ -1536,7 +1605,7 @@ export interface Methods {
 
   /* ─── reviews, reports, account ─── */
   'reviews.list': R<'public', Paged & V, Page<Review>>;
-  /** One per guest and venue: writing again replaces it. */
+  /** One per guest and venue: writing again replaces it. Not by the venue's own team. */
   'reviews.save': W<'user', V & { stars: 1 | 2 | 3 | 4 | 5; text: string }, Review>;
   'reviews.remove': W<'user', { reviewId: Id }, Ok>;
   /** `email` is required without an account. */
@@ -1546,32 +1615,37 @@ export interface Methods {
   /**
    * `deleted`: gone already, sign out. `scheduled`: the person is the only owner of a venue, so the
    * admin closes that first; it happens on `dueAt` at the latest, with or without the admin.
+   * A repeated call that answers `not_signed_in` means the first one worked. The last admin: `conflict: last_one`.
    */
   'account.delete': W<'user', { confirm: true }, { status: 'deleted' } | { status: 'scheduled'; dueAt: Iso }>;
   'account.keep': W<'user', None, Me>;
 
   /* ─── business: getting a venue ─── */
   'biz.venues.mine': R<'user', None, BizVenueRef[]>;
-  /** Venues already on the TAPI list. Our own data only. */
+  /** Public venues on the TAPI list. Drafts of other people never appear. Our own data only. */
   'biz.venues.search': R<'user', { q: string }, (VenueContact & { claimable: boolean })[]>;
-  /** A draft only the owner sees. `notDuplicate` after a `duplicate_venue` conflict. */
+  /** A draft only the owner sees. `duplicate_venue` compares with public venues only; `notDuplicate` = I know. */
   'biz.venues.create': W<
     'user',
     { name: string; kind: VenueKind; address: string; lat: number; lng: number; phone?: string; week?: WeekHours; notDuplicate?: boolean },
     BizVenue
   >;
-  /** „To mój lokal”. Waits for the admin, gives no rights before that. */
+  /** „To mój lokal”. Waits for the admin, gives no rights before that. `termsVersion` is `Session.terms.biz`. */
   'biz.venues.claim': W<'user', V & { termsVersion: string; phone: string; message: string; document?: MediaRef }, BizVenueRef>;
-  /** From draft, rejected or suspended (an appeal). Starts the check. */
+  /** From draft, rejected or suspended (an appeal). Needs opening hours. Starts the check. */
   'biz.venues.submit': W<'biz', V & { termsVersion: string; phone: string; message: string; document?: MediaRef }, BizVenue>;
-  /** Gone for good, with offers, events and menu. Booked guests are told. */
+  /** Gone for good, with offers, events and menu. Booked guests are told, points of active coupons go back. */
   'biz.venues.remove': W<'biz', V & { confirmName: string }, Ok>;
 
   /* ─── business: the card ─── */
   'biz.venue.get': R<'biz', V, BizVenue>;
+  /** What the admin changes needs no second check. */
   'biz.venue.update': W<'biz', V & { patch: VenuePatch }, BizVenue>;
   'biz.hours.save': W<'biz', V & { week: WeekHours; exceptions: HoursException[] }, BizVenue>;
-  /** Closes everything that is running or starts today; tomorrow the usual hours come back by themselves. */
+  /**
+   * Closes what starts on today's working day (`DAY_STARTS`), also when it is running already. At one in
+   * the morning that is last night, not this evening. The usual hours come back by themselves.
+   */
   'biz.hours.setToday': W<'biz', V & { closed: boolean }, BizVenue>;
   'biz.photos.add': W<'biz', V & { photo: NewPhoto }, Photo[]>;
   /** The full new order, the first is the cover. A photo left out is deleted. */
@@ -1587,13 +1661,16 @@ export interface Methods {
   /** Reads a photo of the menu. Saves nothing. */
   'biz.menu.scan': W<'biz', V & { photo: MediaRef }, MenuDraft>;
   /** Adds what the owner accepted from a scan. */
-  'biz.menu.import': W<'biz', V & Once & { draft: MenuDraft }, MenuSection[]>;
+  'biz.menu.import': W<'biz', V & { draft: MenuDraft }, MenuSection[]>;
 
   /* ─── business: every day ─── */
   'biz.today.get': R<'biz', V, BizToday>;
   /** At most `limits.resultsDays` back, otherwise `not_allowed: plan`. */
   'biz.results.get': R<'biz', V & { from: DateKey; to: DateKey }, BizResults>;
-  /** `code`: the token from `parseLink(scanned)`, or the 6 typed characters. */
+  /**
+   * `code`: the token from `parseLink(scanned)`, or the 6 typed characters. TAK keeps the coupon alive for
+   * at least `COUPON.confirmSeconds` more (once per coupon), so there is time to hold the button.
+   */
   'biz.redeem.preview': R<'biz', V & { code: string }, RedeemCheck>;
   /** Uses the coupon up, once. Checked again: it may have run out in the meantime. */
   'biz.redeem.confirm': W<'biz', V & { claimId: Id }, RedeemCheck>;
@@ -1601,8 +1678,8 @@ export interface Methods {
   'biz.bookings.list': R<'biz', V & { date: DateKey }, { date: DateKey; open: boolean; seats: number; bookings: BizBooking[] }>;
   /** Numbers for the strip of days, at most 62. */
   'biz.bookings.days': R<'biz', V & { from: DateKey; to: DateKey }, { date: DateKey; pending: number; confirmed: number; guests: number }[]>;
-  /** By phone or at the door. Confirmed at once. `overbook` skips the seat limit. */
-  'biz.bookings.create': W<'biz', V & Once & { date: DateKey; time: HHmm; party: number; name: string; phone?: string; staffNote?: string; overbook?: boolean }, BizBooking>;
+  /** By phone or at the door. Confirmed at once, opening hours are not checked. `overbook` skips the seat limit. */
+  'biz.bookings.create': W<'biz', V & { date: DateKey; time: HHmm; party: number; name: string; phone?: string; staffNote?: string; overbook?: boolean }, BizBooking>;
   /** Only to a status listed in `next`. `reason` is sent to the guest. */
   'biz.bookings.setStatus': W<'biz', V & { bookingId: Id; status: BookingStatus; reason?: string }, BizBooking>;
   'biz.bookings.setNote': W<'biz', V & { bookingId: Id; staffNote: string }, BizBooking>;
@@ -1610,14 +1687,18 @@ export interface Methods {
   'biz.bookings.saveSettings': W<'biz', V & { settings: BookingSettings }, BookingSettings>;
 
   'biz.offers.list': R<'biz', V, BizOffer[]>;
-  /** Text is checked for alcohol. `publish: false` keeps a draft. */
+  /**
+   * Text is checked for alcohol. `publish: false` keeps a draft; an offer already published stays published
+   * (to stop it: `setPaused`). `stock` not below the pieces already taken, `lowest30Grosze` ≤ `regularGrosze`,
+   * `priceGrosze` < `regularGrosze`.
+   */
   'biz.offers.save': W<'biz', V & { offerId?: Id; offer: Omit<OfferInput, 'photo'> & { photo?: NewPhoto | null }; publish: boolean }, BizOffer>;
   'biz.offers.setPaused': W<'biz', V & { offerId: Id; paused: boolean }, BizOffer>;
   /** Coupons already in guests' hands stay valid until they run out. */
   'biz.offers.remove': W<'biz', V & { offerId: Id }, Ok>;
   /** The last 30 days, newest first. */
   'biz.stories.list': R<'biz', V, BizStory[]>;
-  'biz.stories.publish': W<'biz', V & Once & { story: StoryInput }, BizStory>;
+  'biz.stories.publish': W<'biz', V & { story: StoryInput }, BizStory>;
   'biz.stories.remove': W<'biz', V & { storyId: Id }, Ok>;
   'biz.events.list': R<'biz', Paged & V & { when: 'upcoming' | 'past' }, Page<EventDetail>>;
   'biz.events.save': W<'biz', V & { eventId?: Id; event: Omit<EventInput, 'cover'> & { cover?: NewPhoto | null } }, EventDetail>;
@@ -1629,6 +1710,7 @@ export interface Methods {
 
   /* ─── business: team, stand, plan ─── */
   'biz.team.list': R<'biz', V, { members: TeamMember[]; invites: TeamInvite[] }>;
+  /** The code works for one person. */
   'biz.team.invite': W<'biz', V & { role: VenueRole }, TeamInvite>;
   'biz.team.cancelInvite': W<'biz', V & { inviteId: Id }, Ok>;
   'biz.team.join': W<'user', { code: string }, BizVenueRef>;
@@ -1637,15 +1719,15 @@ export interface Methods {
   'biz.team.remove': W<'biz', V & { memberId: Id }, Ok>;
   'biz.stands.list': R<'biz', V, { stands: Stand[]; orders: StandOrder[] }>;
   /** A request, not a payment: we answer with an invoice. */
-  'biz.stands.order': W<'biz', V & Once & { quantity: 1 | 3; design: StandDesign; delivery: 'courier' | 'handover'; address: Address }, StandOrder>;
+  'biz.stands.order': W<'biz', V & { quantity: 1 | 3; design: StandDesign; delivery: 'courier' | 'handover'; address: Address }, StandOrder>;
   /** Until it is shipped. */
   'biz.stands.cancelOrder': W<'biz', V & { orderId: Id }, StandOrder>;
-  /** For a printed code whose photo travels around: the old one stops working at once. */
+  /** Only for `type: 'qr'`, when its photo travels around: the old one stops working at once. */
   'biz.stands.replaceCode': W<'biz', V & { standId: Id }, Stand>;
   'biz.plan.get': R<'biz', V, PlanState>;
-  /** 30 days of PRO, no card, once per venue. */
+  /** 30 days of PRO, no card, once per venue, only when it is verified (waiting does not eat the days). */
   'biz.plan.startTrial': W<'biz', V, PlanState>;
-  /** „Odezwiemy się z fakturą”. Nothing is charged. */
+  /** „Odezwiemy się z fakturą”. Nothing is charged. The plan it already has: a longer one, from `until` on. */
   'biz.plan.request': W<'biz', V & { plan: 'pro' | 'vip'; period: Period; invoice: InvoiceData }, PlanState>;
   'biz.plan.cancelRequest': W<'biz', V & { requestId: Id }, PlanState>;
   /** Of the asking person, for this venue. */
@@ -1655,7 +1737,7 @@ export interface Methods {
   /* ─── admin ─── */
   /** By deadline, then oldest first. */
   'admin.queue.list': R<'admin', Paged & { kinds?: QueueKind[] }, Page<QueueItem> & { counts: Record<QueueKind, number> }>;
-  /** `reason` and `text` are required to reject, and to approve a report. */
+  /** `reason` and `text` are required to reject, and to approve a report. Somebody was faster: `conflict: changed`. */
   'admin.queue.decide': W<'admin', { itemId: Id; approve: boolean; reason?: DecisionReason; text?: string }, { decisionId: Id; undoUntil: Iso }>;
   'admin.queue.undo': W<'admin', { decisionId: Id }, Ok>;
 
@@ -1668,11 +1750,13 @@ export interface Methods {
   /** After an invoice was paid, or as a gift. `until: null` only for `base`. */
   'admin.venues.setPlan': W<'admin', V & { plan: PlanId; until: Iso | null; monthGrosze: Grosze; note: string }, AdminVenue>;
 
+  /** `q`: the whole e-mail, an id, or the start of a name. */
   'admin.people.list': R<'admin', Paged & { q?: string; only?: 'admins' | 'blocked' | 'owners' }, Page<AdminPersonRow>>;
   'admin.people.get': R<'admin', { personId: Id }, AdminPerson>;
   /** Clear personal data. Every use is written to the audit log with the reason. */
   'admin.people.reveal': W<'admin', { personId: Id; reason: string }, { name: string; email: string }>;
-  'admin.people.adjustPoints': W<'admin', Once & { personId: Id; points: Points; reason: string }, AdminPerson>;
+  'admin.people.adjustPoints': W<'admin', { personId: Id; points: Points; reason: string }, AdminPerson>;
+  /** Every call checks it, so it works at once. Cancels future bookings. Not another admin: `not_allowed: role`. */
   'admin.people.block': W<'admin', { personId: Id; reason: DecisionReason; text: string }, AdminPerson>;
   'admin.people.unblock': W<'admin', { personId: Id }, AdminPerson>;
   'admin.people.setAdmin': W<'admin', { personId: Id; isAdmin: boolean }, AdminPerson>;
@@ -1680,7 +1764,7 @@ export interface Methods {
   /** How many people it would reach. */
   'admin.broadcast.estimate': R<'admin', { audience: Audience }, { people: number; pushes: number }>;
   /** Text is checked for alcohol. `sendAt` left out = now. Quiet hours move it to the morning. */
-  'admin.broadcast.send': W<'admin', Once & { title: L10n; body: L10n; link: AppLink; audience: Audience; sendAt?: Iso }, Broadcast>;
+  'admin.broadcast.send': W<'admin', { title: L10n; body: L10n; link: BroadcastLink; audience: Audience; sendAt?: Iso }, Broadcast>;
   /** Only while scheduled. */
   'admin.broadcast.cancel': W<'admin', { broadcastId: Id }, Broadcast>;
   'admin.broadcast.list': R<'admin', Paged, Page<Broadcast>>;
@@ -1688,10 +1772,11 @@ export interface Methods {
   'admin.business.get': R<'admin', None, AdminBusiness>;
   'admin.business.setGoal': W<'admin', { mrrGrosze: Grosze; payingVenues: number }, AdminBusiness>;
   'admin.stands.list': R<'admin', Paged & { status?: StandOrderStatus }, Page<AdminStandOrder>>;
-  /** Left out = unchanged. `shipped` creates the stand codes. */
+  /** Left out = unchanged. `accepted` makes the codes, `shipped` switches them on, `cancelled` kills them. */
   'admin.stands.update': W<'admin', { orderId: Id; status?: StandOrderStatus; paid?: boolean; tracking?: string | null; reason?: string }, AdminStandOrder>;
 
   'admin.events.list': R<'admin', Paged & { when: 'upcoming' | 'past' }, Page<EventDetail>>;
+  /** City events. An event of a venue is edited with `biz.events.save`. */
   'admin.events.save': W<'admin', { eventId?: Id; event: Omit<CityEventInput, 'cover'> & { cover?: NewPhoto | null } }, EventDetail>;
   'admin.events.cancel': W<'admin', { eventId: Id }, EventDetail>;
   'admin.spots.list': R<'admin', None, Spot[]>;
@@ -1720,7 +1805,7 @@ interface CommonInfo {
   owner?: true;
   /** Only a member of the venue: the admin's right to act in every venue stops here. */
   staffOnly?: true;
-  /** Failed attempts are counted and limited: return `WireFailure` instead of raising. */
+  /** Wrong codes are counted and limited: return `WireFailure` for them instead of raising. */
   counted?: true;
   /** Not a database function: an edge function named like `rpcName` with dashes. */
   edge?: true;
@@ -1732,6 +1817,12 @@ export interface ReadInfo extends CommonInfo {
 }
 export interface WriteInfo extends CommonInfo {
   kind: 'write';
+  /**
+   * The call carries `onceKey`. The server keeps (person, method, key) → result for 24 hours and returns the
+   * first result to a repeated key, before any other check except who is asking. Only success is kept: a
+   * refusal, also `ok: false` from `biz.redeem.confirm`, may be tried again with the same key.
+   */
+  once?: true;
   /** Reads to fetch again after success, with any arguments. */
   invalidates: readonly ReadName[];
 }
@@ -1739,20 +1830,29 @@ type InfoOf<M extends MethodName> = { auth: Methods[M]['auth'] } & (Methods[M]['
 
 /** What the guest sees of a venue. */
 const VENUE = ['venues.list', 'venues.pins', 'venues.get', 'saves.list'] as const satisfies readonly ReadName[];
+/** Everything that appears or disappears together with a venue. */
+const PUBLIC = [...VENUE, 'coupons.list', 'events.list', 'events.get', 'stories.list'] as const satisfies readonly ReadName[];
+/** What pauses or wakes up when the plan of a venue changes. */
+const PLAN = ['biz.plan.get', 'biz.offers.list', 'biz.stories.list', 'biz.events.list'] as const satisfies readonly ReadName[];
 /** What the owner sees of the venue. */
 const CARD = ['biz.venue.get', 'biz.venues.mine', 'biz.today.get', 'admin.venues.get', 'admin.venues.list'] as const satisfies readonly ReadName[];
 const POINTS = ['points.get', 'points.ledger', 'coupons.list'] as const satisfies readonly ReadName[];
-const OFFERS = ['coupons.list', 'biz.offers.list', 'biz.today.get', 'biz.plan.get'] as const satisfies readonly ReadName[];
+const OFFERS = ['coupons.list', 'biz.offers.list', 'biz.today.get', 'biz.plan.get', 'biz.venue.get'] as const satisfies readonly ReadName[];
 const BOOKINGS = [
   'bookings.mine', 'bookings.get', 'bookings.slots',
-  'biz.bookings.list', 'biz.bookings.days', 'biz.today.get',
+  'biz.bookings.list', 'biz.bookings.days', 'biz.today.get', 'biz.results.get',
 ] as const satisfies readonly ReadName[];
 const MENU = ['biz.menu.get', 'venues.menu', 'venues.get', 'biz.venue.get', 'biz.today.get'] as const satisfies readonly ReadName[];
 const QUEUE = ['admin.queue.list', 'admin.audit.list'] as const satisfies readonly ReadName[];
 const PERSON = ['admin.people.get', 'admin.people.list', 'admin.audit.list'] as const satisfies readonly ReadName[];
+/** A decision can touch almost everything a venue or a person has. */
+const DECISION = [
+  ...QUEUE, ...CARD, ...PUBLIC, ...PLAN, 'session.get', 'biz.stands.list', 'biz.reviews.list', 'reviews.list',
+  'rooms.messages', 'rooms.photos', 'admin.stands.list', 'admin.business.get', 'admin.people.list', 'admin.people.get',
+] as const satisfies readonly ReadName[];
 
 export const METHODS = {
-  'session.get': { auth: 'public', kind: 'read', errors: [] },
+  'session.get': { auth: 'public', kind: 'read', pollMs: 60_000, errors: [] },
   'profile.acceptTerms': { auth: 'user', kind: 'write', always: true, errors: ['conflict'], invalidates: ['session.get'] },
   'profile.update': { auth: 'user', kind: 'write', errors: [], invalidates: ['session.get', 'friends.ranking'] },
   'profile.setOffersConsent': { auth: 'user', kind: 'write', always: true, errors: [], invalidates: ['session.get'] },
@@ -1777,9 +1877,9 @@ export const METHODS = {
 
   'tap.preview': { auth: 'public', kind: 'read', errors: ['not_found'] },
   'tap.checkIn': {
-    auth: 'user', kind: 'write', counted: true,
+    auth: 'user', kind: 'write', once: true, counted: true,
     errors: ['not_found', 'too_soon', 'closed', 'limit'],
-    invalidates: [...POINTS, ...VENUE, 'tap.preview', 'tap.history', 'tap.fog', 'friends.ranking', 'biz.today.get', 'biz.results.get'],
+    invalidates: [...POINTS, ...VENUE, 'tap.preview', 'tap.history', 'tap.fog', 'friends.ranking', 'biz.today.get', 'biz.results.get', 'biz.stands.list'],
   },
   'tap.history': { auth: 'user', kind: 'read', errors: [] },
   'tap.fog': { auth: 'user', kind: 'read', errors: [] },
@@ -1787,9 +1887,9 @@ export const METHODS = {
   'points.ledger': { auth: 'user', kind: 'read', errors: [] },
   'coupons.list': { auth: 'public', kind: 'read', errors: [] },
   'coupons.claim': {
-    auth: 'user', kind: 'write',
+    auth: 'user', kind: 'write', once: true,
     errors: ['not_found', 'no_points', 'limit', 'closed', 'full', 'expired', 'conflict'],
-    invalidates: [...POINTS, 'coupons.mine', 'venues.get', 'biz.offers.list', 'biz.today.get'],
+    invalidates: [...POINTS, 'coupons.status', 'coupons.mine', 'venues.get', 'biz.offers.list', 'biz.today.get'],
   },
   'coupons.status': { auth: 'user', kind: 'read', pollMs: 2_000, errors: ['not_found'] },
   'coupons.cancel': {
@@ -1800,7 +1900,7 @@ export const METHODS = {
   'coupons.mine': { auth: 'user', kind: 'read', errors: [] },
 
   'bookings.slots': { auth: 'public', kind: 'read', errors: ['not_found'] },
-  'bookings.create': { auth: 'user', kind: 'write', errors: ['not_found', 'full', 'closed', 'limit'], invalidates: BOOKINGS },
+  'bookings.create': { auth: 'user', kind: 'write', once: true, errors: ['not_found', 'full', 'closed', 'limit', 'conflict'], invalidates: BOOKINGS },
   'bookings.mine': { auth: 'user', kind: 'read', pollMs: 30_000, errors: [] },
   'bookings.get': { auth: 'user', kind: 'read', pollMs: 10_000, errors: ['not_found'] },
   'bookings.cancel': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: BOOKINGS },
@@ -1808,16 +1908,16 @@ export const METHODS = {
   'plans.generate': { auth: 'public', kind: 'read', errors: [] },
   'plans.swaps': { auth: 'public', kind: 'read', errors: [] },
   'plans.fit': { auth: 'public', kind: 'read', errors: [] },
-  'plans.save': { auth: 'user', kind: 'write', errors: ['not_found', 'limit'], invalidates: ['plans.mine', 'plans.get'] },
+  'plans.save': { auth: 'user', kind: 'write', once: true, errors: ['not_found', 'limit'], invalidates: ['plans.mine', 'plans.get'] },
   'plans.mine': { auth: 'user', kind: 'read', errors: [] },
   'plans.get': { auth: 'public', kind: 'read', errors: ['not_found'] },
   'plans.share': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: ['plans.mine', 'plans.get'] },
-  'plans.remove': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: ['plans.mine', 'plans.get'] },
+  'plans.remove': { auth: 'user', kind: 'write', errors: [], invalidates: ['plans.mine', 'plans.get'] },
 
+  'invites.preview': { auth: 'public', kind: 'read', errors: ['not_found', 'expired'] },
   'friends.list': { auth: 'user', kind: 'read', errors: [] },
   'friends.invite': { auth: 'user', kind: 'write', errors: [], invalidates: [] },
-  'friends.preview': { auth: 'public', kind: 'read', errors: ['not_found', 'expired'] },
-  'friends.accept': { auth: 'user', kind: 'write', counted: true, errors: ['not_found', 'expired', 'conflict', 'limit'], invalidates: ['friends.list', 'friends.ranking'] },
+  'friends.accept': { auth: 'user', kind: 'write', once: true, counted: true, errors: ['not_found', 'expired', 'conflict', 'limit'], invalidates: ['friends.list', 'friends.ranking'] },
   'friends.remove': { auth: 'user', kind: 'write', errors: [], invalidates: ['friends.list', 'friends.ranking'] },
   'friends.block': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: ['friends.list', 'friends.ranking', 'friends.blocked', 'rooms.messages'] },
   'friends.unblock': { auth: 'user', kind: 'write', errors: [], invalidates: ['friends.blocked', 'rooms.messages'] },
@@ -1825,119 +1925,119 @@ export const METHODS = {
   'friends.ranking': { auth: 'user', kind: 'read', errors: [] },
 
   'rooms.mine': { auth: 'user', kind: 'read', pollMs: 30_000, errors: [] },
-  'rooms.create': { auth: 'user', kind: 'write', errors: ['limit'], invalidates: ['rooms.mine'] },
+  'rooms.create': { auth: 'user', kind: 'write', once: true, errors: ['limit'], invalidates: ['rooms.mine'] },
   'rooms.join': { auth: 'user', kind: 'write', counted: true, errors: ['not_found', 'expired', 'full', 'limit'], invalidates: ['rooms.mine'] },
-  'rooms.get': { auth: 'user', kind: 'read', pollMs: 5_000, errors: ['not_found'] },
-  'rooms.leave': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: ['rooms.mine', 'rooms.get'] },
+  'rooms.get': { auth: 'user', kind: 'read', pollMs: 10_000, errors: ['not_found'] },
+  'rooms.leave': { auth: 'user', kind: 'write', errors: [], invalidates: ['rooms.mine', 'rooms.get'] },
   'rooms.removeMember': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: ['rooms.get', 'rooms.mine'] },
   'rooms.messages': { auth: 'user', kind: 'read', pollMs: 3_000, errors: ['not_found'] },
-  'rooms.send': { auth: 'user', kind: 'write', errors: ['not_found', 'limit'], invalidates: ['rooms.messages', 'rooms.mine'] },
-  'rooms.removeMessage': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: ['rooms.messages'] },
+  'rooms.send': { auth: 'user', kind: 'write', once: true, errors: ['not_found', 'limit'], invalidates: ['rooms.messages', 'rooms.mine'] },
+  'rooms.removeMessage': { auth: 'user', kind: 'write', errors: [], invalidates: ['rooms.messages'] },
   'rooms.vote': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: ['rooms.get', 'rooms.mine', 'rooms.messages'] },
   'rooms.photos': { auth: 'user', kind: 'read', errors: ['not_found'] },
-  'rooms.addPhoto': { auth: 'user', kind: 'write', errors: ['not_found', 'limit'], invalidates: ['rooms.photos', 'rooms.get', 'rooms.messages'] },
-  'rooms.removePhoto': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: ['rooms.photos', 'rooms.get'] },
+  'rooms.addPhoto': { auth: 'user', kind: 'write', once: true, errors: ['not_found', 'limit'], invalidates: ['rooms.photos', 'rooms.get', 'rooms.messages'] },
+  'rooms.removePhoto': { auth: 'user', kind: 'write', errors: [], invalidates: ['rooms.photos', 'rooms.get'] },
 
   'reviews.list': { auth: 'public', kind: 'read', errors: ['not_found'] },
-  'reviews.save': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: ['reviews.list', 'venues.get', 'venues.list', 'biz.reviews.list', 'biz.today.get'] },
-  'reviews.remove': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: ['reviews.list', 'venues.get', 'venues.list', 'biz.reviews.list', 'biz.today.get'] },
-  'reports.create': { auth: 'public', kind: 'write', errors: ['not_found', 'limit'], invalidates: ['admin.queue.list'] },
+  'reviews.save': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: ['reviews.list', 'venues.get', 'venues.list', 'biz.reviews.list', 'biz.today.get', 'biz.results.get'] },
+  'reviews.remove': { auth: 'user', kind: 'write', errors: [], invalidates: ['reviews.list', 'venues.get', 'venues.list', 'biz.reviews.list', 'biz.today.get', 'biz.results.get'] },
+  'reports.create': { auth: 'public', kind: 'write', once: true, errors: ['not_found', 'limit'], invalidates: ['admin.queue.list'] },
   'account.export': { auth: 'user', kind: 'read', always: true, errors: ['limit'] },
-  'account.delete': { auth: 'user', kind: 'write', always: true, errors: [], invalidates: ['session.get', 'admin.queue.list'] },
+  'account.delete': { auth: 'user', kind: 'write', always: true, errors: ['conflict'], invalidates: ['session.get', 'admin.queue.list'] },
   'account.keep': { auth: 'user', kind: 'write', always: true, errors: ['conflict'], invalidates: ['session.get', 'admin.queue.list'] },
 
   'biz.venues.mine': { auth: 'user', kind: 'read', errors: [] },
   'biz.venues.search': { auth: 'user', kind: 'read', errors: [] },
-  'biz.venues.create': { auth: 'user', kind: 'write', errors: ['conflict', 'limit'], invalidates: ['session.get', 'biz.venues.mine'] },
-  'biz.venues.claim': { auth: 'user', kind: 'write', errors: ['not_found', 'conflict'], invalidates: ['session.get', 'biz.venues.mine', 'biz.venues.search', 'admin.queue.list'] },
-  'biz.venues.submit': { auth: 'biz', kind: 'write', owner: true, errors: ['conflict'], invalidates: [...CARD, 'admin.queue.list'] },
-  'biz.venues.remove': { auth: 'biz', kind: 'write', owner: true, errors: [], invalidates: [...CARD, ...VENUE, 'session.get', 'bookings.mine', 'bookings.get'] },
+  'biz.venues.create': { auth: 'user', kind: 'write', once: true, errors: ['conflict', 'limit'], invalidates: ['session.get', 'biz.venues.mine', 'biz.venues.search'] },
+  'biz.venues.claim': { auth: 'user', kind: 'write', once: true, errors: ['not_found', 'conflict'], invalidates: ['session.get', 'biz.venues.mine', 'biz.venues.search', 'admin.queue.list'] },
+  'biz.venues.submit': { auth: 'biz', kind: 'write', once: true, owner: true, errors: ['conflict'], invalidates: [...CARD, 'admin.queue.list'] },
+  'biz.venues.remove': { auth: 'biz', kind: 'write', once: true, owner: true, errors: [], invalidates: [...CARD, ...PUBLIC, 'biz.venues.search', 'session.get', 'bookings.mine', 'bookings.get', 'coupons.mine', 'coupons.status', 'points.get', 'points.ledger'] },
 
   'biz.venue.get': { auth: 'biz', kind: 'read', errors: [] },
-  'biz.venue.update': { auth: 'biz', kind: 'write', owner: true, errors: [], invalidates: [...CARD, ...VENUE, 'admin.queue.list'] },
-  'biz.hours.save': { auth: 'biz', kind: 'write', owner: true, errors: [], invalidates: [...CARD, ...VENUE, 'bookings.slots', 'biz.bookings.list'] },
-  'biz.hours.setToday': { auth: 'biz', kind: 'write', errors: [], invalidates: [...CARD, ...VENUE, 'bookings.slots', 'biz.bookings.list'] },
-  'biz.photos.add': { auth: 'biz', kind: 'write', owner: true, errors: ['limit'], invalidates: [...CARD, ...VENUE, 'biz.plan.get'] },
+  'biz.venue.update': { auth: 'biz', kind: 'write', owner: true, errors: [], invalidates: [...CARD, ...PUBLIC, 'admin.queue.list'] },
+  'biz.hours.save': { auth: 'biz', kind: 'write', owner: true, errors: [], invalidates: [...CARD, ...PUBLIC, 'bookings.slots', 'biz.bookings.list'] },
+  'biz.hours.setToday': { auth: 'biz', kind: 'write', errors: [], invalidates: [...CARD, ...PUBLIC, 'bookings.slots', 'biz.bookings.list'] },
+  'biz.photos.add': { auth: 'biz', kind: 'write', once: true, owner: true, errors: ['limit'], invalidates: [...CARD, ...VENUE, 'biz.plan.get'] },
   'biz.photos.arrange': { auth: 'biz', kind: 'write', owner: true, errors: ['conflict'], invalidates: [...CARD, ...VENUE, 'biz.plan.get'] },
   'biz.menu.get': { auth: 'biz', kind: 'read', errors: [] },
-  'biz.menu.saveSection': { auth: 'biz', kind: 'write', owner: true, errors: ['not_found'], invalidates: MENU },
-  'biz.menu.removeSection': { auth: 'biz', kind: 'write', owner: true, errors: ['not_found'], invalidates: MENU },
-  'biz.menu.saveItem': { auth: 'biz', kind: 'write', owner: true, errors: ['not_found', 'alcohol', 'limit'], invalidates: MENU },
-  'biz.menu.removeItem': { auth: 'biz', kind: 'write', owner: true, errors: ['not_found'], invalidates: MENU },
+  'biz.menu.saveSection': { auth: 'biz', kind: 'write', once: true, owner: true, errors: ['not_found'], invalidates: MENU },
+  'biz.menu.removeSection': { auth: 'biz', kind: 'write', owner: true, errors: [], invalidates: MENU },
+  'biz.menu.saveItem': { auth: 'biz', kind: 'write', once: true, owner: true, errors: ['not_found', 'alcohol', 'limit'], invalidates: MENU },
+  'biz.menu.removeItem': { auth: 'biz', kind: 'write', owner: true, errors: [], invalidates: MENU },
   'biz.menu.arrange': { auth: 'biz', kind: 'write', owner: true, errors: ['conflict'], invalidates: MENU },
   'biz.menu.scan': { auth: 'biz', kind: 'write', owner: true, edge: true, errors: ['limit'], invalidates: [] },
-  'biz.menu.import': { auth: 'biz', kind: 'write', owner: true, errors: ['limit'], invalidates: MENU },
+  'biz.menu.import': { auth: 'biz', kind: 'write', once: true, owner: true, errors: ['limit'], invalidates: MENU },
 
   'biz.today.get': { auth: 'biz', kind: 'read', pollMs: 15_000, errors: [] },
   'biz.results.get': { auth: 'biz', kind: 'read', errors: [] },
   'biz.redeem.preview': { auth: 'biz', kind: 'read', staffOnly: true, counted: true, errors: ['limit'] },
   'biz.redeem.confirm': {
-    auth: 'biz', kind: 'write', staffOnly: true, counted: true, errors: ['limit'],
+    auth: 'biz', kind: 'write', once: true, staffOnly: true, counted: true, errors: ['limit'],
     invalidates: ['biz.redeem.preview', 'biz.today.get', 'biz.offers.list', 'biz.results.get', 'coupons.status', 'coupons.mine'],
   },
 
   'biz.bookings.list': { auth: 'biz', kind: 'read', pollMs: 15_000, errors: [] },
-  'biz.bookings.days': { auth: 'biz', kind: 'read', errors: [] },
-  'biz.bookings.create': { auth: 'biz', kind: 'write', errors: ['full'], invalidates: BOOKINGS },
-  'biz.bookings.setStatus': { auth: 'biz', kind: 'write', errors: ['not_found', 'conflict'], invalidates: BOOKINGS },
+  'biz.bookings.days': { auth: 'biz', kind: 'read', pollMs: 60_000, errors: [] },
+  'biz.bookings.create': { auth: 'biz', kind: 'write', once: true, errors: ['full'], invalidates: BOOKINGS },
+  'biz.bookings.setStatus': { auth: 'biz', kind: 'write', errors: ['not_found', 'conflict', 'full'], invalidates: BOOKINGS },
   'biz.bookings.setNote': { auth: 'biz', kind: 'write', errors: ['not_found'], invalidates: ['biz.bookings.list'] },
   'biz.bookings.settings': { auth: 'biz', kind: 'read', errors: [] },
   'biz.bookings.saveSettings': { auth: 'biz', kind: 'write', owner: true, errors: [], invalidates: ['biz.bookings.settings', 'bookings.slots', 'venues.get', 'venues.list', 'biz.bookings.list'] },
 
   'biz.offers.list': { auth: 'biz', kind: 'read', errors: [] },
-  'biz.offers.save': { auth: 'biz', kind: 'write', owner: true, errors: ['alcohol', 'limit', 'not_found'], invalidates: [...OFFERS, ...VENUE, 'biz.venue.get'] },
+  'biz.offers.save': { auth: 'biz', kind: 'write', once: true, owner: true, errors: ['alcohol', 'limit', 'not_found'], invalidates: [...OFFERS, ...VENUE] },
   'biz.offers.setPaused': { auth: 'biz', kind: 'write', owner: true, errors: ['limit', 'not_found'], invalidates: [...OFFERS, ...VENUE] },
-  'biz.offers.remove': { auth: 'biz', kind: 'write', owner: true, errors: ['not_found'], invalidates: [...OFFERS, ...VENUE, 'biz.venue.get'] },
+  'biz.offers.remove': { auth: 'biz', kind: 'write', owner: true, errors: [], invalidates: [...OFFERS, ...VENUE] },
   'biz.stories.list': { auth: 'biz', kind: 'read', errors: [] },
-  'biz.stories.publish': { auth: 'biz', kind: 'write', errors: ['alcohol', 'limit', 'not_found'], invalidates: ['biz.stories.list', 'stories.list', 'venues.list', 'venues.get', 'biz.plan.get'] },
-  'biz.stories.remove': { auth: 'biz', kind: 'write', errors: ['not_found'], invalidates: ['biz.stories.list', 'stories.list', 'venues.list', 'venues.get', 'biz.plan.get'] },
+  'biz.stories.publish': { auth: 'biz', kind: 'write', once: true, errors: ['alcohol', 'limit', 'not_found'], invalidates: ['biz.stories.list', 'stories.list', 'venues.list', 'venues.get', 'biz.plan.get'] },
+  'biz.stories.remove': { auth: 'biz', kind: 'write', errors: [], invalidates: ['biz.stories.list', 'stories.list', 'venues.list', 'venues.get', 'biz.plan.get'] },
   'biz.events.list': { auth: 'biz', kind: 'read', errors: [] },
-  'biz.events.save': { auth: 'biz', kind: 'write', owner: true, errors: ['alcohol', 'limit', 'not_found'], invalidates: ['biz.events.list', 'events.list', 'events.get', 'venues.get', 'biz.plan.get'] },
+  'biz.events.save': { auth: 'biz', kind: 'write', once: true, owner: true, errors: ['alcohol', 'limit', 'not_found'], invalidates: ['biz.events.list', 'events.list', 'events.get', 'venues.get', 'saves.list', 'biz.plan.get'] },
   'biz.events.cancel': { auth: 'biz', kind: 'write', owner: true, errors: ['not_found'], invalidates: ['biz.events.list', 'events.list', 'events.get', 'venues.get', 'saves.list', 'biz.plan.get'] },
   'biz.reviews.list': { auth: 'biz', kind: 'read', errors: [] },
   'biz.reviews.reply': { auth: 'biz', kind: 'write', owner: true, errors: ['not_found'], invalidates: ['biz.reviews.list', 'reviews.list', 'biz.today.get'] },
 
   'biz.team.list': { auth: 'biz', kind: 'read', errors: [] },
-  'biz.team.invite': { auth: 'biz', kind: 'write', owner: true, errors: ['limit'], invalidates: ['biz.team.list'] },
-  'biz.team.cancelInvite': { auth: 'biz', kind: 'write', owner: true, errors: [], invalidates: ['biz.team.list'] },
-  'biz.team.join': { auth: 'user', kind: 'write', counted: true, errors: ['not_found', 'expired', 'conflict', 'limit'], invalidates: ['session.get', 'biz.venues.mine', 'biz.team.list'] },
+  'biz.team.invite': { auth: 'biz', kind: 'write', once: true, owner: true, errors: ['limit'], invalidates: ['biz.team.list', 'biz.plan.get'] },
+  'biz.team.cancelInvite': { auth: 'biz', kind: 'write', owner: true, errors: [], invalidates: ['biz.team.list', 'biz.plan.get'] },
+  'biz.team.join': { auth: 'user', kind: 'write', once: true, counted: true, errors: ['not_found', 'expired', 'conflict', 'limit'], invalidates: ['session.get', 'biz.venues.mine', 'biz.team.list', 'biz.plan.get'] },
   'biz.team.setRole': { auth: 'biz', kind: 'write', owner: true, errors: ['not_found', 'conflict'], invalidates: ['biz.team.list', 'biz.venues.mine', 'biz.venue.get'] },
-  'biz.team.remove': { auth: 'biz', kind: 'write', errors: ['not_found', 'conflict'], invalidates: ['biz.team.list', 'biz.venues.mine', 'session.get', 'biz.plan.get'] },
+  'biz.team.remove': { auth: 'biz', kind: 'write', errors: ['conflict'], invalidates: ['biz.team.list', 'biz.venues.mine', 'session.get', 'biz.plan.get'] },
   'biz.stands.list': { auth: 'biz', kind: 'read', owner: true, errors: [] },
-  'biz.stands.order': { auth: 'biz', kind: 'write', owner: true, errors: ['limit'], invalidates: ['biz.stands.list', 'admin.queue.list', 'admin.stands.list'] },
-  'biz.stands.cancelOrder': { auth: 'biz', kind: 'write', owner: true, errors: ['not_found'], invalidates: ['biz.stands.list', 'admin.queue.list', 'admin.stands.list'] },
-  'biz.stands.replaceCode': { auth: 'biz', kind: 'write', owner: true, errors: ['not_found', 'limit'], invalidates: ['biz.stands.list'] },
+  'biz.stands.order': { auth: 'biz', kind: 'write', once: true, owner: true, errors: ['alcohol', 'limit'], invalidates: ['biz.stands.list', 'biz.today.get', 'admin.queue.list', 'admin.stands.list', 'admin.business.get'] },
+  'biz.stands.cancelOrder': { auth: 'biz', kind: 'write', owner: true, errors: ['not_found'], invalidates: ['biz.stands.list', 'biz.today.get', 'admin.queue.list', 'admin.stands.list', 'admin.business.get'] },
+  'biz.stands.replaceCode': { auth: 'biz', kind: 'write', once: true, owner: true, errors: ['not_found', 'limit'], invalidates: ['biz.stands.list'] },
   'biz.plan.get': { auth: 'biz', kind: 'read', owner: true, errors: [] },
-  'biz.plan.startTrial': { auth: 'biz', kind: 'write', owner: true, errors: ['conflict'], invalidates: ['biz.plan.get', ...CARD, 'admin.business.get'] },
-  'biz.plan.request': { auth: 'biz', kind: 'write', owner: true, errors: ['conflict'], invalidates: ['biz.plan.get', 'admin.queue.list'] },
+  'biz.plan.startTrial': { auth: 'biz', kind: 'write', once: true, owner: true, errors: ['conflict'], invalidates: [...PLAN, ...CARD, ...PUBLIC, 'admin.business.get'] },
+  'biz.plan.request': { auth: 'biz', kind: 'write', once: true, owner: true, errors: ['conflict'], invalidates: ['biz.plan.get', 'admin.queue.list'] },
   'biz.plan.cancelRequest': { auth: 'biz', kind: 'write', owner: true, errors: ['not_found'], invalidates: ['biz.plan.get', 'admin.queue.list'] },
   'biz.notify.get': { auth: 'biz', kind: 'read', staffOnly: true, errors: [] },
   'biz.notify.set': { auth: 'biz', kind: 'write', staffOnly: true, errors: [], invalidates: ['biz.notify.get'] },
 
   'admin.queue.list': { auth: 'admin', kind: 'read', pollMs: 30_000, errors: [] },
   'admin.queue.decide': {
-    auth: 'admin', kind: 'write', errors: ['not_found', 'conflict'],
-    invalidates: [...QUEUE, ...CARD, ...VENUE, 'biz.stands.list', 'biz.plan.get', 'admin.stands.list', 'admin.business.get', 'reviews.list', 'admin.people.list'],
+    auth: 'admin', kind: 'write', once: true, errors: ['not_found', 'conflict'],
+    invalidates: DECISION,
   },
   'admin.queue.undo': {
-    auth: 'admin', kind: 'write', errors: ['not_found', 'conflict'],
-    invalidates: [...QUEUE, ...CARD, ...VENUE, 'biz.stands.list', 'biz.plan.get', 'admin.stands.list', 'admin.business.get', 'reviews.list', 'admin.people.list'],
+    auth: 'admin', kind: 'write', once: true, errors: ['not_found', 'conflict'],
+    invalidates: DECISION,
   },
   'admin.venues.list': { auth: 'admin', kind: 'read', errors: [] },
   'admin.venues.get': { auth: 'admin', kind: 'read', errors: ['not_found'] },
-  'admin.venues.create': { auth: 'admin', kind: 'write', errors: ['conflict'], invalidates: [...VENUE, 'admin.venues.list', 'admin.business.get', 'admin.audit.list'] },
-  'admin.venues.suspend': { auth: 'admin', kind: 'write', errors: ['not_found'], invalidates: [...CARD, ...VENUE, 'admin.audit.list', 'admin.business.get'] },
-  'admin.venues.restore': { auth: 'admin', kind: 'write', errors: ['not_found'], invalidates: [...CARD, ...VENUE, 'admin.audit.list', 'admin.business.get'] },
-  'admin.venues.setPlan': { auth: 'admin', kind: 'write', errors: ['not_found'], invalidates: [...CARD, ...VENUE, 'biz.plan.get', 'admin.audit.list', 'admin.business.get'] },
+  'admin.venues.create': { auth: 'admin', kind: 'write', once: true, errors: ['conflict'], invalidates: [...PUBLIC, 'biz.venues.search', 'admin.venues.list', 'admin.business.get', 'admin.audit.list'] },
+  'admin.venues.suspend': { auth: 'admin', kind: 'write', errors: ['not_found'], invalidates: [...CARD, ...PUBLIC, 'admin.audit.list', 'admin.business.get'] },
+  'admin.venues.restore': { auth: 'admin', kind: 'write', errors: ['not_found'], invalidates: [...CARD, ...PUBLIC, 'admin.audit.list', 'admin.business.get'] },
+  'admin.venues.setPlan': { auth: 'admin', kind: 'write', errors: ['not_found'], invalidates: [...PLAN, ...CARD, ...PUBLIC, 'admin.audit.list', 'admin.business.get'] },
   'admin.people.list': { auth: 'admin', kind: 'read', errors: [] },
   'admin.people.get': { auth: 'admin', kind: 'read', errors: ['not_found'] },
   'admin.people.reveal': { auth: 'admin', kind: 'write', errors: ['not_found', 'limit'], invalidates: ['admin.people.get', 'admin.audit.list'] },
-  'admin.people.adjustPoints': { auth: 'admin', kind: 'write', errors: ['not_found', 'no_points'], invalidates: [...PERSON, ...POINTS] },
-  'admin.people.block': { auth: 'admin', kind: 'write', errors: ['not_found', 'conflict'], invalidates: PERSON },
-  'admin.people.unblock': { auth: 'admin', kind: 'write', errors: ['not_found'], invalidates: PERSON },
-  'admin.people.setAdmin': { auth: 'admin', kind: 'write', errors: ['not_found', 'conflict'], invalidates: PERSON },
+  'admin.people.adjustPoints': { auth: 'admin', kind: 'write', once: true, errors: ['not_found', 'no_points'], invalidates: [...PERSON, ...POINTS] },
+  'admin.people.block': { auth: 'admin', kind: 'write', errors: ['not_found', 'conflict'], invalidates: [...PERSON, 'session.get'] },
+  'admin.people.unblock': { auth: 'admin', kind: 'write', errors: ['not_found'], invalidates: [...PERSON, 'session.get'] },
+  'admin.people.setAdmin': { auth: 'admin', kind: 'write', errors: ['not_found', 'conflict'], invalidates: [...PERSON, 'session.get'] },
   'admin.broadcast.estimate': { auth: 'admin', kind: 'read', errors: [] },
-  'admin.broadcast.send': { auth: 'admin', kind: 'write', errors: ['alcohol', 'limit'], invalidates: ['admin.broadcast.list', 'admin.audit.list', 'inbox.list'] },
+  'admin.broadcast.send': { auth: 'admin', kind: 'write', once: true, errors: ['alcohol', 'limit'], invalidates: ['admin.broadcast.list', 'admin.audit.list', 'inbox.list', 'session.get'] },
   'admin.broadcast.cancel': { auth: 'admin', kind: 'write', errors: ['not_found', 'conflict'], invalidates: ['admin.broadcast.list', 'admin.audit.list'] },
   'admin.broadcast.list': { auth: 'admin', kind: 'read', errors: [] },
   'admin.business.get': { auth: 'admin', kind: 'read', errors: [] },
@@ -1945,13 +2045,13 @@ export const METHODS = {
   'admin.stands.list': { auth: 'admin', kind: 'read', errors: [] },
   'admin.stands.update': { auth: 'admin', kind: 'write', errors: ['not_found'], invalidates: ['admin.stands.list', 'admin.queue.list', 'admin.business.get', 'biz.stands.list', 'admin.audit.list'] },
   'admin.events.list': { auth: 'admin', kind: 'read', errors: [] },
-  'admin.events.save': { auth: 'admin', kind: 'write', errors: ['alcohol', 'not_found'], invalidates: ['admin.events.list', 'events.list', 'events.get', 'admin.audit.list'] },
-  'admin.events.cancel': { auth: 'admin', kind: 'write', errors: ['not_found'], invalidates: ['admin.events.list', 'events.list', 'events.get', 'saves.list', 'admin.audit.list'] },
+  'admin.events.save': { auth: 'admin', kind: 'write', once: true, errors: ['alcohol', 'not_found'], invalidates: ['admin.events.list', 'events.list', 'events.get', 'saves.list', 'admin.audit.list'] },
+  'admin.events.cancel': { auth: 'admin', kind: 'write', errors: ['not_found'], invalidates: ['admin.events.list', 'events.list', 'events.get', 'venues.get', 'saves.list', 'biz.events.list', 'admin.audit.list'] },
   'admin.spots.list': { auth: 'admin', kind: 'read', errors: [] },
-  'admin.spots.save': { auth: 'admin', kind: 'write', errors: ['not_found'], invalidates: ['admin.spots.list', 'admin.audit.list'] },
-  'admin.spots.remove': { auth: 'admin', kind: 'write', errors: ['not_found'], invalidates: ['admin.spots.list', 'admin.audit.list'] },
+  'admin.spots.save': { auth: 'admin', kind: 'write', once: true, errors: ['not_found'], invalidates: ['admin.spots.list', 'admin.audit.list'] },
+  'admin.spots.remove': { auth: 'admin', kind: 'write', errors: [], invalidates: ['admin.spots.list', 'admin.audit.list'] },
   'admin.flags.list': { auth: 'admin', kind: 'read', errors: [] },
-  'admin.flags.set': { auth: 'admin', kind: 'write', errors: [], invalidates: ['admin.flags.list', 'session.get', 'admin.audit.list'] },
+  'admin.flags.set': { auth: 'admin', kind: 'write', errors: [], invalidates: ['admin.flags.list', 'session.get', ...PUBLIC, 'admin.audit.list'] },
   'admin.audit.list': { auth: 'admin', kind: 'read', errors: [] },
 } as const satisfies { [M in MethodName]: InfoOf<M> };
 
@@ -1973,7 +2073,8 @@ export type _BizMethodsWithoutVenueId = Nothing<
 
 /**
  * Every code people read or type uses these 31 characters: no 0 O 1 I L.
- * Coupon 6 characters, all others (stand, friend, room, team) 8.
+ * Coupon 6 characters (unique among the coupons of the last day), all others (stand, friend, room, team) 8.
+ * The server draws them from a cryptographic source (`gen_random_bytes`, `crypto.getRandomValues`).
  */
 export const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 
@@ -2003,17 +2104,34 @@ export function parseLink(text: string): { kind: LinkKind; code: string } | null
 
 /* ═══════════════════════════════════════════════════════════════ the client ═══ */
 
+export interface CallOptions {
+  /**
+   * One UUID for one intention of the person, for methods marked `once`. The hook `useMutation` makes it at the
+   * first try and keeps it for „Spróbuj ponownie” until the server gives a definite answer. Left out = a new
+   * one for this call. On the wire it is `p.onceKey`; the client itself repeats a call once, with the same key,
+   * when the connection broke before the answer. Methods that are not `once` never carry it.
+   */
+  onceKey?: string;
+}
 /** `{}` arguments may be left out: `api.call('session.get')`. */
-export type CallArgs<M extends MethodName> = None extends ArgsOf<M> ? [args?: ArgsOf<M>] : [args: ArgsOf<M>];
+export type CallArgs<M extends MethodName> = None extends ArgsOf<M>
+  ? [args?: ArgsOf<M>, options?: CallOptions]
+  : [args: ArgsOf<M>, options?: CallOptions];
 
 export interface AuthClient {
-  /** Sends a 6-digit code. Rejects with `invalid`, `limit`, `offline`. */
-  sendCode(email: string, locale: Locale): Promise<{ resendAt: Iso }>;
-  /** Rejects with `invalid` (wrong code), `expired`, `limit`, `offline`. */
+  /**
+   * Sends a 6-digit code. Rejects with `invalid`, `limit`, `offline`.
+   * `shownCode`: only in the demo, where no e-mail goes out. The screen shows the code and says so.
+   */
+  sendCode(email: string, locale: Locale): Promise<{ resendAt: Iso; shownCode: string | null }>;
+  /** Rejects with `invalid` ({ code: 'unknown' }), `expired`, `limit`, `offline`. */
   verifyCode(email: string, code: string): Promise<{ personId: Id }>;
-  signInWithApple(token: { identityToken: string; nonce: string }): Promise<{ personId: Id }>;
+  /** Call `push.unregister` first. Works without a connection too: the phone forgets the session. */
   signOut(): Promise<void>;
-  /** Also called once at the start. The session kept on the phone counts, even without a connection. */
+  /**
+   * Also called once at the start. The session kept on the phone counts, even without a connection.
+   * When the person changes, everything read so far is thrown away.
+   */
   onChange(listener: (personId: Id | null) => void): () => void;
 }
 
@@ -2023,15 +2141,32 @@ export interface AuthClient {
  */
 export type UploadPurpose = 'avatar' | 'venue' | 'menu' | 'offer' | 'story' | 'event' | 'spot' | 'room' | 'document' | 'menu_scan';
 export interface MediaClient {
-  /** `room`, `document` and `menu_scan` become private. Rejects with `invalid` (type, size), `limit`, `offline`. */
+  /**
+   * JPEG, PNG or WebP. The client draws it again as a JPEG no longer than 2000 px on a side, which also drops
+   * the place and the date hidden in the file. `room`, `document` and `menu_scan` become private.
+   * Rejects with `invalid` (type, size), `limit`, `offline`.
+   */
   upload(file: Blob, purpose: UploadPurpose): Promise<NewPhoto>;
   /** Rejects with `not_found` when the file is gone or not yours to see. */
   url(ref: MediaRef): Promise<string>;
 }
 
+/**
+ * The demo has no stands on real tables and no second phone. Anybody can sign in with any e-mail; the first
+ * person on this phone runs one of the sample venues and is the admin, the others are ordinary guests.
+ */
+export interface DemoTools {
+  /** Stands to „tap” from the screen. */
+  stands(): Promise<{ code: string; venue: VenueRef }[]>;
+  /** Back to the sample data, signed out. */
+  reset(): Promise<void>;
+}
+
 export interface Api {
   /** `demo`: sample data in this phone, shown with the „Pokaz” mark. */
   mode: 'demo' | 'live';
+  /** `null` when live. */
+  demo: DemoTools | null;
   call<M extends MethodName>(method: M, ...args: CallArgs<M>): Promise<ResultOf<M>>;
   auth: AuthClient;
   media: MediaClient;

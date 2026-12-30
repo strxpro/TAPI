@@ -10,18 +10,21 @@
 
 import type {
   Allergen,
+  AppLink,
   BookingSettings,
   DecisionReason,
   EventKind,
   InterestId,
   L10n,
   Level,
+  Locale,
   Mood,
   NotificationKind,
   NotifyTopic,
   Pace,
   PlanId,
   PlanLimits,
+  QueueKind,
   ReportReason,
   VenueKind,
 } from '../api/contract';
@@ -52,6 +55,12 @@ export const PLANS: Record<PlanId, PlanLimits> = {
   vip: { activeOffers: 20, liveStories: 10, upcomingEvents: 40, photos: 30, team: 20, bookings: true, resultsDays: 365, sponsored: true },
 };
 
+/**
+ * A paid period is renewed with the next invoice. A new period starts where the old one ends.
+ * The venue hears about the end this many days before, the admin sees it in „Biznes” earlier.
+ */
+export const RENEWAL = { remindDaysBefore: 5, adminDaysBefore: 10 } as const;
+
 /** Break-even without a founder's salary is 22–25 paying venues, with one 78–87. */
 export const GOAL = { mrrGrosze: 245_000, payingVenues: 25 } as const;
 
@@ -76,10 +85,17 @@ export const POINTS = {
   visit: 50,
   /** On top of `visit`, once per venue. */
   firstVisit: 50,
-  /** On top, for the first tap of a week from the second week in a row: weeks × 10, at most 50. */
+  /** On top, for the first tap of a week from the second week in a row: 20 in the 2nd, 30 in the 3rd, 50 from the 5th on. */
   streakPerWeek: 10,
   streakMax: 50,
 } as const;
+
+/**
+ * A day at work („Dziś”, „Zamknięte dziś”, the days in the results) starts at this hour, not at midnight:
+ * at one in the morning a club still counts last night. An evening of friends ends at the same hour.
+ * SQL: (at_utc at time zone tz - interval '5 hours')::date
+ */
+export const DAY_STARTS = '05:00';
 
 /** By points ever earned from taps. Levels give a badge, never something venues pay for. */
 export const LEVELS: readonly { level: Level; from: number; name: L10n }[] = [
@@ -114,6 +130,8 @@ export const COUPON = {
   codeLength: 6,
   /** Coupons one guest can take in 24 hours. One active at a time. */
   perDay: 5,
+  /** After TAK the coupon lives at least this much longer, once: time to hold the button. */
+  confirmSeconds: 60,
   /** Wrong codes one staff member can try in 10 minutes. */
   wrongCodes: 30,
 } as const;
@@ -130,6 +148,10 @@ export const BOOKING = {
   /** „Przyszli” can be marked this long before the start, and corrected until this hour the next day. */
   arriveEarlyMin: 60,
   correctUntil: '12:00',
+  /** A request declined by mistake can still be confirmed for this long. */
+  undoDeclineMin: 10,
+  /** The guest's phone and the notes are erased this long after the booking. */
+  keepContactDays: 30,
   /** `few` when at most this many seats are left after the party sits down. */
   fewSeats: 4,
   /** The last slot starts this long before closing. */
@@ -145,6 +167,8 @@ export const BOOKING = {
 
 export const PLANNER = {
   stops: { slow: 3, normal: 4, fast: 5 } satisfies Record<Pace, number>,
+  /** The longest plan that is accepted. */
+  maxStops: 6,
   /** Minutes at one place. */
   stay: { slow: 100, normal: 75, fast: 50 } satisfies Record<Pace, number>,
   /** Presets for the question "when". */
@@ -174,9 +198,10 @@ export const ROOM = {
   members: 20,
   /** Rooms one person can be in at the same time. */
   perPerson: 10,
-  /** Photos unlock the next day at this hour. An evening lasts until `nightEnds`: a room for 00:30 belongs to the day before. */
+  /** How far ahead an evening can be planned. */
+  daysAhead: 60,
+  /** Photos unlock the next day at this hour. A room for 00:30 belongs to the day before (`DAY_STARTS`). */
   revealAt: '10:00',
-  nightEnds: '05:00',
   photosPerPerson: 10,
   messagesPerMinute: 20,
   /** Deleted this long after the photos unlock. */
@@ -201,9 +226,11 @@ export const LIMITS = {
   revealsPerDay: 30,
   /** An account that owns a venue is deleted by this time at the latest. */
   deletionDays: 30,
+  /** How long the result of a `once` method is kept for a repeated key. */
+  onceHours: 24,
   /** Seconds to undo a decision from the admin queue. Messages about it wait that long. */
   undoSeconds: 8,
-  /** Marketing: no more than this in 7 days, never in quiet hours (Europe/Warsaw). */
+  /** Marketing: no more than this in 7 days altogether (cancelled ones do not count), never in quiet hours (Europe/Warsaw). */
   broadcastsPerWeek: 2,
   quietFrom: '21:00',
   quietTo: '09:00',
@@ -211,6 +238,24 @@ export const LIMITS = {
   quietVenueDays: 10,
   photoBytes: 6_000_000,
   minAge: 16,
+} as const;
+
+/** When a matter in the admin's queue is due, in hours. `null` = no promise. Shown to the venue as „do 2 dni”. */
+export const QUEUE_DUE_HOURS: Record<QueueKind, number | null> = {
+  venue: 48,
+  venue_claim: 48,
+  venue_change: 48,
+  report: 24,
+  stand_order: null,
+  billing: null,
+  account_deletion: 720,
+};
+
+/** Links are `https://` only and must point here (or to a subdomain). `website` and tickets: any host. */
+export const LINK_HOSTS = {
+  instagram: ['instagram.com'],
+  facebook: ['facebook.com', 'fb.com'],
+  googleReview: ['g.page', 'google.com', 'google.pl', 'maps.app.goo.gl'],
 } as const;
 
 /** The longest text that is accepted, in characters. Each language counts on its own. */
@@ -246,7 +291,7 @@ export const TEXT = {
 /* ══════════════════════════════════════════════════════════════════ alcohol ═══ */
 
 /**
- * Alcohol cannot be a reward, a coupon, a story, an event or a notification.
+ * Alcohol cannot be a reward, a coupon, a story, an event, a notification or the caption of a stand.
  *
  * How a text is checked (the database does exactly the same, `ALCOHOL_EXAMPLES` prove it):
  *  1. Split into words of letters and digits; compare them in small letters without accents (ł → l).
@@ -417,7 +462,25 @@ export const DECISION_REASONS: Record<DecisionReason, L10n> = {
   other: { pl: 'Inny powód', en: 'Another reason', it: 'Altro motivo' },
 };
 
+/** The names of the admin's matters, also the text of `admin_queue_new`. */
+export const QUEUE_KINDS: Record<QueueKind, L10n> = {
+  venue: { pl: 'Lokal do sprawdzenia', en: 'Venue to check', it: 'Locale da verificare' },
+  venue_claim: { pl: 'Ktoś prosi o swój lokal', en: 'Someone claims a venue', it: 'Qualcuno rivendica un locale' },
+  venue_change: { pl: 'Zmiana danych lokalu', en: 'Venue details changed', it: 'Dati del locale modificati' },
+  report: { pl: 'Zgłoszenie treści', en: 'Content report', it: 'Segnalazione' },
+  stand_order: { pl: 'Zamówienie stojaka', en: 'Stand order', it: 'Ordine di un espositore' },
+  billing: { pl: 'Prośba o plan', en: 'Plan request', it: 'Richiesta di un piano' },
+  account_deletion: { pl: 'Usunięcie konta', en: 'Account deletion', it: 'Eliminazione account' },
+};
+
 /* ════════════════════════════════════════════════════════════ notifications ═══ */
+
+/** Short names for {date} in notifications: „5 sty”. */
+export const MONTHS: Record<Locale, readonly string[]> = {
+  pl: ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'],
+  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  it: ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'],
+};
 
 /**
  * The server fills `{…}` and stores the text in the recipient's language.
@@ -425,182 +488,202 @@ export const DECISION_REASONS: Record<DecisionReason, L10n> = {
  *   a guest's switch (NotifyTopic) · 'biz.…' a switch of the team member for this venue
  *   'offers' only with the consent to offers, inbox included · 'always' cannot be switched off
  * `push: false`: inbox only. An empty `{text}` leaves no double space or loose full stop behind.
+ * `to`: where it leads (`AppLink`), `own` = the link the admin chose.
+ *
+ * What stands in the braces: {date} „5 sty” (day and `MONTHS`), {time} „18:30”, both in the venue's time zone;
+ * {points} of `points_adjusted` with its sign, „+50”; {name} the first name; {plan} „PRO”; {reason} from
+ * DECISION_REASONS; {text} what a person wrote, cut to 120 characters, for `admin_queue_new` from QUEUE_KINDS.
+ *
+ * `room_message`: one inbox entry per room, moved up and rewritten; one push until the person opens the room.
  */
 export type NotificationTopic = NotifyTopic | 'biz.bookings' | 'biz.reviews' | 'biz.weeklyReport' | 'offers' | 'always';
 
-export const NOTIFICATIONS: Record<NotificationKind, { topic: NotificationTopic; push: boolean; title: L10n; body: L10n }> = {
+export const NOTIFICATIONS: Record<
+  NotificationKind,
+  { topic: NotificationTopic; push: boolean; to: AppLink['to'] | 'own'; title: L10n; body: L10n }
+> = {
   claim_refunded: {
-    topic: 'points', push: false,
+    topic: 'points', push: false, to: 'points',
     title: { pl: 'Kupon wygasł, punkty wróciły', en: 'Coupon expired, points are back', it: 'Coupon scaduto, punti restituiti' },
     body: { pl: '{points} pkt za „{offer}” masz znowu na koncie.', en: '{points} pts for “{offer}” are back in your balance.', it: '{points} punti per “{offer}” sono di nuovo sul tuo saldo.' },
   },
   points_adjusted: {
-    topic: 'points', push: true,
+    topic: 'points', push: true, to: 'points',
     title: { pl: 'Punkty: {points}', en: 'Points: {points}', it: 'Punti: {points}' },
     body: { pl: '{text}', en: '{text}', it: '{text}' },
   },
   booking_confirmed: {
-    topic: 'bookings', push: true,
+    topic: 'bookings', push: true, to: 'booking',
     title: { pl: 'Rezerwacja przyjęta', en: 'Booking confirmed', it: 'Prenotazione confermata' },
     body: { pl: '{venue}, {date} o {time}. Do zobaczenia.', en: '{venue}, {date} at {time}. See you there.', it: '{venue}, {date} alle {time}. A presto.' },
   },
   booking_declined: {
-    topic: 'bookings', push: true,
+    topic: 'bookings', push: true, to: 'booking',
     title: { pl: 'Tym razem brak miejsca', en: 'No room this time', it: 'Stavolta non c’è posto' },
     body: { pl: '{venue}, {date} o {time}. {text}', en: '{venue}, {date} at {time}. {text}', it: '{venue}, {date} alle {time}. {text}' },
   },
   booking_cancelled: {
-    topic: 'bookings', push: true,
+    topic: 'bookings', push: true, to: 'booking',
     title: { pl: 'Lokal odwołał rezerwację', en: 'The venue cancelled your booking', it: 'Il locale ha annullato la prenotazione' },
     body: { pl: '{venue}, {date} o {time}. {text}', en: '{venue}, {date} at {time}. {text}', it: '{venue}, {date} alle {time}. {text}' },
   },
   booking_expired: {
-    topic: 'bookings', push: true,
+    topic: 'bookings', push: true, to: 'booking',
     title: { pl: 'Lokal nie odpowiedział', en: 'No answer from the venue', it: 'Nessuna risposta dal locale' },
     body: { pl: '{venue}, {date} o {time}. Zadzwoń albo wybierz inny termin.', en: '{venue}, {date} at {time}. Call them or pick another time.', it: '{venue}, {date} alle {time}. Chiama o scegli un altro orario.' },
   },
   booking_reminder: {
-    topic: 'bookings', push: true,
+    topic: 'bookings', push: true, to: 'booking',
     title: { pl: 'Dziś o {time}: {venue}', en: 'Today at {time}: {venue}', it: 'Oggi alle {time}: {venue}' },
     body: { pl: 'Coś Ci wypadło? Odwołaj, żeby zwolnić miejsce.', en: 'Change of plans? Cancel so someone else can sit down.', it: 'Cambio di programma? Annulla e libera il posto.' },
   },
   event_cancelled: {
-    topic: 'bookings', push: true,
+    topic: 'bookings', push: true, to: 'event',
     title: { pl: 'Odwołane: {event}', en: 'Cancelled: {event}', it: 'Annullato: {event}' },
     body: { pl: '{place}, {date}. To wydarzenie się nie odbędzie.', en: '{place}, {date}. This event will not take place.', it: '{place}, {date}. L’evento non si terrà.' },
   },
   friend_joined: {
-    topic: 'social', push: true,
+    topic: 'social', push: true, to: 'friends',
     title: { pl: '{name} dołącza do ekipy', en: '{name} joined your crew', it: '{name} è nella tua squadra' },
     body: { pl: 'Załóżcie wspólny wieczór.', en: 'Plan a night out together.', it: 'Organizzate una serata insieme.' },
   },
   room_message: {
-    topic: 'social', push: true,
+    topic: 'social', push: true, to: 'room',
     title: { pl: '{room}', en: '{room}', it: '{room}' },
     body: { pl: '{name}: {text}', en: '{name}: {text}', it: '{name}: {text}' },
   },
   room_photos: {
-    topic: 'social', push: true,
+    topic: 'social', push: true, to: 'room',
     title: { pl: 'Zdjęcia odsłonięte: {room}', en: 'Photos unlocked: {room}', it: 'Foto sbloccate: {room}' },
     body: { pl: 'Zobacz, jak było wczoraj.', en: 'See what last night looked like.', it: 'Guarda com’è andata ieri.' },
   },
   review_reply: {
-    topic: 'social', push: true,
+    topic: 'social', push: true, to: 'venue',
     title: { pl: '{venue}: odpowiedź na Twoją opinię', en: '{venue} replied to your review', it: '{venue} ha risposto alla tua recensione' },
     body: { pl: '{text}', en: '{text}', it: '{text}' },
   },
   report_accepted: {
-    topic: 'always', push: false,
+    topic: 'always', push: false, to: 'inbox',
     title: { pl: 'Twoje zgłoszenie było słuszne', en: 'Your report was right', it: 'La tua segnalazione era corretta' },
     body: { pl: 'Zajęliśmy się tym. Dzięki.', en: 'We have dealt with it. Thank you.', it: 'Ce ne siamo occupati. Grazie.' },
   },
   report_rejected: {
-    topic: 'always', push: false,
+    topic: 'always', push: false, to: 'inbox',
     title: { pl: 'Sprawdziliśmy Twoje zgłoszenie', en: 'We checked your report', it: 'Abbiamo controllato la tua segnalazione' },
     body: { pl: 'Zostawiamy tę treść. {text}', en: 'We are keeping this content. {text}', it: 'Il contenuto resta online. {text}' },
   },
   content_removed: {
-    topic: 'always', push: true,
+    topic: 'always', push: true, to: 'inbox',
     title: { pl: 'Usunęliśmy Twoją treść', en: 'We removed your content', it: 'Abbiamo rimosso un tuo contenuto' },
     body: { pl: '{reason}. {text}', en: '{reason}. {text}', it: '{reason}. {text}' },
   },
   broadcast: {
-    topic: 'offers', push: true,
+    topic: 'offers', push: true, to: 'own',
     title: { pl: '{title}', en: '{title}', it: '{title}' },
     body: { pl: '{body}', en: '{body}', it: '{body}' },
   },
   biz_booking_new: {
-    topic: 'biz.bookings', push: true,
+    topic: 'biz.bookings', push: true, to: 'biz_bookings',
     title: { pl: 'Rezerwacja: {date}, {time}', en: 'Booking: {date}, {time}', it: 'Prenotazione: {date}, {time}' },
     body: { pl: '{name}, liczba osób: {party}', en: '{name}, party of {party}', it: '{name}, persone: {party}' },
   },
   biz_booking_cancelled: {
-    topic: 'biz.bookings', push: true,
+    topic: 'biz.bookings', push: true, to: 'biz_bookings',
     title: { pl: 'Gość odwołał: {date}, {time}', en: 'Guest cancelled: {date}, {time}', it: 'Annullata dal cliente: {date}, {time}' },
     body: { pl: '{name}. Miejsca są znowu wolne: {party}', en: '{name}. Seats free again: {party}', it: '{name}. Posti di nuovo liberi: {party}' },
   },
   biz_review_new: {
-    topic: 'biz.reviews', push: true,
+    topic: 'biz.reviews', push: true, to: 'biz_reviews',
     title: { pl: 'Nowa opinia: {stars}/5', en: 'New review: {stars}/5', it: 'Nuova recensione: {stars}/5' },
     body: { pl: '{text}', en: '{text}', it: '{text}' },
   },
   biz_team_joined: {
-    topic: 'always', push: false,
+    topic: 'always', push: false, to: 'biz_team',
     title: { pl: '{name} dołącza do zespołu', en: '{name} joined the team', it: '{name} è nel team' },
     body: { pl: '{venue}', en: '{venue}', it: '{venue}' },
   },
   biz_venue_verified: {
-    topic: 'always', push: true,
+    topic: 'always', push: true, to: 'biz_today',
     title: { pl: '{venue}: jesteście na mapie', en: '{venue}: you are on the map', it: '{venue}: siete sulla mappa' },
     body: { pl: 'Goście już Was widzą. Dodaj pierwszą ofertę.', en: 'Guests can see you now. Add your first offer.', it: 'Gli ospiti ora vi vedono. Aggiungi la prima offerta.' },
   },
   biz_venue_rejected: {
-    topic: 'always', push: true,
+    topic: 'always', push: true, to: 'biz_venue',
     title: { pl: '{venue}: popraw zgłoszenie', en: '{venue}: please correct your submission', it: '{venue}: correggi la richiesta' },
     body: { pl: '{reason}. {text}', en: '{reason}. {text}', it: '{reason}. {text}' },
   },
   biz_venue_suspended: {
-    topic: 'always', push: true,
+    topic: 'always', push: true, to: 'biz_venue',
     title: { pl: '{venue}: wizytówka zawieszona', en: '{venue}: page suspended', it: '{venue}: scheda sospesa' },
     body: { pl: '{reason}. {text}', en: '{reason}. {text}', it: '{reason}. {text}' },
   },
   biz_venue_restored: {
-    topic: 'always', push: true,
+    topic: 'always', push: true, to: 'biz_today',
     title: { pl: '{venue}: znowu na mapie', en: '{venue}: back on the map', it: '{venue}: di nuovo sulla mappa' },
     body: { pl: 'Wizytówka działa jak wcześniej.', en: 'Your page works as before.', it: 'La scheda funziona come prima.' },
   },
   biz_change_accepted: {
-    topic: 'always', push: false,
+    topic: 'always', push: false, to: 'biz_venue',
     title: { pl: '{venue}: nowe dane już widać', en: '{venue}: your changes are live', it: '{venue}: i nuovi dati sono online' },
     body: { pl: 'Sprawdziliśmy nazwę i adres.', en: 'We checked the name and the address.', it: 'Abbiamo verificato nome e indirizzo.' },
   },
   biz_change_rejected: {
-    topic: 'always', push: true,
+    topic: 'always', push: true, to: 'biz_venue',
     title: { pl: '{venue}: zostają poprzednie dane', en: '{venue}: keeping the previous details', it: '{venue}: restano i dati precedenti' },
     body: { pl: '{reason}. {text}', en: '{reason}. {text}', it: '{reason}. {text}' },
   },
   biz_trial_ending: {
-    topic: 'always', push: true,
+    topic: 'always', push: true, to: 'biz_plan',
     title: { pl: 'Próba PRO trwa do {date}', en: 'Your PRO trial ends on {date}', it: 'La prova PRO finisce il {date}' },
     body: { pl: '{venue} przejdzie potem na BASE za 0 zł. Niczego nie pobierzemy.', en: '{venue} then moves to BASE for 0 zł. We will not charge anything.', it: '{venue} passerà poi a BASE, 0 zł. Non addebiteremo nulla.' },
   },
   biz_trial_ended: {
-    topic: 'always', push: true,
+    topic: 'always', push: true, to: 'biz_plan',
     title: { pl: 'Koniec próby PRO', en: 'Your PRO trial is over', it: 'La prova PRO è finita' },
     body: { pl: '{venue} działa dalej na BASE. Nadmiarowe oferty czekają wstrzymane.', en: '{venue} keeps running on BASE. Extra offers are paused.', it: '{venue} continua con BASE. Le offerte in più sono in pausa.' },
   },
+  biz_plan_ending: {
+    topic: 'always', push: true, to: 'biz_plan',
+    title: { pl: '{plan} działa jeszcze do {date}', en: '{plan} runs until {date}', it: '{plan} attivo ancora fino al {date}' },
+    body: { pl: '{venue}. Chcesz dalej? Poproś o fakturę.', en: '{venue}. Want to keep it? Ask for an invoice.', it: '{venue}. Vuoi continuare? Chiedi la fattura.' },
+  },
+  biz_plan_ended: {
+    topic: 'always', push: true, to: 'biz_plan',
+    title: { pl: 'Koniec planu {plan}', en: 'Your {plan} plan is over', it: 'Il piano {plan} è finito' },
+    body: { pl: '{venue} działa dalej na BASE. Nadmiarowe oferty czekają wstrzymane.', en: '{venue} keeps running on BASE. Extra offers are paused.', it: '{venue} continua con BASE. Le offerte in più sono in pausa.' },
+  },
   biz_plan_active: {
-    topic: 'always', push: true,
+    topic: 'always', push: true, to: 'biz_plan',
     title: { pl: '{plan} działa do {date}', en: '{plan} is active until {date}', it: '{plan} attivo fino al {date}' },
     body: { pl: '{venue}', en: '{venue}', it: '{venue}' },
   },
   biz_plan_rejected: {
-    topic: 'always', push: true,
+    topic: 'always', push: true, to: 'biz_plan',
     title: { pl: 'Nie włączyliśmy planu {plan}', en: 'We did not activate {plan}', it: 'Non abbiamo attivato {plan}' },
     body: { pl: '{venue}. {text}', en: '{venue}. {text}', it: '{venue}. {text}' },
   },
   biz_stand_accepted: {
-    topic: 'always', push: true,
+    topic: 'always', push: true, to: 'biz_stands',
     title: { pl: 'Stojak: mamy zamówienie', en: 'Stand: we have your order', it: 'Espositore: ordine ricevuto' },
     body: { pl: 'Odezwiemy się z fakturą.', en: 'We will send you the invoice.', it: 'Ti invieremo la fattura.' },
   },
   biz_stand_shipped: {
-    topic: 'always', push: true,
+    topic: 'always', push: true, to: 'biz_stands',
     title: { pl: 'Stojak w drodze', en: 'Your stand is on its way', it: 'Il tuo espositore è in viaggio' },
     body: { pl: '{venue}. {text}', en: '{venue}. {text}', it: '{venue}. {text}' },
   },
   biz_stand_cancelled: {
-    topic: 'always', push: true,
+    topic: 'always', push: true, to: 'biz_stands',
     title: { pl: 'Zamówienie stojaka odwołane', en: 'Stand order cancelled', it: 'Ordine dell’espositore annullato' },
     body: { pl: '{venue}. {text}', en: '{venue}. {text}', it: '{venue}. {text}' },
   },
   biz_weekly_report: {
-    topic: 'biz.weeklyReport', push: true,
+    topic: 'biz.weeklyReport', push: true, to: 'biz_results',
     title: { pl: 'Tydzień: stuknięcia {taps}, kupony {coupons}', en: 'This week: taps {taps}, coupons {coupons}', it: 'Settimana: tocchi {taps}, coupon {coupons}' },
     body: { pl: '{venue}. Nowi goście: {newGuests}', en: '{venue}. New guests: {newGuests}', it: '{venue}. Nuovi ospiti: {newGuests}' },
   },
   admin_queue_new: {
-    topic: 'always', push: true,
+    topic: 'always', push: true, to: 'admin_queue',
     title: { pl: 'Nowa sprawa w kolejce', en: 'New item in the queue', it: 'Nuovo caso in coda' },
     body: { pl: '{text}', en: '{text}', it: '{text}' },
   },
@@ -616,22 +699,24 @@ export const CITY = {
   bounds: [49.96, 19.78, 50.13, 20.23],
 } as const;
 
-/** Raise it when the terms change: everyone is asked again. */
-export const TERMS_VERSION = '2027-01-01';
+/** Raise one when its document changes. `guest`: everyone is asked again. `biz`: asked with the next request of a venue. */
+export const TERMS = { guest: '2027-01-01', biz: '2027-01-01' } as const;
 
 /**
  * One key = one row of `app_config`. The database reads these rows, never numbers written into
  * functions. The migration that fills the table is generated from this object, never typed by hand.
  */
 export const APP_CONFIG = {
-  terms_version: TERMS_VERSION,
+  terms: TERMS,
   city: CITY,
   prices: PRICES,
   trial: TRIAL,
+  renewal: RENEWAL,
   plans: PLANS,
   goal: GOAL,
   tap: TAP,
   points: POINTS,
+  day_starts: DAY_STARTS,
   levels: LEVELS.map(({ level, from }) => ({ level, from })),
   fog: FOG,
   offer: OFFER,
@@ -641,9 +726,13 @@ export const APP_CONFIG = {
   friends: FRIENDS,
   room: ROOM,
   limits: LIMITS,
+  queue_due_hours: QUEUE_DUE_HOURS,
+  link_hosts: LINK_HOSTS,
   text: TEXT,
   alcohol: ALCOHOL,
   interests: INTERESTS,
   decision_reasons: DECISION_REASONS,
+  queue_kinds: QUEUE_KINDS,
+  months: MONTHS,
   notifications: NOTIFICATIONS,
 } as const;

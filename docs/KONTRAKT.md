@@ -1,5 +1,7 @@
 # Kontrakt: jak aplikacja rozmawia z danymi
 
+**Wersja 1, zamrożona.** Od teraz zmienia ją tylko lider, z wpisem na końcu tego dokumentu.
+
 Każda rzecz, którą aplikacja może przeczytać albo zmienić, ma jedną nazwę i jest na liście poniżej. Jest ich 166. Czego tu nie ma, tego aplikacja nie potrafi.
 
 | Plik | Co w nim jest |
@@ -18,12 +20,12 @@ To jest umowa, nie raport z postępu. Mówi, jak ma być.
 |---|---|
 | **każdy** | Także bez konta. Z kontem widać dodatkowo swoje rzeczy. |
 | **konto** | Zalogowany, z przyjętym regulaminem, niezablokowany. „Zawsze” = działa też przed regulaminem i po blokadzie. |
-| **zespół** | Właściciel albo obsługa tego lokalu. Admin też, a każda jego zmiana trafia do dziennika. |
+| **zespół** | Właściciel albo obsługa tego lokalu, z kontem jak wyżej. Admin też, a każda jego zmiana trafia do dziennika. |
 | **właściciel** | Zespół bez obsługi: wszystko, co kosztuje albo zmienia obietnicę dla gościa. |
 | **zespół, bez admina** | Kupon potwierdza tylko ktoś, kto stoi za barem. Własnych powiadomień też nikt nie zmieni za Ciebie. |
 | **admin** | Właściciel TAPI. |
 
-Baza sprawdza to przy każdym wywołaniu, od nowa. Ukryty przycisk nie jest zabezpieczeniem.
+Lokal, którego nie ma, odpowiada tak samo jak cudzy: `not_allowed: role`. Baza sprawdza to przy każdym wywołaniu, od nowa. Ukryty przycisk nie jest zabezpieczeniem.
 
 ## Lista metod
 
@@ -32,7 +34,7 @@ Baza sprawdza to przy każdym wywołaniu, od nowa. Ukryty przycisk nie jest zabe
 | Metoda | Kto | | Co robi |
 |---|---|---|---|
 | `session.get` | każdy | czyta | Kim jestem, co jest włączone, ile mam nieprzeczytanych, która godzina na serwerze. |
-| `profile.acceptTerms` | konto, zawsze | zmienia | Akceptacja regulaminu i wieku 16+, osobno zgoda na oferty. |
+| `profile.acceptTerms` | konto, zawsze | zmienia | Akceptacja regulaminu i wieku 16+, osobno zgoda na oferty. Za pierwszym razem także imię. |
 | `profile.update` | konto | zmienia | Imię, zdjęcie, język, zainteresowania, prywatność. |
 | `profile.setOffersConsent` | konto, zawsze | zmienia | Włącza lub cofa zgodę na oferty w telefonie. |
 | `push.register` | konto | zmienia | Ten telefon chce powiadomień. |
@@ -96,9 +98,9 @@ Baza sprawdza to przy każdym wywołaniu, od nowa. Ukryty przycisk nie jest zabe
 
 | Metoda | Kto | | Co robi |
 |---|---|---|---|
+| `invites.preview` | każdy | czyta | Co otwiera link: znajomy, pokój albo zespół lokalu. Zanim się zgodzę. |
 | `friends.list` | konto | czyta | Moi znajomi. |
 | `friends.invite` | konto | zmienia | Mój kod i link z zaproszeniem. |
-| `friends.preview` | każdy | czyta | Kto zaprasza, zanim się zgodzę. |
 | `friends.accept` | konto | zmienia | Przyjmuje zaproszenie. |
 | `friends.remove` | konto | zmienia | Usuwa znajomego. |
 | `friends.block` | konto | zmienia | Blokuje osobę, bez informowania jej. |
@@ -263,8 +265,10 @@ stateDiagram-v2
 
 - Jeden aktywny kupon na osobę i 5 kuponów na dobę. Ta sama oferta odebrana drugi raz pokazuje ten sam, jeszcze ważny kupon.
 - Oferta za 0 punktów wymaga stuknięcia w tym lokalu w ostatnich 20 godzinach.
+- Do pięciu na dobę liczy się każdy odebrany kupon. Do limitu oferty na osobę tylko aktywny i wykorzystany.
+- Gdy obsługa zobaczy TAK, kupon żyje jeszcze co najmniej 60 sekund (raz na kupon). Dzięki temu nie zgaśnie w trakcie przytrzymania.
 - Kupon wygasa sam, także gdy nikt nie patrzy. Kto zapyta o punkty po czasie, zobaczy już zwrot. Sztuka też wraca do puli.
-- Dwie osoby z obsługi potwierdzają naraz: jedna dostaje TAK, druga NIE („już wykorzystany”).
+- Dwie osoby z obsługi potwierdzają naraz: jedna dostaje TAK, druga NIE („już wykorzystany”). Ta sama osoba, której zginęła odpowiedź, po ponowieniu dalej widzi TAK.
 - Punkty nie schodzą poniżej zera, nawet przy dwóch telefonach naraz.
 - Obsługa widzi tylko imię gościa.
 
@@ -283,13 +287,19 @@ stateDiagram-v2
   confirmed --> no_show: nie przyszli
   arrived --> no_show: poprawka
   no_show --> arrived: poprawka
+  declined --> confirmed: pomyłka, do 10 minut
 ```
 
 - **Czy jest miejsce:** od liczby miejsc odejmujemy wszystkich gości z rezerwacji `pending`, `confirmed` i `arrived`, które nachodzą na ten czas (początek + czas pobytu). `few` = po tej rezerwacji zostaną najwyżej 4 miejsca.
-- Dwie osoby biorą ostatni stolik: jedna go dostaje, druga widzi „pełne”. Baza ustawia je w kolejce (blokada na lokal i dzień).
+- Dwie osoby biorą ostatni stolik: jedna go dostaje, druga widzi „pełne”. Baza ustawia je w kolejce: blokada na **cały lokal**, nie na dzień, bo rezerwacja z 23:30 i z 00:30 mają różne daty, a siedzą razem.
+- Własna rezerwacja w tym samym lokalu, która nachodzi na nową: `conflict: already_open`. Ekran pokazuje tamtą.
+- Odmowa przez pomyłkę: przez 10 minut lokal może ją jeszcze przyjąć, jeśli jest miejsce i nie minął początek.
+- Wpis ręczny nie sprawdza godzin otwarcia. Tylko liczbę miejsc, i to też można pominąć.
+- Przypomnienia nie ma, gdy rezerwacja powstała mniej niż 3 godziny przed początkiem.
 - Bez odpowiedzi prośba wygasa po 24 godzinach, a najpóźniej o godzinie rezerwacji.
 - `arrived` można zaznaczyć od 60 minut przed początkiem, `no_show` od początku. Poprawka do 12:00 następnego dnia.
 - Rezerwacja na 00:30 po piątkowej nocy ma datę sobotnią.
+- „Dziś” w firmie zaczyna się o 5:00, nie o północy. Kto zamyka o pierwszej w nocy, zamyka wczorajszy wieczór, a nie dzisiejszy. Tak samo liczą dzień ekran „Dziś” i wyniki.
 - „Zamknięte dziś” zatrzymuje nowe rezerwacje. Istniejących nie odwołuje: ekran mówi, ile ich jest, a decyzja należy do lokalu.
 - Rezerwacje wymagają planu PRO. Po jego końcu nowych nie ma, przyjęte zostają i da się je prowadzić.
 
@@ -310,8 +320,11 @@ stateDiagram-v2
 - Odwołanie od zawieszenia trafia do kolejki. Lokal czeka dalej jako `suspended`, a właściciel widzi `inReview`.
 - Zawieszony lokal kończy to, co zaczęte: wydane kupony i przyjęte rezerwacje. Nowych nie ma.
 - Nowa nazwa, adres albo pinezka sprawdzonego lokalu czeka na admina. Goście widzą do tego czasu stare dane, reszta zmian działa od razu.
-- „To mój lokal” (`biz.venues.claim`) nie daje żadnych praw przed zgodą admina.
-- Kod QR lokal ma od pierwszego dnia. Do sprawdzenia lokalu nie daje punktów.
+- „To mój lokal” (`biz.venues.claim`) nie daje żadnych praw przed zgodą admina. Zgoda dla jednej osoby zamyka pozostałe prośby o ten lokal.
+- Kod QR lokal ma od pierwszego dnia. Do sprawdzenia lokalu gość nie może go użyć, a zespół może go wypróbować.
+- Odrzucone odwołanie wysyła `biz_venue_suspended`, odrzucone „to mój lokal” `biz_venue_rejected`.
+- Lokal usunięty znika z miasta, ale jego nazwa zostaje w historii gości. Punkty z aktywnych kuponów wracają.
+- Próba PRO rusza dopiero po sprawdzeniu lokalu, żeby czekanie nie zjadało dni. Większy plan budzi to, co wstrzymał mniejszy.
 
 ## Stojak
 
@@ -326,7 +339,7 @@ stateDiagram-v2
 ```
 
 - W kolejce admina zamówienie jest dwa razy: gdy przyjdzie, i drugi raz po zaznaczeniu wpłaty.
-- Kody stojaków powstają przy `shipped`. Nowy stojak nie wyłącza starego kodu.
+- Kody stojaków powstają przy `accepted`, bo trzeba je wydrukować i wgrać do chipów przed wysłaniem. Admin widzi je w zamówieniu. Działają od `shipped`. Nowy stojak nie wyłącza starego kodu.
 - Jedno otwarte zamówienie na lokal. Cenę liczy baza.
 
 ## Kolejka admina: co znaczy zgoda i odmowa
@@ -344,6 +357,9 @@ stateDiagram-v2
 - Odmowa `account_deletion` zwraca `not_allowed: state`.
 - Po uznanym zgłoszeniu lokal zostaje zawieszony, osoba zablokowana, każda inna treść usunięta. Wyjątek: przy „Błędne dane” nic nie znika, admin poprawia dane i dopiero wtedy zatwierdza.
 - Decyzja działa od razu, a powiadomienia czekają 8 sekund na „Cofnij”. Cofnięcie przywraca dokładnie poprzedni stan. Usunięcie konta rusza dopiero po tym czasie.
+- Termin sprawy: lokal i zmiana danych 48 godzin, zgłoszenie 24 godziny, usunięcie konta 30 dni (`QUEUE_DUE_HOURS`).
+- Dwóch adminów naraz: drugi dostaje `conflict: changed`.
+- Kto zgłosił bez konta, zostawia e-mail. Aplikacja nie wysyła do niego poczty: admin widzi adres i odpisuje sam.
 - Każda decyzja, odsłonięcie danych i korekta punktów trafia do dziennika. Z dziennika nic się nie usuwa.
 
 ## Stuknięcie, krok po kroku
@@ -352,13 +368,17 @@ Baza sprawdza po kolei i zatrzymuje się na pierwszym „nie”:
 
 1. Kod nieznany albo wyłączony: `not_found`. Po 10 pomyłkach w godzinę: `limit`.
 2. To samo stuknięcie w ciągu 2 minut: ten sam wynik z `repeated: true`, bez nowych punktów.
-3. Lokal niesprawdzony, zawieszony albo ukryty: `not_allowed: off`.
+3. Lokal niesprawdzony, zawieszony albo ukryty: `not_allowed: off`. Wyjątek: ktoś z zespołu tego lokalu.
 4. Od ostatniego stuknięcia tutaj minęło mniej niż 20 godzin: `too_soon` z godziną następnego.
 5. Dziewiąty lokal w 20 godzinach: `limit`.
 6. Ponad 60 minut poza godzinami otwarcia: `closed`. Lokalu bez podanych godzin nie sprawdzamy.
 7. Gość podał położenie i jest dalej niż 300 m plus dokładność telefonu: `not_allowed: too_far`. Położenia nie zapisujemy.
 
-Punkty: 50 za wizytę, 50 za pierwszą w tym lokalu, a przy pierwszej wizycie w tygodniu seria: 10 za każdy tydzień z rzędu od drugiego, najwięcej 50. Za opinię nie ma punktów nigdy, ani w TAPI, ani w Google.
+Punkty: 50 za wizytę, 50 za pierwszą w tym lokalu, a przy pierwszej wizycie w tygodniu seria: 20 w drugim tygodniu z rzędu, 30 w trzecim, od piątego 50. Za opinię nie ma punktów nigdy, ani w TAPI, ani w Google.
+
+**Zespół we własnym lokalu:** stuknięcie działa i zostawia pieczątkę (`test: true`), ale nie daje punktów i nie wchodzi do wyników. Kroków 4–6 wtedy nie sprawdzamy. Inaczej barman zbierałby punkty na każdej zmianie, a „nowi goście” byliby nieprawdą.
+
+**Czego to nie zatrzyma:** kto ma zdjęcie kodu i nie poda położenia, stuknie z domu. Hamują to godziny otwarcia, 20 godzin przerwy i 8 lokali. Na kod, który krąży, jest `biz.stands.replaceCode`.
 
 ## Godziny otwarcia
 
@@ -370,7 +390,7 @@ Punkty: 50 za wizytę, 50 za pierwszą w tym lokalu, a przy pierwszej wizycie w 
 | brak godzin w całym tygodniu | „godziny nieznane”, nigdy „zamknięte” |
 
 1. Dzień wyjątkowy zastępuje cały zwykły dzień, razem z jego nocą.
-2. „Zamknięte dziś” zamyka to, co trwa, i to, co zaczyna się dziś. Jutro godziny wracają same.
+2. „Zamknięte dziś” zamyka to, co zaczyna się w dzisiejszym dniu pracy (od 5:00 do 5:00), także gdy już trwa. Potem godziny wracają same.
 3. Zakresy, które się stykają, to jedno otwarcie: przy pełnej dobie nie ma godziny zamknięcia.
 4. Liczymy w strefie lokalu, też przy zmianie czasu. Godziny, której danej nocy nie ma, nie proponujemy. Gdy wypada dwa razy, liczy się pierwsza.
 
@@ -379,6 +399,10 @@ Punkty: 50 za wizytę, 50 za pierwszą w tym lokalu, a przy pierwszej wizycie w 
 1. Kandydaci: sprawdzone lokale, atrakcje z panelu i wydarzenia, otwarte przez cały pobyt i w budżecie.
 2. Ocena: klimat, zainteresowania, oferta, wydarzenie i opinie na plus, odległość na minus. Wagi są w `PLANNER`.
 3. Układamy od najwcześniejszej godziny, zawsze z najlepszym, co jeszcze pasuje.
+
+Miejsce startu służy tylko do policzenia trasy. Nie zapisujemy go, więc link do planu nie zdradza, gdzie mieszkasz. Wysłanie planu do pokoju włącza jego link.
+
+Ten sam `seed` musi dać ten sam plan w obrębie jednego silnika. Demo i baza mogą wybrać inne miejsca, testy sprawdzają zasady, nie nazwy.
 
 Zawsze prawda: żadne miejsce dwa razy, najwyżej dwa z rzędu tego samego rodzaju, godziny się nie nakładają, budżet nie jest przekroczony. To samo pytanie z tym samym `seed` daje ten sam plan, dopóki dane się nie zmienią. Gdy otwartych miejsc jest mało, plan jest krótszy. Nigdy nie dopychamy go zamkniętymi.
 
@@ -389,7 +413,7 @@ Metoda oddaje pełny wynik albo jeden z tych błędów. Nie ma „prawie się ud
 | Kod | Kiedy | Co wie ekran |
 |---|---|---|
 | `not_signed_in` | trzeba konta | otwiera logowanie i powtarza |
-| `not_allowed` | nie wolno | dlaczego: regulamin, blokada, rola, za daleko, brak stuknięcia, plan, wyłączone, stan |
+| `not_allowed` | nie wolno | dlaczego: regulamin, blokada, rola, za daleko, brak stuknięcia, własny lokal, plan, wyłączone, stan |
 | `not_found` | nie ma albo nie Twoje | |
 | `invalid` | złe dane | które pola i co z nimi |
 | `limit` | za dużo | czego, ile wolno, od kiedy znowu |
@@ -406,7 +430,40 @@ Metoda oddaje pełny wynik albo jeden z tych błędów. Nie ma „prawie się ud
 
 **Dla bazy.** Zwykły błąd: `raise exception using errcode = 'P0001', message = '<kod>', detail = '<szczegóły jako JSON>'`. Metody oznaczone `counted` zwracają zamiast tego `{"error":{"code":…,"details":…}}`, bo `raise` cofa cały zapis, razem z licznikiem pomyłek. Klient zamienia obie postaci na `ApiError`.
 
-**Powtórzone żądanie.** Sieć w piwnicy gubi odpowiedzi. Metody z `clientId` rozpoznają drugi raz to samo i oddają pierwszy wynik. Reszta jest bezpieczna sama z siebie: drugie stuknięcie, kupon i rezerwacja zwracają pierwsze.
+Zwracamy tak tylko zły kod. Pozostałe błędy tych metod zgłaszamy zwykłym `raise`.
+
+**Limit planu.** Gdy plan nie ma czegoś wcale (0 relacji na BASE): `not_allowed: plan`. Gdy ma, ale już pełno: `limit`.
+
+### Powtórzone żądanie
+
+Sieć w piwnicy gubi odpowiedzi, a palec potrafi stuknąć dwa razy.
+
+1. Metody oznaczone `once` niosą klucz `onceKey`: jeden UUID na jeden zamiar człowieka. „Spróbuj ponownie” wysyła ten sam klucz.
+2. Baza trzyma przez 24 godziny trójkę (osoba, metoda, klucz) z wynikiem. Ten sam klucz dostaje ten sam wynik i nic się nie dzieje drugi raz. Sprawdza to na samym początku, zaraz po tym, kto pyta. Bez konta osobą jest „nikt”.
+3. Wiersz z kluczem wstawiamy przed pracą, w tej samej transakcji. Drugie żądanie czeka wtedy na pierwsze zamiast biec obok.
+4. Zapamiętujemy tylko udany wynik. Po odmowie, także po NIE przy kuponie, wolno spróbować znowu.
+5. Pozostałe zmiany są bezpieczne same z siebie: ustawienie tego, co już jest ustawione, niczego nie zmienia i nie wysyła drugiego powiadomienia. Odwołanie odwołanego zwraca je. Usunięcie czegoś, czego nie ma, udaje się.
+
+Metody z kluczem: `tap.checkIn`, `coupons.claim`, `bookings.create`, `plans.save`, `friends.accept`, `rooms.create`, `rooms.send`, `rooms.addPhoto`, `reports.create`, `biz.venues.create`, `biz.venues.claim`, `biz.venues.submit`, `biz.venues.remove`, `biz.photos.add`, `biz.menu.saveSection`, `biz.menu.saveItem`, `biz.menu.import`, `biz.redeem.confirm`, `biz.bookings.create`, `biz.offers.save`, `biz.stories.publish`, `biz.events.save`, `biz.team.invite`, `biz.team.join`, `biz.stands.order`, `biz.stands.replaceCode`, `biz.plan.startTrial`, `biz.plan.request`, `admin.queue.decide`, `admin.queue.undo`, `admin.venues.create`, `admin.people.adjustPoints`, `admin.broadcast.send`, `admin.events.save`, `admin.spots.save`.
+
+### Dwie osoby naraz
+
+Blokady bierzemy zawsze w tej kolejności, inaczej dwie transakcje zablokują się nawzajem: **osoba → lokal → oferta → kupon albo rezerwacja**.
+
+| Co | Blokada |
+|---|---|
+| stuknięcie, punkty, kupon, limit rezerwacji | osoba |
+| miejsca w rezerwacjach | lokal |
+| ostatnia sztuka | oferta |
+| potwierdzenie albo zwrot kuponu | kupon |
+
+### Zasady dla funkcji w bazie
+
+- `security definer`, `set search_path = ''`. Tabele nie mają żadnych uprawnień dla `anon` i `authenticated`.
+- `anon` może wywołać tylko metody dla „każdy”. Przed innymi klient dostaje 401 albo 42501 i zamienia to na `not_signed_in`. Token, który wygasł, klient najpierw odświeża.
+- Żadna funkcja nie jest `STABLE`: nawet czytanie liczy pomyłki, oddaje punkty za wygasły kupon albo oznacza czat jako przeczytany.
+- Token bez profilu znaczy „konto usunięte”: `not_signed_in`. Token żyje jeszcze do godziny po usunięciu.
+- Pliki usuwa się przez API magazynu (funkcja brzegowa), nie samym SQL. Skasowany wiersz nie kasuje pliku.
 
 ### Limity i skąd się biorą
 
@@ -427,11 +484,16 @@ Metoda oddaje pełny wynik albo jeden z tych błędów. Nie ma „prawie się ud
 
 ## Alkohol
 
-Baza i widok sprawdzają tę samą listę (`ALCOHOL`): oferty, relacje, wydarzenia i wysyłki admina. W menu alkohol może być, ale nigdy z przeceną. Lista łapie zwykłe przypadki, nie wszystkie. Resztę łapią zgłoszenia i admin.
+Baza i widok sprawdzają tę samą listę (`ALCOHOL`): oferty, relacje, wydarzenia, wysyłki admina i napis na stojaku. W menu alkohol może być, ale nigdy z przeceną. Lista łapie zwykłe przypadki, nie wszystkie. Resztę łapią zgłoszenia i admin.
 
 ## Prywatność
 
 - Lokal nie dowiaduje się, kto stuknął ani kto obejrzał relację. Widzi liczby, a przy rezerwacji i kuponie imię.
+- Obcy (przy opinii, kuponie, planie z linku) widzą tylko pierwsze słowo imienia.
+- Admin widzi punkty osoby, ale nie widzi, w których lokalach była.
+- Link z zaproszeniem mówi tylko, kto albo co zaprasza. Listy osób w pokoju nie pokazuje.
+- Telefon gościa i notatki przy rezerwacji kasujemy 30 dni po niej.
+- Telefon usuwa ze zdjęcia ukryte dane (miejsce i datę zrobienia), zanim je wyśle.
 - Nie ma szukania ludzi. Znajomym zostaje się tylko przez kod albo link.
 - Adres zakrytego zdjęcia z pokoju nie wychodzi z serwera przed czasem. Czasu odsłonięcia nikt nie może przesunąć.
 - Położenie gościa służy do policzenia odległości i znika razem z odpowiedzią.
@@ -448,16 +510,18 @@ Rzeczy, które dzieją się same. Każda musi znieść uruchomienie dwa razy.
 | wygaśnięcie rezerwacji bez odpowiedzi | co 5 minut |
 | przypomnienie 3 godziny przed rezerwacją | co 5 minut |
 | odsłonięcie zdjęć o 10:00 | co 5 minut |
-| koniec próby i planu, przypomnienie 5 dni przed końcem próby | co godzinę |
+| koniec próby, przypomnienie 5 dni przed | co godzinę |
 | usunięcia kont, których termin minął | co godzinę |
-| pokoje 30 dni po odsłonięciu, pliki, których nikt nie użył | raz w nocy |
+| koniec opłaconego planu, przypomnienie 5 dni przed | co godzinę |
+| pokoje 30 dni po odsłonięciu, telefony i notatki 30 dni po rezerwacji, klucze powtórzeń po dobie | raz w nocy |
+| pliki, których nikt nie użył albo których treść usunięto (funkcja brzegowa) | raz w nocy |
 | tygodniowy raport dla lokali | poniedziałek 10:00 |
 
-Oferty wysyłamy najwyżej dwa razy w tygodniu, nigdy między 21:00 a 9:00 i tylko do osób ze zgodą.
+Z czatu w pokoju idzie jeden push, a następny dopiero, gdy osoba zajrzy do pokoju. Oferty wysyłamy najwyżej dwa razy w tygodniu (łącznie), nigdy między 21:00 a 9:00 i tylko do osób ze zgodą.
 
 ## Co baza musi znać
 
-Tabela `app_config` ma jeden wiersz na każdy klucz obiektu `APP_CONFIG` z `business.ts`: `terms_version`, `city`, `prices`, `trial`, `plans`, `goal`, `tap`, `points`, `levels`, `fog`, `offer`, `coupon`, `booking`, `planner`, `friends`, `room`, `limits`, `text`, `alcohol`, `interests`, `decision_reasons`, `notifications`.
+Tabela `app_config` ma jeden wiersz na każdy klucz obiektu `APP_CONFIG` z `business.ts`: `terms`, `city`, `prices`, `trial`, `renewal`, `plans`, `goal`, `tap`, `points`, `day_starts`, `levels`, `fog`, `offer`, `coupon`, `booking`, `planner`, `friends`, `room`, `limits`, `queue_due_hours`, `link_hosts`, `text`, `alcohol`, `interests`, `decision_reasons`, `queue_kinds`, `months`, `notifications`.
 
 Migrację tworzymy z tego obiektu, nie przepisujemy ręcznie. Zmiana liczby = zmiana w `business.ts` i nowa migracja. Wyjątek: cel z panelu (`admin.business.setGoal`) baza trzyma u siebie.
 
@@ -466,10 +530,18 @@ Migrację tworzymy z tego obiektu, nie przepisujemy ręcznie. Zmiana liczby = zm
 | Do czego | Kto zobaczy |
 |---|---|
 | profil, lokal, menu, oferta, relacja, wydarzenie, atrakcja | każdy (`public/…`) |
-| zdjęcia z pokoju | członkowie pokoju, po odsłonięciu (`private/…`) |
+| zdjęcia z pokoju | członkowie pokoju, po odsłonięciu; admin, gdy ktoś zgłosił zdjęcie (`private/…`) |
 | dokument lokalu, zdjęcie karty do odczytania | nadawca i admin (`private/…`) |
 
+Przed odsłonięciem pilnuje też sam magazyn, nie tylko metoda. Ścieżka pliku jest losowa i nie zawiera numeru osoby.
+
 Plik działa dopiero, gdy metoda go podepnie, i tylko temu, kto go wysłał. Niepodpięty znika po dobie.
+
+## Tryb „Pokaz”
+
+- Nic nie wychodzi z telefonu: e-mail z kodem też nie. Ekran pokazuje kod (`shownCode`) i mówi, że to pokaz.
+- Zalogować można się dowolnym adresem, każdy to inna osoba. Pierwsza na tym telefonie prowadzi przykładowy lokal i jest adminem, reszta to zwykli goście. Dzięki temu widać całą drogę: gość rezerwuje, firma przyjmuje, admin widzi.
+- `api.demo.stands()` daje stojaki do stuknięcia na ekranie, `api.demo.reset()` wraca do początku. Na żywo `api.demo` to `null`.
 
 ## Czego jeszcze nie ma
 
@@ -477,3 +549,9 @@ Plik działa dopiero, gdy metoda go podepnie, i tylko temu, kto go wysłał. Nie
 - **Menu ze zdjęcia.** `biz.menu.scan` to osobna usługa, nie funkcja w bazie. Dopóki nie działa, przełącznik `menu_scan` jest wyłączony, a w „Pokazie” ekran mówi to wprost.
 - **Pierwszy admin.** Pierwszą rolę nadaje się ręcznie w bazie. Kolejne z panelu.
 - **Adres `tapi.app`** jest wpisany w kody QR. Przed drukiem stojaków trzeba mieć tę domenę.
+- **Poczta.** Aplikacja wysyła tylko kod do logowania. Odpowiedzi e-mailem i faktury admin wysyła sam.
+- **Adres do kontaktu i dane wydawcy** (pomoc, regulamin) musi podać właściciel TAPI.
+
+## Historia zmian
+
+- **Wersja 1** (30.12.2026): pierwsza zamrożona. Po przeglądzie ekran po ekranie doszły klucze powtórzeń, blokada całego lokalu przy rezerwacji, kody stojaków przed wysyłką, stuknięcie próbne zespołu, dzień pracy od 5:00, podgląd zaproszeń, odnowienia planu, narzędzia pokazu i węższe dane publiczne. Usunięte: logowanie Apple i osobne `clientId`.
