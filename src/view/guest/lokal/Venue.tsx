@@ -1,0 +1,147 @@
+import { useEffect, useRef, useState } from 'react';
+import { data, useMutation, useProblem, useQuery } from '../../api';
+import type { VenueDetail } from '../../api/contract';
+import { open as phone } from '../../feel/bridge';
+import { useFormat, useLocale, useT } from '../../i18n/core';
+import { glossary } from '../../i18n/glossary';
+import { Block, feel, Line, Pair, Photo, say, Screen, Stack, Text, toneFor, Wait, Word, type Press } from '../../kit';
+import { router, sheets, useScroll } from '../../shell/app';
+import type { ScreenProps } from '../../shell/routes';
+import { TablePeek } from '../rezerwacja/TablePeek';
+import { copy } from './copy';
+import { OfferBlock } from './OfferBlock';
+import { nameHeight, Trouble, useOpenWords } from './parts';
+import { Rest } from './Rest';
+import './lokal.css';
+
+export default function Venue({ params, entryKey, active }: ScreenProps<'guest.venue'>) {
+  const venue = useQuery('venues.get', params);
+  const id = 'venueId' in params ? params.venueId : venue.data?.id;
+  const box = useRef<HTMLDivElement>(null);
+  useScroll(entryKey, box);
+  const words = useOpenWords(venue.data, venue.refetch);
+  const w = glossary[useLocale()];
+  const tone = id ? { tone: toneFor(id) } : {};
+  const frame = { ...tone, onClose: () => void router.back(), scrollRef: box };
+
+  if (venue.status === 'loading') return <Screen {...frame} left=" "><Wait blocks={[0.7, 2.1, 1, 1.2]} tone="tint" /></Screen>;
+  if (venue.status === 'error') return <Screen {...frame}><Trouble error={venue.error} onAgain={venue.refetch} /></Screen>;
+  return (
+    <Screen {...frame} scroll left={words} right={venue.data.sponsored ? <Text kind="note" as="span">{w.legal.ad}</Text> : undefined}>
+      <Page venue={venue.data} active={active} />
+    </Screen>
+  );
+}
+
+type Opened = 'menu' | 'table' | null;
+
+function Page({ venue, active }: { venue: VenueDetail; active: boolean }) {
+  const t = useT(copy);
+  const [opened, setOpened] = useState<Opened>(null);
+  const { booking, phone: number } = venue;
+  const height = nameHeight(venue.name);
+  const offer = venue.offers.find((one) => one.id === venue.offer?.id) ?? venue.offers.find((one) => one.my.canClaim) ?? venue.offers[0];
+  const both = venue.hasMenu && (booking || number);
+  const toggle = (next: Opened) => {
+    feel(next ? 'zatrzask' : 'cofnij');
+    setOpened(next);
+  };
+  // Something was closed or switched off while the block stood open.
+  useEffect(() => {
+    if ((opened === 'table' && !booking) || (opened === 'menu' && !venue.hasMenu)) setOpened(null);
+  }, [opened, booking, venue.hasMenu]);
+
+  return (
+    <>
+      {venue.preview ? <Block tone="flip" grow={0} pad="12px 20px" radius={24}><Text kind="small">{t('onlyYou')}</Text></Block> : null}
+      <Word heading={1} height={height} style={{ margin: '0 14px 2px' }}>{venue.name}</Word>
+      <Stack className="v-first" height={0} style={{ '--name': `${height}px`, height: undefined } as React.CSSProperties} {...(opened && { 'data-open': '' })}>
+        <Block
+          tone="flip" pad={0} grow={opened ? 0.62 : 2.15} morph={`photos-${venue.id}`} label={t('photosOf', { name: venue.name })}
+          {...((opened || venue.photos.length) && { onPress: (press: Press) => (opened ? toggle(null) : router.push('guest.photos', { venueId: venue.id }, press)) })}
+        >
+          <Photo photo={venue.cover} />
+        </Block>
+        {venue.hasMenu || booking || number ? (
+          <Line grow={opened ? 2.5 : 1} role="group" aria-label={t('actions')}>
+            {venue.hasMenu ? (
+              <Block
+                tone="tint" tempo="choose" grow={opened === 'menu' ? 3.4 : 1} pad={opened === 'menu' ? '16px 18px' : '14px 12px'} morph={`menu-${venue.id}`}
+                label={opened === 'menu' ? t('wholeMenu') : t('menu')} data={{ 'data-part': 'menu' }}
+                onPress={(press) => (opened === 'menu' ? router.push('guest.menu', { venueId: venue.id }, press) : toggle('menu'))}
+              >
+                {opened === 'menu' ? <MenuPeek venueId={venue.id} /> : <Word align="middle" valign="middle" lines={1} max={120} tall={opened !== null}>{t('menu')}</Word>}
+              </Block>
+            ) : null}
+            {booking ? (
+              opened === 'table' ? (
+                <Block key="table" tone="tint" tempo="choose" grow={3.4} pad="12px 14px" role="group" label={t('table')} data={{ 'data-part': 'table' }}>
+                  <TablePeek venue={{ ...venue, booking }} />
+                </Block>
+              ) : (
+                <Block key="table" tone="tint" tempo="choose" pad="14px 12px" label={t('table')} data={{ 'data-part': 'table' }} onPress={() => toggle('table')}>
+                  <Word align="middle" valign="middle" lines={1} max={120} tall={opened !== null}>{t('table')}</Word>
+                </Block>
+              )
+            ) : number ? (
+              <Block tone="tint" pad="14px 12px" label={t('call')} onPress={() => void phone.phone(number)}>
+                <Word align="middle" valign="middle" lines={1} max={120} tall={opened !== null && Boolean(both)}>{t('call')}</Word>
+              </Block>
+            ) : null}
+          </Line>
+        ) : null}
+        {offer ? <OfferBlock key={offer.id} offer={offer} grow={opened ? 0.8 : 1.3} short={opened !== null} onMore={() => sheets.open('offer', { offerId: offer.id, venueId: venue.id })} /> : null}
+      </Stack>
+      <Keep venue={venue} />
+      <Rest venue={venue} shownOffer={offer?.id} active={active} />
+    </>
+  );
+}
+
+/** The first four things from the menu; the block itself opens the rest. */
+function MenuPeek({ venueId }: { venueId: string }) {
+  const t = useT(copy);
+  const f = useFormat();
+  const menu = useQuery('venues.menu', { venueId });
+  if (menu.status === 'loading') return <Wait blocks={[1, 1, 1]} tone="deep" />;
+  if (menu.status === 'error') return <Text kind="small" className="k-mid">{t('wholeMenu')}</Text>;
+  const dishes = menu.data.flatMap((section) => section.items).filter((dish) => dish.available).slice(0, 4);
+  return (
+    <div className="v-peek">
+      {dishes.map((dish) => (
+        <Pair key={dish.id} kind="body"><span>{f.pick(dish.name)}</span><span>{dish.priceGrosze === null ? '' : f.money(dish.priceGrosze)}</span></Pair>
+      ))}
+      <Text kind="small" as="span"><u>{t('wholeMenu')}</u></Text>
+    </div>
+  );
+}
+
+/** Save and go: the two things people do before they are here. */
+function Keep({ venue }: { venue: VenueDetail }) {
+  const t = useT(copy);
+  const save = useMutation('saves.set', {
+    reason: 'save',
+    optimistic: (change, { id, saved }) => {
+      change('venues.get', (one) => (one.id === id ? { ...one, saved } : one));
+      change('venues.list', (page) => ({ ...page, items: page.items.map((one) => (one.id === id ? { ...one, saved } : one)) }));
+    },
+    onSuccess: ({ saved }) => feel(saved ? 'klocek' : 'cofnij'),
+  });
+  const problem = useProblem(save.error, data.serverNow());
+  const told = useRef<unknown>(null);
+  useEffect(() => {
+    if (!save.error || told.current === save.error) return;
+    told.current = save.error;
+    feel('odmowa');
+    if (problem) say(problem.title);
+  }, [save.error, problem]);
+  return (
+    <Line height={104}>
+      <Block tone={venue.saved ? 'flip' : 'tint'} tempo="choose" grow={venue.saved ? 1.5 : 1} pressed={venue.saved} onPress={() => void save.run({ type: 'venue', id: venue.id, saved: !venue.saved })} pad="16px 18px">
+        <Word align="middle" valign="middle" lines={1}>{venue.saved ? t('saved') : t('save')}</Word>
+      </Block>
+      <Block tone="tint" onPress={() => void phone.maps(venue.lat, venue.lng)} pad="16px 18px"><Word align="middle" valign="middle" lines={1}>{t('go')}</Word></Block>
+    </Line>
+  );
+}
+
