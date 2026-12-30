@@ -146,7 +146,7 @@ function Editor({ event, entryKey }: { event: EventDetail | null; entryKey: stri
     <Screen scroll scrollRef={box} left={event ? t('events') : t('newEvent')} onClose={() => router.back()} footer={<Button tone="yes" busy={save.busy} disabled={!dirty} onPress={() => void send()}>{t('save')}</Button>}>
       {found && dirty ? <DraftNote onDrop={drop} /> : null}
       <Block tone="number" grow={0} pad="10px 6px 14px" morph={event ? `event-${event.id}` : 'event-new'}>
-        <Field look="word" label={t('name')} value={form.title[locale]} onChange={(text) => change({ title: { ...form.title, [locale]: text } })} maxLength={TEXT.eventTitle} error={errors[`title.${locale}`]} autoComplete="off" />
+        <Field look="word" tone="number" label={t('name')} value={form.title[locale]} onChange={(text) => change({ title: { ...form.title, [locale]: text } })} maxLength={TEXT.eventTitle} error={errors[`title.${locale}`]} autoComplete="off" />
       </Block>
       <Languages value={locale} onChange={setLocale} texts={[form.title, form.about]} />
       <Area label={t('about')} value={form.about[locale]} onChange={(text) => change({ about: { ...form.about, [locale]: text } })} max={TEXT.eventAbout} rows={3} error={errors[`about.${locale}`]} />
@@ -175,7 +175,7 @@ function Editor({ event, entryKey }: { event: EventDetail | null; entryKey: stri
 
       <Field label={t('place')} value={form.place} onChange={(place) => change({ place })} maxLength={TEXT.venueName} error={errors['place.name']} autoComplete="off" />
       <Field label={t('address')} value={form.address} onChange={(address) => change({ address })} maxLength={TEXT.address} error={errors['place.address']} autoComplete="street-address" />
-      <PinBlock at={form.pin} onChange={(pin) => change({ pin })} error={errors['pin'] ?? errors['lat'] ?? errors['lng']} />
+      <PinBlock at={form.pin} name={form.place} onChange={(pin) => change({ pin })} error={errors['pin'] ?? errors['lat'] ?? errors['lng']} />
       <Field label={t('price')} value={form.price} onChange={(price) => change({ price })} inputMode="decimal" end="zł" hint={t('priceHint')} error={errors['priceGrosze']} />
       <Field label={t('ticket')} value={form.ticket} onChange={(ticket) => change({ ticket })} type="url" inputMode="url" autoCapitalize="off" hint={t('ticketHint')} error={errors['ticketUrl']} />
       <Refused error={save.error} />

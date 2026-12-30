@@ -31,10 +31,10 @@ export default function People({ entryKey }: ScreenProps<'admin.people'>) {
   return (
     <Screen scroll scrollRef={box}>
       <Block tone="number" grow={0} pad="10px 6px 12px">
-        <Field look="word" label={t('who')} hint={t('whoHint')} value={typed} onChange={setTyped} type="search" enterKeyHint="search" autoComplete="off" autoCapitalize="off" spellCheck={false}
+        <Field look="word" tone="number" label={t('who')} hint={t('whoHint')} value={typed} onChange={setTyped} type="search" enterKeyHint="search" autoComplete="off" autoCapitalize="off" spellCheck={false}
           {...(typed && { end: <TextButton onPress={() => setTyped('')}>{t('clear')}</TextButton> })} />
       </Block>
-      <Choice<Which> label={t('filter')} value={which} onChange={setWhich} height={64} letters="text" big={1.35}
+      <Choice<Which> label={t('filter')} value={which} onChange={setWhich} height={64} big={1.3}
         options={[{ id: 'all', name: t('all') }, { id: 'owners', name: t('owners') }, { id: 'blocked', name: t('blockedMany') }, { id: 'admins', name: t('admins') }]} />
       {people.status === 'loading' ? <Wait rows={8} /> : people.status === 'error' ? <Trouble error={people.error} onAgain={people.refetch} height={330} /> : items.length === 0 ? (
         q ? <Empty height={330} title={words.empty.people.title} next={{ name: t('clear'), onPress: () => { setTyped(''); setWhich('all'); } }}>{words.empty.people.body}</Empty>
@@ -42,7 +42,7 @@ export default function People({ entryKey }: ScreenProps<'admin.people'>) {
       ) : q && items.length <= FEW && !people.hasMore ? (
         items.map((person) => (
           <Block key={person.id} tone={toneFor(person.id)} height={items.length === 1 ? 300 : 168} morph={`person-${person.id}`} label={`${person.name}, ${state(person)}`} onPress={open(person)}>
-            <Word valign="middle">{person.name}</Word>
+            <Word valign="middle" style={{ margin: '10px 0 8px' }}>{person.name}</Word>
             <Pair kind="small"><span>{person.email}</span><span>{state(person)}</span></Pair>
           </Block>
         ))

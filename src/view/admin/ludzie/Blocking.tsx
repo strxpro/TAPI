@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { useMutation, useProblem } from '../../api';
 import type { DecisionReason } from '../../api/contract';
 import { useT } from '../../i18n/core';
-import { Area, Block, Chips, feel, Hold, say, Text, Word } from '../../kit';
+import { Area, Block, Chips, say, Text, Word } from '../../kit';
 import type { SheetProps } from '../../shell/sheets';
 import { copy } from './copy';
-import { Refused, useWords } from './shared';
+import { HoldWhen, Refused, useWords } from './shared';
 
 /** The reasons that can be about a person; the rest of the list is about venues. */
 const REASONS: readonly DecisionReason[] = ['spam', 'offensive', 'fake', 'privacy', 'terms', 'illegal', 'other'];
@@ -18,11 +18,6 @@ export default function Blocking({ params: { personId, name }, close }: SheetPro
   const [tried, setTried] = useState(false);
   const block = useMutation('admin.people.block', { onSuccess: () => { say(t('blockedDone')); close(true); } });
   const problem = useProblem(block.error);
-  const send = () => {
-    setTried(true);
-    if (reason && text.trim()) void block.run({ personId, reason, text: text.trim() });
-    else feel('odmowa');
-  };
   return (
     <>
       <Block tone="no" height={170}>
@@ -41,10 +36,10 @@ export default function Blocking({ params: { personId, name }, close }: SheetPro
       ) : null}
       <Text kind="small" style={{ padding: '4px 16px' }}>{t('blockEffect')}</Text>
       <Refused error={block.error} />
-      <Hold label={t('blockLabel')} height={140} busy={block.busy} onDone={send}>
+      <HoldWhen label={t('blockLabel')} height={140} busy={block.busy} ready={reason !== null && text.trim() !== ''} onMissing={() => setTried(true)} onDone={() => reason && void block.run({ personId, reason, text: text.trim() })}>
         <Word valign="middle">{t('holdReveal')}</Word>
         <Text>{t('holdBlock')}</Text>
-      </Hold>
+      </HoldWhen>
     </>
   );
 }

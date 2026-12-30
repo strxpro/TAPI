@@ -4,7 +4,7 @@ import { defineCopy } from '../../i18n/core';
 export const copy = defineCopy({
   pl: {
     title: 'Dziennik', search: 'Szukaj', clear: 'Wyczyść', filter: 'Czego dotyczy', about: 'Tylko o: {what}', all: 'Cały dziennik',
-    everything: 'Wszystko', people: 'Ludzie', venues: 'Lokale', city: 'Miasto', flags: 'Funkcje',
+    people: 'Ludzie', venues: 'Lokale', city: 'Miasto', flags: 'Funkcje',
     empty: 'Pusto', emptyText: 'Każda decyzja TAPI zostawi tu ślad.', nothing: 'Nie ma', nothingText: 'Żaden wpis nie pasuje.',
     reveal: 'Podgląd danych: {who}', points: 'Punkty: {who}', block: 'Blokada: {who}', unblock: 'Koniec blokady: {who}', adminOn: 'Nowy admin: {who}', adminOff: 'Koniec roli admina: {who}',
     venueCreate: 'Nowy lokal: {who}', venueSuspend: 'Zawieszenie: {who}', venueRestore: 'Znowu na mapie: {who}', venuePlan: 'Plan: {who}', venueTrial: 'Początek próby PRO: {who}', venueSubmit: 'Lokal do sprawdzenia: {who}', venueRemove: 'Lokal usunięty: {who}',
@@ -14,7 +14,7 @@ export const copy = defineCopy({
   },
   en: {
     title: 'Log', search: 'Search', clear: 'Clear', filter: 'What it is about', about: 'Only about: {what}', all: 'The whole log',
-    everything: 'All', people: 'People', venues: 'Venues', city: 'City', flags: 'Features',
+    people: 'People', venues: 'Venues', city: 'City', flags: 'Features',
     empty: 'Empty', emptyText: 'Every TAPI decision leaves a trace here.', nothing: 'Nothing', nothingText: 'No entry matches.',
     reveal: 'Details viewed: {who}', points: 'Points: {who}', block: 'Blocked: {who}', unblock: 'Unblocked: {who}', adminOn: 'New admin: {who}', adminOff: 'No longer admin: {who}',
     venueCreate: 'New venue: {who}', venueSuspend: 'Suspended: {who}', venueRestore: 'Back on the map: {who}', venuePlan: 'Plan: {who}', venueTrial: 'PRO trial started: {who}', venueSubmit: 'Venue to check: {who}', venueRemove: 'Venue deleted: {who}',
@@ -24,7 +24,7 @@ export const copy = defineCopy({
   },
   it: {
     title: 'Registro', search: 'Cerca', clear: 'Azzera', filter: 'Di cosa si tratta', about: 'Solo su: {what}', all: 'Tutto il registro',
-    everything: 'Tutto', people: 'Persone', venues: 'Locali', city: 'Città', flags: 'Funzioni',
+    people: 'Persone', venues: 'Locali', city: 'Città', flags: 'Funzioni',
     empty: 'Vuoto', emptyText: 'Ogni decisione di TAPI lascia qui una traccia.', nothing: 'Niente', nothingText: 'Nessuna voce corrisponde.',
     reveal: 'Dati visti: {who}', points: 'Punti: {who}', block: 'Blocco: {who}', unblock: 'Fine del blocco: {who}', adminOn: 'Nuovo admin: {who}', adminOff: 'Non più admin: {who}',
     venueCreate: 'Nuovo locale: {who}', venueSuspend: 'Sospensione: {who}', venueRestore: 'Di nuovo sulla mappa: {who}', venuePlan: 'Piano: {who}', venueTrial: 'Inizio prova PRO: {who}', venueSubmit: 'Locale da verificare: {who}', venueRemove: 'Locale eliminato: {who}',

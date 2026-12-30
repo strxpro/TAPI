@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { CITY } from '../../config/business';
 import type { LatLng } from '../../api/contract';
 import { useLocale, useT } from '../../i18n/core';
+import { open } from '../../feel/bridge';
 import { look } from '../../theme';
 import { Button, feel, Text, Word } from '../../kit';
 import { CityMap } from '../../map';
@@ -19,9 +20,9 @@ export default function Pin({ params: { at }, close }: SheetProps<'city-pin'>) {
   return (
     <>
       <Word heading={2} height={62} style={{ margin: '6px 74px 4px 12px' }}>{t('pinHere')}</Word>
-      <Text kind="small" style={{ padding: '0 12px 8px' }}>{good ? t('pinHelp') : t('pinOutside')}</Text>
+      {good ? null : <Text kind="small" style={{ padding: '0 12px 8px' }}>{t('pinOutside')}</Text>}
       <div data-own-drag="" style={{ position: 'relative', height: 'min(56vh, 460px)', borderRadius: 40, overflow: 'hidden' }}>
-        <CityMap theme={look()} locale={locale} start={{ ...now, zoom: at ? 16 : 13 }} style={{ position: 'absolute', inset: 0 }}
+        <CityMap onLink={(url) => void open.url(url, true)} theme={look()} locale={locale} start={{ ...now, zoom: at ? 16 : 13 }} style={{ position: 'absolute', inset: 0 }}
           picker={{ onPick: (point) => { feel('dotyk'); setNow({ lat: Number(point.lat.toFixed(6)), lng: Number(point.lng.toFixed(6)) }); } }} />
       </div>
       <Button disabled={!good} onPress={() => close(now)}>{t('pinHere')}</Button>

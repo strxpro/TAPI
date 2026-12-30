@@ -39,7 +39,7 @@ export default function Person({ params: { personId }, entryKey }: ScreenProps<'
       <Block tone={person.blocked ? 'block' : 'number'} height={270} morph={`person-${person.id}`} pad="18px 20px 16px" label={t('changePoints', { points: f.points(person.balance) })}
         onPress={() => sheets.open('person-points', { personId, name, balance: person.balance })}>
         <Pair><span>{t('points')}</span><span>{words.levels[person.level]}</span></Pair>
-        <Count value={person.balance} align="middle" valign="middle" format={(value) => f.number(value, 0)} />
+        <Count value={person.balance} align="middle" valign="middle" format={(value) => f.number(value, 0)} style={{ margin: '10px 0 8px' }} />
         <Pair kind="small"><span>{t('visits', { count: person.visits })}</span><span>{t('change')}</span></Pair>
       </Block>
 
@@ -53,8 +53,8 @@ export default function Person({ params: { personId }, entryKey }: ScreenProps<'
         </Block>
       ) : null}
 
-      <Block tone={toneFor(person.id)} height={124} label={t('show')} onPress={() => sheets.open('person-reveal', { personId, name })}>
-        <Word valign="middle">{t('show')}</Word>
+      <Block tone={toneFor(person.id)} height={136} label={t('show')} onPress={() => sheets.open('person-reveal', { personId, name })}>
+        <Word valign="middle" style={{ marginBottom: 8 }}>{t('show')}</Word>
         <Pair kind="small"><span>{person.email}</span></Pair>
       </Block>
 

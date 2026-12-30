@@ -84,16 +84,28 @@ function TrialRows() {
   const { rows, probes, loading, error, again } = useTrials();
   if (error) return <Trouble error={error} onAgain={again} height={330} />;
   if (loading) return <Wait rows={4} />;
-  const ends = new Map(rows.map(({ venue, until }) => [venue.id, until]));
   return (
     <>
       {probes}
-      {rows.length ? <Rows rows={rows.map(({ venue }) => venue)} end={({ id }) => { const until = ends.get(id); return until ? t('until', { date: f.date(until, 'short') }) : ''; }} /> : <Nobody which="trial" />}
+      {rows.length ? rows.map(({ venue, until }) => <Calling key={venue.id} venue={venue} alone={rows.length === 1} says={until ? t('until', { date: f.date(until, 'short') }) : ''} aside={t('tapsMonth', { count: venue.taps30 })} />) : <Nobody which="trial" />}
     </>
   );
 }
 
-/** Not rows but blocks with a button: everything here is about picking up the phone. */
+/** A venue that waits for a phone call: its name as big as the room allows, the reason, the button. */
+function Calling({ venue, says, aside, alone }: { venue: AdminVenueRow; says: string; aside?: string; alone: boolean }) {
+  return (
+    <Block tone="card" grow={0} pad="10px 10px 10px">
+      <Block tone="block" height={alone ? 300 : 128} radius={34} pad="16px 18px 12px" morph={`venue-${venue.id}`} label={`${venue.name}. ${says}`} onPress={(press) => router.push('admin.venue', { venueId: venue.id }, press)}>
+        <Word valign="middle" style={{ marginBottom: 8 }}>{venue.name}</Word>
+        <Pair kind="small"><span>{says}</span>{aside ? <span>{aside}</span> : null}</Pair>
+      </Block>
+      <div style={{ height: 10 }} />
+      <CallButton venueId={venue.id} name={venue.name} />
+    </Block>
+  );
+}
+
 function QuietRows() {
   const t = useT(copy);
   const f = useFormat();
@@ -104,13 +116,7 @@ function QuietRows() {
     <>
       {quiet.data.items.length === 0 ? <Nobody which="quiet" /> : null}
       {quiet.data.items.map((row) => (
-        <Block key={row.id} tone="card" grow={0} pad="18px 14px 14px">
-          <div style={{ padding: '0 8px 12px' }}>
-            <Word height={64} style={{ marginBottom: 6 }}>{row.name}</Word>
-            <Pair kind="small"><span>{row.lastTapAt ? t('lastTap', { when: f.relative(row.lastTapAt, { now: data.serverNow() }) }) : t('silentAlways')}</span></Pair>
-          </div>
-          <CallButton venueId={row.id} name={row.name} />
-        </Block>
+        <Calling key={row.id} venue={row} alone={quiet.data.items.length === 1 && !quiet.hasMore} says={row.lastTapAt ? t('lastTap', { when: f.relative(row.lastTapAt, { now: data.serverNow() }) }) : t('silentAlways')} />
       ))}
       <More pages={quiet} />
     </>

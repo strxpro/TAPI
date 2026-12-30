@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useProblem, type Pages } from '../../api';
 import { useLocale } from '../../i18n/core';
 import { glossary, type Glossary } from '../../i18n/glossary';
-import { Block, Button, Offline, Problem, Text } from '../../kit';
+import { Block, Button, feel, Hold, Offline, Problem, Text, type HoldProps } from '../../kit';
 
 export const useWords = (): Glossary => glossary[useLocale()];
 
@@ -57,4 +57,19 @@ export function useSlow(value: string, ms = 220): string {
     return () => clearTimeout(timer);
   }, [value, slow, ms]);
   return slow;
+}
+
+/**
+ * A hold that needs something first, e.g. a reason. Held too early it says what is missing and empties again;
+ * the plain one stays full until `busy` has come and gone.
+ */
+export function HoldWhen({ ready, onMissing, onDone, ...hold }: HoldProps & { ready: boolean; onMissing(): void }) {
+  const [round, setRound] = useState(0);
+  const done = () => {
+    if (ready) return onDone();
+    feel('odmowa');
+    onMissing();
+    setRound((before) => before + 1);
+  };
+  return <Hold key={round} {...hold} onDone={done} />;
 }

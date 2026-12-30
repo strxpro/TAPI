@@ -42,15 +42,15 @@ function Numbers({ business }: { business: AdminBusiness }) {
       <Quiet />
       <Endings business={business} />
       <Months months={business.months} />
-      <Line height={176}>
+      <Line height={196}>
         <Block tone="card" shape="round" grow={1.1} pad="9% 10%" label={t('guestsLabel', { count: guests.active30 })} onPress={() => router.select('admin.people')}>
           <Text kind="small">{t('guests')}</Text>
-          <Word align="middle" valign="middle" lines={1}>{f.number(guests.active30)}</Word>
+          <Word align="middle" valign="middle" lines={1} style={{ margin: '8px 0' }}>{f.number(guests.active30)}</Word>
           <Text kind="note">{t('active')}</Text>
         </Block>
         <Block tone="open" pad="18px 18px 16px" morph="biz-stands" label={`${t('stands')}: ${t('standsOut', { count: stands.shipped + stands.delivered })}`} onPress={(press) => router.push('admin.stands', {}, press)}>
           <Text kind="small">{t('stands')}</Text>
-          <Word valign="middle" lines={1}>{stands.shipped + stands.delivered}</Word>
+          <Word valign="middle" lines={1} style={{ margin: '10px 0 8px' }}>{stands.shipped + stands.delivered}</Word>
           <Text kind="note">{stands.requested + stands.accepted ? t('standsWait', { count: stands.requested + stands.accepted }) : t('standsOut', { count: stands.shipped + stands.delivered })}</Text>
         </Block>
       </Line>

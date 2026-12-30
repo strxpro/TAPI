@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { useMutation, useProblem } from '../../api';
 import { copyText } from '../../feel/bridge';
 import { useT } from '../../i18n/core';
-import { Area, Block, Button, Chips, Hold, Pair, say, Text, toneFor, Word } from '../../kit';
+import { Area, Block, Button, Chips, Pair, say, Text, toneFor, Word } from '../../kit';
 import type { SheetProps } from '../../shell/sheets';
 import { copy } from './copy';
-import { Refused } from './shared';
+import { HoldWhen, Refused } from './shared';
 
 const QUICK = ['quickWrote', 'quickReport', 'quickBooking'] as const;
 
@@ -41,10 +41,10 @@ export default function Reveal({ params: { personId, name } }: SheetProps<'perso
         onChange={(next) => { const last = next.at(-1); setReason(last ? t(last) : ''); setMissing(false); }} />
       <Area label={t('why')} value={reason} onChange={(text) => { setReason(text); setMissing(false); }} max={300} rows={2} hint={t('logged')} error={missing ? t('reasonNeeded') : problem?.fields['reason']} />
       <Refused error={reveal.error} />
-      <Hold label={t('revealLabel')} height={150} busy={reveal.busy} onDone={() => (reason.trim() ? void reveal.run({ personId, reason: reason.trim() }) : setMissing(true))}>
+      <HoldWhen label={t('revealLabel')} height={150} busy={reveal.busy} ready={reason.trim() !== ''} onMissing={() => setMissing(true)} onDone={() => void reveal.run({ personId, reason: reason.trim() })}>
         <Word valign="middle">{t('holdReveal')}</Word>
         <Text>{t('holdRevealTo')}</Text>
-      </Hold>
+      </HoldWhen>
     </>
   );
 }

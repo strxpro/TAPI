@@ -22,7 +22,7 @@ export default function Spots({ entryKey }: ScreenProps<'admin.spots'>) {
         : rows.length === 0 ? <Empty height={330} title={t('noSpots')} next={{ name: t('add'), onPress: () => router.push('admin.spot-edit', {}) }}>{t('noSpotsText')}</Empty> : (
           <>
             <Block tone="number" height={230}>
-              <Count value={active} align="middle" valign="middle" />
+              <Count value={active} align="middle" valign="middle" style={{ margin: '10px 0 8px' }} />
               <Text>{t('active', { count: active })}</Text>
             </Block>
             <List tone="card" label={t('spots')}>

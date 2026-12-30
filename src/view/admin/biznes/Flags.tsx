@@ -34,7 +34,7 @@ export default function Flags({ entryKey }: ScreenProps<'admin.flags'>) {
   return (
     <Screen scroll scrollRef={box} left={t('title')} onClose={back}>
       <Block tone="number" height={210}>
-        <Count align="middle" valign="middle" value={rows.filter(({ on }) => on).length} />
+        <Count align="middle" valign="middle" value={rows.filter(({ on }) => on).length} style={{ margin: '10px 0 8px' }} />
         <Pair><span>{t('count', { all: rows.length })}</span></Pair>
       </Block>
       {list(groups[0] ?? [])}

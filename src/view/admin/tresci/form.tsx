@@ -2,10 +2,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { data, useProblem } from '../../api';
 import type { L10n, LatLng, Locale, NewPhoto, Photo as ApiPhoto } from '../../api/contract';
-import { getPhoto, storage } from '../../feel/bridge';
-import { useT } from '../../i18n/core';
-import { Block, Button, Choice, feel, Line, Photo, Text, TextButton, Word } from '../../kit';
+import { getPhoto, open, storage } from '../../feel/bridge';
+import { useLocale, useT } from '../../i18n/core';
+import { Block, Button, Choice, feel, Photo, Text, TextButton, Word } from '../../kit';
+import { CityMap } from '../../map';
 import { sheets } from '../../shell/app';
+import { look, pairOf } from '../../theme';
 import { useWords } from '../ludzie/shared';
 import { copy } from './copy';
 
@@ -112,19 +114,26 @@ export function Cover({ photo, onChange, purpose, title }: { photo: NewPhoto | n
   );
 }
 
-export function PinBlock({ at, onChange, error }: { at: LatLng | null; onChange(at: LatLng): void; error?: string | undefined }) {
+export function PinBlock({ at, name, onChange, error }: { at: LatLng | null; name: string; onChange(at: LatLng): void; error?: string | undefined }) {
   const t = useT(copy);
+  const locale = useLocale();
+  const dark = look() === 'dark';
+  const [field, ink] = pairOf('open', look());
   const choose = async () => {
     const next = await sheets.ask('city-pin', { at });
     if (next) onChange(next);
   };
   return (
     <>
-      <Block tone={at ? 'yes' : 'open'} height={96} pad={18} label={at ? `${t('pinSet')}. ${t('pinMove')}` : t('pin')} onPress={() => void choose()}>
-        <Line grow={1} style={{ gap: 14 }}>
-          <Word grow={2.4} valign="middle">{at ? t('pinSet') : t('pin')}</Word>
-          {at ? <Text kind="small" align="end" className="k-mid">{t('pinMove')}</Text> : null}
-        </Line>
+      <Block tone={at ? 'card' : 'open'} height={at ? 236 : 96} pad={at ? 8 : 18} label={at ? `${t('pinSet')}. ${t('pinMove')}` : t('pin')} onPress={() => void choose()}>
+        {at ? (
+          <>
+            <div aria-hidden="true" style={{ position: 'relative', flex: 1, borderRadius: 32, overflow: 'hidden', pointerEvents: 'none' }}>
+              <CityMap key={`${at.lat},${at.lng}`} start={{ ...at, zoom: 15 }} pins={[{ id: 'here', ...at, label: name.trim() || t('pinSet'), tone: { field: dark ? ink : field, ink: dark ? field : ink } }]} selectedId="here" theme={look()} locale={locale} reducedMotion quality="low" onLink={(url) => void open.url(url, true)} style={{ position: 'absolute', inset: 0 }} />
+            </div>
+            <Word grow={0} height={52} align="middle" valign="middle" style={{ margin: '6px 12px 2px' }}>{t('pinMove')}</Word>
+          </>
+        ) : <Word align="middle" valign="middle">{t('pin')}</Word>}
       </Block>
       {error ? <Text kind="small" style={{ padding: '2px 16px 8px' }}>{error}</Text> : null}
     </>

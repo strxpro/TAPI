@@ -32,12 +32,12 @@ function Setting({ business: { goal, mrrGrosze } }: { business: AdminBusiness })
         <Block tone="tint" grow={2.4} pad={0}>
           <Glass share={money > 0 ? mrrGrosze / money : 0}>
             <Pair kind="small"><span>{t('goalMoney')}</span><span>{t('nowIs', { money: f.money(mrrGrosze) })}</span></Pair>
-            <Count heading={1} value={money} align="middle" valign="middle" format={zloty} />
+            <Count heading={1} value={money} align="middle" valign="middle" format={zloty} style={{ margin: '10px 0 8px' }} />
           </Glass>
         </Block>
         <Line grow={0.55} role="group" aria-label={t('goalMoney')}>
           {STEPS.map((step) => (
-            <Block key={step} tone={step > 0 ? 'yes' : 'flip'} pad="12px 8px" grow={Math.abs(step) === 1000 ? 1.35 : 1} label={f.money(step * 100, { sign: true })} onPress={() => setMoney(Math.max(0, Math.min(1_000_000_000, money + step * 100)))}>
+            <Block key={step} tone={step > 0 ? 'yes' : 'flip'} pad="14px 12px" grow={Math.abs(step) === 1000 ? 1.35 : 1} label={f.money(step * 100, { sign: true })} onPress={() => setMoney(Math.max(0, Math.min(1_000_000_000, money + step * 100)))}>
               <Word align="middle" valign="middle" lines={1}>{`${step > 0 ? '+' : '−'}${Math.abs(step)}`}</Word>
             </Block>
           ))}

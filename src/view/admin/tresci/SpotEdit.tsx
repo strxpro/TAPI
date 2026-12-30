@@ -96,13 +96,13 @@ function Editor({ spot, entryKey }: { spot: Spot | null; entryKey: string }) {
     <Screen scroll scrollRef={box} left={spot ? t('spots') : t('newSpot')} onClose={() => router.back()} footer={<Button tone="yes" busy={save.busy} disabled={!dirty} onPress={() => void send()}>{t('save')}</Button>}>
       {found && dirty ? <DraftNote onDrop={drop} /> : null}
       <Block tone="number" grow={0} pad="10px 6px 14px" morph={spot ? `spot-${spot.id}` : 'spot-new'}>
-        <Field look="word" label={t('name')} value={form.name[locale]} onChange={(text) => change({ name: { ...form.name, [locale]: text } })} maxLength={TEXT.venueName} error={errors[`name.${locale}`]} autoComplete="off" />
+        <Field look="word" tone="number" label={t('name')} value={form.name[locale]} onChange={(text) => change({ name: { ...form.name, [locale]: text } })} maxLength={TEXT.venueName} error={errors[`name.${locale}`]} autoComplete="off" />
       </Block>
       <Languages value={locale} onChange={setLocale} texts={[form.name, form.note]} />
       <Area label={t('note')} value={form.note[locale]} onChange={(text) => change({ note: { ...form.note, [locale]: text } })} max={TEXT.menuNote} rows={2} error={errors[`note.${locale}`]} />
       <Toggle label={t('inPlansLabel')} value={form.active} onChange={(active) => change({ active })} on={[t('inPlans'), t('hide')]} off={[t('show'), t('hidden')]} onTone="yes" offTone="no" />
       <Cover photo={form.cover} onChange={(cover) => change({ cover })} purpose="spot" title={form.name.pl} />
-      <PinBlock at={form.pin} onChange={(pin) => change({ pin })} error={errors['pin'] ?? errors['lat'] ?? errors['lng']} />
+      <PinBlock at={form.pin} name={form.name[locale] || form.name.pl} onChange={(pin) => change({ pin })} error={errors['pin'] ?? errors['lat'] ?? errors['lng']} />
       <Field label={t('address')} value={form.address} onChange={(address) => change({ address })} maxLength={TEXT.address} error={errors['address']} autoComplete="street-address" />
       <Field label={t('priceSpot')} value={form.price} onChange={(price) => change({ price })} inputMode="decimal" end="zł" hint={t('priceSpotHint')} error={errors['priceGrosze']} />
       <Block tone="card" grow={0} pad="16px 20px">

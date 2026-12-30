@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { useMutation, useProblem } from '../../api';
 import { useFormat, useT } from '../../i18n/core';
-import { Area, Block, Count, feel, Hold, Line, Pair, Text, Word } from '../../kit';
+import { Area, Block, Count, feel, Line, Pair, Text, Word } from '../../kit';
 import type { SheetProps } from '../../shell/sheets';
 import { copy } from './copy';
-import { Refused, useWords } from './shared';
+import { HoldWhen, Refused, useWords } from './shared';
 
 const STEPS = [-100, -10, 10, 100] as const;
 const MOST = 10_000;
@@ -26,11 +26,6 @@ export default function Points({ params: { personId, name, balance }, close }: S
     setBy(next);
     adjust.reset();
   };
-  const send = () => {
-    setTried(true);
-    if (by !== 0 && reason.trim()) void adjust.run({ personId, points: by, reason: reason.trim() });
-    else feel('odmowa');
-  };
   const seen = words.notifications.points_adjusted;
 
   return (
@@ -38,7 +33,7 @@ export default function Points({ params: { personId, name, balance }, close }: S
       <Block tone="number" height={230} pad="18px 20px 16px">
         <Text kind="small" as="h2" style={{ marginRight: 60 }}>{name}</Text>
         {/* `Count` never runs below zero, so a subtraction shows its final number at once. */}
-        {by < 0 ? <Word align="middle" valign="middle" lines={1}>{signed(by)}</Word> : <Count align="middle" valign="middle" value={by} format={signed} />}
+        {by < 0 ? <Word align="middle" valign="middle" lines={1} style={{ margin: '10px 0 8px' }}>{signed(by)}</Word> : <Count align="middle" valign="middle" value={by} format={signed} style={{ margin: '10px 0 8px' }} />}
         <Pair kind="small"><span>{t('now', { points: f.number(balance, 0) })}</span><span>{t('then', { points: f.number(balance + by, 0) })}</span></Pair>
       </Block>
       <Line height={88} role="group" aria-label={t('steps')}>
@@ -59,10 +54,10 @@ export default function Points({ params: { personId, name, balance }, close }: S
         </Block>
       ) : null}
       <Refused error={adjust.error} />
-      <Hold label={t('pointsLabel', { points: signed(by) })} height={140} busy={adjust.busy} onDone={send}>
+      <HoldWhen label={t('pointsLabel', { points: signed(by) })} height={140} busy={adjust.busy} ready={by !== 0 && reason.trim() !== ''} onMissing={() => setTried(true)} onDone={() => void adjust.run({ personId, points: by, reason: reason.trim() })}>
         <Word valign="middle">{t('holdReveal')}</Word>
         <Text>{by < 0 ? t('holdTake') : t('holdAdd')}</Text>
-      </Hold>
+      </HoldWhen>
     </>
   );
 }
