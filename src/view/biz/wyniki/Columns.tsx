@@ -1,5 +1,5 @@
 import { useRef, type KeyboardEvent, type PointerEvent } from 'react';
-import { Block, feel, Line, Text, Word, type Tone } from '../../kit';
+import { feel } from '../../kit';
 
 export interface Column {
   id: string;
@@ -10,21 +10,16 @@ export interface Column {
   label: string;
 }
 
-/** Room that stays under every bar, so a zero is a bar too and can be touched. */
-const BASE = 46;
-
 /**
- * Bars made of blocks. The one under the finger swells and shows its number, the others are squeezed.
+ * Rounded bars, drawn like the ones of the kit. The one under the finger takes the accent and shows its number.
  * The finger can slide across all of them; another tap on the open one closes it.
  */
-export function Columns({ columns, label, value, onChange, height, tone = 'block', activeTone = 'active' }: {
+export function Columns({ columns, label, value, onChange, height }: {
   columns: readonly Column[];
   label: string;
   value: string | null;
   onChange(id: string | null): void;
   height: number;
-  tone?: Tone;
-  activeTone?: Tone;
 }) {
   const many = columns.length > 10;
   const most = Math.max(1, ...columns.map((column) => column.value));
@@ -77,32 +72,20 @@ export function Columns({ columns, label, value, onChange, height, tone = 'block
       onPointerLeave={() => void (finger.current.on = false)}
       onPointerCancel={() => void (finger.current.on = false)}
     >
-      <Line height={height} gap={many ? 2 : 6} role="group" aria-label={label} onKeyDown={keys} className="k-bars">
-        {columns.map((column) => {
+      <div className="k-bars" role="group" aria-label={label} onKeyDown={keys} style={{ height }} data-many={many || undefined}>
+        {columns.map((column, i) => {
           const on = column.id === value;
+          // Thirty names do not fit: the open one, and one a week from today back.
+          const named = !many || on || (columns.length - 1 - i) % (columns.length > 20 ? 7 : 2) === 0;
           return (
-            <Block
-              key={column.id}
-              tone={on ? activeTone : tone}
-              grow={on ? (many ? Math.max(4.6, columns.length * 0.26) : 2.5) : 1}
-              tempo="choose"
-              radius={many && !on ? 5 : 20}
-              pad={0}
-              className="k-bar"
-              data={{ 'data-column': column.id }}
-              label={column.label}
-              pressed={on}
-              onPress={() => press(column.id)}
-              style={{ height: Math.round(BASE + (height - BASE) * (column.value / most)) }}
-            >
-              <div className="k-bar-in">
-                {on ? <Word height={34} align="middle" lines={1} max={110}>{column.value}</Word> : null}
-                {column.name && (!many || on) ? <Text kind="note" align="middle" style={{ whiteSpace: 'nowrap', fontSize: 'min(var(--t-nav), 3.9vw)' }}>{column.name}</Text> : null}
-              </div>
-            </Block>
+            <button key={column.id} type="button" className="k-bar" data-column={column.id} data-on={on || undefined} aria-pressed={on} aria-label={column.label} onClick={() => press(column.id)}>
+              <span className="k-bar-value" aria-hidden="true">{on || columns.length <= 7 ? column.value : ''}</span>
+              <span className="k-bar-room"><i style={{ height: `${Math.max(4, (column.value / most) * 100).toFixed(1)}%`, animationDelay: `${Math.min(i, 12) * 0.03}s` }} /></span>
+              <span className="k-bar-name">{named ? column.name : ''}</span>
+            </button>
           );
         })}
-      </Line>
+      </div>
     </div>
   );
 }

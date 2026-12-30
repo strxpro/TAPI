@@ -4,13 +4,16 @@ import { expect, test } from './harness.mjs';
 const owner = { ...(await phoneOf()), ...at('biz_results') };
 const base = { ...(await phoneOf(takeGalgan)), ...at('biz_results', 'v-galgan') };
 const columns = (h) => h.page.locator('[data-own-drag]').first().locator('[data-column]');
-test('[B-WYNIKI-01] jedna wielka odpowiedź i siedem dni, które rosną pod palcem', owner, async (h) => {
+test('[B-WYNIKI-01] jedna wielka odpowiedź i siedem dni, które odpowiadają pod palcem', owner, async (h) => {
   await expect(columns(h)).toHaveCount(7);
   await expect(h.page.locator('body')).not.toContainText('poniedziałek, 11 stycznia');
   await h.tap(columns(h).nth(2));
   await h.wait(500);
-  const widths = await columns(h).evaluateAll((all) => all.map((one) => one.getBoundingClientRect().width));
-  expect(widths[2]).toBeGreaterThan(widths[1] * 1.5);
+  await expect(columns(h).nth(2)).toHaveAttribute('aria-pressed', 'true');
+  expect(await columns(h).evaluateAll((all) => all.filter((one) => one.getAttribute('aria-pressed') === 'true').length)).toBe(1);
+  // The touched bar takes a colour that no other bar has.
+  const colours = await columns(h).locator('i').evaluateAll((all) => all.map((one) => getComputedStyle(one).backgroundColor));
+  expect(colours.filter((one) => one === colours[2])).toHaveLength(1);
   await expect(h.page.locator('body')).toContainText('poniedziałek, 11 stycznia');
   // The same day once more: back to the whole week.
   await h.tap(columns(h).nth(2));
