@@ -3,7 +3,7 @@ import type { BizVenue, Id, VenueKind, WeekHours } from '../../api/contract';
 import { storage } from '../../feel/bridge';
 
 const KEY = 'biz.start.draft';
-export type StepName = 'find' | 'code' | 'kind' | 'address' | 'pin' | 'hours' | 'contact' | 'terms' | 'already';
+export type StepName = 'intro' | 'find' | 'code' | 'kind' | 'address' | 'pin' | 'hours' | 'contact' | 'terms' | 'already';
 
 export interface Draft {
   step: StepName;
@@ -26,7 +26,7 @@ export interface Draft {
 
 const USUAL = [{ open: '10:00', close: '20:00' }];
 export const emptyDraft = (me: Id): Draft => ({
-  step: 'find', name: '', kind: null, address: '', at: null, venueId: null, phone: '', message: '', me, claim: false, proof: null,
+  step: 'intro', name: '', kind: null, address: '', at: null, venueId: null, phone: '', message: '', me, claim: false, proof: null,
   week: { 1: USUAL, 2: USUAL, 3: USUAL, 4: USUAL, 5: USUAL, 6: USUAL, 7: USUAL },
 });
 

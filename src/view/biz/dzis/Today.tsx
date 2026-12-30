@@ -33,7 +33,7 @@ export default function Today({ active, entryKey }: ScreenProps<'biz.today'>) {
   }
   const { venue } = here;
   if (venue.access !== 'active' || venue.status !== 'verified') return <VenueStatus venue={venue} many={here.mine.length > 1} />;
-  if (news) return <GoodNews venue={venue} onDone={seen} />;
+  if (news) return <GoodNews venue={venue} entryKey={entryKey} onDone={seen} />;
   return <Day key={here.id} venueId={here.id} name={venue.name} plan={here.owner ? venue.plan : null} active={active} entryKey={entryKey} />;
 }
 

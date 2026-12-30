@@ -2,8 +2,11 @@ import { expect } from './harness.mjs';
 import { answered, ask, button, check, faults, press, sent } from './biz-start/phone.mjs';
 
 const fresh = { venue: null, starting: true, before: async (_, demo) => void (await demo.enter('Nowy')) };
-const name = (h) => h.page.getByRole('textbox', { name: 'Nazwa' });
+const name = (h) => h.page.getByRole('searchbox', { name: 'Nazwa' });
+/** Past the page that says what TAPI gives. */
+const begin = async (h) => { await press(h, 'Zaczynamy'); return name(h); };
 async function toPin(h) {
+  await begin(h);
   await name(h).fill('Baza Kotów');
   await press(h, 'Dodaj');
   await press(h, 'Kawiarnia');
@@ -17,7 +20,7 @@ const TAPS = (h) => h.page.getByRole('checkbox');
 check('B-START-01 B-START-04 cała droga: od nazwy do kolejki, zgody nie są zaznaczone', fresh, async (h) => {
   await toPin(h);
   await press(h, 'Tu są drzwi');
-  await h.page.getByText('Od', { exact: true }).waitFor();
+  await h.page.getByText('Od', { exact: true }).last().waitFor();
   await press(h, 'Od: wcześniej');
   await press(h, 'Dalej');
   await expect(button(h, 'Dalej')).toHaveCount(0);
@@ -46,6 +49,7 @@ check('B-START-02 właściciel wchodzi prosto na Dziś', { world: 'biz' }, async
 });
 
 check('B-START-05 zgłoszenie do lokalu z listy nie daje praw przed odpowiedzią', fresh, async (h) => {
+  await begin(h);
   await name(h).fill('gałg');
   await h.page.getByText('Brodzińskiego').waitFor();
   await press(h, /Gałgan/);
@@ -63,6 +67,7 @@ check('B-START-05 zgłoszenie do lokalu z listy nie daje praw przed odpowiedzią
 
 check('B-START-06 ten sam lokal drugi raz: „Już go mamy” i droga do niego', fresh, async (h) => {
   const place = (await ask(h, 'biz.venues.search', { q: 'Gałgan' })).value[0];
+  await begin(h);
   await name(h).fill('Galgan');
   await press(h, /Dodaj/);
   await press(h, 'Sklep i pracownia');
@@ -98,6 +103,7 @@ check('B-START-07 przerwany szkic wraca w to samo miejsce, gest wstecz cofa pyta
 });
 
 check('B-START-08 adres bez numeru: jedno pytanie, bez blokady; brak położenia nie zatrzymuje', { ...fresh, native: { 'location.get': { status: 'denied', permission: 'denied' } } }, async (h) => {
+  await begin(h);
   await name(h).fill('Baza Kotów');
   await press(h, 'Dodaj');
   await press(h, 'Bar');
@@ -113,10 +119,11 @@ check('B-START-08 adres bez numeru: jedno pytanie, bez blokady; brak położenia
 });
 
 check('B-START-09 każdy rodzaj da się wybrać', fresh, async (h) => {
+  await begin(h);
   await name(h).fill('Baza Kotów');
   await press(h, 'Dodaj');
-  expect(await h.page.locator('.st-kinds [role=button]').count()).toBe(10);
-  for (const box of await h.page.locator('.st-kinds [role=button]').all()) {
+  expect(await h.page.locator('.st-kinds button').count()).toBe(10);
+  for (const box of await h.page.locator('.st-kinds button').all()) {
     const { width, height } = await box.boundingBox();
     expect(Math.min(width, height)).toBeGreaterThan(60);
   }
@@ -147,7 +154,7 @@ check('B-START-01 przyjęty lokal ma swoją chwilę, raz', { venue: null, before
   // The phone that waited remembers it.
   h.memory.storage['biz.waited'] = h.extra;
   await h.restart();
-  await expect(h.page.getByRole('heading', { name: 'Na mapie' })).toBeVisible();
+  await expect(h.page.getByRole('heading', { name: 'Witamy w TAPI, Baza Kotów' })).toBeVisible();
   await h.wait(700);
   await press(h, 'Zaczynamy');
   await expect(button(h, /Zmień lokal, teraz: Baza Kotów/)).toBeVisible();
@@ -171,11 +178,12 @@ check('B-START-01 podwójne stuknięcie „Tu są drzwi” robi jeden lokal, prz
 
 check('W-08 czekający lokal: jeden następny krok, nic o gotowości', { venue: null, before: sent }, async (h) => {
   await expect(h.page.getByRole('heading', { name: 'Sprawdzamy' })).toBeVisible();
-  await expect(h.page.getByText('Na mapie')).toHaveCount(0);
+  await expect(h.page.getByText('Witamy w TAPI')).toHaveCount(0);
   await expect(button(h, 'Dodaj zdjęcia')).toBeVisible();
 });
 
 check('B-START-04 regulamin czyta się na miejscu, a zgody i dane zostają', fresh, async (h) => {
+  await begin(h);
   await name(h).fill('gałg');
   await h.page.getByText('Brodzińskiego').waitFor();
   await press(h, /Gałgan/);

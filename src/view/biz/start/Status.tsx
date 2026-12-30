@@ -5,7 +5,9 @@ import { data, describeError, useMutation, useQuery, useSession } from '../../ap
 import { storage } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Block, feel, Line, say, Screen, Stack, Stamp, Text, TextButton, Word } from '../../kit';
+import { Button, feel, Icon, Item, List, PageHead, say, Screen, Word } from '../../kit';
+import { Logo } from '../../shell/Logo';
+import { useFullScreen } from '../../shell/bar';
 import { router, sheets, worlds } from '../../shell/app';
 import { copy } from './copy';
 import { draftOf, emptyDraft, keepDraft, type StepName } from './draft';
@@ -43,41 +45,41 @@ export function VenueStatus({ venue, many }: { venue: BizVenueRef; many: boolean
   const bad = state === 'rejected' || state === 'refused' || state === 'suspended';
 
   return (
-    <Screen left={<TextButton label={venue.name} onPress={() => sheets.open('biz-venues')}>{venue.name}</TextButton>} right={many ? <TextButton onPress={() => sheets.open('biz-venues')}>{t('other')}</TextButton> : ''}>
-      <Stack>
-        <Block tone={bad ? 'number' : 'open'} grow={1.7} pad="18px 20px">
-          <Word valign="middle" heading={1}>{says.title}</Word>
-          <Text read>{full?.inReview && state === 'suspended' ? words.venue.pending.body : says.body}</Text>
-        </Block>
-        {statement && bad ? (
-          <Block tone="card" grow={1} pad="18px 20px">
-            <Text>{words.decisionReasons[statement.reason]}</Text>
-            <Text kind="quote" read lines={5}>{statement.text}</Text>
-            <Text kind="note">{f.date(statement.at, 'long', { now: data.serverNow() })}</Text>
-          </Block>
-        ) : null}
-        {owner && full && state === 'rejected' ? <Block tone="active" grow={0.6} onPress={() => go('address')}><Word align="middle" valign="middle">{t('fix')}</Word></Block> : null}
-        {owner && full && state === 'suspended' && !full.inReview ? <Block tone="active" grow={0.6} onPress={() => go('contact')}><Word align="middle" valign="middle">{t('appeal')}</Word></Block> : null}
-        {state === 'refused' ? (
-          <Block tone="active" grow={0.6} onPress={() => {
-            keepDraft({ ...emptyDraft(me), step: 'contact', claim: true, name: venue.name, venueId: venue.id });
-            router.push('biz.start');
-          }}><Word align="middle" valign="middle">{t('again')}</Word></Block>
-        ) : null}
-        {owner && full && state === 'draft' ? (
-          <>
-            <Block tone="active" grow={0.8} onPress={() => go()}><Word align="middle" valign="middle">{t('finish')}</Word></Block>
-            <Block tone={sure ? 'no' : 'block'} grow={0.4} disabled={remove.busy} onPress={() => (sure ? void remove.run({ venueId: venue.id, confirmName: venue.name }) : setSure(true))}><Word align="middle" valign="middle">{t(sure ? 'reallyRemove' : 'removeDraft')}</Word></Block>
-          </>
-        ) : null}
-        {owner && full && state === 'pending' ? (
-          <Line grow={0.7}>
-            {full.done.photo ? null : <Block tone="card" onPress={(press) => router.push('biz.photos', {}, press)}><Word align="middle" valign="middle">{t('prepare')}</Word></Block>}
-            {full.done.menu ? null : <Block tone="card" onPress={(press) => router.push('biz.menu', {}, press)}><Word align="middle" valign="middle">{t('prepareMenu')}</Word></Block>}
-          </Line>
-        ) : null}
-        {state === 'you' ? <Block grow={0.5} onPress={() => void worlds.enter('guest')}><Word align="middle" valign="middle">{t('guest')}</Word></Block> : null}
-      </Stack>
+    <Screen scroll>
+      <PageHead
+        title={says.title}
+        eyebrow={<button type="button" className="dz-name" data-press="" onClick={() => { feel('ugiecie'); sheets.open('biz-venues'); }}><span>{venue.name}</span><Icon name="down" size={13} weight={2.2} /></button>}
+        sub={full?.inReview && state === 'suspended' ? words.venue.pending.body : says.body}
+      />
+      {statement && bad ? (
+        <blockquote className="st-said k-rise">
+          <b>{words.decisionReasons[statement.reason]}</b>
+          <p>{statement.text}</p>
+          <footer>{f.date(statement.at, 'long', { now: data.serverNow() })}</footer>
+        </blockquote>
+      ) : null}
+      {owner && full && state === 'pending' && !(full.done.photo && full.done.menu) ? (
+        <List>
+          {full.done.photo ? null : <Item icon="camera" onPress={(press) => router.push('biz.photos', {}, press)}>{t('prepare')}</Item>}
+          {full.done.menu ? null : <Item icon="menu" onPress={(press) => router.push('biz.menu', {}, press)}>{t('prepareMenu')}</Item>}
+        </List>
+      ) : null}
+      {owner && full && state === 'rejected' ? <Button arrow onPress={() => go('address')}>{t('fix')}</Button> : null}
+      {owner && full && state === 'suspended' && !full.inReview ? <Button arrow onPress={() => go('contact')}>{t('appeal')}</Button> : null}
+      {state === 'refused' ? (
+        <Button arrow onPress={() => {
+          keepDraft({ ...emptyDraft(me), step: 'contact', claim: true, name: venue.name, venueId: venue.id });
+          router.push('biz.start');
+        }}>{t('again')}</Button>
+      ) : null}
+      {owner && full && state === 'draft' ? (
+        <>
+          <Button arrow onPress={() => go()}>{t('finish')}</Button>
+          <Button look="quiet" busy={remove.busy} onPress={() => (sure ? void remove.run({ venueId: venue.id, confirmName: venue.name }) : setSure(true))}>{t(sure ? 'reallyRemove' : 'removeDraft')}</Button>
+        </>
+      ) : null}
+      {state === 'you' ? <Button look="quiet" onPress={() => void worlds.enter('guest')}>{t('guest')}</Button> : null}
+      {many ? <Button look="quiet" size="small" onPress={() => sheets.open('biz-venues')}>{t('other')}</Button> : null}
     </Screen>
   );
 }
@@ -92,20 +94,18 @@ export function useGoodNews(venue: BizVenueRef | undefined): [boolean, () => voi
   }];
 }
 
-export function GoodNews({ venue, onDone }: { venue: BizVenueRef; onDone(): void }) {
+/** The owner's own moment: the whole screen in the accent, the sign writes itself, then the name. */
+export function GoodNews({ venue, entryKey, onDone }: { venue: BizVenueRef; entryKey: string; onDone(): void }) {
   const t = useT(copy);
-  const f = useFormat();
+  useFullScreen(entryKey);
   useEffect(() => feel('bum'), []);
   return (
-    <Screen tone="yes">
-      <Stack>
-        <Block tone="card" grow={2} className="st-joy">
-          <Word align="middle" valign="middle" heading={1}>{t('onMap')}</Word>
-          <Text align="middle">{t('onMapText', { name: venue.name })}</Text>
-          <span className="st-stamp"><Stamp hit size={140} date={f.date(new Date(data.serverNow()).toISOString(), 'short')}>{venue.name}</Stamp></span>
-        </Block>
-        <Block tone="number" grow={0.7} onPress={onDone}><Word align="middle" valign="middle">{t('letsGo')}</Word></Block>
-      </Stack>
+    <Screen tone="yes" nav={false} className="st-joy" footer={<Button look="quiet" arrow onPress={onDone}>{t('letsGo')}</Button>}>
+      <div className="st-joy-in">
+        <Logo width={150} draw />
+        <Word heading={1} align="middle" label={`${t('onMap')}, ${venue.name}`}>{`${t('onMap')}, ${venue.name}`}</Word>
+        <p>{t('onMapText')}</p>
+      </div>
     </Screen>
   );
 }
