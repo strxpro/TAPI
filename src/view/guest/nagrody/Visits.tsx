@@ -39,14 +39,14 @@ export default function Visits(_: ScreenProps<'guest.visits'>) {
 
   const title = coins.length ? undefined : words.terms.stamp;
   if (me === null) {
-    return <Screen left={title} onClose={close}><Empty title={words.empty.visits.title} next={{ name: t('signIn'), onPress: () => void requireSession(() => undefined, 'points') }}>{t('outStamps')}</Empty></Screen>;
+    return <Screen left={title} onClose={close}><Stack><Empty title={words.empty.visits.title} next={{ name: t('signIn'), onPress: () => void requireSession(() => undefined, 'points') }}>{t('outStamps')}</Empty></Stack></Screen>;
   }
   if (history.status === 'loading') return <Screen left={title} onClose={close}><Wait blocks={[2, 0.7, 1]} /></Screen>;
   if (history.status === 'error') {
     return <Screen left={title} onClose={close}>{history.error.code === 'offline' ? <Offline onAgain={history.refetch} /> : <Problem title={problem?.title ?? ''} onAgain={history.refetch}>{problem?.body}</Problem>}</Screen>;
   }
   if (!coins.length) {
-    return <Screen left={title} onClose={close}><Empty title={words.empty.visits.title} next={{ name: words.buttons.tap, onPress: () => router.select('guest.tap') }}>{words.empty.visits.body}</Empty></Screen>;
+    return <Screen left={title} onClose={close}><Stack><Empty title={words.empty.visits.title} next={{ name: words.buttons.tap, onPress: () => router.select('guest.tap') }}>{words.empty.visits.body}</Empty></Stack></Screen>;
   }
   return <Wall coins={coins} onClose={close} />;
 }

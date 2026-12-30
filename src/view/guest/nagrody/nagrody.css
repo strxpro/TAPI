@@ -21,4 +21,4 @@
 .wall-all { flex: 0 1 auto !important; max-height: 34%; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; border-radius: var(--r-mid); list-style: none; padding: 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 8px; align-content: start; }
 .wall-all button { width: 100%; aspect-ratio: 1; border-radius: 50%; background: var(--f); color: var(--i); display: flex; padding: 18% 12%; transition: transform var(--press) ease-out; }
 .wall-all button:active { transform: scale(0.9); }
-.wall-all button[aria-current] { box-shadow: 0 0 0 3px var(--of), 0 0 0 7px var(--f); }
+.wall-all button[aria-current] { box-shadow: 0 0 0 3px var(--of), 0 0 0 7px var(--i); }

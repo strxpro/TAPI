@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { data, requireSession, usePages, useProblem, useQuery, useSession } from '../../api';
-import type { LedgerEntry, LedgerReason, LevelProgress, Offer, PointsSummary, Streak } from '../../api/contract';
+import type { LedgerEntry, LedgerReason, LevelProgress, Offer, Streak } from '../../api/contract';
 import { LEVELS, POINTS } from '../../config/business';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Block, Button, Count, Empty, feel, Item, List, Offline, Pair, Problem, Screen, Stack, Stamp, Text, toneFor, Wait, Word } from '../../kit';
+import { Block, Button, Count, feel, Item, List, Offline, Pair, Problem, Screen, Stack, Stamp, Text, toneFor, Wait, Word } from '../../kit';
 import { clamp, onDraw, Spring } from '../../motion';
 import { router, sheets, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
@@ -38,15 +38,20 @@ export default function Points({ entryKey }: ScreenProps<'guest.points'>) {
     const again = points.refetch;
     return <Screen left={words.terms.points} onClose={close} tone="amber">{points.error.code === 'offline' ? <Offline onAgain={again} /> : <Problem title={problem?.title ?? ''} onAgain={again}>{problem?.body}</Problem>}</Screen>;
   }
-  const { balance, level, streak, places } = points.data;
+  const { balance, level, streak, places, visits } = points.data;
   return (
     <Screen left={words.terms.points} onClose={close} tone="amber" scroll scrollRef={box}>
       <div className="pts-big"><Count value={balance} from={Math.max(0, balance - 60)} align="middle" valign="middle" heading={1} label={t('balance', { points: f.points(balance) })} /></div>
-      <Affordable />
+      {visits === 0 && balance === 0 ? (
+        <Block tone="active" height={168} pad="18px 20px" onPress={() => router.select('guest.tap')}>
+          <Word valign="middle" style={{ marginBottom: 10 }}>{words.buttons.tap}</Word>
+          <Text>{t('first', { points: f.points(POINTS.visit + POINTS.firstVisit) })}</Text>
+        </Block>
+      ) : <Affordable />}
       <Level level={level} />
       <Weeks streak={streak} />
       <Album places={places} />
-      <History summary={points.data} />
+      {visits === 0 && balance === 0 ? null : <History />}
     </Screen>
   );
 }
@@ -69,7 +74,7 @@ function Affordable() {
       {offers.map((offer) => {
         const cost = offer.cost ? t('costs', { points: f.points(offer.cost) }) : t('free');
         return (
-          <Block key={offer.id} tone={toneFor(offer.venue.id)} height={176} style={{ width: offers.length === 1 ? '100%' : 216 }} pad="16px 18px" label={`${f.pick(offer.title)}, ${offer.venue.name}, ${cost}`} onPress={() => void take(offer)}>
+          <Block key={offer.id} tone={toneFor(offer.venue.id) === 'amber' ? 'active' : toneFor(offer.venue.id)} height={176} style={{ width: offers.length === 1 ? '100%' : 216 }} pad="16px 18px" label={`${f.pick(offer.title)}, ${offer.venue.name}, ${cost}`} onPress={() => void take(offer)}>
             <div className="pts-offer"><Text kind="note">{offer.venue.name}</Text><Word valign="middle">{f.pick(offer.title)}</Word><Text kind="small">{cost}</Text></div>
           </Block>
         );
@@ -101,7 +106,7 @@ function Level({ level }: { level: LevelProgress }) {
   const name = own ? f.pick(own.name) : '';
   const face: ReactNode = (
     <>
-      <Word valign="middle">{name}</Word>
+      <Word valign="middle" style={{ marginBottom: 4 }}>{name}</Word>
       <Pair kind="small"><span>{next && level.toNext !== null ? t('left', { points: f.points(level.toNext) }) : t('top')}</span><span>{next ? f.pick(next.name) : ''}</span></Pair>
     </>
   );
@@ -124,7 +129,7 @@ function Weeks({ streak }: { streak: Streak }) {
   const line = weeks === 0 ? t('streakStart') : thisWeek || !endsAt ? t('streakSafe') : t('streakDue', { day: f.day(endsAt, { now: data.serverNow() }) });
   return (
     <Block tone="card" height={236} pad="16px 20px 20px">
-      <Word valign="middle">{weeks ? t('weeks', { count: weeks }) : t('noStreak')}</Word>
+      <Word valign="middle" style={{ marginBottom: 7 }}>{weeks ? t('weeks', { count: weeks }) : t('noStreak')}</Word>
       <Pair kind="small"><span>{line}</span>{best > weeks ? <span>{t('bestStreak', { count: best })}</span> : <span />}</Pair>
       <ol className="pts-weeks">
         {Array.from({ length: SHOWN }, (_, i) => {
@@ -165,7 +170,7 @@ function together(entries: readonly LedgerEntry[]): Row[] {
 }
 const ORDER: readonly LedgerReason[] = ['visit', 'first_visit', 'streak', 'claim', 'refund', 'adjust'];
 
-function History({ summary }: { summary: PointsSummary }) {
+function History() {
   const t = useT(copy);
   const f = useFormat();
   const words = glossary[useLocale()];
@@ -174,9 +179,7 @@ function History({ summary }: { summary: PointsSummary }) {
   if (ledger.status === 'loading') return <Wait rows={5} />;
   if (ledger.status === 'error') return <Problem height={300} onAgain={ledger.refetch} />;
   const items = together(ledger.data.items);
-  if (!items.length) {
-    return summary.visits ? null : <Empty height={320} title={t('history')} next={{ name: words.buttons.tap, onPress: () => router.select('guest.tap') }}>{t('noHistory')}</Empty>;
-  }
+  if (!items.length) return null;
   return (
     <>
       <List title={t('history')} tone="card">

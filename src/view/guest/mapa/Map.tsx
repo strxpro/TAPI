@@ -120,12 +120,14 @@ export default function Map({ params, entryKey, active }: ScreenProps<'guest.map
   };
   const rows = listed === null ? null : listed === 'all' ? shown : shown.filter((pin) => listed.includes(pin.id));
   const talks = where === 'asking' || where === 'off';
+  // On a short phone the map would be left with nothing.
+  const short = window.innerHeight < 700;
   const lost = query.status === 'error';
 
   return (
     <Screen left={CITY.name} right={<TextButton onPress={() => (setChosen(null), setListed(listed ? null : 'all'))}>{listed ? t('map') : t('list')}</TextButton>}>
       <Stack>
-        <Line height={104}>
+        <Line height={short ? 78 : 104}>
           <Block tone="active" grow={talks ? 0.62 : 2.2} tempo="choose" pad="14px 18px 12px" label={`${t('scoreLabel', { seen, all: all.length })}. ${seen ? '' : t('none')}`} onPress={(press) => (seen ? router.push('guest.visits', {}, press) : router.select('guest.tap'))}>
             <Word valign="middle" lines={1} style={{ marginBottom: 7 }}>{query.data ? t('score', { seen, all: all.length }) : '…'}</Word>
             {talks ? null : <Text kind="note">{seen || !query.data ? t('seen') : t('none')}</Text>}
@@ -147,12 +149,12 @@ export default function Map({ params, entryKey, active }: ScreenProps<'guest.map
               </List>
             </div>
           ) : (
-            <CityMap ref={map} className="map-room" theme={theme} locale={locale} pins={pins} selectedId={chosen} fog={fog ?? null} user={me} paused={!active} padding={{ top: 26, bottom: 52, left: 22, right: 22 }}
+            <CityMap ref={map} className="map-room" theme={theme} locale={locale} pins={pins} selectedId={chosen} fog={fog ?? null} user={me} paused={!active} padding={{ top: 12, bottom: 12, left: 12, right: 12 }}
               {...(view.current && { start: view.current })}
               onMove={({ center, zoom }) => void (view.current = { ...center, zoom })}
               onPin={(pin) => (feel('klocek'), choose(pin.id))} onGroup={(group) => setListed(group.map((pin) => pin.id))} onTap={() => choose(null)}
               onReady={(ready) => {
-                if (!view.current && !chosen) void ready.fit(shown, { zoom: 15, ms: 0 });
+                if (!view.current && !chosen) void ready.fit(shown, { zoom: 15, ms: 0, margin: 68 });
               }}
               onStatus={(status) => status === 'none' && setListed('all')} onLink={(url) => void open.url(url, true)} />
           )}

@@ -42,7 +42,7 @@ export function Refusal({ error, venue, busy, onRetry, onType, onClose }: Props)
     <Screen onClose={onClose} left={venue ? undefined : ' '}>
       <Stack>
         <Block tone="active" grow={2.4} pad="26px 22px 24px" role="alert">
-          <Word heading={1} valign="middle">{said.big}</Word>
+          <Word heading={1} valign="middle" tall style={{ marginBottom: 16 }}>{said.big}</Word>
           <Text>{said.why}</Text>
         </Block>
         {venue ? (

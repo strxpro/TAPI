@@ -93,7 +93,7 @@ export function Card({ pin, distance, now, onClose, onStep }: Props) {
   const facts = [f.pick(VENUE_KINDS[pin.kind]), venue ? f.open(venue.open, { now }) : pin.open ? t('open') : t('closed'), distance === null ? '' : `${f.distance(distance)} ${beside.straightLine}`, pin.sponsored ? t('ad') : ''].filter(Boolean);
   return (
     <div ref={el} className="map-card" data-own-drag="" {...drag} style={{ ...drag.style, transform: 'translateY(230px)' }}>
-      <Line height={150}>
+      <Line height={window.innerHeight < 700 ? 122 : 150}>
         <Block ref={block} tone={toneFor(pin.id)} grow={2.7} morph={`venue-${pin.id}`} pad="16px 20px 16px" label={`${pin.name}. ${facts.join('. ')}`} onPress={(press) => router.push('guest.venue', { venueId: pin.id }, press)}>
           <Word valign="middle" style={{ marginBottom: 8 }}>{pin.name}</Word>
           <Text kind="small">{facts.join(' · ')}</Text>

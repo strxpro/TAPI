@@ -136,7 +136,7 @@ export function Party({ result, onCovered }: Props) {
         <Stack>
           <Block ref={points} tone={tone} pad="18px 20px 20px" {...(!test && { label: `+${result.earned}. ${f.points(result.balance)}`, onPress: (press) => router.push('guest.points', {}, press), morph: 'points' })}>
             <Pair><span>{venue.name}</span><span>{test ? '' : f.points(result.balance)}</span></Pair>
-            <div ref={slam} className="tap-slam"><Word align="middle" valign="middle" tall>{test ? t('works') : `+${result.earned}`}</Word></div>
+            <div ref={slam} className="tap-slam"><Word align="middle" valign="middle" tall={!test}>{test ? t('works') : `+${result.earned}`}</Word></div>
             {test ? <Text>{t('worksWhy')}</Text> : null}
             {result.parts.length > 1 ? (
               <div className="tap-parts">
@@ -224,10 +224,12 @@ function MapPatch({ result: { venue, fog } }: { result: TapResult }) {
   const [a, b] = pairOf(toneFor(venue.id), theme);
   return (
     <Block tone="block" pad={0} label={t('onMap', { name: venue.name })} onPress={() => router.open({ name: 'guest.map', params: { venueId: venue.id } })}>
-      <CityMap ref={map} className="tap-map" theme={theme} locale={locale} start={{ lat: venue.lat, lng: venue.lng, zoom: 14.2 }} fog={seen.data ?? null} padding={{ top: 54, bottom: 14 }}
+      <div className="tap-map" inert>
+        <CityMap ref={map} className="tap-map" theme={theme} locale={locale} start={{ lat: venue.lat, lng: venue.lng, zoom: 14.2 }} fog={seen.data ?? null} padding={{ top: 54, bottom: 30 }}
         {...(fog.isNew && { hold: { lat: venue.lat, lng: venue.lng } })}
         pins={[{ id: venue.id, lat: venue.lat, lng: venue.lng, label: venue.name, state: 'visited', tone: theme === 'dark' ? { field: b, ink: a } : { field: a, ink: b } }]}
         onReady={() => setReady(true)} />
+      </div>
       <span className="tap-map-word" data-tone="block"><Word align="middle" valign="middle">{due || !fog.isNew ? t('uncovered') : t('fog')}</Word></span>
     </Block>
   );
