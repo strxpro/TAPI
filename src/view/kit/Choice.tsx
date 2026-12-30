@@ -16,9 +16,9 @@ export interface Option<T extends string> {
   disabled?: boolean;
 }
 export interface ChoiceProps<T extends string> {
-  options: readonly Option<T>[];
+  options: readonly Option<NoInfer<T>>[];
   value: T | null;
-  onChange(value: T): void;
+  onChange(value: NoInfer<T>): void;
   /** What is being chosen, for a screen reader. */
   label: string;
   /** Side by side (default) or one under another. */
@@ -63,7 +63,7 @@ export function Choice<T extends string>({ options, value, onChange, label, axis
           const showsOpen = on && option.open !== undefined;
           return (
             <OptionBlock key={option.id} id={option.id} on={on} name={option.name} grow={on ? more : 1} tone={option.tone ?? (on && !opens ? activeTone : tone)} disabled={option.disabled ?? false} opened={showsOpen} onPress={() => choose(option.id)}>
-              {showsOpen ? option.open : letters === 'word' ? <Word align="middle" valign="middle" lines={1} tall={!on && opens} max={120}>{option.name}</Word> : <Text align="middle" kind="small" className="k-mid">{option.name}</Text>}
+              {showsOpen ? option.open : letters === 'word' ? <Word align="middle" valign="middle" lines={1} tall={!on && opens && value !== null} max={120}>{option.name}</Word> : <Text align="middle" kind="small" className="k-mid">{option.name}</Text>}
             </OptionBlock>
           );
         })}

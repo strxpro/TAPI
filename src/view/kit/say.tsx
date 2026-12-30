@@ -14,6 +14,8 @@ export interface SayOptions {
   tone?: Tone;
   /** Read out at once, also while something else is being read. */
   urgent?: boolean;
+  /** `top`: where the bottom of the screen has buttons that are needed at once (a pile of decisions). */
+  at?: 'bottom' | 'top';
 }
 interface Message extends SayOptions {
   id: number;
@@ -50,19 +52,22 @@ const subscribe = (listener: () => void) => {
 export function Messages({ above = 'nav' }: { above?: 'nav' | 'edge' }) {
   const all = useSyncExternalStore(subscribe, () => queue);
   const now = all[0];
-  return <div className="k-say" data-above={above} role="region" aria-live="polite">{now ? <Bubble key={now.id} message={now} hurry={all.length > 1} /> : null}</div>;
+  return <div className="k-say" data-above={now?.at === 'top' ? 'top' : above} role="region" aria-live="polite">{now ? <Bubble key={now.id} message={now} hurry={all.length > 1} /> : null}</div>;
 }
 
 function Bubble({ message, hurry }: { message: Message; hurry: boolean }) {
   const t = useT(copy);
   const el = useRef<HTMLDivElement>(null);
-  const [y] = useState(() => new Spring(calm() ? 0 : 130, SPRINGS.pack));
+  /** Which way out: down, or up when it hangs at the top. */
+  const side = message.at === 'top' ? -1 : 1;
+  const away = side * 130;
+  const [y] = useState(() => new Spring(calm() ? 0 : away, SPRINGS.pack));
   const leaving = useRef(false);
   const held = useRef(false);
   const leave = (velocity?: number) => {
     if (leaving.current) return;
     leaving.current = true;
-    y.tune(SPRINGS.shrink).to(140, velocity);
+    y.tune(SPRINGS.shrink).to(side * 140, velocity);
     setTimeout(() => change(queue.filter((other) => other.id !== message.id)), calm() ? 0 : 240);
   };
   useLayoutEffect(() => {
@@ -87,15 +92,15 @@ function Bubble({ message, hurry }: { message: Message; hurry: boolean }) {
   const drag = useDrag({
     axis: 'y',
     onStart: () => void (held.current = true),
-    onMove: ({ dy }) => void y.set(dy < 0 ? rubber(dy, 30) : dy),
+    onMove: ({ dy }) => void y.set(dy * side < 0 ? rubber(dy, 30) : dy),
     onEnd({ dy, vy }) {
       held.current = false;
-      if (dy + vy * 0.16 > 40) leave(vy);
+      if ((dy + vy * 0.16) * side > 40) leave(vy);
       else y.to(0, vy);
     },
   });
   return (
-    <div ref={el} className="k-say-one" data-tone={message.tone ?? 'active'} role={message.urgent ? 'alert' : undefined} style={{ ...drag.style, transform: calm() ? undefined : 'translateY(130px)' }} onPointerDown={drag.onPointerDown}>
+    <div ref={el} className="k-say-one" data-tone={message.tone ?? 'active'} role={message.urgent ? 'alert' : undefined} style={{ ...drag.style, transform: calm() ? undefined : `translateY(${away}px)` }} onPointerDown={drag.onPointerDown}>
       <p className="k-text k-small">{message.text}</p>
       {message.undo ? (
         <button

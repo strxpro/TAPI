@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type CSSProperties } from 'react';
-import { fit, isFontReady, whenFont, type FitOptions } from './lettering';
+import { ANYBODY, fit, inkOf, isFontReady, whenFont, type FitOptions } from './lettering';
 
 export interface WordProps extends Omit<FitOptions, 'maxSize'> {
   /** One or two words, or a number. `\n` forces a new line. */
@@ -52,12 +52,17 @@ export function Word({ children, height, grow = 1, tall = false, heading, label,
       s.transform = '';
     });
     spans.slice(placed.length).forEach((span) => span.remove());
-    if (pull && placed.length === 1 && placed[0]) {
-      const letters = placed[0].size * 0.8;
-      const up = Math.min(4, (h * 0.94) / letters);
-      const span = el.children[0] as HTMLElement;
-      span.style.top = `${(h - placed[0].size) / 2 - placed[0].size * 0.06}px`;
-      if (up > 1.15) span.style.transform = `scaleY(${up.toFixed(3)})`;
+    const only = placed.length === 1 ? placed[0] : undefined;
+    if (pull && only) {
+      const { up, down } = inkOf(only.text);
+      const by = Math.min(4, (h * 0.94) / ((up + down) * only.size));
+      const middle = ANYBODY.baseline - (up - down) / 2;
+      const { style: s } = el.children[0] as HTMLElement;
+      if (by > 1.15) {
+        s.top = `${(h / 2 - middle * only.size).toFixed(2)}px`;
+        s.transformOrigin = `50% ${(middle * 100).toFixed(1)}%`;
+        s.transform = `scaleY(${by.toFixed(3)})`;
+      }
     }
     el.style.visibility = isFontReady() ? '' : 'hidden';
   }).current;

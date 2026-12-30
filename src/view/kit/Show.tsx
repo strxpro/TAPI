@@ -100,7 +100,7 @@ export interface QrProps {
 export function Qr({ value, size = 220, label }: QrProps) {
   const t = useT(copy);
   const { path, side } = useMemo(() => {
-    const rows = encodeQR(value, 'raw', { ecc: 'medium', border: 0 });
+    const rows = encodeQR(value, 'raw', { ecc: 'medium', border: QUIET });
     let d = '';
     // One rectangle per run of dark modules: thin lines between squares confuse a scanner.
     rows.forEach((row, y) => {
@@ -108,10 +108,10 @@ export function Qr({ value, size = 220, label }: QrProps) {
         if (!row[x]) continue;
         const from = x;
         while (row[x + 1]) x++;
-        d += `M${from + QUIET} ${y + QUIET}h${x - from + 1}v1h${from - x - 1}z`;
+        d += `M${from} ${y}h${x - from + 1}v1h${from - x - 1}z`;
       }
     });
-    return { path: d, side: rows.length + QUIET * 2 };
+    return { path: d, side: rows.length };
   }, [value]);
   return (
     <svg className="k-qr" role="img" aria-label={label ?? t('qr')} width={size} height={size} viewBox={`0 0 ${side} ${side}`} shapeRendering="crispEdges">

@@ -7,6 +7,7 @@
 import { createRoot } from 'react-dom/client';
 import { fontReady } from './index';
 import { setLook, setWorld } from '../theme';
+import './showcase.css';
 import { SCENES } from './showcase-scenes';
 
 const query = new URLSearchParams(location.search + location.hash.replace('#', '&'));

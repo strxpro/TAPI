@@ -60,6 +60,7 @@ export interface ItemProps {
 
 export function Item({ children, sub, start, end, onPress, morph, label, strong, disabled, swipe }: ItemProps) {
   const row = useRef<HTMLDivElement>(null);
+  const under = useRef<HTMLSpanElement>(null);
   const [x] = useState(() => new Spring(0, SPRINGS.recoil));
   const from = useRef(0);
   const far = useRef(false);
@@ -67,6 +68,8 @@ export function Item({ children, sub, start, end, onPress, morph, label, strong,
     if (!swipe) return;
     const off = onDraw(() => {
       if (row.current) row.current.style.transform = x.p ? `translateX(${x.p.toFixed(1)}px)` : '';
+      // At rest its colour would shine through at the round corners.
+      if (under.current) under.current.style.visibility = x.p < -0.5 ? 'visible' : 'hidden';
     });
     return () => {
       off();
@@ -120,7 +123,7 @@ export function Item({ children, sub, start, end, onPress, morph, label, strong,
   const props = { className: 'k-item', 'data-strong': strong || undefined, ...(morph && { 'data-morph': morph }) };
   return (
     <li className="k-item-row">
-      {swipe ? <span className="k-item-under k-text k-small" data-tone={swipe.tone} aria-hidden="true">{swipe.name}</span> : null}
+      {swipe ? <span ref={under} className="k-item-under k-text k-small" style={{ visibility: 'hidden' }} data-tone={swipe.tone} aria-hidden="true">{swipe.name}</span> : null}
       <div ref={row} className="k-item-slide" onPointerDown={drag.onPointerDown} style={swipe ? drag.style : undefined}>
         {onPress ? <button type="button" {...props} data-press="" aria-label={label} disabled={disabled} onClick={press}>{inside}</button> : <div {...props} aria-label={label}>{inside}</div>}
       </div>
