@@ -374,8 +374,8 @@ export interface ActRow extends Row {
   at: Iso;
   /** Since then the person is seen writing. */
   from: Iso | null;
-  act: { do: 'read' } | { do: 'react'; key: ReactionKey } | { do: 'vote' } | { do: 'say'; content: MessageContent; quote: boolean };
-  /** What it is about. */
+  act: { do: 'read' } | { do: 'react'; key: ReactionKey } | { do: 'vote' } | { do: 'say'; content: MessageContent };
+  /** What it is about; `null` = nobody’s words, a new crew. */
   messageId: Id | null;
   done: boolean;
 }

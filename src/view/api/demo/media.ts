@@ -1,4 +1,5 @@
 /** Files of the demo: sample photos built into the app, and what the person added, kept on the phone. */
+import { VOICE_ENDINGS, voiceMime } from '../../../bridge/voice';
 import { LIMITS, TALK } from '../../config/business';
 import { ApiError, type MediaClient, type NewPhoto, type UploadPurpose, type Voice } from '../contract';
 import { redraw } from '../picture';
@@ -95,17 +96,18 @@ export function createDemoMedia({ storage, shrink = shrinkInBrowser, context, tr
     },
     async uploadVoice(file, { seconds, wave }) {
       await faultFor('media.upload');
+      // The same questions in the same order as in `live.ts`.
+      const upTo = (max: number) => (value: number) => Number.isInteger(value) && value >= 0 && value <= max;
+      if (!upTo(TALK.voiceSeconds)(seconds) || seconds < 1 || wave.length !== TALK.waveBars || !wave.every(upTo(100))) return invalid('voice', 'format');
+      if (file.size > TALK.voiceBytes) return invalid('voice', 'too_big');
+      const type = voiceMime(new Uint8Array(await file.slice(0, 16).arrayBuffer())) ?? invalid('voice', 'format');
       const { me } = context();
       if (!me) return fail('not_signed_in', {});
-      const [, kind] = /^(?:audio|video)\/(mp4|x-m4a|m4a|aac|webm)(?:;|$)/.exec(file.type) ?? invalid('voice', 'format');
-      if (file.size > TALK.voiceBytes || !(seconds <= TALK.voiceSeconds)) return invalid('voice', 'too_big');
-      if (!file.size || !(seconds >= 1)) return invalid('voice', 'too_small');
-      if (!Array.isArray(wave) || wave.length !== TALK.waveBars || !wave.every((bar) => Number.isInteger(bar) && bar >= 0 && bar <= 100)) return invalid('voice', 'format');
-      const dataUrl = await dataUrlOf(file, kind === 'webm' ? 'audio/webm' : 'audio/mp4');
+      const dataUrl = await dataUrlOf(file, type);
       const ctx = context();
       const kept = ctx.db.by('uploads', 'personId', me.id).length;
       if (kept >= MAX_FILES) return overLimit('messages', MAX_FILES);
-      const voice: Voice = { ref: `private/talk/${newId(ctx)}.${kind === 'webm' ? 'webm' : 'm4a'}`, seconds, wave: [...wave] };
+      const voice: Voice = { ref: `private/talk/${newId(ctx)}.${VOICE_ENDINGS[type]}`, seconds, wave: [...wave] };
       try {
         await storage.set(FILE_KEY + voice.ref, dataUrl);
       } catch {

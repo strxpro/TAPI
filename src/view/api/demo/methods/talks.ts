@@ -12,6 +12,7 @@ import { DAY, HOUR, MINUTE, isIso, isTime, instant, addDays, dateOf, iso, ms } f
 import { attachPhoto, attachVoice } from '../rules/files';
 import { areFriends, blocks, eitherBlocks } from '../rules/friends';
 import { dropEntries, notify, readEntries } from '../rules/notify';
+import { enliven, greet, voteAlong } from '../rules/life';
 import { needFlag, visitsOf } from '../rules/people';
 import { change, changeHead, headOf, isRevealed, keepSample, leaveRoom, memberId, membersOf, newHead, say, wipe } from '../rules/rooms';
 import {
@@ -333,6 +334,7 @@ export const talks: Handlers = {
         enter(ctx, head.id, id);
         tellAdded(ctx, head.id, id, title);
       }
+      greet(ctx, head.id);
       return talkAgain(ctx, head.id);
     },
     'talks.join'(ctx, { code }) {
@@ -476,6 +478,7 @@ export const talks: Handlers = {
       const words = content.type === 'text' || content.type === 'photo' ? (content.text ?? '') : '';
       const row = say(ctx, talkId, ctx.me.id, content, ctx.onceKey, { replyId: answered?.id ?? null, effect: effect ?? null, mentions: mentionsFor(ctx, place, words, mentions) });
       announce(ctx, row);
+      enliven(ctx, row);
       return messageView(ctx, place.mine, row);
     },
     'talks.edit'(ctx, { talkId, messageId, text, mentions }) {
@@ -532,7 +535,9 @@ export const talks: Handlers = {
       if (mine.join() === chosen.join()) return messageView(ctx, place.mine, row);
       const others = content.votes.filter(({ personId }) => personId !== ctx.me.id);
       const votes = chosen.length ? [...others, { personId: ctx.me.id, optionIds: chosen }] : others;
-      return messageView(ctx, place.mine, change(ctx, row, { content: { ...content, votes } }));
+      const voted = change(ctx, row, { content: { ...content, votes } });
+      if (chosen.length) voteAlong(ctx, voted);
+      return messageView(ctx, place.mine, voted);
     },
     'talks.closePoll'(ctx, { talkId, messageId }) {
       const place = openPlace(ctx, talkId);
@@ -552,6 +557,7 @@ export const talks: Handlers = {
         if (content.arrivedAt !== null) return messageView(ctx, place.mine, row);
         const there = change(ctx, row, { content: { ...content, arrivedAt: ctx.at } });
         announce(ctx, there);
+        enliven(ctx, there);
         return messageView(ctx, place.mine, there);
       }
       if (content.arrivedAt !== null) return notAllowed('state');

@@ -16,6 +16,10 @@ export interface Bench {
   restart(): Promise<void>;
 }
 
+/** The first bytes of a real file, which is what says whether it is a recording. */
+export const M4A = new Blob([Uint8Array.from([0, 0, 0, 28, ...new TextEncoder().encode('ftypM4A '), 0, 0, 0, 0])], { type: 'audio/mp4' });
+export const WEBM = new Blob([Uint8Array.from([0x1a, 0x45, 0xdf, 0xa3, 1, 2, 3])], { type: 'audio/webm;codecs=opus' });
+
 /** Friday, a quarter past eight in the evening: almost everything is open. */
 export async function bench(date = '2027-03-05', time = '20:15'): Promise<Bench> {
   let now = instant(date, time);
