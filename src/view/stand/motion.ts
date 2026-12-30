@@ -37,13 +37,15 @@ export class Spin {
   private goal: { yaw: number; pitch: number } | null = null;
   private pitchSpeed = 0;
 
-  grab() {
+  /** `at` in milliseconds, on the clock of `drag`. */
+  grab(at: number) {
     this.dragging = true;
     this.goal = null;
     this.speed = 0;
     this.pitchSpeed = 0;
     this.drive = 0;
-    this.samples = [];
+    // The start counts too: a slow phone may join a whole flick into one move.
+    this.samples = [{ at, dx: 0 }];
     this.wanted = this.pitch;
   }
 
@@ -53,7 +55,7 @@ export class Spin {
     this.wanted += dy * RAD_PER_PX * 0.6;
     this.pitch = resist(this.wanted);
     this.samples.push({ at, dx });
-    while (this.samples.length > 1 && at - (this.samples[0]?.at ?? at) > 90) this.samples.shift();
+    while (this.samples.length > 2 && at - (this.samples[0]?.at ?? at) > 90) this.samples.shift();
   }
 
   release(at: number) {

@@ -91,7 +91,9 @@ function drawQr(pen: Pen, payload: string, x: number, y: number, size: number) {
   );
 }
 
-/** One line if it can be large, otherwise two; never cut without an ellipsis. */
+const SMALLEST_NAME = 40;
+
+/** One line if it can be large, otherwise two or three. Only a single endless word can be cut, with an ellipsis. */
 function drawName(pen: Pen, name: string, font: string, x: number, top: number, bottom: number, width: number) {
   if (!name) return;
   const face = (size: number) => `700 ${size}px ${font}`;
@@ -101,16 +103,25 @@ function drawName(pen: Pen, name: string, font: string, x: number, top: number, 
     return lines.every((line) => pen.measureText(line).width <= width) && lines.length * size * 1.04 <= height;
   };
   const largest = (lines: string[]) => {
-    for (let size = 148; size >= 56; size -= 4) if (fits(lines, size)) return size;
+    for (let size = 148; size >= SMALLEST_NAME; size -= 4) if (fits(lines, size)) return size;
     return 0;
   };
   const words = name.split(/\s+/);
-  const options = [[name], ...words.slice(1).map((_, i) => [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')])];
-  const best = options.map((lines) => ({ lines, size: largest(lines) })).reduce((a, b) => (b.size > a.size * 1.15 ? b : a));
+  const part = (from: number, to?: number) => words.slice(from, to).join(' ');
+  const options = [[name]];
+  for (let a = 1; a < words.length; a++) {
+    options.push([part(0, a), part(a)]);
+    for (let b = a + 1; b < words.length; b++) options.push([part(0, a), part(a, b), part(b)]);
+  }
+  const best = options
+    .sort((a, b) => a.length - b.length)
+    .map((lines) => ({ lines, size: largest(lines) }))
+    // Another line has to be worth it; with the same number of lines the larger letters win.
+    .reduce((a, b) => (b.size > a.size * (b.lines.length > a.lines.length ? 1.15 : 1) ? b : a));
 
   let { lines, size } = best;
   if (!size) {
-    size = 56;
+    size = SMALLEST_NAME;
     pen.font = face(size);
     let cut = name;
     while (cut.length > 1 && pen.measureText(`${cut}…`).width > width) cut = cut.slice(0, -1);

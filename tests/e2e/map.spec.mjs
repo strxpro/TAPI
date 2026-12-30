@@ -15,8 +15,11 @@ const ROOT = resolve(fileURLToPath(import.meta.url), '../../..');
 const folder = mkdtempSync(join(tmpdir(), 'tapi-mapa-'));
 const view = join(folder, 'map.html');
 after(() => rmSync(folder, { recursive: true, force: true }));
-const built = spawnSync(process.execPath, ['tools/build-view.mjs', '--entry=tests/fixtures/map/main.tsx', `--out=${view}`], { cwd: ROOT, encoding: 'utf8' });
-if (built.status) throw new Error(built.stderr);
+const both = join(folder, 'both.html');
+for (const [entry, out] of [['main', view], ['both', both]]) {
+  const built = spawnSync(process.execPath, ['tools/build-view.mjs', `--entry=tests/fixtures/map/${entry}.tsx`, `--out=${out}`], { cwd: ROOT, encoding: 'utf8' });
+  if (built.status) throw new Error(built.stderr);
+}
 
 const TILES = 'https://tiles.openfreemap.org/';
 const network = (url) => (url.startsWith(TILES) ? answer(url) : undefined);
@@ -114,7 +117,7 @@ test('palec: stuknięcie, przytrzymanie, przesunięcie', { view, network, path: 
 test('pinezka: wybór, a przeciągnięcie od pinezki przesuwa mapę', { view, network, path: '/?zoom=15&pins=60' }, async (h) => {
   await until(h, 'tiles');
   // One that stands well inside the screen.
-  const inside = await h.page.locator('.tmap-button').evaluateAll((all) =>
+  const inside = await h.page.locator('.tmap-at:not([data-group]) > .tmap-button').evaluateAll((all) =>
     all.filter((e) => e.getBoundingClientRect().x > 60 && e.getBoundingClientRect().right < 330 && e.getBoundingClientRect().y > 150 && e.getBoundingClientRect().bottom < 650)
       .map((e) => e.dataset.mapPin));
   const pin = h.page.locator(`[data-map-pin="${inside[0]}"]`);
@@ -276,4 +279,17 @@ test('schowana mapa oddaje pamięć grafiki i wraca w to samo miejsce', { view, 
   await expect(canvases).toHaveCount(0);
   await lab(h, { paused: false });
   await expect(canvases).toHaveCount(1);
+});
+
+test('mapa i stojak: tylko jeden kontekst grafiki naraz', { view: both, network, path: '/' }, async (h) => {
+  const map = h.page.locator('.tmap-canvas canvas');
+  const stand = h.page.locator('.stand3d-canvas');
+  await expect(map).toHaveCount(1);
+  await h.tap(h.page.getByRole('button', { name: 'Stojak' }));
+  await expect(h.page.locator('.stand3d[data-mode="scene"]')).toHaveCount(1, { timeout: 20_000 });
+  await expect(map).toHaveCount(0);
+  await expect(stand).toHaveCount(1);
+  await h.tap(h.page.getByRole('button', { name: 'Stojak' }));
+  await expect(stand).toHaveCount(0);
+  await expect(map).toHaveCount(1);
 });

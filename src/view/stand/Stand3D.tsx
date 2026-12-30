@@ -323,7 +323,7 @@ function useGestures(scene: { readonly current: StandScene | null }) {
       if (!stand || stand.busy || !event.isPrimary || event.button !== 0) return;
       finger.current = { id: event.pointerId, x: event.clientX, y: event.clientY, far: 0 };
       event.currentTarget.setPointerCapture(event.pointerId);
-      stand.spin.grab();
+      stand.spin.grab(event.timeStamp);
       stand.wake();
     };
     const move = (event: PointerEvent<HTMLElement>) => {

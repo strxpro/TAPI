@@ -194,9 +194,10 @@ await check('ograniczony ruch: nic się nie kręci samo', async () => {
   await view.close();
 });
 
-await check('palec kręci, puszczony dokręca, dwa stuknięcia ustawiają przodem', async () => {
+await check('palec kręci, dwa stuknięcia ustawiają przodem', async () => {
   const view = await open({ autoplay: false });
   await ready(view.page, 'scene');
+  const still = await shoot(view.page, 'drag-0');
   const box = await view.page.locator('.stand3d').boundingBox();
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
@@ -208,10 +209,7 @@ await check('palec kręci, puszczony dokręca, dwa stuknięcia ustawiają przode
   }
   await view.page.mouse.up();
   await wait(60);
-  const flick = await shoot(view.page, 'drag-1');
-  await wait(1600);
-  const rest = await shoot(view.page, 'drag-2');
-  assert.ok(!flick.equals(rest), 'powinno dokręcić po puszczeniu');
+  assert.ok(!still.equals(await shoot(view.page, 'drag-1')), 'palec powinien obrócić');
   await wait(1500);
   assert.equal((await view.stats()).running, false, 'pętla ma zasnąć');
   for (let i = 0; i < 2; i++) {
@@ -295,12 +293,25 @@ await check('pilnowanie płynności (same liczby)', async () => {
     };
     const spin = new Spin();
     spin.autoplay = false;
-    spin.grab();
+    spin.grab(0);
     for (let i = 0; i < 40; i++) spin.drag(40, 60, i * 16);
     const pulled = spin.pitch;
     spin.release(40 * 16);
     for (let i = 0; i < 600; i++) spin.step(1 / 60);
+    // Drawn by the processor, frames here are too slow for a real flick; its numbers are not.
+    const flick = (pause) => {
+      const thrown = new Spin();
+      thrown.autoplay = false;
+      thrown.grab(0);
+      for (let i = 1; i <= 6; i++) thrown.drag(12, 0, i * 16);
+      const from = thrown.yaw;
+      thrown.release(96 + pause);
+      for (let i = 0; i < 300; i++) thrown.step(1 / 60);
+      return thrown.yaw - from;
+    };
     return {
+      thrown: flick(8),
+      stopped: flick(200),
       fast: play(() => 16.7),
       slowPixels: play((scale) => 4 + 26 * scale * scale),
       batterySaver: play(() => 33.3),
@@ -311,6 +322,8 @@ await check('pilnowanie płynności (same liczby)', async () => {
     };
   });
   await page.close();
+  assert.ok(result.thrown > 0.5, `rzut: ${result.thrown}`);
+  assert.equal(result.stopped, 0);
   assert.deepEqual(result.fast, [1, false]);
   assert.deepEqual(result.slowPixels, [0.64, false]);
   assert.deepEqual(result.batterySaver, [1, false]);
