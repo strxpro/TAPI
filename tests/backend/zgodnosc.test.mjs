@@ -25,20 +25,7 @@ import { hasPostgres, prepareDatabase, startShim } from './shim.mjs';
 const DATABASE = process.env.TAPI_DB ?? 'tapi_zgodnosc';
 const MIGRATIONS = globSync(process.env.TAPI_MIGRATIONS ?? 'supabase/migrations/*.sql').sort();
 /** What a Supabase project has before the first migration. */
-const SUPABASE = `
-create role anon; create role authenticated; create role service_role;
-create schema auth; create schema vault; create schema extensions; create schema storage;
-create table auth.users (id uuid primary key default gen_random_uuid(), email text, raw_user_meta_data jsonb default '{}');
-create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-create function auth.role() returns text language sql stable as $$ select nullif(current_setting('request.jwt.claim.role', true), '') $$;
-create table vault.secrets (name text, secret text);
-create view vault.decrypted_secrets as select name, secret as decrypted_secret from vault.secrets;
-create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, owner text, owner_id text generated always as (owner) stored, created_at timestamptz default now());
-grant usage on schema public, auth, storage to anon, authenticated, service_role;
-grant execute on all functions in schema auth to anon, authenticated, service_role;
-alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
-alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;`;
+const SUPABASE = readFileSync('supabase/tests/supabase.sql', 'utf8');
 
 /* ═══════════════════════════════════════════════════ the contract at run time ═══ */
 
@@ -656,8 +643,11 @@ async function scenario(world) {
     const mine = places.length ? places : [{ type: 'venue', id: v }];
     await ask('Bartek', 'plans.swaps', { request: PLAN, stops: mine, index: 0 });
     await no('Bartek', 'plans.swaps', { request: PLAN, stops: mine, index: 9 });
+    const stay = (stayMin) => ({ request: PLAN, stops: [{ type: 'venue', id: v, stayMin }] });
     await ask('Bartek', 'plans.fit', { request: PLAN, stops: [{ type: 'venue', id: v }] });
-    const plan = await ask('Bartek', 'plans.save', { name: 'Środa', request: PLAN, stops: mine });
+    await ask('Bartek', 'plans.fit', stay(150));
+    for (const wrong of [5, 721, 30.5, '30']) await no('Bartek', 'plans.fit', stay(wrong));
+    const plan = await ask('Bartek', 'plans.save', { name: 'Środa', request: PLAN, stops: mine.map((stop, i) => (i ? stop : { ...stop, stayMin: 40 })) });
     await no('Bartek', 'plans.save', { name: '', request: PLAN, stops: mine });
     await no('Bartek', 'plans.save', { planId: 'nie-ma', name: 'Środa', request: PLAN, stops: mine });
     await no('Celina', 'plans.get', { planId: plan.id });

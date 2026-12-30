@@ -4,7 +4,7 @@
  *
  *   POST /rest/v1/rpc/<function>       like PostgREST: role and claims of the caller, one transaction
  *   POST /auth/v1/otp · verify · token · logout, GET /auth/v1/user      like GoTrue, codes are not mailed
- *   /storage/v1/object/…               files in memory, plus a row in storage.objects when it exists
+ *   /storage/v1/object/…               files in memory, their rows in storage.objects under the database's own policies
  *   POST /functions/v1/<name>          whatever the test puts in `functions`
  *
  * In a test:
@@ -20,7 +20,8 @@
  * By hand, for the app in a browser:
  *   node tests/backend/shim.mjs --db tapi_mine --port 54321 [--reset file.sql …]
  *
- * What it does NOT check: gateway limits, real mail, realtime, row level security of storage.
+ * The storage needs supabase/tests/supabase.sql before the migrations. What it does NOT check: gateway limits,
+ * real mail, realtime.
  */
 import { createHash, createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -35,6 +36,7 @@ const SERVER = {
 };
 const SECRET = 'shim-secret-that-is-only-for-tests';
 const KEY = 'sb_publishable_shim';
+const SERVICE_KEY = 'sb_secret_shim';
 
 /* ════════════════════════════════════════════════════════════ PostgreSQL by hand ═══ */
 
@@ -239,7 +241,7 @@ export async function prepareDatabase(name, files) {
     await db.script('create schema public; grant usage, create on schema public to public;');
     for (const file of files) {
       const text = typeof file === 'string' ? await readFile(file, 'utf8') : file.sql;
-      const safe = text.replace(/create role (\w+)([^;]*);/gi, (_, role, rest) => `do $role$ begin create role ${role}${rest}; exception when duplicate_object then null; end $role$;`);
+      const safe = text.includes('to_regrole(') ? text : text.replace(/create role (\w+)([^;]*);/gi, (_, role, rest) => `do $role$ begin create role ${role}${rest}; exception when duplicate_object then null; end $role$;`);
       await db.script(safe).catch((error) => {
         error.message = `${typeof file === 'string' ? file : 'sql'}: ${error.message}${error.where ? ` (${error.where})` : ''}`;
         throw error;
@@ -349,6 +351,7 @@ export async function startShim({ database, port = 0, tokenSeconds = 3600, resen
   /** Who is asking. A key instead of a token = a stranger. */
   function caller(request) {
     const [, token = ''] = /^Bearer (.+)$/i.exec(request.headers.authorization ?? '') ?? [];
+    if (request.headers.apikey === SERVICE_KEY && !token) return { role: 'service_role', claims: { role: 'service_role' }, personId: null, token: null };
     if (!token || token === KEY) return { role: 'anon', claims: { role: 'anon' }, personId: null, token: null };
     const claims = readToken(token);
     if (!claims) throw restError(401, 'PGRST301', 'JWSError JWSInvalidSignature');
@@ -358,7 +361,16 @@ export async function startShim({ database, port = 0, tokenSeconds = 3600, resen
 
   /* ─── /rest/v1/rpc ─── */
 
-  async function rpc(name, args, { role, claims, personId }) {
+  const become = (db, { role, claims, personId }) =>
+    db.query(
+      `select set_config('role', $1, true), set_config('request.jwt.claims', $2, true), set_config('request.jwt.claim.sub', $3, true),
+              set_config('request.jwt.claim.role', $1, true), set_config('request.jwt.claim.email', $4, true), set_config('statement_timeout', '8s', true),
+              set_config('search_path', 'public, extensions', true)`,
+      [role, JSON.stringify(claims), personId ?? '', claims.email ?? ''],
+    );
+
+  async function rpc(name, args, who) {
+    const { personId } = who;
     if (!/^[a-z_][a-z0-9_]*$/.test(name)) throw restError(404, 'PGRST202', `Could not find the function public.${name}`);
     return pool.use(async (db) => {
       const names = Object.keys(args);
@@ -370,12 +382,7 @@ export async function startShim({ database, port = 0, tokenSeconds = 3600, resen
       if (known?.fits !== 't') throw restError(404, 'PGRST202', `Could not find the function public.${name}(${names.join(', ')}) in the schema cache`);
       await db.script('begin');
       try {
-        await db.query(
-          `select set_config('role', $1, true), set_config('request.jwt.claims', $2, true), set_config('request.jwt.claim.sub', $3, true),
-                  set_config('request.jwt.claim.role', $1, true), set_config('request.jwt.claim.email', $4, true), set_config('statement_timeout', '8s', true),
-                  set_config('search_path', 'public, extensions', true)`,
-          [role, JSON.stringify(claims), personId ?? '', claims.email ?? ''],
-        );
+        await become(db, who);
         const rows = await db.query(
           `select to_jsonb(public."${name}"(${names.map((n, i) => `"${n.replaceAll('"', '')}" => $${i + 1}`).join(', ')}))::text as answer`,
           names.map((n) => (typeof args[n] === 'object' && args[n] !== null ? JSON.stringify(args[n]) : args[n])),
@@ -440,41 +447,71 @@ export async function startShim({ database, port = 0, tokenSeconds = 3600, resen
 
   /* ─── /storage/v1 ─── */
 
-  async function stored(personId, bucket, path) {
-    await run(
-      `do $$ begin if to_regclass('storage.objects') is not null then
-         execute format('insert into storage.objects (bucket_id, name, owner) values (%L, %L, %L)', ${quote(bucket)}, ${quote(path)}, ${quote(personId)});
-       end if; end $$`,
-    );
-  }
+  const storageError = (status, error, message) => new Answer(status >= 500 ? status : 400, { statusCode: String(status), error, message });
+  const noFile = () => storageError(404, 'not_found', 'Object not found');
+
+  /** One question to storage.objects with the rights of the caller, so the policies of the migrations decide. */
+  const asPerson = (who, sql, values) =>
+    pool.use(async (db) => {
+      await db.script('begin');
+      try {
+        await become(db, who);
+        const rows = await db.query(sql, values);
+        await db.script('commit');
+        return rows;
+      } catch (error) {
+        if (!db.dead) await db.script('rollback').catch(() => {});
+        if (error.code === '42501') throw storageError(403, 'Unauthorized', 'new row violates row-level security policy');
+        if (error.code === '23505') throw storageError(409, 'Duplicate', 'The resource already exists');
+        throw error;
+      }
+    });
 
   async function storage(request, path, body) {
+    const who = caller(request);
     // Only `sign` is an address of its own for POST; "public" is then the name of the bucket.
     const upload = /^object\/(?!sign\/)([\w-]+)\/(.+)$/.exec(path);
     if (request.method === 'POST' && upload) {
-      const who = caller(request);
       const [, bucket, name] = upload;
-      const key = `${bucket}/${name}`;
-      if (!who.personId) throw new Answer(400, { statusCode: '403', error: 'Unauthorized', message: 'new row violates row-level security policy' });
-      if (files.has(key)) throw new Answer(400, { statusCode: '409', error: 'Duplicate', message: 'The resource already exists' });
+      const [limits] = await run('select file_size_limit as size, allowed_mime_types::text as types from storage.buckets where id = $1', [bucket]);
+      if (!limits) throw storageError(404, 'Bucket not found', 'Bucket not found');
       const { data, type } = filePart(request.headers['content-type'] ?? '', body);
-      await stored(who.personId, bucket, name);
-      files.set(key, { data, type, owner: who.personId });
-      return { Id: randomUUID(), Key: key };
+      if (limits.size && data.length > Number(limits.size)) throw storageError(413, 'Payload too large', 'The object exceeded the maximum allowed size');
+      if (limits.types && !limits.types.slice(1, -1).split(',').includes(type)) throw storageError(415, 'invalid_mime_type', `mime type ${type} is not supported`);
+      const upsert = request.headers['x-upsert'] === 'true' ? 'on conflict (bucket_id, name) do update set updated_at = now()' : '';
+      await asPerson(who, `insert into storage.objects (bucket_id, name, owner, owner_id) values ($1, $2, $3::uuid, $3::uuid::text) ${upsert}`, [bucket, name, who.personId]);
+      files.set(`${bucket}/${name}`, { data, type, owner: who.personId });
+      return { Id: randomUUID(), Key: `${bucket}/${name}` };
     }
-    const sign = /^object\/sign\/(.+)$/.exec(path);
+    const list = /^object\/list\/([\w-]+)$/.exec(path);
+    if (request.method === 'POST' && list) return asPerson(who, 'select name from storage.objects where bucket_id = $1 order by name', [list[1]]);
+    if (request.method === 'DELETE' && /^object\/[\w-]+$/.test(path)) {
+      const bucket = path.slice('object/'.length);
+      const { prefixes } = JSON.parse(body.toString());
+      if (who.role !== 'service_role') return [];
+      for (const name of prefixes) {
+        await pool.use((db) => db.script(`begin; set local storage.allow_delete_query = 'true'; delete from storage.objects where bucket_id = ${quote(bucket)} and name = ${quote(name)}; commit;`));
+        files.delete(`${bucket}/${name}`);
+      }
+      return prefixes.map((name) => ({ bucket_id: bucket, name }));
+    }
+    const sign = /^object\/sign\/([\w-]+)\/(.+)$/.exec(path);
+    const visible = ([, bucket, name]) => asPerson(who, 'select 1 as yes from storage.objects where bucket_id = $1 and name = $2', [bucket, name]);
     if (sign && request.method === 'POST') {
-      const who = caller(request);
-      const file = files.get(sign[1]);
-      if (!file || (file.owner !== who.personId && who.role !== 'service_role')) throw new Answer(400, { statusCode: '404', error: 'not_found', message: 'Object not found' });
+      const key = `${sign[1]}/${sign[2]}`;
+      if (!files.has(key) || !(await visible(sign)).length) throw noFile();
       const token = randomBytes(12).toString('hex');
-      signedUrls.set(token, sign[1]);
-      return { signedURL: `/object/sign/${sign[1]}?token=${token}` };
+      signedUrls.set(token, key);
+      return { signedURL: `/object/sign/${key}?token=${token}` };
     }
-    const open = /^object\/public\/(public\/.+)$/.exec(path)?.[1] ?? (sign && signedUrls.get(new URL(request.url, 'http://x').searchParams.get('token')));
+    if (request.method !== 'GET') throw noFile();
+    const direct = /^object\/(?:authenticated\/)?(private)\/(.+)$/.exec(path);
+    const open = /^object\/public\/(public\/.+)$/.exec(path)?.[1]
+      ?? (sign && signedUrls.get(new URL(request.url, 'http://x').searchParams.get('token')))
+      ?? (direct && (await visible(direct)).length ? `${direct[1]}/${direct[2]}` : null);
     const file = open && files.get(open);
-    if (request.method === 'GET' && file) throw new Answer(200, file.data, { 'content-type': file.type });
-    throw new Answer(400, { statusCode: '404', error: 'not_found', message: 'Object not found' });
+    if (!file) throw noFile();
+    throw new Answer(200, file.data, { 'content-type': file.type });
   }
 
   /* ─── the way in ─── */
@@ -489,7 +526,7 @@ export async function startShim({ database, port = 0, tokenSeconds = 3600, resen
       }
     };
     if (path.startsWith('/storage/v1/')) return storage(request, decodeURIComponent(path.slice('/storage/v1/'.length)), body);
-    if (request.headers.apikey !== KEY) throw new Answer(401, { message: 'No API key found in request' });
+    if (request.headers.apikey !== KEY && request.headers.apikey !== SERVICE_KEY) throw new Answer(401, { message: 'No API key found in request' });
     if (path.startsWith('/rest/v1/rpc/') && request.method === 'POST') {
       const answer = await rpc(path.slice('/rest/v1/rpc/'.length), json(), caller(request));
       throw new Answer(200, Buffer.from(answer), { 'content-type': 'application/json; charset=utf-8' });
@@ -497,6 +534,11 @@ export async function startShim({ database, port = 0, tokenSeconds = 3600, resen
     if (path.startsWith('/auth/v1/')) {
       const name = path.slice('/auth/v1/'.length);
       if (name === 'health') return { name: 'GoTrue' };
+      if (name === 'user' && request.method === 'GET') {
+        const { personId, claims } = caller(request);
+        if (!personId || !sessions.has(claims.session_id)) throw authError(403, 'session_not_found', 'Session from session_id claim in JWT does not exist');
+        return { id: personId, email: claims.email };
+      }
       if (Object.hasOwn(auth, name) && request.method === 'POST') return auth[name](json(), url.searchParams, request);
     }
     if (path.startsWith('/functions/v1/')) {
@@ -544,6 +586,7 @@ export async function startShim({ database, port = 0, tokenSeconds = 3600, resen
   return {
     url: `http://127.0.0.1:${server.address().port}`,
     key: KEY,
+    serviceKey: SERVICE_KEY,
     /** address → the last code */
     codes,
     /** Every request so far: `{ method, path, status, signedIn, body }`. */
