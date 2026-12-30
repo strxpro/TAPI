@@ -1,28 +1,28 @@
-.b-hours { flex: 1 1 0px; min-height: 180px; }
-.b-hours[data-many] { overflow-x: auto; scrollbar-width: none; }
-.b-hours-day::first-letter { text-transform: uppercase; }
-.b-hours-shut { flex: none; display: flex; flex-direction: column; padding: 0 14px 10px; }
-.b-day { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 0; }
-.b-day-room { position: relative; flex: 1; min-height: 0; margin: 8px 4px 0; }
-.b-day-name { white-space: nowrap; flex: none; padding: 7px 0 11px; text-align: center; }
-.b-day-shut { position: absolute; inset: 0; margin: auto; writing-mode: vertical-rl; transform: rotate(180deg); display: grid; place-items: center; opacity: 0.8; }
-.b-day[data-target] .b-piece { opacity: 0.55; }
-.b-piece { position: absolute; left: 0; right: 0; border-radius: 20px; min-height: 12px; container-type: size; }
-.b-piece[data-dim] { opacity: 0.6; }
-.b-piece-both { position: absolute; inset: 0; }
-.b-edge { position: absolute; left: -4px; right: -4px; height: max(44px, 34%); display: flex; justify-content: center; font-size: 1.0625rem; font-stretch: 70%; line-height: 1; outline-offset: -3px; border-radius: 20px; }
-.b-edge > b { font-weight: 800; }
-/* Half past in a narrow day: smaller, but whole. */
-.b-edge > b[data-half] { font-size: min(1em, 46cqw); }
-.b-edge[data-end=from] { top: -12px; align-items: flex-start; padding-top: 22px; }
-.b-edge[data-end=to] { bottom: -12px; align-items: flex-end; padding-bottom: 22px; }
-.b-edge::before { content: ''; position: absolute; left: 50%; width: 18px; height: 4px; margin-left: -9px; border-radius: 2px; background: currentColor; opacity: 0.55; }
-.b-edge[data-end=from]::before { top: 17px; }
-.b-edge[data-end=from] { padding-top: 26px; }
-.b-edge[data-end=to]::before { bottom: 17px; }
-.b-edge[data-end=to] { padding-bottom: 26px; }
-/* Too short for two hours one over the other: the big numbers above say them. */
-@container (max-height: 62px) { .b-edge > b { display: none; } }
-@container (max-height: 26px) { .b-edge::before { opacity: 0; } }
-/* Seven names share the width of a phone, however big the letters are. */
-.b-day .b-day-name { font-size: min(var(--t-nav), 3.7vw); }
+.h-card { padding: 8px; border-radius: var(--r-card); background: var(--surf); box-shadow: inset 0 0 0 1px var(--hair), var(--lift); }
+.h-row { position: relative; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 8px; border-radius: 14px; transition: background-color var(--fade) linear; }
+.h-row[data-on] { background: var(--soft); }
+.h-pick { position: absolute; inset: 0; border-radius: 14px; }
+.h-name { flex: none; width: 42px; font-size: var(--t-small); font-weight: 600; pointer-events: none; }
+.h-track { position: relative; flex: 1; min-width: 0; height: 30px; border-radius: 9px; background: color-mix(in srgb, var(--ink) 5%, transparent); pointer-events: none; }
+.h-row[data-on] .h-track { pointer-events: auto; }
+.h-piece { position: absolute; top: 0; bottom: 0; min-width: 8px; border-radius: 9px; background: color-mix(in srgb, var(--acc) 26%, var(--surf)); transition: background-color var(--fade) linear; }
+.h-piece[data-late], .h-row[data-on] .h-piece { background: var(--acc); }
+.h-piece[data-dim] { opacity: .45; }
+.h-both { position: absolute; inset: -8px 0; }
+/* The ends answer a finger 44 px wide, half of it outside of the bar. */
+.h-edge { position: absolute; top: -8px; bottom: -8px; width: 44px; outline-offset: -4px; border-radius: 12px; cursor: ew-resize; }
+.h-edge[data-end=from] { left: -26px; }
+.h-edge[data-end=to] { right: -26px; }
+.h-edge::before { content: ''; position: absolute; top: 15px; bottom: 15px; width: 3px; border-radius: 2px; background: var(--onacc); }
+.h-edge[data-end=from]::before { left: 32px; }
+.h-edge[data-end=to]::before { right: 32px; }
+.h-range { flex: none; min-width: 84px; display: flex; flex-direction: column; align-items: flex-end; font-size: var(--t-small); font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.3; pointer-events: none; }
+.h-range[data-shut] { font-weight: 500; color: var(--sub); }
+.h-row[data-target] .h-range { color: var(--acct); }
+.h-none { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 24px 20px; border-radius: var(--r-card); border: 1px dashed color-mix(in srgb, var(--sub) 45%, transparent); text-align: center; font-size: var(--t-small); line-height: 1.5; color: var(--sub); }
+.h-day { display: flex; flex-direction: column; gap: 14px; padding: 16px; border-radius: var(--r-card); background: var(--surf); box-shadow: inset 0 0 0 1px var(--hair), var(--lift); }
+.h-day > h2 { font-family: var(--font-head); font-size: var(--t-section); font-weight: 400; letter-spacing: -.025em; line-height: 1.1; }
+.h-day > h2::first-letter { text-transform: uppercase; }
+.h-end { flex: 1 1 0; min-width: 0; }
+.h-end .b-drag-hand > .k-word { --size: 2.125rem; }
+.h-do { display: flex; flex-wrap: wrap; gap: 0 6px; margin: 0 -2px; }

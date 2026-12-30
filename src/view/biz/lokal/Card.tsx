@@ -1,17 +1,17 @@
-/** The page itself is the form: in the colour of the place, with its own letters. Only what was changed is sent. */
-import { useEffect, useMemo, useRef, useState } from 'react';
+/** The card in edit mode: the same card, its words are fields now. Under it the details. Only what was changed is sent. */
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useMutation, useProblem, type Problem } from '../../api';
 import type { BizVenue, L10n, Locale, Mood, VenueKind, VenueLinks, VenuePatch } from '../../api/contract';
 import { MOODS, TEXT, VENUE_KINDS } from '../../config/business';
 import { storage } from '../../feel/bridge';
 import { LOCALES, useT } from '../../i18n/core';
-import { Area, Block, Button, Chips, Choice, feel, Field, Screen, Text, Toggle, toneFor, Wait } from '../../kit';
+import { Button, Chips, feel, Icon, KIND_ICON, Photo, Screen, Segments, SwitchRow, toneFor, Wait } from '../../kit';
 import { router, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { copy } from './copy';
-import { LeaveAsk, Refused, Trouble, useBiz, useLeave, useWords, Write } from './common';
+import { Ask, Input, LeaveAsk, Refused, Title, Trouble, useBiz, useLeave, useWords } from './common';
 import { linkOf } from './links';
-import { split } from './Venue';
+import './venue.css';
 
 const LINKS = ['website', 'instagram', 'facebook', 'googleReview'] as const;
 type LinkKey = (typeof LINKS)[number];
@@ -56,9 +56,9 @@ function draftOf(venueId: string): Partial<Form> {
 export default function Card(props: ScreenProps<'biz.card'>) {
   const t = useT(copy);
   const { venue, error, again } = useBiz();
-  const back = () => router.back();
-  if (error) return <Screen left={t('card')} onClose={back}><Trouble error={error} onAgain={again} /></Screen>;
-  if (!venue) return <Screen left={t('card')} onClose={back}><Wait blocks={[1.2, 1, 2]} /></Screen>;
+  const head = { left: <Title>{t('card')}</Title>, onClose: () => router.back() };
+  if (error) return <Screen {...head}><Trouble error={error} onAgain={again} /></Screen>;
+  if (!venue) return <Screen {...head}><Wait blocks={[1.2, 1, 2]} /></Screen>;
   return <Editor key={venue.id} venue={venue} {...props} />;
 }
 
@@ -137,55 +137,66 @@ function Editor({ venue, entryKey }: ScreenProps<'biz.card'> & { venue: BizVenue
   const missing = !form.about[language].trim() && !form.tagline[language].trim() && language !== 'pl';
   const footer = leave.asking
     ? <LeaveAsk onDrop={drop} onSave={() => void send('leave')} busy={save.busy} />
-    : dirty ? <Button tone="flip" busy={save.busy} onPress={() => void send()}>{w.buttons.saveChanges}</Button> : undefined;
+    : dirty ? <Button busy={save.busy} onPress={() => void send()}>{w.buttons.saveChanges}</Button> : undefined;
+  const lead = !owner ? t('ownerOnly') : restored && dirty ? t('back') : t('cardLead');
+  const row = (key: string, label: string, value: string, onChange: (text: string) => void, inputMode?: 'tel' | 'url', max?: number) => (
+    <Row key={key} label={label} value={value} onChange={onChange} error={errorOf(key)} {...(inputMode && { inputMode })} {...(max && { max })} />
+  );
 
   return (
-    <Screen scroll scrollRef={box} tone={toneFor(venue.id)} left={owner ? t('card') : t('ownerOnly')} onClose={() => router.back()} footer={footer}>
-      <div className="b-own">
-      <div style={{ padding: '0 14px' }}>
-        <Write heading={1} height={128} label={t('name')} value={form.name} max={TEXT.venueName} onChange={(name) => put('name', name)} error={errorOf('name')} disabled={!owner} />
-      </div>
-      {restored && dirty ? <Text kind="note" className="b-note">{t('back')}</Text> : null}
-      {venue.status === 'verified' && (changed.includes('name') || changed.includes('address')) ? <Text kind="small" className="b-note">{t('nameCheck')}</Text> : null}
+    <Screen scroll scrollRef={box} left={<Title>{t('card')}</Title>} onClose={() => router.back()} footer={footer}>
+      <p className="b-lead">{lead}</p>
       {save.error && !Object.keys(problem?.fields ?? {}).length ? <Refused error={save.error} /> : null}
+      <fieldset className="b-set b-form" disabled={!owner}>
+        <article className="bv-card" data-edit="" data-tone="card">
+          <button type="button" className="bv-photo" data-tone={toneFor(venue.id)} data-press="" disabled={!owner} aria-label={t('photosTitle')} onClick={() => (feel('dotyk'), router.push('biz.photos'))}>
+            {venue.photos[0] ? <Photo photo={venue.photos[0]} /> : <Icon name={KIND_ICON[venue.kind]} size={34} />}
+            {owner ? <span className="bv-photo-do"><Icon name="camera" size={15} />{t(venue.photos.length ? 'photosTitle' : 'addPhoto')}</span> : null}
+          </button>
+          <div className="bv-body">
+            <div className="bv-name"><Input bare label={t('name')} example={t('name')} value={form.name} max={TEXT.venueName} onChange={(name) => put('name', name)} error={errorOf('name')} /></div>
+            <Segments label={t('language')} value={language} onChange={setLanguage} options={LOCALES.map((id) => ({ id, name: id.toUpperCase() }))} />
+            <Input bare label={t('tagline')} example={t('taglineExample')} max={TEXT.tagline} value={form.tagline[language]} onChange={(text) => put('tagline', { ...form.tagline, [language]: text })} error={errorOf(`tagline.${language}`)} />
+            <Input bare label={t('about')} example={t('aboutExample')} rows={4} max={TEXT.about} value={form.about[language]} onChange={(text) => put('about', { ...form.about, [language]: text })} error={errorOf(`about.${language}`)} {...(missing && { hint: t('missing') })} />
+          </div>
+        </article>
 
-      <fieldset className="b-set" disabled={!owner}>
-      <Choice label={t('language')} height={60} tone="tint" activeTone="flip" value={language} onChange={setLanguage} options={LOCALES.map((id) => ({ id, name: id.toUpperCase() }))} />
-      <Area label={t('tagline')} tone="tint" rows={2} max={TEXT.tagline} value={form.tagline[language]} onChange={(text) => put('tagline', { ...form.tagline, [language]: text })} error={errorOf(`tagline.${language}`)} />
-      <Area label={t('about')} tone="tint" rows={5} max={TEXT.about} value={form.about[language]} onChange={(text) => put('about', { ...form.about, [language]: text })} error={errorOf(`about.${language}`)} {...(missing && { hint: t('missing') })} />
-
-      <Heading>{t('contact')}</Heading>
-      <Field label={t('address')} tone="tint" autoComplete="off" maxLength={TEXT.address} value={form.address} onChange={(text) => put('address', text)} error={errorOf('address')} />
-      <Field label={t('district')} tone="tint" autoComplete="off" value={form.district} onChange={(text) => put('district', text)} error={errorOf('district')} />
-      <Field label={t('phone')} tone="tint" type="tel" inputMode="tel" autoComplete="off" value={form.phone} onChange={(text) => put('phone', text)} error={errorOf('phone')} />
-      {LINKS.map((key) => (
-        <Field key={key} label={t(key)} tone="tint" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="off" value={form.links[key]} onChange={(text) => put('links', { ...form.links, [key]: text })} error={errorOf(`links.${key}`)} />
-      ))}
-
+        <Ask name={t('contact')}>
+          <div className="bv-rows">
+            {row('address', t('address'), form.address, (text) => put('address', text), undefined, TEXT.address)}
+            {row('district', t('district'), form.district, (text) => put('district', text))}
+            {row('phone', t('phone'), form.phone, (text) => put('phone', text), 'tel')}
+            {LINKS.map((key) => row(`links.${key}`, t(key), form.links[key], (text) => put('links', { ...form.links, [key]: text }), 'url'))}
+          </div>
+          {venue.status === 'verified' && (changed.includes('name') || changed.includes('address')) ? <p className="b-hint k-rise">{t('nameCheck')}</p> : null}
+        </Ask>
       </fieldset>
 
       {owner ? (
-        <>
-          <Heading>{t('kind')}</Heading>
-          <Chips label={t('kind')} value={[form.kind]} onChange={(next) => put('kind', next.find((id) => id !== form.kind) ?? form.kind)} options={(Object.keys(VENUE_KINDS) as VenueKind[]).map((id) => ({ id, name: w.venueKinds[id] }))} />
-          <Heading>{t('moods')}</Heading>
-          <Chips label={t('moods')} value={form.moods} onChange={(moods) => put('moods', moods)} options={(Object.keys(MOODS) as Mood[]).map((id) => ({ id, name: w.moods[id] }))} />
-          <Heading>{t('price')}</Heading>
-          <Choice label={t('price')} height={68} tone="tint" activeTone="flip" value={form.priceLevel === null ? null : (String(form.priceLevel) as '1' | '2' | '3')} onChange={(id) => put('priceLevel', Number(id) as 1 | 2 | 3)}
-            options={[{ id: '1', name: t('cheap') }, { id: '2', name: t('middle') }, { id: '3', name: t('dear') }]} />
-          <div style={{ height: 14 }} />
-          <Toggle label={t('visibility')} value={!venue.hidden} on={split(t('visible'))} off={split(t('hiddenNow'))} onTone="flip" offTone="flip" disabled={show.busy}
-            onChange={(visible) => void show.run({ venueId: venue.id, patch: { hidden: !visible } })} />
-          {venue.hidden ? <Text kind="small" className="b-note">{w.venue.hidden.body}</Text> : null}
+        <div className="b-form" style={{ paddingTop: 16 }}>
+          <Ask name={t('kind')}><Chips label={t('kind')} value={[form.kind]} onChange={(next) => put('kind', next.find((id) => id !== form.kind) ?? form.kind)} options={(Object.keys(VENUE_KINDS) as VenueKind[]).map((id) => ({ id, name: w.venueKinds[id] }))} /></Ask>
+          <Ask name={t('moods')}><Chips label={t('moods')} value={form.moods} onChange={(moods) => put('moods', moods)} options={(Object.keys(MOODS) as Mood[]).map((id) => ({ id, name: w.moods[id] }))} /></Ask>
+          <Ask name={t('price')}>
+            <Segments label={t('price')} value={form.priceLevel === null ? null : (String(form.priceLevel) as '1' | '2' | '3')} onChange={(id) => put('priceLevel', Number(id) as 1 | 2 | 3)}
+              options={[{ id: '1', name: t('cheap') }, { id: '2', name: t('middle') }, { id: '3', name: t('dear') }]} />
+          </Ask>
+          <SwitchRow icon="eye" value={!venue.hidden} disabled={show.busy} sub={venue.hidden ? w.venue.hidden.body : t('visibleSub')} onChange={(visible) => void show.run({ venueId: venue.id, patch: { hidden: !visible } })}>{t('visibility')}</SwitchRow>
           {show.error ? <Refused error={show.error} /> : null}
-        </>
+        </div>
       ) : null}
-      <Block tone="tint" height={1} pad={0} style={{ visibility: 'hidden' }} />
-      </div>
     </Screen>
   );
 }
 
-export function Heading({ children }: { children: string }) {
-  return <Text as="h2" style={{ padding: '18px 14px 4px' }}>{children}</Text>;
+/** A detail: its name on the left, what stands there on the right. */
+function Row({ label, value, onChange, error, inputMode, max }: { label: string; value: string; onChange(text: string): void; error: string | undefined; inputMode?: 'tel' | 'url'; max?: number }) {
+  const id = useId();
+  return (
+    <div className="bv-row" data-wrong={error ? '' : undefined}>
+      <label htmlFor={id}>{label}</label>
+      <input id={id} aria-label={label} aria-invalid={Boolean(error) || undefined} aria-describedby={error ? `${id}-note` : undefined} value={value} maxLength={max} inputMode={inputMode} autoComplete="off" autoCorrect="off" spellCheck={false}
+        autoCapitalize={inputMode ? 'none' : 'words'} enterKeyHint="done" placeholder="–" onFocus={() => feel('dotyk')} onChange={(event) => onChange(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()} />
+      {error ? <p id={`${id}-note`} className="b-wrong" role="alert">{error}</p> : null}
+    </div>
+  );
 }

@@ -1,11 +1,12 @@
-/** What every screen of the venue needs: which venue, who asks, what went wrong, letters that are a field, a photo. */
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+/** What every screen of the venue needs: which venue, who asks, what went wrong, the fields of a form, a photo. */
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { data, isApiError, useProblem, useQuery, type ApiError } from '../../api';
 import type { BizVenue, Id, L10n, NewPhoto, UploadPurpose } from '../../api/contract';
 import { getPhoto, open } from '../../feel/bridge';
 import { useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Block, Button, feel, Line, Offline, Problem, Stack, Text, TextButton, Word, type Tone } from '../../kit';
+import { Button, feel, Icon, Line, Offline, Problem, TextButton, type Tone } from '../../kit';
+import { calm } from '../../motion';
 import { router, useBlock, useVenueId, worlds } from '../../shell/app';
 import { copy } from './copy';
 import './common.css';
@@ -58,19 +59,20 @@ export function Refused({ error, children }: { error: unknown; children?: ReactN
   const box = useRef<HTMLDivElement>(null);
   // In a long form this stands far from the button that was pressed: it comes to the eye, every time again.
   useEffect(() => {
-    box.current?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    box.current?.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' });
   }, [error]);
   if (!problem) return null;
   const plans = isApiError(error, 'limit') || (isApiError(error, 'not_allowed') && error.details.reason === 'plan');
   return (
-    <Block tone="card" grow={0} pad="16px 20px">
-      <div ref={box} className="b-hug" role="alert">
-        <Text>{problem.title}</Text>
-        <Text kind="small">{problem.body}</Text>
+    <div ref={box} className="b-refused k-rise" role="alert">
+      <span className="k-square"><Icon name="warning" size={16} /></span>
+      <div>
+        <b>{problem.title}</b>
+        {problem.body ? <p>{problem.body}</p> : null}
         {children}
-        {plans && problem.button === 'seePlans' ? <Button size="small" onPress={() => router.push('biz.plan')}>{w.buttons.seePlans}</Button> : null}
+        {plans && problem.button === 'seePlans' ? <TextButton onPress={() => router.push('biz.plan')}>{w.buttons.seePlans}</TextButton> : null}
       </div>
-    </Block>
+    </div>
   );
 }
 
@@ -98,86 +100,98 @@ export function useLeave(entryKey: string, dirty: boolean) {
 export function LeaveAsk({ onDrop, onSave, onStay, busy = false }: { onDrop(): void; onSave?(): void; onStay?(): void; busy?: boolean }) {
   const t = useT(copy);
   return (
-    <Stack height={172}>
-      <Block tone="active" grow={1.2} pad="14px 20px"><Word align="middle" valign="middle" heading={2}>{t(onSave ? 'unsaved' : 'leave')}</Word></Block>
+    <div className="b-leave k-rise" role="group" aria-label={t(onSave ? 'unsaved' : 'leave')}>
+      <h2>{t(onSave ? 'unsaved' : 'leave')}</h2>
       <Line>
-        <Block tone="no" onPress={onDrop} pad="14px 18px" disabled={busy}><Word align="middle" valign="middle">{t('drop')}</Word></Block>
-        <Block tone="yes" onPress={() => (onSave ?? onStay)?.()} pad="14px 18px" disabled={busy}><Word align="middle" valign="middle">{t(onSave ? 'saveIt' : 'stay')}</Word></Block>
+        <Button look="quiet" disabled={busy} onPress={onDrop}>{t('drop')}</Button>
+        <Button busy={busy} onPress={() => (onSave ?? onStay)?.()}>{t(onSave ? 'saveIt' : 'stay')}</Button>
       </Line>
-    </Stack>
+    </div>
   );
 }
 
-/**
- * Letters as big as the block, also while they are being written. The first touch goes on writing at the end;
- * only a cursor put between the letters turns them into an ordinary field, because there it has to be exact.
- */
-export function Write({ value, onChange, label, max, height, grow, heading, error, disabled = false, autoFocus = false, align = 'start', valign = 'middle' }: {
-  value: string; onChange(value: string): void; label: string; max: number; height?: number; grow?: number; heading?: 1 | 2; error?: string | undefined; disabled?: boolean; autoFocus?: boolean;
-  align?: 'start' | 'middle'; valign?: 'top' | 'middle' | 'bottom';
-}) {
-  const id = useId();
-  const box = useRef<HTMLDivElement>(null);
-  const caret = useRef<HTMLElement>(null);
-  const fresh = useRef(false);
-  const [writing, setWriting] = useState(false);
-  const [inside, setInside] = useState(false);
-  const size = value.length > 34 ? 1.625 : value.length > 18 ? 2 : 2.5;
-  // The cursor stands behind the last letter that is seen, wherever the letters have just moved to.
-  useLayoutEffect(() => {
-    const line = box.current?.querySelector('.k-word > span:last-of-type');
-    if (!writing || inside || !box.current || !caret.current || !line) return;
-    const home = box.current.getBoundingClientRect();
-    const at = line.getBoundingClientRect();
-    const empty = value.trim() === '';
-    Object.assign(caret.current.style, {
-      left: `${Math.min(home.width - 1, (empty ? at.left - 9 : at.right + 3) - home.left)}px`,
-      top: `${at.top - home.top + at.height * 0.16}px`,
-      height: `${at.height * 0.68}px`,
-    });
-  }, [value, writing, inside, height, error]);
+/** The name of a screen opened from another one: big letters beside its ×. */
+export const Title = ({ children }: { children: ReactNode }) => <span className="b-title">{children}</span>;
+
+/** One question of a form: its name in small capitals, the answer under it. */
+export function Ask({ name, aside, children, htmlFor }: { name: string; aside?: ReactNode; children: ReactNode; htmlFor?: string }) {
   return (
-    <>
-      <div ref={box} className="b-write" data-inside={(writing && inside) || undefined} data-empty={value.trim() === '' || undefined} data-wrong={Boolean(error) || undefined} style={{ ...(grow !== undefined && { '--grow': grow }), ...(height !== undefined && { flex: 'none', height }) } as CSSProperties}>
-        <Word align={align} valign={valign} {...(heading && { heading })}>{value.trim() || label}</Word>
-        {writing && !inside ? <i ref={caret} className="b-caret" aria-hidden="true" /> : null}
-        {disabled ? null : (
-          <textarea
-            aria-label={label}
-            autoFocus={autoFocus}
-            aria-invalid={Boolean(error) || undefined}
-            aria-describedby={error ? id : undefined}
-            value={value}
-            maxLength={max}
-            rows={2}
-            enterKeyHint="done"
-            autoCapitalize="sentences"
-            onFocus={() => {
-              feel('dotyk');
-              fresh.current = true;
-              setInside(false);
-              setWriting(true);
-            }}
-            onBlur={() => setWriting(false)}
-            onClick={({ currentTarget: field }) => {
-              if (fresh.current) field.setSelectionRange(field.value.length, field.value.length);
-              else setInside(field.selectionEnd !== field.value.length);
-              fresh.current = false;
-            }}
-            onChange={(event) => {
-              fresh.current = false;
-              onChange(event.target.value.replace(/\n/g, ' '));
-            }}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') event.currentTarget.blur();
-              if (/^(Arrow|Home)/.test(event.key)) setInside(true);
-            }}
-            style={{ fontSize: `${size}rem`, fontStretch: '72%', textAlign: align === 'middle' ? 'center' : 'start' }}
-          />
-        )}
+    <div className="b-ask">
+      <div className="b-ask-name">
+        {htmlFor ? <label className="k-eyebrow" htmlFor={htmlFor}>{name}</label> : <span className="k-eyebrow">{name}</span>}
+        {aside ? <span className="b-ask-aside">{aside}</span> : null}
       </div>
-      {error ? <Text kind="note"><span id={id} role="alert">{error}</span></Text> : null}
+      {children}
+    </div>
+  );
+}
+
+export interface InputProps {
+  /** The question, and the name for a screen reader. */
+  label: string;
+  value: string;
+  onChange(value: string): void;
+  /** An example, never the only explanation. */
+  example?: string;
+  error?: string | undefined;
+  hint?: string;
+  max?: number;
+  rows?: number;
+  inputMode?: 'text' | 'decimal' | 'url' | 'tel';
+  /** Without the line over it: something else names it. */
+  bare?: boolean;
+  aside?: ReactNode;
+  /** Opens the keyboard at once. */
+  focus?: boolean;
+}
+/** A question and a white field under it, with an example inside. It grows with what is written. */
+export function Input({ label, value, onChange, example, error, hint, max, rows = 1, inputMode, bare = false, aside, focus = false }: InputProps) {
+  const id = useId();
+  const field = (
+    <>
+      <span className="b-input" data-wrong={Boolean(error) || undefined}>
+        <span aria-hidden="true">{value || example || ' '}{'\u200b'}</span>
+        <textarea
+          id={id}
+          rows={rows}
+          autoFocus={focus}
+          aria-label={label}
+          aria-invalid={Boolean(error) || undefined}
+          aria-describedby={error || hint ? `${id}-note` : undefined}
+          placeholder={example}
+          value={value}
+          maxLength={max}
+          inputMode={inputMode}
+          enterKeyHint="done"
+          autoCapitalize={inputMode ? 'none' : 'sentences'}
+          onFocus={() => feel('dotyk')}
+          onChange={(event) => onChange(rows === 1 ? event.target.value.replace(/\n/g, ' ') : event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter' || rows > 1) return;
+            event.preventDefault();
+            event.currentTarget.blur();
+          }}
+        />
+      </span>
+      {error ? <p id={`${id}-note`} className="b-wrong" role="alert">{error}</p> : hint ? <p id={`${id}-note`} className="b-hint">{hint}</p> : null}
     </>
+  );
+  return bare ? <div className="b-ask">{field}</div> : <Ask name={label} aside={aside} htmlFor={id}>{field}</Ask>;
+}
+
+/** One of a few in a row of equal small boxes; the chosen one is ink. */
+export function Picks<T extends string>({ label, options, value, onChange }: { label: string; options: readonly { id: T; name: string; disabled?: boolean }[]; value: NoInfer<T> | null; onChange(value: NoInfer<T>): void }) {
+  return (
+    <div className="b-picks" role="radiogroup" aria-label={label}>
+      {options.map(({ id, name, disabled }) => (
+        <button key={id} type="button" role="radio" aria-checked={id === value} aria-disabled={disabled || undefined} data-press="" onClick={() => {
+          if (disabled) return feel('opor');
+          if (id === value) return;
+          feel('zatrzask');
+          onChange(id);
+        }}>{name}</button>
+      ))}
+    </div>
   );
 }
 
@@ -241,7 +255,7 @@ export function usePhoto(purpose: UploadPurpose): Picked {
 }
 
 /** Two ways to a photo and the reason, before the phone asks for its permission. */
-export function PhotoSource({ picked, onPhoto, height = 132, quiet = false }: { picked: Picked; onPhoto?(photo: NewPhoto): void; height?: number; quiet?: boolean }) {
+export function PhotoSource({ picked, onPhoto, quiet = false }: { picked: Picked; onPhoto?(photo: NewPhoto): void; quiet?: boolean }) {
   const t = useT(copy);
   const w = useWords();
   const take = async (from: 'camera' | 'library') => {
@@ -254,24 +268,38 @@ export function PhotoSource({ picked, onPhoto, height = 132, quiet = false }: { 
   };
   if (picked.failed) {
     return (
-      <div className="b-hug" role="alert">
-        <Text kind="small">{t('failedPhoto')}</Text>
-        <Button size="small" onPress={() => void again()}>{w.buttons.retry}</Button>
+      <div className="b-refused" role="alert">
+        <span className="k-square"><Icon name="warning" size={16} /></span>
+        <div>
+          <p>{t('failedPhoto')}</p>
+          <Button size="small" look="soft" icon="refresh" onPress={() => void again()}>{w.buttons.retry}</Button>
+        </div>
       </div>
     );
   }
   return (
     <div className="b-hug">
-      <Line height={height}>
-        <Block tone="tint" grow={1.25} onPress={() => void take('camera')} disabled={picked.busy} pad="14px 16px"><Word align="middle" valign="middle">{t('camera')}</Word></Block>
-        <Block tone="tint" onPress={() => void take('library')} disabled={picked.busy} pad="14px 16px"><Word align="middle" valign="middle">{t('gallery')}</Word></Block>
+      <Line>
+        <Button look="quiet" icon="camera" disabled={picked.busy} onPress={() => void take('camera')}>{t('camera')}</Button>
+        <Button look="quiet" icon="image" disabled={picked.busy} onPress={() => void take('library')}>{t('gallery')}</Button>
       </Line>
-      {picked.denied ? (
-        <div role="alert">
-          <Text kind="small">{picked.denied === 'camera' ? w.permissions.cameraPhoto.off : w.permissions.photos.off}</Text>
-          <Text kind="small"><TextButton onPress={() => void open.settings()}><u>{w.buttons.openSettings}</u></TextButton></Text>
-        </div>
-      ) : quiet ? null : <Text kind="note">{t('photoWhy')}</Text>}
+      <Denied picked={picked} />
+      {picked.denied || quiet ? null : <p className="b-hint">{t('photoWhy')}</p>}
+    </div>
+  );
+}
+
+/** The phone said no to the camera or the photos: where to change it. */
+export function Denied({ picked }: { picked: Picked }) {
+  const w = useWords();
+  if (!picked.denied) return null;
+  return (
+    <div className="b-refused k-rise" role="alert">
+      <span className="k-square"><Icon name="lock" size={16} /></span>
+      <div>
+        <p>{picked.denied === 'camera' ? w.permissions.cameraPhoto.off : w.permissions.photos.off}</p>
+        <TextButton onPress={() => void open.settings()}>{w.buttons.openSettings}</TextButton>
+      </div>
     </div>
   );
 }

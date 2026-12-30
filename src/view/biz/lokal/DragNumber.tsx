@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
-import { feel, Word } from '../../kit';
+import { feel, Icon, Word } from '../../kit';
 import { useDrag } from '../../motion/gestures';
 import { clamp, onDraw, rubber, Spring, SPRINGS } from '../../motion/spring';
 import { useT } from '../../i18n/core';
@@ -173,12 +173,12 @@ export function DragNumber({ value, onChange, min, max, step, none, text, label,
         />
       ) : null}
       <div className="b-ruler">
-        {bare ? null : <button type="button" className="k-key" data-tone="tint" data-press="" aria-label={`${label} −`} onClick={() => go(-1)}>{'\u2212'}</button>}
+        {bare ? null : <button type="button" className="k-iconbutton" data-look="paper" data-press="" aria-label={`${label} −`} style={{ width: 44, height: 44 }} onClick={() => go(-1)}><Icon name="minus" size={18} /></button>}
         <div className="b-ruler-track" onPointerDown={drag.onPointerDown} aria-hidden="true">
           <div ref={ticks} className="b-ruler-ticks" />
           <div className="b-ruler-now" />
         </div>
-        {bare ? null : <button type="button" className="k-key" data-tone="tint" data-press="" aria-label={`${label} +`} onClick={() => go(1)}>+</button>}
+        {bare ? null : <button type="button" className="k-iconbutton" data-look="paper" data-press="" aria-label={`${label} +`} style={{ width: 44, height: 44 }} onClick={() => go(1)}><Icon name="plus" size={18} /></button>}
       </div>
     </div>
   );

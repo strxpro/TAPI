@@ -5,10 +5,11 @@ import type { DateKey, EventDetail, EventKind, HHmm, L10n, Locale } from '../../
 import { EVENT_KINDS, findAlcohol, LIMITS, TEXT } from '../../config/business';
 import { storage } from '../../feel/bridge';
 import { LOCALES, useFormat, useLocale, useT } from '../../i18n/core';
-import { Area, Block, Button, Chips, Choice, Days, feel, Field, Hold, Line, Photo, say, Screen, Text, TextButton, toneFor, Wait, Word } from '../../kit';
+import { Button, Chips, Days, Empty, feel, Hold, IconButton, Line, Photo, say, Screen, Segments, TextButton, Wait } from '../../kit';
+import { calm } from '../../motion';
 import { router, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
-import { LeaveAsk, noText, PhotoSource, Refused, Trouble, useBiz, useLeave, usePhoto, useWords, Write, type Biz } from '../lokal/common';
+import { Ask, Input, LeaveAsk, noText, PhotoSource, Refused, Title, Trouble, useBiz, useLeave, usePhoto, useWords, type Biz } from '../lokal/common';
 import { DragNumber } from '../lokal/DragNumber';
 import { linkOf } from '../lokal/links';
 import { readMoney, writeMoney } from '../lokal/money';
@@ -38,19 +39,20 @@ interface Form {
 
 export default function EventEdit(props: ScreenProps<'biz.event-edit'>) {
   const t = useT(copy);
+  const w = useWords();
   const biz = useBiz();
   const id = props.params.eventId;
   const list = usePages('biz.events.list', { venueId: biz.venueId, when: 'upcoming' }, { enabled: biz.venueId !== '' && id !== undefined });
-  const back = () => router.back();
+  const head = { left: <Title>{t(id === undefined ? 'newEvent' : 'event')}</Title>, onClose: () => router.back() };
   const event = id === undefined ? null : list.data?.items.find((one) => one.id === id);
   useEffect(() => {
     if (event === undefined && list.hasMore && !list.loadingMore) void list.loadMore();
   }, [event, list]);
-  if (biz.error || list.status === 'error') return <Screen left={t('event')} onClose={back}><Trouble error={biz.error ?? list.error} onAgain={() => (biz.again(), void list.refetch())} /></Screen>;
-  if (!biz.venue || (event === undefined && (list.status !== 'ready' || list.hasMore))) return <Screen left={t('event')} onClose={back}><Wait blocks={[2, 1, 1]} /></Screen>;
+  if (biz.error || list.status === 'error') return <Screen {...head}><Trouble error={biz.error ?? list.error} onAgain={() => (biz.again(), void list.refetch())} /></Screen>;
+  if (!biz.venue || (event === undefined && (list.status !== 'ready' || list.hasMore))) return <Screen {...head}><Wait blocks={[2, 1, 1]} /></Screen>;
   // The server takes events from the owner only: better to say it before the writing than after.
-  if (!biz.owner) return <Screen left={t('event')} onClose={back}><OwnerOnly /></Screen>;
-  if (event === undefined) return <Screen left={t('event')} onClose={back}><div style={{ padding: 14 }}><Word heading={1} height={160}>{t('eventGone')}</Word></div></Screen>;
+  if (!biz.owner) return <Screen {...head}><OwnerOnly /></Screen>;
+  if (event === undefined) return <Screen {...head}><Empty title={t('eventGone')} next={{ name: w.buttons.back, onPress: () => router.back() }} /></Screen>;
   return <Editor {...props} biz={biz} event={event} />;
 }
 
@@ -61,7 +63,6 @@ function Editor({ biz, event, entryKey }: ScreenProps<'biz.event-edit'> & { biz:
   const locale = useLocale();
   const comma = locale === 'en' ? '.' : ',';
   const { venueId, zone } = biz;
-  const tone = toneFor(venueId);
   const now = toVenueTime(data.serverNow(), zone);
   const today = venueToday(data.serverNow(), zone);
   const [start] = useState<Form>(() => {
@@ -111,7 +112,7 @@ function Editor({ biz, event, entryKey }: ScreenProps<'biz.event-edit'> & { biz:
       leave.stay();
       if (bad.title) setLanguage('pl');
       if (bad.ticketUrl) setMore(true);
-      box.current?.scrollTo({ top: 0, behavior: 'smooth' });
+      box.current?.scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' });
       return;
     }
     const at = (value: number) => toUtc(later(form.date, Math.floor(value / DAY)), clock(value), zone);
@@ -130,54 +131,66 @@ function Editor({ biz, event, entryKey }: ScreenProps<'biz.event-edit'> & { biz:
     if (!event) say(t('live'));
   };
   const drop = async () => {
-    if (!event) return;
+    if (!event) return false;
     const done = await cancel.run({ venueId, eventId: event.id });
-    if (!done.ok) return;
-    feel('odmowa');
+    if (!done.ok) return false;
+    feel('klocek');
     leave.go();
     say(t('cancelledNow'));
+    return true;
   };
   const field = (name: string): string | undefined => problem?.fields[name];
   const footer = leave.asking ? <LeaveAsk busy={save.busy} onDrop={() => (storage.set(draft, null), leave.go())} onSave={() => void send()} />
-    : !event || dirty ? <Button tone="flip" busy={save.busy || picked.busy} disabled={Boolean(spirit)} onPress={() => void send()}>{event ? t('save') : t('publish')}</Button> : undefined;
+    : !event || dirty ? <Button busy={save.busy || picked.busy} disabled={Boolean(spirit)} onPress={() => void send()}>{event ? t('save') : t('publish')}</Button> : undefined;
+  const late = wrong.startsAt ?? field('startsAt');
 
   return (
-    <Screen scroll scrollRef={box} tone={tone} left={t('event')} onClose={() => router.back()} footer={footer}>
-      <div className="b-own">
-      {kept ? <Text kind="note" className="b-note">{t('back')}</Text> : null}
-      {picked.preview ? <div className="b-poster"><img src={picked.preview} alt="" className={picked.busy ? 'b-sending' : undefined} /></div> : event?.cover ? <Photo photo={event.cover} height={240} radius={40} /> : null}
-      <div style={{ padding: '0 14px' }}>
-        <Write heading={1} height={150} label={t('title')} value={form.title[language]} max={TEXT.eventTitle} onChange={(text) => put('title', { ...form.title, [language]: text })} error={wrong.title ?? field(`title.${language}`)} />
-      </div>
-      {spirit ? <Text kind="small" className="b-note"><span role="alert">{t('alcohol', { word: spirit })}</span></Text> : null}
-      <Days label={t('when')} today={today} value={form.date} onChange={(date) => put('date', date)} days={Array.from({ length: DAYS }, (_, i) => ({ date: later(today, i) }))} />
-      {wrong.startsAt || field('startsAt') ? <Text kind="small" className="b-note"><span role="alert">{wrong.startsAt ?? field('startsAt')}</span></Text> : null}
-      <Line height={164}>
-        <Block tone="tint" pad="10px 12px 8px"><DragNumber bare label={t('from')} value={form.from} min={0} max={DAY - 15} step={15} major={4} px={9} text={(at) => f.time(clock(at ?? 0))}
-          onChange={(from) => from !== null && setForm((now) => ({ ...now, from, to: now.to === null ? null : from + Math.max(15, Math.min(DAY, now.to - now.from)) }))} /></Block>
-        <Block tone="tint" pad="10px 12px 8px"><DragNumber bare label={t('to')} value={form.to} none="end" min={form.from + 15} max={form.from + DAY} step={15} major={4} px={9} text={(at) => (at === null ? t('openEnd') : f.time(clock(at)))} onChange={(to) => put('to', to)} /></Block>
-      </Line>
-      {form.to !== null && form.to >= DAY ? <Text kind="note" align="middle">{t('midnight', { day: f.weekday(((new Date(`${later(form.date, 1)}T12:00:00Z`).getUTCDay() + 6) % 7 + 1) as 1) })}</Text> : null}
-      <PhotoSource picked={picked} height={76} quiet />
-      <Choice label={t('price')} height={68} tone="tint" activeTone="flip" value={form.entry} onChange={(entry) => put('entry', entry)} options={[{ id: 'free', name: t('free') }, { id: 'paid', name: t('paid') }, { id: 'unknown', name: t('unknown') }]} />
-      {form.entry === 'paid' ? <Field label={t('ticketPrice')} tone="tint" inputMode="decimal" value={form.price} onChange={(text) => put('price', text)} error={wrong.price ?? field('priceGrosze')} /> : null}
-      <Chips label={t('kind')} value={[form.kind]} onChange={(next) => put('kind', next.find((id) => id !== form.kind) ?? form.kind)} options={(Object.keys(EVENT_KINDS) as EventKind[]).map((id) => ({ id, name: f.pick(EVENT_KINDS[id]) }))} />
-      {more ? (
-        <>
-          <Choice label={t('language')} height={56} tone="tint" activeTone="flip" value={language} onChange={setLanguage} options={LOCALES.map((id) => ({ id, name: id.toUpperCase() }))} />
-          <Area label={t('about')} tone="tint" rows={4} max={TEXT.eventAbout} value={form.about[language]} onChange={(text) => put('about', { ...form.about, [language]: text })} error={field(`about.${language}`)} />
-          <Field label={t('ticketUrl')} tone="tint" inputMode="url" autoCapitalize="none" autoCorrect="off" autoComplete="off" value={form.ticketUrl} onChange={(text) => put('ticketUrl', text)} error={wrong.ticketUrl ?? field('ticketUrl')} />
-        </>
-      ) : null}
-      <div className="b-dish-row k-text k-small" style={{ padding: '0 14px' }}><TextButton onPress={() => setMore(!more)}><u>{more ? t('less') : t('more')}</u></TextButton></div>
-      {save.error && !Object.keys(problem?.fields ?? {}).length ? <Refused error={save.error} /> : null}
-      {event ? (
-        <>
-          <Hold tone="tint" height={76} pad="14px 20px" busy={cancel.busy} label={w.ask.cancelEvent.title} onDone={() => void drop()}><Word align="middle" valign="middle">{t('cancelHold')}</Word></Hold>
-          <Text kind="note" align="middle">{t('cancelText')}</Text>
-          {cancel.error ? <Refused error={cancel.error} /> : null}
-        </>
-      ) : null}
+    <Screen scroll scrollRef={box} left={<Title>{t(event ? 'event' : 'newEvent')}</Title>} onClose={() => router.back()} footer={footer}>
+      {kept ? <p className="b-hint">{t('back')}</p> : null}
+      <div className="b-form">
+        <Input label={t('title')} example={t('titleExample')} value={form.title[language]} max={TEXT.eventTitle} onChange={(text) => put('title', { ...form.title, [language]: text })} error={wrong.title ?? field(`title.${language}`) ?? (spirit ? t('alcohol', { word: spirit }) : undefined)} />
+        <Ask name={t('when')}>
+          <Days label={t('when')} today={today} value={form.date} onChange={(date) => put('date', date)} days={Array.from({ length: DAYS }, (_, i) => ({ date: later(today, i) }))} />
+          {late ? <p className="b-wrong" role="alert">{late}</p> : null}
+        </Ask>
+        <Line>
+          <div className="b-card"><span className="k-eyebrow">{t('from')}</span><DragNumber bare label={t('from')} value={form.from} min={0} max={DAY - 15} step={15} major={4} px={9} text={(at) => f.time(clock(at ?? 0))}
+            onChange={(from) => from !== null && setForm((now) => ({ ...now, from, to: now.to === null ? null : from + Math.max(15, Math.min(DAY, now.to - now.from)) }))} /></div>
+          <div className="b-card"><span className="k-eyebrow">{t('to')}</span><DragNumber bare label={t('to')} value={form.to} none="end" min={form.from + 15} max={form.from + DAY} step={15} major={4} px={9} text={(at) => (at === null ? t('openEnd') : f.time(clock(at)))} onChange={(to) => put('to', to)} /></div>
+        </Line>
+        {form.to !== null && form.to >= DAY ? <p className="b-hint b-mid">{t('midnight', { day: f.weekday(((new Date(`${later(form.date, 1)}T12:00:00Z`).getUTCDay() + 6) % 7 + 1) as 1) })}</p> : null}
+        <Ask name={t('cover')}>
+          {picked.preview || event?.cover ? (
+            <div className="r-poster">
+              {picked.preview ? <img src={picked.preview} alt="" data-sending={picked.busy || undefined} /> : <Photo photo={event?.cover} />}
+              {picked.preview ? <IconButton look="glass" icon="close" label={t('noPhoto')} onPress={picked.clear} /> : null}
+            </div>
+          ) : null}
+          {picked.preview && !picked.failed ? null : <PhotoSource picked={picked} quiet />}
+        </Ask>
+        <Ask name={t('price')}>
+          <Segments label={t('price')} value={form.entry} onChange={(entry) => put('entry', entry)} options={[{ id: 'free', name: t('free') }, { id: 'paid', name: t('paid') }, { id: 'unknown', name: t('unknown') }]} />
+          {form.entry === 'paid' ? <Input label={t('ticketPrice')} example="35" inputMode="decimal" value={form.price} onChange={(text) => put('price', text)} error={wrong.price ?? field('priceGrosze')} /> : null}
+        </Ask>
+        <Ask name={t('kind')}>
+          <Chips label={t('kind')} value={[form.kind]} onChange={(next) => put('kind', next.find((id) => id !== form.kind) ?? form.kind)} options={(Object.keys(EVENT_KINDS) as EventKind[]).map((id) => ({ id, name: f.pick(EVENT_KINDS[id]) }))} />
+        </Ask>
+        {more ? (
+          <div className="b-form k-rise">
+            <Segments label={t('language')} value={language} onChange={setLanguage} options={LOCALES.map((id) => ({ id, name: id.toUpperCase() }))} />
+            <Input label={t('about')} example={t('aboutExample')} rows={4} max={TEXT.eventAbout} value={form.about[language]} onChange={(text) => put('about', { ...form.about, [language]: text })} error={field(`about.${language}`)} />
+            <Input label={t('ticketUrl')} example="bilety.pl/koncert" inputMode="url" value={form.ticketUrl} onChange={(text) => put('ticketUrl', text)} error={wrong.ticketUrl ?? field('ticketUrl')} />
+          </div>
+        ) : null}
+        <div className="b-center"><TextButton onPress={() => setMore(!more)}>{more ? t('less') : t('more')}</TextButton></div>
+        {save.error && !Object.keys(problem?.fields ?? {}).length ? <Refused error={save.error} /> : null}
+        {event ? (
+          <div className="b-hug">
+            <Hold tone="card" busy={cancel.busy} label={w.ask.cancelEvent.title} onDone={drop}><b className="b-hold">{t('cancelHold')}</b></Hold>
+            <p className="b-hint b-mid">{t('cancelText')}</p>
+            {cancel.error ? <Refused error={cancel.error} /> : null}
+          </div>
+        ) : null}
       </div>
     </Screen>
   );

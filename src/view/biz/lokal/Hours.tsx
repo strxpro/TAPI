@@ -1,14 +1,14 @@
-/** The week as seven blocks. The longer a day is open, the taller it stands. The edges are pulled with a finger. */
+/** The week as seven bars, one under another. A touched day opens under them; its ends are pulled with a finger. */
 import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { data, useMutation, venueToday } from '../../api';
 import type { BizVenue, DateKey, HoursException, WeekHours, Weekday } from '../../api/contract';
 import { useDrag } from '../../motion/gestures';
 import { useFormat, useT } from '../../i18n/core';
-import { Block, Button, Choice, Days, feel, Line, Screen, Stack, Text, toneFor, Wait, Word, type BlockHandle } from '../../kit';
+import { Button, Chip, Days, feel, Icon, Line, Screen, Segments, Wait } from '../../kit';
 import { router } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { copy } from './copy';
-import { LeaveAsk, Refused, Trouble, useBiz, useLeave, useWords } from './common';
+import { LeaveAsk, Refused, Title, Trouble, useBiz, useLeave, useWords } from './common';
 import { clock, cut, DAY, frameOf, pull, rangesOf, spansOf, STEP, whole, type Span } from './day';
 import { DragNumber } from './DragNumber';
 import './hours.css';
@@ -20,9 +20,9 @@ const DAYS_AHEAD = 60;
 export default function Hours(props: ScreenProps<'biz.hours'>) {
   const t = useT(copy);
   const { venue, error, again } = useBiz();
-  const back = () => router.back();
-  if (error) return <Screen left={t('hours')} onClose={back}><Trouble error={error} onAgain={again} /></Screen>;
-  if (!venue) return <Screen left={t('hours')} onClose={back}><Wait blocks={[1, [1, 1, 1, 1, 1, 1, 1], 0.4]} /></Screen>;
+  const head = { left: <Title>{t('hoursTitle')}</Title>, onClose: () => router.back() };
+  if (error) return <Screen {...head}><Trouble error={error} onAgain={again} /></Screen>;
+  if (!venue) return <Screen {...head}><Wait blocks={[4, 2]} /></Screen>;
   return <Editor key={venue.id} venue={venue} {...props} />;
 }
 
@@ -45,7 +45,6 @@ function Editor({ venue, entryKey }: ScreenProps<'biz.hours'> & { venue: BizVenu
   const [copying, setCopying] = useState(false);
   const [adding, setAdding] = useState(false);
   const save = useMutation('biz.hours.save');
-  const blocks = useRef(new Map<string, BlockHandle>());
 
   const exceptions = useMemo(() => {
     const all = new Map(venue.exceptions.map((one) => [one.date, spansOf(one.ranges)] as const));
@@ -80,7 +79,6 @@ function Editor({ venue, entryKey }: ScreenProps<'biz.hours'> & { venue: BizVenu
     if (copying && chosen && id !== chosen.id) {
       put(id, chosen.spans.map((one) => ({ ...one })));
       feel('klocek');
-      blocks.current.get(id)?.hit(140, 60, 140, 60);
       return;
     }
     if (id !== day) setPiece(0);
@@ -105,117 +103,86 @@ function Editor({ venue, entryKey }: ScreenProps<'biz.hours'> & { venue: BizVenu
 
   const footer = !owner ? undefined : leave.asking
     ? <LeaveAsk onDrop={leave.go} onSave={() => void send('leave')} busy={save.busy} />
-    : dirty ? <Button tone="flip" busy={save.busy} onPress={() => void send()}>{w.buttons.saveChanges}</Button> : undefined;
+    : dirty ? <Button busy={save.busy} onPress={() => void send()}>{w.buttons.saveChanges}</Button> : undefined;
+  const choose = (next: 'week' | 'special') => {
+    setMode(next);
+    setCopying(false);
+    setAdding(false);
+    setPiece(0);
+    setDay(next === 'week' ? weekdayNow : (exceptions[0]?.[0] ?? ''));
+  };
+  const empty = mode === 'special' && !columns.length;
 
   return (
-    <Screen tone={toneFor(venue.id)} left={owner ? <span className="b-hours-day">{chosen?.long ?? t('special')}</span> : t('ownerOnly')} onClose={() => router.back()} footer={footer}>
-      <Stack>
-        {save.error ? <Refused error={save.error} /> : null}
-        {span && chosen ? (
-          owner ? (
-            <Line height={156}>
-              {(['from', 'to'] as const).map((end) => (
-                <Block key={`${chosen.id}-${index}-${end}`} tone="tint" pad="10px 14px 8px">
-                  <DragNumber
-                    label={t(end === 'from' ? 'edgeOpen' : 'edgeClose', { day: chosen.long })}
-                    value={span[end]}
-                    onChange={change(end)}
-                    min={end === 'from' ? 0 : STEP}
-                    max={end === 'from' ? DAY - STEP : DAY * 2 - STEP}
-                    step={STEP}
-                    major={4}
-                    px={9}
-                    text={(at) => short(at ?? 0)}
-                  />
-                </Block>
-              ))}
-            </Line>
-          ) : <div style={{ flex: 'none', height: 110, padding: '0 14px' }}><Word height={110} valign="middle">{`${short(span.from)}–${short(span.to)}`}</Word></div>
-        ) : (
-          <div className="b-hours-shut" style={{ height: 156 }}>
-            <Word valign="middle" heading={1}>{nothing ? t('noHours') : mode === 'special' && !columns.length ? t('special') : t('closed')}</Word>
-            {nothing ? <Text kind="small">{t('noHoursText')}</Text> : mode === 'special' && !columns.length ? <Text kind="small">{t('specialEmpty')}</Text> : null}
-          </div>
-        )}
+    <Screen scroll left={<Title>{t('hoursTitle')}</Title>} onClose={() => router.back()} footer={footer}>
+      {owner ? null : <p className="b-lead">{t('ownerOnly')}</p>}
+      {save.error ? <Refused error={save.error} /> : null}
+      {owner || venue.exceptions.length ? <Segments label={t('hours')} value={mode} onChange={choose} options={[{ id: 'week', name: t('week') }, { id: 'special', name: t('special') }]} /> : null}
 
-        {columns.length ? (
-          <div className="b-hours" data-many={columns.length > 7 || undefined}>
-            <Line style={{ height: '100%', ...(columns.length > 7 && { width: columns.length * 56 }) }}>
-              {columns.map((column) => (
-                <DayBlock
-                  key={column.id}
-                  column={column}
-                  frame={frame}
-                  on={column.id === chosen?.id}
-                  target={copying && column.id !== chosen?.id}
-                  piece={index}
-                  owner={owner}
-                  short={short}
-                  say={say}
-                  hold={(handle) => void (handle ? blocks.current.set(column.id, handle) : blocks.current.delete(column.id))}
-                  onPick={() => pick(column.id)}
-                  onPiece={(i) => { setDay(column.id); setPiece(i); }}
-                  onChange={(spans) => put(column.id, spans)}
-                />
-              ))}
-            </Line>
-          </div>
-        ) : null}
+      {nothing || empty ? (
+        <div className="h-none">
+          <Icon name="clock" size={20} />
+          <p>{t(nothing ? 'noHoursText' : 'specialEmpty')}</p>
+          {nothing && owner ? <Button size="small" onPress={() => (feel('klocek'), setWeek(Object.fromEntries(WEEK.map((one) => [one, USUAL]))))}>{t('firstHours')}</Button> : null}
+        </div>
+      ) : (
+        <div className="h-card" data-copying={copying || undefined}>
+          {columns.map((column) => (
+            <DayRow key={column.id} column={column} frame={frame} on={column.id === chosen?.id} target={copying && column.id !== chosen?.id} piece={index} owner={owner} short={short} say={say}
+              onPick={() => pick(column.id)} onPiece={setPiece} onChange={(spans) => put(column.id, spans)} />
+          ))}
+        </div>
+      )}
 
-        {mode === 'week' && !nothing && !leave.asking ? (
-          <Text kind="note" align="middle" lines={2} className="b-note">{f.week(Object.fromEntries(WEEK.map((one) => [one, week[one] ? rangesOf(week[one]) : venue.week[one]])) as unknown as WeekHours).map(({ days, hours }) => `${days} ${hours}`).join(', ')}</Text>
-        ) : null}
-        {adding ? (
-          <div className="b-own"><div style={{ flex: 'none' }}>
-            <Days label={t('pickDay')} today={today} value={null} onChange={(date) => {
-              const usual = venue.week[(((new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7) + 1) as Weekday];
-              setSpecial((before) => ({ ...before, [date]: usual.length ? spansOf(usual) : USUAL }));
-              setDay(date);
-              setPiece(0);
-              setAdding(false);
-            }} days={Array.from({ length: DAYS_AHEAD }, (_, i) => new Date(Date.parse(`${today}T12:00:00Z`) + i * 86_400_000).toISOString().slice(0, 10)).map((date) => ({ date, disabled: exceptions.some(([one]) => one === date) }))} />
-          </div></div>
-        ) : null}
-
-        {!owner || leave.asking ? null : copying ? (
-          <Line height={68}>
-            <Block tone="tint" grow={1.7} pad="12px 14px" onPress={() => {
-              if (!chosen) return;
-              setWeek(Object.fromEntries(WEEK.map((one) => [one, chosen.spans.map((span) => ({ ...span }))])));
-              feel('bum');
-              blocks.current.forEach((block) => block.hit(140, 60, 140, 60));
-              setCopying(false);
-            }}><Word align="middle" valign="middle">{t('everywhere')}</Word></Block>
-            <Block tone="flip" pad="12px 14px" onPress={() => setCopying(false)}><Word align="middle" valign="middle">{t('done')}</Word></Block>
-          </Line>
-        ) : (
-          <Line height={68}>
-            {nothing ? <Action name={t('firstHours')} onPress={() => (feel('klocek'), setWeek(Object.fromEntries(WEEK.map((one) => [one, USUAL]))))} strong /> : null}
-            {adding ? <Action name={t('giveUp')} onPress={() => setAdding(false)} /> : null}
-            {!nothing && !adding && chosen ? <Action name={chosen.spans.length ? t('close') : t('open')} onPress={() => put(chosen.id, chosen.spans.length ? [] : USUAL)} /> : null}
-            {!nothing && !adding && chosen && chosen.spans.length > 1 ? <Action name={t('noPause')} onPress={() => (setPiece(0), put(chosen.id, whole(chosen.spans)))} /> : null}
-            {!nothing && !adding && chosen && cuttable && chosen.spans.length === 1 ? <Action name={t('pause')} onPress={() => put(chosen.id, cuttable)} /> : null}
-            {!nothing && chosen && mode === 'week' ? <Action name={t('copyTo')} onPress={() => setCopying(true)} /> : null}
-            {mode === 'special' && chosen && !adding ? <Action name={t('removeDay')} onPress={() => setSpecial((before) => ({ ...before, [chosen.id]: null }))} /> : null}
-            {mode === 'special' && !adding ? <Action name={t('addDay')} onPress={() => setAdding(!adding)} strong /> : null}
-          </Line>
-        )}
-        {!leave.asking && (owner || venue.exceptions.length) ? (
-          <Choice label={t('hours')} height={58} tone="tint" activeTone="flip" value={mode} onChange={(next) => {
-            setMode(next);
-            setCopying(false);
-            setAdding(false);
+      {adding ? (
+        <div className="k-rise">
+          <Days label={t('pickDay')} today={today} value={null} onChange={(date) => {
+            const usual = venue.week[(((new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7) + 1) as Weekday];
+            setSpecial((before) => ({ ...before, [date]: usual.length ? spansOf(usual) : USUAL }));
+            setDay(date);
             setPiece(0);
-            setDay(next === 'week' ? weekdayNow : (exceptions[0]?.[0] ?? ''));
-          }} options={[{ id: 'week', name: t('week') }, { id: 'special', name: t('special') }]} />
-        ) : null}
-      </Stack>
+            setAdding(false);
+          }} days={Array.from({ length: DAYS_AHEAD }, (_, i) => new Date(Date.parse(`${today}T12:00:00Z`) + i * 86_400_000).toISOString().slice(0, 10)).map((date) => ({ date, disabled: exceptions.some(([one]) => one === date) }))} />
+        </div>
+      ) : null}
+      {owner && mode === 'special' ? <Button look="quiet" icon={adding ? 'close' : 'plus'} onPress={() => setAdding(!adding)}>{t(adding ? 'giveUp' : 'addDay')}</Button> : null}
+
+      {owner && chosen && !nothing && !adding ? (
+        <section className="h-day k-rise" key={`${mode}-${chosen.id}`} aria-label={chosen.long}>
+          <h2>{copying ? t('copyAsk') : chosen.long}</h2>
+          {copying ? null : span ? (
+            <Line>
+              {(['from', 'to'] as const).map((end) => (
+                <div key={`${index}-${end}`} className="h-end">
+                  <span className="k-eyebrow">{t(end)}</span>
+                  <DragNumber bare label={t(end === 'from' ? 'edgeOpen' : 'edgeClose', { day: chosen.long })} value={span[end]} onChange={change(end)} min={end === 'from' ? 0 : STEP} max={end === 'from' ? DAY - STEP : DAY * 2 - STEP} step={STEP} major={4} px={9} text={(at) => say(at ?? 0)} />
+                </div>
+              ))}
+            </Line>
+          ) : <p className="b-hint">{t('closed')}</p>}
+          <div className="h-do">
+            {copying ? (
+              <>
+                <Chip on onPress={() => setCopying(false)}>{t('done')}</Chip>
+                <Chip onPress={() => {
+                  setWeek(Object.fromEntries(WEEK.map((one) => [one, chosen.spans.map((span) => ({ ...span }))])));
+                  feel('bum');
+                  setCopying(false);
+                }}>{t('everywhere')}</Chip>
+              </>
+            ) : (
+              <>
+                <Chip onPress={() => put(chosen.id, chosen.spans.length ? [] : USUAL)}>{chosen.spans.length ? t('close') : t('open')}</Chip>
+                {chosen.spans.length > 1 ? <Chip onPress={() => (setPiece(0), put(chosen.id, whole(chosen.spans)))}>{t('noPause')}</Chip> : null}
+                {cuttable && chosen.spans.length === 1 ? <Chip onPress={() => put(chosen.id, cuttable)}>{t('pause')}</Chip> : null}
+                {mode === 'week' ? <Chip onPress={() => setCopying(true)}>{t('copyTo')}</Chip> : <Chip onPress={() => setSpecial((before) => ({ ...before, [chosen.id]: null }))}>{t('removeDay')}</Chip>}
+              </>
+            )}
+          </div>
+        </section>
+      ) : null}
     </Screen>
   );
-}
-
-function Action({ name, onPress, strong = false }: { name: string; onPress(): void; strong?: boolean }) {
-  return <Block tone={strong ? 'flip' : 'tint'} pad="12px 14px" onPress={onPress}><Word align="middle" valign="middle">{name}</Word></Block>;
 }
 
 interface DayProps {
@@ -227,55 +194,52 @@ interface DayProps {
   owner: boolean;
   short(at: number): string;
   say(at: number): string;
-  hold(handle: BlockHandle | null): void;
   onPick(): void;
   onPiece(index: number): void;
   onChange(spans: Span[]): void;
 }
-function DayBlock({ column, frame, on, target, piece, owner, short, say, hold, onPick, onPiece, onChange }: DayProps) {
+function DayRow({ column, frame, on, target, piece, owner, short, say, onPick, onPiece, onChange }: DayProps) {
   const t = useT(copy);
   const room = useRef<HTMLDivElement>(null);
   const long = frame.to - frame.from;
+  const { spans } = column;
   return (
-    <Block ref={hold} tone={on ? 'deep' : 'tint'} grow={on ? 2.1 : 1} tempo="choose" radius={24} pad={0} onPress={onPick} pressed={on} label={`${column.long}, ${column.spans.length ? column.spans.map(({ from, to }) => `${say(from)}–${say(to)}`).join(', ') : t('closed')}`}>
-      <div className="b-day" data-target={target || undefined}>
-        <div ref={room} className="b-day-room">
-          {column.spans.length ? column.spans.map((span, i) => (
-            <Piece
-              key={i}
-              style={{ top: `${((span.from - frame.from) / long) * 100}%`, height: `${((span.to - span.from) / long) * 100}%` }}
-              dim={on && column.spans.length > 1 && i !== piece}
-              open={short(span.from)}
-              close={short(span.to)}
-              names={[t('edgeOpen', { day: column.long }), t('edgeClose', { day: column.long })]}
-              span={span}
-              say={say}
-              owner={owner && !target}
-              perPx={() => long / (room.current?.offsetHeight || 1)}
-              onStart={() => onPiece(i)}
-              onPull={(end, goal) => {
-                const next = pull(column.spans, i, end, goal);
-                const was = column.spans[i];
-                const now = next[i];
-                if (!was || !now || (was.from === now.from && was.to === now.to)) return;
-                const edge = end === 'to' ? now.to : now.from;
-                feel(edge % 60 === 0 ? 'dotyk' : 'przeskok');
-                onChange(next);
-              }}
-            />
-          )) : <span className="b-day-shut k-text k-note">{t('closed')}</span>}
-        </div>
-        <span className="k-text k-note b-day-name">{column.name}</span>
+    <div className="h-row" data-on={(on && owner) || undefined} data-target={target || undefined}>
+      <button type="button" className="h-pick" data-press="" aria-pressed={on} disabled={!owner} onClick={() => (feel('ugiecie'), onPick())}
+        aria-label={`${column.long}, ${spans.length ? spans.map(({ from, to }) => `${say(from)}–${say(to)}`).join(', ') : t('closed')}`} />
+      <span className="h-name">{column.name}</span>
+      <div ref={room} className="h-track">
+        {spans.map((span, i) => (
+          <Piece
+            key={i}
+            style={{ left: `${((span.from - frame.from) / long) * 100}%`, width: `${((span.to - span.from) / long) * 100}%` }}
+            dim={on && spans.length > 1 && i !== piece}
+            names={[t('edgeOpen', { day: column.long }), t('edgeClose', { day: column.long })]}
+            span={span}
+            say={say}
+            owner={owner && on}
+            perPx={() => long / (room.current?.offsetWidth || 1)}
+            onStart={() => onPiece(i)}
+            onPull={(end, goal) => {
+              const next = pull(spans, i, end, goal);
+              const was = spans[i];
+              const now = next[i];
+              if (!was || !now || (was.from === now.from && was.to === now.to)) return;
+              const edge = end === 'to' ? now.to : now.from;
+              feel(edge % 60 === 0 ? 'dotyk' : 'przeskok');
+              onChange(next);
+            }}
+          />
+        ))}
       </div>
-    </Block>
+      <span className="h-range" data-shut={spans.length ? undefined : ''}>{target ? <Icon name="plus" size={16} /> : spans.length ? spans.map(({ from, to }) => <span key={from}>{spans.length > 1 ? `${short(from)}–${short(to)}` : `${say(from)}–${say(to)}`}</span>) : t('closed')}</span>
+    </div>
   );
 }
 
 interface PieceProps {
   style: CSSProperties;
   dim: boolean;
-  open: string;
-  close: string;
   names: readonly [string, string];
   span: Span;
   say(at: number): string;
@@ -284,12 +248,12 @@ interface PieceProps {
   onStart(): void;
   onPull(end: 'from' | 'to' | 'both', goal: number): void;
 }
-function Piece({ style, dim, open, close, names, span, say, owner, perPx, onStart, onPull }: PieceProps) {
+function Piece({ style, dim, names, span, say, owner, perPx, onStart, onPull }: PieceProps) {
   const latest = useRef(onPull);
   latest.current = onPull;
   const start = useRef({ at: 0, per: 1 });
   const drag = (end: 'from' | 'to' | 'both') => ({
-    axis: 'y' as const,
+    axis: 'x' as const,
     slop: 4,
     disabled: !owner,
     onStart() {
@@ -297,25 +261,29 @@ function Piece({ style, dim, open, close, names, span, say, owner, perPx, onStar
       feel('ugiecie');
       onStart();
     },
-    onMove: ({ dy }: { dy: number }) => latest.current(end, start.current.at + dy * start.current.per),
+    onMove: ({ dx }: { dx: number }) => latest.current(end, start.current.at + dx * start.current.per),
     onEnd: () => feel('klocek'),
   });
   const from = useDrag(drag('from'));
   const to = useDrag(drag('to'));
   const both = useDrag(drag('both'));
   const keys = (end: 'from' | 'to') => (event: KeyboardEvent) => {
-    const by = { ArrowUp: -STEP, ArrowDown: STEP, PageUp: -60, PageDown: 60 }[event.key];
+    const by = { ArrowLeft: -STEP, ArrowDown: -STEP, ArrowRight: STEP, ArrowUp: STEP, PageDown: -60, PageUp: 60 }[event.key];
     if (!by) return;
     event.preventDefault();
     onStart();
     onPull(end, span[end] + by);
   };
-  const slider = (end: 'from' | 'to', name: string) => owner ? { role: 'slider', tabIndex: 0, 'aria-label': name, 'aria-orientation': 'vertical' as const, 'aria-valuemin': 0, 'aria-valuemax': DAY * 2, 'aria-valuenow': span[end], 'aria-valuetext': say(span[end]), onKeyDown: keys(end) } : { 'aria-hidden': true };
+  const slider = (end: 'from' | 'to', name: string) => ({ role: 'slider', tabIndex: 0, 'aria-label': name, 'aria-valuemin': 0, 'aria-valuemax': DAY * 2, 'aria-valuenow': span[end], 'aria-valuetext': say(span[end]), onKeyDown: keys(end) });
   return (
-    <div className="b-piece" data-tone="flip" data-own-drag="" data-dim={dim || undefined} style={style}>
-      <span className="b-piece-both" onPointerDown={both.onPointerDown} style={both.style} />
-      <span className="b-edge" data-end="from" {...slider('from', names[0])} onPointerDown={from.onPointerDown} style={from.style}><b data-half={open.includes(':') || undefined}>{open}</b></span>
-      <span className="b-edge" data-end="to" {...slider('to', names[1])} onPointerDown={to.onPointerDown} style={to.style}><b data-half={close.includes(':') || undefined}>{close}</b></span>
+    <div className="h-piece" data-own-drag={owner ? '' : undefined} data-late={span.to > DAY || undefined} data-dim={dim || undefined} style={style}>
+      {owner ? (
+        <>
+          <span className="h-both" onPointerDown={both.onPointerDown} style={both.style} />
+          <span className="h-edge" data-end="from" {...slider('from', names[0])} onPointerDown={from.onPointerDown} style={from.style} />
+          <span className="h-edge" data-end="to" {...slider('to', names[1])} onPointerDown={to.onPointerDown} style={to.style} />
+        </>
+      ) : null}
     </div>
   );
 }

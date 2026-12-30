@@ -51,12 +51,20 @@ export const faults = (h, given) => h.page.evaluate((all) => { globalThis.__tapi
 /** A small real JPEG, as the camera gives it. */
 export const PHOTO = { status: 'photo', mime: 'image/jpeg', width: 8, height: 8, base64: '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAf/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAX/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCdABmX/9k=' };
 
+/** In which third of "Twoja firma" a part stands. */
+const THIRD = { 'biz-card': 'Wizytówka', 'biz-reviews': 'Wizytówka', 'biz-menu': 'Menu', 'biz-details': 'Dane', 'biz-hours': 'Dane', 'biz-photos': 'Dane', 'biz-stands': 'Dane', 'biz-plan': 'Dane', 'biz-team': 'Dane', 'biz-results': 'Dane', 'biz-settings': 'Dane' };
 /** Opens a part of a tab by its block, wherever it stands on the page. */
 export async function part(h, id) {
+  const third = THIRD[id] && h.page.getByRole('radio', { name: THIRD[id], exact: true });
+  if (third && (await third.count()) && (await third.last().getAttribute('aria-checked')) !== 'true') {
+    await third.last().evaluate((element) => element.scrollIntoView({ block: 'center' }));
+    await press(h, THIRD[id], 500);
+  }
   const block = h.page.locator(`[data-morph="${id}"]`).last();
   await block.evaluate((element) => element.scrollIntoView({ block: 'center' }));
   await h.wait(150);
-  await h.tap(block);
+  const inside = block.getByRole('button', { name: /^(Edytuj|Zobacz całość|Czego nie ma|Dodaj menu)$/ });
+  await h.tap((await inside.count()) ? inside.last() : block);
   await h.wait(900);
 }
 /** Writes into the letters or a field by its name, and lets it go. */
@@ -69,6 +77,11 @@ export async function write(h, label, text) {
 export const slider = (h, name) => h.page.getByRole('slider', { name }).last();
 /** What a guest reads on the page of the venue, drawn by the guest's own screen. */
 export async function guestSees(h) {
+  const card = h.page.getByRole('radio', { name: 'Wizytówka', exact: true }).last();
+  if ((await card.count()) && (await card.getAttribute('aria-checked')) !== 'true') {
+    await card.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+    await press(h, 'Wizytówka', 500);
+  }
   await h.page.getByText('Podgląd', { exact: true }).last().evaluate((element) => element.scrollIntoView({ block: 'center' }));
   await h.tap(h.page.getByText('Podgląd', { exact: true }).last());
   await h.wait(1300);
