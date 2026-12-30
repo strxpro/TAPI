@@ -10,243 +10,19 @@
  * name, for two people at once), skips itself without a server.
  */
 import assert from 'node:assert/strict';
-import { globSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { after, before, describe, test } from 'node:test';
-import ts from 'typescript';
-import { METHODS, isApiError, rpcName } from '../../src/view/api/contract.ts';
-import { createEngine } from '../../src/view/api/demo/engine.ts';
-import { seed } from '../../src/view/api/demo/seed/index.ts';
-import { createLive } from '../../src/view/api/live.ts';
-import { LiveAuth } from '../../src/view/api/session.ts';
-import { memoryNotes, memoryVault } from '../../src/view/api/storage.ts';
+import { METHODS, isApiError } from '../../src/view/api/contract.ts';
 import { TERMS } from '../../src/view/config/business.ts';
 import { hasPostgres, prepareDatabase, startShim } from './shim.mjs';
+import {
+  ALWAYS, APPLY, MIGRATIONS, NONE, PIN, PROBE, SUPABASE, address, apart, clockedDatabase, contractChecker, dateIn, demoWorld, differences, inDays, l10n, liveWorld, lossy, name, plain,
+  setAhead, workDay,
+} from './swiaty.mjs';
 
 const DATABASE = process.env.TAPI_DB ?? 'tapi_zgodnosc';
-const MIGRATIONS = globSync(process.env.TAPI_MIGRATIONS ?? 'supabase/migrations/*.sql').sort();
-/** What a Supabase project has before the first migration. */
-const SUPABASE = readFileSync('supabase/tests/supabase.sql', 'utf8');
-
-/* ═══════════════════════════════════════════════════ the contract at run time ═══ */
-
-/** `(method, value) → complaints`: the value held against `Methods[method]['result']`, read from the source. */
-function contractChecker() {
-  const file = resolve('src/view/api/contract.ts');
-  const program = ts.createProgram([file], { strict: true, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, noEmit: true, lib: ['lib.es2022.d.ts'], types: [] });
-  const checker = program.getTypeChecker();
-  const source = program.getSourceFile(file);
-  const methods = checker.getTypeAtLocation(source.statements.find((one) => ts.isInterfaceDeclaration(one) && one.name.text === 'Methods'));
-  const results = new Map(methods.getProperties().map((method) => {
-    const type = checker.getTypeOfSymbolAtLocation(method, source);
-    return [method.name, checker.getTypeOfSymbolAtLocation(type.getProperty('result'), source)];
-  }));
-  const FORMS = {
-    Iso: /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/,
-    DateKey: /^\d{4}-\d\d-\d\d$/,
-    HHmm: /^([01]\d|2[0-3]):[0-5]\d$/,
-  };
-  const F = ts.TypeFlags;
-  const kind = (value) => (value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value);
-
-  function check(value, type, path) {
-    if (type.flags & (F.Any | F.Unknown)) return [];
-    if (type.isUnion()) {
-      let best = null;
-      for (const one of type.types) {
-        const wrong = check(value, one, path);
-        if (!wrong.length) return [];
-        // The branch the value was meant to be: an object among objects, with the fewest complaints.
-        const near = Boolean(one.flags & F.Object) === (kind(value) === 'object') ? 0 : 1_000;
-        if (!best || wrong.length + near < best.score) best = { wrong, score: wrong.length + near };
-      }
-      return best.wrong;
-    }
-    const bad = () => [`${path}: ${JSON.stringify(value)?.slice(0, 60)} is not ${checker.typeToString(type)}`];
-    if (type.flags & F.Null) return value === null ? [] : bad();
-    if (type.flags & (F.StringLiteral | F.NumberLiteral)) return value === type.value ? [] : bad();
-    if (type.flags & F.BooleanLiteral) return String(value) === type.intrinsicName ? [] : bad();
-    if (type.flags & F.String) return typeof value === 'string' ? [] : bad();
-    if (type.flags & F.Number) return typeof value === 'number' ? [] : bad();
-    if (type.flags & F.Boolean) return typeof value === 'boolean' ? [] : bad();
-    if (checker.isArrayType(type)) return Array.isArray(value) ? value.flatMap((one, i) => check(one, checker.getTypeArguments(type)[0], `${path}[${i}]`)) : bad();
-    if (kind(value) !== 'object') return bad();
-    const wrong = [];
-    const names = new Set();
-    for (const property of checker.getPropertiesOfType(type)) {
-      names.add(property.name);
-      if (!(property.name in value)) {
-        if (!(property.flags & ts.SymbolFlags.Optional)) wrong.push(`${path}.${property.name}: missing`);
-        continue;
-      }
-      const inside = value[property.name];
-      wrong.push(...check(inside, checker.getTypeOfSymbolAtLocation(property, source), `${path}.${property.name}`));
-      const written = property.valueDeclaration?.type?.getText() ?? '';
-      for (const [name, form] of Object.entries(FORMS)) {
-        if (typeof inside === 'string' && new RegExp(`^${name}\\b`).test(written) && !form.test(inside)) wrong.push(`${path}.${property.name}: "${inside}" is not ${name}`);
-      }
-    }
-    if (!checker.getIndexInfosOfType(type).length) for (const name of Object.keys(value)) if (!names.has(name)) wrong.push(`${path}.${name}: not in the contract`);
-    return wrong;
-  }
-  return (method, value) => [...new Set(check(value, results.get(method), 'result'))];
-}
-
-/* ════════════════════════════════════════════════════════ two engines, one shape ═══ */
-
-const address = (name) => `${name.toLowerCase()}@zgodnosc.test`;
-
-/** `empty`: a city without the sample venues, like a fresh database. */
-async function demoWorld({ empty = false } = {}) {
-  const storage = new Map();
-  if (empty) {
-    const gone = Object.entries(seed(clock())).map(([table, rows]) => [table, Object.fromEntries(rows.map(({ id }) => [id, null]))]);
-    storage.set('demo.state', JSON.stringify({ version: 1, overlay: Object.fromEntries(gone) }));
-  }
-  const api = await createEngine({
-    now: clock,
-    storage: { get: (key) => storage.get(key) ?? null, set: (key, value) => void (value === null ? storage.delete(key) : storage.set(key, value)) },
-    shrink: async () => ({ dataUrl: 'data:image/jpeg;base64,AAAA', width: 800, height: 1_000, color: '#445566' }),
-  });
-  const ids = {};
-  let inside = null;
-  return {
-    ids,
-    /** The phone in this person's hand; `null` = a stranger's. */
-    async phone(name) {
-      if (inside !== name) await api.auth.signOut();
-      if (name !== null && inside !== name) {
-        const { shownCode } = await api.auth.sendCode(address(name), 'pl');
-        ids[name] = (await api.auth.verifyCode(address(name), shownCode)).personId;
-      }
-      inside = name;
-      return api;
-    },
-    async makeAdmin() {},
-    async photo(name, purpose) {
-      return (await this.phone(name)).media.upload(new Blob(['x'], { type: 'image/jpeg' }), purpose);
-    },
-  };
-}
-
-async function liveWorld(shim, { probing = true, fetch: ask = fetch } = {}) {
-  const phones = new Map();
-  const ids = {};
-  const probed = new Set();
-  const crashes = [];
-  const tried = [];
-  return {
-    ids,
-    crashes,
-    tried,
-    /** The same call with every argument spoiled in turn, each undone at once: a refusal is fine, a crash is not. */
-    async probe(name, method, args) {
-      if (!probing || probed.has(method) || METHODS[method].edge) return;
-      probed.add(method);
-      const answers = await shim.sql('select state, message, p from public.probe($1, $2, $3)', [name === null ? '' : ids[name], method, JSON.stringify(spoiled(args ?? {}))]);
-      const count = answers.pop();
-      tried.push({ method, passed: Number(count.message), refused: Number(count.p) });
-      crashes.push(...answers.map(({ state, message, p }) => `${method} ${p.slice(0, 160)}: ${state} ${message}`));
-    },
-    async phone(name) {
-      if (!phones.has(name)) {
-        const project = { url: shim.url, key: shim.key };
-        const auth = new LiveAuth({ ...project, vault: memoryVault(), notes: memoryNotes() });
-        if (name !== null) {
-          await auth.sendCode(address(name), 'pl');
-          ids[name] = (await auth.verifyCode(address(name), shim.codes.get(address(name)))).personId;
-        }
-        phones.set(name, createLive({ ...project, auth, fetch: ask }));
-      }
-      return phones.get(name);
-    },
-    async makeAdmin(name) {
-      await shim.sql('insert into public.app_admins (user_id) values ($1) on conflict do nothing', [ids[name]]);
-    },
-    /** There is no canvas here to draw the picture again, so the file goes in the way storage-js would send it. */
-    async photo(name, purpose) {
-      const { auth } = await this.phone(name);
-      const bucket = ['room', 'document', 'menu_scan'].includes(purpose) ? 'private' : 'public';
-      const path = `${purpose}/${crypto.randomUUID()}.jpg`;
-      const answer = await fetch(`${shim.url}/storage/v1/object/${bucket}/${path}`, {
-        method: 'POST', body: 'x', headers: { authorization: `Bearer ${await auth.token()}`, 'content-type': 'image/jpeg' },
-      });
-      assert.equal(answer.status, 200, await answer.text());
-      return { ref: `${bucket}/${path}`, width: 800, height: 1_000, color: '#445566', focal: { x: 0.5, y: 0.5 } };
-    },
-  };
-}
-
-const RUBBISH = [null, '', ' ', 'x', 'y'.repeat(6_000), '\u202e<b>', '00000000-0000-4000-8000-000000000000', '2026-02-30', '99:99', '%_\\', -1, 0, 1.5, 1e15, true, [], [null], [1, 'x', {}], {}, { x: null }];
-/** Every argument, also inside objects and lists, replaced by everything it should not be, and left out. */
-function spoiled(args) {
-  const out = [];
-  const walk = (value, put) => {
-    for (const one of RUBBISH) out.push(put(one));
-    if (Array.isArray(value)) value.slice(0, 2).forEach((one, i) => walk(one, (x) => put(value.map((y, j) => (i === j ? x : y)))));
-    else if (value && typeof value === 'object') {
-      for (const [key, one] of Object.entries(value)) {
-        walk(one, (x) => put({ ...value, [key]: x }));
-        const { [key]: _, ...rest } = value;
-        out.push(put(rest));
-      }
-    }
-  };
-  walk(args, (x) => x);
-  return out;
-}
-/** A network that loses the first answer to every write: it was done, nobody knows, the app sends the same again. */
-const TWICE = new Set(Object.keys(METHODS).filter((method) => METHODS[method].kind === 'write').map((method) => rpcName(method)));
-let broke = false;
-const lossy = async (input, init) => {
-  const name = String(input).split('/').pop();
-  if (!TWICE.has(name)) return fetch(input, init);
-  await (await fetch(input, init)).arrayBuffer();
-  // The only one where the client itself has to know it was a repeat: afterwards there is nobody to answer to.
-  if (name === 'api_account_delete' && (broke = !broke)) throw new TypeError('the connection broke');
-  return fetch(input, init);
-};
-/** Runs a method as this person and takes everything back. Returns only what is not an answer of ours. */
-const PROBE = `
-create function public.probe(who text, method text, payloads text) returns table (state text, message text, p text) language plpgsql as $f$
-declare one jsonb; r jsonb; passed integer := 0; refused integer := 0;
-begin
-  perform set_config('request.jwt.claim.sub', who, true), set_config('request.jwt.claim.role', case when who = '' then 'anon' else 'authenticated' end, true),
-    set_config('request.jwt.claims', case when who = '' then '{}' else json_build_object('sub', who, 'role', 'authenticated')::text end, true);
-  for one in select value from jsonb_array_elements(payloads::jsonb) loop
-    begin
-      perform set_config('tapi.bad', '', true);
-      execute format('select public.%I($1)', private.rpc_name(method)) into r using one;
-      raise exception using errcode = 'TAPIO';
-    exception when others then
-      if sqlstate not in ('P0001', 'TAPIO') then
-        state := sqlstate; message := sqlerrm; p := one::text; return next;
-      elsif sqlstate = 'TAPIO' then
-        passed := passed + 1;
-      else
-        refused := refused + 1;
-      end if;
-    end;
-  end loop;
-  state := 'count'; message := passed::text; p := refused::text; return next;
-end $f$;`;
 
 /* ══════════════════════════════════════════════════════════════ the scenario ═══ */
 
-const l10n = (pl) => ({ pl, en: pl, it: '' });
-const NONE = l10n('');
-const DAY = 86_400_000;
-/** How far ahead of the real one the clock of both worlds runs. */
-let ahead = 0;
-const clock = () => Date.now() + ahead;
-const inDays = (days) => new Date(clock() + days * DAY).toISOString();
-const dateIn = (days) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw' }).format(clock() + days * DAY);
-/** The day of taps and results turns at 5:00, so half past midnight still belongs to yesterday. */
-const workDay = (days = 0) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw' }).format(clock() + days * DAY - 5 * 3_600_000);
-/** `close` = `open`: around the clock, so the hour of the test does not matter. */
-const ALWAYS = Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((day) => [day, [{ open: '06:00', close: '06:00' }]]));
-const PIN = { lat: 50.0612, lng: 19.9371 };
-const APPLY = { termsVersion: TERMS.biz, phone: '+48 600 100 200', message: 'Prowadzę ten lokal.' };
 const OFFER = {
   title: l10n('Ciastko do kawy'), terms: l10n('Jedno na osobę'), reward: { type: 'gift' }, cost: 50, stock: 20, perGuest: 1,
   validFrom: null, validTo: null, window: null,
@@ -866,54 +642,6 @@ async function scenario(world) {
   return { steps, broken };
 }
 
-/* ═════════════════════════════════════════════════════════════ the comparison ═══ */
-
-const name = ({ chapter, who, method }, i) => `${i + 1}. ${chapter}: ${who ?? 'obcy'} ${method}`;
-/** What a refusal says besides its code: names of fields, reasons, limits. Moments and ids are only "there" or "not there". */
-const refusalOf = ({ code, details }) => ({
-  code,
-  ...Object.fromEntries(Object.entries(details).map(([key, value]) => [key, /At$|^at$|^id$|^ref$/.test(key) ? (value === null ? null : 'given') : value])),
-});
-/** Values worth a look when they differ; ids, codes, moments and file names replaced by a word. */
-function plain(value, key = '') {
-  if (Array.isArray(value)) return value.map((one) => plain(one, key));
-  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, one]) => [k, plain(one, k)]));
-  if (typeof value !== 'string') return value;
-  if (/id$|ids$|^(ref|avatar|token|code|slug|cursor|key|shareCode|cell|voters)$/i.test(key) || /^\d{4}-\d\d-\d\d(T|$)|^\d\d:\d\d$/.test(value)) return typeof value;
-  return value;
-}
-function differences(a, b, path = '') {
-  if (Array.isArray(a) && Array.isArray(b)) return a.length !== b.length ? [`${path}: ${a.length} ↔ ${b.length} items`] : a.flatMap((one, i) => differences(one, b[i], `${path}[${i}]`));
-  if (a && b && typeof a === 'object' && typeof b === 'object') return [...new Set([...Object.keys(a), ...Object.keys(b)])].flatMap((key) => differences(a[key], b[key], `${path}.${key}`));
-  return a === b ? [] : [`${path}: ${JSON.stringify(a)?.slice(0, 80)} ↔ ${JSON.stringify(b)?.slice(0, 80)}`];
-}
-
-/** Where the two runs answer differently: worked or refused, code, reason. */
-function apart(one, two) {
-  const wrong = [];
-  for (let i = 0; i < Math.max(one.steps.length, two.steps.length); i++) {
-    const [a, b] = [one.steps[i], two.steps[i]];
-    if (a?.method !== b?.method || a.who !== b.who) {
-      wrong.push(`${i + 1}: the runs part here (${a?.method} ↔ ${b?.method})`);
-      break;
-    }
-    const [x, y] = [a, b].map(({ error }) => (error ? JSON.stringify(refusalOf(error), Object.keys(refusalOf(error)).concat(Object.keys(error.details.fields ?? {})).sort()) : 'ok'));
-    if (x !== y) wrong.push(`${name(a, i)}: ${x} ↔ ${y}`);
-  }
-  return wrong;
-}
-
-/**
- * The database with its clock moved: every `now()` in the migrations asks a function that adds `tapi.ahead` seconds.
- * That is the only way to be there at half past midnight in the middle of a working day.
- */
-async function clockedDatabase(name) {
-  const sql = MIGRATIONS.map((file) => ({ sql: readFileSync(file, 'utf8').replace(/(?<![\w.])now\(\)/g, 'zegar.now()').replaceAll('clock_timestamp()', 'zegar.exact()') }));
-  await prepareDatabase(name, [{ sql: SUPABASE }, { sql: `create schema zegar; grant usage on schema zegar to public;
-    create function zegar.now() returns timestamptz language sql stable as $$ select pg_catalog.now() + make_interval(secs => ${ahead / 1_000}) $$;
-    create function zegar.exact() returns timestamptz language sql volatile as $$ select pg_catalog.clock_timestamp() + make_interval(secs => ${ahead / 1_000}) $$;` }, ...sql]);
-}
-
 const ready = await hasPostgres();
 
 const RANDOM = '\\.codes\\[0\\]: |\\.document: ';
@@ -931,7 +659,7 @@ const MOMENTS = process.env.TAPI_CLOCKS === 'all'
 describe('the same evening at another hour', { skip: ready ? false : 'no PostgreSQL to test on' }, () => {
   for (const moment of MOMENTS) {
     test(`${new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw', dateStyle: 'short', timeStyle: 'short' }).format(new Date(moment))} in Warsaw`, async () => {
-      ahead = Date.parse(moment) - Date.now();
+      setAhead(Date.parse(moment) - Date.now());
       const database = `${DATABASE}_zegar`;
       await clockedDatabase(database);
       const shim = await startShim({ database });
@@ -943,7 +671,7 @@ describe('the same evening at another hour', { skip: ready ? false : 'no Postgre
         const wrong = live.steps.flatMap((one, i) => ('value' in one ? differences(plain(demo.steps[i].value), plain(one.value)).map((what) => `${name(one, i)} ${what}`) : []));
         assert.deepEqual(wrong.filter((what) => !HARMLESS.test(what)), []);
       } finally {
-        ahead = 0;
+        setAhead(0);
         await shim.close();
       }
     });
@@ -1012,7 +740,7 @@ describe('demo and live agree', { skip: ready ? false : 'no PostgreSQL to test o
     assert.deepEqual(lost.broken, []);
     assert.deepEqual(apart(live, lost), []);
     // Two things may differ: the log says twice that contact details were shown twice, and news of a decision waits for "undo".
-    const fair = new RegExp(`admin\\.audit\\.list |\\.history: |\\.unread: |\\.inbox: |${RANDOM}`);
+    const fair = new RegExp(`admin\\.audit\\.list |inbox\\.list \\.items: |\\.history: |\\.unread: |\\.inbox: |${RANDOM}`);
     const wrong = lost.steps.flatMap((one, i) => ('value' in one && 'value' in live.steps[i] ? differences(plain(live.steps[i].value), plain(one.value)).map((what) => `${name(one, i)} ${what}`) : []));
     assert.deepEqual(wrong.filter((what) => !fair.test(what)), []);
   });
