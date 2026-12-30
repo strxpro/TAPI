@@ -8,7 +8,7 @@ export const copy = defineCopy({
     yours: 'Twoje sprawy', bookings: 'Rezerwacje', inbox: 'Skrzynka', unread: { one: '{count} nieprzeczytane', few: '{count} nieprzeczytane', many: '{count} nieprzeczytanych' },
     people: { one: '{count} osoba', few: '{count} osoby', many: '{count} osób' }, waiting: 'czeka na odpowiedź', couponNow: 'Kupon w {venue}',
     places2: 'Twoje miejsca', myVenue: 'Twoja firma', myVenueText: 'Rezerwacje, oferty i menu', panel: 'Panel TAPI', panelText: 'Zgłoszenia, lokale i stojaki', haveVenue: 'Prowadzisz lokal?', haveVenueText: `Załóż konto firmowe, ${TRIAL.days} dni próby za 0 zł`, closed: 'Z tego konta tam nie wejdziesz',
-    goneBy: 'Konto zniknie najpóźniej {date}', goneText: 'Do tego czasu możesz się rozmyślić.', keep: 'Zostaję',
+    goneBy: 'Konto zniknie najpóźniej {date}', goneText: 'Do tego dnia wszystko działa. Możesz się rozmyślić.', tooLate: 'Usuwanie konta już się zaczęło. Za późno, żeby je zatrzymać.', keep: 'Zostaję',
 
     strangerTitle: 'Zaloguj się, żeby zbierać punkty', strangerText: 'Kupony, zapisane miejsca, poziomy i nagrody zapisują się tylko na koncie.', perk1: `${POINTS.visit + POINTS.firstVisit} pkt za pierwszą wizytę w lokalu`, perk2: 'Kupony i rezerwacje', perk3: 'Zapisane miejsca i plany dnia',
     signIn: 'Dalej z e-mailem', haveVenueShort: 'Masz lokal?', bizSignIn: 'Zaloguj się jako firma', settingsText: 'Język, motyw i dźwięk',
@@ -22,7 +22,7 @@ export const copy = defineCopy({
     showAtVenue: 'Pokaż w lokalu', noCoupons: 'Brak aktywnych kuponów', noCouponsText: 'Stuknij w stojak w lokalu albo wymień punkty na nagrodę.', scan: 'Skanuj', usedCoupons: 'Wszystkie kupony', couponsFailed: 'Kupony się nie wczytały.',
 
     points: 'Twoje punkty', pts: 'pkt', level: 'Poziom', toNext: 'Jeszcze {points} do poziomu {level}.', lastLevel: 'Wyżej już nic nie ma.', forFirst: 'pierwsza wizyta', forNext: 'kolejna wizyta', forWeeks: 'seria tygodni', upTo: 'do +{points}',
-    prizes: 'Nagrody do odebrania', readyCount: { one: '{count} gotowa', few: '{count} gotowe', many: '{count} gotowych' }, morePrizes: 'Pokaż jeszcze {count}', take: 'Odbierz', see: 'Zobacz', free: 'za 0 pkt', missing: 'brakuje {points}',
+    prizes: 'Nagrody do odebrania', nearPrizes: 'Najbliższe nagrody', readyCount: { one: '{count} gotowa', few: '{count} gotowe', many: '{count} gotowych' }, morePrizes: 'Pokaż jeszcze {count}', take: 'Odbierz', see: 'Zobacz', free: 'za 0 pkt', missing: 'brakuje {points}',
     noPrizes: 'Na razie bez nagród', noPrizesText: 'Pojawią się, gdy lokale dodadzą nowe oferty.', prizesFailed: 'Nagrody się nie wczytały', pointsFailed: 'Punkty się nie wczytały', again: 'Spróbujmy jeszcze raz.', history: 'Historia punktów', visited: 'Odwiedzone miejsca',
 
     photo: 'Zdjęcie', camera: 'Aparat', library: 'Galeria', noPhoto: 'Usuń zdjęcie', nameHint: 'Tak widzą Cię znajomi. Obcy widzą pierwsze słowo.', save: 'Zapisz', ready: 'Gotowe', yourProfile: 'Twój profil',
@@ -37,7 +37,7 @@ export const copy = defineCopy({
     yours: 'Your things', bookings: 'Bookings', inbox: 'Inbox', unread: { one: '{count} unread', other: '{count} unread' },
     people: { one: '{count} person', other: '{count} people' }, waiting: 'waiting for an answer', couponNow: 'Coupon at {venue}',
     places2: 'Your places', myVenue: 'Your business', myVenueText: 'Bookings, offers and the menu', panel: 'TAPI panel', panelText: 'Reports, venues and stands', haveVenue: 'Do you run a venue?', haveVenueText: `Set up a business account, ${TRIAL.days} days’ trial for 0 zł`, closed: 'This account has no way in there',
-    goneBy: 'The account goes by {date}', goneText: 'Until then you can change your mind.', keep: 'I’m staying',
+    goneBy: 'The account goes by {date}', goneText: 'Everything works until that day. You can change your mind.', tooLate: 'The account is already being deleted. It is too late to stop it.', keep: 'I’m staying',
 
     strangerTitle: 'Sign in to collect points', strangerText: 'Coupons, saved places, levels and rewards are kept only in an account.', perk1: `${POINTS.visit + POINTS.firstVisit} pts for a first visit to a venue`, perk2: 'Coupons and bookings', perk3: 'Saved places and day plans',
     signIn: 'Continue with e-mail', haveVenueShort: 'Got a venue?', bizSignIn: 'Sign in as a business', settingsText: 'Language, theme and sound',
@@ -51,7 +51,7 @@ export const copy = defineCopy({
     showAtVenue: 'Show at the venue', noCoupons: 'No active coupons', noCouponsText: 'Tap the stand in a venue or swap points for a reward.', scan: 'Scan', usedCoupons: 'All coupons', couponsFailed: 'Your coupons did not load.',
 
     points: 'Your points', pts: 'pts', level: 'Level', toNext: '{points} more to level {level}.', lastLevel: 'There is nothing higher.', forFirst: 'first visit', forNext: 'next visit', forWeeks: 'weeks in a row', upTo: 'up to +{points}',
-    prizes: 'Rewards to collect', readyCount: { one: '{count} ready', other: '{count} ready' }, morePrizes: 'Show {count} more', take: 'Collect', see: 'See', free: 'for 0 pts', missing: '{points} to go',
+    prizes: 'Rewards to collect', nearPrizes: 'Nearest rewards', readyCount: { one: '{count} ready', other: '{count} ready' }, morePrizes: 'Show {count} more', take: 'Collect', see: 'See', free: 'for 0 pts', missing: '{points} to go',
     noPrizes: 'No rewards for now', noPrizesText: 'They show up when venues add new offers.', prizesFailed: 'The rewards did not load', pointsFailed: 'Your points did not load', again: 'Let’s try again.', history: 'Points history', visited: 'Visited places',
 
     photo: 'Photo', camera: 'Camera', library: 'Library', noPhoto: 'Remove photo', nameHint: 'This is how friends see you. Strangers see the first word.', save: 'Save', ready: 'Done', yourProfile: 'Your profile',
@@ -66,7 +66,7 @@ export const copy = defineCopy({
     yours: 'Le tue cose', bookings: 'Prenotazioni', inbox: 'Posta', unread: { one: '{count} da leggere', other: '{count} da leggere' },
     people: { one: '{count} persona', other: '{count} persone' }, waiting: 'in attesa di risposta', couponNow: 'Coupon da {venue}',
     places2: 'I tuoi posti', myVenue: 'La tua attività', myVenueText: 'Prenotazioni, offerte e menù', panel: 'Pannello TAPI', panelText: 'Segnalazioni, locali ed espositori', haveVenue: 'Gestisci un locale?', haveVenueText: `Crea un account aziendale, ${TRIAL.days} giorni di prova a 0 zł`, closed: 'Con questo account non puoi entrare lì',
-    goneBy: 'L’account sparisce entro il {date}', goneText: 'Fino ad allora puoi ripensarci.', keep: 'Resto',
+    goneBy: 'L’account sparisce entro il {date}', goneText: 'Fino a quel giorno funziona tutto. Puoi ripensarci.', tooLate: 'L’eliminazione è già iniziata. È troppo tardi per fermarla.', keep: 'Resto',
 
     strangerTitle: 'Accedi per raccogliere punti', strangerText: 'Coupon, posti salvati, livelli e premi restano solo nell’account.', perk1: `${POINTS.visit + POINTS.firstVisit} punti per la prima visita in un locale`, perk2: 'Coupon e prenotazioni', perk3: 'Posti salvati e itinerari',
     signIn: 'Continua con l’e-mail', haveVenueShort: 'Hai un locale?', bizSignIn: 'Accedi come attività', settingsText: 'Lingua, tema e suono',
@@ -80,7 +80,7 @@ export const copy = defineCopy({
     showAtVenue: 'Mostra nel locale', noCoupons: 'Nessun coupon attivo', noCouponsText: 'Tocca l’espositore in un locale o scambia i punti con un premio.', scan: 'Scansiona', usedCoupons: 'Tutti i coupon', couponsFailed: 'I coupon non si sono caricati.',
 
     points: 'I tuoi punti', pts: 'punti', level: 'Livello', toNext: 'Ancora {points} al livello {level}.', lastLevel: 'Più in alto non si va.', forFirst: 'prima visita', forNext: 'visita successiva', forWeeks: 'settimane di fila', upTo: 'fino a +{points}',
-    prizes: 'Premi da ritirare', readyCount: { one: '{count} pronto', other: '{count} pronti' }, morePrizes: 'Mostra altri {count}', take: 'Ritira', see: 'Vedi', free: 'a 0 punti', missing: 'mancano {points}',
+    prizes: 'Premi da ritirare', nearPrizes: 'Premi più vicini', readyCount: { one: '{count} pronto', other: '{count} pronti' }, morePrizes: 'Mostra altri {count}', take: 'Ritira', see: 'Vedi', free: 'a 0 punti', missing: 'mancano {points}',
     noPrizes: 'Per ora nessun premio', noPrizesText: 'Arrivano quando i locali aggiungono offerte.', prizesFailed: 'I premi non si sono caricati', pointsFailed: 'I punti non si sono caricati', again: 'Riproviamo.', history: 'Storico punti', visited: 'Posti visitati',
 
     photo: 'Foto', camera: 'Fotocamera', library: 'Galleria', noPhoto: 'Togli la foto', nameHint: 'Così ti vedono gli amici. Gli altri vedono la prima parola.', save: 'Salva', ready: 'Fatto', yourProfile: 'Il tuo profilo',

@@ -41,7 +41,6 @@ export const copy = defineCopy({
     deleteStays: 'Tego nie da się cofnąć. Lokale zachowają samą liczbę wizyt, bez Twojego imienia. Zniknie:',
     deleteVenue: `Masz lokal. Jeśli nikt inny za niego nie odpowiada, najpierw go zamkniemy: potrwa to do ${N.days} dni i do tego czasu możesz się rozmyślić. Potem zniknie:`,
     deleteHold: 'Przytrzymaj, żeby usunąć', deleteLabel: 'Usuń konto na zawsze', keepAccount: 'Zostawiam konto',
-    goneBy: 'Konto zniknie najpóźniej', keepIt: 'Zostaję', tooLate: 'Usuwanie konta już się zaczęło. Za późno, żeby je zatrzymać.', deletionText: 'Do tego dnia wszystko działa. Możesz się rozmyślić.',
     accountText: 'Tym adresem się logujesz.',
 
     helpTitle: 'Na czym polega odkrywanie?', h1: 'Miasto jest zamglone', h1Text: 'Na starcie mapa jest wyszarzona. Widzisz tylko to, co już odwiedziłeś.', h2: 'Chodzisz i odkrywasz', h2Text: 'Każdy nowy kwartał odsłania się po wizycie w lokalu, który w nim stoi.', h3: 'Skanujesz i zbierasz', h3Text: 'Telefon przy stojaku w lokalu to punkty. Wymieniasz je na nagrody.',
@@ -89,7 +88,6 @@ export const copy = defineCopy({
     deleteStays: 'This cannot be undone. Venues keep only the number of visits, without your name. What goes:',
     deleteVenue: `You run a venue. If nobody else is responsible for it, we close it first: that takes up to ${N.days} days, and until then you can change your mind. Then this goes:`,
     deleteHold: 'Hold to delete', deleteLabel: 'Delete the account for good', keepAccount: 'Keep my account',
-    goneBy: 'The account goes by', keepIt: 'I’m staying', tooLate: 'The account is already being deleted. It is too late to stop it.', deletionText: 'Everything works until that day. You can change your mind.',
     accountText: 'This is the address you sign in with.',
 
     helpTitle: 'How does exploring work?', h1: 'The city starts foggy', h1Text: 'The map is greyed out at first. You only see what you have already visited.', h2: 'Walk to uncover', h2Text: 'Each new block clears after a visit to a venue that stands in it.', h3: 'Scan and collect', h3Text: 'Your phone at the stand in a venue means points. Swap them for rewards.',
@@ -137,7 +135,6 @@ export const copy = defineCopy({
     deleteStays: 'Non si può annullare. Ai locali resta solo il numero di visite, senza il tuo nome. Sparisce:',
     deleteVenue: `Hai un locale. Se nessun altro ne è responsabile, prima lo chiudiamo: servono fino a ${N.days} giorni e nel frattempo puoi ripensarci. Poi sparisce:`,
     deleteHold: 'Tieni premuto per eliminare', deleteLabel: 'Elimina l’account per sempre', keepAccount: 'Tengo l’account',
-    goneBy: 'L’account sparisce entro il', keepIt: 'Resto', tooLate: 'L’eliminazione è già iniziata. È troppo tardi per fermarla.', deletionText: 'Fino a quel giorno funziona tutto. Puoi ripensarci.',
     accountText: 'Accedi con questo indirizzo.',
 
     helpTitle: 'Come funziona l’esplorazione?', h1: 'La città è nella nebbia', h1Text: 'All’inizio la mappa è grigia. Vedi solo quello che hai già visitato.', h2: 'Cammini e scopri', h2Text: 'Ogni nuovo isolato si svela dopo una visita al locale che ci sta dentro.', h3: 'Scansioni e raccogli', h3Text: 'Il telefono vicino all’espositore del locale vale punti. Li scambi con i premi.',

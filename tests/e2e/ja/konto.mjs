@@ -5,6 +5,7 @@ export const button = (h, name) => h.page.getByRole('button', { name }).last();
 export const toggle = (h, name) => h.page.getByRole('switch', { name }).last();
 /** One of the four parts of „Profil”. */
 export const part = (h, name) => h.page.locator('[data-screen="guest.me"] .me-tabs').getByRole('radio', { name });
+export const go = (h, name) => h.tap(part(h, name));
 export const screen = (h, name) => expect(h.page.locator(`[data-screen="${name}"]`)).toBeVisible();
 export const back = async (h, to) => {
   await h.emit('back', {});

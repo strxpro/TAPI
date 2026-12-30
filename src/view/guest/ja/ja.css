@@ -6,6 +6,8 @@
 .me-face > .k-person, .me-photo .k-person { background: var(--soft); color: var(--acct); }
 .me-face:active { transform: scale(.94); transition-duration: 90ms; }
 .me-tabs { position: sticky; top: 46px; z-index: 5; margin: 4px calc(-1 * var(--edge)) 0; padding: 6px var(--edge) 8px; background: var(--paper); }
+/* What is brought into view by a keyboard or a screen reader must not stop under the tabs or the bar. */
+.k-view:has(> .k-main > .me-tabs) { scroll-padding: 120px 0 calc(var(--nav-room) + 12px); }
 html[data-compact] .me-tabs { box-shadow: 0 1px 0 var(--hair), 0 14px 18px -18px rgba(22, 24, 28, .5); }
 .k-main:has(> .me-tabs) > .k-pagebar::before { box-shadow: none; }
 .me-tabs .k-segments > button { padding-inline: 5px; }
@@ -20,7 +22,7 @@ html[data-compact] .me-tabs { box-shadow: 0 1px 0 var(--hair), 0 14px 18px -18px
 .me-edit:active { transform: scale(.95); transition-duration: 90ms; }
 .me-facts > * { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; min-height: 56px; padding: 11px 16px; }
 .me-facts > * + *::before { content: ''; position: absolute; left: 16px; right: 16px; top: 0; height: 1px; background: var(--hair); }
-.me-facts dt, .me-facts > button > span { flex: 0 0 6.25rem; font-size: var(--t-small); line-height: 1.35; color: var(--sub); }
+.me-facts dt, .me-facts > button > span { flex: 0 0 min(6.25rem, 27%); font-size: var(--t-small); line-height: 1.35; color: var(--sub); }
 .me-facts dd, .me-facts > button > b { flex: 1; min-width: 0; margin: 0; font-size: 1rem; font-weight: 500; line-height: 1.35; letter-spacing: -.01em; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
 .me-facts > button > b { -webkit-user-select: none; user-select: none; }
 .me-facts > button > b[data-none] { color: var(--acct); }

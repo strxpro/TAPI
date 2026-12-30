@@ -39,7 +39,12 @@ export function Going({ deletion }: { deletion: NonNullable<Me['deletion']> }) {
   const ink = useInk('glina');
   const stay = async () => {
     const answer = await keep.run({});
-    if (!answer.ok) return sayWhy(answer.error);
+    if (!answer.ok) {
+      if (answer.error?.code !== 'conflict') return sayWhy(answer.error);
+      feel('odmowa');
+      say(t('tooLate'), { urgent: true });
+      return;
+    }
     feel('zgoda');
     say(done.accountKept);
   };

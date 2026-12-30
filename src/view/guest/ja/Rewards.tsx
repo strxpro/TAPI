@@ -80,7 +80,7 @@ function Prizes({ balance }: { balance: number }) {
   if (!now.length && !near.length) return <div className="me-dash"><b>{t('noPrizes')}</b><p>{t('noPrizesText')}</p></div>;
   return (
     <section className="u-group">
-      <div className="u-group-head"><h2 className="k-eyebrow">{t('prizes')}</h2>{now.length ? <span className="me-count">{t('readyCount', { count: now.length })}</span> : null}</div>
+      <div className="u-group-head"><h2 className="k-eyebrow">{t(now.length ? 'prizes' : 'nearPrizes')}</h2>{now.length ? <span className="me-count">{t('readyCount', { count: now.length })}</span> : null}</div>
       {[...(whole ? now : now.slice(0, FIRST)), ...near].map((offer, i) => <Prize key={offer.id} offer={offer} balance={balance} turn={i} />)}
       {!whole && now.length > FIRST ? <Button size="small" look="quiet" onPress={() => setWhole(true)}>{t('morePrizes', { count: now.length - FIRST })}</Button> : null}
     </section>
