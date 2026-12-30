@@ -4,10 +4,10 @@ import { makeLink, type EventCard, type VenueDetail, type Weekday } from '../../
 import { open as phone, share } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Block, Item, Line, List, Pair, Photo, Stack, Text, TextButton, Word } from '../../kit';
+import { Block, Item, Line, List, Pair, Photo, Text, TextButton, Word } from '../../kit';
 import { router, sheets } from '../../shell/app';
 import { copy } from './copy';
-import { todayAt, useMetres } from './parts';
+import { capital, todayAt, useMetres } from './parts';
 import { WriteReview } from './Stars';
 
 export function Rest({ venue, shownOffer }: { venue: VenueDetail; shownOffer: string | undefined; active: boolean }) {
@@ -19,7 +19,7 @@ export function Rest({ venue, shownOffer }: { venue: VenueDetail; shownOffer: st
   const [event, ...later] = venue.events;
   const more = venue.offers.filter((offer) => offer.id !== shownOffer);
   const doors = [
-    venue.phone && (venue.booking || venue.hasMenu) && { name: t('call'), go: () => void phone.phone(venue.phone ?? '') },
+    venue.phone && venue.booking && { name: t('call'), go: () => void phone.phone(venue.phone ?? '') },
     website && { name: t('site'), go: () => void phone.url(website) },
     { name: t('share'), go: () => void share({ text: venue.name, url: makeLink('venue', venue.slug) }) },
   ].filter((door) => Boolean(door)) as { name: string; go(): void }[];
@@ -76,7 +76,7 @@ function Story({ venue }: { venue: VenueDetail }) {
   return (
     <Block tone={story.seen ? 'tint' : 'flip'} pad={0} height={196} morph={`stories-${venue.id}`} label={`${w.terms.story}: ${text}`} onPress={(press) => router.push('guest.stories', { venueId: venue.id }, press)}>
       <div style={{ flex: 1, display: 'flex', minHeight: 0 }}>
-        <Photo photo={story.photo} grow={0.8} />
+        <Photo photo={story.photo} grow={0.8} radius={34} style={{ margin: 6 }} />
         <div style={{ flex: '1 1 0', minWidth: 0, padding: '20px 18px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
           <Text kind="body" lines={5}>{text}</Text>
           <Text kind="note">{f.relative(story.publishedAt, { now: data.serverNow() })}</Text>
@@ -96,7 +96,7 @@ function Happening({ event }: { event: EventCard }) {
     <Block tone="flip" height={238} morph={`event-${event.id}`} label={`${f.pick(event.title)}, ${f.moment(event.startsAt, { now })}`} onPress={(press) => router.push('guest.event', { eventId: event.id }, press)}>
       <Pair kind="small"><span>{event.cancelled ? t('eventOff') : f.time(event.startsAt)}</span><span>{free}</span></Pair>
       <Word valign="middle">{f.day(event.startsAt, { now })}</Word>
-      <Text kind="sub">{f.pick(event.title)}</Text>
+      <Text kind="sub" style={{ marginTop: 14 }}>{f.pick(event.title)}</Text>
     </Block>
   );
 }
@@ -117,7 +117,7 @@ function Hours({ venue }: { venue: VenueDetail }) {
   return (
     <Block tone="tint" grow={0} pad="18px 20px 20px">
       <Text kind="small">{t('today')}</Text>
-      <Word height={ranges.length > 1 ? 104 : 86} heading={2} style={{ margin: '6px 0 14px' }}>{ranges.length ? ranges.map(f.hours).join('\n') : f.dayHours([])}</Word>
+      <Word height={ranges.length > 1 ? 104 : 86} heading={2} style={{ margin: '6px 0 20px' }}>{ranges.length ? capital(ranges.map(f.hours).join('\n')) : capital(f.dayHours([]))}</Word>
       <div className="v-rows">
         {f.week(venue.week).map((line) => (
           <Pair key={line.from} kind="small"><span style={{ opacity: day >= line.from && day <= line.to ? 1 : 0.82, fontWeight: day >= line.from && day <= line.to ? 850 : undefined }}>{line.days}</span><span style={{ maxWidth: '70%' }}>{line.hours}</span></Pair>
@@ -138,11 +138,8 @@ function Reviews({ venue }: { venue: VenueDetail }) {
   if (!rating) return null;
   const quote = first.data?.items.find((one) => one.text) ?? null;
   return (
-    <Block tone="tint" height={quote ? 268 : 150} morph={`reviews-${venue.id}`} label={`${f.number(rating.average)}, ${t('reviewsCount', { count: rating.count })}`} onPress={(press) => router.push('guest.reviews', { venueId: venue.id }, press)}>
-      <Line grow={1}>
-        <Word grow={1.1}>{f.number(rating.average)}</Word>
-        <Stack><Text kind="sub" align="end" style={{ marginTop: 'auto' }}>{t('reviewsCount', { count: rating.count })}</Text></Stack>
-      </Line>
+    <Block tone="tint" height={quote ? 288 : 160} morph={`reviews-${venue.id}`} label={`${f.number(rating.average)}, ${t('reviewsCount', { count: rating.count })}`} onPress={(press) => router.push('guest.reviews', { venueId: venue.id }, press)}>
+      <Pair kind="sub" className="v-rating"><Word>{f.number(rating.average)}</Word><span>{t('reviewsCount', { count: rating.count })}</span></Pair>
       {quote ? <Text kind="quote" lines={3} style={{ marginTop: 16, flex: 'none' }}>{quote.text}</Text> : null}
     </Block>
   );

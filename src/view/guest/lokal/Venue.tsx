@@ -5,12 +5,13 @@ import { open as phone } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
 import { Block, feel, Line, Pair, Photo, say, Screen, Stack, Text, toneFor, Wait, Word, type Press } from '../../kit';
+import { calm } from '../../motion';
 import { router, sheets, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { TablePeek } from '../rezerwacja/TablePeek';
 import { copy } from './copy';
 import { OfferBlock } from './OfferBlock';
-import { nameHeight, Trouble, useOpenWords } from './parts';
+import { nameHeight, nameShape, Trouble, useOpenWords } from './parts';
 import { Rest } from './Rest';
 import './lokal.css';
 
@@ -25,7 +26,7 @@ export default function Venue({ params, entryKey, active }: ScreenProps<'guest.v
   const frame = { ...tone, onClose: () => void router.back(), scrollRef: box };
 
   if (venue.status === 'loading') return <Screen {...frame} left=" "><Wait blocks={[0.7, 2.1, 1, 1.2]} tone="tint" /></Screen>;
-  if (venue.status === 'error') return <Screen {...frame}><Trouble error={venue.error} onAgain={venue.refetch} /></Screen>;
+  if (venue.status === 'error') return <Screen {...frame}><Trouble error={venue.error} onAgain={venue.refetch} {...(id && { tone: 'tint' as const })} /></Screen>;
   return (
     <Screen {...frame} scroll left={words} right={venue.data.sponsored ? <Text kind="note" as="span">{w.legal.ad}</Text> : undefined}>
       <Page venue={venue.data} active={active} />
@@ -46,6 +47,12 @@ function Page({ venue, active }: { venue: VenueDetail; active: boolean }) {
     feel(next ? 'zatrzask' : 'cofnij');
     setOpened(next);
   };
+  // On a small phone the block that has just grown may end under the edge of the screen.
+  useEffect(() => {
+    if (!opened) return;
+    const late = setTimeout(() => [...document.querySelectorAll(`[data-part=${opened}]`)].at(-1)?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'instant' : 'smooth' }), 260);
+    return () => clearTimeout(late);
+  }, [opened]);
   // Something was closed or switched off while the block stood open.
   useEffect(() => {
     if ((opened === 'table' && !booking) || (opened === 'menu' && !venue.hasMenu)) setOpened(null);
@@ -54,7 +61,7 @@ function Page({ venue, active }: { venue: VenueDetail; active: boolean }) {
   return (
     <>
       {venue.preview ? <Block tone="flip" grow={0} pad="12px 20px" radius={24}><Text kind="small">{t('onlyYou')}</Text></Block> : null}
-      <Word heading={1} height={height} style={{ margin: '0 14px 2px' }}>{venue.name}</Word>
+      <Word heading={1} height={height} {...nameShape(venue.name)} style={{ margin: '0 14px 2px' }}>{venue.name}</Word>
       <Stack className="v-first" height={0} style={{ '--name': `${height}px`, height: undefined } as React.CSSProperties} {...(opened && { 'data-open': '' })}>
         <Block
           tone="flip" pad={0} grow={opened ? 0.62 : 2.15} morph={`photos-${venue.id}`} label={t('photosOf', { name: venue.name })}

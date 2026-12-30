@@ -16,7 +16,7 @@ export default function Photos({ params }: ScreenProps<'guest.photos'>) {
   const [at, setAt] = useState(params.at ?? 0);
   const frame = { tone: toneFor(params.venueId), onClose: () => void router.back(), left: photos.length > 1 ? `${at + 1}/${photos.length}` : ' ' };
   if (venue.status === 'loading') return <Screen {...frame}><Wait blocks={[1]} tone="tint" /></Screen>;
-  if (venue.status === 'error') return <Screen {...frame}><Trouble error={venue.error} onAgain={venue.refetch} /></Screen>;
+  if (venue.status === 'error') return <Screen {...frame}><Trouble error={venue.error} onAgain={venue.refetch} tone="tint" /></Screen>;
   return <Screen {...frame}><Reel photos={photos} at={Math.min(at, Math.max(0, photos.length - 1))} onAt={setAt} name={venue.data.name} /></Screen>;
 }
 

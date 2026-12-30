@@ -6,7 +6,7 @@ import { router } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
 import { toneFor } from '../../theme';
 import { copy } from './copy';
-import { OfferBlock, usePrices, useWindow } from './OfferBlock';
+import { OfferBlock, useWindow } from './OfferBlock';
 import { Trouble } from './parts';
 import type { Offer as OfferData } from '../../api/contract';
 import './lokal.css';
@@ -30,11 +30,8 @@ function Card({ offer, tone, onVenue, onTaken }: { offer: OfferData; tone: Retur
   const t = useT(copy);
   const f = useFormat();
   const w = glossary[useLocale()];
-  const prices = usePrices(offer.reward);
   const when = useWindow(offer);
   const facts = [
-    f.pick(offer.terms),
-    prices,
     offer.reward.type === 'percent' ? w.legal.alcoholExcluded : null,
     when,
     offer.left === null ? null : t('left', { count: offer.left }),

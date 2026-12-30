@@ -5,7 +5,7 @@ import type { LatLng, OpenState, VenueDetail, VenueKind } from '../../api/contra
 import { location } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Offline, Problem } from '../../kit';
+import { Offline, Problem, type Tone } from '../../kit';
 import { distanceM } from '../../map/geo';
 import { router } from '../../shell/app';
 import { copy } from './copy';
@@ -40,11 +40,11 @@ export function useOpenWords(venue: { kind: VenueKind; open: OpenState; timezone
 }
 
 /** Why nothing came, and the one step from here. */
-export function Trouble({ error, onAgain, height, what = 'venue' }: { error: unknown; onAgain(): void; height?: number; what?: 'venue' | 'thing' }) {
+export function Trouble({ error, onAgain, height, what = 'venue', tone }: { error: unknown; onAgain(): void; height?: number; what?: 'venue' | 'thing'; tone?: Tone }) {
   const t = useT(copy);
   const w = glossary[useLocale()];
   const problem = useProblem(error, data.serverNow());
-  const size = height === undefined ? {} : { height };
+  const size = { ...(height !== undefined && { height }), ...(tone && { tone }) };
   if (isApiError(error, 'offline')) return <Offline onAgain={onAgain} {...size} />;
   if (isApiError(error, 'not_found') && what === 'venue') {
     return <Problem title={t('noVenue')} next={{ name: t('toCity'), onPress: () => router.select('guest.city') }} {...size}>{t('noVenueText')}</Problem>;
@@ -77,5 +77,9 @@ export function useMetres(venue: Pick<VenueDetail, 'lat' | 'lng' | 'distanceM'> 
 export const todayAt = (venue: Pick<VenueDetail, 'timezone'>): string => venueToday(data.serverNow(), venue.timezone);
 
 /** A long name needs more room to stay a picture. */
-export const nameHeight = (name: string): number => (name.length <= 12 ? 112 : name.length <= 26 ? 138 : 168);
+export const nameHeight = (name: string): number => (name.length <= 12 ? 112 : name.length <= 26 ? 132 : 176);
+const threeLines = (name: string) => name.length > 26 && name.trim().split(/\s+/).length > 2;
+export const nameShape = (name: string): { lines?: number } => (threeLines(name) ? { lines: 3 } : {});
 
+
+export const capital = (text: string): string => text.charAt(0).toLocaleUpperCase() + text.slice(1);

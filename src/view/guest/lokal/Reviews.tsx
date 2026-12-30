@@ -23,7 +23,7 @@ export default function Reviews({ params, entryKey }: ScreenProps<'guest.reviews
   const rating = venue.data?.rating ?? null;
   const frame = { tone: toneFor(venueId), onClose: () => void router.back(), scrollRef: box, left: venue.data?.name ?? ' ' };
   const failed = list.status === 'error' ? list : venue.status === 'error' ? venue : null;
-  if (failed) return <Screen {...frame}><Trouble error={failed.error} onAgain={failed.refetch} /></Screen>;
+  if (failed) return <Screen {...frame}><Trouble error={failed.error} onAgain={failed.refetch} tone="tint" /></Screen>;
   if (list.status !== 'ready' || venue.status !== 'ready') return <Screen {...frame}><Wait blocks={[1.2, 1, 1, 1]} tone="tint" /></Screen>;
   const items = list.data.items;
   return (

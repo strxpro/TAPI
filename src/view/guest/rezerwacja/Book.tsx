@@ -22,8 +22,8 @@ export default function Book({ params, close }: SheetProps<'book'>) {
     const number = venue.data.phone;
     return (
       <Block tone={toneFor(params.venueId)} height={300}>
-        <Word heading={2} valign="middle">{venue.data.name}</Word>
-        <Text>{t('fullDay')}</Text>
+        <Word heading={2} valign="middle" style={{ marginRight: 70 }}>{venue.data.name}</Word>
+        <Text style={{ margin: '10px 0 16px' }}>{t('noBooking')}</Text>
         {number ? <Button tone="flip" onPress={() => void phone.phone(number)}>{t('call')}</Button> : null}
       </Block>
     );
@@ -72,9 +72,9 @@ function Form({ venue, start, done }: { venue: BookedVenue; start: string | unde
       <Word heading={2} height={64} style={{ margin: '14px 74px 10px 14px' }}>{venue.name}</Word>
       {slot ? (
         <>
-          <Block tone="tint" height={210} onPress={() => { feel('cofnij'); table.setTime(null); }} label={`${t('otherHour')}: ${f.time(slot.time)}`}>
+          <Block tone="tint" height={226} onPress={() => { feel('cofnij'); table.setTime(null); }} label={`${t('otherHour')}: ${f.time(slot.time)}`}>
             <Word valign="middle" align="middle">{f.time(slot.time)}</Word>
-            <Text align="middle">{f.date(date, 'weekday', { now: data.serverNow() })}</Text>
+            <Text align="middle" className="v-cap" style={{ marginTop: 10 }}>{f.date(date, 'weekday', { now: data.serverNow() })}</Text>
             <Text align="middle" kind="small" style={{ marginTop: 4 }}>{t('people', { count: party })}</Text>
           </Block>
           <Field tone="tint" label={t('name')} autoComplete="given-name" maxLength={TEXT.bookingName} value={written} onChange={setName} error={missing ? w.fields.required : problem?.fields.name} />
@@ -88,7 +88,7 @@ function Form({ venue, start, done }: { venue: BookedVenue; start: string | unde
           <Block tone="tint" grow={0} pad="12px 16px"><Stepper label={t('howMany')} value={party} min={1} max={venue.booking.maxParty} onChange={table.setParty} text={t('people', { count: party })} /></Block>
           <div className="b-daybox"><Days key={start ?? 'near'} label={t('day')} days={days} today={today} value={date} onChange={table.setDate} /></div>
           <Block tone="tint" grow={0} pad={10} style={{ minHeight: 190 }}>
-            {table.error ? <Trouble error={table.error} onAgain={table.again} what="thing" height={300} />
+            {table.error ? <Trouble tone="deep" error={table.error} onAgain={table.again} what="thing" height={300} />
               : !slots || table.looking ? <Wait blocks={[[1, 1, 1], [1, 1, 1]]} tone="deep" height={160} />
                 : slots.length ? <Times label={t('hour')} value={null} onChange={table.setTime} times={slots.map(({ time, state }) => ({ time, disabled: state === 'full' }))} />
                   : null}

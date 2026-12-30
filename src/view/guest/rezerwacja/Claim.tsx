@@ -21,7 +21,7 @@ export default function Claim({ params, active }: ScreenProps<'guest.claim'>) {
   if (claim.status === 'error') return <Screen {...frame}><Trouble error={claim.error} onAgain={claim.refetch} what="thing" /></Screen>;
   const { venue, title } = claim.data;
   return (
-    <Screen {...frame} tone={toneFor(venue.id)} left={<>{venue.name}<br />{f.pick(title)}</>}>
+    <Screen {...frame} tone={toneFor(venue.id)} left={<><Text as="span" lines={2}>{f.pick(title)}</Text><Text as="span" kind="note">{venue.name}</Text></>}>
       <Shown claim={claim.data} active={active} onAsk={claim.refetch} />
     </Screen>
   );
@@ -81,7 +81,7 @@ function Code({ claim, token, code, left }: { claim: Coupon; token: string; code
       {asking ? (
         <div role="alert" style={{ display: 'grid', gap: 8, padding: '0 0 4px' }}>
           <Text kind="small" style={{ padding: '0 14px' }}>{problem ? `${problem.title}. ${problem.body}` : `${w.ask.returnCoupon.title} ${claim.cost ? w.ask.returnCoupon.body : ''}`}</Text>
-          <Line height={76}><Button grow={1} tone="tint" onPress={() => setAsking(false)}>{w.buttons.keep}</Button><Button grow={1} tone="flip" busy={cancel.busy} onPress={() => void giveBack()}>{w.buttons.returnCoupon}</Button></Line>
+          <Line height={76}><Button grow={1} tone="flip" onPress={() => setAsking(false)}>{w.buttons.keep}</Button><Button grow={1} tone="tint" busy={cancel.busy} onPress={() => void giveBack()}>{w.buttons.returnCoupon}</Button></Line>
         </div>
       ) : (
         <>
@@ -123,10 +123,12 @@ function Used({ claim, now }: { claim: Coupon; now: boolean }) {
   const when = claim.usedAt ? f.moment(claim.usedAt, { now: data.serverNow() }) : '';
   return (
     <div ref={flood} className="c-flood" data-tone="flip" role="status" style={now && !calm() ? { clipPath: 'circle(0% at 50% 34%)' } : undefined}>
-      <div style={{ flex: 1, display: 'grid', placeItems: 'center' }}>{landed ? <Stamp hit={now} size={210} date={claim.usedAt ? f.date(claim.usedAt, 'short') : ''}>{claim.venue.name}</Stamp> : null}</div>
-      <Word grow={0.9} heading={1} valign="bottom" align="middle" style={{ margin: '0 14px' }}>{t('enjoy')}</Word>
+      <div>
+      <span style={{ flex: 1, display: 'grid', placeItems: 'center' }}>{landed ? <Stamp hit={now} size={Math.round(Math.min(290, window.innerWidth * 0.7, window.innerHeight * 0.34))} date={claim.usedAt ? f.date(claim.usedAt, 'short') : ''}>{claim.venue.name}</Stamp> : null}</span>
+      <Word grow={0.9} heading={1} valign="bottom" align="middle" style={{ margin: '14px 14px 0' }}>{t('enjoy')}</Word>
       <Pair><span style={{ padding: '14px' }}>{f.pick(claim.title)}</span><span style={{ padding: '14px' }}>{when}</span></Pair>
-      <Line height={76}><Button grow={1} tone="flip" onPress={() => void router.back()}>{t('backToVenue')}</Button></Line>
+      <Line height={76}><Button grow={1} tone="tint" onPress={() => void router.back()}>{t('backToVenue')}</Button></Line>
+      </div>
     </div>
   );
 }

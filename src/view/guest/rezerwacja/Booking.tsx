@@ -62,13 +62,13 @@ function Shown({ booking }: { booking: Reservation }) {
   return (
     <Stack>
       <Block ref={time} tone={alive ? 'flip' : 'tint'} grow={2.4} pad="22px 22px 20px">
-        <Pair><span>{day}</span><span>{t('people', { count: booking.party })}</span></Pair>
+        <Pair className="v-cap"><span>{day}</span><span>{t('people', { count: booking.party })}</span></Pair>
         <Word heading={1} valign="middle" align="middle">{f.time(booking.time)}</Word>
         {status === 'pending' ? <Text kind="small">{t('waitsText')}</Text> : booking.reason ? <Text kind="quote">{booking.reason}</Text> : booking.note && alive ? <Text kind="small">{booking.note}</Text> : status === 'confirmed' ? <Reminder booking={booking} /> : null}
       </Block>
       <Block tone="tint" grow={0.95} morph={`venue-${venue.id}`} label={venue.name} onPress={(press) => router.push('guest.venue', { venueId: venue.id }, press)}>
         <Word valign="middle">{venue.name}</Word>
-        <Text kind="small">{venue.address}</Text>
+        <Text kind="small" style={{ marginTop: 10 }}>{venue.address}</Text>
       </Block>
       <Line grow={0.62}>
         {alive ? <Block tone="tint" pad="14px 12px" onPress={() => void phone.maps(venue.lat, venue.lng)}><Word align="middle" valign="middle" lines={1} max={110}>{t('go')}</Word></Block> : <Block tone="flip" pad="14px 12px" onPress={anew}><Word align="middle" valign="middle">{t('again')}</Word></Block>}

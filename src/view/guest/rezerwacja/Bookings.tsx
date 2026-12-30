@@ -6,7 +6,8 @@ import { glossary } from '../../i18n/glossary';
 import { Block, Button, Empty, Item, List, Pair, Photo, Screen, Text, toneFor, Wait, Word } from '../../kit';
 import { router, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
-import { Trouble } from '../lokal/parts';
+import { capital, Trouble } from '../lokal/parts';
+import '../lokal/lokal.css';
 import { SignedOut } from './SignedOut';
 import { copy } from './copy';
 
@@ -29,7 +30,7 @@ export default function Bookings({ entryKey }: ScreenProps<'guest.bookings'>) {
   const row = (booking: Booking) => (
     <Item
       key={booking.id} start={<Photo photo={booking.venue.cover} size={44} shape="round" />} morph={`booking-${booking.id}`}
-      sub={`${f.day(booking.date, { now })}, ${f.time(booking.time)}, ${t('people', { count: booking.party })}`} end={w.booking[booking.status]} onPress={(press) => router.push('guest.booking', { bookingId: booking.id }, press)}
+      sub={capital(`${f.day(booking.date, { now })}, ${f.time(booking.time)}, ${t('people', { count: booking.party })}`)} end={w.booking[booking.status]} onPress={(press) => router.push('guest.booking', { bookingId: booking.id }, press)}
     >
       {booking.venue.name}
     </Item>
@@ -40,7 +41,7 @@ export default function Bookings({ entryKey }: ScreenProps<'guest.bookings'>) {
     <Screen {...frame} scroll>
       {first ? (
         <Block tone={toneFor(first.venue.id)} height={420} morph={`booking-${first.id}`} label={`${first.venue.name}, ${f.day(first.date, { now })}, ${f.time(first.time)}`} onPress={(press) => router.push('guest.booking', { bookingId: first.id }, press)}>
-          <Pair><span>{f.day(first.date, { now })}</span><span>{t('people', { count: first.party })}</span></Pair>
+          <Pair className="v-cap"><span>{f.day(first.date, { now })}</span><span>{t('people', { count: first.party })}</span></Pair>
           <Word valign="middle" align="middle" heading={1} grow={1.5}>{f.time(first.time)}</Word>
           <Word valign="middle">{first.venue.name}</Word>
           <Text>{first.status === 'pending' ? t('waits') : w.booking[first.status]}</Text>

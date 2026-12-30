@@ -48,8 +48,8 @@ function Hours({ table }: { table: Table }) {
         {days.map(({ id, name }) => (
           <button key={id} type="button" role="radio" className="k-text k-small" data-press="" data-tone={id === date ? 'flip' : 'deep'} aria-checked={id === date} onClick={() => { feel('zatrzask'); table.setDate(id); }}>{name}</button>
         ))}
-        <button type="button" role="radio" className="k-text k-small" data-press="" data-tone={known ? 'deep' : 'flip'} aria-checked={!known} onClick={() => { feel('dotyk'); all(); }}>
-          {known ? t('otherDay') : <DayName date={date} table={table} />}
+        <button type="button" role="radio" className="k-text k-small" data-press="" data-tone={known ? 'deep' : 'flip'} aria-checked={!known} aria-label={known ? t('otherDay') : undefined} onClick={() => { feel('dotyk'); all(); }}>
+          {known ? t('other') : <DayName date={date} table={table} />}
         </button>
       </div>
       {table.error ? <Say table={table} text={null} />
@@ -105,7 +105,7 @@ function Chosen({ table }: { table: Table }) {
   return (
     <div className="b-peek b-chosen">
       <Word valign="middle" align="middle" label={f.time(slot.time)}>{f.time(slot.time)}</Word>
-      <Text kind="small" align="middle">{f.day(date, { timeZone: venue.timezone, now: data.serverNow() })}, {t('people', { count: party })}</Text>
+      <Text kind="sub" align="middle" className="v-cap">{f.day(date, { timeZone: venue.timezone, now: data.serverNow() })}, {t('people', { count: party })}</Text>
       <Refused table={table} />
       <Line height={64}>
         <Button grow={0.8} tone="deep" onPress={() => { feel('cofnij'); table.setTime(null); }}>{t('otherHour')}</Button>

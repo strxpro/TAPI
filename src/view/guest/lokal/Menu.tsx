@@ -9,7 +9,7 @@ import { calm } from '../../motion';
 import { router, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { copy } from './copy';
-import { Trouble } from './parts';
+import { capital, Trouble } from './parts';
 import './lokal.css';
 
 /** From this many dishes a search is quicker than scrolling. */
@@ -36,7 +36,7 @@ export default function Menu({ params, entryKey }: ScreenProps<'guest.menu'>) {
   const frame = { tone: toneFor(venueId), onClose: () => void router.back(), scrollRef: box, left: venue.data?.name ?? ' ' };
 
   if (menu.status === 'loading') return <Screen {...frame}><Wait blocks={[0.6, 1, 1, 1, 1]} tone="tint" /></Screen>;
-  if (menu.status === 'error') return <Screen {...frame}><Trouble error={menu.error} onAgain={menu.refetch} /></Screen>;
+  if (menu.status === 'error') return <Screen {...frame}><Trouble error={menu.error} onAgain={menu.refetch} tone="tint" /></Screen>;
   if (!count) return <Screen {...frame}><Empty tone="tint" title={t('emptyMenu')}>{t('emptyMenuText')}</Empty></Screen>;
 
   const jump = (id: string) => {
@@ -89,4 +89,3 @@ function Dish({ dish }: { dish: MenuItem }) {
     </li>
   );
 }
-const capital = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1);

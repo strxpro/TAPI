@@ -1,7 +1,10 @@
 /* Only what the kit has no word for. Colours come from the tone of the block around. */
-.v-first { flex: none; height: calc(100dvh - var(--safe-top, 0px) - var(--name, 112px) - max(var(--safe-bottom, 0px), 10px) - 98px); min-height: 430px; }
+.v-first { flex: none; height: calc(100dvh - var(--safe-top, 0px) - var(--name, 112px) - max(var(--safe-bottom, 0px), 10px) - 98px); min-height: 470px; }
 .v-first[data-open] { min-height: 520px; }
+@media (max-width: 350px) { .v-first { min-height: 570px; } }
 .v-offer-foot { flex: none; margin-top: 8px; }
+.v-cap::first-letter, .v-cap > :first-child::first-letter { text-transform: uppercase; }
+.v-cap > :first-child { display: inline-block; }
 .v-peek { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: space-evenly; gap: 6px; }
 .v-peek .k-pair > :first-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .v-sheet { display: flex; flex-direction: column; gap: var(--gap); border-radius: 38px; background: var(--f); color: var(--i); padding: 6px; --of: var(--f); --oi: var(--i); }
@@ -11,9 +14,8 @@
 .v-foot { display: flex; justify-content: space-between; padding: 6px 18px 14px; }
 
 /* menu */
-.v-section { content-visibility: auto; contain-intrinsic-size: auto 480px; }
-.v-section > h2 { position: sticky; top: 0; z-index: 2; background: var(--of); padding: 8px 14px 6px; height: 74px; display: flex; }
-.v-dish { padding: 14px 16px 15px; border-radius: 14px; background: color-mix(in srgb, var(--of) 88%, var(--oi)); display: flex; gap: 12px; }
+.v-section > h2 { position: sticky; top: 0; z-index: 2; background: var(--of); padding: 8px 14px 6px; height: 74px; }
+.v-dish { content-visibility: auto; contain-intrinsic-size: auto 84px; padding: 14px 16px 15px; border-radius: 14px; background: color-mix(in srgb, var(--of) 88%, var(--oi)); display: flex; gap: 12px; }
 .v-dishes { display: flex; flex-direction: column; gap: 3px; list-style: none; padding: 0; }
 .v-dish:first-child { border-top-left-radius: 34px; border-top-right-radius: 34px; padding-top: 18px; }
 .v-dish:last-child { border-bottom-left-radius: 34px; border-bottom-right-radius: 34px; padding-bottom: 18px; }
@@ -28,3 +30,6 @@
 /* stars */
 .v-stars { touch-action: pan-y; outline: 0; border-radius: 34px; }
 .v-stars:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+.v-rating > .k-word { flex: 1 1 0; min-width: 0; height: 100%; }
+.v-rating > span:last-child { flex: none; }
+.v-rating { flex: 1 1 0; min-height: 0; align-items: flex-end; }

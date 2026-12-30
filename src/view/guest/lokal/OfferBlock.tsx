@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { isApiError, requireSession, useMutation, useProblem, data } from '../../api';
+import { isApiError, requireSession, useMutation, useProblem, useQuery, useSession, data } from '../../api';
 import type { Offer, OfferReward } from '../../api/contract';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
@@ -61,7 +61,12 @@ export function OfferBlock({ offer, grow = 1, height, short = false, onTaken, on
   const claim = useMutation('coupons.claim', { reason: 'coupon' });
   const problem = useProblem(claim.error, data.serverNow());
   const prices = usePrices(offer.reward);
-  const why = useWhy(offer);
+  const signedIn = Boolean(useSession()?.me);
+  /** The coupon that is open right now: for this offer it is shown, for another one it stands in the way. */
+  const waiting = useQuery('coupons.mine', { status: 'active' }, { enabled: signedIn }).data?.items.find((one) => Date.parse(one.expiresAt) > data.serverNow());
+  const mine = waiting?.offerId === offer.id;
+  const lack = useWhy(offer);
+  const why = mine ? t('showCoupon') : lack;
   const morph = `offer-${offer.id}`;
   const moved = useRef(false);
   const title = f.pick(offer.title);
@@ -84,7 +89,7 @@ export function OfferBlock({ offer, grow = 1, height, short = false, onTaken, on
   };
 
   const about = problem ? `${problem.title}. ${problem.body}` : [prices, f.pick(offer.terms)].filter(Boolean).join('. ').replace('..', '.');
-  if (offer.my.canClaim) {
+  if (offer.my.canClaim && !mine) {
     return (
       <Hold {...size} morph={morph} pad={short ? '14px 22px 16px' : '18px 22px 20px'} label={t('claimFor', { title, points: cost })} busy={claim.busy} onDone={() => void take()}>
         <Word valign="middle" heading={2}>{title}</Word>
@@ -95,22 +100,16 @@ export function OfferBlock({ offer, grow = 1, height, short = false, onTaken, on
   }
   const step = () => {
     if (offer.my.why === 'sign_in') return void requireSession(() => undefined, 'coupon');
-    if (offer.my.why === 'other_active') return void showActive();
+    if (waiting) return open(waiting.id);
     if (offer.my.why === 'tap') return router.select('guest.tap');
     onMore?.();
   };
-  const showActive = async () => {
-    // The refusal carries the coupon that is already open.
-    const done = await claim.run({ offerId: offer.id });
-    if (done.ok) open(done.value.id);
-    else if (isApiError(done.error, 'conflict') && done.error.details.id) open(done.error.details.id);
-  };
-  const acts = offer.my.why === 'sign_in' || offer.my.why === 'other_active' || offer.my.why === 'tap' || Boolean(onMore);
+  const acts = offer.my.why === 'sign_in' || Boolean(waiting) || offer.my.why === 'tap' || Boolean(onMore);
   return (
     <Block tone="flip" {...size} morph={morph} pad={short ? '14px 22px 16px' : '18px 22px 20px'} label={`${title}. ${cost}. ${why ?? ''}`} {...(acts && { onPress: step })}>
       <Word valign="middle" heading={2}>{title}</Word>
       {about && (!short || prices) ? <Text kind="note" lines={3} style={{ flex: 'none', marginTop: 8 }}>{about}</Text> : null}
-      <Pair kind={short ? 'small' : 'sub'} className="v-offer-foot"><span>{cost}</span><span>{why}</span></Pair>
+      <Pair kind="small" className="v-offer-foot"><span>{cost}</span><span>{why}</span></Pair>
     </Block>
   );
 }
