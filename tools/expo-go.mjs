@@ -89,19 +89,43 @@ await writeFile(
     ],
   }, null, 2),
 );
+/* The first thing a person sees on the way to the app: the same paper, green and letters as inside. */
+const letters = async (family, file, weight, range) =>
+  `@font-face{font-family:'${family}';font-weight:${weight};unicode-range:${range};src:url(data:font/woff2;base64,${(await readFile(join(ROOT, 'src/view/theme/fonts', `${file}.woff2`))).toString('base64')}) format('woff2')}`;
+const LATIN = 'U+0-FF,U+2000-206F';
+const EXTENDED = 'U+100-17F';
+const fonts = (await Promise.all([
+  letters('Archivo', 'archivo-latin', '400 800', LATIN), letters('Archivo', 'archivo-latin-ext', '400 800', EXTENDED),
+  letters('Jakarta', 'jakarta-latin', '200 800', LATIN), letters('Jakarta', 'jakarta-latin-ext', '200 800', EXTENDED),
+])).join('');
 await writeFile(join(out, 'index.html'), `<!doctype html>
-<html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
-<title>TAPI w Expo Go</title>
+<html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex">
+<meta name="theme-color" content="#F4F2ED" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#14161A" media="(prefers-color-scheme: dark)">
+<title>TAPI na telefonie</title><link rel="icon" href="/ikona.png">
 <style>
-:root{color-scheme:light dark}
-body{margin:0;min-height:100dvh;display:grid;align-content:center;gap:12px;padding:20px;box-sizing:border-box;max-width:460px;margin-inline:auto;font:700 18px/1.4 system-ui,sans-serif;background:light-dark(#fff,#0c0d0f);color:light-dark(#111214,#f4f5f7)}
-img{width:96px;border-radius:22px}h1{font-size:44px;line-height:1;margin:8px 0;letter-spacing:-.03em}p{margin:0;font-weight:500}
-a{display:block;padding:24px;border-radius:28px;text-align:center;text-decoration:none;font-size:26px;letter-spacing:-.02em}
-.go{background:#ff4a1f;color:#1d0500}.more{background:light-dark(#e6e9ed,#1e2025);color:inherit;font-size:18px}
+${fonts}
+:root{color-scheme:light dark;--paper:light-dark(#F4F2ED,#14161A);--ink:light-dark(#16181C,#EDECE8);--sub:light-dark(#63666C,#A3A6AC);--surf:light-dark(#fff,#1D2025);--hair:light-dark(#DEDCD6,#33363C);--soft:light-dark(#DFE3DC,#1F322E);--acct:light-dark(#1F5A46,#57C39F)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;display:flex;flex-direction:column;padding:max(28px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom));max-width:460px;margin-inline:auto;font:500 16px/1.5 Jakarta,system-ui,sans-serif;background:var(--paper);color:var(--ink)}
+img{width:72px;border-radius:18px;display:block}
+h1{font:460 44px/1.02 Archivo,sans-serif;letter-spacing:-.035em;margin:26px 0 30px}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+li{display:grid;grid-template-columns:32px 1fr;gap:4px 14px;padding:20px;border-radius:20px;background:var(--surf);border:1px solid var(--hair)}
+i{grid-row:span 2;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font:600 14px/1 Jakarta,sans-serif;background:var(--soft);color:var(--acct)}
+b{font-weight:600;font-size:17px;line-height:1.35;padding-top:4px}li span{color:var(--sub);font-size:15px}
+a{color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent;transition:transform .2s}a:active{transform:scale(.97)}
+li a{grid-column:2;justify-self:start;margin-top:10px;min-height:44px;display:flex;align-items:center;padding:0 18px;border-radius:14px;background:var(--soft);color:var(--acct);font-weight:600;font-size:15px}
+.go{margin-top:auto;min-height:60px;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:18px;background:#1F5A46;color:#FBFAF7;font-weight:600;font-size:17px;box-shadow:0 16px 30px -18px rgb(31 90 70/.8)}
+.or{align-self:center;min-height:48px;display:flex;align-items:center;margin-top:6px;color:var(--sub);font-size:15px;text-decoration:underline;text-underline-offset:4px}
+.air{height:28px}
 </style>
 <img src="/ikona.png" alt=""><h1>TAPI na telefonie</h1>
-<p>1. Zainstaluj darmową aplikację Expo Go.</p><a class="more" href="https://apps.apple.com/app/expo-go/id982107779">Expo Go w App Store</a>
-<p>2. Wróć tu i otwórz TAPI.</p><a class="go" href="exps://${site.host}/ios">Otwórz na iPhonie</a>
-<a class="more" href="exps://${site.host}/android">Otwórz na Androidzie</a>
+<ol>
+<li><i>1</i><b>Zainstaluj Expo Go</b><span>Darmowa aplikacja, w której TAPI się otwiera.</span><a href="https://apps.apple.com/app/expo-go/id982107779">Expo Go w App Store</a></li>
+<li><i>2</i><b>Wróć tu i naciśnij zielony przycisk</b><span>Telefon zapyta, czy otworzyć Expo Go. Naciśnij „Otwórz”.</span></li>
+</ol>
+<div class="air"></div>
+<a class="go" href="exps://${site.host}/ios">Otwórz TAPI na iPhonie</a>
+<a class="or" href="exps://${site.host}/android">Mam Androida</a>
 </html>`);
 console.log(`\n  Gotowe: ${out}\n  Na telefonie: exps://${site.host}/ios albo /android`);
