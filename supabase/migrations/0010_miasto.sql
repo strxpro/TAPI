@@ -450,7 +450,6 @@ create trigger menu_items_search_gone after delete on public.menu_items
   referencing old table as rows for each statement execute function private.keep_menu_search();
 update public.venues x set search = private.search_words(x);
 
-create index venues_slug on public.venues (slug);
 create index saved_venues_when on public.saved_venues (user_id, saved_at desc);
 create index venues_public on public.venues (id) where status = 'verified' and not hidden and removed_at is null;
 
