@@ -6,7 +6,7 @@ import { NotReady, Stuck, Waiting } from './Placeholder';
 import { screenOf, TABS, type Tab, type World } from './routes';
 import type { Entry, Nav, Rect, Snapshot } from './router';
 import { router, worlds } from './app';
-import { navStands } from './nav';
+import { navStands } from './bar';
 import { Stage } from './stage';
 
 export const stage = new Stage(router, (nav) => navStands(nav, worlds.starting()));

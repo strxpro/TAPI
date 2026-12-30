@@ -184,6 +184,21 @@ async function prepare(key: string): Promise<void> {
 export const preload = (name: RouteName): Promise<void> => prepare(routeKey(name));
 export const preloadSheet = (name: SheetName): Promise<void> => prepare(sheetKey(name));
 
+/**
+ * The code of everything that can open from where the person is, one piece at a time while nothing else happens:
+ * a block then grows into a screen and not into its placeholder. Tabs are left out, the map alone is half of the app.
+ */
+export async function preloadRest(world: World): Promise<void> {
+  const keys = [...loaders.keys()];
+  const near = keys.filter((key) => key.startsWith('route:') && !isTab(key.slice(6)) && worldOf(key.slice(6)) === world);
+  for (const key of [...keys.filter((name) => name.startsWith('sheet:')), ...near]) {
+    if (ready.has(key)) continue;
+    // A broken one says so when it is opened.
+    await prepare(key).catch(() => {});
+    await new Promise((resolve) => setTimeout(resolve, 30));
+  }
+}
+
 function componentOf(key: string): AnyScreen | null {
   const known = shown.get(key);
   if (known) return known;

@@ -1,0 +1,261 @@
+/** The living frame under real fingers: a block becomes a screen, can be caught, thrown, taken back; worlds, sheets, tabs. */
+import { spawnSync } from 'node:child_process';
+import { join } from 'node:path';
+import { ARTIFACTS, expect, test } from './harness.mjs';
+
+const view = join(ARTIFACTS, 'frame.html');
+const built = spawnSync(process.execPath, ['tools/build-view.mjs', '--entry=tests/e2e/frame/page.tsx', `--out=${view}`], { encoding: 'utf8' });
+if (built.status) throw new Error(built.stderr);
+
+const dymka = '[data-morph=venue-dymka]';
+const now = (h) => h.page.evaluate(() => ({ name: router.screen.name, depth: router.nav.stacks[router.tab].length, progress: router.progress(), moving: router.snapshot().transition?.phase ?? null }));
+const settled = (h) => expect.poll(async () => (await now(h)).moving).toBe(null);
+const isOn = (h, name) => expect.poll(async () => (await now(h)).name).toBe(name);
+/** Nothing of the machinery stays behind. */
+const clean = async (h) => {
+  await settled(h);
+  const left = () => h.page.evaluate(() => ({
+    ghosts: document.querySelectorAll('.ghosts').length,
+    clipped: [...document.querySelectorAll('.layer')].filter((l) => l.style.clipPath || l.style.transform || l.firstElementChild.style.transform).length,
+    hidden: [...document.querySelectorAll('[data-morph], [data-share]')].filter((e) => e.style.visibility === 'hidden').length,
+    squeezed: [...document.querySelectorAll('.layer .k-block, .layer .k-stack, .layer .k-line, .layer .k-head')].filter((e) => e.style.transform).length,
+    seen: document.querySelectorAll('.layer:not([data-away])').length,
+    discs: document.querySelectorAll('.flood-disc').length,
+  }));
+  await expect.poll(left).toEqual({ ghosts: 0, clipped: 0, hidden: 0, squeezed: 0, seen: 1, discs: 0 });
+};
+const navGone = (h) => h.page.evaluate(() => getComputedStyle(document.querySelector('.nav')).visibility === 'hidden');
+
+test('klocek rośnie w ekran, pasek ustępuje, × wraca tą samą drogą', { view }, async (h) => {
+  await h.tap(dymka);
+  await isOn(h, 'guest.venue');
+  await clean(h);
+  expect(await navGone(h)).toBe(true);
+  await h.tap('.layer:not([data-away]) .k-close, .layer:not([data-away]) button[aria-label="Zamknij"]');
+  await isOn(h, 'guest.city');
+  await clean(h);
+  expect(await navGone(h)).toBe(false);
+});
+
+test('palec ściąga w dół: idzie 1:1, puszczony blisko wraca, rzucony zamyka', { view }, async (h) => {
+  await h.tap(dymka);
+  await clean(h);
+  const f = await h.finger({ x: 200, y: 180 });
+  await f.move(0, 20, 60);
+  const start = await h.page.evaluate(() => /inset\(([\d.-]+)px/.exec(document.querySelector('.layer.deep').style.clipPath)?.[1]);
+  await f.move(0, 80, 150);
+  const later = await h.page.evaluate(() => /inset\(([\d.-]+)px/.exec(document.querySelector('.layer.deep').style.clipPath)?.[1]);
+  expect(Math.abs(later - start - 80)).toBeLessThan(2);
+  expect((await now(h)).moving).toBe('hold');
+  await h.page.waitForTimeout(120);
+  await f.up();
+  await clean(h);
+  expect((await now(h)).name).toBe('guest.venue');
+  await h.drag({ x: 200, y: 180 }, [0, 260], { ms: 140 });
+  await isOn(h, 'guest.city');
+  await clean(h);
+});
+
+test('przewinięty ekran nie zamyka się od ciągnięcia w dół', { view }, async (h) => {
+  await h.tap(dymka);
+  await clean(h);
+  await h.drag({ x: 200, y: 600 }, [0, -300], { ms: 200, rest: 100 });
+  await expect.poll(() => h.page.evaluate(() => document.querySelector('.layer.deep .k-view').scrollTop)).toBeGreaterThan(100);
+  await h.drag({ x: 200, y: 300 }, [0, 60], { ms: 200, rest: 100 });
+  expect((await now(h)).name).toBe('guest.venue');
+  await clean(h);
+});
+
+test('złapany w locie stoi pod palcem i daje się odrzucić', { view }, async (h) => {
+  await h.page.locator(dymka).click();
+  await h.page.waitForTimeout(70);
+  const f = await h.finger({ x: 300, y: 500 });
+  const held = await now(h);
+  expect(held.moving).toBe('hold');
+  await h.page.waitForTimeout(150);
+  expect((await now(h)).progress).toBeCloseTo(held.progress, 5);
+  await f.move(0, 220, 120);
+  await f.up();
+  await isOn(h, 'guest.city');
+  await clean(h);
+});
+
+test('dotknięcie w locie bez ruchu nie zatrzymuje na zawsze i nie klika', { view }, async (h) => {
+  await h.page.locator(dymka).dblclick();
+  await isOn(h, 'guest.venue');
+  await clean(h);
+  expect((await now(h)).depth).toBe(2);
+});
+
+test('Android: wstecz w trakcie otwierania zawraca', { view, boot: { platform: 'android' } }, async (h) => {
+  await h.page.locator(dymka).click();
+  await h.page.waitForTimeout(90);
+  await h.emit('back', {});
+  expect((await now(h)).name).toBe('guest.city');
+  await clean(h);
+  await h.emit('back', {});
+  await expect.poll(() => h.calls('app.leave').length).toBe(1);
+});
+
+test('zmiana zakładki w trakcie otwierania i z powrotem', { view }, async (h) => {
+  await h.page.locator(dymka).click();
+  await h.page.waitForTimeout(60);
+  await h.page.evaluate(() => router.select('guest.me'));
+  await isOn(h, 'guest.me');
+  await h.page.waitForTimeout(80);
+  await h.page.evaluate(() => router.select('guest.city'));
+  await isOn(h, 'guest.venue');
+  await h.page.waitForTimeout(700);
+  await clean(h);
+  expect(await navGone(h)).toBe(true);
+});
+
+test('od lewej krawędzi wraca się z ekranu otwartego z boku', { view }, async (h) => {
+  await h.tap('text=Lista');
+  await isOn(h, 'guest.ranking');
+  await clean(h);
+  const f = await h.finger({ x: 6, y: 420 });
+  await f.move(120, 4, 160);
+  expect((await now(h)).moving).toBe('hold');
+  await f.move(120, 0, 100);
+  await f.up();
+  await isOn(h, 'guest.city');
+  await clean(h);
+});
+
+test('wiersz listy rośnie w szczegół, lista zostaje na miejscu', { view }, async (h) => {
+  await h.tap('text=Lista');
+  await clean(h);
+  await h.page.evaluate(() => (document.querySelector('.layer.deep .k-view').scrollTop = 600));
+  await h.tap('[data-morph=row-14]');
+  await isOn(h, 'guest.booking');
+  await clean(h);
+  await h.emit('back', {});
+  await clean(h);
+  expect(await h.page.evaluate(() => document.querySelector('.layer:not([data-away]) .k-view').scrollTop)).toBe(600);
+});
+
+test('arkusz: fokus w środku, klawiatura podnosi, palec zamyka', { view }, async (h) => {
+  const answer = h.page.evaluate(() => sheets.ask('report', { target: 'venue', targetId: 'v' }).then((r) => r ?? 'odrzucony'));
+  await expect(h.page.getByRole('dialog', { name: 'Zgłoś' })).toBeVisible();
+  await settled(h);
+  await expect(h.page.locator('[data-autofocus]')).toBeFocused();
+  expect(await h.page.evaluate(() => document.querySelector('.layer').inert && document.querySelector('.nav').inert)).toBe(true);
+  const at = async () => (await h.page.locator('.sheet').boundingBox()).y;
+  const low = await at();
+  await h.emit('keyboard', { height: 336, ms: 250 });
+  await expect.poll(async () => low - (await at())).toBeGreaterThan(280);
+  await h.emit('keyboard', { height: 0, ms: 250 });
+  await expect.poll(async () => Math.abs(low - (await at()))).toBeLessThan(1);
+  const box = await h.page.locator('.sheet').boundingBox();
+  await h.drag({ x: 160, y: box.y + 60 }, [0, 40], { ms: 200, rest: 100 });
+  await settled(h);
+  await expect(h.page.getByRole('dialog')).toBeVisible();
+  await h.drag({ x: 160, y: box.y + 60 }, [0, 200], { ms: 150 });
+  await expect(h.page.getByRole('dialog')).toHaveCount(0);
+  expect(await answer).toBe('odrzucony');
+  await clean(h);
+});
+
+test('kropka zalewa ekran w obie strony', { view }, async (h) => {
+  await h.tap('.nav >> text=Ja');
+  await h.page.waitForTimeout(600);
+  await h.tap('.k-block[aria-label="Mój lokal"]');
+  await isOn(h, 'biz.today');
+  await expect(h.page.locator('html')).toHaveAttribute('data-world', 'biz');
+  await clean(h);
+  await expect(h.page.locator('.nav .dot')).toHaveText('Odbierz');
+  await expect.poll(() => h.calls('app.chrome').at(-1)?.params.background).toBe('#4FE394');
+  await h.tap('.k-block[aria-label="Miasto"]');
+  await expect(h.page.locator('html')).toHaveAttribute('data-world', 'guest');
+  await isOn(h, 'guest.me');
+  await clean(h);
+});
+
+test('dotknięta otwarta zakładka przewija na początek, znaczek liczy nieprzeczytane', { view }, async (h) => {
+  await expect(h.page.locator('.nav-count')).toHaveText('3');
+  await h.tap(dymka);
+  await clean(h);
+  await h.page.evaluate(() => router.select('guest.city'));
+  await isOn(h, 'guest.city');
+  await clean(h);
+});
+
+test('ekran, którego nie ma, i ekran, który się zepsuł, mówią o tym', { view }, async (h) => {
+  await h.tap('.nav >> text=Ekipa');
+  await expect(h.page.locator('.layer[data-screen="guest.crew"]')).toContainText('Ten ekran dopiero powstaje');
+  await h.page.waitForTimeout(600);
+  await h.page.evaluate(() => router.push('guest.help'));
+  await expect(h.page.getByRole('alert')).toContainText('To nasz błąd');
+  await clean(h);
+  await h.tap('[role=alert] >> text=Wróć');
+  await isOn(h, 'guest.crew');
+  h.errors.splice(0, h.errors.length, ...h.errors.filter((text) => !text.includes('zepsuty ekran')));
+});
+
+test('brak sieci ma pasek', { view, path: '/?offline' }, async (h) => {
+  await expect(h.page.locator('.strip')).toContainText('Brak sieci');
+});
+
+test('znaczek „Pokaz” wyjaśnia', { view }, async (h) => {
+  await h.tap('.demo-mark');
+  await expect(h.page.getByRole('dialog', { name: 'To jest pokaz' })).toBeVisible();
+});
+
+test('mniej ruchu: przenikanie, a palec dalej działa', { view, reducedMotion: true }, async (h) => {
+  await h.tap(dymka);
+  await isOn(h, 'guest.venue');
+  await clean(h);
+  await h.drag({ x: 200, y: 180 }, [0, 260], { ms: 140 });
+  await isOn(h, 'guest.city');
+  await clean(h);
+  await h.page.evaluate(() => void worlds.enter('biz'));
+  await isOn(h, 'biz.today');
+  await clean(h);
+});
+
+test('wejście: raz, krótko, dotknięciem dalej', { view, path: '/?intro' }, async (h) => {
+  await expect.poll(() => h.calls('app.ready').length).toBeGreaterThan(0);
+  const began = Date.now();
+  await expect(h.page.locator('.intro')).toHaveCount(0, { timeout: 4000 });
+  expect(Date.now() - began).toBeLessThan(1900);
+  await expect.poll(() => navGone(h)).toBe(false);
+  await clean(h);
+});
+
+for (const locale of ['pl', 'en', 'it']) {
+  test(`pasek mieści słowa przy 320 px (${locale})`, { view, locale, width: 320, height: 640 }, async (h) => {
+    await h.page.evaluate(() => document.fonts.ready);
+    for (const world of ['guest', 'biz', 'admin']) {
+      await h.page.evaluate((w) => void worlds.enter(w), world);
+      await expect(h.page.locator('html')).toHaveAttribute('data-world', world);
+      await clean(h);
+      const words = await h.page.evaluate(() =>
+        [...document.querySelectorAll('.nav-tab, .dot')].map((e) => ({ word: e.textContent, over: e.scrollWidth - e.clientWidth, width: e.clientWidth, letters: parseFloat(getComputedStyle(e).fontSize) })));
+      for (const { word, over, width } of words) expect({ word, fits: over <= 0 && width >= 44 }).toEqual({ word, fits: true });
+      console.log(locale, world, Math.min(...words.map((w) => w.letters)).toFixed(1));
+    }
+  });
+}
+
+test('tani telefon (4×): klatki przy otwieraniu i zamykaniu', { view, cpu: 4 }, async (h) => {
+  const measure = (run) =>
+    h.page.evaluate(async (code) => {
+      const gaps = [];
+      let last = performance.now();
+      let on = true;
+      const step = (t) => { gaps.push(t - last); last = t; if (on) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+      new Function(code)();
+      await new Promise((done) => setTimeout(done, 900));
+      on = false;
+      const sorted = gaps.sort((a, b) => a - b);
+      return { median: Math.round(sorted[Math.floor(sorted.length / 2)]), p90: Math.round(sorted[Math.floor(sorted.length * 0.9)]), worst: Math.round(sorted.at(-1)), frames: sorted.length };
+    }, run);
+  const open = await measure('document.querySelector("[data-morph=venue-dymka]").click()');
+  const close = await measure('router.back()');
+  const flood = await measure('worlds.enter("biz")');
+  console.log('klatki 4x', JSON.stringify({ open, close, flood }));
+  expect(open.median).toBeLessThan(34);
+  expect(close.median).toBeLessThan(34);
+});

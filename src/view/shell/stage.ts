@@ -5,6 +5,7 @@
  * One layer is always "the upper one": the screen or sheet that opens or closes. Its rectangle has four springs,
  * a finger may take hold of them at any moment and let go again, in both directions.
  */
+import { flushSync } from 'react-dom';
 import { boxOf, clearWindow, MorphPicture, paintWindow } from './morph';
 import { screenOn, type Entry, type Gesture, type Router, type SheetEntry, type Snapshot, type Transition } from './router';
 import { feel } from '../feel/feel';
@@ -122,17 +123,7 @@ export class Stage {
     frame.addEventListener('pointerup', (event) => this.#up(event, false), { signal });
     frame.addEventListener('pointercancel', (event) => this.#up(event, true), { signal });
     // The browser would start scrolling and take the finger away: the first move decides whose it is.
-    frame.addEventListener(
-      'touchmove',
-      (event) => {
-        const touch = event.touches[0];
-        const finger = this.#finger;
-        if (!touch || !finger || event.touches.length > 1) return;
-        this.#move(finger.id, touch.clientX, touch.clientY, event.timeStamp);
-        if (finger.held && event.cancelable) event.preventDefault();
-      },
-      { signal, passive: false },
-    );
+    frame.addEventListener('touchmove', this.#touch, { signal, passive: false });
     frame.addEventListener(
       'click',
       (event) => {
@@ -146,6 +137,14 @@ export class Stage {
     window.addEventListener('resize', this.#resized, { signal });
     return () => stop.abort();
   }
+
+  #touch = (event: TouchEvent): void => {
+    const touch = event.touches[0];
+    const finger = this.#finger;
+    if (!touch || !finger || event.touches.length > 1) return;
+    this.#move(finger.id, touch.clientX, touch.clientY, event.timeStamp);
+    if (finger.held && event.cancelable) event.preventDefault();
+  };
 
   #resized = (): void => {
     const { transition } = this.router.snapshot();
@@ -400,12 +399,21 @@ export class Stage {
 
   #down = (event: PointerEvent): void => {
     this.#muteClick = false;
-    if (this.#finger || event.button || !(event.target instanceof Element)) return;
+    if (event.button || !(event.target instanceof Element)) return;
+    if (this.#finger) {
+      if (!event.isPrimary) return;
+      // Its end never reached us (the element it touched was gone).
+      this.#finger.held?.gesture.release({ to: 0 });
+      this.#finger = null;
+    }
     const finger: Finger = {
       id: event.pointerId, x: event.clientX, y: event.clientY, target: event.target,
       trail: [[event.clientX, event.clientY, event.timeStamp]], held: null, given: false,
     };
     this.#finger = finger;
+    // Touches keep going to the element they began on, also when React has taken it out of the document
+    // (a placeholder that got its screen): then they never reach the frame.
+    if (event.pointerType === 'touch') event.target.addEventListener('touchmove', this.#touch as EventListener, { passive: false });
     // A moving screen stops under the finger at once.
     const run = this.#run;
     if (run && !calm() && run.layer.contains(event.target)) {
@@ -445,8 +453,8 @@ export class Stage {
     const edge = what === 'screen' && finger.x - left < EDGE && dx > Math.abs(dy);
     const down = dy > Math.abs(dx) * 1.2 && (what === 'sheet' || screenOn(nav).motion.kind === 'morph');
     if (!edge && (!down || !mayPull(finger.target, layer))) return;
-    const gesture = this.router.beginBack(what);
-    // `beginBack` has told everybody, so the run for it is there already.
+    // React draws the screen underneath now, not after this event: the finger is already moving.
+    const gesture = flushSync(() => this.router.beginBack(what));
     const run = this.#run;
     if (!gesture || !run) {
       if (gesture) gesture.release({ to: 0 });
@@ -500,6 +508,7 @@ export class Stage {
     const finger = this.#finger;
     if (!finger || finger.id !== event.pointerId) return;
     this.#finger = null;
+    finger.target.removeEventListener('touchmove', this.#touch as EventListener);
     const { held, trail } = finger;
     if (!held) return;
     const first = trail[0] ?? [finger.x, finger.y, 0];

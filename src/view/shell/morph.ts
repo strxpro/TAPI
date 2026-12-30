@@ -93,7 +93,7 @@ class Shared {
     this.#place(this.#near, from, at, this.#nearCorner, q);
     this.#place(this.#far, to, at, this.#farCorner, q);
     // The same shape in the same colour: the new one covers the old one before the old one goes.
-    this.#far.style.opacity = String(smooth(q, 0.04, 0.3));
+    this.#far.style.opacity = String(this.#photo ? smooth(q, 0, 0.1) : smooth(q, 0.04, 0.3));
     this.#near.style.opacity = String(1 - smooth(q, 0.3, 0.5));
   }
 

@@ -1,5 +1,5 @@
 /** Sheets over the screen: a block that rises, a scrim that closes it, the focus kept inside. `stage.ts` moves them. */
-import { createElement, memo, Suspense, useEffect, useRef, type ComponentType } from 'react';
+import { createElement, memo, Suspense, useCallback, useEffect, useRef, type ComponentType } from 'react';
 import { ErrorBoundary } from './ErrorBoundary';
 import { NotReady, Stuck, Waiting } from './Placeholder';
 import type { SheetEntry } from './router';
@@ -18,22 +18,32 @@ const dismiss = (key: string) => {
   else sheets.close(key);
 };
 
+/** Speaks when the content of the sheet is really there, not its placeholder. */
+function Arrived({ tell }: { tell: () => void }) {
+  useEffect(tell, [tell]);
+  return null;
+}
+
 export const SheetRoom = memo(function SheetRoom({ entry, active }: { entry: SheetEntry; active: boolean }) {
   const box = useRef<HTMLElement | null>(null);
   const words = glossary[useLocale()];
   const name = entry.sheet as SheetName;
   const Screen = sheetOf(name) as ComponentType<Record<string, unknown>> | null;
 
+  /** Back to where the focus was. */
   useEffect(() => {
-    const sheet = box.current;
-    if (!sheet) return;
     const before = document.activeElement;
-    const heading = sheet.querySelector('h1, h2');
-    if (heading) sheet.setAttribute('aria-label', heading.textContent ?? '');
-    if (!sheet.contains(before)) (sheet.querySelector<HTMLElement>('[data-autofocus]') ?? sheet).focus({ preventScroll: true });
+    box.current?.focus({ preventScroll: true });
     return () => {
       if (before instanceof HTMLElement && before.isConnected) before.focus({ preventScroll: true });
     };
+  }, []);
+  const arrived = useCallback(() => {
+    const sheet = box.current;
+    if (!sheet) return;
+    sheet.setAttribute('aria-label', sheet.querySelector('h1, h2, [role=heading]')?.textContent ?? '');
+    const first = sheet.querySelector<HTMLElement>('[data-autofocus]');
+    if (first && document.activeElement === sheet) first.focus({ preventScroll: true });
   }, []);
 
   return (
@@ -60,6 +70,7 @@ export const SheetRoom = memo(function SheetRoom({ entry, active }: { entry: She
                 ) : (
                   <NotReady onBack={() => dismiss(entry.key)} />
                 )}
+                <Arrived tell={arrived} />
               </Suspense>
             </ErrorBoundary>
           </div>

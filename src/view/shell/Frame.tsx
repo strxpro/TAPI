@@ -10,10 +10,10 @@ import { DemoBadge } from './DemoBadge';
 import { Flood, type FloodOrder } from './Flood';
 import { Intro } from './Intro';
 import { Nav } from './Nav';
-import { navStands, navVersion, subscribeNav } from './nav';
-import { isTab, TABS, type Tab } from './routes';
+import { navStands, navVersion, subscribeNav } from './bar';
+import { isTab, preloadRest, TABS, type Tab } from './routes';
 import { screenOn } from './router';
-import { SheetRoom } from './Sheets';
+import { SheetRoom } from './SheetRoom';
 import { Layer, layersOf, stage } from './Transitions';
 import './frame.css';
 
@@ -114,6 +114,10 @@ export function Frame({ session, online, demo, queue = 0, intro }: FrameProps) {
     else app.ready();
     // Only the first picture matters.
   }, []);
+  useEffect(() => {
+    const timer = setTimeout(() => void preloadRest(world), 1200);
+    return () => clearTimeout(timer);
+  }, [world]);
   const go = useCallback(() => stage.holdNav(false), []);
   const end = useCallback((landed: boolean) => {
     setOpening(false);
@@ -132,7 +136,8 @@ export function Frame({ session, online, demo, queue = 0, intro }: FrameProps) {
       </main>
       <Nav world={world} tab={shown.nav.tabs[world]} badges={badges} frameRef={stage.nav} bounce={bounce} />
       {demo && <DemoBadge shown={stands && !transition} />}
-      {!online && (
+      {/* The demo needs no network. */}
+      {!online && !demo && (
         <p className="strip" role="status" data-tone="open">
           {words.state.offlineOld}
         </p>
