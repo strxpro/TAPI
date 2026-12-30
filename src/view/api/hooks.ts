@@ -11,7 +11,7 @@
  *   if (done.ok) …                               // done.error === null: closed the sign-in sheet
  */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { DataClient, asApiError, keyOf, type Outcome, type ReadOptions, type ReadState, type WriteOptions } from './client';
+import { DataClient, asApiError, isHiccup, keyOf, type Outcome, type ReadOptions, type ReadState, type WriteOptions } from './client';
 import {
   type ApiError,
   type ArgsOf,
@@ -268,7 +268,7 @@ export function useSignIn(locale: Locale): SignIn {
 
 /** Milliseconds left by the clock of the server, drawn again every second. 0 when it is over or there is no moment. */
 export function useCountdown(until: Iso | null | undefined): number {
-  const end = until ? Date.parse(until) : 0;
+  const end = (until && Date.parse(until)) || 0;
   const [, tick] = useState(0);
   const left = Math.max(0, end - data.serverNow());
   const running = left > 0;
@@ -299,16 +299,29 @@ export function useMedia(ref: MediaRef | null | undefined): { url: string | null
   useEffect(() => {
     if (!ref || known) return;
     let here = true;
-    data.engine.media.url(ref).then(
-      (url) => {
-        // The address of a private file dies within the hour: the engine keeps those, with their time.
-        if (!ref.startsWith('private/')) addresses.set(ref, url);
-        if (here) setFound({ ref, url, error: null });
-      },
-      (error: unknown) => here && setFound({ ref, url: null, error: asApiError(error) }),
-    );
+    let missed = false;
+    const find = () => {
+      missed = false;
+      data.engine.media.url(ref).then(
+        (url) => {
+          // The address of a private file dies within the hour: the engine keeps those, with their time.
+          if (!ref.startsWith('private/')) addresses.set(ref, url);
+          if (here) setFound({ ref, url, error: null });
+        },
+        (thrown: unknown) => {
+          if (!here) return;
+          const error = asApiError(thrown);
+          missed = isHiccup(error);
+          setFound({ ref, url: null, error });
+        },
+      );
+    };
+    find();
+    // A picture lost in a cellar comes back by itself with the connection.
+    const off = data.subscribe(() => missed && data.online && find());
     return () => {
       here = false;
+      off();
     };
   }, [ref, known]);
   if (known) return { url: known, error: null };

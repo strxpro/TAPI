@@ -19,8 +19,9 @@ import {
   type Session,
   type WriteName,
 } from './contract';
+import { LIMITS } from '../config/business';
 import type { GateReason } from '../shell/sheets';
-import { SessionGate, broken, reasonFor, signedOut, uuid, type Lack } from './session';
+import { SessionGate, broken, lackIn, reasonFor, signedOut, uuid, type Lack } from './session';
 import { Snapshot, type Notes } from './storage';
 
 /* ═════════════════════════════════════════════════════════════════ small tools ═══ */
@@ -76,8 +77,8 @@ const FRESH_MS = 30_000;
 const RETRY_MS = [1_000, 2_000, 4_000, 8_000, 15_000, 30_000] as const;
 /** A server error is shown after this many tries. A missing connection at once. */
 const QUIET_TRIES = 2;
-/** The same button pressed again this long after an answer that never came is still the same wish. */
-const UNSURE_MS = 10 * 60_000;
+/** The server remembers a key for a day. An hour less, so that it never forgets first. */
+const UNSURE_MS = (LIMITS.onceHours - 1) * 3_600_000;
 const MAX_UNUSED = 120;
 const MAX_PAGES_AGAIN = 5;
 
@@ -239,7 +240,11 @@ export class DataClient {
     const before = this.#person;
     this.#person = person;
     this.#era++;
-    if (before !== null) this.#unsure.clear();
+    if (before !== null) {
+      this.#unsure.clear();
+      // The next person pressing the same button must not get the answer meant for the last one.
+      this.#writing.clear();
+    }
     if (before === null && person !== null) {
       // What a stranger may see stays on the screen while it is asked for again, now with a name.
       this.#snapshot?.hand(person);
@@ -257,6 +262,7 @@ export class DataClient {
   /** Forgets every answer and asks again for what is on the screen, e.g. after the demo was put back to the start. */
   clear(): void {
     this.#era++;
+    this.#unsure.clear();
     this.#snapshot?.erase();
     for (const entry of this.#entries.values()) this.#reset(entry);
     this.#wakeAll();
@@ -325,17 +331,16 @@ export class DataClient {
     const touched = [...(info.invalidates as readonly ReadName[])];
     try {
       const result = await this.#ask(method, args, more.onceKey);
-      if (era === this.#era) {
-        lift(true);
-        this.#invalidate(touched, patched);
-      }
+      const same = era === this.#era;
+      lift(same);
+      // In the demo the guest, the venue and the admin live in one phone and asking costs nothing.
+      if (this.#engine?.mode === 'demo') this.refreshAll();
+      else if (same) this.#invalidate(touched, patched);
       return result;
     } catch (error) {
-      if (era === this.#era) {
-        lift(false);
-        // It may have been done although no answer came: let the server say how things are.
-        if (isApiError(error) && isHiccup(error)) this.#invalidate(touched, patched);
-      }
+      lift(false);
+      // It may have been done although no answer came: let the server say how things are.
+      if (era === this.#era && isApiError(error) && isHiccup(error)) this.#invalidate(touched, patched);
       throw error;
     }
   }
@@ -344,7 +349,7 @@ export class DataClient {
   async ask<M extends ReadName>(method: M, args: ArgsOf<M>): Promise<Outcome<ResultOf<M>>> {
     const once = async () => ({ value: await this.#ask(method, args) });
     try {
-      const done = methodInfo(method).auth === 'public' ? await once() : await this.gate.run(once, reasonFor(method));
+      const done = methodInfo(method).auth === 'public' ? await once() : await this.gate.run(once, reasonFor(method), methodInfo(method).always);
       return done ? { ok: true, value: done.value } : { ok: false, error: null };
     } catch (error) {
       return { ok: false, error: asApiError(error) };
@@ -364,13 +369,17 @@ export class DataClient {
     const attempt = async (): Promise<ResultOf<M>> => {
       const known = this.#unsure.get(key);
       const onceKey = known && this.now() - known.at < UNSURE_MS ? known.onceKey : uuid();
+      const person = this.#person;
       try {
         const value = await this.call(method, args, { optimistic, ...(once ? { onceKey } : {}) });
         this.#unsure.delete(key);
         return value;
       } catch (error) {
-        if (once && isHiccup(asApiError(error))) this.#unsure.set(key, { onceKey, at: this.now() });
-        else this.#unsure.delete(key);
+        // Somebody else holds the phone now: their list of keys is not ours to change.
+        if (person !== this.#person) throw error;
+        if (once && isHiccup(asApiError(error))) this.#unsure.set(key, { onceKey, at: known?.at ?? this.now() });
+        // "Sign in first" says nothing about the call before it, which may have been done.
+        else if (!lackIn(error)) this.#unsure.delete(key);
         throw error;
       }
     };
@@ -378,15 +387,16 @@ export class DataClient {
       try {
         // The engine still has the last word: a stranger may call a public method.
         if (info.auth === 'public') return { ok: true, value: await attempt() };
-        const done = await this.gate.run(async () => ({ value: await attempt() }), reason ?? reasonFor(method));
+        const done = await this.gate.run(async () => ({ value: await attempt() }), reason ?? reasonFor(method), info.always);
         return done ? { ok: true, value: done.value } : { ok: false, error: null };
       } catch (error) {
         return { ok: false, error: asApiError(error) };
-      } finally {
-        this.#writing.delete(key);
       }
     })();
     this.#writing.set(key, work);
+    void work.then(() => {
+      if (this.#writing.get(key) === work) this.#writing.delete(key);
+    });
     return work;
   }
 
@@ -517,13 +527,19 @@ export class DataClient {
 
   async loadMore(method: ReadName, args: unknown): Promise<void> {
     const entry = this.#entry(method, args as AnyArgs, true);
+    // The top of the list is being read again: its new end is known a moment later.
+    while (entry.running) await entry.running;
     const { said, run, pages } = entry;
     const cursor = (said as AnyPage | undefined)?.cursor;
-    if (!cursor || entry.running) return;
+    if (!cursor) return;
     const era = this.#era;
     const next = (await this.#ask(entry.method, { ...entry.args, cursor } as never)) as AnyPage;
+    if (era !== this.#era || entry.pages !== pages) return;
     // The list was read again in the meantime: this page may no longer follow its end.
-    if (era !== this.#era || entry.run !== run || entry.pages !== pages) return;
+    if (entry.run !== run) {
+      while (entry.running) await entry.running;
+      if (era !== this.#era || entry.pages !== pages || (entry.said as AnyPage | undefined)?.cursor !== cursor) return;
+    }
     entry.pages++;
     entry.said = append(entry.said as AnyPage, next);
     this.#draw(entry);
@@ -540,6 +556,11 @@ export class DataClient {
   /** Asks again for everything these methods said. What nobody looks at waits until somebody does. */
   invalidate(methods: readonly ReadName[]): void {
     this.#invalidate(methods, new Set());
+  }
+
+  /** Something changed and nobody can say what: a visit in the demo, a job of its clock. */
+  refreshAll(): void {
+    this.invalidate([...this.#entries.values()].map((entry) => entry.method));
   }
 
   #invalidate(methods: readonly ReadName[], more: ReadonlySet<Entry>): void {

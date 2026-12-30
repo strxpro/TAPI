@@ -21,6 +21,7 @@ export type { Change, Outcome, ReadState } from './client';
 export { describeError, useProblem, type Problem } from './errors';
 export type { Lack, SessionNeed } from './session';
 export { ApiError, isApiError } from './contract';
+export { toUtc, toVenueTime, venueToday, isRealTime, type VenueTime } from './time';
 
 /* ═══════════════════════════════════════════════════════════════════ the choice ═══ */
 
@@ -70,7 +71,8 @@ async function reach(engine: Api): Promise<Session | null> {
   const late = new Promise<null>((resolve) => {
     timer = setTimeout(() => resolve(null), PROBE_MS);
   });
-  const answer = engine.call('session.get').catch(() => null);
+  // A hotel page that answers everything with 200 is not our server.
+  const answer = engine.call('session.get').then((session) => (typeof session?.now === 'string' ? session : null), () => null);
   return Promise.race([answer, late]).finally(() => clearTimeout(timer));
 }
 

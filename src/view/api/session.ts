@@ -395,16 +395,19 @@ export class SessionGate {
   #ask(lack: Lack, reason: GateReason): Promise<boolean> {
     // The last one to listen has the screen.
     const listener = [...this.#listeners].at(-1);
-    if (!listener) return Promise.resolve(false);
+    // Nobody can open the sheet. Saying "closed by the person" would leave a button that does nothing.
+    if (!listener) return Promise.reject(lack === 'session' ? signedOut() : new ApiError('not_allowed', { reason: 'terms' }));
     return new Promise((resolve) => listener({ lack, reason, resume: () => resolve(true), cancel: () => resolve(false) }));
   }
 
   /**
    * Does `action` with an account: asks for one first when we know there is none, or after the server
    * refused, and then goes on. `undefined` = the person closed the sheet and nothing happened.
+   * `always`: works without the terms. Accepting them is such a method: asked for them first, it would wait for itself.
    */
-  async run<T>(action: () => Promise<T> | T, reason: GateReason): Promise<T | undefined> {
-    const known = this.lack();
+  async run<T>(action: () => Promise<T> | T, reason: GateReason, always = false): Promise<T | undefined> {
+    const lacking = this.lack();
+    const known = always && lacking === 'terms' ? null : lacking;
     if (known && !(await this.#ask(known, reason))) return undefined;
     // Signing in can uncover the next gap: new terms. Each is asked for once.
     const asked = new Set<Lack>();
