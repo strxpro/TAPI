@@ -21,7 +21,7 @@ export default function Blocking({ params: { personId, name }, close }: SheetPro
   return (
     <>
       <Block tone="no" height={170}>
-        <Word heading={2} valign="middle" style={{ marginRight: 54 }}>{t('blockTitle')}</Word>
+        <Word heading={2} valign="middle" style={{ marginRight: 54, marginBottom: 8 }}>{t('blockTitle')}</Word>
         <Text kind="body">{name}</Text>
       </Block>
       <Chips label={t('reason')} options={REASONS.map((id) => ({ id, name: words.decisionReasons[id] }))} value={reason ? [reason] : []} onChange={(next) => setReason(next.at(-1) ?? null)} />
@@ -37,7 +37,7 @@ export default function Blocking({ params: { personId, name }, close }: SheetPro
       <Text kind="small" style={{ padding: '4px 16px' }}>{t('blockEffect')}</Text>
       <Refused error={block.error} />
       <HoldWhen label={t('blockLabel')} height={140} busy={block.busy} ready={reason !== null && text.trim() !== ''} onMissing={() => setTried(true)} onDone={() => reason && void block.run({ personId, reason, text: text.trim() })}>
-        <Word valign="middle">{t('holdReveal')}</Word>
+        <Word valign="middle" style={{ marginBottom: 6 }}>{t('holdReveal')}</Word>
         <Text>{t('holdBlock')}</Text>
       </HoldWhen>
     </>

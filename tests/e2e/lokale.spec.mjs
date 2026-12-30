@@ -107,3 +107,20 @@ test('W-11 W-13 lokale na 320 px: nic nie wystaje', { ...calm, width: 320, heigh
     expect(await h.page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   }
 });
+
+test('A-LOKALE-01 W-02 zawieszenie bez odpowiedzi serwera: nic nie udaje, powód wraca do wyboru', { ...calm, allowErrors: true }, async (h) => {
+  await enter(h, 'admin.venue', { venueId: 'v-zorzyk' });
+  await onScreen(h).getByRole('button', { name: 'Zawieś' }).click();
+  await expect(h.page.locator('body')).toContainText('Zawiesić Zorzyk?');
+  await h.wait(500);
+  await faults(h, { 'admin.venues.suspend': { code: 'server' } });
+  await onScreen(h).locator('.aq-room .k-block').first().click();
+  await h.wait(900);
+  expect((await get(h)).venue.status).toBe('verified');
+  expect(await h.page.evaluate(() => window.router.screen.name)).toBe('admin.venue-suspend');
+  await faults(h, {});
+  await h.wait(300);
+  await onScreen(h).locator('.aq-room .k-block').first().click();
+  await expect.poll(async () => (await get(h)).venue.status).toBe('suspended');
+  await expect(onScreen(h)).toContainText('Zawieszony');
+});

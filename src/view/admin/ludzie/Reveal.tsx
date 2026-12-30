@@ -23,7 +23,7 @@ export default function Reveal({ params: { personId, name } }: SheetProps<'perso
     return (
       <>
         <Block tone={toneFor(personId)} height={250}>
-          <Word heading={2} valign="middle" style={{ marginRight: 54 }}>{seen.name}</Word>
+          <Word heading={2} valign="middle" style={{ marginRight: 54, marginBottom: 8 }}>{seen.name}</Word>
           <Text className="k-select">{seen.email}</Text>
         </Block>
         <Text kind="small" style={{ padding: '8px 16px' }}>{t('masked')}</Text>
@@ -34,7 +34,7 @@ export default function Reveal({ params: { personId, name } }: SheetProps<'perso
   return (
     <>
       <Block tone={toneFor(personId)} height={190}>
-        <Word heading={2} valign="middle" style={{ marginRight: 54 }}>{t('revealTitle')}</Word>
+        <Word heading={2} valign="middle" style={{ marginRight: 54, marginBottom: 8 }}>{t('revealTitle')}</Word>
         <Pair kind="body"><span>{name}</span></Pair>
       </Block>
       <Chips label={t('why')} options={QUICK.map((id) => ({ id, name: t(id) }))} value={quick}
@@ -42,7 +42,7 @@ export default function Reveal({ params: { personId, name } }: SheetProps<'perso
       <Area label={t('why')} value={reason} onChange={(text) => { setReason(text); setMissing(false); }} max={300} rows={2} hint={t('logged')} error={missing ? t('reasonNeeded') : problem?.fields['reason']} />
       <Refused error={reveal.error} />
       <HoldWhen label={t('revealLabel')} height={150} busy={reveal.busy} ready={reason.trim() !== ''} onMissing={() => setMissing(true)} onDone={() => void reveal.run({ personId, reason: reason.trim() })}>
-        <Word valign="middle">{t('holdReveal')}</Word>
+        <Word valign="middle" style={{ marginBottom: 6 }}>{t('holdReveal')}</Word>
         <Text>{t('holdRevealTo')}</Text>
       </HoldWhen>
     </>

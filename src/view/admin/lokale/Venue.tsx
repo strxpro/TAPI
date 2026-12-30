@@ -30,7 +30,9 @@ export default function Venue({ params: { venueId }, entryKey }: ScreenProps<'ad
 }
 
 function State({ of: { venue } }: { of: AdminVenue }) {
+  const t = useT(copy);
   const words = glossary[useLocale()];
+  if (venue.status === 'suspended') return <>{t('isSuspended')}</>;
   return <>{words.venue[venue.status === 'verified' && venue.hidden ? 'hidden' : venue.status].title}</>;
 }
 

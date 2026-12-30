@@ -189,11 +189,11 @@ function Clean({ pile, active }: { pile: readonly Tone[]; active: boolean }) {
       {last ? (
         <Line>
           <Block tone="number" grow={1.2} label={`${today} ${t('today', { count: today })}`} pad="18px 22px">
-            <Count value={today} from={0} valign="middle" />
+            <Count value={today} from={0} valign="middle" style={{ marginBottom: 8 }} />
             <Text kind="small">{t('today', { count: today })}</Text>
           </Block>
           <Block tone="block" pad="18px 20px" onPress={() => router.push('admin.audit', {})}>
-            <Word valign="middle">{t('log')}</Word>
+            <Word valign="middle" style={{ marginBottom: 8 }}>{t('log')}</Word>
             <Text kind="small">{t('last', { when: f.moment(last.at, { now }) })}</Text>
           </Block>
         </Line>

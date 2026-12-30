@@ -27,7 +27,7 @@ export default function Venues({ entryKey }: ScreenProps<'admin.venues'>) {
   const open = (venue: AdminVenueRow) => (press: Parameters<typeof router.push>[2]) => router.push('admin.venue', { venueId: venue.id }, press);
   /** What makes it different from the rest: the state first, then the taps. */
   const state = (venue: AdminVenueRow) =>
-    venue.status !== 'verified' ? words.venue[venue.status].title : venue.hidden ? t('hidden') : t('taps', { count: venue.taps30 });
+    venue.status === 'suspended' ? t('isSuspended') : venue.status !== 'verified' ? words.venue[venue.status].title : venue.hidden ? t('hidden') : t('taps', { count: venue.taps30 });
   const about = (venue: AdminVenueRow) => [words.venueKinds[venue.kind], venue.hasOwner ? words.plan[venue.plan].name : t('noOwner')].join(', ');
   const items = venues.data?.items ?? [];
   const quiet = business.data?.quietVenues.length ?? 0;
@@ -41,7 +41,7 @@ export default function Venues({ entryKey }: ScreenProps<'admin.venues'>) {
       {typed ? null : (
         <Line height={196}>
           <Block tone={which === 'quiet' ? 'block' : 'lime'} grow={1.45} pad="18px 22px" onPress={() => setWhich(null)} label={`${business.data?.venues.public ?? ''} ${t('onMap')}. ${t('all')}`}>
-            {business.data ? <Count value={business.data.venues.public} valign="middle" style={{ marginBottom: 8 }} /> : <Wait blocks={[1]} />}
+            {business.data ? <Count value={business.data.venues.public} valign="middle" style={{ marginBottom: 8 }} /> : business.error ? <Word valign="middle" style={{ marginBottom: 8 }}>{t('list')}</Word> : <Wait blocks={[1]} />}
             <Text kind="small">{t('onMap')}</Text>
           </Block>
           <Stack>
@@ -62,7 +62,7 @@ export default function Venues({ entryKey }: ScreenProps<'admin.venues'>) {
       ) : items.length <= FEW && !venues.hasMore ? (
         items.map((venue) => (
           <Block key={venue.id} tone={toneFor(venue.id)} height={items.length === 1 ? 280 : 172} morph={`venue-${venue.id}`} label={`${venue.name}, ${state(venue)}`} onPress={open(venue)}>
-            <Word valign="middle">{venue.name}</Word>
+            <Word valign="middle" style={{ marginBottom: 8 }}>{venue.name}</Word>
             <Pair kind="small"><span>{about(venue)}</span><span>{state(venue)}</span></Pair>
           </Block>
         ))

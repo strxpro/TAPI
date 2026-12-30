@@ -88,7 +88,7 @@ function Twin({ id, busy, onAnother }: { id: string; busy: boolean; onAnother():
   return (
     <>
       <Block tone={toneFor(id)} height={190} pad="20px 24px 18px" role="alert" morph={`venue-${id}`} onPress={(press) => router.push('admin.venue', { venueId: id }, press)}>
-        <Word valign="middle">{name ? t('exists', { name }) : t('exists', { name: '' }).replace(/:\s*$/, '')}</Word>
+        <Word valign="middle" style={{ marginBottom: 8 }}>{name ? t('exists', { name }) : t('exists', { name: '' }).replace(/:\s*$/, '')}</Word>
         <Text kind="small">{t('existsBody')}</Text>
       </Block>
       <Button tone="block" busy={busy} onPress={onAnother}>{t('another')}</Button>

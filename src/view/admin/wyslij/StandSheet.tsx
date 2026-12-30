@@ -52,7 +52,7 @@ function One({ of, close }: { of: AdminStandOrder; close(): void }) {
     <>
       <Block tone="amber" height={264} pad="18px 22px 16px">
         <div style={{ flex: '2.2 1 0', minHeight: 0, display: 'flex', margin: '-8px 60px 4px 0' }}><StandPicture order={of} /></div>
-        <Word heading={2} valign="middle">{of.venue.name}</Word>
+        <Word heading={2} valign="middle" style={{ marginBottom: 8 }}>{of.venue.name}</Word>
         <Text kind="small">{`${t('pieces', { count: of.quantity })}, ${t(of.design.color)}, ${words.standOrder[of.status].toLowerCase()}`}</Text>
       </Block>
       {of.reason ? <Block tone="no" grow={0} pad="16px 22px"><Text kind="note">{t('reason')}</Text><Text kind="body" read>{of.reason}</Text></Block> : null}

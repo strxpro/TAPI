@@ -32,13 +32,13 @@ export default function Broadcasts({ entryKey }: ScreenProps<'admin.broadcasts'>
     <Screen scroll scrollRef={box} onClose={back} left={t('past')}>
       {waiting.map((one) => (
         <Block key={one.id} tone="action" height={190} pad="20px 24px 18px" onPress={open(one)} label={`${words.broadcast[one.status]}: ${f.pick(one.title)}`}>
-          <Word valign="middle">{f.pick(one.title)}</Word>
+          <Word valign="middle" style={{ marginBottom: 8 }}>{f.pick(one.title)}</Word>
           <Text kind="small">{t('willGo', { when: f.moment(one.sendAt, { now }) })}</Text>
         </Block>
       ))}
       {last ? (
-        <Block tone="number" height={300} pad="22px 24px 18px" onPress={open(last)} label={`${f.pick(last.title)}. ${t('openedOf', { count: last.people, opened: last.opened })}`}>
-          <Count value={last.opened} valign="middle" />
+        <Block tone="number" height={items.length === 1 ? 460 : 300} pad="22px 24px 18px" onPress={open(last)} label={`${f.pick(last.title)}. ${t('openedOf', { count: last.people, opened: last.opened })}`}>
+          <Count value={last.opened} valign="middle" style={{ marginBottom: 8 }} />
           <Text kind="small">{t('openedOf', { count: last.people, opened: last.opened })}</Text>
           <Text kind="sub" lines={2} style={{ marginTop: 6 }}>{f.pick(last.title)}</Text>
         </Block>

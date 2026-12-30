@@ -82,7 +82,7 @@ test('A-WYSLIJ-03 limity, brak języka i alkohol', calm, async (h) => {
   await h.page.locator('.sheet textarea').nth(0).pressSequentially('A'.repeat(55));
   expect((await h.page.locator('.sheet textarea').nth(0).inputValue()).length).toBeLessThanOrEqual(50);
   await done(h);
-  await expect(onScreen(h)).toContainText('Po polsku pójdzie też: angielski, włoski');
+  await expect(onScreen(h)).toContainText('Bez tłumaczenia: angielski, włoski');
 });
 
 test('A-WYSLIJ-04 zaplanowana wysyłka i odwołanie', calm, async (h) => {
@@ -136,4 +136,16 @@ test('W-11 W-21 wysyłka na 320 px po angielsku', { ...calm, width: 320, height:
     await h.wait(400);
     expect(await h.page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   }
+});
+
+test('W-05 bez sieci: ponowienie jest słowem z ekranu, a nie nazwą z kodu', { ...calm, allowErrors: true }, async (h) => {
+  await enter(h);
+  await faults(h, { 'admin.broadcast.estimate': { code: 'offline' } });
+  await enter(h, 'admin.send');
+  const alert = onScreen(h).getByRole('alert');
+  await expect(alert).toBeVisible();
+  await expect(alert).not.toContainText('retry');
+  await faults(h, {});
+  await alert.getByRole('button').click();
+  await expect(onScreen(h)).toContainText('ze zgodą');
 });

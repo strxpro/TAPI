@@ -29,7 +29,7 @@ export default function WhoSheet({ params, close }: SheetProps<'send-who'>) {
   return (
     <>
       <Block tone={people === 0 && estimate.data ? 'open' : 'number'} height={176} pad="18px 82px 16px 24px" role="status" label={estimate.data ? `${people} ${t('people', { count: people })}` : t('counting')}>
-        {estimate.data ? <Count value={people} valign="middle" /> : null}
+        {estimate.data ? <Count value={people} valign="middle" style={{ marginBottom: 8 }} /> : null}
         <Text kind="small">{estimate.data ? (people === 0 ? t('nobody') : `${t('people', { count: people })}, ${t('phones', { count: estimate.data.pushes })}`) : (problem?.title ?? t('counting'))}</Text>
       </Block>
       <div style={{ margin: '10px 0 8px' }}>

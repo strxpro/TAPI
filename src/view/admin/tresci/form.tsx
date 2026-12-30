@@ -172,7 +172,7 @@ export function SecondThought({ name, effect, leaving, busy, onGo }: { name: str
   if (left !== null) {
     return (
       <Block tone="open" height={132} label={undo} onPress={() => { feel('cofnij'); setLeft(null); }}>
-        <Word valign="middle">{undo}</Word>
+        <Word valign="middle" style={{ marginBottom: 8 }}>{undo}</Word>
         <Text kind="small">{leaving(left)}</Text>
       </Block>
     );

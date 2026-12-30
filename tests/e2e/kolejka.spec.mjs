@@ -109,3 +109,40 @@ for (const [locale, word] of [['en', /Remove|Keep/], ['it', /Rimuov|Elimin|Togli
     expect(await h.page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   });
 }
+
+test('A-KOLEJKA-01 W-06 cofnięcie bez sieci: droga powrotu zostaje i za drugim razem działa', { ...calm, allowErrors: true }, async (h) => {
+  await enter(h);
+  const before = await left(h);
+  await button(h, 'Usuń').click();
+  await h.wait(500);
+  await h.tap('.aq-why .k-block >> nth=0');
+  await expect(h.page.locator('.aq-undo')).toContainText('Usunięte');
+  await faults(h, { 'admin.queue.undo': { code: 'offline' } });
+  await h.wait(300);
+  await h.tap('.aq-undo button');
+  await h.wait(700);
+  await expect(h.page.locator('.aq-undo')).toHaveCount(1);
+  expect(await left(h)).toEqual(before.slice(1));
+  await faults(h, {});
+  await h.tap('.aq-undo button');
+  await expect.poll(() => left(h)).toEqual(before);
+  await expect(h.page.locator('.aq-undo')).toHaveCount(0);
+});
+
+test('W-08 cała kolejka niecierpliwym palcem: podwójne stuknięcie rozstrzyga jedną sprawę', { ...phone, timeout: 90_000 }, async (h) => {
+  await enter(h);
+  let open = (await left(h)).length;
+  expect(open).toBeGreaterThan(5);
+  while (open > 0) {
+    await h.wait(500);
+    const box = await h.page.locator('.k-decide-card [role=button]').last().boundingBox();
+    const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    await h.tap(at);
+    await h.page.touchscreen.tap(at.x, at.y);
+    await h.wait(900);
+    if (await h.page.locator('.aq-why').count()) await h.tap('.aq-why .k-block >> nth=0');
+    await expect.poll(async () => (await left(h)).length).toBe(open - 1);
+    open -= 1;
+  }
+  await expect(onScreen(h)).toContainText('Czysto');
+});

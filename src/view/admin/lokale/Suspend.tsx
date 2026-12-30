@@ -21,18 +21,17 @@ export default function Suspend({ params: { venueId } }: ScreenProps<'admin.venu
   if (query.status === 'error' || !query.data) return <Screen onClose={back}><Trouble error={query.error} onAgain={query.refetch} /></Screen>;
   const pick = async (said: Said) => {
     const done = await suspend.run({ venueId, ...said });
-    if (done.ok) {
-      say(t('suspendDone'));
-      back();
-    } else if (done.error) {
+    // The venue behind says it in its own headline.
+    if (done.ok) back();
+    else if (done.error) {
       const words = errorWords(done.error, locale, (at) => f.moment(at));
       say(`${words.title}. ${words.body}`, { urgent: true });
     }
   };
   return (
     <Screen nav={false}>
-      <Block tone="block" height={window.innerHeight < 700 ? 152 : 186} pad="18px 24px 16px" morph={`suspend-${venueId}`}>
-        <Word heading={1} valign="middle">{t('suspendNow', { name: query.data.venue.name })}</Word>
+      <Block tone="block" height={window.innerHeight < 700 ? 152 : 206} pad="18px 24px 16px" morph={`suspend-${venueId}`}>
+        <Word heading={1} valign="middle" style={{ marginBottom: 8 }}>{t('suspendNow', { name: query.data.venue.name })}</Word>
         <Text kind="small">{t('suspendMeans')}</Text>
       </Block>
       <div className="aq-room"><Why reasons={SUSPEND} tone="no" title={t('suspend')} send={t('suspend')} busy={suspend.busy} onPick={(said) => void pick(said)} onBack={back} /></div>

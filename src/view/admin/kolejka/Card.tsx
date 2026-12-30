@@ -141,7 +141,7 @@ export function Card({ item, ask, similar, onMore }: { item: QueueItem; ask: str
       body = (
         <>
           <Block tone="flip" radius={34} grow={1.8} pad="18px 22px 14px">
-            <Word valign="middle">{f.money(request.priceGrosze)}</Word>
+            <Word valign="middle" style={{ marginBottom: 8 }}>{f.money(request.priceGrosze)}</Word>
             <Text kind="small">{t(request.period === 'year' ? 'perYear' : 'perMonth')}</Text>
           </Block>
           <Warn>{t('transfer')}</Warn>

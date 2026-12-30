@@ -48,7 +48,7 @@ export function Why({ reasons, tone, title, send, busy, onPick, onBack }: { reas
             onPick({ reason, text: t(text) });
           }}
         >
-          <Word valign="middle" lines={1} maxSize={92}>{t(word)}</Word>
+          <Word valign="middle" lines={1} maxSize={92} style={{ marginBottom: 8 }}>{t(word)}</Word>
           <Text kind="note" className="aq-said">{t(text)}</Text>
         </Block>
       ))}

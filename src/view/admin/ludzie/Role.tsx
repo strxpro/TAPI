@@ -15,14 +15,14 @@ export default function Role({ params: { personId, name, isAdmin }, close }: She
   return (
     <>
       <Block tone={isAdmin ? 'open' : 'no'} height={230}>
-        <Word heading={2} valign="middle" style={{ marginRight: 54 }}>{isAdmin ? t('roleGive') : t('roleTake')}</Word>
+        <Word heading={2} valign="middle" style={{ marginRight: 54, marginBottom: 8 }}>{isAdmin ? t('roleGive') : t('roleTake')}</Word>
         <Text kind="body">{name}</Text>
       </Block>
       <Text style={{ padding: '10px 16px 12px' }}>{mine && !isAdmin ? t('roleMine') : isAdmin ? t('roleGiveText') : t('roleTakeText')}</Text>
       <Refused error={set.error} />
       {sure ? (
         <Hold label={isAdmin ? t('giveLabel') : t('takeLabel')} height={150} busy={set.busy} onDone={() => void set.run({ personId, isAdmin })}>
-          <Word valign="middle">{t('holdReveal')}</Word>
+          <Word valign="middle" style={{ marginBottom: 6 }}>{t('holdReveal')}</Word>
           <Text>{isAdmin ? t('holdGive') : t('holdTakeRole')}</Text>
         </Hold>
       ) : <Button onPress={() => setSure(true)}>{t('sure')}</Button>}

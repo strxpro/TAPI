@@ -62,7 +62,7 @@ function Opened({ row: { key, on, updatedAt } }: { row: FlagRow }) {
         <Toggle label={t(key)} value={on} onChange={flip} disabled={set.busy} on={[t('on'), t('turnOff')]} off={[t('turnOn'), t('off')]} onTone="yes" offTone="no" />
       ) : on ? (
         <Hold label={t('offLabel', { name: t(key) })} height={120} busy={set.busy} onDone={() => flip(false)}>
-          <Word valign="middle">{t('hold')}</Word>
+          <Word valign="middle" style={{ marginBottom: 8 }}>{t('hold')}</Word>
           <Text kind="small">{t('holdOff')}</Text>
         </Hold>
       ) : <Button tone="yes" busy={set.busy} onPress={() => flip(true)}>{t('turnOn')}</Button>}

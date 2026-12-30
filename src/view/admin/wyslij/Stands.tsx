@@ -32,13 +32,13 @@ export default function Stands({ entryKey }: ScreenProps<'admin.stands'>) {
   return (
     <Screen scroll scrollRef={box} onClose={back} left={t('stands')}>
       {pieces ? (
-        <Block tone="number" height={216} pad="20px 24px 18px" label={`${pieces} ${t('toDo')}`}><Count value={pieces} valign="middle" /><Text kind="small">{t('toDo')}</Text></Block>
+        <Block tone="number" height={216} pad="20px 24px 18px" label={`${pieces} ${t('toDo')}`}><Count value={pieces} valign="middle" style={{ marginBottom: 8 }} /><Text kind="small">{t('toDo')}</Text></Block>
       ) : (
         <Block tone="yes" height={216} pad="24px 26px"><Word valign="middle" align="middle">{t('allDone')}</Word></Block>
       )}
       {todo.map((order) => (
         <Block key={order.id} tone={order.status === 'accepted' ? 'amber' : 'block'} height={150} pad="18px 22px 16px" onPress={open(order)} label={`${order.venue.name}, ${words.standOrder[order.status]}`}>
-          <Word valign="middle">{order.venue.name}</Word>
+          <Word valign="middle" style={{ marginBottom: 8 }}>{order.venue.name}</Word>
           <Pair kind="small"><span>{`${t('pieces', { count: order.quantity })}, ${t(order.paid ? 'paid' : 'unpaid').toLowerCase()}`}</span><span>{order.status === 'accepted' ? words.standOrder.accepted : f.moment(order.createdAt, { now })}</span></Pair>
         </Block>
       ))}

@@ -78,7 +78,7 @@ export default function Send() {
       <Stack>
         <Block tone="card" grow={4.4} radius={54} pad="18px 24px 22px" morph="broadcast-new" onPress={() => void text()} label={title ? `${title}. ${body}` : t('writeFirst')}>
           <div className="ws-from k-text k-small"><span><i data-tone="action" aria-hidden="true">T</i>TAPI</span><span>{planned ? f.moment(new Date(goes).toISOString(), { now }) : t('now')}</span></div>
-          <Word heading={1} valign="middle" weight={title ? 850 : 430}>{title || t('write')}</Word>
+          <Word heading={1} valign="middle" weight={title ? 850 : 430} style={{ marginBottom: 8 }}>{title || t('write')}</Word>
           <Text kind="body" lines={window.innerHeight < 700 ? 2 : 4}>{body || t('writeBody')}</Text>
         </Block>
         {alcohol.length ? <Notice>{t('alcohol', { words: alcohol.join(', ') })}</Notice>
@@ -106,7 +106,7 @@ export default function Send() {
 function Pick({ name, value, onPress }: { name: string; value: string; onPress(): void }) {
   return (
     <Block tone="tint" pad="12px 10px 10px 14px" label={`${name}: ${value}`} onPress={onPress}>
-      <Word valign="middle" lines={1} maxSize={34}>{name}</Word>
+      <Word valign="middle" lines={1} maxSize={34} style={{ marginBottom: 4 }}>{name}</Word>
       <Text kind="small" lines={1}>{value}</Text>
     </Block>
   );
@@ -115,13 +115,14 @@ const Next = ({ children, onPress }: { children: string; onPress(): void }) => <
 const Notice = ({ children }: { children: string }) => <div className="ws-notice k-text k-small" data-tone="open" role="status">{children}</div>;
 
 function Trouble({ error, onAgain }: { error: unknown; onAgain: (() => void) | null }) {
+  const words = glossary[useLocale()];
   const problem = useProblem(error);
   if (!problem) return null;
   const fields = isApiError(error, 'invalid') ? Object.values(problem.fields) : [];
   return (
     <div className="ws-notice k-text k-small" data-tone="open" role="alert">
       {fields.length ? fields.join('. ') : `${problem.title}. ${problem.body}`}
-      {onAgain ? <> <TextButton onPress={onAgain}>{problem.button}</TextButton></> : null}
+      {onAgain ? <> <TextButton onPress={onAgain}>{words.buttons[problem.button]}</TextButton></> : null}
     </div>
   );
 }

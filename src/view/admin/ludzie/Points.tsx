@@ -55,7 +55,7 @@ export default function Points({ params: { personId, name, balance }, close }: S
       ) : null}
       <Refused error={adjust.error} />
       <HoldWhen label={t('pointsLabel', { points: signed(by) })} height={140} busy={adjust.busy} ready={by !== 0 && reason.trim() !== ''} onMissing={() => setTried(true)} onDone={() => void adjust.run({ personId, points: by, reason: reason.trim() })}>
-        <Word valign="middle">{t('holdReveal')}</Word>
+        <Word valign="middle" style={{ marginBottom: 6 }}>{t('holdReveal')}</Word>
         <Text>{by < 0 ? t('holdTake') : t('holdAdd')}</Text>
       </HoldWhen>
     </>
