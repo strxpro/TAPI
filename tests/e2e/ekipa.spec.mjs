@@ -59,7 +59,7 @@ test('G-EKIPA-03 blokada zdejmuje z listy, odblokowanie jest w tym samym miejscu
   await expect.poll(list).not.toContain(name);
 });
 
-test('G-EKIPA-02 zaproszenie widać przed dołączeniem, a po zalogowaniu dołącza samo', { ...phone, boot: { start: 'recovered', opened: { from: 'link', url: 'tapi://p/PATEK234' } } }, async (h) => {
+test('G-EKIPA-02 zaproszenie z linku widać przed dołączeniem i bez konta', { ...phone, boot: { start: 'recovered', opened: { from: 'link', url: 'tapi://p/PATEK234' } } }, async (h) => {
   await expect.poll(() => screenName(h)).toBe('guest.invite');
   await expect(top(h).getByRole('heading', { level: 1 })).toContainText('Piątek');
   await expect(top(h).getByText(/zaprasza/)).toBeVisible();
@@ -67,8 +67,18 @@ test('G-EKIPA-02 zaproszenie widać przed dołączeniem, a po zalogowaniu dołą
   await expect(dialog(h)).toHaveAttribute('data-sheet', 'sign-in');
 });
 
+test('G-EKIPA-02 po zalogowaniu w trakcie dołącza samo i dopiero wtedy', phone, async (h) => {
+  await signIn(h);
+  await h.page.evaluate(() => window.data.engine.auth.signOut());
+  await show(h, 'guest.invite', { code: 'PATEK234', kind: 'room' });
+  await h.tap(button(top(h), 'Dołącz'));
+  await expect(dialog(h)).toHaveAttribute('data-sheet', 'sign-in');
+  await signIn(h, 'druga@example.org', 'Kasia');
+  await expect.poll(async () => (await call(h, 'rooms.get', { roomId: 'r-piatek' })).value?.people.some(({ name, me }) => me && name === 'Kasia'), { timeout: 8000 }).toBe(true);
+});
+
 test('G-EKIPA-02 zły link mówi po ludzku i ma wyjście', phone, async (h) => {
-  await show(h, 'guest.invite', { code: 'ZZZZ2222' });
+  await show(h, 'guest.invite', { kind: 'room', code: 'ZZZZ2222' });
   await expect(top(h).getByRole('heading', { level: 1 })).toBeVisible();
   await expect(top(h).getByText(/zaznaczone pola/)).toHaveCount(0);
   expect(await top(h).getByRole('button').count()).toBeGreaterThan(1);
