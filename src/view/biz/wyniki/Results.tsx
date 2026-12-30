@@ -42,13 +42,16 @@ export default function Results({ entryKey }: ScreenProps<'biz.results'>) {
   };
   const failed = venue.status === 'error' ? venue.error : allowed && results.status === 'error' ? results.error : null;
 
+  // Nobody has tapped here yet, and the plan has no longer range: nothing to switch to.
+  const blank = range === 'week' && LENGTH.month > PLANS[plan].resultsDays && results.data !== undefined && !results.data.before && isEmpty(results.data);
+
   return (
     <Screen
       scroll
       scrollRef={box}
       left={<h1 className="k-text k-sub">{t('title')}</h1>}
       onClose={() => router.back()}
-      footer={venue.data ? <Choice label={t('range')} value={range} onChange={setRange} height={66} options={[{ id: 'week', name: t('week') }, { id: 'month', name: t('month') }]} /> : null}
+      footer={venue.data && !blank ? <Choice label={t('range')} value={range} onChange={setRange} height={66} options={[{ id: 'week', name: t('week') }, { id: 'month', name: t('month') }]} /> : null}
     >
       {failed ? <Trouble error={failed} onAgain={again} height={room(690)} />
         : venue.data && !allowed ? <Locked />
@@ -57,6 +60,8 @@ export default function Results({ entryKey }: ScreenProps<'biz.results'>) {
     </Screen>
   );
 }
+
+const isEmpty = ({ taps, coupons, bookings }: BizResults): boolean => !taps && !coupons.used && !coupons.claimed && !bookings.count;
 
 function Loading() {
   const room = useRoom();
@@ -94,7 +99,7 @@ function Answer({ range, name, plan, owner, results, old }: { range: Range; name
   );
 
   const open = days.find(({ date }) => date === day);
-  const nothing = !taps && !coupons.used && !coupons.claimed && !bookings.count;
+  const nothing = isEmpty(results);
   if (nothing) {
     return before
       ? <Empty title={t('quietTitle')} tone="number" height={room(560)} {...(owner && { next: { name: t('emptyStep'), onPress: () => router.push('biz.stands') } })}>{t('quiet', { days: LENGTH[range] })}</Empty>

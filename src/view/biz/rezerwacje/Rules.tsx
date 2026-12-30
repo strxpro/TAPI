@@ -3,7 +3,7 @@ import type { BookingSettings, Id, WeekHours } from '../../api/contract';
 import { describeError, useMutation, useProblem, useQuery } from '../../api';
 import { BOOKING } from '../../config/business';
 import { useFormat, useT } from '../../i18n/core';
-import { BigToggle, Block, Button, Choice, feel, Line, Pair, say, Screen, Text, Wait, Word } from '../../kit';
+import { BigToggle, Block, Button, Choice, feel, Line, say, Screen, Text, Wait, Word } from '../../kit';
 import { router, useBlock, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { Trouble, useHere } from '../dzis/venue';
@@ -73,12 +73,16 @@ function Form({ venueId, entryKey, saved, week, owner, base }: { venueId: Id; en
   if (!owner) {
     return (
       <>
-        <Text kind="note" style={{ padding: '4px 16px 10px' }}>{t('onlyOwner')}</Text>
+        <Text kind="small" style={{ padding: '4px 16px 10px' }}>{t('onlyOwner')}</Text>
         {seats}
-        <Fact name={t('stay')} value={f.duration(draft.stayMin)} />
-        <Fact name={t('maxParty')} value={t('people', { count: draft.maxParty })} />
-        <Fact name={t('lead')} value={draft.leadMin ? f.duration(draft.leadMin) : t('leadNone')} />
-        <Fact name={t('auto')} value={draft.autoConfirmUpTo ? t('people', { count: draft.autoConfirmUpTo }) : t('autoNone')} />
+        <Line height={150}>
+          <Fact name={t('auto')} value={draft.autoConfirmUpTo ? t('people', { count: draft.autoConfirmUpTo }) : t('autoNone')} />
+          <Fact name={t('maxParty')} value={t('people', { count: draft.maxParty })} />
+        </Line>
+        <Line height={150}>
+          <Fact name={t('stay')} value={f.duration(draft.stayMin)} />
+          <Fact name={t('lead')} value={draft.leadMin ? f.duration(draft.leadMin) : t('leadNone')} />
+        </Line>
       </>
     );
   }
@@ -134,4 +138,6 @@ function Form({ venueId, entryKey, saved, week, owner, base }: { venueId: Id; en
 }
 
 const Wrong = ({ error }: { error: string | undefined }) => error ? <Text kind="small" style={{ padding: '4px 16px 8px' }}>{error}</Text> : null;
-const Fact = ({ name, value }: { name: string; value: string }) => <Block grow={0} radius={30} pad="14px 18px"><Pair kind="small"><span>{name}</span><span>{value}</span></Pair></Block>;
+const Fact = ({ name, value }: { name: string; value: string }) => (
+  <Block radius={38} pad="12px 16px 14px"><Text kind="note" lines={2}>{name}</Text><Word align="middle" valign="middle" lines={value.length > 9 ? 2 : 1} max={110} style={{ marginTop: 6 }}>{value}</Word></Block>
+);
