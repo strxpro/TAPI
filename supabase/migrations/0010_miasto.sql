@@ -202,11 +202,13 @@ begin
   with town as materialized (
     select x.id, x.timezone tz, x.week, x.closed_on, private.plan_of(x.id) as plan, (now() at time zone x.timezone)::date as today,
            private.wall(private.work_day(now(), x.timezone) + 1, starts, x.timezone) as day_end
-      from public.venues x
-     where case when only_venue is not null then x.id = only_venue else x.status = 'verified' and not x.hidden and x.removed_at is null end
+      -- całe miasto albo jeden lokal: osobne gałęzie, żeby o jeden lokal zapytać indeks, a nie czytać całe tabele
+      from (select z.* from public.venues z where only_venue is null and z.status = 'verified' and not z.hidden and z.removed_at is null
+            union all select z.* from public.venues z where z.id = only_venue) x
   ), held as (
     select f.id, f.venue_id, f.cost, f.created_at, f.valid_from, row_number() over (partition by f.venue_id order by f.created_at desc, f.id desc) as place
-      from public.offers f where private.offer_holds(f) and (only_venue is null or f.venue_id = only_venue)
+      from (select o.* from public.offers o where only_venue is null union all select o.* from public.offers o where o.venue_id = only_venue) f
+     where private.offer_holds(f)
   ), ranked as (
     select t.id, t.tz, t.week, t.closed_on, t.today, t.day_end, o.ids
       from town t join (select h.venue_id, array_agg(h.id order by h.cost, h.created_at desc, h.id desc) as ids
