@@ -110,7 +110,7 @@ function Order({ order, venueId }: { order: StandOrder; venueId: string }) {
     requested: t('nextRequested'), accepted: order.paid ? t('nextPaid') : t('nextAccepted'), shipped: t('nextShipped'), delivered: '', cancelled: order.reason ?? t('nextCancelled'),
   }[status];
   return (
-    <Block tone="number" height={status === 'cancelled' || status === 'delivered' ? 200 : 316} pad="18px 20px 14px" role="group" label={t(status)}>
+    <Block tone="number" height={status === 'cancelled' || status === 'delivered' ? 200 : 284} pad="18px 20px 14px" role="group" label={t(status)}>
       <Pair kind="small">
         <span>{status === 'requested' ? t('ordered', { date: f.date(order.createdAt, 'short') }) : t('changed', { date: f.date(order.updatedAt, 'short') })}</span>
         <span>{t('pieces', { count: order.quantity })}, {f.money(order.itemsGrosze + order.shippingGrosze)}</span>
