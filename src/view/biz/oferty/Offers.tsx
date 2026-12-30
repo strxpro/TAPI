@@ -31,10 +31,10 @@ export default function Offers({ entryKey }: ScreenProps<'biz.offers'>) {
   if (!venue || !offers.data) return <Screen left={t('title')}><Wait blocks={[2.6, 0.7, 0.7, 1]} /></Screen>;
 
   const tone = toneFor(venueId);
-  const standing = offers.data.filter(({ status }) => status === 'live' || status === 'paused' || status === 'sold_out').sort((a, b) => Number(b.status === 'live') - Number(a.status === 'live'));
+  const standing = offers.data.filter(({ status }) => status === 'live' || status === 'paused' || status === 'sold_out');
   const waiting = offers.data.filter(({ status }) => status === 'draft' || status === 'scheduled');
   const ended = offers.data.filter(({ status }) => status === 'ended');
-  const chosen = standing.find(({ id }) => id === open) ?? standing[0];
+  const chosen = standing.find(({ id }) => id === open) ?? standing.find(({ status }) => status === 'live') ?? standing[0];
   const liveStory = stories.data?.find(({ live }) => live);
   const nextEvent = events.data?.items.find(({ cancelled }) => !cancelled);
   const now = data.serverNow();
@@ -48,7 +48,11 @@ export default function Offers({ entryKey }: ScreenProps<'biz.offers'>) {
           <OfferBlock offer={offer} tone={tone} open={offer.id === chosen?.id} onOpen={() => setOpen(offer.id)} />
           {offer.id === chosen?.id && owner && offer.status !== 'sold_out' ? (
             <Toggle label={`${t('work')}: ${f.pick(offer.title)}`} height={64} value={offer.status === 'live'} disabled={pause.busy} on={split(t('on'))} off={split(t('off'))} onTone="yes" offTone="open"
-              onChange={(live) => void pause.run({ venueId, offerId: offer.id, paused: !live })} />
+              onChange={(live) => {
+                // Paused, it stays open where it was.
+                setOpen(offer.id);
+                void pause.run({ venueId, offerId: offer.id, paused: !live });
+              }} />
           ) : null}
         </Fragment>
       ))}

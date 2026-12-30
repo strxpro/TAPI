@@ -162,6 +162,9 @@ function Editor({ venue, entryKey }: ScreenProps<'biz.hours'> & { venue: BizVenu
           </div>
         ) : null}
 
+        {mode === 'week' && !nothing && !leave.asking ? (
+          <Text kind="note" align="middle" lines={2} className="b-note">{f.week(Object.fromEntries(WEEK.map((one) => [one, week[one] ? rangesOf(week[one]) : venue.week[one]])) as unknown as WeekHours).map(({ days, hours }) => `${days} ${hours}`).join(', ')}</Text>
+        ) : null}
         {adding ? (
           <div className="b-own"><div style={{ flex: 'none' }}>
             <Days label={t('pickDay')} today={today} value={null} onChange={(date) => {

@@ -1,0 +1,95 @@
+/** Stories and events of a venue. */
+import { readFileSync } from 'node:fs';
+import { back, faults, part, phone, PHOTO, press, tab, write } from './biz-lokal/phone.mjs';
+import { expect, test } from './harness.mjs';
+
+const picture = { ...PHOTO, mime: 'image/webp', width: 900, height: 1200, base64: readFileSync(new URL('../../src/view/assets/photos/burger-1.webp', import.meta.url)).toString('base64') };
+const show = async (h) => {
+  await h.hold(h.page.getByRole('button', { name: /^Opublikuj relację/ }).last(), 1400);
+  await h.wait(1300);
+};
+
+test('[B-RELACJE-01, B-RELACJE-02] relacja ze zdjęciem: przerwane wysyłanie czeka, potem wychodzi i daje się zdjąć', async () => {
+  const h = await phone({ native: { 'photo.get': picture } });
+  await tab(h, 'Oferty');
+  await part(h, 'story-new');
+  await write(h, 'Jedno zdanie', 'Burgery prosto z rusztu');
+  await faults(h, { 'media.upload': { code: 'offline', times: 1 } });
+  await press(h, 'Galeria', 1500);
+  await expect(h.page.getByRole('alert')).toContainText('Zdjęcie nie doszło');
+  await press(h, 'Spróbuj ponownie', 1500);
+  await press(h, '6 h');
+  await expect(h.page.getByLabel('Jedno zdanie')).toHaveValue('Burgery prosto z rusztu');
+  await show(h);
+  const row = h.page.getByRole('button', { name: /Burgery prosto z rusztu/ }).first();
+  await expect(row).toContainText('Jeszcze');
+  await row.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+  await h.wait(300);
+  await h.tap(row);
+  await h.wait(900);
+  await expect(h.page.getByText('0 zalogowanych osób')).toBeVisible();
+  await h.hold(h.page.getByRole('button', { name: /^Przytrzymaj, by zdjąć/ }).last(), 1400);
+  await h.wait(1200);
+  await expect(h.page.getByRole('button', { name: /Burgery prosto z rusztu/ })).toHaveCount(0);
+  expect(h.errors).toEqual([]);
+  await h.close();
+});
+
+test('[B-RELACJE-02] odmowa dostępu do aparatu prowadzi do ustawień', async () => {
+  const h = await phone({ native: { 'photo.get': { status: 'denied' } } });
+  await tab(h, 'Oferty');
+  await part(h, 'story-new');
+  await press(h, 'Aparat');
+  await press(h, 'Otwórz ustawienia');
+  expect(h.calls('open').length + h.calls('settings').length).toBeGreaterThan(0);
+  await h.close();
+});
+
+test('[B-RELACJE-05] na BASE relacja mówi, co daje PRO, bez udawanego formularza', async () => {
+  const h = await phone({ venue: 'v-ulep', name: 'Klemens' });
+  await tab(h, 'Oferty');
+  await part(h, 'story-new');
+  await expect(h.page.getByRole('heading', { name: 'Relacje są w PRO' })).toBeVisible();
+  await expect(h.page.getByRole('button', { name: 'Aparat' })).toHaveCount(0);
+  await h.close();
+});
+
+test('[B-RELACJE-04] wydarzenie: błąd przy polu, publikacja, zmiana, odwołanie', async () => {
+  const h = await phone();
+  await tab(h, 'Oferty');
+  await part(h, 'event-new');
+  await press(h, 'Opublikuj');
+  await expect(h.page.getByLabel('Jak się nazywa?')).toHaveAttribute('aria-invalid', 'true');
+  await write(h, 'Jak się nazywa?', 'Wieczór winyli');
+  await press(h, 'Bilet');
+  await press(h, 'Opublikuj');
+  await expect(h.page.getByText('Wpisz kwotę, na przykład 24,50')).toBeAttached();
+  await write(h, 'Cena biletu', '35');
+  await press(h, 'Opublikuj', 1300);
+  const row = h.page.getByRole('button', { name: /Wieczór winyli/ }).first();
+  await expect(row).toContainText('35');
+  await row.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+  await h.wait(300);
+  await h.tap(row);
+  await h.wait(900);
+  await expect(h.page.getByText('Damy znać wszystkim, którzy je zapisali.')).toBeAttached();
+  await h.page.getByRole('button', { name: /^Odwołać wydarzenie/ }).last().evaluate((element) => element.scrollIntoView({ block: 'center' }));
+  await h.wait(300);
+  await h.hold(h.page.getByRole('button', { name: /^Odwołać wydarzenie/ }).last(), 1400);
+  await h.wait(1300);
+  await expect(h.page.locator('.k-list').filter({ hasText: 'Wieczór winyli' })).toContainText('Odwołane');
+  expect(h.errors).toEqual([]);
+  await h.close();
+});
+
+test('[B-LOKAL-06] zaczęte wydarzenie pyta raz przy wyjściu', async () => {
+  const h = await phone();
+  await tab(h, 'Oferty');
+  await part(h, 'event-new');
+  await write(h, 'Jak się nazywa?', 'Turniej szachowy');
+  await back(h);
+  await expect(h.page.getByText('Zapisać zmiany?')).toBeVisible();
+  await press(h, 'Porzuć', 1000);
+  await expect(h.page.getByText('Nowa oferta')).toBeVisible();
+  await h.close();
+});

@@ -20,7 +20,12 @@ export default function Preview({ entryKey, active }: ScreenProps<'biz.preview'>
     if (event.target instanceof Element && event.target.closest('.k-x')) router.back();
     else feel('opor');
   };
-  const seen = venue?.status === 'verified' && !venue.hidden;
+  const wait = venue?.pendingChange;
+  // What the guests do not see yet, and why.
+  const why = !venue ? t('previewTitle')
+    : venue.status !== 'verified' ? `${t('previewHidden')}. ${w.venue[venue.status].title}.`
+      : venue.hidden ? `${t('previewHidden')}. ${w.venue.hidden.title}.`
+        : wait?.name ? t('pendingName', { name: wait.name }) : wait?.address ? t('pendingAddress', { address: wait.address }) : t('previewTitle');
   return (
     <div className="b-preview">
       <div className="b-preview-room" data-world="guest" onClickCapture={only} onPointerDownCapture={(event) => !(event.target instanceof Element && event.target.closest('.k-x')) && event.stopPropagation()}>
@@ -28,7 +33,7 @@ export default function Preview({ entryKey, active }: ScreenProps<'biz.preview'>
       </div>
       <div className="b-preview-bar">
         <button type="button" data-tone="active" data-press="" onClick={() => (feel('dotyk'), router.back())}>
-          <Text kind="small">{seen ? t('previewTitle') : t('previewHidden')}</Text>
+          <Text kind="small">{why}</Text>
           <Text kind="small">{w.buttons.back}</Text>
         </button>
       </div>

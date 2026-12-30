@@ -51,8 +51,9 @@ export function Dish({ venueId, sections, sectionId, item, tone, onDirty, onClos
   useEffect(() => onDirty(dirty), [dirty, onDirty]);
 
   const send = async () => {
-    const usual = readMoney(regular);
-    const low = readMoney(lowest);
+    // Alcohol is never sold cheaper.
+    const usual = alcohol ? null : readMoney(regular);
+    const low = alcohol ? null : readMoney(lowest);
     const bad = { ...(!name.pl.trim() && { name: t('name') }), ...((usual === undefined || low === undefined || (usual === null) !== (low === null) || (usual !== null && usual <= (price ?? Infinity))) && { regular: t('badPrice') }) };
     setWrong(bad);
     if (Object.keys(bad).length) {
@@ -67,7 +68,7 @@ export function Dish({ venueId, sections, sectionId, item, tone, onDirty, onClos
       ...(item && { itemId: item.id }),
       item: {
         name, note, priceGrosze: price, allergens, diet, alcohol, available: item?.available ?? true,
-        discount: usual != null && low != null ? { regularGrosze: usual, lowest30Grosze: low } : null,
+        discount: !alcohol && usual != null && low != null ? { regularGrosze: usual, lowest30Grosze: low } : null,
         ...(picked.photo ? { photo: picked.photo } : noPhoto ? { photo: null } : {}),
       },
     });
@@ -97,9 +98,13 @@ export function Dish({ venueId, sections, sectionId, item, tone, onDirty, onClos
             onChange={(id) => (setListing(id === 'known'), setAllergens(id === 'unknown' ? null : id === 'none' ? [] : allergens))}
             options={[{ id: 'unknown', name: t('unknown') }, { id: 'none', name: t('none') }, { id: 'known', name: t('known') }]} />
           {listing ? <Chips label={t('allergens')} value={allergens ?? []} onChange={(next) => setAllergens(next.length ? next : null)} options={(Object.keys(ALLERGENS) as Allergen[]).map((id) => ({ id, name: f.pick(ALLERGENS[id]) }))} /> : null}
-          <Text kind="small">{t('discount')}</Text>
-          <Field label={t('discount')} tone="tint" inputMode="decimal" value={regular} onChange={setRegular} error={wrong.regular ?? problem?.fields['discount.regularGrosze']} />
+          {alcohol ? null : (
+            <>
+              <Text kind="small">{t('discount')}</Text>
+              <Field label={t('discount')} tone="tint" inputMode="decimal" value={regular} onChange={setRegular} error={wrong.regular ?? problem?.fields['discount.regularGrosze']} />
           <Field label={t('lowest')} tone="tint" inputMode="decimal" value={lowest} onChange={setLowest} error={problem?.fields['discount.lowest30Grosze']} />
+            </>
+          )}
           {sections.length > 1 ? <Chips label={t('section')} value={[section]} onChange={(next) => setSection(next.find((id) => id !== section) ?? section)} options={sections.map((one) => ({ id: one.id, name: f.pick(one.name) }))} /> : null}
         </>
       ) : null}

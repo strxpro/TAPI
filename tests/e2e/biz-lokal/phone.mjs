@@ -1,6 +1,6 @@
 /** The owner of Zorzyk (staff in Ulep) with the phone in hand, already in the business world. */
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,7 +13,9 @@ let view = process.env.TAPI_VENUE_VIEW;
 /** Our own page: the real app with only our five folders in it. */
 function venueView() {
   if (view) return view;
-  const file = join(mkdtempSync(join(tmpdir(), 'tapi-venue-')), 'app.html');
+  const folder = mkdtempSync(join(tmpdir(), 'tapi-venue-'));
+  process.on('exit', () => rmSync(folder, { recursive: true, force: true }));
+  const file = join(folder, 'app.html');
   const built = spawnSync(process.execPath, ['tools/build-view.mjs', '--entry=tests/e2e/biz-lokal/page.tsx', `--out=${file}`], { cwd: ROOT, encoding: 'utf8' });
   if (built.status !== 0) throw new Error(built.stdout + built.stderr);
   return (view = file);
@@ -40,10 +42,37 @@ export const back = async (h) => {
 };
 /** The screen on top: the ones below stay in the tree. */
 export const press = async (h, name, wait = 800) => {
-  await h.tap(h.page.getByRole('button', { name }).or(h.page.getByRole('radio', { name })).or(h.page.getByRole('checkbox', { name })).last());
+  const by = { name, exact: typeof name === 'string' };
+  await h.tap(h.page.getByRole('button', by).or(h.page.getByRole('radio', by)).or(h.page.getByRole('checkbox', by)).last());
   await h.wait(wait);
 };
 
 export const faults = (h, given) => h.page.evaluate((all) => { globalThis.__tapiFaults = all; }, given);
 /** A small real JPEG, as the camera gives it. */
 export const PHOTO = { status: 'photo', mime: 'image/jpeg', width: 8, height: 8, base64: '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAf/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAX/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCdABmX/9k=' };
+
+/** Opens a part of a tab by its block, wherever it stands on the page. */
+export async function part(h, id) {
+  const block = h.page.locator(`[data-morph="${id}"]`).last();
+  await block.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+  await h.wait(150);
+  await h.tap(block);
+  await h.wait(900);
+}
+/** Writes into the letters or a field by its name, and lets it go. */
+export async function write(h, label, text) {
+  const field = h.page.getByLabel(label, { exact: true }).last();
+  await field.fill(text);
+  await field.blur();
+  await h.wait(250);
+}
+export const slider = (h, name) => h.page.getByRole('slider', { name }).last();
+/** What a guest reads on the page of the venue, drawn by the guest's own screen. */
+export async function guestSees(h) {
+  await h.page.getByText('Podgląd', { exact: true }).last().evaluate((element) => element.scrollIntoView({ block: 'center' }));
+  await h.tap(h.page.getByText('Podgląd', { exact: true }).last());
+  await h.wait(1300);
+  const text = await h.page.locator('.b-preview-room').innerText();
+  await back(h);
+  return text.replace(/\s+/g, ' ');
+}
