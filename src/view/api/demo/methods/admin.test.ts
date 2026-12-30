@@ -265,3 +265,35 @@ test('events and places of the city, switches, the goal', async () => {
   await b.enter('Bartek');
   assert.deepEqual(await refusal(b.api.call('biz.venues.create', { name: 'Nowy', kind: 'cafe', address: 'ul. Próbna 2', lat: 50.07, lng: 19.92 } as never), 'not_allowed'), { reason: 'off' });
 });
+
+test('two people ask for one venue: one gets it, the other hears no, and a new address waits for a check', async () => {
+  const b = await bench();
+  await b.enter('Ania');
+  const ask = async (name: string) => {
+    await b.enter(name);
+    await b.api.call('biz.venues.claim', { venueId: 'v-galgan', termsVersion: TERMS.biz, phone: '+48 600 100 200', message: 'Jestem właścicielem.' });
+  };
+  await ask('Bartek');
+  b.pass(HOUR);
+  await ask('Celina');
+  await b.enter('Ania');
+  const [first, second] = await matters(b, 'venue_claim');
+  assert.ok(first && second);
+  await b.api.call('admin.queue.decide', { itemId: first.id, approve: true });
+  assert.equal(await matter(b, second.id), undefined);
+  b.pass(UNDO);
+  await b.enter('Celina');
+  assert.ok((await inbox(b)).includes('biz_venue_rejected'));
+  await b.enter('Bartek');
+  assert.ok((await inbox(b)).includes('biz_venue_verified'));
+  const venue = await b.api.call('biz.venue.update', { venueId: 'v-galgan', patch: { address: 'ul. Nowa 5, Kraków' } });
+  assert.notEqual(venue.address, 'ul. Nowa 5, Kraków');
+  await b.enter('Ania');
+  const [change] = await matters(b, 'venue_change');
+  assert.ok(change);
+  await b.api.call('admin.queue.decide', { itemId: change.id, approve: true });
+  assert.equal((await b.api.call('venues.get', { venueId: 'v-galgan' })).address, 'ul. Nowa 5, Kraków');
+  const until = iso(b.now() + 40 * DAY);
+  const { plan } = await b.api.call('admin.venues.setPlan', { venueId: 'v-galgan', plan: 'vip', until, monthGrosze: PRICES.vip.month, note: 'Przelew' });
+  assert.deepEqual([plan.plan, plan.until], ['vip', until]);
+});
