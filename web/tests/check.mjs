@@ -157,9 +157,15 @@ try {
     assert.equal((await fetch(`${demo.url}/pl/pomoc`, { redirect: 'manual' })).headers.get('location'), '/pomoc');
   });
   await test('home: the wall opens, the dot lands, nothing jumps, little JavaScript', async () => {
-    const page = await contexts.pl.newPage();
+    // An empty cache, or the scripts would weigh nothing.
+    const fresh = await phone();
+    const page = await fresh.newPage();
     let bytes = 0;
-    page.on('requestfinished', async (r) => { if (/\.js(\?|$)/.test(r.url())) bytes += (await r.sizes()).responseBodySize; });
+    const cdp = await fresh.newCDPSession(page);
+    const scripts = new Set();
+    cdp.on('Network.requestWillBeSent', (e) => /\.js(\?|$)/.test(e.request.url) && scripts.add(e.requestId));
+    cdp.on('Network.loadingFinished', (e) => scripts.has(e.requestId) && (bytes += e.encodedDataLength));
+    await cdp.send('Network.enable');
     await page.addInitScript(() => {
       window.jumps = 0;
       new PerformanceObserver((list) => list.getEntries().forEach((e) => (window.jumps += e.value))).observe({ type: 'layout-shift', buffered: true });
@@ -179,7 +185,7 @@ try {
     assert.ok((await page.evaluate(() => window.jumps)) < 0.02, 'layout shift');
     assert.ok(bytes > 0 && bytes < 200_000, `scripts: ${bytes} B`);
     console.log(`       skrypty ${Math.round(bytes / 1000)} kB`);
-    await page.close();
+    await fresh.close();
   });
   await test('home: the keyboard opens a block, a tap opens its page, „Nie wiem” draws one', async () => {
     const page = await contexts.pl.newPage();

@@ -48,7 +48,7 @@ export default async function ForVenues({ params }: LocaleParams) {
       key: item.word, tone: SCENE_TONES[i] ?? 'block',
       body: (
         <span className={b.does}>
-          <span className={b.doesWord}><Word ratio={word.length > 3 ? 1.35 : 1.15} wide={1.02}>{word}</Word></span>
+          <span className={b.doesWord}><Word ratio={word.length > 3 ? 1.05 : 1.15} wide={0.72}>{word}</Word></span>
           <span className={b.doesBody}>{fill(item.body, { fee: PRICES.bookingFeePercent })}</span>
         </span>
       ),
@@ -57,7 +57,7 @@ export default async function ForVenues({ params }: LocaleParams) {
   return (
     <>
       <section className={b.hero} data-scene="" style={{ viewTransitionName: 'biz' }}>
-        <h1><Word ratio={0.98} wide={2.05} dot=".">{t.title}</Word></h1>
+        <h1><Word ratio={0.98} wide={2.5} dot=".">{t.title}</Word></h1>
         <p className={s.lead}>{t.lead}</p>
         <p><a className={s.button} href="#kontakt">{t.start}</a></p>
       </section>

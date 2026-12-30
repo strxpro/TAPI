@@ -1,5 +1,5 @@
 .place { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 0.75rem; padding: 7cqh 22px 22px; }
-.name { display: block; flex: none; width: 100%; }
+.name { display: block; flex: none; width: min(100%, 138cqh); }
 .low { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex: 1; min-height: 0; }
 .facts { display: grid; font-size: clamp(1.0625rem, 7cqmin, 1.5625rem); font-weight: 720; font-stretch: 80%; line-height: 1.1; padding-bottom: 2px; min-width: 0; }
 .photo { position: relative; flex: 0 1 52%; align-self: stretch; overflow: hidden; border-radius: 34px 50% 50% 50% / 34px 50% 50% 50%; border-radius: 9rem; transform: translateZ(0); }
@@ -16,9 +16,9 @@
 [data-shape='round'] .facts { justify-items: center; }
 [data-shape='round'] .photo { flex: 1; width: 100%; align-self: center; }
 [data-shape='arch'] .place { padding-top: 20cqh; }
-[data-shape='arch'] .name { width: 86%; margin-inline: auto; }
+[data-shape='arch'] .name { width: min(86%, 120cqh); margin-inline: auto; }
 @container (min-aspect-ratio: 1.3) {
   [data-shape='arch'] .place { padding-top: 11cqh; }
-  [data-shape='arch'] .name { width: 72%; }
+  [data-shape='arch'] .name { width: min(72%, 130cqh); }
   [data-shape='round'] .name { width: 78%; margin-inline: auto; }
 }
