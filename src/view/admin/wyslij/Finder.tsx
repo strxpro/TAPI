@@ -33,7 +33,7 @@ export function Finder({ what, title, none, id, name, onPick }: { what: 'venue' 
     <>
       <Field label={title} hint={none} value={typed} onChange={setTyped} type="text" inputMode="search" role="searchbox" enterKeyHint="search" autoComplete="off" autoCapitalize="off" />
       {typed || what === 'event' ? (
-        <List tone="card" label={title}>
+        <List label={title}>
           {found.length ? found.map((one) => <Item key={one.id} sub={one.about} onPress={() => { onPick({ id: one.id, name: one.name }); setTyped(''); }}>{one.name}</Item>) : <Item>{t('noVenue')}</Item>}
         </List>
       ) : null}

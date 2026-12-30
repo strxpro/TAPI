@@ -9,3 +9,4 @@
 .tr-map { position: relative; height: min(52vh, 440px); border-radius: var(--r-card); overflow: hidden; }
 .tr-times { flex: none; display: flex; align-items: stretch; gap: var(--gap); }
 .tr-times > * { flex: 1 1 0; min-width: 0; }
+.tr-none { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; background: var(--soft); color: var(--acct); }

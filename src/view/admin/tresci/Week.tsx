@@ -14,9 +14,10 @@ export function Week({ week, onChange, errors }: { week: WeekHours; onChange(wee
   const f = useFormat();
   const [opened, setOpened] = useState<Weekday | null>(null);
   const set = (day: Weekday, ranges: WeekHours[Weekday]) => onChange({ ...week, [day]: ranges });
+  const name = (day: Weekday) => f.weekday(day).replace(/^./, (letter) => letter.toUpperCase());
   const rows = (days: readonly Weekday[]) => days.length ? (
     <List label={t('hours')}>
-      {days.map((day) => <Item key={day} end={f.dayHours(week[day])} {...(errors[`week.${day}`] && { sub: errors[`week.${day}`] })} onPress={() => setOpened(day)}>{f.weekday(day)}</Item>)}
+      {days.map((day) => <Item key={day} end={f.dayHours(week[day])} {...(errors[`week.${day}`] && { sub: errors[`week.${day}`] })} onPress={() => setOpened(day)}>{name(day)}</Item>)}
     </List>
   ) : null;
   if (!opened) return rows(DAYS);
@@ -25,7 +26,7 @@ export function Week({ week, onChange, errors }: { week: WeekHours; onChange(wee
     <>
       {rows(DAYS.slice(0, opened - 1))}
       <div className="tr-day">
-        <SwitchRow sub={f.dayHours(week[opened])} value={Boolean(range)} onChange={(on) => set(opened, on ? [{ ...USUAL }] : [])}>{f.weekday(opened)}</SwitchRow>
+        <SwitchRow sub={f.dayHours(week[opened])} value={Boolean(range)} onChange={(on) => set(opened, on ? [{ ...USUAL }] : [])}>{name(opened)}</SwitchRow>
         {range ? (
           <div className="tr-times">
             <Field type="time" label={t('opens')} value={range.open} onChange={(open) => open && set(opened, [{ ...range, open }, ...week[opened].slice(1)])} />

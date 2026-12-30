@@ -1,6 +1,6 @@
 /* The top of a phone with the message on it: the hour is the one at which it will come. */
-.ws-phone > .k-skin { background: #16181c; border-radius: 28px 28px var(--r-card) var(--r-card) !important; box-shadow: var(--lift-high) !important; }
-.ws-screen { position: relative; padding: 18px 14px 16px; color: #f4f2ed; text-align: center; background: radial-gradient(120% 90% at 50% 118%, var(--acc), transparent 72%); }
+.ws-phone > .k-skin { background: #16181c; border-radius: 28px 28px var(--r-card) var(--r-card) !important; box-shadow: inset 0 0 0 1px var(--hair), var(--lift-high) !important; }
+.ws-screen { position: relative; padding: 18px 14px 16px; color: #f4f2ed; text-align: center; background: radial-gradient(130% 95% at 50% 104%, color-mix(in srgb, var(--acc) 82%, transparent), transparent 74%); }
 .ws-day { font-size: var(--t-small); opacity: .8; }
 .ws-clock { margin: 2px 0 16px; font-family: var(--font-head); font-size: 3.25rem; font-weight: 400; line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
 .ws-bubble { display: flex; gap: 11px; padding: 12px; border-radius: 18px; background: #f4f2ed; color: #16181c; text-align: start; }
