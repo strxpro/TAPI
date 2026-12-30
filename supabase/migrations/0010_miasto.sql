@@ -199,27 +199,36 @@ declare
   starts constant text := private.cfg_text('day_starts');
 begin
   return query
-  with held as (
-    select f.id, f.venue_id, f.cost, f.created_at, f.valid_from, f.stock, nullif(f.time_window, 'null') as win, x.timezone tz, x.week, x.closed_on,
-           (now() at time zone x.timezone)::date as today, private.wall(private.work_day(now(), x.timezone) + 1, starts, x.timezone) as day_end,
-           row_number() over (partition by f.venue_id order by f.created_at desc, f.id desc) as place
-      from public.offers f join public.venues x on x.id = f.venue_id
-     where private.offer_holds(f) and case when only_venue is not null then x.id = only_venue else x.status = 'verified' and not x.hidden and x.removed_at is null end
+  with town as materialized (
+    select x.id, x.timezone tz, x.week, x.closed_on, private.plan_of(x.id) as plan, (now() at time zone x.timezone)::date as today,
+           private.wall(private.work_day(now(), x.timezone) + 1, starts, x.timezone) as day_end
+      from public.venues x
+     where case when only_venue is not null then x.id = only_venue else x.status = 'verified' and not x.hidden and x.removed_at is null end
+  ), held as (
+    select f.id, f.venue_id, f.cost, f.created_at, f.valid_from, row_number() over (partition by f.venue_id order by f.created_at desc, f.id desc) as place
+      from public.offers f where private.offer_holds(f) and (only_venue is null or f.venue_id = only_venue)
+  ), ranked as (
+    select t.id, t.tz, t.week, t.closed_on, t.today, t.day_end, o.ids
+      from town t join (select h.venue_id, array_agg(h.id order by h.cost, h.created_at desc, h.id desc) as ids
+        from held h join town x on x.id = h.venue_id
+       where h.place <= (plans -> x.plan ->> 'activeOffers')::integer and (h.valid_from is null or h.valid_from <= now()) group by h.venue_id) o on o.venue_id = t.id
   )
-  select distinct on (o.venue_id) o.venue_id, o.id from held o
-   where o.place <= (plans -> private.plan_of(o.venue_id) ->> 'activeOffers')::integer and (o.valid_from is null or o.valid_from <= now())
-     and (o.stock is null or private.offer_left(o.id) > 0)
-     and exists (
-       select 1
-         from (select now() s, o.day_end e where o.win is null
-               union all
-               select private.wall(o.today + i, o.win ->> 'from', o.tz),
-                      private.wall(o.today + i + case when o.win ->> 'to' <= o.win ->> 'from' then 1 else 0 end, o.win ->> 'to', o.tz)
-                 from generate_series(-1, 1) i where o.win -> 'days' @> to_jsonb(extract(isodow from o.today + i)::integer)) w
-         join (select h.s, h.e from generate_series(-1, 1) i cross join lateral private.day_ranges(o.venue_id, o.week, o.closed_on, o.tz, o.today + i) h
-               union all select now(), o.day_end where not private.has_hours(o.venue_id)) h
-           on greatest(w.s, h.s, now()) < least(o.day_end, w.e, h.e))
-   order by o.venue_id, o.cost, o.created_at desc, o.id desc;
+  -- Od najtańszej, do pierwszej, którą da się dziś odebrać: zapas i godziny są drogie, więc tylko tyle, ile trzeba.
+  select t.id, z.id from ranked t cross join lateral (
+    select o.id from (select f.id, f.stock, nullif(f.time_window, 'null') as win, f.venue_id, t.tz, t.week, t.closed_on, t.today, t.day_end, u.n
+      from unnest(t.ids) with ordinality u(id, n) join public.offers f on f.id = u.id) o
+     where (o.stock is null or private.offer_left(o.id) > 0)
+       and exists (
+         select 1
+           from (select now() s, o.day_end e where o.win is null
+                 union all
+                 select private.wall(o.today + i, o.win ->> 'from', o.tz),
+                        private.wall(o.today + i + case when o.win ->> 'to' <= o.win ->> 'from' then 1 else 0 end, o.win ->> 'to', o.tz)
+                   from generate_series(-1, 1) i where o.win -> 'days' @> to_jsonb(extract(isodow from o.today + i)::integer)) w
+           join (select h.s, h.e from generate_series(-1, 1) i cross join lateral private.day_ranges(o.venue_id, o.week, o.closed_on, o.tz, o.today + i) h
+                 union all select now(), o.day_end where not private.has_hours(o.venue_id)) h
+             on greatest(w.s, h.s, now()) < least(o.day_end, w.e, h.e))
+     order by o.n limit 1) z;
 end $$;
 create function private.first_offer(v text, me uuid) returns uuid
 language plpgsql stable security definer set search_path = '' as $$

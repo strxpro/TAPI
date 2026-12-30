@@ -9,3 +9,7 @@ begin
     execute format('alter function %s set jit = off', f);
   end loop;
 end $$;
+
+-- Pulpit admina liczy ostatni tydzień i miesiąc całego miasta: bez tych dwóch czyta wszystkie stuknięcia od początku.
+create index taps_at on public.taps (at);
+create index claims_at on public.claims (created_at);

@@ -1569,7 +1569,8 @@ begin
         filter (where z.plan <> 'base' and z.by = 'trial'), '[]') as trials
     into s from (
       select v.id, v.phone, private.is_public(v.id) as pub, private.plan_of(v.id) as plan, (n.x).by, (n.x).month_grosze as month, (n.x).ends_at as ends
-        from public.venues v, lateral (select private.adm_period(v.id) as x) n where v.removed_at is null) z;
+        -- `offset 0`: okres i plan liczone raz na lokal, a nie w każdej sumie z osobna
+        from public.venues v, lateral (select private.adm_period(v.id) as x offset 0) n where v.removed_at is null offset 0) z;
   return jsonb_build_object(
     'mrrGrosze', s.mrr,
     'goal', coalesce((select a.value from public.app_state a where a.key = 'goal'), private.cfg('goal')),

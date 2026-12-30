@@ -763,28 +763,37 @@ declare
   tz text := private.cfg_text('city', 'timezone');
   spend jsonb := private.cfg('planner', 'spendGrosze');
   first date := (a at time zone tz)::date - 1;
+  -- wybrane miejsca mogą wyjść poza porę planu, szukane nigdy
+  days integer := case when keys is null then (b at time zone tz)::date - first else 3 end;
   likes text[] := array(select unnest(p.interests) from public.profiles p where p.id = me);
   kinds text[] := array(select k from unnest(likes) i cross join lateral jsonb_array_elements_text(private.cfg('interests', i, 'kinds')) k);
   shows text[] := array(select k from unnest(likes) i cross join lateral jsonb_array_elements_text(private.cfg('interests', i, 'events')) k);
   deals text[];
 begin
-  -- oferty całego miasta jednym zapytaniem; po jednym lokalu tylko dla kilku wybranych miejsc
+  -- Oferty, oceny i godziny całego miasta po jednym zapytaniu. Pytane po kolei o tysiąc lokali trwały ponad sekundę.
   if keys is null then
     deals := array(select o.venue_id from private.first_offers() o);
   elsif not lite then
     deals := array(select v.id from public.venues v where 'venue:' || v.id = any (keys) and private.first_offer(v.id, me) is not null);
   end if;
   return query
+  with town as materialized (
+    select v.* from public.venues v
+     where v.status = 'verified' and not v.hidden and v.removed_at is null and v.lat is not null and v.lng is not null and (keys is null or 'venue:' || v.id = any (keys))
+  ), hours as (
+    select t.id, range_agg(tstzrange(o.s, o.e, '[]')) as spans
+      from town t cross join generate_series(0, days) i cross join lateral private.day_ranges(t.id, t.week, t.closed_on, t.timezone, first + i) o
+     where not lite group by t.id
+  ), stars as (
+    select r.venue_id, round(avg(r.stars), 1)::double precision as average from public.reviews r
+     where not lite and private.flag('reviews') and r.removed_at is null and (keys is null or 'venue:' || r.venue_id = any (keys)) group by r.venue_id
+  )
   select 'venue:' || v.id, 'venue', v.id, v.kind, v.id, jsonb_build_object('pl', v.name, 'en', v.name, 'it', v.name), v.tagline,
          v.lat, v.lng, coalesce(v.address, ''), (select f.photo from public.venue_photos f where f.venue_id = v.id order by f.pos, f.id limit 1),
          (spend ->> v.price_level::text)::integer, v.moods, cardinality(array_positions(kinds, v.kind)),
-         coalesce(v.id = any (deals), false),
-         case when not lite then coalesce((private.rating_of(v.id) ->> 'average')::double precision, 0) end,
-         null::integer, false,
-         case when not lite then (select range_agg(tstzrange(s.starts_at, s.ends_at, '[]')) from private.open_spans(v.id, first, 4) s) end,
-         null::timestamptz, null::timestamptz
-    from public.venues v
-   where v.status = 'verified' and v.lat is not null and v.lng is not null and (keys is null or 'venue:' || v.id = any (keys)) and private.is_public(v.id);
+         d.id is not null, case when not lite then coalesce(r.average, 0) end,
+         null::integer, false, h.spans, null::timestamptz, null::timestamptz
+    from town v left join hours h on h.id = v.id left join stars r on r.venue_id = v.id left join unnest(deals) d(id) on d.id = v.id;
   return query
   select 'spot:' || s.id, 'spot', s.id, 'spot', s.id, s.name, s.note, s.lat, s.lng, s.address, s.cover, s.price_grosze, s.moods,
          (select count(*)::integer from unnest(likes) i where i = any (s.interests)), false, 0::double precision, s.stay_min, s.week is null,
@@ -799,8 +808,11 @@ begin
          private.event_moods(e.kind), cardinality(array_positions(shows, e.kind)), false, 0::double precision, null::integer, false, null::tstzmultirange,
          e.starts_at, private.event_end(e.starts_at, e.ends_at)
     from public.events e
-   cross join lateral (select private.event_card(e.id, null) -> 'place' as place) x
-   where e.starts_at between a - interval '1 day' and b + interval '1 day' and e.cancelled_at is null
+   -- `offset 0`: karta liczona raz, a nie przy każdym polu z osobna
+   cross join lateral (select private.event_card(e.id, null) -> 'place' as place offset 0) x
+   -- spóźnić się wolno kwadrans, a po końcu planu nic się nie zaczyna
+   where e.starts_at between a - case when keys is null then interval '15 minutes' else interval '1 day' end and b + case when keys is null then interval '0' else interval '1 day' end
+     and e.cancelled_at is null
      and (e.venue_id is not null or e.spot is not null)
      and (keys is null or 'event:' || e.id = any (keys)) and private.event_visible(e.id, null);
 end $$;
