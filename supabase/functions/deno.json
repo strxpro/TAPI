@@ -1,0 +1,14 @@
+{
+  "tasks": {
+    "check": "deno check --quiet . && deno lint --quiet",
+    "test": "deno test --quiet --allow-env --allow-net=127.0.0.1"
+  },
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true
+  },
+  "unstable": ["sloppy-imports"],
+  "fmt": { "singleQuote": true, "lineWidth": 120 },
+  "lock": false
+}
