@@ -537,7 +537,8 @@ language sql stable parallel safe as $$
   select ((at at time zone tz) - (select (c.value #>> '{}')::interval from public.app_config c where c.key = 'day_starts'))::date;
 $$;
 create function private.dist(lat1 double precision, lng1 double precision, lat2 double precision, lng2 double precision) returns integer
-language sql immutable parallel safe as $$
+-- strict: bez położenia gościa nie ma odległości. least(1, null) dałoby pół obwodu Ziemi.
+language sql immutable strict parallel safe as $$
   select round(2 * 6371000 * asin(least(1, sqrt(sin(radians(lat2 - lat1) / 2) ^ 2
     + cos(radians(lat1)) * cos(radians(lat2)) * sin(radians(lng2 - lng1) / 2) ^ 2))))::integer;
 $$;
@@ -700,7 +701,7 @@ create function private.once(who uuid, m text, p jsonb) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
   k uuid;
-  person constant uuid := coalesce(who, '00000000-0000-0000-0000-000000000000');
+  whose constant uuid := coalesce(who, '00000000-0000-0000-0000-000000000000');
   r jsonb;
 begin
   if who is not null then
@@ -713,11 +714,11 @@ begin
   if k = '00000000-0000-0000-0000-000000000000' then
     perform private.invalid('onceKey', 'format');
   end if;
-  insert into public.once_keys (person, method, key) values (person, m, k) on conflict do nothing;
+  insert into public.once_keys (person, method, key) values (whose, m, k) on conflict do nothing;
   if found then
     return null;
   end if;
-  select o.result into r from public.once_keys o where o.person = once.person and o.method = m and o.key = k;
+  select o.result into r from public.once_keys o where o.person = whose and o.method = m and o.key = k;
   return r;
 end $$;
 
@@ -726,14 +727,14 @@ create function private.once_done(who uuid, m text, p jsonb, r jsonb) returns js
 language plpgsql security definer set search_path = '' as $$
 declare
   k uuid;
-  person constant uuid := coalesce(who, '00000000-0000-0000-0000-000000000000');
+  whose constant uuid := coalesce(who, '00000000-0000-0000-0000-000000000000');
 begin
   if p ->> 'onceKey' is not null then
     k := private.to_id(p ->> 'onceKey');
     if r ? 'error' or r -> 'ok' = 'false' then
-      delete from public.once_keys o where o.person = once_done.person and o.method = m and o.key = k;
+      delete from public.once_keys o where o.person = whose and o.method = m and o.key = k;
     else
-      update public.once_keys o set result = r where o.person = once_done.person and o.method = m and o.key = k;
+      update public.once_keys o set result = r where o.person = whose and o.method = m and o.key = k;
     end if;
   end if;
   return r;
