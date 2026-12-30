@@ -112,7 +112,7 @@ export default function Menu({ entryKey }: ScreenProps<'biz.menu'>) {
             ) : null}
           </List>
           {owner && !(open?.item === 'new' && open.section === section.id) ? (
-            <Block tone="tint" height={62} pad="12px 20px" disabled={count >= LIMITS.menuItems} onPress={() => go({ section: section.id, item: 'new' })}><Word align="middle" valign="middle">{t('newDish')}</Word></Block>
+            <Block tone="block" height={62} pad="12px 20px" disabled={count >= LIMITS.menuItems} onPress={() => go({ section: section.id, item: 'new' })}><Word align="middle" valign="middle">{t('newDish')}</Word></Block>
           ) : null}
         </div>
       ))}
@@ -152,7 +152,7 @@ function Name({ venueId, section, onClose }: { venueId: Id; section: MenuSection
     if (done.ok) (feel('odmowa'), onClose());
   };
   return (
-    <section className="b-dish" data-tone="active" aria-label={t('section')}>
+    <section className="b-dish b-own-in" data-tone="active" aria-label={t('section')}>
       {asking && section ? (
         <Stack height={150}>
           <Word align="middle" valign="middle">{t('removeWith', { count: section.items.length })}</Word>

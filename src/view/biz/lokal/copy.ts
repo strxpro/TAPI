@@ -23,7 +23,7 @@ export const copy = defineCopy({
     room: '{used} z {max}', photoNo: 'Zdjęcie {n} z {all}', moveHint: 'Przytrzymaj i przesuń', full: 'Komplet zdjęć', fullText: 'Twój plan mieści {max}. Usuń jedno albo zobacz plany.', plans: 'Zobacz plany',
     // the hours
     hours: 'Godziny', closed: 'Zamknięte', open: 'Otwórz', close: 'Zamknij', allDay: 'Cała doba', from: 'Od', to: 'Do', pause: 'Przerwa', noPause: 'Bez przerwy', copyTo: 'Skopiuj', copyAsk: 'Stuknij dni', everywhere: 'Na cały tydzień',
-    done: 'Gotowe', week: 'Tydzień', special: 'Inne dni', addDay: 'Dodaj dzień', specialEmpty: 'Święto, urlop, impreza? Ustaw ten jeden dzień inaczej.', pickDay: 'Który dzień', removeDay: 'Jak zwykle', nextDay: '{time} rano', edgeOpen: '{day}, otwarcie', edgeClose: '{day}, zamknięcie',
+    done: 'Gotowe', week: 'Tydzień', special: 'Inne dni', addDay: 'Dodaj dzień', specialEmpty: 'Święto, urlop, impreza? Ustaw ten jeden dzień inaczej.', giveUp: 'Zostaw', pickDay: 'Który dzień', removeDay: 'Jak zwykle', nextDay: '{time} rano', edgeOpen: '{day}, otwarcie', edgeClose: '{day}, zamknięcie',
     noHours: 'Godziny nieznane', noHoursText: 'Dopóki nic tu nie ma, goście czytają „Godziny nieznane”.', firstHours: 'Ustaw 9–17',
   },
   en: {
@@ -43,7 +43,7 @@ export const copy = defineCopy({
     photosTitle: 'Photos', cover: 'Main', makeCover: 'Make main', remove: 'Delete', removing: 'The photo is going', earlier: 'Earlier', later: 'Later', noPhotos: 'No photos', noPhotosText: 'One good photo of the inside is enough to start.',
     room: '{used} of {max}', photoNo: 'Photo {n} of {all}', moveHint: 'Hold and move', full: 'Photos are full', fullText: 'Your plan holds {max}. Delete one or see the plans.', plans: 'See plans',
     hours: 'Hours', closed: 'Closed', open: 'Open', close: 'Close', allDay: '24 hours', from: 'From', to: 'To', pause: 'Break', noPause: 'No break', copyTo: 'Copy', copyAsk: 'Tap the days', everywhere: 'Whole week',
-    done: 'Done', week: 'Week', special: 'Other days', addDay: 'Add a day', specialEmpty: 'Holiday, time off, a party? Set that one day differently.', pickDay: 'Which day', removeDay: 'As usual', nextDay: '{time} next day', edgeOpen: '{day}, opening', edgeClose: '{day}, closing',
+    done: 'Done', week: 'Week', special: 'Other days', addDay: 'Add a day', specialEmpty: 'Holiday, time off, a party? Set that one day differently.', giveUp: 'Leave it', pickDay: 'Which day', removeDay: 'As usual', nextDay: '{time} next day', edgeOpen: '{day}, opening', edgeClose: '{day}, closing',
     noHours: 'Hours unknown', noHoursText: 'While this is empty, guests read “Hours unknown”.', firstHours: 'Set 9–17',
   },
   it: {
@@ -63,7 +63,7 @@ export const copy = defineCopy({
     photosTitle: 'Foto', cover: 'Principale', makeCover: 'Principale', remove: 'Elimina', removing: 'La foto se ne va', earlier: 'Prima', later: 'Dopo', noPhotos: 'Senza foto', noPhotosText: 'Una bella foto dell’interno basta per iniziare.',
     room: '{used} di {max}', photoNo: 'Foto {n} di {all}', moveHint: 'Tieni premuto e sposta', full: 'Foto al completo', fullText: 'Il tuo piano ne contiene {max}. Eliminane una o guarda i piani.', plans: 'Vedi i piani',
     hours: 'Orari', closed: 'Chiuso', open: 'Apri', close: 'Chiudi', allDay: '24 ore', from: 'Dalle', to: 'Alle', pause: 'Pausa', noPause: 'Senza pausa', copyTo: 'Copia', copyAsk: 'Tocca i giorni', everywhere: 'Tutta la settimana',
-    done: 'Fatto', week: 'Settimana', special: 'Altri giorni', addDay: 'Aggiungi giorno', specialEmpty: 'Festa, ferie, un evento? Imposta quel giorno in modo diverso.', pickDay: 'Quale giorno', removeDay: 'Come sempre', nextDay: '{time} del giorno dopo', edgeOpen: '{day}, apertura', edgeClose: '{day}, chiusura',
+    done: 'Fatto', week: 'Settimana', special: 'Altri giorni', addDay: 'Aggiungi giorno', specialEmpty: 'Festa, ferie, un evento? Imposta quel giorno in modo diverso.', giveUp: 'Lascia', pickDay: 'Quale giorno', removeDay: 'Come sempre', nextDay: '{time} del giorno dopo', edgeOpen: '{day}, apertura', edgeClose: '{day}, chiusura',
     noHours: 'Orari sconosciuti', noHoursText: 'Finché è vuoto, gli ospiti leggono “Orari sconosciuti”.', firstHours: 'Imposta 9–17',
   },
 });

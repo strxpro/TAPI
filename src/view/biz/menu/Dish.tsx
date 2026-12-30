@@ -78,7 +78,8 @@ export function Dish({ venueId, sections, sectionId, item, tone, onDirty, onClos
   const photo = noPhoto ? null : item?.photo ?? null;
 
   return (
-    <section className="b-dish" data-tone={tone} aria-label={f.pick(name) || t('newDish')}>
+    <section className="b-dish b-own-in" data-tone={tone} aria-label={f.pick(name) || t('newDish')}>
+      <div className="b-own">
       <Write height={76} label={t('name')} value={name[language]} max={TEXT.menuItem} onChange={(text) => setName({ ...name, [language]: text })} error={wrong.name ?? problem?.fields[`name.${language}`]} />
       <DragNumber height={150} label={t('price')} value={price} onChange={setPrice} min={0} max={100_000} step={100} major={5} px={10} none="start" text={(value) => (value === null ? t('noPrice') : f.money(value))} read={readMoney} write={(value) => writeMoney(value, comma)} />
       <Toggle label={t('alcoholWhat')} height={60} value={alcohol} onChange={setAlcohol} on={[t('alcohol'), t('noAlcohol')]} off={[t('alcohol'), t('noAlcohol')]} onTone="flip" offTone="flip" />
@@ -92,7 +93,7 @@ export function Dish({ venueId, sections, sectionId, item, tone, onDirty, onClos
           <Text kind="small">{t('diet')}</Text>
           <Chips label={t('diet')} value={diet} onChange={setDiet} options={DIET.map((id) => ({ id, name: t(id) }))} />
           <Text kind="small">{t('allergens')}</Text>
-          <Choice label={t('allergens')} height={60} tone="tint" activeTone="flip" value={listing ? 'known' : allergens === null ? 'unknown' : 'none'}
+          <Choice label={t('allergens')} letters="text" height={60} tone="tint" activeTone="flip" value={listing ? 'known' : allergens === null ? 'unknown' : 'none'}
             onChange={(id) => (setListing(id === 'known'), setAllergens(id === 'unknown' ? null : id === 'none' ? [] : allergens))}
             options={[{ id: 'unknown', name: t('unknown') }, { id: 'none', name: t('none') }, { id: 'known', name: t('known') }]} />
           {listing ? <Chips label={t('allergens')} value={allergens ?? []} onChange={(next) => setAllergens(next.length ? next : null)} options={(Object.keys(ALLERGENS) as Allergen[]).map((id) => ({ id, name: f.pick(ALLERGENS[id]) }))} /> : null}
@@ -107,6 +108,7 @@ export function Dish({ venueId, sections, sectionId, item, tone, onDirty, onClos
       <div className="k-text k-small b-dish-row">
         <TextButton onPress={() => setMore(!more)}><u>{more ? t('less') : t('more')}</u></TextButton>
         {item ? <TextButton onPress={onRemove}>{t('remove')}</TextButton> : <TextButton onPress={onClose}>{t('cancel')}</TextButton>}
+      </div>
       </div>
     </section>
   );

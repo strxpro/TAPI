@@ -32,3 +32,10 @@
 
 .b-pic { display: block; width: 100%; height: 170px; object-fit: cover; border-radius: 28px; }
 .b-dish-row { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
+/* On a screen in the colour of the place the choices take its colours too, not those of the world. */
+.b-own { display: contents; }
+.b-own.b-own.b-own [data-tone=block] { --f: color-mix(in srgb, var(--of, var(--ground)) 85%, var(--oi, var(--ink))); --i: var(--oi, var(--ink)); }
+.b-own.b-own.b-own [data-tone=active] { --f: var(--oi, var(--ink)); --i: var(--of, var(--ground)); }
+.b-wide { padding: 0 12px; display: flex; flex-direction: column; }
+/* A block that is not made of the kit's Block, for the tones inside it. */
+.b-own-in > * { --of: var(--f); --oi: var(--i); }

@@ -163,7 +163,7 @@ function Editor({ venue, entryKey }: ScreenProps<'biz.hours'> & { venue: BizVenu
         ) : null}
 
         {adding ? (
-          <div style={{ flex: 'none' }}>
+          <div className="b-own"><div style={{ flex: 'none' }}>
             <Days label={t('pickDay')} today={today} value={null} onChange={(date) => {
               const usual = venue.week[(((new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7) + 1) as Weekday];
               setSpecial((before) => ({ ...before, [date]: usual.length ? spansOf(usual) : USUAL }));
@@ -171,10 +171,10 @@ function Editor({ venue, entryKey }: ScreenProps<'biz.hours'> & { venue: BizVenu
               setPiece(0);
               setAdding(false);
             }} days={Array.from({ length: DAYS_AHEAD }, (_, i) => new Date(Date.parse(`${today}T12:00:00Z`) + i * 86_400_000).toISOString().slice(0, 10)).map((date) => ({ date, disabled: exceptions.some(([one]) => one === date) }))} />
-          </div>
+          </div></div>
         ) : null}
 
-        {!owner ? null : copying ? (
+        {!owner || leave.asking ? null : copying ? (
           <Line height={68}>
             <Block tone="tint" grow={1.7} pad="12px 14px" onPress={() => {
               if (!chosen) return;
@@ -188,15 +188,16 @@ function Editor({ venue, entryKey }: ScreenProps<'biz.hours'> & { venue: BizVenu
         ) : (
           <Line height={68}>
             {nothing ? <Action name={t('firstHours')} onPress={() => (feel('klocek'), setWeek(Object.fromEntries(WEEK.map((one) => [one, USUAL]))))} strong /> : null}
-            {!nothing && chosen ? <Action name={chosen.spans.length ? t('close') : t('open')} onPress={() => put(chosen.id, chosen.spans.length ? [] : USUAL)} /> : null}
-            {!nothing && chosen && chosen.spans.length > 1 ? <Action name={t('noPause')} onPress={() => (setPiece(0), put(chosen.id, whole(chosen.spans)))} /> : null}
-            {!nothing && chosen && cuttable && chosen.spans.length === 1 ? <Action name={t('pause')} onPress={() => put(chosen.id, cuttable)} /> : null}
+            {adding ? <Action name={t('giveUp')} onPress={() => setAdding(false)} /> : null}
+            {!nothing && !adding && chosen ? <Action name={chosen.spans.length ? t('close') : t('open')} onPress={() => put(chosen.id, chosen.spans.length ? [] : USUAL)} /> : null}
+            {!nothing && !adding && chosen && chosen.spans.length > 1 ? <Action name={t('noPause')} onPress={() => (setPiece(0), put(chosen.id, whole(chosen.spans)))} /> : null}
+            {!nothing && !adding && chosen && cuttable && chosen.spans.length === 1 ? <Action name={t('pause')} onPress={() => put(chosen.id, cuttable)} /> : null}
             {!nothing && chosen && mode === 'week' ? <Action name={t('copyTo')} onPress={() => setCopying(true)} /> : null}
-            {mode === 'special' && chosen ? <Action name={t('removeDay')} onPress={() => setSpecial((before) => ({ ...before, [chosen.id]: null }))} /> : null}
-            {mode === 'special' ? <Action name={t('addDay')} onPress={() => setAdding(!adding)} strong /> : null}
+            {mode === 'special' && chosen && !adding ? <Action name={t('removeDay')} onPress={() => setSpecial((before) => ({ ...before, [chosen.id]: null }))} /> : null}
+            {mode === 'special' && !adding ? <Action name={t('addDay')} onPress={() => setAdding(!adding)} strong /> : null}
           </Line>
         )}
-        {owner || venue.exceptions.length ? (
+        {!leave.asking && (owner || venue.exceptions.length) ? (
           <Choice label={t('hours')} height={58} tone="tint" activeTone="flip" value={mode} onChange={(next) => {
             setMode(next);
             setCopying(false);

@@ -16,11 +16,11 @@ export const spansOf = (ranges: readonly HoursRange[]): Span[] =>
   });
 export const rangesOf = (spans: readonly Span[]): HoursRange[] => spans.map(({ from, to }) => ({ open: clock(from), close: clock(to) }));
 
-/** The part of the day that is drawn: always a whole day, from five in the morning unless somebody opens earlier. */
+/** The part of the day that is drawn: six in the morning to two at night, more when somebody needs more. */
 export function frameOf(days: readonly (readonly Span[])[]): Span {
   const all = days.flat();
-  const from = Math.floor(Math.min(300, ...all.map((span) => span.from)) / 60) * 60;
-  return { from, to: Math.ceil(Math.max(from + DAY, ...all.map((span) => span.to)) / 60) * 60 };
+  const from = Math.floor(Math.min(360, ...all.map((span) => span.from)) / 60) * 60;
+  return { from, to: Math.ceil(Math.max(from + 1200, ...all.map((span) => span.to)) / 60) * 60 };
 }
 
 /** Moves one end of one piece as far as it may go: at least a quarter long, never over a neighbour, never over 24 hours. */

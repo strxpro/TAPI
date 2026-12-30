@@ -125,6 +125,7 @@ function Editor({ venue, offer, offers, plan, owner, entryKey }: EditorProps) {
 
   return (
     <Screen scroll scrollRef={box} tone={tone} left={offer ? w.offer[offer.status] : t('newOffer')} onClose={() => router.back()} footer={footer}>
+      <div className="b-own">
       {kept ? <Text kind="note" className="b-note">{t('draftBack')}</Text> : null}
       <div style={{ padding: '0 14px' }}>
         <Write heading={1} height={146} label={t('word')} value={form.title[language]} max={TEXT.offerTitle} onChange={(text) => put('title', { ...form.title, [language]: text })} error={(wrong.title && t(wrong.title)) ?? field(`title.${language}`)} />
@@ -140,7 +141,7 @@ function Editor({ venue, offer, offers, plan, owner, entryKey }: EditorProps) {
           </div>
         </Block>
       ) : null}
-      <DragNumber height={204} label={t('cost')} value={form.cost} min={OFFER.minCost} max={OFFER.maxCost} step={OFFER.costStep} major={5} px={12} onChange={(value) => put('cost', value ?? 0)} text={(value) => (value ? f.points(value) : t('free'))} read={(text) => { const value = Number(text.replace(/\s/g, '')); return Number.isFinite(value) ? Math.round(value / OFFER.costStep) * OFFER.costStep : undefined; }} />
+      <div className="b-wide"><DragNumber height={204} label={t('cost')} value={form.cost} min={OFFER.minCost} max={OFFER.maxCost} step={OFFER.costStep} major={5} px={12} onChange={(value) => put('cost', value ?? 0)} text={(value) => (value ? f.points(value) : t('free'))} read={(text) => { const value = Number(text.replace(/\s/g, '')); return Number.isFinite(value) ? Math.round(value / OFFER.costStep) * OFFER.costStep : undefined; }} /></div>
       <Line height={138}>
         <Block tone="tint" pad="10px 12px 8px">
           <DragNumber bare label={t('stock')} value={form.stock} none="end" min={Math.max(1, offer?.claimed ?? 1)} max={OFFER.maxStock} step={1} major={10} px={9} onChange={(value) => put('stock', value)} text={(value) => (value === null ? t('noStock') : `${f.number(value)} ×`)} read={(text) => (text.trim() === '' ? null : /^\d+$/.test(text.trim()) ? Number(text) : undefined)} />
@@ -157,13 +158,13 @@ function Editor({ venue, offer, offers, plan, owner, entryKey }: EditorProps) {
           <Field label={t('lowest')} tone="tint" inputMode="decimal" value={form.lowest} onChange={(text) => put('lowest', text)} hint={t('lowNote')} error={(wrong.lowest && t(wrong.lowest)) ?? field('reward.lowest30Grosze')} />
         </>
       ) : form.type === 'percent' ? (
-        <DragNumber height={150} label={t('percentWhat')} value={form.percent} min={5} max={OFFER.maxPercent} step={5} major={2} px={26} onChange={(value) => put('percent', value ?? 5)} text={(value) => `−${value ?? 0} %`} />
+        <div className="b-wide"><DragNumber height={150} label={t('percentWhat')} value={form.percent} min={5} max={OFFER.maxPercent} step={5} major={2} px={26} onChange={(value) => put('percent', value ?? 5)} text={(value) => `−${value ?? 0} %`} /></div>
       ) : null}
       {more ? (
         <>
           <Choice label={t('language')} height={56} tone="tint" activeTone="flip" value={language} onChange={setLanguage} options={LOCALES.map((id) => ({ id, name: id.toUpperCase() }))} />
           <Area label={t('terms')} tone="tint" rows={2} max={TEXT.offerTerms} value={form.terms[language]} onChange={(text) => put('terms', { ...form.terms, [language]: text })} error={field(`terms.${language}`)} />
-          <DragNumber height={120} label={t('perGuest')} value={form.perGuest} none="end" min={1} max={10} step={1} major={5} px={26} onChange={(value) => put('perGuest', value)} text={(value) => (value === null ? t('always') : value === 1 ? t('once') : t('perTimes', { count: value }))} />
+          <div className="b-wide"><DragNumber height={120} label={t('perGuest')} value={form.perGuest} none="end" min={1} max={10} step={1} major={5} px={26} onChange={(value) => put('perGuest', value)} text={(value) => (value === null ? t('always') : value === 1 ? t('once') : t('perTimes', { count: value }))} /></div>
           <Choice label={t('when')} height={64} tone="tint" activeTone="flip" value={form.timed ? 'some' : 'all'} onChange={(id) => put('timed', id === 'some')} options={[{ id: 'all', name: t('allTime') }, { id: 'some', name: t('someTime') }]} />
           {form.timed ? (
             <>
@@ -206,6 +207,7 @@ function Editor({ venue, offer, offers, plan, owner, entryKey }: EditorProps) {
           {remove.error ? <Refused error={remove.error} /> : null}
         </>
       ) : null}
+      </div>
     </Screen>
   );
 }

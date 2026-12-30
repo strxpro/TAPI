@@ -1,5 +1,6 @@
 .b-menu-head { display: flex; align-items: flex-end; gap: 8px; padding: 10px 14px 0; }
 .b-menu-section { display: flex; flex-direction: column; gap: var(--gap); }
+.b-dish > .b-own { display: flex; flex-direction: column; gap: 8px; }
 .b-dish { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px 16px; border-radius: 36px; }
 .b-dish-pic { display: flex; gap: 10px; align-items: center; }
 .b-off { opacity: 0.55; text-decoration: line-through; }
@@ -7,6 +8,6 @@
 .b-move { display: flex; align-items: center; gap: 8px; min-height: 68px; padding: 8px 10px 8px 22px; border-radius: 30px; border: 0; text-align: start; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .b-move[data-held] { z-index: 3; position: relative; }
 .b-move > span { flex: 1; min-width: 0; }
-.b-move .k-key { width: 48px; height: 48px; flex: none; }
+.b-move .k-key { width: 44px; height: 48px; flex: none; background: none; }
 .b-draft { display: grid; grid-template-columns: 1fr 104px 44px; gap: 6px; align-items: center; }
 .b-section-word { display: block; width: 100%; padding: 14px 14px 0; border: 0; background: none; color: inherit; text-align: start; }

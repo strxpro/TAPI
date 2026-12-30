@@ -141,6 +141,7 @@ function Editor({ venue, entryKey }: ScreenProps<'biz.card'> & { venue: BizVenue
 
   return (
     <Screen scroll scrollRef={box} tone={toneFor(venue.id)} left={owner ? t('card') : t('ownerOnly')} onClose={() => router.back()} footer={footer}>
+      <div className="b-own">
       <div style={{ padding: '0 14px' }}>
         <Write heading={1} height={128} label={t('name')} value={form.name} max={TEXT.venueName} onChange={(name) => put('name', name)} error={errorOf('name')} disabled={!owner} />
       </div>
@@ -180,6 +181,7 @@ function Editor({ venue, entryKey }: ScreenProps<'biz.card'> & { venue: BizVenue
         </>
       ) : null}
       <Block tone="tint" height={1} pad={0} style={{ visibility: 'hidden' }} />
+      </div>
     </Screen>
   );
 }

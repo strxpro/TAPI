@@ -40,7 +40,7 @@ export const back = async (h) => {
 };
 /** The screen on top: the ones below stay in the tree. */
 export const press = async (h, name, wait = 800) => {
-  await h.tap(h.page.getByRole('button', { name }).last());
+  await h.tap(h.page.getByRole('button', { name }).or(h.page.getByRole('radio', { name })).or(h.page.getByRole('checkbox', { name })).last());
   await h.wait(wait);
 };
 

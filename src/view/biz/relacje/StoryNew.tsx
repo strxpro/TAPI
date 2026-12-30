@@ -72,8 +72,9 @@ export default function StoryNew({ entryKey }: ScreenProps<'biz.story-new'>) {
   const ready = Boolean(picked.photo || (text.trim() && !picked.preview)) && !spirit;
 
   return (
-    <Screen left={t('story')} onClose={back} footer={leave.asking ? <LeaveAsk busy={false} onDrop={() => (storage.set(draft, null), leave.go())} onSave={leave.go} can /> : undefined}>
-      <div className="b-scene" data-tone={toneFor(venueId)} data-plain={!picked.preview || undefined}>
+    <Screen tone={toneFor(venueId)} left={t('story')} onClose={back} footer={leave.asking ? <LeaveAsk busy={false} onDrop={() => (storage.set(draft, null), leave.go())} onSave={leave.go} can /> : undefined}>
+      <div className="b-own">
+      <div className="b-scene" data-plain={!picked.preview || undefined}>
         {picked.preview ? <img src={picked.preview} alt="" className={picked.busy ? 'b-sending' : undefined} /> : null}
         <div className="b-line" data-tone={picked.preview ? toneFor(venueId) : 'tint'}>
           <Write label={t('sentence')} value={text} max={TEXT.story} onChange={setText} />
@@ -85,8 +86,9 @@ export default function StoryNew({ entryKey }: ScreenProps<'biz.story-new'>) {
       <Choice label={t('hours')} height={64} value={String(hours)} onChange={(id) => setHours(Number(id) as Hours)} options={LIMITS.storyHours.map((n) => ({ id: String(n), name: t('hour', { hours: n }) }))} />
       {links.length ? <Chips line max={1} label={t('attach')} value={[link]} onChange={(next) => setLink(next.at(-1) ?? 'none')} options={[{ id: 'none', name: t('none') }, ...links.map(({ id, name }) => ({ id, name }))]} /> : null}
       {refused ? <Refused error={refused} /> : null}
-      <Hold tone="active" height={92} pad="16px 22px" busy={publish.busy} disabled={!ready} label={t('publishLabel', { hours })} onDone={() => void send()}><Word align="middle" valign="middle">{picked.busy ? w.state.loading : t('hold')}</Word></Hold>
+      <Hold tone="flip" height={92} pad="16px 22px" busy={publish.busy} disabled={!ready} label={t('publishLabel', { hours })} onDone={() => void send()}><Word align="middle" valign="middle">{picked.busy ? w.state.loading : t('hold')}</Word></Hold>
       <Text kind="note" align="middle">{t('ad')}</Text>
+      </div>
     </Screen>
   );
 }

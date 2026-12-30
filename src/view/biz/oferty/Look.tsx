@@ -1,6 +1,5 @@
-import { toneFor } from '../../kit';
 import { useT } from '../../i18n/core';
-import { Text, Word } from '../../kit';
+import { Text, toneFor, Word } from '../../kit';
 import type { SheetProps } from '../../shell/sheets';
 import { OfferBlock } from '../../guest/lokal/OfferBlock';
 import { useBiz } from '../lokal/common';
@@ -12,14 +11,14 @@ export default function Look({ params: { offer, venueId } }: SheetProps<'biz-off
   const { venue } = useBiz();
   return (
     <div className="b-hug" style={{ gap: 14 }}>
-      <div style={{ paddingRight: 74 }}><Word heading={1} height={60}>{t('look')}</Word></div>
+      <div style={{ padding: '12px 74px 0 14px' }}><Word heading={1} height={56}>{t('look')}</Word></div>
       <div data-world="guest" data-tone={toneFor(venueId)} className="b-look" inert>
         <OfferBlock height={300} offer={{
           id: 'look', venue: { id: venueId, slug: venue?.slug ?? '', name: venue?.name ?? '', kind: venue?.kind ?? 'other', cover: null },
           title: offer.title, terms: offer.terms, reward: offer.reward, photo: null, cost: offer.cost, validTo: offer.validTo, window: offer.window, left: offer.stock, my: { canClaim: true, why: null },
         }} />
       </div>
-      <Text kind="small">{t('lookText')}</Text>
+      <Text kind="small" className="b-note">{t('lookText')}</Text>
     </div>
   );
 }

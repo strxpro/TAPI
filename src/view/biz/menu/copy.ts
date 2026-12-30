@@ -4,7 +4,7 @@ export const copy = defineCopy({
   pl: {
     title: 'Menu', dishes: { one: '{count} pozycja', few: '{count} pozycje', many: '{count} pozycji' }, arrange: 'Ułóż', done: 'Gotowe', newSection: 'Nowa sekcja', newDish: 'Dodaj danie', section: 'Nazwa sekcji',
     soldOut: 'Dziś nie ma', back: 'Znów jest', isBack: '{name} wraca do menu', isOut: '{name}: dziś nie ma', name: 'Nazwa', price: 'Cena', noPrice: 'Bez ceny', noPriceRow: 'bez ceny', badPrice: 'Wpisz kwotę, na przykład 24,50', note: 'Co w środku',
-    alcohol: 'Z alkoholem', noAlcohol: 'Bez alkoholu', alcoholWhat: 'Czy to danie albo napój z alkoholem', allergens: 'Alergeny', unknown: 'Nie podano', none: 'Bez alergenów', known: 'Są w środku', diet: 'Dieta',
+    alcohol: 'Alkohol', noAlcohol: 'Bez alkoholu', alcoholWhat: 'Czy to danie albo napój z alkoholem', allergens: 'Alergeny', unknown: 'Nie podano', none: 'Brak', known: 'Są', diet: 'Dieta',
     vegetarian: 'Wege', vegan: 'Wegańskie', gluten_free: 'Bez glutenu', spicy: 'Ostre', photo: 'Zdjęcie', more: 'Więcej', less: 'Mniej', remove: 'Usuń danie', removed: '{name} znika z menu', removeSection: 'Usuń sekcję',
     removeWith: { one: 'Usunąć z {count} daniem?', few: 'Usunąć z {count} daniami?', many: 'Usunąć z {count} daniami?' }, removeNow: 'Usuń', keep: 'Zostaw', scan: 'Zdjęcie karty', scanOff: 'Czytanie menu ze zdjęcia jeszcze nie działa. Wpisz dania ręcznie, zostaną na zawsze.',
     scanning: 'Czytam kartę', found: 'Sprawdź i popraw', importIt: 'Dodaj do menu', drop: 'Odrzuć', missing: { one: '{count} danie bez tłumaczenia', few: '{count} dania bez tłumaczenia', many: '{count} dań bez tłumaczenia' }, language: 'Język',
@@ -13,7 +13,7 @@ export const copy = defineCopy({
   en: {
     title: 'Menu', dishes: { one: '{count} item', other: '{count} items' }, arrange: 'Arrange', done: 'Done', newSection: 'New section', newDish: 'Add a dish', section: 'Section name',
     soldOut: 'Not today', back: 'Back on', isBack: '{name} is back on the menu', isOut: '{name}: not today', name: 'Name', price: 'Price', noPrice: 'No price', noPriceRow: 'no price', badPrice: 'Type an amount, like 24.50', note: 'What is inside',
-    alcohol: 'With alcohol', noAlcohol: 'No alcohol', alcoholWhat: 'Does it contain alcohol', allergens: 'Allergens', unknown: 'Not given', none: 'No allergens', known: 'Contains', diet: 'Diet',
+    alcohol: 'Alcohol', noAlcohol: 'No alcohol', alcoholWhat: 'Does it contain alcohol', allergens: 'Allergens', unknown: 'Not given', none: 'None', known: 'Some', diet: 'Diet',
     vegetarian: 'Veggie', vegan: 'Vegan', gluten_free: 'Gluten free', spicy: 'Spicy', photo: 'Photo', more: 'More', less: 'Less', remove: 'Delete dish', removed: '{name} is leaving the menu', removeSection: 'Delete section',
     removeWith: { one: 'Delete with {count} dish?', other: 'Delete with {count} dishes?' }, removeNow: 'Delete', keep: 'Keep', scan: 'Photo of the menu', scanOff: 'Reading a menu from a photo does not work yet. Type the dishes in, they stay for good.',
     scanning: 'Reading the menu', found: 'Check and correct', importIt: 'Add to the menu', drop: 'Discard', missing: { one: '{count} dish without a translation', other: '{count} dishes without a translation' }, language: 'Language',
@@ -22,7 +22,7 @@ export const copy = defineCopy({
   it: {
     title: 'Menù', dishes: { one: '{count} voce', other: '{count} voci' }, arrange: 'Ordina', done: 'Fatto', newSection: 'Nuova sezione', newDish: 'Aggiungi piatto', section: 'Nome della sezione',
     soldOut: 'Oggi no', back: 'C’è di nuovo', isBack: '{name} torna nel menù', isOut: '{name}: oggi no', name: 'Nome', price: 'Prezzo', noPrice: 'Senza prezzo', noPriceRow: 'senza prezzo', badPrice: 'Scrivi un importo, ad esempio 24,50', note: 'Cosa c’è dentro',
-    alcohol: 'Con alcol', noAlcohol: 'Senza alcol', alcoholWhat: 'Contiene alcol', allergens: 'Allergeni', unknown: 'Non indicati', none: 'Nessun allergene', known: 'Contiene', diet: 'Dieta',
+    alcohol: 'Alcolico', noAlcohol: 'Analcolico', alcoholWhat: 'Contiene alcol', allergens: 'Allergeni', unknown: 'Non indicati', none: 'Nessuno', known: 'Ci sono', diet: 'Dieta',
     vegetarian: 'Vegetariano', vegan: 'Vegano', gluten_free: 'Senza glutine', spicy: 'Piccante', photo: 'Foto', more: 'Altro', less: 'Meno', remove: 'Elimina piatto', removed: '{name} esce dal menù', removeSection: 'Elimina sezione',
     removeWith: { one: 'Eliminare con {count} piatto?', other: 'Eliminare con {count} piatti?' }, removeNow: 'Elimina', keep: 'Lascia', scan: 'Foto della carta', scanOff: 'La lettura del menù da una foto non funziona ancora. Scrivi i piatti a mano, restano per sempre.',
     scanning: 'Leggo la carta', found: 'Controlla e correggi', importIt: 'Aggiungi al menù', drop: 'Scarta', missing: { one: '{count} piatto senza traduzione', other: '{count} piatti senza traduzione' }, language: 'Lingua',

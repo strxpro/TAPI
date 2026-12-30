@@ -140,6 +140,7 @@ function Editor({ biz, event, entryKey }: ScreenProps<'biz.event-edit'> & { biz:
 
   return (
     <Screen scroll scrollRef={box} tone={tone} left={t('event')} onClose={() => router.back()} footer={footer}>
+      <div className="b-own">
       {kept ? <Text kind="note" className="b-note">{t('back')}</Text> : null}
       {picked.preview ? <div className="b-poster"><img src={picked.preview} alt="" className={picked.busy ? 'b-sending' : undefined} /></div> : event?.cover ? <Photo photo={event.cover} height={240} radius={40} /> : null}
       <div style={{ padding: '0 14px' }}>
@@ -174,6 +175,7 @@ function Editor({ biz, event, entryKey }: ScreenProps<'biz.event-edit'> & { biz:
           {cancel.error ? <Refused error={cancel.error} /> : null}
         </>
       ) : null}
+      </div>
     </Screen>
   );
 }

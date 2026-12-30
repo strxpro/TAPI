@@ -80,17 +80,17 @@ function One({ review, venueId, owner, open, onOpen, entryKey }: { review: Revie
     say(t('removed'), before ? { undo: () => void reply.run({ venueId, reviewId: review.id, text: before }).then((again) => again.ok && setText(before)) } : {});
   };
   return (
-    <article className="b-review" data-tone="card" data-stars={review.stars}>
+    <article className="b-review b-own-in" data-tone="card" data-stars={review.stars}>
       <div className="b-review-top">
         <span className="b-review-stars" role="img" aria-label={t('stars', { stars: review.stars })}>{review.stars}</span>
         <Pair kind="small"><span>{review.author}</span><span>{f.date(review.visitedOn, 'short')}</span></Pair>
       </div>
       {review.text ? <Text kind="quote">{review.text}</Text> : null}
       {review.reply && !open ? (
-        <div className="b-review-reply" data-tone="tint">
+        <div><div className="b-review-reply" data-tone="tint">
           <Text kind="note">{t('yours')}</Text>
           <Text kind="small">{review.reply.text}</Text>
-        </div>
+        </div></div>
       ) : null}
       {open ? (
         <>

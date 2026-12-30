@@ -1,5 +1,5 @@
 /** What works now, as big coupons that fill as guests take them. Stories and events stand beside. */
-import { useRef, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import { data, useMutation, usePages, useQuery } from '../../api';
 import type { BizOffer, BizStory } from '../../api/contract';
 import { useFormat, useT } from '../../i18n/core';
@@ -44,12 +44,14 @@ export default function Offers({ entryKey }: ScreenProps<'biz.offers'>) {
     <Screen scroll scrollRef={box} left={plan.data ? t('running', { used: plan.data.used.activeOffers, max: plan.data.limits.activeOffers }) : t('title')}>
       {old ? <Text kind="small" align="middle">{w.errors.offline.title}</Text> : null}
       {standing.map((offer) => (
-        <OfferBlock key={offer.id} offer={offer} tone={tone} open={offer.id === chosen?.id} onOpen={() => setOpen(offer.id)} />
+        <Fragment key={offer.id}>
+          <OfferBlock offer={offer} tone={tone} open={offer.id === chosen?.id} onOpen={() => setOpen(offer.id)} />
+          {offer.id === chosen?.id && owner && offer.status !== 'sold_out' ? (
+            <Toggle label={`${t('work')}: ${f.pick(offer.title)}`} height={64} value={offer.status === 'live'} disabled={pause.busy} on={split(t('on'))} off={split(t('off'))} onTone="yes" offTone="open"
+              onChange={(live) => void pause.run({ venueId, offerId: offer.id, paused: !live })} />
+          ) : null}
+        </Fragment>
       ))}
-      {chosen && owner && chosen.status !== 'sold_out' ? (
-        <Toggle label={`${t('work')}: ${f.pick(chosen.title)}`} height={64} value={chosen.status === 'live'} disabled={pause.busy} on={split(t('on'))} off={split(t('off'))} onTone="yes" offTone="open"
-          onChange={(live) => void pause.run({ venueId, offerId: chosen.id, paused: !live })} />
-      ) : null}
       {pause.error ? <Refused error={pause.error} /> : null}
       {!standing.length ? (
         <Empty height={280} title={w.empty.bizOffers.title}>{owner ? w.empty.bizOffers.body : t('staffEmpty')}</Empty>
@@ -57,8 +59,8 @@ export default function Offers({ entryKey }: ScreenProps<'biz.offers'>) {
       {owner ? <Block tone="active" height={standing.length ? 96 : 120} pad="16px 22px" morph="offer-new" onPress={(press) => router.push('biz.offer-edit', {}, press)}><Word align="middle" valign="middle">{t('newOffer')}</Word></Block> : null}
       <Line height={150}>
         <Block tone="number" pad={liveStory?.photo ? 6 : '16px 18px'} morph="story-new" onPress={(press) => router.push('biz.story-new', {}, press)} label={t('story')}>
-          {liveStory?.photo ? <div className="b-over" style={{ flex: 1, display: 'flex' }}><Photo photo={liveStory.photo} radius={34} /></div> : null}
-          <Word align="middle" valign="middle" height={liveStory?.photo ? 44 : undefined}>{t('story')}</Word>
+          {liveStory?.photo ? <Photo photo={liveStory.photo} radius={34} grow={2} /> : null}
+          <div className={liveStory?.photo ? 'b-under' : 'b-only'}><Word align="middle" valign="middle">{t('story')}</Word></div>
         </Block>
         {owner ? (
           <Block tone="card" grow={1.2} pad="16px 18px" morph="event-new" onPress={(press) => router.push('biz.event-edit', {}, press)} label={t('event')}>
