@@ -1,71 +1,92 @@
 import { defineCopy } from '../../i18n/core';
-import { POINTS } from '../../config/business';
+import { POINTS, TRIAL } from '../../config/business';
 
 export const copy = defineCopy({
   pl: {
-    me: 'Ja', points: 'Twoje punkty', inbox: 'Skrzynka', saved: 'Zapisane', coupons: 'Kupony', bookings: 'Rezerwacje', settings: 'Ustawienia',
-    unread: { one: '{count} nieprzeczytane', few: '{count} nieprzeczytane', many: '{count} nieprzeczytanych' },
-    edit: 'Zmień imię i zdjęcie', people: { one: '{count} osoba', few: '{count} osoby', many: '{count} osób' },
-    waiting: 'czeka na odpowiedź', couponNow: 'Kupon w {venue}',
-    myVenue: 'Mój lokal', panel: 'Panel TAPI', haveVenue: 'Masz lokal?', closed: 'Nie masz tu dostępu z tego konta',
-    strangerTitle: 'Zbieraj\nmiasto', strangerText: `Konto trzyma punkty, kupony i rezerwacje. Za pierwszą wizytę w lokalu jest ${POINTS.visit + POINTS.firstVisit} pkt.`,
-    signIn: 'Zaloguj', startTitle: 'Jeszcze\nchwila', startText: 'Zostały imię i zgody. Potem punkty zaczną się zbierać.', finish: 'Dokończ', account: 'Konto', newTerms: 'Nowy\nregulamin', newTermsText: 'Przeczytaj i zdecyduj. Bez tego punkty i rezerwacje czekają.', read: 'Przeczytaj',
-    blocked: 'Konto\nzablokowane', blockedText: 'Możesz pobrać swoje dane, usunąć konto albo się odwołać.',
-    goneBy: 'Konto zniknie najpóźniej',
-    pointsFailed: 'Punkty się nie wczytały. Dotknij, spróbujemy znowu.', failed: 'Nie wiemy jeszcze, kto trzyma ten telefon. Spróbuj znowu.',
+    me: 'Profil', account: 'Konto', saved: 'Zapisane', rewards: 'Nagrody', settings: 'Ustawienia', help: 'Pomoc',
+    yourData: 'Twoje dane', change: 'Edytuj', edit: 'Edytuj imię i zdjęcie', name: 'Imię', email: 'E-mail', since: 'Z nami od', likes: 'Lubię', likesPick: 'Wybierz',
+    yours: 'Twoje sprawy', bookings: 'Rezerwacje', inbox: 'Skrzynka', unread: { one: '{count} nieprzeczytane', few: '{count} nieprzeczytane', many: '{count} nieprzeczytanych' },
+    people: { one: '{count} osoba', few: '{count} osoby', many: '{count} osób' }, waiting: 'czeka na odpowiedź', couponNow: 'Kupon w {venue}',
+    places2: 'Twoje miejsca', myVenue: 'Twoja firma', myVenueText: 'Rezerwacje, oferty i menu', panel: 'Panel TAPI', panelText: 'Zgłoszenia, lokale i stojaki', haveVenue: 'Prowadzisz lokal?', haveVenueText: `Załóż konto firmowe, ${TRIAL.days} dni próby za 0 zł`, closed: 'Z tego konta tam nie wejdziesz',
+    goneBy: 'Konto zniknie najpóźniej {date}', goneText: 'Do tego czasu możesz się rozmyślić.', keep: 'Zostaję',
 
-    photo: 'Zdjęcie', camera: 'Aparat', library: 'Galeria', noPhoto: 'Bez zdjęcia', name: 'Imię', nameHint: 'Tak widzi Cię ekipa. Obcy widzą pierwsze słowo.',
-    save: 'Zapisz', profile: 'To Ty', ready: 'Gotowe',
+    strangerTitle: 'Zaloguj się, żeby zbierać punkty', strangerText: 'Kupony, zapisane miejsca, poziomy i nagrody zapisują się tylko na koncie.', perk1: `${POINTS.visit + POINTS.firstVisit} pkt za pierwszą wizytę w lokalu`, perk2: 'Kupony i rezerwacje', perk3: 'Zapisane miejsca i plany dnia',
+    signIn: 'Dalej z e-mailem', haveVenueShort: 'Masz lokal?', bizSignIn: 'Zaloguj się jako firma', settingsText: 'Język, motyw i dźwięk',
+    startTitle: 'Jeszcze chwila', startText: 'Zostały imię i zgody. Potem punkty zaczną się zbierać.', finish: 'Dokończ', newTerms: 'Mamy nowy regulamin', newTermsText: 'Przeczytaj i zdecyduj. Do tego czasu punkty i rezerwacje czekają.', read: 'Przeczytaj',
+    blocked: 'Konto jest zablokowane', blockedText: 'Możesz pobrać swoje dane, usunąć konto albo się odwołać.', write: 'Napisz do nas', failed: 'Nie udało się sprawdzić, czy masz tu konto.',
 
-    change: 'Zmień', done: 'Gotowe', undo: 'Cofnij', gone: 'Usunięte', remove: 'Usuń {name}', cancelled: 'Odwołane',
-    savedFailed: 'Zapisane miejsca się nie wczytały.', savedStranger: 'Zapisuj miejsca po drodze. Poczekają na Twoim koncie.',
+    collections: 'Kolekcje', coupons: 'Kupony', savedFailed: 'Zapisane miejsca się nie wczytały.', savedTitle: 'Zapisuj po drodze', savedStranger: 'Miejsca i wydarzenia poczekają na Twoim koncie.',
+    undo: 'Cofnij', gone: 'Usunięte z zapisanych', places: { one: '{count} miejsce', few: '{count} miejsca', many: '{count} miejsc' },
+    newList: 'Nowa kolekcja', listName: 'Nazwa', listExample: 'np. Śniadania w weekend', cancel: 'Anuluj', create: 'Utwórz', listsHere: 'Kolekcje są tylko w tym telefonie.',
+    listEmpty: 'Pusto. Dorzuć coś z listy poniżej.', listNothing: 'Pusto. Najpierw zapisz jakieś miejsce, potem dorzucisz je tutaj.', listAdd: 'Dodaj z zapisanych', listPut: 'Dodaj {name}', listTake: 'Wyjmij {name}', listRemove: 'Usuń kolekcję {name}', listGone: 'Usunięto: {name}',
+    showAtVenue: 'Pokaż w lokalu', noCoupons: 'Brak aktywnych kuponów', noCouponsText: 'Stuknij w stojak w lokalu albo wymień punkty na nagrodę.', scan: 'Skanuj', usedCoupons: 'Wszystkie kupony', couponsFailed: 'Kupony się nie wczytały.',
 
-    likes: 'Lubię', likesNone: 'Wybierz, a Miasto ustawi się pod Ciebie.', likesSome: { one: 'Miasto układa się pod {count} rzecz', few: 'Miasto układa się pod {count} rzeczy', many: 'Miasto układa się pod {count} rzeczy' },
+    points: 'Twoje punkty', pts: 'pkt', level: 'Poziom', toNext: 'Jeszcze {points} do poziomu {level}.', lastLevel: 'Wyżej już nic nie ma.', forFirst: 'pierwsza wizyta', forNext: 'kolejna wizyta', forWeeks: 'seria tygodni', upTo: 'do +{points}',
+    prizes: 'Nagrody do odebrania', readyCount: { one: '{count} gotowa', few: '{count} gotowe', many: '{count} gotowych' }, morePrizes: 'Pokaż jeszcze {count}', take: 'Odbierz', see: 'Zobacz', free: 'za 0 pkt', missing: 'brakuje {points}',
+    noPrizes: 'Na razie bez nagród', noPrizesText: 'Pojawią się, gdy lokale dodadzą nowe oferty.', prizesFailed: 'Nagrody się nie wczytały', pointsFailed: 'Punkty się nie wczytały', again: 'Spróbujmy jeszcze raz.', history: 'Historia punktów', visited: 'Odwiedzone miejsca',
 
-    worlds: 'Dokąd', city: 'Miasto', here: 'tu jesteś', person: 'Zmień osobę',
+    photo: 'Zdjęcie', camera: 'Aparat', library: 'Galeria', noPhoto: 'Usuń zdjęcie', nameHint: 'Tak widzą Cię znajomi. Obcy widzą pierwsze słowo.', save: 'Zapisz', ready: 'Gotowe', yourProfile: 'Twój profil',
+
+    likesTitle: 'Co lubisz?', likesNone: 'Wybierz, a Odkrywaj ułoży się pod Ciebie.', likesSome: { one: 'Odkrywaj układa się pod {count} rzecz.', few: 'Odkrywaj układa się pod {count} rzeczy.', many: 'Odkrywaj układa się pod {count} rzeczy.' },
+
+    worlds: 'Dokąd idziemy?', city: 'Miasto', cityText: 'Miejsca, plany i punkty', here: 'Tu jesteś', person: 'Zmień osobę',
   },
   en: {
-    me: 'Me', points: 'Your points', inbox: 'Inbox', saved: 'Saved', coupons: 'Coupons', bookings: 'Bookings', settings: 'Settings',
-    unread: { one: '{count} unread', other: '{count} unread' },
-    edit: 'Change name and photo', people: { one: '{count} person', other: '{count} people' },
-    waiting: 'waiting for an answer', couponNow: 'Coupon at {venue}',
-    myVenue: 'My venue', panel: 'TAPI panel', haveVenue: 'Got a venue?', closed: 'This account has no access here',
-    strangerTitle: 'Collect\nthe city', strangerText: `An account keeps your points, coupons and bookings. A first visit to a venue is worth ${POINTS.visit + POINTS.firstVisit} pts.`,
-    signIn: 'Sign in', startTitle: 'Almost\nthere', startText: 'Your name and consents are left. Then points start to add up.', finish: 'Finish', account: 'Account', newTerms: 'New\nterms', newTermsText: 'Read them and decide. Until then points and bookings wait.', read: 'Read',
-    blocked: 'Account\nblocked', blockedText: 'You can download your data, delete the account or appeal.',
-    goneBy: 'The account goes by',
-    pointsFailed: 'Your points did not load. Tap to try again.', failed: 'We do not know yet who is holding this phone. Try again.',
+    me: 'Profile', account: 'Account', saved: 'Saved', rewards: 'Rewards', settings: 'Settings', help: 'Help',
+    yourData: 'Your details', change: 'Edit', edit: 'Edit name and photo', name: 'Name', email: 'E-mail', since: 'With us since', likes: 'I like', likesPick: 'Choose',
+    yours: 'Your things', bookings: 'Bookings', inbox: 'Inbox', unread: { one: '{count} unread', other: '{count} unread' },
+    people: { one: '{count} person', other: '{count} people' }, waiting: 'waiting for an answer', couponNow: 'Coupon at {venue}',
+    places2: 'Your places', myVenue: 'Your business', myVenueText: 'Bookings, offers and the menu', panel: 'TAPI panel', panelText: 'Reports, venues and stands', haveVenue: 'Do you run a venue?', haveVenueText: `Set up a business account, ${TRIAL.days} days’ trial for 0 zł`, closed: 'This account has no way in there',
+    goneBy: 'The account goes by {date}', goneText: 'Until then you can change your mind.', keep: 'I’m staying',
 
-    photo: 'Photo', camera: 'Camera', library: 'Library', noPhoto: 'No photo', name: 'Name', nameHint: 'This is how your crew sees you. Strangers see the first word.',
-    save: 'Save', profile: 'That’s you', ready: 'Done',
+    strangerTitle: 'Sign in to collect points', strangerText: 'Coupons, saved places, levels and rewards are kept only in an account.', perk1: `${POINTS.visit + POINTS.firstVisit} pts for a first visit to a venue`, perk2: 'Coupons and bookings', perk3: 'Saved places and day plans',
+    signIn: 'Continue with e-mail', haveVenueShort: 'Got a venue?', bizSignIn: 'Sign in as a business', settingsText: 'Language, theme and sound',
+    startTitle: 'Almost there', startText: 'Your name and consents are left. Then points start to add up.', finish: 'Finish', newTerms: 'We have new terms', newTermsText: 'Read them and decide. Until then your points and bookings wait.', read: 'Read',
+    blocked: 'The account is blocked', blockedText: 'You can download your data, delete the account or appeal.', write: 'Write to us', failed: 'We could not check whether you have an account here.',
 
-    change: 'Edit', done: 'Done', undo: 'Undo', gone: 'Removed', remove: 'Remove {name}', cancelled: 'Cancelled',
-    savedFailed: 'Your saved places did not load.', savedStranger: 'Save places along the way. They will wait in your account.',
+    collections: 'Collections', coupons: 'Coupons', savedFailed: 'Your saved places did not load.', savedTitle: 'Save along the way', savedStranger: 'Places and events will wait in your account.',
+    undo: 'Undo', gone: 'Removed from saved', places: { one: '{count} place', other: '{count} places' },
+    newList: 'New collection', listName: 'Name', listExample: 'e.g. Weekend breakfasts', cancel: 'Cancel', create: 'Create', listsHere: 'Collections live only on this phone.',
+    listEmpty: 'Empty. Add something from the list below.', listNothing: 'Empty. Save a place first, then add it here.', listAdd: 'Add from saved', listPut: 'Add {name}', listTake: 'Take out {name}', listRemove: 'Delete the collection {name}', listGone: 'Deleted: {name}',
+    showAtVenue: 'Show at the venue', noCoupons: 'No active coupons', noCouponsText: 'Tap the stand in a venue or swap points for a reward.', scan: 'Scan', usedCoupons: 'All coupons', couponsFailed: 'Your coupons did not load.',
 
-    likes: 'I like', likesNone: 'Choose, and City arranges itself for you.', likesSome: { one: 'City leans towards {count} thing', other: 'City leans towards {count} things' },
+    points: 'Your points', pts: 'pts', level: 'Level', toNext: '{points} more to level {level}.', lastLevel: 'There is nothing higher.', forFirst: 'first visit', forNext: 'next visit', forWeeks: 'weeks in a row', upTo: 'up to +{points}',
+    prizes: 'Rewards to collect', readyCount: { one: '{count} ready', other: '{count} ready' }, morePrizes: 'Show {count} more', take: 'Collect', see: 'See', free: 'for 0 pts', missing: '{points} to go',
+    noPrizes: 'No rewards for now', noPrizesText: 'They show up when venues add new offers.', prizesFailed: 'The rewards did not load', pointsFailed: 'Your points did not load', again: 'Let’s try again.', history: 'Points history', visited: 'Visited places',
 
-    worlds: 'Where to', city: 'City', here: 'you are here', person: 'Change person',
+    photo: 'Photo', camera: 'Camera', library: 'Library', noPhoto: 'Remove photo', nameHint: 'This is how friends see you. Strangers see the first word.', save: 'Save', ready: 'Done', yourProfile: 'Your profile',
+
+    likesTitle: 'What do you like?', likesNone: 'Choose, and Discover arranges itself for you.', likesSome: { one: 'Discover leans towards {count} thing.', other: 'Discover leans towards {count} things.' },
+
+    worlds: 'Where to?', city: 'City', cityText: 'Places, plans and points', here: 'You are here', person: 'Change person',
   },
   it: {
-    me: 'Profilo', points: 'I tuoi punti', inbox: 'Posta', saved: 'Salvati', coupons: 'Coupon', bookings: 'Prenotazioni', settings: 'Impostazioni',
-    unread: { one: '{count} da leggere', other: '{count} da leggere' },
-    edit: 'Cambia nome e foto', people: { one: '{count} persona', other: '{count} persone' },
-    waiting: 'in attesa di risposta', couponNow: 'Coupon da {venue}',
-    myVenue: 'Il mio locale', panel: 'Pannello TAPI', haveVenue: 'Hai un locale?', closed: 'Con questo account non puoi entrare qui',
-    strangerTitle: 'Colleziona\nla città', strangerText: `L’account tiene punti, coupon e prenotazioni. La prima visita in un locale vale ${POINTS.visit + POINTS.firstVisit} punti.`,
-    signIn: 'Accedi', startTitle: 'Ci siamo\nquasi', startText: 'Mancano il nome e i consensi. Poi i punti iniziano a sommarsi.', finish: 'Completa', account: 'Account', newTerms: 'Nuove\ncondizioni', newTermsText: 'Leggi e decidi. Nel frattempo punti e prenotazioni aspettano.', read: 'Leggi',
-    blocked: 'Account\nbloccato', blockedText: 'Puoi scaricare i tuoi dati, eliminare l’account o fare ricorso.',
-    goneBy: 'L’account sparisce entro il',
-    pointsFailed: 'I punti non si sono caricati. Tocca per riprovare.', failed: 'Non sappiamo ancora chi ha in mano questo telefono. Riprova.',
+    me: 'Profilo', account: 'Account', saved: 'Salvati', rewards: 'Premi', settings: 'Opzioni', help: 'Aiuto',
+    yourData: 'I tuoi dati', change: 'Modifica', edit: 'Modifica nome e foto', name: 'Nome', email: 'E-mail', since: 'Con noi dal', likes: 'Mi piace', likesPick: 'Scegli',
+    yours: 'Le tue cose', bookings: 'Prenotazioni', inbox: 'Posta', unread: { one: '{count} da leggere', other: '{count} da leggere' },
+    people: { one: '{count} persona', other: '{count} persone' }, waiting: 'in attesa di risposta', couponNow: 'Coupon da {venue}',
+    places2: 'I tuoi posti', myVenue: 'La tua attività', myVenueText: 'Prenotazioni, offerte e menù', panel: 'Pannello TAPI', panelText: 'Segnalazioni, locali ed espositori', haveVenue: 'Gestisci un locale?', haveVenueText: `Crea un account aziendale, ${TRIAL.days} giorni di prova a 0 zł`, closed: 'Con questo account non puoi entrare lì',
+    goneBy: 'L’account sparisce entro il {date}', goneText: 'Fino ad allora puoi ripensarci.', keep: 'Resto',
 
-    photo: 'Foto', camera: 'Fotocamera', library: 'Galleria', noPhoto: 'Senza foto', name: 'Nome', nameHint: 'Così ti vede la squadra. Gli altri vedono la prima parola.',
-    save: 'Salva', profile: 'Sei tu', ready: 'Fatto',
+    strangerTitle: 'Accedi per raccogliere punti', strangerText: 'Coupon, posti salvati, livelli e premi restano solo nell’account.', perk1: `${POINTS.visit + POINTS.firstVisit} punti per la prima visita in un locale`, perk2: 'Coupon e prenotazioni', perk3: 'Posti salvati e itinerari',
+    signIn: 'Continua con l’e-mail', haveVenueShort: 'Hai un locale?', bizSignIn: 'Accedi come attività', settingsText: 'Lingua, tema e suono',
+    startTitle: 'Ci siamo quasi', startText: 'Mancano il nome e i consensi. Poi i punti iniziano a sommarsi.', finish: 'Completa', newTerms: 'Ci sono nuove condizioni', newTermsText: 'Leggi e decidi. Nel frattempo punti e prenotazioni aspettano.', read: 'Leggi',
+    blocked: 'L’account è bloccato', blockedText: 'Puoi scaricare i tuoi dati, eliminare l’account o fare ricorso.', write: 'Scrivici', failed: 'Non siamo riusciti a vedere se hai un account.',
 
-    change: 'Modifica', done: 'Fatto', undo: 'Annulla', gone: 'Rimosso', remove: 'Rimuovi {name}', cancelled: 'Annullato',
-    savedFailed: 'I posti salvati non si sono caricati.', savedStranger: 'Salva i posti che trovi. Ti aspettano nel tuo account.',
+    collections: 'Raccolte', coupons: 'Coupon', savedFailed: 'I posti salvati non si sono caricati.', savedTitle: 'Salva strada facendo', savedStranger: 'Posti ed eventi ti aspettano nel tuo account.',
+    undo: 'Annulla', gone: 'Tolto dai salvati', places: { one: '{count} posto', other: '{count} posti' },
+    newList: 'Nuova raccolta', listName: 'Nome', listExample: 'es. Colazioni del weekend', cancel: 'Annulla', create: 'Crea', listsHere: 'Le raccolte sono solo su questo telefono.',
+    listEmpty: 'Vuota. Aggiungi qualcosa dall’elenco qui sotto.', listNothing: 'Vuota. Prima salva un posto, poi lo aggiungi qui.', listAdd: 'Aggiungi dai salvati', listPut: 'Aggiungi {name}', listTake: 'Togli {name}', listRemove: 'Elimina la raccolta {name}', listGone: 'Eliminata: {name}',
+    showAtVenue: 'Mostra nel locale', noCoupons: 'Nessun coupon attivo', noCouponsText: 'Tocca l’espositore in un locale o scambia i punti con un premio.', scan: 'Scansiona', usedCoupons: 'Tutti i coupon', couponsFailed: 'I coupon non si sono caricati.',
 
-    likes: 'Mi piace', likesNone: 'Scegli, e Città si sistema per te.', likesSome: { one: 'Città dà spazio a {count} cosa', other: 'Città dà spazio a {count} cose' },
+    points: 'I tuoi punti', pts: 'punti', level: 'Livello', toNext: 'Ancora {points} al livello {level}.', lastLevel: 'Più in alto non si va.', forFirst: 'prima visita', forNext: 'visita successiva', forWeeks: 'settimane di fila', upTo: 'fino a +{points}',
+    prizes: 'Premi da ritirare', readyCount: { one: '{count} pronto', other: '{count} pronti' }, morePrizes: 'Mostra altri {count}', take: 'Ritira', see: 'Vedi', free: 'a 0 punti', missing: 'mancano {points}',
+    noPrizes: 'Per ora nessun premio', noPrizesText: 'Arrivano quando i locali aggiungono offerte.', prizesFailed: 'I premi non si sono caricati', pointsFailed: 'I punti non si sono caricati', again: 'Riproviamo.', history: 'Storico punti', visited: 'Posti visitati',
 
-    worlds: 'Dove vai', city: 'Città', here: 'sei qui', person: 'Cambia persona',
+    photo: 'Foto', camera: 'Fotocamera', library: 'Galleria', noPhoto: 'Togli la foto', nameHint: 'Così ti vedono gli amici. Gli altri vedono la prima parola.', save: 'Salva', ready: 'Fatto', yourProfile: 'Il tuo profilo',
+
+    likesTitle: 'Cosa ti piace?', likesNone: 'Scegli, e Scopri si sistema per te.', likesSome: { one: 'Scopri dà spazio a {count} cosa.', other: 'Scopri dà spazio a {count} cose.' },
+
+    worlds: 'Dove andiamo?', city: 'Città', cityText: 'Posti, itinerari e punti', here: 'Sei qui', person: 'Cambia persona',
   },
 });

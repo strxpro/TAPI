@@ -1,8 +1,10 @@
-/** Shared steps of „Ja”, „Ustawienia” and „Powiadomienia”: a sample person with a finished account. */
+/** Shared steps of „Profil”, „Ustawienia” and „Powiadomienia”: a sample person with a finished account. */
 import { expect } from '../harness.mjs';
 
 export const button = (h, name) => h.page.getByRole('button', { name }).last();
 export const toggle = (h, name) => h.page.getByRole('switch', { name }).last();
+/** One of the four parts of „Profil”. */
+export const part = (h, name) => h.page.locator('[data-screen="guest.me"] .me-tabs').getByRole('radio', { name });
 export const screen = (h, name) => expect(h.page.locator(`[data-screen="${name}"]`)).toBeVisible();
 export const back = async (h, to) => {
   await h.emit('back', {});
@@ -11,7 +13,7 @@ export const back = async (h, to) => {
 
 export async function goToMe(h) {
   await h.page.waitForSelector('.demo-mark');
-  await h.tap(h.page.locator('nav').getByRole('button').nth(3));
+  await h.tap(h.page.locator('nav').getByRole('button').nth(4));
   await screen(h, 'guest.me');
 }
 
@@ -20,7 +22,7 @@ export async function become(h, role) {
   await goToMe(h);
   await h.tap('.demo-mark');
   await h.tap(h.page.getByRole('dialog').last().getByRole('button', { name: role ? /^Kuba/ : /^Ola/ }));
-  await expect(button(h, /^Twoje punkty/)).toBeVisible();
+  await expect(part(h, 'Konto')).toBeVisible();
 }
 
 export async function open(h, ...path) {

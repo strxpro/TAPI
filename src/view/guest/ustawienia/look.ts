@@ -1,9 +1,10 @@
-/** Light, dark, or like the phone: the new look opens as a circle under the finger. */
+/** Paper, night or like the phone, and the accent: the new look opens as a circle under the finger. */
 import { useSyncExternalStore } from 'react';
 import { app, boot, on, type Theme } from '../../feel/bridge';
 import { calm, SPRINGS, type Feel } from '../../motion/spring';
+import { accent, chooseAccent } from '../../shell/accent';
 import type { Point } from '../../shell/router';
-import { setLook } from '../../theme';
+import { setLook, type Accent } from '../../theme';
 import './look.css';
 
 let chosen: Theme = boot.theme;
@@ -52,6 +53,14 @@ export function chooseLook(next: Theme, point: Point): void {
     if (next !== 'system') setLook(next);
     await answer;
   };
+  openFrom(point, change);
+}
+
+export function wearAccentFrom(next: Accent, point: Point): void {
+  if (next !== accent()) openFrom(point, () => chooseAccent(next));
+}
+
+function openFrom(point: Point, change: () => void | Promise<void>): void {
   if (calm() || !document.startViewTransition) return void change();
   const root = document.documentElement;
   root.dataset.turning = '';

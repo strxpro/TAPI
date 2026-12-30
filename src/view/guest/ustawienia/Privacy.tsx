@@ -2,14 +2,13 @@ import { useRef, useState } from 'react';
 import { useAsk, useMutation, useProblem, useQuery, useSession, data as api } from '../../api';
 import { shareFile } from '../../feel/bridge';
 import type { Person as PersonData, Privacy as PrivacyData } from '../../api/contract';
-import { dateKey, useT } from '../../i18n/core';
-import { useLocale } from '../../i18n/core';
+import { dateKey, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Block, Button, feel, Item, List, Person, Problem, say, Screen, Stack, Text, TextButton, Wait, Word } from '../../kit';
+import { Button, feel, Icon, PageHead, Person, say, Screen, SwitchRow, TextButton } from '../../kit';
 import { router, sheets, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { copy } from './copy';
-import { Enter, Flip, lettering, sayWhy, useStanding, useWish } from './parts';
+import { Enter, Group, Row, sayWhy, useStanding, useWish } from './parts';
 
 /** What a new account starts with, shown to somebody without one. */
 const START: PrivacyData = { friendsSeeVisits: false, inFriendsRanking: true };
@@ -23,19 +22,11 @@ function Switches() {
     if (!done.ok) sayWhy(done.error);
     return done.ok;
   });
-  const set = (part: Partial<PrivacyData>) => {
-    feel('zatrzask');
-    wish({ ...now, ...part });
-  };
   return (
-    <Stack height={Math.round(330 * lettering())}>
-      <Flip tone="teal" name={t('friendsSee')} label={t('friendsSeeLabel')} value={now.friendsSeeVisits} onChange={(friendsSeeVisits) => set({ friendsSeeVisits })}>
-        {now.friendsSeeVisits ? t('friendsSeeOn') : t('friendsSeeOff')}
-      </Flip>
-      <Flip tone="amber" name={t('ranking')} label={t('rankingLabel')} value={now.inFriendsRanking} onChange={(inFriendsRanking) => set({ inFriendsRanking })}>
-        {now.inFriendsRanking ? t('rankingOn') : t('rankingOff')}
-      </Flip>
-    </Stack>
+    <Group title={t('whoSees')}>
+      <SwitchRow sub={t(now.friendsSeeVisits ? 'friendsSeeOn' : 'friendsSeeOff')} value={now.friendsSeeVisits} onChange={(friendsSeeVisits) => wish({ ...now, friendsSeeVisits })}>{t('friendsSeeLabel')}</SwitchRow>
+      <SwitchRow sub={t(now.inFriendsRanking ? 'rankingOn' : 'rankingOff')} value={now.inFriendsRanking} onChange={(inFriendsRanking) => wish({ ...now, inFriendsRanking })}>{t('rankingLabel')}</SwitchRow>
+    </Group>
   );
 }
 
@@ -68,13 +59,13 @@ function MyData() {
   };
   const trouble = problem ? `${problem.title}. ${problem.body}` : failed ? t('fileFailed') : null;
   return (
-    <Block tone={file ? 'teal' : 'block'} height={Math.round(250 * lettering())} pad="20px 20px 14px" role="group" label={t('myData')}>
-      <Word heading={2} valign="middle">{file ? t('fileReady') : t('myData')}</Word>
-      <div role="status" style={{ margin: '6px 0 14px' }}>
-        <Text kind="small">{trouble ?? (file ? t('fileSaved', { name: file.name, size: file.size }) : t('myDataText'))}</Text>
+    <Group title={t('myData')}>
+      <div className="u-box">
+        <b key={file?.name}>{file ? <span className="u-got k-quick"><Icon name="check" size={16} weight={2.8} />{t('fileReady')}</span> : t('myDataTitle')}</b>
+        <p role="status">{trouble ?? (file ? t('fileSaved', { name: file.name, size: file.size }) : t('myDataText'))}</p>
+        <Button size="small" look={file ? 'quiet' : 'soft'} icon="download" busy={ask.busy} onPress={() => void fetchFile()}>{file ? t('fileAgain') : t('getFile')}</Button>
       </div>
-      <Button size="small" tone="flip" busy={ask.busy} onPress={() => void fetchFile()}>{file ? t('fileAgain') : t('getFile')}</Button>
-    </Block>
+    </Group>
   );
 }
 
@@ -85,20 +76,24 @@ function Blocked() {
   const unblock = useMutation('friends.unblock');
   const free = async (person: PersonData) => {
     const done = await unblock.run({ personId: person.id });
-    if (done.ok) say(t('unblocked', { name: person.name }));
-    else sayWhy(done.error);
+    if (done.ok) {
+      feel('zgoda');
+      say(t('unblocked', { name: person.name }));
+    } else sayWhy(done.error);
   };
-  if (list.status === 'loading') return <Wait rows={1} height={70} />;
-  if (list.status === 'error') return <Problem height={230} onAgain={list.refetch}>{t('blockedFailed')}</Problem>;
-  if (!list.data.length) return <Text kind="small" style={{ padding: '10px 18px' }}>{t('blockedNone')}</Text>;
+  if (list.status === 'loading') return null;
+  if (list.status === 'error') return <Group title={t('blocked')}><Row sub={t('nAgain')} onPress={list.refetch}>{t('blockedFailed')}</Row></Group>;
+  if (!list.data.length) return null;
   return (
-    <List title={t('blocked')} aside={list.data.length}>
+    <Group title={t('blocked')}>
       {list.data.map((person) => (
-        <Item key={person.id} start={<Person name={person.name} id={person.id} avatar={person.avatar} silent />} end={<TextButton disabled={unblock.busy} onPress={() => void free(person)}>{words.unblock}</TextButton>}>
-          {person.name}
-        </Item>
+        <div key={person.id} className="u-row">
+          <Person name={person.name} id={person.id} avatar={person.avatar} size={40} silent />
+          <span className="u-row-main"><b>{person.name}</b></span>
+          <TextButton label={`${words.unblock} ${person.name}`} disabled={unblock.busy} onPress={() => void free(person)}>{words.unblock}</TextButton>
+        </div>
       ))}
-    </List>
+    </Group>
   );
 }
 
@@ -108,12 +103,13 @@ export default function Privacy({ entryKey }: ScreenProps<'guest.privacy'>) {
   const box = useRef<HTMLDivElement>(null);
   useScroll(entryKey, box);
   return (
-    <Screen scroll scrollRef={box} left={t('privacy')} onClose={() => router.back()}>
-      {standing !== 'blocked' && <Switches />}
-      {(standing === 'stranger' || standing === 'terms') && <Enter />}
-      {standing !== 'stranger' && standing !== 'unknown' && <MyData />}
-      {standing === 'ready' && <Blocked />}
-      <Block height={92} onPress={() => sheets.open('legal', { doc: 'privacy' })}><Word valign="middle">{t('policy')}</Word></Block>
+    <Screen scroll scrollRef={box} onClose={() => router.back()}>
+      <PageHead bar={false} title={t('privacy')} />
+      {standing === 'stranger' || standing === 'terms' ? <><p className="u-note">{t('privacyStranger')}</p><Enter /></> : null}
+      {standing === 'ready' ? <Switches /> : null}
+      {standing !== 'stranger' && standing !== 'unknown' ? <MyData /> : null}
+      {standing === 'ready' ? <Blocked /> : null}
+      <Group title={t('documents')}><Row onPress={() => sheets.open('legal', { doc: 'privacy' })}>{t('policy')}</Row></Group>
     </Screen>
   );
 }

@@ -5,7 +5,7 @@ import { getPhoto, open as phone } from '../../feel/bridge';
 import { TEXT } from '../../config/business';
 import { useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Block, Button, feel, Field, Line, Person, say, Text, TextButton, toneFor, Word } from '../../kit';
+import { Button, feel, Field, Person, say, SheetHead, TextButton } from '../../kit';
 import type { SheetProps } from '../../shell/sheets';
 import { copy } from './copy';
 import './ja.css';
@@ -60,21 +60,20 @@ export default function Profile({ close }: SheetProps<'profile'>) {
   };
   const why = trouble ? describeError(trouble, undefined, data.serverNow()) : null;
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--gap)' }}>
-      {/* The person is the block: the photo fills it, and without one the name does, letter by letter as it is typed. */}
-      <Block height={250} tone={toneFor(me.id)} role="group" pad={me.avatar ? 0 : '22px 74px 22px 22px'} className={`me-face${taking ? ' k-breathe' : ''}`}>
-        <h2 className="k-sr">{t('profile')}</h2>
-        {me.avatar ? <Person name={me.name} id={me.id} avatar={me.avatar} size={250} silent /> : <span aria-hidden="true"><Word valign="middle" lines={1}>{name.trim().split(/\s+/)[0] || '?'}</Word></span>}
-      </Block>
-      <Line height={72}>
-        <Block pad="16px 14px" disabled={taking} onPress={() => void setPhoto('camera')}><Word align="middle" valign="middle">{t('camera')}</Word></Block>
-        <Block pad="16px 14px" disabled={taking} onPress={() => void setPhoto('library')}><Word align="middle" valign="middle">{t('library')}</Word></Block>
-        {me.avatar ? <Block pad="16px 14px" disabled={taking} onPress={() => void setPhoto(null)}><Word align="middle" valign="middle">{t('noPhoto')}</Word></Block> : null}
-      </Line>
+    <div className="me-form">
+      <SheetHead title={t('yourProfile')} />
+      <div className="me-photo">
+        <span data-busy={taking || undefined}><Person name={name.trim() || '?'} id={me.id} avatar={me.avatar} size={88} silent /></span>
+        <div role="group" aria-label={t('photo')}>
+          <Button size="small" look="soft" icon="camera" disabled={taking} onPress={() => void setPhoto('camera')}>{t('camera')}</Button>
+          <Button size="small" look="soft" icon="image" disabled={taking} onPress={() => void setPhoto('library')}>{t('library')}</Button>
+          {me.avatar ? <TextButton disabled={taking} onPress={() => void setPhoto(null)}>{t('noPhoto')}</TextButton> : null}
+        </div>
+      </div>
       {(why || noAccess) && (
-        <div role="alert" style={{ padding: '8px 16px' }}>
-          <Text kind="small">{noAccess ? words.permissions[noAccess].off : `${why?.title}. ${why?.body}`}</Text>
-          {noAccess && <Text kind="small" as="div"><TextButton onPress={() => void phone.settings()}>{words.buttons.openSettings}</TextButton></Text>}
+        <div role="alert" className="me-trouble">
+          <p>{noAccess ? words.permissions[noAccess].off : `${why?.title}. ${why?.body}`}</p>
+          {noAccess && <TextButton onPress={() => void phone.settings()}>{words.buttons.openSettings}</TextButton>}
         </div>
       )}
       <Field label={t('name')} value={name} onChange={setTyped} autoComplete="given-name" autoCapitalize="words" maxLength={TEXT.personName} hint={t('nameHint')} error={problem ? (problem.fields.name ?? `${problem.title}. ${problem.body}`) : name.trim() ? undefined : words.fields.required} enterKeyHint="done" />

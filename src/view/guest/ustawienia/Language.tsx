@@ -1,14 +1,15 @@
 import { useEffect, useRef } from 'react';
 import type { Locale } from '../../api/contract';
 import { setLocale, useLocale, useT } from '../../i18n/core';
-import { Block, feel, Stack, Word } from '../../kit';
+import { feel, Icon, SheetHead } from '../../kit';
+import { walk } from '../../kit/Segments';
 import { calm } from '../../motion/spring';
 import type { SheetProps } from '../../shell/sheets';
 import { copy, LANGUAGE_NAMES } from './copy';
 import { useKeepLocale } from './locale';
 
-/** Long enough to see the chosen word grow. */
-const SEEN_MS = 520;
+/** Long enough to see the tick land. */
+const SEEN_MS = 460;
 
 export default function Language({ close }: SheetProps<'language'>) {
   const t = useT(copy);
@@ -27,14 +28,19 @@ export default function Language({ close }: SheetProps<'language'>) {
   };
   return (
     <>
-      <h2 className="k-text k-small" style={{ padding: '18px 80px 14px 18px' }}>{t('language')}</h2>
-      <Stack height={400} role="radiogroup" aria-label={t('language')}>
-        {(['pl', 'en', 'it'] as const).map((id) => (
-          <Block key={id} role="radio" checked={id === now} label={LANGUAGE_NAMES[id]} tone={id === now ? 'active' : 'block'} grow={id === now ? 1.8 : 1} tempo="choose" onPress={() => choose(id)}>
-            <Word valign="middle">{LANGUAGE_NAMES[id]}</Word>
-          </Block>
-        ))}
-      </Stack>
+      <SheetHead title={t('languageTitle')} sub={t('languageText')} />
+      <div className="u-langs" role="radiogroup" aria-label={t('language')} onKeyDown={walk}>
+        {(['pl', 'en', 'it'] as const).map((id) => {
+          const on = id === now;
+          return (
+            <button key={id} type="button" className="u-lang" role="radio" aria-checked={on} aria-label={LANGUAGE_NAMES[id]} tabIndex={on ? 0 : -1} data-press="" onClick={() => choose(id)}>
+              <span className="k-square" aria-hidden="true">{id.toUpperCase()}</span>
+              <span><b lang={id}>{LANGUAGE_NAMES[id]}</b>{on ? null : <small>{t(id)}</small>}</span>
+              {on ? <span className="k-tick" data-on=""><Icon name="check" size={12} weight={3.2} /></span> : null}
+            </button>
+          );
+        })}
+      </div>
     </>
   );
 }

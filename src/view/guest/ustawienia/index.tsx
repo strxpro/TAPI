@@ -8,6 +8,14 @@ declare module '../../shell/routes' {
     'guest.account': Record<never, never>;
   }
 }
+declare module '../../shell/sheets' {
+  interface SheetMap {
+    /** One question before signing out. */
+    'sign-out': { params: Record<never, never>; result: void };
+    /** What goes with the account, and the hold that deletes it. */
+    erase: { params: Record<never, never>; result: void };
+  }
+}
 
 export default defineFeature({
   routes: {
@@ -17,5 +25,5 @@ export default defineFeature({
     'guest.account': () => import('./Account'),
     'guest.help': () => import('./Help'),
   },
-  sheets: { language: () => import('./Language') },
+  sheets: { language: () => import('./Language'), 'sign-out': () => import('./SignOut'), erase: () => import('./Erase') },
 });

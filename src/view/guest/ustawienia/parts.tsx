@@ -1,11 +1,62 @@
-/** Small shared pieces of „Ja”, „Ustawienia” and „Powiadomienia”. */
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+/** Small shared pieces of „Profil”, „Ustawienia” and „Powiadomienia”. */
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { data, describeError, useSession, type ApiError } from '../../api';
 import type { GateReason } from '../../shell/sheets';
 import { gate } from '../../shell/app';
 import { useT } from '../../i18n/core';
-import { Block, Button, Line, say, Screen, Stack, Text, Word, type ScreenProps, type Tone } from '../../kit';
+import { Block, Button, feel, Icon, Line, say, Screen, Stack, Text, Word, type IconName, type Press, type ScreenProps, type Tone } from '../../kit';
+import { pressOf } from '../../kit/press';
+import { look, onTheme, type Accent } from '../../theme';
 import { copy } from './copy';
+import './ustawienia.css';
+
+/** The accent of another meaning inside a screen: a door to another world, something that cannot be undone. */
+export function useInk(accent: Accent) {
+  const now = useSyncExternalStore(onTheme, look);
+  return { 'data-world': 'guest', 'data-accent': accent, 'data-theme': now } as const;
+}
+
+/** A white card with a line of small capitals over it. The rows inside are divided by hairlines. */
+export function Group({ title, aside, note, children }: { title?: string; aside?: ReactNode; /** One quiet sentence under the card. */ note?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="u-group">
+      {title ? <div className="u-group-head"><h2 className="k-eyebrow">{title}</h2>{aside}</div> : null}
+      <div className="u-card">{children}</div>
+      {note ? <p className="u-note">{note}</p> : null}
+    </section>
+  );
+}
+
+export interface RowProps {
+  children: string;
+  sub?: ReactNode;
+  /** What is chosen now, in the accent. */
+  value?: string;
+  icon?: IconName;
+  /** The colour of the square, for a door to another world. */
+  ink?: Accent;
+  /** Something new waits behind it. */
+  dot?: boolean;
+  label?: string;
+  onPress(press: Press): void;
+}
+
+/** One line that leads further. */
+export function Row({ children, sub, value, icon, ink, dot, label, onPress }: RowProps) {
+  const own = useInk(ink ?? 'las');
+  return (
+    <button type="button" className="u-row" data-press="" aria-label={label} onClick={(event) => {
+      feel('dotyk');
+      onPress(pressOf(event, event.currentTarget));
+    }}>
+      {icon ? <span className="k-square" {...(ink && own)}><Icon name={icon} size={17} /></span> : null}
+      <span className="u-row-main"><b>{children}</b>{sub ? <small>{sub}</small> : null}</span>
+      {dot ? <i className="u-dot" /> : null}
+      {value ? <span className="u-row-value">{value}</span> : null}
+      <Icon name="next" size={15} weight={2} className="u-row-next" />
+    </button>
+  );
+}
 
 /** A refused write in one sentence. `null` = the person closed the sign-in sheet: say nothing. */
 export function sayWhy(error: ApiError | null): void {
