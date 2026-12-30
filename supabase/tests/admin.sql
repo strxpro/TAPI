@@ -1,0 +1,382 @@
+-- Panel admina i zegar. Na świeżej bazie (0001–0015):
+--   psql -v ON_ERROR_STOP=1 -q -d <baza> -f supabase/tests/admin.sql
+-- Wywołanie i sprawdzenie stanu bazy to osobne polecenia: jedno polecenie widzi bazę sprzed swojej zmiany.
+-- Każda metoda admin.* idzie tu przez publiczną funkcję, z rolą i tokenem jak z telefonu.
+\set ON_ERROR_STOP 1
+\set QUIET 1
+\pset tuples_only on
+\pset format unaligned
+\o /dev/null
+
+create temp table tapi_seen (method text, good boolean, primary key (method, good));
+grant all on tapi_seen to public;
+grant usage on schema public to authenticated;
+
+create function pg_temp.call(who uuid, m text, args jsonb default '{}') returns jsonb language plpgsql as $$
+declare r jsonb;
+begin
+  perform set_config('request.jwt.claim.sub', coalesce(who::text, ''), true), set_config('request.jwt.claim.role', 'authenticated', true), set_config('tapi.bad', '', true);
+  perform set_config('role', 'authenticated', true);
+  execute format('select public.%I($1)', 'api_' || lower(regexp_replace(replace(m, '.', '_'), '([A-Z])', '_\1', 'g'))) into r using args;
+  perform set_config('role', 'none', true);
+  insert into tapi_seen values (m, true) on conflict do nothing;
+  return r;
+end $$;
+
+/** Odmowa: kod i, gdy podany, kawałek szczegółów. */
+create function pg_temp.no(who uuid, m text, args jsonb, code text, details jsonb default '{}') returns void language plpgsql as $$
+declare d text;
+begin
+  begin
+    perform pg_temp.call(who, m, args);
+  exception when raise_exception then
+    get stacked diagnostics d = pg_exception_detail;
+    if sqlerrm <> code or not coalesce(nullif(d, '')::jsonb, '{}') @> details then
+      raise exception '% zamiast % % odpowiada % %', m, code, details, sqlerrm, d using errcode = 'XX000';
+    end if;
+    insert into tapi_seen values (m, false) on conflict do nothing;
+    return;
+  end;
+  raise exception '% powinno odmówić: %', m, code using errcode = 'XX000';
+end $$;
+
+create function pg_temp.yes(what text, good boolean) returns void language plpgsql as $$
+begin
+  if good is not true then raise exception 'ŹLE: %', what using errcode = 'XX000'; end if;
+end $$;
+
+create function pg_temp.keys(v jsonb, wanted text) returns boolean language sql as $$
+  select (select string_agg(k, ' ' order by k) from jsonb_object_keys(v) k) = (select string_agg(k, ' ' order by k) from regexp_split_to_table(wanted, ' ') k);
+$$;
+
+/* ───────────────────────────────────────────────────────────── kto i co ── */
+
+insert into auth.users (id, email) values
+  ('a0000000-0000-4000-8000-000000000001', 'szefowa@tapi.test'), ('a0000000-0000-4000-8000-000000000002', 'drugi@tapi.test'),
+  ('b0000000-0000-4000-8000-000000000001', 'wlasciciel@tapi.test'), ('b0000000-0000-4000-8000-000000000002', 'inny@tapi.test'),
+  ('c0000000-0000-4000-8000-000000000001', 'kasia@gmail.com'), ('c0000000-0000-4000-8000-000000000002', 'ola@tapi.test'),
+  ('c0000000-0000-4000-8000-000000000003', 'usun@tapi.test');
+insert into public.profiles (id, email) select u.id, u.email from auth.users u on conflict (id) do nothing;
+update public.profiles p set terms_version = private.cfg_text('terms', 'guest'), biz_terms_version = private.cfg_text('terms', 'biz'), offers_consent = true, email = u.email,
+    name = case split_part(u.email, '@', 1) when 'kasia' then 'Kasia Zając' when 'ola' then 'Ola Nowak' when 'szefowa' then 'Anna Admin' else initcap(split_part(u.email, '@', 1)) end
+  from auth.users u where u.id = p.id;
+insert into public.app_admins (user_id) values ('a0000000-0000-4000-8000-000000000001');
+insert into public.push_tokens (token, user_id, platform) values ('ExponentPushToken[wlasciciel01]', 'b0000000-0000-4000-8000-000000000001', 'ios'), ('ExponentPushToken[kasia0000001]', 'c0000000-0000-4000-8000-000000000001', 'android');
+
+\set A '''a0000000-0000-4000-8000-000000000001'''
+\set A2 '''a0000000-0000-4000-8000-000000000002'''
+\set O '''b0000000-0000-4000-8000-000000000001'''
+\set O2 '''b0000000-0000-4000-8000-000000000002'''
+\set K '''c0000000-0000-4000-8000-000000000001'''
+\set G '''c0000000-0000-4000-8000-000000000002'''
+\set D '''c0000000-0000-4000-8000-000000000003'''
+
+insert into public.venues (id, slug, name, kind, cat, cat_label, address, lat, lng, status, public_since, created_at) values
+  ('v-mlask', 'mlask', 'Mlask', 'restaurant', 'gastro', 'x', 'ul. Józefa 1, Kraków', 50.051, 19.945, 'verified', now() - interval '90 days', now() - interval '90 days'),
+  ('v-nowy', 'nowy', 'Nowy', 'cafe', 'kawa', 'x', 'ul. Nowa 2, Kraków', 50.052, 19.946, 'pending', null, now()),
+  ('v-bez', 'bez', 'Bez Szefa', 'bar', 'noc', 'x', 'ul. Pusta 3, Kraków', 50.053, 19.947, 'verified', now(), now()),
+  ('v-szkic', 'szkic', 'Szkic', 'bar', 'noc', 'x', 'ul. Szkicowa 4, Kraków', 50.054, 19.948, 'draft', null, now());
+insert into public.venue_members (venue_id, user_id, role, since) values ('v-mlask', :O, 'owner', now() - interval '60 days'), ('v-nowy', :O2, 'owner', now()), ('v-szkic', :D, 'owner', now());
+insert into public.bookings (id, venue_id, user_id, status, date, time, starts_at, ends_at, party, name, phone) values
+  ('d0000000-0000-4000-8000-000000000001', 'v-mlask', :K, 'confirmed', current_date + 2, '18:00', now() + interval '2 days', now() + interval '2 days 90 minutes', 2, 'Kasia', '+48 600 100 200');
+insert into public.taps (user_id, venue_id, at, visit_no, cell) values (:K, 'v-mlask', now() - interval '20 days', 1, '1_1'), (:K, 'v-bez', now() - interval '1 day', 1, '1_1'), (:G, 'v-mlask', now() - interval '20 days', 1, '1_1');
+
+/* ─────────────────────────────────────────────── nikt poza adminem ── */
+
+do $$
+declare m text;
+begin
+  for m in select replace(x, ' ', '') from unnest(string_to_array('admin.queue.list admin.queue.decide admin.queue.undo admin.venues.list admin.venues.get admin.venues.create admin.venues.suspend admin.venues.restore admin.venues.setPlan admin.people.list admin.people.get admin.people.reveal admin.people.adjustPoints admin.people.block admin.people.unblock admin.people.setAdmin admin.broadcast.estimate admin.broadcast.send admin.broadcast.cancel admin.broadcast.list admin.business.get admin.business.setGoal admin.stands.list admin.stands.update admin.events.list admin.events.save admin.events.cancel admin.spots.list admin.spots.save admin.spots.remove admin.flags.list admin.flags.set admin.audit.list', ' ')) x loop
+    perform pg_temp.no('b0000000-0000-4000-8000-000000000001', m, '{}', 'not_allowed', '{"reason":"role"}');
+    perform pg_temp.no(null, m, '{}', 'not_signed_in');
+    perform pg_temp.yes('anon nie woła ' || m, not has_function_privilege('anon', format('public.%I(jsonb)', private.rpc_name(m)), 'execute'));
+  end loop;
+end $$;
+
+/* ──────────────────────────────────────────────── kolejka: nowy lokal ── */
+
+insert into public.venue_applications (id, venue_id, user_id, kind, phone, message, terms_version) values ('e0000000-0000-4000-8000-000000000001', 'v-nowy', :O2, 'submit', '+48 600 000 000', 'To mój lokal', 'x');
+select private.queue_add('venue', 'e0000000-0000-4000-8000-000000000001', 'v-nowy', :O2, '{}', '');
+select pg_temp.yes('druga taka sama sprawa nie powstaje', private.queue_add('venue', 'e0000000-0000-4000-8000-000000000001', 'v-nowy', :O2) = (select id from public.queue_items));
+select pg_temp.yes('admin dostał jedną wiadomość', (select count(*) from public.notifications where user_id = :A and kind = 'admin_queue_new') = 1);
+select pg_temp.call(:A, 'admin.queue.list') as q \gset
+select pg_temp.yes('kształt listy', pg_temp.keys(:'q', 'items nextCursor counts') and (:'q'::jsonb #>> '{counts,venue}')::int = 1 and pg_temp.keys(:'q'::jsonb #> '{items,0}', 'id at dueAt kind venue contact')
+  and :'q'::jsonb #>> '{items,0,contact,phone}' = '+48 600 000 000' and (:'q'::jsonb #>> '{items,0,venue,inReview}')::boolean);
+select :'q'::jsonb #>> '{items,0,id}' as item \gset
+select pg_temp.no(:A, 'admin.queue.list', '{"kinds":["bzdura"]}', 'invalid');
+select pg_temp.no(:A, 'admin.queue.decide', jsonb_build_object('itemId', :'item', 'approve', false), 'invalid', '{"fields":{"reason":"required","text":"required"}}');
+select pg_temp.no(:A, 'admin.queue.decide', '{"itemId":"nic","approve":true}', 'not_found');
+select pg_temp.call(:A, 'admin.queue.decide', jsonb_build_object('itemId', :'item', 'approve', true, 'onceKey', 'f0000000-0000-4000-8000-000000000001')) as d \gset
+select pg_temp.yes('powtórka daje ten sam wynik', pg_temp.call(:A, 'admin.queue.decide', jsonb_build_object('itemId', :'item', 'approve', true, 'onceKey', 'f0000000-0000-4000-8000-000000000001')) = :'d'::jsonb);
+select pg_temp.no(:A, 'admin.queue.decide', jsonb_build_object('itemId', :'item', 'approve', true), 'conflict', '{"reason":"changed"}');
+select pg_temp.yes('lokal na mapie', private.is_public('v-nowy'));
+select pg_temp.yes('wiadomość czeka na Cofnij', (select visible_at > now() and decision_id = :'item'::uuid from public.notifications where user_id = :O2 and kind = 'biz_venue_verified'));
+select pg_temp.call(:A, 'admin.queue.undo', jsonb_build_object('decisionId', :'d'::jsonb ->> 'decisionId'));
+select pg_temp.yes('cofnięte bez śladu', (select status = 'pending' and public_since is null from public.venues where id = 'v-nowy')
+  and (select status = 'open' and decided_at is null from public.venue_applications where venue_id = 'v-nowy') and not exists (select 1 from public.notifications where kind = 'biz_venue_verified')
+  and pg_temp.call(:A, 'admin.queue.list') = :'q'::jsonb);
+select pg_temp.no(:A, 'admin.queue.undo', jsonb_build_object('decisionId', :'item'), 'not_found');
+select pg_temp.call(:A, 'admin.queue.decide', jsonb_build_object('itemId', :'item', 'approve', false, 'reason', 'wrong_data', 'text', 'Popraw adres.'));
+select pg_temp.yes('odmowa z powodem', (select status = 'rejected' and statement_text = 'Popraw adres.' from public.venues where id = 'v-nowy')
+  and (select body like 'Dane się nie zgadzają. Popraw adres%' from public.notifications where user_id = :O2 and kind = 'biz_venue_rejected'));
+update public.queue_items set undo_until = now() - interval '1 second' where id = :'item';
+select pg_temp.no(:A, 'admin.queue.undo', jsonb_build_object('decisionId', :'item'), 'conflict', '{"reason":"too_late"}');
+
+/* ──────────────────────────────────── „to mój lokal” i zmiana danych ── */
+
+insert into public.venue_applications (id, venue_id, user_id, kind, phone, terms_version) values
+  ('e0000000-0000-4000-8000-000000000002', 'v-bez', :O2, 'claim', '1', 'x'), ('e0000000-0000-4000-8000-000000000003', 'v-bez', :G, 'claim', '2', 'x');
+select private.queue_add('venue_claim', 'e0000000-0000-4000-8000-000000000002', 'v-bez', :O2) as c1, private.queue_add('venue_claim', 'e0000000-0000-4000-8000-000000000003', 'v-bez', :G) as c2 \gset
+select pg_temp.call(:A, 'admin.queue.decide', jsonb_build_object('itemId', :'c1', 'approve', true));
+select pg_temp.yes('właściciel jest, druga prośba zamknięta', (select count(*) from public.venue_members where venue_id = 'v-bez' and role = 'owner' and user_id = :O2) = 1
+  and (select status from public.queue_items where id = :'c2') = 'closed' and (select status from public.venue_applications where id = 'e0000000-0000-4000-8000-000000000003') = 'rejected');
+select pg_temp.call(:A, 'admin.queue.undo', jsonb_build_object('decisionId', :'c1'));
+select pg_temp.yes('cofnięte: nikt nie ma praw, obie prośby czekają', not exists (select 1 from public.venue_members where venue_id = 'v-bez')
+  and (select count(*) from public.queue_items where kind = 'venue_claim' and status = 'open') = 2 and (select count(*) from public.venue_applications where kind = 'claim' and status = 'open') = 2);
+select pg_temp.call(:A, 'admin.queue.decide', jsonb_build_object('itemId', :'c1', 'approve', false, 'reason', 'no_proof', 'text', 'Nie wiemy.'));
+update public.venues set pending_name = 'Mlask Dwa' where id = 'v-mlask';
+select private.queue_add('venue_change', 'v-mlask', 'v-mlask', :O) as ch \gset
+select pg_temp.call(:A, 'admin.queue.decide', jsonb_build_object('itemId', :'ch', 'approve', true));
+select pg_temp.yes('nowa nazwa', (select name = 'Mlask Dwa' and pending_name is null from public.venues where id = 'v-mlask'));
+
+/* ─────────────────────────────────────────────────────── zgłoszenia ── */
+
+insert into public.reviews (id, venue_id, user_id, stars, text, visited_on) values ('90000000-0000-4000-8000-000000000001', 'v-mlask', :K, 1, 'Paskudna treść opinii', current_date);
+insert into public.report_cases (id, target, target_id) values ('91000000-0000-4000-8000-000000000001', 'review', '90000000-0000-4000-8000-000000000001'), ('91000000-0000-4000-8000-000000000002', 'person', :K);
+insert into public.reports (case_id, user_id, email, reason, message) values ('91000000-0000-4000-8000-000000000001', :G, null, 'offensive', 'Obraża'),
+  ('91000000-0000-4000-8000-000000000001', null, 'ktos@tapi.test', 'offensive', ''), ('91000000-0000-4000-8000-000000000002', :G, null, 'spam', '');
+select private.queue_add('report', '91000000-0000-4000-8000-000000000001', 'v-mlask', :K) as r1, private.queue_add('report', '91000000-0000-4000-8000-000000000002', null, :K) as r2 \gset
+select pg_temp.call(:A, 'admin.queue.list', '{"kinds":["report"]}') as q \gset
+select pg_temp.yes('zgłoszenie', pg_temp.keys(:'q'::jsonb #> '{items,0,report}', 'target targetId reason message text photo venue count contacts')
+  and exists (select 1 from jsonb_array_elements(:'q'::jsonb -> 'items') x where x #>> '{report,text}' = 'Paskudna treść opinii' and x #>> '{report,count}' = '2' and x #> '{report,contacts}' = '["ktos@tapi.test"]')
+  and :'q' not like '%Zając%');
+select pg_temp.no(:A, 'admin.queue.decide', jsonb_build_object('itemId', :'r1', 'approve', true), 'invalid');
+select pg_temp.call(:A, 'admin.queue.decide', jsonb_build_object('itemId', :'r1', 'approve', true, 'reason', 'offensive', 'text', 'Bez wyzwisk.'));
+select pg_temp.yes('opinia znika, autorka i zgłaszająca wiedzą', (select removed_at is not null from public.reviews) and (select count(*) from public.notifications where user_id = :K and kind = 'content_removed') = 1
+  and (select count(*) from public.notifications where user_id = :G and kind = 'report_accepted') = 1);
+select pg_temp.call(:A, 'admin.queue.undo', jsonb_build_object('decisionId', :'r1'));
+select pg_temp.yes('opinia wraca', (select removed_at is null from public.reviews) and (select status = 'open' from public.report_cases where id = '91000000-0000-4000-8000-000000000001'));
+select pg_temp.call(:A, 'admin.queue.decide', jsonb_build_object('itemId', :'r1', 'approve', false, 'reason', 'other', 'text', 'To opinia.'));
+select pg_temp.call(:A, 'admin.queue.decide', jsonb_build_object('itemId', :'r2', 'approve', true, 'reason', 'spam', 'text', 'Spam.'));
+select pg_temp.yes('osoba zablokowana, rezerwacja odwołana', (select blocked_at is not null from public.profiles where id = :K) and (select status = 'cancelled' from public.bookings where id = 'd0000000-0000-4000-8000-000000000001'));
+select pg_temp.call(:A, 'admin.queue.undo', jsonb_build_object('decisionId', :'r2'));
+select pg_temp.yes('odblokowana, stolik wraca, lokal o niczym nie wie', (select blocked_at is null from public.profiles where id = :K) and (select status = 'confirmed' and cancelled_by is null from public.bookings where id = 'd0000000-0000-4000-8000-000000000001')
+  and not exists (select 1 from public.notifications where kind = 'biz_booking_cancelled'));
+select pg_temp.call(:A, 'admin.queue.decide', jsonb_build_object('itemId', :'r2', 'approve', false, 'reason', 'other', 'text', 'Nie.'));
+
+/* ───────────────────────────────────────────────────── stojak i plan ── */
+
+insert into public.stand_orders (id, venue_id, user_id, quantity, color, delivery, address, items_grosze, shipping_grosze) values
+  ('92000000-0000-4000-8000-000000000001', 'v-mlask', :O, 3, 'black', 'courier', '{"name":"a","street":"b","postCode":"30-001","city":"Kraków","phone":"1"}', 24900, 1900);
+select private.queue_add('stand_order', '92000000-0000-4000-8000-000000000001', 'v-mlask', :O) as s1 \gset
+select pg_temp.no(:A, 'admin.stands.update', '{"orderId":"92000000-0000-4000-8000-000000000001","status":"shipped"}', 'not_allowed', '{"reason":"state"}');
+select pg_temp.no(:A, 'admin.stands.update', '{"orderId":"nie"}', 'not_found');
+select pg_temp.call(:A, 'admin.queue.decide', jsonb_build_object('itemId', :'s1', 'approve', true));
+select pg_temp.yes('trzy kody, jeszcze wyłączone', (select count(*) from public.stands where order_id = '92000000-0000-4000-8000-000000000001' and not active) = 3);
+select pg_temp.call(:A, 'admin.queue.undo', jsonb_build_object('decisionId', :'s1'));
+select pg_temp.yes('kody znikają', not exists (select 1 from public.stands where order_id is not null) and (select status = 'requested' from public.stand_orders));
+select pg_temp.call(:A, 'admin.stands.update', '{"orderId":"92000000-0000-4000-8000-000000000001","status":"accepted"}') as s \gset
+select pg_temp.yes('kształt zamówienia', pg_temp.keys(:'s', 'id status quantity design delivery address itemsGrosze shippingGrosze paid tracking reason createdAt updatedAt venue codes')
+  and jsonb_array_length(:'s'::jsonb -> 'codes') = 3 and (select status from public.queue_items where id = :'s1') = 'closed');
+select pg_temp.call(:A, 'admin.stands.update', '{"orderId":"92000000-0000-4000-8000-000000000001","paid":true}');
+select pg_temp.yes('po wpłacie wraca do kolejki', (select count(*) from public.queue_items where kind = 'stand_order' and status = 'open') = 1);
+select pg_temp.call(:A, 'admin.stands.update', '{"orderId":"92000000-0000-4000-8000-000000000001","status":"shipped","tracking":"PL123"}');
+select pg_temp.yes('działają od wysłania', (select bool_and(active) from public.stands where order_id is not null) and (select body like '%PL123%' from public.notifications where kind = 'biz_stand_shipped')
+  and not exists (select 1 from public.queue_items where kind = 'stand_order' and status = 'open'));
+select pg_temp.yes('lista zamówień', pg_temp.call(:A, 'admin.stands.list', '{"status":"shipped"}') #>> '{items,0,venue,name}' = 'Mlask Dwa' and pg_temp.call(:A, 'admin.stands.list', '{"status":"requested"}') -> 'items' = '[]');
+
+insert into public.billing_requests (id, venue_id, user_id, plan, period, price_grosze, invoice) values ('93000000-0000-4000-8000-000000000001', 'v-mlask', :O, 'pro', 'month', 7900, '{}');
+select private.queue_add('billing', '93000000-0000-4000-8000-000000000001', 'v-mlask', :O) as b1 \gset
+select pg_temp.call(:A, 'admin.queue.decide', jsonb_build_object('itemId', :'b1', 'approve', true));
+select pg_temp.yes('PRO działa, miejsce założyciela zajęte', private.plan_of('v-mlask') = 'pro' and private.founder_places() = 29);
+select pg_temp.call(:A, 'admin.queue.undo', jsonb_build_object('decisionId', :'b1'));
+select pg_temp.yes('cofnięty plan', private.plan_of('v-mlask') = 'base' and private.founder_places() = 30 and (select status = 'open' from public.billing_requests));
+select pg_temp.no(:A, 'admin.venues.setPlan', '{"venueId":"v-mlask","plan":"pro","until":null,"monthGrosze":7900,"note":""}', 'invalid', '{"fields":{"until":"required"}}');
+select pg_temp.no(:A, 'admin.venues.setPlan', '{"venueId":"v-mlask","plan":"base","until":null,"monthGrosze":5,"note":""}', 'invalid', '{"fields":{"monthGrosze":"too_big"}}');
+select pg_temp.call(:A, 'admin.venues.setPlan', jsonb_build_object('venueId', 'v-mlask', 'plan', 'pro', 'until', private.iso(now() + interval '30 days'), 'monthGrosze', 7900, 'note', 'Faktura 1')) as v \gset
+select pg_temp.yes('kształt lokalu', pg_temp.keys(:'v', 'venue plan owners stands history') and :'v'::jsonb #>> '{plan,plan}' = 'pro' and :'v'::jsonb #>> '{plan,by}' = 'paid' and :'v'::jsonb #>> '{owners,0,email}' = 'w•••@t•••.test'
+  and :'v'::jsonb #>> '{history,0,note}' = 'PRO. Faktura 1' and (select status = 'accepted' from public.billing_requests) and (select status = 'closed' from public.queue_items where id = :'b1'));
+select count(*) as n from public.audit_log \gset
+select pg_temp.call(:A, 'admin.venues.setPlan', jsonb_build_object('venueId', 'v-mlask', 'plan', 'pro', 'until', :'v'::jsonb #>> '{plan,until}', 'monthGrosze', 7900, 'note', 'Faktura 1'));
+select pg_temp.yes('to samo drugi raz niczego nie zmienia', (select count(*) from public.audit_log) = :n and (select count(*) from public.plan_periods) = 1);
+
+/* ────────────────────────────────────────────────────────── lokale ── */
+
+select pg_temp.call(:A, 'admin.venues.list', '{"q":"mlask jozefa"}') as l \gset
+select pg_temp.yes('lista lokali', pg_temp.keys(:'l'::jsonb #> '{items,0}', 'id slug name kind cover status hidden plan planBy hasOwner taps30 lastTapAt') and jsonb_array_length(:'l'::jsonb -> 'items') = 1 and (:'l'::jsonb #>> '{items,0,taps30}')::int = 2);
+select pg_temp.yes('ciche lokale', pg_temp.call(:A, 'admin.venues.list', '{"quiet":true}') #>> '{items,0,id}' = 'v-mlask');
+select pg_temp.yes('strony', (with a as (select pg_temp.call(:A, 'admin.venues.list', '{"limit":2}') x) select jsonb_array_length(x -> 'items') = 2 and jsonb_array_length(pg_temp.call(:A, 'admin.venues.list', jsonb_build_object('limit', 2, 'cursor', x ->> 'nextCursor')) -> 'items') = 2 from a));
+select pg_temp.no(:A, 'admin.venues.get', '{"venueId":"nie-ma"}', 'not_found');
+select pg_temp.yes('jeden lokal', pg_temp.call(:A, 'admin.venues.get', '{"venueId":"v-mlask"}') #>> '{venue,name}' = 'Mlask Dwa');
+select pg_temp.no(:A, 'admin.venues.create', '{"name":"mlask  DWA","kind":"cafe","address":"ul. X 1","lat":50.0511,"lng":19.9451}', 'conflict', '{"reason":"duplicate_venue","id":"v-mlask"}');
+select pg_temp.no(:A, 'admin.venues.create', '{"name":"","kind":"zamek","lat":10}', 'invalid', '{"fields":{"name":"required","kind":"unknown","address":"required","lat":"too_small","lng":"required"}}');
+select pg_temp.call(:A, 'admin.venues.create', '{"name":"Żółta Łódź","kind":"cafe","address":"ul. X 1","lat":50.0511,"lng":19.9451,"onceKey":"f0000000-0000-4000-8000-000000000002"}') as c \gset
+select pg_temp.yes('nowy lokal', :'c'::jsonb ->> 'slug' = 'zolta-lodz' and :'c'::jsonb ->> 'status' = 'verified' and private.is_public(:'c'::jsonb ->> 'id') and (select count(*) from public.stands where venue_id = :'c'::jsonb ->> 'id' and type = 'qr' and active) = 1);
+select pg_temp.no(:A, 'admin.venues.suspend', '{"venueId":"v-nowy","reason":"terms","text":"a"}', 'not_allowed', '{"reason":"state"}');
+select pg_temp.no(:A, 'admin.venues.suspend', '{"venueId":"v-mlask"}', 'invalid');
+select pg_temp.yes('zawieszony', pg_temp.call(:A, 'admin.venues.suspend', '{"venueId":"v-mlask","reason":"terms","text":"Łamie zasady."}') #>> '{venue,statement,text}' = 'Łamie zasady.');
+insert into public.venue_applications (id, venue_id, user_id, kind, phone, terms_version) values ('e0000000-0000-4000-8000-000000000004', 'v-mlask', :O, 'appeal', '1', 'x');
+select private.queue_add('venue', 'e0000000-0000-4000-8000-000000000004', 'v-mlask', :O) as ap \gset
+select pg_temp.yes('przywrócony', pg_temp.call(:A, 'admin.venues.restore', '{"venueId":"v-mlask"}') #>> '{venue,status}' = 'verified');
+select pg_temp.yes('odwołanie zamknięte', (select status = 'closed' from public.queue_items where id = :'ap')
+  and (select status = 'accepted' from public.venue_applications where id = 'e0000000-0000-4000-8000-000000000004'));
+
+/* ────────────────────────────────────────────────────────── ludzie ── */
+
+select pg_temp.yes('po imieniu', pg_temp.call(:A, 'admin.people.list', '{"q":"kasia z"}') #>> '{items,0,name}' = 'K••••• Z.');
+select pg_temp.yes('po całym adresie', pg_temp.call(:A, 'admin.people.list', '{"q":"KASIA@gmail.com"}') #>> '{items,0,email}' = 'k•••@g•••.com');
+select pg_temp.yes('kawałek adresu nic nie znajduje', pg_temp.call(:A, 'admin.people.list', '{"q":"@gmail.com"}') -> 'items' = '[]');
+select pg_temp.yes('tylko admini, tylko właściciele', jsonb_array_length(pg_temp.call(:A, 'admin.people.list', '{"only":"admins"}') -> 'items') = 1 and jsonb_array_length(pg_temp.call(:A, 'admin.people.list', '{"only":"owners"}') -> 'items') = 3);
+select pg_temp.no(:A, 'admin.people.get', '{"personId":"nikt"}', 'not_found');
+select pg_temp.call(:A, 'admin.people.adjustPoints', jsonb_build_object('personId', :K, 'points', 120, 'reason', 'Za cierpliwość')) as k \gset
+select pg_temp.yes('kształt osoby', pg_temp.keys(:'k', 'id name email createdAt lastSeenAt isAdmin blocked balance visits venues statement level ledger venueList reportsMade reportsAgainst history')
+  and (:'k'::jsonb ->> 'balance')::int = 120 and (:'k'::jsonb ->> 'level')::int = 1 and :'k'::jsonb #>> '{ledger,0,note}' = 'Za cierpliwość' and pg_temp.keys(:'k'::jsonb #> '{ledger,0}', 'id at points reason note venue')
+  and :'k'::jsonb #> '{ledger,0,venue}' = 'null' and (:'k'::jsonb ->> 'reportsAgainst')::int = 3 and :'k'::jsonb #>> '{history,0,note}' = '+120. Za cierpliwość');
+select pg_temp.yes('odczyt osoby daje to samo', pg_temp.call(:A, 'admin.people.get', jsonb_build_object('personId', :K)) = :'k'::jsonb);
+select pg_temp.no(:A, 'admin.people.adjustPoints', jsonb_build_object('personId', :K, 'points', -500, 'reason', 'x'), 'no_points', '{"need":500,"have":120}');
+select pg_temp.no(:A, 'admin.people.adjustPoints', jsonb_build_object('personId', :K, 'points', 0, 'reason', 'x'), 'invalid', '{"fields":{"points":"required"}}');
+select pg_temp.no(:A, 'admin.people.reveal', jsonb_build_object('personId', :K), 'invalid', '{"fields":{"reason":"required"}}');
+select pg_temp.yes('odsłonięte', pg_temp.call(:A, 'admin.people.reveal', jsonb_build_object('personId', :K, 'reason', 'Prosiła o pomoc')) = '{"name":"Kasia Zając","email":"kasia@gmail.com"}');
+update public.rate_counters set n = 30 where bucket = 'reveal';
+select pg_temp.no(:A, 'admin.people.reveal', jsonb_build_object('personId', :K, 'reason', 'x'), 'limit', '{"what":"requests","max":30}');
+select pg_temp.no(:A, 'admin.people.block', jsonb_build_object('personId', :A, 'reason', 'spam', 'text', 'x'), 'not_allowed', '{"reason":"role"}');
+select pg_temp.yes('zablokowana', pg_temp.call(:A, 'admin.people.block', jsonb_build_object('personId', :G, 'reason', 'spam', 'text', 'Reklamy')) #>> '{statement,reason}' = 'spam');
+select pg_temp.no(:G, 'admin.queue.list', '{}', 'not_allowed', '{"reason":"blocked"}');
+select pg_temp.no(:A, 'admin.people.setAdmin', jsonb_build_object('personId', :G, 'isAdmin', true), 'not_allowed', '{"reason":"state"}');
+select pg_temp.yes('odblokowana', pg_temp.call(:A, 'admin.people.unblock', jsonb_build_object('personId', :G)) -> 'statement' = 'null');
+select pg_temp.no(:A, 'admin.people.setAdmin', jsonb_build_object('personId', :A, 'isAdmin', false), 'conflict', '{"reason":"last_one"}');
+select pg_temp.yes('drugi admin', (pg_temp.call(:A, 'admin.people.setAdmin', jsonb_build_object('personId', :A2, 'isAdmin', true)) ->> 'isAdmin')::boolean);
+select pg_temp.yes('i z powrotem', not (pg_temp.call(:A, 'admin.people.setAdmin', jsonb_build_object('personId', :A2, 'isAdmin', false)) ->> 'isAdmin')::boolean);
+
+/* ────────────────────────────────────────────────────────── wysyłki ── */
+
+select pg_temp.yes('ile osób', pg_temp.call(:A, 'admin.broadcast.estimate', '{"audience":{"visitedVenueId":"v-mlask"}}') = '{"people":2,"pushes":1}');
+select pg_temp.no(:A, 'admin.broadcast.estimate', '{"audience":{"locales":["xx"],"quietDays":0}}', 'invalid', '{"fields":{"audience.locales":"unknown","audience.quietDays":"too_small"}}');
+select pg_temp.no(:A, 'admin.broadcast.send', '{"title":{"pl":"Piwo gratis"},"body":{"pl":"x"},"link":{"to":"city"},"audience":{}}', 'alcohol', '{"field":"title.pl"}');
+select pg_temp.no(:A, 'admin.broadcast.send', '{"title":{},"body":{"pl":"x"},"link":{"to":"venue","venueId":"v-nowy"},"audience":{}}', 'invalid', '{"fields":{"title.pl":"required","link":"unknown"}}');
+select pg_temp.call(:A, 'admin.broadcast.send', jsonb_build_object('title', '{"pl":"Nowe miejsca"}'::jsonb, 'body', '{"pl":"Zobacz mapę"}'::jsonb, 'link', '{"to":"city"}'::jsonb, 'audience', '{"visitedVenueId":"v-mlask"}'::jsonb,
+  'sendAt', private.iso(now() + interval '2 days'))) as w \gset
+select pg_temp.yes('kształt wysyłki', pg_temp.keys(:'w', 'id title body link audience status sendAt people pushes opened') and :'w'::jsonb ->> 'status' = 'scheduled');
+select pg_temp.yes('odwołana, dwa razy to samo', pg_temp.call(:A, 'admin.broadcast.cancel', jsonb_build_object('broadcastId', :'w'::jsonb ->> 'id')) = pg_temp.call(:A, 'admin.broadcast.cancel', jsonb_build_object('broadcastId', :'w'::jsonb ->> 'id')));
+select pg_temp.call(:A, 'admin.broadcast.send', '{"title":{"pl":"Raz"},"body":{"pl":"x"},"link":{"to":"venue","venueId":"v-mlask"},"audience":{"visitedVenueId":"v-mlask"}}') as w \gset
+select pg_temp.call(:A, 'admin.broadcast.send', jsonb_build_object('title', '{"pl":"Dwa"}'::jsonb, 'body', '{"pl":"x"}'::jsonb, 'link', '{"to":"points"}'::jsonb, 'audience', '{}'::jsonb, 'sendAt', private.iso(now() + interval '1 day')));
+select pg_temp.no(:A, 'admin.broadcast.send', '{"title":{"pl":"Trzy"},"body":{"pl":"x"},"link":{"to":"city"},"audience":{}}', 'limit', '{"what":"broadcasts","max":2}');
+select pg_temp.yes('cisza nocna', private.adm_out_of_quiet('2027-01-10T22:30:00Z') = '2027-01-11T08:00:00Z' and private.adm_out_of_quiet('2027-07-10T03:00:00Z') = '2027-07-10T07:00:00Z' and private.adm_out_of_quiet('2027-01-10T12:00:00Z') = '2027-01-10T12:00:00Z');
+update public.broadcasts set send_at = now() - interval '1 minute' where title ->> 'pl' = 'Raz' and status = 'scheduled';
+select private.tick();
+select pg_temp.yes('poszła raz do dwóch osób', (select status = 'sent' and people = 2 and pushes = 1 from public.broadcasts where title ->> 'pl' = 'Raz') and (select count(*) from public.notifications where kind = 'broadcast' and broadcast_id = (:'w'::jsonb ->> 'id')::uuid) = 2);
+select private.tick();
+select pg_temp.yes('drugi zegar nie wysyła', (select count(*) from public.notifications where kind = 'broadcast') = 2);
+select pg_temp.no(:A, 'admin.broadcast.cancel', jsonb_build_object('broadcastId', :'w'::jsonb ->> 'id'), 'conflict', '{"reason":"too_late"}');
+update public.notifications set read_at = now() where kind = 'broadcast' and user_id = :K;
+select pg_temp.yes('lista wysyłek', jsonb_array_length(pg_temp.call(:A, 'admin.broadcast.list') -> 'items') = 3 and exists (select 1 from jsonb_array_elements(pg_temp.call(:A, 'admin.broadcast.list') -> 'items') x where x ->> 'opened' = '1'));
+
+/* ───────────────────────────────────────────────── firma w liczbach ── */
+
+select pg_temp.call(:A, 'admin.business.setGoal', '{"mrrGrosze":500000,"payingVenues":50}') as b \gset
+select pg_temp.yes('kształt firmy', pg_temp.keys(:'b', 'mrrGrosze goal venues quietVenues renewals months guests taps coupons30 stands') and (:'b'::jsonb ->> 'mrrGrosze')::int = 7900
+  and :'b'::jsonb -> 'goal' = '{"mrrGrosze":500000,"payingVenues":50}' and pg_temp.keys(:'b'::jsonb -> 'venues', 'public paying trial pro vip founderPlaces') and jsonb_array_length(:'b'::jsonb -> 'months') = 12
+  and :'b'::jsonb #> '{months,11}' = jsonb_build_object('month', to_char(now() at time zone 'Europe/Warsaw', 'YYYY-MM'), 'mrrGrosze', 7900, 'paying', 1, 'joined', 1, 'left', 0)
+  and :'b'::jsonb -> 'guests' = '{"total":7,"active30":2,"twoPlaces30":1,"offersConsent":7}' and :'b'::jsonb #>> '{stands,shipped}' = '1' and :'b'::jsonb #>> '{quietVenues,0,id}' = 'v-mlask');
+select pg_temp.yes('odczyt daje to samo', pg_temp.call(:A, 'admin.business.get') = :'b'::jsonb);
+select pg_temp.no(:A, 'admin.business.setGoal', '{"mrrGrosze":-1,"payingVenues":1}', 'invalid', '{"fields":{"mrrGrosze":"too_small"}}');
+
+/* ───────────────────────────────────────────── wydarzenia, atrakcje ── */
+
+select jsonb_build_object('title', '{"pl":"Koncert"}'::jsonb, 'about', '{"pl":"Na rynku"}'::jsonb, 'kind', 'music', 'startsAt', private.iso(now() + interval '3 days'), 'endsAt', null, 'priceGrosze', 0, 'ticketUrl', 'https://bilety.pl/a', 'cover', null,
+  'place', '{"name":"Rynek","address":"Rynek 1","lat":50.06,"lng":19.94}'::jsonb) as ev \gset
+select pg_temp.call(:A, 'admin.events.save', jsonb_build_object('event', :'ev'::jsonb)) as e \gset
+select pg_temp.yes('kształt wydarzenia', pg_temp.keys(:'e', 'id title kind startsAt endsAt priceGrosze venue place distanceM cover cancelled saved about ticketUrl') and :'e'::jsonb #>> '{place,name}' = 'Rynek' and :'e'::jsonb -> 'venue' = 'null');
+select pg_temp.no(:A, 'admin.events.save', jsonb_build_object('event', '{"title":{"pl":"x"}}'::jsonb), 'invalid', '{"fields":{"kind":"required","startsAt":"required","place.name":"required","lat":"required"}}');
+select pg_temp.no(:A, 'admin.events.save', jsonb_build_object('event', :'ev'::jsonb || '{"title":{"pl":"Wieczór z wódką"}}'), 'alcohol');
+select pg_temp.no(:A, 'admin.events.save', jsonb_build_object('eventId', 'nie', 'event', :'ev'::jsonb), 'not_found');
+select pg_temp.yes('zmiana', pg_temp.call(:A, 'admin.events.save', jsonb_build_object('eventId', :'e'::jsonb ->> 'id', 'event', :'ev'::jsonb || '{"title":{"pl":"Koncert 2"}}')) #>> '{title,pl}' = 'Koncert 2');
+insert into public.saved_events (user_id, event_id) values (:K, (:'e'::jsonb ->> 'id')::uuid);
+select pg_temp.yes('na liście', pg_temp.call(:A, 'admin.events.list', '{"when":"upcoming"}') #>> '{items,0,id}' = :'e'::jsonb ->> 'id' and pg_temp.call(:A, 'admin.events.list', '{"when":"past"}') -> 'items' = '[]');
+select pg_temp.no(:A, 'admin.events.list', '{}', 'invalid');
+select pg_temp.yes('odwołane', (pg_temp.call(:A, 'admin.events.cancel', jsonb_build_object('eventId', :'e'::jsonb ->> 'id')) ->> 'cancelled')::boolean and (pg_temp.call(:A, 'admin.events.cancel', jsonb_build_object('eventId', :'e'::jsonb ->> 'id')) ->> 'cancelled')::boolean);
+select pg_temp.yes('kto zapisał, ten wie, i to raz', (select count(*) from public.notifications where user_id = :K and kind = 'event_cancelled') = 1);
+select pg_temp.no(:A, 'admin.events.save', jsonb_build_object('eventId', :'e'::jsonb ->> 'id', 'event', :'ev'::jsonb), 'not_allowed', '{"reason":"state"}');
+select pg_temp.no(:A, 'admin.events.cancel', '{"eventId":"nie"}', 'not_found');
+
+select pg_temp.call(:A, 'admin.spots.save', '{"spot":{"name":{"pl":"Kopiec"},"note":{},"lat":50.055,"lng":19.89,"address":null,"priceGrosze":0,"stayMin":45,"moods":["outdoors"],"interests":[],"week":null,"cover":null,"active":true}}') as s \gset
+select pg_temp.yes('kształt atrakcji', pg_temp.keys(:'s', 'id name note lat lng address priceGrosze stayMin moods interests week cover active') and pg_temp.call(:A, 'admin.spots.list') @> jsonb_build_array(:'s'::jsonb));
+select pg_temp.no(:A, 'admin.spots.save', '{"spotId":"nie","spot":{}}', 'not_found');
+select pg_temp.no(:A, 'admin.spots.save', '{"spot":{"stayMin":1}}', 'invalid', '{"fields":{"stayMin":"too_small","name.pl":"required","moods":"required"}}');
+select pg_temp.yes('usunięta, dwa razy', pg_temp.call(:A, 'admin.spots.remove', jsonb_build_object('spotId', :'s'::jsonb ->> 'id')) = '{"ok":true}' and pg_temp.call(:A, 'admin.spots.remove', jsonb_build_object('spotId', :'s'::jsonb ->> 'id')) = '{"ok":true}');
+
+/* ───────────────────────────────────────── przełączniki i dziennik ── */
+
+select pg_temp.yes('dziesięć przełączników', jsonb_array_length(pg_temp.call(:A, 'admin.flags.list')) = 10 and pg_temp.keys(pg_temp.call(:A, 'admin.flags.list') -> 0, 'key on updatedAt'));
+select pg_temp.yes('wyłączone', pg_temp.call(:A, 'admin.flags.set', '{"key":"stories","on":false}') @> '[{"key":"stories","on":false}]');
+select pg_temp.yes('i naprawdę wyłączone', not private.flag('stories'));
+select pg_temp.no(:A, 'admin.flags.set', '{"key":"stories"}', 'invalid');
+select pg_temp.yes('dziennik szuka', pg_temp.call(:A, 'admin.audit.list', '{"q":"reveal cierpl"}') -> 'items' = '[]' and pg_temp.call(:A, 'admin.audit.list', '{"q":"anna reveal"}') #>> '{items,0,note}' = 'Prosiła o pomoc');
+select pg_temp.yes('dziennik jednej osoby i strony', (with a as (select pg_temp.call(:A, 'admin.audit.list', jsonb_build_object('targetId', :K, 'limit', 1)) x)
+  select pg_temp.keys(x #> '{items,0}', 'id at actor action target note') and x #>> '{items,0,target,label}' = 'K••••• Z.' and pg_temp.call(:A, 'admin.audit.list', jsonb_build_object('targetId', :K, 'limit', 1, 'cursor', x ->> 'nextCursor')) #>> '{items,0,id}' <> x #>> '{items,0,id}' from a));
+select pg_temp.no(:A, 'admin.audit.list', '{"cursor":"x"}', 'invalid');
+select pg_temp.yes('w dzienniku nie ma nazwisk', not exists (select 1 from public.audit_log where target_type = 'person' and target_label like '%Zając%'));
+
+/* ─────────────────────────────────────────────────────────── zegar ── */
+
+select private.queue_add('account_deletion', :D, null, :D) as del \gset
+select pg_temp.no(:A, 'admin.queue.decide', jsonb_build_object('itemId', :'del', 'approve', false, 'reason', 'other', 'text', 'x'), 'not_allowed', '{"reason":"state"}');
+select pg_temp.yes('prośba o usunięcie', pg_temp.call(:A, 'admin.queue.list', '{"kinds":["account_deletion"]}') #>> '{items,0,venues,0,id}' = 'v-szkic');
+select pg_temp.call(:A, 'admin.queue.decide', jsonb_build_object('itemId', :'del', 'approve', true));
+select private.tick();
+select pg_temp.yes('w ciągu ośmiu sekund konto jeszcze jest', exists (select 1 from public.profiles where id = :D));
+update public.profiles set deletion_due_at = now() - interval '1 second' where id = :D;
+insert into public.once_keys (person, method, key, at) values (:K, 'x', gen_random_uuid(), now() - interval '2 days');
+insert into public.bookings (id, venue_id, user_id, status, date, time, starts_at, ends_at, party, name, phone, note, answer_by, created_at) values
+  ('d0000000-0000-4000-8000-000000000002', 'v-mlask', :K, 'pending', current_date + 2, '18:00', now() + interval '2 days', now() + interval '2 days 90 minutes', 2, 'Kasia', null, null, now() - interval '1 minute', now() - interval '1 day'),
+  ('d0000000-0000-4000-8000-000000000003', 'v-mlask', :K, 'confirmed', current_date, '18:00', now() + interval '2 hours', now() + interval '3 hours', 2, 'Kasia', null, null, null, now() - interval '1 day'),
+  ('d0000000-0000-4000-8000-000000000004', 'v-mlask', :K, 'arrived', current_date - 40, '18:00', now() - interval '40 days', now() - interval '39 days', 2, 'Kasia', '+48 1', 'uczulenie', null, now() - interval '41 days');
+insert into public.offers (id, venue_id, title, reward, cost, published_at) values ('94000000-0000-4000-8000-000000000001', 'v-mlask', '{"pl":"Kawa","en":"","it":""}', '{"type":"gift"}', 100, now());
+insert into public.claims (id, user_id, offer_id, venue_id, title, terms, reward, cost, token, code, expires_at) values
+  ('95000000-0000-4000-8000-000000000001', :K, '94000000-0000-4000-8000-000000000001', 'v-mlask', '{"pl":"Kawa","en":"","it":""}', '{"pl":"","en":"","it":""}', '{"type":"gift"}', 100, repeat('a', 40), '234567', now() - interval '1 minute');
+insert into public.points_ledger (user_id, points, reason, claim_id) values (:K, -100, 'claim', '95000000-0000-4000-8000-000000000001');
+insert into public.rooms (id, code, name, starts_at, reveal_at) values ('96000000-0000-4000-8000-000000000001', 'ABCDEF', 'Piątek', now() - interval '1 day', now() - interval '1 minute'), ('96000000-0000-4000-8000-000000000002', 'ABCDEG', 'Stary', now() - interval '40 days', now() - interval '39 days');
+insert into public.room_members (room_id, user_id, owner) values ('96000000-0000-4000-8000-000000000001', :K, true);
+insert into public.room_photos (room_id, user_id, photo) values ('96000000-0000-4000-8000-000000000001', :K, '{"id":"x","ref":"private/room/aaaaaaaaaaaaaaaaaaaa.jpg","width":10,"height":10,"color":"#aabbcc","focal":{"x":0.5,"y":0.5}}');
+insert into public.plan_periods (venue_id, plan, by, starts_at, ends_at) values ('v-bez', 'pro', 'trial', now() - interval '30 days', now() - interval '1 minute');
+insert into public.venue_members (venue_id, user_id, role) values ('v-bez', :O2, 'owner');
+update public.plan_periods set ends_at = now() + interval '4 days' where venue_id = 'v-mlask';
+select private.tick();
+select private.tick();
+select pg_temp.yes('zegar bez błędów: ' || (value ->> 'errors'), value -> 'errors' = '{}') from public.app_state where key = 'clock';
+select pg_temp.yes('konto zniknęło, szkic lokalu też', not exists (select 1 from public.profiles where id = :D) and not exists (select 1 from auth.users where id = :D) and (select removed_at is not null from public.venues where id = 'v-szkic'));
+select pg_temp.yes('punkty wróciły raz', private.balance(:K) = 120 and (select status from public.claims) = 'expired' and (select count(*) from public.notifications where kind = 'claim_refunded') = 1);
+select pg_temp.yes('prośba bez odpowiedzi wygasła', (select status = 'expired' from public.bookings where id = 'd0000000-0000-4000-8000-000000000002') and (select count(*) from public.notifications where kind = 'booking_expired') = 1);
+select pg_temp.yes('przypomnienie raz', (select count(*) from public.notifications where kind = 'booking_reminder') = 1);
+select pg_temp.yes('telefon i notatka zapomniane', (select phone is null and note is null from public.bookings where id = 'd0000000-0000-4000-8000-000000000004'));
+select pg_temp.yes('zdjęcia odsłonięte raz, stary pokój zniknął', (select count(*) from public.notifications where kind = 'room_photos') = 1 and (select count(*) from public.rooms) = 1);
+select pg_temp.yes('koniec próby i przypomnienie o PRO', (select count(*) from public.notifications where kind = 'biz_trial_ended' and user_id = :O2) = 1 and (select count(*) from public.notifications where kind = 'biz_plan_ending' and user_id = :O) = 1);
+select pg_temp.yes('klucze powtórzeń posprzątane', not exists (select 1 from public.once_keys where method = 'x'));
+select pg_temp.yes('raport tygodnia najwyżej raz', (select count(*) from public.notifications where kind = 'biz_weekly_report' and user_id = :O) <= 1 and (now() < private.wall(date_trunc('week', now() at time zone 'Europe/Warsaw')::date, '10:00', 'Europe/Warsaw')
+  or (select count(*) from public.notifications where kind = 'biz_weekly_report' and user_id = :O) = 1));
+
+/* ──────────────────────────────────────────── kasowanie i dzwonki ── */
+
+select private.erase_person(:K);
+select private.erase_person(:K);
+select pg_temp.yes('osoba zniknęła, wynik lokalu został', not exists (select 1 from public.points_ledger where user_id = :K) and (select count(*) from public.taps where venue_id = 'v-mlask') = 2
+  and (select user_id is null and name = '—' and phone is null from public.bookings where id = 'd0000000-0000-4000-8000-000000000001') and not exists (select 1 from public.reviews));
+
+set role service_role;
+select public.edge_push_take('{"limit":500}') as m \gset
+reset role;
+select pg_temp.yes('dzwonki tylko do tych, co są', jsonb_array_length(:'m'::jsonb -> 'messages') > 0 and pg_temp.keys(:'m'::jsonb #> '{messages,0}', 'id notificationId token topic title body link badge consent quiet expiresAt attempt')
+  and not exists (select 1 from jsonb_array_elements(:'m'::jsonb -> 'messages') x where x ->> 'token' <> 'ExponentPushToken[wlasciciel01]'));
+select pg_temp.yes('drugi raz nic', public.edge_push_take('{}') = '{"messages":[]}');
+select public.edge_push_report(jsonb_build_object('results', (select jsonb_agg(jsonb_build_object('id', x ->> 'id', 'outcome', 'sent', 'ticket', 't-1')) from jsonb_array_elements(:'m'::jsonb -> 'messages') x)));
+select pg_temp.yes('czekają na pokwitowanie', public.edge_push_tickets('{}') = '{"tickets":[]}');
+update public.push_outbox set taken_at = now() - interval '20 minutes' where state = 'sent';
+select public.edge_push_tickets('{}') as t \gset
+select pg_temp.yes('pokwitowania raz na kwadrans', jsonb_array_length(:'t'::jsonb -> 'tickets') = jsonb_array_length(:'m'::jsonb -> 'messages') and public.edge_push_tickets('{}') = '{"tickets":[]}');
+update public.push_tokens set updated_at = now() - interval '1 day';
+select public.edge_push_report(jsonb_build_object('results', jsonb_build_array(jsonb_build_object('id', :'t'::jsonb #>> '{tickets,0,id}', 'outcome', 'dead', 'error', 'DeviceNotRegistered'))));
+select pg_temp.yes('odinstalowany telefon znika', not exists (select 1 from public.push_tokens));
+
+select pg_temp.yes('każda z 33 metod wywołana dobrze i z odmową', (select count(*) filter (where good) = 33 and count(*) filter (where not good) = 33 from tapi_seen));
+\o
+\echo admin.sql: dobrze

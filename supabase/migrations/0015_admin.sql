@@ -192,7 +192,7 @@ begin
     -- Następny okres już działa: nie ma końca, o którym warto pisać.
     continue when not found or p.removed_at is not null or exists (
       select 1 from public.plan_periods o where o.venue_id = p.venue_id and o.id <> p.id and o.closed_at is null and o.ends_at > p.ends_at);
-    perform private.notify_team(p.venue_id, case p.by when 'trial' then 'biz_trial_' else 'biz_plan_' end || case when is_over then 'ended' else 'ending' end,
+    perform private.notify_team(p.venue_id, case p."by" when 'trial' then 'biz_trial_' else 'biz_plan_' end || case when is_over then 'ended' else 'ending' end,
       jsonb_build_object('venue', p.venue_name, 'plan', upper(p.plan), 'date', private.short_date(p.ends_at, p.timezone)),
       jsonb_build_object('to', 'biz_plan', 'venueId', p.venue_id), true);
   end loop;
@@ -951,7 +951,7 @@ declare
   me uuid := private.admin();
   q text := left(coalesce(p ->> 'q', ''), 200);
   words text[] := array(select w from regexp_split_to_table(private.bare(q), '\s+') w where w <> '');
-  status text := private.a_enum(p, 'status', array['draft', 'pending', 'verified', 'rejected', 'suspended'], false);
+  wanted text := private.a_enum(p, 'status', array['draft', 'pending', 'verified', 'rejected', 'suspended'], false);
   plan text := private.a_enum(p, 'plan', array['base', 'pro', 'vip'], false);
   quiet boolean := coalesce(private.a_bool(p, 'quiet'), false);
   g record;
@@ -960,7 +960,7 @@ begin
   select * into g from private.page(array(
     select v.id from public.venues v
      where v.removed_at is null
-       and (api_admin_venues_list.status is null or v.status = api_admin_venues_list.status)
+       and (wanted is null or v.status = wanted)
        and (v.id = q or not exists (select 1 from unnest(words) w where strpos(private.bare(v.name || ' ' || coalesce(v.address, '')), w) = 0))
        and (plan is null or private.plan_of(v.id) = plan)
        and (not quiet or private.adm_quiet(v.id))
@@ -992,7 +992,7 @@ declare
   same text;
   v text := gen_random_uuid()::text;
   base text;
-  slug text;
+  made_slug text;
   n integer := 1;
 begin
   if done is not null then
@@ -1012,13 +1012,13 @@ begin
     end if;
   end if;
   base := coalesce(nullif(left(btrim(regexp_replace(private.bare(name), '[^a-z0-9]+', '-', 'g'), '-'), 50), ''), 'lokal');
-  slug := base;
-  while exists (select 1 from public.venues x where x.slug = api_admin_venues_create.slug or x.id = api_admin_venues_create.slug) loop
+  made_slug := base;
+  while exists (select 1 from public.venues x where x.slug = made_slug or x.id = made_slug) loop
     n := n + 1;
-    slug := base || '-' || n;
+    made_slug := base || '-' || n;
   end loop;
   insert into public.venues (id, slug, name, kind, cat, cat_label, address, lat, lng, timezone, status, public_since, verification_status)
-  values (v, slug, name, kind, (case when kind in ('cafe', 'sweets') then 'kawa' when kind in ('bar', 'club') then 'noc' when kind = 'restaurant' then 'gastro' else 'event' end)::public.venue_cat,
+  values (v, made_slug, name, kind, (case when kind in ('cafe', 'sweets') then 'kawa' when kind in ('bar', 'club') then 'noc' when kind = 'restaurant' then 'gastro' else 'event' end)::public.venue_cat,
     kind, address, pin.lat, pin.lng, private.cfg_text('city', 'timezone'), 'verified', now(), 'VERIFIED');
   insert into public.booking_settings (venue_id) values (v) on conflict do nothing;
   loop
@@ -1078,7 +1078,7 @@ declare
   me uuid := private.admin();
   v public.venues;
   now_on public.plan_periods;
-  plan text;
+  next text;
   month integer;
   words text;
   until timestamptz;
@@ -1086,11 +1086,11 @@ declare
 begin
   perform private.throttle(me);
   v := private.adm_venue(p, true);
-  plan := private.a_enum(p, 'plan', array['base', 'pro', 'vip']);
+  next := private.a_enum(p, 'plan', array['base', 'pro', 'vip']);
   month := private.a_int(p, 'monthGrosze', 0, 10000000);
   words := private.a_text(p, 'note', private.cfg_int('text', 'reason'));
-  until := private.a_at(p, 'until', coalesce(plan, 'base') <> 'base');
-  if plan = 'base' then
+  until := private.a_at(p, 'until', coalesce(next, 'base') <> 'base');
+  if next = 'base' then
     if p ->> 'until' is not null then perform private.bad('until', 'format'); end if;
     if month > 0 then perform private.bad('monthGrosze', 'too_big'); end if;
   elsif until <= now() then
@@ -1098,19 +1098,19 @@ begin
   end if;
   perform private.ok();
   now_on := private.adm_period(v.id);
-  if coalesce(now_on.plan, 'base') = plan and (plan = 'base' or (now_on.by = 'paid' and now_on.month_grosze = month
+  if coalesce(now_on.plan, 'base') = next and (next = 'base' or (now_on."by" = 'paid' and now_on.month_grosze = month
       and date_trunc('milliseconds', now_on.ends_at) = date_trunc('milliseconds', until))) then
     return private.adm_venue_view(v.id);
   end if;
-  perform private.adm_plan(null, v.id, plan, until, month, words);
-  if plan <> 'base' then
+  perform private.adm_plan(null, v.id, next, until, month, words);
+  if next <> 'base' then
     -- Prośba o ten plan jest już załatwiona.
     for r in update public.billing_requests x set status = 'accepted', decided_at = now()
-        where x.venue_id = v.id and x.status = 'open' and x.plan = api_admin_venues_set_plan.plan returning x.id::text loop
+        where x.venue_id = v.id and x.status = 'open' and x.plan = next returning x.id::text loop
       perform private.queue_close('billing', r);
     end loop;
   end if;
-  perform private.adm_log_venue(me, 'admin.venues.setPlan', v.id, concat_ws('. ', upper(plan), words));
+  perform private.adm_log_venue(me, 'admin.venues.setPlan', v.id, concat_ws('. ', upper(next), words));
   return private.adm_venue_view(v.id);
 end $$;
 select private.expose('admin.venues.setPlan', 'user');
@@ -1395,7 +1395,7 @@ declare
   audience jsonb := private.adm_audience(p);
   link jsonb := p -> 'link';
   goes text := link ->> 'to';
-  send_at timestamptz := private.a_at(p, 'sendAt', false);
+  goes_at timestamptz := private.a_at(p, 'sendAt', false);
   most integer := private.cfg_int('limits', 'broadcastsPerWeek');
   near timestamptz[];
   b uuid;
@@ -1417,25 +1417,25 @@ begin
   else
     perform private.bad('link', case when goes is null then 'required' else 'unknown' end);
   end if;
-  if send_at < now() - interval '1 hour' then
+  if goes_at < now() - interval '1 hour' then
     perform private.bad('sendAt', 'in_past');
-  elsif send_at > now() + interval '60 days' then
+  elsif goes_at > now() + interval '60 days' then
     perform private.bad('sendAt', 'too_far_ahead');
   end if;
   perform private.ok();
   perform private.no_alcohol(title, 'title');
   perform private.no_alcohol(body, 'body');
-  send_at := private.adm_out_of_quiet(greatest(now(), send_at));
+  goes_at := private.adm_out_of_quiet(greatest(now(), goes_at));
   -- W żadnych siedmiu dniach nie może być więcej, z której strony by liczyć. Jedna wysyłka naraz.
   perform pg_advisory_xact_lock(hashtextextended('tapi.broadcasts', 0));
   near := array(select x.send_at from public.broadcasts x where x.status <> 'cancelled'
-    and x.send_at > api_admin_broadcast_send.send_at - interval '7 days' and x.send_at < api_admin_broadcast_send.send_at + interval '7 days' order by x.send_at);
+    and x.send_at > goes_at - interval '7 days' and x.send_at < goes_at + interval '7 days' order by x.send_at);
   if cardinality(near) >= most then
     perform private.over_limit('broadcasts', most, near[cardinality(near) - most + 1] + interval '7 days');
   end if;
-  insert into public.broadcasts (title, body, link, audience, send_at, created_by) values (title, body, link, audience, send_at, me) returning id into b;
+  insert into public.broadcasts (title, body, link, audience, send_at, created_by) values (title, body, link, audience, goes_at, me) returning id into b;
   perform private.audit(me, 'admin.broadcast.send', 'broadcast', b::text, title ->> 'pl');
-  if send_at <= now() then
+  if goes_at <= now() then
     perform private.adm_deliver(b);
   end if;
   return private.once_done(me, 'admin.broadcast.send', p, private.adm_broadcast_view(b));
@@ -1576,8 +1576,8 @@ declare
   me uuid := private.admin();
   i uuid := private.to_id(p ->> 'orderId');
   x public.stand_orders;
-  status text;
-  paid boolean;
+  next text;
+  got_paid boolean;
   number text;
   words text;
   changed boolean := false;
@@ -1588,19 +1588,19 @@ begin
   if x.id is null then
     perform private.not_found();
   end if;
-  status := private.a_enum(p, 'status', array['requested', 'accepted', 'shipped', 'delivered', 'cancelled'], false);
-  paid := private.a_bool(p, 'paid');
+  next := private.a_enum(p, 'status', array['requested', 'accepted', 'shipped', 'delivered', 'cancelled'], false);
+  got_paid := private.a_bool(p, 'paid');
   number := private.a_line(p, 'tracking', 80);
-  words := private.a_text(p, 'reason', private.cfg_int('text', 'reason'), coalesce(status = 'cancelled' and x.status <> 'cancelled', false));
+  words := private.a_text(p, 'reason', private.cfg_int('text', 'reason'), coalesce(next = 'cancelled' and x.status <> 'cancelled', false));
   perform private.ok();
-  if paid <> x.paid then
+  if got_paid <> x.paid then
     if x.status = 'cancelled' then
       perform private.not_allowed('state');
     end if;
-    update public.stand_orders o set paid = api_admin_stands_update.paid, updated_at = now() where o.id = i;
+    update public.stand_orders o set paid = got_paid, updated_at = now() where o.id = i;
     changed := true;
     -- Pieniądze przyszły: zamówienie wraca do kolejki, gotowe do wysłania.
-    if paid and x.status = 'accepted' and status is null then
+    if got_paid and x.status = 'accepted' and next is null then
       perform private.queue_add('stand_order', i::text, x.venue_id, null);
     end if;
   end if;
@@ -1608,12 +1608,12 @@ begin
     update public.stand_orders o set tracking = number, updated_at = now() where o.id = i;
     changed := true;
   end if;
-  if status <> x.status then
-    perform private.adm_move_order(null, i, status, words);
+  if next <> x.status then
+    perform private.adm_move_order(null, i, next, words);
     changed := true;
   end if;
   if changed then
-    perform private.audit(me, 'admin.stands.update', 'stand_order', i::text, (select v.name from public.venues v where v.id = x.venue_id), nullif(concat_ws('. ', status, words), ''));
+    perform private.audit(me, 'admin.stands.update', 'stand_order', i::text, (select v.name from public.venues v where v.id = x.venue_id), nullif(concat_ws('. ', next, words), ''));
   end if;
   return private.adm_order(i);
 end $$;
