@@ -20,10 +20,43 @@ export interface WordProps extends Omit<FitOptions, 'maxSize'> {
   style?: CSSProperties;
 }
 
+type Room = { w: number; h: number };
+const read = (el: HTMLElement): Room => ({ w: el.clientWidth, h: el.clientHeight });
+
+/**
+ * Asking for a size after another word has been written lays the page out again, once for every word.
+ * So the new words of a screen are all measured together, before the first one is drawn.
+ */
+const rooms = new Map<HTMLElement, Room>();
+function roomOf(el: HTMLElement): Room {
+  if (!rooms.has(el)) {
+    if (!rooms.size) queueMicrotask(() => rooms.clear());
+    rooms.set(el, read(el));
+    for (const word of document.querySelectorAll<HTMLElement>('.k-word:empty')) rooms.set(word, read(word));
+  }
+  return rooms.get(el) as Room;
+}
+
+const resized = new WeakMap<Element, (room: Room) => void>();
+let watcher: ResizeObserver | null = null;
+/** Fires after layout and before paint: the word is never seen in the wrong size. */
+function watch(el: HTMLElement, then: (room: Room) => void): () => void {
+  watcher ??= new ResizeObserver((entries) => {
+    const all = entries.map(({ target }) => [target, read(target as HTMLElement)] as const);
+    for (const [target, room] of all) resized.get(target)?.(room);
+  });
+  resized.set(el, then);
+  watcher.observe(el);
+  return () => {
+    watcher?.unobserve(el);
+    resized.delete(el);
+  };
+}
+
 /** A word that takes the shape of its block: first the width of the letters, then their height. */
 export function Word({ children, height, grow = 1, tall = false, heading, label, className, style, align, valign, weight, max, maxSize, lines }: WordProps) {
   const box = useRef<HTMLSpanElement>(null);
-  const size = useRef<{ w: number; h: number } | null>(null);
+  const size = useRef<Room | null>(null);
   const text = String(children);
   const options = useRef<FitOptions & { text: string; tall: boolean }>({ text, tall });
   options.current = { text, tall, ...(align && { align }), ...(valign && { valign }), ...(weight && { weight }), ...(max && { max }), ...(maxSize && { maxSize }), ...(lines && { lines }) };
@@ -70,19 +103,16 @@ export function Word({ children, height, grow = 1, tall = false, heading, label,
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
-    size.current = { w: el.clientWidth, h: el.clientHeight };
-    draw();
-    // Fires after layout and before paint: the word is never seen in the wrong size.
-    const observer = new ResizeObserver(() => {
-      const next = { w: el.clientWidth, h: el.clientHeight };
+    // Drawn by the effect below, which always follows.
+    size.current = roomOf(el);
+    const leave = watch(el, (next) => {
       if (next.w === size.current?.w && next.h === size.current.h) return;
       size.current = next;
       draw();
     });
-    observer.observe(el);
     const off = whenFont(draw);
     return () => {
-      observer.disconnect();
+      leave();
       off();
     };
   }, [draw]);

@@ -63,6 +63,8 @@
 .k-head-right { flex: none; padding-right: 6px; }
 .k-footer { --of: var(--f); --oi: var(--i); flex: none; display: flex; flex-direction: column; gap: var(--gap); padding: var(--gap) var(--edge) calc(max(10px, var(--safe-bottom, 0px)) + var(--kb, 0px)); }
 .k-screen:has(> .k-footer) > .k-view { padding-bottom: var(--gap); }
+/* What scrolls fades out behind the bar, on any ground: it never shows between the tabs. */
+.k-screen[data-scroll][data-nav]:not(:has(> .k-footer)) > .k-view { -webkit-mask-image: linear-gradient(to top, transparent calc(var(--nav-room) * .5), #000 var(--nav-room)); mask-image: linear-gradient(to top, transparent calc(var(--nav-room) * .5), #000 var(--nav-room)); }
 .k-screen[data-nav] > .k-footer { padding-bottom: calc(var(--nav-room) + var(--gap)); }
 
 /* ── buttons ── */
