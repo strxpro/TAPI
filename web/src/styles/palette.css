@@ -1,0 +1,62 @@
+/* Written by scripts/palette.mjs from src/view/theme/tokens.ts. Do not edit. */
+:root{--action:#FF4A1F;--on-action:#2B0600;--river:#7CC4FF;--park:#B7DC45;--mark:#FFC21A;--on-mark:#2E1C00;--danger:#A81C06}
+:root{--ground:#FFFFFF;--ink:#111214;--f:#FFFFFF;--i:#111214;color-scheme:light}
+[data-tone=block]{--f:#E6E9ED;--i:#111214}
+[data-tone=active]{--f:#111214;--i:#FFFFFF}
+[data-tone=card]{--f:#E6E9ED;--i:#111214}
+[data-tone=number]{--f:#111214;--i:#FFFFFF}
+[data-tone=yes]{--f:#111214;--i:#FFFFFF}
+[data-tone=no]{--f:#E6E9ED;--i:#111214}
+[data-tone=open]{--f:#FFC21A;--i:#2E1C00}
+[data-tone=nav]{--f:#E6E9ED;--i:#17181A}
+[data-world=biz]{--ground:#4FE394;--ink:#00382A;--f:#4FE394;--i:#00382A;color-scheme:light}
+[data-world=biz] [data-tone=block]{--f:#2BC277;--i:#002A1E}
+[data-world=biz] [data-tone=active]{--f:#00382A;--i:#D5FFE6}
+[data-world=biz] [data-tone=card]{--f:#FFFFFF;--i:#00382A}
+[data-world=biz] [data-tone=number]{--f:#00382A;--i:#6BF5A8}
+[data-world=biz] [data-tone=yes]{--f:#006B47;--i:#C9FFDF}
+[data-world=biz] [data-tone=no]{--f:#2BC277;--i:#002A1E}
+[data-world=biz] [data-tone=open]{--f:#FFC21A;--i:#2E1C00}
+[data-world=biz] [data-tone=nav]{--f:#2BC277;--i:#002A1E}
+[data-tone=pink]{--f:#FF9CCB;--i:#4A0A22}
+[data-tone=amber]{--f:#FFB21A;--i:#3D1800}
+[data-tone=indigo]{--f:#2C36F0;--i:#FFD9EC}
+[data-tone=forest]{--f:#00573C;--i:#B4F5A0}
+[data-tone=lemon]{--f:#F7DF3E;--i:#362B00}
+[data-tone=wine]{--f:#5E0B26;--i:#FFB3C6}
+[data-tone=teal]{--f:#1FCDB8;--i:#002E2A}
+[data-tone=sky]{--f:#7CC4FF;--i:#0E1A86}
+[data-tone=lime]{--f:#B7DC45;--i:#1A3000}
+[data-tone=biz]{--f:#4FE394;--i:#00382A}
+[data-tone=action]{--f:#FF4A1F;--i:#2B0600}
+@media (prefers-color-scheme:dark){
+:root{--action:#FF4A1F;--on-action:#2B0600;--river:#0E1A86;--park:#1A3000;--mark:#FFC21A;--on-mark:#2E1C00;--danger:#FF9A80}
+:root{--ground:#0C0D0F;--ink:#F4F5F7;--f:#0C0D0F;--i:#F4F5F7;color-scheme:dark}
+[data-tone=block]{--f:#24262B;--i:#F4F5F7}
+[data-tone=active]{--f:#F4F5F7;--i:#111214}
+[data-tone=card]{--f:#24262B;--i:#F4F5F7}
+[data-tone=number]{--f:#F4F5F7;--i:#111214}
+[data-tone=yes]{--f:#F4F5F7;--i:#111214}
+[data-tone=no]{--f:#24262B;--i:#F4F5F7}
+[data-tone=open]{--f:#FFC21A;--i:#2E1C00}
+[data-tone=nav]{--f:#24262B;--i:#E9EBEE}
+[data-world=biz]{--ground:#00231A;--ink:#D5FFE6;--f:#00231A;--i:#D5FFE6;color-scheme:dark}
+[data-world=biz] [data-tone=block]{--f:#00402D;--i:#9BE8BC}
+[data-world=biz] [data-tone=active]{--f:#7DF5AE;--i:#00301F}
+[data-world=biz] [data-tone=card]{--f:#0B5C42;--i:#EFFFF5}
+[data-world=biz] [data-tone=number]{--f:#00402D;--i:#7DF5AE}
+[data-world=biz] [data-tone=yes]{--f:#7DF5AE;--i:#00301F}
+[data-world=biz] [data-tone=no]{--f:#00402D;--i:#9BE8BC}
+[data-world=biz] [data-tone=open]{--f:#FFC21A;--i:#2E1C00}
+[data-world=biz] [data-tone=nav]{--f:#003526;--i:#9BE8BC}
+[data-tone=pink]{--f:#4A0A22;--i:#FF9CCB}
+[data-tone=amber]{--f:#3D1800;--i:#FFB21A}
+[data-tone=indigo]{--f:#2C36F0;--i:#FFD9EC}
+[data-tone=forest]{--f:#00573C;--i:#B4F5A0}
+[data-tone=lemon]{--f:#362B00;--i:#F7DF3E}
+[data-tone=wine]{--f:#5E0B26;--i:#FFB3C6}
+[data-tone=teal]{--f:#002E2A;--i:#1FCDB8}
+[data-tone=sky]{--f:#0E1A86;--i:#7CC4FF}
+[data-tone=lime]{--f:#1A3000;--i:#B7DC45}
+[data-tone=biz]{--f:#00231A;--i:#D5FFE6}
+}

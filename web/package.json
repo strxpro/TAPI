@@ -5,6 +5,8 @@
   "engines": { "node": ">=22.13" },
   "scripts": {
     "dev": "next dev -p 3300",
+    "palette": "node scripts/palette.mjs",
+    "prebuild": "npm run palette",
     "build": "next build",
     "start": "next start -p 3300",
     "typecheck": "next typegen && tsc --noEmit"

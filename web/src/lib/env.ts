@@ -36,3 +36,7 @@ export const inStores = Boolean(stores.apple || stores.google);
 
 /** Search engines come in only when the venues are real and it is known who runs the site. */
 export const indexable = Boolean(database && operatorKnown);
+
+/** The app that runs in a browser, when the owner has published it. Only a real https address counts. */
+const preview = process.env.NEXT_PUBLIC_APP_URL?.trim() ?? '';
+export const appUrl = /^https?:\/\/[^\s]+$/.test(preview) ? preview : null;

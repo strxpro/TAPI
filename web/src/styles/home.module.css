@@ -1,0 +1,86 @@
+.hero { display: grid; gap: var(--space-3); padding: 0 max(0.875rem, var(--edge)) var(--space-3); overflow: hidden; }
+.hero > p { padding-inline: 4px; }
+.pad { padding: var(--space-3) var(--pad); }
+.city { position: relative; }
+
+/* The ball of the app, at home under the thumb. */
+.ball { position: absolute; z-index: 3; left: 50%; bottom: 14px; width: 104px; height: 104px; margin-left: -52px; padding: 0; border-radius: 50%; color: var(--on-action); touch-action: manipulation; transition: transform 420ms var(--settle); }
+.ball > span:first-child { position: absolute; inset: 0; }
+.ballWord { position: absolute; inset: 0; display: grid; place-items: center; padding: 14px; font-size: 1.4375rem; font-weight: 850; font-stretch: 62%; line-height: 0.95; }
+.ball:active { transform: scale(0.86, 0.8); transition-duration: 70ms; }
+@media (hover: hover) { .ball:hover { transform: scale(1.1); } .ball:active { transform: scale(0.86, 0.8); } }
+
+/* A scene is pinned while it plays. --p goes from 0 to 1; without scripts and motion it shows its last picture. */
+.scene { --p: 1; position: relative; }
+.pin { position: relative; min-height: 46rem; overflow: hidden; display: grid; }
+.full { margin: var(--gap); border-radius: var(--r-big); }
+.say { display: grid; gap: var(--space-2); align-content: start; padding: var(--space-2) max(0.875rem, var(--edge)); }
+
+/* 1. Hold the phone to the stand */
+.tap .pin { grid-template-rows: auto minmax(0, 1fr); gap: var(--space-2); }
+.play { position: relative; --near: clamp(0, var(--p) * 1.9, 1); --open: clamp(0, (var(--p) - 0.5) * 3.4, 1); }
+.stand { position: absolute; left: 50%; bottom: 0; width: min(62vw, 20rem); height: 100%; margin-left: calc(min(62vw, 20rem) / -2); padding: 2.75rem 2.25rem; border-radius: 10rem 10rem 0 0; }
+.phone { position: absolute; left: 50%; top: 11.5rem; width: min(54vw, 17rem); margin-left: calc(min(54vw, 17rem) / -2); transform: translate(calc((1 - var(--near)) * 26vw), calc((1 - var(--near)) * 62svh)) rotate(calc(14deg - var(--near) * 18deg)); will-change: transform; }
+.glass { position: relative; aspect-ratio: 9 / 17; padding: 7px; border-radius: 34px; background: var(--ink); outline: 7px solid var(--ground); }
+.ear { position: absolute; z-index: 1; left: 50%; top: 17px; width: 24%; height: 9px; margin-left: -12%; border-radius: 5px; background: var(--ink); }
+.screen { height: 100%; padding: 2.25rem 0.875rem 0.875rem; border-radius: 27px; display: grid; grid-template-rows: auto 1fr; gap: 1rem; overflow: hidden; clip-path: circle(calc(var(--open, 1) * 130%) at 50% 6%); }
+.card { display: grid; align-content: start; gap: 0.625rem; padding: 0.875rem; border-radius: 20px; background: color-mix(in srgb, var(--f) 85%, var(--i)); font-size: clamp(0.8125rem, 3.4vw, 1.0625rem); font-weight: 680; font-stretch: 78%; line-height: 1.1; overflow: hidden; }
+.card b { font-size: 1.5em; font-weight: 850; }
+.card > span { display: flex; justify-content: space-between; gap: 0.5rem; }
+.card > span > :last-child { white-space: nowrap; }
+
+/* 2. Collect */
+.get .pin { grid-template-rows: auto auto minmax(0, 1fr) auto; gap: var(--space-2); padding: var(--pad) var(--pad) 0; }
+.plus { transform-origin: 0 0; transform: scale(1, calc(0.42 + 0.58 * clamp(0, var(--p) * 2.4, 1))); }
+.stamp { position: absolute; z-index: 2; right: 5%; top: 13.5rem; width: 10.5rem; height: 10.5rem; transform: rotate(-11deg); color: var(--on-action); }
+.stamp > span:first-child { position: absolute; inset: 0; }
+.stampWord { position: absolute; inset: 9px; display: grid; align-content: center; justify-items: center; gap: 0.375rem; padding: 1.125rem; border: 4px solid currentColor; border-radius: 50%; font-size: 1.125rem; font-weight: 720; line-height: 1; }
+.sayLow { align-self: end; display: grid; gap: var(--space-2); }
+.sayLow .lead, .sayLow p { max-width: 21em; }
+.coupon { display: grid; gap: 0.625rem; margin: 0 calc(6px - var(--pad)); padding: var(--pad); border-radius: var(--r-mid); background: var(--i); color: var(--f); font-size: 1.5rem; font-weight: 740; font-stretch: 80%; line-height: 1; transform: translateY(calc((1 - clamp(0, (var(--p) - 0.35) * 3, 1)) * 110%)); margin-bottom: 6px; }
+
+/* 3. Uncover */
+.map { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hole { transform-box: fill-box; transform-origin: center; transform: scale(clamp(0, (var(--p) - var(--n) * 0.13 + 0.12) * 5, 1)); }
+.land { fill: var(--ground); }
+.river { fill: none; stroke: var(--river); stroke-linejoin: round; }
+.park { fill: var(--park); }
+.ring { fill: none; stroke: var(--park); stroke-width: 5; stroke-linejoin: round; }
+.road { fill: none; stroke: var(--ink); stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; }
+.spot { fill: var(--f); }
+.sayFog { position: relative; align-self: end; display: grid; gap: var(--space-2); padding: 7rem var(--pad) var(--pad); background: linear-gradient(transparent, var(--f) 6rem); }
+
+/* The dot arrives and is the button. */
+.end { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-4) var(--pad) var(--space-5); text-align: center; overflow: hidden; }
+.go { position: relative; width: min(84vw, 62svh, 40rem); aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; color: var(--on-action); text-decoration: none; touch-action: manipulation; transition: transform 460ms var(--settle); }
+.go > span:first-child { position: absolute; inset: 0; }
+.goWord { position: relative; width: 76%; }
+.go:active { transform: scale(0.95, 0.9); transition-duration: 80ms; }
+@media (hover: hover) { .go:hover { transform: scale(1.04, 1.02); } .go:active { transform: scale(0.95, 0.9); } }
+
+.door { display: grid; gap: var(--space-4); margin: var(--gap); padding: var(--pad); border-radius: var(--r-big); text-decoration: none; transition: transform 460ms var(--settle); }
+.doorLow { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem var(--space-3); font-size: 1.5625rem; font-weight: 740; font-stretch: 82%; line-height: 1.15; }
+.door:active { transform: scale(0.985, 0.96); transition-duration: 80ms; }
+
+@media (min-width: 48rem) {
+  .hero { padding-inline: 1.25rem; }
+  .ball { width: 132px; height: 132px; margin-left: -66px; }
+  .ballWord { font-size: 1.875rem; }
+  .pin { min-height: 44rem; }
+  .tap .pin { grid-template-columns: 1.15fr 1fr; grid-template-rows: minmax(0, 1fr); }
+  .say { align-content: end; padding: var(--pad); padding-right: 0; }
+  .stand { width: min(34vw, 30rem); margin-left: calc(min(34vw, 30rem) / -2); height: 92%; padding: 5rem 4rem; border-radius: 17rem 17rem 0 0; }
+  .phone { width: min(23vw, 21rem, 42svh); margin-left: calc(min(23vw, 21rem, 42svh) / -2); top: 40%; }
+  .get .pin { grid-template-columns: 1.5fr 1fr; grid-template-rows: minmax(0, 1fr) auto; column-gap: var(--space-4); padding-top: 3rem; }
+  .plus { grid-column: 1 / -1; width: min(74vw, 118svh); }
+  .stamp { width: min(24vw, 21rem); height: min(24vw, 21rem); right: 5%; top: 7%; }
+  .stampWord { padding: 14%; font-size: 1.5rem; inset: 14px; border-width: 6px; }
+  .sayLow { padding-bottom: var(--pad); }
+  .coupon { align-self: end; margin: 0 calc(6px - var(--pad)) 6px 0; }
+  .sayFog { width: 46%; background: none; padding: var(--pad); }
+}
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .scene { --p: 0; height: 230svh; }
+  .pin { position: sticky; top: 0; height: 100svh; min-height: 34rem; }
+  .full { top: var(--gap); height: calc(100svh - 2 * var(--gap)); }
+}

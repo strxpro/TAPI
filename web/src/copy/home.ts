@@ -1,81 +1,52 @@
 import type { Locale } from '@tapi/api/contract';
 
+/** A line break in a title is a real one: the letters fill the width of the screen line by line. */
 const pl = {
-  meta: { title: 'TAPI: stuknij w stojak w lokalu', description: 'Menu, oferta i punkty od razu po stuknięciu telefonem w stojak. Przewodnik po Krakowie, który odsłania się z każdą wizytą.' },
-  title: 'Stuknij w stojak. Masz menu, ofertę i punkty.',
-  lead: 'TAPI to przewodnik po Krakowie, który odsłania się z każdą wizytą.',
-  get: 'Pobierz TAPI',
-  steps: {
-    title: 'Jak to działa',
-    items: [
-      { title: 'Stukasz', body: 'Przyłóż telefon do stojaka na stoliku albo zeskanuj kod aparatem. Karta lokalu otwiera się także bez aplikacji.' },
-      { title: 'Zbierasz', body: 'Za wizytę w aplikacji dostajesz {visit} punktów, a za pierwszą w danym lokalu jeszcze {first}.' },
-      { title: 'Bierzesz', body: 'Punkty zamieniasz na kawę, deser albo inną ofertę lokalu. Kupon jest ważny {minutes} minut, obsługa potwierdza go na miejscu.' },
-    ],
+  meta: { title: 'TAPI: stuknij w miasto', description: 'Menu, oferta i punkty od razu po stuknięciu telefonem w stojak. Przewodnik po Krakowie, który odsłania się z każdą wizytą.' },
+  title: 'Stuknij\nw miasto',
+  lead: 'Przykładasz telefon do stojaka w lokalu i masz jego menu, ofertę i punkty.',
+  places: { label: 'Miejsca w TAPI', draw: 'Nie wiem', drawHelp: 'Wylosuj jedno miejsce', empty: 'Pierwsze lokale właśnie dołączają. Zajrzyj tu niedługo.' },
+  tap: { word: 'Zbliż', body: 'Telefon do stojaka i karta lokalu otwiera się sama. Bez aplikacji też.' },
+  get: { word: 'Zgarnij', body: 'Pierwsza wizyta w lokalu to {both} punktów, każda następna {visit}. Zamieniasz je na to, co daje lokal.', stamp: 'wizyta' },
+  see: { word: 'Odkryj', body: 'Kraków leży we mgle. Znika wokół miejsc, które naprawdę odwiedzasz.' },
+  end: {
+    open: 'Otwórz', openBody: 'TAPI działa już w przeglądarce telefonu.',
+    show: 'Spróbuj', showBody: 'Zobacz, co pokaże telefon po stuknięciu.',
+    soon: 'Wkrótce w App Store i Google Play.', stores: 'TAPI jest w App Store i Google Play.',
   },
-  places: { title: 'Miejsca w TAPI', empty: 'Pierwsze lokale właśnie dołączają. Zajrzyj tu niedługo.' },
-  more: {
-    title: 'Miasto za mgłą',
-    items: [
-      { title: 'Mapa', body: 'Mgła znika wokół miejsc, które naprawdę odwiedzasz.' },
-      { title: 'Plan dnia', body: 'Mówisz, na co masz ochotę. TAPI układa trasę z miejsc, które są wtedy otwarte.' },
-      { title: 'Ekipa', body: 'Wspólny wieczór ma czat i głosowanie, dokąd iść. Zdjęcia odsłaniają się następnego dnia.' },
-      { title: 'Rezerwacja', body: 'Stolik w trzech dotknięciach. Bez prowizji dla lokalu.' },
-    ],
-  },
-  venue: { title: 'Prowadzisz lokal?', body: 'Zacznij za 0 zł. Bez umowy na rok i bez prowizji od rezerwacji.', link: 'Zobacz, co dostajesz' },
+  venue: { title: 'Masz\nlokal?', body: 'Zacznij za 0 zł', link: 'Zobacz, co dostajesz' },
 };
 
 const en: typeof pl = {
-  meta: { title: 'TAPI: tap the stand, see the menu', description: 'The menu, today’s offer and points the moment you tap your phone on a stand. A guide to Kraków that opens up with every visit.' },
-  title: 'Tap the stand. Get the menu, the offer and points.',
-  lead: 'TAPI is a guide to Kraków that opens up with every visit.',
-  get: 'Get TAPI',
-  steps: {
-    title: 'How it works',
-    items: [
-      { title: 'Tap', body: 'Hold your phone to the stand on the table, or scan the code with your camera. The menu opens even without the app.' },
-      { title: 'Collect', body: 'A visit in the app gives you {visit} points, and your first one in each place {first} more.' },
-      { title: 'Take it', body: 'Swap points for a coffee, a dessert or whatever the place offers. A coupon lasts {minutes} minutes and the staff confirm it on the spot.' },
-    ],
+  meta: { title: 'TAPI: tap the city', description: 'The menu, the offer and points the moment you tap your phone on a stand. A guide to Kraków that opens up with every visit.' },
+  title: 'Tap\nthe city',
+  lead: 'Hold your phone to the stand in a venue and you have its menu, its offer and your points.',
+  places: { label: 'Places on TAPI', draw: 'Surprise me', drawHelp: 'Draw one place', empty: 'The first places are joining right now. Come back soon.' },
+  tap: { word: 'Hold it', body: 'Phone to the stand, and the venue’s menu opens by itself. Even without the app.' },
+  get: { word: 'Collect', body: 'Your first visit to a place is worth {both} points, every next one {visit}. Swap them for whatever the place gives.', stamp: 'visit' },
+  see: { word: 'Uncover', body: 'Kraków lies under fog. It lifts around the places you really visit.' },
+  end: {
+    open: 'Open', openBody: 'TAPI already works in your phone’s browser.',
+    show: 'Try it', showBody: 'See what a phone shows after a tap.',
+    soon: 'Coming soon to the App Store and Google Play.', stores: 'TAPI is on the App Store and Google Play.',
   },
-  places: { title: 'Places on TAPI', empty: 'The first places are joining right now. Come back soon.' },
-  more: {
-    title: 'A city under fog',
-    items: [
-      { title: 'The map', body: 'The fog lifts around the places you really visit.' },
-      { title: 'A day plan', body: 'Say what you feel like. TAPI puts together a route of places that will be open.' },
-      { title: 'Your crew', body: 'A night out has its own chat and a vote on where to go. The photos unlock the next day.' },
-      { title: 'Booking', body: 'A table in three taps. The venue pays no commission.' },
-    ],
-  },
-  venue: { title: 'Run a place?', body: 'Start for 0 zł. No yearly contract, no commission on bookings.', link: 'See what you get' },
+  venue: { title: 'Run a\nplace?', body: 'Start for 0 zł', link: 'See what you get' },
 };
 
 const it: typeof pl = {
-  meta: { title: 'TAPI: tocca l’espositore, vedi il menu', description: 'Menu, offerta del giorno e punti appena avvicini il telefono all’espositore. La guida di Cracovia che si svela a ogni visita.' },
-  title: 'Tocca l’espositore. Hai menu, offerta e punti.',
-  lead: 'TAPI è la guida di Cracovia che si svela a ogni visita.',
-  get: 'Scarica TAPI',
-  steps: {
-    title: 'Come funziona',
-    items: [
-      { title: 'Tocchi', body: 'Avvicina il telefono all’espositore sul tavolo o inquadra il codice con la fotocamera. Il menu si apre anche senza app.' },
-      { title: 'Raccogli', body: 'Ogni visita nell’app vale {visit} punti, la prima in ogni locale {first} in più.' },
-      { title: 'Prendi', body: 'Usa i punti per un caffè, un dolce o un’altra offerta del locale. Il coupon vale {minutes} minuti e lo conferma il personale.' },
-    ],
+  meta: { title: 'TAPI: tocca la città', description: 'Menu, offerta e punti appena avvicini il telefono all’espositore. Una guida di Cracovia che si apre a ogni visita.' },
+  title: 'Tocca\nla città',
+  lead: 'Avvicini il telefono all’espositore del locale e hai subito menu, offerta e punti.',
+  places: { label: 'Locali su TAPI', draw: 'Scegli tu', drawHelp: 'Estrai un locale a caso', empty: 'I primi locali stanno arrivando. Torna tra poco.' },
+  tap: { word: 'Avvicina', body: 'Il telefono all’espositore, e il menu del locale si apre da solo. Anche senza app.' },
+  get: { word: 'Raccogli', body: 'La prima visita in un locale vale {both} punti, ogni altra {visit}. Li scambi con quello che offre il locale.', stamp: 'visita' },
+  see: { word: 'Scopri', body: 'Cracovia è nella nebbia. Si dirada intorno ai posti che visiti davvero.' },
+  end: {
+    open: 'Apri', openBody: 'TAPI funziona già nel browser del telefono.',
+    show: 'Prova', showBody: 'Guarda cosa mostra il telefono dopo un tocco.',
+    soon: 'Presto su App Store e Google Play.', stores: 'TAPI è su App Store e Google Play.',
   },
-  places: { title: 'I locali su TAPI', empty: 'I primi locali stanno arrivando. Torna presto.' },
-  more: {
-    title: 'Una città nella nebbia',
-    items: [
-      { title: 'La mappa', body: 'La nebbia si dirada intorno ai posti che visiti davvero.' },
-      { title: 'L’itinerario', body: 'Dici di cosa hai voglia e TAPI compone un percorso con locali aperti a quell’ora.' },
-      { title: 'La squadra', body: 'Ogni serata ha una chat e il voto su dove andare. Il giorno dopo si svelano le foto.' },
-      { title: 'Prenotazioni', body: 'Un tavolo in tre tocchi. Il locale non paga commissioni.' },
-    ],
-  },
-  venue: { title: 'Hai un locale?', body: 'Inizi con 0 zł. Nessun vincolo annuale e nessuna commissione sulle prenotazioni.', link: 'Scopri cosa ottieni' },
+  venue: { title: 'Hai un\nlocale?', body: 'Inizia con 0 zł', link: 'Scopri cosa ottieni' },
 };
 
 export const home: Record<Locale, typeof pl> = { pl, en, it };

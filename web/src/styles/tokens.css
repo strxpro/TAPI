@@ -1,44 +1,38 @@
-/*
- * Everything the design may change without touching a component. Neutral on purpose: the direction of the
- * brand is decided elsewhere. Names stay, values change.
- */
+/* The look of the app on a page: colours in palette.css (written from src/view/theme/tokens.ts), the rest here. */
 :root {
-  color-scheme: light dark;
+  --bg: var(--ground);
+  --fg: var(--ink);
+  --muted: color-mix(in srgb, var(--ink) 74%, var(--ground));
+  --line: color-mix(in srgb, var(--ink) 16%, var(--ground));
+  --focus: var(--ink);
 
-  --bg: Canvas;
-  --fg: CanvasText;
-  --muted: color-mix(in srgb, CanvasText 72%, Canvas);
-  --line: color-mix(in srgb, CanvasText 18%, Canvas);
-  --surface: color-mix(in srgb, CanvasText 4%, Canvas);
-  --accent: CanvasText;
-  --on-accent: Canvas;
-  --danger: light-dark(#a3120a, #ff9d94);
-  --focus: Highlight;
-
-  --font-text: system-ui, sans-serif;
+  --font-text: var(--anybody), var(--anybody-ext), system-ui, sans-serif;
   --font-display: var(--font-text);
-  --size-hero: clamp(2.25rem, 9vw, 4.5rem);
-  --size-1: clamp(1.75rem, 6vw, 2.75rem);
-  --size-2: clamp(1.25rem, 4vw, 1.625rem);
-  --size-text: 1.0625rem;
-  --size-small: 0.9375rem;
-  --weight-display: 700;
-  --leading-display: 1.05;
-  --leading-text: 1.55;
+  --size-1: clamp(2.75rem, 11vw, 6.5rem);
+  --size-2: clamp(1.9375rem, 6vw, 3.25rem);
+  --size-3: 1.6875rem;
+  --size-lead: clamp(1.5rem, 1.25rem + 0.9vw, 2rem);
+  --size-text: 1.25rem;
+  --size-small: 1.125rem;
 
+  --gap: 6px;
+  --pad: clamp(1.25rem, 3vw, 2rem);
   --space-1: 0.5rem;
   --space-2: 1rem;
   --space-3: 1.5rem;
   --space-4: 2.5rem;
-  --space-5: 4.5rem;
-  --page: 68rem;
-  --measure: 42rem;
-  --edge: max(1.25rem, env(safe-area-inset-left));
+  --space-5: 5rem;
+  --measure: 40rem;
+  --edge: max(6px, env(safe-area-inset-left));
 
-  --radius: 0.75rem;
-  --radius-button: 0.75rem;
-  --tap: 2.875rem;
+  --r-big: 44px;
+  --r-mid: 38px;
+  --r-button: 32px;
+  --r-small: 18px;
+  --tap: 3rem;
 
-  --fast: 150ms;
-  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --press: 120ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  /* What a spring of 420 / 24 looks like. */
+  --settle: linear(0, 0.12 5%, 0.42 13%, 0.78 23%, 1.02 33%, 1.08 41%, 1.06 50%, 1.01 62%, 0.99 74%, 1);
 }

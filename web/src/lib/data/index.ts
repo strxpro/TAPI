@@ -2,7 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 import { ApiError, isApiError, type ErrorCode, type MenuSection, type VenueDetail } from '@tapi/api/contract';
 import { database } from '@/lib/env';
-import { demo } from './demo';
+import { demo, sampleCode } from './demo';
 import { live } from './live';
 import type { SiteData } from './types';
 
@@ -53,3 +53,9 @@ export async function attempt<T>(answer: Promise<T>): Promise<{ ok: true; value:
     throw error;
   }
 }
+
+/** The address of a sample stand, for „Zobacz, co pokaże telefon”. Codes of real venues are never given away. */
+export const standOf = (slug: string): string | null => {
+  const code = data.mode === 'demo' ? sampleCode(slug) : null;
+  return code && `/s/${code}`;
+};

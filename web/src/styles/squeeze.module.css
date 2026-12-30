@@ -1,0 +1,29 @@
+.track { position: relative; }
+.stage { padding: var(--gap); }
+.wall { display: grid; gap: var(--gap); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tile { position: relative; overflow: hidden; background: var(--f); color: var(--i); border-radius: var(--r-big); min-height: 15rem; contain: layout paint style; }
+.tile:nth-child(3n + 1) { grid-column: 1 / -1; }
+.tile[data-shape='round'] { border-radius: 10rem; }
+.tile[data-shape='arch'] { border-radius: 10rem 10rem var(--r-big) var(--r-big); }
+.face { position: absolute; inset: 0; container-type: size; color: inherit; text-decoration: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.face:focus-visible { outline: 5px solid var(--i); outline-offset: -11px; border-radius: 34px; }
+
+@media (min-width: 48rem) {
+  .wall { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .tile, .tile:nth-child(3n + 1) { grid-column: span 2; min-height: 22rem; }
+  .tile:nth-child(5n + 1), .tile:nth-child(5n + 2) { grid-column: span 3; }
+}
+
+/* The living wall. The height is known before the script arrives, so nothing jumps. */
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .track { height: calc(100svh + (var(--ss) - 2) * 46svh); }
+  .stage { position: sticky; top: 0; height: 100svh; min-height: 30rem; }
+  .wall { position: relative; display: block; height: 100%; }
+  .tile, .tile:nth-child(n) { position: absolute; left: 0; top: 0; min-height: 0; width: var(--sw); height: var(--sh); transform-origin: 0 0; transform: var(--st); border-radius: var(--sr); touch-action: manipulation; }
+  .face { opacity: var(--so); }
+  @media (min-width: 48rem) {
+    .track { height: calc(100svh + (var(--bs) - 1) * 55svh); }
+    .tile, .tile:nth-child(n) { width: var(--bw); height: var(--bh); transform: var(--bt); border-radius: var(--br); }
+    .face { opacity: var(--bo); }
+  }
+}

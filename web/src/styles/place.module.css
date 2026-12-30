@@ -1,0 +1,19 @@
+.place { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 0.75rem; padding: 7cqh 22px 22px; }
+.name { display: block; flex: none; width: 100%; }
+.low { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex: 1; min-height: 0; }
+.facts { display: grid; font-size: clamp(1.0625rem, 7cqmin, 1.5625rem); font-weight: 720; font-stretch: 80%; line-height: 1.1; padding-bottom: 2px; min-width: 0; }
+.photo { position: relative; flex: 0 1 52%; align-self: stretch; overflow: hidden; border-radius: 34px 50% 50% 50% / 34px 50% 50% 50%; border-radius: 9rem; transform: translateZ(0); }
+.photo > span { position: absolute; inset: 0; display: block; }
+.photo > span > * { position: absolute; inset: 0; border-radius: 0; }
+
+/* Narrow blocks: the name, the facts under it, the picture below. */
+@container (max-aspect-ratio: 1.15) {
+  .low { flex-direction: column; align-items: stretch; }
+  .photo { flex: 1; min-height: 0; }
+}
+[data-shape='round'] .place { padding: 13cqh 15cqw 15cqh; text-align: center; }
+[data-shape='round'] .low { justify-content: center; align-items: center; flex-direction: column; }
+[data-shape='round'] .facts { justify-items: center; }
+[data-shape='round'] .photo { flex: 1; width: 100%; align-self: center; }
+[data-shape='arch'] .place { padding-top: 20cqh; }
+[data-shape='arch'] .name { width: 86%; margin-inline: auto; }

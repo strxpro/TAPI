@@ -44,6 +44,10 @@ export function openLabel(state: OpenState, timeZone: string, locale: Locale, co
   return fill(copy.closedOpensOn, { day: weekday, time });
 }
 
+/** On a block: only what matters while walking by. */
+export const openShort = (state: OpenState, timeZone: string, copy: OpenCopy): string =>
+  state.why === 'no_hours' ? '' : !state.open ? copy.closed : state.closesAt ? fill(copy.openUntil, { time: clock(state.closesAt, timeZone) }) : copy.openAllDay;
+
 export const WEEKDAYS: readonly Weekday[] = [1, 2, 3, 4, 5, 6, 7];
 /** 5 January 2026 is a Monday. */
 export const weekdayName = (weekday: Weekday, locale: Locale, style: 'long' | 'short' = 'long'): string =>

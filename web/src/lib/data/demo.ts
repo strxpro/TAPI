@@ -1,6 +1,7 @@
 import 'server-only';
 import type { DemoApi } from '@tapi/api/demo/engine';
 import { createEngine } from '@tapi/api/demo/engine';
+import { VENUES } from '@tapi/api/demo/seed/venues';
 import type { SiteData } from './types';
 
 /*
@@ -29,3 +30,5 @@ export const demo: SiteData = {
   mode: 'demo',
   read: async (method, args) => (await city()).call(method, args),
 };
+
+export const sampleCode = (slug: string): string | null => VENUES.find((venue) => venue.name.toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/\p{Mn}/gu, '') === slug)?.code ?? null;

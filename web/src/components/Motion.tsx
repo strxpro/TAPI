@@ -1,0 +1,24 @@
+'use client';
+
+import { useEffect } from 'react';
+
+const CALM = '(prefers-reduced-motion: reduce)';
+
+/** Starts the scroll scenes after the page is readable, and only for people who want motion. */
+export function Motion() {
+  useEffect(() => {
+    let stop: (() => void) | null = null;
+    let gone = false;
+    const calm = matchMedia(CALM);
+    const sync = (): void => {
+      stop?.();
+      stop = null;
+      if (calm.matches) return;
+      void import('@/motion').then(({ start }) => { if (!gone && !calm.matches && !stop) stop = start(); });
+    };
+    sync();
+    calm.addEventListener('change', sync);
+    return () => { gone = true; calm.removeEventListener('change', sync); stop?.(); };
+  }, []);
+  return null;
+}

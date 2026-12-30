@@ -14,6 +14,7 @@ const pl = {
     contact: 'Kontakt i zgłoszenia',
     cookies: 'Ta strona nie zapisuje ciasteczek i nikogo nie śledzi.',
   },
+  sampleShort: 'Pokaz',
   sample: 'Pokaz: te lokale są wymyślone. Prawdziwe pojawią się po podłączeniu bazy.',
   open: {
     open: 'Otwarte',
@@ -44,6 +45,7 @@ const en: typeof pl = {
     contact: 'Contact and reports',
     cookies: 'This site stores no cookies and tracks nobody.',
   },
+  sampleShort: 'Demo',
   sample: 'Demo: these places are made up. Real ones appear once the database is connected.',
   open: {
     open: 'Open',
@@ -74,6 +76,7 @@ const it: typeof pl = {
     contact: 'Contatti e segnalazioni',
     cookies: 'Questo sito non salva cookie e non traccia nessuno.',
   },
+  sampleShort: 'Demo',
   sample: 'Demo: questi locali sono inventati. Quelli veri arriveranno quando sarà collegato il database.',
   open: {
     open: 'Aperto',
