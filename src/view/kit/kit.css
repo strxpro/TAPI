@@ -312,7 +312,8 @@ button.k-item:active { background: color-mix(in srgb, var(--of) 95%, var(--oi));
 .k-venue-line > .k-tag + *::before { content: none; }
 .k-venue-rating { display: inline-flex; align-items: center; gap: 3px; color: var(--ink); font-weight: 600; }
 .k-venue-rating > span { font-weight: 500; color: var(--sub); }
-.k-price { display: inline-flex; align-items: center; gap: 3px; }
+/* Holds on to the last word of the kind, so the dots never stand on a line alone. */
+.k-price { display: inline-flex; align-items: center; gap: 3px; margin-left: 3px; vertical-align: .16em; }
 .k-price > i { width: 4px; height: 4px; border-radius: 50%; background: var(--hair); }
 .k-price > i[data-on] { background: var(--sub); }
 .k-open[data-now] { color: var(--acct); font-weight: 600; }

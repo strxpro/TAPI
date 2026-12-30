@@ -55,8 +55,7 @@ export function VenueRow({ id, name, photo, icon, rating, kind, price, open, pla
           <span className="k-venue-name k-word"><span>{name}</span></span>
           <span className="k-venue-line">
             {rating ? <span className="k-venue-rating">{rating.average} <Icon name="star" size={11} filled weight={1} /><span>({rating.count})</span></span> : null}
-            <span>{kind}</span>
-            {price ? <span className="k-price" aria-hidden="true">{[1, 2, 3].map((n) => <i key={n} data-on={n <= price || undefined} />)}</span> : null}
+            <span>{kind}{'\u00a0'}{price ? <span className="k-price" aria-hidden="true">{[1, 2, 3].map((n) => <i key={n} data-on={n <= price || undefined} />)}</span> : null}</span>
           </span>
           <span className="k-venue-line">
             {open ? <span className="k-open" data-now={open.now || undefined}>{open.text}</span> : null}
