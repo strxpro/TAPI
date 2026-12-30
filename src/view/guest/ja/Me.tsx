@@ -59,7 +59,7 @@ function Points() {
   return (
     <Block tone="amber" grow={2} morph="points" label={`${t('points')}: ${balance}`} pad="18px 20px 16px" onPress={(press) => router.push('guest.points', {}, press)}>
       <Pair kind="small"><span>{t('points')}</span><span>{name ? f.pick(name) : ''}</span></Pair>
-      <Count value={balance} valign="middle" />
+      <div style={{ flex: 1, minHeight: 0, display: 'flex', paddingTop: 10 }}><Count value={balance} valign="middle" /></div>
     </Block>
   );
 }

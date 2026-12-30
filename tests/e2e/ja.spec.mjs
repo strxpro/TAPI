@@ -1,5 +1,5 @@
 import { expect, test } from './harness.mjs';
-import { back, become, button, faults, goToMe, open, screen } from './ja/konto.mjs';
+import { back, become, button, decide, faults, goToMe, open, screen } from './ja/konto.mjs';
 
 test('G-JA-01 nieznajomy widzi jedno zdanie i jedno wejście, ustawienia działają bez konta', async (h) => {
   await goToMe(h);
@@ -106,6 +106,35 @@ test('G-JA-05 do lokalu i do panelu wchodzi się z „Ja”, a gość bez lokalu
   await become(h, 0);
   await open(h, 'Mój lokal');
   await expect(h.page.locator('[data-world="biz"]').first()).toBeAttached();
+});
+
+test('W-27 zablokowane konto: powód, skrzynka, własne dane i usunięcie', async (h) => {
+  await become(h, 1);
+  await h.wait(800);
+  await decide(h, { blocked: { reason: 'spam', text: 'Trzy razy ta sama reklama w opiniach.', at: '2026-12-20T10:00:00.000Z' } });
+  await expect(h.page.getByText('Trzy razy ta sama reklama')).toBeVisible();
+  await expect(button(h, /^Twoje punkty/)).toHaveCount(0);
+  await open(h, 'Ustawienia', 'Prywatność');
+  await expect(button(h, 'Pobierz')).toBeVisible();
+  await expect(h.page.getByRole('switch')).toHaveCount(0);
+});
+
+const leaving = () => ({ deletion: { requestedAt: new Date().toISOString(), dueAt: new Date(Date.now() + 20 * 864e5).toISOString() } });
+test('G-USTAWIENIA-01 konto czeka na usunięcie: data na „Ja” i powrót jednym ruchem', async (h) => {
+  await become(h, 1);
+  await h.wait(800);
+  await decide(h, leaving(), { kind: 'account_deletion', open: true, at: new Date().toISOString() });
+  await open(h, /^Konto zniknie najpóźniej/, 'Zostaję');
+  await expect(button(h, 'Usuń konto')).toBeVisible();
+});
+
+test('G-USTAWIENIA-01 usuwanie już ruszyło: odmowa mówi prawdę', async (h) => {
+  await become(h, 1);
+  await h.wait(800);
+  await decide(h, leaving());
+  await open(h, /^Konto zniknie najpóźniej/, 'Zostaję');
+  await expect(h.page.getByText(/już się zaczęło/)).toBeVisible();
+  await expect(button(h, 'Zostaję')).toBeVisible();
 });
 
 test('G-JA-05 gość nie widzi panelu', async (h) => {

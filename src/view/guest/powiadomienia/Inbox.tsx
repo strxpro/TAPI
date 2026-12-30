@@ -87,7 +87,7 @@ export default function Inbox({ entryKey }: ScreenProps<'guest.inbox'>) {
               </List>
             ) : (
               <Block key={piece.id} tone={toneOf(piece)} grow={0} pad="18px 20px 18px" label={`${t('unread')}. ${piece.title}. ${piece.body}`} onPress={() => void open(piece)}>
-                <Word height={piece.id === first ? 128 : 64} valign="top" lines={piece.id === first ? 2 : 1}>{piece.title}</Word>
+                <Word height={piece.id === first ? 128 : piece.title.length > 18 ? 96 : 64} valign="top" lines={piece.id === first || piece.title.length > 18 ? 2 : 1}>{piece.title}</Word>
                 <Text kind="small" style={{ marginTop: 12 }}>{piece.body}</Text>
                 <Text kind="note" align="end" style={{ marginTop: 6 }}>{f.time(piece.at)}</Text>
               </Block>

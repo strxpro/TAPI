@@ -1,4 +1,4 @@
-import { useMutation, useSession } from '../../api';
+import { data, useMutation, useSession } from '../../api';
 import type { InterestId } from '../../api/contract';
 import { INTERESTS } from '../../config/business';
 import { useFormat, useT } from '../../i18n/core';
@@ -25,6 +25,8 @@ export default function Interests(_: ScreenProps<'guest.interests'>) {
   const [mine, wish] = useWish<InterestId[]>(me?.interests ?? [], async (interests) => {
     const done = await update.run({ interests });
     if (!done.ok) sayWhy(done.error);
+    // The order of places in „Miasto” comes from the server and depends on this.
+    else data.refreshAll();
     return done.ok;
   });
   const flip = (id: InterestId) => {

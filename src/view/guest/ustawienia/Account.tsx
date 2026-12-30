@@ -25,6 +25,7 @@ export default function Account(_: ScreenProps<'guest.account'>) {
   const session = useSession();
   const me = session?.me;
   const [open, setOpen] = useState<'out' | 'delete' | null>(null);
+  const [tries, setTries] = useState(0);
   const [leaving, setLeaving] = useState(false);
   const mine = useQuery('biz.venues.mine', {}, { enabled: Boolean(me && session?.hasVenues) });
   const remove = useMutation('account.delete');
@@ -64,13 +65,19 @@ export default function Account(_: ScreenProps<'guest.account'>) {
     } else if (answer.ok) {
       feel('zgoda');
       setOpen(null);
-    } else feel('odmowa');
+    } else {
+      feel('odmowa');
+      setTries((before) => before + 1);
+    }
   };
   const stay = async () => {
     const answer = await keep.run();
     if (answer.ok) {
       feel('zgoda');
       say(done.accountKept);
+    } else if (answer.error?.code === 'conflict') {
+      feel('odmowa');
+      say(t('tooLate'), { urgent: true, at: 'top' });
     } else sayWhy(answer.error);
   };
   const responsible = mine.data?.some(({ role, access }) => role === 'owner' && access === 'active');
@@ -91,17 +98,18 @@ export default function Account(_: ScreenProps<'guest.account'>) {
     return (
       <Room min={620} left={t('deleteAccount')} onClose={() => router.back()}>
         <Block grow={2.6} tone="wine" role="group">
-          <Word heading={1} valign="middle">{t('deleteTitle')}</Word>
+          <Word heading={1} valign="middle">{problem ? problem.title : t('deleteTitle')}</Word>
           {/* The refusal takes the place of the list: it is the news. */}
           <div role={problem ? 'alert' : undefined} style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: 10, marginTop: 12 }}>
-            <Text kind="small">{problem ? `${problem.title}. ${problem.body}` : t('deleteList')}</Text>
+            <Text kind="small">{problem ? problem.body : t('deleteList')}</Text>
             {!problem && <Text kind="note">{responsible ? t('deleteVenue') : t('deleteStays')}</Text>}
           </div>
         </Block>
-        <Hold grow={1.35} tone="active" label={t('deleteLabel')} busy={remove.busy} onDone={() => void goAway()}>
+        {/* Trying again helps with a lost connection, not with being the last admin. A new key empties the block. */}
+        {remove.error?.code !== 'conflict' && <Hold key={tries} grow={1.35} tone="active" label={t('deleteLabel')} busy={remove.busy} onDone={() => void goAway()}>
           <Word valign="middle">{t('deleteAccount')}</Word>
           <Pair kind="small"><span>{t('deleteHold')}</span></Pair>
-        </Hold>
+        </Hold>}
         <Block grow={0.8} disabled={remove.busy} onPress={() => (setOpen(null), remove.reset())}><Word align="middle" valign="middle">{t('keepAccount')}</Word></Block>
       </Room>
     );

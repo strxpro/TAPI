@@ -29,7 +29,7 @@ export default function WorldsSheet({ close }: SheetProps<'worlds'>) {
         {doors.map((door) => (
           <Block key={door.world} tone={door.tone} pad="14px 20px" onPress={(press) => go(door.world, press)}>
             <Word valign="middle">{door.word}</Word>
-            {door.world === world && <Pair kind="note"><span>{t('here')}</span></Pair>}
+            {door.world === world && <div style={{ marginTop: 8 }}><Pair kind="note"><span>{t('here')}</span></Pair></div>}
           </Block>
         ))}
         {engineInfo().mode === 'demo' && <Block grow={0.55} pad="12px 20px" onPress={() => sheets.replace('demo')}><Word valign="middle">{t('person')}</Word></Block>}

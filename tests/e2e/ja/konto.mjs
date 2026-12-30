@@ -35,3 +35,26 @@ export async function open(h, ...path) {
 }
 
 export const faults = (h, broken) => h.page.evaluate((next) => void (globalThis.__tapiFaults = next), broken);
+
+/** What the server decided about the signed-in guest while the app was closed. */
+export async function decide(h, change, matter) {
+  await expect.poll(() => h.memory.storage['demo.state'] ?? '').toContain('gosc@tapi.app');
+  const state = JSON.parse(h.memory.storage['demo.state']);
+  const find = (node) => {
+    if (!node || typeof node !== 'object') return undefined;
+    if (node.email === 'gosc@tapi.app') return node;
+    for (const value of Object.values(node)) {
+      const found = find(value);
+      if (found) return found;
+    }
+  };
+  const me = find(state);
+  Object.assign(me, change);
+  if (matter) {
+    const tables = Object.values(state).find((node) => node && typeof node === 'object' && 'people' in node) ?? state;
+    (tables.queue ??= {})['q-test'] = { id: 'q-test', refId: me.id, ...matter };
+  }
+  h.memory.storage['demo.state'] = JSON.stringify(state);
+  await h.restart('cold');
+  await goToMe(h);
+}

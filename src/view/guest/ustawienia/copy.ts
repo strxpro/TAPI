@@ -34,7 +34,7 @@ export const copy = defineCopy({
     deleteStays: 'Lokale zachowają samą liczbę wizyt, bez Twojego imienia. Tego nie da się cofnąć.',
     deleteVenue: `Masz lokal. Jeśli nikt inny za niego nie odpowiada, najpierw go zamkniemy: potrwa to do ${N.days} dni i do tego czasu możesz się rozmyślić.`,
     deleteHold: 'Przytrzymaj', deleteLabel: 'Usuń konto na zawsze', keepAccount: 'Zostaw',
-    goneBy: 'Konto zniknie najpóźniej', keepIt: 'Zostaję', deletionText: 'Do tego dnia wszystko działa. Możesz się rozmyślić.',
+    goneBy: 'Konto zniknie najpóźniej', keepIt: 'Zostaję', tooLate: 'Usuwanie konta już się zaczęło. Za późno, żeby je zatrzymać.', deletionText: 'Do tego dnia wszystko działa. Możesz się rozmyślić.',
     accountText: 'Tym adresem się logujesz.',
 
     q1: 'Punkty', q2: 'Kupon', q3: 'Stolik', q4: 'Stojak', q5: 'Kod',
@@ -78,7 +78,7 @@ export const copy = defineCopy({
     deleteStays: 'Venues keep only the number of visits, without your name. This cannot be undone.',
     deleteVenue: `You run a venue. If nobody else is responsible for it, we close it first: that takes up to ${N.days} days, and until then you can change your mind.`,
     deleteHold: 'Hold', deleteLabel: 'Delete the account for good', keepAccount: 'Keep it',
-    goneBy: 'The account goes by', keepIt: 'I’m staying', deletionText: 'Everything works until that day. You can change your mind.',
+    goneBy: 'The account goes by', keepIt: 'I’m staying', tooLate: 'The account is already being deleted. It is too late to stop it.', deletionText: 'Everything works until that day. You can change your mind.',
     accountText: 'This is the address you sign in with.',
 
     q1: 'Points', q2: 'Coupon', q3: 'Table', q4: 'Stand', q5: 'Code',
@@ -122,7 +122,7 @@ export const copy = defineCopy({
     deleteStays: 'Ai locali resta solo il numero di visite, senza il tuo nome. Non si può annullare.',
     deleteVenue: `Hai un locale. Se nessun altro ne è responsabile, prima lo chiudiamo: servono fino a ${N.days} giorni e nel frattempo puoi ripensarci.`,
     deleteHold: 'Tieni premuto', deleteLabel: 'Elimina l’account per sempre', keepAccount: 'Tienilo',
-    goneBy: 'L’account sparisce entro il', keepIt: 'Resto', deletionText: 'Fino a quel giorno funziona tutto. Puoi ripensarci.',
+    goneBy: 'L’account sparisce entro il', keepIt: 'Resto', tooLate: 'L’eliminazione è già iniziata. È troppo tardi per fermarla.', deletionText: 'Fino a quel giorno funziona tutto. Puoi ripensarci.',
     accountText: 'Accedi con questo indirizzo.',
 
     q1: 'Punti', q2: 'Coupon', q3: 'Tavolo', q4: 'Espositore', q5: 'Codice',

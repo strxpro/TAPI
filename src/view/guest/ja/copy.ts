@@ -20,7 +20,7 @@ export const copy = defineCopy({
     change: 'Zmień', done: 'Gotowe', undo: 'Cofnij', gone: 'Usunięte', remove: 'Usuń {name}', cancelled: 'Odwołane',
     savedFailed: 'Zapisane miejsca się nie wczytały.', savedStranger: 'Zapisuj miejsca po drodze. Poczekają na Twoim koncie.',
 
-    likes: 'Lubię', likesNone: 'Wybierz, a Miasto ustawi się pod Ciebie.', likesSome: { one: '{count} rzecz na górze Miasta', few: '{count} rzeczy na górze Miasta', many: '{count} rzeczy na górze Miasta' },
+    likes: 'Lubię', likesNone: 'Wybierz, a Miasto ustawi się pod Ciebie.', likesSome: { one: 'Miasto układa się pod {count} rzecz', few: 'Miasto układa się pod {count} rzeczy', many: 'Miasto układa się pod {count} rzeczy' },
 
     worlds: 'Dokąd', city: 'Miasto', here: 'tu jesteś', person: 'Zmień osobę',
   },
@@ -42,7 +42,7 @@ export const copy = defineCopy({
     change: 'Edit', done: 'Done', undo: 'Undo', gone: 'Removed', remove: 'Remove {name}', cancelled: 'Cancelled',
     savedFailed: 'Your saved places did not load.', savedStranger: 'Save places along the way. They will wait in your account.',
 
-    likes: 'I like', likesNone: 'Choose, and City arranges itself for you.', likesSome: { one: '{count} thing at the top of City', other: '{count} things at the top of City' },
+    likes: 'I like', likesNone: 'Choose, and City arranges itself for you.', likesSome: { one: 'City leans towards {count} thing', other: 'City leans towards {count} things' },
 
     worlds: 'Where to', city: 'City', here: 'you are here', person: 'Change person',
   },
@@ -64,7 +64,7 @@ export const copy = defineCopy({
     change: 'Modifica', done: 'Fatto', undo: 'Annulla', gone: 'Rimosso', remove: 'Rimuovi {name}', cancelled: 'Annullato',
     savedFailed: 'I posti salvati non si sono caricati.', savedStranger: 'Salva i posti che trovi. Ti aspettano nel tuo account.',
 
-    likes: 'Mi piace', likesNone: 'Scegli, e Città si sistema per te.', likesSome: { one: '{count} cosa in cima a Città', other: '{count} cose in cima a Città' },
+    likes: 'Mi piace', likesNone: 'Scegli, e Città si sistema per te.', likesSome: { one: 'Città dà spazio a {count} cosa', other: 'Città dà spazio a {count} cose' },
 
     worlds: 'Dove vai', city: 'Città', here: 'sei qui', person: 'Cambia persona',
   },
