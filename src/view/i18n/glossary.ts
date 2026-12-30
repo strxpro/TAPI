@@ -381,7 +381,7 @@ const plWritten: Written = {
       bookings: { title: 'Dość rezerwacji naraz', body: 'Możesz mieć tyle: {max}. Odwołaj jedną i zarezerwuj tę.', button: 'show' },
       code_attempts: { title: 'Za dużo pomyłek w kodzie', body: 'Złap oddech. Następna próba: {time}.', bare: 'Odczekaj chwilę i spróbuj jeszcze raz.', button: 'close' },
       messages: { title: 'Wolniej, ekipa nie nadąża', body: 'Odczekaj chwilę i wyślij jeszcze raz.', button: 'retry' },
-      photos: { title: 'Więcej zdjęć nie wejdzie', body: 'Zmieści się: {max}. Usuń jedno i dodaj to.', button: 'edit' },
+      photos: { title: 'Więcej zdjęć nie wejdzie', body: 'Zmieści się: {max}. Usuń jedno i dodaj to.', bare: 'Na dziś to już dużo zdjęć. Spróbuj jutro.', button: 'edit' },
       offers: { title: 'Tyle ofert daje Twój plan', body: 'Działać może: {max}. Wstrzymaj jedną albo zmień plan.', button: 'seePlans' },
       events: { title: 'Tyle wydarzeń daje Twój plan', body: 'Zaplanować można: {max}. Odwołaj jedno albo zmień plan.', button: 'seePlans' },
       stories: { title: 'Tyle relacji daje Twój plan', body: 'Naraz widać: {max}. Usuń jedną albo zmień plan.', button: 'seePlans' },
@@ -652,7 +652,7 @@ const enWritten: Written = {
       bookings: { title: 'Enough bookings for now', body: 'You can hold: {max}. Cancel one and book this.', button: 'show' },
       code_attempts: { title: 'Too many wrong codes', body: 'Take a breath. Next try: {time}.', bare: 'Wait a moment and try again.', button: 'close' },
       messages: { title: 'Slow down, the crew cannot keep up', body: 'Wait a moment and send it again.', button: 'retry' },
-      photos: { title: 'No room for more photos', body: 'It holds: {max}. Delete one and add this.', button: 'edit' },
+      photos: { title: 'No room for more photos', body: 'It holds: {max}. Delete one and add this.', bare: 'That is a lot of photos for one day. Try again tomorrow.', button: 'edit' },
       offers: { title: 'That is all the offers in your plan', body: 'Live at once: {max}. Pause one or change your plan.', button: 'seePlans' },
       events: { title: 'That is all the events in your plan', body: 'Coming up at once: {max}. Cancel one or change your plan.', button: 'seePlans' },
       stories: { title: 'That is all the stories in your plan', body: 'Live at once: {max}. Delete one or change your plan.', button: 'seePlans' },
@@ -928,7 +928,7 @@ const itWritten: Written = {
       bookings: { title: 'Troppe prenotazioni insieme', body: 'Puoi averne: {max}. Disdici una e prenota questa.', button: 'show' },
       code_attempts: { title: 'Troppi codici sbagliati', body: 'Prendi fiato. Prossimo tentativo: {time}.', bare: 'Aspetta un attimo e riprova.', button: 'close' },
       messages: { title: 'Piano, la squadra non ti segue', body: 'Aspetta un attimo e invia di nuovo.', button: 'retry' },
-      photos: { title: 'Non c’è posto per altre foto', body: 'Ce ne stanno: {max}. Eliminane una e aggiungi questa.', button: 'edit' },
+      photos: { title: 'Non c’è posto per altre foto', body: 'Ce ne stanno: {max}. Eliminane una e aggiungi questa.', bare: 'Per oggi le foto sono già tante. Riprova domani.', button: 'edit' },
       offers: { title: 'Le offerte del tuo piano finiscono qui', body: 'Attive insieme: {max}. Metti in pausa una o cambia piano.', button: 'seePlans' },
       events: { title: 'Gli eventi del tuo piano finiscono qui', body: 'In programma insieme: {max}. Annullane uno o cambia piano.', button: 'seePlans' },
       stories: { title: 'Le storie del tuo piano finiscono qui', body: 'Visibili insieme: {max}. Eliminane una o cambia piano.', button: 'seePlans' },
@@ -1172,7 +1172,8 @@ export function errorWords(error: unknown, locale: Locale, when: (at: Iso) => st
   if (isApiError(error, 'conflict')) return say(texts.conflict[error.details.reason]);
   if (isApiError(error, 'limit')) {
     const { what, max, retryAt } = error.details;
-    return say(texts.limit[what], { max, time: at(retryAt) });
+    // 0 = the server did not say how many.
+    return say(texts.limit[what], { max: max || null, time: at(retryAt) });
   }
   if (isApiError(error, 'too_soon')) return say(texts.too_soon, { time: when(error.details.nextAt) });
   if (isApiError(error, 'expired')) return say(texts.expired, { time: at(error.details.at) });

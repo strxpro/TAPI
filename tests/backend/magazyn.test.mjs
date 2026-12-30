@@ -76,4 +76,29 @@ describe('files', { skip: ready ? false : 'no PostgreSQL to test on' }, () => {
     await shim.sql("update public.rooms set reveal_at = now() - interval '1 second' where id = $1", [room]);
     for (const who of ['ola', 'jan']) assert.equal((await fetch(await people[who].media.url(`private/${path}`))).status, 200, who);
   });
+
+  test('the address of a private photo dies soon after it was asked for', async () => {
+    const path = name('document');
+    assert.equal((await send('ola', 'private', path)).error, null);
+    await people.ola.media.url(`private/${path}`);
+    const { body } = shim.log.findLast((one) => one.path.includes('/object/sign/'));
+    assert.ok(JSON.parse(body).expiresIn <= 600, body);
+  });
+
+  test('too many photos in one day: the person hears that, not that something broke', async () => {
+    // What a phone does before sending: no pictures in Node, so the drawing is played by a stand-in.
+    const before = { createImageBitmap: globalThis.createImageBitmap, document: globalThis.document };
+    const paint = { fillRect() {}, drawImage() {}, getImageData: () => ({ data: new Uint8ClampedArray(256) }) };
+    globalThis.createImageBitmap = async () => ({ width: 8, height: 8, close() {} });
+    globalThis.document = { createElement: () => ({ getContext: () => paint, toBlob: (done) => done(jpeg()) }) };
+    try {
+      assert.match((await people.jan.media.upload(jpeg(), 'avatar')).ref, /^public\/avatar\//);
+      let refused = null;
+      for (let i = 0; i < 80 && !refused; i++) refused = (await send('jan', 'public', name('avatar'))).error;
+      assert.equal(refused?.statusCode, '403');
+      await assert.rejects(people.jan.media.upload(jpeg(), 'avatar'), (error) => error.code === 'limit' && error.details.what === 'photos');
+    } finally {
+      Object.assign(globalThis, before);
+    }
+  });
 });

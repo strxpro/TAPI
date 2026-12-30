@@ -308,7 +308,7 @@ export function useMedia(ref: MediaRef | null | undefined): { url: string | null
       missed = false;
       data.engine.media.url(ref).then(
         (url) => {
-          // The address of a private file dies within the hour: the engine keeps those, with their time.
+          // The address of a private file dies within minutes: the engine keeps those, with their time.
           if (!ref.startsWith('private/')) addresses.set(ref, url);
           if (here) setFound({ ref, url, error: null });
         },

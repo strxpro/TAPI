@@ -208,6 +208,9 @@ export function createLive({ url, key, auth, fetch: ask = (input, init) => fetch
           // "Already exists" the second time means the first one got through.
           if (!error || (attempt > 0 && status === 409)) return { ref: `${bucket}/${path}`, width, height, color, focal: { x: 0.5, y: 0.5 } } satisfies NewPhoto;
           if (status === 413) throw new ApiError('invalid', { fields: { photo: 'too_big' } });
+          if (status === 415) throw new ApiError('invalid', { fields: { photo: 'format' } });
+          // The storage does not say why. A person who gets this far has the right to send: it is the number of files a day.
+          if (status === 403) throw new ApiError('limit', { what: 'photos', max: 0, retryAt: null });
           if (status) throw broken();
           if (attempt > 0) throw offline();
           await wait(REPEAT_MS);
@@ -223,7 +226,7 @@ export function createLive({ url, key, auth, fetch: ask = (input, init) => fetch
         if (!(await auth.token())) throw signedOut();
         const { data, error } = await within(CALL_MS, supabase.storage.from(bucket).createSignedUrl(path, SIGNED_S));
         if (data) {
-          signed.set(ref, { url: data.signedUrl, until: Date.now() + (SIGNED_S - 300) * 1000 });
+          signed.set(ref, { url: data.signedUrl, until: Date.now() + (SIGNED_S - 60) * 1000 });
           return data.signedUrl;
         }
         const status = Number(error.statusCode ?? error.status ?? 0);
@@ -243,4 +246,5 @@ function within<T>(ms: number, work: Promise<T>): Promise<T> {
 }
 
 const PRIVATE: ReadonlySet<UploadPurpose> = new Set<UploadPurpose>(['room', 'document', 'menu_scan']);
-const SIGNED_S = 3_600;
+/** Short: whoever left the room must not keep opening its photos. A fresh address is refused by the server. */
+const SIGNED_S = 600;
