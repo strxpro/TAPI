@@ -1,0 +1,356 @@
+import { Asset } from 'expo-asset';
+import { File } from 'expo-file-system';
+import * as Linking from 'expo-linking';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { memo, useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { Appearance, AppState, BackHandler, Dimensions, Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { WebView, type WebViewMessageEvent } from 'react-native-webview';
+import { isAllowedOutside, isOwnDocument, openedLink } from '../bridge/links';
+import {
+  BridgeError,
+  emitScript,
+  ORIGIN,
+  parseCall,
+  replyScript,
+  withBoot,
+  type Boot,
+  type EventName,
+  type Events,
+  type Insets,
+  type Opened,
+  type ScanRequest,
+  type ScanResult,
+} from '../bridge/protocol';
+import { stopPattern } from './feel';
+import { handle, type Stage } from './handlers';
+import { firstOpened, watchNotifications } from './notifications';
+import { copy, describePhone, PLATFORM, scheme } from './phone';
+import { Scanner } from './Scanner';
+import { holdScreen, screenActive } from './screen';
+import { getPrefs, loadStore } from './store';
+
+const VIEW: number = require('../../assets/app.html');
+/** The splash colour from app.json: nothing changes on the screen until the view draws itself. */
+const SPLASH = '#14161A';
+/** A view that never says `app.ready` is still better than an endless splash. */
+const PATIENCE = 1500;
+/** More restarts than that within a minute: it is broken, not unlucky. */
+const MAX_RESTARTS = 3;
+
+void SplashScreen.preventAutoHideAsync().catch(() => {});
+SplashScreen.setOptions({ fade: true, duration: 220 });
+
+let html: Promise<string> | undefined;
+function readView(): Promise<string> {
+  html ??= Asset.fromModule(VIEW)
+    .downloadAsync()
+    .then(({ localUri }) => {
+      if (!localUri) throw new Error('assets/app.html has no local copy');
+      return new File(localUri).text();
+    });
+  html.catch(() => {
+    html = undefined;
+  });
+  return html;
+}
+
+async function firstLink(): Promise<Opened | null> {
+  const tapped = firstOpened();
+  if (tapped) return tapped;
+  const url = openedLink(await Linking.getInitialURL());
+  return url ? { from: 'link', url } : null;
+}
+
+/** The package's default type parameter turns the props into `never`. */
+type Web = WebView<object>;
+type Page = { run: number; html: string };
+
+export function Shell() {
+  const insets = useSafeAreaInsets();
+  const [page, setPage] = useState<Page | null>(null);
+  const [broken, setBroken] = useState(false);
+  const [chrome, setChrome] = useState<{ statusBar: 'light' | 'dark'; background: string }>({ statusBar: 'light', background: SPLASH });
+  const [scan, setScan] = useState<{ id: number; request: ScanRequest } | null>(null);
+
+  const web = useRef<Web>(null);
+  /** The view on the screen has called `app.ready` and listens to events. */
+  const ready = useRef(false);
+  /** Came before the view was ready: delivered as soon as it is. */
+  const waiting = useRef<Opened[]>([]);
+  const insetsNow = useRef<Insets>(insets);
+  const answer = useRef<((result: ScanResult) => void) | null>(null);
+  const restarts = useRef<number[]>([]);
+  /** The view died in the background. It comes back together with the user. */
+  const revive = useRef(false);
+
+  const emit = useCallback(<E extends EventName>(name: E, payload: Events[E]) => {
+    if (ready.current) web.current?.injectJavaScript(emitScript(name, payload));
+    else if (name === 'opened') waiting.current.push(payload as Opened);
+  }, []);
+
+  const answerScan = useCallback((result: ScanResult) => {
+    answer.current?.(result);
+    answer.current = null;
+  }, []);
+
+  const open = useCallback(async (start: Boot['start']) => {
+    ready.current = false;
+    stopPattern();
+    void holdScreen({ awake: false, bright: false });
+    setScan(null);
+    answer.current = null;
+    try {
+      const [document, storage, opened] = await Promise.all([readView(), loadStore(), start === 'cold' ? firstLink() : null]);
+      const { theme } = getPrefs();
+      if (theme !== 'system') Appearance.setColorScheme(theme);
+      const { top, right, bottom, left } = insetsNow.current;
+      const boot: Boot = { ...describePhone(), start, insets: { top, right, bottom, left }, storage, opened };
+      setBroken(false);
+      setPage((before) => ({ run: (before?.run ?? 0) + 1, html: withBoot(document, boot) }));
+    } catch (error) {
+      console.error(error);
+      setBroken(true);
+      SplashScreen.hide();
+    }
+  }, []);
+
+  const recover = useCallback(() => {
+    if (AppState.currentState !== 'active') {
+      revive.current = true;
+      ready.current = false;
+      return;
+    }
+    const now = Date.now();
+    restarts.current = [...restarts.current.filter((at) => now - at < 60_000), now];
+    if (restarts.current.length > MAX_RESTARTS) {
+      setPage(null);
+      setBroken(true);
+    } else {
+      void open('recovered');
+    }
+  }, [open]);
+
+  useEffect(() => {
+    void open('cold');
+  }, [open]);
+
+  const { top, right, bottom, left } = insets;
+  useEffect(() => {
+    insetsNow.current = { top, right, bottom, left };
+    emit('insets', insetsNow.current);
+  }, [emit, top, right, bottom, left]);
+
+  useEffect(() => {
+    const keyboard = (height: number, ms: number) => emit('keyboard', { height: Math.max(0, Math.round(height)), ms });
+    const listeners = [
+      ...(PLATFORM === 'ios'
+        ? [
+            Keyboard.addListener('keyboardWillChangeFrame', ({ endCoordinates, duration }) =>
+              keyboard(Dimensions.get('screen').height - endCoordinates.screenY, duration),
+            ),
+          ]
+        : [
+            // Android reports the keyboard without the navigation bar it also covers, and only once it is up.
+            Keyboard.addListener('keyboardDidShow', ({ endCoordinates }) => keyboard(endCoordinates.height + insetsNow.current.bottom, 0)),
+            Keyboard.addListener('keyboardDidHide', () => keyboard(0, 0)),
+          ]),
+      Appearance.addChangeListener(() => emit('scheme', { scheme: scheme() })),
+      AppState.addEventListener('change', (state) => {
+        // 'inactive' is only a pulled-down notification centre or the app switcher.
+        if (state === 'inactive') return;
+        const active = state === 'active';
+        screenActive(active);
+        if (!active) stopPattern();
+        if (active && revive.current) {
+          revive.current = false;
+          void open('recovered');
+        } else {
+          emit('active', { active });
+        }
+      }),
+      Linking.addEventListener('url', ({ url }) => {
+        const link = openedLink(url);
+        if (link) emit('opened', { from: 'link', url: link });
+      }),
+      BackHandler.addEventListener('hardwareBackPress', () => {
+        if (!ready.current) return false;
+        emit('back', {});
+        return true;
+      }),
+      { remove: watchNotifications(emit) },
+    ];
+    return () => listeners.forEach((listener) => listener.remove());
+  }, [emit, open]);
+
+  const stage = useRef<Stage>(undefined);
+  stage.current = {
+    ready() {
+      ready.current = true;
+      SplashScreen.hide();
+      waiting.current.splice(0).forEach((event) => emit('opened', event));
+    },
+    setChrome: (look) => setChrome((before) => ({ ...before, ...look })),
+    restart: () => void open('restarted'),
+    scan: (request) =>
+      new Promise((resolve) => {
+        answerScan({ status: 'cancelled' });
+        Keyboard.dismiss();
+        answer.current = resolve;
+        setScan((before) => ({ id: (before?.id ?? 0) + 1, request }));
+      }),
+    closeScanner() {
+      answerScan({ status: 'cancelled' });
+      setScan(null);
+    },
+  };
+
+  const onMessage = useCallback(({ nativeEvent }: WebViewMessageEvent) => {
+    if (!isOwnDocument(nativeEvent.url)) return;
+    const call = parseCall(nativeEvent.data);
+    if (!call || !stage.current) return;
+    const { id, method, params } = call;
+    const asker = web.current;
+    // An answer for a document that is gone would hit an unrelated call with the same number.
+    const reply = (ok: boolean, data: unknown) => {
+      if (id !== null && web.current === asker) asker?.injectJavaScript(replyScript(id, ok, data));
+    };
+    handle(method, params, stage.current).then(
+      (result) => reply(true, result),
+      (error: unknown) => {
+        const message = error instanceof Error ? error.message : String(error);
+        if (__DEV__ || id === null) console.warn(`${method}: ${message}`);
+        reply(false, { code: error instanceof BridgeError ? error.code : 'failed', message });
+      },
+    );
+  }, []);
+
+  const onLoaded = useCallback(() => {
+    setTimeout(() => {
+      if (!ready.current) SplashScreen.hide();
+    }, PATIENCE);
+  }, []);
+
+  const scanning = scan !== null;
+  return (
+    <View style={[styles.fill, { backgroundColor: chrome.background }]}>
+      <StatusBar style={chrome.statusBar} animated />
+      {page && (
+        <View style={styles.fill} accessibilityElementsHidden={scanning} importantForAccessibility={scanning ? 'no-hide-descendants' : 'auto'}>
+          <Document key={page.run} web={web} html={page.html} onMessage={onMessage} onLoaded={onLoaded} onLost={recover} />
+        </View>
+      )}
+      {scan && <Scanner key={scan.id} request={scan.request} onResult={answerScan} onGone={() => setScan((now) => (now?.id === scan.id ? null : now))} />}
+      {broken && <Broken onRetry={() => void open('restarted')} />}
+    </View>
+  );
+}
+
+interface DocumentProps {
+  web: RefObject<Web | null>;
+  html: string;
+  onMessage: (event: WebViewMessageEvent) => void;
+  onLoaded: () => void;
+  onLost: () => void;
+}
+
+/** Memoized: a new render would send the whole document through the native bridge once more. */
+const Document = memo(function Document({ web, html: source, onMessage, onLoaded, onLost }: DocumentProps) {
+  const [document] = useState(() => ({ html: source, baseUrl: ORIGIN }));
+  const loading = useRef(true);
+
+  const leave = (url: string) => {
+    if (isAllowedOutside(url)) void Linking.openURL(url).catch(() => {});
+  };
+
+  return (
+    <WebView<object>
+      ref={web}
+      source={document}
+      style={styles.web}
+      containerStyle={styles.fill}
+      onMessage={onMessage}
+      onLoadEnd={() => {
+        loading.current = false;
+        onLoaded();
+      }}
+      // Everything goes through the handler below: the list would pass any other scheme straight to the system.
+      originWhitelist={ANYTHING}
+      onShouldStartLoadWithRequest={({ url, isTopFrame, navigationType }) => {
+        if (url === 'about:blank') return true;
+        if (isOwnDocument(url)) {
+          // The first load is ours. Later only jumps to #anchors: there is no server behind this address.
+          return (loading.current && navigationType !== 'click') || url.includes('#');
+        }
+        // Android does not say which frame it is; the document's CSP allows no frames at all.
+        if (isTopFrame !== false) leave(url);
+        return false;
+      }}
+      onOpenWindow={({ nativeEvent }) => leave(nativeEvent.targetUrl)}
+      onNavigationStateChange={({ url }) => {
+        // Android gives up waiting for the handler after 250 ms and loads the page. Back to ours at once.
+        if (url && url !== 'about:blank' && !url.startsWith('data:') && !isOwnDocument(url)) onLost();
+      }}
+      onContentProcessDidTerminate={onLost}
+      onRenderProcessGone={onLost}
+      onError={onLost}
+      renderError={() => <View />}
+      webviewDebuggingEnabled={__DEV__}
+      // A still page: it does not bounce, zoom, preview links or guess phone numbers.
+      scrollEnabled={false}
+      bounces={false}
+      overScrollMode="never"
+      setBuiltInZoomControls={false}
+      textZoom={100}
+      allowsLinkPreview={false}
+      dataDetectorTypes="none"
+      allowsBackForwardNavigationGestures={false}
+      showsVerticalScrollIndicator={false}
+      showsHorizontalScrollIndicator={false}
+      // Insets and the keyboard are handled by the view, from the numbers it is given.
+      contentInsetAdjustmentBehavior="never"
+      automaticallyAdjustContentInsets={false}
+      hideKeyboardAccessoryView
+      keyboardDisplayRequiresUserAction={false}
+      allowsInlineMediaPlayback
+      mediaPlaybackRequiresUserAction={false}
+      // The camera, the place and files are asked for through the bridge only.
+      mediaCapturePermissionGrantType="deny"
+      geolocationEnabled={false}
+      allowFileAccess={false}
+      mixedContentMode="never"
+      thirdPartyCookiesEnabled={false}
+      saveFormDataDisabled
+      setSupportMultipleWindows={false}
+    />
+  );
+});
+
+function Broken({ onRetry }: { onRetry: () => void }) {
+  const text = copy();
+  return (
+    <View style={styles.broken}>
+      <Text style={styles.title} accessibilityRole="header">
+        {text.brokenTitle}
+      </Text>
+      <Text style={styles.text}>{text.brokenText}</Text>
+      <Pressable onPress={onRetry} accessibilityRole="button" style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
+        <Text style={styles.label}>{text.retry}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+const ANYTHING = ['*'];
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  web: { flex: 1, backgroundColor: 'transparent' },
+  broken: { ...StyleSheet.absoluteFill, backgroundColor: SPLASH, justifyContent: 'flex-end', padding: 24, paddingBottom: 56, gap: 8 },
+  title: { color: '#F4F2ED', fontSize: 32, lineHeight: 36, fontWeight: '800', letterSpacing: -0.6 },
+  text: { color: '#F4F2ED', opacity: 0.8, fontSize: 17, lineHeight: 24, marginBottom: 20 },
+  button: { minHeight: 56, borderRadius: 28, backgroundColor: '#F4F2ED', alignItems: 'center', justifyContent: 'center' },
+  label: { color: SPLASH, fontSize: 17, fontWeight: '700' },
+  pressed: { transform: [{ scale: 0.97 }] },
+});

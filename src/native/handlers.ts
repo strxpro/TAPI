@@ -1,0 +1,231 @@
+import * as Apple from 'expo-apple-authentication';
+import * as Clipboard from 'expo-clipboard';
+import { File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
+import * as StoreReview from 'expo-store-review';
+import * as SystemUI from 'expo-system-ui';
+import * as WebBrowser from 'expo-web-browser';
+import { Camera } from 'expo-camera';
+import { Appearance, BackHandler, Linking, Share } from 'react-native';
+import { isAllowedOutside, mapsUrl } from '../bridge/links';
+import { BridgeError, type Calls, type Method, type ParamsOf, type ResultOf, type ScanRequest, type ScanResult } from '../bridge/protocol';
+import { changeFeel, playPattern, stopPattern, warmUpFeel } from './feel';
+import { getLocation, locationPermission } from './location';
+import { askToNotify, cancel, clearDelivered, nameChannels, notifyPermission, pushToken, schedule, setBadge } from './notifications';
+import { can, permission, PLATFORM } from './phone';
+import { getPhoto } from './photo';
+import { holdScreen } from './screen';
+import { getSecret, isVaultKey, setItem, setPrefs, setSecret } from './store';
+
+/** What only the component on the screen can do. */
+export interface Stage {
+  ready(): void;
+  setChrome(look: { statusBar?: 'light' | 'dark'; background?: string }): void;
+  restart(): void;
+  scan(request: ScanRequest): Promise<ScanResult>;
+  closeScanner(): void;
+}
+
+/**
+ * The view is ours, but it shows texts written by strangers. Everything that reaches the system
+ * is checked again here, so a hole in the view does not become a hole in the phone.
+ */
+function check(condition: boolean, what: string): asserts condition {
+  if (!condition) throw new BridgeError('invalid', what);
+}
+const isText = (value: unknown, max: number): value is string => typeof value === 'string' && value.length <= max;
+const isColor = (value: unknown): value is string => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+const oneOf = <T extends string>(value: unknown, all: readonly T[]): value is T => all.includes(value as T);
+const isNumber = (value: unknown, min: number, max: number): value is number => typeof value === 'number' && value >= min && value <= max;
+const optional = <T>(value: T | undefined, test: (value: T) => boolean) => value === undefined || test(value);
+
+type Handlers = { [M in Method]: (params: ParamsOf<M>, stage: Stage) => Promise<ResultOf<M>> | ResultOf<M> };
+
+const handlers: Handlers = {
+  'app.ready'(_, stage) {
+    stage.ready();
+    void warmUpFeel().catch(() => {});
+    return null;
+  },
+  async 'app.chrome'({ statusBar, background }, stage) {
+    check(optional(statusBar, (v) => oneOf(v, ['light', 'dark'])) && optional(background, isColor), 'chrome');
+    stage.setChrome({ ...(statusBar ? { statusBar } : {}), ...(background ? { background } : {}) });
+    if (background) await SystemUI.setBackgroundColorAsync(background);
+    return null;
+  },
+  async 'app.theme'({ theme }) {
+    check(oneOf(theme, ['system', 'light', 'dark']), 'theme');
+    Appearance.setColorScheme(theme === 'system' ? 'unspecified' : theme);
+    await setPrefs({ theme });
+    return null;
+  },
+  async 'app.locale'({ locale }) {
+    check(oneOf(locale, ['pl', 'en', 'it']), 'locale');
+    await setPrefs({ locale });
+    if ((await notifyPermission()) === 'granted') await nameChannels();
+    return null;
+  },
+  'app.leave'() {
+    if (PLATFORM === 'android') BackHandler.exitApp();
+    return null;
+  },
+  'app.restart'(_, stage) {
+    stage.restart();
+    return null;
+  },
+
+  'feel.play'({ pattern, id }) {
+    check(optional(id, (v) => isText(v, 64)) && playPattern(pattern, id), 'pattern');
+    return null;
+  },
+  'feel.stop'({ id }) {
+    stopPattern(id);
+    return null;
+  },
+  'feel.settings'({ haptics, sounds }) {
+    const isSwitch = (v: boolean) => typeof v === 'boolean';
+    check(optional(haptics, isSwitch) && optional(sounds, isSwitch), 'settings');
+    return changeFeel({ ...(haptics === undefined ? {} : { haptics }), ...(sounds === undefined ? {} : { sounds }) });
+  },
+
+  async 'storage.set'({ key, value }) {
+    check(isText(key, 200) && key !== '' && (value === null || isText(value, 4_000_000)), 'storage');
+    await setItem(key, value);
+    return null;
+  },
+  'vault.get'({ key }) {
+    check(isVaultKey(key), 'vault key');
+    return getSecret(key);
+  },
+  async 'vault.set'({ key, value }) {
+    check(isVaultKey(key) && (value === null || isText(value, 100_000)), 'vault');
+    await setSecret(key, value);
+    return null;
+  },
+
+  'camera.scan'(request, stage) {
+    const { title, hint, wrong, accept, accent } = request;
+    check([title, hint, wrong].every((v) => optional(v, (t) => isText(t, 200))), 'scanner texts');
+    check(optional(accept, (list) => Array.isArray(list) && list.every((v) => isText(v, 200))) && optional(accent, isColor), 'scanner');
+    return stage.scan(request);
+  },
+  'camera.close'(_, stage) {
+    stage.closeScanner();
+    return null;
+  },
+  'camera.permission': async () => permission(await Camera.getCameraPermissionsAsync()),
+  'photo.get'(request) {
+    const { from, maxEdge, quality } = request;
+    check(oneOf(from, ['camera', 'library']) && optional(maxEdge, (v) => isNumber(v, 64, 4096)) && optional(quality, (v) => isNumber(v, 0.1, 1)), 'photo');
+    return getPhoto(request);
+  },
+
+  'location.permission': locationPermission,
+  'location.get'(request) {
+    const { maxAgeMs, timeoutMs } = request;
+    check(optional(maxAgeMs, (v) => isNumber(v, 0, 86_400_000)) && optional(timeoutMs, (v) => isNumber(v, 1000, 60_000)), 'location');
+    return getLocation(request);
+  },
+
+  'notify.permission': notifyPermission,
+  'notify.ask': askToNotify,
+  'notify.token': () => pushToken(),
+  'notify.schedule'(reminder) {
+    const { id, title, body, at, topic } = reminder;
+    check(isText(id, 100) && id !== '' && isText(title, 200) && isText(body, 500) && !Number.isNaN(Date.parse(at)), 'reminder');
+    check(oneOf(topic, ['bookings', 'points', 'social']), 'topic');
+    return schedule(reminder);
+  },
+  async 'notify.cancel'({ ids }) {
+    check(optional(ids, (list) => Array.isArray(list) && list.every((v) => isText(v, 100))), 'ids');
+    await cancel(ids);
+    return null;
+  },
+  async 'notify.badge'({ count }) {
+    check(isNumber(count, 0, 9999), 'badge');
+    await setBadge(count);
+    return null;
+  },
+  async 'notify.clear'() {
+    await clearDelivered();
+    return null;
+  },
+
+  async 'share.text'({ text = '', url, title }) {
+    check(isText(text, 5000) && optional(url, isAllowedOutside) && optional(title, (v) => isText(v, 200)), 'share');
+    check(text !== '' || url !== undefined, 'nothing to share');
+    // iPhone shows a link preview only for a link given separately; Android knows nothing but text.
+    const content =
+      PLATFORM === 'ios' && url ? { url, ...(text ? { message: text } : {}) } : { message: [text, url].filter(Boolean).join('\n') };
+    const { action } = await Share.share(content, { subject: title, dialogTitle: title });
+    return { shared: action !== Share.dismissedAction };
+  },
+  async 'share.image'({ base64, mime, name, title }) {
+    check(oneOf(mime, ['image/png', 'image/jpeg']) && isText(base64, 12_000_000) && /^[A-Za-z0-9+/]+=*$/.test(base64), 'image');
+    check(/^[\w-]{1,60}$/.test(name), 'name');
+    const file = new File(Paths.cache, `${name}.${mime === 'image/png' ? 'png' : 'jpg'}`);
+    file.create({ overwrite: true });
+    await file.write(base64, { encoding: 'base64' });
+    try {
+      await Sharing.shareAsync(file.uri, { mimeType: mime, dialogTitle: title, UTI: mime === 'image/png' ? 'public.png' : 'public.jpeg' });
+    } finally {
+      // Android answers before the other app has read the file; the system empties this folder.
+      if (PLATFORM === 'ios') file.delete();
+    }
+    return null;
+  },
+  async 'clipboard.set'({ text }) {
+    check(isText(text, 5000), 'text');
+    await Clipboard.setStringAsync(text);
+    return null;
+  },
+
+  async 'open.url'({ url, inside = false }) {
+    check(typeof url === 'string' && isAllowedOutside(url), 'address not allowed');
+    if (inside && /^https:/i.test(url)) await WebBrowser.openBrowserAsync(url);
+    else await Linking.openURL(url);
+    return null;
+  },
+  async 'open.maps'({ lat, lng }) {
+    check(isNumber(lat, -90, 90) && isNumber(lng, -180, 180), 'place');
+    await Linking.openURL(mapsUrl(PLATFORM, lat, lng));
+    return null;
+  },
+  async 'open.settings'() {
+    await Linking.openSettings();
+    return null;
+  },
+
+  async 'review.ask'() {
+    if (!(await StoreReview.hasAction())) return { asked: false };
+    await StoreReview.requestReview();
+    return { asked: true };
+  },
+  async 'screen.hold'({ awake, bright }) {
+    await holdScreen({ ...(awake === undefined ? {} : { awake }), ...(bright === undefined ? {} : { bright }) });
+    return null;
+  },
+  async 'apple.signIn'({ nonce }) {
+    if (!can.appleSignIn) throw new BridgeError('unavailable', 'needs an iPhone and our own build');
+    check(/^[0-9a-f]{64}$/.test(nonce), 'nonce');
+    try {
+      const { identityToken, fullName } = await Apple.signInAsync({
+        requestedScopes: [Apple.AppleAuthenticationScope.FULL_NAME, Apple.AppleAuthenticationScope.EMAIL],
+        nonce,
+      });
+      if (!identityToken) throw new BridgeError('failed', 'Apple sent no token');
+      return { identityToken, name: fullName?.givenName ?? null };
+    } catch (error) {
+      if (error instanceof Error && 'code' in error && error.code === 'ERR_REQUEST_CANCELED') return null;
+      throw error;
+    }
+  },
+};
+
+/** Runs one call. Rejects with BridgeError or whatever the system threw. */
+export async function handle(method: string, params: Record<string, unknown>, stage: Stage): Promise<unknown> {
+  if (!Object.hasOwn(handlers, method)) throw new BridgeError('unavailable', `unknown method ${method}`);
+  // The table above is typed per method; a message from outside is not. Each handler checks its own.
+  const run = handlers[method as Method] as (params: Calls[Method]['params'], stage: Stage) => unknown;
+  return run(params as Calls[Method]['params'], stage);
+}

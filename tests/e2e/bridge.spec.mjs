@@ -1,0 +1,206 @@
+/** The view's side of the bridge, with a phone behind it and in a plain browser. */
+import { spawnSync } from 'node:child_process';
+import { join } from 'node:path';
+import qrcode from 'qrcode-generator';
+import { ARTIFACTS, expect, test } from './harness.mjs';
+
+const view = join(ARTIFACTS, 'bridge.html');
+const built = spawnSync(process.execPath, ['tools/build-view.mjs', '--entry=tests/e2e/bridge/page.ts', `--out=${view}`], { encoding: 'utf8' });
+if (built.status) throw new Error(built.stderr);
+
+const cssVar = (h, name) => h.page.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n), name);
+
+test('widok zna telefon przed pierwszą klatką', { view, locale: 'it', theme: 'dark', storage: { a: { b: 1 } } }, async (h) => {
+  const seen = await h.page.evaluate(() => [bridge.native, bridge.boot.locale, bridge.scheme(), bridge.storage.get('a')]);
+  expect(seen).toEqual([true, 'it', 'dark', '{"b":1}']);
+  expect([await cssVar(h, '--safe-top'), await cssVar(h, '--safe-bottom')]).toEqual(['47px', '34px']);
+});
+
+test('to, co zapisane, przeżywa ubicie widoku', { view }, async (h) => {
+  await h.page.evaluate(() => Promise.all([bridge.storage.set('x', '</script>'), bridge.vault.setItem('', 'sekret'), bridge.feel.set({ sounds: false })]));
+  await h.restart();
+  const seen = await h.page.evaluate(async () => [bridge.boot.start, bridge.storage.get('x'), await bridge.vault.getItem(), bridge.feel.settings()]);
+  expect(seen).toEqual(['recovered', '</script>', 'sekret', { haptics: true, sounds: false }]);
+  expect(await h.page.evaluate(() => Object.keys(localStorage))).toEqual([]);
+});
+
+test('odmowa telefonu wraca jako błąd z kodem', { view, native: { 'photo.get': () => { throw Object.assign(new Error('nie'), { code: 'invalid' }); } } }, async (h) => {
+  const error = await h.page.evaluate(() => bridge.getPhoto({ from: 'camera' }).catch((e) => [e instanceof bridge.BridgeError, e.code, e.message]));
+  expect(error).toEqual([true, 'invalid', 'nie']);
+});
+
+test('zdjęcie z telefonu staje się plikiem', { view, native: { 'photo.get': { status: 'photo', base64: '/9j/4AA=', mime: 'image/jpeg', width: 2, height: 1 } } }, async (h) => {
+  const seen = await h.page.evaluate(async () => {
+    const photo = await bridge.getPhoto({ from: 'library' });
+    return [photo.file.type, [...new Uint8Array(await photo.file.arrayBuffer())]];
+  });
+  expect(seen).toEqual(['image/jpeg', [0xff, 0xd8, 0xff, 0xe0, 0x00]]);
+});
+
+test('link czeka, aż ktoś umie go otworzyć', { view, boot: { opened: { from: 'link', url: 'tapi://s/BR7K2XQM' } } }, async (h) => {
+  await h.emit('opened', { from: 'notification', link: { kind: 'home' } });
+  const seen = await h.page.evaluate(async () => {
+    const got = [];
+    bridge.on('opened', (event) => got.push(event.from));
+    await new Promise((r) => setTimeout(r, 20));
+    return got;
+  });
+  expect(seen).toEqual(['link', 'notification']);
+  await h.emit('opened', { from: 'link', url: 'tapi://v/x' });
+});
+
+test('wstecz zamyka ostatnie otwarte, a na końcu aplikację', { view, boot: { platform: 'android' } }, async (h) => {
+  await h.page.evaluate(() => {
+    window.gone = [];
+    const offs = ['a', 'b'].map((name) => bridge.onBack(() => { gone.push(name); offs[gone.length === 1 ? 1 : 0](); }));
+  });
+  await h.emit('back', {});
+  await h.emit('back', {});
+  expect(await h.page.evaluate(() => gone)).toEqual(['b', 'a']);
+  expect(h.calls('app.leave').length).toBe(0);
+  await h.emit('back', {});
+  await expect.poll(() => h.calls('app.leave').length).toBe(1);
+});
+
+test('klawiatura: zmienna --kb i pole nad klawiaturą, strona stoi w miejscu', { view }, async (h) => {
+  await h.page.locator('#field').focus();
+  await h.page.evaluate(() => (document.getElementById('list').scrollTop = 0));
+  await h.emit('keyboard', { height: 336, ms: 250 });
+  expect([await cssVar(h, '--kb'), await cssVar(h, '--kb-ms')]).toEqual(['336px', '250ms']);
+  await expect.poll(() => h.page.evaluate(() => document.getElementById('field').getBoundingClientRect().bottom)).toBeLessThanOrEqual(844 - 336);
+  expect(await h.page.evaluate(() => window.scrollY)).toBe(0);
+  await h.emit('keyboard', { height: 0, ms: 200 });
+  expect(await cssVar(h, '--kb')).toBe('0px');
+});
+
+test('Android, który sam skraca okno, nie dostaje odstępu dwa razy', { view, boot: { platform: 'android' } }, async (h) => {
+  const shrink = (height) => h.page.setViewportSize({ width: 390, height });
+  await shrink(544);
+  await h.emit('keyboard', { height: 300, ms: 0 });
+  await expect.poll(() => cssVar(h, '--kb')).toBe('0px');
+  await shrink(844);
+  await h.emit('keyboard', { height: 0, ms: 0 });
+  await h.emit('keyboard', { height: 300, ms: 0 });
+  await expect.poll(() => cssVar(h, '--kb')).toBe('300px');
+  await shrink(744);
+  await expect.poll(() => cssVar(h, '--kb')).toBe('200px');
+});
+
+test('wibracja leci bez czekania, przytrzymanie można puścić', { view }, async (h) => {
+  await h.page.evaluate(() => {
+    bridge.feel.play([{ t: 0, type: 'rigid' }]);
+    bridge.feel.hold([{ t: 0, type: 'soft' }, { t: 100, type: 'heavy' }])();
+  });
+  await expect.poll(() => h.calls('feel').length).toBe(3);
+  const [, hold, stop] = h.calls('feel');
+  expect(hold.params.id).toBe(stop.params.id);
+});
+
+test('link w tekście otwiera telefon, nie widok', { view }, async (h) => {
+  await h.page.locator('#link').scrollIntoViewIfNeeded();
+  await h.page.locator('#link').click();
+  await expect.poll(() => h.calls('open.url').map((c) => c.params.url)).toEqual(['https://www.instagram.com/tapi']);
+  expect(h.page.url()).toBe('https://tapi.local/');
+});
+
+/* ── a plain browser ── */
+
+test('przeglądarka: ustawienia i zapisane rzeczy przeżywają odświeżenie', { view, native: false, locale: 'en', path: '/s/BR7K2XQM' }, async (h) => {
+  const before = await h.page.evaluate(async () => {
+    await bridge.storage.set('x', '1');
+    await bridge.vault.setItem('', 'sekret');
+    bridge.app.setTheme('dark');
+    bridge.app.setLocale('it');
+    return [bridge.boot.locale, bridge.boot.opened, bridge.boot.can.push, bridge.scheme()];
+  });
+  expect(before).toEqual(['en', { from: 'link', url: 'tapi://s/BR7K2XQM' }, 'browser', 'dark']);
+  await h.page.reload();
+  const after = await h.page.evaluate(async () => [bridge.boot.locale, bridge.boot.theme, bridge.storage.keys(), await bridge.vault.getItem()]);
+  expect(after).toEqual(['it', 'dark', ['x'], 'sekret']);
+});
+
+test('przeglądarka: wibracja i dźwięk, a po wyłączeniu cisza', { view, native: false }, async (h) => {
+  await h.page.evaluate(() => {
+    window.buzzed = [];
+    window.rung = 0;
+    navigator.vibrate = (ms) => (buzzed.push(ms), true);
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) { rung++; return start.apply(this, args); };
+  });
+  const play = () => h.page.evaluate(() => bridge.feel.play([{ t: 0, type: 'heavy' }, { t: 0, sound: 'stamp' }, { t: 60, type: 'light', intensity: 0.5 }]));
+  await h.tap('#field');
+  await play();
+  await expect.poll(() => h.page.evaluate(() => [buzzed.length, rung])).toEqual([2, 1]);
+  await h.page.evaluate(() => bridge.feel.set({ haptics: false, sounds: false }));
+  await play();
+  await h.wait(120);
+  expect(await h.page.evaluate(() => [buzzed.length, rung])).toEqual([2, 1]);
+});
+
+/** Shows a slightly turned, noisy photograph of a code to the page's camera. */
+async function holdCode(h, text) {
+  const code = qrcode(0, 'M');
+  code.addData(text);
+  code.make();
+  const n = code.getModuleCount();
+  const cells = Array.from({ length: n * n }, (_, i) => code.isDark(Math.floor(i / n), i % n));
+  await h.page.evaluate(([size, dark]) => {
+    window.cameraDraw = (paint, w, hh) => {
+      paint.fillStyle = '#6f7a70';
+      paint.fillRect(0, 0, w, hh);
+      paint.save();
+      paint.translate(w / 2, hh / 2);
+      paint.rotate(0.35);
+      const cell = 260 / (size + 8);
+      paint.fillStyle = '#e9e4d8';
+      paint.fillRect(-130, -130, 260, 260);
+      paint.fillStyle = '#23262b';
+      dark.forEach((on, i) => {
+        if (on) paint.fillRect(-130 + cell * (4 + (i % size)), -130 + cell * (4 + Math.floor(i / size)), cell + 0.4, cell + 0.4);
+      });
+      paint.restore();
+    };
+    if (window.cameraOn) return;
+    window.cameraOn = true;
+    navigator.mediaDevices.getUserMedia = async () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 720;
+      canvas.height = 1280;
+      const paint = canvas.getContext('2d');
+      const timer = setInterval(() => cameraDraw(paint, 720, 1280), 60);
+      const stream = canvas.captureStream();
+      window.cameraTrack = stream.getVideoTracks()[0];
+      const stop = cameraTrack.stop.bind(cameraTrack);
+      cameraTrack.stop = () => { clearInterval(timer); stop(); };
+      return stream;
+    };
+  }, [n, cells]);
+}
+const scan = (h, request) =>
+  h.page.evaluate((r) => void bridge.camera.scan(r).then((result) => (window.scanned = result)), request);
+
+test('przeglądarka: skaner mija obcy kod, czyta nasz i gasi aparat', { view, native: false, scale: 2 }, async (h) => {
+  await holdCode(h, 'https://example.com/obcy');
+  await scan(h, { accept: ['https://tapi.app/s/'], accent: '#ff5a1f' });
+  const dialog = h.page.getByRole('dialog', { name: 'Zeskanuj kod' });
+  await expect(dialog).toContainText('To nie jest kod TAPI');
+  await h.wait(250);
+  await h.shot('skaner w przeglądarce');
+  await holdCode(h, 'HTTPS://TAPI.APP/S/BR7K2XQM');
+  await expect.poll(() => h.page.evaluate(() => window.scanned)).toEqual({ status: 'code', text: 'HTTPS://TAPI.APP/S/BR7K2XQM' });
+  await expect(dialog).toHaveCount(0);
+  expect(await h.page.evaluate(() => cameraTrack.readyState)).toBe('ended');
+});
+
+test('przeglądarka: bez zgody na aparat można wpisać kod albo wyjść', { view, native: false, locale: 'en' }, async (h) => {
+  await h.page.evaluate(() => {
+    navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('no', 'NotAllowedError'));
+  });
+  await scan(h, {});
+  await expect(h.page.getByRole('heading')).toHaveText('The camera is off for TAPI');
+  await h.tap(h.page.getByRole('button', { name: 'Type the code' }));
+  await expect.poll(() => h.page.evaluate(() => window.scanned)).toEqual({ status: 'manual' });
+  await scan(h, {});
+  await h.page.keyboard.press('Escape');
+  await expect.poll(() => h.page.evaluate(() => window.scanned)).toEqual({ status: 'cancelled' });
+});

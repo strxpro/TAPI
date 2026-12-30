@@ -1,0 +1,381 @@
+/**
+ * The phone's side of the bridge for a plain browser: `npm run demo` and a stand opened by a guest
+ * without the app. It answers the same calls with what the web offers and says plainly what it cannot do.
+ */
+import { isAllowedOutside, mapsUrl, openedLink } from '../../bridge/links';
+import { PatternPlayer, readPattern, type HapticStep, type SoundName } from '../../bridge/pattern';
+import {
+  BridgeError,
+  type Boot,
+  type EventName,
+  type Events,
+  type FeelSettings,
+  type Locale,
+  type Method,
+  type ParamsOf,
+  type Permission,
+  type PhotoRequest,
+  type PhotoResult,
+  type ResultOf,
+  type Theme,
+} from '../../bridge/protocol';
+import { RATE, render } from '../../bridge/synth';
+
+/** Our own entries, hidden from `storage`. */
+const PREFS = '~shell';
+const VAULT = '~vault.';
+
+interface Prefs {
+  locale: Locale | null;
+  theme: Theme;
+  feel: FeelSettings;
+}
+let prefs: Prefs = { locale: null, theme: 'system', feel: { haptics: true, sounds: true } };
+
+/** Throws when the browser forbids storage altogether; the first read decides whether we use it. */
+let store: Storage | null = null;
+const memory = new Map<string, string>();
+const read = (key: string): string | null => (store ? store.getItem(key) : (memory.get(key) ?? null));
+function write(key: string, value: string | null): void {
+  if (!store) {
+    if (value === null) memory.delete(key);
+    else memory.set(key, value);
+  } else if (value === null) store.removeItem(key);
+  else store.setItem(key, value);
+}
+function savePrefs(change: Partial<Prefs>): void {
+  prefs = { ...prefs, ...change };
+  write(PREFS, JSON.stringify(prefs));
+}
+
+const dark = matchMedia('(prefers-color-scheme: dark)');
+const scheme = (): 'light' | 'dark' => (prefs.theme === 'system' ? (dark.matches ? 'dark' : 'light') : prefs.theme);
+
+function language(): Locale {
+  if (prefs.locale) return prefs.locale;
+  const spoken = navigator.languages.map((tag) => tag.slice(0, 2).toLowerCase()).find((tag) => tag === 'pl' || tag === 'it' || tag === 'en');
+  return spoken === 'pl' || spoken === 'it' ? spoken : 'en';
+}
+
+export function browserBoot(): Boot {
+  const storage: Record<string, string> = {};
+  try {
+    store = window.localStorage;
+    for (const key of Object.keys(store)) if (!key.startsWith('~')) storage[key] = store.getItem(key) ?? '';
+    const saved = store.getItem(PREFS);
+    if (saved) prefs = { ...prefs, ...(JSON.parse(saved) as Partial<Prefs>) };
+  } catch {
+    store = null;
+  }
+  const format = new Intl.DateTimeFormat(navigator.language, { hour: 'numeric' }).resolvedOptions();
+  const url = openedLink(`https://tapi.app${window.location.pathname}`);
+  return {
+    platform: 'web',
+    appVersion: '',
+    expoGo: false,
+    start: 'cold',
+    insets: { top: 0, right: 0, bottom: 0, left: 0 },
+    locale: language(),
+    region: new Intl.Locale(navigator.language).region ?? null,
+    uses24h: format.hour12 !== true,
+    timeZone: format.timeZone,
+    theme: prefs.theme,
+    scheme: scheme(),
+    feel: prefs.feel,
+    storage,
+    opened: url ? { from: 'link', url } : null,
+    can: {
+      push: 'browser',
+      reminders: false,
+      appleSignIn: false,
+      nfc: 'none',
+      haptics: 'vibrate' in navigator,
+      camera: Boolean(navigator.mediaDevices?.getUserMedia),
+    },
+  };
+}
+
+type Emit = <E extends EventName>(name: E, payload: Events[E]) => void;
+let emit: Emit = () => {};
+
+export function connectBrowser(to: Emit): void {
+  emit = to;
+  dark.addEventListener('change', () => {
+    if (prefs.theme === 'system') emit('scheme', { scheme: scheme() });
+  });
+  document.addEventListener('visibilitychange', () => {
+    const active = document.visibilityState === 'visible';
+    if (!active) player.stop();
+    emit('active', { active });
+    void keepAwake();
+  });
+  const visible = window.visualViewport;
+  visible?.addEventListener('resize', () => {
+    // Pinch zoom also resizes it. A keyboard takes a large piece from the bottom.
+    const covered = visible.scale > 1.01 ? 0 : window.innerHeight - visible.height;
+    emit('keyboard', { height: covered > 120 ? Math.round(covered) : 0, ms: 0 });
+  });
+}
+
+/* ───────────────────────────────────────────────────────── touch and sound ── */
+
+/** A phone in a browser only knows "motor on for n ms". */
+const BUZZ: Record<HapticStep['type'], number | number[]> = {
+  selection: 6,
+  light: 9,
+  soft: 10,
+  medium: 14,
+  rigid: 12,
+  heavy: 22,
+  success: [14, 90, 24],
+  warning: [24, 110, 14],
+  error: [22, 60, 22, 60, 22],
+};
+
+let audio: AudioContext | undefined;
+const samples = new Map<SoundName, AudioBuffer>();
+const ringing = new Set<{ name: SoundName; gain: GainNode; source: AudioBufferSourceNode }>();
+
+/** Browsers refuse sound and touch, with an error in the console, until the first tap on the page. */
+const touched = () => navigator.userActivation?.hasBeenActive ?? true;
+
+function ring(name: SoundName, volume: number): void {
+  audio ??= new AudioContext();
+  if (audio.state !== 'running') void audio.resume();
+  let buffer = samples.get(name);
+  if (!buffer) {
+    const data = render(name);
+    buffer = audio.createBuffer(1, data.length, RATE);
+    buffer.copyToChannel(data, 0);
+    samples.set(name, buffer);
+  }
+  const source = audio.createBufferSource();
+  const gain = audio.createGain();
+  source.buffer = buffer;
+  gain.gain.value = volume;
+  source.connect(gain).connect(audio.destination);
+  const voice = { name, gain, source };
+  ringing.add(voice);
+  source.onended = () => ringing.delete(voice);
+  source.start();
+}
+
+const player = new PatternPlayer({
+  now: () => performance.now(),
+  wait(ms, then) {
+    const timer = setTimeout(then, ms);
+    return () => clearTimeout(timer);
+  },
+  haptic({ type, intensity = 1 }) {
+    if (!prefs.feel.haptics || !('vibrate' in navigator) || !touched()) return;
+    const buzz = BUZZ[type];
+    navigator.vibrate(typeof buzz === 'number' ? Math.max(4, Math.round(buzz * intensity)) : buzz);
+  },
+  sound({ sound, volume = 1 }) {
+    if (prefs.feel.sounds && touched()) ring(sound, volume);
+  },
+  cut(names) {
+    if (!audio) return;
+    const now = audio.currentTime;
+    for (const { name, gain, source } of ringing) {
+      if (!names.includes(name)) continue;
+      gain.gain.setTargetAtTime(0, now, 0.012);
+      source.stop(now + 0.08);
+    }
+  },
+});
+
+/* ──────────────────────────────────────────────────────────── the services ── */
+
+const unavailable = (what: string) => new BridgeError('unavailable', `${what}: not in a browser`);
+
+const permissionOf = async (name: 'camera' | 'geolocation'): Promise<Permission> => {
+  try {
+    const { state } = await navigator.permissions.query({ name });
+    return state === 'granted' ? 'granted' : state === 'denied' ? 'blocked' : 'undetermined';
+  } catch {
+    // Some browsers do not let us ask without asking the user.
+    return 'undetermined';
+  }
+};
+
+async function pickPhoto({ from, maxEdge = 1600, quality = 0.78, square = false }: PhotoRequest): Promise<PhotoResult> {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'image/*';
+  if (from === 'camera') input.setAttribute('capture', 'environment');
+  const file = await new Promise<File | undefined>((resolve) => {
+    input.onchange = () => resolve(input.files?.[0]);
+    input.addEventListener('cancel', () => resolve(undefined));
+    input.click();
+  });
+  if (!file) return { status: 'cancelled' };
+
+  const image = await createImageBitmap(file);
+  const side = Math.min(image.width, image.height);
+  const source = square
+    ? { x: (image.width - side) / 2, y: (image.height - side) / 2, width: side, height: side }
+    : { x: 0, y: 0, width: image.width, height: image.height };
+  const scale = Math.min(1, maxEdge / Math.max(source.width, source.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(source.width * scale);
+  canvas.height = Math.round(source.height * scale);
+  const paint = canvas.getContext('2d');
+  if (!paint) throw new BridgeError('failed', 'no canvas');
+  paint.imageSmoothingQuality = 'high';
+  paint.drawImage(image, source.x, source.y, source.width, source.height, 0, 0, canvas.width, canvas.height);
+  image.close();
+  const base64 = canvas.toDataURL('image/jpeg', quality).split(',')[1] ?? '';
+  return { status: 'photo', base64, mime: 'image/jpeg', width: canvas.width, height: canvas.height };
+}
+
+let hold = false;
+let lock: WakeLockSentinel | null = null;
+/** The browser lets go by itself when the tab is hidden. */
+async function keepAwake(): Promise<void> {
+  if (!('wakeLock' in navigator)) return;
+  if (hold && document.visibilityState === 'visible') lock = await navigator.wakeLock.request('screen').catch(() => null);
+  else {
+    await lock?.release();
+    lock = null;
+  }
+}
+
+function openOutside(url: string): null {
+  if (!isAllowedOutside(url)) throw new BridgeError('invalid', 'address not allowed');
+  if (/^https:/i.test(url)) window.open(url, '_blank', 'noopener');
+  else window.location.href = url;
+  return null;
+}
+
+const nothing = () => null;
+
+export const browserHandlers: { [M in Method]: (params: ParamsOf<M>) => ResultOf<M> | Promise<ResultOf<M>> } = {
+  'app.ready': nothing,
+  'app.chrome': nothing,
+  'app.theme'({ theme }) {
+    const before = scheme();
+    savePrefs({ theme });
+    if (scheme() !== before) emit('scheme', { scheme: scheme() });
+    return null;
+  },
+  'app.locale'({ locale }) {
+    savePrefs({ locale });
+    return null;
+  },
+  'app.leave': nothing,
+  'app.restart'() {
+    window.location.reload();
+    return null;
+  },
+
+  'feel.play'({ pattern, id }) {
+    const steps = readPattern(pattern);
+    if (!steps) throw new BridgeError('invalid', 'pattern');
+    player.play(steps, id);
+    return null;
+  },
+  'feel.stop'({ id }) {
+    player.stop(id);
+    return null;
+  },
+  'feel.settings'(change) {
+    savePrefs({ feel: { ...prefs.feel, ...change } });
+    return prefs.feel;
+  },
+
+  'storage.set'({ key, value }) {
+    if (key.startsWith('~')) throw new BridgeError('invalid', 'reserved key');
+    write(key, value);
+    return null;
+  },
+  'vault.get': ({ key }) => read(VAULT + key),
+  'vault.set'({ key, value }) {
+    write(VAULT + key, value);
+    return null;
+  },
+
+  // The decoder is loaded with the first scan.
+  'camera.scan': async (request) => (await import('./browserScan')).scan(request, language(), (steps) => player.play(steps)),
+  async 'camera.close'() {
+    (await import('./browserScan')).closeScan();
+    return null;
+  },
+  'camera.permission': () => permissionOf('camera'),
+  'photo.get': pickPhoto,
+
+  'location.permission': () => permissionOf('geolocation'),
+  'location.get': ({ precise = false, maxAgeMs = 60_000, timeoutMs = 12_000 }) =>
+    new Promise((resolve) => {
+      if (!('geolocation' in navigator)) return resolve({ status: 'off' });
+      navigator.geolocation.getCurrentPosition(
+        ({ coords, timestamp }) =>
+          resolve({
+            status: 'ok',
+            lat: coords.latitude,
+            lng: coords.longitude,
+            accuracyM: coords.accuracy,
+            at: new Date(timestamp).toISOString(),
+          }),
+        ({ code }) => resolve(code === 1 ? { status: 'denied', permission: 'blocked' } : code === 3 ? { status: 'timeout' } : { status: 'off' }),
+        { enableHighAccuracy: precise, maximumAge: maxAgeMs, timeout: timeoutMs },
+      );
+    }),
+
+  // Nothing to ask for: `boot.can.push` is 'browser', so no screen should offer it.
+  'notify.permission': () => 'blocked',
+  'notify.ask': () => 'blocked',
+  'notify.token': () => ({ token: null, reason: 'browser' }),
+  'notify.schedule': () => ({ status: 'denied', permission: 'blocked' }),
+  'notify.cancel': nothing,
+  'notify.badge': nothing,
+  'notify.clear': nothing,
+
+  async 'share.text'({ text, url, title }) {
+    if (!navigator.share) throw unavailable('share');
+    try {
+      await navigator.share({ ...(text ? { text } : {}), ...(url ? { url } : {}), ...(title ? { title } : {}) });
+      return { shared: true };
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return { shared: false };
+      throw error;
+    }
+  },
+  async 'share.image'({ base64, mime, name }) {
+    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+    const file = new File([bytes], `${name}.${mime === 'image/png' ? 'png' : 'jpg'}`, { type: mime });
+    if (navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ files: [file] }).catch((error: unknown) => {
+        if (!(error instanceof DOMException && error.name === 'AbortError')) throw error;
+      });
+      return null;
+    }
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(file);
+    link.download = file.name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+    return null;
+  },
+  async 'clipboard.set'({ text }) {
+    if (!navigator.clipboard) throw unavailable('clipboard');
+    await navigator.clipboard.writeText(text);
+    return null;
+  },
+
+  'open.url': ({ url }) => openOutside(url),
+  'open.maps': ({ lat, lng }) => openOutside(mapsUrl('web', lat, lng)),
+  'open.settings'() {
+    throw unavailable('settings');
+  },
+
+  'review.ask': () => ({ asked: false }),
+  async 'screen.hold'({ awake }) {
+    if (awake !== undefined) hold = awake;
+    await keepAwake();
+    return null;
+  },
+  'apple.signIn'() {
+    throw unavailable('Apple');
+  },
+};

@@ -17,11 +17,11 @@
       "supportsTablet": false,
       "bundleIdentifier": "app.tapi.mobile",
       "usesAppleSignIn": true,
+      "associatedDomains": ["applinks:tapi.app"],
       "infoPlist": {
         "CFBundleDevelopmentRegion": "pl",
         "CFBundleAllowMixedLocalizations": true,
-        "ITSAppUsesNonExemptEncryption": false,
-        "NSPhotoLibraryUsageDescription": "Wybierasz tu zdjęcia, które chcesz dodać do TAPI."
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
@@ -33,7 +33,27 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "blockedPermissions": ["android.permission.RECORD_AUDIO"]
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "category": ["BROWSABLE", "DEFAULT"],
+          "data": [
+            { "scheme": "https", "host": "tapi.app", "pathPrefix": "/v/" },
+            { "scheme": "https", "host": "tapi.app", "pathPrefix": "/w/" },
+            { "scheme": "https", "host": "tapi.app", "pathPrefix": "/s/" },
+            { "scheme": "https", "host": "tapi.app", "pathPrefix": "/z/" },
+            { "scheme": "https", "host": "tapi.app", "pathPrefix": "/p/" },
+            { "scheme": "https", "host": "tapi.app", "pathPrefix": "/d/" },
+            { "scheme": "https", "host": "tapi.app", "pathPrefix": "/t/" }
+          ]
+        }
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.WRITE_SETTINGS",
+        "android.permission.READ_EXTERNAL_STORAGE"
+      ]
     },
     "plugins": [
       [
@@ -58,6 +78,14 @@
           "microphonePermission": false,
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": true
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Wybierasz tu zdjęcia, które chcesz dodać do TAPI.",
+          "cameraPermission": "Aparat czyta kod QR ze stojaka w lokalu i kupony gości oraz robi zdjęcia, które sam dodajesz.",
+          "microphonePermission": false
         }
       ],
       [

@@ -1,13 +1,13 @@
 /**
  * Opens the built view the way the phone does: 390×844, touch, the app's origin,
- * a notch, and a fake native side that records every call.
+ * a notch, and a fake phone behind the bridge that answers every call and writes it down.
  *
  *   import { expect, test } from './harness.mjs';
  *
  *   test('gość otwiera lokal', { theme: 'dark' }, async (h) => {
  *     await h.tap('text=Miasto');
  *     await expect(h.page.getByRole('heading')).toHaveText('Miasto');
- *     expect(h.calls('haptic').length).toBeGreaterThan(0);
+ *     expect(h.calls('feel.play').length).toBeGreaterThan(0);
  *   });
  *
  * A test fails on its own when the page throws or logs an error; it then leaves a
@@ -45,6 +45,75 @@ async function sharedBrowser() {
 }
 
 /**
+ * The fake phone: everything allowed, nothing chosen, a memory that survives a restart.
+ * Methods and shapes: src/bridge/protocol.ts.
+ */
+function phone({ locale, theme, location, safeArea, storage, boot: changes }) {
+  const boot = {
+    platform: 'ios',
+    appVersion: '1.0.0',
+    expoGo: true,
+    start: 'cold',
+    insets: { left: 0, right: 0, ...safeArea },
+    locale,
+    region: 'PL',
+    uses24h: true,
+    timeZone: 'Europe/Warsaw',
+    theme: 'system',
+    scheme: theme,
+    feel: { haptics: true, sounds: true },
+    opened: null,
+    ...changes,
+    can: { push: 'yes', reminders: true, appleSignIn: false, nfc: 'none', haptics: true, camera: true, ...changes.can },
+  };
+  const memory = { storage: { ...storage, ...changes.storage }, vault: {} };
+  const keep = (where) => ({ key, value }) => {
+    if (value === null) delete memory[where][key];
+    else memory[where][key] = value;
+    return null;
+  };
+  const known = [
+    'app.ready', 'app.chrome', 'app.theme', 'app.locale', 'app.leave', 'app.restart', 'feel.play', 'feel.stop', 'camera.close',
+    'notify.cancel', 'notify.badge', 'notify.clear', 'share.image', 'clipboard.set', 'open.url', 'open.maps', 'open.settings', 'screen.hold',
+  ];
+  const answers = {
+    ...Object.fromEntries(known.map((method) => [method, null])),
+    'app.locale': (params) => (Object.assign(boot, params), null),
+    'app.theme': ({ theme: chosen }) => (Object.assign(boot, { theme: chosen, scheme: chosen === 'system' ? theme : chosen }), null),
+    'feel.settings': (change) => Object.assign(boot.feel, change),
+    'storage.set': keep('storage'),
+    'vault.set': keep('vault'),
+    'vault.get': ({ key }) => memory.vault[key] ?? null,
+    'camera.scan': { status: 'cancelled' },
+    'camera.permission': 'granted',
+    'photo.get': { status: 'cancelled' },
+    'location.permission': location ? 'granted' : 'denied',
+    'location.get': () =>
+      location
+        ? { status: 'ok', lat: location.latitude, lng: location.longitude, accuracyM: 12, at: new Date().toISOString() }
+        : { status: 'denied', permission: 'denied' },
+    'notify.permission': 'granted',
+    'notify.ask': 'granted',
+    'notify.token': { token: 'ExponentPushToken[test]', platform: 'ios' },
+    'notify.schedule': { status: 'scheduled' },
+    'share.text': { shared: true },
+    'review.ask': { asked: true },
+    'apple.signIn': null,
+  };
+  return {
+    boot,
+    memory,
+    answers,
+    /** The same block the app puts in: `withBoot` in src/bridge/protocol.ts. */
+    withBoot: (html) =>
+      html.replace('<div id="root">', () => {
+        const json = JSON.stringify({ ...boot, storage: memory.storage }).replace(/</g, '\\u003c');
+        return `<script type="application/json" id="tapi-boot">${json}</script>\n<div id="root">`;
+      }),
+  };
+}
+
+/**
  * @param {object} [options]
  * @param {string}  [options.view]          HTML file to open (default: assets/app.html)
  * @param {'pl'|'en'|'it'} [options.locale] language of the phone (default pl)
@@ -58,11 +127,15 @@ async function sharedBrowser() {
  * @param {{top:number,bottom:number}} [options.safeArea] default: iPhone with a notch
  * @param {string}  [options.now]           ISO time at which the phone's clock starts
  * @param {{latitude:number,longitude:number}} [options.location]
- * @param {Record<string, unknown>} [options.storage]  localStorage before the first start
+ * @param {Record<string, unknown>} [options.storage]  what the phone remembers from before
  *                                          (demo state goes here); objects are JSON-encoded
- * @param {false | Record<string, unknown>} [options.native]  answers to bridge requests:
- *                                          { 'camera.scan': { code: 'X' } } or a function of
- *                                          params (a throw becomes an error); false = plain browser
+ * @param {false | Record<string, unknown>} [options.native]  answers other than the usual ones
+ *                                          (see `phone()`; types in src/bridge/protocol.ts):
+ *                                          { 'camera.scan': { status: 'code', text: 'X' } } or a
+ *                                          function of params, a throw becomes an error whose `code`
+ *                                          is error.code or 'failed'; false = plain browser
+ * @param {object}  [options.boot]          start data to change, e.g. { platform: 'android' } or
+ *                                          { opened: { from: 'link', url: 'tapi://s/BR7K2XQM' } }
  * @param {string}  [options.path]          start address after the origin, default '/'
  * @param {boolean | ((url: string) => unknown)} [options.network]  requests to the outside are
  *                                          blocked and listed in h.requests; true lets them through,
@@ -84,11 +157,14 @@ export async function open(options = {}) {
     location,
     storage = {},
     native = {},
+    boot = {},
     path = '/',
     network = false,
   } = options;
   if (!existsSync(view)) throw new Error(`Nie ma ${view}. Złóż widok: npm run view`);
   const html = readFileSync(view, 'utf8');
+  const memory = Object.fromEntries(Object.entries(storage).map(([k, v]) => [k, typeof v === 'string' ? v : JSON.stringify(v)]));
+  const fake = phone({ locale, theme, location, safeArea, storage: memory, boot });
 
   const context = await (await sharedBrowser()).newContext({
     viewport: { width, height },
@@ -110,7 +186,7 @@ export async function open(options = {}) {
   await context.route(/^https?:/, async (route) => {
     const url = route.request().url();
     if (new URL(url).origin === ORIGIN) {
-      return route.fulfill({ contentType: 'text/html; charset=utf-8', body: html });
+      return route.fulfill({ contentType: 'text/html; charset=utf-8', body: native === false ? html : fake.withBoot(html) });
     }
     requests.push(url);
     if (offline) return route.abort('internetdisconnected');
@@ -134,7 +210,7 @@ export async function open(options = {}) {
     if (sessionStorage.getItem('__harness')) return;
     sessionStorage.setItem('__harness', '1');
     for (const [key, value] of entries) localStorage.setItem(key, value);
-  }, Object.entries(storage).map(([k, v]) => [k, typeof v === 'string' ? v : JSON.stringify(v)]));
+  }, Object.entries(memory));
 
   // The wire format: { type:'tapi/call', id?, method, params } out, __tapiReply / __tapiEmit back.
   // A message without an id expects no answer.
@@ -144,18 +220,35 @@ export async function open(options = {}) {
     await page.exposeFunction('__harnessNative', async (raw) => {
       const message = JSON.parse(raw);
       bridge.push({ method: message.method ?? message.type, params: message.params, at: Date.now() });
-      if (message.id === undefined) return;
+      const answer = message.method in native ? native[message.method] : fake.answers[message.method];
+      if (answer === undefined) errors.push(`Telefon nie zna: ${message.method}`);
+      let ok = true;
+      let data;
       try {
-        if (!(message.method in native)) throw new Error(`Test nie zna odpowiedzi na: ${message.method}`);
-        const answer = native[message.method];
-        await reply(message.id, true, typeof answer === 'function' ? await answer(message.params) : answer);
+        data = typeof answer === 'function' ? await answer(message.params) : answer;
       } catch (error) {
-        await reply(message.id, false, { message: error.message });
+        ok = false;
+        data = { code: error.code ?? 'failed', message: error.message };
       }
+      if (message.id !== undefined) await reply(message.id, ok, data ?? null);
+      if (message.method === 'app.theme') await showTheme(message.params.theme);
+      if (message.method === 'app.restart') await restart('restarted');
     });
     await page.addInitScript(() => {
       window.ReactNativeWebView = { postMessage: (raw) => void window.__harnessNative(raw) };
     });
+  }
+
+  const emit = (name, payload) => page.evaluate(([n, p]) => window.__tapiEmit?.(n, p), [name, payload]);
+  async function showTheme(chosen) {
+    const scheme = chosen === 'system' ? theme : chosen;
+    await page.emulateMedia({ colorScheme: scheme });
+    await emit('scheme', { scheme });
+  }
+  async function restart(start = 'recovered') {
+    fake.boot.start = start;
+    fake.boot.opened = null;
+    await page.reload({ waitUntil: 'load' });
   }
 
   const cdp = await context.newCDPSession(page);
@@ -245,8 +338,12 @@ export async function open(options = {}) {
     requests,
     /** Bridge calls whose method starts with `prefix`: { method, params, at }. */
     calls: (prefix = '') => bridge.filter((c) => c.method.startsWith(prefix)),
-    /** Sends an event from the native side. */
-    emit: (name, payload) => page.evaluate(([n, p]) => window.__tapiEmit?.(n, p), [name, payload]),
+    /** Sends an event from the phone: emit('keyboard', { height: 336, ms: 250 }), emit('back', {}). */
+    emit,
+    /** The system kills the view in the background and the phone starts it again. */
+    restart,
+    /** What the phone has saved: `storage` and `vault`. */
+    memory: fake.memory,
     wait,
     finger,
 

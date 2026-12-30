@@ -1,0 +1,159 @@
+import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
+import * as Haptics from 'expo-haptics';
+import { Platform } from 'react-native';
+import {
+  androidTap,
+  forAndroid,
+  iosTap,
+  PatternPlayer,
+  readPattern,
+  type HapticStep,
+  type SoundName,
+  type SoundStep,
+} from '../bridge/pattern';
+import { getPrefs, setPrefs } from './store';
+
+const FILES: Record<SoundName, number> = {
+  tick: require('../../assets/sounds/tick.wav') as number,
+  tap: require('../../assets/sounds/tap.wav') as number,
+  pop: require('../../assets/sounds/pop.wav') as number,
+  swoosh: require('../../assets/sounds/swoosh.wav') as number,
+  stamp: require('../../assets/sounds/stamp.wav') as number,
+  coin: require('../../assets/sounds/coin.wav') as number,
+  success: require('../../assets/sounds/success.wav') as number,
+  error: require('../../assets/sounds/error.wav') as number,
+  reveal: require('../../assets/sounds/reveal.wav') as number,
+  charge: require('../../assets/sounds/charge.wav') as number,
+};
+/** These repeat faster than one player can rewind. */
+const VOICES: Partial<Record<SoundName, number>> = { tick: 3, tap: 2, pop: 2, coin: 2 };
+
+const SDK = Platform.OS === 'android' ? Platform.Version : 0;
+
+/* ── touch ── */
+
+const STYLES = {
+  light: Haptics.ImpactFeedbackStyle.Light,
+  medium: Haptics.ImpactFeedbackStyle.Medium,
+  heavy: Haptics.ImpactFeedbackStyle.Heavy,
+  soft: Haptics.ImpactFeedbackStyle.Soft,
+  rigid: Haptics.ImpactFeedbackStyle.Rigid,
+} as const;
+const NOTICES = {
+  success: Haptics.NotificationFeedbackType.Success,
+  warning: Haptics.NotificationFeedbackType.Warning,
+  error: Haptics.NotificationFeedbackType.Error,
+} as const;
+const TAPS = {
+  'clock-tick': Haptics.AndroidHaptics.Clock_Tick,
+  'context-click': Haptics.AndroidHaptics.Context_Click,
+  'virtual-key': Haptics.AndroidHaptics.Virtual_Key,
+  'long-press': Haptics.AndroidHaptics.Long_Press,
+  reject: Haptics.AndroidHaptics.Reject,
+} as const;
+
+function touch(step: HapticStep): Promise<void> {
+  if (Platform.OS === 'android') return Haptics.performAndroidHapticsAsync(TAPS[androidTap(step, SDK)]);
+  const tap = iosTap(step);
+  if (tap.call === 'selection') return Haptics.selectionAsync();
+  return tap.call === 'impact' ? Haptics.impactAsync(STYLES[tap.style]) : Haptics.notificationAsync(NOTICES[tap.type]);
+}
+
+/* ── sound ── */
+
+interface Voice {
+  player: AudioPlayer;
+  /** Stands at the beginning and can start without waiting. */
+  ready: boolean;
+}
+const voices = new Map<SoundName, Voice[]>();
+
+/** Rewound right after it ends, so the next tap does not wait for it. */
+function rewind(voice: Voice): Promise<void> {
+  return voice.player.seekTo(0).then(() => {
+    voice.ready = true;
+  });
+}
+
+function addVoice(name: SoundName): Voice {
+  const player = createAudioPlayer(FILES[name], { keepAudioSessionActive: true });
+  const voice: Voice = { player, ready: true };
+  player.addListener('playbackStatusUpdate', (status) => {
+    if (status.didJustFinish) void rewind(voice).catch(() => {});
+  });
+  const all = voices.get(name) ?? [];
+  all.push(voice);
+  voices.set(name, all);
+  return voice;
+}
+
+function ring({ sound, volume = 1 }: SoundStep): void {
+  const all = voices.get(sound) ?? [addVoice(sound)];
+  const voice = all.find((v) => v.ready) ?? all[0];
+  if (!voice) return;
+  // The one just used goes to the back of the queue.
+  voices.set(sound, [...all.filter((v) => v !== voice), voice]);
+  const { player } = voice;
+  player.volume = volume;
+  if (voice.ready) player.play();
+  else void player.seekTo(0).then(() => player.play(), () => {});
+  voice.ready = false;
+}
+
+const player = new PatternPlayer({
+  now: () => performance.now(),
+  wait(ms, then) {
+    const timer = setTimeout(then, ms);
+    return () => clearTimeout(timer);
+  },
+  // Rejected when the phone has no motor or an old Android lacks this kind of tap. Nothing to do about it.
+  haptic: (step) => {
+    if (getPrefs().feel.haptics) void touch(step).catch(() => {});
+  },
+  sound: (step) => {
+    if (!getPrefs().feel.sounds) return;
+    try {
+      ring(step);
+    } catch {
+      // No free audio device, e.g. during a phone call. The touch must go on.
+    }
+  },
+  cut: (names) => {
+    for (const name of names) {
+      for (const voice of voices.get(name) ?? []) {
+        if (!voice.player.playing) continue;
+        voice.player.pause();
+        void rewind(voice).catch(() => {});
+      }
+    }
+  },
+});
+
+/** `false`: the pattern makes no sense, a bug in the view. */
+export function playPattern(value: unknown, id?: string): boolean {
+  const steps = readPattern(value);
+  if (!steps) return false;
+  player.play(Platform.OS === 'android' ? forAndroid(steps, SDK) : steps, id);
+  return true;
+}
+
+export const stopPattern = (id?: string): void => player.stop(id);
+
+/**
+ * Loads the sounds before anyone needs them. The silent switch silences them, and they never
+ * stop the music the guest is listening to.
+ */
+export async function warmUpFeel(): Promise<void> {
+  if (!getPrefs().feel.sounds || voices.size) return;
+  await setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers', shouldPlayInBackground: false });
+  for (const name of Object.keys(FILES) as SoundName[]) {
+    for (let i = 0; i < (VOICES[name] ?? 1); i++) addVoice(name);
+  }
+}
+
+export async function changeFeel(change: { haptics?: boolean; sounds?: boolean }): Promise<{ haptics: boolean; sounds: boolean }> {
+  const feel = { ...getPrefs().feel, ...change };
+  await setPrefs({ feel });
+  if (feel.sounds) await warmUpFeel();
+  return feel;
+}
