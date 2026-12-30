@@ -432,6 +432,31 @@ select pg_temp.yes('odwrócony kierunek pisma i wieża ogonków znikają', priva
 insert into auth.users (email, raw_user_meta_data) values ('dlugi@tapi.test', jsonb_build_object('full_name', U&'  Ala\202E ' || repeat('x', 100000), 'is_business', true, 'isAdmin', true));
 select pg_temp.yes('imię wpisane przy zakładaniu konta przechodzi to samo sito', (select name like 'Ala xxx%' and char_length(name) = 40 and not is_business from public.profiles where email = 'dlugi@tapi.test'));
 
+/* ─── zakładanie i kasowanie w kółko ─── */
+do $$
+declare
+  r jsonb;
+  made integer := 0;
+begin
+  for i in 1..60 loop
+    r := pg_temp.call('a1000000-0000-4000-8000-000000000008', 'biz.venues.create', jsonb_build_object('name', 'Szkic ' || i, 'kind', 'cafe', 'address', 'ul. Nowa ' || i, 'lat', 50.06, 'lng', 19.94, 'notDuplicate', true));
+    exit when r ->> 'error' = 'limit';
+    made := made + 1;
+    perform pg_temp.call('a1000000-0000-4000-8000-000000000008', 'biz.venues.remove', jsonb_build_object('venueId', r ->> 'id', 'confirmName', 'Szkic ' || i));
+  end loop;
+  perform pg_temp.yes('lokale: na dobę tylko kilka razy tyle, ile wolno mieć, a zrobił ' || made, made = 4 * private.cfg_int('limits', 'venuesPerPerson'));
+  delete from public.rate_counters where bucket = 'writes';
+  made := 0;
+  for i in 1..200 loop
+    if i % 50 = 0 then delete from public.rate_counters where bucket = 'writes'; end if;
+    r := pg_temp.call('a1000000-0000-4000-8000-000000000008', 'rooms.create', jsonb_build_object('name', 'Pokój ' || i, 'startsAt', to_char(now() + interval '1 hour', 'YYYY-MM-DD"T"HH24:MI:00"Z"')));
+    exit when r ->> 'error' = 'limit';
+    made := made + 1;
+    perform pg_temp.call('a1000000-0000-4000-8000-000000000008', 'rooms.leave', jsonb_build_object('roomId', r ->> 'id'));
+  end loop;
+  perform pg_temp.yes('pokoje: tak samo, a zrobił ' || made, made = 4 * private.cfg_int('room', 'perPerson'));
+end $$;
+
 /* ═══════════════════════════════════════ jedno tanie żądanie, droga praca ═══ */
 
 /** Odpowiedź ma przyjść, zanim ktoś zdąży zająć nią wszystkie połączenia. Zapas na wolny komputer: zwykle to dziesiątki ms. */

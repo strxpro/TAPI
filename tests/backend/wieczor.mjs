@@ -1,6 +1,6 @@
 /** One evening of one venue, from the first sign-in to the deleted account: every method of the contract, wanted and unwanted. */
 import { METHODS, isApiError } from '../../src/view/api/contract.ts';
-import { TERMS } from '../../src/view/config/business.ts';
+import { LIMITS, TERMS } from '../../src/view/config/business.ts';
 import { ALWAYS, APPLY, NONE, PIN, address, dateIn, inDays, l10n, workDay } from './swiaty.mjs';
 
 const OFFER = {
@@ -23,12 +23,14 @@ export async function scenario(world) {
   const steps = [];
   const broken = [];
   let chapter = '';
+  let decidedAt = -Infinity;
   async function step(who, method, args, options) {
     const api = await world.phone(who);
     const entry = { chapter, who, method, args };
     steps.push(entry);
     try {
       entry.value = await api.call(method, args, options);
+      if (method === 'admin.queue.decide') decidedAt = performance.now();
       await world.probe?.(who, method, args);
     } catch (error) {
       if (!isApiError(error)) throw error;
@@ -610,6 +612,9 @@ export async function scenario(world) {
   });
 
   await part('koniec', async () => {
+    // What the admin decided is told after the time for "undo". On a busy computer it runs out for one world and not for the other.
+    const rest = decidedAt + LIMITS.undoSeconds * 1_000 + 300 - performance.now();
+    if (rest > 0) await new Promise((resolve) => setTimeout(resolve, rest));
     await ask('Celina', 'account.export');
     // Nothing planned, nothing to undo: the answer is simply me.
     await ask('Bartek', 'account.keep');

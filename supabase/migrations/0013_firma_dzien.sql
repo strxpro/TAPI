@@ -971,6 +971,8 @@ begin
       perform private.conflict('duplicate_venue', same);
     end if;
   end if;
+  -- Załóż i usuń w kółko: szkic po szkicu zostaje w bazie, choć limit żywych lokali nie drgnie.
+  perform private.rate_take('venue_new', me::text, 4 * most, interval '1 day', 'venues');
   v := private.new_venue(name, kind, address, (p ->> 'lat')::double precision, (p ->> 'lng')::double precision, phone, week, 'draft');
   insert into public.venue_members (venue_id, user_id, role) values (v, me, 'owner');
   return private.once_done(me, 'biz.venues.create', p, private.biz_venue(v, 'owner'));

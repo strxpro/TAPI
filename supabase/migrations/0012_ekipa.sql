@@ -433,6 +433,8 @@ begin
   perform private.ok();
   perform private.lock_person(me);
   perform private.room_left(me);
+  -- Załóż i wyjdź w kółko: tak samo jak przy lokalach.
+  perform private.rate_take('room_new', me::text, 4 * private.cfg_int('room', 'perPerson'), interval '1 day', 'rooms');
   insert into public.rooms (code, name, starts_at, reveal_at) values (private.room_code(), title, starts, private.reveal_for(starts)) returning * into r;
   insert into public.room_members (room_id, user_id, owner) values (r.id, me, true);
   perform private.room_write(r.id, me, '{"type":"info","info":"created"}');
