@@ -175,3 +175,59 @@ begin
 exception when others then
   raise warning 'Zegar nie ruszył (%). Uruchom supabase/cron.sql.', sqlerrm;
 end $$;
+
+/* ═══════════════════════════════════════════════════════════ czy wszystko działa ═══ */
+
+/** Wynik `select count(*)` albo null, gdy nie ma takiej tabeli lub prawa do niej. */
+create function private.count_of(q text) returns bigint
+language plpgsql security definer set search_path = '' as $$
+declare n bigint;
+begin
+  execute q into n;
+  return n;
+exception when others then
+  return null;
+end $$;
+
+create function private.health_rows() returns table (co text, ok boolean, "co zrobić" text)
+language plpgsql security definer set search_path = '' as $$
+declare
+  clock public.app_state;
+  names text;
+  code integer;
+begin
+  return query select 'Kubły na zdjęcia', private.count_of('select count(*) from storage.buckets where (id = ''public'' and public) or (id = ''private'' and not public)') is not distinct from 2, 'Uruchom jeszcze raz część o storage z 0017_magazyn.sql.';
+
+  select string_agg(p.policyname, ', ') into names from pg_catalog.pg_policies p where p.schemaname = 'storage' and p.tablename = 'objects' and p.policyname not like 'tapi: %';
+  return query select 'Reguły magazynu', names is null and private.count_of('select count(*) from pg_catalog.pg_policies where schemaname = ''storage'' and tablename = ''objects'' and policyname like ''tapi: %''') is not distinct from 2,
+    case when names is null then 'Uruchom jeszcze raz część o storage z 0017_magazyn.sql.' else 'Obce reguły mogą otwierać zdjęcia. Usuń w Storage → Policies: ' || names end;
+
+  select string_agg(c.relname, ', ') into names from pg_catalog.pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p', 'v', 'm')
+     and (has_table_privilege('anon', c.oid, 'select, insert, update, delete') or has_table_privilege('authenticated', c.oid, 'select, insert, update, delete'));
+  return query select 'Tabele zamknięte dla telefonów', names is null, 'Otwarte: ' || names || '. Odbierz prawa: revoke all on table … from anon, authenticated;';
+
+  select * into clock from public.app_state s where s.key = 'clock';
+  return query select 'Zegar bazy', coalesce(clock.updated_at > now() - interval '3 minutes', false), 'Uruchom supabase/cron.sql i odczekaj dwie minuty.';
+  return query select 'Zegar bez błędów', coalesce(clock.value -> 'errors' = '{}', false), clock.value ->> 'errors';
+
+  return query select 'Adres i hasło w Vault', private.count_of('select count(*) from vault.decrypted_secrets where (name = ''PROJECT_URL'' and decrypted_secret like ''https://%'') or (name = ''CRON_SECRET'' and length(decrypted_secret) >= 32)') is not distinct from 2,
+    'Pierwsze linie supabase/cron.sql.';
+  return query select 'Zadania zegara', private.count_of('select count(*) from cron.job where active and jobname in (''tapi-tick'', ''tapi-push'', ''tapi-clean-files'', ''tapi-cron-log'')') is not distinct from 4, 'Uruchom supabase/cron.sql.';
+
+  begin
+    execute 'select r.status_code from net._http_response r where r.created > now() - interval ''5 minutes'' order by r.created desc limit 1' into code;
+  exception when others then code := null;
+  end;
+  return query select 'Funkcja push odpowiada', coalesce(code = 200, false), case code
+    when 401 then 'W Edge Functions → Secrets jest inny CRON_SECRET niż w Vault. Usuń tamten.'
+    when 404 then 'Wgraj funkcje albo popraw PROJECT_URL.'
+    else 'Kod odpowiedzi: ' || coalesce(code::text, 'brak') || '. Zajrzyj do Edge Functions → push → Logs.' end;
+
+  return query select 'Administrator', exists (select 1 from public.app_admins), 'Zaloguj się w aplikacji i dopisz swój adres (docs/BAZA.md, krok 5).';
+end $$;
+/** Dla właściciela, w SQL Editor: `select * from private.health();`. Każdy wiersz ma mieć `ok` = true. */
+create function private.health() returns table (co text, ok boolean, "co zrobić" text)
+language sql security definer set search_path = '' as $$
+  select r.co, r.ok, case when not r.ok then r."co zrobić" end from private.health_rows() r;
+$$;
+revoke all on function private.health(), private.health_rows(), private.count_of(text) from public, anon, authenticated;

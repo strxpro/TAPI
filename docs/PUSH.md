@@ -22,13 +22,7 @@ Zgodę i ciszę sprawdza baza, a potem jeszcze raz funkcja. Godziny są w `src/v
 
 Potrzebne raz. Bez tego aplikacja działa, tylko telefon milczy, a wiadomości są w skrzynce.
 
-**1. Supabase**
-
-1. Wznów projekt i wgraj migracje.
-2. Edge Functions: w folderze projektu uruchom `npx supabase login`, `npx supabase link`, `npx supabase functions deploy`.
-3. Usuń stare funkcje: `npx supabase functions delete places` i `npx supabase functions delete scan-menu`.
-4. Integrations → Vault: dodaj `PROJECT_URL` (adres projektu) i `CRON_SECRET` (długie losowe hasło).
-5. SQL Editor: wklej `supabase/cron.sql` i uruchom. Plik sam powie, czego brakuje, a na końcu ma dwa zapytania sprawdzające, czy działa.
+**1. Supabase:** kroki 1–4 z `docs/BAZA.md`. Zegar, hasło i funkcja `push` są tam po drodze. `select * from private.health();` w SQL Editor powie, czy działają.
 
 **2. iPhone** (potrzebne płatne konto Apple Developer)
 
@@ -60,7 +54,7 @@ Android w Expo Go nie odbiera ich od wersji SDK 53, to decyzja Expo. Na iPhonie 
 
 | Objaw | Przyczyna |
 |---|---|
-| `net._http_response` pokazuje 401 | hasło w Vault i w Edge Functions → Secrets jest różne |
+| `net._http_response` pokazuje 401 | w Edge Functions → Secrets jest inny `CRON_SECRET` niż w Vault: usuń tamten |
 | 404 | funkcja nie jest wgrana albo zły `PROJECT_URL` |
 | 200, a w dzienniku `InvalidCredentials` | brak klucza Apple albo Google w EAS |
 | 200 i `stopped: "http 401"` | w Expo włączono „Enhanced Security for Push”: dodaj sekret `EXPO_ACCESS_TOKEN` |

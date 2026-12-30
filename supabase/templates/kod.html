@@ -1,0 +1,8 @@
+{{ $l := printf "%v" .Data.locale }}<!doctype html>
+<html>
+<body style="margin:0;padding:32px 20px;font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:17px;line-height:1.5;color:#111;background:#fff">
+  <p style="margin:0">{{ if eq $l "en" }}Your code for TAPI:{{ else if eq $l "it" }}Il tuo codice per TAPI:{{ else }}Twój kod do TAPI:{{ end }}</p>
+  <p style="margin:12px 0;font-size:44px;font-weight:800;letter-spacing:8px">{{ .Token }}</p>
+  <p style="margin:0">{{ if eq $l "en" }}It works once, for an hour. Didn’t ask for it? Ignore this e-mail, nothing will happen.{{ else if eq $l "it" }}Vale una volta sola, per un’ora. Non l’hai chiesto tu? Ignora questa e-mail, non succederà niente.{{ else }}Działa raz, przez godzinę. To nie Ty? Zignoruj tego maila, nic się nie stanie.{{ end }}</p>
+</body>
+</html>

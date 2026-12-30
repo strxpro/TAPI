@@ -27,9 +27,15 @@ create table cron.job_run_details (end_time timestamptz);
 create function cron.schedule(job_name text, schedule text, command text) returns bigint language sql as $$
   insert into cron.job (jobname, schedule, command) values (job_name, schedule, command)
   on conflict (jobname) do update set schedule = excluded.schedule, command = excluded.command returning jobid $$;
+create table net._http_response (id bigint, status_code integer, content text, created timestamptz default now());
 create table net.sent (id bigserial primary key, url text, headers jsonb, body jsonb, ms integer);
 create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds integer default 5000) returns bigint
 language sql as $$ insert into net.sent (url, headers, body, ms) values (url, headers, body, timeout_milliseconds) returning id $$;`);
+
+const health = () => Object.fromEntries(JSON.parse(sql('select json_agg(json_build_array(co, ok)) from private.health()')));
+const { 'Kubły na zdjęcia': buckets, 'Reguły magazynu': rules, 'Tabele zamknięte dla telefonów': closed, ...later } = health();
+assert.deepEqual([buckets, rules, closed], [true, true, true]);
+assert.deepEqual([...new Set(Object.values(later))], [false], 'przed cron.sql reszta jeszcze nie działa');
 
 /* cron.sql */
 const cron = read('cron.sql').replace(/^create extension .*$/gm, '');
@@ -48,6 +54,10 @@ assert.deepEqual(JSON.parse(sql('select json_agg(url order by url) from net.sent
 assert.equal(sql(`select distinct headers ->> 'x-cron-secret' from net.sent`), secret);
 assert.equal(sql(`select value -> 'errors' from public.app_state where key = 'clock'`), '{}', 'zegar przeszedł bez błędu');
 assert.equal(sql(`select has_function_privilege('authenticated', 'private.wake_edge(text)', 'execute')`), 'f');
+sql(`insert into net._http_response (id, status_code) values (1, 200);
+  insert into auth.users (id, email) values ('00000000-0000-4000-8000-0000000000aa', 'szef@t.pl');
+  insert into public.app_admins (user_id) select id from auth.users where email = 'szef@t.pl';`);
+assert.deepEqual(Object.entries(health()).filter(([, ok]) => !ok), [], 'po wszystkich krokach każdy wiersz ma ok');
 for (const name of ['push', 'clean-files']) read(`functions/${name}/index.ts`);
 
 /* funkcje brzegowe → baza */
