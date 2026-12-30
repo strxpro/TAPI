@@ -471,7 +471,15 @@ describe('what stays and what goes', () => {
     await b.api.call('talks.react', { talkId: crew.id, messageId: poll.id, key: 'yes' });
     await send(b, crew.id, say('Bartek tu był'));
     const kept = await b.api.call('account.export');
-    assert.ok(JSON.stringify(kept.data).includes('Bartek tu był'));
+    const { messages, reactions, pollVotes } = kept.data as { messages: unknown[]; reactions: unknown[]; pollVotes: unknown[] };
+    assert.ok(JSON.stringify(messages).includes('Bartek tu był'));
+    assert.deepEqual([reactions.length, pollVotes.length], [1, 2]);
+    // In the copy of whoever asked there is the question, not who answered what.
+    const asked = (await as(b, 'Ania', () => b.api.call('account.export'))).data as { messages: { content: object }[] };
+    const question = asked.messages.find(({ content }) => 'options' in content);
+    assert.ok(question);
+    assert.equal(JSON.stringify(question).includes(ids.bartek), false);
+    await b.enter('Bartek');
     await b.api.call('account.delete', { confirm: true } as never);
     b.pass(31 * DAY);
     await b.enter('Celina');

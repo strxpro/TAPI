@@ -1,5 +1,6 @@
 import { LIMITS, QUEUE_DUE_HOURS, REPORT_REASONS, TERMS, TEXT } from '../../../config/business';
 import type { ReportTarget } from '../../contract';
+import { firstName } from '../../talk';
 import {
   Check, count, ensureBelow, fail, forUsers, newId, newest, notAllowed, notFound, page, type Ctx, type Handlers,
 } from '../context';
@@ -124,7 +125,8 @@ export const reviews: Handlers = {
       const name = (venueId: string | null): string | null => (venueId === null ? null : (refById(ctx, venueId)?.name ?? null));
       const talk = (roomId: string): string | null => {
         const place = placeOf(ctx, roomId, me.id);
-        return place && nameOf(place);
+        // My copy leaves the app: of the other person only the first name goes with it.
+        return place && (place.kind === 'pair' ? firstName(nameOf(place)) : nameOf(place));
       };
       const strip = <T extends { personId: string | null }>({ personId: _mine, ...row }: T): Omit<T, 'personId'> => row;
       return {
@@ -141,7 +143,12 @@ export const reviews: Handlers = {
           friends: db.by('friends', 'personId', me.id).map((row) => ({ name: db.get('people', row.friendId)?.name ?? null, since: row.since })),
           blocked: db.by('blocks', 'personId', me.id).map((row) => ({ name: db.get('people', row.blockedId)?.name ?? null, at: row.at })),
           rooms: db.by('roomMembers', 'personId', me.id).map((row) => ({ room: talk(row.roomId), joinedAt: row.joinedAt, owner: row.owner })),
-          messages: db.by('roomMessages', 'personId', me.id).map((row) => ({ at: row.at, room: talk(row.roomId), content: row.content })),
+          messages: db.by('roomMessages', 'personId', me.id).map(({ at, roomId, content }) => ({ at, room: talk(roomId), content: content.type === 'poll' ? { ...content, votes: undefined } : content })),
+          reactions: db.all('roomMessages').flatMap(({ roomId, reactions }) =>
+            (reactions ?? []).filter(({ personId }) => personId === me.id).map(({ key }) => ({ room: talk(roomId), key }))),
+          pollVotes: db.all('roomMessages').flatMap(({ roomId, content }) => (content.type !== 'poll' ? [] : content.votes
+            .filter(({ personId }) => personId === me.id)
+            .flatMap(({ optionIds }) => content.options.filter(({ id }) => optionIds.includes(id)).map(({ id: _id, ...option }) => ({ room: talk(roomId), option }))))),
           photos: db.by('roomPhotos', 'personId', me.id).map((row) => ({ at: row.at, room: db.get('rooms', row.roomId)?.name ?? null })),
           venues: db.by('members', 'personId', me.id).map((row) => ({ venue: name(row.venueId), role: row.role, access: row.access, since: row.since })),
           reports: db.by('reports', 'personId', me.id).map(strip),
