@@ -100,7 +100,7 @@ select private.queue_add('venue', 'e0000000-0000-4000-8000-000000000001', 'v-now
 select pg_temp.yes('druga taka sama sprawa nie powstaje', private.queue_add('venue', 'e0000000-0000-4000-8000-000000000001', 'v-nowy', :O2) = (select id from public.queue_items));
 select pg_temp.yes('admin dostał jedną wiadomość', (select count(*) from public.notifications where user_id = :A and kind = 'admin_queue_new') = 1);
 select pg_temp.call(:A, 'admin.queue.list') as q \gset
-select pg_temp.yes('kształt listy', pg_temp.keys(:'q', 'items nextCursor counts') and (:'q'::jsonb #>> '{counts,venue}')::int = 1 and pg_temp.keys(:'q'::jsonb #> '{items,0}', 'id at dueAt kind venue contact')
+select pg_temp.yes('kształt listy', pg_temp.keys(:'q', 'items cursor counts') and (:'q'::jsonb #>> '{counts,venue}')::int = 1 and pg_temp.keys(:'q'::jsonb #> '{items,0}', 'id at dueAt kind venue contact')
   and :'q'::jsonb #>> '{items,0,contact,phone}' = '+48 600 000 000' and (:'q'::jsonb #>> '{items,0,venue,inReview}')::boolean);
 select :'q'::jsonb #>> '{items,0,id}' as item \gset
 select pg_temp.no(:A, 'admin.queue.list', '{"kinds":["bzdura"]}', 'invalid');
@@ -205,7 +205,7 @@ select pg_temp.yes('to samo drugi raz niczego nie zmienia', (select count(*) fro
 select pg_temp.call(:A, 'admin.venues.list', '{"q":"mlask jozefa"}') as l \gset
 select pg_temp.yes('lista lokali', pg_temp.keys(:'l'::jsonb #> '{items,0}', 'id slug name kind cover status hidden plan planBy hasOwner taps30 lastTapAt') and jsonb_array_length(:'l'::jsonb -> 'items') = 1 and (:'l'::jsonb #>> '{items,0,taps30}')::int = 2);
 select pg_temp.yes('ciche lokale', pg_temp.call(:A, 'admin.venues.list', '{"quiet":true}') #>> '{items,0,id}' = 'v-mlask');
-select pg_temp.yes('strony', (with a as (select pg_temp.call(:A, 'admin.venues.list', '{"limit":2}') x) select jsonb_array_length(x -> 'items') = 2 and jsonb_array_length(pg_temp.call(:A, 'admin.venues.list', jsonb_build_object('limit', 2, 'cursor', x ->> 'nextCursor')) -> 'items') = 2 from a));
+select pg_temp.yes('strony', (with a as (select pg_temp.call(:A, 'admin.venues.list', '{"limit":2}') x) select jsonb_array_length(x -> 'items') = 2 and jsonb_array_length(pg_temp.call(:A, 'admin.venues.list', jsonb_build_object('limit', 2, 'cursor', x ->> 'cursor')) -> 'items') = 2 from a));
 select pg_temp.no(:A, 'admin.venues.get', '{"venueId":"nie-ma"}', 'not_found');
 select pg_temp.yes('jeden lokal', pg_temp.call(:A, 'admin.venues.get', '{"venueId":"v-mlask"}') #>> '{venue,name}' = 'Mlask Dwa');
 select pg_temp.no(:A, 'admin.venues.create', '{"name":"mlask  DWA","kind":"cafe","address":"ul. X 1","lat":50.0511,"lng":19.9451}', 'conflict', '{"reason":"duplicate_venue","id":"v-mlask"}');
@@ -313,7 +313,7 @@ select pg_temp.yes('i naprawdę wyłączone', not private.flag('stories'));
 select pg_temp.no(:A, 'admin.flags.set', '{"key":"stories"}', 'invalid');
 select pg_temp.yes('dziennik szuka', pg_temp.call(:A, 'admin.audit.list', '{"q":"reveal cierpl"}') -> 'items' = '[]' and pg_temp.call(:A, 'admin.audit.list', '{"q":"anna reveal"}') #>> '{items,0,note}' = 'Prosiła o pomoc');
 select pg_temp.yes('dziennik jednej osoby i strony', (with a as (select pg_temp.call(:A, 'admin.audit.list', jsonb_build_object('targetId', :K, 'limit', 1)) x)
-  select pg_temp.keys(x #> '{items,0}', 'id at actor action target note') and x #>> '{items,0,target,label}' = 'K••••• Z.' and pg_temp.call(:A, 'admin.audit.list', jsonb_build_object('targetId', :K, 'limit', 1, 'cursor', x ->> 'nextCursor')) #>> '{items,0,id}' <> x #>> '{items,0,id}' from a));
+  select pg_temp.keys(x #> '{items,0}', 'id at actor action target note') and x #>> '{items,0,target,label}' = 'K••••• Z.' and pg_temp.call(:A, 'admin.audit.list', jsonb_build_object('targetId', :K, 'limit', 1, 'cursor', x ->> 'cursor')) #>> '{items,0,id}' <> x #>> '{items,0,id}' from a));
 select pg_temp.no(:A, 'admin.audit.list', '{"cursor":"x"}', 'invalid');
 select pg_temp.yes('w dzienniku nie ma nazwisk', not exists (select 1 from public.audit_log where target_type = 'person' and target_label like '%Zając%'));
 

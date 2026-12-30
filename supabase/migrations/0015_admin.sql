@@ -653,7 +653,7 @@ begin
      order by q.due_at nulls last, q.at, q.id), p);
   return jsonb_build_object(
     'items', (select coalesce(jsonb_agg(private.adm_queue_view(q) order by o), '[]') from unnest(g.page) with ordinality u(i, o) join public.queue_items q on q.id = u.i::uuid),
-    'nextCursor', g.cursor,
+    'cursor', g.cursor,
     'counts', (select jsonb_object_agg(k, (select count(*) from private.adm_open_queue() q where q.kind = k)) from unnest(all_kinds) k));
 end $$;
 select private.expose('admin.queue.list', 'user');
@@ -965,7 +965,7 @@ begin
        and (plan is null or private.plan_of(v.id) = plan)
        and (not quiet or private.adm_quiet(v.id))
      order by private.bare(v.name), v.id), p);
-  return jsonb_build_object('nextCursor', g.cursor,
+  return jsonb_build_object('cursor', g.cursor,
     'items', (select coalesce(jsonb_agg(private.adm_venue_row(i) order by o), '[]') from unnest(g.page) with ordinality u(i, o)));
 end $$;
 select private.expose('admin.venues.list', 'user');
@@ -1170,7 +1170,7 @@ begin
          when 'owners' then exists (select 1 from public.venue_members m join public.venues v on v.id = m.venue_id where m.user_id = x.id and m.role = 'owner' and v.removed_at is null)
          else true end
      order by x.created_at desc, x.id desc), p);
-  return jsonb_build_object('nextCursor', g.cursor,
+  return jsonb_build_object('cursor', g.cursor,
     'items', (select coalesce(jsonb_agg(private.adm_person_row(i::uuid) order by o), '[]') from unnest(g.page) with ordinality u(i, o)));
 end $$;
 select private.expose('admin.people.list', 'user');
@@ -1469,7 +1469,7 @@ declare
   g record;
 begin
   select * into g from private.page(array(select x.id::text from public.broadcasts x order by x.send_at desc, x.id desc), p);
-  return jsonb_build_object('nextCursor', g.cursor,
+  return jsonb_build_object('cursor', g.cursor,
     'items', (select coalesce(jsonb_agg(private.adm_broadcast_view(i::uuid) order by o), '[]') from unnest(g.page) with ordinality u(i, o)));
 end $$;
 select private.expose('admin.broadcast.list', 'user');
@@ -1565,7 +1565,7 @@ declare
 begin
   perform private.ok();
   select * into g from private.page(array(select x.id::text from public.stand_orders x where wanted is null or x.status = wanted order by x.created_at desc, x.id desc), p);
-  return jsonb_build_object('nextCursor', g.cursor,
+  return jsonb_build_object('cursor', g.cursor,
     'items', (select coalesce(jsonb_agg(private.adm_order(i::uuid) order by o), '[]') from unnest(g.page) with ordinality u(i, o)));
 end $$;
 select private.expose('admin.stands.list', 'user');
@@ -1649,7 +1649,7 @@ begin
     select e.id::text from public.events e
      where e.removed_at is null and (private.event_end(e.starts_at, e.ends_at) > now()) = ahead
      order by case when ahead then e.starts_at end, e.starts_at desc, e.id), p);
-  return jsonb_build_object('nextCursor', g.cursor,
+  return jsonb_build_object('cursor', g.cursor,
     'items', (select coalesce(jsonb_agg(private.adm_event(i::uuid, me) order by o), '[]') from unnest(g.page) with ordinality u(i, o)));
 end $$;
 select private.expose('admin.events.list', 'user');
@@ -1879,7 +1879,7 @@ begin
     order by a.at desc, a.id desc limit n + 1);
   return jsonb_build_object(
     'items', (select coalesce(jsonb_agg(private.adm_audit_view(a) order by a.at desc, a.id desc), '[]') from unnest(rows[1:n]) a),
-    'nextCursor', case when cardinality(rows) > n then private.cur((rows[n]).at, (rows[n]).id::text) end);
+    'cursor', case when cardinality(rows) > n then private.cur((rows[n]).at, (rows[n]).id::text) end);
 end $$;
 select private.expose('admin.audit.list', 'user');
 
