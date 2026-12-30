@@ -45,3 +45,12 @@ export async function phoneOf(prepare, { name = 'Jagna', date = DATE, time = TIM
 
 /** Opened by a notification of the venue: the shortest way to one screen. */
 export const at = (to, venueId = 'v-zorzyk', boot = {}) => ({ boot: { opened: { from: 'notification', link: { to, venueId } }, ...boot } });
+
+/** `prepare`: Gałgan, a venue nobody ran, belongs to the person now. It is on BASE and never had a trial. */
+export async function takeGalgan(b) {
+  const { terms } = await b.api.call('session.get');
+  await b.api.call('biz.venues.claim', { venueId: 'v-galgan', termsVersion: terms.biz, phone: '+48 601 202 303', message: 'To mój lokal.' });
+  const { items } = await b.api.call('admin.queue.list', { kinds: ['venue_claim'] });
+  const mine = items.find((item) => item.venue?.id === 'v-galgan');
+  await b.api.call('admin.queue.decide', { itemId: mine.id, approve: true });
+}
