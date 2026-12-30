@@ -12,10 +12,13 @@
 .flood-disc { position: absolute; border-radius: 50%; will-change: transform; transform: scale(0); background: var(--f); }
 .flood-disc[data-world] { background: var(--ground); }
 
+/* Without a network everything stands one row lower and the sentence has that row: it covers no word and no button. */
+.frame[data-offline] { --strip-row: 2.125rem; --phone-top: var(--safe-top, 0px); }
+.frame[data-offline] .layer { --safe-top: calc(var(--phone-top) + var(--strip-row)); }
 .strip {
-  position: absolute; z-index: 7; left: 50%; top: calc(var(--safe-top, 0px) + 4px); transform: translateX(-50%);
-  max-width: calc(100% - 24px); padding: 8px 16px; border-radius: 18px;
-  font-size: 0.9375rem; font-weight: 750; font-stretch: 76%; text-align: center; text-wrap: balance;
+  position: absolute; z-index: 7; left: 50%; top: calc(var(--safe-top, 0px) + 2px); transform: translateX(-50%);
+  max-width: calc(100% - 16px); height: calc(var(--strip-row) - 4px); padding: 0 14px; border-radius: 15px; display: grid; place-items: center;
+  font-size: 0.875rem; line-height: 1; font-weight: 750; font-stretch: 76%; white-space: nowrap;
   animation: strip var(--fade) var(--ease) both;
 }
 @keyframes strip { from { opacity: 0; } }

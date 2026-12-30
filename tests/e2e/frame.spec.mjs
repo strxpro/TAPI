@@ -227,6 +227,19 @@ test('ekran, którego nie ma, i ekran, który się zepsuł, mówią o tym', { vi
 
 test('brak sieci ma pasek', { view, path: '/?offline' }, async (h) => {
   await expect(h.page.locator('.strip')).toContainText('Brak sieci');
+  // It has a row of its own: nothing of the screen lies under it.
+  for (const width of [390, 320]) {
+    await h.page.setViewportSize({ width, height: 700 });
+    await h.wait(300);
+    const { bottom, left, right, first } = await h.page.evaluate(() => {
+      const strip = document.querySelector('.strip').getBoundingClientRect();
+      const tops = [...document.querySelectorAll('.layer:not([data-away]) :is(.k-block, .k-head, button, h1)')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0).map((r) => r.top);
+      return { bottom: strip.bottom, left: strip.left, right: strip.right, first: Math.min(...tops) };
+    });
+    expect(bottom).toBeLessThanOrEqual(first);
+    expect(left).toBeGreaterThanOrEqual(0);
+    expect(right).toBeLessThanOrEqual(width);
+  }
 });
 
 test('serwer kończy sesję: jedno zdanie i droga do logowania', { view, path: '/?offline' }, async (h) => {

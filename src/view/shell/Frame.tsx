@@ -144,7 +144,7 @@ export function Frame({ session, online, demo, queue = 0 }: FrameProps) {
   const stands = navStands(nav, starting);
   const badges = useMemo(() => ({ 'guest.me': unread, 'admin.queue': queue }) satisfies Partial<Record<Tab, number>>, [unread, queue]);
   return (
-    <div ref={frame} className="frame" data-frame={world} data-demo={demo || undefined} data-opening={opening || undefined}>
+    <div ref={frame} className="frame" data-frame={world} data-demo={demo || undefined} data-offline={(!online && !demo) || undefined} data-opening={opening || undefined}>
       <main className="layers" onPointerDownCapture={warm}>
         {layers.map((entry) => (
           <Layer key={entry.key} entry={entry} deep={!isTab(entry.name)} active={entry.key === top && !nav.sheets.length} />
