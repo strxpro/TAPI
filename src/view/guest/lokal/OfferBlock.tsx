@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { isApiError, requireSession, useMutation, useProblem, useQuery, useSession, data } from '../../api';
 import type { Offer, OfferReward } from '../../api/contract';
 import { useFormat, useLocale, useT } from '../../i18n/core';
@@ -71,6 +71,8 @@ export function OfferBlock({ offer, grow = 1, height, short = false, onTaken, on
   const why = mine ? t('showCoupon') : lack;
   const morph = `offer-${offer.id}`;
   const moved = useRef(false);
+  /** From the full hold until the code covers this screen: the block stays the one that was held. */
+  const [taking, setTaking] = useState(false);
   const title = f.pick(offer.title);
   const cost = offer.cost ? f.points(offer.cost) : w.beside.free;
   const size = { grow, ...(height !== undefined && { height }) };
@@ -78,12 +80,16 @@ export function OfferBlock({ offer, grow = 1, height, short = false, onTaken, on
   const open = (claimId: string) => {
     if (moved.current) return;
     moved.current = true;
-    setTimeout(() => (moved.current = false), 800);
+    setTimeout(() => {
+      moved.current = false;
+      setTaking(false);
+    }, 800);
     if (onTaken) return onTaken(claimId);
     const rect = [...document.querySelectorAll(`[data-morph="${CSS.escape(morph)}"]`)].at(-1)?.getBoundingClientRect();
     router.push('guest.claim', { claimId }, rect ? { morph: { id: morph, rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height } } } : {});
   };
   const take = async () => {
+    setTaking(true);
     const done = await claim.run({ offerId: offer.id });
     if (done.ok) {
       rememberClaim(done.value);
@@ -96,11 +102,12 @@ export function OfferBlock({ offer, grow = 1, height, short = false, onTaken, on
     }
     if (done.error) feel('odmowa');
     // Nothing was taken: the block empties at once.
+    setTaking(false);
     return false;
   };
 
   const about = problem ? `${problem.title}. ${problem.body}` : [prices, f.pick(offer.terms)].filter(Boolean).join('. ').replace('..', '.');
-  if (offer.my.canClaim && !mine) {
+  if ((offer.my.canClaim && !mine) || taking) {
     return (
       <Hold {...size} morph={morph} pad={short ? '14px 22px 16px' : '18px 22px 20px'} label={t('claimFor', { title, points: cost })} busy={claim.busy} onDone={take}>
         {/* Little room: what went wrong stands where the name was, the button still says the rest. */}
