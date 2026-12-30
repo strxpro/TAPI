@@ -23,7 +23,7 @@ export function Coupon({ claim, onOver }: { claim: Claim; onOver(): void }) {
       <header><h3>{f.pick(claim.title)}</h3><span role="timer"><Icon name="clock" size={14} weight={2} />{f.countdown(left)}</span></header>
       <p>{claim.venue.name}</p>
       <i style={{ '--part': Math.min(1, left / whole) } as CSSProperties} />
-      <footer>{claim.code ? <b>{claim.code}</b> : null}<Button size="small" look="ink" onPress={(press) => router.push('guest.claim', { claimId: claim.id }, press)}>{t('showAtVenue')}</Button></footer>
+      <footer>{claim.code ? <b>{claim.code.slice(0, 3)} {claim.code.slice(3)}</b> : null}<Button size="small" look="ink" onPress={(press) => router.push('guest.claim', { claimId: claim.id }, press)}>{t('showAtVenue')}</Button></footer>
     </article>
   );
 }
