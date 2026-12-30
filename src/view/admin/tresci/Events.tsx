@@ -2,15 +2,19 @@ import { useRef, useState } from 'react';
 import { data, usePages } from '../../api';
 import type { EventDetail } from '../../api/contract';
 import { useFormat, useT } from '../../i18n/core';
-import { Block, Button, Choice, Empty, Item, List, Pair, Photo, Screen, toneFor, Wait, Word, type Press } from '../../kit';
+import { Block, Button, Empty, EventRow, Photo, Screen, Segments, Text, Wait, Word, type Press } from '../../kit';
+import { dateTile } from '../../guest/miasto/rows';
 import { router, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
-import { More, Trouble } from '../ludzie/shared';
+import { More, Trouble, useWords } from '../ludzie/shared';
+import { Title } from '../parts';
 import { copy } from './copy';
+import './tresci.css';
 
 export default function Events({ entryKey }: ScreenProps<'admin.events'>) {
   const t = useT(copy);
   const f = useFormat();
+  const words = useWords();
   const [when, setWhen] = useState<'upcoming' | 'past'>('upcoming');
   const box = useRef<HTMLDivElement>(null);
   useScroll(entryKey, box);
@@ -23,30 +27,28 @@ export default function Events({ entryKey }: ScreenProps<'admin.events'>) {
   const next = when === 'upcoming' ? items.find((event) => !event.cancelled) : undefined;
   const rest = items.filter((event) => event !== next);
 
+  const place = (event: EventDetail) => event.venue?.name ?? event.place.name;
+
   return (
-    <Screen scroll scrollRef={box} left={t('events')} onClose={() => router.back()} footer={<Button morph="event-new" onPress={add}>{t('add')}</Button>}>
-      <Choice label={t('which')} value={when} onChange={setWhen} height={64} letters="text" options={[{ id: 'upcoming', name: t('upcoming') }, { id: 'past', name: t('past') }]} />
-      {events.status === 'loading' ? <Wait blocks={[1.6, 0.7, 0.7]} height={420} /> : events.status === 'error' ? <Trouble error={events.error} onAgain={events.refetch} height={330} />
-        : items.length === 0 ? <Empty height={330} title={t('noEvents')} {...(when === 'upcoming' && { next: { name: t('add'), onPress: () => router.push('admin.event-edit', {}) } })}>{when === 'upcoming' ? t('noUpcoming') : t('noPast')}</Empty> : null}
+    <Screen scroll scrollRef={box} onClose={() => router.back()} footer={<Button icon="plus" morph="event-new" onPress={add}>{t('add')}</Button>}>
+      <Title>{t('events')}</Title>
+      <Segments label={t('which')} value={when} onChange={setWhen} options={[{ id: 'upcoming', name: t('upcoming') }, { id: 'past', name: t('past') }]} />
+      {events.status === 'loading' ? <Wait blocks={[1.8, 0.7, 0.7]} /> : events.status === 'error' ? <Trouble error={events.error} onAgain={events.refetch} height={330} />
+        : items.length === 0 ? <Empty title={t('noEvents')}>{when === 'upcoming' ? t('noUpcoming') : t('noPast')}</Empty> : null}
       {next ? (
-        <Block tone={toneFor(next.venue?.id ?? next.id)} height={next.cover ? 400 : 240} pad={10} morph={`event-${next.id}`} label={`${f.pick(next.title)}, ${f.moment(next.startsAt, { now })}`} onPress={open(next)}>
-          {next.cover ? <Photo photo={next.cover} radius={34} grow={1.5} /> : null}
-          <div style={{ flex: '1 1 0', display: 'flex', flexDirection: 'column', padding: '14px 10px 8px', minHeight: 0 }}>
-            <Word>{f.pick(next.title)}</Word>
-            <div style={{ height: 8 }} />
-            <Pair kind="small"><span>{f.moment(next.startsAt, { now })}</span><span>{next.venue?.name ?? next.place.name}</span></Pair>
+        <Block pad={0} morph={`event-${next.id}`} label={`${f.pick(next.title)}, ${f.moment(next.startsAt, { now })}`} onPress={open(next)}>
+          {next.cover ? <Photo photo={next.cover} height={190} radius={0} /> : null}
+          <div className="tr-next">
+            <p className="k-eyebrow" data-acc="">{f.moment(next.startsAt, { now })}</p>
+            <Word heading={2}>{f.pick(next.title)}</Word>
+            <Text kind="note">{place(next)}</Text>
           </div>
         </Block>
       ) : null}
-      {rest.length ? (
-        <List tone="card" label={t('events')}>
-          {rest.map((event) => (
-            <Item key={event.id} morph={`event-${event.id}`} start={<Photo photo={event.cover} shape="round" size={48} />} strong={event.cancelled} sub={`${f.moment(event.startsAt, { now })} · ${event.venue?.name ?? event.place.name}`} end={event.cancelled ? t('cancelled') : undefined} onPress={open(event)}>
-              {f.pick(event.title)}
-            </Item>
-          ))}
-        </List>
-      ) : null}
+      {rest.map((event, turn) => (
+        <EventRow key={event.id} turn={turn} morph={`event-${event.id}`} title={f.pick(event.title)} date={dateTile(f, event.startsAt)} tag={event.cancelled ? t('cancelled') : words.eventKinds[event.kind]} time={f.moment(event.startsAt, { now })}
+          place={place(event)} quiet={event.cancelled} label={`${f.pick(event.title)}, ${f.moment(event.startsAt, { now })}${event.cancelled ? `, ${t('cancelled')}` : ''}`} onPress={open(event)} />
+      ))}
       {events.status === 'ready' ? <More pages={events} /> : null}
     </Screen>
   );

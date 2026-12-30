@@ -2,6 +2,7 @@ import { defineCopy } from '../../i18n/core';
 
 export const copy = defineCopy({
   pl: {
+    where: 'Gdzie', tickets: 'Wejście', pinTitle: 'Gdzie to jest?', shownText: 'Plan dnia może tam zaprowadzić',
     events: 'Wydarzenia', spots: 'Miejsca', upcoming: 'Przed nami', past: 'Minione', which: 'Które wydarzenia', add: 'Dodaj', nearest: 'Najbliższe', later: 'Dalej',
     noEvents: 'Cisza', noUpcoming: 'Dodaj koncert, targ albo spacer. Goście zobaczą go w Mieście.', noPast: 'Tu trafią wydarzenia, które się skończyły.',
     byVenue: 'dodaje lokal', cancelled: 'Odwołane',
@@ -22,6 +23,7 @@ export const copy = defineCopy({
     gone: 'Nie ma', goneText: 'Tego już tu nie ma.',
   },
   en: {
+    where: 'Where', tickets: 'Entry', pinTitle: 'Where is it?', shownText: 'A day plan can lead there',
     events: 'Events', spots: 'Places', upcoming: 'Coming up', past: 'Past', which: 'Which events', add: 'Add', nearest: 'Next', later: 'Later',
     noEvents: 'Quiet', noUpcoming: 'Add a concert, a market or a walk. Guests see it in City.', noPast: 'Events that are over end up here.',
     byVenue: 'by the venue', cancelled: 'Cancelled',
@@ -41,6 +43,7 @@ export const copy = defineCopy({
     gone: 'Gone', goneText: 'It is no longer here.',
   },
   it: {
+    where: 'Dove', tickets: 'Ingresso', pinTitle: 'Dov’è?', shownText: 'Un piano del giorno può portarci',
     events: 'Eventi', spots: 'Luoghi', upcoming: 'In arrivo', past: 'Passati', which: 'Quali eventi', add: 'Aggiungi', nearest: 'Prossimo', later: 'Più avanti',
     noEvents: 'Silenzio', noUpcoming: 'Aggiungi un concerto, un mercato o una passeggiata. Gli ospiti lo vedono in Città.', noPast: 'Qui finiscono gli eventi conclusi.',
     byVenue: 'del locale', cancelled: 'Annullato',

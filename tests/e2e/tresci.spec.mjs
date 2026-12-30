@@ -58,7 +58,7 @@ test('[A-TRESCI-01] miejsce: nowe z godzinami, ukrycie i usunięcie', phone, asy
   const { id } = await find();
   await h.wait(600);
   await enter(h, 'admin.spot-edit', { spotId: id });
-  await h.tap(button(h, 'Ukryj'));
+  await h.tap(onScreen(h).getByRole('switch', { name: /^W planach dnia/ }));
   await h.tap(button(h, 'Zapisz'));
   await expect.poll(() => find().then((s) => s.active)).toBe(false);
   await h.wait(600);
@@ -72,7 +72,7 @@ test('[A-TRESCI-02][W-07] formularz: błąd przy polu, nic nie ginie bez sieci a
   await enter(h, 'admin.event-edit');
   await field(h, 'Opis').fill('Weź koc.');
   await h.tap(button(h, 'Zapisz'));
-  await expect(onScreen(h).locator('[data-wrong]')).toHaveCount(3);
+  await expect(onScreen(h).locator('[data-wrong]')).toHaveCount(4);
   await expect(onScreen(h).getByText('Bez pinezki nikt tam nie trafi.')).toBeAttached();
   await field(h, 'Nazwa').fill('Piknik');
   await field(h, 'Nazwa miejsca').fill('Planty');

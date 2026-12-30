@@ -1,0 +1,11 @@
+.tr-next { display: grid; gap: 4px; padding: 14px 16px 16px; }
+.tr-closed { display: grid; gap: 16px; }
+.tr-row { flex: none; padding: 10px 16px; border-radius: var(--r-card); background: var(--surf); box-shadow: inset 0 0 0 1px var(--hair), var(--lift); }
+.tr-draft { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tr-cover { flex: none; display: grid; gap: 4px; }
+.tr-end { flex: none; display: grid; gap: 8px; padding-top: 20px; }
+.tr-day { flex: none; display: grid; gap: 8px; }
+.tr-form { display: flex; flex-direction: column; gap: 12px; }
+.tr-map { position: relative; height: min(52vh, 440px); border-radius: var(--r-card); overflow: hidden; }
+.tr-times { flex: none; display: flex; align-items: stretch; gap: var(--gap); }
+.tr-times > * { flex: 1 1 0; min-width: 0; }

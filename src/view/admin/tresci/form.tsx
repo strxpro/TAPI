@@ -2,13 +2,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { data, useProblem } from '../../api';
 import type { L10n, LatLng, Locale, NewPhoto, Photo as ApiPhoto } from '../../api/contract';
-import { getPhoto, open, storage } from '../../feel/bridge';
-import { useLocale, useT } from '../../i18n/core';
-import { Block, Button, Choice, feel, Photo, Text, TextButton, Word } from '../../kit';
-import { CityMap } from '../../map';
+import { getPhoto, storage } from '../../feel/bridge';
+import { useT } from '../../i18n/core';
+import { Button, feel, Photo, Segments, TextButton } from '../../kit';
 import { sheets } from '../../shell/app';
-import { look, pairOf } from '../../theme';
+import { Where } from '../kolejka/Card';
 import { useWords } from '../ludzie/shared';
+import { Lead, Note, Warn } from '../parts';
 import { copy } from './copy';
 
 export const NO_TEXT: L10n = { pl: '', en: '', it: '' };
@@ -55,9 +55,7 @@ export function useDraft<T>(key: string, start: T): { form: T; set(change: Parti
 export function DraftNote({ onDrop }: { onDrop(): void }) {
   const t = useT(copy);
   return (
-    <Block tone="open" grow={0} pad="6px 20px" radius={28}>
-      <div className="k-pair k-text k-small" style={{ alignItems: 'center' }}><span>{t('draft')}</span><TextButton onPress={onDrop}>{t('draftDrop')}</TextButton></div>
-    </Block>
+    <div className="tr-draft"><Note>{t('draft')}</Note><TextButton onPress={onDrop}>{t('draftDrop')}</TextButton></div>
   );
 }
 
@@ -67,8 +65,8 @@ export function Languages({ value, onChange, texts }: { value: Locale; onChange(
   const lacks = (['en', 'it'] as const).filter((locale) => texts.some((text) => text.pl.trim() && !text[locale].trim()));
   return (
     <>
-      <Choice<Locale> label={t('language')} value={value} onChange={onChange} height={60} big={1.4} options={(['pl', 'en', 'it'] as const).map((id) => ({ id, name: t(id) }))} />
-      {lacks.length ? <Text kind="small" style={{ padding: '4px 16px 8px' }}>{t('missing', { languages: lacks.map((one) => t(one === 'en' ? 'langEn' : 'langIt')).join(', ') })}</Text> : null}
+      <Segments<Locale> label={t('language')} value={value} onChange={onChange} options={(['pl', 'en', 'it'] as const).map((id) => ({ id, name: t(id) }))} />
+      {lacks.length ? <Note>{t('missing', { languages: lacks.map((one) => t(one === 'en' ? 'langEn' : 'langIt')).join(', ') })}</Note> : null}
     </>
   );
 }
@@ -104,39 +102,31 @@ export function Cover({ photo, onChange, purpose, title }: { photo: NewPhoto | n
   };
   const shown: ApiPhoto | null = photo && { ...photo, id: photo.ref };
   return (
-    <>
-      <Block tone="block" height={shown ? 250 : 96} pad={shown ? 0 : 18} label={shown ? t('coverChange') : t('cover')} onPress={() => void pick()} disabled={busy} {...(busy && { className: 'k-breathe' })}>
-        {shown ? <Photo photo={shown} alt={title} /> : <Word align="middle" valign="middle">{busy ? t('coverBusy') : t('cover')}</Word>}
-      </Block>
-      {shown ? <div className="k-pair k-text k-small" style={{ padding: '0 16px' }}><TextButton disabled={busy} onPress={() => void pick()}>{busy ? t('coverBusy') : t('coverChange')}</TextButton><TextButton disabled={busy} onPress={() => onChange(null)}>{t('coverRemove')}</TextButton></div> : null}
-      {denied || problem ? <Text kind="small" style={{ padding: '2px 16px 8px' }}>{denied ? t('coverDenied') : `${problem?.title}. ${problem?.body}`}</Text> : null}
-    </>
+    <div className="tr-cover">
+      {shown ? <Photo photo={shown} alt={title} height={210} radius={20} {...(busy && { className: 'k-breathe' })} /> : null}
+      {shown ? <div className="tr-draft"><TextButton disabled={busy} onPress={() => void pick()}>{busy ? t('coverBusy') : t('coverChange')}</TextButton><TextButton disabled={busy} onPress={() => onChange(null)}>{t('coverRemove')}</TextButton></div>
+        : <Lead look="paper" icon="camera" title={busy ? t('coverBusy') : t('cover')} label={busy ? t('coverBusy') : t('cover')} onPress={() => void pick()} />}
+      {denied || problem ? <Warn role="alert">{denied ? t('coverDenied') : `${problem?.title}. ${problem?.body}`}</Warn> : null}
+    </div>
   );
 }
 
-export function PinBlock({ at, name, onChange, error }: { at: LatLng | null; name: string; onChange(at: LatLng): void; error?: string | undefined }) {
+export function PinBlock({ at, onChange, error }: { at: LatLng | null; onChange(at: LatLng): void; error?: string | undefined }) {
   const t = useT(copy);
-  const locale = useLocale();
-  const dark = look() === 'dark';
-  const [field, ink] = pairOf('open', look());
   const choose = async () => {
     const next = await sheets.ask('city-pin', { at });
     if (next) onChange(next);
   };
   return (
-    <>
-      <Block tone={at ? 'card' : 'open'} height={at ? 236 : 96} pad={at ? 8 : 18} label={at ? `${t('pinSet')}. ${t('pinMove')}` : t('pin')} onPress={() => void choose()}>
-        {at ? (
-          <>
-            <div aria-hidden="true" style={{ position: 'relative', flex: 1, borderRadius: 32, overflow: 'hidden', pointerEvents: 'none' }}>
-              <CityMap key={`${at.lat},${at.lng}`} start={{ ...at, zoom: 15 }} pins={[{ id: 'here', ...at, label: name.trim() || t('pinSet'), tone: { field: dark ? ink : field, ink: dark ? field : ink } }]} selectedId="here" theme={look()} locale={locale} reducedMotion quality="low" onLink={(url) => void open.url(url, true)} style={{ position: 'absolute', inset: 0 }} />
-            </div>
-            <Word grow={0} height={52} align="middle" valign="middle" style={{ margin: '6px 12px 2px' }}>{t('pinMove')}</Word>
-          </>
-        ) : <Word align="middle" valign="middle">{t('pin')}</Word>}
-      </Block>
-      {error ? <Text kind="small" style={{ padding: '2px 16px 8px' }}>{error}</Text> : null}
-    </>
+    <div className="tr-cover" data-wrong={Boolean(error) || undefined}>
+      {at ? (
+        <>
+          <Where at={at} pins={[]} zoom={16} />
+          <TextButton onPress={() => void choose()}>{t('pinMove')}</TextButton>
+        </>
+      ) : <Lead look="paper" icon="pin" title={t('pin')} label={t('pin')} onPress={() => void choose()} />}
+      {error ? <Note alert>{error}</Note> : null}
+    </div>
   );
 }
 
@@ -171,19 +161,20 @@ export function SecondThought({ name, effect, leaving, busy, onGo }: { name: str
   }, []);
   if (left !== null) {
     return (
-      <Block tone="open" height={132} label={undo} onPress={() => { feel('cofnij'); setLeft(null); }}>
-        <Word valign="middle" style={{ marginBottom: 8 }}>{undo}</Word>
-        <Text kind="small">{leaving(left)}</Text>
-      </Block>
+      <div className="tr-end">
+        <Note>{leaving(left)}</Note>
+        <Button look="ink" onPress={() => { feel('cofnij'); setLeft(null); }}>{undo}</Button>
+      </div>
     );
   }
   return (
-    <>
-      <Text kind="small" style={{ padding: '16px 16px 4px' }}>{effect}</Text>
-      <Button tone="no" busy={busy} onPress={() => setLeft(SECONDS)}>{name}</Button>
-    </>
+    <div className="tr-end">
+      <Note>{effect}</Note>
+      <Button look="quiet" busy={busy} onPress={() => setLeft(SECONDS)}>{name}</Button>
+    </div>
   );
 }
+
 /** „12,50” → 1250. `null` = empty, `NaN` = not a price. */
 export function groszeOf(text: string): number | null {
   const clean = text.trim().replace(/\s/g, '').replace(',', '.');

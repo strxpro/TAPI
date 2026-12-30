@@ -3,11 +3,13 @@ import { data, toUtc, toVenueTime, useMutation, useProblem, useQuery, venueToday
 import type { EventDetail, EventKind, Id, L10n, LatLng, Locale, NewPhoto } from '../../api/contract';
 import { LIMITS, TEXT } from '../../config/business';
 import { useFormat, useLocale, useT } from '../../i18n/core';
-import { Area, Block, Button, Chips, Days, Empty, feel, Field, Line, say, Screen, Stack, Stepper, Text, TextButton, Wait, Word } from '../../kit';
+import { Area, Button, Chips, Days, Empty, feel, Field, Photo, say, Screen, Stepper, TextButton, Wait } from '../../kit';
 import { router, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { Refused, Trouble, useWords } from '../ludzie/shared';
+import { Group, Note, Title } from '../parts';
 import { copy } from './copy';
+import './tresci.css';
 import { Cover, DraftNote, groszeOf, Languages, NO_TEXT, PinBlock, priceText, SecondThought, showWrong, useDraft, wrongLanguage } from './form';
 
 interface EventForm {
@@ -54,7 +56,7 @@ export default function EventEdit({ params: { eventId }, ...props }: ScreenProps
   if (eventId === undefined) return <Editor event={null} {...props} />;
   if (query.status === 'loading') return <Screen onClose={back}><Wait blocks={[1.6, 0.6, 1, 0.6]} /></Screen>;
   if (query.status === 'error') {
-    return <Screen onClose={back}>{query.error.code === 'not_found' ? <Stack><Empty title={t('gone')} next={{ name: words.buttons.back, onPress: back }}>{t('goneText')}</Empty></Stack> : <Trouble error={query.error} onAgain={query.refetch} />}</Screen>;
+    return <Screen onClose={back}>{query.error.code === 'not_found' ? <Empty title={t('gone')} next={{ name: words.buttons.back, onPress: back }}>{t('goneText')}</Empty> : <Trouble error={query.error} onAgain={query.refetch} height={330} />}</Screen>;
   }
   const event = query.data;
   const over = Date.parse(event.endsAt ?? event.startsAt) + (event.endsAt ? 0 : 3 * 3_600_000) < data.serverNow();
@@ -68,13 +70,11 @@ function Closed({ event }: { event: EventDetail }) {
   const f = useFormat();
   const { venue } = event;
   return (
-    <Screen left={t('events')} onClose={() => router.back()}>
-      <Block tone={event.cancelled ? 'no' : 'card'} morph={`event-${event.id}`}>
-        <Text>{f.moment(event.startsAt, { now: data.serverNow() })}</Text>
-        <Word heading={1} valign="middle" lines={3}>{f.pick(event.title)}</Word>
-        <Text>{event.cancelled ? `${t('cancelled')}. ${t('cancelledText')}` : venue ? t('venueEvent', { name: venue.name }) : t('over')}</Text>
-      </Block>
-      {venue ? <Button onPress={() => router.push('admin.venue', { venueId: venue.id })}>{t('goVenue')}</Button> : null}
+    <Screen onClose={() => router.back()} {...(venue && { footer: <Button onPress={() => router.push('admin.venue', { venueId: venue.id })}>{t('goVenue')}</Button> })}>
+      <div data-morph={`event-${event.id}`} className="tr-closed">
+        <Title eyebrow={f.moment(event.startsAt, { now: data.serverNow() })} sub={event.cancelled ? `${t('cancelled')}. ${t('cancelledText')}` : venue ? t('venueEvent', { name: venue.name }) : t('over')}>{f.pick(event.title)}</Title>
+        {event.cover ? <Photo photo={event.cover} height={230} radius={20} /> : null}
+      </div>
     </Screen>
   );
 }
@@ -143,41 +143,46 @@ function Editor({ event, entryKey }: { event: EventDetail | null; entryKey: stri
   };
 
   return (
-    <Screen scroll scrollRef={box} left={event ? t('events') : t('newEvent')} onClose={() => router.back()} footer={<Button tone="yes" busy={save.busy} disabled={!dirty} onPress={() => void send()}>{t('save')}</Button>}>
+    <Screen scroll scrollRef={box} onClose={() => router.back()} footer={<Button busy={save.busy} disabled={!dirty} onPress={() => void send()}>{t('save')}</Button>}>
+      <Title>{event ? f.pick(event.title) : t('newEvent')}</Title>
       {found && dirty ? <DraftNote onDrop={drop} /> : null}
-      <Block tone="number" grow={0} pad="10px 6px 14px" morph={event ? `event-${event.id}` : 'event-new'}>
-        <Field look="word" tone="number" label={t('name')} value={form.title[locale]} onChange={(text) => change({ title: { ...form.title, [locale]: text } })} maxLength={TEXT.eventTitle} error={errors[`title.${locale}`]} autoComplete="off" />
-      </Block>
-      <Languages value={locale} onChange={setLocale} texts={[form.title, form.about]} />
-      <Area label={t('about')} value={form.about[locale]} onChange={(text) => change({ about: { ...form.about, [locale]: text } })} max={TEXT.eventAbout} rows={3} error={errors[`about.${locale}`]} />
       <Cover photo={form.cover} onChange={(cover) => change({ cover })} purpose="event" title={form.title.pl} />
+      <Group title={t('language')}>
+        <Languages value={locale} onChange={setLocale} texts={[form.title, form.about]} />
+        <Field look="word" label={t('name')} value={form.title[locale]} onChange={(text) => change({ title: { ...form.title, [locale]: text } })} maxLength={TEXT.eventTitle} error={errors[`title.${locale}`]} autoComplete="off" />
+        <Area label={t('about')} value={form.about[locale]} onChange={(text) => change({ about: { ...form.about, [locale]: text } })} max={TEXT.eventAbout} rows={3} error={errors[`about.${locale}`]} />
+      </Group>
 
-      <Block grow={0} pad="18px 14px 16px" tone="card">
-        <div style={{ display: 'grid', gap: 12 }}>
-          <div className="k-pair k-text k-body" style={{ padding: '0 8px' }}><span>{f.date(form.date, 'weekday')}</span></div>
-          <Days label={t('when')} today={today} days={strip} value={form.date} onChange={(date) => change({ date })} />
-          {ahead < LIMITS.eventDaysAhead ? <Text kind="small" style={{ padding: '0 8px' }}><TextButton onPress={() => setAhead(ahead + 60)}>{t('moreDays')}</TextButton></Text> : null}
-          <Line>
-            <Field type="time" label={t('from')} value={form.from} onChange={(from) => from && change({ from })} error={errors['startsAt']} />
-            {form.to ? <Field type="time" label={t('to')} value={form.to} onChange={(to) => change({ to })} error={errors['endsAt']} />
-              : <Block radius={28} height={72} pad="8px 12px" onPress={() => change({ to: addHours(form.from, 2) })}><Text kind="small" align="middle" className="k-mid">{t('addEnd')}</Text></Block>}
-          </Line>
-          {form.to ? (
-            <div style={{ padding: '0 8px' }}>
-              <Stepper label={t('days')} value={form.days} min={1} max={60} onChange={(days) => change({ days })} text={t('daysCount', { count: form.days })} />
-              <div className="k-pair k-text k-small" style={{ marginTop: 8 }}><span>{overnight ? t('nextDay') : ''}</span><TextButton onPress={() => change({ to: '', days: 1 })}>{t('noEnd')}</TextButton></div>
-            </div>
-          ) : null}
+      <Group title={f.date(form.date, 'weekday')} aside={ahead < LIMITS.eventDaysAhead ? <TextButton onPress={() => setAhead(ahead + 60)}>{t('moreDays')}</TextButton> : undefined}>
+        <Days label={t('when')} today={today} days={strip} value={form.date} onChange={(date) => change({ date })} />
+        <div className="tr-times">
+          <Field type="time" label={t('from')} value={form.from} onChange={(from) => from && change({ from })} error={errors['startsAt']} />
+          {form.to ? <Field type="time" label={t('to')} value={form.to} onChange={(to) => change({ to })} error={errors['endsAt']} />
+            : <Button look="soft" icon="plus" onPress={() => change({ to: addHours(form.from, 2) })}>{t('addEnd')}</Button>}
         </div>
-      </Block>
+        {overnight ? <Note>{t('nextDay')}</Note> : null}
+        {form.to ? (
+          <>
+            <div className="tr-row"><Stepper label={t('days')} value={form.days} min={1} max={60} onChange={(days) => change({ days })} text={t('daysCount', { count: form.days })} /></div>
+            <TextButton onPress={() => change({ to: '', days: 1 })}>{t('noEnd')}</TextButton>
+          </>
+        ) : null}
+      </Group>
 
-      <Chips<EventKind> label={t('kind')} value={[form.kind]} onChange={(next) => { const kind = next.at(-1); if (kind) change({ kind }); }} options={(Object.keys(words.eventKinds) as EventKind[]).map((one) => ({ id: one, name: words.eventKinds[one] }))} />
+      <Group title={t('kind')}>
+        <Chips<EventKind> label={t('kind')} value={[form.kind]} onChange={(next) => { const kind = next.at(-1); if (kind) change({ kind }); }} options={(Object.keys(words.eventKinds) as EventKind[]).map((one) => ({ id: one, name: words.eventKinds[one] }))} />
+      </Group>
 
-      <Field label={t('place')} value={form.place} onChange={(place) => change({ place })} maxLength={TEXT.venueName} error={errors['place.name']} autoComplete="off" />
-      <Field label={t('address')} value={form.address} onChange={(address) => change({ address })} maxLength={TEXT.address} error={errors['place.address']} autoComplete="street-address" />
-      <PinBlock at={form.pin} name={form.place} onChange={(pin) => change({ pin })} error={errors['pin'] ?? errors['lat'] ?? errors['lng']} />
-      <Field label={t('price')} value={form.price} onChange={(price) => change({ price })} inputMode="decimal" end="zł" hint={t('priceHint')} error={errors['priceGrosze']} />
-      <Field label={t('ticket')} value={form.ticket} onChange={(ticket) => change({ ticket })} type="url" inputMode="url" autoCapitalize="off" hint={t('ticketHint')} error={errors['ticketUrl']} />
+      <Group title={t('where')}>
+        <Field label={t('place')} value={form.place} onChange={(place) => change({ place })} maxLength={TEXT.venueName} error={errors['place.name']} autoComplete="off" />
+        <Field label={t('address')} value={form.address} onChange={(address) => change({ address })} maxLength={TEXT.address} error={errors['place.address']} autoComplete="street-address" />
+        <PinBlock at={form.pin} onChange={(pin) => change({ pin })} error={errors['pin'] ?? errors['lat'] ?? errors['lng']} />
+      </Group>
+
+      <Group title={t('tickets')}>
+        <Field label={t('price')} value={form.price} onChange={(price) => change({ price })} inputMode="decimal" end="zł" hint={t('priceHint')} error={errors['priceGrosze']} />
+        <Field label={t('ticket')} value={form.ticket} onChange={(ticket) => change({ ticket })} type="url" inputMode="url" autoCapitalize="off" hint={t('ticketHint')} error={errors['ticketUrl']} />
+      </Group>
       <Refused error={save.error} />
       {event ? (
         <>
