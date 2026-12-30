@@ -33,7 +33,7 @@ function Nobody({ signedOut = false }: { signedOut?: boolean }) {
       <Stack>
         <Block tone="wine" grow={2.5} pad="24px 22px 24px">
           <Word heading={1} valign="middle">{t('who')}</Word>
-          <Text>{t('whoText')}</Text>
+          <Text style={{ paddingTop: 12 }}>{t('whoText')}</Text>
         </Block>
         <Block tone="active" grow={0.95} morph="crew-start" onPress={() => void requireSession(() => sheets.open('crew-invite', { kind: 'friend' }), 'crew')}>
           <Word align="middle" valign="middle">{signedOut ? t('start') : t('inviteCrew')}</Word>
@@ -70,7 +70,7 @@ function Tonight({ evening, room, friends, more }: { evening: RoomCard | undefin
           >
             <Pair><span>{cap(f.moment(evening.startsAt, { now: serverNow() }))}</span><span>{evening.unread ? t('fresh', { count: evening.unread }) : counted(locale, evening.members, 'person')}</span></Pair>
             <Word align="middle" valign="middle">{evening.leading?.name ?? evening.name}</Word>
-            <Text>{evening.leading ? evening.name : t('noPlace')}</Text>
+            <Text style={{ paddingTop: 10 }}>{evening.leading ? evening.name : t('noPlace')}</Text>
           </Block>
         ) : (
           <Block tone="wine" grow={2.1} onPress={() => void newEvening()}>

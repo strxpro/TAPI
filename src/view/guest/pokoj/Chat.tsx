@@ -31,19 +31,25 @@ export function Chat({ roomId, active, onTyping }: { roomId: string; active: boo
   useEffect(() => outbox.settle(roomId, new Set(messages.map(({ id }) => id))), [roomId, messages]);
 
   // The list hangs from its bottom, so the newest is always there. Somebody reading higher up keeps their place.
-  const seen = useRef<{ newest: string | undefined; height: number }>({ newest: undefined, height: 0 });
+  const seen = useRef<{ newest: string | undefined; under: number }>({ newest: undefined, under: 0 });
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
-    const before = seen.current;
+    /** What lies below a message: only that can push the list, whatever loads above it. */
+    const under = (id: string | undefined) => {
+      const row = id === undefined ? null : el.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`);
+      return row ? Math.round(el.getBoundingClientRect().bottom - row.getBoundingClientRect().bottom - el.scrollTop) : null;
+    };
+    const { newest: before, under: had } = seen.current;
+    const now = under(before);
+    if (now !== null && now !== had && el.scrollTop < -AWAY) el.scrollTop -= now - had;
     const newest = messages[0]?.id;
-    if (before.newest && newest !== before.newest && el.scrollTop < -AWAY) {
-      el.scrollTop -= el.scrollHeight - before.height;
-      const at = messages.findIndex(({ id }) => id === before.newest);
+    if (before && newest !== before && el.scrollTop < -AWAY) {
+      const at = messages.findIndex(({ id }) => id === before);
       const count = messages.slice(0, at < 0 ? 1 : at).filter(({ me, content }) => !me && content.type !== 'info').length;
-      if (count) setFresh((now) => now + count);
+      if (count) setFresh((many) => many + count);
     }
-    seen.current = { newest, height: el.scrollHeight };
+    seen.current = { newest, under: under(newest) ?? 0 };
   });
   const toNewest = () => {
     box.current?.scrollTo({ top: 0, behavior: 'smooth' });
@@ -144,7 +150,7 @@ function Line({ roomId, message, older }: { roomId: string; message: RoomMessage
     const said: Record<typeof content.info, string> = me
       ? { created: t('meCreated'), joined: t('meJoined'), left: t('meLeft'), voted: t('meVoted', { venue }), photo: t('mePhoto') }
       : { created: t('created', { name }), joined: t('joined', { name }), left: t('leftRoom', { name }), voted: t('voted', { name, venue }), photo: t('photo', { name }) };
-    return <>{<div className="chat-info k-text k-note">{said[content.info]}</div>}{day}</>;
+    return <>{<div className="chat-info k-text k-note" data-id={message.id}>{said[content.info]}</div>}{day}</>;
   }
   const first = newDay || older.author.id !== author.id || older.content.type === 'info';
   const text = content.type === 'text' ? content.text : content.type === 'venue' ? content.venue.name : content.type === 'plan' ? content.plan.name : '';
@@ -170,7 +176,7 @@ function Line({ roomId, message, older }: { roomId: string; message: RoomMessage
   }
   return (
     <>
-      <div className="chat-row" data-me={me || undefined} data-first={first || undefined}>
+      <div className="chat-row" data-id={message.id} data-me={me || undefined} data-first={first || undefined}>
         {!me && first ? <div className="chat-who"><Person name={author.name || name} id={author.id} avatar={author.avatar} size={30} silent /><span className="k-text k-note">{name}</span></div> : null}
         {bubble}
       </div>

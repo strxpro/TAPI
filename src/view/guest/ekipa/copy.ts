@@ -2,7 +2,7 @@ import { defineCopy } from '../../i18n/core';
 
 export const copy = defineCopy({
   pl: {
-    who: 'Kto\nidzie?', whoText: 'Zbierz ekipę, zagłosujcie, dokąd, i macie wieczór.', start: 'Zaczynamy',
+    who: 'Kto\nidzie?', whoText: 'Zbierz ekipę i zagłosujcie, dokąd.', start: 'Zaczynamy',
     haveCode: 'Mam kod', newEvening: 'Nowy wieczór', evenings: 'Wieczory', friends: 'Znajomi', ranking: 'Ranking',
     going: 'ma swój typ', maybe: 'jeszcze myśli', more: 'i {count}', openEvening: 'Otwórz wieczór {name}',
     noPlace: 'Jeszcze bez miejsca', fresh: { one: '{count} nowa', few: '{count} nowe', many: '{count} nowych' },
@@ -26,7 +26,7 @@ export const copy = defineCopy({
     code: 'Kod z zaproszenia', codeText: 'Osiem znaków', codeWrong: 'Nie znamy takiego kodu. Sprawdź, czy wszystkie znaki się zgadzają.',
   },
   en: {
-    who: 'Who’s\nin?', whoText: 'Get your crew together, vote on a place and the night is sorted.', start: 'Let’s go',
+    who: 'Who’s\nin?', whoText: 'Get your crew and vote on a place.', start: 'Let’s go',
     haveCode: 'I have a code', newEvening: 'New night', evenings: 'Nights', friends: 'Friends', ranking: 'Ranking',
     going: 'has a pick', maybe: 'still thinking', more: 'and {count}', openEvening: 'Open the night {name}',
     noPlace: 'No place yet', fresh: { one: '{count} new', other: '{count} new' },
@@ -50,7 +50,7 @@ export const copy = defineCopy({
     code: 'Code from the invitation', codeText: 'Eight characters', codeWrong: 'We don’t know this code. Check that every character matches.',
   },
   it: {
-    who: 'Chi\nviene?', whoText: 'Raduna la squadra, votate un posto e la serata è fatta.', start: 'Si parte',
+    who: 'Chi\nviene?', whoText: 'Raduna la squadra e votate un posto.', start: 'Si parte',
     haveCode: 'Ho un codice', newEvening: 'Nuova serata', evenings: 'Serate', friends: 'Amici', ranking: 'Classifica',
     going: 'ha scelto', maybe: 'ci pensa ancora', more: 'e {count}', openEvening: 'Apri la serata {name}',
     noPlace: 'Ancora senza posto', fresh: { one: '{count} nuovo', other: '{count} nuovi' },

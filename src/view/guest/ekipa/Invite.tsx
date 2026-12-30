@@ -43,7 +43,7 @@ export default function Invite({ params }: ScreenProps<'guest.invite'>) {
   }
   if (refused || !preview.data) {
     const late = isApiError(refused, 'expired');
-    if (!late && !isApiError(refused, 'not_found')) return <Screen onClose={leave} left=" "><Trouble error={refused} onAgain={() => void preview.refetch()} /></Screen>;
+    if (!late && !isApiError(refused, 'not_found') && !isApiError(refused, 'invalid')) return <Screen onClose={leave} left=" "><Trouble error={refused} onAgain={() => void preview.refetch()} /></Screen>;
     const room = kind === 'room';
     return (
       <Screen onClose={leave} left=" ">

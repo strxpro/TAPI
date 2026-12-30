@@ -98,7 +98,7 @@ export default function Planner({ entryKey }: ScreenProps<'guest.planner'>) {
           <>
             <Choice label={t('pace')} grow={1.25} value={pace} onChange={setPace} options={(['slow', 'normal', 'fast'] as const).map((id) => ({ id, name: words.pace[id] }))} />
             <Text kind="small" style={{ flex: 'none', padding: '6px 14px 0' }}>{t('budget')}</Text>
-            <Choice label={t('budget')} grow={0.7} big={1.35} letters="text" value={budget} onChange={setBudget} options={BUDGETS.map((id) => ({ id, name: id === 'none' ? t('noLimit') : f.money(Number(id)) }))} />
+            <Choice label={t('budget')} height={60} big={1.25} letters="text" value={budget} onChange={setBudget} options={BUDGETS.map((id) => ({ id, name: id === 'none' ? t('noLimit') : f.money(Number(id)) }))} />
             <Block key="go" tone="lemon" grow={1.7} morph="plan-draft" className={ask.busy ? 'k-breathe' : ''} disabled={ask.busy} data={{ 'data-build': '' }} onPress={(press) => void build(press)}><Word align="middle" valign="middle">{ask.busy ? t('building') : t('build')}</Word></Block>
             {ask.error ? <div style={{ flex: 'none' }}><Refusal error={ask.error} /></div> : null}
           </>

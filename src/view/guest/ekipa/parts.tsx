@@ -1,6 +1,6 @@
 /** Small things the crew, the evening and the day plan have in common. */
 import type { ReactNode } from 'react';
-import { data, isApiError, useProblem, type ApiError } from '../../api';
+import { data, isApiError, requireSession, useProblem, type ApiError } from '../../api';
 import { copyText, share } from '../../feel/bridge';
 import { glossary, type AskKey, type Glossary } from '../../i18n/glossary';
 import { useLocale } from '../../i18n/core';
@@ -18,12 +18,13 @@ export function Trouble({ error, onAgain, height, grow }: { error: ApiError | nu
   const problem = useProblem(error);
   const words = useWords();
   const size = { ...(height !== undefined && { height }), ...(grow !== undefined && { grow }) };
-  if (isApiError(error, 'offline')) return <Offline onAgain={onAgain} {...size} />;
-  return (
-    <Problem next={{ name: words.buttons.retry, onPress: onAgain }} {...size} {...(problem && { title: problem.title })}>
-      {problem?.body}
-    </Problem>
-  );
+  // Trying the same thing again does not help without an account or with old terms: the same sheet asks for both.
+  const next = isApiError(error, 'not_signed_in') || (isApiError(error, 'not_allowed') && error.details.reason === 'terms')
+    ? { name: words.buttons.signIn, onPress: () => void requireSession(async () => onAgain(), 'crew') }
+    : { name: words.buttons.retry, onPress: onAgain };
+  const state = isApiError(error, 'offline') ? <Offline onAgain={onAgain} {...size} /> : <Problem next={next} {...size} {...(problem && { title: problem.title })}>{problem?.body}</Problem>;
+  // Alone on a screen it takes the whole of it.
+  return height === undefined && grow === undefined ? <Stack>{state}</Stack> : state;
 }
 
 /** Why something did not go through, under the button that tried. Nothing when nobody is to blame. */

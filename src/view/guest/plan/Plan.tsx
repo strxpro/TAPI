@@ -19,7 +19,7 @@ export default function Plan({ params, entryKey }: ScreenProps<'guest.plan'>) {
   const plan = useQuery('plans.get', params);
   if (plan.status === 'loading') return <Screen onClose={back} left=" "><Wait blocks={[1, 1, 1, 0.6]} /></Screen>;
   if (plan.status === 'error') {
-    if (!isApiError(plan.error, 'not_found')) return <Screen onClose={back} left=" "><Trouble error={plan.error} onAgain={() => void plan.refetch()} /></Screen>;
+    if (!isApiError(plan.error, 'not_found') && !isApiError(plan.error, 'invalid')) return <Screen onClose={back} left=" "><Trouble error={plan.error} onAgain={() => void plan.refetch()} /></Screen>;
     return (
       <Screen onClose={back} left=" ">
         <Stack>

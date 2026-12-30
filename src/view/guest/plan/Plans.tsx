@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { requireSession, isApiError, usePages } from '../../api';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { counted } from '../../i18n/glossary';
-import { Block, Button, Empty, Pair, Photo, Screen, toneFor, Wait, Word } from '../../kit';
+import { Block, Button, Empty, Pair, Photo, Screen, Stack, toneFor, Wait, Word } from '../../kit';
 import { router, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { cap, serverNow, Trouble, useWords } from '../ekipa/parts';
@@ -25,11 +25,11 @@ export default function Plans({ entryKey }: ScreenProps<'guest.plans'>) {
   if (plans.status === 'error') {
     return (
       <Screen onClose={() => router.back()} left={title}>
-        {isApiError(plans.error, 'not_signed_in') ? <Empty tone="lemon" title={words.empty.dayPlans.title} next={{ name: words.buttons.signIn, onPress: () => void requireSession(() => plans.refetch(), 'plan') }}>{words.empty.dayPlans.body}</Empty> : <Trouble error={plans.error} onAgain={() => void plans.refetch()} />}
+        {isApiError(plans.error, 'not_signed_in') ? <Stack><Empty tone="lemon" title={words.empty.dayPlans.title} next={{ name: words.buttons.signIn, onPress: () => void requireSession(() => plans.refetch(), 'plan') }}>{words.empty.dayPlans.body}</Empty></Stack> : <Trouble error={plans.error} onAgain={() => void plans.refetch()} />}
       </Screen>
     );
   }
-  if (!items.length) return <Screen onClose={() => router.back()} left={title}><Empty tone="lemon" title={words.empty.dayPlans.title} next={{ name: words.buttons.planDay, onPress: planner }}>{words.empty.dayPlans.body}</Empty></Screen>;
+  if (!items.length) return <Screen onClose={() => router.back()} left={title}><Stack><Empty tone="lemon" title={words.empty.dayPlans.title} next={{ name: words.buttons.planDay, onPress: planner }}>{words.empty.dayPlans.body}</Empty></Stack></Screen>;
   return (
     <Screen scroll scrollRef={box} onClose={() => router.back()} left={title} footer={<Block tone="active" height={84} pad="12px 20px" onPress={planner}><Word align="middle" valign="middle">{t('newPlan')}</Word></Block>}>
       {items.map((plan, i) => (
