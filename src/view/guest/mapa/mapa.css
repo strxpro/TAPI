@@ -107,3 +107,4 @@
 @keyframes map-in { from { opacity: 0; transform: translateY(12px); } }
 @keyframes map-ping { from { transform: scale(1); opacity: .9; } to { transform: scale(1.6); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .map-score, .map-lost, .map-quiet, .map-event, .map-list, .map-found, .un-stats > div { animation: none; } .map-me[data-busy]::after { animation: none; } }
+@media (max-height: 700px) { .map-shots { height: 62px; } }

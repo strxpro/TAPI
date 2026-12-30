@@ -2,9 +2,10 @@ import { useState, type ClipboardEvent } from 'react';
 import { useAsk, useProblem } from '../../api';
 import { cleanCode, isApiError, parseLink } from '../../api/contract';
 import { useT } from '../../i18n/core';
-import { Button, Digits, feel, Text, Word } from '../../kit';
+import { Button, Digits, feel, SheetHead } from '../../kit';
 import type { SheetProps } from '../../shell/sheets';
 import { copy } from './copy';
+import './stuknij.css';
 
 const LENGTH = 8;
 
@@ -41,11 +42,10 @@ export default function TypeCode({ close }: SheetProps<'type-code'>) {
 
   return (
     <div className="tap-type" onPasteCapture={paste}>
-      <Word heading={2} height={96} style={{ margin: '4px 74px 18px 12px' }}>{t('codeTitle')}</Word>
+      <SheetHead title={t('codeTitle')} sub={t('codeWhere')} />
       <Digits letters length={LENGTH} label={t('codeLabel')} value={code} onChange={change} onDone={(full) => void check(full)} busy={look.busy} autoFocus
         error={wrong ? (isApiError(wrong, 'not_found') ? t('unknown') : problem?.body) : undefined} />
-      {wrong ? null : <Text kind="note" className="tap-hint">{t('codeWhere')}</Text>}
-      <Button tone="action" busy={look.busy} disabled={code.length < LENGTH} onPress={() => void check(code)}>{t('check')}</Button>
+      <Button busy={look.busy} disabled={code.length < LENGTH} onPress={() => void check(code)}>{t('check')}</Button>
     </div>
   );
 }

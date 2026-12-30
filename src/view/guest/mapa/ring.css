@@ -2,9 +2,9 @@
 .ring > svg { position: absolute; inset: 0; }
 .ring-track { stroke: color-mix(in srgb, var(--ink) 12%, transparent); }
 .ring-line { stroke: var(--acc); stroke-linecap: round; transition: stroke-dashoffset 900ms var(--ease); }
-:root[data-theme='dark'] .ring-line { stroke: var(--accl); }
+[data-theme='dark'] .ring-line { stroke: var(--accl); }
 .ring-orbit { fill: var(--accl); transform-origin: center; animation: ring-orbit 9s linear infinite; }
-:root[data-theme='dark'] .ring-orbit { fill: var(--ink); }
+[data-theme='dark'] .ring-orbit { fill: var(--ink); }
 .ring-in { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1; }
 @keyframes ring-orbit { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .ring-orbit { animation: none; } .ring-line { transition: none; } }

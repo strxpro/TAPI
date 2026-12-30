@@ -1,41 +1,120 @@
-/* The stand hangs from the top edge, the phone comes from below. Only `transform` moves. */
-.tap-scene { position: relative; container-type: size; flex: 1 1 0px; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
-.tap-stand { position: relative; flex: none; align-self: center; width: 66%; height: var(--stand); display: flex; padding: 8% 7% 6%; border-radius: 0 0 var(--r-big) var(--r-big); background: var(--i); color: var(--f); transform-origin: 50% 0; }
-.tap-between { flex: 1 1 0px; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 14px 20px calc(var(--peek) + 10px); }
-.tap-phone { position: absolute; left: 50%; top: 0; width: 48%; height: 48%; min-height: 190px; margin-left: -24%; border-radius: var(--r-mid); color: var(--i); display: flex; flex-direction: column; padding: 13px 9%; transform-origin: 50% 0; will-change: transform; }
-.tap-phone i { flex: none; align-self: center; width: 38%; height: 12px; border-radius: 6px; background: currentColor; }
-.tap-phone .k-word { flex: none; height: 96px; margin-top: 12px; }
-.tap-busy { margin-top: 18px; text-align: center; text-wrap: balance; }
-.tap-full { position: absolute; inset: 0; display: flex; max-width: 460px; margin: 0 auto; }
-.tap-full .tap-stand { padding-top: calc(var(--safe-top, 0px) + 5%); }
+/* ── night in every theme ── */
+.night { position: relative; flex: 1; width: 100%; height: 100%; max-width: 460px; margin: 0 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--paper); color: var(--ink); }
+/* The lines of a screen of a camera, as in the first drawing. */
+.night::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, color-mix(in srgb, var(--ink) 2%, transparent) 0 2px, transparent 2px 5px); }
+.night > .k-screen { flex: 1; }
+.night .k-main > .k-button { flex: none; }
+.night .k-button[data-look=main], .night .k-button[data-look=main] .k-skin { background: var(--accl); color: var(--paper); box-shadow: none; }
 
-.tap-samples { flex: none; display: flex; flex-direction: column; gap: 8px; }
-.tap-samples h2 { font: inherit; padding: 0 14px; }
-.tap-reel { display: flex; gap: var(--gap); height: 64px; margin: 0 calc(-1 * var(--edge)); padding: 0 var(--edge); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding: var(--edge); scrollbar-width: none; }
+/* ── the scanner ── */
+.tap-home, .tap-reading { align-items: center; padding: calc(var(--safe-top, 0px) + 12px) var(--edge) calc(var(--nav-room) + 8px); }
+.tap-home { overflow-y: auto; scrollbar-width: none; }
+.tap-home::-webkit-scrollbar { display: none; }
+.tap-reading { padding-bottom: var(--safe-bottom, 0px); }
+.tap-top { flex: none; min-height: 18px; display: flex; align-items: center; }
+.tap-frame { flex: none; display: grid; margin-top: clamp(14px, 7.5vh, 76px); border-radius: 28px; transition: scale 320ms var(--ease-spring); }
+.tap-frame .k-scan { width: min(280px, 74vw, 36vh); display: grid; place-items: center; }
+button.tap-frame:active { scale: .97; transition-duration: 90ms; }
+.tap-go { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--accl) 15%, transparent); color: var(--accl); }
+.tap-says { flex: none; margin-top: clamp(16px, 4vh, 38px); text-align: center; animation: tap-rise 500ms var(--ease) both; }
+.tap-says h1 { font: 400 1.75rem/1.1 var(--font-head); letter-spacing: -.03em; text-wrap: balance; }
+.tap-says p:not(.k-eyebrow) { max-width: 27em; margin: 9px auto 0; font-size: 14px; line-height: 1.5; color: var(--sub); text-wrap: balance; }
+.tap-says[role=alert], .tap-says p[role=alert] { color: var(--ink); }
+.tap-spin { display: block; width: 30px; height: 30px; margin: 0 auto 16px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--ink) 18%, transparent); border-top-color: var(--accl); animation: tap-spin 750ms linear infinite; }
+.tap-ways { flex: none; align-self: stretch; margin-top: auto; padding-top: 12px; display: flex; flex-direction: column; gap: clamp(8px, 1.8vh, 18px); }
+.tap-ways section { text-align: center; }
+.tap-reel { display: flex; gap: 8px; margin: 4px calc(-1 * var(--edge)) 0; padding: 0 var(--edge); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
 .tap-reel::-webkit-scrollbar { display: none; }
-.tap-reel > * { scroll-snap-align: start; }
-@media (max-height: 640px) { .tap-reel { height: 52px; } .tap-samples { gap: 4px; } .tap-home .tap-stand { padding: 18px 7% 8px; } .tap-between { gap: 4px; padding-top: 8px; } }
+.tap-reel > button { flex: none; min-height: 44px; padding: 0 15px; border-radius: 13px; background: color-mix(in srgb, var(--ink) 7%, transparent); box-shadow: inset 0 0 0 1px var(--hair); font-size: 14px; font-weight: 600; letter-spacing: -.01em; transition: scale var(--press) var(--ease); }
+.tap-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.tap-pills > button { min-height: 44px; padding: 0 20px; border-radius: 22px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 24%, transparent); font-size: 14px; font-weight: 600; transition: scale var(--press) var(--ease); }
+.tap-pills > [data-main] { background: var(--accl); color: var(--paper); box-shadow: none; }
+.tap-reel > button:active, .tap-pills > button:active { scale: .95; }
 
-/* The party stands on the letters' colour of the place; in the dark on the page itself. */
-.tap-party { position: absolute; inset: 0; z-index: 4; background: var(--i); color: var(--f); }
-.tap-party > .k-screen { background: none; }
-:root[data-theme=dark] .tap-party { background: var(--ground); color: var(--ink); }
-.tap-party[data-flying] { will-change: clip-path; }
-.tap-slam { flex: 1 1 0px; min-height: 0; display: flex; margin: 6px -8px 0; }
-.tap-stampbox { display: grid; place-items: center; flex: 1 1 0px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; }
+.tap-type { display: flex; flex-direction: column; gap: 16px; }
+.tap-type .k-digits { gap: 5px; }
+
+/* ── after the stand ── */
+.tap-full { position: absolute; inset: 0; display: flex; }
+.tap-mid { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 4px 0 10px; }
+.tap-mid > h1:not(.tap-plus) { margin-top: 24px; font: 400 2.5rem/1.04 var(--font-head); letter-spacing: -.035em; text-wrap: balance; white-space: pre-line; animation: tap-rise 500ms var(--ease) both; }
+.tap-mid > h1 + p:not(.tap-where) { max-width: 25em; margin-top: 12px; font-size: 15px; line-height: 1.5; color: var(--sub); text-wrap: balance; animation: tap-rise 500ms 60ms var(--ease) both; }
+.tap-coin { width: 112px; height: 112px; border-radius: 50%; display: grid; place-items: center; background: var(--accl); color: var(--paper); box-shadow: inset 0 0 0 5px var(--accl), inset 0 0 0 6.5px color-mix(in srgb, var(--paper) 34%, transparent), 0 0 54px -6px color-mix(in srgb, var(--accl) 60%, transparent); }
+.tap-coin[data-quiet] { width: 84px; height: 84px; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--accl); box-shadow: none; }
+.tap-coin[data-drop] { animation: tap-coin 620ms var(--ease) 70ms both; }
+.tap-plus { font: 700 4.75rem/1 var(--font-head); letter-spacing: -.055em; font-variant-numeric: tabular-nums; }
+.tap-mid > .tap-plus { margin-top: 20px; }
+.tap-plus[data-pop] { display: block; animation: tap-pop 560ms var(--ease-spring) 40ms both; }
+.tap-where { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 8px; margin-top: 8px; font-size: 15px; color: var(--sub); font-variant-numeric: tabular-nums; }
+.tap-where > b { font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+
+.tap-seal { position: relative; width: 168px; height: 168px; display: grid; place-items: center; transition: scale 320ms var(--ease-spring); }
+.tap-seal > * { grid-area: 1 / 1; }
+.tap-seal:active, .tap-won:active { scale: .97; transition-duration: 90ms; }
+.tap-won { margin-top: 14px; padding: 0 10px; text-align: center; transition: scale 320ms var(--ease-spring); }
+.tap-parts { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 12px; }
+.tap-parts > span { padding: 5px 10px; border-radius: 9px; background: color-mix(in srgb, var(--accl) 13%, transparent); color: var(--accl); font-size: 13px; line-height: 1.35; animation: tap-rise 500ms 260ms var(--ease) both; }
+.tap-parts > span + span { animation-delay: 330ms; }
+.tap-gifts { flex: none; display: flex; gap: 10px; min-height: 132px; }
+.tap-gifts > * { position: relative; flex: 1 1 0; min-width: 0; min-height: 132px; border-radius: 20px; overflow: hidden; background: var(--surf); box-shadow: inset 0 0 0 1px var(--hair); text-align: left; animation: tap-rise 460ms var(--ease) both; transition: scale var(--press) var(--ease); }
+.tap-gifts > *:active { scale: .97; }
+.tap-gifts > .tap-room { visibility: hidden; }
+.tap-gifts > .tap-patch { display: flex; flex-direction: column; }
+.tap-patch > .tap-map { position: relative; inset: auto; flex: 1; }
+.tap-patch > b { flex: none; padding: 9px 14px 11px; background: var(--surf); font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
 .tap-map { position: absolute; inset: 0; pointer-events: none; }
-.tap-map-word { position: absolute; left: 0; right: 0; top: 0; height: 54px; padding: 11px 16px 7px; display: flex; background: var(--f); }
 /* A patch as wide as a thumb: the credit stays, only smaller. The whole map says the rest. */
 .tap-map .tmap-note { display: none; }
 .tap-map .tmap-foot { left: 0; right: 0; bottom: 0; }
-.tap-map .tmap-credit { flex: 1; font-size: 8px; font-stretch: 58%; line-height: 1.15; padding: 2px 14px 6px; border-radius: 0; background: none; color: var(--i); text-align: center; }
-.tap-parts > * { flex: 1 1 0px; min-width: 0; border-radius: var(--r-small); padding: 8px 10px; background: color-mix(in srgb, var(--f) 85%, var(--i)); display: flex; flex-direction: column; }
-.tap-parts { display: flex; gap: var(--gap); flex: none; margin: 8px -8px -8px; }
-.tap-parts b { font-size: var(--t-body); font-weight: 850; }
-.tap-level { position: absolute; inset: 0; z-index: 3; display: flex; }
-.tap-offer { flex: 1 1 0px; min-height: 0; display: flex; gap: 12px; }
-.tap-offer > div { flex: 1 1 0px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.tap-type { display: flex; flex-direction: column; gap: 12px; }
-.tap-type .k-digits { gap: 4px; }
-.tap-type .k-digits > span { font-size: min(2.5rem, 9.4vw); font-stretch: 62%; border-radius: var(--r-small); }
-.tap-hint { padding: 0 14px; }
+.tap-map .tmap-credit { flex: 1; font-size: 8px; line-height: 1.15; padding: 2px 8px 4px; border-radius: 0; background: none; color: var(--sub); text-align: center; white-space: normal; }
+.tap-offer { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; padding: 12px 14px 12px; }
+.tap-offer > :first-child { margin-bottom: auto; }
+.tap-offer > b { margin-top: 10px; font-size: 15px; font-weight: 600; line-height: 1.25; letter-spacing: -.015em; overflow-wrap: anywhere; }
+.tap-offer > small { margin-top: 3px; font-size: 13px; color: var(--accl); }
+.tap-on { flex: none; min-height: 56px; }
+.tap-on > * { animation: tap-rise 420ms var(--ease) both; }
+
+/* ── light, paper, a new level ── */
+.tap-burst { position: absolute; left: 50%; top: 27%; pointer-events: none; }
+.tap-burst > i { position: absolute; left: -310px; top: -310px; width: 620px; height: 620px; border-radius: 50%; animation: tap-burst 1.5s var(--ease) 70ms both; }
+.tap-burst > :nth-child(1) { background: radial-gradient(circle, color-mix(in srgb, var(--accl) 50%, transparent) 0%, color-mix(in srgb, var(--acc) 34%, transparent) 38%, transparent 70%); }
+.tap-burst > :nth-child(2) { border: 2px solid color-mix(in srgb, var(--accl) 55%, transparent); animation-delay: 250ms; }
+.tap-burst > :nth-child(3) { border: 1px solid color-mix(in srgb, var(--ink) 34%, transparent); animation-delay: 470ms; }
+.tap-confetti { position: absolute; z-index: 2; inset: 0; overflow: hidden; pointer-events: none; }
+.tap-confetti > i { position: absolute; opacity: 0; animation-timing-function: cubic-bezier(.2, .7, .3, 1); animation-fill-mode: none; will-change: transform, opacity; }
+.tap-level { position: absolute; inset: 0; z-index: 3; max-width: 460px; margin: 0 auto; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: var(--onacc); padding: 0 24px; }
+.tap-level-flood { position: absolute; left: 50%; top: 50%; width: 220vmax; height: 220vmax; margin: -110vmax; border-radius: 50%; background: var(--acc); animation: tap-flood 620ms var(--ease) both; }
+.tap-level > :not(i) { position: relative; }
+.tap-level .k-eyebrow { color: inherit; opacity: .8; animation: tap-rise 480ms 160ms var(--ease) both; }
+.tap-level > b { font: 700 11rem/1 var(--font-head); letter-spacing: -.07em; animation: tap-pop 700ms 140ms var(--ease-spring) both; }
+.tap-level > h2 { font: 400 2.5rem/1.05 var(--font-head); letter-spacing: -.035em; text-wrap: balance; animation: tap-rise 520ms 300ms var(--ease) both; }
+
+@media (max-height: 700px) {
+  .tap-party .k-ring, .tap-seal { scale: .8; margin: -18px 0; }
+  .tap-seal:active { scale: .77; }
+  .tap-plus { font-size: 3.5rem; }
+  .tap-won { margin-top: 0; }
+  .tap-says { margin-top: 14px; }
+  .tap-says h1 { font-size: 1.5rem; }
+  .tap-says p:not(.k-eyebrow) { margin-top: 5px; font-size: 13px; line-height: 1.4; }
+  .tap-home .tap-frame { margin-top: 10px; }
+  .tap-home .k-scan { width: min(280px, 74vw, 29vh); }
+  .tap-ways { padding-top: 8px; }
+  .tap-ways .k-eyebrow { display: none; }
+}
+
+@keyframes tap-spin { to { transform: rotate(360deg); } }
+@keyframes tap-rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes tap-pop { 0% { opacity: 0; transform: scale(.5); } 40% { opacity: 1; } }
+@keyframes tap-coin { 0% { opacity: 0; transform: translateY(-90px) scale(.7); } 60% { opacity: 1; transform: translateY(5px) scale(1.05); } 100% { transform: none; } }
+@keyframes tap-burst { 0% { transform: scale(.06); opacity: .85; } 70% { opacity: .45; } 100% { transform: scale(1); opacity: 0; } }
+@keyframes tap-flood { from { transform: scale(0); } }
+@keyframes tap-conf-a { 0% { opacity: 1; transform: none; } 42% { opacity: 1; transform: translate(calc(var(--way) * 96px), -250px) rotate(calc(var(--way) * 240deg)); } 100% { opacity: 0; transform: translate(calc(var(--way) * 168px), 110px) rotate(calc(var(--way) * 620deg)); } }
+@keyframes tap-conf-b { 0% { opacity: 1; transform: none; } 40% { opacity: 1; transform: translate(calc(var(--way) * 158px), -330px) rotate(calc(var(--way) * -200deg)); } 100% { opacity: 0; transform: translate(calc(var(--way) * 252px), 140px) rotate(calc(var(--way) * -540deg)); } }
+@keyframes tap-conf-c { 0% { opacity: 1; transform: none; } 44% { opacity: 1; transform: translate(calc(var(--way) * 58px), -186px) rotate(calc(var(--way) * 180deg)); } 100% { opacity: 0; transform: translate(calc(var(--way) * 112px), 150px) rotate(calc(var(--way) * 430deg)); } }
+@media (prefers-reduced-motion: reduce) {
+  .night *, .tap-level *, .tap-level-flood { animation-duration: 1ms !important; animation-delay: 0s !important; }
+  .tap-spin { animation: k-breathe 1.6s ease-in-out infinite !important; animation-duration: 1.6s !important; }
+  .tap-burst { display: none; }
+}
+@media (max-width: 359px) { .tap-patch > b { padding-inline: 11px; font-size: 13px; letter-spacing: -.02em; } .tap-map .tmap-credit { font-size: 7px; } }

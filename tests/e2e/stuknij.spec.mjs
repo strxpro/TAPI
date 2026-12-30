@@ -49,7 +49,8 @@ test('G-STUKNIJ-01 bębnienie palcem przyspiesza święto, ale niczego pod spode
   await h.wait(500);
   expect(await screenName(h)).toBe('guest.stamp');
   // A calm touch is a choice again.
-  await h.page.touchscreen.tap(195, 300);
+  const number = await top(h).getByText('+100').first().boundingBox();
+  await h.page.touchscreen.tap(195, number.y + number.height / 2);
   await h.wait(800);
   expect(await screenName(h)).toBe('guest.points');
 });
@@ -72,7 +73,7 @@ test('G-STUKNIJ-03 kod z ręki: małe litery, myślnik i spacja, zły kod zostaj
   await signIn(h);
   const [stand] = await stands(h);
   await show(h, 'guest.tap');
-  await h.tap(button(h, 'Wpisz kod'));
+  await h.tap(button(h, 'Wpisz kod ręcznie'));
   await expect(digits(h)).toHaveAttribute('inputmode', 'text');
   await expect(digits(h)).toHaveAttribute('autocapitalize', 'characters');
   await digits(h).pressSequentially('zzzz-zzzz');
@@ -98,7 +99,7 @@ for (const [name, answer, said] of [
       await expect.poll(() => h.calls('settings').length + h.calls('open').length).toBeGreaterThan(0);
     }
     if (name.startsWith('kod')) await expect(h.page.getByText('To nie jest kod TAPI')).toBeVisible();
-    await expect(button(h, 'Wpisz kod')).toBeVisible();
+    await expect(button(h, 'Wpisz kod ręcznie')).toBeVisible();
   });
 }
 
@@ -145,7 +146,7 @@ test('G-STUKNIJ-08 zamknięte, nieznany kod i wyłączony stojak mają swoje zda
   const { code, name } = (await stands(h)).find((one) => one.name === 'Zorzyk');
   await show(h, 'guest.stamp', { code });
   await expect(top(h).getByRole('alert')).toContainText('Punkty zbierasz, gdy lokal jest otwarty.');
-  await expect(button(h, new RegExp(name))).toBeVisible();
+  await expect(button(h, new RegExp(`^${name}`))).toBeVisible();
   await show(h, 'guest.stamp', { code: 'ZZZZZZZZ' });
   await expect(top(h).getByRole('alert')).toContainText('Lokal mógł wymienić stojak');
   await faults(h, { 'tap.checkIn': { code: 'not_allowed', details: { reason: 'off' } } });
@@ -186,7 +187,7 @@ test('G-STUKNIJ-10 nowy poziom i drugi tydzień serii', phone, async (h) => {
   await expect(top(h).getByText('2. tydzień')).toBeVisible();
   await expect(top(h).getByText('+120').first()).toBeVisible();
   await show(h, 'guest.stamp', { code: c.code });
-  await expect(top(h).getByText('Poziom 2')).toBeVisible();
+  await expect(top(h).getByText('Nowy poziom')).toBeVisible();
   await h.page.touchscreen.tap(195, 400);
   await expect(button(h, 'Dalej')).toBeVisible();
 });
