@@ -14,10 +14,18 @@ const pad = (n: number): string => String(n).padStart(2, '0');
 const formatters = new Map<string, Intl.DateTimeFormat>();
 const offsets = new Map<string, number>();
 
-/** Local time minus UTC. The offset never changes inside a quarter of an hour, so it is remembered. */
+/**
+ * Local time minus UTC. Asking Intl is slow and the demo asks thousands of times when it starts. A day that
+ * begins and ends with the same offset has it all day long; only the two nights a year are read by the quarter.
+ */
 function offsetAt(at: number, zone: string): number {
-  const slot = Math.floor(at / (15 * MINUTE));
-  const key = `${zone}|${slot}`;
+  const day = Math.floor(at / DAY) * DAY;
+  const offset = readOffset(day, zone);
+  return offset === readOffset(day + DAY, zone) ? offset : readOffset(Math.floor(at / (15 * MINUTE)) * 15 * MINUTE, zone);
+}
+
+function readOffset(start: number, zone: string): number {
+  const key = `${zone}|${start}`;
   const known = offsets.get(key);
   if (known !== undefined) return known;
   let formatter = formatters.get(zone);
@@ -27,7 +35,6 @@ function offsetAt(at: number, zone: string): number {
     });
     formatters.set(zone, formatter);
   }
-  const start = slot * 15 * MINUTE;
   const part: Partial<Record<Intl.DateTimeFormatPartTypes, number>> = {};
   for (const { type, value } of formatter.formatToParts(start)) part[type] = Number(value);
   const local = Date.UTC(part.year ?? 0, (part.month ?? 1) - 1, part.day ?? 1, part.hour ?? 0, part.minute ?? 0);

@@ -11,7 +11,6 @@ import { app, boot, native, notify, on, storage, vault } from '../feel/bridge';
 import type { GateReason } from '../shell/sheets';
 import type { Api, CallArgs, MethodName, ResultOf, Session } from './contract';
 import { data } from './hooks';
-import { createLive } from './live';
 import { LiveAuth, reasonFor, type Project, type SessionNeed } from './session';
 import { NOTE, type Notes, type Vault } from './storage';
 
@@ -108,6 +107,8 @@ async function choose(project: Project | null, demo: StartOptions['demo']): Prom
   if (!project) return pretend('not_configured');
   if (notes.get(NOTE.engine) === 'demo') return pretend('chosen');
   const auth = new LiveAuth({ ...project, vault: secret, notes, toServer: (at) => data.toServer(at) });
+  // The client of the server is not even read by the phone in the demo.
+  const { createLive } = await import('./live');
   const live = createLive({ ...project, auth });
   await auth.ready;
   // Whoever has been here before gets the real app also in a cellar: old answers and "no connection", never samples.

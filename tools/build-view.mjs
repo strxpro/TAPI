@@ -30,7 +30,12 @@ const TARGET = ['safari16.4', 'chrome100'];
 const args = process.argv.slice(2);
 const has = (flag) => args.includes(flag);
 const valueOf = (flag) => args.find((a) => a.startsWith(`${flag}=`))?.slice(flag.length + 1);
-const OUT = resolve(ROOT, valueOf('--out') || 'assets/app.html');
+if (valueOf('--out') === '') {
+  // An unset variable in a script: writing over assets/app.html is not what was meant.
+  console.error('\n  --out= nie ma nazwy pliku.\n');
+  process.exit(1);
+}
+const OUT = resolve(ROOT, valueOf('--out') ?? 'assets/app.html');
 const ENTRY = resolve(ROOT, valueOf('--entry') ?? 'src/view/main.tsx');
 const DEV = has('--dev');
 
@@ -52,7 +57,7 @@ function publicEnv() {
  * text and becomes a script when the first module that imports them runs. Import them only
  * from modules reached through import(), and the start of the app never pays for them.
  */
-const PARTS = ['maplibre-gl', 'three'];
+const PARTS = ['maplibre-gl', 'three', '@supabase/supabase-js'];
 const partId = (name) => `part-${name.replace(/[^a-z0-9]+/gi, '-')}`;
 const parts = new Map();
 
