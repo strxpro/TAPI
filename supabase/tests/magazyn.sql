@@ -124,9 +124,13 @@ select pg_temp.is('nie skasuję', pg_temp.try(:'ola', 'delete from storage.objec
 select pg_temp.is('funkcji reguł nie zawoła się wprost', pg_temp.try(:'ola', 'select private.may_open_file(''room/x'', null)'), '42501');
 
 /* ─── zalew ─── */
-insert into storage.objects (bucket_id, name, owner_id) select 'public', 'avatar/' || gen_random_uuid() || '.jpg', :'jan' from generate_series(1, 399);
-select pg_temp.is('czterysetny plik wchodzi', pg_temp.up(:'jan', 'public/avatar/' || :'u' || '20.jpg'), '1');
-select pg_temp.is('czterysta pierwszy nie', pg_temp.up(:'jan', 'public/avatar/' || :'u' || '21.jpg'), '42501');
+insert into storage.objects (bucket_id, name, owner_id) select 'public', 'avatar/' || gen_random_uuid() || '.jpg', :'jan' from generate_series(1, 59);
+select pg_temp.is('gość: sześćdziesiąty plik wchodzi', pg_temp.up(:'jan', 'public/avatar/' || :'u' || '20.jpg'), '1');
+select pg_temp.is('gość: sześćdziesiąty pierwszy nie', pg_temp.up(:'jan', 'public/avatar/' || :'u' || '21.jpg'), '42501');
+insert into storage.objects (bucket_id, name, owner_id) select 'public', 'menu/' || gen_random_uuid() || '.jpg', :'own'
+  from generate_series(1, 399 - (select count(*)::int from storage.objects where owner_id = :'own'));
+select pg_temp.is('lokal: czterysetny plik wchodzi', pg_temp.up(:'own', 'public/menu/' || :'u' || '22.jpg'), '1');
+select pg_temp.is('lokal: czterysta pierwszy nie', pg_temp.up(:'own', 'public/menu/' || :'u' || '23.jpg'), '42501');
 
 /* ─── sprzątanie widzi to samo, co wpuściły reguły ─── */
 update storage.objects set created_at = now() - interval '2 days';
