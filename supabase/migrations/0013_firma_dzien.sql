@@ -542,7 +542,7 @@ declare
   s jsonb := case when jsonb_typeof(p -> 'settings') = 'object' then p -> 'settings' else '{}' end;
   bounds jsonb := private.cfg('booking', 'bounds');
   is_on boolean := private.a_bool(s, 'enabled', true);
-  slot integer := private.a_int(s, 'slotMin', 0, 1440);
+  slot integer := private.a_int(s, 'slotMin', -1000000, 1000000);
   seats integer := private.a_int(s, 'seats', (bounds #>> '{seats,0}')::integer, (bounds #>> '{seats,1}')::integer);
   stay integer := private.a_int(s, 'stayMin', (bounds #>> '{stayMin,0}')::integer, (bounds #>> '{stayMin,1}')::integer);
   party integer := private.a_int(s, 'maxParty', (bounds #>> '{maxParty,0}')::integer, least((bounds #>> '{maxParty,1}')::integer, seats));

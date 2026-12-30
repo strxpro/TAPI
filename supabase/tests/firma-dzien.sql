@@ -130,8 +130,10 @@ begin
   perform pg_temp.eq('właścicielka wie', (select to_jsonb(n.title) from public.notifications n join auth.users u on u.id = n.user_id where u.email = 'ania@test.pl' and n.kind = 'biz_team_joined'), '"Celina dołącza do zespołu"');
   perform pg_temp.no('kod działa raz', pg_temp.call('bartek', 'biz.team.join', jsonb_build_object('code', x -> 'code')), 'expired');
   perform pg_temp.no('już w zespole', pg_temp.call('celina', 'biz.team.join', jsonb_build_object('code', x -> 'code')), 'conflict', '{"reason":"already_member"}');
+  update public.venue_members set since = now() - interval '1 hour' where venue_id = v and role = 'owner';
   x := pg_temp.call('celina', 'biz.team.list', pg_temp.at('zorza'));
   perform pg_temp.eq('lista', jsonb_build_array(jsonb_array_length(x -> 'members'), x #> '{members,0,role}', x #> '{members,1,me}', x -> 'invites', to_jsonb(pg_temp.keys(x #> '{members,0}'))), '[2,"owner",true,[],"id,me,person,role,since"]');
+  perform pg_temp.no('obcy nie widzi zespołu', pg_temp.call('obcy', 'biz.team.list', pg_temp.at('zorza')), 'not_allowed', '{"reason":"role"}');
   perform pg_temp.put('ania', x #> '{members,0}');
   perform pg_temp.put('celina', x #> '{members,1}');
   perform pg_temp.no('obsługa nie zaprasza', pg_temp.call('celina', 'biz.team.invite', pg_temp.at('zorza', '{"role":"staff"}')), 'not_allowed', '{"reason":"role"}');
@@ -257,6 +259,30 @@ begin
   perform pg_temp.eq('co się działo', (select jsonb_agg(distinct f -> 'kind') from jsonb_array_elements(x -> 'feed') f), '["booking","coupon","first_tap","tap"]');
   perform pg_temp.eq('właścicielka: dodaj zdjęcie', pg_temp.call('ania', 'biz.today.get', pg_temp.at('zorza')) -> 'hint', '{"key":"add_photo"}');
   perform pg_temp.no('obcy', pg_temp.call('obcy', 'biz.today.get', pg_temp.at('zorza')), 'not_allowed', '{"reason":"role"}');
+  -- dalsze podpowiedzi po kolei; każda znika, gdy właścicielka ją załatwi
+  insert into public.venue_photos (venue_id, photo, pos) values (v, '{"id":"1","ref":"public/venue/a.jpg","width":10,"height":10,"color":"#aabbcc","focal":{"x":0.5,"y":0.5}}', 0);
+  perform pg_temp.eq('karta', pg_temp.call('ania', 'biz.today.get', pg_temp.at('zorza')) -> 'hint', '{"key":"add_menu"}');
+  with s as (insert into public.menu_sections (venue_id, name, pos) values (v, '{"pl":"Kawy","en":"","it":""}', 0) returning id)
+  insert into public.menu_items (venue_id, section_id, name, pos) select v, id, '{"pl":"Flat white","en":"","it":""}', 0 from s;
+  perform pg_temp.eq('stojak', pg_temp.call('ania', 'biz.today.get', pg_temp.at('zorza')) -> 'hint', '{"key":"order_stand"}');
+  update public.offers set valid_to = now() + interval '1 day' where id = offer;
+  perform pg_temp.eq('oferta się kończy', pg_temp.call('admin', 'biz.today.get', pg_temp.at('zorza')) -> 'hint', jsonb_build_object('key', 'offer_ending', 'offerId', offer, 'at', private.iso(now() + interval '1 day')));
+  insert into public.reviews (venue_id, user_id, stars, text, visited_on) select v, id, 4, 'Dobra kawa i cisza', today from auth.users where email = 'bartek@test.pl';
+  perform pg_temp.eq('opinia', pg_temp.call('ania', 'biz.today.get', pg_temp.at('zorza')) -> 'hint', '{"key":"answer_reviews","count":1}');
+  update public.offers set paused_at = now() where id = offer;
+  perform pg_temp.eq('oferta', pg_temp.call('ania', 'biz.today.get', pg_temp.at('zorza')) -> 'hint', '{"key":"add_offer"}');
+  update public.plan_periods set ends_at = now() + interval '3 days', by = 'trial' where venue_id = v;
+  perform pg_temp.eq('koniec próby', pg_temp.call('ania', 'biz.today.get', pg_temp.at('zorza')) -> 'hint', jsonb_build_object('key', 'trial_ending', 'at', private.iso(now() + interval '3 days')));
+  update public.plan_periods set ends_at = now() + interval '60 days', by = 'paid' where venue_id = v;
+  update public.offers set paused_at = null, valid_to = null where id = offer;
+  update public.reviews set reply_text = 'Dziękujemy', reply_at = now() where venue_id = v;
+  insert into public.stands (venue_id, type, code) values (v, 'stand', private.code(8));
+  update public.taps set at = at - interval '12 days', test = test or at < now() where venue_id = v;
+  perform pg_temp.eq('cisza', pg_temp.call('ania', 'biz.today.get', pg_temp.at('zorza')) -> 'hint', '{"key":"quiet","days":12}');
+  update public.taps set at = at + interval '12 days' where venue_id = v;
+  perform pg_temp.eq('wszystko zrobione', pg_temp.call('ania', 'biz.today.get', pg_temp.at('zorza')) -> 'hint', 'null');
+  update public.taps set test = false where venue_id = v and not (visit_no = 1 and at = now() and user_id is not null);
+  delete from public.reviews where venue_id = v;
   x := pg_temp.call('celina', 'biz.results.get', pg_temp.at('zorza', jsonb_build_object('from', today - 6, 'to', today)));
   perform pg_temp.eq('kształt', to_jsonb(pg_temp.keys(x)), '"before,bookings,coupons,days,from,guests,hours,offers,reviews,taps,to"');
   perform pg_temp.eq('tydzień', jsonb_build_array(x -> 'taps', x -> 'guests', x -> 'coupons', x -> 'reviews', jsonb_array_length(x -> 'days'), x #> '{days,6}', x #> '{offers,0,used}', x -> 'before'),
@@ -266,6 +292,13 @@ begin
   perform pg_temp.no('dalej niż plan', pg_temp.call('celina', 'biz.results.get', pg_temp.at('zorza', jsonb_build_object('from', today - 90, 'to', today))), 'not_allowed', '{"reason":"plan"}');
   perform pg_temp.no('od tyłu', pg_temp.call('celina', 'biz.results.get', pg_temp.at('zorza', jsonb_build_object('from', today + 2, 'to', today + 1))), 'invalid', '{"fields":{"from":"too_big","to":"too_far_ahead"}}');
   perform pg_temp.no('obcy', pg_temp.call('obcy', 'biz.results.get', pg_temp.at('zorza')), 'not_allowed', '{"reason":"role"}');
+
+  /* ─── odwołanie od zawieszenia ─── */
+  update public.venues set status = 'suspended', statement_reason = 'spam', statement_text = 'x', statement_at = now() where id = v;
+  perform pg_temp.no('zawieszony nie wpisuje nowych', pg_temp.call('ania', 'biz.bookings.create', pg_temp.at('zorza')), 'not_allowed', '{"reason":"state"}');
+  x := pg_temp.call('ania', 'biz.venues.submit', pg_temp.at('zorza', jsonb_build_object('termsVersion', biz_terms, 'phone', '600 100 200', 'message', 'To pomyłka')));
+  perform pg_temp.eq('odwołanie: dalej zawieszony, powód zostaje', jsonb_build_array(x -> 'status', x -> 'inReview', x #> '{statement,reason}'), '["suspended",true,"spam"]');
+  perform pg_temp.eq('rodzaj', (select to_jsonb(a.kind) from public.venue_applications a where a.venue_id = v and a.status = 'open'), '"appeal"');
 
   /* ─── odejście i koniec ─── */
   perform pg_temp.eq('obsługa odchodzi sama', pg_temp.call('celina', 'biz.team.remove', pg_temp.at('zorza', jsonb_build_object('memberId', pg_temp.v('celina')))), '{"ok":true}');
@@ -277,11 +310,22 @@ begin
   perform pg_temp.no('trzeba wpisać nazwę', pg_temp.call('ania', 'biz.venues.remove', pg_temp.at('zorza')), 'invalid', '{"fields":{"confirmName":"required"}}');
   perform pg_temp.no('i to tę', pg_temp.call('ania', 'biz.venues.remove', pg_temp.at('zorza', '{"confirmName":"Zorza"}')), 'invalid', '{"fields":{"confirmName":"unknown"}}');
   perform pg_temp.no('obcy', pg_temp.call('obcy', 'biz.venues.remove', pg_temp.at('zorza', '{"confirmName":"Zorza Północna"}')), 'not_allowed', '{"reason":"role"}');
+  insert into public.events (venue_id, starts_at, cat, title_pl, title_en, title_it, title) values (v, now() + interval '5 days', 'noc', 'Koncert', 'Gig', 'Concerto', '{"pl":"Koncert","en":"Gig","it":"Concerto"}');
+  insert into public.saved_events (user_id, event_id) select u.id, e.id from auth.users u, public.events e where u.email = 'bartek@test.pl' and e.venue_id = v;
+  insert into public.stand_orders (venue_id, quantity, color, delivery, address, items_grosze, shipping_grosze) values (v, 1, 'black', 'courier', '{}', 1, 1);
+  insert into public.billing_requests (venue_id, plan, period, price_grosze, invoice) values (v, 'pro', 'month', 1, '{}');
   y := pg_temp.at('zorza', jsonb_build_object('confirmName', ' zorza  PÓŁNOCNA ', 'onceKey', gen_random_uuid()));
   perform pg_temp.eq('koniec', pg_temp.call('ania', 'biz.venues.remove', y), '{"ok":true}');
   perform pg_temp.eq('powtórka po zgubionej odpowiedzi', pg_temp.call('ania', 'biz.venues.remove', y), '{"ok":true}');
   perform pg_temp.eq('kupon wrócił raz', (select jsonb_agg(points) from public.points_ledger where reason = 'refund'), '[100]');
   perform pg_temp.eq('goście wiedzą', (select jsonb_agg(n.kind order by n.kind) from public.notifications n join auth.users u on u.id = n.user_id where u.email = 'bartek@test.pl' and n.kind in ('claim_refunded', 'booking_cancelled')), '["booking_cancelled","booking_cancelled","claim_refunded"]');
+  perform pg_temp.eq('kto zapisał wydarzenie, też', (select to_jsonb(n.title || ' ' || n.body like '%Koncert%') from public.notifications n where n.kind = 'event_cancelled'), 'true');
+  perform pg_temp.eq('nic nie zostało otwarte', (select jsonb_build_array(
+    (select count(*) from public.queue_items q where q.venue_id = v and q.status = 'open'), (select count(*) from public.stand_orders o where o.venue_id = v and o.status = 'requested'),
+    (select count(*) from public.billing_requests b where b.venue_id = v and b.status = 'open'), (select count(*) from public.venue_applications a where a.venue_id = v and a.status = 'open'),
+    (select count(*) from public.offers o where o.venue_id = v and o.removed_at is null), (select count(*) from public.events e where e.venue_id = v and e.removed_at is null),
+    (select count(*) from public.stands s where s.venue_id = v and s.active), (select count(*) from public.venue_members m where m.venue_id = v))), '[0,0,0,0,0,0,0,0]');
+  perform pg_temp.eq('dziennik', (select jsonb_agg(l.action order by l.at) from public.audit_log l where l.target_id = v), '["biz.venues.submit","biz.venues.submit","biz.venues.remove"]');
   perform pg_temp.eq('nie ma go na liście', pg_temp.call('ania', 'biz.venues.mine'), '[]');
   perform pg_temp.eq('ani w szukaniu', pg_temp.call('obcy', 'biz.venues.search', '{"q":"zorza"}'), '[]');
 end $$;
