@@ -53,7 +53,7 @@ export default function Topics({ active }: ScreenProps<'guest.notifications'>) {
   };
   const silent = push.state === 'browser' || push.state === 'no_push';
   return (
-    <Room {...frame}>
+    <Room {...frame} min={push.state === 'ask' || push.state === 'blocked' ? 940 : 780}>
       {push.state === 'ask' && (
         <Block tone="lemon" grow={2.3} role="group" pad="18px 20px 16px">
           <Word heading={2} valign="middle">{t('askTitle')}</Word>

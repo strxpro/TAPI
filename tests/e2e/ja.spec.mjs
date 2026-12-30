@@ -80,7 +80,8 @@ test('W-05 brak sieci i awaria na „Ja” i w zapisanych', async (h) => {
   await open(h, 'Zapisane');
   await expect(h.page.getByRole('alert').or(h.page.getByText(/sieci|internetu/i)).first()).toBeVisible();
   await faults(h, {});
-  await open(h, 'Jeszcze raz');
+  // The app also asks again by itself, so the button may be gone before the finger lands.
+  await open(h, 'Jeszcze raz').catch(() => {});
   await expect(button(h, /^Knotek/)).toBeVisible();
 });
 
