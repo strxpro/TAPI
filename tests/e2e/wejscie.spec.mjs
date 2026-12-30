@@ -106,3 +106,23 @@ test('G-WEJSCIE rezygnacja nic nie zapisuje', city, async (h) => {
   await expect(dialog(h)).toHaveCount(0);
   await expect(button(h, 'Zapisz')).toHaveAttribute('aria-pressed', 'false');
 });
+
+test('G-WEJSCIE-03 niski telefon: przycisk wejścia widać w całości, a arkusz przewija się pod nim', { ...city, width: 360, height: 640 }, async (h) => {
+  await expect(button(h, /^Gałgan/)).toBeVisible();
+  await h.tap(h.page.getByRole('navigation').getByRole('button', { name: /^Ja/ }));
+  await h.wait(900);
+  await h.tap(button(h, 'Zaloguj').first());
+  await expect(email(h)).toBeVisible();
+  await h.wait(600);
+  const digits = await toCode(h);
+  await code(h).fill(digits);
+  await expect(h.page.getByRole('textbox', { name: 'Imię' })).toBeVisible({ timeout: 8000 });
+  await h.wait(600);
+  const enter = button(h, 'Wchodzę');
+  const frame = await dialog(h).boundingBox();
+  const at = await enter.boundingBox();
+  expect(at.y + at.height).toBeLessThanOrEqual(frame.y + frame.height);
+  await h.drag({ x: 180, y: 420 }, [0, -260], { ms: 220 });
+  await h.wait(500);
+  await expect(button(h, 'Polityka prywatności')).toBeInViewport({ ratio: 1 });
+});

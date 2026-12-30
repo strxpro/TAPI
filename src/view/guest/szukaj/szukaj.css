@@ -1,4 +1,5 @@
-.q { display: flex; flex-direction: column; gap: var(--gap); min-height: calc(100vh - 160px); }
+/* As tall as a sheet can be, always: the field must not move when the list gets shorter. */
+.q { display: flex; flex-direction: column; gap: var(--gap); min-height: calc(100vh - var(--safe-top, 0px) - 20px - max(var(--kb, 0px), var(--safe-bottom, 0px)) - 2 * var(--edge)); }
 .q-head { padding-right: 66px; }
 /* With bigger letters in the phone the invitation must not run under the ×. */
 .q-head .k-field-box > label, .q-head input { font-size: min(2.75rem, 11.4vw) !important; }
