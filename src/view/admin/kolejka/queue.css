@@ -1,0 +1,43 @@
+.aq { flex: 1 1 0px; min-height: 0; display: flex; flex-direction: column; gap: var(--gap); }
+.aq > .k-stack, .aq-why > .k-stack { flex: 1 1 0px; min-height: 0; }
+.aq-head { flex: none; height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 14px; }
+.aq-head > [data-late] { background: var(--f); color: var(--i); border-radius: 20px; padding: 7px 14px; margin-left: -8px; }
+/* "Cofnij" lies on the pile, under the thumb. The pile keeps its room to the end, so the card never jumps. */
+.aq-undo { position: absolute; left: 0; right: 0; bottom: 0; height: 60px; border-radius: 30px; overflow: hidden; background: var(--f); color: var(--i); animation: aq-in 320ms var(--ease) both; }
+.aq-undo-left { position: absolute; inset: 0; background: color-mix(in srgb, var(--f) 85%, var(--i)); transform-origin: 0 50%; }
+.aq-undo > button { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 24px; transition: transform var(--press) ease-out; }
+.aq-undo > button:active { transform: scale(0.97); }
+.aq-undo-word { width: 34%; height: 34px; display: flex; }
+@keyframes aq-in { from { transform: translateY(120%); opacity: 0; } }
+
+.aq-room { position: relative; overflow-x: clip; flex: 1 1 0px; min-height: 0; display: flex; flex-direction: column; }
+.aq-room > .k-decide { margin-bottom: calc(63px - var(--strips)); }
+.aq-room > .k-stack { flex: 1 1 0px; min-height: 0; }
+.aq-room > .aq-pile { margin: var(--gap) 0 66px; }
+.aq-room[data-undo] .k-strip { opacity: 0; }
+.aq-room .k-strip { transition: opacity var(--fade) linear; }
+.aq-said { margin-top: 4px; }
+.aq-room[data-asking] .k-decide-room { visibility: hidden; }
+.aq-room[data-asking] .k-decide-room * { visibility: hidden !important; }
+.aq-why { position: absolute; inset: 0; bottom: 63px; display: flex; flex-direction: column; }
+
+/* The card: everything over the buttons opens the details. */
+.aq-card { flex: 1 1 0px; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.aq-line { flex: none; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 12px; margin-bottom: 2px; }
+.aq-line > :first-child { min-width: 0; }
+.aq-line > button { flex: none; }
+.aq-card > .k-block { flex: var(--grow, 1) 1 0px; min-height: 0; }
+.aq-ask { flex: 2 1 0px; min-height: 0; display: flex; margin: 0 12px; }
+.aq-map { position: relative; flex: 2.2 1 0px; min-height: 0; border-radius: 34px; overflow: hidden; }
+.aq-map > * { position: absolute !important; inset: 0; pointer-events: none; }
+.aq-stand { flex: 2.4 1 0px; min-height: 0; border-radius: 34px; display: flex; justify-content: center; background: color-mix(in srgb, var(--f) 85%, var(--i)); overflow: hidden; }
+.aq-stand > * { flex: 1; transform: scale(1.35); }
+.aq-warn { flex: none; border-radius: 24px; padding: 10px 16px; background: var(--f); color: var(--i); }
+
+/* What has been decided falls onto a pile. */
+.aq-pile { flex: none; display: flex; flex-direction: column-reverse; gap: var(--gap); }
+.aq-pile > i { height: 15px; border-radius: 7.5px; background: var(--f); animation: aq-fall 520ms var(--ease) both; }
+@keyframes aq-fall { from { transform: translateY(-60vh); } 70% { transform: translateY(0) scale(1, 0.6); } }
+@media (prefers-reduced-motion: reduce) {
+  .aq-undo, .aq-pile > i { animation: none; }
+}
