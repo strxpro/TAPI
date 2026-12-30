@@ -40,11 +40,6 @@ language sql volatile security definer set search_path = '' as $$
   select 1 from public.rooms x where x.id = r for no key update;
 $$;
 
-create function private.crew_name(who uuid) returns text
-language sql stable security definer set search_path = '' as $$
-  select coalesce((regexp_match(p.name, '\S+'))[1], '') from public.profiles p where p.id = who;
-$$;
-
 /* ──────────────────────────────────────────────────────────────── pokój ── */
 
 /** Wpis w pokoju. Własne słowa są przeczytane, ale tylko gdy ktoś był na bieżąco. */
@@ -212,7 +207,7 @@ begin
     since := now();
     insert into public.friends (a, b, since, invited_by) values (least(me, i.host), greatest(me, i.host), since, i.host);
     update public.friend_invites x set uses = x.uses + 1 where x.code = private.clean_code(p ->> 'code');
-    perform private.notify(i.host, 'friend_joined', jsonb_build_object('name', private.crew_name(me)), '{"to":"friends"}');
+    perform private.notify(i.host, 'friend_joined', jsonb_build_object('name', private.stranger_name(me)), '{"to":"friends"}');
   end if;
   return private.once_done(me, 'friends.accept', p, private.friend_view(i.host, since));
 end $$;
@@ -607,7 +602,7 @@ begin
   end if;
   for who in select x.user_id from public.room_members x where x.room_id = r.id and x.user_id <> me order by x.user_id loop
     if not private.blocks(who, me) then
-      perform private.notify(who, 'room_message', jsonb_build_object('room', r.name, 'name', private.crew_name(me), 'text', words),
+      perform private.notify(who, 'room_message', jsonb_build_object('room', r.name, 'name', private.stranger_name(me), 'text', words),
         jsonb_build_object('to', 'room', 'roomId', r.id));
     end if;
   end loop;
@@ -770,12 +765,19 @@ declare
   likes text[] := array(select unnest(p.interests) from public.profiles p where p.id = me);
   kinds text[] := array(select k from unnest(likes) i cross join lateral jsonb_array_elements_text(private.cfg('interests', i, 'kinds')) k);
   shows text[] := array(select k from unnest(likes) i cross join lateral jsonb_array_elements_text(private.cfg('interests', i, 'events')) k);
+  deals text[];
 begin
+  -- oferty całego miasta jednym zapytaniem; po jednym lokalu tylko dla kilku wybranych miejsc
+  if keys is null then
+    deals := array(select o.venue_id from private.first_offers() o);
+  elsif not lite then
+    deals := array(select v.id from public.venues v where 'venue:' || v.id = any (keys) and private.first_offer(v.id, me) is not null);
+  end if;
   return query
   select 'venue:' || v.id, 'venue', v.id, v.kind, v.id, jsonb_build_object('pl', v.name, 'en', v.name, 'it', v.name), v.tagline,
          v.lat, v.lng, coalesce(v.address, ''), (select f.photo from public.venue_photos f where f.venue_id = v.id order by f.pos, f.id limit 1),
          (spend ->> v.price_level::text)::integer, v.moods, cardinality(array_positions(kinds, v.kind)),
-         not lite and private.first_offer(v.id, me) is not null,
+         coalesce(v.id = any (deals), false),
          case when not lite then coalesce((private.rating_of(v.id) ->> 'average')::double precision, 0) end,
          null::integer, false,
          case when not lite then (select range_agg(tstzrange(s.starts_at, s.ends_at, '[]')) from private.open_spans(v.id, first, 4) s) end,
@@ -1087,7 +1089,7 @@ language plpgsql stable security definer set search_path = '' as $$
 declare x public.plans;
 begin
   select * into x from public.plans z where z.id = plan_view.id;
-  return private.plan_card(x.id) || jsonb_build_object('mine', x.user_id is not distinct from me, 'author', private.crew_name(x.user_id),
+  return private.plan_card(x.id) || jsonb_build_object('mine', x.user_id is not distinct from me, 'author', private.stranger_name(x.user_id),
     'draft', private.plan_fit(me, x.request, x.stops));
 end $$;
 
@@ -1243,3 +1245,15 @@ begin
   return '{"ok":true}';
 end $$;
 select private.expose('plans.remove', 'user');
+
+create index room_photos_ref on public.room_photos ((photo ->> 'ref'));
+
+/** Czy ta osoba może otworzyć plik z pokoju. Dla reguł magazynu: `name` bez nazwy kubła. Przed odsłonięciem nikt, także autor. */
+create function private.can_open_room_file(name text, who uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.room_photos x
+      join public.rooms r on r.id = x.room_id and r.reveal_at <= now()
+      join public.room_members m on m.room_id = x.room_id and m.user_id = who
+     where x.photo ->> 'ref' = 'private/' || $1 and not private.is_blocked(who, x.user_id));
+$$;
