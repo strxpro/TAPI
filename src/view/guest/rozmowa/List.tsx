@@ -253,8 +253,12 @@ export function List({ ref, items, active, hasOlder, loadingOlder, olderError, o
       finger.mode = 'held';
       mute = true;
       feel('zatrzask');
-      const { id, item, bubble, x, y } = finger;
+      const mine = finger;
+      const { id, item, bubble, x, y } = mine;
       delete bubble.dataset.held;
+      // A card in the bubble has been leaning after this finger, and a sheet may be waiting for it: from now on it only chooses.
+      bubble.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerId: id, clientX: x, clientY: y }));
+      finger = mine;
       now.current.onHold({ item, bubble, x, y, finger: id });
     };
     const move = (event: PointerEvent) => {
