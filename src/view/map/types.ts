@@ -128,7 +128,7 @@ export interface CityMapProps {
   colors?: MapColors;
   /** Default `light`. Chooses the colours of the canvas and of the pins. */
   theme?: 'light' | 'dark';
-  /** Default: Plus Jakarta Sans, semibold. */
+  /** Default: TAPI Sans, bold. */
   labelFont?: LabelFont;
   motion?: Partial<MapMotion>;
   /** Default: what the system says. */
@@ -157,7 +157,7 @@ export interface CityMapProps {
 
   /** `undefined` = no fog at all, `null` = a guest without visits: everything is covered. */
   fog?: Pick<Fog, 'cells' | 'places'> | null;
-  /** 0–1. Default 1: a flat block, nothing shows through. */
+  /** 0–1. Default: `VEIL`, a light mist. */
   fogOpacity?: number;
   /** Stays covered although the data already has it, until `reveal()` is called for it. */
   hold?: LatLng | null;

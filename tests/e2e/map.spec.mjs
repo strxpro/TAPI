@@ -62,7 +62,7 @@ for (const theme of ['light', 'dark']) {
 
   test(`bez sieci mapa nie jest pusta: ${theme}`, { view, offline: true, scale: 2, path: `/?fog=1&pins=60&theme=${theme}` }, async (h) => {
     await until(h, 'sketch');
-    await expect(h.page.getByRole('status')).toHaveText('Mapa uproszczona');
+    await expect(h.page.getByRole('status')).toHaveText('Szkic mapy, nie do nawigacji');
     expect(await h.page.locator('.tmap-button').count()).toBeGreaterThan(5);
     await look(h, `szkic-${theme}`);
   });
@@ -191,8 +191,8 @@ test('mgła: odsłonięcie rośnie od środka i zostaje', { view, network, scale
   await h.page.evaluate(() => window.shown);
   await h.wait(200);
   await look(h, 'odslona-koniec');
-  expect(apart(await colourAt(h, MIDDLE, 60), fogged[0])).toBeGreaterThan(15);
-  expect(apart(await colourAt(h, EDGE, 60), fogged[1])).toBeGreaterThan(15);
+  expect(apart(await colourAt(h, MIDDLE, 60), fogged[0])).toBeGreaterThan(8);
+  expect(apart(await colourAt(h, EDGE, 60), fogged[1])).toBeGreaterThan(8);
 });
 
 test('ograniczony ruch: kamera skacze, mgła tylko się rozprasza', { view, network, reducedMotion: true, path: '/?fog=none&zoom=15' }, async (h) => {

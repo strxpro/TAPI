@@ -1,9 +1,9 @@
 /**
- * The block over the city, drawn inside the map's own canvas so it can never lag behind it.
+ * The mist over the city, drawn inside the map's own canvas so it can never lag behind it.
  *
- * Two cheap steps per frame: every hole is one soft square multiplied into a picture sixteen times
- * smaller than the screen, then one rectangle paints a flat colour wherever that picture is over
- * one half. Soft squares add up between two holes, so neighbours flow into one blob.
+ * Three cheap steps per frame. Into a picture sixteen times smaller than the screen go: every hole as one soft round
+ * square, multiplied, so that neighbours flow into one clearing, and the billows of the mist, which stand still over
+ * the ground. Then one rectangle paints the mist wherever that picture says so.
  *
  * Works on a flat map with north up, which is the only view CityMap allows.
  */
@@ -13,7 +13,7 @@ import { toWorld, worldPerMetre, worldPx } from './geo';
 
 export interface FogPaint {
   color: string;
-  /** 0–1. How much of the city the block hides. */
+  /** 0–1. How much of the city the mist hides. */
   opacity: number;
 }
 
@@ -40,22 +40,37 @@ const HOLE_FS = `#version 300 es
 precision mediump float;
 in vec2 at; in float settled; out vec4 color;
 void main() {
-  float cut = 1. - smoothstep(.5, 1.33, length(at));
+  float cut = 1. - smoothstep(.42, 1.3, length(at));
   color = vec4(cut, cut * settled, 0., 0.);
 }`;
 const CLOUD_VS = `#version 300 es
 in vec2 corner; out vec2 uv;
 void main() { uv = corner * .5 + .5; gl_Position = vec4(corner, 0., 1.); }`;
+/** Blue: how thick the mist is here. Metres of the ground, so it moves with the streets. */
+const BILLOW_FS = `#version 300 es
+precision highp float;
+in vec2 uv; out vec4 color;
+uniform vec2 origin; uniform vec2 size; uniform float scale;
+float dot2(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+float soft(vec2 p) {
+  vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(dot2(i), dot2(i + vec2(1., 0.)), f.x), mix(dot2(i + vec2(0., 1.)), dot2(i + vec2(1.)), f.x), f.y);
+}
+void main() {
+  vec2 m = (vec2(uv.x, 1. - uv.y) * size - origin) / scale + 40000.;
+  color = vec4(0., 0., soft(m / 620.) * .66 + soft(m / 210.) * .34, 0.);
+}`;
 const CLOUD_FS = `#version 300 es
 precision highp float;
 in vec2 uv; out vec4 color;
-uniform sampler2D mask; uniform vec3 paint; uniform float opacity; uniform float fade;
+uniform sampler2D mask; uniform vec3 paint; uniform float opacity; uniform float fade; uniform float billows;
 void main() {
-  vec2 m = texture(mask, uv).rg;
-  // One pixel of edge; the constant is one step of an 8-bit picture.
-  vec2 w = fwidth(m) + .004;
-  vec2 a = smoothstep(.5 - w, .5 + w, m);
-  float alpha = mix(a.g, a.r, fade) * opacity;
+  vec3 m = texture(mask, uv).rgb;
+  float n = (m.b - .5) * billows;
+  float left = mix(m.g, m.r, fade);
+  // The edge is wide and uneven, as mist is; the middle of a clearing stays quite clear.
+  float a = smoothstep(.08, .92, left + n * .7 * (1. - abs(left * 2. - 1.)));
+  float alpha = a * clamp(opacity * (1. + n * .34), 0., 1.);
   color = vec4(paint * alpha, alpha);
 }`;
 
@@ -92,6 +107,8 @@ interface Kit {
   gl: WebGL2RenderingContext;
   holeProgram: WebGLProgram;
   cloudProgram: WebGLProgram;
+  billowProgram: WebGLProgram;
+  billowArray: WebGLVertexArrayObject;
   holeArray: WebGLVertexArrayObject;
   cloudArray: WebGLVertexArrayObject;
   corners: WebGLBuffer;
@@ -155,10 +172,13 @@ export class FogLayer implements CustomLayerInterface {
     const locations = new Map<string, WebGLUniformLocation | null>();
     const holeProgram = program(gl, HOLE_VS, HOLE_FS);
     const cloudProgram = program(gl, CLOUD_VS, CLOUD_FS);
+    const billowProgram = program(gl, CLOUD_VS, BILLOW_FS);
     const kit: Kit = {
       gl,
       holeProgram,
       cloudProgram,
+      billowProgram,
+      billowArray: gl.createVertexArray(),
       holeArray: gl.createVertexArray(),
       cloudArray: gl.createVertexArray(),
       corners: gl.createBuffer(),
@@ -168,7 +188,7 @@ export class FogLayer implements CustomLayerInterface {
       width: 0,
       height: 0,
       uniform: (p, name) => {
-        const key = `${p === holeProgram ? 'h' : 'c'}${name}`;
+        const key = `${p === holeProgram ? 'h' : p === cloudProgram ? 'c' : 'b'}${name}`;
         if (!locations.has(key)) locations.set(key, gl.getUniformLocation(p, name));
         return locations.get(key) ?? null;
       },
@@ -176,7 +196,7 @@ export class FogLayer implements CustomLayerInterface {
 
     gl.bindBuffer(gl.ARRAY_BUFFER, kit.corners);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    for (const [array, p] of [[kit.holeArray, holeProgram], [kit.cloudArray, cloudProgram]] as const) {
+    for (const [array, p] of [[kit.holeArray, holeProgram], [kit.cloudArray, cloudProgram], [kit.billowArray, billowProgram]] as const) {
       gl.bindVertexArray(array);
       const corner = gl.getAttribLocation(p, 'corner');
       gl.enableVertexAttribArray(corner);
@@ -201,6 +221,8 @@ export class FogLayer implements CustomLayerInterface {
     const { gl } = kit;
     gl.deleteProgram(kit.holeProgram);
     gl.deleteProgram(kit.cloudProgram);
+    gl.deleteProgram(kit.billowProgram);
+    gl.deleteVertexArray(kit.billowArray);
     gl.deleteVertexArray(kit.holeArray);
     gl.deleteVertexArray(kit.cloudArray);
     gl.deleteBuffer(kit.corners);
@@ -245,7 +267,19 @@ export class FogLayer implements CustomLayerInterface {
     gl.colorMask(true, true, true, true);
     gl.clearColor(1, 1, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    if (!this.count) return;
+    const scale = worldPx(map.getZoom()) * this.perMetre;
+
+    gl.disable(gl.BLEND);
+    gl.colorMask(false, false, true, false);
+    gl.useProgram(kit.billowProgram);
+    gl.bindVertexArray(kit.billowArray);
+    gl.uniform2f(kit.uniform(kit.billowProgram, 'origin'), x, y);
+    gl.uniform2f(kit.uniform(kit.billowProgram, 'size'), w, h);
+    gl.uniform1f(kit.uniform(kit.billowProgram, 'scale'), scale);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.bindVertexArray(null);
+    gl.colorMask(true, true, false, false);
+    if (!this.count) return void gl.colorMask(true, true, true, true);
 
     gl.useProgram(kit.holeProgram);
     gl.bindVertexArray(kit.holeArray);
@@ -256,13 +290,14 @@ export class FogLayer implements CustomLayerInterface {
     }
     gl.uniform2f(kit.uniform(kit.holeProgram, 'origin'), x, y);
     gl.uniform2f(kit.uniform(kit.holeProgram, 'size'), w, h);
-    gl.uniform1f(kit.uniform(kit.holeProgram, 'scale'), worldPx(map.getZoom()) * this.perMetre);
+    gl.uniform1f(kit.uniform(kit.holeProgram, 'scale'), scale);
     // Two half-clear holes are clearer together.
     gl.enable(gl.BLEND);
     gl.blendEquation(gl.FUNC_ADD);
     gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_COLOR);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.count);
     gl.bindVertexArray(null);
+    gl.colorMask(true, true, true, true);
   }
 
   render(): void {
@@ -278,6 +313,8 @@ export class FogLayer implements CustomLayerInterface {
     gl.uniform3f(kit.uniform(p, 'paint'), r, g, b);
     gl.uniform1f(kit.uniform(p, 'fade'), this.fade);
     gl.uniform1f(kit.uniform(p, 'opacity'), paint.opacity);
+    // From high above the billows would be smaller than a point and flicker.
+    gl.uniform1f(kit.uniform(p, 'billows'), Math.min(1, Math.max(0, map.getZoom() - 11.2)));
     gl.enable(gl.BLEND);
     gl.blendEquation(gl.FUNC_ADD);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);

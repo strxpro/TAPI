@@ -7,7 +7,8 @@ import type { MapColors } from './colors';
 import { samePlace } from './fog';
 import { FogLayer, type Hole } from './fogLayer';
 import { partOfLine } from './geo';
-import { buildStyle, FOG_BELOW, layers, ROUTE, TILES, type LabelFont } from './style';
+import { buildStyle, FOG_BELOW, layers, ROUTE, SKETCHED, TILES, TOWN, type LabelFont } from './style';
+import { town } from './town';
 import type { Arrival, CameraTarget, FitTarget, City, MapMotion, MapRoute, MapStatus, Padding } from './types';
 
 interface TileId {
@@ -37,6 +38,8 @@ const toLngLat = ({ lat, lng }: LatLng): LngLatLike => [lng, lat];
 const fromLngLat = ({ lat, lng }: { lat: number; lng: number }): LatLng => ({ lat, lng });
 
 const RETRY_MS = [4_000, 8_000, 15_000, 30_000, 60_000];
+/** The real map usually comes sooner than this. */
+const TOWN_AFTER_MS = 1600;
 const LONG_PRESS_MS = 480;
 const LONG_PRESS_SLOP = 9;
 /** `closest()` of anything with this attribute means the finger was on a pin, not on the map. */
@@ -103,6 +106,9 @@ export class MapEngine {
   private route: MapRoute | null = null;
   private routeFrame = 0;
   private ready = false;
+  private townTimer: ReturnType<typeof setTimeout> | undefined;
+  private townDrawn = false;
+  private gone = false;
 
   constructor(options: EngineOptions, on: EngineEvents) {
     prepareWorker();
@@ -154,6 +160,7 @@ export class MapEngine {
     // Also runs after the system took the graphics memory away and gave it back.
     map.on('style.load', () => {
       this.ready = true;
+      this.townDrawn = false;
       if (this.fogOpacity !== null && !map.getLayer('fog')) map.addLayer(this.fog, FOG_BELOW);
       this.paintSketch();
       this.drawRoute(1);
@@ -236,7 +243,9 @@ export class MapEngine {
   }
 
   destroy(): void {
+    this.gone = true;
     clearTimeout(this.retryTimer);
+    clearTimeout(this.townTimer);
     cancelAnimationFrame(this.routeFrame);
     for (const reveal of this.reveals.splice(0)) reveal.done();
     for (const undo of this.cleanup) undo();
@@ -296,12 +305,18 @@ export class MapEngine {
   private paintSketch(): void {
     if (!this.ready) return;
     const sketch = this.status !== 'tiles';
-    for (const [id, property] of [
-      ['sketch-park', 'fill-opacity'], ['sketch-ring', 'line-opacity'], ['sketch-border', 'line-opacity'], ['sketch-river', 'line-opacity'],
-    ] as const) {
-      this.map.setPaintProperty(id, property, sketch ? 1 : 0);
-    }
-    this.map.setLayoutProperty('sketch-place', 'visibility', sketch ? 'visible' : 'none');
+    for (const id of SKETCHED) this.map.setLayoutProperty(id, 'visibility', sketch ? 'visible' : 'none');
+    clearTimeout(this.townTimer);
+    if (sketch) this.townTimer = setTimeout(() => void this.drawTown(), this.status === 'sketch' ? 0 : TOWN_AFTER_MS);
+  }
+
+  /** Streets and houses from memory: only when the real ones do not come. */
+  private async drawTown(): Promise<void> {
+    if (this.townDrawn) return;
+    this.townDrawn = true;
+    const data = await town();
+    const source = this.gone ? undefined : this.map.getSource(TOWN);
+    if (source && 'setData' in source) (source as { setData(data: object): unknown }).setData(data);
   }
 
   /* ──────────────────────────────────────────────────────── looks ── */
@@ -312,6 +327,7 @@ export class MapEngine {
 
   setLook(colors: MapColors, font: LabelFont): void {
     if (colors === this.colors && font === this.font) return;
+    const letters = font !== this.font;
     this.colors = colors;
     this.font = font;
     this.fog.setPaint(this.fogPaint());
@@ -319,9 +335,9 @@ export class MapEngine {
       const options = { colors, font, sketch: this.status !== 'tiles', outline: this.city.outline };
       for (const layer of layers(options)) {
         for (const [name, value] of Object.entries(layer.paint ?? {})) {
-          if (name.endsWith('-color')) this.map.setPaintProperty(layer.id, name as 'fill-color', value);
+          if (/-color$/.test(name)) this.map.setPaintProperty(layer.id, name as 'fill-color', value);
         }
-        if (layer.type === 'symbol' && layer.layout?.['text-font']) {
+        if (letters && layer.type === 'symbol' && layer.layout?.['text-font']) {
           this.map.setLayoutProperty(layer.id, 'text-font', layer.layout['text-font']);
           this.map.setLayoutProperty(layer.id, 'text-transform', layer.layout['text-transform'] ?? 'none');
         }

@@ -5,6 +5,9 @@ import { cluster, splitZoom, zoomStep } from './cluster';
 import { copy } from './copy';
 import { cellCentre, fogHoles, fogProgress } from './fog';
 import { alongM, distanceM, formatDistance, lengthM, partOfLine, toWorld, worldPerMetre, worldPx } from './geo';
+import { contrast, mix } from '../theme/colour';
+import { GUEST_DARK, GUEST_LIGHT, VEIL } from './colors';
+import { buildTown } from './town';
 
 const RYNEK = { lat: 50.0619, lng: 19.9369 };
 const KAZIMIERZ = { lat: 50.0515, lng: 19.9455 };
@@ -94,4 +97,35 @@ test('teksty: te same klucze w trzech językach, polska liczba mnoga', () => {
   assert.equal(copy.pl.group(3), '3 lokale w tym miejscu');
   assert.equal(copy.pl.group(12), '12 lokali w tym miejscu');
   assert.equal(copy.pl.group(23), '23 lokale w tym miejscu');
+});
+
+test('every name on the map can be read on every field it may lie on, also under the mist', () => {
+  for (const [look, c] of [['light', GUEST_LIGHT], ['dark', GUEST_DARK]] as const) {
+    const fields = [c.land, c.park, c.meadow, c.wall, ...c.roofs, c.roadMain, c.roadStreet, c.roadPath, c.labelHalo];
+    for (const field of fields) {
+      for (const under of [field, mix(field, c.fog, VEIL[look])]) {
+        // A name has a halo of 1.8 px around it, so it lies half on its halo and half on the field.
+        assert.ok(contrast([c.labelDistrict, mix(under, c.labelHalo, 0.5)]) >= 4.5, `${look}: district on ${under}: ${contrast([c.labelDistrict, mix(under, c.labelHalo, 0.5)])}`);
+        assert.ok(contrast([c.labelStreet, mix(under, c.labelHalo, 0.5)]) >= 4.5, `${look}: street on ${field}`);
+      }
+    }
+    for (const field of [c.water, c.shine, c.bank]) for (const under of [field, mix(field, c.fog, VEIL[look])]) assert.ok(contrast([c.labelWater, mix(under, c.shine, 0.4)]) >= 4.5, `${look}: river on ${field}`);
+  }
+});
+
+test('the town drawn from memory: the same every time, thousands of houses inside the middle of the city', () => {
+  const make = () => {
+    const work = buildTown();
+    for (;;) {
+      const step = work.next();
+      if (step.done) return step.value;
+    }
+  };
+  const one = make();
+  assert.deepEqual(make().features.length, one.features.length);
+  const walls = one.features.filter((f) => f.properties.kind === 'wall').flatMap((f) => (f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : []));
+  assert.ok(walls.length > 2500 && walls.length < 12000, `${walls.length} houses`);
+  for (const [ring] of walls) for (const [lng, lat] of ring!) assert.ok(Math.abs(lat - 50.053) < 0.03 && Math.abs(lng - 19.945) < 0.05);
+  const names = one.features.map((f) => f.properties.name).filter(Boolean);
+  assert.ok(names.includes('Floriańska') && names.includes('Szeroka'));
 });

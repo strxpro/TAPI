@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { LatLng } from '../api/contract';
-import { groundUnder, GUEST_DARK, GUEST_LIGHT } from './colors';
+import { groundUnder, GUEST_DARK, GUEST_LIGHT, VEIL } from './colors';
 import { copy, CREDIT } from './copy';
 import { MapEngine, type EngineEvents } from './engine';
 import { fogHoles } from './fog';
@@ -25,7 +25,7 @@ const MOTION: MapMotion = {
 };
 const cssVars = (vars: Record<`--${string}`, string | number>): CSSProperties => vars as CSSProperties;
 const NO_FOG: LatLng[] = [];
-const FONT: LabelFont = { family: "'Plus Jakarta Sans', system-ui, sans-serif", weight: 'semibold' };
+const FONT: LabelFont = { family: "'TAPI Sans', system-ui, sans-serif", weight: 'bold' };
 
 function useSystemReducedMotion(): boolean {
   const query = '(prefers-reduced-motion: reduce)';
@@ -40,7 +40,7 @@ function useSystemReducedMotion(): boolean {
 }
 
 export default function CityMap(props: CityMapProps) {
-  const { ref, city = KRAKOW, theme = 'light', labelFont = FONT, locale = 'pl', fog, fogOpacity = 1, hold = null, user, route, markers, picker } = props;
+  const { ref, city = KRAKOW, theme = 'light', labelFont = FONT, locale = 'pl', fog, fogOpacity = VEIL[theme], hold = null, user, route, markers, picker } = props;
   const colors = props.colors ?? (theme === 'dark' ? GUEST_DARK : GUEST_LIGHT);
   const words = copy[locale];
   const system = useSystemReducedMotion();

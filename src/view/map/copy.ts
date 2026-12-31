@@ -10,7 +10,7 @@ export const CREDIT = [
 const pl = {
   map: 'Mapa miasta',
   straight: 'w linii prostej',
-  sketch: 'Mapa uproszczona',
+  sketch: 'Szkic mapy, nie do nawigacji',
   unsupported: 'Ten telefon nie umie narysować mapy.',
   you: 'Tu jesteś',
   ad: 'Reklama',
@@ -30,7 +30,7 @@ export const copy: Record<Locale, typeof pl> = {
   en: {
     map: 'City map',
     straight: 'as the crow flies',
-    sketch: 'Simplified map',
+    sketch: 'A sketch, not for navigation',
     unsupported: 'This phone cannot draw the map.',
     you: 'You are here',
     ad: 'Ad',
@@ -44,7 +44,7 @@ export const copy: Record<Locale, typeof pl> = {
   it: {
     map: 'Mappa della città',
     straight: "in linea d'aria",
-    sketch: 'Mappa semplificata',
+    sketch: 'Uno schizzo, non per navigare',
     unsupported: 'Questo telefono non riesce a disegnare la mappa.',
     you: 'Sei qui',
     ad: 'Pubblicità',

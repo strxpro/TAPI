@@ -3,7 +3,7 @@
  * the first <CityMap>, or earlier when somebody calls `preloadMap()`.
  */
 import { lazy, Suspense } from 'react';
-import { groundUnder, GUEST_DARK, GUEST_LIGHT } from './colors';
+import { groundUnder, GUEST_DARK, GUEST_LIGHT, VEIL } from './colors';
 import type { CityMapProps } from './types';
 
 const load = () => import('./CityMap');
@@ -13,7 +13,7 @@ const Loaded = lazy(load);
 export const preloadMap = (): void => void load();
 
 export function CityMap(props: CityMapProps) {
-  const ground = groundUnder(props.colors ?? (props.theme === 'dark' ? GUEST_DARK : GUEST_LIGHT), props.fog === undefined ? null : props.fogOpacity ?? 1);
+  const ground = groundUnder(props.colors ?? (props.theme === 'dark' ? GUEST_DARK : GUEST_LIGHT), props.fog === undefined ? null : props.fogOpacity ?? VEIL[props.theme ?? 'light']);
   return (
     <Suspense fallback={<div className={props.className} style={{ background: ground, ...props.style }} aria-busy="true" />}>
       <Loaded {...props} />
