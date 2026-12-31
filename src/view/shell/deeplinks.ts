@@ -50,8 +50,7 @@ export function targetOfLink({ kind, code }: { kind: LinkKind; code: string }, f
     case 'room':
       return { place: { name: 'guest.invite', params: { kind, code } }, tab: 'guest.crew' };
     case 'crew':
-      // The screen that shows `talks.preview` comes with the new look of the chat (docs/CZAT.md).
-      return { place: { name: 'guest.crew', params: {} }, tab: 'guest.crew' };
+      return { place: { name: 'guest.talk-join', params: { code } }, tab: 'guest.crew' };
     case 'team':
       return { place: { name: 'guest.invite', params: { kind, code } }, tab: 'guest.city' };
     case 'plan':
@@ -80,8 +79,7 @@ export function targetOfAppLink(link: AppLink): Target {
     case 'room':
       return { place: { name: 'guest.room', params: { roomId: link.roomId } }, tab: 'guest.crew' };
     case 'talk':
-      // An evening is a conversation with the same id. Pairs and crews get their own screen with the new look (docs/CZAT.md).
-      return { place: { name: 'guest.room', params: { roomId: link.talkId } }, tab: 'guest.crew' };
+      return { place: { name: 'guest.talk', params: { talkId: link.talkId } }, tab: 'guest.crew' };
     case 'friends':
       return { place: { name: 'guest.crew', params: {} }, tab: 'guest.crew' };
     case 'biz_bookings':

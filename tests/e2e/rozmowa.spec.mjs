@@ -79,7 +79,7 @@ test('ROZMOWA-03 przytrzymanie daje reakcje: dotknięciem albo tym samym palcem'
   await expect(top(h).locator('.t-row', { hasText: 'to da się polubić' }).locator('.t-reacts [data-mine]')).toHaveCount(1);
 });
 
-test('ROZMOWA-20 jeden ruch palca po reakcjach: rosną pod palcem, puszczenie obok chowa wszystko, ekran i tekst stoją', phone, async (h) => {
+for (const [name, options] of [['', {}], [' (ograniczony ruch, mały ekran)', { reducedMotion: true, width: 360, height: 640 }]]) test(`ROZMOWA-20 jeden ruch palca po reakcjach: rosną pod palcem, puszczenie obok chowa wszystko, ekran i tekst stoją${name}`, { ...phone, ...options }, async (h) => {
   await open(h);
   const it = top(h).locator('.t-row:not([data-me], [data-info]) .t-bubble[data-type=text]').last();
   const from = await it.boundingBox();
@@ -111,7 +111,7 @@ test('ROZMOWA-20 jeden ruch palca po reakcjach: rosną pod palcem, puszczenie ob
   expect(await at()).toEqual(before);
   expect(await h.page.evaluate(() => String(getSelection()))).toBe('');
   // Far below, beside everything: it goes away and nothing is chosen.
-  await finger.move(200 - here.x, 780 - here.y, 200);
+  await finger.move(200 - here.x, h.page.viewportSize().height - 60 - here.y, 200);
   await expect(top(h).locator('.k-fan > b')).toHaveCount(0);
   await finger.up();
   await expect(top(h).locator('.t-ring')).toHaveCount(0);
@@ -126,7 +126,7 @@ test('ROZMOWA-20 jeden ruch palca po reakcjach: rosną pod palcem, puszczenie ob
   await finger.up();
   await h.wait(400);
   await expect(top(h).locator('.k-fan button')).toHaveCount(8);
-  await h.tap({ x: 200, y: 150 });
+  await h.tap({ x: 348, y: 70 });
   await expect(top(h).locator('.t-ring')).toHaveCount(0);
   expect(await reactions()).toBe(had);
 });
@@ -412,6 +412,13 @@ test('ROZMOWA-18 wejście z linku: kto zaprasza, „Dołącz”, zły link mówi
   await expect(top(h).locator('.t-door')).toContainText('Zawsze głodni');
   await h.tap(top(h).locator('.t-join button').last());
   await expect.poll(() => screenName(h)).toBe('guest.talk');
+  // The same from outside: a link somebody sent, and a notification about a message.
+  await h.emit('opened', { from: 'link', url: `https://tapi.app/c/${code}` });
+  await expect.poll(() => screenName(h)).toBe('guest.talk-join');
+  await expect(top(h).locator('.t-door')).toContainText('Zawsze głodni');
+  await h.emit('opened', { from: 'notification', link: { to: 'talk', talkId: ZOSIA } });
+  await expect.poll(() => screenName(h)).toBe('guest.talk');
+  await expect(top(h).locator('.t-title')).toContainText('Zosia');
 });
 
 for (const [name, options] of [['ograniczony ruch, ciemno', { reducedMotion: true, theme: 'dark' }], ['mały ekran', { width: 360, height: 640 }]]) {
