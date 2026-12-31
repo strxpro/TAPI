@@ -15,6 +15,7 @@ import { router, sheets } from '../../shell/app';
 import { levelShare } from '../../shell/Corner';
 import { barwa, KIND_HUE, look, type Barwa } from '../../theme';
 import { PinDots } from '../nagrody/PinDots';
+import { Teaser } from '../pocztowka/Teaser';
 import { copy } from './copy';
 import { Black, sizes, Stage } from './Stage';
 
@@ -122,7 +123,7 @@ export function Party({ result, was }: { result: TapResult; was?: Barwa }) {
               ) : <Affords />) : <span className="sk-gift" />}
             </div>
           )}
-          <div className="sk-on">{stage >= last ? <Button onPress={() => router.replace('guest.venue', { venueId: venue.id })}>{t('next')}</Button> : null}</div>
+          <div className="sk-on">{stage >= 2 && !test ? <Teaser look="small" /> : null}{stage >= last ? <Button onPress={() => router.replace('guest.venue', { venueId: venue.id })}>{t('next')}</Button> : null}</div>
         </>
       )}>
         <p className="k-sr" role="status">{test ? t('worksWhy') : t('sum', { points: f.points(result.earned), name: venue.name, balance: f.points(result.balance) })}</p>

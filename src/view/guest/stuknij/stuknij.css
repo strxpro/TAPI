@@ -92,7 +92,7 @@ span.sk-gift { background: var(--field); opacity: .5; }
 .sk-map .tmap-note { display: none; }
 .sk-map .tmap-foot { left: 0; right: 0; bottom: 0; }
 .sk-map .tmap-credit { flex: 1; padding: 0 6px 1px; border-radius: 0; background: none; font-size: 8px; line-height: 1.15; text-align: center; white-space: normal; }
-.sk-on { min-height: 58px; }
+.sk-on { display: flex; flex-direction: row-reverse; align-items: center; gap: 14px; min-height: 58px; }
 .sk-on > .k-button { animation: k-in var(--fade) linear both; }
 
 .sk-fire { position: absolute; z-index: 2; left: 50%; top: calc(var(--above) + var(--half)); width: 0; height: 0; pointer-events: none; }
