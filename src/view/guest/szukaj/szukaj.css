@@ -31,9 +31,9 @@
 .q-tile > b { display: block; font-size: .96875rem; font-weight: 800; letter-spacing: -.015em; line-height: 1.1; transition: color 160ms linear; }
 .q-tile > small { display: block; margin-top: 1px; font-size: var(--t-note); font-weight: 650; line-height: 1.15; }
 .q-tile > span { position: absolute; z-index: -1; display: grid; place-items: center; transition: transform 420ms var(--ease-spring); }
-.f-tiles > .q-tile { height: calc(90px + var(--more)); padding: 8px 2px 0; display: flex; flex-direction: column; justify-content: flex-start; }
+.f-tiles > .q-tile { height: calc(74px + var(--more)); padding: 6px 2px 0; display: flex; flex-direction: column; justify-content: flex-start; }
 .f-tiles > .q-tile > b { font-size: min(.90625rem, 3.85vw); letter-spacing: -.025em; }
-.f-tiles > .q-tile > span { left: 0; right: 0; bottom: -14px; height: 74px; transform: scale(.86); }
+.f-tiles > .q-tile > span { left: 0; right: 0; bottom: -20px; height: 74px; transform: scale(.76); }
 .q-tile > em { position: absolute; right: 7px; bottom: 7px; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: var(--full); color: var(--onfull); transform: scale(0); transition: transform 340ms var(--ease-spring); }
 .q-tile[aria-pressed=true] { color: var(--white); }
 .q-tile[aria-pressed=true] > i { clip-path: inset(0); }
@@ -77,6 +77,8 @@
 .q-pic .k-photo { position: absolute; inset: 0; }
 .q-pic > :not(i) { position: absolute; right: -5px; bottom: -4px; }
 .q-row[data-shut] .q-pic > i { opacity: .72; }
+.q-pic[data-bare] > i { overflow: visible; background: none; }
+.q-in > svg { flex: none; margin-right: 12px; opacity: .6; }
 .q-text { flex: 1; min-width: 0; color: var(--ink); line-height: 1.22; }
 .q-text > b { display: block; font-size: 1.125rem; font-weight: 840; letter-spacing: -.02em; line-height: 1.12; overflow-wrap: break-word; }
 .q-text > b > em { display: inline-block; margin-left: 7px; padding: 2px 7px; border-radius: 8px; background: var(--field); font-size: var(--t-note); font-style: normal; font-weight: 740; letter-spacing: 0; line-height: 1.25; vertical-align: 2px; }

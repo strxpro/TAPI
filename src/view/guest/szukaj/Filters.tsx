@@ -69,7 +69,7 @@ export default function Filters({ close }: SheetProps<'filters'>) {
       : whole > found.data.items.length ? null
         : found.data.items.filter((venue) => openAt(venue, Date.parse(hour), now) === true).length;
   const parts = useParts(wanted);
-  const sentence = useSentence(parts);
+  const sentence = useSentence(parts, wanted.q);
   const any = howMany(wanted) > 0 || hour !== null || wanted.q !== '';
 
   const nearby = async () => {

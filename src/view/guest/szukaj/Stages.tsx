@@ -50,7 +50,7 @@ export function HourStage({ wanted, venues, now, zone }: StageProps) {
   return (
     <>
       <Tarcza
-        label={t('hour')} now={start.hour} value={turned} height={200}
+        label={t('hour')} now={start.hour} value={turned} height={164}
         count={(hour) => countOpen(venues, momentOf(Math.max(hour, start.hour)), now).sure}
         onChange={(hour) => {
           setTurned(hour);

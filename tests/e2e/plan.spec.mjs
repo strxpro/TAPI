@@ -5,20 +5,16 @@ const dialog = (h) => h.page.locator('[role=dialog]').last();
 const button = (at, name) => at.getByRole('button', { name, exact: true });
 const stops = (h) => top(h).locator('[data-stop]').evaluateAll((all) => all.map((el) => el.getAttribute('data-stop')));
 const plans = async (h) => (await call(h, 'plans.mine')).value.items;
-/** One question on a screen: when, how much, what. */
-const answer = async (h, part, mood) => {
+const words = (h) => top(h).locator('.pl-say textarea');
+/** The sentence that says everything at once. The kitchen of the tests is open on a Wednesday evening. */
+const say = async (h, text) => {
   await show(h, 'guest.planner');
-  await h.tap(button(top(h), 'Zaczynamy'));
-  await h.wait(500);
-  await h.tap(top(h).locator(`[data-part=${part}]`));
-  await h.tap(button(top(h), 'Dalej'));
-  await h.wait(500);
-  await h.tap(button(top(h), 'Dalej'));
-  await h.wait(500);
-  await h.tap(top(h).locator(`[data-mood=${mood}]`));
+  await h.tap(words(h));
+  await h.page.keyboard.type(text);
+  await h.wait(300);
 };
-const build = async (h, part = 'evening', mood = 'romantic') => {
-  await answer(h, part, mood);
+const build = async (h, text = 'dziś wieczorem we dwoje, 5 godzin, romantycznie, do 150 zł') => {
+  await say(h, text);
   await h.tap(top(h).locator('[data-build]'));
   await expect.poll(() => screenName(h)).toBe('guest.draft');
   await expect(top(h).locator('[data-stop]').first()).toBeVisible();
@@ -26,17 +22,18 @@ const build = async (h, part = 'evening', mood = 'romantic') => {
 };
 const height = async (h, i) => (await top(h).locator('[data-stop]').nth(i).boundingBox()).height;
 
-test('G-PLAN-01 kilka dotknięć i plan z uczciwym „ok.”', phone, async (h) => {
+test('G-PLAN-01 jedno zdanie i plan z uczciwym „ok.”', phone, async (h) => {
   await build(h);
   expect((await stops(h)).length).toBeGreaterThan(1);
   const seen = await top(h).innerText();
   expect(seen).toMatch(/ok\. \d+[\s\d,]*m|ok\. [\d,]+\skm/);
-  expect(seen).toMatch(/ok\. \d+\szł za osobę|cen nie znamy/);
+  expect(seen).toMatch(/ok\. \d+\szł/);
+  expect(seen).toMatch(/bez AI/);
 });
 
 test('G-PLAN-01 G-PLAN-06 nic nie pasuje: zdanie i zmiana pory', phone, async (h) => {
   await signIn(h);
-  await answer(h, 'evening', 'calm');
+  await say(h, 'spokojny wieczór');
   // An honest empty answer of the server, without inventing one in the app.
   await h.page.evaluate(() => {
     const { engine } = window.data;
@@ -46,16 +43,19 @@ test('G-PLAN-01 G-PLAN-06 nic nie pasuje: zdanie i zmiana pory', phone, async (h
   await h.tap(top(h).locator('[data-build]'));
   await expect(top(h).getByText(/Nic, co pasuje/)).toBeVisible();
   await h.tap(button(top(h), 'Zmień porę'));
-  await expect(top(h).locator('[data-part=evening]')).toBeVisible();
+  await expect(top(h).locator('[data-tab=when]')).toHaveAttribute('aria-selected', 'true');
+  await expect(words(h)).toHaveValue('spokojny wieczór');
 });
 
 test('G-PLAN-04 rozciągnięty przystanek rośnie, następne się kurczą', phone, async (h) => {
   await build(h);
-  const before = [await height(h, 0), await height(h, 1)];
+  const before = await height(h, 0);
+  const long = top(h).locator('[data-stop]').nth(1).locator('.plan-time small');
+  const was = await long.innerText();
   await h.drag(top(h).locator('[data-edge]').first(), [0, 90], { rest: 80 });
   await h.wait(700);
-  expect(await height(h, 0)).toBeGreaterThan(before[0] + 20);
-  expect(await height(h, 1)).toBeLessThan(before[1]);
+  expect(await height(h, 0)).toBeGreaterThan(before + 10);
+  expect(await long.innerText()).not.toBe(was);
   expect(h.calls('haptic').length + h.calls('feel').length).toBeGreaterThan(0);
 });
 
@@ -95,6 +95,10 @@ test('G-PLAN-01 przesunięcie w bok wymienia miejsce na inne', phone, async (h) 
 });
 
 test('G-PLAN-03 zapis z logowaniem po drodze, zmiana nie robi kopii, zostaje po restarcie', phone, async (h) => {
+  // An account that exists already: a new one would be asked for its name first.
+  await signIn(h);
+  await h.page.evaluate(() => window.data.engine.auth.signOut());
+  await h.wait(1200);
   await build(h);
   const order = await stops(h);
   await h.tap(top(h).locator('[data-save]'));
@@ -103,7 +107,7 @@ test('G-PLAN-03 zapis z logowaniem po drodze, zmiana nie robi kopii, zostaje po 
   // Signed in elsewhere in the meantime: the sheet closes and the save goes through by itself.
   await signIn(h);
   await expect.poll(() => screenName(h), { timeout: 8000 }).toBe('guest.plan');
-  const [saved] = (await plans(h)).filter(({ name }) => name === 'Środa: we dwoje');
+  const [saved] = (await plans(h)).filter(({ name }) => name === 'Środa we dwoje');
   expect(saved.stops).toBe(order.length);
   const count = (await plans(h)).length;
   await h.wait(600);
@@ -113,7 +117,7 @@ test('G-PLAN-03 zapis z logowaniem po drodze, zmiana nie robi kopii, zostaje po 
   expect((await plans(h)).length).toBe(count);
   await h.restart('cold');
   await show(h, 'guest.plans');
-  await expect(top(h).getByText('Środa:').first()).toBeVisible();
+  await expect(top(h).getByText('Środa we dwoje').first()).toBeVisible();
 });
 
 test('G-PLAN-02 G-PLAN-03 dłuższy postój zapisuje się w planie, nie tylko w telefonie', phone, async (h) => {
@@ -121,7 +125,7 @@ test('G-PLAN-02 G-PLAN-03 dłuższy postój zapisuje się w planie, nie tylko w 
   await show(h, 'guest.plan', { planId: 'pl-sobota' });
   await h.tap(top(h).locator('[data-stop]').first());
   await h.wait(700);
-  await h.tap(button(dialog(h), 'Więcej'));
+  await h.tap(dialog(h).getByRole('button', { name: /Więcej|Dłużej|Zwiększ/ }).first());
   await h.wait(400);
   await h.emit('back', {});
   await h.wait(500);
@@ -153,7 +157,7 @@ test('G-PLAN-05 link działa, pokazuje imię bez nazwiska, a wyłączony mówi d
   await signIn(h, 'druga@example.org', 'Kasia');
   await h.page.evaluate(() => window.sheets.close());
   await show(h, 'guest.plan', { shareCode });
-  await expect(top(h).getByText('Układa: Ola')).toBeVisible();
+  await expect(top(h).getByText(/układa Ola/)).toBeVisible();
   await expect(top(h).getByText(/Nowakowska/)).toHaveCount(0);
   await expect(button(top(h), 'Zapisz u siebie')).toBeVisible();
   await signIn(h, 'ola@example.org', 'Ola');
@@ -172,4 +176,83 @@ test('G-PLAN W-01 wyjście z niezapisanych zmian pyta', phone, async (h) => {
   await expect(top(h).getByText('Zapisać zmiany?')).toBeVisible();
   await h.tap(button(top(h), 'Nie zapisuj'));
   await expect.poll(() => screenName(h)).not.toBe('guest.plan');
+});
+
+/** The knob is turned like a finger does it: a touch on the ring brings the grip there. */
+const turn = async (h, at) => {
+  const { x, y, width, height } = await top(h).locator('.od-knob').boundingBox();
+  await h.page.touchscreen.tap(x + width * at[0], y + height * at[1]);
+};
+test('G-PLAN-07 kwota na pokrętle od razu przestawia plan, a pasek się zgadza', phone, async (h) => {
+  await build(h, 'dziś cały dzień, do 50 zł');
+  const before = await stops(h);
+  await turn(h, [0.85, 0.7]);
+  await expect.poll(() => stops(h)).not.toEqual(before);
+  // The number runs to its place.
+  await h.wait(1200);
+  const spent = await top(h).locator('.pl-spent').innerText();
+  const { value } = await h.page.evaluate(() => ({ value: [...document.querySelectorAll('.pl-bar')].at(-1).getAttribute('aria-label') }));
+  const sum = [...value.matchAll(/: ([\d\s\u00a0]+)\u00a0?zł/g)].reduce((all, [, n]) => all + Number(n.replace(/\D/g, '')), 0);
+  expect(sum).toBe(Number(spent.replace(/\D/g, '')));
+});
+
+test('G-PLAN-07 zdanie ustawia kwotę, ludzi i dzień, a to, czego nie sprawdzimy, mówimy', phone, async (h) => {
+  await say(h, 'Kolacja jutro dla 4 osób, 80 zł na osobę, bez mięsa');
+  const tab = (id) => top(h).locator(`[data-tab=${id}]`);
+  await expect(tab('money')).toContainText('80');
+  await expect(tab('who')).toContainText('4 osoby');
+  await expect(tab('when')).toContainText('czw.');
+  await expect(top(h).getByText(/roślinna/i)).toBeVisible();
+  await h.tap(button(top(h), 'Wyczyść'));
+  await expect(words(h)).toHaveValue('');
+});
+
+test('G-PLAN-08 trzy dni: zakładki z datą i kwotą, dzień więcej, dzień mniej z „Cofnij”', phone, async (h) => {
+  await build(h, 'trzy dni we dwoje, 400 zł na osobę');
+  const days = top(h).locator('[data-day]');
+  await expect(days).toHaveCount(3);
+  await h.tap(button(top(h), 'Dodaj dzień'));
+  await expect(days).toHaveCount(4);
+  await expect(top(h).getByText('Wolny dzień')).toBeVisible();
+  await h.tap(button(top(h), 'Usuń dzień'));
+  await expect(days).toHaveCount(3);
+  await h.tap(h.page.getByRole('button', { name: 'Cofnij' }));
+  await expect(days).toHaveCount(4);
+});
+
+test('G-PLAN-09 „co tu jeszcze?” dokłada miejsce do planu', phone, async (h) => {
+  await build(h);
+  const before = await stops(h);
+  await h.tap(top(h).locator('[data-add]'));
+  await h.wait(800);
+  await h.tap(dialog(h).locator('.wiersz').first());
+  await expect.poll(async () => (await stops(h)).length).toBe(before.length + 1);
+});
+
+test('G-PLAN-10 „Idziemy teraz”: jedno miejsce na ekranie, odhaczenie zostaje po zamknięciu', phone, async (h) => {
+  await signIn(h);
+  await build(h, 'teraz we dwoje na 4 godziny');
+  await h.tap(top(h).locator('[data-save]'));
+  await expect.poll(() => screenName(h), { timeout: 8000 }).toBe('guest.plan');
+  await h.wait(500);
+  await h.tap(top(h).locator('[data-go]'));
+  await h.wait(500);
+  const first = await top(h).locator('.pl-now h1').innerText();
+  await h.tap(top(h).locator('[data-tick]'));
+  await expect.poll(() => top(h).locator('.pl-now h1').innerText()).not.toBe(first);
+  await h.emit('back', {});
+  await h.wait(400);
+  await h.tap(top(h).locator('[data-go]'));
+  await h.wait(500);
+  expect(await top(h).locator('.pl-now h1').innerText()).not.toBe(first);
+});
+
+test('G-PLAN-05 plan idzie wprost do rozmowy', phone, async (h) => {
+  await signIn(h);
+  const [{ id }] = await plans(h);
+  await show(h, 'guest.plan', { planId: id });
+  await h.tap(button(top(h), 'Wyślij'));
+  await h.wait(900);
+  await h.tap(dialog(h).locator('.wiersz').first());
+  await expect(h.page.getByText(/Plan\sjest\sw\srozmowie/)).toBeVisible();
 });

@@ -48,7 +48,9 @@ export function useParts(wanted: Wanted): Part[] {
   ];
 }
 /** "Kawa, otwarte teraz, z nagrodą, Podgórze, najpierw najbliższe." */
-export function useSentence(parts: readonly Part[]): string {
+export function useSentence(parts: readonly Part[], typed: string): string {
   const t = useT(copy);
-  return parts.length ? `${capital(parts.map(({ name }) => name).join(', '))}.` : t('sayAll');
+  const q = typed.trim();
+  const all = [...(q ? [t('quoted', { q })] : []), ...parts.map(({ name }) => name)];
+  return all.length ? `${capital(all.join(', '))}.` : t('sayAll');
 }

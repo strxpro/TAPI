@@ -18,6 +18,7 @@ import { words } from '../miasto/words';
 import { bringWish, isWish } from '../plan/wish';
 import { copy, sorts } from './copy';
 import { capital, useParts } from './parts';
+import { OtherFound, useOthers } from './Others';
 import { EventFound, Hints, plain, PlaceFound } from './rows';
 import { argsOf, CLOSE_M, comeBack, forgetSearches, howMany, listUnder, NOTHING, rememberSearch, useHourOf, useRecent, useWanted, want, type Wanted } from './store';
 import { SHOWN } from './things';
@@ -67,6 +68,7 @@ export default function Search({ params, active, close }: SheetProps<'search'>) 
   const more = useProblem(venues.moreError);
   const [why, setWhy] = useState(false);
   const parts = useParts(wanted);
+  const others = useOthers(q, !filters);
 
   const now = client.serverNow();
   const items = venues.data?.items;
@@ -76,7 +78,7 @@ export default function Search({ params, active, close }: SheetProps<'search'>) 
     return hour ? all?.filter((venue) => openAt(venue, Date.parse(hour), client.serverNow()) === true) : all;
   }, [items, hour]));
   const happening = q && !filters ? (events.data?.items ?? []) : [];
-  const count = (found?.length ?? 0) + happening.length;
+  const count = (found?.length ?? 0) + happening.length + others.length;
   // Somebody who types the name of a place wants the place, then what goes on in it.
   const named = Boolean(q) && Boolean(found?.some((venue) => plain(venue.name).includes(plain(q))));
 
@@ -104,6 +106,8 @@ export default function Search({ params, active, close }: SheetProps<'search'>) 
       {happening.map((event, i) => <EventFound key={event.id} event={event} q={q} now={now} turn={i} onOpen={leaving(openEvent(event))} />)}
     </>
   ) : null;
+  // Each says itself what it is, so they need no headline.
+  const otherRows = others.length ? others.map((one, i) => <OtherFound key={one.key} one={one} q={q} turn={i} onOpen={leaving(one.open)} />) : null;
 
   return (
     <form className="q" noValidate onSubmit={(event) => { event.preventDefault(); rememberSearch(wanted.q); (document.activeElement as HTMLElement | null)?.blur(); }}>
@@ -133,17 +137,17 @@ export default function Search({ params, active, close }: SheetProps<'search'>) 
               : count === 0 ? <Nothing q={isWish(wanted.q) ? '' : q} filtered={filters > 0} />
                 : (
                   <>
-                    <p className="q-count" aria-live="polite">{venues.hasMore ? t('places') : t('results', { count })}<span>{t('inTown', { town: f.pick(town.name), sort: s(wanted.sort).toLocaleLowerCase() })}</span></p>
-                    {named ? null : eventRows}
-                    {!named && eventRows && found?.length ? <h3>{t('places')}</h3> : null}
+                    <p className="q-count" aria-live="polite">{venues.hasMore ? t('places') : t('results', { count })}{found?.length ? <span>{t('inTown', { town: f.pick(town.name), sort: s(wanted.sort).toLocaleLowerCase() })}</span> : null}</p>
+                    {named ? null : <>{otherRows}{eventRows}</>}
+                    {!named && (otherRows || eventRows) && found?.length ? <h3>{t('places')}</h3> : null}
                     {found?.map((venue, i) => <PlaceFound key={venue.id} venue={venue} q={q} turn={i} looks={active && i < 6} onOpen={leaving(openVenue(venue))} />)}
-                    {named ? eventRows : null}
+                    {named ? <>{eventRows}{otherRows}</> : null}
                     {venues.moreError ? <p className="f-note" role="alert">{more?.title ?? t('moreFailed')}</p> : null}
                     {venues.hasMore ? <Button look="soft" onPress={() => void venues.loadMore()} busy={venues.loadingMore}>{t('more')}</Button> : null}
-                    <div className="q-foot">
+                    {found?.length ? <div className="q-foot">
                       <TextButton onPress={() => setWhy(!why)}><span className="q-why" aria-expanded={why}><Icon name="info" size={15} />{t('whyOrder')}</span></TextButton>
                       {why ? <Text read>{f.pick(LIST_NOTES.ranking.text)}</Text> : null}
-                    </div>
+                    </div> : null}
                   </>
                 )}
         </>
