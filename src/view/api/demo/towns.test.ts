@@ -3,6 +3,7 @@ import { describe, test } from 'node:test';
 import { bench, refusal } from './testing';
 import { seedPart } from './seed';
 import { TERMS } from '../../config/business';
+import type { ListedInput } from '../contract';
 import { PACKS } from './seed/packs';
 import { VENUES } from './seed/venues';
 
@@ -107,6 +108,8 @@ describe('real places from our list', () => {
         assert.ok(source?.label.pl && (source.kind === 'render' || source.author), card.name);
         assert.ok(await b.api.media.url(ref));
       }
+      // The app opens https only, a link it cannot open would be a dead button.
+      for (const link of Object.values(venue.links)) assert.ok(!link || link.startsWith('https://'), `${card.name}: ${link}`);
       if (venue.open.why === 'no_hours') assert.ok(venue.listing.hoursNote, `${card.name}: no hours and no word why`);
       await refusal(b.api.call('reviews.save', { venueId: venue.id, stars: 5, text: '' }), 'not_allowed');
       await refusal(b.api.call('bookings.create', { venueId: venue.id, date: '2027-03-06', time: '18:00', people: 2, name: 'Ania', phone: '+48 600 100 200', note: '' } as never), 'not_allowed');
@@ -181,6 +184,28 @@ describe('real places from our list', () => {
     await b.api.call('admin.queue.decide', { itemId: report.id, approve: true, reason: 'other', text: 'Na prośbę lokalu.' });
     b.pass(24 * 3_600_000);
     assert.ok(!(await b.api.call('venues.list', { ...all, town })).items.some(({ id }) => id === 'v-truckbar'));
+  });
+
+  test('the panel puts a place on the list from a file, and the same file again only moves the date', async () => {
+    const { default: file } = await import('../../assets/lokale/skoczow.json');
+    const places = file as unknown as ListedInput[];
+    const [zamkowa] = places as [ListedInput];
+    const b = await bench('2027-03-05', '13:00');
+    await b.enter('Ania');
+    const fresh = { ...zamkowa, key: 'bar-probny', name: 'Bar próbny', lat: 49.81, lng: 18.8 };
+    const { venue } = await b.api.call('admin.venues.saveListed', { place: fresh });
+    assert.deepEqual([venue.listed, venue.sample, venue.town?.id], [true, false, town]);
+    for (const place of places) await b.api.call('admin.venues.saveListed', { place: { ...place, checkedOn: '2027-03-04' } });
+    const { items } = await b.api.call('venues.list', { ...all, town });
+    assert.equal(items.length, places.length + 1);
+    const again = await b.api.call('venues.get', { venueId: 'v-zamkowa' });
+    assert.equal(again.listing?.checkedOn, '2027-03-04');
+    assert.ok(again.photos.length > 1 && again.logo, 'a file without pictures takes none away');
+    assert.equal((await b.api.call('venues.menu', { venueId: 'v-zamkowa' })).length, zamkowa.menu?.length);
+    // A place with a team, and one that was never on the list, are never written over.
+    await refusal(b.api.call('admin.venues.saveListed', { place: { ...zamkowa, key: 'zorzyk' } }), 'conflict');
+    await b.enter('Nowy');
+    await refusal(b.api.call('admin.venues.saveListed', { place: fresh }), 'not_allowed');
   });
 
   test('nobody hears that TAPI has come to a town because of a place from our list', async () => {

@@ -832,6 +832,8 @@ export interface ListedInput {
   district?: string | null;
   lat: number;
   lng: number;
+  /** For a place at the edge, nearer to the middle of the next village than to its own town. Left out = the pin decides. */
+  town?: TownId | null;
   approx?: boolean;
   phone?: string | null;
   phone2?: string | null;

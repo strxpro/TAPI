@@ -77,6 +77,9 @@ def careful(place):
     if short and place['name'] != short:
         place['name'], place['fullName'] = short, place['fullName'] or place['name']
     place.update(WORDS.get(place['key'], {}))
+    # The app opens https only. A button that does nothing is worse than no button; the address stays among the sources.
+    if (place['website'] or '').startswith('http:'):
+        place['website'] = None
     for photo in place['photos']:
         photo['about'] = PICTURES.get(photo['id'], photo['about'])
     for section in place['menu']:
@@ -176,7 +179,7 @@ def town(folder, path):
         made.append(careful({
             'key': key, 'name': place['shortName'] or place['name'], 'fullName': place['name'] if place['shortName'] else None,
             'kind': place['kind'], 'kindName': place['kindLabel'], 'address': place['address'], 'district': place['district'],
-            'lat': place['lat'], 'lng': place['lng'], 'approx': place['approx'], 'phone': place['phone'], 'phone2': place['phone2'],
+            'lat': place['lat'], 'lng': place['lng'], 'town': town_id, 'approx': place['approx'], 'phone': place['phone'], 'phone2': place['phone2'],
             'website': place['web'], 'instagram': place['instagram'], 'facebook': place['facebook'],
             'week': place['hours'], 'hoursNote': place['hoursNote'], 'season': season['note'] if season else None, 'months': season['months'] if season else None,
             'menu': place['menu'], 'menuNote': place['menuNote'], 'traits': place['traits'],

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { CITY } from '../../config/business';
+import { useTown } from '../../api';
+import { COUNTRIES } from '../../config/business';
 import type { LatLng } from '../../api/contract';
 import { useLocale, useT } from '../../i18n/core';
 import { open } from '../../feel/bridge';
@@ -11,13 +12,14 @@ import { Note } from '../parts';
 import { copy } from './copy';
 import './tresci.css';
 
-const [SOUTH, WEST, NORTH, EAST] = CITY.bounds;
-const inside = ({ lat, lng }: LatLng) => lat >= SOUTH && lat <= NORTH && lng >= WEST && lng <= EAST;
+/** The same rule as in the engine: any country we work in, not one town. */
+const inside = ({ lat, lng }: LatLng) => Object.values(COUNTRIES).some(({ bounds: [south, west, north, east] }) => lat >= south && lat <= north && lng >= west && lng <= east);
 
 export default function Pin({ params: { at }, close }: SheetProps<'city-pin'>) {
   const t = useT(copy);
   const locale = useLocale();
-  const [now, setNow] = useState<LatLng>(at ?? CITY.center);
+  const { town } = useTown();
+  const [now, setNow] = useState<LatLng>(at ?? { lat: town.lat, lng: town.lng });
   const good = inside(now);
   return (
     <div className="tr-form">

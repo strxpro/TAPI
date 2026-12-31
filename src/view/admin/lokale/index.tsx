@@ -4,6 +4,7 @@ import { defineFeature } from '../../shell/routes';
 declare module '../../shell/routes' {
   interface RouteParams {
     'admin.venue-new': Record<never, never>;
+    'admin.venue-file': Record<never, never>;
     'admin.venue-suspend': { venueId: Id };
   }
 }
@@ -18,6 +19,7 @@ export default defineFeature({
     'admin.venues': () => import('./Venues'),
     'admin.venue': () => import('./Venue'),
     'admin.venue-new': () => import('./NewVenue'),
+    'admin.venue-file': () => import('./FromFile'),
     'admin.venue-suspend': () => import('./Suspend'),
   },
   sheets: { 'admin-plan': () => import('./PlanSheet') },

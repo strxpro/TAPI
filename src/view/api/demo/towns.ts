@@ -14,14 +14,14 @@ export async function loadTowns(): Promise<void> {
 }
 
 /** These put a pin somewhere, so they have to know what town that is. */
-const PINS: ReadonlySet<MethodName> = new Set<MethodName>(['biz.venues.create', 'biz.venue.update', 'admin.venues.create', 'admin.queue.decide', 'admin.events.save', 'admin.spots.save']);
+const PINS: ReadonlySet<MethodName> = new Set<MethodName>(['biz.venues.create', 'biz.venue.update', 'admin.venues.create', 'admin.venues.saveListed', 'admin.queue.decide', 'admin.events.save', 'admin.spots.save']);
 export const needsTowns = (method: MethodName, args: Parameters<typeof townsIn>[0]): boolean =>
   PINS.has(method) || townsIn(args).some((town) => town !== TOWN.first);
 
 const FIRST_REF = townRef(FIRST_TOWN);
-/** The towns a call names. */
-export const townsIn = ({ town, request }: { town?: unknown; request?: { town?: unknown } }): TownId[] =>
-  [town, request?.town].filter((one): one is TownId => typeof one === 'string');
+/** The towns a call names. A place for our list names it with its pin: the same place may be there already. */
+export const townsIn = ({ town, request, place }: { town?: unknown; request?: { town?: unknown }; place?: (Partial<LatLng> & { town?: unknown }) | null }): TownId[] =>
+  [town, request?.town, place?.town, typeof place?.lat === 'number' && typeof place.lng === 'number' ? townAt({ lat: place.lat, lng: place.lng })?.id : null].filter((one): one is TownId => typeof one === 'string');
 
 /** Rows of the sample keep a town only when it is not the first one. */
 export const townHere = (row: { town?: TownRef | null }): TownRef => row.town ?? FIRST_REF;

@@ -1,16 +1,17 @@
 import { useCallback, useRef, useState } from 'react';
 import { isApiError, useMutation, useProblem, useQuery } from '../../api';
 import type { LatLng, VenueKind } from '../../api/contract';
-import { TEXT, VENUE_KINDS } from '../../config/business';
-import { useLocale, useT } from '../../i18n/core';
+import { CITY, TEXT, VENUE_KINDS } from '../../config/business';
+import { dateKey, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Block, Button, Chips, feel, Field, KIND_ICON, Line, say, Screen, Text, TextButton, Word } from '../../kit';
+import { Block, Button, Chips, feel, Field, KIND_ICON, Line, say, Screen, SwitchRow, Text, TextButton, Word } from '../../kit';
 import { router, sheets, useBlock } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { Where } from '../kolejka/Card';
 import { Refused } from '../ludzie/shared';
 import { Group, Lead, Note, Title } from '../parts';
 import { copy } from './copy';
+import { listedByHand } from './listed';
 import './lokale.css';
 
 const KINDS = Object.keys(VENUE_KINDS) as VenueKind[];
@@ -24,11 +25,19 @@ export default function NewVenue({ entryKey }: ScreenProps<'admin.venue-new'>) {
   const [kind, setKind] = useState<VenueKind | null>(null);
   const [address, setAddress] = useState('');
   const [at, setAt] = useState<LatLng | null>(null);
+  /** From public data: the place itself is not in TAPI, so its card says where we know it from and since when. */
+  const list = useMutation('admin.venues.saveListed');
+  const [today] = useState(() => dateKey(Date.now(), CITY.timezone));
+  const [listed, setListed] = useState(false);
+  const [website, setWebsite] = useState('');
+  const [phone, setPhone] = useState('');
+  const [checkedOn, setCheckedOn] = useState(today);
   const [tried, setTried] = useState(false);
   const [done, setDone] = useState(false);
-  const problem = useProblem(create.error);
-  const twinId = isApiError(create.error, 'conflict') && create.error.details.reason === 'duplicate_venue' ? create.error.details.id : null;
-  const refused = isApiError(create.error, 'invalid') ? (problem?.fields ?? {}) : {};
+  const { error, busy } = listed ? list : create;
+  const problem = useProblem(error);
+  const twinId = isApiError(error, 'conflict') && error.details.reason === 'duplicate_venue' ? error.details.id : null;
+  const refused: Record<string, string> = isApiError(error, 'invalid') ? (problem?.fields ?? {}) : {};
   const [leaving, setLeaving] = useState(false);
   const free = useRef(false);
   const ask = useCallback(() => {
@@ -51,12 +60,17 @@ export default function NewVenue({ entryKey }: ScreenProps<'admin.venue-new'>) {
   const send = async (notDuplicate = false) => {
     setTried(true);
     if (!name.trim() || !kind || !address.trim() || !at) return;
-    const made = await create.run({ name: name.trim(), kind, address: address.trim(), ...at, ...(notDuplicate && { notDuplicate }) });
+    const card = { name: name.trim(), kind, address: address.trim(), ...at };
+    if (listed && !website.trim()) return;
+    const made = listed
+      ? await list.run({ place: listedByHand(card, website, phone, checkedOn), ...(notDuplicate && { notDuplicate }) })
+      : await create.run({ ...card, ...(notDuplicate && { notDuplicate }) });
     if (!made.ok) return;
+    const id = 'venue' in made.value ? made.value.venue.id : made.value.id;
     free.current = true;
     setDone(true);
     say(t('added'));
-    router.replace('admin.venue', { venueId: made.value.id });
+    router.replace('admin.venue', { venueId: id });
   };
   return (
     <Screen scroll nav={false} onClose={() => router.back()} footer={leaving ? (
@@ -64,7 +78,7 @@ export default function NewVenue({ entryKey }: ScreenProps<'admin.venue-new'>) {
         <Button look="quiet" onPress={drop}>{t('drop')}</Button>
         <Button onPress={() => setLeaving(false)}>{t('stay')}</Button>
       </Line>
-    ) : twinId ? undefined : <Button busy={create.busy} onPress={() => void send()}>{t('put')}</Button>}>
+    ) : twinId ? undefined : <Button busy={busy} onPress={() => void send()}>{t('put')}</Button>}>
       <Title>{t('newTitle')}</Title>
       <Field look="word" label={t('name')} value={name} onChange={setName} maxLength={TEXT.venueName} autoComplete="off" autoCapitalize="words" error={need(name) ?? refused.name} />
       <Group title={t('kind')}>
@@ -81,7 +95,15 @@ export default function NewVenue({ entryKey }: ScreenProps<'admin.venue-new'>) {
         ) : <Lead look="paper" icon="pin" title={t('pinAsk')} sub={t('pinNeeded')} label={t('pinAsk')} onPress={() => void pin()} />}
         {tried && !at ? <Note alert>{words.fields.required}</Note> : null}
       </Group>
-      {twinId ? <Twin id={twinId} busy={create.busy} onAnother={() => void send(true)} /> : <Refused error={create.error} />}
+      <SwitchRow icon="globe" sub={t('listedSub')} value={listed} onChange={setListed}>{t('listed')}</SwitchRow>
+      {listed ? (
+        <div className="lo-form">
+          <Field label={t('website')} value={website} onChange={setWebsite} type="url" inputMode="url" autoCapitalize="none" autoComplete="off" maxLength={500} error={need(website) ?? refused.website ?? refused.sources} />
+          <Field label={t('phone')} value={phone} onChange={setPhone} type="tel" inputMode="tel" autoComplete="off" maxLength={30} error={refused.phone} />
+          <Field label={t('checkedOn')} value={checkedOn} onChange={setCheckedOn} type="date" max={today} error={need(checkedOn) ?? refused.checkedOn} />
+        </div>
+      ) : <TextButton onPress={() => router.replace('admin.venue-file')}>{t('file')}</TextButton>}
+      {twinId ? <Twin id={twinId} busy={busy} onAnother={() => void send(true)} /> : <Refused error={error} />}
     </Screen>
   );
 }

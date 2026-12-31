@@ -343,14 +343,14 @@ async function days(world, later) {
     const place = (more = {}) => ({ place: {
       key: 'zamkowa', name: 'Zamkowa', fullName: 'Restauracja Zamkowa', kind: 'restaurant', kindName: l('Restauracja i pizzeria', 'Restaurant and pizzeria', 'Ristorante e pizzeria'),
       address: 'ul. Zamkowa 5, 43-430 Skoczów', lat: 49.802, lng: 18.7893, phone: '+48 33 444 55 66', website: 'https://example.com', checkedOn: '2026-12-30',
-      sources: [{ name: 'example.com', url: 'https://example.com' }], tagline: l('Pizza przy rynku'), hue: 6, traits: ['kids'],
+      sources: [{ name: 'example.com', url: 'https://example.com' }, { name: 'example.com', url: 'http://example.com/menu' }], tagline: l('Pizza przy rynku'), hue: 6, traits: ['kids'],
       week: { 1: [['10:00', '22:00']], 2: [['10:00', '22:00']], 3: [['10:00', '22:00']], 4: [['10:00', '22:00']], 5: [['10:00', '23:00']], 6: [['10:00', '23:00']], 7: [] },
       menu: [{ section: l('Pizza'), items: [32, 41, 46, 47, 61, null].map((price, i) => ({ name: l(`Pizza ${i + 1}`), price, note: null, diet: i ? [] : ['vegetarian'] })) }], menuNote: l('Ceny ze strony lokalu'), ...more,
     } });
     await no('Gosia', 'admin.venues.saveListed', place(), 'not_allowed: role');
     const { venue } = await ask('Ania', 'admin.venues.saveListed', place());
-    const { venue: wine } = await ask('Ania', 'admin.venues.saveListed', place({ key: 'kapka', name: 'Kapka', fullName: null, kind: 'shop', kindName: null, alcohol: true, lat: 49.8, lng: 18.788, week: null, hoursNote: l('Zapytaj w lokalu'), menu: [], traits: [] }));
-    for (const more of [{ key: 'Nie taki' }, { website: 'javascript:alert(1)' }, { sources: [] }, { checkedOn: '2099-01-01' }, { menu: [{ section: l('A'), items: [{ name: l('B'), price: 'tanio' }] }] }, { months: [13] }, { week: 'zawsze' }]) {
+    const { venue: wine } = await ask('Ania', 'admin.venues.saveListed', place({ key: 'kapka', name: 'Kapka', fullName: null, kind: 'shop', kindName: null, alcohol: true, lat: 49.79, lng: 18.80, town: 'pl-skoczow', week: null, hoursNote: l('Zapytaj w lokalu'), menu: [], traits: [] }));
+    for (const more of [{ key: 'Nie taki' }, { website: 'javascript:alert(1)' }, { website: 'http://example.com' }, { sources: [{ name: 'a', url: 'javascript:alert(1)' }] }, { sources: [] }, { checkedOn: '2099-01-01' }, { menu: [{ section: l('A'), items: [{ name: l('B'), price: 'tanio' }] }] }, { months: [13] }, { town: 'pl-krakow' }, { town: 'pl-nigdzie' }, { week: 'zawsze' }]) {
       assert.equal((await step('Ania', 'admin.venues.saveListed', place(more))).error?.code, 'invalid', JSON.stringify(more));
     }
     await ask('Gosia', 'venues.get', { venueId: venue.id });

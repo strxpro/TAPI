@@ -207,7 +207,9 @@ begin
   book := case when jsonb_typeof(t -> 'booking') = 'object' then t -> 'booking' else '{}' end;
   book := jsonb_build_object('url', private.a_link(book, 'url', null, 'booking.url'), 'note', private.a_words(book, 'note', line));
   for s in select e from jsonb_array_elements(private.a_list(t, 'sources', 8)) e loop
-    src := src || jsonb_build_object('name', private.a_line(s, 'name', 80, true, 0, 'sources'), 'url', private.a_link(s, 'url', null, 'sources'));
+    -- część stron nie ma https: adres wolno podać jako źródło, ale aplikacja go nie otwiera
+    perform private.a_link(jsonb_build_object('url', regexp_replace(s ->> 'url', '^\s*http:', 'https:')), 'url', null, 'sources');
+    src := src || jsonb_build_object('name', private.a_line(s, 'name', 80, true, 0, 'sources'), 'url', btrim(s ->> 'url'));
     if s ->> 'url' is null then perform private.bad('sources', 'required'); end if;
   end loop;
   -- bez źródła nie ma „skąd to wiemy”
@@ -233,6 +235,11 @@ begin
   end loop;
   if total > 300 then perform private.bad('menu', 'too_long'); end if;
   select * into pin from private.adm_pin(t);
+  -- lokal z brzegu miasta bywa bliżej środka sąsiedniej wsi: wtedy plik mówi, dokąd należy
+  x.town := private.a_town(t);
+  if x.town is not null and not exists (select 1 from public.towns w where w.id = x.town and private.dist(w.lat, w.lng, pin.lat, pin.lng) <= private.cfg_int('town', 'reachKm') * 1000) then
+    perform private.bad('town', 'unknown');
+  end if;
   perform private.ok();
 
   perform pg_advisory_xact_lock(hashtextextended('tapi.venue_names', 0));
@@ -258,6 +265,7 @@ begin
       lat = pin.lat, lng = pin.lng, phone = x.phone, website = x.website, instagram = x.instagram, facebook = x.facebook, traits = x.traits, hue = x.hue, alcohol = x.alcohol,
       week = coalesce(x.week, '{"1":[],"2":[],"3":[],"4":[],"5":[],"6":[],"7":[]}'), listing = x.listing, updated_at = now()
    where y.id = x.id;
+  if x.town is not null then update public.venues y set town = x.town, timezone = private.zone_in(x.town) where y.id = x.id; end if;
   -- po co się tam idzie i ile to mniej więcej kosztuje: z rodzaju i ze środkowej ceny menu, jak w pokazie
   update public.venues y set
       moods = case when x.kind = 'restaurant' then array['foodie'] when x.kind = 'sweets' then array['foodie', 'calm'] when x.kind = 'cafe' then array['calm']

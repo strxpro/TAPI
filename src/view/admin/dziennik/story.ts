@@ -18,7 +18,7 @@ type Key = Exclude<keyof typeof copy.pl, 'about' | 'decideReport' | 'contactRepo
 
 const DEEDS: Record<string, Key> = {
   'admin.people.reveal': 'reveal', 'admin.people.adjustPoints': 'points', 'admin.people.block': 'block', 'admin.people.unblock': 'unblock',
-  'admin.venues.create': 'venueCreate', 'admin.venues.suspend': 'venueSuspend', 'admin.venues.restore': 'venueRestore', 'admin.venues.setPlan': 'venuePlan',
+  'admin.venues.create': 'venueCreate', 'admin.venues.saveListed': 'venueListed', 'admin.venues.suspend': 'venueSuspend', 'admin.venues.restore': 'venueRestore', 'admin.venues.setPlan': 'venuePlan',
   'biz.plan.startTrial': 'venueTrial', 'biz.venues.submit': 'venueSubmit', 'biz.venues.remove': 'venueRemove',
   'admin.queue.decide': 'decide', 'admin.queue.reveal': 'contact', 'admin.queue.undo': 'undo', 'admin.stands.update': 'stand',
   'admin.broadcast.send': 'broadcast', 'admin.broadcast.cancel': 'broadcastOff', 'admin.events.save': 'eventSave', 'admin.events.cancel': 'eventOff',

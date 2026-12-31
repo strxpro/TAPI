@@ -45,7 +45,7 @@ export function Listing({ venue, listing }: { venue: VenueDetail; listing: Venue
       <p className="l-about">{listing.fullName ? <b>{listing.fullName}. </b> : null}{t('listText', { date: f.date(listing.checkedOn, 'long') })}</p>
       <div className="l-rows">
         {listing.sources.map(({ name, url }) => (
-          <Wiersz key={url} start={<span className="l-sign"><Icon name="globe" size={22} weight={2} /></span>} onPress={() => void phone.url(url)}>{name}</Wiersz>
+          <Wiersz key={url} start={<span className="l-sign"><Icon name="globe" size={22} weight={2} /></span>} {...(/^https:/.test(url) && { onPress: () => void phone.url(url) })}>{name}</Wiersz>
         ))}
       </div>
       <div className="l-do">

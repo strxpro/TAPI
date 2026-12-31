@@ -48,7 +48,7 @@ export function checkPin(check: Check, { lat, lng }: LatLng): TownRef | null {
   return town && townRef(town);
 }
 /** What a venue has from the place it stands in. */
-const standing = (town: TownRef): Pick<VenueRow, 'town' | 'timezone'> => ({ town, timezone: COUNTRIES[town.country].timezone });
+export const standing = (town: TownRef): Pick<VenueRow, 'town' | 'timezone'> => ({ town, timezone: COUNTRIES[town.country].timezone });
 export const standingAt = (pin: LatLng): Pick<VenueRow, 'town' | 'timezone'> => standing(townRef(townAt(pin) ?? FIRST_TOWN));
 
 export function checkApplication(ctx: UserCtx, args: { termsVersion: string; phone: string; message: string; document?: string; nip?: string; proofBy?: VenueProof }): VenueApplication {

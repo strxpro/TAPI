@@ -1,12 +1,15 @@
 /** „Dopisz lokal do listy”: a real place that is not in TAPI yet, by hand or from a file. */
 import type { DateKey, DietTag, L10n, LatLng, ListedInput } from '../../contract';
-import { LINK_HOSTS, TEXT, TRAITS, VENUE_KINDS } from '../../../config/business';
+import { LINK_HOSTS, TEXT, TOWN, TRAITS, VENUE_KINDS } from '../../../config/business';
 import { Check, fail, forUsers, localNow, uniq, type Handlers } from '../context';
+import { townRef } from '../../towns/first';
+import { distanceM } from '../rules/venues';
 import { listedCard, listedMenu } from '../seed/listed';
 import { addDays, isDate, isTime } from '../time';
+import { checkTown } from '../towns';
 import { adminVenueView } from './admin.venues';
 import { auditVenue, checkLink } from './biz.shared';
-import { checkPin, duplicateOf, newVenue, standingAt } from './venues';
+import { checkPin, duplicateOf, newVenue, standing, standingAt } from './venues';
 
 const DIETS: readonly DietTag[] = ['vegetarian', 'vegan', 'gluten_free', 'spicy'];
 const MOST = { sources: 8, sections: 40, inSection: 100, items: 300, name: 80, kind: 40 };
@@ -38,7 +41,10 @@ function read(check: Check, raw: unknown, today: DateKey): ListedInput {
   const sources = list('sources', place.sources, MOST.sources).map((one) => {
     const said = isObject(one) ? one : { name: '', url: '' };
     if (!said.url) check.add('sources', 'required');
-    return { name: check.text('sources', said.name, MOST.name, { required: true }), url: link('sources', said.url) ?? '' };
+    // Some of these pages have no https. We may say their address, only the app never opens it.
+    const url = typeof said.url === 'string' ? said.url.trim() : said.url;
+    link('sources', typeof url === 'string' ? url.replace(/^http:/, 'https:') : url);
+    return { name: check.text('sources', said.name, MOST.name, { required: true }), url: String(url ?? '') };
   });
   // Without a source there is no „skąd to wiemy”.
   if (!sources.length) check.add('sources', 'required');
@@ -73,7 +79,7 @@ function read(check: Check, raw: unknown, today: DateKey): ListedInput {
   return {
     key, name: check.text('name', place.name, TEXT.venueName, { required: true }), fullName: check.optional('fullName', place.fullName, TEXT.about), kind: place.kind ?? 'other',
     kindName: words('kindName', place.kindName, MOST.kind), address: check.text('address', place.address, TEXT.address, { required: true }),
-    district: check.optional('district', place.district, TEXT.personName), lat: place.lat ?? NaN, lng: place.lng ?? NaN, approx: yes('approx', place.approx),
+    district: check.optional('district', place.district, TEXT.personName), lat: place.lat ?? NaN, lng: place.lng ?? NaN, town: place.town ?? null, approx: yes('approx', place.approx),
     phone: check.phone('phone', place.phone), phone2: check.phone('phone2', place.phone2), website: link('website', place.website),
     instagram: link('instagram', place.instagram, LINK_HOSTS.instagram), facebook: link('facebook', place.facebook, LINK_HOSTS.facebook),
     week, hoursNote: words('hoursNote', place.hoursNote, TEXT.menuNote), season: words('season', place.season, TEXT.menuNote), months, menu,
@@ -88,7 +94,10 @@ export const adminListed: Handlers = forUsers({
   'admin.venues.saveListed'(ctx, args) {
     const check = new Check();
     const place = read(check, args.place, localNow(ctx).date);
-    const town = checkPin(check, (isObject(args.place) ? args.place : {}) as unknown as LatLng);
+    const near = checkPin(check, (isObject(args.place) ? args.place : {}) as unknown as LatLng);
+    const said = checkTown(check, place.town);
+    if (said && near && distanceM(said, place) > TOWN.reachKm * 1000) check.add('town', 'unknown');
+    const town = said ? townRef(said) : near;
     check.done();
     const known = ctx.db.all('venues').find((venue) => venue.slug === place.key || venue.id === place.key);
     // It has a team already, or was never on the list: a file never writes over such a place.
@@ -97,7 +106,7 @@ export const adminListed: Handlers = forUsers({
     if (twin) return fail('conflict', { reason: 'duplicate_venue', id: twin.id });
     const card = listedCard(place, town?.country ?? 'PL');
     const venue = known ?? newVenue(ctx, { name: place.name, kind: place.kind, address: place.address, lat: place.lat, lng: place.lng, phone: card.phone, week: card.week, status: 'verified', town });
-    ctx.db.patch('venues', venue.id, { ...card, ...standingAt(place), slug: place.key, booking: { ...venue.booking, enabled: false } });
+    ctx.db.patch('venues', venue.id, { ...card, ...(town ? standing(town) : standingAt(place)), slug: place.key, booking: { ...venue.booking, enabled: false } });
     // Nobody stands behind it yet, so there is no code to tap either.
     if (!known) for (const { id } of ctx.db.by('stands', 'venueId', venue.id)) ctx.db.remove('stands', id);
     ctx.db.put('menus', { id: venue.id, sections: listedMenu(place) });
