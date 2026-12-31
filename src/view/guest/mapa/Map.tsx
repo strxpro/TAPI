@@ -128,7 +128,6 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
   useEffect(() => {
     if (still) setSettled(true);
   }, [still]);
-  const view = useRef<(LatLng & { zoom?: number }) | undefined>(undefined);
   useEffect(() => onTheme(() => setTheme(look())), []);
 
   /* ── what is on the map ── */
@@ -150,6 +149,8 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
   const middle = items.find(({ id }) => id === chosen) ?? items[0] ?? null;
   const middleId = middle?.id ?? null;
   const middleLat = middle?.lat ?? null;
+  // Places that are already known: the map begins over the nearest one, so its first picture is the right one.
+  const view = useRef<(LatLng & { zoom?: number }) | undefined>(middle ? { lat: middle.lat, lng: middle.lng, zoom: FIRST } : undefined);
   useLight(entryKey, middle?.hue ?? null);
 
   const spots = useMemo(() => {
@@ -168,7 +169,7 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
 
   // Until somebody takes the map in the hand, it stands over the place whose card is in the middle.
   const started = useRef(false);
-  const settledAt = useRef<string | null>(null);
+  const settledAt = useRef<string | null>(middleId);
   useEffect(() => {
     const handle = map.current;
     if (!ready || started.current || !middle || !handle || going || params.venueId || settledAt.current === middle.id) return;
