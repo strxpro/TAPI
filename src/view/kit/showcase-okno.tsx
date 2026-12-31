@@ -1,9 +1,9 @@
 /** The window, the fields and the grid, with a place that has a cut-out, one that has only a photo and one that has nothing. */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Photo } from '../api/contract';
 import { Spring, SPRINGS } from '../motion/spring';
 import { barwa } from '../theme';
-import { Button, Chip, IconButton, Kafel, Line, Nazwa, Okno, Screen, Siatka, Text, Wycinek, type Cut, type KafelProps } from './index';
+import { Button, Chip, IconButton, Kafel, Line, Nazwa, Okno, Screen, Siatka, Text, useElastic, Wycinek, type Cut, type KafelProps } from './index';
 // Pexels 16767766. Only for this page: it is not a part of the app.
 import burger from './showcase-photos/burger.webp';
 import burgerCut from './showcase-photos/burger-cut.webp';
@@ -65,6 +65,19 @@ export function Tiles() {
   );
 }
 
+/** Something that is not a field and is still made of rubber. */
+function Rubber() {
+  const skin = useRef<HTMLDivElement>(null);
+  const elastic = useElastic(skin);
+  return (
+    <div {...elastic} className="demo-rubber" style={{ position: 'relative', zIndex: 1, touchAction: 'pan-y' }}>
+      <div ref={skin} {...barwa(355)} style={{ display: 'flex', alignItems: 'center', gap: 12, height: 72, padding: '0 20px', background: 'var(--full)', color: 'var(--onfull)', borderRadius: 'var(--r-card)' }}>
+        <span data-art=""><Wycinek kind="sweets" size={52} /></span><b className="t-sub">Pociągnij w bok</b>
+      </div>
+    </div>
+  );
+}
+
 export function Windows() {
   const [part] = useState(() => new Spring(0, SPRINGS.grow));
   const [open, setOpen] = useState(false);
@@ -73,7 +86,9 @@ export function Windows() {
     <Screen scroll>
       <Line>{[24, 40, 64, 96].map((size) => <Okno key={size} size={size} photo={BURGER} hue={91} />)}</Line>
       <Line>{three.map(([name, photo, hue]) => <Okno key={name} size={96} photo={photo} hue={hue} kind="culture" alt={name} />)}</Line>
-      <div {...barwa(91)} style={{ height: 420, background: 'var(--full)', overflow: 'hidden', borderRadius: 'var(--r-card)' }}>
+      <Rubber />
+      <div {...barwa(232)} style={{ height: 220 }}><Okno className="demo-alive" photo="winyle-1" cut={null} home={({ w, h }) => ({ x: w / 2 - 90, y: 6, w: 180, h: h - 12 })} glow alive /></div>
+      <div {...barwa(91)} style={{ position: 'relative', height: 420, background: 'var(--full)', overflow: 'hidden', borderRadius: 'var(--r-card)' }}>
         <Okno photo={BURGER} kind="restaurant" tall={1.3} open={part}><div style={{ position: 'absolute', left: 20, right: 20, bottom: 20 }}><Nazwa max={96}>Mlask</Nazwa></div></Okno>
       </div>
       <Button onPress={() => { part.tune(open ? SPRINGS.shrink : SPRINGS.grow).to(open ? 0 : 1); setOpen(!open); }}>{open ? 'Zamknij' : 'Otwórz'}</Button>

@@ -126,7 +126,7 @@ export function Okno({ photo, cut: given, kind = 'other', hue, size, tall = PIN,
         out.current.style.clipPath = `path('${pathOf(mixPts(frame, free, Math.max(0, pop) ** 2.2))}')`;
       } else out.current.style.clipPath = 'none';
     }
-    if (wash.current) Object.assign(wash.current.style, { opacity: smooth(part, 0.1, 0.8).toFixed(3), clipPath: pane.current.style.clipPath });
+    if (wash.current) Object.assign(wash.current.style, { opacity: smooth(part, 0.1, 0.8).toFixed(3), clipPath: `path('${windowPath({ x: box.x - 0.6, y: box.y - 0.6, w: box.w + 1.2, h: box.h + 1.2 }, part, corner)}')` });
     if (over.current) {
       over.current.style.opacity = smooth(part, 0.35, 0.85).toFixed(3);
       over.current.style.visibility = part > 0.35 ? 'visible' : 'hidden';

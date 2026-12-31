@@ -1,4 +1,4 @@
-/* The owner's design: paper, white cards with a hairline, one accent. Measures: docs/DESIGN.md. */
+/* Cards, buttons, lists and forms on a quiet ground. Measures: docs/DESIGN.md. */
 
 /* ── stacks ── */
 .k-stack, .k-line { display: flex; position: relative; gap: var(--gap); min-width: 0; flex: none; }

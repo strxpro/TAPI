@@ -1,6 +1,6 @@
-# Zestaw: papier i las
+# Zestaw
 
-Wszystko z `../../kit`. Ekran nie ma własnych kolorów, czasów ani wibracji. Podgląd: `node tools/build-view.mjs --entry=src/view/kit/showcase.tsx --out=/tmp/kit.html`, potem `kit.html#s=city` (też `choosing venue today queue form dense states hard scanner icons`, dalej `&zoom=130`). Kod przykładów: `src/view/kit/showcase-scenes.tsx`. Wzorzec całego ekranu: `src/view/guest/miasto/City.tsx`.
+Wszystko z `../../kit`. Ekran nie ma własnych kolorów, czasów ani wibracji. Podgląd: `node tools/build-view.mjs --entry=src/view/kit/showcase.tsx --out=/tmp/kit.html`, potem `kit.html#s=city` (też `okno kafle siatka choosing venue today queue form dense states hard scanner icons`, dalej `&zoom=130`). Kod przykładów: `src/view/kit/showcase-scenes.tsx`. Wzorzec całego ekranu: `src/view/guest/miasto/City.tsx`.
 
 ```tsx
 <Screen scroll>
@@ -21,6 +21,20 @@ Wszystko z `../../kit`. Ekran nie ma własnych kolorów, czasów ani wibracji. P
 | `Eyebrow`, `Steps` | mały nagłówek grupy; `<Steps at={2} of={4} label="Krok 2 z 4" />` |
 | `Line`, `Stack` | obok siebie (zawijają się, gdy ciasno) i pod sobą, odstęp 10 px |
 
+## Okno, kafel, siatka
+
+| Komponent | Użycie |
+|---|---|
+| `Okno` | `<Okno size={96} photo={v.cover} kind={v.kind} />`: nieruchome. Rosnące: element w rozmiarze rodzica, `open={sprężyna}` albo `ref.draw(część, { box, pop })`, w środku napisy, które pojawiają się razem ze zdjęciem |
+| `Siatka` + `Kafel` | `<Siatka label="Miejsca">{lista.map((v) => <Kafel key={v.id} title note kind photo onPress />)}</Siatka>`. Zmień listę, a pola pojadą na nowe miejsca. `key` musi iść za lokalem, nie za numerem |
+| `Kafel` | `size` (`s m l wysokie szerokie`, bez niego rytm), `look` (`rzecz zdjecie okno`, dobiera się sam), `field` (`full glow surf ink`), `big` (liczba), `dim` (zamknięte), `mine` (biała krawędź), `corner` (zakładka), `wait`. Poza siatką podaj `height` |
+| `Wycinek` | sama rzecz: `<Wycinek cut={…} size={120} edge />`, bez `cut` rysunek rodzaju |
+| `Nazwa` | nazwa na całą szerokość: `<Nazwa max={96}>Mlask</Nazwa>` |
+| `PinShape`, `pinPath`, `windowPath` | sam kształt: znak, ramka, `clip-path`, SVG |
+| `useElastic` | uginanie i rozciąganie dla rzeczy, która nie jest kaflem |
+
+`onPress` kafla daje `press.pin`: pinezkę w środku pola, z której ma wyrosnąć okno.
+
 ## Karty i wiersze
 
 | Komponent | Użycie |
@@ -32,7 +46,7 @@ Wszystko z `../../kit`. Ekran nie ma własnych kolorów, czasów ani wibracji. P
 | `List` + `Item` | ustawienia i spisy: `icon sub end onPress swipe`; strzałka pojawia się sama przy `onPress` |
 | `Stat` | `<Stat icon="tap" name="Wizyty" value={48} note="+3 dziś" />`, dwa w `Line` |
 | `Bars` | słupki; kreska zero zostaje, nic nie jest dorysowane |
-| `Photo`, `Person`, `Qr`, `Stamp` | zdjęcie z danych albo próbka; bez zdjęcia rysunek rodzaju lokalu na papierze, nigdy gradient |
+| `Photo`, `Person`, `Qr`, `Stamp` | zdjęcie z danych albo próbka; bez zdjęcia rysunek rodzaju lokalu, nigdy gradient |
 
 ## Dotykanie
 
@@ -67,10 +81,10 @@ Klasy: `.k-eyebrow` (małe wersaliki), `.k-tag` (plakietka), `.k-acc` (słowo w 
 
 ## Zasady
 
-1. Kolory: `--paper --surf --ink --sub --hair --acc --accl --soft --onacc`. Świat firmy i obsługi zmienia akcent sam.
+1. Kolory tylko ze zmiennych opisanych w `docs/DESIGN.md`. `{...barwa(lokal)}` ubiera wszystko w środku w kolor lokalu.
 2. Karta rośnie w ekran, gdy obie strony mają ten sam `morph` (`venue-<id>`); przekaż `press` do `router.push(…, press)`. Zdjęcie i nazwę niosą `.k-photo` i `.k-word`; inne elementy oznacz `data-share="photo"` albo `"name"`.
 3. Awatar ma w zakładce własne miejsce (`--avatar-room`). Nic pod nim nie stawiaj.
-4. Tekst nie mniejszy niż 11 px, małe litery tylko w `.k-eyebrow` i `.k-tag`.
+4. Tekst nie mniejszy niż 12,5 px.
 5. Wibracje grają same w komponentach. Własny `<button>`: `data-press` i `feel('dotyk')`.
 6. Długa nazwa zawija się, nie znika. Sprawdź 320 px, tekst 130 %, ciemny wygląd i ograniczony ruch.
 

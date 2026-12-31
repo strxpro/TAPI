@@ -126,14 +126,40 @@ test('przy ograniczonym ruchu pola stoją i od razu są na miejscu', scene('siat
 
 test('okno otwiera się na całe pole i wraca tą samą drogą', scene('okno'), async (h) => {
   await h.wait(700);
-  const shape = () => h.page.locator('.okno-pane').nth(7).evaluate((el) => el.style.clipPath);
+  const shape = () => h.page.locator('.okno-pane').nth(8).evaluate((el) => el.style.clipPath);
   const closed = await shape();
   await h.page.getByRole('button', { name: 'Otwórz' }).click();
   await h.wait(1400);
-  const box = await h.page.locator('.okno-pane').nth(7).evaluate((el) => [el.clientWidth, el.clientHeight]);
+  const box = await h.page.locator('.okno-pane').nth(8).evaluate((el) => [el.clientWidth, el.clientHeight]);
   expect(await shape()).toContain(`L ${box[0]} ${box[1]}`);
   await expect(h.page.getByRole('heading', { name: 'Mlask' })).toBeVisible();
   await h.page.getByRole('button', { name: 'Zamknij' }).click();
   await h.wait(1400);
   expect(await shape()).toBe(closed);
+});
+
+test('zdjęcie bez wycinka oddycha tylko na widoku', scene('okno', { height: 640 }), async (h) => {
+  const drift = () => h.page.locator('.demo-alive .okno-drift').evaluate((el) => [getComputedStyle(el).animationName, getComputedStyle(el).animationPlayState]);
+  await h.wait(500);
+  expect(await drift()).toEqual(['okno-drift', 'running']);
+  await h.page.locator('.k-view').evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await h.wait(300);
+  expect(await drift()).toEqual(['okno-drift', 'paused']);
+});
+
+test('guma: rozciąga się za palcem, wraca i nic po niej nie zostaje', scene('okno'), async (h) => {
+  await h.wait(500);
+  const skin = h.page.locator('.demo-rubber > div');
+  const size = () => skin.evaluate((el) => Math.round(el.getBoundingClientRect().width));
+  const rest = await size();
+  const box = await skin.boundingBox();
+  await h.page.mouse.move(box.x + 60, box.y + 36);
+  await h.page.mouse.down();
+  await h.page.mouse.move(box.x + 160, box.y + 36, { steps: 5 });
+  await h.wait(250);
+  expect(await size()).toBeGreaterThan(rest);
+  await h.page.mouse.up();
+  await h.wait(1400);
+  expect(await size()).toBe(rest);
+  expect(await skin.evaluate((el) => el.style.transform)).toBe('');
 });

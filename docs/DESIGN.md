@@ -1,51 +1,113 @@
-# Design TAPI: papier i las
+# Wygląd TAPI: Okno
 
-To jest **pierwotny design właściciela**, ulepszony, nie wymyślony od nowa. Wzorem jest stary szablon (`git show ee19ea8:src/app/template.html`) i jego zdjęcia. Kto maluje ekran, zaczyna od starego układu, starych proporcji i starych rysunków, a dopiero potem poprawia to, co jest na liście „Co ulepszamy”. Nowy pomysł na wygląd = najpierw pytanie do właściciela.
+**Pinezka z logo to okno na miasto.** Jeden kształt w każdej wielkości: kropka nad „i”, znak na mapie, awatar, pole w siatce, zdjęcie na cały ekran. W oknie jest zdjęcie, a rzecz z tego zdjęcia (burger, tort, płyta) wychodzi przed ramę. Dotknięte okno rośnie w cały ekran i wraca tą samą drogą; palec może je złapać w połowie.
 
-## Co zostaje bez dyskusji
+Po drugie: **wycinanka**. Każdy rodzaj miejsca ma swój mocny kolor i swoją rzecz wyciętą ze zdjęcia. Biała krawędź naklejki znaczy „to twoje”.
 
-- **Papier.** Ciepłe tło `--paper`, na nim białe karty `--surf` z cienką linią `--hair` i miękkim cieniem. Dużo powietrza, margines strony 20 px.
-- **Jeden akcent.** Gość: Las (ciemna zieleń). Firma: Kobalt. Admin: Śliwka. Gość może w ustawieniach wybrać sobie Las, Kobalt, Glinę albo Śliwkę. Akcent znaczy „to jest główne” i „to jest wybrane”. Reszta jest spokojna.
-- **Czerń atramentu** `--ink` dla wybranego chipa, wybranej części przełącznika i plusa.
-- **Dwa kroje.** Archivo w tytułach (400–500, ciasno: `letter-spacing: -0.03em`), Plus Jakarta Sans we wszystkim innym.
-- **Nadpis z danymi** nad tytułem: małe, rozstrzelone wersaliki („CZWARTEK, 18:24 · KAZIMIERZ”). Tylko prawdziwe dane, nigdy ozdobnik.
-- **Pływający pasek** na dole: szkło, pigułka 62 px, soczewka, która płynie za palcem i pęcznieje po drodze. Pięć zakładek gościa: Odkrywaj, Mapa, Skanuj, Znajomi, Profil.
-- **Awatar z pierścieniem punktów** w prawym górnym rogu i panel szybkich ustawień, który z niego wyrasta (profil, punkty z paskiem, Zapisane, Powiadomienia, Konto, Nagrody, Ustawienia, Ciemny, język).
-- **Arkusze** z uchwytem, rogi 28 px, tytuł Archivo, główny przycisk na całą szerokość na dole. Powiadomienia zjeżdżają z góry.
-- **Skaner i odbiór nagrody są ciemne**, z miętowymi narożnikami i linią skanu.
-- **Rysunki kreską** (logo, trasa planera, krążek stojaka), które się same rysują. Logo „tapi” z pinezką.
-- **Karta wydarzenia z kaflem daty**, lista lokali z kwadratowym zdjęciem i zakładką, karta oferty z licznikiem i **suwakiem „Przesuń”**, liczby w kafelkach, wykres słupkowy z zaokrąglonymi słupkami.
-- **Ruch:** `cubic-bezier(0.16, 1, 0.3, 1)`, wejścia 0,4–0,7 s z lekkim schodkowaniem, sprężyna `(0.28, 1.4, 0.4, 1)` dla soczewki i przełączników. Zakładki zjeżdżają w bok w stronę, w którą się idzie.
+Części zestawu i przykłady kodu: `docs/ZESTAW.md`. Podgląd: `node tools/build-view.mjs --entry=src/view/kit/showcase.tsx --out=/tmp/kit.html`, potem `kit.html#s=okno`, `#s=kafle`, `#s=siatka` (dalej `&theme=dark&zoom=130`).
 
-## Co ulepszamy
+## Siedem zasad
 
-1. **Nic niczego nie zasłania.** Awatar i strzałka mają swoje miejsce w nagłówku i chowają się w zwarty pasek przy przewijaniu. Tytuł, chipy i karty nigdy nie wchodzą pod nie. Lista kończy się nad paskiem.
-2. **Większe litery.** Tytuł ekranu 36–44 px, tytuł sekcji 26 px, najważniejsza liczba ekranu 56–72 px. Tekst 15 px, drobny 13 px, nadpis 11 px. Mniejszych nie ma (w starym były 9 px).
-3. **Prawdziwe zdjęcia** zamiast szarych gradientów. Bez zdjęcia: spokojne pole w kolorze miejsca z rysunkiem kategorii.
-4. **Jeden ekran, jedna rzecz.** Najpierw to, po co się przyszło. Mniej małych napisów, mniej pigułek obok siebie, mniej ramek w ramkach.
-5. **Płynne przejścia.** Karta rośnie w wizytówkę (zdjęcie i nazwa jadą razem), przycisk zmienia się w potwierdzenie, soczewka idzie za palcem 1:1, arkusz da się złapać w locie.
-6. **Wibracja w chwili zdarzenia**, jedna na raz, z tabeli w `src/view/feel`.
-7. **Bez emoji.** Ikony kreską 1,8 px z zaokrąglonymi końcami, z jednego zestawu.
-8. **Nic nie udajemy.** Zmyślone liczby, rankingi i napisy ze starego szablonu znikają: ekran pokazuje dane z `api` albo spokojny pusty stan z jednym następnym krokiem.
-9. **Ciemny motyw „Noc”** jest równie dopracowany jak papier.
+1. **Jedna główna rzecz na ekranie.** W trzy sekundy wiadomo, co nacisnąć. Puste pole jest częścią kompozycji.
+2. **Litery zawsze na czystym tle.** Nigdy na zdjęciu bez tabliczki albo zasłony, nigdy w połowie pod rzeczą. Nazwa stoi cała nad oknem albo cała przed nim.
+3. **Jeden mocny kolor naraz.** Listy, formularze i ustawienia leżą na jasnym tonie (`--mist`) i białych kartach (`--surf`). Wyjątkiem jest siatka miejsc: tam kolory są treścią.
+4. **Wszystko jest elastyczne.** Rzecz ugina się, rozciąga za palcem i wraca. Ruch zawsze da się przerwać i zawrócić.
+5. **Nic nie udajemy.** Żadnych zmyślonych liczb ani „wysłane”, gdy nic nie poszło. Brak zdjęcia to rysunek rodzaju miejsca, nigdy szary prostokąt.
+6. **Nic nie pulsuje bez powodu.** Nie ma mrugających zielonych kropek. „Otwarte teraz” mówi światło w oknie, słowo i godzina.
+7. **Lekko.** Zanim dodasz obraz, cień albo pętlę, sprawdź, czy ekran jest gorszy bez nich.
+
+Nie wracają: beż i „papier”, płaskie prostokąty zlepione bez zdjęć, krzywo ścięte rogi, emoji, nadpis nad każdym tytułem, trzy paski jeden na drugim.
+
+## Kolor
+
+Z **jednego odcienia** (0–360) wychodzi cały zestaw, osobno na dzień i na noc. Liczy go `theme/colour.ts`, a test sprawdza czytelność każdej litery na każdym polu. W komponentach nie ma kolorów wpisanych ręcznie.
+
+| Zmienna | Do czego |
+|---|---|
+| `--mist` | tło ekranu (też jako `--ground`) |
+| `--pale` | ciche pole: dymek, drugi przycisk, miejsce na dane |
+| `--glow` | światło wokół okna, spokojny kafel |
+| `--full` + `--onfull` | mocna farba i litery na niej |
+| `--deep` | litery i kreski w kolorze |
+| `--surf`, `--ink`, `--sub`, `--hair` | karta, tekst, tekst cichszy, cienka linia |
+| `--night`, `--shade`, `--sheen` | takie same w dzień i w nocy: zasłona na ciemnym zdjęciu, ciemna i jasna strona rysunku |
+
+- `{...barwa(lokal)}` na dowolnym elemencie ubiera wszystko w środku w kolor lokalu: odcień z jego zdjęcia, a gdy go nie ma, z rodzaju. `barwa('cafe')`, `barwa('biz')`, `barwa(210)` działają tak samo.
+- Rodzaje: jedzenie 37, kawa 91, słodkie 355, sklepy 232, bar 293, klub 303, kultura 131, uroda 325, nocleg 262, inne 195.
+- Światy: gość to mięta (166), firma słońce (92), panel TAPI kobalt (266, jedyne pole z białymi literami). Kolor zmienia się tylko razem z miejscem.
+- Tekst co najmniej 4,5 : 1, duże napisy 3 : 1. Ciemny wygląd to noc w kolorze, nie czerń.
+
+## Pismo
+
+Jeden krój, **TAPI Sans** (Mona Sans, OFL), z osią szerokości 75–125. Krótka nazwa stoi szerokimi literami, długa wąskimi: `<Nazwa>` sama wypełnia szerokość i łamie wiersze.
+
+- Osiem wielkości w `rem`, od `--t-hero` (44 px) do `--t-note` (12,5 px). Mniejszych nie ma. Tekst 15–17 px.
+- Tytuł w kaflu 20–30 px, zależnie od pola; liczba, która jest treścią kafla, 42–100 px.
+- Cyfry obok siebie nie mogą się sklejać: `.t-num`.
+- „w”, „u”, „do” nie zostają na końcu wiersza.
 
 ## Miary
 
 | Rzecz | Miara |
 |---|---|
-| margines strony / odstęp kart | 20 / 10 px |
-| róg: arkusz / karta / przycisk / małe | 28 / 20 / 16 / 12 px, w środku róg = zewnętrzny − odstęp |
-| przycisk główny | 56 px wysokości, 16 px/600, akcent, cień `--lift-button` |
-| chip | 40 px, pole dotyku 44 px |
-| pasek | 62 px, 12 px od brzegów |
-| zdjęcie na liście | 72 × 84 px |
+| margines ekranu | 20 px (16 px poniżej 360 px szerokości) |
+| odstęp kart / pól w siatce | 10 / 8 px |
+| róg: arkusz, karta i kafel, przycisk, małe | 32, 26, 20, 14 px |
+| róg w środku | róg zewnętrzny minus odstęp |
+| cel dotyku | co najmniej 44 px |
+| miejsce pod treścią na pasek | `--nav-room` |
 
-Kolory, kroje, miary i czasy są zmiennymi w `src/view/theme` pod starymi nazwami: `--paper --ink --sub --surf --hair --acc --acct --accl --soft --onacc`. Litery w kolorze akcentu to zawsze `--acct`, pole akcentu to `--acc`. W komponentach nie ma kolorów wpisanych na sztywno.
+Menu na dole, awatar z pierścieniem punktów i nagłówki sekcji: miary dopisze tu grupa, która robi wzór. Do tego czasu ustalone jest tyle: menu **nigdy nie znika** (najwyżej robi się niższe; ustępuje tylko klawiaturze i skanerowi), ma czytelne podpisy, a wybrana zakładka jest pełną, mocną pigułką. Awatar i szukanie stoją obok siebie i nie zasłaniają tytułu.
 
-## Dotyk i dostępność
+## Okno
 
-- Cele dotyku ≥ 44 px, główna rzecz w zasięgu kciuka.
-- Naciśnięcie odpowiada w jednej klatce: `scale(0.97)` karty, `scale(0.94)` ikony.
-- Ruszamy tylko `transform` i `opacity`. Szkło (rozmycie) mają wyłącznie pasek i soczewka, i tylko gdy telefon to udźwignie.
-- `prefers-reduced-motion`: nic nie jeździ, wszystko pojawia się łagodnie.
-- Kontrast tekstu ≥ 4,5 : 1 w obu motywach, 320 px szerokości i litery 130 % bez uciętych słów.
+- Najniższa pinezka ma proporcje logo (`PIN`, 23 : 22), wyższa do 1,9 szerokości. Szpic zawsze taki sam.
+- `open` 0 to pinezka, 1 cały element. Rzecz jedzie razem ze zdjęciem, dokładnie na swoim miejscu.
+- Rzecz ucięta przez krawędź zdjęcia (rękaw, stół) kończy się na ramie, więc nigdzie nie widać prostego cięcia w powietrzu.
+- Zdjęcie bez wycinka oddycha powoli w ramie (`alive`, tylko na widoku). Ciemne zdjęcie dostaje nocną zasłonę i białe litery, jasne jasną i atrament.
+- Światło (`glow`) wychodzi poza pole okna i pada na sąsiadów. Co ma zostać czyste, dostaje `position: relative` i stoi wyżej.
+- Sprawdzaj zawsze trzy lokale: z wycinkiem, z samym zdjęciem, bez niczego.
+
+## Kafel i siatka
+
+- Pięć wielkości: `s`, `m`, `l`, `wysokie`, `szerokie`. Wielkość jest **życzeniem**: siatka nie zostawia dziur i nie zmienia kolejności, więc lista „najbliżej” pozostaje listą „najbliżej”.
+- Bez podanych wielkości siatka sama robi rytm różnych pól. Równe kafelki są zakazane.
+- Trzy wyglądy: **rzecz** na kolorze (domyślny), **zdjęcie** z literami na tabliczce (gdy nie ma wycinka), **okno** z rzeczą przed ramą (duże pola).
+- Rzecz stoi w prawym dolnym rogu i wychodzi 7 px poza krawędź, w szerokim polu także ponad nią. To mniej niż droga do liter sąsiada.
+- Zamknięte: spokojniejsze pole i przygaszona rzecz, litery tak samo czytelne.
+- Pod palcem pole bierze sąsiadom 22 px szerokości i 12 px wysokości, odstępy zostają. Po filtrze pola jadą na nowe miejsca, usunięte maleją i znikają, nowe wchodzą jedno po drugim.
+
+## Ruch
+
+Sprężyny z `motion/spring.ts`, wszystkie na jednym zegarze, który staje, gdy nic się nie rusza.
+
+| Nazwa | Sztywność / tłumienie | Do czego |
+|---|---|---|
+| `press`, `release` | 620 / 30, 620 / 17 | nacisk, puszczenie z odbiciem |
+| `grow`, `shrink` | 235 / 26, 270 / 30 | okno rośnie, wraca |
+| `regrow`, `hold` | 300 / 26, 260 / 30 | nowe miejsce blisko, daleko (bez przeskoku) |
+| `choose`, `tab` | 320 / 22, 230 / 25 | wybór w pasku, zmiana zakładki |
+| `fling`, `flood`, `recoil` | 270 / 25, 185 / 23, 420 / 20 | rzut palcem, zalanie kolorem, odbicie |
+
+- Ruszamy tylko `transform`, `translate`, `scale`, `opacity` i `clip-path`. Nie czytamy układu w trakcie ruchu.
+- Obraz jest zdekodowany, zanim zacznie rosnąć. Pętle stoją poza ekranem. Najwyżej jedno rozmycie tła naraz.
+- `prefers-reduced-motion`: nic nie jeździ i nic się nie ugina, zostaje łagodne przenikanie.
+- Arkusz nie zamyka się tym samym dotknięciem, które go otworzyło. Dwa szybkie stuknięcia nie robią dwóch rzeczy.
+
+## Wibracje
+
+Tylko z `feel`, w chwili zdarzenia, jedna naraz.
+
+| Nazwa | Kiedy |
+|---|---|
+| `dotyk`, `ugiecie`, `przeskok` | przycisk, nacisk pola, przekroczony próg |
+| `klocek`, `zatrzask`, `opor`, `rozped` | rzecz siada, ekran się domyka, dalej się nie da, rzut |
+| `narasta`, `pekniecie` | przytrzymanie, otwarty kupon |
+| `bum`, `punkty`, `stempel` | telefon dotknął stojaka, punkty, pieczątka |
+| `mgla`, `oferta`, `swiat` | odsłonięta mapa, nowa oferta, wejście do Firmy albo Panelu |
+| `zgoda`, `odmowa`, `cofnij` | decyzje |
+| `poszlo`, `przyszlo`, `reakcja`, `glosno`, `konfetti`, `losowanie`, `naklejka` | czat |
+
+## Zanim powiesz „gotowe”
+
+320, 360, 390 i 430 px; tekst 130 %; dzień i noc; długa nazwa i jedno bardzo długie słowo; pusto, błąd, brak sieci; ograniczony ruch; sama klawiatura. Potem obejrzyj zrzut własnymi oczami i klatki przejścia, nie tylko początek i koniec.
