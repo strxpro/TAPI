@@ -1,32 +1,51 @@
-/** What the map knows about the places: the pins, and beside each the card with its rating and district. */
-import { useEffect, useMemo } from 'react';
-import { usePages, useQuery, useSession } from '../../api';
-import type { LatLng, VenueCard, VenueKind, VenuePin } from '../../api/contract';
+/** What the map knows: the pins, what is left of them after a filter, and how much of the city the guest has uncovered. */
+import { useMemo } from 'react';
+import { metresBetween, useQuery, useSession } from '../../api';
+import type { LatLng, VenueKind, VenuePin, VenueTrait } from '../../api/contract';
 import { CITY, fogCell } from '../../config/business';
-import { argsOf, NOTHING } from '../szukaj/store';
 
 export type Category = 'all' | 'food' | 'coffee' | 'night' | 'events' | 'other';
+export const CATEGORIES: readonly Category[] = ['all', 'food', 'coffee', 'night', 'events', 'other'];
 export const KINDS: Record<Exclude<Category, 'all' | 'events'>, readonly VenueKind[]> = {
   food: ['restaurant'],
   coffee: ['cafe', 'sweets'],
   night: ['bar', 'club'],
   other: ['culture', 'shop', 'beauty', 'stay', 'other'],
 };
+/** Whose colour the dot on the chip has. */
+export const CATEGORY_KIND: Record<Exclude<Category, 'all'>, VenueKind> = { food: 'restaurant', coffee: 'cafe', night: 'bar', events: 'culture', other: 'shop' };
+
 const [SOUTH, WEST, NORTH, EAST] = CITY.bounds;
 export const inCity = ({ lat, lng }: LatLng): boolean => Number.isFinite(lat) && Number.isFinite(lng) && lat >= SOUTH && lat <= NORTH && lng >= WEST && lng <= EAST;
 
+export interface Filter {
+  category: Category;
+  /** One kind, asked for in the search. */
+  kind: VenueKind | null;
+  district: string | null;
+  traits: readonly VenueTrait[];
+  open: boolean;
+  offer: boolean;
+  kept: boolean;
+}
+export const NO_FILTER: Filter = { category: 'all', kind: null, district: null, traits: [], open: false, offer: false, kept: false };
+/** Everything besides the category: the number on the filter button. */
+export const extrasOf = (filter: Filter): number => Number(filter.open) + Number(filter.offer) + Number(filter.kept) + filter.traits.length + Number(filter.kind !== null) + Number(filter.district !== null);
+export const isPlain = (filter: Filter): boolean => filter.category === 'all' && !extrasOf(filter);
+
+export const passes = (pin: VenuePin, { category, kind, district, traits, open, offer, kept }: Filter): boolean =>
+  (category === 'all' || category === 'events' || KINDS[category].includes(pin.kind)) &&
+  (!kind || pin.kind === kind) && (!district || pin.district === district) &&
+  (!open || pin.open) && (!offer || pin.offer) && (!kept || Boolean(pin.saved || pin.followed)) &&
+  traits.every((trait) => pin.traits?.includes(trait));
+
+export const closestFirst = <T extends LatLng>(all: readonly T[], from: LatLng): T[] =>
+  all.map((one) => ({ one, far: metresBetween(from, one) })).sort((a, b) => a.far - b.far).map(({ one }) => one);
+
 export function usePlaces() {
   const query = useQuery('venues.pins');
-  // The same page the city asks for, so it is usually here already.
-  const list = usePages('venues.list', argsOf(NOTHING), { keepPrevious: true });
-  const { hasMore, loadMore, refreshing } = list;
-  useEffect(() => {
-    if (hasMore && !refreshing && list.status === 'ready') void loadMore();
-  }, [hasMore, refreshing, list.status, loadMore]);
   const pins = useMemo(() => (query.data ?? []).filter(inCity), [query.data]);
-  const items = list.data?.items;
-  const cards = useMemo(() => new Map<string, VenueCard>(items?.map((card) => [card.id, card])), [items]);
-  return { query, pins, cards };
+  return { query, pins };
 }
 
 export interface Discovery {
@@ -37,10 +56,12 @@ export interface Discovery {
 }
 export function useDiscovery(pins: readonly VenuePin[]): Discovery {
   const signedIn = Boolean(useSession()?.me);
-  const fog = useQuery('tap.fog', {}, { enabled: signedIn }).data;
+  const { data: fog, status } = useQuery('tap.fog', {}, { enabled: signedIn });
+  // The number is known even when the picture of the fog has not come.
+  const counted = useQuery('map.stats', {}, { enabled: signedIn && status === 'error' }).data?.my?.quarters;
   return useMemo(() => {
-    const all = fog?.total ?? new Set(pins.map((pin) => fogCell(pin.lat, pin.lng))).size;
-    const seen = Math.min(fog?.cells.length ?? 0, all);
+    const all = fog?.total ?? counted?.all ?? new Set(pins.map((pin) => fogCell(pin.lat, pin.lng))).size;
+    const seen = Math.min(fog?.cells.length ?? counted?.seen ?? 0, all);
     return { quarters: { seen, all }, places: { seen: pins.filter((pin) => pin.visited).length, all: pins.length }, share: all ? seen / all : 0 };
-  }, [fog, pins]);
+  }, [fog, counted, pins]);
 }

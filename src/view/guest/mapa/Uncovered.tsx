@@ -1,42 +1,61 @@
-/** „Odkryta mapa”: the ring, the numbers behind it and the districts one by one. */
-import { useMemo } from 'react';
-import { useQuery, useSession } from '../../api';
-import { Button, Eyebrow, feel, Icon } from '../../kit';
+/** „Odkryta mapa”: the ring, six numbers behind it and the districts one by one. */
+import { useEffect, useMemo, useState } from 'react';
+import { districtAt, useQuery, type Here } from '../../api';
+import { CITY, POINTS } from '../../config/business';
+import { location } from '../../feel/bridge';
 import { useFormat, useT } from '../../i18n/core';
-import { CITY } from '../../config/business';
+import { Button, feel, Icon, SheetHead } from '../../kit';
 import { router } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
 import { copy } from './copy';
-import { useDiscovery, usePlaces } from './places';
+import { inCity, useDiscovery, usePlaces } from './places';
 import { Ring } from './Ring';
 import './mapa.css';
+
+/** Where I am, only when the phone has already been allowed to say it: this sheet asks for nothing. */
+function useHere(): Here | null {
+  const [here, setHere] = useState<Here | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      if ((await location.permission().catch(() => null)) !== 'granted') return;
+      const found = await location.get({ maxAgeMs: 300_000, timeoutMs: 8_000 }).catch(() => null);
+      if (alive && found?.status === 'ok' && inCity(found)) setHere(found);
+    })();
+    return () => void (alive = false);
+  }, []);
+  return here;
+}
 
 export default function Uncovered({ close }: SheetProps<'uncovered'>) {
   const t = useT(copy);
   const f = useFormat();
-  const signedIn = Boolean(useSession()?.me);
-  const { pins, cards } = usePlaces();
+  const { pins } = usePlaces();
   const { quarters, places, share } = useDiscovery(pins);
-  const points = useQuery('points.get', {}, { enabled: signedIn }).data;
-  const saved = useQuery('saves.list', {}, { enabled: signedIn }).data;
+  const my = useQuery('map.stats').data?.my;
+  const here = useHere();
+  const district = useMemo(() => (here ? districtAt(here, pins) : null), [here, pins]);
 
   const districts = useMemo(() => {
     const found = new Map<string, { seen: number; all: number }>();
-    for (const pin of pins) {
-      const name = cards.get(pin.id)?.district;
+    for (const { district: name, visited } of pins) {
       if (!name) continue;
       const row = found.get(name) ?? { seen: 0, all: 0 };
-      found.set(name, { seen: row.seen + Number(pin.visited), all: row.all + 1 });
+      found.set(name, { seen: row.seen + Number(visited), all: row.all + 1 });
     }
     return [...found].sort(([a, x], [b, y]) => y.seen / y.all - x.seen / x.all || y.all - x.all || a.localeCompare(b));
-  }, [pins, cards]);
+  }, [pins]);
 
+  const ahead = quarters.all - quarters.seen;
   const stats = [
     { value: `${quarters.seen}/${quarters.all}`, name: t('quarters') },
     { value: `${places.seen}/${places.all}`, name: t('placesSeen') },
-    ...(points ? [{ value: f.number(points.visits, 0), name: t('visits', { count: points.visits }) }, { value: f.number(points.balance, 0), name: t('points', { count: points.balance }) }] : []),
-    ...(saved ? [{ value: f.number(saved.venues.length, 0), name: t('saved', { count: saved.venues.length }) }] : []),
-    { value: f.number(quarters.all - quarters.seen, 0), name: t('ahead', { count: quarters.all - quarters.seen }) },
+    ...(my ? [
+      { value: f.number(my.saved, 0), name: t('saved', { count: my.saved }) },
+      { value: f.number(my.followed, 0), name: t('followed', { count: my.followed }) },
+      { value: f.number(my.discoveryPoints, 0), name: t('discovery', { count: my.discoveryPoints }) },
+    ] : []),
+    { value: f.number(ahead, 0), name: t('ahead', { count: ahead }) },
   ];
   const tap = () => {
     close();
@@ -44,21 +63,18 @@ export default function Uncovered({ close }: SheetProps<'uncovered'>) {
   };
   return (
     <div className="un">
-      <Eyebrow>{t('uncovered')}</Eyebrow>
-      <header>
-        <Ring value={share} size={108} stroke={9} dot><b>{Math.round(share * 100)}%</b><small>{t('uncoveredWord')}</small></Ring>
-        <div><h1>{t('yourMap', { city: t('ofCity') })}</h1><p>{t(quarters.seen ? 'fogMoves' : 'fogStands', { city: CITY.name })}</p></div>
-      </header>
-      <div className="un-stats">
-        {stats.map((stat, i) => <div key={stat.name} style={{ animationDelay: `${i * 45}ms` }}><b>{stat.value}</b><span>{stat.name}</span></div>)}
-      </div>
+      <SheetHead title={t('yourMap', { city: t('ofCity') })} sub={district ? t('youIn', { city: CITY.name, district }) : t(quarters.seen ? 'fogMoves' : 'fogStands', { city: CITY.name })} />
+      <div className="un-ring"><Ring value={share} size={148} stroke={15} dot><b>{Math.round(share * 100)}%</b><small>{t('uncovered')}</small></Ring></div>
+      <dl className="un-stats">
+        {stats.map((stat, i) => <div key={stat.name} style={{ animationDelay: `${i * 40}ms` }}><dt>{stat.name}</dt><dd>{stat.value}</dd></div>)}
+      </dl>
       {districts.length ? (
         <>
-          <Eyebrow>{t('districts')}</Eyebrow>
+          <h2>{t('districts')}</h2>
           <div className="un-rows">
             {districts.map(([name, { seen, all }]) => (
               <button key={name} type="button" data-press="" aria-label={t('districtLabel', { name, seen, all })} onClick={() => (feel('przeskok'), close({ district: name }))}>
-                <i data-on={seen > 0 || undefined}><Icon name="check" size={14} weight={2.6} /></i>
+                <i data-on={seen > 0 || undefined}><Icon name={seen > 0 ? 'check' : 'pin'} size={16} weight={2.4} /></i>
                 <span><b>{name}</b><small>{t('ofPlaces', { seen, all })}</small></span>
                 <em>{Math.round((seen / all) * 100)}%</em>
               </button>
@@ -66,7 +82,7 @@ export default function Uncovered({ close }: SheetProps<'uncovered'>) {
           </div>
         </>
       ) : null}
-      <p className="un-hint"><Icon name="info" size={17} weight={1.8} />{t('hint')}</p>
+      <p className="un-hint">{t('hint', { points: POINTS.visit + POINTS.firstVisit })}</p>
       <Button icon="scan" onPress={tap}>{t('toTap')}</Button>
     </div>
   );
