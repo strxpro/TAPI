@@ -18,3 +18,9 @@
 .l-google[data-here]:active > .l-google-pins > i:nth-child(2) { transform: translateY(-34px); }
 .l-google[data-here]:active > .l-google-pins > i:nth-child(3) { transform: translate(8px, -10px) rotate(21deg); }
 @media (prefers-reduced-motion: reduce) { .l-google-pins > i { transition: none; } }
+
+/* ── the card of Google in its frame ── */
+.l-googlesheet > iframe { display: block; width: 100%; border: 0; border-radius: var(--r-card); opacity: 0; transition: opacity var(--slow) var(--ease); }
+.l-googlesheet > iframe[data-here] { opacity: 1; }
+.l-googlesheet-whose { font-weight: 700; color: var(--sub); text-wrap: balance; }
+.l-googlesheet-law { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 18px; }

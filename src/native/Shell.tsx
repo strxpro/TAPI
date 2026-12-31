@@ -32,6 +32,7 @@ import { Scanner } from './Scanner';
 import { holdScreen, screenActive } from './screen';
 import { getPrefs, loadStore } from './store';
 import { voice } from './voice';
+import { GOOGLE_PAGE } from '../view/config/google';
 
 const VIEW: number = require('../../assets/app.html');
 /** The two colours of the splash (app.json): the first picture of the view stands on the same one. */
@@ -313,7 +314,9 @@ const Document = memo(function Document({ web, html: source, onMessage, onLoaded
           // The first load is ours. Later only jumps to #anchors: there is no server behind this address.
           return (loading.current && navigationType !== 'click') || url.includes('#');
         }
-        // Android does not say which frame it is; the document's CSP allows no frames at all.
+        // The one frame there is: the card that Google draws. The document's CSP allows no other.
+        if (url === GOOGLE_PAGE && isTopFrame !== true) return true;
+        // Android does not say which frame it is.
         if (isTopFrame !== false) leave(url);
         return false;
       }}

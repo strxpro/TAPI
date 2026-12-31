@@ -240,6 +240,8 @@ function options(env) {
 
 const sha256 = (text) => `'sha256-${createHash('sha256').update(text, 'utf8').digest('base64')}'`;
 
+const FRAME = `${/GOOGLE_HOST = '([^']+)'/.exec(readFileSync(join(ROOT, 'src/view/config/google.ts'), 'utf8'))[1]}/google/`;
+
 function policy(scripts, env) {
   // A local Supabase runs on plain http; https projects are covered by https:.
   const local = env.EXPO_PUBLIC_SUPABASE_URL.startsWith('http://')
@@ -255,6 +257,8 @@ function policy(scripts, env) {
     `img-src data: blob: https:${local}`,
     `media-src data: blob: https:${local}`,
     `connect-src data: blob: https: wss:${local}`,
+    // Only the page where Google draws its card (src/view/config/google.ts).
+    `frame-src ${FRAME}`,
     "base-uri 'none'",
     "form-action 'none'",
   ].join('; ');
