@@ -1,6 +1,8 @@
 -- Relacje znajomych, kapsuła czasu, otwarte grupy, strona znajomego i znajomi przy lokalach. Tabele są w 0034.
 -- Zachowanie: docs/KONTRAKT.md; pokaz robi to samo w src/view/api/demo/rules/{moments,capsules,groups}.ts.
 --
+-- `offset 0` przy kółkach i kartach: bez niego baza liczy tę samą kartę osobno dla każdej kolumny, która z niej czyta.
+--
 -- Kolejność blokad (dopisek do 0019): licznik osoby → osoby po numerze → rozmowy po numerze → relacja albo kapsuła → wpisy w skrzynce.
 
 /** Zmienia jedno zdanie w funkcji, która jest już w bazie, i zatrzymuje migrację, gdy tego zdania nie ma. Znika razem z plikiem. */
@@ -171,10 +173,10 @@ begin
     'circles', coalesce((
       select jsonb_agg(jsonb_build_object('of', c.kind, 'ring', c.ring) order by (c.ring ->> 'allSeen')::boolean, c.newest desc, c.id) from (
         select 'friend' as kind, f::text as id, r.ring, r.ring #>> '{moments,-1,at}' as newest
-          from private.friends_of(me) f cross join lateral (select private.moment_ring(f, me) as ring) r where r.ring is not null
+          from private.friends_of(me) f cross join lateral (select private.moment_ring(f, me) as ring offset 0) r where r.ring is not null
         union all
         select 'venue', w.venue_id, r.ring, r.ring #>> '{stories,-1,publishedAt}'
-          from public.follows w cross join lateral (select private.story_ring(w.venue_id, me) as ring) r where w.user_id = me and r.ring is not null) c), '[]'));
+          from public.follows w cross join lateral (select private.story_ring(w.venue_id, me) as ring offset 0) r where w.user_id = me and r.ring is not null) c), '[]'));
 end $$;
 select private.expose('moments.circles', 'user');
 
@@ -189,7 +191,7 @@ begin
   end if;
   return jsonb_build_object('venue', private.story_ring(v, me), 'friends', coalesce((
     select jsonb_agg(c.ring order by c.mine desc, (c.ring ->> 'allSeen')::boolean, c.ring #>> '{moments,-1,at}' desc, c.id) from (
-      select o.id, o.id = me as mine, private.moment_ring(o.id, me, v) as ring from (select me as id union all select private.friends_of(me)) o) c where c.ring is not null), '[]'));
+      select o.id, o.id = me as mine, private.moment_ring(o.id, me, v) as ring from (select me as id union all select private.friends_of(me)) o offset 0) c where c.ring is not null), '[]'));
 end $$;
 select private.expose('moments.at', 'user');
 
@@ -570,7 +572,7 @@ create function private.capsules_of(me uuid, beside uuid default null) returns j
 language sql stable security definer set search_path = '' as $$
   select coalesce(jsonb_agg(x.card order by array_position(array['ready', 'filling', 'sealed', 'opened'], x.card ->> 'state'), x.opened_at desc nulls first, x.opens_at, x.id), '[]') from (
     select c.id, c.opens_at, c.opened_at, private.capsule_card(c, $1) as card from public.capsule_people m cross join lateral private.capsule_of(m.capsule_id, $1) c
-     where m.user_id = $1 and c.id is not null and ($2 is null or exists (select 1 from public.capsule_people o where o.capsule_id = c.id and o.user_id = $2))) x;
+     where m.user_id = $1 and c.id is not null and ($2 is null or exists (select 1 from public.capsule_people o where o.capsule_id = c.id and o.user_id = $2)) offset 0) x;
 $$;
 
 /** Wyjście ze wszystkim, co się włożyło. Zamknięta i pusta nie ma na co czekać; opiekę bierze ten, kto jest w niej najdłużej. */
@@ -917,7 +919,7 @@ begin
     'mine', case when p ->> 'cursor' is not null then '[]' else coalesce((
       select jsonb_agg(c.card || jsonb_build_object('open', case when o.id is not null then private.group_view(o, me) end) order by m.pinned desc, c.card ->> 'at' desc, r.id)
         from public.room_members m join public.rooms r on r.id = m.room_id and r.kind = 'crew' left join public.open_groups o on o.id = r.id and o.removed_at is null
-        cross join lateral (select private.talk_card(r, me, m, hidden) as card) c
+        cross join lateral (select private.talk_card(r, me, m, hidden) as card offset 0) c
        where m.user_id = me and private.has_words(private.bare(concat_ws(' ', r.name, o.about)), words)), '[]') end);
 end $$;
 select private.expose('groups.list', 'user');
