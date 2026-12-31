@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1200" width="1600" height="1200" fill="none" stroke-linecap="round" stroke-linejoin="round">
 <style>
-.l{fill:#E9E8DF}.g{fill:#CFDDCB}.gs{stroke:#CFDDCB}.w{stroke:#B9D5CF}.b{stroke:#A9CAC3}.e{stroke:#DAD8CC}.r{stroke:#FFF}.q{fill:#FFF;stroke:#DAD8CC}.d path{fill:#FBFAF7;stroke:#1F5A46}
-@media(prefers-color-scheme:dark){.l{fill:#1D2322}.g{fill:#223A30}.gs{stroke:#223A30}.w{stroke:#27474A}.b{stroke:#31585B}.e{stroke:#161A1A}.r{stroke:#3A423F}.q{fill:#3A423F;stroke:#161A1A}.d path{fill:#14161A;stroke:#57C39F}}
+.l{fill:#F6F3FF}.g{fill:#CDF3A0}.gs{stroke:#CDF3A0}.w{stroke:#8FDCFF}.b{stroke:#4FC3FF}.e{stroke:#DDD6F2}.r{stroke:#FFF}.q{fill:#FFF;stroke:#DDD6F2}.d path{fill:#FBFAF7;stroke:#FF6A95}
+@media(prefers-color-scheme:dark){.l{fill:#251F45}.g{fill:#2F4F8A}.gs{stroke:#2F4F8A}.w{stroke:#1A5FA8}.b{stroke:#2A75BE}.e{stroke:#1C1836}.r{stroke:#4A4A7C}.q{fill:#4A4A7C;stroke:#1C1836}.d path{fill:#14161A;stroke:#FF9EC4}}
 </style>
 <rect class="l" width="1600" height="1200"/>
 <path class="g" d="M228 385.5Q-266 247.9 -285.5 316.7Q-305 385.5 -71 421.9Q163 458.4 228 385.5Z"/>

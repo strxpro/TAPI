@@ -124,8 +124,8 @@ const CHURCH = 'M-13 22V-22h12v44M-13 -22l2-9h2l2-15 2 15h2l2 9M1 22V-12h11v34M1
 const CASTLE = 'M-46 20h92M-40 20V-12h13v32M-40 -12l6.5-14 6.5 14M-27 0h30v20M3 20V-20h12v40M3 -20c0-7 4-8 6-14 2 6 6 7 6 14M15 2h24v18M39 20V-8h-10v10M29 -8l5-9 5 9M-19 20v-8a4 4 0 018 0v8M21 9v4M27 9v4M-34 -4v5M9 -11v6';
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VIEW.w} ${VIEW.h}" width="${VIEW.w}" height="${VIEW.h}" fill="none" stroke-linecap="round" stroke-linejoin="round">
 <style>
-.l{fill:#E9E8DF}.g{fill:#CFDDCB}.gs{stroke:#CFDDCB}.w{stroke:#B9D5CF}.b{stroke:#A9CAC3}.e{stroke:#DAD8CC}.r{stroke:#FFF}.q{fill:#FFF;stroke:#DAD8CC}.d path{fill:#FBFAF7;stroke:#1F5A46}
-@media(prefers-color-scheme:dark){.l{fill:#1D2322}.g{fill:#223A30}.gs{stroke:#223A30}.w{stroke:#27474A}.b{stroke:#31585B}.e{stroke:#161A1A}.r{stroke:#3A423F}.q{fill:#3A423F;stroke:#161A1A}.d path{fill:#14161A;stroke:#57C39F}}
+.l{fill:#F6F3FF}.g{fill:#CDF3A0}.gs{stroke:#CDF3A0}.w{stroke:#8FDCFF}.b{stroke:#4FC3FF}.e{stroke:#DDD6F2}.r{stroke:#FFF}.q{fill:#FFF;stroke:#DDD6F2}.d path{fill:#FBFAF7;stroke:#FF6A95}
+@media(prefers-color-scheme:dark){.l{fill:#251F45}.g{fill:#2F4F8A}.gs{stroke:#2F4F8A}.w{stroke:#1A5FA8}.b{stroke:#2A75BE}.e{stroke:#1C1836}.r{stroke:#4A4A7C}.q{fill:#4A4A7C;stroke:#1C1836}.d path{fill:#14161A;stroke:#FF9EC4}}
 </style>
 <rect class="l" width="${VIEW.w}" height="${VIEW.h}"/>
 ${K.parks.map((park) => `<path class="g" d="${line(park, true)}"/>`).join('')}

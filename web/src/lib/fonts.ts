@@ -1,16 +1,19 @@
 import localFont from 'next/font/local';
 
-/** The files of the app (OFL), so the site and the app always speak with the same voice. */
-const archivo = localFont({
-  src: '../../../src/view/theme/fonts/archivo-latin.woff2', variable: '--archivo', weight: '400 800', display: 'block', adjustFontFallback: false,
+/**
+ * The files of the app (TAPI Sans, OFL), so the site and the app always speak with the same voice. The weights each
+ * file answers for are those of src/view/theme/fonts.ts; the head is never lighter than 800.
+ */
+const text = localFont({
+  src: [
+    { path: '../../../src/view/theme/fonts/tapi-sans-560.woff2', weight: '1 630' },
+    { path: '../../../src/view/theme/fonts/tapi-sans-700.woff2', weight: '631 750' },
+    { path: '../../../src/view/theme/fonts/tapi-sans-800.woff2', weight: '751 1000' },
+  ],
+  variable: '--tapi', display: 'block', adjustFontFallback: false,
 });
-const archivoExt = localFont({
-  src: '../../../src/view/theme/fonts/archivo-latin-ext.woff2', variable: '--archivo-ext', weight: '400 800', display: 'block', adjustFontFallback: false,
+const head = localFont({
+  src: [{ path: '../../../src/view/theme/fonts/tapi-sans-800.woff2', weight: '1 1000' }],
+  variable: '--tapi-head', display: 'block', adjustFontFallback: false,
 });
-const jakarta = localFont({
-  src: '../../../src/view/theme/fonts/jakarta-latin.woff2', variable: '--jakarta', weight: '200 800', display: 'block', adjustFontFallback: false,
-});
-const jakartaExt = localFont({
-  src: '../../../src/view/theme/fonts/jakarta-latin-ext.woff2', variable: '--jakarta-ext', weight: '200 800', display: 'block', adjustFontFallback: false,
-});
-export const fonts = [archivo, archivoExt, jakarta, jakartaExt].map((font) => font.variable).join(' ');
+export const fonts = [text, head].map((font) => font.variable).join(' ');
