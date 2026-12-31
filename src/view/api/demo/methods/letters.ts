@@ -51,8 +51,11 @@ export const letters: Handlers = {
     'letters.remove'(ctx, { venueId }) {
       const thread = ctx.db.get('letterThreads', threadId(venueId, ctx.me.id));
       if (!thread) return { ok: true };
-      if (thread.closed) for (const row of ctx.db.by('letters', 'threadId', thread.id)) ctx.db.remove('letters', row.id);
-      else dropThread(ctx, thread);
+      if (thread.closed) {
+        for (const row of ctx.db.by('letters', 'threadId', thread.id)) ctx.db.remove('letters', row.id);
+        // The numbers start again, so what was seen and done does too.
+        ctx.db.patch('letterThreads', thread.id, { guestSeen: 0, venueSeen: 0, doneNo: 0 });
+      } else dropThread(ctx, thread);
       for (const row of ctx.db.by('notifications', 'byId', ctx.me.id)) if (row.kind === 'biz_letter_new' && row.link.to === 'biz_letters' && row.link.venueId === venueId) ctx.db.remove('notifications', row.id);
       for (const row of ctx.db.by('notifications', 'personId', ctx.me.id)) if (row.kind === 'letter_reply' && row.link.to === 'letters' && row.link.venueId === venueId) ctx.db.remove('notifications', row.id);
       return { ok: true };

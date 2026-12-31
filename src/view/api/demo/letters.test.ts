@@ -95,6 +95,7 @@ describe('a word with a venue', () => {
     const { b, as } = await people();
     const { api } = b;
     await as('Ania', () => refusal(api.call('letters.send', { venueId: HOME, text: 'Do siebie' }), 'not_allowed'));
+    let thread = '';
     const last = await as('Bartek', async () => {
       await refusal(api.call('letters.send', { venueId: HOME, text: '   ' }), 'invalid');
       await refusal(api.call('letters.send', { venueId: HOME, text: 'x'.repeat(TEXT.letter + 1) }), 'invalid');
@@ -108,14 +109,22 @@ describe('a word with a venue', () => {
       const one = await from(api, 'Bartek');
       assert.ok(one);
       await api.call('reports.create', { target: 'venue_letter', targetId: last, reason: 'offensive' });
+      await api.call('biz.letters.seen', { venueId: HOME, threadId: one.id, done: true });
       const closed = await api.call('biz.letters.close', { venueId: HOME, threadId: one.id, closed: true });
       assert.deepEqual([closed.closed, closed.waiting], [true, false]);
+      thread = one.id;
     });
     await as('Bartek', async () => {
       assert.equal((await api.call('letters.get', { venueId: HOME })).closed, true);
       await refusal(api.call('letters.send', { venueId: HOME, text: 'Otwórzcie' }), 'not_allowed');
       await api.call('letters.remove', { venueId: HOME });
       await refusal(api.call('letters.send', { venueId: HOME, text: 'Zacznę od nowa' }), 'not_allowed');
+    });
+    await as('Ania', () => api.call('biz.letters.close', { venueId: HOME, threadId: thread, closed: false }));
+    await as('Bartek', () => api.call('letters.send', { venueId: HOME, text: 'Dzięki, że znowu można' }));
+    await as('Ania', async () => {
+      const one = await from(api, 'Bartek');
+      assert.deepEqual([one?.waiting, one?.unread], [true, 1], 'the first letter after an erased conversation is new');
     });
   });
 
