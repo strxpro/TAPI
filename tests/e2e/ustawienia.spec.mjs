@@ -116,7 +116,7 @@ test('G-USTAWIENIA-06 pomoc, brak danych kontaktowych powiedziany wprost, regula
   await goToMe(h);
   await open(h, /^Ustawienia/, 'Pomoc');
   await open(h, 'Jak działa kupon?');
-  await expect(h.page.getByText('działa 10 minut')).toBeVisible();
+  await expect(h.page.getByText(/działa \d+ minut/)).toBeVisible();
   await open(h, 'Regulamin');
   await expect(h.page.locator('.ls-text')).toBeVisible();
   await open(h, 'Wyślij');

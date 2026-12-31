@@ -73,10 +73,13 @@ function Flow({ me, entryKey }: { me: Id; entryKey: string }) {
     void worlds.enter('guest');
   };
   /** The server has it: show where it stands. */
-  const done = (venueId: Id) => {
+  const done = async (venueId: Id) => {
+    if (leaving.current) return;
     leaving.current = true;
     keepDraft(null);
     worlds.setVenue(venueId);
+    // The session that knows about the venue is still on its way: without it the business world would send them back to the city.
+    await worlds.whenOpen('biz');
     setDraft(emptyDraft(me));
     router.select('biz.today');
   };
@@ -111,7 +114,7 @@ interface StepProps {
   put(patch: Partial<Draft>): void;
   back(): void;
   leave(): void;
-  done(venueId: Id): void;
+  done(venueId: Id): Promise<void>;
 }
 interface FramedProps extends StepProps {
   /** The head with the way back, the four parts, the body, and what stands under the thumb. */
@@ -223,7 +226,7 @@ function JoinTeam({ done, frame }: FramedProps) {
         onPress={() => void join.run({ code }).then((result) => {
           if (!result.ok) return;
           feel('zgoda');
-          done(result.value.id);
+          void done(result.value.id);
         })}
       >
         {t('join')}
@@ -453,7 +456,7 @@ function Terms({ draft, put, done, frame }: FramedProps) {
     const sent = draft.claim ? await ask.run(form) : await submit.run(form);
     if (sent.ok) {
       feel('zgoda');
-      done(draft.venueId);
+      void done(draft.venueId);
     } else if (sent.error && isApiError(sent.error, 'invalid') && sent.error.details.fields.phone) {
       say(describeError(sent.error).fields.phone ?? describeError(sent.error).title);
       put({ step: 'contact' });
