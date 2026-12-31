@@ -84,6 +84,15 @@ export interface PinState {
   selected: boolean;
   /** More than 1 = a group standing in for that many places. */
   count: number;
+  /** Everybody in the group, the one it stands on first. */
+  pins: readonly MapPin[];
+  /** The zoom, in half steps and rounded down: as it grows there is only more room. */
+  zoom: number;
+  /**
+   * How far the nearest neighbour is, px: sideways as it is, up and down 0.87 of it, because a pin is taller than wide.
+   * A pin that needs W px around itself may grow when this is at least W.
+   */
+  room: number;
 }
 
 /**
@@ -116,6 +125,13 @@ export interface CityMapHandle {
   reveal(at: LatLng): Promise<void>;
   center(): LatLng;
   zoom(): number;
+  /**
+   * The camera in somebody's hand: called for every frame with where it is now, `null` lets it go. Nothing is rendered by
+   * React in between and `onMove` comes once, at the end.
+   */
+  look(view: (LatLng & { zoom: number }) | null): void;
+  /** Where a point stands, px from the corner of the map; `null` while there is no map. */
+  point(at: LatLng): { x: number; y: number } | null;
 }
 
 export interface CityMapProps {
@@ -141,12 +157,13 @@ export interface CityMapProps {
 
   pins?: readonly MapPin[];
   selectedId?: string | null;
-  /** The smallest distance between two pins, px. Not less than a finger: 44. Default 52. */
+  /** The smallest distance between two pins, px. Not less than a finger: 44. Default 50. */
   pinSpace?: number;
   /** The look of a pin or of a group. Its point on the ground is `pinAnchor`. */
   renderPin?: (pin: MapPin, state: PinState) => ReactNode;
+  /** Default `bottom`: a pin has a point, and it touches the ground. */
   pinAnchor?: 'center' | 'bottom';
-  onPin?: (pin: MapPin) => void;
+  onPin?: (pin: MapPin, state: PinState) => void;
   /** A group that never parts, e.g. ten places in one building: show a list. Others fly apart by themselves. */
   onGroup?: (pins: MapPin[]) => void;
   markers?: readonly MapMarker[];

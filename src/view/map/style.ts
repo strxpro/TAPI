@@ -10,7 +10,7 @@ const SKETCH = 'sketch';
 /** The town drawn from memory (town.ts); empty until somebody needs it. */
 export const TOWN = 'town';
 /** The mist goes right under this layer: it lies over streets and houses and takes no name away. */
-export const FOG_BELOW = 'street-name';
+export const FOG_BELOW = 'water-over';
 export const ROUTE = 'route';
 
 export interface LabelFont {
@@ -99,7 +99,7 @@ const rise = (share: number): ExpressionSpecification =>
 
 /** The layers of the drawing, shown only without tiles. */
 export const SKETCHED = [
-  'sketch-bank', 'sketch-park', 'sketch-hill', 'sketch-ring', 'sketch-border', 'sketch-river-bank', 'sketch-river', 'sketch-shine', 'town-quiet', 'town-street', 'town-square', 'town-bridge', 'town-wall', 'town-roof',
+  'sketch-bank', 'sketch-park', 'sketch-hill', 'sketch-ring', 'sketch-border', 'sketch-river-bank', 'sketch-river', 'sketch-shine', 'sketch-over', 'town-quiet', 'town-street', 'town-square', 'town-bridge', 'town-wall', 'town-roof',
   'town-name', 'sketch-water-name', 'sketch-place',
 ] as const;
 
@@ -230,6 +230,9 @@ export function layers({ colors: c, font, sketch, outline: { ringM, riverM } }: 
       },
     },
 
+    // The river shines through the mist while the whole city is on the screen; closer, there are bridges to be seen.
+    { id: 'water-over', type: 'fill', source: TILES, 'source-layer': 'water', filter: surface, maxzoom: 15, paint: { 'fill-color': c.water, 'fill-opacity': byZoom([[12, 0.42], [13.8, 0.34], [14.8, 0]], 1) } },
+    { ...sketchLine('sketch-over', 'river', c.water, metres(riverM * 0.98), { 'line-opacity': byZoom([[12, 0.42], [13.8, 0.34], [14.8, 0]], 1) }), maxzoom: 15 } as LayerSpecification,
     {
       id: 'street-name', type: 'symbol', source: TILES, 'source-layer': 'transportation_name', minzoom: 14.5,
       layout: {

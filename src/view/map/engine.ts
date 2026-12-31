@@ -183,8 +183,9 @@ export class MapEngine {
       if (this.wasHeld || (target instanceof Element && target.closest(`[${PIN_ATTRIBUTE}]`))) return;
       this.on.tap(fromLngLat(event.lngLat));
     });
-    map.on('movestart', () => this.on.moveStart());
+    map.on('movestart', () => this.led || this.on.moveStart());
     map.on('moveend', (event) => {
+      if (this.led) return;
       this.on.move({ center: this.center(), zoom: map.getZoom(), byHand: Boolean((event as { originalEvent?: Event }).originalEvent) });
     });
     this.listenLongPress();
@@ -394,6 +395,23 @@ export class MapEngine {
       if (near || this.reducedMotion) map.easeTo(camera);
       else map.flyTo({ ...camera, curve: 1.3 });
     });
+  }
+
+  /** Somebody else holds the camera (a dial): `look` moves it, one frame at a time, and nothing is told until `look(null)`. */
+  private led = false;
+  look(view: (LatLng & { zoom: number }) | null): void {
+    const { map } = this;
+    if (view) {
+      if (!this.led) {
+        this.flights++;
+        map.stop();
+        this.led = true;
+      }
+      map.jumpTo({ center: [view.lng, view.lat], zoom: view.zoom });
+    } else if (this.led) {
+      this.led = false;
+      this.on.move({ center: this.center(), zoom: map.getZoom(), byHand: true });
+    }
   }
 
   fit(points: readonly LatLng[], { zoom = 16.5, ms = this.motion.flyMs, margin = 48 }: FitTarget = {}): Promise<Arrival> {

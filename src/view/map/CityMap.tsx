@@ -101,7 +101,7 @@ export default function CityMap(props: CityMapProps) {
         latest.current.onTap?.(at);
       },
       longPress: (at) => latest.current.onLongPress?.(at),
-      moveStart: () => setLifted(true),
+      moveStart: () => latest.current.picker && setLifted(true),
       move: (view) => {
         setLifted(false);
         latest.current.onMove?.(view);
@@ -166,6 +166,11 @@ export default function CityMap(props: CityMapProps) {
       reveal: async (at) => (await ready())?.reveal(at),
       center: () => now.current?.center() ?? lastView.current ?? city.center,
       zoom: () => now.current?.map.getZoom() ?? lastView.current?.zoom ?? city.zoom,
+      look: (view) => {
+        if (now.current) now.current.look(view);
+        else if (view) lastView.current = view;
+      },
+      point: (at) => now.current?.project(at) ?? null,
     };
   }, [city]);
   useImperativeHandle(ref, () => handle, [handle]);

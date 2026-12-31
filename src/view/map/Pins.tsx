@@ -6,7 +6,8 @@ import { memo, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, t
 import { createPortal } from 'react-dom';
 import type { LatLng, Locale } from '../api/contract';
 import { Icon } from '../kit/icons';
-import { cluster, splitZoom, zoomStep, type Group } from './cluster';
+import { PinShape } from '../kit/okno/shape';
+import { cluster, roomAround, splitZoom, zoomStep, type Group } from './cluster';
 import { copy } from './copy';
 import { PIN_ATTRIBUTE, type MapEngine } from './engine';
 import type { CityMapProps, MapMarker, MapPin, PinState } from './types';
@@ -43,14 +44,15 @@ export function Standing({ engine, onFrame, at, className, children, scale }: {
   return createPortal(<div ref={ref} className={`tmap-at ${className}`}>{children}</div>, engine.map.getCanvasContainer());
 }
 
-const PlainPin = ({ pin, state, group }: { pin: MapPin; state: PinState; group: readonly MapPin[] }) => {
-  if (group.length > 1) return <span className="tmap-group">{group.length}</span>;
-  // With a rating the coin only grows; one without anything on it opens into its name.
-  if (state.selected && !pin.text && !pin.icon) return <span className="tmap-name">{pin.label}</span>;
+/** The pin of the logo with a number, an icon or nothing in it. Screens with photographs draw their own (`renderPin`). */
+const PlainPin = ({ pin, state }: { pin: MapPin; state: PinState }) => {
+  if (state.selected && state.count === 1 && !pin.text && !pin.icon) return <span className="tmap-name">{pin.label}</span>;
   return (
-    <span className="tmap-pin" data-state={pin.state ?? 'open'} data-chosen={state.selected || undefined}>
-      {pin.text ?? (pin.icon ? <Icon name={pin.icon} size={16} weight={2} /> : null)}
-      {pin.offer && <i className="tmap-offer" />}
+    <span className="tmap-pin" data-state={state.count > 1 ? 'open' : (pin.state ?? 'open')} data-chosen={state.selected || undefined}>
+      <PinShape size={44} className="tmap-pin-edge" />
+      <PinShape size={39} className="tmap-pin-field" />
+      <b>{state.count > 1 ? state.count : (pin.text ?? (pin.icon ? <Icon name={pin.icon} size={17} weight={2.1} /> : null))}</b>
+      {pin.offer && state.count === 1 && <i className="tmap-offer"><Icon name="tag" size={10} weight={2.4} /></i>}
     </span>
   );
 };
@@ -68,11 +70,12 @@ interface PinsProps extends Pick<CityMapProps, 'pins' | 'selectedId' | 'pinSpace
 const MARGIN = 160;
 
 export const Pins = memo(function Pins(props: PinsProps) {
-  const { engine, onFrame, locale, pins = [], selectedId = null, renderPin, pinAnchor = 'center', onPin, onGroup } = props;
-  const space = Math.max(44, props.pinSpace ?? 52);
+  const { engine, onFrame, locale, pins = [], selectedId = null, renderPin, pinAnchor = 'bottom', onPin, onGroup } = props;
+  const space = Math.max(44, props.pinSpace ?? 50);
   const words = copy[locale];
   const [step, setStep] = useState(() => zoomStep(engine.map.getZoom()));
   const groups = useMemo(() => cluster(pins, step, space, selectedId), [pins, step, space, selectedId]);
+  const room = useMemo(() => roomAround(groups, step, selectedId), [groups, step, selectedId]);
 
   // Only what is near the screen exists in the page.
   const [shown, setShown] = useState<ReadonlySet<string>>(new Set());
@@ -124,8 +127,8 @@ export const Pins = memo(function Pins(props: PinsProps) {
     }
   }, [engine, groups]);
 
-  const open = (group: Group<MapPin>) => {
-    if (group.pins.length === 1) return onPin?.(group.lead);
+  const open = (group: Group<MapPin>, state: PinState) => {
+    if (group.pins.length === 1) return onPin?.(group.lead, state);
     const max = engine.map.getMaxZoom();
     const split = splitZoom(group.pins, engine.map.getZoom(), space, max);
     if (split === null) return onGroup?.(group.pins);
@@ -146,7 +149,7 @@ export const Pins = memo(function Pins(props: PinsProps) {
     <>
       {groups.filter(({ lead }) => shown.has(lead.id)).map((group) => {
         const { lead } = group;
-        const state: PinState = { selected: lead.id === selectedId, count: group.pins.length };
+        const state: PinState = { selected: lead.id === selectedId, count: group.pins.length, pins: group.pins, zoom: step, room: room.get(lead.id) ?? 0 };
         const single = state.count === 1;
         return (
           <div
@@ -170,9 +173,9 @@ export const Pins = memo(function Pins(props: PinsProps) {
               data-selected={state.selected || undefined}
               aria-label={label(group)}
               aria-pressed={single ? state.selected : undefined}
-              onClick={() => open(group)}
+              onClick={() => open(group, state)}
             >
-              {renderPin ? renderPin(lead, state) : <PlainPin pin={lead} state={state} group={group.pins} />}
+              {renderPin ? renderPin(lead, state) : <PlainPin pin={lead} state={state} />}
               {single && lead.sponsored && <span className="tmap-ad">{words.ad}</span>}
             </button>
           </div>
