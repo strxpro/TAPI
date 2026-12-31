@@ -1,9 +1,9 @@
 /** What can be done with a held venue without going in: save it, find the way, send it to friends. The finger slides on to one and lets go. */
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { data, useQuery } from '../../api';
 import { onBack } from '../../feel/bridge';
 import { defineCopy, useT } from '../../i18n/core';
-import { feel, Icon, say, Wachlarz, type WachlarzChoice } from '../../kit';
+import { feel, Icon, pinPath, say, Wachlarz, type WachlarzChoice } from '../../kit';
 import { sheets } from '../../shell/app';
 import type { Caught } from '../../shell/Held';
 import { useSave } from '../miasto/rows';
@@ -37,9 +37,11 @@ export default function Quick({ caught, room, onClose }: { caught: Caught; room:
     const bar = room.querySelector('.nav:not([inert])')?.getBoundingClientRect().top ?? all.bottom;
     const [top, low] = [Math.max(rect.top, all.top), Math.min(rect.bottom, Math.max(bar - RIM, caught.y))];
     const over = { x: px(rect.left, all.left), y: px(top, all.top), w: rect.width / zoom, h: (low - top) / zoom };
-    return { over, at: { x: px(caught.x, all.left), y: px(caught.y, all.top) }, w: room.offsetWidth, h: room.offsetHeight };
+    // Cut off by the edge or by the bar it is no longer a pin.
+    const pin = caught.pin === true && top === rect.top && low === rect.bottom;
+    return { pin, over, at: { x: px(caught.x, all.left), y: px(caught.y, all.top) }, w: room.offsetWidth, h: room.offsetHeight };
   }, [caught, room]);
-  const { over, at, w, h } = spot;
+  const { over, at, w, h, pin } = spot;
 
   useEffect(() => {
     const back = document.activeElement;
@@ -79,11 +81,12 @@ export default function Quick({ caught, room, onClose }: { caught: Caught; room:
   // The hole keeps the held one in its own light.
   const [x, y, a, b] = [over.x - RIM, over.y - RIM, over.w + RIM * 2, over.h + RIM * 2];
   const r = Math.max(0, Math.min(26, a / 2, b / 2));
-  const hole = `path(evenodd, 'M0 0H${w}V${h}H0ZM${x + r} ${y}h${a - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${b - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${2 * r - a}a${r} ${r} 0 0 1 ${-r} ${-r}v${2 * r - b}a${r} ${r} 0 0 1 ${r} ${-r}Z')`;
+  const shape = pin ? pinPath(a, b, x, y) : `M${x + r} ${y}h${a - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${b - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${2 * r - a}a${r} ${r} 0 0 1 ${-r} ${-r}v${2 * r - b}a${r} ${r} 0 0 1 ${r} ${-r}Z`;
+  const hole = `path(evenodd, 'M0 0H${w}V${h}H0Z${shape}')`;
   return (
     <div ref={box} className="quick" role="dialog" aria-modal="true" aria-label={t('all')} data-own-drag="" data-leaves={leaves || undefined}>
       <button type="button" className="quick-dim" aria-label={t('close')} tabIndex={-1} onClick={onClose} style={{ clipPath: hole }} />
-      <span className="quick-rim" aria-hidden="true" style={{ left: x, top: y, width: a, height: b, borderRadius: r } as CSSProperties} />
+      <svg className="quick-rim" aria-hidden="true"><path d={shape} /></svg>
       {/* The choices stand right over the thumb, also when it lies in the middle of a tall card. */}
       <Wachlarz label={t('all')} choices={choices} value={venue?.saved ? 'save' : null} at={at} finger={caught.finger} room={room} over={{ ...over, y: at.y, h: Math.max(0, over.y + over.h - at.y) }} roof={16} floor={h - 24}
         onPick={(deed) => void go(deed)} onLeave={() => setLeaves(true)} onClose={onClose} />

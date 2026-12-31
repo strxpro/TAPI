@@ -13,6 +13,8 @@ const SLOP = 8;
 export interface Caught {
   venueId: string;
   box: DOMRect;
+  /** What is held is a pin with a picture in it, and `box` is that pin. */
+  pin?: boolean;
   x: number;
   y: number;
   /** `null` = the other button of a mouse, or a key. */
@@ -25,6 +27,13 @@ const venueAt = (target: EventTarget | null): HTMLElement | null => {
   return target.closest<HTMLElement>('[data-morph^="venue-"]');
 };
 
+/** A place that is mostly its pin lights up as a pin, not as a square round it. */
+function lit(venue: HTMLElement): Pick<Caught, 'box' | 'pin'> {
+  const box = venue.getBoundingClientRect();
+  const pin = (venue.matches('.okno') ? venue : venue.querySelector('.okno'))?.getBoundingClientRect();
+  return pin && pin.width > box.width * 0.8 && pin.height > box.height * 0.7 ? { box: pin, pin: true } : { box };
+}
+
 export default function HeldVenue({ frame }: { frame: RefObject<HTMLElement | null> }) {
   const [caught, setCaught] = useState<Caught | null>(null);
   useEffect(() => {
@@ -36,7 +45,7 @@ export default function HeldVenue({ frame }: { frame: RefObject<HTMLElement | nu
       clearTimeout(timer);
       finger = null;
     };
-    const show = (venue: HTMLElement, x: number, y: number, id: number | null) => setCaught({ venueId: venue.dataset.morph!.slice('venue-'.length), box: venue.getBoundingClientRect(), x, y, finger: id });
+    const show = (venue: HTMLElement, x: number, y: number, id: number | null) => setCaught({ venueId: venue.dataset.morph!.slice('venue-'.length), ...lit(venue), x, y, finger: id });
     const down = (event: PointerEvent) => {
       drop();
       const venue = venueAt(event.target);
