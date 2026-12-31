@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { bench, refusal } from './testing';
+import { seedPart } from './seed';
+import { PACKS } from './seed/packs';
 import { VENUES } from './seed/venues';
 
 const BOLOGNA = 'it-bologna';
@@ -60,6 +62,18 @@ describe('the places of another town', () => {
     await b.api.call('profile.wish', { kind: 'city', value: 'Modena', wanted: true, town: 'it-modena' });
     assert.equal((await b.api.call('towns.get', { town: 'it-modena' })).wished, true);
     await refusal(b.api.call('towns.get', { town: 'it-nowhere' }), 'invalid');
+  });
+
+  test('a pack knows the links and the stands that lead to it, and nothing else brings it', async () => {
+    const b = await bench();
+    for (const { names, read } of Object.values(PACKS)) {
+      const { venues = [], events = [], stands = [] } = seedPart(await read(), b.now(), '2027-03-05');
+      assert.deepEqual([...names].sort(), [...venues.map(({ id }) => id), ...events.map(({ id }) => id), ...stands.map(({ code }) => code)].sort());
+    }
+    await refusal(b.api.call('venues.get', { venueId: 'v-nobody' }), 'not_found');
+    assert.deepEqual(packs(b.storage), []);
+    assert.equal((await b.api.call('tap.preview', { code: 'frsc-e999' })).venue.id, 'v-fruscio');
+    assert.deepEqual(packs(b.storage), ['bologna']);
   });
 
   test('two questions at the same time read them once', async () => {

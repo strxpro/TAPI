@@ -9,6 +9,7 @@ import ts from 'typescript';
 import { METHODS, rpcName } from '../../src/view/api/contract.ts';
 import { createEngine } from '../../src/view/api/demo/engine.ts';
 import { seed } from '../../src/view/api/demo/seed/index.ts';
+import { PACKS } from '../../src/view/api/demo/seed/packs.ts';
 import { createLive } from '../../src/view/api/live.ts';
 import { LiveAuth } from '../../src/view/api/session.ts';
 import { memoryNotes, memoryVault } from '../../src/view/api/storage.ts';
@@ -121,8 +122,9 @@ export async function demoWorld({ empty = false } = {}) {
   const storage = new Map();
   if (empty) {
     // The sample photos of four sights are only in the demo.
-    const gone = Object.entries(seed(clock())).map(([table, rows]) => [table, Object.fromEntries(rows.map((row) => [row.id, table === 'spots' ? { ...row, cover: null } : null]))]);
-    storage.set('demo.state', JSON.stringify({ version: 1, overlay: Object.fromEntries(gone) }));
+    const more = await Promise.all(Object.values(PACKS).map(({ read }) => read()));
+    const gone = Object.entries(seed(clock(), more)).map(([table, rows]) => [table, Object.fromEntries(rows.map((row) => [row.id, table === 'spots' ? { ...row, cover: null } : null]))]);
+    storage.set('demo.state', JSON.stringify({ version: 1, overlay: Object.fromEntries(gone), packs: Object.keys(PACKS) }));
   }
   const api = await createEngine({
     now: clock,

@@ -22,7 +22,7 @@ import { keepSample } from './rules/rooms';
 import { isPublic, nextTapAt, tapHours, venueRef } from './rules/venues';
 import type { PersonRow } from './schema';
 import { FIRST_PERSON, seed, seedInBreaks, seedPart, welcomeFirst, type Part } from './seed';
-import { PACKS, PACK_IDS, type PackId } from './seed/packs';
+import { PACKS, PACK_IDS, packsFor, type PackId } from './seed/packs';
 import { Store, type DemoStorage, type Overlay } from './store';
 import { DAY, MINUTE, dateOf, iso } from './time';
 import { loadTowns, needsTowns, townsIn } from './towns';
@@ -195,8 +195,7 @@ export async function createEngine({ storage, now = Date.now, random = randomByt
       });
     } catch (error) {
       if (error instanceof WrongCode) {
-        // `call` asks once more with every pack read, and one mistake must not count as two.
-        if (allRead() || !isApiError(error.refusal, 'not_found')) transaction(() => count(context(), error.who, error.what));
+        transaction(() => count(context(), error.who, error.what));
         throw error.refusal;
       }
       if (isApiError(error)) throw error;
@@ -213,24 +212,14 @@ export async function createEngine({ storage, now = Date.now, random = randomByt
     if (!(method in METHODS)) throw new ApiError('server', { ref: `demo:${String(method)}` });
     await faultFor(method);
     await ownTask();
-    if (needsTowns(method, (args ?? {}) as { town?: unknown })) await loadTowns();
-    const towns = townsIn((args ?? {}) as { town?: unknown });
-    await unpack(PACK_IDS.filter((id) => towns.some(PACKS[id].covers)));
-    const answer = () => wire(run(method, wire((args ?? {}) as ArgsOf<M>), options?.onceKey ?? null));
-    const complete = allRead();
-    try {
-      return answer();
-    } catch (error) {
-      // It may be a link to a place in a town nobody went to yet.
-      if (complete || !isApiError(error, 'not_found')) throw error;
-      await unpack(PACK_IDS);
-      return answer();
-    } finally {
-      tellListeners();
-    }
+    const asked = (args ?? {}) as Record<string, unknown>;
+    if (needsTowns(method, asked)) await loadTowns();
+    await unpack(packsFor(townsIn(asked), asked));
+    const result = wire(run(method, wire((args ?? {}) as ArgsOf<M>), options?.onceKey ?? null));
+    tellListeners();
+    return result;
   }
 
-  const allRead = (): boolean => packed.size === PACK_IDS.length;
   async function unpack(ids: PackId[]): Promise<void> {
     for (const id of ids) {
       if (packed.has(id)) continue;

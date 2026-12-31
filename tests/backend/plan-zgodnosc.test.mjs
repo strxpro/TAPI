@@ -14,6 +14,8 @@ import { checkRequest, cleanRequest, fit, generate, options, swaps } from '../..
 import { Check } from '../../src/view/api/demo/context.ts';
 import { standingAt } from '../../src/view/api/demo/methods/venues.ts';
 import { seed } from '../../src/view/api/demo/seed/index.ts';
+import { spotRows } from '../../src/view/api/demo/seed/city.ts';
+import { BOLOGNA_SPOTS } from '../../src/view/api/demo/seed/spots-bologna.ts';
 import { addDays, dateOf, instant, iso, DAY } from '../../src/view/api/demo/time.ts';
 import { loadTowns } from '../../src/view/api/demo/towns.ts';
 import { hasPostgres, prepareDatabase, startShim } from './shim.mjs';
@@ -67,7 +69,7 @@ function city() {
     plan: n % 9 === 0 ? 'pro' : 'base', planBy: n % 9 === 0 ? 'paid' : null, planUntil: n % 9 === 0 ? iso(now + 90 * DAY) : null, booking: { ...template.booking, enabled: n % 9 === 0, hours: null, maxParty: whole(2, 8) },
   })));
   const spots = [
-    ...seed(now).spots,
+    ...seed(now).spots, ...spotRows(BOLOGNA_SPOTS),
     ...Array.from({ length: 10 }, (_, n) => ((away = n < 6 ? null : 'it-bologna'), placed({
       ...seed(now).spots[0], id: `pz-spot-${n}`, kind: one(['museum', 'park', 'fun']), name: { pl: `Miejsce ${n}`, en: `Place ${n}`, it: `Luogo ${n}` }, ...place(), priceGrosze: whole(0, 5) * 1000,
       check: [], week: week(), moods: some(MOODS, 2), interests: some(LIKES, 2), stayMin: whole(4, 30) * 5,
