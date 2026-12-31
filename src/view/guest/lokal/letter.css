@@ -1,0 +1,81 @@
+/* ── „Zostaw wiadomość”: the note on the page of a venue ── */
+.l-post { position: relative; display: block; width: 100%; min-height: 236px; padding: 20px 20px 0; overflow: hidden; border-radius: var(--r-card); background: var(--full); color: var(--onfull); text-align: left; isolation: isolate; transition: transform var(--press) var(--ease); }
+.l-post:active { transform: scale(.985); }
+.l-post > strong { display: block; max-width: 8.6em; font-family: var(--font-head); font-size: calc(38px + var(--more)); font-weight: 900; letter-spacing: -.03em; line-height: .98; text-wrap: balance; overflow-wrap: anywhere; }
+.l-post-paper { position: relative; z-index: -1; display: block; width: calc(100% + 8px); min-height: 150px; margin: 20px 0 -34px -4px; padding: 20px 86px 54px 22px; border-radius: var(--r-mid) var(--r-mid) 0 0; background: var(--surf); color: var(--p-ink, var(--ink)); transform: translateY(70%) rotate(3deg); transform-origin: 100% 100%; transition: transform .62s var(--ease-spring); }
+.l-post[data-here] .l-post-paper { transform: rotate(-3deg); }
+.l-post[data-here]:active .l-post-paper { transform: translateY(-9px) rotate(-1deg); }
+.l-post-paper > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: calc(22px + var(--more)); font-weight: 800; letter-spacing: -.02em; line-height: 1.16; overflow-wrap: anywhere; clip-path: inset(0 100% 0 0); transition: clip-path .8s var(--ease) .24s; }
+.l-post[data-here] .l-post-paper > span { clip-path: inset(0 -4px 0 0); }
+.l-post-paper i { display: inline-block; width: 3px; height: 1em; margin-left: 4px; border-radius: 2px; background: var(--full); vertical-align: -.14em; }
+.l-post-paper > small { display: block; margin: -4px 0 4px; font-size: .9375rem; font-weight: 700; color: var(--p-sub, var(--sub)); }
+.l-post-go { position: absolute; right: 16px; bottom: 16px; display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--r-button); background: var(--p-ink, var(--ink)); color: var(--surf); text-decoration: none; }
+
+/* Nobody reads here: quiet paper, and the ways that work. */
+.l-quiet { display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: var(--r-card); background: var(--field); }
+.l-quiet > strong { font-family: var(--font-head); font-size: calc(27px + var(--more)); font-weight: 900; letter-spacing: -.02em; line-height: 1.04; text-wrap: balance; }
+.l-quiet > p { font-size: 1.03125rem; font-weight: 600; line-height: 1.38; text-wrap: pretty; }
+.l-quiet-yes { display: flex; align-items: flex-start; gap: 10px; }
+.l-quiet-yes b { display: block; font-weight: 800; }
+.l-quiet-no { padding: 12px 14px; border-radius: var(--r-small); background: var(--pale); color: var(--deep); font-size: .9375rem; font-weight: 680; line-height: 1.35; }
+
+/* ── the sheet ── */
+.l-paper { position: relative; display: grid; min-height: 148px; padding: 18px 18px 34px; border-radius: var(--r-card); background: var(--field); color: var(--ink); cursor: text; }
+.l-paper::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2.5px var(--ink); opacity: 0; pointer-events: none; transition: opacity var(--fade) linear; }
+.l-paper:focus-within::after { opacity: 1; }
+.l-paper[data-wrong]::after { opacity: 1; box-shadow: inset 0 0 0 2.5px var(--deep); }
+.l-paper > :is(span, textarea) { grid-area: 1 / 1; min-width: 0; font-family: var(--font-text); font-size: calc(31px + var(--more)); font-weight: 860; letter-spacing: -.025em; line-height: 1.12; white-space: pre-wrap; overflow-wrap: anywhere; }
+.l-paper[data-size=mid] > :is(span, textarea) { font-size: calc(24px + var(--more)); font-weight: 780; letter-spacing: -.02em; line-height: 1.18; }
+.l-paper[data-size=small] > :is(span, textarea) { font-size: calc(18px + var(--more)); font-weight: 660; letter-spacing: 0; line-height: 1.34; }
+.l-paper > span { visibility: hidden; }
+.l-paper > textarea { width: 100%; height: 100%; padding: 0; border: 0; resize: none; overflow: hidden; background: none; color: inherit; outline: none; }
+.l-paper > textarea::placeholder { color: var(--sub); opacity: .62; }
+.l-paper > small { position: absolute; right: 16px; bottom: 10px; font-size: .84375rem; font-weight: 720; color: var(--sub); }
+.l-quick { display: flex; flex-wrap: wrap; gap: 8px; }
+.l-quick > button { min-height: 46px; padding: 8px 15px; border-radius: 16px; background: var(--glow); color: var(--ink); font-size: 1rem; font-weight: 720; line-height: 1.2; text-align: left; transition: transform var(--press) var(--ease); }
+.l-quick > button:active { transform: scale(.96); }
+.l-letter-who { display: flex; align-items: flex-start; gap: 8px; font-size: .9375rem; font-weight: 620; line-height: 1.35; color: var(--sub); }
+.l-letter-who > svg { flex: none; margin-top: 1px; }
+.l-letter-need { display: flex; flex-direction: column; gap: 14px; }
+.l-letter-need > p { font-size: calc(20px + var(--more)); font-weight: 720; letter-spacing: -.015em; line-height: 1.24; text-wrap: pretty; }
+.l-talk { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.l-talk > li { align-self: flex-start; max-width: 86%; }
+.l-talk > li[data-from=guest] { align-self: flex-end; }
+.l-talk p { padding: 12px 15px; border-radius: 20px 20px 20px 6px; background: var(--full); color: var(--onfull); font-size: 1.0625rem; font-weight: 660; line-height: 1.32; white-space: pre-wrap; overflow-wrap: anywhere; }
+.l-talk > li[data-from=guest] p { border-radius: 20px 20px 6px 20px; background: var(--field); color: var(--ink); }
+.l-talk small { display: flex; align-items: center; gap: 12px; min-height: 26px; padding: 0 4px; font-size: .84375rem; font-weight: 640; color: var(--sub); }
+.l-talk > li[data-from=guest] small { justify-content: flex-end; }
+.l-talk small > button { position: relative; font: inherit; font-weight: 720; text-decoration: underline; text-underline-offset: 3px; }
+.l-talk small > button::after { content: ''; position: absolute; inset: -12px -14px; }
+
+/* ── the way of a note ── */
+.l-fly { position: relative; align-items: center; min-height: 452px; padding-top: 12px; }
+.l-fly[data-low] { min-height: 330px; padding-top: 0; }
+.l-fly[data-low] .l-fold { top: 150px; }
+.l-fly[data-low] h1 { font-size: calc(38px + var(--more)); }
+.l-fly[data-low] .l-fly-foot { min-height: 0; }
+.l-fly-window { display: block; }
+.l-fold { position: absolute; left: 50%; top: 232px; height: 186px; margin-left: 0; translate: -50% 0; perspective: 900px; }
+.l-fold > span { position: absolute; left: 0; right: 0; top: 0; height: 33.4%; overflow: hidden; background: var(--field); color: var(--ink); backface-visibility: visible; }
+.l-fold > [data-fold=top] { transform-origin: 50% 100%; border-radius: var(--r-mid) var(--r-mid) 0 0; z-index: 3; }
+.l-fold > [data-fold=mid] { top: 33.3%; }
+.l-fold > [data-fold=low] { top: 66.6%; transform-origin: 50% 0; border-radius: 0 0 var(--r-mid) var(--r-mid); z-index: 2; }
+.l-fold b { position: absolute; left: 0; right: 0; height: 300%; padding: 18px; font-size: calc(24px + var(--more)); font-weight: 820; letter-spacing: -.02em; line-height: 1.14; overflow-wrap: anywhere; }
+.l-fold > [data-back] { background: var(--pale); }
+.l-fold > [data-back] b, .l-fold > [data-back] ~ [data-fold=mid] b { visibility: hidden; }
+/* The seal, upside down until the paper has turned over. */
+.l-fold i { position: absolute; inset: 0; display: grid; place-items: center; color: var(--full); transform: scaleY(-1); visibility: hidden; }
+.l-fold > [data-back] i { visibility: visible; }
+.l-fly-end { text-align: center; animation: l-fly-in .5s var(--ease-spring) both; }
+.l-fly-end h1 { font-family: var(--font-head); font-size: calc(46px + var(--more)); font-weight: 900; letter-spacing: -.035em; line-height: 1; }
+.l-fly-end p { max-width: 21em; margin: 10px auto 0; font-size: 1.0625rem; font-weight: 600; line-height: 1.38; text-wrap: balance; }
+.l-fly-foot { display: flex; flex-direction: column; align-items: center; align-self: stretch; min-height: 112px; margin-top: auto; }
+.l-fly-foot > .k-button { width: 100%; }
+@keyframes l-fly-in { from { opacity: 0; transform: translateY(18px) scale(.94); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .l-post-paper, .l-post-paper > span { transition: none; }
+  .l-post-paper { transform: rotate(-3deg); }
+  .l-post-paper > span { clip-path: none; }
+  .l-fly-end { animation: none; }
+}

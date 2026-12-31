@@ -17,6 +17,7 @@ import { Frames } from './Frames';
 import { Going } from './Going';
 import { Head, useTravel, type Shown } from './Head';
 import { Hours } from './Hours';
+import { Letter } from './Letter';
 import { MenuPart } from './MenuPart';
 import { Missing } from './Missing';
 import { average, Trouble } from './parts';
@@ -31,7 +32,7 @@ import './lokal.css';
 const isWhole = (venue: Shown): venue is VenueDetail => venue.offers !== undefined;
 
 export default function Venue({ params, entryKey, active }: ScreenProps<'guest.venue'>) {
-  const venue = useQuery('venues.get', params);
+  const venue = useQuery('venues.get', 'venueId' in params ? { venueId: params.venueId } : params);
   const id = 'venueId' in params ? params.venueId : venue.data?.id;
   const box = useRef<HTMLDivElement>(null);
   useScroll(entryKey, box);
@@ -41,6 +42,15 @@ export default function Venue({ params, entryKey, active }: ScreenProps<'guest.v
   useLight(entryKey, shown);
   const travel = useTravel(box, shown !== null);
   // The first photograph grows out of its frame, not out of an empty field.
+  // From a notification: straight to the answer, once.
+  const toLetters = 'letters' in params && params.letters === true;
+  const asked = useRef(false);
+  const ready = venue.data !== undefined;
+  useEffect(() => {
+    if (!toLetters || !ready || !id || asked.current) return;
+    asked.current = true;
+    sheets.open('letter', { venueId: id });
+  }, [toLetters, ready, id]);
   const pictures = Boolean(venue.data?.photos.length);
   useEffect(() => void (pictures && preload('guest.photos')), [pictures]);
 
@@ -73,6 +83,7 @@ function Page({ venue, active, refetch, roll }: { venue: Shown; active: boolean;
     <>
       <Card venue={venue} refetch={refetch} onHours={() => roll('hours')} onTable={onTable} />
       <Frames venue={venue} />
+      <Letter venue={venue} />
       <Words venue={venue} />
       {whole ? (
         <>
