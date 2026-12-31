@@ -65,7 +65,7 @@ export function WriteReview({ venue }: { venue: VenueDetail }) {
   }
   return (
     <div className="l-own">
-      <h3>{t(mine ? 'edit' : 'write')}</h3>
+      {mine || !stars ? <h3>{t(mine ? 'edit' : 'write')}</h3> : null}
       <Ocena label={t('stars')} value={stars ?? 0} onChange={(value) => { if (isRating(value)) { setStars(value); setOpen(true); } }} />
       {open ? (
         <div className="l-own-more k-quick">

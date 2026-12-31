@@ -238,7 +238,7 @@ test('ekipa: dwie osoby i godzina to jeden wieczór z lokalem i z nimi, także p
   const faces = h.page.locator('.l-faces > [aria-pressed]');
   await h.tap(faces.nth(0));
   await h.tap(faces.nth(1));
-  await h.tap(h.page.getByRole('radio', { name: '18:00' }));
+  await h.tap(h.page.getByRole('radiogroup', { name: 'O której' }).getByRole('radio', { name: '18:00' }));
   await h.page.getByRole('button', { name: 'Zaproś na 18:00' }).dblclick();
   await expect.poll(() => screenName(h)).toBe('guest.room');
   const { value: after } = await call(h, 'rooms.mine');

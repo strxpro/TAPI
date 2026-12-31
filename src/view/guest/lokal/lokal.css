@@ -21,6 +21,9 @@
 .l-bar .k-iconbutton { pointer-events: auto; }
 .l-bar[data-paper] .k-iconbutton:not([data-on]) { background: color-mix(in srgb, var(--ink) 9%, var(--surf)); }
 .l-bar-name { flex: 1; min-width: 0; padding-left: 50px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-family: var(--font-head); font-size: calc(23px + var(--more)); font-weight: 900; letter-spacing: -.025em; line-height: 48px; opacity: 0; transform: translateY(14px); transition: opacity var(--fade) linear, transform 320ms var(--ease), color var(--fade) linear; }
+.l-bar-name > span { display: block; overflow: hidden; text-overflow: ellipsis; }
+.l-bar-name[data-long] { display: flex; align-items: center; height: 48px; font-size: calc(16px + var(--more)); letter-spacing: -.015em; line-height: 1.08; white-space: normal; }
+.l-bar-name[data-long] > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .l-bar[data-away] .l-bar-name { opacity: 1; transform: none; pointer-events: auto; }
 .l-bar[data-paper] .l-bar-name { color: var(--ink); }
 /* The logo sticks by itself, so it never trembles; only its way sideways and its size follow the page. */
@@ -53,7 +56,7 @@
 .l-do { display: flex; gap: 8px; }
 .l-do > .k-button { flex: 1 1 0; min-width: 0; padding-inline: 10px; }
 .l-icons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.l-icons > .k-iconword { flex: 1 1 auto; width: auto; min-width: 58px; padding-inline: 2px; }
+.l-icons > .k-iconword { flex: 1 1 auto; width: auto; min-width: clamp(58px, 12.5rem - 142px, 31%); padding-inline: 2px; }
 .l-icons > .k-iconword > span { white-space: nowrap; }
 
 /* ── parts ── */
@@ -90,14 +93,16 @@
 .l-gain > b { flex: none; font-size: calc(34px + var(--more)); font-weight: 900; letter-spacing: -.03em; line-height: 1; }
 
 /* ── table ── */
+.l-part .k-pasek { --bleed: var(--side); }
 .l-part[data-part=table] > .k-pasek { margin-top: 10px; }
-.l-part .stol-plate > .rzecz-pin { width: 148px !important; height: 148px !important; clip-path: circle(50%) !important; }
+/* A whole photograph lies on the plate like a dish, not like a pin. */
+:is(.l-part, .l-sheet) .stol-plate > .rzecz-pin { width: 148px !important; height: 148px !important; clip-path: circle(50%) !important; }
 .l-hours { min-height: 50px; margin: 8px 0; }
 .l-part[data-part=table] > .k-textbutton { display: block; margin: 4px auto 0; }
 
 /* ── menu ── */
 .l-diets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
-.l-diets > button { min-height: 44px; padding: 0 15px; border-radius: 14px; background: var(--field); font-size: .9375rem; font-weight: 740; transition: background-color var(--quick, 120ms) linear, transform var(--press) var(--ease); }
+.l-diets > button { min-height: 44px; padding: 0 13px; border-radius: 14px; background: var(--field); font-size: .9375rem; font-weight: 740; transition: background-color var(--quick, 120ms) linear, transform var(--press) var(--ease); }
 .l-diets > button::first-letter { text-transform: uppercase; }
 .l-diets > button:active { transform: scale(.96); }
 .l-diets > button:is([aria-pressed=true], [aria-checked=true]) { background: var(--full); color: var(--onfull); }
@@ -134,6 +139,9 @@
 .l-reply { margin-top: 10px; padding: 12px 14px; border-radius: 18px; background: var(--glow); font-size: .9375rem; line-height: 1.4; }
 .l-own { display: grid; gap: 8px; justify-items: start; margin-top: 14px; }
 .l-own > h3 { margin: 8px 0 0; font-size: calc(20px + var(--more)); font-weight: 860; letter-spacing: -.015em; color: inherit; }
+/* Until something is chosen the headline speaks, then the word for that many. */
+.l-own > h3 + .ocena > .ocena-word { display: none; }
+.l-own + .k-pasek { margin-top: 20px; }
 .l-own > :is(.ocena, .l-own-more) { width: 100%; }
 .l-own-more { display: grid; gap: 10px; }
 .l-own-foot { display: flex; justify-content: space-between; }
@@ -157,6 +165,7 @@
 .l-end { display: flex; justify-content: center; margin-top: 28px; }
 
 /* ── sheets ── */
+.l-sheet > .sheet-foot { margin-inline: calc(-1 * var(--edge)); padding-inline: var(--edge); }
 /* White paper, as every sheet of the pattern. */
 .sheet:has(.l-sheet) { --paper: var(--surf); }
 .l-faces { display: flex; gap: 14px; margin: 0 calc(-1 * var(--edge)); padding: 4px var(--edge) 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }

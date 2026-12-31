@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 're
 import type { VenueCard, VenueDetail } from '../../api/contract';
 import { useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Icon, IconButton, Nazwa, ZnakLokalu } from '../../kit';
+import { Icon, IconButton, Nazwa, ZnakLokalu, zoom } from '../../kit';
 import { pressOf } from '../../kit/press';
 import { calm, clamp, lerp } from '../../motion';
 import { router, sheets } from '../../shell/app';
@@ -18,6 +18,8 @@ export type Shown = VenueCard & Partial<VenueDetail>;
 
 /** The logo at the top of the page, and in the bar. */
 export const LOGO = { big: 80, small: 40 } as const;
+/** A long name takes more lines rather than smaller letters. Its room is the same at every size of text, so the letters are too. */
+const LONG = 58;
 /** From the left edge: under the name, and beside the way back. */
 const AT = { big: 20, small: 70 } as const;
 
@@ -81,7 +83,7 @@ export function Head({ venue, box, travel }: { venue: Shown; box: RefObject<HTML
       <div ref={bar} className="l-bar">
         <div>
           <IconButton icon="back" look="glass" label={w.buttons.back} onPress={() => void router.back()} />
-          <b className="l-bar-name" aria-hidden="true" onClick={() => box.current?.scrollTo({ top: 0, behavior: calm() ? 'instant' : 'smooth' })}>{venue.name}</b>
+          <b className="l-bar-name" data-long={venue.name.length > 10 || undefined} aria-hidden="true" onClick={() => box.current?.scrollTo({ top: 0, behavior: calm() ? 'instant' : 'smooth' })}><span>{venue.name}</span></b>
           <IconButton icon="bookmark" look="glass" on={on} label={t(on ? 'saved' : 'save')} onPress={keep} />
           <IconButton icon="more" look="glass" label={t('more3')} onPress={() => sheets.open('venue-more', { venueId: venue.id })} />
           <i /><i />
@@ -89,7 +91,7 @@ export function Head({ venue, box, travel }: { venue: Shown; box: RefObject<HTML
       </div>
       <div className="l-top" />
       <div ref={logo} className="l-travel" data-share="logo"><ZnakLokalu venue={venue} size={LOGO.big} rim /></div>
-      <div className="l-title" data-share="name"><Nazwa as="h1" max={92} lines={3} height={96}>{venue.name}</Nazwa></div>
+      <div className="l-title" data-share="name"><Nazwa as="h1" max={(venue.name.length > 14 ? LONG : 92) / zoom()} lines={3} height={96}>{venue.name}</Nazwa></div>
       <button
         type="button" className="l-frame" data-press="" data-share="photo" data-morph={`photo-${venue.id}-0`} aria-label={t('photosOf', { name: venue.name })} disabled={!ready}
         onClick={(event) => router.push('guest.photos', { venueId: venue.id }, pressOf(event, event.currentTarget, `photo-${venue.id}-0`))}

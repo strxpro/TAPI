@@ -6,9 +6,9 @@ import { glossary } from '../../i18n/glossary';
 import { Button, Icon, SheetHead, SwitchRow, Wait, Wiersz, type IconName } from '../../kit';
 import { sheets } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
-import { barwa } from '../../theme';
 import { copy } from './copy';
 import { goThere } from './Card';
+import { Leaf } from './Leaf';
 import { Trouble, useFollow, useKeep, useMetres } from './parts';
 import type { VenueDetail } from '../../api/contract';
 import './lokal.css';
@@ -32,7 +32,7 @@ function Rows({ venue, close }: { venue: VenueDetail; close(): void }) {
   };
   const metres = useMetres(venue);
   return (
-    <div className="l-sheet" {...barwa(venue)}>
+    <Leaf hue={venue}>
       <SheetHead title={venue.name} sub={[w.venueKinds[venue.kind], venue.district].filter(Boolean).join(', ')} />
       <div className="l-rows">
         <Row icon="bookmark" onPress={away(keep)}>{t(venue.saved ? 'unsave' : 'save')}</Row>
@@ -43,7 +43,7 @@ function Rows({ venue, close }: { venue: VenueDetail; close(): void }) {
       </div>
       {follow.on ? <SwitchRow icon="bell" sub={t('ringSub')} value={follow.rings} onChange={(next) => void follow.set(true, next)}>{t('ringRow')}</SwitchRow> : null}
       <Button look="soft" onPress={() => close()}>{t('cancel')}</Button>
-    </div>
+    </Leaf>
   );
 }
 

@@ -5,12 +5,12 @@ import { makeLink, type Id, type Person as Somebody, type TalkCard, type VenueDe
 import { TEXT } from '../../config/business';
 import { share } from '../../feel/bridge';
 import { useFormat, useT } from '../../i18n/core';
-import { Button, feel, Icon, Pasek, Person, say, SheetHead, TextButton, useAct, Wait, Wiersz } from '../../kit';
+import { Button, feel, Icon, Pasek, Person, PodpisLokalu, say, SheetHead, TextButton, useAct, Wait, Wiersz } from '../../kit';
 import { router, sheets } from '../../shell/app';
 import { hasScreen } from '../../shell/routes';
 import type { SheetProps } from '../../shell/sheets';
-import { barwa } from '../../theme';
 import { copy } from './copy';
+import { Leaf } from './Leaf';
 import { Trouble } from './parts';
 import { soon, type Meeting } from './soon';
 import './lokal.css';
@@ -92,8 +92,9 @@ function Invite({ venue, close }: { venue: VenueDetail; close(): void }) {
   };
 
   return (
-    <div className="l-sheet" {...barwa(venue)}>
-      <SheetHead title={t('goWho', { name: venue.name })} />
+    <Leaf hue={venue}>
+      <SheetHead title={t('goWho')} />
+      <PodpisLokalu venue={venue} size={44} />
       {!signedIn ? <p className="l-none">{t('goSignIn')}</p>
         : friends.status === 'loading' ? <Wait blocks={[0.8]} />
           : friends.status === 'error' ? <Trouble error={friends.error} onAgain={friends.refetch} what="thing" />
@@ -110,7 +111,7 @@ function Invite({ venue, close }: { venue: VenueDetail; close(): void }) {
       <Button look="soft" icon="share" onPress={() => void share({ text: venue.name, url: makeLink('venue', venue.slug) })}>{t('goLink')}</Button>
       {crews.length ? <div className="l-rows">{crews.map((talk) => <Crew key={talk.id} talk={talk} venue={venue} when={when} onOpen={open} />)}</div> : null}
       {signedIn ? <div className="l-end"><TextButton onPress={() => void another()}>{t('goOther')}</TextButton></div> : null}
-    </div>
+    </Leaf>
   );
 }
 

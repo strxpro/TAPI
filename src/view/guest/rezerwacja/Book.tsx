@@ -7,7 +7,10 @@ import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
 import { Area, Button, Days, feel, Field, PodpisLokalu, SheetHead, Stepper, Stol, Text, TextButton, Times, useAct, Wait } from '../../kit';
 import type { SheetProps } from '../../shell/sheets';
-import { barwa } from '../../theme';
+import type { Photo } from '../../api/contract';
+import type { Barwa } from '../../theme';
+import { Leaf } from '../lokal/Leaf';
+import { onPlate } from '../lokal/plate';
 import { Trouble } from '../lokal/parts';
 import '../lokal/lokal.css';
 import { copy } from './copy';
@@ -28,18 +31,18 @@ export default function Book({ params, close }: SheetProps<'book'>) {
   const { booking, phone: number } = venue.data;
   if (!booking) {
     return (
-      <div className="l-sheet" {...barwa(venue.data)}>
+      <Leaf hue={venue.data}>
         <SheetHead title={t('table')} />
         <PodpisLokalu venue={venue.data} size={44} />
         <Text>{t('noBooking')}</Text>
         {number ? <Button icon="phone" onPress={() => void phone.phone(number)}>{t('call')}</Button> : null}
-      </div>
+      </Leaf>
     );
   }
   return <Form venue={{ ...venue.data, booking }} start={params.date} draft={draft} done={(bookingId) => close({ bookingId })} />;
 }
 
-type Whole = BookedVenue & Parameters<typeof barwa>[0] & Parameters<typeof PodpisLokalu>[0]['venue'] & { cover: NonNullable<Parameters<typeof Stol>[0]['tables'][number]['picture']> | null };
+type Whole = BookedVenue & Extract<Barwa, object> & Parameters<typeof PodpisLokalu>[0]['venue'] & { cover: Photo | null };
 
 function Form({ venue, start, draft, done }: { venue: Whole; start: string | undefined; draft: TableDraft | null; done(bookingId: string): void }) {
   const t = useT(copy);
@@ -83,12 +86,12 @@ function Form({ venue, start, draft, done }: { venue: Whole; start: string | und
 
   const people = t('people', { count: party });
   return (
-    <div className="l-sheet b-sheet" {...barwa(venue)}>
+    <Leaf hue={venue} className="b-sheet">
       <SheetHead title={t(draft?.instead ? 'change' : 'table')} />
       <PodpisLokalu venue={venue} size={44} />
       {draft?.instead ? <Text kind="small">{t('changeText')}</Text> : null}
       {maxParty > CHAIRS ? <Stepper label={t('howMany')} value={party} min={1} max={maxParty} onChange={table.setParty} text={people} />
-        : <Stol label={t('howMany')} height={218} people={party} onPeople={table.setParty} max={maxParty} tables={[{ id: venue.id, picture: venue.cover, kind: venue.kind }]}>{people}</Stol>}
+        : <Stol label={t('howMany')} height={218} people={party} onPeople={table.setParty} max={maxParty} tables={[{ id: venue.id, picture: onPlate(venue.cover), kind: venue.kind }]}>{people}</Stol>}
       {party >= maxParty && venue.phone ? <Button look="soft" size="small" icon="phone" onPress={() => void phone.phone(venue.phone ?? '')}>{t('morePeople')}</Button> : null}
       <Days key={date0 ?? 'near'} label={t('day')} days={days} today={today} value={date} onChange={table.setDate} />
       <div className="b-hours">
@@ -105,10 +108,10 @@ function Form({ venue, start, draft, done }: { venue: Whole; start: string | und
         </div>
       ) : slot ? <div className="b-more k-quick"><TextButton onPress={() => setMore(true)}>{t('addMore')}</TextButton></div> : null}
       <Refused table={table} />
-      <div className="b-go">
+      <div className="sheet-foot">
         <Button icon="calendar" act={send} disabled={!slot}>{slot ? t('bookAt', { day: f.day(date, { timeZone: venue.timezone, now: data.serverNow() }), time: f.time(slot.time) }) : t('pickHour')}</Button>
       </div>
-    </div>
+    </Leaf>
   );
 }
 

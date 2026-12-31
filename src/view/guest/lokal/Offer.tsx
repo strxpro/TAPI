@@ -4,8 +4,8 @@ import { glossary } from '../../i18n/glossary';
 import { Button, Empty, PodpisLokalu, SheetHead, Wait } from '../../kit';
 import { router } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
-import { barwa } from '../../theme';
 import { copy } from './copy';
+import { Leaf } from './Leaf';
 import { OfferBlock, useWindow } from './OfferBlock';
 import { Trouble } from './parts';
 import type { Offer as OfferData } from '../../api/contract';
@@ -37,12 +37,12 @@ function Card({ offer, onVenue, onTaken }: { offer: OfferData; onVenue(): void; 
     offer.validTo ? t('until', { date: f.date(offer.validTo, 'long', { now: data.serverNow() }) }) : null,
   ].filter((fact): fact is string => Boolean(fact));
   return (
-    <div className="l-sheet" {...barwa(offer.venue)}>
+    <Leaf hue={offer.venue}>
       <SheetHead title={f.pick(offer.title)} />
       <PodpisLokalu venue={offer.venue} size={44} />
       <OfferBlock offer={offer} onTaken={onTaken} />
       {facts.length ? <ul className="l-truths">{facts.map((fact) => <li key={fact}>{fact}</li>)}</ul> : null}
       <Button look="soft" onPress={onVenue}>{t('toVenue')}</Button>
-    </div>
+    </Leaf>
   );
 }

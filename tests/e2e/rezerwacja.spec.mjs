@@ -38,7 +38,7 @@ test('G-REZERWACJA-01 W-08 podwójny dotyk rezerwuje raz, większa grupa czeka n
   await h.wait(500);
   await h.tap(h.page.locator('.k-times button:not([aria-disabled])').first());
   await h.wait(400);
-  const go = h.page.locator('.b-go .k-button');
+  const go = h.page.locator('.b-sheet .sheet-foot .k-button');
   await go.scrollIntoViewIfNeeded();
   await go.dblclick();
   await expect.poll(async () => (await call(h, 'bookings.mine', { when: 'upcoming' })).value.items.filter((one) => one.venue.id === 'v-knotek' && one.status === 'pending').length).toBe(1);
@@ -69,7 +69,7 @@ test('G-REZERWACJA-04 północ w trakcie nie zmienia wybranego dnia', { ...phone
   await h.tap(h.page.locator('.k-times button:not([aria-disabled])').first());
   const day = h.page.locator('.k-days [aria-checked=true]');
   await expect(day).toContainText('14');
-  await expect(h.page.locator('.b-go')).toContainText('jutro');
+  await expect(h.page.locator('.b-sheet .sheet-foot')).toContainText('jutro');
   await jump(h, '2027-01-13T23:01:00.000Z');
   await h.wait(1200);
   await expect(day).toContainText('14');
@@ -128,7 +128,7 @@ test('zmiana rezerwacji: nowa godzina zastępuje starą, stolika nie da się str
   await h.wait(900);
   await h.tap(h.page.locator('.k-times button', { hasText: '17:00' }));
   await h.wait(300);
-  await h.tap(h.page.locator('.b-go .k-button'));
+  await h.tap(h.page.locator('.b-sheet .sheet-foot .k-button'));
   await expect(top(h).getByRole('heading', { level: 1 })).toHaveText('17:00');
   await expect.poll(async () => (await call(h, 'bookings.mine', { when: 'upcoming' })).value.items.filter((one) => one.venue.id === 'v-zorzyk' && one.status === 'confirmed').map((one) => one.time)).toEqual(['17:00']);
   expect((await call(h, 'bookings.get', { bookingId: value.id })).value.status).toBe('cancelled');
