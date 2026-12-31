@@ -17,7 +17,7 @@ export const copy = defineCopy({
     blocked: 'Konto jest zablokowane', blockedText: 'Możesz pobrać swoje dane, usunąć konto albo się odwołać.', write: 'Napisz do nas', yourAccount: 'Konto i dane',
     goneBy: 'Konto zniknie najpóźniej {date}', goneText: 'Do tego dnia wszystko działa. Możesz się rozmyślić.', tooLate: 'Usuwanie konta już się zaczęło. Za późno, żeby je zatrzymać.', keep: 'Zostaję',
 
-    pocket: 'Masz w kieszeni', people: { one: '{count} osoba', few: '{count} osoby', many: '{count} osób' }, waiting: 'czeka na odpowiedź', left: 'jeszcze {time}',
+    people: { one: '{count} osoba', few: '{count} osoby', many: '{count} osób' }, waiting: 'czeka na odpowiedź', left: 'jeszcze {time}',
     afford: 'Stać Cię na', soon: 'Jeszcze trochę', free: 'gratis', missing: 'brakuje {points}', morePrizes: 'Pokaż jeszcze {count}',
     noPrizes: 'Na razie bez nagród', noPrizesText: '{town}: pojawią się, gdy lokale dodadzą oferty.', otherTown: 'Zmień miejscowość', prizesFailed: 'Nagrody się nie wczytały', pointsFailed: 'Punkty się nie wczytały', again: 'Spróbujmy jeszcze raz.',
     album: 'Album miejsc', albumOf: '{seen} z {all}', albumLeft: { one: 'Zostało {count} miejsce do odkrycia', few: 'Zostały {count} miejsca do odkrycia', many: 'Zostało {count} miejsc do odkrycia' }, albumDone: 'Komplet. Znasz tu każde miejsce.', albumMore: 'Rozłóż cały album', albumAll: 'Wszystkie pieczątki', albumSeen: '{name}, odkryte', albumNew: '{name}, jeszcze nieodkryte',
@@ -59,7 +59,7 @@ export const copy = defineCopy({
     blocked: 'The account is blocked', blockedText: 'You can download your data, delete the account or appeal.', write: 'Write to us', yourAccount: 'Account and data',
     goneBy: 'The account goes by {date}', goneText: 'Everything works until that day. You can change your mind.', tooLate: 'The account is already being deleted. It is too late to stop it.', keep: 'I’m staying',
 
-    pocket: 'In your pocket', people: { one: '{count} person', other: '{count} people' }, waiting: 'waiting for an answer', left: '{time} left',
+    people: { one: '{count} person', other: '{count} people' }, waiting: 'waiting for an answer', left: '{time} left',
     afford: 'You can afford', soon: 'Nearly there', free: 'free', missing: '{points} to go', morePrizes: 'Show {count} more',
     noPrizes: 'No rewards for now', noPrizesText: '{town}: they show up when venues add offers.', otherTown: 'Change town', prizesFailed: 'The rewards did not load', pointsFailed: 'Your points did not load', again: 'Let’s try again.',
     album: 'Album of places', albumOf: '{seen} of {all}', albumLeft: { one: '{count} place left to discover', other: '{count} places left to discover' }, albumDone: 'Complete. You know every place here.', albumMore: 'Unfold the whole album', albumAll: 'All stamps', albumSeen: '{name}, discovered', albumNew: '{name}, not discovered yet',
@@ -101,7 +101,7 @@ export const copy = defineCopy({
     blocked: 'L’account è bloccato', blockedText: 'Puoi scaricare i tuoi dati, eliminare l’account o fare ricorso.', write: 'Scrivici', yourAccount: 'Account e dati',
     goneBy: 'L’account sparisce entro il {date}', goneText: 'Fino a quel giorno funziona tutto. Puoi ripensarci.', tooLate: 'L’eliminazione è già iniziata. È troppo tardi per fermarla.', keep: 'Resto',
 
-    pocket: 'Hai in tasca', people: { one: '{count} persona', other: '{count} persone' }, waiting: 'in attesa di risposta', left: 'ancora {time}',
+    people: { one: '{count} persona', other: '{count} persone' }, waiting: 'in attesa di risposta', left: 'ancora {time}',
     afford: 'Puoi permetterti', soon: 'Ci sei quasi', free: 'gratis', missing: 'mancano {points}', morePrizes: 'Altri premi: {count}',
     noPrizes: 'Per ora nessun premio', noPrizesText: '{town}: arrivano quando i locali aggiungono offerte.', otherTown: 'Cambia località', prizesFailed: 'I premi non si sono caricati', pointsFailed: 'I punti non si sono caricati', again: 'Riproviamo.',
     album: 'Album dei posti', albumOf: '{seen} su {all}', albumLeft: { one: 'Resta {count} posto da scoprire', other: 'Restano {count} posti da scoprire' }, albumDone: 'Completo. Qui conosci ogni posto.', albumMore: 'Apri tutto l’album', albumAll: 'Tutti i timbri', albumSeen: '{name}, scoperto', albumNew: '{name}, ancora da scoprire',

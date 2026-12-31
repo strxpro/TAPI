@@ -1,5 +1,5 @@
 import { expect, test } from './harness.mjs';
-import { back, become, button, faults, go, goToMe, open, panel, screen, signIn, toggle } from './ja/konto.mjs';
+import { back, become, button, faults, go, goToMe, open, panel, room, screen, signIn, toggle } from './ja/konto.mjs';
 
 const look = (h) => h.page.evaluate(() => document.documentElement.dataset.theme ?? document.querySelector('[data-theme]')?.dataset.theme);
 const settings = async (h, role) => { await (role === undefined ? goToMe(h) : become(h, role)); await go(h, 'Ustawienia'); };
@@ -9,8 +9,8 @@ test('G-USTAWIENIA-02 wygląd i język zmieniają się od razu i zostają', asyn
   await h.tap(h.page.getByRole('radio', { name: 'Noc' }));
   await expect.poll(() => look(h)).toBe('dark');
   await expect.poll(() => h.calls('app.theme').at(-1)?.params).toEqual({ theme: 'dark' });
-  await h.tap(panel(h).getByRole('radio', { name: 'Italiano' }));
-  await expect(panel(h).getByRole('heading', { name: 'Lingua' })).toBeVisible();
+  await h.tap(room(h).getByRole('radio', { name: 'Italiano' }));
+  await expect(room(h).getByRole('heading', { name: 'Lingua' })).toBeVisible();
   await h.restart('cold');
   await h.page.waitForSelector('.demo-mark');
   await expect.poll(() => look(h)).toBe('dark');
@@ -131,7 +131,7 @@ test('G-USTAWIENIA-01 usunięcie za 30 dni: konto działa dalej i mówi, do kied
   await expect(h.page.getByRole('radio', { name: 'Za 30 dni' })).toBeChecked();
   await h.wait(900);
   await h.hold(button(h, 'Usuń konto na zawsze'), 1800);
-  await expect(panel(h).getByRole('heading', { name: /^Konto zniknie najpóźniej/ })).toBeVisible();
+  await expect(room(h).getByRole('heading', { name: /^Konto zniknie najpóźniej/ })).toBeVisible();
   await expect(button(h, 'Twoje dane: Kuba')).toBeVisible();
   await open(h, 'Zostaję');
   await expect(panel(h).getByRole('heading', { name: /^Konto zniknie/ })).toHaveCount(0);
