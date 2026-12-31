@@ -67,7 +67,8 @@ update public.feature_flags set is_on = true where key in ('menu_scan', 'room_ph
 select pg_temp.is('publiczny jest publiczny', (select public from storage.buckets where id = 'public'), true);
 select pg_temp.is('prywatny jest prywatny', (select public from storage.buckets where id = 'private'), false);
 select pg_temp.is('rozmiar jak w business.ts', (select jsonb_object_agg(id, file_size_limit) from storage.buckets),
-  jsonb_build_object('public', private.cfg_int('limits', 'photoBytes'), 'private', greatest(private.cfg_int('limits', 'photoBytes'), private.cfg_int('talk', 'voiceBytes'), private.cfg_int('menu_scan', 'pdfBytes'))));
+  jsonb_build_object('public', private.cfg_int('limits', 'photoBytes'), 'private', greatest(private.cfg_int('limits', 'photoBytes'), private.cfg_int('talk', 'voiceBytes'), private.cfg_int('menu_scan', 'pdfBytes')), 'film', private.cfg_int('film', 'bytes')));
+select pg_temp.is('film: publiczny i tylko mp4', (select public and allowed_mime_types = array['video/mp4'] from storage.buckets where id = 'film'), true);
 select pg_temp.is('publiczny: tylko zdjęcia', (select allowed_mime_types from storage.buckets where id = 'public'), array['image/jpeg', 'image/png', 'image/webp']);
 select pg_temp.is('prywatny: także głosówki', (select allowed_mime_types @> array['image/jpeg', 'image/png', 'image/webp', 'audio/mp4', 'audio/webm'] and not 'image/svg+xml' = any (allowed_mime_types)
   and not 'text/html' = any (allowed_mime_types) from storage.buckets where id = 'private'), true);
@@ -92,6 +93,43 @@ select pg_temp.is('atrakcje tylko admin', pg_temp.up(:'own', 'public/spot/' || :
 select pg_temp.is('dokument', pg_temp.up(:'ola', 'private/document/' || :'u' || '06.jpg'), '1');
 select pg_temp.is('karta do odczytu: właściciel tak, obsługa nie', pg_temp.up(:'own', 'private/menu_scan/' || :'u' || '07.jpg') || pg_temp.up(:'staff', 'private/menu_scan/' || :'u' || '08.jpg'), '142501');
 select pg_temp.is('ten sam plik drugi raz', pg_temp.up(:'ola', 'public/avatar/' || :'u' || '01.jpg'), '23505');
+
+/* ─── film w relacji ─── */
+select pg_temp.is('film: gość nie', pg_temp.up(:'ola', 'film/story/' || :'u' || '40.mp4'), '42501');
+select pg_temp.is('film: plan bez relacji nie', pg_temp.up(:'staff', 'film/story/' || :'u' || '40.mp4'), '42501');
+insert into public.plan_periods (venue_id, plan, by, starts_at, ends_at) values (:'v', 'pro', 'trial', now() - interval '1 day', now() + interval '10 days');
+select pg_temp.is('film: zespół lokalu z relacjami tak', pg_temp.up(:'staff', 'film/story/' || :'u' || '40.mp4'), '1');
+select pg_temp.is('film: zła ścieżka: ' || x, pg_temp.up(:'staff', x), '42501') from unnest(array[
+  'film/story/' || :'u' || '41.jpg', 'film/venue/' || :'u' || '41.mp4', 'film/story/krotki.mp4', 'public/story/' || :'u' || '41.mp4', 'private/talk/' || :'u' || '41.mp4']) x;
+update public.feature_flags set is_on = false where key = 'stories';
+select pg_temp.is('film: relacje wyłączone', pg_temp.up(:'staff', 'film/story/' || :'u' || '41.mp4'), '42501');
+update public.feature_flags set is_on = true where key = 'stories';
+select pg_temp.up(:'staff', 'public/story/' || :'u' || '42.jpg');
+select jsonb_build_object('ref', 'public/story/' || :'u' || '42.jpg', 'width', 720, 'height', 1280, 'color', '#aabbcc', 'focal', '{"x":0.5,"y":0.5}'::jsonb) as snap,
+  jsonb_build_object('ref', 'film/story/' || :'u' || '40.mp4', 'seconds', 7.4, 'width', 720, 'height', 1280, 'sound', true) as film \gset
+create function pg_temp.story(who uuid, venue text, photo jsonb, film jsonb) returns jsonb language sql as $$
+  select pg_temp.call('authenticated', who, 'api_biz_stories_publish', jsonb_build_object('venueId', venue, 'story', jsonb_build_object('photo', photo, 'video', film, 'text', '{"pl":"Kto dziś gra?","en":"","it":""}'::jsonb, 'action', null, 'hours', 6), 'onceKey', gen_random_uuid())) $$;
+select pg_temp.is('film bez pierwszej klatki', pg_temp.story(:'staff', :'v', null, :'film') #>> '{details,fields,photo}', 'required');
+select pg_temp.is('film za długi', pg_temp.story(:'staff', :'v', :'snap', :'film'::jsonb || '{"seconds":16}') #>> '{details,fields,video}', 'too_long');
+select pg_temp.is('film cudzy', pg_temp.story(:'own', :'v', null, :'film') ->> 'raised', 'invalid');
+select pg_temp.is('film, którego nikt nie wysłał', pg_temp.story(:'staff', :'v', :'snap', :'film'::jsonb || jsonb_build_object('ref', 'film/story/' || :'u' || '49.mp4')) #>> '{details,fields,video.ref}', 'unknown');
+select pg_temp.is('film: byle co', pg_temp.story(:'staff', :'v', :'snap', :'film'::jsonb || '{"width":"duże"}') #>> '{details,fields,video}', 'format');
+select pg_temp.story(:'staff', :'v', :'snap', :'film') as said \gset
+select pg_temp.is('relacja z filmem', :'said'::jsonb -> 'video', :'film'::jsonb);
+select pg_temp.is('gość dostaje film', pg_temp.call('anon', null, 'api_stories_list', jsonb_build_object('venueId', :'v')) #>> '{0,stories,0,video,ref}', 'film/story/' || :'u' || '40.mp4');
+select pg_temp.is('ten sam film drugi raz', pg_temp.story(:'staff', :'v', null, :'film') ->> 'raised', 'invalid');
+update storage.objects set created_at = now() - interval '2 days' where bucket_id = 'film';
+select pg_temp.is('film żywej relacji zostaje', pg_temp.call('service_role', null, 'edge_files_take', '{}') #> '{files}' @> jsonb_build_array(jsonb_build_object('bucket', 'film')), false);
+update public.stories set published_at = now() - interval '9 hours', expires_at = now() - interval '3 hours' where id = (:'said'::jsonb ->> 'id')::uuid;
+select pg_temp.is('po relacji film idzie do sprzątania', pg_temp.call('service_role', null, 'edge_files_take', '{}') #> '{files}' @> jsonb_build_array(jsonb_build_object('bucket', 'film', 'path', 'story/' || :'u' || '40.mp4')), true);
+select pg_temp.is('lokal widzi po relacji samo zdjęcie', pg_temp.call('authenticated', :'staff', 'api_biz_stories_list', jsonb_build_object('venueId', :'v')) #> '{0,video}' is null, true);
+insert into storage.objects (bucket_id, name, owner, owner_id) select 'film', 'story/' || :'u' || (50 + n) || '.mp4', :'staff', :'staff' from generate_series(1, private.cfg_int('film', 'perDay')) n;
+select pg_temp.is('film: ponad dzienny limit', pg_temp.up(:'staff', 'film/story/' || :'u' || '43.mp4'), '42501');
+select set_config('storage.allow_delete_query', 'true', true);
+delete from storage.objects where bucket_id = 'film';
+select set_config('storage.allow_delete_query', 'false', true);
+delete from public.stories where venue_id = :'v';
+delete from public.plan_periods where venue_id = :'v';
 
 /* ─── pokój ─── */
 select pg_temp.is('bez pokoju nie ma zdjęcia z pokoju', pg_temp.up(:'ola', 'private/room/' || :'u' || '10.jpg'), '42501');
