@@ -66,7 +66,9 @@
 .ka-head { display: flex; flex-direction: column; gap: 9px; }
 .ka-head > p { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 1.0625rem; font-weight: 720; }
 .ka-place { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 5px 14px 5px 8px; border-radius: 16px; background: var(--black); color: var(--white); font-size: 1rem; font-weight: 760; }
-.ka-press { position: relative; display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 58px 0 2px; }
+.ka-press { position: relative; display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 54px 0 2px; }
+/* The lower half hangs below its own box while the capsule is open. */
+.ka-press > b[data-on] { margin-top: 12px; }
 .ka-press.ka-small { padding: 44px 0 14px; }
 .ka-press > button { border-radius: 40px; touch-action: none; -webkit-user-select: none; user-select: none; }
 .ka-press > b { min-height: 50px; display: flex; align-items: center; padding: 12px 20px; border-radius: 18px; font-size: 1.0625rem; font-weight: 780; line-height: 1.15; text-align: center; }
@@ -98,7 +100,7 @@
 .ka-go-there > span:not(.znak) { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .ka-go-there b { font: 900 1.5rem/1 var(--font-head); letter-spacing: -.035em; }
 .ka-go-there small { font-size: 1rem; font-weight: 650; }
-.ka-layer { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 5; }
+.ka-layer { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 7; }
 .ka-layer > i { position: absolute; left: 0; top: 0; background: var(--full); }
 .ka-when-open { text-align: center; font-size: 1.0625rem; font-weight: 720; }
 .ka-things { display: flex; flex-direction: column; gap: 10px; list-style: none; }

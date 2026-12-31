@@ -53,7 +53,8 @@ export default function New({ params, entryKey }: ScreenProps<'guest.capsule-new
   const [error, setError] = useState<ApiError | null>(null);
 
   const near = useMemo(() => [1, 6, 12, 36].map((months) => ({ months, date: later(today, months) })), [today]);
-  const auto = who.of === 'pair' ? t('autoPair', { name: friends.data?.find(({ id }) => id === who.id)?.name.split(' ')[0] ?? '' }) : who.of === 'crew' ? crews.find(({ id }) => id === who.id)?.name ?? t('autoSolo') : t('autoSolo');
+  // It becomes a name somebody edits: no unbreakable spaces in it.
+  const auto = (who.of === 'pair' ? t('autoPair', { name: friends.data?.find(({ id }) => id === who.id)?.name.split(' ')[0] ?? '' }) : who.of === 'crew' ? crews.find(({ id }) => id === who.id)?.name ?? t('autoSolo') : t('autoSolo')).replace(/\u00a0/g, ' ');
   const go = (next: 0 | 1 | 2) => { feel('przeskok'); part.kick(next > step ? 6 : -6); setStep(next); };
   const back = () => {
     if (step === 0 || (step === 1 && (params.personId || params.talkId))) { feel('cofnij'); return void router.back(); }

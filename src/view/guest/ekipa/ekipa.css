@@ -278,13 +278,13 @@ button.cr-row:active, .cr-row:has(> .cr-cover:active) { transform: scale(0.98); 
 .zn-sheetpart li { min-height: 60px; display: flex; align-items: center; gap: 12px; }
 .zn-sheetpart li > b, .zn-sheetpart li > span:not(.k-person) { flex: 1; min-width: 0; font-weight: 780; overflow-wrap: break-word; display: flex; flex-direction: column; }
 .zn-sheetpart li small { font-weight: 600; color: var(--sub); font-size: var(--t-small); }
-.zn-card { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 16px; margin: 14px 0 10px; padding: 14px; border-radius: 30px; background: var(--full); color: var(--onfull); }
+.zn-card { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; margin: 14px 0 10px; padding: 14px; border-radius: 30px; background: var(--full); color: var(--onfull); }
 .zn-card-qr { padding: 12px; border-radius: 16px; background: var(--white); line-height: 0; }
-.zn-card-qr svg, .zn-card-qr img, .zn-card-qr canvas { width: 142px !important; height: 142px !important; }
+.zn-card-qr svg, .zn-card-qr img, .zn-card-qr canvas { width: min(142px, 34vw) !important; height: min(142px, 34vw) !important; }
 .zn-card-who { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
 .zn-card-who > b { font: 900 1.625rem/1 var(--font-head); letter-spacing: -.045em; overflow-wrap: break-word; max-width: 100%; }
 .zn-card-who > span { font-weight: 700; max-width: 100%; overflow-wrap: anywhere; }
-.zn-card-who > button { min-height: 48px; margin-top: 8px; padding: 0 13px; border-radius: 15px; background: var(--black); color: var(--white); font-size: 1.125rem; font-weight: 850; letter-spacing: .04em; font-variant-numeric: tabular-nums; white-space: nowrap; transition: transform 180ms var(--ease); }
+.zn-card-who > button { min-height: 48px; max-width: 100%; margin-top: 8px; padding: 0 10px; border-radius: 15px; background: var(--black); color: var(--white); font-size: min(1.0625rem, 4.3vw); font-weight: 850; letter-spacing: .02em; font-variant-numeric: tabular-nums; white-space: nowrap; transition: transform 180ms var(--ease); }
 .zn-card-who > button:active { transform: scale(.95); }
 .zn-nick { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
 .zn-crewhead { display: flex; align-items: center; gap: 14px; }
