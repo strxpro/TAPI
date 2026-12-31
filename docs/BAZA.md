@@ -183,15 +183,6 @@ Pliki `0034` (tabele), `0035` (funkcje) i `0036` (liczby). Zachowanie: `docs/KON
 - **Pliki** `private/moment/…` i `private/capsule/…`, głosówki z kapsuły w `private/talk/…`. Pusty wiersz nie kasuje pliku: robi to nocna funkcja brzegowa.
 - Sprawdzenie: `npm run test:db -- spolecznosc` (84 próby: zajrzeć przed czasem, zobaczyć ukryte, wejść bez pytania, wszystko naraz, usunięcie konta) i `npm test -- backend/zgodnosc`.
 
-## Warto wiedzieć
-
-- Darmowy projekt Supabase zasypia po tygodniu bez ruchu. Przed otwarciem dla gości przejdź na płatny: ma też codzienne kopie.
-- Zmieniasz cenę albo limit w `src/view/config/business.ts`? `node supabase/tests/app-config.mjs > supabase/migrations/0023_liczby.sql` (kolejny wolny numer), potem `npx supabase db push --remote`.
-- Wgranych migracji nie zmieniaj. Każda poprawka to nowy plik z następnym numerem.
-- `npm run test:db` sprawdza całą bazę na komputerze programisty, na pustym PostgreSQL, nigdy na prawdziwym projekcie.
-
-Sprawdzone na zwykłym PostgreSQL 16 z atrapą Supabase: wgranie wszystkich migracji poleceniem `db push` (Supabase CLI 3.8), także na bazę ze starymi plikami 0001–0005, reguły zdjęć, zegar i funkcje. Rozmowy: 200 rozmów i 50 tysięcy wiadomości jednej osoby, lista w kilkadziesiąt milisekund. Nie sprawdzone na działającym projekcie Supabase: rozmowy i ich pliki, `config push`, wgranie funkcji, prawdziwa poczta.
-
 ## 14. Lokale z listy
 
 Plik `0040`. Trzy kolumny w `venues`: `listing` (skąd i kiedy to wiemy; null = zwykły lokal), `kind_name` (własne słowo na rodzaj, na przykład „Restauracja i pizzeria”) i `alcohol`. Zachowanie: `docs/KONTRAKT.md`, „Lokal z listy”.
@@ -201,3 +192,12 @@ Plik `0040`. Trzy kolumny w `venues`: `listing` (skąd i kiedy to wiemy; null = 
 - `town` ustawia wyzwalacz z pinezki, a plik może to poprawić. Gdy właściciel przejmie lokal i przesunie pinezkę, znów decyduje pinezka.
 - `private.tell_towns()` i `private.tell_curious()` pomijają te lokale: nikt nie dostanie wieści „TAPI już u Ciebie jest”, dopóki nie ma tam prawdziwego uczestnika.
 - Sprawdzenie: `npm run test:db -- katalog`, `npm test -- backend/miasto-zgodnosc demo`, w telefonie `npm run e2e -- skoczow`.
+
+## Warto wiedzieć
+
+- Darmowy projekt Supabase zasypia po tygodniu bez ruchu. Przed otwarciem dla gości przejdź na płatny: ma też codzienne kopie.
+- Zmieniasz cenę albo limit w `src/view/config/business.ts`? `node supabase/tests/app-config.mjs > supabase/migrations/0023_liczby.sql` (kolejny wolny numer), potem `npx supabase db push --remote`.
+- Wgranych migracji nie zmieniaj. Każda poprawka to nowy plik z następnym numerem.
+- `npm run test:db` sprawdza całą bazę na komputerze programisty, na pustym PostgreSQL, nigdy na prawdziwym projekcie.
+
+Sprawdzone na zwykłym PostgreSQL 16 z atrapą Supabase: wgranie wszystkich migracji poleceniem `db push` (Supabase CLI 3.8), także na bazę ze starymi plikami 0001–0005, reguły zdjęć, zegar i funkcje. Rozmowy: 200 rozmów i 50 tysięcy wiadomości jednej osoby, lista w kilkadziesiąt milisekund. Nie sprawdzone na działającym projekcie Supabase: rozmowy i ich pliki, `config push`, wgranie funkcji, prawdziwa poczta.
