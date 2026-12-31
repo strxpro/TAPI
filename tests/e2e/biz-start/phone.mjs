@@ -23,7 +23,7 @@ let testing;
 async function demoOf(date, time) {
   testing ??= (async () => {
     const outfile = join(folder, 'demo.mjs');
-    await build({ entryPoints: [join(ROOT, 'src/view/api/demo/testing.ts')], outfile, bundle: true, format: 'esm', platform: 'node', logLevel: 'error', loader: { '.webp': 'dataurl' } });
+    await build({ entryPoints: [join(ROOT, 'src/view/api/demo/testing.ts')], outfile, bundle: true, format: 'esm', platform: 'node', logLevel: 'error', loader: { '.webp': 'dataurl', '.avif': 'dataurl' } });
     return import(pathToFileURL(outfile).href);
   })();
   return (await testing).bench(date, time);

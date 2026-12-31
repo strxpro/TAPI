@@ -420,7 +420,7 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
         <div ref={sky} className="map-sky" aria-hidden="true"><i /><i /></div>
         {blank || pose === 'all' ? null : (
           <Dial
-            ref={wheel} map={map} level={level} aim={aim} onEnter={enter} onHold={setDialing} hint={hint && !going}
+            ref={wheel} map={map} level={level} aim={aim} {...(middle && { hue: middle.hue })} onEnter={enter} onHold={setDialing} hint={hint && !going}
             onHinted={() => {
               setHint(false);
               if (!storage.get(HINTED)) void storage.set(HINTED, '1');

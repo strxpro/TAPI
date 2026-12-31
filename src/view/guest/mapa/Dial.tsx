@@ -1,10 +1,12 @@
-/** The wheel in the edge of the screen. At rest only a small tab with teeth is seen, and the teeth go with the map; a thumb on the edge rolls the wheel out and one movement goes from the whole town to the door of a place, and in. */
-import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type KeyboardEvent, type Ref, type RefObject } from 'react';
+/** The wheel behind both edges of the screen. At rest nothing of it is seen; a thumb that slides along an edge pulls it out where it is, one movement goes from the whole town to the door of a place, and in, and a thumb that lets go sends it back. */
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type Ref, type RefObject } from 'react';
 import type { LatLng } from '../../api/contract';
 import { useT } from '../../i18n/core';
 import { feel } from '../../kit';
 import type { CityMapHandle } from '../../map';
 import { calm, clamp, onDraw, smooth, Spring, SPRINGS, useDrag, wake } from '../../motion';
+import type { DragHandlers } from '../../motion/gestures';
+import { barwa, type Barwa } from '../../theme';
 import { copy } from './copy';
 import { INSIDE, LAST, LEVELS, nearestLevel, shownAt, TEETH, turnAt, turnBy, wayTo, zoomAt, type Level } from './levels';
 import './dial.css';
@@ -13,14 +15,18 @@ import './dial.css';
 const R = 158;
 const BEHIND = 60;
 const BESIDE = 18;
-/** Between two teeth of the tab, px. */
-const PITCH = 11;
 /** Between two levels, degrees. */
 const APART = 27;
 /** Closer to a level than this and the wheel falls into it by itself. */
 const FALLS = 0.16;
-/** The town steps aside, so that the names of the levels do not lie on the place one is going to, px. */
-const ASIDE = { x: 76, y: 32 };
+/** The town steps aside, so that the name of the level does not lie on the place one is going to, px. */
+const ASIDE = 76;
+/** How far under the point of a pin and over its head a name may stand, and how far the town goes up or down for that at most, px. */
+const CLEAR = { under: 34, over: 142, most: 88 } as const;
+/** A thumb that has gone so far has pulled the whole wheel out, px. */
+const PULL = 56;
+/** The middle of the wheel stays so far from the top and the bottom of the map, px. */
+const INSET = { top: 150, bottom: 210 } as const;
 /** A door has its name and its button under it: it stands this much higher and farther aside, px. */
 const DOOR = { x: 28, y: 22 };
 /** After a touch of + or −, ms. */
@@ -29,6 +35,8 @@ const STAYS = 900;
 const PEEK = { out: 0.72, ms: 1100 } as const;
 const TICKS = Array.from({ length: LAST * TEETH + 1 }, (_, i) => i);
 const RAD = Math.PI / 180;
+/** Which edge: left or right. */
+type Side = -1 | 1;
 
 export interface Aim extends LatLng {
   id: string;
@@ -36,7 +44,7 @@ export interface Aim extends LatLng {
   district: string | null;
 }
 export interface DialHandle {
-  /** The map has been moved by something else: the teeth go along. */
+  /** The map has been moved by something else: the wheel will come out standing right. */
   follow(zoom: number): void;
 }
 interface Props {
@@ -44,6 +52,8 @@ interface Props {
   map: RefObject<CityMapHandle | null>;
   /** The level the map stands at now. */
   level: number;
+  /** The wheel is in the light of the place in the middle. */
+  hue?: Barwa;
   /** The place the camera goes to: the chosen one, or the nearest to the middle. Asked once, at the beginning. */
   aim(): Aim | null;
   /** The wheel went past the door. */
@@ -54,14 +64,16 @@ interface Props {
   onHinted(): void;
 }
 
-export function Dial({ ref, map, level, aim, onEnter, onHold, hint, onHinted }: Props) {
+export function Dial({ ref, map, level, hue, aim, onEnter, onHold, hint, onHinted }: Props) {
   const t = useT(copy);
   const root = useRef<HTMLDivElement>(null);
   const wheel = useRef<SVGGElement>(null);
-  const tab = useRef<HTMLSpanElement>(null);
-  const teeth = useRef<SVGGElement>(null);
   const mark = useRef<HTMLElement>(null);
+  const grip = useRef<HTMLDivElement>(null);
   const names = useRef<(HTMLSpanElement | null)[]>([]);
+  const [side, setSide] = useState<Side>(1);
+  /** Where it has come out, and how far the town goes up for its name. */
+  const seat = useRef<{ side: Side; lift: number }>({ side: 1, lift: CLEAR.under });
   const [target, setTarget] = useState<Aim | null>(null);
   const [near, setNear] = useState(level);
   const [{ turn, out }] = useState(() => ({ turn: new Spring(level, SPRINGS.hold), out: new Spring(0, SPRINGS.tab) }));
@@ -79,14 +91,9 @@ export function Dial({ ref, map, level, aim, onEnter, onHold, hint, onHinted }: 
     const draw = () => {
       const shown = turn.p;
       if (root.current) {
-        root.current.style.transform = `translateX(${((1 - out.p) * (R - BEHIND + 12)).toFixed(1)}px)`;
+        root.current.style.transform = `translateX(${(seat.current.side * (1 - out.p) * (R - BEHIND + 12)).toFixed(1)}px)`;
         root.current.style.visibility = out.p < 0.01 ? 'hidden' : 'visible';
       }
-      if (tab.current) {
-        tab.current.style.transform = `translateX(${(clamp(out.p, 0, 1) * 34).toFixed(1)}px)`;
-        tab.current.style.opacity = (1 - smooth(out.p, 0.2, 0.7)).toFixed(3);
-      }
-      teeth.current?.setAttribute('transform', `translate(0 ${(shown * TEETH * PITCH).toFixed(1)})`);
       wheel.current?.setAttribute('transform', `rotate(${(shown * APART).toFixed(2)})`);
       const said = smooth(out.p, 0.2, 0.75);
       if (mark.current) mark.current.style.opacity = said.toFixed(2);
@@ -99,7 +106,7 @@ export function Dial({ ref, map, level, aim, onEnter, onHold, hint, onHinted }: 
         el.style.visibility = gone ? 'hidden' : 'visible';
         if (gone) return;
         const angle = off * APART * RAD;
-        const x = -((R + BESIDE) * Math.cos(angle) - BEHIND);
+        const x = -seat.current.side * ((R + BESIDE) * Math.cos(angle) - BEHIND);
         el.style.transform = `translate(${x.toFixed(1)}px,${((R + BESIDE) * Math.sin(angle) * 0.6).toFixed(1)}px) scale(${(1 - Math.min(1, Math.abs(off)) * 0.4).toFixed(3)})`;
         el.style.opacity = (said * here).toFixed(2);
       });
@@ -107,7 +114,7 @@ export function Dial({ ref, map, level, aim, onEnter, onHold, hint, onHinted }: 
       if (!use) return;
       const extra = Math.max(0, shown - LAST) * 1.4;
       const door = smooth(shown, LAST - 1, LAST);
-      map.current?.look(shifted(wayTo(use.from, use.aim, zoomAt(shown) + extra), -(ASIDE.x + DOOR.x * door) * out.p, ASIDE.y * out.p + DOOR.y * door));
+      map.current?.look(shifted(wayTo(use.from, use.aim, zoomAt(shown) + extra), -seat.current.side * (ASIDE + DOOR.x * door) * out.p, (seat.current.lift + DOOR.y * door) * out.p));
       if (use.held || !turn.still || !out.still) return;
       now.current = null;
       map.current?.look(null);
@@ -145,22 +152,41 @@ export function Dial({ ref, map, level, aim, onEnter, onHold, hint, onHinted }: 
     }, PEEK.ms);
   }, [hint, turn, out]);
 
+  /** Beside the thumb, on its side. */
+  const stand = (from: Side, at?: number) => {
+    const el = root.current;
+    const middle = grip.current?.offsetTop ?? 0;
+    const frame = el?.offsetParent?.getBoundingClientRect();
+    if (!el || !frame) return;
+    const y = at === undefined ? middle : clamp(at - frame.top, INSET.top, Math.max(INSET.top, frame.height - INSET.bottom));
+    const low = y - middle;
+    const lift = low > -54 ? clamp(CLEAR.under - low, 0, CLEAR.most) : -clamp(low + CLEAR.over, 0, CLEAR.most);
+    seat.current = { side: from, lift };
+    el.style.top = `${Math.round(y)}px`;
+    setSide(from);
+  };
   /** Takes the camera, or takes it back in the middle of a movement: the way to the place then stays the same. */
-  const begin = (held: boolean) => {
+  const begin = (held: boolean, from: Side = 1, at?: number) => {
     clearTimeout(timer.current);
     const handle = map.current;
     if (!handle) return null;
+    // The other thumb: the wheel comes out again on its side.
+    if (now.current && seat.current.side !== from) {
+      now.current = null;
+      out.set(0);
+    }
     if (now.current) now.current.held = held;
     else {
-      const from = { ...handle.center(), zoom: handle.zoom() };
+      const view = { ...handle.center(), zoom: handle.zoom() };
       const to = aim();
       setTarget(to);
-      turn.set(turnAt(from.zoom));
-      now.current = { from, aim: to, held, start: turn.p, at: turn.p };
+      turn.set(turnAt(view.zoom));
+      stand(from, at);
+      now.current = { from: view, aim: to, held, start: turn.p, at: turn.p };
     }
     now.current.start = now.current.at = Math.min(LAST, turn.p);
     setNear(nearestLevel(turn.p));
-    out.tune(SPRINGS.tab).to(1);
+    out.tune(SPRINGS.tab).to(held ? 0.3 : 1);
     latest.current.onHold(true);
     onHinted();
     return now.current;
@@ -208,21 +234,26 @@ export function Dial({ ref, map, level, aim, onEnter, onHold, hint, onHinted }: 
   };
 
   const room = useRef({ up: 1, down: 1 });
-  const drag = useDrag({
+  const pulled = useRef(0);
+  const along = (from: Side): DragHandlers & { axis: 'y'; slop: number } => ({
     axis: 'y',
-    slop: 5,
+    slop: 6,
     onStart({ y, dy }) {
-      const from = y - dy;
-      room.current = { up: Math.max(40, from - 28), down: Math.max(40, window.innerHeight - from - 28) };
+      const began = y - dy;
+      room.current = { up: Math.max(40, began - 28), down: Math.max(40, window.innerHeight - began - 28) };
       going.current = null;
-      begin(true);
-      return true;
+      pulled.current = 0;
+      feel('dotyk');
+      return begin(true, from, y) !== null;
     },
     onMove({ dy }) {
       const use = now.current;
       if (!use?.held) return;
       const next = turnBy(use.start, dy, room.current);
       tell(use.at, next);
+      // It comes out as far as the thumb has pulled it, and then stays.
+      pulled.current = Math.max(pulled.current, Math.abs(dy));
+      out.tune(SPRINGS.tab).to(clamp(pulled.current / PULL, 0.3, 1));
       use.at = next;
       if (next >= LAST + INSIDE - 0.02 && use.aim) return enter(use.aim.id);
       turn.tune(SPRINGS.hold).to(shownAt(next));
@@ -236,6 +267,17 @@ export function Dial({ ref, map, level, aim, onEnter, onHold, hint, onHinted }: 
       end();
     },
   });
+  const left = useDrag(along(-1));
+  const right = useDrag(along(1));
+  /** A tap at the edge is for the map under it. */
+  const through = (event: MouseEvent<HTMLElement>) => {
+    if (event.target !== event.currentTarget) return;
+    const el = event.currentTarget;
+    el.style.pointerEvents = 'none';
+    const under = document.elementFromPoint(event.clientX, event.clientY)?.closest('button');
+    el.style.pointerEvents = '';
+    under?.click();
+  };
   const keys = (event: KeyboardEvent) => {
     const by = event.key === 'ArrowUp' || event.key === 'ArrowRight' ? 1 : event.key === 'ArrowDown' || event.key === 'ArrowLeft' ? -1 : 0;
     const to = !by && event.key === 'Enter' && level === LAST ? aim() : null;
@@ -248,8 +290,8 @@ export function Dial({ ref, map, level, aim, onEnter, onHold, hint, onHinted }: 
   const word = (name: Level): string => (name === 'district' ? (target?.district ?? t('levelDistrictSub')) : name === 'door' ? (target?.name ?? t('levelDoorSub')) : t(name === 'city' ? 'levelCitySub' : 'levelStreetSub'));
   return (
     <>
-      <div ref={root} className="dial" aria-hidden="true">
-        <svg className="dial-wheel" width={2 * R} height={2 * R} viewBox={`${-R} ${-R} ${2 * R} ${2 * R}`} style={{ right: -R - BEHIND, top: -R }}>
+      <div ref={root} className="dial" data-side={side < 0 ? 'left' : 'right'} aria-hidden="true" {...(hue !== undefined && barwa(hue))}>
+        <svg className="dial-wheel" width={2 * R} height={2 * R} viewBox={`${-R} ${-R} ${2 * R} ${2 * R}`} style={{ [side < 0 ? 'left' : 'right']: -R - BEHIND, top: -R }}>
           <circle r={R} className="dial-face" />
           <g ref={wheel}>
             <path className="dial-door" d={arc(LAST * APART + 2, (LAST + INSIDE) * APART + 5, R - 7)} />
@@ -262,7 +304,7 @@ export function Dial({ ref, map, level, aim, onEnter, onHold, hint, onHinted }: 
             })}
           </g>
         </svg>
-        <i ref={mark} className="dial-mark" style={{ right: R - BEHIND + 3 }} />
+        <i ref={mark} className="dial-mark" style={{ [side < 0 ? 'left' : 'right']: R - BEHIND + 3 }} />
         {LEVELS.map((name, i) => (
           <span key={name} ref={(el) => void (names.current[i] = el)} className="dial-name" data-on={near === i || undefined}>
             <b>{t(`level_${name}`)}</b>
@@ -270,13 +312,10 @@ export function Dial({ ref, map, level, aim, onEnter, onHold, hint, onHinted }: 
           </span>
         ))}
       </div>
-      <div className="grip" data-own-drag="" {...drag} onContextMenu={(event) => event.preventDefault()}>
+      {/* No `data-own-drag` on the left: sideways from that edge is the way back. */}
+      <div className="grip" data-side="left" {...left} onClick={through} onContextMenu={(event) => event.preventDefault()} />
+      <div ref={grip} className="grip" data-side="right" data-own-drag="" {...right} onClick={through} onContextMenu={(event) => event.preventDefault()}>
         <span role="slider" tabIndex={0} className="grip-key" aria-label={t('dial')} aria-description={t('dialHelp')} aria-orientation="vertical" aria-valuemin={0} aria-valuemax={LAST} aria-valuenow={level} aria-valuetext={t(`level_${LEVELS[level] ?? 'city'}`)} onKeyDown={keys} />
-        <span ref={tab} className="grip-tab" aria-hidden="true">
-          <svg width="25" height="1" viewBox="0 0 25 1">
-            <g ref={teeth}>{TICKS.map((i) => <path key={i} data-big={i % TEETH === 0 || undefined} d={`M${i % TEETH === 0 ? 8 : 14} ${-i * PITCH}H24`} />)}</g>
-          </svg>
-        </span>
         <button type="button" aria-label={t('closer')} aria-disabled={level === LAST || undefined} onPointerDown={() => feel('ugiecie')} onClick={() => step(1)} />
         <button type="button" aria-label={t('farther')} aria-disabled={level === 0 || undefined} onPointerDown={() => feel('ugiecie')} onClick={() => step(-1)} />
       </div>

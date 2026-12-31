@@ -1,23 +1,29 @@
-/* At rest there is only a small tab with teeth in the edge. The finger has the whole edge beside the map, and more of it at the tab. */
-.grip { position: absolute; z-index: 7; top: var(--grip-top, 50%); right: 0; width: 26px; height: var(--grip-high, 168px); transform: translateY(-50%); }
-.grip > button { position: absolute; right: 0; width: 48px; height: 66px; touch-action: inherit; }
-.grip > button:nth-of-type(1) { bottom: 50%; }
-.grip > button:nth-of-type(2) { top: 50%; }
-.grip-tab { position: absolute; right: 0; top: 50%; width: 25px; height: 94px; margin-top: -47px; overflow: hidden; border-radius: 13px 0 0 13px; background: var(--surf); color: var(--ink); box-shadow: 0 0 0 1px var(--hair), 0 8px 20px -10px var(--cast); pointer-events: none; will-change: transform; }
-.grip-tab > svg { position: absolute; right: 0; top: 50%; overflow: visible; }
-.grip-tab path { stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; opacity: .42; }
-.grip-tab path[data-big] { stroke-width: 4; opacity: 1; }
-.grip-key { position: absolute; right: 0; top: 50%; width: 32px; height: 104px; margin-top: -52px; border-radius: 16px; pointer-events: none; }
-.grip-key:focus-visible, .grip > button:focus-visible { outline: 3px solid var(--ink); outline-offset: -2px; border-radius: 14px; }
+/* The edges themselves: nothing is seen there. The buttons and the slider are for a keyboard and a screen reader. */
+.grip { position: absolute; z-index: 7; top: var(--grip-top, 50%); width: 24px; height: var(--grip-high, 168px); transform: translateY(-50%); }
+.grip[data-side=left] { left: 0; }
+.grip[data-side=right] { right: 0; }
+.grip > button, .grip-key { position: absolute; right: 6px; width: 48px; height: 48px; border-radius: 16px; opacity: 0; pointer-events: none; }
+.grip > button:nth-of-type(1) { bottom: calc(50% + 4px); }
+.grip > button:nth-of-type(2) { top: calc(50% + 4px); }
+.grip > button::before { content: '+'; display: grid; place-items: center; height: 100%; border-radius: inherit; background: var(--surf); color: var(--ink); font: 800 24px/1 var(--font-head); }
+.grip > button:nth-of-type(2)::before { content: '−'; }
+.grip-key { top: 50%; height: 108px; margin-top: -54px; }
+.grip-key:focus-visible, .grip > button:focus-visible { opacity: 1; outline: 3px solid var(--ink); outline-offset: 2px; }
 
-.dial { position: absolute; z-index: 6; top: var(--grip-top, 50%); right: 0; width: 0; height: 0; pointer-events: none; will-change: transform; }
+.dial { position: absolute; z-index: 6; top: var(--grip-top, 50%); width: 0; height: 0; pointer-events: none; will-change: transform; }
+.dial[data-side=left] { left: 0; }
+.dial[data-side=right] { right: 0; }
+.dial[data-side=left] .dial-wheel { transform: scaleX(-1); }
 .dial-wheel { position: absolute; overflow: visible; }
-.dial-face { fill: var(--ink); stroke: var(--mist); stroke-width: 2.5; }
-.dial-tick { stroke: var(--mist); stroke-width: 2; stroke-linecap: round; opacity: .6; }
+.dial-face { fill: var(--full); stroke: var(--white); stroke-width: 4; }
+.dial-tick { stroke: var(--onfull); stroke-width: 2; stroke-linecap: round; opacity: .6; }
 .dial-tick[data-big] { stroke-width: 5; opacity: 1; }
-.dial-door { fill: none; stroke: var(--full); stroke-width: 9; stroke-linecap: round; }
+.dial-door { fill: none; stroke: var(--white); stroke-width: 9; stroke-linecap: round; }
 .dial-mark { position: absolute; top: -9px; width: 0; height: 0; border: 9px solid transparent; border-left-color: var(--ink); border-right: 0; }
+.dial[data-side=left] .dial-mark { transform: scaleX(-1); }
 .dial-name { position: absolute; top: 0; right: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; margin-top: -30px; white-space: nowrap; visibility: hidden; transform-origin: 100% 30px; color: var(--ink); --_h: var(--mist); text-shadow: 2px 0 0 var(--_h), -2px 0 0 var(--_h), 0 2px 0 var(--_h), 0 -2px 0 var(--_h), 2px 2px 0 var(--_h), -2px 2px 0 var(--_h), 2px -2px 0 var(--_h), -2px -2px 0 var(--_h), 0 0 10px var(--_h); }
+.dial[data-side=left] .dial-name { right: auto; left: 0; align-items: flex-start; transform-origin: 0 30px; }
+.dial[data-side=left] .dial-name > small { text-align: left; }
 .dial-name > b { font: 900 54px/58px var(--font-head); letter-spacing: -.045em; }
 .dial-name > small { width: max-content; max-width: 190px; white-space: normal; text-wrap: balance; text-align: right; padding: 4px 13px 5px; border-radius: 12px; background: var(--full); color: var(--onfull); font-size: 16px; line-height: 20px; font-weight: 700; text-shadow: none; opacity: 0; transition: opacity var(--fade); }
 .dial-name[data-on] > small { opacity: 1; }
