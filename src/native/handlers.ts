@@ -9,6 +9,7 @@ import { Appearance, BackHandler, Linking, Share } from 'react-native';
 import { isAllowedOutside, mailOf, mapsUrl } from '../bridge/links';
 import {
   BridgeError,
+  TEXT_FILES,
   type Calls,
   type EventName,
   type Events,
@@ -17,6 +18,7 @@ import {
   type ResultOf,
   type ScanRequest,
   type ScanResult,
+  type TextMime,
 } from '../bridge/protocol';
 import { changeFeel, playPattern, stopPattern, warmUpFeel } from './feel';
 import { getLocation, locationPermission } from './location';
@@ -49,6 +51,29 @@ const isColor = (value: unknown): value is string => typeof value === 'string' &
 const oneOf = <T extends string>(value: unknown, all: readonly T[]): value is T => all.includes(value as T);
 const isNumber = (value: unknown, min: number, max: number): value is number => typeof value === 'number' && value >= min && value <= max;
 const optional = <T>(value: T | undefined, test: (value: T) => boolean) => value === undefined || test(value);
+
+const isBase64 = (value: unknown): value is string => isText(value, 12_000_000) && /^[A-Za-z0-9+/]+=*$/.test(value);
+const TEXT_MIMES = Object.keys(TEXT_FILES) as TextMime[];
+const TEXT_UTI: Record<TextMime, string> = { 'application/json': 'public.json', 'text/plain': 'public.plain-text', 'text/vcard': 'public.vcard' };
+
+/** Makes a file, opens the sheet with „Zapisz” and other apps, removes the file. */
+async function shareFile(name: string, title: string | undefined, as: { mimeType: string; UTI: string }, fill: (file: File) => void | Promise<void>): Promise<null> {
+  check(/^[\w-]{1,60}\.[a-z]{3,4}$/.test(name) && optional(title, (v) => isText(v, 200)), 'name');
+  const file = new File(Paths.cache, name);
+  const remove = () => {
+    if (file.exists) file.delete();
+  };
+  file.create({ overwrite: true });
+  try {
+    await fill(file);
+    await Sharing.shareAsync(file.uri, { ...as, dialogTitle: title });
+  } finally {
+    // It may hold personal data, so it does not stay. Android answers before the other app has read it.
+    if (PLATFORM === 'ios') remove();
+    else setTimeout(remove, 120_000);
+  }
+  return null;
+}
 
 type Handlers = { [M in Method]: (params: ParamsOf<M>, stage: Stage) => Promise<ResultOf<M>> | ResultOf<M> };
 
@@ -127,7 +152,7 @@ const handlers: Handlers = {
   'camera.permission': async () => permission(await Camera.getCameraPermissionsAsync()),
   'photo.get'(request) {
     const { from, maxEdge, quality } = request;
-    check(oneOf(from, ['camera', 'library']) && optional(maxEdge, (v) => isNumber(v, 64, 4096)) && optional(quality, (v) => isNumber(v, 0.1, 1)), 'photo');
+    check(oneOf(from, ['camera', 'library', 'clipboard']) && optional(maxEdge, (v) => isNumber(v, 64, 4096)) && optional(quality, (v) => isNumber(v, 0.1, 1)), 'photo');
     return getPhoto(request);
   },
 
@@ -185,36 +210,17 @@ const handlers: Handlers = {
     return { shared: action !== Share.dismissedAction };
   },
   async 'share.file'({ text, mime, name, title }) {
-    check(oneOf(mime, ['application/json', 'text/plain']) && isText(text, 2_000_000) && text !== '', 'file');
-    check(/^[\w-]{1,60}$/.test(name) && optional(title, (v) => isText(v, 200)), 'name');
-    const file = new File(Paths.cache, `${name}.${mime === 'application/json' ? 'json' : 'txt'}`);
-    const remove = () => {
-      if (file.exists) file.delete();
-    };
-    file.create({ overwrite: true });
-    try {
-      await file.write(text);
-      await Sharing.shareAsync(file.uri, { mimeType: mime, dialogTitle: title, UTI: mime === 'application/json' ? 'public.json' : 'public.plain-text' });
-    } finally {
-      // It may hold personal data, so it does not stay. Android answers before the other app has read it.
-      if (PLATFORM === 'ios') remove();
-      else setTimeout(remove, 120_000);
-    }
-    return null;
+    check(oneOf(mime, TEXT_MIMES) && isText(text, 2_000_000) && text !== '', 'file');
+    return shareFile(`${name}.${TEXT_FILES[mime]}`, title, { mimeType: mime, UTI: TEXT_UTI[mime] }, (file) => file.write(text));
   },
   async 'share.image'({ base64, mime, name, title }) {
-    check(oneOf(mime, ['image/png', 'image/jpeg']) && isText(base64, 12_000_000) && /^[A-Za-z0-9+/]+=*$/.test(base64), 'image');
-    check(/^[\w-]{1,60}$/.test(name), 'name');
-    const file = new File(Paths.cache, `${name}.${mime === 'image/png' ? 'png' : 'jpg'}`);
-    file.create({ overwrite: true });
-    await file.write(base64, { encoding: 'base64' });
-    try {
-      await Sharing.shareAsync(file.uri, { mimeType: mime, dialogTitle: title, UTI: mime === 'image/png' ? 'public.png' : 'public.jpeg' });
-    } finally {
-      // Android answers before the other app has read the file; the system empties this folder.
-      if (PLATFORM === 'ios') file.delete();
-    }
-    return null;
+    check(oneOf(mime, ['image/png', 'image/jpeg']) && isBase64(base64), 'image');
+    const png = mime === 'image/png';
+    return shareFile(`${name}.${png ? 'png' : 'jpg'}`, title, { mimeType: mime, UTI: png ? 'public.png' : 'public.jpeg' }, (file) => file.write(base64, { encoding: 'base64' }));
+  },
+  async 'share.pdf'({ base64, name, title }) {
+    check(isBase64(base64), 'pdf');
+    return shareFile(`${name}.pdf`, title, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf' }, (file) => file.write(base64, { encoding: 'base64' }));
   },
   async 'clipboard.set'({ text }) {
     check(isText(text, 5000), 'text');

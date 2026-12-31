@@ -6,6 +6,7 @@ import { isAllowedOutside, mapsUrl, openedLink } from '../../bridge/links';
 import { PatternPlayer, readPattern, type HapticStep, type SoundName } from '../../bridge/pattern';
 import {
   BridgeError,
+  TEXT_FILES,
   type Boot,
   type EventName,
   type Events,
@@ -211,17 +212,35 @@ async function booth(): Promise<Booth> {
   return recording;
 }
 
-async function pickPhoto({ from, maxEdge = 1600, quality = 0.78, square = false }: PhotoRequest): Promise<PhotoResult> {
+/** The browser asks by itself whether the page may look. Without a picture, or after a „no”, there is nothing. */
+async function pasted(): Promise<Blob | undefined> {
+  if (!navigator.clipboard?.read) throw unavailable('clipboard');
+  const items = await navigator.clipboard.read().catch(() => []);
+  for (const item of items) {
+    const type = item.types.find((one) => one === 'image/png') ?? item.types.find((one) => one.startsWith('image/'));
+    if (type) return item.getType(type);
+  }
+  return undefined;
+}
+
+async function pickFile({ from, cut }: PhotoRequest): Promise<Blob | undefined> {
   const input = document.createElement('input');
   input.type = 'file';
-  input.accept = 'image/*';
+  // Asked for just any picture, an iPhone hands over a JPEG copy, and the lifted thing has a background again.
+  input.accept = cut ? 'image/png,image/webp,image/heic' : 'image/*';
   if (from === 'camera') input.setAttribute('capture', 'environment');
-  const file = await new Promise<File | undefined>((resolve) => {
+  return new Promise((resolve) => {
     input.onchange = () => resolve(input.files?.[0]);
     input.addEventListener('cancel', () => resolve(undefined));
     input.click();
   });
-  if (!file) return { status: 'cancelled' };
+}
+
+async function pickPhoto(request: PhotoRequest): Promise<PhotoResult> {
+  const { from, maxEdge = 1600, quality = 0.78, cut = false } = request;
+  const square = request.square && !cut;
+  const file = from === 'clipboard' ? await pasted() : await pickFile(request);
+  if (!file) return { status: from === 'clipboard' ? 'empty' : 'cancelled' };
 
   const image = await createImageBitmap(file);
   const side = Math.min(image.width, image.height);
@@ -237,8 +256,9 @@ async function pickPhoto({ from, maxEdge = 1600, quality = 0.78, square = false 
   paint.imageSmoothingQuality = 'high';
   paint.drawImage(image, source.x, source.y, source.width, source.height, 0, 0, canvas.width, canvas.height);
   image.close();
-  const base64 = canvas.toDataURL('image/jpeg', quality).split(',')[1] ?? '';
-  return { status: 'photo', base64, mime: 'image/jpeg', width: canvas.width, height: canvas.height };
+  const mime = cut ? 'image/png' : 'image/jpeg';
+  const base64 = canvas.toDataURL(mime, quality).split(',')[1] ?? '';
+  return { status: 'photo', base64, mime, width: canvas.width, height: canvas.height };
 }
 
 let hold = false;
@@ -381,9 +401,10 @@ export const browserHandlers: { [M in Method]: (params: ParamsOf<M>) => ResultOf
       throw error;
     }
   },
-  'share.file': ({ text, mime, name }) => handOver(new File([text], `${name}.${mime === 'application/json' ? 'json' : 'txt'}`, { type: mime })),
+  'share.file': ({ text, mime, name }) => handOver(new File([text], `${name}.${TEXT_FILES[mime]}`, { type: mime })),
   'share.image': ({ base64, mime, name }) =>
     handOver(new File([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))], `${name}.${mime === 'image/png' ? 'png' : 'jpg'}`, { type: mime })),
+  'share.pdf': ({ base64, name }) => handOver(new File([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))], `${name}.pdf`, { type: 'application/pdf' })),
   async 'clipboard.set'({ text }) {
     if (!navigator.clipboard) throw unavailable('clipboard');
     await navigator.clipboard.writeText(text);

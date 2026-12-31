@@ -219,6 +219,77 @@ test('plik z tekstem idzie do telefonu w całości, a w przeglądarce się pobie
   await page.close();
 });
 
+/** A disc on nothing: 40 × 40 px, the corners transparent. */
+const disc = (page) => page.evaluate(async () => {
+  const canvas = new OffscreenCanvas(40, 40);
+  const pen = canvas.getContext('2d');
+  pen.fillStyle = 'red';
+  pen.arc(20, 20, 15, 0, 7);
+  pen.fill();
+  return [...new Uint8Array(await (await canvas.convertToBlob({ type: 'image/png' })).arrayBuffer())];
+});
+/** Type, size and how solid the corner and the middle are. */
+const solid = (page, request) => page.evaluate(async (r) => {
+  const photo = await (r ? bridge.getPhoto(r) : window.picked);
+  if (photo.status !== 'photo') return photo.status;
+  const pen = new OffscreenCanvas(photo.width, photo.height).getContext('2d');
+  pen.drawImage(await createImageBitmap(photo.file), 0, 0);
+  return [photo.file.type, photo.width, pen.getImageData(0, 0, 1, 1).data[3], pen.getImageData(photo.width / 2, photo.height / 2, 1, 1).data[3]];
+}, request);
+
+test('przeglądarka: rzecz bez tła zostaje bez tła, a zwykłe zdjęcie jest JPEG-iem', { view, native: false }, async (h) => {
+  const buffer = Buffer.from(await disc(h.page));
+  /** A file window opens only after a real touch. */
+  const pick = async (request) => {
+    await h.page.evaluate((r) => document.addEventListener('click', () => (window.picked = bridge.getPhoto(r)), { once: true }), request);
+    const [chooser] = await Promise.all([h.page.waitForEvent('filechooser'), h.page.mouse.click(5, 5)]);
+    await chooser.setFiles({ name: 'danie.png', mimeType: 'image/png', buffer });
+    return solid(h.page, null);
+  };
+  expect(await pick({ from: 'library', cut: true, maxEdge: 20 })).toEqual(['image/png', 20, 0, 255]);
+  expect(await pick({ from: 'library' })).toEqual(['image/jpeg', 40, 255, 255]);
+});
+
+test('przeglądarka: wycinek można wkleić ze schowka, a pusty schowek to nie błąd', { view, native: false }, async (h) => {
+  const bytes = await disc(h.page);
+  await h.page.evaluate((all) => {
+    let items = [new ClipboardItem({ 'image/png': new Blob([new Uint8Array(all)], { type: 'image/png' }) })];
+    Object.defineProperty(navigator, 'clipboard', { value: { read: async () => items } });
+    window.empty = () => (items = []);
+  }, bytes);
+  expect(await solid(h.page, { from: 'clipboard', cut: true })).toEqual(['image/png', 40, 0, 255]);
+  await h.page.evaluate(() => window.empty());
+  expect(await solid(h.page, { from: 'clipboard', cut: true })).toBe('empty');
+});
+
+test('kontakt i strona do druku idą do telefonu, a w przeglądarce się pobierają', { view }, async (h) => {
+  const contact = { name: 'Pod Żółwiem', address: 'ul. Próbna 1', lat: 50.05, lng: 19.94, phone: '+48 600 100 200', links: { website: null, instagram: null, facebook: null, googleReview: null } };
+  const both = async (page) => {
+    await page.evaluate((c) => bridge.shareContact(c, { page: 'https://tapi.app/v/zolw' }), contact);
+    await page.evaluate(async () => {
+      const canvas = new OffscreenCanvas(1748, 2480);
+      const pen = canvas.getContext('2d');
+      pen.fillStyle = 'green';
+      pen.fillRect(100, 100, 400, 200);
+      await bridge.sharePdf(await paper.pdfOf(await canvas.convertToBlob(), 'A5'), 'tapi-kod');
+    });
+  };
+  await both(h.page);
+  const [file] = h.calls('share.file').map((c) => c.params);
+  expect([file.mime, file.name, file.title]).toEqual(['text/vcard', 'pod-zolwiem', 'Pod Żółwiem']);
+  expect(file.text).toContain('\r\nTEL;TYPE=WORK,VOICE:+48600100200\r\n');
+  expect(Buffer.from(h.calls('share.pdf')[0].params.base64, 'base64').subarray(0, 8).toString()).toBe('%PDF-1.4');
+
+  const page = await h.page.context().browser().newPage();
+  await page.goto(`file://${view}`);
+  const files = [];
+  page.on('download', (download) => files.push(download));
+  await both(page);
+  await expect.poll(() => files.map((one) => one.suggestedFilename())).toEqual(['pod-zolwiem.vcf', 'tapi-kod.pdf']);
+  await files[1].saveAs(join(ARTIFACTS, 'tapi-kod.pdf'));
+  await page.close();
+});
+
 test('otwarta rozmowa zdejmuje z ekranu blokady tylko swoje powiadomienia', { view }, async (h) => {
   await h.page.evaluate(() => bridge.notify.clear('rozmowa-1'));
   await h.page.evaluate(() => bridge.notify.clear());

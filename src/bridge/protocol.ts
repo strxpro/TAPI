@@ -129,18 +129,27 @@ export type ScanResult =
   | { status: 'cancelled' };
 
 export interface PhotoRequest {
-  from: 'camera' | 'library';
+  /** `clipboard`: a picture copied in another app, for example a dish the iPhone has lifted off its background. */
+  from: 'camera' | 'library' | 'clipboard';
   /** Longest side after resizing. Default 1600. */
   maxEdge?: number;
   /** JPEG quality 0–1. Default 0.78. */
   quality?: number;
   /** Lets the user crop to a square, for avatars. */
   square?: boolean;
+  /** A thing without its background: comes as PNG and stays transparent. `quality` and `square` do nothing then. */
+  cut?: boolean;
 }
 export type PhotoResult =
-  | { status: 'photo'; base64: string; mime: 'image/jpeg'; width: number; height: number }
+  | { status: 'photo'; base64: string; mime: 'image/jpeg' | 'image/png'; width: number; height: number }
   | { status: 'cancelled' }
+  /** The clipboard holds no picture, or the person did not let the app look. The iPhone does not say which. */
+  | { status: 'empty' }
   | { status: 'denied'; permission: Permission };
+
+/** Endings of the files `share.file` makes. */
+export const TEXT_FILES = { 'application/json': 'json', 'text/plain': 'txt', 'text/vcard': 'vcf' } as const;
+export type TextMime = keyof typeof TEXT_FILES;
 
 export type VoiceStart = { status: 'recording' } | { status: 'denied'; permission: Permission };
 /** The phone keeps no copy: what is not sent is gone. */
@@ -246,9 +255,11 @@ export interface Calls {
 
   /** `shared` is false when closed without sharing. Android cannot tell and always says true. */
   'share.text': Call<{ text?: string; url?: string; title?: string }, { shared: boolean }>;
-  /** A file made from text: the person's own data, the terms. At most 2,000,000 characters. The ending comes from `mime`. */
-  'share.file': Call<{ text: string; mime: 'application/json' | 'text/plain'; name: string; title?: string }, null>;
+  /** A file made from text: the person's own data, the terms, a contact. At most 2,000,000 characters. The ending comes from `mime`. */
+  'share.file': Call<{ text: string; mime: TextMime; name: string; title?: string }, null>;
   'share.image': Call<{ base64: string; mime: 'image/png' | 'image/jpeg'; name: string; title?: string }, null>;
+  /** A page to print. */
+  'share.pdf': Call<{ base64: string; name: string; title?: string }, null>;
   'clipboard.set': Call<{ text: string }, null>;
 
   /** https, tel and mailto only. `inside`: a browser sheet over the app instead of leaving it. */

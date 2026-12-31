@@ -33,6 +33,7 @@ import {
   type ScheduleResult,
   type Theme,
 } from '../../bridge/protocol';
+import { fileNameOf, vcardOf, type Contact, type ContactMore } from './vcard';
 import type { Pattern } from '../../bridge/pattern';
 import { browserBoot, browserHandlers, connectBrowser } from './browser';
 
@@ -61,7 +62,7 @@ let lastId = 0;
 const pending = new Map<number, { resolve: (data: unknown) => void; reject: (error: BridgeError) => void }>();
 
 /** A person is deciding something on the other side: there is no "too long". */
-const PATIENT: readonly Method[] = ['camera.scan', 'photo.get', 'voice.start', 'voice.result', 'notify.ask', 'share.text', 'share.file', 'share.image', 'open.url', 'location.get'];
+const PATIENT: readonly Method[] = ['camera.scan', 'photo.get', 'voice.start', 'voice.result', 'notify.ask', 'share.text', 'share.file', 'share.image', 'share.pdf', 'open.url', 'location.get'];
 const LIMIT = 15_000;
 
 window.__tapiReply = (id, ok, data) => {
@@ -292,9 +293,13 @@ export const camera = {
 export type Photo =
   | { status: 'photo'; file: Blob; width: number; height: number }
   | { status: 'cancelled' }
+  | { status: 'empty' }
   | { status: 'denied'; permission: Permission };
 
-/** One photo, already small and without its place and time. `file` goes to `api.media.upload`. */
+/**
+ * One photo, already small and without its place and time. `file` goes to `api.media.upload`. With `cut` it is a thing
+ * without its background and stays transparent. `empty`: nothing to paste from the clipboard.
+ */
 export async function getPhoto(request: PhotoRequest): Promise<Photo> {
   const result = await call('photo.get', request);
   if (result.status !== 'photo') return result;
@@ -320,18 +325,27 @@ export const notify = {
 };
 
 export const share = (content: ParamsOf<'share.text'>) => call('share.text', content);
-/** Saves or sends a text as a file. Closing the sheet is neither success nor error. */
-export const shareFile = (file: ParamsOf<'share.file'>) => call('share.file', file);
-export async function shareImage(image: Blob, name: string, title?: string): Promise<void> {
+async function base64Of(file: Blob): Promise<string> {
   const url = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(new BridgeError('failed', 'the image cannot be read'));
-    reader.readAsDataURL(image);
+    reader.onerror = () => reject(new BridgeError('failed', 'the file cannot be read'));
+    reader.readAsDataURL(file);
   });
-  const mime = image.type === 'image/png' ? 'image/png' : 'image/jpeg';
-  await call('share.image', { base64: url.slice(url.indexOf(',') + 1), mime, name, ...(title ? { title } : {}) });
+  return url.slice(url.indexOf(',') + 1);
 }
+/** Saves or sends a text as a file. Closing the sheet is neither success nor error. */
+export const shareFile = (file: ParamsOf<'share.file'>) => call('share.file', file);
+export async function shareImage(image: Blob, name: string, title?: string): Promise<void> {
+  const mime = image.type === 'image/png' ? 'image/png' : 'image/jpeg';
+  await call('share.image', { base64: await base64Of(image), mime, name, ...(title ? { title } : {}) });
+}
+/** A page to print: `pdfOf` in `paper.ts` makes it from a picture. */
+export async function sharePdf(page: Blob, name: string, title?: string): Promise<void> {
+  await call('share.pdf', { base64: await base64Of(page), name, ...(title ? { title } : {}) });
+}
+/** The venue as a contact, through the phone's own sheet. The name of the file comes from the name of the venue. */
+export const shareContact = (contact: Contact, more?: ContactMore) => call('share.file', { text: vcardOf(contact, more), mime: 'text/vcard', name: fileNameOf(contact.name), title: contact.name.slice(0, 200) });
 export const copyText = (text: string) => call('clipboard.set', { text });
 
 export const open = {

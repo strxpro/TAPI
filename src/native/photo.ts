@@ -1,35 +1,57 @@
+import * as Clipboard from 'expo-clipboard';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import type { PhotoRequest, PhotoResult } from '../bridge/protocol';
 import { permission } from './phone';
 
-/**
- * Takes or picks one photo with the system's own screens. The result is always a freshly encoded
- * JPEG: smaller, never HEIC, and without the place and time the original file remembers.
- */
-export async function getPhoto({ from, maxEdge = 1600, quality = 0.78, square = false }: PhotoRequest): Promise<PhotoResult> {
-  const options: ImagePicker.ImagePickerOptions = {
-    mediaTypes: 'images',
-    allowsEditing: square,
-    ...(square ? { aspect: [1, 1] } : {}),
-    quality: 1,
-    exif: false,
-  };
-  if (from === 'camera') {
-    const allowed = permission(await ImagePicker.requestCameraPermissionsAsync());
-    if (allowed !== 'granted') return { status: 'denied', permission: allowed };
-  }
-  // The library needs no permission: the system's picker hands over only what the user taps.
-  const picked = from === 'camera' ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
-  const asset = picked.canceled ? undefined : picked.assets[0];
-  if (!asset) return { status: 'cancelled' };
+interface Source {
+  uri: string;
+  width: number;
+  height: number;
+}
 
-  const context = ImageManipulator.manipulate(asset.uri);
-  if (Math.max(asset.width, asset.height) > maxEdge) {
-    context.resize(asset.width >= asset.height ? { width: maxEdge } : { height: maxEdge });
+/** Asking first whether there is a picture spares the iPhone's question about pasting when there is none. */
+async function pasted(): Promise<Source | undefined> {
+  const image = (await Clipboard.hasImageAsync()) ? await Clipboard.getImageAsync({ format: 'png' }) : null;
+  return image ? { uri: image.data, ...image.size } : undefined;
+}
+
+/**
+ * Takes, picks or pastes one photo with the system's own screens. The result is always freshly encoded:
+ * smaller, never HEIC, and without the place and time the original file remembers. JPEG, or PNG for a
+ * thing without its background, because JPEG would paint the background in.
+ */
+export async function getPhoto({ from, maxEdge = 1600, quality = 0.78, square = false, cut = false }: PhotoRequest): Promise<PhotoResult> {
+  let source: Source | undefined;
+  if (from === 'clipboard') {
+    source = await pasted();
+    if (!source) return { status: 'empty' };
+  } else {
+    const options: ImagePicker.ImagePickerOptions = {
+      mediaTypes: 'images',
+      allowsEditing: square && !cut,
+      ...(square && !cut ? { aspect: [1, 1] } : {}),
+      // Left to choose, the iPhone hands over a JPEG copy, and the lifted dish has a background again.
+      ...(cut ? { preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Current } : {}),
+      quality: 1,
+      exif: false,
+    };
+    if (from === 'camera') {
+      const allowed = permission(await ImagePicker.requestCameraPermissionsAsync());
+      if (allowed !== 'granted') return { status: 'denied', permission: allowed };
+    }
+    // The library needs no permission: the system's picker hands over only what the user taps.
+    const picked = from === 'camera' ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
+    source = picked.canceled ? undefined : picked.assets[0];
+    if (!source) return { status: 'cancelled' };
+  }
+
+  const context = ImageManipulator.manipulate(source.uri);
+  if (Math.max(source.width, source.height) > maxEdge) {
+    context.resize(source.width >= source.height ? { width: maxEdge } : { height: maxEdge });
   }
   const image = await context.renderAsync();
-  const { base64, width, height } = await image.saveAsync({ format: SaveFormat.JPEG, compress: quality, base64: true });
+  const { base64, width, height } = await image.saveAsync(cut ? { format: SaveFormat.PNG, base64: true } : { format: SaveFormat.JPEG, compress: quality, base64: true });
   if (!base64) throw new Error('the encoder returned nothing');
-  return { status: 'photo', base64, mime: 'image/jpeg', width, height };
+  return { status: 'photo', base64, mime: cut ? 'image/png' : 'image/jpeg', width, height };
 }
