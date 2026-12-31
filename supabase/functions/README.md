@@ -19,7 +19,7 @@ Dawna funkcja `places` (Google) została usunięta. Powód: w Europejskim Obszar
 
 `biz-menu-scan`: `POST {"venueId","photo"}` z tokenem osoby, wynik `MenuDraft`. Pełna karta potrafi zająć pół minuty: klient czeka do 70 sekund i sam nie powtarza, bo każda próba liczy się do limitu.
 
-`plan-day`: `POST {"locale","request": PlanRequest,"stops": PlanPlaceRef[]}`, wynik `{"title","intro","notes":[jedno zdanie na przystanek],"ai":true|false}`. Funkcja sama pyta bazę (`plans.fit`), co to za miejsca i o której, więc telefon nie podrzuci własnych faktów. Bez konta, po limicie, bez klucza i przy każdej awarii AI wynik i tak przychodzi: zwykłe zdania złożone z danych planu, `ai: false`.
+`plan-day`: `POST {"locale","request": PlanRequest,"stops": PlanPlaceRef[],"day"?: number}`, wynik `{"title","intro","notes":[jedno zdanie na przystanek],"ai":true|false}`. Funkcja sama pyta bazę (`plans.fit`), co to za miejsca i o której, więc telefon nie podrzuci własnych faktów. Bez konta, po limicie, bez klucza i przy każdej awarii AI wynik i tak przychodzi: zwykłe zdania złożone z danych planu, `ai: false`. Przy wyjeździe na kilka dni pyta się osobno o każdy dzień: `day` (0 = pierwszy) wybiera go z całej listy, a zdania są tylko o nim.
 
 ## Czego funkcje potrzebują od bazy
 

@@ -48,6 +48,9 @@ export interface MenuDraft {
 export interface PlanPlaceRef {
   type: 'venue' | 'spot' | 'event';
   id: string;
+  stayMin?: number;
+  /** Missing = 0. */
+  day?: number;
 }
 /** The fields of a `PlanDraft` that become sentences. */
 export interface PlanFacts {
@@ -78,6 +81,7 @@ export type NotificationTopic =
 export const PHOTO_BYTES = 6_000_000;
 export const MENU_ITEMS = 300;
 export const TEXT = { menuSection: 40, menuItem: 80, menuNote: 200, planName: 60 } as const;
+/** In one day. */
 export const PLAN_STOPS = 8;
 export const TIME_ZONE = 'Europe/Warsaw';
 

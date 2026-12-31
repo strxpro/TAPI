@@ -1,5 +1,5 @@
 import { deepStrictEqual as equal, ok } from 'node:assert';
-import type { PlanFacts } from '../_shared/contract.ts';
+import { PLAN_STOPS, type PlanFacts } from '../_shared/contract.ts';
 import planDay from '../plan-day/handler.ts';
 import { plainWords, toWords } from '../plan-day/words.ts';
 import { argsOf, gemini, inWorld, pgError, post } from './world.ts';
@@ -33,6 +33,24 @@ Deno.test('a signed-in person gets nicer sentences about the real plan', async (
     equal([answer.status, answer.body], [200, { ...nice, notes: [...nice.notes.slice(0, 2), 'O tej porze jest tu zamknięte.'], ai: true }]);
     equal(argsOf(w.to('api_plans_fit')[0]), { request: wish, stops: [{ type: 'venue', id: 'a' }, { type: 'venue', id: 'b' }, { type: 'spot', id: 'c' }] });
     equal(argsOf(w.to('edge_quota')[0]), { personId: 'p1', what: 'plan_words', max: 5, hours: 24 });
+  }, KEYS);
+});
+
+Deno.test('a longer trip: one day at a time, with its own hours', async () => {
+  const days = [{ type: 'spot', id: 'x' }, { type: 'venue', id: 'a', day: 1, stayMin: 90 }, { type: 'spot', id: 'c', day: 1 }, { type: 'venue', id: 'y', day: 2 }];
+  await inWorld(world(), async (w) => {
+    equal((await post(planDay, { ...input, stops: days, day: 1 }, signedIn)).status, 200);
+    equal(argsOf(w.to('api_plans_fit')[0]), { request: wish, stops: [{ type: 'venue', id: 'a', day: 1, stayMin: 90 }, { type: 'spot', id: 'c', day: 1 }] });
+    // Thirty days of eight stops are fine as long as one is asked about.
+    const long = Array.from({ length: 240 }, (_, i) => ({ type: 'spot', id: `s${i}`, day: Math.floor(i / 8) }));
+    equal((await post(planDay, { ...input, stops: long, day: 29 }, signedIn)).status, 200);
+    const refused: [Record<string, unknown>, string][] = [
+      [{ stops: long }, '"stops":"too_long"'], [{ stops: days, day: 7 }, '"stops":"format"'], [{ stops: days, day: '1' }, '"day":"format"'], [{ stops: days, day: 1.5 }, '"day":"format"'],
+    ];
+    for (const [change, fields] of refused) {
+      const answer = await post(planDay, { ...input, ...change }, signedIn);
+      ok(answer.status >= 400 && JSON.stringify(answer.body).includes(fields), `${fields} ${JSON.stringify(answer.body)}`);
+    }
   }, KEYS);
 });
 
@@ -77,7 +95,7 @@ Deno.test('a guest is counted by their own address, a signed-in person never get
 
 Deno.test('a wrong question is refused, a failure of the database is passed on', async () => {
   await inWorld(world(), async (w) => {
-    for (const wrong of [{ ...input, locale: 'de' }, { ...input, stops: [] }, { ...input, stops: [{ type: 'x', id: 'a' }] }, { ...input, stops: Array(7).fill(input.stops[0]) }, { ...input, request: null }]) {
+    for (const wrong of [{ ...input, locale: 'de' }, { ...input, stops: [] }, { ...input, stops: [{ type: 'x', id: 'a' }] }, { ...input, stops: Array(PLAN_STOPS + 1).fill(input.stops[0]) }, { ...input, request: null }]) {
       equal((await post(planDay, wrong, signedIn)).status, 422);
     }
     equal(w.calls.length, 0);
