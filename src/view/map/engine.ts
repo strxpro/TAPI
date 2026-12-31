@@ -2,15 +2,14 @@
 import { LngLatBounds, Map as MapLibre, setWorkerCount, setWorkerUrl, type EaseToOptions, type LngLatLike, type MapMouseEvent } from 'maplibre-gl';
 import workerSource from 'worker:maplibre-gl/dist/maplibre-gl-worker.mjs';
 import type { LatLng } from '../api/contract';
-import { FOG } from '../config/business';
 import type { MapColors } from './colors';
-import { samePlace } from './fog';
-import { FogLayer, type Hole } from './fogLayer';
+import { platesAround, type Ice } from './ice';
+import { IceLayer } from './iceLayer';
 import { partOfLine } from './geo';
 import type { Ground } from './ground';
 import { miniOf } from './minis';
 import { townPortions, type TownFeature } from './offline';
-import { buildStyle, FOG_BELOW, layers, ROUTE, TILES, TOWN, townLayers, type LabelFont } from './style';
+import { buildStyle, ICE_BELOW, layers, ROUTE, TILES, TOWN, TRAIL, townLayers, type LabelFont } from './style';
 import { PIN_ATTRIBUTE, type Arrival, type CameraTarget, type City, type FitTarget, type MapMotion, type MapRoute, type MapStatus, type Padding } from './types';
 
 interface TileId {
@@ -57,8 +56,8 @@ export interface EngineOptions {
   padding: Padding;
   tilesUrl: string;
   label: string;
-  /** `null` = no fog. */
-  fogOpacity: number | null;
+  /** `null` = nothing is covered. */
+  ice: Ice | null;
 }
 
 export interface EngineEvents {
@@ -70,13 +69,12 @@ export interface EngineEvents {
   longPress: (at: LatLng) => void;
   moveStart: () => void;
   move: (view: { center: LatLng; zoom: number; byHand: boolean }) => void;
+  /** The ice breaks: around a place, or a little of it under the steps of the guest. */
+  crack: (what: 'place' | 'step') => void;
 }
 
-interface Reveal {
-  at: LatLng;
-  start: number;
-  done: () => void;
-}
+/** More new plates than this at once are not a step but news from the server: they are simply open. */
+const STEP_PLATES = 24;
 
 export class MapEngine implements Ground {
   readonly map: MapLibre;
@@ -88,15 +86,12 @@ export class MapEngine implements Ground {
   private readonly on: EngineEvents;
   private readonly city: City;
   private readonly tilesUrl: string;
-  private readonly fog: FogLayer;
+  private readonly sheet: IceLayer;
   private readonly cleanup: (() => void)[] = [];
 
   private colors: MapColors;
   private font: LabelFont;
-  private fogOpacity: number | null;
-  private holes: LatLng[] = [];
-  private held: LatLng | null = null;
-  private reveals: Reveal[] = [];
+  private ice: Ice | null;
 
   private status: MapStatus = 'loading';
   private failed = false;
@@ -123,7 +118,7 @@ export class MapEngine implements Ground {
     this.motion = options.motion;
     this.reducedMotion = options.reducedMotion;
     this.tilesUrl = options.tilesUrl;
-    this.fogOpacity = options.fogOpacity;
+    this.ice = options.ice;
     const { city, start, quality } = options;
 
     this.map = new MapLibre({
@@ -155,7 +150,8 @@ export class MapEngine implements Ground {
     this.map.keyboard.disableRotation();
     this.map.setPadding(options.padding);
 
-    this.fog = new FogLayer(city.center, this.fogPaint());
+    this.sheet = new IceLayer(city.center, this.icePaint());
+    if (options.ice) this.sheet.setOpen(options.ice.open);
     this.listen();
   }
 
@@ -167,14 +163,12 @@ export class MapEngine implements Ground {
     map.on('style.load', () => {
       this.ready = true;
       this.town = 'none';
-      if (this.fogOpacity !== null && !map.getLayer('fog')) map.addLayer(this.fog, FOG_BELOW);
+      if (this.ice && !map.getLayer(this.sheet.id)) map.addLayer(this.sheet, ICE_BELOW);
+      this.drawTrail();
       this.chooseTown();
       this.drawRoute(1);
     });
-    map.on('render', () => {
-      this.stepReveals();
-      this.on.frame();
-    });
+    map.on('render', () => this.on.frame());
     map.on('resize', () => this.on.frame());
     map.on('idle', () => this.checkComplete());
     map.on('error', (event) => {
@@ -256,7 +250,6 @@ export class MapEngine implements Ground {
     clearTimeout(this.retryTimer);
     clearTimeout(this.townTimer);
     cancelAnimationFrame(this.routeFrame);
-    for (const reveal of this.reveals.splice(0)) reveal.done();
     for (const undo of this.cleanup) undo();
     this.map.remove();
   }
@@ -361,8 +354,8 @@ export class MapEngine implements Ground {
 
   /* ──────────────────────────────────────────────────────── looks ── */
 
-  private fogPaint() {
-    return { color: this.colors.fog, opacity: this.fogOpacity ?? 0 };
+  private icePaint() {
+    return { color: this.colors.fog, crack: this.colors.crack, side: this.colors.iceSide, opacity: this.ice?.opacity ?? 0 };
   }
 
   setLook(colors: MapColors, font: LabelFont): void {
@@ -370,7 +363,7 @@ export class MapEngine implements Ground {
     const letters = font !== this.font;
     this.colors = colors;
     this.font = font;
-    this.fog.setPaint(this.fogPaint());
+    this.sheet.setPaint(this.icePaint());
     this.whenReady(() => {
       const options = { colors, font, riverM: this.city.riverM };
       const town = this.town !== 'none' && this.map.getSource(TOWN) ? townLayers(options).map(([, layer]) => layer) : [];
@@ -488,66 +481,46 @@ export class MapEngine implements Ground {
     this.map.easeTo({ padding, ...this.timing(this.motion.paddingMs) });
   }
 
-  /* ────────────────────────────────────────────────────────── fog ── */
+  /* ────────────────────────────────────────────────────────── ice ── */
 
-  setFog(holes: LatLng[], held: LatLng | null, opacity: number | null): void {
-    this.holes = holes;
-    this.held = held;
-    if (opacity !== this.fogOpacity) {
-      const appears = this.fogOpacity === null;
-      this.fogOpacity = opacity;
-      this.fog.setPaint(this.fogPaint());
-      if (appears) this.whenReady(() => !this.map.getLayer('fog') && this.map.addLayer(this.fog, FOG_BELOW));
-      if (opacity === null) this.whenReady(() => this.map.getLayer('fog') && this.map.removeLayer('fog'));
+  setIce(ice: Ice | null): void {
+    const before = this.ice;
+    if (ice === before) return;
+    this.ice = ice;
+    if (ice?.opacity !== before?.opacity) this.sheet.setPaint(this.icePaint());
+    if (!ice) return void this.whenReady(() => this.map.getLayer(this.sheet.id) && this.map.removeLayer(this.sheet.id));
+    if (!before) this.whenReady(() => !this.map.getLayer(this.sheet.id) && this.map.addLayer(this.sheet, ICE_BELOW));
+    if (ice.trail !== before?.trail) this.whenReady(() => this.drawTrail());
+    // A step further: the ice goes under the feet, and not from one moment to the next.
+    const foot = before && ice.trail !== before.trail ? ice.trail.at(-1)?.at(-1) : undefined;
+    const fresh = foot ? new Set([...ice.open].filter((key) => !before!.open.has(key))) : null;
+    if (foot && fresh?.size && fresh.size <= STEP_PLATES) {
+      this.on.crack('step');
+      void this.sheet.breakUp(fresh, foot, this.breakMs() * 0.6, this.reducedMotion);
     }
-    this.cutHoles();
+    this.sheet.setOpen(ice.open);
   }
 
-  private cutHoles(now = performance.now()): void {
-    const radiusM = FOG.clearRadiusM;
-    const growing = (at: LatLng) => this.reveals.some((r) => samePlace(r.at, at));
-    const holes: Hole[] = this.holes
-      .filter((at) => !(this.held && samePlace(this.held, at)) && !growing(at))
-      .map((at) => ({ ...at, radiusM }));
-    let fade = 1;
-    for (const { at, start } of this.reveals) {
-      const t = Math.min(1, Math.max(0, (now - start) / this.revealMs()));
-      if (this.reducedMotion) {
-        fade = Math.min(fade, t);
-        holes.push({ ...at, radiusM, fading: true });
-      } else {
-        // Bursts out, passes the edge by a little and settles.
-        const out = 1 - (1 - t) ** 4;
-        const over = 0.09 * Math.sin(Math.PI * t) * t;
-        holes.push({ ...at, radiusM: radiusM * (out + over) });
-      }
-    }
-    this.fog.setHoles(holes, fade);
-  }
+  private breakMs = (): number => (this.reducedMotion ? 300 : this.motion.revealMs);
 
-  private revealMs = (): number => (this.reducedMotion ? 300 : this.motion.revealMs);
-
-  private stepReveals(): void {
-    if (!this.reveals.length) return;
-    const now = performance.now();
-    const over = this.reveals.filter((r) => now - r.start >= this.revealMs());
-    this.reveals = this.reveals.filter((r) => !over.includes(r));
-    for (const { at, done } of over) {
-      // It stays open even if the new list from the server is still on its way.
-      if (!this.holes.some((hole) => samePlace(hole, at))) this.holes = [...this.holes, at];
-      if (this.held && samePlace(this.held, at)) this.held = null;
-      done();
-    }
-    this.cutHoles(now);
-  }
-
+  /** Resolves when the last piece is gone. It stays open even if the new list from the server is still on its way. */
   reveal(at: LatLng): Promise<void> {
     return new Promise((done) => {
       this.whenReady(() => {
-        this.reveals.push({ at, start: performance.now(), done });
-        this.cutHoles();
+        this.on.crack('place');
+        void this.sheet.breakUp(platesAround(this.city.center, at), at, this.breakMs(), this.reducedMotion).then(done);
       });
     });
+  }
+
+  private drawTrail(): void {
+    const lines = (this.ice?.trail ?? []).filter((line) => line.length > 1);
+    this.fill(TRAIL, lines.map((line) => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: line.map((p) => [p.lng, p.lat]) } })));
+  }
+
+  private fill(id: string, features: object[]): void {
+    const source = this.map.getSource(id);
+    if (source && 'setData' in source) (source as { setData(data: object): unknown }).setData({ type: 'FeatureCollection', features });
   }
 
   /* ──────────────────────────────────────────────────────── route ── */
@@ -567,8 +540,6 @@ export class MapEngine implements Ground {
   }
 
   private drawRoute(share: number): void {
-    const source = this.map.getSource(ROUTE);
-    if (!source || !('setData' in source)) return;
     const { route } = this;
     const features = route && route.points.length > 1
       ? [{
@@ -577,6 +548,6 @@ export class MapEngine implements Ground {
           geometry: { type: 'LineString' as const, coordinates: partOfLine(route.points, share).map((p) => [p.lng, p.lat]) },
         }]
       : [];
-    (source as { setData(data: object): unknown }).setData({ type: 'FeatureCollection', features });
+    this.fill(ROUTE, features);
   }
 }

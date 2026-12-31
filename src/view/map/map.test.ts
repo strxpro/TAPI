@@ -77,7 +77,7 @@ test('grupy: lokale pod jednym adresem nigdy się nie rozejdą', () => {
   assert.ok(split !== null && split > 8 && split < 13);
 });
 
-test('mgła: procent liczony z pól kontraktu, w dół, bez powtórek i nigdy ponad 100', () => {
+test('odkryte: procent liczony z pól kontraktu, w dół, bez powtórek i nigdy ponad 100', () => {
   assert.deepEqual(fogProgress({ cells: ['1_1', '1_2', '1_1'], total: 3 }), { done: 2, total: 3, ratio: 2 / 3, percent: 66 });
   assert.equal(fogProgress({ cells: ['1_1'], total: 400 }).percent, 0);
   assert.equal(fogProgress({ cells: [], total: 0 }).percent, 0);
@@ -85,7 +85,7 @@ test('mgła: procent liczony z pól kontraktu, w dół, bez powtórek i nigdy po
   assert.equal(fogProgress({ cells: Array.from({ length: 29 }, (_, i) => `1_${i}`), total: 100 }).percent, 29);
 });
 
-test('mgła: środek pola leży w tym polu, a pole bez lokalu też jest odsłonięte', () => {
+test('odkryte: środek pola leży w tym polu, a pole bez lokalu też jest odsłonięte', () => {
   const cell = fogCell(RYNEK.lat, RYNEK.lng);
   const centre = cellCentre(cell);
   assert.ok(centre);
@@ -105,7 +105,7 @@ test('teksty: te same klucze w trzech językach, polska liczba mnoga', () => {
   assert.equal(copy.pl.group(23), '23 lokale w tym miejscu');
 });
 
-test('every name on the map can be read on every field it may lie on, also under the mist', () => {
+test('every name on the map can be read on every field it may lie on, also under the ice', () => {
   for (const [look, c] of [['light', GUEST_LIGHT], ['dark', GUEST_DARK]] as const) {
     const fields = [c.land, c.park, c.meadow, c.sand, c.wall, ...c.roofs, c.roadMain, c.roadStreet, c.roadPath, c.labelHalo];
     for (const field of fields) {

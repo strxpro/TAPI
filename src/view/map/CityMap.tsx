@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { LatLng } from '../api/contract';
+import { feel } from '../feel/feel';
 import { ACCENTS } from '../theme/tokens';
 import { cityOf, KRAKOW } from './cities';
 import { groundUnder, GUEST_DARK, GUEST_LIGHT, VEIL } from './colors';
@@ -9,6 +10,7 @@ import { fogHoles, samePlace } from './fog';
 import { alongM, formatDistance, lengthM } from './geo';
 import { holdGl, useOnScreen } from './gl';
 import type { CameraAt, Ground } from './ground';
+import { openPlates, type Ice } from './ice';
 import './map.css';
 import { hasMini, miniNow, miniOf } from './minis';
 import { Markers, Pins, Standing, type OnFrame } from './Pins';
@@ -40,7 +42,9 @@ const MOTION: MapMotion = {
   easeCss: 'cubic-bezier(0.16, 1, 0.3, 1)',
 };
 const cssVars = (vars: Record<`--${string}`, string | number>): CSSProperties => vars as CSSProperties;
-const NO_FOG: LatLng[] = [];
+const NO_TRAIL: Ice['trail'] = [];
+/** Several places at once break with one kick; the others tap. */
+const CRACK_MS = 500;
 const FONT: LabelFont = { family: "'TAPI Sans', system-ui, sans-serif", weight: 'bold' };
 
 function useSystemReducedMotion(): boolean {
@@ -65,7 +69,7 @@ const sameView = (a: CameraAt, b: CameraAt): boolean => Math.abs(a.zoom - b.zoom
 const viewOf = (ground: Ground): CameraAt => ({ ...ground.center(), zoom: ground.zoom() });
 
 export function CityMap(props: CityMapProps) {
-  const { ref, theme = 'light', labelFont = FONT, locale = 'pl', fog, fogOpacity = VEIL[theme], hold = null, user, route, markers, picker, live = true, fixed = false, quality = 'high' } = props;
+  const { ref, theme = 'light', labelFont = FONT, locale = 'pl', fog, fogOpacity = VEIL[theme], hold = null, trail = NO_TRAIL, user, route, markers, picker, live = true, fixed = false, quality = 'high' } = props;
   const city = props.city ?? (props.town ? cityOf(props.town) : KRAKOW);
   const colors = props.colors ?? (theme === 'dark' ? GUEST_DARK : GUEST_LIGHT);
   const words = copy[locale];
@@ -121,11 +125,13 @@ export function CityMap(props: CityMapProps) {
   }, []);
 
   const picking = Boolean(picker);
-  const holes = useMemo(() => (fog === undefined ? NO_FOG : fogHoles(fog)), [fog]);
-  const cloud = fog === undefined || picking ? null : fogOpacity;
-  const mist = useMemo(() => (cloud === null ? null : { opacity: cloud, holes: hold ? holes.filter((hole) => !samePlace(hole, hold)) : holes }), [cloud, holes, hold]);
+  const covered = fog !== undefined && !picking;
+  const { center: anchor } = city;
+  const places = useMemo(() => fogHoles(fog ?? null).filter((place) => !hold || !samePlace(place, hold)), [fog, hold]);
+  const open = useMemo(() => (covered ? openPlates(anchor, places, trail) : null), [covered, anchor, places, trail]);
+  const ice = useMemo<Ice | null>(() => (open ? { anchor, opacity: fogOpacity, open, trail } : null), [open, anchor, fogOpacity, trail]);
 
-  const first = { colors, labelFont, mist, motion, reducedMotion, padding, quality, label: words.map, fogOpacity: cloud };
+  const first = { colors, labelFont, ice, motion, reducedMotion, padding, quality, label: words.map };
   const looks = useRef(first);
   useLayoutEffect(() => {
     looks.current = first;
@@ -137,7 +143,7 @@ export function CityMap(props: CityMapProps) {
   const now = useRef<Ground | null>(null);
   /** Which of the two is on top. */
   const side = useRef<{ comeOut(): void; goUnder(): void } | null>(null);
-  /** Calls that need the mist; `null` = there will be none. */
+  /** Calls that need the ice; `null` = there will be none. */
   const waiting = useRef(new Set<(engine: MapEngine | null) => void>());
   const put = useCallback((next: Ground) => {
     now.current = next;
@@ -199,6 +205,7 @@ export function CityMap(props: CityMapProps) {
     let whole = false;
     let later: ReturnType<typeof setTimeout> | undefined;
     let behind: ReturnType<typeof setTimeout> | undefined;
+    let cracked = -Infinity;
     const inAWhile = (run: () => void, ms: number) => {
       clearTimeout(later);
       later = setTimeout(run, ms);
@@ -254,6 +261,12 @@ export function CityMap(props: CityMapProps) {
       },
       longPress: (at) => latest.current.onLongPress?.(at),
       moveStart: () => isOut && latest.current.picker && setLifted(true),
+      crack: (what) => {
+        if (!isOut) return;
+        const hard = what === 'place' && performance.now() - cracked > CRACK_MS;
+        if (hard) cracked = performance.now();
+        feel(hard ? 'pekniecie' : 'zatrzask');
+      },
       move: (view) => {
         if (!isOut) return;
         setLifted(false);
@@ -264,7 +277,7 @@ export function CityMap(props: CityMapProps) {
       },
     };
     const build = () => {
-      const { labelFont: font, mist: _, ...options } = looks.current;
+      const { labelFont: font, ...options } = looks.current;
       const { tilesUrl = TILES_URL } = latest.current;
       whole = false;
       try {
@@ -323,13 +336,13 @@ export function CityMap(props: CityMapProps) {
   useEffect(() => {
     if (still.current) still.current.hands = !fixed;
   }, [ground, fixed]);
-  useEffect(() => still.current?.setLook({ colors, font: labelFont.family, quality, mist }), [ground, colors, labelFont, quality, mist]);
+  useEffect(() => still.current?.setLook({ colors, font: labelFont.family, quality, ice }), [ground, colors, labelFont, quality, ice]);
   useEffect(() => engine?.setLook(colors, labelFont), [engine, colors, labelFont]);
   useEffect(() => engine?.setRoute(route ?? null), [engine, route]);
 
-  useEffect(() => engine?.setFog(holes, hold, cloud), [engine, holes, hold, cloud]);
+  useEffect(() => engine?.setIce(ice), [engine, ice]);
 
-  /** Lets those who wait for the mist go, once the live map is out. */
+  /** Lets those who wait for the ice go, once the live map is out. */
   const answer = useRef(() => {});
   const handle = useMemo<CityMapHandle>(() => {
     const here = (): Ground | null => now.current;
@@ -351,7 +364,7 @@ export function CityMap(props: CityMapProps) {
     };
   }, [city]);
   useImperativeHandle(ref, () => handle, [handle]);
-  // After the effects above: whoever waited finds the mist already in place.
+  // After the effects above: whoever waited finds the ice already in place.
   useEffect(() => {
     answer.current = () => {
       if (!engine || !out) return;

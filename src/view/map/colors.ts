@@ -27,15 +27,19 @@ export interface MapColors {
   labelStreet: string;
   labelWater: string;
   labelHalo: string;
-  /** The mist over everything that is still to be found. */
+  /** The ice over everything that is still to be found: the plate, its cracks and the side one sees where it ends. */
   fog: string;
+  crack: string;
+  iceSide: string;
+  /** Steps of the guest. */
+  trail: string;
   route: string;
   routeEdge: string;
 }
 
 /**
- * Kraków on fresh paper: a living river, the green ring of Planty, warm houses with a side to them. The mist is
- * light and lets the city through, as if it were waiting. At night the roofs turn violet and the walls under them glow
+ * Kraków on fresh paper: a living river, the green ring of Planty, warm houses with a side to them. The ice is
+ * thin and lets the city through, as if it were waiting. At night the roofs turn violet and the walls under them glow
  * like lit windows; never black. Letters keep 4.5 : 1 on every one of these fields: map.test.ts.
  */
 export const GUEST_LIGHT: MapColors = {
@@ -57,7 +61,10 @@ export const GUEST_LIGHT: MapColors = {
   labelStreet: '#2c463e',
   labelWater: '#052f52',
   labelHalo: '#ffffff',
-  fog: '#f7fdf9',
+  fog: '#bcdffb',
+  crack: '#ffffff',
+  iceSide: '#5fa9de',
+  trail: '#2c36f0',
   route: '#10241f',
   routeEdge: '#ffffff',
 };
@@ -81,15 +88,18 @@ export const GUEST_DARK: MapColors = {
   labelStreet: '#dbe8ff',
   labelWater: '#ffffff',
   labelHalo: '#111c33',
-  fog: '#24345a',
+  fog: '#40609c',
+  crack: '#a9cbff',
+  iceSide: '#14213f',
+  trail: '#8ff0c4',
   route: '#ffe27a',
   routeEdge: '#111c33',
 };
 
-/** How much of the city the mist hides: enough to see where one has been, never so much that the town loses its colours. */
-export const VEIL = { light: 0.36, dark: 0.42 } as const;
+/** How much of the city the ice hides: enough to see where one has been, never so much that the town loses its colours. */
+export const VEIL = { light: 0.45, dark: 0.5 } as const;
 
-/** What stands there before the first street is drawn: the land, seen through the mist when there is any. */
+/** What stands there before the first street is drawn: the land, seen through the ice when there is any. */
 export function groundUnder({ land, fog }: MapColors, fogOpacity: number | null): string {
   return fogOpacity === null || fogOpacity <= 0 ? land : mix(land, fog, fogOpacity);
 }

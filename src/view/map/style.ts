@@ -1,14 +1,16 @@
 /** The map style, written in code: OpenMapTiles layers painted with `MapColors`. */
 import type { ExpressionSpecification, LayerSpecification, SourceSpecification, StyleSpecification } from 'maplibre-gl';
 import type { MapColors } from './colors';
+import { TRAIL_GAP, TRAIL_WIDTH } from './ice';
 
 /** The TileJSON of the newest weekly build; no key, no limit. */
 export const TILES_URL = 'https://tiles.openfreemap.org/planet';
 export const TILES = 'city';
 /** The middle of the town kept in the app (minis.ts), shown while no tiles can come. */
 export const TOWN = 'town';
-/** The mist goes right under this layer: it lies over streets and houses and takes no name away. */
-export const FOG_BELOW = 'water-over';
+/** The ice goes right under this layer: it lies over streets and houses and takes no name away. */
+export const ICE_BELOW = 'water-over';
+export const TRAIL = 'trail';
 export const ROUTE = 'route';
 
 export interface LabelFont {
@@ -156,8 +158,9 @@ export function layers({ colors: c, font, riverM }: Pick<StyleOptions, 'colors' 
       },
     },
 
-    // The river shines through the mist while the whole city is on the screen; closer, there are bridges to be seen.
+    // The river shines through the ice while the whole city is on the screen; closer, there are bridges to be seen.
     { id: 'water-over', type: 'fill', source: TILES, 'source-layer': 'water', filter: surface, maxzoom: 15, paint: { 'fill-color': c.water, 'fill-opacity': byZoom([[12, 0.42], [13.8, 0.34], [14.8, 0]], 1) } },
+    { id: TRAIL, type: 'line', source: TRAIL, layout: round, paint: { 'line-color': c.trail, 'line-width': byZoom(TRAIL_WIDTH.map(([zoom, width]) => [zoom, width]), 1), 'line-dasharray': [0.1, TRAIL_GAP] } },
     {
       id: 'street-name', type: 'symbol', source: TILES, 'source-layer': 'transportation_name', minzoom: 14.5,
       layout: {
@@ -214,6 +217,7 @@ export function buildStyle(options: StyleOptions): StyleSpecification {
     sources: {
       [TILES]: { type: 'vector', url: options.tilesUrl },
       [ROUTE]: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+      [TRAIL]: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
     },
     layers: layers(options),
   };

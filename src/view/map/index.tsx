@@ -16,4 +16,6 @@ export { holdGl, useOnScreen, type GlUser } from './gl';
 export { hasMini, preloadMini } from './minis';
 export { MapPiece, type MapPieceProps, type PieceGrip, type PieceHandle, type PieceStage } from './Piece';
 export type { LabelFont } from './style';
+export type { Footstep, Trail } from './trail';
 export type * from './types';
+export { useTrail } from './useTrail';

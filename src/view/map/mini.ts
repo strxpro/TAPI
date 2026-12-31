@@ -11,9 +11,8 @@
  */
 import type { LatLng } from '../api/contract';
 import type { MapColors } from './colors';
-import { FOG } from '../config/business';
-import { smooth } from '../motion/spring';
-import { tilesOf, worldPerMetre, worldPx } from './geo';
+import { tilesOf } from './geo';
+import { iceScale, layIce, layTrail, type Ice } from './ice';
 import { layers, WALLS } from './style';
 
 /** Written by tools/mapy/wytnij.py into src/view/assets/mapy. */
@@ -190,8 +189,8 @@ export interface MiniLook extends MiniView {
   ratio?: number;
   /** Letters for the names of streets, for a picture no live map replaces. Default: no names. */
   font?: string;
-  /** The mist over the town, thin where somebody has been: like fogLayer.ts, without its billows. */
-  mist?: { opacity: number; holes: readonly LatLng[] };
+  /** The ice over what is still to be found, and the steps of the guest. */
+  ice?: Ice;
   /** Only one of so many strips from the top: a large picture is painted a strip at a time, so that no finger waits for it. */
   strip?: { at: number; of: number };
 }
@@ -277,38 +276,15 @@ export function drawMini(canvas: HTMLCanvasElement, mini: Mini, look: MiniLook):
     }
   }
   ctx.globalAlpha = 1;
-  if (look.mist && look.mist.opacity > 0) layMist(ctx, look, look.mist, ratio);
+  if (look.ice) {
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    const at = projectMini(look, look.ice.anchor);
+    if (look.ice.opacity > 0) layIce(ctx, look.ice, colors, { ...at, scale: iceScale(look.ice.anchor, zoom), width, height, from: first / ratio, to: last / ratio });
+    layTrail(ctx, look.ice, colors, (step) => projectMini(look, step), zoom);
+  }
   if (font && mini.names) writeNames(ctx, mini, { ...look, ratio, font }, town);
   ctx.restore();
   return performance.now() - began;
-}
-
-/** Cut on a canvas of its own, and not a sharp one: it has no edges. */
-function layMist(ctx: CanvasRenderingContext2D, look: MiniLook, { opacity, holes }: { opacity: number; holes: readonly LatLng[] }, ratio: number): void {
-  const veil = document.createElement('canvas');
-  const small = Math.min(1, ratio) / 2;
-  veil.width = Math.ceil(look.width * small);
-  veil.height = Math.ceil(look.height * small);
-  const pen = veil.getContext('2d');
-  if (!pen) return;
-  pen.fillStyle = look.colors.fog;
-  pen.fillRect(0, 0, veil.width, veil.height);
-  pen.globalCompositeOperation = 'destination-out';
-  const r = FOG.clearRadiusM * 1.3 * worldPerMetre(look.center.lat) * worldPx(look.zoom) * small;
-  for (const hole of holes) {
-    const at = projectMini(look, hole);
-    const [x, y] = [at.x * small, at.y * small];
-    if (x < -r || y < -r || x > veil.width + r || y > veil.height + r) continue;
-    const gone = pen.createRadialGradient(x, y, 0, x, y, r);
-    for (let i = 0; i <= 8; i++) gone.addColorStop(i / 8, `rgba(0,0,0,${1 - smooth(smooth((i / 8) * 1.3, 0.42, 1.3), 0.08, 0.92)})`);
-    pen.fillStyle = gone;
-    pen.fillRect(x - r, y - r, 2 * r, 2 * r);
-  }
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.globalAlpha = opacity;
-  ctx.drawImage(veil, 0, 0, ctx.canvas.width, ctx.canvas.height);
-  ctx.globalAlpha = 1;
-  veil.width = veil.height = 0;
 }
 
 /** One name of a street in a place, never upside down, never on another one. */

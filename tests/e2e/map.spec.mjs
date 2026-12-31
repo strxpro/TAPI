@@ -54,7 +54,7 @@ const colourAt = async (h, { x, y }, size = 12) => {
 const apart = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
 
 for (const theme of ['light', 'dark']) {
-  test(`kafelki, mgła i pinezki: ${theme}`, { view, network, scale: 2, path: `/?fog=1&pins=60&user=1&zoom=14.6&theme=${theme}` }, async (h) => {
+  test(`kafelki, lód i pinezki: ${theme}`, { view, network, scale: 2, path: `/?fog=1&pins=60&user=1&zoom=14.6&theme=${theme}` }, async (h) => {
     await until(h, 'tiles');
     expect(h.requests.every((url) => url.startsWith(`${TILES}planet`))).toBe(true);
     expect(await h.page.locator('.tmap-button').count()).toBeGreaterThan(5);
@@ -219,15 +219,15 @@ test('arkusz od dołu: środek mapy zostaje w środku wolnego miejsca', { view, 
   expect(Math.abs((await logged(h, 'tap'))[0].lat - before.lat)).toBeLessThan(0.0001);
 });
 
-test('mgła: odsłonięcie rośnie od środka i zostaje', { view, network, scale: 2, path: '/?fog=none&zoom=15' }, async (h) => {
+test('lód: pęka od środka, spada i już nie wraca', { view, network, scale: 2, path: '/?fog=none&zoom=15' }, async (h) => {
   await until(h, 'tiles');
   const at = { lat: 50.0515, lng: 19.9455 };
   const EDGE = { x: 195, y: 330 };
   // Fully clear, to know what clear looks like.
-  const fogged = [await colourAt(h, MIDDLE, 60), await colourAt(h, EDGE, 60)];
+  const frozen = [await colourAt(h, MIDDLE, 60), await colourAt(h, EDGE, 60)];
   await lab(h, { visited: [at], hold: at });
   await h.wait(300);
-  expect(apart(await colourAt(h, MIDDLE, 60), fogged[0])).toBeLessThan(3);
+  expect(apart(await colourAt(h, MIDDLE, 60), frozen[0])).toBeLessThan(3);
   await h.page.evaluate((p) => void (window.shown = window.lab.map().reveal(p)), at);
   for (const ms of [120, 250, 400]) {
     await h.wait(ms);
@@ -236,11 +236,37 @@ test('mgła: odsłonięcie rośnie od środka i zostaje', { view, network, scale
   await h.page.evaluate(() => window.shown);
   await h.wait(200);
   await look(h, 'odslona-koniec');
-  expect(apart(await colourAt(h, MIDDLE, 60), fogged[0])).toBeGreaterThan(8);
-  expect(apart(await colourAt(h, EDGE, 60), fogged[1])).toBeGreaterThan(8);
+  expect(apart(await colourAt(h, MIDDLE, 60), frozen[0])).toBeGreaterThan(8);
+  expect(apart(await colourAt(h, EDGE, 60), frozen[1])).toBeGreaterThan(8);
 });
 
-test('ograniczony ruch: kamera skacze, mgła tylko się rozprasza', { view, network, reducedMotion: true, path: '/?fog=none&zoom=15' }, async (h) => {
+test('lód: krok dalej i pęka pod nogami, a ścieżka zostaje', { view, network, scale: 2, path: '/?fog=none&zoom=16' }, async (h) => {
+  await until(h, 'tiles');
+  const steps = [{ lat: 50.0509, lng: 19.9443 }, { lat: 50.0511, lng: 19.9447 }, { lat: 50.0513, lng: 19.9451 }, { lat: 50.0515, lng: 19.9455 }];
+  const MIDDLE = await h.page.evaluate((at) => window.lab.map().point(at), steps.at(-1));
+  await lab(h, { walked: steps.slice(0, 2) });
+  await h.wait(1400);
+  const covered = await colourAt(h, MIDDLE, 50);
+  await lab(h, { walked: steps });
+  await h.wait(200);
+  await look(h, 'krok-peka');
+  await h.wait(1500);
+  await look(h, 'krok-koniec');
+  expect(apart(await colourAt(h, MIDDLE, 50), covered)).toBeGreaterThan(8);
+});
+
+test('lód: mapa z telefonu i żywa mapa pokazują te same tafle', { view, offline: true, scale: 2, path: '/?fog=1&walk=1&zoom=15.4' }, async (h) => {
+  const spots = [{ x: 60, y: 120 }, { x: 320, y: 200 }, { x: 195, y: 422 }, { x: 90, y: 640 }, { x: 330, y: 700 }];
+  const read = async () => Promise.all(spots.map((spot) => colourAt(h, spot, 40)));
+  await expect.poll(() => h.page.locator('.tmap-still:not([hidden])').count()).toBeGreaterThan(0);
+  const kept = await read();
+  await h.page.waitForSelector('.tmap[data-live]', { timeout: 20_000 });
+  await h.wait(900);
+  const live = await read();
+  spots.forEach((spot, i) => expect(apart(kept[i], live[i]), JSON.stringify(spot)).toBeLessThan(14));
+});
+
+test('ograniczony ruch: kamera skacze, lód tylko znika', { view, network, reducedMotion: true, path: '/?fog=none&zoom=15' }, async (h) => {
   await until(h, 'tiles');
   const took = await h.page.evaluate(async () => {
     const start = performance.now();
@@ -275,12 +301,12 @@ test('trasa mówi wprost, że to linia prosta', { view, network, scale: 2, path:
   await look(h, 'trasa');
 });
 
-test('zmiana motywu i utrata pamięci grafiki: mgła i mapa wracają', { view, network, path: '/?fog=1&pins=30&zoom=15' }, async (h) => {
+test('zmiana motywu i utrata pamięci grafiki: lód i mapa wracają', { view, network, path: '/?fog=1&pins=30&zoom=15' }, async (h) => {
   await until(h, 'tiles');
-  const FOG = { x: 40, y: 90 };
+  const ICE = { x: 40, y: 90 };
   await lab(h, { dark: true });
   await h.wait(900);
-  const dark = await colourAt(h, FOG, 40);
+  const dark = await colourAt(h, ICE, 40);
   expect(dark[0]).toBeLessThan(110);
   await h.page.evaluate(() => {
     const gl = document.querySelector('.tmap-live canvas').getContext('webgl2').getExtension('WEBGL_lose_context');
@@ -289,7 +315,7 @@ test('zmiana motywu i utrata pamięci grafiki: mgła i mapa wracają', { view, n
   });
   await h.wait(3000);
   await look(h, 'po-utracie');
-  expect(apart(await colourAt(h, FOG, 40), dark)).toBeLessThan(6);
+  expect(apart(await colourAt(h, ICE, 40), dark)).toBeLessThan(6);
 });
 
 test('wybrana pinezka pokazuje całą nazwę, nawet długą', { view, network, path: '/?pins=2&long=1&selected=p1&zoom=15&fog=1' }, async (h) => {

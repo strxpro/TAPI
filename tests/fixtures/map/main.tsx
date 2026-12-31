@@ -1,6 +1,6 @@
 /**
  * CityMap alone on a page, for tests/e2e/map.spec.mjs. The address says what to show:
- *   ?theme=dark&fog=1&pins=60&route=1&user=1&picker=1&sheet=300&zoom=15&town=pl-skoczow&live=0
+ *   ?theme=dark&fog=1&pins=60&route=1&user=1&picker=1&sheet=300&zoom=15&town=pl-skoczow&live=0&walk=1
  * `window.lab` is the handle plus a list of everything the map has reported.
  */
 import { useCallback, useMemo, useRef, useState } from 'react';
@@ -17,7 +17,7 @@ declare global {
     lab: {
       map: () => CityMapHandle | null;
       log: [string, unknown][];
-      set: (change: Partial<{ dark: boolean; sheet: number; visited: LatLng[]; hold: LatLng | null; selected: string | null; route: boolean; paused: boolean; shown: boolean }>) => void;
+      set: (change: Partial<{ dark: boolean; sheet: number; visited: LatLng[]; hold: LatLng | null; selected: string | null; route: boolean; paused: boolean; shown: boolean; walked: LatLng[] }>) => void;
     };
   }
 }
@@ -41,6 +41,8 @@ const pins: MapPin[] = Array.from({ length: number('pins') }, (_, i) => ({
 if (query.has('tower')) for (const pin of pins.slice(0, 3)) Object.assign(pin, { lat: 50.0525, lng: 19.9465 });
 
 const VISITED: LatLng[] = [{ lat: 50.0515, lng: 19.9455 }, { lat: 50.0532, lng: 19.9495 }, { lat: 50.0612, lng: 19.9373 }];
+/** Along Krakowska, to the river. */
+const WALKED: LatLng[] = [{ lat: 50.0498, lng: 19.9442 }, { lat: 50.0488, lng: 19.9445 }, { lat: 50.0478, lng: 19.9452 }, { lat: 50.0468, lng: 19.9458 }];
 const log: [string, unknown][] = [];
 const note = (name: string) => (value: unknown) => void log.push([name, value]);
 
@@ -54,6 +56,7 @@ function Lab() {
     sheet: number('sheet'),
     visited: query.get('fog') === 'none' ? [] : VISITED,
     hold: null as LatLng | null,
+    walked: query.has('walk') ? WALKED : [],
     selected: query.get('selected'),
     route: query.has('route'),
     paused: false,
@@ -64,6 +67,7 @@ function Lab() {
     () => ({ cells: state.visited.map((p) => fogCell(p.lat, p.lng)), places: state.visited.map((p, i) => ({ ...p, venueId: `v${i}`, visits: 1, lastAt: '2026-01-01T12:00:00Z' })) }),
     [state.visited],
   );
+  const trail = useMemo(() => (state.walked.length ? [state.walked] : []), [state.walked]);
   const padding = useMemo(() => ({ top: number('top'), bottom: state.sheet }), [state.sheet]);
   const route = useMemo(
     () => (state.route ? { kind: 'straight' as const, points: [{ lat: 50.0498, lng: 19.9428 }, { lat: 50.0521, lng: 19.9468 }, { lat: 50.0535, lng: 19.9462 }] } : null),
@@ -84,6 +88,7 @@ function Lab() {
       onGroup={(group) => note('group')(group.map((p) => p.id))}
       fog={query.has('fog') ? fog : undefined}
       hold={state.hold}
+      trail={trail}
       route={route}
       user={query.has('user') ? { lat: 50.0498, lng: 19.9428, accuracyM: 60 } : null}
       padding={padding}

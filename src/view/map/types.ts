@@ -127,7 +127,7 @@ export interface CityMapHandle {
   flyTo(at: LatLng, target?: CameraTarget): Promise<Arrival>;
   /** Shows all the points. `zoom` is the closest it may come. */
   fit(points: readonly LatLng[], target?: FitTarget): Promise<Arrival>;
-  /** Clears the fog around a place, growing from its middle. Waits for the map; resolves when it is over. */
+  /** The ice around a place breaks, from its middle on, with a sound and a kick. Waits for the map; resolves when the last piece is gone. */
   reveal(at: LatLng): Promise<void>;
   center(): LatLng;
   zoom(): number;
@@ -191,10 +191,12 @@ export interface CityMapProps {
   user?: (LatLng & { accuracyM?: number }) | null;
   route?: MapRoute | null;
 
-  /** `undefined` = no fog at all, `null` = a guest without visits: everything is covered. */
+  /** What the guest has found; everything else lies under ice. `undefined` = no ice at all, `null` = a guest without visits. */
   fog?: Pick<Fog, 'cells' | 'places'> | null;
-  /** 0–1. Default: `VEIL`, a light mist. */
+  /** 0–1. Default: `VEIL`, thin ice. */
   fogOpacity?: number;
+  /** Where the guest has walked (`useTrail`): steps on the map and no ice along them. Only with `fog`. When it grows by a step, the ice cracks there. */
+  trail?: readonly (readonly LatLng[])[];
   /** Stays covered although the data already has it, until `reveal()` is called for it. */
   hold?: LatLng | null;
 

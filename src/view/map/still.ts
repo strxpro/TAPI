@@ -7,6 +7,7 @@ import { calm, clamp, onTick, wake } from '../motion';
 import type { MapColors } from './colors';
 import { tilesOf, toLatLng, type World } from './geo';
 import type { CameraAt, Ground } from './ground';
+import type { Ice } from './ice';
 import { drawMini, unitsOf, type Mini } from './mini';
 import { PIN_ATTRIBUTE, type Arrival, type CameraTarget, type City, type FitTarget, type MapMotion, type Padding } from './types';
 
@@ -15,8 +16,8 @@ export interface StillLook {
   /** For the names of streets. */
   font: string;
   quality: 'high' | 'low';
-  /** `null`: no mist. */
-  mist: { opacity: number; holes: readonly LatLng[] } | null;
+  /** `null`: nothing is covered. */
+  ice: Ice | null;
 }
 
 /** Where a picture was drawn: what stood in its middle, how close, and where that middle was. */
@@ -172,8 +173,8 @@ export class StillMap implements Ground {
   }
 
   setLook(look: StillLook): void {
-    const { colors, font, quality, mist } = this.#look;
-    if (look.colors === colors && look.font === font && look.quality === quality && look.mist === mist) return;
+    const { colors, font, quality, ice } = this.#look;
+    if (look.colors === colors && look.font === font && look.quality === quality && look.ice === ice) return;
     this.#look = look;
     this.#farAt = null;
     this.#far.width = this.#far.height = 0;
@@ -502,9 +503,9 @@ export class StillMap implements Ground {
 
   #paintNear(): void {
     if (!this.#mini || !this.#width || !this.#height) return;
-    const { colors, font, quality, mist } = this.#look;
+    const { colors, font, quality, ice } = this.#look;
     drawMini(this.#near, this.#mini, {
-      center: toLatLng(this.#at), zoom: this.#at.zoom, width: this.#width, height: this.#height, padding: this.#padding, colors, font, ...(mist ? { mist } : {}),
+      center: toLatLng(this.#at), zoom: this.#at.zoom, width: this.#width, height: this.#height, padding: this.#padding, colors, font, ...(ice ? { ice } : {}),
       ratio: Math.min(window.devicePixelRatio || 1, quality === 'low' ? 1.25 : 2),
     });
     const [mx, my] = this.#middle();
@@ -526,12 +527,12 @@ export class StillMap implements Ground {
   #drawHaze(): void {
     const mini = this.#mini;
     if (!mini || !this.#width || !this.#height) return;
-    const { colors, mist } = this.#look;
+    const { colors, ice } = this.#look;
     const [mx, my] = this.#middle();
     const [width, height] = [this.#width * SOFT.wide, this.#height * SOFT.high];
     const [ox, oy] = [mx + (width - this.#width) / 2, my + (height - this.#height) / 2];
     drawMini(this.#haze, mini, {
-      center: toLatLng(this.#at), zoom: this.#at.zoom, width, height, colors, ratio: SOFT.ratio, ...(mist ? { mist } : {}),
+      center: toLatLng(this.#at), zoom: this.#at.zoom, width, height, colors, ratio: SOFT.ratio, ...(ice ? { ice } : {}),
       padding: { left: Math.max(0, 2 * ox - width), right: Math.max(0, width - 2 * ox), top: Math.max(0, 2 * oy - height), bottom: Math.max(0, height - 2 * oy) },
     });
     this.#setHaze({ ...this.#at, mx: ox, my: oy }, width, height);
@@ -544,9 +545,9 @@ export class StillMap implements Ground {
     const mini = this.#mini;
     if (!mini || this.#hazeWhole) return;
     if (this.moving || this.#hidden) return void (this.#dusk = setTimeout(() => this.#drawDusk(canvas, at), 240));
-    const { colors, mist } = this.#look;
+    const { colors, ice } = this.#look;
     const { width, height, middle } = townBox(mini, SOFT.zoom);
-    drawMini(canvas, mini, { center: toLatLng(middle), zoom: SOFT.zoom, width, height, colors, ratio: SOFT.ratio, ...(mist ? { mist } : {}), strip: { at, of: SOFT.strips } });
+    drawMini(canvas, mini, { center: toLatLng(middle), zoom: SOFT.zoom, width, height, colors, ratio: SOFT.ratio, ...(ice ? { ice } : {}), strip: { at, of: SOFT.strips } });
     if (at < SOFT.strips - 1) return void (this.#dusk = setTimeout(() => this.#drawDusk(canvas, at + 1), 40));
     this.#haze.width = canvas.width;
     this.#haze.height = canvas.height;
@@ -571,9 +572,9 @@ export class StillMap implements Ground {
     if (!mini || this.#hidden || this.#soft === 1) return;
     if (this.moving) return void (this.#idle = setTimeout(() => this.#drawFar(at, zoom), 300));
     const { width, height, middle } = townBox(mini, zoom);
-    const { colors, mist, quality } = this.#look;
+    const { colors, ice, quality } = this.#look;
     drawMini(this.#far, mini, {
-      center: toLatLng(middle), zoom, width, height, colors, ...(mist ? { mist } : {}),
+      center: toLatLng(middle), zoom, width, height, colors, ...(ice ? { ice } : {}),
       ratio: Math.min(1.5, Math.sqrt(FAR_PIXELS[quality] / (width * height))), strip: { at, of: STRIPS },
     });
     if (at < STRIPS - 1) return void (this.#idle = setTimeout(() => this.#drawFar(at + 1, zoom), 60));
