@@ -4,11 +4,12 @@ import { data, suggestedName } from '../../../api';
 import { emptyDraft, keepDraft } from '../../../biz/start/draft';
 import { onBack } from '../../../feel/bridge';
 import { useT } from '../../../i18n/core';
-import { Button, feel, Icon, Nazwa, PIN, Problem, say, Wait, zoom, type Box } from '../../../kit';
+import { Button, feel, Icon, Nazwa, Problem, say, Wait, zoom, type Box } from '../../../kit';
 import type { DocId } from '../../../legal';
 import { barwa } from '../../../theme';
 import { copy } from '../copy';
 import { cleanName, CodeFields, MailField, NAME_MOST, SentTo, useEntry, useTicks } from '../entry';
+import { pinOn, readyToJoin } from '../Join';
 import { Live } from '../Live';
 import { Ways } from '../Ways';
 import { burst } from './burst';
@@ -53,10 +54,8 @@ export function Account({ kind, onBackOut, onDone }: AccountProps) {
 
   /** The next screen grows out of the button at the bottom. */
   const go = useCallback((to: Name) => {
-    const button = box.current?.querySelector('.ws-layer:last-of-type footer .k-button')?.getBoundingClientRect();
-    const frame = box.current?.getBoundingClientRect();
-    const w = 58;
-    setAt((old) => ({ at: to, under: old.at, from: button && frame ? { x: button.left - frame.left + button.width / 2 - w / 2, y: button.top - frame.top - 6, w, h: w * PIN } : null }));
+    const from = pinOn(box.current?.querySelector('.ws-layer:last-of-type footer .k-button') ?? box.current?.querySelector('.we-code-ok'), box.current);
+    setAt((old) => ({ at: to, under: old.at, from }));
   }, []);
   const back = useCallback(() => {
     feel('cofnij');
@@ -72,12 +71,17 @@ export function Account({ kind, onBackOut, onDone }: AccountProps) {
   useEffect(() => onBack(() => latest.current()), []);
 
   const send = async () => {
-    if (await by.send()) go('code');
+    if (!(await by.send())) return;
+    go('code');
+    if (kind === 'have') void readyToJoin().catch(() => undefined);
   };
   /** The code was right. Who it is comes with the session. */
   const settled = useRef(false);
+  const [right, setRight] = useState(false);
   useEffect(() => {
-    if (at !== 'wait' || !me || settled.current) return;
+    // Mostly the session is here before the sign on the figures has been seen: straight on, without a screen in between.
+    if (!(at === 'wait' || (at === 'code' && right)) || settled.current) return;
+    if (!me) return at === 'code' ? go('wait') : undefined;
     settled.current = true;
     if (me.termsAccepted) return kind === 'biz' ? go('hello') : end();
     setIsNew(true);
@@ -85,7 +89,7 @@ export function Account({ kind, onBackOut, onDone }: AccountProps) {
     if (kind === 'have') return go('join');
     setName(me.name || suggestedName());
     go('name');
-  }, [at, me, go, kind]);
+  }, [at, me, go, kind, right]);
   const toTicks = () => {
     const clean = cleanName(name);
     if (!clean || clean.length > NAME_MOST) {
@@ -138,7 +142,7 @@ export function Account({ kind, onBackOut, onDone }: AccountProps) {
       case 'code':
         return (
           <Step ask={t('sixDigits')} sub={<SentTo by={by} onChange={() => setAt({ at: 'mail', under: null, from: null })} />} onBack={back} foot={null}>
-            <CodeFields by={by} onIn={() => go('wait')} />
+            <CodeFields by={by} onIn={() => setRight(true)} />
           </Step>
         );
       case 'wait':

@@ -18,6 +18,7 @@ import { barwa, type Barwa } from '../../theme';
 import { useLooked, useShown } from '../nagrody/seen';
 import { Teaser } from '../pocztowka/Teaser';
 import { copy } from './copy';
+import { started } from '../rejestracja/pamiec';
 import { Going, Outside } from './parts';
 import { Room } from './Pokoj';
 import { Pstryczki } from './Pstryczki';
@@ -76,7 +77,7 @@ function Everything({ session, active }: { session: Session; active: boolean }) 
   return (
     <>
       <div className="ty-page" data-guest={me ? undefined : ''}>
-        <header className="ty-top"><Nazwa max={64} lines={1} height={60}>{me?.name || t('hey')}</Nazwa></header>
+        <header className="ty-top"><Nazwa max={64} lines={1} height={60}>{me?.name || (me && started(me.id)?.draft.name.trim()) || t('hey')}</Nazwa></header>
         <Me session={session} active={active} own={own} />
         {me?.deletion ? <Going deletion={me.deletion} /> : null}
         {me && !own ? <div className="ty-stop"><Outside session={session} /></div> : null}

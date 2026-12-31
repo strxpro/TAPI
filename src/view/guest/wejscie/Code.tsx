@@ -1,6 +1,6 @@
 /** Six figures from the e-mail. One field under all the tiles, so the phone can fill it in, and a pasted "123 456" is right too. */
 import { useEffect, useId, useRef, useState } from 'react';
-import { feel, shake } from '../../kit';
+import { feel, Icon, shake } from '../../kit';
 import './live.css';
 
 const COUNT = 6;
@@ -11,9 +11,11 @@ export interface CodeProps {
   /** The sixth figure is there. */
   onDone(value: string): void;
   busy: boolean;
+  /** It was the right one: said on the figures themselves. */
+  right?: boolean;
   error?: string | undefined;
 }
-export function Code({ label, value, onChange, onDone, busy, error }: CodeProps) {
+export function Code({ label, value, onChange, onDone, busy, right = false, error }: CodeProps) {
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -35,10 +37,11 @@ export function Code({ label, value, onChange, onDone, busy, error }: CodeProps)
   const signs = [...value];
   return (
     <>
-      <div ref={box} className="we-code" data-full={signs.length === COUNT || undefined}>
+      <div ref={box} className="we-code" data-full={signs.length === COUNT || undefined} data-right={right || undefined}>
         <div className="we-code-tiles" aria-hidden="true">
           {Array.from({ length: COUNT }, (_, i) => <i key={i} data-next={(on && !busy && i === signs.length) || undefined} style={{ '--n': i } as object}>{signs[i] ? <b key={signs[i]}>{signs[i]}</b> : null}</i>)}
         </div>
+        {right ? <span className="we-code-ok" role="img" aria-label={label}><Icon name="check" size={56} weight={4} /></span> : null}
         {/* No maxLength: it would cut "123 456" before the space is taken out. */}
         <input ref={input} type="text" inputMode="numeric" autoComplete="one-time-code" enterKeyHint="done" aria-label={label} aria-busy={busy || undefined} aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}e` : undefined} readOnly={busy} value={value} onChange={(event) => take(event.target.value)} onFocus={() => setOn(true)} onBlur={() => setOn(false)}

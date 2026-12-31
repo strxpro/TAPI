@@ -4,6 +4,7 @@ import { isApiError, useCountdown, useMutation, useProblem, useProviders, useQue
 import type { Session } from '../../api/contract';
 import { Button, feel, Icon, say, SwitchRow, TextButton } from '../../kit';
 import { TEXT } from '../../config/business';
+import { calm } from '../../motion';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { CONSENTS, DOC_NAMES, type DocId } from '../../legal';
 import { Code } from './Code';
@@ -24,11 +25,14 @@ export function useEntry() {
   const [email, setEmail] = useState(entry.email);
   const [code, setCode] = useState('');
   const [wrong, setWrong] = useState<string | null>(null);
+  /** The code is being checked, or it was right and one is just seeing that: nobody is shown in yet. */
+  const [held, setHeld] = useState<'asks' | 'right' | null>(null);
   const left = useCountdown(entry.resendAt);
   const said = problem ? `${problem.title}. ${problem.body}` : null;
   return {
     entry, ways, session, email, code, setCode, left,
-    me: session.data?.me ?? null,
+    me: held ? null : session.data?.me ?? null,
+    right: held === 'right',
     type(value: string) {
       setEmail(value.replace(/\s/g, ''));
       setWrong(null);
@@ -51,10 +55,16 @@ export function useEntry() {
       if (await entry.send()) say(t('resent'), { at: 'top' });
     },
     async verify(digits: string): Promise<boolean> {
+      setHeld('asks');
       if (await entry.verify(digits)) {
         feel('zatrzask');
+        setHeld('right');
+        // Long enough to see the sixth figure and that it fits.
+        await new Promise((resolve) => setTimeout(resolve, calm() ? 160 : 420));
+        setHeld(null);
         return true;
       }
+      setHeld(null);
       setCode('');
       return false;
     },
@@ -80,7 +90,7 @@ export function CodeFields({ by, onIn }: { by: Entry; onIn(): void }) {
   const verify = async (digits: string) => void ((await by.verify(digits)) && onIn());
   return (
     <>
-      <Code label={t('codeLabel')} value={code} onChange={by.setCode} onDone={(digits) => void verify(digits)} busy={entry.busy === 'verify'} error={by.codeError} />
+      <Code label={t('codeLabel')} value={code} onChange={by.setCode} onDone={(digits) => void verify(digits)} busy={entry.busy === 'verify' || by.right} right={by.right || by.me !== null} error={by.codeError} />
       {entry.shownCode ? (
         <button type="button" className="we-shown" data-press="" onClick={() => { const shown = entry.shownCode; if (!shown || entry.busy) return; feel('dotyk'); by.setCode(shown); void verify(shown); }}>
           <span>{t('demoCode', { code: entry.shownCode.replace(/(\d{3})(\d{3})/, '$1\u00a0$2') })}</span><b>{t('demoUse')}</b>

@@ -21,6 +21,7 @@ import { steps as shared } from '../wejscie/start/copy';
 import { copy } from './copy';
 import { Buzia, Miasto, Skad, Twarz, Words, Zgody } from './Kroki';
 import { lacking, type Draft, type StepId } from './braki';
+import { forget, keep, started } from './pamiec';
 import { Kule, type KuleHandle } from './Kule';
 import { Lata } from './Lata';
 import { Thing } from './rzeczy';
@@ -40,14 +41,13 @@ export interface RejestracjaProps {
   go?: string;
 }
 const HUE: Record<StepId, number> = { name: 92, surname: 22, year: 293, likes: 232, town: 355, heard: 62, face: 203, ticks: 325, hello: 92 };
-/** One step into another, seconds. */
-const WAY_S = 0.86;
+/** One step into another, seconds. The next one comes while the last one is still leaving: nine of them never drag. */
+const WAY_S = 0.42;
+/** Free room between the flying ball and the words above it, px. */
+const CLEAR = 12;
 /** The ball is painted at this width and scaled. */
 const BALL = 232;
 const CORNERS = [0, 0.25, 0.5, 0.75, 1].map((form) => pathOf(mixPts(boxPts({ x: 0, y: 0, w: BALL, h: BALL }, BALL / 2), pinPts({ x: 0, y: 0, w: BALL, h: BALL * PIN }), form)));
-
-/** What was said before the screen was closed is there when it opens again. Only in memory: nobody has agreed to anything yet. */
-const kept = new Map<string, Draft>();
 
 const neat = (text: string): string => text.trim().replace(/\s+/g, ' ');
 
@@ -55,8 +55,8 @@ export default function Rejestracja(props: RejestracjaProps) {
   const session = useQuery('session.get');
   const problem = useProblem(session.error);
   // The first full answer decides about the steps; later ones (a saved answer comes back) change nothing here.
-  const [first, setFirst] = useState<Session | null>(null);
   const now = session.data;
+  const [first, setFirst] = useState<Session | null>(() => (now?.me ? now : null));
   useEffect(() => {
     if (!first && now?.me) setFirst(now);
   }, [first, now]);
@@ -70,14 +70,18 @@ function Way({ session, start, onDone, onLeave, iris = true, go: goSays }: Rejes
   const f = useFormat();
   const locale = useLocale();
   const { town, source, set: setTown } = useTown();
-  const [draft, setDraft] = useState<Draft>(() => kept.get(start.id) ?? {
+  // Closed in the middle, it opens again on the question where it stopped, with everything said before.
+  const [before] = useState(() => started(start.id));
+  const [draft, setDraft] = useState<Draft>(() => before?.draft ?? {
     name: start.name || suggestedName(), surname: start.surname ?? suggestedSurname(), year: start.birthYear ?? null, sure: false, likes: start.interests, heard: start.heardFrom ?? null, photo: null, nick: '', offers: start.offersConsent ?? false,
   });
   const put = useCallback((more: Partial<Draft>) => setDraft((old) => ({ ...old, ...more })), []);
-  const [list] = useState(() => lacking(start, { name: suggestedName(), surname: suggestedSurname() }, source !== 'default'));
-  const [pair, setPair] = useState<{ a: StepId; b: StepId | null; at: StepId }>(() => ({ a: list[0]!, b: null, at: list[0]! }));
-  useEffect(() => void kept.set(start.id, draft), [start.id, draft]);
+  const [list] = useState(() => before?.list ?? lacking(start, { name: suggestedName(), surname: suggestedSurname() }, source !== 'default'));
+  const [pair, setPair] = useState<{ a: StepId; b: StepId | null; at: StepId }>(() => ({ a: before?.at ?? list[0]!, b: null, at: before?.at ?? list[0]! }));
   const at = pair.at;
+  useEffect(() => {
+    if (at !== 'hello') keep({ id: start.id, at, list, draft });
+  }, [start.id, at, list, draft]);
   const index = list.indexOf(at);
   const thisYear = new Date(data.serverNow()).getFullYear();
 
@@ -101,7 +105,7 @@ function Way({ session, start, onDone, onLeave, iris = true, go: goSays }: Rejes
     parts.current.set(step, known);
     return known;
   };
-  const way = useRef({ p: 0, to: 0 as 0 | 1, stop: null as (() => void) | null, from: null as Spot | null, till: null as Spot | null, landed: false });
+  const way = useRef({ p: 0, to: 0 as 0 | 1, stop: null as (() => void) | null, from: null as Spot | null, till: null as Spot | null, landed: false, fresh: false, roof: 0 });
   /** At rest the ball follows its place when the keyboard or the letters move it. */
   const [rest] = useState(() => ({ x: new Spring(0, SPRINGS.snap), y: new Spring(0, SPRINGS.snap), s: new Spring(0, SPRINGS.snap), hop: new Spring(0, { k: 330, c: 13 }) }));
   const now = useRef(pair);
@@ -135,30 +139,49 @@ function Way({ session, start, onDone, onLeave, iris = true, go: goSays }: Rejes
     for (const [spring, goal] of [[rest.x, spot.x], [rest.y, spot.y], [rest.s, spot.stay ? spot.s : 0]] as const) quick ? spring.set(goal) : spring.to(goal);
   }, [rest]);
 
+  /** Reads where the ball starts and where it lands, with both steps standing as they will stand. */
+  const measure = useCallback(() => {
+    const own = way.current;
+    const { a, b } = now.current;
+    if (!b) return;
+    own.roof = 0;
+    for (const step of [a, b]) {
+      const layer = layers.current.get(step);
+      layer?.style.removeProperty('clip-path');
+      paintStep(step, 1, step === a);
+      const { y, h } = middle(layer?.querySelector('.rj-ask > div'));
+      own.roof = Math.max(own.roof, y + h / 2);
+    }
+    own.from = parts.current.get(a)?.current?.spot() ?? null;
+    own.till = parts.current.get(b)?.current?.spot() ?? null;
+  }, []);
   const frame = useCallback(() => {
     const { a, b } = now.current;
-    const { p, from, till } = way.current;
+    const own = way.current;
+    const { p, from, till } = own;
     if (!b || !from || !till) return;
-    paintStep(a, 1 - smooth(p, 0, 0.4), true);
-    paintStep(b, span(p, 0.46, 1), false);
+    paintStep(a, 1 - smooth(p, 0, 0.5), true);
+    paintStep(b, span(p, 0.3, 1), false);
     const room = box.current;
     const layer = layers.current.get(b);
     if (!room || !layer) return;
     const [w, h] = [room.clientWidth, room.clientHeight];
     // The next colour spills out from under the ball where it lands.
     // Never `visibility`: a hidden field cannot take the cursor, and the keyboard would go down between two names.
-    const spill = smooth(p, 0.42, 0.8);
+    const spill = smooth(p, 0.2, 0.74);
     const reach = Math.hypot(Math.max(till.x, w - till.x), Math.max(till.y, h - till.y)) + 4;
     layer.style.clipPath = spill >= 1 ? '' : `circle(${(spill * reach).toFixed(1)}px at ${till.x.toFixed(1)}px ${till.y.toFixed(1)}px)`;
-    const fly = smooth(p, 0.16, 0.52);
+    const fly = smooth(p, 0.06, 0.56);
     const far = Math.hypot(till.x - from.x, till.y - from.y);
-    const up = Math.sin(fly * Math.PI) * clamp(far * 0.42, 46, Math.max(60, Math.min(from.y, till.y) - 30));
-    const flight = 46 + Math.sin(span(p, 0.12, 0.6) * Math.PI) * 26;
+    const flight = 46 + Math.sin(span(p, 0.06, 0.6) * Math.PI) * 26;
+    // It jumps, but never over the question that is being read: the words are its ceiling.
+    const high = lerp(from.y, till.y, fly);
+    const up = Math.min(Math.sin(fly * Math.PI) * clamp(far * 0.42, 46, 120), Math.max(0, high - own.roof - flight / 2 - CLEAR));
     const grown = from.stay ? lerp(from.s, flight, smooth(p, 0.02, 0.28)) : flight * pop(span(p, 0.08, 0.32));
     const landing = till.stay ? lerp(flight, till.s, pop(span(p, 0.5, 0.92))) : flight * (1 - smooth(p, 0.5, 0.72));
     const form = p < 0.4 ? from.form * (1 - smooth(p, 0.04, 0.26)) : till.form * smooth(p, 0.5, 0.74);
     const flat = Math.sin(span(p, 0.47, 0.68) * Math.PI) * 0.3 - Math.sin(span(p, 0.18, 0.45) * Math.PI) * 0.16;
-    drawBall(lerp(from.x, till.x, fly), lerp(from.y, till.y, fly) - up, p < 0.45 ? grown : landing, form, flat);
+    drawBall(lerp(from.x, till.x, fly), high - up, p < 0.45 ? grown : landing, form, flat);
   }, [drawBall]);
 
   /** Runs to one of the ends. Asked again on the way, it turns around where it is. */
@@ -177,13 +200,24 @@ function Way({ session, start, onDone, onLeave, iris = true, go: goSays }: Rejes
       const layer = layers.current.get(stays);
       if (layer) layer.style.clipPath = '';
       paintStep(stays, 1, false);
+      // The ball at rest takes over from the flying one on the same spot, before anything else is painted.
+      const spot = goal === 1 ? own.till : own.from;
+      if (spot) {
+        rest.x.set(spot.x);
+        rest.y.set(spot.y);
+        rest.s.set(spot.stay ? spot.s : 0);
+      }
       own.from = own.till = null;
       setPair({ a: stays, b: null, at: stays });
     };
     if (calm()) return end();
     if (own.stop) return;
     own.landed = first === 0;
+    own.fresh = true;
     own.stop = onTick((dt) => {
+      // A word that has just been fitted moved what stands under it: the end is read again before the ball sets off.
+      if (own.fresh) measure();
+      own.fresh = false;
       own.p = clamp(own.p + (own.to ? dt : -dt) / WAY_S, 0, 1);
       if (own.to && !own.landed && own.p > 0.5) {
         own.landed = true;
@@ -195,7 +229,7 @@ function Way({ session, start, onDone, onLeave, iris = true, go: goSays }: Rejes
         return false;
       }
     });
-  }, [frame]);
+  }, [frame, measure, rest]);
   /** Whatever is still on its way is there at once. */
   const settle = useCallback(() => {
     const own = way.current;
@@ -226,24 +260,20 @@ function Way({ session, start, onDone, onLeave, iris = true, go: goSays }: Rejes
   }, [list, settle]);
 
   // Both ends stand there: read them, put everything where the movement starts, and let it go before anything is painted.
+  const stood = useRef(false);
   useLayoutEffect(() => {
-    const own = way.current;
     const { a, b, at: goal } = pair;
     if (!b) {
       paintStep(a, 1, false);
-      placeBall(true);
+      placeBall(!stood.current);
+      stood.current = true;
       return;
     }
-    if (own.stop) return;
-    for (const step of [a, b]) {
-      layers.current.get(step)?.style.removeProperty('clip-path');
-      paintStep(step, 1, step === a);
-    }
-    own.from = parts.current.get(a)?.current?.spot() ?? null;
-    own.till = parts.current.get(b)?.current?.spot() ?? null;
+    if (way.current.stop) return;
+    measure();
     frame();
     run(goal === b ? 1 : 0);
-  }, [pair, frame, run, placeBall]);
+  }, [pair, frame, measure, run, placeBall]);
   useEffect(() => {
     const off = onDraw(() => {
       if (!way.current.stop) atRest();
@@ -338,7 +368,7 @@ function Way({ session, start, onDone, onLeave, iris = true, go: goSays }: Rejes
     busy.current = false;
     setSaving(false);
     if (saved) {
-      kept.clear();
+      forget();
       feel('zgoda');
       go('hello');
     }
@@ -348,11 +378,11 @@ function Way({ session, start, onDone, onLeave, iris = true, go: goSays }: Rejes
     if (doc) return setDoc(null);
     if (young) return setYoung(null);
     if (asking) return setAsking(false);
-    const before = list[index - 1];
-    if (!before || at === 'hello') return;
+    const last = list[index - 1];
+    if (!last || at === 'hello') return;
     feel('cofnij');
     setWrong(null);
-    go(before);
+    go(last);
   };
   const latestBack = useRef(back);
   latestBack.current = back;
@@ -419,7 +449,7 @@ function Way({ session, start, onDone, onLeave, iris = true, go: goSays }: Rejes
   };
   const lookAround = async () => {
     await signOut();
-    kept.clear();
+    forget();
     onLeave?.();
   };
 

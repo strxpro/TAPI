@@ -1,28 +1,16 @@
 /** An account in the middle of something else: e-mail, 6 digits, and only a new person says who they are. */
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { Button, feel, Problem, say, SheetHead, TextButton, Wait } from '../../kit';
+import { useEffect, useRef, useState } from 'react';
+import { Button, feel, Problem, say, SheetHead, TextButton } from '../../kit';
 import { useT } from '../../i18n/core';
 import { worlds } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
 import { Consents } from './Consents';
 import { copy, reasons } from './copy';
 import { CodeFields, MailField, SentTo, useEntry } from './entry';
+import { Join, readyToJoin } from './Join';
 import { steps } from './start/copy';
 import { Ways } from './Ways';
 import './wejscie.css';
-
-const Rejestracja = lazy(() => import('../rejestracja/Rejestracja'));
-/** A new person leaves the sheet for the whole screen; the app opens again under the last word, with the thing they came for. */
-function Join({ onDone, onLeave }: { onDone(): void; onLeave(): void }) {
-  const mark = useRef<HTMLDivElement>(null);
-  useEffect(() => { mark.current?.closest('.sheet-room')?.setAttribute('data-joined', ''); }, []);
-  return (
-    <div ref={mark} className="we">
-      {createPortal(<div className="we-join"><Suspense fallback={<Wait blocks={[1, 1, 1]} height={260} />}><Rejestracja onDone={onDone} onLeave={onLeave} /></Suspense></div>, document.querySelector('.frame') ?? document.body)}
-    </div>
-  );
-}
 
 export default function SignIn({ params, close }: SheetProps<'sign-in'>) {
   const t = useT(copy);
@@ -52,33 +40,36 @@ export default function SignIn({ params, close }: SheetProps<'sign-in'>) {
     close(true);
   }, [ready, close]);
 
-  if (joining) return <Join onDone={() => finish()} onLeave={() => close()} />;
-  if (me && session.data && !me.termsAccepted) return <Consents session={session.data} onDone={finish} />;
-  if (verified || me)
-    return (
-      <div className="we">
-        {session.status === 'error' || (session.status === 'ready' && session.error && !me) ? <Problem height={300} onAgain={session.refetch}>{t('why')}</Problem> : <Wait blocks={[1, 1, 1]} height={260} />}
-      </div>
-    );
+  // Fetched while the letter is on its way.
+  useEffect(() => { if (entry.step === 'code' && !desk) void readyToJoin().catch(() => undefined); }, [entry.step, desk]);
+  const join = joining ? <Join onDone={() => finish()} onLeave={() => close()} /> : null;
+  if (me && session.data && !me.termsAccepted && (desk || me.birthYear))
+    return <Consents session={session.data} onDone={finish} {...(me.name && { intro: <SheetHead title={t('newTerms')} sub={t('newTermsText')} /> })} />;
+  // Between „this is you” and what comes next the sheet stays as it was: never an empty one.
+  const inside = verified || me !== null;
+  if (inside && (session.status === 'error' || (session.status === 'ready' && session.error && !me)))
+    return <div className="we"><Problem height={300} onAgain={session.refetch}>{t('why')}</Problem></div>;
 
   if (entry.step === 'email') {
     return (
-      <form className="we" noValidate onSubmit={(event) => { event.preventDefault(); void by.send(); }}>
+      <form className="we" noValidate inert={inside} onSubmit={(event) => { event.preventDefault(); void by.send(); }}>
         <SheetHead title={why(params.reason)} sub={t('why')} />
         <MailField by={by} sample={s('mailSample')} room="124px" most={64} focus="sheet" />
-        <Button onPress={() => void by.send()} busy={entry.busy === 'send'}>{t('send')}</Button>
+        <Button onPress={() => void by.send()} busy={entry.busy === 'send' || inside}>{t('send')}</Button>
         <Ways ways={by.ways} onIn={() => setVerified(true)} />
         <div className="we-last">
           <TextButton onPress={() => close()}>{t('later')}</TextButton>
           {desk ? null : <p>{t('bizAsk')} <TextButton onPress={() => { close(); void worlds.enter('biz'); }}>{t('bizGo')}</TextButton></p>}
         </div>
+        {join}
       </form>
     );
   }
   return (
-    <div className="we">
+    <div className="we" inert={inside}>
       <SheetHead title={t('sixDigits')} sub={<SentTo by={by} />} />
       <CodeFields by={by} onIn={() => setVerified(true)} />
+      {join}
     </div>
   );
 }

@@ -6,7 +6,7 @@
 .we-small { font-size: 0.90625rem; font-weight: 600; line-height: 1.4; text-align: center; text-wrap: pretty; }
 .we-small .k-textbutton { display: inline-flex; margin: -12px 0; padding-inline: 2px; }
 /* Over everything, the menu too. The sheet it came from is only waiting for the answer. */
-.we-join { position: absolute; z-index: 20; inset: 0; }
+.we-join { position: absolute; z-index: 20; inset: 0; overflow: hidden; }
 .sheet-room[data-joined] { visibility: hidden; }
 .we-shown { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 56px; padding: 8px 16px; border-radius: var(--r-button); background: var(--field); font-size: 0.9375rem; font-weight: 640; transition: transform 350ms var(--ease); }
 .we-shown:active { transform: scale(0.97); transition-duration: var(--press); }
