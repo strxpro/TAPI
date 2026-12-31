@@ -4,17 +4,16 @@
  */
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { useQuery } from '../../api';
-import type { Photo as PhotoData } from '../../api/contract';
 import { useT } from '../../i18n/core';
-import { feel, Photo, sampleOf, Screen, Wait } from '../../kit';
+import { feel, Photo, Screen, Wait } from '../../kit';
 import { clamp, onDraw, rubber, Spring, SPRINGS, useDrag } from '../../motion';
 import { router } from '../../shell/app';
 import { useLight } from '../../shell/light';
 import type { ScreenProps } from '../../shell/routes';
 import { barwa } from '../../theme';
 import { knownVenue } from '../miasto/known';
+import { useAlbum, useCaption, type Shot } from './album';
 import { copy } from './copy';
-import { photosOf } from './Frames';
 import { Named } from './Named';
 import { Trouble } from './parts';
 import './lokal.css';
@@ -23,7 +22,8 @@ export default function Photos({ params, entryKey }: ScreenProps<'guest.photos'>
   const t = useT(copy);
   const venue = useQuery('venues.get', { venueId: params.venueId });
   const known = venue.data ?? knownVenue(params.venueId);
-  const photos = known ? photosOf(known) : [];
+  const photos = useAlbum(known);
+  const caption = useCaption();
   const [at, setAt] = useState(params.at ?? 0);
   useLight(entryKey, known);
   const now = clamp(at, 0, Math.max(0, photos.length - 1));
@@ -34,7 +34,7 @@ export default function Photos({ params, entryKey }: ScreenProps<'guest.photos'>
           <>
             <Reel photos={photos} at={now} onAt={setAt} name={known?.name ?? ''} />
             {photos.length > 1 ? <Thumbs photos={photos} at={now} onAt={setAt} /> : null}
-            <p className="l-at" aria-live="polite">{[photos.length > 1 ? t('photo', { at: now + 1, all: photos.length }) : null, photos[now] && sampleOf(photos[now].ref) ? t('illustrative') : null].filter(Boolean).join(', ')}</p>
+            <p className="l-at" aria-live="polite">{[photos.length > 1 ? t('photo', { at: now + 1, all: photos.length }) : null, photos[now] ? caption(photos[now]) : null].filter(Boolean).join(', ')}</p>
           </>
         )}
       </Screen>
@@ -42,7 +42,7 @@ export default function Photos({ params, entryKey }: ScreenProps<'guest.photos'>
   );
 }
 
-function Thumbs({ photos, at, onAt }: { photos: readonly PhotoData[]; at: number; onAt(at: number): void }) {
+function Thumbs({ photos, at, onAt }: { photos: readonly Shot[]; at: number; onAt(at: number): void }) {
   const t = useT(copy);
   const row = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -51,7 +51,7 @@ function Thumbs({ photos, at, onAt }: { photos: readonly PhotoData[]; at: number
   }, [at]);
   return (
     <div ref={row} className="l-thumbs">
-      {photos.map((photo, i) => (
+      {photos.map(({ photo }, i) => (
         <button key={photo.id} type="button" data-press="" aria-label={t('photo', { at: i + 1, all: photos.length })} aria-current={i === at || undefined} onClick={() => { feel('przeskok'); onAt(i); }}>
           <Photo photo={photo} radius={0} style={{ width: '100%', height: '100%' }} />
         </button>
@@ -64,7 +64,7 @@ const GAP = 14;
 const CLOSEST = 4;
 const DOUBLE = { ms: 300, px: 28, zoom: 2.4 } as const;
 
-function Reel({ photos, at, onAt, name }: { photos: readonly PhotoData[]; at: number; onAt(at: number): void; name: string }) {
+function Reel({ photos, at, onAt, name }: { photos: readonly Shot[]; at: number; onAt(at: number): void; name: string }) {
   const t = useT(copy);
   const box = useRef<HTMLDivElement>(null);
   const slides = useRef<(HTMLDivElement | null)[]>([]);
@@ -228,7 +228,7 @@ function Reel({ photos, at, onAt, name }: { photos: readonly PhotoData[]; at: nu
       ref={box} className="l-reel" tabIndex={0} role="group" aria-roledescription="carousel" aria-label={t('photosOf', { name })} data-close={close || undefined} {...(close && { 'data-own-drag': '' })}
       onPointerDown={down} onKeyDown={keys} style={drag.style}
     >
-      {photos.map((photo, i) => (
+      {photos.map(({ photo }, i) => (
         <div key={photo.id} ref={(el) => { slides.current[i] = el; }} aria-hidden={i !== at}>
           <span {...(i === at && { 'data-share': 'photo' })} style={{ aspectRatio: String(photo.width / photo.height) }}><Photo photo={photo} alt={t('photo', { at: i + 1, all: photos.length })} radius={0} style={{ width: '100%', height: '100%' }} /></span>
         </div>

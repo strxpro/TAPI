@@ -76,15 +76,39 @@
 .l-sign { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--glow); }
 .l-given { margin-top: 14px; font-size: .875rem; font-weight: 560; color: var(--sub); }
 
-/* ── frames ── */
-.l-frames { display: flex; gap: 10px; margin: 0 calc(-1 * var(--side)); padding: 0 var(--side); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding: var(--side); scrollbar-width: none; }
+/* ── the gallery on the page: frames on a wall ── */
+.l-wall { margin-top: 26px; }
+.l-wall-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.l-wall-head > h2 { flex: 1; min-width: 0; font-size: calc(33px + var(--more)); letter-spacing: -.03em; }
+.l-wall-head > h2 > i { margin-left: 9px; font-style: normal; color: var(--full); }
+[data-theme=light] .l-wall-head > h2 > i { color: color-mix(in oklab, var(--full) 82%, var(--ink)); }
+.l-wall-head > .k-textbutton { flex: none; }
+.l-frames { display: flex; gap: 10px; margin: -8px calc(-1 * var(--side)) 0; padding: 8px var(--side) 12px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding: var(--side); scrollbar-width: none; }
 .l-frames::-webkit-scrollbar { display: none; }
-.l-frames > span { flex: none; scroll-snap-align: start; }
-.l-frames button { position: relative; display: block; height: 178px; border-radius: 26px; overflow: hidden; background: var(--glow); transition: transform var(--press) var(--ease); }
-.l-frames[data-one] > span { width: 100%; }
-.l-frames[data-one] button { width: 100%; height: 210px; aspect-ratio: auto !important; }
-.l-frames button > span { position: absolute; inset: 0; }
-.l-frames button:active { transform: scale(.97); }
+.l-frames > div { position: relative; flex: none; display: flex; flex-direction: column; gap: 10px; height: var(--tall); scroll-snap-align: start; opacity: 0; transform: translateX(calc(70px + var(--n) * 46px)); transition: transform 620ms var(--ease) calc(var(--n) * 50ms), opacity 220ms linear calc(var(--n) * 50ms); }
+.l-frames[data-here] > div { opacity: 1; transform: none; }
+.l-frames > [data-kind=tall] { width: min(58vw, 236px); }
+.l-frames > [data-kind=pair] { width: min(43vw, 176px); }
+.l-frames > [data-kind=wide] { width: min(70vw, 290px); }
+.l-frames > [data-kind=wide]:only-child { width: 100%; }
+.l-frames > [data-kind=pin] { width: calc(var(--tall) * var(--slim)); }
+.l-frames > [data-kind=pin] button { border-radius: 0; }
+.l-frames [data-cell] { flex: 1 1 0; min-height: 0; display: block; transform-origin: 50% -40px; will-change: transform; }
+.l-frames > [data-kind=pair] > :first-child { flex-grow: 1.42; }
+.l-frames > [data-kind=pair]:nth-child(4n) > :first-child { flex-grow: .7; }
+.l-frames [data-cell] > button { position: relative; display: block; width: 100%; height: 100%; border-radius: var(--r-card); overflow: hidden; background: var(--glow); transition: transform var(--press) var(--ease); }
+.l-frames [data-cell] > button:active { transform: scale(.96); }
+.l-deep { position: absolute; inset: 0; overflow: hidden; }
+/* A little wider than its frame, so that it has where to slide. */
+.l-frames .l-deep > .k-photo { position: absolute; left: -10%; width: 120% !important; will-change: transform; }
+.l-dish-name { position: absolute; left: 8px; bottom: 8px; max-width: calc(100% - 16px); padding: 6px 11px; border-radius: 13px; background: var(--surf); color: var(--ink); font-size: .875rem; font-weight: 780; line-height: 1.15; text-align: left; overflow-wrap: break-word; }
+.l-frames > [data-kind=end] { width: 150px; justify-content: center; }
+.l-wall-end { position: relative; display: block; width: 150px; height: 216px; color: var(--onfull); text-align: center; transition: transform var(--press) var(--ease); }
+.l-wall-end:active { transform: scale(.94); }
+.l-wall-end > svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--full); }
+.l-wall-end > span { position: relative; display: block; margin-top: -26px; font-size: 1rem; font-weight: 800; line-height: 1.1; }
+.l-wall-end b { display: block; font-size: calc(62px + var(--more)); font-weight: 900; letter-spacing: -.05em; line-height: .95; }
+.l-wall > .l-given { margin-top: 0; }
 
 /* ── reward ── */
 .l-coupon { display: grid; gap: 6px; }

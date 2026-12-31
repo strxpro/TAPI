@@ -72,11 +72,11 @@ function Page({ venue, active, refetch, roll }: { venue: Shown; active: boolean;
   return (
     <>
       <Card venue={venue} refetch={refetch} onHours={() => roll('hours')} onTable={onTable} />
+      <Frames venue={venue} />
       <Words venue={venue} />
       {whole ? (
         <>
           <Missing venue={whole} />
-          <Frames venue={whole} />
           <Rewards venue={whole} />
           {canBook(whole) ? <Table venue={whole} /> : null}
           {whole.hasMenu ? <MenuPart venue={whole} /> : null}

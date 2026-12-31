@@ -13,7 +13,7 @@ import { ONE, daily, dish, l, veg, vegan, type SampleVenue } from './venues';
 const PLACES: SampleVenue[] = [
   {
     key: 'bruciapelo', name: 'A Bruciapelo', kind: 'restaurant', plan: 'pro', street: 'Via del Pratello 211', district: 'Pratello', lat: 44.4955, lng: 11.33213, price: 1,
-    moods: ['foodie', 'party'], photos: ['pizza-1', 'pizza-2'], hue: 32, code: 'BRVCP222', seats: 40, week: daily('12:00', '00:00'),
+    moods: ['foodie', 'party'], photos: ['pizza-1', 'pizza-2', 'oferta-lemoniada', 'ogrod-2'], hue: 32, code: 'BRVCP222', seats: 40, week: daily('12:00', '00:00'),
     tagline: l('Dziewięćdziesiąt sekund i jeszcze parzy', 'Ninety seconds and still too hot', 'Novanta secondi e scotta ancora'),
     about: l(
       'Piec na bukowe drewno, ciasto, które odpoczywa dwa dni, i stoliki jeden przy drugim. Je się rękami i gada z sąsiadami, bo i tak ich słychać.',
@@ -38,7 +38,7 @@ const PLACES: SampleVenue[] = [
   },
   {
     key: 'lume', name: 'A Lume di Naso', kind: 'restaurant', plan: 'pro', street: 'Via Mirasole 87', district: 'Santo Stefano', lat: 44.48716, lng: 11.3414, price: 3,
-    moods: ['romantic', 'foodie'], photos: ['wieczor-1'], hue: 348, code: 'KVMEE333', seats: 40, week: daily('19:00', '23:30'),
+    moods: ['romantic', 'foodie'], photos: ['wieczor-1', 'ogrod-2', 'oferta-ciasto'], hue: 348, code: 'KVMEE333', seats: 40, week: daily('19:00', '23:30'),
     tagline: l('Je się przy świecach, gotuje na oko', 'We dine by candle and cook by eye', 'Si cena a candela, si cucina a occhio'),
     about: l(
       'Ciasto wałkujemy rano, ragù stawiamy jeszcze wcześniej. Na sali nie ma prądu: czterdzieści świec i krótka karta, która zmienia się razem z targiem.',
@@ -65,7 +65,7 @@ const PLACES: SampleVenue[] = [
   },
   {
     key: 'sveglio', name: 'Quasi Sveglio', kind: 'cafe', plan: 'pro', street: 'Via delle Moline 73', district: 'Zona universitaria', lat: 44.4982, lng: 11.34729, price: 1,
-    moods: ['calm', 'foodie'], photos: ['kawiarnia-2', 'kawiarnia-1'], hue: 165, code: 'SVEGK444', seats: 6, week: daily('07:00', '20:00'),
+    moods: ['calm', 'foodie'], photos: ['kawiarnia-2', 'kawiarnia-1', 'oferta-ciasto', 'piekarnia-1'], hue: 165, code: 'SVEGK444', seats: 6, week: daily('07:00', '20:00'),
     tagline: l('Najpierw kawa, potem pytania', 'Coffee first, questions later', 'Prima il caffè, poi le domande'),
     about: l(
       'Lada, sześć stołków i nikt nie pyta, co słychać, przed drugim łykiem. Palimy jasno, a w sesji otwieramy godzinę wcześniej.',
@@ -90,7 +90,7 @@ const PLACES: SampleVenue[] = [
   },
   {
     key: 'ondina', name: 'Il Portico della Zia Ondina', kind: 'cafe', plan: 'pro', street: 'Via Broccaindosso 134', district: 'Santo Stefano', lat: 44.49258, lng: 11.35509, price: 2,
-    moods: ['romantic', 'outdoors', 'calm'], photos: ['ogrod-1', 'ogrod-2'], hue: 132, code: 'NDNAA555', seats: 30, week: daily('15:00', '00:00'),
+    moods: ['romantic', 'outdoors', 'calm'], photos: ['ogrod-1', 'ogrod-2', 'wieczor-1', 'oferta-lemoniada'], hue: 132, code: 'NDNAA555', seats: 30, week: daily('15:00', '00:00'),
     tagline: l('Podwórze, hortensje i sto żarówek', 'A courtyard, hydrangeas and a hundred bulbs', 'Cortile, ortensie e cento lampadine'),
     about: l(
       'Spod arkad tego nie widać: pchnij zieloną bramę i idź w stronę hortensji. Latem leżaki, zimą koce i rozpalony piec. Psy wchodzą pierwsze.',
@@ -114,7 +114,7 @@ const PLACES: SampleVenue[] = [
   },
   {
     key: 'sbrodolo', name: 'Sbrodolo', kind: 'sweets', plan: 'base', street: 'Via San Felice 196', district: 'San Felice', lat: 44.49745, lng: 11.33224, price: 1,
-    moods: ['foodie', 'outdoors'], photos: ['lody-1'], hue: 225, code: 'SBRDD666', week: daily('12:00', '23:30'),
+    moods: ['foodie', 'outdoors'], photos: ['lody-1', 'oferta-ciasto', 'oferta-lemoniada', 'ogrod-1'], hue: 225, code: 'SBRDD666', week: daily('12:00', '23:30'),
     tagline: l('Bez plam się nie liczy', 'No stains, doesn’t count', 'Se non ti sporchi, non vale'),
     about: l(
       'Dwanaście smaków dziennie, kręconych rano. Dwa są tajemnicą, dopóki nie spróbujesz. Serwetki są gratis i wszystkie się przydadzą.',
@@ -135,7 +135,7 @@ const PLACES: SampleVenue[] = [
   },
   {
     key: 'buonora', name: 'Buonora', kind: 'sweets', plan: 'pro', street: 'Via Augusto Righi 58', district: 'Zona universitaria', lat: 44.49894, lng: 11.34507, price: 1,
-    moods: ['foodie', 'calm'], photos: ['piekarnia-1'], hue: 74, code: 'BVNRA777', week: daily('06:00', '19:30'),
+    moods: ['foodie', 'calm'], photos: ['piekarnia-1', 'oferta-ciasto', 'kawiarnia-2', 'wydarzenie-targ'], hue: 74, code: 'BVNRA777', week: daily('06:00', '19:30'),
     tagline: l('Kiedy wstajesz, my już skończyliśmy', 'By the time you’re up, we’re done', 'Quando ti alzi, noi abbiamo già finito'),
     about: l(
       'Piec rozpalamy o trzeciej, pierwsza blacha wychodzi o szóstej. W południe zostają okruszki i crescenta, którą na szczęście pieczemy drugi raz.',
@@ -159,7 +159,7 @@ const PLACES: SampleVenue[] = [
   },
   {
     key: 'fracasso', name: 'Fracasso', kind: 'club', plan: 'vip', street: 'Via Mascarella 163', district: 'Zona universitaria', lat: 44.50064, lng: 11.35125, price: 2,
-    moods: ['party', 'culture'], photos: ['scena-1', 'scena-2'], hue: 322, code: 'FRCSS888', week: daily('20:00', '03:00'),
+    moods: ['party', 'culture'], photos: ['scena-1', 'scena-2', 'oferta-lemoniada', 'winyle-1'], hue: 322, code: 'FRCSS888', week: daily('20:00', '03:00'),
     tagline: l('Mała piwnica, wielki hałas', 'Small cellar, big noise', 'Cantina piccola, rumore grande'),
     about: l(
       'Sklepiona piwnica na osiemdziesiąt osób z nagłośnieniem na trzysta. W czwartki jazz, w piątki garaż, w soboty nie wiadomo. Zatyczki daje bar.',
@@ -179,7 +179,7 @@ const PLACES: SampleVenue[] = [
   },
   {
     key: 'fruscio', name: 'Fruscio', kind: 'shop', plan: 'base', street: 'Via Nosadella 92', district: 'Saragozza', lat: 44.49201, lng: 11.33523, price: 2,
-    moods: ['culture', 'calm'], photos: ['winyle-1'], hue: 195, code: 'FRSCE999', week: daily('10:30', '19:30'),
+    moods: ['culture', 'calm'], photos: ['winyle-1', 'scena-2', 'ksiazki-2'], hue: 195, code: 'FRSCE999', week: daily('10:30', '19:30'),
     tagline: l('Płyty, które już coś przeżyły', 'Records that have lived a little', 'Dischi che hanno già vissuto'),
     about: l(
       'Kilka tysięcy winyli, dwa gramofony do odsłuchu i fotel, z którego nikt nie chce wstać. Kupujemy też całe kolekcje, ale najpierw kawa.',
@@ -199,7 +199,7 @@ const PLACES: SampleVenue[] = [
   },
   {
     key: 'segnalibro', name: 'Libreria al Segnalibro Perduto', kind: 'shop', plan: 'pro', street: 'Via Marsala 79', district: 'Centro', lat: 44.49725, lng: 11.34571, price: 1,
-    moods: ['calm', 'culture'], photos: ['ksiazki-1', 'ksiazki-2'], hue: 300, code: 'SGNBR234', seats: 12, week: daily('10:00', '21:00'),
+    moods: ['calm', 'culture'], photos: ['ksiazki-1', 'ksiazki-2', 'kawiarnia-2'], hue: 300, code: 'SGNBR234', seats: 12, week: daily('10:00', '21:00'),
     tagline: l('Kanapa, herbata i jeszcze jeden rozdział', 'A sofa, a tea and one more chapter', 'Un divano, un tè e ancora un capitolo'),
     about: l(
       'Książki używane i nowe, ułożone według nastroju. W pudełku przy wejściu leżą zakładki znalezione w książkach: bilety, zdjęcia, jeden przepis. Jeśli któraś jest twoja, zabierz ją.',
@@ -219,7 +219,7 @@ const PLACES: SampleVenue[] = [
   },
   {
     key: 'gomiti', name: 'Teatrino dei Gomiti', kind: 'culture', plan: 'pro', street: 'Via Santo Stefano 241', district: 'Santo Stefano', lat: 44.48832, lng: 11.35193, price: 1,
-    moods: ['culture', 'romantic'], photos: ['scena-2'], hue: 354, code: 'GMTEE567', week: daily('17:00', '23:00'),
+    moods: ['culture', 'romantic'], photos: ['scena-2', 'wydarzenie-film', 'scena-1'], hue: 354, code: 'GMTEE567', week: daily('17:00', '23:00'),
     tagline: l('Trzydzieści osiem miejsc, siedemdziesiąt sześć łokci', 'Thirty-eight seats, seventy-six elbows', 'Trentotto posti, settantasei gomiti'),
     about: l(
       'Scena szeroka na trzy metry i widownia, na której chcąc nie chcąc wszyscy się poznają. Komedie, kino nieme z pianinem, a w niedziele marionetki.',

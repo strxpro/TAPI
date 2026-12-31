@@ -81,8 +81,10 @@ describe('sample data', () => {
     for (const { sections } of rows.menus ?? []) for (const { items } of sections) for (const { priceGrosze } of items) assert.ok(Number.isInteger(priceGrosze) && (priceGrosze ?? 0) > 0);
     // In one town. Two towns may share them: nobody sees both at once.
     const pictures = (rows.venues ?? []).filter(({ publicSince, town }) => publicSince !== null && !town).map(({ photos }) => photos);
-    const ids = pictures.flat().map(({ id }) => id);
-    assert.equal(new Set(ids).size, ids.length, 'no picture twice');
+    // Galleries share the few pictures we have; the face of a place is its own.
+    const covers = pictures.flatMap(([cover]) => cover?.id ?? []);
+    assert.equal(new Set(covers).size, covers.length, 'no cover twice');
+    for (const photos of pictures) assert.equal(new Set(photos.map(({ id }) => id)).size, photos.length, 'no picture twice in one gallery');
     // One of them shows how a place looks without a photo, and two without a thing in front of the window.
     assert.deepEqual([pictures.filter((photos) => !photos.length).length, pictures.filter(([cover]) => cover && !cover.cut).length], [1, 2]);
   });
