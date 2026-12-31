@@ -25,6 +25,7 @@ const KINDS = Object.keys(QUEUE_KINDS) as QueueKind[];
 interface Reported {
   text: string | null;
   photo: ReportCase['photo'];
+  voice?: ReportCase['voice'];
   venueId: Id | null;
   /** Who answers for it. */
   personId: Id | null;
@@ -58,7 +59,7 @@ function reported(ctx: Ctx, target: ReportTarget | SocialTarget, id: Id): Report
     case 'room_message': {
       const row = db.get('roomMessages', id);
       if (!row) return null;
-      return { ...nothing, text: lineOf(contentView(ctx, row.personId, row), 'pl') || null, photo: row.content.type === 'photo' ? row.content.photo : null, personId: row.personId };
+      return { ...nothing, text: lineOf(contentView(ctx, row.personId, row), 'pl') || null, photo: row.content.type === 'photo' ? row.content.photo : null, voice: row.content.type === 'voice' ? row.content.voice : null, personId: row.personId };
     }
     case 'room_photo': {
       const row = db.get('roomPhotos', id);
@@ -76,7 +77,7 @@ function reported(ctx: Ctx, target: ReportTarget | SocialTarget, id: Id): Report
       const row = db.get('capsuleThings', id);
       // Only what somebody could see and reported: nobody can report what is still closed.
       if (!row || (db.get('capsules', row.capsuleId)?.openedAt ?? null) === null) return null;
-      return { ...nothing, text: row.content.type === 'voice' ? null : row.content.text, photo: row.content.type === 'photo' ? row.content.photo : null, personId: row.personId };
+      return { ...nothing, text: row.content.type === 'voice' ? null : row.content.text, photo: row.content.type === 'photo' ? row.content.photo : null, voice: row.content.type === 'voice' ? row.content.voice : null, personId: row.personId };
     }
     case 'venue_letter': {
       const row = db.get('letters', id);
@@ -109,7 +110,7 @@ function reportCase(ctx: Ctx, matter: QueueRow, first: ReportRow): ReportCase {
   const coupon = [...all].sort(newest((row) => row.at)).flatMap(({ claimId }) => (claimId ? (ctx.db.get('claims', claimId) ?? []) : []))[0];
   return {
     target: isSocial(first.target) ? CLOSEST[first.target] : first.target, social: isSocial(first.target) ? first.target : null,
-    targetId: first.targetId, reason: first.reason, message: first.message, text: what?.text ?? null, photo: what?.photo ?? null,
+    targetId: first.targetId, reason: first.reason, message: first.message, text: what?.text ?? null, photo: what?.photo ?? null, voice: what?.voice ?? null,
     venue: venue ? venueRef(venue) : null, count: Math.max(1, all.length), contacts: emailsOf(all).map(maskEmail),
     claim: coupon ? { title: coupon.title, status: coupon.status, at: coupon.createdAt } : null,
   };

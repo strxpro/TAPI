@@ -57,6 +57,12 @@ select pg_temp.ok('szukanie po pełnej nazwie i po własnym słowie', jsonb_arra
 select pg_temp.ok('ten sam plik drugi raz: ta sama karta', r #>> '{venue,id}' = :'v', r) from pg_temp.call(:ada, 'admin.venues.saveListed', pg_temp.place('{"checkedOn":"2026-12-31","week":null}')) r;
 select pg_temp.ok('nowa data, menu bez powtórek', (select count(*) from public.menu_items i where i.venue_id = :'v') = 2 and (select x.listing ->> 'checkedOn' from public.venues x where x.id = :'v') = '2026-12-31');
 select pg_temp.ok('bez godzin, nie „zamknięte”', r #>> '{open,why}' = 'no_hours', r) from pg_temp.call(null, 'venues.get', '{"slug":"zamkowa"}') r;
+select pg_temp.ok('na liście panelu: dzień i filtr', r #>> '{items,0,checkedOn}' = '2026-12-31' and not exists (select 1 from jsonb_array_elements(r -> 'items') i where not (i -> 'listed')::boolean), r) from pg_temp.call(:ada, 'admin.venues.list', '{"listed":true}') r;
+select pg_temp.ok('gość nie powie „sprawdzone”', r ? 'error', r) from pg_temp.call(:ola, 'admin.venues.checked', jsonb_build_object('venueId', :'v')) r;
+savepoint checked;
+select pg_temp.ok('sprawdzone dziś', not r ? 'error', r) from pg_temp.call(:ada, 'admin.venues.checked', jsonb_build_object('venueId', :'v')) r;
+select pg_temp.ok('i karta to mówi', (r #>> '{listing,checkedOn}')::date = (now() at time zone 'Europe/Warsaw')::date, r) from pg_temp.call(null, 'venues.get', jsonb_build_object('venueId', :'v')) r;
+rollback to savepoint checked;
 select pg_temp.ok('drugi taki sam obok', r ->> 'error' = 'conflict' and r #>> '{details,reason}' = 'duplicate_venue', r) from pg_temp.call(:ada, 'admin.venues.saveListed', pg_temp.place('{"key":"zamkowa-2"}')) r;
 
 /* ────────────────────────────────────────────────────────── śmieci ── */

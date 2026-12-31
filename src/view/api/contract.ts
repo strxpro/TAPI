@@ -140,13 +140,15 @@ export interface Photo {
   /** What is in it, for those who do not see it. */
   about?: L10n | null;
 }
-/** A picture that is not a photograph of this very place. */
+/** What a picture is and where it comes from, when the venue has not put it here itself. */
 export interface PhotoSource {
-  /** `mood`: another place, chosen by us. `render`: this place or its dish, drawn by a computer. */
-  kind: 'mood' | 'render';
+  /** `mood`: another place, chosen by us. `render`: this place or its dish, drawn by a computer. `place`: a photograph of this place or its street, on a free licence or given by the venue. */
+  kind: 'mood' | 'render' | 'place';
   /** „zdjęcie poglądowe”, „wizualizacja wnętrza”. */
   label: L10n;
   author: string | null;
+  /** „CC BY-SA 4.0”: stands next to the author. */
+  license?: string | null;
   /** The page it comes from. */
   url: string | null;
 }
@@ -930,14 +932,14 @@ export interface VenueDetail extends VenueCard {
   listing?: VenueListing | null;
 }
 
-/** The latest true thing a venue has to say: an offer that works, an event to come, a story that is still there. */
-export interface VenueNews {
 /** For the page that lets Google draw its card (config/google.ts). The key works only there. */
 export interface GoogleCard {
   placeId: string;
   key: string;
 }
 
+/** The latest true thing a venue has to say: an offer that works, an event to come, a story that is still there. */
+export interface VenueNews {
   kind: 'offer' | 'event' | 'story';
   id: Id;
   /** Of a story its text, which may be empty: then say „Nowa relacja”. */
@@ -2610,6 +2612,8 @@ export interface ReportCase {
   /** The reported content as it stands now. */
   text: string | null;
   photo: Photo | null;
+  /** The reported recording from a conversation or an opened capsule: the admin may play it for as long as the matter is open. */
+  voice?: Voice | null;
   venue: VenueRef | null;
   /** How many people reported the same thing. */
   count: number;
@@ -2633,6 +2637,9 @@ export interface AdminVenueRow extends VenueRef {
   hasOwner: boolean;
   taps30: number;
   lastTapAt: Iso | null;
+  town?: TownRef | null;
+  /** Only when `listed`: the day its data were last compared with the source. */
+  checkedOn?: DateKey | null;
 }
 export interface AdminVenue {
   venue: BizVenue;
@@ -3233,6 +3240,12 @@ export interface Methods {
    * `countView()` (api/views.ts): it asks once a day per venue. The team and a hidden venue are not counted.
    */
   'venues.viewed': W<'public', V, Ok>;
+  /**
+   * Which place of Google this is, so Google can draw its own card of it: rating, number of opinions, photographs with their
+   * authors. Nothing of that comes through us or is kept. `null` = Google does not know the place. Every answer is counted
+   * (`GOOGLE_CARD`), so ask only when somebody opens the card, and when it is refused open Google Maps instead.
+   */
+  'venues.google': W<'public', V, GoogleCard | null>;
   'reviews.list': R<'public', Paged & V, Page<Review>>;
   /** One per guest and venue: writing again replaces it. Not by the venue's own team. */
   'reviews.save': W<'user', V & { stars: 1 | 2 | 3 | 4 | 5; text: string }, Review>;
@@ -3240,12 +3253,6 @@ export interface Methods {
   /** My private conversation with a venue; an empty one when nobody has written yet. */
   'letters.get': R<'user', V, VenueLetters>;
   /** `not_allowed: off`: nobody reads there (`reads`) or the venue closed the conversation. `own_venue`: I work there. */
-  /**
-   * Which place of Google this is, so Google can draw its own card of it: rating, number of opinions, photographs with their
-   * authors. Nothing of that comes through us or is kept. `null` = Google does not know the place. Every answer is counted
-   * (`GOOGLE_CARD`), so ask only when somebody opens the card, and when it is refused open Google Maps instead.
-   */
-  'venues.google': W<'public', V, GoogleCard | null>;
   'letters.send': W<'user', V & { text: string }, VenueLetters>;
   /** The answers were on the screen. */
   'letters.seen': W<'user', V, Ok>;
@@ -3442,7 +3449,7 @@ export interface Methods {
   /** The contact of one open matter in clear text. It is written into the log and counts towards `LIMITS.revealsPerDay`. */
   'admin.queue.reveal': W<'admin', { itemId: Id }, QueueContact>;
 
-  'admin.venues.list': R<'admin', Paged & { q?: string; status?: VenueStatus; plan?: PlanId; quiet?: boolean }, Page<AdminVenueRow>>;
+  'admin.venues.list': R<'admin', Paged & { q?: string; status?: VenueStatus; plan?: PlanId; quiet?: boolean; /** Only places of our list, the longest unchecked first. */ listed?: boolean }, Page<AdminVenueRow>>;
   'admin.venues.get': R<'admin', V, AdminVenue>;
   /** A venue without an owner, public at once. Everything else about it is edited with `biz.*`. */
   'admin.venues.create': W<'admin', { name: string; kind: VenueKind; address: string; lat: number; lng: number; notDuplicate?: boolean }, BizVenue>;
@@ -3451,6 +3458,8 @@ export interface Methods {
    * whole card and menu are replaced. A place that has a team, or was never on the list, is refused with `duplicate_venue`.
    */
   'admin.venues.saveListed': W<'admin', { place: ListedInput; notDuplicate?: boolean }, AdminVenue>;
+  /** Somebody has compared a place of our list with its sources and everything is right: `checkedOn` becomes today. */
+  'admin.venues.checked': W<'admin', V, AdminVenue>;
   'admin.venues.suspend': W<'admin', V & { reason: DecisionReason; text: string }, AdminVenue>;
   'admin.venues.restore': W<'admin', V, AdminVenue>;
   /** After an invoice was paid, or as a gift. `until: null` only for `base`. */
@@ -3757,6 +3766,7 @@ export const METHODS = {
   'talks.setEta': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: ['talks.messages'] },
 
   'venues.viewed': { auth: 'public', kind: 'write', errors: ['not_found'], invalidates: [] },
+  'venues.google': { auth: 'public', kind: 'write', edge: true, errors: ['not_found', 'limit'], invalidates: [] },
   'reviews.list': { auth: 'public', kind: 'read', errors: ['not_found'] },
   'reviews.save': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: ['reviews.list', 'venues.get', 'venues.list', 'biz.reviews.list', 'biz.today.get', 'biz.results.get'] },
   'reviews.remove': { auth: 'user', kind: 'write', errors: [], invalidates: ['reviews.list', 'venues.get', 'venues.list', 'biz.reviews.list', 'biz.today.get', 'biz.results.get'] },
@@ -3766,7 +3776,6 @@ export const METHODS = {
   'letters.remove': { auth: 'user', kind: 'write', errors: [], invalidates: ['letters.get', 'biz.letters.list', 'biz.today.get', 'inbox.list'] },
   'reports.create': { auth: 'public', kind: 'write', once: true, errors: ['not_found', 'limit'], invalidates: ['admin.queue.list'] },
   'account.export': { auth: 'user', kind: 'read', always: true, errors: ['limit'] },
-  'venues.google': { auth: 'public', kind: 'write', edge: true, errors: ['not_found', 'limit'], invalidates: [] },
   'account.delete': { auth: 'user', kind: 'write', always: true, errors: ['conflict'], invalidates: ['session.get', 'admin.queue.list'] },
   'account.keep': { auth: 'user', kind: 'write', always: true, errors: ['conflict'], invalidates: ['session.get', 'admin.queue.list'] },
   'account.devices': { auth: 'user', kind: 'read', always: true, errors: [] },
@@ -3873,6 +3882,7 @@ export const METHODS = {
   'admin.venues.get': { auth: 'admin', kind: 'read', errors: ['not_found'] },
   'admin.venues.create': { auth: 'admin', kind: 'write', once: true, errors: ['conflict'], invalidates: [...PUBLIC, 'biz.venues.search', 'admin.venues.list', 'admin.business.get', 'admin.audit.list'] },
   'admin.venues.saveListed': { auth: 'admin', kind: 'write', once: true, errors: ['conflict'], invalidates: [...CARD, ...PUBLIC, 'venues.menu', 'biz.venues.search', 'admin.venues.list', 'admin.venues.get', 'admin.business.get', 'admin.audit.list'] },
+  'admin.venues.checked': { auth: 'admin', kind: 'write', errors: ['not_found'], invalidates: [...CARD, 'admin.venues.list', 'admin.venues.get', 'admin.audit.list'] },
   'admin.venues.suspend': { auth: 'admin', kind: 'write', errors: ['not_found'], invalidates: [...CARD, ...PUBLIC, 'admin.audit.list', 'admin.business.get'] },
   'admin.venues.restore': { auth: 'admin', kind: 'write', errors: ['not_found'], invalidates: [...CARD, ...PUBLIC, 'admin.audit.list', 'admin.business.get'] },
   'admin.venues.setPlan': { auth: 'admin', kind: 'write', errors: ['not_found'], invalidates: [...PLAN, ...CARD, ...PUBLIC, 'admin.audit.list', 'admin.business.get'] },

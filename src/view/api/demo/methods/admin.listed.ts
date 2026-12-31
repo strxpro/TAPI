@@ -1,7 +1,7 @@
 /** „Dopisz lokal do listy”: a real place that is not in TAPI yet, by hand or from a file. */
 import type { DateKey, DietTag, L10n, LatLng, ListedInput } from '../../contract';
 import { LINK_HOSTS, TEXT, TOWN, TRAITS, VENUE_KINDS } from '../../../config/business';
-import { Check, fail, forUsers, localNow, uniq, type Handlers } from '../context';
+import { Check, fail, forUsers, localNow, notFound, uniq, type Handlers } from '../context';
 import { townRef } from '../../towns/first';
 import { distanceM } from '../rules/venues';
 import { listedCard, listedMenu } from '../seed/listed';
@@ -111,6 +111,13 @@ export const adminListed: Handlers = forUsers({
     if (!known) for (const { id } of ctx.db.by('stands', 'venueId', venue.id)) ctx.db.remove('stands', id);
     ctx.db.put('menus', { id: venue.id, sections: listedMenu(place) });
     auditVenue(ctx, 'admin.venues.saveListed', venue);
+    return adminVenueView(ctx, venue.id);
+  },
+  'admin.venues.checked'(ctx, { venueId }) {
+    const venue = ctx.db.get('venues', venueId);
+    if (!venue?.listing || venue.removedAt !== null) return notFound();
+    ctx.db.patch('venues', venue.id, { listing: { ...venue.listing, checkedOn: localNow(ctx).date } });
+    auditVenue(ctx, 'admin.venues.checked', venue);
     return adminVenueView(ctx, venue.id);
   },
 });

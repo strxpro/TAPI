@@ -151,7 +151,7 @@ insert into public.reports (case_id, user_id, email, reason, message) values ('9
   ('91000000-0000-4000-8000-000000000001', null, 'ktos@tapi.test', 'offensive', ''), ('91000000-0000-4000-8000-000000000002', :G, null, 'spam', '');
 select private.queue_add('report', '91000000-0000-4000-8000-000000000001', 'v-mlask', :K) as r1, private.queue_add('report', '91000000-0000-4000-8000-000000000002', null, :K) as r2 \gset
 select pg_temp.call(:A, 'admin.queue.list', '{"kinds":["report"]}') as q \gset
-select pg_temp.yes('zgłoszenie', pg_temp.keys(:'q'::jsonb #> '{items,0,report}', 'target social targetId reason message claim text photo venue count contacts')
+select pg_temp.yes('zgłoszenie', pg_temp.keys(:'q'::jsonb #> '{items,0,report}', 'target social targetId reason message claim text photo voice venue count contacts')
   and exists (select 1 from jsonb_array_elements(:'q'::jsonb -> 'items') x where x #>> '{report,text}' = 'Paskudna treść opinii' and x #>> '{report,count}' = '2' and x #> '{report,contacts}' = '["k•••@t•••.test"]'
     and pg_temp.call(:A, 'admin.queue.reveal', jsonb_build_object('itemId', x ->> 'id')) = '{"name":null,"phone":null,"emails":["ktos@tapi.test"]}')
   and :'q' not like '%Zając%');
@@ -283,7 +283,7 @@ select pg_temp.yes('to samo drugi raz niczego nie zmienia', (select count(*) fro
 /* ────────────────────────────────────────────────────────── lokale ── */
 
 select pg_temp.call(:A, 'admin.venues.list', '{"q":"mlask jozefa"}') as l \gset
-select pg_temp.yes('lista lokali', pg_temp.keys(:'l'::jsonb #> '{items,0}', 'id slug name kind kindName listed sample cover hue logo currency status hidden plan planBy hasOwner taps30 lastTapAt') and jsonb_array_length(:'l'::jsonb -> 'items') = 1 and (:'l'::jsonb #>> '{items,0,taps30}')::int = 2);
+select pg_temp.yes('lista lokali', pg_temp.keys(:'l'::jsonb #> '{items,0}', 'id slug name kind kindName listed sample cover hue logo currency status hidden plan planBy hasOwner taps30 lastTapAt town checkedOn') and jsonb_array_length(:'l'::jsonb -> 'items') = 1 and (:'l'::jsonb #>> '{items,0,taps30}')::int = 2);
 select pg_temp.yes('ciche lokale', pg_temp.call(:A, 'admin.venues.list', '{"quiet":true}') #>> '{items,0,id}' = 'v-mlask');
 select pg_temp.yes('strony', (with a as (select pg_temp.call(:A, 'admin.venues.list', '{"limit":2}') x) select jsonb_array_length(x -> 'items') = 2 and jsonb_array_length(pg_temp.call(:A, 'admin.venues.list', jsonb_build_object('limit', 2, 'cursor', x ->> 'cursor')) -> 'items') = 2 from a));
 select pg_temp.no(:A, 'admin.venues.get', '{"venueId":"nie-ma"}', 'not_found');

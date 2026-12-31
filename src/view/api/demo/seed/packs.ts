@@ -71,6 +71,7 @@ export function packsFor(towns: readonly TownId[], args: Record<string, unknown>
   const near = towns.map(closestTo);
   return PACK_IDS.filter((id) => {
     const { covers, names }: Pack = PACKS[id];
-    return near.includes(id) || towns.some(covers) || named.some((value) => names.has(value) || names.has(cleanCode(value)));
+    // The list of the panel asks for every real place there is, wherever it stands.
+    return (args.listed === true && id in LISTED) || near.includes(id) || towns.some(covers) || named.some((value) => names.has(value) || names.has(cleanCode(value)));
   });
 }

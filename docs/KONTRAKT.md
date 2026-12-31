@@ -355,6 +355,7 @@ Zasady: „Relacje znajomych”, „Kapsuła czasu” i „Grupy” niżej.
 | `admin.venues.get` | admin | czyta | Lokal z planem, właścicielami i historią. |
 | `admin.venues.create` | admin | zmienia | Dodaje lokal bez właściciela. |
 | `admin.venues.saveListed` | admin | zmienia | Wstawia lokal z listy albo odświeża go z nową datą sprawdzenia. |
+| `admin.venues.checked` | admin | zmienia | Lokal z listy porównany ze źródłem i wszystko się zgadza: `checkedOn` = dziś. |
 | `admin.venues.suspend` | admin | zmienia | Zawiesza z uzasadnieniem. |
 | `admin.venues.restore` | admin | zmienia | Przywraca. |
 | `admin.venues.setPlan` | admin | zmienia | Ustawia plan po opłaconej fakturze. |
@@ -471,13 +472,13 @@ Prawdziwe miejsce, którego nie ma jeszcze w TAPI. Dane są z tego, co samo o so
 - **Działa jak każdy lokal:** miasto, mapa, W pobliżu, szukanie, karta, menu, galeria, trasa, telefon, strona, zapisanie, obserwowanie, plan dnia i wysłanie znajomemu.
 - **Nie ma tego, czego sam nie obiecał:** punktów, nagród, stuknięcia, rezerwacji w TAPI, relacji i ocen. Ekran ma o tym nie mówić, po prostu nie ma tam takich guzików.
 - **Godziny, których lokal nie podaje:** pusty tydzień i `hoursNote` („Zapytaj w lokalu”). Nigdy „zamknięte”.
-- **Zdjęcia** mają `source`: autor albo „wizualizacja lokalu” i podpis „zdjęcie poglądowe”, gdy to nie jest zdjęcie tego miejsca. Zdjęć ze stron lokali i z Google nie kopiujemy, opinii też nie.
+- **Zdjęcia** mają `source`: `place` to prawdziwe zdjęcie tego miejsca na wolnej licencji (autor, licencja, strona), `mood` „zdjęcie poglądowe”, `render` grafika od lokalu. Główne jest w pliku aplikacji, reszta (`ref` od `foto/`) dociąga się z adresu w `src/view/config/foto.ts`; co można teraz pokazać, mówi `useReach()` z `kit`. Zdjęć ze stron lokali i z Google nie kopiujemy, opinii też nie. Prośba o zgodę: `docs/ZGODY-NA-ZDJECIA.md`.
 - **Alkohol:** `alcohol: true` (sklep z winem) znaczy: jest na liście, na mapie i w szukaniu, ale nie wybieramy go nikomu. Nie ma go w polecanych, w „Zaskocz mnie”, w „obok” i w planie, chyba że ktoś doda go sam.
 - **Cztery drzwi na karcie:** „To mój lokal” (`biz.venues.claim`), „Zaproś ten lokal” (`profile.wish`, `kind: 'venue'`), „Popraw dane” (`reports.create`, `wrong_info`) i „Usuń ten lokal” (`reports.create`, `take_down`). Zgoda admina na „To mój lokal” zdejmuje `listing`: od tej chwili to zwykły lokal, a cofnięcie zgody go przywraca.
 - **Panel:** „Lokalu nie ma jeszcze w TAPI” w nowym lokalu (strona, telefon, data) albo „Z pliku”. Plik to lista `ListedInput`, taka jak `src/view/assets/lokale/skoczow.json`. `key` to adres lokalu: ten sam `key` drugi raz zmienia całą wizytówkę i menu, zdjęć nie rusza. Lokal, który ma już zespół, nie da się nadpisać (`duplicate_venue`).
 - `town` w pliku jest dla lokali z brzegu miasta, którym bliżej do środka sąsiedniej wsi. Bez niego decyduje pinezka.
 - Aplikacja otwiera tylko https. Strona bez https może być źródłem (sam napis), nie może być guzikiem „Strona”.
-- Nowe miasto do pokazu: `python3 tools/lokale.py <folder z danymi>`. `NEAR` w tym pliku mówi, gościom których miejscowości pokazać te lokale jako najbliższe.
+- Nowe miasto do pokazu: `python3 tools/lokale.py <folder z danymi> <miasto>`. Zdjęcia: `photos[]` (galeria) i `dishPhotos[]` (same dania), danie wskazuje swoje przez `photo`. `NEAR` w tym pliku mówi, gościom których miejscowości pokazać te lokale jako najbliższe.
 
 ## Stojak
 
@@ -998,3 +999,4 @@ Plik działa dopiero, gdy metoda go podepnie, i tylko temu, kto go wysłał. Nie
   - Zgłosić można tylko słowa drugiej strony: cel `venue_letter`, w kolejce admina mówi o nim pole `social`.
   - Powiadomienia `letter_reply` (gość) i `biz_letter_new` (cały zespół, przełącznik ten sam co przy opiniach). `BizToday.letters` = ile rozmów czeka na odpowiedź.
 - **Dopisek** (31.12.2026): lokale z listy. Metoda `admin.venues.saveListed`, pola `listed`, `sample`, `kindName` i `alcohol` w wizytówce, `listing` w szczegółach, prośba `venue` w `profile.wish`, powód `take_down` w `reports.create`. Wszystkie nowe pola są nieobowiązkowe. Opis: „Lokal z listy”.
+- **Dopisek** (31.12.2026): panel. `ReportCase.voice` (głosówka z rozmowy albo z otwartej kapsuły; admin odsłucha ją, dopóki sprawa jest otwarta), `AdminVenueRow.town` i `checkedOn`, `admin.venues.list` z `listed: true` (tylko lokale z listy, najdawniej sprawdzone na górze) i metoda `admin.venues.checked` („sprawdzone dziś”). Migracja `0045_panel`.

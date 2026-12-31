@@ -24,7 +24,7 @@ test('the stack holds every kind of trouble, the most urgent first', async () =>
   const b = await bench();
   await b.enter('Ania');
   const { items, counts } = await b.api.call('admin.queue.list', { limit: 50 });
-  assert.deepEqual(counts, { venue: 3, venue_claim: 1, venue_change: 1, report: 2, stand_order: 2, billing: 3, account_deletion: 1 });
+  assert.deepEqual(counts, { venue: 3, venue_claim: 1, venue_change: 1, report: 4, stand_order: 3, billing: 3, account_deletion: 1 });
   const due = items.map(({ dueAt }) => dueAt ?? '9999');
   assert.deepEqual(due, [...due].sort());
   const gossip = items.find((item) => item.id === 'q-plotka');
@@ -111,6 +111,31 @@ test('a reported review disappears, comes back with undo, and stays when the rep
   assert.equal(await seen(), true);
   await b.api.call('admin.queue.decide', { itemId: 'q-plotka', approve: false, reason: 'other', text: 'Zostaje.' });
   assert.equal(await seen(), true);
+});
+
+test('a reported recording can be played by the one who decides, and only as long as the matter is open', async () => {
+  const b = await bench();
+  await b.enter('Ania');
+  const [voice, group] = ['q-glos', 'q-grupa'].map((id) => matters(b, 'report').then((all) => all.find((item) => item.id === id)));
+  const heard = await voice;
+  assert.ok(heard?.kind === 'report' && heard.report.voice && heard.report.voice.seconds > 0 && heard.report.voice.wave.length > 0);
+  const crew = await group;
+  assert.ok(crew?.kind === 'report' && crew.report.social === 'group' && crew.report.voice === null);
+});
+
+test('the list of real places: the longest unchecked first, and one tap says that it was checked today', async () => {
+  const b = await bench();
+  await b.enter('Ania');
+  const list = async () => (await b.api.call('admin.venues.list', { listed: true, limit: 100 })).items;
+  const all = await list();
+  assert.ok(all.length > 5 && all.every(({ listed, checkedOn, town }) => listed && checkedOn && town));
+  const days = all.map(({ checkedOn }) => checkedOn ?? '');
+  assert.deepEqual(days, [...days].sort());
+  const [first] = all;
+  await b.api.call('admin.venues.checked', { venueId: first?.id ?? '' });
+  const after = (await list()).find(({ id }) => id === first?.id);
+  assert.ok((after?.checkedOn ?? '') > (first?.checkedOn ?? ''));
+  await refusal(b.api.call('admin.venues.checked', { venueId: 'v-mlask' }), 'not_found');
 });
 
 test('a stand goes one step at a time and starts working when it is sent', async () => {

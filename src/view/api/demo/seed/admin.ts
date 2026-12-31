@@ -107,6 +107,11 @@ export function adminSeed(calendar: Calendar): BaseRows {
         address: { name: nameOf('lomot'), street: 'ul. Floriańska 97', postCode: '31-019', city: 'Kraków', phone: phoneOf(782) }, itemsGrosze: PRICES.stand.one, shippingGrosze: PRICES.stand.courier,
         paid: true, tracking: 'POKAZ-0001', reason: null, createdAt: at(40, '12:00'), updatedAt: at(33, '15:00'),
       },
+      {
+        id: 'so-siorb', demo: true, venueId: venueId('siorb'), kind: 'stickers', status: 'requested', quantity: 30, design: { color: 'white', caption: nameOf('siorb') }, delivery: 'handover',
+        address: { name: nameOf('siorb'), street: 'ul. Starowiślna 199', postCode: '31-038', city: 'Kraków', phone: phoneOf(783) }, itemsGrosze: 3 * PRICES.stickers.ten.pro, shippingGrosze: 0,
+        paid: false, tracking: null, reason: null, createdAt: ago(3), updatedAt: ago(3),
+      },
     ],
     taps: mlask ? [{
       id: 't-p-maurycy-0', demo: true, personId: 'p-maurycy', venueId: venueId('mlask'), at: at(gossip, '19:05'), test: false, earned: POINTS.visit + POINTS.firstVisit,
@@ -120,17 +125,22 @@ export function adminSeed(calendar: Calendar): BaseRows {
       { id: 'rp-plotka-1', demo: true, target: 'review', targetId: 'rv-plotka', reason: 'fake', message: 'Tego pana nikt u nas nie obsługiwał, a gołębie mają się dobrze.', personId: 'p-fabian', email: null, at: ago(20) },
       { id: 'rp-plotka-2', demo: true, target: 'review', targetId: 'rv-plotka', reason: 'fake', message: 'Brzmi jak plotka z tramwaju.', personId: 'p-eulalia', email: null, at: ago(11) },
       { id: 'rp-proba', demo: true, target: 'story', targetId: 's-lomot-4', reason: 'privacy', message: 'To ja stoję tyłem przy scenie. Nikt mnie nie pytał o zgodę.', personId: 'p-hortek', email: 'hortek@example.com', at: iso(now - 25 * 60_000) },
+      { id: 'rp-glos', demo: true, target: 'room_message', targetId: 't-zosia-1', reason: 'privacy', message: 'To ja gram za ścianą. Ćwiczę, a nie występuję.', personId: 'p-eulalia', email: null, at: ago(6) },
+      { id: 'rp-grupa', demo: true, target: 'group', targetId: 'gr-wloski', reason: 'spam', message: 'Miał być włoski, a jest sama pizza.', personId: 'p-fabian', email: null, at: ago(9) },
     ],
     billing: [bill('ulep', 'pro', 'month', PRICES.founder.month, 18), bill('kromus', 'pro', 'year', PRICES.pro.year, 30), bill('lomot', 'vip', 'month', PRICES.vip.month, 4)],
     planSpans: spans(calendar),
     queue: [
       ...APPLICANTS.map(({ key, hours }) => matter(key, 'venue', venueId(key), hours)),
       matter('plotka', 'report', 'rp-plotka-1', 20, 'review:rv-plotka'), matter('proba', 'report', 'rp-proba', 25 / 60, 'story:s-lomot-4'),
+      matter('glos', 'report', 'rp-glos', 6, 'room_message:t-zosia-1'), matter('grupa', 'report', 'rp-grupa', 9, 'group:gr-wloski'), matter('naklejki', 'stand_order', 'so-siorb', 3),
       matter('stojak-zorzyk', 'stand_order', 'so-zorzyk', 19), matter('stojak-hortensja', 'stand_order', 'so-hortensja', 22),
       matter('plan-ulep', 'billing', 'bl-ulep', 18), matter('plan-kromus', 'billing', 'bl-kromus', 30), matter('plan-lomot', 'billing', 'bl-lomot', 4),
       matter('prosba', 'venue_claim', 'mb-claim', CLAIM.hours), matter('zmiana', 'venue_change', venueId(CHANGE.venue), CHANGE.hours),
       matter('konto', 'account_deletion', 'p-teodor', 52),
     ],
+    wishes: ([['city', 'Wisła', 3], ['city', 'Zakopane', 2], ['language', 'uk', 3], ['language', 'de', 1]] as const).flatMap(([kind, value, people]) =>
+      ['p-fabian', 'p-eulalia', 'p-hortek'].slice(0, people).map((personId, n) => ({ id: `ws-${value}-${n}`, demo: true as const, personId, kind, value, at: at(n + 2, '18:20') }))),
     audit: [
       log(1, at(52, '10:04'), 'Zespół TAPI', 'admin.queue.decide', venueTarget('ulep')),
       log(2, at(40, '12:40'), 'Zespół TAPI', 'admin.stands.update', { type: 'stand_order', id: 'so-lomot', label: nameOf('lomot') }, 'accepted'),

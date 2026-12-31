@@ -10,6 +10,7 @@ import { EMPTY_WEEK } from '../rules/hours';
 import { notify, shortDate } from '../rules/notify';
 import { balanceOf, earnedBy, levelFor } from '../rules/people';
 import { bizVenue, bizVenueRef, planOf, venueRef } from '../rules/venues';
+import { townHere } from '../towns';
 import {
   blockPerson, maskedPerson, noteOf, ownersOf, personRow, personTarget, postNow, postOwners, restoreVenue, statementOf, suspendVenue, venueRow,
 } from './admin.shared';
@@ -33,6 +34,7 @@ function venueLine(ctx: Ctx, venue: VenueRow): AdminVenueRow {
   return {
     ...venueRef(venue), status: venue.status, hidden: venue.hidden, plan, planBy: plan === 'base' ? 'free' : (venue.planBy ?? 'paid'),
     hasOwner: ownersOf(ctx, venue.id).length > 0, taps30: tapsOf(ctx, venue.id).filter(({ at }) => at > month).length, lastTapAt: lastTapOf(ctx, venue.id),
+    town: townHere(venue), checkedOn: venue.listing?.checkedOn ?? null,
   };
 }
 export { venueView as adminVenueView };
@@ -91,7 +93,8 @@ export const adminVenues: Handlers = forUsers({
       .filter((venue) => args.plan === undefined || planOf(ctx, venue) === args.plan)
       .filter((venue) => venue.id === args.q || words.every((word) => plain(`${venue.name} ${venue.address}`).includes(word)))
       .filter((venue) => !args.quiet || isQuiet(ctx, venue))
-      .sort((a, b) => (plain(a.name) === plain(b.name) ? (a.id < b.id ? -1 : 1) : plain(a.name) < plain(b.name) ? -1 : 1));
+      .filter((venue) => !args.listed || venue.listing)
+      .sort((a, b) => (args.listed && a.listing?.checkedOn !== b.listing?.checkedOn ? ((a.listing?.checkedOn ?? '') < (b.listing?.checkedOn ?? '') ? -1 : 1) : plain(a.name) === plain(b.name) ? (a.id < b.id ? -1 : 1) : plain(a.name) < plain(b.name) ? -1 : 1));
     return page(rows, args, (row) => row.id, (row) => venueLine(ctx, row));
   },
   'admin.venues.get': (ctx, { venueId }) => venueView(ctx, venueId),
