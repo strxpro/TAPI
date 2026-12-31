@@ -25,7 +25,7 @@ export default function SignIn({ params, close }: SheetProps<'sign-in'>) {
   const finish = (name?: string) => {
     if (done.current) return;
     done.current = true;
-    if (name) say(t('welcome', { name }), { at: 'top' });
+    if (name) say(t('welcome', { name }));
     close(true);
   };
   /** New: more than the terms is missing. For a desk the name is enough, the questions are for guests. */

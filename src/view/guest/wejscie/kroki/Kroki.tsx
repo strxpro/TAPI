@@ -6,9 +6,9 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { useTown } from '../../../api/towns/useTown';
 import { useT } from '../../../i18n/core';
 import { feel, Icon, PIN, pinPath, hush, say } from '../../../kit';
+import { swallowClick } from '../../../kit/swallow';
 import { router, sheets, useNav } from '../../../shell/app';
 import { screenOn } from '../../../shell/router';
-import { isTab } from '../../../shell/routes';
 import { barwa, type Barwa } from '../../../theme';
 import { burst } from '../start/burst';
 import { T } from '../start/Pin';
@@ -23,14 +23,27 @@ const STEPS: readonly One[] = [
   { id: 'town', hue: 92, at: [`${LAYER} .od-town`, tab('guest.city')], go: () => void sheets.open('town', {}) },
   { id: 'map', hue: 37, screen: 'guest.map', at: [tab('guest.map')], go: () => router.select('guest.map') },
   { id: 'tap', hue: 355, screen: 'guest.tap', at: [tab('guest.tap')], go: () => router.select('guest.tap') },
-  { id: 'plan', hue: 232, screen: 'guest.planner', at: [tab('guest.city')], go: () => void router.push('guest.planner') },
+  { id: 'plan', hue: 232, screen: 'guest.planner', at: [tab('guest.city')], go: () => router.open({ name: 'guest.planner', params: {} }, { tab: 'guest.city' }) },
   { id: 'crew', hue: 293, screen: 'guest.crew', at: [tab('guest.crew')], go: () => router.select('guest.crew') },
 ];
 const SIZE = 46;
 /** The line folds back into the pin by itself, so that it never stands in the way. */
 const READ = 7000;
-/** Somebody who has just come to a new screen looks at it first. */
-const LOOK = 3200;
+/** What a screen is there for. Neither the line nor the pin comes nearer to it than `AIR`. */
+const MAIN = `${LAYER} :is(.k-button, .sk-pin, .sk-mark, .od-do, .od-unfold, [data-part=word], .zn-door button, .k-field, input)`;
+/** Words that are read: the small pin does not stand on them. */
+const WORDS = `${LAYER} :is(p, h1, h2, h3, small, label)`;
+const AIR = 12;
+const LINE = 68;
+
+/** The nearest free height for something `h` tall, from `y` (its lower edge) upwards. `null`: there is none near the thumb. */
+function clearOf(y: number, h: number, x: [number, number], frame: DOMRect, of = MAIN): number | null {
+  const taken = [...document.querySelectorAll(of)].map((one) => one.getBoundingClientRect()).filter(({ width, height }) => width > 0 && height > 0);
+  for (let low = y; low > frame.height * 0.55; low -= 8) {
+    if (!taken.some((one) => one.left - frame.left < x[1] + AIR && one.right - frame.left > x[0] - AIR && one.top - frame.top < low + AIR && one.bottom - frame.top > low - h - AIR)) return low;
+  }
+  return null;
+}
 
 export interface KrokiProps {
   /** Nothing else is on the glass: no sheet, no welcome, no move between screens. */
@@ -49,7 +62,9 @@ export default function Kroki({ shown, saved, onSave, onEnd }: KrokiProps) {
   const [done, setDone] = useState<readonly string[]>(() => saved.split(',').filter(Boolean));
   const [open, setOpen] = useState(false);
   const cameOut = useRef(0);
-  const [place, setPlace] = useState<{ x: number; y: number; up: boolean } | null>(null);
+  const [place, setPlace] = useState<{ x: number; y: number; up: boolean; /** The lower edge of the line and how far from the right edge it ends. */ line: number; right: number } | null>(null);
+  /** The person reads the page: nothing of ours on it until they go somewhere else. */
+  const [quiet, setQuiet] = useState(false);
   const now = STEPS.find(({ id }) => !done.includes(id));
 
   const tick = useCallback((id: Id) => setDone((all) => (all.includes(id) ? all : [...all, id])), []);
@@ -88,21 +103,43 @@ export default function Kroki({ shown, saved, onSave, onEnd }: KrokiProps) {
       const [frame, at] = [el.getBoundingClientRect(), thing?.getBoundingClientRect()];
       if (!at) return;
       const up = at.top - frame.top < frame.height / 2;
-      setPlace({ x: at.left - frame.left + (up ? Math.min(at.width / 2, 48) : at.width / 2), y: (up ? at.bottom : at.top) - frame.top, up });
+      const x = at.left - frame.left + (up ? Math.min(at.width / 2, 48) : at.width / 2);
+      const y = (up ? at.bottom : at.top) - frame.top;
+      if (up) return setPlace({ x, y, up, line: y, right: AIR });
+      const high = SIZE * PIN + 4;
+      // By its tab, else at an edge of the screen, else a little higher.
+      const spot = [x, frame.width - SIZE / 2 - AIR, SIZE / 2 + AIR].find((one) => clearOf(y, high, [one - SIZE / 2, one + SIZE / 2], frame, `${MAIN}, ${WORDS}`) === y);
+      const pinY = spot === undefined ? clearOf(y, high, [x - SIZE / 2, x + SIZE / 2], frame) ?? y : y;
+      // A round button at the right leaves it the rest of the width; otherwise it goes up until nothing important lies under it.
+      const beside = [...document.querySelectorAll(MAIN)].map((one) => one.getBoundingClientRect()).filter((one) => one.width > 0 && one.top - frame.top < y - 8 + AIR && one.bottom - frame.top > y - 8 - LINE - AIR).map(({ left }) => left - frame.left);
+      const end = Math.min(frame.width, ...beside);
+      const low = end > frame.width * 0.7 ? y - 8 : clearOf(y - 8, LINE, [AIR, frame.width - AIR], frame) ?? y - 8;
+      setPlace({ x: spot ?? x, y: pinY, up, line: low, right: low === y - 8 && end > frame.width * 0.7 && end < frame.width ? frame.width - end + AIR : AIR });
     };
     look();
     // The screen may still be coming in.
     const later = setTimeout(look, 500);
     addEventListener('resize', look);
     return () => { clearTimeout(later); removeEventListener('resize', look); };
-  }, [shown, target, top]);
+  }, [shown, target, top, quiet]);
+  useEffect(() => {
+    setQuiet(false);
+    const scrolled = (event: Event) => {
+      const page = event.target;
+      if (!(page instanceof Element) || page.scrollTop < 24 || !page.closest(LAYER) || page.scrollHeight - page.clientHeight < 24) return;
+      setOpen(false);
+      setQuiet(true);
+    };
+    const from = setTimeout(() => document.addEventListener('scroll', scrolled, { capture: true, passive: true }), 700);
+    return () => { clearTimeout(from); document.removeEventListener('scroll', scrolled, true); };
+  }, [top, target]);
 
   /* ─── the line ─── */
   useEffect(() => {
     if (!shown) return setOpen(false);
-    // Over a screen with work of its own (the plan) the pin only waits.
-    if (now && !isTab(top)) return;
-    const wait = now && STEPS.some(({ screen }) => screen === top) ? LOOK : 900;
+    // On every screen but the first the person has come to see that screen: the pin only waits at the edge.
+    if (now && top !== 'guest.city') return;
+    const wait = 900;
     const first = setTimeout(() => { cameOut.current = performance.now(); setOpen(true); feel('szept'); }, wait);
     const last = setTimeout(() => (now ? setOpen(false) : onEnd()), wait + (now ? READ : 3600));
     return () => { clearTimeout(first); clearTimeout(last); };
@@ -128,15 +165,32 @@ export default function Kroki({ shown, saved, onSave, onEnd }: KrokiProps) {
   };
   // A finger already on its way to a folded pin wants to read, not to leave.
   const onPin = () => { if (!open) { feel('dotyk'); setOpen(true); } else if (performance.now() - cameOut.current > 450) go(); };
-  const skip = () => { feel('cofnij'); say(t('later'), { at: 'top' }); onEnd(); };
+  const skip = () => { feel('cofnij'); say(t('later')); onEnd(); };
+  /** A finger that goes up or down over the line belongs to the page under it. */
+  const pull = useRef<{ y: number; page: Element | null; moved: boolean } | null>(null);
+  const onDown = (event: React.PointerEvent) => { pull.current = { y: event.clientY, page: document.querySelector(`${LAYER} [data-scroller], ${LAYER} .k-view`), moved: false }; };
+  const onMove = (event: React.PointerEvent) => {
+    const held = pull.current;
+    if (!held || (!held.moved && Math.abs(event.clientY - held.y) < 8)) return;
+    if (!held.moved) event.currentTarget.setPointerCapture(event.pointerId);
+    held.moved = true;
+    held.page?.scrollBy(0, held.y - event.clientY);
+    held.y = event.clientY;
+  };
+  const onUp = () => {
+    if (!pull.current?.moved) return void (pull.current = null);
+    pull.current = null;
+    swallowClick();
+    setOpen(false);
+  };
   const n = now ? STEPS.indexOf(now) + 1 : STEPS.length;
   const words = now ? t(now.id) : t('end');
   const count = t('count', { n, all: STEPS.length });
   return (
-    <div ref={box} className="wk" hidden={!shown || !place} {...barwa(target.hue)}>
+    <div ref={box} className="wk" hidden={!shown || !place} data-quiet={(quiet && !open) || undefined} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} {...barwa(target.hue)}>
       {place ? (
         <>
-          <div className="wk-line" data-open={open || undefined} data-up={place.up || undefined} style={{ [place.up ? 'top' : 'bottom']: place.up ? place.y + SIZE + 12 : `calc(100% - ${place.y - SIZE - 6}px)`, transformOrigin: `${place.x - 12}px ${place.up ? '-24px' : 'calc(100% + 24px)'}` }}>
+          <div className="wk-line" data-open={open || undefined} data-up={place.up || undefined} style={{ [place.up ? 'top' : 'bottom']: place.up ? place.y + 8 : `calc(100% - ${place.line}px)`, right: place.right, transformOrigin: `${place.x - 12}px ${place.up ? '24px' : 'calc(100% - 24px)'}` }}>
             <button type="button" className="wk-go" aria-disabled={!now || undefined} onClick={go}>
               <span role="status"><b>{words}</b>{now ? <small>{count}</small> : null}</span>
               {now ? <Icon name="arrow" size={22} weight={2.6} /> : null}

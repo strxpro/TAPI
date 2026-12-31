@@ -31,13 +31,13 @@
 /* ── the tab under the camera ── */
 .sk-home .k-pagehead h1 { white-space: pre-line; }
 .sk-home .k-view { padding-bottom: calc(var(--nav-room) + 12px); }
-.sk-door { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 26px 0 30px; text-align: center; }
+.sk-door { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 20px 0 24px; text-align: center; }
 .sk-door > p { max-width: 20em; font-size: 1.0625rem; font-weight: 650; line-height: 1.35; text-wrap: balance; }
 .sk-pin { padding: 0; border: 0; background: none; color: inherit; touch-action: pan-y; }
 .sk-skin { display: block; }
 .sk-mark { display: block; }
 .sk-black-in > b { max-width: 78%; font-size: .9375rem; font-weight: 800; line-height: 1.1; color: var(--full); }
-.sk-home section { margin-bottom: 26px; }
+.sk-home section { margin-bottom: 20px; }
 .sk-home h2 { font-family: var(--font-head); font-size: calc(24px + var(--more)); font-weight: 900; letter-spacing: -.025em; line-height: 1.05; }
 .sk-type > h2 { margin-bottom: 12px; }
 .sk-field { display: grid; gap: 12px; }
@@ -48,6 +48,7 @@
 .sk-field .k-digits > span:nth-child(4) { margin-right: 5px; }
 .sk-field .k-digits > span:nth-child(5) { margin-left: 5px; }
 .sk-home .k-field-note[role=alert] { color: inherit; }
+.sk-wrong { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 1.0625rem; font-weight: 800; }
 .sk-row-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .sk-row-head small { flex: none; font-size: .9375rem; font-weight: 650; }
 .sk-stands { display: flex; gap: 6px; margin-inline: calc(-1 * var(--edge)); padding-inline: calc(var(--edge) - 6px); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }

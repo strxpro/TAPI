@@ -37,7 +37,7 @@ export const Circles = memo(function Circles({ active }: { active: boolean }) {
 function Newest({ ring }: { ring: MomentRing }) {
   const one = [...ring.moments].reverse().find((moment) => moment.photo) ?? ring.moments.at(-1);
   if (one?.photo) return <Photo photo={one.photo} radius={0} />;
-  return <em {...barwa(THEME_HUE[one?.theme ?? 'peach'])}>{one?.text?.split(/\s+/).slice(0, 4).join(' ')}</em>;
+  return <em {...barwa(THEME_HUE[one?.theme ?? 'peach'])}><span>{one?.text}</span></em>;
 }
 function Friend({ ring }: { ring: MomentRing }) {
   const t = useT(copy);

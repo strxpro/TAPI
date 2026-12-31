@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { feel } from '../feel/feel';
 import { calm, clamp } from '../motion/spring';
 import { barwa, type Barwa } from '../theme/tokens';
-import { buttonsOf, slideOver } from './slideOver';
+import { slideOver } from './slideOver';
 import './wachlarz.css';
 
 export interface WachlarzChoice<K extends string> {
@@ -28,7 +28,7 @@ export interface WachlarzProps<K extends string> {
   /** Nothing stands above and below these lines. */
   roof: number;
   floor: number;
-  /** A place with more buttons: the same finger may let go on one of them too. */
+  /** A place with more buttons. They wait for a tap of their own: a finger that lets go over it chooses nothing and leaves everything standing. */
   beside?(): HTMLElement | null;
   onPick(key: K): void;
   /** It begins to go: what stands around it may fade together with it. */
@@ -118,21 +118,21 @@ export function Wachlarz<K extends string>({ label, choices, value, at, finger, 
       return best?.key ?? null;
     };
     const inside = (x: number, y: number): Point => ({ x: (x - edge.left) / zoom - cx, y: (y - edge.top) / zoom - cy });
-    const others = buttonsOf(latest.current.beside?.() ?? null);
-    return slideOver<K | HTMLElement>({
+    let last = at;
+    const overMore = () => {
+      const more = latest.current.beside?.()?.getBoundingClientRect();
+      return Boolean(more && last.x >= more.left && last.x < more.right && last.y >= more.top && last.y < more.bottom);
+    };
+    return slideOver<K>({
       finger,
       from: { x: at.x * zoom + edge.left, y: at.y * zoom + edge.top },
-      move: (x, y) => lens(inside(x, y)),
-      find: (x, y) => find(inside(x, y)) ?? others.find(x, y),
-      near: (key) => {
-        others.near(key instanceof HTMLElement ? key : null);
-        setNear(key instanceof HTMLElement ? null : key);
-      },
+      move: (x, y) => { last = { x, y }; lens(inside(x, y)); },
+      find: (x, y) => find(inside(x, y)),
+      near: setNear,
       end: (key, moved) => {
         lens(null);
-        if (key instanceof HTMLElement) key.click();
-        else if (key) pick(key);
-        else if (moved) leave(null);
+        if (key) pick(key);
+        else if (moved && !overMore()) leave(null);
       },
     });
     // One finger, one place.

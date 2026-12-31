@@ -7,8 +7,9 @@ import { data, useSession } from '../../api';
 import { parseLink, type VenueRef } from '../../api/contract';
 import { boot, camera, open, type Permission } from '../../feel/bridge';
 import { useT } from '../../i18n/core';
-import { Button, feel, Icon, PageHead, pressOf, say, Screen, useElastic, ZnakLokalu } from '../../kit';
+import { Button, feel, Icon, PageHead, pressOf, Screen, useElastic, ZnakLokalu } from '../../kit';
 import { preloadMap } from '../../map';
+import { calm } from '../../motion';
 import { router, useAccess, worlds } from '../../shell/app';
 import { Mark } from '../../shell/Logo';
 import { preload, type ParamsOf, type ScreenProps } from '../../shell/routes';
@@ -58,6 +59,7 @@ export default function Tap({ active }: ScreenProps<'guest.tap'>) {
     };
   }, [active]);
 
+  const [wrong, setWrong] = useState(false);
   const arrive = (code: string, via: ParamsOf<'guest.stamp'>['via']) => {
     served.current = true;
     router.push('guest.stamp', { code, via });
@@ -77,6 +79,7 @@ export default function Tap({ active }: ScreenProps<'guest.tap'>) {
     try {
       const found = await camera.scan({ title: t('scanTitle'), hint: t('scanHint'), wrong: t('scanWrong'), accept: OURS, manual: true, accent: tones(SCAN_HUE).full });
       setTrouble(null);
+      setWrong(false);
       if (found.status === 'manual') return type();
       if (found.status === 'cancelled') {
         const allowed: Permission = await camera.permission();
@@ -85,7 +88,9 @@ export default function Tap({ active }: ScreenProps<'guest.tap'>) {
       const link = parseLink(found.text);
       if (link?.kind === 'stand') return arrive(link.code, 'camera');
       feel('odmowa');
-      say(t('scanWrong'), { at: 'top' });
+      // Said where the other way in stands: the code can be typed right there.
+      setWrong(true);
+      field.current?.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' });
     } catch {
       setTrouble('broken');
     } finally {
@@ -116,7 +121,8 @@ export default function Tap({ active }: ScreenProps<'guest.tap'>) {
         </div>
         <section ref={field} className="sk-type" aria-label={t('orType')}>
           <h2>{t('orType')}</h2>
-          <CodeField onFound={(code) => arrive(code, 'typed')} onCount={setTyped} onBusy={setAsking} />
+          <CodeField onFound={(code) => arrive(code, 'typed')} onCount={(count) => { setTyped(count); if (count) setWrong(false); }} onBusy={setAsking} />
+          {wrong ? <p className="sk-wrong" role="alert"><Icon name="close" size={18} weight={2.8} />{t('scanWrong')}</p> : null}
           {trouble === 'off' ? <div className="sk-set"><Button look="soft" onPress={() => void open.settings()}>{t('settings')}</Button></div> : null}
         </section>
         {samples.length ? (

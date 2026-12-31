@@ -1,5 +1,8 @@
 .stand-in { display: flex; flex-direction: column; gap: 12px; min-height: 100%; padding: calc(var(--safe-top, 0px) + 24px) var(--edge) calc(var(--safe-bottom, 0px) + var(--edge)); }
 .layer:not(.deep) .stand-in { padding-bottom: var(--nav-room); }
+/* A whole screen on its way: its own colour from the first moment. */
+.stand-in[data-light] { background: var(--full); }
+.stand-in[data-light] .stand-in-title, .stand-in[data-light] .peek-row :is(i, b, small) { background: var(--field); }
 .sheet .stand-in { padding: 0; min-height: 260px; }
 /* Nothing to show: the little drawing, one sentence, one way out. */
 .stand-in-big { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 24px 12px; text-align: center; }

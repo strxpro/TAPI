@@ -14,7 +14,7 @@ import type { Box } from '../motion/body';
 import { calm, clamp, lerp, onDraw, smooth, Spring, SPRINGS, type Feel } from '../motion/spring';
 import type { Barwa } from '../theme';
 import { wear } from './light';
-import { boxIn, elementOf } from './source';
+import { boxIn, colourOf, elementOf } from './source';
 import { menu } from './menu';
 import { TABS, type Tab } from './routes';
 
@@ -57,6 +57,8 @@ interface Swipe {
   width: number;
 }
 
+/** The greatest distance between the first and the last corner of a sheet, in parts of its way. */
+const LATE = 0.2;
 const isSheet = (entry: Entry | SheetEntry): entry is SheetEntry => 'sheet' in entry;
 export const upperOf = ({ direction, from, to }: Transition): Entry | SheetEntry => (direction === 'forward' ? to : from);
 
@@ -79,6 +81,8 @@ class Run {
   /** The corner of a sheet at rest, px. */
   corner = 0;
   grown: ResizeObserver | null = null;
+  /** A sheet begins and ends in the colour of the thing it came from. */
+  dye: HTMLElement | null = null;
 
   constructor(
     readonly key: string,
@@ -115,8 +119,8 @@ class Run {
   aim(open: boolean, feeling: Feel): void {
     if (this.kind === 'sheet') {
       const { lead, lag, pull } = this.rubber;
-      lead.tune(open ? SPRINGS.gum : SPRINGS.shrink).to(open ? 1 : 0);
-      lag.tune(open ? SPRINGS.lag : SPRINGS.page).to(open ? 1 : 0);
+      lead.tune(open ? SPRINGS.gum : SPRINGS.snap).to(open ? 1 : 0);
+      lag.tune(open ? SPRINGS.lag : SPRINGS.snap).to(open ? 1 : 0);
       pull.tune(open ? SPRINGS.pop : SPRINGS.page).to(0);
       return;
     }
@@ -338,7 +342,16 @@ export class Stage {
       run = new Run(upper.key, 'sheet', layer, body, below, frame, boxIn(home, lift), boxOf(layer, lift));
       run.round = Math.abs(home.width - home.height) < 1 && source !== undefined;
       run.corner = Number.parseFloat(getComputedStyle(layer).borderTopLeftRadius) || 0;
-      if (layer.parentElement) layer.parentElement.dataset.moves = '';
+      if (layer.parentElement) {
+        layer.parentElement.dataset.moves = '';
+        run.dye = document.createElement('div');
+        run.dye.className = 'dye sheet-dye';
+        const block = source && elementOf(source.id, null);
+        const colour = block && colourOf(block);
+        if (colour) run.dye.style.backgroundColor = colour;
+        else wear(run.dye, this.hueOf(this.router.tab));
+        layer.parentElement.append(run.dye);
+      }
       // What it says may arrive while it is still growing.
       run.grown = new ResizeObserver(() => (run.opened = boxOf(layer, lift)));
       run.grown.observe(layer);
@@ -369,6 +382,8 @@ export class Stage {
     if (run.kind !== 'sheet') return;
     const scrim = scrimOf(run.layer);
     if (scrim) scrim.style.opacity = '';
+    run.dye?.remove();
+    run.body.style.opacity = run.body.style.transform = run.body.style.transformOrigin = '';
     const lift = run.layer.parentElement;
     if (lift) {
       lift.style.clipPath = lift.style.translate = '';
@@ -417,21 +432,25 @@ export class Stage {
   #paint(run: Run, q: number): void {
     if (run.kind === 'morph') return run.picture?.draw(run.box, q);
     const { closed, opened, body, layer } = run;
-    const [a, b, pull] = [run.rubber.lead.p, run.rubber.lag.p, run.rubber.pull.p];
+    const [a, pull] = [run.rubber.lead.p, run.rubber.pull.p];
+    // The far corners are late, never so late that the paper turns into a rag.
+    const b = clamp(run.rubber.lag.p, a - LATE, a + LATE);
     const lift = layer.parentElement;
     const scrim = scrimOf(layer);
     if (scrim) scrim.style.opacity = String(q);
     if (!lift || calm()) return;
     // The nearest corner arrives first, the farthest one is late and swings over.
     const goal = boxPts(opened, run.corner);
-    const start = run.round ? boxPts(closed, closed.w / 2) : pinPts(closed);
+    const start = run.round ? boxPts(closed, closed.w / 2) : closed.w > closed.h * 1.4 ? boxPts(closed, closed.h / 2) : pinPts(closed);
     const far = goal.map((v, i) => (i % 2 ? 0 : Math.hypot(start[i]! - v, start[i + 1]! - goal[i + 1]!)));
     const most = Math.max(1, ...far);
     lift.style.clipPath = `path('${pathOf(goal.map((v, i) => lerp(start[i]!, v, lerp(a, b, clamp(far[i - (i % 2)]! / most, 0, 1) ** 2))))}')`;
     lift.style.translate = pull ? `0 ${pull.toFixed(1)}px` : '';
-    const words = clamp((a - 0.35) / 0.55, 0, 1);
-    body.style.opacity = String(words);
-    body.style.transform = `translateY(${lerp(26, 0, words)}px)`;
+    // What it says grows and shrinks together with the paper, and the colour of the thing it came from lies over it at the small end.
+    if (run.dye) run.dye.style.opacity = String(1 - smooth(a, 0.12, 0.5));
+    const small = clamp(a, 0, 1);
+    body.style.transformOrigin = `${(closed.x + closed.w / 2 - opened.x).toFixed(1)}px ${(closed.y + closed.h / 2 - opened.y).toFixed(1)}px`;
+    body.style.transform = small === 1 ? '' : `scale(${lerp(0.55, 1, small).toFixed(4)})`;
   }
 
   #drawNav(): void {

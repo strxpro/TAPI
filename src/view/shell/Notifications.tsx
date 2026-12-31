@@ -42,7 +42,7 @@ export default function Notifications({ close }: CardProps) {
     if (one.link.to === 'inbox') return;
     close();
     const result = await openTarget(worlds, { from: 'notification', link: one.link });
-    if (result === 'refused' || result === 'foreign') say(t(result), { at: 'top' });
+    if (result === 'refused' || result === 'foreign') say(t(result));
   };
   return (
     <div className="news">

@@ -140,7 +140,10 @@ button.t-older { border-radius: 22px; background: var(--surf); }
 .t-pin > i { position: absolute; left: -2.5px; top: -2.5px; background: var(--rim, transparent); }
 .t-faces { display: inline-flex; flex: none; }
 .t-faces:empty { display: none; }
-.t-faces > * + * { margin-left: calc(var(--face) * -0.1); }
+.t-faces > * + * { margin-left: calc(var(--face) * -0.05); }
+/* A face fills the pin, and its letters stand in the middle of the round part. */
+.t-pin > span > .k-person { width: 100% !important; height: 100% !important; border-radius: 0; }
+.t-pin > span > .k-person > b { translate: 0 -.02em; }
 .t-sign { width: 100%; height: 86%; display: grid; place-items: center; }
 
 /* ── things from the city ── */

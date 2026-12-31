@@ -31,9 +31,11 @@ const HeldVenue = lazy(() => import('./Held'));
 /** Sheets without search over them: search itself, and the steps that ask who the person is. */
 const ASKS: ReadonlySet<string> = new Set<SheetName>(['search', 'sign-in', 'terms']);
 
-/** A finger on a venue: its card is on the way before the finger is lifted. */
+/** What opens out of what: a finger lies on a thing, and its screen is on the way before the finger is lifted. */
+const NEXT = { venue: 'guest.venue', event: 'guest.event', person: 'guest.friend', moment: 'guest.moment', story: 'guest.stories', talk: 'guest.talk', capsule: 'guest.capsule' } as const;
 const warm = (event: PointerEvent): void => {
-  if (event.target instanceof Element && event.target.closest('[data-morph^="venue-"]')) void preload('guest.venue').catch(() => {});
+  const kind = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-morph]')?.dataset.morph?.split('-')[0] : undefined;
+  if (kind && kind in NEXT) void preload(NEXT[kind as keyof typeof NEXT]).catch(() => {});
 };
 
 export interface FrameProps {

@@ -81,7 +81,8 @@ export function targetOfAppLink(link: AppLink): Target {
     case 'talk':
       return { place: { name: 'guest.talk', params: { talkId: link.talkId } }, tab: 'guest.crew' };
     case 'friends':
-      return { place: { name: 'guest.crew', params: {} }, tab: 'guest.crew' };
+      // A group is a conversation: whoever is in it reads there who has just come.
+      return { place: link.capsuleId ? { name: 'guest.capsule', params: { capsuleId: link.capsuleId } } : link.groupId ? { name: 'guest.talk', params: { talkId: link.groupId } } : { name: 'guest.crew', params: {} }, tab: 'guest.crew' };
     case 'biz_bookings':
       return { place: { name: 'biz.bookings', params: { date: link.date, bookingId: link.bookingId } }, tab: 'biz.bookings', venueId: link.venueId };
     case 'biz_today':

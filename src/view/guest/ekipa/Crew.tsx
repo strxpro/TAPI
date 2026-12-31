@@ -1,11 +1,12 @@
 /** The tab „Znajomi”: people, conversations, groups and capsules, each in its own light and one tap away. */
-import { useRef, type CSSProperties } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import { requireSession, useQuery, useSession } from '../../api';
 import { useT } from '../../i18n/core';
-import { Button, Icon, PageHead, Pasek, PIN, pinPath, Screen, Wait, type IconName } from '../../kit';
+import { Button, feel, Icon, PageHead, Pasek, PIN, pinPath, Screen, Wait, type IconName } from '../../kit';
+import { calm } from '../../motion';
 import { sheets, useScroll } from '../../shell/app';
 import { useLight } from '../../shell/light';
-import type { ScreenProps } from '../../shell/routes';
+import { preload, type RouteName, type ScreenProps } from '../../shell/routes';
 import { barwa } from '../../theme';
 import { Shelf } from '../kapsula/Shelf';
 import { useLook } from '../miasto/known';
@@ -19,6 +20,9 @@ import './ekipa.css';
 
 const PARTS: readonly Part[] = ['people', 'talks', 'groups', 'capsules'];
 
+/** Where one goes from here: on the way as soon as somebody is in the tab, so none of them opens as an empty page. */
+const NEXT: readonly RouteName[] = ['guest.friend', 'guest.moment', 'guest.stories', 'guest.talk', 'guest.moment-new', 'guest.capsule', 'guest.capsule-new'];
+
 export default function Crew({ entryKey, active }: ScreenProps<'guest.crew'>) {
   const t = useT(words);
   const session = useSession();
@@ -27,6 +31,11 @@ export default function Crew({ entryKey, active }: ScreenProps<'guest.crew'>) {
   const box = useRef<HTMLDivElement>(null);
   const hue = inside ? PART_HUE[part] : PART_HUE.people;
   useScroll(entryKey, box);
+  useEffect(() => {
+    if (!inside || !active) return;
+    const timer = setTimeout(() => { for (const name of NEXT) void preload(name).catch(() => undefined); }, 250);
+    return () => clearTimeout(timer);
+  }, [inside, active]);
   useLight(entryKey, hue);
   const ground = useLook() === 'dark' ? 'glow' : 'full';
   const badge = useQuery('friends.badge', {}, { enabled: inside, pollMs: active ? 20_000 : false }).data;
@@ -50,12 +59,17 @@ export default function Crew({ entryKey, active }: ScreenProps<'guest.crew'>) {
   );
 }
 
-const DOOR: readonly { id: 'door1' | 'door2' | 'door3' | 'door4'; icon: IconName; hue: number }[] = [
-  { id: 'door1', icon: 'people', hue: 92 }, { id: 'door2', icon: 'chat', hue: 232 }, { id: 'door3', icon: 'image', hue: 37 }, { id: 'door4', icon: 'lock', hue: 355 },
+const DOOR: readonly { id: 'door1' | 'door2' | 'door3' | 'door4'; icon: IconName; hue: number; to: Part }[] = [
+  { id: 'door1', icon: 'people', hue: 92, to: 'people' }, { id: 'door2', icon: 'chat', hue: 232, to: 'talks' }, { id: 'door3', icon: 'image', hue: 37, to: 'people' }, { id: 'door4', icon: 'lock', hue: 355, to: 'capsules' },
 ];
-/** Nobody is signed in: what this place is, in four signs, and one way in. */
+/** Nobody is signed in: what this place is, in four signs. Each jumps under the finger, asks who it is and leads to its own part. */
 function Door({ ground }: { ground: 'glow' | 'full' }) {
   const t = useT(words);
+  const enter = async (to: Part, sign: Element | null) => {
+    feel('dotyk');
+    if (sign && !calm()) await sign.animate([{ transform: 'none' }, { transform: 'scale(1.12, .84)', offset: 0.22 }, { transform: 'translateY(-26px) scale(.94, 1.1) rotate(-7deg)', offset: 0.55 }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.3,.9,.4,1)' }).finished.catch(() => undefined);
+    await requireSession(() => choosePart(to), 'crew');
+  };
   return (
     <div className="zn" {...barwa(PART_HUE.people)}>
       <Screen ground={ground} footer={(
@@ -66,9 +80,9 @@ function Door({ ground }: { ground: 'glow' | 'full' }) {
       )}>
         <PageHead title={t('title')} sub={t('doorText')} />
         <ul className="zn-door">
-          {DOOR.map(({ id, icon, hue }, i) => (
+          {DOOR.map(({ id, icon, hue, to }, i) => (
             <li key={id} className="k-rise" style={{ '--turn': i } as CSSProperties} {...barwa(hue)}>
-              <i style={{ width: 96, height: 96 * PIN, clipPath: `path('${pinPath(96)}')` }}><Icon name={icon} size={40} weight={2.2} /></i><b>{t(id)}</b>
+              <button type="button" data-press="" onClick={(event) => void enter(to, event.currentTarget.firstElementChild)}><i style={{ width: 96, height: 96 * PIN, clipPath: `path('${pinPath(96)}')` }}><Icon name={icon} size={40} weight={2.2} /></i><b>{t(id)}</b></button>
             </li>
           ))}
         </ul>

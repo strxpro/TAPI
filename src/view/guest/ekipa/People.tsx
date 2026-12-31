@@ -103,10 +103,16 @@ function HereCard({ one }: { one: FriendHere }) {
   });
   return (
     <article className="zn-herecard" {...barwa(dye(venue ?? { id: person.id }, PART_HUE.people))}>
-      <button type="button" className="zn-here-in" data-press="" aria-label={`${person.name}, ${venue?.name ?? t('onMap')}, ${t('till', { time: f.time(until) })}`} onClick={(event) => { feel('rosnie'); if (venue) router.push('guest.venue', { venueId: venue.id }, pressOf(event, event.currentTarget)); else openFriend(person.id, pressOf(event, event.currentTarget)); }}>
-        <span className="zn-here-face"><Twarz who={person} size={84} />{venue ? <i><ZnakLokalu venue={venue} size={36} rim /></i> : null}</span>
-        <span className="zn-here-main"><strong>{firstName(person.name)}</strong><b>{venue?.name ?? t('onMap')}</b><small>{t('till', { time: f.time(until) })}</small></span>
+      {/* The face and the name are the person, the sign and its name are the place: two things, two ways. */}
+      <button type="button" className="zn-here-in" data-press="" aria-label={person.name} onClick={(event) => { feel('rosnie'); openFriend(person.id, pressOf(event, event.currentTarget)); }}>
+        <Twarz who={person} size={68} />
+        <strong>{firstName(person.name)}</strong>
       </button>
+      {venue ? (
+        <button type="button" className="zn-here-venue" data-press="" aria-label={`${venue.name}, ${t('till', { time: f.time(until) })}`} onClick={(event) => { feel('rosnie'); router.push('guest.venue', { venueId: venue.id }, pressOf(event, event.currentTarget)); }}>
+          <ZnakLokalu venue={venue} size={40} rim /><span className="zn-here-where"><b>{venue.name}</b><small>{t('till', { time: f.time(until) })}</small></span><Icon name="next" size={20} weight={2.6} />
+        </button>
+      ) : <p className="zn-here-venue"><Icon name="pin" size={26} weight={2.4} /><span className="zn-here-where"><b>{t('onMap')}</b><small>{t('till', { time: f.time(until) })}</small></span></p>}
       <div className="zn-here-do">
         {sent ? <Button size="small" icon="check" onPress={() => router.push('guest.talk', { talkId: sent.talkId })}>{t('coming', { time: f.time(sent.at) })}</Button>
           : <Button size="small" icon="walk" act={come}>{t('comeAt', { time: f.time(at) })}</Button>}

@@ -9,7 +9,7 @@ import { barwa, hueFor, WORLD_HUE, type Barwa } from '../theme';
 import { worldOf, type Tab } from './routes';
 
 /** The tabs of the guest are rooms of different colours, side by side in the menu: sky, sun, violet, raspberry. The other two worlds have one each. */
-const TAB_HUE: Readonly<Partial<Record<Tab, number>>> = { 'guest.map': 232, 'guest.tap': 90, 'guest.crew': 293 };
+const TAB_HUE: Readonly<Partial<Record<Tab, number>>> = { 'guest.map': 232, 'guest.tap': 78, 'guest.crew': 293 };
 export const hueOfTab = (tab: Tab): Barwa => TAB_HUE[tab] ?? worldOf(tab);
 
 const lights = new Map<string, Barwa>();

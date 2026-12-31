@@ -1,10 +1,10 @@
 /** Adding somebody: by the nick, by the QR on this phone, or by a link. The same sheet sends the link of one evening. */
 import { useEffect, useRef, useState } from 'react';
-import { data, useMutation, useQuery, useSession } from '../../api';
+import { useMutation, useQuery, useSession } from '../../api';
 import { makeLink } from '../../api/contract';
 import { cleanHandle, FRIENDS, isHandle } from '../../config/business';
 import { useFormat, useT } from '../../i18n/core';
-import { Button, feel, Field, Person, Qr, say, SheetHead, TextButton, useAct, Wait } from '../../kit';
+import { Button, feel, Field, Person, Qr, say, SheetHead, TextButton, Wait } from '../../kit';
 import { sheets } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
 import { barwa } from '../../theme';
@@ -76,17 +76,19 @@ function ByNick() {
   const [asked, setAsked] = useState('');
   const handle = cleanHandle(typed);
   const found = useQuery('friends.find', { handle: asked }, { enabled: asked !== '' });
-  const look = useAct(async () => {
-    if (!isHandle(handle)) { feel('odmowa'); return false; }
-    setAsked(handle);
-    return data.ask('friends.find', { handle });
-  }, { done: '' });
   const mine = asked !== '' && asked === handle;
+  // Every nick is a question of its own, as soon as the last one was asked: nothing here waits for a button to come back.
+  const look = () => {
+    if (!isHandle(handle)) return feel('odmowa');
+    feel('dotyk');
+    if (mine) void found.refetch();
+    else setAsked(handle);
+  };
   return (
-    <form className="zn-nick" onSubmit={(event) => { event.preventDefault(); void look.run(); }}>
+    <form className="zn-nick" onSubmit={(event) => { event.preventDefault(); look(); }}>
       <Field label={t('nick')} value={typed} onChange={setTyped} autoComplete="off" autoCapitalize="none" spellCheck={false} enterKeyHint="search" maxLength={24}
         {...(typed.length > 2 && !isHandle(handle) && { error: t('nickShape') })} />
-      {isHandle(handle) && !mine ? <Button icon="search" busy={look.state === 'busy'} onPress={() => void look.run()}>{t('lookFor', { handle: `@${handle}` })}</Button> : null}
+      {isHandle(handle) && (!mine || found.status === 'error') ? <Button icon="search" onPress={look}>{t('lookFor', { handle: `@${handle}` })}</Button> : null}
       {mine ? (found.status === 'loading' ? <Wait blocks={[0.7]} /> : found.status === 'error' ? <Refusal error={found.error} /> : found.data ? <Found one={found.data} /> : <p className="zn-none" role="status"><b>{t('noNick', { handle: `@${handle}` })}</b>{t('noNickText')}</p>) : null}
     </form>
   );

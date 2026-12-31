@@ -4,6 +4,7 @@ import { defineCopy, useT } from '../i18n/core';
 import { Button } from '../kit/Button';
 import { Doodle } from '../kit/Drawing';
 import type { BrokenProps } from './ErrorBoundary';
+import { barwa, type Barwa } from '../theme';
 import './placeholder.css';
 
 const copy = defineCopy({
@@ -56,8 +57,8 @@ export function Stuck({ retry, back, restart }: BrokenProps) {
 
 const Row = ({ at }: { at: number }) => <div className="peek-row" style={{ opacity: 1 - at * 0.17, animationDelay: `${at * 70}ms` }}><i /><span><b /><small /></span></div>;
 
-/** The shape of a list, and only when the wait is long enough to be noticed. */
-export function Waiting({ rows = 4 }: { rows?: number }) {
+/** The shape of a list, and only when the wait is long enough to be noticed. `light`: a whole screen stands in this colour, so nothing flashes white before it. */
+export function Waiting({ rows = 4, light }: { rows?: number; light?: Barwa }) {
   const t = useT(copy);
   const [late, setLate] = useState(false);
   useEffect(() => {
@@ -65,7 +66,7 @@ export function Waiting({ rows = 4 }: { rows?: number }) {
     return () => clearTimeout(timer);
   }, []);
   return (
-    <div className="stand-in" role="status" aria-label={t('loading')}>
+    <div className="stand-in" role="status" aria-label={t('loading')} data-light={light !== undefined || undefined} {...(light !== undefined && barwa(light))}>
       {late && <div className="stand-in-title" />}
       {late && Array.from({ length: rows }, (_, i) => <Row key={i} at={i} />)}
     </div>

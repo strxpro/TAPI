@@ -101,7 +101,7 @@ export const Layer = memo(function Layer({ entry, active, deep, face, full }: La
       <Light entryKey={entry.key} />
       <div className="layer-body">
         <ErrorBoundary resetKey={entry.key} {...(deep ? { onBack: () => router.back() } : {})} onRestart={app.restart} render={(props) => <Stuck {...props} />}>
-          <Suspense fallback={<Waiting />}>
+          <Suspense fallback={<Waiting {...(deep && { light: hueOfTab(router.tab) })} />}>
             {!built ? null : Screen ? createElement(Screen, { params: entry.params, entryKey: entry.key, active }) : <NotReady name={entry.name} {...(deep ? { onBack: () => router.back() } : {})} />}
           </Suspense>
         </ErrorBoundary>

@@ -2,7 +2,8 @@
 .sheet-room { --find-row: 0px; position: absolute; inset: 0; z-index: 5; }
 [data-frame=guest] > .sheet-room { --find-row: calc(56px + var(--mark-row, 0px) + var(--strip-row, 0px)); }
 [data-frame=guest] > .sheet-room[data-asks], html[data-typing] .sheet-room.sheet-room { --find-row: 0px; }
-.scrim { position: absolute; inset: 0; background: color-mix(in srgb, var(--black) 38%, transparent); }
+/* A light mist, never ink: ink over lime is olive and over sky a cold teal. */
+.scrim { position: absolute; inset: 0; background: var(--l, color-mix(in srgb, var(--white) 56%, transparent)) var(--d, color-mix(in srgb, var(--paper) 62%, transparent)); }
 /* What lies under a sheet that is leaving can be touched at once. */
 .sheet-room[data-leaving] .scrim { pointer-events: none; }
 .sheet-lift {
@@ -15,6 +16,8 @@
   transform: translateY(min(0px, calc(var(--bar-top) - var(--kb, 0px))));
   transition: transform var(--kb-ms, 250ms) cubic-bezier(0.17, 0.59, 0.4, 0.77);
 }
+/* The colour it is born in lies over the paper and under the finger of nobody. */
+.sheet-dye { z-index: 2; inset: -200px -10px; }
 /* While it moves its outline is cut out of a paper as big as the screen. */
 .sheet-lift[data-moves]::before { content: ''; position: absolute; inset: -200px -10px; background: var(--paper); }
 .sheet {
