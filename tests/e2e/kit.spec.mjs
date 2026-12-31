@@ -114,7 +114,11 @@ test('przytrzymanie: za krótko nic, do końca raz, z klawiatury też', scene('v
   await h.wait(1500);
   await h.page.keyboard.up(' ');
   await expect(h.page.getByText('Twoje').first()).toBeAttached();
-  expect(h.calls('feel.play').length).toBeGreaterThan(8);
+  // Each hold goes to the phone in one piece, dense enough to be felt growing, and is called off with the finger.
+  const holds = h.calls('feel.play').filter(({ params }) => params.id);
+  expect(holds.length).toBe(2);
+  expect(holds[0].params.pattern.filter((step) => step.type).length).toBeGreaterThan(8);
+  expect(h.calls('feel.stop').map(({ params }) => params.id)).toEqual(expect.arrayContaining(holds.map(({ params }) => params.id)));
 });
 
 test('przytrzymanie dla czytnika ekranu: stuknięcie pyta wprost', scene('venue'), async (h) => {
