@@ -1,6 +1,6 @@
 /** Choosing a table: how many, which day, what time, done. The rest (phone, a note) waits one touch deeper. */
 import { useEffect, useMemo, useState } from 'react';
-import { data, useQuery, useSession } from '../../api';
+import { data, useProblem, useQuery, useSession } from '../../api';
 import { BOOKING, TEXT } from '../../config/business';
 import { open as phone } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
@@ -85,6 +85,8 @@ function Form({ venue, start, draft, done }: { venue: Whole; start: string | und
   }, { busy: t('asking'), done: t('asked') });
 
   const people = t('people', { count: party });
+  // The hours did not come: the reason stands in their place and the big button asks again.
+  const lost = useProblem(table.error, data.serverNow());
   return (
     <Leaf hue={venue} className="b-sheet">
       <SheetHead title={t(draft?.instead ? 'change' : 'table')} />
@@ -95,7 +97,7 @@ function Form({ venue, start, draft, done }: { venue: Whole; start: string | und
       {party >= maxParty && venue.phone ? <Button look="soft" size="small" icon="phone" onPress={() => void phone.phone(venue.phone ?? '')}>{t('morePeople')}</Button> : null}
       <Days key={date0 ?? 'near'} label={t('day')} days={days} today={today} value={date} onChange={table.setDate} />
       <div className="b-hours">
-        {table.error ? <Trouble error={table.error} onAgain={table.again} what="thing" />
+        {lost ? <p className="l-none" role="alert"><b>{lost.title}.</b> {lost.body}</p>
           : !slots || table.looking ? <Wait blocks={[[1, 1, 1, 1], [1, 1, 1, 1]]} height={106} />
             : table.some ? <Times label={t('hour')} columns={4} value={slot?.time ?? null} onChange={table.setTime} times={slots.map(({ time, state }) => ({ time, disabled: state === 'full' }))} />
               : <p className="l-none">{slots.length || table.open ? t('fullDay') : t('closedDay')}</p>}
@@ -109,7 +111,8 @@ function Form({ venue, start, draft, done }: { venue: Whole; start: string | und
       ) : slot ? <div className="b-more k-quick"><TextButton onPress={() => setMore(true)}>{t('addMore')}</TextButton></div> : null}
       <Refused table={table} />
       <div className="sheet-foot">
-        <Button icon="calendar" act={send} disabled={!slot}>{slot ? t('bookAt', { day: f.day(date, { timeZone: venue.timezone, now: data.serverNow() }), time: f.time(slot.time) }) : t('pickHour')}</Button>
+{lost ? <Button icon="refresh" onPress={table.again}>{w.buttons.retry}</Button>
+          : <Button icon="calendar" act={send} disabled={!slot}>{slot ? t('bookAt', { day: f.day(date, { timeZone: venue.timezone, now: data.serverNow() }), time: f.time(slot.time) }) : t('pickHour')}</Button>}
       </div>
     </Leaf>
   );

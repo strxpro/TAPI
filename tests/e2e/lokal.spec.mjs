@@ -212,6 +212,26 @@ test('„Tego jeszcze Ci brakuje”: liczby z miejscowości, lód tylko tam, gdz
   await expect(h.page.getByRole('tab', { name: /W pobliżu/, selected: true }).or(h.page.locator('.nav-tab[aria-current]', { hasText: 'W pobliżu' })).first()).toBeVisible();
 });
 
+test('nagroda dla ekipy stoi na kuponie i przy zapraszaniu tylko wtedy, gdy lokal naprawdę ją daje', phone, async (h) => {
+  await signIn(h);
+  await sheet(h, 'venue-invite', { venueId: 'v-zorzyk' });
+  await expect(h.page.getByText('Dla ekipy od')).toHaveCount(0);
+  await h.emit('back', {});
+  const same = (pl) => ({ pl, en: pl, it: pl });
+  const made = await call(h, 'biz.offers.save', {
+    venueId: 'v-zorzyk', publish: true,
+    offer: { title: same('Dzbanek lemoniady'), terms: same('Jeden na stolik'), reward: { type: 'gift' }, cost: 0, stock: null, perGuest: null, validFrom: null, validTo: null, window: null, audience: { type: 'crew', people: 4 } },
+  });
+  expect(made.code).toBe(undefined);
+  await venue(h, 'v-zorzyk');
+  await expect(part(h, 'rewards')).toContainText('Dla ekipy od 4 osób');
+  await sheet(h, 'venue-invite', { venueId: 'v-zorzyk' });
+  const gift = h.page.locator('.l-sheet').getByRole('button', { name: /Dzbanek lemoniady/ });
+  await expect(gift).toContainText('Dla ekipy od 4 osób');
+  await h.tap(gift);
+  await expect(h.page.locator('.sheet').last().getByRole('heading', { name: 'Dzbanek lemoniady' })).toBeVisible();
+});
+
 test('W-05 brak sieci ma swój ekran i drogę dalej', phone, async (h) => {
   await venue(h, 'v-zorzyk');
   await faults(h, { 'venues.get': { code: 'offline' } });

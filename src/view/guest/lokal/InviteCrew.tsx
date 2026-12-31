@@ -11,6 +11,7 @@ import { hasScreen } from '../../shell/routes';
 import type { SheetProps } from '../../shell/sheets';
 import { copy } from './copy';
 import { Leaf } from './Leaf';
+import { useWhom } from './OfferBlock';
 import { Trouble } from './parts';
 import { soon, type Meeting } from './soon';
 import './lokal.css';
@@ -57,6 +58,9 @@ function Invite({ venue, close }: { venue: VenueDetail; close(): void }) {
     done.current.set(key, answer.value);
     return answer.value as T;
   };
+  // Only what this place really gives a whole table; without it nothing is promised.
+  const gift = venue.offers.find((one) => one.audience?.type === 'crew');
+  const whom = useWhom(gift ?? {});
   const open = (talk: { id: Id; evening: boolean }) => {
     const go = screenOf(talk);
     close();
@@ -108,6 +112,11 @@ function Invite({ venue, close }: { venue: VenueDetail; close(): void }) {
       ) : null}
       {!signedIn ? <Button onPress={() => void requireSession(() => undefined, 'crew')}>{t('signIn')}</Button>
         : friends.status === 'ready' && !people.length ? <Button icon="plus" onPress={() => sheets.open('crew-invite', { kind: 'friend' })}>{t('goAdd')}</Button> : null}
+      {gift ? (
+        <div className="l-rows">
+          <Wiersz hue={venue} kind={venue.kind} picture={gift.photo ?? venue.cover} arrow {...(whom && { sub: whom })} onPress={() => sheets.open('offer', { offerId: gift.id, venueId: venue.id })}>{f.pick(gift.title)}</Wiersz>
+        </div>
+      ) : null}
       <Button look="soft" icon="share" onPress={() => void share({ text: venue.name, url: makeLink('venue', venue.slug) })}>{t('goLink')}</Button>
       {crews.length ? <div className="l-rows">{crews.map((talk) => <Crew key={talk.id} talk={talk} venue={venue} when={when} onOpen={open} />)}</div> : null}
       {signedIn ? <div className="l-end"><TextButton onPress={() => void another()}>{t('goOther')}</TextButton></div> : null}

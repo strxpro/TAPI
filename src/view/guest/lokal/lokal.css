@@ -210,7 +210,7 @@
 .l-named { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: calc(22px + var(--more)); }
 .l-named > span:last-child { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 1.3; }
 .l-jumps { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
-.l-jumps > button { min-height: 44px; padding: 0 15px; border-radius: 14px; background: var(--ink); color: var(--surf); font-size: .9375rem; font-weight: 740; transition: transform var(--press) var(--ease); }
+.l-jumps > button { display: flex; align-items: center; gap: 5px; min-height: 44px; padding: 0 10px 0 14px; border-radius: 14px; background: var(--pale); color: var(--ink); font-size: .9375rem; font-weight: 740; transition: transform var(--press) var(--ease); }
 .l-jumps > button:active { transform: scale(.96); }
 .l-menu .l-part { margin-top: 22px; }
 .l-reasons { display: flex; flex-direction: column; }
@@ -251,4 +251,5 @@
 .l-thumbs > button:first-child { margin-left: auto; }
 .l-thumbs > button:last-child { margin-right: auto; }
 .l-thumbs > [aria-current] { opacity: 1; transform: none; }
+.l-at::first-letter { text-transform: uppercase; }
 .l-at { flex: none; min-height: 24px; text-align: center; font-size: .9375rem; font-weight: 700; }

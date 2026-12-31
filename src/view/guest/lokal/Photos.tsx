@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } fr
 import { useQuery } from '../../api';
 import type { Photo as PhotoData } from '../../api/contract';
 import { useT } from '../../i18n/core';
-import { feel, Photo, Screen, Wait } from '../../kit';
+import { feel, Photo, sampleOf, Screen, Wait } from '../../kit';
 import { clamp, onDraw, rubber, Spring, SPRINGS, useDrag } from '../../motion';
 import { router } from '../../shell/app';
 import { useLight } from '../../shell/light';
@@ -34,7 +34,7 @@ export default function Photos({ params, entryKey }: ScreenProps<'guest.photos'>
           <>
             <Reel photos={photos} at={now} onAt={setAt} name={known?.name ?? ''} />
             {photos.length > 1 ? <Thumbs photos={photos} at={now} onAt={setAt} /> : null}
-            {photos.length > 1 ? <p className="l-at" aria-live="polite">{t('photo', { at: now + 1, all: photos.length })}</p> : null}
+            <p className="l-at" aria-live="polite">{[photos.length > 1 ? t('photo', { at: now + 1, all: photos.length }) : null, photos[now] && sampleOf(photos[now].ref) ? t('illustrative') : null].filter(Boolean).join(', ')}</p>
           </>
         )}
       </Screen>

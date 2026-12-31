@@ -3,7 +3,7 @@ import { useQuery } from '../../api';
 import type { DietTag, MenuSection } from '../../api/contract';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Empty, feel, PageHead, Screen, SearchField, Wait } from '../../kit';
+import { Empty, feel, Icon, PageHead, Screen, SearchField, Wait } from '../../kit';
 import { calm } from '../../motion';
 import { router, useScroll } from '../../shell/app';
 import { useLight } from '../../shell/light';
@@ -62,7 +62,7 @@ export default function Menu({ params, entryKey }: ScreenProps<'guest.menu'>) {
         {count >= LONG ? <SearchField label={t('search')} clearLabel={w.buttons.clear} value={q} onChange={setQ} /> : null}
         {sections.length > 1 && !q ? (
           <div className="l-jumps" role="group" aria-label={t('menu')}>
-            {sections.map((section) => <button key={section.id} type="button" data-press="" onClick={() => jump(section.id)}>{f.pick(section.name)}</button>)}
+            {sections.map((section) => <button key={section.id} type="button" data-press="" onClick={() => jump(section.id)}>{f.pick(section.name)}<Icon name="down" size={17} weight={2.4} /></button>)}
           </div>
         ) : null}
         <DietKeys all={dietsIn(sections)} value={diet} onChange={setDiet} />

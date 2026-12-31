@@ -1,5 +1,5 @@
 /** The page of a venue. Its colour, logo and photograph at the top; everything needed to go there on the first screen; the rest below. */
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useQuery } from '../../api';
 import type { VenueDetail } from '../../api/contract';
 import { useFormat, useLocale, useT } from '../../i18n/core';
@@ -7,7 +7,7 @@ import { glossary } from '../../i18n/glossary';
 import { Okno, Pinezki, Screen, Wait } from '../../kit';
 import { router, sheets, useScroll } from '../../shell/app';
 import { useLight } from '../../shell/light';
-import type { ScreenProps } from '../../shell/routes';
+import { preload, type ScreenProps } from '../../shell/routes';
 import { barwa } from '../../theme';
 import { knownVenue } from '../miasto/known';
 import { showBooking } from '../rezerwacja/table';
@@ -40,6 +40,9 @@ export default function Venue({ params, entryKey, active }: ScreenProps<'guest.v
   const shown: Shown | null = venue.data ?? card;
   useLight(entryKey, shown);
   const travel = useTravel(box, shown !== null);
+  // The first photograph grows out of its frame, not out of an empty field.
+  const pictures = Boolean(venue.data?.photos.length);
+  useEffect(() => void (pictures && preload('guest.photos')), [pictures]);
 
   if (venue.status === 'error' || (venue.status !== 'loading' && !shown)) {
     return (

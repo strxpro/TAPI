@@ -26,6 +26,14 @@ export function useWindow(offer: Offer): string | null {
   return days.length === 7 ? t('windowDaily', { hours }) : t('windowFrom', { days: days.map((day) => f.weekday(day, 'short')).join(', '), hours });
 }
 
+/** Whom it is for, when not for everybody: a first visit, a later one, a whole table. */
+export function useWhom({ audience }: Pick<Offer, 'audience'>): string | null {
+  const t = useT(copy);
+  if (audience?.type === 'first_tap') return t('forFirst');
+  if (audience?.type === 'visits') return t('forVisits', { from: audience.from });
+  return audience?.type === 'crew' ? t('forCrew', { count: audience.people }) : null;
+}
+
 /** Why it cannot be taken now, in words. */
 function useWhy(offer: Offer, have: number | undefined): string | null {
   const t = useT(copy);
@@ -62,6 +70,7 @@ export function OfferBlock({ offer, onTaken, onMore }: OfferBlockProps) {
   const claim = useMutation('coupons.claim', { reason: 'coupon' });
   const problem = useProblem(claim.error, data.serverNow());
   const prices = usePrices(offer.reward);
+  const whom = useWhom(offer);
   const signedIn = Boolean(useSession()?.me);
   /** The coupon that is open right now: for this offer it is shown, for another one it stands in the way. */
   const open = useQuery('coupons.mine', { status: 'active' }, { enabled: signedIn }).data?.items.find((one) => Date.parse(one.expiresAt) > data.serverNow());
@@ -105,7 +114,7 @@ export function OfferBlock({ offer, onTaken, onMore }: OfferBlockProps) {
     }
     return done;
   };
-  const terms = [prices, f.pick(offer.terms)].filter(Boolean).join('. ').replace('..', '.');
+  const terms = [whom, prices, f.pick(offer.terms)].filter(Boolean).join('. ').replace('..', '.');
   const code = mine?.code ?? null;
   return (
     <div className="l-coupon" data-got={mine ? '' : undefined}>
