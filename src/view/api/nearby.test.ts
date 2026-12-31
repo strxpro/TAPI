@@ -42,10 +42,14 @@ test('numbers for the filters', () => {
 
 test('the typed letters stand out, with and without Polish letters', () => {
   assert.equal(marked('Żółty Słoń', 'zol'), '[Żół]ty Słoń');
-  assert.equal(marked('Zolty Slon', 'żółty sło'), '[Zolty] [Slo]n');
+  assert.equal(marked('Zolty Slon', 'żółty sło'), '[Zolty Slo]n', 'as a whole');
   assert.equal(marked('Kawa u Kawki', 'KAW'), '[Kaw]a u [Kaw]ki');
-  assert.equal(marked('Zakawka', 'kaw'), 'Zakawka', 'the search does not look inside words');
-  assert.equal(marked('Café 5+', 'cafe\u0301 5'), '[Café] [5]+');
+  assert.equal(marked('Zakawka u Kawki', 'kaw'), 'Zakawka u [Kaw]ki', 'the beginning of a word goes first');
+  assert.equal(marked('Zakawka', 'kaw'), 'Za[kaw]ka', 'the search looks inside words too');
+  assert.equal(marked('Pod Wieżą', 'wieza pod'), '[Pod] [Wieżą]', 'word by word');
+  assert.equal(marked('Bar – Mleczny', 'bar mle'), '[Bar – Mle]czny');
+  assert.equal(marked('Café 5+', 'cafe\u0301 5'), '[Café 5]+');
+  assert.equal(marked('Bar', 'zupa'), 'Bar');
   assert.equal(marked('Bar', '%_ '), 'Bar');
   assert.equal(marked('', 'a'), '');
   assert.equal(highlight('Żółty Słoń', 'zol').map(({ text }) => text).join(''), 'Żółty Słoń');

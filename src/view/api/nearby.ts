@@ -61,21 +61,35 @@ export function countPins(pins: readonly VenuePin[]): PinCounts {
 
 const fold = (letter: string): string => letter.toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/\p{Mn}/gu, '');
 
-/** The text in pieces, `hit` = typed in the search box. The beginnings of words count, as in the search itself: „żół” finds „zolty”. */
+/**
+ * The text in pieces, `hit` = typed in the search box: „żół” finds „Zolty”. What was typed is looked for as a whole, at the
+ * beginning of a word before the middle of one, the way the suggestions are found; when it is not there as a whole, word by word.
+ */
 export function highlight(text: string, typed: string): { text: string; hit: boolean }[] {
   const letters = [...text.normalize('NFC')];
-  const plain = letters.map(fold);
+  // Every letter becomes at most one place in `plain`; what is no letter and no digit is a space, as in the search.
+  const plain = letters.map((letter) => fold(letter).replace(/[^\p{L}\p{N}]+/gu, ' ') || ' ');
   const hit = letters.map(() => false);
   const words = [...typed.normalize('NFC')].map(fold).join('').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-  for (let at = 0; at < letters.length; at++) {
-    if (!plain[at] || (at > 0 && /[\p{L}\p{N}]/u.test(plain[at - 1] ?? ''))) continue;
-    for (const word of words) {
+  const find = (phrase: string, inside: boolean): boolean => {
+    let found = false;
+    for (let at = 0; at < letters.length; at++) {
+      if (plain[at] === ' ' || (at > 0 && plain[at - 1] !== ' ') === !inside) continue;
       let end = at;
       let read = '';
-      while (end < letters.length && read.length < word.length) read += plain[end++];
-      if (read.startsWith(word)) hit.fill(true, at, end);
+      while (end < letters.length && read.length < phrase.length) {
+        // Two signs in a row, „ – ”, are one space.
+        if (!(plain[end] === ' ' && read.endsWith(' '))) read += plain[end];
+        end++;
+      }
+      if (!read.startsWith(phrase)) continue;
+      hit.fill(true, at, end);
+      found = true;
+      if (inside) break;
     }
-  }
+    return found;
+  };
+  if (words.length && !find(words.join(' '), false) && !find(words.join(' '), true)) for (const word of words) if (!find(word, false)) find(word, true);
   const pieces: { text: string; hit: boolean }[] = [];
   letters.forEach((letter, i) => {
     const last = pieces.at(-1);

@@ -334,28 +334,40 @@ begin
   return coalesce((
     with town as materialized (
       select x.id, x.name, x.district, coalesce(x.kind, 'other') as kind, x.traits from public.venues x where x.status = 'verified' and not x.hidden and x.removed_at is null
+    ), kinds as materialized (
+      -- najpierw liczymy, potem porównujemy słowa: raz na rodzaj, a nie raz na lokal
+      select t.kind, count(*) as n from town t group by t.kind
+    ), known_for as materialized (
+      select w.trait, count(*) as n from town t cross join lateral unnest(t.traits) w(trait) group by w.trait
+    ), districts as materialized (
+      select t.district, count(*) as n from town t where t.district is not null group by t.district
+    ), said as materialized (
+      -- jedno porównanie na trzy języki, a dopiero dla trafionych pytanie, czy gość to wydarzenie widzi
+      select e.id, e.starts_at, coalesce(e.title ->> 'pl', e.title_pl) as pl, coalesce(e.title ->> 'en', e.title_en) as en, coalesce(e.title ->> 'it', e.title_it) as it from public.events e
+       where e.cancelled_at is null and e.removed_at is null
+         and strpos(private.plain_words(concat_ws(' ', coalesce(e.title ->> 'pl', e.title_pl), coalesce(e.title ->> 'en', e.title_en), coalesce(e.title ->> 'it', e.title_it))), q) > 0
     ), found as (
-      select private.word_rank(q, t.name) as rank, 0 as pile, private.plain_words(t.name || ' ' || t.id) || ' ' || t.name || ' ' || t.id as name,
-             jsonb_build_object('type', 'venue', 'id', t.id, 'district', t.district) as hit from town t
+      select private.word_rank(q, t.name) as rank, 0 as pile, t.name || ' ' || t.id as name, jsonb_build_object('type', 'venue', 'id', t.id, 'district', t.district) as hit from town t
       union all
-      select private.word_rank(q, coalesce(e.title ->> 'pl', e.title_pl), coalesce(e.title ->> 'en', e.title_en), coalesce(e.title ->> 'it', e.title_it)), 1, private.iso(e.starts_at) || ' ' || e.id,
-             jsonb_build_object('type', 'event', 'id', e.id) from private.coming_events() c join public.events e on e.id = c.id
+      select private.word_rank(q, e.pl, e.en, e.it), 1, private.iso(e.starts_at) || ' ' || e.id, jsonb_build_object('type', 'event', 'id', e.id)
+        from said e where e.id in (select c.id from private.coming_events() c)
       union all
       select private.word_rank(q, k.word ->> 'pl', k.word ->> 'en', k.word ->> 'it'), 2, k.kind, jsonb_build_object('type', 'kind', 'kind', k.kind, 'count', k.n)
-        from (select t.kind, count(*) as n, private.cfg('venue_kinds', t.kind) as word from town t group by t.kind) k
+        from (select z.*, private.cfg('venue_kinds', z.kind) as word from kinds z) k
       union all
       select private.word_rank(q, k.word ->> 'pl', k.word ->> 'en', k.word ->> 'it'), 3, k.trait, jsonb_build_object('type', 'trait', 'trait', k.trait, 'count', k.n)
-        from (select w.trait, count(*) as n, private.cfg('traits', w.trait, 'name') as word from town t cross join lateral unnest(t.traits) w(trait) group by w.trait) k
+        from (select z.*, private.cfg('traits', z.trait, 'name') as word from known_for z) k
       union all
-      select private.word_rank(q, k.district), 4, private.plain_words(k.district) || ' ' || k.district, jsonb_build_object('type', 'district', 'district', k.district, 'count', k.n)
-        from (select t.district, count(*) as n from town t where t.district is not null group by t.district) k
+      select private.word_rank(q, k.district), 4, k.district, jsonb_build_object('type', 'district', 'district', k.district, 'count', k.n)
+        from districts k
     )
     select jsonb_agg(case s.hit ->> 'type'
         when 'venue' then jsonb_build_object('type', 'venue', 'venue', private.venue_ref(s.hit ->> 'id'), 'district', s.hit -> 'district')
         when 'event' then (select jsonb_build_object('type', 'event', 'id', e.id, 'title', c -> 'title', 'startsAt', c -> 'startsAt', 'place', c #> '{place,name}')
           from public.events e cross join lateral private.event_card(e.id, null) c where e.id = (s.hit ->> 'id')::uuid)
         else s.hit end order by s.rank, s.pile, s.name collate "C")
-      from (select f.* from found f where f.rank is not null order by f.rank, f.pile, f.name collate "C" limit 6) s), '[]');
+      from (select f.rank, f.pile, f.hit, k.name from found f cross join lateral (select case when f.pile in (0, 4) then private.plain_words(f.name) || ' ' || f.name else f.name end as name) k
+             where f.rank is not null order by f.rank, f.pile, k.name collate "C" limit 6) s), '[]');
 end $$;
 select private.expose('search.suggest', 'public');
 
