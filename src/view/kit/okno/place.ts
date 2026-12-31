@@ -47,9 +47,16 @@ const REACH = { pin: 1 + 2 * OUT, full: 1.06 };
 /** No more than this over what covers the box: a photograph from a phone has no more pixels. */
 const MOST = { pin: 2.3, full: 1.7 };
 
-export function photoSpot(box: Box, { ratio, focal, zoom = 1, cut }: Scene, part: number): Spot {
+/** `framed`: the window stays half open, see `inFrame`. */
+export function photoSpot(box: Box, { ratio, focal, zoom = 1, cut }: Scene, part: number, framed = false): Spot {
   const cover = Math.max(box.w, box.h * ratio) + 1;
   const at = cut?.at;
+  if (framed && at && cut) {
+    // The whole thing is seen; one taller than the frame shows its top, not its middle.
+    const w = clamp(Math.min(REACH.full * box.w, 0.94 * box.h * cut.ratio) / at.w, cover, cover * MOST.full);
+    const high = (at.w * w) / cut.ratio;
+    return hold(box, ratio, w, { x: at.x + at.w / 2, y: at.y + (high / w) * ratio / 2 }, 0.5, Math.max(0.53, 0.05 + high / box.h / 2));
+  }
   const place = (state: 'pin' | 'full'): Spot => {
     // With a thing cut out of it the window is measured for the thing, and `zoom` would push it out of the frame.
     if (!at || !cut) return hold(box, ratio, cover * (state === 'pin' ? 1.04 * zoom : 1), focal, 0.5, state === 'pin' ? 0.45 : 0.5);

@@ -103,7 +103,9 @@ export function Okno({ photo, cut: given, kind = 'other', hue, size, tall = PIN,
     const shape = windowPath(box, part, corner);
     pane.current.style.clipPath = `path('${shape}')`;
 
-    const spot = photoSpot(box, scene, part);
+    // Half open and staying so: a frame on the page.
+    const framed = part === open && part > 0 && part < 1;
+    const spot = photoSpot(box, scene, part, framed);
     const put = (node: HTMLElement | null, { x, y, w }: Spot, wide: number) => {
       if (node && wide) node.style.transform = `translate(${x.toFixed(2)}px,${y.toFixed(2)}px) scale(${(w / wide).toFixed(5)})`;
     };
@@ -111,8 +113,6 @@ export function Okno({ photo, cut: given, kind = 'other', hue, size, tall = PIN,
     if (scene.cut && out.current) {
       const high = from.h / from.w;
       const asked = cutSpot(box, scene, spot, part, high);
-      // Half open and staying so: a frame on the page.
-      const framed = part === open && part > 0 && part < 1;
       const at = framed && !scene.cut.at ? inFrame(box, asked, scene.cut.ratio) : asked;
       const grown = scene.cut.at ? 1 : lerp(0.84, 1, pop);
       const w = at.w * grown;

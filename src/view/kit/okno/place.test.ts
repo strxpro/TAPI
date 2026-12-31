@@ -93,3 +93,17 @@ test('in a low frame on a page nothing touches the edge of the screen or the nam
   assert.deepEqual([held.left, held.right, held.top, held.low.left, held.low.right], [0, box.w, 0, 0, 0]);
   assert.ok(outside(box, scene, 1, { x: 60, y: -12, w: 230 })!.top < 0);
 });
+
+test('a low frame shows the whole thing, or its top when the photograph leaves no choice', () => {
+  for (const [w, h] of [[350, 230], [320, 125], [380, 290]] as const)
+    for (const ratio of [0.66, 0.75, 1, 1.5])
+      for (const [x, y, wide, own] of [[0.3, 0.3, 0.35, 0.5], [0.1, 0.35, 0.8, 1], [0.05, 0.4, 0.9, 1.5]] as const) {
+        const box = { x: 0, y: 0, w, h };
+        const scene: Scene = { ratio, focal: { x: 0.5, y: 0.5 }, cut: { ratio: own, at: { x, y, w: wide } } };
+        const photo = photoSpot(box, scene, 0.93, true);
+        const at = cutSpot(box, scene, photo, 0.93);
+        const seen = JSON.stringify({ w, h, ratio, own, photo, at });
+        assert.ok(photo.x <= 0.01 && photo.y <= 0.01 && photo.x + photo.w >= w - 0.01 && photo.y + photo.w / ratio >= h - 0.01, seen);
+        assert.ok(at.y >= -OUT * w && at.y <= h * 0.5, seen);
+      }
+});
