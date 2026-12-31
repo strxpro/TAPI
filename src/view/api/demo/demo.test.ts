@@ -195,6 +195,8 @@ describe('the engine', () => {
       'plans.generate': { date: '2027-03-06', from: '10:00', to: '20:00', moods: ['calm'], pace: 'normal', budgetGrosze: null, start: null, seed: 1 },
       'plans.swaps': { request: { date: '2027-03-06', from: '10:00', to: '20:00', moods: [], pace: 'slow', budgetGrosze: null, start: null, seed: 1 }, stops: [{ type: 'venue', id: 'v-zarko' }], index: 0 },
       'plans.fit': { request: { date: '2027-03-06', from: '10:00', to: '20:00', moods: [], pace: 'slow', budgetGrosze: null, start: null, seed: 1 }, stops: [{ type: 'venue', id: 'v-zarko' }] },
+      'plans.refill': { request: { date: '2027-03-06', from: '10:00', to: '20:00', moods: [], pace: 'slow', budgetGrosze: null, start: null, seed: 1 }, stops: [{ type: 'venue', id: 'v-zarko' }], day: 0 },
+      'plans.options': { request: { date: '2027-03-06', from: '10:00', to: '20:00', moods: [], pace: 'slow', budgetGrosze: null, start: null, seed: 1 }, stops: [{ type: 'venue', id: 'v-zarko' }], day: 0 },
     };
     for (const method of Object.keys(METHODS) as MethodName[]) {
       if (METHODS[method].kind !== 'read' || METHODS[method].auth === 'biz' || METHODS[method].auth === 'admin' || BUILDING.has(method)) continue;
