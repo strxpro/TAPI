@@ -135,6 +135,20 @@ export interface Photo {
   hue?: number | null;
   /** What was cut out of it, for the front of the window. */
   cut?: PhotoCut | null;
+  /** Left out or `null`: a photograph sent by the venue. Otherwise its `label` and author stand under it wherever it is shown large. */
+  source?: PhotoSource | null;
+  /** What is in it, for those who do not see it. */
+  about?: L10n | null;
+}
+/** A picture that is not a photograph of this very place. */
+export interface PhotoSource {
+  /** `mood`: another place, chosen by us. `render`: this place or its dish, drawn by a computer. */
+  kind: 'mood' | 'render';
+  /** „zdjęcie poglądowe”, „wizualizacja wnętrza”. */
+  label: L10n;
+  author: string | null;
+  /** The page it comes from. */
+  url: string | null;
 }
 /** Middle (in parts of the window, 0–1) and width (in widths of the window) of a thing in front of it. */
 export type CutPose = readonly [x: number, y: number, width: number];
@@ -417,11 +431,11 @@ export interface Collection {
 export interface CollectionDetail extends Omit<Collection, 'venues'> {
   venues: VenueCard[];
 }
-/** „Brakuje mojego miasta / języka”. One person counts once for one thing. */
-export type WishKind = 'city' | 'language';
+/** „Brakuje mojego miasta / języka”, „Zaproś ten lokal”. One person counts once for one thing. */
+export type WishKind = 'city' | 'language' | 'venue';
 export interface Wish {
   kind: WishKind;
-  /** city: the name as typed. language: a code from `WISH_LANGUAGES` in config/business.ts. */
+  /** city: the name as typed. language: a code from `WISH_LANGUAGES` in config/business.ts. venue: its name. */
   value: string;
   at: Iso;
 }
@@ -437,6 +451,8 @@ export interface Device {
   type: 'iphone' | 'ipad' | 'android' | 'computer' | 'other';
   /** The app itself, or a browser. */
   app: boolean;
+  /** Only of a venue. */
+  venueId?: Id;
   /** The one asking. */
   current: boolean;
   signedInAt: Iso;
@@ -702,6 +718,15 @@ export interface VenueContact extends VenueRef {
 export interface ContactCard extends VenueContact {
   tagline: L10n;
   district: string | null;
+  /**
+   * From our list: a real place, described from what it says about itself in public, and nobody of it is in TAPI yet. It has no
+   * stand, points, rewards, bookings, stories and opinions: show none of them, not even as an empty field. See `VenueDetail.listing`.
+   */
+  listed?: boolean;
+  /** Invented for the demo: „Przykład” stands beside its name. */
+  sample?: boolean;
+  /** What it calls itself, „Restauracja i pizzeria”, instead of the name of the kind. `null` = the name of the kind. */
+  kindName?: L10n | null;
   open: OpenState;
   distanceM: number | null;
   /** Only when the owner wants guests to see it. */
@@ -762,6 +787,27 @@ export interface VenuePin {
   visited: boolean;
   /* Added on 31.12.2026, always sent. With them the map needs no second question. */
   district?: string | null;
+  /** It lives from selling alcohol: only in lists, on the map and in the search. Never picked, drawn, planned or advertised. */
+  alcohol?: boolean;
+}
+
+/** What we know about a place from our list (`VenueRef.listed`), and from where. Gone on the day somebody of it takes the card over. */
+export interface VenueListing {
+  /** „Dane ze strony lokalu, sprawdzone 31 grudnia”. */
+  checkedOn: DateKey;
+  /** Its own pages first. */
+  sources: { name: string; url: string }[];
+  /** The whole name, when the card carries a shorter one. */
+  fullName: string | null;
+  /** Stands beside the hours, and instead of them when `open.why` is `no_hours`. */
+  hoursNote: L10n | null;
+  /** Where the prices come from, or why there are none. Stands under the menu. */
+  menuNote: L10n | null;
+  /** How the place itself takes bookings or sells tickets. */
+  booking: { url: string | null; note: L10n } | null;
+  phone2: string | null;
+  /** The pin may be a hundred metres off: say „mniej więcej tutaj”. */
+  approx: boolean;
   traits?: VenueTrait[];
   rating?: number | null;
   /** The first photo. */
@@ -786,6 +832,8 @@ export interface VenueLinks {
 
 export interface VenueDetail extends VenueCard {
   about: L10n;
+  listed?: boolean;
+  sample?: boolean;
   phone: string | null;
   /** Only when the owner wants guests to see it. */
   email?: string | null;
@@ -828,6 +876,8 @@ export interface VenueNews {
   isNew: boolean;
 }
 export interface FollowedVenue {
+  /** Only when `listed`. */
+  listing?: VenueListing | null;
   venue: VenueCard;
   since: Iso;
   /** The bell: news go to the inbox and to the phone. */
@@ -2657,7 +2707,7 @@ export interface Methods {
   'profile.counts': R<'user', None, ProfileCounts>;
   'profile.wishes': R<'user', None, Wish[]>;
   /** `wanted: false` takes it back. */
-  'profile.wish': W<'user', { kind: WishKind; value: string; wanted: boolean; /** Chosen from our list: then only that one counts, not another of the same name. */ town?: TownId }, Wish[]>;
+  'profile.wish': W<'user', { kind: WishKind; value: string; wanted: boolean; /** Chosen from our list: then only that one counts, not another of the same name. */ town?: TownId; /** `kind: 'venue'` needs it, and `value` is then what the person sees as its name. */ venueId?: Id }, Wish[]>;
   'profile.setOffersConsent': W<'user', { granted: boolean }, Me>;
   /** A phone belongs to one account: registering takes the token away from any other. */
   'push.register': W<'user', { token: string; platform: 'ios' | 'android' }, Ok>;
@@ -3392,7 +3442,7 @@ export const METHODS = {
   'profile.checkHandle': { auth: 'user', kind: 'read', errors: [] },
   'profile.counts': { auth: 'user', kind: 'read', errors: [] },
   'profile.wishes': { auth: 'user', kind: 'read', errors: [] },
-  'profile.wish': { auth: 'user', kind: 'write', errors: ['limit'], invalidates: ['profile.wishes', 'admin.wishes.list', 'towns.get'] },
+  'profile.wish': { auth: 'user', kind: 'write', errors: ['limit', 'not_found'], invalidates: ['profile.wishes', 'admin.wishes.list', 'towns.get'] },
   'profile.setOffersConsent': { auth: 'user', kind: 'write', always: true, errors: [], invalidates: ['session.get'] },
   'push.register': { auth: 'user', kind: 'write', errors: [], invalidates: [] },
   'push.unregister': { auth: 'user', kind: 'write', always: true, errors: [], invalidates: [] },
