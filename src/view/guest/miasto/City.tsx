@@ -13,6 +13,7 @@ import { router, useScroll } from '../../shell/app';
 import { useLight } from '../../shell/light';
 import type { ScreenProps } from '../../shell/routes';
 import { paint, type Barwa } from '../../theme';
+import { NewYear } from '../pocztowka/rok/NewYear';
 import { askedAt, useCity, useRoom } from './data';
 import { copy } from './copy';
 import { Top } from './Top';
@@ -81,6 +82,7 @@ function OfTown({ town, entryKey, active }: ScreenProps<'guest.city'> & { town: 
       <i ref={probe} className="od-probe" aria-hidden="true" />
       <Veil box={box} venue={venue} />
       <TownPill note={note} />
+      <NewYear ready={full && active && room !== null} low={room?.low ?? 0} />
     </div>
   );
 }

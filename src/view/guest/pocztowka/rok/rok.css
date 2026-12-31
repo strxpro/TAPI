@@ -1,0 +1,18 @@
+/* The new year on the first screen. Fingers go through the ice; only the sentence can be touched away. */
+.ny { position: absolute; inset: 0; z-index: 30; overflow: hidden; pointer-events: none; }
+.ny > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ny-card { position: absolute; left: var(--edge); right: var(--edge); max-width: 420px; margin-inline: auto; display: flex; flex-direction: column; align-items: center; padding: 0 18px 20px; border-radius: var(--r-card); background: var(--surf); color: var(--ink); box-shadow: var(--lift-high); pointer-events: auto; animation: ny-card 460ms var(--ease-spring) backwards; transition: transform var(--press) var(--ease); }
+.ny-card:active { transform: scale(.97); }
+.ny-card[data-gone] { transform: translateY(calc(100% + 140px)) rotate(4deg); opacity: 0; transition: transform 320ms var(--ease), opacity 120ms 200ms linear; }
+.ny-year { display: flex; justify-content: center; margin-top: -44px; }
+.ny-year > i { --size: clamp(66px, 21.5vw, 90px); flex: none; width: var(--size); height: calc(var(--size) * 1.04); filter: drop-shadow(0 5px 7px rgb(28 22 38 / .26)); rotate: calc((var(--k) - 1.5) * 4deg); translate: 0 calc((var(--k) - 1.5) * (var(--k) - 1.5) * 2.4px); animation: ny-tile 520ms calc(var(--k) * 65ms) var(--ease-spring) backwards; }
+.ny-year > i + i { margin-left: -5px; }
+.ny-year b { display: block; width: 100%; height: 100%; padding: 4px; background: var(--surf); }
+.ny-year b > span { display: grid; place-items: center; width: 100%; height: 100%; background: linear-gradient(150deg, var(--glow) 24%, var(--full) 24.6%); color: var(--onfull); font-family: var(--font-head); font-size: calc(var(--size) * .74); font-weight: 900; letter-spacing: 0; line-height: 1; }
+.ny-wish { margin-top: 12px; font-family: var(--font-head); font-size: clamp(22px, 6.6vw, 27px); font-weight: 900; letter-spacing: -.02em; line-height: 1.08; text-align: center; text-wrap: balance; }
+@keyframes ny-card { from { opacity: 0; transform: translateY(46px) scale(.82) rotate(3deg); } }
+@keyframes ny-tile { from { transform: translateY(-240px) rotate(calc((var(--k) - 1.5) * 60deg)) scale(1.3); } }
+@media (prefers-reduced-motion: reduce) {
+  .ny-card, .ny-year > i { animation: k-in var(--fade) linear backwards; }
+  .ny-card[data-gone] { transform: none; opacity: 0; transition: opacity var(--fade) linear; }
+}

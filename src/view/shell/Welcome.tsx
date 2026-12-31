@@ -33,6 +33,8 @@ export const onWelcomeAsked = (open: () => void): (() => void) => {
 /** The first steps on the real screens: which are behind, `over` when they were walked or skipped, nothing before the first welcome. */
 const STEPS = 'shell.kroki';
 const OVER = 'over';
+/** Whoever is on this phone knows the way round: the greeting and the steps are behind. */
+export const greeted = (): boolean => storage.get(KEY) !== null && (storage.get(STEPS) ?? OVER) === OVER;
 const Kroki = lazy(() => import('../guest/wejscie/kroki/Kroki'));
 let begin: (() => void) | null = null;
 export function showSteps(): void {
