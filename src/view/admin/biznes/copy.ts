@@ -2,6 +2,7 @@ import { defineCopy } from '../../i18n/core';
 
 export const copy = defineCopy({
   pl: {
+    invoices: 'Faktury', invoicesText: 'Przelewy, na które czekasz, i kończące się plany', wishes: 'Prośby', wishesText: 'O jakie miasta, języki i lokale proszą',
     title: 'Biznes', rest: 'Reszta panelu', todayWeek: 'dziś, w tydzień {week}', standsSent: 'wysłane', eventsText: 'Koncerty, targi, spacery', spotsText: 'Widoki i parki w planach dnia', flagsText: 'Włącz albo wyłącz część TAPI', logText: 'Kto co zrobił',
     monthly: 'co miesiąc', goalIs: 'cel {money}', ofGoal: '{percent} celu', goalLabel: 'Co miesiąc {money}, cel {goal}. Zmień cel', noGoal: 'Ustaw cel',
     paying: 'płaci', trial: 'próbuje', free: 'za darmo', shares: 'Lokale na mapie', shareLabel: '{name}: {count}. Zobacz listę',
@@ -21,6 +22,7 @@ export const copy = defineCopy({
     seeTrials: 'Zobacz próby', until: 'do {date}', lastTap: 'Ostatni skan: {when}', tapsMonth: { one: '{count} skan w 30 dni', few: '{count} skany w 30 dni', many: '{count} skanów w 30 dni' },
   },
   en: {
+    invoices: 'Invoices', invoicesText: 'Transfers you wait for and plans about to end', wishes: 'Wishes', wishesText: 'Cities, languages and venues people ask for',
     title: 'Business', rest: 'More', todayWeek: 'today, {week} this week', standsSent: 'sent', eventsText: 'Concerts, markets, walks', spotsText: 'Views and parks in day plans', flagsText: 'Turn parts of TAPI on or off', logText: 'Who did what',
     monthly: 'every month', goalIs: 'goal {money}', ofGoal: '{percent} of the goal', goalLabel: '{money} every month, goal {goal}. Change the goal', noGoal: 'Set a goal',
     paying: 'paying', trial: 'on trial', free: 'free', shares: 'Venues on the map', shareLabel: '{name}: {count}. See the list',
@@ -38,6 +40,7 @@ export const copy = defineCopy({
     seeTrials: 'See trials', until: 'until {date}', lastTap: 'Last scan: {when}', tapsMonth: { one: '{count} scan in 30 days', other: '{count} scans in 30 days' },
   },
   it: {
+    invoices: 'Fatture', invoicesText: 'Bonifici che aspetti e piani in scadenza', wishes: 'Richieste', wishesText: 'Città, lingue e locali che chiedono',
     title: 'Business', rest: 'Il resto', todayWeek: 'oggi, {week} in settimana', standsSent: 'spediti', eventsText: 'Concerti, mercati, passeggiate', spotsText: 'Viste e parchi nei piani del giorno', flagsText: 'Attiva o disattiva parti di TAPI', logText: 'Chi ha fatto cosa',
     monthly: 'al mese', goalIs: 'obiettivo {money}', ofGoal: 'obiettivo: {percent}', goalLabel: '{money} ogni mese, obiettivo {goal}. Cambia obiettivo', noGoal: 'Fissa un obiettivo',
     paying: 'pagano', trial: 'in prova', free: 'gratis', shares: 'Locali sulla mappa', shareLabel: '{name}: {count}. Vedi la lista',

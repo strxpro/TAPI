@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { data, isApiError, useMutation, useProblem, useQuery } from '../../api';
 import type { Broadcast } from '../../api/contract';
+import { Way } from '../../biz/dzis/Sun';
 import { findAlcohol } from '../../config/business';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Block, Button, Count, Icon, Item, Line, List, PageHead, Screen, Text, TextButton, Word } from '../../kit';
+import { Block, Button, Count, Icon, Item, Line, List, Text, TextButton, Word } from '../../kit';
 import { router, sheets, useScroll } from '../../shell/app';
-import { HoldButton, Lead, Note, Warn } from '../parts';
+import { Desk, HoldButton, Note, Warn } from '../parts';
 import type { ScreenProps } from '../../shell/routes';
 import { copy } from './copy';
 import { blank, keepDraft, keptDraft, missing, outOfQuiet, type Draft } from './draft';
@@ -75,8 +76,12 @@ export default function Send({ entryKey }: ScreenProps<'admin.send'>) {
   const reach = people === undefined ? (estimate.status === 'error' ? words.errors.offline.title : t('counting')) : people === 0 ? t('toNobody') : t('to', { count: people });
 
   return (
-    <Screen scroll scrollRef={box}>
-      <PageHead eyebrow={t('fresh')} title={reach} small={t('fresh')} />
+    <Desk
+      name={t('fresh')}
+      scrollRef={box}
+      top={
+        <>
+          <div className="ws-reach"><h2>{reach}</h2></div>
       <Block pad={0} className="ws-phone" morph="broadcast-new" onPress={() => void text()} label={title ? `${title}. ${body}` : t('writeFirst')}>
         <div className="ws-screen">
           <p className="ws-day">{f.date(arrives, 'weekday')}</p>
@@ -91,6 +96,10 @@ export default function Send({ entryKey }: ScreenProps<'admin.send'>) {
           </div>
         </div>
       </Block>
+        </>
+      }
+    >
+      <div className="ws-form">
       {alcohol.length ? <Warn role="status">{t('alcohol', { words: alcohol.join(', ') })}</Warn>
         : people === 0 ? <Warn role="status">{t('nobody')}</Warn>
         : night && title ? <Warn role="status">{t('night', { when: f.moment(arrives, { now }) })}</Warn>
@@ -104,8 +113,9 @@ export default function Send({ entryKey }: ScreenProps<'admin.send'>) {
       {!title || !body || alcohol.length ? <Button icon="edit" onPress={() => void text()}>{t('writeFirst')}</Button>
         : people === 0 ? <Button icon="people" onPress={() => void who()}>{t('changeWho')}</Button>
         : <HoldButton word={t('hold')} sub={t(planned ? 'holdPlan' : 'holdSend')} label={`${t('hold')}, ${t(planned ? 'holdPlan' : 'holdSend')}`} busy={send.busy} disabled={people === undefined} onDone={() => void go()} />}
-      <Lead look="paper" icon="mail" title={t('past')} sub={t('pastText')} onPress={() => router.push('admin.broadcasts')} label={t('past')} />
-    </Screen>
+      </div>
+      <Way icon="mail" sub={t('pastText')} onPress={(press) => router.push('admin.broadcasts', {}, press)}>{t('past')}</Way>
+    </Desk>
   );
 }
 
@@ -143,9 +153,9 @@ function Sent({ broadcast, onNew }: { broadcast: Broadcast; onNew(): void }) {
   }, []);
   const when = f.moment(broadcast.sendAt);
   return (
-    <Screen>
+    <Desk name={t('fresh')} top={<>
       <div className="ws-sent">
-        <span className="ap-done"><Icon name="check" size={48} weight={1.6} /></span>
+        <span className="ap-done"><Icon name="check" size={52} weight={2.4} /></span>
         <Word heading={1} align="middle">{t(planned ? 'planned' : 'sent')}</Word>
         {planned ? <Text align="middle">{t('willGo', { when })}</Text> : (
           <div className="ws-got" role="img" aria-label={`${broadcast.people} ${t('gotIt', { count: broadcast.people })}`}>
@@ -158,6 +168,6 @@ function Sent({ broadcast, onNew }: { broadcast: Broadcast; onNew(): void }) {
         <Button look="quiet" onPress={() => free.current && onNew()}>{t('another')}</Button>
         <Button onPress={() => free.current && router.push('admin.broadcasts')}>{t('past')}</Button>
       </Line>
-    </Screen>
+    </>} />
   );
 }

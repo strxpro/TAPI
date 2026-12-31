@@ -1,20 +1,23 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type Ref } from 'react';
 import { data, useMutation, useQuery } from '../../api';
-import type { AdminVenue } from '../../api/contract';
+import type { AdminVenue, Id } from '../../api/contract';
+import { Part, Tile, Tiles, Way } from '../../biz/dzis/Sun';
 import { open } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { errorWords, glossary } from '../../i18n/glossary';
-import { Button, Item, Line, List, PageHead, Photo, say, Screen, SectionHead, Stat, Text, TextButton, Wait } from '../../kit';
+import { Button, Icon, Item, KIND_ICON, Line, List, Photo, pinPath, PinShape, say, SectionHead, TextButton, Wait } from '../../kit';
 import { router, sheets, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { useStory } from '../dziennik/story';
 import { Trouble } from '../ludzie/shared';
-import { Lead } from '../parts';
+import { Desk } from '../parts';
 import { copy } from './copy';
 import { visit } from './visit';
 import './lokale.css';
 
 const back = () => router.back();
+/** The window of TAPI: the place stands in a pin. */
+const PIN_CUT = { clipPath: `path('${pinPath(132)}')` };
 
 export default function Venue({ params: { venueId }, entryKey }: ScreenProps<'admin.venue'>) {
   const query = useQuery('admin.venues.get', { venueId });
@@ -27,9 +30,9 @@ export default function Venue({ params: { venueId }, entryKey }: ScreenProps<'ad
     if (before.current && status && before.current !== status) box.current?.scrollTo({ top: 0 });
     before.current = status;
   }, [status]);
-  if (query.status === 'loading') return <Screen onClose={back}><Wait blocks={[2.4, 0.7, [1, 1], 2]} /></Screen>;
-  if (query.status === 'error' || !query.data) return <Screen onClose={back}><Trouble error={query.error} onAgain={query.refetch} /></Screen>;
-  return <Screen scroll scrollRef={box} onClose={back} left={<span className="k-tag"><State of={query.data} /></span>}><Body of={query.data} /></Screen>;
+  if (query.status === 'loading') return <Desk name="" onClose={back} top={<Wait blocks={[2.4, 0.7, [1, 1], 2]} />} />;
+  if (query.status === 'error' || !query.data) return <Desk name="" onClose={back} top={<div className="su-card"><Trouble error={query.error} onAgain={query.refetch} height={330} /></div>} />;
+  return <Body of={query.data} box={box} />;
 }
 
 function State({ of: { venue } }: { of: AdminVenue }) {
@@ -39,7 +42,7 @@ function State({ of: { venue } }: { of: AdminVenue }) {
   return <>{words.venue[venue.status === 'verified' && venue.hidden ? 'hidden' : venue.status].title}</>;
 }
 
-function Body({ of }: { of: AdminVenue }) {
+function Body({ of, box }: { of: AdminVenue; box: Ref<HTMLDivElement> }) {
   const t = useT(copy);
   const f = useFormat();
   const locale = useLocale();
@@ -59,26 +62,35 @@ function Body({ of }: { of: AdminVenue }) {
     else if (done.error) say(errorWords(done.error, locale, (at) => f.moment(at)).title, { urgent: true });
   };
   return (
-    <>
-      {cover ? <div className="lo-photo" data-share="photo" data-morph={`venue-${venue.id}`}><Photo photo={cover} radius={20} /></div> : null}
-      <PageHead bar={false} eyebrow={words.venueKinds[venue.kind]} title={venue.name} sub={venue.address} />
-
-      {venue.status === 'suspended' ? (
+    <Desk
+      name={<b className="lo-state"><State of={of} /></b>}
+      onClose={back}
+      scrollRef={box}
+      top={
         <>
-          {venue.statement ? <div className="lo-said"><p className="k-eyebrow" data-acc="">{`${t('whySuspended')}: ${words.decisionReasons[venue.statement.reason]}`}</p><Text kind="body" read>{venue.statement.text}</Text></div> : null}
-          <Button icon="undo" busy={restore.busy} onPress={() => void bringBack()}>{t('restore')}</Button>
+          <div className="lo-head" data-morph={`venue-${venue.id}`}>
+            {cover ? <span className="lo-pin" data-share="photo" style={PIN_CUT}><Photo photo={cover} /></span> : <span className="lo-pin lo-pin-none"><PinShape size={132} /><Icon name={KIND_ICON[venue.kind]} size={46} weight={2} /></span>}
+            <div className="lo-name"><h1>{venue.name}</h1><p>{words.venueKinds[venue.kind]}</p></div>
+          </div>
+          {venue.status === 'suspended' ? (
+            <div className="lo-said">
+              {venue.statement ? <><b>{`${t('whySuspended')}: ${words.decisionReasons[venue.statement.reason]}`}</b><p>{venue.statement.text}</p></> : null}
+              <Button icon="undo" busy={restore.busy} onPress={() => void bringBack()}>{t('restore')}</Button>
+            </div>
+          ) : null}
+          {venue.status === 'pending' ? <Way card icon="box" onPress={() => router.select('admin.queue')}>{t('decide')}</Way> : null}
+          <Line>
+            {isPublic ? <Button look="soft" icon="eye" onPress={(press) => void visit({ name: 'guest.venue', params: { venueId: venue.id } }, venue.id, { origin: press.point })}>{t('asGuest')}</Button> : null}
+            <Button icon="edit" onPress={(press) => void visit({ name: 'biz.card', params: {} }, venue.id, { venueId: venue.id, origin: press.point })}>{t('edit')}</Button>
+          </Line>
         </>
-      ) : null}
-      {venue.status === 'pending' ? <Lead icon="box" title={t('decide')} onPress={() => router.select('admin.queue')} /> : null}
-
-      <Line>
-        <Stat icon="crown" name={t('plan')} value={words.plan[plan.plan].name} note={planLine} label={t('planChange', { plan: words.plan[plan.plan].name })} onPress={() => sheets.open('admin-plan', { venueId: venue.id })} />
-        <Stat icon="stand" name={t('stands')} value={live.length} note={stands.length > live.length ? t('standsOff', { count: stands.length - live.length }) : lastTap ? t('lastTap', { when: f.relative(lastTap, { now }) }) : t('noTap')} />
-      </Line>
-      <Line>
-        {isPublic ? <Button look="quiet" icon="eye" onPress={(press) => void visit({ name: 'guest.venue', params: { venueId: venue.id } }, venue.id, { origin: press.point })}>{t('asGuest')}</Button> : null}
-        <Button look="quiet" icon="edit" onPress={(press) => void visit({ name: 'biz.card', params: {} }, venue.id, { venueId: venue.id, origin: press.point })}>{t('edit')}</Button>
-      </Line>
+      }
+    >
+      {venue.listed ? <Listed venueId={venue.id} /> : null}
+      <Tiles>
+        <Tile hue={plan.plan === 'vip' ? 330 : plan.plan === 'pro' ? 125 : 210} value={words.plan[plan.plan].name} name={t('plan')} note={planLine} label={t('planChange', { plan: words.plan[plan.plan].name })} onPress={() => sheets.open('admin-plan', { venueId: venue.id })} />
+        <Tile hue={37} value={live.length} name={t('stands')} icon="stand" note={stands.length > live.length ? t('standsOff', { count: stands.length - live.length }) : lastTap ? t('lastTap', { when: f.relative(lastTap, { now }) }) : t('noTap')} />
+      </Tiles>
 
       <List>
         {owners.length === 0 ? <Item icon="user" sub={t('unclaimedBody')}>{t('unclaimed')}</Item> : owners.map((owner) => (
@@ -99,7 +111,31 @@ function Body({ of }: { of: AdminVenue }) {
         </>
       ) : null}
 
-      {venue.status === 'verified' ? <div className="lo-end"><Button look="quiet" onPress={() => router.push('admin.venue-suspend', { venueId: venue.id })}>{t('suspend')}</Button></div> : null}
-    </>
+      {venue.status === 'verified' ? <div className="lo-end"><Button look="soft" onPress={() => router.push('admin.venue-suspend', { venueId: venue.id })}>{t('suspend')}</Button></div> : null}
+    </Desk>
+  );
+}
+
+/** When it was compared with its source, where that is, and one touch for „everything is still right”. */
+function Listed({ venueId }: { venueId: Id }) {
+  const t = useT(copy);
+  const f = useFormat();
+  const locale = useLocale();
+  const listing = useQuery('venues.get', { venueId }).data?.listing;
+  const check = useMutation('admin.venues.checked');
+  if (!listing) return null;
+  const isToday = f.daysAway(`${listing.checkedOn}T12:00:00Z`, { now: data.serverNow() }) === 0;
+  const right = async () => {
+    const done = await check.run({ venueId });
+    if (done.ok) say(t('didCheck'));
+    else if (done.error) say(errorWords(done.error, locale, (at) => f.moment(at)).title, { urgent: true });
+  };
+  return (
+    <Part title={t('fromList')} aside={f.date(listing.checkedOn, 'short')}>
+      <div className="ap-rows">
+        {listing.sources.map(({ name, url }) => <Way key={url} icon="globe" sub={t('sources')} onPress={() => void open.url(url)}>{name}</Way>)}
+      </div>
+      {isToday ? <p className="su-text">{t('didCheck')}</p> : <Button look="full" icon="check" busy={check.busy} onPress={() => void right()}>{t('checkedNow')}</Button>}
+    </Part>
   );
 }

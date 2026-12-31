@@ -1,13 +1,15 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type Ref } from 'react';
 import { data, useQuery } from '../../api';
 import type { AdminBusiness } from '../../api/contract';
+import { Big, Part, Tile, Tiles, Way } from '../../biz/dzis/Sun';
 import { PRICES } from '../../config/business';
 import { useFormat, useT } from '../../i18n/core';
-import { Bars, Block, Count, feel, Item, Line, List, PageHead, Pair, Screen, SectionHead, Stat, Text, TextButton, Wait, Word } from '../../kit';
+import { Bars, Block, feel, Item, List, Pair, SectionHead, Text, TextButton, Wait, Word } from '../../kit';
 import { pressOf } from '../../kit/press';
 import { router, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { Trouble, useWords } from '../ludzie/shared';
+import { Desk } from '../parts';
 import { CallButton } from './CallBlock';
 import { copy } from './copy';
 import type { VenueSet } from './index';
@@ -19,39 +21,43 @@ export default function Business({ entryKey, active }: ScreenProps<'admin.busine
   const query = useQuery('admin.business.get', {}, { enabled: active });
   const box = useRef<HTMLDivElement>(null);
   useScroll(entryKey, box);
-  if (query.status === 'loading') return <Screen><Head /><Wait blocks={[1.8, 1.5, 1.3, [1, 1]]} /></Screen>;
-  if (query.status === 'error') return <Screen><Head /><Trouble error={query.error} onAgain={query.refetch} height={330} /></Screen>;
-  return <Screen scroll scrollRef={box}><Numbers business={query.data} /></Screen>;
+  const t = useT(copy);
+  if (query.status === 'loading') return <Desk name={t('title')} top={<Wait blocks={[1.8, 1.5]} />} />;
+  if (query.status === 'error') return <Desk name={t('title')} top={<div className="su-card"><Trouble error={query.error} onAgain={query.refetch} height={330} /></div>} />;
+  return <Numbers business={query.data} box={box} />;
 }
 
-function Numbers({ business }: { business: AdminBusiness }) {
+function Numbers({ business, box }: { business: AdminBusiness; box: Ref<HTMLDivElement> }) {
   const t = useT(copy);
   const f = useFormat();
   const { mrrGrosze, goal, guests, taps, coupons30, stands, venues } = business;
   const sent = stands.shipped + stands.delivered;
   const part = goal.mrrGrosze > 0 ? mrrGrosze / goal.mrrGrosze : 0;
 
+  const zloty = Math.round(mrrGrosze / 100);
   return (
-    <>
-      <Head />
-      <Block tone="yes" morph="biz-goal" className="bz-goal" label={t('goalLabel', { money: f.money(mrrGrosze), goal: f.money(goal.mrrGrosze) })} onPress={(press) => router.push('admin.goal', {}, press)}>
-        <p className="k-eyebrow">{t('monthly')}</p>
-        <Count value={mrrGrosze} format={(grosze) => f.money(Math.round(grosze / 100) * 100)} />
-        <Meter share={part} />
-        <Pair kind="small"><span>{goal.mrrGrosze > 0 ? t('ofGoal', { percent: f.percent(part) }) : t('noGoal')}</span>{goal.mrrGrosze > 0 ? <span>{f.money(goal.mrrGrosze)}</span> : null}</Pair>
-      </Block>
+    <Desk
+      name={t('title')}
+      scrollRef={box}
+      top={
+        <button type="button" className="bz-goal" data-press="" data-morph="biz-goal" aria-label={t('goalLabel', { money: f.money(mrrGrosze), goal: f.money(goal.mrrGrosze) })}
+          onPointerDown={() => feel('dotyk')} onClick={(event) => router.push('admin.goal', {}, pressOf(event, event.currentTarget, 'biz-goal'))}>
+          <Big value={zloty} unit={`zł ${t('monthly')}`} label={`${f.money(mrrGrosze)} ${t('monthly')}`} share={Math.min(1, 0.3 * String(zloty).length)} />
+          <Meter share={part} />
+          <span className="bz-of"><b>{goal.mrrGrosze > 0 ? t('ofGoal', { percent: f.percent(part) }) : t('noGoal')}</b>{goal.mrrGrosze > 0 ? <b>{f.money(goal.mrrGrosze)}</b> : null}</span>
+        </button>
+      }
+    >
       <Quiet rows={business.quietVenues} />
-      <Endings business={business} />
-      <Shares venues={venues} />
-      <Line>
-        <Stat icon="people" name={t('guests')} value={guests.active30} note={t('active')} label={t('guestsLabel', { count: guests.active30 })} onPress={() => router.select('admin.people')} />
-        <Stat icon="tap" name={t('taps')} value={taps.today} note={t('todayWeek', { week: f.number(taps.week) })} />
-      </Line>
-      <Line>
-        <Stat icon="ticket" name={t('coupons')} value={coupons30.used} note={t('couponsText', { claimed: f.number(coupons30.claimed) })} />
-        <Stat icon="stand" name={t('stands')} value={sent} label={`${t('stands')}: ${t('standsOut', { count: sent })}`} onPress={(press) => router.push('admin.stands', {}, press)}
+      <Tiles>
+        <Tile hue={92} value={taps.today} name={t('taps')} note={t('todayWeek', { week: f.number(taps.week) })} icon="tap" />
+        <Tile hue={210} value={guests.active30} name={t('guests')} note={t('active')} icon="people" label={t('guestsLabel', { count: guests.active30 })} onPress={() => router.select('admin.people')} />
+        <Tile hue={355} value={coupons30.used} name={t('coupons')} note={t('couponsText', { claimed: f.number(coupons30.claimed) })} icon="ticket" />
+        <Tile hue={37} value={sent} name={t('stands')} icon="stand" label={`${t('stands')}: ${t('standsOut', { count: sent })}`} onPress={(press) => router.push('admin.stands', {}, press)}
           note={stands.requested + stands.accepted ? t('standsWait', { count: stands.requested + stands.accepted }) : t('standsSent')} />
-      </Line>
+      </Tiles>
+      <Shares venues={venues} />
+      <Endings business={business} />
       <Months months={business.months} />
       <List label={t('taps')}>
         <Item end={f.number(guests.twoPlaces30)}>{t('twoPlaces')}</Item>
@@ -63,21 +69,18 @@ function Numbers({ business }: { business: AdminBusiness }) {
           <List label={t('heardFrom')}>{business.heardFrom.map(({ from, people }) => <Item key={from} end={f.number(people)}>{t(from)}</Item>)}</List>
         </>
       ) : null}
-      <SectionHead>{t('rest')}</SectionHead>
-      <List label={t('rest')}>
-        <Item icon="calendar" sub={t('eventsText')} morph="biz-events" onPress={(press) => router.push('admin.events', {}, press)}>{t('events')}</Item>
-        <Item icon="pin" sub={t('spotsText')} morph="biz-spots" onPress={(press) => router.push('admin.spots', {}, press)}>{t('spots')}</Item>
-        <Item icon="gear" sub={t('flagsText')} morph="biz-flags" onPress={(press) => router.push('admin.flags', {}, press)}>{t('flags')}</Item>
-        <Item icon="doc" sub={t('logText')} morph="biz-log" onPress={(press) => router.push('admin.audit', {}, press)}>{t('log')}</Item>
-      </List>
-    </>
+      <Part title={t('rest')}>
+        <div className="ap-rows">
+          <Way icon="money" hue={125} sub={t('invoicesText')} onPress={(press) => router.push('admin.invoices', {}, press)}>{t('invoices')}</Way>
+          <Way icon="spark" hue={330} sub={t('wishesText')} onPress={(press) => router.push('admin.wishes', {}, press)}>{t('wishes')}</Way>
+          <Way icon="calendar" hue={300} sub={t('eventsText')} morph="biz-events" onPress={(press) => router.push('admin.events', {}, press)}>{t('events')}</Way>
+          <Way icon="pin" hue={210} sub={t('spotsText')} morph="biz-spots" onPress={(press) => router.push('admin.spots', {}, press)}>{t('spots')}</Way>
+          <Way icon="gear" hue={92} sub={t('flagsText')} morph="biz-flags" onPress={(press) => router.push('admin.flags', {}, press)}>{t('flags')}</Way>
+          <Way icon="doc" sub={t('logText')} morph="biz-log" onPress={(press) => router.push('admin.audit', {}, press)}>{t('log')}</Way>
+        </div>
+      </Part>
+    </Desk>
   );
-}
-
-function Head() {
-  const t = useT(copy);
-  const f = useFormat();
-  return <PageHead eyebrow={f.date(new Date(data.serverNow()).toISOString(), 'weekday')} title={t('title')} />;
 }
 
 /** How much of the goal is there. */

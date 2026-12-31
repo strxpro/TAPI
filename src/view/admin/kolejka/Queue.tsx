@@ -4,15 +4,16 @@ import type { DecisionReason, Id, Iso, QueueItem, QueueKind } from '../../api/co
 import { Big, Part, Way } from '../../biz/dzis/Sun';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { errorWords } from '../../i18n/glossary';
-import { Chips, Count, Decide, feel, Icon, Offline, Problem, pressOf, say, Wait, type DecideHandle, type Press, type Side } from '../../kit';
+import { Chips, Decide, feel, Icon, Offline, Problem, say, Wait, type DecideHandle, type Side } from '../../kit';
 import { router, sheets, useBlock, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { barwa } from '../../theme';
-import { Desk } from '../parts';
+import { Desk, Glance } from '../parts';
 import { Card } from './Card';
 import { copy } from './copy';
 import { asksWhy, reasonsFor } from './reasons';
 import { similarTo } from './similar';
+import { gotMatter, wantedMatter } from './top';
 import { Undo } from './Undo';
 import { Why, type Said } from './Why';
 import { HUES, ICONS, nameOf, whatOf, wordsOf } from './words';
@@ -71,6 +72,14 @@ export default function Queue({ active, entryKey }: ScreenProps<'admin.queue'>) 
   }, [all, gone, later, pinned]);
   // A fresh answer without it means that somebody else has decided it meanwhile.
   useEffect(() => setPinned((now) => (now && all.some(({ id }) => id === now.id) ? now : null)), [all]);
+  // Asked for from another screen: it lies on top.
+  useEffect(() => {
+    const one = active ? all.find(({ id }) => id === wantedMatter()) : undefined;
+    if (!one) return;
+    gotMatter();
+    setPinned(one);
+    box.current?.scrollTo({ top: 0 });
+  }, [active, all]);
   const item = items[0];
   const total = Object.values(queue.data?.counts ?? {}).reduce((sum, count) => sum + count, 0) - all.filter(({ id }) => gone.includes(id)).length;
   const similar = useMemo(() => (item?.kind === 'venue' || item?.kind === 'venue_claim' ? similarTo(item.venue, pins.data ?? []).slice(0, 3) : []), [item, pins.data]);
@@ -167,10 +176,10 @@ export default function Queue({ active, entryKey }: ScreenProps<'admin.queue'>) 
       scrollRef={box}
       top={
         <>
-          <div className="aq-now" data-back={last && item ? '' : undefined}>
+          <div className="ap-now aq-now" data-back={last && item ? '' : undefined}>
             {item ? <h2 className="k-sr">{t('matters', { count: total })}</h2> : null}
             {item ? <Big value={total} unit={t('plenty', { count: total })} share={0.52} label={t('matters', { count: total })} note={urgent ? t('dueToday', { count: urgent }) : t('noHurry')} /> : <div className="aq-clean"><Icon name="check" size={44} weight={2.6} /><h2>{t('empty')}</h2></div>}
-            <Glance />
+            <Teraz />
           </div>
           {item && words ? (
             <div className="aq-room" data-asking={asking ? '' : undefined}>
@@ -221,24 +230,16 @@ export default function Queue({ active, entryKey }: ScreenProps<'admin.queue'>) 
 }
 
 /** What the owner wants to know at once, each with the way to its own screen. */
-function Glance() {
+function Teraz() {
   const t = useT(copy);
   const business = useQuery('admin.business.get').data;
-  const wishes = useQuery('admin.wishes.list').data;
-  const asked = wishes?.reduce((sum, { people }) => sum + people, 0);
-  const lines: [number | undefined, string, (press: Press) => void][] = [
-    [business?.venues.public, t('venuesNow', { count: business?.venues.public ?? 0 }), () => router.select('admin.venues')],
-    [business?.taps.today, t('tapsNow', { count: business?.taps.today ?? 0 }), () => router.select('admin.business')],
-    [asked, t('wishesNow', { count: asked ?? 0 }), (press) => router.push('admin.wishes', {}, press)],
-  ];
+  const asked = useQuery('admin.wishes.list').data?.reduce((sum, { people }) => sum + people, 0);
   return (
-    <nav className="aq-glance" aria-label={t('glance')}>
-      {lines.map(([value, name, go], i) => (
-        <button key={i} type="button" data-press="" onPointerDown={() => feel('dotyk')} onClick={(event) => go(pressOf(event, event.currentTarget))}>
-          <b>{value === undefined ? '·' : <Count value={value} />}</b><span>{name}</span><Icon name="next" size={16} weight={2.6} />
-        </button>
-      ))}
-    </nav>
+    <Glance label={t('glance')} lines={[
+      [business?.venues.public, t('venuesNow', { count: business?.venues.public ?? 0 }), () => router.select('admin.venues')],
+      [business?.taps.today, t('tapsNow', { count: business?.taps.today ?? 0 }), () => router.select('admin.business')],
+      [asked, t('wishesNow', { count: asked ?? 0 }), (press) => router.push('admin.wishes', {}, press)],
+    ]} />
   );
 }
 

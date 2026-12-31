@@ -1,9 +1,11 @@
-.bz-goal .k-word, .bz-target .k-word:not(.k-stepper *) { --size: 3.5rem; letter-spacing: -.045em; line-height: 1.05; font-weight: 600; }
-.bz-goal .k-eyebrow { color: inherit; opacity: .86; }
+.bz-target .k-word:not(.k-stepper *) { --size: 3.5rem; letter-spacing: -.045em; line-height: 1.05; font-weight: 600; }
+.bz-goal { display: block; width: 100%; padding: 4px 0 8px; color: inherit; text-align: left; transition: transform var(--press) var(--ease); }
+.bz-goal:active { transform: scale(.98); }
+.bz-of { display: flex; justify-content: space-between; gap: 12px; font-size: 1.0625rem; font-weight: 800; }
 .bz-meter { display: block; height: 8px; margin: 8px 0 4px; border-radius: 4px; background: var(--soft); overflow: hidden; }
 .bz-meter > i { display: block; height: 100%; border-radius: 4px; background: var(--acc); transform-origin: 0 50%; transition: transform 700ms var(--ease); animation: bz-grow 900ms var(--ease) backwards; }
-.bz-goal .bz-meter { background: color-mix(in srgb, var(--onacc) 24%, transparent); }
-.bz-goal .bz-meter > i { background: var(--onacc); }
+.bz-goal .bz-meter { height: 14px; margin: 16px 0 8px; border-radius: 7px; background: color-mix(in srgb, var(--onfull) 26%, transparent); }
+.bz-goal .bz-meter > i { border-radius: 7px; background: var(--onfull); }
 @keyframes bz-grow { from { transform: scaleX(0); } }
 .bz-steps { padding-top: 12px; }
 .bz-steps .k-button { padding-inline: 4px; font-variant-numeric: tabular-nums; }

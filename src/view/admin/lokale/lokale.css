@@ -1,6 +1,6 @@
-.lo-photo { display: flex; height: clamp(170px, 27vh, 230px); }
-.lo-photo > * { flex: 1; }
-.lo-said { display: grid; gap: 6px; padding: 16px; border-radius: var(--r-card); background: var(--soft); }
+
+.lo-said { display: grid; gap: 8px; margin-bottom: 10px; padding: 16px 18px 18px; border-radius: 26px; background: var(--p-paper); color: var(--p-ink); --i: var(--p-ink); --f: var(--p-paper); font-weight: 620; line-height: 1.35; }
+.lo-said > .k-button { margin-top: 6px; }
 .lo-form { display: flex; flex-direction: column; gap: 12px; }
 .lo-end { padding-top: 14px; }
 .lo-file { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
@@ -8,3 +8,13 @@
 .lo-file [data-at='in'] button { background: var(--acc); color: var(--onacc); }
 .lo-file span { display: grid; min-width: 0; overflow-wrap: anywhere; }
 .lo-file small { opacity: .78; }
+.lo-find { margin-top: 18px; }
+.lo-state { flex: 1; font-size: 1.0625rem; font-weight: 850; letter-spacing: -.01em; }
+.lo-head { display: grid; grid-template-columns: 132px 1fr; gap: 18px; align-items: center; padding: 4px 0 18px; }
+.lo-pin { position: relative; display: block; width: 132px; height: 138px; }
+.lo-pin > .k-photo { position: absolute; inset: 0; border-radius: 0; }
+.lo-pin-none { color: var(--onfull); }
+.lo-pin-none > .k-icon { position: absolute; left: 43px; top: 42px; color: var(--full); }
+.lo-name { min-width: 0; }
+.lo-name > h1 { font-family: var(--font-head); font-size: calc(36px + var(--more)); font-weight: 900; letter-spacing: -.04em; line-height: .94; overflow-wrap: anywhere; text-wrap: balance; }
+.lo-name > p { margin-top: 8px; font-size: 1.0625rem; font-weight: 700; }

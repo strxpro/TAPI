@@ -75,6 +75,25 @@
 .ap .k-venue-pic { width: 46px; height: 48px; }
 .ap .k-venue-photo { transform: scale(.677); transform-origin: 0 0; }
 .ap .k-venue-name { font-size: calc(17px + var(--more) * .8); }
-.ap .k-venue-main { gap: 1px; }
+.ap .k-venue-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 1px 12px; }
+.ap .k-venue-name { grid-column: 1 / -1; }
+.ap .k-venue::after, .ap .k-row-wrap::after { display: none; }
 .ap .k-row-wrap + .k-row-wrap { box-shadow: inset 0 1px 0 var(--hair); }
 .ap-venues { display: grid; }
+
+/* The head of a tab: one giant number, and beside it three figures that lead on. */
+.ap-now { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 0 14px; align-items: center; margin-bottom: 16px; }
+.ap-now .su-big .k-word { --size: min(calc((min(100vw, 460px) - 2 * var(--edge)) * var(--share, 1) / var(--signs) / .66), 15.5dvh, 140px); }
+.ap-now .su-big > b { margin-top: 6px; }
+.ap-now .su-note { margin-top: 2px; }
+.ap-glance { display: grid; }
+.ap-glance > button { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 46px; color: inherit; text-align: left; border-top: 2px solid color-mix(in srgb, var(--onfull) 34%, transparent); transition: transform var(--press) var(--ease); }
+.ap-glance > button:first-child { border-top: 0; }
+.ap-glance > button:active { transform: scale(.96); }
+.ap-glance b { flex: none; min-width: 2.1ch; font-family: var(--font-head); font-size: 1.625rem; font-weight: 900; letter-spacing: -.03em; line-height: 1; }
+.ap-glance b .k-word { --size: 1em; letter-spacing: inherit; line-height: inherit; font-weight: inherit; }
+.ap-glance > button > span { flex: 1; min-width: 0; font-size: .9375rem; font-weight: 720; line-height: 1.1; }
+.ap-glance > button > .k-icon { flex: none; opacity: .8; }
+.ap-find { display: flex; align-items: center; gap: 8px; }
+.ap-find > .k-search { flex: 1; min-width: 0; background: var(--p-paper); color: var(--p-ink); --i: var(--p-ink); --sub: var(--p-sub); --ink: var(--p-ink); }
+.ap-find > .su-help { width: 52px; height: 52px; }

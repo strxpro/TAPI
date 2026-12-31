@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react';
-import { usePages, useSession } from '../../api';
+import { usePages, useQuery, useSession } from '../../api';
 import type { AdminPersonRow } from '../../api/contract';
 import { useFormat, useT } from '../../i18n/core';
-import { Block, Empty, Item, List, PageHead, Person, Screen, SearchField, Segments, Text, Wait, Word, type Press } from '../../kit';
+import { Block, Empty, Item, List, Person, SearchField, Segments, Text, Wait, Word, type Press } from '../../kit';
 import { router, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
+import { Desk, Figure, Glance } from '../parts';
 import { copy } from './copy';
 import './ludzie.css';
 import { More, Trouble, useSlow, useWords } from './shared';
@@ -28,11 +29,26 @@ export default function People({ entryKey }: ScreenProps<'admin.people'>) {
   const open = (person: AdminPersonRow) => (press: Press) => router.push('admin.person', { personId: person.id }, press);
   const state = (person: AdminPersonRow) => (person.blocked ? t('blockedOne') : person.isAdmin ? (person.id === me ? t('isMe') : t('admin')) : f.points(person.balance));
   const items = people.data?.items ?? [];
+  const guests = useQuery('admin.business.get').data?.guests;
 
   return (
-    <Screen scroll scrollRef={box}>
-      <PageHead title={t('list')} />
-      <div className="ap-search"><SearchField label={t('who')} placeholder={t('whoHint')} value={typed} onChange={setTyped} clearLabel={t('clear')} enterKeyHint="search" autoComplete="off" autoCapitalize="off" /></div>
+    <Desk
+      name={t('list')}
+      scrollRef={box}
+      top={
+        <>
+          <div className="ap-now">
+            <Figure value={guests?.total} unit={t('accounts', { count: guests?.total ?? 0 })} />
+            <Glance label={t('filter')} lines={[
+              [guests?.active30, t('lately'), () => router.select('admin.business')],
+              [{ icon: 'shop' }, t('owners'), () => setWhich('owners')],
+              [{ icon: 'crown' }, t('admins'), () => setWhich('admins')],
+            ]} />
+          </div>
+          <div className="ap-find"><SearchField label={t('who')} placeholder={t('whoHint')} value={typed} onChange={setTyped} clearLabel={t('clear')} enterKeyHint="search" autoComplete="off" autoCapitalize="off" /></div>
+        </>
+      }
+    >
       <Segments<Which> label={t('filter')} value={which} onChange={setWhich}
         options={[{ id: 'all', name: t('all') }, { id: 'owners', name: t('owners') }, { id: 'blocked', name: t('blockedMany') }, { id: 'admins', name: t('admins') }]} />
       {people.status === 'loading' ? <Wait rows={6} /> : people.status === 'error' ? <Trouble error={people.error} onAgain={people.refetch} height={330} /> : items.length === 0 ? (
@@ -58,6 +74,6 @@ export default function People({ entryKey }: ScreenProps<'admin.people'>) {
         </List>
       )}
       {people.status === 'ready' ? <More pages={people} /> : null}
-    </Screen>
+    </Desk>
   );
 }

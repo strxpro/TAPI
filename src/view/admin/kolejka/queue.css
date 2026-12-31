@@ -1,16 +1,4 @@
 /* ── the head: how much waits, and TAPI in three figures ── */
-.aq-now { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 0 14px; align-items: center; margin-bottom: 16px; }
-.aq-now .su-big .k-word { --size: min(calc((min(100vw, 460px) - 2 * var(--edge)) * var(--share, 1) / var(--signs) / .66), 15.5dvh, 140px); }
-.aq-now .su-big > b { margin-top: 6px; }
-.aq-now .su-note { margin-top: 2px; }
-.aq-glance { display: grid; }
-.aq-glance > button { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 46px; color: inherit; text-align: left; border-top: 2px solid color-mix(in srgb, var(--onfull) 34%, transparent); transition: transform var(--press) var(--ease); }
-.aq-glance > button:first-child { border-top: 0; }
-.aq-glance > button:active { transform: scale(.96); }
-.aq-glance b { flex: none; min-width: 2.1ch; font-family: var(--font-head); font-size: 1.625rem; font-weight: 900; letter-spacing: -.03em; line-height: 1; }
-.aq-glance b .k-word { --size: 1em; letter-spacing: inherit; line-height: inherit; font-weight: inherit; }
-.aq-glance > button > span { flex: 1; min-width: 0; font-size: .9375rem; font-weight: 720; line-height: 1.1; }
-.aq-glance > button > .k-icon { flex: none; opacity: .8; }
 .aq-clean > h2 { margin-top: 10px; font-family: var(--font-head); font-size: calc(40px + var(--more)); font-weight: 900; letter-spacing: -.04em; line-height: .95; }
 .aq-clean > .k-icon { padding: 12px; width: 76px; height: 76px; border-radius: 50%; background: var(--onfull); color: var(--full); animation: k-popin 520ms var(--ease-spring) both; }
 .aq-empty { display: grid; gap: 8px; font-size: 1.125rem; font-weight: 650; line-height: 1.35; }
@@ -20,8 +8,8 @@
 .aq-deck { position: relative; z-index: 4; }
 /* A line of the ground round the card, so two of one colour do not melt into one. A card on its way has none. */
 .aq-deck .k-decide-card:not([data-moving]) { overflow: visible; box-shadow: 0 0 0 3px var(--cobalt); }
-.aq-now :is(.su-big > b, .su-note, .aq-glance > button:last-child) { transition: opacity 160ms linear, transform var(--press) var(--ease); }
-.aq-now[data-back] :is(.su-big > b, .su-note, .aq-glance > button:last-child) { opacity: 0; pointer-events: none; }
+.aq-now :is(.su-big > b, .su-note, .ap-glance > button:last-child) { transition: opacity 160ms linear, transform var(--press) var(--ease); }
+.aq-now[data-back] :is(.su-big > b, .su-note, .ap-glance > button:last-child) { opacity: 0; pointer-events: none; }
 .aq-deck .k-decide-answer[data-tone=yes] { background: #1C1626; color: var(--full); }
 .aq-deck .k-decide-answer[data-tone=no] { background: color-mix(in srgb, var(--full) 42%, #fff); color: #1C1626; }
 .aq-deck .ap-warn { padding: 0; background: none; color: inherit; font-size: 1.0625rem; font-weight: 800; }
@@ -38,7 +26,7 @@
 .aq-tab > small { flex: none; max-width: 46%; font-size: .9375rem; font-weight: 640; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* The card on top of the queue. Everything over its buttons opens the details. */
-.aq-room { --high: clamp(104px, 17vh, 184px); position: relative; display: flex; flex-direction: column; }
+.aq-room { --high: clamp(84px, 13dvh, 150px); position: relative; display: flex; flex-direction: column; }
 .aq-room[data-asking] > .aq-deck { position: absolute; left: 0; right: 0; top: 0; visibility: hidden; }
 .aq-room[data-asking] > .aq-deck * { visibility: hidden !important; }
 .aq-card { display: flex; flex-direction: column; gap: 12px; cursor: pointer; }
@@ -50,6 +38,7 @@
 .aq-stand { flex: none; height: var(--high, 184px); border-radius: 16px; display: flex; justify-content: center; background: var(--field); overflow: hidden; }
 .aq-photo { flex: none; height: var(--high, 184px); min-height: 0 !important; }
 .aq-stand > * { flex: 1; }
+.aq-card:has(.aq-quote) .aq-photo { height: calc(var(--high) * .76); }
 .aq-quote { margin: 2px 0; font-family: var(--font-head); font-size: calc(24px + var(--more)); font-weight: 800; line-height: 1.14; letter-spacing: -.025em; overflow-wrap: break-word; text-wrap: pretty; white-space: pre-line; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
 .aq-quote[data-short] { -webkit-line-clamp: 2; }
 .aq-sub { font-weight: 650; }

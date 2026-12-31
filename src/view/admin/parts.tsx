@@ -1,12 +1,30 @@
 /** Parts of the owner's business screens that the kit does not have, for every screen of the panel. */
 import { type KeyboardEvent, type ReactNode } from 'react';
-import { Sun, type SunProps } from '../biz/dzis/Sun';
-import { feel, Hold, Icon, PageHead, type HoldProps, type IconName, type Press } from '../kit';
+import { Big, Sun, type SunProps } from '../biz/dzis/Sun';
+import { Count, feel, Hold, Icon, PageHead, Wait, type HoldProps, type IconName, type Press } from '../kit';
 import { pressOf } from '../kit/press';
 import './parts.css';
 
 /** Every screen of the panel: cobalt from edge to edge with one big thing on it, and dense white paper with the notch of the pin under it. */
 export const Desk = ({ className, ...props }: Omit<SunProps, 'hue' | 'help'>) => <Sun hue="admin" {...props} className={`ap ${className ?? ''}`} />;
+
+/** The giant number of a tab, `undefined` = still on its way: nothing is said before it is known. */
+export const Figure = ({ value, ...props }: Omit<Parameters<typeof Big>[0], 'value'> & { value: number | undefined }) =>
+  value === undefined ? <div className="su-big"><Wait blocks={[1.4]} /></div> : <Big value={value} share={0.52} {...props} />;
+
+/** A figure (`undefined` = still on its way) or a sign, its name, and where it leads. */
+export type GlanceLine = readonly [value: number | undefined | { icon: IconName }, name: string, go: (press: Press) => void];
+export function Glance({ label, lines }: { label: string; lines: readonly GlanceLine[] }) {
+  return (
+    <nav className="ap-glance" aria-label={label}>
+      {lines.map(([value, name, go], i) => (
+        <button key={i} type="button" data-press="" onPointerDown={() => feel('dotyk')} onClick={(event) => go(pressOf(event, event.currentTarget))}>
+          <b>{value === undefined ? '·' : typeof value === 'number' ? <Count value={value} /> : <Icon name={value.icon} size={24} weight={2.4} />}</b><span>{name}</span><Icon name="next" size={16} weight={2.6} />
+        </button>
+      ))}
+    </nav>
+  );
+}
 
 /** The one card in the accent: an icon in a square, a title, a line, an arrow. At most one on a screen. */
 export function Lead({ icon, title, sub, onPress, morph, label, look = 'acc' }: { icon: IconName; title: string; sub?: ReactNode; onPress(press: Press): void; morph?: string; label?: string; look?: 'acc' | 'paper' }) {
