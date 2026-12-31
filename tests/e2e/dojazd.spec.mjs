@@ -31,7 +31,7 @@ test('Trasa z lokalu: cztery rzeczy na drodze, minuty tylko tam, gdzie je liczym
   await expect(thing(h, /^Pieszo, ok\. 1[0-9] min/)).toBeVisible();
   await expect(thing(h, /^Rower, ok\. [3-6] min/)).toBeVisible();
   // Nobody knows where the phone is, and that is said.
-  await expect(way(h)).toContainText('Liczę od środka miasta');
+  await expect(way(h)).toContainText(/od\sśrodka\smiasta/);
   for (const name of ['Auto', 'Tramwaj']) {
     await h.tap(thing(h, new RegExp(`^${name}, w mapach`)));
     await expect(way(h).getByRole('button', { name: 'Prowadź w TAPI' })).toHaveCount(0);

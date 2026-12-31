@@ -27,6 +27,8 @@ type Hole = 'here' | 'maps';
 /** What was chosen the last time stands ready. */
 const KEY = 'tapi.way.mode';
 const MINUTE = 60_000;
+/** On a short phone the town is low, and the pin in it small. */
+const PIN_SIZE = window.innerHeight < 700 ? 42 : 62;
 /** A thing flies into the hole so long, ms. */
 const FALL = 240;
 
@@ -64,6 +66,9 @@ export default function Jak({ params, active, close }: SheetProps<'way'>) {
   const time = minutes(travel);
   const there = time === null ? null : new Date(Date.now() + time * MINUTE).toISOString();
   const metres = found.way && legs ? wholeM(found.way) : straight;
+  const far = metres === null ? null : `${f.distance(metres)}${found.way && legs ? '' : ` ${t('straight')}`}`;
+  /** Nobody said where they are: said plainly, with the button that changes it beside it. */
+  const counted = here && middle;
   const nameOf = (one: Travel) => t(one === 'tram' && town.id !== 'pl-krakow' && town.id !== 'it-bologna' ? 'bus' : one);
 
   /* ── where it goes ── */
@@ -116,15 +121,20 @@ export default function Jak({ params, active, close }: SheetProps<'way'>) {
 
   const why = !here || (legs && found.state === 'far') ? t('farWhy') : travel === 'car' ? t('carWhy') : travel === 'tram' ? t('tramWhy') : null;
   return (
-    <div ref={root} className="dj">
+    <div ref={root} className="dj" data-person={person ? '' : undefined}>
       <header className="dj-head">
         <h1>{t('how')}</h1>
-        <p><span>{person ? t('person', { name: person.name }) : name}</span>{metres === null ? null : <small>{f.distance(metres)}{found.way && legs ? '' : ` ${t('straight')}`}</small>}</p>
+        <p><span>{person ? t('person', { name: person.name }) : name}</span>{far && !counted ? <small>{far}</small> : null}</p>
+        {counted ? (
+          <div>
+            <small>{far} {t('middle')}</small>
+            <button type="button" className="dj-from" data-press="" data-busy={busy || undefined} onClick={() => (feel('dotyk'), void ask())}><Icon name="near" size={18} weight={2.4} /><b>{t('fromMe')}</b></button>
+          </div>
+        ) : null}
       </header>
       {here ? (
         <div className="dj-window">
-          <Land found={found} from={from} to={params} hue={TRAVEL_HUE[travel]} place={hue} straight={!legs} start={me ? <i className="dj-me" /> : <i className="dj-mid" />} goal={<Goal size={62}><Face pin={pin} person={person ?? null} size={48} /></Goal>} />
-          {middle ? <button type="button" className="dj-from" data-press="" data-busy={busy || undefined} onClick={() => (feel('dotyk'), void ask())}><small>{t('middle')}</small><b><Icon name="near" size={17} weight={2.4} />{t('fromMe')}</b></button> : null}
+          <Land found={found} from={from} to={params} hue={TRAVEL_HUE[travel]} place={hue} straight={!legs} start={me ? <i className="dj-me" /> : <i className="dj-mid" />} pin={PIN_SIZE} goal={<Goal size={PIN_SIZE}><Face pin={pin} person={person ?? null} size={PIN_SIZE * 0.77} /></Goal>} />
         </div>
       ) : null}
       <div className="dj-road" role="radiogroup" aria-label={t('how')} data-own-drag="">
@@ -141,7 +151,7 @@ export default function Jak({ params, active, close }: SheetProps<'way'>) {
       </div>
       {person && there && !why ? (
         <button type="button" className="dj-come" data-press="" data-state={come.state} disabled={come.state === 'busy'} onClick={() => void come.run()}><Icon name={come.state === 'done' ? 'check' : 'walk'} size={20} weight={2.4} /><b>{come.words ?? t('comeOver', { time: f.time(there) })}</b></button>
-      ) : <p className="dj-say" role="status">{why ?? (there ? t('aboutAt', { count: time!, time: f.time(there) }) : found.state === 'opening' ? t('opening') : '')}</p>}
+      ) : <p className="dj-say" role="status" data-why={why ? '' : undefined}>{why ?? (there ? t('aboutAt', { count: time!, time: f.time(there) }) : found.state === 'opening' ? t('opening') : '')}</p>}
       {choosing ? (
         <div className="dj-apps" role="group" aria-label={t('openIn')}>
           {apps.map((one, i) => <button key={one} type="button" data-press="" aria-label={t(OPEN_IN[one])} style={{ '--i': i } as CSSProperties} {...barwa(APP_HUE[one])} onClick={() => (feel('klocek'), intoMaps(one))}><b>{t(one)}</b></button>)}

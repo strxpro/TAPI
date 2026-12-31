@@ -16,7 +16,7 @@ import { Kulka } from './things';
 const RUN = { k: 26, c: 9.4 } as const;
 const WIDE = 9;
 
-export function Land({ found, from, to, hue, place, straight, start, goal }: { found: Found; from: LatLng; to: LatLng; hue: number; /** The colour of the place: the town is painted in it. */ place: number; /** Only the direction: nobody here knows the way of a car. */ straight: boolean; start: ReactNode; goal: ReactNode }) {
+export function Land({ found, from, to, hue, place, straight, pin, start, goal }: { found: Found; from: LatLng; to: LatLng; hue: number; /** The colour of the place: the town is painted in it. */ place: number; /** Only the direction: nobody here knows the way of a car. */ straight: boolean; /** How wide the pin is, px. */ pin: number; start: ReactNode; goal: ReactNode }) {
   const room = useRef<HTMLDivElement>(null);
   const ground = useRef<HTMLCanvasElement>(null);
   const over = useRef<HTMLCanvasElement>(null);
@@ -31,7 +31,7 @@ export function Land({ found, from, to, hue, place, straight, start, goal }: { f
     const width = box.clientWidth;
     const height = box.clientHeight;
     const line = way && !straight ? [from, ...way.line.map((spot) => known!.streets.back(spot)), to] : [from, to];
-    const view = around(line, width, height);
+    const view = around(line, width, height, pin);
     const points = line.map((at) => projectMini(view, at));
     const lengths = [0];
     for (let i = 1; i < points.length; i++) lengths.push(lengths[i - 1]! + Math.hypot(points[i]!.x - points[i - 1]!.x, points[i]!.y - points[i - 1]!.y));
@@ -85,7 +85,7 @@ export function Land({ found, from, to, hue, place, straight, start, goal }: { f
     return () => (stop(), run.current.stop());
   // The places, not the objects that carry them.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [known, way, straight, hue, place, from.lat, from.lng, to.lat, to.lng]);
+  }, [known, way, straight, hue, place, pin, from.lat, from.lng, to.lat, to.lng]);
   useEffect(() => () => run.current.stop(), []);
 
   return (
@@ -117,18 +117,19 @@ export function Face({ pin, person, size }: { pin: VenuePin | undefined; person:
 }
 
 /** Room at the sides, over and under the way, and for the pin, px. */
-const [SIDE, EDGE, PIN_ROOM] = [34, 30, 74];
+const [SIDE, EDGE, AROUND] = [34, 24, 12];
 /** All of it in the frame. */
-function around(points: readonly LatLng[], width: number, height: number): MiniView {
+function around(points: readonly LatLng[], width: number, height: number, pin: number): MiniView {
   const base = { center: points[0]!, zoom: 14, width, height };
   const flat = points.map((at) => projectMini(base, at));
   const [x0, x1] = [Math.min(...flat.map(({ x }) => x)), Math.max(...flat.map(({ x }) => x))];
   const [y0, y1] = [Math.min(...flat.map(({ y }) => y)), Math.max(...flat.map(({ y }) => y))];
   // The pin stands over the last point and never grows with the town: the closest view in which everything fits.
   const last = flat[flat.length - 1]!;
+  const [wide, tall] = [pin + AROUND, pin * PIN + AROUND * 1.5];
   const fit = (zoom: number) => {
     const grow = 2 ** (zoom - 14);
-    const box = { left: Math.min(x0 * grow - SIDE, last.x * grow - PIN_ROOM / 2), right: Math.max(x1 * grow + SIDE, last.x * grow + PIN_ROOM / 2), top: Math.min(y0 * grow - EDGE, last.y * grow - PIN_ROOM * 1.3), bottom: y1 * grow + EDGE };
+    const box = { left: Math.min(x0 * grow - SIDE, last.x * grow - wide / 2), right: Math.max(x1 * grow + SIDE, last.x * grow + wide / 2), top: Math.min(y0 * grow - EDGE, last.y * grow - tall), bottom: y1 * grow + EDGE };
     return { grow, box, fits: box.right - box.left <= width && box.bottom - box.top <= height };
   };
   let zoom = 17;

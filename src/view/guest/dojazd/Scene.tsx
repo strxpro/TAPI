@@ -6,7 +6,7 @@ import { useEffect, useImperativeHandle, useLayoutEffect, useRef, type ReactNode
 import { feel } from '../../kit';
 import { headingAt, spotAt, type Spot } from '../../map/streets';
 import { calm, clamp, lerp, onDraw, onTick, Spring, SPRINGS, useDrag, wake } from '../../motion';
-import { useLook } from '../../guest/miasto/known';
+import { useLook } from '../miasto/known';
 import { coloursOf, GROUND, HOUSES, lay, painting, PX, seenAt, STOREY, STOREYS, type Eye, type Sheets } from './ground';
 import { Kulka } from './things';
 import type { Found } from './trail';

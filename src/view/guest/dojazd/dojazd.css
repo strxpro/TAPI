@@ -2,13 +2,18 @@
 .dj-sheet.dj-sheet { background: var(--full); color: var(--onfull); }
 .dj { display: flex; flex-direction: column; color: var(--onfull); }
 .dj-head h1 { font: 900 clamp(1.7rem, 8.4vw, 2.35rem)/1 var(--font-head); letter-spacing: -.035em; text-wrap: balance; }
-.dj-head p { display: flex; align-items: baseline; gap: 8px; margin-top: 6px; font-weight: 760; font-size: 1.0625rem; min-width: 0; }
+.dj-head p { display: flex; align-items: baseline; gap: 8px; margin-top: 6px; font-weight: 760; font-size: 1.0625rem; }
 .dj-head p > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 820; }
-.dj-head small { flex: none; font-size: var(--t-small); font-weight: 640; }
+.dj-head small { font-size: var(--t-small); line-height: 1.2; font-weight: 640; }
+.dj-head p > small { flex: none; }
+.dj-head > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dj-head > div > small { min-width: 0; text-wrap: balance; }
 
 /* The town: from edge to edge, and it melts into the colour above and below. */
 .dj-window { position: relative; margin: 6px calc(2px - var(--edge)) 0; }
-.dj-land { position: relative;  height: clamp(124px, 25vh, 236px); overflow: hidden; }
+.dj-land { position: relative;  height: clamp(112px, 21.5vh, 220px); overflow: hidden; }
+/* To a friend there is one button more. */
+.dj[data-person] .dj-land { height: clamp(96px, 17.5vh, 200px); }
 .dj-land > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .dj-ground { clip-path: inset(5px 0); opacity: 0; transition: opacity 260ms linear; }
 .dj-ground[data-in] { opacity: 1; }
@@ -22,10 +27,9 @@
 .dj-pin > svg { position: absolute; inset: 0; fill: currentColor; }
 .dj-pin > b { position: absolute; inset: 0 0 9%; display: grid; place-items: center; color: var(--ink); }
 .dj-runner .dj-ball { position: absolute; left: -15px; top: -15px; }
-.dj-from { position: absolute; z-index: 3; left: var(--edge); bottom: 6px; min-height: 48px; padding: 6px 14px 7px 12px; display: grid; gap: 1px; text-align: left; border-radius: 18px; background: var(--surf); color: var(--ink); transition: scale var(--press) var(--ease); }
+.dj-from { flex: none; min-height: 44px; padding: 4px 15px 4px 12px; display: flex; align-items: center; gap: 6px; border-radius: 22px; background: var(--surf); color: var(--ink); transition: scale var(--press) var(--ease); }
 .dj-from:active { scale: .95; }
-.dj-from small { font-size: .75rem; font-weight: 620; color: var(--sub); }
-.dj-from b { display: flex; align-items: center; gap: 5px; font-size: var(--t-small); font-weight: 800; }
+.dj-from b { font-size: var(--t-small); font-weight: 800; }
 .dj-from[data-busy] b { opacity: .5; }
 
 /* The road, bent like an arch: four things stand on it. */
@@ -56,9 +60,8 @@
 
 .dj-say { min-height: 2.5em; display: grid; place-content: center; margin: 2px 0 7px; font-size: var(--t-small); line-height: 1.3; font-weight: 680; text-align: center; text-wrap: balance; }
 
-/* Two holes: what falls in goes on from there. */
-/* On a small phone with large letters the rest scrolls under them. */
-.dj-holes, .dj-apps { position: sticky; z-index: 5; bottom: -8px; margin: 0 -4px -8px; padding: 0 4px 8px; background: linear-gradient(transparent, var(--full) 12px); }
+/* Two holes: what falls in goes on from there. On a small phone with large letters the rest scrolls under them. */
+.dj-holes, .dj-apps { position: sticky; z-index: 5; bottom: -20px; margin: 0 -4px -20px; padding: 0 4px 20px; background: linear-gradient(transparent, var(--full) 12px); }
 .dj-holes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .dj-holes[data-one] { grid-template-columns: 1fr; }
 .dj-hole { min-height: 84px; min-width: 0; padding: 12px 14px; display: grid; justify-items: center; align-content: center; gap: 5px; border-radius: 34px; background: var(--white); color: var(--night); text-align: center; transition: scale 260ms var(--ease-spring); }
@@ -82,9 +85,17 @@
 .dj-come[data-state=busy] { opacity: .6; }
 @media (max-height: 700px) {
   .dj-head h1 { font-size: 1.6rem; }
-  .dj-hole, .dj-apps > button { min-height: 72px; }
-  .dj-land { height: 104px; }
+  .dj-head p { margin-top: 2px; }
+  /* The icon beside the words: the town keeps the height. */
+  .dj-hole { min-height: 62px; padding: 7px 12px; grid-template-columns: auto auto; place-content: center; align-items: center; justify-items: start; gap: 9px; border-radius: 28px; text-align: left; }
+  .dj-apps > button { min-height: 62px; border-radius: 28px; }
+  .dj-other { top: -8px; right: -6px; }
+  /* Large letters take the room from the town, not from the buttons. */
+  .dj .dj-land { height: clamp(60px, calc(100vh - 34.1rem), 100px); }
+  .dj[data-person] .dj-land { height: clamp(60px, calc(100vh - 37rem), 100px); }
   .dj-say { min-height: 0; margin: 0 0 6px; }
+  /* The minutes already stand under the thing. */
+  .dj-say:not([data-why]) { height: 0; margin: 0 0 4px; overflow: hidden; }
   .dj-hole b { font-size: 1rem; }
 }
 @media (prefers-reduced-motion: reduce) { .dj-one .dj-body > i, .dj-one .dj-wheel, .dj-apps > button { animation: none !important; } .dj-hole { transition: none; } }
