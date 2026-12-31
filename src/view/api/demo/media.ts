@@ -2,7 +2,7 @@
 import { VOICE_ENDINGS, voiceMime } from '../../../bridge/voice';
 import { LIMITS, TALK } from '../../config/business';
 import { ApiError, type MediaClient, type NewPhoto, type UploadPurpose, type Voice } from '../contract';
-import { endingOf, redraw } from '../picture';
+import { endingOf, menuPdf, redraw } from '../picture';
 import { fail, invalid, newId, overLimit, type Ctx } from './context';
 import { faultFor } from './faults';
 import { isRevealed, memberId } from './rules/rooms';
@@ -70,6 +70,12 @@ export function createDemoMedia({ storage, shrink = shrinkInBrowser, context, tr
       await faultFor('media.upload');
       const { me } = context();
       if (!me) return fail('not_signed_in', {});
+      // The demo reads no menus, and ten megabytes would fill its whole storage: the file is checked and let go.
+      const pdf = purpose === 'menu_scan' ? await menuPdf(file) : null;
+      if (pdf) {
+        const { blob: _, ...page } = pdf;
+        return { ref: `private/menu_scan/${newId(context())}.pdf`, ...page };
+      }
       if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return fail('invalid', { fields: { photo: 'format' } });
       const { dataUrl, ...size } = await shrink(file, purpose);
       if (dataUrl.length > LIMITS.photoBytes) return fail('invalid', { fields: { photo: 'too_big' } });

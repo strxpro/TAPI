@@ -48,6 +48,8 @@ export const NOTE = {
   outbox: 'api.outbox',
   /** Venues to be told about when they are close, of one person. Never sent anywhere. Gone with the sign-out. */
   near: 'api.near',
+  /** Venue cards already counted today (`venues.viewed`). Replaced on the next day. */
+  views: 'api.views',
 } as const;
 
 export function readNote(notes: Notes, key: string): unknown {

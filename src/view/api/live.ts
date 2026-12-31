@@ -24,7 +24,7 @@ import { VOICE_ENDINGS, voiceMime } from '../../bridge/voice';
 import { TALK } from '../config/business';
 import { BUILDING, underConstruction } from './building';
 import { leave } from './goodbye';
-import { endingOf, redraw } from './picture';
+import { endingOf, menuPdf, redraw } from './picture';
 import { broken, offline, requestRef, signedOut, uuid, type LiveAuth, type Project } from './session';
 
 const CALL_MS = 12_000;
@@ -202,7 +202,7 @@ export function createLive({ url, key, auth, fetch: ask = (input, init) => fetch
     auth.onChange(() => signed.clear());
     return {
       async upload(file, purpose) {
-        const { blob, ...photo } = await redraw(file, { cut: purpose === 'cut' });
+        const { blob, ...photo } = (purpose === 'menu_scan' && (await menuPdf(file))) || (await redraw(file, { cut: purpose === 'cut' }));
         if (!(await auth.token())) throw signedOut();
         const bucket = PRIVATE.has(purpose) ? 'private' : 'public';
         // Random and without the person: the server knows who sent it from the token.

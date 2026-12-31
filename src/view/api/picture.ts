@@ -1,5 +1,5 @@
 /** A clean picture for both engines. Apart from the live one, so the demo does not bring the database client along. */
-import { LIMITS } from '../config/business';
+import { LIMITS, MENU_SCAN } from '../config/business';
 import { ApiError, type NewPhoto, type PhotoCut } from './contract';
 import { FIT_EDGE, placeOf, thingIn } from './cutout';
 import { TINT_EDGE, tintOf, type Pixels } from './tint';
@@ -86,8 +86,19 @@ async function drawThing(image: ImageBitmap): Promise<{ canvas: HTMLCanvasElemen
   return made;
 }
 
+/**
+ * A menu card as a PDF: `null` when the file is something else. It is sent as it is, so whatever the program that made
+ * it wrote inside goes too: only the reader sees it, and it is deleted after a day. There is no picture, only the `ref` counts.
+ */
+export async function menuPdf(file: Blob): Promise<Drawn | null> {
+  if (!(await file.slice(0, 5).text()).startsWith('%PDF-')) return null;
+  if (file.size > MENU_SCAN.pdfBytes) throw refused('too_big');
+  return { blob: new Blob([file], { type: 'application/pdf' }), width: 1, height: 1, color: averageColor({ data: new Uint8ClampedArray(), width: 0, height: 0 }), focal: { x: 0.5, y: 0.5 } };
+}
+
 /** The ending that goes with what is really inside. */
-export const endingOf = (type: string): 'jpg' | 'png' | 'webp' => (type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg');
+export const endingOf = (type: string): 'jpg' | 'png' | 'webp' | 'pdf' =>
+  type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : type === 'application/pdf' ? 'pdf' : 'jpg';
 
 /** Shown in the frame until the file arrives. What is transparent has no colour. */
 function averageColor({ data }: Pixels): string {
