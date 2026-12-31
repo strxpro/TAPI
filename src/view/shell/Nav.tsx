@@ -1,12 +1,18 @@
-/** The bottom bar: a floating pill of glass with five tabs and a lens that flies between them, or follows the finger. */
+/**
+ * The menu: a dark edge from side to side that belongs to the phone, five words and signs on it, and a door in the
+ * colour of the screen where you are. How it moves is in menu.ts.
+ */
 import { memo, useEffect, useLayoutEffect, useRef, type PointerEvent } from 'react';
 import { feel } from '../feel/feel';
 import { useLocale } from '../i18n/core';
 import { glossary } from '../i18n/glossary';
 import { Icon, type IconName } from '../kit/icons';
+import { barwa, fontReady, type Barwa } from '../theme';
 import { router } from './app';
-import { lens } from './lens';
+import { hueOfTab, useLightOf } from './light';
+import { menu } from './menu';
 import { preload, TABS, type Tab, type World } from './routes';
+import { MARK } from './word';
 import './nav.css';
 
 export function tabWord(locale: keyof typeof glossary, tab: Tab): string {
@@ -15,7 +21,7 @@ export function tabWord(locale: keyof typeof glossary, tab: Tab): string {
 }
 
 export const TAB_ICONS: Readonly<Record<Tab, IconName>> = {
-  'guest.city': 'search', 'guest.map': 'map', 'guest.tap': 'scan', 'guest.crew': 'people', 'guest.me': 'user',
+  'guest.city': 'pin', 'guest.map': 'map', 'guest.tap': 'scan', 'guest.crew': 'people', 'guest.me': 'user',
   'biz.today': 'city', 'biz.bookings': 'calendar', 'biz.redeem': 'qr', 'biz.offers': 'tag', 'biz.venue': 'shop',
   'admin.queue': 'box', 'admin.venues': 'shop', 'admin.send': 'near', 'admin.people': 'people', 'admin.business': 'chart',
 };
@@ -23,27 +29,53 @@ export const TAB_ICONS: Readonly<Record<Tab, IconName>> = {
 interface Props {
   world: World;
   tab: Tab;
+  /** The screen on top: its light is the colour of the door. `null`: the tab has its own. */
+  screen: string | null;
   /** How many things wait behind a tab. 0 and missing draw nothing. */
   badges: Partial<Record<Tab, number>>;
   frameRef: (element: HTMLElement | null) => void;
 }
 
-/** From here on a finger pulls the lens, px. */
+/** The orange of everything that is new. */
+const NEW = 37;
+/** From here on a finger pulls the ball, px. */
 const PULLS = 6;
 
-export const Nav = memo(function Nav({ world, tab, badges, frameRef }: Props) {
+/** The letters are as big as the person has set them, as long as all five words fit side by side: then they shrink together. */
+let brush: CanvasRenderingContext2D | null | undefined;
+function lengthOf(words: readonly string[]): number {
+  brush ??= document.createElement('canvas').getContext('2d');
+  if (!brush) return 24;
+  brush.font = "700 100px 'TAPI Sans'";
+  return words.reduce((sum, word) => sum + (brush?.measureText(word).width ?? 0), 0) / 100;
+}
+
+const amount = (count: number): string => (count > 99 ? '99+' : String(count));
+
+export const Nav = memo(function Nav({ world, tab, screen, badges, frameRef }: Props) {
   const locale = useLocale();
+  const light = useLightOf(screen);
   const bar = useRef<HTMLDivElement>(null);
   const tabs: readonly Tab[] = TABS[world];
   const at = tabs.indexOf(tab);
   const finger = useRef<{ id: number; x: number; left: number; under: number | null } | null>(null);
   /** The click that ends a pull is not a tap. */
   const pulled = useRef(false);
+  /** The world itself is on the document already, with the colour the person has chosen. */
+  const dress = (hue: Barwa) => (hue === world ? {} : barwa(hue));
 
   const now = useRef(at);
   now.current = at;
-  useLayoutEffect(() => (bar.current ? lens.attach(bar.current, now.current) : undefined), [world]);
-  useLayoutEffect(() => lens.to(at), [at, world]);
+  useLayoutEffect(() => (bar.current ? menu.attach(bar.current, now.current) : undefined), [world]);
+  useLayoutEffect(() => menu.to(at), [at, world]);
+  useLayoutEffect(() => menu.tint(), [light, at, world]);
+  useLayoutEffect(() => {
+    let over = false;
+    const fit = () => over || bar.current?.style.setProperty('--words', String(lengthOf(TABS[world].map((name) => tabWord(locale, name)))));
+    fit();
+    void fontReady.then(fit);
+    return () => void (over = true);
+  }, [world, locale]);
   // The middle screen is the one people wait for: have its code ready.
   const middle = tabs[2] as Tab;
   useEffect(() => {
@@ -54,8 +86,9 @@ export const Nav = memo(function Nav({ world, tab, badges, frameRef }: Props) {
   const down = (event: PointerEvent<HTMLElement>) => {
     pulled.current = false;
     if (event.button || !event.isPrimary) return;
-    const box = event.currentTarget.getBoundingClientRect();
-    finger.current = { id: event.pointerId, x: event.clientX, left: box.left + 6, under: null };
+    const { left } = event.currentTarget.getBoundingClientRect();
+    finger.current = { id: event.pointerId, x: event.clientX, left, under: null };
+    menu.press(tabs.findIndex((name) => event.target instanceof Element && event.target.closest('[data-tab]')?.getAttribute('data-tab') === name));
   };
   const move = (event: PointerEvent<HTMLElement>) => {
     const held = finger.current;
@@ -63,10 +96,11 @@ export const Nav = memo(function Nav({ world, tab, badges, frameRef }: Props) {
     if (held.under === null) {
       if (Math.abs(event.clientX - held.x) < PULLS) return;
       pulled.current = true;
+      menu.press(-1);
       event.currentTarget.setPointerCapture(event.pointerId);
     }
     const before = held.under;
-    held.under = lens.hold(event.clientX - held.left);
+    held.under = menu.hold(event.clientX - held.left);
     const name = tabs[held.under];
     if (name && held.under !== before) void preload(name).catch(() => {});
   };
@@ -74,9 +108,10 @@ export const Nav = memo(function Nav({ world, tab, badges, frameRef }: Props) {
     const held = finger.current;
     if (!held || held.id !== event.pointerId) return;
     finger.current = null;
+    menu.press(-1);
     if (held.under === null) return;
     const next = event.type === 'pointercancel' ? tab : (tabs[held.under] ?? tab);
-    lens.to(tabs.indexOf(next));
+    menu.to(tabs.indexOf(next));
     if (next === tab) return;
     feel('zatrzask');
     router.select(next);
@@ -92,14 +127,7 @@ export const Nav = memo(function Nav({ world, tab, badges, frameRef }: Props) {
           event.stopPropagation();
         }}
       >
-        <div className="nav-room" aria-hidden="true">
-          <div className="nav-lens">
-            <i className="nav-lens-shade" />
-            <i className="nav-lens-l" />
-            <i className="nav-lens-m" />
-            <i className="nav-lens-r" />
-          </div>
-        </div>
+        <svg className="nav-edge" aria-hidden="true"><path /></svg>
         {tabs.map((name) => {
           const count = badges[name] ?? 0;
           return (
@@ -110,14 +138,34 @@ export const Nav = memo(function Nav({ world, tab, badges, frameRef }: Props) {
                 router.select(name);
               }}
             >
-              <span className="nav-icon">
-                <Icon name={TAB_ICONS[name]} size={21} />
-                {count > 0 && <i className="nav-count">{count > 99 ? '99+' : count}</i>}
+              <span className="nav-body">
+                <span className="nav-icon"><Icon name={TAB_ICONS[name]} size={25} weight={2} /></span>
+                <span className="nav-word">{tabWord(locale, name)}</span>
+                {count > 0 && <i className="nav-count" {...barwa(NEW)}>{amount(count)}</i>}
               </span>
-              <span className="nav-word">{tabWord(locale, name)}</span>
             </button>
           );
         })}
+        {/* The doors, and the same words once more in their ink: a word changes its colour exactly where the door has come. */}
+        {tabs.map((name) => {
+          const count = badges[name] ?? 0;
+          return (
+            <div key={name} className="nav-door" aria-hidden="true" {...dress(name === tab && light !== null ? light : hueOfTab(name))}>
+              <div className="nav-ink">
+                <span className="nav-body">
+                  <span className="nav-ink-icon"><Icon name={TAB_ICONS[name]} size={25} weight={2} /></span>
+                  <b className="nav-ink-word" data-said={tabWord(locale, name)} />
+                  {count > 0 && <i className="nav-ink-count" data-said={amount(count)} />}
+                </span>
+              </div>
+            </div>
+          );
+        })}
+        <svg className="nav-ball" aria-hidden="true">
+          <path className="nav-ball-rim" />
+          <path className="nav-ball-skin" />
+          <g className="nav-ball-t"><path d={MARK.parts.t} transform="translate(-1 -2)" /></g>
+        </svg>
       </div>
     </nav>
   );

@@ -257,7 +257,7 @@ const plWritten: Written = {
     admin: { name: 'Panel TAPI', enter: 'Panel TAPI' },
   },
   tabs: {
-    guest: { city: 'Odkrywaj', map: 'Mapa', tap: 'Skanuj', crew: 'Znajomi', me: 'Profil' },
+    guest: { city: 'Odkrywaj', map: 'W pobliżu', tap: 'Skanuj', crew: 'Znajomi', me: 'Profil' },
     biz: { today: 'Pulpit', bookings: 'Rezerwacje', redeem: 'Odbierz', offers: 'Oferty', venue: 'Profil' },
     admin: { queue: 'Kolejka', venues: 'Lokale', send: 'Wyślij', people: 'Ludzie', business: 'Biznes' },
   },
@@ -549,7 +549,7 @@ const enWritten: Written = {
     admin: { name: 'TAPI desk', enter: 'TAPI desk' },
   },
   tabs: {
-    guest: { city: 'Discover', map: 'Map', tap: 'Scan', crew: 'Friends', me: 'Profile' },
+    guest: { city: 'Discover', map: 'Nearby', tap: 'Scan', crew: 'Friends', me: 'Profile' },
     biz: { today: 'Dashboard', bookings: 'Bookings', redeem: 'Redeem', offers: 'Offers', venue: 'Profile' },
     admin: { queue: 'Queue', venues: 'Venues', send: 'Send', people: 'People', business: 'Business' },
   },
@@ -835,7 +835,7 @@ const itWritten: Written = {
     admin: { name: 'Pannello TAPI', enter: 'Pannello TAPI' },
   },
   tabs: {
-    guest: { city: 'Scopri', map: 'Mappa', tap: 'Scansiona', crew: 'Amici', me: 'Profilo' },
+    guest: { city: 'Scopri', map: 'Vicino', tap: 'Scansiona', crew: 'Amici', me: 'Profilo' },
     biz: { today: 'Pannello', bookings: 'Prenotazioni', redeem: 'Convalida', offers: 'Offerte', venue: 'Profilo' },
     admin: { queue: 'Coda', venues: 'Locali', send: 'Invia', people: 'Persone', business: 'Business' },
   },

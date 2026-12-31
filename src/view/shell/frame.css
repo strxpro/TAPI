@@ -3,8 +3,11 @@
 .frame {
   /* The real edge of the glass, and the upper edge of the menu. Screens and sheets end where the menu begins. */
   --phone-bottom: var(--safe-bottom, 0px);
-  --bar-top: calc(var(--nav) + max(12px, var(--safe-bottom, 0px) - 10px));
-  --nav-room: calc(var(--bar-top) + 20px);
+  --nav: 58px;
+  --nav-low: max(7px, calc(var(--safe-bottom, 0px) - 10px));
+  /* The open door stands 12 px out of the edge, with 5 px of its frame. */
+  --bar-top: calc(var(--nav) + var(--nav-low) + 12px);
+  --nav-room: calc(var(--bar-top) + 14px);
 }
 .frame { position: relative; height: 100%; width: 100%; overflow: clip; background: var(--ground); color: var(--ink); contain: strict; }
 .layers { position: absolute; inset: 0; }

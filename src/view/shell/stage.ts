@@ -15,7 +15,7 @@ import { calm, clamp, lerp, onDraw, smooth, Spring, SPRINGS, type Feel } from '.
 import type { Barwa } from '../theme';
 import { wear } from './light';
 import { boxIn, elementOf } from './source';
-import { lens } from './lens';
+import { menu } from './menu';
 import { TABS, type Tab } from './routes';
 
 /** Screens with a blow of their own right after they arrive: two would be felt as one long buzz. */
@@ -277,13 +277,17 @@ export class Stage {
     if (calm()) return;
     this.#settle.set(0).tune(SPRINGS.flood).to(1);
     this.navAway.set(1).tune(SPRINGS.tap).to(this.#navMayStand(this.router.nav) ? 0 : 1);
+    if (this.#navMayStand(this.router.nav)) menu.enter();
   }
 
-  /** During the opening the bar waits below the edge. */
+  /** During the opening the menu waits below the edge of the glass; then it comes up and the ball of the welcome falls on it. */
   holdNav(held: boolean): void {
     this.#held = held;
     if (held) this.navAway.set(1);
-    else this.navAway.tune(SPRINGS.tap).to(this.#navGoal);
+    else {
+      this.navAway.tune(SPRINGS.tap).to(this.#navGoal);
+      if (!this.#navGoal) menu.enter();
+    }
   }
 
   #follow(transition: Transition): void {
@@ -562,7 +566,7 @@ export class Stage {
     const open = moving.name !== null && way > 0;
     const t = (open ? way : way * END_GIVES) / swipe.width;
     this.#tab.set(t);
-    lens.lean(open ? moving.side * t : 0);
+    menu.lean(open ? moving.side * t : 0);
   }
 
   #dropTab(swipe: Swipe, x: number, v: number): void {
@@ -572,7 +576,7 @@ export class Stage {
     const speed = -moving.side * v;
     const goes = moving.name !== null && way > 0 && way + speed * FLICK > SWIPES_PX && speed > -200;
     this.#tab.tune(SPRINGS.tab).to(goes ? 1 : 0, speed / swipe.width);
-    if (!goes || !moving.name) return lens.back();
+    if (!goes || !moving.name) return menu.back();
     feel('zatrzask');
     this.router.select(moving.name);
   }

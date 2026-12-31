@@ -33,6 +33,9 @@ export function useLight(entryKey: string, of: Barwa | null | undefined): void {
   }, [entryKey, hue]);
 }
 
+/** The light of a screen, for what stands around it: the door of the menu. `null` when the screen has not said. */
+export const useLightOf = (entryKey: string | null): Barwa | null => useSyncExternalStore(subscribe, () => (entryKey === null ? null : (lights.get(entryKey) ?? null)));
+
 /** Behind the screen: the old light stays under the new one until that has come up. Two sheets, only their opacity moves. */
 export function Light({ entryKey }: { entryKey: string }) {
   const now = useSyncExternalStore(subscribe, () => lights.get(entryKey) ?? null);

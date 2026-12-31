@@ -1,93 +1,42 @@
+/* The edge of the phone goes on into the glass. Over screens, sheets and the panel; only the keyboard and the scanner send it away. */
 .nav {
-  position: absolute;
-  /* Over screens, sheets and the panel: it never leaves, except for the keyboard and the scanner. */
-  z-index: 8;
-  left: 12px;
-  right: 12px;
-  bottom: max(12px, calc(var(--safe-bottom, 0px) - 10px));
-  height: var(--nav);
-  pointer-events: none;
-  will-change: transform;
+  position: absolute; z-index: 8; left: 0; right: 0; bottom: 0; height: calc(var(--nav) + var(--nav-low));
+  pointer-events: none; will-change: transform;
+  --edge-ground: var(--black); --edge-ink: color-mix(in srgb, var(--white) 86%, var(--black));
 }
-.nav-bar {
-  position: relative;
-  pointer-events: auto;
-  height: 100%;
-  display: flex;
-  align-items: stretch;
-  padding: 5px;
-  border-radius: calc(var(--nav) / 2);
-  background: var(--surf);
-  border: 1px solid var(--hair);
-  box-shadow: 0 22px 44px -20px var(--nav-far), 0 4px 12px -6px var(--nav-near);
-  touch-action: pan-y;
-  transform-origin: 50% 100%;
-  animation: nav-up 700ms var(--ease) both;
-}
-[data-theme] { --nav-far: rgb(22 24 28 / 0.5); --nav-near: rgb(22 24 28 / 0.18); }
-[data-theme=dark] { --nav-far: rgb(0 0 0 / 0.8); --nav-near: rgb(0 0 0 / 0.5); }
-@keyframes nav-up { from { opacity: 0; transform: translateY(26px) scale(0.96); } }
+.nav-bar { position: relative; height: 100%; display: flex; pointer-events: auto; touch-action: pan-y; }
+.nav svg { overflow: visible; }
+.nav-edge, .nav-ball { position: absolute; left: 0; top: 0; width: 1px; height: 1px; pointer-events: none; }
+/* The thin light keeps it in sight on a dark screen. */
+.nav-edge path { fill: var(--edge-ground); stroke: color-mix(in srgb, var(--white) 16%, var(--black)); stroke-width: 1.5px; }
 
-/* The lens: two round ends and a stretched middle, so its corners stay round at every length. */
-.nav-room { position: absolute; inset: 5px; pointer-events: none; }
-.nav-lens { position: absolute; inset: 0; will-change: transform; }
-.nav-lens i { position: absolute; top: 0; bottom: 0; left: 0; transform-origin: 0 50%; will-change: transform; background: var(--lens); border: 0 solid var(--lens-edge); }
-.nav-lens .nav-lens-l { width: calc(var(--nav) / 2 - 6px); border-radius: 999px 0 0 999px; border-width: 1px 0 1px 1px; }
-.nav-lens .nav-lens-r { width: calc(var(--nav) / 2 - 6px); border-radius: 0 999px 999px 0; border-width: 1px 1px 1px 0; }
-.nav-lens .nav-lens-m { width: 100px; border-width: 1px 0; }
-.nav-lens .nav-lens-shade { width: 100px; top: 45%; bottom: -12px; border: 0; background: radial-gradient(closest-side, var(--lens-shade), transparent); }
-[data-theme] {
-  --lens: linear-gradient(180deg, rgb(255 255 255 / 0.5) 0 2px, rgb(255 255 255 / 0.95) 2px, rgb(255 255 255 / 0.35) 42%, transparent 43%), linear-gradient(180deg, #fff, color-mix(in srgb, var(--acc) 13%, #fff));
-  --lens-edge: color-mix(in srgb, var(--acc) 14%, #fff);
-  --lens-shade: rgb(22 24 28 / 0.3);
-}
-[data-theme=dark] {
-  --lens: linear-gradient(180deg, transparent 0 2px, rgb(255 255 255 / 0.16) 2px, rgb(255 255 255 / 0.03) 42%, transparent 43%), linear-gradient(180deg, color-mix(in srgb, var(--accl) 10%, #40444b), color-mix(in srgb, var(--accl) 22%, #20242a));
-  --lens-edge: rgb(255 255 255 / 0.16);
-  --lens-shade: rgb(0 0 0 / 0.6);
-}
+.nav-tab { position: relative; flex: 1 1 0; min-width: min-content; height: 100%; display: flex; align-items: flex-start; justify-content: center; color: var(--edge-ink); outline: 0; }
+.nav-body { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; height: var(--nav); padding: 8px 8px 0; }
+.nav-icon, .nav-ink-icon { display: block; width: 25px; height: 25px; line-height: 0; }
+.nav-word, .nav-ink-word { font-size: min(max(12.5px, 0.8125rem), calc((var(--bar, 390px) - 82px) / var(--words, 21))); line-height: 1.2; font-weight: 700; letter-spacing: 0; white-space: nowrap; }
+.nav-tab[data-lit] { color: var(--white); }
 
-.nav-tab {
-  position: relative;
-  z-index: 1;
-  flex: 1 1 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  color: var(--sub);
-  transition: color 350ms ease;
+/* A door: an arch in the colour of the screen. menu.ts moves it and holds its words in place. */
+.nav-door {
+  position: absolute; top: 0; height: calc(100% + 40px);
+  overflow: hidden; border-radius: 999px 999px 0 0; background: var(--full); color: var(--onfull);
+  visibility: hidden; pointer-events: none; will-change: transform; transition: background-color 260ms ease, color 260ms ease;
 }
-.nav-tab[data-lit] { color: var(--acct); }
-.nav-icon { position: relative; display: block; line-height: 0; transition: transform 520ms cubic-bezier(0.3, 1.5, 0.45, 1); }
-.nav-tab[data-lit] .nav-icon { transform: translateY(-2px) scale(1.14); }
-.nav-tab:active .nav-icon { transform: translateY(1px) scale(0.92); transition-duration: var(--press); }
-.nav-word {
-  /* Small, but it still grows with the letters of the phone as far as five words fit. */
-  font-size: clamp(11px, var(--t-nav), 3.35vw);
-  line-height: 1.15;
-  font-weight: 500;
-  letter-spacing: -0.005em;
-  white-space: nowrap;
-  transition: transform 520ms var(--ease-spring);
+.nav-ink { position: absolute; top: 0; left: 50%; width: 160px; margin-left: -80px; will-change: transform; }
+.nav-ink [data-said]::after { content: attr(data-said); }
+
+.nav-count, .nav-ink-count {
+  position: absolute; top: 2px; left: calc(50% + 6px); translate: min(0px, calc(var(--half, 36px) - 9px - 100%)) 0; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px;
+  font: 700 12.5px/20px var(--font-text); letter-spacing: -0.01em; text-align: center; background: var(--full); color: var(--onfull);
 }
-.nav-tab[data-lit] .nav-word { font-weight: 650; transform: translateY(-0.5px); }
-@media (max-width: 359px) { .nav-word { letter-spacing: -0.035em; } }
-.nav-count {
-  position: absolute;
-  top: -7px;
-  left: calc(50% + 3px);
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 9px;
-  font: 700 11px/18px var(--font-text);
-  text-align: center;
-  background: var(--acc);
-  color: var(--onacc);
-}
-.nav :focus-visible { outline: 2px solid var(--acct); outline-offset: -4px; border-radius: 999px; }
+.nav-ink-count { background: var(--onfull); color: var(--full); transition: inherit; }
+
+/* The ball of the sign, in the colour of the door it opens, with the edge of the phone around it. */
+.nav-ball { visibility: hidden; will-change: transform; }
+.nav-ball-rim { fill: var(--edge-ground); }
+.nav-ball-skin { fill: var(--full); transition: fill 200ms ease; }
+.nav-ball-t { fill: var(--onfull); }
+
+.nav-tab:focus-visible::after { content: ''; position: absolute; z-index: 3; inset: 3px 5px calc(var(--nav-low) - 1px); border-radius: var(--r-small); border: 2px solid var(--white); box-shadow: 0 0 0 2px var(--black); }
 html[data-typing] .nav { translate: 0 130px; visibility: hidden; transition: translate var(--kb-ms, 200ms) ease-in, visibility 0s var(--kb-ms, 200ms); }
-@media (prefers-reduced-motion: reduce) { html[data-typing] .nav { transition: none; } .nav-bar { animation: none; } .nav-icon, .nav-word { transition: none; } }
+@media (prefers-reduced-motion: reduce) { html[data-typing] .nav, .nav-door, .nav-ball-skin { transition: none; } }

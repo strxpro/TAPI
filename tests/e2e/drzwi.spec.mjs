@@ -29,13 +29,13 @@ test('drzwi: e-mail otwiera logowanie, a rezygnacja zostawia przy drzwiach', fir
   await expect(h.page.getByRole('button', { name: 'Pomiń i przeglądaj' })).toBeVisible();
 });
 
-test('soczewka idzie za palcem i zostaje tam, gdzie ją puszczono', ready, async (h) => {
+test('kulka menu idzie za palcem, a drzwi otwierają się tam, gdzie ją puszczono', ready, async (h) => {
   await expect(lit(h)).toHaveText('Odkrywaj');
   const bar = await h.page.locator('.nav').boundingBox();
   const y = bar.y + bar.height / 2;
   await h.drag({ x: bar.x + bar.width * 0.1, y }, [bar.width * 0.8, 0], { ms: 500, rest: 80 });
   await expect(lit(h)).toHaveText('Profil');
-  await expect(screen(h, 'guest.me')).toBeVisible();
+  await expect(h.page.locator('.nav-tab[aria-current] .nav-word')).toHaveText('Profil');
 });
 
 test('palec w bok zmienia zakładkę, a cofnięty zostaje', ready, async (h) => {
@@ -45,7 +45,7 @@ test('palec w bok zmienia zakładkę, a cofnięty zostaje', ready, async (h) => 
   await h.wait(700);
   await expect(lit(h)).toHaveText('Odkrywaj');
   await h.drag(from, [-230, 0], { ms: 160 });
-  await expect(lit(h)).toHaveText('Mapa');
+  await expect(lit(h)).toHaveText('W pobliżu');
 });
 
 test('dzwonek: powiadomienia z góry, a „Zobacz wszystkie” prowadzi do listy', ready, async (h) => {

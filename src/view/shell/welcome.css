@@ -25,12 +25,9 @@
 
 .tour { position: absolute; inset: 0; z-index: 7; animation: hello-fade 280ms ease both; }
 .tour[data-leaving] { opacity: 0; transition: opacity 200ms ease; pointer-events: none; }
-/* The same box as the tabs of the bar, one fifth of it lit. */
-.tour-light { position: absolute; inset: 0; overflow: hidden; }
-.tour-light > i { position: absolute; left: 18px; width: calc((100% - 36px) / 5); bottom: max(12px, calc(var(--safe-bottom, 0px) - 10px)); height: var(--nav); transition: transform 550ms var(--ease); }
-.tour-light b { position: absolute; left: 50%; width: 68px; margin-left: -34px; top: -3px; bottom: -3px; border-radius: 999px; border: 1.5px solid rgb(255 255 255 / 0.5); box-shadow: 0 0 0 200vmax rgb(14 16 20 / 0.8); }
+.tour-light { position: absolute; inset: 0; background: color-mix(in srgb, var(--black) 82%, transparent); }
 .tour-card {
-  position: absolute; left: 18px; right: 18px; bottom: calc(max(12px, var(--safe-bottom, 0px) - 10px) + var(--nav) + 18px); padding: 18px; border-radius: 22px;
+  position: absolute; left: 18px; right: 18px; bottom: calc(var(--bar-top) + 22px); padding: 18px; border-radius: 22px;
   background: var(--paper); color: var(--ink); box-shadow: 0 24px 50px -26px rgb(0 0 0 / 0.9); animation: tour-in 500ms var(--ease) both;
 }
 @keyframes tour-in { 0% { opacity: 0; transform: translateY(26px) scale(0.9); } 62% { opacity: 1; transform: scale(1.012); } }

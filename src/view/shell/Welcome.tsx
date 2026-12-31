@@ -8,8 +8,9 @@ import { boot, onBack, storage } from '../feel/bridge';
 import { feel } from '../feel/feel';
 import { defineCopy, useT } from '../i18n/core';
 import { Icon } from '../kit/icons';
-import { gate, pointOf, worlds } from './app';
+import { gate, pointOf, router, worlds } from './app';
 import { Logo } from './Logo';
+import { menu } from './menu';
 import { TABS } from './routes';
 import './welcome.css';
 
@@ -101,7 +102,7 @@ export function Welcome({ session, onEnd }: { session: Session | undefined; onEn
   );
 }
 
-/** A light on one tab after another. A tap anywhere goes on, "Pomiń" ends it. */
+/** The ball of the menu goes from one tab to another and opens its door. A tap anywhere goes on, "Pomiń" ends it. */
 function Tour({ onEnd }: { onEnd: () => void }) {
   const t = useT(copy);
   const [at, setAt] = useState(0);
@@ -119,12 +120,13 @@ function Tour({ onEnd }: { onEnd: () => void }) {
     else setAt(at + 1);
   };
   useEffect(() => onBack(end), [end]);
+  const tab = TABS.guest.indexOf(step.tab);
+  useEffect(() => menu.to(tab), [tab]);
+  useEffect(() => () => menu.to((TABS.guest as readonly string[]).indexOf(router.tab)), []);
   useEffect(() => next.current?.focus({ preventScroll: true }), []);
   return (
     <div className="tour" role="dialog" aria-modal="true" aria-label={t(step.title)} data-leaving={leaving || undefined} onKeyDown={(event) => event.key === 'Escape' && end()}>
-      <div className="tour-light" onClick={go} aria-hidden="true">
-        <i style={{ transform: `translateX(${TABS.guest.indexOf(step.tab) * 100}%)` }}><b /></i>
-      </div>
+      <div className="tour-light" onClick={go} aria-hidden="true" />
       <div className="tour-card">
         <div className="tour-dots" role="img" aria-label={t('step', { at: at + 1, of: STEPS.length })}>
           {STEPS.map(({ tab }, i) => <i key={tab} data-on={i <= at || undefined} />)}
