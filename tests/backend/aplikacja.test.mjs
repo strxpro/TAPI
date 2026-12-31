@@ -104,7 +104,6 @@ describe('the app on the database', { skip: ready ? false : 'only with TAPI_APP=
     await h.page.getByRole('textbox').last().fill('Nowa');
     await h.page.getByText('Mam skończone 16 lat').click();
     await h.page.getByText('Akceptuję regulamin').click();
-    await press(h, 'Nie, dzięki', 200);
     shim.fail({ match: 'api_tap_check_in', drop: 'after' });
     await press(h, 'Wchodzę');
     await expect(top(h).getByText('pierwszy raz')).toBeVisible();
@@ -113,7 +112,9 @@ describe('the app on the database', { skip: ready ? false : 'only with TAPI_APP=
 
     await go(h, 'guest.venue', { venueId });
     shim.fail({ match: 'api_coupons_claim', drop: 'after' });
-    await h.hold(top(h).locator(`[data-morph=offer-${offerId}]`).first(), 1500);
+    const knob = top(h).locator(`[data-morph="offer-${offerId}"] .k-slide-knob`);
+    await knob.scrollIntoViewIfNeeded();
+    await h.drag(knob, [330, 0]);
     await expect(top(h).getByText('Pokaż obsłudze').first()).toBeVisible();
     const claims = await of('Nowa', 'claims');
     assert.equal(claims.length, 1);
@@ -124,12 +125,13 @@ describe('the app on the database', { skip: ready ? false : 'only with TAPI_APP=
     await go(h, 'guest.venue', { venueId });
     await h.tap(top(h).locator('[data-part=table]'));
     await h.wait(700);
-    await h.tap(top(h).getByText('Jutro', { exact: true }));
+    const tomorrow = new Intl.DateTimeFormat('pl', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${dateIn(1)}T12:00:00Z`));
+    await h.tap(h.page.getByRole('radio', { name: tomorrow }));
     await h.wait(700);
-    await h.tap(top(h).locator('.b-hours .k-key').nth(1));
+    await h.tap(h.page.locator('.b-hours .k-key').nth(1));
     shim.fail({ match: 'api_bookings_create', drop: 'after' });
-    await h.tap(top(h).getByRole('button', { name: 'Rezerwuj' }));
-    await expect(top(h).locator('.k-head [role=status]')).toHaveText('Przyjęta');
+    await h.tap(h.page.getByRole('button', { name: 'Rezerwuj', exact: true }));
+    await expect(top(h).locator('.b-status')).toHaveText('Przyjęta');
     assert.deepEqual((await of('Nowa', 'bookings')).map(({ status, date }) => [status, date]), [['confirmed', dateIn(1)]]);
 
     // Every session ends on the server. The screen with private things goes away, nothing pretends to be signed in.
@@ -151,9 +153,9 @@ describe('the app on the database', { skip: ready ? false : 'only with TAPI_APP=
     await call('Bartek', 'tap.checkIn', { code });
     await call('Bartek', 'reviews.save', { venueId, stars: 5, text: 'Bardzo dobra kawa i spokój.' });
     const h = await phone();
-    await h.page.locator('.nav').getByText('Ja', { exact: true }).click();
+    await h.page.locator('.nav').getByText('Profil', { exact: true }).click();
     await h.wait(700);
-    await press(h, 'Zaloguj');
+    await press(h, 'Dalej z e-mailem');
     await typeCode(h, 'Ola');
     await expect(h.page.getByRole('button', { name: 'Panel TAPI' })).toBeVisible();
     const V = { venueId };
