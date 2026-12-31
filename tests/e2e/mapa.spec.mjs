@@ -289,7 +289,7 @@ for (const [name, size, side] of [['zwykły telefon, prawa krawędź', { width: 
       await h.wait(20);
     }
     await expect.poll(() => h.page.evaluate(() => window.went?.[0])).toBe('guest.venue');
-    expect(await felt(h)).toContain('opor');
+    expect(await felt(h)).toContain('kres');
     await thumb.up();
     await h.wait(900);
     await h.page.evaluate(() => window.router.back());
