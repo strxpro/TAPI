@@ -224,22 +224,46 @@ test('opinie: filtr i kolejność liczą się ze wszystkich', phone, async (h) =
   await h.tap(top(h).getByRole('radio', { name: 'Tylko 5' }));
   await expect(top(h).getByRole('article')).toHaveCount(best);
   await h.tap(top(h).getByRole('radio', { name: 'Wszystkie', exact: true }));
-  await h.tap(top(h).getByRole('radio', { name: 'Najniższe oceny' }));
+  await h.tap(top(h).getByRole('radio', { name: 'Najsłabsze' }));
   await expect(top(h).getByRole('article').first().getByRole('img')).toHaveAttribute('aria-label', `${Math.min(...value.items.map((one) => one.stars))} na 5`);
 });
 
-test('ekipa: lokal trafia do wieczoru raz, także przy podwójnym dotknięciu', phone, async (h) => {
+test('ekipa: dwie osoby i godzina to jeden wieczór z lokalem i z nimi, także przy podwójnym dotknięciu', phone, async (h) => {
+  await signIn(h);
+  const { value: before } = await call(h, 'rooms.mine');
+  await venue(h, 'v-zorzyk');
+  await h.tap(top(h).getByRole('button', { name: /^Zaproś/ }));
+  await h.wait(600);
+  await expect(h.page.getByRole('button', { name: 'Wybierz, kto idzie' })).toHaveAttribute('aria-disabled', 'true');
+  const faces = h.page.locator('.l-faces > [aria-pressed]');
+  await h.tap(faces.nth(0));
+  await h.tap(faces.nth(1));
+  await h.tap(h.page.getByRole('radio', { name: '18:00' }));
+  await h.page.getByRole('button', { name: 'Zaproś na 18:00' }).dblclick();
+  await expect.poll(() => screenName(h)).toBe('guest.room');
+  const { value: after } = await call(h, 'rooms.mine');
+  const made = after.filter((one) => !before.some(({ id }) => id === one.id));
+  expect(made.map((one) => [one.name, one.members])).toEqual([['Zorzyk, 18:00', 3]]);
+  const { value: messages } = await call(h, 'rooms.messages', { roomId: made[0].id });
+  expect(messages.items.filter((one) => one.me && one.content.type === 'venue' && one.content.venue.id === 'v-zorzyk')).toHaveLength(1);
+});
+
+test('ekipa: jedna osoba dostaje pytanie z godziną, gotowy wieczór dostaje lokal raz', { ...phone, allowErrors: true }, async (h) => {
   await signIn(h);
   const { value: rooms } = await call(h, 'rooms.mine');
   await venue(h, 'v-zorzyk');
   await h.tap(top(h).getByRole('button', { name: /^Zaproś/ }));
   await h.wait(600);
-  const row = h.page.getByRole('button', { name: `Wyślij do: ${rooms[0].name}` });
-  await row.dblclick();
-  await expect(h.page.getByText('Wysłane')).toBeVisible();
-  await h.wait(400);
+  await h.page.getByRole('button', { name: `Wyślij do: ${rooms[0].name}` }).dblclick();
+  await expect(h.page.getByText('Wysłane', { exact: true })).toBeVisible();
   const { value: messages } = await call(h, 'rooms.messages', { roomId: rooms[0].id });
   expect(messages.items.filter((one) => one.me && one.content.type === 'venue' && one.content.venue.id === 'v-zorzyk')).toHaveLength(1);
+  await h.tap(h.page.locator('.l-faces > [aria-pressed]').first());
+  await h.tap(h.page.getByRole('button', { name: /^Zaproś na/ }));
+  await expect(h.page.getByRole('button', { name: 'Zaproszenie poszło' })).toBeVisible();
+  const { value: talks } = await call(h, 'talks.list');
+  const pair = talks.items.find((one) => one.kind === 'pair' && one.last?.me !== false);
+  expect(pair?.last?.text ?? JSON.stringify(pair?.last)).toMatch(/Idziemy dziś o \d\d:\d\d\?/);
 });
 
 test('zdjęcia: rośnie z ramki, palec przesuwa, dwa palce przybliżają, w dół zamyka', phone, async (h) => {

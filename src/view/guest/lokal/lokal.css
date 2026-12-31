@@ -7,13 +7,17 @@
 .l-page.k-screen { background: var(--full); color: var(--onfull); }
 /* Beyond the end of the page there is paper, not the colour of the top. */
 .l-page:has(.l-bar[data-paper]) { background: var(--surf); }
-.l-page > .k-view { padding: 0; }
+.l-page.k-screen[data-nav] > .k-view, .l-page > .k-view { padding: 0; }
 .l-page .k-main { display: block; position: relative; }
 .l-bar { position: sticky; top: 0; z-index: 6; height: 0; }
 .l-bar > div { position: relative; display: flex; align-items: center; gap: 8px; height: var(--bar); padding: var(--safe-top, 0px) 12px 0; pointer-events: none; }
 .l-bar > div::before, .l-bar > div::after { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--full); }
 .l-bar > div::after { bottom: -1px; background: var(--surf); opacity: 0; transition: opacity var(--fade) linear; }
 .l-bar[data-paper] > div::after { opacity: 1; }
+/* What scrolls goes softly under the bar, it is not cut. */
+.l-bar i { position: absolute; z-index: -2; left: 0; right: 0; top: calc(100% - 1px); height: 28px; opacity: 0; transition: opacity var(--fade) linear; background: linear-gradient(var(--full), transparent); }
+.l-bar i + i { background: linear-gradient(var(--surf), color-mix(in srgb, var(--surf) 62%, transparent) 46%, transparent); }
+.l-bar[data-away]:not([data-paper]) i:first-of-type, .l-bar[data-paper] i + i { opacity: 1; }
 .l-bar .k-iconbutton { pointer-events: auto; }
 .l-bar[data-paper] .k-iconbutton:not([data-on]) { background: color-mix(in srgb, var(--ink) 9%, var(--surf)); }
 .l-bar-name { flex: 1; min-width: 0; padding-left: 50px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-family: var(--font-head); font-size: calc(23px + var(--more)); font-weight: 900; letter-spacing: -.025em; line-height: 48px; opacity: 0; transform: translateY(14px); transition: opacity var(--fade) linear, transform 320ms var(--ease), color var(--fade) linear; }
@@ -48,11 +52,12 @@
 .l-rate > u { font-size: .9375rem; font-weight: 640; color: var(--sub); text-underline-offset: 3px; }
 .l-do { display: flex; gap: 8px; }
 .l-do > .k-button { flex: 1 1 0; min-width: 0; padding-inline: 10px; }
-.l-icons { display: flex; gap: 6px; margin-top: 8px; }
-.l-icons > .k-iconword { flex: 1 1 0; min-width: 0; }
+.l-icons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.l-icons > .k-iconword { flex: 1 1 auto; width: auto; min-width: 58px; padding-inline: 2px; }
+.l-icons > .k-iconword > span { white-space: nowrap; }
 
 /* ── parts ── */
-.l-part { margin-top: 34px; scroll-margin-top: calc(var(--bar) + 12px); }
+.l-part { margin-top: 34px; scroll-margin-top: calc(var(--bar) + 22px); }
 .l-part h2 { margin-bottom: 12px; font-family: var(--font-head); font-size: calc(27px + var(--more)); font-weight: 900; letter-spacing: -.02em; line-height: 1.04; text-wrap: balance; }
 .l-part h2 > button { font: inherit; letter-spacing: inherit; text-align: left; }
 .l-part h3, .l-own > h3 { margin: 16px 0 2px; font-size: 1rem; font-weight: 760; color: var(--sub); }
@@ -86,6 +91,7 @@
 
 /* ── table ── */
 .l-part[data-part=table] > .k-pasek { margin-top: 10px; }
+.l-part .stol-plate > .rzecz-pin { width: 148px !important; height: 148px !important; clip-path: circle(50%) !important; }
 .l-hours { min-height: 50px; margin: 8px 0; }
 .l-part[data-part=table] > .k-textbutton { display: block; margin: 4px auto 0; }
 
@@ -151,7 +157,22 @@
 .l-end { display: flex; justify-content: center; margin-top: 28px; }
 
 /* ── sheets ── */
-.v-sheet, .l-sheet { display: flex; flex-direction: column; gap: 14px; }
+/* White paper, as every sheet of the pattern. */
+.sheet:has(.l-sheet) { --paper: var(--surf); }
+.l-faces { display: flex; gap: 14px; margin: 0 calc(-1 * var(--edge)); padding: 4px var(--edge) 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.l-faces::-webkit-scrollbar { display: none; }
+.l-faces > button { flex: none; width: 68px; text-align: center; transition: transform var(--press) var(--ease), opacity var(--fade) linear; }
+.l-faces > button:active { transform: scale(.95); }
+.l-faces > button > span { position: relative; display: grid; place-items: center; width: 62px; height: 62px; margin: 0 auto 6px; border-radius: 50%; }
+.l-faces > button > b { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: .9375rem; font-weight: 720; line-height: 1.25; }
+.l-faces[data-some] > [aria-pressed=false] { opacity: .42; }
+.l-faces i { position: absolute; right: -4px; bottom: -2px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: var(--surf); box-shadow: 0 0 0 3px var(--surf); }
+.l-faces > [data-add] > span { background: var(--field); }
+.l-crew { display: flex; align-items: center; justify-content: center; min-width: 52px; }
+.l-crew > .k-person + .k-person { margin-left: -14px; box-shadow: 0 0 0 3px var(--surf); }
+.l-sent { display: inline-flex; align-items: center; gap: 5px; font-size: .9375rem; font-weight: 760; }
+.l-sheet > .l-end { margin-top: 0; }
+.l-sheet, .v-sheet { display: flex; flex-direction: column; gap: 14px; }
 .l-truths { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: .9375rem; font-weight: 600; line-height: 1.4; color: var(--sub); }
 .l-named { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: calc(22px + var(--more)); }
 .l-named > span:last-child { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 1.3; }

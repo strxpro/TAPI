@@ -45,6 +45,9 @@ export function Place({ venue, active }: { venue: VenueDetail; active: boolean }
   const town = venue.town ? f.pick(venue.town.name) : '';
   /** Many venues write the town into the address themselves. */
   const full = town && !venue.address.includes(town) ? `${venue.address}, ${town}` : venue.address;
+  /** The street is the headline; the town stands with the district below it. */
+  const street = town ? venue.address.replace(new RegExp(`,?\\s*(\\d{2}-\\d{3}\\s+)?${town.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`), '') || venue.address : venue.address;
+  const around = [venue.district, town].filter((one, i, all) => one && all.indexOf(one) === i).join(', ');
   const copied = useAct(() => copyText(full), { done: t('copied'), net: false });
   const given = t('given', { date: f.date(venue.updatedAt ?? new Date(data.serverNow()).toISOString(), 'long', { now: data.serverNow() }) });
   const card = useAct(() => shareContact(venue, { page: makeLink('venue', venue.slug), ...(venue.updatedAt && { note: given }) }), { net: false });
@@ -62,8 +65,8 @@ export function Place({ venue, active }: { venue: VenueDetail; active: boolean }
     <>
       <div className="l-bell" data-part="near-bell"><SwitchRow icon="bell" sub={t('nearSub', { max: NEARBY.max })} value={bell.on} disabled={bell.busy} onChange={bell.turn}>{t('nearBell')}</SwitchRow></div>
       <section className="l-part" data-part="address">
-        <h2><button type="button" data-press="" onClick={() => { feel('dotyk'); goThere(venue, metres); }}>{full}</button></h2>
-        {venue.district ? <p className="l-where">{venue.district}</p> : null}
+        <h2><button type="button" data-press="" onClick={() => { feel('dotyk'); goThere(venue, metres); }}>{street}</button></h2>
+        {around ? <p className="l-where">{around}</p> : null}
         <div className="l-do">
           <Button look="soft" act={copied}>{t('copyAddress')}</Button>
           <Button look="soft" icon="user" act={card}>{t('contact')}</Button>

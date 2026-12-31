@@ -84,6 +84,7 @@ export function Head({ venue, box, travel }: { venue: Shown; box: RefObject<HTML
           <b className="l-bar-name" aria-hidden="true" onClick={() => box.current?.scrollTo({ top: 0, behavior: calm() ? 'instant' : 'smooth' })}>{venue.name}</b>
           <IconButton icon="bookmark" look="glass" on={on} label={t(on ? 'saved' : 'save')} onPress={keep} />
           <IconButton icon="more" look="glass" label={t('more3')} onPress={() => sheets.open('venue-more', { venueId: venue.id })} />
+          <i /><i />
         </div>
       </div>
       <div className="l-top" />

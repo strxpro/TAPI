@@ -6,6 +6,7 @@ import { glossary } from '../../i18n/glossary';
 import { Button, Icon, SheetHead, SwitchRow, Wait, Wiersz, type IconName } from '../../kit';
 import { sheets } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
+import { barwa } from '../../theme';
 import { copy } from './copy';
 import { goThere } from './Card';
 import { Trouble, useFollow, useKeep, useMetres } from './parts';
@@ -31,7 +32,7 @@ function Rows({ venue, close }: { venue: VenueDetail; close(): void }) {
   };
   const metres = useMetres(venue);
   return (
-    <div className="l-sheet">
+    <div className="l-sheet" {...barwa(venue)}>
       <SheetHead title={venue.name} sub={[w.venueKinds[venue.kind], venue.district].filter(Boolean).join(', ')} />
       <div className="l-rows">
         <Row icon="bookmark" onPress={away(keep)}>{t(venue.saved ? 'unsave' : 'save')}</Row>

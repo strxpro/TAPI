@@ -1,79 +1,173 @@
-import { useState } from 'react';
-import { data, requireSession, useMutation, useProblem, useQuery, useSession } from '../../api';
-import { makeLink, type Id, type RoomCard } from '../../api/contract';
+/** Who comes along? Friends as faces, an hour the place is open, one button. A crew that is already there gets it with one touch. */
+import { useMemo, useRef, useState } from 'react';
+import { data, requireSession, toUtc, useQuery, useSession } from '../../api';
+import { makeLink, type Id, type Person as Somebody, type TalkCard, type VenueDetail } from '../../api/contract';
+import { TEXT } from '../../config/business';
 import { share } from '../../feel/bridge';
 import { useFormat, useT } from '../../i18n/core';
-import { feel, Icon, Item, List, say, SheetHead, Text, Wait } from '../../kit';
+import { Button, feel, Icon, Pasek, Person, say, SheetHead, TextButton, useAct, Wait, Wiersz } from '../../kit';
 import { router, sheets } from '../../shell/app';
+import { hasScreen } from '../../shell/routes';
 import type { SheetProps } from '../../shell/sheets';
+import { barwa } from '../../theme';
 import { copy } from './copy';
 import { Trouble } from './parts';
+import { soon, type Meeting } from './soon';
 import './lokal.css';
 
+const CREWS = 4;
 const HURRY_MS = 700;
+const first = (name: string): string => name.trim().split(/\s+/)[0] ?? name;
 
-/** The place goes to an evening that is already planned, to a new one, or to anybody as a link. */
+/** An evening has its own screen until every conversation shares one. */
+const screenOf = (talk: { id: Id; evening: boolean }) =>
+  talk.evening ? () => router.push('guest.room', { roomId: talk.id }) : hasScreen('guest.talk') ? () => router.push('guest.talk', { talkId: talk.id }) : null;
+
 export default function InviteCrew({ params, close }: SheetProps<'venue-invite'>) {
-  const t = useT(copy);
-  const f = useFormat();
   const venue = useQuery('venues.get', params);
-  const signedIn = Boolean(useSession()?.me);
-  const rooms = useQuery('rooms.mine', {}, { enabled: signedIn });
-  const send = useMutation('rooms.send');
-  const problem = useProblem(send.error, data.serverNow());
-  const [to, setTo] = useState<Id | null>(null);
-  /** When it went. The second tap of a hurried finger must not open the evening it was sent to. */
-  const [sent, setSent] = useState<Readonly<Record<Id, number>>>({});
   if (venue.status === 'error') return <Trouble error={venue.error} onAgain={venue.refetch} what="thing" />;
   if (venue.status !== 'ready') return <Wait blocks={[0.6, 1.4]} />;
-  const { id: venueId, name, slug } = venue.data;
-  const now = data.serverNow();
-  const coming = (rooms.data ?? []).filter((room) => Date.parse(room.revealAt) > now);
+  return <Invite venue={venue.data} close={() => close()} />;
+}
 
-  const give = async (roomId: Id): Promise<boolean> => {
-    if (send.busy) return false;
-    setTo(roomId);
-    const done = await send.run({ roomId, content: { type: 'venue', venueId } });
-    setTo(null);
-    if (done.ok) {
-      feel('zgoda');
-      setSent((before) => ({ ...before, [roomId]: performance.now() }));
-    } else if (done.error) feel('odmowa');
-    return done.ok;
+function Invite({ venue, close }: { venue: VenueDetail; close(): void }) {
+  const t = useT(copy);
+  const f = useFormat();
+  const signedIn = Boolean(useSession()?.me);
+  const friends = useQuery('friends.list', {}, { enabled: signedIn });
+  const talks = useQuery('talks.list', {}, { enabled: signedIn }).data?.items;
+  const [who, setWho] = useState<ReadonlySet<Id>>(new Set());
+  const times = useMemo(() => soon({ ...venue, known: venue.open.why !== 'no_hours' }, data.serverNow()), [venue]);
+  const [at, setAt] = useState(() => Math.max(0, times.findIndex(({ time }) => time >= '18:00')));
+  const when = times[at] ?? null;
+  const now = data.serverNow();
+  // As it was when the sheet opened: what is being made here must not push the button away from under the finger.
+  const before = useRef(talks);
+  before.current ??= talks;
+  const crews = (before.current ?? []).filter((one) => one.kind === 'crew' || (one.evening && Date.parse(one.evening.revealAt) > now)).slice(0, CREWS);
+  const people = friends.data ?? [];
+  const chosen = people.filter((one) => who.has(one.id));
+
+  /** What is done stays done: after a broken connection the next touch goes on from there, and nobody is asked twice. */
+  const done = useRef(new Map<string, unknown>());
+  const once = async <T,>(key: string, work: () => Promise<{ ok: boolean; error?: unknown; value?: T }>): Promise<T> => {
+    if (done.current.has(key)) return done.current.get(key) as T;
+    const answer = await work();
+    if (!answer.ok) throw answer.error ?? new Error(key);
+    done.current.set(key, answer.value);
+    return answer.value as T;
   };
-  const fresh = async () => {
+  const open = (talk: { id: Id; evening: boolean }) => {
+    const go = screenOf(talk);
+    close();
+    go?.();
+  };
+
+  const ask = useAct(async () => {
+    const [one, ...more] = chosen;
+    if (!one || !when) return false;
+    const key = [...who].sort().join();
+    if (!more.length) {
+      const talk = await once(`pair-${key}`, () => data.write('talks.openPair', { personId: one.id }, { reason: 'crew' }));
+      await once(`venue-${key}`, () => data.write('talks.send', { talkId: talk.id, content: { type: 'venue', venueId: venue.id } }));
+      await once(`words-${key}-${when.date}-${when.time}`, () => data.write('talks.send', { talkId: talk.id, content: { type: 'text', text: t(when.tomorrow ? 'goTextTomorrow' : 'goText', { time: f.time(when.time) }) } }));
+      setTimeout(() => open({ id: talk.id, evening: false }), READ_MS);
+      return true;
+    }
+    const room = await once(`room-${key}`, () => data.write('rooms.create', { name: `${venue.name}, ${f.time(when.time)}`.slice(0, TEXT.roomName), startsAt: toUtc(when.date, when.time, venue.timezone) }, { reason: 'crew' }));
+    await once(`people-${key}`, () => data.write('talks.addPeople', { talkId: room.id, personIds: chosen.map(({ id }) => id) }));
+    await once(`venue-${key}`, () => data.write('rooms.send', { roomId: room.id, content: { type: 'venue', venueId: venue.id } }));
+    setTimeout(() => open({ id: room.id, evening: true }), READ_MS);
+    return true;
+  }, { done: t('goSent'), back: false });
+
+  /** Another day, a name: the evening is made in its own sheet, and the place and the people go there. */
+  const another = async () => {
     const made = await requireSession(() => sheets.ask('crew-new', {}), 'crew');
     if (!made) return;
-    const done = await data.write('rooms.send', { roomId: made.roomId, content: { type: 'venue', venueId } }, {});
-    if (!done.ok && done.error) say(t('notSent', { name }), { urgent: true });
-    router.push('guest.room', { roomId: made.roomId });
+    const joined = !chosen.length || (await data.write('talks.addPeople', { talkId: made.roomId, personIds: chosen.map(({ id }) => id) })).ok;
+    const sent = await data.write('rooms.send', { roomId: made.roomId, content: { type: 'venue', venueId: venue.id } });
+    if (!sent.ok || !joined) say(t('notSent', { name: venue.name }), { urgent: true });
+    open({ id: made.roomId, evening: true });
   };
-  const row = (room: RoomCard) => {
-    const at = sent[room.id];
-    const done = at !== undefined;
-    return (
-      <Item
-        key={room.id} icon="people" sub={`${f.moment(room.startsAt, { now })} · ${t('crewPeople', { count: room.members })}`} arrow={false} disabled={to === room.id} label={done ? undefined : t('crewSend', { name: room.name })}
-        end={done ? <span className="k-tag k-pop"><Icon name="check" size={12} weight={2.8} />{t('crewSent')}</span> : <Icon name="arrow" size={16} />}
-        onPress={() => {
-          if (!done) return void give(room.id);
-          if (performance.now() - at < HURRY_MS) return;
-          close();
-          router.push('guest.room', { roomId: room.id });
-        }}
-      >{room.name}</Item>
-    );
-  };
+
   return (
-    <div className="v-sheet">
-      <SheetHead title={t('crewTitle')} sub={t('crewSub', { name })} />
-      {signedIn && rooms.status === 'loading' ? <Wait blocks={[0.8]} /> : null}
-      {coming.length ? <List>{coming.map(row)}</List> : null}
-      {problem ? <div role="alert"><Text kind="small">{problem.title}. {problem.body}</Text></div> : null}
-      <List>
-        <Item icon="plus" sub={t('crewNewSub')} onPress={() => void fresh()}>{t('crewNew')}</Item>
-        <Item icon="share" sub={t('crewLinkSub')} onPress={() => void share({ text: name, url: makeLink('venue', slug) })}>{t('crewLink')}</Item>
-      </List>
+    <div className="l-sheet" {...barwa(venue)}>
+      <SheetHead title={t('goWho', { name: venue.name })} />
+      {!signedIn ? <p className="l-none">{t('goSignIn')}</p>
+        : friends.status === 'loading' ? <Wait blocks={[0.8]} />
+          : friends.status === 'error' ? <Trouble error={friends.error} onAgain={friends.refetch} what="thing" />
+            : people.length ? <Faces people={people} who={who} onWho={(next) => { ask.reset(); setWho(next); }} />
+              : <p className="l-none">{t('goNobody')}</p>}
+      {people.length && when ? (
+        <>
+          <Pasek label={t('goHour')} height={50} value={String(at)} onChange={(next) => { ask.reset(); setAt(Number(next)); }} options={times.map((one, i) => ({ id: String(i), name: one.tomorrow ? t('goTomorrow', { time: f.time(one.time) }) : f.time(one.time) }))} />
+          <Button icon="people" act={ask} disabled={!chosen.length}>{chosen.length ? t(when.tomorrow ? 'goAskTomorrow' : 'goAsk', { time: f.time(when.time) }) : t('goPick')}</Button>
+        </>
+      ) : null}
+      {!signedIn ? <Button onPress={() => void requireSession(() => undefined, 'crew')}>{t('signIn')}</Button>
+        : friends.status === 'ready' && !people.length ? <Button icon="plus" onPress={() => sheets.open('crew-invite', { kind: 'friend' })}>{t('goAdd')}</Button> : null}
+      <Button look="soft" icon="share" onPress={() => void share({ text: venue.name, url: makeLink('venue', venue.slug) })}>{t('goLink')}</Button>
+      {crews.length ? <div className="l-rows">{crews.map((talk) => <Crew key={talk.id} talk={talk} venue={venue} when={when} onOpen={open} />)}</div> : null}
+      {signedIn ? <div className="l-end"><TextButton onPress={() => void another()}>{t('goOther')}</TextButton></div> : null}
     </div>
+  );
+}
+
+/** Long enough to read „Zaproszenie poszło”, too short to wait. */
+const READ_MS = 700;
+
+function Faces({ people, who, onWho }: { people: readonly Somebody[]; who: ReadonlySet<Id>; onWho(next: ReadonlySet<Id>): void }) {
+  const t = useT(copy);
+  return (
+    <div className="l-faces" role="group" aria-label={t('goPick')} data-some={who.size ? '' : undefined}>
+      {people.map((one) => {
+        const on = who.has(one.id);
+        return (
+          <button
+            key={one.id} type="button" data-press="" aria-pressed={on}
+            onClick={() => {
+              const next = new Set(who);
+              if (!next.delete(one.id)) next.add(one.id);
+              feel(on ? 'dotyk' : 'wybor');
+              onWho(next);
+            }}
+          >
+            <span><Person name={one.name} id={one.id} avatar={one.avatar} size={62} silent />{on ? <i className="k-pop"><Icon name="check" size={15} weight={2.8} /></i> : null}</span>
+            <b>{first(one.name)}</b>
+          </button>
+        );
+      })}
+      <button type="button" data-press="" data-add="" onClick={() => { feel('dotyk'); sheets.open('crew-invite', { kind: 'friend' }); }}><span><Icon name="plus" size={24} weight={2.2} /></span><b>{t('goFriend')}</b></button>
+    </div>
+  );
+}
+
+/** A crew or an evening that is already there. The first touch sends it, the next one opens the conversation. */
+function Crew({ talk, venue, when, onOpen }: { talk: TalkCard; venue: VenueDetail; when: Meeting | null; onOpen(talk: { id: Id; evening: boolean }): void }) {
+  const t = useT(copy);
+  const f = useFormat();
+  const sent = useRef(0);
+  const evening = talk.evening !== null;
+  const give = useAct(async () => {
+    const card = await data.write('talks.send', { talkId: talk.id, content: { type: 'venue', venueId: venue.id } }, { reason: 'crew' });
+    // An evening has its own hour. A crew is asked about one.
+    if (card.ok && !evening && when) await data.write('talks.send', { talkId: talk.id, content: { type: 'text', text: t(when.tomorrow ? 'goTextTomorrow' : 'goText', { time: f.time(when.time) }) } });
+    if (card.ok) sent.current = performance.now();
+    return card;
+  }, { back: false });
+  const done = give.state === 'done';
+  return (
+    <Wiersz
+      start={<span className="l-crew">{talk.faces.slice(0, 2).map((one) => <Person key={one.id} name={one.name} id={one.id} avatar={one.avatar} size={36} silent />)}{talk.faces.length ? null : <Icon name="people" size={22} />}</span>}
+      sub={talk.evening ? f.moment(talk.evening.startsAt, { now: data.serverNow() }) : t('people', { count: talk.members })}
+      end={done ? <span className="l-sent k-pop"><Icon name="check" size={14} weight={2.8} />{t('goGiven')}</span> : give.state === 'idle' ? <Icon name="arrow" size={20} weight={2.1} /> : give.words}
+      label={done ? `${talk.name}, ${t('goOpen')}` : t('goGive', { name: talk.name })}
+      onPress={() => {
+        if (!done) return void give.run();
+        // The second tap of a hurried finger must not open what it has just sent to.
+        if (performance.now() - sent.current > HURRY_MS && screenOf({ id: talk.id, evening })) onOpen({ id: talk.id, evening });
+      }}
+    >{talk.name}</Wiersz>
   );
 }
