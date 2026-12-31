@@ -19,6 +19,8 @@ export default function Tap({ active }: ScreenProps<'guest.tap'>) {
   const words = glossary[useLocale()];
   const busy = useRef(false);
   const scanning = useRef(false);
+  /** Back from a stamp the camera stays shut: that person has just been served. */
+  const served = useRef(false);
   const [trouble, setTrouble] = useState<null | 'off' | 'broken'>(null);
   const [samples, setSamples] = useState<Sample[]>([]);
   const nfc = boot.can.nfc === 'system';
@@ -30,12 +32,16 @@ export default function Tap({ active }: ScreenProps<'guest.tap'>) {
     }
     preloadMap();
     void preload('guest.stamp');
+    // This tab is the camera: nothing to press on the way to it.
+    if (boot.can.camera && !served.current) void once(scan);
+    served.current = false;
     let gone = false;
     data.engine.demo?.stands().then((all) => !gone && setSamples(all.slice(0, 12)), () => {});
     return () => void (gone = true);
   }, [active]);
 
   const arrive = (code: string, via: ParamsOf<'guest.stamp'>['via']) => {
+    served.current = true;
     router.push('guest.stamp', { code, via });
   };
   const once = async (action: () => Promise<void>) => {
