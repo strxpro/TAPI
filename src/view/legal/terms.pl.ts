@@ -1,4 +1,4 @@
-import { BOOKING, COUPON, LIMITS, POINTS, QUEUE_DUE_HOURS, ROOM, TAP } from '../config/business';
+import { BOOKING, CAPSULE, COUPON, GROUP, LIMITS, MOMENT, POINTS, QUEUE_DUE_HOURS, ROOM, TAP } from '../config/business';
 import type { Content, Filled } from './types';
 
 export const termsPl = (o: Filled): Content => ({
@@ -32,6 +32,7 @@ export const termsPl = (o: Filled): Content => ({
           'rezerwować stolik w lokalach, które przyjmują rezerwacje w TAPI,',
           'układać plan dnia i zapisywać miejsca,',
           'dodawać znajomych, pisać z nimi we dwoje i w ekipie, umawiać wspólny wieczór z głosowaniem i zdjęciami,',
+          'pokazywać znajomym relacje, zamykać kapsuły czasu i szukać otwartych grup w swojej miejscowości,',
           'pisać opinie i zgłaszać treści.',
         ],
         'Oglądać możesz bez konta. Konto jest potrzebne do punktów, kuponów, rezerwacji, zapisywania, znajomych i opinii.',
@@ -174,13 +175,15 @@ export const termsPl = (o: Filled): Content => ({
         ],
         'Nie wolno też psuć TAPI: obchodzić zabezpieczeń, zbierać danych automatem ani udawać wizyt.',
         `Wspólny wieczór ma do ${ROOM.members} osób. Zdjęcia odsłaniają się następnego dnia o ${ROOM.revealAt}, a cały pokój znika ${ROOM.keepDays} dni później.`,
+        `Relacja dla znajomych znika po ${MOMENT.hours} godzinach. Kapsułę czasu otworzysz dopiero w wybranym dniu albo po powrocie do jej lokalu, najpóźniej po ${CAPSULE.years} latach. Wcześniej nie otworzymy jej na prośbę, więc nie wkładaj tam jedynej kopii ważnego zdjęcia.`,
+        `Otwartą grupę założysz, gdy Twoje konto ma ${GROUP.accountDays} dni. Kogo wpuścić, decyduje osoba, która ją prowadzi. Grupę, która łamie te zasady, zdejmiemy z listy.`,
       ],
     },
     {
       id: 'zgloszenia',
       title: 'Zgłoszenia i decyzje',
       body: [
-        `Każdy może zgłosić lokal, ofertę, wydarzenie, relację, opinię, wiadomość, zdjęcie albo osobę: przyciskiem „Zgłoś” lub na ${o.reportsEmail}. Bez konta podaj e-mail, żebyśmy mogli odpowiedzieć. Napisz, co jest nie tak i gdzie to widać.`,
+        `Każdy może zgłosić lokal, ofertę, wydarzenie, relację, opinię, wiadomość, zdjęcie, grupę albo osobę: przyciskiem „Zgłoś” lub na ${o.reportsEmail}. Bez konta podaj e-mail, żebyśmy mogli odpowiedzieć. Napisz, co jest nie tak i gdzie to widać.`,
         `Zgłoszenia czyta człowiek. Chcemy decydować w ciągu ${QUEUE_DUE_HOURS.report} godzin, a trudniejsze sprawy mogą potrwać dłużej. O decyzji zawiadamiamy osobę, która zgłosiła, i autora treści.`,
         'Automat sprawdza u nas tylko jedno: słowa związane z alkoholem w ofertach, relacjach i wydarzeniach. Taki tekst nie zostanie opublikowany, dopóki autor go nie poprawi.',
         'Zależnie od tego, jak poważna jest sprawa, możemy zostawić treść, usunąć ją, cofnąć punkty, zawiesić lokal albo zablokować konto. Bierzemy pod uwagę treść, skutki, zamiar i to, czy coś się powtarza.',

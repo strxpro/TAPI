@@ -3,7 +3,7 @@
 > **PROJEKT do sprawdzenia przez prawnika.** To nie jest porada prawna ani gotowy dokument.
 >
 > Plik powstaje z `src/view/legal/` poleceniem `node src/view/legal/check.mjs --export`. Uwagi nanoś tu, poprawki wchodzą tam.
-> Odcisk treści: `5299521e347b00cf` (wspólny dla wszystkich języków).
+> Odcisk treści: `9e267ad1b87487cd` (wspólny dla wszystkich języków).
 
 Obowiązuje od 1 stycznia 2027.
 
@@ -31,6 +31,7 @@ TAPI to przewodnik po mieście w telefonie. Za jego pomocą możesz:
 - rezerwować stolik w lokalach, które przyjmują rezerwacje w TAPI,
 - układać plan dnia i zapisywać miejsca,
 - dodawać znajomych, pisać z nimi we dwoje i w ekipie, umawiać wspólny wieczór z głosowaniem i zdjęciami,
+- pokazywać znajomym relacje, zamykać kapsuły czasu i szukać otwartych grup w swojej miejscowości,
 - pisać opinie i zgłaszać treści.
 
 Oglądać możesz bez konta. Konto jest potrzebne do punktów, kuponów, rezerwacji, zapisywania, znajomych i opinii.
@@ -165,9 +166,13 @@ Nie wolno też psuć TAPI: obchodzić zabezpieczeń, zbierać danych automatem a
 
 Wspólny wieczór ma do 20 osób. Zdjęcia odsłaniają się następnego dnia o 10:00, a cały pokój znika 30 dni później.
 
+Relacja dla znajomych znika po 24 godzinach. Kapsułę czasu otworzysz dopiero w wybranym dniu albo po powrocie do jej lokalu, najpóźniej po 5 latach. Wcześniej nie otworzymy jej na prośbę, więc nie wkładaj tam jedynej kopii ważnego zdjęcia.
+
+Otwartą grupę założysz, gdy Twoje konto ma 7 dni. Kogo wpuścić, decyduje osoba, która ją prowadzi. Grupę, która łamie te zasady, zdejmiemy z listy.
+
 ## 13. Zgłoszenia i decyzje
 
-Każdy może zgłosić lokal, ofertę, wydarzenie, relację, opinię, wiadomość, zdjęcie albo osobę: przyciskiem „Zgłoś” lub na [do uzupełnienia: e-mail do zgłoszeń]. Bez konta podaj e-mail, żebyśmy mogli odpowiedzieć. Napisz, co jest nie tak i gdzie to widać.
+Każdy może zgłosić lokal, ofertę, wydarzenie, relację, opinię, wiadomość, zdjęcie, grupę albo osobę: przyciskiem „Zgłoś” lub na [do uzupełnienia: e-mail do zgłoszeń]. Bez konta podaj e-mail, żebyśmy mogli odpowiedzieć. Napisz, co jest nie tak i gdzie to widać.
 
 Zgłoszenia czyta człowiek. Chcemy decydować w ciągu 24 godzin, a trudniejsze sprawy mogą potrwać dłużej. O decyzji zawiadamiamy osobę, która zgłosiła, i autora treści.
 

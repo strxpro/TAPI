@@ -3,7 +3,7 @@
 > **PROJEKT do sprawdzenia przez prawnika.** To nie jest porada prawna ani gotowy dokument.
 >
 > Plik powstaje z `src/view/legal/` poleceniem `node src/view/legal/check.mjs --export`. Uwagi nanoś tu, poprawki wchodzą tam.
-> Odcisk treści: `8f15e4c0002eaaf8` (wspólny dla wszystkich języków).
+> Odcisk treści: `ced2efbacf43eaa3` (wspólny dla wszystkich języków).
 
 In vigore dal 2 gennaio 2027.
 
@@ -35,6 +35,9 @@ Puoi guardare TAPI senza account. In quel caso non sappiamo chi sei. Se hai un a
 | Amici: elenco di amici e persone bloccate, richieste, inviti, squadre | Perché possano scriverti solo gli amici e chi è nelle tue squadre, e perché il blocco funzioni | Contratto (lett. b) | Finché li togli o elimini l’account |
 | Chat in due e di squadra: messaggi, foto, messaggi vocali fino a 60 secondi, reazioni, voti nei sondaggi e ciò che hai già letto | Perché un messaggio arrivi e tu possa ritrovarlo | Contratto (lett. b) | 365 giorni dall’invio. Prima, se cancelli il messaggio o l’account |
 | “Sono qui”: un punto che indichi sulla mappa, o un locale in cui hai fatto un tocco | Perché gli amici della chat sappiano dove trovarti. Solo quando lo invii | Contratto (lett. b) | Il punto: 24 ore. Il messaggio e il nome del locale: come il resto della chat |
+| Storie per gli amici: una foto o una scritta, il locale se lo indichi, chi le ha viste e come ha risposto, a chi non le mostri | Perché gli amici vedano che cosa fai, e le persone che scegli no | Contratto (lett. b) | 24 ore, insieme all’elenco di chi l’ha vista. Se segnalata: fino alla decisione. L’elenco di chi non le vede: finché lo cambi o elimini l’account |
+| Capsula del tempo: le foto, i messaggi vocali e le parole che ci metti, chi ne fa parte, il locale e il giorno di apertura | Per aprirla il giorno scelto o quando si torna nel locale | Contratto (lett. b) | Finché esci dalla capsula o elimini l’account. Dopo l’apertura puoi togliere anche una cosa sola |
+| Gruppi aperti: tema, descrizione e località della squadra che mostri agli altri, e le tue richieste di entrare | Perché chi è nella località possa trovare il gruppo e chiedere di entrare | Contratto (lett. b) | La descrizione: finché il gruppo è aperto, anche se ne esci. La richiesta: fino all’accettazione, al massimo 30 giorni |
 | Serate insieme: chi viene, messaggi, voti, foto | Mettersi d’accordo e condividere le foto il giorno dopo | Contratto (lett. b) | Tutto: 30 giorni dopo lo sblocco delle foto |
 | Recensioni: stelle, testo, giorno della visita, nome | Perché gli altri sappiano che cosa aspettarsi | Contratto (lett. b) | Finché togli la recensione o elimini l’account |
 | Notifiche: posta nell’app e che cosa hai letto, argomenti scelti, indirizzo del telefono per le notifiche (token) | Notizie su prenotazioni, punti e amici | Contratto (lett. b). Autorizzi tu la visualizzazione sul telefono | Il token finché disattivi le notifiche o esci. La posta fino all’eliminazione dell’account |
@@ -89,7 +92,21 @@ Nel pannello di TAPI non si possono vedere le chat. Quando qualcuno segnala un m
 
 Le chat sono cifrate nel percorso tra telefono e server, ma non in modo che solo i vostri telefoni possano leggerle. Non mandare password o numeri di carte.
 
-## 6. Che cosa resta sul telefono
+## 6. Storie, capsule e gruppi
+
+- La storia di un amico la vedono solo i suoi amici, per 24 ore. La tua puoi nasconderla a chi vuoi, e noi non glielo diciamo. Se indichi un locale, gli amici la vedono anche nella scheda di quel locale.
+- Chi pubblica una storia vede chi l’ha aperta. La risposta è un messaggio nella vostra chat: quando la storia sparisce, restano solo le parole.
+- Capsula del tempo: prima dell’apertura il server non dà il contenuto a nessuno, nemmeno a te, e nel pannello di TAPI non si vede. Chi ne fa parte vede solo chi ha aggiunto qualcosa.
+- Prima dell’apertura, nei dati che scarichi c’è solo che tipo di cosa hai messo e quando. Puoi riprendere le tue cose finché la capsula non è chiusa. Dopo puoi uscirne e portare via tutto ciò che è tuo.
+- Gruppo aperto: nome, descrizione, località e numero di persone li vede chiunque abbia un account. Chi c’è dentro e che cosa scrivete lo vede solo chi ne fa parte.
+- Quando chiedi di entrare in un gruppo, chi lo guida vede il tuo nome, la foto, il nickname e ciò che scrivi. Un rifiuto non te lo comunichiamo.
+- Sulla mappa e sulla tua pagina gli amici vedono dove sei solo quando mandi “Sono qui” da un locale, e al massimo per 3 ore. Un punto per strada lì non compare mai.
+
+Quando qualcuno segnala una storia, una cosa da una capsula aperta o un gruppo, l’amministratore vede solo quello e decide se rimuoverlo.
+
+Proteggiamo storie e capsule come le chat: sono cifrate nel percorso, ma non in modo che solo i vostri telefoni possano leggerle.
+
+## 7. Che cosa resta sul telefono
 
 - la chiave di accesso, nella memoria protetta del telefono,
 - lingua, aspetto, suoni e vibrazioni,
@@ -101,12 +118,12 @@ Servono a far funzionare l’app, quindi non li chiediamo a parte. Non usiamo fi
 
 L’immagine della fotocamera serve a leggere un codice e resta sul telefono. Inviamo solo le foto che aggiungi, senza il luogo e la data salvati al loro interno. Il telefono non salva ciò che ti scrivono gli altri.
 
-## 7. Chi altro vede i tuoi dati
+## 8. Chi altro vede i tuoi dati
 
 - Il locale: con una prenotazione, ciò che ci scrivi; con un coupon, il nome. Di ciò che il locale fa poi con i dati della prenotazione risponde il locale.
 - Tutti: la tua recensione con il nome e il giorno della visita. Un programma della giornata, con il tuo nome, lo vede chi riceve il link da te.
 - Chi conosce il tuo nickname e lo scrive per intero: nome e foto, per poterti chiedere l’amicizia. Lo disattivi nelle impostazioni sulla privacy.
-- Gli amici: nome, foto, livello, punti in classifica (puoi uscirne). Ciò che invii in una chat lo vede chiunque ne faccia parte.
+- Gli amici: nome, nickname, foto, livello, punti in classifica (puoi uscirne), il numero di locali diversi visitati, senza i nomi (lo disattivi nelle impostazioni sulla privacy), e le squadre in comune. Ciò che invii in una chat lo vede chiunque ne faccia parte.
 - L’amministratore di TAPI: nel pannello nome ed e-mail sono nascosti. Li scopre solo quando serve, e ogni volta il motivo resta nel registro.
 - Tribunali, polizia e autorità: quando lo impone la legge. Le fatture per i locali passano dal sistema polacco delle fatture elettroniche.
 
@@ -122,13 +139,13 @@ Queste aziende ci aiutano a gestire TAPI:
 
 Quando apri un link a Google, a Instagram, al sito di un locale o ai biglietti, esci da TAPI. Da lì valgono le regole di quel sito.
 
-## 8. Dati fuori dall’Europa
+## 9. Dati fuori dall’Europa
 
 Alcune di queste aziende lavorano negli Stati Uniti. Trasferiamo loro i dati in base alle clausole contrattuali tipo della Commissione europea, oppure alla sua decisione di adeguatezza per gli Stati Uniti se l’azienda è nell’elenco del Data Privacy Framework.
 
 Per avere una copia delle garanzie, scrivi a [da completare: indirizzo e-mail].
 
-## 9. Personalizzazione e pubblicità
+## 10. Personalizzazione e pubblicità
 
 Gli interessi che scegli stabiliscono l’ordine dei locali e aiutano a comporre il programma della giornata. Puoi cambiarli o cancellarli nella scheda “Profilo”.
 
@@ -138,7 +155,7 @@ Inviamo offerte al massimo 2 volte a settimana e mai tra le 21:00 e le 09:00.
 
 Nessun programma automatico prende qui decisioni con effetti giuridici per te. Il blocco di un account lo decide sempre una persona.
 
-## 10. I tuoi diritti
+## 11. I tuoi diritti
 
 - Vedere e scaricare i tuoi dati: nella scheda “Profilo”, subito, in un file.
 - Correggerli: nel profilo.
@@ -152,19 +169,19 @@ Per i diritti che non trovi nell’app, scrivi a [da completare: indirizzo e-mai
 
 Puoi anche presentare reclamo al presidente dell’Ufficio polacco per la protezione dei dati (Prezes UODO), ul. Stanisława Moniuszki 1A, 00-014 Varsavia, uodo.gov.pl. Se vivi in un altro paese dell’Unione, puoi rivolgerti all’autorità del tuo paese, in Italia il Garante per la protezione dei dati personali.
 
-## 11. Come proteggiamo i dati
+## 12. Come proteggiamo i dati
 
 - Accedi con un codice ricevuto via e-mail, quindi non c’è una password da rubare.
 - La connessione è cifrata.
 - A ogni richiesta il database controlla chi chiede e che cosa può vedere.
-- Foto e messaggi vocali delle chat e documenti dei locali non hanno un indirizzo pubblico.
+- Foto e messaggi vocali di chat, storie degli amici e capsule, e i documenti dei locali, non hanno un indirizzo pubblico.
 
 Se ci fosse una fuga di dati che può danneggiarti, ti scriveremmo e avviseremmo l’autorità.
 
-## 12. Età
+## 13. Età
 
 L’account è per chi ha almeno 16 anni. Chiediamo di confermare l’età ma non controlliamo documenti. Se sai di un account di un bambino più piccolo, scrivi a [da completare: indirizzo e-mail]. Lo elimineremo.
 
-## 13. Modifiche
+## 14. Modifiche
 
 Se cambiamo il modo in cui usiamo i dati, te lo diciamo nell’app prima che la modifica entri in vigore. Se serve un nuovo consenso, lo chiediamo a parte.

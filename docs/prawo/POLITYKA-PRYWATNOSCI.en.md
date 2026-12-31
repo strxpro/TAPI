@@ -3,7 +3,7 @@
 > **PROJEKT do sprawdzenia przez prawnika.** To nie jest porada prawna ani gotowy dokument.
 >
 > Plik powstaje z `src/view/legal/` poleceniem `node src/view/legal/check.mjs --export`. Uwagi nanoś tu, poprawki wchodzą tam.
-> Odcisk treści: `8f15e4c0002eaaf8` (wspólny dla wszystkich języków).
+> Odcisk treści: `ced2efbacf43eaa3` (wspólny dla wszystkich języków).
 
 Valid from 2 January 2027.
 
@@ -35,6 +35,9 @@ You can look around TAPI without an account. Then we do not know who you are. If
 | Friends: your friends and the people you blocked, requests, invitations, crews | So that only friends and people from your crews can write to you, and blocking works | Contract (b) | Until you remove them or delete the account |
 | Chats in pairs and crews: messages, photos, voice messages of up to 60 seconds, reactions, votes in polls and what you have already read | So that a message arrives and you can come back to it | Contract (b) | 365 days from sending. Sooner if you delete the message or your account |
 | “I’m here”: a spot you point to on the map, or a venue where you tapped | So that friends in the chat know where to find you. Only when you send it | Contract (b) | The spot: 24 hours. The message itself and the name of the venue: like the rest of the chat |
+| Stories for friends: a photo or a few words, the venue if you name one, who has seen them and how they answered, whom you hide them from | So that your friends see what you are up to, and the people you choose do not | Contract (b) | 24 hours, together with the list of who has seen it. A reported one: until the decision. The list of people you hide them from: until you change it or delete the account |
+| Time capsule: photos, voice messages and words you put in, who is in it, the venue and the opening day | So that it can be opened on the chosen day or after coming back to the venue | Contract (b) | Until you leave the capsule or delete the account. After the opening you can also remove a single thing |
+| Open groups: the topic, description and town of a crew you show to others, and your requests to join | So that someone in the town can find the group and ask to join | Contract (b) | The description: as long as the group is open, also after you leave it. A request: until it is accepted, 30 days at most |
 | Nights out: who is coming, messages, votes, photos | Making plans and sharing the photos the next day | Contract (b) | All of it: 30 days after the photos unlock |
 | Reviews: stars, text, the day of the visit, your first name | So that others know what to expect | Contract (b) | Until you remove the review or delete the account |
 | Notifications: the inbox in the app and what you have read there, the topics you chose, your phone’s address for notifications (token) | News about bookings, points and friends | Contract (b). You allow showing them in your phone | The token until you turn notifications off or sign out. The inbox until you delete the account |
@@ -89,7 +92,21 @@ TAPI’s panel has no view of chats. When someone reports a message, the adminis
 
 Chats are encrypted on the way between your phone and the server, but not in a way that only your phones could read them. Do not send passwords or card numbers in them.
 
-## 6. What stays on your phone
+## 6. Stories, capsules and groups
+
+- A friend’s story is seen only by that person’s friends, for 24 hours. You can hide yours from anyone you choose, and we will not tell them. If you name a venue, your friends also see the story on that venue’s page.
+- The author of a story sees who has opened it. An answer is a message in your chat: when the story is gone, only the words stay.
+- Time capsule: before the opening the server gives its content to nobody, not even to you, and TAPI’s panel does not show it. The people in it see only who has added something.
+- Before the opening, the data you download say only what kind of thing you put in and when. You can take your things out until the capsule is closed. After that you can leave it and take everything of yours with you.
+- Open group: anyone with an account sees its name, description, town and number of people. Only the people inside see who is in it and what you write.
+- When you ask to join a group, whoever runs it sees your first name, photo, nickname and what you write. We will not tell you about a refusal.
+- On the map and on your page friends see where you are only when you send “I’m here” from a venue, and for 3 hours at most. A spot in the street is never shown there.
+
+When someone reports a story, a thing from an opened capsule or a group, the administrator sees only that and decides whether to remove it.
+
+We protect stories and capsules the same way as chats: they are encrypted on the way, but not in a way that only your phones could read them.
+
+## 7. What stays on your phone
 
 - the sign-in key, in your phone’s secure storage,
 - language, look, sounds and vibrations,
@@ -101,12 +118,12 @@ The app needs these to work, so we do not ask about them separately. We use no f
 
 The camera picture is used to read a code and stays on your phone. We send only photos that you add, without the place and date stored in them. Your phone does not store what others write to you.
 
-## 7. Who else sees your data
+## 8. Who else sees your data
 
 - The venue: with a booking, what you put in it; with a coupon, your first name. What the venue later does with the booking data is its own responsibility.
 - Everybody: your review with your first name and the day of the visit. A day plan with your first name is visible to anyone you send the link to.
 - Anyone who knows your nickname and types it in full: your name and photo, so they can ask to be friends. You can turn this off in the privacy settings.
-- Friends: your name, photo, level, points in the ranking (you can leave it). What you send in a chat is visible to everyone in it.
+- Friends: your name, nickname, photo, level, points in the ranking (you can leave it), how many different places you have been to without their names (you can switch it off in the privacy settings) and the crews you share. What you send in a chat is visible to everyone in it.
 - TAPI’s administrator: in the panel your name and e-mail are masked. They are uncovered only when needed, and every time is logged with the reason.
 - Courts, the police and authorities: when the law requires it. Invoices for venues go to the Polish national e-invoice system.
 
@@ -122,13 +139,13 @@ These companies help us run TAPI:
 
 When you open a link to Google, Instagram, a venue’s website or tickets, you leave TAPI. From there on, that site’s rules apply.
 
-## 8. Data outside Europe
+## 9. Data outside Europe
 
 Some of these companies work in the USA. We pass data to them on the basis of the European Commission’s standard contractual clauses, or of its decision on adequate protection in the USA if the company is on the Data Privacy Framework list.
 
 For a copy of the safeguards, write to [to be filled in: e-mail address].
 
-## 9. Personalisation and advertising
+## 10. Personalisation and advertising
 
 The interests you pick set the order of venues and help to put together a day plan. You can change or clear them in the “Profile” tab.
 
@@ -138,7 +155,7 @@ We send offers at most 2 times a week and never between 21:00 and 09:00.
 
 No software here takes decisions that would have legal effects for you. Blocking an account is always decided by a human.
 
-## 10. Your rights
+## 11. Your rights
 
 - See and download your data: in the “Profile” tab, at once, as a file.
 - Correct them: in your profile.
@@ -152,19 +169,19 @@ For rights that are not in the app, write to [to be filled in: e-mail address]. 
 
 You can also complain to the President of the Personal Data Protection Office (Prezes UODO), ul. Stanisława Moniuszki 1A, 00-014 Warsaw, Poland, uodo.gov.pl. If you live in another EU country, you can go to the authority there.
 
-## 11. How we protect data
+## 12. How we protect data
 
 - You sign in with a code from an e-mail, so there is no password to steal.
 - The connection is encrypted.
 - With every question the database checks who is asking and what they may see.
-- Photos and voice messages from chats and venues’ documents have no public address.
+- Photos and voice messages from chats, friends’ stories and capsules, and venues’ documents, have no public address.
 
 If there were a leak that could harm you, we would write to you and inform the authority.
 
-## 12. Age
+## 13. Age
 
 Accounts are for people aged 16 and over. We ask you to confirm your age but do not check documents. If you know of an account of a younger child, write to [to be filled in: e-mail address]. We will delete it.
 
-## 13. Changes
+## 14. Changes
 
 If we change how we use data, we will tell you in the app before the change takes effect. If a new consent is needed, we will ask for it separately.

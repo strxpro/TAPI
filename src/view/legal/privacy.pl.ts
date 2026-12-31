@@ -1,4 +1,4 @@
-import { BOOKING, LIMITS, ROOM, TALK } from '../config/business';
+import { BOOKING, CAPSULE, GROUP, LIMITS, MOMENT, ROOM, TALK } from '../config/business';
 import type { Content, Filled } from './types';
 
 export const privacyPl = (o: Filled): Content => ({
@@ -28,7 +28,7 @@ export const privacyPl = (o: Filled): Content => ({
         'Możesz oglądać TAPI bez konta. Wtedy nie wiemy, kim jesteś. Gdy masz konto, przechowujemy:',
         {
           head: ['Dane', 'Po co', 'Podstawa w RODO', 'Jak długo'],
-          ids: ['account', 'visits', 'coupons', 'saved', 'bookings', 'friends', 'talks', 'here', 'evenings', 'reviews', 'notifications', 'offers', 'cases', 'security', 'letters'],
+          ids: ['account', 'visits', 'coupons', 'saved', 'bookings', 'friends', 'talks', 'here', 'moments', 'capsules', 'groups', 'evenings', 'reviews', 'notifications', 'offers', 'cases', 'security', 'letters'],
           rows: [
             [
               'Konto: e-mail, imię, rok urodzenia albo potwierdzenie wieku, język, zainteresowania, ustawienia prywatności, dzień założenia i ostatniego użycia, przyjęta wersja regulaminu. Zdjęcie, nick, telefon i miasto, jeśli je dodasz. Miasta i języki, o które nas prosisz',
@@ -77,6 +77,24 @@ export const privacyPl = (o: Filled): Content => ({
               'Żeby znajomi z rozmowy wiedzieli, gdzie Cię znaleźć. Tylko gdy to wyślesz',
               'Umowa (lit. b)',
               `Punkt: ${TALK.hereKeepHours} godziny. Sama wiadomość i nazwa lokalu: jak reszta rozmowy`,
+            ],
+            [
+              'Relacje dla znajomych: zdjęcie albo napis, lokal, jeśli go wskażesz, kto je widział i jak odpowiedział, komu ich nie pokazujesz',
+              'Żeby znajomi zobaczyli, co u Ciebie, a wybrane osoby nie',
+              'Umowa (lit. b)',
+              `${MOMENT.hours} godziny, razem z listą, kto widział. Zgłoszona: do decyzji. Lista osób, którym ich nie pokazujesz: do zmiany albo do usunięcia konta`,
+            ],
+            [
+              'Kapsuła czasu: zdjęcia, głosówki i słowa, które do niej włożysz, kto w niej jest, lokal i dzień otwarcia',
+              'Żeby otworzyć ją wybranego dnia albo po powrocie do lokalu',
+              'Umowa (lit. b)',
+              'Do wyjścia z kapsuły albo do usunięcia konta. Po otwarciu usuniesz też jedną rzecz',
+            ],
+            [
+              'Otwarte grupy: temat, opis i miejscowość ekipy, którą pokażesz innym, oraz Twoje prośby o wejście',
+              'Żeby ktoś z miejscowości mógł znaleźć grupę i poprosić o wejście',
+              'Umowa (lit. b)',
+              `Opis: dopóki grupa jest otwarta, także gdy z niej wyjdziesz. Prośba: do przyjęcia, najwyżej ${GROUP.askDays} dni`,
             ],
             [
               'Wspólne wieczory: kto idzie, wiadomości, głosy, zdjęcia',
@@ -189,6 +207,23 @@ export const privacyPl = (o: Filled): Content => ({
       ],
     },
     {
+      id: 'spolecznosc',
+      title: 'Relacje, kapsuły i grupy',
+      body: [
+        [
+          `Relację znajomego widzą tylko jego znajomi, przez ${MOMENT.hours} godziny. Swoją ukryjesz przed wybraną osobą, a my jej o tym nie powiemy. Gdy wskażesz lokal, znajomi zobaczą ją też na jego karcie.`,
+          'Kto otworzy relację, tego widzi jej autor. Odpowiedź to wiadomość w Waszej rozmowie: gdy relacja zniknie, zostają same słowa.',
+          'Kapsuła czasu: przed otwarciem serwer nie oddaje jej treści nikomu, także Tobie, a w panelu TAPI jej nie widać. Osoby w kapsule widzą tylko, kto się dorzucił.',
+          'W pobranych danych przed otwarciem stoi tylko, co to za rzecz i kiedy ją wkładasz. Swoje rzeczy wyjmiesz, dopóki kapsuła nie jest zamknięta. Potem możesz z niej wyjść i zabrać wszystko, co Twoje.',
+          'Otwarta grupa: nazwę, opis, miejscowość i liczbę osób widzi każdy, kto ma konto. Kto w niej jest i co piszecie, widzą tylko osoby w środku.',
+          'Gdy prosisz o wejście do grupy, osoba, która ją prowadzi, widzi Twoje pierwsze imię, zdjęcie, nick i to, co napiszesz. O odmowie Ci nie powiemy.',
+          `Na mapie i na Twojej stronie znajomi widzą, gdzie jesteś, tylko gdy wyślesz „Jestem tu” z lokalu, i najdłużej przez ${TALK.hereShownHours} godziny. Punktu na ulicy tam nie ma.`,
+        ],
+        'Gdy ktoś zgłosi relację, rzecz z otwartej kapsuły albo grupę, administrator widzi tylko to i decyduje, czy to usunąć.',
+        'Relacje i kapsuły chronimy tak jak rozmowy: są szyfrowane w drodze, ale nie tak, żeby odczytać je mogły tylko Wasze telefony.',
+      ],
+    },
+    {
       id: 'telefon',
       title: 'Co zostaje w telefonie',
       body: [
@@ -211,7 +246,7 @@ export const privacyPl = (o: Filled): Content => ({
           'Lokal: przy rezerwacji dane, które w niej podasz, a przy kuponie pierwsze imię. Za to, co lokal zrobi dalej z danymi rezerwacji, odpowiada on sam.',
           'Wszyscy: Twoja opinia z pierwszym imieniem i dniem wizyty. Plan dnia z pierwszym imieniem widzi każdy, komu wyślesz link.',
           'Kto zna Twój nick i wpisze go w całości: imię i zdjęcie, żeby mógł poprosić o znajomość. Wyłączysz to w ustawieniach prywatności.',
-          'Znajomi: imię, zdjęcie, poziom, punkty w rankingu (możesz z niego wyjść). To, co wysyłasz w rozmowie, widzi każdy, kto w niej jest.',
+          'Znajomi: imię, nick, zdjęcie, poziom, punkty w rankingu (możesz z niego wyjść), liczba różnych miejsc bez ich nazw (wyłączysz ją w ustawieniach prywatności) i Wasze wspólne ekipy. To, co wysyłasz w rozmowie, widzi każdy, kto w niej jest.',
           'Administrator TAPI: w panelu imię i e-mail są zakryte. Odsłania je tylko wtedy, gdy musi, a każde odsłonięcie z powodem trafia do dziennika.',
           'Sąd, policja i urzędy: gdy wymaga tego prawo. Faktury dla lokali trafiają do Krajowego Systemu e-Faktur.',
         ],
@@ -273,7 +308,7 @@ export const privacyPl = (o: Filled): Content => ({
           'Logujesz się kodem z e-maila, więc nie ma hasła, które można ukraść.',
           'Połączenie jest szyfrowane.',
           'Baza sprawdza przy każdym pytaniu, kto pyta i co wolno mu zobaczyć.',
-          'Zdjęcia i głosówki z rozmów oraz dokumenty lokali nie mają publicznego adresu.',
+          'Zdjęcia i głosówki z rozmów, relacji znajomych i kapsuł oraz dokumenty lokali nie mają publicznego adresu.',
         ],
         'Gdyby doszło do wycieku, który może Ci zaszkodzić, napiszemy do Ciebie i zawiadomimy urząd.',
       ],

@@ -3,7 +3,7 @@
 > **PROJEKT do sprawdzenia przez prawnika.** To nie jest porada prawna ani gotowy dokument.
 >
 > Plik powstaje z `src/view/legal/` poleceniem `node src/view/legal/check.mjs --export`. Uwagi nanoś tu, poprawki wchodzą tam.
-> Odcisk treści: `5299521e347b00cf` (wspólny dla wszystkich języków).
+> Odcisk treści: `9e267ad1b87487cd` (wspólny dla wszystkich języków).
 
 In vigore dal 1 gennaio 2027.
 
@@ -31,6 +31,7 @@ TAPI è una guida della città sul telefono. Con TAPI puoi:
 - prenotare un tavolo nei locali che accettano prenotazioni su TAPI,
 - organizzare la giornata e salvare i posti,
 - aggiungere amici, scrivere in due o nella squadra e preparare una serata insieme, con voto e foto,
+- mostrare storie agli amici, chiudere capsule del tempo e cercare gruppi aperti nella tua località,
 - scrivere recensioni e segnalare contenuti.
 
 Puoi guardare tutto senza account. Ti serve per punti, coupon, prenotazioni, posti salvati, amici e recensioni.
@@ -165,9 +166,13 @@ Non puoi nemmeno danneggiare TAPI: non aggirare le protezioni, non raccogliere d
 
 Una serata insieme ha posto per 20 persone. Le foto si sbloccano il giorno dopo alle 10:00 e l’intera stanza viene cancellata 30 giorni più tardi.
 
+Una storia per gli amici sparisce dopo 24 ore. Una capsula del tempo si apre solo il giorno scelto o quando torni nel suo locale, al più tardi dopo 5 anni. Non la apriamo prima su richiesta, quindi non metterci l’unica copia di una foto importante.
+
+Puoi aprire un gruppo quando il tuo account ha 7 giorni. Chi lo guida decide chi entra. Un gruppo che viola queste regole viene tolto dall’elenco.
+
 ## 13. Segnalazioni e decisioni
 
-Chiunque può segnalare un locale, un’offerta, un evento, una storia, una recensione, un messaggio, una foto o una persona: con il pulsante “Segnala” o scrivendo a [da completare: e-mail per le segnalazioni]. Senza account, lascia un’e-mail perché possiamo risponderti. Scrivi che cosa non va e dove si trova.
+Chiunque può segnalare un locale, un’offerta, un evento, una storia, una recensione, un messaggio, una foto, un gruppo o una persona: con il pulsante “Segnala” o scrivendo a [da completare: e-mail per le segnalazioni]. Senza account, lascia un’e-mail perché possiamo risponderti. Scrivi che cosa non va e dove si trova.
 
 Ogni segnalazione la legge una persona. Il nostro obiettivo è decidere entro 24 ore; i casi difficili possono richiedere più tempo. Comunichiamo la decisione a chi ha segnalato e all’autore del contenuto.
 

@@ -1,4 +1,4 @@
-import { BOOKING, COUPON, LIMITS, POINTS, QUEUE_DUE_HOURS, ROOM, TAP } from '../config/business';
+import { BOOKING, CAPSULE, COUPON, GROUP, LIMITS, MOMENT, POINTS, QUEUE_DUE_HOURS, ROOM, TAP } from '../config/business';
 import type { Content, Filled } from './types';
 
 export const termsEn = (o: Filled): Content => ({
@@ -32,6 +32,7 @@ export const termsEn = (o: Filled): Content => ({
           'book a table at venues that take bookings on TAPI,',
           'plan a day out and save places,',
           'add friends, chat with them in pairs and in crews, and plan a night out together with a vote and photos,',
+          'show stories to your friends, close time capsules and look for open groups in your town,',
           'write reviews and report content.',
         ],
         'You can look around without an account. You need one for points, coupons, bookings, saved places, friends and reviews.',
@@ -174,13 +175,15 @@ export const termsEn = (o: Filled): Content => ({
         ],
         'You must not harm TAPI either: do not get around its security, collect data with a bot or fake visits.',
         `A night out has room for ${ROOM.members} people. Photos unlock the next day at ${ROOM.revealAt}, and the whole room is deleted ${ROOM.keepDays} days later.`,
+        `A story for friends disappears after ${MOMENT.hours} hours. A time capsule opens only on the chosen day or when you come back to its venue, after ${CAPSULE.years} years at the latest. We will not open it earlier on request, so do not put your only copy of an important photo in it.`,
+        `You can open a group once your account is ${GROUP.accountDays} days old. Whoever runs it decides who comes in. A group that breaks these rules is taken off the list.`,
       ],
     },
     {
       id: 'zgloszenia',
       title: 'Reports and decisions',
       body: [
-        `Anyone can report a venue, an offer, an event, a story, a review, a message, a photo or a person: with the “Report” button or at ${o.reportsEmail}. Without an account, leave your e-mail so that we can answer. Tell us what is wrong and where to find it.`,
+        `Anyone can report a venue, an offer, an event, a story, a review, a message, a photo, a group or a person: with the “Report” button or at ${o.reportsEmail}. Without an account, leave your e-mail so that we can answer. Tell us what is wrong and where to find it.`,
         `A human reads every report. We aim to decide within ${QUEUE_DUE_HOURS.report} hours; harder cases can take longer. We tell the person who reported and the author of the content what we decided.`,
         'Software checks only one thing here: words about alcohol in offers, stories and events. Such a text is not published until its author changes it.',
         'Depending on how serious it is, we can keep the content, remove it, take back points, suspend a venue or block an account. We consider the content, its effects, the intent and whether it keeps happening.',

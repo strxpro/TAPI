@@ -3,7 +3,7 @@
 > **PROJEKT do sprawdzenia przez prawnika.** To nie jest porada prawna ani gotowy dokument.
 >
 > Plik powstaje z `src/view/legal/` poleceniem `node src/view/legal/check.mjs --export`. Uwagi nanoś tu, poprawki wchodzą tam.
-> Odcisk treści: `5299521e347b00cf` (wspólny dla wszystkich języków).
+> Odcisk treści: `9e267ad1b87487cd` (wspólny dla wszystkich języków).
 
 Valid from 1 January 2027.
 
@@ -31,6 +31,7 @@ TAPI is a city guide on your phone. With it you can:
 - book a table at venues that take bookings on TAPI,
 - plan a day out and save places,
 - add friends, chat with them in pairs and in crews, and plan a night out together with a vote and photos,
+- show stories to your friends, close time capsules and look for open groups in your town,
 - write reviews and report content.
 
 You can look around without an account. You need one for points, coupons, bookings, saved places, friends and reviews.
@@ -165,9 +166,13 @@ You must not harm TAPI either: do not get around its security, collect data with
 
 A night out has room for 20 people. Photos unlock the next day at 10:00, and the whole room is deleted 30 days later.
 
+A story for friends disappears after 24 hours. A time capsule opens only on the chosen day or when you come back to its venue, after 5 years at the latest. We will not open it earlier on request, so do not put your only copy of an important photo in it.
+
+You can open a group once your account is 7 days old. Whoever runs it decides who comes in. A group that breaks these rules is taken off the list.
+
 ## 13. Reports and decisions
 
-Anyone can report a venue, an offer, an event, a story, a review, a message, a photo or a person: with the “Report” button or at [to be filled in: e-mail for reports]. Without an account, leave your e-mail so that we can answer. Tell us what is wrong and where to find it.
+Anyone can report a venue, an offer, an event, a story, a review, a message, a photo, a group or a person: with the “Report” button or at [to be filled in: e-mail for reports]. Without an account, leave your e-mail so that we can answer. Tell us what is wrong and where to find it.
 
 A human reads every report. We aim to decide within 24 hours; harder cases can take longer. We tell the person who reported and the author of the content what we decided.
 

@@ -1,4 +1,4 @@
-import { BOOKING, COUPON, LIMITS, POINTS, QUEUE_DUE_HOURS, ROOM, TAP } from '../config/business';
+import { BOOKING, CAPSULE, COUPON, GROUP, LIMITS, MOMENT, POINTS, QUEUE_DUE_HOURS, ROOM, TAP } from '../config/business';
 import type { Content, Filled } from './types';
 
 export const termsIt = (o: Filled): Content => ({
@@ -32,6 +32,7 @@ export const termsIt = (o: Filled): Content => ({
           'prenotare un tavolo nei locali che accettano prenotazioni su TAPI,',
           'organizzare la giornata e salvare i posti,',
           'aggiungere amici, scrivere in due o nella squadra e preparare una serata insieme, con voto e foto,',
+          'mostrare storie agli amici, chiudere capsule del tempo e cercare gruppi aperti nella tua località,',
           'scrivere recensioni e segnalare contenuti.',
         ],
         'Puoi guardare tutto senza account. Ti serve per punti, coupon, prenotazioni, posti salvati, amici e recensioni.',
@@ -174,13 +175,15 @@ export const termsIt = (o: Filled): Content => ({
         ],
         'Non puoi nemmeno danneggiare TAPI: non aggirare le protezioni, non raccogliere dati con programmi automatici e non fingere visite.',
         `Una serata insieme ha posto per ${ROOM.members} persone. Le foto si sbloccano il giorno dopo alle ${ROOM.revealAt} e l’intera stanza viene cancellata ${ROOM.keepDays} giorni più tardi.`,
+        `Una storia per gli amici sparisce dopo ${MOMENT.hours} ore. Una capsula del tempo si apre solo il giorno scelto o quando torni nel suo locale, al più tardi dopo ${CAPSULE.years} anni. Non la apriamo prima su richiesta, quindi non metterci l’unica copia di una foto importante.`,
+        `Puoi aprire un gruppo quando il tuo account ha ${GROUP.accountDays} giorni. Chi lo guida decide chi entra. Un gruppo che viola queste regole viene tolto dall’elenco.`,
       ],
     },
     {
       id: 'zgloszenia',
       title: 'Segnalazioni e decisioni',
       body: [
-        `Chiunque può segnalare un locale, un’offerta, un evento, una storia, una recensione, un messaggio, una foto o una persona: con il pulsante “Segnala” o scrivendo a ${o.reportsEmail}. Senza account, lascia un’e-mail perché possiamo risponderti. Scrivi che cosa non va e dove si trova.`,
+        `Chiunque può segnalare un locale, un’offerta, un evento, una storia, una recensione, un messaggio, una foto, un gruppo o una persona: con il pulsante “Segnala” o scrivendo a ${o.reportsEmail}. Senza account, lascia un’e-mail perché possiamo risponderti. Scrivi che cosa non va e dove si trova.`,
         `Ogni segnalazione la legge una persona. Il nostro obiettivo è decidere entro ${QUEUE_DUE_HOURS.report} ore; i casi difficili possono richiedere più tempo. Comunichiamo la decisione a chi ha segnalato e all’autore del contenuto.`,
         'Un programma automatico controlla solo una cosa: le parole sugli alcolici in offerte, storie ed eventi. Un testo così non viene pubblicato finché l’autore non lo corregge.',
         'A seconda della gravità possiamo lasciare il contenuto, rimuoverlo, annullare punti, sospendere un locale o bloccare un account. Valutiamo il contenuto, gli effetti, l’intenzione e se il fatto si ripete.',

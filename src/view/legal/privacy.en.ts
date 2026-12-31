@@ -1,4 +1,4 @@
-import { BOOKING, LIMITS, ROOM, TALK } from '../config/business';
+import { BOOKING, CAPSULE, GROUP, LIMITS, MOMENT, ROOM, TALK } from '../config/business';
 import type { Content, Filled } from './types';
 
 export const privacyEn = (o: Filled): Content => ({
@@ -28,7 +28,7 @@ export const privacyEn = (o: Filled): Content => ({
         'You can look around TAPI without an account. Then we do not know who you are. If you have an account, we store:',
         {
           head: ['Data', 'What for', 'Legal basis (GDPR)', 'How long'],
-          ids: ['account', 'visits', 'coupons', 'saved', 'bookings', 'friends', 'talks', 'here', 'evenings', 'reviews', 'notifications', 'offers', 'cases', 'security', 'letters'],
+          ids: ['account', 'visits', 'coupons', 'saved', 'bookings', 'friends', 'talks', 'here', 'moments', 'capsules', 'groups', 'evenings', 'reviews', 'notifications', 'offers', 'cases', 'security', 'letters'],
           rows: [
             [
               'Account: e-mail, name, year of birth or a confirmation of age, language, interests, privacy settings, the day you joined and the day you were last here, the version of the terms you accepted. A photo, nickname, phone number and city, if you add them. Cities and languages you ask us for',
@@ -77,6 +77,24 @@ export const privacyEn = (o: Filled): Content => ({
               'So that friends in the chat know where to find you. Only when you send it',
               'Contract (b)',
               `The spot: ${TALK.hereKeepHours} hours. The message itself and the name of the venue: like the rest of the chat`,
+            ],
+            [
+              'Stories for friends: a photo or a few words, the venue if you name one, who has seen them and how they answered, whom you hide them from',
+              'So that your friends see what you are up to, and the people you choose do not',
+              'Contract (b)',
+              `${MOMENT.hours} hours, together with the list of who has seen it. A reported one: until the decision. The list of people you hide them from: until you change it or delete the account`,
+            ],
+            [
+              'Time capsule: photos, voice messages and words you put in, who is in it, the venue and the opening day',
+              'So that it can be opened on the chosen day or after coming back to the venue',
+              'Contract (b)',
+              'Until you leave the capsule or delete the account. After the opening you can also remove a single thing',
+            ],
+            [
+              'Open groups: the topic, description and town of a crew you show to others, and your requests to join',
+              'So that someone in the town can find the group and ask to join',
+              'Contract (b)',
+              `The description: as long as the group is open, also after you leave it. A request: until it is accepted, ${GROUP.askDays} days at most`,
             ],
             [
               'Nights out: who is coming, messages, votes, photos',
@@ -184,6 +202,23 @@ export const privacyEn = (o: Filled): Content => ({
       ],
     },
     {
+      id: 'spolecznosc',
+      title: 'Stories, capsules and groups',
+      body: [
+        [
+          `A friend’s story is seen only by that person’s friends, for ${MOMENT.hours} hours. You can hide yours from anyone you choose, and we will not tell them. If you name a venue, your friends also see the story on that venue’s page.`,
+          'The author of a story sees who has opened it. An answer is a message in your chat: when the story is gone, only the words stay.',
+          'Time capsule: before the opening the server gives its content to nobody, not even to you, and TAPI’s panel does not show it. The people in it see only who has added something.',
+          'Before the opening, the data you download say only what kind of thing you put in and when. You can take your things out until the capsule is closed. After that you can leave it and take everything of yours with you.',
+          'Open group: anyone with an account sees its name, description, town and number of people. Only the people inside see who is in it and what you write.',
+          'When you ask to join a group, whoever runs it sees your first name, photo, nickname and what you write. We will not tell you about a refusal.',
+          `On the map and on your page friends see where you are only when you send “I’m here” from a venue, and for ${TALK.hereShownHours} hours at most. A spot in the street is never shown there.`,
+        ],
+        'When someone reports a story, a thing from an opened capsule or a group, the administrator sees only that and decides whether to remove it.',
+        'We protect stories and capsules the same way as chats: they are encrypted on the way, but not in a way that only your phones could read them.',
+      ],
+    },
+    {
       id: 'telefon',
       title: 'What stays on your phone',
       body: [
@@ -206,7 +241,7 @@ export const privacyEn = (o: Filled): Content => ({
           'The venue: with a booking, what you put in it; with a coupon, your first name. What the venue later does with the booking data is its own responsibility.',
           'Everybody: your review with your first name and the day of the visit. A day plan with your first name is visible to anyone you send the link to.',
           'Anyone who knows your nickname and types it in full: your name and photo, so they can ask to be friends. You can turn this off in the privacy settings.',
-          'Friends: your name, photo, level, points in the ranking (you can leave it). What you send in a chat is visible to everyone in it.',
+          'Friends: your name, nickname, photo, level, points in the ranking (you can leave it), how many different places you have been to without their names (you can switch it off in the privacy settings) and the crews you share. What you send in a chat is visible to everyone in it.',
           'TAPI’s administrator: in the panel your name and e-mail are masked. They are uncovered only when needed, and every time is logged with the reason.',
           'Courts, the police and authorities: when the law requires it. Invoices for venues go to the Polish national e-invoice system.',
         ],
@@ -268,7 +303,7 @@ export const privacyEn = (o: Filled): Content => ({
           'You sign in with a code from an e-mail, so there is no password to steal.',
           'The connection is encrypted.',
           'With every question the database checks who is asking and what they may see.',
-          'Photos and voice messages from chats and venues’ documents have no public address.',
+          'Photos and voice messages from chats, friends’ stories and capsules, and venues’ documents, have no public address.',
         ],
         'If there were a leak that could harm you, we would write to you and inform the authority.',
       ],
