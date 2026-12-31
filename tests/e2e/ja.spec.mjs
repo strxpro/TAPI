@@ -90,7 +90,7 @@ test('W-02 odmowa zapisu imienia nie udaje sukcesu', async (h) => {
   await expect(h.page.locator('.me-savebar')).toContainText(/Spróbuj|Jeszcze raz|Nie udało/);
 });
 
-test('G-JA-02 W-09 szybkie stukanie w zainteresowania: liczy się ostatni stan, zostaje po zamknięciu', async (h) => {
+test('G-JA-02 W-09 szybkie stukanie w zainteresowania: liczy się ostatni stan, zostaje po zamknięciu', { sample: false }, async (h) => {
   const likes = async () => { await go(h, 'Ustawienia'); await open(h, /^Twoje dane: /, /^Co lubisz/); await screen(h, 'guest.interests'); };
   await become(h, 1);
   await likes();
@@ -184,7 +184,7 @@ test('G-JA-05 do firmy i do panelu wchodzi się z ustawień', async (h) => {
   await expect(h.page.locator('[data-world="biz"]').first()).toBeAttached();
 });
 
-test('G-JA-05 gość nie widzi firmy ani panelu', async (h) => {
+test('G-JA-05 gość nie widzi firmy ani panelu', { sample: false }, async (h) => {
   await become(h, 1);
   await go(h, 'Ustawienia');
   await expect(panel(h).getByRole('heading', { name: 'Twoja firma' })).toHaveCount(0);
@@ -194,7 +194,7 @@ test('G-JA-05 gość nie widzi firmy ani panelu', async (h) => {
   await expect(button(h, /^Twoja firma/)).toHaveCount(0);
 });
 
-test('W-27 zablokowane konto: powód, własne dane i usunięcie', async (h) => {
+test('W-27 zablokowane konto: powód, własne dane i usunięcie', { sample: false }, async (h) => {
   await become(h, 1);
   await h.wait(800);
   await decide(h, { blocked: { reason: 'spam', text: 'Trzy razy ta sama reklama w opiniach.', at: '2026-12-20T10:00:00.000Z' } });
@@ -211,7 +211,7 @@ test('W-27 zablokowane konto: powód, własne dane i usunięcie', async (h) => {
 });
 
 const leaving = () => ({ deletion: { requestedAt: new Date().toISOString(), dueAt: new Date(Date.now() + 20 * 864e5).toISOString() } });
-test('G-USTAWIENIA-01 konto czeka na usunięcie: data w panelu i powrót jednym ruchem', async (h) => {
+test('G-USTAWIENIA-01 konto czeka na usunięcie: data w panelu i powrót jednym ruchem', { sample: false }, async (h) => {
   await become(h, 1);
   await h.wait(800);
   await decide(h, leaving(), { kind: 'account_deletion', open: true, at: new Date().toISOString() });
@@ -220,7 +220,7 @@ test('G-USTAWIENIA-01 konto czeka na usunięcie: data w panelu i powrót jednym 
   await expect(panel(h).getByRole('heading', { name: /^Konto zniknie/ })).toHaveCount(0);
 });
 
-test('G-USTAWIENIA-01 usuwanie już ruszyło: odmowa mówi prawdę', async (h) => {
+test('G-USTAWIENIA-01 usuwanie już ruszyło: odmowa mówi prawdę', { sample: false }, async (h) => {
   await become(h, 1);
   await h.wait(800);
   await decide(h, leaving());
