@@ -2,7 +2,7 @@
 
 **Wersja 1, zamrożona.** Od teraz zmienia ją tylko lider, z wpisem na końcu tego dokumentu.
 
-Każda rzecz, którą aplikacja może przeczytać albo zmienić, ma jedną nazwę i jest na liście poniżej. Jest ich 194. Czego tu nie ma, tego aplikacja nie potrafi.
+Każda rzecz, którą aplikacja może przeczytać albo zmienić, ma jedną nazwę i jest na liście poniżej. Jest ich 277. Czego tu nie ma, tego aplikacja nie potrafi.
 
 | Plik | Co w nim jest |
 |---|---|
@@ -140,6 +140,8 @@ Lokal, którego nie ma, odpowiada tak samo jak cudzy: `not_allowed: role`. Baza 
 | `friends.here` | konto | czyta | Kto ze znajomych jest teraz na mieście, i ja. |
 | `friends.endHere` | konto | zmienia | „Już mnie tu nie ma”, we wszystkich rozmowach naraz. |
 | `friends.comeOver` | konto | zmienia | „Idę do ciebie”: „Będę o…” w naszej rozmowie. |
+| `friends.page` | konto | czyta | Strona znajomego: gdzie jest, relacje, wspólne kapsuły i ekipy, ranking. Jedno pytanie. |
+| `friends.map` | konto | czyta | Lokale, w których znajomi dali znać „Jestem tu”. |
 | `rooms.mine` | konto | czyta | Moje pokoje. |
 | `rooms.create` | konto | zmienia | Zakłada wspólny wieczór. |
 | `rooms.join` | konto | zmienia | Dołącza kodem. |
@@ -190,6 +192,40 @@ Zasady: „Rozmowa” niżej. Jak zbudować ekran: `docs/CZAT.md`.
 | `talks.around` | konto | czyta | Wiadomość razem z sąsiednimi: skok do znalezionej. |
 | `talks.photos` | konto | czyta | Wszystkie zdjęcia z rozmowy. |
 | `talks.forward` | konto | zmienia | Podaje wiadomość dalej, do kilku rozmów naraz. |
+
+### Relacje znajomych, kapsuła czasu, grupy
+
+Zasady: „Relacje znajomych”, „Kapsuła czasu” i „Grupy” niżej.
+
+| Metoda | Kto | | Co robi |
+|---|---|---|---|
+| `moments.circles` | konto | czyta | Rząd kółek: moje, znajomych i lokali, które obserwuję. |
+| `moments.at` | konto | czyta | Na kartę lokalu: jego relacje i te, które zrobili tam znajomi. |
+| `moments.add` | konto | zmienia | Zdjęcie albo napis na kolorze, z lokalem i ukryciem przed wybranymi. |
+| `moments.remove` | konto | zmienia | Usuwa moją, od razu i wszędzie. |
+| `moments.seen` | konto | zmienia | Obejrzane. |
+| `moments.seenBy` | konto | czyta | Kto widział moją i komu jej nie pokazuję. |
+| `moments.hideFrom` | konto | zmienia | Komu nie pokazywać tej jednej. |
+| `moments.hidden` | konto | czyta | Kto nigdy nie widzi moich relacji. |
+| `moments.setHidden` | konto | zmienia | Dodaje kogoś do tej listy albo zdejmuje. |
+| `moments.reply` | konto | zmienia | Odpowiedź słowami, trafia do naszej rozmowy. |
+| `moments.react` | konto | zmienia | Odpowiedź reakcją, też w rozmowie. |
+| `capsules.list` | konto | czyta | Moje kapsuły: gotowe, zbierane, zamknięte, otwarte. |
+| `capsules.get` | konto | czyta | Jedna kapsuła. Treść dopiero po otwarciu. |
+| `capsules.create` | konto | zmienia | Zakłada: dla mnie, we dwoje albo z ekipą. |
+| `capsules.put` | konto | zmienia | Wkłada zdjęcie, głosówkę albo słowa. |
+| `capsules.takeBack` | konto | zmienia | Wyjmuje wszystko, co moje, dopóki jest zbierana. |
+| `capsules.seal` | konto | zmienia | Zamyka na dobre. |
+| `capsules.open` | konto | zmienia | Otwiera, dla wszystkich w środku. |
+| `capsules.removeThing` | konto | zmienia | Usuwa jedną moją rzecz po otwarciu. |
+| `capsules.leave` | konto | zmienia | Wychodzę i zabieram wszystko, co moje. |
+| `groups.list` | konto | czyta | Moje ekipy i otwarte grupy w miejscowości, z szukaniem. |
+| `groups.publish` | konto | zmienia | Prowadzący otwiera ekipę dla miejscowości albo zmienia jej opis. |
+| `groups.unpublish` | konto | zmienia | Z powrotem zamknięta ekipa. |
+| `groups.ask` | konto | zmienia | Prośba o wejście, z kilkoma słowami. |
+| `groups.cancelAsk` | konto | zmienia | Cofa moją prośbę. |
+| `groups.asks` | konto | czyta | Prośby, które czekają na moją decyzję. |
+| `groups.answer` | konto | zmienia | Wpuszcza albo odmawia. |
 
 ### Opinie, zgłoszenia, usunięcie konta
 
@@ -595,6 +631,57 @@ Supabase Realtime może kiedyś przysyłać samo „coś się zmieniło” (bez 
 
 **Przełączniki.** `friends` wyłącza rozmowy we dwoje, `rooms` ekipy i wieczory, `room_photos` nowe zdjęcia i głosówki. Odpowiedź: `not_allowed: off`.
 
+## Relacje znajomych
+
+**Co to jest** (`moments.*`). Zdjęcie albo kilka słów na kolorze, z lokalem albo bez. Żyje `MOMENT.hours` godziny. Najwyżej `MOMENT.perDay` na dobę, usunięte też się liczą. W kodzie nazywa się `Moment`, bo `Story` to relacja lokalu. Ekran nigdy ich nie miesza: `Circle.of` mówi, czyje jest kółko.
+
+- **Kto widzi:** tylko znajomi autora, którzy nie są ukryci ani zablokowani. Każdy inny dostaje `not_found`, tak samo jak przy relacji, której nie ma. Ta jedna zasada (`private.sees_moment`) pilnuje list, pliku ze zdjęciem, cytatu w rozmowie i zgłoszeń.
+- **Ukrycie** jest dwojakie: jedna relacja przed wybranymi (`hideFrom`) albo wszystkie moje przed osobą (`setHidden`). Działa od razu. Ukryta osoba nigdy się o tym nie dowiaduje, więc ekran też jej tego nie podpowiada.
+- **Kto widział** (`seenBy`) wie tylko autor. Lista żyje tak długo jak relacja.
+- **Lokal** pokazuje ją znajomym na swojej karcie (`moments.at`). Lokal o niej nie wie, w liczbach firmy jej nie ma.
+- **Odpowiedź** to wiadomość rodzaju `moment` w rozmowie dwojga. Pierwsza reakcja pisze wiadomość, następna ją zmienia, `null` zabiera. Gdy relacja się skończy, zniknie albo zostanie ukryta, w rozmowie zostają same słowa (`gone: true`), najpóźniej po minucie.
+- **Zgłoszona** zostaje po dobie tylko dla admina, do decyzji. Znajomi już jej nie widzą.
+
+## Kapsuła czasu
+
+**Co to jest** (`capsules.*`). Zdjęcia, głosówki i słowa, zamknięte do dnia albo do powrotu w to samo miejsce. Sam, we dwoje ze znajomym albo z ekipą. Z ekipą wchodzą ci, którzy są w niej w chwili założenia.
+
+| Stan | Znaczy |
+|---|---|
+| `filling` | Każdy w środku dokłada swoje. Zamyka się sama po `CAPSULE.fillDays` dniach, a zawsze przed swoim dniem. Pusta wtedy znika. |
+| `sealed` | Zamknięta. Nikt nie zagląda i nic nie zmienia. |
+| `ready` | Mogę ją otworzyć: przyszedł jej dzień albo stuknięto w jej lokalu, tyle że później niż w dniu zamknięcia. |
+| `opened` | Otwarta na dobre, dla wszystkich w środku. |
+
+- **Przed otwarciem serwer nie oddaje treści nikomu, także temu, kto ją włożył.** `things` to `null`, a plik się nie otwiera. Odpowiedź na „włóż” nie mówi ani co, ani ile. `added` mówi tylko, że ktoś się dorzucił. Admin też jej nie zobaczy, a zgłosić można dopiero otwartą rzecz.
+- **Wyjąć** można wszystko swoje naraz, dopóki jest zbierana. Po jednej się nie da: nikt ich nie widzi.
+- **Dzień otwarcia:** od jutra do `CAPSULE.years` lat. Przy „gdy wrócimy” otwiera się sama po tylu latach. Kto wróci, ten ma `ready`; reszta czeka, aż ktoś otworzy. Gdy lokal zniknie z TAPI, nikt na powrót nie czeka.
+- **Za wcześnie:** `too_soon`, a przy powrocie `not_allowed: needs_tap`.
+- **Powiadomienia:** `capsule_started` dla osób, które ktoś do niej zaprosił, `capsule_ready` raz na osobę (rano o `CAPSULE.ringAt` albo zaraz po powrocie) i `capsule_opened` dla reszty, gdy ktoś otworzy.
+- **Wyjście** zabiera wszystko, co moje. Wyjście z ekipy, usunięcie z niej i usunięcie konta robią to samo. Opiekunem zostaje następna osoba, a ostatnia zabiera kapsułę ze sobą.
+- **Blokada** we dwoje działa jak przy rozmowie: kapsuła znika obojgu, a po odblokowaniu wraca. Dwoje, którzy nie są już znajomymi, zachowują to, co jest w środku, ale nic nie dokładają (`not_allowed: state`).
+- **Paczka z danymi** przed otwarciem mówi, co to za rzecz i kiedy włożona, bez treści.
+
+## Grupy
+
+**Co to jest** (`groups.*`). Otwarta grupa to stała ekipa, którą prowadzący pokazał miejscowości: temat, opis, miejscowość. Rozmowa, ludzie i kod zostają te same (`talks.*`), więc jej `id` to `talkId`.
+
+- **Miejscowość widzi** nazwę, znak, opis i liczbę osób. Kto w niej jest i co pisze, widać dopiero w środku. Zamkniętej ekipy nie ma na liście, a prośba o nią to `not_found`.
+- **Otwiera** tylko prowadzący, z kontem starszym niż `GROUP.accountDays` dni (`too_soon`), najwyżej `GROUP.perPerson` naraz.
+- **Prośba** czeka `GROUP.askDays` dni, najwyżej `GROUP.asks` naraz. Prowadzący widzi pierwsze imię, zdjęcie, nick i słowa. Może tę osobę zablokować albo zgłosić, choć się nie znają.
+- **Odmowa jest cicha:** proszący dalej widzi `asked`, także po cofnięciu i wysłaniu znowu. Drugi dzwonek nie idzie.
+- **Miejsca:** `TALK.crewMembers`. Dwie zgody na ostatnie miejsce to jedna osoba w środku i jedno `full`.
+- **Wyproszony i zablokowany** nie widzi jej na liście. Gdy prowadzący wychodzi, prośby przejmuje następny.
+- **Zdjęta przez admina** znika z listy i nie da się jej otworzyć znowu (`not_allowed: blocked`). Ekipa w środku zostaje.
+
+## Strona znajomego i znajomi na mapie
+
+- `friends.page` to wszystko o jednej osobie w jednym pytaniu. Obcy i zablokowany to `not_found`. Moja własna strona wygląda tak, jak widzą ją znajomi. `null` przy liczbie miejsc, rankingu i ostatniej wizycie znaczy: ta osoba tego nie pokazuje. Ekran nic wtedy nie dopisuje.
+- **Na mapie jest tylko ten, kto sam napisał „Jestem tu” w lokalu, w którym stuknął**, w rozmowie, którą widzę. Najwyżej `TALK.hereShownHours` godziny. Kto wskazał punkt na ulicy, jest tylko w rozmowie. Jedna pinezka to jeden lokal ze wszystkimi, którzy tam są.
+- „Już mnie tu nie ma” (`friends.endHere`) zdejmuje mnie z mapy i ze strony od razu.
+
+**Przełączniki.** `stories` wyłącza relacje znajomych razem z relacjami lokali, `friends` strony, mapę oraz nowe kapsuły i wkładanie do nich, `rooms` grupy, `room_photos` nowe zdjęcia i głosówki w kapsułach. Kapsuły, które już są, otwierają się zawsze.
+
 ## Miejscowość, waluta, język
 
 **Miejscowość to pole zapytania.** Wszystko, co przyjmuje `town`, odpowiada tylko o niej: `venues.list`, `venues.pins`, `venues.cards`, `venues.surprise`, `events.list`, `stories.list`, `coupons.list`, `search.suggest`, `map.stats`, `tap.fog`, `friends.ranking`, `friends.map`, `groups.list`, `towns.get` i plan (`PlanRequest.town`). Bez `town` odpowiedź jest o wszystkim, co mamy: tak pyta panel admina, nigdy ekran gościa. Nieznana miejscowość to `invalid: { town: 'unknown' }`.
@@ -742,6 +829,9 @@ Blokady bierzemy zawsze w tej kolejności, inaczej dwie transakcje zablokują si
 | `venues` · `menu_items` | `LIMITS.venuesPerPerson` · `LIMITS.menuItems` |
 | `friends` · `plans` | `FRIENDS.max` · `PLANNER.savedPerPerson` |
 | `follows` · `recommended` | `FOLLOW.max` · `RECOMMEND.max` |
+| `moments` | `MOMENT.perDay` |
+| `capsules` · `capsule_things` | `CAPSULE.perPerson` · `CAPSULE.photos`, `voices`, `texts`, osobno na osobę |
+| `groups` · `group_asks` | `GROUP.perPerson` · `GROUP.asks` |
 | `reports` · `exports` · `menu_scans` | `LIMITS.reportsPerDay` · `exportsPerDay` · `menuScansPerDay` |
 | `broadcasts` | `LIMITS.broadcastsPerWeek` |
 | `requests` | `LIMITS.openStandOrders` (osobno stojaki i naklejki), `standCodeChangesPerDay`, `revealsPerDay` |
@@ -765,6 +855,7 @@ Baza i widok sprawdzają tę samą listę (`ALCOHOL`): oferty, relacje, wydarzen
 - Listy ludzi nie ma. Znajomym zostaje się przez kod, link albo cały nick wpisany litera w literę, i dopiero po zgodzie drugiej osoby.
 - Adres zakrytego zdjęcia z pokoju nie wychodzi z serwera przed czasem. Czasu odsłonięcia nikt nie może przesunąć.
 - Położenie gościa służy do policzenia odległości i znika razem z odpowiedzią.
+- Relacje znajomych widzą tylko znajomi, przez dobę. Kapsuły przed otwarciem nie czyta nikt, także autor i admin. O ukryciu i o odmowie wejścia do grupy nikomu nie mówimy.
 - Kto obserwuje lokal, wie tylko ta osoba. Lokal widzi liczbę. Listy obserwujących nie ma też dla admina.
 - „Powiadom, gdy będę blisko” i nazwę dzielnicy liczy telefon z pinezek, które i tak ma. Położenie i lista tych lokali nie wychodzą z telefonu.
 - **Usunięcie konta** kasuje profil, punkty, kupony, zapisane, plany, opinie, wiadomości, reakcje, głosy, głosówki i zdjęcia. Rozmowa we dwoje znika też u drugiej osoby. Przyszłe rezerwacje odwołuje. Stuknięcia i minione rezerwacje zostają w statystykach lokalu bez osoby. Jedyny właściciel lokalu czeka najwyżej 30 dni, a potem usuwa go zegar, także bez admina.
@@ -786,6 +877,9 @@ Rzeczy, które dzieją się same. Każda musi znieść uruchomienie dwa razy.
 | usunięcia kont, których termin minął | co godzinę |
 | koniec opłaconego planu, przypomnienie 5 dni przed | co godzinę |
 | punkty na mapie z „Jestem tu” po 24 godzinach | co godzinę |
+| koniec relacji znajomych po dobie, także w rozmowach | co minutę |
+| zamknięcie kapsuły po terminie, wieść „czeka na otwarcie” | co minutę |
+| prośby do grup po 30 dniach | co minutę |
 | wiadomości we dwoje i w ekipach po 365 dniach | raz w nocy |
 | pokoje 30 dni po odsłonięciu, telefony i notatki 30 dni po rezerwacji, klucze powtórzeń po dobie | raz w nocy |
 | pliki, których nikt nie użył albo których treść usunięto (funkcja brzegowa) | raz w nocy |
@@ -797,7 +891,7 @@ Z rozmowy dźwięk idzie raz, a następny dopiero, gdy osoba do niej zajrzy (zas
 
 ## Co baza musi znać
 
-Tabela `app_config` ma jeden wiersz na każdy klucz obiektu `APP_CONFIG` z `business.ts`: `terms`, `city`, `prices`, `trial`, `renewal`, `plans`, `goal`, `tap`, `points`, `day_starts`, `levels`, `fog`, `offer`, `coupon`, `booking`, `planner`, `friends`, `room`, `talk`, `limits`, `queue_due_hours`, `link_hosts`, `fresh`, `trait`, `traits`, `popular`, `recommend`, `follow`, `discover`, `remind`, `text`, `alcohol`, `interests`, `decision_reasons`, `queue_kinds`, `months`, `stickers`, `poll_questions`, `talk_lines`, `notifications`.
+Tabela `app_config` ma jeden wiersz na każdy klucz obiektu `APP_CONFIG` z `business.ts`: `terms`, `city`, `prices`, `trial`, `renewal`, `plans`, `goal`, `tap`, `points`, `day_starts`, `levels`, `fog`, `offer`, `coupon`, `booking`, `planner`, `friends`, `room`, `talk`, `moment`, `capsule`, `group`, `limits`, `queue_due_hours`, `link_hosts`, `fresh`, `trait`, `traits`, `popular`, `recommend`, `follow`, `discover`, `remind`, `text`, `alcohol`, `interests`, `decision_reasons`, `queue_kinds`, `months`, `stickers`, `poll_questions`, `talk_lines`, `notifications`, `countries`, `town`, `logo`, `cards`, `handle`, `collection`, `wish`, `cities`, `order_names`, `sticker_order`, `venue_ranks`, `menu_scan`.
 
 Migrację tworzymy z tego obiektu, nie przepisujemy ręcznie. Zmiana liczby = zmiana w `business.ts` i nowa migracja. Wyjątek: cel z panelu (`admin.business.setGoal`) baza trzyma u siebie.
 
@@ -808,6 +902,8 @@ Migrację tworzymy z tego obiektu, nie przepisujemy ręcznie. Zmiana liczby = zm
 | profil, lokal, menu, oferta, relacja, wydarzenie, atrakcja | każdy (`public/…`) |
 | zdjęcia z pokoju | członkowie pokoju, po odsłonięciu; admin, gdy ktoś zgłosił zdjęcie (`private/…`) |
 | zdjęcie i głosówka z rozmowy, zdjęcie ekipy | osoby w tej rozmowie, dopóki w niej są; admin, gdy ktoś zgłosił wiadomość (`private/…`) |
+| zdjęcie z relacji znajomego | autor i znajomi, którzy ją widzą, przez dobę; admin, gdy ktoś ją zgłosił (`private/…`) |
+| zdjęcie i głosówka z kapsuły | osoby w kapsule, dopiero po otwarciu; admin, gdy ktoś zgłosił rzecz (`private/…`) |
 | dokument lokalu, zdjęcie karty do odczytania | nadawca i admin (`private/…`) |
 
 Przed odsłonięciem pilnuje też sam magazyn, nie tylko metoda. Ścieżka pliku jest losowa i nie zawiera numeru osoby.
@@ -822,7 +918,7 @@ Plik działa dopiero, gdy metoda go podepnie, i tylko temu, kto go wysłał. Nie
 
 ## Czego jeszcze nie ma
 
-- **Metoda bez obsługi.** Teraz takiej nie ma: `talks.*` działa w pokazie i w bazie. Gdy kontrakt znów wyprzedzi kod, brakujące nazwy stoją w `src/view/api/building.ts` (na żywo) i `src/view/api/demo/building.ts` (pokaz). Taka metoda od razu odpowiada `not_allowed: off`, czyli „To jest teraz wyłączone”. Testy pilnują, żeby obie listy mówiły prawdę.
+- **Metoda bez obsługi.** Teraz takiej nie ma: wszystko działa w pokazie i w bazie. Gdy kontrakt znów wyprzedzi kod, brakujące nazwy stoją w `src/view/api/building.ts` (na żywo) i `src/view/api/demo/building.ts` (pokaz). Taka metoda od razu odpowiada `not_allowed: off`, czyli „To jest teraz wyłączone”. Testy pilnują, żeby obie listy mówiły prawdę.
 - **Płatności.** Plan i stojak to prośba: „Odezwiemy się z fakturą”. Plan włącza admin po wpłacie.
 - **Menu ze zdjęcia.** `biz.menu.scan` to osobna usługa, nie funkcja w bazie. Dopóki nie działa, przełącznik `menu_scan` jest wyłączony, a w „Pokazie” ekran mówi to wprost.
 - **Pierwszy admin.** Pierwszą rolę nadaje się ręcznie w bazie. Kolejne z panelu.
@@ -860,3 +956,8 @@ Plik działa dopiero, gdy metoda go podepnie, i tylko temu, kto go wysłał. Nie
   - Nowe powiadomienia: `friend_ask` i `email_changed`. Nowy temat `news`.
   - `account.export` ma też moje prośby, dawne nicki, listy, życzenia i nowe pola profilu. Wszystko to znika razem z kontem.
 - **Dopisek** (31.12.2026): miejscowości, 2 metody: `towns.get` i `biz.logo.set`. Pole `town` w pytaniach o miasto, w planie i w profilu, `currency` i `logo` przy lokalu, waluta wydarzeń i planów. Wszystkie nowe pola są nieobowiązkowe, dawne pytania działają jak dotąd.
+- **Dopisek** (31.12.2026): społeczność, 27 metod: `moments.*`, `capsules.*`, `groups.*`, `friends.page`, `friends.map`. Wszystkie nowe pola są nieobowiązkowe.
+  - Nowy rodzaj wiadomości `moment`: cytat z relacji. Starsza aplikacja pokaże neutralną linię.
+  - Nowe powiadomienia: `capsule_started`, `capsule_ready`, `capsule_opened`, `group_ask`, `group_accepted`. Nowe cele zgłoszeń: `moment`, `capsule_thing`, `group`. W kolejce admina mówi o nich pole `social`.
+  - Nowe pliki: `moment` i `capsule`. Nowy przełącznik prywatności `friendsSeePlaces`: liczba różnych miejsc bez ich nazw.
+  - W paczce z danymi są relacje, kapsuły, prośby do grup i lista ukrytych osób. Znikają razem z kontem.

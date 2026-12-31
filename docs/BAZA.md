@@ -164,6 +164,23 @@ Pliki `0031` (lista) i `0032` (funkcje), atrakcje Bolonii w `0037`. Jedna nowa t
 - Logo leży w publicznym kuble (`public/logo/…`). Baza przyjmuje tylko kwadrat o boku do 512 pikseli, wagi (do 512 kB) pilnuje telefon. Zastąpione znika w nocy razem z innymi plikami, których nikt nie używa.
 - Sprawdzenie: `npm run test:db -- miejscowosci atrakcje`, `npm test -- backend/miasto-zgodnosc backend/plan-zgodnosc towns`, w telefonie `npm run e2e -- miejscowosci`.
 
+## 13. Relacje znajomych, kapsuła czasu, grupy
+
+Pliki `0034` (tabele), `0035` (funkcje) i `0036` (liczby). Zachowanie: `docs/KONTRAKT.md`, „Relacje znajomych”, „Kapsuła czasu” i „Grupy”.
+
+| Tabela | Co trzyma |
+|---|---|
+| `moments`, `moment_seen`, `moment_hidden` | relacje na dobę, kto widział, kto nigdy nie widzi moich |
+| `capsules`, `capsule_people`, `capsule_things` | kapsuły, kto w nich jest, co jest w środku |
+| `open_groups`, `group_asks` | co ekipa mówi o sobie miejscowości i prośby o wejście |
+
+- **Telefon nie dotknie tych tabel wprost**, ma do nich zero praw. Do treści są jedne drzwi: `private.sees_moment`, `private.sees_thing`, `private.capsule_of` i `private.group_for`. Pytają je listy, pliki i zgłoszenia. Nowa funkcja, która coś z tego pokazuje, też musi je zapytać.
+- **Kapsuła przed otwarciem** nie wychodzi z żadnej funkcji i z magazynu, także do autora i admina. Kto ma klucz do całej bazy (Ty w panelu Supabase), technicznie widzi wszystko, tak jak rozmowy. Polityka prywatności mówi to wprost.
+- **Kolejność blokad:** licznik osoby, osoby po numerze, rozmowy po numerze, potem relacja albo kapsuła, na końcu skrzynka. Kto ją zmieni, zakleszczy usuwanie konta z odpowiedzią na relację.
+- **Zegar:** `private.tick_social()` w `private.tick()`, co minutę: koniec relacji i cytatów, zamknięcie kapsuł po terminie, wieść „czeka na otwarcie”, stare prośby do grup.
+- **Pliki** `private/moment/…` i `private/capsule/…`, głosówki z kapsuły w `private/talk/…`. Pusty wiersz nie kasuje pliku: robi to nocna funkcja brzegowa.
+- Sprawdzenie: `npm run test:db -- spolecznosc` (84 próby: zajrzeć przed czasem, zobaczyć ukryte, wejść bez pytania, wszystko naraz, usunięcie konta) i `npm test -- backend/zgodnosc`.
+
 ## Warto wiedzieć
 
 - Darmowy projekt Supabase zasypia po tygodniu bez ruchu. Przed otwarciem dla gości przejdź na płatny: ma też codzienne kopie.
