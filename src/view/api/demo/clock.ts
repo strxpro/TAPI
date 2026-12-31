@@ -1,5 +1,5 @@
 /** Things that happen by themselves. Each may run twice without harm. They run before every call, so an answer is never out of date. */
-import { LIMITS, RENEWAL, TRIAL } from '../../config/business';
+import { FRIENDS, LIMITS, RENEWAL, TRIAL } from '../../config/business';
 import type { Ctx } from './context';
 import { ADMIN_JOBS } from './methods/admin.jobs';
 import { eraseDue } from './rules/account';
@@ -9,6 +9,7 @@ import { notifyTeam, shortDate } from './rules/notify';
 import { sweepFiles } from './rules/files';
 import { tendLife } from './rules/life';
 import { tendMessages, tendRooms } from './rules/rooms';
+import { tendCards } from './rules/talks';
 import { forgetNews, remindEvents, tellCurious, tellFollowers } from './rules/town';
 import { DAY, HOUR, iso, ms } from './time';
 
@@ -37,9 +38,12 @@ function sweep(ctx: Ctx): void {
   const dayAgo = iso(ctx.now - DAY);
   for (const row of ctx.db.all('attempts')) if (row.at < dayAgo) ctx.db.remove('attempts', row.id);
   for (const row of ctx.db.all('uploads')) if (!row.used && row.at < dayAgo) ctx.db.remove('uploads', row.id);
+  for (const row of ctx.db.all('handles')) if (row.until <= ctx.at) ctx.db.remove('handles', row.id);
+  const askedBefore = iso(ctx.now - FRIENDS.askDays * DAY);
+  for (const row of ctx.db.all('friendAsks')) if (row.at <= askedBefore) ctx.db.remove('friendAsks', row.id);
   sweepFiles(ctx);
 }
 
-export const JOBS: ((ctx: Ctx) => void)[] = [expireCoupons, expireBookings, remindBookings, remindEvents, tellFollowers, tellCurious, forgetNews, tendRooms, tendLife, tendMessages, tendPlans, eraseDue, forgetContacts, ...ADMIN_JOBS, sweep];
+export const JOBS: ((ctx: Ctx) => void)[] = [expireCoupons, expireBookings, remindBookings, remindEvents, tellFollowers, tellCurious, forgetNews, tendRooms, tendLife, tendMessages, tendCards, tendPlans, eraseDue, forgetContacts, ...ADMIN_JOBS, sweep];
 
 export const tick = (ctx: Ctx): void => JOBS.forEach((job) => job(ctx));

@@ -250,7 +250,7 @@ export async function createEngine({ storage, now = Date.now, random = randomByt
       const personId = transaction(() => {
         db.remove('codes', email);
         const person = db.by('people', 'email', email)[0] ?? newPerson(ctx, email);
-        db.put('session', { id: 'me', personId: person.id });
+        db.put('session', { id: 'me', personId: person.id, at: iso(now()) });
         return person.id;
       });
       tellListeners();

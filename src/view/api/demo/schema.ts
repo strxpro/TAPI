@@ -1,5 +1,6 @@
 /** What the demo engine keeps. One interface = one table; the database has the same facts in its own shape. */
 import type {
+  CityId, WishKind,
   Audience, BizNotifyPrefs, BookingSettings, BookingStatus, BroadcastLink, Broadcast, ClaimStatus, DateKey, DecisionReason, EventCard,
   EventKind, FlagKey, Grosze, HHmm, HoursException, Id, InterestId, InvoiceData, Iso, L10n, LedgerReason, Locale, MediaRef, MenuSection,
   LatLng, Mood, Notification, NotifyPrefs, OfferAudience, OfferKeep, OfferReward, OfferWindow, Period, Photo, PlanId, PlanPlaceRef, PlanRequest, Points, Privacy, QueueKind,
@@ -33,12 +34,19 @@ export interface PersonRow extends Row {
   followsSeenAt?: Iso | null;
   isAdmin: boolean;
   blocked: Statement | null;
-  deletion: { requestedAt: Iso; dueAt: Iso } | null;
+  deletion: { requestedAt: Iso; dueAt: Iso; why?: 'chosen' | 'venue' } | null;
   lastSeenAt: Iso | null;
+  handle?: string | null;
+  /** When the nick last changed. */
+  handleAt?: Iso;
+  phone?: string | null;
+  city?: CityId | null;
+  birthYear?: number | null;
 }
 /** One row, id 'me': who is signed in on this phone. */
 export interface SessionRow extends Row {
   personId: Id | null;
+  at?: Iso;
 }
 /** id = the e-mail. */
 export interface SignInCodeRow extends Row {
@@ -381,6 +389,33 @@ export interface FriendRow extends Row {
   personId: Id;
   friendId: Id;
   since: Iso;
+  /** Whose link it was. Left out = they found each other by a nick. */
+  invitedBy?: Id;
+}
+/** Somebody asked by a nick. A refusal and taking it back leave the row until it runs out, so asking again does not ring again. */
+export interface FriendAskRow extends Row {
+  personId: Id;
+  toId: Id;
+  at: Iso;
+  state: 'waiting' | 'refused' | 'taken_back';
+}
+/** id = a nick somebody has given up. It still waits for them. */
+export interface HandleRow extends Row {
+  personId: Id;
+  until: Iso;
+}
+export interface CollectionRow extends Row {
+  personId: Id;
+  name: string;
+  venueIds: Id[];
+  updatedAt: Iso;
+}
+/** id = `person:kind:value`, the value in small letters without accents. */
+export interface WishRow extends Row {
+  personId: Id;
+  kind: WishKind;
+  value: string;
+  at: Iso;
 }
 /** id = the code. */
 export interface FriendInviteRow extends Row {
@@ -484,6 +519,9 @@ export type MessageContent =
   | { type: 'here'; venueId: Id | null; point: LatLng | null; until: Iso }
   | { type: 'sticker'; key: StickerKey | null; venueId: Id | null }
   | { type: 'draw'; what: 'venues' | 'people'; ids: Id[]; winner: Id }
+  | { type: 'event'; eventId: Id }
+  | { type: 'offer'; offerId: Id }
+  | { type: 'booking'; bookingId: Id }
   | { type: 'info'; info: TalkInfo; venueId: Id | null; personId?: Id | null; text?: string | null }
   /** `by` left out = the author, as before there was a choice. */
   | { type: 'removed'; by?: 'author' | 'tapi' };
@@ -504,6 +542,9 @@ export interface RoomMessageRow extends Row {
   effect?: TalkEffect | null;
   mentions?: TalkMention[];
   editedAt?: Iso | null;
+  forwarded?: true;
+  /** What a card of an event, an offer or a booking said last. */
+  card?: string;
 }
 export interface RoomPhotoRow extends Row {
   roomId: Id;
@@ -630,6 +671,10 @@ export interface Tables {
   plans: PlanRow;
   friends: FriendRow;
   friendInvites: FriendInviteRow;
+  friendAsks: FriendAskRow;
+  handles: HandleRow;
+  collections: CollectionRow;
+  wishes: WishRow;
   blocks: BlockRow;
   rooms: RoomRow;
   roomMembers: RoomMemberRow;
@@ -655,7 +700,7 @@ export type TableName = keyof Tables;
 
 export const TABLES = [
   'people', 'session', 'codes', 'push', 'notifications', 'venues', 'menus', 'members', 'teamInvites', 'stands', 'standOrders', 'billing', 'planSpans',
-  'taps', 'views', 'ledger', 'offers', 'claims', 'bookings', 'events', 'stories', 'storySeen', 'saves', 'plans', 'friends', 'friendInvites', 'blocks',
+  'taps', 'views', 'ledger', 'offers', 'claims', 'bookings', 'events', 'stories', 'storySeen', 'saves', 'plans', 'friends', 'friendInvites', 'blocks', 'friendAsks', 'handles', 'collections', 'wishes',
   'rooms', 'roomMembers', 'roomMessages', 'roomPhotos', 'talks', 'talkLeavers', 'acts', 'reviews', 'reports', 'queue', 'spots', 'flags', 'broadcasts',
   'audit', 'goal', 'once', 'attempts', 'uploads', 'decisions',
   'follows', 'recommendations', 'newsSent',

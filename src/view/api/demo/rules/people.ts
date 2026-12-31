@@ -17,11 +17,18 @@ export const meView = (row: PersonRow, termsVersion: string): Me => ({
   createdAt: row.createdAt,
   termsAccepted: row.terms === termsVersion,
   offersConsent: row.offersConsent,
-  privacy: row.privacy,
+  privacy: { findableByHandle: true, ...row.privacy },
   isAdmin: row.isAdmin,
   blocked: row.blocked,
   deletion: row.deletion,
+  handle: row.handle ?? null,
+  phone: row.phone ?? null,
+  city: row.city ?? null,
+  birthYear: row.birthYear ?? null,
 });
+
+/** The person chose to go in 30 days: until then nobody meets them and nothing arrives. */
+export const isAsleep = (row: PersonRow): boolean => row.deletion?.why === 'chosen';
 
 /* ─── switches ─── */
 

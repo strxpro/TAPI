@@ -82,7 +82,7 @@ export function erasePerson(ctx: Ctx, person: PersonRow): void {
     else db.remove('claims', row.id);
   }
   eraseFromTalks(ctx, id);
-  for (const table of ['ledger', 'saves', 'follows', 'newsSent', 'plans', 'reviews', 'roomMessages', 'roomPhotos', 'talkLeavers', 'acts', 'notifications', 'push', 'storySeen', 'friendInvites', 'friends', 'blocks', 'members'] as const) {
+  for (const table of ['ledger', 'saves', 'follows', 'newsSent', 'plans', 'reviews', 'roomMessages', 'roomPhotos', 'talkLeavers', 'acts', 'notifications', 'push', 'storySeen', 'friendInvites', 'friendAsks', 'handles', 'collections', 'wishes', 'friends', 'blocks', 'members'] as const) {
     for (const row of db.by(table, 'personId', id)) db.remove(table, row.id);
   }
   for (const row of db.by('uploads', 'personId', id)) {
@@ -91,6 +91,7 @@ export function erasePerson(ctx: Ctx, person: PersonRow): void {
     else db.patch('uploads', row.id, { personId: '' });
   }
   for (const row of db.by('friends', 'friendId', id)) db.remove('friends', row.id);
+  for (const row of db.by('friendAsks', 'toId', id)) db.remove('friendAsks', row.id);
   for (const row of db.by('blocks', 'blockedId', id)) db.remove('blocks', row.id);
   for (const row of db.by('reports', 'personId', id)) db.patch('reports', row.id, { personId: null });
   for (const row of db.by('queue', 'refId', id)) {

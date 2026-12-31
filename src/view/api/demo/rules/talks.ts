@@ -1,17 +1,17 @@
 /** What a conversation looks like to one person and who hears of a message. The rules: docs/KONTRAKT.md, „Rozmowa”. */
 import type {
-  FlagKey, Id, L10n, Locale, Person, Talk, TalkCard, TalkContent, TalkKind, TalkLast, TalkMessage, TalkNight, TalkQuote, TalkSync,
+  BookingRef, FlagKey, Id, L10n, Locale, Person, Talk, TalkCard, TalkContent, TalkKind, TalkLast, TalkMessage, TalkNight, TalkQuote, TalkSync,
 } from '../../contract';
 import { NOTIFICATIONS, POLL_QUESTIONS, STICKERS, TALK, TALK_LINES } from '../../../config/business';
 import { firstName, wordsOf } from '../../talk';
-import { newest, notAllowed, notFound, type Ctx, type UserCtx } from '../context';
-import type { PersonRow, RoomMemberRow, RoomMessageRow, RoomRow, TalkRow } from '../schema';
-import { ms, toLocal } from '../time';
+import { localeOf, newest, notAllowed, notFound, type Ctx, type UserCtx } from '../context';
+import type { BookingRow, PersonRow, RoomMemberRow, RoomMessageRow, RoomRow, TalkRow } from '../schema';
+import { HOUR, iso, ms, toLocal } from '../time';
 import { areFriends, blocks, eitherBlocks } from './friends';
-import { fillTemplate, notify, shortTime } from './notify';
+import { fillTemplate, notify, shortDate, shortTime } from './notify';
 import { DELETED_NAME, needFlag, personView } from './people';
-import { headOf, isRevealed, memberId, membersOf } from './rooms';
-import { isPublic, refById, venueRef } from './venues';
+import { change, headOf, isRevealed, memberId, membersOf } from './rooms';
+import { eventCard, isLiveOffer, isPublic, isVisibleEvent, refById, venueRef } from './venues';
 import { planCard } from '../methods/plans';
 
 /* ─── one conversation, seen by one person ─── */
@@ -127,6 +127,26 @@ export function contentView(ctx: Ctx, viewer: Id, row: RoomMessageRow): TalkCont
           }),
         },
       };
+    case 'event': {
+      const event = ctx.db.get('events', content.eventId);
+      if (!event) return { type: 'removed', by: 'tapi' };
+      const { id, title, startsAt, endsAt, place, venue: at, cover, cancelled } = eventCard(ctx, event);
+      return { type: 'event', event: { id, title, startsAt, endsAt, place: place.name, venue: at, cover, cancelled, gone: !isVisibleEvent(ctx, event) } };
+    }
+    case 'offer': {
+      const offer = ctx.db.get('offers', content.offerId);
+      const place = offer && ctx.db.get('venues', offer.venueId);
+      if (!offer || !place) return { type: 'removed', by: 'tapi' };
+      const { id, title, photo, reward, cost, validTo } = offer;
+      return { type: 'offer', offer: { id, title, venue: venueRef(place), photo, reward, cost, validTo, live: isLiveOffer(ctx, offer) } };
+    }
+    case 'booking': {
+      const booking = ctx.db.get('bookings', content.bookingId);
+      const place = booking && refById(ctx, booking.venueId);
+      if (!booking || !place) return gone;
+      const { startsAt, date, time, party } = booking;
+      return { type: 'booking', booking: { id: row.personId === viewer ? booking.id : null, venue: place, startsAt, date, time, party, state: bookingState(ctx, booking) } };
+    }
     case 'info':
       return { type: 'info', info: content.info, person: content.personId ? personBy(ctx, content.personId) : null, venue: venue(content.venueId), text: content.text ?? null };
     case 'removed':
@@ -136,6 +156,21 @@ export function contentView(ctx: Ctx, viewer: Id, row: RoomMessageRow): TalkCont
   }
 }
 
+const bookingState = (ctx: Ctx, { status, startsAt, endsAt }: BookingRow): BookingRef['state'] =>
+  ['declined', 'cancelled', 'expired', 'no_show'].includes(status) ? 'off'
+    : status === 'pending' ? (startsAt > ctx.at ? 'waiting' : 'off')
+    : endsAt > ctx.at ? 'on' : 'past';
+
+/** Cards show what is true now. When that changed, everybody who has the conversation open hears of it. */
+export function tendCards(ctx: Ctx): void {
+  for (const row of ctx.db.all('roomMessages')) {
+    if (row.content.type !== 'event' && row.content.type !== 'offer' && row.content.type !== 'booking') continue;
+    const card = cardMark(ctx, row);
+    if (row.card !== card) change(ctx, row, { card });
+  }
+}
+export const cardMark = (ctx: Ctx, row: RoomMessageRow): string => JSON.stringify(contentView(ctx, row.personId, row));
+
 /** As that message stands now. The words of somebody I block, and those from before my time, are not for me. */
 function quoteView(ctx: Ctx, mine: RoomMemberRow, id: Id): TalkQuote | null {
   const row = ctx.db.get('roomMessages', id);
@@ -143,7 +178,7 @@ function quoteView(ctx: Ctx, mine: RoomMemberRow, id: Id): TalkQuote | null {
   const content = contentView(ctx, mine.personId, row);
   const seen = canSee(ctx, mine, row);
   return {
-    id: row.id, author: personBy(ctx, row.personId), type: content.type, text: seen ? wordsOf(content) : null,
+    id: row.id, author: personBy(ctx, row.personId), type: content.type, text: seen ? wordsOf(content, localeOf(ctx)) : null,
     photo: seen && content.type === 'photo' ? content.photo : null,
   };
 }
@@ -157,6 +192,7 @@ export function messageView(ctx: Ctx, mine: RoomMemberRow, row: RoomMessageRow):
     reactions: (row.reactions ?? []).filter(({ personId }) => !blocks(ctx, mine.personId, personId))
       .map(({ personId, key }) => ({ personId, name: firstBy(ctx, personId), me: personId === mine.personId, key })),
     effect: row.effect ?? null, mentions: row.mentions ?? [], editedAt: row.editedAt ?? null,
+    ...(row.forwarded ? { forwarded: true } : {}),
   };
 }
 
@@ -174,6 +210,9 @@ export function lineOf(content: TalkContent, locale: Locale): string {
     case 'here': return content.here.venue ? line('here', { venue: content.here.venue.name }) : line('point');
     case 'sticker': return line('sticker', { sticker: content.sticker.venue?.name ?? (content.sticker.key ? STICKERS[content.sticker.key][locale] : '') });
     case 'draw': return line('draw');
+    case 'event': return line('event', { event: content.event.title[locale] || content.event.title.pl });
+    case 'offer': return line('offer', { offer: content.offer.title[locale] || content.offer.title.pl });
+    case 'booking': return line('booking', { venue: content.booking.venue.name, date: shortDate(ms(content.booking.startsAt), locale), time: content.booking.time });
     default: return '';
   }
 }
@@ -220,7 +259,7 @@ export function cardOf(ctx: Ctx, place: Place): TalkCard {
 function lastOf(ctx: Ctx, mine: RoomMemberRow, row: RoomMessageRow): TalkLast {
   const content = contentView(ctx, mine.personId, row);
   return {
-    at: row.at, author: personBy(ctx, row.personId), me: row.personId === mine.personId, type: content.type, info: content.type === 'info' ? content.info : null, text: wordsOf(content),
+    at: row.at, author: personBy(ctx, row.personId), me: row.personId === mine.personId, type: content.type, info: content.type === 'info' ? content.info : null, text: wordsOf(content, localeOf(ctx)),
   };
 }
 
@@ -250,6 +289,26 @@ export function myTalks(ctx: UserCtx): TalkCard[] {
     .map((place) => cardOf(ctx, place))
     .filter(({ kind, last }) => kind !== 'pair' || last !== null)
     .sort((a, b) => Number(b.pinned) - Number(a.pinned) || newest<TalkCard>(({ at }) => at)(a, b));
+}
+
+/* ─── „Jestem tu” ─── */
+
+type Here = Extract<RoomMessageRow['content'], { type: 'here' }>;
+/** What this person says about themselves right now, in conversations of `personId`; the newest first. */
+export function hereOf(ctx: Ctx, personId: Id, reader: Id = personId): { row: RoomMessageRow; content: Here; until: string }[] {
+  return ctx.db.by('roomMessages', 'personId', personId).flatMap((row) => {
+    if (row.content.type !== 'here') return [];
+    const place = placeOf(ctx, row.roomId, reader);
+    const until = [row.content.until, iso(ms(row.at) + TALK.hereShownHours * HOUR)].sort()[0] ?? row.content.until;
+    return until > ctx.at && place && canSee(ctx, place.mine, row) ? [{ row, content: row.content, until }] : [];
+  }).sort((a, b) => b.row.no - a.row.no);
+}
+/** „Już mnie tu nie ma”, everywhere at once, except where `stays` says yes. */
+export function endHere(ctx: UserCtx, stays: (content: Here) => boolean = () => false): void {
+  for (const row of ctx.db.by('roomMessages', 'personId', ctx.me.id)) {
+    const { content } = row;
+    if (content.type === 'here' && content.until > ctx.at && !stays(content)) change(ctx, row, { content: { ...content, until: ctx.at } });
+  }
 }
 
 /* ─── who is there ─── */

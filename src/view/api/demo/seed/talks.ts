@@ -2,7 +2,8 @@
 import type { DateKey, Id, LatLng } from '../../contract';
 import type { MessageContent, PlanRow, RoomMemberRow, RoomMessageRow, TalkRow } from '../schema';
 import type { BaseRows } from '../store';
-import { MINUTE, addDays, instant, iso } from '../time';
+import { TALK } from '../../../config/business';
+import { HOUR, MINUTE, addDays, instant, iso, toLocal } from '../time';
 import { venueId, type Calendar } from './city';
 import { samplePhoto } from './photos';
 import { SAMPLE_VOICE } from './voice';
@@ -18,7 +19,7 @@ const info = (what: Extract<MessageContent, { type: 'info' }>['info'], personId:
 /** On the footbridge, where everybody waits for everybody. */
 const FOOTBRIDGE: LatLng = { lat: 50.04663, lng: 19.94873 };
 
-export function talksSeed({ today, next }: Calendar): BaseRows {
+export function talksSeed({ now, today, next }: Calendar): BaseRows {
   const at = (daysAgo: number, time: string): number => instant(addDays(today, -daysAgo), time);
   const day = (date: DateKey, time: string): string => iso(instant(date, time));
   const [saturday, sunday] = [next([6], 2), next([7], 2)];
@@ -81,6 +82,9 @@ export function talksSeed({ today, next }: Calendar): BaseRows {
     }],
     ['first', 5, '08:30', { type: 'sticker', key: 'thanks', venueId: null }],
   ];
+  // Somebody is somewhere right now, in a place that never closes: otherwise the map of friends would never have anything on it.
+  const said = toLocal(now - 40 * MINUTE);
+  if (said.date === today) zosia.push(['zosia', 0, said.time, { type: 'here', venueId: venueId('siorb'), point: null, until: iso(at(0, said.time) + TALK.hereKeepHours * HOUR) }]);
 
   const rows = (roomId: Id, lines: Line[]): RoomMessageRow[] => lines.map(([who, daysAgo, time, content, more], n) => ({
     id: `${roomId}-${n + 1}`, demo: true, roomId, no: n + 1, personId: idOf(who), at: iso(at(daysAgo, time)), key: null, content,
@@ -113,7 +117,7 @@ export function talksSeed({ today, next }: Calendar): BaseRows {
       ...(['first', 'kuba', 'zosia'] as const).map((who) => member('t-ekipa', who, crewStart, who === 'zosia' ? 20 : who === 'first' ? 17 : 19)),
       member('t-ekipa', 'ola', at(20, '09:30'), 18, { fromNo: 5 }),
       ...two('t-ola', 'ola', at(3, '18:04'), 12, 14),
-      ...two('t-zosia', 'zosia', at(6, '15:02'), 6, 6),
+      ...two('t-zosia', 'zosia', at(6, '15:02'), zosia.length, zosia.length),
     ],
     roomMessages: [...rows('t-ekipa', crew), ...rows('t-ola', ola), ...rows('t-zosia', zosia)],
   };

@@ -5,6 +5,7 @@ import type { MemberRow, NotificationRow, PersonRow, VenueRow } from '../schema'
 import { newId, type Ctx } from '../context';
 import { DAY, toLocal } from '../time';
 import { pairOf } from './friends';
+import { isAsleep } from './people';
 
 type Vars = Record<string, string | number>;
 
@@ -72,7 +73,7 @@ export function hideEntries(ctx: Ctx, personId: Id, blockedId: Id): void {
 }
 
 /** People from before a switch existed have it as it starts. */
-export const prefsOf = (person: PersonRow): NotifyPrefs & { follows: boolean; discover: boolean } => ({ follows: true, discover: false, ...person.notify });
+export const prefsOf = (person: PersonRow): Required<NotifyPrefs> => ({ follows: true, discover: false, news: false, ...person.notify });
 
 /** The same for the switches of one venue. */
 export const bizPrefsOf = ({ notify: kept }: Pick<MemberRow, 'notify'>): Required<BizNotifyPrefs> => ({ taps: false, hints: true, orders: true, ...kept });
@@ -80,7 +81,7 @@ export const bizPrefsOf = ({ notify: kept }: Pick<MemberRow, 'notify'>): Require
 function rings(ctx: Ctx, person: PersonRow, message: Message): boolean {
   const { topic, push } = NOTIFICATIONS[message.kind];
   if (!push) return false;
-  if (topic === 'always' || topic === 'offers') return true;
+  if (topic === 'always' || topic === 'offers' || topic === 'news') return true;
   if (topic === 'bookings' || topic === 'points' || topic === 'social' || topic === 'follows' || topic === 'discover') return prefsOf(person)[topic];
   const member = ctx.db.by('members', 'personId', person.id).find((row) => row.venueId === message.venueId && row.access === 'active');
   if (!member) return false;
@@ -97,9 +98,10 @@ function rings(ctx: Ctx, person: PersonRow, message: Message): boolean {
 
 export function notify(ctx: Ctx, message: Message): NotificationRow | null {
   const person = ctx.db.get('people', message.to);
-  if (!person) return null;
+  if (!person || isAsleep(person)) return null;
   const template = NOTIFICATIONS[message.kind];
   if (template.topic === 'offers' && !person.offersConsent) return null;
+  if (template.topic === 'news' && !person.notify.news) return null;
   const vars = typeof message.vars === 'function' ? message.vars(person.locale) : (message.vars ?? {});
   const text = {
     title: fillTemplate(template.title[person.locale], vars),

@@ -417,6 +417,8 @@ export const TALK = {
   hereAfterTapMin: 180,
   /** The point on the map is erased after this, the message stays. */
   hereKeepHours: 24,
+  /** `friends.here`: a place said this long ago is no longer where somebody „is”. */
+  hereShownHours: 3,
   /** `talks.search`: words of at least this many characters. */
   searchMin: 2,
   /** `talks.around`: this many on each side. */

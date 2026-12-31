@@ -183,8 +183,10 @@ describe('the engine', () => {
     const b = await bench();
     await b.enter('Ania');
     const { api } = b;
+    const { id: collectionId } = await api.call('collections.save', { name: 'Na potem' });
     const args: Partial<Record<MethodName, object>> = {
       'venues.nearby': { venueId: 'v-zorzyk' }, 'search.suggest': { q: 'kaw' },
+      'collections.get': { collectionId }, 'talks.search': { talkId: 't-ola', text: 'pizza' }, 'talks.around': { talkId: 't-ola', messageId: 't-ola-4' }, 'talks.photos': { talkId: 't-ola' },
       'venues.get': { slug: 'lomot' }, 'venues.menu': { venueId: 'v-siorb' }, 'events.get': { eventId: 'e-jazz' }, 'tap.preview': { code: code('siorb') },
       'coupons.status': { claimId: 'c-lemoniada' }, 'bookings.slots': { venueId: 'v-knotek', date: '2027-03-06', party: 2 }, 'bookings.mine': { when: 'upcoming' },
       'bookings.get': { bookingId: 'b-kolacja' }, 'plans.get': { planId: 'pl-sobota' }, 'friends.ranking': { period: 'all' }, 'rooms.get': { roomId: 'r-piatek' },

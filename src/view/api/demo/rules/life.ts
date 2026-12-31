@@ -64,6 +64,7 @@ function topicFor(ctx: Ctx, { content }: RoomMessageRow, person: PersonRow): Top
     case 'here': return content.venueId === null ? 'point' : 'here';
     case 'sticker': return content.key ? TOPIC_OF_STICKER[content.key] : 'agree';
     case 'draw': return content.winner === person.id ? 'won' : 'drawn';
+    case 'event': case 'offer': case 'booking': return 'plan';
     case 'info': case 'removed': return null;
     default: return content.type;
   }

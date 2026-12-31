@@ -7,9 +7,9 @@ import {
 import type { FriendInviteRow, PersonRow, RoomMessageRow, RoomRow, VenueRow } from '../schema';
 import { DAY, HOUR, MINUTE, dateOf, instant, isIso, iso, ms } from '../time';
 import { attachPhoto } from '../rules/files';
-import { areFriends, blocks, eitherBlocks, unfriend } from '../rules/friends';
+import { areFriends, befriend, blocks, dropAsks, eitherBlocks, friendsOf, unfriend } from '../rules/friends';
 import { hideEntries, notify, readEntries } from '../rules/notify';
-import { earnedBy, levelFor, needFlag, personView, visitsOf } from '../rules/people';
+import { earnedBy, isAsleep, levelFor, needFlag, personView, visitsOf } from '../rules/people';
 import { headOf, isRevealed, leaveRoom, memberId, membersOf, photoView, revealFor, say, shutOut, wipe } from '../rules/rooms';
 import { announce, contentView, isSaid, leadingOf, lineOf } from '../rules/talks';
 import { isPublic, refById, venueCard, venueRef } from '../rules/venues';
@@ -21,12 +21,13 @@ import { guardCodes, wrongCode } from './tap';
 export const shareRoom = (ctx: Ctx, a: string, b: string): boolean =>
   ctx.db.by('roomMembers', 'personId', a).some(({ roomId }) => ctx.db.get('roomMembers', memberId(roomId, b)) !== undefined);
 
-function friendView(ctx: Ctx, person: PersonRow, since: string): Friend {
+export function friendView(ctx: Ctx, person: PersonRow, since: string): Friend {
   const last = person.privacy.friendsSeeVisits ? visitsOf(ctx, person.id).at(-1) : undefined;
   const venue = last ? refById(ctx, last.venueId) : null;
   return {
     ...personView(person), since, level: levelFor(earnedBy(ctx, person.id)).level,
     lastVisit: last && venue ? { venue, date: dateOf(ms(last.at)) } : null,
+    handle: person.handle ?? null,
   };
 }
 
@@ -110,7 +111,7 @@ export const friends: Handlers = {
       needFlag(ctx, 'friends');
       const row = ctx.db.get('friendInvites', key);
       const host = row ? ctx.db.get('people', row.personId) : undefined;
-      if (!row || row.closed || !host || host.blocked || (ctx.me && eitherBlocks(ctx, ctx.me.id, host.id))) return notFound();
+      if (!row || row.closed || !host || host.blocked || isAsleep(host) || (ctx.me && eitherBlocks(ctx, ctx.me.id, host.id))) return notFound();
       return inviteWorks(ctx, row) ? { kind, name: strangerName(host, locale), avatar: host.avatar } : fail('expired', { at: row.expiresAt });
     }
     if (kind === 'room') {
@@ -136,7 +137,7 @@ export const friends: Handlers = {
       ctx.db.by('friends', 'personId', ctx.me.id)
         .flatMap((row) => {
           const person = ctx.db.get('people', row.friendId);
-          return person ? [friendView(ctx, person, row.since)] : [];
+          return person && areFriends(ctx, ctx.me.id, person.id) ? [friendView(ctx, person, row.since)] : [];
         })
         .sort((a, b) => a.name.localeCompare(b.name, 'pl')),
     'friends.invite'(ctx, { renew }) {
@@ -159,11 +160,9 @@ export const friends: Handlers = {
       if (host.id === ctx.me.id) return fail('conflict', { reason: 'already_member', id: null });
       const known = ctx.db.get('friends', `${ctx.me.id}:${host.id}`);
       if (known) return friendView(ctx, host, known.since);
-      if (host.blocked || eitherBlocks(ctx, ctx.me.id, host.id)) return wrongCode(ctx);
+      if (host.blocked || isAsleep(host) || eitherBlocks(ctx, ctx.me.id, host.id)) return wrongCode(ctx);
       if (!inviteWorks(ctx, row)) return fail('expired', { at: row.expiresAt });
-      if ([ctx.me.id, host.id].some((id) => ctx.db.by('friends', 'personId', id).length >= FRIENDS.max)) return overLimit('friends', FRIENDS.max);
-      ctx.db.put('friends', { id: `${ctx.me.id}:${host.id}`, personId: ctx.me.id, friendId: host.id, since: ctx.at });
-      ctx.db.put('friends', { id: `${host.id}:${ctx.me.id}`, personId: host.id, friendId: ctx.me.id, since: ctx.at });
+      befriend(ctx, host.id, host.id);
       ctx.db.patch('friendInvites', row.id, { uses: row.uses + 1 });
       notify(ctx, { to: host.id, kind: 'friend_joined', link: { to: 'friends' }, vars: { name: ctx.me.name.split(/\s+/)[0] ?? '' } });
       return friendView(ctx, host, ctx.at);
@@ -177,6 +176,7 @@ export const friends: Handlers = {
       if (personId === ctx.me.id) return invalid('personId', 'unknown');
       if (!areFriends(ctx, ctx.me.id, personId) && !shareRoom(ctx, ctx.me.id, personId)) return notFound();
       unfriend(ctx, ctx.me.id, personId);
+      dropAsks(ctx, ctx.me.id, personId);
       ctx.db.put('blocks', { id: `${ctx.me.id}:${personId}`, personId: ctx.me.id, blockedId: personId, at: ctx.at });
       hideEntries(ctx, ctx.me.id, personId);
       return { ok: true };
@@ -191,8 +191,11 @@ export const friends: Handlers = {
       check.oneOf('period', period, ['month', 'all']);
       check.done();
       const since = period === 'month' ? iso(instant(`${dateOf(ctx.now).slice(0, 7)}-01`, '00:00')) : '';
-      const others = ctx.db.by('friends', 'personId', ctx.me.id).flatMap(({ friendId }) => ctx.db.get('people', friendId) ?? []).filter(({ privacy }) => privacy.inFriendsRanking);
-      const rows = [ctx.me, ...others].map((person) => ({ person: personView(person), points: earnedBy(ctx, person.id, since), me: person.id === ctx.me.id }));
+      const others = friendsOf(ctx, ctx.me.id).filter(({ privacy }) => privacy.inFriendsRanking);
+      const rows = [ctx.me, ...others].map((person) => ({
+        person: personView(person), points: earnedBy(ctx, person.id, since), me: person.id === ctx.me.id,
+        places: new Set(visitsOf(ctx, person.id).map(({ venueId }) => venueId)).size, level: levelFor(earnedBy(ctx, person.id)).level,
+      }));
       return { rows: rows.sort((a, b) => b.points - a.points || a.person.name.localeCompare(b.person.name, 'pl')) };
     },
 

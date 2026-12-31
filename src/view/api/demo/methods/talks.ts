@@ -1,10 +1,10 @@
 /** Conversations: two friends, a crew, an evening. The same rules as in the database; docs/KONTRAKT.md, „Rozmowa”. */
-import type { Id, LatLng, MethodName, NewPhoto, TalkDraft, TalkMention, TalkSync, VenueRef } from '../../contract';
+import type { Id, LatLng, MethodName, NewPhoto, TalkContent, TalkDraft, TalkMention, TalkSync, VenueRef } from '../../contract';
 import { cleanCode } from '../../contract';
 import { REACTIONS, ROOM, STICKERS, TALK, TALK_EFFECTS, TALK_SIGNS, TALK_THEMES, TEXT, findAlcohol } from '../../../config/business';
-import { firstName, mentionsIn } from '../../talk';
+import { canForward, firstName, mentionsIn } from '../../talk';
 import {
-  Check, count, ensureBelow, fail, forUsers, invalid, localeOf, newCode, newId, notAllowed, notFound, overLimit, page, pageSize, strangerName, uniq,
+  Check, count, ensureBelow, fail, forUsers, invalid, localeOf, newCode, newId, notAllowed, notFound, overLimit, page, pageSize, plain, strangerName, uniq,
   type Ctx, type Handlers, type UserCtx,
 } from '../context';
 import type { MessageContent, RoomMemberRow, RoomMessageRow, TalkRow } from '../schema';
@@ -14,12 +14,12 @@ import { areFriends, blocks, eitherBlocks, pairOf } from '../rules/friends';
 import { dropEntries, notify, readEntries } from '../rules/notify';
 import { enliven, greet, voteAlong } from '../rules/life';
 import { needFlag, visitsOf } from '../rules/people';
-import { change, changeHead, headOf, isRevealed, keepSample, leaveRoom, memberId, membersOf, newHead, say, shutOut, wipe } from '../rules/rooms';
+import { change, changeHead, headOf, isRevealed, keepSample, leaveRoom, memberId, membersOf, newHead, say, shutOut, wipe, type MessageExtras } from '../rules/rooms';
 import {
-  announce, doingIn, isClosed, messageIn, messageView, messagesFor, myPlace, myTalks, needKind, nightOf, openPlace, reword, signOfLife, talkAgain, talkOf,
+  announce, cardMark, contentView, doingIn, endHere, isClosed, isSaid, messageIn, messageView, messagesFor, myPlace, myTalks, needKind, nightOf, openPlace, reword, signOfLife, talkAgain, talkOf,
   type Place,
 } from '../rules/talks';
-import { isPublic, venueRef } from '../rules/venues';
+import { eventEnd, isLiveOffer, isPublic, isVisibleEvent, venueRef } from '../rules/venues';
 import { sharedPlan } from './plans';
 import { guardCodes, wrongCode } from './tap';
 
@@ -194,9 +194,71 @@ function contentFrom(ctx: UserCtx, place: Place, draft: TalkDraft): MessageConte
       return { type: 'sticker', key: draft.key, venueId: null };
     case 'draw':
       return drawFrom(ctx, place, draft);
+    case 'event':
+      return contentEvent(ctx, draft.eventId);
+    case 'offer': {
+      const offer = ctx.db.get('offers', draft.offerId);
+      return offer && isLiveOffer(ctx, offer) ? { type: 'offer', offerId: offer.id } : notFound();
+    }
+    case 'booking': {
+      const booking = ctx.db.get('bookings', draft.bookingId);
+      const ahead = booking?.personId === ctx.me.id && booking.startsAt > ctx.at && (booking.status === 'pending' || booking.status === 'confirmed');
+      return ahead ? { type: 'booking', bookingId: booking.id } : notFound();
+    }
     default:
       return invalid('content', 'unknown');
   }
+}
+
+/** Not more than so many in a minute, in one conversation. */
+function ensurePace(ctx: UserCtx, talkId: Id): void {
+  const minute = ctx.db.by('roomMessages', 'roomId', talkId)
+    .filter((row) => row.personId === ctx.me.id && row.content.type !== 'info' && row.at > iso(ctx.now - MINUTE)).sort((a, b) => a.no - b.no);
+  const oldest = minute[minute.length - TALK.messagesPerMinute];
+  if (oldest) overLimit('messages', TALK.messagesPerMinute, iso(ms(oldest.at) + MINUTE));
+}
+
+/** Says it, tells the others, wakes the sample friends. */
+function post(ctx: UserCtx, place: Place, content: MessageContent, extras: MessageExtras): RoomMessageRow {
+  // Nobody is in two places: the one said before in another conversation is over.
+  if (content.type === 'here') endHere(ctx, (old) => old.venueId === content.venueId && JSON.stringify(old.point) === JSON.stringify(content.point));
+  const said = say(ctx, place.id, ctx.me.id, content, ctx.onceKey, extras);
+  const row = ['event', 'offer', 'booking'].includes(content.type) ? ctx.db.patch('roomMessages', said.id, { card: cardMark(ctx, said) }) : said;
+  announce(ctx, row);
+  enliven(ctx, row);
+  return row;
+}
+
+/** Everything a message can be found by. */
+function wordsIn(content: TalkContent): string {
+  switch (content.type) {
+    case 'text': return content.text;
+    case 'photo': return content.text ?? '';
+    case 'venue': return content.venue.name;
+    case 'plan': return content.plan.name;
+    case 'poll': return [content.poll.question, ...content.poll.options.flatMap(({ text, venue }) => [text, venue?.name])].join(' ');
+    case 'eta': return content.eta.venue?.name ?? '';
+    case 'here': return content.here.venue?.name ?? '';
+    case 'draw': return content.draw.what === 'venues' ? content.draw.pool.map(({ name }) => name).join(' ') : '';
+    case 'event': return [...Object.values(content.event.title), content.event.place].join(' ');
+    case 'offer': return [...Object.values(content.offer.title), content.offer.venue.name].join(' ');
+    case 'booking': return content.booking.venue.name;
+    default: return '';
+  }
+}
+
+/** What goes on, as a message of mine. The words stay, who said them does not. */
+function copyOf(ctx: UserCtx, row: RoomMessageRow): MessageContent {
+  const { content } = row;
+  if (!canForward({ content: contentView(ctx, ctx.me.id, row), me: row.personId === ctx.me.id })) return notAllowed('state');
+  if (content.type === 'venue') return { type: 'venue', venueId: publicVenue(ctx, content.venueId) };
+  if (content.type === 'event') return contentEvent(ctx, content.eventId);
+  if (content.type === 'plan' && row.personId === ctx.me.id) return { type: 'plan', planId: sharedPlan(ctx, content.planId).id };
+  return content;
+}
+function contentEvent(ctx: Ctx, eventId: Id): MessageContent {
+  const event = ctx.db.get('events', eventId);
+  return event && !event.cancelled && eventEnd(event) > ctx.now && isVisibleEvent(ctx, event) ? { type: 'event', eventId: event.id } : notFound();
 }
 
 /* ─── sync ─── */
@@ -284,6 +346,31 @@ export const talks: Handlers = {
       return page(messagesFor(ctx, mine), { ...args, limit: pageSize({ limit: args.limit ?? TALK.page }) }, ({ id }) => id, (row) => messageView(ctx, mine, row));
     },
     'talks.sync': sync,
+    'talks.search'(ctx, args) {
+      const { mine } = myPlace(ctx, args.talkId);
+      const check = new Check();
+      const wanted = check.text('text', args.text, TEXT.message, { required: true, min: TALK.searchMin });
+      check.done();
+      const parts = plain(wanted).split(/\s+/).filter(Boolean);
+      const found = messagesFor(ctx, mine).filter((row) => {
+        const said = isSaid(row) ? plain(wordsIn(contentView(ctx, ctx.me.id, row))) : '';
+        return said !== '' && parts.every((part) => said.includes(part));
+      });
+      return page(found, args, ({ id }) => id, (row) => messageView(ctx, mine, row));
+    },
+    'talks.around'(ctx, { talkId, messageId }) {
+      const { mine } = myPlace(ctx, talkId);
+      const rows = messagesFor(ctx, mine).reverse();
+      const place = rows.findIndex(({ id }) => id === messageId);
+      return place < 0 ? notFound() : rows.slice(Math.max(0, place - TALK.around), place + TALK.around + 1).map((row) => messageView(ctx, mine, row));
+    },
+    'talks.photos'(ctx, args) {
+      const { mine } = myPlace(ctx, args.talkId);
+      return page(messagesFor(ctx, mine).filter(({ content }) => content.type === 'photo'), args, ({ id }) => id, (row) => {
+        const { id, no, at, author, me, content } = messageView(ctx, mine, row);
+        return content.type === 'photo' ? { messageId: id, no, at, author, me, photo: content.photo, text: content.text } : notFound();
+      });
+    },
     'talks.stickers': stickerVenues,
     'talks.night': (ctx) => nightOf(ctx.me),
     'talks.setNight'(ctx, change) {
@@ -473,17 +560,31 @@ export const talks: Handlers = {
       if (sent) return messageView(ctx, inside.mine, sent);
       const place = openPlace(ctx, talkId);
       if (effect !== undefined && effect !== null && !keys(TALK_EFFECTS).includes(effect)) return invalid('effect', 'unknown');
-      const minute = ctx.db.by('roomMessages', 'roomId', talkId)
-        .filter((row) => row.personId === ctx.me.id && row.content.type !== 'info' && row.at > iso(ctx.now - MINUTE)).sort((a, b) => a.no - b.no);
-      const oldest = minute[minute.length - TALK.messagesPerMinute];
-      if (oldest) return overLimit('messages', TALK.messagesPerMinute, iso(ms(oldest.at) + MINUTE));
+      ensurePace(ctx, talkId);
       const answered = replyTo === undefined || replyTo === null ? null : messageIn(ctx, place, replyTo);
       const content = contentFrom(ctx, place, draft);
       const words = content.type === 'text' || content.type === 'photo' ? (content.text ?? '') : '';
-      const row = say(ctx, talkId, ctx.me.id, content, ctx.onceKey, { replyId: answered?.id ?? null, effect: effect ?? null, mentions: mentionsFor(ctx, place, words, mentions) });
-      announce(ctx, row);
-      enliven(ctx, row);
-      return messageView(ctx, place.mine, row);
+      return messageView(ctx, place.mine, post(ctx, place, content, { replyId: answered?.id ?? null, effect: effect ?? null, mentions: mentionsFor(ctx, place, words, mentions) }));
+    },
+    'talks.forward'(ctx, { talkId, messageId, to }) {
+      const row = messageIn(ctx, myPlace(ctx, talkId), messageId);
+      if (!Array.isArray(to) || to.some((id) => typeof id !== 'string')) return invalid('to', 'format');
+      const talkIds = uniq(to);
+      if (!talkIds.length) return invalid('to', 'required');
+      if (talkIds.length > TALK.forwardTo) return invalid('to', 'too_big');
+      const content = copyOf(ctx, row);
+      const places = talkIds.map((id) => openPlace(ctx, id));
+      const what = content.type === 'photo' ? 'talk_photo' : content.type === 'voice' ? 'talk_voice' : null;
+      if (what) needFlag(ctx, 'room_photos');
+      for (const place of places) {
+        ensurePace(ctx, place.id);
+        if (what) {
+          ensureBelow(ctx, ctx.me.id, what, DAY, what === 'talk_photo' ? 'photos' : 'messages', what === 'talk_photo' ? TALK.photosPerDay : TALK.voicesPerDay);
+          count(ctx, ctx.me.id, what);
+        }
+        post(ctx, place, content, { forwarded: true });
+      }
+      return { talkIds };
     },
     'talks.edit'(ctx, { talkId, messageId, text, mentions }) {
       const place = openPlace(ctx, talkId);

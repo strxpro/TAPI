@@ -1,9 +1,11 @@
 import type { Notification, Session } from '../../contract';
-import { INTERESTS, TERMS, TEXT } from '../../../config/business';
+import { CITIES, INTERESTS, LIMITS, TERMS, TEXT, cleanHandle, isHandle, oldEnough } from '../../../config/business';
 import type { InterestId } from '../../contract';
-import { Check, fail, forUsers, invalid, newest, page, uniq, type Ctx, type Handlers, type UserCtx } from '../context';
+import { Check, fail, forUsers, invalid, newest, notAllowed, page, uniq, type Ctx, type Handlers, type UserCtx } from '../context';
 import type { NotificationRow } from '../schema';
+import { dateOf } from '../time';
 import { attach } from '../rules/files';
+import { takeHandle } from '../rules/handles';
 import { prefsOf } from '../rules/notify';
 import { allFlags, meView } from '../rules/people';
 
@@ -23,6 +25,12 @@ export function sessionView(ctx: Ctx): Session {
   };
 }
 
+const thisYear = (ctx: Ctx): number => Number(dateOf(ctx.now).slice(0, 4));
+function checkYear(ctx: Ctx, check: Check, year: number): boolean {
+  check.int('birthYear', year, 1900, thisYear(ctx));
+  return check.fields.birthYear === undefined;
+}
+
 const update = (ctx: UserCtx, change: Partial<UserCtx['me']>): void => {
   ctx.me = ctx.db.patch('people', ctx.me.id, change);
 };
@@ -32,18 +40,25 @@ const notificationView = (row: NotificationRow): Notification => ({ id: row.id, 
 export const session: Handlers = {
   'session.get': sessionView,
   ...forUsers({
-    'profile.acceptTerms'(ctx, { version, name, age16, offersConsent, locale }) {
+    'profile.acceptTerms'(ctx, { version, name, age16, birthYear, offersConsent, locale }) {
       const check = new Check();
       check.oneOf('locale', locale, LOCALES);
-      check.oneOf('age16', age16, [true]);
+      if (birthYear !== undefined) checkYear(ctx, check, birthYear);
+      // An app from before the year of birth sends only `age16`. Whoever has accepted once has said it already.
+      else if (ctx.me.terms === null && age16 !== true) check.add('birthYear', 'required');
       if (typeof offersConsent !== 'boolean') check.add('offersConsent', 'required');
       const typed = check.text('name', name, TEXT.personName, { required: !ctx.me.name });
       check.done();
+      if (birthYear !== undefined) {
+        const old = oldEnough(birthYear, thisYear(ctx), LIMITS.minAge);
+        if (old === 'no') return notAllowed('age');
+        if (old === 'ask' && age16 !== true) return invalid('age16', 'required');
+      }
       if (version !== TERMS.guest) fail('conflict', { reason: 'changed', id: null });
-      update(ctx, { terms: version, locale, offersConsent, name: typed || ctx.me.name });
+      update(ctx, { terms: version, locale, offersConsent, name: typed || ctx.me.name, ...(birthYear === undefined ? {} : { birthYear }) });
       return sessionView(ctx);
     },
-    'profile.update'(ctx, { name, avatar, locale, interests, privacy }) {
+    'profile.update'(ctx, { name, avatar, locale, interests, privacy, handle, phone, city, birthYear }) {
       const check = new Check();
       const change: Partial<UserCtx['me']> = {};
       if (name !== undefined) change.name = check.text('name', name, TEXT.personName, { required: true });
@@ -56,13 +71,25 @@ export const session: Handlers = {
         else change.interests = uniq<InterestId>(interests);
       }
       if (privacy) {
-        const { friendsSeeVisits = ctx.me.privacy.friendsSeeVisits, inFriendsRanking = ctx.me.privacy.inFriendsRanking } = privacy;
-        change.privacy = { friendsSeeVisits, inFriendsRanking };
+        const { friendsSeeVisits = ctx.me.privacy.friendsSeeVisits, inFriendsRanking = ctx.me.privacy.inFriendsRanking, findableByHandle = ctx.me.privacy.findableByHandle ?? true } = privacy;
+        change.privacy = { friendsSeeVisits, inFriendsRanking, findableByHandle };
       }
+      if (phone !== undefined) change.phone = check.phone('phone', phone);
+      if (city !== undefined) {
+        if (city !== null) check.oneOf('city', city, Object.keys(CITIES));
+        change.city = city;
+      }
+      if (birthYear !== undefined) {
+        if (birthYear !== null && checkYear(ctx, check, birthYear) && oldEnough(birthYear, thisYear(ctx), LIMITS.minAge) === 'no') check.add('birthYear', 'too_big');
+        change.birthYear = birthYear;
+      }
+      const nick = typeof handle === 'string' ? cleanHandle(handle) : null;
+      if (nick !== null && !isHandle(nick)) check.add('handle', 'format');
       check.done();
       // The same picture sent again is not a new one.
       if (avatar !== undefined && avatar !== ctx.me.avatar) change.avatar = avatar === null ? null : attach(ctx, 'avatar', avatar, 'avatar').ref;
       update(ctx, change);
+      if (handle !== undefined) takeHandle(ctx, nick);
       return meView(ctx.me, TERMS.guest);
     },
     'profile.setOffersConsent'(ctx, { granted }) {
@@ -99,8 +126,8 @@ export const session: Handlers = {
     'inbox.setPrefs'(ctx, args) {
       const check = new Check();
       const old = prefsOf(ctx.me);
-      const { bookings = old.bookings, points = old.points, social = old.social, follows = old.follows, discover = old.discover } = args;
-      const notify = { bookings, points, social, follows, discover };
+      const { bookings = old.bookings, points = old.points, social = old.social, follows = old.follows, discover = old.discover, news = old.news } = args;
+      const notify = { bookings, points, social, follows, discover, news };
       for (const [key, value] of Object.entries(notify)) check.oneOf(key, value, [true, false]);
       check.done();
       update(ctx, { notify });

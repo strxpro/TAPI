@@ -4,6 +4,7 @@ import { LIMITS, POINTS, TAP, fogCell } from '../../../config/business';
 import { Check, WrongCode, ensureBelow, forUsers, newId, newest, notAllowed, notFound, overLimit, fail, page, type Ctx, type Handlers, type UserCtx } from '../context';
 import type { StandRow, TapRow, VenueRow } from '../schema';
 import { HOUR, MINUTE, iso, ms } from '../time';
+import { notify } from '../rules/notify';
 import { balanceOf, earnedBy, levelFor, memberOf, streakBonus, streakOf, visitsOf } from '../rules/people';
 import { TAP_WINDOW, distanceM, firstOffer, isPublic, nextTapAt, offerView, publicVenues, refById, tapHours, venueCard } from '../rules/venues';
 import { openState } from '../rules/hours';
@@ -101,6 +102,9 @@ export const tap: Handlers = {
       });
       for (const { reason, points } of parts) {
         ctx.db.put('ledger', { id: newId(ctx), personId: ctx.me.id, at: ctx.at, points, reason, venueId: venue.id, note: null });
+      }
+      if (row.cellIsNew && !team) {
+        notify(ctx, { to: ctx.me.id, kind: 'quarter_uncovered', link: { to: 'points' }, vars: { venue: venue.name, text: String(new Set([...all.map((one) => one.cell), cell]).size) } });
       }
       ctx.db.patch('stands', stand.id, { lastTapAt: ctx.at });
       const order = stand.orderId === null ? undefined : ctx.db.get('standOrders', stand.orderId);

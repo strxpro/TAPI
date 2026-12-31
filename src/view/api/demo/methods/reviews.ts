@@ -6,11 +6,11 @@ import {
 } from '../context';
 import type { MemberRow, QueueRow } from '../schema';
 import { DAY, HOUR, dateOf, iso, ms } from '../time';
-import { erasePerson, onlyOwnerOf } from '../rules/account';
+import { cancelFutureBookings, erasePerson, onlyOwnerOf } from '../rules/account';
 import { bookingView } from '../rules/bookings';
 import { claimView } from '../rules/coupons';
 import { bizPrefsOf, notifyAdmins, notifyTeam, prefsOf } from '../rules/notify';
-import { flagOn, meView, memberOf, needFlag, visitsOf } from '../rules/people';
+import { flagOn, meView, memberOf, needFlag, visitsOf, isAsleep } from '../rules/people';
 import { memberId } from '../rules/rooms';
 import { canSee, nameOf, placeOf } from '../rules/talks';
 import { isVisibleEvent, maySee, refById, reviewView } from '../rules/venues';
@@ -150,6 +150,10 @@ export const reviews: Handlers = {
           plans: db.by('plans', 'personId', me.id).map(strip),
           reviews: db.by('reviews', 'personId', me.id).map((row) => ({ ...strip(row), venue: name(row.venueId) })),
           friends: db.by('friends', 'personId', me.id).map((row) => ({ name: db.get('people', row.friendId)?.name ?? null, since: row.since })),
+          friendRequests: db.by('friendAsks', 'personId', me.id).filter(({ state }) => state !== 'taken_back').map((row) => ({ to: firstName(db.get('people', row.toId)?.name ?? ''), at: row.at })),
+          oldHandles: db.by('handles', 'personId', me.id).map(({ id, until }) => ({ handle: id, heldUntil: until })),
+          collections: db.by('collections', 'personId', me.id).map((row) => ({ name: row.name, venues: row.venueIds.map(name), updatedAt: row.updatedAt })),
+          wishes: db.by('wishes', 'personId', me.id).map(({ kind, value, at }) => ({ kind, value, at })),
           blocked: db.by('blocks', 'personId', me.id).map((row) => ({ name: db.get('people', row.blockedId)?.name ?? null, at: row.at })),
           rooms: db.by('roomMembers', 'personId', me.id).map((row) => ({ room: talk(row.roomId), joinedAt: row.joinedAt, owner: row.owner })),
           messages: db.by('roomMessages', 'personId', me.id).map(({ at, roomId, content }) => ({ at, room: talk(roomId), content: content.type === 'poll' ? { ...content, votes: undefined } : content })),
@@ -167,23 +171,33 @@ export const reviews: Handlers = {
         },
       };
     },
-    'account.delete'(ctx, { confirm }) {
+    'account.delete'(ctx, { confirm, when = 'now' }) {
       const check = new Check();
       check.oneOf('confirm', confirm, [true]);
+      check.oneOf('when', when, ['now', 'later']);
       check.done();
-      if (ctx.me.deletion) return { status: 'scheduled', dueAt: ctx.me.deletion.dueAt };
+      // Waiting by choice can be cut short; waiting because of a venue cannot.
+      if (ctx.me.deletion && (when === 'later' || !isAsleep(ctx.me))) return { status: 'scheduled', dueAt: ctx.me.deletion.dueAt };
       if (ctx.me.isAdmin && !ctx.db.all('people').some((person) => person.isAdmin && person.id !== ctx.me.id && !person.blocked)) return fail('conflict', { reason: 'last_one', id: null });
-      if (!onlyOwnerOf(ctx, ctx.me.id).length) {
-        erasePerson(ctx, ctx.me);
-        return { status: 'deleted' };
-      }
       const dueAt = iso(ctx.now + LIMITS.deletionDays * DAY);
-      ctx.db.patch('people', ctx.me.id, { deletion: { requestedAt: ctx.at, dueAt } });
+      if (!onlyOwnerOf(ctx, ctx.me.id).length) {
+        if (when === 'now') {
+          erasePerson(ctx, ctx.me);
+          return { status: 'deleted' };
+        }
+        // Nobody should wait with a table for somebody who has said goodbye.
+        cancelFutureBookings(ctx, ctx.me.id);
+        for (const row of ctx.db.by('push', 'personId', ctx.me.id)) ctx.db.remove('push', row.id);
+        ctx.db.patch('people', ctx.me.id, { deletion: { requestedAt: ctx.at, dueAt, why: 'chosen' } });
+        return { status: 'scheduled', dueAt };
+      }
+      ctx.db.patch('people', ctx.me.id, { deletion: { requestedAt: ctx.at, dueAt, why: 'venue' } });
       enqueue(ctx, 'account_deletion', ctx.me.id);
       return { status: 'scheduled', dueAt };
     },
     'account.keep'(ctx) {
       if (!ctx.me.deletion) return meView(ctx.me, TERMS.guest);
+      if (isAsleep(ctx.me)) return meView(ctx.db.patch('people', ctx.me.id, { deletion: null }), TERMS.guest);
       const matter = ctx.db.by('queue', 'refId', ctx.me.id).find((row) => row.kind === 'account_deletion' && row.open);
       // The admin has already said yes: the seconds that are left belong to the admin.
       if (!matter) return fail('conflict', { reason: 'too_late', id: null });

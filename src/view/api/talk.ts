@@ -4,6 +4,7 @@
  * polling are in `talks.ts`, the hook is in `useTalk.ts`, the guide for screens is docs/CZAT.md.
  */
 import type {
+  BookingRef, EventRef, OfferRef, Locale,
   ApiError, DateKey, Id, Iso, LatLng, NewPhoto, NewVoice, Page, Person, PlanCard, ReactionKey, StickerKey, Talk, TalkContent, TalkDraft, TalkEffect,
   TalkMention, TalkMessage, TalkPollOption, TalkPollTopic, TalkQuote, TalkReaction, TalkSync, VenueRef,
 } from './contract';
@@ -28,7 +29,11 @@ export type LocalDraft =
   | { type: 'sticker'; key: StickerKey }
   | { type: 'sticker'; venue: VenueRef }
   | { type: 'draw'; venues: VenueRef[] }
-  | { type: 'draw'; people: Person[] };
+  | { type: 'draw'; people: Person[] }
+  | { type: 'event'; event: EventRef }
+  | { type: 'offer'; offer: OfferRef }
+  /** One of mine, so its `id` is there. */
+  | { type: 'booking'; booking: BookingRef & { id: Id } };
 export type LocalOption = { text: string } | { venue: VenueRef } | { at: Iso };
 
 export interface SendMore {
@@ -85,6 +90,12 @@ export function draftOf({ draft, photo, voice }: Pick<Outgoing, 'draft' | 'photo
       return 'venue' in draft ? { type: 'sticker', venueId: draft.venue.id } : { type: 'sticker', key: draft.key };
     case 'draw':
       return 'venues' in draft ? { type: 'draw', venueIds: draft.venues.map(({ id }) => id) } : { type: 'draw', personIds: draft.people.map(({ id }) => id) };
+    case 'event':
+      return { type: 'event', eventId: draft.event.id };
+    case 'offer':
+      return { type: 'offer', offerId: draft.offer.id };
+    case 'booking':
+      return { type: 'booking', bookingId: draft.booking.id };
   }
 }
 
@@ -125,6 +136,8 @@ function contentOf({ draft, photo, voice, key, at }: Outgoing): TalkContent {
           ? { what: 'venues', winner: null, pool: draft.venues.map((venue) => ({ id: venue.id, name: venue.name, venue, person: null })) }
           : { what: 'people', winner: null, pool: draft.people.map((person) => ({ id: person.id, name: person.name, venue: null, person })) },
       };
+    default:
+      return draft;
   }
 }
 
@@ -139,17 +152,35 @@ export const messageOf = (out: Outgoing, me: Person): TalkMessage => ({
 export const firstName = (name: string): string => name.trim().split(/\s+/)[0] ?? '';
 
 const QUOTE_LENGTH = 120;
-/** The words in a message, without any of ours. `null` = it has none (a recording, a sticker, a point). */
-export function wordsOf(content: TalkContent): string | null {
+/** The words in a message, without any of ours. `null` = it has none (a recording, a sticker, a point). A title comes in the language of the reader. */
+export function wordsOf(content: TalkContent, locale: Locale = 'pl'): string | null {
   const text = content.type === 'text' || content.type === 'photo' ? content.text
     : content.type === 'venue' ? content.venue.name
     : content.type === 'plan' ? content.plan.name
     : content.type === 'poll' ? content.poll.question
     : content.type === 'here' ? (content.here.venue?.name ?? null)
+    : content.type === 'event' ? content.event.title[locale] || content.event.title.pl
+    : content.type === 'offer' ? content.offer.title[locale] || content.offer.title.pl
+    : content.type === 'booking' ? content.booking.venue.name
     : null;
   if (!text) return null;
   const letters = [...text.replace(/\s+/g, ' ').trim()];
   return letters.length > QUOTE_LENGTH ? `${letters.slice(0, QUOTE_LENGTH - 1).join('').trimEnd()}…` : letters.join('');
+}
+
+/**
+ * May this message go to another conversation (`talks.forward`)? Words and cards of things everybody may see. A photo and a
+ * recording only my own: somebody else's was meant for these people. A booking, a poll and „Jestem tu” belong here.
+ */
+export function canForward({ content, me }: Pick<TalkMessage, 'content' | 'me'>): boolean {
+  switch (content.type) {
+    case 'text': case 'venue': case 'event': return true;
+    case 'offer': return content.offer.live;
+    case 'plan': return me || content.plan.shareCode !== null;
+    case 'sticker': return content.sticker.key !== null;
+    case 'photo': case 'voice': return me;
+    default: return false;
+  }
 }
 
 export const quoteOf = ({ id, author, content }: TalkMessage): TalkQuote =>

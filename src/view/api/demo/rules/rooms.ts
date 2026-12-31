@@ -62,7 +62,7 @@ export function changeHead(ctx: Ctx, id: Id, change: Partial<TalkRow> = {}): Tal
 
 /* ─── messages ─── */
 
-export type MessageExtras = Pick<RoomMessageRow, 'replyId' | 'effect' | 'mentions'>;
+export type MessageExtras = Pick<RoomMessageRow, 'replyId' | 'effect' | 'mentions' | 'forwarded'>;
 
 export function say(ctx: Ctx, roomId: Id, personId: Id, content: MessageContent, key: string | null = null, extras: MessageExtras = {}): RoomMessageRow {
   const { rev, lastNo } = changeHead(ctx, roomId);

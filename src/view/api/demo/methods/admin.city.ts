@@ -1,5 +1,5 @@
 /** Messages to guests, the business in numbers, stands to send, events and places of the city, switches and the log. */
-import type { AdminBusiness, Audience, Broadcast, FlagKey, InterestId, Locale, Mood, Spot, StandOrderStatus } from '../../contract';
+import type { AdminBusiness, Audience, Broadcast, FlagKey, InterestId, Locale, Mood, Spot, StandOrderStatus, BroadcastTopic } from '../../contract';
 import { INTERESTS, GOAL, LIMITS, MOODS, RENEWAL, SPOT_KINDS, TEXT } from '../../../config/business';
 import {
   Check, fail, forUsers, newId, newest, notAllowed, notFound, overLimit, page, plain, uniq, type Ctx, type Handlers,
@@ -7,7 +7,7 @@ import {
 import type { BroadcastRow, PersonRow, SpotRow, VenueRow } from '../schema';
 import { DAY, addDays, dateOf, instant, isIso, iso, ms, toLocal, workDayOf } from '../time';
 import { notify } from '../rules/notify';
-import { FLAGS, flagOn } from '../rules/people';
+import { FLAGS, flagOn, isAsleep } from '../rules/people';
 import { eventDetail, isPublic, isVisibleEvent, planOf, venueRef } from '../rules/venues';
 import { adminOrder, moveOrder, orderTarget, postNow } from './admin.shared';
 import { auditView, isQuiet } from './admin.venues';
@@ -40,9 +40,9 @@ function checkAudience(ctx: Ctx, check: Check, audience: Audience | undefined): 
 }
 
 /** Nobody without the consent is ever counted, not even as a number. */
-function reached(ctx: Ctx, { locales, interests, visitedVenueId, quietDays }: Audience): PersonRow[] {
+function reached(ctx: Ctx, { locales, interests, visitedVenueId, quietDays }: Audience, topic: BroadcastTopic): PersonRow[] {
   return ctx.db.all('people').filter((person) => {
-    if (!person.offersConsent || person.blocked || person.terms === null) return false;
+    if (!(topic === 'news' ? person.notify.news : person.offersConsent) || person.blocked || person.terms === null || isAsleep(person)) return false;
     if (locales && !locales.includes(person.locale)) return false;
     if (interests && !interests.some((one) => person.interests.includes(one))) return false;
     const taps = ctx.db.by('taps', 'personId', person.id).filter(({ test }) => !test);
@@ -52,6 +52,8 @@ function reached(ctx: Ctx, { locales, interests, visitedVenueId, quietDays }: Au
 }
 const withPhone = (ctx: Ctx, people: readonly PersonRow[]): number => people.filter(({ id }) => ctx.db.by('push', 'personId', id).length > 0).length;
 
+const TOPICS: readonly BroadcastTopic[] = ['offers', 'news'];
+
 /** Never between 21:00 and 9:00: it waits for the morning. */
 export function outOfQuiet(at: number): number {
   const { date, time } = toLocal(at);
@@ -60,10 +62,11 @@ export function outOfQuiet(at: number): number {
 }
 
 function deliver(ctx: Ctx, row: BroadcastRow): BroadcastRow {
-  const people = reached(ctx, row.audience);
+  const topic = row.topic ?? 'offers';
+  const people = reached(ctx, row.audience, topic);
   for (const person of people) {
     const sent = notify(ctx, {
-      to: person.id, kind: 'broadcast', link: row.link,
+      to: person.id, kind: topic === 'news' ? 'news' : 'broadcast', link: row.link,
       vars: (locale) => ({ title: row.title[locale] || row.title.pl, body: row.body[locale] || row.body.pl }), at: row.sendAt,
     });
     if (sent) ctx.db.patch('notifications', sent.id, { broadcastId: row.id });
@@ -75,7 +78,7 @@ export function sendDue(ctx: Ctx): void {
 }
 
 const broadcastView = (ctx: Ctx, row: BroadcastRow): Broadcast => ({
-  id: row.id, title: row.title, body: row.body, link: row.link, audience: row.audience, status: row.status, sendAt: row.sendAt, people: row.people, pushes: row.pushes,
+  id: row.id, title: row.title, body: row.body, link: row.link, audience: row.audience, status: row.status, sendAt: row.sendAt, people: row.people, pushes: row.pushes, topic: row.topic ?? 'offers',
   opened: ctx.db.by('notifications', 'broadcastId', row.id).filter(({ read }) => read).length,
 });
 
@@ -157,11 +160,12 @@ function business(ctx: Ctx): AdminBusiness {
 const spotView = ({ demo: _demo, ...spot }: SpotRow): Spot => spot;
 
 export const adminCity: Handlers = forUsers({
-  'admin.broadcast.estimate'(ctx, { audience }) {
+  'admin.broadcast.estimate'(ctx, { audience, topic = 'offers' }) {
     const check = new Check();
+    check.oneOf('topic', topic, TOPICS);
     const clean = checkAudience(ctx, check, audience);
     check.done();
-    const people = reached(ctx, clean);
+    const people = reached(ctx, clean, topic);
     return { people: people.length, pushes: withPhone(ctx, people) };
   },
   'admin.broadcast.send'(ctx, args) {
@@ -169,7 +173,8 @@ export const adminCity: Handlers = forUsers({
     const title = check.l10n('title', args.title, TEXT.broadcastTitle, true);
     const body = check.l10n('body', args.body, TEXT.broadcastBody, true);
     const audience = checkAudience(ctx, check, args.audience);
-    const { link } = args;
+    const { link, topic = 'offers' } = args;
+    check.oneOf('topic', topic, TOPICS);
     if (link?.to === 'venue') {
       const venue = ctx.db.get('venues', link.venueId);
       if (!venue || !isPublic(venue)) check.add('link', 'unknown');
@@ -185,11 +190,12 @@ export const adminCity: Handlers = forUsers({
     check.done();
     refuseAlcohol({ title, body });
     const sendAt = outOfQuiet(Math.max(ctx.now, args.sendAt === undefined ? ctx.now : ms(args.sendAt)));
-    // No seven days may hold more than this, whichever side the others stand on.
-    const near = ctx.db.all('broadcasts').filter((row) => row.status !== 'cancelled' && Math.abs(ms(row.sendAt) - sendAt) < 7 * DAY).sort((a, b) => (a.sendAt < b.sendAt ? -1 : 1));
-    const oldest = near[near.length - LIMITS.broadcastsPerWeek];
-    if (oldest) return overLimit('broadcasts', LIMITS.broadcastsPerWeek, iso(ms(oldest.sendAt) + 7 * DAY));
-    const row = ctx.db.put('broadcasts', { id: newId(ctx), title, body, link, audience, status: 'scheduled', sendAt: iso(sendAt), people: 0, pushes: 0 });
+    // No seven days may hold more than this, whichever side the others stand on. Offers and news are counted apart.
+    const [most, days] = topic === 'news' ? [1, LIMITS.newsEveryDays] : [LIMITS.broadcastsPerWeek, 7];
+    const near = ctx.db.all('broadcasts').filter((row) => (row.topic ?? 'offers') === topic && row.status !== 'cancelled' && Math.abs(ms(row.sendAt) - sendAt) < days * DAY).sort((a, b) => (a.sendAt < b.sendAt ? -1 : 1));
+    const oldest = near[near.length - most];
+    if (oldest) return overLimit('broadcasts', most, iso(ms(oldest.sendAt) + days * DAY));
+    const row = ctx.db.put('broadcasts', { id: newId(ctx), title, body, link, audience, topic, status: 'scheduled', sendAt: iso(sendAt), people: 0, pushes: 0 });
     audit(ctx, 'admin.broadcast.send', { type: 'broadcast', id: row.id, label: title.pl });
     return broadcastView(ctx, sendAt <= ctx.now ? deliver(ctx, row) : row);
   },

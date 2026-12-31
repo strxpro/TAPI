@@ -226,7 +226,8 @@ export type LimitName =
   /** Questions about a nick, and friend requests that wait for an answer. */
   | 'lookups'
   | 'friend_asks'
-  | 'collections';
+  | 'collections'
+  | 'wishes';
 
 export type ErrorCode = keyof ErrorDetails;
 

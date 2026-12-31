@@ -84,6 +84,12 @@ export function visibleOffers(ctx: Ctx, venue: VenueRow): OfferRow[] {
     .sort((a, b) => a.cost - b.cost || newest<OfferRow>((row) => row.createdAt)(a, b));
 }
 
+/** On the city's shelf and not sold out. Hours and my own points do not matter here. */
+export function isLiveOffer(ctx: Ctx, offer: OfferRow): boolean {
+  const venue = ctx.db.get('venues', offer.venueId);
+  return venue !== undefined && isPublic(venue) && offer.removedAt === null && offerStatus(ctx, offer) === 'live';
+}
+
 /** Is there still a moment today in which the offer can be used? */
 function usableToday(ctx: Ctx, venue: VenueRow, offer: OfferRow): boolean {
   if (offerStatus(ctx, offer) !== 'live') return false;
