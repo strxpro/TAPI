@@ -1,14 +1,21 @@
 /**
  * The welcome of TAPI. A ball falls into the "t", rides down inside it, is thrown off its foot, becomes the pin on the
  * way and lands on the "i"; the pin takes the letters in, grows over the screen, and the last of its waves is the real
- * first screen. Every moment is drawn from the clock alone: `draw(ms)` shows any frame, in any order.
+ * first screen. Every moment is drawn from the clock alone: `draw(t)` shows any frame, in any order.
+ *
+ * It has to go smoothly on an iPhone while the app is being started, so:
+ * - everything is painted on one canvas. Layers stretched by a script are painted anew in every frame by WebKit, and a
+ *   mask over the whole first screen costs as much again: frames took seconds;
+ * - the heavy part of the start goes first. Meanwhile the "t" is moved by CSS alone, which a busy script cannot stop;
+ * - slow frames are skipped, not stretched, and a timer ends the welcome even if there are no frames at all.
  */
 import type { FeelName } from '../../feel/patterns';
 import { WORD } from '../word';
 import { outlineOf, track, whole, type Shape } from './letter';
-import { clamp, drop, glint, hump, mix, place, push, smooth, softer, span, spring, text, times, type Matrix } from './motion';
+import { clamp, drop, glint, hump, mix, place, push, smooth, softer, span, spring, times, type Matrix } from './motion';
 
-export type Mode = 'full' | 'short' | 'calm';
+/** `again`: the same from the beginning, only brisker. */
+export type Mode = 'full' | 'again' | 'calm';
 export interface Paints {
   /** The very first picture, the same as the splash of the phone. */
   paper: string;
@@ -26,22 +33,19 @@ export interface Options {
   paints: Paints;
   /** What the hand feels, called at its moment while playing. */
   feel: (name: FeelName) => void;
-  /** Until this is settled the welcome waits on the finished word, with the pin standing on the "i". */
+  /** The first screen is there. Until then the welcome waits: on the "t", and if that takes long on the finished word, with the pin hopping on the "i". */
   ready: Promise<unknown>;
   /** The screen begins to show: the menu may come up. */
   onShow: () => void;
 }
 export interface Play {
-  readonly length: number;
-  /** Draws the frame of this moment. */
-  draw(ms: number): void;
+  /** Paints the frame of this moment of the story, ms. */
+  draw(t: number): void;
   start(): Promise<void>;
   /** A touch: the rest goes by quickly. */
   hurry(): void;
   /** Takes everything away and leaves the screen exactly as it was. */
   end(): void;
-  /** 1 is real time. */
-  speed: number;
 }
 
 /* ─────────────────────────────────────────────────── the clock, in ms ── */
@@ -60,20 +64,27 @@ const LETTERS: readonly Letter[] = ['t', 'a', 'p', 'i'];
 const FLY: Readonly<Record<Letter, readonly [number, number]>> = {
   t: [STILL + 68, STILL + 312], a: [STILL + 126, STILL + 368], p: [STILL + 178, STILL + 418], i: [STILL + 224, STILL + 462],
 };
-export const LENGTH: Readonly<Record<Mode, number>> = { full: AT.end, short: 900, calm: 500 };
 const TOUCHES: readonly (readonly [number, FeelName])[] = [
   [AT.hit, 'bum'], [AT.out, 'rozped'], [AT.a, 'przeskok'], [AT.p, 'przeskok'], [AT.i, 'przeskok'], [AT.land, 'laduje'],
   ...LETTERS.map((k) => [FLY[k][1], 'klocek'] as const), [AT.grow + 130, 'rosnie'],
 ];
-/** The short one stands on the finished word for a moment and goes through the rest of the full one a little faster. */
-const SHORT = { stand: 70, from: AT.still - 10 } as const;
-const PACE = (AT.end - SHORT.from) / (LENGTH.short - SHORT.stand);
-const fromShort = (ms: number): number => (ms < SHORT.stand ? SHORT.from : SHORT.from + (ms - SHORT.stand) * PACE);
-const toShort = (ms: number): number => SHORT.stand + (ms - SHORT.from) / PACE;
-/** The app is started behind the picture. On a slow phone the ball falls when that is over, at most so much later, ms. */
-const PATIENCE = 700;
+const SPEED: Readonly<Record<Mode, number>> = { full: 1, again: 1.45, calm: 1 };
+/** Here the "t" stands alone in the middle. This is where the story waits for the app. */
+const BEGIN = 108;
+/** The longest wait on the "t", ms: the rest of it is spent on the finished word. */
+const PATIENCE = 2600;
+/** The app is there, but still busy with its first picture: so many quick frames in a row, or so many ms. */
+const QUIET = { frames: 4, gap: 42, most: 700 } as const;
+/** How far the story may stay behind the clock on the wall, ms. More than that is skipped. */
+const SLIP = 260;
+/** After this, on top of the length of the story, it ends whatever happens, ms. */
+const SAFETY = 1800;
+const FADE = 260;
 /** While the app is not there yet the pin hops on the "i" from time to time, ms. */
 const HOP = { every: 1500, first: 900 } as const;
+/** The same by the "t" alone, in intro.css: it comes up, and later hops. The hop takes this part of its round. */
+const RISING = 460;
+const SKIP = { first: 1000, every: 1500, part: 0.46 } as const;
 
 /* ──────────────────────────────────────── the ball, in units of the sign ── */
 
@@ -154,7 +165,6 @@ const RISE: Readonly<Record<Letter, { x: number; from: number; turn: number }>> 
   t: { x: STEM, from: 10, turn: 0 }, a: { x: 136, from: AT.a, turn: -14 }, p: { x: 258, from: AT.p, turn: -11 }, i: { x: DOT.x, from: AT.i, turn: 9 },
 };
 
-const R0 = 160;
 /** One wave after another, in depth. */
 const STEP = 0.4;
 interface Pin {
@@ -165,9 +175,8 @@ interface Pin {
 }
 const UNIT = drop(100, 1, place(0, 0));
 const unit = (p: Pin): Matrix => place(p.x, p.y, p.r / 100, p.r / 100, p.turn);
-type Part = Letter | `${Letter}2` | 'pin' | 'core' | 'hole';
 
-export function play({ box, host: hostOf, mode, paints, feel, ready, onShow }: Options): Play {
+export function play({ box, host, mode, paints, feel, ready, onShow }: Options): Play {
   const { width: W, height: H } = box.getBoundingClientRect();
   const C = { x: W / 2, y: H * 0.465 };
   /** The ball has a colour of its own: it is painted over the hole it makes in the letter. */
@@ -181,28 +190,30 @@ export function play({ box, host: hostOf, mode, paints, feel, ready, onShow }: O
   const rideK = soloK * 0.76;
   const midY = H * 0.485;
 
-  /* ── what is on the screen ── */
+  /* ── the canvas ── */
+  const canvas = document.createElement('canvas');
+  // More than two dots to a pixel nobody sees in motion, and the phone would paint twice as much.
+  const fine = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.round(W * fine);
+  canvas.height = Math.round(H * fine);
+  box.replaceChildren(canvas);
+  const pen = canvas.getContext('2d');
   const L = WORD.parts;
-  const eo = 'fill-rule="evenodd"';
-  const letters = (suffix: string): string => LETTERS.map((k) => `<path data-k="${k}${suffix}" ${eo} d="${L[k]}"/>`).join('');
-  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" fill="${paints.ink}"><defs><clipPath id="intro-pin"><path data-k="hole" d="${UNIT}"/></clipPath></defs>${letters('')}`
-    + `<path data-k="pin" fill="${paints.pin}" ${eo}/><path data-k="core" fill="${paints.paper}" d="${UNIT}"/><g clip-path="url(#intro-pin)" fill="${paints.paper}">${letters('2')}</g></svg>`;
-  const svg = box.firstElementChild as SVGSVGElement;
-  const part = Object.fromEntries([...svg.querySelectorAll<SVGPathElement>('[data-k]')].map((x) => [x.dataset.k, x])) as Record<Part, SVGPathElement>;
-  // Each wave is its own small picture that is only stretched: cutting the shape anew costs three times more.
-  const rings = waves.map((colour) => {
-    box.insertAdjacentHTML('beforeend', `<svg class="intro-wave" width="${2 * R0}" height="${2.49 * R0}"><path fill="${colour}" d="${drop(R0, 1, place(R0, R0))}"/></svg>`);
-    return box.lastElementChild as SVGSVGElement;
-  });
-  // Only what has changed is written.
-  const written = new Map<string, string>();
-  const write = (k: Part, name: 'd' | 'transform' | 'visibility', value: string): void => {
-    if (written.get(k + name) === value) return;
-    written.set(k + name, value);
-    part[k].setAttribute(name, value);
-  };
-  const show = (k: Part, on: boolean): void => write(k, 'visibility', on ? 'visible' : 'hidden');
-  const move = (k: Part, m: Matrix): void => write(k, 'transform', text(m));
+  const still = { t: new Path2D(L.t), a: new Path2D(L.a), p: new Path2D(L.p), i: new Path2D(L.i), unit: new Path2D(UNIT) };
+  const FLAT: Matrix = [1, 0, 0, 1, 0, 0];
+  const turnTo = (m: Matrix): void => pen?.setTransform(m[0] * fine, m[1] * fine, m[2] * fine, m[3] * fine, m[4] * fine, m[5] * fine);
+  function fill(path: Path2D, m: Matrix, colour: string): void {
+    if (!pen) return;
+    turnTo(m);
+    pen.fillStyle = colour;
+    pen.fill(path, 'evenodd');
+  }
+  function ground(colour: string): void {
+    if (!pen) return;
+    turnTo(FLAT);
+    pen.fillStyle = colour;
+    pen.fillRect(0, 0, W, H);
+  }
 
   /* ── where things are ── */
   const base = {
@@ -282,6 +293,7 @@ export function play({ box, host: hostOf, mode, paints, feel, ready, onShow }: O
   /* ── the word ── */
   /** `hop`: how high the pin is above the "i" while we wait, in units. */
   function drawWord(t: number, hop: number): void {
+    ground(paints.paper);
     const cam = camera(t);
     const shape = letterAt(t);
     const b = ballAt(t, shape);
@@ -299,12 +311,13 @@ export function play({ box, host: hostOf, mode, paints, feel, ready, onShow }: O
       shape.swell = 3.6 * smooth(span(b.s, -6, 12)) * (1 - smooth(span(b.s, ride.end - 12, ride.end + 2)));
     }
     const inside = t > AT.hit - 28 && !air;
-    write('t', 'd', t < AT.hit - 220 || t > AT.still - 80 ? L.t : outlineOf(shape) + (inside ? ball : ''));
+    const bent = t < AT.hit - 220 || t > AT.still - 80 ? still.t : new Path2D(outlineOf(shape) + (inside ? ball : ''));
     // The landing: the pin and the top of the "i" give together.
     const hit = t - AT.land;
     const hitX = push(hit, (ride.vx / wordK) * 0.62, 900, 27);
     const hitY = push(hit, Math.min(470, (ride.vy + (ride.g * (AT.land - AT.out)) / 1000) / wordK), 1900, 36);
     const crouch = 7 * hump(t, AT.still - 10, 58, AT.lift, 35);
+    const flying: [Path2D, Matrix][] = [];
     for (const k of LETTERS) {
       const { x, from, turn } = RISE[k];
       const tall = spring(t - from, k === 't' ? 620 : 560, k === 't' ? 27 : 24);
@@ -325,22 +338,26 @@ export function play({ box, host: hostOf, mode, paints, feel, ready, onShow }: O
         const size = cam[0] * mix(1, 0.16, a ** 1.25) * (1 - smooth(span(z, 0.93, 1))) * (1 + 0.06 * Math.sin(Math.PI * span(z, 0, 0.35)));
         m = place(u * u * x0 + 2 * u * a * (mix(x0, c.x, 0.42) + o.bx * W) + a * a * c.x, u * u * y0 + 2 * u * a * (mix(y0, c.y, 0.42) + o.by * W) + a * a * c.y, size, size, o.turn * a, o.x, o.y);
       }
-      show(k, t > from && z < 1);
-      show(`${k}2`, flies);
-      move(k, m);
-      if (flies) move(`${k}2`, m);
+      if (t <= from || z >= 1) continue;
+      const path = k === 't' ? bent : still[k];
+      fill(path, m, paints.ink);
+      if (flies) flying.push([path, m]);
     }
     // The ball in the air is already the pin: its tail is the tip.
-    show('pin', t >= AT.fall && (coloured || !inside));
-    show('core', lifted && lightAt(t) > 0.01);
     if (lifted) {
       const at = unit(waveAt(t, 0));
-      write('pin', 'd', UNIT);
-      move('pin', at);
-      move('hole', at);
-      move('core', unit(waveAt(t, 1)));
+      fill(still.unit, at, paints.pin);
+      if (lightAt(t) > 0.01) fill(still.unit, unit(waveAt(t, 1)), paints.paper);
+      if (!flying.length || !pen) return;
+      // Over the pin the letters are cut out of it.
+      pen.save();
+      turnTo(at);
+      pen.clip(still.unit);
+      for (const [path, m] of flying) fill(path, m, paints.paper);
+      pen.restore();
       return;
     }
+    if (t < AT.fall || (inside && !coloured)) return;
     if (air && hit < 0) {
       // Its tail grows behind it, trails the way it flies, and hangs down just before the landing.
       const p = span(t, AT.out, AT.land);
@@ -350,130 +367,175 @@ export function play({ box, host: hostOf, mode, paints, feel, ready, onShow }: O
       const m = times(place(b.x, b.y, 1, 1, tilt), [1 / Math.sqrt(pull), 0, 0, pull, 0, 0]);
       const r = mix(BALL * rideK, PIN * word[0], smooth(span(t, AT.out, AT.land - 60)));
       const shine = 1 - smooth(span(t, AT.out + 60, AT.out + 250));
-      move('pin', place(0, 0));
-      write('pin', 'd', drop(r * (1 - 0.13 * Math.max(0, tail - 1)), tail, m) + (shine > 0.02 ? glint(r * mix(0.4, 1, shine), times(m, place(0, 0, 1, 1, spin))) : ''));
+      fill(new Path2D(drop(r * (1 - 0.13 * Math.max(0, tail - 1)), tail, m) + (shine > 0.02 ? glint(r * mix(0.4, 1, shine), times(m, place(0, 0, 1, 1, spin))) : '')), FLAT, paints.pin);
       return;
     }
     const flat = clamp(hitY / 60, -0.12, 0.2) + crouch * 0.02;
-    move('pin', cam);
-    write('pin', 'd', air ? drop(PIN, 1, place(DOT.x + hitX, TIP + hitY + crouch - hop, 1 + flat, 1 - flat, -push(hit, 300, 620, 21), 0, -DOT.y + TIP)) : ball);
+    fill(new Path2D(air ? drop(PIN, 1, place(DOT.x + hitX, TIP + hitY + crouch - hop, 1 + flat, 1 - flat, -push(hit, 300, 620, 21), 0, -DOT.y + TIP)) : ball), cam, paints.pin);
   }
 
   /* ── through the pin ── */
-  let host: HTMLElement | null = null;
   let shown = false;
-  /** Until it is needed the screen lies whole under the welcome, so the phone has it painted before it is shown. */
-  function hideHost(): void {
-    box.style.zIndex = '';
-    if (host) host.style.transform = host.style.clipPath = host.style.zIndex = '';
-  }
-  function showHost(): void {
-    if (host) {
-      box.style.zIndex = '0';
-      host.style.zIndex = '1';
-    }
+  let nearer: Animation | undefined;
+  /** The screen itself does not move by script: the hole in the canvas grows over it, and the phone brings it nearer on its own. */
+  function through(t: number): void {
     if (shown) return;
     shown = true;
     onShow();
+    // It stands before the pin has passed its edges.
+    let whole = t;
+    while (whole < AT.end && waveAt(whole, waves.length).r < W * 0.52) whole += 16;
+    if (skipped === 0) nearer = host()?.animate?.([{ transform: 'scale(.74)' }, { transform: 'scale(1)' }], { duration: Math.max(120, (whole - t) / pace), easing: 'cubic-bezier(.35, 0, .25, 1)' });
   }
   function drawWaves(t: number): void {
-    let seen = true;
-    for (let k = waves.length - 1; k >= 0; k--) {
-      const p = waveAt(t, k);
-      const ring = rings[k]!;
-      const on = seen && p.r > 0.5;
-      ring.style.visibility = on ? 'visible' : 'hidden';
-      if (on) ring.style.transform = text(place(p.x, p.y, p.r / R0, p.r / R0, p.turn, R0, R0));
-      if (p.r >= full) seen = false;
+    const screen = waveAt(t, waves.length);
+    if (screen.r >= full) {
+      turnTo(FLAT);
+      pen?.clearRect(0, 0, W, H);
+      return through(t);
     }
-    const p = waveAt(t, waves.length);
-    host ??= hostOf();
-    if (p.r < 0.5 || !host) return hideHost();
-    showHost();
-    // The screen comes nearer inside its pin and stands before the pin has passed its edges.
-    const near = mix(0.7, 1, smooth(clamp(p.r / (W * 0.52))));
-    host.style.pointerEvents = 'none';
-    host.style.transformOrigin = `${C.x}px ${C.y}px`;
-    host.style.transform = near < 1 ? `scale(${near.toFixed(4)})` : 'none';
-    host.style.clipPath = p.r >= full ? 'none' : `path('${drop(p.r / near, 1, place(C.x + (p.x - C.x) / near, C.y + (p.y - C.y) / near, 1, 1, p.turn))}')`;
-  }
-  function moment(t: number, hop = 0): void {
-    const late = t >= AT.deep;
-    svg.style.display = late ? 'none' : 'block';
-    if (late) return drawWaves(t);
-    for (const ring of rings) ring.style.visibility = 'hidden';
-    hideHost();
-    drawWord(t, hop);
+    // Nothing outside the deepest wave that already covers everything can be seen.
+    let deepest = -1;
+    for (let k = 0; k < waves.length; k++) if (waveAt(t, k).r >= full) deepest = k;
+    ground(waves[deepest] ?? paints.paper);
+    for (let k = deepest + 1; k < waves.length; k++) {
+      const p = waveAt(t, k);
+      if (p.r > 0.5) fill(still.unit, unit(p), waves[k] ?? paints.paper);
+    }
+    if (screen.r < 0.5 || !pen) return;
+    through(t);
+    pen.globalCompositeOperation = 'destination-out';
+    fill(still.unit, unit(screen), '#000');
+    pen.globalCompositeOperation = 'source-over';
   }
 
   /* ── playing ── */
-  const length = LENGTH[mode];
-  const touches = mode === 'calm' ? [] : mode === 'full' ? TOUCHES : TOUCHES.filter(([t]) => t > SHORT.from).map(([t, name]) => [Math.round(toShort(t)), name] as const);
-  const hold = mode === 'full' ? AT.still - 11 : mode === 'short' ? SHORT.stand - 1 : 0;
+  const speed = SPEED[mode];
+  const hold = AT.still - 11;
+  /** How fast it goes now, with the hurry of a finger. */
+  let pace = speed;
   let over = false;
-  let fast = 1;
-  let waiting = true;
-  let waited = 0;
-  let patience = mode === 'full' ? PATIENCE : 0;
-  /** How high the pin is now, in units: a hop is finished before anything else begins. */
-  let hop = 0;
+  let hurried = false;
+  let there = false;
+  /** How much of the story the phone was too slow to show, ms. */
+  let skipped = 0;
   let done = (): void => undefined;
-  const go = (): void => void (waiting = false);
-  ready.then(go, go);
+  let frame = 0;
+  const timers: ReturnType<typeof setTimeout>[] = [];
+  const later = (what: () => void, ms: number): void => void timers.push(setTimeout(what, ms));
+  const nextFrame = (what: (now: number) => void): void => void (frame = requestAnimationFrame((now) => over || what(now)));
 
-  const me: Play = {
-    length,
-    speed: 1,
-    draw(ms) {
-      const t = clamp(ms, 0, length);
-      if (mode !== 'calm') {
-        hop = waited > HOP.first && t <= hold ? Math.max(0, push((waited - HOP.first) % HOP.every, 300, 420, 7)) : 0;
-        return moment(mode === 'short' ? fromShort(t) : t, hop);
+  /** The story from the falling ball to the screen. */
+  function tell(): void {
+    canvas.className = '';
+    let last = 0;
+    let bare = false;
+    let t = BEGIN;
+    let behind = 0;
+    let waited = 0;
+    /** How high the pin is now, in units: a hop is finished before anything else begins. */
+    let hop = 0;
+    const felt = [...TOUCHES];
+    const step = (now: number): void => {
+      const real = last ? now - last : 0;
+      last = now;
+      let dt = Math.min(50, real);
+      behind += real - dt;
+      if (behind > SLIP) {
+        dt += behind - SLIP;
+        skipped += behind - SLIP;
+        behind = SLIP;
       }
-      moment(AT.still - 20);
-      host ??= hostOf();
-      if (!host || t === 0) return;
-      showHost();
-      host.style.opacity = smooth(span(t, 140, length)).toFixed(3);
+      if (hurried && there) pace = Math.min(Math.max(1.5, (AT.end - t) / 240), pace + dt * 0.06);
+      t += dt * pace;
+      if ((!there || hop > 0.4) && t > hold) {
+        t = hold;
+        waited += dt;
+        behind = 0;
+      } else waited = 0;
+      hop = waited > HOP.first && t <= hold ? Math.max(0, push((waited - HOP.first) % HOP.every, 300, 420, 7)) : 0;
+      let touch: FeelName | undefined;
+      while (felt[0] && t >= felt[0][0]) touch = felt.shift()?.[1];
+      if (touch) feel(touch);
+      me.draw(t, hop);
+      // The canvas covers everything by itself now, and a hole in it has to show the screen.
+      if (!bare) box.style.background = 'none';
+      bare = true;
+      if (t >= AT.end) me.end();
+      else nextFrame(step);
+    };
+    nextFrame(step);
+  }
+  /** With less motion the finished word stands and gives way. */
+  function fade(): void {
+    onShow();
+    box.style.transition = `opacity ${FADE}ms ease-out`;
+    box.style.opacity = '0';
+    later(() => me.end(), FADE + 40);
+  }
+
+  const me = {
+    draw(t: number, hop = 0): void {
+      if (t >= AT.deep) drawWaves(t);
+      else drawWord(t, hop);
     },
-    hurry() {
-      fast = Math.max(fast, 1.01);
+    hurry(): void {
+      hurried = true;
     },
-    end() {
+    end(): void {
       if (over) return;
       over = true;
-      // The last wave would lie over the screen for one more frame.
+      cancelAnimationFrame(frame);
+      timers.forEach(clearTimeout);
+      nearer?.cancel();
       box.style.display = 'none';
-      if (host) for (const name of ['transform', 'transformOrigin', 'clipPath', 'zIndex', 'opacity', 'pointerEvents'] as const) host.style[name] = '';
+      if (!shown) {
+        shown = true;
+        onShow();
+      }
       done();
     },
-    start: () => new Promise((resolve) => {
+    start: (): Promise<void> => new Promise((resolve) => {
       done = resolve;
-      let last = 0;
-      let t = 0;
-      const felt = [...touches];
-      const step = (now: number): void => {
-        if (over) return;
-        const dt = last ? Math.min(50, now - last) : 0;
-        last = now;
-        if (fast > 1 && !waiting) fast = Math.min(Math.max(1.5, (length - t) / 240), fast + dt * 0.06);
-        const stands = waiting && patience > 0 && t >= AT.fall - 20 && t < AT.hit;
-        if (stands) patience -= fast > 1 ? patience : dt;
-        else t += dt * me.speed * fast;
-        if ((waiting || hop > 0.4) && t > hold) {
-          t = hold;
-          waited += dt * me.speed;
-        } else waited = 0;
-        let touch: FeelName | undefined;
-        while (felt[0] && t >= felt[0][0]) touch = felt.shift()?.[1];
-        if (touch) feel(touch);
-        me.draw(t);
-        if (t >= length) me.end();
-        else requestAnimationFrame(step);
+      const began = performance.now();
+      const calm = mode === 'calm';
+      let told = false;
+      let asked = false;
+      const go = (): void => {
+        if (told || over) return;
+        told = true;
+        if (calm) return fade();
+        // A hop under way is finished first: the "t" must stand when the canvas takes over.
+        const at = performance.now() - began;
+        const round = (at - SKIP.first) % SKIP.every;
+        const rest = at < RISING ? RISING - at : at > SKIP.first && round < SKIP.every * SKIP.part ? SKIP.every * SKIP.part - round : 0;
+        later(tell, rest);
       };
-      requestAnimationFrame(step);
+      const open = (): void => {
+        there = true;
+        go();
+      };
+      /** The app is there: when it has done its first pictures, nothing stands in the way. */
+      const quiet = (since: number, last: number, good: number): void => nextFrame((now) => {
+        const calmNow = last && now - last < QUIET.gap ? good + 1 : 0;
+        if (calmNow >= QUIET.frames || performance.now() - since > QUIET.most) open();
+        else quiet(since, now, calmNow);
+      });
+      const arrived = (): void => {
+        if (asked || over) return;
+        asked = true;
+        // Frames may not come at all, on a phone that saves its strength or has the app behind something. Timers do.
+        later(open, QUIET.most + 100);
+        later(() => me.end(), QUIET.most + (calm ? FADE : AT.end / speed) + SAFETY);
+        quiet(performance.now(), 0, 0);
+      };
+      ready.then(arrived, arrived);
+      if (!calm) later(go, PATIENCE);
     }),
   };
-  me.draw(0);
+  box.style.setProperty('--foot', `${Math.round(base.y0)}px`);
+  me.draw(mode === 'calm' ? AT.still - 20 : BEGIN);
+  // Until the story begins only the "t" is on the canvas and moves with it, so what is behind has the same colour.
+  if (mode !== 'calm') canvas.className = 'intro-waits';
   return me;
 }

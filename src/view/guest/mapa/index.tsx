@@ -1,5 +1,6 @@
 import type { Id, LatLng } from '../../api/contract';
 import { preloadMap } from '../../map';
+import { afterCalm } from '../../shell/calm';
 import { defineFeature } from '../../shell/routes';
 import type { Filter } from './places';
 
@@ -18,7 +19,7 @@ declare module '../../shell/sheets' {
 }
 
 // The map is the heaviest thing in the app. It wakes up once the first screen has long been standing.
-setTimeout(() => (typeof requestIdleCallback === 'function' ? requestIdleCallback(preloadMap, { timeout: 4000 }) : preloadMap()), 3500);
+afterCalm(() => (typeof requestIdleCallback === 'function' ? requestIdleCallback(preloadMap, { timeout: 4000 }) : preloadMap()), 2000);
 
 export default defineFeature({
   routes: { 'guest.map': () => import('./Map') },

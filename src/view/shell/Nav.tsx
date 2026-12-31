@@ -9,6 +9,7 @@ import { glossary } from '../i18n/glossary';
 import { Icon, type IconName } from '../kit/icons';
 import { barwa, fontReady, type Barwa } from '../theme';
 import { router } from './app';
+import { afterCalm } from './calm';
 import { hueOfTab, useLightOf } from './light';
 import { menu } from './menu';
 import { preload, TABS, type Tab, type World } from './routes';
@@ -92,10 +93,7 @@ export const Nav = memo(function Nav({ world, tab, screen, badges, frameRef, onH
   }, [world, locale]);
   // The middle screen is the one people wait for: have its code ready.
   const middle = tabs[2] as Tab;
-  useEffect(() => {
-    const timer = setTimeout(() => void preload(middle).catch(() => {}), 1200);
-    return () => clearTimeout(timer);
-  }, [middle]);
+  useEffect(() => afterCalm(() => void preload(middle).catch(() => {}), 1200), [middle]);
 
   const down = (event: PointerEvent<HTMLElement>) => {
     pulled.current = false;

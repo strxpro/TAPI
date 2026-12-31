@@ -358,28 +358,56 @@ const gone = async (h, within) => {
   await clean(h);
 };
 
-test('powitanie: za pierwszym razem całe, dotknięcie je pogania, a potem jest krótkie', { view, path: '/?intro', storage: { 'shell.intro': null } }, async (h) => {
+/** What the canvas of the welcome shows: how much of it is ink, 0–1, and whether a hole is open in it. */
+const canvasNow = (h) => h.page.evaluate(() => {
+  const canvas = document.querySelector('.intro canvas');
+  if (!canvas) return null;
+  const small = Object.assign(document.createElement('canvas'), { width: 39, height: 84 });
+  const pen = small.getContext('2d');
+  pen.drawImage(canvas, 0, 0, 39, 84);
+  const dots = pen.getImageData(0, 0, 39, 84).data;
+  let [ink, open] = [0, 0];
+  for (let i = 0; i < dots.length; i += 4) {
+    if (dots[i + 3] < 40) open++;
+    else if (dots[i] + dots[i + 1] + dots[i + 2] < 200) ink++;
+  }
+  return { ink: ink / (39 * 84), open: open / (39 * 84), waits: canvas.className === 'intro-waits' };
+});
+
+test('powitanie: za pierwszym razem całe, a dotknięcie je pogania', { view, path: '/?intro', storage: { 'shell.intro': null } }, async (h) => {
   await expect(h.page.locator('.intro')).toBeVisible();
-  // The last wave is gone before the screen takes off its pin: otherwise it covers the finished screen for one frame.
-  await h.page.evaluate(() => {
-    const [frame, intro] = ['.frame', '.intro'].map((one) => document.querySelector(one));
-    let through = false;
-    new MutationObserver(() => {
-      if (frame.style.zIndex === '1') through = true;
-      else if (through) window.endsWith ??= getComputedStyle(intro).display;
-    }).observe(frame, { attributeFilter: ['style'] });
-  });
+  // It begins with the „t” alone, never with the finished word.
+  const first = await canvasNow(h);
+  expect(first.waits).toBe(true);
+  expect(first.ink).toBeGreaterThan(0.015);
+  expect(first.ink).toBeLessThan(0.07);
   await h.wait(1200);
   await expect(h.page.locator('.intro')).toBeVisible();
   await h.page.touchscreen.tap(195, 500);
   await gone(h, 2400);
-  expect(await h.page.evaluate(() => window.endsWith)).toBe('none');
   expect(h.memory.storage['shell.intro']).toBeTruthy();
 });
 
-test('powitanie następnym razem: krótko i samo', { view, path: '/?intro' }, (h) => gone(h, 1900));
+test('powitanie następnym razem: też od początku, tylko żwawiej', { view, path: '/?intro' }, async (h) => {
+  expect((await canvasNow(h)).waits).toBe(true);
+  await gone(h, 4200);
+});
 
-test('powitanie przy ograniczonym ruchu: znak stoi i ustępuje ekranowi', { view, path: '/?intro', storage: { 'shell.intro': null }, reducedMotion: true }, (h) => gone(h, 1900));
+test('powitanie nie zacina się: gdy telefon nie daje klatek, i tak ustępuje ekranowi', { view, path: '/?intro' }, async (h) => {
+  await h.page.addInitScript(() => {
+    const real = window.requestAnimationFrame.bind(window);
+    let left = 12;
+    const kept = [];
+    // A phone that saves its strength does not lose frames, it gives them later.
+    setInterval(() => document.querySelector('.intro') || kept.splice(0).forEach(real), 50);
+    window.requestAnimationFrame = (what) => (left-- > 0 || !document.querySelector('.intro') ? real(what) : kept.push(what));
+  });
+  await h.page.reload({ waitUntil: 'commit' });
+  await expect(h.page.locator('.intro')).toBeVisible();
+  await gone(h, 6000);
+});
+
+test('powitanie przy ograniczonym ruchu: znak stoi i ustępuje ekranowi', { view, path: '/?intro', storage: { 'shell.intro': null }, reducedMotion: true }, (h) => gone(h, 2600));
 
 for (const locale of ['pl', 'en', 'it']) {
   test(`pasek mieści słowa przy 320 px (${locale})`, { view, locale, width: 320, height: 640 }, async (h) => {

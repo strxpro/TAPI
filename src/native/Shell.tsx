@@ -36,7 +36,7 @@ import { GOOGLE_PAGE } from '../view/config/google';
 
 const VIEW: number = require('../../assets/app.html');
 /** The two colours of the splash (app.json): the first picture of the view stands on the same one. */
-const SUN = '#FFD11D';
+const SUN = '#FFD335';
 const INK = '#1C1626';
 const splash = (): Chrome => (scheme() === 'dark' ? { statusBar: 'light', background: INK } : { statusBar: 'dark', background: SUN });
 interface Chrome {
@@ -45,6 +45,10 @@ interface Chrome {
 }
 /** A view that never says `app.ready` is still better than an endless splash. */
 const PATIENCE = 1500;
+/** The view shows its first picture at once. This long without it, and it has got stuck: it is opened anew, and the second time we say so. */
+const STUCK = 12_000;
+/** The document lies on the phone; only the very first start may have to bring it. */
+const READING = 45_000;
 /** More restarts than that within a minute: it is broken, not unlucky. */
 const MAX_RESTARTS = 3;
 
@@ -63,6 +67,14 @@ function readView(): Promise<string> {
     html = undefined;
   });
   return html;
+}
+/** Nothing may be waited for without end: the splash would lie over everything for good. */
+function inTime<T>(work: Promise<T>, ms: number, what: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${what}: nothing after ${ms} ms`)), ms);
+  });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
 }
 
 async function firstLink(): Promise<Opened | null> {
@@ -93,6 +105,9 @@ export function Shell() {
   const insetsNow = useRef<Insets>(insets);
   const answer = useRef<((result: ScanResult) => void) | null>(null);
   const restarts = useRef<number[]>([]);
+  /** Runs until the view on the screen says `app.ready`. */
+  const stuck = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const stuckBefore = useRef(false);
   /** The view died in the background. It comes back together with the user. */
   const revive = useRef(false);
 
@@ -112,6 +127,7 @@ export function Shell() {
 
   const open = useCallback(async (start: Boot['start']) => {
     ready.current = false;
+    clearTimeout(stuck.current);
     stopPattern();
     voice.cancel();
     void holdScreen({ awake: false, bright: false });
@@ -119,7 +135,10 @@ export function Shell() {
     answer.current = null;
     try {
       const cold = start === 'cold';
-      const [document, storage, opened, login] = await Promise.all([readView(), loadStore(), cold ? firstLink() : null, cold ? firstLogin() : null]);
+      const [document, storage, opened, login] = await inTime(
+        Promise.all([readView(), loadStore(), cold ? firstLink() : null, cold ? firstLogin() : null]),
+        READING, 'the start',
+      );
       if (login) logins.keep({ url: login });
       const { theme } = getPrefs();
       if (theme !== 'system') {
@@ -131,6 +150,7 @@ export function Shell() {
       setPage((before) => ({ run: (before?.run ?? 0) + 1, html: withBoot(document, boot) }));
     } catch (error) {
       console.error(error);
+      html = undefined;
       setBroken(true);
       SplashScreen.hide();
     }
@@ -138,6 +158,7 @@ export function Shell() {
 
   const recover = useCallback(() => {
     ready.current = false;
+    clearTimeout(stuck.current);
     mail.viewLost(Date.now());
     logins.viewLost(Date.now());
     if (AppState.currentState !== 'active') {
@@ -155,6 +176,24 @@ export function Shell() {
       void open('recovered');
     }
   }, [mail, logins, open]);
+
+  const run = page?.run;
+  useEffect(() => {
+    if (run === undefined) return;
+    stuck.current = setTimeout(() => {
+      if (ready.current) return;
+      if (stuckBefore.current) {
+        stuckBefore.current = false;
+        setPage(null);
+        setBroken(true);
+        SplashScreen.hide();
+      } else {
+        stuckBefore.current = true;
+        recover();
+      }
+    }, STUCK);
+    return () => clearTimeout(stuck.current);
+  }, [run, recover]);
 
   useEffect(() => {
     void open('cold');
@@ -217,6 +256,8 @@ export function Shell() {
   stage.current = {
     ready() {
       ready.current = true;
+      stuckBefore.current = false;
+      clearTimeout(stuck.current);
       SplashScreen.hide();
       mail.take().forEach((event) => emit('opened', event));
       logins.take().forEach((event) => emit('login', event));

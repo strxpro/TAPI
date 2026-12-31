@@ -9,6 +9,7 @@ import { Messages, say } from '../kit/say';
 import { onTheme, setLook, setWorld, groundNow } from '../theme';
 import { gate, router, useNav, useSessionInShell, useStarting, useVenueId } from './app';
 import { useOpening } from './Boot';
+import { afterCalm } from './calm';
 import { DemoBadge } from './DemoBadge';
 import { Corner, Find } from './Corner';
 import { wearAccent } from './accent';
@@ -169,10 +170,7 @@ export function Frame({ session, online, demo, queue = 0, welcome = false }: Fra
     if (!opened.current) app.ready();
     opened.current = opening;
   }, [opening]);
-  useEffect(() => {
-    const timer = setTimeout(() => void preloadRest(world), 1200);
-    return () => clearTimeout(timer);
-  }, [world]);
+  useEffect(() => afterCalm(() => void preloadRest(world), 1200), [world]);
 
   const sheets = transition?.motion.kind === 'sheet' || transition?.direction === 'forward' ? unique([...transition.before.sheets, ...nav.sheets, ...transition.after.sheets]) : nav.sheets;
   const stands = navStands(nav, starting);

@@ -1,10 +1,27 @@
-/* Under the last wave the screen itself lies over it (intro/play.ts), so its own room has to be closed. */
+/* The welcome lies over the first screen until its last wave opens a hole in it (intro/play.ts). */
 .boot { isolation: isolate; }
+/* A layer of its own from the start: made at the moment the screen comes nearer, it would be painted anew just then. */
+.frame[data-opening] { will-change: transform; }
 .intro { position: absolute; inset: 0; z-index: 10; overflow: hidden; contain: strict; touch-action: none; }
-.intro svg { position: absolute; left: 0; top: 0; display: block; }
-.intro .intro-wave { visibility: hidden; will-change: transform; transform-origin: 0 0; }
+.intro canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+/* The "t" while the app is being started. Only transforms, so the phone moves it by itself and a busy script cannot stop it. The times are in play.ts too. */
+.intro-waits { transform-origin: 50% var(--foot, 60%); will-change: transform; animation: intro-up .46s both, intro-skip 1.5s 1s infinite; }
+@keyframes intro-up {
+  0% { transform: scale(1.12, 0); animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
+  52% { transform: scale(.96, 1.06); animation-timing-function: ease-in-out; }
+  78% { transform: scale(1.012, .985); animation-timing-function: ease-in-out; }
+  100% { transform: none; }
+}
+@keyframes intro-skip {
+  0% { transform: none; animation-timing-function: ease-in-out; }
+  9% { transform: scale(1.05, .92); animation-timing-function: cubic-bezier(.2, .6, .4, 1); }
+  22% { transform: translateY(-5vh) scale(.97, 1.05); animation-timing-function: cubic-bezier(.6, 0, .85, .5); }
+  33% { transform: scale(1.06, .9); animation-timing-function: ease-in-out; }
+  40% { transform: scale(.985, 1.02); animation-timing-function: ease-in-out; }
+  46%, 100% { transform: none; }
+}
 
 /* Before the first script, and until the first picture: the splash of the phone goes on (app.json, the same two colours; no property is known yet). */
-html:not([data-theme]), html:not([data-theme]) body, html[data-splash], html[data-splash] body { background: #FFD11D; }
+html:not([data-theme]), html:not([data-theme]) body, html[data-splash], html[data-splash] body { background: #FFD335; }
 html[data-theme=dark][data-splash], html[data-theme=dark][data-splash] body { background: #1C1626; }
 @media (prefers-color-scheme: dark) { html:not([data-theme]), html:not([data-theme]) body { background: #1C1626; } }

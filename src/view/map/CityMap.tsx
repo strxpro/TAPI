@@ -5,6 +5,7 @@ import { ACCENTS } from '../theme/tokens';
 import { cityOf, KRAKOW } from './cities';
 import { groundUnder, GUEST_DARK, GUEST_LIGHT, VEIL } from './colors';
 import { copy, CREDIT, CREDIT_OSM } from './copy';
+import { whenCalm } from '../shell/calm';
 import type { EngineEvents, MapEngine } from './engine';
 import { fogHoles, samePlace } from './fog';
 import { alongM, formatDistance, lengthM } from './geo';
@@ -191,7 +192,7 @@ export function CityMap(props: CityMapProps) {
   useEffect(() => {
     if (!wanted || ready) return;
     let here = true;
-    loadEngine().then((loaded) => here && setReady(loaded), () => here && changeStatus('none'));
+    whenCalm().then(loadEngine).then((loaded) => here && setReady(loaded), () => here && changeStatus('none'));
     return () => {
       here = false;
     };

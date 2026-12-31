@@ -7,7 +7,7 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#FFD11D",
+    "backgroundColor": "#FFD335",
     "locales": {
       "pl": "./locales/pl.json",
       "en": "./locales/en.json",
@@ -101,7 +101,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#FFD11D",
+          "backgroundColor": "#FFD335",
           "image": "./assets/splash-icon.png",
           "imageWidth": 64,
           "resizeMode": "contain",

@@ -1,7 +1,7 @@
 /**
  * The first picture, in the colour of the splash of the phone (app.json): the ball that becomes the pin, and through the
- * pin the real first screen (intro/play.ts). Whole the first time on this phone, short later, calm for people who asked
- * the phone for less motion. It waits for no network, and a touch goes through the rest of it quickly.
+ * pin the real first screen (intro/play.ts). Always from its beginning: in full the first time on this phone, brisker
+ * later, calm for people who asked the phone for less motion. It waits for no network, and a touch goes through the rest of it quickly.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { app, storage } from '../feel/bridge';
@@ -22,7 +22,7 @@ function paints(): Paints {
   const waves = WAVES.map((hue) => tones(hue).full);
   return look() === 'dark' ? { paper: INK, ink: tones(WORLD_HUE.guest, 'dark').ink, pin: sun, waves } : { paper: sun, ink: INK, pin: INK, waves };
 }
-const modeNow = (): Mode => (calm() ? 'calm' : storage.get(KEY) === null ? 'full' : 'short');
+const modeNow = (): Mode => (calm() ? 'calm' : storage.get(KEY) === null ? 'full' : 'again');
 
 interface Props {
   /** The screen begins to show through the pin: the bottom bar may come up. */

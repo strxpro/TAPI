@@ -169,7 +169,7 @@ export async function open(options = {}) {
   if (!existsSync(view)) throw new Error(`Nie ma ${view}. Złóż widok: npm run view`);
   const html = readFileSync(view, 'utf8');
   // The door of the very first start is behind this person. A test of the door asks for `storage: { 'shell.siemka': null }`.
-  // The same with the first picture: here it is the short one, `'shell.intro': null` brings the whole.
+  // The same with the first picture: here it is the brisk one, `'shell.intro': null` brings the whole.
   // Around the new year the ice of the first screen breaks once: `'tapi.newyear': null` lets it.
   const memory = Object.fromEntries(Object.entries({ 'shell.siemka': '1', 'shell.intro': '1', 'tapi.newyear': '9999', ...storage }).filter(([, v]) => v !== null).map(([k, v]) => [k, typeof v === 'string' ? v : JSON.stringify(v)]));
   const fake = phone({ locale, theme, location, safeArea, storage: memory, boot });

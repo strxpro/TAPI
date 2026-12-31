@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode, type RefObject } from 'react';
 import type { VenueCard } from '../../api/contract';
 import { Button, feel } from '../../kit';
 import { useT } from '../../i18n/core';
+import { whenCalm } from '../../shell/calm';
 import type { City, Room } from './data';
 import { Cards } from './Cards';
 import { EventsFloor } from './EventsFloor';
@@ -49,13 +50,25 @@ function useOneByOne(all: number): number {
   const [ready, setReady] = useState(1);
   useEffect(() => {
     if (ready >= all) return;
-    const idle = window.requestIdleCallback as typeof window.requestIdleCallback | undefined;
-    if (idle) {
-      const id = idle(() => setReady(ready + 1), { timeout: 300 });
-      return () => cancelIdleCallback(id);
-    }
-    const id = setTimeout(() => setReady(ready + 1), 30);
-    return () => clearTimeout(id);
+    let off = (): void => undefined;
+    let here = true;
+    // Not while the welcome plays over the first screen.
+    void whenCalm().then(() => {
+      if (!here) return;
+      const more = () => setReady(ready + 1);
+      const idle = window.requestIdleCallback as typeof window.requestIdleCallback | undefined;
+      if (idle) {
+        const id = idle(more, { timeout: 300 });
+        off = () => cancelIdleCallback(id);
+      } else {
+        const id = setTimeout(more, 30);
+        off = () => clearTimeout(id);
+      }
+    });
+    return () => {
+      here = false;
+      off();
+    };
   }, [ready, all]);
   return ready;
 }
