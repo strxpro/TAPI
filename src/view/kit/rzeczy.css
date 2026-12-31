@@ -18,6 +18,7 @@ body > .arkusz { position: fixed; max-width: 460px; margin: 0 auto; }
 
 /* ── the thing of a place ── */
 .rzecz-pin { position: relative; display: block; flex: none; }
+.rzecz-pin[data-drawn] { display: grid; place-items: center; padding-bottom: 6%; background: var(--full); }
 .rzecz-pin > .k-photo { position: absolute; inset: 0; min-height: 0; }
 
 /* ── a row with a thing ── */

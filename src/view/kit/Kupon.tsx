@@ -104,6 +104,7 @@ export function Kupon({ title, terms, cost, have = null, picture, kind, hue, cod
       else x.tune(SPRINGS.pop).to(0);
     },
   });
+  const [before = '', after = ''] = t('lacks', { n: '|' }).split('|');
   const price = cost ? String(cost) : t('free');
   const wrong = act.state === 'fail' || act.state === 'off';
   return (
@@ -115,8 +116,8 @@ export function Kupon({ title, terms, cost, have = null, picture, kind, hue, cod
       </div>
       <span className="kupon-thing"><Rzecz picture={picture ?? null} {...(kind && { kind })} size={104} /></span>
       {mine ? null : (
-        <button ref={stub} type="button" className="kupon-stub" data-press="" aria-label={`${t('tear', { title })}, ${cost ? `${cost} ${t('points')}` : t('free')}`} aria-busy={act.state === 'busy' || undefined} style={drag.style} onPointerDown={drag.onPointerDown} onClick={tear}>
-          {act.state === 'busy' ? <BusyPin size={26} /> : lack ? <><small>{t('lacks', { n: lack })}</small></> : <><b data-word={cost ? undefined : ''}>{price}</b>{cost ? <small>{t('points')}</small> : null}</>}
+        <button ref={stub} type="button" className="kupon-stub" data-press="" aria-label={`${t('tear', { title })}, ${cost ? `${cost} ${t('points')}` : t('free')}${lack ? `. ${t('lacks', { n: lack })}` : ''}`} aria-busy={act.state === 'busy' || undefined} style={drag.style} onPointerDown={drag.onPointerDown} onClick={tear}>
+          {act.state === 'busy' ? <BusyPin size={26} /> : lack ? <>{before.trim() ? <small>{before}</small> : null}<b>{lack}</b>{after.trim() ? <small>{after}</small> : null}</> : <><b data-word={cost ? undefined : ''}>{price}</b>{cost ? <small>{t('points')}</small> : null}</>}
         </button>
       )}
     </div>

@@ -33,7 +33,7 @@ export interface WierszProps {
 export function Wiersz({ children, sub, picture, kind, hue, start, end, code, dim, onPress, arrow, morph, label }: WierszProps) {
   const inside = (
     <>
-      {start !== undefined ? <span className="wiersz-start">{start}</span> : kind || picture ? <span className="wiersz-start"><Rzecz picture={picture ?? null} {...(kind && { kind })} size={58} /></span> : null}
+      {start !== undefined ? <span className="wiersz-start">{start}</span> : kind || picture ? <span className="wiersz-start"><Rzecz field picture={picture ?? null} {...(kind && { kind })} size={58} /></span> : null}
       <span className="wiersz-main"><b>{children}</b>{sub ? <small>{sub}</small> : null}</span>
       {code ? <span className="wiersz-code">{code}</span> : end !== undefined && end !== null ? <span className="wiersz-end">{end}</span> : null}
       {arrow ? <Icon name="next" size={19} weight={2.3} /> : null}

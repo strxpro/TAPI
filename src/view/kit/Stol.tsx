@@ -163,7 +163,7 @@ export function Stol({ people, onPeople, max = 8, tables, at = 0, onAt, height =
         {tables.map(({ id, picture, kind }, i) => (
           <div key={id} ref={(el) => void (plates.current[i] = el)} className="stol-plate">
             <i />
-            {Math.abs(i - at) < 2 ? <Rzecz picture={picture ?? null} {...(kind && { kind })} size={136} /> : null}
+            {Math.abs(i - at) < 2 ? <Rzecz picture={picture ?? null} {...(kind && { kind })} size={kind && !picture ? 112 : 136} field /> : null}
           </div>
         ))}
         {Array.from({ length: seats }, (_, i) => (

@@ -27,6 +27,8 @@ const R = 202;
 const RAD = Math.PI / 180;
 /** From an hour to px of a finger along the edge. */
 const PX = R * HOUR * RAD;
+/** How far it goes on after the finger, hours for one px/s. */
+const GOES_ON = 0.0016;
 /** Closer to now than this is now. */
 const NEAR = 0.3;
 
@@ -110,7 +112,7 @@ export function Tarcza({ value, onChange, now, count, label, height = 230 }: Tar
     if (!own) return;
     if (own.moved) {
       const { vx } = event.type === 'pointercancel' ? { vx: 0 } : own.speed.read(event.timeStamp);
-      const goal = settle(turn.p - (vx / PX) * 0.32, 'swipe', -vx / PX);
+      const goal = settle(turn.p - vx * GOES_ON, 'swipe', -vx / PX);
       return feel(goal === now ? 'zatrzask' : 'przeskok');
     }
     const box = host.current?.getBoundingClientRect();

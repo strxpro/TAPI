@@ -109,7 +109,6 @@ function Sheet({ open, onClose, onGone, title, label, children, from, hue }: Ark
     const page = document.documentElement;
     page.dataset.arkusz = String(Number(page.dataset.arkusz ?? 0) + 1);
     const before = document.activeElement;
-    (p.querySelector<HTMLElement>('[data-autofocus]') ?? p).focus({ preventScroll: true });
     return () => {
       offSize();
       offPull();
@@ -132,6 +131,13 @@ function Sheet({ open, onClose, onGone, title, label, children, from, hue }: Ark
       opened.current = performance.now();
       feel('rosnie');
       void skinned.open(calm());
+      // What is not seen cannot take the focus, and the rubber shows itself only with its first drawing.
+      const [s, p] = [skin.current, pane.current];
+      if (s && p && !p.contains(document.activeElement)) {
+        s.style.clipPath ||= 'inset(50%)';
+        s.style.visibility = 'visible';
+        (p.querySelector<HTMLElement>('[data-autofocus]') ?? p).focus({ preventScroll: true });
+      }
     } else {
       feel('zatrzask');
       pull.tune(SPRINGS.page).to(0);

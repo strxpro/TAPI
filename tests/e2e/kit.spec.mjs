@@ -39,7 +39,7 @@ const spill = (h) =>
     return bad;
   });
 
-for (const name of ['city', 'choosing', 'venue', 'today', 'queue', 'form', 'dense', 'states', 'hard', 'scanner', 'icons']) {
+for (const name of ['city', 'choosing', 'venue', 'today', 'queue', 'form', 'dense', 'states', 'hard', 'scanner', 'icons', 'guziki', 'papier', 'stolik', 'adresy', 'pietra']) {
   for (const [width, zoom, theme] of [[320, 130, 'dark'], [430, 100, 'light']]) {
     test(`${name}: litery w swoich polach, ${width} px, tekst ${zoom} %, ${theme}`, scene(name, { width, zoom, theme }), async (h) => {
       await h.wait(400);
@@ -70,12 +70,18 @@ test('nagłówek chowa się w zwarty pasek i wraca, a rama o tym wie', scene('ci
   await expect(h.page.locator('html')).not.toHaveAttribute('data-compact', '');
 });
 
-test('przełącznik: czarna pigułka stoi pod wybraną częścią, strzałki działają', scene('choosing'), async (h) => {
-  const pill = () => h.page.locator('.k-segments > i').evaluate((el) => { const b = el.getBoundingClientRect(); return [Math.round(b.x), Math.round(b.width)]; });
-  const part = (name) => h.page.getByRole('radio', { name }).evaluate((el) => { const b = el.getBoundingClientRect(); return [Math.round(b.x), Math.round(b.width)]; });
+test('pasek: czarne pole stoi pod wybraną częścią i jest najszersze, strzałki działają', scene('choosing'), async (h) => {
+  const pill = () => h.page.getByRole('radio', { name: 'Tydzień' }).evaluate((el) => {
+    const skin = el.querySelector('.k-pasek-skin');
+    const right = parseFloat(/inset\(0px ([\d.]+)px|inset\(0 ([\d.]+)px/.exec(skin.style.clipPath).slice(1).find(Boolean));
+    return [Math.round(skin.getBoundingClientRect().x), Math.round(skin.offsetWidth - right)];
+  });
+  const part = (name) => h.page.getByRole('radio', { name, exact: true }).evaluate((el) => { const b = el.getBoundingClientRect(); return [Math.round(b.x), Math.round(b.width)]; });
   await h.page.getByRole('radio', { name: 'Tydzień' }).click();
   await h.wait(500);
-  expect(await pill()).toEqual(await part('Tydzień'));
+  const [at, stands] = [await pill(), await part('Tydzień')];
+  expect(Math.max(...at.map((n, i) => Math.abs(n - stands[i])))).toBeLessThanOrEqual(1);
+  expect((await part('Tydzień'))[1]).toBeGreaterThan((await part('Dzień'))[1] * 1.2);
   await h.page.keyboard.press('ArrowRight');
   await expect(h.page.getByRole('radio', { name: 'Miesiąc' })).toHaveAttribute('aria-checked', 'true');
   await h.tap(h.page.getByRole('switch', { name: /Rezerwuj online/ }));
@@ -280,4 +286,152 @@ test('decyzja: karta w locie daje się złapać i cofnąć, zanim cokolwiek posz
   await clock.runFor(1200);
   await expect(h.page.getByRole('heading', { name: /Bułkę/ })).toBeVisible();
   await expect(h.page.getByRole('heading', { name: /stojaki/ })).toHaveCount(0);
+});
+
+test('pasek: palec jedzie po nim, wybiera to, na czym puści, zajętego nie', scene('stolik'), async (h) => {
+  const hour = (name) => h.page.getByRole('radio', { name });
+  await h.drag(hour('19:00'), hour('20:00'), { ms: 300 });
+  await expect(hour('20:00')).toHaveAttribute('aria-checked', 'true');
+  await expect(h.page.locator('.stol-says')).toContainText('20:00');
+  await h.tap(await middle(hour('18:30')));
+  await expect(hour('20:00')).toHaveAttribute('aria-checked', 'true');
+});
+
+test('guzik mówi, co się dzieje: zajęty, zrobione, błąd, brak sieci', scene('guziki'), async (h) => {
+  const all = h.page.locator('.k-button');
+  await h.tap(button(h, 'Zapisz miejsce'));
+  await expect(all.nth(0)).toHaveAttribute('aria-busy', 'true');
+  await expect(all.nth(0)).toContainText('Chwila');
+  // A second touch of a busy button starts nothing.
+  await h.tap(all.nth(0));
+  await expect(all.nth(0)).toContainText('Zapisane');
+  await h.tap(button(h, 'Zarezerwuj'));
+  await expect(all.nth(1)).toContainText('Nie poszło');
+  await h.tap(button(h, 'Weź kupon'));
+  await expect(all.nth(2)).toContainText('Brak sieci');
+  await h.wait(3600);
+  await expect(all.nth(0)).toContainText('Zapisz miejsce');
+  const played = h.calls('feel.play').map(({ params }) => JSON.stringify(params)).join();
+  expect(played.length).toBeGreaterThan(0);
+});
+
+test('arkusz: wyrasta, zamyka go pociągnięcie, tło, Escape i krzyżyk, a skupienie wraca', scene('guziki'), async (h) => {
+  const sheet = h.page.getByRole('dialog', { name: 'Kto idzie?' });
+  const open = async () => {
+    await h.tap(button(h, 'Otwórz arkusz'));
+    await expect(sheet).toBeVisible();
+    await h.wait(700);
+    expect(await sheet.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  };
+  await open();
+  await h.drag(sheet.getByRole('heading'), [0, 40], { ms: 400, rest: 200 });
+  await expect(sheet).toBeVisible();
+  await h.wait(400);
+  await h.drag(sheet.getByRole('heading'), [0, 180], { ms: 250 });
+  await expect(sheet).toHaveCount(0);
+  await open();
+  await h.page.touchscreen.tap(195, 40);
+  await expect(sheet).toHaveCount(0);
+  await open();
+  await h.page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+  await expect(button(h, 'Otwórz arkusz')).toBeFocused();
+  await open();
+  await h.tap(sheet.getByRole('button', { name: 'Zamknij' }));
+  await expect(sheet).toHaveCount(0);
+});
+
+test('kupon: odrywa go stuknięcie i pociągnięcie, za drogi zostaje na miejscu', scene('papier'), async (h) => {
+  const coupon = h.page.locator('.kupon');
+  await h.drag(coupon.nth(0).getByRole('button'), [30, 0], { ms: 200 });
+  await h.wait(400);
+  await expect(coupon.nth(0)).not.toHaveAttribute('data-mine', 'true');
+  await h.drag(coupon.nth(0).getByRole('button'), [90, 0], { ms: 250 });
+  await expect(coupon.nth(0)).toContainText('K7P4');
+  await expect(h.page.locator('.k-count')).toContainText('80');
+  await h.tap(coupon.nth(1).getByRole('button'));
+  await h.wait(800);
+  await expect(coupon.nth(1)).toContainText('120');
+  await expect(coupon.nth(1)).not.toContainText('K7P4');
+});
+
+test('ocena: stuknięcie, przejechanie palcem i strzałki', scene('papier'), async (h) => {
+  const rate = h.page.getByRole('slider', { name: 'Jak było?' });
+  const pins = h.page.locator('.ocena-row > svg');
+  await h.tap(pins.nth(3));
+  await expect(rate).toHaveAttribute('aria-valuenow', '4');
+  await h.drag(pins.nth(0), pins.nth(2), { ms: 300 });
+  await expect(rate).toHaveAttribute('aria-valuenow', '3');
+  await rate.focus();
+  await h.page.keyboard.press('ArrowRight');
+  await expect(rate).toHaveAttribute('aria-valuenow', '4');
+});
+
+test('stół: krzesło sadza i zwalnia, ostatnia osoba zostaje, palec zmienia lokal', scene('stolik'), async (h) => {
+  const chairs = h.page.locator('.stol-chair');
+  const taken = () => chairs.evaluateAll((all) => all.filter((el) => el.getAttribute('aria-pressed') === 'true').length);
+  const says = h.page.locator('.stol-says');
+  await expect(says).toContainText('dwojga');
+  await h.tap(h.page.locator('.stol-chair[aria-pressed=false]').first());
+  await expect(says).toContainText('trojga');
+  while ((await taken()) > 1) await h.tap(h.page.locator('.stol-chair[aria-pressed=true]').first());
+  await h.tap(h.page.locator('.stol-chair[aria-pressed=true]').first());
+  expect(await taken()).toBe(1);
+  await expect(says).toContainText('jednej');
+  const plates = h.page.locator('.stol-plate');
+  const x = (i) => plates.nth(i).evaluate((el) => el.getBoundingClientRect().x);
+  await h.drag(h.page.locator('.stol-zone'), [-120, 0], { ms: 200 });
+  await h.wait(900);
+  expect(Math.round(await x(1))).toBe(195);
+});
+
+test('tarcza: palec obraca godzinę, środek wraca do teraz, strzałki idą po pół godziny', scene('stolik'), async (h) => {
+  const dial = h.page.getByRole('slider', { name: 'O której' });
+  await dial.scrollIntoViewIfNeeded();
+  const box = await dial.boundingBox();
+  const hour = async () => Number(await dial.getAttribute('aria-valuenow'));
+  await h.drag({ x: box.x + 175, y: box.y + 60 }, [103, 0], { ms: 700, rest: 300 });
+  await h.wait(900);
+  expect(await hour()).toBeCloseTo(18.5, 0);
+  await h.page.touchscreen.tap(box.x + box.width / 2, box.y + 190);
+  await expect(dial).toHaveAttribute('aria-valuetext', '20:30, teraz');
+  await dial.focus();
+  await h.page.keyboard.press('ArrowRight');
+  await expect(dial).toHaveAttribute('aria-valuetext', '21:00');
+});
+
+test('wizytówki: odwrót, rzut, strzałki i karta z tyłu stosu', scene('adresy'), async (h) => {
+  const top = h.page.locator('.karta:not([aria-hidden])');
+  const count = h.page.locator('.talia-turn b');
+  const back = top.locator('> div').nth(1);
+  await expect(back).toHaveAttribute('inert', '');
+  await h.tap(top);
+  await expect(back).not.toHaveAttribute('inert', '');
+  await h.wait(700);
+  await h.tap(button(h, 'Zapisz kontakt'));
+  await expect(h.page.locator('.karta-save').first()).toContainText('Zapisany');
+  await h.drag(top, [-170, 0], { ms: 160 });
+  await expect(count).toHaveText('2 z 5');
+  await h.wait(600);
+  await h.tap(button(h, 'Poprzednia wizytówka'));
+  await expect(count).toHaveText('1 z 5');
+  await h.wait(600);
+  const deck = await h.page.locator('.talia-deck').boundingBox();
+  await h.page.touchscreen.tap(deck.x + 260, deck.y + 22);
+  await expect(count).toHaveText('4 z 5');
+});
+
+test('piętra: światło następnego piętra przychodzi z przewijaniem i nigdy nie skacze', scene('pietra'), async (h) => {
+  const seen = () => h.page.locator('.pietra-sky > i').evaluateAll((all) => all.map((el) => (el.style.visibility === 'hidden' ? 0 : Number(el.style.opacity))));
+  const view = h.page.locator('.k-view');
+  expect(await seen()).toEqual([1, 0, 0, 0]);
+  let last = await seen();
+  for (let y = 0; y <= 900; y += 30) {
+    await view.evaluate((el, top) => { el.scrollTop = top; }, y);
+    await h.wait(40);
+    const now = await seen();
+    expect(Math.abs(now[1] - last[1])).toBeLessThan(0.25);
+    last = now;
+  }
+  expect(last.slice(0, 2)).toEqual([0, 1]);
 });
