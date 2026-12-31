@@ -104,4 +104,4 @@ Dla programistów: `src/view/api/trip.ts` (zasady), `session.ts` (przebieg), `pk
 
 31 grudnia 2026 cały przebieg przeszedł na **prawdziwym serwerze logowania Supabase** (ten sam program, uruchomiony u nas, z prawdziwą bazą) i podstawionych stronach Google i Apple: nowe konto, drugie wejście, ten sam adres w Google i w Apple, ukryty adres, podłączenie, odłączenie, „Anuluj”, blokada, niepotwierdzony cudzy adres, przechwycony i drugi raz użyty kod, powrót pod obcy adres.
 
-**Niesprawdzone, bo wymaga Twoich kont:** prawdziwe okna Google i Apple na telefonie, dostarczanie listów na ukryty adres i oddanie zgody Apple. Nazwy guzików w panelach Google, Apple i Supabase zmieniają się co jakiś czas.
+**Niesprawdzone, bo wymaga Twoich kont:** prawdziwe okna Google i Apple na telefonie, dostarczanie listów na ukryty adres i oddanie zgody Apple. Kroki i zasady Google opisałem według wyników wyszukiwania, bo stron pomocy Google nie dało się stąd otworzyć; Apple i Supabase według ich własnej dokumentacji. Nazwy guzików w panelach Google, Apple i Supabase zmieniają się co jakiś czas.
