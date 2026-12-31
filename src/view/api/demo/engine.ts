@@ -20,7 +20,7 @@ import { memberOf, roleIn } from './rules/people';
 import { keepSample } from './rules/rooms';
 import { isPublic, nextTapAt, tapHours, venueRef } from './rules/venues';
 import type { PersonRow } from './schema';
-import { FIRST_PERSON, seed, welcomeFirst } from './seed';
+import { FIRST_PERSON, seed, seedInBreaks, welcomeFirst } from './seed';
 import { Store, type DemoStorage, type Overlay } from './store';
 import { DAY, MINUTE, dateOf, iso } from './time';
 
@@ -75,7 +75,7 @@ function upgrade(ctx: Ctx, from: number): void {
 export async function createEngine({ storage, now = Date.now, random = randomBytes, shrink }: DemoOptions): Promise<DemoApi> {
   let day = dateOf(now());
   const { version, overlay } = await readState(storage);
-  const db = new Store(seed(now()), overlay);
+  const db = new Store(await seedInBreaks(now()), overlay);
   const live = new Live(random);
   const listeners = new Set<(personId: Id | null) => void>();
   let locale: Locale = 'pl';

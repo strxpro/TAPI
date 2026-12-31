@@ -1,9 +1,12 @@
 /**
  * Bundles src/view into one self-contained document: assets/app.html.
+ * The first screen is an ordinary script; every other screen waits in a compressed pack (tools/packs.mjs).
  *
  *   node tools/build-view.mjs                 build once
  *     --watch      rebuild on every change
- *     --check      also type-check, and fail on any type error
+ *     --check      also type-check, and fail on any type error or on too much weight (tools/waga.mjs)
+ *     --budget     fail on too much weight, without checking the types
+ *     --waga       the same, and print the weight of every folder and pack
  *     --if-stale   do nothing when assets/app.html is newer than its sources
  *     --dev        readable, unminified output
  *     --out=FILE   write somewhere else (default: assets/app.html)
@@ -20,12 +23,24 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
 import esbuild from 'esbuild';
+import { makePacks, packed, START } from './packs.mjs';
+import { FIRST, weigh } from './waga.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const VIEW = join(ROOT, 'src/view');
-/** `start` is parsed before the first picture; the rest of the document waits as inert text. */
-const BUDGET = { start: 2.2 * 1024 * 1024, all: 6 * 1024 * 1024 };
 const TARGET = ['safari16.4', 'chrome100'];
+const LOADERS = {
+  '.woff2': 'dataurl',
+  '.png': 'dataurl',
+  '.jpg': 'dataurl',
+  '.webp': 'dataurl',
+  '.avif': 'dataurl',
+  '.svg': 'dataurl',
+  '.wav': 'dataurl',
+  '.mp3': 'dataurl',
+  '.glb': 'binary',
+  '.bin': 'binary',
+};
 
 const args = process.argv.slice(2);
 const has = (flag) => args.includes(flag);
@@ -38,6 +53,8 @@ if (valueOf('--out') === '') {
 const OUT = resolve(ROOT, valueOf('--out') ?? 'assets/app.html');
 const ENTRY = resolve(ROOT, valueOf('--entry') ?? 'src/view/main.tsx');
 const DEV = has('--dev');
+/** Settings of everything that is written into the document. */
+const SECOND = { minify: !DEV, target: TARGET, charset: 'utf8', legalComments: 'none' };
 
 /** Same precedence as Expo: real environment, then .env.local, then .env. */
 function publicEnv() {
@@ -52,58 +69,72 @@ function publicEnv() {
   return env;
 }
 
-/**
- * Heavy packages are kept out of the main script: their code lies in the document as inert
- * text and becomes a script when the first module that imports them runs. Import them only
- * from modules reached through import(), and the start of the app never pays for them.
- */
-const PARTS = ['maplibre-gl', 'three', '@supabase/supabase-js'];
-const partId = (name) => `part-${name.replace(/[^a-z0-9]+/gi, '-')}`;
-const parts = new Map();
+/** Files that only pass on what lies beside them: a folder's front door. */
+const DOORS = ['kit/index.ts', 'legal/index.ts', 'stand/index.ts'].map((file) => join(VIEW, file)).filter(existsSync);
+const doors = new Map();
 
-async function bundlePart(settings) {
-  const { outputFiles } = await esbuild.build({
-    absWorkingDir: ROOT,
-    bundle: true,
-    write: false,
-    minify: !DEV,
-    legalComments: 'none',
-    target: TARGET,
-    define: { 'import.meta.url': '""' },
-    logLevel: 'silent',
-    ...settings,
+/** What a door gives (name → file) and what it brings by itself (styles). Read again when the file changes. */
+function doorAt(file) {
+  const changed = statSync(file).mtimeMs;
+  const known = doors.get(file);
+  if (known?.changed === changed) return known;
+  const text = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const names = new Map();
+  for (const [, list, from] of text.matchAll(/^export \{([^}]*)\} from '([^']+)';/gm)) {
+    for (const one of namesIn(list)) names.set(one.as, { name: one.name, file: resolve(dirname(file), from) });
+  }
+  const brings = [...text.matchAll(/^import '([^']+)';/gm)].map(([, from]) => resolve(dirname(file), from));
+  const door = { changed, names, brings };
+  doors.set(file, door);
+  return door;
+}
+
+/** `A, type B, C as D` → what is left when types are gone. */
+const namesIn = (list) =>
+  list.split(',').map((one) => one.trim()).filter((one) => one && !one.startsWith('type ')).map((one) => {
+    const [name, as = name] = one.split(/\s+as\s+/);
+    return { name, as };
   });
-  return outputFiles[0].text;
+
+function straight(text, path) {
+  return text.replace(/^import \{([^}]*)\} from '(\.[^']*)';/gm, (whole, list, from) => {
+    const to = resolve(dirname(path), from);
+    const file = DOORS.find((door) => door === to || door === join(to, 'index.ts'));
+    if (!file) return whole;
+    const door = doorAt(file);
+    const wanted = namesIn(list);
+    // A name the door does not list by itself (`export *`, its own constant): this import stays as it is.
+    if (wanted.some(({ name }) => !door.names.has(name))) return whole;
+    const lines = [
+      ...(wanted.length ? door.brings : []).map((one) => `import ${JSON.stringify(one)};`),
+      ...wanted.map(({ name, as }) => {
+        const real = door.names.get(name);
+        return `import { ${real.name} as ${as} } from ${JSON.stringify(real.file)};`;
+      }),
+    ];
+    // The lines below keep their numbers, for the messages of the bundler.
+    return lines.join(' ') + '\n'.repeat(whole.split('\n').length - 1);
+  });
 }
 
-/** Adds a part once and returns the module that reads it. */
-async function usePart(id, isScript, settings) {
-  if (!parts.has(id)) parts.set(id, { isScript, code: await bundlePart(settings) });
-  return isScript
-    ? `const script = document.createElement('script');
-       script.textContent = document.getElementById('${id}').textContent;
-       document.head.append(script);
-       script.remove();
-       module.exports = globalThis['${id}'];`
-    : `export default document.getElementById('${id}').textContent;`;
-}
+/** Things that lie in the document beside the packs, as they are: photographs. */
+const parts = new Map();
+/** Texts imported as `worker:pkg/file.mjs`: whole scripts that another thread will run. */
+const texts = new Map();
 
 const partsPlugin = {
   name: 'parts',
   setup(build) {
-    build.onResolve({ filter: new RegExp(`^(${PARTS.join('|')})$`) }, ({ path }) => ({ path, namespace: 'part' }));
-    build.onLoad({ filter: /.*/, namespace: 'part' }, async ({ path }) => {
-      const id = partId(path);
-      const contents = `import * as all from '${path}'; globalThis['${id}'] = { __esModule: true, ...all };`;
-      return { contents: await usePart(id, true, { format: 'iife', stdin: { contents, resolveDir: ROOT } }) };
+    // A screen that takes two things from kit/index.ts does not need the other thirty. The bundler cuts by files,
+    // so the import is written out: straight from the files the two things live in, and the rest stays apart.
+    build.onLoad({ filter: /\.tsx?$/, namespace: 'file' }, async ({ path }) => {
+      if (!path.startsWith(VIEW)) return null;
+      const contents = straight(await readFile(path, 'utf8'), path);
+      return { contents, loader: path.endsWith('x') ? 'tsx' : 'ts', watchFiles: [path] };
     });
 
-    // So does the 3D stand, which only the few who open it need.
-    build.onLoad({ filter: /\.glb$/, namespace: 'file' }, async ({ path }) => {
-      const id = `part-${relative(ROOT, path).replace(/[^a-z0-9]+/gi, '-')}`;
-      parts.set(id, { isScript: false, code: (await readFile(path)).toString('base64') });
-      return { contents: `export default Uint8Array.from(atob(document.getElementById('${id}').textContent), (c) => c.charCodeAt(0));`, watchFiles: [path] };
-    });
+    // Only its place in the order is needed here: the text goes into the document, see `sheet()`.
+    build.onLoad({ filter: /\.css$/, namespace: 'file' }, ({ path }) => ({ contents: '', loader: 'js', watchFiles: [path] }));
 
     // Photographs lie beside the script, so starting the app does not parse a megabyte of them.
     build.onLoad({ filter: /\.webp$/, namespace: 'file' }, async ({ path }) => {
@@ -112,13 +143,25 @@ const partsPlugin = {
       return { contents: `export default 'data:image/webp;base64,' + document.getElementById('${id}').textContent;`, watchFiles: [path] };
     });
 
-    // `import source from 'worker:pkg/file.mjs'` gives a bundled module worker as text.
-    build.onResolve({ filter: /^worker:/ }, ({ path }) => ({ path: path.slice('worker:'.length), namespace: 'worker' }));
-    build.onLoad({ filter: /.*/, namespace: 'worker' }, async ({ path }) => ({
-      contents: await usePart(partId(path), false, { format: 'esm', entryPoints: [path] }),
-    }));
+    // `import source from 'worker:pkg/file.mjs'` gives a bundled module worker as text, in a pack of its own.
+    build.onResolve({ filter: /^worker:/ }, async ({ path }) => {
+      const id = `text:${path.slice('worker:'.length)}`;
+      if (!texts.has(id)) texts.set(id, await bundleText(path.slice('worker:'.length)));
+      return { path: id, external: true };
+    });
   },
 };
+
+async function bundleText(entry) {
+  const { outputFiles } = await esbuild.build({ ...SECOND, absWorkingDir: ROOT, entryPoints: [entry], bundle: true, write: false, format: 'esm', define: { 'import.meta.url': '""' }, logLevel: 'silent' });
+  return outputFiles[0].text;
+}
+
+/** One stylesheet with its fonts inside. */
+async function sheet(file) {
+  const { outputFiles } = await esbuild.build({ ...SECOND, absWorkingDir: ROOT, entryPoints: [file], outdir: 'out', bundle: true, write: false, loader: LOADERS, logLevel: 'silent' });
+  return outputFiles[0].text.trim();
+}
 
 /**
  * `import features from 'tapi:screens'` = the default exports of every src/view/<world>/<feature>/index.tsx.
@@ -171,27 +214,18 @@ function options(env) {
     bundle: true,
     write: false,
     metafile: true,
-    // One script: esbuild wraps every dynamically imported module in a function
-    // that runs on the first import(), so heavy parts cost nothing at start.
-    format: 'iife',
+    // Small chunks first; tools/packs.mjs puts them together and shortens the names.
+    format: 'esm',
+    splitting: true,
+    chunkNames: '[name]-[hash]',
+    minifySyntax: !DEV,
     platform: 'browser',
     target: TARGET,
     jsx: 'automatic',
-    minify: !DEV,
     charset: 'utf8',
     legalComments: 'none',
     logLevel: 'silent',
-    loader: {
-      '.woff2': 'dataurl',
-      '.png': 'dataurl',
-      '.jpg': 'dataurl',
-      '.webp': 'dataurl',
-      '.avif': 'dataurl',
-      '.svg': 'dataurl',
-      '.wav': 'dataurl',
-      '.mp3': 'dataurl',
-      '.glb': 'binary',
-    },
+    loader: LOADERS,
     define: {
       'process.env': '{}',
       'process.env.NODE_ENV': DEV ? '"development"' : '"production"',
@@ -236,11 +270,20 @@ function inlineScript(code) {
   return safe;
 }
 
-function page(js, css, env) {
-  const script = inlineScript(js);
-  const style = css.replace(/<\/(style)/gi, '<\\/$1');
-  const lazy = [...parts].map(([id, { isScript, code }]) => ({ id, isScript, code: inlineScript(code) }));
-  const scripts = [script, ...lazy.filter((p) => p.isScript).map((p) => p.code)];
+const inlineStyle = (css) => css.replace(/<\/(style)/gi, '<\\/$1');
+
+function page({ loader, packs }, env) {
+  const start = packs.find(({ id }) => id === START);
+  const waiting = packs.filter(({ id }) => id !== START);
+  const script = inlineScript(`${loader}${start.script}__tapi.run(${JSON.stringify(START)});`);
+  // Neighbours in the order of the whole app share one element; a later pack puts its own between them.
+  const styles = [];
+  for (const { order, text } of start.sheets) {
+    const last = styles.at(-1);
+    if (last && last.next === order) Object.assign(last, { next: order + 1, text: `${last.text}\n${text}` });
+    else styles.push({ order, next: order + 1, text });
+  }
+  const scripts = [script, ...waiting.filter(({ kind }) => kind === 'script').map((pack) => pack.script)];
   return `<!doctype html>
 <html lang="pl">
 <head>
@@ -251,67 +294,29 @@ function page(js, css, env) {
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="color-scheme" content="light dark">
 <title>TAPI</title>
-<style>${style}</style>
+${styles.map(({ order, text }) => `<style data-css="${order}">${inlineStyle(text)}</style>`).join('\n')}
 </head>
 <body>
 <div id="root"></div>
-${lazy.map((p) => `<script type="text/plain" id="${p.id}">${p.code}</script>`).join('\n')}
+${waiting.map(({ id, kind, script: code }) => `<script type="text/plain" id="pack-${id}" data-kind="${kind}">${packed(code)}</script>`).join('\n')}
+${[...parts].map(([id, { code }]) => `<script type="text/plain" id="${id}">${inlineScript(code)}</script>`).join('\n')}
 <script>${script}</script>
 </body>
 </html>
 `;
 }
 
-const MEDIA = /\.(woff2|png|jpg|webp|avif|svg|wav|mp3|glb)$/;
-
-function partOf(input) {
-  const pkg = input.match(/.*node_modules\/((?:@[^/]+\/)?[^/]+)/)?.[1];
-  if (pkg) {
-    if (pkg === 'react-dom' || pkg === 'scheduler' || pkg === 'react') return 'react';
-    if (pkg.startsWith('@supabase/')) return 'supabase';
-    if (pkg.startsWith('motion') || pkg === 'framer-motion') return 'motion';
-    return pkg;
-  }
-  if (input.endsWith('.woff2')) return 'czcionki';
-  if (MEDIA.test(input)) return 'obrazy, dźwięki, modele';
-  if (input.endsWith('.css')) return 'style';
-  return input.match(/^src\/view\/([^/]+)\//)?.[0].slice(0, -1) ?? 'src/view';
-}
-
-const kb = (bytes) => `${Math.round(bytes / 1024).toLocaleString('pl-PL')} kB`.padStart(9);
-
-function report(metafile, total) {
-  const sizes = new Map();
-  for (const [id, { code }] of parts) {
-    const name = id.startsWith('photo-') ? 'zdjęcia (obok skryptu)' : `${id.slice(5)} (na żądanie)`;
-    sizes.set(name, (sizes.get(name) ?? 0) + Buffer.byteLength(code));
-  }
-  for (const output of Object.values(metafile.outputs)) {
-    for (const [input, { bytesInOutput }] of Object.entries(output.inputs)) {
-      const part = partOf(input);
-      sizes.set(part, (sizes.get(part) ?? 0) + bytesInOutput);
-    }
-  }
-  for (const [part, bytes] of [...sizes].sort((a, b) => b[1] - a[1])) {
-    if (bytes >= 1024) console.log(`  ${kb(bytes)}  ${part}`);
-  }
-  console.log(`  ${kb(total)}  razem → ${relative(ROOT, OUT)}`);
-  const start = total - [...parts.values()].reduce((sum, { code }) => sum + Buffer.byteLength(code), 0);
-  console.log(`  ${kb(start)}  w tym na start`);
-  for (const [name, bytes, limit] of [['start', start, BUDGET.start], ['całość', total, BUDGET.all]]) {
-    if (bytes > limit) console.warn(`\n  UWAGA: ${name} waży ${kb(bytes).trim()}, budżet to ${kb(limit).trim()}. Aplikacja wolniej się otwiera.`);
-  }
-}
-
 async function finish(result, env) {
-  const file = (ext) => result.outputFiles.find((f) => f.path.endsWith(ext))?.text ?? '';
-  const html = page(file('.js'), file('.css'), env);
+  const made = await makePacks(result, { entry: relative(ROOT, ENTRY).replaceAll('\\', '/'), first: FIRST, settings: SECOND, sheet, text: texts });
+  const html = page(made, env);
   // Written aside and renamed, so nobody reads half a document while teams build in parallel.
   const temporary = `${OUT}.${process.pid}.tmp`;
   await mkdir(dirname(OUT), { recursive: true });
   await writeFile(temporary, html);
   await rename(temporary, OUT);
-  report(result.metafile, Buffer.byteLength(html));
+  const app = ENTRY === join(VIEW, 'main.tsx');
+  const tooMuch = weigh({ ...made, parts, html, out: relative(ROOT, OUT), full: has('--waga'), budget: app && !DEV });
+  if (tooMuch && ['--check', '--waga', '--budget'].some(has)) process.exitCode = 1;
 }
 
 async function explain(error) {
@@ -328,7 +333,7 @@ function typesAreFine() {
 function isStale() {
   if (!existsSync(OUT)) return true;
   const built = statSync(OUT).mtimeMs;
-  const outside = ['package-lock.json', 'tools/build-view.mjs', '.env', '.env.local', 'assets/sounds', 'assets/stojak.glb'];
+  const outside = ['package-lock.json', 'tools/build-view.mjs', 'tools/packs.mjs', 'tools/packs-loader.js', '.env', '.env.local', 'assets/sounds', 'assets/stojak.glb'];
   const sources = [
     // The view speaks the bridge's language, so its protocol is a source too.
     ...[VIEW, join(ROOT, 'src/bridge')].flatMap((dir) => [dir, ...readdirSync(dir, { recursive: true }).map((f) => join(dir, f))]),

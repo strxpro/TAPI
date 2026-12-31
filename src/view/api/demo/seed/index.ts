@@ -13,11 +13,25 @@ export { venueId, type Calendar } from './city';
 
 const PARTS: ((calendar: Calendar) => BaseRows)[] = [citySeed, peopleSeed, talksSeed, bizSeed, adminSeed];
 
+type AllRows = Partial<Record<TableName, unknown[]>>;
+function add(all: AllRows, rows: BaseRows): void {
+  for (const [name, some] of Object.entries(rows) as [TableName, unknown[]][]) all[name] = [...(all[name] ?? []), ...some];
+}
+
 export function seed(now: number): BaseRows {
   const calendar = calendarFor(now, dateOf(now));
-  const all: Partial<Record<TableName, unknown[]>> = {};
+  const all: AllRows = {};
+  for (const part of PARTS) add(all, part(calendar));
+  return all as BaseRows;
+}
+
+/** The same rows for the start of the app: with breaks, so the opening keeps moving on a slow phone. */
+export async function seedInBreaks(now: number): Promise<BaseRows> {
+  const calendar = calendarFor(now, dateOf(now));
+  const all: AllRows = {};
   for (const part of PARTS) {
-    for (const [name, rows] of Object.entries(part(calendar)) as [TableName, unknown[]][]) all[name] = [...(all[name] ?? []), ...rows];
+    add(all, part(calendar));
+    await new Promise((resolve) => setTimeout(resolve));
   }
   return all as BaseRows;
 }

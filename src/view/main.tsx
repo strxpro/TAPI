@@ -2,12 +2,11 @@ import { createRoot } from 'react-dom/client';
 import features from 'tapi:screens';
 import { onSessionNeeded, startApi, engineInfo, useOnline, useQuery, useSession } from './api';
 import { boot, native } from './feel/bridge';
-import { glossary } from './i18n/glossary';
-import { locale } from './i18n/core';
-import { startShell, useNav } from './shell/app';
+import { router, startShell, useNav } from './shell/app';
 import { Boot } from './shell/Boot';
 import { shellFeature } from './shell/DemoBadge';
 import { dress, Frame, linkFailed } from './shell/Frame';
+import { preload, registerFeatures } from './shell/routes';
 import { welcomeWaits } from './shell/Welcome';
 
 const INTRO_KEY = 'tapi.intro';
@@ -36,9 +35,18 @@ function App() {
   return <Frame session={session} online={useOnline()} demo={engineInfo().mode === 'demo'} queue={waiting} welcome={welcome} />;
 }
 
+/** The code of the screen that is about to be shown. A broken one says so in its own place. */
+const screenReady = () => preload(router.screen.name).catch(() => {});
+
 async function load() {
+  registerFeatures([...features, shellFeature]);
+  // The screen and the data are fetched side by side, and the first picture waits for both: no placeholder in between.
+  const screen = screenReady();
   const api = await startApi({ demo: () => import('./api/demo').then(({ createDemo }) => createDemo()) });
-  startShell({ api, features: [...features, shellFeature], onSessionNeeded, onLinkFailed: linkFailed });
+  startShell({ api, features: [], onSessionNeeded, onLinkFailed: linkFailed });
+  await screen;
+  // A link may have led somewhere else by now.
+  await screenReady();
   return <App />;
 }
 

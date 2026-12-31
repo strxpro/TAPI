@@ -154,6 +154,8 @@ export const defineFeature = (feature: Feature): Feature => feature;
 type AnyLoad = Load<never>;
 type AnyScreen = ComponentType<never>;
 const loaders = new Map<string, AnyLoad>();
+/** Whose sheet it is: the world of the screens registered beside it. `null` = a feature of sheets only, for everybody. */
+const sheetWorld = new Map<string, World | null>();
 const ready = new Map<string, { default: AnyScreen }>();
 const shown = new Map<string, AnyScreen>();
 
@@ -167,8 +169,13 @@ export function registerFeatures(features: readonly Feature[]): void {
     loaders.set(key, load);
   };
   for (const { routes = {}, sheets = {} } of features) {
+    const [beside] = Object.keys(routes);
     for (const [name, load] of Object.entries(routes)) if (load) add(routeKey(name), load as AnyLoad);
-    for (const [name, load] of Object.entries(sheets)) if (load) add(sheetKey(name), load as AnyLoad);
+    for (const [name, load] of Object.entries(sheets)) {
+      if (!load) continue;
+      add(sheetKey(name), load as AnyLoad);
+      sheetWorld.set(sheetKey(name), beside === undefined ? null : worldOf(beside));
+    }
   }
 }
 
@@ -184,22 +191,37 @@ async function prepare(key: string): Promise<void> {
 export const preload = (name: RouteName): Promise<void> => prepare(routeKey(name));
 export const preloadSheet = (name: SheetName): Promise<void> => prepare(sheetKey(name));
 
+/** A moment when nobody waits for anything. The iPhone cannot tell, so there it is a short break. */
+const spare = () =>
+  new Promise<void>((resolve) => {
+    if ('requestIdleCallback' in window) window.requestIdleCallback(() => resolve(), { timeout: 1_000 });
+    else setTimeout(resolve, 60);
+  });
+
 /**
  * The code of everything that can open from where the person is, one piece at a time while nothing else happens:
- * a block then grows into a screen and not into its placeholder. Tabs are left out, the map alone is half of the app.
+ * a block then grows into a screen and not into its placeholder. Tabs are left out, the map alone is a third of the
+ * app; so is everything that only another world opens. A second call (another world) takes over from the first.
  */
 export async function preloadRest(world: World): Promise<void> {
+  const turn = ++rest;
   const keys = [...loaders.keys()];
   const near = keys.filter((key) => key.startsWith('route:') && !isTab(key.slice(6)) && worldOf(key.slice(6)) === world);
   // The card of a venue opens from almost everywhere, so it is never the one that is late.
   const venue = near.filter((key) => key === 'route:guest.venue');
-  for (const key of new Set([...venue, ...keys.filter((name) => name.startsWith('sheet:')), ...near])) {
+  const sheets = keys.filter((key) => key.startsWith('sheet:'));
+  const own = sheets.filter((key) => sheetWorld.get(key) === world || sheetWorld.get(key) === null);
+  // Worlds, language, an offer: the guest's sheets open over the other two worlds as well.
+  const common = sheets.filter((key) => sheetWorld.get(key) === 'guest');
+  for (const key of new Set([...venue, ...own, ...near, ...common])) {
     if (ready.has(key)) continue;
+    await spare();
+    if (turn !== rest) return;
     // A broken one says so when it is opened.
     await prepare(key).catch(() => {});
-    await new Promise((resolve) => setTimeout(resolve, 30));
   }
 }
+let rest = 0;
 
 function componentOf(key: string): AnyScreen | null {
   const known = shown.get(key);
