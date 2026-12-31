@@ -1,5 +1,5 @@
 /** The switches used every day, under the thumb: night, language, town, the bell, the firm, and the way to all the rest. */
-import { useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
 import { useTown } from '../../api';
 import type { Locale, Session } from '../../api/contract';
 import { open as phone } from '../../feel/bridge';
@@ -17,6 +17,7 @@ import { copy } from './copy';
 import { enterWorld } from './enter';
 
 const LOCALES: readonly Locale[] = ['pl', 'en', 'it'];
+const IDLE_MS = 6_000;
 
 function Pstryk({ name, label, on, role, expanded, onPress, children, room }: { name: string; label: string; on?: boolean; role?: 'switch'; expanded?: boolean; room?: string; onPress(event: MouseEvent<HTMLButtonElement>): void; children: ReactNode }) {
   return (
@@ -37,6 +38,22 @@ export function Pstryczki({ session, active, own }: { session: Session; active: 
   const rings = own && (push.state === 'ready' || push.state === 'no_push');
   const swings = useRef(0);
   useKeepLocale();
+  // The languages stand over the switches: a touch beside them, or nothing for a while, and the switches are back.
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!speaks) return;
+    const over = () => setSpeaks(false);
+    let timer = setTimeout(over, IDLE_MS);
+    const touch = (event: PointerEvent) => {
+      clearTimeout(timer);
+      if (event.target instanceof Node && row.current?.contains(event.target)) timer = setTimeout(over, IDLE_MS);
+      else over();
+    };
+    const keys = (event: KeyboardEvent) => { if (event.key === 'Escape') { event.stopPropagation(); over(); } };
+    document.addEventListener('pointerdown', touch, true);
+    window.addEventListener('keydown', keys, true);
+    return () => { clearTimeout(timer); document.removeEventListener('pointerdown', touch, true); window.removeEventListener('keydown', keys, true); };
+  }, [speaks]);
 
   const bell = async (event: MouseEvent<HTMLButtonElement>) => {
     const press = pressOf(event, event.currentTarget);
@@ -86,7 +103,7 @@ export function Pstryczki({ session, active, own }: { session: Session; active: 
         ) : null}
         <Pstryk room="settings" name={t('sMore')} label={`${t('sMore')}: ${t('rSettings')}`} onPress={() => { feel('klocek'); chooseCard('settings'); }}><Icon name="gear" size={24} weight={2.3} /></Pstryk>
       </div>
-      <div className="ty-speaks" inert={!speaks} role="radiogroup" aria-label={t('sLanguage')} onKeyDown={walk}>
+      <div ref={row} className="ty-speaks" inert={!speaks} role="radiogroup" aria-label={t('sLanguage')} onKeyDown={walk}>
         {LOCALES.map((id) => (
           <button key={id} type="button" role="radio" aria-checked={id === locale} tabIndex={id === locale ? 0 : -1} data-press="" lang={id} onClick={() => pick(id)}>{LANGUAGE_NAMES[id]}</button>
         ))}

@@ -9,6 +9,8 @@ export interface Spot {
   s: number;
   turn?: number;
 }
+/** A thing on its way between the greeting and the guide, and the size of the glass it was measured on. */
+export interface Flight extends Spot { room: { w: number; h: number } }
 export class Held {
   readonly x = new Spring(-200, SPRINGS.hop);
   readonly y = new Spring(-200, SPRINGS.hop);
@@ -51,6 +53,8 @@ export interface Scene {
   free(vx: number, vy: number): void;
   /** For somebody without a finger on the glass: it plays by itself. */
   show(): void;
+  /** Back to how it began, before the greeting takes over: how long that takes, ms. */
+  rewind?(): number;
 }
 export interface Room { w: number; h: number; /** Under the notch, px. */ safe: number }
 export interface SceneProps {
@@ -62,6 +66,8 @@ export interface SceneProps {
   on: boolean;
   onDone(): void;
   ref: { current: Scene | null };
+  /** The thing on the door that was opened: it flies in from there. */
+  thing?: Spot | null;
 }
 /** How high the bottom button and the words reach on this screen, px. */
 export const stage = ({ w, h, safe }: Room) => {

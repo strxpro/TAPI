@@ -45,6 +45,12 @@
 .we-code + .we-note { margin-top: 10px; }
 /* A short phone: all six in one row, so the way out under them is always whole. */
 @media (max-height: 700px) {
+  /* The whole sheet fits above the menu, the way out included. */
+  .sheet .we { gap: 8px; }
+  .sheet .we .k-sheethead { padding-bottom: 2px; }
+  .sheet .we-ways { gap: 6px; }
+  .sheet .we-or { display: none; }
+  .sheet .we-ways-row button { min-height: 50px; }
   .sheet .we-code-tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
   .sheet .we-code-tiles > i { --tile: 68px; border-radius: var(--r-small); }
   .sheet .we-code-ok { scale: 0.72; }

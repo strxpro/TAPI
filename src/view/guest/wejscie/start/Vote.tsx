@@ -21,7 +21,9 @@ const LEAN = 46;
 
 export const halfAt = (room: SceneProps['room'], x: number, part: number) => {
   const at = stage(room);
-  return { x, y: at.top + at.height * 0.26, s: Math.min(room.w * 0.56, at.height * 0.54) * (0.62 + part * 0.66), turn: (part - 0.5) * 16 };
+  // Never wider than its half: some air at the edge of the glass and at the line between the two.
+  const s = Math.min(room.w * 0.56, at.height * 0.54) * (0.56 + part * 0.6);
+  return { x, y: at.top + at.height * 0.26, s: Math.min(s, Math.max(room.w * 0.2, 2 * Math.min(x, room.w - x) - 30)), turn: (part - 0.5) * 16 };
 };
 export function Vote({ room, pin, cup, on, onDone, ref }: SceneProps) {
   const t = useT(play);

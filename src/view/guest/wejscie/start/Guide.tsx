@@ -36,8 +36,8 @@ const Seek: FC<SceneProps> = (props) => <Discover {...props} home={seekHome(prop
 const PARTS: readonly Part[] = [
   { id: 'seek', hue: 355, View: Seek, home: seekHome, cup: (room) => ({ x: room.w * 1.8, y: stage(room).middle, s: room.w * 0.6 }) },
   { id: 'ice', hue: 232, View: Ice, home: (room) => { const at = stage(room); return { x: room.w * 0.58, y: at.top + at.height * 0.66, s: 74 }; }, cup: (room) => { const at = stage(room); return { x: room.w * 0.24, y: at.top + at.height * 0.6, s: at.low ? 96 : 128, turn: -8 }; } },
-  { id: 'tap', hue: 37, View: Tap, home: (room) => { const at = stage(room); return { x: room.w * 0.36, y: at.bottom - (at.low ? 74 : 104), s: 62 }; }, cup: (room) => { const at = standAt(room); const s = at.low ? 176 : 236; return { x: s / 2 - room.w * 0.09, y: at.table - s * 0.2, s, turn: -5 }; } },
-  { id: 'prize', hue: 325, View: Prize, home: (room) => { const at = prizeAt(room); return { x: at.left + 6, y: at.seam, s: 62 }; }, cup: (room) => { const at = prizeAt(room); const high = at.seam - at.top; return { x: room.w / 2, y: at.top + high * (at.low ? 0.66 : 0.6), s: Math.min(at.w * 0.7, high * (at.low ? 0.8 : 0.95)), turn: 4 }; } },
+  { id: 'tap', hue: 37, View: Tap, home: (room) => { const at = stage(room); return { x: room.w * 0.36, y: at.bottom - (at.low ? 74 : 104), s: 62 }; }, cup: (room) => { const at = standAt(room); const s = Math.min(at.low ? 160 : 190, at.x - at.size / 2 - 26); return { x: s / 2 + 14, y: at.table - s * 0.2, s, turn: -5 }; } },
+  { id: 'prize', hue: 325, View: Prize, home: (room) => { const at = prizeAt(room); return { x: Math.max(at.left + 6, 31 + 14), y: at.seam, s: 62 }; }, cup: (room) => { const at = prizeAt(room); const high = at.seam - at.top; return { x: room.w / 2, y: at.top + high * (at.low ? 0.66 : 0.6), s: Math.min(at.w * 0.7, high * (at.low ? 0.8 : 0.95)), turn: 4 }; } },
   { id: 'sum', hue: 293, View: Sum, home: (room) => { const at = stage(room); const x = 44 + (40 / 240) * (room.w - 88); return { x, y: at.bottom - (at.low ? 66 : 82), s: 66 }; }, cup: coffeeAt },
   { id: 'vote', hue: 37, View: Vote, home: (room) => { const at = stage(room); return { x: room.w * 0.5, y: at.top + at.height * 0.71, s: 70 }; }, cup: (room) => halfAt(room, room.w / 4, 0.5) },
   { id: 'seats', hue: 125, View: Seats, home: (room) => { const at = tableAt(room); const a = Math.PI / 2 + Math.PI / 8; return { x: at.x + Math.cos(a) * at.ring, y: at.y + Math.sin(a) * at.ring, s: 58 }; }, cup: (room) => { const at = tableAt(room); return { x: at.x + at.r * 0.62, y: at.y - at.r * 0.66, s: at.r * 0.86, turn: 6 }; } },
@@ -47,16 +47,16 @@ const CUP = 240;
 const SLOP = 7;
 
 export interface GuideProps {
-  /** Where the pin was before: it goes on from there. */
-  from?: Box | null;
+  /** The thing on the door that was opened: the first scene begins with it. */
+  thing?: Spot | null;
   /** The pin, for the next screen to grow from. */
   onEnd(from: Box): void;
   onLeave(from: Box): void;
-  /** On the phone's "back" in the first scene. */
-  onBackOut?: (() => void) | undefined;
+  /** On the phone's "back" in the first scene, with the place of the thing in it. */
+  onBackOut?: ((thing: Spot | null) => void) | undefined;
 }
 
-export function Guide({ onEnd, onLeave, onBackOut }: GuideProps) {
+export function Guide({ thing, onEnd, onLeave, onBackOut }: GuideProps) {
   const t = useT(play);
   const box = useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState<Room>({ w: 0, h: 0, safe: 0 });
@@ -70,6 +70,8 @@ export function Guide({ onEnd, onLeave, onBackOut }: GuideProps) {
   scene.current = refs[at]?.current ?? null;
   const part = PARTS[at] ?? PARTS[0]!;
   const last = at === PARTS.length - 1;
+  /** Only the first time: whoever comes back to this scene finds it standing. */
+  const [begun] = useState(thing ?? null);
 
   useEffect(() => (box.current ? watchSize(box.current, ({ w, h }) => {
     const safe = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-top')) || 0;
@@ -122,10 +124,20 @@ export function Guide({ onEnd, onLeave, onBackOut }: GuideProps) {
     cup.turn.kick(320);
   };
   const back = () => {
-    if (at === 0) return onBackOut?.();
+    if (at === 0) {
+      if (!onBackOut || leaving.current) return;
+      leaving.current = true;
+      const wait = calm() ? 0 : scene.current?.rewind?.() ?? 0;
+      return void setTimeout(() => {
+        const [thingEl, frame] = [box.current?.querySelector('.ws-popped'), box.current?.getBoundingClientRect()];
+        const rect = thingEl?.getBoundingClientRect();
+        onBackOut(rect && frame ? { x: rect.left + rect.width / 2 - frame.left, y: rect.top + rect.height / 2 - frame.top, s: Math.max((thingEl as HTMLElement).offsetWidth, (thingEl as HTMLElement).offsetHeight) } : null);
+      }, wait);
+    }
     feel('cofnij');
     go({ at: at - 1, under: null, from: null });
   };
+  const leaving = useRef(false);
   const latest = useRef(back);
   latest.current = back;
   useEffect(() => onBack(() => latest.current()), []);
@@ -177,7 +189,7 @@ export function Guide({ onEnd, onLeave, onBackOut }: GuideProps) {
         return (
           <Opening key={i} from={i === at ? from : null} onOpen={i === at ? () => go((old) => (old.under === null ? old : { ...old, under: null })) : undefined} className="ws-scene">
             <div className="ws-paint" {...barwa(hue)} data-scene={id} inert={i !== at}>
-              <View room={room} pin={pin} cup={cup} on={i === at} onDone={() => finish(i)} ref={refs[i]!} />
+              <View room={room} pin={pin} cup={cup} on={i === at} onDone={() => finish(i)} ref={refs[i]!} thing={i ? null : begun} />
               <div className="ws-words" style={{ top: spot.words.top, height: spot.words.height }}><Nazwa as="h1" lines={3} max={(spot.low ? 36 : 48) / zoom()} width={room.w - 40} height={spot.words.height}>{t(`${id}Say`)}</Nazwa></div>
             </div>
           </Opening>

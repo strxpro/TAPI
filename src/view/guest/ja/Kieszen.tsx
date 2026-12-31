@@ -15,7 +15,7 @@ const ready = ({ session: { me } }: CardProps) => Boolean(me?.termsAccepted && !
 export default function Pocket(props: CardProps) {
   const t = useT(copy);
   if (!ready(props)) return <Outside session={props.session} title={t('couponsTitle')} text={t('couponsStranger')} reason="coupon" />;
-  return <div className="me-card"><Coupons /><Tables /></div>;
+  return <div className="me-card"><Kept /></div>;
 }
 export function PlansRoom(props: CardProps) {
   const t = useT(copy);
@@ -35,10 +35,11 @@ function TableRow({ booking }: { booking: Booking }) {
   );
 }
 
-function Tables() {
+/** A table that is waiting stands first. Without coupons there is then one line about them, not a whole empty page. */
+function Kept() {
   const t = useT(copy);
   const bookings = useQuery('bookings.mine', { when: 'upcoming' });
   const now = data.serverNow();
   const tables = (bookings.data?.items ?? []).filter(({ status, endsAt }) => (status === 'confirmed' || status === 'pending') && Date.parse(endsAt) > now);
-  return tables.length ? <Group title={t('tables')}>{tables.map((booking) => <TableRow key={booking.id} booking={booking} />)}</Group> : null;
+  return <>{tables.length ? <Group title={t('tables')}>{tables.map((booking) => <TableRow key={booking.id} booking={booking} />)}</Group> : null}<Coupons brief={tables.length > 0} /></>;
 }

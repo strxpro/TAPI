@@ -9,6 +9,7 @@ import { barwa } from '../../../theme';
 import { Account } from './Account';
 import { finish } from './copy';
 import { Guide } from './Guide';
+import type { Flight, Spot } from './held';
 import { DOOR_HUE, Hi, type Door } from './Hi';
 import './start.css';
 import '../wejscie.css';
@@ -32,6 +33,9 @@ export default function Start({ session, onEnd }: StartProps) {
   const [inside, setInside] = useState<'have' | 'biz' | null>(null);
   /** Every return to the greeting is a new one: the pin falls again. */
   const [visit, setVisit] = useState(0);
+  /** The ice cream between the greeting and the guide: it is the same one, and it flies. */
+  const [thing, setThing] = useState<Flight | null>(null);
+  const onGlass = (spot: Spot | null): Flight | null => (spot && box.current ? { ...spot, room: { w: box.current.clientWidth, h: box.current.clientHeight } } : null);
   const busy = useRef(false);
   const name = session?.me?.name.trim() || null;
 
@@ -64,29 +68,35 @@ export default function Start({ session, onEnd }: StartProps) {
   }, [onEnd]);
   const asGuest = () => { if (!name) say(t('guest'), { action: t('signIn'), undo: () => void gate.ask('account'), at: 'bottom' }); };
 
-  const greet = useCallback(() => {
+  const greet = useCallback((from: Flight | null = null) => {
+    setThing(from);
     setInside(null);
     setDoor(null);
     setPart('hi');
     setVisit((n) => n + 1);
   }, []);
-  const pick = (next: Door) => {
+  const pick = (next: Door, from: () => Spot | null) => {
     if (door) return;
     setDoor(next);
     if (next === 'city') return void setTimeout(() => leave(null), calm() ? 0 : 420);
-    setTimeout(() => (next === 'start' ? setPart('guide') : setInside(next)), calm() ? 0 : 380);
+    setTimeout(() => {
+      if (next !== 'start') return setInside(next);
+      setThing(onGlass(from()));
+      setPart('guide');
+    }, calm() ? 0 : 300);
   };
   return (
     <div ref={box} className="ws" tabIndex={-1}>
-      {part === 'hi' ? <Hi key={visit} name={name} open={door} onPick={pick} onSkip={(from) => leave(from, asGuest)} />
-        : <Guide onEnd={(from) => leave(from, () => say(t('bye'), { at: 'bottom' }))} onLeave={(from) => leave(from, asGuest)} onBackOut={() => { feel('cofnij'); greet(); }} />}
+      {part === 'hi' ? <Hi key={visit} name={name} open={door} back={thing} onPick={pick} onSkip={(from) => leave(from, asGuest)} />
+        : <Guide thing={thing} onEnd={(from) => leave(from, () => say(t('bye'), { at: 'bottom' }))} onLeave={(from) => leave(from, asGuest)} onBackOut={(from) => { feel('cofnij'); greet(onGlass(from)); }} />}
       {inside ? (
-        <div className="ws-layer ws-inside" {...barwa(DOOR_HUE[inside])}><Account kind={inside} onBackOut={greet} onDone={({ isNew, biz, venueId }) => {
+        <div className="ws-layer ws-inside" {...barwa(DOOR_HUE[inside])}><Account kind={inside} onBackOut={() => greet()} onDone={({ isNew, biz, venueId }) => {
           if (biz) return leave(null, () => void toVenue(venueId));
           // The registration has already said hello and „Zaczynajmy”.
           if (isNew) {
             setInside(null);
             setDoor(null);
+            setThing(null);
             return setPart('guide');
           }
           greet();

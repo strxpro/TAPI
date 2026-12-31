@@ -33,6 +33,8 @@
 /* Eight in a row are narrower than a finger: each is taken from a little further up and down. */
 .re-reacts > button { position: relative; }
 .re-reacts > button::after { content: ''; position: absolute; inset: -6px -2.5px; }
+/* Every reaction keeps its colour wherever it is; on a ground of the same one the rim holds it. */
+.re-reacts > button { box-shadow: 0 0 0 2.5px var(--white); }
 .re-reacts > button:active { transform: scale(.82); transition-duration: var(--press); }
 .re-reacts[data-chosen] > button:not([aria-pressed=true]) { opacity: .5; }
 .re-reacts > button[aria-pressed=true] { transform: translateY(-7px) scale(1.12) rotate(-6deg); }
@@ -79,6 +81,9 @@
 .re-new[data-photo] .re-count { color: var(--white); }
 .re-colours { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
 .re-colours > button { aspect-ratio: 1; min-height: 34px; max-height: 46px; width: 100%; border-radius: 36%; background: var(--full); box-shadow: inset 0 0 0 2.5px var(--black); transition: transform 260ms var(--ease-spring); }
+/* A finger gets the whole column and 46 px of height, whatever the size of the patch. */
+.re-colours > button { position: relative; }
+.re-colours > button::after { content: ''; position: absolute; inset: min(0px, calc((100% - 46px) / 2)) -3px; }
 .re-colours > button[aria-checked=true] { transform: scale(1.12) rotate(-6deg); box-shadow: inset 0 0 0 6px var(--black); }
 .re-with { display: flex; gap: 7px; }
 .re-with > button { flex: 1; min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 18px; background: var(--white); color: var(--black); font-size: 1rem; font-weight: 780; transition: transform 180ms var(--ease); }

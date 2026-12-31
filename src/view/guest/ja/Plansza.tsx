@@ -33,6 +33,7 @@ const NAME = { level: 'rLevel', rewards: 'rRewards', album: 'rAlbum', saved: 'sa
 export default function Board({ session, active, close }: CardProps) {
   const t = useT(copy);
   const card = useCard();
+  const table = useTableAhead(Boolean(session.me?.termsAccepted && !session.me.blocked));
   const board = useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState<{ id: RoomId; instant: boolean } | null>(() => (card === 'points' ? null : { id: card, instant: true }));
   useLayoutEffect(() => {
@@ -57,7 +58,7 @@ export default function Board({ session, active, close }: CardProps) {
         <Everything session={session} active={active && !room} />
       </div>
       {room ? (
-        <Room key={room.id} title={t(NAME[room.id])} hue={HUE[room.id]} home={() => block(room.id)} open={open} instant={room.instant}
+        <Room key={room.id} title={room.id === 'coupons' && table ? t('tableWord') : t(NAME[room.id])} hue={HUE[room.id]} home={() => block(room.id)} open={open} instant={room.instant}
           onWish={(wanted) => chooseCard(wanted ? room.id : 'points')} onGone={() => gone(room.id)}>
           <Suspense fallback={<Wait rows={5} />}>{Content ? <Content session={session} active={active && open} close={close} /> : null}</Suspense>
         </Room>
@@ -161,20 +162,22 @@ function Me({ session, active, own }: { session: Session; active: boolean; own: 
 interface BlockProps {
   id: RoomId;
   at: number;
+  /** What stands in it now, when that is not what it is called. */
+  name?: string | undefined;
   /** The number or the word that is the news of the block. `null`: not known yet. */
   big: string | null;
   sub?: string | null;
   children?: ReactNode;
 }
-function Block({ id, at, big, sub, children }: BlockProps) {
+function Block({ id, at, name, big, sub, children }: BlockProps) {
   const t = useT(copy);
   const skin = useRef<HTMLButtonElement>(null);
   const soft = useElastic(skin);
   return (
     <div className="ty-cell" data-cell={id} style={{ '--i': at } as CSSProperties}>
-      <button ref={skin} type="button" className="ty-block" data-room={id} aria-label={[t(NAME[id]), big, sub].filter(Boolean).join(', ')} {...barwa(HUE[id])} {...soft} onClick={() => enter(id)}>
+      <button ref={skin} type="button" className="ty-block" data-room={id} aria-label={[name ?? t(NAME[id]), big, sub].filter(Boolean).join(', ')} {...barwa(HUE[id])} {...soft} onClick={() => enter(id)}>
         {children}
-        <span className="ty-words"><b data-title="">{t(NAME[id])}</b>{big === null ? null : <strong key={big} data-long={big.length > 4 || undefined}>{big}</strong>}{sub ? <small>{sub}</small> : null}</span>
+        <span className="ty-words"><b data-title="">{name ?? t(NAME[id])}</b>{big === null ? null : <strong key={big} data-long={big.length > 4 || undefined}>{big}</strong>}{sub ? <small>{sub}</small> : null}</span>
       </button>
     </div>
   );
@@ -238,16 +241,21 @@ function Album() {
   );
 }
 
+/** The nearest table: as long as there is one, it is what the block of coupons is about. */
+function useTableAhead(own: boolean) {
+  const now = data.serverNow();
+  return useQuery('bookings.mine', { when: 'upcoming' }, { enabled: own }).data?.items.find(({ status, endsAt }) => (status === 'confirmed' || status === 'pending') && Date.parse(endsAt) > now);
+}
+
 function Coupons({ own }: { own: boolean }) {
   const t = useT(copy);
   const f = useFormat();
   const claims = useQuery('coupons.mine', { status: 'active' }, { enabled: own }).data?.items;
-  const tables = useQuery('bookings.mine', { when: 'upcoming' }, { enabled: own }).data?.items;
   const now = data.serverNow();
   const live = claims?.filter(({ expiresAt }) => Date.parse(expiresAt) > now);
-  const table = tables?.find(({ status, endsAt }) => (status === 'confirmed' || status === 'pending') && Date.parse(endsAt) > now);
+  const table = useTableAhead(own);
   return (
-    <Block id="coupons" at={3} big={!own ? '' : live?.length ? String(live.length) : table ? f.time(table.time) : live ? '0' : null} sub={table ? `${t('tableWord')}, ${f.day(table.date, { now })}` : live?.length ? null : t('couponsHint')} />
+    <Block id="coupons" at={3} name={table ? t('tableWord') : undefined} big={!own ? '' : table ? f.time(table.time) : live ? String(live.length) : null} sub={table ? f.day(table.date, { now }) : live?.length ? null : t('couponsHint')} />
   );
 }
 

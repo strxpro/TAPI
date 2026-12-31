@@ -1,5 +1,5 @@
 /** The pin itself, on the glass: one element, moved by its springs. */
-import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
+import { useLayoutEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import { PIN, pinPath } from '../../../kit';
 import { onDraw } from '../../../motion';
 import { barwa } from '../../../theme';
@@ -11,7 +11,8 @@ export const T = 'M31 44V37C31 35.6 32 34.6 33.4 34.6H39.2C40.4 34.6 41.2 33.8 4
 /** `onPlay`: a keyboard or a screen reader has no finger to drag with. */
 export function PinView({ held, label, onPlay, onPointerDown }: { held: Held; label: string; onPlay(): void; onPointerDown?: (event: ReactPointerEvent<HTMLButtonElement>) => void }) {
   const el = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
+  // Before the first picture, or it would be seen for a moment in the corner of the glass.
+  useLayoutEffect(() => {
     const draw = () => {
       if (!el.current) return;
       const w = Math.max(0, held.s.p);

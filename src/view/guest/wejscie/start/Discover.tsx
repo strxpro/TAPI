@@ -2,9 +2,9 @@
 import { useEffect, useImperativeHandle, useMemo, useRef } from 'react';
 import { feel, PIN, PinShape, Wycinek } from '../../../kit';
 import { THINGS } from '../../../kit/samples';
-import { calm, clamp, onDraw, rubber, Spring, SPRINGS } from '../../../motion';
+import { calm, clamp, lerp, onDraw, rubber, Spring, SPRINGS } from '../../../motion';
 import { barwa } from '../../../theme';
-import { stage, type SceneProps } from './held';
+import { stage, type SceneProps, type Spot } from './held';
 
 /** `null`: the coffee, which belongs to the whole evening and not to this scene. */
 const PLACES = [
@@ -15,12 +15,19 @@ const PLACES = [
   { hue: 125, cut: THINGS.ksiazki, size: 1.16, turn: 4 },
 ] as const;
 const CUP = 1;
-/** How much of the width the finger goes for one place. */
+/** How much of the width the finger goes for one place, and which part of that way is enough. */
 const STRIDE = 0.56;
+const ENOUGH = 0.26;
+/** The place the finger means, `way` places from where it began. */
+const meant = (way: number): number => Math.sign(way) * Math.floor(Math.abs(way) + 1 - ENOUGH);
 
-export function Discover({ room, pin, cup, on, onDone, home, ref }: SceneProps & { home: { x: number; y: number } }) {
+export function Discover({ room, pin, cup, on, onDone, home, ref, thing: born }: SceneProps & { home: { x: number; y: number } }) {
   const at = useMemo(() => stage(room), [room]);
   const pos = useRef(new Spring(0, SPRINGS.swipe)).current;
+  /** 0 = the ice cream is still on the door of the greeting, 1 = in its window. */
+  const enter = useRef(new Spring(born && !calm() ? 0 : 1, SPRINGS.swipe)).current;
+  const first = useRef<Spot | null>(born ?? null).current;
+  useEffect(() => void enter.to(1), [enter]);
   const panels = useRef<(HTMLDivElement | null)[]>([]);
   const things = useRef<(HTMLDivElement | null)[]>([]);
   const live = useRef({ from: null as { x: number; pos: number } | null, near: 0, done: false }).current;
@@ -49,16 +56,22 @@ export function Discover({ room, pin, cup, on, onDone, home, ref }: SceneProps &
       const raw = live.from.pos - (x - live.from.x) / (room.w * STRIDE);
       const over = raw < 0 ? raw : raw > PLACES.length - 1 ? raw - PLACES.length + 1 : 0;
       pos.set(raw - over + rubber(over, 0.5));
-      const near = clamp(Math.round(pos.p), 0, PLACES.length - 1);
-      if (near !== live.near) {
-        live.near = near;
-        feel('przeskok');
+      const start = Math.round(live.from.pos);
+      const near = clamp(start + meant(pos.p - start), 0, PLACES.length - 1);
+      if (near === live.near) return;
+      live.near = near;
+      // From here on it is enough to let go.
+      feel('przeskok');
+      if (near && !live.done) {
+        live.done = true;
+        onDone();
       }
     },
     free(vx) {
+      const start = Math.round(live.from?.pos ?? pos.p);
       live.from = null;
       const speed = -vx / (room.w * STRIDE);
-      go(pos.p + clamp(speed * 0.18, -1, 1), speed);
+      go(start + meant(pos.p + clamp(speed * 0.2, -1, 1) - start), speed);
       pin.to({ ...home, s: pin.s.t });
     },
     show() {
@@ -66,14 +79,23 @@ export function Discover({ room, pin, cup, on, onDone, home, ref }: SceneProps &
       go(live.near === PLACES.length - 1 ? 0 : live.near + 1);
       pin.y.kick(-420);
     },
+    rewind() {
+      live.from = null;
+      if (Math.abs(pos.p) < 0.05) return 0;
+      pos.tune(SPRINGS.swipe).to(0);
+      return 340;
+    },
   }), [room, home, pos]);
   useEffect(() => {
     const draw = () => {
       const p = pos.p;
+      const e = enter.p;
       PLACES.forEach(({ cut, turn, size }, k) => {
         const off = k - p;
         const near = Math.abs(off) < 1.25;
         const panel = panels.current[k];
+        const glass = panel?.firstElementChild;
+        if (glass instanceof HTMLElement && first) glass.style.scale = k ? '' : String(clamp(e, 0, 1.1));
         if (panel) {
           panel.style.visibility = near ? 'visible' : 'hidden';
           panel.style.transform = `translateX(${(off * room.w).toFixed(1)}px)`;
@@ -84,14 +106,16 @@ export function Discover({ room, pin, cup, on, onDone, home, ref }: SceneProps &
         const thing = things.current[k];
         if (thing) {
           thing.style.visibility = near ? 'visible' : 'hidden';
-          thing.style.transform = `translate(${spot.x.toFixed(1)}px,${spot.y.toFixed(1)}px) translate(-50%,-50%) rotate(${spot.turn.toFixed(1)}deg) scale(${big.toFixed(3)})`;
+          const way = k === 0 && first && e < 1 ? first : null;
+          const now = way ? { x: lerp(way.x, spot.x, e), y: lerp(way.y, spot.y, e) - Math.sin(Math.PI * clamp(e, 0, 1)) * 24, turn: lerp(way.turn ?? 0, spot.turn, e), s: lerp(way.s / (pane.w * size), big, e) } : { ...spot, s: big };
+          thing.style.transform = `translate(${now.x.toFixed(1)}px,${now.y.toFixed(1)}px) translate(-50%,-50%) rotate(${now.turn.toFixed(1)}deg) scale(${now.s.toFixed(3)})`;
         }
         if (k === CUP && on) cup.put({ ...spot, s: pane.w * size * big * 1.06 });
       });
     };
     draw();
     return on ? onDraw(draw) : undefined;
-  }, [on, room, pane, pos, cup]);
+  }, [on, room, pane, pos, cup, enter, first]);
   return (
     <div className="ws-stage">
       {PLACES.map(({ hue }, k) => (

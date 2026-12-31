@@ -2,7 +2,7 @@
  * One capsule through its whole life. Filling: things drop in between the halves, and whoever looks after it presses the halves together
  * with a held finger. Closed: only the days that are left. Ready: one touch cuts it open and everything flies out.
  */
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { data, useCountdown, useMutation, useQuery, type ApiError } from '../../api';
 import type { Capsule as CapsuleData, CapsuleThing } from '../../api/contract';
 import { useFormat, useT } from '../../i18n/core';
@@ -62,9 +62,15 @@ function Life({ one, active }: { one: CapsuleData; active: boolean }) {
   const before = useRef(one.state);
   /** Just opened by my finger: everything flies out first, the list comes after it. */
   const [party, setParty] = useState(false);
+  const flown = useRef<Flown | null>(null);
   useEffect(() => {
     if (!party) return;
-    const timer = setTimeout(() => setParty(false), calm() ? 500 : PARTY_MS);
+    const timer = setTimeout(() => {
+      const page = layer.current?.parentElement;
+      const shell = page?.querySelector('.ka-press .ka-shell')?.getBoundingClientRect();
+      if (shell && !calm()) flown.current = { shell, things: [...page!.querySelectorAll('.ka-out')].map((one) => one.getBoundingClientRect()) };
+      setParty(false);
+    }, calm() ? 500 : PARTY_MS);
     return () => clearTimeout(timer);
   }, [party]);
   // Closed or opened by somebody else while I look: the halves follow, without my finger.
@@ -81,7 +87,7 @@ function Life({ one, active }: { one: CapsuleData; active: boolean }) {
         <Nazwa as="h1" max={56} lines={3}>{one.name}</Nazwa>
         <p>{who}{one.state === 'filling' ? <span>{one.opens.on === 'date' ? t('opensOn', { date: f.date(one.opens.date) }) : t('opensThere', { venue: one.opens.venue.name })}</span> : null}{one.venue ? <button type="button" className="ka-place" data-press="" onClick={() => { feel('dotyk'); router.push('guest.venue', { venueId: one.venue!.id }); }}><ZnakLokalu venue={one.venue} size={28} />{one.venue.name}</button> : null}</p>
       </div>
-      {one.state === 'filling' ? <Fill one={one} part={part} line={line} /> : one.state === 'opened' && !party ? <Opened one={one} part={part} line={line} /> : <Shut one={one} part={part} active={active} onOpen={() => { setParty(true); if (layer.current) playEffect('confetti', layer.current); }} />}
+      {one.state === 'filling' ? <Fill one={one} part={part} line={line} /> : one.state === 'opened' && !party ? <Opened one={one} part={part} line={line} from={flown} /> : <Shut one={one} part={part} active={active} onOpen={() => { setParty(true); if (layer.current) playEffect('confetti', layer.current); }} />}
       <div ref={layer} className="ka-layer" aria-hidden="true" />
       <p className="k-sr" role="status">{t(one.state)}</p>
     </>
@@ -271,7 +277,7 @@ function Shut({ one, part, active, onOpen }: { one: CapsuleData; part: Spring; a
         <button ref={box} type="button" aria-label={t(ready ? 'openIt' : 'shut')} aria-busy={turn.state === 'busy' || undefined} disabled={out} onClick={() => void turn.run()}><Shell size={ready || out ? 226 : 176} part={part}>
           {out ? (one.things ?? []).slice(0, OUT.length).map((thing, i) => (
             <i key={thing.id} className="ka-out" data-type={thing.type} style={{ '--x': `${OUT[i]![0]}px`, '--y': `${OUT[i]![1]}px`, '--r': `${OUT[i]![2]}deg`, '--turn': i } as CSSProperties} {...barwa(HUES[i % HUES.length]!)}>
-              {thing.type === 'photo' ? <Photo photo={thing.photo} radius={0} /> : thing.type === 'voice' ? <Glyph name="mic" size={34} weight={2.3} /> : <em>{thing.text}</em>}
+              {thing.type === 'photo' ? <Photo photo={thing.photo} radius={0} /> : thing.type === 'voice' ? <Glyph name="mic" size={34} weight={2.3} /> : <em><span>{thing.text}</span></em>}
             </i>
           )) : null}
         </Shell></button>
@@ -287,14 +293,36 @@ function Shut({ one, part, active, onOpen }: { one: CapsuleData; part: Spring; a
   );
 }
 
-function Opened({ one, part, line }: { one: CapsuleData; part: Spring; line: string }) {
+/** Where the capsule and what flew out of it were when the list took over, on the glass. */
+interface Flown { shell: DOMRect; things: DOMRect[] }
+const FLY: KeyframeAnimationOptions = { duration: 640, easing: 'cubic-bezier(.3,1.12,.4,1)', fill: 'backwards' };
+/** From the place it had to the place it has now; its middle goes, and its width. */
+function fly(el: Element | null | undefined, from: DOMRect | undefined, turn = 0, delay = 0): void {
+  if (!el || !from) return;
+  const to = el.getBoundingClientRect();
+  const [dx, dy] = [from.x + from.width / 2 - to.x - to.width / 2, from.y + from.height / 2 - to.y - to.height / 2];
+  el.animate([{ transform: `translate(${dx}px,${dy}px) scale(${from.width / to.width}) rotate(${turn}deg)` }, { transform: 'none' }], { ...FLY, delay });
+}
+
+function Opened({ one, part, line, from }: { one: CapsuleData; part: Spring; line: string; from: RefObject<Flown | null> }) {
   const t = useT(copy);
   const list = one.things ?? [];
+  const box = useRef<HTMLDivElement>(null);
+  const things = useRef<HTMLUListElement>(null);
+  const [flies] = useState(() => from.current?.things.length ?? 0);
+  useLayoutEffect(() => {
+    const before = from.current;
+    if (!before) return;
+    // The same capsule goes up and gets smaller, and every thing lands on its own place in the list.
+    fly(box.current?.firstElementChild, before.shell);
+    before.things.forEach((rect, i) => fly(things.current?.children[i], rect, OUT[i]?.[2] ?? 0, i * 34));
+    from.current = null;
+  }, [from]);
   return (
     <>
-      <div className="ka-press ka-small"><Shell size={104} part={part} /></div>
+      <div ref={box} className="ka-press ka-small"><Shell size={104} part={part} /></div>
       <p className="ka-when-open">{line}</p>
-      {list.length ? <ul className="ka-things">{list.map((thing, i) => <li key={thing.id} className="k-rise" style={{ '--turn': Math.min(i, 9) } as CSSProperties} {...barwa(HUES[i % HUES.length]!)}><Thing thing={thing} capsuleId={one.id} /></li>)}</ul> : <Empty title={t('emptied')}>{t('emptiedText')}</Empty>}
+      {list.length ? <ul ref={things} className="ka-things">{list.map((thing, i) => <li key={thing.id} className={i < flies ? undefined : 'k-rise'} style={{ '--turn': Math.min(i, 9) } as CSSProperties} {...barwa(HUES[i % HUES.length]!)}><Thing thing={thing} capsuleId={one.id} /></li>)}</ul> : <Empty title={t('emptied')}>{t('emptiedText')}</Empty>}
     </>
   );
 }

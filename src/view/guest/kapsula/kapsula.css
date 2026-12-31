@@ -120,7 +120,9 @@
 .ka-out { position: absolute; left: 50%; top: 50%; width: 108px; height: 108px; margin: -54px 0 0 -54px; display: grid; place-items: center; overflow: hidden; border-radius: 26px; background: var(--full); color: var(--onfull); border: 5px solid var(--white); font-style: normal; animation: ka-out 760ms var(--ease-spring) calc(var(--turn) * 70ms + 60ms) both; }
 .ka-out > .k-photo { width: 100%; height: 100%; }
 .ka-out[data-type=voice] { border-radius: 50%; }
-.ka-out > em { padding: 8px; font: 900 .9375rem/1.04 var(--font-head); letter-spacing: -.03em; font-style: normal; text-align: left; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
+/* Whole lines only: the padding stands outside of what is counted. */
+.ka-out > em { width: 100%; padding: 9px; font: 900 .8125rem/1.08 var(--font-head); letter-spacing: -.03em; font-style: normal; text-align: left; }
+.ka-out > em > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; overflow-wrap: anywhere; }
 @keyframes ka-out { from { opacity: 0; transform: scale(.1); } 22% { opacity: 1; } to { opacity: 1; transform: translate(var(--x), var(--y)) rotate(var(--r)); } }
 
 /* ── sheets ── */

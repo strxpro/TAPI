@@ -14,7 +14,6 @@ import { useNoAvatar } from '../../shell/bar';
 import { useLight } from '../../shell/light';
 import type { ScreenProps } from '../../shell/routes';
 import { barwa, hueFor } from '../../theme';
-import { dye } from '../ekipa/go';
 import { Show } from '../miasto/Show';
 import '../miasto/miasto.css';
 import { Glyph, REACTION_GLYPH } from '../rozmowa/glyphs';
@@ -226,7 +225,7 @@ function Answer({ one, hue, name, onWriting }: { one: Moment; hue: number; name:
     <>
       <div className="re-reacts" role="group" aria-label={t('react')} data-chosen={one.reaction ? '' : undefined}>
         {KEYS.map((key) => (
-          <button key={key} type="button" data-press="" aria-pressed={one.reaction === key} aria-label={f.pick(REACTIONS[key])} {...barwa(dye(REACTION_HUE[key], hue))}
+          <button key={key} type="button" data-press="" aria-pressed={one.reaction === key} aria-label={f.pick(REACTIONS[key])} {...barwa(REACTION_HUE[key])}
             onClick={(event) => {
               const again = one.reaction === key;
               feel(again ? 'dotyk' : 'reakcja');

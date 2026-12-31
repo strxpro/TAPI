@@ -208,7 +208,8 @@ function Follows() {
 
 /* ──────────────────────────────────────────────────────── coupons and plans ── */
 
-export function Coupons() {
+/** `brief`: something else stands above, so nothing at all is said in one line. */
+export function Coupons({ brief = false }: { brief?: boolean }) {
   const t = useT(copy);
   const list = useQuery('coupons.mine', { status: 'active' });
   if (list.status !== 'ready') return <Trouble list={list} rows={2} />;
@@ -216,7 +217,7 @@ export function Coupons() {
   return (
     <>
       {live.map((claim) => <Coupon key={claim.id} claim={claim} onOver={list.refetch} />)}
-      {live.length ? null : <Empty icon="ticket" title={t('noCoupons')} next={{ name: t('scan'), onPress: () => router.select('guest.tap') }}>{t('noCouponsText')}</Empty>}
+      {live.length ? null : brief ? <Row icon="plus" hue={62} onPress={() => router.select('guest.tap')} value={t('scan')}>{t('noCoupons')}</Row> : <Empty icon="ticket" title={t('noCoupons')} next={{ name: t('scan'), onPress: () => router.select('guest.tap') }}>{t('noCouponsText')}</Empty>}
       <Row icon="ticket" hue={78} onPress={(press) => router.push('guest.coupons', {}, press)}>{t('usedCoupons')}</Row>
     </>
   );

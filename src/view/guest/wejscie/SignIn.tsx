@@ -54,7 +54,7 @@ export default function SignIn({ params, close }: SheetProps<'sign-in'>) {
     return (
       <form className="we" noValidate inert={inside} onSubmit={(event) => { event.preventDefault(); void by.send(); }}>
         <SheetHead title={why(params.reason)} sub={t('why')} />
-        <MailField by={by} sample={s('mailSample')} room="124px" most={64} focus="sheet" />
+        <MailField by={by} sample={s('mailSample')} room="clamp(62px, 100dvh - 578px, 124px)" most={64} focus="sheet" />
         <Button onPress={() => void by.send()} busy={entry.busy === 'send' || inside}>{t('send')}</Button>
         <Ways ways={by.ways} onIn={() => setVerified(true)} />
         <div className="we-last">
