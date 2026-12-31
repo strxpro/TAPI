@@ -99,6 +99,9 @@
 .map-do > button { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-size: 15px; font-weight: 700; }
 .map-do > button:not(.k-button) { flex: 1 1 auto; padding: 0 12px; border-radius: 18px; background: var(--pale); color: var(--ink); transition: scale var(--press) var(--ease); }
 .map-do > button:not(.k-button):active { scale: .95; }
+.map-do > button:not(.k-button)[aria-pressed] { flex: 0 0 48px; padding: 0; }
+.map-do > button[aria-pressed=true] { background: var(--full); color: var(--onfull); }
+.map-do > button[data-busy] { opacity: .5; }
 .map-do > button:last-child { flex: 1.2 1 auto; }
 
 .map-event { width: 100%; display: flex; align-items: center; gap: 14px; padding: 14px 18px 14px 14px; border-radius: var(--r-card); background: var(--surf); color: var(--ink); text-align: left; box-shadow: var(--lift), 0 0 0 1px var(--hair); animation: map-in 420ms var(--ease) both; }

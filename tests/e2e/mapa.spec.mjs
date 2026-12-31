@@ -277,3 +277,20 @@ test('G-MAPA-08 podpowiedź o pokrętle jest raz', phone, async (h) => {
   await h.wait(3000);
   await expect(hint).toHaveCount(0);
 });
+
+test('G-MAPA-05 dzwonek na karcie: najpierw powód, potem prawdziwy przełącznik', { ...phone, native: { 'location.permission': 'undetermined', 'location.get': { status: 'ok', lat: 50.0614, lng: 19.9366, accuracyM: 15 } } }, async (h) => {
+  await h.page.waitForFunction(() => Boolean(window.data?.engine));
+  const [pin] = await pins(h);
+  await choose(h, pin.id);
+  const bell = button(h, new RegExp(`^(Powiadom|Nie powiadamiaj), gdy będę blisko: ${pin.name}$`));
+  await expect(bell).toHaveAttribute('aria-pressed', 'false');
+  await h.tap(bell);
+  expect(h.calls('location.get')).toHaveLength(0);
+  await h.wait(500);
+  await h.tap(h.page.getByRole('button', { name: 'Zezwól' }));
+  await expect(bell).toHaveAttribute('aria-pressed', 'true');
+  await expect(h.page.getByText('Działa, gdy TAPI jest otwarte.')).toBeVisible();
+  await h.wait(500);
+  await h.tap(bell);
+  await expect(bell).toHaveAttribute('aria-pressed', 'false');
+});
