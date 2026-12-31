@@ -77,14 +77,17 @@ test('ROZMOWA-03 przytrzymanie daje reakcje: dotknięciem albo tym samym palcem'
   await expect.poll(async () => (await mine())[0] !== first && (await mine()).length === 1).toBe(true);
   await expect(top(h).locator('.t-ring')).toHaveCount(0);
   await expect(top(h).locator('.t-row', { hasText: 'to da się polubić' }).locator('.t-reacts [data-mine]')).toHaveCount(1);
-  // The same finger, but down: on to a deed.
+  // The same finger, but down, over the deeds: letting go there chooses nothing, a deed waits for a tap of its own.
   const low = await h.finger(it);
   await h.wait(650);
   const now = await it.boundingBox();
   const copy = await top(h).locator('[data-deed=copy]').boundingBox();
   await low.move(copy.x + copy.width / 2 - (now.x + now.width / 2), copy.y + copy.height / 2 - (now.y + now.height / 2), 260);
-  await expect(top(h).locator('[data-deed=copy]')).toHaveAttribute('data-near', '');
   await low.up();
+  await h.wait(400);
+  await expect(top(h).locator('.t-ring')).toHaveCount(1);
+  await expect(h.page.getByText('Skopiowane')).toHaveCount(0);
+  await h.tap(top(h).locator('[data-deed=copy]'));
   await expect(top(h).locator('.t-ring')).toHaveCount(0);
   await expect(h.page.getByText('Skopiowane').first()).toBeVisible();
 });
