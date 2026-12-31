@@ -39,7 +39,7 @@
 .dz-week > .su-head { align-items: center; width: 100%; min-height: 44px; margin-bottom: 4px; }
 .dz-week-wait { height: 190px; }
 .dz-week .su-cols > button > svg { max-width: 30px; }
-.dz-feed { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.dz-feed { display: flex; flex-direction: column; margin: 0 0 0 -8px; padding: 0; list-style: none; }
 .dz-feed-pin { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 16px; background: var(--full); color: var(--onfull); }
 .dz-feed time { font-variant-numeric: tabular-nums; }
 

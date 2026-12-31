@@ -155,7 +155,7 @@ export type PhotoResult =
   | { status: 'denied'; permission: Permission };
 
 /** Endings of the files `share.file` makes. */
-export const TEXT_FILES = { 'application/json': 'json', 'text/plain': 'txt', 'text/vcard': 'vcf' } as const;
+export const TEXT_FILES = { 'application/json': 'json', 'text/plain': 'txt', 'text/csv': 'csv', 'text/vcard': 'vcf' } as const;
 export type TextMime = keyof typeof TEXT_FILES;
 
 export type VoiceStart = { status: 'recording' } | { status: 'denied'; permission: Permission };

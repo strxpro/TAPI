@@ -39,6 +39,8 @@ span.su-name > h1 { font-size: calc(24px + var(--more)); letter-spacing: -.02em;
 .su-head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
 .su-head > h2 { min-width: 0; font-family: var(--font-head); font-size: calc(27px + var(--more)); font-weight: 900; letter-spacing: -.03em; line-height: 1.02; text-wrap: balance; }
 .su-head > span { flex: none; font-size: .9375rem; font-weight: 700; }
+/* Lines of the kit bring their own margin: here they stand under the heading. */
+.su-list { margin-left: -8px; }
 .su-text { font-size: 1rem; font-weight: 600; line-height: 1.4; color: var(--sub); }
 
 .su-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -49,11 +51,13 @@ button.su-tile:active { transform: scale(.96); }
 .su-tile-big { font-family: var(--font-head); font-size: 3.25rem; font-weight: 900; letter-spacing: -.05em; line-height: .92; white-space: nowrap; }
 .su-tile-big .k-word { --size: 1em; letter-spacing: inherit; line-height: inherit; font-weight: inherit; }
 .su-tile[data-tall] .su-tile-big { font-size: 5.5rem; }
+.su-tile[data-tall] .su-tile-big[data-three] { font-size: 4rem; }
 .su-tile-big[data-long] { font-size: 2.5rem; }
 .su-tile[data-tall] .su-tile-big[data-long] { font-size: 3.25rem; }
 .su-tile-name { font-size: 1.0625rem; font-weight: 800; line-height: 1.12; text-wrap: balance; }
 .su-tile-name > small { display: block; margin-top: 4px; font-size: .9375rem; font-weight: 620; line-height: 1.25; }
 .su-tile-pin { position: absolute; right: 12px; top: 14px; color: var(--onfull); }
+.su-tile[data-tall] .su-tile-pin { top: auto; bottom: 84px; right: 14px; }
 .su-tile-pin > svg:last-child { position: absolute; left: 10.5px; top: 9.5px; color: var(--full); }
 
 .su-way { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 66px; padding: 6px 0; color: inherit; text-align: left; transition: transform var(--press) var(--ease); }
@@ -75,7 +79,7 @@ button.su-tile:active { transform: scale(.96); }
 .su-cols { display: flex; align-items: flex-end; justify-content: space-between; touch-action: pan-y; }
 .su-cols > button { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 4px 2px 0; transition: opacity 160ms linear; }
 .su-cols > button > svg { display: block; width: 100%; max-width: 25px; overflow: visible; }
-.su-cols > button > small { max-width: 100%; font-size: .875rem; font-weight: 750; line-height: 1.35; white-space: nowrap; }
+.su-cols > button > small { font-size: .875rem; font-weight: 750; line-height: 1.35; white-space: nowrap; }
 .su-cols[data-picked] > button:not([aria-checked=true]) { opacity: .42; }
 .su-cols > button[data-now] > small { padding: 0 6px; margin: 0 -6px; border-radius: 9px; background: var(--i, var(--ink)); color: var(--f, var(--surf)); }
 .su-dots[data-many] .su-cols > button { padding-inline: .75px; }
@@ -86,7 +90,10 @@ button.su-tile:active { transform: scale(.96); }
 @media (max-width: 359px) {
   .su-tile { padding: 12px 13px 13px; }
   .su-tile[data-tall] .su-tile-big { font-size: 4.25rem; }
+  .su-tile[data-tall] .su-tile-big[data-three] { font-size: 3.5rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .su-dot, .su-dots-say > b { animation: none; }
 }
+/* The skins of the rubber row are drawn wider than the row: they are cut, but they must not count as something to scroll to. */
+.su .k-pasek:not([data-rolls]) { overflow: clip; }

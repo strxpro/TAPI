@@ -55,7 +55,7 @@ const optional = <T>(value: T | undefined, test: (value: T) => boolean) => value
 
 const isBase64 = (value: unknown): value is string => isText(value, 12_000_000) && /^[A-Za-z0-9+/]+=*$/.test(value);
 const TEXT_MIMES = Object.keys(TEXT_FILES) as TextMime[];
-const TEXT_UTI: Record<TextMime, string> = { 'application/json': 'public.json', 'text/plain': 'public.plain-text', 'text/vcard': 'public.vcard' };
+const TEXT_UTI: Record<TextMime, string> = { 'application/json': 'public.json', 'text/plain': 'public.plain-text', 'text/csv': 'public.comma-separated-values-text', 'text/vcard': 'public.vcard' };
 
 /** Makes a file, opens the sheet with „Zapisz” and other apps, removes the file. */
 async function shareFile(name: string, title: string | undefined, as: { mimeType: string; UTI: string }, fill: (file: File) => void | Promise<void>): Promise<null> {

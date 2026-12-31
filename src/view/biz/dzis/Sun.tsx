@@ -103,7 +103,7 @@ export function Tile({ hue, value, name, note, wide, tall, icon, label, morph, o
   const text = String(value);
   const inside = (
     <>
-      <b className="su-tile-big" data-long={text.length > 3 || undefined}>{typeof value === 'number' ? <Count value={value} /> : value}</b>
+      <b className="su-tile-big" data-long={text.length > 3 || undefined} data-three={text.length === 3 || undefined}>{typeof value === 'number' ? <Count value={value} /> : value}</b>
       <span className="su-tile-name">{name}{note ? <small>{note}</small> : null}</span>
       {icon ? <span className="su-tile-pin" aria-hidden="true"><PinShape size={40} /><Icon name={icon} size={19} weight={2.2} /></span> : null}
     </>
@@ -146,6 +146,7 @@ const STEP = 19;
 export function Dots({ cols, label, value, onSelect, rows = 6, idle, of }: { cols: readonly DotCol[]; label: string; value: string | null; onSelect(id: string | null): void; rows?: number; idle?: ReactNode; /** „3 skany”, for the legend when a dot is more than one. */ of?(count: number): string }) {
   const t = useT(copy);
   const box = useRef<HTMLDivElement>(null);
+  const was = useRef<string | null>(null);
   const most = Math.max(...cols.map((one) => one.value), 1);
   const per = perDot(most, rows);
   const high = Math.max(2, Math.ceil(most / per));
@@ -174,8 +175,18 @@ export function Dots({ cols, label, value, onSelect, rows = 6, idle, of }: { col
         aria-label={label}
         data-own-drag=""
         data-picked={picked ? '' : undefined}
-        onPointerDown={(event) => (event.currentTarget.setPointerCapture(event.pointerId), under(event))}
-        onPointerMove={(event) => event.buttons && under(event)}
+        onPointerDown={(event) => {
+          event.currentTarget.setPointerCapture(event.pointerId);
+          was.current = value;
+          under(event);
+        }}
+        onPointerMove={(event) => {
+          if (!event.buttons) return;
+          if (Math.abs(event.movementX) > 1 && value !== was.current) was.current = null;
+          under(event);
+        }}
+        // One more touch of the open one closes it.
+        onPointerUp={() => { if (was.current !== null && was.current === value) onSelect(null); }}
       >
         {cols.map((one, i) => {
           const dots = one.value ? Math.max(1, Math.round(one.value / per)) : 0;
@@ -186,7 +197,7 @@ export function Dots({ cols, label, value, onSelect, rows = 6, idle, of }: { col
                 {dots ? <path d={PIN_AT(height)} className="su-dot" /> : <circle cx={W / 2} cy={height - 4} r={2.6} className="su-none" />}
                 {Array.from({ length: Math.max(0, dots - 1) }, (_, n) => <circle key={n} cx={W / 2} cy={height - 12 - (n + 1) * STEP} r={W / 2 - 0.4} className="su-dot" style={{ '--d': n + 1 } as CSSProperties} />)}
               </svg>
-              <small>{i % every === 0 || one.now ? one.name : ' '}</small>
+              <small>{(cols.length - 1 - i) % every === 0 ? one.name : '\u00a0'}</small>
             </button>
           );
         })}
