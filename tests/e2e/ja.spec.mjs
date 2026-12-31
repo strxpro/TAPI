@@ -22,7 +22,8 @@ test('G-JA-01 nieznajomy widzi całą planszę i jedno wejście, ustawienia dzia
   await expect(h.page.locator('.wej, [role=dialog]').last()).toContainText(/e-mail/i);
 });
 
-test('G-JA-01 nowe konto jest puste, a każda pustka ma jeden następny krok', async (h) => {
+// As on a phone: without the history that tests give to the first account.
+test('G-JA-01 nowe konto jest puste, a każda pustka ma jeden następny krok', { sample: false }, async (h) => {
   await become(h, 1);
   await expect(board(h).getByRole('button', { name: /0 z 12/ })).toBeVisible();
   await go(h, 'Nagrody');
