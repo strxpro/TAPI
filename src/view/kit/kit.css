@@ -282,7 +282,8 @@ body { font-weight: 560; }
 .k-pasek-row[data-lines] .k-pasek-word { white-space: normal; width: min-content; }
 .k-pasek-row > button[aria-disabled] > .k-pasek-word { opacity: .4; text-decoration: line-through; }
 /* Words that do not fit even in two lines: the row scrolls to the edge of the phone. */
-.k-pasek[data-rolls] { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x pan-y; margin-inline: calc(-1 * var(--bleed, 0px)); padding-inline: var(--bleed, 0px); }
+/* What scrolls also cuts: some air above and below for the badge that sits on a corner. */
+.k-pasek[data-rolls] { box-sizing: border-box; height: calc(var(--pasek-h, 48px) + var(--more) * 1.2 + 24px); padding-block: 12px; margin-block: -12px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x pan-y; margin-inline: calc(-1 * var(--bleed, 0px)); padding-inline: var(--bleed, 0px); }
 .k-pasek::-webkit-scrollbar { display: none; }
 .k-main > .k-pasek, .k-footer > .k-pasek { --bleed: var(--edge); }
 
