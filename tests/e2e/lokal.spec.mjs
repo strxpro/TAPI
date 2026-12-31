@@ -372,7 +372,7 @@ test('zdjęcia: rośnie z ramki, palec przesuwa, dwa palce przybliżają, w dó�
   await h.wait(600);
   const reel = top(h).locator('.l-reel');
   await h.drag(reel, [-190, 0], { ms: 120 });
-  await expect(top(h).getByText(/^Zdjęcie 2 z \d+/)).toBeVisible();
+  await expect(top(h).getByText(/^Zdjęcie\s2\sz\s\d+/)).toBeVisible();
   await h.wait(400);
   await h.pinch(reel, 2.4);
   await expect(reel).toHaveAttribute('data-close', 'true');
