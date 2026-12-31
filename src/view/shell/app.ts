@@ -13,8 +13,10 @@ import { startI18n } from '../i18n/core';
 import { openTarget, publicPath, readAddress, type OpenedBy, type OpenResult } from './deeplinks';
 import { Gate, type SessionNeed } from './gate';
 import { preload, registerFeatures, type Feature, type World } from './routes';
-import { HistorySync, Router, type HistoryPort, type Point, type Snapshot } from './router';
+import { HistorySync, PANEL_TAB, Router, type HistoryPort, type Point, type Snapshot } from './router';
+import { chooseCard, type Card } from './cards';
 import { Sheets } from './sheets';
+import { lastTouched } from './source';
 import { DemoPeople, lastWorld, Worlds, type Access, type Memory } from './world';
 
 const NAV_KEY = 'shell.nav';
@@ -43,10 +45,17 @@ const place: Memory = native ? storage : browserMemory();
 // In the app a cold start begins anew; only a view killed in the background comes back where it was.
 const comesBack = !native || boot.start === 'recovered';
 
-export const router = new Router({ world: lastWorld(storage), saved: comesBack ? place.get(NAV_KEY) : null });
+export const router = new Router({ world: lastWorld(storage), saved: comesBack ? place.get(NAV_KEY) : null, touched: lastTouched });
 export const sheets = new Sheets(router);
 export const gate = new Gate(sheets);
 export const worlds = new Worlds(router, gate, storage);
+
+/** The panel „Ty”, at one of its cards, or at the one that was open last time. In another world it opens over that world. */
+export function openPanel(card?: Card): void {
+  if (card) chooseCard(card);
+  if (router.world === 'guest' && router.nav.sheets.length) router.select(PANEL_TAB);
+  else sheets.open('me');
+}
 
 /* ─────────────────────────────────────────────────────────────────── start ── */
 

@@ -21,6 +21,7 @@
  */
 import { lazy, type ComponentType } from 'react';
 import type { DateKey, Id } from '../api/contract';
+import type { Card, CardProps } from './cards';
 import type { SheetName, SheetProps } from './sheets';
 
 export type World = 'guest' | 'biz' | 'admin';
@@ -147,6 +148,8 @@ type Load<P> = () => Promise<{ default: ComponentType<P> }>;
 export interface Feature {
   routes?: { [N in RouteName]?: Load<ScreenProps<N>> };
   sheets?: { [N in SheetName]?: Load<SheetProps<N>> };
+  /** Cards of the panel „Ty”, see cards.ts. */
+  cards?: { [C in Card]?: Load<CardProps> };
 }
 /** Only checks the types; keeps the default export of a feature short. */
 export const defineFeature = (feature: Feature): Feature => feature;
@@ -161,16 +164,19 @@ const shown = new Map<string, AnyScreen>();
 
 const routeKey = (name: string) => `route:${name}`;
 const sheetKey = (name: string) => `sheet:${name}`;
+const cardKey = (name: string) => `card:${name}`;
 
 /** Called once in main.tsx with everything `tapi:screens` found. */
 export function registerFeatures(features: readonly Feature[]): void {
+  // The shell comes last, so a card of its own gives way to the one of a feature.
   const add = (key: string, load: AnyLoad) => {
     if (loaders.has(key)) throw new Error(`${key}: registered by two features`);
     loaders.set(key, load);
   };
-  for (const { routes = {}, sheets = {} } of features) {
+  for (const { routes = {}, sheets = {}, cards = {} } of features) {
     const [beside] = Object.keys(routes);
     for (const [name, load] of Object.entries(routes)) if (load) add(routeKey(name), load as AnyLoad);
+    for (const [name, load] of Object.entries(cards)) if (load && !loaders.has(cardKey(name))) add(cardKey(name), load as AnyLoad);
     for (const [name, load] of Object.entries(sheets)) {
       if (!load) continue;
       add(sheetKey(name), load as AnyLoad);
@@ -190,6 +196,7 @@ async function prepare(key: string): Promise<void> {
 /** Runs the code of a screen ahead of time (on touch down, or when idle): then it opens without a gap. */
 export const preload = (name: RouteName): Promise<void> => prepare(routeKey(name));
 export const preloadSheet = (name: SheetName): Promise<void> => prepare(sheetKey(name));
+export const preloadCard = (name: Card): Promise<void> => prepare(cardKey(name));
 
 /** A moment when nobody waits for anything. The iPhone cannot tell, so there it is a short break. */
 const spare = () =>
@@ -213,7 +220,9 @@ export async function preloadRest(world: World): Promise<void> {
   const own = sheets.filter((key) => sheetWorld.get(key) === world || sheetWorld.get(key) === null);
   // Worlds, language, an offer: the guest's sheets open over the other two worlds as well.
   const common = sheets.filter((key) => sheetWorld.get(key) === 'guest');
-  for (const key of new Set([...venue, ...own, ...near, ...common])) {
+  // The panel stands in the corner of every tab: its cards are never a placeholder.
+  const cards = keys.filter((key) => key.startsWith('card:'));
+  for (const key of new Set([...venue, ...cards, ...own, ...near, ...common])) {
     if (ready.has(key)) continue;
     await spare();
     if (turn !== rest) return;
@@ -240,3 +249,4 @@ export const screenOf = <N extends RouteName>(name: N): ComponentType<ScreenProp
   componentOf(routeKey(name)) as unknown as ComponentType<ScreenProps<N>> | null;
 export const sheetOf = <N extends SheetName>(name: N): ComponentType<SheetProps<N>> | null =>
   componentOf(sheetKey(name)) as unknown as ComponentType<SheetProps<N>> | null;
+export const cardOf = (name: Card): ComponentType<CardProps> | null => componentOf(cardKey(name)) as unknown as ComponentType<CardProps> | null;

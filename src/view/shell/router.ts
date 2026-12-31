@@ -41,6 +41,13 @@ export interface Entry {
   params: object;
   /** How it came in. It leaves the same way. */
   motion: Motion;
+  /** The panel it was opened from: back leads there. */
+  over?: SheetEntry[];
+}
+/** The thing a sheet was pulled out of: `id` as in `source.ts`. */
+export interface SheetSource {
+  id: string;
+  rect: Rect;
 }
 export interface SheetEntry {
   key: string;
@@ -48,6 +55,7 @@ export interface SheetEntry {
   params: object;
   /** Comes back after the system killed the view. False when somebody waits for its answer. */
   restore: boolean;
+  source?: SheetSource;
 }
 
 export interface Nav {
@@ -112,7 +120,7 @@ export function backFrom(nav: Nav): { step: Exclude<BackStep, 'blocked'>; nav: N
   const tab = nav.tabs[nav.world];
   const stack = nav.stacks[tab];
   if (stack.length > 1) {
-    return { step: 'screen', nav: { ...nav, stacks: { ...nav.stacks, [tab]: stack.slice(0, -1) } }, motion: screenOn(nav).motion };
+    return { step: 'screen', nav: { ...nav, sheets: screenOn(nav).over ?? [], stacks: { ...nav.stacks, [tab]: stack.slice(0, -1) } }, motion: screenOn(nav).motion };
   }
   const first = firstTab(nav.world);
   if (tab !== first) return { step: 'tab', nav: { ...nav, tabs: { ...nav.tabs, [nav.world]: first } }, motion: { kind: 'none' } };
@@ -128,6 +136,11 @@ export function wayBack(nav: Nav): Nav[] {
 
 const samePlace = (a: { name: string; params: object }, b: { name: string; params: object }) =>
   a.name === b.name && JSON.stringify(a.params) === JSON.stringify(b.params);
+
+/** „Profil” is a word in the menu, not a page: it opens the panel of the person (cards.ts), over the tab that is on screen. */
+export const PANEL_TAB: Tab = 'guest.me';
+export const PANEL = 'me';
+const isPanel = (sheet: SheetEntry): boolean => sheet.sheet === PANEL;
 
 /** A visual layer that never reports back must not leave a half-open door. */
 const LONGEST_MS = 2000;
@@ -149,8 +162,11 @@ export class Router {
   #onReselect = new Set<(tab: Tab) => void>();
   #scroll = new Map<string, Record<string, number>>();
   #blocks = new Map<string, () => boolean>();
+  readonly #touched: () => SheetSource | null;
 
-  constructor(options: { world?: World; saved?: string | null } = {}) {
+  /** @param options.touched what the finger was on: a screen that does not name its source grows out of that */
+  constructor(options: { world?: World; saved?: string | null; touched?: () => SheetSource | null } = {}) {
+    this.#touched = options.touched ?? (() => null);
     this.#nav = this.#restore(options.saved ?? null) ?? this.#fresh(options.world ?? 'guest');
     this.#snapshot = { nav: this.#nav, transition: null };
   }
@@ -185,9 +201,12 @@ export class Router {
     if (isTab(name)) return this.open(next as Place);
     if (samePlace(this.screen, next) && !this.#nav.sheets.length) return;
     const { morph, animate } = (options ?? {}) as PushOptions;
-    const motion: Motion = animate === false ? { kind: 'none' } : morph ? { kind: 'morph', ...morph } : { kind: 'push' };
+    const motion: Motion = animate === false ? { kind: 'none' } : morph ? { kind: 'morph', ...morph } : this.#fromTouch();
     if (samePlace(this.screen, next)) return this.#go({ ...this.#nav, sheets: [] }, { kind: 'sheet' }, 'back');
-    this.#go(this.#withStack([...stackOf(this.#nav), this.#entry(name, next.params, motion)]), motion, 'forward');
+    // What opens over the panel leads back to the panel.
+    const over = this.#nav.sheets.filter(isPanel);
+    const entry = this.#entry(name, next.params, motion);
+    this.#go(this.#withStack([...stackOf(this.#nav), over.length ? { ...entry, over } : entry]), motion, 'forward');
   }
 
   /** Puts another screen in place of this one: back does not return to it. */
@@ -201,6 +220,10 @@ export class Router {
   /** The bottom bar. The tab that is already open goes to its beginning; there it says `reselect`. */
   select(tab: Tab): void {
     this.#mustBeHere(tab);
+    if (tab === PANEL_TAB) {
+      if (this.#nav.sheets.some(isPanel)) return this.#onReselect.forEach((listener) => listener(tab));
+      return void this.openSheet(PANEL, {}, { restore: true, alone: true });
+    }
     if (tab !== this.tab) {
       return this.#go({ ...this.#nav, sheets: [], tabs: { ...this.#nav.tabs, [this.world]: tab } }, { kind: 'none' }, 'forward');
     }
@@ -221,6 +244,11 @@ export class Router {
   open(place: Place, options: { tab?: Tab; origin?: Point | null; animate?: false } = {}): void {
     const world = worldOf(place.name);
     const crossing = world !== this.world;
+    if (place.name === PANEL_TAB) {
+      if (!crossing) return this.select(PANEL_TAB);
+      const sheet: SheetEntry = { key: this.#key(), sheet: PANEL, params: {}, restore: true };
+      return this.#go({ ...this.#nav, world, sheets: [sheet] }, options.animate === false ? { kind: 'none' } : { kind: 'flood', origin: options.origin ?? null }, 'forward');
+    }
     let tab: Tab;
     let stack: Entry[];
     if (isTab(place.name)) {
@@ -229,17 +257,17 @@ export class Router {
       // The tab keeps its key, so its scroll and whatever it has loaded.
       stack = [{ ...root, params: place.params }];
     } else {
-      tab = options.tab ?? this.#nav.tabs[world];
+      tab = options.tab && options.tab !== PANEL_TAB ? options.tab : this.#nav.tabs[world];
       const open = this.#nav.stacks[tab];
       const known = open.findIndex((entry) => samePlace(entry, place));
-      stack = known >= 0 ? open.slice(0, known + 1) : [...open, this.#entry(place.name, place.params, { kind: 'push' })];
+      stack = known >= 0 ? open.slice(0, known + 1) : [...open, this.#entry(place.name, place.params, options.animate === false ? { kind: 'push' } : this.#fromTouch())];
     }
     const before = this.#nav;
     const after: Nav = { world, tabs: { ...before.tabs, [world]: tab }, stacks: { ...before.stacks, [tab]: stack }, sheets: [] };
     if (options.animate === false) return this.#go(after, { kind: 'none' }, 'forward');
     if (crossing) return this.#go(after, { kind: 'flood', origin: options.origin ?? null }, 'forward');
-    const deeper = tab === this.tab && stack.length > before.stacks[tab].length;
-    this.#go(after, { kind: deeper ? 'push' : 'none' }, 'forward');
+    const deeper = stack.length > before.stacks[tab].length;
+    this.#go(after, deeper ? (stack.at(-1) as Entry).motion : { kind: 'none' }, 'forward');
   }
 
   /** Changes the world. Everything stays as it was left there. */
@@ -266,7 +294,7 @@ export class Router {
     const fresh = this.#fresh(world);
     this.#scroll.clear();
     this.#blocks.clear();
-    this.#go({ ...fresh, tabs: { ...fresh.tabs, [world]: tab } }, { kind: 'none' }, 'forward');
+    this.#go({ ...fresh, tabs: { ...fresh.tabs, [world]: tab === PANEL_TAB ? firstTab(world) : tab } }, { kind: 'none' }, 'forward');
   }
 
   /** Forgets what was open in one world. */
@@ -279,11 +307,13 @@ export class Router {
 
   /* ─── sheets (typed in sheets.ts) ─── */
 
-  openSheet(sheet: string, params: object, options: { restore: boolean; replace?: boolean }): string {
+  /** `replace`: in place of the sheet on top. `alone`: in place of all of them. */
+  openSheet(sheet: string, params: object, options: { restore: boolean; replace?: boolean; alone?: boolean }): string {
     const top = this.#nav.sheets.at(-1);
     if (top && samePlace({ name: top.sheet, params: top.params }, { name: sheet, params })) return top.key;
-    const entry: SheetEntry = { key: this.#key(), sheet, params, restore: options.restore };
-    const below = options.replace ? this.#nav.sheets.slice(0, -1) : this.#nav.sheets;
+    const source = this.#touched();
+    const entry: SheetEntry = { key: this.#key(), sheet, params, restore: options.restore, ...(source && { source }) };
+    const below = options.alone ? [] : options.replace ? this.#nav.sheets.slice(0, -1) : this.#nav.sheets;
     this.#go({ ...this.#nav, sheets: [...below, entry] }, { kind: 'sheet' }, 'forward');
     return entry.key;
   }
@@ -309,7 +339,8 @@ export class Router {
   pop(count = 1): void {
     const stack = stackOf(this.#nav);
     const left = Math.max(1, stack.length - count);
-    if (left < stack.length) this.#go(this.#withStack(stack.slice(0, left)), (stack[left] as Entry).motion, 'back');
+    const last = stack[left];
+    if (last) this.#go({ ...this.#withStack(stack.slice(0, left)), sheets: last.over ?? [] }, last.motion, 'back');
   }
 
   /**
@@ -403,6 +434,11 @@ export class Router {
     return { key: this.#key(), name, params, motion };
   }
 
+  #fromTouch(): Motion {
+    const source = this.#touched();
+    return source ? { kind: 'morph', ...source } : { kind: 'push' };
+  }
+
   #fresh(world: World): Nav {
     const stacks = {} as Record<Tab, Entry[]>;
     for (const tab of Object.values(TABS).flat()) stacks[tab] = [this.#entry(tab, {}, { kind: 'none' })];
@@ -426,7 +462,7 @@ export class Router {
       if (!whole) return null;
       this.#seq = seq;
       this.#scroll = new Map(Object.entries(scroll));
-      return nav;
+      return nav.tabs.guest === PANEL_TAB ? { ...nav, tabs: { ...nav.tabs, guest: firstTab('guest') } } : nav;
     } catch {
       return null;
     }

@@ -1,13 +1,20 @@
 /**
- * The picture of one opening card, without any idea of routes: given a rectangle it draws the screen inside it,
- * carries the shared name and photo along and lets the page underneath step back.
+ * The picture of one thing that grows into a screen, without any idea of routes: given a rectangle it draws the screen
+ * inside it, first in the colour of the thing, carries the shared name and photo along and lets the page underneath
+ * step back. A window or an icon of the menu starts as a pin, everything else with its own corners.
  * Only `transform`, `opacity` and `clip-path` change. Measured once, before the first frame.
  */
+import { windowPath } from '../kit/okno/shape';
 import type { Box } from '../motion/body';
 import { clamp, lerp, smooth } from '../motion/spring';
+import { colourOf, isPin } from './source';
 
-/** The corner while a card is in the air; on the ground a full screen has none. */
-const AIR = 28;
+/** The corner while a screen is in the air; on the ground it has none. */
+const AIR = 30;
+/** The colour of the thing goes away between these two moments. */
+const DYE = [0.125, 0.625] as const;
+/** Small, the window looks at the page where it stands; near the end the page is carried by the window, and by the finger. */
+const CARRIED = [0.1, 0.75] as const;
 /** How small the page underneath gets, and how pale. */
 const STEPS_BACK = 0.035;
 const FADES = 0.45;
@@ -103,19 +110,20 @@ class Shared {
     target.style.visibility = 'hidden';
   }
 
-  /** `near` and `far`: how much the block and the screen are scaled at the moment. */
-  draw(q: number, R: Box, near: number, far: number): void {
+  /** `near`: how much the block is scaled at the moment, `page`: where the screen stands. */
+  draw(q: number, R: Box, near: number, page: Page): void {
     const { from, to } = this;
+    const far = page.s;
     const t = Math.min(1, smooth(q, 0, 1) * this.lead);
-    const x = R.x + lerp(from.x * near, to.x * far, t);
+    const x = lerp(R.x + from.x * near, page.x + to.x * far, t);
     if (this.#photo) {
-      const at = { x, y: R.y + lerp(from.y * near, to.y * far, t), w: lerp(from.w * near, to.w * far, t), h: lerp(from.h * near, to.h * far, t) };
+      const at = { x, y: lerp(R.y + from.y * near, page.y + to.y * far, t), w: lerp(from.w * near, to.w * far, t), h: lerp(from.h * near, to.h * far, t) };
       this.#crop(this.#near, from, at, this.#nearCorner, q);
       this.#crop(this.#far, to, at, this.#farCorner, q);
     } else {
       const { near: a, far: b } = this.#letters;
       const size = lerp(a.size * near, b.size * far, t);
-      const y = R.y + lerp((from.y + a.middle) * near, (to.y + b.middle) * far, t);
+      const y = lerp(R.y + (from.y + a.middle) * near, page.y + (to.y + b.middle) * far, t);
       this.#near.style.transform = `translate(${x}px,${y - (a.middle * size) / a.size}px) scale(${size / a.size})`;
       this.#far.style.transform = `translate(${x}px,${y - (b.middle * size) / b.size}px) scale(${size / b.size})`;
     }
@@ -154,6 +162,8 @@ export class MorphPicture {
   /** The block is one plain colour: the layer itself is painted in it and the copy carries only the words. */
   readonly #plain: boolean = false;
   readonly #corner: number;
+  readonly #pin: boolean;
+  readonly #dye: HTMLElement;
   readonly #sources = new Map<string, { element: HTMLElement; box: Box }>();
   readonly #twins = new Map<string, HTMLElement>();
   readonly #shared = new Map<string, Shared>();
@@ -170,15 +180,22 @@ export class MorphPicture {
     block: HTMLElement | null,
     home: Box,
     private readonly frame: DOMRect,
+    { pin = isPin(block), colour = block && colourOf(block) }: { pin?: boolean; colour?: string | null } = {},
   ) {
     this.#block = block;
     this.home = block ? boxOf(block, frame) : home;
     this.#corner = block ? cornerOf(skinOf(block), this.home) : 20;
+    this.#pin = pin;
     this.#ghosts = document.createElement('div');
     this.#ghosts.className = 'ghosts';
     this.#ghosts.setAttribute('aria-hidden', 'true');
-    if (!block) return;
-    this.layer.style.backgroundColor = getComputedStyle(skinOf(block)).backgroundColor;
+    this.#dye = document.createElement('div');
+    this.#dye.className = 'dye';
+    if (colour) this.#dye.style.backgroundColor = colour;
+    // Bare words on the page have no colour of their own; a pin takes the one of the menu.
+    else if (!pin) this.#dye.style.backgroundColor = 'transparent';
+    this.layer.append(this.#dye);
+    if (!block || block.querySelector('canvas, video, iframe') || this.home.w * this.home.h > frame.width * frame.height * 0.7) return;
     const ghost = ghostOf(block, this.home);
     this.#plain = getComputedStyle(skinOf(block)).backgroundImage === 'none' && getComputedStyle(block).backgroundImage === 'none';
     const plain = { borderRadius: '0', clipPath: 'none', visibility: 'visible' };
@@ -224,15 +241,19 @@ export class MorphPicture {
   draw(R: Box, q: number): void {
     const { frame, home } = this;
     if (q < 0.35) this.pair();
-    paintWindow(this.layer, this.body, R, frame, lerp(this.#corner, q > 0.995 ? 0 : AIR, smooth(q, 0, 0.5)));
+    const page = pageIn(R, frame, q);
+    // Near the end it is the whole screen again, so its last corners leave with the last pixels.
+    const corner = lerp(this.#corner, AIR, smooth(q, 0, 0.4)) * (1 - smooth(q, 0.9, 0.995));
+    this.layer.style.clipPath = `path('${windowPath(R, this.#pin ? smooth(q, 0, 0.7) : 1, corner)}')`;
+    this.body.style.transform = `translate(${page.x}px,${page.y}px) scale(${page.s})`;
+    this.#dye.style.opacity = String(1 - smooth(q, ...DYE));
     if (this.#blockGhost) {
       const near = R.w / home.w;
-      this.body.style.opacity = String(this.#plain ? smooth(q, 0.3, 0.65) : smooth(q, 0.3, 0.8));
       this.#blockGhost.style.opacity = String(1 - (this.#plain ? smooth(q, 0, 0.2) : smooth(q, 0.1, 0.6)));
       this.#blockGhost.style.transform = `translate(${R.x}px,${R.y}px) scale(${near},${this.#plain ? near : R.h / home.h})`;
-      for (const shared of this.#shared.values()) shared.draw(q, R, near, R.w / frame.width);
-    } else {
-      this.layer.style.opacity = String(smooth(q, 0, 0.3));
+      for (const shared of this.#shared.values()) shared.draw(q, R, near, page);
+    } else if (!this.#pin) {
+      this.layer.style.opacity = String(smooth(q, 0, 0.16));
     }
     if (!this.below) return;
     // Around the card, so the place it left does not slide away under it.
@@ -244,21 +265,25 @@ export class MorphPicture {
   remove(): void {
     for (const shared of this.#shared.values()) shared.remove();
     this.#ghosts.remove();
+    this.#dye.remove();
     if (this.#block) this.#block.style.visibility = '';
     if (this.below) this.below.style.transform = this.below.style.transformOrigin = this.below.style.opacity = '';
     clearWindow(this.layer, this.body);
   }
 }
 
-/** Shows a full-size screen through the rectangle R, as wide as it, cut at the bottom. */
-export function paintWindow(layer: HTMLElement, body: HTMLElement, R: Box, frame: DOMRect, corner: number): void {
-  const right = frame.width - R.x - R.w;
-  const bottom = frame.height - R.y - R.h;
-  layer.style.clipPath = `inset(${R.y}px ${right}px ${bottom}px ${R.x}px round ${Math.max(0, corner)}px)`;
-  body.style.transform = `translate(${R.x}px,${R.y}px) scale(${R.w / frame.width})`;
+export interface Page { x: number; y: number; s: number }
+/** Where the full-size page stands behind the window `R`. At rest it does not move: only the window opens. */
+export function pageIn(R: Box, frame: { width: number; height: number }, q: number): Page {
+  const carried = smooth(q, ...CARRIED);
+  const s = 1 - (1 - R.w / frame.width) * lerp(0.3, 1, carried);
+  const spare = { x: frame.width - R.w, y: frame.height - R.h };
+  const fx = spare.x > 1 ? clamp(R.x / spare.x, 0, 1) : 0;
+  const fy = spare.y > 1 ? clamp(R.y / spare.y, 0, 1) : 0;
+  return { s, x: R.x - (frame.width * s - R.w) * fx, y: R.y - (frame.height * s - R.h) * fy * (1 - carried) };
 }
 
 export function clearWindow(layer: HTMLElement, body: HTMLElement): void {
-  for (const name of ['clipPath', 'opacity', 'backgroundColor', 'transform'] as const) layer.style[name] = '';
+  for (const name of ['clipPath', 'opacity', 'transform'] as const) layer.style[name] = '';
   body.style.transform = body.style.opacity = '';
 }

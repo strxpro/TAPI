@@ -1,0 +1,74 @@
+/**
+ * Search and the face in the top right corner of every tab, on the line of its heading. They are always there: a page
+ * scrolls under them. The ring is the way to the next level.
+ */
+import { memo } from 'react';
+import { useQuery } from '../api';
+import { useMedia } from '../api/hooks';
+import type { LevelProgress, Session } from '../api/contract';
+import { LEVELS } from '../config/business';
+import { feel } from '../feel/feel';
+import { defineCopy, useT } from '../i18n/core';
+import { Icon } from '../kit/icons';
+import { barwa } from '../theme';
+import { openPanel, sheets } from './app';
+import type { World } from './routes';
+import './corner.css';
+
+const copy = defineCopy({
+  pl: { open: 'Twoje konto', unread: 'Masz nowe powiadomienia', guest: 'Gość', search: 'Szukaj' },
+  en: { open: 'Your account', unread: 'You have new notifications', guest: 'Guest', search: 'Search' },
+  it: { open: 'Il tuo account', unread: 'Hai nuove notifiche', guest: 'Ospite', search: 'Cerca' },
+});
+
+/** How far between two levels, 0 to 1. */
+export function levelShare({ level, earned, toNext }: LevelProgress): number {
+  if (toNext === null) return 1;
+  const from = LEVELS.find((one) => one.level === level)?.from ?? 0;
+  const done = Math.max(0, earned - from);
+  return done + toNext > 0 ? done / (done + toNext) : 0;
+}
+/** The points of the person, wherever the frame shows them. */
+export const usePoints = (session: Session | undefined) => useQuery('points.get', {}, { enabled: Boolean(session?.me?.termsAccepted) }).data;
+
+export function Face({ session, share }: { session: Session | undefined; share: number }) {
+  const t = useT(copy);
+  const me = session?.me;
+  const { url, error } = useMedia(me?.avatar ?? null);
+  const letter = (me?.name || me?.email || '').trim().charAt(0).toUpperCase();
+  return (
+    <>
+      <span className="ava-face">{url && !error ? <img src={url} alt="" draggable={false} /> : letter || <Icon name="user" size={22} weight={1.9} label={t('guest')} />}</span>
+      <svg className="ava-ring" viewBox="0 0 52 52" aria-hidden="true" {...barwa(166)}>
+        <circle cx="26" cy="26" r="23.5" />
+        {share > 0 && <circle className="ava-ring-on" cx="26" cy="26" r="23.5" pathLength="100" strokeDasharray="100 100" strokeDashoffset={100 - Math.max(3, share * 100)} />}
+      </svg>
+    </>
+  );
+}
+
+interface Props {
+  session: Session | undefined;
+  world: World;
+  frameRef: (element: HTMLElement | null) => void;
+  /** The scanner fills the glass, or nothing has been set up yet (`useNoAvatar`). */
+  away: boolean;
+}
+export const Corner = memo(function Corner({ session, world, frameRef, away }: Props) {
+  const t = useT(copy);
+  const points = usePoints(session);
+  const unread = session?.unread ?? 0;
+  return (
+    <div ref={frameRef} className="corner" hidden={away}>
+      {world === 'guest' && (
+        <button type="button" className="find" aria-label={t('search')} onClick={() => { feel('dotyk'); sheets.open('search'); }}>
+          <Icon name="search" size={22} weight={2.2} />
+        </button>
+      )}
+      <button type="button" className="ava" aria-haspopup="dialog" aria-label={unread ? `${t('open')}. ${t('unread')}` : t('open')} onClick={() => { feel('dotyk'); openPanel(); }}>
+        <Face session={session} share={points ? levelShare(points.level) : 0} />
+        {unread > 0 && <i className="ava-dot" {...barwa(37)} />}
+      </button>
+    </div>
+  );
+});

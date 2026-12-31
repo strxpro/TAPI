@@ -1,29 +1,33 @@
+/* A sheet stands on the menu and never under it: what is over the menu can always be left through the menu. */
 .sheet-room { position: absolute; inset: 0; z-index: 5; }
-.scrim { position: absolute; inset: 0; background: rgb(22 24 28 / 0.5); }
-[data-theme=dark] .scrim { background: rgb(6 7 9 / 0.62); }
+.scrim { position: absolute; inset: 0; background: color-mix(in srgb, var(--onfull) 52%, transparent); }
+/* What lies under a sheet that is leaving can be touched at once. */
+.sheet-room[data-leaving] .scrim { pointer-events: none; }
 .sheet-lift {
   position: absolute;
-  inset: 0;
+  inset: calc(var(--safe-top, 0px) + 8px) 10px calc(var(--bar-top) + 8px);
   pointer-events: none;
   display: flex;
   align-items: flex-end;
-  transform: translateY(calc(min(0px, max(0px, var(--safe-bottom, 0px)) - var(--kb, 0px))));
+  /* Over the keyboard, which is higher than the menu. */
+  transform: translateY(min(0px, calc(var(--bar-top) - var(--kb, 0px))));
   transition: transform var(--kb-ms, 250ms) cubic-bezier(0.17, 0.59, 0.4, 0.77);
 }
+/* While it moves its outline is cut out of a paper as big as the screen. */
+.sheet-lift[data-moves]::before { content: ''; position: absolute; inset: -200px -10px; background: var(--paper); }
 .sheet {
   --avatar-room: 0px;
+  --safe-bottom: 0px;
   position: relative;
   pointer-events: auto;
   width: 100%;
-  max-height: calc(100% - var(--safe-top, 0px) - 20px - max(0px, var(--kb, 0px) - var(--safe-bottom, 0px)));
-  border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+  max-height: calc(100% - max(0px, var(--kb, 0px) - var(--bar-top)));
+  border-radius: var(--r-sheet);
   background: var(--paper);
   color: var(--ink);
-  /* The second one is paper too: pulled up beyond its place, the sheet never shows what lies under its end. */
-  box-shadow: 0 -30px 60px -40px rgb(22 24 28 / 0.9), 0 120px 0 var(--paper);
   display: flex;
+  overflow: hidden;
   outline: 0;
-  will-change: transform;
 }
 .sheet > .sheet-body {
   /* Not the 100 % of a screen: the sheet has only a greatest height, and the rest has to scroll under the finger. */
@@ -35,25 +39,20 @@
   overscroll-behavior: contain;
   touch-action: pan-y;
   scrollbar-width: none;
-  margin-top: 30px;
-  --end: calc(24px + var(--safe-bottom, 0px));
-  padding: 8px var(--edge) var(--end);
+  margin-top: 28px;
+  --end: 20px;
+  padding: 8px calc(var(--edge) - 2px) var(--end);
 }
 /* The main button of a long sheet: always whole at its end, with paper under it, so nothing shows below. */
 .sheet-foot { position: sticky; bottom: calc(-1 * var(--end, 0px)); z-index: 2; margin-bottom: calc(-1 * var(--end, 0px)); padding: 8px 0 var(--end, 0px); background: var(--paper); box-shadow: 0 -14px 14px -4px var(--paper); }
 .sheet-body::-webkit-scrollbar { display: none; }
 /* The handle: a thin line to see, a whole thumb to touch. */
 .sheet-x { position: absolute; top: 0; left: 50%; width: 96px; height: 44px; margin-left: -48px; }
-.sheet-x::before { content: ''; position: absolute; top: 12px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 4px; background: color-mix(in srgb, var(--ink) 20%, transparent); transition: transform var(--press) var(--ease); }
+.sheet-x::before { content: ''; position: absolute; top: 12px; left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 5px; background: color-mix(in srgb, var(--ink) 24%, transparent); transition: transform var(--press) var(--ease); }
 .sheet-x:active::before { transform: scaleX(1.25); }
-.sheet-x:focus-visible { outline: 2px solid var(--acct); outline-offset: -8px; border-radius: var(--r-small); }
+.sheet-x:focus-visible { outline: 2px solid var(--ink); outline-offset: -8px; border-radius: var(--r-small); }
 
-.sheet-room[data-side=top] .sheet-lift { align-items: flex-start; }
-.sheet[data-side=top] {
-  max-height: calc(100% - var(--safe-bottom, 0px) - 60px);
-  border-radius: 0 0 22px 22px;
-  box-shadow: 0 30px 60px -40px rgb(22 24 28 / 0.9), 0 -120px 0 var(--paper);
-}
-.sheet[data-side=top] > .sheet-body { margin: 0 0 34px; padding: calc(var(--safe-top, 0px) + 16px) 18px 4px; }
-.sheet[data-side=top] .sheet-x { top: auto; bottom: 0; }
-.sheet[data-side=top] .sheet-x::before { top: auto; bottom: 14px; width: 44px; margin-left: -22px; }
+/* The panel of the person takes all the room there is and scrolls inside its cards. */
+.sheet[data-sheet=me] { height: 100%; }
+.sheet[data-sheet=me] > .sheet-body { display: flex; margin: 0; padding: 0; overflow: hidden; }
+.sheet[data-sheet=me] > .sheet-x { display: none; }

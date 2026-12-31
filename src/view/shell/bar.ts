@@ -1,6 +1,6 @@
-/** When the bottom bar stands and when it makes room. */
+/** When the bottom bar makes room: never by itself, only for a screen that asks. */
 import { useEffect } from 'react';
-import { stackOf, type Nav } from './router';
+import { screenOn, type Nav } from './router';
 
 const claims = new Map<string, number>();
 const faceless = new Map<string, number>();
@@ -22,8 +22,8 @@ function claim(which: Map<string, number>, key: string, by: 1 | -1): void {
 }
 
 /**
- * Only the first screen of a tab has the bar under it; everything opened from it is a full screen by itself.
- * A tab that needs the whole screen for a moment (the scanner) says so: `useFullScreen(entryKey, scanning)`.
+ * The bar stands on every screen, over sheets and over the panel. Somebody who needs the whole glass for a moment
+ * (the scanner) says so: `useFullScreen(entryKey, scanning)`. The keyboard covers it by itself.
  */
 export function useFullScreen(entryKey: string, on = true): void {
   useEffect(() => {
@@ -33,7 +33,7 @@ export function useFullScreen(entryKey: string, on = true): void {
   }, [entryKey, on]);
 }
 
-/** A tab with the bar but without the face in the corner. */
+/** A tab without search and the face in the corner: only while it covers the whole glass, like the scanner. */
 export function useNoAvatar(entryKey: string, on = true): void {
   useEffect(() => {
     if (!on) return;
@@ -43,7 +43,6 @@ export function useNoAvatar(entryKey: string, on = true): void {
 }
 export const hasAvatar = (key: string): boolean => !faceless.has(key);
 
-export function navStands(nav: Nav, starting: boolean): boolean {
-  const stack = stackOf(nav);
-  return stack.length === 1 && !starting && !claims.has(stack[0]?.key ?? '');
-}
+export const isFull = (key: string): boolean => claims.has(key);
+
+export const navStands = (nav: Nav, starting: boolean): boolean => !starting && !claims.has(screenOn(nav).key);

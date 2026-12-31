@@ -1,8 +1,8 @@
 /** The living frame: layers of screens, the bottom bar, sheets, the flood between worlds. */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react';
 import type { Session } from '../api/contract';
-import { leftByChoice } from '../api';
-import { app, boot, notify, on } from '../feel/bridge';
+import { leftByChoice, useQuery } from '../api';
+import { app, boot, keyboard, notify, on } from '../feel/bridge';
 import { defineCopy, tOf, useLocale } from '../i18n/core';
 import { glossary } from '../i18n/glossary';
 import { Messages, say } from '../kit/say';
@@ -10,14 +10,16 @@ import { onTheme, setLook, setWorld, groundNow } from '../theme';
 import { gate, router, useNav, useSessionInShell, useStarting } from './app';
 import { useOpening } from './Boot';
 import { DemoBadge } from './DemoBadge';
-import { Avatar } from './Avatar';
+import { Corner } from './Corner';
 import { wearAccent } from './accent';
 import { Flood, type FloodOrder } from './Flood';
 import { Nav } from './Nav';
-import { hasAvatar, navStands, navVersion, subscribeNav } from './bar';
+import { Near } from './Near';
+import { hasAvatar, isFull, navStands, navVersion, subscribeNav } from './bar';
 import { isTab, preload, preloadRest, TABS, type Tab } from './routes';
-import { screenOn } from './router';
+import { PANEL, PANEL_TAB, screenOn } from './router';
 import { SheetRoom } from './SheetRoom';
+import { watchTouches } from './source';
 import { Layer, layersOf, stage } from './Transitions';
 import { Welcome } from './Welcome';
 import './frame.css';
@@ -98,7 +100,12 @@ export function Frame({ session, online, demo, queue = 0, welcome = false }: Fra
   const top = screenOn(shown.nav).key;
 
   /* ─── the stage follows ─── */
-  useLayoutEffect(() => (frame.current ? stage.attach(frame.current) : undefined), []);
+  useLayoutEffect(() => {
+    const element = frame.current;
+    if (!element) return;
+    const stops = [stage.attach(element), watchTouches(element)];
+    return () => stops.forEach((stop) => stop());
+  }, []);
   useLayoutEffect(() => setWorld(world), [world]);
   useLayoutEffect(() => {
     if (!flooding) return;
@@ -109,14 +116,15 @@ export function Frame({ session, online, demo, queue = 0, welcome = false }: Fra
   // Not only when the router speaks: `visited` and `world` change the layers in the document too.
   useLayoutEffect(() => stage.sync(snapshot), [snapshot, visited, claimed, starting, world]);
 
-  useEffect(() => router.onReselect(() => {
-    const layer = frame.current?.querySelector('.layer:not([data-away])');
+  useEffect(() => router.onReselect((again) => {
+    const layer = frame.current?.querySelector(again === PANEL_TAB ? `[data-sheet=${PANEL}]` : '.layer:not([data-away])');
     for (const box of layer?.querySelectorAll<HTMLElement>('*') ?? []) {
       if (box.scrollTop > 0) box.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     }
   }), []);
 
   /* ─── the phone around it ─── */
+  useEffect(() => on('keyboard', () => document.documentElement.toggleAttribute('data-typing', keyboard() > 0)), []);
   const [night, setNight] = useState(false);
   useEffect(() => on('scheme', ({ scheme }) => setLook(scheme)), []);
   useEffect(() => {
@@ -136,6 +144,8 @@ export function Frame({ session, online, demo, queue = 0, welcome = false }: Fra
     };
   }, [transition, top, world, opening, door]);
   const unread = session?.unread ?? 0;
+  const friends = useQuery('friends.badge', {}, { enabled: world === 'guest' && Boolean(session?.me?.termsAccepted) }).data;
+  const waiting = friends ? friends.talks + friends.asks : 0;
   useEffect(() => notify.badge(unread), [unread]);
 
   /* ─── the opening ─── */
@@ -153,16 +163,18 @@ export function Frame({ session, online, demo, queue = 0, welcome = false }: Fra
 
   const sheets = transition?.motion.kind === 'sheet' || transition?.direction === 'forward' ? unique([...transition.before.sheets, ...nav.sheets, ...transition.after.sheets]) : nav.sheets;
   const stands = navStands(nav, starting);
-  const badges = useMemo(() => ({ 'guest.me': unread, 'admin.queue': queue }) satisfies Partial<Record<Tab, number>>, [unread, queue]);
+  const badges = useMemo(() => ({ 'guest.crew': waiting, 'guest.me': unread, 'admin.queue': queue }) satisfies Partial<Record<Tab, number>>, [waiting, unread, queue]);
+  const panel = nav.sheets.some(({ sheet }) => sheet === PANEL);
   return (
     <div ref={frame} className="frame" data-frame={world} data-demo={demo || undefined} data-offline={(!online && !demo) || undefined} data-opening={opening || undefined}>
       <main className="layers" inert={door} onPointerDownCapture={warm}>
         {layers.map((entry) => (
-          <Layer key={entry.key} entry={entry} deep={!isTab(entry.name)} face={hasAvatar(entry.key)} active={entry.key === top && !nav.sheets.length} />
+          <Layer key={entry.key} entry={entry} deep={!isTab(entry.name)} face={hasAvatar(entry.key)} full={starting || isFull(entry.key)} active={entry.key === top && !nav.sheets.length} />
         ))}
       </main>
-      <Nav world={world} tab={shown.nav.tabs[world]} badges={badges} frameRef={stage.nav} />
-      <Avatar session={session} world={world} frameRef={stage.avatar} stands={stands && hasAvatar(top)} away={!hasAvatar(top)} />
+      <Nav world={world} tab={panel ? PANEL_TAB : shown.nav.tabs[world]} badges={badges} frameRef={stage.nav} />
+      <Corner session={session} world={world} frameRef={stage.corner} away={!stands || !hasAvatar(top)} />
+      <Near shown={world === 'guest' && stands && !nav.sheets.length && !transition} />
       {door && <Welcome session={session} onEnd={closeDoor} />}
       {demo && !door && <DemoBadge shown={stands && !transition} screen={top} world={world} night={night} />}
       {/* The demo needs no network. */}
@@ -172,7 +184,7 @@ export function Frame({ session, online, demo, queue = 0, welcome = false }: Fra
         </p>
       )}
       {sheets.map((entry) => (
-        <SheetRoom key={entry.key} entry={entry} active={entry.key === nav.sheets.at(-1)?.key} />
+        <SheetRoom key={entry.key} entry={entry} active={entry.key === nav.sheets.at(-1)?.key} leaving={!nav.sheets.includes(entry)} />
       ))}
       <Messages screen={top} above={stands && !nav.sheets.length ? 'nav' : 'edge'} />
       <Flood order={order} onCovered={onCovered} />
@@ -197,6 +209,4 @@ export function dress(): void {
   setLook(boot.scheme);
   setWorld(router.world);
   wearAccent();
-  // Blur under the bar: iPhones draw it for free, elsewhere only a strong machine. The rest has an almost solid bar.
-  document.documentElement.toggleAttribute('data-glass', boot.platform === 'ios' || (navigator.hardwareConcurrency ?? 0) >= 8);
 }

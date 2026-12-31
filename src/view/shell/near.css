@@ -1,0 +1,14 @@
+.near-card {
+  position: absolute; z-index: 4; left: 12px; right: 12px; bottom: calc(var(--bar-top) + 10px); display: flex; align-items: center; padding: 8px; border-radius: var(--r-card);
+  background: var(--full); color: var(--onfull); animation: near-in 420ms var(--ease) backwards;
+}
+@keyframes near-in { from { opacity: 0; transform: translateY(40px); } }
+.near-go { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; text-align: left; color: inherit; transition: transform 180ms var(--ease); }
+.near-go:active { transform: scale(0.98); }
+.near-go > span:last-child { min-width: 0; }
+.near-go small, .near-go b { display: block; overflow-wrap: anywhere; }
+.near-go small { font-size: var(--t-small); line-height: 1.3; font-weight: 600; }
+.near-go b { font-size: var(--t-sub); line-height: 1.12; font-weight: 800; letter-spacing: -0.02em; }
+.near-x { flex: none; display: grid; place-items: center; width: 48px; height: 48px; color: inherit; }
+.near-card :focus-visible { outline: 2px solid var(--onfull); outline-offset: -2px; border-radius: 18px; }
+@media (prefers-reduced-motion: reduce) { .near-card { animation: none; } }

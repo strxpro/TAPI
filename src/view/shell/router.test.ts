@@ -63,7 +63,7 @@ describe('router', () => {
   test('back order: sheets, screens, tab root, first tab, leave', () => {
     const router = new Router();
     router.push('guest.venue', { venueId: 'city' });
-    router.select('guest.me');
+    router.select('guest.crew');
     router.push('guest.bookings');
     router.push('guest.booking', { bookingId: '1' });
     router.openSheet('report', {}, { restore: true });
@@ -71,10 +71,38 @@ describe('router', () => {
     const steps = [];
     for (let step = router.back(); step; step = router.back()) steps.push(`${step}:${router.screen.name}`);
     assert.deepEqual(steps, [
-      'sheet:guest.booking', 'sheet:guest.booking', 'screen:guest.bookings', 'screen:guest.me', 'tab:guest.venue', 'screen:guest.city',
+      'sheet:guest.booking', 'sheet:guest.booking', 'screen:guest.bookings', 'screen:guest.crew', 'tab:guest.venue', 'screen:guest.city',
     ]);
     assert.equal(router.back(), null);
     assert.equal(wayBack(router.nav).length, 1);
+  });
+
+  test('„Profil” is the panel over the tab on screen, and what it opens leads back to it', () => {
+    const router = new Router();
+    let again = 0;
+    router.onReselect(() => (again += 1));
+    router.select('guest.crew');
+    router.openSheet('language', {}, { restore: true });
+    router.select('guest.me');
+    assert.deepEqual([router.tab, router.nav.sheets.map(({ sheet }) => sheet)], ['guest.crew', ['me']]);
+    router.select('guest.me');
+    assert.equal(again, 1);
+    router.push('guest.settings');
+    assert.deepEqual([names(router), router.nav.sheets.length], [['guest.crew', 'guest.settings'], 0]);
+    router.push('guest.privacy');
+    router.pop(2);
+    assert.deepEqual([names(router), router.nav.sheets.map(({ sheet }) => sheet)], [['guest.crew'], ['me']]);
+    assert.equal(router.back(), 'sheet');
+    assert.equal(router.screen.name, 'guest.crew');
+  });
+
+  test('a link to the profile opens the panel, from another world too', () => {
+    const router = new Router({ world: 'biz' });
+    router.open({ name: 'guest.me', params: {} });
+    assert.deepEqual([router.world, router.tab, router.nav.sheets[0]?.sheet], ['guest', 'guest.city', 'me']);
+    const old = JSON.parse(router.save()) as { nav: Nav };
+    old.nav.tabs.guest = 'guest.me';
+    assert.equal(new Router({ saved: JSON.stringify(old) }).tab, 'guest.city');
   });
 
   test('unsaved changes stop every way back', () => {
@@ -91,14 +119,14 @@ describe('router', () => {
 
   test('a link opens over what was in that tab, and not twice', () => {
     const router = new Router();
-    router.select('guest.me');
+    router.select('guest.crew');
     router.push('guest.settings');
     router.select('guest.map');
     const booking = { name: 'guest.booking', params: { bookingId: '7' } } as const;
-    router.open(booking, { tab: 'guest.me' });
-    assert.equal(router.tab, 'guest.me');
-    assert.deepEqual(names(router), ['guest.me', 'guest.settings', 'guest.booking']);
-    router.open(booking, { tab: 'guest.me' });
+    router.open(booking, { tab: 'guest.crew' });
+    assert.equal(router.tab, 'guest.crew');
+    assert.deepEqual(names(router), ['guest.crew', 'guest.settings', 'guest.booking']);
+    router.open(booking, { tab: 'guest.crew' });
     assert.equal(names(router).length, 3);
     const root = router.nav.stacks['guest.map'][0]?.key;
     router.open({ name: 'guest.map', params: { venueId: 'a' } });
@@ -276,10 +304,10 @@ describe('memory', () => {
     const router = new Router({ world: 'biz' });
     router.push('biz.team');
     router.enter('guest');
-    router.select('guest.me');
+    router.select('guest.crew');
     router.push('guest.points');
     router.reset();
-    assert.equal(router.screen.name, 'guest.me');
+    assert.equal(router.screen.name, 'guest.crew');
     assert.equal(router.nav.stacks['biz.today'].length, 1);
   });
 });
@@ -324,7 +352,7 @@ describe('browser history', () => {
   test('the back button follows the back order', async () => {
     const { router, port } = start();
     router.push('guest.venue', { venueId: 'a' });
-    router.select('guest.me');
+    router.select('guest.crew');
     router.openSheet('language', {}, { restore: true });
     assert.equal(port.at, 3);
     const seen = [];
@@ -333,7 +361,7 @@ describe('browser history', () => {
       await tick();
       seen.push(port.url);
     }
-    assert.deepEqual(seen, ['#guest.me0', '#guest.venue0', '#guest.city0']);
+    assert.deepEqual(seen, ['#guest.crew0', '#guest.venue0', '#guest.city0']);
     assert.equal(router.back(), null);
   });
 

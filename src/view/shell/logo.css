@@ -1,12 +1,7 @@
-.logo { display: block; overflow: visible; max-width: 100%; }
-.logo-pin { transform-origin: 133px 22px; }
-.logo-pin-body { fill: var(--acc); }
-[data-theme=dark] .logo-pin-body { fill: var(--accl); }
-.logo-pin-hole { fill: var(--paper); }
-.logo[data-draw] .logo-line { stroke-dasharray: 100; animation: logo-draw calc(var(--takes) * var(--k, 1) * 1s) cubic-bezier(0.5, 0, 0.3, 1) calc(var(--at) * var(--k, 1) * 1s) both; }
-.logo[data-draw] .logo-pin { animation: logo-pin calc(var(--takes) * var(--k, 1) * 1s) cubic-bezier(0.3, 1.5, 0.4, 1) calc(var(--at) * var(--k, 1) * 1s) both; }
-/* A round cap of a line of no length is still a dot: nothing is seen before the pen touches the paper. */
-@keyframes logo-draw { 0% { stroke-dashoffset: 100; opacity: 0; } 1% { opacity: 1; } 100% { stroke-dashoffset: 0; } }
-@keyframes logo-pin { 0% { opacity: 0; transform: translateY(-26px) scale(0.72); } 58% { opacity: 1; transform: translateY(0) scale(1.06); } 78% { transform: translateY(-2px) scale(0.98); } }
-.logo-motto { font-size: 0.6875rem; line-height: 1.3; font-weight: 600; letter-spacing: 0.34em; text-indent: 0.34em; text-transform: uppercase; color: var(--acct); }
-@media (prefers-reduced-motion: reduce) { .logo[data-draw] .logo-line, .logo[data-draw] .logo-pin { animation: none; stroke-dasharray: none; } }
+.logo { display: block; flex: none; overflow: visible; max-width: 100%; fill: currentColor; }
+.logo[data-pin=sun] .logo-pin { fill: var(--full); }
+.logo[data-draw] .logo-letter { animation: logo-letter 330ms var(--ease) calc(var(--turn) * 55ms + 40ms) backwards; }
+.logo[data-draw] .logo-pin { transform-box: fill-box; transform-origin: 50% 100%; animation: logo-pin 520ms cubic-bezier(0.3, 1.5, 0.4, 1) 360ms backwards; }
+@keyframes logo-letter { from { opacity: 0; transform: translateY(56px); } }
+@keyframes logo-pin { from { opacity: 0; transform: translateY(-70px) scale(0.7); } }
+@media (prefers-reduced-motion: reduce) { .logo[data-draw] * { animation: none; } }

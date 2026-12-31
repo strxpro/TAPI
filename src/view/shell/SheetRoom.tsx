@@ -1,10 +1,10 @@
-/** Sheets over the screen: paper that rises (or comes down from the top edge), a scrim that closes it, the focus kept inside. `stage.ts` moves them. */
+/** Sheets over the screen: paper pulled out of whatever was touched, a scrim that closes it, the focus kept inside. `stage.ts` moves them. */
 import { createElement, memo, Suspense, useCallback, useEffect, useLayoutEffect, useRef, type ComponentType } from 'react';
 import { ErrorBoundary } from './ErrorBoundary';
 import { NotReady, Stuck, Waiting } from './Placeholder';
 import type { SheetEntry } from './router';
 import { sheetOf } from './routes';
-import { SHEETS_FROM_TOP, type SheetName } from './sheets';
+import type { SheetName } from './sheets';
 import { router, sheets } from './app';
 import { stage } from './Transitions';
 import { useLocale } from '../i18n/core';
@@ -27,7 +27,7 @@ function Arrived({ tell }: { tell: () => void }) {
   return null;
 }
 
-export const SheetRoom = memo(function SheetRoom({ entry, active }: { entry: SheetEntry; active: boolean }) {
+export const SheetRoom = memo(function SheetRoom({ entry, active, leaving }: { entry: SheetEntry; active: boolean; /** Closed already, only still on its way out. */ leaving: boolean }) {
   const box = useRef<HTMLElement | null>(null);
   const opened = useRef(0);
   const words = glossary[useLocale()];
@@ -51,9 +51,8 @@ export const SheetRoom = memo(function SheetRoom({ entry, active }: { entry: She
     if (first && document.activeElement === sheet) first.focus({ preventScroll: true });
   }, []);
 
-  const side = SHEETS_FROM_TOP.has(name) ? 'top' : 'bottom';
   return (
-    <div className="sheet-room" data-side={side}>
+    <div className="sheet-room" data-leaving={leaving || undefined}>
       <div className="scrim" onClick={() => performance.now() - opened.current > EAGER_MS && dismiss(entry.key)} aria-hidden="true" />
       <div className="sheet-lift">
         <section
@@ -63,7 +62,6 @@ export const SheetRoom = memo(function SheetRoom({ entry, active }: { entry: She
           }}
           className="sheet"
           data-sheet={name}
-          data-side={side}
           role="dialog"
           aria-modal="true"
           tabIndex={-1}

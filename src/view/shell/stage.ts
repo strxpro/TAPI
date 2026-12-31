@@ -7,10 +7,14 @@
  */
 import { flushSync } from 'react-dom';
 import { boxOf, clearWindow, MorphPicture } from './morph';
-import { screenOn, type Entry, type Gesture, type Router, type SheetEntry, type Snapshot, type Transition } from './router';
+import { PANEL, PANEL_TAB, screenOn, stackOf, type Entry, type Gesture, type Rect, type Router, type SheetEntry, type Snapshot, type Transition } from './router';
 import { feel } from '../feel/feel';
+import { boxPts, pathOf, pinPts, windowPath } from '../kit/okno/shape';
 import type { Box } from '../motion/body';
 import { calm, clamp, lerp, onDraw, smooth, Spring, SPRINGS, type Feel } from '../motion/spring';
+import type { Barwa } from '../theme';
+import { wear } from './light';
+import { boxIn, elementOf } from './source';
 import { lens } from './lens';
 import { TABS, type Tab } from './routes';
 
@@ -18,9 +22,10 @@ import { TABS, type Tab } from './routes';
 const LANDS_BY_ITSELF: ReadonlySet<string> = new Set(['guest.stamp']);
 
 const AXES = ['x', 'y', 'w', 'h'] as const;
-type Kind = 'morph' | 'push' | 'sheet';
+type Kind = 'morph' | 'sheet';
 /** Finger past this (px, with the flick counted in) closes. */
 const CLOSES_PX = 150;
+const SHEET_CLOSES_PX = 90;
 const FLICK = 0.16;
 /** How far down the bottom bar goes. */
 const NAV_DOWN = 130;
@@ -28,10 +33,11 @@ const EDGE = 28;
 /** A swipe over a tab: how far it has to come (px, with the flick counted in), how much an end without a neighbour gives. */
 const SWIPES_PX = 58;
 const END_GIVES = 0.22;
-/** A tab that was only touched comes in from this near, px. */
-const TAB_STEP = 26;
+/** The icon of a tab as a small pin, px. */
+const ICON = { w: 40, h: 42 };
+const AIR = 30;
 
-/** One tab gives way to its neighbour: pulled across by a finger, or in one short step after a touch on the bar. */
+/** One tab gives way to another: pulled across by a finger, or it grows out of its icon in the menu. */
 interface Tabs {
   from: HTMLElement;
   /** Missing only while a finger pulls beyond the last tab, or towards one that was never opened. */
@@ -42,6 +48,9 @@ interface Tabs {
   /** The whole width, under the finger. */
   wide: boolean;
   name: Tab | null;
+  /** The icon it grows out of, and its colour over the page. */
+  home: Box;
+  dye: HTMLElement | null;
 }
 interface Swipe {
   x: number;
@@ -51,14 +60,25 @@ interface Swipe {
 const isSheet = (entry: Entry | SheetEntry): entry is SheetEntry => 'sheet' in entry;
 export const upperOf = ({ direction, from, to }: Transition): Entry | SheetEntry => (direction === 'forward' ? to : from);
 
+/** Rubber, for sheets: its first and its last corner (0–1), and how far a finger has pulled it down (px). */
+interface Rubber {
+  lead: Spring;
+  lag: Spring;
+  pull: Spring;
+}
+
 class Run {
   readonly spring = { x: new Spring(0), y: new Spring(0), w: new Spring(0), h: new Spring(0) };
+  readonly rubber: Rubber = { lead: new Spring(0, SPRINGS.gum), lag: new Spring(0, SPRINGS.lag), pull: new Spring(0, SPRINGS.page) };
   picture: MorphPicture | null = null;
   closed: Box;
   opened: Box;
   landed = false;
-  /** A sheet from the top edge leaves upwards. */
-  readonly up: boolean;
+  /** A sheet that came out of a face and not out of a pin. */
+  round = false;
+  /** The corner of a sheet at rest, px. */
+  corner = 0;
+  grown: ResizeObserver | null = null;
 
   constructor(
     readonly key: string,
@@ -72,7 +92,6 @@ class Run {
   ) {
     this.closed = closed;
     this.opened = opened;
-    this.up = kind === 'sheet' && closed.y < opened.y;
   }
 
   get box(): Box {
@@ -82,18 +101,44 @@ class Run {
   put(box: Box): void {
     for (const axis of AXES) this.spring[axis].set(box[axis]);
   }
-  aim(box: Box, feeling: Feel): void {
+  /** At once: open or closed. */
+  jump(open: boolean): void {
+    this.put(open ? this.opened : this.closed);
+    this.rubber.lead.set(open ? 1 : 0);
+    this.rubber.lag.set(open ? 1 : 0);
+    this.rubber.pull.set(0);
+  }
+  /** Stops where it is, under a finger. */
+  hold(): void {
+    for (const spring of [...Object.values(this.spring), ...Object.values(this.rubber)]) spring.set(spring.p);
+  }
+  aim(open: boolean, feeling: Feel): void {
+    if (this.kind === 'sheet') {
+      const { lead, lag, pull } = this.rubber;
+      lead.tune(open ? SPRINGS.gum : SPRINGS.shrink).to(open ? 1 : 0);
+      lag.tune(open ? SPRINGS.lag : SPRINGS.page).to(open ? 1 : 0);
+      pull.tune(open ? SPRINGS.pop : SPRINGS.page).to(0);
+      return;
+    }
+    const box = open ? this.opened : this.closed;
     for (const axis of AXES) this.spring[axis].tune(feeling).to(box[axis]);
   }
   /** 0 closed, 1 open. */
   get openness(): number {
-    const { closed, opened, spring } = this;
+    const { closed, opened, spring, rubber } = this;
     if (this.kind === 'morph') return clamp((spring.h.p - closed.h) / Math.max(1, opened.h - closed.h), 0, 1);
-    const axis = this.kind === 'push' ? 'x' : 'y';
-    return clamp((spring[axis].p - closed[axis]) / (opened[axis] - closed[axis] || 1), 0, 1);
+    return clamp(rubber.lead.p, 0, 1) * (1 - 0.6 * clamp(rubber.pull.p / opened.h, 0, 1));
   }
-  near(box: Box): boolean {
-    return AXES.every((axis) => Math.abs(this.spring[axis].p - box[axis]) < 0.6 && Math.abs(this.spring[axis].v) < 14);
+  arrived(open: boolean): boolean {
+    if (this.kind === 'sheet') {
+      const { lead, lag, pull } = this.rubber;
+      // On the way out the last bit happens inside the thing it came from: nobody waits for that.
+      if (!open) return lead.p < 0.03 && lag.p < 0.05;
+      return [lead, lag].every(({ p, v }) => Math.abs(p - 1) < 0.004 && Math.abs(v) < 0.08) && Math.abs(pull.p) < 0.6 && Math.abs(pull.v) < 14;
+    }
+    const box = open ? this.opened : this.closed;
+    const near = open ? 0.6 : 3;
+    return AXES.every((axis) => Math.abs(this.spring[axis].p - box[axis]) < near && Math.abs(this.spring[axis].v) < near * 24);
   }
 }
 
@@ -104,7 +149,7 @@ interface Finger {
   target: Element;
   trail: [x: number, y: number, at: number][];
   /** What it holds, once it is clear what the finger wants. */
-  held: { gesture: Gesture; run: Run; way: 'down' | 'edge'; from: Box; x: number; y: number; far: boolean; caught: boolean } | null;
+  held: { gesture: Gesture; run: Run; way: 'down' | 'edge'; from: Box; /** Where a sheet had been pulled to already. */ pulled: number; x: number; y: number; far: boolean; caught: boolean } | null;
   given: boolean;
   /** Pulls the whole tab aside. */
   swipe: Swipe | null;
@@ -122,10 +167,11 @@ export class Stage {
   #navGoal = 0;
   #held = false;
   readonly #navMayStand: (nav: Snapshot['nav']) => boolean;
-  #avatar: HTMLElement | null = null;
-  /** The leaving tab goes one way, the arriving one comes from the other. */
+  #corner: HTMLElement | null = null;
   readonly #tab = new Spring(1);
   #tabs: Tabs | null = null;
+  /** Says how a tab is coloured. */
+  hueOf: (tab: Tab) => Barwa = () => 'guest';
   readonly #settle = new Spring(1);
   #settling: HTMLElement | null = null;
   #finger: Finger | null = null;
@@ -147,10 +193,17 @@ export class Stage {
     this.#nav = element;
     if (element) this.#drawNav();
   };
-  readonly avatar = (element: HTMLElement | null): void => {
-    this.#avatar = element;
-    if (element) this.#drawNav();
+  /** Search and the face: they stand on tabs only. */
+  readonly corner = (element: HTMLElement | null): void => {
+    this.#corner = element;
+    if (element) this.#stack();
   };
+  /** The icon of a tab in the menu as a small pin: tabs come out of it, and everything that nobody touched. */
+  iconRect(tab: Tab): Rect {
+    const icon = this.#nav?.querySelector(`[data-tab="${tab}"] .nav-icon`)?.getBoundingClientRect();
+    const [x, y] = icon?.width ? [icon.x + icon.width / 2, icon.y + icon.height / 2] : [window.innerWidth / 2, window.innerHeight - 60];
+    return { x: x - ICON.w / 2, y: y - ICON.h / 2, width: ICON.w, height: ICON.h };
+  }
 
   attach(frame: HTMLElement): () => void {
     this.#frame = frame;
@@ -205,7 +258,7 @@ export class Stage {
       this.#drop();
       const now = screenOn(nav).key;
       const tabbed = !transition && before !== null && !before.transition && before.nav.world === nav.world && before.nav.tabs[nav.world] !== nav.tabs[nav.world];
-      if (tabbed) this.#slideTabs(before.nav, nav);
+      if (tabbed) this.#changeTab(before.nav, nav);
       else if (this.#shown !== now) this.#endTabs();
       this.#shown = now;
       if (!this.#held && this.navAway.t !== goal) {
@@ -246,11 +299,10 @@ export class Stage {
     }
     if (transition.phase === 'hold') return;
     run.landed = false;
-    const goal = opening ? run.opened : run.closed;
     if (calm()) {
       // Nothing flies: the upper layer only fades, and the browser plays that.
       const held = run.openness < 1;
-      if (opening) run.put(run.opened);
+      if (opening) run.jump(true);
       run.layer.animate([{ opacity: opening && !(held && transition.direction === 'back') ? 0 : 1 }, { opacity: opening ? 1 : 0 }], { duration: 180, fill: 'forwards' }).finished.then(
         () => this.router.snapshot().transition?.id === transition.id && this.#finish(),
         () => {},
@@ -259,7 +311,7 @@ export class Stage {
       return;
     }
     const thrown = Math.hypot(run.spring.x.v, run.spring.y.v) > 60;
-    run.aim(goal, opening ? (transition.direction === 'back' ? SPRINGS.regrow : SPRINGS.grow) : thrown ? SPRINGS.fling : SPRINGS.shrink);
+    run.aim(opening, opening ? (transition.direction === 'back' ? SPRINGS.regrow : SPRINGS.grow) : thrown ? SPRINGS.fling : SPRINGS.shrink);
     this.#draw();
   }
 
@@ -276,19 +328,25 @@ export class Stage {
     const { motion } = transition;
     let run: Run;
     if (motion.kind === 'sheet') {
-      const box = boxOf(layer, frame);
-      run = new Run(upper.key, 'sheet', layer, body, below, frame, { ...box, y: layer.dataset.side === 'top' ? -box.h - 40 : frame.height + 40 }, box);
-    } else if (motion.kind === 'morph') {
-      const { rect } = motion;
-      const block = below?.querySelector<HTMLElement>(`[data-morph="${CSS.escape(motion.id)}"]`) ?? null;
-      const home = { x: rect.x - frame.left, y: rect.y - frame.top, w: rect.width, h: rect.height };
-      run = new Run(upper.key, 'morph', layer, body, below, frame, home, full);
-      run.picture = new MorphPicture(layer, body, below, calm() ? null : block, home, frame);
-      run.closed = run.picture.home;
+      const lift = layer.parentElement?.getBoundingClientRect() ?? frame;
+      const { source } = upper as SheetEntry;
+      const home = source ? (elementOf(source.id, null)?.getBoundingClientRect() ?? source.rect) : this.iconRect((upper as SheetEntry).sheet === PANEL ? PANEL_TAB : this.router.tab);
+      run = new Run(upper.key, 'sheet', layer, body, below, frame, boxIn(home, lift), boxOf(layer, lift));
+      run.round = Math.abs(home.width - home.height) < 1 && source !== undefined;
+      run.corner = Number.parseFloat(getComputedStyle(layer).borderTopLeftRadius) || 0;
+      if (layer.parentElement) layer.parentElement.dataset.moves = '';
+      // What it says may arrive while it is still growing.
+      run.grown = new ResizeObserver(() => (run.opened = boxOf(layer, lift)));
+      run.grown.observe(layer);
     } else {
-      run = new Run(upper.key, 'push', layer, body, below, frame, { ...full, x: frame.width }, full);
+      // Nobody touched anything (a notification, an answer that came late): it comes out of the menu.
+      const { rect, block } = motion.kind === 'morph' ? { rect: motion.rect, block: elementOf(motion.id, below) } : { rect: this.iconRect(this.router.tab), block: null };
+      run = new Run(upper.key, 'morph', layer, body, below, frame, boxIn(rect, frame), full);
+      const pin = motion.kind === 'push';
+      run.picture = new MorphPicture(layer, body, below, calm() ? null : block, run.closed, frame, pin ? { pin } : {});
+      run.closed = run.picture.home;
     }
-    run.put(fromClosed ? run.closed : run.opened);
+    run.jump(!fromClosed);
     return run;
   }
 
@@ -297,14 +355,21 @@ export class Stage {
     const run = this.#run;
     if (!run) return;
     this.#run = null;
-    for (const axis of AXES) run.spring[axis].set(run.spring[axis].p);
+    run.hold();
+    run.grown?.disconnect();
     run.picture?.remove();
     clearWindow(run.layer, run.body);
     run.layer.getAnimations().forEach((animation) => animation.effect instanceof KeyframeEffect && animation.effect.target === run.layer && animation.cancel());
     run.layer.style.transform = '';
     if (run.below) run.below.style.transform = run.below.style.opacity = '';
-    const scrim = run.kind === 'sheet' ? scrimOf(run.layer) : null;
+    if (run.kind !== 'sheet') return;
+    const scrim = scrimOf(run.layer);
     if (scrim) scrim.style.opacity = '';
+    const lift = run.layer.parentElement;
+    if (lift) {
+      lift.style.clipPath = lift.style.translate = '';
+      delete lift.dataset.moves;
+    }
   }
 
   #finish(): void {
@@ -326,14 +391,14 @@ export class Stage {
       this.router.setProgress(transition.id, forward ? q : 1 - q);
       const was = this.#navMayStand(transition.before) ? 0 : 1;
       const will = this.#navMayStand(transition.after) ? 0 : 1;
-      if (run.kind !== 'sheet' && !this.#held) this.navAway.set(lerp(was, will, forward ? q : 1 - q));
+      if (was !== will && run.kind !== 'sheet' && !this.#held) this.navAway.set(lerp(was, will, forward ? q : 1 - q));
       if (transition.phase === 'run' && !calm()) {
         const opening = forward === (transition.target === 1);
         if (!run.landed && (opening ? q > 0.985 : q < 0.06)) {
           run.landed = true;
           if (!opening || run.kind === 'sheet' || !LANDS_BY_ITSELF.has(screenOn(transition.after).name)) feel(opening ? 'zatrzask' : 'klocek');
         }
-        if (run.near(opening ? run.opened : run.closed)) this.#finish();
+        if (run.arrived(opening)) this.#finish();
       }
     }
     this.#drawTabs();
@@ -346,20 +411,23 @@ export class Stage {
   }
 
   #paint(run: Run, q: number): void {
-    const { box, frame, layer, body, below } = run;
-    if (run.kind === 'morph' && run.picture) return run.picture.draw(box, q);
-    if (run.kind === 'push') {
-      layer.style.transform = `translateX(${box.x}px)`;
-      // The screen underneath steps back a little the other way.
-      if (below) {
-        below.style.transform = `translateX(${frame.width * -0.22 * q}px)`;
-        below.style.opacity = String(lerp(1, 0.6, q));
-      }
-      return;
-    }
-    layer.style.transform = `translateY(${box.y - run.opened.y}px)`;
+    if (run.kind === 'morph') return run.picture?.draw(run.box, q);
+    const { closed, opened, body, layer } = run;
+    const [a, b, pull] = [run.rubber.lead.p, run.rubber.lag.p, run.rubber.pull.p];
+    const lift = layer.parentElement;
     const scrim = scrimOf(layer);
     if (scrim) scrim.style.opacity = String(q);
+    if (!lift || calm()) return;
+    // The nearest corner arrives first, the farthest one is late and swings over.
+    const goal = boxPts(opened, run.corner);
+    const start = run.round ? boxPts(closed, closed.w / 2) : pinPts(closed);
+    const far = goal.map((v, i) => (i % 2 ? 0 : Math.hypot(start[i]! - v, start[i + 1]! - goal[i + 1]!)));
+    const most = Math.max(1, ...far);
+    lift.style.clipPath = `path('${pathOf(goal.map((v, i) => lerp(start[i]!, v, lerp(a, b, clamp(far[i - (i % 2)]! / most, 0, 1) ** 2))))}')`;
+    lift.style.translate = pull ? `0 ${pull.toFixed(1)}px` : '';
+    const words = clamp((a - 0.35) / 0.55, 0, 1);
+    body.style.opacity = String(words);
+    body.style.transform = `translateY(${lerp(26, 0, words)}px)`;
   }
 
   #drawNav(): void {
@@ -369,42 +437,49 @@ export class Stage {
     const y = away > 1 ? NAV_DOWN : NAV_DOWN * (away < 0 ? away * 0.3 : smooth(away, 0.02, 0.85));
     nav.style.transform = y ? `translateY(${y}px)` : '';
     nav.style.visibility = away > 0.9 ? 'hidden' : '';
-    const avatar = this.#avatar;
-    if (!avatar) return;
-    avatar.style.opacity = String(1 - smooth(away, 0, 0.55));
-    avatar.style.visibility = away > 0.6 ? 'hidden' : '';
   }
 
   /* ─── tabs ─── */
 
-  #slideTabs(before: Snapshot['nav'], nav: Snapshot['nav']): void {
+  #changeTab(before: Snapshot['nav'], nav: Snapshot['nav']): void {
     const from = this.#layers.get(screenOn(before).key);
     const to = this.#layers.get(screenOn(nav).key);
     if (!from || !to) return this.#endTabs();
     const name = nav.tabs[nav.world];
     const moving = this.#tabs;
     // The finger has already pulled it half in: go on from there, with the real screen under the stand-in.
-    if (moving?.wide && moving.name === name && !calm()) {
+    if (moving?.name === name && moving.from === from && !calm()) {
       if (moving.stand) {
-        const stand = moving.stand;
+        const { stand } = moving;
         stand.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease', fill: 'forwards' }).finished.then(() => stand.remove(), () => stand.remove());
       }
-      to.dataset.swiped = '';
+      if (moving.wide) to.dataset.swiped = '';
       this.#tabs = { ...moving, to, stand: null };
+      this.#tab.to(1);
       this.#drawTabs();
       return;
     }
-    const order = Object.keys(nav.stacks);
-    const side = order.indexOf(name) > order.indexOf(before.tabs[nav.world]) ? 1 : -1;
-    // Back to the tab that is just leaving: turn around where we are.
-    const start = moving && !moving.wide && moving.from === to && moving.to === from ? 1 - this.#tab.p : 0;
     this.#endTabs();
     if (calm()) {
       to.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180 });
       return;
     }
-    this.#tabs = { from, to, stand: null, side, wide: false, name };
-    this.#tab.set(start).tune(SPRINGS.tab).to(1);
+    this.#openTab(from, to, name);
+  }
+
+  /** A tab opens like everything else: out of its icon, first in its own colour. */
+  #openTab(from: HTMLElement, to: HTMLElement, name: Tab): void {
+    const frame = this.#frame;
+    if (!frame) return;
+    reveal(to);
+    from.dataset.under = '';
+    to.dataset.grows = '';
+    const dye = document.createElement('div');
+    dye.className = 'dye';
+    wear(dye, this.hueOf(name));
+    to.append(dye);
+    this.#tabs = { from, to, stand: null, side: 1, wide: false, name, home: boxIn(this.iconRect(name), frame.getBoundingClientRect()), dye };
+    this.#tab.set(0).tune(SPRINGS.grow).to(1);
     this.#drawTabs();
   }
 
@@ -415,17 +490,15 @@ export class Stage {
     const { from, to, stand, side, wide } = moving;
     const t = this.#tab.p;
     const k = clamp(t, 0, 1);
+    const width = this.#frame?.clientWidth ?? 0;
     if (!wide) {
-      // The old one is gone before the new one has found its place: two pages are never read at once.
-      from.style.transform = `translateX(${side * -TAB_STEP * 0.6 * k}px)`;
-      from.style.opacity = String(1 - smooth(k, 0, 0.35));
-      if (to) {
-        to.style.transform = `translateX(${side * TAB_STEP * (1 - t)}px)`;
-        to.style.opacity = String(smooth(k, 0.08, 0.6));
-      }
+      const height = this.#frame?.clientHeight ?? 0;
+      const { home } = moving;
+      const box = { x: lerp(home.x, 0, t), y: lerp(home.y, 0, t), w: Math.max(4, lerp(home.w, width, t)), h: Math.max(4, lerp(home.h, height, t)) };
+      if (to) to.style.clipPath = `path('${windowPath(box, smooth(t, 0, 0.7), lerp(20, AIR, k) * (1 - smooth(t, 0.9, 0.995)))}')`;
+      if (moving.dye) moving.dye.style.opacity = String(1 - smooth(t, 0.1, 0.5));
       return;
     }
-    const width = this.#frame?.clientWidth ?? 0;
     const small = 1 - 0.035 * smooth(k, 0, 0.4);
     from.style.transform = `translateX(${-side * t * width}px) scale(${small})`;
     from.style.opacity = String(1 - 0.3 * k);
@@ -439,10 +512,13 @@ export class Stage {
     if (!moving) return;
     this.#tabs = null;
     moving.stand?.remove();
+    moving.dye?.remove();
     for (const layer of [moving.from, moving.to]) {
       if (!layer) continue;
-      layer.style.transform = layer.style.opacity = '';
+      layer.style.transform = layer.style.opacity = layer.style.clipPath = '';
       delete layer.dataset.swiped;
+      delete layer.dataset.under;
+      delete layer.dataset.grows;
     }
     this.#stack();
   }
@@ -457,7 +533,9 @@ export class Stage {
     const tabs: readonly Tab[] = TABS[nav.world];
     const at = tabs.indexOf(nav.tabs[nav.world]);
     const side = dx < 0 ? 1 : -1;
-    const name = tabs[at + side] ?? null;
+    // „Profil” is not a page but the panel of the face: it is pulled out of its icon, never from the side.
+    const next = tabs[at + side];
+    const name = next && next !== PANEL_TAB ? next : null;
     const known = name ? nav.stacks[name].at(-1) : undefined;
     const to = known ? (this.#layers.get(known.key) ?? null) : null;
     let stand: HTMLElement | null = null;
@@ -469,7 +547,7 @@ export class Stage {
       reveal(to);
       to.dataset.swiped = '';
     }
-    this.#tabs = { from, to, stand, side, wide: true, name };
+    this.#tabs = { from, to, stand, side, wide: true, name, home: { x: 0, y: 0, w: 0, h: 0 }, dye: null };
     this.#tab.set(0);
     finger.swipe = { x, width: frame.clientWidth };
     this.#frame?.setPointerCapture?.(finger.id);
@@ -515,11 +593,12 @@ export class Stage {
       const visible = seen.has(key) || layer === this.#tabs?.from || layer === this.#tabs?.to;
       if (visible) reveal(layer);
       else layer.dataset.away = '';
-      layer.style.zIndex = key === upper?.key ? '6' : '';
+      layer.style.zIndex = key === upper?.key ? '7' : '';
       // The one that flies away can still be caught, what lies under a sheet cannot be reached.
       layer.inert = !visible || (nav.sheets.length > 0 && key !== upper?.key) || (key !== top && key !== upper?.key);
     }
-    if (this.#nav) this.#nav.inert = nav.sheets.length > 0 || !this.#navMayStand(nav);
+    if (this.#nav) this.#nav.inert = !this.#navMayStand(nav);
+    if (this.#corner) this.#corner.inert = nav.sheets.length > 0 || stackOf(nav).length > 1;
   }
 
   /* ─── the finger ─── */
@@ -549,14 +628,13 @@ export class Stage {
     const arrived = transition !== null && transition.phase === 'run' && (transition.direction === 'forward') === (transition.target === 1) && (run?.openness ?? 0) > 0.96;
     if (run && !arrived && !calm() && run.layer.contains(event.target)) {
       const gesture = this.router.grab();
-      if (gesture) this.#take(finger, gesture, run, run.kind === 'push' ? 'edge' : 'down', event.clientX, event.clientY, true);
+      if (gesture) this.#take(finger, gesture, run, 'down', event.clientX, event.clientY, true);
     }
   };
 
   #take(finger: Finger, gesture: Gesture, run: Run, way: 'down' | 'edge', x: number, y: number, caught: boolean): void {
-    const from = run.box;
-    run.put(from);
-    finger.held = { gesture, run, way, from, x, y, far: false, caught };
+    run.hold();
+    finger.held = { gesture, run, way, from: run.box, pulled: run.rubber.pull.p, x, y, far: false, caught };
     this.#frame?.setPointerCapture?.(finger.id);
   }
 
@@ -584,13 +662,12 @@ export class Stage {
     if (!layer?.contains(finger.target)) return;
     const left = this.#frame?.getBoundingClientRect().left ?? 0;
     const edge = what === 'screen' && finger.x - left < EDGE && dx > Math.abs(dy) && !finger.target.closest('[data-own-drag]');
-    if (what === 'screen' && !this.router.snapshot().transition && Math.abs(dx) > Math.abs(dy) * 1.5 && this.#navGoal === 0 && !calm() && maySwipe(finger.target, layer)) {
+    if (what === 'screen' && !this.router.snapshot().transition && Math.abs(dx) > Math.abs(dy) * 1.5 && stackOf(nav).length === 1 && this.#navGoal === 0 && !calm() && maySwipe(finger.target, layer)) {
       finger.given = false;
       return this.#startSwipe(finger, x, dx);
     }
-    const upwards = what === 'sheet' && layer.dataset.side === 'top';
-    const down = (upwards ? -dy : dy) > Math.abs(dx) * 1.2 && (what === 'sheet' || screenOn(nav).motion.kind === 'morph');
-    if (!edge && (!down || !mayPull(finger.target, layer, upwards))) return;
+    const down = dy > Math.abs(dx) * 1.2 && (what === 'sheet' || stackOf(nav).length > 1);
+    if (!edge && (!down || !mayPull(finger.target, layer))) return;
     // React draws the screen underneath now, not after this event: the finger is already moving.
     const gesture = flushSync(() => this.router.beginBack(what));
     const run = this.#run;
@@ -609,23 +686,18 @@ export class Stage {
     const dx = x - held.x;
     const dy = y - held.y;
     if (Math.hypot(dx, dy) > 6) this.#muteClick = true;
-    let box: Box;
-    if (run.kind === 'push') {
-      box = { ...from, x: from.x + dx < 0 ? (from.x + dx) * 0.12 : from.x + dx };
-    } else if (run.kind === 'sheet') {
-      const low = run.opened.y;
-      const to = from.y + dy;
-      box = { ...from, y: (run.up ? to > low : to < low) ? low + (to - low) * 0.12 : to };
+    if (run.kind === 'sheet') {
+      const to = held.pulled + dy;
+      run.rubber.pull.set(to < 0 ? to * 0.12 : to);
     } else {
-      // The point under the finger stays under the finger; the block gets smaller the further it goes.
+      // The point under the finger stays under the finger; the screen gets smaller the further it goes.
       const d = Math.max(0, held.way === 'edge' ? dx : dy);
       const give = 1 - 1 / (1 + d / 420);
       const w = from.w * (1 - 0.42 * give);
       const h = from.h * (1 - 0.62 * give);
       const grip = { x: (held.x - run.frame.left - from.x) / from.w, y: (held.y - run.frame.top - from.y) / from.h };
-      box = { x: x - run.frame.left - grip.x * w, y: held.way === 'edge' ? y - run.frame.top - grip.y * h : dy < 0 ? from.y + dy * 0.12 : from.y + d, w, h };
+      run.put({ x: x - run.frame.left - grip.x * w, y: held.way === 'edge' ? y - run.frame.top - grip.y * h : dy < 0 ? from.y + dy * 0.12 : from.y + d, w, h });
     }
-    run.put(box);
     const far = this.#distance(held, dx, dy) > this.#limit(run) * 0.87;
     if (far !== held.far) {
       held.far = far;
@@ -636,10 +708,10 @@ export class Stage {
   }
 
   #distance(held: NonNullable<Finger['held']>, dx: number, dy: number): number {
-    return held.way === 'edge' ? dx : held.run.up ? -dy : dy;
+    return held.way === 'edge' ? dx : dy + (held.run.kind === 'sheet' ? held.pulled : 0);
   }
   #limit(run: Run): number {
-    return run.kind === 'sheet' ? Math.min(CLOSES_PX, run.opened.h * 0.4) : CLOSES_PX;
+    return run.kind === 'sheet' ? Math.min(SHEET_CLOSES_PX, run.opened.h * 0.4) : CLOSES_PX;
   }
 
   #up(event: PointerEvent, cancelled: boolean): void {
@@ -664,11 +736,13 @@ export class Stage {
     // Only touched, not pulled: it goes on to where it was going.
     const touched = held.caught && Math.hypot(dx, dy) < 6 && Math.hypot(vx, vy) < 60;
     if (held.caught) this.#muteClick = true;
-    const v = held.way === 'edge' ? vx : run.up ? -vy : vy;
+    const v = held.way === 'edge' ? vx : vy;
     const closes = this.#distance(held, dx, dy) + v * FLICK > this.#limit(run) && v > -200;
-    const { x, y } = run.spring;
-    if (!touched && run.kind !== 'sheet') x.v = held.way === 'edge' || run.kind === 'morph' ? vx : 0;
-    if (!touched && run.kind !== 'push') y.v = vy;
+    if (!touched && run.kind === 'sheet') run.rubber.pull.v = vy;
+    else if (!touched) {
+      run.spring.x.v = vx;
+      run.spring.y.v = vy;
+    }
     const forward = gesture.direction === 'forward';
     const to = touched ? (transition?.target ?? 1) : closes === forward ? 0 : 1;
     if (closes && !touched) feel('rozped');
@@ -694,13 +768,12 @@ function maySwipe(target: Element, layer: HTMLElement): boolean {
 }
 
 /** Down belongs to the frame when every list under the finger is at its beginning and nobody wants it more. */
-function mayPull(target: Element, layer: HTMLElement, upwards = false): boolean {
+function mayPull(target: Element, layer: HTMLElement): boolean {
   for (let node: Element | null = target; node && node !== layer; node = node.parentElement) {
     if (node.matches('input[type=range], textarea, [data-own-drag], canvas')) return false;
     // `useDrag` of the kit says with this style that up and down are its own.
     if (/^(none|pan-x)$/.test(getComputedStyle(node).touchAction)) return false;
-    const left = upwards ? node.scrollHeight - node.clientHeight - node.scrollTop > 1 && /auto|scroll/.test(getComputedStyle(node).overflowY) : node.scrollTop > 0;
-    if (left && node.scrollHeight > node.clientHeight + 1) return false;
+    if (node.scrollTop > 0 && node.scrollHeight > node.clientHeight + 1) return false;
   }
   return true;
 }

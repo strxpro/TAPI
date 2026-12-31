@@ -103,7 +103,7 @@ export const Nav = memo(function Nav({ world, tab, badges, frameRef }: Props) {
         {tabs.map((name) => {
           const count = badges[name] ?? 0;
           return (
-            <button key={name} type="button" className="nav-tab" aria-current={name === tab ? 'page' : undefined}
+            <button key={name} type="button" className="nav-tab" data-tab={name} aria-current={name === tab ? 'page' : undefined}
               onPointerDown={() => void preload(name).catch(() => {})}
               onClick={() => {
                 feel(name === tab ? 'dotyk' : 'zatrzask');

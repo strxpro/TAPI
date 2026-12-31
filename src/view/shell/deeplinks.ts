@@ -45,7 +45,7 @@ export function targetOfLink({ kind, code }: { kind: LinkKind; code: string }, f
     case 'claim':
       return forStaff
         ? { place: { name: 'biz.redeem', params: { code } }, tab: 'biz.redeem' }
-        : { place: { name: 'guest.coupons', params: {} }, tab: 'guest.me' };
+        : { place: { name: 'guest.coupons', params: {} }, tab: 'guest.city' };
     case 'friend':
     case 'room':
       return { place: { name: 'guest.invite', params: { kind, code } }, tab: 'guest.crew' };
@@ -53,7 +53,7 @@ export function targetOfLink({ kind, code }: { kind: LinkKind; code: string }, f
       // The screen that shows `talks.preview` comes with the new look of the chat (docs/CZAT.md).
       return { place: { name: 'guest.crew', params: {} }, tab: 'guest.crew' };
     case 'team':
-      return { place: { name: 'guest.invite', params: { kind, code } }, tab: 'guest.me' };
+      return { place: { name: 'guest.invite', params: { kind, code } }, tab: 'guest.city' };
     case 'plan':
       return { place: { name: 'guest.plan', params: { shareCode: code } }, tab: 'guest.city' };
   }
@@ -68,15 +68,15 @@ export function targetOfAppLink(link: AppLink): Target {
     case 'city':
       return { place: { name: 'guest.city', params: {} }, tab: 'guest.city' };
     case 'points':
-      return { place: { name: 'guest.points', params: {} }, tab: 'guest.me' };
+      return { place: { name: 'guest.points', params: {} }, tab: 'guest.city' };
     case 'coupons':
-      return { place: { name: 'guest.coupons', params: {} }, tab: 'guest.me' };
+      return { place: { name: 'guest.coupons', params: {} }, tab: 'guest.city' };
     case 'claim':
-      return { place: { name: 'guest.claim', params: { claimId: link.claimId } }, tab: 'guest.me' };
+      return { place: { name: 'guest.claim', params: { claimId: link.claimId } }, tab: 'guest.city' };
     case 'booking':
-      return { place: { name: 'guest.booking', params: { bookingId: link.bookingId } }, tab: 'guest.me' };
+      return { place: { name: 'guest.booking', params: { bookingId: link.bookingId } }, tab: 'guest.city' };
     case 'inbox':
-      return { place: { name: 'guest.inbox', params: {} }, tab: 'guest.me' };
+      return { place: { name: 'guest.inbox', params: {} }, tab: 'guest.city' };
     case 'room':
       return { place: { name: 'guest.room', params: { roomId: link.roomId } }, tab: 'guest.crew' };
     case 'talk':

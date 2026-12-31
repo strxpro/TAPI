@@ -8,6 +8,7 @@ import { screenOf, TABS, type Tab, type World } from './routes';
 import type { Entry, Nav, Rect, Snapshot } from './router';
 import { router, worlds } from './app';
 import { navStands } from './bar';
+import { hueOfTab, Light } from './light';
 import { tabWord } from './Nav';
 import { Stage } from './stage';
 
@@ -30,6 +31,7 @@ function peek(tab: Tab): HTMLElement {
 }
 
 export const stage = new Stage(router, (nav) => navStands(nav, worlds.starting()), peek);
+stage.hueOf = hueOfTab;
 
 /** Screens kept alive under the top one, in each tab. Deeper ones are built again when they come back. */
 const KEEP = 3;
@@ -54,10 +56,20 @@ export function layersOf({ nav, transition }: Snapshot, world: World, visited: R
   return [...found.values()];
 }
 
-export const Layer = memo(function Layer({ entry, active, deep, face }: { entry: Entry; active: boolean; deep: boolean; /** The avatar stands in its corner. */ face: boolean }) {
+interface LayerProps {
+  entry: Entry;
+  active: boolean;
+  deep: boolean;
+  /** Search and the face stand in its corner. */
+  face: boolean;
+  /** Nothing of the frame lies over it, not even the menu. */
+  full: boolean;
+}
+export const Layer = memo(function Layer({ entry, active, deep, face, full }: LayerProps) {
   const Screen = screenOf(entry.name) as ComponentType<Record<string, unknown>> | null;
   return (
-    <section ref={stage.layer(entry.key)} className={deep ? 'layer deep' : 'layer'} data-screen={entry.name} data-face={(!deep && face) || undefined}>
+    <section ref={stage.layer(entry.key)} className={deep ? 'layer deep' : 'layer'} data-screen={entry.name} data-key={entry.key} data-face={(!deep && face) || undefined} data-full={full || undefined}>
+      <Light entryKey={entry.key} />
       <div className="layer-body">
         <ErrorBoundary resetKey={entry.key} {...(deep ? { onBack: () => router.back() } : {})} onRestart={app.restart} render={(props) => <Stuck {...props} />}>
           <Suspense fallback={<Waiting />}>

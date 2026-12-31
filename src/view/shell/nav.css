@@ -1,6 +1,7 @@
 .nav {
   position: absolute;
-  z-index: 4;
+  /* Over screens, sheets and the panel: it never leaves, except for the keyboard and the scanner. */
+  z-index: 8;
   left: 12px;
   right: 12px;
   bottom: max(12px, calc(var(--safe-bottom, 0px) - 10px));
@@ -9,7 +10,6 @@
   will-change: transform;
 }
 .nav-bar {
-  --glass: color-mix(in srgb, var(--surf) 98%, transparent);
   position: relative;
   pointer-events: auto;
   height: 100%;
@@ -17,7 +17,7 @@
   align-items: stretch;
   padding: 5px;
   border-radius: calc(var(--nav) / 2);
-  background: var(--glass);
+  background: var(--surf);
   border: 1px solid var(--hair);
   box-shadow: 0 22px 44px -20px var(--nav-far), 0 4px 12px -6px var(--nav-near);
   touch-action: pan-y;
@@ -26,8 +26,6 @@
 }
 [data-theme] { --nav-far: rgb(22 24 28 / 0.5); --nav-near: rgb(22 24 28 / 0.18); }
 [data-theme=dark] { --nav-far: rgb(0 0 0 / 0.8); --nav-near: rgb(0 0 0 / 0.5); }
-/* Blur only where the phone draws it for free. Either way the words of a list never show between the words of the bar. */
-html[data-glass] .nav-bar { --glass: color-mix(in srgb, var(--surf) 94%, transparent); -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4); }
 @keyframes nav-up { from { opacity: 0; transform: translateY(26px) scale(0.96); } }
 
 /* The lens: two round ends and a stretched middle, so its corners stay round at every length. */
@@ -91,4 +89,5 @@ html[data-glass] .nav-bar { --glass: color-mix(in srgb, var(--surf) 94%, transpa
   color: var(--onacc);
 }
 .nav :focus-visible { outline: 2px solid var(--acct); outline-offset: -4px; border-radius: 999px; }
-@media (prefers-reduced-motion: reduce) { .nav-bar { animation: none; } .nav-icon, .nav-word { transition: none; } }
+html[data-typing] .nav { translate: 0 130px; visibility: hidden; transition: translate var(--kb-ms, 200ms) ease-in, visibility 0s var(--kb-ms, 200ms); }
+@media (prefers-reduced-motion: reduce) { html[data-typing] .nav { transition: none; } .nav-bar { animation: none; } .nav-icon, .nav-word { transition: none; } }

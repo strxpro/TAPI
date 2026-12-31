@@ -1,4 +1,4 @@
-/** What is new, from the top edge: the newest few, one tap to where each of them leads. The whole list is `guest.inbox`. */
+/** The card „Nowości” of the panel: the newest few, one tap to where each of them leads. The whole list is `guest.inbox`. */
 import { useQuery, useMutation, data } from '../api';
 import type { Notification } from '../api/contract';
 import { feel } from '../feel/feel';
@@ -6,7 +6,7 @@ import { defineCopy, useFormat, useT } from '../i18n/core';
 import { say } from '../kit/say';
 import { worlds } from './app';
 import { openTarget } from './deeplinks';
-import type { SheetProps } from './sheets';
+import type { CardProps } from './cards';
 import './notifications.css';
 
 const copy = defineCopy({
@@ -26,7 +26,7 @@ const copy = defineCopy({
 
 const SHOWN = 5;
 
-export default function Notifications({ close }: SheetProps<'notifications'>) {
+export default function Notifications({ close }: CardProps) {
   const t = useT(copy);
   const f = useFormat();
   const list = useQuery('inbox.list', {});
@@ -61,11 +61,7 @@ export default function Notifications({ close }: SheetProps<'notifications'>) {
         </button>
       ))}
       {items.length > 0 && (
-        <button type="button" className="news-all" onClick={() => {
-          close();
-          void worlds.open({ name: 'guest.inbox', params: {} }, { tab: 'guest.me' });
-        }}
-        >
+        <button type="button" className="news-all" onClick={() => void worlds.open({ name: 'guest.inbox', params: {} })}>
           {t('all')}
         </button>
       )}
