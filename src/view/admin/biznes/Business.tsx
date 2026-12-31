@@ -57,6 +57,12 @@ function Numbers({ business }: { business: AdminBusiness }) {
         <Item end={f.number(guests.twoPlaces30)}>{t('twoPlaces')}</Item>
         <Item sub={f.money(PRICES.founder.month)} end={f.number(venues.founderPlaces)}>{t('places')}</Item>
       </List>
+      {business.heardFrom?.length ? (
+        <>
+          <SectionHead>{t('heardFrom')}</SectionHead>
+          <List label={t('heardFrom')}>{business.heardFrom.map(({ from, people }) => <Item key={from} end={f.number(people)}>{t(from)}</Item>)}</List>
+        </>
+      ) : null}
       <SectionHead>{t('rest')}</SectionHead>
       <List label={t('rest')}>
         <Item icon="calendar" sub={t('eventsText')} morph="biz-events" onPress={(press) => router.push('admin.events', {}, press)}>{t('events')}</Item>

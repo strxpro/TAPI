@@ -10,7 +10,7 @@ import { ApiError, isApiError, type AuthClient, type Id, type Iso, type Locale, 
 import type { GateReason } from '../shell/sheets';
 import { challengeOf, newSecret } from './pkce';
 import { NOTE, readNote, type Notes, type Vault } from './storage';
-import { explainProvider, firstNameIn, identitiesIn, readReturn, readTrip, refusalIn, tripQuery, waysIn, type LoginWindow, type Trip } from './trip';
+import { explainProvider, firstNameIn, identitiesIn, surnameIn, readReturn, readTrip, refusalIn, tripQuery, waysIn, type LoginWindow, type Trip } from './trip';
 
 /* ═════════════════════════════════════════════════════════════════ the wire ═══ */
 
@@ -49,8 +49,9 @@ interface Kept {
   expiresAt: number;
   /** Lets us take the permission back at Apple when the way is disconnected or the account deleted. Never leaves the phone otherwise. */
   apple?: string;
-  /** The first name Google or Apple gave, for the field of the first form. */
+  /** The first name Google or Apple gave, for the field of the first form, and the surname for its own. */
   hint?: string;
+  surname?: string;
 }
 /** Somebody is at Google or Apple right now, and this view waits for them. */
 interface Flight {
@@ -289,6 +290,9 @@ export class LiveAuth implements AuthClient {
   suggestedName(): string | null {
     return this.#kept?.hint ?? null;
   }
+  suggestedSurname(): string | null {
+    return this.#kept?.surname ?? null;
+  }
 
   async ways(): Promise<SignInWay[]> {
     return waysIn(await this.#user(), this.providers);
@@ -445,9 +449,9 @@ export class LiveAuth implements AuthClient {
     if (connecting && kept.personId !== this.person()) return refuse(broken(answer.ref));
     // The address had an account already and the company has not confirmed it: Supabase then makes one without any address.
     if (!connecting && !text(user.email)) return refuse(new ApiError('conflict', { reason: 'taken', id: null }));
-    const [hint, apple] = [firstNameIn(user), trip.provider === 'apple' ? text(answer.body.provider_refresh_token) : ''];
+    const [hint, surname, apple] = [firstNameIn(user), surnameIn(user), trip.provider === 'apple' ? text(answer.body.provider_refresh_token) : ''];
     void this.options.notes.set(NOTE.code, null);
-    await this.#replace({ ...kept, ...(hint && { hint }), ...(apple && { apple }) });
+    await this.#replace({ ...kept, ...(hint && { hint }), ...(surname && { surname }), ...(apple && { apple }) });
     return this.#kept;
   }
 
@@ -534,9 +538,9 @@ export class LiveAuth implements AuthClient {
     try {
       const value = JSON.parse((await this.options.vault.get()) ?? 'null') as unknown;
       if (!isRecord(value) || value.url !== this.options.url) return null;
-      const { url, personId, access, refresh, expiresAt, apple, hint } = value;
+      const { url, personId, access, refresh, expiresAt, apple, hint, surname } = value;
       if (!text(personId) || !text(access) || !text(refresh) || typeof expiresAt !== 'number') return null;
-      return { url: text(url), personId: text(personId), access: text(access), refresh: text(refresh), expiresAt, ...(text(apple) && { apple: text(apple) }), ...(text(hint) && { hint: text(hint) }) };
+      return { url: text(url), personId: text(personId), access: text(access), refresh: text(refresh), expiresAt, ...(text(apple) && { apple: text(apple) }), ...(text(hint) && { hint: text(hint) }), ...(text(surname) && { surname: text(surname) }) };
     } catch {
       // A locked keychain is not a sign-out: nothing is erased, the next start reads it again.
       return null;
@@ -614,7 +618,7 @@ export class LiveAuth implements AuthClient {
 }
 
 /** What a new pair of tokens does not bring with it. */
-const carried = (from: Kept, to: Kept): Kept => ({ ...to, ...(from.apple && !to.apple && { apple: from.apple }), ...(from.hint && !to.hint && { hint: from.hint }) });
+const carried = (from: Kept, to: Kept): Kept => ({ ...to, ...(from.apple && !to.apple && { apple: from.apple }), ...(from.hint && !to.hint && { hint: from.hint }), ...(from.surname && !to.surname && { surname: from.surname }) });
 
 /** Trims and checks an address. Rejects like the server would, without asking it. */
 export function cleanEmail(typed: string): string {

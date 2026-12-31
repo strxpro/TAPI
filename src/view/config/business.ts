@@ -18,6 +18,7 @@ import type {
   DecisionReason,
   EventKind,
   GroupTopic,
+  HeardFrom,
   InterestId,
   L10n,
   LatLng,
@@ -750,7 +751,17 @@ export const INTERESTS: Record<InterestId, { name: L10n; kinds: readonly VenueKi
   markets: { name: { pl: 'Targi', en: 'Markets', it: 'Mercatini' }, kinds: ['shop'], events: ['market'] },
   books: { name: { pl: 'Książki', en: 'Books', it: 'Libri' }, kinds: ['shop', 'cafe'], events: ['workshop'] },
   vinyl: { name: { pl: 'Winyle', en: 'Vinyl', it: 'Vinili' }, kinds: ['shop', 'bar'], events: ['music'] },
+  pizza: { name: { pl: 'Pizza', en: 'Pizza', it: 'Pizza' }, kinds: ['restaurant'], events: ['food'] },
+  ice_cream: { name: { pl: 'Lody', en: 'Ice cream', it: 'Gelato' }, kinds: ['sweets'], events: ['food'] },
+  drinks: { name: { pl: 'Drinki', en: 'Drinks', it: 'Drink' }, kinds: ['bar', 'club'], events: ['party'] },
+  dates: { name: { pl: 'Randki', en: 'Dates', it: 'Serate a due' }, kinds: ['restaurant', 'bar'], events: ['music'] },
+  beauty: { name: { pl: 'Uroda', en: 'Beauty', it: 'Bellezza' }, kinds: ['beauty'], events: [] },
+  trips: { name: { pl: 'Wypady', en: 'Getaways', it: 'Gite' }, kinds: ['stay'], events: ['other'] },
+  sights: { name: { pl: 'Zabytki', en: 'Sights', it: 'Monumenti' }, kinds: ['culture'], events: ['art'] },
 };
+
+/** „Skąd o nas wiesz?”, in this order on the screen. The database keeps the same six words in a check of its own. */
+export const HEARD_FROM = ['friend', 'instagram', 'tiktok', 'sticker', 'venue', 'other'] as const satisfies readonly HeardFrom[];
 
 /** Sights and walks of the planner. */
 export const SPOT_KINDS: Record<SpotKind, L10n> = {

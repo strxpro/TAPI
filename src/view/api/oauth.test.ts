@@ -6,7 +6,7 @@ import { challengeOf, newSecret, sha256 } from './pkce';
 import { ApiError, isApiError, type ErrorCode, type ErrorDetails, type Provider, type ProviderEnd } from './contract';
 import { LiveAuth } from './session';
 import { memoryNotes, memoryVault, type Vault } from './storage';
-import { explainProvider, firstNameIn, readReturn, readTrip, refusalIn, TRIP_MS, tripQuery, waysIn, type LoginWindow } from './trip';
+import { explainProvider, firstNameIn, readReturn, readTrip, refusalIn, surnameIn, TRIP_MS, tripQuery, waysIn, type LoginWindow } from './trip';
 import { troubleOf } from './useProviders';
 
 const URL_ = 'https://baza.test';
@@ -110,7 +110,7 @@ function server(options: { on?: Provider[]; linking?: boolean } = {}) {
     const back = (answer: Record<string, string>) => `${flow.back}${flow.back.includes('?') ? '&' : '?'}${new URLSearchParams(answer)}`;
     if (visitor === 'refuses') return back({ error: 'access_denied', error_description: 'The user said no' });
     const { email, name, sure = true } = visitor;
-    const about = { email, ...(name && { given_name: name }) };
+    const about = { email, ...(name && { given_name: name, family_name: 'Nowak' }) };
     const theirs = accounts.find((one) => one.ways.some((w) => w.provider === flow.provider && w.identity_data.email === email));
     let account: Account | undefined;
     if (flow.link) {
@@ -253,13 +253,13 @@ describe('signing in', () => {
     assert.equal(done?.personId, at.accounts[0]?.id);
     assert.equal(auth.person(), done?.personId);
     assert.deepEqual(steps, ['back']);
-    assert.equal(auth.suggestedName(), 'Ola');
+    assert.deepEqual([auth.suggestedName(), auth.suggestedSurname()], ['Ola', 'Nowak']);
     assert.equal(window.trip.value, null);
     assert.equal(told.at(-1), done?.personId);
     // After a restart it is the same person with the same name.
     const again = app(at, phone(at), vault).auth;
     await again.ready;
-    assert.deepEqual([again.person(), again.suggestedName()], [done?.personId, 'Ola']);
+    assert.deepEqual([again.person(), again.suggestedName(), again.suggestedSurname()], [done?.personId, 'Ola', 'Nowak']);
   });
   test('an address confirmed by the company opens the account it already has', async () => {
     const at = server();
@@ -568,5 +568,12 @@ describe('what the screen says', () => {
     assert.equal(of({ full_name: ' Jan  Maria Kowalski' }), 'Jan');
     for (const none of [null, {}, { name: 'ola@example.com' }, { name: 7 }, []]) assert.equal(of(none), null);
     assert.equal(of({ name: 'x'.repeat(90) })?.length, 40);
+  });
+  test('the surname has a field of its own', () => {
+    const of = (user_metadata: unknown) => surnameIn({ user_metadata });
+    assert.equal(of({ given_name: 'Ola', family_name: ' Nowak  Zając ' }), 'Nowak Zając');
+    assert.equal(of({ full_name: ' Jan  Maria Kowalski' }), 'Kowalski');
+    for (const none of [null, {}, { full_name: 'Ola' }, { given_name: 'Ola' }, { name: 'ola ola@example.com' }, { name: 7 }, []]) assert.equal(of(none), null);
+    assert.equal(of({ family_name: 'x'.repeat(90) })?.length, 40);
   });
 });

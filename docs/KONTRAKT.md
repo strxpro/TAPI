@@ -35,8 +35,8 @@ Lokal, którego nie ma, odpowiada tak samo jak cudzy: `not_allowed: role`. Baza 
 |---|---|---|---|
 | `session.get` | każdy | czyta | Kim jestem, co jest włączone, ile mam nieprzeczytanych, która godzina na serwerze. |
 | `profile.acceptTerms` | konto, zawsze | zmienia | Akceptacja regulaminu, rok urodzenia (16+), osobno zgoda na oferty. Za pierwszym razem także imię. |
-| `profile.update` | konto | zmienia | Imię, zdjęcie, język, zainteresowania, prywatność, nick, telefon, miasto, rok urodzenia. |
-| `profile.checkHandle` | konto | czyta | Czy nick jest wolny. Nie mówi, czyj jest. |
+| `profile.update` | konto | zmienia | Imię, zdjęcie, język, zainteresowania, prywatność, nick, telefon, miasto, rok urodzenia, nazwisko i skąd o nas wiesz. |
+| `profile.checkHandle` | konto | czyta | Czy nick jest wolny, także przed zgodami. Nie mówi, czyj jest. |
 | `profile.counts` | konto | czyta | Liczniki w profilu: zapisane, listy, kupony, plany, rezerwacje, miejsca, znajomi. |
 | `profile.wishes` | konto | czyta | O jakie miasta i języki proszę. |
 | `profile.wish` | konto | zmienia | Dopisuje albo cofa taką prośbę. |
@@ -963,3 +963,6 @@ Plik działa dopiero, gdy metoda go podepnie, i tylko temu, kto go wysłał. Nie
   - Nowe powiadomienia: `capsule_started`, `capsule_ready`, `capsule_opened`, `group_ask`, `group_accepted`. Nowe cele zgłoszeń: `moment`, `capsule_thing`, `group`. W kolejce admina mówi o nich pole `social`.
   - Nowe pliki: `moment` i `capsule`. Nowy przełącznik prywatności `friendsSeePlaces`: liczba różnych miejsc bez ich nazw.
   - W paczce z danymi są relacje, kapsuły, prośby do grup i lista ukrytych osób. Znikają razem z kontem.
+- **Dopisek** (31.12.2026): rejestracja, bez nowych metod. `profile.update` przyjmuje `surname` i `heardFrom` (`null` kasuje), `Me` je oddaje, a `AuthClient.suggestedSurname()` podaje nazwisko z Google albo Apple do pola formularza. `profile.checkHandle` działa przed zgodami. `AdminBusiness.heardFrom` to sama liczba osób na każdą odpowiedź.
+  - Nazwisko i odpowiedź widzi tylko właściciel konta: nie ma ich w `Person`, u znajomych ani w panelu. Są w paczce z danymi i znikają z kontem.
+  - Siedem nowych zainteresowań: `pizza`, `ice_cream`, `drinks`, `dates`, `beauty`, `trips`, `sights`.

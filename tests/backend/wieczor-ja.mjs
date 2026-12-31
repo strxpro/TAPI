@@ -24,6 +24,15 @@ export async function meTalk({ ask, no, world }, { v }) {
   await no('Celina', 'profile.update', { handle: 'bartek.z' });
   await ask('Bartek', 'profile.update', { handle: 'bartek.z', phone: '+48 600 100 200' });
   await ask('Darek', 'profile.update', { handle: 'darek_7' });
+  // The surname and „where from”: mine alone, and in the panel only how many.
+  await ask('Darek', 'profile.update', { surname: '  Nowak   Zając ', heardFrom: 'tiktok', interests: ['pizza', 'dates', 'trips'] });
+  await no('Darek', 'profile.update', { surname: 'x'.repeat(41) });
+  await no('Darek', 'profile.update', { heardFrom: 'radio' });
+  await no('Darek', 'profile.update', { surname: 7 });
+  await ask('Darek', 'profile.update', { surname: ' ' });
+  await ask('Darek', 'profile.update', { surname: 'Nowak', heardFrom: null });
+  await ask('Bartek', 'profile.update', { heardFrom: 'friend' });
+  await ask('Bartek', 'profile.update', { heardFrom: 'sticker', surname: null });
 
   await ask('Darek', 'friends.find', { handle: 'nie.ma' });
   await ask('Darek', 'friends.find', { handle: '@Bartek.Z' });

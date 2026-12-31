@@ -151,3 +151,10 @@ export function firstNameIn(user: Record<string, unknown>): string | null {
   const [first = ''] = (text(about.given_name) || text(about.full_name) || text(about.name)).trim().split(/\s+/);
   return first && !first.includes('@') ? first.slice(0, 40) : null;
 }
+/** The other half, for a field of its own that only this person sees: "Ola Maria Nowak" → "Nowak". */
+export function surnameIn(user: Record<string, unknown>): string | null {
+  const about = isRecord(user.user_metadata) ? user.user_metadata : {};
+  const words = (text(about.full_name) || text(about.name)).trim().split(/\s+/);
+  const last = text(about.family_name).trim().replace(/\s+/g, ' ') || (words.length > 1 ? words.at(-1)! : '');
+  return last && !last.includes('@') ? last.slice(0, 40) : null;
+}

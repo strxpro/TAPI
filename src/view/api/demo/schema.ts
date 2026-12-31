@@ -2,7 +2,7 @@
 import type {
   CityId, WishKind,
   Audience, BizNotifyPrefs, BookingSettings, BookingStatus, BroadcastLink, Broadcast, ClaimStatus, DateKey, DecisionReason, EventCard,
-  EventKind, FlagKey, Grosze, HHmm, HoursException, Id, InterestId, InvoiceData, Iso, L10n, LedgerReason, Locale, MediaRef, MenuSection,
+  EventKind, FlagKey, Grosze, HeardFrom, HHmm, HoursException, Id, InterestId, InvoiceData, Iso, L10n, LedgerReason, Locale, MediaRef, MenuSection,
   GroupTopic, LatLng, Mood, Notification, NotifyPrefs, OfferAudience, OfferKeep, OfferReward, OfferWindow, Period, Photo, PlanId, PlanPlaceRef, PlanRequest, Points, Privacy, Provider, QueueKind,
   ReactionKey, ReportReason, ReportTarget, SocialTarget, Spot, StandDesign, StandOrderStatus, StickerKey, Address, Statement, TalkEffect, TalkInfo, TalkKind,
   TalkMention, TalkNight, TalkPollTopic, TalkSign, TalkTheme, TapResult, UploadPurpose, VenueApplication, VenueKind, VenueLinks, VenueRole,
@@ -44,6 +44,8 @@ export interface PersonRow extends Row {
   /** The whole town, so that reading an account needs no list of towns. */
   town?: Town | null;
   birthYear?: number | null;
+  surname?: string | null;
+  heardFrom?: HeardFrom | null;
   /** Google and Apple. Left out = none. */
   ways?: { provider: Provider; email: string; since: Iso }[];
   /** The account was made with one of them and stands on nothing else. */

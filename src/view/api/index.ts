@@ -29,7 +29,7 @@ export { currencyIn, FIRST_TOWN } from './towns/first';
 export { listsOnPhone, moveCollections } from './moveCollections';
 export { describeError, useProblem, type Problem } from './errors';
 export type { Lack, SessionNeed } from './session';
-export { suggestedName, useProviders, useWays, type Providers, type ProviderTrouble, type Ways } from './useProviders';
+export { suggestedName, suggestedSurname, useProviders, useWays, type Providers, type ProviderTrouble, type Ways } from './useProviders';
 export { ApiError, isApiError } from './contract';
 export { toUtc, toVenueTime, venueToday, isRealTime, type VenueTime } from './time';
 

@@ -91,6 +91,7 @@ export function useProviders(locale: Locale): Providers {
 }
 /** For the name field of the first form. */
 export const suggestedName = (): string => data.engine.auth.suggestedName() ?? '';
+export const suggestedSurname = (): string => data.engine.auth.suggestedSurname() ?? '';
 
 export interface Ways extends Now {
   /** `null` = not read yet, or `error`. Empty = there is nothing to show here. */

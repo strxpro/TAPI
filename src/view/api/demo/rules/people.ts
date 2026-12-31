@@ -27,6 +27,8 @@ export const meView = (row: PersonRow, termsVersion: string): Me => ({
   city: row.city ?? null,
   town: row.town ?? null,
   birthYear: row.birthYear ?? null,
+  surname: row.surname ?? null,
+  heardFrom: row.heardFrom ?? null,
 });
 
 /** The person chose to go in 30 days: until then nobody meets them and nothing arrives. */

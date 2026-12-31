@@ -219,6 +219,33 @@ describe('the profile', () => {
     assert.equal((await b.api.call('profile.update', { birthYear: null })).birthYear, null);
   });
 
+  test('the surname and „where from” are mine alone; the panel gets a number', async () => {
+    const b = await bench();
+    // Whoever comes first runs the panel of the demo.
+    await b.enter('Ania');
+    await b.api.auth.signOut();
+    await b.api.auth.sendCode('nowa@example.com', 'pl').then(({ shownCode }) => b.api.auth.verifyCode('nowa@example.com', shownCode ?? ''));
+    assert.equal((await b.api.call('profile.checkHandle', { handle: 'nowa.osoba' })).state, 'free', 'a nick is chosen before the terms');
+    assert.deepEqual(await refusal(b.api.call('profile.update', { surname: 'Nowak' }), 'not_allowed'), { reason: 'terms' });
+    await b.api.call('profile.acceptTerms', { version: TERMS.guest, name: 'Nowa', birthYear: 1990, offersConsent: false, locale: 'pl' });
+    const me = await b.api.call('profile.update', { surname: '  Nowak   Zając ', heardFrom: 'tiktok', interests: ['pizza', 'sights'], handle: 'nowa.osoba' });
+    assert.deepEqual([me.surname, me.heardFrom, me.interests], ['Nowak Zając', 'tiktok', ['pizza', 'sights']]);
+    assert.equal((await refusal(b.api.call('profile.update', { heardFrom: 'radio' as never }), 'invalid')).fields.heardFrom, 'unknown');
+    assert.equal((await refusal(b.api.call('profile.update', { surname: 'x'.repeat(41) }), 'invalid')).fields.surname, 'too_long');
+    const taken = JSON.stringify((await b.api.call('account.export')).data);
+    assert.ok(taken.includes('Nowak Zając') && taken.includes('tiktok'));
+    await b.api.auth.signOut();
+    await b.enter('Ania');
+    const found = await b.api.call('friends.find', { handle: 'nowa.osoba' });
+    assert.ok(!JSON.stringify(found).includes('Nowak'));
+    const people = async () => (await b.api.call('admin.business.get')).heardFrom?.find(({ from }) => from === 'tiktok')?.people ?? 0;
+    assert.equal(await people(), 1);
+    assert.ok(!JSON.stringify([await b.api.call('admin.people.list', {}), await b.api.call('admin.people.get', { personId: me.id }), await b.api.call('admin.business.get')]).includes('Nowak'));
+    await b.api.auth.signOut();
+    await b.api.auth.sendCode('nowa@example.com', 'pl').then(({ shownCode }) => b.api.auth.verifyCode('nowa@example.com', shownCode ?? ''));
+    assert.deepEqual([(await b.api.call('profile.update', { surname: null, heardFrom: null })).surname, (await b.api.call('session.get')).me?.heardFrom], [null, null]);
+  });
+
   test('lists of places: from the phone once, without doubles and without places that are gone', async () => {
     const b = await bench();
     await b.enter('Ania');

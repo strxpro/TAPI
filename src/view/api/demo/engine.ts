@@ -264,9 +264,9 @@ export async function createEngine({ storage, now = Date.now, random = randomByt
 
   /** There is no Google and no Apple here: each leads to one sample account, and the screens say so. */
   const PROVIDERS = {
-    google: { email: 'ola.google@tapi.app', name: 'Ola' },
-    apple: { email: 'ola.apple@tapi.app', name: 'Ola' },
-  } satisfies Record<Provider, { email: string; name: string }>;
+    google: { email: 'ola.google@tapi.app', name: 'Ola', surname: 'Przykładowa' },
+    apple: { email: 'ola.apple@tapi.app', name: 'Ola', surname: 'Przykładowa' },
+  } satisfies Record<Provider, { email: string; name: string; surname: string }>;
   let trip: { cancelled: boolean } | null = null;
   /** `null` = called off on the way. */
   async function away(onBack?: () => void): Promise<true | null> {
@@ -316,6 +316,10 @@ export async function createEngine({ storage, now = Date.now, random = randomByt
     suggestedName() {
       const made = whoIsIn()?.ways?.[0];
       return made ? PROVIDERS[made.provider].name : null;
+    },
+    suggestedSurname() {
+      const made = whoIsIn()?.ways?.[0];
+      return made ? PROVIDERS[made.provider].surname : null;
     },
     async ways() {
       return waysOf(whoIsIn() ?? fail('not_signed_in', {}));

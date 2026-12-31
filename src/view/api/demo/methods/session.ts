@@ -1,5 +1,5 @@
 import type { Notification, Session } from '../../contract';
-import { CITIES, INTERESTS, LIMITS, TERMS, TEXT, TOWN, cleanHandle, isHandle, oldEnough } from '../../../config/business';
+import { CITIES, HEARD_FROM, INTERESTS, LIMITS, TERMS, TEXT, TOWN, cleanHandle, isHandle, oldEnough } from '../../../config/business';
 import type { InterestId } from '../../contract';
 import { Check, fail, forUsers, invalid, newest, notAllowed, page, uniq, type Ctx, type Handlers, type UserCtx } from '../context';
 import type { NotificationRow } from '../schema';
@@ -59,7 +59,7 @@ export const session: Handlers = {
       update(ctx, { terms: version, locale, offersConsent, name: typed || ctx.me.name, ...(birthYear === undefined ? {} : { birthYear }) });
       return sessionView(ctx);
     },
-    'profile.update'(ctx, { name, avatar, locale, interests, privacy, handle, phone, city, town, birthYear }) {
+    'profile.update'(ctx, { name, avatar, locale, interests, privacy, handle, phone, city, town, birthYear, surname, heardFrom }) {
       const check = new Check();
       const change: Partial<UserCtx['me']> = {};
       if (name !== undefined) change.name = check.text('name', name, TEXT.personName, { required: true });
@@ -90,6 +90,11 @@ export const session: Handlers = {
       if (birthYear !== undefined) {
         if (birthYear !== null && checkYear(ctx, check, birthYear) && oldEnough(birthYear, thisYear(ctx), LIMITS.minAge) === 'no') check.add('birthYear', 'too_big');
         change.birthYear = birthYear;
+      }
+      if (surname !== undefined) change.surname = surname === null ? null : check.text('surname', typeof surname === 'string' ? surname.replace(/\s+/g, ' ') : surname, TEXT.personName) || null;
+      if (heardFrom !== undefined) {
+        if (heardFrom !== null) check.oneOf('heardFrom', heardFrom, HEARD_FROM);
+        change.heardFrom = heardFrom;
       }
       const nick = typeof handle === 'string' ? cleanHandle(handle) : null;
       if (nick !== null && !isHandle(nick)) check.add('handle', 'format');

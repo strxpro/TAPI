@@ -13,7 +13,7 @@ describe('Google and Apple in the demo', () => {
     const { me } = await b.api.call('session.get');
     assert.equal(me?.id, first?.personId);
     assert.equal(me?.termsAccepted, false);
-    assert.equal(auth.suggestedName(), 'Ola');
+    assert.deepEqual([auth.suggestedName(), auth.suggestedSurname()], ['Ola', 'Przykładowa']);
     await auth.signOut();
     await b.restart();
     assert.equal((await b.api.auth.signInWith('google', 'pl'))?.personId, first?.personId);

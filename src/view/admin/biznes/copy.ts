@@ -11,6 +11,7 @@ export const copy = defineCopy({
     months: 'Miesiące', joined: 'Przybyło: {count}', left: 'Ubyło: {count}', monthLabel: '{month}: {money}',
     stands: 'Stojaki', standsOut: { one: '{count} zamówienie wysłane', few: '{count} zamówienia wysłane', many: '{count} zamówień wysłanych' }, standsWait: 'czeka: {count}',
     guests: 'Goście', active: 'aktywni w 30 dni', guestsLabel: 'Aktywni goście: {count}. Zobacz ludzi', twoPlaces: 'W dwóch miejscach i więcej', taps: 'Skany', coupons: 'Kupony', couponsText: 'z {claimed} w 30 dni', places: 'Miejsca w cenie na start',
+    heardFrom: 'Skąd o nas wiedzą', friend: 'Od znajomego', instagram: 'Instagram', tiktok: 'TikTok', sticker: 'Naklejka albo stojak', venue: 'Od lokalu', other: 'Skądinąd',
     log: 'Dziennik', flags: 'Funkcje', events: 'Wydarzenia', spots: 'Miejsca',
     // goal
     goal: 'Cel', goalMoney: 'Przychód na miesiąc', goalVenues: 'Płacące lokale', nowIs: 'Teraz {money}', setGoal: 'Ustaw cel', goalSet: 'Cel ustawiony', perVenue: 'To średnio {money} od lokalu.', venuesCount: { one: '{count} lokal', few: '{count} lokale', many: '{count} lokali' }, sameGoal: 'To jest obecny cel',
@@ -29,6 +30,7 @@ export const copy = defineCopy({
     months: 'Months', joined: 'Joined: {count}', left: 'Left: {count}', monthLabel: '{month}: {money}',
     stands: 'Stands', standsOut: { one: '{count} order shipped', other: '{count} orders shipped' }, standsWait: 'waiting: {count}',
     guests: 'Guests', active: 'active in 30 days', guestsLabel: 'Active guests: {count}. See people', twoPlaces: 'In two places or more', taps: 'Scans', coupons: 'Coupons', couponsText: 'of {claimed} in 30 days', places: 'Places at the starting price',
+    heardFrom: 'How they heard of us', friend: 'From a friend', instagram: 'Instagram', tiktok: 'TikTok', sticker: 'A sticker or a stand', venue: 'From a venue', other: 'Somewhere else',
     log: 'Log', flags: 'Features', events: 'Events', spots: 'Places',
     goal: 'Goal', goalMoney: 'Revenue a month', goalVenues: 'Paying venues', nowIs: 'Now {money}', setGoal: 'Set the goal', goalSet: 'Goal set', perVenue: 'That is {money} per venue on average.', venuesCount: { one: '{count} venue', other: '{count} venues' }, sameGoal: 'This is the goal now',
     listPaying: 'Paying', listTrial: 'On trial', listFree: 'Free', listQuiet: 'Quiet',
@@ -45,6 +47,7 @@ export const copy = defineCopy({
     months: 'Mesi', joined: 'Arrivati: {count}', left: 'Usciti: {count}', monthLabel: '{month}: {money}',
     stands: 'Espositori', standsOut: { one: '{count} ordine spedito', other: '{count} ordini spediti' }, standsWait: 'in attesa: {count}',
     guests: 'Ospiti', active: 'attivi in 30 giorni', guestsLabel: 'Ospiti attivi: {count}. Vedi le persone', twoPlaces: 'In due posti o più', taps: 'Scansioni', coupons: 'Coupon', couponsText: 'su {claimed} in 30 giorni', places: 'Posti al prezzo di lancio',
+    heardFrom: 'Come ci hanno conosciuto', friend: 'Da un amico', instagram: 'Instagram', tiktok: 'TikTok', sticker: 'Adesivo o espositore', venue: 'Da un locale', other: 'Altrove',
     log: 'Registro', flags: 'Funzioni', events: 'Eventi', spots: 'Luoghi',
     goal: 'Obiettivo', goalMoney: 'Entrate al mese', goalVenues: 'Locali paganti', nowIs: 'Ora {money}', setGoal: 'Fissa', goalSet: 'Obiettivo fissato', perVenue: 'In media {money} a locale.', venuesCount: { one: '{count} locale', other: '{count} locali' }, sameGoal: 'È già questo l’obiettivo',
     listPaying: 'Pagano', listTrial: 'In prova', listFree: 'Gratis', listQuiet: 'Silenzio',

@@ -338,7 +338,17 @@ export type InterestId =
   | 'cinema'
   | 'markets'
   | 'books'
-  | 'vinyl';
+  | 'vinyl'
+  | 'pizza'
+  | 'ice_cream'
+  | 'drinks'
+  | 'dates'
+  | 'beauty'
+  | 'trips'
+  | 'sights';
+
+/** Where somebody heard of TAPI. `sticker` = a stand or a sticker in a venue, `venue` = the people who work there. */
+export type HeardFrom = 'friend' | 'instagram' | 'tiktok' | 'sticker' | 'venue' | 'other';
 
 /** What another person may see of you. Nothing more ever leaves the server. */
 export interface Person {
@@ -377,6 +387,10 @@ export interface Me extends Person {
   town?: Town | null;
   /** Private. The year alone: it answers „16?” when the account starts and „18?” at events for adults, and nothing else. */
   birthYear?: number | null;
+  /** Private: only I see it, no venue and no friend. `null` = not given. */
+  surname?: string | null;
+  /** Private. The panel gets only how many people said the same (`AdminBusiness.heardFrom`). `null` = not said. */
+  heardFrom?: HeardFrom | null;
 }
 
 /** Cities where TAPI works. */
@@ -2599,6 +2613,8 @@ export interface AdminBusiness {
   /** The last 12 months, oldest first. */
   months: { month: string; mrrGrosze: Grosze; paying: number; joined: number; left: number }[];
   guests: { total: number; active30: number; twoPlaces30: number; offersConsent: number };
+  /** How many people said they heard of TAPI there, the most first. Numbers only; whoever skipped the question is not here. */
+  heardFrom?: { from: HeardFrom; people: number }[];
   taps: { today: number; week: number };
   coupons30: { claimed: number; used: number };
   stands: { requested: number; accepted: number; shipped: number; delivered: number };
@@ -2690,19 +2706,20 @@ export interface Methods {
   'profile.acceptTerms': W<'user', { version: string; name?: string; age16?: true; birthYear?: number; offersConsent: boolean; locale: Locale }, Session>;
   /**
    * `handle`: `HANDLE` in config/business.ts, a new one once in `HANDLE.changeDays` days (`too_soon`), `null` gives it
-   * up at once. Taken: `conflict: taken`. `phone`, `city`, `birthYear`: `null` erases them.
+   * up at once. Taken: `conflict: taken`. `phone`, `city`, `birthYear`, `surname`, `heardFrom`: `null` erases them.
    */
   'profile.update': W<
     'user',
     {
       name?: string; avatar?: MediaRef | null; locale?: Locale; interests?: InterestId[]; privacy?: Partial<Privacy>;
       handle?: string | null; phone?: string | null; city?: CityId | null; birthYear?: number | null;
+      surname?: string | null; heardFrom?: HeardFrom | null;
       /** `useTown` does it. Only the town: where exactly the phone is never leaves it. */
       town?: TownId | null;
     },
     Me
   >;
-  /** While typing a new nick. `taken` also for reserved words. */
+  /** While typing a new nick, also before the terms are accepted. `taken` also for reserved words. */
   'profile.checkHandle': R<'user', { handle: string }, { state: 'free' | 'mine' | 'taken' | 'format' }>;
   'profile.counts': R<'user', None, ProfileCounts>;
   'profile.wishes': R<'user', None, Wish[]>;
@@ -3439,7 +3456,7 @@ export const METHODS = {
   'session.get': { auth: 'public', kind: 'read', pollMs: 60_000, errors: [] },
   'profile.acceptTerms': { auth: 'user', kind: 'write', always: true, errors: ['conflict'], invalidates: ['session.get'] },
   'profile.update': { auth: 'user', kind: 'write', errors: ['conflict', 'too_soon'], invalidates: ['session.get', 'friends.ranking', 'profile.checkHandle'] },
-  'profile.checkHandle': { auth: 'user', kind: 'read', errors: [] },
+  'profile.checkHandle': { auth: 'user', kind: 'read', always: true, errors: [] },
   'profile.counts': { auth: 'user', kind: 'read', errors: [] },
   'profile.wishes': { auth: 'user', kind: 'read', errors: [] },
   'profile.wish': { auth: 'user', kind: 'write', errors: ['limit', 'not_found'], invalidates: ['profile.wishes', 'admin.wishes.list', 'towns.get'] },
@@ -3858,6 +3875,8 @@ export interface AuthClient {
   onProviderEnd(listener: (end: ProviderEnd) => void): () => void;
   /** The first name the company gave: put it in the field of the first form, it is not saved anywhere else. `null` = none. */
   suggestedName(): string | null;
+  /** The surname the company gave, for the same form. `null` = none. */
+  suggestedSurname(): string | null;
   /** One row for each of `providers`, and for one that is connected although its button is gone. */
   ways(): Promise<SignInWay[]>;
   /** Another way into this account, any address will do. Rejects like `signInWith`; `conflict: taken`: it opens somebody else's account. */
