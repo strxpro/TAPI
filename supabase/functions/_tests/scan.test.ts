@@ -1,5 +1,5 @@
 import { deepStrictEqual as equal, ok } from 'node:assert';
-import scan, { imageType } from '../biz-menu-scan/handler.ts';
+import scan, { fileType, pagesOf } from '../biz-menu-scan/handler.ts';
 import { grosze, RULES, toDraft } from '../biz-menu-scan/draft.ts';
 import { argsOf, gemini, inWorld, pgError, post, type World } from './world.ts';
 
@@ -77,10 +77,37 @@ Deno.test('a wrong file is refused before it is paid for', async () => {
       equal([ended(w), w.to('generativelanguage').length], [['not_billed'], 0]);
     }, KEYS);
   }
-  equal(imageType(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])), 'image/png');
-  equal(imageType(new TextEncoder().encode('RIFF1234WEBPxx')), 'image/webp');
-  equal(imageType(new TextEncoder().encode('RIFF1234WAVExx')), null);
-  equal(imageType(new Uint8Array()), null);
+  equal(fileType(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])), 'image/png');
+  equal(fileType(new TextEncoder().encode('RIFF1234WEBPxx')), 'image/webp');
+  equal(fileType(new TextEncoder().encode('RIFF1234WAVExx')), null);
+  equal(fileType(new Uint8Array()), null);
+});
+
+Deno.test('a whole card as a PDF', async () => {
+  const page = '1 0 obj <</Type /Page /Parent 2 0 R>> endobj\n';
+  const pdf = (pages: number) => new TextEncoder().encode(`%PDF-1.7\n2 0 obj <</Type /Pages /Count ${pages}>> endobj\n${page.repeat(pages)}`);
+  const at = (path: string, body: Uint8Array<ArrayBuffer>): Answers => ({
+    '/rpc/edge_menu_scan_begin': () => ({ scanId: 's1', bucket: 'private', path }),
+    [`/storage/v1/object/private/${path}`]: () => new Response(body),
+  });
+  equal([pagesOf(pdf(3)), pagesOf(new TextEncoder().encode('%PDF-1.7 packed'))], [3, 0]);
+  await inWorld(world(at('menu_scan/a.pdf', pdf(10))), async (w) => {
+    equal((await call({ venueId: 'v1', photo: 'private/menu_scan/a.pdf' })).status, 200);
+    const sent = w.to('generativelanguage')[0]?.body as { contents: { parts: { inlineData?: { mimeType: string } }[] }[] };
+    equal(sent.contents[0]?.parts[0]?.inlineData?.mimeType, 'application/pdf');
+  }, KEYS);
+  const wrong: [string, Uint8Array<ArrayBuffer>, string][] = [
+    ['menu_scan/a.pdf', pdf(11), 'too_long'],
+    ['menu_scan/a.pdf', JPEG, 'format'],
+    ['menu_scan/a.jpg', pdf(1), 'format'],
+    ['menu_scan/a.pdf', new Uint8Array(10_000_001).fill(0x25), 'too_big'],
+  ];
+  for (const [path, body, reason] of wrong) {
+    await inWorld(world(at(path, body)), async (w) => {
+      equal((await call()).body, { error: { code: 'invalid', details: { fields: { photo: reason } } } }, `${path} ${reason}`);
+      equal([ended(w), w.to('generativelanguage').length], [['not_billed'], 0]);
+    }, KEYS);
+  }
 });
 
 Deno.test('trouble with the service: an honest error, never half a menu', async () => {

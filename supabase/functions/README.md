@@ -6,7 +6,7 @@ Dla osób piszących bazę i silnik. Właściciel aplikacji potrzebuje tylko `do
 |---|---|---|
 | `push` | tylko zegar, ze wspólnym sekretem | wysyła powiadomienia na telefony i sprawdza pokwitowania |
 | `clean-files` | tylko zegar, ze wspólnym sekretem | usuwa z magazynu pliki, których nikt nie używa |
-| `biz-menu-scan` | właściciel lokalu (metoda `biz.menu.scan`) | czyta zdjęcie karty dań, niczego nie zapisuje |
+| `biz-menu-scan` | właściciel lokalu (metoda `biz.menu.scan`) | czyta zdjęcie karty dań albo cały plik PDF, niczego nie zapisuje |
 | `plan-day` | aplikacja, także bez konta | dopisuje ładniejsze zdania do gotowego planu |
 
 Dawna funkcja `places` (Google) została usunięta. Powód: w Europejskim Obszarze Gospodarczym treści z Google Places nie wolno pokazywać na mapie ani obok niej, a cała aplikacja jest mapą. Lokale są z naszej bazy. Po wdrożeniu usuń ją też na serwerze: `supabase functions delete places` oraz stare `scan-menu`.

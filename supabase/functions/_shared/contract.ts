@@ -83,6 +83,7 @@ export type NotificationTopic =
 /** LIMITS, TEXT, PLANNER and CITY of business.ts. */
 export const PHOTO_BYTES = 6_000_000;
 export const MENU_ITEMS = 300;
+export const MENU_SCAN = { pages: 10, pdfBytes: 10_000_000, pdfPages: 10 } as const;
 export const TEXT = { menuSection: 40, menuItem: 80, menuNote: 200, planName: 60 } as const;
 /** In one day. */
 export const PLAN_STOPS = 8;

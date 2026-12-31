@@ -1,7 +1,7 @@
 /** `_shared/contract.ts` is a copy. This is what keeps it honest. */
 import { deepStrictEqual as equal } from 'node:assert';
 import type * as real from '../../../src/view/api/contract.ts';
-import { CITY, LIMITS, NOTIFICATIONS, PLANNER, TEXT as REAL_TEXT } from '../../../src/view/config/business.ts';
+import { CITY, LIMITS, MENU_SCAN, NOTIFICATIONS, PLANNER, TEXT as REAL_TEXT } from '../../../src/view/config/business.ts';
 import type { NotificationTopic as RealTopic } from '../../../src/view/config/business.ts';
 import * as own from '../_shared/contract.ts';
 import type { PlanWords } from '../plan-day/words.ts';
@@ -28,6 +28,7 @@ Deno.test('the copied types and numbers are those of the contract', () => {
   equal(types.every(Boolean), true);
   equal(own.PHOTO_BYTES, LIMITS.photoBytes);
   equal(own.MENU_ITEMS, LIMITS.menuItems);
+  equal(own.MENU_SCAN, MENU_SCAN);
   equal(own.PLAN_STOPS, PLANNER.maxStops);
   equal(own.TIME_ZONE, CITY.timezone);
   for (const [name, value] of Object.entries(own.TEXT)) equal(value, REAL_TEXT[name as keyof typeof own.TEXT], name);
