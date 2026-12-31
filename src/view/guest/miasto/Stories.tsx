@@ -3,9 +3,9 @@
  * a resting finger stops the time, a pull down closes. Time runs only while the picture is there to be seen.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { data as client, useMedia, useMutation, useProblem, useQuery, useSession } from '../../api';
+import { data as client, useMedia, useMutation, useProblem, useQuery, useSession, useTown } from '../../api';
 import type { Id, Story, StoryRing } from '../../api/contract';
-import { Button, Empty, feel, IconButton, KIND_ICON, Icon, Offline, Photo, Problem, Screen, toneFor, Wait } from '../../kit';
+import { Button, Empty, feel, IconButton, Offline, Photo, Problem, Screen, toneFor, Wait, ZnakLokalu } from '../../kit';
 import { onTick } from '../../motion';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
@@ -26,18 +26,23 @@ const alive = (ring: StoryRing, now: number): Story[] => ring.stories.filter((st
 export default function Stories({ params, active }: ScreenProps<'guest.stories'>) {
   const t = useT(copy);
   // Seen ones must not jump to the end of the line while somebody is watching: the first answer counts.
-  const all = useQuery('stories.list', {}, { pollMs: false });
+  const { town } = useTown();
+  const all = useQuery('stories.list', { town: town.id }, { pollMs: false });
+  // A story opened from elsewhere may belong to a place of another town.
+  const lone = useQuery('stories.list', { venueId: params.venueId }, { pollMs: false, enabled: all.status === 'ready' && !all.data.some((ring) => ring.venue.id === params.venueId) });
   const problem = useProblem(all.error);
   const close = () => void router.back();
   const seen = useSeen();
   const [queue, setQueue] = useState<StoryRing[] | null>(null);
   useEffect(() => {
     if (queue || all.status !== 'ready') return;
+    const here = all.data.some((ring) => ring.venue.id === params.venueId);
+    if (!here && lone.status === 'loading') return;
     const now = client.serverNow();
-    const live = all.data.filter((ring) => alive(ring, now).length > 0);
+    const live = [...(here ? [] : lone.data ?? []), ...all.data].filter((ring) => alive(ring, now).length > 0);
     const mine = live.find((ring) => ring.venue.id === params.venueId);
     setQueue(mine ? [mine, ...live.filter((ring) => ring !== mine && !isSeen(ring, seen))] : []);
-  }, [queue, all.status, all.data, params.venueId, seen]);
+  }, [queue, all.status, all.data, lone.status, lone.data, params.venueId, seen]);
 
   if (all.status === 'error')
     return <Screen onClose={close}>{all.error.code === 'offline' ? <Offline onAgain={all.refetch} /> : <Problem onAgain={all.refetch}>{problem?.body}</Problem>}</Screen>;
@@ -171,7 +176,7 @@ function Player({ queue, active, close }: { queue: readonly StoryRing[]; active:
       className="s-screen"
       left={(
         <button type="button" className="s-who" data-press="" aria-label={`${ring.venue.name}, ${t('seeVenue')}`} onClick={() => { feel('dotyk'); router.push('guest.venue', { venueId: ring.venue.id }); }}>
-          <span className="s-face" data-tone={toneFor(ring.venue.id)}>{ring.venue.cover ? <Photo photo={ring.venue.cover} /> : <Icon name={KIND_ICON[ring.venue.kind]} size={16} />}</span>
+          <ZnakLokalu venue={ring.venue} size={38} />
           <span><b>{ring.venue.name}</b><small>{f.relative(story.publishedAt, { now: client.serverNow() })}</small></span>
         </button>
       )}

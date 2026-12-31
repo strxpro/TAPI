@@ -14,6 +14,8 @@ import { sorts } from '../szukaj/copy';
 import { useAskNear } from './askNear';
 import { copy } from './copy';
 import { forgetMe, useNear } from './near';
+import { useMinute } from './hours';
+import { openAt } from './moment';
 import { shutAdsLast } from './order';
 import { VenueLine } from './rows';
 import { words } from './words';
@@ -22,7 +24,7 @@ import './miasto.css';
 const RANGES = ['0', '500', '1000', '3000'] as const;
 type Range = (typeof RANGES)[number];
 
-export default function Places({ entryKey, active }: ScreenProps<'guest.places'>) {
+export default function Places({ params, entryKey, active }: ScreenProps<'guest.places'>) {
   const t = useT(copy);
   const o = useT(words);
   const s = useT(sorts);
@@ -43,7 +45,12 @@ export default function Places({ entryKey, active }: ScreenProps<'guest.places'>
   // The kinds to choose from do not change with the filters.
   const all = usePages('venues.list', { ...argsOf(NOTHING), town: town.id }, poll).data?.items;
   const problem = useProblem(venues.error);
-  const list = useMemo(() => shutAdsLast(venues.data?.items ?? []), [venues.data]);
+  const { at: hour } = params;
+  const now = useMinute(active);
+  const list = useMemo(() => {
+    const some = shutAdsLast(venues.data?.items ?? []);
+    return hour ? some.filter((venue) => openAt(venue, Date.parse(hour), now) === true) : some;
+  }, [venues.data, hour, now]);
   const kinds = useMemo(() => {
     const there = new Set(all?.map((venue) => venue.kind));
     return (Object.keys(VENUE_KINDS) as VenueKind[]).filter((kind) => there.has(kind) || wanted.kinds.includes(kind));
@@ -63,6 +70,7 @@ export default function Places({ entryKey, active }: ScreenProps<'guest.places'>
   const off = useCallback((change: Parameters<typeof want>[0]) => () => { feel('cofnij'); want(change); }, []);
   /** Every filter that is on, by its name, and the way to switch it off. */
   const on: { name: string; off(): void }[] = [
+    ...(hour ? [{ name: o('openAtTitle', { time: f.time(hour) }), off: () => { feel('cofnij'); router.setParams(entryKey, {}); } }] : []),
     ...(wanted.kinds.length > 1 ? wanted.kinds.map((kind) => ({ name: w.venueKinds[kind], off: off({ kinds: wanted.kinds.filter((other) => other !== kind) }) })) : []),
     ...(wanted.district ? [{ name: wanted.district, off: off({ district: null }) }] : []),
     ...(wanted.sort !== 'smart' ? [{ name: s(wanted.sort), off: off({ sort: 'smart' }) }] : []),
@@ -92,7 +100,7 @@ export default function Places({ entryKey, active }: ScreenProps<'guest.places'>
       ) : (
         <>
           {list.map((venue, i) => <VenueLine key={venue.id} venue={venue} turn={i} />)}
-          {list.length ? null : <Empty title={t('noneText')} next={{ name: w.buttons.clear, onPress: () => { feel('cofnij'); setRange('0'); want(NO_FILTERS); } }} />}
+          {list.length ? null : <Empty title={hour ? o('noneAt') : t('noneText')} next={{ name: w.buttons.clear, onPress: () => { feel('cofnij'); setRange('0'); want(NO_FILTERS); if (hour) router.setParams(entryKey, {}); } }} />}
           {venues.hasMore ? <Button look="soft" busy={venues.loadingMore} onPress={() => void venues.loadMore()}>{t('more')}</Button> : null}
           {venues.moreError ? <p className="od-say">{problem?.title}<TextButton onPress={() => void venues.loadMore()}>{w.buttons.retry}</TextButton></p> : null}
         </>

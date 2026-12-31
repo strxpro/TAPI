@@ -3,6 +3,7 @@ import { defineCopy } from '../../i18n/core';
 /** The floors of „Odkrywaj”, from the town at the top to the way back up. What other screens say as well stays in copy.ts. */
 export const words = defineCopy({
   pl: {
+    bookOnline: 'Zarezerwuj online', savedEvent: 'Zapisane. Przypomnimy dzień wcześniej.', openAtTitle: 'Otwarte o {time}', noEventsIn: 'W dzielnicy {district} nic teraz nie ma w kalendarzu.', wholeTown: 'Pokaż całe miasto', noneAt: 'O tej porze nikt nie podał, że ma otwarte.',
     less: 'Mniej',
     mapFold: 'Zwiń mapę', mapUnfold: 'Rozwiń mapę',
     nearby: 'W pobliżu', mapAll: 'Cała mapa',
@@ -19,12 +20,12 @@ export const words = defineCopy({
     speak: 'Mów do mnie po {language}', speakPl: 'polsku', speakEn: 'angielsku', speakIt: 'włosku',
     // a town without places
     quiet: '{town} dopiero przed nami', quietText: 'Nie ma tu jeszcze żadnego lokalu. Najbliższe masz niżej.', quietAlone: 'Nie ma tu jeszcze żadnego lokalu. Daj znać, że czekasz.',
-    wish: 'Daj znać, gdy tu będziemy', wished: 'Damy ci znać', wishing: 'Zapisuję', advise: 'Poleć lokal', adviseText: 'Znam świetne miejsce, które powinno być w TAPI. Zobacz, co to jest:', fromHere: '{distance} stąd',
+    wish: 'Daj znać, gdy tu będziemy', wished: 'Damy ci znać', wishing: 'Zapisuję', advise: 'Poleć lokal', adviseText: 'Znam świetne miejsce, które powinno być w TAPI. Zobacz, co to jest:',
     // the windows
-    enter: 'Wejdź', enterNamed: 'Wejdź: {name}', windows: 'Lokale', next: 'Następny lokal', back: 'Poprzedni lokal', all: 'Wszystkie', allOf: '{places}, pokaż wszystkie',
-    fresh: 'Nowe', yours: 'Twój lokal', online: 'Zarezerwuj online', popular: 'Lubiane',
+    enter: 'Wejdź', enterNamed: 'Wejdź: {name}', windows: 'Lokale', next: 'Następny lokal', back: 'Poprzedni lokal', all: 'Wszystkie',
+    fresh: 'Nowe', yours: 'Twój lokal', popular: 'Lubiane',
     // the map
-    map: 'Mapa: {town}', mapOpen: 'Rozwiń mapę', pinOf: 'Pokaż na mapie: {name}',
+    map: 'Mapa: {town}', mapOpen: 'Rozwiń mapę',
     // kinds
     want: 'Na co masz ochotę?', sweet: 'Słodkie', coffee: 'Kawa', food: 'Jedzenie', night: 'Wieczór', shops: 'Sklepy', art: 'Kultura', beauty: 'Uroda', stay: 'Nocleg', rest: 'Inne',
     open: { one: '{count} otwarte', few: '{count} otwarte', many: '{count} otwartych' }, shut: 'teraz zamknięte', places: { one: '{count} miejsce', few: '{count} miejsca', many: '{count} miejsc' },
@@ -38,7 +39,7 @@ export const words = defineCopy({
     company: { one: '{count} osoba', few: '{count} osoby', many: '{count} osób' }, fewer: 'Mniej osób', more: 'Więcej osób', spent: 'ok. {sum}', left: 'zostaje {sum}', freeStop: 'za darmo', askPrice: 'cena na miejscu',
     planOpen: 'Otwórz plan', planAnother: 'Ułóż inaczej', planNote: 'Układa to aplikacja z godzin i cen lokali. Koszty są przybliżone.', planNone: 'Na dziś nic się już nie zmieści. Zaplanuj jutro.', planGo: 'Zaplanuj', planMoney: 'Na co idą pieniądze', planGood: 'coś tu?', over: 'ponad o {sum}',
     // events
-    events: 'Wydarzenia', whole: 'Cały kalendarz', day: 'Dzień', toPlan: 'Do planu', about: 'Więcej', noEvents: 'Nic w kalendarzu', noEventsText: 'Nikt nie zapowiedział tu jeszcze niczego.', noEventsIn: 'Nic w kalendarzu: {district}', free: 'za darmo',
+    events: 'Wydarzenia', whole: 'Cały kalendarz', day: 'Dzień', toPlan: 'Do planu', about: 'Więcej', noEvents: 'Nic w kalendarzu', noEventsText: 'Nikt nie zapowiedział tu jeszcze niczego.', free: 'za darmo',
     remember: 'Zapisz', remembered: 'Zapisane', dayBefore: 'Przypomnimy dzień wcześniej.', soonSaved: 'Zapisane. Do zobaczenia.', planned: 'W zapisanych',
     // picks
     picks: 'Polecane', whyCoupon: 'masz tu {reward}', whyOffer: 'nagroda za {points}', whyFollowed: 'obserwujesz', whySaved: 'masz w zapisanych', whyNear: '{distance} stąd', whyRated: 'ocena {rating}', whyOpenNight: 'otwarte całą dobę', whyTill: 'otwarte do {time}', whyNew: 'nowe w TAPI', whyLiked: 'lubiane w mieście', whyKind: 'bo lubisz: {kind}', whyEvent: '{title}', whyVisited: { one: 'za tobą {count} wizyta', few: 'za tobą {count} wizyty', many: 'za tobą {count} wizyt' },
@@ -53,6 +54,7 @@ export const words = defineCopy({
     placesTitle: 'Miejsca', range: 'Zasięg', rangeAll: 'Całe miasto', off: 'Wyłącz: {name}', openNow: 'Otwarte teraz', withOffer: 'Z nagrodą', cheap: 'Do {dots}', savedSay: 'Zapisano w twojej liście.', savedSee: 'Zobacz', unsaved: 'Usunięto z zapisanych.',
   },
   en: {
+    bookOnline: 'Book online', savedEvent: 'Saved. We’ll remind you the day before.', openAtTitle: 'Open at {time}', noEventsIn: 'Nothing in the calendar for {district} right now.', wholeTown: 'Show the whole town', noneAt: 'Nobody says they are open at that hour.',
     less: 'Fewer',
     mapFold: 'Fold the map', mapUnfold: 'Unfold the map',
     nearby: 'Nearby', mapAll: 'Whole map',
@@ -67,10 +69,10 @@ export const words = defineCopy({
     townSlow: 'I couldn’t work out where you are. Type a name.', townAbroad: 'We aren’t here yet. Type a town in Poland or Italy.',
     speak: 'Switch to {language}', speakPl: 'Polish', speakEn: 'English', speakIt: 'Italian',
     quiet: '{town} is next on our way', quietText: 'There are no places here yet. The closest ones are below.', quietAlone: 'There are no places here yet. Tell us you are waiting.',
-    wish: 'Tell me when you’re here', wished: 'We’ll let you know', wishing: 'Saving', advise: 'Suggest a place', adviseText: 'I know a great place that should be on TAPI. See what it is:', fromHere: '{distance} away',
-    enter: 'Go in', enterNamed: 'Go in: {name}', windows: 'Places', next: 'Next place', back: 'Previous place', all: 'All', allOf: '{places}, show all',
-    fresh: 'New', yours: 'Your place', online: 'Book online', popular: 'Well liked',
-    map: 'Map: {town}', mapOpen: 'Open the map', pinOf: 'Show on the map: {name}',
+    wish: 'Tell me when you’re here', wished: 'We’ll let you know', wishing: 'Saving', advise: 'Suggest a place', adviseText: 'I know a great place that should be on TAPI. See what it is:',
+    enter: 'Go in', enterNamed: 'Go in: {name}', windows: 'Places', next: 'Next place', back: 'Previous place', all: 'All',
+    fresh: 'New', yours: 'Your place', popular: 'Well liked',
+    map: 'Map: {town}', mapOpen: 'Open the map',
     want: 'What do you feel like?', sweet: 'Sweets', coffee: 'Coffee', food: 'Food', night: 'Night out', shops: 'Shops', art: 'Culture', beauty: 'Beauty', stay: 'Stays', rest: 'Other',
     open: { one: '{count} open', other: '{count} open' }, shut: 'closed right now', places: { one: '{count} place', other: '{count} places' },
     now: 'In town right now', nowAt: 'In town at {time}', openLabel: { one: 'open', other: 'open' }, stories: 'Stories', noStories: 'Quiet today',
@@ -79,7 +81,7 @@ export const words = defineCopy({
     plan: 'A plan for today', planYours: 'You have a plan for today', budget: 'Budget per person', budgetAll: 'Budget for everyone', perPerson: 'Per person', perAll: 'For everyone', noLimit: 'no limit',
     company: { one: '{count} person', other: '{count} people' }, fewer: 'Fewer people', more: 'More people', spent: 'about {sum}', left: '{sum} left', freeStop: 'free', askPrice: 'price on the spot',
     planOpen: 'Open the plan', planAnother: 'Try another', planNote: 'The app puts it together from opening hours and prices. Costs are estimates.', planNone: 'Nothing fits into today any more. Plan tomorrow.', planGo: 'Plan', planMoney: 'Where the money goes', planGood: 'add one?', over: '{sum} over',
-    events: 'Events', whole: 'Whole calendar', day: 'Day', toPlan: 'Add to plan', about: 'More', noEvents: 'Nothing on the calendar', noEventsText: 'Nobody has announced anything here yet.', noEventsIn: 'Nothing on the calendar: {district}', free: 'free',
+    events: 'Events', whole: 'Whole calendar', day: 'Day', toPlan: 'Add to plan', about: 'More', noEvents: 'Nothing on the calendar', noEventsText: 'Nobody has announced anything here yet.', free: 'free',
     remember: 'Save', remembered: 'Saved', dayBefore: 'We’ll remind you the day before.', soonSaved: 'Saved. See you there.', planned: 'Saved',
     picks: 'For you', whyCoupon: 'you have {reward} here', whyOffer: 'a reward for {points}', whyFollowed: 'you follow it', whySaved: 'you saved it', whyNear: '{distance} away', whyRated: 'rated {rating}', whyOpenNight: 'open 24 hours', whyTill: 'open until {time}', whyNew: 'new on TAPI', whyLiked: 'well liked in town', whyKind: 'because you like: {kind}', whyEvent: '{title}', whyVisited: { one: 'you’ve been here once', other: 'you’ve been here {count} times' },
     noPicks: 'I don’t know you yet. Visit a few places and I’ll start suggesting.', interests: 'What are you into?', interestsText: 'Pick a few things and I’ll show them first.', keep: 'Save', later: 'Later', yourKinds: 'Your interests: {list}', change: 'Change',
@@ -90,6 +92,7 @@ export const words = defineCopy({
     placesTitle: 'Places', range: 'Range', rangeAll: 'Whole town', off: 'Turn off: {name}', openNow: 'Open now', withOffer: 'With a reward', cheap: 'Up to {dots}', savedSay: 'Saved to your list.', savedSee: 'See it', unsaved: 'Removed from saved.',
   },
   it: {
+    bookOnline: 'Prenota online', savedEvent: 'Salvato. Te lo ricordiamo il giorno prima.', openAtTitle: 'Aperti alle {time}', noEventsIn: 'Per ora in zona {district} non c’è niente in programma.', wholeTown: 'Mostra tutta la città', noneAt: 'A quell’ora nessuno risulta aperto.',
     less: 'Meno',
     mapFold: 'Chiudi la mappa', mapUnfold: 'Apri la mappa',
     nearby: 'Qui vicino', mapAll: 'Tutta la mappa',
@@ -104,10 +107,10 @@ export const words = defineCopy({
     townSlow: 'Non sono riuscito a capire dove sei. Scrivi il nome.', townAbroad: 'Qui non ci siamo ancora. Scrivi una località in Italia o in Polonia.',
     speak: 'Passa {language}', speakPl: 'al polacco', speakEn: 'all’inglese', speakIt: 'all’italiano',
     quiet: '{town}: arriviamo', quietText: 'Qui non c’è ancora nessun locale. I più vicini sono qui sotto.', quietAlone: 'Qui non c’è ancora nessun locale. Facci sapere che ci aspetti.',
-    wish: 'Avvisami quando arrivate', wished: 'Ti avviseremo', wishing: 'Salvo', advise: 'Consiglia un locale', adviseText: 'Conosco un posto che dovrebbe stare su TAPI. Guarda di cosa si tratta:', fromHere: 'a {distance} da qui',
-    enter: 'Entra', enterNamed: 'Entra: {name}', windows: 'Locali', next: 'Locale successivo', back: 'Locale precedente', all: 'Tutti', allOf: '{places}, mostra tutti',
-    fresh: 'Nuovo', yours: 'Il tuo locale', online: 'Prenota online', popular: 'Molto amato',
-    map: 'Mappa: {town}', mapOpen: 'Apri la mappa', pinOf: 'Mostra sulla mappa: {name}',
+    wish: 'Avvisami quando arrivate', wished: 'Ti avviseremo', wishing: 'Salvo', advise: 'Consiglia un locale', adviseText: 'Conosco un posto che dovrebbe stare su TAPI. Guarda di cosa si tratta:',
+    enter: 'Entra', enterNamed: 'Entra: {name}', windows: 'Locali', next: 'Locale successivo', back: 'Locale precedente', all: 'Tutti',
+    fresh: 'Nuovo', yours: 'Il tuo locale', popular: 'Molto amato',
+    map: 'Mappa: {town}', mapOpen: 'Apri la mappa',
     want: 'Di cosa hai voglia?', sweet: 'Dolci', coffee: 'Caffè', food: 'Mangiare', night: 'Serata', shops: 'Negozi', art: 'Cultura', beauty: 'Bellezza', stay: 'Dormire', rest: 'Altro',
     open: { one: '{count} aperto', other: '{count} aperti' }, shut: 'ora chiuso', places: { one: '{count} posto', other: '{count} posti' },
     now: 'In città adesso', nowAt: 'In città alle {time}', openLabel: { one: 'aperto', other: 'aperti' }, stories: 'Storie', noStories: 'Oggi silenzio',
@@ -116,7 +119,7 @@ export const words = defineCopy({
     plan: 'Il piano di oggi', planYours: 'Hai un piano per oggi', budget: 'Budget a persona', budgetAll: 'Budget per tutti', perPerson: 'A persona', perAll: 'Per tutti', noLimit: 'senza limite',
     company: { one: '{count} persona', other: '{count} persone' }, fewer: 'Meno persone', more: 'Più persone', spent: 'circa {sum}', left: 'restano {sum}', freeStop: 'gratis', askPrice: 'prezzo sul posto',
     planOpen: 'Apri il piano', planAnother: 'Prova un altro', planNote: 'Lo compone l’app da orari e prezzi. I costi sono indicativi.', planNone: 'Per oggi non ci sta più niente. Pianifica domani.', planGo: 'Pianifica', planMoney: 'Dove vanno i soldi', planGood: 'e qui?', over: '{sum} in più',
-    events: 'Eventi', whole: 'Tutto il calendario', day: 'Giorno', toPlan: 'Nel piano', about: 'Dettagli', noEvents: 'Calendario vuoto', noEventsText: 'Qui nessuno ha ancora annunciato niente.', noEventsIn: 'Calendario vuoto: {district}', free: 'gratis',
+    events: 'Eventi', whole: 'Tutto il calendario', day: 'Giorno', toPlan: 'Nel piano', about: 'Dettagli', noEvents: 'Calendario vuoto', noEventsText: 'Qui nessuno ha ancora annunciato niente.', free: 'gratis',
     remember: 'Salva', remembered: 'Salvato', dayBefore: 'Te lo ricordiamo il giorno prima.', soonSaved: 'Salvato. Ci vediamo lì.', planned: 'Salvato',
     picks: 'Per te', whyCoupon: 'qui hai {reward}', whyOffer: 'un premio per {points}', whyFollowed: 'lo segui', whySaved: 'l’hai salvato', whyNear: 'a {distance}', whyRated: 'voto {rating}', whyOpenNight: 'aperto 24 ore su 24', whyTill: 'aperto fino alle {time}', whyNew: 'nuovo su TAPI', whyLiked: 'molto amato in città', whyKind: 'perché ti piace: {kind}', whyEvent: '{title}', whyVisited: { one: 'ci sei stato una volta', other: 'ci sei stato {count} volte' },
     noPicks: 'Non ti conosco ancora. Passa in qualche locale e comincerò a consigliarti.', interests: 'Cosa ti interessa?', interestsText: 'Scegli qualcosa e te lo mostro per primo.', keep: 'Salva', later: 'Più tardi', yourKinds: 'I tuoi interessi: {list}', change: 'Cambia',

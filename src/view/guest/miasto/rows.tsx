@@ -7,6 +7,7 @@ import { glossary, type Glossary } from '../../i18n/glossary';
 import { router } from '../../shell/app';
 import { copy } from './copy';
 import { openEvent, rememberVenues } from './known';
+import { words } from './words';
 
 export const openVenue = (venue: VenueCard) => (press: Press): void => {
   rememberVenues([venue]);
@@ -14,20 +15,23 @@ export const openVenue = (venue: VenueCard) => (press: Press): void => {
 };
 const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
-/** The bookmark. It fills when the server has answered, and says out loud only what went wrong. */
+/** The bookmark. It fills when the server has answered, says where the thing went and gives the way back. */
 export function useSave(type: 'venue' | 'event', item: { id: string; saved: boolean }): { busy: boolean; toggle(): void } {
-  const words = glossary[useLocale()];
+  const w = glossary[useLocale()];
+  const t = useT(words);
   const save = useMutation('saves.set', { reason: 'save' });
-  return {
-    busy: save.busy,
-    toggle: () => {
-      if (save.busy) return;
-      void save.run({ type, id: item.id, saved: !item.saved }).then((done) => {
-        if (done.ok) feel(done.value.saved ? 'zatrzask' : 'cofnij');
-        else if (done.error) say(done.error.code === 'offline' ? words.errors.offline.title : words.errors.server.title, { urgent: true });
-      });
-    },
+  const set = async (saved: boolean): Promise<void> => {
+    const done = await save.run({ type, id: item.id, saved });
+    if (!done.ok) {
+      if (done.error) say(done.error.code === 'offline' ? w.errors.offline.title : w.errors.server.title, { urgent: true });
+      return;
+    }
+    feel(done.value.saved ? 'zatrzask' : 'cofnij');
+    // The server rings the day before an event that is saved; nobody has to switch it on.
+    if (done.value.saved) say(t(type === 'event' ? 'savedEvent' : 'savedSay'), { icon: 'bookmark', action: t('savedSee'), undo: () => router.push('guest.saved') });
+    else say(t('unsaved'), { undo: () => void set(true) });
   };
+  return { busy: save.busy, toggle: () => void (save.busy || set(!item.saved)) };
 }
 
 export interface VenueLineProps {
@@ -40,9 +44,11 @@ export interface VenueLineProps {
 
 export function VenueLine({ venue, turn, dish, onOpen }: VenueLineProps) {
   const t = useT(copy);
+  const o = useT(words);
   const f = useFormat();
   const w = glossary[useLocale()];
   const save = useSave('venue', venue);
+  const tags = [dish, venue.mine ? o('yours') : null, venue.isNew ? o('fresh') : null, venue.takesBookings ? o('bookOnline') : null].filter(Boolean) as string[];
   const open = f.open(venue.open);
   const away = venue.distanceM === null ? null : f.distance(venue.distanceM);
   const place = [venue.district, away].filter(Boolean).join(' · ') || null;
@@ -51,8 +57,9 @@ export function VenueLine({ venue, turn, dish, onOpen }: VenueLineProps) {
       id={venue.id} name={venue.name} photo={venue.cover} icon={KIND_ICON[venue.kind]} kind={w.venueKinds[venue.kind]} price={venue.priceLevel}
       rating={venue.rating && { average: venue.rating.average.toLocaleString(f.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), count: f.number(venue.rating.count, 0) }}
       open={{ text: open, now: venue.open.open }} place={place} ad={venue.sponsored ? w.legal.ad : null}
-      note={dish ? <span className="k-tag">{dish}</span> : null}
-      label={[venue.name, dish, w.venueKinds[venue.kind], open, away, venue.sponsored ? w.legal.ad : null].filter(Boolean).join(', ')}
+      sign={venue}
+      note={tags.length ? tags.map((tag) => <span key={tag} className="k-tag">{tag}</span>) : null}
+      label={[venue.name, ...tags, w.venueKinds[venue.kind], open, away, venue.sponsored ? w.legal.ad : null].filter(Boolean).join(', ')}
       morph={`venue-${venue.id}`} turn={turn} onPress={onOpen ?? openVenue(venue)}
       saved={venue.saved} onSave={save.toggle} saveLabel={t(venue.saved ? 'unsaveNamed' : 'saveNamed', { name: venue.name })}
     />
@@ -63,8 +70,8 @@ export function VenueLine({ venue, turn, dish, onOpen }: VenueLineProps) {
 
 export const isOn = (event: Pick<EventData, 'startsAt' | 'endsAt'>, now: number): boolean =>
   Date.parse(event.startsAt) <= now && (event.endsAt === null || Date.parse(event.endsAt) > now);
-export const eventPrice = (f: Format, event: Pick<EventData, 'priceGrosze'>, free: string): string | null =>
-  event.priceGrosze === null ? null : event.priceGrosze === 0 ? free : f.money(event.priceGrosze);
+export const eventPrice = (f: Format, event: Pick<EventData, 'priceGrosze' | 'currency'>, free: string): string | null =>
+  event.priceGrosze === null ? null : event.priceGrosze === 0 ? free : f.money(event.priceGrosze, { currency: event.currency });
 export const EVENT_ICON: Record<EventData['kind'], IconName> = {
   music: 'music', party: 'sparks', food: 'fork', art: 'image', market: 'shop', film: 'film', workshop: 'edit', other: 'calendar',
 };
@@ -89,6 +96,7 @@ export function dateTile(f: Format, startsAt: string): { month: string; day: str
 
 export function EventLine({ event, now, turn, onOpen }: { event: EventData; now: number; turn?: number; onOpen?(press: Press): void }) {
   const t = useT(copy);
+  const o = useT(words);
   const f = useFormat();
   const w = glossary[useLocale()];
   const save = useSave('event', event);
@@ -99,7 +107,7 @@ export function EventLine({ event, now, turn, onOpen }: { event: EventData; now:
   const away = event.distanceM === null ? null : f.distance(event.distanceM);
   return (
     <EventRow
-      title={title} date={dateTile(f, event.startsAt)} tag={event.cancelled ? t('cancelled') : eventKind(w, event)} time={`${day}, ${time}`}
+      title={title} date={dateTile(f, event.startsAt)} tag={event.cancelled ? t('cancelled') : event.isNew ? `${o('fresh')} · ${eventKind(w, event)}` : eventKind(w, event)} time={`${day}, ${time}`}
       place={away ? `${place} · ${away}` : place} price={price} quiet={event.cancelled} morph={`event-${event.id}`} turn={turn}
       label={[title, `${day} ${time}`, place, price, event.cancelled ? t('cancelled') : null].filter(Boolean).join(', ')} onPress={onOpen ?? openEvent(event)}
       saved={event.saved} onSave={save.toggle} saveLabel={t(event.saved ? 'unsaveNamed' : 'saveNamed', { name: title })}
