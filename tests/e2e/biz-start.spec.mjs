@@ -27,6 +27,8 @@ check('B-START-01 B-START-04 cała droga: od nazwy do kolejki, zgody nie są zaz
   await expect(h.page.getByRole('button', { name: 'Brakuje telefonu' })).toHaveAttribute('aria-disabled', 'true');
   await h.page.getByRole('textbox', { name: 'Telefon' }).fill('600700800');
   await press(h, 'Dalej');
+  // How to check them: a call is chosen already.
+  await press(h, 'Dalej');
   for (const box of await TAPS(h).all()) await expect(box).toHaveAttribute('aria-checked', 'false');
   await TAPS(h).nth(0).click();
   await TAPS(h).nth(0).click();
@@ -54,6 +56,7 @@ check('B-START-05 zgłoszenie do lokalu z listy nie daje praw przed odpowiedzią
   await h.page.getByText('Brodzińskiego').waitFor();
   await press(h, /Gałgan/);
   await h.page.getByRole('textbox', { name: 'Telefon' }).fill('600700800');
+  await press(h, 'Dalej');
   await h.page.getByRole('textbox', { name: 'Kim jesteś w lokalu?' }).fill('Prowadzę go od roku');
   await press(h, 'Dalej');
   await TAPS(h).nth(0).click();
@@ -142,6 +145,8 @@ check('B-START-10 odrzucony: powód, zdanie od TAPI, poprawka i znowu czekamy', 
   await press(h, 'Dalej');
   await h.page.getByRole('textbox', { name: 'Telefon' }).fill('600700800');
   await press(h, 'Dalej');
+  // How to check them: a call is chosen already.
+  await press(h, 'Dalej');
   await TAPS(h).nth(0).click();
   await TAPS(h).nth(1).click();
   await press(h, 'Wyślij');
@@ -156,7 +161,7 @@ check('B-START-01 przyjęty lokal ma swoją chwilę, raz', { venue: null, before
   await h.restart();
   await expect(h.page.getByRole('heading', { name: 'Witamy w TAPI, Baza Kotów' })).toBeVisible();
   await h.wait(700);
-  await press(h, 'Zaczynamy');
+  await press(h, 'Najpierw się rozejrzę');
   await expect(button(h, /Zmień lokal, teraz: Baza Kotów/)).toBeVisible();
   await h.restart();
   await expect(button(h, /Zmień lokal, teraz: Baza Kotów/)).toBeVisible();
@@ -188,6 +193,8 @@ check('B-START-04 regulamin czyta się na miejscu, a zgody i dane zostają', fre
   await h.page.getByText('Brodzińskiego').waitFor();
   await press(h, /Gałgan/);
   await h.page.getByRole('textbox', { name: 'Telefon' }).fill('600700800');
+  await press(h, 'Dalej');
+  // How to check them: a call is chosen already.
   await press(h, 'Dalej');
   await TAPS(h).nth(1).click();
   await press(h, 'Czytaj');
