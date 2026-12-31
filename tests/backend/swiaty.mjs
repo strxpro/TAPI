@@ -117,7 +117,8 @@ export const address = (name) => `${name.toLowerCase()}@zgodnosc.test`;
 export async function demoWorld({ empty = false } = {}) {
   const storage = new Map();
   if (empty) {
-    const gone = Object.entries(seed(clock())).filter(([table]) => table !== 'spots').map(([table, rows]) => [table, Object.fromEntries(rows.map(({ id }) => [id, null]))]);
+    // The sample photos of four sights are only in the demo.
+    const gone = Object.entries(seed(clock())).map(([table, rows]) => [table, Object.fromEntries(rows.map((row) => [row.id, table === 'spots' ? { ...row, cover: null } : null]))]);
     storage.set('demo.state', JSON.stringify({ version: 1, overlay: Object.fromEntries(gone) }));
   }
   const api = await createEngine({
