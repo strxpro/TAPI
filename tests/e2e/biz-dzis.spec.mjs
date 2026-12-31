@@ -65,21 +65,20 @@ check('B-DZIS-04 bez sieci przełącznik wraca i mówi dlaczego', { allowErrors:
 
 check('B-DZIS-05 jedna podpowiedź prowadzi w dobre miejsce', { venue: 'v-ulep' }, async (h) => {
   const { hint } = await today(h).then(() => ask(h, 'biz.today.get', { venueId: 'v-ulep' })).then(({ value }) => value);
-  expect(hint.key).toBe('answer_reviews');
-  await press(h, /Opinie bez odpowiedzi/);
+  await h.tap(h.page.locator('[data-morph="biz-hint"]').last());
   await h.wait(400);
-  expect(await h.page.evaluate(() => globalThis.__shell.router.screen.name)).toBe('biz.reviews');
+  expect(await h.page.evaluate(() => globalThis.__shell.router.screen.name)).toBe(HINTS.find(([{ key }]) => key === hint.key)[1]);
 });
 
-check('B-DZIS-07 360×640: nagroda, prośba i przełącznik bez przewijania', { width: 360, height: 640, safeArea: { top: 24, bottom: 0 } }, async (h) => {
+check('B-DZIS-07 360×640: prośba o stolik i przełącznik bez przewijania', { width: 360, height: 640, safeArea: { top: 24, bottom: 0 } }, async (h) => {
   const nav = await h.page.locator('.nav').boundingBox();
-  for (const target of [button(h, /Odbierz nagrodę gościa/), button(h, 'Przyjmij'), button(h, 'Odmów'), open(h)]) {
+  for (const target of [button(h, 'Przyjmij'), button(h, 'Odmów'), open(h)]) {
     const box = await target.boundingBox();
     expect(box.height).toBeGreaterThanOrEqual(44);
     expect(box.y + box.height).toBeLessThanOrEqual(nav.y + 8);
   }
-  // The four numbers come right under it, each at least 32 px high.
-  expect((await h.page.locator('.k-stat .k-word').first().boundingBox()).height).toBeGreaterThanOrEqual(32);
+  // The number of the day stays the biggest thing, also on a small phone.
+  expect((await h.page.locator('.dz-number .k-word').first().boundingBox()).height).toBeGreaterThanOrEqual(80);
 });
 
 check('B-DZIS przyjęcie prosto z Dziś i odwołanie', {}, async (h) => {

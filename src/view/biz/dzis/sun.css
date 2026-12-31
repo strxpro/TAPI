@@ -1,0 +1,92 @@
+/* ── the sun at the top, white paper under it ── */
+.su { position: absolute; inset: 0; background: var(--full); color: var(--onfull); --p-ink: var(--ink); --p-sub: var(--sub); --p-field: var(--field); --p-paper: var(--surf); --p-hair: var(--hair); }
+/* Beyond the end of the page there is paper, not the colour of the top. */
+.su:has(.su-paper) > .k-screen { background: linear-gradient(var(--full) 50%, var(--surf) 50%); }
+.su > .k-screen > .k-view { padding-bottom: 0; }
+.su-top { position: relative; flex: none; display: flex; flex-direction: column; margin: 0 calc(-1 * var(--edge)); padding: 0 var(--edge) 44px; background: linear-gradient(var(--full), color-mix(in srgb, var(--full) 86%, var(--surf))); color: var(--onfull); }
+.su:not(:has(.su-paper)) .su-top { flex: 1 0 auto; padding-bottom: calc(var(--nav-room) + 20px); }
+.k-screen:not([data-nav]) > .k-view > .k-main > .su-top { background: var(--full); }
+.su-paper { flex: 1 0 auto; position: relative; display: flex; flex-direction: column; gap: 34px; margin: calc(-21px - var(--gap, 10px)) calc(-1 * var(--edge)) 0; padding: 42px var(--edge) calc(var(--nav-room) + 26px); background: var(--p-paper); color: var(--p-ink); --ink: var(--p-ink); --sub: var(--p-sub); --field: var(--p-field); --hair: var(--p-hair); --paper: var(--p-paper); --f: var(--p-paper); --i: var(--p-ink); clip-path: polygon(0 0, calc(50% - 44px) 0, calc(50% - 30px) 1.5px, 50% 20px, calc(50% + 30px) 1.5px, calc(50% + 44px) 0, 100% 0, 100% 100%, 0 100%); }
+.k-screen:not([data-nav]) .su-paper { padding-bottom: calc(var(--safe-bottom, 0px) + 28px); }
+/* What goes up melts into the ground it lies on, sun or paper, before it reaches the clock and the face in the corner. At rest the veil
+   lies behind the name, or over the bare edge of the paper, so nothing of it is seen. */
+.su-veil { position: sticky; z-index: 5; top: 64px; height: 0; margin: 0 calc(-1 * var(--edge)); pointer-events: none; }
+.su-veil::before { content: ''; position: absolute; inset: auto 0 0; height: calc(var(--safe-top, 0px) + 70px); background: linear-gradient(var(--full) calc(100% - 30px), transparent); }
+.su-veil[data-clock] { z-index: 7; top: 0; }
+.su-veil[data-clock]::before { height: calc(var(--safe-top, 0px) + 6px); background: linear-gradient(var(--full) calc(100% - 16px), transparent); }
+.su-paper > .su-veil { margin-bottom: -34px; }
+.su-paper > .su-veil::before { background: linear-gradient(var(--p-paper) calc(100% - 30px), transparent); }
+
+.su-name { position: relative; display: flex; align-items: center; gap: 8px; min-width: 0; font-family: var(--font-head); font-weight: 900; }
+header.su-name { z-index: 6; min-height: 56px; margin-bottom: 8px; padding-right: var(--avatar-room, 60px); }
+.su-name > h1 { flex: 1; min-width: 0; font-size: calc(30px + var(--more)); font-weight: 900; letter-spacing: -.03em; line-height: 1; text-wrap: balance; overflow-wrap: anywhere; }
+span.su-name > h1 { font-size: calc(24px + var(--more)); letter-spacing: -.02em; line-height: 1.05; }
+.su-help { position: relative; flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--p-paper, var(--surf)); color: var(--p-ink, var(--ink)); font-family: var(--font-head); font-size: 22px; font-weight: 900; line-height: 1; transition: transform var(--press) var(--ease); }
+.su-help:active { transform: scale(.9); }
+.su-help[data-waits]::after { content: ''; position: absolute; right: 1px; top: 1px; width: 12px; height: 12px; border-radius: 50%; background: var(--p-ink, var(--ink)); box-shadow: 0 0 0 3px var(--full); }
+
+/* A card that stands on the sun is made of paper, in the dark too. */
+.su-card { --ink: var(--p-ink); --sub: var(--p-sub); --field: var(--p-field); --hair: var(--p-hair); --paper: var(--p-paper); --f: var(--p-paper); --i: var(--p-ink); color: var(--p-ink); }
+
+/* ── the number of the day ── */
+.su-big { min-width: 0; }
+.su-big .k-word { --size: min(calc((min(100vw, 460px) - 2 * var(--edge)) * var(--share, 1) / var(--signs) / .66), 25dvh, 190px); letter-spacing: -.055em; line-height: .84; }
+.su-big > b { display: block; margin-top: 12px; font-family: var(--font-head); font-size: calc(24px + var(--more)); font-weight: 900; letter-spacing: -.025em; line-height: 1.02; }
+.su-note { display: block; margin-top: 6px; font-size: 1rem; font-weight: 650; line-height: 1.3; }
+
+/* ── parts of the paper ── */
+.su-part { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.su-head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
+.su-head > h2 { min-width: 0; font-family: var(--font-head); font-size: calc(27px + var(--more)); font-weight: 900; letter-spacing: -.03em; line-height: 1.02; text-wrap: balance; }
+.su-head > span { flex: none; font-size: .9375rem; font-weight: 700; }
+.su-text { font-size: 1rem; font-weight: 600; line-height: 1.4; color: var(--sub); }
+
+.su-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.su-tile { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; min-width: 0; min-height: 124px; padding: 14px 16px 15px; border-radius: 26px; background: var(--full); color: var(--onfull); text-align: left; transition: transform var(--press) var(--ease); overflow: hidden; }
+button.su-tile:active { transform: scale(.96); }
+.su-tile[data-wide] { grid-column: 1 / -1; min-height: 108px; }
+.su-tile[data-tall] { grid-row: span 2; }
+.su-tile-big { font-family: var(--font-head); font-size: 3.25rem; font-weight: 900; letter-spacing: -.05em; line-height: .92; white-space: nowrap; }
+.su-tile-big .k-word { --size: 1em; letter-spacing: inherit; line-height: inherit; font-weight: inherit; }
+.su-tile[data-tall] .su-tile-big { font-size: 5.5rem; }
+.su-tile-big[data-long] { font-size: 2.5rem; }
+.su-tile[data-tall] .su-tile-big[data-long] { font-size: 3.25rem; }
+.su-tile-name { font-size: 1.0625rem; font-weight: 800; line-height: 1.12; text-wrap: balance; }
+.su-tile-name > small { display: block; margin-top: 4px; font-size: .9375rem; font-weight: 620; line-height: 1.25; }
+.su-tile-pin { position: absolute; right: 12px; top: 14px; color: var(--onfull); }
+.su-tile-pin > svg:last-child { position: absolute; left: 10.5px; top: 9.5px; color: var(--full); }
+
+.su-way { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 66px; padding: 6px 0; color: inherit; text-align: left; transition: transform var(--press) var(--ease); }
+.su-way:active { transform: scale(.97); }
+.su-way[data-card] { padding: 13px 16px 13px 13px; border-radius: 26px; background: var(--p-paper, var(--surf)); color: var(--p-ink, var(--ink)); }
+.su-way-main { flex: 1; min-width: 0; }
+.su-way-main > b { display: block; font-size: 1.125rem; font-weight: 800; line-height: 1.15; }
+.su-way-main > small { display: block; margin-top: 3px; font-size: .9375rem; font-weight: 600; line-height: 1.3; color: var(--p-sub, var(--sub)); }
+.su-way-end { flex: none; font-family: var(--font-head); font-size: 1.25rem; font-weight: 900; }
+.su-way-pin { position: relative; flex: none; display: block; color: var(--full); }
+.su-way-pin > svg:last-child { position: absolute; left: 12.5px; top: 11px; color: var(--onfull); }
+
+/* ── columns of dots ── */
+.su-dots { min-width: 0; }
+.su-dots-say { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-height: 1.5rem; margin-bottom: 8px; font-size: 1rem; font-weight: 750; line-height: 1.3; }
+.su-dots-say > b { font-weight: 850; animation: su-say 180ms var(--ease) both; }
+.su-dots-say > small { flex: none; font-size: .9375rem; font-weight: 620; }
+@keyframes su-say { from { opacity: 0; transform: translateY(4px); } }
+.su-cols { display: flex; align-items: flex-end; justify-content: space-between; touch-action: pan-y; }
+.su-cols > button { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 4px 2px 0; transition: opacity 160ms linear; }
+.su-cols > button > svg { display: block; width: 100%; max-width: 25px; overflow: visible; }
+.su-cols > button > small { max-width: 100%; font-size: .875rem; font-weight: 750; line-height: 1.35; white-space: nowrap; }
+.su-cols[data-picked] > button:not([aria-checked=true]) { opacity: .42; }
+.su-cols > button[data-now] > small { padding: 0 6px; margin: 0 -6px; border-radius: 9px; background: var(--i, var(--ink)); color: var(--f, var(--surf)); }
+.su-dots[data-many] .su-cols > button { padding-inline: .75px; }
+.su-dot { fill: currentColor; animation: su-drop 420ms calc(min(var(--c, 0) * 22ms, 330ms) + var(--d, 0) * 38ms) cubic-bezier(.3, 1.35, .5, 1) both; }
+.su-none { fill: currentColor; opacity: .3; }
+@keyframes su-drop { from { opacity: 0; transform: translateY(-34px); } 45% { opacity: 1; } }
+
+@media (max-width: 359px) {
+  .su-tile { padding: 12px 13px 13px; }
+  .su-tile[data-tall] .su-tile-big { font-size: 4.25rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .su-dot, .su-dots-say > b { animation: none; }
+}

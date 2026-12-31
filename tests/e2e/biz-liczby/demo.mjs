@@ -23,7 +23,7 @@ async function tools() {
     await esbuild.build({
       absWorkingDir: ROOT, outfile, bundle: true, platform: 'node', format: 'esm', packages: 'external', logLevel: 'error',
       stdin: { contents: "export * from './src/view/api/demo/testing';", resolveDir: ROOT, loader: 'ts' },
-      loader: { '.webp': 'empty', '.jpg': 'empty', '.css': 'empty', '.woff2': 'empty', '.png': 'empty' },
+      loader: { '.webp': 'empty', '.jpg': 'empty', '.css': 'empty', '.woff2': 'empty', '.png': 'empty', '.avif': 'empty' },
     });
     const module = await import(pathToFileURL(outfile).href);
     await rm(out, { recursive: true, force: true });

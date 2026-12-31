@@ -3,6 +3,10 @@ import { defineCopy } from '../../i18n/core';
 export const copy = defineCopy({
   pl: {
     title: 'Dzisiaj u ciebie',
+    tab: 'Dziś', redeemShort: 'Wydaj nagrodę', addStory: 'Dodaj relację', eyes: 'Zobacz lokal oczami gościa', code: 'Twój kod i stojaki', hours: 'Godzina po godzinie', best: 'Najlepszy: {day}', points: 'Punkty dla gości', hide: 'Schowaj',
+    trialBadge: '{plan} · próba', trialShort: 'próba', trialLeft: { one: 'Został {count} dzień próby {plan}', few: 'Zostały {count} dni próby {plan}', many: 'Zostało {count} dni próby {plan}' }, trialText: 'Potem wracasz na BASE. Nic nie pobieramy sami.', tryPro: '30 dni PRO za 0 zł', tryProText: 'Rezerwacje, relacje i dziesięć kuponów naraz. Bez karty, samo się nie przedłuży.', tryProGo: 'Zobacz pakiety',
+    letters: { one: '{count} wiadomość czeka na odpowiedź', few: '{count} wiadomości czekają na odpowiedź', many: '{count} wiadomości czeka na odpowiedź' }, lettersText: 'Goście piszą prosto do ciebie.',
+    tour: 'Poznaj swój panel', tourText: 'Pięć dymków i wiesz, gdzie co jest.', tourGo: 'Pokaż', tourNext: 'Dalej', tourSkip: 'Pomiń', tourDone: 'Jasne, zaczynam', tourAgain: 'Pokaż oprowadzenie jeszcze raz', helpTitle: 'Jak to działa',
     // the big card
     redeem: 'Odbierz nagrodę gościa', redeemText: 'Skan kuponu albo kod. Dwa dotknięcia, bez papierologii.',
     // the four numbers
@@ -23,6 +27,10 @@ export const copy = defineCopy({
   },
   en: {
     title: 'Today at your place',
+    tab: 'Today', redeemShort: 'Give a reward', addStory: 'Add a story', eyes: 'See the venue as a guest does', code: 'Your code and stands', hours: 'Hour by hour', best: 'Best: {day}', points: 'Points for guests', hide: 'Hide',
+    trialBadge: '{plan} · trial', trialShort: 'trial', trialLeft: { one: '{count} day of the {plan} trial left', other: '{count} days of the {plan} trial left' }, trialText: 'After that you are back on BASE. We never charge by ourselves.', tryPro: '30 days of PRO for 0 zł', tryProText: 'Bookings, stories and ten coupons at a time. No card, it does not renew by itself.', tryProGo: 'See the plans',
+    letters: { one: '{count} message waits for an answer', other: '{count} messages wait for an answer' }, lettersText: 'Guests write straight to you.',
+    tour: 'Get to know your panel', tourText: 'Five short notes and you know where everything is.', tourGo: 'Show me', tourNext: 'Next', tourSkip: 'Skip', tourDone: 'Got it, let’s start', tourAgain: 'Show the tour again', helpTitle: 'How it works',
     redeem: 'Redeem a guest reward', redeemText: 'Scan the coupon or type the code. Two taps, no paperwork.',
     scans: 'Scans today', used: 'Coupons redeemed', fresh: 'New guests', booked: 'Guests with a booking',
     scansToday: { one: 'scan today', other: 'scans today' }, scansWord: { one: '{count} scan', other: '{count} scans' },
@@ -39,6 +47,10 @@ export const copy = defineCopy({
   },
   it: {
     title: 'Oggi da te',
+    tab: 'Oggi', redeemShort: 'Dai un premio', addStory: 'Aggiungi storia', eyes: 'Guarda il locale come un ospite', code: 'Il tuo codice e gli espositori', hours: 'Ora per ora', best: 'Il migliore: {day}', points: 'Punti agli ospiti', hide: 'Nascondi',
+    trialBadge: '{plan} · prova', trialShort: 'prova', trialLeft: { one: 'Resta {count} giorno di prova {plan}', other: 'Restano {count} giorni di prova {plan}' }, trialText: 'Poi torni a BASE. Non addebitiamo nulla da soli.', tryPro: '30 giorni di PRO a 0 zł', tryProText: 'Prenotazioni, storie e dieci coupon insieme. Senza carta, non si rinnova da solo.', tryProGo: 'Vedi i piani',
+    letters: { one: '{count} messaggio aspetta risposta', other: '{count} messaggi aspettano risposta' }, lettersText: 'Gli ospiti scrivono direttamente a te.',
+    tour: 'Scopri il tuo pannello', tourText: 'Cinque note brevi e sai dov’è tutto.', tourGo: 'Mostra', tourNext: 'Avanti', tourSkip: 'Salta', tourDone: 'Chiaro, comincio', tourAgain: 'Rivedi il giro', helpTitle: 'Come funziona',
     redeem: 'Riscatta un premio', redeemText: 'Scansiona il coupon o scrivi il codice. Due tocchi, zero carta.',
     scans: 'Scansioni oggi', used: 'Coupon riscattati', fresh: 'Nuovi ospiti', booked: 'Ospiti prenotati',
     scansToday: { one: 'scansione oggi', other: 'scansioni oggi' }, scansWord: { one: '{count} scansione', other: '{count} scansioni' },
