@@ -248,6 +248,11 @@ export class Talks {
           const error = asApiError(thrown);
           if (!mine()) return;
           if (settled(key)) continue;
+          // What it answers was taken back while this one waited. The words still count, and trying again would never help.
+          if (isApiError(error, 'not_found') && this.outgoing(talkId).some((one) => one.key === key && one.reply)) {
+            this.#change(talkId, key, { reply: null });
+            continue;
+          }
           const soon = isApiError(error, 'limit') && error.details.retryAt ? Date.parse(error.details.retryAt) - this.client.serverNow() : Infinity;
           if (soon < SOON_MS) {
             this.#timers.set(talkId, setTimeout(() => void this.#run(talkId), Math.max(soon, 0) + 1_000));
@@ -319,6 +324,8 @@ export class Talks {
 
   /** Tests and hot reload: no timer survives. */
   stop(): void {
+    // Neither does an answer still on its way: it would write its own empty outbox over the one of whoever starts next.
+    this.#era++;
     for (const line of this.#lines.values()) line.reset();
     for (const timer of this.#timers.values()) clearTimeout(timer);
     clearTimeout(this.#saving);

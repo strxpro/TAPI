@@ -63,6 +63,7 @@ function server(mode: 'live' | 'demo' = 'live') {
       const key = options?.onceKey ?? '';
       if (!at.terms) throw new ApiError('not_allowed', { reason: 'terms' });
       if (at.refuseSend) throw at.refuseSend;
+      if (args.replyTo && rows.find(({ id }) => id === args.replyTo)?.content.type === 'removed') throw new ApiError('not_found', {});
       if (Date.now() < at.limitUntil) throw new ApiError('limit', { what: 'messages', max: 30, retryAt: new Date(at.limitUntil).toISOString() });
       const known = done.get(key);
       const content = args.content as TalkDraft;
@@ -491,6 +492,23 @@ describe('sending', () => {
     talks.again('t', key);
     await pass(50);
     assert.deepEqual(texts(), ['drugie', 'hej']);
+  });
+
+  test('what I answer was taken back while mine waited: the words go without the quote', async () => {
+    const s = server();
+    const asked = s.jan('idziesz?');
+    const { line, texts, kinds } = await start(s);
+    line.show();
+    await pass(20);
+    s.at.down = true;
+    line.send({ type: 'text', text: 'idę' }, { replyTo: asked });
+    await pass(100);
+    assert.equal(line.view().items.at(-1)?.message.reply?.text, 'idziesz?');
+    s.rows[0]!.content = { type: 'removed', by: 'author' };
+    s.at.down = false;
+    await pass(60_000);
+    assert.deepEqual([texts().at(-1), line.view().items.at(-1)?.message.reply, kinds()], ['idę', null, ['sent']]);
+    assert.equal(new Set(s.of('talks.send').map(({ onceKey }) => onceKey)).size, 1);
   });
 
   test('a refused one can be thrown away, one on its way cannot', async () => {
