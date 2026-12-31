@@ -109,6 +109,8 @@ export function install() {
       // A big thing may be crossed by a small one and still be easy to touch.
       const free = [[0.25, 0.5], [0.75, 0.5], [0.5, 0.2], [0.5, 0.8], [0.2, 0.2], [0.8, 0.8]].filter(([a, b]) => el.contains(document.elementFromPoint(box.left + box.width * a, box.top + box.height * b))).length;
       if (free >= 2) continue;
+      // A word that comes for two seconds ("Skopiowane") goes away by itself.
+      if (hit.closest('.k-say')) continue;
       // On a map things lie on each other until it is moved or brought closer.
       if (el.closest('.tmap-room')) continue;
       // Half of a story is one place to tap: what stands on it is meant to be there.

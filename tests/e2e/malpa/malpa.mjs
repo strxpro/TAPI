@@ -237,6 +237,7 @@ async function main() {
       width: Number(given('width') ?? 390), height: Number(given('height') ?? 844),
       location: { latitude: 50.0514, longitude: 19.9449 },
     });
+    if (given('zoom') && !(given('zoom') >= 50)) throw new Error('--zoom to procenty: 130, nie 1.3');
     if (given('zoom')) await h.page.addStyleTag({ content: `html{font-size:${given('zoom')}%}` });
     const picture = async (what) => {
       const file = join(out, `${name}-${what.replace(/[^\p{L}\p{N}.-]+/gu, '-')}.png`);

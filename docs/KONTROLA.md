@@ -29,6 +29,7 @@ node tools/checklist.mjs G-MAPA-02       # jeden punkt
 | Rodzaj | Gdzie |
 |---|---|
 | `e2e` | Playwright i `tests/e2e/harness.mjs` (`h.tap`, `h.drag`, `h.emit`, `h.restart`, opcje `now`, `width`, `offline`…) |
+| `małpa` | `node tests/e2e/malpa/malpa.mjs --world=biz --lang=it --seed=7`: palec, który stuka, ciągnie i cofa gdzie popadnie, zawsze tak samo dla tego samego ziarna. Z `--places --all` otwiera po kolei każdy ekran i okno i zostawia zrzuty do obejrzenia. |
 | `unit` | `*.test.ts`, także scenariusze na `api/demo` |
 | `db` | Prawdziwy Postgres z migracjami. „Równolegle” znaczy dwa osobne połączenia. |
 | `telefon` | Tylko na prawdziwym telefonie. W kontenerze się tego nie sprawdzi, więc w raporcie zostaje otwarte. |
