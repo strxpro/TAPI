@@ -14,6 +14,7 @@ import { clamp, onDraw, rubber, Spring, SPRINGS, useDrag, wake } from '../../mot
 import { pinPath } from '../../kit/okno/shape';
 import { paint } from '../../theme';
 import type { City, Room } from './data';
+import { Halo } from './Halo';
 import { openVenue } from './rows';
 import { openMap, Under } from './Under';
 import { words } from './words';
@@ -167,7 +168,7 @@ export const Top = memo(function Top({ city, room, start, onVenue }: TopProps) {
       <Under city={city} room={room} at={pos} y={geo.map.y} height={geo.map.h} tip={geo.map.tip} chosen={venue} />
       {/* The colour of the place comes over the upper edge of the map, so that nobody sees where it begins. */}
       <div className="od-cap" aria-hidden="true" style={{ top: geo.map.y - 2, height: geo.pin.h * 0.55 }}><i ref={(el) => void (sky.current[2] = el)} /><i ref={(el) => void (sky.current[3] = el)} /></div>
-      <div className="od-stage" {...drag} style={{ ...drag.style, height: geo.pin.y + geo.pin.h + 12 }} onClick={(event) => event.target === event.currentTarget && openMap(venue)}>
+      <div className="od-stage" {...drag} style={{ ...drag.style, height: geo.pin.y + geo.pin.h + 24 }} onClick={(event) => event.target === event.currentTarget && openMap(venue)}>
         {span(1).map(({ one, i }) => (
           <div key={one.id} ref={(el) => void (el ? names.current.set(i, el) : names.current.delete(i))} className="od-name" style={{ height: geo.text }} aria-hidden={i !== now || undefined}>
             <Named venue={one} geo={geo} room={room} />
@@ -182,6 +183,8 @@ export const Top = memo(function Top({ city, room, start, onVenue }: TopProps) {
                 <span className="od-win" data-share="photo"><Okno photo={one.cover} kind={one.kind} hue={one} size={geo.pin.w} tall={geo.pin.h / geo.pin.w} /></span>
                 <i className="od-hit" style={{ clipPath: `path('${pinPath(geo.pin.w, geo.pin.h)}')` }} />
               </button>
+              {/* The photograph goes into the place, the shoulder of its ring into the story: out of the same photograph. */}
+              <Halo venue={one} size={geo.pin.w} tall={geo.pin.h / geo.pin.w} ground={one} spot="top" go={i === now ? () => frames.current.get(i)?.querySelector('.okno') ?? null : undefined} />
             </div>
           ))}
         </div>

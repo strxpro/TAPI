@@ -60,6 +60,7 @@ export { Droga, type DrogaProps, type Przystanek } from './Droga';
 export { Godziny, type GodzinyProps } from './Godziny';
 export { Kupon, type KuponProps } from './Kupon';
 export { Naglowek, Pietra, Pietro, type PietraProps, type PietroProps } from './Pietra';
+export { Otoczka, type OtoczkaProps } from './Otoczka';
 export { Ocena, Pinezki, type OcenaProps, type PinezkiProps } from './Pinezki';
 export { Rzecz, type RzeczProps } from './Rzecz';
 export { Stol, type StolProps } from './Stol';

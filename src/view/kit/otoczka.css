@@ -1,0 +1,18 @@
+/* ── the ring of stories ── */
+.otoczka { position: absolute; left: 0; top: 0; display: block; pointer-events: none; }
+.otoczka > svg { position: absolute; inset: 0; overflow: visible; }
+.otoczka path { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.otoczka-rim { stroke: var(--white); }
+.otoczka [data-piece] { stroke: var(--full); }
+.otoczka [data-piece][data-seen] { stroke: color-mix(in srgb, var(--full) 34%, var(--white)); }
+.otoczka-ball { position: absolute; left: 0; top: 0; border-radius: 50%; background: var(--full); border: 2px solid var(--white); transform: scale(0); will-change: transform; }
+/* The place for a finger is 48 px, what is seen is smaller. */
+.otoczka-go { position: absolute; min-width: 56px; height: 48px; margin: -24px 0 0 -28px; display: grid; place-items: center; pointer-events: auto; color: var(--black); }
+.otoczka-go > span { display: flex; align-items: center; gap: 5px; height: 34px; padding: 0 12px 0 11px; border: 3px solid var(--white); border-radius: 17px; background: var(--full); font-family: var(--font-head); font-size: 1rem; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; transition: transform 180ms var(--ease); }
+.otoczka-go > span > svg { display: block; overflow: visible; }
+.otoczka-go > span path { fill: currentColor; stroke: currentColor; stroke-width: 1.6; }
+.otoczka-go[data-seen] > span { background: var(--white); }
+.otoczka-go:active > span { transform: scale(.9); }
+.otoczka-go[data-lands] > span { animation: otoczka-lands 420ms var(--ease); }
+@keyframes otoczka-lands { from { transform: scale(1.22) rotate(-6deg); } }
+@media (prefers-reduced-motion: reduce) { .otoczka-go > span { transition: none; animation: none !important; } }
