@@ -17,7 +17,7 @@ import { useClock } from './clock';
 import { copy } from '../miasto/copy';
 import { isSeen, markSeen, useSeen } from '../miasto/seen';
 import { Show, type Beside } from './Show';
-import { askWay, useSpot } from './spot';
+import { askWay, closesInto, useSpot } from './spot';
 
 const alive = (ring: StoryRing, now: number): Story[] => ring.stories.filter((story) => Date.parse(story.expiresAt) > now);
 
@@ -145,6 +145,7 @@ function Player({ queue, entryKey, active, close }: { queue: readonly StoryRing[
       onSide={(by) => {
         const to = by > 0 ? after : before;
         const one = queue[to];
+        if (one) closesInto(entryKey, `story-${one.venue.id}`);
         if (one) setPlace({ ring: to, story: by > 0 ? startOf(one) : listOf(one).length - 1 });
       }}
       head={(

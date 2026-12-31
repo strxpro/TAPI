@@ -7,6 +7,7 @@ import { glossary, type Glossary } from '../../i18n/glossary';
 import { kindText } from '../../i18n/kind';
 import { router } from '../../shell/app';
 import { copy } from './copy';
+import { Halo } from './Halo';
 import { openEvent, rememberVenues } from './known';
 import { words } from './words';
 
@@ -63,7 +64,7 @@ export function VenueLine({ venue, turn, dish, onOpen }: VenueLineProps) {
       id={venue.id} name={venue.name} photo={venue.cover} icon={KIND_ICON[venue.kind]} kind={kindText(venue, locale)} price={venue.priceLevel}
       rating={venue.rating && { average: venue.rating.average.toLocaleString(f.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), count: f.number(venue.rating.count, 0) }}
       open={{ text: open, now: venue.open.open }} place={place} ad={venue.sponsored ? w.legal.ad : null}
-      sign={venue}
+      sign={venue} halo={<Halo venue={venue} size={68} tall={71 / 68} line={3.5} gap={2} tap spot="list" />}
       note={tags.length ? tags.map((tag) => <span key={tag} className="k-tag">{tag}</span>) : null}
       label={[venue.name, ...tags, kindText(venue, locale), open, away, venue.sponsored ? w.legal.ad : null].filter(Boolean).join(', ')}
       morph={`venue-${venue.id}`} turn={turn} onPress={onOpen ?? openVenue(venue)}

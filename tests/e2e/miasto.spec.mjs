@@ -180,7 +180,7 @@ test('G-MIASTO-04 odmowa zostawia listę i prowadzi do ustawień, a po powrocie 
   await places(h);
   await h.tap(button(h, 'Blisko mnie'));
   await expect(h.page.getByText(/Lokalizacja jest wyłączona/)).toBeVisible();
-  await expect(h.page.locator('.ms-in[aria-label^="Gałgan, "]')).toBeVisible();
+  await expect(button(h, /^Gałgan, /)).toBeVisible();
   await h.tap(button(h, 'Otwórz ustawienia'));
   await expect.poll(() => h.calls('open.settings').length).toBe(1);
 });
@@ -210,8 +210,10 @@ test('G-MIASTO-05 nad ranem „Nie wiem” trafia w jedyne otwarte miejsce', { n
 });
 
 test('G-MIASTO-06 relacja: palec zatrzymuje czas, widziana zostaje widziana, bez konta', city, async (h) => {
-  await show(h, button(h, 'Relacja lokalu: Łomot'));
-  await h.tap(button(h, 'Relacja lokalu: Łomot'));
+  const stories = h.page.locator('#stories');
+  await expect(stories.getByRole('button', { name: 'Relacja lokalu: Łomot' })).toBeVisible();
+  await h.wait(1000);
+  await h.tap(stories.getByRole('button', { name: 'Relacja lokalu: Łomot' }));
   await expect(h.page.locator('.s-text')).toContainText('Próba dźwięku');
   const bar = () => h.page.locator('.s-bars b').first().evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a);
   await expect.poll(bar).toBeGreaterThan(0.05);
@@ -230,8 +232,7 @@ test('G-MIASTO-06 relacja: palec zatrzymuje czas, widziana zostaje widziana, bez
   await h.restart('recovered');
   await h.wait(800);
   // Seen: it goes behind the ones that are still new.
-  await show(h, h.page.getByRole('heading', { name: 'Relacje' }));
-  await expect(button(h, /^Relacja lokalu: /).last()).toHaveAccessibleName(/^Relacja lokalu: Łomot/);
+  await expect(stories.getByRole('button', { name: /^Relacja lokalu: / }).last()).toHaveAccessibleName(/^Relacja lokalu: Łomot/);
 });
 
 test('G-MIASTO-07 reklama nazywa się reklamą w trzech językach', { ...city, now: '2027-01-09T19:00:00Z', locale: 'it', width: 320, height: 640 }, async (h) => {
@@ -270,9 +271,7 @@ test('G-MIASTO-09 wydarzenie: godzina, miejsce, cena z danych, przypomnienie nap
   await expect(button(h, 'Przypomnij')).toBeVisible();
   await expect.poll(() => h.calls('notify.cancel').length).toBe(1);
   await h.tap(h.page.locator('.ev-place').getByRole('button', { name: 'Trasa' }));
-  await expect(h.page.locator('[data-sheet=way]')).toBeVisible();
-  await h.emit('back', {});
-  await h.wait(500);
+  await expect.poll(() => h.calls('open.maps').length).toBe(1);
   await h.tap(button(h, 'Zaproś'));
   await expect.poll(() => h.calls('share').at(-1)?.params.url ?? '').toContain('/w/');
   // Without an account a plan has nowhere to go: it asks for one instead of pretending.
@@ -318,14 +317,13 @@ test('G-MIASTO-06 wydarzenia: wszystkie, dziś, weekend i powrót', { ...city, n
 test('G-MIASTO-02 dotknięty lokal ma nazwę i zdjęcie od pierwszej klatki, także gdy sieć jest wolna albo jej nie ma', city, async (h) => {
   await places(h);
   await faults(h, { 'venues.get': { delayMs: 4000 } });
-  // The wheel of the city, which waits below, has the same places.
-  await h.tap(h.page.locator('.ms-in[aria-label^="Gałgan, "]'));
+  await h.tap(button(h, /^Gałgan, /));
   await expect(h.page.getByRole('heading', { level: 1, name: 'Gałgan' })).toBeVisible({ timeout: 1500 });
   await h.wait(500);
   await h.emit('back', {});
   await h.wait(700);
   await faults(h, { 'venues.get': { code: 'offline' } });
-  await h.tap(h.page.locator('.ms-in').filter({ hasText: /Siorb|Mlask|Knotek/ }).first());
+  await h.tap(button(h, /^(Siorb|Mlask|Knotek), /).first());
   await expect(h.page.getByText('Brak sieci')).toBeVisible();
   await expect(h.page.getByText(/^(Siorb|Mlask|Knotek)$/).last()).toBeVisible();
 });

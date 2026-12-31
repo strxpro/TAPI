@@ -6,7 +6,7 @@
  * Nothing is drawn when the place has no story, so nobody has to ask first.
  */
 import type { VenueRef } from '../../api/contract';
-import { Otoczka, type OtoczkaProps, type Press } from '../../kit';
+import { feel, Otoczka, pressOf, type OtoczkaProps, type Press } from '../../kit';
 import { useT } from '../../i18n/core';
 import { router } from '../../shell/app';
 import { useRelacja } from './told';
@@ -18,19 +18,25 @@ export interface HaloProps extends Pick<OtoczkaProps, 'size' | 'tall' | 'shape' 
   ground?: OtoczkaProps['hue'];
   /** The button on the shoulder. A function: what the story grows out of; without it: the button itself. */
   go?: boolean | (() => Element | null);
+  /** A touch on the picture itself opens the story, beside it the place: for a list. */
+  tap?: boolean;
   /** Where on the screen: the ball runs once a visit for each. */
   spot?: string;
 }
 
-export function Halo({ venue, ground, go, spot = 'any', ...looks }: HaloProps) {
+export function Halo({ venue, ground, go, tap, spot = 'any', ...looks }: HaloProps) {
   const t = useT(words);
   const told = useRelacja(venue.id);
   if (!told) return null;
+  const label = t('storyOfVenue', { name: venue.name });
   return (
-    <Otoczka
-      {...looks} parts={told.parts} fresh={told.fresh} hue={ground} runs={`${spot}-${venue.id}`}
-      go={go ? { label: t('storyOfVenue', { name: venue.name }), onPress: (press) => openStory(venue.id, press, typeof go === 'function' ? go() : null) } : undefined}
-    />
+    <>
+      <Otoczka
+        {...looks} parts={told.parts} fresh={told.fresh} hue={ground} runs={`${spot}-${venue.id}`}
+        go={go ? { label, onPress: (press) => openStory(venue.id, press, typeof go === 'function' ? go() : null) } : undefined}
+      />
+      {tap ? <button type="button" className="otoczka-tap" data-press="" data-pin="" data-morph={`story-${venue.id}`} aria-label={label} onClick={(event) => { feel('rosnie'); router.push('guest.stories', { venueId: venue.id }, pressOf(event, event.currentTarget, `story-${venue.id}`)); }} /> : null}
+    </>
   );
 }
 

@@ -72,7 +72,7 @@ export interface ShowProps extends Pic {
   soon?: Pic | null;
   next?: Beside | null;
   back?: Beside | null;
-  /** `beside` has filled the screen. */
+  /** Whoever came from the side has filled the screen. */
   onSide?(by: 1 | -1): void;
   /** Who should come by itself, without a finger. Every new object once. */
   turn?: { by: 1 | -1 } | null;
@@ -94,6 +94,8 @@ const THROW = 0.16;
 /** The edge of the screen is the way back. */
 const EDGE = 28;
 const SLOP = 8;
+/** Closer than this on the wheel two colours are one. */
+const ALIKE = 30;
 /** The pin on the map. */
 const PIN_W = 92;
 const TIP = 0.2;
@@ -219,7 +221,9 @@ export function Show(props: ShowProps) {
       if (!pane || !beside || !dye.current) return;
       if (dye.current.dataset.of !== beside.id) {
         dye.current.dataset.of = beside.id;
-        paint(dye.current, beside.hue);
+        // Two of one colour in a row would be no wave at all.
+        const [here, there] = [hueFor(now.hue), hueFor(beside.hue)];
+        paint(dye.current, Math.abs(((there - here + 540) % 360) - 180) > ALIKE ? there : candyOf(here, beside.of)[0]!);
       }
       // A wave in the colour of the place, highest where the finger is.
       const edge = W * (1 - a);

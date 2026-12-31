@@ -11,6 +11,7 @@ import { glossary } from '../../i18n/glossary';
 import { barwa } from '../../theme';
 import { findAll } from '../lokal/menu-find';
 import { GROUPS } from '../miasto/groups';
+import { Halo } from '../miasto/Halo';
 import { eventPrice, EVENT_ICON, eventWhen, useSave } from '../miasto/rows';
 import { words as town } from '../miasto/words';
 import { copy } from './copy';
@@ -71,6 +72,7 @@ export function PlaceFound({ venue, q = '', turn = 0, looks = false, onOpen }: P
         onClick={(event) => { feel('rosnie'); onOpen(pressOf(event, event.currentTarget, morph)); }}
       >
         <span className="q-pic">
+          <Halo venue={venue} size={76} shape="znak" line={3.5} gap={2} ground={venue} spot="find" />
           <i>{cut || !venue.cover ? <Wycinek cut={cut} kind={venue.kind} size={58} /> : <Photo photo={venue.cover} />}</i>
           <ZnakLokalu venue={venue} size={30} rim />
         </span>

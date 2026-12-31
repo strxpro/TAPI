@@ -2,12 +2,14 @@
  * Stories right under the big photograph: the pins stand on the edge of the first screen, so they are seen without a scroll. A place is
  * our pin, a person is a circle; the ring says how many stories there are and which are new. The row rolls sideways and the pins sway.
  */
-import { memo, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import type { MomentRing, StoryRing } from '../../api/contract';
 import { feel, Icon, Otoczka, Person, Photo, Pietro, pinPath, PIN, pressOf, ZnakLokalu } from '../../kit';
 import { useT } from '../../i18n/core';
 import { calm, clamp, onDraw, Spring, SPRINGS } from '../../motion';
 import { router, sheets } from '../../shell/app';
+import { afterCalm } from '../../shell/calm';
+import { preload } from '../../shell/routes';
 import { barwa } from '../../theme';
 import type { City, Room } from './data';
 import { Halo } from './Halo';
@@ -39,6 +41,9 @@ export const Rings = memo(function Rings({ city, room, hue }: { city: City; room
   }
   const order = useSteady([...all.filter((one) => one.fresh), ...all.filter((one) => !one.fresh)].map(({ key }) => key));
   const row = useSway();
+  // A touch must not wait for the screen of the stories.
+  const any = all.length > 0;
+  useEffect(() => (any ? afterCalm(() => void preload('guest.stories').catch(() => {}), 300) : undefined), [any]);
   if (!shelf || (!all.length && !mine)) return null;
   const by = new Map(all.map((one) => [one.key, one]));
   const own = signedIn ? 1 : 0;

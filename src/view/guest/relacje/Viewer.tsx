@@ -15,7 +15,7 @@ import type { ScreenProps } from '../../shell/routes';
 import { barwa, hueFor } from '../../theme';
 import { useClock } from './clock';
 import { Show, type Beside } from './Show';
-import { askWay, useSpot } from './spot';
+import { askWay, closesInto, useSpot } from './spot';
 import { Glyph, REACTION_GLYPH } from '../rozmowa/glyphs';
 import { REACTION_HUE, THEME_HUE } from '../rozmowa/look';
 import { Trouble } from '../rozmowa/parts';
@@ -136,6 +136,7 @@ function Player({ queue, rings, first, entryKey, active, close }: { queue: reado
       onSide={(by) => {
         const to = by > 0 ? after : before;
         const who = rings.get(queue[to] ?? '');
+        if (who) closesInto(entryKey, `moment-${who.person.id}`);
         if (who) setPlace({ ring: to, at: by > 0 ? startOf(who) : alive(who).length - 1 });
       }}
       extra={me ? null : <button type="button" className="s-close re-more" data-press="" aria-label={t('more')} onClick={() => { feel('dotyk'); sheets.open('moment-more', { momentId: one.id, personId: person.id, name: person.name }); }}><Icon name="more" size={20} weight={2.8} /></button>}

@@ -5,6 +5,8 @@
 .otoczka-rim { stroke: var(--white); }
 .otoczka [data-piece] { stroke: var(--full); }
 .otoczka [data-piece][data-seen] { stroke: color-mix(in srgb, var(--full) 34%, var(--white)); }
+/* Lies over the picture: the story there, the place beside it. */
+.otoczka-tap { position: absolute; z-index: 2; inset: 0; }
 .otoczka-ball { position: absolute; left: 0; top: 0; border-radius: 50%; background: var(--full); border: 2px solid var(--white); transform: scale(0); will-change: transform; }
 /* The place for a finger is 48 px, what is seen is smaller. */
 .otoczka-go { position: absolute; min-width: 56px; height: 48px; margin: -24px 0 0 -28px; display: grid; place-items: center; pointer-events: auto; color: var(--black); }
