@@ -169,8 +169,10 @@ body { font-weight: 560; }
 .k-pop { animation: k-popin 380ms var(--ease-spring); }
 
 /* An icon over its word. */
-.k-iconword { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; width: 100%; min-height: calc(68px + var(--more)); padding: 8px 4px; border-radius: 18px; background: var(--field); font-size: min(.84375rem, 15.5px); font-weight: 740; line-height: 1.1; text-align: center; transition: transform var(--fade) var(--ease), background-color var(--quick) linear, color var(--quick) linear; }
-.k-iconword > span { max-width: 100%; text-wrap: balance; }
+.k-iconword { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; width: 100%; min-height: calc(68px + var(--more)); padding: 8px 4px; border-radius: 18px; background: var(--field); font-size: min(.8125rem, 15px); font-weight: 740; line-height: 1.1; text-align: center; transition: transform var(--fade) var(--ease), background-color var(--quick) linear, color var(--quick) linear; }
+/* A word never lies on the next button: a row gives each as much as its word needs, and with no room left the word breaks. */
+.k-iconword > span { max-width: 100%; text-wrap: balance; overflow-wrap: break-word; hyphens: auto; }
+.k-line > .k-iconword { flex: 1 1 auto; width: auto; min-width: min-content; }
 .k-iconword[data-on] { background: var(--full); color: var(--onfull); }
 .k-iconword[aria-disabled]:not([data-s]) { opacity: .5; }
 @media (max-height: 740px) {
