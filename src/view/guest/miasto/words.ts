@@ -1,0 +1,122 @@
+import { defineCopy } from '../../i18n/core';
+
+/** The floors of „Odkrywaj”, from the town at the top to the way back up. What other screens say as well stays in copy.ts. */
+export const words = defineCopy({
+  pl: {
+    pickHour: 'Wybierz godzinę', askedShort: 'Zapytane', askedSee: 'Zapytane, zobacz', inPlan: 'W planie', wholeMore: { one: 'Cały kalendarz, jeszcze {count}', few: 'Cały kalendarz, jeszcze {count}', many: 'Cały kalendarz, jeszcze {count}' }, rememberNamed: 'Zapisz: {name}', rememberedNamed: 'Usuń z zapisanych: {name}', cardsGiven: 'Dane podaje lokal, zmienione {date}',
+    perPersonShort: 'na osobę', perAllShort: 'za wszystkich', peopleLabel: 'Ile osób', again: 'Jeszcze raz', planOff: 'Plan się nie ułożył.', planPoor: 'Za tyle nic tu dziś nie znajdę. Podkręć budżet.', planEmpty: 'Ten plan jest jeszcze pusty.', planSay: 'Opisz plan własnymi słowami',
+    answered: 'Poszło do waszej rozmowy', answer: 'Odpowiedz: {name}', answerSend: 'Wyślij', momentDrop: 'Usuń relację', friendGone: 'Relacje znikają po 24 godzinach.',
+    goesTill: 'Trwa do {time}', goesOn: 'Trwa', dialHint: 'Przesuń pinezkę w bok, zobaczysz inną godzinę.', toNowShort: 'do teraz', nowShort: 'teraz', mapWord: 'Mapa',
+    // the town
+    townPick: 'Zmień miejscowość: {town}', townTitle: 'Gdzie jesteś?', townFind: 'Użyj mojej lokalizacji', townFinding: 'Szukam', townFound: 'Mam cię',
+    townType: 'Wpisz miejscowość', townClear: 'Wyczyść', townRecent: 'Ostatnio', townNone: 'Nie znam takiej miejscowości. Sprawdź pisownię albo wpisz większą obok.',
+    townFailed: 'Lista miejscowości się nie wczytała.', townCredit: 'Miejscowości: {name}, {license}',
+    townDenied: 'Lokalizacja jest wyłączona. Włącz ją w ustawieniach albo wpisz nazwę.', townOff: 'Lokalizacja w telefonie jest wyłączona. Wpisz nazwę.',
+    townSlow: 'Nie udało się ustalić, gdzie jesteś. Wpisz nazwę.', townAbroad: 'Tu jeszcze nas nie ma. Wpisz miejscowość w Polsce albo we Włoszech.',
+    speak: 'Mów do mnie po {language}', speakPl: 'polsku', speakEn: 'angielsku', speakIt: 'włosku',
+    // a town without places
+    quiet: '{town} dopiero przed nami', quietText: 'Nie ma tu jeszcze żadnego lokalu. Najbliższe masz niżej.', quietAlone: 'Nie ma tu jeszcze żadnego lokalu. Daj znać, że czekasz.',
+    wish: 'Daj znać, gdy tu będziemy', wished: 'Damy ci znać', wishing: 'Zapisuję', advise: 'Poleć lokal', adviseText: 'Znam świetne miejsce, które powinno być w TAPI. Zobacz, co to jest:', fromHere: '{distance} stąd',
+    // the windows
+    enter: 'Wejdź', enterNamed: 'Wejdź: {name}', windows: 'Lokale', next: 'Następny lokal', back: 'Poprzedni lokal', all: 'Wszystkie', allOf: '{places}, pokaż wszystkie',
+    fresh: 'Nowe', yours: 'Twój lokal', online: 'Zarezerwuj online', popular: 'Lubiane',
+    // the map
+    map: 'Mapa: {town}', mapOpen: 'Rozwiń mapę', pinOf: 'Pokaż na mapie: {name}',
+    // kinds
+    want: 'Na co masz ochotę?', sweet: 'Słodkie', coffee: 'Kawa', food: 'Jedzenie', night: 'Wieczór', shops: 'Sklepy', art: 'Kultura', beauty: 'Uroda', stay: 'Nocleg', rest: 'Inne',
+    open: { one: '{count} otwarte', few: '{count} otwarte', many: '{count} otwartych' }, shut: 'teraz zamknięte', places: { one: '{count} miejsce', few: '{count} miejsca', many: '{count} miejsc' },
+    // now
+    now: 'Teraz w mieście', nowAt: 'O {time} w mieście', openLabel: { one: 'otwarte', few: 'otwarte', many: 'otwartych' }, stories: 'Relacje', noStories: 'Dziś cisza',
+    rewards: { one: '{count} nagroda', few: '{count} nagrody', many: '{count} nagród' }, noRewards: 'Nagrody', nothingNext: 'Nic więcej dziś', dial: 'Godzina', toNow: 'Wróć do teraz', hourOn: 'Pół godziny później', hourBack: 'Pół godziny wcześniej',
+    // stories
+    ofVenue: 'Lokal', ofFriend: 'Znajomy', yoursStory: 'Twoja', storyOfFriend: 'Relacja znajomego: {name}', storyOfVenue: 'Relacja lokalu: {name}', storiesNone: 'Nikt dziś jeszcze nic nie wrzucił.', storiesFriends: 'Pokaż relacje znajomych',
+    // the plan
+    plan: 'Plan na dziś', planYours: 'Masz plan na dziś', budget: 'Budżet na osobę', budgetAll: 'Budżet na wszystkich', perPerson: 'Na osobę', perAll: 'Za wszystkich', noLimit: 'bez limitu',
+    company: { one: '{count} osoba', few: '{count} osoby', many: '{count} osób' }, fewer: 'Mniej osób', more: 'Więcej osób', spent: 'ok. {sum}', left: 'zostaje {sum}', freeStop: 'za darmo', askPrice: 'cena na miejscu',
+    planOpen: 'Otwórz plan', planAnother: 'Ułóż inaczej', planNote: 'Układa to aplikacja z godzin i cen lokali. Koszty są przybliżone.', planNone: 'Na dziś nic się już nie zmieści. Zaplanuj jutro.', planGo: 'Zaplanuj', planMoney: 'Na co idą pieniądze', planGood: 'coś tu?', over: 'ponad o {sum}',
+    // events
+    events: 'Wydarzenia', whole: 'Cały kalendarz', day: 'Dzień', toPlan: 'Do planu', about: 'Więcej', noEvents: 'Nic w kalendarzu', noEventsText: 'Nikt nie zapowiedział tu jeszcze niczego.', noEventsIn: 'Nic w kalendarzu: {district}', free: 'za darmo',
+    remember: 'Zapisz', remembered: 'Zapisane', dayBefore: 'Przypomnimy dzień wcześniej.', soonSaved: 'Zapisane. Do zobaczenia.', planned: 'W zapisanych',
+    // picks
+    picks: 'Polecane', whyCoupon: 'masz tu {reward}', whyOffer: 'nagroda za {points}', whyFollowed: 'obserwujesz', whySaved: 'masz w zapisanych', whyNear: '{distance} stąd', whyRated: 'ocena {rating}', whyOpenNight: 'otwarte całą dobę', whyTill: 'otwarte do {time}', whyNew: 'nowe w TAPI', whyLiked: 'lubiane w mieście', whyKind: 'bo lubisz: {kind}', whyEvent: '{title}', whyVisited: { one: 'za tobą {count} wizyta', few: 'za tobą {count} wizyty', many: 'za tobą {count} wizyt' },
+    noPicks: 'Jeszcze cię nie znam. Wejdź do kilku miejsc, a zacznę coś polecać.', interests: 'Co cię interesuje?', interestsText: 'Wybierz kilka rzeczy, a pokażę je pierwsze.', keep: 'Zapisz', later: 'Później', yourKinds: 'Twoje kategorie: {list}', change: 'Zmień',
+    tell: 'Daj znać o nowościach', telling: 'Damy ci znać', tellText: 'Damy znać, gdy pojawi się coś z twoich kategorii.', tellOff: 'Powiadomienia są wyłączone w telefonie.',
+    // a table
+    table: 'Stolik na dziś', tableIn: 'Stolik: {name}', tableFor: 'dziś o {time}, {people}', two: 'dla dwojga', ask: 'Zapytaj o stolik', asking: 'Pytamy', asked: 'Zapytane na {time}', noTable: 'Dziś już nie ma wolnych. Zobacz inny dzień.', noTables: 'Dziś nikt nie przyjmuje rezerwacji.', otherDay: 'Inny dzień', times: 'Godzina', taken: 'Ktoś był szybszy. Wybierz inną',
+    // cards
+    cards: 'Dobre adresy', cardsNote: 'Każda firma ma tu tyle samo miejsca. Dane podaje sama.', cardsSample: 'Każda firma ma tu tyle samo miejsca. Tu są przykładowe.', route: 'Trasa', site: 'Strona', card: 'Wejdź', instagram: 'Instagram', callFailed: 'Telefon nie zaczął dzwonić.', noCards: 'Jeszcze nikt nie zostawił tu wizytówki.',
+    up: 'Na górę', building: 'Chwila',
+    // the list of places
+    placesTitle: 'Miejsca', range: 'Zasięg', rangeAll: 'Całe miasto', off: 'Wyłącz: {name}', openNow: 'Otwarte teraz', withOffer: 'Z nagrodą', cheap: 'Do {dots}', savedSay: 'Zapisano w twojej liście.', savedSee: 'Zobacz', unsaved: 'Usunięto z zapisanych.',
+  },
+  en: {
+    pickHour: 'Pick a time', askedShort: 'Asked', askedSee: 'Asked, have a look', inPlan: 'In your plan', wholeMore: { one: 'Whole calendar, {count} more', other: 'Whole calendar, {count} more' }, rememberNamed: 'Save: {name}', rememberedNamed: 'Remove from saved: {name}', cardsGiven: 'Given by the place, updated {date}',
+    perPersonShort: 'each', perAllShort: 'for everyone', peopleLabel: 'How many people', again: 'Try again', planOff: 'The plan didn’t come together.', planPoor: 'Nothing fits that today. Turn the budget up.', planEmpty: 'This plan is still empty.', planSay: 'Describe the plan in your own words',
+    answered: 'Sent to your chat', answer: 'Reply to {name}', answerSend: 'Send', momentDrop: 'Delete this story', friendGone: 'Stories disappear after 24 hours.',
+    goesTill: 'On until {time}', goesOn: 'On now', dialHint: 'Pull the pin sideways to see another hour.', toNowShort: 'back to now', nowShort: 'now', mapWord: 'Map',
+    townPick: 'Change town: {town}', townTitle: 'Where are you?', townFind: 'Use my location', townFinding: 'Looking', townFound: 'Got you',
+    townType: 'Type a town', townClear: 'Clear', townRecent: 'Recent', townNone: 'I don’t know that town. Check the spelling or try a bigger one nearby.',
+    townFailed: 'The list of towns didn’t load.', townCredit: 'Towns: {name}, {license}',
+    townDenied: 'Location is off. Turn it on in settings or type a name.', townOff: 'Location is turned off on your phone. Type a name.',
+    townSlow: 'I couldn’t work out where you are. Type a name.', townAbroad: 'We aren’t here yet. Type a town in Poland or Italy.',
+    speak: 'Switch to {language}', speakPl: 'Polish', speakEn: 'English', speakIt: 'Italian',
+    quiet: '{town} is next on our way', quietText: 'There are no places here yet. The closest ones are below.', quietAlone: 'There are no places here yet. Tell us you are waiting.',
+    wish: 'Tell me when you’re here', wished: 'We’ll let you know', wishing: 'Saving', advise: 'Suggest a place', adviseText: 'I know a great place that should be on TAPI. See what it is:', fromHere: '{distance} away',
+    enter: 'Go in', enterNamed: 'Go in: {name}', windows: 'Places', next: 'Next place', back: 'Previous place', all: 'All', allOf: '{places}, show all',
+    fresh: 'New', yours: 'Your place', online: 'Book online', popular: 'Well liked',
+    map: 'Map: {town}', mapOpen: 'Open the map', pinOf: 'Show on the map: {name}',
+    want: 'What do you feel like?', sweet: 'Sweets', coffee: 'Coffee', food: 'Food', night: 'Night out', shops: 'Shops', art: 'Culture', beauty: 'Beauty', stay: 'Stays', rest: 'Other',
+    open: { one: '{count} open', other: '{count} open' }, shut: 'closed right now', places: { one: '{count} place', other: '{count} places' },
+    now: 'In town right now', nowAt: 'In town at {time}', openLabel: { one: 'open', other: 'open' }, stories: 'Stories', noStories: 'Quiet today',
+    rewards: { one: '{count} reward', other: '{count} rewards' }, noRewards: 'Rewards', nothingNext: 'Nothing more today', dial: 'Hour', toNow: 'Back to now', hourOn: 'Half an hour later', hourBack: 'Half an hour earlier',
+    ofVenue: 'Place', ofFriend: 'Friend', yoursStory: 'Yours', storyOfFriend: 'A friend’s story: {name}', storyOfVenue: 'A place’s story: {name}', storiesNone: 'Nobody has posted anything today yet.', storiesFriends: 'Show friends’ stories',
+    plan: 'A plan for today', planYours: 'You have a plan for today', budget: 'Budget per person', budgetAll: 'Budget for everyone', perPerson: 'Per person', perAll: 'For everyone', noLimit: 'no limit',
+    company: { one: '{count} person', other: '{count} people' }, fewer: 'Fewer people', more: 'More people', spent: 'about {sum}', left: '{sum} left', freeStop: 'free', askPrice: 'price on the spot',
+    planOpen: 'Open the plan', planAnother: 'Try another', planNote: 'The app puts it together from opening hours and prices. Costs are estimates.', planNone: 'Nothing fits into today any more. Plan tomorrow.', planGo: 'Plan', planMoney: 'Where the money goes', planGood: 'add one?', over: '{sum} over',
+    events: 'Events', whole: 'Whole calendar', day: 'Day', toPlan: 'Add to plan', about: 'More', noEvents: 'Nothing on the calendar', noEventsText: 'Nobody has announced anything here yet.', noEventsIn: 'Nothing on the calendar: {district}', free: 'free',
+    remember: 'Save', remembered: 'Saved', dayBefore: 'We’ll remind you the day before.', soonSaved: 'Saved. See you there.', planned: 'Saved',
+    picks: 'For you', whyCoupon: 'you have {reward} here', whyOffer: 'a reward for {points}', whyFollowed: 'you follow it', whySaved: 'you saved it', whyNear: '{distance} away', whyRated: 'rated {rating}', whyOpenNight: 'open 24 hours', whyTill: 'open until {time}', whyNew: 'new on TAPI', whyLiked: 'well liked in town', whyKind: 'because you like: {kind}', whyEvent: '{title}', whyVisited: { one: 'you’ve been here once', other: 'you’ve been here {count} times' },
+    noPicks: 'I don’t know you yet. Visit a few places and I’ll start suggesting.', interests: 'What are you into?', interestsText: 'Pick a few things and I’ll show them first.', keep: 'Save', later: 'Later', yourKinds: 'Your interests: {list}', change: 'Change',
+    tell: 'Tell me what’s new', telling: 'We’ll let you know', tellText: 'We’ll let you know when something you like comes up.', tellOff: 'Notifications are turned off on your phone.',
+    table: 'A table for tonight', tableIn: 'Table: {name}', tableFor: 'today at {time}, {people}', two: 'for two', ask: 'Ask for a table', asking: 'Asking', asked: 'Asked for {time}', noTable: 'Nothing free today. Look at another day.', noTables: 'Nobody takes bookings today.', otherDay: 'Another day', times: 'Time', taken: 'Someone was faster. Pick another',
+    cards: 'Good addresses', cardsNote: 'Every business gets the same room here and writes its own details.', cardsSample: 'Every business gets the same room here. These are samples.', route: 'Route', site: 'Website', card: 'Go in', instagram: 'Instagram', callFailed: 'The phone didn’t start calling.', noCards: 'Nobody has left a card here yet.',
+    up: 'Back to top', building: 'One moment',
+    placesTitle: 'Places', range: 'Range', rangeAll: 'Whole town', off: 'Turn off: {name}', openNow: 'Open now', withOffer: 'With a reward', cheap: 'Up to {dots}', savedSay: 'Saved to your list.', savedSee: 'See it', unsaved: 'Removed from saved.',
+  },
+  it: {
+    pickHour: 'Scegli l’ora', askedShort: 'Richiesto', askedSee: 'Richiesto, guarda', inPlan: 'Nel piano', wholeMore: { one: 'Tutto il calendario, ancora {count}', other: 'Tutto il calendario, ancora {count}' }, rememberNamed: 'Salva: {name}', rememberedNamed: 'Togli dai salvati: {name}', cardsGiven: 'Dati forniti dal locale, aggiornati il {date}',
+    perPersonShort: 'a testa', perAllShort: 'per tutti', peopleLabel: 'Quante persone', again: 'Riprova', planOff: 'Il piano non è riuscito.', planPoor: 'Con questa cifra oggi non trovo nulla. Alza il budget.', planEmpty: 'Questo piano è ancora vuoto.', planSay: 'Descrivi il piano a parole tue',
+    answered: 'Inviato nella vostra chat', answer: 'Rispondi a {name}', answerSend: 'Invia', momentDrop: 'Elimina la storia', friendGone: 'Le storie spariscono dopo 24 ore.',
+    goesTill: 'Fino alle {time}', goesOn: 'In corso', dialHint: 'Sposta la puntina di lato per vedere un’altra ora.', toNowShort: 'torna a ora', nowShort: 'ora', mapWord: 'Mappa',
+    townPick: 'Cambia località: {town}', townTitle: 'Dove sei?', townFind: 'Usa la mia posizione', townFinding: 'Cerco', townFound: 'Trovato',
+    townType: 'Scrivi la località', townClear: 'Cancella', townRecent: 'Recenti', townNone: 'Non conosco questa località. Controlla come è scritta o provane una più grande lì vicino.',
+    townFailed: 'L’elenco delle località non si è caricato.', townCredit: 'Località: {name}, {license}',
+    townDenied: 'La posizione è disattivata. Attivala nelle impostazioni o scrivi il nome.', townOff: 'La posizione è spenta sul telefono. Scrivi il nome.',
+    townSlow: 'Non sono riuscito a capire dove sei. Scrivi il nome.', townAbroad: 'Qui non ci siamo ancora. Scrivi una località in Italia o in Polonia.',
+    speak: 'Passa {language}', speakPl: 'al polacco', speakEn: 'all’inglese', speakIt: 'all’italiano',
+    quiet: '{town}: arriviamo', quietText: 'Qui non c’è ancora nessun locale. I più vicini sono qui sotto.', quietAlone: 'Qui non c’è ancora nessun locale. Facci sapere che ci aspetti.',
+    wish: 'Avvisami quando arrivate', wished: 'Ti avviseremo', wishing: 'Salvo', advise: 'Consiglia un locale', adviseText: 'Conosco un posto che dovrebbe stare su TAPI. Guarda di cosa si tratta:', fromHere: 'a {distance} da qui',
+    enter: 'Entra', enterNamed: 'Entra: {name}', windows: 'Locali', next: 'Locale successivo', back: 'Locale precedente', all: 'Tutti', allOf: '{places}, mostra tutti',
+    fresh: 'Nuovo', yours: 'Il tuo locale', online: 'Prenota online', popular: 'Molto amato',
+    map: 'Mappa: {town}', mapOpen: 'Apri la mappa', pinOf: 'Mostra sulla mappa: {name}',
+    want: 'Di cosa hai voglia?', sweet: 'Dolci', coffee: 'Caffè', food: 'Mangiare', night: 'Serata', shops: 'Negozi', art: 'Cultura', beauty: 'Bellezza', stay: 'Dormire', rest: 'Altro',
+    open: { one: '{count} aperto', other: '{count} aperti' }, shut: 'ora chiuso', places: { one: '{count} posto', other: '{count} posti' },
+    now: 'In città adesso', nowAt: 'In città alle {time}', openLabel: { one: 'aperto', other: 'aperti' }, stories: 'Storie', noStories: 'Oggi silenzio',
+    rewards: { one: '{count} premio', other: '{count} premi' }, noRewards: 'Premi', nothingNext: 'Oggi nient’altro', dial: 'Ora', toNow: 'Torna ad adesso', hourOn: 'Mezz’ora dopo', hourBack: 'Mezz’ora prima',
+    ofVenue: 'Locale', ofFriend: 'Amico', yoursStory: 'La tua', storyOfFriend: 'Storia di un amico: {name}', storyOfVenue: 'Storia di un locale: {name}', storiesNone: 'Oggi nessuno ha ancora pubblicato niente.', storiesFriends: 'Mostra le storie degli amici',
+    plan: 'Il piano di oggi', planYours: 'Hai un piano per oggi', budget: 'Budget a persona', budgetAll: 'Budget per tutti', perPerson: 'A persona', perAll: 'Per tutti', noLimit: 'senza limite',
+    company: { one: '{count} persona', other: '{count} persone' }, fewer: 'Meno persone', more: 'Più persone', spent: 'circa {sum}', left: 'restano {sum}', freeStop: 'gratis', askPrice: 'prezzo sul posto',
+    planOpen: 'Apri il piano', planAnother: 'Prova un altro', planNote: 'Lo compone l’app da orari e prezzi. I costi sono indicativi.', planNone: 'Per oggi non ci sta più niente. Pianifica domani.', planGo: 'Pianifica', planMoney: 'Dove vanno i soldi', planGood: 'e qui?', over: '{sum} in più',
+    events: 'Eventi', whole: 'Tutto il calendario', day: 'Giorno', toPlan: 'Nel piano', about: 'Dettagli', noEvents: 'Calendario vuoto', noEventsText: 'Qui nessuno ha ancora annunciato niente.', noEventsIn: 'Calendario vuoto: {district}', free: 'gratis',
+    remember: 'Salva', remembered: 'Salvato', dayBefore: 'Te lo ricordiamo il giorno prima.', soonSaved: 'Salvato. Ci vediamo lì.', planned: 'Salvato',
+    picks: 'Per te', whyCoupon: 'qui hai {reward}', whyOffer: 'un premio per {points}', whyFollowed: 'lo segui', whySaved: 'l’hai salvato', whyNear: 'a {distance}', whyRated: 'voto {rating}', whyOpenNight: 'aperto 24 ore su 24', whyTill: 'aperto fino alle {time}', whyNew: 'nuovo su TAPI', whyLiked: 'molto amato in città', whyKind: 'perché ti piace: {kind}', whyEvent: '{title}', whyVisited: { one: 'ci sei stato una volta', other: 'ci sei stato {count} volte' },
+    noPicks: 'Non ti conosco ancora. Passa in qualche locale e comincerò a consigliarti.', interests: 'Cosa ti interessa?', interestsText: 'Scegli qualcosa e te lo mostro per primo.', keep: 'Salva', later: 'Più tardi', yourKinds: 'I tuoi interessi: {list}', change: 'Cambia',
+    tell: 'Avvisami delle novità', telling: 'Ti avviseremo', tellText: 'Ti avvisiamo quando arriva qualcosa che ti piace.', tellOff: 'Le notifiche sono disattivate sul telefono.',
+    table: 'Un tavolo per oggi', tableIn: 'Tavolo: {name}', tableFor: 'oggi alle {time}, {people}', two: 'per due', ask: 'Chiedi un tavolo', asking: 'Chiediamo', asked: 'Chiesto per le {time}', noTable: 'Oggi è tutto pieno. Guarda un altro giorno.', noTables: 'Oggi nessuno prende prenotazioni.', otherDay: 'Un altro giorno', times: 'Ora', taken: 'Qualcuno è stato più veloce. Scegline un’altra',
+    cards: 'Buoni indirizzi', cardsNote: 'Ogni attività ha lo stesso spazio e scrive da sé i propri dati.', cardsSample: 'Ogni attività ha lo stesso spazio. Queste sono di esempio.', route: 'Percorso', site: 'Sito', card: 'Entra', instagram: 'Instagram', callFailed: 'Il telefono non ha avviato la chiamata.', noCards: 'Qui nessuno ha ancora lasciato un biglietto da visita.',
+    up: 'Torna su', building: 'Un momento',
+    placesTitle: 'Posti', range: 'Distanza', rangeAll: 'Tutta la città', off: 'Disattiva: {name}', openNow: 'Aperti ora', withOffer: 'Con un premio', cheap: 'Fino a {dots}', savedSay: 'Salvato nella tua lista.', savedSee: 'Vedi', unsaved: 'Tolto dai salvati.',
+  },
+});
+
+export type Words = keyof (typeof words)['pl'];

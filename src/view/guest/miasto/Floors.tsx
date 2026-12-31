@@ -1,0 +1,61 @@
+/** Everything under the first screen, one floor after another. */
+import { useEffect, useState, type ReactNode, type RefObject } from 'react';
+import type { VenueCard } from '../../api/contract';
+import { Button, feel } from '../../kit';
+import { useT } from '../../i18n/core';
+import type { City, Room } from './data';
+import { Cards } from './Cards';
+import { EventsFloor } from './EventsFloor';
+import { Kinds } from './Kinds';
+import { Now } from './Now';
+import { PlanFloor } from './PlanFloor';
+import { Picks } from './Picks';
+import { Rings } from './Rings';
+import { TableFloor } from './TableFloor';
+import { words } from './words';
+
+export interface FloorsProps {
+  city: City;
+  room: Room;
+  /** The place in the middle of the first screen. */
+  venue: VenueCard | null;
+  box: RefObject<HTMLElement | null>;
+  onTop(): void;
+}
+
+export default function Floors({ city, room, venue, onTop }: FloorsProps) {
+  const t = useT(words);
+  const floors: ReactNode[] = [
+    <Kinds key="kinds" city={city} hue={230} />,
+    <Now key="now" city={city} room={room} hue={172} />,
+    <Rings key="rings" city={city} hue={60} />,
+    <PlanFloor key="plan" city={city} hue={244} />,
+    <EventsFloor key="events" city={city} hue={296} />,
+    <Picks key="picks" city={city} hue={350} beside={venue?.id ?? null} />,
+    <TableFloor key="table" city={city} hue={30} start={venue?.id ?? null} />,
+    <Cards key="cards" city={city} hue={91} />,
+  ];
+  const ready = useOneByOne(floors.length);
+  return (
+    <>
+      {floors.slice(0, ready)}
+      {ready < floors.length ? <div className="od-below" /> : <Button className="od-up" icon="up" onPress={() => { feel('rosnie'); onTop(); }}>{t('up')}</Button>}
+    </>
+  );
+}
+
+/** One more after each quiet moment, so that no single task holds the phone. */
+function useOneByOne(all: number): number {
+  const [ready, setReady] = useState(1);
+  useEffect(() => {
+    if (ready >= all) return;
+    const idle = window.requestIdleCallback as typeof window.requestIdleCallback | undefined;
+    if (idle) {
+      const id = idle(() => setReady(ready + 1), { timeout: 300 });
+      return () => cancelIdleCallback(id);
+    }
+    const id = setTimeout(() => setReady(ready + 1), 30);
+    return () => clearTimeout(id);
+  }, [ready, all]);
+  return ready;
+}
