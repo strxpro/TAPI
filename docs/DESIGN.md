@@ -79,7 +79,15 @@ Jasna półka od brzegu do brzegu ekranu (w dzień biała, w nocy śliwka w barw
 
 ## Powitanie
 
-Kulka zjeżdża po „t”, w locie staje się pinezką nad „i”, zbiera litery i otwiera falami prawdziwy pierwszy ekran (`shell/Intro.tsx`, `shell/intro/`). Całe (ok. 3 s) tylko za pierwszym razem na telefonie, potem ok. 1 s. Dotknięcie je pogania. Nie czeka na sieć, a przy ograniczonym ruchu znak stoi i ustępuje ekranowi.
+Najpierw stoi samo „t” i podskakuje w miejscu, gdy aplikacja się wczytuje. Potem kulka spada, zjeżdża po „t”, w locie staje się pinezką nad „i”, zbiera litery i otwiera falami prawdziwy pierwszy ekran (`shell/Intro.tsx`, `shell/intro/`). Gra zawsze od początku: za pierwszym razem na telefonie całe (ok. 3 s), potem to samo półtora raza szybciej. Dotknięcie je pogania. Nie czeka na sieć, a przy ograniczonym ruchu znak tylko stoi i ustępuje ekranowi.
+
+Żeby nie zacinało się na telefonie:
+
+- Wszystko jest malowane na jednym płótnie (`canvas`). Warstwy SVG rozciągane skryptem silnik iPhone'a maluje od nowa w każdej klatce.
+- Najpierw wczytanie, potem animacja. „t” podskakuje samym CSS-em, więc zajęty skrypt go nie zatrzyma.
+- Wolny telefon pomija klatki, nie zwalnia. Zegar kończy powitanie nawet wtedy, gdy klatek nie ma wcale.
+- Co nie jest potrzebne na pierwszym ekranie (silnik mapy, kod następnych ekranów, dalsze piętra), czeka na `whenCalm()` albo `afterCalm()` z `shell/calm.ts`.
+- Gdy aplikacja nie wczyta się w 12 s, zamiast powitania stoi „Spróbuj ponownie”; gdy nie ruszy sam widok, otwiera się raz od nowa (`native/Shell.tsx`).
 
 ## Rejestracja
 
