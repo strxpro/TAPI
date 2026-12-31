@@ -1,14 +1,14 @@
 'use client';
 
-import { useActionState } from 'react';
 import type { Locale, ReportTarget } from '@tapi/api/contract';
 import { sendReport } from '@/app/actions';
 import type { pages } from '@/copy/pages';
-import { NO_REPORT } from '@/lib/forms';
+import { NO_REPORT, typed, type ReportState } from '@/lib/forms';
 import { fill } from '@/lib/i18n';
 import f from '@/styles/form.module.css';
 import s from '@/styles/site.module.css';
 import { Check, Field } from './Field';
+import { useAnswer } from './useAnswer';
 import { useFirstError } from './useFirstError';
 
 type Copy = (typeof pages)[Locale]['contact']['report'];
@@ -24,7 +24,11 @@ interface Props {
 }
 
 export function ReportForm({ copy: t, about, reasons, example, maxMessage, onceKey }: Props) {
-  const [state, action, pending] = useActionState(sendReport, NO_REPORT);
+  const [state, action, pending] = useAnswer<ReportState>(sendReport, NO_REPORT, (_, form) => ({
+    ...NO_REPORT,
+    values: { link: typed(form, 'link'), reason: typed(form, 'reason'), message: typed(form, 'message'), email: typed(form, 'email'), honest: form.has('honest') },
+    failure: 'offline',
+  }));
   const { form, message } = useFirstError(state);
   const { values, errors, failure, sentTo } = state;
   if (sentTo) {

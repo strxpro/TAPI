@@ -9,7 +9,7 @@ import { venue as copy } from '@/copy/venue';
 import { openInApp } from '@/lib/appLink';
 import { barwa } from '@/lib/barwa';
 import { data, orNull } from '@/lib/data';
-import { dateTime, hasText, money } from '@/lib/format';
+import { address, dateTime, hasText, money } from '@/lib/format';
 import { localePath } from '@/lib/i18n';
 import { mapLink } from '@/lib/media';
 import { pageMeta } from '@/lib/meta';
@@ -43,7 +43,7 @@ export default async function EventPage({ params }: LinkParams<'id'>) {
           <div><dt>{t.events.when}</dt><dd><time dateTime={event.startsAt}>{dateTime(event.startsAt, locale, CITY.timezone)}</time></dd></div>
           <div>
             <dt>{t.events.at}</dt>
-            <dd>{event.venue ? <a href={localePath(locale, `/v/${event.venue.slug}`)}>{event.place.name}</a> : event.place.name}, {event.place.address}</dd>
+            <dd>{event.venue ? <a href={localePath(locale, `/v/${event.venue.slug}`)}>{event.place.name}</a> : event.place.name}, {address(event.place.address)}</dd>
           </div>
           {event.priceGrosze !== null && <div><dt>{t.events.price}</dt><dd>{event.priceGrosze === 0 ? t.events.free : money(event.priceGrosze, locale)}</dd></div>}
         </dl>

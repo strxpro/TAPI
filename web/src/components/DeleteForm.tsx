@@ -1,22 +1,24 @@
 'use client';
 
-import { useActionState } from 'react';
 import type { Locale } from '@tapi/api/contract';
 import { removeAccount } from '@/app/actions';
 import type { pages } from '@/copy/pages';
 import { day } from '@/lib/format';
-import type { DeleteState } from '@/lib/forms';
+import { typed, type DeleteState } from '@/lib/forms';
 import { fill } from '@/lib/i18n';
 import f from '@/styles/form.module.css';
 import s from '@/styles/site.module.css';
 import { Check, Field } from './Field';
+import { useAnswer } from './useAnswer';
 import { useFirstError } from './useFirstError';
 
 type Copy = (typeof pages)[Locale]['remove'];
 const START: DeleteState = { step: 'email', email: '', error: null };
 
 export function DeleteForm({ locale, copy: t, timeZone }: { locale: Locale; copy: Copy; timeZone: string }) {
-  const [state, action, pending] = useActionState(removeAccount, START);
+  const [state, action, pending] = useAnswer<DeleteState>(removeAccount, START, (before, form) => ({
+    step: before.step === 'code' ? 'code' : 'email', email: typed(form, 'email'), error: 'offline',
+  }));
   const { form, message } = useFirstError(state);
   if (state.step === 'deleted' || state.step === 'scheduled') {
     return (
@@ -27,7 +29,7 @@ export function DeleteForm({ locale, copy: t, timeZone }: { locale: Locale; copy
     );
   }
   const { error, email } = state;
-  const general = error === 'limit' || error === 'failed' || error === 'last_admin' || error === 'failedCode' ? t.errors[error] : null;
+  const general = error === 'limit' || error === 'failed' || error === 'last_admin' || error === 'failedCode' || error === 'offline' ? t.errors[error] : null;
   const status = <div ref={message} tabIndex={-1} role="alert">{general && <p className={f.error}>{general}</p>}</div>;
   if (state.step === 'email') {
     return (

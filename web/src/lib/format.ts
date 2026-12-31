@@ -68,6 +68,9 @@ export const nextExceptions = (venue: VenueDetail): HoursException[] => venue.ex
 export const windowLabel = (days: readonly Weekday[], from: HHmm, to: HHmm, locale: Locale): string =>
   `${days.length === 7 ? '' : `${days.map((d) => weekdayName(d, locale, 'short')).join(', ')} `}${from}–${to}`;
 
+/** An address as people read it: the hyphen of a postcode never ends a line. */
+export const address = (text: string): string => text.replace(/\b(\d{2})-(\d{3})\b/g, '$1\u2060-\u2060$2');
+
 export const hasText = (text: L10n): boolean => text.pl.trim() !== '';
 export const count = (n: number, locale: Locale): string => new Intl.NumberFormat(TAG[locale]).format(n);
 

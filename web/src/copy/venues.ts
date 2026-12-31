@@ -88,7 +88,7 @@ const pl = {
     readyBody: 'Otwórz ją w swojej poczcie i naciśnij „Wyślij”. Jeśli poczta się nie otworzy, skopiuj tekst i wyślij go na {email}.',
     open: 'Otwórz w poczcie',
     subject: 'TAPI w lokalu: {venue}',
-    errors: { required: 'Uzupełnij to pole.', too_long: 'To za długi tekst.' },
+    errors: { required: 'Uzupełnij to pole.', too_long: 'To za długi tekst.', offline: 'Zerwało połączenie i nie mamy odpowiedzi. Sprawdź internet i wyślij jeszcze raz.' },
   },
 };
 
@@ -180,7 +180,7 @@ const en: typeof pl = {
     readyBody: 'Open it in your mailbox and press Send. If nothing opens, copy the text and send it to {email}.',
     open: 'Open in my mailbox',
     subject: 'TAPI at {venue}',
-    errors: { required: 'Please fill this in.', too_long: 'This text is too long.' },
+    errors: { required: 'Please fill this in.', too_long: 'This text is too long.', offline: 'The connection dropped and we got no answer. Check your internet and send it again.' },
   },
 };
 
@@ -272,7 +272,7 @@ const it: typeof pl = {
     readyBody: 'Aprilo nella tua posta e premi Invia. Se non si apre nulla, copia il testo e mandalo a {email}.',
     open: 'Apri nella mia posta',
     subject: 'TAPI nel locale {venue}',
-    errors: { required: 'Compila questo campo.', too_long: 'Il testo è troppo lungo.' },
+    errors: { required: 'Compila questo campo.', too_long: 'Il testo è troppo lungo.', offline: 'La connessione è caduta e non abbiamo avuto risposta. Controlla internet e invia di nuovo.' },
   },
 };
 

@@ -12,7 +12,7 @@ import { venue as copy } from '@/copy/venue';
 import { openInApp } from '@/lib/appLink';
 import { barwa } from '@/lib/barwa';
 import { data, menuOf, orEmpty, venueBy } from '@/lib/data';
-import { hasText, openLabel } from '@/lib/format';
+import { address, hasText, openLabel } from '@/lib/format';
 import { fill, localePath } from '@/lib/i18n';
 import { mapLink } from '@/lib/media';
 import { pageMeta } from '@/lib/meta';
@@ -57,7 +57,7 @@ export default async function VenuePage({ params }: LinkParams<'slug'>) {
         >
           {hasText(venue.tagline) && <p className={s.lead}>{pickText(venue.tagline, locale)}</p>}
           <p className={v.what}>
-            {[venue.sponsored ? common[locale].sponsored : null, (venue.kindName && pickText(venue.kindName, locale)) || VENUE_KINDS[venue.kind][locale], venue.address].filter(Boolean).join(' · ')}
+            {[venue.sponsored ? common[locale].sponsored : null, (venue.kindName && pickText(venue.kindName, locale)) || VENUE_KINDS[venue.kind][locale], address(venue.address)].filter(Boolean).join(' · ')}
             {venue.priceLevel && <>{' · '}<span aria-label={fill(t.price, { n: venue.priceLevel })} role="img">{'zł'.repeat(venue.priceLevel)}</span></>}
           </p>
           <Podpis photo={venue.cover} locale={locale} />

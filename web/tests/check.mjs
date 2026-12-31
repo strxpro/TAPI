@@ -434,6 +434,33 @@ try {
     assert.match(sent.onceKey, /^[0-9a-f-]{36}$/);
     await page.close();
   });
+  await test('a lost connection: what was typed stays, the form says so and works again', async () => {
+    const finger = await phone('pl-PL', { hasTouch: true, isMobile: true });
+    const page = await visit(finger, `${live.url}/kontakt`);
+    const words = 'Zerwało połączenie';
+    await page.fill('[name=link]', 'localhost/v/testowa');
+    await page.selectOption('[name=reason]', 'fake');
+    await page.fill('[name=message]', 'Bez sieci.');
+    await page.check('[name=honest]');
+    await page.fill('[name=email]', 'gosc@example.com');
+    const before = base.log.filter((c) => c.path.endsWith('api_reports_create')).length;
+    await finger.setOffline(true);
+    await page.getByRole('button', { name: 'Wyślij zgłoszenie' }).tap();
+    await page.getByText(words).waitFor();
+    assert.deepEqual([await page.inputValue('[name=message]'), await page.inputValue('[name=reason]'), await page.isChecked('[name=honest]')], ['Bez sieci.', 'fake', true]);
+    if (shots) await page.screenshot({ path: join(shots, 'live-kontakt-bez-sieci.png') });
+    await finger.setOffline(false);
+    await page.getByRole('button', { name: 'Wyślij zgłoszenie' }).tap();
+    await page.getByText('Zgłoszenie przyjęte').waitFor();
+    assert.equal(base.log.filter((c) => c.path.endsWith('api_reports_create')).length, before + 1);
+    await page.goto(`${live.url}/usun-konto`, { waitUntil: 'networkidle' });
+    await page.fill('main [name=email]', 'gosc@example.com');
+    await finger.setOffline(true);
+    await page.locator('main form button').first().tap();
+    await page.getByText(words).waitFor();
+    assert.equal(await page.inputValue('main [name=email]'), 'gosc@example.com');
+    await finger.close();
+  });
   await test('report beside an offer knows what it is about', async () => {
     const page = await visit(context, `${live.url}/v/testowa`);
     await page.click('#oferta ~ ul a:has-text("Zgłoś")');

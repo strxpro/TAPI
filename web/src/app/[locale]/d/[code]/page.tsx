@@ -8,7 +8,7 @@ import { openInApp } from '@/lib/appLink';
 import { barwa } from '@/lib/barwa';
 import { webApp } from '@/lib/env';
 import { attempt, data } from '@/lib/data';
-import { calendarDay, count, money } from '@/lib/format';
+import { address, calendarDay, count, money } from '@/lib/format';
 import { fill, localePath } from '@/lib/i18n';
 import { pageMeta } from '@/lib/meta';
 import { localeOf, type LinkParams } from '@/lib/page';
@@ -53,7 +53,7 @@ export default async function PlanPage({ params }: LinkParams<'code'>) {
             <div>
               <p className={v.price}>{stop.arrive}–{stop.leave}</p>
               <h2>{pickText(stop.place.name, locale)}</h2>
-              {stop.place.address && <p>{stop.place.address}</p>}
+              {stop.place.address && <p>{address(stop.place.address)}</p>}
               <Podpis photo={stop.place.cover} locale={locale} />
             </div>
           </li>

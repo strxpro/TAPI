@@ -1,20 +1,24 @@
 'use client';
 
-import { useActionState } from 'react';
 import type { Locale } from '@tapi/api/contract';
 import { prepareLead } from '@/app/actions';
 import type { venues } from '@/copy/venues';
-import { NO_LEAD } from '@/lib/forms';
+import { NO_LEAD, typed, type LeadState } from '@/lib/forms';
 import { fill } from '@/lib/i18n';
 import f from '@/styles/form.module.css';
 import s from '@/styles/site.module.css';
 import { Field } from './Field';
+import { useAnswer } from './useAnswer';
 import { useFirstError } from './useFirstError';
 
 type Copy = (typeof venues)[Locale]['form'];
 
 export function LeadForm({ copy: t, email }: { locale: Locale; copy: Copy; email: string }) {
-  const [state, action, pending] = useActionState(prepareLead, NO_LEAD);
+  const [state, action, pending] = useAnswer<LeadState>(prepareLead, NO_LEAD, (_, form) => ({
+    ...NO_LEAD,
+    values: { venue: typed(form, 'venue'), person: typed(form, 'person'), phone: typed(form, 'phone'), message: typed(form, 'message') },
+    offline: true,
+  }));
   const { form, message } = useFirstError(state);
   const { values, errors, letter } = state;
   const wrong = (reason: 'required' | 'too_long' | undefined) => reason && t.errors[reason];
@@ -37,6 +41,7 @@ export function LeadForm({ copy: t, email }: { locale: Locale; copy: Copy; email
         <button className={s.button} type="submit" disabled={pending}>{t.submit}</button>
       </form>
       <div ref={message} tabIndex={-1} role="status">
+        {state.offline && <p className={f.error}>{t.errors.offline}</p>}
         {letter && (
           <div className={`${f.status} ${s.prose}`}>
             <p><strong>{t.ready}</strong> {fill(t.readyBody, { email })}</p>
