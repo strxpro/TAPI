@@ -112,6 +112,13 @@
 .ka-things footer > button { min-width: 44px; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 7px; padding: 0 12px; border-radius: 15px; font-weight: 760; }
 .ka-things footer > button[data-sure] { background: var(--black); color: var(--white); }
 
+.ka-between:has(> .ka-out) { z-index: 1; }
+.ka-out { position: absolute; left: 50%; top: 50%; width: 108px; height: 108px; margin: -54px 0 0 -54px; display: grid; place-items: center; overflow: hidden; border-radius: 26px; background: var(--full); color: var(--onfull); border: 5px solid var(--white); font-style: normal; animation: ka-out 760ms var(--ease-spring) calc(var(--turn) * 70ms + 60ms) both; }
+.ka-out > .k-photo { width: 100%; height: 100%; }
+.ka-out[data-type=voice] { border-radius: 50%; }
+.ka-out > em { padding: 8px; font: 900 .9375rem/1.04 var(--font-head); letter-spacing: -.03em; font-style: normal; text-align: left; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
+@keyframes ka-out { from { opacity: 0; transform: scale(.1); } 22% { opacity: 1; } to { opacity: 1; transform: translate(var(--x), var(--y)) rotate(var(--r)); } }
+
 /* ── sheets ── */
 .ka-voice { display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 22px 16px 26px; border-radius: var(--r-card); background: var(--full); color: var(--onfull); }
 .ka-voice > output { font: 900 3.5rem/1 var(--font-head); letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
@@ -124,4 +131,4 @@
 .ka-more > ul > li { min-height: 58px; display: flex; align-items: center; gap: 12px; }
 .ka-more > ul > li > b { flex: 1; min-width: 0; font-size: 1.0625rem; font-weight: 780; overflow-wrap: break-word; }
 .ka-more > ul > li > small { display: flex; align-items: center; gap: 5px; color: var(--sub); font-size: var(--t-small); font-weight: 680; }
-@media (prefers-reduced-motion: reduce) { .ka-puts > button[aria-busy] > svg { animation: none; opacity: .5; } .ka-tile, .ka-who, .ka-when > button { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ka-out { animation: k-in var(--fade) linear both; transform: translate(var(--x), var(--y)); } .ka-puts > button[aria-busy] > svg { animation: none; opacity: .5; } .ka-tile, .ka-who, .ka-when > button { transition: none; } }

@@ -2,7 +2,7 @@
  * Stories of friends, one person after another. The right side goes on, the left goes back, a resting finger stops the time.
  * Time stands still also while somebody writes an answer or a sheet lies over it. My own ones say who has seen them.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { data, useMedia, useMutation, useQuery } from '../../api';
 import type { Moment, MomentRing, ReactionKey } from '../../api/contract';
 import { REACTIONS, TEXT } from '../../config/business';
@@ -12,7 +12,8 @@ import { onTick } from '../../motion';
 import { router, sheets } from '../../shell/app';
 import { useLight } from '../../shell/light';
 import type { ScreenProps } from '../../shell/routes';
-import { barwa } from '../../theme';
+import { barwa, hueFor } from '../../theme';
+import { dye } from '../ekipa/go';
 import { Show } from '../miasto/Show';
 import '../miasto/miasto.css';
 import { Glyph, REACTION_GLYPH } from '../rozmowa/glyphs';
@@ -26,6 +27,7 @@ const EACH_MS = 5_000;
 const LETTER_MS = 45;
 /** A finger that stays longer wants to look, not to go on. */
 const REST_MS = 220;
+const LATE_MS = 2_500;
 const KEYS = Object.keys(REACTIONS) as ReactionKey[];
 
 const alive = (ring: MomentRing): Moment[] => ring.moments.filter((one) => Date.parse(one.until) > data.serverNow());
@@ -37,16 +39,26 @@ export default function Viewer({ params, entryKey, active }: ScreenProps<'guest.
   // The order of the first answer counts: what has just been seen must not jump away under the finger.
   const [queue, setQueue] = useState<string[] | null>(null);
   const rings = useMemo(() => new Map([...(all.data?.mine ? [all.data.mine] : []), ...(all.data?.circles ?? []).flatMap((one) => (one.of === 'friend' ? [one.ring] : []))].map((ring) => [ring.person.id, ring])), [all.data]);
+  // One that has just been added may not be in the answer from a moment ago: it gets the time to come.
+  const [late, setLate] = useState(false);
+  const { personId, momentId } = params;
+  const missing = all.status === 'ready' && !queue && (momentId ? !rings.get(personId)?.moments.some(({ id }) => id === momentId) : !rings.has(personId));
   useEffect(() => {
-    if (queue || all.status !== 'ready') return;
-    const first = rings.get(params.personId);
+    if (!missing) return;
+    const timer = setTimeout(() => setLate(true), LATE_MS);
+    return () => clearTimeout(timer);
+  }, [missing]);
+  useEffect(() => {
+    if (queue || all.status !== 'ready' || (missing && !late)) return;
+    const first = rings.get(personId);
     const mine = first?.me ?? false;
-    setQueue(first && alive(first).length ? [params.personId, ...(mine ? [] : [...rings.values()].filter((ring) => !ring.me && !ring.allSeen && ring !== first && alive(ring).length).map((ring) => ring.person.id))] : []);
-  }, [queue, all.status, rings, params.personId]);
-  if (all.status === 'error') return <Screen onClose={close}><Trouble error={all.error} onAgain={() => void all.refetch()} /></Screen>;
-  if (!queue) return <Screen onClose={close}><Wait blocks={[2]} /></Screen>;
-  if (!queue.length) return <Screen onClose={close}><Empty title={t('gone')} next={{ name: t('back'), onPress: close }}>{t('goneText')}</Empty></Screen>;
-  return <Player queue={queue} rings={rings} first={params.momentId} entryKey={entryKey} active={active} close={close} />;
+    setQueue(first && alive(first).length ? [personId, ...(mine ? [] : [...rings.values()].filter((ring) => !ring.me && !ring.allSeen && ring !== first && alive(ring).length).map((ring) => ring.person.id))] : []);
+  }, [queue, all.status, rings, personId, missing, late]);
+  const plain = (body: ReactNode) => <div className="re-plain" {...barwa({ id: personId })}><Screen ground="full" onClose={close}>{body}</Screen></div>;
+  if (all.status === 'error') return plain(<Trouble error={all.error} onAgain={() => void all.refetch()} />);
+  if (!queue) return plain(<Wait blocks={[2]} />);
+  if (!queue.length) return plain(<Empty title={t('gone')} next={{ name: t('back'), onPress: close }}>{t('goneText')}</Empty>);
+  return <Player queue={queue} rings={rings} first={momentId} entryKey={entryKey} active={active} close={close} />;
 }
 
 function Player({ queue, rings, first, entryKey, active, close }: { queue: readonly string[]; rings: ReadonlyMap<string, MomentRing>; first: string | undefined; entryKey: string; active: boolean; close(): void }) {
@@ -159,7 +171,7 @@ function Player({ queue, rings, first, entryKey, active, close }: { queue: reado
       )}
     >
       {one.venue ? <button type="button" className="s-at" data-press="" onClick={() => { feel('dotyk'); router.push('guest.venue', { venueId: one.venue!.id }); }}><ZnakLokalu venue={one.venue} size={30} />{one.venue.name}<Icon name="next" size={15} weight={2.8} /></button> : null}
-      {me ? <Own one={one} onGone={() => step(list.length > 1 && list.indexOf(one) === list.length - 1 ? -1 : 1, false)} /> : <Answer key={one.id} one={one} name={person.name} onWriting={setWriting} />}
+      {me ? <Own one={one} onGone={() => step(list.length > 1 && list.indexOf(one) === list.length - 1 ? -1 : 1, false)} /> : <Answer key={one.id} one={one} hue={hueFor(hue)} name={person.name} onWriting={setWriting} />}
     </Show>
   );
 }
@@ -186,7 +198,7 @@ function Own({ one, onGone }: { one: Moment; onGone(): void }) {
 }
 
 /** One touch leaves a sign, words go to our conversation. */
-function Answer({ one, name, onWriting }: { one: Moment; name: string; onWriting(on: boolean): void }) {
+function Answer({ one, hue, name, onWriting }: { one: Moment; hue: number; name: string; onWriting(on: boolean): void }) {
   const t = useT(copy);
   const f = useFormat();
   const [text, setText] = useState('');
@@ -212,7 +224,7 @@ function Answer({ one, name, onWriting }: { one: Moment; name: string; onWriting
     <>
       <div className="re-reacts" role="group" aria-label={t('react')} data-chosen={one.reaction ? '' : undefined}>
         {KEYS.map((key) => (
-          <button key={key} type="button" data-press="" aria-pressed={one.reaction === key} aria-label={f.pick(REACTIONS[key])} {...barwa(REACTION_HUE[key])}
+          <button key={key} type="button" data-press="" aria-pressed={one.reaction === key} aria-label={f.pick(REACTIONS[key])} {...barwa(dye(REACTION_HUE[key], hue))}
             onClick={(event) => {
               const again = one.reaction === key;
               feel(again ? 'dotyk' : 'reakcja');

@@ -73,7 +73,7 @@ export function Ranks({ enabled = true }: { enabled?: boolean }) {
           const title = LEVELS.find((one) => one.level === level)?.name;
           const name = mine ? t('you') : person.name;
           return (
-            <button key={person.id} type="button" className="zn-rank k-rise" data-flip={person.id} data-me={mine || undefined} data-top={many > 0 && place <= 3 ? '' : undefined} style={{ '--turn': Math.min(i, 6) } as CSSProperties} {...barwa(many > 0 && place <= 3 ? STEP_HUE[place - 1]! : { id: person.id })} data-press="" aria-label={t('place', { place, name, points: f.points(many) })}
+            <button key={person.id} type="button" className="zn-rank k-rise" data-flip={person.id} data-me={mine || undefined} data-top={many > 0 && place <= 3 ? place : undefined} style={{ '--turn': Math.min(i, 6) } as CSSProperties} {...barwa(many > 0 && place <= 3 ? STEP_HUE[place - 1]! : { id: person.id })} data-press="" aria-label={t('place', { place, name, points: f.points(many) })}
               onClick={(event) => { feel('rosnie'); if (mine) router.push('guest.points', {}, pressOf(event, event.currentTarget)); else openFriend(person.id, pressOf(event, event.currentTarget)); }}>
               <b className="zn-place">{place}</b>
               <Person name={person.name} id={person.id} avatar={person.avatar} size={48} silent />

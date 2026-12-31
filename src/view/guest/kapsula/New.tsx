@@ -42,7 +42,7 @@ export default function New({ params, entryKey }: ScreenProps<'guest.capsule-new
   const [picked, setPicked] = useState<VenueRef | null>(null);
   const place = picked ?? given ?? null;
   const [there, setThere] = useState(params.venueId !== undefined);
-  const [name, setName] = useState('');
+  const [name, setName] = useState<string | null>(null);
   const [theme, setTheme] = useState<TalkTheme>('rose');
   const [part] = useState(() => new Spring(0.5, SPRINGS.gum));
   const hue = step === 0 ? 293 : step === 1 ? 232 : THEME_HUE[theme];
@@ -63,7 +63,7 @@ export default function New({ params, entryKey }: ScreenProps<'guest.capsule-new
   const send = useAct(async () => {
     setError(null);
     const done = await make.run({
-      name: (name.trim() || auto).slice(0, TEXT.capsuleName), theme,
+      name: (name?.trim() || auto).slice(0, TEXT.capsuleName), theme,
       ...(who.of === 'pair' ? { personId: who.id } : who.of === 'crew' ? { talkId: who.id } : {}),
       ...(place && { venueId: place.id }), ...(there ? { onReturn: true } : day ? { opensOn: day } : {}),
     });
@@ -118,7 +118,7 @@ export default function New({ params, entryKey }: ScreenProps<'guest.capsule-new
           ) : (
             <>
               <div className="ka-preview"><Shell size={132} part={part} /></div>
-              <Field label={t('name')} placeholder={auto} value={name} maxLength={TEXT.capsuleName} onChange={setName} autoComplete="off" enterKeyHint="done" />
+              <Field label={t('name')} value={name ?? auto} maxLength={TEXT.capsuleName} onChange={setName} autoComplete="off" enterKeyHint="done" />
               <div className="re-colours" role="radiogroup" aria-label={t('colour')}>{THEMES.map((one) => <button key={one} type="button" role="radio" aria-checked={theme === one} data-press="" aria-label={f.pick(TALK_THEMES[one])} {...barwa(THEME_HUE[one])} onClick={() => { feel('wybor'); part.kick(5); setTheme(one); }} />)}</div>
               <button type="button" className="ka-own" data-press="" onClick={async () => { feel('dotyk'); const chosen = await sheets.ask('moment-place', {}); if (chosen) setPicked(chosen.venue); }}>
                 {place ? <ZnakLokalu venue={place} size={42} rim /> : <Icon name="pin" size={24} weight={2.2} />}<span><b>{place?.name ?? t('about')}</b><small>{place ? t('aboutThis') : t('aboutText')}</small></span><Icon name="next" size={18} weight={2.6} />

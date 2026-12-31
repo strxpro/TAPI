@@ -49,7 +49,7 @@ export default function InviteSheet({ params }: SheetProps<'crew-invite'>) {
         <>
           <p className="zn-note">{mine ? n('linkWorks', { days: FRIENDS.inviteDays, people: invite.data?.left ?? FRIENDS.inviteUses }) : n('linkRoom')}{mine ? <> {n('theyGet')}</> : null}</p>
           <div className="zn-two">
-            <Button look="soft" icon="route" onPress={() => void copyLink(url, g.done.copied)}>{n('copyLink')}</Button>
+            <Button look="soft" onPress={() => void copyLink(url, g.done.copied)}>{n('copyLink')}</Button>
             <Button icon="share" onPress={() => void sendLink(text, url, g.done.copied)}>{t('sendLink')}</Button>
           </div>
         </>
@@ -83,7 +83,7 @@ function ByNick() {
   const mine = asked !== '' && asked === handle;
   return (
     <form className="zn-nick" onSubmit={(event) => { event.preventDefault(); void look.run(); }}>
-      <Field label={t('nick')} placeholder={t('nickHint')} value={typed} onChange={setTyped} autoComplete="off" autoCapitalize="none" spellCheck={false} enterKeyHint="search" maxLength={24}
+      <Field label={t('nick')} value={typed} onChange={setTyped} autoComplete="off" autoCapitalize="none" spellCheck={false} enterKeyHint="search" maxLength={24}
         {...(typed.length > 2 && !isHandle(handle) && { error: t('nickShape') })} />
       {isHandle(handle) && !mine ? <Button icon="search" busy={look.state === 'busy'} onPress={() => void look.run()}>{t('lookFor', { handle: `@${handle}` })}</Button> : null}
       {mine ? (found.status === 'loading' ? <Wait blocks={[0.7]} /> : found.status === 'error' ? <Refusal error={found.error} /> : found.data ? <Found one={found.data} /> : <p className="zn-none" role="status"><b>{t('noNick', { handle: `@${handle}` })}</b>{t('noNickText')}</p>) : null}

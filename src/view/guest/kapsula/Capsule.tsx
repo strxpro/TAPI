@@ -26,6 +26,9 @@ import './kapsula.css';
 
 const HUES = [92, 355, 232, 156, 293, 37] as const;
 const APART = 0.72;
+const PARTY_MS = 1_900;
+/** Where the things fly to, from the middle of the capsule: x and y in px, then the turn. */
+const OUT = [[-112, -76, -13], [112, -92, 11], [2, -14, -5], [-118, 62, 8], [116, 50, -9], [6, 128, 6]] as const;
 
 export default function Capsule({ params: { capsuleId }, entryKey, active }: ScreenProps<'guest.capsule'>) {
   const t = useT(copy);
@@ -56,6 +59,13 @@ function Life({ one, active }: { one: CapsuleData; active: boolean }) {
   const layer = useRef<HTMLDivElement>(null);
   const [part] = useState(() => new Spring(one.state === 'filling' ? APART : one.state === 'opened' ? 1 : 0, SPRINGS.gum));
   const before = useRef(one.state);
+  /** Just opened by my finger: everything flies out first, the list comes after it. */
+  const [party, setParty] = useState(false);
+  useEffect(() => {
+    if (!party) return;
+    const timer = setTimeout(() => setParty(false), calm() ? 500 : PARTY_MS);
+    return () => clearTimeout(timer);
+  }, [party]);
   // Closed or opened by somebody else while I look: the halves follow, without my finger.
   useEffect(() => {
     if (before.current === one.state) return;
@@ -70,7 +80,7 @@ function Life({ one, active }: { one: CapsuleData; active: boolean }) {
         <Nazwa as="h1" max={56} lines={3}>{one.name}</Nazwa>
         <p>{who}{one.state === 'filling' ? <span>{one.opens.on === 'date' ? t('opensOn', { date: f.date(one.opens.date) }) : t('opensThere', { venue: one.opens.venue.name })}</span> : null}{one.venue ? <button type="button" className="ka-place" data-press="" onClick={() => { feel('dotyk'); router.push('guest.venue', { venueId: one.venue!.id }); }}><ZnakLokalu venue={one.venue} size={28} />{one.venue.name}</button> : null}</p>
       </div>
-      {one.state === 'filling' ? <Fill one={one} part={part} line={line} /> : one.state === 'opened' ? <Opened one={one} part={part} line={line} /> : <Shut one={one} part={part} active={active} onOpen={() => { if (layer.current) playEffect('confetti', layer.current); }} />}
+      {one.state === 'filling' ? <Fill one={one} part={part} line={line} /> : one.state === 'opened' && !party ? <Opened one={one} part={part} line={line} /> : <Shut one={one} part={part} active={active} onOpen={() => { setParty(true); if (layer.current) playEffect('confetti', layer.current); }} />}
       <div ref={layer} className="ka-layer" aria-hidden="true" />
       <p className="k-sr" role="status">{t(one.state)}</p>
     </>
@@ -227,6 +237,7 @@ function Shut({ one, part, active, onOpen }: { one: CapsuleData; part: Spring; a
   const t = useT(copy);
   const f = useFormat();
   const ready = one.state === 'ready';
+  const out = one.state === 'opened';
   const { days } = useSaid()(one);
   const left = useCountdown(one.opens.on === 'date' && !ready && days !== null && days < 2 ? one.opensAt : null);
   const last = left > 0 && left < 86_400_000;
@@ -252,15 +263,21 @@ function Shut({ one, part, active, onOpen }: { one: CapsuleData; part: Spring; a
   return (
     <>
       <div className="ka-press">
-        <button ref={box} type="button" aria-label={t(ready ? 'openIt' : 'shut')} aria-busy={turn.state === 'busy' || undefined} onClick={() => void turn.run()}><Shell size={ready ? 226 : 176} part={part} /></button>
+        <button ref={box} type="button" aria-label={t(ready ? 'openIt' : 'shut')} aria-busy={turn.state === 'busy' || undefined} disabled={out} onClick={() => void turn.run()}><Shell size={ready || out ? 226 : 176} part={part}>
+          {out ? (one.things ?? []).slice(0, OUT.length).map((thing, i) => (
+            <i key={thing.id} className="ka-out" data-type={thing.type} style={{ '--x': `${OUT[i]![0]}px`, '--y': `${OUT[i]![1]}px`, '--r': `${OUT[i]![2]}deg`, '--turn': i } as CSSProperties} {...barwa(HUES[i % HUES.length]!)}>
+              {thing.type === 'photo' ? <Photo photo={thing.photo} radius={0} /> : thing.type === 'voice' ? <Glyph name="mic" size={34} weight={2.3} /> : <em>{thing.text}</em>}
+            </i>
+          )) : null}
+        </Shell></button>
       </div>
-      {ready ? <Button act={turn}>{t('openIt')}</Button> : days !== null ? (
+      {out ? null : ready ? <Button act={turn}>{t('openIt')}</Button> : days !== null ? (
         <div className="ka-left"><b data-clock={last || undefined}>{last ? clock(left) : days}</b><span>{last ? t('toOpening') : t('daysLeft', { count: days })}</span></div>
       ) : one.opens.on === 'return' ? (
         <button type="button" className="ka-go-there" data-press="" {...barwa(one.opens.venue)} onClick={() => { feel('dotyk'); if (one.opens.on === 'return') router.push('guest.venue', { venueId: one.opens.venue.id }); }}><ZnakLokalu venue={one.opens.venue} size={56} rim /><span><b>{t('comeBack')}</b><small>{one.opens.venue.name}</small></span><Icon name="next" size={22} weight={2.6} /></button>
       ) : null}
       <Odmowa error={open.error} />
-      <p className="ka-hint">{one.opens.on === 'date' ? ready ? t('readyText') : t('opensOnLong', { date: f.date(one.opens.date) }) : ready ? t('readyText') : t('tapThere', { date: f.date(one.opensAt) })}</p>
+      {out ? null : <p className="ka-hint">{one.opens.on === 'date' ? ready ? t('readyText') : t('opensOnLong', { date: f.date(one.opens.date) }) : ready ? t('readyText') : t('tapThere', { date: f.date(one.opensAt) })}</p>}
     </>
   );
 }

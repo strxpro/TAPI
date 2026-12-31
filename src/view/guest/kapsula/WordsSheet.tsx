@@ -11,7 +11,7 @@ export default function WordsSheet({ close }: SheetProps<'capsule-words'>) {
   return (
     <>
       <SheetHead title={t('wordsTitle')} />
-      <Area label={t('wordsLabel')} value={text} onChange={setText} max={TEXT.capsuleText} rows={6} hint={t('wordsHint')} autoFocus />
+      <Area label={t('wordsLabel')} value={text} onChange={setText} max={TEXT.capsuleText} rows={6} autoFocus />
       <div className="sheet-foot"><Button disabled={!text.trim()} onPress={() => close({ text: text.trim() })}>{t('putIn')}</Button></div>
     </>
   );

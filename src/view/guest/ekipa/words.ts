@@ -24,14 +24,14 @@ export const words = defineCopy({
     seeVisits: 'Gdzie dziś byłem', seeVisitsText: 'Lokal i dzień, nigdy godzina', seePlaces: 'Ile miejsc znam', seePlacesText: 'Sama liczba, bez nazw', hiddenFrom: 'Nie widzą Twoich relacji', showAgain: 'Pokaż znowu', blocked: 'Zablokowani', cameByMe: 'Przyszli dzięki Tobie', hasBeen: 'Już po pierwszej wizycie', since: 'Znacie się od {date}',
 
     addTitle: 'Dodaj znajomego', copyCodeOnly: 'Kod {code}. Dotknij, żeby skopiować', codeCopied: 'Kod skopiowany', linkWorks: 'Link działa {days} dni i dla {people} osób.', linkRoom: 'Kto ma link, wchodzi prosto na ten wieczór.', theyGet: 'Za pierwszą wizytę ta osoba dostaje 100 punktów.', copyLink: 'Kopiuj link',
-    nick: 'Nick', nickHint: 'np. ola_je', nickShape: 'Nick ma od 3 do 20 znaków: litery, cyfry i podkreślnik.', sentAsks: 'Czekają na odpowiedź', takeBackFrom: 'Cofnij prośbę do: {name}',
+    nick: 'Nick, np. ola_je', nickShape: 'Nick ma od 3 do 20 znaków: litery, cyfry i podkreślnik.', sentAsks: 'Czekają na odpowiedź', takeBackFrom: 'Cofnij prośbę do: {name}',
 
     isOpenIn: 'Otwarta: {town}', write: 'Napisz', peopleAndLook: 'Ludzie i wygląd', peopleIn: 'Ludzie', capsule: 'Kapsuła czasu', change: 'Zmień opis', openIt: 'Otwórz dla innych', openText: 'Zobaczą ją ludzie z miejscowości {town}. O wejściu decydujesz Ty.', aboutGroup: 'O czym jest', aboutHint: 'Np. co środę gramy w planszówki', save: 'Zapisz', openNow: 'Otwórz grupę', pickTopic: 'Wybierz temat', closeGroup: 'Zamknij dla innych',
 
     back: 'Wróć', moreOf: 'Więcej: {name}', friendGone: 'Nie ma tej strony', friendGoneText: 'Nie jesteście już znajomymi.', toFriends: 'Do znajomych', storyOf: 'Relacja: {name}', storyNew: 'Nowa relacja', isNow: 'Teraz tutaj', join: 'Dołączam', invite: 'Zaproś',
     inMonth: { one: 'miejsce w miesiącu, z {of}', few: 'miejsce w miesiącu, z {of}', many: 'miejsce w miesiącu, z {of}' }, placesKnown: { one: 'poznane miejsce', few: 'poznane miejsca', many: 'poznanych miejsc' }, sinceShort: 'znacie się od {date}', lastBeen: 'Ostatnio tutaj', stories: 'Relacje', ourCapsules: 'Wasze kapsuły', ourCrews: 'Wasze ekipy',
 
-    openPage: 'Zobacz stronę', hideMine: 'Ukrywaj moje relacje', hideMineText: 'Ta osoba się o tym nie dowie.',
+    otherDay: 'Inny dzień', openPage: 'Zobacz stronę', hideMine: 'Ukrywaj moje relacje', hideMineText: 'Ta osoba się o tym nie dowie.',
   },
   en: {
     title: 'Friends', people: 'People', talks: 'Chats', groups: 'Groups', capsules: 'Capsules', waiting: { one: '{count} new thing', other: '{count} new things' },
@@ -55,14 +55,14 @@ export const words = defineCopy({
     seeVisits: 'Where I’ve been today', seeVisitsText: 'The venue and the day, never the hour', seePlaces: 'How many places I know', seePlacesText: 'Just the number, no names', hiddenFrom: 'Can’t see your stories', showAgain: 'Show again', blocked: 'Blocked', cameByMe: 'Here thanks to you', hasBeen: 'Has had a first visit', since: 'Friends since {date}',
 
     addTitle: 'Add a friend', copyCodeOnly: 'Code {code}. Touch to copy', codeCopied: 'Code copied', linkWorks: 'The link works for {days} days and {people} people.', linkRoom: 'Anyone with the link goes straight to this night out.', theyGet: 'They get 100 points for their first visit.', copyLink: 'Copy link',
-    nick: 'Handle', nickHint: 'e.g. ola_eats', nickShape: 'A handle has 3 to 20 characters: letters, digits and underscores.', sentAsks: 'Waiting for an answer', takeBackFrom: 'Take back the request to {name}',
+    nick: 'Handle, e.g. ola_eats', nickShape: 'A handle has 3 to 20 characters: letters, digits and underscores.', sentAsks: 'Waiting for an answer', takeBackFrom: 'Take back the request to {name}',
 
     isOpenIn: 'Open in {town}', write: 'Write', peopleAndLook: 'People and look', peopleIn: 'People', capsule: 'Time capsule', change: 'Edit description', openIt: 'Open it to others', openText: 'People in {town} will see it. You decide who gets in.', aboutGroup: 'What it’s about', aboutHint: 'E.g. board games every Wednesday', save: 'Save', openNow: 'Open the group', pickTopic: 'Pick a topic', closeGroup: 'Close it to others',
 
     back: 'Back', moreOf: 'More: {name}', friendGone: 'This page isn’t here', friendGoneText: 'You’re no longer friends.', toFriends: 'To friends', storyOf: 'Story: {name}', storyNew: 'New story', isNow: 'Here right now', join: 'I’m joining', invite: 'Invite',
     inMonth: { one: 'this month, out of {of}', other: 'this month, out of {of}' }, placesKnown: { one: 'place discovered', other: 'places discovered' }, sinceShort: 'friends since {date}', lastBeen: 'Last seen at', stories: 'Stories', ourCapsules: 'Your capsules', ourCrews: 'Your crews',
 
-    openPage: 'See their page', hideMine: 'Hide my stories', hideMineText: 'They won’t find out.',
+    otherDay: 'Another day', openPage: 'See their page', hideMine: 'Hide my stories', hideMineText: 'They won’t find out.',
   },
   it: {
     title: 'Amici', people: 'Persone', talks: 'Chat', groups: 'Gruppi', capsules: 'Capsule', waiting: { one: '{count} novità', other: '{count} novità' },
@@ -86,13 +86,13 @@ export const words = defineCopy({
     seeVisits: 'Dove sono stato oggi', seeVisitsText: 'Il locale e il giorno, mai l’ora', seePlaces: 'Quanti posti conosco', seePlacesText: 'Solo il numero, senza nomi', hiddenFrom: 'Non vedono le tue storie', showAgain: 'Mostra di nuovo', blocked: 'Bloccati', cameByMe: 'Arrivati grazie a te', hasBeen: 'Ha già fatto la prima visita', since: 'Amici dal {date}',
 
     addTitle: 'Aggiungi un amico', copyCodeOnly: 'Codice {code}. Tocca per copiarlo', codeCopied: 'Codice copiato', linkWorks: 'Il link vale {days} giorni e per {people} persone.', linkRoom: 'Chi ha il link entra direttamente in questa serata.', theyGet: 'Per la prima visita riceve 100 punti.', copyLink: 'Copia il link',
-    nick: 'Nick', nickHint: 'es. ola_mangia', nickShape: 'Il nick ha da 3 a 20 caratteri: lettere, cifre e trattino basso.', sentAsks: 'In attesa di risposta', takeBackFrom: 'Annulla la richiesta a {name}',
+    nick: 'Nick, es. ola_mangia', nickShape: 'Il nick ha da 3 a 20 caratteri: lettere, cifre e trattino basso.', sentAsks: 'In attesa di risposta', takeBackFrom: 'Annulla la richiesta a {name}',
 
     isOpenIn: 'Aperto a {town}', write: 'Scrivi', peopleAndLook: 'Persone e aspetto', peopleIn: 'Persone', capsule: 'Capsula del tempo', change: 'Cambia la descrizione', openIt: 'Aprilo agli altri', openText: 'Lo vedrà chi è a {town}. Chi entra lo decidi tu.', aboutGroup: 'Di cosa si tratta', aboutHint: 'Es. giochi da tavolo ogni mercoledì', save: 'Salva', openNow: 'Apri il gruppo', pickTopic: 'Scegli un tema', closeGroup: 'Chiudilo agli altri',
 
     back: 'Indietro', moreOf: 'Altro: {name}', friendGone: 'Questa pagina non c’è', friendGoneText: 'Non siete più amici.', toFriends: 'Agli amici', storyOf: 'Storia: {name}', storyNew: 'Nuova storia', isNow: 'Adesso è qui', join: 'Arrivo', invite: 'Invita',
     inMonth: { one: 'nel mese, su {of}', other: 'nel mese, su {of}' }, placesKnown: { one: 'posto scoperto', other: 'posti scoperti' }, sinceShort: 'amici dal {date}', lastBeen: 'Visto da', stories: 'Storie', ourCapsules: 'Le vostre capsule', ourCrews: 'I vostri gruppi',
 
-    openPage: 'Vedi la pagina', hideMine: 'Nascondi le mie storie', hideMineText: 'Non lo saprà.',
+    otherDay: 'Un altro giorno', openPage: 'Vedi la pagina', hideMine: 'Nascondi le mie storie', hideMineText: 'Non lo saprà.',
   },
 });

@@ -10,13 +10,13 @@ export const copy = defineCopy({
     q1: 'Z kim?', q2: 'Kiedy ją otworzyć?', q3: 'Jak ją nazwać?', findFriend: 'Znajdź znajomego', solo: 'Tylko ja', pickWhen: 'Wybierz, kiedy',
     in1: 'Za miesiąc', in6: 'Za pół roku', in12: 'Za rok', in36: 'Za 3 lata', ownDay: 'Inny dzień', upTo: { one: 'Najdalej za {count} rok', few: 'Najdalej za {count} lata', many: 'Najdalej za {count} lat' },
     onReturn: 'Gdy tam wrócimy', onReturnText: 'Otworzy się po dotknięciu płytki w lokalu', name: 'Nazwa', colour: 'Kolor', about: 'O jakim miejscu?', aboutText: 'Nie musi być o żadnym', aboutThis: 'O tym miejscu', create: 'Gotowe, wkładamy',
-    autoPair: 'My i {name}', autoSolo: 'Do mnie z przyszłości',
+    autoPair: 'Ja i {name}', autoSolo: 'Do mnie za jakiś czas',
     holdToClose: 'Przytrzymaj, żeby zamknąć', emptyYet: 'Najpierw włóż coś do środka', ownerCloses: 'Zamknie ją osoba, która ją założyła', whoAdded: 'Kto już coś włożył', you: 'Ty', added: 'Coś włożone', notYet: 'Jeszcze nic', nothing: 'Nic nie ma w środku',
     photo: 'Zdjęcie', voice: 'Głos', words: 'Słowa', takeNow: 'Zrób zdjęcie teraz', nobodySees: 'Do otwarcia nikt nie zobaczy, co jest w środku. Ty też nie.', takeAll: 'Wyjmij to, co moje', takeAllSure: 'Na pewno wyjąć wszystko?',
     openIt: 'Otwórz', shut: 'Kapsuła jest zamknięta', readyText: 'Od teraz widzicie wszystko, co jest w środku.', opensOnLong: 'Otworzycie ją {date}.', comeBack: 'Wróćcie tutaj', tapThere: 'Dotknij płytki w lokalu, a się otworzy. Najpóźniej otworzy się sama {date}.',
     emptied: 'Pusto', emptiedText: 'Wszystko zostało z niej wyjęte.', photoOf: 'Zdjęcie od: {name}', remove: 'Usuń', removeSure: 'Usunąć?', report: 'Zgłoś',
     leave: 'Opuść kapsułę', leaveAsk: 'Opuścić kapsułę?', leaveText: 'Twoje rzeczy znikną razem z Tobą, reszta zostaje dla pozostałych.', leaveAlone: 'Zniknie razem ze wszystkim, co jest w środku.', leaveYes: 'Opuść', gone: 'Nie ma tej kapsuły', goneText: 'Mogła zniknąć albo już w niej nie jesteś.',
-    wordsTitle: 'Kilka słów na później', wordsLabel: 'Słowa do kapsuły', wordsHint: 'Co chcesz sobie przypomnieć?', putIn: 'Włóż do środka', voiceTitle: 'Nagraj coś na później', record: 'Nagraj', stop: 'Koniec nagrania', hear: 'Posłuchaj', pause: 'Zatrzymaj', again: 'Jeszcze raz', speak: 'Mów. Dotknij, gdy skończysz.', touchToSpeak: 'Dotknij i mów', settings: 'Ustawienia',
+    wordsTitle: 'Kilka słów na później', wordsLabel: 'Co chcesz sobie przypomnieć?', putIn: 'Włóż do środka', voiceTitle: 'Nagraj coś na później', record: 'Nagraj', stop: 'Koniec nagrania', hear: 'Posłuchaj', pause: 'Zatrzymaj', again: 'Jeszcze raz', speak: 'Mów. Dotknij, gdy skończysz.', touchToSpeak: 'Dotknij i mów', settings: 'Ustawienia',
   },
   en: {
     make: 'New capsule', noneTitle: 'Hide something for later', noneText: 'Photos, voices, a few words. Open it together in a year, or when you’re back in the same place.',
@@ -33,7 +33,7 @@ export const copy = defineCopy({
     openIt: 'Open it', shut: 'The capsule is closed', readyText: 'From now on you’ll all see what’s inside.', opensOnLong: 'You can open it {date}.', comeBack: 'Come back here', tapThere: 'Tap the plate in the venue and it opens. It opens by itself {date} at the latest.',
     emptied: 'Empty', emptiedText: 'Everything has been taken out.', photoOf: 'Photo from {name}', remove: 'Delete', removeSure: 'Delete it?', report: 'Report',
     leave: 'Leave the capsule', leaveAsk: 'Leave the capsule?', leaveText: 'Your things go with you, the rest stays for the others.', leaveAlone: 'It disappears with everything inside.', leaveYes: 'Leave', gone: 'This capsule isn’t here', goneText: 'It may be gone, or you’re no longer in it.',
-    wordsTitle: 'A few words for later', wordsLabel: 'Words for the capsule', wordsHint: 'What do you want to remember?', putIn: 'Put it in', voiceTitle: 'Record something for later', record: 'Record', stop: 'Stop recording', hear: 'Listen', pause: 'Pause', again: 'Again', speak: 'Speak. Touch when you’re done.', touchToSpeak: 'Touch and speak', settings: 'Settings',
+    wordsTitle: 'A few words for later', wordsLabel: 'What do you want to remember?', putIn: 'Put it in', voiceTitle: 'Record something for later', record: 'Record', stop: 'Stop recording', hear: 'Listen', pause: 'Pause', again: 'Again', speak: 'Speak. Touch when you’re done.', touchToSpeak: 'Touch and speak', settings: 'Settings',
   },
   it: {
     make: 'Nuova capsula', noneTitle: 'Nascondete qualcosa per dopo', noneText: 'Foto, voci, due parole. La aprite insieme tra un anno o quando tornate nello stesso posto.',
@@ -50,6 +50,6 @@ export const copy = defineCopy({
     openIt: 'Apri', shut: 'La capsula è chiusa', readyText: 'Da ora vedete tutto quello che c’è dentro.', opensOnLong: 'La aprite {date}.', comeBack: 'Tornate qui', tapThere: 'Tocca la targhetta nel locale e si apre. Al più tardi si apre da sola {date}.',
     emptied: 'Vuota', emptiedText: 'È stato tolto tutto.', photoOf: 'Foto di {name}', remove: 'Elimina', removeSure: 'Eliminare?', report: 'Segnala',
     leave: 'Lascia la capsula', leaveAsk: 'Lasciare la capsula?', leaveText: 'Le tue cose spariscono con te, il resto rimane agli altri.', leaveAlone: 'Sparisce con tutto quello che c’è dentro.', leaveYes: 'Lascia', gone: 'Questa capsula non c’è', goneText: 'Forse è sparita, o non ne fai più parte.',
-    wordsTitle: 'Due parole per dopo', wordsLabel: 'Parole per la capsula', wordsHint: 'Cosa vuoi ricordare?', putIn: 'Metti dentro', voiceTitle: 'Registra qualcosa per dopo', record: 'Registra', stop: 'Ferma', hear: 'Ascolta', pause: 'Pausa', again: 'Di nuovo', speak: 'Parla. Tocca quando hai finito.', touchToSpeak: 'Tocca e parla', settings: 'Impostazioni',
+    wordsTitle: 'Due parole per dopo', wordsLabel: 'Cosa vuoi ricordare?', putIn: 'Metti dentro', voiceTitle: 'Registra qualcosa per dopo', record: 'Registra', stop: 'Ferma', hear: 'Ascolta', pause: 'Pausa', again: 'Di nuovo', speak: 'Parla. Tocca quando hai finito.', touchToSpeak: 'Tocca e parla', settings: 'Impostazioni',
   },
 });
