@@ -9,7 +9,7 @@ import { Dishes } from './Dish';
 import { Still } from './menu-art';
 import { menuCopy } from './menu-copy';
 import { DishSheet, type Chosen } from './menu-more';
-import { Trouble } from './parts';
+import { menuWord, Trouble } from './parts';
 
 /** So many dishes stand on the page of the venue. A menu only a little longer is shown whole. */
 const TASTE = 5;
@@ -29,7 +29,7 @@ function None({ venue }: { venue: VenueDetail }) {
   const m = useT(menuCopy);
   return (
     <section className="l-part m-part" data-part="menu">
-      <h2>{t('menu')}</h2>
+      <h2>{t(menuWord(venue))}</h2>
       <button type="button" className="m-dish" data-press="" data-wide="" onClick={(event) => { feel('dotyk'); router.push('guest.menu', { venueId: venue.id }, pressOf(event, event.currentTarget)); }}>
         <span className="m-words"><b>{m('empty')}</b><small>{m('emptyText')}</small></span>
         <span className="m-pic"><Still name="plate" of={venue.id} /></span>
@@ -53,13 +53,13 @@ function Taste({ venue }: { venue: VenueDetail }) {
   return (
     <section className="l-part m-part" data-part="menu">
       <div className="m-part-head">
-        <h2>{t('menu')}</h2>
+        <h2>{t(menuWord(venue))}</h2>
         {all.length ? <IconButton icon="search" look="soft" label={m('find')} onPress={(press) => { feel('dotyk'); router.push('guest.menu', { venueId: venue.id, find: true }, press); }} /> : null}
       </div>
       {menu.status === 'error' ? <Trouble error={menu.error} onAgain={menu.refetch} what="thing" /> : menu.status === 'loading' ? <Wait blocks={[1.4, 1, 1]} /> : (
         <>
           <Dishes dishes={shown} place={venue} onOpen={(dish, section) => setChosen({ dish, section })} />
-          {all.length > shown.length ? <Button look="soft" arrow onPress={(press) => router.push('guest.menu', { venueId: venue.id }, press)}>{m('whole', { count: all.length })}</Button> : null}
+          {all.length > shown.length ? <Button look="soft" arrow onPress={(press) => router.push('guest.menu', { venueId: venue.id }, press)}>{menuWord(venue) === 'menu' ? m('whole', { count: all.length }) : m('everything', { count: all.length })}</Button> : null}
         </>
       )}
       <DishSheet venue={venue} chosen={chosen} onClose={() => setChosen(null)} />

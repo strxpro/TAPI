@@ -24,7 +24,7 @@ import { DishSheet, type Chosen } from './menu-more';
 import { Tools, type Tag } from './menu-tools';
 import { ANY, dishesOf, howMany, leftOf, offerOf, type Want } from './menu-want';
 import { Named } from './Named';
-import { capital, Trouble } from './parts';
+import { capital, menuWord, Trouble } from './parts';
 import './lokal.css';
 
 export default function Menu({ params, entryKey }: ScreenProps<'guest.menu'>) {
@@ -116,7 +116,7 @@ function Whole({ view, venue, menu, find }: { view: RefObject<HTMLDivElement | n
   return (
     <>
       <div className="m-hero">
-        <Nazwa as="h1" max={104} lines={1}>{t('menu')}</Nazwa>
+        <Nazwa as="h1" max={104} lines={1}>{t(menuWord(venue))}</Nazwa>
         <span><InFrame photo={venue.cover} kind={venue.kind} corner={26} /></span>
       </div>
       <Tools view={view} sections={left.groups.flatMap(({ id, name }) => (name ? [{ id, name }] : []))} query={query} onQuery={onQuery} find={find} chosen={useful ? howMany(want) : null} onFilter={() => { feel('dotyk'); setFiltering(true); }} tags={tags} />

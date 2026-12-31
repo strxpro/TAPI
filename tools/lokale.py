@@ -80,6 +80,12 @@ WORDS = {
         'en': 'The terrace is right on the square, in the middle of town. The menu is mostly the sea: oysters, mussels, octopus with potatoes. The bar opens at 10:00, the kitchen at noon.',
         'it': 'La terrazza è proprio sulla piazza, in centro. In carta soprattutto mare: ostriche, cozze, polpo con patate. Il bar apre alle 10:00, la cucina a mezzogiorno.',
     }},
+    # The break is told by the season and by `DAYS`.
+    'zamek-pszczyna': {'hoursNote': {
+        'pl': 'To godziny od stycznia do czerwca, ostatnie wejście godzinę przed zamknięciem. We wtorki wstęp bezpłatny, liczba biletów jest ograniczona.',
+        'en': 'These are the hours from January to June, last entry an hour before closing. Free entry on Tuesdays, with a limited number of tickets.',
+        'it': 'Questi sono gli orari da gennaio a giugno, ultimo ingresso un’ora prima della chiusura. Il martedì l’ingresso è gratuito, con un numero limitato di biglietti.',
+    }},
 }
 PICTURES = {
     'il-baretto-1': {'pl': 'Napój z miętą i limonką w słoiku', 'en': 'A jar with mint and lime', 'it': 'Una bevanda con menta e lime in un barattolo'},

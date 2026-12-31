@@ -46,6 +46,8 @@
 .l-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .l-tags > span { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 10px; background: var(--glow); font-size: .84375rem; font-weight: 700; }
 .l-facts { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; min-height: 48px; margin-bottom: 14px; line-height: 1.16; }
+/* Between „Otwarte do 22:00” and the big buttons: a doubt that belongs to the line above it. */
+.l-fest { margin: -8px 0 14px; }
 .l-open { flex: 1; min-width: 0; min-height: 48px; text-align: left; }
 .l-open > b { display: block; font-size: calc(20px + var(--more)); font-weight: 880; letter-spacing: -.015em; text-wrap: balance; }
 .l-open > span { display: block; margin-top: 3px; font-size: .9375rem; font-weight: 640; color: var(--sub); }

@@ -13,6 +13,7 @@ import { router, sheets } from '../../shell/app';
 import { copy } from './copy';
 import type { Shown } from './Head';
 import { Here } from './Here';
+import { isHoliday } from './holiday';
 import { average, todayAt, useFollow, useKeep, useMetres, useOpenWords } from './parts';
 
 /** The way there: the same sheet as on the map. */
@@ -67,6 +68,8 @@ export function Card({ venue, refetch, onHours, onTable }: { venue: Shown; refet
   const signedIn = Boolean(useSession()?.me);
   const table = useQuery('bookings.mine', { when: 'upcoming' }, { enabled: signedIn && books }).data?.items
     .find((one) => one.venue.id === venue.id && (one.status === 'confirmed' || one.status === 'pending'));
+  // We know its usual week, not what hangs on the door on New Year's Eve.
+  const festive = venue.listed && venue.open.why === 'hours' && isHoliday(todayAt({ timezone: venue.timezone ?? 'Europe/Warsaw' }), venue.town?.country ?? 'PL');
   const known = venue.open.why !== 'no_hours';
   const far = metres === null ? null : minutesOnFoot(metres) <= 40 ? t('walk', { count: minutesOnFoot(metres) }) : f.distance(metres);
   const line = [kindText(venue, locale), far ?? venue.district].filter(Boolean).join(', ');
@@ -89,6 +92,7 @@ export function Card({ venue, refetch, onHours, onTable }: { venue: Shown; refet
           <u>{rating ? t('reviewsCount', { count: rating.count }) : t('noReviewsYet')}</u>
         </button>}
       </div>
+      {festive ? <p className="l-given l-fest">{t('holiday')}</p> : null}
       <div className="l-do">
         <Button icon="near" onPress={() => goThere(venue, metres)}>{t('route')}</Button>
         {table ? <Button look="full" icon="calendar" morph={`booking-${table.id}`} label={t('yourTable')} onPress={(press) => router.push('guest.booking', { bookingId: table.id }, press)}>{t('tableTime', { time: f.time(table.time) })}</Button>

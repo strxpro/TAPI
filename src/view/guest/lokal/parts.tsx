@@ -70,6 +70,8 @@ export function useMetres(venue: (Pick<VenueDetail, 'lat' | 'lng'> & Partial<Pic
   return venue.distanceM ?? (here ? distanceM(here, venue) : null);
 }
 
+/** A museum has tickets and a shop has shelves: „Menu” is for those who cook. */
+export const menuWord = ({ kind }: Pick<VenueDetail, 'kind'>): 'menu' | 'tickets' | 'shelf' => (kind === 'culture' ? 'tickets' : kind === 'shop' ? 'shelf' : 'menu');
 export const todayAt = (venue: Pick<VenueDetail, 'timezone'>): string => venueToday(data.serverNow(), venue.timezone);
 
 export const weekdayOf = (date: string): Weekday => ((new Date(`${date}T12:00:00Z`).getUTCDay() || 7) as Weekday);
