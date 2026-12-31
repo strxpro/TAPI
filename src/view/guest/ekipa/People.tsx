@@ -143,7 +143,7 @@ export function AskCard({ ask }: { ask: FriendAsk }) {
   const yes = useAct(() => say(true), { back: false });
   const name = firstName(ask.person.name);
   return (
-    <section className="zn-ask k-rise" aria-label={t('asksIn', { name })} {...barwa(166)}>
+    <section className="zn-ask k-rise" aria-label={t('asksIn', { name })} {...barwa(92)}>
       <Person name={ask.person.name} id={ask.person.id} avatar={ask.person.avatar} size={52} silent />
       <p><b>{name}</b><small>{ask.handle ? `@${ask.handle}` : t('wantsIn')}</small></p>
       <Button size="small" act={yes}>{t('accept')}</Button>

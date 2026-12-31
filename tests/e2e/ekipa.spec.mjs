@@ -1,47 +1,117 @@
+/** „Znajomi”: people, invitations, blocks, groups, the ranking and a friend's page. Stories and capsules: relacje-znajomych, kapsula. */
 import { test } from './harness.mjs';
-import { call, expect, faults, phone, screenName, show, signIn, top } from './ekipa/lib.mjs';
+import { call, expect, faults, phone, screenName, sheet, show, signIn, top } from './ekipa/lib.mjs';
 
 const dialog = (h) => h.page.locator('[role=dialog]').last();
-const crew = async (h) => {
+const button = (at, name) => at.getByRole('button', { name, exact: typeof name === 'string' });
+const crew = async (h, part) => {
   await h.page.evaluate(() => window.router.select('guest.crew'));
   await h.wait(700);
+  if (part) { await h.tap(top(h).locator('.zn-parts').getByRole('tab', { name: new RegExp(part) }).or(top(h).locator('.zn-parts').getByRole('button', { name: new RegExp(part) })).or(top(h).locator('.zn-parts').getByRole('radio', { name: new RegExp(part) })).first()); await h.wait(700); }
 };
-/** The two buttons under the ranking: lift them over the bar first, as a thumb would. */
-const reach = async (h, name) => {
-  await button(top(h), name).evaluate((el) => el.scrollIntoView({ block: 'center' }));
+const reach = async (h, what) => {
+  await what.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await h.wait(300);
-  await h.tap(button(top(h), name));
+  await h.tap(what);
 };
-const button = (at, name) => at.getByRole('button', { name, exact: true });
+const friends = async (h) => (await call(h, 'friends.list')).value;
+const other = 'druga@example.org';
 
 test('G-EKIPA-01 G-01 bez konta ekran zaprasza, a kod nie wymaga konta', phone, async (h) => {
   await h.page.waitForFunction(() => Boolean(window.data?.engine));
   await crew(h);
-  await expect(top(h).getByRole('heading', { level: 1 })).toContainText('Kto');
+  await expect(top(h).getByRole('heading', { level: 1 })).toContainText('Znajomi');
   await expect(top(h).getByText(/online|aktywn/i)).toHaveCount(0);
+  await expect(button(top(h), 'Wejdź')).toBeVisible();
   await h.tap(button(top(h), 'Mam kod'));
   await h.wait(600);
   await h.page.keyboard.type('ZZZZ2222');
   await expect(dialog(h).getByText(/Nie znamy takiego kodu/)).toBeVisible();
 });
 
-test('G-EKIPA-01 G-EKIPA-05 znajomi są prawdziwi, a ostatnia wizyta ma tylko dzień', phone, async (h) => {
+test('G-EKIPA-01 G-EKIPA-05 lista to prawdziwi znajomi, a ostatnia wizyta ma tylko dzień', phone, async (h) => {
   await signIn(h);
   await crew(h);
-  await reach(h, 'Znajomi');
-  await h.wait(600);
-  const { value } = await call(h, 'friends.list');
-  for (const { name } of value.items ?? value) await expect(dialog(h).getByText(name, { exact: true })).toBeVisible();
-  const seen = await dialog(h).innerText();
-  expect(seen).toContain('Ostatnio:');
-  expect(seen).not.toMatch(/\d{1,2}:\d{2}/);
+  const list = await friends(h);
+  expect(list.length).toBeGreaterThan(1);
+  for (const { name } of list) await expect(top(h).locator('.zn-list').getByText(name, { exact: true })).toBeVisible();
+  await expect(top(h).locator('.zn-row')).toHaveCount(list.length);
+  const { value: here } = await call(h, 'friends.here');
+  for (const { person } of here.friends) await expect(top(h).locator('.zn-row', { hasText: person.name })).toContainText('do ');
+  // Whoever is not „Jestem tu” has a day at most, never an hour.
+  const quiet = list.filter(({ id }) => !here.friends.some(({ person }) => person.id === id));
+  for (const { name } of quiet) expect(await top(h).locator('.zn-row', { hasText: name }).innerText()).not.toMatch(/\d{1,2}:\d{2}/);
+});
+
+test('G-EKIPA-08 „Teraz w” pokazuje tylko tych, którzy powiedzieli „Jestem tu”, i mówi im, kiedy będę', phone, async (h) => {
+  await signIn(h);
+  await crew(h);
+  const { value: here } = await call(h, 'friends.here');
+  await expect(top(h).locator('.zn-herecard')).toHaveCount(here.friends.length);
+  const card = top(h).locator('.zn-herecard').first();
+  await h.tap(card.getByRole('button', { name: /^Będę o/ }));
+  await expect(card.getByRole('button', { name: /^Czekają na Ciebie o/ })).toBeVisible();
+  const { value } = await call(h, 'talks.messages', { talkId: here.friends[0].talkId });
+  expect((value.messages ?? value.items).some(({ me, content }) => me && content.type === 'eta')).toBe(true);
+});
+
+test('G-EKIPA-01 szukanie: ze znajomych od razu, obcy nick dopiero na prośbę', phone, async (h) => {
+  await signIn(h);
+  await crew(h);
+  const [one] = await friends(h);
+  const field = top(h).locator('.zn-find input');
+  await field.fill(one.name.slice(0, 4).toLowerCase());
+  await expect(top(h).locator('.zn-row')).toHaveCount(1);
+  await expect(top(h).locator('.zn-row')).toContainText(one.name);
+  await field.fill('nikt_taki_nie_istnieje');
+  await expect(top(h).locator('.zn-row')).toHaveCount(0);
+  await expect(top(h).getByText(/Nikt nie ma nicku/)).toHaveCount(0);
+  await field.fill('nikt_taki');
+  await h.tap(button(top(h), 'Szukaj @nikt_taki w TAPI'));
+  await expect(top(h).getByText('Nikt nie ma nicku @nikt_taki')).toBeVisible();
+});
+
+test('G-EKIPA-03 dodanie po nicku: prośba, cisza po odmowie, zgoda łączy oboje', phone, async (h) => {
+  await signIn(h);
+  await signIn(h, other, 'Kasia');
+  await call(h, 'profile.setHandle', { handle: 'kasia_je' });
+  await signIn(h);
+  await crew(h);
+  await h.tap(button(top(h), 'Dodaj'));
+  await h.wait(800);
+  await dialog(h).getByLabel(/^Nick/).fill('kasia_je');
+  await h.tap(button(dialog(h), 'Szukaj @kasia_je w TAPI'));
+  await h.tap(button(dialog(h).locator('.zn-found'), 'Dodaj'));
+  await expect.poll(async () => (await call(h, 'friends.asks')).value.mine.length).toBe(1);
+  // Her side: two answers, and a refusal that I never hear about.
+  await signIn(h, other, 'Kasia');
+  await crew(h);
+  await expect(top(h).locator('.zn-ask')).toContainText('Ola');
+  await h.tap(button(top(h).locator('.zn-ask'), 'Nie teraz, Ola'));
+  await expect(top(h).locator('.zn-ask')).toHaveCount(0);
+  await signIn(h);
+  expect((await call(h, 'friends.asks')).value.mine).toHaveLength(1);
+  expect((await friends(h)).map(({ name }) => name)).not.toContain('Kasia');
+  await call(h, 'friends.cancelAsk', { askId: (await call(h, 'friends.asks')).value.mine[0].id });
+});
+
+test('G-EKIPA-03 zgoda na prośbę dodaje osobę do listy od razu', phone, async (h) => {
+  await signIn(h);
+  await call(h, 'profile.setHandle', { handle: 'ola_je' });
+  await signIn(h, other, 'Kasia');
+  await call(h, 'friends.ask', { handle: 'ola_je' });
+  await signIn(h);
+  await crew(h);
+  await h.tap(button(top(h).locator('.zn-ask'), 'Dodaj'));
+  await expect(top(h).locator('.zn-row', { hasText: 'Kasia' })).toBeVisible();
+  await expect(top(h).locator('.zn-ask')).toHaveCount(0);
 });
 
 test('G-EKIPA-01 konto bez znajomych dostaje zaproszenie, nie pustkę', phone, async (h) => {
   await signIn(h);
-  await signIn(h, 'druga@example.org', 'Kasia');
+  await signIn(h, other, 'Kasia');
   await crew(h);
-  await h.tap(button(top(h), 'Zaproś'));
+  await h.tap(button(top(h), 'Dodaj pierwszą osobę'));
   await h.wait(900);
   await expect(dialog(h)).toHaveAttribute('data-sheet', 'crew-invite');
   await h.tap(button(dialog(h), 'Wyślij link'));
@@ -49,20 +119,79 @@ test('G-EKIPA-01 konto bez znajomych dostaje zaproszenie, nie pustkę', phone, a
   expect(h.calls('share.text')[0].params.url).toMatch(/^https:\/\/tapi\.app\/z\/[A-Z0-9]{8}$/);
 });
 
+test('G-EKIPA-02 zaproszenie mówi prawdę o ważności, a dotknięcie kodu kopiuje sam kod', phone, async (h) => {
+  await signIn(h);
+  await sheet(h, 'crew-invite', { kind: 'friend' });
+  await expect(dialog(h).getByText(/Link działa 7 dni i dla 20 osób/)).toBeVisible();
+  await expect(dialog(h).getByText(/zł/)).toHaveCount(0);
+  await reach(h, dialog(h).getByRole('button', { name: /^Kod / }));
+  await expect.poll(() => h.calls('clipboard.write').at(-1)?.params.text ?? '').toMatch(/^[A-Z0-9]{8}$/);
+  await h.tap(button(dialog(h), 'Kopiuj link'));
+  await expect.poll(() => h.calls('clipboard.write').at(-1)?.params.text ?? '').toMatch(/^https:\/\/tapi\.app\/z\/[A-Z0-9]{8}$/);
+});
+
 test('G-EKIPA-03 blokada zdejmuje z listy, odblokowanie jest w tym samym miejscu', phone, async (h) => {
   await signIn(h);
-  const list = async () => { const { value } = await call(h, 'friends.list'); return (value.items ?? value).map((one) => one.name); };
-  const [name] = await list();
+  const [{ name }] = await friends(h);
+  const names = async () => (await friends(h)).map((one) => one.name);
   await crew(h);
-  await reach(h, 'Znajomi');
-  await h.wait(600);
-  await h.tap(dialog(h).getByText(name, { exact: true }));
+  await reach(h, top(h).locator('.zn-row-in', { hasText: name }));
+  await expect.poll(() => screenName(h)).toBe('guest.friend');
+  await h.wait(700);
+  await h.tap(button(top(h), `Więcej: ${name}`));
   await h.wait(600);
   await h.tap(button(dialog(h), 'Zablokuj'));
   await h.wait(500);
-  expect(await list()).toContain(name);
+  expect(await names()).toContain(name);
   await h.tap(button(dialog(h), 'Zablokuj'));
-  await expect.poll(list).not.toContain(name);
+  await expect.poll(names).not.toContain(name);
+  await crew(h);
+  await sheet(h, 'crew-friends', {});
+  await expect(dialog(h).getByText('Zablokowani')).toBeVisible();
+  await h.tap(dialog(h).getByRole('button', { name: `Odblokuj: ${name}` }));
+  await expect.poll(async () => (await call(h, 'friends.blocked')).value.length).toBe(0);
+});
+
+test('strona znajomego: tylko to, co ta osoba pokazuje, i trzy rzeczy do zrobienia razem', phone, async (h) => {
+  await signIn(h);
+  const { value: here } = await call(h, 'friends.here');
+  const { person } = here.friends[0];
+  const { value: page } = await call(h, 'friends.page', { personId: person.id });
+  await show(h, 'guest.friend', { personId: person.id });
+  await expect(top(h).getByRole('heading', { level: 1 })).toContainText(person.name.split(' ')[0]);
+  await expect(top(h).getByText('Teraz tutaj')).toBeVisible();
+  if (page.ranking) await expect(top(h).locator('.zn-facts')).toContainText(`${page.ranking.place}.`);
+  await expect(top(h).locator('.ka-tile')).toHaveCount(page.capsules.length);
+  await h.tap(button(top(h), 'Napisz'));
+  await expect.poll(() => screenName(h)).toBe('guest.talk');
+});
+
+test('G-EKIPA-09 grupa z okolicy: prośba, cofnięcie, a ludzi z zewnątrz nie widać', phone, async (h) => {
+  await signIn(h);
+  await crew(h, 'Grupy');
+  const group = top(h).locator('.zn-group', { has: h.page.getByRole('button', { name: 'Poproś o wejście' }) }).first();
+  await group.scrollIntoViewIfNeeded();
+  const name = await group.locator('b').first().innerText();
+  const same = top(h).locator('.zn-group', { hasText: name });
+  await expect(same.locator('.k-person')).toHaveCount(0);
+  await reach(h, button(group, 'Poproś o wejście'));
+  await expect(same.getByText('Prośba wysłana')).toBeVisible();
+  await reach(h, button(same, 'Cofnij'));
+  await expect(button(same, 'Poproś o wejście')).toBeVisible();
+});
+
+test('G-EKIPA-09 grupy da się szukać i zawęzić tematem', phone, async (h) => {
+  await signIn(h);
+  await crew(h, 'Grupy');
+  const before = await top(h).locator('.zn-group').count();
+  expect(before).toBeGreaterThan(1);
+  await h.tap(button(top(h).locator('.zn-topics'), 'Kawa'));
+  await h.wait(500);
+  expect(await top(h).locator('.zn-group').count()).toBeLessThan(before);
+  await top(h).locator('.zn-find input').fill('czegoś takiego nie ma');
+  await expect(top(h).getByText('Nie ma takiej grupy')).toBeVisible();
+  await reach(h, button(top(h), 'Pokaż wszystkie'));
+  await expect(top(h).locator('.zn-group')).toHaveCount(before);
 });
 
 test('G-EKIPA-02 zaproszenie z linku widać przed dołączeniem i bez konta', { ...phone, boot: { start: 'recovered', opened: { from: 'link', url: 'tapi://p/PATEK234' } } }, async (h) => {
@@ -79,7 +208,7 @@ test('G-EKIPA-02 po zalogowaniu w trakcie dołącza samo i dopiero wtedy', phone
   await show(h, 'guest.invite', { code: 'PATEK234', kind: 'room' });
   await h.tap(button(top(h), 'Dołącz'));
   await expect(dialog(h)).toHaveAttribute('data-sheet', 'sign-in');
-  await signIn(h, 'druga@example.org', 'Kasia');
+  await signIn(h, other, 'Kasia');
   await expect.poll(async () => (await call(h, 'rooms.get', { roomId: 'r-piatek' })).value?.people.some(({ name, me }) => me && name === 'Kasia'), { timeout: 8000 }).toBe(true);
 });
 
@@ -96,11 +225,13 @@ test('G-EKIPA-04 ranking z prawdziwych punktów, można się ukryć', phone, asy
   const { value } = await call(h, 'friends.ranking', { period: 'month' });
   const rows = value.rows ?? value.items ?? value;
   expect(rows.length).toBeGreaterThan(1);
+  await expect(top(h).locator('.zn-rank')).toHaveCount(rows.length);
   await expect(top(h).getByText('Ty', { exact: true })).toBeVisible();
-  await h.tap(top(h).getByText('Ukryj mnie'));
-  await h.wait(600);
-  await expect(top(h).getByText('Nie widać mnie')).toBeVisible();
-  expect((await call(h, 'session.get')).value.me.privacy.inFriendsRanking).toBe(false);
+  const visible = top(h).getByRole('switch', { name: /Pokazuj mnie w rankingu/ });
+  await expect(visible).toBeChecked();
+  await reach(h, visible);
+  await expect(visible).not.toBeChecked();
+  await expect.poll(async () => (await call(h, 'session.get')).value.me.privacy.inFriendsRanking).toBe(false);
 });
 
 test('G-EKIPA W-01 brak sieci: zdanie, ponowienie i wyjście', phone, async (h) => {

@@ -24,7 +24,7 @@ import { useSaid } from './say';
 import { Shell } from './Shell';
 import './kapsula.css';
 
-const HUES = [92, 355, 232, 156, 293, 37] as const;
+const HUES = [92, 355, 232, 293, 37] as const;
 const APART = 0.72;
 const PARTY_MS = 1_900;
 /** Where the things fly to, from the middle of the capsule: x and y in px, then the turn. */
@@ -155,9 +155,9 @@ function Fill({ one, part, line }: { one: CapsuleData; part: Spring; line: strin
       </Press>
       <ul className="ka-in" aria-label={t('whoAdded')}>{one.people.map(({ person, me, added }) => <li key={person.id} data-added={added || undefined} aria-label={`${me ? t('you') : person.name}: ${t(added ? 'added' : 'notYet')}`}><Person name={person.name} id={person.id} avatar={person.avatar} size={46} silent />{added ? <i><Icon name="check" size={14} weight={3.6} /></i> : null}</li>)}<li className="ka-until">{line}</li></ul>
       <div className="ka-puts">
-        <button type="button" data-press="" aria-busy={busy === 'photo' || shot.busy || undefined} disabled={busy !== null} onClick={() => { feel('dotyk'); void shot.take('library'); }} {...barwa(92)}><Icon name="image" size={30} weight={2.1} /><b>{t('photo')}</b></button>
-        <button type="button" data-press="" aria-busy={busy === 'voice' || undefined} disabled={busy !== null} onClick={() => void voice()} {...barwa(232)}><Glyph name="mic" size={30} weight={2.1} /><b>{t('voice')}</b></button>
-        <button type="button" data-press="" aria-busy={busy === 'text' || undefined} disabled={busy !== null} onClick={() => void words()} {...barwa(166)}><Icon name="edit" size={30} weight={2.1} /><b>{t('words')}</b></button>
+        <button type="button" data-press="" aria-busy={busy === 'photo' || shot.busy || undefined} disabled={busy !== null} onClick={() => { feel('dotyk'); void shot.take('library'); }}><Icon name="image" size={30} weight={2.1} /><b>{t('photo')}</b></button>
+        <button type="button" data-press="" aria-busy={busy === 'voice' || undefined} disabled={busy !== null} onClick={() => void voice()}><Glyph name="mic" size={30} weight={2.1} /><b>{t('voice')}</b></button>
+        <button type="button" data-press="" aria-busy={busy === 'text' || undefined} disabled={busy !== null} onClick={() => void words()}><Icon name="edit" size={30} weight={2.1} /><b>{t('words')}</b></button>
       </div>
       <button type="button" className="ka-quiet" data-press="" disabled={busy !== null || shot.busy} onClick={() => { feel('dotyk'); void shot.take('camera'); }}><Icon name="camera" size={20} weight={2.3} />{t('takeNow')}</button>
       <Odmowa error={error ?? back.error} />

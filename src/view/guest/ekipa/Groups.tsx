@@ -115,7 +115,7 @@ export function GroupAskCard({ ask }: { ask: GroupAsk }) {
   const yes = useAct(() => say(true), { back: false });
   const name = firstName(ask.person.name);
   return (
-    <section className="zn-ask k-rise" aria-label={t('wantsGroup', { name, group: ask.group.name })} {...barwa(166)}>
+    <section className="zn-ask k-rise" aria-label={t('wantsGroup', { name, group: ask.group.name })} {...barwa(293)}>
       <Person name={ask.person.name} id={ask.person.id} avatar={ask.person.avatar} size={52} silent />
       <p><b>{name}</b><small>{t('toGroup', { group: ask.group.name })}</small>{ask.text ? <q>{ask.text}</q> : null}</p>
       <Button size="small" act={yes}>{t('letIn')}</Button>

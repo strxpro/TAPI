@@ -48,6 +48,8 @@
 .re-own > .re-again { width: 56px; padding: 0; background: var(--black); color: var(--white); }
 
 /* ── adding ── */
+/* A refusal stands on a full colour: a white slip, so that it can be read. */
+.re-new .t-refusal, .re-sheet .t-refusal { padding: 10px 14px; border-radius: 15px; background: var(--white); color: var(--black); }
 .re-new { width: 100%; height: 100%; }
 .re-new .k-view { padding: 0; overflow: hidden; }
 .re-new .k-main { height: 100%; display: flex; flex-direction: column; padding: 0; gap: 0; }
@@ -82,6 +84,13 @@
 .re-seen > b { text-decoration: underline; text-underline-offset: 4px; font-weight: 800; }
 .re-new[data-photo] .re-seen { color: var(--white); }
 .re-new[data-photo] .re-tools > .k-button { background: var(--full); color: var(--onfull); }
+
+@media (max-height: 700px) {
+  .re-page > textarea[data-size='5'] { font-size: min(4.5rem, 15vw); }
+  .re-page > textarea[data-size='4'] { font-size: min(3.5rem, 12vw); }
+  .re-with > button { min-height: 46px; }
+  .re-tools { gap: 7px; padding-bottom: 12px; }
+}
 
 /* ── sheets ── */
 .re-sheet { display: flex; flex-direction: column; gap: 14px; }

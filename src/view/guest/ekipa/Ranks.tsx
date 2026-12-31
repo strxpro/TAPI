@@ -18,6 +18,8 @@ type Row = FriendsRanking['rows'][number];
 const placeIn = (rows: readonly Row[], many: number) => 1 + rows.filter((row) => row.points > many).length;
 /** Gold, silver and bronze of our own palette. */
 const STEP_HUE = [92, 232, 37] as const;
+/** On the yellow page of the ranking the first one is not yellow. */
+const BEST_HUE = [355, 232, 37] as const;
 
 /** The three best of the month on their steps: the way to the whole ranking. */
 export function Podium() {
@@ -73,10 +75,10 @@ export function Ranks({ enabled = true }: { enabled?: boolean }) {
           const title = LEVELS.find((one) => one.level === level)?.name;
           const name = mine ? t('you') : person.name;
           return (
-            <button key={person.id} type="button" className="zn-rank k-rise" data-flip={person.id} data-me={mine || undefined} data-top={many > 0 && place <= 3 ? place : undefined} style={{ '--turn': Math.min(i, 6) } as CSSProperties} {...barwa(many > 0 && place <= 3 ? STEP_HUE[place - 1]! : { id: person.id })} data-press="" aria-label={t('place', { place, name, points: f.points(many) })}
+            <button key={person.id} type="button" className="zn-rank k-rise" data-flip={person.id} data-me={mine || undefined} data-top={many > 0 && place <= 3 ? place : undefined} style={{ '--turn': Math.min(i, 6) } as CSSProperties} {...barwa(many > 0 && place <= 3 ? BEST_HUE[place - 1]! : { id: person.id })} data-press="" aria-label={t('place', { place, name, points: f.points(many) })}
               onClick={(event) => { feel('rosnie'); if (mine) router.push('guest.points', {}, pressOf(event, event.currentTarget)); else openFriend(person.id, pressOf(event, event.currentTarget)); }}>
               <b className="zn-place">{place}</b>
-              <Person name={person.name} id={person.id} avatar={person.avatar} size={48} silent />
+              <Person name={person.name} id={person.id} avatar={person.avatar} size={place === 1 && many > 0 ? 62 : 48} silent />
               <span className="zn-row-main"><b>{name}{place === 1 && many > 0 ? <Icon name="crown" size={17} weight={2.4} /> : null}</b><small>{[places === null || places === undefined ? null : counted(locale, places, 'place'), title ? f.pick(title) : null].filter(Boolean).join(', ')}</small></span>
               <strong><Count value={many} format={(value) => f.points(Math.round(value))} /></strong>
             </button>

@@ -1,6 +1,6 @@
 /** A new story: a photo, or a colour with words as big as the screen allows. Then where I am and who does not get to see it. */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { data, useMutation, useQuery } from '../../api';
+import { data, isApiError, useMutation, useQuery } from '../../api';
 import type { Id, TalkTheme, VenueRef } from '../../api/contract';
 import { MOMENT, TALK_THEMES, TEXT } from '../../config/business';
 import { useFormat, useT } from '../../i18n/core';
@@ -89,7 +89,7 @@ export default function New({ params, entryKey }: ScreenProps<'guest.moment-new'
           <button type="button" className="re-seen" data-press="" onClick={async () => { feel('dotyk'); const chosen = await sheets.ask('moment-hide', { personIds: hidden }); if (chosen) setHidden(chosen.personIds); }}>
             <Icon name="eye" size={20} weight={2.3} /><span>{hidden.length ? t('hiddenN', { count: hidden.length }) : t('friendsSee')}</span><b>{t('change')}</b>
           </button>
-          <Odmowa error={trouble} />
+          {isApiError(trouble, 'offline') ? null : <Odmowa error={trouble} />}
           <Button act={send} disabled={empty || left < 1}>{left < 1 ? t('noneLeft') : empty ? t('writeOrPhoto') : t('publish')}</Button>
         </footer>
       </Screen>

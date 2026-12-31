@@ -51,7 +51,7 @@ export default function Crew({ entryKey, active }: ScreenProps<'guest.crew'>) {
 }
 
 const DOOR: readonly { id: 'door1' | 'door2' | 'door3' | 'door4'; icon: IconName; hue: number }[] = [
-  { id: 'door1', icon: 'people', hue: 166 }, { id: 'door2', icon: 'chat', hue: 232 }, { id: 'door3', icon: 'image', hue: 62 }, { id: 'door4', icon: 'lock', hue: 355 },
+  { id: 'door1', icon: 'people', hue: 92 }, { id: 'door2', icon: 'chat', hue: 232 }, { id: 'door3', icon: 'image', hue: 37 }, { id: 'door4', icon: 'lock', hue: 355 },
 ];
 /** Nobody is signed in: what this place is, in four signs, and one way in. */
 function Door({ ground }: { ground: 'glow' | 'full' }) {

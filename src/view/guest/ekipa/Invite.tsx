@@ -33,7 +33,7 @@ export default function Invite({ params, entryKey }: ScreenProps<'guest.invite'>
   const error = accept.error ?? joinRoom.error ?? joinTeam.error;
   const leave = () => (router.nav.stacks['guest.crew'].length > 1 ? router.back() : router.select('guest.city'));
   const it = preview.data;
-  const hue = done ? 166 : it?.kind === 'team' ? hueFor(it.venue) : it?.kind === 'room' ? 232 : 293;
+  const hue = done ? 92 : it?.kind === 'team' ? hueFor(it.venue) : it?.kind === 'room' ? 232 : 293;
   useLight(entryKey, hue);
   useEffect(() => { if (done) feel('zgoda'); }, [done]);
   const page = (body: ReactNode, foot?: ReactNode) => (

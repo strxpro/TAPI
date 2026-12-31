@@ -103,7 +103,7 @@ function Page({ page, hue }: { page: FriendPage; hue: number }) {
 
       <div className="zn-facts">
         {ranking ? <button type="button" data-press="" {...barwa(dye(92, hue))} onClick={(event) => { feel('rosnie'); router.push('guest.ranking', {}, pressOf(event, event.currentTarget)); }}><b>{ranking.place}.</b><span>{t('inMonth', { count: ranking.place, of: ranking.of })}</span><small>{f.points(ranking.points)}</small></button> : null}
-        {places !== null ? <div {...barwa(dye(166, hue))}><b>{places}</b><span>{t('placesKnown', { count: places })}</span><small>{t('sinceShort', { date: f.date(since, 'short') })}</small></div> : null}
+        {places !== null ? <div {...barwa(dye(355, hue))}><b>{places}</b><span>{t('placesKnown', { count: places })}</span><small>{t('sinceShort', { date: f.date(since, 'short') })}</small></div> : null}
       </div>
 
       {lastVisit && !there ? (

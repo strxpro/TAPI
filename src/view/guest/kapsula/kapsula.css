@@ -10,6 +10,8 @@
 .ka-shell .ka-light { fill: none; stroke: var(--white); stroke-width: 6; stroke-linecap: round; opacity: .9; }
 .ka-shell .ka-seam { fill: none; stroke: var(--full); stroke-width: 2.4; }
 
+.ka .t-refusal { padding: 10px 14px; border-radius: 15px; background: var(--white); color: var(--black); text-align: center; }
+
 /* ── on the shelf ── */
 .ka-none { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 22px 0 0; text-align: center; }
 .ka-none > div { padding: 30px 0 14px; }
@@ -21,7 +23,7 @@
 .ka-tile { width: 100%; min-height: 118px; display: flex; align-items: center; gap: 16px; padding: 20px 18px 14px 18px; border-radius: var(--r-card); background: var(--full); color: var(--onfull); transition: transform 220ms var(--ease-spring); }
 .ka-tile:active { transform: scale(.965); }
 .ka-tile-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.ka-tile-main > b { font: 900 1.375rem/1.04 var(--font-head); letter-spacing: -.035em; overflow-wrap: break-word; }
+.ka-tile-main > b { font: 900 min(1.375rem, 6.4vw)/1.04 var(--font-head); letter-spacing: -.035em; overflow-wrap: break-word; }
 .ka-tile-main > small { font-size: var(--t-body); font-weight: 650; line-height: 1.25; }
 .ka-tile-who { display: flex; align-items: center; margin-top: 5px; }
 .ka-tile-who > span { margin-right: -7px; border-radius: 50%; box-shadow: 0 0 0 2.5px var(--full); }
@@ -131,4 +133,10 @@
 .ka-more > ul > li { min-height: 58px; display: flex; align-items: center; gap: 12px; }
 .ka-more > ul > li > b { flex: 1; min-width: 0; font-size: 1.0625rem; font-weight: 780; overflow-wrap: break-word; }
 .ka-more > ul > li > small { display: flex; align-items: center; gap: 5px; color: var(--sub); font-size: var(--t-small); font-weight: 680; }
+@media (max-width: 370px) {
+  .ka-tile { gap: 13px; padding: 18px 14px 13px; }
+  .ka-tile > .ka-shell { width: 58px !important; height: 61px !important; }
+  .ka-go { width: 46px; height: 46px; }
+}
+@media (max-height: 700px) { .ka-press { padding-top: 46px; gap: 14px; } .ka-preview { padding: 34px 0 18px; } }
 @media (prefers-reduced-motion: reduce) { .ka-out { animation: k-in var(--fade) linear both; transform: translate(var(--x), var(--y)); } .ka-puts > button[aria-busy] > svg { animation: none; opacity: .5; } .ka-tile, .ka-who, .ka-when > button { transition: none; } }
