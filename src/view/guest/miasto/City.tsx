@@ -102,7 +102,7 @@ function Veil({ box, venue }: { box: RefObject<HTMLElement | null>; venue: Venue
       Array.from(sky.children, (sheet, i) => {
         const [from, to] = [sheet, own.children[i]];
         if (from instanceof HTMLElement && to instanceof HTMLElement) {
-          to.style.opacity = from.style.opacity;
+          to.style.transform = from.style.transform;
           to.style.visibility = from.style.visibility;
         }
       });

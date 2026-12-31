@@ -425,17 +425,22 @@ test('wizytówki: odwrót, rzut, strzałki i karta z tyłu stosu', scene('adresy
   await expect(count).toHaveText('4 z 5');
 });
 
-test('piętra: światło następnego piętra przychodzi z przewijaniem i nigdy nie skacze', scene('pietra'), async (h) => {
-  const seen = () => h.page.locator('.pietra-sky > i').evaluateAll((all) => all.map((el) => (el.style.visibility === 'hidden' ? 0 : Number(el.style.opacity))));
+test('piętra: kolor następnego piętra wjeżdża kartką i nigdy nie miesza się z poprzednim', scene('pietra'), async (h) => {
+  const seen = () => h.page.locator('.pietra-sky > i').evaluateAll((all) => all.map((el) => ({
+    on: getComputedStyle(el).visibility !== 'hidden', whole: getComputedStyle(el).opacity === '1', y: new DOMMatrix(getComputedStyle(el).transform).m42,
+  })));
   const view = h.page.locator('.k-view');
-  expect(await seen()).toEqual([1, 0, 0, 0]);
-  let last = await seen();
+  expect((await seen()).map(({ on }) => on)).toEqual([true, false, false, false]);
+  const ways = [];
   for (let y = 0; y <= 900; y += 30) {
     await view.evaluate((el, top) => { el.scrollTop = top; }, y);
     await h.wait(40);
     const now = await seen();
-    expect(Math.abs(now[1] - last[1])).toBeLessThan(0.25);
-    last = now;
+    expect(now.every(({ whole }) => whole)).toBe(true);
+    if (now[1].on) ways.push(now[1].y);
   }
-  expect(last.slice(0, 2)).toEqual([0, 1]);
+  // It goes with the finger, step by step, and stays when it has covered the screen.
+  expect(ways.length).toBeGreaterThan(5);
+  expect(ways.every((y, i) => i === 0 || (y <= ways[i - 1] + 1 && ways[i - 1] - y < 60))).toBe(true);
+  expect((await seen()).slice(0, 2).map(({ on }) => on)).toEqual([false, true]);
 });

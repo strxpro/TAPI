@@ -1,6 +1,5 @@
-/** The long way down: every floor has its own light, and the light of the next one comes over it while the page is scrolled. */
+/** The long way down: every floor is a sheet of its own colour, and the next sheet slides over it together with its floor. */
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { smooth } from '../motion/spring';
 import { barwa, type Barwa } from '../theme/tokens';
 import { watchSize } from './okno/watch';
 
@@ -9,6 +8,7 @@ interface Light {
   sheet: HTMLElement;
   hue: Barwa | null;
   top: number;
+  /** Where its edge stands on the screen, in pixels. */
   seen: number;
 }
 interface Way {
@@ -24,13 +24,14 @@ export interface PietraProps {
   className?: string;
 }
 
-/** When the next floor is this high on the screen its colour begins, and how long it takes, in parts of the screen. */
-const BEGINS = 0.62;
-const TAKES = 0.44;
+/** The round corners of a sheet, as in `.pietra-sky > i`: a sheet that has arrived stands this much higher, so they are not seen. */
+const CORNER = 34;
+/** Whose colour the menu takes: that of the floor which holds the lower part of the screen, where the menu stands. */
+const HOLDS = 0.66;
 
 /**
- * Put it inside a `Screen scroll`; its children are `<Pietro hue={…}>`. Only the opacity of still sheets changes, so a
- * colour never jumps and nothing is painted again.
+ * Put it inside a `Screen scroll`; its children are `<Pietro hue={…}>`. The sheets only move, so two colours are never mixed:
+ * lime over sky would be mint, orange over sky a grey, wherever the finger stops.
  */
 export function Pietra({ children, onHue, className }: PietraProps) {
   const root = useRef<HTMLDivElement>(null);
@@ -44,7 +45,7 @@ export function Pietra({ children, onHue, className }: PietraProps) {
       const sheet = document.createElement('i');
       if (hue !== null) for (const [name, value] of Object.entries(barwa(hue))) sheet.setAttribute(name, String(value));
       else sheet.dataset.bare = '';
-      const one: Light = { node, sheet, hue, top: 1e6, seen: -1 };
+      const one: Light = { node, sheet, hue, top: 1e6, seen: NaN };
       floors.current.push(one);
       floors.current.sort((a, b) => (a.node.compareDocumentPosition(b.node) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
       sky.current?.replaceChildren(...floors.current.map((floor) => floor.sheet));
@@ -66,15 +67,17 @@ export function Pietra({ children, onHue, className }: PietraProps) {
     const shine = () => {
       const y = view.scrollTop;
       const all = floors.current;
-      const at = all.map(({ top }, i) => (i ? smooth(y + high * BEGINS - top, 0, high * TAKES) : 1));
+      const at = all.map(({ top }, i) => (i ? Math.max(-CORNER, Math.round(top - y)) : -CORNER));
       all.forEach((floor, i) => {
-        const seen = (at[i + 1] ?? 0) >= 1 ? 0 : at[i]!;
+        // Under the screen still, or under the next sheet already.
+        const out = at[i]! >= high || (at[i + 1] ?? 0) <= -CORNER;
+        const seen = out ? 1e6 : at[i]!;
         if (seen === floor.seen) return;
         floor.seen = seen;
-        floor.sheet.style.opacity = seen.toFixed(3);
-        floor.sheet.style.visibility = seen ? 'visible' : 'hidden';
+        floor.sheet.style.visibility = out ? 'hidden' : 'visible';
+        if (!out) floor.sheet.style.transform = `translateY(${seen}px)`;
       });
-      const now = all.findLast(({ top }) => y + high * 0.4 > top)?.hue ?? null;
+      const now = all.findLast(({ top }) => y + high * HOLDS > top)?.hue ?? null;
       if (now !== hue) tell.current?.((hue = now));
     };
     const lay = () => {
@@ -82,7 +85,7 @@ export function Pietra({ children, onHue, className }: PietraProps) {
       const zero = view.getBoundingClientRect().top - view.scrollTop;
       for (const floor of floors.current) {
         floor.top = floor.node.getBoundingClientRect().top - zero;
-        floor.seen = -1;
+        floor.seen = NaN;
       }
       shine();
     };

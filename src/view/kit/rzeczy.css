@@ -167,7 +167,7 @@ button.wiersz:active { transform: scale(.97); }
 
 /* ── floors ── */
 .pietra-sky { --pad: calc(var(--safe-top, 0px) + 6px); position: sticky; top: calc(-1 * var(--pad)); z-index: 0; flex: none; height: 0; margin: calc(-1 * var(--pad)) calc(-1 * var(--edge)) var(--pad); pointer-events: none; }
-.pietra-sky > i { position: absolute; left: 0; right: 0; top: 0; height: 100vh; opacity: 0; visibility: hidden; background: linear-gradient(var(--full), var(--full) 45%, var(--glow)); will-change: opacity; }
+.pietra-sky > i { position: absolute; left: 0; right: 0; top: 0; height: calc(100vh + 34px); visibility: hidden; border-radius: 34px 34px 0 0; background: linear-gradient(var(--full), var(--full) 45%, var(--glow)); will-change: transform; }
 [data-theme=dark] .pietra-sky > i { background: linear-gradient(var(--glow), var(--glow) 45%, var(--pale)); }
 .pietra-sky > i[data-bare] { background: var(--paper) !important; }
 .pietra { position: relative; z-index: 1; display: flex; flex-direction: column; }
