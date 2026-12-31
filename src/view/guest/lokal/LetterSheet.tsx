@@ -29,6 +29,9 @@ export default function LetterSheet({ params, close }: SheetProps<'letter'>) {
   return <Sheet venue={venue.data} close={() => close()} />;
 }
 
+/** Hard spaces hold a line together on the screen; what is sent is written with ordinary ones. */
+const plain = (text: string): string => text.replaceAll('\u00a0', ' ');
+
 function Sheet({ venue, close }: { venue: VenueDetail; close(): void }) {
   const t = useT(letterCopy);
   const signedIn = Boolean(useSession()?.me);
@@ -72,14 +75,14 @@ function Sheet({ venue, close }: { venue: VenueDetail; close(): void }) {
   };
 
   if (flying) return <LetterFly venue={venue} text={flying.text} width={flying.width} toAll={flying.to === 'all'} onAgain={() => setFlying(null)} onDone={close} />;
-  const quick = forAll ? [t('a1'), t('a2'), t('a3')] : [t('q1'), t('q2'), t('q3'), t('q4')].filter((one) => !letters.some(({ text: said }) => said === one));
+  const quick = forAll ? [t('a1'), t('a2'), t('a3')] : [t('q1'), t('q2'), t('q3'), t('q4')].filter((one) => !letters.some(({ text: said }) => said === plain(one)));
   const off = isApiError(send.error, 'not_allowed') && !forAll;
   return (
     <div className="l-sheet l-letter">
       <SheetHead title={t('title')} sub={venue.name} />
       <Segments label={t('who')} value={readers} onChange={setReaders} options={[{ id: 'venue', name: t('toVenue') }, { id: 'all', name: t('toAll') }]} />
       {forAll ? null : talk.error && !talk.data ? <Trouble error={talk.error} onAgain={talk.refetch} what="thing" /> : <Talk letters={letters} venue={venue} />}
-      {!forAll && (!reads || off) ? <Quiet venue={venue} /> : null}
+      {!forAll && !closed && (!reads || off) ? <Quiet venue={venue} /> : null}
       {!forAll && closed ? <p className="l-letter-who"><Icon name="lock" size={18} weight={2.2} />{t('closedText')}</p> : null}
       {forAll && !canReview ? (
         <div className="l-letter-need"><p>{t('needTap')}</p><Button icon="scan" onPress={() => { close(); router.select('guest.tap'); }}>{t('scan')}</Button></div>
@@ -93,7 +96,7 @@ function Sheet({ venue, close }: { venue: VenueDetail; close(): void }) {
           </label>
           {text ? null : (
             <div className="l-quick" role="group" aria-label={t('quick')}>
-              {quick.map((one) => <button key={one} type="button" data-press="" onClick={() => { feel('wybor'); setText(one); }}>{one}</button>)}
+              {quick.map((one) => <button key={one} type="button" data-press="" onClick={() => { feel('wybor'); setText(plain(one)); }}>{one}</button>)}
             </div>
           )}
           {problem ? <p className="l-quiet-no" role="alert">{problem.fields.text ?? `${problem.title}. ${problem.body}`}</p> : null}

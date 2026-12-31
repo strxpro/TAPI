@@ -30,6 +30,8 @@ function Arrived({ tell }: { tell: () => void }) {
 export const SheetRoom = memo(function SheetRoom({ entry, active, leaving, asks }: { entry: SheetEntry; /** It has the corner of search as well. */ asks: boolean; active: boolean; /** Closed already, only still on its way out. */ leaving: boolean }) {
   const box = useRef<HTMLElement | null>(null);
   const opened = useRef(0);
+  /** A sheet that gets shorter under the finger leaves the scrim there, and the click falls on it. Only a press that began on the scrim closes. */
+  const pressed = useRef<EventTarget | null>(null);
   const words = glossary[useLocale()];
   const name = entry.sheet as SheetName;
   const Screen = sheetOf(name) as ComponentType<Record<string, unknown>> | null;
@@ -52,8 +54,8 @@ export const SheetRoom = memo(function SheetRoom({ entry, active, leaving, asks 
   }, []);
 
   return (
-    <div className="sheet-room" data-leaving={leaving || undefined} data-asks={asks || undefined}>
-      <div className="scrim" onClick={() => performance.now() - opened.current > EAGER_MS && dismiss(entry.key)} aria-hidden="true" />
+    <div className="sheet-room" onPointerDownCapture={(event) => { pressed.current = event.target; }} data-leaving={leaving || undefined} data-asks={asks || undefined}>
+      <div className="scrim" onClick={(event) => pressed.current === event.target && performance.now() - opened.current > EAGER_MS && dismiss(entry.key)} aria-hidden="true" />
       <div className="sheet-lift">
         <section
           ref={(element) => {
