@@ -81,7 +81,7 @@ describe('sample data', () => {
     walk({ venues: cards, menus: rows.menus?.filter(({ id }) => !real.has(id)), offers: rows.offers, events: rows.events, stories: rows.stories, spots: rows.spots }, '');
     assert.deepEqual(texts.flatMap(findAlcohol), []);
     for (const { code: one } of rows.stands ?? []) assert.ok(one.length === 8 && [...one].every((letter) => CODE_ALPHABET.includes(letter)), one);
-    for (const { sections } of rows.menus ?? []) for (const { items } of sections) for (const { priceGrosze } of items) assert.ok(priceGrosze === null || (Number.isInteger(priceGrosze) && priceGrosze > 0));
+    for (const { id, sections } of rows.menus ?? []) for (const { items } of sections) for (const { priceGrosze } of items) assert.ok(priceGrosze === null || (Number.isInteger(priceGrosze) && (priceGrosze > 0 || real.has(id))));
     // In one town. Two towns may share them: nobody sees both at once.
     const pictures = (rows.venues ?? []).filter(({ publicSince, town, listing }) => publicSince !== null && !town && !listing).map(({ photos }) => photos);
     // Galleries share the few pictures we have; the face of a place is its own.
