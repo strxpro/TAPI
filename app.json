@@ -7,13 +7,18 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#F4F2ED",
+    "backgroundColor": "#FFD11D",
     "locales": {
       "pl": "./locales/pl.json",
       "en": "./locales/en.json",
       "it": "./locales/it.json"
     },
     "ios": {
+      "icon": {
+        "light": "./assets/icon.png",
+        "dark": "./assets/icon-dark.png",
+        "tinted": "./assets/icon-tinted.png"
+      },
       "supportsTablet": false,
       "bundleIdentifier": "app.tapi.mobile",
       "associatedDomains": [
@@ -28,7 +33,7 @@
     "android": {
       "package": "app.tapi.mobile",
       "adaptiveIcon": {
-        "backgroundColor": "#1F5A46",
+        "backgroundColor": "#FFDA2A",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -95,12 +100,12 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#14161A",
+          "backgroundColor": "#FFD11D",
           "image": "./assets/splash-icon.png",
           "imageWidth": 64,
           "resizeMode": "contain",
           "dark": {
-            "backgroundColor": "#14161A",
+            "backgroundColor": "#10241F",
             "image": "./assets/splash-icon.png"
           }
         }
