@@ -189,6 +189,30 @@ test('szukaj i awatar stoją zawsze: na zakładce, po przewinięciu, we wszystki
   await expect(h.page.getByRole('dialog')).toBeVisible();
 });
 
+test('lupa ma jedno miejsce: na zakładce, na otwartym ekranie i nad arkuszem; ustępuje tylko własnemu szukaniu', { view }, async (h) => {
+  const place = () => h.page.evaluate(() => {
+    const find = document.querySelector('.find');
+    const { x, y, width, height } = find.getBoundingClientRect();
+    return document.elementFromPoint(x + width / 2, y + height / 2)?.closest('.find') === find ? `${Math.round(x)} ${Math.round(y)}` : 'zasłonięta';
+  });
+  const home = await place();
+  expect(home).not.toBe('zasłonięta');
+  await h.page.evaluate(() => router.push('guest.booking', { bookingId: '1' }));
+  await clean(h);
+  expect(await place()).toBe(home);
+  await h.tap('[data-tab="guest.me"]');
+  await clean(h);
+  expect(await place()).toBe(home);
+  await h.tap('.find');
+  await expect(h.page.locator('.sheet[data-sheet=search]')).toBeVisible();
+  await expect(h.page.locator('.find')).toHaveAttribute('data-gone', 'true');
+  await clean(h);
+  await h.emit('back', {});
+  await clean(h);
+  await expect.poll(place).toBe(home);
+  await expect(h.page.locator('.sheet[data-sheet=me]')).toBeVisible();
+});
+
 test('od lewej krawędzi wraca się z ekranu otwartego z boku', { view }, async (h) => {
   await h.tap('text=Lista');
   await isOn(h, 'guest.ranking');

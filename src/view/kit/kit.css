@@ -1,7 +1,7 @@
 /* The set of every screen: flat fields on a quiet or a coloured ground, no edges and no shadows. Measures: docs/DESIGN.md. */
 
 /* ── ground ── */
-:root, [data-theme], [data-world], [data-hue] { --field: color-mix(in srgb, var(--full) 27%, transparent); }
+:root, [data-theme], [data-world], [data-hue] { --field: var(--l, color-mix(in srgb, var(--full) 27%, transparent)) var(--d, var(--glow)); }
 [data-tone] { --field: color-mix(in srgb, var(--i) 13%, transparent); }
 :root {
   /* How much big letters grow with the text of the phone: 42 % of what small ones do. */

@@ -14,7 +14,7 @@
 .find:active > svg { transform: rotate(-14deg); }
 /* The sheet of search has grown out of it. It comes back when the paper has flown home. */
 .find[data-gone] { opacity: 0; transform: scale(0.6); pointer-events: none; }
-.find:not([data-gone]) { animation: find-back 260ms var(--ease) backwards 200ms; }
+.find[data-back] { animation: find-back 260ms var(--ease) backwards 200ms; }
 @keyframes find-back { from { opacity: 0; transform: scale(0.6); } }
 /* Under the keyboard a sheet needs every pixel. */
 html[data-typing] .frame:has(> .sheet-room) > .find { visibility: hidden; }
@@ -44,4 +44,4 @@ html[data-typing] .frame:has(> .sheet-room) > .find { visibility: hidden; }
 .pan-page { flex: 1; min-height: 0; margin: 0 -18px; padding: 14px 18px 20px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; animation: pan-page 240ms var(--ease) backwards; }
 .pan-page::-webkit-scrollbar { display: none; }
 @keyframes pan-page { from { opacity: 0; transform: translateY(10px); } }
-@media (prefers-reduced-motion: reduce) { .pan-page { animation: none; } .find, .find > svg { transition: opacity 120ms linear; } .find:not([data-gone]) { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .pan-page { animation: none; } .find, .find > svg { transition: opacity 120ms linear; } .find[data-back] { animation: none; } }

@@ -2,7 +2,7 @@
  * Search has the top right corner of the glass, on every screen and over every sheet: always the same place, a page
  * scrolls under it. The face stands beside it on the tabs. The ring is the way to the next level.
  */
-import { memo } from 'react';
+import { memo, useRef } from 'react';
 import { useQuery } from '../api';
 import { useMedia } from '../api/hooks';
 import type { LevelProgress, Session } from '../api/contract';
@@ -56,8 +56,10 @@ interface Props {
 /** `gone`: its own sheet has grown out of it, a sheet asks who the person is, or something fills the whole glass. */
 export const Find = memo(function Find({ gone }: { gone: boolean }) {
   const t = useT(copy);
+  const left = useRef(false);
+  if (gone) left.current = true;
   return (
-    <button type="button" className="find" aria-label={t('search')} inert={gone} data-gone={gone || undefined} onClick={() => { feel('dotyk'); sheets.open('search'); }}>
+    <button type="button" className="find" aria-label={t('search')} inert={gone} data-gone={gone || undefined} data-back={(!gone && left.current) || undefined} onClick={() => { feel('dotyk'); sheets.open('search'); }}>
       <Icon name="search" size={22} weight={2.4} />
     </button>
   );
