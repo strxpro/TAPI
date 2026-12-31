@@ -36,7 +36,7 @@ export function Bands({ pins, awayOf }: { pins: readonly VenuePin[]; /** Metres 
               <ZnakLokalu venue={pin} size={52} />
               <span className="band-say">
                 <b data-share="name">{pin.name}</b>
-                <small>{[w.venueKinds[pin.kind], pin.open ? null : state, rating && `★\u00a0${rating}`].filter(Boolean).join(' · ')}{pin.visited ? <Icon name="check" size={14} weight={3} /> : null}{pin.sponsored ? <i>{t('ad')}</i> : null}</small>
+                <small>{pin.visited ? <Icon name="check" size={14} weight={3} /> : null}{[w.venueKinds[pin.kind], pin.open ? null : state, rating && `★\u00a0${rating}`].filter(Boolean).join(' · ')}{pin.sponsored ? <i>{t('ad')}</i> : null}</small>
               </span>
               {metres === null ? <Icon name="next" size={20} weight={2.6} /> : <span className="band-far"><b>{walk ? f.duration(minutes) : f.distance(metres)}</b>{walk ? <small>{f.distance(metres)}</small> : null}</span>}
             </button>
@@ -52,10 +52,10 @@ export function EventBands({ events }: { events: readonly EventCard[] }) {
   const f = useFormat();
   return (
     <ul className="bands" aria-label={t('events')}>
-      {events.map((one) => (
-        <li key={one.id} data-morph={`event-${one.id}`} {...barwa('culture')}>
+      {events.map((one, i) => (
+        <li key={one.id} data-morph={`event-${one.id}`} data-like={i > 0 && one.venue?.id === events[i - 1]?.venue?.id || undefined} {...barwa(one.venue ?? 'culture')}>
           <button type="button" data-press="" onPointerDown={() => feel('ugiecie')} onClick={(event) => openEvent(one)(pressOf(event, event.currentTarget.parentElement ?? event.currentTarget, `event-${one.id}`))}>
-            <span className="band-day"><Icon name="calendar" size={26} weight={2} /></span>
+            {one.venue ? <ZnakLokalu venue={one.venue} size={52} /> : <span className="band-day"><Icon name="calendar" size={26} weight={2} /></span>}
             <span className="band-say"><b data-share="name">{f.pick(one.title)}</b><small>{one.place.name}</small></span>
             <span className="band-far"><b>{f.time(one.startsAt)}</b><small>{f.day(one.startsAt)}</small></span>
           </button>

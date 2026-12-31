@@ -47,7 +47,7 @@ export const WIDTH: Record<Form, number> = { group: 50, small: 46, photo: 66, ch
 /** The sign inside the pin, and in the corner of the open window, px. */
 const LOGO = 28;
 
-export const Sign = memo(function Sign({ spot, form, count, others }: { spot: Spot; form: Form; count: number; others: readonly VenueKind[] }) {
+export const Sign = memo(function Sign({ spot, form, count, others, above, covered }: { spot: Spot; form: Form; count: number; others: readonly VenueKind[]; /** The chosen pin stands under this one: „Reklama” goes over the head. */ above: boolean; /** It lies under the chosen one: its label would stick out from behind. */ covered: boolean }) {
   const t = useT(copy);
   const open = form === 'photo' || form === 'door' || form === 'chosen';
   // A window that has opened once keeps its photo, so it can close and open again without a blink.
@@ -67,6 +67,7 @@ export const Sign = memo(function Sign({ spot, form, count, others }: { spot: Sp
       {group ? <b className="sign-word">{count}</b> : <span className="sign-logo">{spot.venue ? <ZnakLokalu venue={spot.venue} size={LOGO} /> : <i><Icon name="calendar" size={18} weight={2.3} /></i>}</span>}
       {spot.visited && !group ? <i className="sign-been"><Icon name="check" size={11} weight={3} /></i> : null}
       {spot.offer ? <i className="sign-offer"><Icon name="tag" size={12} weight={2.2} /></i> : null}
+      {form === 'small' && spot.sponsored && !covered ? <small className="sign-ad" data-above={above || undefined}>{t('ad')}</small> : null}
       {open ? (
         <span className="sign-plate">
           <b>{spot.name}</b>

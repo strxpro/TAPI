@@ -1,9 +1,13 @@
-/* The rim of the wheel looks out of the edge. The finger has 48 px, the rim is narrower. */
-.grip { position: absolute; z-index: 7; top: var(--grip-top, 50%); right: 0; width: 48px; height: 168px; margin-top: -84px; }
-.grip > button { position: absolute; left: 0; right: 0; height: 50%; touch-action: inherit; }
-.grip > button:nth-of-type(1) { top: 0; }
-.grip > button:nth-of-type(2) { bottom: 0; }
-.grip-key { position: absolute; inset: 4px 0; border-radius: 16px; pointer-events: none; }
+/* At rest there is only a small tab with teeth in the edge. The finger has the whole edge beside the map, and more of it at the tab. */
+.grip { position: absolute; z-index: 7; top: var(--grip-top, 50%); right: 0; width: 26px; height: var(--grip-high, 168px); transform: translateY(-50%); }
+.grip > button { position: absolute; right: 0; width: 48px; height: 66px; touch-action: inherit; }
+.grip > button:nth-of-type(1) { bottom: 50%; }
+.grip > button:nth-of-type(2) { top: 50%; }
+.grip-tab { position: absolute; right: 0; top: 50%; width: 25px; height: 94px; margin-top: -47px; overflow: hidden; border-radius: 13px 0 0 13px; background: var(--surf); color: var(--ink); box-shadow: 0 0 0 1px var(--hair), 0 8px 20px -10px var(--cast); pointer-events: none; will-change: transform; }
+.grip-tab > svg { position: absolute; right: 0; top: 50%; overflow: visible; }
+.grip-tab path { stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; opacity: .42; }
+.grip-tab path[data-big] { stroke-width: 4; opacity: 1; }
+.grip-key { position: absolute; right: 0; top: 50%; width: 32px; height: 104px; margin-top: -52px; border-radius: 16px; pointer-events: none; }
 .grip-key:focus-visible, .grip > button:focus-visible { outline: 3px solid var(--ink); outline-offset: -2px; border-radius: 14px; }
 
 .dial { position: absolute; z-index: 6; top: var(--grip-top, 50%); right: 0; width: 0; height: 0; pointer-events: none; will-change: transform; }
@@ -15,5 +19,5 @@
 .dial-mark { position: absolute; top: -9px; width: 0; height: 0; border: 9px solid transparent; border-left-color: var(--ink); border-right: 0; }
 .dial-name { position: absolute; top: 0; right: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; margin-top: -30px; white-space: nowrap; visibility: hidden; transform-origin: 100% 30px; color: var(--ink); --_h: var(--mist); text-shadow: 2px 0 0 var(--_h), -2px 0 0 var(--_h), 0 2px 0 var(--_h), 0 -2px 0 var(--_h), 2px 2px 0 var(--_h), -2px 2px 0 var(--_h), 2px -2px 0 var(--_h), -2px -2px 0 var(--_h), 0 0 10px var(--_h); }
 .dial-name > b { font: 900 54px/58px var(--font-head); letter-spacing: -.045em; }
-.dial-name > small { max-width: 210px; overflow: hidden; text-overflow: ellipsis; padding: 4px 13px 5px; border-radius: 12px; background: var(--full); color: var(--onfull); font-size: 16px; line-height: 20px; font-weight: 700; text-shadow: none; opacity: 0; transition: opacity var(--fade); }
+.dial-name > small { max-width: 190px; white-space: normal; text-wrap: balance; text-align: right; padding: 4px 13px 5px; border-radius: 12px; background: var(--full); color: var(--onfull); font-size: 16px; line-height: 20px; font-weight: 700; text-shadow: none; opacity: 0; transition: opacity var(--fade); }
 .dial-name[data-on] > small { opacity: 1; }

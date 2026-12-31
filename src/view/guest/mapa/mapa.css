@@ -13,11 +13,15 @@
 /* Measures what the phone keeps for itself. */
 .map-probe { position: absolute; width: var(--safe-top, 0px); height: var(--nav-room); visibility: hidden; pointer-events: none; }
 
-/* The credits step aside for the wheel. */
-.map .tmap-foot { transition: opacity var(--fade); }
+/* The credits are a quiet line on the map itself, between the deck and the menu. They step aside for the wheel. */
+.map .tmap-foot { left: calc(var(--edge) + 6px); right: var(--edge); gap: 0 10px; transition: opacity var(--fade); }
+.map-all:not([data-going]) .tmap-foot { bottom: calc(var(--nav-room) - 5px); }
+.map .tmap-credit, .map .tmap-note { --_h: var(--_page); padding: 0; background: none; font-size: 10px; line-height: 13px; font-weight: 550; letter-spacing: -.01em; white-space: nowrap; text-shadow: 1px 0 0 var(--_h), -1px 0 0 var(--_h), 0 1px 0 var(--_h), 0 -1px 0 var(--_h), 0 0 4px var(--_h); }
+.map .tmap-note { font-size: 12.5px; font-weight: 700; }
 .map-all[data-dialing] .tmap-foot { opacity: 0; }
 
-/* Beside the names of the dial there is room for a narrower plate. */
+/* The wheel says the name of the chosen one itself. Beside it there is room for a narrower plate. */
+.map-all[data-dialing] .sign[data-form=chosen] .sign-plate { visibility: hidden; }
 .map-all[data-dialing] .sign[data-form=door] .sign-plate { max-width: 150px; }
 .map-all[data-dialing] .sign[data-form=door] .sign-plate > b { max-width: 132px; }
 
@@ -26,12 +30,12 @@
 .map-sift { flex: none; position: relative; width: 50px; height: 50px; margin-left: var(--edge); display: grid; place-items: center; border-radius: 16px; background: var(--ink); color: var(--mist); transition: transform var(--press) var(--ease); }
 .map-sift:active { transform: scale(.94); }
 .map-sift > b { position: absolute; right: -5px; top: -5px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; border: 2px solid var(--white); box-sizing: content-box; background: var(--full); color: var(--onfull); font-size: 13px; line-height: 22px; font-weight: 800; text-align: center; }
-.map-kinds { flex: 1; min-width: 0; display: flex; gap: 6px; padding: 0 var(--edge) 8px 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.map-kinds { position: relative; flex: 1; min-width: 0; display: flex; gap: 6px; padding: 0 var(--edge) 8px 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
 .map-kinds::-webkit-scrollbar { display: none; }
-.map-kinds > button { flex: 1 0 46px; height: 50px; display: flex; align-items: center; justify-content: center; gap: 7px; border-radius: 16px; background: var(--full); color: var(--onfull); transition: transform 180ms var(--ease); }
+.map-kinds > button { flex: 1 0 46px; max-width: 86px; height: 50px; display: flex; align-items: center; justify-content: center; gap: 7px; border-radius: 16px; background: var(--full); color: var(--onfull); transition: transform 180ms var(--ease); }
 .map-kinds > button:first-child { background: var(--surf); color: var(--ink); }
 .map-kinds > button:active { transform: scale(.94); }
-.map-kinds > button[aria-checked=true] { flex: 0 0 auto; padding: 0 16px; background: var(--ink); color: var(--mist); }
+.map-kinds > button[aria-checked=true] { flex: 0 0 auto; max-width: none; padding: 0 16px; background: var(--ink); color: var(--mist); }
 .map-kinds b { font-size: 1.0625rem; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; animation: k-in var(--quick) linear both; }
 
 /* ── round things on the map ── */
@@ -58,11 +62,15 @@
 .map-goal { position: relative; display: block; color: var(--full); filter: drop-shadow(0 5px 0 var(--shade)); }
 .map-goal > .k-icon { position: absolute; left: 15px; top: 14px; color: var(--onfull); }
 
-.map-note { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 10px; min-height: 112px; padding: 14px 18px; border-radius: var(--r-card); background: var(--surf); }
 /* ── a plain word in the place of the deck ── */
+.map-note { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 12px; min-height: inherit; padding: 18px 20px 20px; border-radius: var(--r-sheet); background: var(--full); color: var(--onfull); box-shadow: var(--lift); }
 .near-list > .map-note { margin-bottom: 14px; }
-.map-note b { display: block; font-size: 16px; line-height: 21px; font-weight: 700; text-wrap: pretty; }
-.map-note small { display: block; margin-top: 2px; font-size: 14px; color: var(--sub); }
+.map-note b { display: block; font: 900 1.5rem/1.05 var(--font-head); letter-spacing: -.03em; text-wrap: balance; }
+.map-note > .k-button { align-self: flex-start; }
+.map-note small { display: block; margin-top: 5px; font-size: 1rem; line-height: 1.3; font-weight: 600; text-wrap: pretty; }
+.map-all[data-low] .map-note { padding: 13px 16px 14px; gap: 9px; border-radius: var(--r-card); }
+.map-all[data-low] .map-note b { font-size: 1.25rem; }
+
 
 .map-foot { position: absolute; z-index: 5; left: 12px; right: 12px; bottom: calc(var(--nav-room) + 2px); }
 

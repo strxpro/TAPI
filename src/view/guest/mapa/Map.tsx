@@ -7,7 +7,7 @@ import { data, districtAt, metresBetween, useQuery, useSession, useTown } from '
 import type { EventCard, LatLng, Town, VenuePin } from '../../api/contract';
 import { onBack, open, storage } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
-import { Button, feel, Icon, Person, PinShape, Screen, Wycinek } from '../../kit';
+import { Button, feel, Icon, Person, PinShape, Screen, Wycinek, zoom } from '../../kit';
 import { cityOf, CityMap, useTrail, type CityMapHandle, type MapMarker, type MapPin, type PinState } from '../../map';
 import { calm } from '../../motion';
 import { router, sheets, useNav } from '../../shell/app';
@@ -45,8 +45,12 @@ const TOWN = 66;
 const TOP = 132;
 const FLOATS = 70;
 const DECK = { tall: 196, small: 124 } as const;
+/** With bigger letters a card grows by so much for each whole size, px. */
+const GROWS = 150;
 /** A pin stands above its point: it takes so much of the room under the top bar, px. */
 const HEAD = 46;
+/** Closer to another pin than this it is hardly seen, px. */
+const COVERED = 36;
 const WAY = 262;
 const LOW_PHONE = 740;
 const SIDE = 20;
@@ -112,8 +116,10 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
     const [own, frame] = [probe.current, room.current];
     if (own && frame) setSafe({ top: own.offsetWidth, nav: own.offsetHeight, width: frame.offsetWidth, height: frame.offsetHeight });
   }, []);
-  const small = safe.height < LOW_PHONE;
-  const tall = small ? DECK.small : DECK.tall;
+  // Bigger letters on the phone leave as little room as a low phone does.
+  const letters = Math.max(1, zoom());
+  const small = safe.height / letters < LOW_PHONE;
+  const tall = Math.round((small ? DECK.small : DECK.tall) + (letters - 1) * GROWS);
   const width = Math.min(safe.width - 2 * SIDE, 420);
 
   // Building the map takes a few frames: they belong to the movement that brings the screen, so it waits for the end.
@@ -128,22 +134,27 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
   /* ── what is on the map ── */
 
   const isEvents = filter.category === 'events';
-  const happening = useQuery('events.list', { town: town.id, limit: 30 }, { enabled: isEvents });
+  const lost = query.status === 'error';
+  /** Nobody is here yet. */
+  const empty = Boolean(query.data) && !all.length;
+  const quiet = empty && !isEvents;
+  const happening = useQuery('events.list', { town: town.id, limit: 30 }, { enabled: isEvents || empty });
   const events = useMemo(() => (happening.data?.items ?? []).filter((event) => !event.cancelled && inTown(event.place, town)), [happening.data, town]);
   const shown = useMemo(() => (isEvents ? [] : all.filter((pin) => passes(pin, filter))), [all, filter, isEvents]);
   const heart = useMemo(() => (all.length ? heartOf(all) : home.center), [all, home]);
   const from = me ?? base ?? heart;
   const nearest = useMemo(() => closestFirst(together ? shown.filter((pin) => together.includes(pin.id)) : shown, from), [shown, together, from]);
   const items = useMemo((): Item[] => (isEvents
-    ? events.map((event) => ({ id: event.id, name: f.pick(event.title), hue: 'culture' as const, lat: event.place.lat, lng: event.place.lng, event }))
+    ? events.map((event) => ({ id: event.id, name: f.pick(event.title), hue: event.venue ?? ('culture' as const), lat: event.place.lat, lng: event.place.lng, event }))
     : nearest.map((pin) => ({ id: pin.id, name: pin.name, hue: pin, lat: pin.lat, lng: pin.lng, pin }))), [isEvents, events, nearest, f]);
   const middle = items.find(({ id }) => id === chosen) ?? items[0] ?? null;
   const middleId = middle?.id ?? null;
+  const middleLat = middle?.lat ?? null;
   useLight(entryKey, middle?.hue ?? null);
 
   const spots = useMemo(() => {
     const made: Record<string, Spot> = {};
-    for (const event of events) if (isEvents) made[event.id] = { id: event.id, name: f.pick(event.title), kind: 'culture', hue: 'culture', venue: event.venue, rating: null, cover: event.cover, open: true, visited: false, offer: false, sponsored: false, note: f.day(event.startsAt) };
+    for (const event of events) if (isEvents) made[event.id] = { id: event.id, name: f.pick(event.title), kind: 'culture', hue: event.venue ?? 'culture', venue: event.venue, rating: null, cover: event.cover, open: true, visited: false, offer: false, sponsored: false, note: f.day(event.startsAt) };
     for (const pin of shown) made[pin.id] = { id: pin.id, name: pin.name, kind: pin.kind, hue: pin, venue: pin, cover: pin.cover ?? null, open: pin.open, visited: pin.visited, offer: pin.offer, sponsored: pin.sponsored, note: t('open'), rating: pin.rating ? f.number(pin.rating, 1) : null };
     return made;
   }, [isEvents, events, shown, f, t]);
@@ -152,8 +163,8 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
     : shown.map((pin) => ({ id: pin.id, lat: pin.lat, lng: pin.lng, label: pin.name, state: pin.visited ? 'visited' : pin.open ? 'open' : 'closed', offer: pin.offer, sponsored: pin.sponsored }))), [isEvents, events, shown, f]);
   const renderPin = useCallback((pin: MapPin, state: PinState) => {
     const spot = spots[pin.id];
-    return spot ? <Sign spot={spot} form={formOf(state)} count={state.count} others={state.count > 1 ? state.pins.map((one) => spots[one.id]?.kind ?? 'other') : NOBODY} /> : null;
-  }, [spots]);
+    return spot ? <Sign spot={spot} form={formOf(state)} count={state.count} others={state.count > 1 ? state.pins.map((one) => spots[one.id]?.kind ?? 'other') : NOBODY} above={middleLat !== null && pin.lat > middleLat} covered={state.room < COVERED} /> : null;
+  }, [spots, middleLat]);
 
   // Until somebody takes the map in the hand, it stands over the place whose card is in the middle.
   const started = useRef(false);
@@ -209,6 +220,7 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
     setFilter((before) => ({ ...before, ...next }));
     setChosen(null);
     setTogether(null);
+    setPose((now) => (now === 'low' ? 'deck' : now));
     started.current = true;
     sought.current = true;
   };
@@ -297,11 +309,16 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
 
   /* ── the rest of the buttons ── */
 
-  const pick = (category: Category, el?: HTMLElement) => {
+  const pick = (category: Category) => {
     feel('zatrzask');
     change({ category, kind: null });
-    el?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
   };
+  // The chosen one has grown by its name: only now is it known where its middle is.
+  const strips = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const [row, one] = [strips.current, strips.current?.querySelector<HTMLElement>('[aria-checked=true]')];
+    if (row && one) row.scrollTo({ left: one.offsetLeft - (row.clientWidth - one.offsetWidth) / 2, behavior: calm() ? 'auto' : 'smooth' });
+  }, [filter.category]);
   const uncovered = async () => {
     const answer = await sheets.ask('uncovered', {});
     if (!answer) return;
@@ -336,14 +353,14 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
 
   /* ── the picture ── */
 
-  const lost = query.status === 'error';
   const extras = extrasOf(filter);
   const seat = going ? 'away' : pose;
-  const top = (going ? TOWN : TOP) + safe.top;
+  /** Without places there is nothing to sift, only what happens in the town. */
+  const strip = !going && !lost && !(empty && !events.length);
+  const top = (strip ? TOP : TOWN) + safe.top;
   const bottom = safe.nav + (going ? WAY : (pose === 'low' ? 0 : tall + UNDER) + FLOATS);
   const { quarters, places } = discovery;
   const numbers = { q: quarters.seen, qs: quarters.all, p: places.seen, ps: places.all };
-  const quiet = Boolean(query.data) && !all.length && !isEvents;
   const nothing = query.data && !lost && (isEvents ? happening.data && !events.length : !shown.length);
   const title = together ? t('here', { count: nearest.length }) : isEvents ? t('events') : isPlain(filter) ? t(me ? 'near' : 'around') : t('results');
   const name = f.pick(town.name);
@@ -357,7 +374,7 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
   return (
     <Screen nav className="map">
       <h1 className="k-sr">{t('title', { town: name })}</h1>
-      <div className="map-all" data-low={small || undefined} data-dialing={dialing || undefined} style={{ '--grip-top': `${Math.round((top + safe.height - bottom) / 2)}px` } as CSSProperties}>
+      <div className="map-all" data-low={small || undefined} data-dialing={dialing || undefined} data-going={going ? '' : undefined} data-bare={(!strip && !going) || undefined} style={{ '--grip-top': `${Math.round((top + safe.height - bottom) / 2)}px`, '--grip-high': `${Math.round(safe.height - bottom - top)}px` } as CSSProperties}>
         <span ref={probe} className="map-probe" aria-hidden="true" />
         <div ref={room} className="map-room" role="group" aria-label={t('map2', { town: name })} data-own-drag="" inert={pose === 'all' && seat !== 'away'}>
           <CityMap
@@ -412,9 +429,9 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
           pose={seat} onPose={setPose} tall={tall}
           over={() => (
             <>
-              <button type="button" className="map-ring" data-press="" data-wait={!query.data || undefined} aria-label={`${t('progressLabel', numbers)}. ${places.seen ? '' : t('none')}`} onPointerDown={() => feel('ugiecie')} onClick={() => void uncovered()}>
+              {empty || lost ? null : <button type="button" className="map-ring" data-press="" data-wait={!query.data || undefined} aria-label={`${t('progressLabel', numbers)}. ${places.seen ? '' : t('none')}`} onPointerDown={() => feel('ugiecie')} onClick={() => void uncovered()}>
                 <Ring value={places.all ? places.seen / places.all : 0} size={54} stroke={6}><b>{places.seen}</b><small>/{places.all}</small></Ring>
-              </button>
+              </button>}
               <button type="button" className="map-round" data-press="" aria-label={count ? t('friendsHere', { count }) : t('friends')} onClick={() => (feel('dotyk'), void folk())}><Icon name="people" size={23} weight={2.1} />{count ? <b>{count}</b> : null}</button>
               <button type="button" className="map-list" data-press="" aria-label={t('list')} onClick={toList}><Icon name="up" size={18} weight={2.8} /><span>{t('list')}</span>{items.length ? <b>{items.length}</b> : null}</button>
               <button type="button" className="map-round" data-press="" data-on={me ? '' : undefined} data-busy={locating || undefined} aria-label={t('show')} onClick={() => (feel('dotyk'), void locate())}><Icon name="near" size={22} weight={2.1} /></button>
@@ -446,19 +463,19 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
           )}
         />
 
-        {going ? null : (
+        {strip ? (
           <div className="map-top">
-            <button type="button" className="map-sift" data-press="" data-on={extras || undefined} aria-label={extras ? t('filtersOn', { count: extras }) : t('filters')} onClick={() => (feel('dotyk'), void sift())}><Icon name="filter" size={20} weight={2.3} />{extras ? <b>{extras}</b> : null}</button>
-            <div className="map-kinds" role="radiogroup" aria-label={t('category')}>
+            {empty ? null : <button type="button" className="map-sift" data-press="" data-on={extras || undefined} aria-label={extras ? t('filtersOn', { count: extras }) : t('filters')} onClick={() => (feel('dotyk'), void sift())}><Icon name="filter" size={20} weight={2.3} />{extras ? <b>{extras}</b> : null}</button>}
+            <div ref={strips} className="map-kinds" role="radiogroup" aria-label={t('category')}>
               <button type="button" role="radio" data-press="" aria-checked={filter.category === 'all'} aria-label={t('all')} onClick={() => pick('all')}>{filter.category === 'all' ? <b>{t('all')}</b> : <Dots />}</button>
               {kinds.map(({ id, hue, thing }) => (
-                <button key={id} type="button" role="radio" data-press="" aria-checked={filter.category === id} aria-label={o(id)} {...barwa(hue)} onClick={(event) => pick(id, event.currentTarget)}><Wycinek cut={thing} size={34} />{filter.category === id ? <b>{o(id)}</b> : null}</button>
+                <button key={id} type="button" role="radio" data-press="" aria-checked={filter.category === id} aria-label={o(id)} {...barwa(hue)} onClick={() => pick(id)}><Wycinek cut={thing} size={34} />{filter.category === id ? <b>{o(id)}</b> : null}</button>
               ))}
-              <button type="button" role="radio" data-press="" aria-checked={isEvents} aria-label={t('events')} {...barwa('culture')} onClick={(event) => pick('events', event.currentTarget)}><Icon name="calendar" size={23} weight={2.2} />{isEvents ? <b>{t('events')}</b> : null}</button>
+              <button type="button" role="radio" data-press="" aria-checked={isEvents} aria-label={t('events')} {...barwa('culture')} onClick={() => pick('events')}><Icon name="calendar" size={23} weight={2.2} />{isEvents ? <b>{t('events')}</b> : null}</button>
             </div>
           </div>
-        )}
-        <TownPill note={district ? t('youAre', { district }) : t('suggestVenues', { count: all.length })} />
+        ) : null}
+        <TownPill note={district ? t('youAre', { district }) : all.length ? t('suggestVenues', { count: all.length }) : ''} />
 
         {going ? <div className="map-foot" {...(goal && barwa(goal))}><GoingBar to={going} me={me} onCentre={() => (feel('dotyk'), showWay())} onAsk={() => void ask().then(() => startGoing(going))} /></div> : null}
       </div>

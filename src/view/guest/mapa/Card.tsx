@@ -6,7 +6,7 @@ import { NEARBY } from '../../config/business';
 import { location, open } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { feel, Icon, Nazwa, Okno, pressOf, say, ZnakLokalu } from '../../kit';
+import { feel, Icon, Nazwa, Okno, pressOf, say, ZnakLokalu, zoom } from '../../kit';
 import { router, sheets } from '../../shell/app';
 import { barwa } from '../../theme';
 import { openEvent, rememberVenues } from '../miasto/known';
@@ -25,6 +25,9 @@ interface Props {
 }
 /** The frame of the photograph, px. */
 const FRAME = { tall: 112, small: 84 } as const;
+
+/** In two lines a very long name would be too small to read. */
+const linesOf = (name: string): number => (name.length > 40 ? 3 : 2);
 
 /** The bookmark: fills when the server has answered, says out loud only what went wrong. */
 function useKeep(pin: VenuePin): { on: boolean; toggle(): void } {
@@ -97,7 +100,7 @@ export function Card({ pin, distance, middle, small, width }: Props) {
       <button type="button" className="tuz-in" data-press="" aria-label={`${pin.name}. ${facts.join('. ')}`} onPointerDown={() => feel('ugiecie')} onClick={enter}>
         <span className="tuz-say">
           <span className="tuz-who"><ZnakLokalu venue={pin} size={small ? 34 : 42} /><small>{kind}{pin.sponsored ? <i>{t('ad')}</i> : null}</small></span>
-          <span data-share="name"><Nazwa as="span" max={small ? 25 : 31} lines={2} width={width - frame - 44} height={small ? 44 : 58}>{pin.name}</Nazwa></span>
+          <span data-share="name"><Nazwa as="span" max={small ? 25 : 31} lines={linesOf(pin.name)} width={width - frame - 44} height={(small ? 44 : 58) * zoom()}>{pin.name}</Nazwa></span>
           <small className="tuz-note">{far ? <b>{far}</b> : null}<span>{opening}</span>{score && !small ? <span className="tuz-rate"><Icon name="star" size={13} filled weight={1} />{score}</span> : null}</small>
         </span>
         <span className="tuz-win" data-share="photo"><Okno size={frame} photo={pin.cover ?? null} kind={pin.kind} hue={pin} /></span>
@@ -130,11 +133,11 @@ export function EventOn({ event: one, middle, small, width }: { event: EventCard
   const enter = (event: React.MouseEvent) => el.current && openEvent(one)(pressOf(event, el.current, `event-${one.id}`));
   const zone = one.timezone ? { timeZone: one.timezone } : {};
   return (
-    <div ref={el} className="tuz" data-small={small || undefined} data-morph={middle ? `event-${one.id}` : undefined} {...barwa('culture')}>
+    <div ref={el} className="tuz" data-small={small || undefined} data-morph={middle ? `event-${one.id}` : undefined} {...barwa(one.venue ?? 'culture')}>
       <button type="button" className="tuz-in" data-press="" onPointerDown={() => feel('ugiecie')} onClick={enter}>
         <span className="tuz-say">
           <span className="tuz-who">{one.venue ? <ZnakLokalu venue={one.venue} size={small ? 34 : 42} /> : <i className="tuz-day"><Icon name="calendar" size={22} weight={2.1} /></i>}<small>{one.place.name}</small></span>
-          <span data-share="name"><Nazwa as="span" max={small ? 24 : 29} lines={2} width={width - frame - 44} height={small ? 44 : 58}>{f.pick(one.title)}</Nazwa></span>
+          <span data-share="name"><Nazwa as="span" max={small ? 24 : 29} lines={linesOf(f.pick(one.title))} width={width - frame - 44} height={(small ? 44 : 58) * zoom()}>{f.pick(one.title)}</Nazwa></span>
           <small className="tuz-note"><b>{f.moment(one.startsAt, zone)}</b></small>
         </span>
         <span className="tuz-win" data-share="photo"><Okno size={frame} photo={one.cover} kind="culture" /></span>
