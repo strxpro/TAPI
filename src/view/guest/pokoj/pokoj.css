@@ -1,102 +1,51 @@
-/* ── the evening ── */
-.room-people { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 6px; border-radius: 22px; background: var(--surf); box-shadow: inset 0 0 0 1px var(--hair); font-size: var(--t-small); font-weight: 600; white-space: nowrap; transition: transform var(--press) ease-out; }
-.room-people:active { transform: scale(0.96); }
-.room-people > span { display: flex; }
-.room-people > span > * { box-shadow: 0 0 0 2px var(--surf); }
-.room-people > span > * + * { margin-left: -5px; }
-@media (max-width: 350px) { .room-people { padding-left: 14px; } .room-people > span { display: none; } }
-.room-note { margin: 6px 12px; font-size: var(--t-small); line-height: 1.5; color: var(--sub); text-align: center; text-wrap: balance; }
-.room-mid { display: flex; justify-content: center; }
+/* The two parts an evening has besides its conversation: the field split by votes, and the photos under a lid. */
+.t-part { position: absolute; inset: 0; display: flex; flex-direction: column; padding: calc(var(--top) + 4px) var(--edge) calc(var(--bar-top) + 10px); animation: k-quick var(--change) var(--ease); }
+.e-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; }
+.e-scroll::-webkit-scrollbar { display: none; }
+.e-where { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.e-where > .e-scroll { border-radius: var(--r-card); }
+.e-fields { position: relative; }
+.e-field { --low: 116px; position: absolute; inset: 0 0 auto; background: var(--full); color: var(--onfull); will-change: transform; }
+.e-cover { position: absolute; inset: 0 0 auto; width: 100%; height: var(--low); }
+.e-cover:focus-visible { outline: 3px solid var(--ink); outline-offset: -5px; border-radius: var(--r-card); }
+.e-window { position: absolute; right: 10px; top: -4px; pointer-events: none; transition: transform 420ms var(--ease-spring); transform-origin: 60% 10%; transform: translateY(8px) scale(0.68); }
+.e-field[data-leads] .e-window { transform: translateY(14px) scale(1); }
+.e-name { position: absolute; left: 14px; top: 13px; right: 118px; display: grid; grid-template-columns: 34px 1fr; column-gap: 10px; align-items: center; pointer-events: none; }
+.e-name strong { min-width: 0; font: 900 1.3125rem/1.05 var(--font-head); letter-spacing: -0.035em; overflow-wrap: break-word; }
+.e-name small { grid-column: 2; font-size: var(--t-small); font-weight: 700; line-height: 1.3; }
+.e-voters { position: absolute; left: 15px; top: calc(var(--low) - 46px); display: flex; align-items: center; pointer-events: none; }
+.e-voters > .t-pin + .t-pin { margin-left: -8px; }
+.e-voters > .t-pin { animation: k-popin 380ms var(--ease-spring); }
+.e-voters b { margin-left: 6px; font-weight: 800; }
+.e-voters small { font-size: var(--t-small); font-weight: 700; }
+.e-info { position: absolute; right: 6px; top: calc(var(--low) - 50px); display: grid; place-items: center; width: 44px; height: 44px; color: var(--onfull); border-radius: 50%; background: color-mix(in srgb, var(--full) 70%, transparent); }
+.e-mine { position: absolute; right: 54px; top: calc(var(--low) - 43px); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--onfull); color: var(--full); }
+.e-empty { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 10px; text-align: center; }
+.e-empty h2 { margin: 0; font: 900 2.25rem/1.02 var(--font-head); letter-spacing: -0.045em; text-wrap: balance; }
+.e-empty p { margin: 0 0 10px; font-weight: 600; }
 
-.room-votes { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
-.room-place { position: relative; display: flex; align-items: center; gap: 13px; padding: 10px; border-radius: 20px; background: var(--surf); box-shadow: inset 0 0 0 1px var(--hair), var(--lift); transition: min-height 420ms var(--ease), transform var(--press) ease-out; }
-.room-place:has(> .room-cover:active) { transform: scale(0.98); }
-.room-place[data-mine] { background: linear-gradient(var(--soft), var(--soft)), var(--surf); box-shadow: inset 0 0 0 1.5px var(--acc); }
-.room-cover { position: absolute; inset: 0; border-radius: inherit; }
-.room-photo, .room-main { position: relative; pointer-events: none; }
-.room-photo { flex: none; align-self: stretch; display: grid; place-items: center; width: 84px; min-height: 76px; border-radius: 12px; overflow: hidden; background: var(--f); color: var(--i); }
-.room-photo > .k-photo { position: absolute; inset: 0; width: 100%; height: 100%; }
-.room-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
-.room-main strong { font-size: var(--t-row); font-weight: 600; line-height: 1.2; letter-spacing: -0.015em; overflow-wrap: anywhere; }
-.room-main small { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: var(--t-small); color: var(--sub); }
-.room-bar { height: 6px; border-radius: 3px; background: var(--hair); overflow: hidden; }
-.room-bar > i { display: block; height: 100%; border-radius: 3px; background: var(--acc); transform-origin: 0 50%; transform: scaleX(var(--part)); transition: transform 550ms var(--ease); }
-.room-faces { display: flex; padding-top: 2px; }
-.room-faces > * { display: flex; border-radius: 50%; box-shadow: 0 0 0 2px var(--surf); animation: k-popin 360ms var(--ease-spring) both; }
-.room-faces > * + * { margin-left: -7px; }
-.room-side { position: relative; flex: none; align-self: stretch; display: flex; flex-direction: column; align-items: center; justify-content: space-between; pointer-events: none; }
-.room-side > button { margin: -6px -6px -8px; pointer-events: auto; color: var(--sub); }
-.room-tick { display: grid; place-items: center; width: 26px; height: 26px; margin: 3px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--sub); color: var(--onacc); transition: background-color var(--fade) linear; }
-[data-mine] > .room-side > .room-tick { background: var(--acc); box-shadow: none; }
+.e-sealed { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.e-sealed > section { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; }
+.e-sealed output { font: 900 3.5rem/1 var(--font-head); letter-spacing: -0.055em; font-variant-numeric: tabular-nums; }
+.e-sealed section > p { margin: 0; font-weight: 700; text-wrap: balance; }
+.e-sealed section > small { font-size: var(--t-body); font-weight: 600; color: var(--sub); }
+/* A hand of closed photos. One's own have a white edge, like everything that is yours. */
+.e-lids { position: relative; width: 210px; height: 168px; margin-bottom: 18px; }
+.e-lids > span { position: absolute; left: 50%; top: 8px; display: grid; place-items: center; width: 104px; height: 138px; margin-left: -52px; border-radius: 20px; background: var(--full); color: var(--onfull); box-shadow: 0 0 0 2.5px var(--glow); transform-origin: 50% 130%; transform: rotate(calc((var(--i) - (var(--of) - 1) / 2) * min(13deg, 62deg / var(--of)))); animation: k-in 200ms linear; }
+.e-lids > span[data-mine] { box-shadow: 0 0 0 4px var(--surf); }
+.e-lids > span[data-none] { background: color-mix(in srgb, var(--surf) 55%, var(--glow)); color: var(--sub); }
 
-/* ── talk ── */
-.room-talk > .k-view { overflow: hidden; }
-.room-talk .k-main { flex: 1 1 0px; min-height: 0; }
-.chat-room { flex: 1 1 0px; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
-.chat-frame { position: relative; flex: 1 1 0px; min-height: 0; display: flex; margin: 0 calc(-1 * var(--edge)); }
-.chat { flex: 1; min-width: 0; display: flex; flex-direction: column-reverse; gap: 8px; overflow-y: auto; overflow-anchor: none; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; padding: 12px var(--edge) 6px; }
-.chat::-webkit-scrollbar { display: none; }
-.chat > * { flex: none; }
-.chat-row { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; max-width: 88%; padding-left: 42px; }
-.chat-row[data-me] { align-self: flex-end; align-items: flex-end; padding-left: 0; }
-.chat-row[data-first] { margin-top: 6px; }
-.chat-face { position: absolute; left: 0; top: 20px; display: flex; }
-.chat-name { font-size: 0.75rem; font-weight: 500; color: var(--sub); }
-.chat-bubble { max-width: 100%; min-height: 44px; padding: 11px 14px 12px; border-radius: 4px 16px 16px 16px; background: var(--surf); box-shadow: inset 0 0 0 1px var(--hair); color: var(--ink); font-size: var(--t-body); line-height: 1.4; text-align: start; white-space: pre-wrap; overflow-wrap: anywhere; transition: transform var(--press) ease-out; }
-.chat-row[data-me] > .chat-bubble { border-radius: 16px 16px 4px 16px; background: var(--acc); box-shadow: none; color: var(--onacc); }
-.chat-row[data-state=waiting] > .chat-bubble { opacity: 0.6; }
-.chat-row > .chat-bubble[data-gone] { background: none; box-shadow: inset 0 0 0 1px var(--hair); color: var(--sub); }
-button.chat-bubble:active, .chat-card:active, .chat-fresh:active { transform: scale(0.97); }
-.chat-card { display: flex; align-items: center; gap: 12px; max-width: 100%; padding: 8px 14px 8px 8px; border-radius: 16px; background: var(--surf); box-shadow: inset 0 0 0 1px var(--hair), var(--lift); font-size: var(--t-body); line-height: 1.3; text-align: start; transition: transform var(--press) ease-out; }
-.chat-card > span:not(.chat-photo) { flex: 1; min-width: 0; }
-.chat-card b { font-weight: 600; }
-.chat-card small { display: block; font-size: var(--t-small); color: var(--sub); }
-.chat-card:disabled { opacity: 0.6; }
-.chat-photo { position: relative; flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 10px; overflow: hidden; background: var(--f); color: var(--i); }
-.chat-photo > .k-photo { position: absolute; inset: 0; width: 100%; height: 100%; }
-.chat-state, .chat-info { font-size: 0.75rem; color: var(--sub); }
-.chat-failed { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 6px; font-size: var(--t-small); }
-.chat-failed > span { padding: 0 4px; color: var(--sub); }
-.chat-failed > button { min-height: 44px; padding: 0 14px; border-radius: 12px; background: var(--soft); color: var(--acct); font-weight: 600; }
-.chat-failed > button[data-main] { background: var(--acc); color: var(--onacc); }
-.chat-info { align-self: center; text-align: center; padding: 6px 12px; }
-.chat-pill { align-self: center; min-height: 44px; padding: 0 16px; border-radius: 12px; background: var(--soft); color: var(--acct); font-size: var(--t-small); font-weight: 600; }
-.chat-fresh { position: absolute; left: 50%; bottom: 8px; translate: -50% 0; min-height: 44px; padding: 0 18px; border-radius: 22px; background: var(--ink); color: var(--paper); box-shadow: var(--lift-high); font-size: var(--t-small); font-weight: 600; transition: transform var(--press) ease-out; }
-.chat-empty { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
-.chat-problem { color: var(--sub); }
-.chat-quick { flex: none; display: flex; flex-wrap: wrap; gap: 8px; }
-.chat-room > .chat-quick { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; margin: 0 calc(-1 * var(--edge)); padding: 0 var(--edge); }
-.chat-quick::-webkit-scrollbar { display: none; }
-.chat-quick > button { flex: none; min-height: 44px; padding: 0 16px; border-radius: 22px; background: var(--soft); color: var(--acct); font-size: var(--t-small); font-weight: 600; white-space: nowrap; transition: transform 320ms var(--ease-spring); }
-.chat-quick > button:active { transform: scale(0.94); }
-.chat-write { flex: none; display: flex; align-items: flex-end; padding: 6px; border-radius: 28px; background: var(--surf); box-shadow: inset 0 0 0 1px var(--hair), var(--lift); }
-.chat-write:focus-within { box-shadow: inset 0 0 0 1.5px var(--acc), var(--lift); }
-.chat-field { flex: 1; min-width: 0; display: flex; align-items: flex-end; }
-.chat-field > textarea { flex: 1; min-width: 0; min-height: 44px; max-height: 132px; padding: 10px 8px 10px 14px; resize: none; background: none; border: 0; outline: 0; color: inherit; font: inherit; font-size: 1rem; line-height: 24px; scrollbar-width: none; }
-.chat-field > textarea::placeholder { color: var(--sub); opacity: 1; }
-.chat-field > span { padding: 0 10px 13px 0; font-size: 0.75rem; color: var(--sub); }
-.chat-send { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--acc); color: var(--onacc); transition: transform 320ms var(--ease-spring), opacity var(--fade) linear; }
-.chat-send:active { transform: scale(0.94); }
-.chat-send > .k-icon, .cr-write > i > .k-icon { rotate: -90deg; }
-.chat-send[aria-disabled=true] { opacity: 0.4; }
-
-/* ── photos ── */
-.room-sealed { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 4px; padding: 26px 18px 22px; border-radius: 26px; background: var(--surf); box-shadow: inset 0 0 0 1px var(--hair), var(--lift); text-align: center; }
-.room-lock { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 8px; border-radius: 50%; background: var(--soft); color: var(--acct); }
-.room-sealed output { font-size: 3rem; font-weight: 700; letter-spacing: -0.045em; line-height: 1.05; font-variant-numeric: tabular-nums; }
-.room-sealed p { font-size: var(--t-body); color: var(--sub); }
-.room-sealed small { font-size: var(--t-small); font-weight: 600; color: var(--acct); }
-.lids { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; margin: 14px 0 6px; }
-.lids > span { width: 40px; height: 50px; border-radius: 10px; background: var(--soft); box-shadow: inset 0 0 0 1px var(--hair); }
-.lids > [data-mine] { background: var(--acc); }
-.album { position: relative; margin-top: 4px; min-height: 260px; }
-.album-lid { position: absolute; z-index: 1; inset: 0; display: grid; place-items: center; max-height: 420px; border-radius: 26px; background: var(--ink); color: var(--paper); }
-.album-photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.album-photos > button { position: relative; display: block; aspect-ratio: 0.82; border-radius: 20px; overflow: hidden; background: var(--soft); box-shadow: var(--lift); transition: transform var(--press) ease-out; }
-.album-photos > button:active { transform: scale(0.97); }
-.album-photos > button:first-child:nth-last-child(odd) { grid-column: 1 / -1; aspect-ratio: 1.12; }
-.album-photos > button > .k-photo { position: absolute; inset: 0; width: 100%; height: 100%; }
-.photo-by { position: absolute; left: 10px; bottom: 10px; padding: 6px 11px; border-radius: 10px; background: var(--surf); color: var(--ink); font-size: var(--t-small); font-weight: 600; }
-.room-by { padding: 4px 2px; font-size: var(--t-row); font-weight: 600; letter-spacing: -0.015em; }
-.room-quote { max-height: 30vh; overflow-y: auto; padding: 12px 14px; border-radius: 4px 16px 16px 16px; background: var(--surf); box-shadow: inset 0 0 0 1px var(--hair); font-size: var(--t-body); line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
-.k-sheethead + .k-search { flex: none; }
+.e-album { display: flex; flex-direction: column; gap: 16px; border-radius: var(--r-card); }
+.e-album > * { flex: none; }
+.e-album > .t-note { text-align: center; }
+.album { position: relative; min-height: 200px; }
+.album-lid { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; min-height: 320px; border-radius: var(--r-card); background: var(--full); color: var(--onfull); pointer-events: none; }
+.album-photos { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: dense; gap: 8px; }
+.album-photos > button { position: relative; aspect-ratio: 0.86; border-radius: 22px; overflow: hidden; background: var(--glow); }
+.album-photos > button[data-big] { grid-column: span 2; aspect-ratio: 1.24; border-radius: var(--r-card); }
+.photo-by { position: absolute; left: 10px; bottom: 8px; }
+/* The viewer covers the whole screen, not only its part. */
+.t-part:has(.t-viewer) { z-index: 12; animation: none; }
+.e-scroll:has(.t-viewer) { overflow: visible; position: static; }
+.album:has(.t-viewer) { position: static; }
+@media (prefers-reduced-motion: reduce) { .e-window { transition: none; } }
