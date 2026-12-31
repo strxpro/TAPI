@@ -58,7 +58,8 @@ function smart(ctx: Ctx, venues: VenueRow[], near: LatLng | undefined, size: num
   const score = (venue: VenueRow): number =>
     (openState(venue, ctx.now).open ? 100 : 0) + likes(ctx.me?.interests ?? [], venue) * 10 + (firstOffer(ctx, venue) ? 5 : 0) + known(ctx, venue) - (near ? Math.min(20, distanceM(near, venue) / 250) : 0);
   // Where we know real places, the invented ones of the demo wait behind them.
-  if (venues.some(isListed) && !venues.every(isListed)) return [...smart(ctx, venues.filter((venue) => !marksOf(venue).sample), near, size), ...smart(ctx, venues.filter((venue) => marksOf(venue).sample), near, size)];
+  const invented = venues.filter((venue) => marksOf(venue).sample);
+  if (invented.length && venues.some(isListed)) return [...smart(ctx, venues.filter((venue) => !marksOf(venue).sample), near, size), ...smart(ctx, invented, near, size)];
   const ranked = venues.map((venue) => ({ venue, score: score(venue) })).sort((a, b) => b.score - a.score || (a.venue.id < b.venue.id ? -1 : 1));
   const paid = ranked.filter(({ venue }) => limitsOf(ctx, venue).sponsored).map(({ venue }) => venue);
   const rest = ranked.map(({ venue }) => venue).filter((venue) => !paid.includes(venue));

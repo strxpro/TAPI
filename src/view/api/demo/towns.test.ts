@@ -40,6 +40,21 @@ describe('the places of another town', () => {
     assert.deepEqual([again.items.filter(({ sample }) => sample).length, again.items.filter(({ listed }) => listed).length], [items.length, 9]);
   });
 
+  test('a new place that is neither from our list nor invented stands among the real ones', async () => {
+    const b = await bench();
+    await b.enter('Hanka');
+    const open = [{ open: '10:00', close: '20:00' }];
+    const venue = await b.api.call('biz.venues.create', { name: 'Baza Kotów', kind: 'cafe', address: 'Józefa 12', lat: 50.051, lng: 19.945, week: { 1: open, 2: open, 3: open, 4: open, 5: open, 6: open, 7: open } });
+    await b.api.call('biz.venues.submit', { venueId: venue.id, termsVersion: TERMS.biz, phone: '600700800', message: 'To ja' });
+    const matter = (await b.api.call('admin.queue.list', { kinds: ['venue'] })).items.find((one) => one.venue?.id === venue.id);
+    assert.ok(matter);
+    await b.api.call('admin.queue.decide', { itemId: matter.id, approve: true });
+    const { items } = await b.api.call('venues.list', { ...all, town: 'pl-krakow' });
+    const at = items.findIndex(({ id }) => id === venue.id);
+    assert.ok(at >= 0 && items.some(({ listed }) => listed));
+    assert.ok(items.slice(0, at).every(({ sample }) => !sample));
+  });
+
   test('a link opens at once, and what was saved there is there after a restart', async () => {
     const b = await bench();
     await b.enter('Ania');

@@ -9,26 +9,28 @@ const press = async (h, name, wait = 700) => {
 };
 /** The door an owner uses to go back to the city. */
 const toCity = async (h) => {
-  await tab(h, 'Dziś');
+  await tab(h, 'Pulpit');
   await press(h, /Zmień lokal/);
   await press(h, 'Na miasto', 1200);
   expect(await h.page.evaluate(() => globalThis.__shell.router.world)).toBe('guest');
 };
+const big = (h, name) => h.page.getByRole('heading', { name }).last();
 const guest = { world: 'guest' };
 const mine = async (h) => (await ask(h, 'bookings.mine', { when: 'upcoming' })).value.items.filter(({ venue }) => venue.id === 'v-zorzyk');
 
 check('G-REZERWACJA-05 B-REZERWACJE-01 gość pyta o stolik, lokal przyjmuje, gość to widzi', guest, async (h) => {
   await go(h, 'guest.venue', { venueId: 'v-zorzyk' });
-  await h.tap(top(h).locator('[data-part=table]'));
-  await h.wait(700);
+  await h.tap(top(h).getByRole('button', { name: 'Stolik', exact: true }));
+  await h.wait(900);
+  const table = top(h).locator('[data-part=table]');
   // Six people are more than this venue accepts without asking.
-  for (let i = 0; i < 4; i++) await h.tap(top(h).locator('.k-stepper .k-key, [aria-label="Ile osób"] button').last());
+  for (let i = 0; i < 4; i++) await h.tap(table.locator('.stol-chair[aria-pressed=false]').first());
   await h.wait(500);
-  await h.tap(top(h).locator('.b-hours .k-key').nth(1));
+  await h.tap(table.getByRole('radio', { name: '13:30' }));
   await h.wait(400);
-  await h.tap(top(h).getByRole('button', { name: 'Rezerwuj' }));
+  await h.tap(table.getByRole('button', { name: /^Zarezerwuj/ }));
   await expect.poll(() => place(h)).toBe('guest.booking');
-  await expect(top(h).locator('.k-head [role=status]')).toHaveText('Czeka na lokal');
+  await expect(top(h).locator('.b-state')).toHaveText('Czeka na lokal');
   expect(await mine(h)).toMatchObject([{ date: DAY, time: '13:30', party: 6, status: 'pending' }]);
 
   await enter(h, 'biz');
@@ -43,12 +45,12 @@ check('G-REZERWACJA-05 B-REZERWACJE-01 gość pyta o stolik, lokal przyjmuje, go
 
   await toCity(h);
   await expect.poll(() => place(h)).toBe('guest.booking');
-  await expect(top(h).locator('.k-head [role=status]')).toHaveText('Przyjęta');
+  await expect(top(h).locator('.b-state')).toHaveText('Przyjęta');
 });
 
 check('G-KUPON B-ODBIERZ gość bierze kupon, obsługa wydaje, ekran gościa świętuje', guest, async (h) => {
   await go(h, 'guest.venue', { venueId: 'v-zorzyk' });
-  await h.hold(top(h).locator('[data-morph=offer-o-zorzyk-sernik]').first(), 1500);
+  await h.drag(top(h).locator('[data-part=rewards] .kupon-stub'), [80, 0], { ms: 300, rest: 80 });
   await expect.poll(() => place(h)).toBe('guest.claim');
   const claim = async () => (await ask(h, 'coupons.mine', {})).value.items.find(({ offerId }) => offerId === 'o-zorzyk-sernik');
   const taken = await claim();
@@ -57,23 +59,24 @@ check('G-KUPON B-ODBIERZ gość bierze kupon, obsługa wydaje, ekran gościa św
 
   await enter(h, 'biz');
   await tab(h, 'Odbierz');
-  await press(h, 'Wpisz kod', 500);
-  await h.page.keyboard.type(taken.code, { delay: 40 });
-  await expect(h.page.getByText('TAK', { exact: true })).toBeVisible();
+  await top(h).getByRole('radio', { name: 'Wpisz kod' }).click();
+  await h.wait(500);
+  for (const key of taken.code) await h.tap(top(h).getByRole('button', { name: `Znak ${key}`, exact: true }));
+  await expect(big(h, /^TAK/)).toBeVisible();
   // Seeing the coupon is not giving it: only the hold settles it, and only once the server said so.
   expect((await claim()).status).toBe('active');
   await faults(h, { 'biz.redeem.confirm': { code: 'offline', times: 1 } });
-  await h.hold(word(h, /Przytrzymaj/), 1600);
+  await h.hold(top(h).locator('.k-hold-hand'), 1600);
   await h.wait(900);
-  await expect(h.page.getByText('Wydane', { exact: true })).toHaveCount(0);
+  await expect(big(h, 'Nagroda odebrana')).toHaveCount(0);
   expect((await claim()).status).toBe('active');
   await faults(h, {});
-  await h.hold(word(h, /Przytrzymaj/), 1600);
-  await expect(h.page.getByText('Wydane', { exact: true })).toBeVisible();
+  await h.hold(top(h).locator('.k-hold-hand'), 1600);
+  await expect(big(h, 'Nagroda odebrana')).toBeVisible();
   expect((await claim()).status).toBe('used');
 
   await enter(h, 'guest');
-  await expect(top(h).getByText('Miłego!')).toBeVisible();
+  await expect(big(h, 'Miłego!')).toBeVisible();
   // The same coupon a second time.
   expect((await ask(h, 'biz.redeem.confirm', { venueId: 'v-zorzyk', claimId: taken.id })).value?.status ?? 'refused').toMatch(/used|refused/);
 });
@@ -81,10 +84,11 @@ check('G-KUPON B-ODBIERZ gość bierze kupon, obsługa wydaje, ekran gościa św
 check('B-START-01 A-KOLEJKA-01 G-MIASTO nowy lokal: wysłany, wpuszczony, na mieście', guest, async (h) => {
   const inCity = async () => (await ask(h, 'venues.list', { limit: 50 })).value.items.some(({ name }) => name === 'Baza Kotów');
   await enter(h, 'biz');
-  await tab(h, 'Dziś');
+  await tab(h, 'Pulpit');
   await press(h, /Zmień lokal/);
   await press(h, 'Dodaj lokal', 1000);
-  await h.page.getByRole('textbox', { name: 'Nazwa' }).fill('Baza Kotów');
+  await press(h, 'Zaczynamy', 500);
+  await h.page.getByRole('searchbox', { name: 'Nazwa' }).fill('Baza Kotów');
   await press(h, 'Dodaj', 900);
   await press(h, 'Kawiarnia', 900);
   await h.page.getByRole('textbox', { name: 'Ulica i numer' }).fill('Józefa 12');
@@ -92,6 +96,8 @@ check('B-START-01 A-KOLEJKA-01 G-MIASTO nowy lokal: wysłany, wpuszczony, na mie
   await press(h, 'Tu są drzwi', 1100);
   await press(h, 'Dalej', 900);
   await h.page.getByRole('textbox', { name: 'Telefon' }).fill('600700800');
+  await press(h, 'Dalej', 900);
+  // How to check them: a call is chosen already.
   await press(h, 'Dalej', 900);
   for (const box of await h.page.getByRole('checkbox').all()) await box.click();
   await press(h, 'Wyślij', 1300);
@@ -110,7 +116,7 @@ check('B-START-01 A-KOLEJKA-01 G-MIASTO nowy lokal: wysłany, wpuszczony, na mie
   await expect(h.page.locator('.aq-undo')).toContainText('Jest w TAPI');
 
   await enter(h, 'biz');
-  await expect(h.page.getByText('Na mapie', { exact: true })).toBeVisible();
+  await expect(big(h, 'Witamy w TAPI, Baza Kotów')).toBeVisible();
   await enter(h, 'guest');
   await expect.poll(inCity).toBe(true);
   const { value } = await ask(h, 'venues.list', { limit: 50 });
@@ -122,8 +128,8 @@ check('W-04 właściciel wraca z Firmy na miasto z obu miejsc', guest, async (h)
   await enter(h, 'biz');
   await toCity(h);
   await enter(h, 'biz');
-  await tab(h, 'Lokal');
-  const door = top(h).getByText('Wróć na miasto', { exact: true });
+  await tab(h, 'Profil');
+  const door = top(h).getByRole('button', { name: 'Przełącz na widok gościa' });
   await door.scrollIntoViewIfNeeded();
   await door.click();
   await expect.poll(() => h.page.evaluate(() => globalThis.__shell.router.world)).toBe('guest');
@@ -142,10 +148,10 @@ check('B-ODBIERZ lokal w trakcie sprawdzania: zdanie i droga, nie pusty ekran', 
 });
 
 check('W-08 klocki nie puchną po zmianie zakładki na wolnym telefonie', { world: 'biz', cpu: 6 }, async (h) => {
-  for (const name of ['Rezerwacje', 'Odbierz', 'Oferty', 'Lokal', 'Odbierz']) await tab(h, name);
+  for (const name of ['Rezerwacje', 'Odbierz', 'Oferty', 'Profil', 'Odbierz']) await tab(h, name);
   await h.wait(900);
   const nav = await h.page.locator('.nav').boundingBox();
-  const code = await word(h, 'Wpisz kod').boundingBox();
+  const code = await top(h).getByRole('radio', { name: 'Wpisz kod' }).boundingBox();
   expect(code.y + code.height).toBeLessThanOrEqual(nav.y + 1);
 });
 
