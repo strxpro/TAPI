@@ -16,6 +16,8 @@
 .w-quick > button { display: inline-flex; align-items: center; gap: 7px; min-height: 46px; padding: 8px 12px; border-radius: 15px; background: var(--ink); color: var(--surf); font-size: .9375rem; font-weight: 740; line-height: 1.2; text-align: left; transition: transform var(--press) var(--ease); }
 .w-quick > button:active { transform: scale(.96); }
 .w-quick > [data-own] { background: var(--surf); color: var(--ink); }
+/* The sheet of paper to write on is the clean one, not a darker patch of the card. */
+.w-write .k-field-box { --field: var(--surf); }
 .w-write { --field: var(--surf); display: flex; flex-direction: column; gap: 10px; }
 .w-write > p { font-size: 1.0625rem; font-weight: 660; line-height: 1.35; }
 .w-one > footer { display: flex; justify-content: space-between; gap: 12px; }
