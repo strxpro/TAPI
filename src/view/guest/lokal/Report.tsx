@@ -21,6 +21,7 @@ const REASONS: Record<ReportTarget | SocialTarget, readonly ReportReason[]> = {
   moment: ['offensive', 'privacy', 'spam', 'illegal', 'other'],
   capsule_thing: ['offensive', 'privacy', 'illegal', 'other'],
   group: ['offensive', 'spam', 'fake', 'illegal', 'other'],
+  venue_letter: ['offensive', 'spam', 'privacy', 'illegal', 'other'],
 };
 
 const COUPONS = 3;

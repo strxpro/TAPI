@@ -568,6 +568,17 @@ export const LINK_HOSTS = {
   googleProfile: ['g.page', 'google.com', 'google.pl', 'maps.app.goo.gl'],
 } as const;
 
+/** „Zostaw wiadomość”: private words between a guest and a venue. */
+export const LETTERS = {
+  /** Of one guest in 24 hours: to one venue and to all of them. */
+  perVenue: 10,
+  perDay: 40,
+  /** So many of the last ones are sent to the phone; older ones stay for the export. */
+  shown: 50,
+  /** Then a letter goes away by itself, on both sides. */
+  keepDays: 365,
+} as const;
+
 /** The longest text that is accepted, in characters. Each language counts on its own. */
 export const TEXT = {
   personName: 40,
@@ -589,6 +600,8 @@ export const TEXT = {
   review: 1_000,
   reviewMin: 10,
   reply: 600,
+  /** A private message to a venue. Its answer has the length of a `reply`. */
+  letter: 500,
   planName: 60,
   /** Also the name of a crew. */
   roomName: 40,
@@ -1132,6 +1145,11 @@ export const NOTIFICATIONS: Record<
     title: { pl: 'Odpowiedź na Twoją opinię', en: 'A reply to your review', it: 'Risposta alla tua recensione' },
     body: { pl: '{venue}: {text}', en: '{venue}: {text}', it: '{venue}: {text}' },
   },
+  letter_reply: {
+    topic: 'always', push: true, to: 'letters',
+    title: { pl: '{venue} odpowiada', en: '{venue} replied', it: '{venue} ha risposto' },
+    body: { pl: '{text}', en: '{text}', it: '{text}' },
+  },
   report_accepted: {
     topic: 'always', push: false, to: 'inbox',
     title: { pl: 'Twoje zgłoszenie było słuszne', en: 'Your report was right', it: 'La tua segnalazione era corretta' },
@@ -1180,6 +1198,11 @@ export const NOTIFICATIONS: Record<
   biz_review_new: {
     topic: 'biz.reviews', push: true, to: 'biz_reviews',
     title: { pl: 'Nowa opinia: {stars}/5', en: 'New review: {stars}/5', it: 'Nuova recensione: {stars}/5' },
+    body: { pl: '{text}', en: '{text}', it: '{text}' },
+  },
+  biz_letter_new: {
+    topic: 'biz.reviews', push: true, to: 'biz_letters',
+    title: { pl: 'Wiadomość od: {name}', en: 'Message from {name}', it: 'Messaggio da {name}' },
     body: { pl: '{text}', en: '{text}', it: '{text}' },
   },
   biz_team_joined: {
@@ -1389,6 +1412,7 @@ export const APP_CONFIG = {
   queue_due_hours: QUEUE_DUE_HOURS,
   link_hosts: LINK_HOSTS,
   text: TEXT,
+  letters: LETTERS,
   alcohol: ALCOHOL,
   interests: INTERESTS,
   decision_reasons: DECISION_REASONS,

@@ -78,6 +78,11 @@ function reported(ctx: Ctx, target: ReportTarget | SocialTarget, id: Id): Report
       if (!row || (db.get('capsules', row.capsuleId)?.openedAt ?? null) === null) return null;
       return { ...nothing, text: row.content.type === 'voice' ? null : row.content.text, photo: row.content.type === 'photo' ? row.content.photo : null, personId: row.personId };
     }
+    case 'venue_letter': {
+      const row = db.get('letters', id);
+      const thread = row && !row.removed ? db.get('letterThreads', row.threadId) : undefined;
+      return row && thread ? { ...nothing, text: row.text, venueId: thread.venueId, personId: row.from === 'guest' ? thread.personId : null } : null;
+    }
     case 'group': {
       const row = db.get('groups', id);
       const head = db.get('talks', id);
@@ -87,7 +92,7 @@ function reported(ctx: Ctx, target: ReportTarget | SocialTarget, id: Id): Report
 }
 
 /** What the admin's screens already have words for. `social` says what it really is. */
-const CLOSEST: Record<SocialTarget, ReportTarget> = { moment: 'story', capsule_thing: 'room_message', group: 'room_message' };
+const CLOSEST: Record<SocialTarget, ReportTarget> = { moment: 'story', capsule_thing: 'room_message', group: 'room_message', venue_letter: 'room_message' };
 const isSocial = (target: ReportTarget | SocialTarget): target is SocialTarget => target in CLOSEST;
 
 /** Everybody who said the same about this thing since the matter was opened. */
@@ -226,6 +231,7 @@ function removeContent(ctx: Ctx, post: Post, first: ReportRow, statement: Statem
   if (target === 'room_photo') db.remove('roomPhotos', id);
   if (target === 'moment') db.patch('moments', id, { removedAt: ctx.at });
   if (target === 'capsule_thing') db.remove('capsuleThings', id);
+  if (target === 'venue_letter') db.patch('letters', id, { removed: true });
   if (target === 'group') {
     // The crew stays with its people, the town does not see it any more.
     db.patch('groups', id, { takenDown: true });

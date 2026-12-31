@@ -90,6 +90,10 @@ export function targetOfAppLink(link: AppLink): Target {
       return { place: { name: 'biz.today', params: {} }, tab: 'biz.today', venueId: link.venueId };
     case 'biz_venue':
       return { place: { name: 'biz.venue', params: {} }, tab: 'biz.venue', venueId: link.venueId };
+    case 'letters':
+      return { place: { name: 'guest.venue', params: { venueId: link.venueId, letters: true } }, tab: 'guest.city' };
+    case 'biz_letters':
+      return { place: { name: 'biz.letters', params: {} }, tab: 'biz.today', venueId: link.venueId };
     case 'biz_reviews':
       return { place: { name: 'biz.reviews', params: {} }, tab: 'biz.venue', venueId: link.venueId };
     case 'biz_team':
@@ -122,6 +126,8 @@ const FIELDS: Record<AppLink['to'], readonly string[]> = {
   inbox: [],
   biz_bookings: ['venueId', 'date', 'bookingId'],
   biz_today: ['venueId'],
+  letters: ['venueId'],
+  biz_letters: ['venueId'],
   biz_reviews: ['venueId'],
   biz_team: ['venueId'],
   biz_plan: ['venueId'],

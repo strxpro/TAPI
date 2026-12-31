@@ -48,7 +48,8 @@ export interface RouteParams {
   'guest.crew': None;
   'guest.me': None;
 
-  'guest.venue': { venueId: Id } | { slug: string };
+  /** `letters`: the conversation with the venue opens over its page. */
+  'guest.venue': { venueId: Id; letters?: boolean } | { slug: string };
   'guest.menu': { venueId: Id };
   'guest.reviews': { venueId: Id };
   'guest.event': { eventId: Id };
@@ -96,6 +97,7 @@ export interface RouteParams {
   'biz.menu': None;
   'biz.hours': None;
   'biz.reviews': None;
+  'biz.letters': None;
   'biz.team': None;
   'biz.stands': None;
   'biz.results': None;

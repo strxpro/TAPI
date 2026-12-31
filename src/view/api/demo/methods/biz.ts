@@ -5,6 +5,7 @@ import { memberOf } from '../rules/people';
 import { card } from './biz.card';
 import { day } from './biz.day';
 import { events } from './biz.events';
+import { bizLetters } from './letters';
 import { orders, seen } from './biz.orders';
 import { promo } from './biz.promo';
 import { auditVenue } from './biz.shared';
@@ -26,5 +27,5 @@ function watched<M extends MethodName>(method: M, work: (ctx: Ctx, args: ArgsOf<
 
 export const biz: Handlers = {
   ...seen,
-  ...Object.fromEntries(Object.entries({ ...card, ...day, ...promo, ...events, ...orders, ...team }).map(([method, work]) => [method, watched(method as MethodName, work as never)])),
+  ...Object.fromEntries(Object.entries({ ...card, ...day, ...promo, ...events, ...orders, ...bizLetters, ...team }).map(([method, work]) => [method, watched(method as MethodName, work as never)])),
 };

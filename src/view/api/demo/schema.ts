@@ -669,6 +669,30 @@ export interface ReportRow extends Row {
   targetId: Id;
   reason: ReportReason;
   message: string;
+/** id = `venue:person`. */
+export interface LetterThreadRow extends Row {
+  /** What the venue knows it by: never the id of the person. */
+  key: Id;
+  venueId: Id;
+  personId: Id;
+  at: Iso;
+  closed: boolean;
+  /** The `no` of the last letter this side has seen. */
+  guestSeen: number;
+  venueSeen: number;
+  /** A sample venue answers once, a moment later. */
+  answer?: { text: string; at: Iso } | null;
+  sampled?: boolean;
+}
+export interface LetterRow extends Row {
+  threadId: Id;
+  no: number;
+  from: 'guest' | 'venue';
+  text: string;
+  at: Iso;
+  /** Taken down after a report. */
+  removed: boolean;
+}
   personId: Id | null;
   email: string | null;
   /** Only with `coupon_refused`. */
@@ -802,6 +826,8 @@ export interface Tables {
   spots: SpotRow;
   flags: FlagRow;
   broadcasts: BroadcastRow;
+  letterThreads: LetterThreadRow;
+  letters: LetterRow;
   audit: AuditRow;
   goal: GoalRow;
   once: OnceRow;
@@ -814,7 +840,7 @@ export type TableName = keyof Tables;
 export const TABLES = [
   'people', 'session', 'codes', 'push', 'notifications', 'venues', 'menus', 'members', 'teamInvites', 'stands', 'standOrders', 'billing', 'planSpans',
   'taps', 'views', 'ledger', 'offers', 'claims', 'bookings', 'events', 'stories', 'storySeen', 'saves', 'plans', 'friends', 'friendInvites', 'blocks', 'friendAsks', 'handles', 'collections', 'wishes',
-  'rooms', 'roomMembers', 'roomMessages', 'roomPhotos', 'talks', 'talkLeavers', 'acts', 'moments', 'momentSeen', 'momentHidden', 'capsules', 'capsulePeople', 'capsuleThings', 'groups', 'groupAsks', 'reviews', 'reports', 'queue', 'spots', 'flags', 'broadcasts',
+  'rooms', 'roomMembers', 'roomMessages', 'roomPhotos', 'talks', 'talkLeavers', 'acts', 'moments', 'momentSeen', 'momentHidden', 'capsules', 'capsulePeople', 'capsuleThings', 'groups', 'groupAsks', 'reviews', 'letterThreads', 'letters', 'reports', 'queue', 'spots', 'flags', 'broadcasts',
   'audit', 'goal', 'once', 'attempts', 'uploads', 'decisions',
   'follows', 'recommendations', 'newsSent',
 ] as const satisfies readonly TableName[];

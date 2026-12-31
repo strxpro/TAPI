@@ -11,6 +11,7 @@ import { bizBookingView, bookingVars, nextStatuses, seatsTaken } from '../rules/
 import { notNow, visitsOf } from '../rules/audience';
 import { hasHours, openSpans, openState } from '../rules/hours';
 import { bizPrefsOf, notify } from '../rules/notify';
+import { waitingLetters } from '../rules/letters';
 import { memberOf, needFlag } from '../rules/people';
 import { bookingHours, holdsPlace, limitsOf, planOf } from '../rules/venues';
 import { venueRank } from '../../../config/ranks';
@@ -92,6 +93,7 @@ function today(ctx: Ctx, venue: VenueRow): BizToday {
       claimed: claims.filter(({ createdAt }) => inside(createdAt)).length,
     },
     points: mine.reduce((sum, { earned }) => sum + earned, 0),
+    letters: waitingLetters(ctx, venue.id),
     hint: hintFor(ctx, venue),
     feed: feed.filter(({ at }) => at <= ctx.at).sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 20),
   };

@@ -10,6 +10,7 @@ import { circle } from './methods/circle';
 import { coupons } from './methods/coupons';
 import { friends } from './methods/friends';
 import { groups } from './methods/groups';
+import { letters } from './methods/letters';
 import { me, wishes } from './methods/me';
 import { moments } from './methods/moments';
 import { pages } from './methods/page';
@@ -30,6 +31,6 @@ function merge(...groups: Handlers[]): Handlers {
   return all;
 }
 
-export const handlers: Handlers = merge(session, city, town, tap, coupons, bookings, plans, friends, circle, pages, moments, capsules, groups, me, wishes, talks, reviews, venues, biz, admin);
+export const handlers: Handlers = merge(session, city, town, tap, coupons, bookings, plans, friends, circle, pages, moments, capsules, groups, me, wishes, talks, reviews, letters, venues, biz, admin);
 
 export const unwritten = (): MethodName[] => (Object.keys(METHODS) as MethodName[]).filter((method) => !handlers[method]);

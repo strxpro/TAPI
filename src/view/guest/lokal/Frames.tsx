@@ -107,7 +107,7 @@ export function Frames({ venue }: { venue: Shown }) {
     <section className="l-part l-wall" data-part="photos" style={{ '--tall': `${tall}px`, '--slim': SLIM } as CSSProperties}>
       <div className="l-wall-head">
         <h2>{t('photos')}<i aria-hidden="true">{f.number(all, 0)}</i></h2>
-        <TextButton label={t('photosOf', { name: venue.name })} onPress={() => router.push('guest.photos', { venueId: venue.id })}>{t('seeAll')}</TextButton>
+        <TextButton label={`${t('photos')}: ${t('seeAll')}`} onPress={() => router.push('guest.photos', { venueId: venue.id })}>{t('seeAll')}</TextButton>
       </div>
       <div ref={row} className="l-frames" role="list">
         {columns.map(({ kind, shots }, i) => (
@@ -128,7 +128,7 @@ export function Frames({ venue }: { venue: Shown }) {
         ))}
         {all > 3 ? (
           <div data-kind="end" style={{ '--n': columns.length } as CSSProperties}>
-            <button type="button" className="l-wall-end" data-press="" aria-label={t('photosOf', { name: venue.name })} onClick={() => { feel('dotyk'); router.push('guest.photos', { venueId: venue.id }); }}>
+            <button type="button" className="l-wall-end" data-press="" onClick={() => { feel('dotyk'); router.push('guest.photos', { venueId: venue.id }); }}>
               <svg viewBox="0 0 150 216" aria-hidden="true"><path d={pinPath(150, 216)} /></svg>
               <span><b>{f.number(all, 0)}</b>{t('allPhotos', { count: all })}</span>
             </button>

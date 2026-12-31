@@ -75,12 +75,16 @@ describe('sample data', () => {
       for (const [key, inner] of Object.entries(value)) if (key !== 'town') walk(inner, `${path}.${key}`);
     };
     const rows = seed(days[0] ?? 0, await packs());
-    walk({ venues: rows.venues, menus: rows.menus, offers: rows.offers, events: rows.events, stories: rows.stories, spots: rows.spots }, '');
+    // A shop with wine may be found, never praised: a real place keeps its name and what it sells.
+    const shops = new Set((rows.venues ?? []).flatMap(({ id, alcohol }) => (alcohol ? [id] : [])));
+    const drinks = (rows.menus ?? []).flatMap(({ sections }) => sections.flatMap(({ items }) => items.filter(({ alcohol }) => alcohol).map(({ id }) => id)));
+    const menus = (rows.menus ?? []).filter(({ id }) => !shops.has(id)).map((menu) => ({ ...menu, sections: menu.sections.map((one) => ({ ...one, items: one.items.filter(({ id }) => !drinks.includes(id)) })) }));
+    walk({ venues: rows.venues?.filter(({ id }) => !shops.has(id)), menus, offers: rows.offers, events: rows.events, stories: rows.stories, spots: rows.spots }, '');
     assert.deepEqual(texts.flatMap(findAlcohol), []);
     for (const { code: one } of rows.stands ?? []) assert.ok(one.length === 8 && [...one].every((letter) => CODE_ALPHABET.includes(letter)), one);
-    for (const { sections } of rows.menus ?? []) for (const { items } of sections) for (const { priceGrosze } of items) assert.ok(Number.isInteger(priceGrosze) && (priceGrosze ?? 0) > 0);
+    for (const { sections } of rows.menus ?? []) for (const { items } of sections) for (const { priceGrosze } of items) assert.ok(priceGrosze === null || (Number.isInteger(priceGrosze) && priceGrosze > 0));
     // In one town. Two towns may share them: nobody sees both at once.
-    const pictures = (rows.venues ?? []).filter(({ publicSince, town }) => publicSince !== null && !town).map(({ photos }) => photos);
+    const pictures = (rows.venues ?? []).filter(({ publicSince, town, listing }) => publicSince !== null && !town && !listing).map(({ photos }) => photos);
     // Galleries share the few pictures we have; the face of a place is its own.
     const covers = pictures.flatMap(([cover]) => cover?.id ?? []);
     assert.equal(new Set(covers).size, covers.length, 'no cover twice');
@@ -200,7 +204,7 @@ describe('the engine', () => {
     const own = await api.call('moments.add', { theme: 'sky', text: 'Testuję nową kawę.' });
     const args: Partial<Record<MethodName, object>> = {
       'venues.nearby': { venueId: 'v-zorzyk' }, 'search.suggest': { q: 'kaw' }, 'towns.get': { town: 'pl-krakow' },
-      'friends.page': { personId: 'p-ola' }, 'moments.at': { venueId: 'v-hortensja' }, 'moments.seenBy': { momentId: own.id }, 'capsules.get': { capsuleId: 'cp-ola' },
+      'friends.page': { personId: 'p-ola' }, 'moments.at': { venueId: 'v-hortensja' }, 'letters.get': { venueId: 'v-siorb' }, 'moments.seenBy': { momentId: own.id }, 'capsules.get': { capsuleId: 'cp-ola' },
       'collections.get': { collectionId }, 'talks.search': { talkId: 't-ola', text: 'pizza' }, 'talks.around': { talkId: 't-ola', messageId: 't-ola-4' }, 'talks.photos': { talkId: 't-ola' },
       'venues.get': { slug: 'lomot' }, 'venues.menu': { venueId: 'v-siorb' }, 'events.get': { eventId: 'e-jazz' }, 'tap.preview': { code: code('siorb') },
       'coupons.status': { claimId: 'c-lemoniada' }, 'bookings.slots': { venueId: 'v-knotek', date: '2027-03-06', party: 2 }, 'bookings.mine': { when: 'upcoming' },

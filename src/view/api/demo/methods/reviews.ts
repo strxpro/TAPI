@@ -12,6 +12,7 @@ import { claimView } from '../rules/coupons';
 import { bizPrefsOf, notifyAdmins, notifyTeam, prefsOf } from '../rules/notify';
 import { flagOn, meView, memberOf, needFlag, visitsOf, isAsleep } from '../rules/people';
 import { isAsked } from '../rules/friends';
+import { lettersOf } from '../rules/letters';
 import { seesThing } from '../rules/capsules';
 import { asksIn, groupFor, isWaiting } from '../rules/groups';
 import { seesMoment } from '../rules/moments';
@@ -75,13 +76,20 @@ function canReport(ctx: Ctx, target: ReportTarget | SocialTarget, id: string): b
       const row = db.get('capsuleThings', id);
       return row !== undefined && me !== null && row.personId !== me.id && seesThing(ctx, me.id, row);
     }
+    case 'venue_letter': {
+      const row = db.get('letters', id);
+      const thread = row && !row.removed ? db.get('letterThreads', row.threadId) : undefined;
+      if (!row || !thread || !me) return false;
+      // Only the words of the other side.
+      return row.from === 'venue' ? thread.personId === me.id : memberOf(ctx, thread.venueId, me.id) !== undefined;
+    }
     case 'group':
       return me !== null && groupFor(ctx, id, me.id) !== null && !db.get('roomMembers', memberId(id, me.id))?.owner;
     case 'person':
       return me !== null && me.id !== id && db.get('people', id) !== undefined && (db.get('friends', `${me.id}:${id}`) !== undefined || shareRoom(ctx, me.id, id) || asksIn(ctx, me.id, id));
   }
 }
-const TARGETS: readonly (ReportTarget | SocialTarget)[] = ['venue', 'offer', 'event', 'story', 'review', 'room_message', 'room_photo', 'person', 'moment', 'capsule_thing', 'group'];
+const TARGETS: readonly (ReportTarget | SocialTarget)[] = ['venue', 'offer', 'event', 'story', 'review', 'room_message', 'room_photo', 'person', 'moment', 'capsule_thing', 'group', 'venue_letter'];
 
 export const reviews: Handlers = {
   'reviews.list'(ctx, args) {
@@ -169,6 +177,7 @@ export const reviews: Handlers = {
           followed: db.by('follows', 'personId', me.id).map((row) => ({ venue: name(row.venueId), since: row.at, notifySince: row.notifyAt })),
           plans: db.by('plans', 'personId', me.id).map(strip),
           reviews: db.by('reviews', 'personId', me.id).map((row) => ({ ...strip(row), venue: name(row.venueId) })),
+          venueMessages: db.by('letterThreads', 'personId', me.id).map((row) => ({ venue: name(row.venueId), closed: row.closed, letters: lettersOf(ctx, row.id).map(({ from, text, at }) => ({ from, text, at })) })),
           friends: db.by('friends', 'personId', me.id).map((row) => ({ name: db.get('people', row.friendId)?.name ?? null, since: row.since })),
           friendRequests: db.by('friendAsks', 'personId', me.id).filter(isAsked).map((row) => ({ to: firstName(db.get('people', row.toId)?.name ?? ''), at: row.at })),
           oldHandles: db.by('handles', 'personId', me.id).map(({ id, until }) => ({ handle: id, heldUntil: until })),
