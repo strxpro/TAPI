@@ -1,7 +1,7 @@
 /**
- * The app's sounds, computed instead of recorded: no licence to track, and the browser can make
- * the same ones without downloading files. `node assets/sounds/make.mjs` writes them as .wav for
- * the phone. All are short, quiet and start and end at zero, so nothing clicks.
+ * The app's sounds, computed: the browser can make them without downloading files, and
+ * `node assets/sounds/make.mjs` writes them as .wav for the phone. All are short, quiet and start and end at
+ * zero, so nothing clicks. The names in recorded.ts are played from recordings; here are their stand-ins.
  */
 import type { SoundName } from './pattern';
 

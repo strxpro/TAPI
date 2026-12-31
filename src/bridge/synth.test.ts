@@ -1,12 +1,23 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { SOUNDS } from './pattern';
+import { SOUNDS, type SoundName } from './pattern';
+import { isRecorded, RECORDED } from './recorded';
+import { RECORDINGS } from '../view/feel/recorded';
 import { RATE, render, toWav } from './synth';
+
+const fileOf = (name: SoundName) => readFileSync(`assets/sounds/${name}.wav`);
+/** What the phone plays. */
+function samplesOf(name: SoundName): Float32Array {
+  if (!isRecorded(name)) return render(name);
+  const file = fileOf(name);
+  assert.deepEqual([file.readUInt16LE(22), file.readUInt32LE(24), file.readUInt16LE(34)], [1, RATE, 16], `${name}: one channel, ${RATE} Hz, 16 bits`);
+  return Float32Array.from({ length: (file.length - 44) / 2 }, (_, i) => file.readInt16LE(44 + i * 2) / 32767);
+}
 
 for (const name of SOUNDS) {
   test(`sound ${name}: quiet, without clicks, the same in the app and in the browser`, () => {
-    const samples = render(name);
+    const samples = samplesOf(name);
     const seconds = samples.length / RATE;
     // Shorter files are cut off by some Android decoders.
     assert.ok(seconds >= 0.15 && seconds <= 1.5, `${seconds} s`);
@@ -18,15 +29,23 @@ for (const name of SOUNDS) {
     const mean = samples.reduce((a, b) => a + b, 0) / samples.length;
     assert.ok(Math.abs(mean) < 0.01, `leans to one side: ${mean}`);
 
-    const file = readFileSync(`assets/sounds/${name}.wav`);
-    assert.ok(file.equals(toWav(samples)), 'run: node assets/sounds/make.mjs');
+    if (!isRecorded(name)) assert.ok(fileOf(name).equals(toWav(samples)), 'run: node assets/sounds/make.mjs');
   });
 }
+
+test('every recording is in the browser too and has a computed twin until it is read', () => {
+  assert.deepEqual(Object.keys(RECORDINGS).sort(), [...RECORDED].sort());
+  for (const name of RECORDED) {
+    const mp3 = Buffer.from(RECORDINGS[name], 'base64');
+    assert.ok(mp3.length > 800 && mp3.length < 12_000, `${name}: ${mp3.length} B`);
+    assert.ok(render(name).length > 0);
+  }
+});
 
 test('sounds are far enough apart to tell them without looking', () => {
   // Zero crossings say how high it is, energy over time says how it moves.
   const print = (name: (typeof SOUNDS)[number]) => {
-    const samples = render(name);
+    const samples = samplesOf(name);
     const step = RATE / 25;
     const total = samples.reduce((sum, v) => sum + v * v, 0);
     return Array.from({ length: 38 }, (_, i) => {

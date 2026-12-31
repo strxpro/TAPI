@@ -155,13 +155,29 @@ let audio: AudioContext | undefined;
 const samples = new Map<SoundName, AudioBuffer>();
 const ringing = new Set<{ name: SoundName; gain: GainNode; source: AudioBufferSourceNode }>();
 
+const recordings = new Map<SoundName, AudioBuffer>();
+async function loadRecordings(to: AudioContext): Promise<void> {
+  const { RECORDINGS } = await import('./recorded');
+  await Promise.all(
+    Object.entries(RECORDINGS).map(async ([name, text]) => {
+      const bytes = Uint8Array.from(atob(text), (letter) => letter.charCodeAt(0));
+      const buffer = await to.decodeAudioData(bytes.buffer).catch(() => null);
+      if (buffer) recordings.set(name as SoundName, buffer);
+    }),
+  );
+}
+
 /** Browsers refuse sound and touch, with an error in the console, until the first tap on the page. */
 const touched = () => navigator.userActivation?.hasBeenActive ?? true;
 
 function ring(name: SoundName, volume: number): void {
-  audio ??= new AudioContext();
+  if (!audio) {
+    audio = new AudioContext();
+    void loadRecordings(audio);
+  }
   if (audio.state !== 'running') void audio.resume();
-  let buffer = samples.get(name);
+  // Until the recordings are read, their computed twins play.
+  let buffer = recordings.get(name) ?? samples.get(name);
   if (!buffer) {
     const data = render(name);
     buffer = audio.createBuffer(1, data.length, RATE);
