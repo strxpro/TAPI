@@ -19,6 +19,7 @@
 .m-screen { --m-round: 15px; }
 .m-screen .k-head-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .m-screen .k-main { --gap: 0px; }
+.m-screen .k-wait { gap: 8px; }
 .m-screen .k-head { position: sticky; z-index: 6; top: 0; }
 .m-screen .k-head::before { content: ''; position: absolute; z-index: -1; inset: calc(-1 * var(--safe-top, 0px) - 8px) calc(-1 * var(--edge)) -4px; background: var(--full); }
 .m-screen .k-iconbutton[data-look=glass] { color: var(--p-ink); }
@@ -40,14 +41,14 @@
 .m-find[data-open] input { opacity: 1; transform: none; }
 .m-find input::placeholder { color: var(--p-sub); opacity: 1; }
 .m-find input::-webkit-search-cancel-button { display: none; }
-.m-find:focus-within { outline: 3px solid var(--p-ink); outline-offset: -3px; }
+.m-find[data-open]:focus-within { outline: 3px solid var(--p-ink); outline-offset: -3px; }
 
 .m-strip { position: relative; flex: 1; min-width: 0; height: 48px; margin-left: 56px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; border-radius: var(--m-round); transition: opacity 160ms linear, transform 300ms var(--ease); }
 .m-strip::-webkit-scrollbar { display: none; }
 .m-strip[data-hidden] { opacity: 0; transform: translateX(28px); }
 .m-strip > div { position: relative; display: flex; width: max-content; min-width: 100%; height: 100%; }
 .m-strip :is(button, span) { flex: none; height: 48px; padding: 0 13px; line-height: 48px; font-size: 1rem; font-weight: 780; letter-spacing: -.01em; white-space: nowrap; }
-.m-strip-on { position: absolute; inset: 0; display: flex; background: var(--ink); color: var(--full); pointer-events: none; }
+.m-strip-on { position: absolute; inset: 0; display: flex; background: var(--ink); color: var(--full); pointer-events: none; clip-path: inset(0 100% 0 0); }
 
 .m-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .m-tags > button { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 11px 0 14px; border-radius: 15px; background: var(--ink); color: var(--full); font-size: .9375rem; font-weight: 760; animation: k-quick 200ms var(--ease); transition: transform var(--press) var(--ease); }

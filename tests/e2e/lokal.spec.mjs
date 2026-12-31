@@ -370,6 +370,20 @@ test('menu na stronie lokalu: pierwsze dania, całe menu o jedno dotknięcie', p
   await expect(top(h).getByRole('searchbox', { name: 'Szukaj w menu' })).toBeFocused();
 });
 
+test('menu otwarte ze strony lokalu: pasek działów idzie za listą', phone, async (h) => {
+  await venue(h, 'v-zorzyk');
+  // The card has already read the menu, so the screen stands complete in its first commit.
+  await expect.poll(() => part(h, 'menu').locator('.m-dish').count()).toBeGreaterThan(2);
+  await show(h, 'guest.menu', { venueId: 'v-zorzyk' });
+  const marker = () => top(h).locator('.m-strip-on').evaluate((el) => el.style.clipPath);
+  await expect.poll(marker).toMatch(/^inset/);
+  const before = await marker();
+  await h.wait(600);
+  await top(h).locator('.k-view').evaluate((el) => { el.scrollTop = el.scrollHeight; });
+  await expect.poll(marker).not.toBe(before);
+  await expect(top(h).locator('.m-strip button').last()).toHaveAttribute('aria-current', 'true');
+});
+
 test('opinie: filtr i kolejność liczą się ze wszystkich', phone, async (h) => {
   await show(h, 'guest.reviews', { venueId: 'v-siorb' });
   const { value } = await call(h, 'reviews.list', { venueId: 'v-siorb' });

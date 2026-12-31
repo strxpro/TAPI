@@ -83,8 +83,9 @@ function Strip({ view, sections, hidden }: { view: RefObject<HTMLDivElement | nu
   const ids = sections.map(({ id }) => id).join();
 
   useLayoutEffect(() => {
-    const box = view.current;
     const line = row.current;
+    // Not `view`: with a menu already known this runs in the first commit, before the ref of the screen is set.
+    const box = line?.closest<HTMLElement>('.k-view');
     if (!box || !line) return;
     let drawn = NaN;
     const draw = () => {
