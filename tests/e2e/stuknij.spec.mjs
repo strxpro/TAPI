@@ -72,58 +72,88 @@ test('G-STUKNIJ-02 drugi raz: ten sam wynik, potem godzina, po 20 godzinach znow
   expect((await call(h, 'tap.checkIn', { code: stand.code })).value.earned).toBe(50);
 });
 
-test('G-STUKNIJ-03 kod z ręki: małe litery, myślnik i spacja, zły kod zostaje do poprawienia', phone, async (h) => {
+test('G-STUKNIJ-03 kod z ręki stoi od razu na ekranie: małe litery, myślnik i spacja, zły kod zostaje do poprawienia', phone, async (h) => {
   await signIn(h);
   const [stand] = await stands(h);
   await show(h, 'guest.tap');
-  await h.tap(button(h, 'Wpisz kod ręcznie'));
   await expect(digits(h)).toHaveAttribute('inputmode', 'text');
   await expect(digits(h)).toHaveAttribute('autocapitalize', 'characters');
   await digits(h).pressSequentially('zzzz-zzzz');
   await expect(h.page.getByText(/Nie znamy tego kodu/)).toBeVisible();
   await expect(digits(h)).toHaveValue('ZZZZZZZZ');
+  expect(await screenName(h)).toBe('guest.tap');
   for (let i = 0; i < 8; i++) await h.page.keyboard.press('Backspace');
   await digits(h).pressSequentially(`${stand.code.slice(0, 4).toLowerCase()}- ${stand.code.slice(4).toLowerCase()}`);
   await expect(button(h, 'Dalej')).toBeVisible({ timeout: 8000 });
 });
 
-for (const [name, answer, said] of [
-  ['odmowa prowadzi do kodu i ustawień', { 'camera.scan': { status: 'cancelled' }, 'camera.permission': 'blocked' }, 'Ustawienia'],
-  ['kod z obcej firmy niczego nie otwiera', { 'camera.scan': { status: 'code', text: 'https://example.com/s/ZRZYK222' } }, null],
-  ['zamknięcie wraca bez słowa', { 'camera.scan': { status: 'cancelled' }, 'camera.permission': 'granted' }, null],
+test('G-STUKNIJ-03 nieznany kod z linku: „Wpisz kod” otwiera arkusz, a dobry kod daje stempel', phone, async (h) => {
+  await signIn(h);
+  const [stand] = await stands(h);
+  await show(h, 'guest.stamp', { code: 'ZZZZZZZZ' });
+  await h.tap(button(h, 'Wpisz kod'));
+  const sheet = h.page.getByRole('dialog');
+  await expect(sheet.getByRole('button', { name: 'Jeszcze 8 znaków' })).toBeVisible();
+  await sheet.getByRole('textbox').pressSequentially(stand.code);
+  await expect(button(h, 'Dalej')).toBeVisible({ timeout: 8000 });
+});
+
+for (const [name, answer] of [
+  ['odmowa prowadzi do ustawień', { 'camera.scan': { status: 'cancelled' }, 'camera.permission': 'blocked' }],
+  ['kod z obcej firmy niczego nie otwiera', { 'camera.scan': { status: 'code', text: 'https://example.com/s/ZRZYK222' } }],
+  ['zamknięcie wraca bez słowa', { 'camera.scan': { status: 'cancelled' }, 'camera.permission': 'granted' }],
 ]) {
-  test(`G-STUKNIJ-04 aparat: ${name}`, { ...phone, native: answer }, async (h) => {
+  test(`G-STUKNIJ-04 aparat otwiera się sam: ${name}`, { ...phone, native: answer }, async (h) => {
     await show(h, 'guest.tap');
-    await h.tap(button(h, /^(Skanuj|Zbliż)/));
-    await h.wait(500);
-    expect(await screenName(h)).toBe('guest.tap');
-    if (said) {
-      await h.tap(button(h, said));
-      await expect.poll(() => h.calls('settings').length + h.calls('open').length).toBeGreaterThan(0);
-    }
+    // Nothing has been touched yet.
+    await expect.poll(() => h.calls('camera.scan').length).toBe(1);
     if (name.startsWith('kod')) await expect(h.page.getByText('To nie jest kod TAPI')).toBeVisible();
-    await expect(button(h, 'Wpisz kod ręcznie')).toBeVisible();
+    await h.wait(400);
+    expect(await screenName(h)).toBe('guest.tap');
+    if (name.startsWith('odmowa')) {
+      await expect(button(h, 'Aparat wyłączony')).toBeVisible();
+      await h.tap(button(h, 'Włącz w ustawieniach'));
+      await expect.poll(() => h.calls('settings').length + h.calls('open').length).toBeGreaterThan(0);
+    } else {
+      await h.tap(button(h, 'Otwórz aparat'));
+      await expect.poll(() => h.calls('camera.scan').length).toBe(2);
+    }
+    await expect(digits(h)).toBeVisible();
   });
 }
 
+test('G-STUKNIJ-04 kod przeczytany aparatem daje stempel bez dotykania czegokolwiek', { ...phone, native: { 'camera.scan': { status: 'code', text: 'https://tapi.app/s/ZRZYK222' } } }, async (h) => {
+  await signIn(h);
+  await asked(h);
+  await show(h, 'guest.tap');
+  await expect(button(h, 'Dalej')).toBeVisible({ timeout: 8000 });
+  expect(await count(h, 'tap.checkIn')).toBe(1);
+});
+
+test('G-STUKNIJ-04 „Wpisz kod” w aparacie stawia kursor w polu kodu', { ...phone, native: { 'camera.scan': { status: 'manual' } } }, async (h) => {
+  await show(h, 'guest.tap');
+  await expect(digits(h)).toBeFocused();
+});
+
 test('G-STUKNIJ-04 teksty aparatu są w języku aplikacji', { ...phone, locale: 'it', native: { 'camera.scan': { status: 'cancelled' } } }, async (h) => {
   await show(h, 'guest.tap');
-  await h.tap(button(h, /^(Inquadra|Avvicina)/));
   await expect.poll(() => h.calls('camera.scan').length).toBe(1);
   expect(h.calls('camera.scan')[0].params.title).toBe('Codice sull’espositore');
 });
 
 test('G-STUKNIJ-05 strona nie prosi o własny aparat, a podwójny dotyk otwiera go raz', { ...phone, native: { 'camera.scan': () => new Promise((resolve) => setTimeout(() => resolve({ status: 'cancelled' }), 800)) } }, async (h) => {
-  await show(h, 'guest.tap');
   await h.page.evaluate(() => {
     globalThis.own = 0;
     if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = () => ((globalThis.own += 1), Promise.reject(new Error('no')));
   });
-  const box = await button(h, /^(Skanuj|Zbliż)/).boundingBox();
+  await show(h, 'guest.tap');
+  await h.wait(1300);
+  expect(h.calls('camera.scan')).toHaveLength(1);
+  const box = await button(h, 'Otwórz aparat').boundingBox();
   await h.page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
   await h.page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
   await h.wait(1100);
-  expect(h.calls('camera.scan')).toHaveLength(1);
+  expect(h.calls('camera.scan')).toHaveLength(2);
   expect(await h.page.evaluate(() => globalThis.own)).toBe(0);
 });
 
@@ -149,7 +179,9 @@ test('G-STUKNIJ-08 zamknięte, nieznany kod i wyłączony stojak mają swoje zda
   const { code, name } = (await stands(h)).find((one) => one.name === 'Zorzyk');
   await show(h, 'guest.stamp', { code });
   await expect(top(h).getByRole('alert')).toContainText('Punkty zbierasz, gdy lokal jest otwarty.');
-  await expect(button(h, new RegExp(`^${name}`))).toBeVisible();
+  await expect(top(h).getByText(name, { exact: true })).toBeVisible();
+  // After hours the code still opens something true: the venue.
+  await expect(button(h, 'Zajrzyj do lokalu')).toBeVisible();
   await show(h, 'guest.stamp', { code: 'ZZZZZZZZ' });
   await expect(top(h).getByRole('alert')).toContainText('Lokal mógł wymienić stojak');
   await faults(h, { 'tap.checkIn': { code: 'not_allowed', details: { reason: 'off' } } });

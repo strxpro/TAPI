@@ -46,7 +46,7 @@ export const copy = defineCopy({
     retry: 'Try again', failed: 'It didn’t go through',
   },
   it: {
-    scanBig: 'Inquadra il codice\nalla cassa', nearBig: 'Avvicina il telefono\nal segno TAPI', openCamera: 'Apri la fotocamera', cameraOff: 'Fotocamera spenta', cameraDead: 'Nessuna immagine',
+    scanBig: 'Inquadra\nil codice', nearBig: 'Avvicina il telefono\nal segno TAPI', openCamera: 'Apri la fotocamera', cameraOff: 'Fotocamera spenta', cameraDead: 'Nessuna immagine',
     nearWhy: 'Non va? Tocca il segnaposto e inquadra il codice QR.', noCamera: 'Scrivi gli otto caratteri sotto il codice, funziona lo stesso.',
     settings: 'Attivala nelle impostazioni', orType: 'Oppure scrivi il codice', typeIt: 'Scrivi il codice', samples: 'Prova da qui', samplesWhy: 'Espositori di prova', sampleTap: 'Tocca da {name}',
     guestCoupon: 'Ritira il coupon di un ospite', guestCouponWhy: 'Lo scanner del tuo locale', hours: 'I punti arrivano quando il locale è aperto. Fuori orario il codice apre la sua scheda.',

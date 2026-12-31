@@ -116,7 +116,7 @@ export function Party({ result, was }: { result: TapResult; was?: Barwa }) {
               {stage >= 1 ? <MapPatch result={result} /> : <span className="sk-gift" />}
               {stage >= 2 ? (offer ? (
                 <button type="button" className="sk-gift k-rise" {...barwa(offer.venue)} onPointerDown={() => feel('ugiecie')} onClick={() => void toOffer()}>
-                  <span className="sk-gift-top"><small>{offer.cost === 0 ? t('offerFree') : lacks > 0 ? t('missing', { points: f.points(lacks) }) : t('enough')}</small><Rzecz picture={offer.photo} kind={offer.venue.kind} hue={offer.venue} size={54} turn={8} /></span>
+                  <span className="sk-gift-top"><small>{offer.cost === 0 ? t('offerFree') : lacks > 0 ? t('missing', { points: f.points(lacks) }) : t('enough')}</small><Rzecz picture={offer.photo} kind={offer.venue.kind} hue={offer.venue} size={window.innerHeight < 700 ? 40 : 50} turn={8} /></span>
                   <b>{f.pick(offer.title)}</b>
                 </button>
               ) : <Affords />) : <span className="sk-gift" />}
@@ -136,7 +136,7 @@ export function Party({ result, was }: { result: TapResult; was?: Barwa }) {
           <>
             <button type="button" className="sk-seal" aria-label={t('stamps')} onPointerDown={() => feel('ugiecie')} onClick={() => router.push('guest.visits', {})}>
               <PinDots size={pin} part={share} from={before}><Land><Okno size={pin} cut={null} photo={venue.cover} kind={venue.kind} hue={venue} /></Land></PinDots>
-              {stage >= 1 ? <span className="sk-date"><Stamp hit size={Math.max(76, pin * 0.46)} date={f.date(result.at, 'short')} turn={-11}>{venue.name}</Stamp></span> : null}
+              {stage >= 1 ? <span className="sk-date"><Stamp hit size={Math.max(58, pin * 0.46)} date={f.time(result.at)} turn={-11}>{f.date(result.at, 'short')}</Stamp></span> : null}
             </button>
             <button type="button" className="sk-won" data-morph="points" aria-label={`+${result.earned}. ${f.points(result.balance)}`} onPointerDown={() => feel('ugiecie')} onClick={() => router.push('guest.points', {})}>
               <b className="sk-plus" data-pop="" style={{ fontSize: big }}>{`+${result.earned}`}</b>
@@ -247,6 +247,8 @@ function LevelUp({ number, name, word }: { number: number; name: string; word: s
 /** No names on a patch this small: the pin would stand on them. */
 const NONE = 'rgba(0,0,0,0)';
 const QUIET = { labelDistrict: NONE, labelStreet: NONE, labelWater: NONE, labelHalo: NONE };
+/** The pin stands on its point: more of the patch is above it. */
+const ROOM = { top: 34 };
 /** So close that the open circle reaches the edges, and quick enough to belong to the shake in the hand. */
 const MAP_MOTION = { revealMs: 1150 };
 
@@ -274,7 +276,7 @@ function MapPatch({ result: { venue, fog } }: { result: TapResult }) {
   return (
     <button type="button" className="sk-gift sk-patch k-rise" aria-label={t('onMap', { name: venue.name })} onPointerDown={() => feel('ugiecie')} onClick={() => router.open({ name: 'guest.map', params: { venueId: venue.id } })}>
       <span className="sk-map" inert>
-        <CityMap ref={map} className="sk-map" theme={shade} colors={{ ...(shade === 'dark' ? GUEST_DARK : GUEST_LIGHT), ...QUIET }} locale={locale} start={{ lat: venue.lat, lng: venue.lng, zoom: 13.7 }} motion={MAP_MOTION} fog={seen.data ?? null} fogOpacity={shade === 'dark' ? 0.78 : 0.86}
+        <CityMap ref={map} className="sk-map" theme={shade} colors={{ ...(shade === 'dark' ? GUEST_DARK : GUEST_LIGHT), ...QUIET }} locale={locale} start={{ lat: venue.lat, lng: venue.lng, zoom: 13.7 }} padding={ROOM} motion={MAP_MOTION} fog={seen.data ?? null} fogOpacity={shade === 'dark' ? 0.78 : 0.86}
           {...(closed && { hold: { lat: venue.lat, lng: venue.lng } })}
           pins={[{ id: venue.id, lat: venue.lat, lng: venue.lng, label: venue.name, state: 'visited', icon: 'check' }]}
           onReady={() => setReady(true)} />

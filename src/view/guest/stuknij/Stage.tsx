@@ -10,8 +10,8 @@ export const SCAN_HUE = 78;
 
 /** The pin and the big word take what the phone has: on a short one there is still room for the answer under them. */
 export function sizes(): { pin: number; big: number } {
-  const spare = window.innerHeight - 500;
-  return { pin: Math.round(clamp(spare * 0.49, 88, 196)), big: Math.round(clamp(spare * 0.37, 66, 150)) };
+  const spare = window.innerHeight - 524;
+  return { pin: Math.round(clamp(spare * 0.5, 76, 196)), big: Math.round(clamp(spare * 0.375, 66, 150)) };
 }
 
 interface Props {

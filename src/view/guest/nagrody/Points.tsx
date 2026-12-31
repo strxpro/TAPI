@@ -125,8 +125,9 @@ function Prizes({ balance, active }: { balance: number; active: boolean }) {
   const asking = useRef(false);
   if (ready.status === 'loading' || all.status === 'loading') return <Wait rows={3} />;
   if (ready.status === 'error' || all.status === 'error') return <Problem title={t('prizesFailed')} onAgain={() => { ready.refetch(); all.refetch(); }} />;
-  const held = all.data.items.filter((offer) => mine.some((claim) => claim.offerId === offer.id));
-  const open = ready.data.items.filter((offer) => !held.includes(offer)).sort((a, b) => a.cost - b.cost);
+  const holds = (offer: Offer) => mine.some((claim) => claim.offerId === offer.id);
+  const held = all.data.items.filter(holds);
+  const open = ready.data.items.filter((offer) => !holds(offer)).sort((a, b) => a.cost - b.cost);
   const near = all.data.items.filter(({ my, cost }) => my.why === 'points' && cost > balance).sort((a, b) => a.cost - b.cost).slice(0, NEAR);
   if (!all.data.items.length) {
     return (
