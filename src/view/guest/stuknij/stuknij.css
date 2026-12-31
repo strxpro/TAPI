@@ -9,7 +9,7 @@
 .sk-all { position: absolute; inset: 0; }
 
 /* ── the pin and the word ── */
-.sk-mid { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; padding-top: 18px; text-align: center; }
+.sk-mid { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; position: relative; --above: 18px; padding-top: var(--above); text-align: center; }
 .sk-black { position: relative; display: block; color: var(--onfull); }
 .sk-black-in { position: absolute; inset: 0 0 12%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--full); }
 .sk-sign { animation: k-popin 320ms var(--ease-spring); }
@@ -95,7 +95,7 @@ span.sk-gift { background: var(--field); opacity: .5; }
 .sk-on { min-height: 58px; }
 .sk-on > .k-button { animation: k-in var(--fade) linear both; }
 
-.sk-fire { position: absolute; z-index: 2; left: 50%; width: 0; height: 0; pointer-events: none; }
+.sk-fire { position: absolute; z-index: 2; left: 50%; top: calc(var(--above) + var(--half)); width: 0; height: 0; pointer-events: none; }
 .sk-fire > i { position: absolute; margin: -7px; background: var(--full); box-shadow: 0 0 0 2px var(--p-ink); opacity: 0; animation: sk-fly 1.4s linear both; }
 .sk-fire > i[data-shape='0'] { border-radius: 50%; }
 .sk-fire > i[data-shape='1'] { border-radius: 50% 50% 50% 12%; }
@@ -124,7 +124,7 @@ span.sk-gift { background: var(--field); opacity: .5; }
   .sk-stands > button { width: 82px; }
 }
 @media (max-height: 700px) {
-  .sk-mid { padding-top: 8px; }
+  .sk-mid { --above: 8px; }
   .sk-plus { margin-top: 11px; }
   .sk-sheet { margin-top: 8px; padding-top: 26px; }
   .sk-on { min-height: 54px; }

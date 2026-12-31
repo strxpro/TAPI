@@ -188,15 +188,15 @@ function Affords() {
 
 /** Papers in the colours of all kinds of places, out of the pin and down. */
 const PAPERS = (Object.keys(KIND_HUE) as VenueKind[]).slice(0, 8);
-const COUNT = 30;
+const COUNT = 38;
 function Fireworks({ from }: { from: number }) {
   if (calm()) return null;
   return (
-    <div className="sk-fire" aria-hidden="true" style={{ top: from * 0.5 }}>
+    <div className="sk-fire" aria-hidden="true" style={{ '--half': `${from / 2}px` } as CSSProperties}>
       {Array.from({ length: COUNT }, (_, i) => {
         // Even steps round the pin, two rings, no dice: the same picture every time and no gap in it.
         const turn = ((i + (i % 2) * 0.5) / COUNT) * Math.PI * 2;
-        const far = (i % 2 ? 0.98 : 0.66) * (150 + (i % 5) * 16);
+        const far = (i % 2 ? 1 : 0.68) * (158 + (i % 5) * 18);
         const size = 9 + (i % 4) * 4;
         return (
           <i key={i} {...barwa(PAPERS[i % PAPERS.length] ?? 'cafe')} data-shape={i % 3} style={{
