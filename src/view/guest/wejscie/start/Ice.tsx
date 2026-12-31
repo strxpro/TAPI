@@ -186,6 +186,11 @@ export function Ice({ room, pin, cup, on, onDone, ref }: SceneProps) {
     free() {
       pin.turn.to(0);
     },
+    leave() {
+      live.way?.();
+      live.way = null;
+      pin.turn.to(0);
+    },
     show() {
       live.way?.();
       let gone = 0;
@@ -216,8 +221,8 @@ export function Ice({ room, pin, cup, on, onDone, ref }: SceneProps) {
       setTimeout(() => {
         landed.current = true;
         smash(cup.x.t, cup.y.t, reach * 1.15);
-      }, 520),
-      setTimeout(() => { if (!pin.held && live.broken < 4) smash(pin.x.p, pin.y.p + pin.s.p * 0.5, reach * 0.95); }, 900),
+      }, 60),
+      setTimeout(() => { if (!pin.held && live.broken < 4) smash(pin.x.p, pin.y.p + pin.s.p * 0.5, reach * 0.95); }, 420),
     ];
     return () => timers.forEach(clearTimeout);
   }, [on]);

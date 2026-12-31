@@ -58,6 +58,11 @@ export function Seats({ room, pin, cup, on, onDone, ref }: SceneProps) {
       pin.turn.to(0);
       feel('zatrzask');
     },
+    leave() {
+      live.way?.();
+      live.way = null;
+      pin.turn.to(0);
+    },
     show() {
       if (live.way) return;
       const from = live.gone;

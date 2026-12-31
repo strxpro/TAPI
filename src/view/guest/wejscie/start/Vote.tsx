@@ -61,6 +61,7 @@ export function Vote({ room, pin, cup, on, onDone, ref }: SceneProps) {
     free(vx) {
       choose((pin.x.p + clamp(vx * 0.12, -120, 120)) < room.w / 2 ? 'left' : 'right');
     },
+    leave: () => { if (!mine) line.tune(SPRINGS.gum).to(0.5); pin.to(mine ? { x: room.w * (mine === 'left' ? 0.39 : 0.61), y: at.top + at.height * 0.71, s: 70 } : { x: room.w * 0.5, y: at.top + at.height * 0.71, s: 70 }); },
     show: () => choose(mine === 'left' ? 'right' : 'left'),
   }), [room, at, mine]);
   useEffect(() => {
@@ -73,7 +74,7 @@ export function Vote({ room, pin, cup, on, onDone, ref }: SceneProps) {
       if (thing.current) thing.current.style.transform = `translate(${cake.x.toFixed(1)}px,${cake.y.toFixed(1)}px) translate(-50%,-50%) scale(${(cake.s / size).toFixed(3)}) rotate(${(-cake.turn).toFixed(1)}deg)`;
     };
     draw();
-    return on ? onDraw(draw) : undefined;
+    return onDraw(draw);
   }, [on, room, at]);
 
   /** The first two come along, the third keeps to her own. */

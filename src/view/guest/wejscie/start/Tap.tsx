@@ -32,7 +32,9 @@ export function Tap({ room, pin, cup, on, onDone, ref }: SceneProps) {
   const stand = useRef<HTMLDivElement>(null);
   const sum = useRef<HTMLDivElement>(null);
   const figure = useRef<HTMLElement>(null);
-  const live = useRef({ squash: new Spring(0, SPRINGS.gum), sum: new Spring(0, SPRINGS.pop), away: new Spring(0, SPRINGS.soft), done: false, flying: false }).current;
+  const live = useRef({ squash: new Spring(0, SPRINGS.gum), sum: new Spring(0, SPRINGS.pop), away: new Spring(0, SPRINGS.soft), done: false, flying: false, timers: [] as number[] }).current;
+  const later = (work: () => void, ms: number) => void live.timers.push(window.setTimeout(work, ms));
+  useEffect(() => () => live.timers.forEach(clearTimeout), []);
 
   const hit = () => {
     if (live.done) return;
@@ -57,7 +59,7 @@ export function Tap({ room, pin, cup, on, onDone, ref }: SceneProps) {
       return part < 1;
     });
     onDone();
-    setTimeout(() => {
+    later(() => {
       live.away.to(1);
       if (!pin.held) pin.to({ ...spots.home, y: spots.home.y + 6 });
     }, 900);
@@ -84,7 +86,12 @@ export function Tap({ room, pin, cup, on, onDone, ref }: SceneProps) {
       pin.turn.to(14);
       pin.x.to(spots.contact.x);
       pin.y.to(spots.contact.y);
-      setTimeout(() => { live.flying = false; hit(); }, calm() ? 0 : 260);
+      later(() => { live.flying = false; hit(); }, calm() ? 0 : 260);
+    },
+    leave() {
+      live.timers.splice(0).forEach(clearTimeout);
+      live.flying = false;
+      pin.to(spots.home);
     },
   }), [spots]);
 

@@ -80,6 +80,11 @@ export function Sum({ room, pin, cup, on, onDone, ref }: SceneProps) {
   useImperativeHandle(ref, () => ({
     hold: (x) => { way.current?.(); ride(x); },
     free: settle,
+    leave() {
+      way.current?.();
+      way.current = null;
+      settle();
+    },
     show() {
       way.current?.();
       if (calm()) { take(150); return settle(); }
@@ -100,7 +105,7 @@ export function Sum({ room, pin, cup, on, onDone, ref }: SceneProps) {
   useEffect(() => {
     const draw = () => {
       const part = clamp((pin.x.p - arch.left) / (arch.right - arch.left), 0, 1);
-      if (fill.current && on) fill.current.style.strokeDashoffset = `${(arch.length * (1 - part)).toFixed(1)}`;
+      if (fill.current) fill.current.style.strokeDashoffset = `${(arch.length * (1 - part)).toFixed(1)}`;
     };
     draw();
     return on ? onDraw(draw) : undefined;

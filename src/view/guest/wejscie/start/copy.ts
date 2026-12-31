@@ -3,7 +3,8 @@ import { defineCopy } from '../../../i18n/core';
 /** The steps one plays with. */
 export const play = defineCopy({
   pl: {
-    skip: 'Pomiń', next: 'Dalej', back: 'Wróć', scene: 'Krok {at} z {of}', sample: 'przykład', last: 'Do miasta',
+    skip: 'Pomiń', next: 'Dalej', back: 'Wróć', scene: 'Krok {at} z {of}', sample: 'przykład', last: 'Do miasta', rainbow: 'Pokaż kroki',
+    seekName: 'Miejsca', iceName: 'Mapa', tapName: 'Punkty', prizeName: 'Nagrody', sumName: 'Plan', voteName: 'Znajomi', seatsName: 'Stolik', shutName: 'Kapsuła',
     seekSay: 'Znajdź miejsce\nna dziś', seekDo: 'Następne miejsce',
     tapSay: 'Zbliż telefon,\nwpadną punkty', tapDo: 'Przyłóż telefon do stojaka', points: 'punktów za pierwszą wizytę',
     iceSay: 'Idź przez miasto,\na lód pęknie', iceDo: 'Rozbij lód',
@@ -16,7 +17,8 @@ export const play = defineCopy({
     start: 'Zaczynajmy', have: 'Mam już konto', biz: 'Prowadzę lokal', city: 'Od razu do miasta',
   },
   en: {
-    skip: 'Skip', next: 'Next', back: 'Back', scene: 'Step {at} of {of}', sample: 'example', last: 'To the city',
+    skip: 'Skip', next: 'Next', back: 'Back', scene: 'Step {at} of {of}', sample: 'example', last: 'To the city', rainbow: 'Show the steps',
+    seekName: 'Places', iceName: 'Map', tapName: 'Points', prizeName: 'Rewards', sumName: 'Plan', voteName: 'Friends', seatsName: 'Table', shutName: 'Capsule',
     seekSay: 'Find your place\nfor today', seekDo: 'Next place',
     tapSay: 'Hold it close,\npoints drop in', tapDo: 'Hold the phone to the stand', points: 'points for a first visit',
     iceSay: 'Walk the city\nand crack the ice', iceDo: 'Break the ice',
@@ -29,7 +31,8 @@ export const play = defineCopy({
     start: 'Let’s go', have: 'I have an account', biz: 'I run a venue', city: 'Straight to the city',
   },
   it: {
-    skip: 'Salta', next: 'Avanti', back: 'Indietro', scene: 'Passo {at} di {of}', sample: 'esempio', last: 'In città',
+    skip: 'Salta', next: 'Avanti', back: 'Indietro', scene: 'Passo {at} di {of}', sample: 'esempio', last: 'In città', rainbow: 'Mostra i passi',
+    seekName: 'Posti', iceName: 'Mappa', tapName: 'Punti', prizeName: 'Premi', sumName: 'Piano', voteName: 'Amici', seatsName: 'Tavolo', shutName: 'Capsula',
     seekSay: 'Trova il posto\ngiusto per oggi', seekDo: 'Il prossimo posto',
     tapSay: 'Avvicina il telefono,\narrivano i punti', tapDo: 'Avvicina il telefono all’espositore', points: 'punti per la prima visita',
     iceSay: 'Gira la città\ne rompi il ghiaccio', iceDo: 'Rompi il ghiaccio',

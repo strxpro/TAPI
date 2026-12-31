@@ -74,6 +74,11 @@ export function Shut({ room, pin, cup, on, onDone, ref }: SceneProps) {
       live.step = 0;
       pin.to({ x: box.x, y: box.lid - box.travel, s: 62 });
     },
+    leave() {
+      live.way?.();
+      live.way = null;
+      this.free();
+    },
     show() {
       if (live.done || live.way) return;
       if (calm()) return close();

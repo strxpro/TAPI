@@ -31,8 +31,8 @@ export function Prize({ room, pin, cup, on, onDone, ref }: SceneProps) {
   const stub = useRef<HTMLDivElement>(null);
   const price = useRef<HTMLElement>(null);
   const [mine, setMine] = useState(false);
-  const live = useRef({ torn: new Spring(0, SPRINGS.snap), fall: new Spring(0, { k: 26, c: 5 }), hop: new Spring(0, SPRINGS.gum), done: false, step: 0, way: null as (() => void) | null }).current;
-  useEffect(() => () => live.way?.(), []);
+  const live = useRef({ torn: new Spring(0, SPRINGS.snap), fall: new Spring(0, { k: 26, c: 5 }), hop: new Spring(0, SPRINGS.gum), done: false, step: 0, way: null as (() => void) | null, late: 0 }).current;
+  useEffect(() => () => { live.way?.(); clearTimeout(live.late); }, []);
 
   const off = () => {
     if (live.done) return;
@@ -48,7 +48,7 @@ export function Prize({ room, pin, cup, on, onDone, ref }: SceneProps) {
     burst(host.current, room.w / 2, at.seam - 20, { count: 22, power: 980, hues: [92, 232, 37], size: 26, ms: 1300 });
     setMine(true);
     onDone();
-    setTimeout(() => { if (!pin.held) pin.to({ x: room.w / 2, y: at.seam + at.height * 0.15, s: at.low ? 62 : 78, turn: 0 }); }, 260);
+    live.late = window.setTimeout(() => { if (!pin.held) pin.to({ x: room.w / 2, y: at.seam + at.height * 0.15, s: at.low ? 62 : 78, turn: 0 }); }, 260);
   };
   const tear = (part: number) => {
     live.torn.set(clamp(part, 0, 1));
@@ -71,6 +71,12 @@ export function Prize({ room, pin, cup, on, onDone, ref }: SceneProps) {
       live.torn.tune(SPRINGS.gum).to(0);
       live.step = 0;
       pin.to({ x: at.left + 6, y: at.seam, s: 62 });
+    },
+    leave() {
+      clearTimeout(live.late);
+      live.way?.();
+      live.way = null;
+      this.free();
     },
     show() {
       if (live.done || live.way) return;

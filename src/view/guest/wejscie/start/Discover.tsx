@@ -79,6 +79,11 @@ export function Discover({ room, pin, cup, on, onDone, home, ref, thing: born }:
       go(live.near === PLACES.length - 1 ? 0 : live.near + 1);
       pin.y.kick(-420);
     },
+    leave() {
+      live.from = null;
+      pos.tune(SPRINGS.swipe).to(live.near);
+      pin.to({ ...home, s: pin.s.t });
+    },
     rewind() {
       live.from = null;
       if (Math.abs(pos.p) < 0.05) return 0;
@@ -114,7 +119,7 @@ export function Discover({ room, pin, cup, on, onDone, home, ref, thing: born }:
       });
     };
     draw();
-    return on ? onDraw(draw) : undefined;
+    return onDraw(draw);
   }, [on, room, pane, pos, cup, enter, first]);
   return (
     <div className="ws-stage">

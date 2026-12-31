@@ -41,7 +41,7 @@ export default function Start({ session, onEnd }: StartProps) {
 
   useEffect(() => box.current?.focus({ preventScroll: true }), [visit, part]);
   /** The whole evening goes back into the pin, and around it stands the city. */
-  const leave = useCallback((from: Box | null, then?: () => void) => {
+  const leave = useCallback((from: Box | null, then?: () => void, hole = false) => {
     const el = box.current;
     if (!el || busy.current) return;
     busy.current = true;
@@ -60,6 +60,13 @@ export default function Start({ session, onEnd }: StartProps) {
         off();
         p.stop();
         return end();
+      }
+      if (hole) {
+        // The other way round: the pin is a hole in the colours, and the city comes through it.
+        const open = 1 - at;
+        const pin = windowPath({ x: lerp(last.x, 0, open), y: lerp(last.y, 0, open), w: lerp(last.w, w, open), h: lerp(last.h, h, open) }, smooth(open, 0.45, 0.98), 0);
+        el.style.clipPath = `path(evenodd, 'M0 0H${w}V${h}H0Z${pin}')`;
+        return;
       }
       const now = { x: lerp(last.x, 0, at), y: lerp(last.y, 0, at), w: lerp(last.w, w, at), h: lerp(last.h, h, at) };
       el.style.clipPath = `path('${windowPath(now, smooth(at, 0.4, 0.97), 0)}')`;
@@ -88,7 +95,7 @@ export default function Start({ session, onEnd }: StartProps) {
   return (
     <div ref={box} className="ws" tabIndex={-1}>
       {part === 'hi' ? <Hi key={visit} name={name} open={door} back={thing} onPick={pick} onSkip={(from) => leave(from, asGuest)} />
-        : <Guide thing={thing} onEnd={(from) => leave(from, () => say(t('bye'), { at: 'bottom' }))} onLeave={(from) => leave(from, asGuest)} onBackOut={(from) => { feel('cofnij'); greet(onGlass(from)); }} />}
+        : <Guide thing={thing} onEnd={(from) => leave(from, () => say(t('bye'), { at: 'bottom' }), true)} onLeave={(from) => leave(from, asGuest)} onBackOut={(from) => { feel('cofnij'); greet(onGlass(from)); }} />}
       {inside ? (
         <div className="ws-layer ws-inside" {...barwa(DOOR_HUE[inside])}><Account kind={inside} onBackOut={() => greet()} onDone={({ isNew, biz, venueId }) => {
           if (biz) return leave(null, () => void toVenue(venueId));
