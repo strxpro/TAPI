@@ -1048,8 +1048,8 @@ export const NOTIFICATIONS: Record<
   town_open: {
     // Asked for by hand, comes once: taking the wish back is the switch.
     topic: 'always', push: true, to: 'venue',
-    title: { pl: '{town}: TAPI już tu jest', en: 'TAPI is now in {town}', it: 'TAPI è arrivata: {town}' },
-    body: { pl: 'Pierwszy lokal to {venue}. Zajrzyj.', en: '{venue} is the first place here. Have a look.', it: 'Il primo locale è {venue}. Dai un’occhiata.' },
+    title: { pl: 'Jesteśmy już na miejscu', en: 'TAPI has arrived', it: 'TAPI è arrivata' },
+    body: { pl: '{town}: pierwszy lokal to {venue}. Zajrzyj.', en: '{town}: the first place there is {venue}. Have a look.', it: '{town}: il primo locale è {venue}. Dai un’occhiata.' },
   },
   friend_joined: {
     topic: 'social', push: true, to: 'friends',

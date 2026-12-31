@@ -1,5 +1,6 @@
 /** All sample rows, made again from the calendar at every start. Nothing here is saved. */
 import type { BaseRows } from '../store';
+import type { DateKey } from '../../contract';
 import type { TableName } from '../schema';
 import { dateOf } from '../time';
 import { adminSeed } from './admin';
@@ -14,7 +15,7 @@ export { FIRST_PERSON, FIRST_VENUES, welcomeFirst } from './people';
 export { venueId, type Calendar } from './city';
 
 /** A long part stops now and then with a bare `yield`: there is where the phone may draw. */
-type Part = (calendar: Calendar) => BaseRows | Generator<undefined, BaseRows>;
+export type Part = (calendar: Calendar) => BaseRows | Generator<undefined, BaseRows>;
 const PARTS: Part[] = [citySeed, peopleSeed, townSeed, talksSeed, socialSeed, bizSeed, adminSeed];
 
 type AllRows = Partial<Record<TableName, unknown[]>>;
@@ -22,10 +23,10 @@ function add(all: AllRows, rows: BaseRows): void {
   for (const [name, some] of Object.entries(rows) as [TableName, unknown[]][]) all[name] = [...(all[name] ?? []), ...some];
 }
 
-function* rows(now: number): Generator<undefined, BaseRows> {
+function* rows(now: number, more: readonly Part[]): Generator<undefined, BaseRows> {
   const calendar = calendarFor(now, dateOf(now));
   const all: AllRows = {};
-  for (const part of PARTS) {
+  for (const part of [...PARTS, ...more]) {
     const made = part(calendar);
     add(all, Symbol.iterator in made ? yield* made : made);
     yield;
@@ -33,17 +34,25 @@ function* rows(now: number): Generator<undefined, BaseRows> {
   return all as BaseRows;
 }
 
-export function seed(now: number): BaseRows {
-  const work = rows(now);
+function drain(work: Generator<undefined, BaseRows>): BaseRows {
   for (;;) {
     const { done, value } = work.next();
     if (done) return value;
   }
 }
 
+/** `more`: the packs this phone has read (`packs.ts`). */
+export const seed = (now: number, more: readonly Part[] = []): BaseRows => drain(rows(now, more));
+
+/** The rows of one pack alone. */
+export function seedPart(part: Part, now: number, today: DateKey): BaseRows {
+  const made = part(calendarFor(now, today));
+  return Symbol.iterator in made ? drain(made) : made;
+}
+
 /** The same rows for the start of the app: with breaks, so the opening keeps moving on a slow phone. */
-export async function seedInBreaks(now: number): Promise<BaseRows> {
-  const work = rows(now);
+export async function seedInBreaks(now: number, more: readonly Part[] = []): Promise<BaseRows> {
+  const work = rows(now, more);
   for (let since = performance.now(); ; ) {
     const { done, value } = work.next();
     if (done) return value;

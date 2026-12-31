@@ -6,7 +6,8 @@ import { BUILDING } from './building';
 import { bench, refusal } from './testing';
 import { faults } from './faults';
 import { unwritten } from './registry';
-import { FIRST_PERSON, FIRST_VENUES, seed } from './seed';
+import { FIRST_PERSON, FIRST_VENUES, seed, type Part } from './seed';
+import { PACKS } from './seed/packs';
 import { VENUES } from './seed/venues';
 import { DAY, HOUR, MINUTE, addDays, instant, iso } from './time';
 import { openSpans, openState, slotStarts, EMPTY_WEEK } from './rules/hours';
@@ -31,10 +32,18 @@ test('a method under construction says so in words, also to a stranger who first
 
 describe('sample data', () => {
   const days = Array.from({ length: 14 }, (_, n) => instant(addDays('2026-12-28', n), n % 2 ? '00:30' : '13:00'));
+  const packs = (): Promise<Part[]> => Promise.all(Object.values(PACKS).map(({ read }) => read()));
 
-  test('fits together on every day of the week', () => {
+  test('fits together on every day of the week, also with the places of other towns', async () => {
+    const more = await packs();
     for (const now of days) {
-      const rows = seed(now);
+      const rows = seed(now, more);
+      for (const table of TABLES) {
+        const list = (rows[table] ?? []).map(({ id }) => id);
+        assert.equal(new Set(list).size, list.length, `${table}: two rows with one id`);
+      }
+      const stands = (rows.stands ?? []).map(({ code: one }) => one);
+      assert.equal(new Set(stands).size, stands.length, 'two stands with one code');
       const ids = (table: keyof typeof rows) => new Set((rows[table] ?? []).map(({ id }) => id));
       const [venues, people, offers, events] = [ids('venues'), ids('people').add(FIRST_PERSON), ids('offers'), ids('events')];
       for (const table of TABLES) {
@@ -53,7 +62,7 @@ describe('sample data', () => {
     }
   });
 
-  test('has every language, prices, usable codes and no alcohol', () => {
+  test('has every language, prices, usable codes and no alcohol', async () => {
     const texts: string[] = [];
     const walk = (value: unknown, path: string): void => {
       if (typeof value === 'string') texts.push(value);
@@ -62,14 +71,16 @@ describe('sample data', () => {
         const { pl, en, it } = value as L10n;
         assert.ok(Boolean(pl) === Boolean(en) && Boolean(pl) === Boolean(it), `${path}: ${pl}`);
       }
-      for (const [key, inner] of Object.entries(value)) walk(inner, `${path}.${key}`);
+      // A town without a name of its own in a language has it only in `pl`.
+      for (const [key, inner] of Object.entries(value)) if (key !== 'town') walk(inner, `${path}.${key}`);
     };
-    const rows = seed(days[0] ?? 0);
+    const rows = seed(days[0] ?? 0, await packs());
     walk({ venues: rows.venues, menus: rows.menus, offers: rows.offers, events: rows.events, stories: rows.stories, spots: rows.spots }, '');
     assert.deepEqual(texts.flatMap(findAlcohol), []);
     for (const { code: one } of rows.stands ?? []) assert.ok(one.length === 8 && [...one].every((letter) => CODE_ALPHABET.includes(letter)), one);
     for (const { sections } of rows.menus ?? []) for (const { items } of sections) for (const { priceGrosze } of items) assert.ok(Number.isInteger(priceGrosze) && (priceGrosze ?? 0) > 0);
-    const pictures = (rows.venues ?? []).filter(({ publicSince }) => publicSince !== null).map(({ photos }) => photos);
+    // In one town. Two towns may share them: nobody sees both at once.
+    const pictures = (rows.venues ?? []).filter(({ publicSince, town }) => publicSince !== null && !town).map(({ photos }) => photos);
     const ids = pictures.flat().map(({ id }) => id);
     assert.equal(new Set(ids).size, ids.length, 'no picture twice');
     // One of them shows how a place looks without a photo, and two without a thing in front of the window.

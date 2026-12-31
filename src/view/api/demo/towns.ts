@@ -1,6 +1,6 @@
 /**
- * Towns in the demo. Sample venues stand in Kraków, so the list of towns is read only by a call that needs another one, and the
- * venues of Bologna (`seed/bologna`) only by somebody who goes to Italy.
+ * Towns in the demo. The first sample venues stand in Kraków, so the list of towns is read only by a call that needs another
+ * one, and the places of other towns come in packs (`seed/packs.ts`).
  */
 import { TOWN } from '../../config/business';
 import type { LatLng, MethodName, Town, TownId, TownRef } from '../contract';
@@ -15,10 +15,14 @@ export async function loadTowns(): Promise<void> {
 
 /** These put a pin somewhere, so they have to know what town that is. */
 const PINS: ReadonlySet<MethodName> = new Set<MethodName>(['biz.venues.create', 'biz.venue.update', 'admin.venues.create', 'admin.queue.decide', 'admin.events.save', 'admin.spots.save']);
-export const needsTowns = (method: MethodName, args: { town?: unknown; request?: { town?: unknown } }): boolean =>
-  PINS.has(method) || [args.town, args.request?.town].some((town) => typeof town === 'string' && town !== TOWN.first);
+export const needsTowns = (method: MethodName, args: Parameters<typeof townsIn>[0]): boolean =>
+  PINS.has(method) || townsIn(args).some((town) => town !== TOWN.first);
 
 const FIRST_REF = townRef(FIRST_TOWN);
+/** The towns a call names. */
+export const townsIn = ({ town, request }: { town?: unknown; request?: { town?: unknown } }): TownId[] =>
+  [town, request?.town].filter((one): one is TownId => typeof one === 'string');
+
 /** Rows of the sample keep a town only when it is not the first one. */
 export const townHere = (row: { town?: TownRef | null }): TownRef => row.town ?? FIRST_REF;
 export const inTown = (row: { town?: TownRef | null }, town: TownRef | null | undefined): boolean => !town || townHere(row).id === town.id;

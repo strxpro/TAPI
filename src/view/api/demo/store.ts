@@ -58,6 +58,21 @@ export class Store {
     }
   }
 
+  /** More sample data, put under the changes of the person without making the rest again. */
+  extend(base: BaseRows): void {
+    for (const name of TABLES) {
+      const some = base[name] ?? NONE;
+      if (!some.length) continue;
+      const table = this.table(name);
+      for (const row of some) {
+        if (table.base.has(row.id)) throw new Error(`sample data: ${name} has two rows ${row.id}`);
+        table.base.set(row.id, row as unknown as AnyRow);
+        if (!table.changed.has(row.id)) table.rows.set(row.id, row as unknown as AnyRow);
+      }
+      table.index.clear();
+    }
+  }
+
   private table(name: TableName): Table {
     const table = this.tables.get(name);
     if (!table) throw new Error(`no table ${name}`);

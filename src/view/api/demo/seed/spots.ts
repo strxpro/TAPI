@@ -8,7 +8,7 @@
  * Szczepański, Kleparz, Błonia, both parks at the Aleje, Szeroka, the engineering museum, Skałka, Kładka, Rynek Podgórski,
  * Hala Targowa, Łąki. Every one lies in the district it names.
  */
-import type { InterestId, L10n, Mood, SpotCheck, SpotKind } from '../../contract';
+import type { InterestId, L10n, Mood, SpotCheck, SpotKind, TownRef } from '../../contract';
 import type { SampleId } from './photos';
 
 export interface CitySpot {
@@ -26,6 +26,8 @@ export interface CitySpot {
   check: SpotCheck[];
   link: string | null;
   cover: SampleId | null;
+  /** Left out = Kraków. The database works it out from the pin. */
+  town?: TownRef;
 }
 
 const ASK: SpotCheck[] = ['hours', 'price'];
@@ -174,6 +176,13 @@ const LINES: readonly Line[] = [
 
 const text = ([pl, en, it]: Text): L10n => ({ pl, en, it });
 
+/** Close enough for a day out, but by the pin they belong to the next town. */
+const NEXT_DOOR: Readonly<Record<string, TownRef>> = {
+  tyniec: { id: 'pl-raczna', name: { pl: 'Rączna', en: '', it: '' }, country: 'PL' },
+  wieliczka: { id: 'pl-wieliczka', name: { pl: 'Wieliczka', en: '', it: '' }, country: 'PL' },
+};
+
 export const SPOTS: readonly CitySpot[] = LINES.map(([id, kind, name, note, lat, lng, address, district, stayMin, moods, interests, check, link = null, cover = null]) => ({
   id: `spot-${id}`, kind, name: text(name), note: text(note), lat, lng, address: address.includes('Wieliczka') ? address : `${address}, Kraków`, district, stayMin, moods, interests, check, link, cover,
+  ...(NEXT_DOOR[id] && { town: NEXT_DOOR[id] }),
 }));

@@ -53,12 +53,12 @@ export interface SampleVenue {
 const h = (open: string, close: string): HoursRange[] => [{ open, close }];
 const week = (mon: HoursRange[], thu: HoursRange[], fri: HoursRange[], sat: HoursRange[], sun: HoursRange[]): WeekHours =>
   ({ 1: mon, 2: thu, 3: thu, 4: thu, 5: fri, 6: sat, 7: sun });
-const daily = (open: string, close: string): WeekHours => week(h(open, close), h(open, close), h(open, close), h(open, close), h(open, close));
+export const daily = (open: string, close: string): WeekHours => week(h(open, close), h(open, close), h(open, close), h(open, close), h(open, close));
 
-const dish = (name: L10n, zl: number, allergens: Allergen[], more: Omit<SampleDish, 'name' | 'zl' | 'allergens'> = {}): SampleDish => ({ name, zl, allergens, ...more });
-const veg: DietTag[] = ['vegetarian'];
-const vegan: DietTag[] = ['vegetarian', 'vegan'];
-const ONE = l('Jeden kupon na osobę.', 'One coupon per person.', 'Un coupon a persona.');
+export const dish = (name: L10n, zl: number, allergens: Allergen[], more: Omit<SampleDish, 'name' | 'zl' | 'allergens'> = {}): SampleDish => ({ name, zl, allergens, ...more });
+export const veg: DietTag[] = ['vegetarian'];
+export const vegan: DietTag[] = ['vegetarian', 'vegan'];
+export const ONE = l('Jeden kupon na osobę.', 'One coupon per person.', 'Un coupon a persona.');
 const DRINKS = l('Do picia', 'Thirsty?', 'Da bere');
 const LEMONADE = l('Lemoniada z cytryną i miętą', 'Lemon and mint lemonade', 'Limonata con menta');
 const ESPRESSO = l('Espresso', 'Espresso', 'Espresso');

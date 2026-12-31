@@ -12,7 +12,7 @@ import { notify } from '../rules/notify';
 import type { Ctx } from '../context';
 import { venueId, type Calendar } from './city';
 import { samplePhoto, type SampleId } from './photos';
-import { VENUES } from './venues';
+import { VENUES, type SampleVenue } from './venues';
 
 /** Whoever signs in first on this phone. The row itself appears then; its history waits here. */
 export const FIRST_PERSON: Id = 'p-first';
@@ -26,14 +26,14 @@ const OTHERS = {
 } as const;
 const NAMES = { ...FRIENDS, ...OTHERS };
 type Key = keyof typeof NAMES;
-const pid = (key: Key): Id => `p-${key}`;
+const pid = (key: string): Id => `p-${key}`;
 
-const person = (key: Key, name: string, joined: string, isAdmin = false): PersonRow => ({
+export const person = (key: string, name: string, joined: string, isAdmin = false): PersonRow => ({
   id: pid(key), demo: true, email: `${key}@example.com`, name, avatar: null, locale: 'pl', interests: [], createdAt: joined, terms: TERMS.guest, bizTerms: null, offersConsent: false,
   privacy: { friendsSeeVisits: key === 'ola' || key === 'kuba', inFriendsRanking: true }, notify: { bookings: true, points: true, social: true }, isAdmin, blocked: null, deletion: null, lastSeenAt: null,
 });
 
-type Visit = [daysAgo: number, venue: string, time: string];
+export type Visit = [daysAgo: number, venue: string, time: string];
 /** Always 2 + 7n days ago, so that the weeks in a row, and with them the points, are the same on every day. */
 const MY_VISITS: Visit[] = [
   [30, 'zarko', '18:20'], [30, 'galgan', '19:45'], [23, 'siorb', '20:10'], [23, 'trzask', '17:05'], [16, 'zarko', '19:30'], [16, 'mlask', '21:10'],
@@ -79,13 +79,13 @@ const FRIEND_VISITS: [Key, Visit[]][] = [
 ];
 
 /** The same sums as `tap.checkIn` makes, one visit after another. */
-function history(personId: Id, visits: Visit[], today: DateKey): Pick<Required<BaseRows>, 'taps' | 'ledger'> {
+export function history(personId: Id, visits: Visit[], today: DateKey, places: SampleVenue[] = VENUES): Pick<Required<BaseRows>, 'taps' | 'ledger'> {
   const taps: TapRow[] = [];
   const ledger: BaseRows['ledger'] & object = [];
   const moments = visits.map(([days, venue, time]) => ({ venue, at: instant(addDays(today, -days), time) })).sort((a, b) => a.at - b.at);
   let earnedSoFar = 0;
   moments.forEach(({ venue, at }, n) => {
-    const place = VENUES.find(({ key }) => key === venue);
+    const place = places.find(({ key }) => key === venue);
     if (!place) throw new Error(`no sample venue ${venue}`);
     const here = taps.filter((tap) => tap.venueId === venueId(venue)).length;
     const parts: TapRow['parts'] = [{ reason: 'visit', points: POINTS.visit }];

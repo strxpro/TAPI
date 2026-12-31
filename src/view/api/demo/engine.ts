@@ -21,10 +21,11 @@ import { memberOf, roleIn } from './rules/people';
 import { keepSample } from './rules/rooms';
 import { isPublic, nextTapAt, tapHours, venueRef } from './rules/venues';
 import type { PersonRow } from './schema';
-import { FIRST_PERSON, seed, seedInBreaks, welcomeFirst } from './seed';
+import { FIRST_PERSON, seed, seedInBreaks, seedPart, welcomeFirst, type Part } from './seed';
+import { PACKS, PACK_IDS, type PackId } from './seed/packs';
 import { Store, type DemoStorage, type Overlay } from './store';
 import { DAY, MINUTE, dateOf, iso } from './time';
-import { loadTowns, needsTowns } from './towns';
+import { loadTowns, needsTowns, townsIn } from './towns';
 
 const STATE_KEY = 'demo.state';
 /**
@@ -54,6 +55,8 @@ const wire = <T>(value: T): T => (value === undefined ? value : (JSON.parse(JSON
 interface State {
   version: number;
   overlay: Overlay;
+  /** Read before on this phone, so what the person saved there is still there. */
+  packs?: string[];
 }
 async function readState(storage: DemoStorage): Promise<State> {
   const none: State = { version: STATE_VERSION, overlay: {} };
@@ -76,8 +79,11 @@ function upgrade(ctx: Ctx, from: number): void {
 
 export async function createEngine({ storage, now = Date.now, random = randomBytes, shrink }: DemoOptions): Promise<DemoApi> {
   let day = dateOf(now());
-  const { version, overlay } = await readState(storage);
-  const db = new Store(await seedInBreaks(now()), overlay);
+  const { version, overlay, packs = [] } = await readState(storage);
+  const packed = new Map<PackId, Part>();
+  for (const id of PACK_IDS) if (packs.includes(id)) packed.set(id, await PACKS[id].read());
+  const more = (): Part[] => [...packed.values()];
+  const db = new Store(await seedInBreaks(now(), more()), overlay);
   const live = new Live(random);
   const listeners = new Set<(personId: Id | null) => void>();
   let locale: Locale = 'pl';
@@ -97,7 +103,10 @@ export async function createEngine({ storage, now = Date.now, random = randomByt
     if (!db.dirty) return;
     const touched = db.commit();
     if (touched.has('uploads')) forgetFiles();
-    const text = JSON.stringify({ version: STATE_VERSION, overlay: db.overlay() });
+    writeState();
+  }
+  function writeState(): void {
+    const text = JSON.stringify({ version: STATE_VERSION, overlay: db.overlay(), ...(packed.size && { packs: [...packed.keys()] }) } satisfies State);
     writing = writing.then(() => storage.set(STATE_KEY, text)).catch((error: unknown) => console.error('demo: the state was not saved', error));
   }
 
@@ -135,7 +144,7 @@ export async function createEngine({ storage, now = Date.now, random = randomByt
     const today = dateOf(now());
     if (today !== day) {
       day = today;
-      db.rebase(seed(now()));
+      db.rebase(seed(now(), more()));
       live.renew();
     }
     transaction(() => {
@@ -186,7 +195,8 @@ export async function createEngine({ storage, now = Date.now, random = randomByt
       });
     } catch (error) {
       if (error instanceof WrongCode) {
-        transaction(() => count(context(), error.who, error.what));
+        // `call` asks once more with every pack read, and one mistake must not count as two.
+        if (allRead() || !isApiError(error.refusal, 'not_found')) transaction(() => count(context(), error.who, error.what));
         throw error.refusal;
       }
       if (isApiError(error)) throw error;
@@ -204,9 +214,34 @@ export async function createEngine({ storage, now = Date.now, random = randomByt
     await faultFor(method);
     await ownTask();
     if (needsTowns(method, (args ?? {}) as { town?: unknown })) await loadTowns();
-    const result = wire(run(method, wire((args ?? {}) as ArgsOf<M>), options?.onceKey ?? null));
-    tellListeners();
-    return result;
+    const towns = townsIn((args ?? {}) as { town?: unknown });
+    await unpack(PACK_IDS.filter((id) => towns.some(PACKS[id].covers)));
+    const answer = () => wire(run(method, wire((args ?? {}) as ArgsOf<M>), options?.onceKey ?? null));
+    const complete = allRead();
+    try {
+      return answer();
+    } catch (error) {
+      // It may be a link to a place in a town nobody went to yet.
+      if (complete || !isApiError(error, 'not_found')) throw error;
+      await unpack(PACK_IDS);
+      return answer();
+    } finally {
+      tellListeners();
+    }
+  }
+
+  const allRead = (): boolean => packed.size === PACK_IDS.length;
+  async function unpack(ids: PackId[]): Promise<void> {
+    for (const id of ids) {
+      if (packed.has(id)) continue;
+      const part = await PACKS[id].read();
+      // Another call may have waited for the same pack.
+      if (packed.has(id)) continue;
+      catchUp();
+      db.extend(seedPart(part, now(), day));
+      packed.set(id, part);
+      writeState();
+    }
   }
 
   /* ─── signing in ─── */
@@ -390,6 +425,7 @@ export async function createEngine({ storage, now = Date.now, random = randomByt
       return stands.sort((a, b) => Number(b.works) - Number(a.works)).map(({ code, venue }) => ({ code, venue: wire(venueRef(venue)) }));
     },
     async reset() {
+      packed.clear();
       db.rebase(seed(now()), {});
       day = dateOf(now());
       live.renew();
