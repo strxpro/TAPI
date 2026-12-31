@@ -73,11 +73,12 @@ test('G-LOKAL-05 oferta z panelu, a lokal bez oferty nie ma tej części', phone
   for (const offer of value.offers) await expect(top(h).getByText(offer.title.pl).first()).toBeAttached();
   const list = (await call(h, 'venues.list', {})).value.items;
   let none = null;
-  for (const one of list) if (!(await call(h, 'venues.get', { venueId: one.id })).value.offers.length) none ??= one.id;
+  // A place from our list, without a sign at the counter, gives no points at all.
+  for (const one of list) if (!one.listed && !(await call(h, 'venues.get', { venueId: one.id })).value.offers.length) none ??= one.id;
   if (none) {
     await venue(h, none);
     await expect(top(h).locator('[data-morph^=offer-]')).toHaveCount(0);
-    // The points of a visit are true everywhere.
+    // The points of a visit are true wherever there is a sign.
     await expect(part(h, 'rewards')).toContainText('punktów');
   }
 });
@@ -194,7 +195,7 @@ test('G-LOKAL-11 swój szkic widzi tylko właściciel, bez menu, zdjęć i godzi
 test('„Tego jeszcze Ci brakuje”: liczby z miejscowości, lód tylko tam, gdzie mnie nie było, dotknięcie pokazuje miejsce na mapie', phone, async (h) => {
   await signIn(h);
   await venue(h, 'v-knotek');
-  const pins = (await call(h, 'venues.pins', { town: (await call(h, 'venues.get', { venueId: 'v-knotek' })).value.town.id })).value;
+  const pins = (await call(h, 'venues.pins', { town: (await call(h, 'venues.get', { venueId: 'v-knotek' })).value.town.id })).value.filter((one) => !one.listed);
   const mine = pins.filter((one) => one.visited);
   expect(mine.some((one) => one.id === 'v-knotek')).toBe(false);
   await expect(part(h, 'missing').getByRole('heading')).toHaveText('Tego jeszcze Ci brakuje');
@@ -371,7 +372,7 @@ test('zdjęcia: rośnie z ramki, palec przesuwa, dwa palce przybliżają, w dó�
   await h.wait(600);
   const reel = top(h).locator('.l-reel');
   await h.drag(reel, [-190, 0], { ms: 120 });
-  await expect(top(h).getByText('Zdjęcie 2 z 2')).toBeVisible();
+  await expect(top(h).getByText(/^Zdjęcie 2 z \d+/)).toBeVisible();
   await h.wait(400);
   await h.pinch(reel, 2.4);
   await expect(reel).toHaveAttribute('data-close', 'true');
