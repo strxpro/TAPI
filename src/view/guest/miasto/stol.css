@@ -1,0 +1,34 @@
+/* ── things lying on the floor of the town ── */
+.stt { position: relative; margin: 2px calc(-1 * var(--edge)) 0; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.stt-puck { position: absolute; left: 0; top: 0; color: var(--ink); text-align: center; will-change: transform; }
+.stt-puck > * { position: absolute; pointer-events: none; }
+.stt-shade { height: 13px; border-radius: 50%; background: var(--cast); }
+.stt-thing { display: block; transform-origin: 50% 62%; }
+.stt-puck[data-dim] > .stt-thing { opacity: .55; }
+.stt-word { left: -20px; right: -20px; bottom: 0; display: flex; flex-direction: column; align-items: center; line-height: 1; white-space: nowrap; }
+.stt-puck[data-beside] > .stt-word { right: auto; bottom: auto; top: 50%; transform: translateY(-50%); align-items: flex-start; }
+.stt-word > b { font-family: var(--font-head); font-size: var(--px); font-weight: 900; letter-spacing: -.035em; line-height: 1.08; }
+.stt-word > small { font-size: var(--t-small); font-weight: 680; line-height: 1.2; }
+.stt-pin { color: var(--full); }
+.stt-t { position: absolute; left: 24%; top: 13%; width: 52%; height: 62%; fill: var(--black); }
+.stt-puck[data-own] > .stt-shade { height: 10px; }
+
+/* The place that has been drawn grows out of our pin. */
+.stt-win { position: absolute; z-index: 3; left: 0; top: 0; transform-origin: 50% 46%; will-change: transform; }
+.stt-found { position: relative; display: block; width: 100%; color: var(--ink); transition: transform 180ms var(--ease); }
+.stt-found:active { transform: scale(.96); }
+.stt-plate { position: relative; z-index: 1; left: 50%; display: inline-flex; align-items: center; gap: 9px; max-width: 250px; width: max-content; margin-top: -34px; padding: 6px 14px 6px 6px; border-radius: 16px; transform: translateX(-50%); background: var(--white); color: var(--black); text-align: left; }
+.stt-plate > span:last-child { min-width: 0; }
+.stt-plate b { display: block; font-size: 1.125rem; font-weight: 850; letter-spacing: -.02em; line-height: 1.08; overflow-wrap: anywhere; }
+.stt-plate small { display: block; margin-top: 1px; font-size: var(--t-small); font-weight: 620; line-height: 1.2; }
+.stt-win > p { display: flex; justify-content: center; gap: 8px; width: 260px; margin: 8px 0 0 calc(50% - 130px); }
+.stt-win > p > button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 46px; height: 46px; border-radius: 23px; background: var(--ink); color: var(--paper); font-size: var(--t-body); font-weight: 750; transition: transform 180ms var(--ease); }
+.stt-win > p > button:active { transform: scale(.94); }
+.stt-again { padding: 0 18px 0 14px; }
+
+/* The way to all of them: words and an arrow, no box. */
+.od-screen .od-all { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; margin: 6px 0 0; padding: 4px 0; border-radius: 0; background: none; color: var(--ink); text-align: left; }
+.od-all > b { flex: 0 1 auto; font-family: var(--font-head); font-size: 1.5rem; font-weight: 900; letter-spacing: -.035em; line-height: 1.02; }
+.od-all > span { flex: 1; font-size: var(--t-body); font-weight: 700; color: inherit; font-variant-numeric: tabular-nums; }
+.od-all > i { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: var(--paper); }
+@media (prefers-reduced-motion: no-preference) { .od-all > i { transition: transform 260ms var(--ease-spring); } .od-all:active > i { transform: translateX(8px); } }

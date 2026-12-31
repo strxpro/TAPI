@@ -7,11 +7,11 @@ import { whenCalm } from '../../shell/calm';
 import type { City, Room } from './data';
 import { Cards } from './Cards';
 import { EventsFloor } from './EventsFloor';
-import { Kinds } from './Kinds';
 import { Now } from './Now';
 import { PlanFloor } from './PlanFloor';
 import { Picks } from './Picks';
 import { Rings } from './Rings';
+import { Table } from './Table';
 import { TableFloor } from './TableFloor';
 import { words } from './words';
 
@@ -27,7 +27,7 @@ export interface FloorsProps {
 export default function Floors({ city, room, venue, onTop }: FloorsProps) {
   const t = useT(words);
   const floors: ReactNode[] = [
-    <Kinds key="kinds" city={city} hue={230} />,
+    <Table key="kinds" city={city} room={room} hue={230} />,
     <Now key="now" city={city} room={room} hue={330} />,
     <Rings key="rings" city={city} hue={60} />,
     <PlanFloor key="plan" city={city} hue={244} />,
