@@ -10,7 +10,7 @@ import { toWorld, worldPerMetre, worldPx } from './geo';
 /** From the middle of one plate to the next one, m. */
 export const PLATE_M = 84;
 /** After so many plates the pattern begins again. A power of two. */
-export const REPEAT = 32;
+export const REPEAT = 16;
 /** So far on both sides of a walked path the ice is gone, m. */
 export const WALK_M = 52;
 /** Plates smaller than this on the screen have no lines between them, px. */
@@ -66,28 +66,37 @@ function cut(i: number, j: number): Plate {
   const { x: sx, y: sy, luck } = seedAt(i, j);
   let rim = [-2, -2, 3, -2, 3, 3, -2, 3];
   let beside = [0, 0, 0, 0, 0, 0, 0, 0];
-  for (let dj = -2; dj <= 2; dj++) {
-    for (let di = -2; di <= 2; di++) {
-      if (!di && !dj) continue;
+  // The nearest ones first: most of the others then have nothing left to cut.
+  for (const reach of [1, 2]) for (let dj = -reach; dj <= reach; dj++) {
+    for (let di = -reach; di <= reach; di++) {
+      if (Math.max(Math.abs(di), Math.abs(dj)) !== reach) continue;
       const other = seedAt(i + di, j + dj);
-      const [nx, ny] = [other.x + di - sx, other.y + dj - sy];
+      const nx = other.x + di - sx;
+      const ny = other.y + dj - sy;
       const far = (nx * (other.x + di + sx) + ny * (other.y + dj + sy)) / 2;
-      const [points, sides]: [number[], number[]] = [[], []];
+      const over = (k: number): number => rim[k]! * nx + rim[k + 1]! * ny - far;
+      let reaches = false;
+      for (let k = 0; k < rim.length && !reaches; k += 2) reaches = over(k) > 0;
+      if (!reaches) continue;
+      const points: number[] = [];
+      const sides: number[] = [];
       for (let k = 0; k < rim.length; k += 2) {
-        const [ax, ay] = [rim[k]!, rim[k + 1]!];
         const next = (k + 2) % rim.length;
-        const [bx, by] = [rim[next]!, rim[next + 1]!];
-        const [a, b] = [ax * nx + ay * ny - far, bx * nx + by * ny - far];
-        if (a <= 0) (points.push(ax, ay), sides.push(beside[k]!, beside[k + 1]!));
-        if (a <= 0 !== b <= 0) {
-          const t = a / (a - b);
-          points.push(ax + (bx - ax) * t, ay + (by - ay) * t);
-          // Coming out, the new side begins here; going back in, the old one goes on.
-          if (a <= 0) sides.push(di, dj);
-          else sides.push(beside[k]!, beside[k + 1]!);
+        const a = over(k);
+        const b = over(next);
+        if (a <= 0) {
+          points.push(rim[k]!, rim[k + 1]!);
+          sides.push(beside[k]!, beside[k + 1]!);
         }
+        if (a <= 0 === b <= 0) continue;
+        const t = a / (a - b);
+        points.push(rim[k]! + (rim[next]! - rim[k]!) * t, rim[k + 1]! + (rim[next + 1]! - rim[k + 1]!) * t);
+        // Coming out, the new side begins here; going back in, the old one goes on.
+        if (a <= 0) sides.push(di, dj);
+        else sides.push(beside[k]!, beside[k + 1]!);
       }
-      [rim, beside] = [points, sides];
+      rim = points;
+      beside = sides;
     }
   }
   // To a decimetre, so that two plates share their corner exactly.
