@@ -27,7 +27,7 @@ export async function signIn(h, email = 'ola@example.org', name = 'Ola') {
 export async function show(h, name, params = {}) {
   await ready(h);
   await h.page.evaluate(([to, args]) => window.router.push(to, args), [name, params]);
-  await expect.poll(() => h.page.evaluate(() => window.router.screen.name)).toBe(name);
+  await expect.poll(() => h.page.evaluate(() => window.router?.screen.name)).toBe(name);
   await h.wait(700);
 }
 export const sheet = async (h, name, params) => {
@@ -37,7 +37,7 @@ export const sheet = async (h, name, params) => {
 };
 export const call = (h, method, args = {}) => h.page.evaluate(([m, a]) => window.data.call(m, a).then((value) => ({ value }), (error) => ({ code: error.code, details: error.details })), [method, args]);
 export const faults = (h, value) => h.page.evaluate((v) => { globalThis.__tapiFaults = v; }, value);
-export const screenName = (h) => h.page.evaluate(() => window.router.screen.name);
+export const screenName = (h) => h.page.evaluate(() => window.router?.screen.name);
 /** The screen on top, without the ones that wait under it. */
 export const top = (h) => h.page.locator('.layer:not([data-away])').last();
 export { expect };

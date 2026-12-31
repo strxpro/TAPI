@@ -26,6 +26,8 @@ test('[B-USTAWIENIA-01] powiadomienia zostają po restarcie, osobno dla każdego
   await expect(report(h)).not.toBeChecked();
   await h.wait(600);
   await h.restart();
+  // Either the settings come back by themselves or the tab they were opened from; each arrives with its own pack.
+  await h.page.getByRole('radio', { name: 'Dane', exact: true }).or(report(h)).first().waitFor();
   if (!(await report(h).count())) await go(h);
   await expect(report(h)).not.toBeChecked();
 });
