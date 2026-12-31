@@ -99,8 +99,8 @@ export function Card({ pin, distance, middle, small, width }: Props) {
     <div ref={el} className="tuz" data-small={small || undefined} data-morph={middle ? `venue-${pin.id}` : undefined} data-closed={!pin.open || undefined} {...barwa(pin)}>
       <button type="button" className="tuz-in" data-press="" aria-label={`${pin.name}. ${facts.join('. ')}`} onPointerDown={() => feel('ugiecie')} onClick={enter}>
         <span className="tuz-say">
-          <span className="tuz-who"><ZnakLokalu venue={pin} size={small ? 34 : 42} /><small>{kind}{pin.sponsored ? <i>{t('ad')}</i> : null}</small></span>
-          <span data-share="name"><Nazwa as="span" max={small ? 25 : 31} lines={linesOf(pin.name)} width={width - frame - 44} height={(small ? 44 : 58) * zoom()}>{pin.name}</Nazwa></span>
+          <span className="tuz-who"><ZnakLokalu venue={pin} size={small ? 34 : 38} /><small>{kind}{pin.sponsored ? <i>{t('ad')}</i> : null}</small></span>
+          <span data-share="name"><Nazwa as="span" max={small ? 25 : 31} lines={linesOf(pin.name)} width={width - frame - 44} height={(small ? 44 : 41) * zoom()}>{pin.name}</Nazwa></span>
           <small className="tuz-note">{far ? <b>{far}</b> : null}<span>{opening}</span>{score && !small ? <span className="tuz-rate"><Icon name="star" size={13} filled weight={1} />{score}</span> : null}</small>
         </span>
         <span className="tuz-win" data-share="photo"><Okno size={frame} photo={pin.cover ?? null} kind={pin.kind} hue={pin} /></span>
