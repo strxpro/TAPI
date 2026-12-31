@@ -329,6 +329,8 @@ function reasons(place: Place, request: PlanRequest, metres: number | null): Pla
 interface Purse {
   thrift: number;
   treat: number;
+  /** Dearer than this eats most of the day’s money at one table. The cheapest price is never too much. */
+  much: Grosze;
   /** Kept back for a price nobody knows, never shown. */
   least: Grosze;
   dear: Grosze;
@@ -343,7 +345,7 @@ function purseOf(request: PlanRequest, { date, end }: Pick<Window, 'date' | 'end
   const part = (share: number): number => Math.min(1, Math.max(0, share));
   const dinner = instant(date, PLANNER.dinner.from, zone);
   return {
-    thrift: PLANNER.weights.thrift * part((usual - day) / (usual - low)), treat: PLANNER.weights.treat * part((day - usual) / (high - usual)), least, dear,
+    thrift: PLANNER.weights.thrift * part((usual - day) / (usual - low)), treat: PLANNER.weights.treat * part((day - usual) / (high - usual)), much: Math.max(least, day / 2), least, dear,
     dinner: dinner + PLANNER.stay[request.pace] * MINUTE <= end ? dinner : null,
   };
 }
@@ -364,7 +366,7 @@ function charm(place: Place, request: PlanRequest, purse: Purse): number {
     + w.event * Number(place.event !== null) + w.rating * place.rating
     + w.who * Number(who !== null && (includes(who.kinds, place.kind) || place.moods.some((mood) => includes(who.moods, mood))))
     + w.luck * luck(request.seed, place.key) - (place.behind ? BEHIND : 0)
-    - purse.thrift * (place.cost === null ? 1 : dearness(place, purse)) + (eats(place) ? 0 : purse.treat * worth);
+    - purse.thrift * (place.cost === null || place.cost > purse.much ? 1 : dearness(place, purse)) + (eats(place) ? 0 : purse.treat * worth);
 }
 function score({ place, arrive, fromPreviousM, by }: Point, request: PlanRequest, { sorts, ate }: Today, purse: Purse): number {
   const w = PLANNER.weights;

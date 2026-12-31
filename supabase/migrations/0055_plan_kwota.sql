@@ -19,8 +19,9 @@ end $$;
 -- pokazujemy). `needs`: ile trzeba mieć, żeby tam iść; bez grosza nie wysyłamy nikogo do kawiarni, której cen nie znamy.
 alter type private.plan_place add attribute dear double precision, add attribute bill integer, add attribute needs integer, add attribute dines boolean;
 
--- `thrift` i `treat`: jak mocno kwota pcha w stronę taniego albo lepszego, oba 0 bez limitu. `dinner`: do tej chwili najlepszy stolik czeka.
-alter type private.plan_num add attribute thrift double precision, add attribute treat double precision, add attribute dinner timestamptz;
+-- `thrift` i `treat`: jak mocno kwota pcha w stronę taniego albo lepszego, oba 0 bez limitu. `much`: drożej niż tyle to większość
+-- pieniędzy z dnia przy jednym stole. `dinner`: do tej chwili najlepszy stolik czeka.
+alter type private.plan_num add attribute thrift double precision, add attribute treat double precision, add attribute much double precision, add attribute dinner timestamptz;
 
 /** Muzeum i kino nie mają poziomu cen, ale ich cennik zaczyna się od zwykłego biletu. */
 create function private.plan_ticket(v text) returns integer
@@ -44,6 +45,7 @@ begin
 begin
   k.thrift := (w ->> ''thrift'')::double precision * least(1, greatest(0, ((purse ->> 1)::double precision - day) / ((purse ->> 1)::double precision - (purse ->> 0)::double precision)));
   k.treat := (w ->> ''treat'')::double precision * least(1, greatest(0, (day - (purse ->> 1)::double precision) / ((purse ->> 2)::double precision - (purse ->> 1)::double precision)));
+  k.much := greatest((c #>> array[''spendIn'', private.currency_in(q ->> ''town''), ''1''])::double precision, day / 2);
 ');
 
 select pg_temp.patch('private.plan_places(uuid, jsonb, timestamptz, timestamptz, text[], boolean)', '  meals text[] := array(select jsonb_array_elements_text(c #> ''{meals,kinds}''));',
@@ -70,7 +72,7 @@ select pg_temp.patch('private.plan_places(uuid, jsonb, timestamptz, timestamptz,
 ');
 select pg_temp.patch('private.plan_places(uuid, jsonb, timestamptz, timestamptz, text[], boolean)', 'private.plan_luck(mod(floor((q ->> ''seed'')::numeric), 4294967296)::bigint, r.key) end,',
   'private.plan_luck(mod(floor((q ->> ''seed'')::numeric), 4294967296)::bigint, r.key)
-             - num.thrift * case when r.cost is null then 1 else m.dear end
+             - num.thrift * case when r.cost is null or r.cost > num.much then 1 else m.dear end
              + case when r.sort = any (meals) or r.cost = 0 then 0 else num.treat * greatest(m.dear, case when r.sort = any (tickets) then 0.75 else 0 end) end end,');
 select pg_temp.patch('private.plan_places(uuid, jsonb, timestamptz, timestamptz, text[], boolean)', 'r.sort = any (meals), g.hours
     from rows r',
