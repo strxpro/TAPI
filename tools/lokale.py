@@ -53,7 +53,6 @@ LOOK = {
     'alchemia': {'first': 1, 'cut': 'sample/rzecz-latarnia', 'pose': {'pin': [0.76, 0.72, 0.4], 'full': [0.72, 0.6, 0.46]}},
     'petite-patisserie': {'first': 1, 'cut': 'sample/wycinek-croissanty', 'pose': {'pin': [0.5, 0.8, 1.05], 'full': [0.5, 0.68, 1.0]}},
     'pod-merkurym': {'first': 1, 'cut': 'pod-merkurym-4-cut', 'pose': {'pin': [0.66, 0.8, 0.8], 'full': [0.6, 0.7, 0.92]}},
-    'czeska-po-mojemu': {'first': 1, 'cut': 'sample/wycinek-swieca', 'pose': {'pin': [0.76, 0.68, 0.44], 'full': [0.74, 0.58, 0.54]}},
     'kornel-i-przyjaciele': {'first': 2, 'cut': 'kornel-i-przyjaciele-1-cut', 'pose': {'pin': [0.62, 0.82, 0.86], 'full': [0.58, 0.72, 0.96]}},
     'cukiernia-bajka-cieszyn': {'first': 1, 'cut': '-cut'},
     'herbaciarnia-laja': {'first': 1, 'cut': '-cut'},
@@ -127,7 +126,7 @@ def careful(place):
     return place
 
 
-THINGS = {'rzecz-kawa': (420, 299), 'rzecz-tort': (440, 299), 'rzecz-ksiazki': (248, 520), 'wycinek-trabka': (720, 448), 'rzecz-latarnia': (219, 480), 'wycinek-croissanty': (700, 497), 'wycinek-swieca': (342, 620)}
+THINGS = {'rzecz-kawa': (420, 299), 'rzecz-tort': (440, 299), 'rzecz-ksiazki': (248, 520), 'wycinek-trabka': (720, 448), 'rzecz-latarnia': (219, 480), 'wycinek-croissanty': (700, 497)}
 
 
 def small(image, short, most_kb):

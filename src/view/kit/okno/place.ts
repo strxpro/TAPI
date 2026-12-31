@@ -44,6 +44,8 @@ const between = (a: Spot, b: Spot, part: number): Spot => (part <= 0 ? a : part 
 export const OUT = 0.06;
 /** On a screen the thing fills the width. */
 const REACH = { pin: 1 + 2 * OUT, full: 1.06 };
+/** A tower or a tall glass is seen whole, not as a strip of it as wide as the window: no taller than this, in heights of the window. */
+const TALL = 1.1;
 /** No more than this over what covers the box: a photograph from a phone has no more pixels. */
 const MOST = { pin: 2.3, full: 1.7 };
 
@@ -60,7 +62,7 @@ export function photoSpot(box: Box, { ratio, focal, zoom = 1, cut }: Scene, part
   const place = (state: 'pin' | 'full'): Spot => {
     // With a thing cut out of it the window is measured for the thing, and `zoom` would push it out of the frame.
     if (!at || !cut) return hold(box, ratio, cover * (state === 'pin' ? 1.04 * zoom : 1), focal, 0.5, state === 'pin' ? 0.45 : 0.5);
-    const w = clamp((REACH[state] * box.w) / at.w, cover, cover * MOST[state]);
+    const w = clamp(Math.min(REACH[state] * box.w, TALL * box.h * cut.ratio) / at.w, cover, cover * MOST[state]);
     const high = (at.w * ratio) / cut.ratio;
     const middle = { x: at.x + at.w / 2, y: at.y + high / 2 };
     // Its top stands no higher than the frame allows, or it is as low as the photograph can go.
