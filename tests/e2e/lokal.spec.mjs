@@ -253,6 +253,20 @@ test('zgłoszenie: nieuznany kupon idzie razem z numerem kuponu, relację znajom
   await expect(h.page.getByRole('heading', { name: 'Dzięki' })).toBeVisible();
 });
 
+test('„To mój lokal” stoi tylko tam, gdzie nikt jeszcze nie prowadzi lokalu, i otwiera prośbę', phone, async (h) => {
+  await signIn(h);
+  await sheet(h, 'venue-more', { venueId: 'v-siorb' });
+  await expect(h.page.getByRole('button', { name: /Regulamin i zasady/ })).toBeVisible();
+  await h.wait(600);
+  await expect(h.page.getByRole('button', { name: /To mój lokal/ })).toHaveCount(0);
+  await h.emit('back', {});
+  await h.wait(500);
+  await sheet(h, 'venue-more', { venueId: 'v-galgan' });
+  await h.tap(h.page.getByRole('button', { name: /To mój lokal/ }));
+  await expect.poll(() => h.page.evaluate(() => window.router.world)).toBe('biz');
+  expect(await h.page.evaluate(() => window.router.screen.name)).toBe('biz.start');
+});
+
 test('nagroda dla ekipy stoi na kuponie i przy zapraszaniu tylko wtedy, gdy lokal naprawdę ją daje', phone, async (h) => {
   await signIn(h);
   await sheet(h, 'venue-invite', { venueId: 'v-zorzyk' });

@@ -1,10 +1,11 @@
-import { useQuery } from '../../api';
+import { useQuery, useSession } from '../../api';
 import { makeLink } from '../../api/contract';
 import { share } from '../../feel/bridge';
 import { useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
 import { Button, Icon, SheetHead, SwitchRow, Wait, Wiersz, type IconName } from '../../kit';
-import { sheets } from '../../shell/app';
+import { emptyDraft, keepDraft } from '../../biz/start/draft';
+import { sheets, worlds } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
 import { copy } from './copy';
 import { goThere } from './Card';
@@ -31,6 +32,15 @@ function Rows({ venue, close }: { venue: VenueDetail; close(): void }) {
     go();
   };
   const metres = useMetres(venue);
+  // Nobody runs it yet: the only case in which „To mój lokal” leads anywhere.
+  const session = useSession();
+  const me = session?.me?.id;
+  const free = (useQuery('biz.venues.search', { q: venue.name }, { enabled: Boolean(me && session?.flags.biz_signup) && !venue.mine }).data ?? []).some(({ id, claimable }) => claimable && id === venue.id);
+  const claim = () => {
+    if (!me) return;
+    keepDraft({ ...emptyDraft(me), step: 'contact', claim: true, venueId: venue.id, name: venue.name });
+    void worlds.open({ name: 'biz.start', params: {} });
+  };
   return (
     <Leaf hue={venue}>
       <SheetHead title={venue.name} sub={[w.venueKinds[venue.kind], venue.district].filter(Boolean).join(', ')} />
@@ -39,6 +49,7 @@ function Rows({ venue, close }: { venue: VenueDetail; close(): void }) {
         <Row icon="near" sub={t('routeSub')} onPress={away(() => goThere(venue, metres))}>{t('route')}</Row>
         <Row icon="share" sub={t('shareSub')} onPress={away(() => void share({ text: venue.name, url: makeLink('venue', venue.slug) }))}>{t('share')}</Row>
         <Row icon="flag" sub={t('reportSub')} onPress={away(() => sheets.open('report', { target: 'venue', targetId: venue.id }))}>{t('reportVenue')}</Row>
+        {free ? <Row icon="shop" sub={t('claimSub')} onPress={away(claim)}>{t('claim')}</Row> : null}
         <Row icon="info" sub={t('termsSub')} onPress={away(() => sheets.open('legal', { doc: 'terms' }))}>{t('terms')}</Row>
       </div>
       {follow.on ? <SwitchRow icon="bell" sub={t('ringSub')} value={follow.rings} onChange={(next) => void follow.set(true, next)}>{t('ringRow')}</SwitchRow> : null}
