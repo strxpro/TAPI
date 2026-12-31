@@ -33,9 +33,12 @@ Z **jednego odcienia** (0–360) wychodzi cały zestaw, osobno na dzień i na no
 | `--night`, `--shade`, `--sheen` | takie same w dzień i w nocy: zasłona na ciemnym zdjęciu, ciemna i jasna strona rysunku |
 
 - `{...barwa(lokal)}` na dowolnym elemencie ubiera wszystko w środku w kolor lokalu: odcień z jego zdjęcia, a gdy go nie ma, z rodzaju. `barwa('cafe')`, `barwa('biz')`, `barwa(210)` działają tak samo.
-- Rodzaje: jedzenie 37, kawa 91, słodkie 355, sklepy 232, bar 293, klub 303, kultura 131, uroda 325, nocleg 262, inne 195.
-- Światy: gość to mięta (166), firma słońce (92), panel TAPI kobalt (266, jedyne pole z białymi literami). Kolor zmienia się tylko razem z miejscem.
-- Tekst co najmniej 4,5 : 1, duże napisy 3 : 1. Ciemny wygląd to noc w kolorze, nie czerń.
+- **Barwy są jasne i wesołe, nigdy ciemnozielone ani miętowe.** Czego nie ma: pól między limonką (125) a laguną (203). `hueFor` sam odsyła taki odcień do bliższego z nich, także gdy przyszedł ze zdjęcia lokalu.
+- **Tusz to śliwka tak głęboka, że czyta się jak czerń** (`#1C1626`): litery i główny guzik. Ten sam odcień mają cienie, linie i cichsze litery.
+- Rodzaje: jedzenie 37, kawa 91, słodkie 355, sklepy 232, bar 293, klub 303, kultura 125, uroda 325, nocleg 262, inne 203.
+- Światy: gość to malina (5), firma słońce (92), panel TAPI kobalt (266, jedyne pole z białymi literami). Kolor zmienia się tylko razem z miejscem.
+- Zakładki gościa: W pobliżu niebo (232), Skanuj słońce (90), Znajomi fiolet (293), Profil malina (5). Odkrywaj ma barwę lokalu, który jest w oknie.
+- Tekst co najmniej 4,5 : 1, duże napisy 3 : 1. **Ciemny wygląd to śliwka, w którą świeci barwa ekranu**, nie czerń, brąz ani oliwka. Pilnuje tego test.
 
 ## Pismo
 
@@ -58,14 +61,18 @@ Jeden krój, **TAPI Sans** (Mona Sans, OFL), cztery stałe pliki: 560, 700, 800,
 | cel dotyku | co najmniej 44 px |
 | miejsce pod treścią na pasek | `--nav-room` |
 
-Awatar i szukanie stoją obok siebie w rogu, zawsze, i nie zasłaniają tytułu.
+**Lupa ma prawy górny róg i nikomu go nie oddaje** (`Find` w `shell/Corner.tsx`): na zakładce, na ekranie otwartym z boku i nad arkuszem stoi w tym samym punkcie, nie rusza się przy przewijaniu, a szukanie wyrasta z niej i do niej wraca. Awatar stoi obok, tylko na zakładkach.
+
+- Nagłówek ekranu zostawia jej miejsce: `padding-right: var(--avatar-room, 0px)`. Rama sama liczy, ile to jest. Guziki ekranu stoją przed lupą.
+- Arkusz kończy się pod jej linią.
+- Ustępuje tylko wtedy, gdy zasłaniałaby coś ważniejszego: aparat (`useFullScreen`), relację na cały ekran (`useNoAvatar`), powitanie i logowanie, własne szukanie, arkusz z klawiaturą. Firma i Panel jej nie mają: szuka się w nich lokali i gości we własnych listach.
 
 ## Menu
 
-Ciemna krawędź od brzegu do brzegu ekranu: należy do telefonu, a treść przewija się nad nią (`shell/Nav.tsx`, ruch w `shell/menu.ts`, krawędź w `shell/gumEdge.ts`). To samo menu ma miasto, Firma i Panel. **Nigdy nie znika**, ustępuje tylko klawiaturze i skanerowi.
+Jasna półka od brzegu do brzegu ekranu (w dzień biała, w nocy śliwka w barwie ekranu), a treść przewija się nad nią (`shell/Nav.tsx`, ruch w `shell/menu.ts`, krawędź w `shell/gumEdge.ts`). To samo menu ma miasto, Firma i Panel. **Nigdy nie znika**, ustępuje tylko klawiaturze i skanerowi.
 
 - Wysokość `--nav` (58 px) i `--nav-low` na pasek telefonu. Pięć zakładek, każda z ikoną i podpisem. Podpisy maleją razem, najmniej do 11 px, i nigdy nie dotykają sąsiada.
-- Wybrana zakładka to **drzwi**: łuk w barwie ekranu (`Light`), wychodzi 12 px nad krawędź, a ta podnosi się pod nim jak guma.
+- Wybrana zakładka to **drzwi**: łuk w pełnej barwie ekranu (`Light`), wychodzi 12 px nad krawędź, a ta podnosi się pod nim jak guma.
 - Między zakładkami toczy się **kulka z logo**, ta sama co w powitaniu: ugina krawędź i zapada się tam, gdzie wyrastają drzwi. Palec może ją wziąć i prowadzić; pod palcem jest pinezką, a zakładka otwiera się tam, gdzie ją puści.
 - Licznik (pomarańczowy, na drzwiach w kolorze liter) mówi, ile spraw czeka: Znajomi, Profil, Rezerwacje w Firmie, Kolejka w Panelu. Zero nie rysuje nic.
 - Przy ograniczonym ruchu drzwi po prostu zmieniają miejsce.
