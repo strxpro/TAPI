@@ -578,6 +578,30 @@ describe('the phone', () => {
     client.stop();
   });
 
+  test('something spoiled on the phone does not stop the app, and the rest still goes', async () => {
+    const s = server();
+    const notes = memoryNotes();
+    const first = await start(s, notes);
+    first.line.show();
+    await pass(20);
+    s.at.down = true;
+    first.line.send({ type: 'text', text: 'hej' });
+    first.talks.stop();
+    first.client.stop();
+    s.at.down = false;
+    const file = JSON.parse(notes.get(NOTE.outbox) ?? '') as { list: unknown[] };
+    for (const spoiled of [{ ...file, list: [null, {}, { key: 'x', talkId: 't' }, ...file.list], drafts: [null, [], ['t', 'jutro o']] }, { ...file, list: 'nic' }, null, 'nic']) {
+      notes.set(NOTE.outbox, typeof spoiled === 'string' ? spoiled : JSON.stringify(spoiled));
+      const next = await start(s, notes);
+      next.line.show();
+      await pass(100);
+      assert.equal(next.line.view().status, 'ready');
+      next.talks.stop();
+      next.client.stop();
+    }
+    assert.deepEqual(s.rows.map(({ content }) => content), [{ type: 'text', text: 'hej' }]);
+  });
+
   test('another person on this phone finds nothing of the last one, and nothing goes out in their name', async () => {
     const s = server();
     const { line, talks, notes } = await start(s);

@@ -68,6 +68,11 @@ export async function pairTalk({ ask, no, world }, { v, planId }) {
   await no('Celina', 'talks.setEta', { talkId, messageId: eta.id, arriveAt: inMinutes(5) });
   await ask('Celina', 'talks.send', { talkId, content: { type: 'here', point: { lat: PIN.lat, lng: PIN.lng } } });
   await no('Celina', 'talks.send', { talkId, content: { type: 'here', point: { lat: 200, lng: 0 } } });
+  // „Jestem tu” at a venue has to be true: Bartek has just put the phone to its stand, Ola never has.
+  await ask('Bartek', 'talks.send', { talkId, content: { type: 'here', venueId: v } });
+  const alone = await ask('Ola', 'talks.create', { name: 'Sama', personIds: [] });
+  await no('Ola', 'talks.send', { talkId: alone.id, content: { type: 'here', venueId: v } });
+  await ask('Ola', 'talks.leave', { talkId: alone.id });
 
   await ask('Bartek', 'talks.send', { talkId, content: { type: 'sticker', key: 'coming' } });
   await no('Bartek', 'talks.send', { talkId, content: { type: 'sticker', key: 'piwko' } });

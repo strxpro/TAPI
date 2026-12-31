@@ -312,11 +312,13 @@ export class Talks {
   }
   #restore(person: Id): void {
     if (!this.client.notes || this.client.engine.mode !== 'live') return;
-    const file = readNote(this.client.notes, NOTE.outbox) as { person: Id; list: Omit<Outgoing, 'file' | 'error'>[]; drafts: [Id, string][] } | null;
+    const file = readNote(this.client.notes, NOTE.outbox) as { person: Id; list: (Omit<Outgoing, 'file' | 'error'> | null)[]; drafts: ([Id, string] | null)[] } | null;
     if (!file) return;
     if (file.person !== person || !Array.isArray(file.list) || !Array.isArray(file.drafts)) return this.#write(null);
-    for (const [talkId, text] of file.drafts) this.#drafts.set(talkId, text);
+    for (const one of file.drafts) if (one?.[0] && one[1]) this.#drafts.set(one[0], one[1]);
     for (const one of file.list) {
+      // One spoiled row may not stop the app at every start.
+      if (!one?.key || !one.talkId || !one.draft) continue;
       const tooOld = this.client.serverNow() - Date.parse(one.at) > SURE_MS;
       this.#out.set(one.talkId, [...this.outgoing(one.talkId), { ...one, file: null, error: null, ...(tooOld ? { state: 'failed' as const } : {}) }]);
     }
