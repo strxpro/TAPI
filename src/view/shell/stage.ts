@@ -13,8 +13,8 @@ import { boxPts, pathOf, pinPts, windowPath } from '../kit/okno/shape';
 import type { Box } from '../motion/body';
 import { calm, clamp, lerp, onDraw, smooth, Spring, SPRINGS, type Feel } from '../motion/spring';
 import type { Barwa } from '../theme';
-import { lightNow, wear } from './light';
-import { boxIn, colourOf, elementOf, forgetTouch, lastTouched } from './source';
+import { wear } from './light';
+import { boxIn, colourOf, elementOf } from './source';
 import { menu } from './menu';
 import { TABS, type Tab } from './routes';
 
@@ -36,8 +36,6 @@ const END_GIVES = 0.22;
 /** The icon of a tab as a small pin, px. */
 const ICON = { w: 40, h: 42 };
 const AIR = 30;
-/** A tab is one colour until its window is wide enough to see a screen in it: before that it would be a torn piece of one. */
-const TAB_DYE = [0.42, 0.82] as const;
 
 /** One tab gives way to another: pulled across by a finger, or it grows out of its icon in the menu. */
 interface Tabs {
@@ -50,11 +48,9 @@ interface Tabs {
   /** The whole width, under the finger. */
   wide: boolean;
   name: Tab | null;
-  /** The icon it grows out of, and its colour over the page: the light of the screen itself, as soon as that is known. */
+  /** The icon it grows out of, and its colour over the page. */
   home: Box;
   dye: HTMLElement | null;
-  key: string;
-  worn: Barwa | null;
 }
 interface Swipe {
   x: number;
@@ -499,20 +495,11 @@ export class Stage {
       to.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180 });
       return;
     }
-    this.#openTab(from, to, name, screenOn(nav).key);
+    this.#openTab(from, to, name);
   }
 
-  /** Out of the button on the page that has asked for the tab; from the menu, and by itself, out of its icon. */
-  #homeOf(name: Tab): Rect {
-    const touched = lastTouched();
-    if (!touched || elementOf(touched.id, null)?.closest('.nav')) return this.iconRect(name);
-    forgetTouch();
-    const { x, y, width, height } = touched.rect;
-    return { x: x + width / 2 - ICON.w / 2, y: y + height / 2 - ICON.h / 2, width: ICON.w, height: ICON.h };
-  }
-
-  /** A tab opens like everything else: out of what was touched, first in its own colour. */
-  #openTab(from: HTMLElement, to: HTMLElement, name: Tab, key: string): void {
+  /** A tab opens like everything else: out of its icon, first in its own colour. */
+  #openTab(from: HTMLElement, to: HTMLElement, name: Tab): void {
     const frame = this.#frame;
     if (!frame) return;
     reveal(to);
@@ -520,10 +507,9 @@ export class Stage {
     to.dataset.grows = '';
     const dye = document.createElement('div');
     dye.className = 'dye';
-    const worn = lightNow(key) ?? this.hueOf(name);
-    wear(dye, worn);
+    wear(dye, this.hueOf(name));
     to.append(dye);
-    this.#tabs = { from, to, stand: null, side: 1, wide: false, name, home: boxIn(this.#homeOf(name), frame.getBoundingClientRect()), dye, key, worn };
+    this.#tabs = { from, to, stand: null, side: 1, wide: false, name, home: boxIn(this.iconRect(name), frame.getBoundingClientRect()), dye };
     this.#tab.set(0).tune(SPRINGS.grow).to(1);
     this.#drawTabs();
   }
@@ -541,10 +527,7 @@ export class Stage {
       const { home } = moving;
       const box = { x: lerp(home.x, 0, t), y: lerp(home.y, 0, t), w: Math.max(4, lerp(home.w, width, t)), h: Math.max(4, lerp(home.h, height, t)) };
       if (to) to.style.clipPath = `path('${windowPath(box, smooth(t, 0, 0.7), lerp(20, AIR, k) * (1 - smooth(t, 0.9, 0.995)))}')`;
-      if (!moving.dye) return;
-      const light = lightNow(moving.key);
-      if (light !== null && light !== moving.worn) wear(moving.dye, (moving.worn = light));
-      moving.dye.style.opacity = String(1 - smooth(t, ...TAB_DYE));
+      if (moving.dye) moving.dye.style.opacity = String(1 - smooth(t, 0.1, 0.5));
       return;
     }
     const small = 1 - 0.035 * smooth(k, 0, 0.4);
@@ -595,7 +578,7 @@ export class Stage {
       reveal(to);
       to.dataset.swiped = '';
     }
-    this.#tabs = { from, to, stand, side, wide: true, name, home: { x: 0, y: 0, w: 0, h: 0 }, dye: null, key: '', worn: null };
+    this.#tabs = { from, to, stand, side, wide: true, name, home: { x: 0, y: 0, w: 0, h: 0 }, dye: null };
     this.#tab.set(0);
     finger.swipe = { x, width: frame.clientWidth };
     this.#frame?.setPointerCapture?.(finger.id);
