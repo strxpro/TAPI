@@ -336,10 +336,20 @@ const gone = async (h, within) => {
 
 test('powitanie: za pierwszym razem całe, dotknięcie je pogania, a potem jest krótkie', { view, path: '/?intro', storage: { 'shell.intro': null } }, async (h) => {
   await expect(h.page.locator('.intro')).toBeVisible();
+  // The last wave is gone before the screen takes off its pin: otherwise it covers the finished screen for one frame.
+  await h.page.evaluate(() => {
+    const [frame, intro] = ['.frame', '.intro'].map((one) => document.querySelector(one));
+    let through = false;
+    new MutationObserver(() => {
+      if (frame.style.zIndex === '1') through = true;
+      else if (through) window.endsWith ??= getComputedStyle(intro).display;
+    }).observe(frame, { attributeFilter: ['style'] });
+  });
   await h.wait(1200);
   await expect(h.page.locator('.intro')).toBeVisible();
   await h.page.touchscreen.tap(195, 500);
   await gone(h, 2400);
+  expect(await h.page.evaluate(() => window.endsWith)).toBe('none');
   expect(h.memory.storage['shell.intro']).toBeTruthy();
 });
 

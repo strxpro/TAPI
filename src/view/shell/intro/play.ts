@@ -442,6 +442,8 @@ export function play({ box, host: hostOf, mode, paints, feel, ready, onShow }: O
     end() {
       if (over) return;
       over = true;
+      // The last wave would lie over the screen for one more frame.
+      box.style.display = 'none';
       if (host) for (const name of ['transform', 'transformOrigin', 'clipPath', 'zIndex', 'opacity', 'pointerEvents'] as const) host.style[name] = '';
       done();
     },
