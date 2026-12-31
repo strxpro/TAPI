@@ -38,10 +38,13 @@ test('G-STUKNIJ-01 bębnienie palcem przyspiesza święto, ale niczego pod spode
   const [stand] = await stands(h);
   await show(h, 'guest.stamp', { code: stand.code });
   await expect(top(h).getByText('+100').first()).toBeVisible({ timeout: 4000 });
-  // From inside the page: a slow machine must not turn drumming into separate, calm touches.
+  // From inside the page, with the time of a finger: a slow machine must not turn drumming into separate, calm touches.
   await h.page.evaluate(async () => {
+    const start = performance.now();
     for (let i = 0; i < 9; i++) {
-      document.elementFromPoint(195, 300)?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: 195, clientY: 300 }));
+      const touch = new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: 195, clientY: 300 });
+      Object.defineProperty(touch, 'timeStamp', { value: start + i * 90 });
+      document.elementFromPoint(195, 300)?.dispatchEvent(touch);
       await new Promise(requestAnimationFrame);
     }
   });

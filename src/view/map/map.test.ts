@@ -156,7 +156,7 @@ test('bez sieci: ta sama miejscowość dla żywej mapy, w porcjach, dziury zosta
       if (geometry.type !== 'MultiPolygon') continue;
       for (const [outside, ...inside] of geometry.coordinates) {
         const [x0, x1] = [Math.min(...outside!.map(([x]) => x)), Math.max(...outside!.map(([x]) => x))];
-        assert.ok(Math.abs(x0 - center.lng) < 0.03 && Math.abs(outside![0]![1] - center.lat) < 0.02, id);
+        assert.ok(Math.abs(x0 - center.lng) < 0.03 && Math.abs(outside![0]![1] - center.lat) < 0.022, `${id}: ${x0} ${outside![0]![1]}`);
         assert.deepEqual(outside![0], outside!.at(-1));
         for (const hole of inside) {
           holes++;
