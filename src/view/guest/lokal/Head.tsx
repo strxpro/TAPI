@@ -6,11 +6,12 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 're
 import type { VenueCard, VenueDetail } from '../../api/contract';
 import { useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Icon, IconButton, Nazwa, Okno, ZnakLokalu } from '../../kit';
+import { Icon, IconButton, Nazwa, ZnakLokalu } from '../../kit';
 import { pressOf } from '../../kit/press';
 import { calm, clamp, lerp } from '../../motion';
 import { router, sheets } from '../../shell/app';
 import { copy } from './copy';
+import { InFrame } from './InFrame';
 import { useKeep } from './parts';
 
 export type Shown = VenueCard & Partial<VenueDetail>;
@@ -92,7 +93,7 @@ export function Head({ venue, box, travel }: { venue: Shown; box: RefObject<HTML
         type="button" className="l-frame" data-press="" data-share="photo" data-morph={`photo-${venue.id}-0`} aria-label={t('photosOf', { name: venue.name })} disabled={!ready}
         onClick={(event) => router.push('guest.photos', { venueId: venue.id }, pressOf(event, event.currentTarget, `photo-${venue.id}-0`))}
       >
-        <Okno photo={front} kind={venue.kind} open={0.93} corner={36} calmAt="none" alive />
+        <InFrame photo={front} kind={venue.kind} alive />
         {photos > 1 ? <span className="l-count"><Icon name="image" size={16} weight={2.1} />{photos}</span> : null}
       </button>
     </>

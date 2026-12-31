@@ -1,6 +1,8 @@
 /* ── the page of a venue ── */
 /* The colour of the place from edge to edge; the card with everything else lies on it. */
-.l-room { position: absolute; inset: 0; --bar: calc(var(--safe-top, 0px) + 60px); --side: 20px; }
+.l-room { position: absolute; inset: 0; --bar: calc(var(--safe-top, 0px) + 60px); --side: 20px; --p-ink: var(--ink); --p-sub: var(--sub); --p-field: var(--field); --p-paper: var(--surf); }
+/* Paper that lies on the full colour has its own letters again: in the dark they are light, on the colour they are not. */
+.l-room :is(.l-card, .c-ticket, .c-back, .l-moment-frame) { --ink: var(--p-ink); --sub: var(--p-sub); --field: var(--p-field); --paper: var(--p-paper); --f: var(--surf); --i: var(--p-ink); }
 @media (max-width: 359px) { .l-room { --side: 16px; } }
 .l-page.k-screen { background: var(--full); color: var(--onfull); }
 /* Beyond the end of the page there is paper, not the colour of the top. */
@@ -23,12 +25,14 @@
 .l-title { position: relative; display: flex; align-items: center; height: 96px; margin-top: -8px; padding: 0 var(--side) 0 calc(var(--side) + 94px); }
 .l-title > .nazwa { width: 100%; }
 /* The photograph sits inside its frame, and the tip of the frame fits the notch of the card. */
-.l-frame { position: relative; display: block; width: calc(100% - 2 * var(--side)); height: clamp(168px, calc(100dvh - var(--bar) - 104px - 254px - var(--tags, 0px) - var(--nav-room)), 46dvh); margin: 8px var(--side) 0; transition: transform var(--press) var(--ease); }
+.l-frame { position: relative; display: block; width: calc(100% - 2 * var(--side)); height: clamp(168px, calc(100dvh - var(--bar) - 104px - 254px - var(--tags, 0px) - var(--nav-room)), 46dvh); margin: 10px var(--side) 0; transition: transform var(--press) var(--ease); }
 .l-page:has(.l-tags) { --tags: 42px; }
+@media (max-height: 700px) { .l-frame { min-height: 0; height: clamp(128px, calc(100dvh - var(--bar) - 104px - 254px - var(--tags, 0px) - var(--nav-room)), 46dvh); } }
 .l-frame:active:not(:disabled) { transform: scale(.985); }
+.l-inframe { position: absolute; inset: 0; display: block; }
 .l-count { position: absolute; right: 14px; top: 14px; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 14px; background: var(--surf); color: var(--ink); font-size: .875rem; font-weight: 800; }
 .l-waiting { padding-top: calc(var(--bar) + 104px); }
-.l-card { --f: var(--surf); --i: var(--ink); position: relative; min-height: 100dvh; margin-top: -4px; padding: 34px var(--side) calc(var(--nav-room) + 26px); background: var(--surf); color: var(--ink); clip-path: polygon(0 0, calc(50% - 44px) 0, calc(50% - 30px) 1.5px, 50% 20px, calc(50% + 30px) 1.5px, calc(50% + 44px) 0, 100% 0, 100% 100%, 0 100%); }
+.l-card { position: relative; min-height: 100dvh; margin-top: -4px; padding: 34px var(--side) calc(var(--nav-room) + 26px); background: var(--surf); color: var(--ink); clip-path: polygon(0 0, calc(50% - 44px) 0, calc(50% - 30px) 1.5px, 50% 20px, calc(50% + 30px) 1.5px, calc(50% + 44px) 0, 100% 0, 100% 100%, 0 100%); }
 
 /* ── the first screen ── */
 .l-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }

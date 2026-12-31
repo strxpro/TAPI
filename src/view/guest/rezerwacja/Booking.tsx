@@ -6,12 +6,13 @@ import { BOOKING, CITY } from '../../config/business';
 import { boot, notify, open as phone } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Button, feel, Hold, Icon, Nazwa, Okno, PinShape, say, Screen, Text, TextButton, Wait, Wiersz, type IconName } from '../../kit';
+import { Button, feel, Hold, Icon, Nazwa, PinShape, say, Screen, Text, TextButton, Wait, Wiersz, type IconName } from '../../kit';
 import { router, sheets } from '../../shell/app';
 import { useLight } from '../../shell/light';
 import type { ScreenProps } from '../../shell/routes';
 import { barwa } from '../../theme';
 import { goThere } from '../lokal/Card';
+import { InFrame } from '../lokal/InFrame';
 import { Named } from '../lokal/Named';
 import { capital, Trouble, useMetres } from '../lokal/parts';
 import { SignedOut } from './SignedOut';
@@ -86,7 +87,7 @@ function Shown({ booking }: { booking: Reservation }) {
         <p>{day}</p>
         <Nazwa as="h1" max={148} lines={1}>{f.time(booking.time)}</Nazwa>
       </div>
-      <div className="b-frame"><Okno photo={venue.cover} kind={venue.kind} open={0.93} calmAt="none" corner={36} alive={alive} /></div>
+      <div className="b-frame"><InFrame photo={venue.cover} kind={venue.kind} alive={alive} /></div>
       <div className="l-card b-card">
         <p key={status} role="status" className="b-state k-pop" data-state={status}><span className="l-sign"><Icon name={SIGNS[status]} size={24} weight={2.4} /></span><b>{line}</b></p>
         <p className="b-people"><span aria-hidden="true">{Array.from({ length: Math.min(12, booking.party) }, (_, i) => <PinShape key={i} size={20} />)}</span>{t('people', { count: booking.party })}</p>

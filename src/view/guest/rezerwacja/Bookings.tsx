@@ -3,11 +3,12 @@ import { data, usePages } from '../../api';
 import type { Booking } from '../../api/contract';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Button, Empty, feel, Nazwa, Okno, PageHead, PodpisLokalu, Screen, Wait, Wiersz } from '../../kit';
+import { Button, Empty, feel, Nazwa, PageHead, PodpisLokalu, Screen, Wait, Wiersz } from '../../kit';
 import { pressOf } from '../../kit/press';
 import { router, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { barwa } from '../../theme';
+import { InFrame } from '../lokal/InFrame';
 import { capital, Trouble } from '../lokal/parts';
 import '../lokal/lokal.css';
 import './rezerwacja.css';
@@ -68,7 +69,7 @@ function Next({ booking }: { booking: Booking }) {
     >
       <span className="b-next-day">{day}</span>
       <Nazwa max={120} lines={1}>{f.time(booking.time)}</Nazwa>
-      <span className="b-next-frame"><Okno photo={venue.cover} kind={venue.kind} open={0.93} calmAt="none" corner={32} alive /></span>
+      <span className="b-next-frame"><InFrame photo={venue.cover} kind={venue.kind} corner={32} alive /></span>
       <span className="b-next-foot"><PodpisLokalu venue={venue} size={44} note={`${t('people', { count: booking.party })}, ${(booking.status === 'pending' ? t('waits') : w.booking[booking.status]).toLowerCase()}`} /></span>
     </button>
   );

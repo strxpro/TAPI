@@ -30,7 +30,7 @@ export default function Claim({ params, active, entryKey }: ScreenProps<'guest.c
   return (
     <div className="l-room" {...barwa(about.venue)}>
       <Screen onClose={onClose} ground="full" left={<Named venue={about.venue} />} className="c-screen">
-        <Nazwa as="h1" max={56} lines={2}>{f.pick(about.title)}</Nazwa>
+        <Nazwa as="h1" max={52} lines={2}>{f.pick(about.title)}</Nazwa>
         {/* The code itself waits for the server: an old one must never be shown to the staff. */}
         {claim.data ? <Shown claim={claim.data} active={active} onAsk={claim.refetch} /> : <Wait blocks={[2, 0.5]} />}
       </Screen>
@@ -88,12 +88,9 @@ function Code({ claim, token, code, left }: { claim: Coupon; token: string; code
     <>
       <section className="c-ticket">
         <div className="c-qr"><Qr value={makeLink('claim', token)} size={320} /></div>
-        <p className="c-say">{t('showStaff')}</p>
+        <p className="c-say">{t('showStaff')}<b role="timer" aria-label={t('timeLeft', { time })}>{time}</b></p>
         <p className="c-code" aria-label={t('codeLabel', { code: [...code].join(' ') })}>{code.slice(0, 3)}<i />{code.slice(3)}</p>
-      </section>
-      <section className="c-time" role="timer" aria-label={t('timeLeft', { time })} hidden={asking}>
-        <b className="c-clock">{time}</b>
-        <i><i style={{ transform: `scaleX(${Math.min(1, Math.max(0, left - 1000) / total).toFixed(4)})` }} /></i>
+        <i className="c-left"><i style={{ transform: `scaleX(${Math.min(1, Math.max(0, left - 1000) / total).toFixed(4)})` }} /></i>
       </section>
       {asking ? (
         <div role="alert" className="l-own-more k-quick">
