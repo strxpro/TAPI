@@ -9,7 +9,7 @@ import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
 import { clamp, onDraw, rubber, Spring, SPRINGS, useDrag, wake } from '../../motion';
 import { barwa, paint } from '../../theme';
-import type { Room } from './data';
+import type { City, Room } from './data';
 import { openVenue } from './rows';
 import { Under } from './Under';
 import { words } from './words';
@@ -42,21 +42,20 @@ function layOut({ width, height, top, low, zoom }: Room): Geo {
   const h = clamp(Math.min(height * 0.29, free * 0.4, width * 0.66 * PIN), 132, 300);
   const y = name + (tall ? 12 : 8);
   const mapY = y + h - over;
-  const mapH = Math.max(over + 96 + PLATE, free - mapY - (tall ? 50 : 10));
+  const mapH = Math.max(over + (tall ? 96 : 76) + PLATE, free - mapY - (tall ? 50 : 10));
   return { name, over, pin: { w: h / PIN, h, y }, map: { y: mapY, h: mapH }, height: mapY + mapH, gap: h / PIN + APART };
 }
 
 export interface TopProps {
-  venues: readonly VenueCard[];
-  town: Town;
+  city: City;
   room: Room;
-  active: boolean;
   /** The place in the middle, kept by the screen: coming back shows the same one. */
   start: string | null;
   onVenue(venue: VenueCard): void;
 }
 
-export const Top = memo(function Top({ venues, town, room, active, start, onVenue }: TopProps) {
+export const Top = memo(function Top({ city, room, start, onVenue }: TopProps) {
+  const { venues, town } = city;
   const t = useT(words);
   const f = useFormat();
   const w = glossary[useLocale()];
@@ -68,6 +67,7 @@ export const Top = memo(function Top({ venues, town, room, active, start, onVenu
   const frames = useRef(new Map<number, HTMLElement>());
   const sky = useRef<(HTMLElement | null)[]>([null, null]);
   const plate = useRef<HTMLButtonElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const now = clamp(at, 0, venues.length - 1);
   const venue = venues[now]!;
 
@@ -161,8 +161,8 @@ export const Top = memo(function Top({ venues, town, room, active, start, onVenu
   return (
     <section className="od-top" style={{ height: geo.height }} aria-roledescription="carousel" aria-label={t('windows')}>
       <div className="od-sky" aria-hidden="true"><i ref={(el) => void (sky.current[0] = el)} /><i ref={(el) => void (sky.current[1] = el)} /></div>
-      <Under town={town} venues={venues} at={pos} y={geo.map.y} height={geo.map.h} tip={geo.over} width={room.width} active={active} onPin={onPin} />
-      <div className="od-stage" {...drag} style={{ ...drag.style, height: geo.map.y + geo.over + 6 }}>
+      <Under city={city} room={room} at={pos} y={geo.map.y} height={geo.map.h} tip={geo.over} chosen={venue} above={stage} below={plate} onPin={onPin} />
+      <div ref={stage} className="od-stage" {...drag} style={{ ...drag.style, height: geo.map.y + geo.over + 6 }}>
         {span(1).map(({ one, i }) => (
           <div key={one.id} ref={(el) => void (el ? names.current.set(i, el) : names.current.delete(i))} className="od-name" style={{ height: geo.name }} aria-hidden={i !== now || undefined}>
             <Title venue={one} size={room.height > 740 ? 58 : 48} width={room.width - 40 - (room.height > 740 ? 58 : 48) - 14} note={[w.venueKinds[one.kind], one.district, one.distanceM === null ? null : f.distance(one.distanceM)].filter(Boolean).join(' · ')}>

@@ -3,7 +3,7 @@
  * floor after floor: what one feels like, what goes on now, stories, a plan, events, a table and cards of the businesses.
  * The first screen is built at once, the floors one by one after it.
  */
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useProblem, useTown } from '../../api';
 import type { Town, VenueCard } from '../../api/contract';
 import { feel, Icon, Offline, Pietra, Pietro, Problem, Screen, Wait } from '../../kit';
@@ -12,7 +12,7 @@ import { calm } from '../../motion';
 import { router, useScroll } from '../../shell/app';
 import { useLight } from '../../shell/light';
 import type { ScreenProps } from '../../shell/routes';
-import type { Barwa } from '../../theme';
+import { paint, type Barwa } from '../../theme';
 import { want } from '../szukaj/store';
 import { askedAt, useCity, useRoom, type City as CityOf } from './data';
 import { copy } from './copy';
@@ -73,16 +73,55 @@ function OfTown({ town, entryKey, active }: ScreenProps<'guest.city'> & { town: 
             {venues.status === 'loading' || !room ? <Bones /> : venues.status === 'error' ? (
               venues.error.code === 'offline' ? <Offline onAgain={venues.refetch} /> : <Problem onAgain={venues.refetch}>{problem?.body}</Problem>
             ) : full ? (
-              <Top venues={city.venues} town={town} room={room} active={active} start={middle.get(town.id) ?? null} onVenue={onVenue} />
+              <Top city={city} room={room} start={middle.get(town.id) ?? null} onVenue={onVenue} />
             ) : <Suspense fallback={<Wait rows={3} />}><Quiet city={city} /></Suspense>}
           </Pietro>
           {full && room ? <After><Floors city={city} room={room} venue={venue} box={box} onTop={toTop} /></After> : null}
         </Pietra>
       </Screen>
       <i ref={probe} className="od-probe" aria-hidden="true" />
+      <Veil box={box} venue={venue} />
       <TownPill note={note} />
     </div>
   );
+}
+
+/** A strip of the light of the floor one is on, under the town, the search and the face: it repeats the sheets of `Pietra`. */
+function Veil({ box, venue }: { box: RefObject<HTMLElement | null>; venue: VenueCard | null }) {
+  const veil = useRef<HTMLDivElement>(null);
+  const dye = useRef(venue);
+  dye.current = venue;
+  useEffect(() => {
+    const [view, own, sky] = [box.current, veil.current, box.current?.querySelector('.pietra-sky')];
+    if (!view || !own || !sky) return;
+    const copy = () => {
+      if (own.childElementCount !== sky.childElementCount) own.replaceChildren(...Array.from(sky.children, (sheet) => sheet.cloneNode(false)));
+      const first = own.firstElementChild;
+      if (first instanceof HTMLElement && dye.current) paint(first, dye.current);
+      Array.from(sky.children, (sheet, i) => {
+        const [from, to] = [sheet, own.children[i]];
+        if (from instanceof HTMLElement && to instanceof HTMLElement) {
+          to.style.opacity = from.style.opacity;
+          to.style.visibility = from.style.visibility;
+        }
+      });
+    };
+    const scrolled = () => own.toggleAttribute('data-on', view.scrollTop > 6);
+    const watch = new MutationObserver(copy);
+    watch.observe(sky, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
+    view.addEventListener('scroll', scrolled, { passive: true });
+    copy();
+    scrolled();
+    return () => {
+      watch.disconnect();
+      view.removeEventListener('scroll', scrolled);
+    };
+  }, [box]);
+  useEffect(() => {
+    const first = veil.current?.firstElementChild;
+    if (first instanceof HTMLElement && venue) paint(first, venue);
+  }, [venue]);
+  return <div ref={veil} className="od-veil" aria-hidden="true" />;
 }
 
 /** Nothing below the first screen is built before that has been painted. */

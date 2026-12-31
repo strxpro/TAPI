@@ -5,7 +5,7 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 import { currencyIn, useQuery, useSession } from '../../api';
 import type { Currency, PlanRequest, PlanStop } from '../../api/contract';
-import { Button, Chip, Droga, feel, Icon, Pietro, Stepper, TextButton, Wait } from '../../kit';
+import { Button, Chip, Droga, feel, Icon, Pietro, TextButton, Wait } from '../../kit';
 import { storage } from '../../feel/bridge';
 import { useFormat, useT } from '../../i18n/core';
 import { router } from '../../shell/app';
@@ -23,6 +23,7 @@ const SUMS: Record<Currency, readonly number[]> = {
 const FIRST: Record<Currency, number> = { PLN: 120, EUR: 40 };
 const KEY = 'city.budget';
 const QUARTER = 15;
+const MOST = 12;
 const two = (n: number) => String(n).padStart(2, '0');
 const hm = (minutes: number) => `${two(Math.floor(minutes / 60) % 24)}:${two(minutes % 60)}`;
 
@@ -30,7 +31,7 @@ interface Set { sum: number | null; people: number; each: boolean }
 const readSet = (currency: Currency): Set => {
   try {
     const kept = JSON.parse(storage.get(`${KEY}.${currency}`) ?? 'null') as Partial<Set> | null;
-    if (kept && (kept.sum === null || typeof kept.sum === 'number') && typeof kept.people === 'number') return { sum: kept.sum, people: Math.min(12, Math.max(1, kept.people)), each: kept.each !== false };
+    if (kept && (kept.sum === null || typeof kept.sum === 'number') && typeof kept.people === 'number') return { sum: kept.sum, people: Math.min(MOST, Math.max(1, kept.people)), each: kept.each !== false };
   } catch { /* somebody else’s value */ }
   return { sum: FIRST[currency], people: 2, each: true };
 };
@@ -79,6 +80,10 @@ export const PlanFloor = memo(function PlanFloor({ city, hue }: { city: City; hu
     feel('wybor');
     keep({ ...set, each, sum: set.sum === null ? null : sums[nearest(sums, each ? set.sum / set.people : set.sum * set.people)] ?? null });
   };
+  const count = (by: number) => {
+    feel('przeskok');
+    keep({ ...set, people: set.people + by });
+  };
   return (
     <Pietro hue={hue} title={t(own ? 'planYours' : 'plan')} full={false} id="plan">
       {own ? null : (
@@ -86,7 +91,11 @@ export const PlanFloor = memo(function PlanFloor({ city, hue }: { city: City; hu
           <Knob step={step} last={last} label={t(set.each ? 'budget' : 'budgetAll')} text={set.sum === null ? '∞' : f.money(set.sum * 100, { currency })} note={set.sum === null ? t('noLimit') : t(set.each ? 'perPersonShort' : 'perAllShort')}
             onStep={(next) => keep({ ...set, sum: next === last ? null : sums[next] ?? null })} />
           <div>
-            <Stepper size="small" label={t('peopleLabel')} value={set.people} min={1} max={12} text={t('company', { count: set.people })} onChange={(people) => keep({ ...set, people })} />
+            <div className="od-people" role="group" aria-label={t('peopleLabel')}>
+              <button type="button" data-press="" aria-label={t('less')} disabled={set.people <= 1} onClick={() => count(-1)}><Icon name="minus" size={18} weight={2.8} /></button>
+              <span role="status"><b>{set.people}</b><small>{t('company', { count: set.people }).replace(/^\d+\s*/, '')}</small></span>
+              <button type="button" data-press="" aria-label={t('more')} disabled={set.people >= MOST} onClick={() => count(1)}><Icon name="plus" size={18} weight={2.8} /></button>
+            </div>
             <div className="od-each" role="group" aria-label={t('planMoney')}>
               <Chip on={set.each} onPress={() => turn(true)}>{t('perPerson')}</Chip>
               <Chip on={!set.each} onPress={() => turn(false)}>{t('perAll')}</Chip>

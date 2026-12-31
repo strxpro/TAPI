@@ -3,6 +3,9 @@ import { defineCopy } from '../../i18n/core';
 /** The floors of „Odkrywaj”, from the town at the top to the way back up. What other screens say as well stays in copy.ts. */
 export const words = defineCopy({
   pl: {
+    less: 'Mniej',
+    mapFold: 'Zwiń mapę', mapUnfold: 'Rozwiń mapę',
+    nearby: 'W pobliżu', mapAll: 'Cała mapa',
     pickHour: 'Wybierz godzinę', askedShort: 'Zapytane', askedSee: 'Zapytane, zobacz', inPlan: 'W planie', wholeMore: { one: 'Cały kalendarz, jeszcze {count}', few: 'Cały kalendarz, jeszcze {count}', many: 'Cały kalendarz, jeszcze {count}' }, rememberNamed: 'Zapisz: {name}', rememberedNamed: 'Usuń z zapisanych: {name}', cardsGiven: 'Dane podaje lokal, zmienione {date}',
     perPersonShort: 'na osobę', perAllShort: 'za wszystkich', peopleLabel: 'Ile osób', again: 'Jeszcze raz', planOff: 'Plan się nie ułożył.', planPoor: 'Za tyle nic tu dziś nie znajdę. Podkręć budżet.', planEmpty: 'Ten plan jest jeszcze pusty.', planSay: 'Opisz plan własnymi słowami',
     answered: 'Poszło do waszej rozmowy', answer: 'Odpowiedz: {name}', answerSend: 'Wyślij', momentDrop: 'Usuń relację', friendGone: 'Relacje znikają po 24 godzinach.',
@@ -50,6 +53,9 @@ export const words = defineCopy({
     placesTitle: 'Miejsca', range: 'Zasięg', rangeAll: 'Całe miasto', off: 'Wyłącz: {name}', openNow: 'Otwarte teraz', withOffer: 'Z nagrodą', cheap: 'Do {dots}', savedSay: 'Zapisano w twojej liście.', savedSee: 'Zobacz', unsaved: 'Usunięto z zapisanych.',
   },
   en: {
+    less: 'Fewer',
+    mapFold: 'Fold the map', mapUnfold: 'Unfold the map',
+    nearby: 'Nearby', mapAll: 'Whole map',
     pickHour: 'Pick a time', askedShort: 'Asked', askedSee: 'Asked, have a look', inPlan: 'In your plan', wholeMore: { one: 'Whole calendar, {count} more', other: 'Whole calendar, {count} more' }, rememberNamed: 'Save: {name}', rememberedNamed: 'Remove from saved: {name}', cardsGiven: 'Given by the place, updated {date}',
     perPersonShort: 'each', perAllShort: 'for everyone', peopleLabel: 'How many people', again: 'Try again', planOff: 'The plan didn’t come together.', planPoor: 'Nothing fits that today. Turn the budget up.', planEmpty: 'This plan is still empty.', planSay: 'Describe the plan in your own words',
     answered: 'Sent to your chat', answer: 'Reply to {name}', answerSend: 'Send', momentDrop: 'Delete this story', friendGone: 'Stories disappear after 24 hours.',
@@ -84,6 +90,9 @@ export const words = defineCopy({
     placesTitle: 'Places', range: 'Range', rangeAll: 'Whole town', off: 'Turn off: {name}', openNow: 'Open now', withOffer: 'With a reward', cheap: 'Up to {dots}', savedSay: 'Saved to your list.', savedSee: 'See it', unsaved: 'Removed from saved.',
   },
   it: {
+    less: 'Meno',
+    mapFold: 'Chiudi la mappa', mapUnfold: 'Apri la mappa',
+    nearby: 'Qui vicino', mapAll: 'Tutta la mappa',
     pickHour: 'Scegli l’ora', askedShort: 'Richiesto', askedSee: 'Richiesto, guarda', inPlan: 'Nel piano', wholeMore: { one: 'Tutto il calendario, ancora {count}', other: 'Tutto il calendario, ancora {count}' }, rememberNamed: 'Salva: {name}', rememberedNamed: 'Togli dai salvati: {name}', cardsGiven: 'Dati forniti dal locale, aggiornati il {date}',
     perPersonShort: 'a testa', perAllShort: 'per tutti', peopleLabel: 'Quante persone', again: 'Riprova', planOff: 'Il piano non è riuscito.', planPoor: 'Con questa cifra oggi non trovo nulla. Alza il budget.', planEmpty: 'Questo piano è ancora vuoto.', planSay: 'Descrivi il piano a parole tue',
     answered: 'Inviato nella vostra chat', answer: 'Rispondi a {name}', answerSend: 'Invia', momentDrop: 'Elimina la storia', friendGone: 'Le storie spariscono dopo 24 ore.',
