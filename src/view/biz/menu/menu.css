@@ -8,6 +8,53 @@
 .m-open { scroll-margin: calc(var(--safe-top, 0px) + 62px) 0 calc(var(--nav-room) + 16px); }
 .b-dish { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 16px; padding: 18px 16px; border-radius: 28px; background: var(--pale); }
 @media (max-height: 700px) { .b-dish { gap: 8px; padding: 12px 14px; } }
+
+/* ── an open dish: a table of one colour, everything lies straight on it ── */
+.b-dish.bd { gap: 10px; padding: 0; background: none; }
+.bd-table { --f: var(--full); --i: var(--onfull); --ink: var(--onfull); --paper: var(--full); --sub: color-mix(in srgb, var(--onfull) 84%, var(--full)); --hair: color-mix(in srgb, var(--onfull) 26%, transparent); --acct: var(--onfull); --field: color-mix(in srgb, var(--onfull) 13%, transparent); position: relative; display: flex; flex-direction: column; gap: 12px; margin: 0 -8px; padding: 16px 16px 12px; border-radius: 32px; background: var(--full); color: var(--onfull); overflow: clip; }
+.bd-table > p { font-size: 1rem; font-weight: 760; line-height: 1.25; }
+.bd-table > .pole-word { font-size: calc(36px + var(--more)); }
+.bd-table > .pole-word[data-long="1"] { font-size: calc(29px + var(--more)); }
+.bd-table > .pole-word[data-long="2"] { font-size: calc(22px + var(--more)); }
+.bd-table > .pole-word::after { left: 2px; margin-left: 0; transform-origin: 0 50%; }
+.bd-table > h3 { font-family: var(--font-head); font-size: calc(32px + var(--more)); font-weight: 900; letter-spacing: -.04em; line-height: 1; overflow-wrap: anywhere; }
+.bd-row { display: flex; align-items: stretch; gap: 14px; }
+.bd-plate { --plate: min(23dvh, 47vw, 196px); position: relative; flex: 1 1 0; min-width: 0; height: var(--plate); touch-action: pan-y; }
+/* What is left on the table when the dish has gone: the ring of its plate. */
+.bd-plate::before { content: ''; position: absolute; left: 50%; top: 50%; width: calc(var(--plate) * .8); height: calc(var(--plate) * .8); margin: calc(var(--plate) * -.4); border-radius: 50%; background: color-mix(in srgb, var(--onfull) 11%, transparent); }
+.bd-thing { position: absolute; inset: 0; display: grid; place-items: center; }
+.bd-thing > * { width: min(100%, var(--plate)); height: var(--plate); object-fit: cover; }
+.bd-thing > :is(img, .k-photo) { width: 100%; border-radius: 20px; }
+.bd-camera { position: absolute; right: 0; bottom: 0; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--onfull); color: var(--full); transition: transform var(--press) var(--ease); }
+.bd-camera:active { transform: scale(.88); }
+.bd-signs { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 6px; align-content: center; }
+.bd-signs > button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 62px; min-height: 48px; color: inherit; transition: transform var(--press) var(--ease); }
+.bd-signs > button:active { transform: scale(.9); }
+.bd-signs .m-art { width: min(6dvh, 46px); height: min(6dvh, 46px); opacity: .34; transform: scale(.82); transition: transform 380ms var(--ease-spring), opacity var(--fade) linear; }
+.bd-signs small { font-size: .8125rem; font-weight: 720; line-height: 1.05; }
+.bd-signs > [aria-checked=true] .m-art { opacity: 1; transform: none; animation: bd-hop 480ms var(--ease); }
+.bd-signs > [aria-checked=true] small { font-weight: 900; }
+@keyframes bd-hop { 35% { transform: translateY(-13px) scale(1.12) rotate(-8deg); } }
+.bd-shoot { display: grid; gap: 6px; justify-items: center; }
+.bd-shoot > .b-hug { width: 100%; }
+.bd-table .b-drag-hand { min-height: 58px; }
+.bd-table .b-drag-hand > .k-word, .bd-table .b-drag-type { --size: 3.25rem; font-size: 3.25rem; font-weight: 900; letter-spacing: -.05em; }
+.bd-table .b-ruler > .k-iconbutton { background: var(--field); color: inherit; }
+.bd-more { display: flex; flex-direction: column; gap: 16px; padding: 18px 16px; border-radius: 28px; background: var(--pale); }
+@media (max-height: 700px) {
+  .b-dish.bd { gap: 7px; }
+  .bd-table { gap: 2px; padding: 8px 14px 2px; border-radius: 28px; }
+  .bd-table > .pole-word { font-size: calc(28px + var(--more)); }
+  .bd-plate { --plate: min(17.5dvh, 47vw); }
+  .bd-signs > button { min-height: 44px; gap: 1px; }
+  .bd-signs .m-art { width: 34px; height: 34px; }
+  .bd-signs small { font-size: .75rem; }
+  .bd-table .b-drag-hand { min-height: 44px; }
+  .bd-table .b-drag-type { height: 44px; }
+  .bd-table .b-ruler { height: 46px; }
+  .bd-table .b-drag-hand > .k-word, .bd-table .b-drag-type { --size: 2.375rem; font-size: 2.375rem; }
+}
+@media (prefers-reduced-motion: reduce) { .bd-signs .m-art { animation: none !important; transition-duration: 1ms; } }
 .b-dish > h3 { font-family: var(--font-head); font-size: 1.5rem; font-weight: 900; letter-spacing: -.03em; line-height: 1.05; }
 .m-ask { font-family: var(--font-head); font-size: 1.375rem; font-weight: 900; letter-spacing: -.025em; line-height: 1.1; text-align: center; }
 .b-dish-row { display: flex; justify-content: space-between; align-items: center; min-height: 44px; margin: -8px 0; }

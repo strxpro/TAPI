@@ -33,7 +33,7 @@ export default function Settings({ session, active, close }: CardProps) {
     <div ref={box} className="me-card">
       {me?.deletion ? <Going deletion={me.deletion} /> : null}
       {ready && me ? (
-        <Row start={<Person name={me.name} id={me.id} avatar={me.avatar} size={52} silent />} sub={me.handle ? `@${me.handle}, ${me.email}` : me.email} label={`${t('yours')}: ${me.name}`} onPress={() => sheets.open('profile')}>{me.name}</Row>
+        <Row start={<Person name={me.name} id={me.id} avatar={me.avatar} size={52} silent />} sub={me.handle ? `@${me.handle}, ${me.email}` : me.email} label={`${t('yours')}: ${me.name}`} onPress={() => sheets.open('my-data')}>{me.name}</Row>
       ) : me ? <Outside session={session} /> : <Button arrow onPress={() => void gate.ask('account')}>{t('signIn')}</Button>}
       {ready ? <Row icon="star" hue={325} sub={t('likesText')} onPress={(press) => router.push('guest.interests', {}, press)}>{t('likes')}</Row> : null}
       {session.hasVenues ? <Firm /> : null}

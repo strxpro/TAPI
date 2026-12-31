@@ -46,7 +46,7 @@ export function useSettings(): Setting[] {
     { id: 'help', name: t('help'), words: w('help'), icon: 'info', hue: 232, open: push('guest.help') },
     ...(ready ? [
       { id: 'notify', name: t('notify'), words: w('notify'), icon: 'bell', hue: 325, open: show('notify') },
-      { id: 'profile', name: t('yours'), words: t('yoursText'), icon: 'user', hue: 5, open: () => sheets.open('profile') },
+      { id: 'profile', name: t('yours'), words: t('yoursText'), icon: 'user', hue: 5, open: () => sheets.open('my-data') },
       { id: 'interests', name: t('likes'), words: w('likesWords'), icon: 'spark', hue: 325, open: push('guest.interests') },
     ] satisfies Setting[] : []),
     ...(session?.me ? [

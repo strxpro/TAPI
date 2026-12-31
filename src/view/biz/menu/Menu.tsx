@@ -120,7 +120,7 @@ export default function Menu({ entryKey }: ScreenProps<'biz.menu'>) {
             )}
           {section.items.length || open?.section === section.id ? <List label={f.pick(section.name)}>
             {section.items.map((item) => open?.item === item.id ? (
-              <Opened key={item.id}>{!owner ? <DishToday item={item} onAvailable={() => void toggle(item)} onClose={() => setOpen(null)} /> : <Dish venueId={venueId} sections={sections} sectionId={section.id} item={item} onDirty={onDirty} onAvailable={() => void toggle(item)} onClose={() => (setDirty(false), setOpen(null))} onRemove={() => {
+              <Opened key={item.id}>{!owner ? <DishToday item={item} section={section.name} onAvailable={() => void toggle(item)} onClose={() => setOpen(null)} /> : <Dish venueId={venueId} sections={sections} sectionId={section.id} item={item} onDirty={onDirty} onAvailable={() => void toggle(item)} onClose={() => (setDirty(false), setOpen(null))} onRemove={() => {
                 setDirty(false);
                 setOpen(null);
                 remove(item.id, t('removed', { name: f.pick(item.name) }));

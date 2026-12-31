@@ -1,11 +1,14 @@
-import { useRef, useState } from 'react';
+/** Taking a venue out of TAPI: what goes with it, until when it can be stopped, its name in the owner's own hand, and a hold. */
+import { useRef, useState, type CSSProperties } from 'react';
 import { data, useMutation, useProblem, useQuery, venueToday } from '../../api';
 import { useT } from '../../i18n/core';
-import { feel, Field, Hold, say, SheetHead, TextButton, Wait } from '../../kit';
+import { feel, Hold, Nazwa, Okno, say, TextButton, Wait } from '../../kit';
+import { HOLD_MS } from '../../motion';
 import { BOOKING } from '../../config/business';
 import { useVenueId } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
-import '../lokal/common.css';
+import { DANGER } from '../../guest/ustawienia/parts';
+import { Pole, Written } from '../../guest/ustawienia/Pole';
 import './ustawienia.css';
 import { Trouble } from '../wyniki/Trouble';
 import { copy } from './copy';
@@ -28,14 +31,14 @@ export default function Remove({ close }: SheetProps<'venue-remove'>) {
   if (venue.status === 'error') return <Trouble error={venue.error} onAgain={venue.refetch} />;
   if (days.status === 'error') return <Trouble error={days.error} onAgain={days.refetch} />;
   if (!venue.data || !days.data) return <Wait blocks={[1.6, 0.6, 0.6]} />;
-  const { name, hidden, status } = venue.data;
+  const { name, hidden, status, photos, kind } = venue.data;
   const lost = days.data.reduce((sum, day) => sum + day.pending + day.confirmed, 0);
 
   const go = async () => {
     if (!same(typed, name)) {
       feel('odmowa');
       setWrong(true);
-      field.current?.querySelector('input')?.focus();
+      field.current?.querySelector('textarea')?.focus();
       return false;
     }
     const done = await remove.run({ venueId, confirmName: typed.trim() });
@@ -54,19 +57,23 @@ export default function Remove({ close }: SheetProps<'venue-remove'>) {
   };
 
   return (
-    <div className="b-form">
-      <SheetHead eyebrow={name} title={t('removeTitle')} sub={t('lose')} />
-      {lost ? <div className="bu-lost" aria-label={`${lost} ${t('bookingsLost', { count: lost })}`} role="group"><b>{lost}</b><p>{t('bookingsLost', { count: lost })}</p><small>{t('guestsTold')}</small></div> : null}
-      <div ref={field} className="b-hug">
-        <p className="b-hint">{t('type', { name })}</p>
-        <Field label={t('venueName')} name="confirm" autoComplete="off" autoCapitalize="words" maxLength={120} value={typed} disabled={remove.busy} error={wrong ? t('wrongName', { name }) : undefined} onChange={(value) => { setTyped(value); setWrong(false); }} />
+    <Pole hue={DANGER}>
+      <Nazwa as="h1" max={58} lines={3}>{t('removeAsk', { name })}</Nazwa>
+      <span className="bu-pin" aria-hidden="true" data-gone={remove.busy || undefined} style={{ '--hold': `${HOLD_MS}ms` } as CSSProperties}><Okno photo={photos[0] ?? null} kind={kind} hue={venue.data} size={104} /></span>
+      <p>{t('lose')}</p>
+      {lost ? <p className="bu-lost"><b>{lost} {t('bookingsLost', { count: lost })}</b><span>{t('guestsTold')}</span></p> : null}
+      <div ref={field} className="bu-sign">
+        <Written label={t('venueName')} name="confirm" autoComplete="off" autoCapitalize="words" enterKeyHint="done" example={name} max={120} value={typed} disabled={remove.busy} wrong={wrong ? t('wrongName', { name }) : undefined} onChange={(value) => { setTyped(value); setWrong(false); }} />
+        <p role={wrong ? 'alert' : undefined}>{wrong ? t('wrongName', { name }) : t('writeName')}</p>
       </div>
-      <div className="b-hug">
-        <Hold tone="card" height={58} pad="0 20px" label={t('holdSay', { name })} busy={remove.busy} onDone={go}><span className="b-hold">{t('delete')}</span></Hold>
-        <p className="b-hint b-mid">{t('hold')}</p>
-      </div>
-      {problem ? <p className="b-wrong" role="alert">{problem.title}. {problem.body}</p> : null}
-      {!hidden && status === 'verified' ? <div className="b-center"><TextButton disabled={hide.busy} onPress={() => void onlyHide()}>{t('justHide')}</TextButton></div> : null}
-    </div>
+      <Hold height={62} pad="0 20px" label={t('holdSay', { name })} busy={remove.busy} onDone={go}><span className="pole-hold">{t('holdNow')}</span></Hold>
+      {problem ? <p role="alert">{problem.title}. {problem.body}</p> : <p className="bu-until">{t('undoUntil')}</p>}
+      {!hidden && status === 'verified' ? (
+        <div className="bu-hide">
+          <p>{t('hideText')}</p>
+          <TextButton disabled={hide.busy || remove.busy} onPress={() => void onlyHide()}>{t('justHide')}</TextButton>
+        </div>
+      ) : null}
+    </Pole>
   );
 }

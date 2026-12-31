@@ -140,8 +140,35 @@ button.u-row:active { transform: scale(.975); transition-duration: var(--press);
 .u-night > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; padding: 3px 0; }
 .u-night b { font-size: 1rem; font-weight: 700; color: var(--sub); }
 
+/* ── „Twoje dane” ── */
+.u-face { position: relative; border-radius: 50%; box-shadow: 0 0 0 5px var(--onfull); transition: transform var(--press) var(--ease); }
+.u-face:active { transform: scale(.96); }
+.u-face > i { position: absolute; right: -4px; bottom: -2px; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--onfull); color: var(--full); }
+.u-face[data-busy] { animation: u-wait 900ms ease-in-out infinite alternate; }
+@keyframes u-wait { to { opacity: .5; } }
+.u-from { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.u-me-name { width: 100%; }
+.u-me-name > p { margin-top: 10px; font-size: .9375rem; font-weight: 640; line-height: 1.35; text-wrap: balance; }
+.u-touched { display: inline-block; flex: none; width: 11px; height: 11px; border-radius: 50%; background: var(--onfull); }
+.u-me-name > p > .u-touched { margin-right: 7px; }
+.u-lines { width: 100%; text-align: start; }
+.u-lines > * + * { border-top: 2px solid color-mix(in srgb, var(--onfull) 18%, transparent); }
+.u-told { display: block; padding: 8px 2px 10px; }
+.u-told > span { display: flex; align-items: center; gap: 10px; min-height: 46px; }
+.u-told b { flex: none; font-size: 1.0625rem; font-weight: 720; }
+.u-told > span > span { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-end; font-family: var(--font-head); font-size: 1.375rem; font-weight: 900; letter-spacing: -.025em; }
+.u-told i { font-style: normal; }
+.u-told input { min-width: 0; max-width: 100%; height: 46px; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: end; field-sizing: content; }
+.u-told input::placeholder { color: inherit; opacity: .45; }
+.u-told > small { display: block; font-size: .90625rem; font-weight: 620; line-height: 1.3; color: var(--sub); }
+.u-told:focus-within { border-color: var(--onfull); }
+.u-told[data-wrong] > small { color: inherit; font-weight: 780; }
+.pole > .u-me-since { font-size: .9375rem; color: var(--sub); }
+.u-keep { width: 100%; }
+
 @media (prefers-reduced-motion: reduce) {
   .u-row, .u-plain, .u-lang, .u-ink > span, .u-hit i, .u-tiles > button, .u-sizes > button, .u-ask > button > .k-icon { transition-duration: 1ms !important; }
   .u-hit i + i, .u-live .k-icon { animation: none !important; }
+  .u-face[data-busy] { animation: none; }
   .u-live .k-square, .u-skies *, .u-skies > button { transition-duration: 1ms !important; }
 }

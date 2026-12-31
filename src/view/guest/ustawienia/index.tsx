@@ -17,6 +17,8 @@ declare module '../../shell/sheets' {
     erase: { params: Record<never, never>; result: void };
     /** Another address of the account: the address, then six digits that arrive there. */
     'new-email': { params: Record<never, never>; result: void };
+    /** „Twoje dane”: the face, the name, the nick, the phone and the year of birth. */
+    'my-data': { params: Record<never, never>; result: void };
   }
 }
 
@@ -31,5 +33,5 @@ export default defineFeature({
     'guest.account': () => import('./Account'),
     'guest.help': () => import('./Help'),
   },
-  sheets: { language: () => import('./Language'), 'sign-out': () => import('./SignOut'), erase: () => import('./Erase'), 'new-email': () => import('./NewEmail') },
+  sheets: { language: () => import('./Language'), 'sign-out': () => import('./SignOut'), erase: () => import('./Erase'), 'new-email': () => import('./NewEmail'), 'my-data': () => import('./Dane') },
 });

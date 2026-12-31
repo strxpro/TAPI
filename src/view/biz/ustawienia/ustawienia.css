@@ -8,7 +8,17 @@
 .bu-devices b { display: block; font-size: 1.125rem; font-weight: 800; line-height: 1.15; }
 .bu-devices small { display: block; margin-top: 3px; font-size: .9375rem; font-weight: 600; color: var(--sub); }
 .bu-foot { font-size: .875rem; font-weight: 640; text-align: center; color: var(--sub); }
-.bu-lost { padding: 18px; border-radius: 30px; background: var(--ink); color: var(--paper); }
-.bu-lost > b { font-family: var(--font-head); font-size: 4rem; font-weight: 900; letter-spacing: -.05em; line-height: .9; }
-.bu-lost > p { margin-top: 6px; font-size: 1.125rem; font-weight: 760; line-height: 1.3; }
-.bu-lost > small { display: block; margin-top: 8px; font-size: .9375rem; font-weight: 600; line-height: 1.4; }
+
+/* ── a venue that goes away ── */
+.bu-pin { display: block; transition: transform 420ms var(--ease-spring); }
+/* As long as the finger holds, the venue gets smaller; let go, and it is back. */
+.pole:has(.k-hold-hand:active) > .bu-pin { transform: scale(.08) rotate(-34deg); transition: transform var(--hold) linear; }
+.pole > .bu-pin[data-gone] { transform: scale(.08) rotate(-34deg); }
+.pole:has(> .bu-pin) { gap: 14px; }
+.bu-lost > b { display: block; font-family: var(--font-head); font-size: calc(25px + var(--more)); font-weight: 900; letter-spacing: -.035em; line-height: 1.04; }
+.bu-lost > span { display: block; margin-top: 6px; font-size: 1rem; font-weight: 660; line-height: 1.35; }
+.bu-sign { width: 100%; }
+.bu-sign > p { margin-top: 8px; font-size: 1rem; font-weight: 700; line-height: 1.35; }
+.bu-hide { width: 100%; padding-top: 12px; border-top: 2px solid color-mix(in srgb, var(--onfull) 22%, transparent); }
+.bu-hide > p { font-size: 1rem; font-weight: 640; line-height: 1.35; }
+@media (prefers-reduced-motion: reduce) { .bu-pin, .pole:has(.k-hold-hand:active) > .bu-pin { transform: none; transition: none; } }

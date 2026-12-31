@@ -1,0 +1,18 @@
+/* ── a face on one of two places ── */
+.zo-since { margin-top: -10px; }
+.zo-face { display: grid; place-items: center; border-radius: 50%; box-shadow: 0 0 0 5px var(--onfull); }
+.zo-roles { --seat: min(30vw, 116px); position: relative; display: grid; grid-template-columns: 1fr 1fr; width: 100%; -webkit-user-select: none; user-select: none; }
+/* The rail between them. */
+.zo-roles::before { content: ''; position: absolute; left: 25%; right: 25%; top: calc(var(--seat) / 2 - 3px); height: 6px; background: var(--onfull); opacity: .2; }
+.zo-roles > button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 14px; min-width: 0; color: inherit; }
+.zo-roles > button > i { display: grid; place-items: center; width: var(--seat); height: var(--seat); border-radius: 50%; background: color-mix(in srgb, var(--onfull) 20%, var(--full)); transition: transform var(--press) var(--ease); }
+.zo-roles > button:active > i { transform: scale(.94); }
+.zo-roles b { font-family: var(--font-head); font-size: calc(22px + var(--more)); font-weight: 900; letter-spacing: -.03em; line-height: 1; opacity: .72; transition: opacity var(--fade) linear; }
+.zo-roles > [aria-checked=true] > b { opacity: 1; }
+.zo-roles > .zo-face { position: absolute; z-index: 1; top: 0; left: calc(25% - var(--seat) / 2); width: var(--seat); height: var(--seat); pointer-events: none; }
+.zo-roles .k-person, .zo-one .k-person { width: 100% !important; height: 100% !important; font-size: 2.75rem !important; }
+.zo-one { width: 148px; height: 148px; }
+.zo-one + b { font-family: var(--font-head); font-size: calc(24px + var(--more)); font-weight: 900; letter-spacing: -.03em; line-height: 1; }
+/* The words change, the button under them stays where it is. */
+.zo-does { min-height: 2.7em; }
+@media (max-height: 700px) { .zo-roles { --seat: 96px; } .zo-roles > button { gap: 11px; } .zo-one { width: 118px; height: 118px; } }
