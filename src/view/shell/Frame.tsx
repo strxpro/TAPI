@@ -22,7 +22,7 @@ import { SheetRoom } from './SheetRoom';
 import type { SheetName } from './sheets';
 import { watchTouches } from './source';
 import { Layer, layersOf, stage } from './Transitions';
-import { onWelcomeAsked, Welcome } from './Welcome';
+import { FirstSteps, onWelcomeAsked, Welcome } from './Welcome';
 import './frame.css';
 
 /** Sheets without search over them: search itself, and the steps that ask who the person is. */
@@ -184,6 +184,7 @@ export function Frame({ session, online, demo, queue = 0, welcome = false }: Fra
       <Corner session={session} frameRef={stage.corner} away={!stands || !hasAvatar(top)} />
       {world === 'guest' && <Find gone={door || !stands || !hasAvatar(top) || nav.sheets.some(({ sheet }) => ASKS.has(sheet))} />}
       <Near shown={world === 'guest' && stands && !nav.sheets.length && !transition} />
+      <FirstSteps shown={world === 'guest' && stands && !nav.sheets.length && !transition && !door} />
       {door && <Welcome session={session} onEnd={closeDoor} />}
       {demo && !door && <DemoBadge shown={stands && !transition} screen={top} world={world} night={night} />}
       {/* The demo needs no network. */}

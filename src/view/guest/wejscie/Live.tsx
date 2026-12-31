@@ -77,10 +77,12 @@ export function Live({ label, value, onChange, sample = '', hint, error, mail = 
     } catch { /* The end, then. */ }
     setMark((old) => (old[0] === from && old[1] === to ? old : [from, to]));
   };
+  /** The finger came to a field that was already being written in: only then it points at a letter. */
+  const inside = useRef(false);
   const touch = (event: { clientX: number; clientY: number }) => {
     const [el, room] = [input.current, box.current?.getBoundingClientRect()];
     if (!el || !room || !laid || !value || el.selectionStart !== el.selectionEnd) return;
-    const at = stopNear(laid, event.clientX - room.left, event.clientY - room.top);
+    const at = inside.current ? stopNear(laid, event.clientX - room.left, event.clientY - room.top) : value.length;
     try {
       el.setSelectionRange(at, at);
     } catch { /* The same. */ }
@@ -122,6 +124,7 @@ export function Live({ label, value, onChange, sample = '', hint, error, mail = 
           onKeyUp={read}
           onFocus={() => { setOn(true); read(); }}
           onBlur={() => setOn(false)}
+          onPointerDown={() => { inside.current = document.activeElement === input.current; }}
           onClick={touch}
         />
       </div>

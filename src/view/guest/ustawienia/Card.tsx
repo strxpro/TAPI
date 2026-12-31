@@ -11,6 +11,7 @@ import { ACCENT_NAMES, useAccent } from '../../shell/accent';
 import type { CardProps } from '../../shell/cards';
 import { Logo } from '../../shell/Logo';
 import type { Point } from '../../shell/router';
+import { showSteps, showWelcome } from '../../shell/Welcome';
 import { ACCENT_HUE, barwa } from '../../theme';
 import { Going, Outside } from '../ja/parts';
 import { copy, LANGUAGE_NAMES } from './copy';
@@ -24,7 +25,7 @@ import { DANGER, Group, Row, useStanding } from './parts';
 const SWATCH = { clipPath: `path('${pinPath(52)}')` };
 const SIZES = [['normal', 'lettersNormal'], ['big', 'lettersBig'], ['huge', 'lettersHuge']] as const satisfies readonly (readonly [Letters, string])[];
 
-export default function Settings({ session, active }: CardProps) {
+export default function Settings({ session, active, close }: CardProps) {
   const t = useT(copy);
   const { me } = session;
   const standing = useStanding();
@@ -53,6 +54,8 @@ export default function Settings({ session, active }: CardProps) {
       </Group>
       <Group title={t('help')}>
         <Row icon="info" hue={172} sub={t('helpText')} onPress={(press) => router.push('guest.help', {}, press)}>{t('help')}</Row>
+        <Row icon="spark" hue={37} sub={t('helloText')} onPress={() => { close(); showWelcome(); }}>{t('hello')}</Row>
+        <Row icon="pin" hue={92} sub={t('firstStepsText')} onPress={() => { close(); showSteps(); }}>{t('firstSteps')}</Row>
         {ready ? <Row icon="people" hue={293} sub={t('inviteText')} onPress={() => sheets.open('crew-invite', { kind: 'friend' })}>{t('invite')}</Row> : null}
         {manyWorlds ? <Row icon="swap" hue={78} sub={t('worldsText')} onPress={() => sheets.open('worlds')}>{t('worlds')}</Row> : null}
         <Row icon="doc" hue={250} onPress={() => sheets.open('legal', { doc: 'terms' })}>{t('terms')}</Row>

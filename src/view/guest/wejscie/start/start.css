@@ -53,7 +53,7 @@
 .ws-ticket b { font-family: var(--font-head); font-weight: 900; line-height: 1; letter-spacing: -0.045em; white-space: nowrap; }
 /* A scene that is leaving goes under the next one with everything it has. */
 .ws-paint[inert] .ws-phone { z-index: auto; }
-.ws-paint[inert] .ws-words { opacity: 0; transition: opacity 130ms linear; }
+.ws-paint[inert] .ws-words, .ws-paint[inert] .ws-ask, .ws-paint[inert] .ws-sub { opacity: 0; transition: opacity 130ms linear; }
 .ws-ticket small { font-size: 1.0625rem; font-weight: 760; }
 .ws-ticket[data-stub] { flex-direction: row; align-items: center; justify-content: center; gap: 10px; padding: 0; border-radius: 0 0 30px 30px; background: var(--full); transform-origin: 100% 0;
   -webkit-mask: radial-gradient(circle 7px at 50% 0, transparent 6.5px, #000 7px) 50% 0 / 22px 100%; mask: radial-gradient(circle 7px at 50% 0, transparent 6.5px, #000 7px) 50% 0 / 22px 100%; }
@@ -126,6 +126,7 @@
 .ws-step > header .k-textbutton { color: inherit; }
 .ws-step-body { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 14px; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; padding: 8px 20px 18px; }
 .ws-step-body > * { flex: none; }
+.ws-step-body > .we-ways { margin-top: auto; }
 .ws-step-body::-webkit-scrollbar { display: none; }
 .ws-ask { outline: 0; }
 .ws-ask .nazwa { font-weight: 900; }

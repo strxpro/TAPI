@@ -42,7 +42,7 @@ export const copy = defineCopy({
     deleteVenue: `Masz lokal. Jeśli nikt inny za niego nie odpowiada, najpierw go zamkniemy: potrwa to do ${N.days} dni i do tego czasu możesz się rozmyślić. Potem zniknie:`,
     deleteHold: 'Przytrzymaj, żeby usunąć', deleteLabel: 'Usuń konto na zawsze', keepAccount: 'Zostawiam konto',
 
-    helpTitle: 'Na czym polega odkrywanie?', h1: 'Miasto jest zamglone', h1Text: 'Na starcie mapa jest wyszarzona. Widzisz tylko to, co już znasz.', h2: 'Chodzisz i odkrywasz', h2Text: 'Każdy nowy kwartał odsłania się po wizycie w lokalu, który w nim stoi.', h3: 'Skanujesz i zbierasz', h3Text: 'Telefon przy stojaku w lokalu to punkty. Wymieniasz je na nagrody.',
+    hello: 'Pokaż powitanie jeszcze raz', helloText: 'Osiem scen do ruszania palcem', firstSteps: 'Pierwsze kroki', firstStepsText: 'Pinezka oprowadzi Cię po ekranach', helpTitle: 'Na czym polega odkrywanie?', h1: 'Miasto jest zamglone', h1Text: 'Na starcie mapa jest wyszarzona. Widzisz tylko to, co już znasz.', h2: 'Chodzisz i odkrywasz', h2Text: 'Każdy nowy kwartał odsłania się po wizycie w lokalu, który w nim stoi.', h3: 'Skanujesz i zbierasz', h3Text: 'Telefon przy stojaku w lokalu to punkty. Wymieniasz je na nagrody.',
     q1: 'Za co są punkty?', q2: 'Jak działa kupon?', q3: 'Kiedy lokal potwierdzi stolik?', q4: 'Stojak nie reaguje. Co robić?', q5: 'Nie przyszedł kod do logowania',
     a1: `Stuknij telefonem w stojak w lokalu. Pierwsza wizyta w nowym miejscu to ${N.first} pkt, każda następna ${N.visit}. W tym samym lokalu znowu po ${N.again} godzinach.`,
     a2: `Weź go dopiero przy barze, działa ${N.coupon} minut. Pokaż kod obsłudze. Jeśli wygaśnie nieużyty, punkty wrócą.`,
@@ -107,7 +107,7 @@ export const copy = defineCopy({
     deleteVenue: `You run a venue. If nobody else is responsible for it, we close it first: that takes up to ${N.days} days, and until then you can change your mind. Then this goes:`,
     deleteHold: 'Hold to delete', deleteLabel: 'Delete the account for good', keepAccount: 'Keep my account',
 
-    helpTitle: 'How does exploring work?', h1: 'The city starts foggy', h1Text: 'The map is greyed out at first. You only see what you have already visited.', h2: 'Walk to uncover', h2Text: 'Each new block clears after a visit to a venue that stands in it.', h3: 'Scan and collect', h3Text: 'Your phone at the stand in a venue means points. Swap them for rewards.',
+    hello: 'Show the greeting again', helloText: 'Eight scenes to play with', firstSteps: 'First steps', firstStepsText: 'The pin shows you around', helpTitle: 'How does exploring work?', h1: 'The city starts foggy', h1Text: 'The map is greyed out at first. You only see what you have already visited.', h2: 'Walk to uncover', h2Text: 'Each new block clears after a visit to a venue that stands in it.', h3: 'Scan and collect', h3Text: 'Your phone at the stand in a venue means points. Swap them for rewards.',
     q1: 'What are points for?', q2: 'How does a coupon work?', q3: 'When will the venue confirm my table?', q4: 'The stand does not react. What now?', q5: 'The sign-in code did not come',
     a1: `Tap your phone on the stand in a venue. A first visit somewhere new is ${N.first} pts, every next one ${N.visit}. The same venue counts again after ${N.again} hours.`,
     a2: `Get it when you are at the bar, it lasts ${N.coupon} minutes. Show the code to the staff. If it runs out unused, the points come back.`,
@@ -172,7 +172,7 @@ export const copy = defineCopy({
     deleteVenue: `Hai un locale. Se nessun altro ne è responsabile, prima lo chiudiamo: servono fino a ${N.days} giorni e nel frattempo puoi ripensarci. Poi sparisce:`,
     deleteHold: 'Tieni premuto per eliminare', deleteLabel: 'Elimina l’account per sempre', keepAccount: 'Tengo l’account',
 
-    helpTitle: 'Come funziona l’esplorazione?', h1: 'La città è nella nebbia', h1Text: 'All’inizio la mappa è grigia. Vedi solo quello che hai già visitato.', h2: 'Cammini e scopri', h2Text: 'Ogni nuovo isolato si svela dopo una visita al locale che ci sta dentro.', h3: 'Scansioni e raccogli', h3Text: 'Il telefono vicino all’espositore del locale vale punti. Li scambi con i premi.',
+    hello: 'Mostra di nuovo il benvenuto', helloText: 'Otto scene da toccare', firstSteps: 'Primi passi', firstStepsText: 'La puntina ti accompagna tra le schermate', helpTitle: 'Come funziona l’esplorazione?', h1: 'La città è nella nebbia', h1Text: 'All’inizio la mappa è grigia. Vedi solo quello che hai già visitato.', h2: 'Cammini e scopri', h2Text: 'Ogni nuovo isolato si svela dopo una visita al locale che ci sta dentro.', h3: 'Scansioni e raccogli', h3Text: 'Il telefono vicino all’espositore del locale vale punti. Li scambi con i premi.',
     q1: 'Per cosa sono i punti?', q2: 'Come funziona un coupon?', q3: 'Quando conferma il locale?', q4: 'L’espositore non reagisce. Che faccio?', q5: 'Il codice di accesso non è arrivato',
     a1: `Avvicina il telefono all’espositore del locale. La prima visita in un posto nuovo vale ${N.first} punti, le altre ${N.visit}. Lo stesso locale vale di nuovo dopo ${N.again} ore.`,
     a2: `Prendilo quando sei al banco, dura ${N.coupon} minuti. Mostra il codice al personale. Se scade senza essere usato, i punti tornano.`,
