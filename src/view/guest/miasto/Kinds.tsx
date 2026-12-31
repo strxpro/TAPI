@@ -21,17 +21,18 @@ export const Kinds = memo(function Kinds({ city, hue }: { city: City; hue: numbe
     const here = city.venues.filter(({ kind }) => group.kinds.includes(kind));
     const open = here.filter((venue) => venue.open.open).length;
     // The church in Kraków stands in Kraków. Elsewhere culture is what the place there shows.
-    const own = group.id === 'art' && city.town.id !== TOWN.first ? here.map(({ cover }) => cutOf(cover)).find(Boolean) : null;
+    const theirs = group.id === 'art' && city.town.id !== TOWN.first ? here.flatMap(({ cover }) => cover ?? []) : [];
+    const own = theirs.map(cutOf).find(Boolean);
     const note = open ? t('open', { count: open }) : here.some((venue) => !venue.open.open && venue.open.why === 'no_hours') ? t('places', { count: here.length }) : t('shut');
-    return { ...group, thing: own ?? group.thing, all: here.length, open, note, dim: note === t('shut') };
+    return { ...group, thing: own ?? (theirs.length ? null : group.thing), photo: own ? null : (theirs[0] ?? null), all: here.length, open, note, dim: note === t('shut') };
   });
   const name = city.session?.me?.name?.split(' ')[0];
   const all = t('places', { count: city.venues.length }).replace(/\d+/, (n) => (city.hasMore ? `${n}+` : n));
   return (
     <Pietro hue={hue} title={name ? t('wantNamed', { name }) : t('want')} full={false} id="kinds">
       <div className="od-kinds" data-odd={shown.length % 2 || undefined}>
-        {shown.map(({ id, kinds, hue: colour, thing, all, open, note, dim }) => (
-          <div key={id}><Kafel title={t(id)} note={note} dim={dim} hue={colour} field="full" look="rzecz" photo={null} cut={thing} kind={kinds[0]} height={148}
+        {shown.map(({ id, kinds, hue: colour, thing, photo, all, open, note, dim }) => (
+          <div key={id}><Kafel title={t(id)} note={note} dim={dim} hue={colour} field="full" look={photo ? 'okno' : 'rzecz'} photo={photo} cut={thing ?? undefined} kind={kinds[0]} height={148}
             label={[t(id), note, open ? t('places', { count: all }) : null].filter(Boolean).join(', ')}
             onPress={() => {
               feel('wybor');

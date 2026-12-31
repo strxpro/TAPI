@@ -83,3 +83,6 @@ export const OWN_NAMES: Record<TownId, L10n> = {
   'it-gorizia': three('Gorycja', 'Gorizia', 'Gorizia'),
   'it-aquileia': three('Akwileja', 'Aquileia', 'Aquileia'),
 };
+
+/** Towns with real places of ours, the closest to home first: the picker shows them before anybody types. A test compares them with `assets/lokale/spis.ts`. */
+export const WITH_PLACES: readonly TownId[] = ['pl-skoczow', 'pl-cieszyn', 'pl-pszczyna', 'pl-krakow', 'it-santa-teresa-gallura'];

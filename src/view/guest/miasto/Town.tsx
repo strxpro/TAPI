@@ -7,6 +7,7 @@ import { setLocale, useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
 import { Button, feel, Icon, SearchField, SheetHead, TextButton, useAct, Wait } from '../../kit';
 import { sheets } from '../../shell/app';
+import { barwa } from '../../theme';
 import type { SheetProps } from '../../shell/sheets';
 import { words } from './words';
 import './miasto.css';
@@ -26,6 +27,7 @@ export const TownPill = memo(function TownPill({ note }: { note: string }) {
   );
 });
 
+const COLOURS = [350, 26, 218, 268, 90] as const;
 const SPEAKS = { pl: 'speakPl', en: 'speakEn', it: 'speakIt' } as const;
 
 export default function TownSheet({ close }: SheetProps<'town'>) {
@@ -36,7 +38,7 @@ export default function TownSheet({ close }: SheetProps<'town'>) {
   const [typed, setTyped] = useState('');
   const [trouble, setTrouble] = useState<string | null>(null);
   const [denied, setDenied] = useState(false);
-  const { towns, guessed, failed, retry } = useTownSearch(typed);
+  const { towns, guessed, ours, failed, retry } = useTownSearch(typed);
   const offered = useTownLocale();
   const field = useRef<HTMLInputElement>(null);
 
@@ -69,7 +71,8 @@ export default function TownSheet({ close }: SheetProps<'town'>) {
     </li>
   );
   const typing = typed.trim().length > 0;
-  const lately = recent.filter((one) => one.id !== town.id);
+  const others = ours?.filter((one) => one.id !== town.id);
+  const lately = recent.filter((one) => one.id !== town.id && !ours?.some(({ id }) => id === one.id));
   return (
     <div className="od-sheet">
       <SheetHead title={t('townTitle')} />
@@ -83,6 +86,16 @@ export default function TownSheet({ close }: SheetProps<'town'>) {
       ) : (
         <>
           <ul className="od-towns">{row(town)}</ul>
+          {failed ? null : (
+            <>
+              <p className="k-eyebrow">{t('townOurs')}</p>
+              <ul className="od-ours" aria-busy={!others || undefined}>
+                {others?.map((one, n) => (
+                  <li key={one.id}><button type="button" data-press="" {...barwa(COLOURS[n % COLOURS.length]!)} onClick={() => pick(one)}><b>{f.pick(one.name)}</b><Icon name="next" size={18} weight={2.8} /></button></li>
+                ))}
+              </ul>
+            </>
+          )}
           {lately.length ? <><p className="k-eyebrow">{t('townRecent')}</p><ul className="od-towns">{lately.map(row)}</ul></> : null}
           {offered ? <Button look="soft" icon="globe" onPress={() => { feel('zatrzask'); setLocale(offered); close(); }}>{t('speak', { language: t(SPEAKS[offered]) })}</Button> : null}
         </>

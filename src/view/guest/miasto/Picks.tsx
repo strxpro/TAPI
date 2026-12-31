@@ -7,7 +7,7 @@ import { notify, storage } from '../../feel/bridge';
 import { INTERESTS } from '../../config/business';
 import { dateKey, useFormat, useT, type Format } from '../../i18n/core';
 import { router } from '../../shell/app';
-import { barwa } from '../../theme';
+import { barwa, hueFor } from '../../theme';
 import type { City } from './data';
 import { pickOut, type Pick } from './reasons';
 import { openVenue } from './rows';
@@ -28,8 +28,10 @@ export const Picks = memo(function Picks({ city, hue, beside }: { city: City; hu
     () => pickOut(venues.filter(({ id }) => id !== beside), { offers: offers ?? NONE, interests, events, today: (event) => dateKey(event.startsAt, town.timezone) === today }, MOST),
     [venues, beside, offers, interests, events, town.timezone, today],
   );
+  // A pink card on a pink floor is not a card: the floor takes the first colour that none of them wears.
+  const floor = [hue, ...(events.length ? [] : [296]), 200, 125].find((one) => picks.every(({ venue }) => apart(hueFor(venue), one) > 24)) ?? hue;
   return (
-    <Pietro hue={hue} title={t('picks')} full={false} id="picks">
+    <Pietro hue={floor} title={t('picks')} full={false} id="picks">
       {picks.length ? (
         <div className="od-picks" data-count={picks.length}>{picks.map((pick, i) => <One key={pick.venue.id} pick={pick} big={i === 0} />)}</div>
       ) : <p className="od-lead">{t('noPicks')}</p>}
@@ -37,6 +39,8 @@ export const Picks = memo(function Picks({ city, hue, beside }: { city: City; hu
     </Pietro>
   );
 });
+
+const apart = (a: number, b: number): number => Math.abs(((a - b + 540) % 360) - 180);
 
 type Say = ReturnType<typeof useT<(typeof words)['pl']>>;
 function reasonText({ reason }: Pick, t: Say, f: Format): string {

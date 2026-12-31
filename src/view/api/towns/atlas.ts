@@ -7,7 +7,7 @@ import { COUNTRIES, TOWN } from '../../config/business';
 import type { CountryCode, LatLng, Locale, Town, TownId } from '../contract';
 import { idsOf, openName, peopleOf, unpack, type PackedTowns } from './code';
 import { LIST } from './list';
-import { OWN_NAMES, REGIONS } from './names';
+import { OWN_NAMES, REGIONS, WITH_PLACES } from './names';
 
 const RAD = Math.PI / 180;
 const kmBetween = (lat: number, lng: number, toLat: number, toLng: number): number => {
@@ -71,6 +71,11 @@ export class Atlas {
     return n === undefined ? null : this.#open(n);
   }
 
+  /** Where our real places are. */
+  withPlaces(): Town[] {
+    return WITH_PLACES.flatMap((id) => this.get(id) ?? []);
+  }
+
   #open(n: number): Town {
     const { packed, regions, lat, lng, sizes } = this.#towns;
     const id = this.#ids[n] ?? '';
@@ -109,7 +114,7 @@ export class Atlas {
 
   /**
    * While typing, from one letter on: names that are exactly this, then those that begin with it, then those with a later word that
-   * does; the biggest first in each. Any of our three languages finds a town („Rzym”, "Rome", "Roma"), with or without the signs.
+   * does; in each a town with our places first, then the biggest. Any of our three languages finds a town („Rzym”, "Rome", "Roma"), with or without the signs.
    */
   search(typed: string, limit: number = TOWN.found): Town[] {
     const q = bareName(typed);
@@ -146,13 +151,14 @@ export class Atlas {
 
   #searchable(): { n: number; names: { spaced: string; joined: string }[] }[] {
     const { plain, sizes } = this.#towns;
+    const ours = (n: number) => Number(WITH_PLACES.includes(this.#ids[n] ?? ''));
     const both = (spaced: string) => ({ spaced, joined: spaced.replace(/ /g, '') });
     return plain
       .map((name, n) => {
         const own = OWN_NAMES[this.#ids[n] ?? ''];
         return { n, names: own ? [...new Set(Object.values(own).map(bareName))].map(both) : [both(name)] };
       })
-      .sort((a, b) => (sizes[b.n] ?? 0) - (sizes[a.n] ?? 0) || a.n - b.n);
+      .sort((a, b) => ours(b.n) - ours(a.n) || (sizes[b.n] ?? 0) - (sizes[a.n] ?? 0) || a.n - b.n);
   }
 }
 

@@ -93,7 +93,7 @@ export function useTown(): TownInUse {
 
 /** Rows for what is typed, the best first. `towns` is `null` until the list is on the phone (a moment, once). An empty field: no rows. */
 /** `on`: false until somebody really types, where a town is only one of many answers: the list is a pack of its own. */
-export function useTownSearch(typed: string, limit: number = TOWN.found, on = true): { towns: Town[] | null; /** Nothing is called that: these are our guesses. */ guessed: boolean; failed: boolean; retry: () => void } {
+export function useTownSearch(typed: string, limit: number = TOWN.found, on = true): { towns: Town[] | null; /** Nothing is called that: these are our guesses. */ guessed: boolean; /** Before anything is typed: where our real places are. */ ours: Town[] | null; failed: boolean; retry: () => void } {
   const [list, setList] = useState<Atlas | null>(null);
   const [failed, setFailed] = useState(false);
   const load = useCallback(() => {
@@ -103,7 +103,8 @@ export function useTownSearch(typed: string, limit: number = TOWN.found, on = tr
   useEffect(() => { if (on) load(); }, [load, on]);
   const found = useMemo(() => list && list.search(typed, limit), [list, typed, limit]);
   const guesses = useMemo(() => (list && !found?.length ? list.guess(typed) : []), [list, found, typed]);
-  return { towns: guesses.length ? guesses : found, guessed: guesses.length > 0, failed, retry: load };
+  const ours = useMemo(() => list && list.withPlaces(), [list]);
+  return { towns: guesses.length ? guesses : found, guessed: guesses.length > 0, ours, failed, retry: load };
 }
 
 /** The language to offer in this town, as one button: `setLocale(offered)`. `null` = the app speaks it already. */

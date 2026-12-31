@@ -6,10 +6,19 @@ import { openAtlas, townName } from './atlas';
 import { unpack } from './code';
 import { FIRST_TOWN } from './first';
 import { LIST } from './list';
-import { OWN_NAMES, REGIONS } from './names';
+import { LISTED } from '../../assets/lokale/spis';
+import { OWN_NAMES, REGIONS, WITH_PLACES } from './names';
 
 const atlas = openAtlas();
 const found = (typed: string, limit?: number) => atlas.search(typed, limit).map(({ id }) => id);
+
+test('a town with real places of ours is offered at once and comes first while typing', () => {
+  assert.deepEqual([...WITH_PLACES].sort(), Object.keys(LISTED).sort());
+  assert.deepEqual(atlas.withPlaces().map(({ id }) => id), [...WITH_PLACES]);
+  assert.equal(found('santa')[0], 'it-santa-teresa-gallura');
+  assert.equal(found('sko')[0], 'pl-skoczow');
+  assert.equal(found('cie')[0], 'pl-cieszyn');
+});
 const at = (lat: number, lng: number) => atlas.nearest({ lat, lng })?.town.id;
 
 test('the list: both countries, every id once, every region with a name, light enough', () => {
@@ -44,8 +53,8 @@ test('search: any of the languages, with signs and without, the biggest first', 
   assert.deepEqual(found('w', 2), ['pl-warszawa', 'pl-wroclaw']);
   // A later word is enough, after those that begin with it.
   assert.ok(found('wielkopolski').includes('pl-gorzow-wielkopolski'));
-  const san = atlas.search('san');
-  assert.equal(san.length, TOWN.found);
+  const san = atlas.search('san').filter(({ id }) => !WITH_PLACES.includes(id));
+  assert.equal(san.length, TOWN.found - 1);
   assert.deepEqual(san.map(({ people }) => people), [...san.map(({ people }) => people)].sort((a, b) => b - a));
 });
 
