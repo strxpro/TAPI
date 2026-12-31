@@ -246,7 +246,8 @@ end $$;
 create function private.plan_days(q jsonb) returns table (n integer, d date, t_from text, t_to text, a timestamptz, b timestamptz)
 language sql stable set search_path = '' as $$
   select x.n, x.d, x.t_from, x.t_to, private.wall(x.d, x.t_from, c.tz),
-         private.wall(case when q ->> 'to' <= q ->> 'from' then x.d + 1 else x.d end, x.t_to, c.tz)
+         -- ostatni dzień nocnego wyjazdu może się skończyć tego samego dnia (13:00) albo też po północy (00:30)
+         private.wall(case when q ->> 'to' <= q ->> 'from' and x.t_to <= q ->> 'to' then x.d + 1 else x.d end, x.t_to, c.tz)
     from (select private.cfg_text('city', 'timezone') as tz, coalesce((q ->> 'days')::integer, 1) as days) c
    cross join lateral (select i as n, (q ->> 'date')::date + i as d,
            case when c.days > 1 and i = 0 then coalesce(q ->> 'firstFrom', q ->> 'from') else q ->> 'from' end as t_from,
@@ -288,10 +289,9 @@ begin
   elsif ahead > 365 then
     perform private.bad(prefix || 'date', 'too_far_ahead');
   end if;
-  -- inna godzina przyjazdu ma sens tylko, gdy dni nie wchodzą w noc
-  if t_to <= t_from then
-    if first_from is not null then perform private.bad(prefix || 'firstFrom', 'format'); end if;
-    if last_to is not null then perform private.bad(prefix || 'lastTo', 'format'); end if;
+  -- gdy dni wchodzą w noc, przyjazd nad ranem mógłby znaczyć dwie różne noce
+  if t_to <= t_from and first_from <= t_to then
+    perform private.bad(prefix || 'firstFrom', 'format');
   end if;
   if moods is null then
     perform private.bad(prefix || 'moods', 'unknown');

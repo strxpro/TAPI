@@ -1,10 +1,11 @@
 import type { PlanPlaceRef, PlanRequest } from '../../api/contract';
 import { defineFeature } from '../../shell/routes';
+import type { Shorts } from './days';
 
 declare module '../../shell/routes' {
   interface RouteParams {
     /** A plan that nobody has saved yet. Everything needed to draw it again lies in the parameters. */
-    'guest.draft': { request: PlanRequest; stops: PlanPlaceRef[]; name: string };
+    'guest.draft': { request: PlanRequest; stops: PlanPlaceRef[]; name: string; shorts?: Shorts };
   }
 }
 declare module '../../shell/sheets' {

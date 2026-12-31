@@ -10,8 +10,9 @@ import { Ask, cap, Refusal, serverNow, Trouble } from '../ekipa/parts';
 import { useBench } from './bench';
 import { Board } from './Board';
 import { copy } from './copy';
+import { signOf } from './days';
 import { Cost, DayLine, NoStops } from './parts';
-import { clockOf, keyOf, refOf, refsWith, staysOf } from './times';
+import { clockOf, refOf, refsWith, staysOf } from './times';
 
 const back = () => router.back();
 
@@ -39,9 +40,9 @@ function Open({ plan, entryKey }: { plan: PlanData; entryKey: string }) {
   const [asking, setAsking] = useState(false);
   const leaving = useRef(false);
 
-  const now = bench.refs.map(keyOf).join();
-  const [base, setBase] = useState(() => saved.map(keyOf).join());
-  const dirty = plan.mine && (now !== base || JSON.stringify(bench.stays) !== JSON.stringify(kept));
+  const now = signOf(bench.refs);
+  const [base, setBase] = useState(() => signOf(saved));
+  const dirty = plan.mine && (now !== base || bench.request.days !== request.days || JSON.stringify(bench.stays) !== JSON.stringify(kept));
   useBlock(entryKey, dirty && !leaving.current, () => {
     if (leaving.current) return false;
     setAsking(true);
@@ -52,7 +53,7 @@ function Open({ plan, entryKey }: { plan: PlanData; entryKey: string }) {
   }, [dirty]);
 
   const keep = async (): Promise<boolean> => {
-    const done = await save.run({ ...(plan.mine && { planId: plan.id }), name: plan.name, request, stops: refsWith(bench.refs, bench.stays) });
+    const done = await save.run({ ...(plan.mine && { planId: plan.id }), name: plan.name, request: bench.request, stops: refsWith(bench.refs, bench.stays) });
     if (!done.ok) return false;
     feel('zgoda');
     say(t('saved'));
@@ -86,7 +87,7 @@ function Open({ plan, entryKey }: { plan: PlanData; entryKey: string }) {
             <DayLine end={slots.length ? `${clockOf(slots[0]!.from)}–${clockOf(slots.at(-1)!.to)}` : ''}>{counted(f.locale, bench.refs.length, 'stop')}</DayLine>
             <Board bench={bench} board={entryKey} scroller={scroller} editable={plan.mine} />
           </>
-        ) : <NoStops {...(saved.length > 0 && { onUndo: () => bench.put(saved, kept) })} />}
+        ) : <NoStops {...(saved.length > 0 && { onUndo: () => bench.put(saved, kept, request) })} />}
     </Screen>
   );
 }

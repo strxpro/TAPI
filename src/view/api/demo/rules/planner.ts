@@ -75,10 +75,10 @@ export function checkRequest(check: Check, request: PlanRequest, now: number, fr
   }
   if (!isTime(request?.from)) check.add(field('from'), 'format');
   if (!isTime(request?.to)) check.add(field('to'), 'format');
-  for (const key of ['firstFrom', 'lastTo'] as const) {
-    // Another hour of arrival makes sense only when the days do not run into the night.
-    if (request?.[key] !== undefined && (!isTime(request[key]) || (isTime(request.from) && isTime(request.to) && overnight(request)))) check.add(field(key), 'format');
-  }
+  const { firstFrom, lastTo } = request ?? {};
+  // When the days run into the night, an arrival in the small hours could mean two different nights.
+  if (firstFrom !== undefined && (!isTime(firstFrom) || (isTime(request.from) && isTime(request.to) && overnight(request) && firstFrom <= request.to))) check.add(field('firstFrom'), 'format');
+  if (lastTo !== undefined && !isTime(lastTo)) check.add(field('lastTo'), 'format');
   if (!Array.isArray(request?.moods) || request.moods.some((mood) => !(mood in MOODS))) check.add(field('moods'), 'unknown');
   if (request?.interests !== undefined && (!Array.isArray(request.interests) || request.interests.some((one) => !(one in INTERESTS)))) check.add(field('interests'), 'unknown');
   if (request?.who !== undefined) check.oneOf(field('who'), request.who, Object.keys(PLANNER.who));
@@ -106,7 +106,8 @@ function windowsOf(request: PlanRequest): Window[] {
     const date = addDays(request.date, day);
     const from = (count > 1 && day === 0 && request.firstFrom) || request.from;
     const to = (count > 1 && day === count - 1 && request.lastTo) || request.to;
-    return { day, date, from, to, start: instant(date, from), end: instant(next ? addDays(date, 1) : date, to) };
+    // The last day of the nights may end the same day (13:00) or after midnight as well (00:30).
+    return { day, date, from, to, start: instant(date, from), end: instant(next && to <= request.to ? addDays(date, 1) : date, to) };
   });
 }
 /** From when to when, as moments: the first start and the last end. */

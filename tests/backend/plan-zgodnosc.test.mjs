@@ -138,7 +138,7 @@ describe('the planner says the same in the demo and in the database', { skip: re
       budgetGrosze: random() < 0.4 ? whole(0, 40) * 1000 : null, start: random() < 0.3 ? { lat: 50.03 + random() * 0.06, lng: 19.88 + random() * 0.12 } : null, seed: whole(0, 2 ** 31 - 1),
       ...(days && { days }), ...(random() < 0.5 && { who: one(['solo', 'pair', 'crew', 'kids']) }), ...(random() < 0.3 && { people: whole(1, 12) }), interests: some(LIKES, 2),
     };
-    if (days > 1 && !night && random() < 0.4) Object.assign(request, { firstFrom: '15:00', lastTo: '13:30' });
+    if (days > 1 && random() < 0.4) Object.assign(request, night ? { firstFrom: '23:30', lastTo: one(['00:10', '13:30', '22:00']) } : { firstFrom: '15:00', lastTo: '13:30' });
     return request;
   }
 
@@ -176,7 +176,7 @@ describe('the planner says the same in the demo and in the database', { skip: re
   test('the same questions are refused for the same reasons', async () => {
     const good = { date: start, days: 3, from: '10:00', to: '20:00', moods: [], pace: 'normal', budgetGrosze: null, start: null, seed: 1 };
     const wrong = [
-      { days: 0 }, { days: 61 }, { days: 1.5 }, { who: 'boss' }, { people: 0 }, { people: 31 }, { interests: ['golf'] }, { firstFrom: '25:00' }, { to: '02:00', firstFrom: '15:00' }, { to: '02:00', lastTo: '01:00' },
+      { days: 0 }, { days: 61 }, { days: 1.5 }, { who: 'boss' }, { people: 0 }, { people: 31 }, { interests: ['golf'] }, { firstFrom: '25:00' }, { to: '02:00', firstFrom: '01:00' }, { lastTo: '25:00' },
       { date: addDays(today, -3) }, { date: addDays(today, 400) }, { budgetGrosze: -1 }, { pace: 'zoom' }, { date: 'dziś' },
     ];
     for (const change of wrong) {

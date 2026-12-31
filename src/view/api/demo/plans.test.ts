@@ -92,7 +92,7 @@ describe('a plan for several days', () => {
       if (dayOf(stop) === 0) assert.ok(stop.arrive >= '15:00');
       if (dayOf(stop) === 2) assert.ok(stop.leave <= '13:00');
     }
-    assert.deepEqual(await refusal(api.call('plans.generate', { ...base, days: 3, to: '02:00', firstFrom: '15:00' }), 'invalid'), { fields: { firstFrom: 'format' } });
+    assert.deepEqual(await refusal(api.call('plans.generate', { ...base, days: 3, to: '02:00', firstFrom: '01:30' }), 'invalid'), { fields: { firstFrom: 'format' } });
   });
 
   test('the money lasts until the last day', async () => {

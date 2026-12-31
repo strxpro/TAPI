@@ -10,20 +10,21 @@ import { cap, Refusal, serverNow, Trouble } from '../ekipa/parts';
 import { useBench } from './bench';
 import { Board } from './Board';
 import { copy } from './copy';
+import { signOf } from './days';
 import { Cost, DayLine, NoStops } from './parts';
 import { draftOf } from './Planner';
 import { clockOf, endOf, minutesOf, refsWith } from './times';
 
-export default function Draft({ params: { request, stops, name }, entryKey }: ScreenProps<'guest.draft'>) {
+export default function Draft({ params: { request, stops, name, shorts }, entryKey }: ScreenProps<'guest.draft'>) {
   const t = useT(copy);
   const f = useFormat();
   const scroller = useRef<HTMLDivElement>(null);
   useScroll(entryKey, scroller);
-  const bench = useBench(entryKey, request, stops);
+  const bench = useBench(entryKey, request, stops, {}, shorts);
   const save = useMutation('plans.save', { reason: 'plan' });
   const again = useAsk('plans.generate');
   const keep = async () => {
-    const done = await save.run({ name, request, stops: refsWith(bench.refs, bench.stays) });
+    const done = await save.run({ name, request: bench.request, stops: refsWith(bench.refs, bench.stays) });
     if (!done.ok) return;
     feel('zgoda');
     say(t('saved'), { at: 'top' });
@@ -31,19 +32,19 @@ export default function Draft({ params: { request, stops, name }, entryKey }: Sc
   };
   /** The same answers, another throw. What was there comes back with one touch. */
   const shuffle = async () => {
-    const answer = await again.run({ ...request, seed: Math.floor(Math.random() * 1_000_000) });
+    const answer = await again.run({ ...bench.request, seed: Math.floor(Math.random() * 1_000_000) });
     if (!answer.ok || router.screen.key !== entryKey) return;
     const next = draftOf(answer.value, name);
-    const same = next.stops.map(({ id }) => id).join() === bench.refs.map(({ id }) => id).join();
+    const same = signOf(next.stops) === signOf(bench.refs);
     if (!next.stops.length || same) {
       feel('opor');
       return say(t('otherSame'));
     }
     feel('klocek');
-    const { refs, stays } = bench;
-    bench.put(next.stops, {});
+    const { refs, stays, request: before } = bench;
+    bench.put(next.stops, {}, next.request, next.shorts);
     scroller.current?.scrollTo({ top: 0, behavior: 'smooth' });
-    say(t('otherDone'), { undo: () => bench.put(refs, stays) });
+    say(t('otherDone'), { undo: () => bench.put(refs, stays, before) });
   };
   const { slots } = bench;
   const hours = Math.max(1, Math.round((endOf(request) - minutesOf(request.from)) / 60));
@@ -71,7 +72,7 @@ export default function Draft({ params: { request, stops, name }, entryKey }: Sc
             <DayLine end={slots.length ? `${clockOf(slots[0]!.from)}–${clockOf(slots.at(-1)!.to)}` : ''}>{counted(f.locale, bench.refs.length, 'stop')}</DayLine>
             <Board bench={bench} board={entryKey} scroller={scroller} editable />
           </>
-        ) : <NoStops onUndo={() => bench.put(stops, {})} />}
+        ) : <NoStops onUndo={() => bench.put(stops, {}, request, shorts)} />}
     </Screen>
   );
 }

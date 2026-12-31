@@ -1135,7 +1135,10 @@ export interface PlanRequest {
   date: DateKey;
   /** Days in a row, 1–60. Missing = one. `from` and `to` are the hours of every day. */
   days?: number;
-  /** With more than one day: when the first one starts (the train comes at 15:00) and when the last one ends. */
+  /**
+   * With more than one day: when the first one starts (the train comes at 15:00) and when the last one ends. When the days run
+   * into the night (`to` not later than `from`), `firstFrom` has to be later than `to`.
+   */
   firstFrom?: HHmm;
   lastTo?: HHmm;
   who?: PlanWho;

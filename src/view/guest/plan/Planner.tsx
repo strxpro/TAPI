@@ -10,6 +10,7 @@ import type { ScreenProps } from '../../shell/routes';
 import { cap, Refusal, serverNow } from '../ekipa/parts';
 import { Busy, Coins, Route } from './art';
 import { copy } from './copy';
+import { shortsOf } from './days';
 import { anchored, clockOf, minutesOf, refOf } from './times';
 import './plan.css';
 
@@ -199,7 +200,7 @@ export default function Planner({ entryKey }: ScreenProps<'guest.planner'>) {
 }
 
 /** What the screen of a fresh plan needs to be drawn again. */
-export const draftOf = (draft: PlanDraft, name: string) => ({ request: anchored(draft), stops: draft.stops.map(({ place }) => refOf(place)), name });
+export const draftOf = (draft: PlanDraft, name: string) => ({ request: anchored(draft), stops: draft.stops.map(({ place }) => refOf(place)), name, shorts: shortsOf(draft) });
 
 function Intro() {
   const t = useT(copy);
