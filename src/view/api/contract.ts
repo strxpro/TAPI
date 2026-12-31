@@ -2551,6 +2551,8 @@ export interface PlanState {
   by: 'free' | 'trial' | 'paid';
   /** End of the trial or of the paid period. */
   until: Iso | null;
+  /** Start of the period that runs now, with `until` it says how much of it is left. `null` on BASE. */
+  since?: Iso | null;
   /** Paid plan only: `false` = the owner said „nie przedłużaj”. Nothing renews by itself, it only stops the reminders. */
   renew?: boolean;
   /** Can be started now: never used, and the venue is verified. */
@@ -2647,6 +2649,10 @@ export interface AdminVenueRow extends VenueRef {
   hidden: boolean;
   plan: PlanId;
   planBy: PlanState['by'];
+  /** End of the trial or of the paid period, `null` on BASE. */
+  planUntil?: Iso | null;
+  /** `false` = the owner said „nie przedłużaj”. */
+  planRenew?: boolean;
   hasOwner: boolean;
   taps30: number;
   lastTapAt: Iso | null;
@@ -3462,7 +3468,7 @@ export interface Methods {
   /** The contact of one open matter in clear text. It is written into the log and counts towards `LIMITS.revealsPerDay`. */
   'admin.queue.reveal': W<'admin', { itemId: Id }, QueueContact>;
 
-  'admin.venues.list': R<'admin', Paged & { q?: string; status?: VenueStatus; plan?: PlanId; quiet?: boolean; /** Only places of our list, the longest unchecked first. */ listed?: boolean }, Page<AdminVenueRow>>;
+  'admin.venues.list': R<'admin', Paged & { q?: string; status?: VenueStatus; plan?: PlanId; quiet?: boolean; /** Only places of our list, the longest unchecked first. */ listed?: boolean; /** Only trials and paid plans that end within 7 days, the first to end at the top. */ ending?: boolean }, Page<AdminVenueRow>>;
   'admin.venues.get': R<'admin', V, AdminVenue>;
   /** A venue without an owner, public at once. Everything else about it is edited with `biz.*`. */
   'admin.venues.create': W<'admin', { name: string; kind: VenueKind; address: string; lat: number; lng: number; notDuplicate?: boolean }, BizVenue>;

@@ -123,6 +123,24 @@ test('a reported recording can be played by the one who decides, and only as lon
   assert.ok(crew?.kind === 'report' && crew.report.social === 'group' && crew.report.voice === null);
 });
 
+test('the plan of every place on the list, and only those that end within a week', async () => {
+  const b = await bench();
+  await b.enter('Ania');
+  const { items } = await b.api.call('admin.venues.list', { limit: 100 });
+  assert.ok(items.every(({ plan, planBy, planUntil, planRenew }) => (plan === 'base' ? planBy === 'free' && planUntil === null : typeof planUntil === 'string') && typeof planRenew === 'boolean'));
+  const paid = items.find(({ plan, planBy }) => plan === 'pro' && planBy === 'paid');
+  assert.ok(paid);
+  const soon = new Date(b.now() + 5 * 86_400_000).toISOString();
+  const ending = async () => (await b.api.call('admin.venues.list', { ending: true, limit: 100 })).items;
+  assert.ok(!(await ending()).some(({ id }) => id === paid.id));
+  await b.api.call('admin.venues.setPlan', { venueId: paid.id, plan: 'vip', until: soon, monthGrosze: 19_900, note: '' });
+  const now = await ending();
+  assert.equal(now.find(({ id }) => id === paid.id)?.plan, 'vip');
+  assert.deepEqual(now.map(({ planUntil }) => planUntil), now.map(({ planUntil }) => planUntil).sort());
+  const { since, until } = (await b.api.call('admin.venues.get', { venueId: paid.id })).plan;
+  assert.ok(since && until && since < until);
+});
+
 test('the list of real places: the longest unchecked first, and one tap says that it was checked today', async () => {
   const b = await bench();
   await b.enter('Ania');

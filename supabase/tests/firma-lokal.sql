@@ -285,15 +285,16 @@ do $$
 declare v jsonb;
 begin
   v := pg_temp.good('owner', 'biz.plan.get');
-  perform pg_temp.yes('kształt PlanState', pg_temp.keys(v) = 'by founderPlaces limits plan proMonthGrosze renew request trialAvailable until used'
+  perform pg_temp.yes('kształt PlanState', pg_temp.keys(v) = 'by founderPlaces limits plan proMonthGrosze renew request since trialAvailable until used'
     and pg_temp.keys(v -> 'used') = 'activeOffers liveStories photos team upcomingEvents');
-  perform pg_temp.yes('BASE', v ->> 'plan' = 'base' and v ->> 'by' = 'free' and v -> 'until' = 'null' and v -> 'trialAvailable' = 'true' and v ->> 'proMonthGrosze' = '7900'
+  perform pg_temp.yes('BASE', v ->> 'plan' = 'base' and v ->> 'by' = 'free' and v -> 'until' = 'null' and v -> 'since' = 'null' and v -> 'trialAvailable' = 'true' and v ->> 'proMonthGrosze' = '7900'
     and v ->> 'founderPlaces' = '30' and v #>> '{used,team}' = '2' and v #>> '{used,photos}' = '2' and v #>> '{used,activeOffers}' = '1');
   perform pg_temp.bad('owner', 'biz.stories.publish', '{"story":{"photo":null,"text":{"pl":"Hej"},"action":null,"hours":24}}', 'not_allowed', 'plan');
   perform pg_temp.bad('owner', 'biz.events.save', jsonb_build_object('event', jsonb_build_object('title', '{"pl":"Koncert"}'::jsonb, 'kind', 'music', 'startsAt', private.iso(now() + interval '2 days'))), 'not_allowed', 'plan');
   perform pg_temp.bad('owner', 'biz.plan.startTrial', '{"venueId":"v3"}', 'not_allowed', 'state');
   v := pg_temp.good('owner', 'biz.plan.startTrial', '{"onceKey":"22222222-2222-4222-8222-222222222222"}');
-  perform pg_temp.yes('próba PRO', v ->> 'plan' = 'pro' and v ->> 'by' = 'trial' and v -> 'trialAvailable' = 'false' and (v ->> 'until')::timestamptz between now() + interval '29 days' and now() + interval '31 days');
+  perform pg_temp.yes('próba PRO', v ->> 'plan' = 'pro' and v ->> 'by' = 'trial' and v -> 'trialAvailable' = 'false' and (v ->> 'until')::timestamptz between now() + interval '29 days' and now() + interval '31 days'
+    and (v ->> 'since')::timestamptz between now() - interval '1 minute' and now());
   perform pg_temp.yes('powtórka', pg_temp.good('owner', 'biz.plan.startTrial', '{"onceKey":"22222222-2222-4222-8222-222222222222"}') = v and (select count(*) from public.plan_periods) = 1);
   perform pg_temp.bad('owner', 'biz.plan.startTrial', '{}', 'conflict', 'trial_used');
   perform pg_temp.yes('wpis w dzienniku', (select count(*) from public.audit_log where action = 'biz.plan.startTrial') = 1);

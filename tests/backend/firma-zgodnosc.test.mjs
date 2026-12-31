@@ -246,7 +246,12 @@ async function weeks(world, later) {
     await no('Ola', 'biz.stickers.order', order(20, { expectGrosze: 100 }), 'conflict: changed');
     await no('Darek', 'biz.stickers.order', order(20), 'not_allowed: role');
     for (const [plan, quantity] of [['base', 20], ['pro', 30], ['vip', 40]]) {
-      if (plan !== 'base') await ask('Ania', 'admin.venues.setPlan', { venueId: v, plan, until: inDays(6), monthGrosze: 7_900, note: 'faktura 1' });
+      if (plan !== 'base') {
+        await ask('Ania', 'admin.venues.setPlan', { venueId: v, plan, until: inDays(6), monthGrosze: 7_900, note: 'faktura 1' });
+        const { items } = await ask('Ania', 'admin.venues.list', { ending: true });
+        assert.ok(items.some((row) => row.id === v && row.plan === plan && row.planUntil && row.planRenew));
+        assert.ok(Date.parse((await ask('Ola', 'biz.plan.get', { venueId: v })).since) <= clock());
+      }
       const bill = orderBill({ kind: 'stickers', quantity, delivery: 'courier', plan, paid: plan !== 'base' });
       const row = await ask('Ola', 'biz.stickers.order', order(quantity, { expectGrosze: bill.totalGrosze }));
       assert.deepEqual([row.kind, row.stickers, row.itemsGrosze, row.shippingGrosze, row.discountGrosze, row.plan], ['stickers', quantity, bill.itemsGrosze, bill.shippingGrosze, bill.discountGrosze, bill.plan]);
@@ -290,6 +295,7 @@ async function weeks(world, later) {
 
   await part('raport miesiąca', async () => {
     await ask('Ania', 'admin.venues.setPlan', { venueId: v, plan: 'pro', until: inDays(60), monthGrosze: 7_900, note: 'faktura 2' });
+    assert.ok(!(await ask('Ania', 'admin.venues.list', { ending: true })).items.some(({ id }) => id === v));
     await later(Date.parse('2027-04-01T07:59:00Z') - clock());
     assert.equal((await told('Ola', 'biz_month_report')).length, 0);
     await later(2 * MINUTE);

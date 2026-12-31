@@ -283,8 +283,14 @@ select pg_temp.yes('to samo drugi raz niczego nie zmienia', (select count(*) fro
 /* ────────────────────────────────────────────────────────── lokale ── */
 
 select pg_temp.call(:A, 'admin.venues.list', '{"q":"mlask jozefa"}') as l \gset
-select pg_temp.yes('lista lokali', pg_temp.keys(:'l'::jsonb #> '{items,0}', 'id slug name kind kindName listed sample cover hue logo currency status hidden plan planBy hasOwner taps30 lastTapAt town checkedOn') and jsonb_array_length(:'l'::jsonb -> 'items') = 1 and (:'l'::jsonb #>> '{items,0,taps30}')::int = 2);
+select pg_temp.yes('lista lokali', pg_temp.keys(:'l'::jsonb #> '{items,0}', 'id slug name kind kindName listed sample cover hue logo currency status hidden plan planBy planUntil planRenew hasOwner taps30 lastTapAt town checkedOn') and jsonb_array_length(:'l'::jsonb -> 'items') = 1 and (:'l'::jsonb #>> '{items,0,taps30}')::int = 2);
 select pg_temp.yes('ciche lokale', pg_temp.call(:A, 'admin.venues.list', '{"quiet":true}') #>> '{items,0,id}' = 'v-mlask');
+select pg_temp.yes('plan i termin przy lokalu', :'l'::jsonb #>> '{items,0,plan}' = 'pro' and :'l'::jsonb #>> '{items,0,planUntil}' = :'v'::jsonb #>> '{plan,until}' and :'l'::jsonb #> '{items,0,planRenew}' = 'true');
+select pg_temp.yes('kończy się w tydzień: jeszcze nie', jsonb_array_length(pg_temp.call(:A, 'admin.venues.list', '{"ending":true}') -> 'items') = 0);
+begin;
+update public.plan_periods set ends_at = now() + interval '6 days', starts_at = now() - interval '24 days' where venue_id = 'v-mlask' and closed_at is null;
+select pg_temp.yes('kończy się w tydzień', pg_temp.call(:A, 'admin.venues.list', '{"ending":true}') #>> '{items,0,id}' = 'v-mlask' and jsonb_array_length(pg_temp.call(:A, 'admin.venues.list', '{"ending":true,"plan":"vip"}') -> 'items') = 0);
+rollback;
 select pg_temp.yes('strony', (with a as (select pg_temp.call(:A, 'admin.venues.list', '{"limit":2}') x) select jsonb_array_length(x -> 'items') = 2 and jsonb_array_length(pg_temp.call(:A, 'admin.venues.list', jsonb_build_object('limit', 2, 'cursor', x ->> 'cursor')) -> 'items') = 2 from a));
 select pg_temp.no(:A, 'admin.venues.get', '{"venueId":"nie-ma"}', 'not_found');
 select pg_temp.yes('jeden lokal', pg_temp.call(:A, 'admin.venues.get', '{"venueId":"v-mlask"}') #>> '{venue,name}' = 'Mlask Dwa');

@@ -33,10 +33,13 @@ function venueLine(ctx: Ctx, venue: VenueRow): AdminVenueRow {
   const plan = planOf(ctx, venue);
   return {
     ...venueRef(venue), status: venue.status, hidden: venue.hidden, plan, planBy: plan === 'base' ? 'free' : (venue.planBy ?? 'paid'),
+    planUntil: plan === 'base' ? null : venue.planUntil, planRenew: plan === 'base' || venue.renew !== false,
     hasOwner: ownersOf(ctx, venue.id).length > 0, taps30: tapsOf(ctx, venue.id).filter(({ at }) => at > month).length, lastTapAt: lastTapOf(ctx, venue.id),
     town: townHere(venue), checkedOn: venue.listing?.checkedOn ?? null,
   };
 }
+/** The trial or the paid period is over within a week. */
+const endsSoon = (ctx: Ctx, venue: VenueRow): boolean => planOf(ctx, venue) !== 'base' && venue.planUntil !== null && ms(venue.planUntil) <= ctx.now + 7 * DAY;
 export { venueView as adminVenueView };
 function venueView(ctx: Ctx, id: Id): AdminVenue {
   const venue = venueRow(ctx, id);
@@ -94,7 +97,8 @@ export const adminVenues: Handlers = forUsers({
       .filter((venue) => venue.id === args.q || words.every((word) => plain(`${venue.name} ${venue.address}`).includes(word)))
       .filter((venue) => !args.quiet || isQuiet(ctx, venue))
       .filter((venue) => !args.listed || venue.listing)
-      .sort((a, b) => (args.listed && a.listing?.checkedOn !== b.listing?.checkedOn ? ((a.listing?.checkedOn ?? '') < (b.listing?.checkedOn ?? '') ? -1 : 1) : plain(a.name) === plain(b.name) ? (a.id < b.id ? -1 : 1) : plain(a.name) < plain(b.name) ? -1 : 1));
+      .filter((venue) => !args.ending || endsSoon(ctx, venue))
+      .sort((a, b) => (args.ending && a.planUntil !== b.planUntil ? ((a.planUntil ?? '') < (b.planUntil ?? '') ? -1 : 1) : args.listed && a.listing?.checkedOn !== b.listing?.checkedOn ? ((a.listing?.checkedOn ?? '') < (b.listing?.checkedOn ?? '') ? -1 : 1) : plain(a.name) === plain(b.name) ? (a.id < b.id ? -1 : 1) : plain(a.name) < plain(b.name) ? -1 : 1));
     return page(rows, args, (row) => row.id, (row) => venueLine(ctx, row));
   },
   'admin.venues.get': (ctx, { venueId }) => venueView(ctx, venueId),

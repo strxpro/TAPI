@@ -136,6 +136,7 @@ export function planState(ctx: Ctx, venue: VenueRow): PlanState {
     plan,
     by: free ? 'free' : (venue.planBy ?? 'paid'),
     until: free ? null : venue.planUntil,
+    since: free ? null : (ctx.db.by('planSpans', 'venueId', venue.id).find(({ from, until, endedAt }) => endedAt === null && from <= ctx.at && until > ctx.at)?.from ?? null),
     renew: free || venue.renew !== false,
     trialAvailable: venue.trialUsedAt === null && venue.status === 'verified' && free,
     proMonthGrosze: proMonth(ctx, venue),
