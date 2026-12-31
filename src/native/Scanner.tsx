@@ -7,16 +7,16 @@ import type { ScanRequest, ScanResult } from '../bridge/protocol';
 import { playPattern } from './feel';
 import { copy } from './phone';
 
-const INK = '#F4F2ED';
-const NIGHT = '#14161A';
-const MINT = '#57C39F';
+const INK = '#10241F';
+const WHITE = '#FFFFFF';
+const SUN = '#FFCB1F';
 const FADE = 180;
 /** How long the frame stays closed on a read code before the scanner leaves. */
 const HOLD = 160;
 const WRONG = 2200;
 
 /**
- * The camera over the view. It reads codes until one fits, so a stranger's QR on the table
+ * The camera over the view: a sheet of coloured paper with a window cut in it. It reads codes until one fits, so a stranger's QR on the table
  * does not end the scan. It answers exactly once.
  */
 interface Props {
@@ -111,16 +111,18 @@ export function Scanner({ request, onResult, onGone }: Props) {
     finish({ status: 'code', text: data }, HOLD);
   };
 
-  const frame = Math.min(width - 96, height * 0.4, 300);
-  const accent = request.accent ?? MINT;
+  const frame = Math.min(width - 72, height * 0.42, 340);
+  const paper = request.accent ?? SUN;
+  /** The paper is one frame, so thick that it covers the whole phone: the window can move and breathe as one thing. */
+  const cover = Math.max(width, height);
   const blocked = permission !== null && !permission.granted && status !== 'undetermined';
   const askAgain = blocked && permission.canAskAgain;
   const manual = request.manual ?? true;
   const cancel = () => finish({ status: 'cancelled' });
 
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, styles.root, { opacity: shown }]} accessibilityViewIsModal onAccessibilityEscape={cancel}>
-      <StatusBar style="light" animated />
+    <Animated.View style={[StyleSheet.absoluteFill, styles.root, { opacity: shown, backgroundColor: blocked || failed ? paper : INK }]} accessibilityViewIsModal onAccessibilityEscape={cancel}>
+      <StatusBar style="dark" animated />
       {permission?.granted && !failed && (
         <CameraView
           style={[StyleSheet.absoluteFill, { opacity: ready ? 1 : 0 }]}
@@ -138,19 +140,18 @@ export function Scanner({ request, onResult, onGone }: Props) {
         <View style={styles.middle} pointerEvents="none">
           <Animated.View
             style={{
-              width: frame,
-              height: frame,
+              width: frame + 2 * cover,
+              height: frame + 2 * cover,
+              borderWidth: cover,
+              borderRadius: cover + R,
+              borderColor: paper,
               transform: [
                 { translateX: nudge.interpolate({ inputRange: [-1, 1], outputRange: [-18, 18] }) },
                 { scale: breath.interpolate({ inputRange: [0, 1], outputRange: [1, 1.035] }) },
                 { scale: caught.interpolate({ inputRange: [0, 1], outputRange: [1, 0.86] }) },
               ],
             }}
-          >
-            {CORNERS.map((corner, i) => (
-              <View key={i} style={[styles.corner, corner, { borderColor: accent }]} />
-            ))}
-          </Animated.View>
+          />
         </View>
       )}
 
@@ -159,7 +160,7 @@ export function Scanner({ request, onResult, onGone }: Props) {
           <Text style={styles.title} accessibilityRole="header" maxFontSizeMultiplier={1.3}>
             {blocked ? text.noCamera : (request.title ?? text.scanTitle)}
           </Text>
-          <Text style={[styles.hint, wrong && styles.wrong]} maxFontSizeMultiplier={1.4}>
+          <Text style={styles.hint} maxFontSizeMultiplier={1.4}>
             {blocked ? text.noCameraWhy : failed ? text.cameraFailed : wrong ? (request.wrong ?? text.wrongCode) : (request.hint ?? text.scanHint)}
           </Text>
         </View>
@@ -200,31 +201,23 @@ function Pill({ label, onPress, filled = false, selected }: { label: string; onP
 }
 
 const styles = StyleSheet.create({
-  root: { backgroundColor: NIGHT, justifyContent: 'space-between' },
+  root: { justifyContent: 'space-between', overflow: 'hidden' },
   middle: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
-  corner: { position: 'absolute', width: 52, height: 52 },
-  top: { flexDirection: 'row', alignItems: 'flex-start', gap: 16, paddingHorizontal: 20, paddingBottom: 24, backgroundColor: 'rgba(20,22,26,0.55)' },
-  titles: { flex: 1, gap: 4 },
-  title: { color: INK, fontSize: 26, lineHeight: 31, fontWeight: '600', letterSpacing: -0.6 },
-  hint: { color: INK, opacity: 0.8, fontSize: 16, lineHeight: 22 },
-  wrong: { opacity: 1, fontWeight: '700' },
-  close: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(244,242,237,0.16)', alignItems: 'center', justifyContent: 'center' },
-  stroke: { position: 'absolute', width: 18, height: 2.5, borderRadius: 2, backgroundColor: INK },
-  bottom: { flexDirection: 'row', gap: 12, paddingHorizontal: 20, paddingTop: 20, backgroundColor: 'rgba(20,22,26,0.55)' },
+  top: { flexDirection: 'row', alignItems: 'flex-start', gap: 16, paddingHorizontal: 20 },
+  titles: { flex: 1, gap: 8 },
+  title: { color: INK, fontSize: 36, lineHeight: 38, fontWeight: '800', letterSpacing: -1.2 },
+  hint: { color: INK, fontSize: 17, lineHeight: 23, fontWeight: '500' },
+  close: { width: 48, height: 48, borderRadius: 24, backgroundColor: INK, alignItems: 'center', justifyContent: 'center' },
+  stroke: { position: 'absolute', width: 19, height: 3, borderRadius: 2, backgroundColor: WHITE },
+  bottom: { flexDirection: 'row', gap: 10, paddingHorizontal: 20, paddingTop: 20 },
   // The label of the settings does not fit in half a phone.
   stacked: { flexDirection: 'column' },
-  pill: { flexGrow: 1, minHeight: 56, borderRadius: 16, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(244,242,237,0.16)' },
+  pill: { flexGrow: 1, minHeight: 60, borderRadius: 22, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: WHITE },
   filled: { backgroundColor: INK },
-  label: { color: INK, fontSize: 16, fontWeight: '600' },
-  filledLabel: { color: NIGHT },
+  label: { color: INK, fontSize: 17, fontWeight: '700' },
+  filledLabel: { color: WHITE },
   pressed: { transform: [{ scale: 0.96 }] },
 });
 
-const R = 26;
-const W = 4;
-const CORNERS = [
-  { top: 0, left: 0, borderTopWidth: W, borderLeftWidth: W, borderTopLeftRadius: R },
-  { top: 0, right: 0, borderTopWidth: W, borderRightWidth: W, borderTopRightRadius: R },
-  { bottom: 0, left: 0, borderBottomWidth: W, borderLeftWidth: W, borderBottomLeftRadius: R },
-  { bottom: 0, right: 0, borderBottomWidth: W, borderRightWidth: W, borderBottomRightRadius: R },
-] as const;
+/** The corner of the window. */
+const R = 44;

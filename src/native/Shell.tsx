@@ -34,12 +34,10 @@ import { getPrefs, loadStore } from './store';
 import { voice } from './voice';
 
 const VIEW: number = require('../../assets/app.html');
-/** The colours of `theme`. The splash of app.json is NIGHT in both looks, like the opening the view draws after it. */
-const NIGHT = '#14161A';
-const PAPER = '#F4F2ED';
-const SPLASH: Chrome = { statusBar: 'light', background: NIGHT };
-const chromeOf = (look: unknown): Chrome =>
-  look === 'dark' ? SPLASH : { statusBar: 'dark', background: PAPER };
+/** The two colours of the splash (app.json): the first picture of the view stands on the same one. */
+const SUN = '#FFD11D';
+const INK = '#10241F';
+const splash = (): Chrome => (scheme() === 'dark' ? { statusBar: 'light', background: INK } : { statusBar: 'dark', background: SUN });
 interface Chrome {
   statusBar: 'light' | 'dark';
   background: string;
@@ -83,7 +81,7 @@ export function Shell() {
   const insets = useSafeAreaInsets();
   const [page, setPage] = useState<Page | null>(null);
   const [broken, setBroken] = useState(false);
-  const [chrome, setChrome] = useState(SPLASH);
+  const [chrome, setChrome] = useState(splash);
   const [scan, setScan] = useState<{ id: number; request: ScanRequest } | null>(null);
 
   const web = useRef<Web>(null);
@@ -379,10 +377,10 @@ const ANYTHING = ['*'];
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   web: { flex: 1, backgroundColor: 'transparent' },
-  broken: { ...StyleSheet.absoluteFill, backgroundColor: NIGHT, justifyContent: 'flex-end', padding: 24, paddingBottom: 56, gap: 8 },
-  title: { color: PAPER, fontSize: 28, lineHeight: 33, fontWeight: '500', letterSpacing: -0.6 },
-  text: { color: PAPER, opacity: 0.8, fontSize: 17, lineHeight: 24, marginBottom: 20 },
-  button: { minHeight: 56, borderRadius: 16, backgroundColor: '#1F5A46', alignItems: 'center', justifyContent: 'center' },
-  label: { color: PAPER, fontSize: 17, fontWeight: '700' },
+  broken: { ...StyleSheet.absoluteFill, backgroundColor: SUN, justifyContent: 'flex-end', padding: 24, paddingBottom: 56, gap: 8 },
+  title: { color: INK, fontSize: 36, lineHeight: 38, fontWeight: '800', letterSpacing: -1.2 },
+  text: { color: INK, fontSize: 17, lineHeight: 24, fontWeight: '500', marginBottom: 20 },
+  button: { minHeight: 60, borderRadius: 22, backgroundColor: INK, alignItems: 'center', justifyContent: 'center' },
+  label: { color: '#FFFFFF', fontSize: 17, fontWeight: '700' },
   pressed: { transform: [{ scale: 0.97 }] },
 });

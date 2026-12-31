@@ -126,7 +126,7 @@ export interface ScanRequest {
   wrong?: string;
   /** Shows "type the code". Default true. */
   manual?: boolean;
-  /** Colour of the frame, "#rrggbb". */
+  /** The paper round the window of the camera, "#rrggbb". Dark letters lie on it, so a light one. */
   accent?: string;
 }
 export type ScanResult =

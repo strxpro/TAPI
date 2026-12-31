@@ -8,7 +8,6 @@ import { feel, Icon, say, ScanFrame } from '../../kit';
 import { preloadMap } from '../../map';
 import { router, sheets } from '../../shell/app';
 import { preload, type ParamsOf, type ScreenProps } from '../../shell/routes';
-import { ACCENTS } from '../../theme';
 import { copy } from './copy';
 import { Night } from './Night';
 
@@ -55,7 +54,7 @@ export default function Tap({ active }: ScreenProps<'guest.tap'>) {
   const scan = async () => {
     scanning.current = true;
     try {
-      const found = await camera.scan({ title: t('scanTitle'), hint: t('scanHint'), wrong: t('scanWrong'), accept: OURS, accent: ACCENTS.las.text, manual: true });
+      const found = await camera.scan({ title: t('scanTitle'), hint: t('scanHint'), wrong: t('scanWrong'), accept: OURS, manual: true });
       setTrouble(null);
       if (found.status === 'manual') return await type();
       if (found.status === 'cancelled') {

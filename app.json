@@ -27,7 +27,8 @@
       "infoPlist": {
         "CFBundleDevelopmentRegion": "pl",
         "CFBundleAllowMixedLocalizations": true,
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSPhotoLibraryAddUsageDescription": "Zapisujesz tu plakat, kupon albo zdjęcie z TAPI w swojej galerii."
       }
     },
     "android": {

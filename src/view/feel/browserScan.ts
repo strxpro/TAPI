@@ -9,23 +9,25 @@ const EDGE = 720;
 const PAUSE = 90;
 const WRONG = 2200;
 
+/* The paper is the shadow of the window: one coloured sheet over the whole phone with one hole in it. */
 const STYLE = `
-.tp-scan{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;justify-content:space-between;background:#14161A;color:#F4F2ED;opacity:0;transition:opacity .18s ease-out;font:400 16px/1.4 system-ui,sans-serif}
+.tp-scan{position:fixed;inset:0;z-index:2147483000;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;background:#10241F;color:#10241F;opacity:0;transition:opacity .18s ease-out;font:560 17px/1.35 "TAPI Sans",system-ui,sans-serif}
 .tp-scan.on{opacity:1}
+.tp-scan.none{background:var(--tp-paper)}
 .tp-scan video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.tp-scan header,.tp-scan footer{position:relative;display:flex;gap:12px;padding:20px;background:rgb(20 22 26/.55)}
-.tp-scan header{padding-top:calc(var(--safe-top,0px) + 12px);align-items:flex-start;gap:16px}
-.tp-scan footer{padding-bottom:calc(var(--safe-bottom,0px) + 16px)}
-.tp-scan h2{margin:0;font-size:26px;line-height:1.2;font-weight:800;letter-spacing:-.015em}
-.tp-scan p{margin:4px 0 0;opacity:.85}
+.tp-scan header,.tp-scan footer{position:relative;display:flex;gap:10px;padding:20px}
+.tp-scan header{padding-top:calc(var(--safe-top,0px) + 14px);align-items:flex-start;gap:16px}
+.tp-scan footer{padding-bottom:calc(var(--safe-bottom,0px) + 20px)}
+.tp-scan h2{margin:0;font-size:38px;line-height:1;font-weight:900;letter-spacing:-.03em;text-wrap:balance}
+.tp-scan p{margin:8px 0 0}
 .tp-scan header div{flex:1}
-.tp-scan button{appearance:none;border:0;color:inherit;font:700 17px/1 system-ui,sans-serif;background:rgb(244 242 237/.16);min-height:56px;border-radius:28px;flex:1;transition:transform .12s ease-out}
+.tp-scan button{appearance:none;border:0;color:#10241F;font:800 17px/1 "TAPI Sans",system-ui,sans-serif;background:#fff;min-height:60px;border-radius:22px;flex:1;transition:transform .12s ease-out;-webkit-tap-highlight-color:transparent}
 .tp-scan button:active{transform:scale(.96)}
-.tp-scan button[aria-pressed=true]{background:#F4F2ED;color:#14161A}
-.tp-scan header button{flex:0 0 44px;min-height:44px;border-radius:22px;font-size:0;background-image:linear-gradient(currentColor,currentColor),linear-gradient(currentColor,currentColor);background-size:18px 2.5px,2.5px 18px;background-position:center;background-repeat:no-repeat;rotate:45deg}
-.tp-scan svg{position:absolute;left:50%;top:50%;width:min(300px,100vw - 96px,40vh);translate:-50% -50%;fill:none;stroke:var(--tp-accent);stroke-width:5;stroke-linecap:round}
+.tp-scan button[aria-pressed=true]{background:#10241F;color:#fff}
+.tp-scan header button{flex:0 0 48px;min-height:48px;border-radius:24px;font-size:0;background:linear-gradient(#fff,#fff) center/19px 3px no-repeat,linear-gradient(#fff,#fff) center/3px 19px no-repeat #10241F;rotate:45deg}
+.tp-scan i{position:absolute;left:50%;top:50%;width:min(340px,100vw - 72px,42vh);aspect-ratio:1;translate:-50% -50%;border-radius:44px;box-shadow:0 0 0 200vmax var(--tp-paper)}
 .tp-scan [hidden]{display:none}
-@media (prefers-reduced-motion:no-preference){.tp-scan svg{animation:tp-breath 2.2s ease-in-out infinite alternate}.tp-scan svg.no{animation:tp-no .35s ease-out}}
+@media (prefers-reduced-motion:no-preference){.tp-scan i{animation:tp-breath 1.1s ease-in-out infinite alternate}.tp-scan i.no{animation:tp-no .35s ease-out}}
 @keyframes tp-breath{to{scale:1.035}}
 @keyframes tp-no{25%{translate:calc(-50% + 14px) -50%}50%{translate:calc(-50% - 10px) -50%}75%{translate:calc(-50% + 5px) -50%}}
 `;
@@ -47,17 +49,13 @@ export function scan(request: ScanRequest, locale: Locale, feel: (steps: Step[])
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-modal', 'true');
   root.setAttribute('aria-label', request.title ?? text.scanTitle);
-  root.style.setProperty('--tp-accent', request.accent ?? '#F4F2ED');
+  root.style.setProperty('--tp-paper', request.accent ?? '#FFCB1F');
 
   const style = make('style', STYLE);
   const video = make('video');
   video.muted = true;
   video.playsInline = true;
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('viewBox', '0 0 200 200');
-  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  path.setAttribute('d', 'M4 38V22A18 18 0 0 1 22 4H38M162 4h16a18 18 0 0 1 18 18v16M196 162v16a18 18 0 0 1-18 18h-16M38 196H22a18 18 0 0 1-18-18v-16');
-  svg.append(path);
+  const hole = make('i');
 
   const header = make('header');
   const titles = make('div');
@@ -78,7 +76,7 @@ export function scan(request: ScanRequest, locale: Locale, feel: (steps: Step[])
   manual.type = 'button';
   manual.hidden = request.manual === false;
   footer.append(torch, manual);
-  root.append(style, video, svg, header, footer);
+  root.append(style, video, hole, header, footer);
 
   return new Promise((resolve) => {
     const focusBefore = document.activeElement;
@@ -122,10 +120,10 @@ export function scan(request: ScanRequest, locale: Locale, feel: (steps: Step[])
       refused = { text: code, at: Date.now() };
       feel([{ t: 0, type: 'warning' }]);
       hint.textContent = request.wrong ?? text.wrongCode;
-      svg.classList.add('no');
+      hole.classList.add('no');
       clearTimeout(wrongTimer);
       wrongTimer = setTimeout(() => {
-        svg.classList.remove('no');
+        hole.classList.remove('no');
         hint.textContent = request.hint ?? text.scanHint;
       }, WRONG);
     };
@@ -149,7 +147,8 @@ export function scan(request: ScanRequest, locale: Locale, feel: (steps: Step[])
     };
 
     const noCamera = (blocked: boolean) => {
-      svg.remove();
+      hole.remove();
+      root.classList.add('none');
       if (blocked) title.textContent = text.noCamera;
       hint.textContent = blocked ? text.noCameraWhy : text.cameraFailed;
     };
