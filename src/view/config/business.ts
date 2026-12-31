@@ -34,6 +34,7 @@ import type {
   TalkSign,
   TalkTheme,
   VenueKind,
+  VenueRankKey,
   VenueTrait,
 } from '../api/contract';
 
@@ -46,6 +47,20 @@ export const PRICES = {
   /** No yearly price yet. Sponsored places are always marked „Reklama”. */
   vip: { month: 19_900, year: null },
   stand: { one: 9_900, three: 24_900, courier: 1_900, handover: 0 },
+  /**
+   * TO BE CONFIRMED BY THE OWNER OF TAPI before the first order: the numbers of stickers and what a plan takes off
+   * are copied from the first version of the app, nobody has compared them with a printing house yet.
+   * Counted by `orderBill()` (config/orders.ts) and by the database, only for a paid plan: a trial is not a discount.
+   */
+  standOffPercent: { base: 0, pro: 50, vip: 70 } satisfies Record<PlanId, number>,
+  stickers: {
+    /** Ten more stickers. */
+    ten: { base: 2_500, pro: 1_500, vip: 800 } satisfies Record<PlanId, number>,
+    /** The first ten of an order for 0 zł. */
+    firstTenFree: { base: true, pro: false, vip: true } satisfies Record<PlanId, boolean>,
+    courier: { base: 3_000, pro: 0, vip: 0 } satisfies Record<PlanId, number>,
+    handover: 0,
+  },
   /** TAPI takes nothing from bookings. */
   bookingFeePercent: 0,
 } as const;
@@ -131,12 +146,20 @@ export const OFFER = {
   maxStock: 1_000,
   /** Suggested price of a small reward: three first visits. */
   suggestedCost: 300,
+  /** „Od której wizyty” and „ekipa od ilu osób”: [least, most], and what stands there first. */
+  visitsFrom: [2, 20],
+  suggestedVisits: 3,
+  crew: [2, 20],
+  suggestedCrew: 4,
 } as const;
 
 export const COUPON = {
-  minutes: 10,
+  /** `keep: 'short'`, and the least a coupon „do końca dnia” gets when the venue is about to close. */
+  minutes: 15,
+  /** `keep: 'week'`. */
+  weekDays: 7,
   codeLength: 6,
-  /** Coupons one guest can take in 24 hours. One active at a time. */
+  /** Coupons one guest can take in 24 hours. One `short` active at a time; longer ones wait beside it, one per offer. */
   perDay: 5,
   /** After TAK the coupon lives at least this much longer, once: time to hold the button. */
   confirmSeconds: 60,
@@ -327,10 +350,12 @@ export const LIMITS = {
   menuItems: 300,
   reportsPerDay: 10,
   exportsPerDay: 3,
-  menuScansPerDay: 10,
+  /** Pages of the menu read in 24 hours. A PDF counts as one. */
+  menuScansPerDay: 20,
   teamInviteDays: 7,
   storyHours: [6, 24, 48],
   eventDaysAhead: 365,
+  /** Open orders of one kind: one of stands and one of stickers. */
   openStandOrders: 1,
   standCodeChangesPerDay: 3,
   revealsPerDay: 30,
@@ -344,11 +369,29 @@ export const LIMITS = {
   broadcastsPerWeek: 2,
   quietFrom: '21:00',
   quietTo: '09:00',
+  /** Taps of the last minutes come as one message to whoever asked for them, no more often than this. */
+  tapsDigestMin: 15,
+  /** What an owner may call an average bill: [least, most]. */
+  averageBillGrosze: [100, 1_000_000],
   /** A paying venue without a tap for this long shows up for a call. */
   quietVenueDays: 10,
   photoBytes: 6_000_000,
   minAge: 16,
 } as const;
+
+/** Stickers with the code of a venue: how many in one order, and how many go with every parcel with a stand, for 0 zł. */
+export const STICKER_ORDER = { min: 10, max: 100, step: 10, withStand: 10 } as const;
+
+/** Badges of a venue, from all its taps since the beginning. No better place on the map and no discount behind them. */
+export const VENUE_RANKS: readonly { key: VenueRankKey; from: number; name: L10n }[] = [
+  { key: 'bronze', from: 1, name: { pl: 'Brąz', en: 'Bronze', it: 'Bronzo' } },
+  { key: 'silver', from: 300, name: { pl: 'Srebro', en: 'Silver', it: 'Argento' } },
+  { key: 'gold', from: 900, name: { pl: 'Złoto', en: 'Gold', it: 'Oro' } },
+  { key: 'platinum', from: 1_800, name: { pl: 'Platyna', en: 'Platinum', it: 'Platino' } },
+];
+
+/** The menu read from photos: pages joined in one go, and how big a PDF may be. */
+export const MENU_SCAN = { pages: 10, pdfBytes: 10_000_000, pdfPages: 10 } as const;
 
 /** When a matter in the admin's queue is due, in hours. `null` = no promise. Shown to the venue as „do 2 dni”. */
 export const QUEUE_DUE_HOURS: Record<QueueKind, number | null> = {
@@ -689,7 +732,7 @@ export const QUEUE_KINDS: Record<QueueKind, L10n> = {
   venue_claim: { pl: 'Ktoś prosi o swój lokal', en: 'Someone claims a venue', it: 'Qualcuno rivendica un locale' },
   venue_change: { pl: 'Zmiana danych lokalu', en: 'Venue details changed', it: 'Dati del locale modificati' },
   report: { pl: 'Zgłoszenie treści', en: 'Content report', it: 'Segnalazione' },
-  stand_order: { pl: 'Zamówienie stojaka', en: 'Stand order', it: 'Ordine di un espositore' },
+  stand_order: { pl: 'Zamówienie stojaka albo naklejek', en: 'Order of a stand or stickers', it: 'Ordine di espositore o adesivi' },
   billing: { pl: 'Prośba o plan', en: 'Plan request', it: 'Richiesta di un piano' },
   account_deletion: { pl: 'Usunięcie konta', en: 'Account deletion', it: 'Eliminazione account' },
 };
@@ -715,7 +758,7 @@ export const MONTHS: Record<Locale, readonly string[]> = {
  *
  * What stands in the braces: {date} „5 sty” (day and `MONTHS`), {time} „18:30”, both in the venue's time zone;
  * {points} of `points_adjusted` with its sign, „+50”; {name} the first name; {plan} „PRO”; {reason} from
- * DECISION_REASONS; {text} what a person wrote, cut to 120 characters, for `admin_queue_new` from QUEUE_KINDS.
+ * DECISION_REASONS; {what} from ORDER_NAMES; {text} what a person wrote, cut to 120 characters, for `admin_queue_new` from QUEUE_KINDS.
  *
  * `room_message`: one inbox entry per room, moved up and rewritten; one push until the person opens the room.
  *
@@ -725,7 +768,7 @@ export const MONTHS: Record<Locale, readonly string[]> = {
  * A muted conversation sends no push; only `talk_mention` gets through, and only with `mentionsRing`.
  * A mention in an evening is `talk_mention` too. An answer to my message counts as a mention.
  */
-export type NotificationTopic = NotifyTopic | 'biz.bookings' | 'biz.reviews' | 'biz.weeklyReport' | 'offers' | 'always';
+export type NotificationTopic = NotifyTopic | 'biz.bookings' | 'biz.reviews' | 'biz.weeklyReport' | 'biz.taps' | 'biz.orders' | 'offers' | 'always';
 
 export const NOTIFICATIONS: Record<
   NotificationKind,
@@ -917,48 +960,48 @@ export const NOTIFICATIONS: Record<
     body: { pl: '{venue}. {reason}. {text}', en: '{venue}. {reason}. {text}', it: '{venue}. {reason}. {text}' },
   },
   biz_trial_ending: {
-    topic: 'always', push: true, to: 'biz_plan',
+    topic: 'biz.orders', push: true, to: 'biz_plan',
     title: { pl: 'Próba PRO trwa do {date}', en: 'Your PRO trial ends on {date}', it: 'La prova PRO finisce il {date}' },
     body: { pl: '{venue} przejdzie potem na BASE za 0 zł. Niczego nie pobierzemy.', en: '{venue} then moves to BASE for 0 zł. We will not charge anything.', it: '{venue} passerà poi a BASE, 0 zł. Non addebiteremo nulla.' },
   },
   biz_trial_ended: {
-    topic: 'always', push: true, to: 'biz_plan',
+    topic: 'biz.orders', push: true, to: 'biz_plan',
     title: { pl: 'Koniec próby PRO', en: 'Your PRO trial is over', it: 'La prova PRO è finita' },
     body: { pl: '{venue} działa dalej na BASE. Nadmiarowe oferty czekają wstrzymane.', en: '{venue} keeps running on BASE. Extra offers are paused.', it: '{venue} continua con BASE. Le offerte in più sono in pausa.' },
   },
   biz_plan_ending: {
-    topic: 'always', push: true, to: 'biz_plan',
+    topic: 'biz.orders', push: true, to: 'biz_plan',
     title: { pl: '{plan} działa jeszcze do {date}', en: '{plan} runs until {date}', it: '{plan} attivo ancora fino al {date}' },
     body: { pl: '{venue}. Chcesz dalej? Poproś o fakturę.', en: '{venue}. Want to keep it? Ask for an invoice.', it: '{venue}. Vuoi continuare? Chiedi la fattura.' },
   },
   biz_plan_ended: {
-    topic: 'always', push: true, to: 'biz_plan',
+    topic: 'biz.orders', push: true, to: 'biz_plan',
     title: { pl: 'Koniec planu {plan}', en: 'Your {plan} plan is over', it: 'Il piano {plan} è finito' },
     body: { pl: '{venue} działa dalej na BASE. Nadmiarowe oferty czekają wstrzymane.', en: '{venue} keeps running on BASE. Extra offers are paused.', it: '{venue} continua con BASE. Le offerte in più sono in pausa.' },
   },
   biz_plan_active: {
-    topic: 'always', push: true, to: 'biz_plan',
+    topic: 'biz.orders', push: true, to: 'biz_plan',
     title: { pl: '{plan} działa do {date}', en: '{plan} is active until {date}', it: '{plan} attivo fino al {date}' },
     body: { pl: '{venue}', en: '{venue}', it: '{venue}' },
   },
   biz_plan_rejected: {
-    topic: 'always', push: true, to: 'biz_plan',
+    topic: 'biz.orders', push: true, to: 'biz_plan',
     title: { pl: 'Nie włączyliśmy planu {plan}', en: 'We did not activate {plan}', it: 'Non abbiamo attivato {plan}' },
     body: { pl: '{venue}. {text}', en: '{venue}. {text}', it: '{venue}. {text}' },
   },
   biz_stand_accepted: {
-    topic: 'always', push: true, to: 'biz_stands',
-    title: { pl: 'Stojak: mamy zamówienie', en: 'Stand: we have your order', it: 'Espositore: ordine ricevuto' },
+    topic: 'biz.orders', push: true, to: 'biz_stands',
+    title: { pl: '{what}: mamy zamówienie', en: '{what}: we have your order', it: '{what}: ordine ricevuto' },
     body: { pl: 'Odezwiemy się z fakturą.', en: 'We will send you the invoice.', it: 'Ti invieremo la fattura.' },
   },
   biz_stand_shipped: {
-    topic: 'always', push: true, to: 'biz_stands',
-    title: { pl: 'Stojak w drodze', en: 'Your stand is on its way', it: 'Il tuo espositore è in viaggio' },
+    topic: 'biz.orders', push: true, to: 'biz_stands',
+    title: { pl: '{what} w drodze', en: '{what} on the way', it: '{what} in viaggio' },
     body: { pl: '{venue}. {text}', en: '{venue}. {text}', it: '{venue}. {text}' },
   },
   biz_stand_cancelled: {
-    topic: 'always', push: true, to: 'biz_stands',
-    title: { pl: 'Zamówienie stojaka odwołane', en: 'Stand order cancelled', it: 'Ordine dell’espositore annullato' },
+    topic: 'biz.orders', push: true, to: 'biz_stands',
+    title: { pl: '{what}: zamówienie odwołane', en: '{what}: order cancelled', it: '{what}: ordine annullato' },
     body: { pl: '{venue}. {text}', en: '{venue}. {text}', it: '{venue}. {text}' },
   },
   biz_weekly_report: {
@@ -966,11 +1009,27 @@ export const NOTIFICATIONS: Record<
     title: { pl: 'Tydzień: stuknięcia {taps}, kupony {coupons}', en: 'This week: taps {taps}, coupons {coupons}', it: 'Settimana: tocchi {taps}, coupon {coupons}' },
     body: { pl: '{venue}. Nowi goście: {newGuests}', en: '{venue}. New guests: {newGuests}', it: '{venue}. Nuovi ospiti: {newGuests}' },
   },
+  biz_month_report: {
+    topic: 'biz.weeklyReport', push: true, to: 'biz_results',
+    title: { pl: 'Raport miesiąca jest gotowy', en: 'Your monthly report is ready', it: 'Il report del mese è pronto' },
+    body: { pl: '{venue}. Stuknięcia: {taps}, kupony: {coupons}, nowi goście: {newGuests}', en: '{venue}. Taps: {taps}, coupons: {coupons}, new guests: {newGuests}', it: '{venue}. Tocchi: {taps}, coupon: {coupons}, nuovi ospiti: {newGuests}' },
+  },
+  biz_taps: {
+    topic: 'biz.taps', push: true, to: 'biz_today',
+    title: { pl: 'Nowe stuknięcia: {taps}', en: 'New taps: {taps}', it: 'Nuovi tocchi: {taps}' },
+    body: { pl: '{venue}. Pierwszy raz: {newGuests}. Wzięte kupony: {coupons}.', en: '{venue}. First time here: {newGuests}. Coupons taken: {coupons}.', it: '{venue}. Prima volta: {newGuests}. Coupon presi: {coupons}.' },
+  },
   admin_queue_new: {
     topic: 'always', push: true, to: 'admin_queue',
     title: { pl: 'Nowa sprawa w kolejce', en: 'New item in the queue', it: 'Nuovo caso in coda' },
     body: { pl: '{text}', en: '{text}', it: '{text}' },
   },
+};
+
+/** {what} in the messages about an order. */
+export const ORDER_NAMES: Record<'stand' | 'stickers', L10n> = {
+  stand: { pl: 'Stojak', en: 'Stand', it: 'Espositore' },
+  stickers: { pl: 'Naklejki', en: 'Stickers', it: 'Adesivi' },
 };
 
 /* ═════════════════════════════════════════════════════════ what the DB knows ═══ */
@@ -1026,6 +1085,10 @@ export const APP_CONFIG = {
   interests: INTERESTS,
   decision_reasons: DECISION_REASONS,
   queue_kinds: QUEUE_KINDS,
+  order_names: ORDER_NAMES,
+  sticker_order: STICKER_ORDER,
+  venue_ranks: VENUE_RANKS.map(({ key, from }) => ({ key, from })),
+  menu_scan: MENU_SCAN,
   months: MONTHS,
   stickers: STICKERS,
   poll_questions: POLL_QUESTIONS,

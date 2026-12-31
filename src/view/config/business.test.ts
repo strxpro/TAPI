@@ -6,7 +6,7 @@ import { NOTIFICATIONS, TEXT } from './business';
 test('a title of a notification fits a locked phone in every language', () => {
   // The longest things that really stand there; names of venues, events and whole texts have no place in a title.
   const vars = {
-    date: '30 wrz', time: '18:30', points: '+10000', stars: 5, plan: 'PRO', taps: 9999, coupons: 9999,
+    date: '30 wrz', time: '18:30', points: '+10000', stars: 5, plan: 'PRO', what: 'Espositore', taps: 9999, coupons: 9999,
     name: 'Maksymilianna', room: 'x'.repeat(TEXT.roomName), title: 'x'.repeat(TEXT.broadcastTitle),
   };
   for (const [kind, { title }] of Object.entries(NOTIFICATIONS)) {

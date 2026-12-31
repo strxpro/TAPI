@@ -324,14 +324,14 @@ const plWritten: Written = {
   offerWhy: {
     sign_in: 'Potrzebne konto', points: 'Brakuje punktów', tap: 'Najpierw stuknij w tym lokalu', used: 'Ta oferta już za Tobą',
     window: 'Nie o tej porze', closed: 'Lokal jest zamknięty', sold_out: 'Rozeszło się', other_active: 'Masz już otwarty kupon',
-    day_limit: 'Na dziś koniec kuponów',
+    day_limit: 'Na dziś koniec kuponów', first_only: 'Tylko na pierwszą wizytę', visits: 'Jeszcze nie ta wizyta',
   },
   redeem: {
     yes: 'TAK',
     no: 'NIE',
     why: {
       unknown: 'Nie znamy takiego kodu', expired: 'Kupon wygasł', used: 'Kupon już wykorzystany', cancelled: 'Kupon oddany przez gościa',
-      other_venue: 'Kupon do innego lokalu',
+      other_venue: 'Kupon do innego lokalu', not_now: 'Nie o tej porze',
     },
   },
   stopWhy: {
@@ -375,6 +375,7 @@ const plWritten: Written = {
       plan: { title: 'Tego nie ma w Twoim planie', body: 'Zobacz, co daje wyższy. Nic nie włączy się samo.', button: 'seePlans' },
       off: { title: 'To jest teraz wyłączone', body: 'Zajrzyj później.', button: 'back' },
       state: { title: 'Tego już nie da się zmienić', body: 'Coś ruszyło w międzyczasie. Odśwież i zobacz, jak jest teraz.', button: 'refresh' },
+      audience: { title: 'Ta oferta czeka na inną wizytę', body: 'Jest za pierwszą wizytę albo dopiero od którejś z kolei. Zobacz inne w tym lokalu.', button: 'show' },
     },
     not_found: { title: 'Nie ma tego tutaj', body: 'Mogło zniknąć albo w kodzie jest pomyłka. Sprawdź i spróbuj jeszcze raz.', button: 'back' },
     invalid: { title: 'Popraw zaznaczone pola', body: 'Reszta zostaje, jak była.', button: 'edit' },
@@ -599,14 +600,14 @@ const enWritten: Written = {
   offerWhy: {
     sign_in: 'You need an account', points: 'Not enough points', tap: 'Tap in this venue first', used: 'You have had this one',
     window: 'Not at this hour', closed: 'The venue is closed', sold_out: 'All gone', other_active: 'You already have a coupon open',
-    day_limit: 'No more coupons today',
+    day_limit: 'No more coupons today', first_only: 'First visit only', visits: 'Not this visit yet',
   },
   redeem: {
     yes: 'YES',
     no: 'NO',
     why: {
       unknown: 'We do not know this code', expired: 'This coupon has expired', used: 'This coupon has been used',
-      cancelled: 'The guest returned this coupon', other_venue: 'This coupon is for another venue',
+      cancelled: 'The guest returned this coupon', other_venue: 'This coupon is for another venue', not_now: 'Not at this hour',
     },
   },
   stopWhy: {
@@ -649,6 +650,7 @@ const enWritten: Written = {
       plan: { title: 'Your plan does not include this', body: 'See what the next one gives you. Nothing switches on by itself.', button: 'seePlans' },
       off: { title: 'This is switched off for now', body: 'Look in again later.', button: 'back' },
       state: { title: 'This can no longer be changed', body: 'Something moved in the meantime. Refresh to see where it stands.', button: 'refresh' },
+      audience: { title: 'This offer is for another visit', body: 'It is for a first visit, or only from a later one. See the others in this venue.', button: 'show' },
     },
     not_found: { title: 'It is not here', body: 'It may be gone, or the code has a typo. Check it and try again.', button: 'back' },
     invalid: { title: 'Check the marked fields', body: 'Everything else stays as it was.', button: 'edit' },
@@ -878,14 +880,14 @@ const itWritten: Written = {
   offerWhy: {
     sign_in: 'Serve un account', points: 'Mancano punti', tap: 'Prima un tocco in questo locale', used: 'Questa l’hai già presa',
     window: 'Non a quest’ora', closed: 'Il locale è chiuso', sold_out: 'Esaurita', other_active: 'Hai già un coupon aperto',
-    day_limit: 'Per oggi basta coupon',
+    day_limit: 'Per oggi basta coupon', first_only: 'Solo alla prima visita', visits: 'Non ancora a questa visita',
   },
   redeem: {
     yes: 'SÌ',
     no: 'NO',
     why: {
       unknown: 'Codice sconosciuto', expired: 'Coupon scaduto', used: 'Coupon già usato', cancelled: 'Coupon restituito dall’ospite',
-      other_venue: 'Coupon di un altro locale',
+      other_venue: 'Coupon di un altro locale', not_now: 'Non a quest’ora',
     },
   },
   stopWhy: {
@@ -928,6 +930,7 @@ const itWritten: Written = {
       plan: { title: 'Il tuo piano non lo prevede', body: 'Guarda cosa offre quello superiore. Niente si attiva da solo.', button: 'seePlans' },
       off: { title: 'Per ora è disattivato', body: 'Ripassa più tardi.', button: 'back' },
       state: { title: 'Non si può più modificare', body: 'Nel frattempo è cambiato qualcosa. Aggiorna per vedere com’è ora.', button: 'refresh' },
+      audience: { title: 'Questa offerta è per un’altra visita', body: 'Vale alla prima visita oppure solo da una certa visita in poi. Guarda le altre del locale.', button: 'show' },
     },
     not_found: { title: 'Qui non c’è', body: 'Forse non esiste più o c’è un errore nel codice. Controlla e riprova.', button: 'back' },
     invalid: { title: 'Correggi i campi segnati', body: 'Il resto rimane com’era.', button: 'edit' },

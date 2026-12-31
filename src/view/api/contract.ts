@@ -117,7 +117,9 @@ export interface ErrorDetails {
       /** Switched off by a feature flag or by the venue. */
       | 'off'
       /** This change is not possible from the current state. */
-      | 'state';
+      | 'state'
+      /** The offer is for somebody else: for a first visit, or from a later one (`Offer.audience`). */
+      | 'audience';
   };
   not_found: Record<string, never>;
   /** Keyed by the argument, nested ones with a dot: "discount.lowest30Grosze". */
@@ -390,6 +392,8 @@ export type NotificationKind =
   | 'biz_stand_shipped'
   | 'biz_stand_cancelled'
   | 'biz_weekly_report'
+  | 'biz_month_report'
+  | 'biz_taps'
   // admin
   | 'admin_queue_new';
 
@@ -573,6 +577,8 @@ export interface VenueLinks {
 export interface VenueDetail extends VenueCard {
   about: L10n;
   phone: string | null;
+  /** Only when the owner wants guests to see it. */
+  email?: string | null;
   links: VenueLinks;
   photos: Photo[];
   timezone: string;
@@ -846,6 +852,20 @@ export type OfferReward =
   /** Off the bill, alcohol excluded. */
   | { type: 'percent'; percent: number };
 
+/** „Dla kogo”. All but `points` cost 0 points and need a tap in this venue within the last 20 hours, one coupon per tap. */
+export type OfferAudience =
+  /** For points: `cost` > 0, no tap needed. */
+  | { type: 'points' }
+  | { type: 'every_tap' }
+  /** The very first tap of this guest in this venue. */
+  | { type: 'first_tap' }
+  /** From this visit on: `from: 3` = the third and every later one. */
+  | { type: 'visits'; from: number }
+  /** One coupon for a table of at least `people`. The staff counts them and says so in `biz.redeem.confirm`. */
+  | { type: 'crew'; people: number };
+/** How long a taken coupon lives: `COUPON.minutes`, until the venue closes today, `COUPON.weekDays` days. Never past `validTo`. */
+export type OfferKeep = 'short' | 'today' | 'week';
+
 export type OfferStatus = 'draft' | 'scheduled' | 'live' | 'paused' | 'sold_out' | 'ended';
 
 /** What an owner publishes, seen by a guest. */
@@ -863,10 +883,15 @@ export interface Offer {
   window: OfferWindow | null;
   /** `null` = no limit. */
   left: number | null;
+  audience?: OfferAudience;
+  keep?: OfferKeep;
   my: {
     /** Hold to claim now. When false, `why` says what is missing. */
     canClaim: boolean;
-    why: null | 'sign_in' | 'points' | 'tap' | 'used' | 'window' | 'closed' | 'sold_out' | 'other_active' | 'day_limit';
+    /** `first_only`: I have been here before. `visits`: not enough visits yet, compare `my.visits` with `audience.from`. */
+    why: null | 'sign_in' | 'points' | 'tap' | 'used' | 'window' | 'closed' | 'sold_out' | 'other_active' | 'day_limit' | 'first_only' | 'visits';
+    /** My taps in this venue so far. */
+    visits?: number;
   };
 }
 export interface OfferWindow {
@@ -877,7 +902,7 @@ export interface OfferWindow {
 }
 
 export type ClaimStatus = 'active' | 'used' | 'expired' | 'cancelled';
-/** A guest's coupon: one use, ten minutes. Title, terms, reward and cost stay as they were when it was taken. */
+/** A guest's coupon: one use, for as long as `keep` says. Title, terms, reward and cost stay as they were when it was taken. */
 export interface Claim {
   id: Id;
   status: ClaimStatus;
@@ -894,6 +919,11 @@ export interface Claim {
   createdAt: Iso;
   /** May move once by a minute, when the staff has just seen TAK: count down to the latest answer. */
   expiresAt: Iso;
+  keep?: OfferKeep;
+  /** The days and hours when the staff can accept it, as they were when it was taken. */
+  window?: OfferWindow | null;
+  /** At least this many people at the table, `null` = no such rule. */
+  crew?: number | null;
   usedAt: Iso | null;
   /** The points came back. */
   refunded: boolean;
@@ -1488,6 +1518,9 @@ export interface BizVenue extends BizVenueRef {
   lng: number;
   timezone: string;
   phone: string | null;
+  email?: string | null;
+  /** Do guests see the e-mail. */
+  emailPublic?: boolean;
   links: VenueLinks;
   priceLevel: 1 | 2 | 3 | null;
   moods: Mood[];
@@ -1544,6 +1577,8 @@ export interface VenuePatch {
   lat?: number;
   lng?: number;
   phone?: string | null;
+  email?: string | null;
+  emailPublic?: boolean;
   links?: Partial<VenueLinks>;
   priceLevel?: 1 | 2 | 3 | null;
   moods?: Mood[];
@@ -1571,6 +1606,10 @@ export interface OfferInput {
   validFrom: Iso | null;
   validTo: Iso | null;
   window: OfferWindow | null;
+  /** Left out: `points` when it costs any, `every_tap` when it is free. */
+  audience?: OfferAudience;
+  /** Left out: `short`. */
+  keep?: OfferKeep;
 }
 export interface BizOffer extends Omit<OfferInput, 'photo'> {
   id: Id;
@@ -1580,6 +1619,8 @@ export interface BizOffer extends Omit<OfferInput, 'photo'> {
   /** Coupons handed out / confirmed by the staff. */
   claimed: number;
   used: number;
+  /** Coupons in guests' hands now: they stay valid also when the offer is paused or removed. `null` = none. */
+  out?: { count: number; lastUntil: Iso } | null;
   createdAt: Iso;
 }
 
@@ -1613,11 +1654,19 @@ export interface BizToday {
   closedToday: boolean;
   taps: { today: number; /** The same weekday a week ago, up to this hour. */ weekAgo: number; newGuests: number };
   bookings: { pending: number; confirmed: number; guests: number; next: BizBooking | null };
-  coupons: { used: number; active: number };
-  /** One thing worth doing now, `null` = all done. */
+  /** `used` and `claimed` today, `active` = waiting in guests' hands now. */
+  coupons: { used: number; active: number; claimed?: number };
+  /** Points guests got for today's taps. */
+  points?: Points;
+  /** One thing worth doing now, `null` = all done. Without `BizNotifyPrefs.hints` only what cannot wait. */
   hint: BizHint | null;
-  /** Latest first, at most 20. Never who. */
-  feed: { at: Iso; kind: 'tap' | 'first_tap' | 'coupon' | 'booking' | 'review' }[];
+  /** Latest first, at most 20. Never who. `claim` = a guest has just taken a coupon, `coupon` = the staff accepted one. */
+  feed: {
+    at: Iso;
+    kind: 'tap' | 'first_tap' | 'claim' | 'coupon' | 'booking' | 'review' | 'story';
+    /** What it was, for `claim` and `coupon`. */
+    title?: L10n | null;
+  }[];
 }
 export type BizHint =
   | { key: 'finish_card' | 'add_hours' | 'add_photo' | 'add_menu' | 'add_offer' | 'order_stand' | 'waiting_for_tapi' }
@@ -1626,6 +1675,14 @@ export type BizHint =
   | { key: 'trial_ending' | 'plan_ending'; at: Iso }
   | { key: 'quiet'; days: number };
 
+/** A badge from real taps (`VENUE_RANKS`). It gives no better place and no discount. */
+export type VenueRankKey = 'bronze' | 'silver' | 'gold' | 'platinum';
+export interface VenueRank {
+  taps: number;
+  /** `null` = no tap yet. */
+  key: VenueRankKey | null;
+  next: { key: VenueRankKey; from: number } | null;
+}
 export interface BizResults {
   from: DateKey;
   to: DateKey;
@@ -1639,8 +1696,27 @@ export interface BizResults {
   /** Only hours with taps. */
   hours: { weekday: Weekday; hour: number; taps: number }[];
   offers: { id: Id; title: L10n; used: number }[];
+  /** How many times the card was opened, once a day per phone. Never who. */
+  views?: number;
+  /** What a bill is here on average, in the owner's own words. `null` = not said, so there is no estimate. */
+  averageBillGrosze?: Grosze | null;
+  /** From all taps since the beginning, not from the range. */
+  rank?: VenueRank;
   /** The range of the same length before, `null` when the venue is younger. */
-  before: { taps: number; guests: number; coupons: number; bookings: number } | null;
+  before: {
+    taps: number;
+    guests: number;
+    coupons: number;
+    bookings: number;
+    views?: number;
+    newGuests?: number;
+    returning?: number;
+    claimed?: number;
+    bookedGuests?: number;
+    noShows?: number;
+    reviews?: number;
+    average?: number | null;
+  } | null;
   /** People who follow the venue now, and how many of them began in this range. Always sent. */
   followers?: { now: number; new: number };
 }
@@ -1655,14 +1731,28 @@ export type RedeemCheck =
       reward: OfferReward;
       /** First name only. */
       guest: string;
+      /** Which visit this is, by the guest's taps in this venue only: 1 = the first, 0 = has not tapped here yet. */
+      visits?: number;
+      /** Count the people before you confirm: `biz.redeem.confirm` then needs `crewHere`. */
+      crew?: number | null;
       expiresAt: Iso;
     }
   | {
       ok: false;
-      why: 'unknown' | 'expired' | 'used' | 'cancelled' | 'other_venue';
-      /** When it was used or ran out. */
+      /** `not_now`: a good coupon, but not on this day or at this hour. */
+      why: 'unknown' | 'expired' | 'used' | 'cancelled' | 'other_venue' | 'not_now';
+      /** When it was used or ran out; for `not_now` when it starts to work. */
       at: Iso | null;
     };
+/** One accepted coupon. Never whose. */
+export interface Redeemed {
+  id: Id;
+  at: Iso;
+  offerId: Id;
+  title: L10n;
+  /** Who of the team accepted it, first name. `null` = no longer here. */
+  by: string | null;
+}
 
 export interface TeamMember {
   id: Id;
@@ -1678,8 +1768,8 @@ export interface TeamInvite extends Invite {
 
 export interface Stand {
   id: Id;
-  /** `qr` = printed by the venue, `stand` = ours, with NFC. */
-  type: 'qr' | 'stand';
+  /** `qr` = printed by the venue, `stand` = ours, with NFC, `sticker` = one code for all stickers of one order. */
+  type: 'qr' | 'stand' | 'sticker';
   /** For the QR and the NFC chip: `makeLink('stand', code)`. */
   code: string;
   /** Ours works from the moment it is shipped. */
@@ -1700,16 +1790,27 @@ export interface Address {
   city: string;
   phone: string;
 }
+/** How many stickers can be ordered: `STICKER_ORDER` in config/business.ts, 10 to 100 in tens. */
 export interface StandOrder {
   id: Id;
+  /** Left out = `stand`. */
+  kind?: 'stand' | 'stickers';
   status: StandOrderStatus;
-  quantity: 1 | 3;
+  /** Stands: 1 or 3. Stickers: 10 to 100. */
+  quantity: number;
+  /** Stickers in this parcel: with a stand they come for 0 zł. */
+  stickers?: number;
   design: StandDesign;
   /** `handover` = we bring it in person. */
   delivery: 'courier' | 'handover';
   address: Address;
+  /** To pay: `itemsGrosze + shippingGrosze`. The discount is already taken off. */
   itemsGrosze: Grosze;
   shippingGrosze: Grosze;
+  /** What the plan took off the items, 0 = nothing. */
+  discountGrosze?: Grosze;
+  /** The plan the price was counted for. */
+  plan?: PlanId;
   /** We received the transfer. */
   paid: boolean;
   tracking: string | null;
@@ -1747,12 +1848,29 @@ export interface BillingRequest {
   createdAt: Iso;
   reason: string | null;
 }
+/** One line of the history of invoices: a plan, a stand or stickers we were asked for. */
+export interface InvoiceRow {
+  id: Id;
+  what: { type: 'plan'; plan: 'pro' | 'vip'; period: Period } | { type: 'stand' | 'stickers'; quantity: number };
+  totalGrosze: Grosze;
+  /** `open` = waiting for us, `accepted` = the invoice is on its way or paid, see `paid`. */
+  status: 'open' | 'accepted' | 'rejected' | 'cancelled';
+  /** We have the transfer. A plan starts only with the money, so for a plan it means `accepted`. */
+  paid: boolean;
+  /** The data the invoice goes to, `null` for orders: there it is agreed by e-mail. */
+  invoice: InvoiceData | null;
+  createdAt: Iso;
+  /** Why not. */
+  reason: string | null;
+}
 export interface PlanState {
   /** What works now. */
   plan: PlanId;
   by: 'free' | 'trial' | 'paid';
   /** End of the trial or of the paid period. */
   until: Iso | null;
+  /** Paid plan only: `false` = the owner said „nie przedłużaj”. Nothing renews by itself, it only stops the reminders. */
+  renew?: boolean;
   /** Can be started now: never used, and the venue is verified. */
   trialAvailable: boolean;
   /** What this venue would pay for a month of PRO today. */
@@ -1768,7 +1886,14 @@ export interface PlanState {
 export interface BizNotifyPrefs {
   bookings: boolean;
   reviews: boolean;
+  /** Also the report of the month. */
   weeklyReport: boolean;
+  /** Taps and taken coupons, together every `LIMITS.tapsDigestMin` minutes. Off until the person turns it on. */
+  taps?: boolean;
+  /** Hints on „Dziś”. On; what cannot wait (bookings to answer) is shown anyway. */
+  hints?: boolean;
+  /** Trial, plan, stand and stickers. Off = no sound, they still stand in the inbox. */
+  orders?: boolean;
 }
 
 /* ════════════════════════════════════════════════════════════════════ admin ═══ */
@@ -1801,7 +1926,12 @@ export interface VenueApplication {
   phone: Masked;
   message: string;
   document: MediaRef | null;
+  /** Checked digits, not checked in a register. */
+  nip?: string | null;
+  proofBy?: VenueProof | null;
 }
+/** „Jak mamy cię sprawdzić?”: a photo of a document, our call to the number of the venue, or in person. */
+export type VenueProof = 'document' | 'phone' | 'visit';
 export interface ReportCase {
   target: ReportTarget;
   targetId: Id;
@@ -1911,6 +2041,8 @@ export interface AdminStandOrder extends StandOrder {
   venue: VenueRef;
   /** To print and to write into the chips. One per stand, made when the order is accepted. */
   codes: string[];
+  /** One code for all stickers of the order, `null` until it is accepted. */
+  stickerCode?: string | null;
 }
 
 export type SpotKind = 'landmark' | 'museum' | 'church' | 'park' | 'view' | 'walk' | 'market' | 'fun';
@@ -2249,6 +2381,11 @@ export interface Methods {
   'talks.setEta': W<'user', { talkId: Id; messageId: Id; arriveAt: Iso | null }, TalkMessage>;
 
   /* ─── reviews, reports, account ─── */
+  /**
+   * The card was really opened. Adds one to the counter of the day and keeps nothing about who. Call it through
+   * `countView()` (api/views.ts): it asks once a day per venue. The team and a hidden venue are not counted.
+   */
+  'venues.viewed': W<'public', V, Ok>;
   'reviews.list': R<'public', Paged & V, Page<Review>>;
   /** One per guest and venue: writing again replaces it. Not by the venue's own team. */
   'reviews.save': W<'user', V & { stars: 1 | 2 | 3 | 4 | 5; text: string }, Review>;
@@ -2279,9 +2416,9 @@ export interface Methods {
     BizVenue
   >;
   /** „To mój lokal”. Waits for the admin, gives no rights before that. `termsVersion` is `Session.terms.biz`. */
-  'biz.venues.claim': W<'user', V & { termsVersion: string; phone: string; message: string; document?: MediaRef }, BizVenueRef>;
+  'biz.venues.claim': W<'user', V & { termsVersion: string; phone: string; message: string; document?: MediaRef; nip?: string; proofBy?: VenueProof }, BizVenueRef>;
   /** From draft, rejected or suspended (an appeal). Needs opening hours. Starts the check. */
-  'biz.venues.submit': W<'biz', V & { termsVersion: string; phone: string; message: string; document?: MediaRef }, BizVenue>;
+  'biz.venues.submit': W<'biz', V & { termsVersion: string; phone: string; message: string; document?: MediaRef; nip?: string; proofBy?: VenueProof }, BizVenue>;
   /** Gone for good, with offers, events and menu. Booked guests are told, points of active coupons go back. */
   'biz.venues.remove': W<'biz', V & { confirmName: string }, Ok>;
 
@@ -2316,7 +2453,10 @@ export interface Methods {
   'biz.menu.removeItem': W<'biz', V & { itemId: Id }, MenuSection[]>;
   /** The full new order of sections and items. Must hold exactly the ids that exist, or `conflict: changed`. */
   'biz.menu.arrange': W<'biz', V & { sections: { id: Id; itemIds: Id[] }[] }, MenuSection[]>;
-  /** Reads a photo of the menu. Saves nothing. */
+  /**
+   * Reads one page: a photo, or a whole PDF (`media.upload` with `menu_scan`). Saves nothing. Several pages = several
+   * calls, joined on the phone with `joinDrafts()` before `biz.menu.import`.
+   */
   'biz.menu.scan': W<'biz', V & { photo: MediaRef }, MenuDraft>;
   /** Adds what the owner accepted from a scan. */
   'biz.menu.import': W<'biz', V & { draft: MenuDraft }, MenuSection[]>;
@@ -2325,13 +2465,17 @@ export interface Methods {
   'biz.today.get': R<'biz', V, BizToday>;
   /** At most `limits.resultsDays` back, otherwise `not_allowed: plan`. */
   'biz.results.get': R<'biz', V & { from: DateKey; to: DateKey }, BizResults>;
+  /** The owner's own average bill, `null` = forget it. Only for the estimate in results, nobody else sees it. */
+  'biz.results.setBill': W<'biz', V & { averageBillGrosze: Grosze | null }, { averageBillGrosze: Grosze | null }>;
   /**
    * `code`: the token from `parseLink(scanned)`, or the 6 typed characters. TAK keeps the coupon alive for
    * at least `COUPON.confirmSeconds` more (once per coupon), so there is time to hold the button.
    */
   'biz.redeem.preview': R<'biz', V & { code: string }, RedeemCheck>;
   /** Uses the coupon up, once. Checked again: it may have run out in the meantime. */
-  'biz.redeem.confirm': W<'biz', V & { claimId: Id }, RedeemCheck>;
+  'biz.redeem.confirm': W<'biz', V & { claimId: Id; crewHere?: boolean }, RedeemCheck>;
+  /** Accepted coupons, newest first. */
+  'biz.redeem.recent': R<'biz', Paged & V, Page<Redeemed>>;
 
   'biz.bookings.list': R<'biz', V & { date: DateKey }, { date: DateKey; open: boolean; seats: number; bookings: BizBooking[] }>;
   /** Numbers for the strip of days, at most 62. */
@@ -2377,7 +2521,13 @@ export interface Methods {
   'biz.team.remove': W<'biz', V & { memberId: Id }, Ok>;
   'biz.stands.list': R<'biz', V, { stands: Stand[]; orders: StandOrder[] }>;
   /** A request, not a payment: we answer with an invoice. */
-  'biz.stands.order': W<'biz', V & { quantity: 1 | 3; design: StandDesign; delivery: 'courier' | 'handover'; address: Address }, StandOrder>;
+  'biz.stands.order': W<
+    'biz',
+    V & { quantity: 1 | 3; design: StandDesign; delivery: 'courier' | 'handover'; address: Address; /** What the screen showed: another sum is `conflict: changed`. */ expectGrosze?: Grosze },
+    StandOrder
+  >;
+  /** 10 to 100 stickers in tens. As with a stand: a request, then an invoice and a transfer. Both kinds are in `biz.stands.list`. */
+  'biz.stickers.order': W<'biz', V & { quantity: number; design: StandDesign; delivery: 'courier' | 'handover'; address: Address; expectGrosze?: Grosze }, StandOrder>;
   /** Until it is shipped. */
   'biz.stands.cancelOrder': W<'biz', V & { orderId: Id }, StandOrder>;
   /** Only for `type: 'qr'`, when its photo travels around: the old one stops working at once. */
@@ -2388,6 +2538,14 @@ export interface Methods {
   /** „Odezwiemy się z fakturą”. Nothing is charged. The plan it already has: a longer one, from `until` on. */
   'biz.plan.request': W<'biz', V & { plan: 'pro' | 'vip'; period: Period; invoice: InvoiceData }, PlanState>;
   'biz.plan.cancelRequest': W<'biz', V & { requestId: Id }, PlanState>;
+  /** „Nie przedłużaj” and back. Only for a paid plan: it works until `until` either way. */
+  'biz.plan.setRenewal': W<'biz', V & { renew: boolean }, PlanState>;
+  /** Everything we were asked an invoice for, newest first. */
+  'biz.invoices.list': R<'biz', Paged & V, Page<InvoiceRow>>;
+  /** „Dane do faktury”, kept once for the plan, the stand and stickers. `nip` = given when the venue was sent for a check. */
+  'biz.invoices.data': R<'biz', V, { invoice: InvoiceData | null; nip: string | null }>;
+  /** `null` forgets them. `biz.plan.request` keeps what it was given, too. */
+  'biz.invoices.saveData': W<'biz', V & { invoice: InvoiceData | null }, { invoice: InvoiceData | null; nip: string | null }>;
   /** Of the asking person, for this venue. */
   'biz.notify.get': R<'biz', V, BizNotifyPrefs>;
   'biz.notify.set': W<'biz', V & Partial<BizNotifyPrefs>, BizNotifyPrefs>;
@@ -2502,6 +2660,8 @@ const BOOKINGS = [
   'bookings.mine', 'bookings.get', 'bookings.slots',
   'biz.bookings.list', 'biz.bookings.days', 'biz.today.get', 'biz.results.get',
 ] as const satisfies readonly ReadName[];
+/** A stand or stickers we were asked for. */
+const ORDERS = ['biz.stands.list', 'biz.invoices.list', 'biz.today.get', 'admin.queue.list', 'admin.stands.list', 'admin.business.get'] as const satisfies readonly ReadName[];
 const MENU = ['biz.menu.get', 'venues.menu', 'venues.get', 'biz.venue.get', 'biz.today.get'] as const satisfies readonly ReadName[];
 /** Whatever a list of conversations or the head of one shows. */
 const TALKS = ['talks.list', 'talks.get'] as const satisfies readonly ReadName[];
@@ -2640,6 +2800,7 @@ export const METHODS = {
   'talks.closePoll': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: ['talks.messages'] },
   'talks.setEta': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: ['talks.messages'] },
 
+  'venues.viewed': { auth: 'public', kind: 'write', errors: ['not_found'], invalidates: [] },
   'reviews.list': { auth: 'public', kind: 'read', errors: ['not_found'] },
   'reviews.save': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: ['reviews.list', 'venues.get', 'venues.list', 'biz.reviews.list', 'biz.today.get', 'biz.results.get'] },
   'reviews.remove': { auth: 'user', kind: 'write', errors: [], invalidates: ['reviews.list', 'venues.get', 'venues.list', 'biz.reviews.list', 'biz.today.get', 'biz.results.get'] },
@@ -2677,11 +2838,13 @@ export const METHODS = {
 
   'biz.today.get': { auth: 'biz', kind: 'read', pollMs: 15_000, errors: [] },
   'biz.results.get': { auth: 'biz', kind: 'read', errors: [] },
+  'biz.results.setBill': { auth: 'biz', kind: 'write', owner: true, errors: [], invalidates: ['biz.results.get'] },
   'biz.redeem.preview': { auth: 'biz', kind: 'read', staffOnly: true, counted: true, errors: ['limit'] },
   'biz.redeem.confirm': {
     auth: 'biz', kind: 'write', once: true, staffOnly: true, counted: true, errors: ['limit'],
-    invalidates: ['biz.redeem.preview', 'biz.today.get', 'biz.offers.list', 'biz.results.get', 'coupons.status', 'coupons.mine'],
+    invalidates: ['biz.redeem.preview', 'biz.redeem.recent', 'biz.today.get', 'biz.offers.list', 'biz.results.get', 'coupons.status', 'coupons.mine'],
   },
+  'biz.redeem.recent': { auth: 'biz', kind: 'read', errors: [] },
 
   'biz.bookings.list': { auth: 'biz', kind: 'read', pollMs: 15_000, errors: [] },
   'biz.bookings.days': { auth: 'biz', kind: 'read', pollMs: 60_000, errors: [] },
@@ -2711,15 +2874,20 @@ export const METHODS = {
   'biz.team.setRole': { auth: 'biz', kind: 'write', owner: true, errors: ['not_found', 'conflict'], invalidates: ['biz.team.list', 'biz.venues.mine', 'biz.venue.get'] },
   'biz.team.remove': { auth: 'biz', kind: 'write', errors: ['conflict'], invalidates: ['biz.team.list', 'biz.venues.mine', 'session.get', 'biz.plan.get'] },
   'biz.stands.list': { auth: 'biz', kind: 'read', owner: true, errors: [] },
-  'biz.stands.order': { auth: 'biz', kind: 'write', once: true, owner: true, errors: ['alcohol', 'limit'], invalidates: ['biz.stands.list', 'biz.today.get', 'admin.queue.list', 'admin.stands.list', 'admin.business.get'] },
-  'biz.stands.cancelOrder': { auth: 'biz', kind: 'write', owner: true, errors: ['not_found'], invalidates: ['biz.stands.list', 'biz.today.get', 'admin.queue.list', 'admin.stands.list', 'admin.business.get'] },
+  'biz.stands.order': { auth: 'biz', kind: 'write', once: true, owner: true, errors: ['alcohol', 'limit', 'conflict'], invalidates: ORDERS },
+  'biz.stickers.order': { auth: 'biz', kind: 'write', once: true, owner: true, errors: ['alcohol', 'limit', 'conflict'], invalidates: ORDERS },
+  'biz.stands.cancelOrder': { auth: 'biz', kind: 'write', owner: true, errors: ['not_found'], invalidates: ORDERS },
   'biz.stands.replaceCode': { auth: 'biz', kind: 'write', once: true, owner: true, errors: ['not_found', 'limit'], invalidates: ['biz.stands.list'] },
   'biz.plan.get': { auth: 'biz', kind: 'read', owner: true, errors: [] },
   'biz.plan.startTrial': { auth: 'biz', kind: 'write', once: true, owner: true, errors: ['conflict'], invalidates: [...PLAN, ...CARD, ...PUBLIC, 'admin.business.get'] },
-  'biz.plan.request': { auth: 'biz', kind: 'write', once: true, owner: true, errors: ['conflict'], invalidates: ['biz.plan.get', 'admin.queue.list'] },
-  'biz.plan.cancelRequest': { auth: 'biz', kind: 'write', owner: true, errors: ['not_found'], invalidates: ['biz.plan.get', 'admin.queue.list'] },
+  'biz.plan.request': { auth: 'biz', kind: 'write', once: true, owner: true, errors: ['conflict'], invalidates: ['biz.plan.get', 'biz.invoices.list', 'biz.invoices.data', 'admin.queue.list'] },
+  'biz.plan.cancelRequest': { auth: 'biz', kind: 'write', owner: true, errors: ['not_found'], invalidates: ['biz.plan.get', 'biz.invoices.list', 'admin.queue.list'] },
+  'biz.plan.setRenewal': { auth: 'biz', kind: 'write', owner: true, errors: [], invalidates: ['biz.plan.get', 'admin.business.get'] },
+  'biz.invoices.list': { auth: 'biz', kind: 'read', owner: true, errors: [] },
+  'biz.invoices.data': { auth: 'biz', kind: 'read', owner: true, errors: [] },
+  'biz.invoices.saveData': { auth: 'biz', kind: 'write', owner: true, errors: [], invalidates: ['biz.invoices.data'] },
   'biz.notify.get': { auth: 'biz', kind: 'read', staffOnly: true, errors: [] },
-  'biz.notify.set': { auth: 'biz', kind: 'write', staffOnly: true, errors: [], invalidates: ['biz.notify.get'] },
+  'biz.notify.set': { auth: 'biz', kind: 'write', staffOnly: true, errors: [], invalidates: ['biz.notify.get', 'biz.today.get'] },
 
   'admin.queue.list': { auth: 'admin', kind: 'read', pollMs: 30_000, errors: [] },
   'admin.queue.decide': {
@@ -2850,7 +3018,7 @@ export interface AuthClient {
 export type UploadPurpose = 'avatar' | 'venue' | 'menu' | 'offer' | 'story' | 'event' | 'spot' | 'room' | 'document' | 'menu_scan' | 'talk' | 'talk_picture';
 export interface MediaClient {
   /**
-   * JPEG, PNG or WebP. The client draws it again as a JPEG no longer than 2000 px on a side, which also drops
+   * JPEG, PNG or WebP; for `menu_scan` also a PDF of at most `MENU_SCAN.pdfBytes`, sent as it is. The client draws it again as a JPEG no longer than 2000 px on a side, which also drops
    * the place and the date hidden in the file. `room`, `document`, `menu_scan`, `talk` (a photo in a conversation)
    * and `talk_picture` (the picture of a crew) become private.
    * Rejects with `invalid` (type, size), `limit`, `offline`.
