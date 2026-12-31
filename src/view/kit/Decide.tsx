@@ -9,6 +9,7 @@ import { Button } from './Button';
 import { InsideContext } from './context';
 import { copy } from './copy';
 import { Line } from './Stack';
+import { verdict } from './verdict';
 import { Word } from './Word';
 
 export type Side = 'yes' | 'no';
@@ -44,8 +45,8 @@ export interface DecideProps {
 
 const GAP = 10;
 const R: Radii = [20, 20, 20, 20];
-/** From here on letting go means it. */
-const FAR = 0.42;
+/** Sideways this far before the card moves: a thumb that scrolls the page is never quite straight. */
+const SLOP = 14;
 /** The card has gone, and until then it can be caught. */
 const LEAVES_MS = 340;
 
@@ -171,6 +172,7 @@ export function Decide({ id, children, yes, no, yesDone, noDone, onDecide, tone 
   const start = useRef(0);
   const drag = useDrag({
     axis: 'x',
+    slop: SLOP,
     disabled,
     onStart({ dx }) {
       const s = state.current;
@@ -188,16 +190,17 @@ export function Decide({ id, children, yes, no, yesDone, noDone, onDecide, tone 
       const s = state.current;
       const most = s.w * 0.94;
       d.set(clamp(start.current + dx, -most, most));
-      const side = Math.abs(d.p) > s.w * 0.4 ? Math.sign(d.p) : 0;
+      // The hand feels the place from which letting go means it, exactly where it is.
+      const side = verdict(d.p, 0, s.w);
       if (side !== s.side) {
         s.side = side;
-        feel(side ? 'zatrzask' : 'przeskok');
+        feel(side ? 'prog' : 'przeskok');
       }
     },
     onEnd({ vx, cancelled }) {
       const s = state.current;
-      const aim = d.p + vx * 0.18;
-      if (!cancelled && Math.abs(aim) > s.w * FAR && Math.sign(aim) === Math.sign(d.p)) return commit(aim > 0 ? 'yes' : 'no', vx);
+      const side = cancelled ? 0 : verdict(d.p, vx, s.w);
+      if (side) return commit(side > 0 ? 'yes' : 'no', vx);
       d.tune(SPRINGS.recoil).to(0, vx);
       feel('opor');
     },
