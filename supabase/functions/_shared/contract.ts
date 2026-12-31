@@ -74,6 +74,9 @@ export type NotificationTopic =
   | 'biz.bookings'
   | 'biz.reviews'
   | 'biz.weeklyReport'
+  | 'biz.taps'
+  | 'biz.orders'
+  | 'news'
   | 'offers'
   | 'always';
 

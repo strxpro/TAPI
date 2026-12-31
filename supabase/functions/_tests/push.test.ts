@@ -177,6 +177,17 @@ Deno.test('offers: only with consent, never at night, never late', () => {
   equal([...toExpo(message(1, { body: 'ż'.repeat(1000) }), day).body].length, 400);
 });
 
+Deno.test('news of followed venues, new places and news of TAPI: asked for one by one, silent, never at night', () => {
+  const quiet = { from: '21:00', to: '09:00' };
+  const [day, night] = [new Date('2027-01-05T12:00:00Z'), new Date('2027-01-05T21:15:00Z')];
+  for (const topic of ['follows', 'discover', 'news'] as const) {
+    const one = message(1, { topic, quiet });
+    equal(heldBack(one, day), null, 'the consent for offers has nothing to do with it');
+    equal(heldBack(one, night), { id: 'm1', outcome: 'hold', until: '2027-01-06T08:00:00.000Z' });
+    equal([toExpo(one, day).channelId, toExpo(one, day).sound], ['offers', null]);
+  }
+});
+
 Deno.test('a conversation: the first message rings, the next ones change it without a sound', () => {
   const day = new Date('2027-01-05T12:00:00Z');
   const link = { to: 'talk', talkId: 't1' };

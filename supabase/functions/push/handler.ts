@@ -68,12 +68,15 @@ const CHANNEL: Record<NotificationTopic, string> = {
   offers: 'offers',
   follows: 'offers',
   discover: 'offers',
+  news: 'offers',
   always: 'account',
   'biz.weeklyReport': 'account',
+  'biz.taps': 'account',
+  'biz.orders': 'account',
 };
 
 /** What nobody waits for: silent, never at night, and gone by the next night. Only `offers` are advertising and need that consent too. */
-const NEWS: ReadonlySet<NotificationTopic> = new Set<NotificationTopic>(['offers', 'follows', 'discover']);
+const NEWS: ReadonlySet<NotificationTopic> = new Set<NotificationTopic>(['offers', 'follows', 'discover', 'news']);
 /** Since Android 8 the channel makes the sound, not the message. The app names it in src/native/notifications.ts. */
 const QUIET_CHANNEL = 'social_quiet';
 
