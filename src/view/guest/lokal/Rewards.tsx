@@ -4,6 +4,7 @@ import { useFormat, useT } from '../../i18n/core';
 import { Wiersz } from '../../kit';
 import { sheets } from '../../shell/app';
 import { copy } from './copy';
+import { Floor, papersFor } from './Floor';
 import { OfferBlock } from './OfferBlock';
 
 /** What a visit gives: the coupon, the points, then the other coupons in rows. */
@@ -16,7 +17,7 @@ export function Rewards({ venue }: { venue: VenueDetail }) {
   const gain = POINTS.visit + (again ? 0 : POINTS.firstVisit);
   const open = (offerId: string) => sheets.open('offer', { offerId, venueId: venue.id });
   return (
-    <section className="l-part" data-part="rewards">
+    <Floor part="rewards" edge="holes" paint="full" hue={papersFor(venue).far}>
       <h2>{t('reward')}</h2>
       {first ? <OfferBlock offer={first} onMore={() => open(first.id)} /> : null}
       <p className="l-gain"><b>+{gain}</b><span>{venue.my.nextTapAt ? t('gainDone', { when: f.moment(venue.my.nextTapAt, { timeZone: venue.timezone }) }) : t(again ? 'gainAgain' : 'gainFirst')}</span></p>
@@ -28,6 +29,6 @@ export function Rewards({ venue }: { venue: VenueDetail }) {
           ))}
         </div>
       ) : null}
-    </section>
+    </Floor>
   );
 }

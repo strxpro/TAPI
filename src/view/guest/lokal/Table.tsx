@@ -8,6 +8,7 @@ import { router, sheets } from '../../shell/app';
 import { startFrom } from '../rezerwacja/draft';
 import { addDays, isFree, showBooking, useTable, type BookedVenue } from '../rezerwacja/table';
 import { copy } from './copy';
+import { Floor } from './Floor';
 import { capital, Trouble, weekdayOf } from './parts';
 import { onPlate } from './plate';
 
@@ -53,20 +54,20 @@ export function Table({ venue }: { venue: VenueDetail & BookedVenue }) {
 
   if (mine) {
     return (
-      <section className="l-part" data-part="table">
+      <Floor part="table" edge="torn">
         <h2>{t('yourTable')}</h2>
         <Wiersz
           hue={venue} kind={venue.kind} picture={venue.cover} end={f.time(mine.time)} arrow morph={`booking-${mine.id}`} onPress={(press) => router.push('guest.booking', { bookingId: mine.id }, press)}
           sub={t(mine.status === 'pending' ? 'tableWaits' : 'tableSure')}
         >{capital(f.day(mine.date, { timeZone: venue.timezone, now: data.serverNow() }))}, {t('forPeople', { count: mine.party })}</Wiersz>
-      </section>
+      </Floor>
     );
   }
   const days = Array.from({ length: DAYS }, (_, i) => addDays(today, i)).filter((one) => one <= venue.booking.lastDate || one === date);
   if (!days.includes(date)) days.splice(-1, 1, date);
   const word = (one: string) => (one === today ? t('today') : one === addDays(today, 1) ? t('tomorrow') : f.weekday(weekdayOf(one), 'short'));
   return (
-    <section className="l-part" data-part="table">
+    <Floor part="table" edge="torn">
       <h2>{t('tableOn', { day })}</h2>
       <Stol label={t('tableAt', { name: venue.name })} people={party} onPeople={table.setParty} max={Math.min(8, venue.booking.maxParty)} tables={[{ id: venue.id, picture: onPlate(venue.cover), kind: venue.kind }]}>
         <b>{slot ? f.time(slot.time) : t('pickHour')}</b>, {t('forPeople', { count: party })}
@@ -83,6 +84,6 @@ export function Table({ venue }: { venue: VenueDetail & BookedVenue }) {
       ) : null}
       <Button look="full" icon="calendar" act={ask} disabled={!slot} onPress={undefined}>{slot ? t('bookAt', { time: f.time(slot.time) }) : t('bookWhen')}</Button>
       <TextButton onPress={more}>{t('otherTime')}</TextButton>
-    </section>
+    </Floor>
   );
 }

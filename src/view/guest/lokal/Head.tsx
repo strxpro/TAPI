@@ -10,6 +10,7 @@ import { Icon, IconButton, Nazwa, ZnakLokalu, zoom } from '../../kit';
 import { pressOf } from '../../kit/press';
 import { calm, clamp, lerp } from '../../motion';
 import { router, sheets } from '../../shell/app';
+import { Halo } from '../miasto/Halo';
 import { useAlbum } from './album';
 import { copy } from './copy';
 import { InFrame } from './InFrame';
@@ -36,11 +37,26 @@ function useTravel(box: RefObject<HTMLDivElement | null>, live: boolean) {
     let way = 60;
     let paper = 400;
     let state = '';
+    /** Where every sheet of the poster begins, and which of them the bar has the colour of. */
+    let floors: { at: number; el: HTMLElement }[] = [];
+    let under: HTMLElement | undefined;
+    const dress = (floor: HTMLElement | undefined) => {
+      under = floor;
+      const plate = bar.current?.firstElementChild as HTMLElement | null | undefined;
+      if (!plate) return;
+      for (const name of ['data-paint', 'data-hue']) {
+        const value = floor?.getAttribute(name);
+        if (value) plate.setAttribute(name, value);
+        else plate.removeAttribute(name);
+      }
+    };
     const draw = () => {
       const s = view.scrollTop;
       const p = clamp(s / way, 0, 1);
       const q = calm() ? Number(p > 0.5) : p;
       if (logo.current) logo.current.style.transform = `translateX(${lerp(AT.big, AT.small, q).toFixed(1)}px) scale(${lerp(1, LOGO.small / LOGO.big, q).toFixed(4)})`;
+      const floor = s >= paper ? floors.findLast((one) => one.at <= s)?.el : undefined;
+      if (floor !== under) dress(floor);
       const next = `${p >= 1 ? 'away' : ''} ${s >= paper ? 'paper' : ''}`;
       if (next === state) return;
       state = next;
@@ -53,13 +69,17 @@ function useTravel(box: RefObject<HTMLDivElement | null>, live: boolean) {
       const stuck = Number.parseFloat(getComputedStyle(logo.current ?? view).top) || 0;
       const place = logo.current?.previousElementSibling;
       if (place) way = Math.max(24, place.getBoundingClientRect().bottom - top - stuck);
-      if (card.current) paper = card.current.getBoundingClientRect().top - top - (bar.current?.firstElementChild?.getBoundingClientRect().height ?? 60);
+      const high = bar.current?.firstElementChild?.getBoundingClientRect().height ?? 60;
+      if (card.current) paper = card.current.getBoundingClientRect().top - top - high;
+      floors = [...(card.current?.querySelectorAll<HTMLElement>(':scope > .l-floor') ?? [])].map((el) => ({ el, at: el.offsetTop + (card.current?.offsetTop ?? 0) - high }));
       draw();
     };
     measure();
     const watch = new ResizeObserver(measure);
     watch.observe(view);
     if (card.current?.previousElementSibling) watch.observe(card.current.previousElementSibling);
+    // Parts come one after another, and open: every sheet below them moves.
+    if (card.current) watch.observe(card.current);
     view.addEventListener('scroll', draw, { passive: true });
     return () => {
       watch.disconnect();
@@ -73,6 +93,7 @@ export function Head({ venue, box, travel }: { venue: Shown; box: RefObject<HTML
   const t = useT(copy);
   const w = glossary[useLocale()];
   const { keep, on } = useKeep(venue);
+  const frame = useRef<HTMLButtonElement>(null);
   const { logo, bar } = travel;
   const photos = venue.photos?.length ?? 0;
   const inGallery = useAlbum(venue).length;
@@ -92,10 +113,10 @@ export function Head({ venue, box, travel }: { venue: Shown; box: RefObject<HTML
         </div>
       </div>
       <div className="l-top" />
-      <div ref={logo} className="l-travel"><span className="l-logo" data-share="logo"><ZnakLokalu venue={venue} size={LOGO.big} rim /></span></div>
+      <div ref={logo} className="l-travel"><span className="l-logo" data-share="logo"><ZnakLokalu venue={venue} size={LOGO.big} rim /></span><Halo venue={venue} size={LOGO.big} shape="znak" ground={venue} spot="card" go={() => frame.current} /></div>
       <div className="l-title" data-share="name"><Nazwa as="h1" max={(venue.name.length > 14 ? LONG : 92) / zoom()} lines={3} height={96}>{venue.name}</Nazwa></div>
       <button
-        type="button" className="l-frame" data-press="" data-share="photo" data-morph={`photo-${venue.id}-0`} aria-label={t('photosOf', { name: venue.name })} disabled={!ready}
+        ref={frame} type="button" className="l-frame" data-press="" data-share="photo" data-morph={`photo-${venue.id}-0`} aria-label={t('photosOf', { name: venue.name })} disabled={!ready}
         onClick={(event) => router.push('guest.photos', { venueId: venue.id }, pressOf(event, event.currentTarget, `photo-${venue.id}-0`))}
       >
         <InFrame photo={front} kind={venue.kind} alive />

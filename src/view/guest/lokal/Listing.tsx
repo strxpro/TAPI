@@ -7,6 +7,7 @@ import { useFormat, useT } from '../../i18n/core';
 import { Button, Icon, TextButton, Wiersz } from '../../kit';
 import { sheets, worlds } from '../../shell/app';
 import { copy } from './copy';
+import { Floor } from './Floor';
 
 /** „To mój lokal”: signing in first, when needed, then straight to the last step. `null` = businesses cannot join now. */
 export function useClaim(venue: { id: Id; name: string; mine?: boolean }): (() => void) | null {
@@ -27,10 +28,10 @@ export function Ways({ venue }: { venue: VenueDetail }) {
   if (!ways?.note && !ways?.url) return null;
   const { url, note } = ways;
   return (
-    <section className="l-words">
-      {note ? <p className="l-line">{f.pick(note)}</p> : null}
+    <>
+      {note ? <p className="l-ways">{f.pick(note)}</p> : null}
       {url ? <Button look="soft" icon="globe" onPress={() => void phone.url(url)}>{t('seeSite')}</Button> : null}
-    </section>
+    </>
   );
 }
 
@@ -40,7 +41,7 @@ export function Listing({ venue, listing }: { venue: VenueDetail; listing: Venue
   const claim = useClaim(venue);
   const report = (reason: 'wrong_info' | 'take_down') => sheets.open('report', { target: 'venue', targetId: venue.id, reason });
   return (
-    <section className="l-part" data-part="listing">
+    <Floor part="listing" edge="torn">
       <h2>{t('listTitle')}</h2>
       <p className="l-about">{listing.fullName ? <b>{listing.fullName}. </b> : null}{t('listText', { date: f.date(listing.checkedOn, 'long') })}</p>
       <div className="l-rows">
@@ -53,6 +54,6 @@ export function Listing({ venue, listing }: { venue: VenueDetail; listing: Venue
         <Button look="soft" icon="edit" onPress={() => report('wrong_info')}>{t('listFix')}</Button>
       </div>
       <div className="l-end"><TextButton onPress={() => report('take_down')}>{t('listRemove')}</TextButton></div>
-    </section>
+    </Floor>
   );
 }

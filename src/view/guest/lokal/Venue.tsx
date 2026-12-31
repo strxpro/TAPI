@@ -13,7 +13,8 @@ import { knownVenue } from '../miasto/known';
 import { showBooking } from '../rezerwacja/table';
 import { Card, rollTo } from './Card';
 import { copy } from './copy';
-import { Frames } from './Frames';
+import { Crew } from './Crew';
+import { Floor } from './Floor';
 import { Going } from './Going';
 import { Google } from './Google';
 import { Head, useTravel, type Shown } from './Head';
@@ -22,6 +23,7 @@ import { Letter } from './Letter';
 import { Listing, Ways } from './Listing';
 import { hasMenuPart, MenuPart } from './MenuPart';
 import { Missing } from './Missing';
+import { Pile } from './Pile';
 import { average, Trouble } from './parts';
 import { Place } from './Place';
 import { ReviewList } from './ReviewList';
@@ -84,16 +86,17 @@ function Page({ venue, active, refetch, roll }: { venue: Shown; active: boolean;
   return (
     <>
       <Card venue={venue} refetch={refetch} onHours={() => roll('hours')} onTable={onTable} />
-      <Frames venue={venue} />
+      <Pile venue={venue} />
       {venue.listed ? null : <Letter venue={venue} />}
       <Words venue={venue} />
       {whole ? (
         <>
           {/* Nobody reads letters there, but a call and an invitation work at once: they come before anything to read. */}
-          {whole.listed ? <><Ways venue={whole} /><Letter venue={whole} /></> : <><Missing venue={whole} /><Rewards venue={whole} /></>}
+          {whole.listed ? <Letter venue={whole} /> : <><Missing venue={whole} /><Rewards venue={whole} /></>}
           {canBook(whole) ? <Table venue={whole} /> : null}
           {hasMenuPart(whole) ? <MenuPart venue={whole} /> : null}
           <Going venue={whole} />
+          <Crew venue={whole} />
           {whole.listed ? null : <Opinions venue={whole} />}
           <Google venue={whole} />
           <Hours venue={whole} />
@@ -112,13 +115,15 @@ function Words({ venue }: { venue: Shown }) {
   const line = f.pick(venue.tagline);
   const about = venue.about ? f.pick(venue.about) : '';
   const traits = venue.traits ?? [];
-  if (!line && !about && !traits.length) return null;
+  const ways = isWhole(venue) && (venue.listing?.booking?.note || venue.listing?.booking?.url) ? <Ways venue={venue} /> : null;
+  if (!line && !about && !traits.length && !ways) return null;
   return (
-    <section className="l-words">
+    <Floor part="words" edge="torn">
       {line ? <p className="l-line">{line}</p> : null}
       {about && about !== line ? <p className="l-about">{about}</p> : null}
       {traits.length ? <ul className="l-traits">{traits.map((trait) => <li key={trait}>{w.traits[trait]}</li>)}</ul> : null}
-    </section>
+      {ways}
+    </Floor>
   );
 }
 
@@ -127,15 +132,15 @@ function Opinions({ venue }: { venue: VenueDetail }) {
   const f = useFormat();
   const { rating } = venue;
   return (
-    <section className="l-part" data-part="reviews">
+    <Floor part="reviews" edge="wave">
       <h2>{t('reviews')}</h2>
       {rating ? (
         <>
-          <p className="l-score"><b>{average(f, rating.average)}</b><Pinezki value={rating.average} size={25} label={t('starsOf', { stars: average(f, rating.average) })} /><small>{t('reviewsCount', { count: rating.count })}</small></p>
+          <p className="l-score"><b>{average(f, rating.average)}</b><span><Pinezki value={rating.average} size={25} label={t('starsOf', { stars: average(f, rating.average) })} /><small>{t('reviewsCount', { count: rating.count })}</small></span></p>
           <ReviewList venue={venue} few />
         </>
       ) : <p className="l-none">{t('noReviews')}</p>}
       <WriteReview venue={venue} />
-    </section>
+    </Floor>
   );
 }

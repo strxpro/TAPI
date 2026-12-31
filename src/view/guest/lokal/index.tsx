@@ -15,7 +15,8 @@ declare module '../../shell/sheets' {
     /** Everything else one can do with a venue: way, link, report, rules. */
     'venue-more': { params: { venueId: Id }; result: void };
     /** Sends a venue to one of my evenings, to a new one, or as a link. */
-    'venue-invite': { params: { venueId: Id }; result: void };
+    /** `who`: chosen already on the page of the venue. */
+    'venue-invite': { params: { venueId: Id; who?: readonly Id[] }; result: void };
     /** Words to a venue: only for it, or a review for everybody. */
     letter: { params: { venueId: Id }; result: void };
     /** The card of a venue that Google draws itself. */

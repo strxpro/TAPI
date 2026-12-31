@@ -5,6 +5,7 @@ import { open as phone } from '../../feel/bridge';
 import { useT } from '../../i18n/core';
 import { Button, feel, Icon } from '../../kit';
 import { sheets } from '../../shell/app';
+import { Floor } from './Floor';
 import type { Shown } from './Head';
 import { letterCopy } from './letter-copy';
 import './letter.css';
@@ -34,17 +35,17 @@ export function Letter({ venue }: { venue: Shown }) {
   // The people who work there have the other side of the counter.
   if (venue.mine || venue.preview) return null;
   const last = talk?.letters.at(-1);
-  if (quiet && !last) return <section className="l-part" data-part="letter"><Quiet venue={venue} /></section>;
+  if (quiet && !last) return <Floor part="letter" edge="flap" paint="soft"><Quiet venue={venue} /></Floor>;
   const state = !last ? 'none' : talk?.closed ? 'closed' : last.from === 'venue' ? 'reply' : 'waits';
   const title = t(state === 'none' ? 'title' : state === 'reply' ? 'reply' : 'yours');
   return (
-    <section className="l-part" data-part="letter">
+    <Floor part="letter" edge="flap" paint="full">
       <button ref={box} type="button" className="l-post" data-press="" data-state={state} data-new={talk?.unread ? '' : undefined} aria-label={last ? `${title}: ${last.text}` : title} onClick={() => { feel('klocek'); sheets.open('letter', { venueId: venue.id }); }}>
         <strong role="heading" aria-level={2}>{title}</strong>
         <span className="l-post-paper">{state === 'waits' || state === 'closed' ? <small>{t(state)}</small> : null}<span key={last?.id ?? 'none'}>{last?.text ?? t('sample')}{last ? null : <i />}</span></span>
         <u className="l-post-go"><Icon name={last ? 'chat' : 'edit'} size={24} weight={2.2} /></u>
       </button>
-    </section>
+    </Floor>
   );
 }
 

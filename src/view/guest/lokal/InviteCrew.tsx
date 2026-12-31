@@ -25,19 +25,19 @@ export const screenOf = (talk: { id: Id; evening: boolean }) =>
   talk.evening ? () => router.push('guest.room', { roomId: talk.id }) : hasScreen('guest.talk') ? () => router.push('guest.talk', { talkId: talk.id }) : null;
 
 export default function InviteCrew({ params, close }: SheetProps<'venue-invite'>) {
-  const venue = useQuery('venues.get', params);
+  const venue = useQuery('venues.get', { venueId: params.venueId });
   if (venue.status === 'error') return <Trouble error={venue.error} onAgain={venue.refetch} what="thing" />;
   if (venue.status !== 'ready') return <Wait blocks={[0.6, 1.4]} />;
-  return <Invite venue={venue.data} close={() => close()} />;
+  return <Invite venue={venue.data} picked={params.who} close={() => close()} />;
 }
 
-function Invite({ venue, close }: { venue: VenueDetail; close(): void }) {
+function Invite({ venue, picked, close }: { venue: VenueDetail; picked?: readonly Id[]; close(): void }) {
   const t = useT(copy);
   const f = useFormat();
   const signedIn = Boolean(useSession()?.me);
   const friends = useQuery('friends.list', {}, { enabled: signedIn });
   const talks = useQuery('talks.list', {}, { enabled: signedIn }).data?.items;
-  const [who, setWho] = useState<ReadonlySet<Id>>(new Set());
+  const [who, setWho] = useState<ReadonlySet<Id>>(() => new Set(picked));
   const times = useMemo(() => soon({ ...venue, known: venue.open.why !== 'no_hours' }, data.serverNow()), [venue]);
   const [at, setAt] = useState(() => Math.max(0, times.findIndex(({ time }) => time >= '18:00')));
   const when = times[at] ?? null;

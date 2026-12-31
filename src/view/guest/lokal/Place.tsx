@@ -6,14 +6,19 @@ import { NEARBY } from '../../config/business';
 import { copyText, location, open as phone, shareContact } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
+import { kindText } from '../../i18n/kind';
 import { Button, feel, Okno, say, SwitchRow, TextButton, useAct, Wiersz, Icon, type IconName, ZnakLokalu } from '../../kit';
 import { pressOf } from '../../kit/press';
 import { router, sheets } from '../../shell/app';
 import { barwa } from '../../theme';
 import { rememberVenues } from '../miasto/known';
 import { goThere } from './Card';
+import { Halo } from '../miasto/Halo';
 import { copy } from './copy';
+import { Floor } from './Floor';
 import { useMetres } from './parts';
+import { plakatCopy } from './plakat-copy';
+import { Spot } from './Spot';
 
 /** The phone says it when the guest is close, as long as the app is open. Our question comes before the one of the system. */
 function useBell(venue: VenueDetail) {
@@ -38,8 +43,8 @@ function useBell(venue: VenueDetail) {
 
 export function Place({ venue, active }: { venue: VenueDetail; active: boolean }) {
   const t = useT(copy);
+  const p = useT(plakatCopy);
   const f = useFormat();
-  const w = glossary[useLocale()];
   const bell = useBell(venue);
   const metres = useMetres(venue);
   const town = venue.town ? f.pick(venue.town.name) : '';
@@ -64,8 +69,8 @@ export function Place({ venue, active }: { venue: VenueDetail; active: boolean }
   ];
   return (
     <>
-      <div className="l-bell" data-part="near-bell"><SwitchRow icon="bell" sub={t('nearSub', { max: NEARBY.max })} value={bell.on} disabled={bell.busy} onChange={bell.turn}>{t('nearBell')}</SwitchRow></div>
-      <section className="l-part" data-part="address">
+      <Floor part="address" edge="roofs">
+        <Spot venue={venue} label={p('way', { name: venue.name })} onPress={() => goThere(venue, metres)} />
         <h2><button type="button" data-press="" onClick={() => { feel('dotyk'); goThere(venue, metres); }}>{street}</button></h2>
         {around ? <p className="l-where">{around}</p> : null}
         {venue.listing?.approx ? <p className="l-given">{t('approx')}</p> : null}
@@ -75,38 +80,48 @@ export function Place({ venue, active }: { venue: VenueDetail; active: boolean }
         </div>
         {rows.length ? <div className="l-rows">{rows.map((row) => <Wiersz key={row.name} start={<span className="l-sign"><Icon name={row.icon} size={22} weight={2} /></span>} {...(row.sub && { sub: row.sub })} arrow onPress={row.go}>{row.name}</Wiersz>)}</div> : null}
         {venue.updatedAt ? <p className="l-given">{given}</p> : null}
-      </section>
+        <div className="l-bell" data-part="near-bell"><SwitchRow icon="bell" sub={t('nearSub', { max: NEARBY.max })} value={bell.on} disabled={bell.busy} onChange={bell.turn}>{t('nearBell')}</SwitchRow></div>
+      </Floor>
       <Nearby venue={venue} active={active} />
-      {venue.listing ? null : <div className="l-end">
-        <TextButton onPress={() => sheets.open('report', { target: 'venue', targetId: venue.id })}>{w.buttons.report}</TextButton>
-      </div>}
     </>
   );
 }
 
 const SHOWN = 6;
-/** Where to go from here: those this venue recommends first, then the closest. Only what the town really has. */
+/** Sizes of the windows: the closest one is the biggest, and no two rows are the same. */
+const SIZES = [148, 112, 96, 118, 92, 108] as const;
+/** Where to go from here: those this venue recommends, then places like this one, then the closest. Only what the town really has. */
 function Nearby({ venue, active }: { venue: VenueDetail; active: boolean }) {
   const t = useT(copy);
+  const p = useT(plakatCopy);
   const f = useFormat();
+  const locale = useLocale();
+  const w = glossary[locale];
   const near = useQuery('venues.nearby', { venueId: venue.id }, { enabled: active }).data ?? [];
-  if (!near.length) return null;
+  if (!near.length && venue.listing) return null;
   const why = ({ why: reason, fromM }: NearbyVenue) => (reason === 'recommends' ? t('recommends', { name: venue.name }) : reason === 'mutual' ? t('mutual') : minutesOnFoot(fromM) <= 25 ? t('walk', { count: minutesOnFoot(fromM) }) : f.distance(fromM));
+  const rank = (one: NearbyVenue) => (one.why !== 'near' ? 0 : one.venue.kind === venue.kind ? 1 : 2);
+  const row = [...near].sort((a, b) => rank(a) - rank(b)).slice(0, SHOWN);
+  const alike = row.filter((one) => one.venue.kind === venue.kind).length;
   return (
-    <section className="l-part" data-part="nearby">
-      <h2>{t(near.some((one) => one.why !== 'near') ? 'nearGood' : 'near')}</h2>
+    <Floor part="nearby" edge="wave" paint="full" className="l-around">
+      {row.length ? <h2>{row[0]?.why !== 'near' ? t('nearGood') : alike > 1 ? p('alike') : t('near')}</h2> : null}
       <div className="l-near">
-        {near.slice(0, SHOWN).map((one) => {
+        {row.map((one, i) => {
           const morph = `near-${one.venue.id}`;
+          const size = SIZES[i] ?? 100;
           return (
-            <button key={one.venue.id} type="button" data-press="" data-morph={morph} {...barwa(one.venue)} aria-label={`${one.venue.name}, ${why(one)}`} onClick={(event) => { feel('dotyk'); rememberVenues([one.venue]); router.push('guest.venue', { venueId: one.venue.id }, pressOf(event, event.currentTarget, morph)); }}>
-              <span className="l-near-pic"><Okno photo={one.venue.cover} kind={one.venue.kind} size={104} /><ZnakLokalu venue={one.venue} size={34} rim /></span>
+            <button key={one.venue.id} type="button" data-press="" data-morph={morph} {...barwa(one.venue)} aria-label={`${one.venue.name}, ${kindText(one.venue, locale)}, ${why(one)}`} onClick={(event) => { feel('dotyk'); rememberVenues([one.venue]); router.push('guest.venue', { venueId: one.venue.id }, pressOf(event, event.currentTarget, morph)); }}>
+              <span className="l-near-pic"><Okno photo={one.venue.cover} kind={one.venue.kind} size={size} /><Halo venue={one.venue} size={size} ground={venue} /><ZnakLokalu venue={one.venue} size={Math.round(size * 0.34)} rim /></span>
               <b data-share="name">{one.venue.name}</b>
               <small>{why(one)}</small>
             </button>
           );
         })}
       </div>
-    </section>
+      {venue.listing ? null : <div className="l-end">
+        <TextButton onPress={() => sheets.open('report', { target: 'venue', targetId: venue.id })}>{w.buttons.report}</TextButton>
+      </div>}
+    </Floor>
   );
 }

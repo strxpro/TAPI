@@ -8,9 +8,12 @@ import { watchSeen } from '../../kit/okno/watch';
 import { router } from '../../shell/app';
 import { barwa } from '../../theme';
 import { copy } from './copy';
+import { Floor } from './Floor';
 import { ICE_BOX, SPLINTERS } from './ice';
 
-const SIZE = 116;
+/** Ice is ice in every town. */
+const ICY = 232;
+const SIZE = 132;
 /** One pin for one place as long as they can be told apart; in a big town the numbers say it alone. */
 const ROW = 36;
 const PINS = { few: 22, many: 15 } as const;
@@ -30,12 +33,12 @@ export function Missing({ venue }: { venue: VenueDetail }) {
   }, [pins, venue.id, got]);
   const shown = all.length > 1;
   useEffect(() => (shown && box.current ? watchSeen(box.current) : undefined), [shown]);
-  if (asks && status === 'loading') return <section className="l-part"><Wait blocks={[0.76]} /></section>;
+  if (asks && status === 'loading') return <Floor part="missing" edge="ice" paint="soft" hue={ICY}><Wait blocks={[0.76]} /></Floor>;
   if (!asks || !shown) return null;
   const mine = all.filter((one) => one.visited).length;
   const left = all.length - mine;
   return (
-    <section className="l-part" data-part="missing">
+    <Floor part="missing" edge="ice" paint="soft" hue={ICY}>
       <button ref={box} type="button" className="l-ice" data-press="" data-got={got || undefined} onPointerDown={() => feel(got ? 'ugiecie' : 'rysa')} onClick={() => router.open({ name: 'guest.map', params: { venueId: venue.id } })}>
         <span className="l-ice-top">
           <span>
@@ -55,7 +58,7 @@ export function Missing({ venue }: { venue: VenueDetail }) {
         ) : null}
         <span className="l-ice-map">{venue.town ? f.pick(venue.town.name) : null}<u>{t('iceMap')}</u><Icon name="arrow" size={17} weight={2.3} /></span>
       </button>
-    </section>
+    </Floor>
   );
 }
 

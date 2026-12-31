@@ -351,11 +351,9 @@ test('W-05 brak sieci ma swój ekran i drogę dalej', phone, async (h) => {
   await expect(top(h).getByRole('heading', { level: 1 })).toHaveText('Mlask');
 });
 
-test('menu na stronie lokalu: pierwsze dania, całe menu o jedno dotknięcie', phone, async (h) => {
+test('menu na stronie lokalu: dania na obrotowym stole, całe menu o jedno dotknięcie', phone, async (h) => {
   await venue(h, 'v-zorzyk');
-  await expect.poll(() => part(h, 'menu').locator('.m-dish').count()).toBeGreaterThan(2);
-  // The whole menu of Zorzyk is short enough to stand here. A longer one is one touch away.
-  await expect(part(h, 'menu').getByRole('button', { name: /^Całe menu/ })).toHaveCount(0);
+  await expect.poll(() => part(h, 'menu').locator('.l-plate').count()).toBeGreaterThan(2);
   await signIn(h);
   const items = Array.from({ length: 14 }, (_, i) => ({ name: { pl: `Danie ${i}`, en: '', it: '' }, note: { pl: '', en: '', it: '' }, priceGrosze: 1200, alcohol: false }));
   expect((await call(h, 'biz.menu.import', { venueId: 'v-zorzyk', draft: { sections: [{ name: { pl: 'Dania', en: '', it: '' }, items }] } })).code).toBe(undefined);
@@ -373,7 +371,7 @@ test('menu na stronie lokalu: pierwsze dania, całe menu o jedno dotknięcie', p
 test('menu otwarte ze strony lokalu: pasek działów idzie za listą', phone, async (h) => {
   await venue(h, 'v-zorzyk');
   // The card has already read the menu, so the screen stands complete in its first commit.
-  await expect.poll(() => part(h, 'menu').locator('.m-dish').count()).toBeGreaterThan(2);
+  await expect.poll(() => part(h, 'menu').locator('.l-plate').count()).toBeGreaterThan(2);
   await show(h, 'guest.menu', { venueId: 'v-zorzyk' });
   const marker = () => top(h).locator('.m-strip-on').evaluate((el) => el.style.clipPath);
   await expect.poll(marker).toMatch(/^inset/);
