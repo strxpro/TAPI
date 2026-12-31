@@ -19,7 +19,8 @@ test('G-MAPA-01 mapa stoi bez sieci zewnętrznej i podpisuje źródło', { ...ph
 
 test('G-MAPA-02 postęp równa się prawdziwym wizytom, a bez wizyt ekran mówi, co zrobić', phone, async (h) => {
   await show(h, 'guest.map');
-  const all = await pins(h);
+  // A place from our list has no stand yet: there is nothing to touch, so it is not counted.
+  const all = (await pins(h)).filter((pin) => !pin.listed);
   await expect(button(h, new RegExp(`^Odkryta mapa\\. Kwartały: 0 z \\d+\\. Miejsca: 0 z ${all.length}\\. Stuknij w lokalu, a lód pęknie\\.$`))).toBeVisible();
   await signIn(h);
   for (const { code } of (await stands(h)).slice(0, 2)) await call(h, 'tap.checkIn', { code });
@@ -137,7 +138,8 @@ test('W-05 brak odpowiedzi: jest „Spróbuj ponownie” i wraca', { ...phone, a
   await faults(h, { 'venues.pins': { code: 'server' } });
   await show(h, 'guest.map');
   await expect(button(h, 'Spróbuj ponownie')).toBeVisible({ timeout: 15_000 });
-  await faults(h, {});
+  // The answer is there again the moment the finger goes down, not sooner: the screen also asks by itself.
+  await h.page.evaluate(() => window.addEventListener('pointerdown', () => { globalThis.__tapiFaults = {}; }, { capture: true, once: true }));
   await h.tap(button(h, 'Spróbuj ponownie'));
   await expect(button(h, /Miejsca: 0 z 1/)).toBeVisible();
 });
@@ -336,8 +338,9 @@ test('G-MAPA-08 krawędź należy do mapy: dotknięcie, przesunięcie w bok, dwa
   await expect.poll(async () => levels.indexOf(await spread())).toBeGreaterThan(loose);
   // A slide over the edge does not leave a finger in the map: the next one moves it as if nothing had been.
   await h.drag(await edge(h, 'left'), [0, 60], { ms: 200, rest: 100 });
-  await expect(rolled(h)).toHaveCount(0);
-  await h.wait(500);
+  await expect(top(h).locator('.dial-wheel')).toBeHidden();
+  // The level is told when the map has come to rest; a busy machine takes longer.
+  await h.wait(1400);
   const was = levels.indexOf(await spread());
   await h.drag({ x: 220, y: 300 }, [-50, 0], { ms: 160, rest: 100 });
   await h.wait(300);

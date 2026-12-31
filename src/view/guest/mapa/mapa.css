@@ -21,7 +21,7 @@
 .map-all[data-dialing] .tmap-foot { opacity: 0; }
 
 /* The wheel says the name of the chosen one itself. Beside it there is room for a narrower plate. */
-.map-all[data-dialing] .sign[data-form=chosen] .sign-plate { visibility: hidden; }
+.map-all[data-dialing] .sign:is([data-form=chosen], [data-form=photo]) .sign-plate { visibility: hidden; }
 .map-all[data-dialing] .sign[data-form=door] .sign-plate { max-width: 150px; }
 .map-all[data-dialing] .sign[data-form=door] .sign-plate > b { max-width: 132px; }
 
