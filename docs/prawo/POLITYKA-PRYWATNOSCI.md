@@ -3,7 +3,7 @@
 > **PROJEKT do sprawdzenia przez prawnika.** To nie jest porada prawna ani gotowy dokument.
 >
 > Plik powstaje z `src/view/legal/` poleceniem `node src/view/legal/check.mjs --export`. Uwagi nanoś tu, poprawki wchodzą tam.
-> Odcisk treści: `b1e16d3b0ed114a2` (wspólny dla wszystkich języków).
+> Odcisk treści: `8f15e4c0002eaaf8` (wspólny dla wszystkich języków).
 
 Obowiązuje od 2 stycznia 2027.
 
@@ -27,12 +27,12 @@ Możesz oglądać TAPI bez konta. Wtedy nie wiemy, kim jesteś. Gdy masz konto, 
 
 | Dane | Po co | Podstawa w RODO | Jak długo |
 | --- | --- | --- | --- |
-| Konto: e-mail, imię, zdjęcie (jeśli dodasz), język, zainteresowania, ustawienia prywatności, dzień założenia i ostatniego użycia, przyjęta wersja regulaminu i potwierdzenie wieku | Żeby Cię zalogować, zwracać się po imieniu i pokazywać TAPI po Twojemu | Umowa (art. 6 ust. 1 lit. b) | Do usunięcia konta |
+| Konto: e-mail, imię, rok urodzenia albo potwierdzenie wieku, język, zainteresowania, ustawienia prywatności, dzień założenia i ostatniego użycia, przyjęta wersja regulaminu. Zdjęcie, nick, telefon i miasto, jeśli je dodasz. Miasta i języki, o które nas prosisz | Żeby Cię zalogować, zwracać się po imieniu i pokazywać TAPI po Twojemu | Umowa (art. 6 ust. 1 lit. b) | Do usunięcia konta |
 | Wizyty: lokal i chwila stuknięcia, zdobyte punkty, seria, odsłonięte pola mapy | Punkty, poziom, mapa za mgłą, prawo do opinii | Umowa (lit. b) | Do usunięcia konta. Potem zostaje sama liczba wizyt w lokalu, bez Ciebie |
 | Punkty i kupony: historia punktów, odebrane i wykorzystane kupony | Rozliczenie punktów i nagród, wykrywanie nadużyć | Umowa (lit. b), nasz uzasadniony interes: uczciwe zasady (lit. f) | Do usunięcia konta |
-| Zapisane lokale i wydarzenia, plany dnia, obejrzane relacje | Powrót do nich i relacje od najnowszych, jeszcze nieobejrzanych. W zapisanym planie nie ma miejsca, z którego ruszasz | Umowa (lit. b) | Do usunięcia przez Ciebie albo do usunięcia konta |
+| Zapisane lokale i wydarzenia, Twoje kolekcje lokali, plany dnia, obejrzane relacje | Powrót do nich i relacje od najnowszych, jeszcze nieobejrzanych. W zapisanym planie nie ma miejsca, z którego ruszasz | Umowa (lit. b) | Do usunięcia przez Ciebie albo do usunięcia konta |
 | Rezerwacje: lokal, data, godzina, liczba osób, imię oraz telefon i uwagi, jeśli je podasz | Przekazanie rezerwacji lokalowi, przypomnienie, zmiana statusu | Umowa (lit. b) | Telefon i uwagi: 30 dni po terminie. Reszta do usunięcia konta, potem w statystyce lokalu bez Ciebie |
-| Znajomi: lista znajomych i zablokowanych, zaproszenia, ekipy | Żeby pisały do Ciebie tylko osoby, z którymi się znasz albo jesteś w ekipie, i żeby działała blokada | Umowa (lit. b) | Do usunięcia przez Ciebie albo do usunięcia konta |
+| Znajomi: lista znajomych i zablokowanych, prośby, zaproszenia, ekipy | Żeby pisały do Ciebie tylko osoby, z którymi się znasz albo jesteś w ekipie, i żeby działała blokada | Umowa (lit. b) | Do usunięcia przez Ciebie albo do usunięcia konta |
 | Rozmowy we dwoje i w ekipie: wiadomości, zdjęcia, głosówki do 60 sekund, reakcje, głosy w ankietach i to, co masz już przeczytane | Żeby wiadomość doszła i dało się do niej wrócić | Umowa (lit. b) | 365 dni od wysłania. Wcześniej, gdy usuniesz wiadomość albo konto |
 | „Jestem tu”: punkt na mapie, który wskażesz, albo lokal, w którym było Twoje stuknięcie | Żeby znajomi z rozmowy wiedzieli, gdzie Cię znaleźć. Tylko gdy to wyślesz | Umowa (lit. b) | Punkt: 24 godziny. Sama wiadomość i nazwa lokalu: jak reszta rozmowy |
 | Wspólne wieczory: kto idzie, wiadomości, głosy, zdjęcia | Umówienie się i wspólne zdjęcia następnego dnia | Umowa (lit. b) | Całość: 30 dni po odsłonięciu zdjęć |
@@ -40,14 +40,14 @@ Możesz oglądać TAPI bez konta. Wtedy nie wiemy, kim jesteś. Gdy masz konto, 
 | Powiadomienia: skrzynka w aplikacji i co w niej przeczytane, wybrane tematy, adres telefonu do powiadomień (token) | Wiadomości o rezerwacjach, punktach i znajomych | Umowa (lit. b). Na wyświetlanie zgadzasz się w telefonie | Token do wyłączenia powiadomień lub wylogowania. Skrzynka do usunięcia konta |
 | Zgoda na oferty: czy jest i kiedy się zmieniła | Wysyłanie ofert dobranych do języka, zainteresowań i odwiedzonych miejsc | Twoja zgoda (lit. a). Dowód zgody: uzasadniony interes (lit. f) | Wysyłamy do cofnięcia zgody. Zapis o niej do usunięcia konta |
 | Zgłoszenia, odwołania i decyzje z uzasadnieniem, także e-mail osoby bez konta, dziennik działań administratora TAPI | Usuwanie bezprawnych treści, odpowiedzi, obrona przed roszczeniami | Obowiązek z aktu o usługach cyfrowych (lit. c), uzasadniony interes (lit. f) | Przez [do uzupełnienia: czas trzymania zgłoszeń i decyzji] |
-| Bezpieczeństwo: nieudane próby wpisania kodów, przekroczone limity, dziennik serwera z adresem połączenia i godziną | Ochrona przed oszustwem i szukanie błędów | Uzasadniony interes: bezpieczeństwo (lit. f) | Dziennik serwera: przez [do uzupełnienia: czas trzymania dzienników serwera] |
+| Bezpieczeństwo: urządzenia, na których masz otwarte konto (rodzaj, dzień logowania, ostatnie użycie), nieudane próby wpisania kodów, przekroczone limity, dziennik serwera z adresem połączenia i godziną | Ochrona przed oszustwem i szukanie błędów | Uzasadniony interes: bezpieczeństwo (lit. f) | Lista urządzeń: do wylogowania. Dziennik serwera: przez [do uzupełnienia: czas trzymania dzienników serwera] |
 | Listy i e-maile do nas | Odpowiedź, reklamacja | Umowa (lit. b), obowiązek prawny (lit. c) | Przez [do uzupełnienia: czas trzymania zgłoszeń i decyzji] |
 
-Imię, e-mail i potwierdzenie wieku są konieczne do założenia konta. Reszta jest dobrowolna.
+Imię, e-mail i wiek są konieczne do założenia konta. Reszta jest dobrowolna. Rok urodzenia i telefon z profilu widzisz tylko Ty, a lokal poznaje telefon dopiero z rezerwacji.
 
 W uwagach do rezerwacji nie wpisuj informacji o zdrowiu, jeśli nie musisz. O alergii najlepiej powiedz obsłudze.
 
-Po usunięciu konta dane znikają z aplikacji od razu, a z kopii zapasowych w ciągu [do uzupełnienia: czas trzymania kopii zapasowych]. Zostają tylko zgłoszenia i faktury, tak długo, jak mówią tabele. Rozmowa we dwoje znika wtedy także u drugiej osoby, a z ekip znikają Twoje wiadomości. Zdjęcie, które wyślesz, ale nigdzie nie użyjesz, kasujemy po dobie.
+Konto usuniesz od razu albo za 30 dni, żeby mieć czas na zmianę zdania. Po usunięciu dane znikają z aplikacji od razu, a z kopii zapasowych w ciągu [do uzupełnienia: czas trzymania kopii zapasowych]. Zostają tylko zgłoszenia i faktury, tak długo, jak mówią tabele. Rozmowa we dwoje znika wtedy także u drugiej osoby, a z ekip znikają Twoje wiadomości. Zdjęcie, które wyślesz, ale nigdzie nie użyjesz, kasujemy po dobie.
 
 ## 3. Gdy prowadzisz lokal albo w nim pracujesz
 
@@ -105,6 +105,7 @@ Obraz z aparatu służy do odczytania kodu i zostaje w telefonie. Wysyłamy tylk
 
 - Lokal: przy rezerwacji dane, które w niej podasz, a przy kuponie pierwsze imię. Za to, co lokal zrobi dalej z danymi rezerwacji, odpowiada on sam.
 - Wszyscy: Twoja opinia z pierwszym imieniem i dniem wizyty. Plan dnia z pierwszym imieniem widzi każdy, komu wyślesz link.
+- Kto zna Twój nick i wpisze go w całości: imię i zdjęcie, żeby mógł poprosić o znajomość. Wyłączysz to w ustawieniach prywatności.
 - Znajomi: imię, zdjęcie, poziom, punkty w rankingu (możesz z niego wyjść). To, co wysyłasz w rozmowie, widzi każdy, kto w niej jest.
 - Administrator TAPI: w panelu imię i e-mail są zakryte. Odsłania je tylko wtedy, gdy musi, a każde odsłonięcie z powodem trafia do dziennika.
 - Sąd, policja i urzędy: gdy wymaga tego prawo. Faktury dla lokali trafiają do Krajowego Systemu e-Faktur.

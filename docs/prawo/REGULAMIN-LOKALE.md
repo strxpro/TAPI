@@ -3,7 +3,7 @@
 > **PROJEKT do sprawdzenia przez prawnika.** To nie jest porada prawna ani gotowy dokument.
 >
 > Plik powstaje z `src/view/legal/` poleceniem `node src/view/legal/check.mjs --export`. Uwagi nanoś tu, poprawki wchodzą tam.
-> Odcisk treści: `72023e1f70777b76` (wspólny dla wszystkich języków).
+> Odcisk treści: `250cdb2dc521705d` (wspólny dla wszystkich języków).
 
 Obowiązuje od 1 stycznia 2027.
 
@@ -98,7 +98,7 @@ Aplikacja zatrzymuje teksty ze słowami o alkoholu. Jeśli mimo to taka treść 
 - Gość dostaje 50 punktów za wizytę i 50 za pierwszą, raz na 20 godzin. Punkty dajemy my, lokal za nie nie płaci.
 - Zespół nie zbiera punktów we własnym lokalu i nie stuka za gości.
 - Ofertę wyceniasz na 0–2000 punktów. Ustalasz warunki i liczbę sztuk, zanim ją opublikujesz.
-- Kupon jest ważny 10 minut. Ważny kupon trzeba zrealizować, także wtedy, gdy oferta właśnie się skończyła albo została wstrzymana.
+- Kupon jest ważny 15 minut. Ważny kupon trzeba zrealizować, także wtedy, gdy oferta właśnie się skończyła albo została wstrzymana.
 - Koszt nagrody ponosi lokal. Lokale nie rozliczają się z nami za punkty.
 
 Nie wolno dawać punktów, rabatu ani prezentu za opinię w TAPI, w Google ani nigdzie indziej. Możesz o nią poprosić każdego gościa, nie tylko zadowolonego.

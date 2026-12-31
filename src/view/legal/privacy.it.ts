@@ -31,7 +31,7 @@ export const privacyIt = (o: Filled): Content => ({
           ids: ['account', 'visits', 'coupons', 'saved', 'bookings', 'friends', 'talks', 'here', 'evenings', 'reviews', 'notifications', 'offers', 'cases', 'security', 'letters'],
           rows: [
             [
-              'Account: e-mail, nome, foto (se la aggiungi), lingua, interessi, impostazioni sulla privacy, giorno di iscrizione e di ultimo utilizzo, versione delle condizioni accettata e conferma dell’età',
+              'Account: e-mail, nome, anno di nascita o conferma dell’età, lingua, interessi, impostazioni sulla privacy, giorno di iscrizione e di ultimo utilizzo, versione delle condizioni accettata. Foto, nickname, telefono e città, se li aggiungi. Le città e le lingue che ci chiedi',
               'Per farti accedere, chiamarti per nome e mostrarti TAPI a modo tuo',
               'Contratto (art. 6, par. 1, lett. b)',
               'Fino all’eliminazione dell’account',
@@ -49,7 +49,7 @@ export const privacyIt = (o: Filled): Content => ({
               'Fino all’eliminazione dell’account',
             ],
             [
-              'Locali ed eventi salvati, programmi della giornata, storie viste',
+              'Locali ed eventi salvati, le tue raccolte di locali, programmi della giornata, storie viste',
               'Per ritrovarli e per far partire le storie da quelle nuove. Un programma salvato non contiene il punto di partenza',
               'Contratto (lett. b)',
               'Finché li togli o elimini l’account',
@@ -61,7 +61,7 @@ export const privacyIt = (o: Filled): Content => ({
               `Telefono e note: ${BOOKING.keepContactDays} giorni dopo la prenotazione. Il resto fino all’eliminazione dell’account, poi nelle statistiche del locale senza di te`,
             ],
             [
-              'Amici: elenco di amici e persone bloccate, inviti, squadre',
+              'Amici: elenco di amici e persone bloccate, richieste, inviti, squadre',
               'Perché possano scriverti solo gli amici e chi è nelle tue squadre, e perché il blocco funzioni',
               'Contratto (lett. b)',
               'Finché li togli o elimini l’account',
@@ -109,17 +109,17 @@ export const privacyIt = (o: Filled): Content => ({
               `Per ${o.keepCases}`,
             ],
             [
-              'Sicurezza: codici sbagliati, limiti raggiunti, log del server con indirizzo della connessione e ora',
+              'Sicurezza: i dispositivi con il tuo account aperto (tipo, giorno di accesso, ultimo uso), codici sbagliati, limiti raggiunti, log del server con indirizzo della connessione e ora',
               'Protezione dalle frodi, ricerca di errori',
               'Legittimo interesse alla sicurezza (lett. f)',
-              `Log del server: per ${o.keepLogs}`,
+              `Elenco dei dispositivi: fino all’uscita dall’account. Log del server: per ${o.keepLogs}`,
             ],
             ['Lettere ed e-mail inviate a noi', 'Risposta, reclami', 'Contratto (lett. b), obbligo di legge (lett. c)', `Per ${o.keepCases}`],
           ],
         },
-        'Nome, e-mail e conferma dell’età sono necessari per creare l’account. Il resto è facoltativo.',
+        'Nome, e-mail ed età sono necessari per creare l’account. Il resto è facoltativo. L’anno di nascita e il telefono del profilo li vedi solo tu; il locale riceve il telefono solo con una prenotazione.',
         'Nelle note della prenotazione non scrivere della tua salute se non è necessario. Un’allergia è meglio dirla al personale.',
-        `Quando elimini l’account, i dati spariscono subito dall’app e dai backup entro ${o.keepBackups}. Restano solo segnalazioni e fatture, per il tempo indicato nelle tabelle. Una chat in due sparisce allora anche per l’altra persona, e dalle squadre spariscono i tuoi messaggi. Una foto inviata e mai usata viene cancellata dopo un giorno.`,
+        `Puoi eliminare l’account subito oppure tra ${LIMITS.deletionDays} giorni, per avere il tempo di ripensarci. Una volta eliminato, i dati spariscono subito dall’app e dai backup entro ${o.keepBackups}. Restano solo segnalazioni e fatture, per il tempo indicato nelle tabelle. Una chat in due sparisce allora anche per l’altra persona, e dalle squadre spariscono i tuoi messaggi. Una foto inviata e mai usata viene cancellata dopo un giorno.`,
       ],
     },
     {
@@ -205,6 +205,7 @@ export const privacyIt = (o: Filled): Content => ({
         [
           'Il locale: con una prenotazione, ciò che ci scrivi; con un coupon, il nome. Di ciò che il locale fa poi con i dati della prenotazione risponde il locale.',
           'Tutti: la tua recensione con il nome e il giorno della visita. Un programma della giornata, con il tuo nome, lo vede chi riceve il link da te.',
+          'Chi conosce il tuo nickname e lo scrive per intero: nome e foto, per poterti chiedere l’amicizia. Lo disattivi nelle impostazioni sulla privacy.',
           'Gli amici: nome, foto, livello, punti in classifica (puoi uscirne). Ciò che invii in una chat lo vede chiunque ne faccia parte.',
           'L’amministratore di TAPI: nel pannello nome ed e-mail sono nascosti. Li scopre solo quando serve, e ogni volta il motivo resta nel registro.',
           'Tribunali, polizia e autorità: quando lo impone la legge. Le fatture per i locali passano dal sistema polacco delle fatture elettroniche.',

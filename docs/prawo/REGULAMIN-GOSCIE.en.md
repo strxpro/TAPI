@@ -3,13 +3,13 @@
 > **PROJEKT do sprawdzenia przez prawnika.** To nie jest porada prawna ani gotowy dokument.
 >
 > Plik powstaje z `src/view/legal/` poleceniem `node src/view/legal/check.mjs --export`. Uwagi nanoś tu, poprawki wchodzą tam.
-> Odcisk treści: `e3d858fb86c66433` (wspólny dla wszystkich języków).
+> Odcisk treści: `5299521e347b00cf` (wspólny dla wszystkich języków).
 
 Valid from 1 January 2027.
 
 - TAPI is free for you. You can have an account from the age of 16 and delete it at any time.
 - You get points for visiting a venue, never for a review. They do not expire, but they cannot be turned into money.
-- A coupon works for 10 minutes. The venue hands you the reward and is responsible for it.
+- A coupon works for 15 minutes. The venue hands you the reward and is responsible for it.
 - Only someone who has tapped the stand in a venue can review it. We publish good and bad reviews.
 - If we remove your content or block your account, we tell you why. You can appeal.
 
@@ -80,7 +80,7 @@ If we decide to end or change the points, we will tell you at least 30 days ahea
 
 Offers are made by venues. Each one says what you get, how many points it costs, until when and on what conditions.
 
-- A coupon is valid for 10 minutes after you claim it. Claim it at the bar, not at home.
+- A coupon is valid for 15 minutes after you claim it. Claim it at the bar, not at home.
 - You can have one active coupon at a time and claim 5 within a day.
 - You show the coupon to the staff. It counts once they confirm it, and only once.
 - If a coupon runs out or you give it back, the points return by themselves.

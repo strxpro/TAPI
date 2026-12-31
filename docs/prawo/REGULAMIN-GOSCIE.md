@@ -3,13 +3,13 @@
 > **PROJEKT do sprawdzenia przez prawnika.** To nie jest porada prawna ani gotowy dokument.
 >
 > Plik powstaje z `src/view/legal/` poleceniem `node src/view/legal/check.mjs --export`. Uwagi nanoś tu, poprawki wchodzą tam.
-> Odcisk treści: `e3d858fb86c66433` (wspólny dla wszystkich języków).
+> Odcisk treści: `5299521e347b00cf` (wspólny dla wszystkich języków).
 
 Obowiązuje od 1 stycznia 2027.
 
 - TAPI jest dla Ciebie za darmo. Konto możesz mieć od 16 lat i usunąć je w każdej chwili.
 - Punkty dostajesz za wizytę w lokalu, nigdy za opinię. Nie mają terminu ważności, ale nie da się ich zamienić na pieniądze.
-- Kupon działa 10 minut. Nagrodę wydaje lokal i to on odpowiada za to, co dostajesz.
+- Kupon działa 15 minut. Nagrodę wydaje lokal i to on odpowiada za to, co dostajesz.
 - Opinię może napisać tylko ktoś, kto stuknął w stojak w tym lokalu. Publikujemy dobre i złe.
 - Gdy usuniemy Twoją treść albo zablokujemy konto, piszemy dlaczego. Możesz się odwołać.
 
@@ -80,7 +80,7 @@ Gdy zechcemy zakończyć albo zmienić zbieranie punktów, uprzedzimy Cię co na
 
 Ofertę tworzy lokal. Przy każdej widzisz, co dostajesz, ile to kosztuje punktów, do kiedy i na jakich warunkach.
 
-- Kupon jest ważny 10 minut od odebrania. Odbieraj go przy barze, nie w domu.
+- Kupon jest ważny 15 minut od odebrania. Odbieraj go przy barze, nie w domu.
 - Naraz możesz mieć jeden aktywny kupon, a w ciągu doby odebrać 5.
 - Kupon pokazujesz obsłudze. Działa, gdy obsługa go potwierdzi, i tylko raz.
 - Gdy kupon wygaśnie albo go oddasz, punkty wracają same.

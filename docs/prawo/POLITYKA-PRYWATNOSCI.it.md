@@ -3,7 +3,7 @@
 > **PROJEKT do sprawdzenia przez prawnika.** To nie jest porada prawna ani gotowy dokument.
 >
 > Plik powstaje z `src/view/legal/` poleceniem `node src/view/legal/check.mjs --export`. Uwagi nanoś tu, poprawki wchodzą tam.
-> Odcisk treści: `b1e16d3b0ed114a2` (wspólny dla wszystkich języków).
+> Odcisk treści: `8f15e4c0002eaaf8` (wspólny dla wszystkich języków).
 
 In vigore dal 2 gennaio 2027.
 
@@ -27,12 +27,12 @@ Puoi guardare TAPI senza account. In quel caso non sappiamo chi sei. Se hai un a
 
 | Dati | Perché | Base giuridica (GDPR) | Per quanto |
 | --- | --- | --- | --- |
-| Account: e-mail, nome, foto (se la aggiungi), lingua, interessi, impostazioni sulla privacy, giorno di iscrizione e di ultimo utilizzo, versione delle condizioni accettata e conferma dell’età | Per farti accedere, chiamarti per nome e mostrarti TAPI a modo tuo | Contratto (art. 6, par. 1, lett. b) | Fino all’eliminazione dell’account |
+| Account: e-mail, nome, anno di nascita o conferma dell’età, lingua, interessi, impostazioni sulla privacy, giorno di iscrizione e di ultimo utilizzo, versione delle condizioni accettata. Foto, nickname, telefono e città, se li aggiungi. Le città e le lingue che ci chiedi | Per farti accedere, chiamarti per nome e mostrarti TAPI a modo tuo | Contratto (art. 6, par. 1, lett. b) | Fino all’eliminazione dell’account |
 | Visite: locale e ora di ogni tocco, punti ricevuti, serie, zone della mappa scoperte | Punti, livello, mappa sotto la nebbia, diritto di recensire | Contratto (lett. b) | Fino all’eliminazione dell’account. Poi al locale resta solo il numero di visite, senza di te |
 | Punti e coupon: storico dei punti, coupon presi e usati | Conteggio corretto di punti e premi, ricerca di abusi | Contratto (lett. b), nostro legittimo interesse a regole eque (lett. f) | Fino all’eliminazione dell’account |
-| Locali ed eventi salvati, programmi della giornata, storie viste | Per ritrovarli e per far partire le storie da quelle nuove. Un programma salvato non contiene il punto di partenza | Contratto (lett. b) | Finché li togli o elimini l’account |
+| Locali ed eventi salvati, le tue raccolte di locali, programmi della giornata, storie viste | Per ritrovarli e per far partire le storie da quelle nuove. Un programma salvato non contiene il punto di partenza | Contratto (lett. b) | Finché li togli o elimini l’account |
 | Prenotazioni: locale, data, ora, numero di persone, nome e, se li indichi, telefono e note | Passare la prenotazione al locale, promemoria, cambi di stato | Contratto (lett. b) | Telefono e note: 30 giorni dopo la prenotazione. Il resto fino all’eliminazione dell’account, poi nelle statistiche del locale senza di te |
-| Amici: elenco di amici e persone bloccate, inviti, squadre | Perché possano scriverti solo gli amici e chi è nelle tue squadre, e perché il blocco funzioni | Contratto (lett. b) | Finché li togli o elimini l’account |
+| Amici: elenco di amici e persone bloccate, richieste, inviti, squadre | Perché possano scriverti solo gli amici e chi è nelle tue squadre, e perché il blocco funzioni | Contratto (lett. b) | Finché li togli o elimini l’account |
 | Chat in due e di squadra: messaggi, foto, messaggi vocali fino a 60 secondi, reazioni, voti nei sondaggi e ciò che hai già letto | Perché un messaggio arrivi e tu possa ritrovarlo | Contratto (lett. b) | 365 giorni dall’invio. Prima, se cancelli il messaggio o l’account |
 | “Sono qui”: un punto che indichi sulla mappa, o un locale in cui hai fatto un tocco | Perché gli amici della chat sappiano dove trovarti. Solo quando lo invii | Contratto (lett. b) | Il punto: 24 ore. Il messaggio e il nome del locale: come il resto della chat |
 | Serate insieme: chi viene, messaggi, voti, foto | Mettersi d’accordo e condividere le foto il giorno dopo | Contratto (lett. b) | Tutto: 30 giorni dopo lo sblocco delle foto |
@@ -40,14 +40,14 @@ Puoi guardare TAPI senza account. In quel caso non sappiamo chi sei. Se hai un a
 | Notifiche: posta nell’app e che cosa hai letto, argomenti scelti, indirizzo del telefono per le notifiche (token) | Notizie su prenotazioni, punti e amici | Contratto (lett. b). Autorizzi tu la visualizzazione sul telefono | Il token finché disattivi le notifiche o esci. La posta fino all’eliminazione dell’account |
 | Consenso alle offerte: se c’è e quando è cambiato | Invio di offerte scelte in base a lingua, interessi e posti visitati | Il tuo consenso (lett. a). Prova del consenso: legittimo interesse (lett. f) | Inviamo finché non revochi il consenso. La registrazione resta fino all’eliminazione dell’account |
 | Segnalazioni, ricorsi e decisioni motivate, anche l’e-mail di chi non ha un account, e il registro delle azioni dell’amministratore di TAPI | Rimozione di contenuti illeciti, risposte, difesa in caso di pretese | Obblighi del regolamento sui servizi digitali (lett. c), legittimo interesse (lett. f) | Per [da completare: durata di segnalazioni e decisioni] |
-| Sicurezza: codici sbagliati, limiti raggiunti, log del server con indirizzo della connessione e ora | Protezione dalle frodi, ricerca di errori | Legittimo interesse alla sicurezza (lett. f) | Log del server: per [da completare: durata dei log del server] |
+| Sicurezza: i dispositivi con il tuo account aperto (tipo, giorno di accesso, ultimo uso), codici sbagliati, limiti raggiunti, log del server con indirizzo della connessione e ora | Protezione dalle frodi, ricerca di errori | Legittimo interesse alla sicurezza (lett. f) | Elenco dei dispositivi: fino all’uscita dall’account. Log del server: per [da completare: durata dei log del server] |
 | Lettere ed e-mail inviate a noi | Risposta, reclami | Contratto (lett. b), obbligo di legge (lett. c) | Per [da completare: durata di segnalazioni e decisioni] |
 
-Nome, e-mail e conferma dell’età sono necessari per creare l’account. Il resto è facoltativo.
+Nome, e-mail ed età sono necessari per creare l’account. Il resto è facoltativo. L’anno di nascita e il telefono del profilo li vedi solo tu; il locale riceve il telefono solo con una prenotazione.
 
 Nelle note della prenotazione non scrivere della tua salute se non è necessario. Un’allergia è meglio dirla al personale.
 
-Quando elimini l’account, i dati spariscono subito dall’app e dai backup entro [da completare: durata dei backup]. Restano solo segnalazioni e fatture, per il tempo indicato nelle tabelle. Una chat in due sparisce allora anche per l’altra persona, e dalle squadre spariscono i tuoi messaggi. Una foto inviata e mai usata viene cancellata dopo un giorno.
+Puoi eliminare l’account subito oppure tra 30 giorni, per avere il tempo di ripensarci. Una volta eliminato, i dati spariscono subito dall’app e dai backup entro [da completare: durata dei backup]. Restano solo segnalazioni e fatture, per il tempo indicato nelle tabelle. Una chat in due sparisce allora anche per l’altra persona, e dalle squadre spariscono i tuoi messaggi. Una foto inviata e mai usata viene cancellata dopo un giorno.
 
 ## 3. Se gestisci un locale o ci lavori
 
@@ -105,6 +105,7 @@ L’immagine della fotocamera serve a leggere un codice e resta sul telefono. In
 
 - Il locale: con una prenotazione, ciò che ci scrivi; con un coupon, il nome. Di ciò che il locale fa poi con i dati della prenotazione risponde il locale.
 - Tutti: la tua recensione con il nome e il giorno della visita. Un programma della giornata, con il tuo nome, lo vede chi riceve il link da te.
+- Chi conosce il tuo nickname e lo scrive per intero: nome e foto, per poterti chiedere l’amicizia. Lo disattivi nelle impostazioni sulla privacy.
 - Gli amici: nome, foto, livello, punti in classifica (puoi uscirne). Ciò che invii in una chat lo vede chiunque ne faccia parte.
 - L’amministratore di TAPI: nel pannello nome ed e-mail sono nascosti. Li scopre solo quando serve, e ogni volta il motivo resta nel registro.
 - Tribunali, polizia e autorità: quando lo impone la legge. Le fatture per i locali passano dal sistema polacco delle fatture elettroniche.

@@ -31,7 +31,7 @@ export const privacyEn = (o: Filled): Content => ({
           ids: ['account', 'visits', 'coupons', 'saved', 'bookings', 'friends', 'talks', 'here', 'evenings', 'reviews', 'notifications', 'offers', 'cases', 'security', 'letters'],
           rows: [
             [
-              'Account: e-mail, name, photo (if you add one), language, interests, privacy settings, the day you joined and the day you were last here, the version of the terms you accepted and your confirmation of age',
+              'Account: e-mail, name, year of birth or a confirmation of age, language, interests, privacy settings, the day you joined and the day you were last here, the version of the terms you accepted. A photo, nickname, phone number and city, if you add them. Cities and languages you ask us for',
               'To sign you in, call you by your name and show TAPI your way',
               'Contract (Art. 6(1)(b))',
               'Until you delete the account',
@@ -49,7 +49,7 @@ export const privacyEn = (o: Filled): Content => ({
               'Until you delete the account',
             ],
             [
-              'Saved venues and events, day plans, stories you have seen',
+              'Saved venues and events, your collections of venues, day plans, stories you have seen',
               'So that you can come back to them and stories start with new ones. A saved plan does not include the place you start from',
               'Contract (b)',
               'Until you remove them or delete the account',
@@ -61,7 +61,7 @@ export const privacyEn = (o: Filled): Content => ({
               `Phone number and note: ${BOOKING.keepContactDays} days after the booking. The rest until you delete the account, then in the venue’s statistics without you`,
             ],
             [
-              'Friends: your friends and the people you blocked, invitations, crews',
+              'Friends: your friends and the people you blocked, requests, invitations, crews',
               'So that only friends and people from your crews can write to you, and blocking works',
               'Contract (b)',
               'Until you remove them or delete the account',
@@ -109,17 +109,17 @@ export const privacyEn = (o: Filled): Content => ({
               `For ${o.keepCases}`,
             ],
             [
-              'Security: wrong codes typed in, limits reached, the server’s log with the address of the connection and the time',
+              'Security: the devices you are signed in on (kind, day of signing in, last use), wrong codes typed in, limits reached, the server’s log with the address of the connection and the time',
               'Protection against fraud, finding errors',
               'Legitimate interest in security (f)',
-              `The server’s log: for ${o.keepLogs}`,
+              `The list of devices: until you sign out. The server’s log: for ${o.keepLogs}`,
             ],
             ['Letters and e-mails to us', 'Answering, complaints', 'Contract (b), legal duty (c)', `For ${o.keepCases}`],
           ],
         },
-        'Your name, e-mail and confirmation of age are needed to open an account. Everything else is up to you.',
+        'Your name, e-mail and age are needed to open an account. Everything else is up to you. Only you see the year of birth and the phone number in your profile; a venue gets the number only with a booking.',
         'Do not write about your health in a booking note unless you have to. It is best to tell the staff about an allergy.',
-        `When you delete your account, the data disappear from the app at once and from backups within ${o.keepBackups}. Only reports and invoices stay, for as long as the tables say. A chat between two people then disappears for the other person too, and your messages disappear from crews. A photo you send but never use is deleted after a day.`,
+        `You can delete your account at once or in ${LIMITS.deletionDays} days, to have time to change your mind. Once it is deleted, the data disappear from the app at once and from backups within ${o.keepBackups}. Only reports and invoices stay, for as long as the tables say. A chat between two people then disappears for the other person too, and your messages disappear from crews. A photo you send but never use is deleted after a day.`,
       ],
     },
     {
@@ -205,6 +205,7 @@ export const privacyEn = (o: Filled): Content => ({
         [
           'The venue: with a booking, what you put in it; with a coupon, your first name. What the venue later does with the booking data is its own responsibility.',
           'Everybody: your review with your first name and the day of the visit. A day plan with your first name is visible to anyone you send the link to.',
+          'Anyone who knows your nickname and types it in full: your name and photo, so they can ask to be friends. You can turn this off in the privacy settings.',
           'Friends: your name, photo, level, points in the ranking (you can leave it). What you send in a chat is visible to everyone in it.',
           'TAPI’s administrator: in the panel your name and e-mail are masked. They are uncovered only when needed, and every time is logged with the reason.',
           'Courts, the police and authorities: when the law requires it. Invoices for venues go to the Polish national e-invoice system.',

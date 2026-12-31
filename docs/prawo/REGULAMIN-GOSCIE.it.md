@@ -3,13 +3,13 @@
 > **PROJEKT do sprawdzenia przez prawnika.** To nie jest porada prawna ani gotowy dokument.
 >
 > Plik powstaje z `src/view/legal/` poleceniem `node src/view/legal/check.mjs --export`. Uwagi nanoś tu, poprawki wchodzą tam.
-> Odcisk treści: `e3d858fb86c66433` (wspólny dla wszystkich języków).
+> Odcisk treści: `5299521e347b00cf` (wspólny dla wszystkich języków).
 
 In vigore dal 1 gennaio 2027.
 
 - TAPI per te è gratis. Puoi avere un account dai 16 anni ed eliminarlo quando vuoi.
 - I punti arrivano quando visiti un locale, mai per una recensione. Non scadono, ma non si possono convertire in denaro.
-- Un coupon vale 10 minuti. Il premio te lo dà il locale, che ne risponde.
+- Un coupon vale 15 minuti. Il premio te lo dà il locale, che ne risponde.
 - Può recensire un locale solo chi ha toccato con il telefono il suo espositore. Pubblichiamo recensioni buone e cattive.
 - Se rimuoviamo un tuo contenuto o blocchiamo l’account, ti spieghiamo perché. Puoi fare ricorso.
 
@@ -80,7 +80,7 @@ Se decidiamo di chiudere o cambiare la raccolta punti, ti avvisiamo almeno 30 gi
 
 Le offerte le crea il locale. Per ognuna vedi che cosa ricevi, quanti punti costa, fino a quando vale e a quali condizioni.
 
-- Un coupon vale 10 minuti da quando lo prendi. Prendilo al bancone, non a casa.
+- Un coupon vale 15 minuti da quando lo prendi. Prendilo al bancone, non a casa.
 - Puoi avere un solo coupon attivo e prenderne 5 in un giorno.
 - Mostri il coupon al personale. Vale quando il personale lo conferma, e una volta sola.
 - Se il coupon scade o lo restituisci, i punti tornano da soli.
