@@ -6,7 +6,7 @@
 --   zobaczyć    przez adres kubła, tak jak zdjęcia: nikt go nie wylistuje
 --   skasować    nikt: `clean-files` bierze go godzinę po końcu relacji (i najwcześniej dobę po wysłaniu)
 
-create function pg_temp.patch(f regprocedure, was text, becomes text) returns void
+create or replace function pg_temp.patch(f regprocedure, was text, becomes text) returns void
 language plpgsql as $$
 declare body text := pg_get_functiondef(f);
 begin
