@@ -52,7 +52,7 @@ function One({ of, close }: { of: AdminStandOrder; close(): void }) {
   };
   const typed = tracking.trim() || null;
   return (
-    <div className="ws-form">
+    <div className="wys-form">
       <SheetHead eyebrow={words.standOrder[of.status]} title={of.venue.name} sub={`${piecesOf(of, t)}, ${t(of.design.color)}`} />
       <StandPicture order={of} />
       {of.reason ? <Group title={t('reason')}><Text kind="body" read>{of.reason}</Text></Group> : null}

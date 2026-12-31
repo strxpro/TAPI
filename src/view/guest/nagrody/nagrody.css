@@ -104,16 +104,16 @@
 .st-all button { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; padding: 0; border: 0; background: none; color: inherit; transition: transform var(--press) var(--ease); }
 .st-all button:active { transform: scale(.93); }
 .st-all small { width: 100%; font-size: .8125rem; font-weight: 700; line-height: 1.15; text-align: center; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.st-pin { position: relative; display: block; width: 68px; height: 71px; }
-.st-pin > span:first-child { position: absolute; inset: 0; display: block; }
-.st-pin > span:first-child > * { width: 100%; height: 100%; }
-.st-pin > svg { position: absolute; inset: 0; overflow: visible; }
-.st-pin > .znak { position: absolute; right: -5px; bottom: 2px; }
-.st-all button[aria-current] > .st-pin { transform: scale(1.12); }
-.st-pin[data-empty] { color: var(--p-ink); }
-.st-pin[data-empty] > svg { opacity: .34; }
-.st-pin[data-empty] > .znak { right: auto; left: 19px; bottom: auto; top: 17px; }
-.st-pin[data-empty] + small { color: var(--sub); }
+.st-spot { position: relative; display: block; width: 68px; height: 71px; }
+.st-spot > span:first-child { position: absolute; inset: 0; display: block; }
+.st-spot > span:first-child > * { width: 100%; height: 100%; }
+.st-spot > svg { position: absolute; inset: 0; overflow: visible; }
+.st-spot > .znak { position: absolute; right: -5px; bottom: 2px; }
+.st-all button[aria-current] > .st-spot { transform: scale(1.12); }
+.st-spot[data-empty] { color: var(--p-ink); }
+.st-spot[data-empty] > svg { opacity: .34; }
+.st-spot[data-empty] > .znak { right: auto; left: 19px; bottom: auto; top: 17px; }
+.st-spot[data-empty] + small { color: var(--sub); }
 
 @media (max-width: 359px) {
   .pt-ways > li { grid-template-columns: 6rem 1fr; padding: 12px; }

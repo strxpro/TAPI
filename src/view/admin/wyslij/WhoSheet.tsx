@@ -29,8 +29,8 @@ export default function WhoSheet({ params, close }: SheetProps<'send-who'>) {
   const problem = useProblem(estimate.error);
   const people = estimate.data?.people ?? 0;
   return (
-    <div className="ws-form">
-      <div className="ws-people" role="status">
+    <div className="wys-form">
+      <div className="wys-people" role="status">
         <p className="k-eyebrow" data-acc="">{t('who')}</p>
         {estimate.data ? <Count value={people} heading={1} /> : null}
         <Text kind="body">{estimate.data ? (people === 0 ? t('nobody') : `${t('people', { count: people })}, ${t('phones', { count: estimate.data.pushes })}`) : (problem?.title ?? t('counting'))}</Text>

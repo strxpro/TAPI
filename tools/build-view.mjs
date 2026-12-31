@@ -4,7 +4,8 @@
  *
  *   node tools/build-view.mjs                 build once
  *     --watch      rebuild on every change
- *     --check      also type-check, and fail on any type error or on too much weight (tools/waga.mjs)
+ *     --check      also type-check, and fail on any type error, on too much weight (tools/waga.mjs)
+ *                  or on one class described in two folders (tools/klasy.mjs)
  *     --budget     fail on too much weight, without checking the types
  *     --waga       the same, and print the weight of every folder and pack
  *     --if-stale   do nothing when assets/app.html is newer than its sources
@@ -23,6 +24,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
 import esbuild from 'esbuild';
+import { readFrom, sharedNames } from './klasy.mjs';
 import { makePacks, packed, START } from './packs.mjs';
 import { FIRST, weigh } from './waga.mjs';
 
@@ -322,6 +324,9 @@ async function finish(result, env) {
   const app = ENTRY === join(VIEW, 'main.tsx');
   const tooMuch = weigh({ ...made, parts, html, out: relative(ROOT, OUT), full: has('--waga'), budget: app && !DEV });
   if (tooMuch && ['--check', '--waga', '--budget'].some(has)) process.exitCode = 1;
+  const shared = sharedNames(result.metafile, readFrom(ROOT));
+  for (const { name, files } of shared) console.warn(`  Uwaga: klasę .${name} opisują dwa foldery, które o sobie nie wiedzą: ${files.join(' i ')}. Zmień nazwę w jednym.`);
+  if (shared.length && has('--check')) process.exitCode = 1;
 }
 
 async function explain(error) {
@@ -338,7 +343,7 @@ function typesAreFine() {
 function isStale() {
   if (!existsSync(OUT)) return true;
   const built = statSync(OUT).mtimeMs;
-  const outside = ['package-lock.json', 'tools/build-view.mjs', 'tools/packs.mjs', 'tools/packs-loader.js', '.env', '.env.local', 'assets/sounds', 'assets/stojak.glb'];
+  const outside = ['package-lock.json', 'tools/build-view.mjs', 'tools/packs.mjs', 'tools/klasy.mjs', 'tools/packs-loader.js', '.env', '.env.local', 'assets/sounds', 'assets/stojak.glb'];
   const sources = [
     // The view speaks the bridge's language, so its protocol is a source too.
     ...[VIEW, join(ROOT, 'src/bridge')].flatMap((dir) => [dir, ...readdirSync(dir, { recursive: true }).map((f) => join(dir, f))]),

@@ -36,15 +36,15 @@ export default function Broadcasts({ entryKey }: ScreenProps<'admin.broadcasts'>
       {head}
       {waiting.map((one) => (
         <Block key={one.id} onPress={open(one)} label={`${words.broadcast[one.status]}: ${f.pick(one.title)}`}>
-          <p className="k-eyebrow" data-acc=""><i className="k-live ws-live" />{t('willGo', { when: f.moment(one.sendAt, { now }) })}</p>
+          <p className="k-eyebrow" data-acc=""><i className="k-live wys-live" />{t('willGo', { when: f.moment(one.sendAt, { now }) })}</p>
           <Word heading={2}>{f.pick(one.title)}</Word>
         </Block>
       ))}
       {last ? (
         <Block onPress={open(last)} label={`${f.pick(last.title)}. ${t('openedOf', { count: last.people, opened: last.opened })}`}>
           <p className="k-eyebrow">{`${t('lastOne')} · ${f.moment(last.sendAt, { now })}`}</p>
-          <div className="ws-opened"><Count value={last.opened} /><span>{t('openedShort', { count: last.people })}</span></div>
-          <i className="ws-share" aria-hidden="true"><i style={{ transform: `scaleX(${last.people ? last.opened / last.people : 0})` }} /></i>
+          <div className="wys-opened"><Count value={last.opened} /><span>{t('openedShort', { count: last.people })}</span></div>
+          <i className="wys-share" aria-hidden="true"><i style={{ transform: `scaleX(${last.people ? last.opened / last.people : 0})` }} /></i>
           <Text kind="body" lines={2}>{f.pick(last.title)}</Text>
         </Block>
       ) : null}

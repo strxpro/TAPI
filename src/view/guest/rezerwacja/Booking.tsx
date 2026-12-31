@@ -88,7 +88,7 @@ function Shown({ booking }: { booking: Reservation }) {
         <Nazwa as="h1" max={148} lines={1}>{f.time(booking.time)}</Nazwa>
       </div>
       <div className="b-frame"><InFrame photo={venue.cover} kind={venue.kind} alive={alive} /></div>
-      <div className="l-card b-card">
+      <div className="l-card bk-paper">
         <p key={status} role="status" className="b-state k-pop" data-state={status}><span className="l-sign"><Icon name={SIGNS[status]} size={24} weight={2.4} /></span><b>{line}</b></p>
         <p className="b-people"><span aria-hidden="true">{Array.from({ length: Math.min(12, booking.party) }, (_, i) => <PinShape key={i} size={20} />)}</span>{t('people', { count: booking.party })}</p>
         {status === 'pending' ? <p className="b-text">{t('waitsText')}</p> : booking.reason ? <p className="b-text">„{booking.reason}”</p> : null}

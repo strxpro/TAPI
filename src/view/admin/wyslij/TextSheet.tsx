@@ -19,7 +19,7 @@ export default function TextSheet({ params, close }: SheetProps<'send-text'>) {
   };
   const stops = [...Object.values(title), ...Object.values(body)].some((text) => findAlcohol(text).length > 0);
   return (
-    <div className="ws-form">
+    <div className="wys-form">
       <SheetHead title={t('fresh')} />
       <Segments<Locale> label={t('language')} value={lang} onChange={setLang} options={(['pl', 'en', 'it'] as const).map((id) => ({ id, name: t(id === 'pl' ? 'polish' : id === 'en' ? 'english' : 'italian') }))} />
       <Area key={`t-${lang}`} label={t('title')} rows={2} max={TEXT.broadcastTitle} autoFocus value={title[lang]} onChange={(text) => setTitle({ ...title, [lang]: text.replace(/\n/g, ' ') })} error={banned(title[lang])} />

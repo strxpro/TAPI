@@ -84,16 +84,16 @@ export default function Send({ entryKey }: ScreenProps<'admin.send'>) {
         : <HoldButton word={t('hold')} sub={t(planned ? 'holdPlan' : 'holdSend')} label={`${t('hold')}, ${t(planned ? 'holdPlan' : 'holdSend')}`} busy={send.busy} disabled={people === undefined} onDone={() => void go()} />}
       top={
         <>
-          <div className="ws-reach"><h2>{reach}</h2></div>
-          <Block pad={0} className="ws-phone" morph="broadcast-new" onPress={() => void text()} label={title ? `${title}. ${body}` : t('writeFirst')}>
-            <div className="ws-screen">
-              <p className="ws-day">{f.date(arrives, 'weekday')}</p>
-              <p className="ws-clock">{f.time(arrives)}</p>
-              <div className="ws-bubble">
+          <div className="wys-reach"><h2>{reach}</h2></div>
+          <Block pad={0} className="wys-phone" morph="broadcast-new" onPress={() => void text()} label={title ? `${title}. ${body}` : t('writeFirst')}>
+            <div className="wys-screen">
+              <p className="wys-day">{f.date(arrives, 'weekday')}</p>
+              <p className="wys-clock">{f.time(arrives)}</p>
+              <div className="wys-bubble">
                 <i aria-hidden="true"><Icon name="spark" size={16} weight={2} /></i>
                 <div>
-                  <p className="ws-from"><span>TAPI</span><span>{planned ? f.day(arrives, { now }) : t('now')}</span></p>
-                  <p className="ws-title" data-empty={title ? undefined : ''}>{title || t('write').replace('\n', ' ')}</p>
+                  <p className="wys-from"><span>TAPI</span><span>{planned ? f.day(arrives, { now }) : t('now')}</span></p>
+                  <p className="wys-title" data-empty={title ? undefined : ''}>{title || t('write').replace('\n', ' ')}</p>
                   <Text kind="small" lines={4}>{body || t('writeBody')}</Text>
                 </div>
               </div>
@@ -102,7 +102,7 @@ export default function Send({ entryKey }: ScreenProps<'admin.send'>) {
         </>
       }
     >
-      <div className="ws-form">
+      <div className="wys-form">
       {alcohol.length ? <Warn role="status">{t('alcohol', { words: alcohol.join(', ') })}</Warn>
         : people === 0 ? <Warn role="status">{t('nobody')}</Warn>
         : night && title ? <Warn role="status">{t('night', { when: f.moment(arrives, { now }) })}</Warn>
@@ -154,11 +154,11 @@ function Sent({ broadcast, onNew }: { broadcast: Broadcast; onNew(): void }) {
   const when = f.moment(broadcast.sendAt);
   return (
     <Desk name={t('fresh')} top={<>
-      <div className="ws-sent">
+      <div className="wys-sent">
         <span className="ap-done"><Icon name="check" size={52} weight={2.4} /></span>
         <Word heading={1} align="middle">{t(planned ? 'planned' : 'sent')}</Word>
         {planned ? <Text align="middle">{t('willGo', { when })}</Text> : (
-          <div className="ws-got" role="img" aria-label={`${broadcast.people} ${t('gotIt', { count: broadcast.people })}`}>
+          <div className="wys-got" role="img" aria-label={`${broadcast.people} ${t('gotIt', { count: broadcast.people })}`}>
             <Count value={broadcast.people} from={0} align="middle" />
             <Text align="middle">{t('gotIt', { count: broadcast.people })}</Text>
           </div>

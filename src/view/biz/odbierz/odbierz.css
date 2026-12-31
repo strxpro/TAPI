@@ -32,7 +32,7 @@
 @keyframes od-drop { from { transform: translateY(-30%) scale(1.25); opacity: 0; } }
 
 /* ── the answer ── */
-.od { --avatar-room: 0px; position: absolute; inset: 0; background: var(--full); color: var(--onfull); }
+.odb { --avatar-room: 0px; position: absolute; inset: 0; background: var(--full); color: var(--onfull); }
 .od-middle { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 18px; padding-bottom: 10px; }
 .od-said { transform-origin: 0 80%; animation: k-popin 420ms var(--ease-spring) both; }
 .od-said .k-word { --size: min(calc((min(100vw, 460px) - 2 * var(--edge)) / var(--longest, 8) / .57), 84px); font-weight: 900; letter-spacing: -.05em; line-height: .88; }
@@ -49,9 +49,9 @@
 .od-guest > span[data-first] { background: var(--onfull); color: var(--full); }
 .od-why { font-family: var(--font-head); font-size: 1.875rem; font-weight: 900; letter-spacing: -.03em; line-height: 1.02; text-wrap: balance; }
 .od-spelt { font-size: 1.25rem; letter-spacing: .24em; font-weight: 760; }
-.od .k-hold > .k-skin { --f: var(--onfull); --i: var(--full); background: var(--onfull); color: var(--full); }
-.od .k-hold-fill { background: color-mix(in srgb, var(--full) 42%, var(--onfull)); }
-.od .k-hold-face { color: var(--white); }
-.od .k-hold-face .k-text { font-size: 1.125rem; font-weight: 820; }
+.odb .k-hold > .k-skin { --f: var(--onfull); --i: var(--full); background: var(--onfull); color: var(--full); }
+.odb .k-hold-fill { background: color-mix(in srgb, var(--full) 42%, var(--onfull)); }
+.odb .k-hold-face { color: var(--white); }
+.odb .k-hold-face .k-text { font-size: 1.125rem; font-weight: 820; }
 @media (prefers-reduced-motion: reduce) { .od-pin, .od-code b, .od-said { animation: k-in var(--fade) linear both; } }
 @media (max-height: 700px) { .od-type:not([data-busy]) > .od-hint { display: none; } .od-code > span { height: 52px; border-radius: 15px; font-size: 1.625rem; } .od-type { gap: 10px; padding-top: 12px; } .od-reward > b { font-size: 1.75rem; } }

@@ -196,7 +196,7 @@ function Town({ coins, at, onRoll }: { coins: Coin[]; at?: string; onRoll?(i: nu
             {coins.map((coin, i) => (
               <li key={coin.venue.id} {...barwa(coin.venue)}>
                 <button type="button" aria-label={coin.venue.name} aria-current={coin.venue.id === at || undefined} onClick={() => (feel('dotyk'), onRoll?.(i))}>
-                  <span className="st-pin"><span style={SHAPE}><Photo photo={coin.venue.cover ?? null} /></span><ZnakLokalu venue={coin.venue} size={30} rim /></span>
+                  <span className="st-spot"><span style={SHAPE}><Photo photo={coin.venue.cover ?? null} /></span><ZnakLokalu venue={coin.venue} size={30} rim /></span>
                   <small>{coin.venue.name}</small>
                 </button>
               </li>
@@ -214,7 +214,7 @@ function Waiting({ pin }: { pin: VenuePin }) {
   return (
     <li>
       <button type="button" data-morph={`venue-${pin.id}`} aria-label={t('notYet', { name: pin.name })} onClick={(event) => (feel('dotyk'), router.push('guest.venue', { venueId: pin.id }, pressOf(event, event.currentTarget, `venue-${pin.id}`)))}>
-        <span className="st-pin" data-empty="">
+        <span className="st-spot" data-empty="">
           <svg width={SMALL} height={SMALL * PIN} viewBox={`0 0 ${SMALL} ${SMALL * PIN}`} fill="none" stroke="currentColor" strokeWidth={2} strokeDasharray="5 5" strokeLinecap="round" aria-hidden="true"><path d={pinPath(SMALL - 2, (SMALL - 2) * PIN, 1, 1)} /></svg>
           <ZnakLokalu venue={pin} size={30} />
         </span>

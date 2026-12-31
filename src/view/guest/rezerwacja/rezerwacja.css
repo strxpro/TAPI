@@ -11,7 +11,7 @@
 .b-when > p { font-size: calc(23px + var(--more)); font-weight: 880; letter-spacing: -.02em; line-height: 1.1; }
 .b-when[data-off] > .nazwa { text-decoration: line-through; text-decoration-thickness: .07em; }
 .b-frame { position: relative; height: clamp(120px, 23dvh, 220px); margin-top: 16px; }
-.b-card { min-height: 0; margin: -4px calc(-1 * var(--side)) 0; display: grid; gap: 12px; padding-top: 36px; flex: 1 0 auto; align-content: start; }
+.bk-paper { min-height: 0; margin: -4px calc(-1 * var(--side)) 0; display: grid; gap: 12px; padding-top: 36px; flex: 1 0 auto; align-content: start; }
 .b-state { display: flex; align-items: center; gap: 12px; }
 .b-state > b { font-size: calc(23px + var(--more)); font-weight: 880; letter-spacing: -.02em; line-height: 1.1; }
 .b-state[data-state=confirmed] > .l-sign { background: var(--full); color: var(--onfull); }
@@ -22,7 +22,7 @@
 .b-text { font-size: 1rem; font-weight: 560; line-height: 1.45; color: var(--sub); }
 .b-bell { display: flex; align-items: center; gap: 8px; }
 .b-rows { margin-top: 2px; }
-.b-card .k-hold > .k-skin { background: var(--field); }
+.bk-paper .k-hold > .k-skin { background: var(--field); }
 .b-cancel { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; font-size: .9375rem; }
 .b-cancel > b { font-size: 1.0625rem; font-weight: 800; }
 

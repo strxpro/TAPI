@@ -35,7 +35,7 @@ function One({ of, close }: { of: Broadcast; close(): void }) {
     close();
   };
   return (
-    <div className="ws-form">
+    <div className="wys-form">
       <SheetHead eyebrow={`${words.broadcast[of.status]} · ${f.moment(of.sendAt, { now })}`} title={f.pick(of.title)} />
       <Text kind="body" read>{f.pick(of.body)}</Text>
       <List>

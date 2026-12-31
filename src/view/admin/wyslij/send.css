@@ -1,31 +1,31 @@
 /* The top of a phone with the message on it: the hour is the one at which it will come. */
-.ws-phone > .k-skin { background: #1C1626; border-radius: 34px 34px 26px 26px !important; box-shadow: none !important; }
-.ws-screen { position: relative; padding: 18px 14px 16px; color: #fff; text-align: center; }
-.ws-day { font-size: var(--t-small); opacity: .8; }
-.ws-clock { margin: 2px 0 16px; font-family: var(--font-head); font-size: 4rem; font-weight: 900; line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
-.ws-bubble { display: flex; gap: 11px; padding: 12px; border-radius: 18px; background: #fff; color: #1C1626; text-align: start; }
-.ws-bubble > i { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--acc); color: var(--onacc); }
-.ws-bubble > div { flex: 1; min-width: 0; }
-.ws-from { display: flex; justify-content: space-between; gap: 12px; font-size: .75rem; font-weight: 600; color: #63666c; }
-.ws-title { font-size: 1rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
-.ws-title[data-empty], .ws-title[data-empty] + .k-text { color: #63666c; }
+.wys-phone > .k-skin { background: #1C1626; border-radius: 34px 34px 26px 26px !important; box-shadow: none !important; }
+.wys-screen { position: relative; padding: 18px 14px 16px; color: #fff; text-align: center; }
+.wys-day { font-size: var(--t-small); opacity: .8; }
+.wys-clock { margin: 2px 0 16px; font-family: var(--font-head); font-size: 4rem; font-weight: 900; line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.wys-bubble { display: flex; gap: 11px; padding: 12px; border-radius: 18px; background: #fff; color: #1C1626; text-align: start; }
+.wys-bubble > i { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--acc); color: var(--onacc); }
+.wys-bubble > div { flex: 1; min-width: 0; }
+.wys-from { display: flex; justify-content: space-between; gap: 12px; font-size: .75rem; font-weight: 600; color: #63666c; }
+.wys-title { font-size: 1rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.wys-title[data-empty], .wys-title[data-empty] + .k-text { color: #63666c; }
 
-.ws-form { display: flex; flex-direction: column; gap: 12px; }
-.ws-options { display: grid; gap: 8px; }
-.ws-people { display: grid; gap: 2px; padding: 0 0 4px; }
-.ws-live { margin-right: 8px; vertical-align: 1px; }
-.ws-opened { display: flex; align-items: baseline; gap: 8px; margin-top: 4px; font-size: var(--t-small); color: var(--sub); }
-.ws-share { display: block; height: 6px; margin: 6px 0 8px; border-radius: 3px; background: var(--soft); overflow: hidden; }
-.ws-share > i { display: block; height: 100%; border-radius: 3px; background: var(--acc); transform-origin: 0 50%; animation: ws-grow 700ms var(--ease) backwards; }
-@keyframes ws-grow { from { transform: scaleX(0); } }
+.wys-form { display: flex; flex-direction: column; gap: 12px; }
+.wys-options { display: grid; gap: 8px; }
+.wys-people { display: grid; gap: 2px; padding: 0 0 4px; }
+.wys-live { margin-right: 8px; vertical-align: 1px; }
+.wys-opened { display: flex; align-items: baseline; gap: 8px; margin-top: 4px; font-size: var(--t-small); color: var(--sub); }
+.wys-share { display: block; height: 6px; margin: 6px 0 8px; border-radius: 3px; background: var(--soft); overflow: hidden; }
+.wys-share > i { display: block; height: 100%; border-radius: 3px; background: var(--acc); transform-origin: 0 50%; animation: wys-grow 700ms var(--ease) backwards; }
+@keyframes wys-grow { from { transform: scaleX(0); } }
 
-.ws-sent { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px 0; }
-.ws-sent > .k-text { color: var(--sub); }
-.ws-got { display: grid; justify-items: center; }
-@media (max-height: 700px) { .ws-clock { font-size: 2.25rem; margin-bottom: 10px; } .ws-screen { padding-top: 12px; } }
-@media (prefers-reduced-motion: reduce) { .ws-share > i { animation: none; } }
-.ws-opened > .k-count { color: var(--ink); }
-.ws-people .k-word, .ws-got .k-word { --size: 3.5rem; letter-spacing: -.045em; line-height: 1.05; font-weight: 600; }
+.wys-sent { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px 0; }
+.wys-sent > .k-text { color: var(--sub); }
+.wys-got { display: grid; justify-items: center; }
+@media (max-height: 700px) { .wys-clock { font-size: 2.25rem; margin-bottom: 10px; } .wys-screen { padding-top: 12px; } }
+@media (prefers-reduced-motion: reduce) { .wys-share > i { animation: none; } }
+.wys-opened > .k-count { color: var(--ink); }
+.wys-people .k-word, .wys-got .k-word { --size: 3.5rem; letter-spacing: -.045em; line-height: 1.05; font-weight: 600; }
 
-.ws-reach { margin-bottom: 14px; }
-.ws-reach > h2 { font-family: var(--font-head); font-size: calc(42px + var(--more)); font-weight: 900; letter-spacing: -.045em; line-height: .92; text-wrap: balance; }
+.wys-reach { margin-bottom: 14px; }
+.wys-reach > h2 { font-family: var(--font-head); font-size: calc(42px + var(--more)); font-weight: 900; letter-spacing: -.045em; line-height: .92; text-wrap: balance; }

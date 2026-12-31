@@ -21,9 +21,9 @@ export default function WhereSheet({ params, close }: SheetProps<'send-where'>) 
     if (one) close({ link: to === 'venue' ? { to, venueId: one.id } : { to, eventId: one.id }, name: one.name });
   };
   return (
-    <div className="ws-form">
+    <div className="wys-form">
       <SheetHead title={t('after')} />
-      <div className="ws-options" role="radiogroup" aria-label={t('after')}>
+      <div className="wys-options" role="radiogroup" aria-label={t('after')}>
         {TO.map(([id, icon]) => <OptionCard key={id} id={id} icon={icon} value={to === id} onPress={() => { setTo(id); setOne(null); }}>{t(id)}</OptionCard>)}
       </div>
       {to === 'venue' || to === 'event' ? <Finder key={to} what={to} title={t(to)} id={one?.id ?? null} name={one?.name ?? ''} onPick={setOne} /> : null}

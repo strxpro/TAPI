@@ -14,6 +14,25 @@ const done = async (h) => {
   await h.wait(300);
 };
 
+test('A-WYSLIJ-01 podgląd powiadomienia ma szerokość ekranu także wtedy, gdy wczytane są style powitania', calm, async (h) => {
+  await enter(h, 'admin.send');
+  // The greeting draws a phone as well: its stylesheet stays in the document for good.
+  const there = await h.page.evaluate(async () => {
+    await globalThis.__tapi.load('guest-wejscie').catch(() => null);
+    return [...document.styleSheets].some((sheet) => [...sheet.cssRules].some(({ selectorText }) => selectorText === '.ws-phone'));
+  });
+  expect(there).toBe(true);
+  await write(h, 'Weekend w Rynku, trzy lokale i parada');
+  await done(h);
+  const room = await h.page.evaluate(() => innerWidth);
+  const phoneBox = await onScreen(h).locator('.wys-phone').boundingBox();
+  const title = await onScreen(h).locator('.wys-title').boundingBox();
+  const head = await onScreen(h).locator('.wys-reach').boundingBox();
+  expect(phoneBox.width).toBe(room - 40);
+  expect(title.width).toBeGreaterThan(200);
+  expect(phoneBox.y).toBeGreaterThanOrEqual(head.y + head.height);
+});
+
 test('A-WYSLIJ-01 w nocy idzie na 9:00 i ekran mówi to przed wysłaniem', { ...calm, now: '2027-01-13T21:00:00.000Z' }, async (h) => {
   await enter(h, 'admin.send');
   await write(h);
@@ -66,7 +85,15 @@ test('A-WYSLIJ-02 bez odbiorców nie ma czego przytrzymać', calm, async (h) => 
   await done(h);
   await onScreen(h).locator('.k-item', { hasText: 'Kto' }).click();
   await h.page.locator('.sheet .k-chips button', { hasText: 'Włoski' }).click();
-  await expect(h.page.locator('.sheet')).toContainText('Nikt z tej grupy');
+  // One guest of the demo speaks Italian: an interest that guest does not have leaves nobody.
+  const nobody = h.page.locator('.sheet', { hasText: 'Nikt z tej grupy' });
+  for (const chip of await h.page.locator('.sheet .k-chips[aria-label="Co lubią"] button').all()) {
+    if (await nobody.count()) break;
+    await chip.click();
+    await h.wait(700);
+    if (!(await nobody.count())) await chip.click();
+  }
+  await expect(nobody).toHaveCount(1);
   await done(h);
   await expect(onScreen(h)).toContainText('Teraz do nikogo');
   await expect(onScreen(h).locator('.k-hold')).toHaveCount(0);

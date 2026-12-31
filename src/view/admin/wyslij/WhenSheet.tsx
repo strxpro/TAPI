@@ -29,7 +29,7 @@ export default function WhenSheet({ params, close }: SheetProps<'send-when'>) {
   const [time, setTime] = useState<string | null>(start?.time ?? null);
   const good = time !== null && !late(day, time);
   return (
-    <div className="ws-form">
+    <div className="wys-form">
       <SheetHead title={t('when')} />
       <Tiles<'now' | 'later'> label={t('when')} value={mode} onChange={setMode} options={[{ id: 'now', name: t('atOnce'), icon: 'near' }, { id: 'later', name: t('laterOn'), icon: 'clock' }]} />
       {mode === 'later' ? (

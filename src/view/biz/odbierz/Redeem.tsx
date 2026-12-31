@@ -30,7 +30,7 @@ type Step =
 
 /** The answer takes the whole glass, in the colour of what it says. */
 const Answer = ({ hue, children, footer, onClose }: { hue: number; children: ReactNode; footer: ReactNode; onClose(): void }) => (
-  <div className="od" {...barwa(hue)}>
+  <div className="odb" {...barwa(hue)}>
     <Screen ground="full" onClose={onClose} footer={footer}><div className="od-middle">{children}</div></Screen>
   </div>
 );

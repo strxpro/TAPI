@@ -276,7 +276,7 @@
 
 .od-towns, .od-near { margin: 0; padding: 0; list-style: none; }
 .od-sheet > .k-search, .od-sheet > * { flex: none; }
-.pietro { --hole: var(--glow); }
+.od-screen .pietro { --hole: var(--glow); }
 .od-field .k-photo, .od-ring-in .k-photo { position: absolute; inset: 0; min-height: 0; background: none; }
 
 /* ── the plan ── */

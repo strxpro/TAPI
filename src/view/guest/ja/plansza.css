@@ -1,5 +1,5 @@
 /* The board of the person: a full field of colour, my face in the pin, blocks of different shapes, switches under the thumb. */
-.pan { --on: var(--l, var(--onfull)) var(--d, var(--ink)); }
+.pan > * { --on: var(--l, var(--onfull)) var(--d, var(--ink)); }
 .ty { isolation: isolate; flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--l, linear-gradient(var(--full), var(--full) 46%, color-mix(in srgb, var(--full) 62%, var(--glow)))) var(--d, var(--mist)); color: var(--on); }
 .ty-page { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; display: flex; flex-direction: column; gap: 10px; padding: calc(var(--edge-top, 0px) + 10px) 16px 14px; }
 .ty-page::-webkit-scrollbar { display: none; }
