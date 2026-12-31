@@ -75,7 +75,7 @@
 .ap .k-venue-pic { width: 46px; height: 48px; }
 .ap .k-venue-photo { transform: scale(.677); transform-origin: 0 0; }
 .ap .k-venue-name { font-size: calc(17px + var(--more) * .8); }
-.ap .k-venue-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 1px 12px; }
+.ap :where(.k-venue:not(.k-eventrow)) > .k-venue-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 1px 12px; }
 .ap .k-venue-name { grid-column: 1 / -1; }
 .ap .k-row-wrap::before { display: none; }
 .ap .k-row-wrap + .k-row-wrap { box-shadow: inset 0 1px 0 var(--hair); }

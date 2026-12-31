@@ -396,7 +396,8 @@ button.k-item:active::after { opacity: .08; transition-duration: 0s; }
 /* The dot belongs to the item after it, so a line never ends with one: at the start of a line it is cut off. */
 .k-venue-line > * { position: relative; margin-left: 13px; }
 .k-venue-line > *::before { content: '·'; position: absolute; left: -8.5px; color: var(--sub); font-weight: 700; }
-.k-venue-line > .k-tag + * { margin-left: 8px; }
+/* The tag comes closer, not the word after it: a word that falls to the next line has to begin at the edge of the clip. */
+.k-venue-line > .k-tag:not(:last-child) { margin-right: -5px; }
 .k-venue-line > .k-tag + *::before { content: none; }
 .k-venue-rating { display: inline-flex; align-items: center; gap: 4px; color: var(--ink); font-weight: 780; }
 .k-venue-rating > svg { color: var(--full); }
