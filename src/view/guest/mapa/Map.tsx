@@ -311,7 +311,8 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
   useEffect(() => {
     const [row, one] = [strips.current, strips.current?.querySelector<HTMLElement>('[aria-checked=true]')];
     if (row && one) row.scrollTo({ left: one.offsetLeft - (row.clientWidth - one.offsetWidth) / 2, behavior: calm() ? 'auto' : 'smooth' });
-  }, [filter.category]);
+    if (row) fade(row);
+  }, [filter.category, all.length, going]);
   const uncovered = async () => {
     const answer = await sheets.ask('uncovered', {});
     if (!answer) return;
@@ -455,7 +456,7 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
         {strip ? (
           <div className="map-top">
             {empty ? null : <button type="button" className="map-sift" data-press="" data-on={extras || undefined} aria-label={extras ? t('filtersOn', { count: extras }) : t('filters')} onClick={() => (feel('dotyk'), void sift())}><Icon name="filter" size={20} weight={2.3} />{extras ? <b>{extras}</b> : null}</button>}
-            <div ref={strips} className="map-kinds" role="radiogroup" aria-label={t('category')}>
+            <div ref={strips} onScroll={(event) => fade(event.currentTarget)} className="map-kinds" role="radiogroup" aria-label={t('category')}>
               <button type="button" role="radio" data-press="" aria-checked={filter.category === 'all'} aria-label={t('all')} onClick={() => pick('all')}>{filter.category === 'all' ? <b>{t('all')}</b> : <Dots />}</button>
               {kinds.map(({ id, hue, thing }) => (
                 <button key={id} type="button" role="radio" data-press="" aria-checked={filter.category === id} aria-label={o(id)} {...barwa(hue)} onClick={() => pick(id)}><Wycinek cut={thing} size={34} />{filter.category === id ? <b>{o(id)}</b> : null}</button>
@@ -472,6 +473,11 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
   );
 }
 
+/** The strip melts away on the side where there is more of it. */
+function fade(row: HTMLElement): void {
+  row.toggleAttribute('data-before', row.scrollLeft > 6);
+  row.toggleAttribute('data-after', row.scrollLeft + row.clientWidth < row.scrollWidth - 6);
+}
 const Dots = () => <svg width="22" height="22" viewBox="0 0 22 22" fill="currentColor" aria-hidden="true"><circle cx="6" cy="6" r="4" /><circle cx="16" cy="6" r="4" /><circle cx="6" cy="16" r="4" /><circle cx="16" cy="16" r="4" /></svg>;
 
 function Note({ title, text, action, busy, onPress }: { title: string; text?: string; action?: string; busy?: boolean; onPress?(): void }) {

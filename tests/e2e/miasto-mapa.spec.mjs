@@ -49,3 +49,27 @@ test('guzik mapy daje się pociągnąć: mapa jedzie pod palcem', home, async (h
   await expect.poll(() => stage(h)).toBe('full');
   expect(await scrolled(h)).toBeLessThan(5);
 });
+
+test('na rozwiniętej mapie jest to samo koło: schowane za krawędziami, przybliża za kciukiem i znika', { ...home, storage: { 'tapi.map.edges': '1' } }, async (h) => {
+  const at = await ready(h);
+  await h.page.touchscreen.tap(at.x, at.y);
+  await expect.poll(() => stage(h)).toBe('full');
+  const wheel = h.page.locator('.od-map .dial-wheel');
+  const level = h.page.locator('.od-map').getByRole('slider', { name: /Przybliżenie/ });
+  await expect(level).toBeAttached();
+  await expect(wheel).toBeHidden();
+  const names = ['Miasto', 'Dzielnica', 'Ulica', 'Drzwi'];
+  const { width } = h.page.viewportSize();
+  for (const [x, dy, side] of [[width - 6, 180, 'right'], [6, -180, 'left']]) {
+    const was = names.indexOf(await level.getAttribute('aria-valuetext'));
+    const thumb = await h.finger({ x, y: dy > 0 ? 200 : 380 });
+    await thumb.move(0, dy, 260);
+    await expect(wheel).toBeVisible();
+    await expect(h.page.locator('.od-map .dial')).toHaveAttribute('data-side', side);
+    await h.wait(120);
+    await thumb.up();
+    await expect(wheel).toBeHidden();
+    await expect.poll(async () => Math.sign(names.indexOf(await level.getAttribute('aria-valuetext')) - was)).toBe(-Math.sign(dy));
+  }
+  expect(await stage(h)).toBe('full');
+});

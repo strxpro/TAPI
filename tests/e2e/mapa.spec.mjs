@@ -320,14 +320,20 @@ test('G-MAPA-08 krawędź należy do mapy: dotknięcie, przesunięcie w bok, dwa
     await h.wait(700);
   }
   expect(await screenName(h)).toBe('guest.map');
-  // Two fingers and two quick touches bring the map closer as ever. The nearest thing one can ask it about is a pin and its place.
-  const spread = async () => (await top(h).locator('.map-city').evaluate((el) => el.dataset.zoom ?? null)) ?? dial(h).getAttribute('aria-valuetext');
+  // Two fingers and two quick touches bring the map closer as ever.
+  const spread = () => dial(h).getAttribute('aria-valuetext');
   const levels = ['Miasto', 'Dzielnica', 'Ulica', 'Drzwi'];
   const start = levels.indexOf(await spread());
   await h.pinch({ x: 195, y: 300 }, 3.4, { ms: 300, gap: 80 });
   await expect.poll(async () => levels.indexOf(await spread())).toBeGreaterThan(start);
   await h.pinch({ x: 195, y: 300 }, 0.25, { ms: 300, gap: 300 });
   await expect.poll(async () => levels.indexOf(await spread())).toBeLessThanOrEqual(start);
+  await h.wait(500);
+  const loose = levels.indexOf(await spread());
+  const quick = async () => { for (let i = 0; i < 2; i++) { await h.page.touchscreen.tap(195, 260); await h.wait(60); } await h.wait(700); };
+  await quick();
+  await quick();
+  await expect.poll(async () => levels.indexOf(await spread())).toBeGreaterThan(loose);
   // A slide over the edge does not leave a finger in the map: the next one moves it as if nothing had been.
   await h.drag(await edge(h, 'left'), [0, 60], { ms: 200, rest: 100 });
   await expect(rolled(h)).toHaveCount(0);

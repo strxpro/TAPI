@@ -66,6 +66,8 @@ const UNDER_SOFT_MS = 420;
 /** A finger that moved less than this wanted to touch, not to push, px. */
 const SLOP = 7;
 const LONG_MS = 520;
+/** Two touches so close in time and place are one wish. */
+const TWICE = { ms: 320, px: 30 } as const;
 /** A pushed map stops after about four times this, s. */
 const GLIDE_S = 0.16;
 /** A picture enlarged or shrunk less than this looks the same. */
@@ -90,6 +92,7 @@ export class StillMap implements Ground {
   #glide: { vx: number; vy: number } | null = null;
   #byHand = false;
   #speed: { x: number; y: number; t: number }[] = [];
+  #tap: { x: number; y: number; t: number } | null = null;
   #long: ReturnType<typeof setTimeout> | undefined;
   #look: StillLook;
   #mini: Mini | null = null;
@@ -439,7 +442,7 @@ export class StillMap implements Ground {
     const onPin = event.target instanceof Element && event.target.closest(`[${PIN_ATTRIBUTE}]`);
     this.#letGo();
     if (!held) {
-      if (event.type === 'pointerup' && !this.#byHand && !onPin) this.#on.tap(this.#under(event));
+      if (event.type === 'pointerup' && !this.#byHand && !onPin) this.#touched(event);
       return;
     }
     const s = first && last && event.timeStamp - last.t < 60 ? (last.t - first.t) / 1000 : 0;
@@ -448,6 +451,20 @@ export class StillMap implements Ground {
     this.#stop ??= onTick((dt) => this.#step(dt));
     wake();
   };
+
+  /** Two quick touches in one place bring it closer, as on the live map. */
+  #touched(event: PointerEvent): void {
+    const { clientX: x, clientY: y, timeStamp: t } = event;
+    const before = this.#tap;
+    const twice = before && t - before.t < TWICE.ms && Math.hypot(x - before.x, y - before.y) < TWICE.px;
+    this.#tap = twice ? null : { x, y, t };
+    this.#on.tap(this.#under(event));
+    if (!twice) return;
+    const at = tilesOf(this.#under(event));
+    const zoom = Math.min(this.maxZoom, this.#at.zoom + 1);
+    const left = 2 ** (this.#at.zoom - zoom);
+    void this.#fly({ x: at.x + (this.#at.x - at.x) * left, y: at.y + (this.#at.y - at.y) * left, zoom }, this.motion.flyMs / 2);
+  }
 
   #letGo(): void {
     clearTimeout(this.#long);

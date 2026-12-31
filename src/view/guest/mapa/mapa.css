@@ -32,6 +32,9 @@
 .map-sift > b { position: absolute; right: -5px; top: -5px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; border: 2px solid var(--white); box-sizing: content-box; background: var(--full); color: var(--onfull); font-size: 13px; line-height: 22px; font-weight: 800; text-align: center; }
 .map-kinds { position: relative; flex: 1; min-width: 0; display: flex; gap: 6px; padding: 0 var(--edge) 8px 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
 .map-kinds::-webkit-scrollbar { display: none; }
+.map-kinds[data-before], .map-kinds[data-after] { --_a: 0px; --_z: 0px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--_a), #000 calc(100% - var(--_z)), transparent); mask-image: linear-gradient(90deg, transparent, #000 var(--_a), #000 calc(100% - var(--_z)), transparent); }
+.map-kinds[data-before] { --_a: 40px; }
+.map-kinds[data-after] { --_z: 56px; }
 .map-kinds > button { flex: 1 0 46px; max-width: 86px; height: 50px; display: flex; align-items: center; justify-content: center; gap: 7px; border-radius: 16px; background: var(--full); color: var(--onfull); transition: transform 180ms var(--ease); }
 .map-kinds > button:first-child { background: var(--surf); color: var(--ink); }
 .map-kinds > button:active { transform: scale(.94); }
