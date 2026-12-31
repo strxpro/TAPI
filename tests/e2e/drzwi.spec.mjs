@@ -39,7 +39,8 @@ test('soczewka idzie za palcem i zostaje tam, gdzie ją puszczono', ready, async
 });
 
 test('palec w bok zmienia zakładkę, a cofnięty zostaje', ready, async (h) => {
-  const from = { x: 330, y: 690 };
+  // On the words at the top: lower down there are rows of cards that move sideways by themselves.
+  const from = await screen(h, 'guest.city').getByRole('heading').first().evaluate((it) => ({ x: 330, y: it.getBoundingClientRect().top + it.clientHeight / 2 }));
   await h.drag(from, [-40, 0], { ms: 300, rest: 200 });
   await h.wait(700);
   await expect(lit(h)).toHaveText('Odkrywaj');
