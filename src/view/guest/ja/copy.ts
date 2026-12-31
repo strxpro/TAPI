@@ -84,7 +84,7 @@ export const copy = defineCopy({
     goneBy: 'L’account sparisce entro il {date}', goneText: 'Fino a quel giorno funziona tutto. Puoi ripensarci.', tooLate: 'L’eliminazione è già iniziata. È troppo tardi per fermarla.', keep: 'Resto',
 
     pocket: 'Hai in tasca', people: { one: '{count} persona', other: '{count} persone' }, waiting: 'in attesa di risposta', left: 'ancora {time}',
-    afford: 'Puoi permetterti', soon: 'Ci sei quasi', free: 'gratis', missing: 'mancano {points}', morePrizes: 'Mostra altri {count}',
+    afford: 'Puoi permetterti', soon: 'Ci sei quasi', free: 'gratis', missing: 'mancano {points}', morePrizes: 'Altri premi: {count}',
     noPrizes: 'Per ora nessun premio', noPrizesText: '{town}: arrivano quando i locali aggiungono offerte.', otherTown: 'Cambia località', prizesFailed: 'I premi non si sono caricati', pointsFailed: 'I punti non si sono caricati', again: 'Riproviamo.',
     album: 'Album dei posti', albumOf: '{seen} su {all}', albumLeft: { one: 'Resta {count} posto da scoprire', other: 'Restano {count} posti da scoprire' }, albumDone: 'Completo. Qui conosci ogni posto.', albumMore: 'Apri tutto l’album', albumAll: 'Tutti i timbri', albumSeen: '{name}, scoperto', albumNew: '{name}, ancora da scoprire',
     quarters: 'Mappa scoperta', quartersOf: { one: '{seen} isolato su {count}', other: '{seen} isolati su {count}' },

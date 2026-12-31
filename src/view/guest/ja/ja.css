@@ -3,7 +3,7 @@
 /* The paint of a strip reaches past its fields and would let the whole card be dragged sideways. */
 .me-card .k-pasek:not([data-rolls]), .u-sheet .k-pasek:not([data-rolls]) { overflow-x: clip; }
 /* What scrolls away under the four fields goes softly. */
-.pan-page > .me-card::before { content: ''; position: sticky; top: -14px; z-index: 4; height: 14px; margin: -14px -18px; background: linear-gradient(var(--ground), color-mix(in srgb, var(--ground) 0%, transparent)); pointer-events: none; flex: none; }
+.pan-page:has(> .me-card) { -webkit-mask-image: linear-gradient(transparent, black 14px); mask-image: linear-gradient(transparent, black 14px); }
 .me-card > .u-group:first-child { padding-top: 2px; }
 .me-who { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .me-who > span:last-child { min-width: 0; overflow-wrap: anywhere; }
@@ -65,6 +65,8 @@
 .me-keep > button:first-child { display: flex; flex-direction: column; align-items: center; width: 100%; text-align: center; transition: transform 320ms var(--ease-spring); }
 .me-keep > button:first-child:active { transform: scale(.96); transition-duration: var(--press); }
 .me-keep-thing { display: grid; place-items: center; width: 100%; height: 116px; }
+.me-keep-where { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 8px; }
+.me-keep-where > span { display: inline-flex; align-items: center; gap: 3px; }
 .me-keep-name { display: flex; align-items: center; justify-content: center; gap: 7px; max-width: 100%; margin-top: 4px; }
 .me-keep-name > b { min-width: 0; text-align: start; font-size: 1rem; font-weight: 800; line-height: 1.12; overflow-wrap: anywhere; }
 .me-keep small { margin-top: 3px; font-size: var(--t-small); font-weight: 620; line-height: 1.25; color: var(--sub); }

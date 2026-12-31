@@ -42,8 +42,8 @@ export function Kept({ me }: { me: Me }) {
     <div className="me-card">
       <div className="me-drawers" role="radiogroup" aria-label={t('saved')} onKeyDown={walk}>
         {PARTS.map(([id, name, icon, hue]) => (
-          <button key={id} type="button" role="radio" aria-checked={id === now} aria-label={`${t(name)}, ${count[id] ?? 0}`} tabIndex={id === now ? 0 : -1} data-press="" {...barwa(hue)} onClick={() => { feel('wybor'); setNow((last = id)); }}>
-            <Icon name={icon} size={20} weight={2.4} /><b>{count[id] ?? 0}</b><span>{t(name)}</span>
+          <button key={id} type="button" role="radio" aria-checked={id === now} aria-label={count[id] === undefined ? t(name) : `${t(name)}, ${count[id]}`} tabIndex={id === now ? 0 : -1} data-press="" {...barwa(hue)} onClick={() => { feel('wybor'); setNow((last = id)); }}>
+            <Icon name={icon} size={20} weight={2.4} />{/* Not known yet is not zero. */}<b>{count[id]}</b><span>{t(name)}</span>
           </button>
         ))}
       </div>
@@ -115,6 +115,7 @@ function Places() {
             <button type="button" data-press="" data-morph={`venue-${card.id}`} onClick={(event) => { feel('dotyk'); router.push('guest.venue', { venueId: card.id }, pressOf(event, event.currentTarget, `venue-${card.id}`)); }}>
               <span className="me-keep-thing">{cut ? <Wycinek cut={cut} kind={card.kind} size={100} edge /> : <Rzecz picture={card.cover} kind={card.kind} hue={card} size={100} field />}</span>
               <span className="me-keep-name"><ZnakLokalu venue={card} size={28} /><b>{card.name}</b></span>
+              {card.rating || card.district ? <small className="me-keep-where">{card.rating ? <span><Icon name="star" size={13} weight={2.6} />{card.rating.average.toLocaleString(f.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</span> : null}{card.district ? <span>{card.district}</span> : null}</small> : null}
               <small data-open={card.open.open || undefined}>{f.open(card.open)}</small>
             </button>
             <Off label={t('takeOff', { name: card.name })} onPress={() => void set(card, false, i)} />

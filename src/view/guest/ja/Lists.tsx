@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { data, listsOnPhone, moveCollections, useMutation, useQuery } from '../../api';
 import type { Collection, Id, Me, VenueCard } from '../../api/contract';
+import { TEXT } from '../../config/business';
 import { storage } from '../../feel/bridge';
 import { useFormat, useT } from '../../i18n/core';
 import { Button, Chip, Empty, feel, Field, Icon, IconButton, Line, Photo, pinPath, say, TextButton, Wiersz, ZnakLokalu } from '../../kit';
@@ -11,7 +12,7 @@ import { sayWhy } from '../ustawienia/parts';
 import { copy } from './copy';
 import { Trouble } from './Kept';
 
-const NAME = 40;
+const NAME = TEXT.roomName;
 const PIN = { clipPath: `path('${pinPath(64)}')` };
 /** Which one is open. It outlives a visit to a venue from inside of it. */
 let opened: Id | null = null;

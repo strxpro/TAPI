@@ -14,7 +14,7 @@ export async function go(h, name) {
 export const signIn = (h) => panel(h).locator('.k-button').filter({ hasText: /^Zaloguj się$/ });
 /** One of the six drawers of „Zapisane”. */
 export async function drawer(h, name) {
-  const one = panel(h).locator('.me-drawers').getByRole('radio', { name: new RegExp(`^${name},`) });
+  const one = panel(h).locator('.me-drawers').getByRole('radio', { name: new RegExp(`^${name}(,|$)`) });
   await h.tap(one);
   await expect(one).toHaveAttribute('aria-checked', 'true');
 }

@@ -116,8 +116,10 @@ test('G-JA-03 zapisane: usunięcie da się cofnąć w tym samym miejscu, dotkni�
 
 test('W-05 brak sieci w zapisanych i powrót', async (h) => {
   await become(h, 0);
-  await faults(h, { 'saves.list': { code: 'offline' } });
+  await faults(h, { 'saves.list': { code: 'offline' }, 'follows.list': { code: 'offline' } });
   await go(h, 'Zapisane');
+  // What is not known is not „0”.
+  await expect(panel(h).getByRole('radio', { name: 'Obserwujesz', exact: true })).toBeVisible();
   await expect(panel(h).getByText(/sieci|internetu/i).first()).toBeVisible();
   await faults(h, {});
   // The app also asks again by itself, so the button may be gone before the finger lands.

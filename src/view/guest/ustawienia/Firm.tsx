@@ -8,6 +8,7 @@ import { barwa } from '../../theme';
 import { copy as mine } from '../ja/copy';
 import { copy } from './copy';
 import { Group } from './parts';
+import { wantsStand } from './stand';
 
 type Room = 'biz.today' | 'biz.offers' | 'biz.stands' | 'biz.venue';
 
@@ -47,7 +48,7 @@ export function Firm() {
           </button>
         ))}
       </div>
-      {owner && stands && !stands.stands.length && !stands.orders.length ? (
+      {owner && stands && wantsStand(stands) ? (
         <div className="u-box u-ask-field" {...barwa(78)}>
           <b>{t('firmStand')}</b>
           <p>{t('firmStandText', { price: f.money(PRICES.stand.one) })}</p>
