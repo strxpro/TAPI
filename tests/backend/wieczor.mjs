@@ -5,6 +5,7 @@ import { BUILDING as WITHOUT_DEMO } from '../../src/view/api/demo/building.ts';
 import { LIMITS, TERMS } from '../../src/view/config/business.ts';
 import { ALWAYS, APPLY, NONE, PIN, address, dateIn, inDays, l10n, workDay } from './swiaty.mjs';
 import { closedDoorTalk } from './wieczor-drzwi.mjs';
+import { cityEvening } from './wieczor-miasto.mjs';
 import { blockedTalk, crewTalk, eveningTalk, pairTalk } from './wieczor-rozmowy.mjs';
 
 const OFFER = {
@@ -625,6 +626,8 @@ export async function scenario(world) {
     await closed('Darek', 'not_allowed', 'role', ({ auth }) => auth === 'biz');
     await ask('Darek', 'biz.venues.mine');
   });
+
+  await part('sąsiedzi i dzwonek', () => cityEvening({ ask, no, world }, { v }));
 
   await part('koniec', async () => {
     // What the admin decided is told after the time for "undo". On a busy computer it runs out for one world and not for the other.
