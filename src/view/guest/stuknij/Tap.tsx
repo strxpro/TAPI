@@ -1,28 +1,40 @@
+/**
+ * The tab is the camera: it opens by itself. This is what lies under it, for somebody who has closed the camera, has
+ * not allowed it or holds a phone that feels the sign: the pin opens it again, the code can be typed right here.
+ */
 import { useEffect, useRef, useState } from 'react';
-import { data } from '../../api';
+import { data, useSession } from '../../api';
 import { parseLink, type VenueRef } from '../../api/contract';
 import { boot, camera, open, type Permission } from '../../feel/bridge';
-import { useLocale, useT } from '../../i18n/core';
-import { glossary } from '../../i18n/glossary';
-import { feel, Icon, say, ScanFrame } from '../../kit';
+import { useT } from '../../i18n/core';
+import { Button, feel, Icon, PageHead, pressOf, say, Screen, useElastic, ZnakLokalu } from '../../kit';
 import { preloadMap } from '../../map';
-import { router, sheets } from '../../shell/app';
+import { router, useAccess, worlds } from '../../shell/app';
+import { Mark } from '../../shell/Logo';
 import { preload, type ParamsOf, type ScreenProps } from '../../shell/routes';
+import { barwa, tones } from '../../theme';
+import { PinDots } from '../nagrody/PinDots';
+import { CodeField, LENGTH } from './CodeField';
 import { copy } from './copy';
-import { Night } from './Night';
+import { Black, SCAN_HUE, sizes } from './Stage';
 
 const OURS = ['https://tapi.app/s/', 'https://www.tapi.app/s/', 'tapi://s/'];
 interface Sample { code: string; venue: VenueRef }
 
 export default function Tap({ active }: ScreenProps<'guest.tap'>) {
   const t = useT(copy);
-  const words = glossary[useLocale()];
   const busy = useRef(false);
   const scanning = useRef(false);
   /** Back from a stamp the camera stays shut: that person has just been served. */
   const served = useRef(false);
+  const field = useRef<HTMLDivElement>(null);
+  const skin = useRef<HTMLSpanElement>(null);
   const [trouble, setTrouble] = useState<null | 'off' | 'broken'>(null);
   const [samples, setSamples] = useState<Sample[]>([]);
+  const [typed, setTyped] = useState(0);
+  const [asking, setAsking] = useState(false);
+  const [{ pin }] = useState(sizes);
+  const staff = useAccess('biz') === 'open' && Boolean(useSession()?.me);
   const nfc = boot.can.nfc === 'system';
 
   useEffect(() => {
@@ -37,7 +49,12 @@ export default function Tap({ active }: ScreenProps<'guest.tap'>) {
     served.current = false;
     let gone = false;
     data.engine.demo?.stands().then((all) => !gone && setSamples(all.slice(0, 12)), () => {});
-    return () => void (gone = true);
+    // The door of the menu is touched again: that is asking for the camera.
+    const off = router.onReselect((tab) => tab === 'guest.tap' && boot.can.camera && void once(scan));
+    return () => {
+      gone = true;
+      off();
+    };
   }, [active]);
 
   const arrive = (code: string, via: ParamsOf<'guest.stamp'>['via']) => {
@@ -53,16 +70,13 @@ export default function Tap({ active }: ScreenProps<'guest.tap'>) {
       busy.current = false;
     }
   };
-  const type = async () => {
-    const typed = await sheets.ask('type-code', {});
-    if (typed) arrive(typed.code, 'typed');
-  };
+  const type = () => field.current?.querySelector('input')?.focus();
   const scan = async () => {
     scanning.current = true;
     try {
-      const found = await camera.scan({ title: t('scanTitle'), hint: t('scanHint'), wrong: t('scanWrong'), accept: OURS, manual: true });
+      const found = await camera.scan({ title: t('scanTitle'), hint: t('scanHint'), wrong: t('scanWrong'), accept: OURS, manual: true, accent: tones(SCAN_HUE).full });
       setTrouble(null);
-      if (found.status === 'manual') return await type();
+      if (found.status === 'manual') return type();
       if (found.status === 'cancelled') {
         const allowed: Permission = await camera.permission();
         return setTrouble(allowed === 'denied' || allowed === 'blocked' ? 'off' : null);
@@ -77,34 +91,56 @@ export default function Tap({ active }: ScreenProps<'guest.tap'>) {
       scanning.current = false;
     }
   };
-
-  const why = trouble === 'off' ? words.permissions.cameraTap.off : trouble === 'broken' ? t('noCamera') : nfc ? t('nearWhy') : t('scanWhy');
+  const elastic = useElastic(skin, { onDown: () => feel('ugiecie') });
+  const why = trouble ? t('noCamera') : nfc ? t('nearWhy') : null;
+  const word = trouble === 'off' ? t('cameraOff') : trouble === 'broken' ? t('cameraDead') : t('openCamera');
   return (
-    <Night className="tap-home">
-      <div className="tap-top"><p className="k-eyebrow">{t('scan')}</p></div>
-      <button type="button" className="tap-frame" data-press="" aria-label={`${nfc ? t('near') : t('scan')}. ${why}`} onPointerDown={() => feel('ugiecie')} onClick={() => void once(scan)}>
-        <ScanFrame still={!active}><span className="tap-go"><Icon name={nfc ? 'tap' : 'camera'} size={26} weight={1.8} /></span></ScanFrame>
-      </button>
-      <div className="tap-says">
-        <h1>{nfc ? t('nearBig') : t('scanBig')}</h1>
-        <p role={trouble ? 'alert' : undefined}>{why}</p>
-      </div>
-      <div className="tap-ways">
+    <div className="sk sk-home" {...barwa(SCAN_HUE)}>
+      <Screen ground="full">
+        <PageHead title={nfc ? t('nearBig') : t('scanBig')} small={t('orType')} />
+        <div className="sk-door">
+          <button type="button" className="sk-pin" aria-label={word} {...elastic} onClick={() => void once(scan)}>
+            <span ref={skin} className="sk-skin">
+              <PinDots size={pin} part={typed / LENGTH} count={32} busy={asking}>
+                <Black size={pin}>
+                  <span data-art="" className="sk-mark">{trouble ? <Icon name="camera" size={pin * 0.26} weight={1.7} /> : <Mark size={pin * 0.4} />}</span>
+                  {pin >= 120 ? <b>{word}</b> : null}
+                </Black>
+              </PinDots>
+            </span>
+          </button>
+          {why ? <p role={trouble ? 'alert' : undefined}>{why}</p> : null}
+          {trouble === 'off' ? <Button size="small" onPress={() => void open.settings()}>{t('settings')}</Button> : null}
+        </div>
+        <section ref={field} className="sk-type" aria-label={t('orType')}>
+          <h2>{t('orType')}</h2>
+          <CodeField onFound={(code) => arrive(code, 'typed')} onCount={setTyped} onBusy={setAsking} />
+        </section>
         {samples.length ? (
           <section aria-label={t('samples')}>
-            <p className="k-eyebrow">{t('samples')}</p>
-            <div className="tap-reel" data-own-drag="">
+            <div className="sk-row-head"><h2>{t('samples')}</h2><small>{t('samplesWhy')}</small></div>
+            <div className="sk-stands no-bar" data-own-drag="">
               {samples.map(({ code, venue }) => (
-                <button key={code} type="button" data-press="" aria-label={t('sampleTap', { name: venue.name })} onClick={() => void once(async () => (feel('klocek'), arrive(code, 'camera')))}>{venue.name}</button>
+                <button key={code} type="button" aria-label={t('sampleTap', { name: venue.name })} onPointerDown={() => feel('dotyk')} onClick={() => void once(async () => (feel('klocek'), arrive(code, 'camera')))}>
+                  <ZnakLokalu venue={venue} size={62} />
+                  <span>{venue.name}</span>
+                </button>
               ))}
             </div>
           </section>
         ) : null}
-        <div className="tap-pills">
-          <button type="button" data-press="" onClick={() => (feel('dotyk'), void once(type))}>{t('typeIt')}</button>
-          {trouble === 'off' ? <button type="button" data-press="" data-main="" onClick={() => void open.settings()}>{t('settings')}</button> : null}
-        </div>
-      </div>
-    </Night>
+        {staff ? (
+          <button type="button" className="sk-staff" onPointerDown={() => feel('dotyk')} onClick={(event) => {
+            const { point } = pressOf(event, event.currentTarget);
+            void worlds.open({ name: 'biz.redeem', params: {} }, { tab: 'biz.redeem', origin: point });
+          }}>
+            <Icon name="ticket" size={24} />
+            <span><b>{t('guestCoupon')}</b><small>{t('guestCouponWhy')}</small></span>
+            <Icon name="next" size={20} />
+          </button>
+        ) : null}
+        <p className="sk-hours">{t('hours')}</p>
+      </Screen>
+    </div>
   );
 }

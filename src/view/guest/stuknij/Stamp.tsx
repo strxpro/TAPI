@@ -1,17 +1,20 @@
 /** After a stand was touched: the answer, whatever it is. Nothing is celebrated before the server has said so. */
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useSession } from '../../api';
-import { ApiError, isApiError, type TapResult } from '../../api/contract';
+import { ApiError, isApiError, type TapResult, type VenueCard } from '../../api/contract';
 import { useT } from '../../i18n/core';
-import { Button, feel, Icon, Screen } from '../../kit';
+import { Button, feel, Okno, PodpisLokalu, ZnakLokalu } from '../../kit';
 import { router, sheets, useNav } from '../../shell/app';
+import { useLight } from '../../shell/light';
+import { Mark } from '../../shell/Logo';
 import type { ScreenProps } from '../../shell/routes';
+import { PinDots } from '../nagrody/PinDots';
 import { noteBefore } from '../nagrody/seen';
 import { copy } from './copy';
 import { isRestored } from './fresh';
 import { Party } from './Party';
 import { Refusal } from './Refusal';
-import { Night, Reading } from './Night';
+import { Black, SCAN_HUE, sizes, Stage } from './Stage';
 
 /** The frame is seen reading at least this long: an answer without a question looks like a mistake. */
 const READING = 420;
@@ -52,33 +55,54 @@ export default function Stamp({ params: { code }, entryKey, active }: ScreenProp
   const leave = () => void router.back();
 
   const venue = won?.venue ?? preview.data?.venue ?? null;
+  useLight(entryKey, venue ?? SCAN_HUE);
+  /** The colour of the place has already run over the screen while the stand was being read. */
+  const coloured = useRef(false);
+  useEffect(() => {
+    if (venue) coloured.current = true;
+  }, [venue]);
+  const was = coloured.current ? undefined : SCAN_HUE;
+
   const manual = me === null || (me !== undefined && isRestored(entryKey) && !asked.current);
   const error = tap.error ?? (manual && preview.status === 'error' ? preview.error : null);
+  const refusal = { venue, busy: tap.busy || preview.refreshing, onType: () => void again(), onClose: leave };
   if (!won && error && !isApiError(error, 'not_signed_in')) {
-    return <Refusal error={error} venue={venue} busy={tap.busy || preview.refreshing} onRetry={() => (tap.error ? void collect() : preview.refetch())} onType={() => void again()} onClose={leave} />;
+    return <Refusal {...refusal} error={error} onRetry={() => (tap.error ? void collect() : preview.refetch())} />;
   }
   if (!won && manual && preview.data && !tap.busy) {
     const { nextTapAt, points } = preview.data;
-    if (nextTapAt) return <Refusal error={new ApiError('too_soon', { nextAt: nextTapAt })} venue={venue} busy={false} onRetry={() => void collect()} onType={() => void again()} onClose={leave} />;
-    return <Waiting points={points} name={preview.data.venue.name} onCollect={() => void collect()} onClose={leave} />;
+    if (nextTapAt) return <Refusal {...refusal} error={new ApiError('too_soon', { nextAt: nextTapAt })} onRetry={() => void collect()} />;
+    return <Waiting points={points} venue={preview.data.venue} onCollect={() => void collect()} onClose={leave} />;
   }
-  if (!party) return <div className="tap-full" role="status" aria-label={t('touching')}><Reading label={t('touching')} /></div>;
-  return <Party result={won} />;
+  if (!party) return <Reading venue={venue} onClose={leave} />;
+  return <Party result={won} {...(was !== undefined && { was })} />;
+}
+
+/** The stand is being asked: dots run round the pin, and as soon as it says whose it is, the colour of the place runs out of it. */
+function Reading({ venue, onClose }: { venue: VenueCard | null; onClose(): void }) {
+  const t = useT(copy);
+  const [{ pin }] = useState(sizes);
+  return (
+    <Stage hue={venue ?? SCAN_HUE} was={SCAN_HUE} head={venue ? <PodpisLokalu venue={venue} size={44} /> : null} onClose={onClose}>
+      <div className="sk-reading" role="status" aria-label={t('touching')}>
+        <PinDots size={pin} part={0} busy>
+          <Black size={pin}>{venue ? <ZnakLokalu key="venue" venue={venue} size={Math.min(96, pin * 0.46)} className="sk-sign" /> : <Mark size={pin * 0.4} />}</Black>
+        </PinDots>
+        <p className="sk-touching" aria-hidden="true">{t('touching')}</p>
+      </div>
+    </Stage>
+  );
 }
 
 /** Opened from a link by somebody without an account: what waits here, before anything is asked. */
-function Waiting({ points, name, onCollect, onClose }: { points: number; name: string; onCollect(): void; onClose(): void }) {
+function Waiting({ points, venue, onCollect, onClose }: { points: number; venue: VenueCard; onCollect(): void; onClose(): void }) {
   const t = useT(copy);
+  const [{ pin, big }] = useState(sizes);
   return (
-    <Night>
-      <Screen onClose={onClose}>
-        <div className="tap-mid">
-          <span className="tap-coin"><Icon name="star" size={42} weight={1.5} /></span>
-          <h1 className="tap-plus">{`+${points}`}</h1>
-          <p className="tap-where"><b>{name}</b>{t('waits')}</p>
-        </div>
-        <Button onPress={onCollect}>{t('collect')}</Button>
-      </Screen>
-    </Night>
+    <Stage hue={venue} head={<PodpisLokalu venue={venue} size={44} />} onClose={onClose} sheet={<Button onPress={onCollect}>{t('collect')}</Button>}>
+      <PinDots size={pin} part={0}><Okno size={pin} cut={null} photo={venue.cover} kind={venue.kind} hue={venue} /></PinDots>
+      <h1 className="sk-plus" style={{ fontSize: big }}>{`+${points}`}</h1>
+      <p className="sk-lead">{t('waits')}</p>
+    </Stage>
   );
 }

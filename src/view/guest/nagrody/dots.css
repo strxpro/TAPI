@@ -1,0 +1,13 @@
+.dots { position: relative; display: block; flex: none; }
+.dots > i { position: absolute; width: var(--dot); height: var(--dot); margin: calc(var(--dot) / -2) 0 0 calc(var(--dot) / -2); border-radius: 50%; background: currentColor; opacity: .2; transition: opacity 240ms linear, transform 320ms var(--ease-spring); }
+.dots > i[data-on] { opacity: 1; }
+.dots > i[data-new] { animation: dots-print 420ms calc(120ms + var(--late) * 34ms) var(--ease-spring) both; }
+.dots[data-hidden] > i { opacity: 0; transform: scale(.2); }
+.dots[data-busy] > i { animation: dots-run 1.1s calc(var(--n) / var(--count) * 1.1s) linear infinite backwards; }
+@keyframes dots-print { from { opacity: 0; transform: scale(2.6); } }
+@keyframes dots-run { 0% { opacity: 1; transform: scale(1.35); } 55%, 100% { opacity: .2; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .dots > i { transition: none; }
+  .dots > i[data-new] { animation: none; }
+  .dots[data-busy] > i { animation: none; opacity: .55; }
+}

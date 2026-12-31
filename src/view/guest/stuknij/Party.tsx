@@ -1,25 +1,26 @@
 /**
- * The best second of the app. The answer lands as a coin: light runs out of it, confetti flies from both corners, then
- * the coin becomes the stamp of the place, the fog leaves its corner of the map and the offer of the day comes. The
- * number is whole from its first frame, a touch anywhere brings everything else at once.
+ * The best second of the app. The pin of the place falls on its colour, fireworks fly out of it and the dots of the
+ * stamp are printed around; then the fog leaves this corner of the map and the reward of the day comes. The number is
+ * whole from its first frame, a touch anywhere brings everything else at once.
  */
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useQuery } from '../../api';
-import type { TapResult } from '../../api/contract';
+import type { TapResult, VenueKind } from '../../api/contract';
 import { LEVELS } from '../../config/business';
 import { useFormat, useLocale, useT } from '../../i18n/core';
-import { Button, feel, Icon, Photo, Screen, Stamp } from '../../kit';
-import { CityMap, GUEST_DARK, type CityMapHandle } from '../../map';
-import { calm, onDraw, Spring } from '../../motion';
+import { Button, feel, Icon, Nazwa, Okno, PodpisLokalu, Rzecz, Stamp } from '../../kit';
+import { CityMap, GUEST_DARK, GUEST_LIGHT, type CityMapHandle } from '../../map';
+import { calm, onDraw, Spring, SPRINGS } from '../../motion';
 import { router, sheets } from '../../shell/app';
-import { ACCENTS } from '../../theme';
-import { Ring } from '../mapa/Ring';
+import { levelShare } from '../../shell/Corner';
+import { barwa, KIND_HUE, look, type Barwa } from '../../theme';
+import { PinDots } from '../nagrody/PinDots';
 import { copy } from './copy';
-import { Night } from './Night';
+import { Black, sizes, Stage } from './Stage';
 
 /** Everything stands still for a moment before the light: that is what makes it heavy. */
 const FREEZE = 70;
-/** Milliseconds after the impact: the stamp with a piece of the city in fog, the fog leaving, the offer, the way on. */
+/** Milliseconds after the impact: the date with the white part, the fog leaving, the reward, the way on. */
 const STAMP = 760;
 const FOG = 1280;
 const OFFER = 1540;
@@ -29,12 +30,15 @@ const LEVEL_STAYS = 2600;
 const AFTER_LEVEL = 180;
 /** Taps closer together than this are one hurry. */
 const CALM_AFTER = 380;
+/** The new level has the light of the points. */
+const POINTS_HUE = 172;
 
-export function Party({ result }: { result: TapResult }) {
+export function Party({ result, was }: { result: TapResult; was?: Barwa }) {
   const t = useT(copy);
   const f = useFormat();
   const { venue, offer, test } = result;
   const last = test ? 1 : 3;
+  const [{ pin, big }] = useState(sizes);
   const [stage, setStage] = useState(calm() ? last : 0);
   const [level, setLevel] = useState<'later' | 'now' | 'seen'>(result.levelUp ? (calm() ? 'now' : 'later') : 'seen');
 
@@ -87,75 +91,117 @@ export function Party({ result }: { result: TapResult }) {
     const taken = await sheets.ask('offer', { offerId: offer.id, venueId: venue.id }, { restore: true });
     if (taken) router.push('guest.claim', { claimId: taken.claimId });
   };
-  const levelName = LEVELS.find((one) => one.level === result.level.level)?.name;
+  const nameOf = (number: number) => {
+    const name = LEVELS.find((one) => one.level === number)?.name;
+    return name ? f.pick(name) : '';
+  };
+  const { level: progress } = result;
+  const share = levelShare(progress);
+  const before = result.levelUp ? 0 : levelShare({ level: progress.level, earned: progress.earned - result.earned, toNext: progress.toNext === null ? null : progress.toNext + result.earned });
   const parts = result.parts.map((part) => ({ ...part, word: part.reason === 'streak' ? t('streak', { count: result.streak.weeks }) : t(part.reason) }));
+  const lacks = offer ? offer.cost - result.balance : 0;
 
   return (
-    <div className="tap-full" onClickCapture={(event) => {
+    <div className="sk-all" onClickCapture={(event) => {
       const rushing = event.detail > 0 && event.timeStamp - drummed.current < CALM_AFTER;
       if (!playing && !rushing) return;
       event.stopPropagation();
       drummed.current = event.timeStamp;
       if (playing) hurry();
     }}>
-      <Night className="tap-party">
-        <div className="tap-burst" aria-hidden="true"><i /><i /><i /></div>
-        <Confetti />
-        <Screen nav={false}>
-          <p className="k-sr" role="status">{test ? t('worksWhy') : t('sum', { points: f.points(result.earned), name: venue.name, balance: f.points(result.balance) })}</p>
-          <div className="tap-mid">
-            {test ? <span className="tap-coin" data-drop=""><Icon name="check" size={44} weight={2.2} /></span> : (
-              <button type="button" className="tap-seal" aria-label={t('stamps')} onPointerDown={() => feel('ugiecie')} onClick={() => router.push('guest.visits', {})}>
-                <Ring value={levelShare(result)} size={168} stroke={5} dot />
-                {stage < 1 ? <span className="tap-coin" data-drop=""><Icon name="star" size={42} weight={1.5} /></span> : <Stamp hit size={136} date={f.date(result.at, 'short')}>{venue.name}</Stamp>}
-              </button>
-            )}
-            {test ? <><h1>{t('works')}</h1><p>{t('worksWhy')}</p></> : (
-              <button type="button" className="tap-won" data-morph="points" aria-label={`+${result.earned}. ${f.points(result.balance)}`} onPointerDown={() => feel('ugiecie')} onClick={() => router.push('guest.points', {})}>
-                <b className="tap-plus" data-pop="">{`+${result.earned}`}</b>
-                <span className="tap-where"><b>{venue.name}</b><Tally to={result.balance} from={result.balance - result.earned} /></span>
-                {parts.length > 1 ? <span className="tap-parts">{parts.map((part) => <span key={part.reason}><b>{part.points}</b> {part.word}</span>)}</span> : null}
-              </button>
-            )}
-          </div>
+      <Stage hue={venue} {...(was !== undefined && { was })} className="sk-party" head={<PodpisLokalu venue={venue} size={44} />} up={stage >= 1} sheet={(
+        <>
           {test ? null : (
-            <div className="tap-gifts">
-              {stage >= 1 ? <MapPatch result={result} /> : null}
-              {offer && stage >= 2 ? (
-                <button type="button" className="tap-offer" data-press="" onPointerDown={() => feel('ugiecie')} onClick={() => void toOffer()}>
-                  {offer.photo ? <Photo photo={offer.photo} size={44} radius={12} /> : <span className="k-square"><Icon name="ticket" size={18} /></span>}
-                  <b>{f.pick(offer.title)}</b><small>{offer.cost ? t('offerFor', { points: f.points(offer.cost) }) : t('offerFree')}</small>
+            <div className="sk-gifts">
+              {stage >= 1 ? <MapPatch result={result} /> : <span className="sk-gift" />}
+              {stage >= 2 ? (offer ? (
+                <button type="button" className="sk-gift k-rise" {...barwa(offer.venue)} onPointerDown={() => feel('ugiecie')} onClick={() => void toOffer()}>
+                  <span className="sk-gift-top"><small>{offer.cost === 0 ? t('offerFree') : lacks > 0 ? t('missing', { points: f.points(lacks) }) : t('enough')}</small><Rzecz picture={offer.photo} kind={offer.venue.kind} hue={offer.venue} size={54} turn={8} /></span>
+                  <b>{f.pick(offer.title)}</b>
                 </button>
-              ) : offer ? <span className="tap-room" /> : null}
+              ) : <Affords />) : <span className="sk-gift" />}
             </div>
           )}
-          <div className="tap-on">{stage >= last ? <Button onPress={() => router.replace('guest.venue', { venueId: venue.id })}>{t('next')}</Button> : null}</div>
-        </Screen>
-      </Night>
-      {level === 'now' && levelName ? <LevelUp number={result.level.level} name={f.pick(levelName)} word={t('level', { level: result.level.level })} /> : null}
+          <div className="sk-on">{stage >= last ? <Button onPress={() => router.replace('guest.venue', { venueId: venue.id })}>{t('next')}</Button> : null}</div>
+        </>
+      )}>
+        <p className="k-sr" role="status">{test ? t('worksWhy') : t('sum', { points: f.points(result.earned), name: venue.name, balance: f.points(result.balance) })}</p>
+        <Fireworks from={pin} />
+        {test ? (
+          <>
+            <Land><Black size={pin}><Icon name="check" size={pin * 0.42} weight={2.6} /></Black></Land>
+            <div className="sk-says"><Nazwa as="h1" max={big * 0.8} lines={1}>{t('works')}</Nazwa><p className="sk-lead">{t('worksWhy')}</p></div>
+          </>
+        ) : (
+          <>
+            <button type="button" className="sk-seal" aria-label={t('stamps')} onPointerDown={() => feel('ugiecie')} onClick={() => router.push('guest.visits', {})}>
+              <PinDots size={pin} part={share} from={before}><Land><Okno size={pin} cut={null} photo={venue.cover} kind={venue.kind} hue={venue} /></Land></PinDots>
+              {stage >= 1 ? <span className="sk-date"><Stamp hit size={Math.max(76, pin * 0.46)} date={f.date(result.at, 'short')} turn={-11}>{venue.name}</Stamp></span> : null}
+            </button>
+            <button type="button" className="sk-won" data-morph="points" aria-label={`+${result.earned}. ${f.points(result.balance)}`} onPointerDown={() => feel('ugiecie')} onClick={() => router.push('guest.points', {})}>
+              <b className="sk-plus" data-pop="" style={{ fontSize: big }}>{`+${result.earned}`}</b>
+              {parts.length > 1 ? <span className="sk-parts">{parts.map((part) => <span key={part.reason}><b>{part.points}</b> {part.word}</span>)}</span> : null}
+              <span className="sk-sum"><b><Tally to={result.balance} from={result.balance - result.earned} /></b><span>{progress.toNext === null ? t('topLevel') : `${f.points(progress.toNext)} ${t('toLevel', { name: nameOf(progress.level + 1) })}`}</span></span>
+            </button>
+          </>
+        )}
+      </Stage>
+      {level === 'now' ? <LevelUp number={progress.level} name={nameOf(progress.level)} word={t('level', { level: progress.level })} /> : null}
     </div>
   );
 }
 
-/** How far into the level these points have brought, 0–1. */
-function levelShare({ level: { level, earned, toNext } }: TapResult): number {
-  if (toNext === null) return 1;
-  const from = LEVELS.find((one) => one.level === level)?.from ?? 0;
-  return (earned - from) / (earned - from + toNext || 1);
+/** Falls out of the air and lands: bigger first, then exactly there. */
+function Land({ children }: { children: ReactNode }) {
+  const el = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    if (calm()) return;
+    const fall = new Spring(0, SPRINGS.pop);
+    const draw = () => {
+      if (!el.current) return;
+      el.current.style.transform = `scale(${(1 + (1 - fall.p) * 0.62).toFixed(4)}) rotate(${((1 - fall.p) * 9).toFixed(2)}deg)`;
+      el.current.style.opacity = String(Math.min(1, fall.p * 4));
+    };
+    const off = onDraw(draw);
+    draw();
+    fall.to(1);
+    return () => {
+      off();
+      fall.stop();
+    };
+  }, []);
+  return <span ref={el} className="sk-land">{children}</span>;
 }
 
-/** The confetti of the old app: thirteen from each bottom corner, three ways to fly. */
-const PAPERS = [ACCENTS.las.hex, ACCENTS.las.text, ACCENTS.glina.hex, ACCENTS.glina.text, 'var(--ink)'];
-function Confetti() {
+/** What the points are enough for, when the place itself has nothing for them. */
+function Affords() {
+  const t = useT(copy);
+  const page = useQuery('coupons.list', { claimable: true, limit: 12 }).data;
+  const count = page?.items.length ?? 0;
+  return (
+    <button type="button" className="sk-gift k-rise" {...barwa(POINTS_HUE)} onPointerDown={() => feel('ugiecie')} onClick={() => router.push('guest.points', {})}>
+      <span className="sk-gift-top"><small>{t('allPoints')}</small><Icon name="ticket" size={34} weight={1.6} /></span>
+      <b>{count ? `${t('affords', { count })}${page?.cursor ? '+' : ''}` : t('allPoints')}</b>
+    </button>
+  );
+}
+
+/** Papers in the colours of all kinds of places, out of the pin and down. */
+const PAPERS = (Object.keys(KIND_HUE) as VenueKind[]).slice(0, 8);
+const COUNT = 30;
+function Fireworks({ from }: { from: number }) {
   if (calm()) return null;
   return (
-    <div className="tap-confetti" aria-hidden="true">
-      {Array.from({ length: 26 }, (_, i) => {
-        const side = i % 2 ? 'right' : 'left';
+    <div className="sk-fire" aria-hidden="true" style={{ top: from * 0.5 }}>
+      {Array.from({ length: COUNT }, (_, i) => {
+        // Even steps round the pin, two rings, no dice: the same picture every time and no gap in it.
+        const turn = ((i + (i % 2) * 0.5) / COUNT) * Math.PI * 2;
+        const far = (i % 2 ? 0.98 : 0.66) * (150 + (i % 5) * 16);
+        const size = 9 + (i % 4) * 4;
         return (
-          <i key={i} style={{
-            [side]: 6 + (i % 5) * 7, bottom: 96 + (i % 4) * 16, width: 5 + (i % 4) * 2, height: 8 + (i % 3) * 4, borderRadius: i % 4 ? 2 : 999, background: PAPERS[i % PAPERS.length],
-            '--way': i % 2 ? -1 : 1, animationName: `tap-conf-${'abc'[i % 3]}`, animationDelay: `${FREEZE + (i % 7) * 55}ms`, animationDuration: `${1500 + (i % 5) * 260}ms`,
+          <i key={i} {...barwa(PAPERS[i % PAPERS.length] ?? 'cafe')} data-shape={i % 3} style={{
+            width: size, height: size, '--x': `${(Math.cos(turn) * far).toFixed(0)}px`, '--y': `${(Math.sin(turn) * far - 46).toFixed(0)}px`, '--spin': `${(i % 2 ? -1 : 1) * (180 + (i % 5) * 70)}deg`,
+            animationDelay: `${FREEZE + (i % 6) * 14}ms`, animationDuration: `${1250 + (i % 5) * 170}ms`,
           } as CSSProperties} />
         );
       })}
@@ -189,18 +235,18 @@ function Tally({ from, to }: { from: number; to: number }) {
 function LevelUp({ number, name, word }: { number: number; name: string; word: string }) {
   const t = useT(copy);
   return (
-    <div className="tap-level" role="status" aria-label={`${word}. ${name}`}>
-      <i className="tap-level-flood" />
-      <p className="k-eyebrow">{t('levelUp')}</p>
-      <b>{number}</b>
-      <h2>{name}</h2>
+    <div className="sk-level" role="status" aria-label={`${word}. ${name}`} {...barwa(POINTS_HUE)}>
+      <i className="sk-level-flood" />
+      <p>{t('levelUp')}</p>
+      <PinDots size={176} part={1} from={0}><Black size={176}><b>{number}</b></Black></PinDots>
+      <Nazwa as="h2" max={76} lines={2}>{name}</Nazwa>
     </div>
   );
 }
 
 /** No names on a patch this small: the pin would stand on them. */
 const NONE = 'rgba(0,0,0,0)';
-const QUIET = { ...GUEST_DARK, labelDistrict: NONE, labelStreet: NONE, labelWater: NONE, labelHalo: NONE };
+const QUIET = { labelDistrict: NONE, labelStreet: NONE, labelWater: NONE, labelHalo: NONE };
 /** So close that the open circle reaches the edges, and quick enough to belong to the shake in the hand. */
 const MAP_MOTION = { revealMs: 1150 };
 
@@ -213,6 +259,7 @@ function MapPatch({ result: { venue, fog } }: { result: TapResult }) {
   const [ready, setReady] = useState(false);
   const [closed, setClosed] = useState(fog.isNew);
   const locale = useLocale();
+  const [shade] = useState(look);
   useEffect(() => {
     const id = setTimeout(() => setDue(true), calm() ? 0 : FOG - STAMP);
     return () => clearTimeout(id);
@@ -225,9 +272,9 @@ function MapPatch({ result: { venue, fog } }: { result: TapResult }) {
     void map.current?.reveal({ lat: venue.lat, lng: venue.lng }).then(() => setClosed(false));
   }, [due, ready, loaded]);
   return (
-    <button type="button" className="tap-patch" data-press="" aria-label={t('onMap', { name: venue.name })} onPointerDown={() => feel('ugiecie')} onClick={() => router.open({ name: 'guest.map', params: { venueId: venue.id } })}>
-      <span className="tap-map" inert>
-        <CityMap ref={map} className="tap-map" theme="dark" colors={QUIET} locale={locale} start={{ lat: venue.lat, lng: venue.lng, zoom: 13.7 }} motion={MAP_MOTION} fog={seen.data ?? null} fogOpacity={0.78}
+    <button type="button" className="sk-gift sk-patch k-rise" aria-label={t('onMap', { name: venue.name })} onPointerDown={() => feel('ugiecie')} onClick={() => router.open({ name: 'guest.map', params: { venueId: venue.id } })}>
+      <span className="sk-map" inert>
+        <CityMap ref={map} className="sk-map" theme={shade} colors={{ ...(shade === 'dark' ? GUEST_DARK : GUEST_LIGHT), ...QUIET }} locale={locale} start={{ lat: venue.lat, lng: venue.lng, zoom: 13.7 }} motion={MAP_MOTION} fog={seen.data ?? null} fogOpacity={shade === 'dark' ? 0.78 : 0.86}
           {...(closed && { hold: { lat: venue.lat, lng: venue.lng } })}
           pins={[{ id: venue.id, lat: venue.lat, lng: venue.lng, label: venue.name, state: 'visited', icon: 'check' }]}
           onReady={() => setReady(true)} />
