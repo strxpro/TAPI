@@ -84,7 +84,7 @@ for (const [town, path] of Object.entries({ Skoczów: 'pl-skoczow', Kraków: 'pl
     await h.wait(400);
     // Streets, houses and gardens, not one empty field: many colours on one line across the screen.
     const colours = await h.page.evaluate(() => {
-      const canvas = [...document.querySelectorAll('.tmap-still')].at(-1);
+      const canvas = [...document.querySelectorAll('.tmap-still:not([hidden])')].at(-1);
       const { data } = canvas.getContext('2d').getImageData(0, Math.round(canvas.height / 2), canvas.width, 1);
       return new Set(Array.from({ length: canvas.width }, (_, i) => data.slice(i * 4, i * 4 + 3).join())).size;
     });
