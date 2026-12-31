@@ -11,7 +11,8 @@ async function toSignIn(h) {
   await expect(button(h, /^Gałgan/)).toBeVisible();
   await h.drag({ x: 195, y: 600 }, [0, -300], { ms: 200 });
   await h.wait(700);
-  await h.tap(button(h, /Dziś 18:00/));
+  // The tile is cut out of the whole field, so its middle belongs to the clock. A finger goes for what it can read.
+  await h.tap(button(h, /Dziś 18:00/).getByText('Dziś 18:00'));
   await h.wait(900);
   await h.tap(button(h, 'Zapisz'));
   await expect(email(h)).toBeVisible();
