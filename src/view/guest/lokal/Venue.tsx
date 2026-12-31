@@ -18,6 +18,7 @@ import { Going } from './Going';
 import { Head, useTravel, type Shown } from './Head';
 import { Hours } from './Hours';
 import { MenuPart } from './MenuPart';
+import { Missing } from './Missing';
 import { average, Trouble } from './parts';
 import { Place } from './Place';
 import { ReviewList } from './ReviewList';
@@ -71,6 +72,7 @@ function Page({ venue, active, refetch, roll }: { venue: Shown; active: boolean;
       <Words venue={venue} />
       {whole ? (
         <>
+          <Missing venue={whole} />
           <Frames venue={whole} />
           <Rewards venue={whole} />
           {canBook(whole) ? <Table venue={whole} /> : null}

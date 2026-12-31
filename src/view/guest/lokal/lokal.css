@@ -164,6 +164,30 @@
 .l-near small { margin-top: 2px; font-size: .84375rem; font-weight: 600; color: var(--sub); }
 .l-end { display: flex; justify-content: center; margin-top: 28px; }
 
+/* ── what I still miss here: a pin under broken ice ── */
+.l-ice { display: block; width: 100%; padding: 20px 18px 16px 20px; border-radius: var(--r-card); background: var(--pale); text-align: left; transition: transform var(--press) var(--ease); }
+.l-ice:active { transform: scale(.98); }
+.l-ice-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.l-ice-top > span:first-child { flex: 1; min-width: 0; }
+.l-ice strong { display: block; font-family: var(--font-head); font-size: calc(27px + var(--more)); font-weight: 900; letter-spacing: -.02em; line-height: 1.02; text-wrap: balance; }
+.l-ice small { display: block; margin-top: 8px; font-size: .9375rem; font-weight: 600; line-height: 1.28; }
+.l-ice-pin { position: relative; flex: none; display: block; }
+.l-ice-panes { position: absolute; inset: 0; overflow: visible; }
+.l-ice-panes polygon { fill: var(--sheen); stroke: var(--white); stroke-width: .9; stroke-linejoin: round; transition: transform 420ms var(--ease-spring); transition-delay: calc(var(--n) * 14ms); }
+.l-ice[data-seen] .l-ice-panes polygon { transform: translate(calc(var(--x) * 1.5), calc(var(--y) * 1.5)); }
+.l-ice:active .l-ice-panes polygon { transform: translate(calc(var(--x) * 9), calc(var(--y) * 9)); transition-duration: 160ms; transition-delay: 0ms; }
+.l-ice-count { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 14px; font-size: .9375rem; font-weight: 700; line-height: 1.1; }
+.l-ice-count > span { display: flex; align-items: baseline; gap: 7px; }
+.l-ice-count b { font-size: calc(40px + var(--more)); font-weight: 900; letter-spacing: -.04em; line-height: 1; }
+.l-ice-row { display: flex; flex-wrap: wrap; gap: 5px 4px; margin-top: 12px; }
+.l-ice-row[data-few] { flex-wrap: nowrap; }
+.l-ice-row > i { flex: 0 1 auto; min-width: 0; display: block; color: var(--field); }
+[data-theme=light] .l-ice-row > i { color: var(--surf); }
+.l-ice-row svg { width: 100%; height: auto; }
+.l-ice-row > i:is([data-on], [data-here]) { color: var(--full); }
+.l-ice-map { display: flex; align-items: center; gap: 6px; margin-top: 14px; font-size: .9375rem; font-weight: 700; }
+.l-ice-map > u { margin-left: auto; font-weight: 800; }
+
 /* ── sheets ── */
 .l-sheet > .sheet-foot { margin-inline: calc(-1 * var(--edge)); padding-inline: var(--edge); }
 /* White paper, as every sheet of the pattern. */

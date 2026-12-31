@@ -191,6 +191,27 @@ test('G-LOKAL-11 swój szkic widzi tylko właściciel, bez menu, zdjęć i godzi
   await h.shot('lokal-szkic');
 });
 
+test('„Tego jeszcze Ci brakuje”: liczby z miejscowości, lód tylko tam, gdzie mnie nie było, dotknięcie pokazuje miejsce na mapie', phone, async (h) => {
+  await signIn(h);
+  await venue(h, 'v-knotek');
+  const pins = (await call(h, 'venues.pins', { town: (await call(h, 'venues.get', { venueId: 'v-knotek' })).value.town.id })).value;
+  const mine = pins.filter((one) => one.visited);
+  expect(mine.some((one) => one.id === 'v-knotek')).toBe(false);
+  await expect(part(h, 'missing').getByRole('heading')).toHaveText('Tego jeszcze Ci brakuje');
+  await expect(part(h, 'missing')).toContainText(new RegExp(`${mine.length}\\s*odkryt.*${pins.length - mine.length}\\s*czeka`));
+  await expect(part(h, 'missing').locator('polygon').first()).toBeAttached();
+  await part(h, 'missing').scrollIntoViewIfNeeded();
+  await h.wait(500);
+  await h.shot('lokal-lod');
+  await venue(h, mine[0].id);
+  await expect(part(h, 'missing').getByRole('heading')).toHaveText('To miejsce już masz');
+  await expect(part(h, 'missing').locator('polygon')).toHaveCount(0);
+  await part(h, 'missing').scrollIntoViewIfNeeded();
+  await h.wait(500);
+  await h.tap(part(h, 'missing').getByRole('button'));
+  await expect(h.page.getByRole('tab', { name: /W pobliżu/, selected: true }).or(h.page.locator('.nav-tab[aria-current]', { hasText: 'W pobliżu' })).first()).toBeVisible();
+});
+
 test('W-05 brak sieci ma swój ekran i drogę dalej', phone, async (h) => {
   await venue(h, 'v-zorzyk');
   await faults(h, { 'venues.get': { code: 'offline' } });
