@@ -9,9 +9,8 @@ import { barwa } from '../../theme';
 import { BLEED, type Art } from './art';
 import { copy } from './copy';
 import { DEPTH, faceOf, paperOf, RIM, sealHue, sealPath, wallPath } from './look';
-import type { Words } from './picture';
-import { sealFont } from './picture';
-import { UNDER, type Plan } from './plan';
+import { sealFont, TAG_CORNER, unitFont, type Words } from './picture';
+import { TAG_LINE, UNDER, type Plan } from './plan';
 import { play } from './show';
 import { Splinters } from './splinters';
 import { paintTown, Thaw } from './town';
@@ -41,7 +40,7 @@ export interface CardProps {
 }
 
 /** Height of the layers over the paper, px, and the distance from which they are seen. */
-const HIGH = { thing: 30, tag: 38, seal: 24 } as const;
+const HIGH = { thing: 30, tag: 38, seal: 24, rest: 20 } as const;
 const FAR = 1_000;
 const TILT = 11;
 /** The splinters fly further than the card is big. */
@@ -62,6 +61,7 @@ export function Card({ ref, card, plan, arts, mini, words, show, label, text, on
   const shine = useRef<HTMLElement>(null);
   const air = useRef<HTMLCanvasElement>(null);
   const seal = useRef<HTMLDivElement>(null);
+  const rest = useRef<HTMLSpanElement>(null);
   const things = useRef<(HTMLElement | null)[]>([]);
   const hurry = useRef<(() => void) | null>(null);
   const t = useT(copy);
@@ -112,10 +112,10 @@ export function Card({ ref, card, plan, arts, mini, words, show, label, text, on
     if (!canvas) return;
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
     const drop = (k: number) => { const el = things.current[k]; if (el) el.dataset.in = ''; };
-    const price = () => { if (seal.current) seal.current.dataset.in = ''; };
+    const price = () => { for (const { current } of [seal, rest]) if (current) current.dataset.in = ''; };
     if (show === 'short' || calm()) {
       paintTown(canvas, mini, plan, { ratio, trail, broken: true });
-      plan.things.forEach((_, k) => drop(k));
+      day.stops.forEach((_, k) => drop(k));
       price();
       const timer = setTimeout(() => latest.current.onOver(), calm() ? 0 : 520);
       return () => clearTimeout(timer);
@@ -204,7 +204,6 @@ export function Card({ ref, card, plan, arts, mini, words, show, label, text, on
   /** Lies `z` over the paper and still looks as big and stands where the plan says. */
   const raised = (x: number, y: number, z: number): CSSProperties => ({ left: x, top: y, transformOrigin: `${w / 2 - x}px ${h / 2 - y}px`, transform: `translateZ(${z}px) scale(${1 - z / FAR})` });
   const shape = pinPath(pin.w, pin.h);
-  const small = w * 0.042;
   return (
     <div ref={root} className="pz" data-show={show} data-side="front" data-theme="light" {...barwa(face)} style={{ width: w, height: h, perspective: FAR }}>
       <div className="pz-sway">
@@ -220,7 +219,7 @@ export function Card({ ref, card, plan, arts, mini, words, show, label, text, on
             drag.onPointerDown(event);
           }}
           onClick={(event) => {
-            if (event.target instanceof Element && event.target.closest('textarea')) return;
+            if (event.target instanceof Element && event.target.closest('textarea, button')) return;
             const box = root.current!.getBoundingClientRect();
             turn(undefined, event.clientX < box.x + box.width / 2 ? -1 : 1);
           }}
@@ -237,20 +236,25 @@ export function Card({ ref, card, plan, arts, mini, words, show, label, text, on
               </div>
               <svg className="pz-rim" width={pin.w} height={pin.h} aria-hidden="true"><path d={shape} strokeWidth={w * RIM} /></svg>
             </div>
-            <span className="pz-count" style={{ left: plan.count.x, bottom: h - plan.count.y }} data-in={reached ? '' : undefined}>
-              <b key={reached} style={{ fontSize: plan.count.font }}>{reached === day.stops.length ? words.count : reached || ''}</b>
-              <small style={{ fontSize: small }}>{t('places', { count: reached })}</small>
-              {words.fresh ? <small style={{ fontSize: small }} data-later={reached < day.stops.length || undefined}>{words.fresh}</small> : null}
-            </span>
+            <svg className="pz-count" data-in={reached ? '' : undefined} aria-hidden="true">
+              <text key={reached} data-big="" x={plan.count.x} y={plan.count.y} style={{ fontSize: plan.count.font }}>{reached === day.stops.length ? words.count : reached || ''}</text>
+              {[t('places', { count: reached }), words.fresh].map((note, i) => (note ? <text key={i} x={plan.count.x} y={plan.count.notes[i]} style={{ fontSize: plan.count.small }} data-later={(i > 0 && reached < day.stops.length) || undefined}>{note}</text> : null))}
+            </svg>
             <div ref={seal} className="pz-seal" style={{ ...raised(plan.points.x - plan.points.d / 2, plan.points.y - plan.points.d / 2, HIGH.seal), width: plan.points.d, height: plan.points.d }}>
               <span {...barwa(sealHue(face))}>
                 <svg width={plan.points.d} height={plan.points.d} aria-hidden="true"><path d={sealPath(plan.points.d)} /></svg>
-                <b style={{ fontSize: plan.points.d * sealFont(words.points) }}>{words.points}</b><small style={{ fontSize: plan.points.d * 0.16 }}>{words.unit}</small>
+                <b style={{ fontSize: plan.points.d * sealFont(words.points) }}>{words.points}</b><small style={{ fontSize: unitFont(plan.points.d) }}>{words.unit}</small>
               </span>
             </div>
-            {plan.things.map((thing, k) => (
-              <Thing key={thing.index} thing={thing} art={arts[thing.index]!} at={raised} line={w} name={<><ZnakLokalu venue={day.stops[thing.index]!.venue} size={thing.tag.h - thing.tag.font * 0.44} />{thing.tag.text}</>} ref={(el) => { things.current[k] = el; }} />
-            ))}
+            {plan.rest ? (
+              <span ref={rest} className="pz-rest" style={{ ...raised(plan.rest.x - plan.rest.w / 2, plan.rest.y - plan.rest.h / 2, HIGH.rest), width: plan.rest.w, height: plan.rest.h }}>
+                <b style={{ fontSize: plan.rest.font, borderRadius: plan.rest.font * TAG_CORNER }}>{plan.rest.text}</b>
+              </span>
+            ) : null}
+            {plan.things.map((thing) => {
+              const { venue } = day.stops[thing.index]!;
+              return <Thing key={thing.index} thing={thing} art={arts[thing.index]!} at={raised} line={w} sign={<ZnakLokalu venue={venue} size={thing.tag.sign} />} ref={(el) => { things.current[thing.index] = el; }} />;
+            })}
             <canvas ref={air} className="pz-air" style={{ left: -AROUND.side, top: -AROUND.top, width: w + 2 * AROUND.side, height: h + AROUND.top + AROUND.low }} aria-hidden="true" />
           </div>
           <div ref={back} className="pz-back" aria-hidden={!behind || undefined} inert={!behind}>
@@ -262,7 +266,7 @@ export function Card({ ref, card, plan, arts, mini, words, show, label, text, on
   );
 }
 
-function Thing({ ref, thing, art, at, line, name }: { ref: Ref<HTMLDivElement>; thing: Plan['things'][number]; art: Art; at(x: number, y: number, z: number): CSSProperties; line: number; name: ReactNode }) {
+function Thing({ ref, thing, art, at, line, sign }: { ref: Ref<HTMLDivElement>; thing: Plan['things'][number]; art: Art; at(x: number, y: number, z: number): CSSProperties; line: number; sign: ReactNode }) {
   const box = useRef<HTMLSpanElement>(null);
   const { x, y, size, turn, tag, foot, away } = thing;
   useLayoutEffect(() => {
@@ -276,7 +280,7 @@ function Thing({ ref, thing, art, at, line, name }: { ref: Ref<HTMLDivElement>; 
     <div ref={ref} className="pz-thing">
       {away ? <i className="pz-line" style={{ left: x, top: y + size * 0.3, width: Math.hypot(dx, dy), height: line * 0.009, rotate: `${Math.atan2(dy, dx)}rad` }} /> : null}
       <span style={{ ...at(x - side / 2, y - side / 2, HIGH.thing), width: side, height: side }}><span ref={box} className="pz-pic" style={{ rotate: `${turn}deg` }} /></span>
-      <span className="pz-tag" style={{ ...at(tag.x - tag.w / 2, tag.y - tag.h / 2, HIGH.tag), width: tag.w, height: tag.h }}><b style={{ fontSize: tag.font, padding: tag.font * 0.22, gap: tag.font * 0.4, borderRadius: tag.h * 0.36 }}>{name}</b></span>
+      <span className="pz-tag" style={{ ...at(tag.x - tag.w / 2, tag.y - tag.h / 2, HIGH.tag), width: tag.w, height: tag.h }}><b style={{ fontSize: tag.font, lineHeight: TAG_LINE, padding: `0 ${tag.font * 0.22}px`, gap: tag.font * 0.4, borderRadius: tag.font * TAG_CORNER }}>{sign}<span>{tag.lines.map((row) => <span key={row}>{row}</span>)}</span></b></span>
     </div>
   );
 }

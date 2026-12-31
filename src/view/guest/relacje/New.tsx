@@ -15,6 +15,7 @@ import { Odmowa } from '../rozmowa/parts';
 import { copy } from './copy';
 import { useShot, type Shot } from './photo';
 import './relacje.css';
+import './kartka.css';
 
 const THEMES = Object.keys(TALK_THEMES) as TalkTheme[];
 /** The fewer words, the bigger they are. */
@@ -26,10 +27,11 @@ export default function New({ params, entryKey }: ScreenProps<'guest.moment-new'
   const [theme, setTheme] = useState<TalkTheme>('coral');
   const [text, setText] = useState('');
   const [shot, setShot] = useState<Shot | null>(null);
-  // The postcard of the day comes with its picture and its sentence.
+  // The postcard of the day is a whole picture with its sentence in it: nothing is written over it. `card`: the colour of its table.
+  const [card, setCard] = useState<number | null>(null);
   useLayoutEffect(() => {
-    const card = takeCard('story');
-    if (card) { setShot(card.shot); setText(card.text); }
+    const given = takeCard('story');
+    if (given) { setShot(given.shot); setCard(given.hue); }
   }, []);
   const [venue, setVenue] = useState<VenueRef | null>(null);
   const [hidden, setHidden] = useState<readonly Id[]>([]);
@@ -37,9 +39,9 @@ export default function New({ params, entryKey }: ScreenProps<'guest.moment-new'
   const given = useQuery('venues.get', { venueId: params.venueId ?? '' }, { enabled: params.venueId !== undefined }).data;
   useEffect(() => { if (given) setVenue(given); }, [given]);
   const left = useQuery('moments.circles').data?.left ?? MOMENT.perDay;
-  const hue = THEME_HUE[theme];
+  const hue = card ?? THEME_HUE[theme];
   useLight(entryKey, hue);
-  const photo = useShot((next) => { feel('klocek'); setShot(next); });
+  const photo = useShot((next) => { feel('klocek'); setCard(null); setShot(next); });
   const url = useMemo(() => (shot ? URL.createObjectURL(shot.file) : null), [shot]);
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
   // The field is as tall as its words, so that they stand in the middle of the colour.
@@ -67,9 +69,9 @@ export default function New({ params, entryKey }: ScreenProps<'guest.moment-new'
     return done;
   }, { busy: t('adding') });
   return (
-    <div className="re-new" data-photo={shot ? '' : undefined} {...barwa(hue)}>
+    <div className="re-new" data-photo={shot && card === null ? '' : undefined} data-theme={card === null ? undefined : 'light'} {...barwa(hue)}>
       <Screen ground="full" nav={false}>
-        {url ? <img className="re-shot" src={url} alt={t('photo')} /> : null}
+        {url && card === null ? <img className="re-shot" src={url} alt={t('photo')} /> : null}
         <header className="re-top">
           <IconButton icon="close" look="ink" label={t('close')} onPress={() => { feel('cofnij'); void router.back(); }} />
           <button type="button" className="re-chip" data-press="" aria-label={venue ? `${venue.name}, ${t('change')}` : t('addPlace')} onClick={async () => { feel('dotyk'); const chosen = await sheets.ask('moment-place', {}); if (chosen) setVenue(chosen.venue); }}>
@@ -77,9 +79,11 @@ export default function New({ params, entryKey }: ScreenProps<'guest.moment-new'
           </button>
           {venue ? <button type="button" className="re-chipx" data-press="" aria-label={t('noPlace')} onClick={() => { feel('cofnij'); setVenue(null); }}><Icon name="close" size={16} weight={3} /></button> : null}
         </header>
+        {url && card !== null ? <div className="re-card"><img src={url} alt={t('photo')} /></div> : (
         <div className="re-page" onClick={() => words.current?.focus()}>
           <textarea ref={words} rows={1} value={text} maxLength={TEXT.moment} data-size={shot ? 1 : sizeOf(said || t('hint'))} placeholder={shot ? t('caption') : t('hint')} aria-label={shot ? t('caption') : t('wordsLabel')} onChange={(event) => setText(event.target.value.replace(/\n{3,}/g, '\n\n'))} />
         </div>
+        )}
         <footer className="re-tools">
           {said.length > TEXT.moment - 30 ? <small className="re-count" role="status">{TEXT.moment - said.length}</small> : null}
           {shot ? null : (
@@ -90,7 +94,7 @@ export default function New({ params, entryKey }: ScreenProps<'guest.moment-new'
           <div className="re-with">
             <button type="button" data-press="" disabled={photo.busy} onClick={() => { feel('dotyk'); void photo.take('camera'); }}><Icon name="camera" size={21} weight={2.3} />{t('camera')}</button>
             <button type="button" data-press="" disabled={photo.busy} onClick={() => { feel('dotyk'); void photo.take('library'); }}><Icon name="image" size={21} weight={2.3} />{t(shot ? 'other' : 'library')}</button>
-            {shot ? <button type="button" data-press="" aria-label={t('noPhoto')} onClick={() => { feel('cofnij'); setShot(null); }}><Icon name="trash" size={20} weight={2.3} /></button> : null}
+            {shot ? <button type="button" data-press="" aria-label={t('noPhoto')} onClick={() => { feel('cofnij'); setCard(null); setShot(null); }}><Icon name="trash" size={20} weight={2.3} /></button> : null}
           </div>
           <button type="button" className="re-seen" data-press="" onClick={async () => { feel('dotyk'); const chosen = await sheets.ask('moment-hide', { personIds: hidden }); if (chosen) setHidden(chosen.personIds); }}>
             <Icon name="eye" size={20} weight={2.3} /><span>{hidden.length ? t('hiddenN', { count: hidden.length }) : t('friendsSee')}</span><b>{t('change')}</b>

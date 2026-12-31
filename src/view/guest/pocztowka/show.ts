@@ -41,7 +41,7 @@ export function play({ thaw, air, plan, stops, drop, count, seal, over }: Player
       at,
       run() {
         const plates = thaw.open(k);
-        const thing = plan.things[k];
+        const thing = plan.things.find(({ index }) => index === k);
         const foot = thing?.foot ?? { x: plan.pin.x + plan.pin.w / 2, y: plan.pin.y + plan.pin.h / 2 };
         air.throw(plates, foot, { paints: PAINTS, force: plan.w / 360 });
         feel('lod', 0.55 + 0.45 / stops);

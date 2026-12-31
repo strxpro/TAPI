@@ -50,12 +50,12 @@ export function crackBetween(a: Point, b: Point): Point[] {
   const long = Math.hypot(b.x - a.x, b.y - a.y);
   if (long < PLATE_M) return [a, b];
   const wide = WIDE * PLATE_M;
-  const nodes = new Map<string, { at: Point; ways: Map<string, number>; far: number; from: string | null; done: boolean }>();
+  const nodes = new Map<string, { at: Point; ways: Map<string, number>; far: number; from: string | null }>();
   // Neighbours share a corner to a decimetre.
   const idOf = ({ x, y }: Point): string => `${Math.round(x * 5)},${Math.round(y * 5)}`;
   const nodeOf = (at: Point) => {
     const id = idOf(at);
-    const known = nodes.get(id) ?? { at, ways: new Map(), far: Infinity, from: null, done: false };
+    const known = nodes.get(id) ?? { at, ways: new Map(), far: Infinity, from: null };
     nodes.set(id, known);
     return [id, known] as const;
   };
@@ -86,17 +86,24 @@ export function crackBetween(a: Point, b: Point): Point[] {
   const [start, goal] = [nearest(a), nearest(b)];
   if (!start || !goal || start === goal) return [a, b];
   nodes.get(start)!.far = 0;
+  /** Reached and not yet left: the only ones worth looking at. */
+  const front = new Set([start]);
   for (;;) {
     let here: string | null = null;
     let least = Infinity;
-    for (const [id, { far, done }] of nodes) if (!done && far < least) [here, least] = [id, far];
+    for (const id of front) {
+      const { far } = nodes.get(id)!;
+      if (far < least) [here, least] = [id, far];
+    }
     if (here === null) return [a, b];
     const node = nodes.get(here)!;
-    node.done = true;
+    front.delete(here);
     if (here === goal) break;
     for (const [id, cost] of node.ways) {
       const next = nodes.get(id)!;
-      if (node.far + cost < next.far) [next.far, next.from] = [node.far + cost, here];
+      if (node.far + cost >= next.far) continue;
+      [next.far, next.from] = [node.far + cost, here];
+      front.add(id);
     }
   }
   const way: Point[] = [];

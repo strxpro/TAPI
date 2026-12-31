@@ -1,11 +1,15 @@
 /** What stands on the card, painted once: the thing cut out of the cover of a place as a sticker, and the sign of the place. */
-import type { VenueRef } from '../../api/contract';
+import { createElement } from 'react';
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
+import type { VenueKind, VenueRef } from '../../api/contract';
 import { bitmapOf, HEAD } from '../../biz/silnik/pen';
+import { Rysunek } from '../../kit/okno/drawings';
 import { cutOf, focalOf, refOf, zoomOf } from '../../kit/okno/picture';
 import { photoSpot } from '../../kit/okno/place';
 import { PIN, pinPath } from '../../kit/okno/shape';
 import { letterOf, loadSigns, plateFor, sampleSign, ZNAK_CORNER } from '../../kit/znak/znak';
-import { fontReady, hueFor, tones } from '../../theme';
+import { fontReady, hueFor, tones, type Tones } from '../../theme';
 import { INK, WHITE } from '../../theme/colour';
 
 export interface Art {
@@ -79,10 +83,28 @@ async function signOf(venue: VenueRef): Promise<Art['sign']> {
   };
 }
 
+/** The thing of a kind of place, in the paints of this one: the drawing of the kit as a picture. */
+async function drawnThing(kind: VenueKind, { glow, deep }: Tones): Promise<HTMLImageElement> {
+  const box = document.createElement('div');
+  const root = createRoot(box);
+  flushSync(() => root.render(createElement(Rysunek, { kind })));
+  const svg = box.firstElementChild!;
+  svg.setAttribute('width', '480');
+  svg.setAttribute('height', '480');
+  const style = document.createElementNS('http://www.w3.org/2000/svg', 'style');
+  style.textContent = `.a{fill:${glow}}.b{fill:${deep}}.w{fill:${WHITE}}.k{fill:${INK}}.line-w,.line-b{fill:none;stroke:${WHITE};stroke-linejoin:round;stroke-linecap:round}.line-b{stroke:${deep}}`;
+  svg.prepend(style);
+  const image = new Image(480, 480);
+  image.src = `data:image/svg+xml,${encodeURIComponent(new XMLSerializer().serializeToString(svg))}`;
+  root.unmount();
+  await image.decode();
+  return image;
+}
+
 /** The thing alone, without edge and shadow, in the middle of a canvas `side` px wide. */
 type Bare = (pen: CanvasRenderingContext2D, side: number, size: number) => void;
 
-async function bareOf(venue: VenueRef, sign: Art['sign']): Promise<Bare> {
+async function bareOf(venue: VenueRef): Promise<Bare> {
   const cut = cutOf(venue.cover);
   const thing = cut && (await bitmapOf(cut.ref).catch(() => null));
   if (thing) {
@@ -104,13 +126,21 @@ async function bareOf(venue: VenueRef, sign: Art['sign']): Promise<Bare> {
       pen.restore();
     };
   }
-  return (pen, side, size) => sign(pen, (side - size * 0.78) / 2, (side - size * 0.78) / 2, size * 0.78);
+  // No picture of the place at all: the thing of its kind, in a pin of its colour. The sign is in the strip with the name already.
+  const paint = tones(hueFor(venue), 'light');
+  const drawing = await drawnThing(venue.kind, paint);
+  return (pen, side, size) => {
+    const [w, x, y] = [size / PIN, (side - size / PIN) / 2, (side - size) / 2];
+    pen.fillStyle = paint.full;
+    pen.fill(new Path2D(pinPath(w, size, x, y)));
+    pen.drawImage(drawing, x + w * 0.19, y + size * 0.15, w * 0.62, w * 0.62);
+  };
 }
 
 export async function artOf(venue: VenueRef): Promise<Art> {
   await fontReady;
   const sign = await signOf(venue);
-  const bare = await bareOf(venue, sign);
+  const bare = await bareOf(venue);
   return {
     sign,
     thing(size, ratio) {

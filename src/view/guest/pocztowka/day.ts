@@ -25,27 +25,31 @@ const TOWN_M = 9_000;
 const DAY_MS = 86_400_000;
 
 /**
- * The card of `day`; without it of today, in the morning still of yesterday, and of nothing older. `visits` as they come from
- * `tap.history`, `places` from `tap.fog`: only what has a place on the map can stand on the card.
+ * The cards of `day`, one for each town, the last one first; without it of today, in the morning still of yesterday, and of nothing
+ * older. `visits` as they come from `tap.history`, `places` from `tap.fog`: only what has a place on the map can stand on a card.
  */
-export function dayCard(visits: readonly Visit[], places: Fog['places'], { now, day }: { now: number; day?: DateKey | undefined }): Day | null {
+export function dayCards(visits: readonly Visit[], places: Fog['places'], { now, day }: { now: number; day?: DateKey | undefined }): Day[] {
   const spots = new Map(places.map((place) => [place.venueId, place]));
-  const known = [...visits].filter(({ venue }) => spots.has(venue.id)).sort((a, b) => a.at.localeCompare(b.at));
+  // A tap that earned nothing is somebody of the place trying out the stand: it was not a visit (`test` in the contract).
+  const known = visits.filter(({ venue, earned }) => earned > 0 && spots.has(venue.id)).sort((a, b) => a.at.localeCompare(b.at));
   const last = known.at(-1);
-  if (!last) return null;
+  if (!last) return [];
   const wanted = day ?? dayOf(last.at);
-  if (!day && wanted !== dayOf(now) && wanted !== dayOf(now - DAY_MS)) return null;
-  const mine = known.filter(({ at }) => dayOf(at) === wanted);
-  const end = mine.at(-1);
-  if (!end) return null;
-  const home = spots.get(end.venue.id)!;
-  const stops = new Map<string, Stop>();
-  for (const { venue, at, earned, visitNo } of mine) {
-    const { lat, lng } = spots.get(venue.id)!;
-    if (distanceM({ lat, lng }, home) > TOWN_M) continue;
-    const before = stops.get(venue.id);
-    stops.set(venue.id, before ? { ...before, earned: before.earned + earned } : { venue, at, earned, fresh: visitNo === 1, lat, lng });
+  if (!day && wanted !== dayOf(now) && wanted !== dayOf(now - DAY_MS)) return [];
+  const cards: Day[] = [];
+  let left = known.filter(({ at }) => dayOf(at) === wanted);
+  while (left.length) {
+    const home = spots.get(left.at(-1)!.venue.id)!;
+    const here = ({ venue }: Visit): boolean => distanceM(spots.get(venue.id)!, home) <= TOWN_M;
+    const stops = new Map<string, Stop>();
+    for (const { venue, at, earned, visitNo } of left.filter(here)) {
+      const { lat, lng } = spots.get(venue.id)!;
+      const before = stops.get(venue.id);
+      stops.set(venue.id, before ? { ...before, earned: before.earned + earned } : { venue, at, earned, fresh: visitNo === 1, lat, lng });
+    }
+    const all = [...stops.values()];
+    cards.push({ day: wanted, stops: all, earned: all.reduce((sum, { earned }) => sum + earned, 0), fresh: all.filter(({ fresh }) => fresh).length });
+    left = left.filter((visit) => !here(visit));
   }
-  const all = [...stops.values()];
-  return { day: wanted, stops: all, earned: all.reduce((sum, { earned }) => sum + earned, 0), fresh: all.filter(({ fresh }) => fresh).length };
+  return cards;
 }

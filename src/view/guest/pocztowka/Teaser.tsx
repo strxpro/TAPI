@@ -17,7 +17,7 @@ import './teaser.css';
 const WAITS_MS = 700;
 
 /**
- * `pocket`: as wide as its parent, the lower half under the next thing. `small`: a whole small card of today beside a
+ * `pocket`: as wide as its parent, one line of it over the next thing, the rest behind. `small`: a whole small card of today beside a
  * button, right after a tap; its place is kept from the start, so that the button does not move away from under a finger.
  */
 export function Teaser({ look }: { look: 'pocket' | 'small' }) {
@@ -39,9 +39,9 @@ export function Teaser({ look }: { look: 'pocket' | 'small' }) {
       onClick={(event) => { feel('klocek'); router.push('guest.postcard', {}, pressOf(event, event.currentTarget, 'postcard')); }}
     >
       <span className="pz-peek-paper">
-        <span className="pz-peek-words"><small>{small ? t('after') : f.date(day.day, 'weekday')}</small><Nazwa as="b" max={small ? 21 : 29} lines={1}>{name}</Nazwa></span>
+        <span className="pz-peek-words"><small>{t('after')}</small>{small ? <Nazwa as="b" max={21} lines={1}>{name}</Nazwa> : <b>{name}</b>}</span>
         <span className="pz-peek-things" aria-hidden="true">
-          {day.stops.slice(small ? -1 : -3).map(({ venue }, i) => <Rzecz key={venue.id} picture={venue.cover} kind={venue.kind} hue={venue} size={small ? 50 : 44} turn={[-9, 7, -4][i]!} />)}
+          {day.stops.slice(small ? -1 : -3).map(({ venue }, i) => <Rzecz key={venue.id} picture={venue.cover} kind={venue.kind} hue={venue} size={small ? 50 : 38} turn={[-9, 7, -4][i]!} />)}
         </span>
       </span>
     </button>

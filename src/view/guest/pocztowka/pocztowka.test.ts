@@ -5,8 +5,9 @@ import { fit } from '../../kit/okno/fit';
 import { PLATE_M } from '../../map/ice';
 import { dayOf } from '../../map/trail';
 import { branches, crackBetween, platesNear, rimOf } from './crack';
-import { dayCard } from './day';
-import { MOST, planOf, spread, tagOf } from './plan';
+import { dayCards } from './day';
+import { BIG, letterOf, MORE } from './letter';
+import { LEAST, MOST, planOf, spread, tagOf } from './plan';
 
 const KRAKOW = { id: 'pl-krakow', lat: 50.06, lng: 19.94 };
 const venue = (id: string, name = id): VenueRef => ({ id, slug: id, name, kind: 'cafe', cover: null });
@@ -17,6 +18,7 @@ const PLACES = [place('kawa', 50.0614, 19.9372), place('lody', 50.0555, 19.9402)
 /** Roughly the letters of the app. */
 const measure = (text: string) => text.length * 0.56;
 const now = Date.parse('2026-12-30T20:00:00Z');
+const dayCard = (...all: Parameters<typeof dayCards>) => dayCards(...all)[0] ?? null;
 
 test('dzień: bez wizyt nie ma kartki, a przedwczorajsza już się nie pokazuje', () => {
   assert.equal(dayCard([], PLACES, { now }), null);
@@ -46,6 +48,19 @@ test('dzień: noc należy do wieczoru, w którym się zaczęła, a kartka jest o
   assert.deepEqual(trip.stops.map(({ venue: { id } }) => id), ['kawa']);
 });
 
+test('dzień: każde miasto ma swoją kartkę, ostatnie pierwszą, i nic nie ginie', () => {
+  const cards = dayCards([visit('lody', '2026-12-30T18:00:00Z', 30), visit('daleko', '2026-12-30T12:00:00Z', 20), visit('kawa', '2026-12-30T08:00:00Z', 10)], PLACES, { now });
+  assert.deepEqual(cards.map(({ stops }) => stops.map(({ venue: { id } }) => id)), [['kawa', 'lody'], ['daleko']]);
+  assert.deepEqual(cards.map(({ earned }) => earned), [40, 20]);
+});
+
+test('dzień: próba stojaka przez obsługę nie jest wizytą', () => {
+  // Such a tap has no points; a visit always has some.
+  assert.deepEqual(dayCards([visit('burger', '2026-12-30T19:00:00Z', 0)], PLACES, { now }), []);
+  const [day, ...more] = dayCards([visit('burger', '2026-12-30T19:00:00Z', 0), visit('kawa', '2026-12-29T09:00:00Z', 10)], PLACES, { now });
+  assert.deepEqual([day!.day, day!.stops.map(({ venue: { id } }) => id), more.length], ['2026-12-29', ['kawa'], 0]);
+});
+
 test('pęknięcie: idzie po krawędziach tafli, od miejsca do miejsca, bez wielkich objazdów', () => {
   const [a, b] = [{ x: -310, y: 120 }, { x: 420, y: -260 }];
   const way = crackBetween(a, b);
@@ -61,26 +76,85 @@ test('pęknięcie: idzie po krawędziach tafli, od miejsca do miejsca, bez wielk
   assert.equal(platesNear([a], 1).size, 1);
 });
 
-const planned = (stops: readonly { name: string; lat: number; lng: number }[], w = 350, h = 490, town = 'Kraków') =>
-  planOf({ w, h, town: KRAKOW, stops, measure, title: (width, room) => fit(town, width, room, measure) });
+interface Named { name: string; lat: number; lng: number }
+const planned = (stops: readonly Named[], w = 350, h = w * 1.4, town = 'Kraków') =>
+  planOf({
+    w, h, town: KRAKOW, stops, measure, title: (width, room) => fit(town, width, room, measure),
+    corner: { count: String(stops.length), notes: stops.length > 2 ? ['miejsca', '2 nowe'] : ['miejsce'] }, rest: (left) => `i jeszcze ${left}`,
+  });
 const STOPS = PLACES.slice(0, 3).map(({ lat, lng }, i) => ({ lat, lng, name: ['Kromuś', 'Podwórko u Ciotki Hortensji', 'Mlask'][i]! }));
 const crowd = Array.from({ length: 9 }, (_, i) => ({ lat: 50.0614 + i * 0.00004, lng: 19.9372, name: `Miejsce numer ${i}` }));
 
-test('układ: rzeczy nie wychodzą z kartki, nie leżą na sobie i nie wchodzą na rogi z liczbami', () => {
-  for (const stops of [STOPS.slice(0, 1), STOPS.slice(0, 2), STOPS, crowd]) {
-    for (const [w, h] of [[350, 490], [260, 364], [1080, 1920]] as const) {
-      const plan = planned(stops, w, h);
-      assert.equal(plan.things.length, Math.min(MOST, stops.length));
-      assert.equal(plan.cracks.length, stops.length - 1);
-      for (const { x, y, size, tag, foot } of plan.things) {
-        assert.ok(foot.x > plan.pin.x && foot.x < plan.pin.x + plan.pin.w && foot.y > plan.pin.y && foot.y < plan.pin.y + plan.pin.h * 0.8, 'miejsce poza oknem');
-        assert.ok(x - tag.w / 2 >= -1 && x + tag.w / 2 <= w + 1, `${tag.text} ${x} ${tag.w}`);
-        assert.ok(y - size / 2 > plan.name.y, 'rzecz leży na nazwie miasta');
-        assert.ok(tag.y + tag.h / 2 < plan.pin.y + plan.pin.h - w * 0.12, 'podpis wchodzi na rogi');
+interface Box { x: number; y: number; w: number; h: number }
+/** By more than half a pixel. */
+const meet = (a: Box, b: Box): boolean => Math.min(a.x + a.w - b.x, b.x + b.w - a.x, a.y + a.h - b.y, b.y + b.h - a.y) > 0.5;
+const around = ({ x, y, w, h }: Box): Box => ({ x: x - w / 2, y: y - h / 2, w, h });
+/** What nobody may stand on: the number with the words under it and the round price, which turns. */
+const corners = ({ count: { x, y, font, small, notes }, points, h }: ReturnType<typeof planned>, places: number): Box[] => [
+  { x, y: y - font * 0.74, w: Math.max(measure(String(places)) * font, ...notes.map(() => measure('miejsca') * small)), h: h - y + font * 0.74 },
+  { x: points.x - points.d / 2, y: points.y - points.d / 2, w: points.d, h: points.d },
+];
+
+test('układ: żadna rzecz ani nazwa nie leży na liczbie, na pieczęci ani na innej nazwie, od 1 do 8 miejsc i przy długich nazwach', () => {
+  const names = ['Karma', 'Księgarnia pod Zaczytanym Wielorybem', 'Podwórko u Ciotki Hortensji', 'Kino Pod Baranami', 'Harris Piano Jazz Bar', 'Cukiernia Cichowscy', 'Restauracja i Pizzeria Pod Trzema Rybkami nad Wisłą', 'Najprawdziwszykonstantynopolitańczykowianeczka'];
+  // Always the same days, some of them in one street and some all over the town.
+  let seed = 7;
+  const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (const town of ['Kraków', 'Santa Teresa Gallura']) for (const w of [262, 287, 350]) for (let places = 1; places <= 8; places++) for (const wide of [0.0002, 0.02]) {
+    const stops = Array.from({ length: places }, (_, i): Named => ({ lat: 50.06 + (next() - 0.5) * wide, lng: 19.94 + (next() - 0.5) * wide * 1.5, name: names[(i + places) % names.length]! }));
+    const plan = planned(stops, w, w * 1.4, town);
+    const what = `${town} ${w} px, ${places} miejsc, ${wide}`;
+    const hard = corners(plan, places);
+    assert.ok(plan.things.length >= Math.min(places, 2), `${what}: tylko ${plan.things.length}`);
+    // Whatever is not there is said to be missing.
+    assert.equal(plan.rest?.text ?? null, places === plan.things.length ? null : `i jeszcze ${places - plan.things.length}`, what);
+    if (plan.rest) for (const corner of hard) assert.ok(!meet(around(plan.rest), corner), `${what}: „i jeszcze” na rogu`);
+    const tags = plan.things.map(({ tag }) => around(tag));
+    plan.things.forEach(({ x, y, size, tag, index }, i) => {
+      const whose = `${what}: ${stops[index]!.name}`;
+      assert.equal(tag.lines.join('').replace(/\s/g, ''), stops[index]!.name.replace(/\s/g, ''), whose);
+      assert.ok(tag.font >= LEAST, `${whose}: litery ${tag.font}`);
+      for (const line of tag.lines) assert.ok(measure(line) * tag.font <= tag.w - tag.sign, `${whose}: nie mieści się w pasku`);
+      assert.ok(tags[i]!.x >= 0 && tags[i]!.x + tag.w <= w && tags[i]!.y + tag.h <= w * 1.4, `${whose}: poza kartką`);
+      assert.ok(y - size / 2 > plan.name.y + (plan.name.lines.length - 0.5) * plan.name.size * 0.94, `${whose}: na nazwie miasta`);
+      for (const corner of hard) {
+        assert.ok(!meet(tags[i]!, corner), `${whose}: nazwa na rogu`);
+        assert.ok(!meet(around({ x, y, w: size * 0.76, h: size * 0.8 }), corner), `${whose}: rzecz na rogu`);
       }
-      for (const a of plan.things) for (const b of plan.things) if (a.index < b.index) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > a.size * 0.6, `${a.tag.text} na ${b.tag.text}`);
-    }
+      if (plan.rest) assert.ok(!meet(tags[i]!, around(plan.rest)), `${whose}: nazwa na „i jeszcze”`);
+      tags.forEach((other, j) => assert.ok(i === j || !meet(tags[i]!, other), `${whose}: nazwa na nazwie`));
+    });
   }
+});
+
+test('układ: rzeczy stoją tam, gdzie są miejsca, a każde następne ma pęknięcie', () => {
+  for (const stops of [STOPS.slice(0, 1), STOPS.slice(0, 2), STOPS, crowd]) {
+    const plan = planned(stops);
+    assert.ok(plan.things.length <= MOST);
+    assert.equal(plan.cracks.length, stops.length - 1);
+    assert.equal(plan.holes.length, stops.length);
+    for (const { foot } of plan.things) assert.ok(foot.x > plan.pin.x && foot.x < plan.pin.x + plan.pin.w && foot.y > plan.pin.y && foot.y < plan.pin.y + plan.pin.h * 0.8, 'miejsce poza oknem');
+  }
+  // The first and the last place of the day are always there.
+  const many = planned(crowd).things.map(({ index }) => index);
+  assert.deepEqual([Math.min(...many), Math.max(...many)], [0, crowd.length - 1]);
+});
+
+test('tył: dzień mieści się pod zdaniem, a gdy miejsc jest za dużo, widać całe wiersze i guzik', () => {
+  const of = (stops: number, text: string, w = 290) => {
+    const [pad, stamp] = [w * 0.058, w * 0.29];
+    const room = w * 1.4 - 1.5 * pad;
+    return { ...letterOf({ room, mark: stamp * 1.95, width: w - 2 * pad - stamp - 14, stops, text, measure }), room, mark: stamp * 1.95 };
+  };
+  const long = 'Najpierw croissant, potem książki pod wielorybem, na koniec lody w mrozie i spacer nad Wisłą. Jutro ty też, jasne?';
+  for (const w of [262, 290, 350]) for (let stops = 1; stops <= 8; stops++) for (const text of ['Napisz jedno zdanie…', long]) {
+    const { write, font, row, hour, room, mark } = of(stops, text, w);
+    assert.ok(write >= mark - 0.01 && font >= 16 && row >= font * 1.4 && hour >= 39.9);
+    const left = room - write;
+    if (hour * stops > left + 0.01) assert.ok(Math.abs((left - MORE) / hour - Math.round((left - MORE) / hour)) < 0.01, `${stops}: ucięty wiersz`);
+  }
+  assert.ok(of(1, 'Krótko').font > of(1, long).font);
+  assert.ok(of(1, 'Krótko').hour >= BIG && of(3, 'Krótko', 350).hour >= BIG);
 });
 
 test('układ: długa nazwa miasta ma dwie linie, okno nadal jest pinezką', () => {
@@ -88,7 +162,7 @@ test('układ: długa nazwa miasta ma dwie linie, okno nadal jest pinezką', () =
   assert.equal(plan.name.lines.length, 2);
   assert.ok(plan.pin.h / plan.pin.w >= 1 && plan.pin.w > 180);
   assert.ok(tagOf('Podwórko u Ciotki Hortensji przy starym młynie', 14, 150, measure).w <= 150.5);
-  assert.equal(tagOf('Ulep', 14, 150, measure).text, 'Ulep');
+  assert.deepEqual(tagOf('Ulep', 14, 150, measure).lines, ['Ulep']);
 });
 
 test('układ: rzeczy z daleka zostają na swoich miejscach', () => {

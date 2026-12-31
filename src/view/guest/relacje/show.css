@@ -50,6 +50,8 @@
 .s-dye { position: absolute; z-index: 2; inset: 0; background: var(--full); clip-path: inset(0 0 0 100%); pointer-events: none; }
 /* White letters stay legible on every picture. */
 .s-room::after { content: ''; position: absolute; z-index: 4; inset: 0; background: linear-gradient(rgb(0 0 0 / .5), rgb(0 0 0 / 0) 26%, rgb(0 0 0 / 0) 46%, rgb(0 0 0 / .74) 84%); pointer-events: none; transition: opacity var(--quick) linear; }
+/* Without words the picture stays as it is, down to the row of buttons. */
+.s-show:not(:has(.s-text)) > .s-room::after { background: linear-gradient(rgb(0 0 0 / .5), rgb(0 0 0 / 0) 22%, rgb(0 0 0 / 0) 70%, rgb(0 0 0 / .66) 92%); }
 .s-show:is([data-plain], [data-flies]) > .s-room::after { opacity: 0; }
 .s-tap { z-index: 5; }
 .s-show[data-flies] > :is(.s-head, .s-low) { transition: none; }
