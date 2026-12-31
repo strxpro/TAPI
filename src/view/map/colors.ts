@@ -86,8 +86,8 @@ export const GUEST_DARK: MapColors = {
   routeEdge: '#111c33',
 };
 
-/** How much of the city the mist hides: enough to see where one has been, never so much that the streets are gone. */
-export const VEIL = { light: 0.5, dark: 0.56 } as const;
+/** How much of the city the mist hides: enough to see where one has been, never so much that the town loses its colours. */
+export const VEIL = { light: 0.36, dark: 0.42 } as const;
 
 /** What stands there before the first street is drawn: the land, seen through the mist when there is any. */
 export function groundUnder({ land, fog }: MapColors, fogOpacity: number | null): string {
