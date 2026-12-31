@@ -17,12 +17,16 @@ test('widok zna telefon przed pierwszą klatką', { view, locale: 'it', theme: '
   expect([await cssVar(h, '--safe-top'), await cssVar(h, '--safe-bottom')]).toEqual(['47px', '34px']);
 });
 
+/** What the harness itself puts there before every test. */
+const SEEDED = ['shell.siemka', 'shell.intro', 'tapi.newyear'];
+const added = (keys) => keys.filter((key) => !SEEDED.includes(key));
+
 test('to, co zapisane, przeżywa ubicie widoku', { view }, async (h) => {
   await h.page.evaluate(() => Promise.all([bridge.storage.set('x', '</script>'), bridge.vault.setItem('', 'sekret'), bridge.feel.set({ sounds: false })]));
   await h.restart();
   const seen = await h.page.evaluate(async () => [bridge.boot.start, bridge.storage.get('x'), await bridge.vault.getItem(), bridge.feel.settings()]);
   expect(seen).toEqual(['recovered', '</script>', 'sekret', { haptics: true, sounds: false }]);
-  expect(await h.page.evaluate(() => Object.keys(localStorage))).toEqual([]);
+  expect(added(await h.page.evaluate(() => Object.keys(localStorage)))).toEqual([]);
 });
 
 test('odmowa telefonu wraca jako błąd z kodem', { view, native: { 'photo.get': () => { throw Object.assign(new Error('nie'), { code: 'invalid' }); } } }, async (h) => {
@@ -117,6 +121,7 @@ test('przeglądarka: ustawienia i zapisane rzeczy przeżywają odświeżenie', {
   expect(before).toEqual(['en', { from: 'link', url: 'tapi://s/BR7K2XQM' }, 'browser', 'dark']);
   await h.page.reload();
   const after = await h.page.evaluate(async () => [bridge.boot.locale, bridge.boot.theme, bridge.storage.keys(), await bridge.vault.getItem()]);
+  after[2] = added(after[2]);
   expect(after).toEqual(['it', 'dark', ['x'], 'sekret']);
 });
 
