@@ -11,7 +11,8 @@ const card = (h) => h.page.locator('.rz-ask').last();
 
 check('B-REZERWACJE-01 lekkie przesunięcie nic nie robi, mocne decyduje; odmowa z powodem i powrót', { at }, async (h) => {
   const [first] = await pending(h);
-  await h.drag(card(h), [90, 0]);
+  // The finger stops before it lifts: how fast it seemed to go must not depend on how busy this machine is.
+  await h.drag(card(h), [90, 0], { rest: 120 });
   await h.wait(900);
   expect((await one(h, first.id)).status).toBe('pending');
   await h.drag(card(h), [-300, 0]);
