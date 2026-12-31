@@ -8,25 +8,20 @@ import type { Moment, MomentRing, ReactionKey } from '../../api/contract';
 import { REACTIONS, TEXT } from '../../config/business';
 import { useFormat, useT } from '../../i18n/core';
 import { Empty, feel, Icon, Person, Screen, shake, Wait, ZnakLokalu } from '../../kit';
-import { onTick } from '../../motion';
 import { router, sheets } from '../../shell/app';
 import { useNoAvatar } from '../../shell/bar';
 import { useLight } from '../../shell/light';
 import type { ScreenProps } from '../../shell/routes';
 import { barwa, hueFor } from '../../theme';
-import { Show } from '../miasto/Show';
-import '../miasto/miasto.css';
+import { useClock } from './clock';
+import { Show, type Beside } from './Show';
+import { askWay, useSpot } from './spot';
 import { Glyph, REACTION_GLYPH } from '../rozmowa/glyphs';
 import { REACTION_HUE, THEME_HUE } from '../rozmowa/look';
 import { Trouble } from '../rozmowa/parts';
 import { copy } from './copy';
 import './relacje.css';
 
-const EACH_MS = 5_000;
-/** More words, more time. */
-const LETTER_MS = 45;
-/** A finger that stays longer wants to look, not to go on. */
-const REST_MS = 220;
 const LATE_MS = 2_500;
 const KEYS = Object.keys(REACTIONS) as ReactionKey[];
 
@@ -70,11 +65,11 @@ function Player({ queue, rings, first, entryKey, active, close }: { queue: reado
     const at = first && ring ? alive(ring).findIndex(({ id }) => id === first) : -1;
     return { ring: 0, at: at >= 0 ? at : ring?.me ? 0 : startOf(ring) };
   });
-  const [held, setHeld] = useState(false);
   const [writing, setWriting] = useState(false);
   const [loaded, setLoaded] = useState<string | null>(null);
-  const bar = useRef<HTMLElement>(null);
-  const spent = useRef(0);
+  const [moving, setMoving] = useState(false);
+  const [turn, setTurn] = useState<{ by: 1 | -1 } | null>(null);
+  const [old] = useState(() => new Set([...rings.values()].flatMap((one) => one.moments.filter(({ seen }) => seen).map(({ id }) => id))));
   const ring = rings.get(queue[place.ring] ?? '');
   const list = ring ? alive(ring) : [];
   const one = list[Math.min(place.at, list.length - 1)];
@@ -91,84 +86,64 @@ function Player({ queue, rings, first, entryKey, active, close }: { queue: reado
     return () => clearTimeout(timer);
   }, [id]);
 
+  const full = (i: number) => { const it = rings.get(queue[i] ?? ''); return Boolean(it && alive(it).length); };
+  const after = queue.findIndex((_, i) => i > place.ring && full(i));
+  const before = queue.findLastIndex((_, i) => i < place.ring && full(i));
+  const hueOf = (it: Moment, who: string) => (it.theme ? THEME_HUE[it.theme] : { id: who });
+  const beside = (at: number, last = false): Beside | null => {
+    const it = rings.get(queue[at] ?? '');
+    if (!it) return null;
+    const all = alive(it);
+    const from = last ? all.length - 1 : startOf(it);
+    const pic = all[from]!;
+    return { id: pic.id, hue: hueOf(pic, it.person.id), photo: pic.photo, text: pic.text ?? '', of: it.person.id, seen: all.map(({ seen }) => seen), at: from };
+  };
   const step = (by: 1 | -1, byFinger: boolean) => {
     if (!ring || !one) return close();
     if (byFinger) feel('dotyk');
     const next = list.indexOf(one) + by;
     if (next >= 0 && next < list.length) return setPlace({ ...place, at: next });
-    if (by < 0) {
-      const before = rings.get(queue[place.ring - 1] ?? '');
-      if (before && alive(before).length) return setPlace({ ring: place.ring - 1, at: alive(before).length - 1 });
-      spent.current = 0;
+    if (by > 0 ? after < 0 : before < 0) {
+      if (by > 0) return close();
+      clock.again();
       if (byFinger) feel('opor');
       return;
     }
-    const after = queue.findIndex((who, i) => i > place.ring && alive(rings.get(who)!).length > 0);
-    if (after < 0) return close();
-    feel('klocek');
-    setPlace({ ring: after, at: startOf(rings.get(queue[after]!)) });
+    setTurn({ by });
   };
-  const go = useRef(step);
-  useEffect(() => { go.current = step; });
+  const clock = useClock({ id, text: one?.text ?? '', running: active && ready && !writing && !moving, onEnd: () => step(1, false) });
+  const spot = useSpot(one?.venue);
   // Gone while somebody watched: removed, hidden, or a day old.
   useEffect(() => { if (!one) close(); }, [one, close]);
 
   const { run: tell } = useMutation('moments.seen');
   const fresh = one && !one.seen && !me && ready && active ? one.id : null;
   useEffect(() => {
-    spent.current = 0;
     if (fresh) void tell({ momentIds: [fresh] });
-  }, [id, fresh, tell]);
+  }, [fresh, tell]);
 
-  const time = EACH_MS + (one?.text?.length ?? 0) * LETTER_MS;
-  const running = active && ready && !held && !writing;
-  useEffect(() => {
-    if (!running) return;
-    return onTick((dt) => {
-      spent.current += dt * 1000;
-      const part = Math.min(1, spent.current / time);
-      if (bar.current) bar.current.style.transform = `scaleX(${part.toFixed(4)})`;
-      if (part < 1) return true;
-      spent.current = 0;
-      go.current(1, false);
-      return false;
-    });
-  }, [running, time, id]);
-
-  const finger = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const rested = useRef(false);
-  useEffect(() => {
-    const up = () => {
-      if (finger.current) clearTimeout(finger.current);
-      finger.current = null;
-      setHeld(false);
-    };
-    window.addEventListener('pointerup', up);
-    window.addEventListener('pointercancel', up);
-    return () => {
-      up();
-      window.removeEventListener('pointerup', up);
-      window.removeEventListener('pointercancel', up);
-    };
-  }, []);
   if (!ring || !one) return null;
   const { person } = ring;
+  const at = list.indexOf(one);
+  const soon = list[at + 1];
   return (
     <Show
-      hue={hue} id={one.id} photo={one.photo} text={one.text ?? ''} at={list.indexOf(one)} of={list.length} line={bar} held={held} onClose={close}
-      onStep={(by) => { if (writing) return (document.activeElement as HTMLElement | null)?.blur(); if (!rested.current) step(by, true); }}
-      onHold={() => {
-        rested.current = false;
-        finger.current = setTimeout(() => { rested.current = true; feel('ugiecie'); setHeld(true); }, REST_MS);
+      entryKey={entryKey} hue={hue} who={person.id} id={one.id} photo={one.photo} text={one.text ?? ''} at={at} of={list.length} seen={list.map((it) => old.has(it.id))}
+      line={clock.line} held={clock.held} stopped={clock.stopped} onStop={clock.toggle} onClose={close} onMoving={setMoving} turn={turn}
+      onHold={() => { if (!writing) clock.hold(); }}
+      soon={soon ? { id: soon.id, hue: hueOf(soon, person.id), photo: soon.photo, text: soon.text ?? '' } : null} next={beside(after)} back={beside(before, true)} spot={spot} onFall={askWay}
+      onStep={(by) => { if (writing) return (document.activeElement as HTMLElement | null)?.blur(); if (!clock.rested.current) step(by, true); }}
+      onSide={(by) => {
+        const to = by > 0 ? after : before;
+        const who = rings.get(queue[to] ?? '');
+        if (who) setPlace({ ring: to, at: by > 0 ? startOf(who) : alive(who).length - 1 });
       }}
+      extra={me ? null : <button type="button" className="s-close re-more" data-press="" aria-label={t('more')} onClick={() => { feel('dotyk'); sheets.open('moment-more', { momentId: one.id, personId: person.id, name: person.name }); }}><Icon name="more" size={20} weight={2.8} /></button>}
       head={(
-        <>
-          <button type="button" className="s-who" data-press="" aria-label={me ? t('yours') : t('pageOf', { name: person.name })} disabled={me} onClick={() => { feel('dotyk'); router.push('guest.friend', { personId: person.id }); }}>
-            <Person name={person.name} id={person.id} avatar={person.avatar} size={44} silent />
-            <span><b>{me ? t('yours') : person.name}</b><small>{me ? t('left', { count: Math.max(1, Math.ceil((Date.parse(one.until) - data.serverNow()) / 3_600_000)) }) : f.relative(one.at, { now: data.serverNow() })}</small></span>
-          </button>
-          {me ? null : <button type="button" className="s-close re-more" data-press="" aria-label={t('more')} onClick={() => { feel('dotyk'); sheets.open('moment-more', { momentId: one.id, personId: person.id, name: person.name }); }}><Icon name="more" size={20} weight={2.8} /></button>}
-        </>
+        <button type="button" className="s-who" data-press="" aria-label={me ? t('yours') : t('pageOf', { name: person.name })} disabled={me} onClick={() => { feel('dotyk'); router.push('guest.friend', { personId: person.id }); }}>
+          <Person name={person.name} id={person.id} avatar={person.avatar} size={44} silent />
+          <span><b>{me ? t('yours') : person.name}</b><small>{me ? t('left', { count: Math.max(1, Math.ceil((Date.parse(one.until) - data.serverNow()) / 3_600_000)) }) : f.relative(one.at, { now: data.serverNow() })}</small></span>
+        </button>
       )}
     >
       {one.venue ? <button type="button" className="s-at" data-press="" onClick={() => { feel('dotyk'); router.push('guest.venue', { venueId: one.venue!.id }); }}><ZnakLokalu venue={one.venue} size={30} />{one.venue.name}<Icon name="next" size={15} weight={2.8} /></button> : null}

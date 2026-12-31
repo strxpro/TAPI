@@ -1,28 +1,23 @@
 /**
- * Stories of one venue, then of the next one that has something new. Right half goes on, left third goes back,
- * a resting finger stops the time, a pull down closes. Time runs only while the picture is there to be seen.
+ * Stories of one venue, then of the next one that has something new. Right half goes on, left third goes back, a resting finger
+ * stops the time; sideways the next place, down closes, up falls on the map (all of it in Show.tsx).
+ * Time runs only while the picture is there to be seen.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { data as client, useMedia, useMutation, useProblem, useQuery, useSession, useTown } from '../../api';
 import type { Id, Story, StoryRing } from '../../api/contract';
 import { Button, Empty, feel, IconButton, Offline, Problem, Screen, Wait, ZnakLokalu } from '../../kit';
-import { onTick } from '../../motion';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
 import { router, sheets } from '../../shell/app';
 import { useNoAvatar } from '../../shell/bar';
 import { useLight } from '../../shell/light';
 import type { ScreenProps } from '../../shell/routes';
-import { copy } from './copy';
-import { isSeen, markSeen, useSeen } from './seen';
-import { Show } from './Show';
-import './miasto.css';
-
-const EACH_MS = 5_000;
-/** More words, more time. */
-const LETTER_MS = 45;
-/** A finger that stays longer wants to look, not to go on. */
-const REST_MS = 220;
+import { useClock } from './clock';
+import { copy } from '../miasto/copy';
+import { isSeen, markSeen, useSeen } from '../miasto/seen';
+import { Show, type Beside } from './Show';
+import { askWay, useSpot } from './spot';
 
 const alive = (ring: StoryRing, now: number): Story[] => ring.stories.filter((story) => Date.parse(story.expiresAt) > now);
 
@@ -64,82 +59,68 @@ function Player({ queue, entryKey, active, close }: { queue: readonly StoryRing[
   const f = useFormat();
   const words = glossary[useLocale()];
   const known = useSeen();
+  // The ring as it was when it opened: what is watched now turns pale on the way back.
+  const [old] = useState(() => new Set(known));
   const signedIn = Boolean(useSession()?.me);
   const tell = useMutation('stories.seen');
+  const listOf = (ring: StoryRing | undefined): Story[] => (ring ? alive(ring, client.serverNow()) : []);
   // From the first one not seen yet; a ring seen to the end starts over.
-  const startOf = (ring: StoryRing): number => Math.max(0, alive(ring, client.serverNow()).findIndex((story) => !story.seen && !known.includes(story.id)));
+  const startOf = (ring: StoryRing): number => Math.max(0, listOf(ring).findIndex((story) => !story.seen && !known.includes(story.id)));
   const [place, setPlace] = useState(() => ({ ring: 0, story: queue[0] ? startOf(queue[0]) : 0 }));
-  const [held, setHeld] = useState(false);
   const [loaded, setLoaded] = useState<Id | null>(null);
-  const bar = useRef<HTMLElement>(null);
-  const spent = useRef(0);
+  const [moving, setMoving] = useState(false);
+  const [turn, setTurn] = useState<{ by: 1 | -1 } | null>(null);
   const ring = queue[place.ring] ?? queue[0];
   useLight(entryKey, ring?.venue ?? null);
   useNoAvatar(entryKey);
-  const list = useMemo(() => (ring ? alive(ring, client.serverNow()) : []), [ring, place.story]);
+  const list = listOf(ring);
   const story = list[Math.min(place.story, list.length - 1)];
   const picture = useMedia(story?.photo?.ref);
   const text = story ? f.pick(story.text) : '';
   const ready = Boolean(story) && (!story?.photo || picture.url !== null || picture.error !== null || loaded === story.id);
+  const spot = useSpot(ring?.venue);
 
   // A picture that hides behind an unusual address must not stop the show for good.
+  const id = story?.id;
   useEffect(() => {
-    if (!story) return;
-    const timer = setTimeout(() => setLoaded(story.id), 1_500);
+    if (!id) return;
+    const timer = setTimeout(() => setLoaded(id), 1_500);
     return () => clearTimeout(timer);
-  }, [story]);
+  }, [id]);
 
+  const after = queue.findIndex((one, i) => i > place.ring && listOf(one).length > 0);
+  const before = queue.findLastIndex((one, i) => i < place.ring && listOf(one).length > 0);
+  const beside = (at: number, last = false): Beside | null => {
+    const one = queue[at];
+    if (!one) return null;
+    const all = listOf(one);
+    const first = last ? all.length - 1 : startOf(one);
+    const pic = all[first]!;
+    return { id: pic.id, hue: one.venue, photo: pic.photo, text: f.pick(pic.text) || one.venue.name, of: one.venue.id, seen: all.map((it) => it.seen || known.includes(it.id)), at: first };
+  };
   const step = (by: 1 | -1, byFinger: boolean) => {
-    if (!ring || !story) return;
+    if (!story) return;
     if (byFinger) feel('dotyk');
     const next = list.indexOf(story) + by;
     if (next >= 0 && next < list.length) setPlace({ ...place, story: next });
-    else if (by < 0) {
-      const before = queue[place.ring - 1];
-      if (before) setPlace({ ring: place.ring - 1, story: alive(before, client.serverNow()).length - 1 });
-      else {
-        spent.current = 0;
-        if (byFinger) feel('opor');
-      }
-    } else {
-      const after = queue.findIndex((one, i) => i > place.ring && alive(one, client.serverNow()).length > 0);
-      const found = queue[after];
-      if (found) {
-        feel('klocek');
-        setPlace({ ring: after, story: startOf(found) });
-      } else close();
-    }
+    else if (by > 0 && after < 0) close();
+    else if (by < 0 && before < 0) {
+      clock.again();
+      if (byFinger) feel('opor');
+    } else setTurn({ by });
   };
+  const clock = useClock({ id, text, running: active && ready && !moving, onEnd: () => step(1, false) });
   const go = useRef(step);
   useEffect(() => {
     go.current = step;
   });
 
-  const id = story?.id;
   const { run } = tell;
   useEffect(() => {
-    spent.current = 0;
     if (!id || !ready || !active) return;
     // Told once: this phone remembers, and the server too when it knows who is looking.
     if (markSeen(id) && signedIn) void run({ storyIds: [id] });
   }, [id, ready, active, signedIn, run]);
-
-  const time = EACH_MS + text.length * LETTER_MS;
-  const running = active && ready && !held;
-  useEffect(() => {
-    if (!running) return;
-    return onTick((dt) => {
-      spent.current += dt * 1000;
-      const part = Math.min(1, spent.current / time);
-      if (bar.current) bar.current.style.transform = `scaleX(${part.toFixed(4)})`;
-      if (part >= 1) {
-        spent.current = 0;
-        go.current(1, false);
-        return false;
-      }
-      return true;
-    });
-  }, [running, time, id]);
 
   // The time runs out while somebody is watching: the story is over for them too.
   const expires = story?.expiresAt;
@@ -151,39 +132,20 @@ function Player({ queue, entryKey, active, close }: { queue: readonly StoryRing[
     return () => clearTimeout(timer);
   }, [expires]);
 
-  const finger = useRef<{ x: number; y: number; at: number; timer: ReturnType<typeof setTimeout> } | null>(null);
-  const rested = useRef(false);
-  useEffect(() => {
-    const up = () => {
-      const down = finger.current;
-      if (!down) return;
-      clearTimeout(down.timer);
-      finger.current = null;
-      setHeld(false);
-    };
-    window.addEventListener('pointerup', up);
-    window.addEventListener('pointercancel', up);
-    return () => {
-      up();
-      window.removeEventListener('pointerup', up);
-      window.removeEventListener('pointercancel', up);
-    };
-  }, []);
-
   if (!ring || !story) return null;
   const { action } = story;
+  const at = list.indexOf(story);
+  const soon = list[at + 1];
   return (
     <Show
-      hue={ring.venue} id={story.id} photo={story.photo} text={text || ring.venue.name} at={list.indexOf(story)} of={list.length} line={bar} held={held} onClose={close}
-      onStep={(by) => { if (!rested.current) step(by, true); }}
-      onHold={(event) => {
-        rested.current = false;
-        const timer = setTimeout(() => {
-          rested.current = true;
-          feel('ugiecie');
-          setHeld(true);
-        }, REST_MS);
-        finger.current = { x: event.clientX, y: event.clientY, at: event.timeStamp, timer };
+      entryKey={entryKey} hue={ring.venue} who={ring.venue.id} id={story.id} photo={story.photo} text={text || ring.venue.name} at={at} of={list.length} seen={list.map((one) => old.has(one.id) || (one.seen && !known.includes(one.id)))}
+      line={clock.line} held={clock.held} stopped={clock.stopped} onStop={clock.toggle} onClose={close} onHold={clock.hold} onMoving={setMoving} turn={turn}
+      soon={soon ? { id: soon.id, hue: ring.venue, photo: soon.photo, text: f.pick(soon.text) || ring.venue.name } : null} next={beside(after)} back={beside(before, true)} spot={spot} onFall={askWay}
+      onStep={(by) => { if (!clock.rested.current) step(by, true); }}
+      onSide={(by) => {
+        const to = by > 0 ? after : before;
+        const one = queue[to];
+        if (one) setPlace({ ring: to, story: by > 0 ? startOf(one) : listOf(one).length - 1 });
       }}
       head={(
         <button type="button" className="s-who" data-press="" aria-label={`${ring.venue.name}, ${t('seeVenue')}`} onClick={() => { feel('dotyk'); router.push('guest.venue', { venueId: ring.venue.id }); }}>

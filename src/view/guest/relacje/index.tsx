@@ -1,4 +1,4 @@
-/** Stories of friends: watching them one after another, and adding my own. Those of venues are in `miasto`. */
+/** Stories of places and of friends: watching them one after another, and adding my own. */
 import type { Id, VenueRef } from '../../api/contract';
 import { defineFeature } from '../../shell/routes';
 
@@ -23,6 +23,7 @@ declare module '../../shell/sheets' {
 
 export default defineFeature({
   routes: {
+    'guest.stories': () => import('./Stories'),
     'guest.moment': () => import('./Viewer'),
     'guest.moment-new': () => import('./New'),
   },

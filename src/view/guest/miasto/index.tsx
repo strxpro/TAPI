@@ -1,4 +1,4 @@
-import type { Id, Iso } from '../../api/contract';
+import type { Iso } from '../../api/contract';
 import { defineFeature } from '../../shell/routes';
 
 declare module '../../shell/routes' {
@@ -10,8 +10,6 @@ declare module '../../shell/routes' {
       /** Only what is open at this hour. */
       at?: Iso;
     };
-    /** Stories of one friend. */
-    'guest.moments': { personId: Id };
   }
 }
 declare module '../../shell/sheets' {
@@ -27,8 +25,6 @@ export default defineFeature({
     'guest.events': () => import('./Events'),
     'guest.places': () => import('./Places'),
     'guest.event': () => import('./Event'),
-    'guest.stories': () => import('./Stories'),
-    'guest.moments': () => import('./Friend'),
   },
   sheets: { town: () => import('./Town') },
 });

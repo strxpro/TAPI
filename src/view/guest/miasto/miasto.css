@@ -51,43 +51,6 @@
 .e-gone > b { font-family: var(--font-head); font-size: var(--t-sub); font-weight: 600; letter-spacing: -.02em; }
 .e-foot { display: flex; justify-content: center; padding-top: 6px; }
 
-/* ── stories ── */
-.s-show { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: space-between; background: var(--black); color: var(--white); overflow: hidden; }
-.s-show[data-plain] { background: linear-gradient(165deg, var(--full) 40%, var(--glow)); color: var(--onfull); }
-[data-theme=dark] .s-show[data-plain] { background: var(--full); }
-.s-room { position: absolute; inset: 0; touch-action: pan-y; }
-.s-room > .k-photo { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; animation: k-in var(--fade) linear both; }
-/* White letters stay legible on every picture. */
-.s-show:not([data-plain]) > .s-room::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(0 0 0 / .5), rgb(0 0 0 / 0) 26%, rgb(0 0 0 / 0) 46%, rgb(0 0 0 / .74) 84%); pointer-events: none; }
-.s-plain { position: absolute; inset: calc(var(--safe-top, 0px) + 110px) var(--edge) calc(var(--bar-top, 90px) + 90px); display: flex; align-items: center; }
-.s-plain > * { flex: 1; min-width: 0; }
-.s-tap { position: absolute; z-index: 1; top: 0; bottom: 0; }
-.s-tap[data-side=back] { left: 0; width: 34%; }
-.s-tap[data-side=next] { right: 0; width: 66%; }
-.s-head { position: relative; z-index: 2; padding: calc(var(--safe-top, 0px) + 24px) var(--edge) 0; pointer-events: none; transition: opacity var(--quick) linear; }
-.s-head > div:last-child { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
-.s-head button, .s-low > * { pointer-events: auto; }
-.s-bars { display: flex; gap: 5px; }
-.s-bars > i { flex: 1; height: 4px; border-radius: 2px; background: color-mix(in srgb, currentColor 34%, transparent); overflow: hidden; }
-.s-bars > i > b { display: block; width: 100%; height: 100%; border-radius: 2px; background: currentColor; transform-origin: 0 50%; }
-.s-who { display: flex; align-items: center; gap: 11px; min-width: 0; min-height: 48px; text-align: left; }
-.s-who > span:last-child { min-width: 0; display: flex; flex-direction: column; }
-.s-who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.125rem; font-weight: 850; letter-spacing: -.02em; line-height: 1.2; }
-.s-who small { font-size: var(--t-small); font-weight: 620; line-height: 1.25; }
-.s-close { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--black); color: var(--white); transition: transform 180ms var(--ease); }
-.s-close:active { transform: scale(.92); }
-.s-low { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: stretch; gap: 14px; padding: 0 var(--edge) calc(var(--bar-top, 90px) + 14px); pointer-events: none; transition: opacity var(--quick) linear; }
-.s-low > .s-text { pointer-events: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; font-family: var(--font-head); font-size: 1.875rem; font-weight: 900; letter-spacing: -.035em; line-height: 1.08; text-wrap: balance; overflow-wrap: anywhere; padding-bottom: .12em; margin-bottom: -.12em; }
-/* A resting finger wants the picture alone. */
-.s-show[data-held] > :is(.s-head, .s-low) { opacity: 0; }
-.s-do { display: flex; gap: 8px; }
-.s-do > .k-button { flex: 1; width: auto; }
-.s-show:not([data-plain]) .s-do > .k-button { background: var(--full); color: var(--onfull); }
-.s-do > .k-iconbutton { border-radius: var(--r-button); background: var(--black); color: var(--white); }
-.s-at { align-self: flex-start; display: inline-flex; align-items: center; gap: 9px; min-height: 46px; padding: 6px 14px 6px 8px; border-radius: 16px; background: var(--white); color: var(--black); font-size: var(--t-body); font-weight: 750; transition: transform 180ms var(--ease); }
-.s-at:active { transform: scale(.96); }
-.s-answer { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 9px; border-radius: 26px; background: var(--surf); color: var(--ink); }
-
 /* ═══════════════════════════ Odkrywaj ═══════════════════════════ */
 .od { position: relative; width: 100%; height: 100%; }
 .od > .k-screen { background: none; }
