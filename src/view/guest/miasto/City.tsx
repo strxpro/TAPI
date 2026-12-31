@@ -6,15 +6,14 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useProblem, useTown } from '../../api';
 import type { Town, VenueCard } from '../../api/contract';
-import { feel, Icon, Offline, Pietra, Pietro, Problem, Screen, Wait } from '../../kit';
+import { Offline, Pietra, Pietro, Problem, Screen, Wait } from '../../kit';
 import { useFormat, useT } from '../../i18n/core';
 import { calm } from '../../motion';
 import { router, useScroll } from '../../shell/app';
 import { useLight } from '../../shell/light';
 import type { ScreenProps } from '../../shell/routes';
 import { paint, type Barwa } from '../../theme';
-import { want } from '../szukaj/store';
-import { askedAt, useCity, useRoom, type City as CityOf } from './data';
+import { askedAt, useCity, useRoom } from './data';
 import { copy } from './copy';
 import { Top } from './Top';
 import { TownPill } from './Town';
@@ -47,7 +46,7 @@ function OfTown({ town, entryKey, active }: ScreenProps<'guest.city'> & { town: 
   const problem = useProblem(venues.error);
   const [hue, setHue] = useState<Barwa | null>(FIRST);
   const [venue, setVenue] = useState<VenueCard | null>(null);
-  useLight(entryKey, hue === FIRST ? (venue ?? null) : hue);
+  useLight(entryKey, hue !== FIRST ? hue : (venue ?? (venues.status === 'ready' && !city.venues.length ? SKY : null)));
 
   const toTop = useCallback(() => box.current?.scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }), []);
   useEffect(() => router.onReselect((tab) => tab === 'guest.city' && toTop()), [toTop]);
@@ -59,17 +58,12 @@ function OfTown({ town, entryKey, active }: ScreenProps<'guest.city'> & { town: 
   const old = venues.status === 'ready' && venues.old ? askedAt(venues.at) : null;
   const day = new Intl.DateTimeFormat(f.locale, { weekday: 'short', timeZone: town.timezone }).format(city.now).replace('.', '');
   const note = old ? t('asOf', { time: f.time(old) }) : [`${day}, ${f.time(new Date(city.now).toISOString())}`, district].filter(Boolean).join(' · ');
-  const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: town.timezone }).format(city.now));
-  const name = city.session?.me?.name?.split(' ')[0];
-  const hello = name ? t('hello', { name }) : t(hour >= 5 && hour < 18 ? 'morning' : 'evening');
-
   const full = city.venues.length > 0;
   return (
     <div className="od">
       <Screen scroll scrollRef={box} className="od-screen">
         <Pietra onHue={setHue}>
           <Pietro hue={FIRST} full={false}>
-            <Hello city={city}>{hello}</Hello>
             {venues.status === 'loading' || !room ? <Bones /> : venues.status === 'error' ? (
               venues.error.code === 'offline' ? <Offline onAgain={venues.refetch} /> : <Problem onAgain={venues.refetch}>{problem?.body}</Problem>
             ) : full ? (
@@ -138,22 +132,5 @@ function After({ children }: { children: ReactNode }) {
   return now ? <Suspense fallback={<div className="od-below" />}>{children}</Suspense> : <div className="od-below" />;
 }
 
-function Hello({ city, children }: { city: CityOf; children: string }) {
-  const t = useT(copy);
-  const f = useFormat();
-  const count = city.venues.length;
-  const places = t('places', { count }).replace(/\d+/, (n) => (city.hasMore ? `${n}+` : n));
-  return (
-    <div className="od-hello">
-      <h1>{children}</h1>
-      {count ? (
-        <button type="button" data-press="" aria-label={`${places}, ${f.pick(city.town.name)}`} onClick={() => { feel('dotyk'); want({ q: '' }); router.push('guest.places'); }}>
-          {places}<Icon name="next" size={14} weight={2.8} />
-        </button>
-      ) : null}
-    </div>
-  );
-}
-
 /** The shape of the first screen while the data is on its way. */
-const Bones = () => <div className="od-bones" aria-busy="true"><i /><i /></div>;
+const Bones = () => <div className="od-bones" aria-busy="true"><b /><b /><i /></div>;

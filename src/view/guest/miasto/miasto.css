@@ -78,45 +78,56 @@
 
 /* Floors begin under that line. */
 .od-screen .pietro { padding: 46px 0 10px; scroll-margin-top: calc(var(--safe-top, 0px) + 30px); }
-.od-screen #kinds { padding-top: 14px; scroll-margin-top: calc(var(--safe-top, 0px) + 62px); }
+/* The sheet of the first floor comes up over the edge of the town; its colour runs out into the light of the page. */
+.od-screen #kinds { margin-inline: calc(-1 * var(--edge)); padding: 40px var(--edge) 10px; border-radius: 34px 34px 0 0; background: linear-gradient(var(--glow), transparent 420px); scroll-margin-top: calc(var(--safe-top, 0px) + 56px); }
+/* Only its edge is seen on the first screen: there is more below. */
+.od-screen #kinds::before { content: ''; position: absolute; left: 50%; top: 11px; width: 44px; height: 5px; margin-left: -22px; border-radius: 3px; background: var(--ink); opacity: .34; }
+[data-theme=dark] .od-screen #kinds { background: linear-gradient(var(--pale), transparent 420px); }
 .od-screen .pietro:first-child { padding: 60px 0 0; }
 .od-screen .naglowek-row { padding-right: 0; margin-bottom: 16px; min-height: 0; }
 .od-below { min-height: 100vh; }
-
-.od-hello { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 34px; margin-bottom: 4px; }
-.od-hello h1 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 1.0625rem/1.25 var(--font-text); letter-spacing: -.015em; }
-.od-hello button { position: relative; flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 6px 0; color: inherit; font-size: var(--t-body); font-weight: 700; white-space: nowrap; }
-.od-hello button::after { content: ''; position: absolute; inset: -6px -12px; }
+.od-all { display: flex; align-items: center; gap: 10px; min-height: 56px; margin-top: 10px; padding: 8px 16px; border-radius: 20px; background: var(--surf); color: var(--ink); text-align: left; transition: transform 180ms var(--ease); }
+.od-all:active { transform: scale(.98); }
+.od-all > b { flex: 1; min-width: 0; font-size: 1.0625rem; font-weight: 800; letter-spacing: -.02em; }
+.od-all > span { flex: none; font-size: var(--t-body); font-weight: 640; color: var(--sub); }
 
 /* ── the frames and the map ── */
 .od-top { position: relative; margin: 0 calc(-1 * var(--edge)); }
-/* The light of the place in the middle, and over it the one that comes. It ends with the map. */
-.od-sky { position: absolute; left: 0; right: 0; top: -220px; bottom: 40px; pointer-events: none; }
-.od-sky > i { position: absolute; inset: 0; background: linear-gradient(var(--full), var(--full) 45%, var(--glow)); }
-[data-theme=dark] .od-sky > i { background: linear-gradient(var(--glow), var(--glow) 45%, var(--pale)); }
-.od-stage { position: absolute; z-index: 2; left: 0; right: 0; top: 0; overflow: hidden; }
-.od-name { position: absolute; left: var(--edge); right: var(--edge); top: 0; display: flex; align-items: center; gap: 14px; will-change: transform; }
-.od-name > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.od-name p { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: var(--t-body); font-weight: 600; line-height: 1.2; }
-.od-name p > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The light of the place in the middle, and over it the one that comes. It ends behind the sheet of the next floor. */
+.od-sky { position: absolute; left: 0; right: 0; top: -220px; bottom: -40px; pointer-events: none; }
+.od-sky > i { position: absolute; inset: 0; background: linear-gradient(var(--full), var(--full) 62%, var(--glow)); }
+[data-theme=dark] .od-sky > i { background: linear-gradient(var(--glow), var(--glow) 62%, var(--pale)); }
+.od-stage { position: absolute; z-index: 8; left: 0; right: 0; top: 0; overflow: hidden; }
+.od-name { position: absolute; left: var(--edge); right: var(--edge); top: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; will-change: transform; }
+.od-who { flex: none; display: flex; align-items: center; gap: 12px; min-height: 48px; }
+.od-who > span:last-child { flex: 1; min-width: 0; }
+.od-who b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-family: var(--font-head); font-size: 1.1875rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.12; text-wrap: balance; }
+.od-who small { display: flex; align-items: center; gap: 8px; margin-top: 2px; font-size: var(--t-body); font-weight: 620; line-height: 1.2; }
 .od-mark { flex: none; padding: 3px 8px; border-radius: 9px; background: var(--black); color: var(--white); font-size: var(--t-note); font-style: normal; font-weight: 750; line-height: 1.25; }
 .od-mark[data-look=mine] { background: var(--white); color: var(--black); }
 .od-frames { position: absolute; left: 50%; width: 0; }
-.od-frame { position: absolute; left: 0; top: 0; transform-origin: 50% 100%; will-change: transform; }
-.od-frame > button { display: block; width: 100%; height: 100%; }
+.od-frame { position: absolute; left: 0; top: 0; pointer-events: none; transform-origin: 50% 100%; will-change: transform; }
+.od-frame > button { position: relative; display: block; width: 100%; height: 100%; pointer-events: none; }
+.od-hit { position: absolute; inset: 0; pointer-events: auto; }
 .od-frame > button:active .okno { transform: scale(.98); }
 .od-frame .okno { transition: transform 180ms var(--ease); }
 
 .od-map { position: absolute; left: 0; right: 0; }
+/* Behind the frames the map is only a memory of the town: faint, soft, in the light of the place. */
+.od-map .tmap-piece-layer > .tmap { opacity: var(--seen, .34); }
+.od-map:not([data-open]) .tmap-piece-layer > .tmap { filter: blur(1.4px); }
+.od-map:not([data-open]) .tmap-piece-layer { background: none; }
 /* Open, it lies over the floors below; the town, the search and the bar stay over it. */
 .od-map[data-open] { z-index: 6; }
-/* The credits stand in the gap under the plate. */
-.od-map .tmap-piece-credit { left: auto; right: 26px; margin-top: 9px; padding: 0 6px 1px; background: none; font-size: 10px; }
+.od-map .tmap-piece-credit { margin-top: -50px; margin-left: 8px; padding: 0; background: none; font-size: 10px; }
+.od-cap { position: absolute; z-index: 7; left: 0; right: 0; pointer-events: none; }
+.od-cap > i { position: absolute; inset: 0; background: linear-gradient(var(--full) 8%, transparent); }
+[data-theme=dark] .od-cap > i { background: linear-gradient(var(--glow) 8%, transparent); }
 .od-sign { position: relative; display: block; transition: transform 180ms var(--ease); }
 .od-sign:active { transform: scale(.9); }
 .od-sign > b { position: absolute; right: -7px; top: -7px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--ink); color: var(--surf); font-size: .75rem; font-weight: 750; line-height: 20px; text-align: center; }
-.od-spot { display: block; width: 20px; height: 9px; border-radius: 50%; background: var(--cast); }
-.od-unfold { position: absolute; z-index: 1; right: var(--edge); bottom: 86px; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: var(--surf); color: var(--ink); transition: transform 180ms var(--ease); }
+.od-spot { position: absolute; left: 50%; width: 30px; height: 11px; margin-left: -15px; border-radius: 50%; background: var(--cast); }
+.od-unfold { position: absolute; z-index: 9; right: var(--edge); bottom: 54px; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--surf); color: var(--ink); transition: transform 180ms var(--ease); }
 .od-unfold:active { transform: scale(.92); }
 
 /* The carousel folded into a list. */
@@ -138,17 +149,12 @@
 .od-veil > i { position: absolute; inset: 0; background: var(--full); }
 [data-theme=dark] .od-veil > i { background: var(--glow); }
 
-.od-plate { position: absolute; z-index: 3; left: var(--edge); right: var(--edge); bottom: 18px; display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 6px 6px 6px 16px; border-radius: 20px; background: var(--black); color: var(--white); text-align: left; transition: transform 180ms var(--ease); }
-.od-plate:active { transform: scale(.98); }
-.od-plate > span { flex: 1; min-width: 0; display: flex; flex-direction: column; animation: k-in var(--fade) linear both; }
-.od-plate b { font-size: var(--t-body); font-weight: 750; line-height: 1.25; }
-.od-plate small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-small); font-weight: 520; line-height: 1.3; opacity: .82; }
-.od-plate em { flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 46px; padding: 0 15px; border-radius: 15px; background: var(--full); color: var(--onfull); font-style: normal; font-size: var(--t-body); font-weight: 750; transition: background-color var(--fade) linear; }
 .od-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-.od-bones { display: flex; flex-direction: column; align-items: center; gap: 20px; padding-top: 70px; }
-.od-bones > i { width: 236px; height: 246px; background: var(--glow); border-radius: 50% 50% 50% 50% / 46% 46% 54% 54%; }
-.od-bones > i:last-child { width: 100%; height: 180px; border-radius: 34px; }
+.od-bones { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding-top: 26px; }
+.od-bones > b { width: 68%; height: 66px; border-radius: 22px; background: var(--glow); }
+.od-bones > b + b { width: 48%; height: 40px; border-radius: 16px; }
+.od-bones > i { align-self: center; width: 78%; aspect-ratio: .75; margin-top: 4px; background: var(--glow); border-radius: 50% 50% 50% 50% / 38% 38% 62% 62%; }
 
 /* ── kinds: one height, one gap ── */
 .od-kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
@@ -317,3 +323,33 @@
 
 .od-hours { min-height: 50px; margin: 12px 0; }
 #table .od-line { margin-top: 4px; }
+
+/* ═══════════════════════════ screens opened from the town ═══════════════════════════ */
+.od-bar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 12px; min-height: 56px; margin-bottom: 2px; }
+.od-bar::before { content: ''; position: absolute; z-index: -1; left: calc(-1 * var(--edge)); right: calc(-1 * var(--edge)); top: calc(-1 * var(--safe-top, 0px) - 8px); bottom: -16px; background: linear-gradient(var(--f, var(--paper)) calc(100% - 20px), transparent); pointer-events: none; }
+.od-round { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: var(--f, var(--paper)); transition: transform 180ms var(--ease); }
+.od-round:active { transform: scale(.92); }
+.od-bar > div { flex: 1; min-width: 0; }
+.od-bar h1 { font-size: 1.75rem; font-weight: 900; letter-spacing: -.035em; line-height: 1.05; }
+.od-bar h1[data-long] { font-size: 1.5rem; }
+.od-bar p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-small); font-weight: 640; line-height: 1.25; color: var(--sub); }
+
+/* ── the places as fields ── */
+.pl-filter { flex: none; display: flex; align-items: center; gap: 7px; min-height: 48px; padding: 0 15px; border-radius: 17px; background: var(--field); font-size: var(--t-body); font-weight: 750; transition: transform 180ms var(--ease), background-color var(--quick) linear; }
+.pl-filter:active { transform: scale(.95); }
+.pl-filter[data-on] { background: var(--full); color: var(--onfull); }
+.pl-filter > b { min-width: 24px; height: 24px; margin-right: -4px; padding: 0 6px; border-radius: 12px; background: var(--black); color: var(--white); font-size: var(--t-small); line-height: 24px; text-align: center; }
+/* Narrow, a field shows its thing on its colour; chosen, it says the word. */
+.pl-kinds .k-pasek-row > button[data-painted] > .k-pasek-skin { background: var(--full); }
+.pl-kinds .k-pasek-word { gap: 0; }
+.pl-kinds .k-pasek-art { width: 0; height: 36px; display: grid; place-items: center; justify-content: center; transition: opacity 90ms linear; }
+.pl-kinds button:not([data-on]) .k-pasek-long { position: absolute; }
+.pl-kinds button[data-on] .k-pasek-art { opacity: 0; }
+.pl-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.pl-more { display: flex; flex-wrap: wrap; align-items: center; gap: 1px 8px; margin-top: 1px; font-size: var(--t-small); font-weight: 620; line-height: 1.3; }
+.pl-more > b { display: inline-flex; align-items: center; gap: 3px; font-weight: 800; }
+.pl-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+.pl-tags > i { padding: 3px 8px; border-radius: 9px; background: var(--white); color: var(--black); font-style: normal; font-size: var(--t-note); font-weight: 700; line-height: 1.25; }
+.pl-save { width: 44px; height: 44px; display: grid; place-items: center; color: inherit; transition: transform 180ms var(--ease); }
+.pl-save:active { transform: scale(.88); }
+.pl-save[aria-busy] { opacity: .5; }

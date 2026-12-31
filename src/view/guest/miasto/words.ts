@@ -27,7 +27,7 @@ export const words = defineCopy({
     // the map
     map: 'Mapa: {town}', mapOpen: 'Rozwiń mapę',
     // kinds
-    want: 'Na co masz ochotę?', sweet: 'Słodkie', coffee: 'Kawa', food: 'Jedzenie', night: 'Wieczór', shops: 'Sklepy', art: 'Kultura', beauty: 'Uroda', stay: 'Nocleg', rest: 'Inne',
+    want: 'Na co masz ochotę?', wantNamed: '{name}, na co masz ochotę?', allPlaces: 'Wszystkie miejsca', sweet: 'Słodkie', coffee: 'Kawa', food: 'Jedzenie', night: 'Wieczór', shops: 'Sklepy', art: 'Kultura', beauty: 'Uroda', stay: 'Nocleg', rest: 'Inne',
     open: { one: '{count} otwarte', few: '{count} otwarte', many: '{count} otwartych' }, shut: 'teraz zamknięte', places: { one: '{count} miejsce', few: '{count} miejsca', many: '{count} miejsc' },
     // now
     now: 'Teraz w mieście', nowAt: 'O {time} w mieście', openLabel: { one: 'otwarte', few: 'otwarte', many: 'otwartych' }, stories: 'Relacje', noStories: 'Dziś cisza',
@@ -51,7 +51,7 @@ export const words = defineCopy({
     cards: 'Dobre adresy', cardsNote: 'Każda firma ma tu tyle samo miejsca. Dane podaje sama.', cardsSample: 'Każda firma ma tu tyle samo miejsca. Tu są przykładowe.', route: 'Trasa', site: 'Strona', card: 'Wejdź', instagram: 'Instagram', callFailed: 'Telefon nie zaczął dzwonić.', noCards: 'Jeszcze nikt nie zostawił tu wizytówki.',
     up: 'Na górę', building: 'Chwila',
     // the list of places
-    placesTitle: 'Miejsca', range: 'Zasięg', rangeAll: 'Całe miasto', off: 'Wyłącz: {name}', openNow: 'Otwarte teraz', withOffer: 'Z nagrodą', cheap: 'Do {dots}', savedSay: 'Zapisano w twojej liście.', savedSee: 'Zobacz', unsaved: 'Usunięto z zapisanych.',
+    placesTitle: 'Miejsca', filter: 'Filtry', range: 'Zasięg', rangeAll: 'Całe miasto', off: 'Wyłącz: {name}', openNow: 'Otwarte teraz', withOffer: 'Z nagrodą', cheap: 'Do {dots}', savedSay: 'Zapisano w twojej liście.', savedSee: 'Zobacz', unsaved: 'Usunięto z zapisanych.',
   },
   en: {
     bookOnline: 'Book online', savedEvent: 'Saved. We’ll remind you the day before.', openAtTitle: 'Open at {time}', noEventsIn: 'Nothing in the calendar for {district} right now.', wholeTown: 'Show the whole town', noneAt: 'Nobody says they are open at that hour.',
@@ -73,7 +73,7 @@ export const words = defineCopy({
     enter: 'Go in', enterNamed: 'Go in: {name}', windows: 'Places', next: 'Next place', back: 'Previous place', all: 'All',
     fresh: 'New', yours: 'Your place', popular: 'Well liked',
     map: 'Map: {town}', mapOpen: 'Open the map',
-    want: 'What do you feel like?', sweet: 'Sweets', coffee: 'Coffee', food: 'Food', night: 'Night out', shops: 'Shops', art: 'Culture', beauty: 'Beauty', stay: 'Stays', rest: 'Other',
+    want: 'What do you feel like?', wantNamed: '{name}, what do you feel like?', allPlaces: 'All the places', sweet: 'Sweets', coffee: 'Coffee', food: 'Food', night: 'Night out', shops: 'Shops', art: 'Culture', beauty: 'Beauty', stay: 'Stays', rest: 'Other',
     open: { one: '{count} open', other: '{count} open' }, shut: 'closed right now', places: { one: '{count} place', other: '{count} places' },
     now: 'In town right now', nowAt: 'In town at {time}', openLabel: { one: 'open', other: 'open' }, stories: 'Stories', noStories: 'Quiet today',
     rewards: { one: '{count} reward', other: '{count} rewards' }, noRewards: 'Rewards', nothingNext: 'Nothing more today', dial: 'Hour', toNow: 'Back to now', hourOn: 'Half an hour later', hourBack: 'Half an hour earlier',
@@ -89,7 +89,7 @@ export const words = defineCopy({
     table: 'A table for tonight', tableIn: 'Table: {name}', tableFor: 'today at {time}, {people}', two: 'for two', ask: 'Ask for a table', asking: 'Asking', asked: 'Asked for {time}', noTable: 'Nothing free today. Look at another day.', noTables: 'Nobody takes bookings today.', otherDay: 'Another day', times: 'Time', taken: 'Someone was faster. Pick another',
     cards: 'Good addresses', cardsNote: 'Every business gets the same room here and writes its own details.', cardsSample: 'Every business gets the same room here. These are samples.', route: 'Route', site: 'Website', card: 'Go in', instagram: 'Instagram', callFailed: 'The phone didn’t start calling.', noCards: 'Nobody has left a card here yet.',
     up: 'Back to top', building: 'One moment',
-    placesTitle: 'Places', range: 'Range', rangeAll: 'Whole town', off: 'Turn off: {name}', openNow: 'Open now', withOffer: 'With a reward', cheap: 'Up to {dots}', savedSay: 'Saved to your list.', savedSee: 'See it', unsaved: 'Removed from saved.',
+    placesTitle: 'Places', filter: 'Filters', range: 'Range', rangeAll: 'Whole town', off: 'Turn off: {name}', openNow: 'Open now', withOffer: 'With a reward', cheap: 'Up to {dots}', savedSay: 'Saved to your list.', savedSee: 'See it', unsaved: 'Removed from saved.',
   },
   it: {
     bookOnline: 'Prenota online', savedEvent: 'Salvato. Te lo ricordiamo il giorno prima.', openAtTitle: 'Aperti alle {time}', noEventsIn: 'Per ora in zona {district} non c’è niente in programma.', wholeTown: 'Mostra tutta la città', noneAt: 'A quell’ora nessuno risulta aperto.',
@@ -111,7 +111,7 @@ export const words = defineCopy({
     enter: 'Entra', enterNamed: 'Entra: {name}', windows: 'Locali', next: 'Locale successivo', back: 'Locale precedente', all: 'Tutti',
     fresh: 'Nuovo', yours: 'Il tuo locale', popular: 'Molto amato',
     map: 'Mappa: {town}', mapOpen: 'Apri la mappa',
-    want: 'Di cosa hai voglia?', sweet: 'Dolci', coffee: 'Caffè', food: 'Mangiare', night: 'Serata', shops: 'Negozi', art: 'Cultura', beauty: 'Bellezza', stay: 'Dormire', rest: 'Altro',
+    want: 'Di cosa hai voglia?', wantNamed: '{name}, di cosa hai voglia?', allPlaces: 'Tutti i posti', sweet: 'Dolci', coffee: 'Caffè', food: 'Mangiare', night: 'Serata', shops: 'Negozi', art: 'Cultura', beauty: 'Bellezza', stay: 'Dormire', rest: 'Altro',
     open: { one: '{count} aperto', other: '{count} aperti' }, shut: 'ora chiuso', places: { one: '{count} posto', other: '{count} posti' },
     now: 'In città adesso', nowAt: 'In città alle {time}', openLabel: { one: 'aperto', other: 'aperti' }, stories: 'Storie', noStories: 'Oggi silenzio',
     rewards: { one: '{count} premio', other: '{count} premi' }, noRewards: 'Premi', nothingNext: 'Oggi nient’altro', dial: 'Ora', toNow: 'Torna ad adesso', hourOn: 'Mezz’ora dopo', hourBack: 'Mezz’ora prima',
@@ -127,7 +127,7 @@ export const words = defineCopy({
     table: 'Un tavolo per oggi', tableIn: 'Tavolo: {name}', tableFor: 'oggi alle {time}, {people}', two: 'per due', ask: 'Chiedi un tavolo', asking: 'Chiediamo', asked: 'Chiesto per le {time}', noTable: 'Oggi è tutto pieno. Guarda un altro giorno.', noTables: 'Oggi nessuno prende prenotazioni.', otherDay: 'Un altro giorno', times: 'Ora', taken: 'Qualcuno è stato più veloce. Scegline un’altra',
     cards: 'Buoni indirizzi', cardsNote: 'Ogni attività ha lo stesso spazio e scrive da sé i propri dati.', cardsSample: 'Ogni attività ha lo stesso spazio. Queste sono di esempio.', route: 'Percorso', site: 'Sito', card: 'Entra', instagram: 'Instagram', callFailed: 'Il telefono non ha avviato la chiamata.', noCards: 'Qui nessuno ha ancora lasciato un biglietto da visita.',
     up: 'Torna su', building: 'Un momento',
-    placesTitle: 'Posti', range: 'Distanza', rangeAll: 'Tutta la città', off: 'Disattiva: {name}', openNow: 'Aperti ora', withOffer: 'Con un premio', cheap: 'Fino a {dots}', savedSay: 'Salvato nella tua lista.', savedSee: 'Vedi', unsaved: 'Tolto dai salvati.',
+    placesTitle: 'Posti', filter: 'Filtri', range: 'Distanza', rangeAll: 'Tutta la città', off: 'Disattiva: {name}', openNow: 'Aperti ora', withOffer: 'Con un premio', cheap: 'Fino a {dots}', savedSay: 'Salvato nella tua lista.', savedSee: 'Vedi', unsaved: 'Tolto dai salvati.',
   },
 });
 

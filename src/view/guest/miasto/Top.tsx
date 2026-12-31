@@ -1,49 +1,53 @@
 /**
- * The first screen: places thrown sideways. Every place stands in a frame like a big pin, with its sign and its name above,
- * and the tip of the frame points at where it is on the map underneath. One spring moves the names, the frames, the light and the map.
+ * The first screen: places thrown sideways. One huge name, the place's own sentence, what it is, and its photograph in a frame like
+ * a big pin; nothing else. The town lies faint behind, and the tip of the frame points at where the place is. One spring moves the
+ * names, the frames, the light and the map.
  */
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { Town, VenueCard } from '../../api/contract';
-import { KIND_ICON, Nazwa, Okno, PIN, pressOf, ZnakLokalu, feel, Icon } from '../../kit';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { VenueCard } from '../../api/contract';
+import { feel, Nazwa, Okno, PIN, pressOf, ZnakLokalu } from '../../kit';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
 import { clamp, onDraw, rubber, Spring, SPRINGS, useDrag, wake } from '../../motion';
-import { barwa, paint } from '../../theme';
+import { pinPath } from '../../kit/okno/shape';
+import type { PieceHandle } from '../../map';
+import { paint } from '../../theme';
 import type { City, Room } from './data';
 import { openVenue } from './rows';
 import { Under } from './Under';
 import { words } from './words';
 
 /** Between two frames, px. */
-const APART = 18;
-/** The frame hangs so far over the edge of the map. */
-const OVER = 74;
+const APART = 20;
 /** Neighbours are a little smaller: they are further away. */
 const FAR = 0.1;
+/** Under the tip there is still some town before the next floor begins. */
+const GROUND = 30;
 
 interface Geo {
-  over: number;
+  /** Letters of the name at the most, and the room for it. */
+  max: number;
   name: number;
+  text: number;
   pin: { w: number; h: number; y: number };
-  map: { y: number; h: number };
+  map: { y: number; h: number; tip: number };
   height: number;
   gap: number;
 }
-/** The greeting stands above. */
-const HELLO = 38;
-/** The plate at the bottom of the map with the room around it. */
-const PLATE = 80;
-/** Everything has its place before anything is drawn: the frame at most 0.29 of the screen, under its tip streets, the plate, and a strip of the next floor above the bar. */
+/** Everything has its place before anything is drawn. The photograph gets whatever the words leave, up to half of the screen. */
 function layOut({ width, height, top, low, zoom }: Room): Geo {
-  const free = low - top - HELLO;
+  const free = low - top;
   const tall = height > 740;
-  const name = (tall ? 62 : 50) * (1 + (zoom - 1) * 0.8);
-  const over = tall ? OVER : 58;
-  const h = clamp(Math.min(height * 0.29, free * 0.4, width * 0.66 * PIN), 132, 300);
-  const y = name + (tall ? 12 : 8);
-  const mapY = y + h - over;
-  const mapH = Math.max(over + (tall ? 96 : 76) + PLATE, free - mapY - (tall ? 50 : 10));
-  return { name, over, pin: { w: h / PIN, h, y }, map: { y: mapY, h: mapH }, height: mapY + mapH, gap: h / PIN + APART };
+  const more = 1 + (zoom - 1) * 0.8;
+  const name = (tall ? 98 : 70) * Math.min(more, 1.15);
+  const text = name + (tall ? 62 : 54) * more;
+  const y = text + (tall ? 12 : 8);
+  const peek = tall ? 28 : 22;
+  const h = clamp(Math.min(height * 0.5, free - y - GROUND - peek, width * 0.8 * 1.4), 150, 460);
+  const w = Math.min(width * 0.8, h / PIN);
+  const end = Math.max(y + h + GROUND, free - peek);
+  const from = y + h * 0.1;
+  return { max: tall ? 100 : 74, name, text, pin: { w, h, y }, map: { y: from, h: end - from + 40, tip: y + h - from + 3 }, height: end, gap: w + APART };
 }
 
 export interface TopProps {
@@ -55,19 +59,18 @@ export interface TopProps {
 }
 
 export const Top = memo(function Top({ city, room, start, onVenue }: TopProps) {
-  const { venues, town } = city;
+  const { venues } = city;
   const t = useT(words);
-  const f = useFormat();
-  const w = glossary[useLocale()];
   const geo = useMemo(() => layOut(room), [room]);
   const first = Math.max(0, venues.findIndex(({ id }) => id === start));
   const [pos] = useState(() => new Spring(first, SPRINGS.swipe));
   const [at, setAt] = useState(first);
   const names = useRef(new Map<number, HTMLElement>());
   const frames = useRef(new Map<number, HTMLElement>());
-  const sky = useRef<(HTMLElement | null)[]>([null, null]);
-  const plate = useRef<HTMLButtonElement>(null);
+  const sky = useRef<(HTMLElement | null)[]>([null, null, null, null]);
   const stage = useRef<HTMLDivElement>(null);
+  const cap = useRef<HTMLDivElement>(null);
+  const map = useRef<PieceHandle>(null);
   const now = clamp(at, 0, venues.length - 1);
   const venue = venues[now]!;
 
@@ -101,7 +104,7 @@ export const Top = memo(function Top({ city, room, start, onVenue }: TopProps) {
       el.style.transform = `translateX(${(d * geo.gap).toFixed(2)}px) scale(${(1 - FAR * Math.min(1, Math.abs(d))).toFixed(4)})`;
     });
     const low = clamp(Math.floor(p), 0, venues.length - 1);
-    const [under, over] = sky.current;
+    const [under, over, below, above] = sky.current;
     const dye = (el: HTMLElement | null | undefined, one: VenueCard | undefined) => {
       if (el && one && el.dataset.of !== one.id) {
         el.dataset.of = one.id;
@@ -109,8 +112,12 @@ export const Top = memo(function Top({ city, room, start, onVenue }: TopProps) {
       }
     };
     dye(under, venues[low]);
+    dye(below, venues[low]);
     dye(over, venues[low + 1] ?? venues[low]);
-    if (over) over.style.opacity = clamp(p - low, 0, 1).toFixed(3);
+    dye(above, venues[low + 1] ?? venues[low]);
+    const part = clamp(p - low, 0, 1).toFixed(3);
+    if (over) over.style.opacity = part;
+    if (above) above.style.opacity = part;
     const near = clamp(Math.round(p), 0, venues.length - 1);
     setAt((was) => (was === near ? was : near));
   }, [geo, pos, room.width, venues]);
@@ -146,7 +153,6 @@ export const Top = memo(function Top({ city, room, start, onVenue }: TopProps) {
     feel('rosnie');
     openVenue(one)(pressOf(event, el ?? event.currentTarget, `venue-${one.id}`));
   };
-  const middle = () => frames.current.get(now)?.querySelector('.okno') ?? null;
   const onPin = useCallback((id: string) => {
     const there = list.current.findIndex((one) => one.id === id);
     if (there < 0) return;
@@ -157,34 +163,32 @@ export const Top = memo(function Top({ city, room, start, onVenue }: TopProps) {
   useEffect(() => wake(), []);
 
   const span = (reach: number) => venues.map((one, i) => ({ one, i })).filter(({ i }) => Math.abs(i - now) <= reach);
-  const state = f.open(venue.open);
   return (
     <section className="od-top" style={{ height: geo.height }} aria-roledescription="carousel" aria-label={t('windows')}>
       <div className="od-sky" aria-hidden="true"><i ref={(el) => void (sky.current[0] = el)} /><i ref={(el) => void (sky.current[1] = el)} /></div>
-      <Under city={city} room={room} at={pos} y={geo.map.y} height={geo.map.h} tip={geo.over} chosen={venue} above={stage} below={plate} onPin={onPin} />
-      <div ref={stage} className="od-stage" {...drag} style={{ ...drag.style, height: geo.map.y + geo.over + 6 }}>
+      <Under city={city} room={room} at={pos} y={geo.map.y} height={geo.map.h} tip={geo.map.tip} chosen={venue} piece={map} above={stage} cap={cap} onPin={onPin} />
+      {/* The colour of the place comes over the upper edge of the map, so that nobody sees where it begins. */}
+      <div ref={cap} className="od-cap" aria-hidden="true" style={{ top: geo.map.y - 2, height: geo.pin.h * 0.55 }}><i ref={(el) => void (sky.current[2] = el)} /><i ref={(el) => void (sky.current[3] = el)} /></div>
+      <div ref={stage} className="od-stage" {...drag} style={{ ...drag.style, height: geo.pin.y + geo.pin.h + 12 }} onClick={(event) => event.target === event.currentTarget && map.current?.unfold()}>
         {span(1).map(({ one, i }) => (
-          <div key={one.id} ref={(el) => void (el ? names.current.set(i, el) : names.current.delete(i))} className="od-name" style={{ height: geo.name }} aria-hidden={i !== now || undefined}>
-            <Title venue={one} size={room.height > 740 ? 58 : 48} width={room.width - 40 - (room.height > 740 ? 58 : 48) - 14} note={[w.venueKinds[one.kind], one.district, one.distanceM === null ? null : f.distance(one.distanceM)].filter(Boolean).join(' · ')}>
-              {one.sponsored ? <i className="od-mark">{w.legal.ad}</i> : one.mine ? <i className="od-mark" data-look="mine">{t('yours')}</i> : one.isNew ? <i className="od-mark">{t('fresh')}</i> : null}
-            </Title>
+          <div key={one.id} ref={(el) => void (el ? names.current.set(i, el) : names.current.delete(i))} className="od-name" style={{ height: geo.text }} aria-hidden={i !== now || undefined}>
+            <Nazwa as="h2" max={geo.max} lines={2} width={room.width - 40} height={geo.name}>{one.name}</Nazwa>
+            <Who venue={one} size={room.height > 740 ? 48 : 42} />
           </div>
         ))}
+        <i className="od-spot" style={{ top: geo.pin.y + geo.pin.h - 2 }} aria-hidden="true" />
         <div className="od-frames" style={{ top: geo.pin.y, height: geo.pin.h }}>
           {span(2).map(({ one, i }) => (
             <div key={one.id} ref={(el) => void (el ? frames.current.set(i, el) : frames.current.delete(i))} className="od-frame" style={{ width: geo.pin.w, height: geo.pin.h, marginLeft: -geo.pin.w / 2 }}>
               <button type="button" data-morph={`venue-${one.id}`} data-pin="" tabIndex={i === now ? 0 : -1} aria-hidden={i !== now || undefined} aria-label={i === now ? t('enterNamed', { name: one.name }) : one.name}
                 onClick={(event) => (i === now ? enter(one, event.currentTarget.querySelector('.okno'))(event) : go(i))}>
-                <Okno photo={one.cover} kind={one.kind} hue={one} size={geo.pin.w} />
+                <Okno photo={one.cover} kind={one.kind} hue={one} size={geo.pin.w} tall={geo.pin.h / geo.pin.w} />
+                <i className="od-hit" style={{ clipPath: `path('${pinPath(geo.pin.w, geo.pin.h)}')` }} />
               </button>
             </div>
           ))}
         </div>
       </div>
-      <button ref={plate} type="button" className="od-plate" data-press="" {...barwa(venue)} aria-label={`${t('enterNamed', { name: venue.name })}. ${state}`} onClick={(event) => enter(venue, middle())(event)}>
-        <span key={venue.id}><b>{state}</b><small>{streetOf(venue, town)}</small></span>
-        <em>{t('enter')}<Icon name="next" size={17} weight={2.6} /></em>
-      </button>
       <div className="od-hidden" role="status">{venue.name}</div>
       {/* The same way for a keyboard and a screen reader. */}
       <button type="button" className="od-hidden" onClick={() => go(now - 1)} disabled={now === 0}>{t('back')}</button>
@@ -193,21 +197,20 @@ export const Top = memo(function Top({ city, room, start, onVenue }: TopProps) {
   );
 });
 
-/** The town is at the top already. */
-const streetOf = (venue: VenueCard, town: Town): string => {
-  const names = Object.values(town.name).filter(Boolean);
-  const parts = venue.address.replace(/^ul\. /, '').split(', ');
-  return parts.filter((part, i) => !i || !names.some((name) => part.endsWith(name))).join(', ');
-};
-
-function Title({ venue, size, width, note, children }: { venue: VenueCard; size: number; width: number; note: string; children?: ReactNode }) {
+/** The sign, one warm sentence the place says about itself, and what it is. A shut door and a paid place are always said. */
+function Who({ venue, size }: { venue: VenueCard; size: number }) {
+  const t = useT(words);
+  const f = useFormat();
+  const w = glossary[useLocale()];
+  const warm = f.pick(venue.tagline).trim();
+  const kind = w.venueKinds[venue.kind];
   return (
-    <>
+    <p className="od-who">
       <ZnakLokalu venue={venue} size={size} />
-      <div>
-        <Nazwa as="h2" max={size * 0.72} lines={1} width={width}>{venue.name}</Nazwa>
-        <p><span>{note || <Icon name={KIND_ICON[venue.kind]} size={16} />}</span>{children}</p>
-      </div>
-    </>
+      <span>
+        <b>{warm || kind}</b>
+        <small>{[warm ? kind : null, venue.open.open || venue.open.why === 'no_hours' ? null : t('shut')].filter(Boolean).join(', ')}{venue.sponsored ? <i className="od-mark">{w.legal.ad}</i> : null}</small>
+      </span>
+    </p>
   );
 }

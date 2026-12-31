@@ -1,8 +1,8 @@
 /**
- * The town under the frames: a strip of the real map that goes where the carousel goes, and moves the carousel when a sign on it is
- * touched. Pulled up or touched it grows over the whole screen under the finger, and the carousel becomes the list „W pobliżu”.
+ * The town behind the frames: the real map, faint, soft and in the light of the place, that goes where the carousel goes. Touched or
+ * pulled by its button it grows sharp over the whole screen under the finger, and the carousel becomes the list „W pobliżu”.
  */
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { metresBetween } from '../../api';
 import type { Town, VenueCard } from '../../api/contract';
 import { feel, Icon, PodpisLokalu, pressOf, ZnakLokalu } from '../../kit';
@@ -17,7 +17,9 @@ import type { City, Room } from './data';
 import { openVenue } from './rows';
 import { words } from './words';
 
-const CORNERS = [34, 34, 0, 0] as const;
+const CORNERS = [0, 0, 0, 0] as const;
+/** How much of the map is seen while it is only a background. */
+const FAINT = { light: 0.34, dark: 0.4 };
 const FLY_MS = 420;
 /** The list on the full map takes this part of the room between the line at the top and the bar. */
 const LIST = { tall: 0.46, low: 0.58 };
@@ -39,20 +41,21 @@ export interface UnderProps {
   /** Where the tip of the frame points, px from the top of the map. */
   tip: number;
   chosen: VenueCard;
-  /** What lies on the map while it is a strip: it goes away as the map opens. */
+  piece: RefObject<PieceHandle | null>;
+  /** What lies on the map while it is a background: it goes away as the map opens. */
   above: RefObject<HTMLElement | null>;
-  below: RefObject<HTMLElement | null>;
+  cap: RefObject<HTMLElement | null>;
   onPin(id: string): void;
 }
 
-export const Under = memo(function Under({ city, room, at, y, height, tip, chosen, above, below, onPin }: UnderProps) {
+export const Under = memo(function Under({ city, room, at, y, height, tip, chosen, piece, above, cap, onPin }: UnderProps) {
   const t = useT(words);
   const f = useFormat();
   const locale = useLocale();
   const w = glossary[locale];
   const { venues, town, active } = city;
   const theme = useLook();
-  const piece = useRef<PieceHandle>(null);
+  const host = useRef<HTMLDivElement>(null);
   const [stage, setStage] = useState<PieceStage>('shut');
   const zoom = useMemo(() => Math.max(cityOf(town).zoom, 15), [town]);
   const [start] = useState(() => ({ lat: chosen.lat, lng: chosen.lng, zoom }));
@@ -63,20 +66,28 @@ export const Under = memo(function Under({ city, room, at, y, height, tip, chose
   /* The map follows the carousel, not the other way round, and nothing is rendered on the way. */
   const flying = useRef(false);
   const leading = useRef(false);
-  const live = useRef({ venues, zoom });
-  live.current = { venues, zoom };
+  /** Where the map begins on the screen, read when it starts to open. */
+  const edge = useRef(0);
+  const live = useRef({ venues, zoom, faint: FAINT[theme], rim: 0 });
+  const list = Math.round((room.low - room.top) * (room.height > 740 ? LIST.tall : LIST.low));
+  // The map is laid out for the whole screen; behind a low tip its sheet begins this much under the edge of the window.
+  live.current = { venues, zoom, faint: FAINT[theme], rim: Math.max(0, tip - (room.top + room.low - list) / 2) };
   const draw = useCallback(() => {
     const handle = piece.current;
     const open = handle?.open.p ?? 0;
-    const [over, under] = [above.current, below.current];
+    const [over, veil] = [above.current, cap.current];
+    host.current?.style.setProperty('--seen', lerp(live.current.faint, 1, smooth(open, 0, 0.55)).toFixed(3));
+    if (veil) {
+      // The soft edge goes up with the edge of the map, and only then away.
+      if (open && !edge.current) edge.current = host.current?.getBoundingClientRect().top ?? 0;
+      if (!open) edge.current = 0;
+      veil.style.transform = `translateY(${lerp(live.current.rim, -edge.current, open).toFixed(1)}px)`;
+      veil.style.opacity = (1 - smooth(open, 0.45, 0.95)).toFixed(3);
+    }
     if (over) {
       over.style.opacity = (1 - smooth(open, 0, 0.3)).toFixed(3);
       over.style.transform = open ? `translateY(${(-24 * open).toFixed(1)}px)` : '';
       over.style.visibility = open > 0.31 ? 'hidden' : 'visible';
-    }
-    if (under) {
-      under.style.opacity = (1 - smooth(open, 0, 0.3)).toFixed(3);
-      under.style.visibility = open > 0.31 ? 'hidden' : 'visible';
     }
     const map = handle?.map;
     if (!map) return;
@@ -94,7 +105,8 @@ export const Under = memo(function Under({ city, room, at, y, height, tip, chose
     if (!a || !b) return;
     leading.current = true;
     map.look({ lat: lerp(a.lat, b.lat, part), lng: lerp(a.lng, b.lng, part), zoom: open > 0.01 ? map.zoom() : close });
-  }, [at, above, below]);
+  }, [at, above, cap, piece]);
+  useLayoutEffect(draw, [draw, theme]);
   useEffect(() => onDraw(draw), [draw]);
 
   const go = useCallback((id: string) => {
@@ -106,22 +118,21 @@ export const Under = memo(function Under({ city, room, at, y, height, tip, chose
     const map = piece.current?.map;
     void map?.flyTo(venue, { zoom: piece.current && piece.current.open.p > 0.5 ? map.zoom() : zoom, ms: FLY_MS });
     onPin(id);
-  }, [byId, onPin, zoom]);
+  }, [byId, onPin, zoom, piece]);
 
   // „Wstecz” folds the map first. Leaving the tab folds it too, so that nobody comes back to a screen without a way out.
-  const fold = useCallback(() => piece.current?.fold(), []);
+  const fold = useCallback(() => piece.current?.fold(), [piece]);
   useEffect(() => (shut || !active ? undefined : onBack(fold)), [shut, active, fold]);
   useEffect(() => {
     if (!active) piece.current?.put(false);
-  }, [active]);
+  }, [active, piece]);
 
-  const list = Math.round((room.low - room.top) * (room.height > 740 ? LIST.tall : LIST.low));
   const full = useMemo(() => ({ top: room.top, bottom: room.height - room.low + list }), [room, list]);
   const sign = useCallback((pin: MapPin, { selected, count }: PinState) => {
     const venue = byId.get(pin.id);
     if (!venue) return null;
-    // Under the tip of the frame the place itself is above; the ground keeps only its mark.
-    if (selected && shut) return <i className="od-spot" />;
+    // Behind the frames it is a town and nothing more.
+    if (shut) return null;
     return (
       <span className="od-sign" data-selected={selected || undefined}>
         <ZnakLokalu venue={venue} size={selected ? 48 : 34} rim />
@@ -133,7 +144,7 @@ export const Under = memo(function Under({ city, room, at, y, height, tip, chose
   const nearest = useMemo(() => [...venues].sort((a, b) => metresBetween(from, a) - metresBetween(from, b)).slice(0, IN_LIST), [venues, from]);
 
   return (
-    <div className="od-map" data-open={!shut || undefined} style={{ top: y, height }} role="group" aria-label={t('map', { town: f.pick(town.name) })}>
+    <div ref={host} className="od-map" data-open={!shut || undefined} style={{ top: y, height }} role="group" aria-label={t('map', { town: f.pick(town.name) })}>
       <MapPiece
         ref={piece} town={town} height={height} tip={tip} corners={CORNERS} full={full} start={start} follow={false} theme={theme} locale={locale}
         pins={pins} selectedId={chosen.id} renderPin={sign} pinAnchor="center" onPin={(pin) => go(pin.id)} onStage={setStage}
@@ -160,7 +171,7 @@ export const Under = memo(function Under({ city, room, at, y, height, tip, chose
           </section>
         ))}
       </MapPiece>
-      {shut ? <button type="button" className="od-unfold" data-press="" aria-label={t('mapUnfold')} style={{ touchAction: 'none' }} onPointerDown={(event) => piece.current?.grip.onPointerDown(event)} onClick={() => piece.current?.unfold()}><Icon name="up" size={20} weight={2.6} /></button> : null}
+      {shut ? <button type="button" className="od-unfold" data-press="" aria-label={t('mapUnfold')} style={{ touchAction: 'none' }} onPointerDown={(event) => piece.current?.grip.onPointerDown(event)} onClick={() => piece.current?.unfold()}><Icon name="map" size={21} weight={2.2} /></button> : null}
     </div>
   );
 });
