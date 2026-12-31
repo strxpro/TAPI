@@ -7,8 +7,6 @@
 import { ApiError, type MethodName } from './contract';
 
 export const BUILDING: ReadonlySet<MethodName> = new Set<MethodName>([
-  'towns.get',
-  'biz.logo.set',
   'friends.page',
   'friends.map',
   'moments.circles',

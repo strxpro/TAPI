@@ -11,7 +11,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isApiError } from '../../src/view/api/contract.ts';
-import { TERMS, TRAITS } from '../../src/view/config/business.ts';
+import { openAtlas } from '../../src/view/api/towns/atlas.ts';
+import { COUNTRIES, TERMS, TOWN, TRAITS } from '../../src/view/config/business.ts';
 import { hasPostgres, startShim } from './shim.mjs';
 import { ALWAYS, apart, clock, clockedDatabase, contractChecker, demoWorld, differences, jump, l10n, liveWorld, name, plain, setAhead } from './swiaty.mjs';
 
@@ -240,6 +241,89 @@ async function days(world, later) {
     assert.ok(!JSON.stringify(items).includes(claim.code));
   });
 
+  await part('druga miejscowość', async () => {
+    const asks = (value) => ask('Gosia', 'profile.wish', { kind: 'city', value, wanted: true });
+    await ask('Gosia', 'profile.wish', { kind: 'city', value: 'Bolonia', wanted: true, town: 'it-bologna' });
+    await asks('SKOCZÓW');
+    await no('Gosia', 'profile.wish', { kind: 'city', value: 'Bolonia', wanted: true, town: 'it-atlantide' }, 'invalid: town unknown');
+    const wished = async (town, who = 'Gosia') => (await ask(who, 'towns.get', { town })).wished;
+    assert.deepEqual([await wished('it-bologna'), await wished('pl-skoczow'), await wished('pl-krakow'), await wished('pl-skoczow', null)], [true, true, false, false]);
+    await no(null, 'towns.get', {}, 'invalid: town required');
+    await no(null, 'towns.get', { town: 'krakow' }, 'invalid: town unknown');
+
+    // The nearest places are said when the town has none, from its middle.
+    const skoczow = await ask('Basia', 'towns.get', { town: 'pl-skoczow' });
+    assert.deepEqual([skoczow.town.name.pl, skoczow.venues, skoczow.events, skoczow.nearest.length], ['Skoczów', 0, 0, 3]);
+    assert.ok(skoczow.nearest[0].fromM > 80_000 && skoczow.nearest[0].fromM < 100_000);
+    assert.equal((await ask(null, 'towns.get', { town: 'pl-krakow' })).nearest.length, 0);
+
+    // A pin in the sea, in Vienna and halfway: a town, or nothing.
+    for (const [lat, lng] of [[42.5, 16.5], [48.2, 16.37], [10, 10]]) {
+      await no('Ela', 'biz.venues.create', { name: 'Za daleko', kind: 'bar', address: 'Nigdzie 1', phone: '+48 600 100 200', lat, lng }, 'invalid: lat unknown');
+    }
+    const { id: trattoria } = await ask('Ela', 'biz.venues.create', { name: 'Trattoria Prova', kind: 'restaurant', address: 'Via di Prova 1, Bologna', phone: '+39 051 000 000', lat: 44.4951, lng: 11.3431 });
+    const card = await ask('Ela', 'biz.venue.get', { venueId: trattoria });
+    assert.deepEqual([card.town, card.timezone, card.currency, card.logo], [{ id: 'it-bologna', name: { pl: 'Bolonia', en: 'Bologna', it: 'Bologna' }, country: 'IT' }, 'Europe/Rome', 'EUR', null]);
+
+    const mark = await world.photo('Ela', 'logo');
+    await no('Ela', 'biz.logo.set', { venueId: trattoria }, 'invalid: logo required');
+    await no('Ela', 'biz.logo.set', { venueId: trattoria, logo: await world.photo('Ela', 'venue') }, 'invalid: logo.ref unknown');
+    await no('Ola', 'biz.logo.set', { venueId: trattoria, logo: mark }, 'not_allowed: role');
+    assert.equal((await ask('Ela', 'biz.logo.set', { venueId: trattoria, logo: mark })).logo.width, 512);
+    await ask('Ela', 'biz.logo.set', { venueId: trattoria, logo: mark });
+
+    await ask('Ela', 'biz.hours.save', { venueId: trattoria, week: ALWAYS, exceptions: [] });
+    await ask('Ela', 'biz.photos.add', { venueId: trattoria, photo: await world.photo('Ela', 'venue') });
+    await ask('Ela', 'biz.venues.submit', { venueId: trattoria, termsVersion: TERMS.biz, phone: '+39 051 000 000', message: 'To mój lokal.', document: (await world.photo('Ela', 'document')).ref });
+    // Ten in the morning: at night such news waits.
+    const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Warsaw', hour: '2-digit' }).format(clock()));
+    await later(((34 - hour) % 24) * HOUR);
+    assert.deepEqual(await told('Gosia', /town_open/), []);
+    for (const { id } of (await ask('Ania', 'admin.queue.list', { kinds: ['venue'] })).items) await ask('Ania', 'admin.queue.decide', { itemId: id, approve: true });
+    await later(10 * MINUTE);
+    assert.deepEqual(await told('Gosia', /town_open/), ['town_open']);
+    assert.equal(await wished('it-bologna'), false, 'told once, the wish is done');
+    assert.equal(await wished('pl-skoczow'), true);
+
+    const fiesta = await ask('Ania', 'admin.events.save', { event: { ...event('Mercatino di prova', inMs(2 * DAY), { kind: 'market' }), venueId: null, place: { name: 'Piazza Maggiore', address: 'Piazza Maggiore, Bologna', lat: 44.4938, lng: 11.3426 }, cover: null } });
+    assert.deepEqual([fiesta.town.id, fiesta.currency, fiesta.timezone], ['it-bologna', 'EUR', 'Europe/Rome']);
+
+    const IT = { town: 'it-bologna' };
+    const PL = { town: 'pl-krakow' };
+    const here = async (args) => names(await ask('Basia', 'venues.list', args)).sort();
+    assert.deepEqual([await here(IT), await here({ town: 'pl-skoczow' }), (await here(PL)).includes('Trattoria Prova'), (await here({})).includes('Trattoria Prova')], [['Trattoria Prova'], [], false, true]);
+    for (const args of [IT, PL, {}, { town: null }]) {
+      for (const method of ['venues.pins', 'venues.cards', 'events.list', 'stories.list', 'coupons.list', 'map.stats']) await ask('Basia', method, args);
+      for (const q of ['prova', 'kaw', 'bol', 'mer']) await ask('Basia', 'search.suggest', { q, ...args });
+      for (const period of ['month', 'all']) await ask('Basia', 'friends.ranking', { period, ...args });
+      await ask('Basia', 'tap.fog', args);
+    }
+    assert.deepEqual((await ask('Basia', 'venues.pins', IT)).map(({ name: called, logo }) => [called, logo?.width]), [['Trattoria Prova', 512]]);
+    assert.deepEqual(names(await ask('Basia', 'events.list', IT)), ['Mercatino di prova']);
+    assert.equal((await ask('Basia', 'venues.surprise', IT)).name, 'Trattoria Prova');
+    assert.equal(await ask('Basia', 'venues.surprise', { town: 'pl-skoczow' }), null);
+    for (const method of ['venues.list', 'venues.pins', 'venues.cards', 'venues.surprise', 'events.list', 'stories.list', 'coupons.list', 'map.stats']) await no('Basia', method, { town: 'nigdzie' }, 'invalid: town unknown');
+    await no('Basia', 'search.suggest', { q: 'kawa', town: 7 }, 'invalid: town unknown');
+    await no('Basia', 'friends.ranking', { period: 'all', town: 'nigdzie' }, 'invalid: town unknown');
+    await no('Basia', 'tap.fog', { town: 'nigdzie' }, 'invalid: town unknown');
+
+    // The town of the account, on every phone; the older `city` goes with it.
+    const moved = await ask('Basia', 'profile.update', IT);
+    assert.deepEqual([moved.town.id, moved.city], ['it-bologna', null]);
+    const back = await ask('Basia', 'profile.update', PL);
+    assert.deepEqual([back.town.id, back.city], ['pl-krakow', 'krakow']);
+    assert.deepEqual([(await ask('Basia', 'profile.update', { city: null })).town, (await ask('Basia', 'profile.update', { city: 'krakow' })).town.id], [null, 'pl-krakow']);
+    await no('Basia', 'profile.update', { town: 'nigdzie' }, 'invalid: town unknown');
+
+    // The pin moved to another town: after the yes of the admin everything follows it.
+    await ask('Ela', 'biz.venue.update', { venueId: trattoria, patch: { lat: 45.4386, lng: 10.9928 } });
+    assert.equal((await ask('Ela', 'biz.venue.get', { venueId: trattoria })).town.id, 'it-bologna');
+    for (const { id } of (await ask('Ania', 'admin.queue.list', { kinds: ['venue_change'] })).items) await ask('Ania', 'admin.queue.decide', { itemId: id, approve: true });
+    assert.equal((await ask('Ela', 'biz.venue.get', { venueId: trattoria })).town.id, 'it-verona');
+    assert.equal((await ask('Ela', 'biz.logo.set', { venueId: trattoria, logo: null })).logo, null);
+    await ask('Ela', 'biz.venues.remove', { venueId: trattoria, confirmName: 'Trattoria Prova' });
+  });
+
   await part('koniec', async () => {
     const { data } = await ask('Basia', 'account.export', {});
     assert.deepEqual([data.followed.length, data.followed[0].venue, data.profile.notifications.follows], [1, 'Zielona Kawka', true]);
@@ -256,18 +340,19 @@ async function days(world, later) {
   return { steps };
 }
 
-const MINE = /^(venues\.(list|pins|get|nearby)|search\.|map\.|follows\.|events\.|saves\.|inbox\.|biz\.(recommend\.|venue\.|results\.)|admin\.queue\.list)/;
+const MINE = /^(towns\.|venues\.(list|pins|get|nearby|cards|surprise)|search\.|map\.|follows\.|events\.|saves\.|inbox\.|biz\.(recommend\.|venue\.|results\.)|admin\.queue\.list)/;
 /**
  * The admin of the demo is one from the start; the export tells its story in the words of its own tables; the live client
  * adds a key by itself; every morning the demo has sample guests again, also in an empty city.
  */
 const FAIR = /Ania profile\.|account\.export |\.key: null ↔|\.document: "|\.city\.guestsToday: /;
 /** What another part of the app has in the demo and not yet in the database is for its own test to notice. */
-const OURS = /\.(traits|updatedAt|followed|followers|mine|isNew|popular|district|rating|cover|saved|remindAt|total|claim|followNotify|follows|discover|notify|why|fromM)(\.\w+)*: .* ↔ undefined$/;
+const OURS = /\.(traits|updatedAt|followed|followers|mine|isNew|popular|district|rating|cover|saved|remindAt|total|claim|followNotify|follows|discover|notify|why|fromM|town|logo|currency|timezone|hue|nearest|wished)(\.\w+)*: .* ↔ undefined$/;
 const matters = (what) => !FAIR.test(what) && (!what.endsWith(' ↔ undefined') || (OURS.test(what) && !/prefs \.news: /i.test(what)));
 /** Pins, and equals on a list, stand in the order of their ids, and those are random. Where the order means something, the scenario says so. */
 const byName = (rows) => rows.toSorted((a, b) => a.name.localeCompare(b.name));
-const inOrder = ({ method, value }) => plain(method === 'venues.pins' ? byName(value) : method === 'venues.list' ? { ...value, items: byName(value.items) } : value);
+const LISTS = { 'venues.list': 'items', 'venues.cards': 'cards' };
+const inOrder = ({ method, value }) => plain(method === 'venues.pins' ? byName(value) : LISTS[method] ? { ...value, [LISTS[method]]: byName(value[LISTS[method]]) } : value);
 
 test('a few days in the city: the demo and the database answer the same', { skip: (await hasPostgres()) ? false : 'no PostgreSQL to test on', timeout: 170_000 }, async () => {
   setAhead(START - Date.now());
@@ -291,6 +376,33 @@ test('a few days in the city: the demo and the database answer the same', { skip
     for (const run of [demo, live]) assert.deepEqual(run.steps.flatMap((one, i) => ('value' in one && MINE.test(one.method) ? check(one.method, one.value).map((complaint) => `${name(one, i)} ${complaint}`) : [])), []);
   } finally {
     setAhead(0);
+    await shim?.close();
+  }
+});
+
+test('the phone and the database put a pin in the same town', { skip: (await hasPostgres()) ? false : 'no PostgreSQL to test on' }, async () => {
+  let shim;
+  try {
+    shim = await startShim({ database: DATABASE });
+    const atlas = openAtlas();
+    const { bounds: [south, west, north, east] } = COUNTRIES.PL;
+    const italy = COUNTRIES.IT.bounds;
+    // The same points in every run, spread evenly.
+    const points = Array.from({ length: 1500 }, (_, n) => {
+      const [x, y] = [(n * 0.754877666) % 1, (n * 0.569840291) % 1];
+      return n % 2 ? [south + x * (north - south), west + y * (east - west)] : [italy[0] + x * (italy[2] - italy[0]), italy[1] + y * (italy[3] - italy[1])];
+    });
+    const rows = await shim.sql('select t.id, private.town_view(t.id) as town from public.towns t');
+    for (const { id, town } of rows) assert.deepEqual(typeof town === 'string' ? JSON.parse(town) : town, atlas.get(id));
+    points.push(...rows.slice(0, 1500).map(({ id }) => [atlas.get(id).lat, atlas.get(id).lng]));
+    const said = await shim.sql('select private.town_at((x ->> 0)::float8, (x ->> 1)::float8) as id from jsonb_array_elements($1::jsonb) with ordinality u(x, n) order by n', [JSON.stringify(points)]);
+    const wrong = points.flatMap(([lat, lng], n) => {
+      const near = atlas.nearest({ lat, lng });
+      const mine = near && near.km <= TOWN.reachKm ? near.town.id : null;
+      return mine === said[n].id ? [] : [`${lat}, ${lng}: ${mine} ↔ ${said[n].id}`];
+    });
+    assert.deepEqual(wrong, []);
+  } finally {
     await shim?.close();
   }
 });

@@ -1,12 +1,13 @@
 /** What the city says to a person by itself: news of followed venues, something new to their taste, a saved event tomorrow. */
-import type { AppLink, Id, Iso, L10n, Locale, NotificationKind, VenueNews } from '../../contract';
+import type { AppLink, Id, Iso, L10n, Locale, NotificationKind, TownRef, VenueNews } from '../../contract';
 import { DISCOVER, FOLLOW, INTERESTS, LIMITS, RECOMMEND, VENUE_KINDS } from '../../../config/business';
-import type { Ctx } from '../context';
-import type { EventRow, NewsSentRow, PersonRow, RecommendationRow, VenueRow } from '../schema';
+import { plain, type Ctx } from '../context';
+import type { EventRow, NewsSentRow, PersonRow, RecommendationRow, VenueRow, WishRow } from '../schema';
 import { DAY, HOUR, MINUTE, dateOf, instant, iso, ms, toLocal } from '../time';
+import { inTown, townHere } from '../towns';
 import { notify, shortDate, shortTime } from './notify';
 import { memberOf } from './people';
-import { eventEnd, isPublic, isVisibleEvent, liveStories, offerStatus, publicVenues, remindAt, zoneOf } from './venues';
+import { eventEnd, eventTown, isPublic, isVisibleEvent, liveStories, offerStatus, publicVenues, remindAt, zoneOf } from './venues';
 
 /** Nobody is woken up by a new cake. Personal messages do not ask about it. */
 export function isQuietHour(ctx: Ctx): boolean {
@@ -98,7 +99,7 @@ export function tellCurious(ctx: Ctx): void {
     const kinds = new Set(person.interests.flatMap((id) => INTERESTS[id].kinds));
     const events = new Set(person.interests.flatMap((id) => INTERESTS[id].events));
     const been = new Set(ctx.db.by('taps', 'personId', person.id).map(({ venueId }) => venueId));
-    const venue = publicVenues(ctx)
+    const venue = publicVenues(ctx, person.town)
       .filter((one) => one.publicSince !== null && one.publicSince > iso(ctx.now - DISCOVER.venueHours * HOUR) && one.publicSince <= before)
       .filter((one) => kinds.has(one.kind) && !been.has(one.id) && !knows(one.id) && !memberOf(ctx, one.id, person.id) && !ctx.db.get('follows', `${person.id}:${one.id}`))
       .sort((a, b) => (a.publicSince === b.publicSince ? (a.id < b.id ? -1 : 1) : (a.publicSince ?? '') < (b.publicSince ?? '') ? -1 : 1))[0];
@@ -109,7 +110,7 @@ export function tellCurious(ctx: Ctx): void {
       continue;
     }
     const event = ctx.db.all('events')
-      .filter((one) => events.has(one.kind) && !one.cancelled && one.createdAt > iso(ctx.now - DISCOVER.eventHours * HOUR) && one.createdAt <= before)
+      .filter((one) => inTown({ town: eventTown(ctx, one) }, person.town) && events.has(one.kind) && !one.cancelled && one.createdAt > iso(ctx.now - DISCOVER.eventHours * HOUR) && one.createdAt <= before)
       .filter((one) => one.startsAt > ctx.at && one.startsAt < iso(ctx.now + DISCOVER.eventDaysAhead * DAY) && !knows(one.id) && isVisibleEvent(ctx, one))
       .filter((one) => !ctx.db.get('saves', `${person.id}:event:${one.id}`) && (one.venueId === null || !memberOf(ctx, one.venueId, person.id)))
       .sort((a, b) => (a.startsAt === b.startsAt ? (a.id < b.id ? -1 : 1) : a.startsAt < b.startsAt ? -1 : 1))[0];
@@ -117,6 +118,25 @@ export function tellCurious(ctx: Ctx): void {
       const host = event.venueId === null ? undefined : ctx.db.get('venues', event.venueId);
       announce(ctx, person, 'discover', event.id, event.venueId, { kind: 'discover_event', link: { to: 'event', eventId: event.id }, vars: eventVars(ctx, event, host) });
     }
+  }
+}
+
+/** „Daj znać, gdy tu będziecie”. A town without its own id in the wish is known by its name, in any of our languages. */
+export const isWishFor = ({ kind, value, town: id }: Pick<WishRow, 'kind' | 'value' | 'town'>, town: TownRef): boolean =>
+  kind === 'city' && (id ? id === town.id : Object.values(town.name).some((name) => name !== '' && plain(name) === plain(value)));
+
+/** The first venue of a town somebody has asked for. Once: then the wish is done. */
+export function tellTowns(ctx: Ctx): void {
+  if (isQuietHour(ctx)) return;
+  const asked = ctx.db.all('wishes').filter(({ kind }) => kind === 'city');
+  if (!asked.length) return;
+  const first = [...publicVenues(ctx)].sort((a, b) => (a.publicSince ?? '').localeCompare(b.publicSince ?? '') || (a.id < b.id ? -1 : 1));
+  for (const wish of asked) {
+    const venue = first.find((one) => isWishFor(wish, townHere(one)));
+    if (!venue || !listeners(ctx).some(({ id }) => id === wish.personId)) continue;
+    const { name } = townHere(venue);
+    ctx.db.remove('wishes', wish.id);
+    notify(ctx, { to: wish.personId, kind: 'town_open', link: { to: 'venue', venueId: venue.id }, vars: (locale) => ({ town: name[locale] || name.pl, venue: venue.name }) });
   }
 }
 

@@ -6,6 +6,8 @@ export async function cityEvening({ ask, no, world }, { v }) {
   const { id: other } = await ask('Ola', 'biz.venues.create', { name: 'Sąsiad Zgodność', kind: 'bar', address: 'ul. Próbna 3', lat: 50.0605, lng: 19.9405, phone: '+48 600 100 200' });
   await ask('Ola', 'biz.hours.save', { venueId: other, week: ALWAYS, exceptions: [] });
   await ask('Ola', 'biz.photos.add', { venueId: other, photo: await world.photo('Ola', 'venue') });
+  await ask('Ola', 'biz.logo.set', { venueId: other, logo: await world.photo('Ola', 'logo') });
+  await no('Bartek', 'biz.logo.set', { venueId: other, logo: null });
   await ask('Ola', 'biz.venue.update', { venueId: other, patch: { traits: ['natural_wine'] } });
   await ask('Ola', 'biz.venues.submit', { venueId: other, ...APPLY, document: (await world.photo('Ola', 'document')).ref });
   const { items: waiting } = await ask('Ania', 'admin.queue.list', { kinds: ['venue'] });
@@ -34,5 +36,7 @@ export async function cityEvening({ ask, no, world }, { v }) {
 
   await ask('Bartek', 'search.suggest', { q: 'zgod' });
   await ask('Bartek', 'map.stats', {});
+  await ask('Bartek', 'towns.get', { town: 'pl-krakow' });
+  await no('Bartek', 'towns.get', { town: 'pl-nigdzie' });
   await ask('Ola', 'biz.venues.remove', { venueId: other, confirmName: 'Sąsiad Zgodność' });
 }

@@ -255,7 +255,7 @@ select pg_temp.is('ostatni gasi światło', (select count(*) from public.rooms),
 
 select pg_temp.put('q', jsonb_build_object('date', current_date + 3, 'from', '14:00', 'to', '23:30', 'moods', '["foodie","culture"]'::jsonb, 'pace', 'fast', 'budgetGrosze', 25000, 'start', '{"lat":50.0605,"lng":19.9405}'::jsonb, 'seed', 7));
 select pg_temp.put('plan', pg_temp.call(null, 'plans.generate', pg_temp.get('q')));
-select pg_temp.is('kształt planu', pg_temp.keys(pg_temp.get('plan')), 'costGrosze days request stops walkM');
+select pg_temp.is('kształt planu', pg_temp.keys(pg_temp.get('plan')), 'costGrosze currency days request stops walkM');
 select pg_temp.is('kształt dnia', pg_temp.keys(pg_temp.get('plan') #> '{days,0}'), 'costGrosze date day from short stops to walkM');
 select pg_temp.is('kształt przystanku', pg_temp.keys(pg_temp.get('plan') #> '{stops,0}') || '|' || pg_temp.keys(pg_temp.get('plan') #> '{stops,0,place}'),
   'arrive by costGrosze fromPreviousM leave place travelMin warning why|address check cover day district id kind lat link lng name note type');

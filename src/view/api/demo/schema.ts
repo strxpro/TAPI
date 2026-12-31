@@ -431,6 +431,8 @@ export interface WishRow extends Row {
   personId: Id;
   kind: WishKind;
   value: string;
+  /** Chosen from the list. */
+  town?: Id;
   at: Iso;
 }
 /** id = the code. */

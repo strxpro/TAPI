@@ -12,8 +12,10 @@ import { after, before, describe, test } from 'node:test';
 import { INTERESTS } from '../../src/view/config/business.ts';
 import { checkRequest, cleanRequest, fit, generate, options, swaps } from '../../src/view/api/demo/rules/planner.ts';
 import { Check } from '../../src/view/api/demo/context.ts';
+import { standingAt } from '../../src/view/api/demo/methods/venues.ts';
 import { seed } from '../../src/view/api/demo/seed/index.ts';
 import { addDays, dateOf, instant, iso, DAY } from '../../src/view/api/demo/time.ts';
+import { loadTowns } from '../../src/view/api/demo/towns.ts';
 import { hasPostgres, prepareDatabase, startShim } from './shim.mjs';
 import { MIGRATIONS, SUPABASE } from './swiaty.mjs';
 
@@ -37,6 +39,9 @@ const KINDS = ['cafe', 'cafe', 'sweets', 'restaurant', 'restaurant', 'bar', 'clu
 const MOODS = ['calm', 'foodie', 'culture', 'party', 'romantic', 'outdoors'];
 const LIKES = Object.keys(INTERESTS);
 
+await loadTowns();
+/** Two towns a ride apart and one in another country, with another currency. */
+const TOWNS = { 'pl-krakow': [50.055, 19.943], 'pl-wieliczka': [49.987, 20.064], 'it-bologna': [44.494, 11.343] };
 const now = Date.now();
 const today = dateOf(now);
 const start = addDays(today, 5);
@@ -48,29 +53,34 @@ function week() {
 }
 function city() {
   const template = seed(now).venues[0];
-  const place = () => (random() < 0.85
-    ? { lat: 50.055 + (random() - 0.5) * 0.03, lng: 19.943 + (random() - 0.5) * 0.045 }
-    : { lat: 50.04 + random() * 0.05, lng: 19.85 + random() * 0.2 });
+  let away = null;
+  const place = () => {
+    const [lat, lng] = TOWNS[away ?? 'pl-krakow'];
+    return !away && random() >= 0.85 ? { lat: 50.04 + random() * 0.05, lng: 19.85 + random() * 0.2 } : { lat: lat + (random() - 0.5) * 0.03, lng: lng + (random() - 0.5) * 0.045 };
+  };
+  const placed = (row) => ({ ...row, ...standingAt(row) });
   const empty = { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [], 7: [] };
-  const venues = Array.from({ length: 130 }, (_, n) => ({
+  const venues = Array.from({ length: 190 }, (_, n) => ((away = n < 130 ? null : n < 170 ? 'it-bologna' : 'pl-wieliczka'), placed({
     ...template, id: `pz-${n}`, demo: undefined, name: `Lokal ${n}`, tagline: { pl: '', en: '', it: '' }, kind: one(KINDS), ...place(), district: one(['Kazimierz', 'Podgórze', 'Stare Miasto']), address: `ul. Prosta ${n}`,
     priceLevel: one([null, 1, 1, 2, 2, 3]), moods: some(MOODS, 2), photos: [], week: random() < 0.05 ? empty : week(), closedOn: null, hidden: false, status: 'verified', removedAt: null,
     exceptions: random() < 0.3 ? [{ date: addDays(start, whole(0, 12)), ranges: random() < 0.6 ? [] : [{ open: '11:00', close: '15:00' }] }] : [],
     plan: n % 9 === 0 ? 'pro' : 'base', planBy: n % 9 === 0 ? 'paid' : null, planUntil: n % 9 === 0 ? iso(now + 90 * DAY) : null, booking: { ...template.booking, enabled: n % 9 === 0, hours: null, maxParty: whole(2, 8) },
-  }));
+  })));
   const spots = [
     ...seed(now).spots,
-    ...Array.from({ length: 6 }, (_, n) => ({
+    ...Array.from({ length: 10 }, (_, n) => ((away = n < 6 ? null : 'it-bologna'), placed({
       ...seed(now).spots[0], id: `pz-spot-${n}`, kind: one(['museum', 'park', 'fun']), name: { pl: `Miejsce ${n}`, en: `Place ${n}`, it: `Luogo ${n}` }, ...place(), priceGrosze: whole(0, 5) * 1000,
       check: [], week: week(), moods: some(MOODS, 2), interests: some(LIKES, 2), stayMin: whole(4, 30) * 5,
-    })),
+    }))),
   ];
-  const events = Array.from({ length: 45 }, (_, n) => {
+  const events = Array.from({ length: 60 }, (_, n) => {
+    away = n < 45 ? null : 'it-bologna';
+    const stage = place();
     const at = instant(addDays(start, whole(-1, 16)), clock(whole(10, 22)));
     return {
       id: `e0000000-0000-4000-8000-${String(n).padStart(12, '0')}`, venueId: null, kind: one(['music', 'party', 'food', 'art', 'market', 'film', 'workshop', 'other']), cover: null,
       title: { pl: `Wieczór ${n}`, en: `Evening ${n}`, it: `Serata ${n}` }, startsAt: iso(at), endsAt: random() < 0.4 ? null : iso(at + whole(1, 5) * 3_600_000), priceGrosze: whole(0, 6) * 1000,
-      place: { name: `Scena ${n}`, address: `Scena ${n}`, ...place() }, cancelled: false, removedAt: null,
+      town: standingAt(stage).town, place: { name: `Scena ${n}`, address: `Scena ${n}`, ...stage }, cancelled: false, removedAt: null,
     };
   });
   return { venues, spots, events };
@@ -130,13 +140,14 @@ describe('the planner says the same in the demo and in the database', { skip: re
   const bare = (value) => JSON.parse(JSON.stringify(value, (key, one_) => (key === 'cover' ? null : one_)));
 
   function question() {
+    const town = random() < 0.4 ? undefined : one(Object.keys(TOWNS));
     const from = whole(7, 19);
     const night = random() < 0.2;
     const days = one([undefined, 1, 2, 3, 5, 9]);
     const request = {
       date: addDays(start, whole(0, 4)), from: clock(from), to: night ? clock(whole(0, from - 5)) : clock(whole(from + 1, 23)), moods: some(MOODS, 2), pace: one(['slow', 'normal', 'fast']),
-      budgetGrosze: random() < 0.4 ? whole(0, 40) * 1000 : null, start: random() < 0.3 ? { lat: 50.03 + random() * 0.06, lng: 19.88 + random() * 0.12 } : null, seed: whole(0, 2 ** 31 - 1),
-      ...(days && { days }), ...(random() < 0.5 && { who: one(['solo', 'pair', 'crew', 'kids']) }), ...(random() < 0.3 && { people: whole(1, 12) }), interests: some(LIKES, 2),
+      budgetGrosze: random() < 0.4 ? whole(0, 40) * 1000 : null, start: random() < 0.3 ? one(Object.values(TOWNS).map(([lat, lng]) => ({ lat: lat + (random() - 0.5) * 0.06, lng: lng + (random() - 0.5) * 0.1 }))) : null, seed: whole(0, 2 ** 31 - 1),
+      ...(town && { town }), ...(days && { days }), ...(random() < 0.5 && { who: one(['solo', 'pair', 'crew', 'kids']) }), ...(random() < 0.3 && { people: whole(1, 12) }), interests: some(LIKES, 2),
     };
     if (days > 1 && random() < 0.4) Object.assign(request, night ? { firstFrom: '23:30', lastTo: one(['00:10', '13:30', '22:00']) } : { firstFrom: '15:00', lastTo: '13:30' });
     return request;
@@ -177,7 +188,7 @@ describe('the planner says the same in the demo and in the database', { skip: re
     const good = { date: start, days: 3, from: '10:00', to: '20:00', moods: [], pace: 'normal', budgetGrosze: null, start: null, seed: 1 };
     const wrong = [
       { days: 0 }, { days: 61 }, { days: 1.5 }, { who: 'boss' }, { people: 0 }, { people: 31 }, { interests: ['golf'] }, { firstFrom: '25:00' }, { to: '02:00', firstFrom: '01:00' }, { lastTo: '25:00' },
-      { date: addDays(today, -3) }, { date: addDays(today, 400) }, { budgetGrosze: -1 }, { pace: 'zoom' }, { date: 'dziś' },
+      { date: addDays(today, -3) }, { date: addDays(today, 400) }, { budgetGrosze: -1 }, { pace: 'zoom' }, { date: 'dziś' }, { town: 'pl-atlantyda' }, { town: 5 },
     ];
     for (const change of wrong) {
       const request = { ...good, ...change };

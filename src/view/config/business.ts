@@ -1045,6 +1045,12 @@ export const NOTIFICATIONS: Record<
     title: { pl: 'Wydarzenie w Twoim guście', en: 'An event you might like', it: 'Un evento che fa per te' },
     body: { pl: '„{event}”, {place}, {date} o {time}', en: '“{event}”, {place}, {date} at {time}', it: '“{event}”, {place}, {date} alle {time}' },
   },
+  town_open: {
+    // Asked for by hand, comes once: taking the wish back is the switch.
+    topic: 'always', push: true, to: 'venue',
+    title: { pl: '{town}: TAPI już tu jest', en: 'TAPI is now in {town}', it: 'TAPI è arrivata: {town}' },
+    body: { pl: 'Pierwszy lokal to {venue}. Zajrzyj.', en: '{venue} is the first place here. Have a look.', it: 'Il primo locale è {venue}. Dai un’occhiata.' },
+  },
   friend_joined: {
     topic: 'social', push: true, to: 'friends',
     title: { pl: '{name} dołącza do ekipy', en: '{name} joined your crew', it: '{name} è nella tua squadra' },

@@ -12,7 +12,7 @@ import { seed } from '../../src/view/api/demo/seed/index.ts';
 import { createLive } from '../../src/view/api/live.ts';
 import { LiveAuth } from '../../src/view/api/session.ts';
 import { memoryNotes, memoryVault } from '../../src/view/api/storage.ts';
-import { TALK, TERMS } from '../../src/view/config/business.ts';
+import { LOGO, TALK, TERMS } from '../../src/view/config/business.ts';
 import { prepareDatabase } from './shim.mjs';
 
 export const MIGRATIONS = globSync(process.env.TAPI_MIGRATIONS ?? 'supabase/migrations/*.sql').sort();
@@ -111,6 +111,9 @@ export const APPLY = { termsVersion: TERMS.biz, phone: '+48 600 100 200', messag
 const M4A = new Uint8Array([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, 0x4d, 0x34, 0x41, 0x20, 0, 0, 0, 0]);
 const WAVE = Array.from({ length: TALK.waveBars }, (_, i) => (i * 7) % 101);
 
+/** What the phone makes of a photograph: the sign of a venue is always a small square. */
+const sizeOf = (purpose) => (purpose === 'logo' ? { width: LOGO.px, height: LOGO.px } : { width: 800, height: 1_000 });
+
 export const address = (name) => `${name.toLowerCase()}@zgodnosc.test`;
 
 /** `empty`: a city without the sample venues, like a fresh database. The sights of the planner are real and stand in both. */
@@ -124,7 +127,7 @@ export async function demoWorld({ empty = false } = {}) {
   const api = await createEngine({
     now: clock,
     storage: { get: (key) => storage.get(key) ?? null, set: (key, value) => void (value === null ? storage.delete(key) : storage.set(key, value)) },
-    shrink: async () => ({ dataUrl: 'data:image/jpeg;base64,AAAA', width: 800, height: 1_000, color: '#445566' }),
+    shrink: async (_, purpose) => ({ dataUrl: 'data:image/jpeg;base64,AAAA', ...sizeOf(purpose), color: '#445566' }),
   });
   const ids = {};
   let inside = null;
@@ -202,7 +205,7 @@ export async function liveWorld(shim, { probing = true, fetch: ask = fetch } = {
         method: 'POST', body: 'x', headers: { authorization: `Bearer ${await auth.token()}`, 'content-type': 'image/jpeg' },
       });
       assert.equal(answer.status, 200, await answer.text());
-      return { ref: `${bucket}/${path}`, width: 800, height: 1_000, color: '#445566', focal: { x: 0.5, y: 0.5 } };
+      return { ref: `${bucket}/${path}`, ...sizeOf(purpose), color: '#445566', focal: { x: 0.5, y: 0.5 } };
     },
     async voice(name, seconds) {
       return (await this.phone(name)).media.uploadVoice(new Blob([M4A], { type: 'audio/mp4' }), { seconds, wave: WAVE });

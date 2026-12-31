@@ -7,7 +7,7 @@ import { DAY, instant, iso, workDayOf } from '../time';
 import { openState } from '../rules/hours';
 import { notifyTeam } from '../rules/notify';
 import { isIn, visitsOf } from '../rules/people';
-import { isMutual, mayTell, newsOf, recommendationOf, recommendedBy } from '../rules/town';
+import { isMutual, isWishFor, mayTell, newsOf, recommendationOf, recommendedBy } from '../rules/town';
 import { checkTown, inTown } from '../towns';
 import { distanceM, eventEnd, eventTown, isPublic, isVisibleEvent, maySee, publicVenues, venueCard, venueRef } from '../rules/venues';
 import { venueOf } from './biz.shared';
@@ -106,12 +106,11 @@ export const town: Handlers = {
     const venues = publicVenues(ctx, place).length;
     const nearest = venues ? [] : publicVenues(ctx).map((venue) => ({ venue, fromM: distanceM(place, venue) }))
       .sort((a, b) => a.fromM - b.fromM || (a.venue.id < b.venue.id ? -1 : 1)).slice(0, TOWN.nearest);
-    const names = new Set(all(place.name).filter(Boolean).map(bare));
     return {
       town: place, venues,
       events: ctx.db.all('events').filter((event) => !event.cancelled && eventEnd(event) > ctx.now && isVisibleEvent(ctx, event) && inTown({ town: eventTown(ctx, event) }, place)).length,
       nearest: nearest.map(({ venue, fromM }) => ({ venue: venueCard(ctx, venue), fromM })),
-      wished: ctx.me !== null && ctx.db.by('wishes', 'personId', ctx.me.id).some(({ kind, value }) => kind === 'city' && names.has(bare(value))),
+      wished: ctx.me !== null && ctx.db.by('wishes', 'personId', ctx.me.id).some((wish) => isWishFor(wish, place)),
     };
   },
 

@@ -70,7 +70,7 @@ function groundOf({ town: id }: Pick<PlanRequest, 'town'>): { center: LatLng; zo
   const town = (id && townById(id)) || FIRST_TOWN;
   const center = town.id === FIRST_TOWN.id ? CITY.center : { lat: town.lat, lng: town.lng };
   // As far as a trip may go, so a plan in Bologna knows nothing of Kraków.
-  return { center, zone: town.timezone, currency: currencyIn(town), reaches: (at) => !id || distanceM(center, at) <= PLANNER.ride.maxM };
+  return { center, zone: town.timezone, currency: currencyIn(town), reaches: (at) => distanceM(center, at) <= PLANNER.ride.maxM };
 }
 
 export function checkRequest(check: Check, request: PlanRequest, now: number, fromToday: boolean): void {

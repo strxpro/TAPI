@@ -96,7 +96,7 @@ export interface TownNow {
    * town (not from the guest), `venue.town` says where that is: „Kraków · 14 km stąd”.
    */
   nearest: { venue: VenueCard; fromM: number }[];
-  /** I have asked to be told when TAPI comes here (`profile.wish` with the name of the town). Without an account: false. */
+  /** I have asked to be told when TAPI comes here (`profile.wish` with `town`). Then `town_open` comes. Without an account: false. */
   wished: boolean;
 }
 
@@ -521,6 +521,8 @@ export type NotificationKind =
   | 'follow_story'
   | 'discover_venue'
   | 'discover_event'
+  /** The first venue in a town I asked for („Daj znać, gdy tu będziecie”). Once, and the wish is done. */
+  | 'town_open'
   | 'friend_joined'
   /** Somebody who knows my nick asks to be my friend. */
   | 'friend_ask'
@@ -2655,7 +2657,7 @@ export interface Methods {
   'profile.counts': R<'user', None, ProfileCounts>;
   'profile.wishes': R<'user', None, Wish[]>;
   /** `wanted: false` takes it back. */
-  'profile.wish': W<'user', { kind: WishKind; value: string; wanted: boolean }, Wish[]>;
+  'profile.wish': W<'user', { kind: WishKind; value: string; wanted: boolean; /** Chosen from our list: then only that one counts, not another of the same name. */ town?: TownId }, Wish[]>;
   'profile.setOffersConsent': W<'user', { granted: boolean }, Me>;
   /** A phone belongs to one account: registering takes the token away from any other. */
   'push.register': W<'user', { token: string; platform: 'ios' | 'android' }, Ok>;

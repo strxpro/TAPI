@@ -283,13 +283,13 @@ select pg_temp.yes('to samo drugi raz niczego nie zmienia', (select count(*) fro
 /* ────────────────────────────────────────────────────────── lokale ── */
 
 select pg_temp.call(:A, 'admin.venues.list', '{"q":"mlask jozefa"}') as l \gset
-select pg_temp.yes('lista lokali', pg_temp.keys(:'l'::jsonb #> '{items,0}', 'id slug name kind cover hue status hidden plan planBy hasOwner taps30 lastTapAt') and jsonb_array_length(:'l'::jsonb -> 'items') = 1 and (:'l'::jsonb #>> '{items,0,taps30}')::int = 2);
+select pg_temp.yes('lista lokali', pg_temp.keys(:'l'::jsonb #> '{items,0}', 'id slug name kind cover hue logo currency status hidden plan planBy hasOwner taps30 lastTapAt') and jsonb_array_length(:'l'::jsonb -> 'items') = 1 and (:'l'::jsonb #>> '{items,0,taps30}')::int = 2);
 select pg_temp.yes('ciche lokale', pg_temp.call(:A, 'admin.venues.list', '{"quiet":true}') #>> '{items,0,id}' = 'v-mlask');
 select pg_temp.yes('strony', (with a as (select pg_temp.call(:A, 'admin.venues.list', '{"limit":2}') x) select jsonb_array_length(x -> 'items') = 2 and jsonb_array_length(pg_temp.call(:A, 'admin.venues.list', jsonb_build_object('limit', 2, 'cursor', x ->> 'cursor')) -> 'items') = 2 from a));
 select pg_temp.no(:A, 'admin.venues.get', '{"venueId":"nie-ma"}', 'not_found');
 select pg_temp.yes('jeden lokal', pg_temp.call(:A, 'admin.venues.get', '{"venueId":"v-mlask"}') #>> '{venue,name}' = 'Mlask Dwa');
 select pg_temp.no(:A, 'admin.venues.create', '{"name":"mlask  DWA","kind":"cafe","address":"ul. X 1","lat":50.0511,"lng":19.9451}', 'conflict', '{"reason":"duplicate_venue","id":"v-mlask"}');
-select pg_temp.no(:A, 'admin.venues.create', '{"name":"","kind":"zamek","lat":10}', 'invalid', '{"fields":{"name":"required","kind":"unknown","address":"required","lat":"too_small","lng":"required"}}');
+select pg_temp.no(:A, 'admin.venues.create', '{"name":"","kind":"zamek","lat":10}', 'invalid', '{"fields":{"name":"required","kind":"unknown","address":"required","lng":"required"}}');
 select pg_temp.call(:A, 'admin.venues.create', '{"name":"Żółta Łódź","kind":"cafe","address":"ul. X 1","lat":50.0511,"lng":19.9451,"onceKey":"f0000000-0000-4000-8000-000000000002"}') as c \gset
 select pg_temp.yes('nowy lokal', :'c'::jsonb ->> 'slug' = 'zolta-lodz' and :'c'::jsonb ->> 'status' = 'verified' and private.is_public(:'c'::jsonb ->> 'id') and (select count(*) from public.stands where venue_id = :'c'::jsonb ->> 'id' and type = 'qr' and active) = 1);
 select pg_temp.no(:A, 'admin.venues.suspend', '{"venueId":"v-nowy","reason":"terms","text":"a"}', 'not_allowed', '{"reason":"state"}');
@@ -371,7 +371,7 @@ select pg_temp.no(:A, 'admin.business.setGoal', '{"mrrGrosze":-1,"payingVenues":
 select jsonb_build_object('title', '{"pl":"Koncert"}'::jsonb, 'about', '{"pl":"Na rynku"}'::jsonb, 'kind', 'music', 'startsAt', private.iso(now() + interval '3 days'), 'endsAt', null, 'priceGrosze', 0, 'ticketUrl', 'https://bilety.pl/a', 'cover', null,
   'place', '{"name":"Rynek","address":"Rynek 1","lat":50.06,"lng":19.94}'::jsonb) as ev \gset
 select pg_temp.call(:A, 'admin.events.save', jsonb_build_object('event', :'ev'::jsonb)) as e \gset
-select pg_temp.yes('kształt wydarzenia', pg_temp.keys(:'e', 'id title kind startsAt endsAt priceGrosze venue place distanceM cover cancelled saved about ticketUrl district isNew remindAt') and :'e'::jsonb #>> '{place,name}' = 'Rynek' and :'e'::jsonb -> 'venue' = 'null');
+select pg_temp.yes('kształt wydarzenia', pg_temp.keys(:'e', 'id title kind startsAt endsAt priceGrosze venue place distanceM cover cancelled saved about ticketUrl district isNew remindAt town timezone currency') and :'e'::jsonb #>> '{place,name}' = 'Rynek' and :'e'::jsonb -> 'venue' = 'null');
 select pg_temp.no(:A, 'admin.events.save', jsonb_build_object('event', '{"title":{"pl":"x"}}'::jsonb), 'invalid', '{"fields":{"kind":"required","startsAt":"required","place.name":"required","lat":"required"}}');
 select pg_temp.no(:A, 'admin.events.save', jsonb_build_object('event', :'ev'::jsonb || '{"title":{"pl":"Wieczór z wódką"}}'), 'alcohol');
 select pg_temp.no(:A, 'admin.events.save', jsonb_build_object('eventId', 'nie', 'event', :'ev'::jsonb), 'not_found');
@@ -385,7 +385,7 @@ select pg_temp.no(:A, 'admin.events.save', jsonb_build_object('eventId', :'e'::j
 select pg_temp.no(:A, 'admin.events.cancel', '{"eventId":"nie"}', 'not_found');
 
 select pg_temp.call(:A, 'admin.spots.save', '{"spot":{"name":{"pl":"Kopiec"},"note":{},"lat":50.055,"lng":19.89,"address":null,"priceGrosze":0,"stayMin":45,"moods":["outdoors"],"interests":[],"week":null,"cover":null,"active":true}}') as s \gset
-select pg_temp.yes('kształt atrakcji', pg_temp.keys(:'s', 'id name note lat lng address priceGrosze stayMin moods interests week cover active kind district check link') and pg_temp.call(:A, 'admin.spots.list') @> jsonb_build_array(:'s'::jsonb));
+select pg_temp.yes('kształt atrakcji', pg_temp.keys(:'s', 'id name note lat lng address priceGrosze stayMin moods interests week cover active kind district check link town') and pg_temp.call(:A, 'admin.spots.list') @> jsonb_build_array(:'s'::jsonb));
 select pg_temp.no(:A, 'admin.spots.save', '{"spotId":"nie","spot":{}}', 'not_found');
 select pg_temp.yes('czego panel nie zna, tego nie rusza', pg_temp.call(:A, 'admin.spots.save', jsonb_build_object('spotId', 'spot-wawel', 'spot', x - 'id' - 'kind' - 'district' - 'check' - 'link')) = x) from (select private.adm_spot(s) as x from public.spots s where id = 'spot-wawel') y;
 select pg_temp.no(:A, 'admin.spots.save', '{"spot":{"name":{"pl":"x"},"note":{},"lat":50.05,"lng":19.9,"address":null,"priceGrosze":0,"stayMin":45,"moods":["outdoors"],"interests":[],"week":null,"cover":null,"active":true,"kind":"golf","check":["x"],"link":"zle"}}', 'invalid', '{"fields":{"kind":"unknown","check":"unknown","link":"format"}}');

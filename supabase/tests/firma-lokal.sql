@@ -119,7 +119,7 @@ declare
   k text;
 begin
   v := pg_temp.good('staff', 'biz.venue.get');
-  perform pg_temp.yes('kształt BizVenue', pg_temp.keys(v) = 'about access address closedToday cover district done email emailPublic exceptions followers hidden hue hueChosen id inReview kind lat links lng moods name open pendingChange phone photos plan priceLevel role slug statement status tagline timezone traits updatedAt week');
+  perform pg_temp.yes('kształt BizVenue', pg_temp.keys(v) = 'about access address closedToday cover currency district done email emailPublic exceptions followers hidden hue hueChosen id inReview kind lat links lng logo moods name open pendingChange phone photos plan priceLevel role slug statement status tagline timezone town traits updatedAt week');
   perform pg_temp.yes('rola obsługi', v ->> 'role' = 'staff' and v ->> 'plan' = 'base');
 
   v := pg_temp.good('owner', 'biz.venue.update', '{"patch":{"name":"Nowa Nazwa","about":{"pl":"Kawa i ciasto","en":"","it":""},"phone":"+48 12 345 67 89","priceLevel":2,
@@ -137,7 +137,7 @@ begin
   v := pg_temp.good('owner', 'biz.venue.update', '{"venueId":"v3","patch":{"name":"Szkic 2"}}');
   perform pg_temp.yes('szkic bez czekania', v ->> 'name' = 'Szkic 2' and v -> 'pendingChange' = 'null');
   perform pg_temp.bad('owner', 'biz.venue.update', '{"patch":{"name":"","lat":10,"priceLevel":7,"moods":["zly"],"links":{"instagram":"https://zlo.pl/x"}}}', 'invalid', 'links.instagram');
-  perform pg_temp.bad('owner', 'biz.venue.update', '{"patch":{"lat":10}}', 'invalid', 'too_small');
+  perform pg_temp.bad('owner', 'biz.venue.update', '{"patch":{"lat":10}}', 'invalid', 'unknown');
   perform pg_temp.bad('owner', 'biz.venue.update', '{}', 'invalid', 'patch');
 
   /* godziny */
@@ -311,7 +311,7 @@ declare
 begin
   v := pg_temp.good('owner', 'biz.events.save', jsonb_build_object('event', event || jsonb_build_object('cover', pg_temp.photo('event', 'e'))));
   e := v ->> 'id';
-  perform pg_temp.yes('kształt EventDetail', pg_temp.keys(v) = 'about cancelled cover distanceM district endsAt id isNew kind place priceGrosze remindAt saved startsAt ticketUrl title venue');
+  perform pg_temp.yes('kształt EventDetail', pg_temp.keys(v) = 'about cancelled cover currency distanceM district endsAt id isNew kind place priceGrosze remindAt saved startsAt ticketUrl timezone title town venue');
   perform pg_temp.yes('u nas', v #>> '{place,name}' = 'Od Admina' and v ->> 'priceGrosze' = '0' and v ->> 'startsAt' = event ->> 'startsAt');
   v := pg_temp.good('owner', 'biz.events.save', jsonb_build_object('eventId', e, 'event', event || '{"kind":"party"}'));
   perform pg_temp.yes('zmiana, okładka zostaje', v ->> 'kind' = 'party' and v -> 'cover' <> 'null');

@@ -5,6 +5,7 @@ import { deviceOf } from '../../device';
 import { Check, forUsers, invalid, newId, newest, notFound, overLimit, plain, uniq, type Ctx, type Handlers, type UserCtx } from '../context';
 import type { CollectionRow } from '../schema';
 import { HOUR, iso } from '../time';
+import { checkTown } from '../towns';
 import { friendsOf } from '../rules/friends';
 import { isTaken } from '../rules/handles';
 import { visitsOf } from '../rules/people';
@@ -59,7 +60,7 @@ export const me: Handlers = forUsers({
     };
   },
   'profile.wishes': wishesOf,
-  'profile.wish'(ctx, { kind, value, wanted }) {
+  'profile.wish'(ctx, { kind, value, wanted, town: townId }) {
     const check = new Check();
     check.oneOf('kind', kind, ['city', 'language'] satisfies WishKind[]);
     check.oneOf('wanted', wanted, [true, false]);
@@ -67,13 +68,16 @@ export const me: Handlers = forUsers({
     if (kind === 'language' && said) check.oneOf('value', said, Object.keys(WISH_LANGUAGES));
     // „Kraków 30-001”, a link or a telephone is no city.
     if (kind === 'city' && said && !/^[\p{L}][\p{L}\p{M}\s'’.-]*$/u.test(said)) check.add('value', 'format');
+    const town = kind === 'city' ? checkTown(check, townId) : null;
     check.done();
     const id = `${ctx.me.id}:${kind}:${plain(said)}`;
+    const old = ctx.db.get('wishes', id);
     if (!wanted) ctx.db.remove('wishes', id);
-    else if (!ctx.db.get('wishes', id)) {
+    else if (old) ctx.db.patch('wishes', id, { town: town?.id ?? old.town });
+    else {
       const most = kind === 'city' ? WISH.cities : WISH.languages;
       if (ctx.db.by('wishes', 'personId', ctx.me.id).filter((row) => row.kind === kind).length >= most) return overLimit('wishes', most);
-      ctx.db.put('wishes', { id, personId: ctx.me.id, kind, value: said, at: ctx.at });
+      ctx.db.put('wishes', { id, personId: ctx.me.id, kind, value: said, ...(town && { town: town.id }), at: ctx.at });
     }
     return wishesOf(ctx);
   },
