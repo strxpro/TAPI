@@ -99,7 +99,7 @@
   .re-page > textarea[data-size='5'] { font-size: min(4.5rem, 15vw); }
   .re-page > textarea[data-size='4'] { font-size: min(3.5rem, 12vw); }
   .re-with > button { min-height: 46px; }
-  .re-tools { gap: 7px; padding-bottom: 12px; }
+  .re-tools { gap: 7px; padding-bottom: calc(var(--safe-bottom, 0px) + 6px); }
 }
 
 /* ── sheets ── */
