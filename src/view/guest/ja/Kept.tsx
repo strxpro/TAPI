@@ -208,7 +208,7 @@ function Follows() {
 
 /* ──────────────────────────────────────────────────────── coupons and plans ── */
 
-function Coupons() {
+export function Coupons() {
   const t = useT(copy);
   const list = useQuery('coupons.mine', { status: 'active' });
   if (list.status !== 'ready') return <Trouble list={list} rows={2} />;
@@ -222,7 +222,7 @@ function Coupons() {
   );
 }
 
-function Plans() {
+export function Plans() {
   const t = useT(copy);
   const list = useQuery('plans.mine');
   if (list.status !== 'ready') return <Trouble list={list} />;

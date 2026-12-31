@@ -54,7 +54,13 @@
 .sheet-x:active::before { transform: scaleX(1.25); }
 .sheet-x:focus-visible { outline: 2px solid var(--ink); outline-offset: -8px; border-radius: var(--r-small); }
 
-/* The panel of the person takes all the room there is and scrolls inside its cards. */
-.sheet[data-sheet=me] { height: 100%; }
+/* The panel of the person is a screen of its own: from the top of the glass, with the menu lying over its lower edge. */
+.sheet-room:has(> .sheet-lift > [data-sheet=me]) { --edge-top: calc(var(--safe-top, 0px) + var(--strip-row, 0px) + var(--mark-row, 0px)); }
+.sheet-lift:has(> [data-sheet=me]) { inset: 0; transform: none; }
+.sheet-lift[data-moves]:has(> [data-sheet=me])::before { background: var(--full); }
+.sheet[data-sheet=me] { height: 100%; max-height: none; border-radius: 0; background: var(--full); }
 .sheet[data-sheet=me] > .sheet-body { display: flex; margin: 0; padding: 0; overflow: hidden; }
-.sheet[data-sheet=me] > .sheet-x { display: none; }
+.sheet[data-sheet=me] > .sheet-x { z-index: 1; top: calc(var(--edge-top) - 10px); height: 24px; }
+.sheet[data-sheet=me]:has(.ty-room) > .sheet-x { visibility: hidden; }
+/* The name of the demo stays over it. */
+.frame:has(> .sheet-room [data-sheet=me]) > .demo-mark { z-index: 6; }

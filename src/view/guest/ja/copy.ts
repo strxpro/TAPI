@@ -5,6 +5,12 @@ const FIRST = POINTS.visit + POINTS.firstVisit;
 
 export const copy = defineCopy({
   pl: {
+    hey: 'Cześć!', toBoard: 'Wróć na planszę', editMe: 'Zmień imię i zdjęcie', rLevel: 'Poziom', rRewards: 'Nagrody', rAlbum: 'Album', rNews: 'Nowości', rSettings: 'Ustawienia',
+    toLevel: '{points} do poziomu {level}', topLevel: 'Wyżej już nic nie ma', weekWord: { one: 'tydzień z rzędu', few: 'tygodnie z rzędu', many: 'tygodni z rzędu' }, fromStart: 'na start',
+    nowYours: 'do wzięcia teraz', inTown: 'Czeka: {town}', savedHint: 'na później', tableWord: 'Stolik', couponsHint: 'z punktów i stuknięć', unreadWord: 'do przeczytania', quietWord: 'wszystko wiesz', newsHint: 'damy Ci znać',
+    prizesTitle: 'Weź je za punkty', prizesStranger: `Pierwsza wizyta w lokalu to od razu ${FIRST} punktów.`, couponsTitle: 'Kupony trzymaj tutaj', couponsStranger: 'Odbierasz w telefonie, pokazujesz przy kasie.', plansTitle: 'Dzień ułożony za Ciebie', tables: 'Stoliki',
+    sNight: 'Noc', sLanguage: 'Język', sTown: 'Miejscowość', sBell: 'Dzwonek', sFirm: 'Firma', sMore: 'Więcej', on: 'włączony', off: 'wyłączony', bellOn: 'Damy Ci znać', bellOff: 'Bez zgody telefonu nie zadzwonimy', bellBlocked: 'Telefon to blokuje. Dotknij dzwonka, a otworzymy jego ustawienia',
+
     strangerTitle: 'Zaloguj się, żeby zbierać punkty', strangerText: 'Kupony, zapisane miejsca, poziomy i nagrody zapisują się tylko na koncie.', perk1: `${FIRST} pkt za pierwszą wizytę w lokalu`, perk2: 'Kupony i rezerwacje', perk3: 'Zapisane miejsca i plany dnia',
     signIn: 'Zaloguj się', haveVenueShort: 'Masz lokal?', bizSignIn: 'Zaloguj się jako firma',
     startTitle: 'Jeszcze chwila', startText: 'Zostały imię i zgody. Potem punkty zaczną się zbierać.', finish: 'Dokończ', newTerms: 'Mamy nowy regulamin', newTermsText: 'Przeczytaj i zdecyduj. Do tego czasu punkty i rezerwacje czekają.', read: 'Przeczytaj',
@@ -41,6 +47,12 @@ export const copy = defineCopy({
     myVenue: 'Twoja firma', myVenueText: 'Rezerwacje, oferty i menu', panel: 'Panel TAPI', panelText: 'Zgłoszenia, lokale i stojaki', haveVenue: 'Prowadzisz lokal?', haveVenueText: `Załóż konto firmowe, ${TRIAL.days} dni próby za 0 zł`,
   },
   en: {
+    hey: 'Hi there!', toBoard: 'Back to the board', editMe: 'Change your name and photo', rLevel: 'Level', rRewards: 'Rewards', rAlbum: 'Album', rNews: 'News', rSettings: 'Settings',
+    toLevel: '{points} until {level}', topLevel: 'This is the very top', weekWord: { one: 'week in a row', other: 'weeks in a row' }, fromStart: 'to start with',
+    nowYours: 'yours right now', inTown: 'Waiting: {town}', savedHint: 'for later', tableWord: 'Table', couponsHint: 'from points and taps', unreadWord: 'to read', quietWord: 'all caught up', newsHint: 'we’ll let you know',
+    prizesTitle: 'Swap points for them', prizesStranger: `A first visit to a venue is ${FIRST} points straight away.`, couponsTitle: 'Keep your coupons here', couponsStranger: 'Get them on the phone, show them at the till.', plansTitle: 'A day planned for you', tables: 'Tables',
+    sNight: 'Night', sLanguage: 'Language', sTown: 'Town', sBell: 'Bell', sFirm: 'Business', sMore: 'More', on: 'on', off: 'off', bellOn: 'We’ll let you know', bellOff: 'Without the phone’s permission we cannot ring', bellBlocked: 'The phone blocks it. Tap the bell and we’ll open its settings',
+
     strangerTitle: 'Sign in to collect points', strangerText: 'Coupons, saved places, levels and rewards are kept only in an account.', perk1: `${FIRST} pts for a first visit to a venue`, perk2: 'Coupons and bookings', perk3: 'Saved places and day plans',
     signIn: 'Sign in', haveVenueShort: 'Got a venue?', bizSignIn: 'Sign in as a business',
     startTitle: 'Almost there', startText: 'Your name and consents are left. Then points start to add up.', finish: 'Finish', newTerms: 'We have new terms', newTermsText: 'Read them and decide. Until then your points and bookings wait.', read: 'Read',
@@ -77,6 +89,12 @@ export const copy = defineCopy({
     myVenue: 'Your business', myVenueText: 'Bookings, offers and the menu', panel: 'TAPI panel', panelText: 'Reports, venues and stands', haveVenue: 'Do you run a venue?', haveVenueText: `Set up a business account, ${TRIAL.days} days’ trial for 0 zł`,
   },
   it: {
+    hey: 'Ciao!', toBoard: 'Torna alla bacheca', editMe: 'Cambia nome e foto', rLevel: 'Livello', rRewards: 'Premi', rAlbum: 'Album', rNews: 'Novità', rSettings: 'Impostazioni',
+    toLevel: '{points} al livello {level}', topLevel: 'Più in alto non si va', weekWord: { one: 'settimana di fila', other: 'settimane di fila' }, fromStart: 'si parte da qui',
+    nowYours: 'subito per te', inTown: 'Ti aspettano: {town}', savedHint: 'per dopo', tableWord: 'Tavolo', couponsHint: 'con punti e tocchi', unreadWord: 'da leggere', quietWord: 'tutto letto', newsHint: 'ti avvisiamo noi',
+    prizesTitle: 'Prendili con i punti', prizesStranger: `La prima visita in un locale vale subito ${FIRST} punti.`, couponsTitle: 'I coupon stanno qui', couponsStranger: 'Li prendi sul telefono, li mostri alla cassa.', plansTitle: 'La giornata già pronta', tables: 'Tavoli',
+    sNight: 'Notte', sLanguage: 'Lingua', sTown: 'Località', sBell: 'Avvisi', sFirm: 'Azienda', sMore: 'Altro', on: 'attivi', off: 'disattivati', bellOn: 'Ti avvisiamo noi', bellOff: 'Senza il permesso del telefono non possiamo avvisarti', bellBlocked: 'Il telefono li blocca. Tocca gli avvisi e apriamo le sue impostazioni',
+
     strangerTitle: 'Accedi per raccogliere punti', strangerText: 'Coupon, posti salvati, livelli e premi restano solo nell’account.', perk1: `${FIRST} punti per la prima visita in un locale`, perk2: 'Coupon e prenotazioni', perk3: 'Posti salvati e itinerari',
     signIn: 'Accedi', haveVenueShort: 'Hai un locale?', bizSignIn: 'Accedi come attività',
     startTitle: 'Ci siamo quasi', startText: 'Mancano il nome e i consensi. Poi i punti iniziano a sommarsi.', finish: 'Completa', newTerms: 'Ci sono nuove condizioni', newTermsText: 'Leggi e decidi. Nel frattempo punti e prenotazioni aspettano.', read: 'Leggi',

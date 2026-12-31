@@ -12,6 +12,9 @@ export default defineFeature({
     'guest.saved': () => import('./Saved'),
     'guest.interests': () => import('./Interests'),
   },
-  cards: { points: () => import('./Points'), saved: () => import('./Kept') },
+  cards: {
+    points: () => import('./Plansza'), saved: () => import('./Kept'), level: () => import('./Poziom'), rewards: () => import('./Rewards'),
+    album: () => import('./Album'), coupons: () => import('./Kieszen'), plans: () => import('./Plany'),
+  },
   sheets: { worlds: () => import('./WorldsSheet'), profile: () => import('./Profile') },
 });
