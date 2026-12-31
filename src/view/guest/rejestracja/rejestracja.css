@@ -14,7 +14,7 @@
 .rj-foot-room { flex: none; height: calc(max(var(--safe-bottom, 0px), var(--kb, 0px), 8px) + 84px); transition: height var(--kb-ms, 250ms) cubic-bezier(0.17, 0.59, 0.4, 0.77); }
 .rj-ask { flex: none; display: flex; align-items: center; gap: 12px; padding: 4px 20px 10px; outline: 0; }
 .rj-ask > div { flex: 1; min-width: 0; }
-.rj-ask .nazwa { font-weight: 900; }
+.rj-ask .nazwa { font-weight: 900; transform-origin: 0 0; transition: transform 240ms var(--ease); }
 .rj-pin-place { flex: none; width: 76px; height: 80px; }
 .rj-body { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; container-type: size; }
 @container (max-height: 176px) { .rj-words .we-note:not([role=alert]) { display: none; } }
@@ -97,6 +97,8 @@
 .rj-ways > button:active .rj-way-thing { transform: scale(1.1) rotate(-6deg); }
 
 .rj-face-room { flex: 1 1 0 !important; min-height: 96px; display: flex; align-items: center; justify-content: space-between; padding: 0 2px; }
+/* Whether the nick is free has to be seen above the keyboard. */
+.rj-face:has(input:focus) .rj-face-room { min-height: 60px; }
 .rj-face .k-button[data-size=small] { align-self: flex-start; margin-top: -4px; }
 
 .rj-ticks { gap: 14px; }
@@ -120,11 +122,12 @@
 .rj-young > .k-textbutton { align-self: center; }
 @keyframes rj-spill { from { clip-path: circle(0 at 50% 88%); } to { clip-path: circle(130vh at 50% 88%); } }
 .rj-doc { position: absolute; inset: 0; border-bottom: calc(max(var(--safe-bottom, 0px), 8px) + 6px) solid var(--surf); z-index: 3; overflow: hidden auto; background: var(--surf); color: var(--l, var(--onfull)) var(--d, var(--ink)); padding: calc(var(--safe-top, 0px) + 18px) 20px 0; }
-/* Whether the nick is free has to be seen above the keyboard. */
-.rj-step[data-step=face]:has(input:focus) .rj-ask { display: none; }
 @media (max-height: 720px) {
-  /* The keyboard takes half of a small phone: what is being written stays, the question has been read. */
-  .rj-step[data-step=town]:has(input:focus) .rj-ask, .rj-face:has(input:focus) .rj-face-room { display: none; }
+  /* The keyboard takes half of a small phone: the question stays where it is, only smaller, and what is written has to be seen. */
+  .rj-step:is([data-step=town], [data-step=face]):has(input:focus) .rj-ask { height: 66px; align-items: flex-start; }
+  .rj-step:is([data-step=town], [data-step=face]):has(input:focus) .rj-ask .nazwa { transform: scale(0.52); }
+  /* No room at all, but still in its place: the face goes into it, not into the corner of the screen. */
+  .rj-face:has(input:focus) .rj-face-room { flex: 0 0 0 !important; min-height: 0; margin-bottom: -12px; visibility: hidden; }
   .rj-lata-year:has(input:focus) { transform: scale(0.76); }
   .rj-ways small { max-width: 58%; font-size: 0.8125rem; }
   .rj-way-thing { transform: scale(0.72); }
@@ -135,7 +138,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .rj-step { animation: rj-fade 220ms linear both; }
-  .rj-rail > i, .rj-foot, .rj-foot-room { transition: none; }
+  .rj-rail > i, .rj-foot, .rj-foot-room, .rj-ask .nazwa { transition: none; }
   .rj-young, .rj-young-cake, .rj-tick > i > svg, .rj-lata-typed > span, .rj-lata-year[data-wrong] > div { animation: none; }
 }
 @keyframes rj-fade { from { opacity: 0; } }

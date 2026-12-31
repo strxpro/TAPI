@@ -80,7 +80,8 @@ export default function Send({ entryKey }: ScreenProps<'admin.send'>) {
       name={t('fresh')}
       scrollRef={box}
       footer={!title || !body || alcohol.length ? <Button icon="edit" onPress={() => void text()}>{t('writeFirst')}</Button>
-        : people === 0 ? <Button icon="people" onPress={() => void who()}>{t('changeWho')}</Button>
+        // The widest group cannot be made wider: there is nothing to change, only to wait for.
+        : people === 0 ? (narrowed ? <Button icon="people" onPress={() => void who()}>{t('changeWho')}</Button> : undefined)
         : <HoldButton word={t('hold')} sub={t(planned ? 'holdPlan' : 'holdSend')} label={`${t('hold')}, ${t(planned ? 'holdPlan' : 'holdSend')}`} busy={send.busy} disabled={people === undefined} onDone={() => void go()} />}
       top={
         <>
@@ -104,7 +105,7 @@ export default function Send({ entryKey }: ScreenProps<'admin.send'>) {
     >
       <div className="wys-form">
       {alcohol.length ? <Warn role="status">{t('alcohol', { words: alcohol.join(', ') })}</Warn>
-        : people === 0 ? <Warn role="status">{t('nobody')}</Warn>
+        : people === 0 ? <Warn role="status">{t(narrowed ? 'nobody' : 'nobodyYet')}</Warn>
         : night && title ? <Warn role="status">{t('night', { when: f.moment(arrives, { now }) })}</Warn>
         : title && body && others.length ? <Note>{t('asPolish', { langs: others.join(', ') })}</Note> : null}
       <List label={t('settings')}>
