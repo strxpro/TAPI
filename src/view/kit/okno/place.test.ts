@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { beyond, cutSpot, OUT, outside, photoSpot, POSE, seat, type Pose, type Scene } from './place';
+import { beyond, cutSpot, inFrame, OUT, outside, photoSpot, POSE, seat, type Pose, type Scene } from './place';
 
 const PINS = [{ x: 0, y: 0, w: 96, h: 100 }, { x: 40, y: 80, w: 220, h: 400 }, { x: 0, y: 0, w: 390, h: 844 }];
 const cut = { ratio: 0.89, at: { x: 0.07, y: 0.26, w: 0.93 } };
@@ -74,4 +74,22 @@ test('a thing from another photo finds a place in the window, however it was put
         assert.ok(w >= Math.min(pose[2] * 0.9, 0.45), `too small: ${seen}`);
       }
   assert.deepEqual(seat([0.5, 0.5, 0.5], 1, 1.16), [0.5, 0.5, 0.5], 'what fits stays where it was put');
+});
+
+test('in a low frame on a page nothing touches the edge of the screen or the name above', () => {
+  const box = { x: 0, y: 0, w: 350, h: 230 };
+  const most = OUT * box.w + 0.01;
+  for (const ratio of [0.5, 0.8, 1, 1.6])
+    for (const [x, y, w] of [[0.38, 0.62, 1.2], [0.72, 0.55, 1.1], [0.5, 0.6, 0.98], [0.5, 0.1, 0.7]] as const) {
+      const asked = { x: (x - w / 2) * box.w, y: y * box.h - (w * box.w) / ratio / 2, w: w * box.w };
+      const at = inFrame(box, asked, ratio);
+      const seen = JSON.stringify({ ratio, asked, at });
+      assert.ok(at.x >= -most && at.x + at.w <= box.w + most && at.y >= -most, seen);
+      assert.ok(at.y < box.h * 0.6 && at.y + at.w / ratio > box.h * 0.4, seen);
+    }
+  // From its own photograph it cannot be moved: too tall, and it stays inside; a little over the edge, and it peeps out.
+  const scene: Scene = { ratio: 1.5, focal: { x: 0.5, y: 0.5 }, cut: { ratio: 0.6, at: { x: 0.3, y: 0.1, w: 0.4 } } };
+  const held = outside(box, scene, 1, { x: 60, y: -90, w: 230 })!;
+  assert.deepEqual([held.left, held.right, held.top, held.low.left, held.low.right], [0, box.w, 0, 0, 0]);
+  assert.ok(outside(box, scene, 1, { x: 60, y: -12, w: 230 })!.top < 0);
 });

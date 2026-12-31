@@ -160,15 +160,32 @@ export interface Out {
   /** How low it may come out on each side of the window. */
   low: { left: number; right: number };
 }
-export function outside(box: Box, scene: Scene, tall = box.h / box.w): Out | null {
+
+/**
+ * A window that stays half open is a frame on the page, wide and low, and not a stop on the way to the screen. A thing from
+ * another picture gets smaller and moves until it stands in the frame; its foot may go behind the lower edge.
+ */
+export function inFrame(box: Box, { x, y, w }: Spot, ratio: number): Spot {
+  const most = OUT * 0.9 * box.w;
+  const wide = Math.min(w, LENT * box.w, 1.16 * box.h * ratio);
+  const high = wide / ratio;
+  const top = clamp(y + w / ratio / 2 - high / 2, box.y - most, Math.max(box.y - most, box.y + box.h - high * 0.86));
+  return { x: clamp(x + (w - wide) / 2, box.x - most, box.x + box.w + most - wide), y: top, w: wide };
+}
+
+/** `framed`: where the thing from its own photograph lies in a window that stays half open. */
+export function outside(box: Box, scene: Scene, tall = box.h / box.w, framed?: Spot): Out | null {
   const { cut, ratio } = scene;
   // A thing from another picture has been given a place where it fits.
   if (!cut?.at) return cut?.behind === undefined ? null : { left: box.x - box.w, right: box.x + 2 * box.w, top: box.y - box.h, low: { left: box.y + cut.behind * box.h, right: box.y + cut.behind * box.h } };
   const { at } = cut;
+  // Too tall for a low frame: it stays in its photograph, without a straight cut in the air above.
+  if (framed && framed.y < box.y - OUT * box.w) return { left: box.x, right: box.x + box.w, top: box.y, low: { left: box.y, right: box.y } };
   const edge = 0.012;
   // Big enough for the pixel of spare that every photograph has.
   const pin = { x: 0, y: 0, w: 1000, h: 1000 * Math.max(PIN, tall) };
-  const rest = cutSpot(pin, scene, photoSpot(pin, scene, 0), 0);
+  const by = pin.w / box.w;
+  const rest = framed ? { x: (framed.x - box.x) * by, y: (framed.y - box.y) * by, w: framed.w * by } : cutSpot(pin, scene, photoSpot(pin, scene, 0), 0);
   const most = OUT * 1.15 * pin.w;
   const left = at.x < edge || rest.x < -most;
   const right = at.x + at.w > 1 - edge || rest.x + rest.w > pin.w + most;

@@ -4,7 +4,7 @@ import { calm, clamp, lerp, onDraw, smooth, Spring, wake } from '../../motion/sp
 import { barwa, type Barwa } from '../../theme';
 import { Rysunek } from './drawings';
 import { cutOf, focalOf, isDark, refOf, useAddress, zoomOf, type Picture } from './picture';
-import { cutSpot, OUT, outside, photoSpot, type Cut, type Scene, type Spot } from './place';
+import { cutSpot, inFrame, OUT, outside, photoSpot, type Cut, type Scene, type Spot } from './place';
 import { boxPts, mixPts, pathOf, PIN, pinPts, windowPath, type Box } from './shape';
 import { watchSeen, watchSize, type Size } from './watch';
 
@@ -110,11 +110,14 @@ export function Okno({ photo, cut: given, kind = 'other', hue, size, tall = PIN,
     put(pic.current, spot, base.current.photo);
     if (scene.cut && out.current) {
       const high = from.h / from.w;
-      const at = cutSpot(box, scene, spot, part, high);
+      const asked = cutSpot(box, scene, spot, part, high);
+      // Half open and staying so: a frame on the page.
+      const framed = part === open && part > 0 && part < 1;
+      const at = framed && !scene.cut.at ? inFrame(box, asked, scene.cut.ratio) : asked;
       const grown = scene.cut.at ? 1 : lerp(0.84, 1, pop);
       const w = at.w * grown;
       put(thing.current, { x: at.x + (at.w - w) / 2, y: at.y + ((at.w - w) / scene.cut.ratio) * 0.7, w }, base.current.cut);
-      const edge = part < 0.999 ? outside(box, scene, high) : null;
+      const edge = part < 0.999 ? outside(box, scene, high, framed ? at : undefined) : null;
       if (edge) {
         const { left, right, low } = edge;
         const top = lerp(Math.max(low.left, low.right), edge.top, pop);

@@ -66,6 +66,7 @@ Menu na dole, awatar z pierścieniem punktów i nagłówki sekcji: miary dopisze
 - Rzecz wycięta z innego zdjęcia (`Cut.pose`) sama zmniejsza się i przesuwa, aż zmieści się w ramie. Rysunek stoi cały w środku.
 - Okno lokalu na ekranie głównym zajmuje najwyżej 45 % wysokości ekranu, a przy nim stoją logo i nazwa.
 - Najniższa pinezka ma proporcje logo (`PIN`, 23 : 22), wyższa do 1,9 szerokości. Szpic zawsze taki sam.
+- Okno zatrzymane w połowie (`open={0.93}`, stała liczba) to **ramka na stronie**: rzecz z innego zdjęcia maleje i przesuwa się, aż w niej stanie, a za wysoka rzecz z własnego zdjęcia zostaje w zdjęciu. Nic nie wchodzi na nazwę ani na krawędź ekranu. Tak stoi zdjęcie na karcie lokalu.
 - `open` 0 to pinezka, 1 cały element. Rzecz jedzie razem ze zdjęciem, dokładnie na swoim miejscu.
 - Rzecz ucięta przez krawędź zdjęcia (rękaw, stół) kończy się na ramie, więc nigdzie nie widać prostego cięcia w powietrzu.
 - Zdjęcie bez wycinka oddycha powoli w ramie (`alive`, tylko na widoku). Ciemne zdjęcie dostaje nocną zasłonę i białe litery, jasne jasną i atrament.
@@ -78,6 +79,7 @@ Menu na dole, awatar z pierścieniem punktów i nagłówki sekcji: miary dopisze
 
 - Jeden kształt w każdej wielkości: kwadrat z rogiem 28 % boku, od 24 do 96 px. `<ZnakLokalu>` rysuje go wszędzie: na oknie, kaflu, karcie lokalu, wizytówce, pinezce mapy, rezerwacji, w czacie.
 - Bez logo: pierwsza litera nazwy w jasnej pinezce, w kolorze lokalu. Ten sam kształt i rozmiar, więc nikt nie wygląda na pominiętego.
+- Logo wgrane bez tła leży na bieli, a bardzo jasne na ciemnym, więc nigdy nie zlewa się z tabliczką (`plateFor`).
 - Na zdjęciu i na krawędzi okna logo dostaje białą obwódkę (`rim`). Cienka linia wewnątrz trzyma białe logo na białym tle.
 - Nazwa stoi obok logo (`<PodpisLokalu>`); litery rosną razem z nim. Na zdjęciu oboje leżą na białej tabliczce, której róg pasuje do rogu logo.
 

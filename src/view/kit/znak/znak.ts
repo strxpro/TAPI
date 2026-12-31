@@ -1,5 +1,6 @@
 /** What stands on the plate of a place, without React: for a component, a pin on the map, a picture to be shared. */
 import type { Photo, VenueKind } from '../../api/contract';
+import { contrast, INK, WHITE } from '../../theme/colour';
 import { hueFor, tones } from '../../theme/tokens';
 import { pinPath } from '../okno/shape';
 
@@ -37,6 +38,12 @@ export function sampleSign(logo: Photo | null | undefined): Sign | null | undefi
 }
 /** The drawings are a part of the demo; without it they are fetched when somebody asks for one. */
 export const loadSigns = (): Promise<void> => (asked ??= import('./loga').then(() => undefined));
+
+/**
+ * What lies under a logo sent by a venue. Most logos have no ground of their own, and `color` is then the colour of the
+ * letters themselves: they go on white, and pale ones on ink. A logo with a ground covers the plate anyway.
+ */
+export const plateFor = (color: string): string => (contrast([color, WHITE]) < 1.7 ? INK : WHITE);
 
 /** The first letter or figure of the name; quotes, dots and dashes are skipped. */
 export const letterOf = (name: string): string => (/[\p{L}\p{N}]/u.exec(name)?.[0] ?? '?').toLocaleUpperCase('pl');

@@ -25,7 +25,7 @@ Wszystko z `../../kit`. Ekran nie ma własnych kolorów, czasów ani wibracji. P
 
 | Komponent | Użycie |
 |---|---|
-| `Okno` | `<Okno size={96} photo={v.cover} kind={v.kind} />`: nieruchome. Rosnące: element w rozmiarze rodzica, `open={sprężyna}` albo `ref.draw(część, { box, pop })`, w środku napisy, które pojawiają się razem ze zdjęciem |
+| `Okno` | `<Okno size={96} photo={v.cover} kind={v.kind} />`: nieruchome. Rosnące: element w rozmiarze rodzica, `open={sprężyna}` albo `ref.draw(część, { box, pop })`, w środku napisy, które pojawiają się razem ze zdjęciem. Ramka na stronie: `open={0.93} corner={36}`, rzecz sama się w niej mieści |
 | `Siatka` + `Kafel` | `<Siatka label="Miejsca">{lista.map((v) => <Kafel key={v.id} title note kind photo onPress />)}</Siatka>`. Zmień listę, a pola pojadą na nowe miejsca. `key` musi iść za lokalem, nie za numerem |
 | `Kafel` | `logo={v.logo}` przy każdym lokalu (`null` = pierwsza litera; bez tej właściwości pole nie jest lokalem), `size` (`s m l wysokie szerokie`, bez niego rytm), `look` (`rzecz zdjecie okno`, dobiera się sam), `field` (`full glow surf ink`), `big` (liczba), `dim` (zamknięte), `mine` (biała krawędź), `corner` (zakładka), `wait`. Poza siatką podaj `height` |
 | `Wycinek` | sama rzecz: `<Wycinek cut={…} size={120} edge />`, bez `cut` rysunek rodzaju |

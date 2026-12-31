@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { SAMPLE_LOGOS, sampleLogo } from './samples';
-import { letterOf, letterSign, loadSigns, sampleSign } from './znak';
+import { contrast } from '../../theme/colour';
+import { letterOf, letterSign, loadSigns, plateFor, sampleSign } from './znak';
 
 test('every sample logo has a drawing with all of its paints', async () => {
   assert.equal(sampleSign(sampleLogo('mlask')), undefined, 'not fetched before it is needed');
@@ -31,4 +32,8 @@ test('the letter is the first one of the name, whatever stands before it', () =>
 test('the same place has the same colours, its own hue wins over its kind', () => {
   assert.equal(letterSign({ name: 'A', kind: 'cafe' }).plate, letterSign({ name: 'B', kind: 'cafe' }).plate);
   assert.notEqual(letterSign({ name: 'A', kind: 'cafe', hue: 236 }).plate, letterSign({ name: 'A', kind: 'cafe' }).plate);
+});
+
+test('a logo without a ground of its own is never written in the colour of its plate', () => {
+  for (const color of ['#b3112e', '#ffffff', '#000000', '#ffd21e', '#7a7a7a', '#f4efe2', '#2f5bff']) assert.ok(contrast([color, plateFor(color)]) >= 1.7, color);
 });

@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { useAddress } from '../okno/picture';
-import { letterSign, loadSigns, sampleSign, type OfPlace } from './znak';
+import { letterSign, loadSigns, plateFor, sampleSign, type OfPlace } from './znak';
 
 export interface ZnakLokaluProps {
   /** Any place from the data: `VenueRef`, `VenueCard`, `ContactCard`. Without a logo its first letter is drawn. */
@@ -36,8 +36,9 @@ export function ZnakLokalu({ venue, size = 40, rim = false, alt, className, styl
     <span
       className={`znak ${className ?? ''}`}
       data-rim={rim || undefined}
+      data-own={picture || undefined}
       {...(alt ? { role: 'img', 'aria-label': alt } : { 'aria-hidden': true })}
-      style={{ '--znak': `${size}px`, ...sign?.paints, ...(!sign && logo && { backgroundColor: logo.color }), ...style } as CSSProperties}
+      style={{ '--znak': `${size}px`, ...sign?.paints, ...(!sign && logo && { '--plate': plateFor(logo.color) }), ...style } as CSSProperties}
     >
       {sign ? <svg viewBox="0 0 96 96" dangerouslySetInnerHTML={{ __html: sign.inside }} /> : null}
       {picture && url ? <img src={url} alt="" draggable={false} decoding="async" onError={() => setBroken(url)} /> : null}
