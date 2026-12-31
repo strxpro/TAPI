@@ -3,7 +3,7 @@
  * a big pin; nothing else. The town lies faint behind, and the tip of the frame points at where the place is. One spring moves the
  * names, the frames, the light and the map.
  */
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react';
 import type { VenueCard } from '../../api/contract';
 import { PullFeel } from '../../feel/pull';
 import { feel, Nazwa, Okno, PIN, pressOf, ZnakLokalu } from '../../kit';
@@ -179,8 +179,7 @@ export const Top = memo(function Top({ city, room, start, onVenue }: TopProps) {
       <div ref={stage} className="od-stage" {...drag} style={{ ...drag.style, height: geo.pin.y + geo.pin.h + 12 }} onClick={(event) => event.target === event.currentTarget && map.current?.unfold()}>
         {span(1).map(({ one, i }) => (
           <div key={one.id} ref={(el) => void (el ? names.current.set(i, el) : names.current.delete(i))} className="od-name" style={{ height: geo.text }} aria-hidden={i !== now || undefined}>
-            <Nazwa as="h2" max={geo.max} lines={2} width={room.width - 40} height={geo.name}>{one.name}</Nazwa>
-            <Who venue={one} size={room.height > 740 ? 48 : 42} />
+            <Named venue={one} geo={geo} room={room} />
           </div>
         ))}
         <i className="od-spot" style={{ top: geo.pin.y + geo.pin.h - 2 }} aria-hidden="true" />
@@ -206,7 +205,21 @@ export const Top = memo(function Top({ city, room, start, onVenue }: TopProps) {
 });
 
 /** The sign, one warm sentence the place says about itself, and what it is. A shut door and a paid place are always said. */
-function Who({ venue, size }: { venue: VenueCard; size: number }) {
+/** The name gets what its own sentence leaves: with two lines under it the letters are lower, never cut by the edge. */
+function Named({ venue, geo, room }: { venue: VenueCard; geo: Geo; room: Room }) {
+  const who = useRef<HTMLParagraphElement>(null);
+  const [under, setUnder] = useState(0);
+  const locale = useLocale();
+  useLayoutEffect(() => setUnder(who.current?.offsetHeight ?? 0), [venue, room, locale]);
+  return (
+    <>
+      <Nazwa as="h2" max={geo.max} lines={2} width={room.width - 40} height={Math.min(geo.name, geo.text - under - 6)}>{venue.name}</Nazwa>
+      <Who at={who} venue={venue} size={room.height > 740 ? 48 : 42} />
+    </>
+  );
+}
+
+function Who({ venue, size, at }: { venue: VenueCard; size: number; at: Ref<HTMLParagraphElement> }) {
   const t = useT(words);
   const f = useFormat();
   const locale = useLocale();
@@ -214,7 +227,7 @@ function Who({ venue, size }: { venue: VenueCard; size: number }) {
   const warm = f.pick(venue.tagline).trim();
   const kind = kindText(venue, locale);
   return (
-    <p className="od-who">
+    <p ref={at} className="od-who">
       <ZnakLokalu venue={venue} size={size} />
       <span>
         <b>{warm || kind}</b>

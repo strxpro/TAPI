@@ -8,9 +8,8 @@ import p4 from './cieszyn/kornel-i-przyjaciele-1-cut.avif';
 import p5 from './cieszyn/cukiernia-bajka-cieszyn-1.avif';
 import p6 from './cieszyn/cukiernia-bajka-cieszyn-1-cut.avif';
 import p7 from './cieszyn/herbaciarnia-laja-1.avif';
-import p8 from './cieszyn/herbaciarnia-laja-1-cut.avif';
-import p9 from './cieszyn/wieza-piastowska-3.avif';
-import p10 from './cieszyn/wieza-piastowska-3-cut.avif';
+import p8 from './cieszyn/wieza-piastowska-3.avif';
+import p9 from './cieszyn/wieza-piastowska-3-cut.avif';
 import type { ListedPlace } from '../../api/demo/seed/listed';
 
 export default {
@@ -25,8 +24,7 @@ export default {
     'cukiernia-bajka-cieszyn-1': p5,
     'cukiernia-bajka-cieszyn-1-cut': p6,
     'herbaciarnia-laja-1': p7,
-    'herbaciarnia-laja-1-cut': p8,
-    'wieza-piastowska-3': p9,
-    'wieza-piastowska-3-cut': p10,
+    'wieza-piastowska-3': p8,
+    'wieza-piastowska-3-cut': p9,
   },
 };

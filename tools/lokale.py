@@ -55,7 +55,7 @@ LOOK = {
     'pod-merkurym': {'first': 1, 'cut': 'pod-merkurym-4-cut', 'pose': {'pin': [0.66, 0.8, 0.8], 'full': [0.6, 0.7, 0.92]}},
     'kornel-i-przyjaciele': {'first': 2, 'cut': 'kornel-i-przyjaciele-1-cut', 'pose': {'pin': [0.62, 0.82, 0.86], 'full': [0.58, 0.72, 0.96]}},
     'cukiernia-bajka-cieszyn': {'first': 1, 'cut': '-cut'},
-    'herbaciarnia-laja': {'first': 1, 'cut': '-cut'},
+    'herbaciarnia-laja': {'first': 1},
     'wieza-piastowska': {'first': 3, 'cut': '-cut'},
     'brovar-16': {'first': 2, 'cut': 'brovar-16-3-cut', 'pose': PIZZA},
     'wodna-wieza': {'first': 1, 'cut': '-cut'},

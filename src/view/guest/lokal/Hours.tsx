@@ -23,9 +23,10 @@ export function Hours({ venue }: { venue: VenueDetail }) {
   const today = todayAt(venue);
   const [h = 0, m = 0] = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: venue.timezone }).format(data.serverNow()).split(':').map(Number);
   const unknown = venue.open.why === 'no_hours';
-  // The line of today says how it is today. The other days show the usual week.
-  const day = venue.exceptions.find(({ date }) => date === today);
-  const week = day ? { ...venue.week, [weekdayOf(today)]: day.ranges } : venue.week;
+  // Seven days from today as they will be. A long break would leave seven empty lines: then only today is told, and the usual week stays.
+  const soon = Array.from({ length: 7 }, (_, i) => new Date(Date.parse(`${today}T12:00:00Z`) + i * 86_400_000).toISOString().slice(0, 10));
+  const real = soon.map((date) => [weekdayOf(date), venue.exceptions.find((one) => one.date === date)?.ranges ?? venue.week[weekdayOf(date)]] as const);
+  const week = { ...venue.week, ...Object.fromEntries(real.some(([, ranges]) => ranges.length) ? real : real.slice(0, 1)) };
   const notes = [venue.listing?.seasonNote, venue.listing?.hoursNote].flatMap((note) => (note ? f.pick(note) : []));
   const told = unknown || notes.some((note) => /święt|holiday|fest(a|iv)/i.test(note));
   return (
