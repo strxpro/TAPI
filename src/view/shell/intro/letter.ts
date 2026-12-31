@@ -33,7 +33,7 @@ const [MID, FOOT, KNEE, R0, L0, HALF] = [35.5, -12.5, -71, 25, 13.5, 15.5];
 const END = 5.5;
 const CAP = 7;
 /** The ramp: a wider turn, a longer tail and how far it turns up. */
-const RAMP = { r: 33, tail: 40, turn: (62 * Math.PI) / 180, thick: 1.06 };
+const RAMP = { r: 33, tail: 42, turn: (75 * Math.PI) / 180, thick: 1.06 };
 const Q = Math.PI / 2;
 
 /** Never shorter than in the sign, also when the foot springs past it. */

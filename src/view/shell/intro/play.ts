@@ -46,11 +46,20 @@ export interface Play {
 
 /* ─────────────────────────────────────────────────── the clock, in ms ── */
 
-const AT = { fall: 300, hit: 555, out: 930, a: 1030, p: 1175, i: 1310, land: 1490, still: 1800, lift: 1850, middle: 2090, grow: 2196, deep: 2268, end: 3000 } as const;
+/** The ball leaves the "t", sits down on the "i", and the word stands. */
+const OUT = 1105;
+const LAND = OUT + 490;
+const STILL = LAND + 290;
+const AT = {
+  fall: 410, hit: 770, out: OUT, a: OUT + 90, p: OUT + 205, i: OUT + 315, land: LAND, still: STILL,
+  lift: STILL + 50, middle: STILL + 290, grow: STILL + 396, deep: STILL + 468, end: STILL + 1200,
+} as const;
 type Letter = 't' | 'a' | 'p' | 'i';
 const LETTERS: readonly Letter[] = ['t', 'a', 'p', 'i'];
 /** When each letter leaves for the pin and when it is in. The gaps get shorter: a wave, not a queue. */
-const FLY: Readonly<Record<Letter, readonly [number, number]>> = { t: [1868, 2112], a: [1926, 2168], p: [1978, 2218], i: [2024, 2262] };
+const FLY: Readonly<Record<Letter, readonly [number, number]>> = {
+  t: [STILL + 68, STILL + 312], a: [STILL + 126, STILL + 368], p: [STILL + 178, STILL + 418], i: [STILL + 224, STILL + 462],
+};
 export const LENGTH: Readonly<Record<Mode, number>> = { full: AT.end, short: 900, calm: 500 };
 const TOUCHES: readonly (readonly [number, FeelName])[] = [
   [AT.hit, 'bum'], [AT.out, 'rozped'], [AT.a, 'przeskok'], [AT.p, 'przeskok'], [AT.i, 'przeskok'], [AT.land, 'laduje'],
@@ -75,9 +84,9 @@ function letterAt(t: number): Shape {
   const kick = t - AT.out;
   return {
     // The foot curls up when it sees the ball coming, gives under it, and springs back when it has thrown it.
-    bend: spring(t - 385, 420, 25) * (1 - spring(kick, 640, 17)) - 0.12 * Math.exp(-(((t - AT.out + 45) / 50) ** 2)),
-    squash: push(t - AT.hit, 5.6, 1500, 19) - 0.05 * hump(t, 380, 160, AT.hit - 12, 25) - push(kick, 1.8, 900, 20),
-    lean: -push(kick, 330, 420, 15) - 3.2 * hump(t, 700, 230, AT.out, 120),
+    bend: spring(t - AT.hit + 210, 420, 25) * (1 - spring(kick, 640, 17)) - 0.12 * Math.exp(-(((t - AT.out + 45) / 50) ** 2)),
+    squash: push(t - AT.hit, 5.6, 1500, 19) - 0.05 * hump(t, AT.hit - 200, 180, AT.hit - 12, 25) - push(kick, 1.8, 900, 20),
+    lean: -push(kick, 330, 420, 15) - 3.2 * hump(t, AT.out - 230, 230, AT.out, 120),
     droop: push(t - AT.hit - 12, 620, 1100, 15),
     ball: null,
     swell: 0,
@@ -85,38 +94,38 @@ function letterAt(t: number): Shape {
 }
 
 /**
- * One gravity from the edge of the screen to the landing. The throw has to end on the "i", so it gives the gravity,
- * the speed off the foot and, by trying, the speed into the letter.
+ * One gravity from the edge of the screen to the landing, in px, because the eye sees the glass and not the sign. The foot
+ * of the "t" gives the direction of the throw and the "i" its end; from the two follow the gravity and the speed off the
+ * foot, and by trying, how much of its speed the ball loses when it drops into the letter.
+ * `k`: px in a unit while the ball is in the letter. `drop0`: how fast it already is at the edge of the screen.
  */
-function rideOf() {
+function rideOf(k: number, from: readonly [number, number], to: readonly [number, number], slope: number, height: number) {
   const T = (AT.land - AT.out) / 1000;
-  const foot = letterAt(AT.out);
-  const { end } = track(0, foot.bend);
-  const last = track(end, foot.bend);
-  const [x0, y0] = whole(last.x, last.y, foot);
-  const slope = -last.dy / last.dx;
-  const [dx, dy] = [DOT.x - x0, DOT.y - y0];
+  const falls = (AT.hit - AT.fall) / 1000;
+  const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
   const g = (2 * (dy + dx * slope)) / (T * T);
   const vx = dx / T;
   const vy = (dy - (g * T * T) / 2) / T;
-  const goal = Math.hypot(vx, vy);
+  const drop0 = Math.max(0, height / falls - (g * falls) / 2);
+  const { end } = track(0, letterAt(AT.out).bend);
+  const goal = Math.hypot(vx, vy) / k;
   const n = AT.out - AT.hit;
   const s = new Float32Array(n + 1);
   const v = new Float32Array(n + 1);
   const run = (into: number, kick: number): void => {
     let at = -BALL;
-    let now = 880;
+    let now = (drop0 + g * falls) / k;
     for (let i = 0; i <= n; i++) {
       s[i] = at;
       v[i] = now;
-      now += (g * track(Math.max(0, at), 1).dy - Math.max(0, now - into) * 85 * Math.exp(-Math.max(0, at + BALL) / 9) + (at > end / 2 ? kick : 0)) / 1000;
+      now += ((g / k) * track(Math.max(0, at), 1).dy - Math.max(0, now - into) * 60 * Math.exp(-Math.max(0, at + BALL) / 14) + (at > end / 2 ? kick : 0)) / 1000;
       at += now / 1000;
     }
   };
   let kick = 0;
   let into = 0;
   for (let j = 0; j < 12; j++) {
-    let [low, high] = [20, 700];
+    let [low, high] = [5, 900];
     for (let i = 0; i < 12; i++) {
       into = (low + high) / 2;
       run(into, kick);
@@ -129,12 +138,11 @@ function rideOf() {
   for (let i = 0; i <= n; i++) s[i] = (s[i] ?? 0) - (over * i) / n;
   const look = (all: Float32Array, t: number): number => {
     const i = clamp(t - AT.hit, 0, n - 0.001);
-    const k = Math.floor(i);
-    return mix(all[k] ?? 0, all[k + 1] ?? 0, i - k);
+    const q = Math.floor(i);
+    return mix(all[q] ?? 0, all[q + 1] ?? 0, i - q);
   };
-  return { g, x0, y0, vx, vy, end, angle: (Math.atan2(vy, vx) * 180) / Math.PI, s: (t: number) => look(s, t), v: (t: number) => look(v, t) };
+  return { g, drop0, falls, x0: from[0], y0: from[1], vx, vy, end, s: (t: number) => look(s, t), v: (t: number) => look(v, t) };
 }
-let worked: ReturnType<typeof rideOf> | undefined;
 
 /** How each letter goes into the pin: its middle, the way it swings out (in widths of the screen) and how far it turns. */
 const PATHS: Readonly<Record<Letter, { x: number; y: number; bx: number; by: number; turn: number }>> = {
@@ -162,7 +170,6 @@ type Part = Letter | `${Letter}2` | 'pin' | 'core' | 'hole';
 export function play({ box, host: hostOf, mode, paints, feel, ready, onShow }: Options): Play {
   const { width: W, height: H } = box.getBoundingClientRect();
   const C = { x: W / 2, y: H * 0.465 };
-  const ride = (worked ??= rideOf());
   /** The ball has a colour of its own: it is painted over the hole it makes in the letter. */
   const coloured = paints.pin !== paints.ink;
   /** From outside in: the pin itself, the light in it, and the rest. */
@@ -170,6 +177,8 @@ export function play({ box, host: hostOf, mode, paints, feel, ready, onShow }: O
   /** px in one unit of the sign: the "t" alone, then the whole word. */
   const wordK = Math.min(1.1, (W * 0.76) / WORD.box.w);
   const soloK = Math.min(wordK * 2.45, (H * 0.39) / 137);
+  /** While the ball rides: a little smaller, so its whole way fits on the screen. */
+  const rideK = soloK * 0.76;
   const midY = H * 0.485;
 
   /* ── what is on the screen ── */
@@ -196,28 +205,38 @@ export function play({ box, host: hostOf, mode, paints, feel, ready, onShow }: O
   const move = (k: Part, m: Matrix): void => write(k, 'transform', text(m));
 
   /* ── where things are ── */
-  const base = { x0: W / 2 - (37 - STEM) * soloK, y0: midY + 68.5 * soloK, x1: W / 2 - (181 - STEM) * wordK, y1: midY + 59.5 * wordK };
-  /** The "t" stands in the middle, then moves aside to make room, and a moment later everything gets smaller. */
+  const base = {
+    x0: W / 2 - (37 - STEM) * soloK, y0: midY + 68.5 * soloK,
+    xr: W * 0.19, yr: midY + 68.5 * rideK,
+    x1: W / 2 - (181 - STEM) * wordK, y1: midY + 59.5 * wordK,
+  };
+  /** The "t" steps aside before the ball comes. While the ball falls and rides nothing else moves; the view opens for the word only when the ball is in the air. */
   function camera(t: number): Matrix {
-    const go = softer(span(t, 500, 980));
-    const k = Math.exp(mix(Math.log(soloK), Math.log(wordK), softer(span(t, 640, 1180))));
-    return [k, 0, 0, k, mix(base.x0, base.x1, go) - STEM * k, mix(base.y0, base.y1, go)];
+    const a = softer(span(t, 110, AT.fall - 20));
+    const b = softer(span(t, AT.out - 20, AT.land - 130));
+    const k = Math.exp(mix(mix(Math.log(soloK), Math.log(rideK), a), Math.log(wordK), b));
+    return [k, 0, 0, k, mix(mix(base.x0, base.xr, a), base.x1, b) - STEM * k, mix(mix(base.y0, base.yr, a), base.y1, b)];
   }
+  const onGlass = (m: Matrix, x: number, y: number): [number, number] => [m[0] * x + m[4], m[3] * y + m[5]];
   const word = camera(AT.end);
-  const edge = -midY / soloK - 68.5 - BALL * 1.3;
-  /** The ball while it falls, rides and flies. `s`: how far along the letter it is, when it is in it. */
+  const stand = camera(AT.out - 30);
+  const top = onGlass(stand, 0, -137 - BALL)[1];
+  const ride = (() => {
+    const foot = letterAt(AT.out);
+    const last = track(track(0, foot.bend).end, foot.bend);
+    return rideOf(rideK, onGlass(stand, ...whole(last.x, last.y, foot)), onGlass(word, DOT.x, DOT.y), -last.dy / last.dx, top + BALL * rideK * 1.4);
+  })();
+  /** The ball on the glass, px, while it falls, rides and flies. `s`: how far along the letter it is, when it is in it. */
   function ballAt(t: number, shape: Shape): { x: number; y: number; vx: number; vy: number; s: number | null } {
     if (t < AT.hit) {
-      const all = (AT.hit - AT.fall) / 1000;
       const x = (t - AT.fall) / 1000;
-      const v0 = (-137 - BALL - edge) / all - (ride.g * all) / 2;
-      return { x: STEM, y: edge + v0 * x + (ride.g * x * x) / 2, vx: 0, vy: v0 + ride.g * x, s: null };
+      return { x: base.xr, y: top - ride.drop0 * (ride.falls - x) - (ride.g * (ride.falls * ride.falls - x * x)) / 2, vx: 0, vy: ride.drop0 + ride.g * x, s: null };
     }
     if (t < AT.out) {
       const s = ride.s(t);
-      const v = ride.v(t);
+      const v = ride.v(t) * rideK;
       const q = track(Math.max(0, s), shape.bend);
-      const [x, y] = whole(q.x, q.y + Math.min(0, s), shape);
+      const [x, y] = onGlass(camera(t), ...whole(q.x, q.y + Math.min(0, s), shape));
       return { x, y, vx: q.dx * v, vy: q.dy * v, s };
     }
     const x = (Math.min(t, AT.land) - AT.out) / 1000;
@@ -268,26 +287,23 @@ export function play({ box, host: hostOf, mode, paints, feel, ready, onShow }: O
     const b = ballAt(t, shape);
     const air = t >= AT.out;
     const lifted = t > AT.lift;
-    // The ball: pulled long by its speed, rolling.
-    const long = 1 + Math.min(0.22, Math.hypot(b.vx, b.vy) / 5200) * (1 - span(t, AT.out + 40, AT.out + 240));
+    // The ball: pulled long by its speed, rolling. In the letter it is a part of its shape, so there it is drawn in the units of the sign.
+    const long = 1 + Math.min(0.2, Math.hypot(b.vx, b.vy) / 7000);
     const dir = (Math.atan2(b.vy, b.vx) * 180) / Math.PI;
-    const pulled: Matrix = [long, 0, 0, 1 / Math.sqrt(long), 0, 0];
-    const stretched = times(place(b.x, b.y, 1, 1, dir), pulled);
+    const stretched = times(place((b.x - cam[4]) / cam[0], (b.y - cam[5]) / cam[0], 1, 1, dir), [long, 0, 0, 1 / Math.sqrt(long), 0, 0]);
     const spin = 2.4 * (t < AT.hit ? (t - AT.hit) * 0.12 : ride.s(t) + BALL) + (air ? 230 * (1 - Math.exp(-(t - AT.out) / 115)) : 0);
-    const shine = 1 - smooth(span(t, AT.out + 60, AT.out + 250));
-    const r = mix(BALL, PIN, smooth(span(t, AT.out, 1280)));
-    const mark = shine > 0.02 ? glint(r * mix(0.4, 1, shine), times(stretched, place(0, 0, 1, 1, spin - dir))) : '';
+    const ball = drop(BALL, 0, stretched) + glint(BALL, times(stretched, place(0, 0, 1, 1, spin - dir)));
     // While the ball is in the "t" both are one shape, so the ball is a hole in the ink.
     if (b.s !== null) {
       shape.ball = b.s;
       shape.swell = 3.6 * smooth(span(b.s, -6, 12)) * (1 - smooth(span(b.s, ride.end - 12, ride.end + 2)));
     }
-    const inside = t > AT.hit - 60 && !air;
-    write('t', 'd', t < 375 || t > 1720 ? L.t : outlineOf(shape) + (inside ? drop(BALL, 0, stretched) + mark : ''));
+    const inside = t > AT.hit - 28 && !air;
+    write('t', 'd', t < AT.hit - 220 || t > AT.still - 80 ? L.t : outlineOf(shape) + (inside ? ball : ''));
     // The landing: the pin and the top of the "i" give together.
     const hit = t - AT.land;
-    const hitX = push(hit, ride.vx * 0.62, 900, 27);
-    const hitY = push(hit, ride.vy + (ride.g * (AT.land - AT.out)) / 1000, 1900, 36);
+    const hitX = push(hit, (ride.vx / wordK) * 0.62, 900, 27);
+    const hitY = push(hit, Math.min(470, (ride.vy + (ride.g * (AT.land - AT.out)) / 1000) / wordK), 1900, 36);
     const crouch = 7 * hump(t, AT.still - 10, 58, AT.lift, 35);
     for (const k of LETTERS) {
       const { x, from, turn } = RISE[k];
@@ -325,14 +341,22 @@ export function play({ box, host: hostOf, mode, paints, feel, ready, onShow }: O
       move('core', unit(waveAt(t, 1)));
       return;
     }
-    const tail = 1.85 * smooth(span(t, AT.out - 8, 1070)) - 0.85 * smooth(span(t, 1070, 1390));
-    const tilt = t < 1150 ? mix(90 + ride.angle, 41, smooth(span(t, AT.out, 1150))) : 41 * (1 - smooth(span(t, 1150, AT.land + 40)));
+    if (air && hit < 0) {
+      // Its tail grows behind it, trails the way it flies, and hangs down just before the landing.
+      const p = span(t, AT.out, AT.land);
+      const tail = 1.5 * smooth(span(p, -0.02, 0.3)) - 0.5 * smooth(span(p, 0.3, 0.85));
+      const tilt = ((Math.atan2(b.vx, -b.vy) * 180) / Math.PI) * (1 - smooth(span(p, 0, 0.93)));
+      const pull = 1 + (long - 1) * (1 - p * 0.6);
+      const m = times(place(b.x, b.y, 1, 1, tilt), [1 / Math.sqrt(pull), 0, 0, pull, 0, 0]);
+      const r = mix(BALL * rideK, PIN * word[0], smooth(span(t, AT.out, AT.land - 60)));
+      const shine = 1 - smooth(span(t, AT.out + 60, AT.out + 250));
+      move('pin', place(0, 0));
+      write('pin', 'd', drop(r * (1 - 0.13 * Math.max(0, tail - 1)), tail, m) + (shine > 0.02 ? glint(r * mix(0.4, 1, shine), times(m, place(0, 0, 1, 1, spin))) : ''));
+      return;
+    }
     const flat = clamp(hitY / 60, -0.12, 0.2) + crouch * 0.02;
-    const m = !air ? stretched
-      : hit < 0 ? times(place(b.x, b.y, 1, 1, tilt), [1 / Math.sqrt(long), 0, 0, long, 0, 0])
-      : place(DOT.x + hitX, TIP + hitY + crouch - hop, 1 + flat, 1 - flat, tilt - push(hit, 420, 620, 21), 0, -DOT.y + TIP);
     move('pin', cam);
-    write('pin', 'd', drop(air ? r * (1 - 0.13 * Math.max(0, tail - 1)) : BALL, air ? tail : 0, m) + (t < AT.out + 260 ? mark : ''));
+    write('pin', 'd', air ? drop(PIN, 1, place(DOT.x + hitX, TIP + hitY + crouch - hop, 1 + flat, 1 - flat, -push(hit, 300, 620, 21), 0, -DOT.y + TIP)) : ball);
   }
 
   /* ── through the pin ── */
