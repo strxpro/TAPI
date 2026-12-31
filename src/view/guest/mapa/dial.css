@@ -19,5 +19,5 @@
 .dial-mark { position: absolute; top: -9px; width: 0; height: 0; border: 9px solid transparent; border-left-color: var(--ink); border-right: 0; }
 .dial-name { position: absolute; top: 0; right: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; margin-top: -30px; white-space: nowrap; visibility: hidden; transform-origin: 100% 30px; color: var(--ink); --_h: var(--mist); text-shadow: 2px 0 0 var(--_h), -2px 0 0 var(--_h), 0 2px 0 var(--_h), 0 -2px 0 var(--_h), 2px 2px 0 var(--_h), -2px 2px 0 var(--_h), 2px -2px 0 var(--_h), -2px -2px 0 var(--_h), 0 0 10px var(--_h); }
 .dial-name > b { font: 900 54px/58px var(--font-head); letter-spacing: -.045em; }
-.dial-name > small { max-width: 190px; white-space: normal; text-wrap: balance; text-align: right; padding: 4px 13px 5px; border-radius: 12px; background: var(--full); color: var(--onfull); font-size: 16px; line-height: 20px; font-weight: 700; text-shadow: none; opacity: 0; transition: opacity var(--fade); }
+.dial-name > small { width: max-content; max-width: 190px; white-space: normal; text-wrap: balance; text-align: right; padding: 4px 13px 5px; border-radius: 12px; background: var(--full); color: var(--onfull); font-size: 16px; line-height: 20px; font-weight: 700; text-shadow: none; opacity: 0; transition: opacity var(--fade); }
 .dial-name[data-on] > small { opacity: 1; }

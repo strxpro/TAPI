@@ -49,7 +49,7 @@ const DECK = { tall: 196, small: 124 } as const;
 const GROWS = 150;
 /** A pin stands above its point: it takes so much of the room under the top bar, px. */
 const HEAD = 46;
-/** Closer to another pin than this it is hardly seen, px. */
+/** Closer to the chosen pin than this it is hardly seen, px. */
 const COVERED = 36;
 const WAY = 262;
 const LOW_PHONE = 740;
@@ -58,6 +58,8 @@ const SIDE = 20;
 const FIRST = 14.9;
 /** A touched pin is seen from this close at least. */
 const CLOSE = 15.6;
+/** Metres in a pixel. */
+const groundPx = (lat: number, zoom: number): number => (78271.517 * Math.cos((lat * Math.PI) / 180)) / 2 ** zoom;
 const NOBODY: never[] = [];
 
 export default function Map(props: ScreenProps<'guest.map'>) {
@@ -148,7 +150,6 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
     : nearest.map((pin) => ({ id: pin.id, name: pin.name, hue: pin, lat: pin.lat, lng: pin.lng, pin }))), [isEvents, events, nearest, f]);
   const middle = items.find(({ id }) => id === chosen) ?? items[0] ?? null;
   const middleId = middle?.id ?? null;
-  const middleLat = middle?.lat ?? null;
   // Places that are already known: the map begins over the nearest one, so its first picture is the right one.
   const view = useRef<(LatLng & { zoom?: number }) | undefined>(middle ? { lat: middle.lat, lng: middle.lng, zoom: FIRST } : undefined);
   useLight(entryKey, middle?.hue ?? null);
@@ -164,8 +165,9 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
     : shown.map((pin) => ({ id: pin.id, lat: pin.lat, lng: pin.lng, label: pin.name, state: pin.visited ? 'visited' : pin.open ? 'open' : 'closed', offer: pin.offer, sponsored: pin.sponsored }))), [isEvents, events, shown, f]);
   const renderPin = useCallback((pin: MapPin, state: PinState) => {
     const spot = spots[pin.id];
-    return spot ? <Sign spot={spot} form={formOf(state)} count={state.count} others={state.count > 1 ? state.pins.map((one) => spots[one.id]?.kind ?? 'other') : NOBODY} above={middleLat !== null && pin.lat > middleLat} covered={state.room < COVERED} /> : null;
-  }, [spots, middleLat]);
+    return spot ? <Sign spot={spot} form={formOf(state)} count={state.count} others={state.count > 1 ? state.pins.map((one) => spots[one.id]?.kind ?? 'other') : NOBODY} above={middle !== null && pin.lat > middle.lat} covered={middle !== null && pin.id !== middle.id && metresBetween(pin, middle) / groundPx(pin.lat, state.zoom) < COVERED} /> : null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [spots, middleId]);
 
   // Until somebody takes the map in the hand, it stands over the place whose card is in the middle.
   const started = useRef(false);

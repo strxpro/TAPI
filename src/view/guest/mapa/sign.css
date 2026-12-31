@@ -27,7 +27,7 @@
 .sign[data-form=chosen] :is(.sign-offer, .sign-been) { margin: 5px; }
 .sign-plate { position: absolute; left: 50%; top: calc(100% + 5px); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; width: max-content; max-width: 156px; padding: 5px 11px 6px; border-radius: 13px; background: var(--surf); color: var(--ink); box-shadow: 0 5px 14px -8px var(--cast); animation: sign-say 260ms var(--ease) both; }
 .sign-plate > b { max-width: 134px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-align: center; text-wrap: balance; overflow-wrap: anywhere; font-size: 14px; line-height: 17px; font-weight: 750; letter-spacing: -.012em; }
-.sign-plate > small { font-size: 12.5px; line-height: 16px; font-weight: 600; color: var(--sub); white-space: nowrap; }
+.sign-plate > small { max-width: 134px; font-size: 12.5px; line-height: 16px; font-weight: 600; color: var(--sub); text-align: center; text-wrap: balance; }
 .sign-plate > small:empty { display: none; }
 .sign[data-form=door] .sign-plate { padding: 9px 9px 8px; border-radius: 18px; max-width: 190px; }
 .sign[data-form=door] .sign-plate > b { max-width: 172px; font-size: 17px; line-height: 21px; }

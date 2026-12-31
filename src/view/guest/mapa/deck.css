@@ -69,7 +69,9 @@
 .bands > li > button:active { transform: scale(.985); }
 .band-say { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .band-say > b { font: 850 min(1.3125rem, 6vw)/1.04 var(--font-head); letter-spacing: -.03em; overflow-wrap: break-word; text-wrap: balance; }
-.band-say > small { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: var(--t-small); line-height: 1.2; font-weight: 650; }
+.band-say > small > svg { display: inline; margin-right: 4px; vertical-align: -2px; }
+.band-say > small > i { display: inline-block; }
+.band-say > small { font-size: var(--t-small); line-height: 1.2; font-weight: 650; }
 .band-far { flex: none; display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; }
 .band-far > b { font: 900 min(1.3125rem, 6vw)/1 var(--font-head); letter-spacing: -.035em; white-space: nowrap; }
 .band-far > small { margin-top: 4px; font-size: 13px; font-weight: 650; white-space: nowrap; }
