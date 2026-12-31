@@ -32,6 +32,8 @@ export default function SendTo({ params, close }: SheetProps<'talk-to'>) {
   const keys = useRef(new Map<string, string>());
   const keyOf = (what: string) => keys.current.get(what) ?? (keys.current.set(what, crypto.randomUUID()), keys.current.get(what)!);
   const [error, setError] = useState<ApiError | null>(null);
+  const nobody = list.data?.items.length === 0;
+  const outside = params.what === 'photo' && params.outside;
   const rows = (list.data?.items ?? []).filter(({ name }) => bare(name).includes(bare(typed.trim())));
 
   const pick = (id: Id) => {
@@ -53,7 +55,7 @@ export default function SendTo({ params, close }: SheetProps<'talk-to'>) {
       if (sent) {
         feel('poszlo');
         const names = to.map((id) => list.data?.items.find((one) => one.id === id)?.name);
-        say(to.length === 1 && names[0] ? t('sentTo', { name: names[0] }) : t('sentMany', { count: to.length }));
+        if (params.what !== 'photo' || !params.quiet) say(to.length === 1 && names[0] ? t('sentTo', { name: names[0] }) : t('sentMany', { count: to.length }));
         close({ talkIds: to });
       }
     } catch (why) {
@@ -72,7 +74,7 @@ export default function SendTo({ params, close }: SheetProps<'talk-to'>) {
       <SheetHead title={t('sendTo')} />
       {params.what === 'forward' ? <What from={params.from} id={params.id} /> : null}
       {(list.data?.items.length ?? 0) > 7 ? <SearchField label={t('findTalk')} clearLabel={t('close')} value={typed} onChange={setTyped} autoComplete="off" /> : null}
-      {list.status === 'loading' ? <Wait rows={5} /> : list.status === 'error' ? <Trouble error={list.error} onAgain={() => void list.refetch()} /> : !list.data?.items.length ? <Empty icon="chat" title={t('noTalks')}>{t('noTalksText')}</Empty> : (
+      {list.status === 'loading' ? <Wait rows={5} /> : list.status === 'error' ? <Trouble error={list.error} onAgain={() => void list.refetch()} /> : nobody ? <Empty icon="chat" title={t('noTalks')}>{t(outside ? 'noTalksOutside' : 'noTalksText')}</Empty> : (
         <div className="t-rows">
           {rows.map((talk) => (
             <button key={talk.id} type="button" className="t-pick" data-press="" aria-pressed={chosen.has(talk.id)} {...barwa(hueOf(talk.theme))} onClick={() => pick(talk.id)}>
@@ -83,7 +85,14 @@ export default function SendTo({ params, close }: SheetProps<'talk-to'>) {
         </div>
       )}
       {isApiError(error, 'not_found') ? <p className="t-refusal" role="alert">{t('nothingToSend')}</p> : <Odmowa error={error} />}
-      <div className="sheet-foot"><Button disabled={!chosen.size} busy={busy} onPress={() => void go()}>{chosen.size > 1 ? t('sendToMany', { count: chosen.size }) : chosen.size ? t('send') : t('pickTalk')}</Button></div>
+      <div className="sheet-foot">
+        {nobody ? (
+          <>
+            {outside ? <Button icon="share" onPress={() => close({ talkIds: [], outside: true })}>{t('sendOutside')}</Button> : null}
+            <Button look={outside ? 'soft' : 'main'} icon="people" onPress={() => void make()}>{t('create')}</Button>
+          </>
+        ) : <Button disabled={!chosen.size} busy={busy} onPress={() => void go()}>{chosen.size > 1 ? t('sendToMany', { count: chosen.size }) : chosen.size ? t('send') : t('pickTalk')}</Button>}
+      </div>
     </Lista>
   );
 }

@@ -3,7 +3,13 @@ import type { Id, NewPhoto } from '../../api/contract';
 import { defineFeature } from '../../shell/routes';
 
 /** What goes to a conversation from another place of the app. `forward`: a message of the conversation `from`. */
-export type Sent = { what: 'venue' | 'plan' | 'event' | 'offer' | 'booking'; id: Id } | { what: 'forward'; id: Id; from: Id } | { what: 'photo'; photo: NewPhoto; text?: string };
+export type Sent = { what: 'venue' | 'plan' | 'event' | 'offer' | 'booking'; id: Id } | { what: 'forward'; id: Id; from: Id } | {
+  what: 'photo'; photo: NewPhoto; text?: string;
+  /** Whoever asks can also send it past TAPI: the sheet offers that to somebody who has nobody here yet, and answers `outside`. */
+  outside?: boolean;
+  /** Whoever asks says by itself that it went. */
+  quiet?: boolean;
+};
 
 /** What the plus opens at. Nothing: everything there is. */
 export type AddStep = 'camera' | 'library' | 'place' | 'plan' | 'event' | 'offer' | 'booking' | 'poll' | 'draw' | 'eta' | 'here' | 'stickers';
@@ -23,7 +29,7 @@ declare module '../../shell/sheets' {
     /** A new crew. Answers with its conversation. `personIds`: already chosen. */
     'talk-new': { params: { personIds?: Id[] }; result: { talkId: Id } };
     /** „Wyślij do…”: chooses the conversations and sends it there. */
-    'talk-to': { params: Sent; result: { talkIds: Id[] } };
+    'talk-to': { params: Sent; result: { talkIds: Id[]; outside?: boolean } };
     /** The plus of a conversation. Answers with what is to be sent. */
     'talk-add': { params: { talkId: Id; step?: AddStep }; result: LocalDraft };
     /** One message: who reacted, who read, and reporting it. */
