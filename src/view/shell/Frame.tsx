@@ -29,8 +29,8 @@ import './frame.css';
 /** Nobody holds a venue before there is one to hold: it is not part of the start. */
 const HeldVenue = lazy(() => import('./Held'));
 
-/** Sheets without search over them: search itself, and the steps that ask who the person is. */
-const ASKS: ReadonlySet<string> = new Set<SheetName>(['search', 'sign-in', 'terms']);
+/** The only sheet without search over it: search itself. */
+const ASKS: ReadonlySet<string> = new Set<SheetName>(['search']);
 
 /** What opens out of what: a finger lies on a thing, and its screen is on the way before the finger is lifted. */
 const NEXT = { venue: 'guest.venue', event: 'guest.event', person: 'guest.friend', moment: 'guest.moment', story: 'guest.stories', talk: 'guest.talk', capsule: 'guest.capsule' } as const;
