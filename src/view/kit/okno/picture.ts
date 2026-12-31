@@ -6,7 +6,7 @@ import { sampleOf, sampleUrl, type SampleId } from '../samples';
 import type { Cut } from './place';
 
 /** A photo from the data, the id of a sample, an address; `null` = there is none. */
-export type Picture = (Photo & { cut?: Cut | null }) | SampleId | (string & {}) | null | undefined;
+export type Picture = Photo | SampleId | (string & {}) | null | undefined;
 
 const ADDRESS = /^(?:blob|data|https?):/;
 export const refOf = (picture: Picture): string | null => (typeof picture === 'string' ? picture : picture?.ref) || null;
@@ -14,6 +14,8 @@ export const focalOf = (picture: Picture): { x: number; y: number } => {
   const ref = refOf(picture);
   return (typeof picture === 'object' && picture?.focal) || (ref && !ADDRESS.test(ref) && sampleOf(ref)?.focal) || { x: 0.5, y: 0.5 };
 };
+/** How much closer a small window looks, 1–3. */
+export const zoomOf = (picture: Picture): number => (typeof picture === 'object' && picture?.zoom) || 1;
 export const colorOf = (picture: Picture): string | null => {
   const ref = refOf(picture);
   return (typeof picture === 'object' && picture?.color) || (ref && !ADDRESS.test(ref) && sampleOf(ref)?.color) || null;

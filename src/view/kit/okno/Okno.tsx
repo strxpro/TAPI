@@ -3,7 +3,7 @@ import type { VenueKind } from '../../api/contract';
 import { calm, clamp, lerp, onDraw, smooth, Spring, wake } from '../../motion/spring';
 import { barwa, type Barwa } from '../../theme';
 import { Rysunek } from './drawings';
-import { cutOf, focalOf, isDark, refOf, useAddress, type Picture } from './picture';
+import { cutOf, focalOf, isDark, refOf, useAddress, zoomOf, type Picture } from './picture';
 import { cutSpot, outside, photoSpot, type Cut, type Scene, type Spot } from './place';
 import { boxPts, mixPts, pathOf, PIN, pinPts, windowPath, type Box } from './shape';
 import { watchSeen, watchSize, type Size } from './watch';
@@ -82,9 +82,10 @@ export function Okno({ photo, cut: given, kind = 'other', hue, size, tall = PIN,
   const ratio = (typeof photo === 'object' && photo && photo.width / photo.height) || natural || 0.75;
 
   const { x: fx, y: fy } = focalOf(photo);
+  const closer = zoomOf(photo);
   const scene = useMemo<Scene>(
-    () => ({ ratio, focal: { x: fx, y: fy }, cut: cut && { ratio: cut.width / cut.height, at: cut.at, pose: cut.pose, behind: cut.behind } }),
-    [ratio, fx, fy, cut],
+    () => ({ ratio, focal: { x: fx, y: fy }, zoom: closer, cut: cut && { ratio: cut.width / cut.height, at: cut.at, pose: cut.pose, behind: cut.behind } }),
+    [ratio, fx, fy, closer, cut],
   );
 
   /** What was drawn last, so that a new photo or a new size is drawn in the same place. */

@@ -65,6 +65,8 @@ Menu na dole, awatar z pierścieniem punktów i nagłówki sekcji: miary dopisze
 - `open` 0 to pinezka, 1 cały element. Rzecz jedzie razem ze zdjęciem, dokładnie na swoim miejscu.
 - Rzecz ucięta przez krawędź zdjęcia (rękaw, stół) kończy się na ramie, więc nigdzie nie widać prostego cięcia w powietrzu.
 - Zdjęcie bez wycinka oddycha powoli w ramie (`alive`, tylko na widoku). Ciemne zdjęcie dostaje nocną zasłonę i białe litery, jasne jasną i atrament.
+- `Photo.zoom` i `Photo.focal` (wybór właściciela) działają w małym oknie i w polu ze zdjęciem; otwarte okno pokazuje całe zdjęcie.
+- Element, na który okno się otwiera, ma `overflow: hidden`, a zasłona leży pod literami także na wyciętej rzeczy.
 - Światło (`glow`) wychodzi poza pole okna i pada na sąsiadów. Co ma zostać czyste, dostaje `position: relative` i stoi wyżej.
 - Sprawdzaj zawsze trzy lokale: z wycinkiem, z samym zdjęciem, bez niczego.
 

@@ -10,7 +10,7 @@ import { tie, type Widths } from '../okno/fit';
 import { widthOf } from '../okno/measure';
 import { zoom } from '../okno/Nazwa';
 import { Okno } from '../okno/Okno';
-import { cutOf, focalOf, refOf, useAddress, type Picture } from '../okno/picture';
+import { cutOf, focalOf, refOf, useAddress, zoomOf, type Picture } from '../okno/picture';
 import { around, photoSpot, type Cut } from '../okno/place';
 import { PIN } from '../okno/shape';
 import { watchNear, watchSize } from '../okno/watch';
@@ -142,11 +142,12 @@ export function Kafel(props: KafelProps) {
   const [natural, setNatural] = useState<number | null>(null);
   const ratio = (typeof photo === 'object' && photo && photo.width / photo.height) || natural || 0.75;
   const { x: fx, y: fy } = focalOf(photo);
+  const closer = zoomOf(photo);
 
   /** The thing itself: how wide for its height, and whether it was cut off by the edge of its photograph. */
   const drawn = look === 'rzecz' && (!cut || failed);
   /** The pin with everything that steps out of it: the letters keep away from the whole of it. */
-  const window_ = useMemo(() => around({ x: 0, y: 0, w: BASE, h: BASE * TALL }, { ratio, focal: { x: fx, y: fy }, cut: cut && { ratio: cut.width / cut.height, at: cut.at, pose: cut.pose, behind: cut.behind } }), [ratio, fx, fy, cut]);
+  const window_ = useMemo(() => around({ x: 0, y: 0, w: BASE, h: BASE * TALL }, { ratio, focal: { x: fx, y: fy }, zoom: closer, cut: cut && { ratio: cut.width / cut.height, at: cut.at, pose: cut.pose, behind: cut.behind } }), [ratio, fx, fy, closer, cut]);
   const shape = look === 'okno' ? window_.w / window_.h : drawn || !cut ? 1 : cut.width / cut.height;
   const at = look === 'rzecz' && !drawn ? cut?.at : undefined;
   const bare = !ref && !cut && !known;
@@ -174,7 +175,7 @@ export function Kafel(props: KafelProps) {
     pane.current.style.clipPath = `inset(0 ${(pw - w).toFixed(2)}px ${(ph - h).toFixed(2)}px 0 round ${CORNER}px)`;
     if (pic.current && base) {
       const more = 0.05 * lift;
-      const at = photoSpot({ x: (-w * more) / 2, y: (-h * more) / 2, w: w * (1 + more), h: h * (1 + more) }, { ratio, focal: { x: fx, y: fy } }, 1);
+      const at = photoSpot({ x: (-w * more) / 2, y: (-h * more) / 2, w: w * (1 + more), h: h * (1 + more) }, { ratio, focal: { x: fx, y: fy }, zoom: closer }, 0);
       pic.current.style.transform = `translate(${at.x.toFixed(2)}px,${at.y.toFixed(2)}px) scale(${(at.w / base).toFixed(5)})`;
     }
     if (thing.current && out.current) {
@@ -241,13 +242,13 @@ export function Kafel(props: KafelProps) {
     };
   }, [slot]);
   /** The photograph is laid out as big as the field at rest, so it is sharp there. */
-  const pictureSize = useRef({ ratio, fx, fy });
-  pictureSize.current = { ratio, fx, fy };
+  const pictureSize = useRef({ ratio, fx, fy, closer });
+  pictureSize.current = { ratio, fx, fy, closer };
   const sizePic = () => {
     const { w, h } = laid.current;
     if (!pic.current || !w) return;
-    const { ratio: r, fx: x, fy: y } = pictureSize.current;
-    const wide = photoSpot({ x: 0, y: 0, w, h }, { ratio: r, focal: { x, y } }, 1).w;
+    const { ratio: r, fx: x, fy: y, closer: nearer } = pictureSize.current;
+    const wide = photoSpot({ x: 0, y: 0, w, h }, { ratio: r, focal: { x, y }, zoom: nearer }, 0).w;
     laid.current.base = wide;
     Object.assign(pic.current.style, { width: `${wide}px`, height: `${wide / r}px` });
   };

@@ -27,6 +27,8 @@ export interface Scene {
   /** Width / height. */
   ratio: number;
   focal: { x: number; y: number };
+  /** `Photo.zoom`: how much closer a small window looks. The open one shows the whole picture again. */
+  zoom?: number;
   cut?: { ratio: number; at?: Cut['at']; pose?: Cut['pose']; behind?: number } | null;
 }
 
@@ -42,12 +44,12 @@ const REACH = { pin: 1.2, full: 1.06 };
 /** No more than this over what covers the box: a photograph from a phone has no more pixels. */
 const MOST = { pin: 2.3, full: 1.7 };
 
-export function photoSpot(box: Box, { ratio, focal, cut }: Scene, part: number): Spot {
+export function photoSpot(box: Box, { ratio, focal, zoom = 1, cut }: Scene, part: number): Spot {
   const cover = Math.max(box.w, box.h * ratio) + 1;
   const at = cut?.at;
   const place = (state: 'pin' | 'full'): Spot => {
-    if (!at || !cut) return hold(box, ratio, cover * (state === 'pin' ? 1.04 : 1), focal, 0.5, state === 'pin' ? 0.45 : 0.5);
-    const w = clamp((REACH[state] * box.w) / at.w, cover, cover * MOST[state]);
+    if (!at || !cut) return hold(box, ratio, cover * (state === 'pin' ? 1.04 * zoom : 1), focal, 0.5, state === 'pin' ? 0.45 : 0.5);
+    const w = clamp((REACH[state] * box.w) / at.w, cover, cover * MOST[state]) * (state === 'pin' ? zoom : 1);
     const middle = { x: at.x + at.w / 2, y: at.y + (at.w * ratio) / cut.ratio / 2 };
     return hold(box, ratio, w, middle, 0.5, state === 'pin' ? 0.55 : 0.56);
   };
