@@ -31,7 +31,7 @@ export const privacyPl = (o: Filled): Content => ({
           ids: ['account', 'visits', 'coupons', 'saved', 'bookings', 'friends', 'talks', 'here', 'moments', 'capsules', 'groups', 'evenings', 'reviews', 'notifications', 'offers', 'cases', 'security', 'letters'],
           rows: [
             [
-              'Konto: e-mail, imię, rok urodzenia albo potwierdzenie wieku, język, zainteresowania, ustawienia prywatności, dzień założenia i ostatniego użycia, przyjęta wersja regulaminu. Zdjęcie, nick, telefon i miasto, jeśli je dodasz. Miasta i języki, o które nas prosisz',
+              'Konto: e-mail, imię, rok urodzenia albo potwierdzenie wieku, język, zainteresowania, ustawienia prywatności, dzień założenia i ostatniego użycia, przyjęta wersja regulaminu. Nazwisko, zdjęcie, nick, telefon, miasto i to, skąd o nas wiesz, jeśli je podasz. Nazwiska nie widzi żaden inny gość ani lokal. Miasta i języki, o które nas prosisz',
               'Żeby Cię zalogować, zwracać się po imieniu i pokazywać TAPI po Twojemu',
               'Umowa (art. 6 ust. 1 lit. b)',
               'Do usunięcia konta',

@@ -31,7 +31,7 @@ export const privacyIt = (o: Filled): Content => ({
           ids: ['account', 'visits', 'coupons', 'saved', 'bookings', 'friends', 'talks', 'here', 'moments', 'capsules', 'groups', 'evenings', 'reviews', 'notifications', 'offers', 'cases', 'security', 'letters'],
           rows: [
             [
-              'Account: e-mail, nome, anno di nascita o conferma dell’età, lingua, interessi, impostazioni sulla privacy, giorno di iscrizione e di ultimo utilizzo, versione delle condizioni accettata. Foto, nickname, telefono e città, se li aggiungi. Le città e le lingue che ci chiedi',
+              'Account: e-mail, nome, anno di nascita o conferma dell’età, lingua, interessi, impostazioni sulla privacy, giorno di iscrizione e di ultimo utilizzo, versione delle condizioni accettata. Cognome, foto, nickname, telefono, città e come ci hai trovato, se li indichi. Il cognome non lo vede nessun altro ospite e nessun locale. Le città e le lingue che ci chiedi',
               'Per farti accedere, chiamarti per nome e mostrarti TAPI a modo tuo',
               'Contratto (art. 6, par. 1, lett. b)',
               'Fino all’eliminazione dell’account',

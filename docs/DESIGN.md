@@ -81,6 +81,12 @@ Jasna półka od brzegu do brzegu ekranu (w dzień biała, w nocy śliwka w barw
 
 Kulka zjeżdża po „t”, w locie staje się pinezką nad „i”, zbiera litery i otwiera falami prawdziwy pierwszy ekran (`shell/Intro.tsx`, `shell/intro/`). Całe (ok. 3 s) tylko za pierwszym razem na telefonie, potem ok. 1 s. Dotknięcie je pogania. Nie czeka na sieć, a przy ograniczonym ruchu znak stoi i ustępuje ekranowi.
 
+## Rejestracja
+
+Jedna czarna kulka, kropka z logo, idzie przez wszystkie pytania (`guest/rejestracja/`). Krok zwija się w kulkę, kulka skacze, spod niej rozlewa się kolor następnego kroku i z niej wyrasta następna rzecz: ostatnia litera imienia, wskazówka na kole roczników, środek kuli z kulek, wielka pinezka miejscowości, sześć kafli, buzia, na końcu dziura w kształcie pinezki, przez którą widać aplikację. Całe przejście to jedna liczba od 0 do 1 (`stage.ts`: `spot()` mówi, gdzie stoi kulka, `draw()` rysuje krok w dowolnym momencie), więc „Wróć” w połowie zawraca od miejsca, w którym jest. Kolor każdego kroku jest inny i pełny, żaden nie jest zielony. Przy ograniczonym ruchu kroki się przenikają, a kula jest zwykłą siatką.
+
+Kula zainteresowań (`Kule.tsx`) nie ma końca: dziewiętnaście kulek w plastrze miodu wypełnia płaszczyznę bez dziur, więc ta, która schowa się za krawędzią, wychodzi po drugiej stronie, a każda jest dokładnie raz.
+
 ## Okno
 
 - **Rzecz siedzi w oknie.** Wystaje najwyżej 6 % szerokości okna (`OUT` w `okno/place.ts`), po bokach i u góry; dołem wchodzi za ramę. Nie dotyka krawędzi ekranu, nazwy ani guzika. Pilnuje tego test na zrzucie (`tests/e2e/siatka.spec.mjs`).

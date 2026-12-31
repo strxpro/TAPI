@@ -23,7 +23,7 @@ const FULL: Operator = {
  */
 const FINGERPRINTS: Record<DocId, Record<string, string>> = {
   terms: { '2027-01-01': '9e267ad1b87487cd' },
-  privacy: { '2027-01-01': 'add43db3115eb619', '2027-01-02': 'ced2efbacf43eaa3' },
+  privacy: { '2027-01-01': 'add43db3115eb619', '2027-01-02': '8ad3faeefccb0bc6' },
   biz: { '2027-01-01': '250cdb2dc521705d' },
 };
 

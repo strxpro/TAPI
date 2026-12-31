@@ -31,7 +31,7 @@ export const privacyEn = (o: Filled): Content => ({
           ids: ['account', 'visits', 'coupons', 'saved', 'bookings', 'friends', 'talks', 'here', 'moments', 'capsules', 'groups', 'evenings', 'reviews', 'notifications', 'offers', 'cases', 'security', 'letters'],
           rows: [
             [
-              'Account: e-mail, name, year of birth or a confirmation of age, language, interests, privacy settings, the day you joined and the day you were last here, the version of the terms you accepted. A photo, nickname, phone number and city, if you add them. Cities and languages you ask us for',
+              'Account: e-mail, name, year of birth or a confirmation of age, language, interests, privacy settings, the day you joined and the day you were last here, the version of the terms you accepted. A surname, photo, nickname, phone number, city and how you found us, if you give them. No other guest and no venue sees the surname. Cities and languages you ask us for',
               'To sign you in, call you by your name and show TAPI your way',
               'Contract (Art. 6(1)(b))',
               'Until you delete the account',

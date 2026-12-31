@@ -59,6 +59,7 @@ Wszystko z `../../kit`. Ekran nie ma własnych kolorów, czasów ani wibracji. P
 | `Button` | 56 px. `look`: `main` (akcent, jeden na ekran), `ink`, `quiet` (biały), `soft`; `icon arrow busy size="small"` |
 | `IconButton` | `<IconButton icon="filter" label="Filtry" badge={2} onPress />`; `size` od 36, pole palca zawsze 44 |
 | `TextButton`, `CloseButton` | słowo w akcencie; × |
+| `Kule` (`guest/rejestracja/Kule`) | `<Kule label="Co lubisz?" value={ids} onChange={setIds} />`: kula zainteresowań pod palcem, wypełnia rodzica, który daje jej wysokość. Każda kulka to pole wyboru, przy ograniczonym ruchu płaska siatka |
 | `Chip`, `Chips` | jeden albo grupa z wyborem wielu. Rząd do krawędzi: `<div className="k-chips" data-line="">` |
 | `Segments` | 2–4 części, czarna pigułka jedzie pod wybraną |
 | `Switch`, `SwitchRow` | włącz/wyłącz; `SwitchRow` to cała karta z opisem |
