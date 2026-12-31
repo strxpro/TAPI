@@ -33,6 +33,9 @@ test('znaczek pokazu niczego nie zasłania przy 320 px, w trzech światach', { .
       await tabs.nth(i).click();
       await h.wait(700);
       expect(await covered()).toEqual([]);
+      // „Profil” is the panel over the tab, and the panel has the whole height.
+      if (await h.page.locator('[data-sheet=me]').count()) await h.emit('back', {});
+      await h.wait(500);
     }
   }
 });
@@ -54,7 +57,7 @@ test('regulamin otwiera się nad Firmą i zostaje w jej świecie', recovered, as
 
 test('klawiatura chowa się po stuknięciu obok pola, nie w polu', recovered, async (h) => {
   await h.wait(1200);
-  await h.tap('.k-search');
+  await h.tap('.find');
   await h.wait(700);
   await h.page.locator('.sheet input').first().focus();
   await h.emit('keyboard', { height: 300, ms: 0 });
