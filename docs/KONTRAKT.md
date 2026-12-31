@@ -58,6 +58,7 @@ Lokal, którego nie ma, odpowiada tak samo jak cudzy: `not_allowed: role`. Baza 
 
 | Metoda | Kto | | Co robi |
 |---|---|---|---|
+| `towns.get` | każdy | czyta | Co jest teraz w miejscowości: ile lokali i wydarzeń, a gdy nie ma nic, najbliższe lokale i czy proszę o wiadomość. |
 | `venues.list` | każdy | czyta | Lista lokali: szukanie, filtry, kolejność, odległość, liczba wszystkich pasujących. |
 | `venues.pins` | każdy | czyta | Wszystkie pinezki na mapę. |
 | `venues.get` | każdy | czyta | Pełna wizytówka. |
@@ -225,6 +226,7 @@ Zasady: „Rozmowa” niżej. Jak zbudować ekran: `docs/CZAT.md`.
 | `biz.hours.setToday` | zespół | zmienia | Przełącznik „Zamknięte dziś”. |
 | `biz.photos.add` | właściciel | zmienia | Dodaje zdjęcie. |
 | `biz.photos.arrange` | właściciel | zmienia | Kolejność zdjęć, pierwsze to okładka. |
+| `biz.logo.set` | właściciel | zmienia | Logo lokalu: kwadrat z `media.upload(plik, 'logo')`. `null` je zdejmuje. |
 | `biz.photos.setLook` | właściciel | zmienia | Jak zdjęcie leży w oknie: środek kadru, przybliżenie, wycinek. |
 | `biz.menu.get` | zespół | czyta | Menu do edycji. |
 | `biz.menu.saveSection` | właściciel | zmienia | Dodaje lub zmienia dział menu. |
@@ -593,6 +595,23 @@ Supabase Realtime może kiedyś przysyłać samo „coś się zmieniło” (bez 
 
 **Przełączniki.** `friends` wyłącza rozmowy we dwoje, `rooms` ekipy i wieczory, `room_photos` nowe zdjęcia i głosówki. Odpowiedź: `not_allowed: off`.
 
+## Miejscowość, waluta, język
+
+**Miejscowość to pole zapytania.** Wszystko, co przyjmuje `town`, odpowiada tylko o niej: `venues.list`, `venues.pins`, `venues.cards`, `venues.surprise`, `events.list`, `stories.list`, `coupons.list`, `search.suggest`, `map.stats`, `tap.fog`, `friends.ranking`, `friends.map`, `groups.list`, `towns.get` i plan (`PlanRequest.town`). Bez `town` odpowiedź jest o wszystkim, co mamy: tak pyta panel admina, nigdy ekran gościa. Nieznana miejscowość to `invalid: { town: 'unknown' }`.
+
+- **Ekran bierze ją z jednego miejsca:** `const { town, set, find, recent } = useTown()`, a w zapytaniu `town: town.id`. Wybór jest jeden dla całej aplikacji i zostaje na telefonie. Konto zna samą nazwę miejscowości, nigdy położenia telefonu.
+- **Lista i szukanie są w telefonie:** `useTownSearch(wpisane)`. Miejscowości Polski i Włoch z GeoNames (CC BY 4.0, podpis `TOWNS_CREDIT` stoi przy liście), z ogonkami i bez, w trzech językach: „Rzym”, „Rome”, „Roma”.
+- **„Użyj mojej lokalizacji”:** `find()` oddaje `ok`, `denied`, `disabled`, `failed` albo `abroad` (dalej niż `TOWN.reachKm` km od naszych miejscowości). Najbliższą liczy telefon, nikogo nie pyta.
+- **Do której miejscowości należy lokal**, mówi jego pinezka, nie człowiek. Duże miasto sięga dalej, ale w środku Wieliczki jest Wieliczka. Ta sama zasada jest w bazie (`private.town_at`).
+- **Pusto:** `towns.get` oddaje `venues: 0` i `nearest`, najbliższe lokale z odległością od środka miejscowości. „Daj znać, gdy tu będziemy” to `profile.wish` z `kind: 'city'` i `town`. Wiadomość `town_open` przychodzi raz, z pierwszym lokalem.
+- **Waluta idzie za lokalem, nie za językiem.** `VenueRef.currency`, przy wydarzeniach i planach ich własne `currency`. Na ekranie zawsze `f.money(cena, { currency })`: bez `currency` wychodzą złotówki. Tylko plany PRO i VIP oraz stojaki są zawsze w złotówkach.
+- **Zegar też:** godziny lokalu liczą się w `timezone` lokalu, „dziś” bez lokalu w strefie miejscowości.
+- **Język:** wybrany ręcznie, potem język telefonu (pl, en, it), potem kraju miejscowości, potem angielski. `useTownLocale()` podaje język do zaproponowania jednym guzikiem albo `null`. Aplikacja sama zmienia język tylko wtedy, gdy telefon nie mówi żadnym z naszych.
+
+**Logo lokalu** (`VenueRef.logo`) to kwadrat, najwyżej `LOGO.px` pikseli i `LOGO.maxBytes` bajtów. Telefon przygotowuje je sam: szeroki napis na jednym kolorze dostaje brzegi w tym kolorze, znak bez tła zostaje bez tła, zdjęcie jest przycięte do środka. Baza sprawdza, że to kwadrat i że wysłał go właściciel. `null` znaczy: narysuj pierwszą literę (`ZnakLokalu` robi to sam). Stary plik znika przy podmianie.
+
+**Pokaz.** Kraków jest od razu. Miejsca innych miejscowości leżą w paczkach (`src/view/api/demo/seed/packs.ts`) i wczytuje je dopiero pytanie o taką miejscowość albo link do jednego z tych miejsc. Nowa miejscowość w pokazie = plik z wierszami, na wzór `bologna.ts`, i jeden wpis w `PACKS`: dla kogo jest (`covers`), co do niej prowadzi (`names`), skąd ją wczytać (`read`).
+
 ## Miasto: obserwowanie, polecanie, „obok”, „blisko”
 
 **Obserwuję** (`follows`) to nie to samo co **zapisane** (`saves`). Zapisane to moja lista na później. Obserwowane mówi mi, co nowego. Dzwonek jest osobno przy każdym lokalu: bez niego nowości widać tylko na liście.
@@ -840,3 +859,4 @@ Plik działa dopiero, gdy metoda go podepnie, i tylko temu, kto go wysłał. Nie
   - Nowe rodzaje wiadomości: `event`, `offer`, `booking`. Starsza aplikacja pokaże neutralną linię.
   - Nowe powiadomienia: `friend_ask` i `email_changed`. Nowy temat `news`.
   - `account.export` ma też moje prośby, dawne nicki, listy, życzenia i nowe pola profilu. Wszystko to znika razem z kontem.
+- **Dopisek** (31.12.2026): miejscowości, 2 metody: `towns.get` i `biz.logo.set`. Pole `town` w pytaniach o miasto, w planie i w profilu, `currency` i `logo` przy lokalu, waluta wydarzeń i planów. Wszystkie nowe pola są nieobowiązkowe, dawne pytania działają jak dotąd.

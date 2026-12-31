@@ -153,6 +153,17 @@ Pliki `0026` (profil, znajomi, listy, urządzenia, konto) i `0027` (karty, przek
 - `0026` i `0027` zmieniają starsze funkcje tą samą małą poprawką co `0025` i muszą stać po nim.
 - Sprawdzenie: `npm run test:db -- ja.sql`, `npm test -- backend/telefon` (urządzenia i adres na prawdziwych sesjach), `npm test -- backend/zgodnosc`.
 
+## 12. Miejscowości
+
+Pliki `0031` (lista) i `0032` (funkcje), atrakcje Bolonii w `0037`. Jedna nowa tabela: `towns`, miejscowości Polski i Włoch z GeoNames (CC BY 4.0). Ta sama lista jest w telefonie (`src/view/api/towns/list.ts`), obie robi `supabase/towns/make.mjs`.
+
+- Numeru miejscowości nie zmieniamy nigdy: stoi przy lokalach i kontach.
+- Lokal, wydarzenie miasta i atrakcja dostają miejscowość i strefę z pinezki. Robią to wyzwalacze `venues_place`, `events_place` i `spots_place`, więc działa także przy wpisaniu wiersza ręcznie.
+- Pinezka dalej niż 25 km od każdej naszej miejscowości jest odrzucana. Nowy kraj = wiersz w `COUNTRIES` w `business.ts`, nowa lista i nowa migracja.
+- Prośby „Daj znać, gdy tu będziemy” obsługuje `private.tell_towns()` w `private.tick()`, nigdy w nocy, raz na osobę i miejscowość.
+- Logo leży w publicznym kuble (`public/logo/…`). Baza przyjmuje tylko kwadrat o boku do 512 pikseli, wagi (do 512 kB) pilnuje telefon. Zastąpione znika w nocy razem z innymi plikami, których nikt nie używa.
+- Sprawdzenie: `npm run test:db -- miejscowosci atrakcje`, `npm test -- backend/miasto-zgodnosc backend/plan-zgodnosc towns`, w telefonie `npm run e2e -- miejscowosci`.
+
 ## Warto wiedzieć
 
 - Darmowy projekt Supabase zasypia po tygodniu bez ruchu. Przed otwarciem dla gości przejdź na płatny: ma też codzienne kopie.
