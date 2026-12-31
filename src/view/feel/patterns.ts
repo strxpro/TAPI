@@ -7,8 +7,16 @@ import type { HapticType, Pattern, SoundName } from '../../bridge/pattern';
 
 /** The rhythm from the design, for the showcase and the tests. */
 export const RHYTHM = {
-  dotyk: [6],
+  /** The hour changes and nothing else does. */
+  szept: [3],
+  dotyk: [8],
   ugiecie: [10],
+  /** Chosen, switched on, one step deeper. */
+  wybor: [12],
+  /** Something grows until it is the whole screen. */
+  rosnie: [6, 30, 9, 26, 14],
+  /** A thing has come down on its place. */
+  laduje: [10, 20, 22],
   przeskok: [4],
   klocek: [14],
   zatrzask: [8, 24, 12],
@@ -18,7 +26,7 @@ export const RHYTHM = {
   pekniecie: [18, 22, 40],
   bum: [45, 20, 25],
   punkty: [22],
-  stempel: [30],
+  stempel: [55, 30, 26],
   mgla: [5, 30, 7, 26, 9, 22, 12],
   oferta: [16, 40, 10],
   zgoda: [14, 30, 26],

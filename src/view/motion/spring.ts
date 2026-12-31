@@ -9,13 +9,30 @@ export interface Feel {
 
 /** Stiffness / damping, mass 1. The table in docs/DESIGN.md. */
 export const SPRINGS = {
+  /** A screen grows out of what was touched, and goes back into it. */
+  grow: { k: 170, c: 23 },
+  shrink: { k: 210, c: 26 },
+  /** Calm journeys. */
+  page: { k: 210, c: 27 },
+  /** Windows, tables and cards thrown sideways. */
+  swipe: { k: 190, c: 26 },
+  camera: { k: 90, c: 18.5 },
+  /** A chair, a tick, a sticker. */
+  pop: { k: 420, c: 21 },
+  /** Fields that give way, the first corner of a stretched thing; `lag` is its last corner. */
+  gum: { k: 240, c: 15.5 },
+  lag: { k: 120, c: 13 },
+  /** Back to where it was. */
+  snap: { k: 340, c: 30 },
+  soft: { k: 120, c: 20 },
+  /** Small things go away. */
   press: { k: 620, c: 30 },
+  hop: { k: 300, c: 19 },
+  // For a finger on a field and the grid, tuned with them.
   release: { k: 620, c: 17 },
   pack: { k: 420, c: 24 },
   choose: { k: 320, c: 22 },
-  grow: { k: 235, c: 26 },
   regrow: { k: 300, c: 26 },
-  shrink: { k: 270, c: 30 },
   fling: { k: 270, c: 25 },
   flood: { k: 185, c: 23 },
   tap: { k: 210, c: 25 },

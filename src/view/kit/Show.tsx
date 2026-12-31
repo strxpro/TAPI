@@ -5,12 +5,13 @@ import type { MediaRef } from '../api/contract';
 import { useMedia } from '../api/hooks';
 import { feel } from '../feel/feel';
 import { useT } from '../i18n/core';
-import { calm, onDraw, Spring } from '../motion/spring';
+import { calm, onDraw, Spring, SPRINGS } from '../motion/spring';
 import { toneFor, type Tone } from '../theme/tokens';
 import { Block, type Press } from './Block';
 import { copy } from './copy';
 import { Count } from './Count';
 import { Icon, type IconName } from './icons';
+import { pinPath } from './okno/shape';
 import { Text } from './Text';
 import { Word } from './Word';
 
@@ -158,7 +159,7 @@ export interface StampProps {
 /** A trace of a visit. */
 export function Stamp({ children, date, tone = 'action', size = 120, hit = false, turn = -9 }: StampProps) {
   const el = useRef<HTMLDivElement>(null);
-  const [fall] = useState(() => new Spring(hit && !calm() ? 0 : 1, { k: 420, c: 22 }));
+  const [fall] = useState(() => new Spring(hit && !calm() ? 0 : 1, SPRINGS.pop));
   useLayoutEffect(() => {
     if (fall.p === 1) return;
     let landed = false;
@@ -221,6 +222,9 @@ export function Person({ name, id, avatar, tone, size = 44, silent = false }: Pe
 
 /* ─────────────────────────────────────────────────────── waiting ── */
 
+/** Answers from the phone and most of the network come sooner. */
+const LATE_MS = 180;
+
 export interface WaitProps {
   /** Shares of the blocks that will come, so nothing jumps when they do: [1, 1.9, 0.4]. Rows of a list: a number. */
   blocks?: readonly (number | readonly number[])[];
@@ -229,19 +233,19 @@ export interface WaitProps {
   height?: number;
 }
 
-/** Cards that wait for the real ones, with a light that passes over them. Fast answers never blink. */
+/** Quiet fields in the place of what will come. A fast answer shows none of them, and they never move. */
 export function Wait({ blocks = [1.6, 1, 0.5], rows, height }: WaitProps) {
   const t = useT(copy);
   const [late, setLate] = useState(false);
   useEffect(() => {
-    const timer = setTimeout(() => setLate(true), 180);
+    const timer = setTimeout(() => setLate(true), LATE_MS);
     return () => clearTimeout(timer);
   }, []);
   const high = (share: number) => Math.round(Math.max(56, Math.min(190, 92 * share)));
   return (
     <div className="k-wait" role="status" aria-label={t('loading')} data-late={late || undefined} style={height ? { minHeight: height } : undefined}>
       {rows
-        ? Array.from({ length: rows }, (_, i) => <span key={i} className="k-wait-one" style={{ height: 92 }} />)
+        ? Array.from({ length: rows }, (_, i) => <span key={i} className="k-wait-row"><i style={{ clipPath: `path('${pinPath(68)}')` }} /><span><b /><b /></span></span>)
         : blocks.map((block, i) =>
             typeof block === 'number' ? (
               <span key={i} className="k-wait-one" style={{ height: high(block) }} />

@@ -8,7 +8,7 @@ export interface Option<T extends string> {
   id: T;
   /** One or two words. */
   name: string;
-  /** One of a few that opens: what the card under the track shows when it is chosen. */
+  /** One of a few that opens: what the card under the row shows when it is chosen. */
   open?: ReactNode;
   tone?: Tone;
   disabled?: boolean;
@@ -19,7 +19,7 @@ export interface ChoiceProps<T extends string> {
   onChange(value: NoInfer<T>): void;
   /** What is being chosen, for a screen reader. */
   label: string;
-  /** Side by side in one track (default) or one under another as cards with a tick. */
+  /** Side by side in a rubber row (default) or one under another with a tick. */
   axis?: 'x' | 'y';
   /** Kept for screens that have not been rebuilt yet. */
   big?: number;
@@ -72,7 +72,7 @@ export interface ToggleProps {
 
 function Halves({ value, onChange, label, words, disabled = false }: { value: boolean; onChange(value: boolean): void; label: string; words: readonly [string, string]; disabled?: boolean }) {
   return (
-    <div className="k-segments" role="group" aria-label={label} data-halves="">
+    <div className="k-halves" role="group" aria-label={label}>
       {([true, false] as const).map((side, i) => {
         const now = side === value;
         return (
@@ -84,7 +84,7 @@ function Halves({ value, onChange, label, words, disabled = false }: { value: bo
             aria-pressed={now}
             aria-disabled={disabled || undefined}
             onClick={() => {
-              if (disabled) return feel('opor');
+              if (disabled) return feel('odmowa');
               if (now) return;
               feel('zatrzask');
               onChange(side);

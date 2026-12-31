@@ -5,9 +5,13 @@ import { feel } from '../feel/feel';
 import { toneFor } from '../theme/tokens';
 import { IconButton } from './Button';
 import { NoPhoto } from './Drawing';
-import { Icon, type IconName } from './icons';
+import type { IconName } from './icons';
+import { pinPath } from './okno/shape';
 import { Photo } from './Photo';
 import { pressOf, type Press } from './press';
+
+/** A photograph stands in a pin. */
+const PIN_CUT = { clipPath: `path('${pinPath(68)}')` };
 
 interface Save {
   /** `undefined` = no bookmark on this row. */
@@ -49,12 +53,16 @@ export function VenueRow({ id, name, photo, icon, rating, kind, price, open, pla
   return (
     <div className="k-row-wrap k-rise" style={{ '--turn': Math.min(turn ?? 0, 8) } as CSSProperties}>
       <div ref={card} className="k-venue" {...(morph && { 'data-morph': morph })}>
-        <button type="button" className="k-cover" data-press="" aria-label={label} onPointerDown={() => feel('ugiecie')} onClick={(event) => card.current && onPress(pressOf(event, card.current, morph))} />
-        <span className="k-venue-photo" data-tone={toneFor(id)}>{photo ? <Photo photo={photo} /> : <NoPhoto icon={icon} />}</span>
+        <button type="button" className="k-cover" data-press="" aria-label={label} onClick={(event) => {
+          if (!card.current) return;
+          feel('dotyk');
+          onPress(pressOf(event, card.current, morph));
+        }} />
+        <span className="k-venue-photo" data-tone={toneFor(id)} style={PIN_CUT}>{photo ? <Photo photo={photo} /> : <NoPhoto icon={icon} />}</span>
         <span className="k-venue-main">
           <span className="k-venue-name k-word"><span>{name}</span></span>
           <span className="k-venue-line">
-            {rating ? <span className="k-venue-rating">{rating.average} <Icon name="star" size={11} filled weight={1} /><span>({rating.count})</span></span> : null}
+            {rating ? <span className="k-venue-rating">{rating.average} <svg width="13" height="13.6" viewBox="0 0 13 13.6" fill="currentColor" aria-hidden="true"><path d={pinPath(13)} /></svg><span>({rating.count})</span></span> : null}
             <span>{kind}{'\u00a0'}{price ? <span className="k-price" aria-hidden="true">{[1, 2, 3].map((n) => <i key={n} data-on={n <= price || undefined} />)}</span> : null}</span>
           </span>
           <span className="k-venue-line">
@@ -64,7 +72,7 @@ export function VenueRow({ id, name, photo, icon, rating, kind, price, open, pla
           {ad || note ? <span className="k-venue-notes">{ad ? <span className="k-tag">{ad}</span> : null}{note}</span> : null}
         </span>
       </div>
-      {onSave ? <span className="k-venue-save"><IconButton icon="bookmark" look="bare" size={36} label={saveLabel ?? ''} on={saved ?? false} onPress={onSave} /></span> : null}
+      {onSave ? <span className="k-venue-save"><IconButton icon="bookmark" look="bare" size={44} label={saveLabel ?? ''} on={saved ?? false} onPress={onSave} /></span> : null}
     </div>
   );
 }
@@ -76,7 +84,7 @@ export interface EventCardProps {
   id: string;
   /** "Dziś" / "Trwa": on the picture at the top left. */
   tag?: string;
-  /** Happens right now: the tag has a breathing dot. */
+  /** Happens right now: the tag has a small pin. */
   live?: boolean;
   /** "18:00": on the picture at the bottom right. */
   time?: string;
@@ -88,10 +96,13 @@ export interface EventCardProps {
   turn?: number;
 }
 
-/** What happens today: a card 208 px wide for a line that scrolls (`Rail`). */
+/** What happens today: a card 224 px wide for a line that scrolls (`Rail`). */
 export function EventCard({ title, photo, icon = 'calendar', id, tag, live, time, place, label, onPress, morph, turn }: EventCardProps) {
   return (
-    <button type="button" className="k-event k-rise" data-press="" {...(morph && { 'data-morph': morph })} aria-label={label} style={{ '--turn': Math.min(turn ?? 0, 8) } as CSSProperties} onPointerDown={() => feel('ugiecie')} onClick={(event) => onPress(pressOf(event, event.currentTarget, morph))}>
+    <button type="button" className="k-event k-rise" data-press="" data-tone={toneFor(id)} {...(morph && { 'data-morph': morph })} aria-label={label} style={{ '--turn': Math.min(turn ?? 0, 8) } as CSSProperties} onClick={(event) => {
+        feel('dotyk');
+        onPress(pressOf(event, event.currentTarget, morph));
+      }}>
       <span className="k-event-photo" data-tone={toneFor(id)}>
         {photo ? <Photo photo={photo} /> : <NoPhoto icon={icon} />}
         {tag ? <b className="k-event-tag">{live ? <i className="k-live" /> : null}{tag}</b> : null}
@@ -130,7 +141,11 @@ export function EventRow({ title, date, tag, time, place, price, label, onPress,
   return (
     <div className="k-row-wrap k-rise" style={{ '--turn': Math.min(turn ?? 0, 8) } as CSSProperties}>
       <div ref={card} className="k-venue k-eventrow" data-quiet={quiet || undefined} {...(morph && { 'data-morph': morph })}>
-        <button type="button" className="k-cover" data-press="" aria-label={label} onPointerDown={() => feel('ugiecie')} onClick={(event) => card.current && onPress(pressOf(event, card.current, morph))} />
+        <button type="button" className="k-cover" data-press="" aria-label={label} onClick={(event) => {
+          if (!card.current) return;
+          feel('dotyk');
+          onPress(pressOf(event, card.current, morph));
+        }} />
         <span className="k-date" aria-hidden="true"><small>{date.month}</small><b>{date.day}</b><small>{date.weekday}</small></span>
         <span className="k-venue-main">
           <span className="k-venue-line"><span className="k-tag">{tag}</span><span>{time}</span></span>
@@ -138,7 +153,7 @@ export function EventRow({ title, date, tag, time, place, price, label, onPress,
           <span className="k-venue-line"><span>{place}</span>{price ? <b className="k-acc">{price}</b> : null}</span>
         </span>
       </div>
-      {onSave ? <span className="k-venue-save"><IconButton icon="bookmark" look="bare" size={36} label={saveLabel ?? ''} on={saved ?? false} onPress={onSave} /></span> : null}
+      {onSave ? <span className="k-venue-save"><IconButton icon="bookmark" look="bare" size={44} label={saveLabel ?? ''} on={saved ?? false} onPress={onSave} /></span> : null}
     </div>
   );
 }

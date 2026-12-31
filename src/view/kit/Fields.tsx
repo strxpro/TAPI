@@ -3,6 +3,7 @@ import { feel } from '../feel/feel';
 import { calm } from '../motion/spring';
 import { useT } from '../i18n/core';
 import type { Tone } from '../theme/tokens';
+import { BusyPin } from './Button';
 import { copy } from './copy';
 import { Icon } from './icons';
 
@@ -11,9 +12,9 @@ function useShake(error: ReactNode, box: { current: HTMLElement | null }): void 
   const wrong = Boolean(error);
   useEffect(() => {
     if (!wrong) return;
-    feel('opor');
+    feel('odmowa');
     if (calm()) return;
-    box.current?.animate([0, -9, 8, -5, 3, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 340, easing: 'ease-out' });
+    box.current?.animate([0, -7, 6, -4, 2, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 320, easing: 'ease-out' });
   }, [wrong, box]);
 }
 
@@ -126,12 +127,13 @@ export function Digits({ value, onChange, onDone, label, length = 6, letters = f
   };
   return (
     <div className="k-field">
-      <div ref={box} className={`k-digits ${busy ? 'k-pulse' : ''}`} style={{ gridTemplateColumns: `repeat(${length}, 1fr)` }} data-focus={focus || undefined}>
+      <div ref={box} className="k-digits" data-busy={busy || undefined} style={{ gridTemplateColumns: `repeat(${length}, 1fr)` }} data-focus={focus || undefined}>
         {Array.from({ length }, (_, i) => (
           <span key={i} data-tone={i < value.length ? 'active' : tone} data-next={(focus && i === Math.min(value.length, length - 1)) || undefined} aria-hidden="true">
             {value[i] ? <b key={value[i]}>{value[i]}</b> : null}
           </span>
         ))}
+        {busy ? <BusyPin size={30} /> : null}
         <input
           ref={input}
           value={value}
@@ -202,12 +204,12 @@ export interface SearchFieldProps extends Omit<Native, 'type'> {
   ref?: Ref<HTMLInputElement>;
 }
 
-/** Search: 48 px, a glass at the left and a small × when there is something to clear. */
+/** Search: 52 px, a glass at the left and a small × when there is something to clear. */
 export function SearchField({ value, onChange, label, placeholder, clearLabel, ref, ...input }: SearchFieldProps) {
   const own = useRef<HTMLInputElement | null>(null);
   return (
     <div className="k-search" role="search">
-      <Icon name="search" size={17} />
+      <Icon name="search" size={21} weight={2.3} />
       <input
         {...input}
         ref={(el) => {

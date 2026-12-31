@@ -53,7 +53,7 @@ export function PageHead({ eyebrow, title, sub, small, tool, end, bar = true }: 
       </div> : null}
       <header ref={head} className="k-pagehead" data-bare={!bar || undefined}>
         {eyebrow ? <p className="k-eyebrow">{eyebrow}</p> : null}
-        <h1>{title}</h1>
+        <h1 data-long={title.length > 13 || undefined}>{title}</h1>
         {sub ? <p className="k-pagehead-sub">{sub}</p> : null}
       </header>
     </>
@@ -61,7 +61,7 @@ export function PageHead({ eyebrow, title, sub, small, tool, end, bar = true }: 
 }
 
 /** Names a part of a screen. `aside`: a number, "Wszystkie" as a `TextButton`. */
-export function SectionHead({ children, aside, sub, live }: { children: string; aside?: ReactNode; sub?: ReactNode; /** The count is true at this moment: a small dot breathes beside it. */ live?: boolean }) {
+export function SectionHead({ children, aside, sub, live }: { children: string; aside?: ReactNode; sub?: ReactNode; /** The count is true at this moment: a small pin stands beside it. */ live?: boolean }) {
   return (
     <div className="k-section">
       <h2>{children}</h2>
@@ -85,7 +85,7 @@ export function SheetHead({ title, eyebrow, action, sub }: { title: string; eyeb
   );
 }
 
-/** Small spaced capitals that name data: "KATEGORIA", "DZIELNICA". */
+/** A small line that names data: "Kategoria", "Dzielnica". */
 export function Eyebrow({ children, acc }: { children: ReactNode; acc?: boolean }) {
   return <p className="k-eyebrow" data-acc={acc ? '' : undefined}>{children}</p>;
 }

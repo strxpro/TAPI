@@ -4,7 +4,7 @@ import { useFormat, useT } from '../i18n/core';
 import type { Tone } from '../theme/tokens';
 import { copy } from './copy';
 import { Icon, type IconName } from './icons';
-import { walk } from './Segments';
+import { Pasek, walk } from './Pasek';
 
 export interface Day {
   /** YYYY-MM-DD */
@@ -25,7 +25,7 @@ export interface DaysProps {
   activeTone?: Tone;
 }
 
-/** Days in one line that scrolls under the finger. */
+/** Up to a week: a rubber row, the chosen day says its whole name. More days: one line that scrolls under the finger. */
 export function Days({ days, value, onChange, label, today, tone = 'card', activeTone = 'active' }: DaysProps) {
   const t = useT(copy);
   const f = useFormat();
@@ -35,13 +35,28 @@ export function Days({ days, value, onChange, label, today, tone = 'card', activ
     if (on && row.current) row.current.scrollTo({ left: on.offsetLeft - row.current.clientWidth / 2 + on.offsetWidth / 2, behavior: 'instant' });
     // Only where it starts; after that the finger decides.
   }, []);
+  // Noon, so no time zone can move it to another day.
+  const partsOf = (date: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(f.locale, { ...options, timeZone: 'UTC' }).format(new Date(`${date}T12:00:00Z`));
+  if (days.length <= 7)
+    return (
+      <Pasek
+        label={label}
+        value={value}
+        onChange={onChange}
+        height={58}
+        share={0.34}
+        even
+        options={days.map(({ date, disabled, note }) => {
+          const name = date === today ? t('today') : partsOf(date, { weekday: 'long' });
+          return { id: date, name, short: date === today ? t('today') : partsOf(date, { weekday: 'short' }).replace('.', ''), note: String(Number(date.slice(8))), label: `${partsOf(date, { weekday: 'long', day: 'numeric', month: 'long' })}${note ? `, ${note}` : ''}`, disabled: disabled ?? false };
+        })}
+      />
+    );
   return (
     <div ref={row} className="k-days" role="radiogroup" aria-label={label} onKeyDown={walk}>
       {days.map(({ date, disabled, note }) => {
         const on = date === value;
-        // Noon, so no time zone can move it to another day.
-        const noon = new Date(`${date}T12:00:00Z`);
-        const parts = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(f.locale, { ...options, timeZone: 'UTC' }).format(noon);
+        const parts = (options: Intl.DateTimeFormatOptions) => partsOf(date, options);
         return (
           <button
             key={date}
@@ -54,7 +69,7 @@ export function Days({ days, value, onChange, label, today, tone = 'card', activ
             aria-label={`${parts({ weekday: 'long', day: 'numeric', month: 'long' })}${note ? `, ${note}` : ''}`}
             tabIndex={on || (value === null && date === days[0]?.date) ? 0 : -1}
             onClick={() => {
-              if (disabled) return feel('opor');
+              if (disabled) return feel('odmowa');
               if (on) return;
               feel('zatrzask');
               onChange(date);
@@ -101,7 +116,7 @@ export function Times({ times, value, onChange, label, columns = 3, tone = 'card
             aria-label={disabled ? t('full', { time }) : time}
             tabIndex={on || (value === null && i === 0) ? 0 : -1}
             onClick={() => {
-              if (disabled) return feel('opor');
+              if (disabled) return feel('odmowa');
               if (on) return;
               feel('zatrzask');
               onChange(time);
@@ -144,12 +159,12 @@ export function Chips<T extends string>({ options, value, onChange, label, max =
             aria-pressed={on}
             disabled={disabled}
             onClick={() => {
-              if (!on && value.length >= max) return feel('opor');
-              feel('dotyk');
+              if (!on && value.length >= max) return feel('odmowa');
+              feel(on ? 'dotyk' : 'wybor');
               onChange(on ? value.filter((other) => other !== id) : [...value, id]);
             }}
           >
-            {icon ? <Icon name={icon} size={15} /> : null}
+            {icon ? <Icon name={icon} size={17} weight={2.1} /> : null}
             {name}
           </button>
         );
@@ -179,11 +194,11 @@ export const Chip = ({ children, icon, on, onPress, label, disabled }: ChipProps
     aria-label={label}
     disabled={disabled}
     onClick={() => {
-      feel('dotyk');
+      feel(on === false ? 'wybor' : 'dotyk');
       onPress();
     }}
   >
-    {icon ? <Icon name={icon} size={15} /> : null}
+    {icon ? <Icon name={icon} size={17} weight={2.1} /> : null}
     {children}
   </button>
 );

@@ -20,7 +20,7 @@ export interface ListProps {
   label?: string;
 }
 
-/** Rows in one white card, a hairline between them. */
+/** Rows in one field, a line between them. */
 export function List({ children, tone = 'card', title, aside, scroll = false, grow = 1, label }: ListProps) {
   return (
     <div className="k-list" data-tone={tone} data-scroll={scroll || undefined} data-hug={!scroll || undefined} style={{ '--grow': grow } as CSSProperties}>
@@ -111,12 +111,12 @@ export function Item({ children, sub, icon, start, end, onPress, arrow = icon !=
     },
   });
   const press = (event: MouseEvent<HTMLElement>) => {
-    feel('ugiecie');
+    feel('dotyk');
     onPress?.(pressOf(event, event.currentTarget, morph));
   };
   const inside = (
     <>
-      {start ? <span className="k-item-start">{start}</span> : icon ? <span className="k-square"><Icon name={icon} size={16} /></span> : null}
+      {start ? <span className="k-item-start">{start}</span> : icon ? <span className="k-square"><Icon name={icon} size={20} weight={2.1} /></span> : null}
       <span className="k-item-body">
         <span className="k-item-main">
           <span className="k-item-name">{children}</span>

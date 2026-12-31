@@ -13,6 +13,8 @@ export interface ScreenProps {
   onClose?(): void;
   /** The whole screen says yes, no or is a door to another world. Any other tone lies on paper. */
   tone?: Tone;
+  /** What it lies on: `white` for reading and lists, `glow` or `full` for the colour of a place or a floor (wrap it in `barwa(…)`). Default: the quiet ground of the world. */
+  ground?: 'white' | 'glow' | 'full';
   /** `true`: longer than the phone, with a finger that may only be passing over the cards. */
   scroll?: boolean;
   /** Room for the bottom bar. Default: yes, unless the screen can be closed. */
@@ -29,11 +31,11 @@ export interface ScreenProps {
 const WHOLE = new Set<Tone>(['yes', 'action', 'active', 'biz', 'admin']);
 
 /** The frame of a screen: safe edges, one line at the top, room for the bar. */
-export function Screen({ children, left, right, onClose, tone, scroll = false, nav = !onClose, footer, onScroll, scrollRef, className, style }: ScreenProps) {
+export function Screen({ children, left, right, onClose, tone, ground, scroll = false, nav = !onClose, footer, onScroll, scrollRef, className, style }: ScreenProps) {
   const own = useRef<HTMLDivElement>(null);
   const head = left !== undefined || right !== undefined || onClose;
   return (
-    <section className={`k-screen ${className ?? ''}`} data-tone={tone && WHOLE.has(tone) ? tone : undefined} data-scroll={scroll || undefined} data-nav={nav || undefined} style={style}>
+    <section className={`k-screen ${className ?? ''}`} data-tone={tone && WHOLE.has(tone) ? tone : undefined} data-ground={ground} data-scroll={scroll || undefined} data-nav={nav || undefined} style={style}>
       <ScrollContext value={scroll}>
         <InsideContext value={false}>
             <div ref={scrollRef ?? own} className="k-view" onScroll={onScroll}>
