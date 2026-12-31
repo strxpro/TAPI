@@ -1,6 +1,6 @@
 /* A sheet stands on the menu and never under it: what is over the menu can always be left through the menu. Over it search stays in its corner, so the paper ends under that line. */
 .sheet-room { --find-row: 0px; position: absolute; inset: 0; z-index: 5; }
-[data-frame=guest] > .sheet-room { --find-row: calc(56px + var(--mark-row, 0px)); }
+[data-frame=guest] > .sheet-room { --find-row: calc(56px + var(--mark-row, 0px) + var(--strip-row, 0px)); }
 [data-frame=guest] > .sheet-room[data-asks], html[data-typing] .sheet-room.sheet-room { --find-row: 0px; }
 .scrim { position: absolute; inset: 0; background: color-mix(in srgb, var(--black) 38%, transparent); }
 /* What lies under a sheet that is leaving can be touched at once. */
