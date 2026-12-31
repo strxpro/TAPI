@@ -50,7 +50,7 @@ export function venueRows({ now, today }: Calendar, places: SampleVenue[], town:
         items: section.items.map((item, i) => ({
           id: `m-${v.key}-${s}-${i}`, name: item.name, note: item.note ?? l('', '', ''), priceGrosze: Math.round(item.zl * 100),
           discount: item.was ? { regularGrosze: item.was.zl * 100, lowest30Grosze: item.was.lowest * 100 } : null,
-          allergens: item.allergens, diet: item.diet ?? [], photo: null, available: !item.soldOut, alcohol: false,
+          allergens: item.allergens, diet: item.diet ?? [], photo: item.photo ? samplePhoto(item.photo) : null, available: !item.soldOut, alcohol: false,
         })),
       })),
     })),

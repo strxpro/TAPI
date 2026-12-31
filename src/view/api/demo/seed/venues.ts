@@ -13,6 +13,7 @@ export interface SampleDish {
   /** Lower price: what it cost before, the lowest in 30 days. */
   was?: { zl: number; lowest: number };
   soldOut?: true;
+  photo?: SampleId;
 }
 export interface SampleOffer {
   id: string;
@@ -76,12 +77,12 @@ export const VENUES: SampleVenue[] = [
     menu: [
       { name: l('Kawa', 'Coffee', 'Caffè'), items: [
         dish(ESPRESSO, 11, [], { diet: vegan }),
-        dish(l('Cappuccino', 'Cappuccino', 'Cappuccino'), 16, ['milk'], { diet: veg }),
+        dish(l('Cappuccino', 'Cappuccino', 'Cappuccino'), 16, ['milk'], { diet: veg, photo: 'kawiarnia-2' }),
         dish(l('Flat white na owsianym', 'Oat flat white', 'Flat white all’avena'), 19, ['gluten'], { diet: vegan }),
         dish(l('Przelew dnia', 'Filter of the day', 'Filtro del giorno'), 18, [], { diet: vegan, note: l('Zapytaj, co dziś w młynku', 'Ask what is in the grinder today', 'Chiedi cosa c’è oggi nel macinino') }),
       ] },
       { name: l('Do kawy', 'With your coffee', 'Con il caffè'), items: [
-        dish(l('Sernik z palonym masłem', 'Brown butter cheesecake', 'Cheesecake al burro nocciola'), 22, ['milk', 'eggs', 'gluten'], { diet: veg }),
+        dish(l('Sernik z palonym masłem', 'Brown butter cheesecake', 'Cheesecake al burro nocciola'), 22, ['milk', 'eggs', 'gluten'], { diet: veg, photo: 'oferta-ciasto' }),
         dish(l('Bananowy chlebek z orzechami', 'Banana bread with walnuts', 'Banana bread alle noci'), 16, ['gluten', 'nuts', 'eggs'], { diet: veg, was: { zl: 19, lowest: 17 } }),
         dish(l('Tost z twarogiem i rzodkiewką', 'Toast with curd cheese and radish', 'Toast con formaggio fresco e ravanelli'), 24, ['gluten', 'milk'], { diet: veg }),
       ] },
@@ -103,7 +104,7 @@ export const VENUES: SampleVenue[] = [
     menu: [
       { name: l('Z pieca', 'From the oven', 'Dal forno'), items: [
         dish(l('Croissant maślany', 'Butter croissant', 'Croissant al burro'), 9, ['gluten', 'milk', 'eggs'], { diet: veg }),
-        dish(l('Bułka z cynamonem', 'Cinnamon bun', 'Girella alla cannella'), 12, ['gluten', 'milk', 'eggs'], { diet: veg }),
+        dish(l('Bułka z cynamonem', 'Cinnamon bun', 'Girella alla cannella'), 12, ['gluten', 'milk', 'eggs'], { diet: veg, photo: 'piekarnia-1' }),
         dish(l('Chleb na zakwasie, bochenek', 'Sourdough loaf', 'Pagnotta a lievito madre'), 19, ['gluten'], { diet: vegan }),
         dish(l('Drożdżówka ze śliwką', 'Plum sweet roll', 'Brioche alle prugne'), 10, ['gluten', 'milk', 'eggs'], { diet: veg, soldOut: true }),
       ] },
@@ -148,7 +149,7 @@ export const VENUES: SampleVenue[] = [
     ),
     menu: [
       { name: l('Miski', 'Bowls', 'Ciotole'), items: [
-        dish(l('Shoyu z kurczakiem', 'Chicken shoyu', 'Shoyu al pollo'), 39, ['gluten', 'soy', 'eggs', 'sesame']),
+        dish(l('Shoyu z kurczakiem', 'Chicken shoyu', 'Shoyu al pollo'), 39, ['gluten', 'soy', 'eggs', 'sesame'], { photo: 'ramen-1' }),
         dish(l('Tantanmen na ostro', 'Spicy tantanmen', 'Tantanmen piccante'), 43, ['gluten', 'soy', 'sesame', 'peanuts'], { diet: ['spicy'] }),
         dish(l('Miso z pieczonym kalafiorem', 'Miso with roasted cauliflower', 'Miso con cavolfiore arrosto'), 37, ['gluten', 'soy', 'sesame'], { diet: vegan }),
         dish(l('Dodatkowe jajko', 'Extra egg', 'Uovo in più'), 6, ['eggs', 'soy'], { diet: veg }),
@@ -174,12 +175,12 @@ export const VENUES: SampleVenue[] = [
     ),
     menu: [
       { name: l('Pizza', 'Pizza', 'Pizza'), items: [
-        dish(l('Margherita', 'Margherita', 'Margherita'), 34, ['gluten', 'milk'], { diet: veg }),
+        dish(l('Margherita', 'Margherita', 'Margherita'), 34, ['gluten', 'milk'], { diet: veg, photo: 'pizza-2' }),
         dish(l('Marinara z czosnkiem', 'Marinara with garlic', 'Marinara all’aglio'), 29, ['gluten'], { diet: vegan }),
         dish(l('Pikantne salami i miód', 'Spicy salami and honey', 'Salame piccante e miele'), 44, ['gluten', 'milk'], { diet: ['spicy'] }),
         dish(l('Ziemniak, rozmaryn, scamorza', 'Potato, rosemary, scamorza', 'Patate, rosmarino, scamorza'), 41, ['gluten', 'milk'], { diet: veg }),
       ] },
-      { name: DRINKS, items: [dish(LEMONADE, 14, [], { diet: vegan }), dish(l('Woda z dzbanka', 'Jug of water', 'Acqua in caraffa'), 6, [], { diet: vegan })] },
+      { name: DRINKS, items: [dish(LEMONADE, 14, [], { diet: vegan, photo: 'oferta-lemoniada' }), dish(l('Woda z dzbanka', 'Jug of water', 'Acqua in caraffa'), 6, [], { diet: vegan })] },
     ],
     offers: [{ id: 'zarko-lemoniada', title: l('Lemoniada do pizzy gratis', 'Free lemonade with your pizza', 'Limonata gratis con la pizza'), terms: ONE, reward: { type: 'gift' }, cost: 200, photo: 'oferta-lemoniada' }],
   },
@@ -243,14 +244,14 @@ export const VENUES: SampleVenue[] = [
     ),
     menu: [
       { name: l('Burgery', 'Burgers', 'Burger'), items: [
-        dish(l('Klasyk z cheddarem', 'Classic with cheddar', 'Classico con cheddar'), 36, ['gluten', 'milk', 'eggs', 'mustard']),
-        dish(l('Podwójny z ogórkiem', 'Double with pickles', 'Doppio con cetriolini'), 45, ['gluten', 'milk', 'eggs', 'mustard']),
+        dish(l('Klasyk z cheddarem', 'Classic with cheddar', 'Classico con cheddar'), 36, ['gluten', 'milk', 'eggs', 'mustard'], { photo: 'burger-1' }),
+        dish(l('Podwójny z ogórkiem', 'Double with pickles', 'Doppio con cetriolini'), 45, ['gluten', 'milk', 'eggs', 'mustard'], { photo: 'burger-2' }),
         dish(l('Ciecierzyca i kolendra', 'Chickpea and coriander', 'Ceci e coriandolo'), 33, ['gluten', 'sesame'], { diet: vegan }),
       ] },
       { name: l('Obok', 'On the side', 'Contorni'), items: [
         dish(l('Frytki z majonezem', 'Fries with mayo', 'Patatine con maionese'), 14, ['eggs', 'mustard'], { diet: veg }),
         dish(l('Krążki cebulowe', 'Onion rings', 'Anelli di cipolla'), 16, ['gluten'], { diet: vegan }),
-        dish(LEMONADE, 14, [], { diet: vegan }),
+        dish(LEMONADE, 14, [], { diet: vegan, photo: 'oferta-lemoniada' }),
       ] },
     ],
     offers: [{ id: 'mlask-frytki', title: l('Frytki do burgera gratis', 'Free fries with your burger', 'Patatine gratis con il burger'), terms: l('Od poniedziałku do czwartku.', 'Monday to Thursday.', 'Dal lunedì al giovedì.'), reward: { type: 'gift' }, cost: 200, window: { days: [1, 2, 3, 4], from: '12:00', to: '22:00' } }],
@@ -270,7 +271,7 @@ export const VENUES: SampleVenue[] = [
         dish(l('Naleśniki z twarogiem', 'Curd cheese pancakes', 'Crêpes con formaggio fresco'), 26, ['gluten', 'milk', 'eggs'], { diet: veg }),
         dish(l('Tarta z tym, co urosło', 'Tart with whatever has grown', 'Torta salata con quello che è cresciuto'), 28, ['gluten', 'milk', 'eggs'], { diet: veg }),
       ] },
-      { name: DRINKS, items: [dish(LEMONADE, 15, [], { diet: vegan }), dish(ESPRESSO, 10, [], { diet: vegan })] },
+      { name: DRINKS, items: [dish(LEMONADE, 15, [], { diet: vegan, photo: 'oferta-lemoniada' }), dish(ESPRESSO, 10, [], { diet: vegan })] },
     ],
     offers: [{ id: 'hortensja-lemoniada', title: l('Lemoniada na leżaku', 'Lemonade on a deckchair', 'Limonata sulla sdraio'), terms: ONE, reward: { type: 'gift' }, cost: 250, stock: 25, photo: 'oferta-lemoniada' }],
   },

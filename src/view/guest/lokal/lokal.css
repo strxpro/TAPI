@@ -132,19 +132,6 @@
 .l-diets > button:active { transform: scale(.96); }
 .l-diets > button:is([aria-pressed=true], [aria-checked=true]) { background: var(--full); color: var(--onfull); }
 .l-reviews + *, .k-pasek + .l-diets { margin-top: 8px; }
-.l-dishes { list-style: none; margin: 0; padding: 0; }
-.l-dish { border-bottom: 2px solid var(--field); transition: opacity 200ms linear; }
-.l-dish:last-child { border: 0; }
-.l-dish[data-dim] { opacity: .3; }
-.l-dish > button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 10px 0; text-align: left; line-height: 1.2; }
-.l-dish-main { flex: 1; min-width: 0; }
-.l-dish-main > b { display: block; font-size: 1.0625rem; font-weight: 720; }
-.l-dish-main > small { display: block; margin-top: 2px; font-size: .875rem; font-weight: 560; color: var(--sub); }
-.l-dish i { flex: none; font-style: normal; font-size: 1.125rem; font-weight: 860; white-space: nowrap; }
-.l-dish[data-out] .l-dish-main, .l-dish[data-out] .k-photo { opacity: .5; }
-.l-dish[data-out] i { font-size: .9375rem; color: var(--sub); }
-.l-dish > p, .l-dish-more > p { padding-bottom: 12px; font-size: .875rem; font-weight: 560; line-height: 1.4; color: var(--sub); }
-.l-dish-more { display: grid; gap: 10px; animation: k-quick 200ms var(--ease); }
 
 /* ── what goes on ── */
 .l-ring { display: grid; place-items: center; width: 62px; height: 62px; border-radius: 22px; box-shadow: inset 0 0 0 3px var(--full); }
@@ -247,10 +234,6 @@
 .l-truths { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: .9375rem; font-weight: 600; line-height: 1.4; color: var(--sub); }
 .l-named { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: calc(22px + var(--more)); }
 .l-named > span:last-child { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 1.3; }
-.l-jumps { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
-.l-jumps > button { display: flex; align-items: center; gap: 5px; min-height: 44px; padding: 0 10px 0 14px; border-radius: 14px; background: var(--pale); color: var(--ink); font-size: .9375rem; font-weight: 740; transition: transform var(--press) var(--ease); }
-.l-jumps > button:active { transform: scale(.96); }
-.l-menu .l-part { margin-top: 22px; }
 .l-reasons { display: flex; flex-direction: column; }
 .l-reasons > button { display: flex; align-items: center; gap: 14px; min-height: 50px; padding: 8px 0; border-bottom: 2px solid var(--field); text-align: left; font-size: 1.0625rem; font-weight: 700; line-height: 1.2; }
 .l-reasons > button:last-child { border: 0; }

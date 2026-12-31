@@ -22,7 +22,7 @@ const EVENING = '23:00';
 const clock = (timeZone: string): string => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).format(data.serverNow());
 
 /** A venue without bookings still has a second big button: it joins the plan of today, or begins one. */
-function useToPlan(venue: Shown) {
+export function useToPlan(venue: Shown) {
   const t = useT(copy);
   const made = useRef<string | null>(null);
   const act = useAct(async () => {
