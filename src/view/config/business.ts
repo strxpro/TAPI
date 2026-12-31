@@ -858,7 +858,7 @@ export const TALK_EFFECTS: Record<TalkEffect, L10n> = {
   rain: { pl: 'Deszcz', en: 'Rain', it: 'Pioggia' },
 };
 export const TALK_THEMES: Record<TalkTheme, L10n> = {
-  mint: { pl: 'Mięta', en: 'Mint', it: 'Menta' },
+  mint: { pl: 'Laguna', en: 'Lagoon', it: 'Laguna' },
   sky: { pl: 'Niebo', en: 'Sky', it: 'Cielo' },
   lilac: { pl: 'Bez', en: 'Lilac', it: 'Lillà' },
   rose: { pl: 'Róża', en: 'Rose', it: 'Rosa' },
