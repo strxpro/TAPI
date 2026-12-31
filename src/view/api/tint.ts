@@ -42,6 +42,9 @@ function lab(r: number, g: number, b: number): [L: number, a: number, b: number]
 /** Human skin of every shade lies in this corner, and so do bare wood, cardboard and tan leather. */
 const skinLike = (L: number, C: number, h: number) => h > 22 && h < 86 && C < 0.128 && L > 0.24 && L < 0.94;
 
+/** A hand that holds the dish is less worth seeing than the dish. */
+const isHand = ({ L, C, h }: { L: number; C: number; h: number }) => skinLike(L, C, h) && C < 0.1 && L > 0.55;
+
 /** How strongly one point speaks for its hue: nothing for grey, black and blown-out white. */
 function voice(L: number, C: number, h: number): number {
   if (C < 0.045 || L < 0.16 || L > 0.97 || skinLike(L, C, h)) return 0;
@@ -91,6 +94,9 @@ function spanOf(sums: Float64Array, part: number): [from: number, to: number] {
   return [at / sums.length, (end + 1) / sums.length];
 }
 
+/** The middle value. */
+const middle = (values: number[]): number => values.sort((a, b) => a - b)[values.length >> 1] ?? 0;
+
 export function tintOf({ data, width, height }: Pixels): Tint {
   const points: { L: number; C: number; h: number; near: number; a: number; b: number; x: number; y: number }[] = [];
   for (let y = 0; y < height; y++) {
@@ -107,29 +113,54 @@ export function tintOf({ data, width, height }: Pixels): Tint {
   if (!points.length) return calm;
   const hue = hueOf(points, points.length);
   // Something cut out of its picture is all worth seeing.
-  if (points.length < width * height * 0.98) return { ...calm, hue };
+  if (points.length < width * height) return { ...calm, hue };
 
   // The background is what runs along the edges; what differs from it is the thing.
   const rim = points.filter(({ x, y }) => x < width * 0.08 || y < height * 0.08 || x >= width * 0.92 || y >= height * 0.92);
-  const mean = (of: 'L' | 'a' | 'b') => rim.reduce((sum, p) => sum + p[of], 0) / rim.length;
-  const [L0, a0, b0] = [mean('L'), mean('a'), mean('b')];
+  // The middle value, not the average: an arm that comes in from one side does not change the colour of the wall.
+  const [L0, a0, b0] = [middle(rim.map(({ L }) => L)), middle(rim.map(({ a }) => a)), middle(rim.map(({ b }) => b))];
   const away = (p: { L: number; a: number; b: number }) => Math.hypot(p.L - L0, 1.6 * (p.a - a0), 1.6 * (p.b - b0));
-  const noise = rim.reduce((sum, p) => sum + away(p), 0) / rim.length;
+  const noise = middle(rim.map(away));
+  /** How much happens around a point: the difference to its neighbours. Every point is here, row by row. */
+  const rough = (x: number, y: number): number => {
+    const here = points[y * width + x]!;
+    let sum = 0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const [u, v] = [x + dx, y + dy];
+      if (u < 0 || v < 0 || u >= width || v >= height) continue;
+      const there = points[v * width + u]!;
+      sum += Math.hypot(there.L - here.L, there.a - here.a, there.b - here.b);
+    }
+    return Math.min(0.3, sum / 4);
+  };
   const columns = new Float64Array(width);
   const rows = new Float64Array(height);
+  const heavy: { x: number; y: number; weight: number }[] = [];
   let mass = 0;
   for (const p of points) {
-    const weight = Math.max(0, away(p) - noise * 1.15 - 0.02) * p.near * p.near;
+    // A black sleeve differs from a yellow wall more than the dish does: above a limit it no longer counts, detail does.
+    const weight = clamp(away(p) - noise * 1.15 - 0.02, 0, 0.2) * (0.25 + 5 * rough(p.x, p.y)) * (isHand(p) ? 0.4 : 1) * p.near ** 2;
+    if (!weight) continue;
+    heavy.push({ x: p.x, y: p.y, weight });
     columns[p.x]! += weight;
     rows[p.y]! += weight;
     mass += weight;
   }
   // The whole picture is one busy thing: its middle is as good as any place.
-  if (mass / points.length < 0.006) return { ...calm, hue };
-  const centre = (sums: Float64Array) => sums.reduce((sum, v, i) => sum + v * (i + 0.5), 0) / mass / sums.length;
+  if (mass / points.length < 0.0015) return { ...calm, hue };
+  // Where the most of it lies close together: the dish, and not half the way from the dish to the elbow.
+  const near = 2 * (0.17 * Math.max(width, height)) ** 2;
+  let best = { x: 0.5, y: 0.5, sum: 0 };
+  for (let y = Math.floor(height * 0.2); y <= height * 0.8; y += 2) {
+    for (let x = Math.floor(width * 0.2); x <= width * 0.8; x += 2) {
+      let sum = 0;
+      for (const one of heavy) sum += one.weight * Math.exp(-((one.x - x) ** 2 + (one.y - y) ** 2) / near);
+      if (sum > best.sum) best = { x: (x + 0.5) / width, y: (y + 0.5) / height, sum };
+    }
+  }
   const [left, right] = spanOf(columns, 0.86);
   const [top, bottom] = spanOf(rows, 0.86);
   const plain = clamp((0.14 - noise) / 0.08, 0, 1);
-  const zoom = 1 + (clamp(0.78 / Math.max(right - left, bottom - top), 1, 1.8) - 1) * plain;
-  return { hue, focal: { x: hundredth(clamp(centre(columns), 0.2, 0.8)), y: hundredth(clamp(centre(rows), 0.2, 0.8)) }, zoom: hundredth(zoom) };
+  const zoom = 1 + (clamp(0.7 / Math.max(right - left, bottom - top), 1, 1.8) - 1) * plain;
+  return { hue, focal: { x: hundredth(best.x), y: hundredth(best.y) }, zoom: hundredth(zoom) };
 }
