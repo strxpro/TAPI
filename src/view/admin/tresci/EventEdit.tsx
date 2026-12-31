@@ -3,11 +3,11 @@ import { data, toUtc, toVenueTime, useMutation, useProblem, useQuery, venueToday
 import type { EventDetail, EventKind, Id, L10n, LatLng, Locale, NewPhoto } from '../../api/contract';
 import { LIMITS, TEXT } from '../../config/business';
 import { useFormat, useLocale, useT } from '../../i18n/core';
-import { Area, Button, Chips, Days, Empty, feel, Field, Photo, say, Screen, Stepper, TextButton, Wait } from '../../kit';
+import { Area, Button, Chips, Days, Empty, feel, Field, Photo, say, Stepper, TextButton, Wait } from '../../kit';
 import { router, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { Refused, Trouble, useWords } from '../ludzie/shared';
-import { Group, Note, Title } from '../parts';
+import { Group, Note, Page, Title } from '../parts';
 import { copy } from './copy';
 import './tresci.css';
 import { Cover, DraftNote, groszeOf, Languages, NO_TEXT, PinBlock, priceText, SecondThought, showWrong, useDraft, wrongLanguage } from './form';
@@ -54,9 +54,9 @@ export default function EventEdit({ params: { eventId }, ...props }: ScreenProps
   const query = useQuery('events.get', { eventId: eventId ?? '' }, { enabled: eventId !== undefined });
   const back = () => router.back();
   if (eventId === undefined) return <Editor event={null} {...props} />;
-  if (query.status === 'loading') return <Screen onClose={back}><Wait blocks={[1.6, 0.6, 1, 0.6]} /></Screen>;
+  if (query.status === 'loading') return <Page onClose={back}><Wait blocks={[1.6, 0.6, 1, 0.6]} /></Page>;
   if (query.status === 'error') {
-    return <Screen onClose={back}>{query.error.code === 'not_found' ? <Empty title={t('gone')} next={{ name: words.buttons.back, onPress: back }}>{t('goneText')}</Empty> : <Trouble error={query.error} onAgain={query.refetch} height={330} />}</Screen>;
+    return <Page onClose={back}>{query.error.code === 'not_found' ? <Empty title={t('gone')} next={{ name: words.buttons.back, onPress: back }}>{t('goneText')}</Empty> : <Trouble error={query.error} onAgain={query.refetch} height={330} />}</Page>;
   }
   const event = query.data;
   const over = Date.parse(event.endsAt ?? event.startsAt) + (event.endsAt ? 0 : 3 * 3_600_000) < data.serverNow();
@@ -70,12 +70,12 @@ function Closed({ event }: { event: EventDetail }) {
   const f = useFormat();
   const { venue } = event;
   return (
-    <Screen onClose={() => router.back()} {...(venue && { footer: <Button onPress={() => router.push('admin.venue', { venueId: venue.id })}>{t('goVenue')}</Button> })}>
+    <Page onClose={() => router.back()} {...(venue && { footer: <Button onPress={() => router.push('admin.venue', { venueId: venue.id })}>{t('goVenue')}</Button> })}>
       <div data-morph={`event-${event.id}`} className="tr-closed">
         <Title eyebrow={f.moment(event.startsAt, { now: data.serverNow() })} sub={event.cancelled ? `${t('cancelled')}. ${t('cancelledText')}` : venue ? t('venueEvent', { name: venue.name }) : t('over')}>{f.pick(event.title)}</Title>
         {event.cover ? <Photo photo={event.cover} height={230} radius={20} /> : null}
       </div>
-    </Screen>
+    </Page>
   );
 }
 
@@ -143,7 +143,7 @@ function Editor({ event, entryKey }: { event: EventDetail | null; entryKey: stri
   };
 
   return (
-    <Screen scroll scrollRef={box} onClose={() => router.back()} footer={<Button busy={save.busy} disabled={!dirty} onPress={() => void send()}>{t('save')}</Button>}>
+    <Page scrollRef={box} onClose={() => router.back()} footer={<Button busy={save.busy} disabled={!dirty} onPress={() => void send()}>{t('save')}</Button>}>
       <Title>{event ? f.pick(event.title) : t('newEvent')}</Title>
       {found && dirty ? <DraftNote onDrop={drop} /> : null}
       <Cover photo={form.cover} onChange={(cover) => change({ cover })} purpose="event" title={form.title.pl} />
@@ -190,7 +190,7 @@ function Editor({ event, entryKey }: { event: EventDetail | null; entryKey: stri
           <SecondThought name={t('cancelEvent')} effect={t('cancelEffect')} leaving={(count) => t('cancelling', { count })} busy={cancel.busy} onGo={() => { drop(); void cancel.run({ eventId: event.id }); }} />
         </>
       ) : null}
-    </Screen>
+    </Page>
   );
 }
 

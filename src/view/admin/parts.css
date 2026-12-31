@@ -97,3 +97,13 @@
 .ap-find { display: flex; align-items: center; gap: 8px; }
 .ap-find > .k-search { flex: 1; min-width: 0; background: var(--p-paper); color: var(--p-ink); --i: var(--p-ink); --sub: var(--p-sub); --ink: var(--p-ink); }
 .ap-find > .su-help { width: 52px; height: 52px; }
+/* The title of an opened screen, as large as it can be. */
+.ap-title { padding: 2px 0 6px; }
+.ap-title > h1 { font-family: var(--font-head); font-size: calc(46px + var(--more)); font-weight: 900; letter-spacing: -.045em; line-height: .93; overflow-wrap: anywhere; text-wrap: balance; }
+.ap-title > h1[data-long] { font-size: calc(34px + var(--more)); letter-spacing: -.035em; line-height: .98; }
+.ap-title > p { margin-top: 10px; max-width: 30em; font-size: 1.0625rem; font-weight: 680; line-height: 1.32; }
+/* On white paper a block has no box of its own. */
+.ap .su-paper .k-block:is([data-tone=card], [data-tone=block]):not([data-inside]) > .k-skin { background: none; border-radius: 0; }
+.ap .su-paper .k-block:is([data-tone=card], [data-tone=block]):not([data-inside]) > .k-skin > .k-face { padding: 0; }
+.ap .su-paper > .k-section + * { margin-top: -20px; }
+.ap .su-paper > .k-list:first-child, .ap .su-paper > .ap-rows:first-child { margin-top: -10px; }

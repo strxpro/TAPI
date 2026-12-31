@@ -2,6 +2,7 @@ import { defineCopy } from '../../i18n/core';
 
 export const copy = defineCopy({
   pl: {
+    visited: 'Wizyty',
     accounts: { one: 'konto', few: 'konta', many: 'kont' }, lately: 'w 30 dni',
     who: 'Kto?', whoHint: 'Imię albo cały e-mail', clear: 'Wyczyść', filter: 'Których ludzi pokazać',
     all: 'Wszyscy', owners: 'Lokale', blockedMany: 'Blokady', admins: 'Admini',
@@ -32,6 +33,7 @@ export const copy = defineCopy({
     sure: 'Dalej', holdGive: 'żeby dać rolę', holdTakeRole: 'żeby odebrać rolę', giveLabel: 'Dać rolę admina', takeLabel: 'Odebrać rolę admina', roleGiven: 'Nowy admin', roleTaken: 'Rola odebrana',
   },
   en: {
+    visited: 'Visits',
     accounts: { one: 'account', other: 'accounts' }, lately: 'in 30 days',
     who: 'Who?', whoHint: 'First name or the whole e-mail', clear: 'Clear', filter: 'Which people to show',
     all: 'Everyone', owners: 'Venues', blockedMany: 'Blocked', admins: 'Admins',
@@ -58,6 +60,7 @@ export const copy = defineCopy({
     sure: 'Continue', holdGive: 'to give the role', holdTakeRole: 'to remove the role', giveLabel: 'Give the admin role', takeLabel: 'Remove the admin role', roleGiven: 'New admin', roleTaken: 'Role removed',
   },
   it: {
+    visited: 'Visite',
     accounts: { one: 'account', other: 'account' }, lately: 'in 30 giorni',
     who: 'Chi?', whoHint: 'Nome o e-mail completa', clear: 'Azzera', filter: 'Quali persone mostrare',
     all: 'Tutti', owners: 'Locali', blockedMany: 'Blocchi', admins: 'Admin',

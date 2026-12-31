@@ -28,7 +28,7 @@ test('A-LOKALE-02 szukanie bez ogonków i ciche lokale', calm, async (h) => {
   await expect(onScreen(h).locator('.k-venue', { hasText: 'Gałgan' })).toBeVisible();
   await h.page.fill('input[inputmode=search]', '');
   await h.wait(400);
-  await onScreen(h).getByRole('button', { name: /Pokaż ciche lokale/ }).click();
+  await onScreen(h).getByRole('button', { name: /cich/ }).first().click();
   await expect(onScreen(h)).toContainText('Knotek');
   await expect(onScreen(h)).not.toContainText('Gałgan');
 });

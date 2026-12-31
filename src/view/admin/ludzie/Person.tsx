@@ -2,11 +2,12 @@ import { useRef } from 'react';
 import { useMutation, useProblem, useQuery, useSession } from '../../api';
 import type { AuditEntry } from '../../api/contract';
 import { useFormat, useT } from '../../i18n/core';
-import { Block, Button, Count, Empty, Item, Line, List, PageHead, Pair, Person as Face, say, Screen, SectionHead, Text, TextButton, Wait, Word } from '../../kit';
+import { Block, Button, Empty, Item, Line, List, Person as Face, say, SectionHead, Text, TextButton, Wait, Word } from '../../kit';
 import { router, sheets, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { useStory } from '../dziennik/story';
-import { Lead, Note } from '../parts';
+import { Lead, Note, Page } from '../parts';
+import { Tile, Tiles, Way } from '../../biz/dzis/Sun';
 import { copy } from './copy';
 import './ludzie.css';
 import { Trouble, useWords } from './shared';
@@ -24,12 +25,12 @@ export default function Person({ params: { personId }, entryKey }: ScreenProps<'
   const freeProblem = useProblem(free.error);
   const back = () => router.back();
 
-  if (query.status === 'loading') return <Screen onClose={back}><Wait blocks={[1.2, 1.8, 0.8, 1.6]} /></Screen>;
+  if (query.status === 'loading') return <Page onClose={back}><Wait blocks={[1.2, 1.8, 0.8, 1.6]} /></Page>;
   if (query.status === 'error') {
     return (
-      <Screen onClose={back}>
+      <Page onClose={back}>
         {query.error.code === 'not_found' ? <Empty title={t('gone')} next={{ name: words.buttons.back, onPress: back }}>{t('goneText')}</Empty> : <Trouble error={query.error} onAgain={query.refetch} />}
-      </Screen>
+      </Page>
     );
   }
   const person = query.data;
@@ -39,10 +40,10 @@ export default function Person({ params: { personId }, entryKey }: ScreenProps<'
   const mark = person.blocked ? t('blockedOne') : mine ? t('isMe') : person.isAdmin ? t('admin') : null;
 
   return (
-    <Screen scroll scrollRef={box} onClose={back} left={mark ? <span className="k-tag">{mark}</span> : undefined}>
+    <Page scrollRef={box} onClose={back} left={mark ? <span className="k-tag">{mark}</span> : undefined}>
       <div className="lu-who" data-morph={`person-${person.id}`}>
-        <Face name={name} id={person.id} size={64} silent />
-        <PageHead bar={false} title={name} sub={<>{person.email}<br />{t('since', { date: f.date(person.createdAt) })} · {t('seen', { when: person.lastSeenAt ? f.relative(person.lastSeenAt) : t('never') })}</>} />
+        <Face name={name} id={person.id} size={92} silent />
+<div className="ap-title"><h1 data-long={name.length > 12 || undefined}>{name}</h1><p>{person.email}</p><p>{t('since', { date: f.date(person.createdAt) })}, {t('seen', { when: person.lastSeenAt ? f.relative(person.lastSeenAt) : t('never') })}</p></div>
       </div>
 
       {person.statement ? (
@@ -55,12 +56,11 @@ export default function Person({ params: { personId }, entryKey }: ScreenProps<'
         </Block>
       ) : null}
 
-      <Block className="lu-points" label={t('changePoints', { points: f.points(person.balance) })} onPress={() => sheets.open('person-points', { personId, name, balance: person.balance })}>
-        <Pair kind="small"><span className="k-eyebrow">{t('points')}</span><span className="k-acc">{t('change')}</span></Pair>
-        <Count value={person.balance} format={(value) => f.number(value, 0)} />
-        <Text kind="note">{`${words.levels[person.level]}, ${t('visits', { count: person.visits })}`}</Text>
-      </Block>
-      <Lead look="paper" icon="eye" title={t('show')} sub={t('logged')} onPress={() => sheets.open('person-reveal', { personId, name })} />
+      <Tiles>
+        <Tile hue={37} value={person.balance} name={t('points')} note={words.levels[person.level]} icon="edit" label={t('changePoints', { points: f.points(person.balance) })} onPress={() => sheets.open('person-points', { personId, name, balance: person.balance })} />
+        <Tile hue={92} value={person.visits} name={t('visited')} icon="tap" label={t('visits', { count: person.visits })} />
+      </Tiles>
+      <Way icon="eye" sub={t('logged')} onPress={() => sheets.open('person-reveal', { personId, name })}>{t('show')}</Way>
 
       {person.venueList.length ? (
         <>
@@ -113,6 +113,6 @@ export default function Person({ params: { personId }, entryKey }: ScreenProps<'
           {person.isAdmin && !mine ? <Note>{t('adminFirst')}</Note> : null}
         </div>
       )}
-    </Screen>
+    </Page>
   );
 }

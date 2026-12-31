@@ -12,6 +12,7 @@ import { StandPicture } from '../kolejka/Card';
 import { Refused, Trouble } from '../ludzie/shared';
 import { Group } from '../parts';
 import { copy } from './copy';
+import { piecesOf } from './pieces';
 import './send.css';
 
 const NEXT: Partial<Record<StandOrderStatus, { status: StandOrderStatus; word: 'accept' | 'ship' | 'deliver'; done: 'didAccept' | 'didShip' | 'didDeliver' }>> = {
@@ -22,7 +23,7 @@ const NEXT: Partial<Record<StandOrderStatus, { status: StandOrderStatus; word: '
 
 export default function StandSheet({ params, close }: SheetProps<'stand-one'>) {
   const t = useT(copy);
-  const pages = usePages('admin.stands.list', { limit: 30 });
+  const pages = usePages('admin.stands.list', { limit: 50 });
   const order = pages.data?.items.find(({ id }) => id === params.orderId);
   if (pages.status === 'loading') return <Wait blocks={[1, 1]} height={260} />;
   if (pages.status === 'error') return <Trouble error={pages.error} onAgain={pages.refetch} height={260} />;
@@ -52,7 +53,7 @@ function One({ of, close }: { of: AdminStandOrder; close(): void }) {
   const typed = tracking.trim() || null;
   return (
     <div className="ws-form">
-      <SheetHead eyebrow={words.standOrder[of.status]} title={of.venue.name} sub={`${t('pieces', { count: of.quantity })}, ${t(of.design.color)}`} />
+      <SheetHead eyebrow={words.standOrder[of.status]} title={of.venue.name} sub={`${piecesOf(of, t)}, ${t(of.design.color)}`} />
       <StandPicture order={of} />
       {of.reason ? <Group title={t('reason')}><Text kind="body" read>{of.reason}</Text></Group> : null}
       {of.status !== 'cancelled' ? <SwitchRow icon="money" sub={f.money(of.itemsGrosze + of.shippingGrosze)} value={of.paid} disabled={update.busy} onChange={(paid) => void change({ paid }, t(paid ? 'paid' : 'unpaid'))}>{t(of.paid ? 'paid' : 'unpaid')}</SwitchRow> : null}
@@ -61,6 +62,7 @@ function One({ of, close }: { of: AdminStandOrder; close(): void }) {
         <Item sub={t('phone')} end={t('call')} onPress={() => void open.phone(address.phone)}>{address.phone}</Item>
         {of.design.caption ? <Item sub={t('caption')}>{of.design.caption}</Item> : null}
         {codes.length ? <Item sub={t('codes')} end={t('copy')} onPress={() => copyIt(codes.join('\n'))}>{codes.join(', ')}</Item> : null}
+        {of.stickerCode ? <Item sub={t('stickerCode')} end={t('copy')} onPress={() => copyIt(of.stickerCode ?? '')}>{of.stickerCode}</Item> : null}
         <Item sub={t('venue')} end={t('openVenue')} onPress={() => router.push('admin.venue', { venueId: of.venue.id })}>{of.venue.name}</Item>
       </List>
       {of.delivery === 'courier' && (of.status === 'accepted' || of.status === 'shipped') ? (

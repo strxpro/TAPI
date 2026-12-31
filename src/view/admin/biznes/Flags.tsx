@@ -2,11 +2,11 @@ import { useRef, useState } from 'react';
 import { data, useMutation, useQuery } from '../../api';
 import type { FlagKey, FlagRow } from '../../api/contract';
 import { useFormat, useT } from '../../i18n/core';
-import { Block, Button, Item, List, Screen, Text, Wait, Word } from '../../kit';
+import { Block, Button, Item, List, Text, Wait, Word } from '../../kit';
 import { router, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { Refused, Trouble } from '../ludzie/shared';
-import { HoldButton, Title } from '../parts';
+import { HoldButton, Page, Title } from '../parts';
 import { copy } from './flagCopy';
 import './biznes.css';
 
@@ -20,8 +20,8 @@ export default function Flags({ entryKey }: ScreenProps<'admin.flags'>) {
   const query = useQuery('admin.flags.list');
   const [opened, setOpened] = useState<FlagKey | null>(null);
   const back = () => router.back();
-  if (query.status === 'loading') return <Screen onClose={back}><Title>{t('title')}</Title><Wait rows={6} /></Screen>;
-  if (query.status === 'error') return <Screen onClose={back}><Title>{t('title')}</Title><Trouble error={query.error} onAgain={query.refetch} height={330} /></Screen>;
+  if (query.status === 'loading') return <Page onClose={back}><Title>{t('title')}</Title><Wait rows={6} /></Page>;
+  if (query.status === 'error') return <Page onClose={back}><Title>{t('title')}</Title><Trouble error={query.error} onAgain={query.refetch} height={330} /></Page>;
   const rows = query.data;
   // The opened one splits the list: above it, itself as a card, below it.
   const at = rows.findIndex(({ key }) => key === opened);
@@ -34,12 +34,12 @@ export default function Flags({ entryKey }: ScreenProps<'admin.flags'>) {
     ) : null;
   const chosen = rows[at];
   return (
-    <Screen scroll scrollRef={box} onClose={back}>
+    <Page scrollRef={box} onClose={back}>
       <Title eyebrow={`${rows.filter(({ on }) => on).length} ${t('count', { all: rows.length })}`} sub={t('minute')}>{t('title')}</Title>
       {list(groups[0] ?? [])}
       {chosen ? <Opened key={chosen.key} row={chosen} /> : null}
       {groups[1] ? list(groups[1]) : null}
-    </Screen>
+    </Page>
   );
 }
 

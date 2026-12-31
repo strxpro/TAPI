@@ -2,12 +2,12 @@ import { useRef, useState } from 'react';
 import { data, usePages } from '../../api';
 import type { EventDetail } from '../../api/contract';
 import { useFormat, useT } from '../../i18n/core';
-import { Block, Button, Empty, EventRow, Photo, Screen, Segments, Text, Wait, Word, type Press } from '../../kit';
+import { Block, Button, Empty, EventRow, Photo, Segments, Text, Wait, Word, type Press } from '../../kit';
 import { dateTile } from '../../guest/miasto/rows';
 import { router, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { More, Trouble, useWords } from '../ludzie/shared';
-import { Title } from '../parts';
+import { Page, Title } from '../parts';
 import { copy } from './copy';
 import './tresci.css';
 
@@ -30,7 +30,7 @@ export default function Events({ entryKey }: ScreenProps<'admin.events'>) {
   const place = (event: EventDetail) => event.venue?.name ?? event.place.name;
 
   return (
-    <Screen scroll scrollRef={box} onClose={() => router.back()} footer={<Button icon="plus" morph="event-new" onPress={add}>{t('add')}</Button>}>
+    <Page scrollRef={box} onClose={() => router.back()} footer={<Button icon="plus" morph="event-new" onPress={add}>{t('add')}</Button>}>
       <Title>{t('events')}</Title>
       <Segments label={t('which')} value={when} onChange={setWhen} options={[{ id: 'upcoming', name: t('upcoming') }, { id: 'past', name: t('past') }]} />
       {events.status === 'loading' ? <Wait blocks={[1.8, 0.7, 0.7]} /> : events.status === 'error' ? <Trouble error={events.error} onAgain={events.refetch} height={330} />
@@ -50,6 +50,6 @@ export default function Events({ entryKey }: ScreenProps<'admin.events'>) {
           place={place(event)} quiet={event.cancelled} label={`${f.pick(event.title)}, ${f.moment(event.startsAt, { now })}${event.cancelled ? `, ${t('cancelled')}` : ''}`} onPress={open(event)} />
       ))}
       {events.status === 'ready' ? <More pages={events} /> : null}
-    </Screen>
+    </Page>
   );
 }

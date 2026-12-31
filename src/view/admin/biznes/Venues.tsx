@@ -2,13 +2,13 @@ import { useRef, type ReactNode } from 'react';
 import { data, usePages, useQuery } from '../../api';
 import type { AdminBusiness, AdminVenueRow, Id } from '../../api/contract';
 import { useFormat, useT } from '../../i18n/core';
-import { Empty, feel, Icon, Item, List, Screen, Text, Wait, Word } from '../../kit';
+import { Empty, feel, Icon, Item, List, Text, Wait, Word } from '../../kit';
 import { pressOf } from '../../kit/press';
 import { router, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { More, Trouble, useWords } from '../ludzie/shared';
 import { CallButton } from './CallBlock';
-import { Title } from '../parts';
+import { Page, Title } from '../parts';
 import { copy } from './copy';
 import './biznes.css';
 import type { VenueSet } from './index';
@@ -27,10 +27,10 @@ export default function Venues({ params: { which }, entryKey }: ScreenProps<'adm
   useScroll(entryKey, box);
   const look = LOOK[which];
   return (
-    <Screen scroll scrollRef={box} onClose={() => router.back()}>
+    <Page scrollRef={box} onClose={() => router.back()}>
       <Title>{t(look.title)}</Title>
       {which === 'trial' ? <TrialRows /> : which === 'quiet' ? <QuietRows /> : which === 'free' ? <FreeRows /> : <PayingRows />}
-    </Screen>
+    </Page>
   );
 }
 

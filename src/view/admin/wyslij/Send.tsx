@@ -79,23 +79,26 @@ export default function Send({ entryKey }: ScreenProps<'admin.send'>) {
     <Desk
       name={t('fresh')}
       scrollRef={box}
+      footer={!title || !body || alcohol.length ? <Button icon="edit" onPress={() => void text()}>{t('writeFirst')}</Button>
+        : people === 0 ? <Button icon="people" onPress={() => void who()}>{t('changeWho')}</Button>
+        : <HoldButton word={t('hold')} sub={t(planned ? 'holdPlan' : 'holdSend')} label={`${t('hold')}, ${t(planned ? 'holdPlan' : 'holdSend')}`} busy={send.busy} disabled={people === undefined} onDone={() => void go()} />}
       top={
         <>
           <div className="ws-reach"><h2>{reach}</h2></div>
-      <Block pad={0} className="ws-phone" morph="broadcast-new" onPress={() => void text()} label={title ? `${title}. ${body}` : t('writeFirst')}>
-        <div className="ws-screen">
-          <p className="ws-day">{f.date(arrives, 'weekday')}</p>
-          <p className="ws-clock">{f.time(arrives)}</p>
-          <div className="ws-bubble">
-            <i aria-hidden="true"><Icon name="spark" size={16} weight={2} /></i>
-            <div>
-              <p className="ws-from"><span>TAPI</span><span>{planned ? f.day(arrives, { now }) : t('now')}</span></p>
-              <p className="ws-title" data-empty={title ? undefined : ''}>{title || t('write').replace('\n', ' ')}</p>
-              <Text kind="small" lines={4}>{body || t('writeBody')}</Text>
+          <Block pad={0} className="ws-phone" morph="broadcast-new" onPress={() => void text()} label={title ? `${title}. ${body}` : t('writeFirst')}>
+            <div className="ws-screen">
+              <p className="ws-day">{f.date(arrives, 'weekday')}</p>
+              <p className="ws-clock">{f.time(arrives)}</p>
+              <div className="ws-bubble">
+                <i aria-hidden="true"><Icon name="spark" size={16} weight={2} /></i>
+                <div>
+                  <p className="ws-from"><span>TAPI</span><span>{planned ? f.day(arrives, { now }) : t('now')}</span></p>
+                  <p className="ws-title" data-empty={title ? undefined : ''}>{title || t('write').replace('\n', ' ')}</p>
+                  <Text kind="small" lines={4}>{body || t('writeBody')}</Text>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
-      </Block>
+          </Block>
         </>
       }
     >
@@ -110,9 +113,6 @@ export default function Send({ entryKey }: ScreenProps<'admin.send'>) {
         <Item icon="arrow" sub={t('where')} onPress={() => void where()}>{draft.linkName || t(draft.link.to)}</Item>
       </List>
       <Trouble error={send.error ?? (estimate.data ? null : estimate.error)} onAgain={estimate.data ? null : estimate.refetch} />
-      {!title || !body || alcohol.length ? <Button icon="edit" onPress={() => void text()}>{t('writeFirst')}</Button>
-        : people === 0 ? <Button icon="people" onPress={() => void who()}>{t('changeWho')}</Button>
-        : <HoldButton word={t('hold')} sub={t(planned ? 'holdPlan' : 'holdSend')} label={`${t('hold')}, ${t(planned ? 'holdPlan' : 'holdSend')}`} busy={send.busy} disabled={people === undefined} onDone={() => void go()} />}
       </div>
       <Way icon="mail" sub={t('pastText')} onPress={(press) => router.push('admin.broadcasts', {}, press)}>{t('past')}</Way>
     </Desk>

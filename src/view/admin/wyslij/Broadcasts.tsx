@@ -3,11 +3,11 @@ import { data, usePages } from '../../api';
 import type { Broadcast } from '../../api/contract';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Block, Count, Empty, Item, List, Screen, SectionHead, Text, Wait, Word } from '../../kit';
+import { Block, Count, Empty, Item, List, SectionHead, Text, Wait, Word } from '../../kit';
 import { router, sheets, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { More, Trouble } from '../ludzie/shared';
-import { Title } from '../parts';
+import { Page, Title } from '../parts';
 import { copy } from './copy';
 import './send.css';
 
@@ -28,11 +28,11 @@ export default function Broadcasts({ entryKey }: ScreenProps<'admin.broadcasts'>
   const open = (one: Broadcast) => () => void sheets.open('send-one', { broadcastId: one.id });
   const now = data.serverNow();
   const head = <Title>{t('past')}</Title>;
-  if (pages.status === 'loading') return <Screen onClose={back}>{head}<Wait blocks={[1.6, 1, 1, 1]} /></Screen>;
-  if (pages.status === 'error') return <Screen onClose={back}>{head}<Trouble error={pages.error} onAgain={pages.refetch} height={330} /></Screen>;
-  if (!items.length) return <Screen onClose={back}>{head}<Empty title={t('none')} next={{ name: t('first'), onPress: () => router.select('admin.send') }}>{t('noneBody')}</Empty></Screen>;
+  if (pages.status === 'loading') return <Page onClose={back}>{head}<Wait blocks={[1.6, 1, 1, 1]} /></Page>;
+  if (pages.status === 'error') return <Page onClose={back}>{head}<Trouble error={pages.error} onAgain={pages.refetch} height={330} /></Page>;
+  if (!items.length) return <Page onClose={back}>{head}<Empty title={t('none')} next={{ name: t('first'), onPress: () => router.select('admin.send') }}>{t('noneBody')}</Empty></Page>;
   return (
-    <Screen scroll scrollRef={box} onClose={back}>
+    <Page scrollRef={box} onClose={back}>
       {head}
       {waiting.map((one) => (
         <Block key={one.id} onPress={open(one)} label={`${words.broadcast[one.status]}: ${f.pick(one.title)}`}>
@@ -59,6 +59,6 @@ export default function Broadcasts({ entryKey }: ScreenProps<'admin.broadcasts'>
         </>
       ) : null}
       <More pages={pages} />
-    </Screen>
+    </Page>
   );
 }

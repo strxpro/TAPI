@@ -2,10 +2,10 @@ import { useRef, useState } from 'react';
 import { data, isApiError } from '../../api';
 import type { Id, ListedInput } from '../../api/contract';
 import { useFormat, useT } from '../../i18n/core';
-import { Area, Button, feel, Icon, Screen, TextButton } from '../../kit';
+import { Area, Button, feel, Icon, TextButton } from '../../kit';
 import { router } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
-import { Note, Title } from '../parts';
+import { Note, Page, Title } from '../parts';
 import { copy } from './copy';
 import { placesIn } from './listed';
 import './lokale.css';
@@ -57,7 +57,7 @@ export default function FromFile(_: ScreenProps<'admin.venue-file'>) {
     state.at === 'in' ? t('fileIn') : state.at === 'twin' ? t('fileTwin') : state.at === 'wrong' ? t('fileFix', { fields: state.fields.join(', ') }) : state.at === 'failed' ? t('fileOther') : t('fileWaits');
   const left = states.filter(({ at }) => at !== 'in').length;
   return (
-    <Screen scroll nav={false} onClose={() => router.back()} footer={places && left ? <Button busy={busy} onPress={() => void put()}>{t('fileGo', { count: left })}</Button> : undefined}>
+    <Page nav={false} onClose={() => router.back()} footer={places && left ? <Button busy={busy} onPress={() => void put()}>{t('fileGo', { count: left })}</Button> : undefined}>
       <Title sub={places ? undefined : t('fileText')}>{t('fileTitle')}</Title>
       <input ref={input} type="file" accept=".json,application/json" hidden onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void file.text().then(take); }} />
       {places ? (
@@ -85,6 +85,6 @@ export default function FromFile(_: ScreenProps<'admin.venue-file'>) {
           {bad ? <Note alert>{t('fileBad')}</Note> : null}
         </div>
       )}
-    </Screen>
+    </Page>
   );
 }

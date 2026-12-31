@@ -1,12 +1,26 @@
 /** Parts of the owner's business screens that the kit does not have, for every screen of the panel. */
-import { type KeyboardEvent, type ReactNode } from 'react';
+import { Children, type KeyboardEvent, type ReactNode } from 'react';
 import { Big, Sun, type SunProps } from '../biz/dzis/Sun';
-import { Count, feel, Hold, Icon, PageHead, Wait, type HoldProps, type IconName, type Press } from '../kit';
+import { Count, feel, Hold, Icon, Screen, Wait, type HoldProps, type IconName, type Press, type ScreenProps } from '../kit';
 import { pressOf } from '../kit/press';
+import { barwa } from '../theme';
 import './parts.css';
 
 /** Every screen of the panel: cobalt from edge to edge with one big thing on it, and dense white paper with the notch of the pin under it. */
 export const Desk = ({ className, ...props }: Omit<SunProps, 'hue' | 'help'>) => <Sun hue="admin" {...props} className={`ap ${className ?? ''}`} />;
+
+/** An opened screen: its first child, the title, lies on the cobalt, everything after it on the paper. */
+export function Page({ children, ...props }: Omit<ScreenProps, 'ground'>) {
+  const [head, ...rest] = Children.toArray(children);
+  return (
+    <div className="su ap" {...barwa('admin')}>
+      <Screen {...props} ground="full" scroll>
+        <div className="su-top">{head}</div>
+        {rest.length ? <div className="su-paper">{rest}</div> : null}
+      </Screen>
+    </div>
+  );
+}
 
 /** The giant number of a tab, `undefined` = still on its way: nothing is said before it is known. */
 export const Figure = ({ value, ...props }: Omit<Parameters<typeof Big>[0], 'value'> & { value: number | undefined }) =>
@@ -103,7 +117,7 @@ export function HoldButton({ word, sub, ...hold }: Omit<HoldProps, 'children' | 
 
 /** The head of a screen opened from another one. */
 export const Title = ({ children, eyebrow, sub }: { children: string; eyebrow?: ReactNode; sub?: ReactNode }) => (
-  <PageHead bar={false} title={children} {...(eyebrow !== undefined && { eyebrow })} {...(sub !== undefined && { sub })} />
+  <header className="ap-title"><h1 data-long={children.length > 22 || undefined}>{children}</h1>{eyebrow ? <p>{eyebrow}</p> : null}{sub ? <p>{sub}</p> : null}</header>
 );
 
 /** One quiet sentence between cards. */

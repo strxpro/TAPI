@@ -4,12 +4,12 @@ import type { LatLng, VenueKind } from '../../api/contract';
 import { CITY, TEXT, VENUE_KINDS } from '../../config/business';
 import { dateKey, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Block, Button, Chips, feel, Field, KIND_ICON, Line, say, Screen, SwitchRow, Text, TextButton, Word } from '../../kit';
+import { Block, Button, Chips, feel, Field, KIND_ICON, Line, say, SwitchRow, Text, TextButton, Word } from '../../kit';
 import { router, sheets, useBlock } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { Where } from '../kolejka/Card';
 import { Refused } from '../ludzie/shared';
-import { Group, Lead, Note, Title } from '../parts';
+import { Group, Lead, Note, Page, Title } from '../parts';
 import { copy } from './copy';
 import { listedByHand } from './listed';
 import './lokale.css';
@@ -73,7 +73,7 @@ export default function NewVenue({ entryKey }: ScreenProps<'admin.venue-new'>) {
     router.replace('admin.venue', { venueId: id });
   };
   return (
-    <Screen scroll nav={false} onClose={() => router.back()} footer={leaving ? (
+    <Page nav={false} onClose={() => router.back()} footer={leaving ? (
       <Line>
         <Button look="quiet" onPress={drop}>{t('drop')}</Button>
         <Button onPress={() => setLeaving(false)}>{t('stay')}</Button>
@@ -104,7 +104,7 @@ export default function NewVenue({ entryKey }: ScreenProps<'admin.venue-new'>) {
         </div>
       ) : <TextButton onPress={() => router.replace('admin.venue-file')}>{t('file')}</TextButton>}
       {twinId ? <Twin id={twinId} busy={busy} onAnother={() => void send(true)} /> : <Refused error={error} />}
-    </Screen>
+    </Page>
   );
 }
 

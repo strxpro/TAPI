@@ -2,8 +2,8 @@ import { Fragment, useRef, useState } from 'react';
 import { data, usePages } from '../../api';
 import type { AuditEntry } from '../../api/contract';
 import { dateKey, useFormat, useT } from '../../i18n/core';
-import { Chips, Empty, Item, List, Screen, SearchField, SectionHead, TextButton, Wait } from '../../kit';
-import { Title } from '../parts';
+import { Chips, Empty, Item, List, SearchField, SectionHead, TextButton, Wait } from '../../kit';
+import { Page, Title } from '../parts';
 import './dziennik.css';
 import { router, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
@@ -37,7 +37,7 @@ export default function Audit({ params: { targetId }, entryKey }: ScreenProps<'a
   }
 
   return (
-    <Screen scroll scrollRef={box} onClose={() => router.back()}>
+    <Page scrollRef={box} onClose={() => router.back()}>
       <Title>{t('title')}</Title>
       <div className="ap-search"><SearchField label={t('search')} placeholder={t('search')} value={typed} onChange={setTyped} clearLabel={t('clear')} enterKeyHint="search" autoComplete="off" spellCheck={false} /></div>
       {targetId ? null : (
@@ -62,6 +62,6 @@ export default function Audit({ params: { targetId }, entryKey }: ScreenProps<'a
       ))}
       {log.status === 'ready' ? <More pages={log} /> : null}
       {targetId ? <TextButton onPress={() => router.replace('admin.audit', {})}>{t('all')}</TextButton> : null}
-    </Screen>
+    </Page>
   );
 }

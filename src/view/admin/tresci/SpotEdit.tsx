@@ -3,11 +3,11 @@ import { useMutation, useProblem, useQuery } from '../../api';
 import type { InterestId, L10n, LatLng, Locale, Mood, NewPhoto, Spot, WeekHours } from '../../api/contract';
 import { TEXT } from '../../config/business';
 import { useFormat, useLocale, useT } from '../../i18n/core';
-import { Area, Button, Chips, Empty, feel, Field, say, Screen, Segments, Stepper, SwitchRow, Wait } from '../../kit';
+import { Area, Button, Chips, Empty, feel, Field, say, Segments, Stepper, SwitchRow, Wait } from '../../kit';
 import { router, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { Refused, Trouble, useWords } from '../ludzie/shared';
-import { Group, Title } from '../parts';
+import { Group, Page, Title } from '../parts';
 import { copy } from './copy';
 import './tresci.css';
 import { Cover, DraftNote, groszeOf, Languages, NO_TEXT, PinBlock, priceText, SecondThought, showWrong, useDraft, wrongLanguage } from './form';
@@ -39,10 +39,10 @@ export default function SpotEdit({ params: { spotId }, entryKey }: ScreenProps<'
   const spots = useQuery('admin.spots.list', {}, { enabled: spotId !== undefined });
   const back = () => router.back();
   if (spotId === undefined) return <Editor spot={null} entryKey={entryKey} />;
-  if (spots.status === 'loading') return <Screen onClose={back}><Wait blocks={[1.6, 0.6, 1, 0.6]} /></Screen>;
-  if (spots.status === 'error') return <Screen onClose={back}><Trouble error={spots.error} onAgain={spots.refetch} height={330} /></Screen>;
+  if (spots.status === 'loading') return <Page onClose={back}><Wait blocks={[1.6, 0.6, 1, 0.6]} /></Page>;
+  if (spots.status === 'error') return <Page onClose={back}><Trouble error={spots.error} onAgain={spots.refetch} height={330} /></Page>;
   const spot = spots.data.find(({ id }) => id === spotId);
-  if (!spot) return <Screen onClose={back}><Empty title={t('gone')} next={{ name: words.buttons.back, onPress: back }}>{t('goneText')}</Empty></Screen>;
+  if (!spot) return <Page onClose={back}><Empty title={t('gone')} next={{ name: words.buttons.back, onPress: back }}>{t('goneText')}</Empty></Page>;
   return <Editor key={spot.id} spot={spot} entryKey={entryKey} />;
 }
 
@@ -95,7 +95,7 @@ function Editor({ spot, entryKey }: { spot: Spot | null; entryKey: string }) {
   };
 
   return (
-    <Screen scroll scrollRef={box} onClose={() => router.back()} footer={<Button busy={save.busy} disabled={!dirty} onPress={() => void send()}>{t('save')}</Button>}>
+    <Page scrollRef={box} onClose={() => router.back()} footer={<Button busy={save.busy} disabled={!dirty} onPress={() => void send()}>{t('save')}</Button>}>
       <Title>{spot ? f.pick(spot.name) : t('newSpot')}</Title>
       {found && dirty ? <DraftNote onDrop={drop} /> : null}
       <Cover photo={form.cover} onChange={(cover) => change({ cover })} purpose="spot" title={form.name.pl} />
@@ -130,6 +130,6 @@ function Editor({ spot, entryKey }: { spot: Spot | null; entryKey: string }) {
           <SecondThought name={t('remove')} effect={t('removeEffect')} leaving={(count) => t('removing', { count })} busy={remove.busy} onGo={() => { drop(); void remove.run({ spotId: spot.id }); }} />
         </>
       ) : null}
-    </Screen>
+    </Page>
   );
 }

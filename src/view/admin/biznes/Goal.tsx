@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { useMutation, useQuery } from '../../api';
 import type { AdminBusiness } from '../../api/contract';
 import { useFormat, useT } from '../../i18n/core';
-import { Block, Button, Count, Line, Pair, say, Screen, Stepper, Wait } from '../../kit';
+import { Block, Button, Count, Line, Pair, say, Stepper, Wait } from '../../kit';
 import { router } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { Refused, Trouble } from '../ludzie/shared';
-import { Note, Title } from '../parts';
+import { Note, Page, Title } from '../parts';
 import { Meter } from './Business';
 import { copy } from './copy';
 import './biznes.css';
@@ -15,8 +15,8 @@ const STEPS = [-1_000, -100, 100, 1_000] as const;
 
 export default function Goal(_: ScreenProps<'admin.goal'>) {
   const query = useQuery('admin.business.get');
-  if (query.status === 'loading') return <Screen onClose={() => router.back()}><Wait blocks={[2, 0.5, 0.7]} /></Screen>;
-  if (query.status === 'error') return <Screen onClose={() => router.back()}><Trouble error={query.error} onAgain={query.refetch} /></Screen>;
+  if (query.status === 'loading') return <Page onClose={() => router.back()}><Wait blocks={[2, 0.5, 0.7]} /></Page>;
+  if (query.status === 'error') return <Page onClose={() => router.back()}><Trouble error={query.error} onAgain={query.refetch} /></Page>;
   return <Setting business={query.data} />;
 }
 
@@ -29,7 +29,7 @@ function Setting({ business: { goal, mrrGrosze } }: { business: AdminBusiness })
   const same = money === goal.mrrGrosze && venues === goal.payingVenues;
   const zloty = (grosze: number) => f.money(Math.round(grosze / 100) * 100);
   return (
-    <Screen scroll onClose={() => router.back()} footer={<Button disabled={same} busy={save.busy} onPress={() => void save.run({ mrrGrosze: money, payingVenues: venues })}>{same ? t('sameGoal') : t('setGoal')}</Button>}>
+    <Page onClose={() => router.back()} footer={<Button disabled={same} busy={save.busy} onPress={() => void save.run({ mrrGrosze: money, payingVenues: venues })}>{same ? t('sameGoal') : t('setGoal')}</Button>}>
       <Title>{t('goal')}</Title>
       <Block className="bz-target">
         <p className="k-eyebrow">{t('goalMoney')}</p>
@@ -50,6 +50,6 @@ function Setting({ business: { goal, mrrGrosze } }: { business: AdminBusiness })
       </Block>
       {venues > 0 ? <Note>{t('perVenue', { money: f.money(Math.round(money / venues / 100) * 100) })}</Note> : null}
       <Refused error={save.error} />
-    </Screen>
+    </Page>
   );
 }

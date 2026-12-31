@@ -79,6 +79,7 @@ test('[A-LUDZIE-02] rola admina: dwa różne ruchy, a ostatni admin zostaje', { 
   const me = (await call(h, 'session.get')).me.id;
   await enter(h, 'admin.person', { personId: me });
   await h.tap(button(h, 'Odbierz rolę'));
+  await h.wait(500);
   await h.tap(inSheet(h).getByRole('button', { name: 'Dalej' }));
   await hold(h);
   await expect(inSheet(h).getByRole('alert')).toBeVisible();
