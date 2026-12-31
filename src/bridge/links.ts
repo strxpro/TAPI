@@ -24,13 +24,59 @@ export function mailOf(url: string): string | null {
   return address === undefined ? null : decodeURIComponent(address);
 }
 
-/** Directions on foot. Both are ordinary https links that the maps app takes over. */
-export function mapsUrl(platform: 'ios' | 'android' | 'web', lat: number, lng: number): string {
-  const point = `${lat.toFixed(6)},${lng.toFixed(6)}`;
-  return platform === 'ios'
-    ? `https://maps.apple.com/?daddr=${point}&dirflg=w`
-    : `https://www.google.com/maps/dir/?api=1&destination=${point}&travelmode=walking`;
+export type MapsApp = 'apple' | 'google' | 'waze' | 'citymapper';
+export type Travel = 'walk' | 'bike' | 'car' | 'tram';
+/** The phone in the hand. `ios` with its version when it is known: only since 18.4 the maps of Apple take a bike in a link. */
+export interface Phone {
+  system: 'ios' | 'android' | 'web';
+  ios?: number;
 }
+
+const APPLE_NEW = 18.4;
+const APPLE_OLD: Partial<Record<Travel, string>> = { walk: 'w', car: 'd', tram: 'r' };
+const APPLE_MODE: Record<Travel, string> = { walk: 'walking', bike: 'cycling', car: 'driving', tram: 'transit' };
+const GOOGLE_MODE: Record<Travel, string> = { walk: 'walking', bike: 'bicycling', car: 'driving', tram: 'transit' };
+
+/**
+ * Which maps make sense here, the best first. Waze only leads cars. Citymapper only knows the towns it has announced (`big`).
+ * Whether an app is really on the phone nobody can tell: each address is an ordinary https page that the app takes over.
+ */
+export function mapsFor(phone: Phone, travel: Travel, big: boolean): MapsApp[] {
+  const apps: MapsApp[] = [];
+  if (phone.system === 'ios' && (travel !== 'bike' || (phone.ios ?? 0) >= APPLE_NEW)) apps.push('apple');
+  apps.push('google');
+  if (travel === 'car') apps.push('waze');
+  if (travel === 'tram' && big) apps.push('citymapper');
+  return apps;
+}
+
+/**
+ * Directions from where the phone is. Only addresses that their makers describe:
+ * Apple `/directions` (iOS 18.4+) and `?daddr=&dirflg=` before it, Google Maps URLs `api=1`, Waze `/ul`, Citymapper `/directions`.
+ */
+export function directionsUrl(app: MapsApp, { lat, lng, name }: { lat: number; lng: number; name?: string }, travel: Travel, phone: Phone): string {
+  const point = `${lat.toFixed(6)},${lng.toFixed(6)}`;
+  const safe = encodeURIComponent(point);
+  if (app === 'apple') {
+    const old = APPLE_OLD[travel];
+    return (phone.ios ?? 0) >= APPLE_NEW || !old
+      ? `https://maps.apple.com/directions?destination=${point}&mode=${APPLE_MODE[travel]}`
+      : `https://maps.apple.com/?daddr=${point}&dirflg=${old}`;
+  }
+  if (app === 'waze') return `https://waze.com/ul?ll=${safe}&navigate=yes`;
+  if (app === 'citymapper') return `https://citymapper.com/directions?endcoord=${safe}${name ? `&endname=${encodeURIComponent(name.slice(0, 80))}` : ''}`;
+  return `https://www.google.com/maps/dir/?api=1&destination=${safe}&travelmode=${GOOGLE_MODE[travel]}`;
+}
+
+/** "18.6" out of what the browser of the phone says about itself. */
+export function iosOf(agent: string): number | undefined {
+  const [, major, minor = '0'] = /(?:iPhone|iPad|iPod)[^)]*? OS (\d+)(?:_(\d+))?/.exec(agent) ?? [];
+  return major ? Number(`${major}.${minor}`) : undefined;
+}
+
+/** Directions on foot, in the maps that the phone came with. */
+export const mapsUrl = (platform: Phone['system'], lat: number, lng: number): string =>
+  directionsUrl(platform === 'ios' ? 'apple' : 'google', { lat, lng }, 'walk', { system: platform });
 
 /** How a trip to the page of Google or Apple ends: our address, a word only the view knows, and what they say. */
 const WORD = '[A-Za-z0-9_-]{20,64}';

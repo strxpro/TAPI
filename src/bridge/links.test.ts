@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { makeLink, parseLink, type LinkKind } from '../view/api/contract';
-import { isAllowedOutside, isLoginBack, isOwnDocument, loginHome, loginReturn, mailOf, mapsUrl, openedLink } from './links';
+import { directionsUrl, iosOf, isAllowedOutside, isLoginBack, isOwnDocument, loginHome, loginReturn, mailOf, mapsFor, mapsUrl, openedLink } from './links';
 
 test('only our own address is our document', () => {
   for (const url of ['https://tapi.local', 'https://tapi.local/', 'https://tapi.local/#/miasto', 'https://tapi.local?x=1']) {
@@ -137,4 +137,51 @@ test('nobody is sent back to a phone on a home network, and only to our own addr
   assert.ok(isLoginBack(`tapi://auth/${WORD}`, 'tapi://auth/'));
   for (const back of ['tapi://auth/', `tapi://auth/${WORD}?x=1`, `tapi://auth/${WORD}/x`, `https://evil.com/${WORD}`, `xtapi://auth/${WORD}`]) assert.ok(!isLoginBack(back, 'tapi://auth/'), back);
   assert.ok(!isLoginBack(`tapi://auth/${WORD}`, null));
+});
+
+const APPS = ['apple', 'google', 'waze', 'citymapper'] as const;
+const WAYS = ['walk', 'bike', 'car', 'tram'] as const;
+const SKOCZOW = { lat: 49.801234, lng: 18.791234, name: 'Bar „Ą & Ż”' };
+
+test('every address of another map is a plain https page the phone may open', () => {
+  for (const system of ['ios', 'android', 'web'] as const) {
+    for (const ios of [undefined, 16.4, 18.4, 26]) {
+      for (const travel of WAYS) {
+        for (const app of APPS) {
+          const url = directionsUrl(app, SKOCZOW, travel, { system, ...(ios && { ios }) });
+          assert.ok(isAllowedOutside(url), url);
+          assert.equal(new URL(url).href, url, 'nothing is left for the browser to mend');
+        }
+      }
+    }
+  }
+  assert.ok(isAllowedOutside(directionsUrl('google', { lat: -33.9, lng: -70.65 }, 'car', { system: 'web' })));
+});
+
+test('each of them gets what its maker wrote down', () => {
+  const query = (url: string) => Object.fromEntries(new URL(url).searchParams);
+  const at = '49.801234,18.791234';
+  assert.equal(directionsUrl('apple', SKOCZOW, 'walk', { system: 'ios' }), `https://maps.apple.com/?daddr=${at}&dirflg=w`);
+  assert.equal(directionsUrl('apple', SKOCZOW, 'car', { system: 'ios', ios: 17.6 }), `https://maps.apple.com/?daddr=${at}&dirflg=d`);
+  assert.equal(directionsUrl('apple', SKOCZOW, 'bike', { system: 'ios', ios: 18.4 }), `https://maps.apple.com/directions?destination=${at}&mode=cycling`);
+  assert.deepEqual(query(directionsUrl('google', SKOCZOW, 'tram', { system: 'android' })), { api: '1', destination: at, travelmode: 'transit' });
+  assert.deepEqual(query(directionsUrl('google', SKOCZOW, 'bike', { system: 'android' })), { api: '1', destination: at, travelmode: 'bicycling' });
+  assert.deepEqual(query(directionsUrl('waze', SKOCZOW, 'car', { system: 'ios' })), { ll: at, navigate: 'yes' });
+  assert.deepEqual(query(directionsUrl('citymapper', SKOCZOW, 'tram', { system: 'ios' })), { endcoord: at, endname: 'Bar „Ą & Ż”' });
+});
+
+test('only the maps that make sense on this phone and for this way of going', () => {
+  assert.deepEqual(mapsFor({ system: 'ios', ios: 18.5 }, 'walk', true), ['apple', 'google']);
+  assert.deepEqual(mapsFor({ system: 'ios', ios: 18.5 }, 'bike', true), ['apple', 'google']);
+  assert.deepEqual(mapsFor({ system: 'ios', ios: 17 }, 'bike', true), ['google']);
+  assert.deepEqual(mapsFor({ system: 'ios', ios: 18.5 }, 'car', true), ['apple', 'google', 'waze']);
+  assert.deepEqual(mapsFor({ system: 'android' }, 'tram', true), ['google', 'citymapper']);
+  assert.deepEqual(mapsFor({ system: 'android' }, 'tram', false), ['google']);
+  assert.deepEqual(mapsFor({ system: 'web' }, 'car', false), ['google', 'waze']);
+});
+
+test('the version of the iPhone is read from what it says', () => {
+  assert.equal(iosOf('Mozilla/5.0 (iPhone; CPU iPhone OS 18_4_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'), 18.4);
+  assert.equal(iosOf('Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15'), 17);
+  assert.equal(iosOf('Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/131.0'), undefined);
 });
