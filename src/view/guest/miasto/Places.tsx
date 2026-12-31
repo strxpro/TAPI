@@ -1,5 +1,5 @@
 /** Every place of the town as a list: the kind, the range, what is switched on, and one row for each. The filters are the ones of the search. */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { usePages, useProblem, useTown } from '../../api';
 import type { VenueCard, VenueKind } from '../../api/contract';
 import { Button, Chip, Empty, feel, Icon, Offline, Pasek, Photo, pressOf, Problem, Screen, TextButton, Wait, Wycinek, ZnakLokalu } from '../../kit';
@@ -110,7 +110,7 @@ export default function Places({ params, entryKey, active }: ScreenProps<'guest.
         venues.error.code === 'offline' ? <Offline onAgain={venues.refetch} /> : <Problem onAgain={venues.refetch}>{problem?.body}</Problem>
       ) : (
         <>
-          <ul className="ms-grid" aria-label={count}>{list.map((venue) => <Place key={venue.id} venue={venue} />)}</ul>
+          <ul className="ms-grid" aria-label={count}>{list.map((venue, i) => <Place key={venue.id} venue={venue} turn={i} />)}</ul>
           {list.length ? null : !filters && !hour && range === '0' ? <Empty title={o('quiet', { town: f.pick(town.name) })} next={{ name: w.buttons.back, onPress: () => { feel('cofnij'); void router.back(); } }}>{o('nonePlaces')}</Empty> : <Empty title={hour ? o('noneAt') : t('noneText')} next={{ name: w.buttons.clear, onPress: () => { feel('cofnij'); setRange('0'); want(NO_FILTERS); if (hour) router.setParams(entryKey, {}); } }} />}
           {venues.hasMore ? <Button look="soft" busy={venues.loadingMore} onPress={() => void venues.loadMore()}>{t('more')}</Button> : null}
           {venues.moreError ? <p className="od-say">{problem?.title}<TextButton onPress={() => void venues.loadMore()}>{w.buttons.retry}</TextButton></p> : null}
@@ -123,13 +123,13 @@ export default function Places({ params, entryKey, active }: ScreenProps<'guest.
 const Dots = () => <svg width="22" height="22" viewBox="0 0 22 22" fill="currentColor" aria-hidden="true"><circle cx="6" cy="6" r="4" /><circle cx="16" cy="6" r="4" /><circle cx="6" cy="16" r="4" /><circle cx="16" cy="16" r="4" /></svg>;
 
 /** One place in its own colour: the photograph in a frame with the sign on its edge, and under it the name with all the width there is. */
-function Place({ venue }: { venue: VenueCard }) {
+function Place({ venue, turn }: { venue: VenueCard; turn: number }) {
   const t = useT(copy);
   const o = useT(words);
   const f = useFormat();
   const w = glossary[useLocale()];
   const save = useSave('venue', venue);
-  const card = useRef<HTMLLIElement>(null);
+  const card = useRef<HTMLDivElement>(null);
   const open = f.open(venue.open);
   const away = venue.distanceM === null ? null : f.distance(venue.distanceM);
   const rating = venue.rating?.average.toLocaleString(f.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -137,7 +137,8 @@ function Place({ venue }: { venue: VenueCard }) {
   const online = venue.takesBookings ? o('bookOnline') : null;
   const cut = cutOf(venue.cover);
   return (
-    <li ref={card} className="ms-card" data-morph={`venue-${venue.id}`} data-shut={!venue.open.open || undefined} {...barwa(venue)}>
+    <li className="k-rise" style={{ '--turn': Math.min(turn, 8) } as CSSProperties}>
+      <div ref={card} className="ms-card" data-morph={`venue-${venue.id}`} data-shut={!venue.open.open || undefined} {...barwa(venue)}>
       <button type="button" className="ms-in" data-press="" aria-label={[venue.name, mark, w.venueKinds[venue.kind], open, rating ? o('whyRated', { rating }) : null, away ?? venue.district, online].filter(Boolean).join(', ')} onClick={(event) => { feel('rosnie'); openVenue(venue)(pressOf(event, card.current ?? event.currentTarget, `venue-${venue.id}`)); }}>
         <span className="ms-pic" data-thing={cut || !venue.cover ? '' : undefined}>
           {cut || !venue.cover ? <Wycinek cut={cut} kind={venue.kind} size={118} /> : <Photo photo={venue.cover} />}
@@ -156,6 +157,7 @@ function Place({ venue }: { venue: VenueCard }) {
         </span>
       </button>
       <button type="button" className="ms-save" data-press="" aria-pressed={venue.saved} aria-busy={save.busy || undefined} aria-label={t(venue.saved ? 'unsaveNamed' : 'saveNamed', { name: venue.name })} onClick={save.toggle}><Icon name="bookmark" size={20} weight={2.2} filled={venue.saved} /></button>
+      </div>
     </li>
   );
 }

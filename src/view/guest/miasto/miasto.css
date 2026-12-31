@@ -365,7 +365,8 @@
 .ms-kinds b { font-size: 1.0625rem; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; animation: k-in var(--quick) linear both; }
 .ms-tools { display: flex; flex-wrap: wrap; gap: 8px; }
 .ms-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
-.ms-card { position: relative; display: flex; border-radius: 26px; background: var(--full); color: var(--onfull); transition: transform 180ms var(--ease); }
+.ms-grid > li { display: flex; }
+.ms-card { position: relative; flex: 1; min-width: 0; display: flex; border-radius: 26px; background: var(--full); color: var(--onfull); transition: transform 180ms var(--ease); }
 .ms-card:has(> .ms-in:active) { transform: scale(.975); }
 [data-theme=dark] .ms-card { background: var(--glow); color: var(--ink); }
 .ms-in { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 7px; border-radius: inherit; text-align: left; }

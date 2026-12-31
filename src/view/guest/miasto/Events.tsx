@@ -1,5 +1,5 @@
 /** The calendar of the city: today, tomorrow, the weekend, in a week, free. Days one under another. */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { usePages, useProblem, useTown } from '../../api';
 import type { EventCard } from '../../api/contract';
 import { Button, Empty, feel, Icon, Offline, Pasek, pressOf, Problem, Rzecz, Screen, Wait } from '../../kit';
@@ -90,7 +90,7 @@ export default function Events({ entryKey, active }: ScreenProps<'guest.events'>
         {days.map(([day, some]) => (
           <section key={day} className="e-day">
             <h2>{capital(f.day(day, { now }))}{f.daysAway(day, { now }) < 7 ? <small>{f.date(day, 'short')}</small> : null}</h2>
-            {some.map((event) => <Poster key={event.id} event={event} now={now} />)}
+            {some.map((event, i) => <div key={event.id} className="k-rise" style={{ '--turn': Math.min(i, 8) } as CSSProperties}><Poster event={event} now={now} /></div>)}
           </section>
         ))}
         {days.length ? null : short ? <Wait rows={3} /> : district && !items?.length ? (

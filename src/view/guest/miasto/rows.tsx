@@ -15,6 +15,9 @@ export const openVenue = (venue: VenueCard) => (press: Press): void => {
 };
 const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
+/** One message about saving at a time: the newest takes the place of the one before. */
+let hush = (): void => undefined;
+
 /** The bookmark. It fills when the server has answered, says where the thing went and gives the way back. */
 export function useSave(type: 'venue' | 'event', item: { id: string; saved: boolean }): { busy: boolean; toggle(): void } {
   const w = glossary[useLocale()];
@@ -27,9 +30,10 @@ export function useSave(type: 'venue' | 'event', item: { id: string; saved: bool
       return;
     }
     feel(done.value.saved ? 'zatrzask' : 'cofnij');
-    // The server rings the day before an event that is saved; nobody has to switch it on.
-    if (done.value.saved) say(t(type === 'event' ? 'savedEvent' : 'savedSay'), { icon: 'bookmark', action: t('savedSee'), undo: () => router.push('guest.saved') });
-    else say(t('unsaved'), { undo: () => void set(true) });
+    // The server rings the day before an event that is saved. Too late for that = nothing is promised.
+    hush();
+    if (done.value.saved) hush = say(t(done.value.remindAt ? 'savedEvent' : 'savedSay'), { icon: 'bookmark', action: t('savedSee'), undo: () => router.push('guest.saved') });
+    else hush = say(t('unsaved'), { undo: () => void set(true) });
   };
   return { busy: save.busy, toggle: () => void (save.busy || set(!item.saved)) };
 }
