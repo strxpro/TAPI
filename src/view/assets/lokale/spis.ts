@@ -8,7 +8,7 @@ export interface ListedTown {
   towns: string;
   /** Ids and slugs of its places, for links. */
   names: string;
-  read(): Promise<{ default: { places: ListedPlace[]; files: Record<string, string> } }>;
+  read(): Promise<{ default: { places: ListedPlace[]; files: Record<string, unknown> } }>;
 }
 
 export const LISTED = {
