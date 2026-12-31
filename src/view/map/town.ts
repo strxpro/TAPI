@@ -26,7 +26,7 @@ type Geometry =
   | { type: 'MultiPolygon'; coordinates: Ring[][] };
 export interface Town {
   type: 'FeatureCollection';
-  features: { type: 'Feature'; properties: Record<string, string | number>; geometry: Geometry }[];
+  features: { type: 'Feature'; id: number; properties: Record<string, string | number>; geometry: Geometry }[];
 }
 
 const LAT0 = 50.053;
@@ -304,7 +304,7 @@ export function* buildTown(): Generator<undefined, Town> {
   yield;
 
   const features: Town['features'] = [];
-  const add = (properties: Record<string, string | number>, geometry: Geometry) => void features.push({ type: 'Feature', properties, geometry });
+  const add = (properties: Record<string, string | number>, geometry: Geometry) => void features.push({ type: 'Feature', id: features.length, properties, geometry });
   for (const { w, name, pts } of streets) add({ kind: w < 12 ? 'street' : 'avenue', w, name }, { type: 'LineString', coordinates: pts.map(toDeg) });
   add({ kind: 'quiet', w: 7 }, { type: 'MultiLineString', coordinates: quiet.map(({ pts }) => pts.map(toDeg)) });
   add({ kind: 'bridge', w: 20 }, { type: 'MultiLineString', coordinates: BRIDGES.map(([a, b, c, d]) => [toDeg(short(a, b)), toDeg(short(c, d))]) });
@@ -338,4 +338,22 @@ export function town(): Promise<Town> {
     };
     slice();
   }));
+}
+
+/** Corners in one portion: handing them over takes a phone a few hundredths of a second. */
+const AT_ONCE = 4200;
+const count = (line: readonly unknown[]): number => (typeof line[0] === 'number' ? 1 : line.reduce<number>((sum, part) => sum + count(part as readonly unknown[]), 0));
+/** The town in portions. All of it at once would hold the main thread for a third of a second on a slow phone. */
+export function* portions({ features }: Town): Generator<Town['features'], void> {
+  let some: Town['features'] = [];
+  let corners = 0;
+  for (const feature of features) {
+    some.push(feature);
+    corners += count(feature.geometry.coordinates);
+    if (corners < AT_ONCE) continue;
+    yield some;
+    some = [];
+    corners = 0;
+  }
+  if (some.length) yield some;
 }

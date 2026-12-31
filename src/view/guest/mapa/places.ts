@@ -68,3 +68,9 @@ export function useDiscovery(pins: readonly VenuePin[]): Discovery {
 
 /** "5,0": always with one digit, so that the pins, the list and the card say the same. */
 export const stars = (value: number, locale: string): string => value.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+/** The middle of most of them: one far away does not move it. */
+export function heartOf(points: readonly LatLng[]): LatLng {
+  const middle = (values: number[]) => values.sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? 0;
+  return { lat: middle(points.map((at) => at.lat)), lng: middle(points.map((at) => at.lng)) };
+}

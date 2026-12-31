@@ -20,7 +20,7 @@ import { startGoing, useGoing } from './going';
 import { GoingBar } from './GoingBar';
 import { useNews } from './news';
 import { HEAD, Panel, tilesHeight, type Pose } from './Panel';
-import { CATEGORIES, CATEGORY_KIND, closestFirst, extrasOf, inCity, isPlain, NO_FILTER, passes, stars, useDiscovery, usePlaces, type Filter } from './places';
+import { CATEGORIES, CATEGORY_KIND, closestFirst, extrasOf, heartOf, inCity, isPlain, NO_FILTER, passes, stars, useDiscovery, usePlaces, type Filter } from './places';
 import { Ring } from './Ring';
 import { formOf, Sign, WIDTH, type Spot } from './Sign';
 import './mapa.css';
@@ -35,6 +35,9 @@ const WAY = 262;
 const LOW_PHONE = 700;
 /** As many tiles as anybody pulls through with a thumb. The list has them all. */
 const TILES = 14;
+/** The part of the places the first look has to show, and the least zoom of it. */
+const HEART = 0.75;
+const NEAR_ENOUGH = 13;
 const EVENT_KIND = 'culture';
 const NOBODY: never[] = [];
 
@@ -130,6 +133,18 @@ export default function Map({ params, entryKey, active }: ScreenProps<'guest.map
     },
     [spots],
   );
+  // The first look: the heart of it, near enough to see houses. A place far away does not make the city small.
+  const started = useRef(false);
+  useEffect(() => {
+    const handle = map.current;
+    if (!ready || started.current || !all.length || !handle) return;
+    started.current = true;
+    if (chosen || going || params.venueId) return;
+    const mid = heartOf(all);
+    void handle.fit(closestFirst(all, mid).slice(0, Math.ceil(all.length * HEART)), { zoom: 14.4, ms: 0, margin: 34 });
+    if (handle.zoom() < NEAR_ENOUGH) void handle.flyTo(mid, { zoom: NEAR_ENOUGH, ms: 0 });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, all]);
   const venue = shown.find((pin) => pin.id === chosen) ?? null;
   const event = isEvents ? events.find((one) => one.id === chosen) ?? null : null;
   const order = me ?? centre;
@@ -378,7 +393,8 @@ export default function Map({ params, entryKey, active }: ScreenProps<'guest.map
           <CityMap
             key={attempt} ref={map} className="map-city" theme={theme} locale={locale} pins={going ? NOBODY : pins} selectedId={chosen} renderPin={renderPin} fog={fog} user={me} markers={markers} route={route} paused={!active || !settled}
             padding={{ top, bottom, left: 0, right: 0 }} {...(view.current && { start: view.current })}
-            onMove={({ center, zoom }) => {
+            onMove={({ center, zoom, byHand }) => {
+              if (byHand) started.current = true;
               view.current = { ...center, zoom };
               setCentre(center);
               setLevel(levelOf(zoom));
@@ -405,10 +421,7 @@ export default function Map({ params, entryKey, active }: ScreenProps<'guest.map
               else if (together) setTogether(null);
               else if (!going && pose === 'tiles') setPose('low');
             }}
-            onReady={(handle) => {
-              if (!view.current && !chosen && !going) void handle.fit(all, { zoom: 14.4, ms: 0, margin: 34 });
-              setReady(true);
-            }}
+            onReady={() => setReady(true)}
             onStatus={(status) => status === 'none' && (setBlank(true), setPose('all'))} onLink={(url) => void open.url(url, true)}
           />
         </div>

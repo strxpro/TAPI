@@ -8,7 +8,7 @@ import { samePlace } from './fog';
 import { FogLayer, type Hole } from './fogLayer';
 import { partOfLine } from './geo';
 import { buildStyle, FOG_BELOW, layers, ROUTE, SKETCHED, TILES, TOWN, type LabelFont } from './style';
-import { town } from './town';
+import { portions, town } from './town';
 import type { Arrival, CameraTarget, FitTarget, City, MapMotion, MapRoute, MapStatus, Padding } from './types';
 
 interface TileId {
@@ -315,9 +315,11 @@ export class MapEngine {
   private async drawTown(): Promise<void> {
     if (this.townDrawn) return;
     this.townDrawn = true;
-    const data = await town();
-    const source = this.gone ? undefined : this.map.getSource(TOWN);
-    if (source && 'setData' in source) (source as { setData(data: object): unknown }).setData(data);
+    for (const some of portions(await town())) {
+      const source = this.gone ? undefined : this.map.getSource(TOWN);
+      if (!source || !('updateData' in source)) return;
+      await (source as { updateData(diff: { add: object[] }): Promise<void> }).updateData({ add: some });
+    }
   }
 
   /* ──────────────────────────────────────────────────────── looks ── */
