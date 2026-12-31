@@ -1,0 +1,16 @@
+/* ── the sign of a place ── */
+/* One shape at every size: a square with soft corners. The ring inside keeps a white logo on a white ground. */
+.znak { position: relative; display: block; flex: none; width: var(--znak); height: var(--znak); border-radius: calc(var(--znak) * 0.28); overflow: hidden; background: var(--pale); }
+.znak::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--hair); }
+.znak > :is(svg, img) { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.znak text { letter-spacing: 0; }
+.znak[data-rim] { overflow: visible; background: var(--white); box-shadow: 0 0 0 max(2px, calc(var(--znak) * 0.055)) var(--white); }
+.znak[data-rim] > :is(svg, img) { border-radius: inherit; overflow: hidden; }
+
+/* ── the sign with the name ── */
+.podpis { display: flex; align-items: center; gap: calc(6px + var(--znak) * 0.12); min-width: 0; }
+.podpis-main { flex: 1; min-width: 0; }
+.podpis-name { display: block; margin: 0; font-family: var(--font-head); font-size: calc(11px + var(--znak) * 0.17 + var(--more, 0px)); font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; text-wrap: balance; overflow-wrap: break-word; }
+.podpis-note { display: block; margin-top: 2px; font-size: var(--t-small); font-weight: 560; line-height: 1.25; color: var(--podpis-sub, inherit); }
+.podpis-end { flex: none; }
+.podpis[data-plate] { --gap: calc(var(--znak) * 0.17); --podpis-sub: var(--sub); padding: var(--gap) calc(var(--gap) * 2) var(--gap) var(--gap); border-radius: calc(var(--znak) * 0.28 + var(--gap)); background: var(--surf); color: var(--ink); }

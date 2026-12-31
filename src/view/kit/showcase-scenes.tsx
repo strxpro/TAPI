@@ -7,6 +7,7 @@ import {
   Stepper, Steps, SwitchRow, Text, TextButton, Times, Toggle, toneFor, VenueRow, Wait, Word, type DecideHandle, type Tone,
 } from './index';
 import { Grid, Tiles, Windows } from './showcase-okno';
+import { Signs } from './showcase-znak';
 
 /** A tab: the head with its small bar, the search, a rail, rows of places and events. */
 function City() {
@@ -241,6 +242,7 @@ function Hard() {
 
 export const SCENES: Record<string, { world: World; View: () => ReactNode }> = {
   city: { world: 'guest', View: City },
+  znak: { world: 'guest', View: Signs },
   okno: { world: 'guest', View: Windows },
   kafle: { world: 'guest', View: Tiles },
   siatka: { world: 'guest', View: Grid },

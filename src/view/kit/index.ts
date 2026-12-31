@@ -8,6 +8,7 @@ import './kit.css';
 import './rzeczy.css';
 import './okno/okno.css';
 import './siatka/siatka.css';
+import './znak/znak.css';
 
 export { toneFor, type PlaceTone, type Tone } from '../theme';
 export { feel, type FeelName } from '../feel/feel';
@@ -64,3 +65,5 @@ export { Stol, type StolProps } from './Stol';
 export { Tarcza, type TarczaProps } from './Tarcza';
 export { Wiersz, type WierszProps } from './Wiersz';
 export { Talia, type Karta, type KartaAct, type TaliaHandle, type TaliaProps, type WizytowkaActs } from './Wizytowka';
+export { PodpisLokalu, ZnakLokalu, type PodpisLokaluProps, type ZnakLokaluProps } from './znak/ZnakLokalu';
+export { letterSign, loadSigns, sampleSign, ZNAK_CORNER, type OfPlace, type Sign } from './znak/znak';
