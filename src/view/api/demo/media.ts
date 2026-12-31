@@ -10,6 +10,7 @@ import { seesMoment } from './rules/moments';
 import { isRevealed, memberId } from './rules/rooms';
 import { canSee, placeOf } from './rules/talks';
 import type { UploadRow } from './schema';
+import { listedUrl } from './seed/listed';
 import { sampleUrl } from './seed/photos';
 import { sampleVoiceUrl } from './seed/voice';
 import type { DemoStorage } from './store';
@@ -133,7 +134,7 @@ export function createDemoMedia({ storage, shrink = shrinkInBrowser, context, tr
       return voice;
     },
     async url(ref) {
-      const sample = sampleUrl(ref) ?? sampleVoiceUrl(ref);
+      const sample = sampleUrl(ref) ?? listedUrl(ref) ?? sampleVoiceUrl(ref);
       if (sample !== null) return sample;
       const ctx = context();
       const upload = ctx.db.get('uploads', ref);

@@ -75,11 +75,10 @@ describe('sample data', () => {
       for (const [key, inner] of Object.entries(value)) if (key !== 'town') walk(inner, `${path}.${key}`);
     };
     const rows = seed(days[0] ?? 0, await packs());
-    // A shop with wine may be found, never praised: a real place keeps its name and what it sells.
-    const shops = new Set((rows.venues ?? []).flatMap(({ id, alcohol }) => (alcohol ? [id] : [])));
-    const drinks = (rows.menus ?? []).flatMap(({ sections }) => sections.flatMap(({ items }) => items.filter(({ alcohol }) => alcohol).map(({ id }) => id)));
-    const menus = (rows.menus ?? []).filter(({ id }) => !shops.has(id)).map((menu) => ({ ...menu, sections: menu.sections.map((one) => ({ ...one, items: one.items.filter(({ id }) => !drinks.includes(id)) })) }));
-    walk({ venues: rows.venues?.filter(({ id }) => !shops.has(id)), menus, offers: rows.offers, events: rows.events, stories: rows.stories, spots: rows.spots }, '');
+    // A real place keeps its menu and its name, also when there is wine in it. The words in front of everybody are ours.
+    const real = new Set((rows.venues ?? []).flatMap(({ id, listing }) => (listing ? [id] : [])));
+    const cards = rows.venues?.map((venue) => (venue.alcohol ? {} : { ...venue, traits: [], ...(venue.listing && { name: '', photos: venue.photos.map(({ about }) => about) }) }));
+    walk({ venues: cards, menus: rows.menus?.filter(({ id }) => !real.has(id)), offers: rows.offers, events: rows.events, stories: rows.stories, spots: rows.spots }, '');
     assert.deepEqual(texts.flatMap(findAlcohol), []);
     for (const { code: one } of rows.stands ?? []) assert.ok(one.length === 8 && [...one].every((letter) => CODE_ALPHABET.includes(letter)), one);
     for (const { sections } of rows.menus ?? []) for (const { items } of sections) for (const { priceGrosze } of items) assert.ok(priceGrosze === null || (Number.isInteger(priceGrosze) && priceGrosze > 0));

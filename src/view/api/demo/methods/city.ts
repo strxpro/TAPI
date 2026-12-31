@@ -5,7 +5,7 @@ import type { VenueRow } from '../schema';
 import { dateOf, instant, isDate, iso, addDays, ms } from '../time';
 import {
   contactCard, distanceM, eventCard, eventDetail, eventEnd, eventTown, firstOffer, followOf, guestsLately, hueOf, isFresh, isPublic, isReachable, isSaved, isVisibleEvent, limitsOf, ratingOf, remindOf, liveStories, maySee, publicVenues, sawStory, storyView,
-  venueCard, venueDetail, venueRef,
+  marksOf, venueCard, venueDetail, venueRef,
 } from '../rules/venues';
 import { openState } from '../rules/hours';
 import { checkTown, inTown } from '../towns';
@@ -22,8 +22,9 @@ export function checkNear(check: Check, field: string, near: LatLng | undefined 
 function words(ctx: Ctx, venue: VenueRow): string {
   const dishes = (ctx.db.get('menus', venue.id)?.sections ?? []).flatMap(({ items }) => items.flatMap(({ name }) => [name.pl, name.en, name.it]));
   const { pl, en, it } = VENUE_KINDS[venue.kind];
+  const own = venue.kindName ? Object.values(venue.kindName) : [];
   const traits = (venue.traits ?? []).flatMap((trait) => Object.values(TRAITS[trait].name));
-  return plain([venue.name, pl, en, it, ...traits, venue.district ?? '', venue.tagline.pl, venue.tagline.en, venue.tagline.it, ...dishes].join(' · '));
+  return plain([venue.name, venue.listing?.fullName ?? '', pl, en, it, ...own, ...traits, venue.district ?? '', venue.tagline.pl, venue.tagline.en, venue.tagline.it, ...dishes].join(' · '));
 }
 const matches = (text: string, q: string): boolean => plain(q).split(/\s+/).filter(Boolean).every((word) => text.includes(word));
 
@@ -122,7 +123,7 @@ export const city: Handlers = {
       id: venue.id, name: venue.name, kind: venue.kind, lat: venue.lat, lng: venue.lng, open: openState(venue, ctx.now).open,
       offer: firstOffer(ctx, venue) !== null, sponsored: limitsOf(ctx, venue).sponsored, visited: visited.has(venue.id),
       district: venue.district, traits: venue.traits ?? [], rating: ratingOf(ctx, venue.id)?.average ?? null, cover: venue.photos[0] ?? null,
-      followed: followOf(ctx, venue.id) !== undefined, saved: isSaved(ctx, 'venue', venue.id), isNew: isFresh(ctx, venue), hue: hueOf(venue), logo: venue.logo ?? null,
+      followed: followOf(ctx, venue.id) !== undefined, saved: isSaved(ctx, 'venue', venue.id), isNew: isFresh(ctx, venue), hue: hueOf(venue), logo: venue.logo ?? null, ...marksOf(venue),
     }));
   },
 
@@ -146,7 +147,7 @@ export const city: Handlers = {
     const town = checkTown(check, args.town);
     check.done();
     const open = publicVenues(ctx, town).filter((venue) =>
-      openState(venue, ctx.now).open && (!args.kinds?.length || args.kinds.includes(venue.kind)) && !args.notIds?.includes(venue.id));
+      !venue.alcohol && openState(venue, ctx.now).open && (!args.kinds?.length || args.kinds.includes(venue.kind)) && !args.notIds?.includes(venue.id));
     // With a location: one of the five nearest, otherwise the draw would send people across the city.
     if (near) open.sort((a, b) => distanceM(near, a) - distanceM(near, b)).splice(5);
     const [byte = 0] = ctx.random(1);
@@ -161,7 +162,7 @@ export const city: Handlers = {
     const town = checkTown(check, args.town);
     check.done();
     const date = dateOf(ctx.now, town?.timezone);
-    const drawn = publicVenues(ctx, town).filter(isReachable).map((venue) => ({ venue, open: openState(venue, ctx.now).open, lot: lotOf(`${date}:${venue.id}`) }));
+    const drawn = publicVenues(ctx, town).filter((venue) => isReachable(venue) && !venue.alcohol).map((venue) => ({ venue, open: openState(venue, ctx.now).open, lot: lotOf(`${date}:${venue.id}`) }));
     drawn.sort((a, b) => Number(b.open) - Number(a.open) || a.lot - b.lot);
     return { date, cards: drawn.slice(0, limit).map(({ venue }) => contactCard(ctx, venue, near)) };
   },

@@ -807,6 +807,8 @@ export interface VenueListing {
   fullName: string | null;
   /** Stands beside the hours, and instead of them when `open.why` is `no_hours`. */
   hoursNote: L10n | null;
+  /** Which part of the year it is open, as far as it says. `null` = the whole year, or nothing to say. */
+  seasonNote?: L10n | null;
   /** Where the prices come from, or why there are none. Stands under the menu. */
   menuNote: L10n | null;
   /** How the place itself takes bookings or sells tickets. */

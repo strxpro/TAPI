@@ -137,10 +137,10 @@ const partsPlugin = {
     build.onLoad({ filter: /\.css$/, namespace: 'file' }, ({ path }) => ({ contents: '', loader: 'js', watchFiles: [path] }));
 
     // Photographs lie beside the script, so starting the app does not parse a megabyte of them.
-    build.onLoad({ filter: /\.webp$/, namespace: 'file' }, async ({ path }) => {
+    build.onLoad({ filter: /\.(webp|avif)$/, namespace: 'file' }, async ({ path }) => {
       const id = `photo-${relative(VIEW, path).replace(/[^a-z0-9]+/gi, '-')}`;
       parts.set(id, { isScript: false, code: (await readFile(path)).toString('base64') });
-      return { contents: `export default 'data:image/webp;base64,' + document.getElementById('${id}').textContent;`, watchFiles: [path] };
+      return { contents: `export default 'data:image/${path.slice(-4)};base64,' + document.getElementById('${id}').textContent;`, watchFiles: [path] };
     });
 
     // `import source from 'worker:pkg/file.mjs'` gives a bundled module worker as text, in a pack of its own.

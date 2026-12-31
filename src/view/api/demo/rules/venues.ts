@@ -30,7 +30,7 @@ export const publicVenues = (ctx: Ctx, town?: TownRef | null): VenueRow[] => ctx
 
 /* ─── new, liked, followed ─── */
 
-export const isFresh = (ctx: Ctx, venue: VenueRow): boolean => venue.publicSince !== null && ms(venue.publicSince) > ctx.now - FRESH.venueDays * DAY;
+export const isFresh = (ctx: Ctx, venue: VenueRow): boolean => !venue.listing && venue.publicSince !== null && ms(venue.publicSince) > ctx.now - FRESH.venueDays * DAY;
 /** Different guests lately, the team trying its own stand left out. */
 export function guestsLately(ctx: Ctx, venueId: Id): number {
   const since = iso(ctx.now - POPULAR.days * DAY);
@@ -245,8 +245,12 @@ export const eventDetail = (ctx: Ctx, event: EventRow, near?: LatLng): EventDeta
 export const isSaved = (ctx: Ctx, type: 'venue' | 'event', id: Id): boolean => ctx.me !== null && ctx.db.get('saves', `${ctx.me.id}:${type}:${id}`) !== undefined;
 
 export const hueOf = (venue: VenueRow): number | null => venue.hue ?? venue.photos[0]?.hue ?? null;
+/** From our list, or invented for the demo. A venue somebody made on this phone is neither. */
+export const isListed = (venue: VenueRow): boolean => Boolean(venue.listing);
+export const marksOf = (venue: VenueRow) => ({ listed: isListed(venue), sample: venue.demo === true && !isListed(venue) });
 export const venueRef = (venue: VenueRow): VenueRef => ({
   id: venue.id, slug: venue.slug, name: venue.name, kind: venue.kind, cover: venue.photos[0] ?? null, hue: hueOf(venue), logo: venue.logo ?? null, currency: currencyIn(venue.town),
+  ...marksOf(venue), kindName: venue.kindName ?? null,
 });
 export const refById = (ctx: Ctx, id: Id): VenueRef | null => {
   const venue = ctx.db.get('venues', id);
@@ -301,6 +305,7 @@ export function venueCard(ctx: Ctx, venue: VenueRow, near?: LatLng): VenueCard {
     mine: ctx.me !== null && memberOf(ctx, venue.id, ctx.me.id) !== undefined,
     isNew: isFresh(ctx, venue),
     popular: isPopular(ctx, venue.id),
+    alcohol: venue.alcohol === true,
   };
 }
 
@@ -337,7 +342,7 @@ export function venueDetail(ctx: Ctx, venue: VenueRow, near?: LatLng): VenueDeta
     phone: venue.phone,
     email: guestEmail(venue),
     links: linksOf(venue),
-    photos: venue.photos.slice(0, limitsOf(ctx, venue).photos),
+    photos: isListed(venue) ? venue.photos : venue.photos.slice(0, limitsOf(ctx, venue).photos),
     timezone: venue.timezone,
     week: venue.week,
     exceptions: venue.exceptions.filter(({ date }) => date >= today && date < addDays(today, 30)),
@@ -358,7 +363,14 @@ export function venueDetail(ctx: Ctx, venue: VenueRow, near?: LatLng): VenueDeta
       followNotify: follow ? follow.notifyAt !== null : null,
     },
     updatedAt: venue.updatedAt ?? null,
+    listing: listingOf(venue),
   };
+}
+/** The months stay here: a guest reads the sentence. */
+function listingOf({ listing }: VenueRow): VenueDetail['listing'] {
+  if (!listing) return null;
+  const { months: _, ...shown } = listing;
+  return shown;
 }
 
 /* ─── for the team ─── */

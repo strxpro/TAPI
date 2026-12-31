@@ -34,7 +34,8 @@ describe('the places of another town', () => {
     assert.ok(draft.stops.length > 2);
     for (const { place: { lat, lng, name } } of draft.stops) assert.ok(Math.abs(lat - 44.49) < 0.1 && Math.abs(lng - 11.34) < 0.1, name.pl);
     // Kraków is as it was.
-    assert.equal((await b.api.call('venues.list', { ...all, town: 'pl-krakow' })).items.length, items.length);
+    const again = await b.api.call('venues.list', { ...all, town: 'pl-krakow' });
+    assert.deepEqual([again.items.filter(({ sample }) => sample).length, again.items.filter(({ listed }) => listed).length], [items.length, 9]);
   });
 
   test('a link opens at once, and what was saved there is there after a restart', async () => {
@@ -68,7 +69,9 @@ describe('the places of another town', () => {
     const b = await bench();
     for (const { names, read } of Object.values(PACKS)) {
       const { venues = [], events = [], stands = [] } = seedPart(await read(), b.now(), '2027-03-05');
-      assert.deepEqual([...names].sort(), [...venues.map(({ id }) => id), ...events.map(({ id }) => id), ...stands.map(({ code }) => code)].sort());
+      // An invented place is found by its id alone, a real one also by its address.
+      const slugs = venues.filter(({ listing }) => listing).map(({ slug }) => slug);
+      assert.deepEqual([...names].sort(), [...slugs, ...venues.map(({ id }) => id), ...events.map(({ id }) => id), ...stands.map(({ code }) => code)].sort());
     }
     await refusal(b.api.call('venues.get', { venueId: 'v-nobody' }), 'not_found');
     assert.deepEqual(packs(b.storage), []);
@@ -82,5 +85,52 @@ describe('the places of another town', () => {
       b.api.call('venues.get', { venueId: 'v-lume' }), b.api.call('venues.list', { ...all, town: BOLOGNA }), b.api.call('venues.get', { venueId: 'v-gomiti' }),
     ]);
     assert.deepEqual([one.id, two.items.length, three.id], ['v-lume', 10, 'v-gomiti']);
+  });
+});
+
+describe('real places from our list', () => {
+  const town = 'pl-skoczow';
+
+  test('Skoczów has eight of them, and none pretends to be in TAPI', async () => {
+    const b = await bench('2027-03-05', '13:00');
+    await b.enter('Ania');
+    const { items } = await b.api.call('venues.list', { ...all, town });
+    assert.equal(items.length, 8);
+    for (const card of items) {
+      assert.ok(card.listed && !card.sample && card.kindName, card.name);
+      assert.deepEqual([card.rating, card.offer, card.stories, card.takesBookings, card.sponsored, card.isNew, card.popular], [null, null, 'none', false, false, false, false], card.name);
+      const venue = await b.api.call('venues.get', { slug: card.slug });
+      assert.ok(venue.listing?.sources.length && venue.listing.checkedOn && venue.photos.length, card.name);
+      assert.deepEqual([venue.offers, venue.events, venue.booking, venue.my.canReview], [[], [], null, false]);
+      for (const { source, ref } of venue.photos) {
+        assert.ok(source?.label.pl && (source.kind === 'render' || source.author), card.name);
+        assert.ok(await b.api.media.url(ref));
+      }
+      if (venue.open.why === 'no_hours') assert.ok(venue.listing.hoursNote, `${card.name}: no hours and no word why`);
+      await refusal(b.api.call('reviews.save', { venueId: venue.id, stars: 5, text: '' }), 'not_allowed');
+      await refusal(b.api.call('bookings.create', { venueId: venue.id, date: '2027-03-06', time: '18:00', people: 2, name: 'Ania', phone: '+48 600 100 200', note: '' } as never), 'not_allowed');
+    }
+    const [zamkowa] = (await b.api.call('venues.list', { ...all, town, q: 'pizzeria' })).items;
+    assert.deepEqual([zamkowa?.name, zamkowa?.id], ['Zamkowa', 'v-zamkowa']);
+    assert.ok(zamkowa?.logo && zamkowa.cover?.cut && zamkowa.open.open);
+  });
+
+  test('a shop with wine is on the list and the map, and is never picked for anybody', async () => {
+    const b = await bench('2027-03-05', '13:00');
+    const wine = 'v-kapka-wina-skoczow';
+    assert.ok((await b.api.call('venues.list', { ...all, town })).items.some(({ id, alcohol }) => id === wine && alcohol));
+    assert.ok((await b.api.call('venues.pins', { town })).some(({ id }) => id === wine));
+    assert.ok(!(await b.api.call('venues.cards', { town, limit: 20 })).cards.some(({ id }) => id === wine));
+    for (let n = 0; n < 40; n++) assert.notEqual((await b.api.call('venues.surprise', { town, kinds: ['shop'] }))?.id, wine);
+  });
+
+  test('saved and followed like any other', async () => {
+    const b = await bench();
+    await b.enter('Ania');
+    await b.api.call('saves.set', { type: 'venue', id: 'v-zamkowa', saved: true } as never);
+    await b.api.call('follows.set', { venueId: 'v-zamkowa', following: true } as never);
+    await b.restart();
+    const venue = await b.api.call('venues.get', { venueId: 'v-zamkowa' });
+    assert.deepEqual([venue.saved, venue.followed], [true, true]);
   });
 });

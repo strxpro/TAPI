@@ -5,7 +5,7 @@ import type {
   EventKind, FlagKey, Grosze, HeardFrom, HHmm, HoursException, Id, InterestId, InvoiceData, Iso, L10n, LedgerReason, Locale, MediaRef, MenuSection,
   GroupTopic, LatLng, Mood, Notification, NotifyPrefs, OfferAudience, OfferKeep, OfferReward, OfferWindow, Period, Photo, PlanId, PlanPlaceRef, PlanRequest, Points, Privacy, Provider, QueueKind,
   ReactionKey, ReportReason, ReportTarget, SocialTarget, Spot, StandDesign, StandOrderStatus, StickerKey, Address, Statement, TalkEffect, TalkInfo, TalkKind,
-  TalkMention, TalkNight, TalkPollTopic, TalkSign, TalkTheme, TapResult, UploadPurpose, VenueApplication, VenueKind, VenueLinks, VenueRole,
+  TalkMention, TalkNight, TalkPollTopic, TalkSign, TalkTheme, TapResult, UploadPurpose, VenueApplication, VenueKind, VenueLinks, VenueListing, VenueRole,
   Town, TownRef, VenueStatus, VenueTrait, Voice, AuditEntry, WeekHours,
 } from '../contract';
 
@@ -146,6 +146,11 @@ export interface VenueRow extends Row {
   createdAt: Iso;
   /** First time on the map. */
   publicSince: Iso | null;
+  /** From our list: `null` or left out once somebody of the place runs it. See `VenueRef.listed`. */
+  listing?: (VenueListing & { months: number[] | null }) | null;
+  kindName?: L10n | null;
+  /** Lives from selling alcohol. */
+  alcohol?: boolean;
   /** Gone for good. The row stays, because visits and coupons remember the name. */
   removedAt: Iso | null;
 }

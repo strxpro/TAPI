@@ -2,8 +2,10 @@
  * Sample places of other towns. A phone that stays in Kraków never reads them: a pack comes with the first question about its
  * towns, or with a link or a stand of one of its places, and from then on it is there at every start.
  */
+import { LISTED } from '../../../assets/lokale/spis';
 import { cleanCode, type TownId } from '../../contract';
 import type { Part } from './index';
+import { listedSeed } from './listed';
 
 interface Pack {
   /** Towns whose guests should see it, also as „the nearest places”. */
@@ -14,7 +16,22 @@ interface Pack {
 }
 const words = (...lists: string[]): ReadonlySet<string> => new Set(lists.flatMap((list) => list.split(' ')));
 
+/** Real places of the towns in `assets/lokale`, a pack for each town. */
+const listed = Object.fromEntries(Object.entries(LISTED).map(([id, { town, towns, names, read }]) => {
+  const near = words(towns);
+  const pack: Pack = {
+    covers: (asked) => near.has(asked),
+    names: words(names),
+    read: async () => {
+      const { places, files } = (await read()).default;
+      return listedSeed(town, places, files);
+    },
+  };
+  return [id, pack];
+})) as Record<keyof typeof LISTED, Pack>;
+
 export const PACKS = {
+  ...listed,
   bologna: {
     covers: (town) => town.startsWith('it-'),
     names: words(
