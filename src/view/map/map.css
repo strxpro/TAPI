@@ -5,6 +5,7 @@
 .tmap { --_field: var(--tmap-field, var(--acc)); --_ink: var(--tmap-on-field, var(--onacc)); --_page: var(--tmap-page, var(--surf)); }
 .tmap { position: relative; overflow: hidden; background: var(--tmap-land); color: var(--tmap-ink); isolation: isolate; }
 .tmap-canvas { position: absolute; inset: 0; }
+.tmap:not([data-fixed]) > .tmap-canvas { touch-action: none; }
 .tmap-still { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
 .tmap-still[hidden] { display: none; }
 /* The live map waits behind the one kept in the app until both show the same. */

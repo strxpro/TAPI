@@ -25,6 +25,8 @@ const pl = {
     const few = n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14);
     return `${n} ${few ? 'lokale' : 'lokali'} w tym miejscu`;
   },
+  unfold: 'Otwórz mapę',
+  fold: 'Zwiń mapę',
   pick: 'Przesuń mapę, żeby ustawić pinezkę',
 };
 
@@ -43,6 +45,8 @@ export const copy: Record<Locale, typeof pl> = {
     offer: 'has an offer',
     visited: 'you have been here',
     group: (n) => `${n} places here`,
+    unfold: 'Open the map',
+    fold: 'Fold the map',
     pick: 'Move the map to place the pin',
   },
   it: {
@@ -58,6 +62,8 @@ export const copy: Record<Locale, typeof pl> = {
     offer: "ha un'offerta",
     visited: 'ci sei già stato',
     group: (n) => `${n} locali in questo punto`,
+    unfold: 'Apri la mappa',
+    fold: 'Chiudi la mappa',
     pick: 'Sposta la mappa per posizionare il segnaposto',
   },
 };

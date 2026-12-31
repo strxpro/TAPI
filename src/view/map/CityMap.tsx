@@ -60,7 +60,7 @@ const sameView = (a: CameraAt, b: CameraAt): boolean => Math.abs(a.zoom - b.zoom
 const viewOf = (ground: Ground): CameraAt => ({ ...ground.center(), zoom: ground.zoom() });
 
 export function CityMap(props: CityMapProps) {
-  const { ref, theme = 'light', labelFont = FONT, locale = 'pl', fog, fogOpacity = VEIL[theme], hold = null, user, route, markers, picker, live = true, quality = 'high' } = props;
+  const { ref, theme = 'light', labelFont = FONT, locale = 'pl', fog, fogOpacity = VEIL[theme], hold = null, user, route, markers, picker, live = true, fixed = false, quality = 'high' } = props;
   const city = props.city ?? (props.town ? cityOf(props.town) : KRAKOW);
   const colors = props.colors ?? (theme === 'dark' ? GUEST_DARK : GUEST_LIGHT);
   const words = copy[locale];
@@ -132,9 +132,23 @@ export function CityMap(props: CityMapProps) {
     const { colors: paint, labelFont: letters, ...options } = looks.current;
     const made: StillMap = new StillMap({
       ...options, box, city, colors: paint, font: letters.family, start: { ...(start ?? city.center), zoom: start?.zoom ?? city.zoom },
-      frame: drawn,
-      moved: () => now.current === made && latest.current.onMove?.({ center: made.center(), zoom: made.zoom(), byHand: false }),
+      on: {
+        frame: () => now.current === made && drawn(),
+        moved: (byHand) => {
+          if (now.current !== made) return;
+          setLifted(false);
+          latest.current.onMove?.({ center: made.center(), zoom: made.zoom(), byHand });
+          latest.current.picker?.onPick(made.center());
+        },
+        moveStart: () => latest.current.picker && setLifted(true),
+        tap: (at) => {
+          if (latest.current.picker) void made.flyTo(at, { zoom: made.zoom() });
+          latest.current.onTap?.(at);
+        },
+        longPress: (at) => latest.current.onLongPress?.(at),
+      },
     });
+    made.hands = !latest.current.fixed;
     still.current = made;
     const known = miniNow(city.id);
     if (known) made.setMini(known.mini);
@@ -251,6 +265,9 @@ export function CityMap(props: CityMapProps) {
       map.setPadding(padding);
     }
   }, [ground, engine, motion, reducedMotion, padding]);
+  useEffect(() => {
+    if (still.current) still.current.hands = !fixed;
+  }, [ground, fixed]);
   useEffect(() => still.current?.setLook({ colors, font: labelFont.family, quality }), [ground, colors, labelFont, quality]);
   useEffect(() => engine?.setLook(colors, labelFont), [engine, colors, labelFont]);
   useEffect(() => engine?.setRoute(route ?? null), [engine, route]);
@@ -313,6 +330,7 @@ export function CityMap(props: CityMapProps) {
       data-theme={theme}
       data-status={status}
       data-live={out || undefined}
+      data-fixed={fixed || undefined}
       style={{
         ...cssVars({
           '--tmap-land': groundUnder(colors, fog === undefined ? null : fogOpacity),

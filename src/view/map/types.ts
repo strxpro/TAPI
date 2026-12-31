@@ -147,10 +147,12 @@ export interface CityMapProps {
   /** The same said in full. */
   city?: City;
   /**
-   * `false`: only the map kept in the app, drawn on an ordinary canvas. It costs almost nothing and goes to pins as smoothly as the
-   * live one, but fingers do not move it. Turned to `true`, the live map wakes up behind it and takes its place. Default `true`.
+   * `false`: only the map kept in the app, drawn on an ordinary canvas. It costs almost nothing, goes to pins and follows fingers like
+   * the live one, but ends where its town ends. Turned to `true`, the live map wakes up behind it and takes its place. Default `true`.
    */
   live?: boolean;
+  /** Fingers touch the pins but do not move the map: it belongs to what it lies in (Piece.tsx). */
+  fixed?: boolean;
   /** Where to start, when not in the middle of the city. Read once. */
   start?: LatLng & { zoom?: number };
   /** Default: the guest's world in the current `theme`. */

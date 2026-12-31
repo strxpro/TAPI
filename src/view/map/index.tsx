@@ -14,5 +14,6 @@ export { cellCentre, fogProgress, type FogProgress } from './fog';
 export { distanceM, formatDistance, lengthM } from './geo';
 export { holdGl, useOnScreen, type GlUser } from './gl';
 export { hasMini, preloadMini } from './minis';
+export { MapPiece, type MapPieceProps, type PieceGrip, type PieceHandle, type PieceStage } from './Piece';
 export type { LabelFont } from './style';
 export type * from './types';

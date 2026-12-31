@@ -8,7 +8,7 @@ import type { MapColors } from './colors';
 import { tilesOf, toLatLng, type World } from './geo';
 import type { CameraAt, Ground } from './ground';
 import { drawMini, unitsOf, type Mini } from './mini';
-import type { Arrival, CameraTarget, City, FitTarget, MapMotion, Padding } from './types';
+import { PIN_ATTRIBUTE, type Arrival, type CameraTarget, type City, type FitTarget, type MapMotion, type Padding } from './types';
 
 export interface StillLook {
   colors: MapColors;
@@ -23,6 +23,19 @@ interface Drawn extends World {
   mx: number;
   my: number;
 }
+export interface StillEvents {
+  /** Every frame it moves: pins follow. */
+  frame: () => void;
+  /** It stands. */
+  moved: (byHand: boolean) => void;
+  moveStart: () => void;
+  tap: (at: LatLng) => void;
+  longPress: (at: LatLng) => void;
+}
+interface Finger {
+  x: number;
+  y: number;
+}
 interface Flight {
   from: World & { zoom: number };
   to: World & { zoom: number };
@@ -36,6 +49,11 @@ interface Flight {
 /** The whole town at once, pixels: 12 MB of memory, less on a weak phone. */
 const FAR_PIXELS = { high: 3_200_000, low: 1_600_000 } as const;
 const SHARPEN_MS = 90;
+/** A finger that moved less than this wanted to touch, not to push, px. */
+const SLOP = 7;
+const LONG_MS = 520;
+/** A pushed map stops after about four times this, s. */
+const GLIDE_S = 0.16;
 /** A picture enlarged or shrunk less than this looks the same. */
 const SAME_ZOOM = 0.002;
 
@@ -47,8 +65,17 @@ export class StillMap implements Ground {
 
   readonly #near = document.createElement('canvas');
   readonly #far = document.createElement('canvas');
-  readonly #frame: () => void;
-  readonly #moved: () => void;
+  readonly #on: StillEvents;
+  readonly #city: City;
+  /** False: a finger may touch the pins, the map stays where it is put. */
+  hands = true;
+  readonly #fingers = new Map<number, Finger>();
+  /** One finger or two are moving it now. */
+  #held = false;
+  #glide: { vx: number; vy: number } | null = null;
+  #byHand = false;
+  #speed: { x: number; y: number; t: number }[] = [];
+  #long: ReturnType<typeof setTimeout> | undefined;
   #look: StillLook;
   #mini: Mini | null = null;
   #at: World & { zoom: number };
@@ -64,14 +91,14 @@ export class StillMap implements Ground {
   #hidden = false;
   readonly #resize: ResizeObserver;
 
-  constructor(options: StillLook & { box: HTMLElement; city: City; start: CameraAt; padding: Padding; motion: MapMotion; reducedMotion: boolean; frame: () => void; moved: () => void }) {
-    const { box, city, start, padding, motion, reducedMotion, frame, moved, ...look } = options;
+  constructor(options: StillLook & { box: HTMLElement; city: City; start: CameraAt; padding: Padding; motion: MapMotion; reducedMotion: boolean; on: StillEvents }) {
+    const { box, city, start, padding, motion, reducedMotion, on, ...look } = options;
     this.surface = box;
     this.maxZoom = city.maxZoom;
     this.motion = motion;
     this.reducedMotion = reducedMotion;
-    this.#frame = frame;
-    this.#moved = moved;
+    this.#on = on;
+    this.#city = city;
     this.#look = look;
     this.#padding = padding;
     this.#at = { ...tilesOf(start), zoom: start.zoom };
@@ -86,10 +113,16 @@ export class StillMap implements Ground {
       this.#place();
     });
     this.#resize.observe(box);
+    box.addEventListener('pointerdown', this.#down);
+    box.addEventListener('click', this.#click, { capture: true });
   }
 
   destroy(): void {
     this.#land('interrupted');
+    this.#letGo();
+    this.surface.removeEventListener('pointerdown', this.#down);
+    this.surface.removeEventListener('click', this.#click, { capture: true });
+    this.#glide = null;
     this.#resize.disconnect();
     clearTimeout(this.#sharpen);
     clearTimeout(this.#idle);
@@ -144,7 +177,7 @@ export class StillMap implements Ground {
   zoom = (): number => this.#at.zoom;
   size = () => ({ width: this.#width, height: this.#height });
   get moving(): boolean {
-    return this.#flight !== null;
+    return this.#flight !== null || this.#glide !== null || this.#fingers.size > 0;
   }
 
   #middle(): [number, number] {
@@ -162,6 +195,7 @@ export class StillMap implements Ground {
   look(view: CameraAt | null): void {
     if (!view) return void this.#settle();
     this.#land('interrupted');
+    this.#glide = null;
     this.#at = { ...tilesOf(view), zoom: view.zoom };
     this.#place();
   }
@@ -201,6 +235,7 @@ export class StillMap implements Ground {
 
   #fly(to: World & { zoom: number }, ms: number): Promise<Arrival> {
     this.#land('interrupted');
+    this.#glide = null;
     const from = { ...this.#at };
     if (this.reducedMotion || calm() || ms < 20 || this.#hidden) {
       this.#at = to;
@@ -212,14 +247,14 @@ export class StillMap implements Ground {
     return new Promise((done) => {
       this.#flight = { from, to, dip: clamp(Math.log2(far / 1.5), 0, 1.6), start: performance.now(), ms, done };
       clearTimeout(this.#sharpen);
-      this.#stop ??= onTick(() => this.#step());
+      this.#stop ??= onTick((dt) => this.#step(dt));
       wake();
     });
   }
 
-  #step(): boolean {
+  #step(dt: number): boolean {
     const flight = this.#flight;
-    if (!flight) return this.#rest();
+    if (!flight) return this.#roll(dt) || this.#rest();
     const { from, to, dip, start, ms } = flight;
     const t = clamp((performance.now() - start) / ms, 0, 1);
     const e = this.motion.ease(t);
@@ -235,6 +270,19 @@ export class StillMap implements Ground {
     this.#settle();
     return this.#flight !== null || this.#rest();
   }
+  /** The rest of a push. */
+  #roll(dt: number): boolean {
+    const glide = this.#glide;
+    if (!glide) return false;
+    const slow = Math.exp(-dt / GLIDE_S);
+    this.#push(glide.vx * dt, glide.vy * dt);
+    glide.vx *= slow;
+    glide.vy *= slow;
+    if (Math.hypot(glide.vx, glide.vy) > 12) return true;
+    this.#glide = null;
+    this.#settle();
+    return false;
+  }
   #rest(): false {
     this.#stop = null;
     return false;
@@ -244,6 +292,113 @@ export class StillMap implements Ground {
     const flight = this.#flight;
     this.#flight = null;
     flight?.done(end);
+  }
+
+  /* ─────────────────────────────────────────────────────── fingers ── */
+
+  /** Moves the ground under a finger; the town has an end. */
+  #push(dx: number, dy: number, zoom = this.#at.zoom): void {
+    const tile = 512 * 2 ** (zoom - 14);
+    const { south, west, north, east } = this.#city.bounds;
+    const [a, b] = [tilesOf({ lat: north, lng: west }), tilesOf({ lat: south, lng: east })];
+    this.#at = { x: clamp(this.#at.x - dx / tile, a.x, b.x), y: clamp(this.#at.y - dy / tile, a.y, b.y), zoom };
+    this.#place();
+  }
+
+  readonly #down = (event: PointerEvent): void => {
+    this.#byHand = false;
+    if (!this.hands || this.#hidden || event.button || this.#fingers.size > 1) return;
+    // A finger stops whatever moves.
+    this.#land('interrupted');
+    this.#glide = null;
+    this.#fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    this.#speed = [];
+    if (this.#fingers.size > 1) return void clearTimeout(this.#long);
+    window.addEventListener('pointermove', this.#move);
+    window.addEventListener('pointerup', this.#up);
+    window.addEventListener('pointercancel', this.#up);
+    const at = this.#under(event);
+    if (!(event.target instanceof Element && event.target.closest(`[${PIN_ATTRIBUTE}]`))) {
+      this.#long = setTimeout(() => {
+        this.#byHand = true;
+        this.#on.longPress(at);
+      }, LONG_MS);
+    }
+  };
+
+  readonly #move = (event: PointerEvent): void => {
+    const before = this.#fingers.get(event.pointerId);
+    if (!before) return;
+    const now = { x: event.clientX, y: event.clientY };
+    if (!this.#held && this.#fingers.size === 1) {
+      if (Math.hypot(now.x - before.x, now.y - before.y) < SLOP) return;
+      this.#held = this.#byHand = true;
+      clearTimeout(this.#long);
+      this.#fingers.set(event.pointerId, now);
+      return this.#on.moveStart();
+    }
+    this.#held = this.#byHand = true;
+    const [a, b] = [...this.#fingers.entries()].map(([id, at]) => (id === event.pointerId ? [at, now] : [at, at]));
+    this.#fingers.set(event.pointerId, now);
+    if (!a) return;
+    if (!b) {
+      this.#speed.push({ ...now, t: event.timeStamp });
+      while (this.#speed.length > 2 && event.timeStamp - (this.#speed[0]?.t ?? 0) > 80) this.#speed.shift();
+      return this.#push(now.x - before.x, now.y - before.y);
+    }
+    // Two fingers: what lies between them stays between them.
+    const [was, is] = [0, 1].map((when) => {
+      const [p, q] = [a[when]!, b[when]!];
+      return { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, far: Math.max(24, Math.hypot(p.x - q.x, p.y - q.y)) };
+    }) as [Finger & { far: number }, Finger & { far: number }];
+    const box = this.surface.getBoundingClientRect();
+    const [mx, my] = this.#middle();
+    const zoom = clamp(this.#at.zoom + Math.log2(is.far / was.far), this.#city.minZoom, this.maxZoom);
+    const grow = 2 ** (zoom - this.#at.zoom);
+    const [ox, oy] = [was.x - box.left - mx, was.y - box.top - my];
+    this.#push(is.x - was.x + ox - ox * grow, is.y - was.y + oy - oy * grow, zoom);
+  };
+
+  readonly #up = (event: PointerEvent): void => {
+    if (!this.#fingers.delete(event.pointerId)) return;
+    if (this.#fingers.size) return void (this.#speed = []);
+    const [first, last] = [this.#speed[0], this.#speed.at(-1)];
+    const held = this.#held;
+    const onPin = event.target instanceof Element && event.target.closest(`[${PIN_ATTRIBUTE}]`);
+    this.#letGo();
+    if (!held) {
+      if (event.type === 'pointerup' && !this.#byHand && !onPin) this.#on.tap(this.#under(event));
+      return;
+    }
+    const s = first && last && event.timeStamp - last.t < 60 ? (last.t - first.t) / 1000 : 0;
+    if (s < 0.008 || !first || !last || this.reducedMotion || calm()) return this.#settle();
+    this.#glide = { vx: clamp((last.x - first.x) / s, -3200, 3200), vy: clamp((last.y - first.y) / s, -3200, 3200) };
+    this.#stop ??= onTick((dt) => this.#step(dt));
+    wake();
+  };
+
+  #letGo(): void {
+    clearTimeout(this.#long);
+    this.#fingers.clear();
+    this.#held = false;
+    window.removeEventListener('pointermove', this.#move);
+    window.removeEventListener('pointerup', this.#up);
+    window.removeEventListener('pointercancel', this.#up);
+  }
+
+  /** The click that ends a push is not for the pin it began on. */
+  readonly #click = (event: MouseEvent): void => {
+    if (!this.#byHand) return;
+    this.#byHand = false;
+    event.stopPropagation();
+    event.preventDefault();
+  };
+
+  #under({ clientX, clientY }: PointerEvent): LatLng {
+    const box = this.surface.getBoundingClientRect();
+    const [mx, my] = this.#middle();
+    const tile = 512 * 2 ** (this.#at.zoom - 14);
+    return toLatLng({ x: this.#at.x + (clientX - box.left - mx) / tile, y: this.#at.y + (clientY - box.top - my) / tile });
   }
 
   /* ────────────────────────────────────────────────────── pictures ── */
@@ -275,7 +430,7 @@ export class StillMap implements Ground {
   #drawFar(): void {
     const mini = this.#mini;
     if (!mini || this.#hidden) return;
-    if (this.#flight) return void (this.#idle = setTimeout(() => this.#drawFar(), 400));
+    if (this.moving) return void (this.#idle = setTimeout(() => this.#drawFar(), 400));
     const units = unitsOf(mini);
     const zoom = this.#at.zoom - 0.3;
     const tile = 512 * 2 ** (zoom - 14);
@@ -301,13 +456,13 @@ export class StillMap implements Ground {
       const scale = 2 ** (this.#at.zoom - drawn.zoom);
       canvas.style.transform = `translate3d(${mx + (drawn.x - this.#at.x) * tile - drawn.mx * scale}px,${my + (drawn.y - this.#at.y) * tile - drawn.my * scale}px,0) scale(${scale})`;
     }
-    this.#frame();
+    this.#on.frame();
   }
 
   /** It stands: a moment later the picture is sharp again. */
   #settle(): void {
     clearTimeout(this.#sharpen);
-    this.#moved();
+    this.#on.moved(this.#byHand);
     const drawn = this.#nearAt;
     const [mx, my] = this.#middle();
     const tile = 512 * 2 ** (this.#at.zoom - 14);
