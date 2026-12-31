@@ -1,5 +1,5 @@
 /**
- * The planner of the demo (rules/planner.ts) and the one of the database (0028_plan.sql) on the same made-up city: hundreds
+ * The planner of the demo (rules/planner.ts) and the one of the database (0028_plan.sql, 0055_plan_kwota.sql) on the same made-up city: hundreds
  * of random questions, the same answers down to the minute, the metre, the reason and the luck of the seed.
  *
  *   npm test -- plan-zgodnosc
@@ -68,8 +68,14 @@ function city() {
     exceptions: random() < 0.3 ? [{ date: addDays(start, whole(0, 12)), ranges: random() < 0.6 ? [] : [{ open: '11:00', close: '15:00' }] }] : [],
     plan: n % 9 === 0 ? 'pro' : 'base', planBy: n % 9 === 0 ? 'paid' : null, planUntil: n % 9 === 0 ? iso(now + 90 * DAY) : null, booking: { ...template.booking, enabled: n % 9 === 0, hours: null, maxParty: whole(2, 8) },
   })));
+  // The list of a museum begins with its ticket; some have no list, and some lines have no price or are off today.
+  const menus = venues.filter(({ kind }) => kind === 'culture' || kind === 'cafe').filter(() => random() < 0.7).map(({ id }) => ({
+    id, sections: Array.from({ length: whole(1, 2) }, (_, n) => ({ name: { pl: `Dział ${n}`, en: `Part ${n}`, it: `Parte ${n}` }, items: Array.from({ length: whole(0, 3) }, (_, i) => ({ name: { pl: `Bilet ${i}`, en: `Ticket ${i}`, it: `Biglietto ${i}` }, priceGrosze: random() < 0.25 ? null : whole(0, 12) * 450, available: random() < 0.8 })) })),
+  }));
   const spots = [
     ...seed(now).spots, ...spotRows(BOLOGNA_SPOTS),
+    // The same place under the same name is also among the sights.
+    ...[3, 40, 135].map((n) => ({ ...seed(now).spots[0], id: `pz-twin-${n}`, kind: 'museum', name: { pl: `Lokal ${n}`, en: `Venue ${n}`, it: `Locale ${n}` }, ...standingAt(venues[n]), lat: venues[n].lat, lng: venues[n].lng, priceGrosze: 2000, check: [], week: week(), moods: [], interests: [], stayMin: 60 })),
     ...Array.from({ length: 10 }, (_, n) => ((away = n < 6 ? null : 'it-bologna'), placed({
       ...seed(now).spots[0], id: `pz-spot-${n}`, kind: one(['museum', 'park', 'fun']), name: { pl: `Miejsce ${n}`, en: `Place ${n}`, it: `Luogo ${n}` }, ...place(), priceGrosze: whole(0, 5) * 1000,
       check: [], week: week(), moods: some(MOODS, 2), interests: some(LIKES, 2), stayMin: whole(4, 30) * 5,
@@ -85,7 +91,7 @@ function city() {
       town: standingAt(stage).town, place: { name: `Scena ${n}`, address: `Scena ${n}`, ...stage }, cancelled: false, removedAt: null,
     };
   });
-  return { venues, spots, events };
+  return { venues, menus, spots, events };
 }
 
 /** What the rules ask the store for. */
@@ -95,7 +101,7 @@ function context(tables) {
 }
 
 const l10n = (value) => JSON.stringify(value);
-async function fill(sql, { venues, spots, events }) {
+async function fill(sql, { venues, menus, spots, events }) {
   await sql(`insert into public.feature_flags (key, is_on) values ('planner', true), ('bookings', true) on conflict (key) do update set is_on = true`);
   await sql(`insert into public.venues (id, name, cat, cat_label, slug, kind, address, district, lat, lng, price_level, moods, week, status, public_since)
     select x ->> 'id', x ->> 'name', (enum_range(null::public.venue_cat))[1], 'x', x ->> 'id', x ->> 'kind', x ->> 'address', x ->> 'district', (x ->> 'lat')::float8, (x ->> 'lng')::float8,
@@ -107,6 +113,14 @@ async function fill(sql, { venues, spots, events }) {
     select x ->> 'id', 'pro', 'paid', now() - interval '1 day', now() + interval '90 days' from jsonb_array_elements($1::jsonb) x`, [JSON.stringify(paid)]);
   await sql(`insert into public.booking_settings (venue_id, enabled, max_party)
     select x ->> 'id', true, (x #>> '{booking,maxParty}')::smallint from jsonb_array_elements($1::jsonb) x on conflict (venue_id) do update set enabled = true, max_party = excluded.max_party`, [JSON.stringify(paid)]);
+  for (const { id, sections } of menus) {
+    for (const [pos, { name, items }] of sections.entries()) {
+      await sql(`with part as (insert into public.menu_sections (venue_id, name, pos) values ($1, $2::jsonb, $3) returning id)
+        insert into public.menu_items (venue_id, section_id, name, price_grosze, available, pos)
+        select $1, part.id, x.item -> 'name', (x.item ->> 'priceGrosze')::integer, (x.item ->> 'available')::boolean, x.n from part cross join jsonb_array_elements($4::jsonb) with ordinality x(item, n)`,
+      [id, l10n(name), pos, JSON.stringify(items)]);
+    }
+  }
   for (const spot of spots.filter(({ id }) => id.startsWith('pz-'))) {
     await sql(`insert into public.spots (id, pl, slot, kind, name, note, lat, lng, address, district, price_grosze, stay_min, moods, interests, week)
       values ($1, 'x', 'am', $2, $3::jsonb, $4::jsonb, $5, $6, $7, $8, $9, $10, $11, $12, $13::jsonb)`,
@@ -148,7 +162,7 @@ describe('the planner says the same in the demo and in the database', { skip: re
     const days = one([undefined, 1, 2, 3, 5, 9]);
     const request = {
       date: addDays(start, whole(0, 4)), from: clock(from), to: night ? clock(whole(0, from - 5)) : clock(whole(from + 1, 23)), moods: some(MOODS, 2), pace: one(['slow', 'normal', 'fast']),
-      budgetGrosze: random() < 0.4 ? whole(0, 40) * 1000 : null, start: random() < 0.3 ? one(Object.values(TOWNS).map(([lat, lng]) => ({ lat: lat + (random() - 0.5) * 0.06, lng: lng + (random() - 0.5) * 0.1 }))) : null, seed: whole(0, 2 ** 31 - 1),
+      budgetGrosze: one([null, null, 0, whole(1, 60) * 100, whole(1, 40) * 1000, whole(1, 40) * 1000 * (days ?? 1), 500_000 * (days ?? 1)]), start: random() < 0.3 ? one(Object.values(TOWNS).map(([lat, lng]) => ({ lat: lat + (random() - 0.5) * 0.06, lng: lng + (random() - 0.5) * 0.1 }))) : null, seed: whole(0, 2 ** 31 - 1),
       ...(town && { town }), ...(days && { days }), ...(random() < 0.5 && { who: one(['solo', 'pair', 'crew', 'kids']) }), ...(random() < 0.3 && { people: whole(1, 12) }), interests: some(LIKES, 2),
     };
     if (days > 1 && random() < 0.4) Object.assign(request, night ? { firstFrom: '23:30', lastTo: one(['00:10', '13:30', '22:00']) } : { firstFrom: '15:00', lastTo: '13:30' });

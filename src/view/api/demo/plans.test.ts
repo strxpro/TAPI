@@ -127,6 +127,104 @@ describe('a plan for several days', () => {
   });
 });
 
+describe('the sum on the knob', () => {
+  /** A Wednesday afternoon until midnight, for real places in a real town. */
+  const day: PlanRequest = { date: '2027-03-03', from: '14:15', to: '00:15', moods: [], pace: 'normal', budgetGrosze: null, start: null, seed: 1, who: 'pair', people: 2, town: 'pl-krakow' };
+  const SEEDS = Array.from({ length: 12 }, (_, i) => (i + 1) * 7919);
+  const ask = async (sum: number | null, more: Partial<PlanRequest> = {}) => {
+    const { api } = await phone;
+    return api.call('plans.generate', { ...day, ...more, budgetGrosze: sum === null ? null : sum * 100 });
+  };
+  const phone = bench('2027-03-03', '14:10');
+  const isTicket = ({ place, costGrosze }: PlanStop) => costGrosze !== 0 && (place.type === 'event' || ['museum', 'culture'].includes(place.kind ?? ''));
+  const isDinner = ({ place, arrive }: PlanStop) => place.kind === 'restaurant' && arrive >= PLANNER.dinner.from;
+
+  test('nothing to spend: only what is free, and nobody is sent to a café whose prices we do not know', async () => {
+    for (const seed of SEEDS) {
+      const { stops } = await ask(0, { seed });
+      assert.ok(stops.length >= PLANNER.stops.normal && stops.every(({ costGrosze }) => costGrosze === 0), stops.map(key).join());
+    }
+    for (const town of ['pl-skoczow', 'pl-cieszyn', 'pl-pszczyna', 'it-santa-teresa-gallura']) {
+      const { stops, days } = await ask(0, { town });
+      assert.ok(stops.every(({ costGrosze, place }) => costGrosze === 0 || (costGrosze === null && !(PLANNER.sells as readonly string[]).includes(place.kind ?? ''))), stops.map(key).join());
+      assert.equal(days?.[0]?.short, 'budget');
+    }
+  });
+
+  test('a small sum: cheap places we know first, a price nobody knows after them, and money kept back for it', async () => {
+    for (const seed of SEEDS) {
+      const { stops, costGrosze } = await ask(30, { seed, town: 'pl-skoczow' });
+      assert.ok(costGrosze <= 3_000 && stops[0]?.costGrosze !== null, 'the first one has a price');
+      assert.ok(stops.some((stop) => stop.costGrosze === null), 'the unknown one is still there, later');
+      const careful = await ask(80, { seed, town: 'pl-skoczow' });
+      const unknown = careful.stops.filter((stop) => stop.costGrosze === null).length;
+      assert.ok(careful.costGrosze + unknown * PLANNER.spendIn.PLN[1] <= 8_000, 'the café without a price has its share');
+      const tight = await ask(50, { seed });
+      assert.ok(tight.stops.filter((stop) => stop.costGrosze === 0).length >= 3 && !tight.stops.some((stop) => stop.costGrosze === null), 'in Kraków a small sum is mostly free');
+    }
+  });
+
+  test('a big sum: a dinner, a ticket more often, the same real places, and no filling up to the sum', async () => {
+    let [few, many] = [0, 0];
+    for (const seed of SEEDS) {
+      const [small, big, enormous] = [await ask(50, { seed }), await ask(500, { seed }), await ask(5_000, { seed })];
+      assert.notDeepEqual(refs(big), refs(small), `seed ${seed}: from 50 to 500 the plan has to move`);
+      assert.deepEqual(big.stops, enormous.stops, 'more than enough is enough');
+      assert.equal(big.stops.filter(isDinner).length, 1, 'one dinner');
+      assert.ok(!big.stops.some(({ place }) => place.sample), 'an invented place never comes before a real one, however dear');
+      few += small.stops.filter(isTicket).length;
+      many += big.stops.filter(isTicket).length;
+    }
+    assert.ok(many >= SEEDS.length && many > few * 3, `${few} tickets for a small sum, ${many} for a big one`);
+  });
+
+  test('in a small town the best table waits for the evening', async () => {
+    for (const seed of SEEDS) {
+      const { stops } = await ask(400, { seed, town: 'pl-skoczow' });
+      const tables = stops.filter(({ place }) => place.kind === 'restaurant');
+      assert.deepEqual(tables.map(({ costGrosze }) => costGrosze).sort(), [2_500, 5_000], stops.map(key).join());
+      assert.ok(tables.every(({ costGrosze, arrive }) => costGrosze !== 5_000 || arrive >= PLANNER.dinner.from), stops.map(key).join());
+    }
+  });
+
+  test('a little turn changes nothing where the plan is good already, and no limit is the usual taste', async () => {
+    for (const seed of SEEDS) {
+      assert.deepEqual((await ask(300, { seed })).stops, (await ask(350, { seed })).stops);
+      const free = await ask(null, { seed });
+      const usual = await ask(100, { seed });
+      if (free.stops.reduce((sum, { costGrosze }) => sum + (costGrosze ?? PLANNER.spendIn.PLN[1]), 0) <= 10_000) assert.deepEqual(refs(usual), refs(free));
+    }
+  });
+
+  test('a museum without a price level costs what its own list begins with', async () => {
+    const { api } = await phone;
+    const draft = await ask(300, { town: 'pl-skoczow' });
+    const museum = draft.stops.find(({ place }) => place.kind === 'culture');
+    assert.ok(museum);
+    const menu = await api.call('venues.menu', { venueId: museum.place.id });
+    assert.equal(museum.costGrosze, menu.flatMap(({ items }) => items).find((item) => item.available && item.priceGrosze !== null)?.priceGrosze);
+  });
+
+  test('a trip: what the other days do not need goes to the one that ran out, and one place stands there once', async () => {
+    const trip = { from: '10:00', to: '21:00', firstFrom: '14:15', days: 3 };
+    const { stops, days, costGrosze } = await ask(100, { ...trip, town: 'it-santa-teresa-gallura' });
+    assert.ok(stops.some(isDinner) && days?.every(({ short }) => short !== 'budget'), stops.map(key).join());
+    assert.equal(days?.reduce((sum, one) => sum + one.costGrosze, 0), costGrosze);
+    for (const seed of SEEDS) {
+      const names = (await ask(5_000, { ...trip, seed })).stops.map(({ place }) => place.name.pl);
+      assert.equal(names.filter((name) => name === 'MOCAK').length <= 1, true, names.join());
+    }
+  });
+
+  test('by hand it is the same money: with nothing left nothing that costs is offered', async () => {
+    const { api } = await phone;
+    const request = { ...day, town: 'pl-skoczow', budgetGrosze: 5_000 };
+    const { stops } = await api.call('plans.generate', request);
+    const left = await api.call('plans.options', { request, stops: stops.map(({ place: { type, id } }) => ({ type, id })), day: 0 });
+    assert.ok(left.every(({ costGrosze, place }) => costGrosze === 0 || (costGrosze === null && !(PLANNER.sells as readonly string[]).includes(place.kind ?? ''))), left.map(key).join());
+  });
+});
+
 describe('with whom and what they like', () => {
   test('with children: no bars, no clubs, short ways', async () => {
     const { api } = await bench();

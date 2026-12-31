@@ -232,6 +232,20 @@ export const PLANNER = {
   spendGrosze: { 1: 2_500, 2: 5_000, 3: 10_000 },
   /** The same where one pays in another currency, in its smallest coin. Not converted: what people there spend. */
   spendIn: { PLN: { 1: 2_500, 2: 5_000, 3: 10_000 }, EUR: { 1: 1_000, 2: 2_000, 3: 4_000 } } satisfies Record<Currency, Record<1 | 2 | 3, number>>,
+  /**
+   * What the sum on the knob changes, for one person and one day: „skromnie”, „wygodnie”, „na bogato”. Up to the first one,
+   * free and cheap places go first and a price nobody knows waits at the end. At the second, and without a limit, money changes
+   * nothing. From the third, a better dinner and a ticket go first. In between little by little. Nothing ever fills the sum up.
+   */
+  purse: { PLN: [5_000, 10_000, 25_000], EUR: [1_500, 3_500, 8_000] } satisfies Record<Currency, readonly [number, number, number]>,
+  /** Nobody leaves these without paying: with nothing left they are out, also when the price is not known. */
+  sells: ['restaurant', 'cafe', 'sweets', 'bar', 'club'],
+  /** Looking around is free: no money is kept back for these when their prices are not known. */
+  browse: ['shop'],
+  /** Something for the evening one remembers, also when the ticket is cheap. */
+  tickets: ['event', 'culture', 'museum'],
+  /** The best table is kept for the evening, when the day has one, and a café is not a dinner. */
+  dinner: { kinds: ['restaurant'], from: '17:30' },
   /** Metres per minute on foot, after a straight line is stretched by 1.3 for streets. */
   walkMPerMin: 75,
   streetFactor: 1.3,
@@ -270,9 +284,10 @@ export const PLANNER = {
   meals: { kinds: ['restaurant', 'cafe', 'sweets'], hours: [['08:00', '10:30'], ['12:00', '15:00'], ['18:00', '21:00']], afterMin: 150 },
   /**
    * score = mood + interest + offer + event + who + good hours + meal (or − `full`, when the last one was just now) − the same
-   * kind again today − distance × km − a ride + luck of the seed. Closed or too expensive places are out.
+   * kind again today − distance × km − a ride + luck of the seed − thrift × price (small sums) + treat × price (big ones).
+   * Closed or too expensive places are out.
    */
-  weights: { mood: 3, interest: 2, offer: 1, event: 2, rating: 0.5, perKm: 1.5, who: 1.5, hours: 2, meal: 3, full: 2.5, again: 1.5, ride: 2.5, luck: 2 },
+  weights: { mood: 3, interest: 2, offer: 1, event: 2, rating: 0.5, perKm: 1.5, who: 1.5, hours: 2, meal: 3, full: 2.5, again: 1.5, ride: 2.5, luck: 2, thrift: 6, treat: 6 },
   /** Proposals when a stop is being added. */
   options: 12,
   /** For every day only so many places are weighed: the best of those open that day. */
