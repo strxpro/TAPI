@@ -145,7 +145,7 @@ begin
   update public.venues set email = 'czesc@drugi.example' where id = 'v2';
   v := pg_temp.good('anon', 'venues.cards');
   perform pg_temp.yes('sam ukryty adres nie robi wizytówki: ' || v::text, jsonb_array_length(v -> 'cards') = 1 and v #>> '{cards,0,id}' = 'v1' and v ->> 'date' = day);
-  perform pg_temp.yes('kształt ContactCard', pg_temp.keys(v #> '{cards,0}') = 'address cover currency distanceM district email hue id kind lat links lng logo name open phone saved slug tagline town updatedAt'
+  perform pg_temp.yes('kształt ContactCard', pg_temp.keys(v #> '{cards,0}') = 'address checkedOn cover currency distanceM district email hue id kind kindName lat links listed lng logo name open phone sample saved slug tagline town updatedAt'
     and pg_temp.keys(v #> '{cards,0,links}') = 'facebook googleProfile googleReview instagram website');
   perform pg_temp.yes('bez położenia nie ma odległości', v #> '{cards,0,distanceM}' = 'null' and v #> '{cards,0,email}' = 'null');
 

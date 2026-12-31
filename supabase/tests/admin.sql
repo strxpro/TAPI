@@ -283,7 +283,7 @@ select pg_temp.yes('to samo drugi raz niczego nie zmienia', (select count(*) fro
 /* ────────────────────────────────────────────────────────── lokale ── */
 
 select pg_temp.call(:A, 'admin.venues.list', '{"q":"mlask jozefa"}') as l \gset
-select pg_temp.yes('lista lokali', pg_temp.keys(:'l'::jsonb #> '{items,0}', 'id slug name kind cover hue logo currency status hidden plan planBy hasOwner taps30 lastTapAt') and jsonb_array_length(:'l'::jsonb -> 'items') = 1 and (:'l'::jsonb #>> '{items,0,taps30}')::int = 2);
+select pg_temp.yes('lista lokali', pg_temp.keys(:'l'::jsonb #> '{items,0}', 'id slug name kind kindName listed sample cover hue logo currency status hidden plan planBy hasOwner taps30 lastTapAt') and jsonb_array_length(:'l'::jsonb -> 'items') = 1 and (:'l'::jsonb #>> '{items,0,taps30}')::int = 2);
 select pg_temp.yes('ciche lokale', pg_temp.call(:A, 'admin.venues.list', '{"quiet":true}') #>> '{items,0,id}' = 'v-mlask');
 select pg_temp.yes('strony', (with a as (select pg_temp.call(:A, 'admin.venues.list', '{"limit":2}') x) select jsonb_array_length(x -> 'items') = 2 and jsonb_array_length(pg_temp.call(:A, 'admin.venues.list', jsonb_build_object('limit', 2, 'cursor', x ->> 'cursor')) -> 'items') = 2 from a));
 select pg_temp.no(:A, 'admin.venues.get', '{"venueId":"nie-ma"}', 'not_found');
@@ -359,7 +359,7 @@ select pg_temp.yes('lista wysyłek', jsonb_array_length(pg_temp.call(:A, 'admin.
 /* ───────────────────────────────────────────────── firma w liczbach ── */
 
 select pg_temp.call(:A, 'admin.business.setGoal', '{"mrrGrosze":500000,"payingVenues":50}') as b \gset
-select pg_temp.yes('kształt firmy', pg_temp.keys(:'b', 'mrrGrosze goal venues trials quietVenues renewals months guests taps coupons30 stands') and (:'b'::jsonb ->> 'mrrGrosze')::int = 7900
+select pg_temp.yes('kształt firmy', pg_temp.keys(:'b', 'mrrGrosze goal venues trials quietVenues renewals months guests taps coupons30 stands heardFrom') and (:'b'::jsonb ->> 'mrrGrosze')::int = 7900
   and :'b'::jsonb -> 'goal' = '{"mrrGrosze":500000,"payingVenues":50}' and pg_temp.keys(:'b'::jsonb -> 'venues', 'public paying trial free pro vip founderPlaces') and jsonb_array_length(:'b'::jsonb -> 'months') = 12
   and :'b'::jsonb #> '{months,11}' = jsonb_build_object('month', to_char(now() at time zone 'Europe/Warsaw', 'YYYY-MM'), 'mrrGrosze', 7900, 'paying', 1, 'joined', 1, 'left', 0)
   and :'b'::jsonb -> 'guests' = '{"total":7,"active30":2,"twoPlaces30":1,"offersConsent":7}' and :'b'::jsonb #>> '{stands,shipped}' = '1' and :'b'::jsonb #>> '{quietVenues,0,id}' = 'v-mlask');

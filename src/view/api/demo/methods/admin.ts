@@ -2,6 +2,7 @@
 import type { Handlers } from '../context';
 import { adminCity } from './admin.city';
 import { queue } from './admin.queue';
+import { adminListed } from './admin.listed';
 import { adminVenues } from './admin.venues';
 
-export const admin: Handlers = { ...queue, ...adminVenues, ...adminCity };
+export const admin: Handlers = { ...queue, ...adminVenues, ...adminListed, ...adminCity };

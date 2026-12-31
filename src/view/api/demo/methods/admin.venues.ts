@@ -35,6 +35,7 @@ function venueLine(ctx: Ctx, venue: VenueRow): AdminVenueRow {
     hasOwner: ownersOf(ctx, venue.id).length > 0, taps30: tapsOf(ctx, venue.id).filter(({ at }) => at > month).length, lastTapAt: lastTapOf(ctx, venue.id),
   };
 }
+export { venueView as adminVenueView };
 function venueView(ctx: Ctx, id: Id): AdminVenue {
   const venue = venueRow(ctx, id);
   return {

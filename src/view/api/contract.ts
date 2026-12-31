@@ -820,6 +820,42 @@ export interface VenueListing {
   approx: boolean;
 }
 
+/** One place of our list as it stands in a file. Everything that the place does not say is left out or `null`, never guessed. */
+export interface ListedInput {
+  /** Also its address in a link: „zamkowa”. */
+  key: string;
+  name: string;
+  fullName?: string | null;
+  kind: VenueKind;
+  kindName?: L10n | null;
+  address: string;
+  district?: string | null;
+  lat: number;
+  lng: number;
+  approx?: boolean;
+  phone?: string | null;
+  phone2?: string | null;
+  website?: string | null;
+  instagram?: string | null;
+  facebook?: string | null;
+  /** `null` = the place does not say. A day left out or `[]` = closed. */
+  week?: Partial<Record<Weekday, [open: string, close: string][]>> | null;
+  hoursNote?: L10n | null;
+  season?: L10n | null;
+  months?: number[] | null;
+  /** Prices in złoty or euro, not in grosze: a person writes the file. */
+  menu?: { section: L10n; items: { name: L10n; price: number | null; note?: L10n | null; diet?: DietTag[]; alcohol?: boolean }[] }[];
+  menuNote?: L10n | null;
+  traits?: VenueTrait[];
+  booking?: { url: string | null; note: L10n | null } | null;
+  tagline?: L10n;
+  about?: L10n;
+  hue?: number | null;
+  alcohol?: boolean;
+  checkedOn: DateKey;
+  sources: { name: string; url: string }[];
+}
+
 export interface VenuePin {
   id: Id;
   name: string;
@@ -3394,6 +3430,11 @@ export interface Methods {
   'admin.venues.get': R<'admin', V, AdminVenue>;
   /** A venue without an owner, public at once. Everything else about it is edited with `biz.*`. */
   'admin.venues.create': W<'admin', { name: string; kind: VenueKind; address: string; lat: number; lng: number; notDuplicate?: boolean }, BizVenue>;
+  /**
+   * A real place on our list (`VenueRef.listed`), by hand or from a file. The same `key` again = the same place with a new date: the
+   * whole card and menu are replaced. A place that has a team, or was never on the list, is refused with `duplicate_venue`.
+   */
+  'admin.venues.saveListed': W<'admin', { place: ListedInput; notDuplicate?: boolean }, AdminVenue>;
   'admin.venues.suspend': W<'admin', V & { reason: DecisionReason; text: string }, AdminVenue>;
   'admin.venues.restore': W<'admin', V, AdminVenue>;
   /** After an invoice was paid, or as a gift. `until: null` only for `base`. */
@@ -3814,6 +3855,7 @@ export const METHODS = {
   'admin.venues.list': { auth: 'admin', kind: 'read', errors: [] },
   'admin.venues.get': { auth: 'admin', kind: 'read', errors: ['not_found'] },
   'admin.venues.create': { auth: 'admin', kind: 'write', once: true, errors: ['conflict'], invalidates: [...PUBLIC, 'biz.venues.search', 'admin.venues.list', 'admin.business.get', 'admin.audit.list'] },
+  'admin.venues.saveListed': { auth: 'admin', kind: 'write', once: true, errors: ['conflict'], invalidates: [...CARD, ...PUBLIC, 'venues.menu', 'biz.venues.search', 'admin.venues.list', 'admin.venues.get', 'admin.business.get', 'admin.audit.list'] },
   'admin.venues.suspend': { auth: 'admin', kind: 'write', errors: ['not_found'], invalidates: [...CARD, ...PUBLIC, 'admin.audit.list', 'admin.business.get'] },
   'admin.venues.restore': { auth: 'admin', kind: 'write', errors: ['not_found'], invalidates: [...CARD, ...PUBLIC, 'admin.audit.list', 'admin.business.get'] },
   'admin.venues.setPlan': { auth: 'admin', kind: 'write', errors: ['not_found'], invalidates: [...PLAN, ...CARD, ...PUBLIC, 'admin.audit.list', 'admin.business.get'] },

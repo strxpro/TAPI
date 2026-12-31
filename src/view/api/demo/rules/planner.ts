@@ -39,6 +39,8 @@ interface Place {
   hours: Hours | null | 'unknown';
   check: readonly SpotCheck[];
   link: string | null;
+  /** Lives from selling alcohol: a person may add it, we never pick it. */
+  alcohol?: boolean;
   /** The biggest party it takes, `null` = it does not say. */
   maxParty: number | null;
   /** An event happens at its own time. */
@@ -145,7 +147,7 @@ export function allPlaces(ctx: Ctx, request: PlanRequest, likes: readonly Intere
   const liked = (test: (id: InterestId) => boolean): number => likes.filter(test).length;
   for (const venue of publicVenues(ctx)) {
     add({
-      ref: { type: 'venue', id: venue.id }, kind: venue.kind, group: venue.id, name: { pl: venue.name, en: venue.name, it: venue.name }, note: venue.tagline,
+      ref: { type: 'venue', id: venue.id }, alcohol: venue.alcohol === true, kind: venue.kind, group: venue.id, name: { pl: venue.name, en: venue.name, it: venue.name }, note: venue.tagline,
       at: { lat: venue.lat, lng: venue.lng }, address: venue.address, district: venue.district, zone: venue.timezone, cover: venue.photos[0] ?? null,
       cost: venue.priceLevel === null ? null : PLANNER.spendIn[currencyIn(venue.town)][venue.priceLevel], moods: venue.moods,
       interests: liked((id) => includes(INTERESTS[id].kinds, venue.kind)), offer: firstOffer(ctx, venue) !== null,
@@ -284,7 +286,7 @@ function sensible({ place, arrive, leave }: Point): boolean {
 const peopleIn = (request: PlanRequest): number => request.people ?? (request.who ? PLANNER.who[request.who].people : 1);
 const reach = (request: PlanRequest): number => (request.who ? PLANNER.who[request.who].maxHopM : PLANNER.maxHopM);
 const suits = (place: Place, request: PlanRequest): boolean =>
-  (place.maxParty === null || peopleIn(request) <= place.maxParty) && !(request.who && includes(PLANNER.who[request.who].avoid, place.kind));
+  !place.alcohol && (place.maxParty === null || peopleIn(request) <= place.maxParty) && !(request.who && includes(PLANNER.who[request.who].avoid, place.kind));
 const outOfTown = (place: Place, request: PlanRequest): boolean => distanceM(groundOf(request).center, place.at) > PLANNER.ride.farM;
 
 /** What the day already holds, for the taste of the next stop. */
