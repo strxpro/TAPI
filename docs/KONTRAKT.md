@@ -55,6 +55,7 @@ Lokal, którego nie ma, odpowiada tak samo jak cudzy: `not_allowed: role`. Baza 
 | `venues.nearby` | każdy | czyta | „Polecane obok”: najpierw lokale, które ten lokal sam poleca, potem najbliższe. Każdy z powodem. |
 | `venues.surprise` | każdy | czyta | „Nie wiem”: jedno otwarte miejsce. |
 | `venues.cards` | każdy | czyta | Polecane e-wizytówki: telefon, strona, Instagram, Facebook, profil Google, e-mail. |
+| `venues.viewed` | każdy | zmienia | Wizytówka naprawdę otwarta. Dodaje jeden do licznika dnia, nie zapisuje czyje. Woła się ją przez `countView()`. |
 | `events.list` | każdy | czyta | Wydarzenia lokali i miasta. |
 | `events.get` | każdy | czyta | Jedno wydarzenie. |
 | `search.suggest` | każdy | czyta | Podpowiedzi pod polem szukania: lokal, wydarzenie, kategoria, cecha, dzielnica. |
@@ -201,7 +202,7 @@ Zasady: „Rozmowa” niżej. Jak zbudować ekran: `docs/CZAT.md`.
 | `biz.menu.setAvailable` | zespół | zmienia | Dziś nie ma albo znowu jest. |
 | `biz.menu.removeItem` | właściciel | zmienia | Usuwa pozycję. |
 | `biz.menu.arrange` | właściciel | zmienia | Kolejność działów i pozycji. |
-| `biz.menu.scan` | właściciel | zmienia | Czyta zdjęcie karty. Niczego nie zapisuje. |
+| `biz.menu.scan` | właściciel | zmienia | Czyta jedną stronę karty: zdjęcie albo cały PDF. Niczego nie zapisuje. |
 | `biz.menu.import` | właściciel | zmienia | Zapisuje to, co właściciel zatwierdził ze zdjęcia. |
 
 ### Firma: codzienna praca
@@ -209,9 +210,11 @@ Zasady: „Rozmowa” niżej. Jak zbudować ekran: `docs/CZAT.md`.
 | Metoda | Kto | | Co robi |
 |---|---|---|---|
 | `biz.today.get` | zespół | czyta | Ekran „Dziś”. |
-| `biz.results.get` | zespół | czyta | Wyniki za wybrane dni. |
+| `biz.results.get` | zespół | czyta | Wyniki za wybrane dni, obok te same liczby z okresu przed nim. |
+| `biz.results.setBill` | właściciel | zmienia | Średni rachunek wpisany przez właściciela, tylko do szacunku. |
 | `biz.redeem.preview` | zespół, bez admina | czyta | Sprawdza kupon: TAK albo NIE z powodem. |
 | `biz.redeem.confirm` | zespół, bez admina | zmienia | Wykorzystuje kupon, dokładnie raz. |
+| `biz.redeem.recent` | zespół | czyta | Ostatnio wydane: co, kiedy i kto z obsługi. Bez gościa. |
 | `biz.bookings.list` | zespół | czyta | Rezerwacje jednego dnia. |
 | `biz.bookings.days` | zespół | czyta | Liczby na pasek dni. |
 | `biz.bookings.create` | zespół | zmienia | Rezerwacja wpisana ręcznie. |
@@ -249,12 +252,17 @@ Zasady: „Rozmowa” niżej. Jak zbudować ekran: `docs/CZAT.md`.
 | `biz.team.remove` | zespół | zmienia | Usuwa z zespołu. Obsługa może usunąć tylko siebie. |
 | `biz.stands.list` | właściciel | czyta | Kody i zamówienia stojaków. |
 | `biz.stands.order` | właściciel | zmienia | Zamawia stojak (prośba, nie płatność). |
+| `biz.stickers.order` | właściciel | zmienia | Zamawia naklejki z kodem (prośba, nie płatność). |
 | `biz.stands.cancelOrder` | właściciel | zmienia | Odwołuje, póki nie wysłano. |
 | `biz.stands.replaceCode` | właściciel | zmienia | Nowy kod, stary przestaje działać. |
 | `biz.plan.get` | właściciel | czyta | Plan, limity, próba, prośba. |
 | `biz.plan.startTrial` | właściciel | zmienia | 30 dni PRO bez karty. |
 | `biz.plan.request` | właściciel | zmienia | Prośba o plan. Niczego nie pobiera. |
 | `biz.plan.cancelRequest` | właściciel | zmienia | Cofa prośbę. |
+| `biz.plan.setRenewal` | właściciel | zmienia | „Nie przedłużaj” i z powrotem. |
+| `biz.invoices.list` | właściciel | czyta | Za co były prośby o fakturę i co z nimi. |
+| `biz.invoices.data` | właściciel | czyta | Dane do faktury. |
+| `biz.invoices.saveData` | właściciel | zmienia | Zapisuje dane do faktury. |
 | `biz.notify.get` | zespół, bez admina | czyta | Co z tego lokalu ma do mnie dzwonić. |
 | `biz.notify.set` | zespół, bez admina | zmienia | Zmienia to. |
 
@@ -303,21 +311,25 @@ Zasady: „Rozmowa” niżej. Jak zbudować ekran: `docs/CZAT.md`.
 stateDiagram-v2
   [*] --> active: gość przytrzymuje, punkty schodzą
   active --> used: obsługa potwierdza
-  active --> expired: mija 10 minut, punkty wracają
+  active --> expired: mija czas kuponu, punkty wracają
   active --> cancelled: gość oddaje, punkty wracają
   used --> [*]
   expired --> [*]
   cancelled --> [*]
 ```
 
-- Jeden aktywny kupon na osobę i 5 kuponów na dobę. Ta sama oferta odebrana drugi raz pokazuje ten sam, jeszcze ważny kupon.
+- Jak długo kupon czeka, wybiera lokal (`keep`): `short` = `COUPON.minutes` minut, `today` = do zamknięcia tego dnia, `week` = `COUPON.weekDays` dni. Nigdy dłużej niż sama oferta. Pasek czasu na ekranie liczy się od `createdAt` do `expiresAt`, nie z `COUPON.minutes`.
+- Dla kogo jest oferta (`audience`): za punkty, za każde stuknięcie, za pierwszą wizytę, od trzeciej wizyty (`visits`), dla ekipy. Kto nie spełnia warunku, dostaje `not_allowed: audience`, a w `my.why` stoi `first_only` albo `visits` razem z liczbą jego wizyt. Oferta bez tego pola działa jak dawniej.
+- Kupon dla ekipy: przy `biz.redeem.confirm` obsługa podaje `crewHere`, ile osób stoi przed nią. Kto nie przyszedł, nie jest zapisywany.
+- Jeden krótki aktywny kupon na osobę, dłuższe czekają obok po jednym z oferty, razem 5 na dobę. Ta sama oferta odebrana drugi raz pokazuje ten sam, jeszcze ważny kupon.
+- Wstrzymanie oferty nie rusza kuponów już wydanych. `BizOffer.out` mówi, ile ich jest i do kiedy. Kupon pamięta warunki z chwili wydania.
 - Oferta za 0 punktów wymaga stuknięcia w tym lokalu w ostatnich 20 godzinach.
 - Do pięciu na dobę liczy się każdy odebrany kupon. Do limitu oferty na osobę tylko aktywny i wykorzystany.
 - Gdy obsługa zobaczy TAK, kupon żyje jeszcze co najmniej 60 sekund (raz na kupon). Dzięki temu nie zgaśnie w trakcie przytrzymania.
 - Kupon wygasa sam, także gdy nikt nie patrzy. Kto zapyta o punkty po czasie, zobaczy już zwrot. Sztuka też wraca do puli.
 - Dwie osoby z obsługi potwierdzają naraz: jedna dostaje TAK, druga NIE („już wykorzystany”). Ta sama osoba, której zginęła odpowiedź, po ponowieniu dalej widzi TAK.
 - Punkty nie schodzą poniżej zera, nawet przy dwóch telefonach naraz.
-- Obsługa widzi tylko imię gościa.
+- Obsługa widzi tylko imię gościa i która to jego wizyta w tym lokalu.
 
 ## Rezerwacja
 
@@ -387,7 +399,10 @@ stateDiagram-v2
 
 - W kolejce admina zamówienie jest dwa razy: gdy przyjdzie, i drugi raz po zaznaczeniu wpłaty.
 - Kody stojaków powstają przy `accepted`, bo trzeba je wydrukować i wgrać do chipów przed wysłaniem. Admin widzi je w zamówieniu. Działają od `shipped`. Nowy stojak nie wyłącza starego kodu.
-- Jedno otwarte zamówienie na lokal. Cenę liczy baza.
+- Jedno otwarte zamówienie każdego rodzaju: jedno na stojak, jedno na naklejki. Cenę liczy baza.
+- Naklejki zamawia się po `STICKER_ORDER.step`, a do stojaka dokładamy `STICKER_ORDER.withStand`. Mają własny kod, działają jak stojak.
+- Rachunek przed zamówieniem liczy `orderBill()` (`config/orders.ts`), tym samym wzorem co baza. Ekran wysyła `expectGrosze`: gdy pakiet albo cennik zmienił się w międzyczasie, przychodzi `conflict: changed` i trzeba pokazać nową kwotę.
+- Zniżka pakietu działa tylko przy opłaconym pakiecie, nie w okresie próbnym.
 
 ## Kolejka admina: co znaczy zgoda i odmowa
 
@@ -548,6 +563,20 @@ Supabase Realtime może kiedyś przysyłać samo „coś się zmieniło” (bez 
 
 **Blisko** (`useNearAlert`, `useNearWatch`) działa, gdy aplikacja jest otwarta, i ekran ma to powiedzieć. Telefon co `NEARBY.everyMin` minuty porównuje swoje miejsce z pinezkami. Mówi o lokalu otwartym, nie dalej niż `NEARBY.radiusM` metrów, raz na `NEARBY.againHours` godziny. Lista ma najwyżej `NEARBY.max` lokali, bo tyle miejsc naraz pilnuje iPhone. Działanie w tle wymaga zbudowanej aplikacji i zgody „zawsze” na położenie: geofencing z `expo-location` i `expo-task-manager`, te same liczby, ta sama lista w telefonie. W Expo Go tego nie ma.
 
+## Firma: liczby, raport, pomoc
+
+Wszystko, co ekrany liczą z odpowiedzi, stoi w `src/view/biz/silnik/`. Liczy się raz i tak samo w panelu, w pliku i w raporcie.
+
+- **Zmiana** (`changeOf`) jest zawsze wobec takiego samego okresu wcześniej. Gdy wcześniej było zero, piszemy „nowe”, nie „+∞%”. Przy średniej i udziałach mówimy o ile, nie o ile procent.
+- **Wyświetlenia wizytówki** (`views`) to jedno otwarcie dziennie z jednego telefonu. Baza trzyma tylko liczbę na dzień. Zespół się nie liczy.
+- **Szacunek** (`estimate`) = średni rachunek wpisany przez właściciela × odebrane kupony. Zawsze z podpisem „Twoje założenie”. Bez wpisanego rachunku nie ma szacunku.
+- **Znaczek lokalu** (`rank`) jest z prawdziwych stuknięć, nie daje lepszego miejsca ani zniżki.
+- **Plik CSV** (`resultsCsv`) i **raport miesiąca** (`reportOf` + `reportImage`) powstają na telefonie. Powiadomienie `biz_month_report` przychodzi pierwszego dnia miesiąca o 10:00, w pakietach z wynikami co najmniej za 31 dni.
+- **Stuknięcia na bieżąco** (`BizNotifyPrefs.taps`) są na start wyłączone i przychodzą zbiorczo, najwyżej co `LIMITS.tapsDigestMin` minut. Na otwartym ekranie „Dziś” nowość wykrywa `newsOf`.
+- **Przewodnik i pomoc** (`tourOf`, `helpOf`): czy ktoś je już widział, pamięta telefon, nie konto.
+
+**Menu z kilku stron.** Każde zdjęcie to osobne `media.upload(…, 'menu_scan')` i `biz.menu.scan`, na raz najwyżej `MENU_SCAN.pages`. PDF idzie w całości, do `MENU_SCAN.pdfPages` stron i `MENU_SCAN.pdfBytes` bajtów. Szkice skleja `joinDrafts`, liczy je `countDraft`, a `languagesOf` mówi, które języki są gotowe. Język, którego nie ma na karcie, zostaje pusty: nic nie tłumaczymy po cichu. Za długi plik to `invalid: photo too_long`, za ciężki `too_big`, nieczytelny `format`.
+
 ## Gdy coś się nie uda
 
 Metoda oddaje pełny wynik albo jeden z tych błędów. Nie ma „prawie się udało”.
@@ -626,7 +655,7 @@ Blokady bierzemy zawsze w tej kolejności, inaczej dwie transakcje zablokują si
 | `follows` · `recommended` | `FOLLOW.max` · `RECOMMEND.max` |
 | `reports` · `exports` · `menu_scans` | `LIMITS.reportsPerDay` · `exportsPerDay` · `menuScansPerDay` |
 | `broadcasts` | `LIMITS.broadcastsPerWeek` |
-| `requests` | `LIMITS.openStandOrders`, `standCodeChangesPerDay`, `revealsPerDay` |
+| `requests` | `LIMITS.openStandOrders` (osobno stojaki i naklejki), `standCodeChangesPerDay`, `revealsPerDay` |
 
 ## Alkohol
 
@@ -635,6 +664,7 @@ Baza i widok sprawdzają tę samą listę (`ALCOHOL`): oferty, relacje, wydarzen
 ## Prywatność
 
 - Lokal nie dowiaduje się, kto stuknął ani kto obejrzał relację. Widzi liczby, a przy rezerwacji i kuponie imię.
+- Wyświetlenia wizytówki to sama liczba na dzień. NIP i dane do faktury widzi właściciel i admin, e-mail lokalu gość tylko wtedy, gdy właściciel to włączy.
 - Obcy (przy opinii, kuponie, planie z linku) widzą tylko pierwsze słowo imienia.
 - Admin widzi punkty osoby, ale nie widzi, w których lokalach była.
 - Link z zaproszeniem mówi tylko, kto albo co zaprasza. Listy osób w pokoju nie pokazuje.
@@ -671,6 +701,8 @@ Rzeczy, które dzieją się same. Każda musi znieść uruchomienie dwa razy.
 | pokoje 30 dni po odsłonięciu, telefony i notatki 30 dni po rezerwacji, klucze powtórzeń po dobie | raz w nocy |
 | pliki, których nikt nie użył albo których treść usunięto (funkcja brzegowa) | raz w nocy |
 | tygodniowy raport dla lokali | poniedziałek 10:00 |
+| raport miesiąca dla lokali | pierwszy dzień miesiąca 10:00 |
+| zbiorcze powiadomienie o stuknięciach, dla tych, którzy je włączyli | co minutę, do jednej osoby najwyżej co 15 minut |
 
 Z rozmowy dźwięk idzie raz, a następny dopiero, gdy osoba do niej zajrzy (zasady: „Rozmowa”). Oferty wysyłamy najwyżej dwa razy w tygodniu (łącznie), nigdy między 21:00 a 9:00 i tylko do osób ze zgodą.
 
@@ -724,3 +756,9 @@ Plik działa dopiero, gdy metoda go podepnie, i tylko temu, kto go wysłał. Nie
   - Dwa nowe powody zgłoszenia: `coupon_refused` (z numerem kuponu, admin widzi nazwę i stan, nigdy kod) i `wrong_photos`.
   - Nowe powiadomienia w tematach `follows` i `discover`. `biz_recommended` dostają właściciele poleconego lokalu.
   - W paczce z danymi (`account.export`) są obserwowane lokale, dzwonki, przypomnienia i zgoda na nowe miejsca. Znikają razem z kontem.
+- **Dopisek** (31.12.2026): firma, 8 metod: `venues.viewed`, `biz.results.setBill`, `biz.redeem.recent`, `biz.stickers.order`, `biz.plan.setRenewal`, `biz.invoices.list`, `biz.invoices.data`, `biz.invoices.saveData`. Wszystkie nowe pola są nieobowiązkowe.
+  - Oferta mówi, dla kogo jest i jak długo czeka kupon. Kupon do końca dnia i na tydzień żyje obok krótkiego.
+  - `biz.stands.order` i `biz.stickers.order` przyjmują `expectGrosze`, `biz.redeem.confirm` przyjmuje `crewHere`, zgłoszenie lokalu `nip` i `proofBy` (dokument, telefon, wizyta).
+  - „Dziś” pokazuje też wzięte kupony i opublikowane relacje, wyniki mają pełne porównanie z poprzednim okresem.
+  - Nowe powiadomienia `biz_month_report` i `biz_taps`, nowe przełączniki `taps`, `hints` i `orders`.
+  - W paczce z danymi są lokal, dane do faktury i te przełączniki. Znikają razem z lokalem albo z kontem.

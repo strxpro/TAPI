@@ -122,6 +122,16 @@ Pliki `0024` (tabele) i `0025` (funkcje). Trzy nowe tabele: `follows` (kto co ob
 - `0025` zmienia kilka starszych funkcji małą poprawką (`pg_temp.patch`): bierze funkcję z bazy, podmienia jedno zdanie i zatrzymuje wgrywanie, gdy tego zdania nie ma dokładnie raz. Dzięki temu nie nadpisuje poprawek z innych plików. Kolejność plików ma znaczenie.
 - Sprawdzenie: `npm test -- backend/miasto-zgodnosc` gra kilka dni trzech lokali w pokazie i w bazie i porównuje każdą odpowiedź.
 
+## 9. Firma, część druga
+
+Pliki `0029` (tabele) i `0030` (funkcje). Jedna nowa tabela: `venue_views`, ile razy danego dnia otwarto wizytówkę, bez żadnej osoby. Reszta to nowe kolumny w tabelach lokalu, oferty, kuponu, zamówienia i zespołu.
+
+- Starsze funkcje zmienia tak jak `0025`, małą poprawką na istniejącej treści. Kto w późniejszym pliku pisze od nowa którąś z nich, musi zostawić nowe pola, inaczej panel przestanie je dostawać. Pilnuje tego `npm test -- backend/firma-zgodnosc`: sześć tygodni jednego lokalu w pokazie i w bazie, krok po kroku.
+- Dwa nowe zadania w `private.tick()`: `months` (raport pierwszego dnia miesiąca o 10:00, raz na lokal) i `taps` (zbiorcze powiadomienie o stuknięciach). `supabase/cron.sql` się nie zmienia.
+- E-mail lokalu, NIP, dane do faktury i średni rachunek kasują się, gdy właściciel usuwa lokal albo konto. Są w jego paczce z danymi.
+- Menu w PDF leży w prywatnym kuble i znika w nocy, jak każdy plik, którego nikt nie użył.
+- **Czytanie menu włącza się w trzech krokach.** Klucz: `npx supabase secrets set GEMINI_API_KEY=… GEMINI_MODEL=…`. Funkcja: `npx supabase functions deploy biz-menu-scan --use-api`. Przełącznik „Menu ze zdjęcia” w panelu admina. Bez klucza aplikacja mówi, że czytanie jest wyłączone, i proponuje wpisanie ręczne. Każda strona to jedno płatne pytanie u dostawcy, najwyżej `LIMITS.menuScansPerDay` dziennie na lokal.
+
 ## Warto wiedzieć
 
 - Darmowy projekt Supabase zasypia po tygodniu bez ruchu. Przed otwarciem dla gości przejdź na płatny: ma też codzienne kopie.
