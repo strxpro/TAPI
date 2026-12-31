@@ -105,7 +105,11 @@ export function Panel({ pose, onPose, tall, over, deck, head, list }: Props) {
     onEnd({ vy, cancelled }) {
       const lands = y.p + (cancelled ? 0 : vy * 0.18);
       const poses = ['all', 'deck', 'low'] as const;
-      const best = poses.reduce((a, b) => (Math.abs(rest.current(b) - lands) < Math.abs(rest.current(a) - lands) ? b : a));
+      const closest = (at: number) => poses.reduce((a, b) => (Math.abs(rest.current(b) - at) < Math.abs(rest.current(a) - at) ? b : a));
+      const thrown = closest(lands);
+      // A quick flick goes one step. Past the deck only a hand that has carried it there.
+      const jumps = poseNow.current !== 'deck' && thrown !== poseNow.current && thrown !== 'deck';
+      const best = jumps && closest(y.p) !== thrown ? 'deck' : thrown;
       if (best !== poseNow.current) feel('zatrzask');
       y.tune(SPRINGS.tab).to(rest.current(best), vy);
       onPose(best);
