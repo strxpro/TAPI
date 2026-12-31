@@ -164,7 +164,7 @@ check('B-DZIS-08 pinezki dnia: pociągnięta pochyla się za palcem i wraca, stu
   await touch('touchEnd');
   await h.wait(1500);
   expect(Math.abs(await lean())).toBeLessThan(0.5);
-  await expect(h.page.locator('.layer:not([data-away])')).toHaveAttribute('data-screen', 'biz.today');
+  await expect(h.page.locator('.layer:not([data-away])').last()).toHaveAttribute('data-screen', 'biz.today');
   await h.tap(pin.getByRole('button', { name: /^Kupony odebrane/ }));
-  await expect(h.page.locator('.layer:not([data-away])')).toHaveAttribute('data-screen', 'biz.offers');
+  await expect(h.page.locator('.layer:not([data-away])').last()).toHaveAttribute('data-screen', 'biz.offers');
 });

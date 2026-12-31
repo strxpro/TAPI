@@ -62,7 +62,7 @@
 .bp-pins > i { flex: none; width: 21px; height: 21px; margin-bottom: 4px; border: 2.5px solid var(--onfull); border-radius: 50% 50% 0 50%; transform: rotate(45deg); }
 .bp-pins > i[data-full] { background: var(--onfull); }
 .bp-pins > i[data-over] { opacity: .4; }
-.bp-pins > i[data-new] { border-color: var(--p-paper); background: var(--p-paper); animation: bp-drop 420ms var(--ease-spring) calc(var(--n) * 18ms) both; }
+.bp-pins > i[data-new] { border-color: var(--white); background: var(--white); animation: bp-drop 420ms var(--ease-spring) calc(var(--n) * 18ms) both; }
 @keyframes bp-drop { from { opacity: 0; transform: translateY(-20px) rotate(45deg) scale(.4); } }
 .bp-more { list-style: none; display: flex; justify-content: space-between; gap: 8px; margin: 4px 0 0; padding: 0; }
 .bp-more > li { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; color: var(--p-ink); }
