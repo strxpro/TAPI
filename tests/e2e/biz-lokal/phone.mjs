@@ -43,7 +43,10 @@ export const back = async (h) => {
 /** The screen on top: the ones below stay in the tree. */
 export const press = async (h, name, wait = 800) => {
   const by = { name, exact: typeof name === 'string' };
-  await h.tap(h.page.getByRole('button', by).or(h.page.getByRole('radio', by)).or(h.page.getByRole('checkbox', by)).last());
+  const one = h.page.getByRole('button', by).or(h.page.getByRole('radio', by)).or(h.page.getByRole('checkbox', by)).last();
+  // Out from under the head and the foot of the screen, as a thumb would pull it.
+  await one.evaluate((el) => { const { top, bottom } = el.getBoundingClientRect(); if ((top < 130 || bottom > innerHeight - 230) && !el.closest('.k-head, .k-footer, .nav')) el.scrollIntoView({ block: 'center' }); });
+  await h.tap(one);
   await h.wait(wait);
 };
 
@@ -51,23 +54,15 @@ export const faults = (h, given) => h.page.evaluate((all) => { globalThis.__tapi
 /** A small real JPEG, as the camera gives it. */
 export const PHOTO = { status: 'photo', mime: 'image/jpeg', width: 8, height: 8, base64: '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAf/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAX/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCdABmX/9k=' };
 
-/** In which third of "Twoja firma" (Wizytówka, Menu, Dane) a part stands. */
-const THIRD = { 'biz-card': 0, 'biz-reviews': 0, 'biz-menu': 1, 'biz-details': 2, 'biz-hours': 2, 'biz-photos': 2, 'biz-stands': 2, 'biz-plan': 2, 'biz-team': 2, 'biz-results': 2, 'biz-settings': 2 };
-async function third(h, at) {
-  const one = h.page.locator('.bv-who ~ .k-segments [role=radio]').nth(at);
-  if (!(await one.count()) || (await one.getAttribute('aria-checked')) === 'true') return;
-  await one.evaluate((element) => element.scrollIntoView({ block: 'center' }));
-  await h.wait(150);
-  await h.tap(one);
-  await h.wait(500);
-}
-/** Opens a part of a tab by its block, wherever it stands on the page. */
+/** What to touch in Profil to get to a part of the venue, in the three languages. */
+const WAY = {
+  'biz-card': /^(Edytuj|Edit|Modifica|Zobacz całość)$/, 'biz-photos': /^(Zdjęcia|Photos|Foto)$/, 'biz-menu': /^(Menu|Menù|Dodaj menu|Add a menu|Aggiungi il menù)(:|$)/,
+  'biz-hours': /^(Godziny otwarcia|Opening hours|Orari di apertura)/, 'biz-reviews': /^(Opinie gości|Guest reviews|Recensioni)/, 'biz-stands': /^(Kod QR i stojak|QR code and stand|Codice QR)/,
+  'biz-plan': /^(Pakiet i płatności|Plan and billing|Piano)/, 'biz-team': /^(Zespół|Team)/, 'biz-results': /^(Wyniki|Results|Risultati)/, 'biz-settings': /^(Ustawienia|Settings|Impostazioni)/,
+};
+/** Opens a part of a tab, wherever it stands on the page. */
 export async function part(h, id) {
-  if (id in THIRD) await third(h, THIRD[id]);
-  const block = h.page.locator(`[data-morph="${id}"]`).last();
-  // The card of the venue is not one big button: "Edytuj" above it leads inside.
-  const inside = id === 'biz-card' ? h.page.locator('.bv-eye .k-button') : block.locator('.k-button');
-  const way = (await block.evaluate((element) => element.matches('button, [role=button]'))) || !(await inside.count()) ? block : inside.last();
+  const way = WAY[id] ? h.page.locator('.su').getByRole('button', { name: WAY[id] }).last() : h.page.locator(`[data-morph="${id}"]`).last();
   await way.evaluate((element) => element.scrollIntoView({ block: 'center' }));
   await h.wait(150);
   await h.tap(way);
@@ -83,7 +78,6 @@ export async function write(h, label, text) {
 export const slider = (h, name) => h.page.getByRole('slider', { name }).last();
 /** What a guest reads on the page of the venue, drawn by the guest's own screen. */
 export async function guestSees(h) {
-  await third(h, 0);
   await h.page.getByText('Podgląd', { exact: true }).last().evaluate((element) => element.scrollIntoView({ block: 'center' }));
   await h.tap(h.page.getByText('Podgląd', { exact: true }).last());
   await h.wait(1300);

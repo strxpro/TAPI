@@ -153,7 +153,6 @@ function Next({ venueId, state, open, period }: { venueId: string; state: PlanSt
   const problem = useProblem(start.error, data.serverNow());
   const refused = state.request?.status === 'rejected' ? state.request : null;
   const mine = open === state.plan;
-  const until = state.until ? f.date(state.until) : '';
 
   if (open === 'base') {
     return (
@@ -175,7 +174,7 @@ function Next({ venueId, state, open, period }: { venueId: string; state: PlanSt
   return (
     <div className="bp-next">
       <Button arrow onPress={() => void sheets.ask('plan-request', { plan: open, period })}>{mine && state.by === 'paid' ? t('askMore') : words.buttons.requestPlan}</Button>
-      <p>{refused ? `${t('refused', { plan: refused.plan.toUpperCase() })}${refused.reason ? `. ${refused.reason}` : ''}` : state.by !== 'free' && until ? t(state.by === 'trial' ? 'afterTrial' : 'paidUntil', { date: until }) : t('noCard')}</p>
+      <p>{refused ? `${t('refused', { plan: refused.plan.toUpperCase() })}${refused.reason ? `. ${refused.reason}` : ''}` : t('noCard')}</p>
       {mine ? null : <TextButton onPress={() => router.back()}>{t('later')}</TextButton>}
     </div>
   );

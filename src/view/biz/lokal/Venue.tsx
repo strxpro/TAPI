@@ -124,7 +124,7 @@ function Place({ biz, venue, box }: { biz: Biz; venue: BizVenue; box: React.RefO
       ) : null}
 
       <Tiles>
-        <Tile hue={HUE.points} tall icon="menu" value={dishes || '+'} name={dishes ? t('menuOf', { count: dishes }) : c('addMenu')} label={`${c('menu')}, ${t('menuOf', { count: dishes })}`} morph="biz-menu" onPress={go('biz.menu')} />
+        <Tile hue={HUE.points} tall icon="menu" value={dishes || '+'} name={dishes ? t('menuOf', { count: dishes }) : c('addMenu')} label={dishes ? `${c('menu')}: ${dishes} ${t('menuOf', { count: dishes })}` : c('addMenu')} morph="biz-menu" onPress={go('biz.menu')} />
         <Tile hue={HUE.guests} value={hour ? f.time(hour, { timeZone: zone }) : '–'} name={t(open.why === 'no_hours' ? 'hoursAdd' : open.open ? 'openTo' : hour ? 'openFrom' : 'hours')} label={`${c('hoursTitle')}. ${f.open(open, { timeZone: zone })}`} onPress={go('biz.hours')} />
         <Tile hue={HUE.coupons} value={active} name={t('rewards', { count: active })} label={`${t('rewardsTitle')}: ${active}`} onPress={() => router.select('biz.offers')} />
         <Tile hue={HUE.reviews} value={rating ? f.number(rating.average) : '–'} name={rating ? c('reviews', { count: rating.count }) : c('noReviews')} label={`${c('reviewsTitle')}, ${rating ? f.number(rating.average) : c('noReviews')}`} morph="biz-reviews" onPress={go('biz.reviews')} />

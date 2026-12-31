@@ -1,5 +1,7 @@
 /* ── the sun at the top, white paper under it ── */
 .su { position: absolute; inset: 0; background: var(--full); color: var(--onfull); --p-ink: var(--ink); --p-sub: var(--sub); --p-field: var(--field); --p-paper: var(--surf); --p-hair: var(--hair); }
+/* The light of a window at the edge goes past it, and must not count as something to scroll to. */
+.su-top { overflow-x: clip; }
 /* Beyond the end of the page there is paper, not the colour of the top. */
 .su:has(.su-paper) > .k-screen { background: linear-gradient(var(--full) 50%, var(--surf) 50%); }
 .su > .k-screen > .k-view { padding-bottom: 0; }

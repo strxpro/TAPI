@@ -31,7 +31,7 @@ test('[B-LOKAL-02, B-LOKAL-05] nowa nazwa czeka na zgodę, telefon wchodzi od ra
   await expect(h.page.getByLabel('Nazwa', { exact: true })).toHaveValue('Ulepione');
   await back(h);
   await expect(h.page.locator('[data-test=pending]')).toHaveText('Nowa nazwa czeka na TAPI: Ulepione');
-  await expect(h.page.locator('[data-morph="biz-card"]')).toContainText('Ulep');
+  await expect(h.page.locator('.bv-name-big')).toContainText('Ulep');
   await h.tap(h.page.getByText('Podgląd', { exact: true }));
   await h.wait(1200);
   await expect(h.page.locator('.b-preview-bar')).toContainText('Nowa nazwa czeka na TAPI');
@@ -69,6 +69,8 @@ test('[B-LOKAL-03] godziny: palec ciągnie krawędź co kwadrans, przerwa, kopia
   await part(h, 'biz-hours');
   const edge = h.page.getByRole('slider', { name: 'piątek, zamknięcie' }).last();
   const before = Number(await edge.getAttribute('aria-valuenow'));
+  await h.page.locator('.h-row[data-on]').last().evaluate((row) => row.scrollIntoView({ block: 'center' }));
+  await h.wait(200);
   await h.drag(h.page.locator('.h-row[data-on] .h-edge[data-end=to]').last(), [60, 0], { ms: 400, rest: 150 });
   await h.wait(400);
   const after = Number(await edge.getAttribute('aria-valuenow'));
@@ -108,7 +110,7 @@ test('[B-LOKAL-04] zdjęcia: dodaj, przeciągnij na główne, usuń i cofnij', a
   const h = await phone({ native: { 'photo.get': picture } });
   await part(h, 'biz-photos');
   await press(h, 'Galeria', 1800);
-  await expect(h.page.locator('.b-tile')).toHaveCount(3);
+  await expect(h.page.locator('.b-tile')).toHaveCount(5);
   const first = await h.page.locator('.b-tile img').first().getAttribute('src');
   const f = await h.finger(h.page.locator('.b-tile').nth(1));
   await h.wait(400);
@@ -119,15 +121,15 @@ test('[B-LOKAL-04] zdjęcia: dodaj, przeciągnij na główne, usuń i cofnij', a
   await press(h, 'Na główne', 900);
   expect(await h.page.locator('.b-tile img').first().getAttribute('src')).not.toBe(first);
   await press(h, 'Usuń');
-  await expect(h.page.locator('.b-tile')).toHaveCount(2);
+  await expect(h.page.locator('.b-tile')).toHaveCount(4);
   await press(h, 'Cofnij');
-  await expect(h.page.locator('.b-tile')).toHaveCount(3);
+  await expect(h.page.locator('.b-tile')).toHaveCount(5);
   await press(h, /^Zdjęcie 3/);
   await press(h, 'Usuń');
   await back(h);
   await h.wait(600);
   await part(h, 'biz-photos');
-  await expect(h.page.locator('.b-tile')).toHaveCount(2);
+  await expect(h.page.locator('.b-tile')).toHaveCount(4);
   await h.close();
 });
 

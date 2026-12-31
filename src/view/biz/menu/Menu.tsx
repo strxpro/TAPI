@@ -145,7 +145,7 @@ export default function Menu({ entryKey }: ScreenProps<'biz.menu'>) {
         </section>
       ))}
       {count >= LIMITS.menuItems ? <p className="b-hint b-mid">{t('full', { max: LIMITS.menuItems })}</p> : null}
-      {owner && sections.length > 0 && count > 1 ? <Way icon="drag" hue={HUE.points} sub={t('arrangeHow')} onPress={free(() => setMode('arrange'))}>{t('arrange')}</Way> : null}
+      {owner && sections.length > 0 && count > 1 ? <Way icon="drag" hue={HUE.points} label={t('arrange')} sub={t('arrangeHow')} onPress={free(() => setMode('arrange'))}>{t('arrange')}</Way> : null}
         </>
       )}
     </Sun>

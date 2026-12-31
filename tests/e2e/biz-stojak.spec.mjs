@@ -95,6 +95,7 @@ test('[B-STOJAK-05] kodu ze środka stojaka nie da się wymienić', ordered, asy
 });
 
 test('[B-STOJAK-06] nowe zamówienie można odwołać po pytaniu', ordered, async (h) => {
+  await h.page.getByRole('button', { name: 'Odwołaj' }).evaluate((one) => one.scrollIntoView({ block: 'center' }));
   await h.tap('role=button[name="Odwołaj"]');
   await h.tap('role=button[name="Zostaw"]');
   await expect(h.page.getByRole('group', { name: 'Mamy zamówienie' })).toBeVisible();
@@ -124,7 +125,7 @@ test('[B-STOJAK-01] obsługa widzi, czyje to jest, a nie pusty ekran', staff, as
 
 for (const [width, locale] of [[320, 'it'], [390, 'en'], [430, 'pl']]) {
   test(`[W-10] Stojak mieści się na ${width} px (${locale})`, { ...ordered, width, locale, reducedMotion: true }, async (h) => {
-    await expect(h.page.getByText('ZRZYK222')).toBeAttached();
+    await expect(h.page.getByText('ZRZYK222').first()).toBeAttached();
     expect(await sideways(h)).toBeLessThanOrEqual(0);
   });
 }

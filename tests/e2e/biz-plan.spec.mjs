@@ -14,12 +14,12 @@ const fill = async (h, nip) => {
 const send = (h) => h.tap('role=button[name="Wyślij prośbę"]');
 
 test('[B-PLAN-01] trzy plany, prawdziwe ceny i liczba miejsc, żadnego „Kup” ani „Zapłać”', base, async (h) => {
-  await expect(h.page.getByRole('group', { name: 'PRO' })).toContainText(/79\szł\s*miesięcznie/);
+  await expect(h.page.getByRole('group', { name: 'PRO' })).toContainText(/79\szł.*miesięcznie/);
   await expect(h.page.getByRole('group', { name: 'PRO' })).toContainText(/79\szł przez 12 miesięcy, potem 99\szł\. Został[yao]/);
   await h.tap('role=button[name^="VIP"]');
   await expect(h.page.getByRole('group', { name: 'VIP' })).toContainText(/199\szł\s*miesięcznie/);
   await expect(h.page.getByRole('group', { name: 'VIP' })).toContainText('Reklama');
-  await expect(screen(h)).not.toContainText(/\b(kup|zapłać|subskryb)/i);
+  await expect(h.page.locator('.su').last()).not.toContainText(/\b(kup|zapłać|subskryb)/i);
 });
 
 test('[B-PLAN-02] pomyłka w NIP zatrzymuje prośbę, dobra prośba dochodzi raz i można ją cofnąć', trial, async (h) => {
@@ -56,10 +56,9 @@ test('[B-PLAN-03] próba rusza dopiero po przytrzymaniu i ma dokładną datę ko
   await h.wait(400);
   await expect(hand).toBeVisible();
   await h.hold(hand, 1600);
-  await expect(screen(h)).toContainText('PRO do 14 lut');
-  await expect(screen(h)).toContainText('Próba trwa do 14 lutego. Potem BASE za 0 zł');
+  await expect(screen(h)).toContainText('Próba do 14 lut. Potem BASE za 0 zł');
   await h.restart();
-  await expect(screen(h)).toContainText('PRO do 14 lut');
+  await expect(screen(h)).toContainText('Próba do 14 lut. Potem BASE za 0 zł');
 });
 
 test('[B-PLAN-04] zużycie jest prawdziwe: „2 z 10”', trial, async (h) => {

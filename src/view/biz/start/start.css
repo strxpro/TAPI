@@ -11,7 +11,7 @@
 .st-brand > .k-steps { flex: 1; min-width: 90px; }
 .st .k-steps i { background: color-mix(in srgb, var(--onfull) 18%, transparent); }
 .st .k-steps i::after { background: var(--onfull); }
-.st-top { gap: 18px; padding-bottom: 24px !important; }
+.st-top { gap: 15px; padding-bottom: 24px !important; }
 .st-ask { padding: 6px 0 4px; }
 .st-ask > h1, .st-top > .okno-nazwa { font-family: var(--font-head); font-size: min(calc(60px + var(--more)), 15.4vw, 11dvh); font-weight: 900; letter-spacing: -.055em; line-height: .88; text-wrap: balance; overflow-wrap: anywhere; }
 .st-ask > p { margin-top: 14px; font-size: 1.125rem; font-weight: 680; line-height: 1.3; }
@@ -25,12 +25,12 @@
 .st .k-list { padding: 4px 12px; border-radius: 28px; background: var(--p-paper); color: var(--p-ink); --ink: var(--p-ink); --sub: var(--p-sub); --hair: var(--p-hair); --field: var(--p-field); }
 
 /* ── the first picture ── */
-.st-places { position: relative; flex: none; height: min(230px, 25dvh); margin: 0 0 2px; }
-.st-places > span { position: absolute; bottom: 0; display: block; width: min(42%, 18dvh); aspect-ratio: 1 / 1.14; transition: transform 520ms var(--ease-spring, var(--ease)); }
+.st-places { position: relative; flex: none; height: min(210px, 22dvh); margin: 0; }
+.st-places > span { position: absolute; bottom: 0; display: block; width: min(40%, 16dvh); aspect-ratio: 1 / 1.14; transition: transform 520ms var(--ease-spring, var(--ease)); }
 .st-places > span > * { position: absolute; inset: 0; }
 .st-places > [data-side=left] { left: 0; bottom: 4%; transform-origin: 50% 100%; transform: rotate(-7deg); }
 .st-places > [data-side=right] { right: 0; bottom: 4%; transform-origin: 50% 100%; transform: rotate(7deg); }
-.st-places > [data-side=middle] { left: 50%; width: min(52%, 22dvh); margin-left: calc(min(52%, 22dvh) / -2); }
+.st-places > [data-side=middle] { left: 50%; width: min(50%, 19dvh); margin-left: calc(min(50%, 19dvh) / -2); }
 .st-places > [data-side=left][data-front] { transform: rotate(-2deg) translateY(-14px) scale(1.12); }
 .st-places > [data-side=right][data-front] { transform: rotate(2deg) translateY(-14px) scale(1.12); }
 .st-places > [data-side=middle][data-front] { transform: translateY(-10px) scale(1.06); }

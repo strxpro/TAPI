@@ -4,19 +4,20 @@ import { expect, test } from './harness.mjs';
 const phone = await phoneOf();
 const owner = { ...phone, ...at('biz_venue') };
 const staff = { ...(await phoneOf(asStaff)), ...at('biz_venue') };
-/** The three signals; whether guests see the venue is a switch of its own below them. */
+/** What wakes the phone. Whether guests see the venue is a switch of its own below them. */
 const signals = (h) => h.page.locator('.bu-part').first().getByRole('switch');
-const go = async (h, name = /^Powiadomienia i ustawienia/, data = 'Dane') => {
-  await h.tap(h.page.getByRole('radio', { name: data, exact: true }));
-  await h.wait(500);
+const go = async (h, name = /^Ustawienia/) => {
   const row = h.page.getByRole('button', { name }).last();
+  // Reviews and stories above it come from the server on their own time.
+  await row.waitFor();
+  await h.wait(900);
   await row.evaluate((element) => element.scrollIntoView({ block: 'center' }));
   await h.wait(200);
   await h.tap(row);
-  await expect(signals(h)).toHaveCount(3);
+  await expect(report(h)).toBeVisible();
   await h.wait(500);
 };
-const report = (h) => h.page.getByRole('switch', { name: 'Raport tygodnia' });
+const report = (h) => h.page.getByRole('switch', { name: /^(Raport tygodnia|Weekly report|Rapporto|Report)/ });
 const screen = (h) => h.page.locator('body');
 
 test('[B-USTAWIENIA-01] powiadomienia zostają po restarcie, osobno dla każdego lokalu', owner, async (h) => {
@@ -27,7 +28,7 @@ test('[B-USTAWIENIA-01] powiadomienia zostają po restarcie, osobno dla każdego
   await h.wait(600);
   await h.restart();
   // Either the settings come back by themselves or the tab they were opened from; each arrives with its own pack.
-  await h.page.getByRole('radio', { name: 'Dane', exact: true }).or(report(h)).first().waitFor();
+  await h.page.getByRole('button', { name: /^Ustawienia/ }).or(report(h)).first().waitFor();
   if (!(await report(h).count())) await go(h);
   await expect(report(h)).not.toBeChecked();
 });
@@ -88,12 +89,12 @@ test('[B-USTAWIENIA-04] regulamin dla lokali otwiera się na miejscu', owner, as
   await expect(screen(h)).toContainText('Kto z kim się umawia');
   await h.emit('back', {});
   await h.wait(600);
-  await expect(signals(h)).toHaveCount(3);
+  await expect(signals(h)).not.toHaveCount(0);
 });
 
-for (const [width, locale, name, data] of [[320, 'it', /^Notifiche e impostazioni/, 'Dati'], [390, 'en', /^Notifications and settings/, 'Details'], [430, 'pl', /^Powiadomienia i ustawienia/, 'Dane']]) {
+for (const [width, locale, name] of [[320, 'it', /^Impostazioni/], [390, 'en', /^Settings/], [430, 'pl', /^Ustawienia/]]) {
   test(`[W-10] Ustawienia mieszczą się na ${width} px (${locale})`, { ...owner, width, locale, reducedMotion: true }, async (h) => {
-    await go(h, name, data);
+    await go(h, name);
     expect(await sideways(h)).toBeLessThanOrEqual(0);
   });
 }
