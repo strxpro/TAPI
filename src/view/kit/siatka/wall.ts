@@ -83,6 +83,8 @@ export class Slot {
   }
 }
 
+/** px */
+const FAR = 170;
 const seenBy = (box: Box, top: number, screen: number) => box.y + top < screen + 60 && box.y + box.h + top > -60;
 
 export class Wall implements Grip {
@@ -146,7 +148,8 @@ export class Wall implements Grip {
         // From far away it comes from just behind the edge of the screen, or it would fly past everything.
         const near = Math.min(screen - top + 80, Math.max(-top - was.h - 80, was.y));
         if (near !== was.y) slot.y.p = near;
-        slot.go(box, SPRINGS.regrow);
+        // A short way may swing; after a long one it would jump over its place by a whole line of letters.
+        slot.go(box, Math.hypot(box.x - was.x, box.y - near) > FAR ? SPRINGS.hold : SPRINGS.regrow);
       }
       slot.placed = true;
       slot.fresh();

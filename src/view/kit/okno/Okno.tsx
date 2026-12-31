@@ -126,7 +126,7 @@ export function Okno({ photo, cut: given, kind = 'other', hue, size, tall = PIN,
         out.current.style.clipPath = `path('${pathOf(mixPts(frame, free, Math.max(0, pop) ** 2.2))}')`;
       } else out.current.style.clipPath = 'none';
     }
-    if (wash.current) wash.current.style.opacity = smooth(part, 0.1, 0.8).toFixed(3);
+    if (wash.current) Object.assign(wash.current.style, { opacity: smooth(part, 0.1, 0.8).toFixed(3), clipPath: pane.current.style.clipPath });
     if (over.current) {
       over.current.style.opacity = smooth(part, 0.35, 0.85).toFixed(3);
       over.current.style.visibility = part > 0.35 ? 'visible' : 'hidden';
@@ -233,7 +233,6 @@ export function Okno({ photo, cut: given, kind = 'other', hue, size, tall = PIN,
             />
           </span>
         ) : null}
-        {calmAt !== 'none' ? <i ref={wash} className="okno-wash" data-at={calmAt} /> : null}
       </span>
       {cut ? (
         <span ref={out} className="okno-out">
@@ -244,6 +243,8 @@ export function Okno({ photo, cut: given, kind = 'other', hue, size, tall = PIN,
           ) : null}
         </span>
       ) : null}
+      {/* Over the thing too: a dark sleeve under dark letters could not be read. */}
+      {calmAt !== 'none' ? <i ref={wash} className="okno-wash" data-at={calmAt} /> : null}
       {children ? <div ref={over} className="okno-over">{children}</div> : null}
     </span>
   );

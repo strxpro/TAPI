@@ -21,7 +21,7 @@
 /* The open photograph grows quiet where the words are. Over a dark one it is night, so nothing turns grey. */
 .okno { --quiet: var(--mist); --says: var(--ink); }
 .okno[data-over='dark'] { --quiet: var(--night); --says: var(--white); }
-.okno-wash { position: absolute; inset: 0; opacity: 0; background: linear-gradient(to top, var(--quiet) 4%, transparent 62%); }
+.okno-wash { opacity: 0; pointer-events: none; background: linear-gradient(to top, var(--quiet) 4%, transparent 62%); }
 .okno-wash[data-at='top'] { background: linear-gradient(to bottom, var(--quiet) 4%, transparent 58%); }
 .okno-wash[data-at='both'] { background: linear-gradient(to top, var(--quiet) 4%, transparent 58%), linear-gradient(to bottom, var(--quiet), transparent 34%); }
 .okno-over { color: var(--says); }

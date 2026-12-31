@@ -179,8 +179,8 @@ export function Kafel(props: KafelProps) {
     }
     if (thing.current && out.current) {
       const at = spot(w, h, s, beside);
-      const grown = 1 + 0.07 * lift;
-      // A thing cut off by its photograph stays in the corner, or its straight edge would show.
+      // A thing cut off by its photograph stays in the corner and grows only with the field, or its straight edge would show.
+      const grown = flush ? 1 : 1 + 0.07 * lift;
       const pull = flush ? Math.max(0, lean * 0.3) : lean * 0.45;
       // It grows over the edge, away from the letters.
       const [ax, ay] = flush ? [1, 1] : [0.5, 0.1];

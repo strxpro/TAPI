@@ -67,6 +67,7 @@ test('przytrzymane pole bierze miejsce sąsiadom, a puszczone oddaje', scene('si
   const held = await fields(h);
   expect(held[0].w).toBeGreaterThan(one.w + 12);
   expect(held[1].w).toBeLessThan(two.w - 12);
+  expect(held.slice(0, 4).filter((a) => meet(a.text, a.thing)).map((a) => a.name)).toEqual([]);
   // The gap between them is the same all the time.
   expect(Math.abs(held[1].x - held[0].x - held[0].w - 8)).toBeLessThan(0.6);
   await h.page.mouse.move(one.x + 90, one.y + 90);
