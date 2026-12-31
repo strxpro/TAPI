@@ -64,3 +64,20 @@ test('awatar w Firmie: panel nad ekranem, menu zostaje na swojej zakładce, a ze
   await h.emit('back', {});
   await expect(panel).toBeVisible();
 });
+
+test('liczniki menu: sprawy w Panelu, pytania o stolik w Firmie, a przyjęte pytanie znika z licznika', ready, async (h) => {
+  const count = (tab) => h.page.locator(`[data-tab="${tab}"] .nav-count`);
+  const enter = async (nth) => {
+    await h.tap('.demo-mark');
+    await h.wait(500);
+    await h.tap(`.demo-door >> nth=${nth}`);
+    await h.wait(1500);
+  };
+  await enter(2);
+  await expect(count('admin.queue')).toHaveText(/^[1-9]/);
+  await enter(1);
+  await expect(count('biz.bookings')).toHaveText(/^[1-9]/);
+  const before = Number(await count('biz.bookings').textContent());
+  await h.tap(screen(h, 'biz.today').getByRole('button', { name: 'Przyjmij' }).first());
+  await expect.poll(async () => ((await count('biz.bookings').count()) ? Number(await count('biz.bookings').textContent()) : 0)).toBe(before - 1);
+});

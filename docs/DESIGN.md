@@ -58,7 +58,21 @@ Jeden krój, **TAPI Sans** (Mona Sans, OFL), cztery stałe pliki: 560, 700, 800,
 | cel dotyku | co najmniej 44 px |
 | miejsce pod treścią na pasek | `--nav-room` |
 
-Menu na dole, awatar z pierścieniem punktów i nagłówki sekcji: miary dopisze tu grupa, która robi wzór. Do tego czasu ustalone jest tyle: menu **nigdy nie znika** (najwyżej robi się niższe; ustępuje tylko klawiaturze i skanerowi), ma czytelne podpisy, a wybrana zakładka jest pełną, mocną pigułką. Awatar i szukanie stoją obok siebie i nie zasłaniają tytułu.
+Awatar i szukanie stoją obok siebie w rogu, zawsze, i nie zasłaniają tytułu.
+
+## Menu
+
+Ciemna krawędź od brzegu do brzegu ekranu: należy do telefonu, a treść przewija się nad nią (`shell/Nav.tsx`, ruch w `shell/menu.ts`, krawędź w `shell/gumEdge.ts`). To samo menu ma miasto, Firma i Panel. **Nigdy nie znika**, ustępuje tylko klawiaturze i skanerowi.
+
+- Wysokość `--nav` (58 px) i `--nav-low` na pasek telefonu. Pięć zakładek, każda z ikoną i podpisem. Podpisy maleją razem, najmniej do 11 px, i nigdy nie dotykają sąsiada.
+- Wybrana zakładka to **drzwi**: łuk w barwie ekranu (`Light`), wychodzi 12 px nad krawędź, a ta podnosi się pod nim jak guma.
+- Między zakładkami toczy się **kulka z logo**, ta sama co w powitaniu: ugina krawędź i zapada się tam, gdzie wyrastają drzwi. Palec może ją wziąć i prowadzić; pod palcem jest pinezką, a zakładka otwiera się tam, gdzie ją puści.
+- Licznik (pomarańczowy, na drzwiach w kolorze liter) mówi, ile spraw czeka: Znajomi, Profil, Rezerwacje w Firmie, Kolejka w Panelu. Zero nie rysuje nic.
+- Przy ograniczonym ruchu drzwi po prostu zmieniają miejsce.
+
+## Powitanie
+
+Kulka zjeżdża po „t”, w locie staje się pinezką nad „i”, zbiera litery i otwiera falami prawdziwy pierwszy ekran (`shell/Intro.tsx`, `shell/intro/`). Całe (ok. 3 s) tylko za pierwszym razem na telefonie, potem ok. 1 s. Dotknięcie je pogania. Nie czeka na sieć, a przy ograniczonym ruchu znak stoi i ustępuje ekranowi.
 
 ## Okno
 

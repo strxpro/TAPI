@@ -28,8 +28,10 @@
 .nav-count, .nav-ink-count {
   position: absolute; top: 2px; left: calc(50% + 6px); translate: min(0px, calc(var(--half, 36px) - 9px - 100%)) 0; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px;
   font: 700 12.5px/20px var(--font-text); letter-spacing: -0.01em; text-align: center; background: var(--full); color: var(--onfull);
+  /* Cut out of the sign under it. */
+  box-shadow: 0 0 0 2px var(--edge-ground);
 }
-.nav-ink-count { background: var(--onfull); color: var(--full); transition: inherit; }
+.nav-ink-count { background: var(--onfull); color: var(--full); box-shadow: 0 0 0 2px var(--full); transition: inherit; }
 
 /* The ball of the sign, in the colour of the door it opens, with the edge of the phone around it. */
 .nav-ball { visibility: hidden; will-change: transform; }

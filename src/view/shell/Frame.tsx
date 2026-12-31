@@ -7,7 +7,7 @@ import { defineCopy, tOf, useLocale } from '../i18n/core';
 import { glossary } from '../i18n/glossary';
 import { Messages, say } from '../kit/say';
 import { onTheme, setLook, setWorld, groundNow } from '../theme';
-import { gate, router, useNav, useSessionInShell, useStarting } from './app';
+import { gate, router, useNav, useSessionInShell, useStarting, useVenueId } from './app';
 import { useOpening } from './Boot';
 import { DemoBadge } from './DemoBadge';
 import { Corner } from './Corner';
@@ -146,6 +146,9 @@ export function Frame({ session, online, demo, queue = 0, welcome = false }: Fra
   const unread = session?.unread ?? 0;
   const friends = useQuery('friends.badge', {}, { enabled: world === 'guest' && Boolean(session?.me?.termsAccepted) }).data;
   const waiting = friends ? friends.talks + friends.asks : 0;
+  // The same read as the first screen over there keeps fresh: bookings nobody has answered yet.
+  const venueId = useVenueId();
+  const asked = useQuery('biz.today.get', { venueId: venueId ?? '' }, { enabled: world === 'biz' && venueId !== null && Boolean(session?.me?.termsAccepted) }).data?.bookings.pending ?? 0;
   useEffect(() => notify.badge(unread), [unread]);
 
   /* ─── the opening ─── */
@@ -163,7 +166,7 @@ export function Frame({ session, online, demo, queue = 0, welcome = false }: Fra
 
   const sheets = transition?.motion.kind === 'sheet' || transition?.direction === 'forward' ? unique([...transition.before.sheets, ...nav.sheets, ...transition.after.sheets]) : nav.sheets;
   const stands = navStands(nav, starting);
-  const badges = useMemo(() => ({ 'guest.crew': waiting, 'guest.me': unread, 'admin.queue': queue }) satisfies Partial<Record<Tab, number>>, [waiting, unread, queue]);
+  const badges = useMemo(() => ({ 'guest.crew': waiting, 'guest.me': unread, 'biz.bookings': asked, 'admin.queue': queue }) satisfies Partial<Record<Tab, number>>, [waiting, unread, asked, queue]);
   const panel = nav.sheets.some(({ sheet }) => sheet === PANEL);
   return (
     <div ref={frame} className="frame" data-frame={world} data-demo={demo || undefined} data-offline={(!online && !demo) || undefined} data-opening={opening || undefined}>
