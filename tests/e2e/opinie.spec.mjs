@@ -33,6 +33,9 @@ test('[B-OPINIE-02] obsługa czyta i zgłasza, nie odpowiada; brak sieci ma jedn
   const off = await phone();
   await faults(off, { 'biz.reviews.list': { code: 'offline' } });
   await part(off, 'biz-reviews');
+  // What the profile has already read stays readable; only what was never read says that there is no network.
+  await expect(off.page.locator('.b-review').first()).toBeVisible();
+  await press(off, 'Bez odpowiedzi', 1200);
   await expect(off.page.getByRole('heading', { name: 'Brak sieci' })).toBeVisible();
   await faults(off, {});
   await press(off, 'Jeszcze raz', 1200);
