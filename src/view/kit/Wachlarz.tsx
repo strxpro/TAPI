@@ -25,7 +25,8 @@ export interface WachlarzProps<K extends string> {
   room: HTMLElement;
   /** What was held: the choices stand off it, and the chosen one flies into its corner. */
   over: { x: number; y: number; w: number; h: number };
-  /** Nothing stands below this line. */
+  /** Nothing stands above and below these lines. */
+  roof: number;
   floor: number;
   onPick(key: K): void;
   /** It begins to go: what stands around it may fade together with it. */
@@ -46,8 +47,9 @@ const LENS = 104;
 /** It rises above the thumb by this much, and the sides leave it room to grow to one and a half. */
 const LIFT = 22;
 const SIDE = RADIUS + HALF * 1.5 + 2;
-/** The arc with the name of the choice over it. */
-const TALL = 226;
+/** How far the arc reaches with its highest choice grown, and with a name over it. */
+const TALL = RADIUS + LIFT + HALF * 1.5;
+const NAMED = 232;
 const LEAVE_MS = 260;
 
 /**
@@ -55,7 +57,7 @@ const LEAVE_MS = 260;
  * rises off the thumb, its neighbours grow a little. Let go beside them: all of it goes away. A finger that has not moved may go up, then a tap chooses.
  * The place that was held must keep the page still: `if (held) event.preventDefault()` in a `touchmove` listener that is there before the finger, `{ passive: false }`.
  */
-export function Wachlarz<K extends string>({ label, choices, value, at, finger, room, over, floor, onPick, onLeave, onClose }: WachlarzProps<K>) {
+export function Wachlarz<K extends string>({ label, choices, value, at, finger, room, over, roof, floor, onPick, onLeave, onClose }: WachlarzProps<K>) {
   const box = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState<K | null>(null);
   /** The choice it goes away with; `none` = without any. */
@@ -65,9 +67,10 @@ export function Wachlarz<K extends string>({ label, choices, value, at, finger, 
   latest.current = { onPick, onLeave, onClose };
 
   const { cx, cy, up, places } = useMemo(() => {
-    const above = at.y > TALL + 8;
+    // Up, off the hand, even when there is little room. Down only when the finger would lie among the choices.
+    const above = at.y > roof + TALL - 40;
     const x = clamp(at.x, SIDE, Math.max(SIDE, room.offsetWidth - SIDE));
-    const y = above ? Math.min(Math.max(TALL + 8, Math.min(at.y, Math.max(at.y - 84, over.y - HALF - 5))), floor - HALF - 18) : Math.min(Math.max(at.y, Math.min(at.y + 84, over.y + over.h + HALF + 5)), floor - RADIUS - HALF - 8);
+    const y = above ? Math.min(Math.max(roof + TALL, Math.min(at.y, Math.max(at.y - 84, over.y - HALF - 5))), floor - HALF - 18) : Math.min(Math.max(at.y, Math.min(at.y + 84, over.y + over.h + HALF + 5)), floor - RADIUS - HALF - 8);
     return {
       cx: x, cy: y, up: above,
       places: choices.map(({ key }, i) => {
@@ -155,7 +158,7 @@ export function Wachlarz<K extends string>({ label, choices, value, at, finger, 
   const corner = { '--fly-x': `${(over.x + 26 - cx).toFixed(1)}px`, '--fly-y': `${(Math.min(over.y + over.h, floor) - cy).toFixed(1)}px` };
   const named = choices.find(({ key }) => key === near);
   return (
-    <div ref={box} className="k-fan" role="group" aria-label={label} data-down={up ? undefined : ''} data-gone={gone ? '' : undefined} style={{ ...corner, left: cx, top: cy } as CSSProperties}>
+    <div ref={box} className="k-fan" role="group" aria-label={label} data-down={up ? undefined : ''} data-low={(up && cy < roof + NAMED) || undefined} data-gone={gone ? '' : undefined} style={{ ...corner, left: cx, top: cy } as CSSProperties}>
       {choices.map(({ key, name, sign, hue }, i) => (
         <button key={key} type="button" aria-label={name} aria-pressed={value === key} data-near={near === key || undefined} data-chosen={gone?.key === key || undefined} {...barwa(hue)} style={{ '--x': `${(places[i]?.x ?? 0).toFixed(1)}px`, '--y': `${(places[i]?.y ?? 0).toFixed(1)}px`, '--turn': i } as CSSProperties} onClick={() => pick(key)}>
           <span>{sign}</span>
