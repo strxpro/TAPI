@@ -7,9 +7,6 @@
 .dz-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .dz-open { flex: 0 1 auto; display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 48px; padding: 2px 4px 2px 16px; border-radius: 24px; background: var(--p-paper); color: var(--p-ink); --field: var(--p-field); --i: var(--p-ink); font-size: 1rem; font-weight: 780; line-height: 1.15; }
 .dz-open > span:first-child { min-width: 0; }
-.dz-plan { flex: none; min-height: 44px; padding: 0 14px; margin-left: auto; border-radius: 22px; background: var(--onfull); color: var(--full); font-size: 1rem; line-height: 1; font-weight: 850; letter-spacing: .01em; transition: transform var(--press) var(--ease); }
-.dz-plan > small { display: block; margin-top: 1px; font-size: .8125rem; font-weight: 700; }
-.dz-plan:active { transform: scale(.94); }
 .dz-row > .su-help:last-child:not(.dz-plan + *) { margin-left: auto; }
 
 /* ── the number and the window ── */

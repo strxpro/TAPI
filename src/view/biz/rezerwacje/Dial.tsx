@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { feel, Icon } from '../../kit';
-import './rezerwacje.css';
+import '../dzis/sun.css';
 
 /** How long a finger rests before the numbers run, and how fast they do. Not a motion: a pace to stop at. */
 const WAIT_MS = 420;

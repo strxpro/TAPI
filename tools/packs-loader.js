@@ -2,12 +2,14 @@
  * Runs inside app.html, before everything else. The code of the app lies in the document in packs: the first
  * one is an ordinary script, the rest is compressed text that the phone does not even read until it is needed.
  *
- *   needs    { pack: [packs it stands on, in the order they must run] }
+ *   needs    { pack: [packs it stands on, in the order they must run] }, each as its place in this very list:
+ *            it is read at every start, so no name is written twice
  *   __tapi.load(pack, key)   opens a pack and everything below it, then gives one of its modules
  *
  * tools/packs.mjs writes the packs and fills in `needs`.
  */
 globalThis.__tapi = ((needs) => {
+  const names = Object.keys(needs);
   const makers = {};
   const ready = {};
   const opening = {};
@@ -197,7 +199,7 @@ globalThis.__tapi = ((needs) => {
     },
     run,
     async load(id, key) {
-      if (!ready[id]) await Promise.all([...needs[id], id].map(fetchPack));
+      if (!ready[id]) await Promise.all([...needs[id].map((place) => names[place]), id].map(fetchPack));
       const module = run(id)[key];
       const { default: main } = module;
       if (typeof main === 'string' && main.startsWith('data:image/')) await turn();

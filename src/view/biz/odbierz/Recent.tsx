@@ -5,7 +5,6 @@ import { Button, Wait } from '../../kit';
 import { Part } from '../dzis/Sun';
 import { Trouble } from '../dzis/venue';
 import { copy } from './copy';
-import './odbierz.css';
 
 /** What went over the counter, newest first: the question „was it already given?” has an answer without anybody's help. `most`: only the first few. */
 export function Recent({ venueId, today = 0, most }: { venueId: Id; today?: number; most?: number }) {

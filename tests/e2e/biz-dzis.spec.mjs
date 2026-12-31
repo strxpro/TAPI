@@ -124,6 +124,9 @@ check('B-DZIS-05 każda podpowiedź ma gotowe zdanie i prowadzi tam, gdzie się 
     await expect(block, hint.key).toBeVisible();
     await h.wait(400);
     expect(await block.innerText(), hint.key).not.toMatch(/[{}]|undefined|NaN/);
+    // Letters that wait come first now, so on a phone the hint is a little lower.
+    await block.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+    await h.wait(200);
     await h.tap(block);
     await h.wait(900);
     expect(await h.page.evaluate(() => globalThis.__shell.router.screen.name), hint.key).toBe(place);

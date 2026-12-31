@@ -30,12 +30,6 @@ li[data-over] .rz-time { text-decoration: line-through; text-decoration-thicknes
 .rz-guests .k-iconbutton { background: var(--full); color: var(--onfull); }
 
 /* ── a value and two keys ── */
-.rz-dials { padding: 2px 16px; border-radius: 26px; background: var(--field); }
-.rz-dial { display: flex; align-items: center; gap: 8px; padding: 12px 0; }
-.rz-dials > * + * { border-top: 1px solid var(--hair); }
-.rz-dial > span { flex: 1; min-width: 0; }
-.rz-dial small { display: block; font-size: var(--t-small); line-height: 1.35; color: var(--sub); }
-.rz-dial b { display: block; margin-top: 1px; font-family: var(--font-head); font-size: 1.375rem; font-weight: 880; letter-spacing: -.03em; line-height: 1.2; }
 .rz-seats { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 0 22px; }
 .rz-seats > div { flex: 1; text-align: center; }
 .rz-seats .k-word { white-space: nowrap; --size: 6rem; font-weight: 900; letter-spacing: -.045em; line-height: 1; }

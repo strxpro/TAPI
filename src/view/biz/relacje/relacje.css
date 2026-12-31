@@ -8,7 +8,7 @@
 .r-look-top > .k-iconbutton:nth-child(3) { margin-left: auto; }
 .r-look-words { position: relative; z-index: 1; margin-top: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 16px 18px 20px; }
 .r-look-place { font-size: 1rem; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
-.r-look-words > p, .r-look .b-input { font-family: var(--font-head); font-size: 1.875rem; font-weight: 900; letter-spacing: -.04em; line-height: 1; overflow-wrap: anywhere; }
+.r-look-words > p, .r-look .b-input { font-family: var(--font-head); font-size: min(1.875rem, 7.7vw); font-weight: 900; letter-spacing: -.04em; line-height: 1; overflow-wrap: anywhere; }
 .r-look-words > .b-ask { align-self: stretch; }
 .su .r-look .b-input, .su .r-plakat .b-input { min-height: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; font-weight: 900; color: inherit; }
 .r-look .b-input > textarea, .r-plakat .b-input > textarea { color: inherit; caret-color: currentColor; }
@@ -41,4 +41,4 @@
 .r-plakat .b-wrong { color: var(--onfull); font-size: 1rem; font-weight: 820; }
 .r-plakat[data-photo] .r-plakat-words { margin: 9px; padding: 14px 16px 16px; border-radius: 25px; background: var(--full); }
 .su .r-plakat[data-photo] .b-input { font-size: 1.75rem; }
-@media (max-height: 720px) { .r-look:not([data-small]) { width: min(74vw, 27dvh); min-width: 176px; border-radius: 28px; } .r-look:not([data-small]) .b-input { font-size: 1.375rem; } .r-look-top { padding: 10px; } .r-plakat { min-height: 34dvh; } }
+@media (max-height: 720px) { .r-look:not([data-small]) { width: min(74vw, 27dvh); min-width: 176px; border-radius: 28px; } .r-look:not([data-small]) .b-input { font-size: min(1.375rem, 6vw); } .r-look-pen { display: none; } .r-look-top { padding: 10px; } .r-plakat { min-height: 34dvh; } }

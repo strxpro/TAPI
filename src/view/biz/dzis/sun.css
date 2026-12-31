@@ -98,7 +98,7 @@ button.su-tile:active { transform: scale(.96); }
 /* The skins of the rubber row are drawn wider than the row: they are cut, but they must not count as something to scroll to. */
 .su .k-pasek:not([data-rolls]) { overflow: clip; }
 .su-top .k-days > [data-tone=active] { background: var(--onfull); color: var(--full); }
-@media (max-width: 374px) { header.su-name > h1 { font-size: calc(26px + var(--more)); } }
+@media (max-width: 374px) { header.su-name > h1 { font-size: min(calc(26px + var(--more)), 7.3vw); } }
 /* The fields of the forms stand on paper here: filled, no hair lines, big enough for a thumb. */
 .su .b-input:not(.su-raw *) { border-radius: 20px; background: var(--field); box-shadow: none; font-weight: 640; }
 .su .b-input[data-wrong]:not(.su-raw *) { box-shadow: inset 0 0 0 3px var(--ink); }
@@ -112,3 +112,18 @@ button.su-tile:active { transform: scale(.96); }
 /* The bottom of a longer screen is paper: so is the shade its rows go under. */
 .su:has(.su-paper) .k-footer { --ink: var(--p-ink); --sub: var(--p-sub); --field: var(--p-field); --hair: var(--p-hair); --paper: var(--p-paper); --f: var(--p-paper); --i: var(--p-ink); background: var(--p-paper); color: var(--p-ink); }
 .su:has(.su-paper) .k-footer::before { background: linear-gradient(to top, var(--p-paper), transparent); }
+/* Small parts that more than one screen of the venue uses. */
+.dz-plan { flex: none; min-height: 44px; padding: 0 14px; margin-left: auto; border-radius: 22px; background: var(--onfull); color: var(--full); font-size: 1rem; line-height: 1; font-weight: 850; letter-spacing: .01em; transition: transform var(--press) var(--ease); }
+.dz-plan > small { display: block; margin-top: 1px; font-size: .8125rem; font-weight: 700; }
+.dz-plan:active { transform: scale(.94); }
+.rz-dials { padding: 2px 16px; border-radius: 26px; background: var(--field); }
+.rz-dial { display: flex; align-items: center; gap: 8px; padding: 12px 0; }
+.rz-dials > * + * { border-top: 1px solid var(--hair); }
+.rz-dial > span { flex: 1; min-width: 0; }
+.rz-dial small { display: block; font-size: var(--t-small); line-height: 1.35; color: var(--sub); }
+.rz-dial b { display: block; margin-top: 1px; font-family: var(--font-head); font-size: 1.375rem; font-weight: 880; letter-spacing: -.03em; line-height: 1.2; }
+.od-recent { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.od-recent > li { padding: 13px 0; }
+.od-recent > li + li { border-top: 1px solid var(--hair); }
+.od-recent b { display: block; font-size: 1.125rem; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
+.od-recent small { display: block; margin-top: 2px; font-size: .9375rem; font-weight: 620; color: var(--sub); }

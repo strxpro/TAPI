@@ -13,11 +13,6 @@
 .od-wait > .od-pin { width: min(46vw, 28dvh); }
 .od-wait > h2 { font-family: var(--font-head); font-size: 2.25rem; font-weight: 900; letter-spacing: -.04em; line-height: .95; text-align: center; text-wrap: balance; }
 .od-wait > .k-button { align-self: stretch; }
-.od-recent { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-.od-recent > li { padding: 13px 0; }
-.od-recent > li + li { border-top: 1px solid var(--hair); }
-.od-recent b { display: block; font-size: 1.125rem; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
-.od-recent small { display: block; margin-top: 2px; font-size: .9375rem; font-weight: 620; color: var(--sub); }
 
 /* ── type ── */
 .od-counter:not(:has(.su-paper)) .su-top { padding-bottom: calc(var(--nav-room) + 8px); }

@@ -15,7 +15,6 @@ import { Input, LeaveAsk, PhotoSource, Picks, Refused, Trouble, useBiz, useLeave
 import { DragNumber } from '../lokal/DragNumber';
 import { Dial } from '../rezerwacje/Dial';
 import { OwnerOnly } from '../wyniki/Trouble';
-import '../rezerwacje/rezerwacje.css';
 import { copy } from './copy';
 import { REWARD_HUE, Sign, useWho } from './parts';
 import { check, dateIn, draftKey, formOf, inputOf, type OfferForm, type Wrong } from './state';

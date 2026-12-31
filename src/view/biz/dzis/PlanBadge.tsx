@@ -4,7 +4,7 @@ import { useT } from '../../i18n/core';
 import { feel } from '../../kit';
 import { router } from '../../shell/app';
 import { copy } from './copy';
-import './dzis.css';
+import './sun.css';
 
 /** What the venue pays for, „próba” while it is free. Only the owner may ask, so only the owner sees it. */
 export function PlanBadge({ venueId, owner }: { venueId: Id; owner: boolean }) {

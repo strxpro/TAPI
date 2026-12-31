@@ -290,7 +290,9 @@ export async function makePacks(result, { entry, first, settings, sheet, text })
   });
   for (const [id, value] of text) packs.push({ id: slug(id), kind: 'text', script: value, needs: [], sheets: [], inputs: { [id.replace(/^text:/, 'node_modules/')]: Buffer.byteLength(value) } });
 
-  const loader = await esbuild.transform(readFileSync(LOADER, 'utf8').replace('__NEEDS__', JSON.stringify(needs)), { minify: settings.minify, target: settings.target, legalComments: 'none' });
+  const place = new Map(Object.keys(needs).map((id, i) => [id, i]));
+  const table = Object.fromEntries(Object.entries(needs).map(([id, all]) => [id, all.map((one) => place.get(one))]));
+  const loader = await esbuild.transform(readFileSync(LOADER, 'utf8').replace('__NEEDS__', JSON.stringify(table)), { minify: settings.minify, target: settings.target, legalComments: 'none' });
   return { loader: loader.code, packs };
 }
 
