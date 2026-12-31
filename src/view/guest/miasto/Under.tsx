@@ -2,7 +2,7 @@
  * The town behind the frames: the real map, faint, soft and in the light of the place, that goes where the carousel goes. Touched or
  * pulled by its button it grows sharp over the whole screen under the finger, and the carousel becomes the list „W pobliżu”.
  */
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { metresBetween } from '../../api';
 import type { Town, VenueCard } from '../../api/contract';
 import { feel, Icon, PodpisLokalu, pressOf, ZnakLokalu } from '../../kit';
@@ -16,8 +16,10 @@ import { barwa, look } from '../../theme';
 import type { City, Room } from './data';
 import { useLook } from './known';
 import { openVenue } from './rows';
+import type { WheelHandle } from './Wheel';
 import { words } from './words';
 
+const Wheel = lazy(() => import('./Wheel'));
 const CORNERS = [0, 0, 0, 0] as const;
 /** How much of the map is seen while it is only a background. */
 const FAINT = { light: 0.34, dark: 0.4 };
@@ -25,7 +27,8 @@ const FLY_MS = 420;
 /** The list on the full map takes this part of the room between the line at the top and the bar. */
 const LIST = { tall: 0.46, low: 0.58 };
 const IN_LIST = 20;
-
+/** The sign one goes in through, px. */
+const DOOR = 48;
 
 export interface UnderProps {
   city: City;
@@ -57,6 +60,8 @@ export const Under = memo(function Under({ city, room, at, y, height, tip, chose
   const pins = useMemo<MapPin[]>(() => venues.map(({ id, name, lat, lng }) => ({ id, label: name, lat, lng })), [venues]);
   const byId = useMemo(() => new Map(venues.map((venue) => [venue.id, venue])), [venues]);
   const shut = stage === 'shut';
+  const wheel = useRef<WheelHandle>(null);
+  const [dialing, setDialing] = useState(false);
 
   /* The map follows the carousel, not the other way round, and nothing is rendered on the way. */
   const flying = useRef(false);
@@ -135,17 +140,24 @@ export const Under = memo(function Under({ city, room, at, y, height, tip, chose
       </span>
     );
   }, [byId, shut]);
+  /** Through the door, past the last level of the wheel: the place grows out of its own pin. */
+  const enter = (venue: VenueCard) => {
+    const at = piece.current?.map?.point(venue) ?? { x: room.width / 2, y: (full.top + room.height - full.bottom) / 2 };
+    const rect = { x: at.x - DOOR / 2, y: at.y - DOOR / 2, width: DOOR, height: DOOR };
+    openVenue(venue)({ point: at, rect, morph: { id: `venue-${venue.id}`, rect } });
+  };
   const from = city.at ?? chosen;
   const nearest = useMemo(() => [...venues].sort((a, b) => metresBetween(from, a) - metresBetween(from, b)).slice(0, IN_LIST), [venues, from]);
 
   return (
-    <div ref={host} className="od-map" data-open={!shut || undefined} style={{ top: y, height }} role="group" aria-label={t('map', { town: f.pick(town.name) })}>
+    <div ref={host} className="od-map" data-open={!shut || undefined} data-dialing={dialing || undefined} style={{ top: y, height }} role="group" aria-label={t('map', { town: f.pick(town.name) })}>
       <MapPiece
         ref={piece} town={town} height={height} tip={tip} corners={CORNERS} full={full} start={start} follow={false} theme={theme} locale={locale}
-        pins={pins} selectedId={chosen.id} renderPin={sign} pinAnchor="center" onPin={(pin) => go(pin.id)} onStage={setStage}
+        pins={pins} selectedId={chosen.id} renderPin={sign} pinAnchor="center" onPin={(pin) => go(pin.id)} onStage={setStage} onMove={({ zoom: now }) => wheel.current?.moved(now)}
         user={city.at} button={false} swipe="page"
       >
-        {({ grip }) => (shut ? null : (
+        {({ grip }) => (shut ? null : (<>
+          {stage === 'full' && active ? <Suspense fallback={null}><Wheel ref={wheel} piece={piece} room={room} chosen={chosen} venues={venues} free={full} onEnter={enter} onHold={setDialing} /></Suspense> : null}
           <section className="od-list" style={{ height: list + room.height - room.low, paddingBottom: room.height - room.low }} aria-label={t('nearby')}>
             <header {...grip}>
               <i aria-hidden="true" />
@@ -164,7 +176,7 @@ export const Under = memo(function Under({ city, room, at, y, height, tip, chose
               ))}
             </ul>
           </section>
-        ))}
+        </>))}
       </MapPiece>
       {shut ? <button type="button" className="od-unfold" data-press="" aria-label={t('mapUnfold')} style={{ touchAction: 'none' }} onPointerDown={(event) => piece.current?.grip.onPointerDown(event)} onClick={() => piece.current?.unfold()}><Icon name="map" size={21} weight={2.2} /></button> : null}
     </div>

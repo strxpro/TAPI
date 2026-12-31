@@ -1,16 +1,12 @@
-/* The edges themselves: nothing is seen there. The buttons and the slider are for a keyboard and a screen reader. */
-.grip { position: absolute; z-index: 7; top: var(--grip-top, 50%); width: 24px; height: var(--grip-high, 168px); transform: translateY(-50%); }
-.grip[data-side=left] { left: 0; }
-.grip[data-side=right] { right: 0; }
-.grip > button, .grip-key { position: absolute; right: 6px; width: 48px; height: 48px; border-radius: 16px; opacity: 0; pointer-events: none; }
-.grip > button:nth-of-type(1) { bottom: calc(50% + 4px); }
-.grip > button:nth-of-type(2) { top: calc(50% + 4px); }
-.grip > button::before { content: '+'; display: grid; place-items: center; height: 100%; border-radius: inherit; background: var(--surf); color: var(--ink); font: 800 24px/1 var(--font-head); }
-.grip > button:nth-of-type(2)::before { content: '−'; }
-.grip-key { top: 50%; height: 108px; margin-top: -54px; }
-.grip-key:focus-visible, .grip > button:focus-visible { opacity: 1; outline: 3px solid var(--ink); outline-offset: 2px; }
+/* For a keyboard and a screen reader: seen only when the keyboard is there, and no finger is stopped. */
+.grip { position: absolute; z-index: 7; top: 40%; right: 10px; display: grid; gap: 6px; pointer-events: none; }
+.grip > * { width: 48px; height: 48px; border-radius: 16px; opacity: 0; }
+.grip > *::before { content: '+'; display: grid; place-items: center; height: 100%; border-radius: inherit; background: var(--surf); color: var(--ink); font: 800 24px/1 var(--font-head); }
+.grip > .grip-key::before { content: '↕'; }
+.grip > button:last-child::before { content: '−'; }
+.grip > *:focus-visible { opacity: 1; outline: 3px solid var(--ink); outline-offset: 2px; }
 
-.dial { position: absolute; z-index: 6; top: var(--grip-top, 50%); width: 0; height: 0; pointer-events: none; will-change: transform; }
+.dial { position: absolute; z-index: 6; top: 40%; width: 0; height: 0; pointer-events: none; will-change: transform; }
 .dial[data-side=left] { left: 0; }
 .dial[data-side=right] { right: 0; }
 .dial[data-side=left] .dial-wheel { transform: scaleX(-1); }

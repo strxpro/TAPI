@@ -2,10 +2,10 @@
  * „W pobliżu”: the town on the whole screen and its places from the nearest on, joined the way the first screen is. The deck goes
  * under the finger and the map goes with it; a touched pin brings its card; the deck pulled up is the whole list.
  */
-import { lazy, Suspense, useCallback, useEffect, useMemo, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useLayoutEffect, useRef, useState } from 'react';
 import { data, districtAt, metresBetween, useQuery, useSession, useTown } from '../../api';
 import type { EventCard, LatLng, Town, VenuePin } from '../../api/contract';
-import { onBack, open, storage } from '../../feel/bridge';
+import { onBack, open } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { Button, feel, Icon, Person, PinShape, Screen, Wycinek, zoom } from '../../kit';
 import { cityOf, CityMap, useTrail, type CityMapHandle, type MapMarker, type MapPin, type PinState } from '../../map';
@@ -39,7 +39,6 @@ import './ring.css';
 
 const Quiet = lazy(() => import('../miasto/Quiet'));
 
-const HINTED = 'tapi.map.hint';
 /** The town, the town with the strip of kinds, the round things over the deck, a deck, the bar of a way, px. */
 const TOWN = 66;
 const TOP = 132;
@@ -97,7 +96,6 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
   const [together, setTogether] = useState<readonly string[] | null>(null);
   const [level, setLevel] = useState(() => levelOf(home.zoom));
   const [dialing, setDialing] = useState(false);
-  const [hint, setHint] = useState(false);
   /** The canvas could not be drawn. Another try builds it again. */
   const [blank, setBlank] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -301,14 +299,6 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
     const spot = pick ? spots[pick] : undefined;
     return pick && at && spot ? { id: pick, name: spot.name, lat: at.lat, lng: at.lng, district: all.find((pin) => pin.id === pick)?.district ?? null } : null;
   };
-  useEffect(() => {
-    if (!ready || !active || opening || storage.get(HINTED)) return;
-    const show = setTimeout(() => {
-      void storage.set(HINTED, '1');
-      setHint(true);
-    }, toldNews.current ? 7000 : 1400);
-    return () => clearTimeout(show);
-  }, [ready, active, opening]);
 
   /* ── the rest of the buttons ── */
 
@@ -377,7 +367,7 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
   return (
     <Screen nav className="map">
       <h1 className="k-sr">{t('title', { town: name })}</h1>
-      <div className="map-all" data-low={small || undefined} data-dialing={dialing || undefined} data-going={going ? '' : undefined} data-bare={(!strip && !going) || undefined} style={{ '--grip-top': `${Math.round((top + safe.height - bottom) / 2)}px`, '--grip-high': `${Math.round(safe.height - bottom - top)}px` } as CSSProperties}>
+      <div className="map-all" data-low={small || undefined} data-dialing={dialing || undefined} data-going={going ? '' : undefined} data-bare={(!strip && !going) || undefined}>
         <span ref={probe} className="map-probe" aria-hidden="true" />
         <div ref={room} className="map-room" role="group" aria-label={t('map2', { town: name })} data-own-drag="" inert={pose === 'all' && seat !== 'away'}>
           <CityMap
@@ -420,11 +410,7 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
         <div ref={sky} className="map-sky" aria-hidden="true"><i /><i /></div>
         {blank || pose === 'all' ? null : (
           <Dial
-            ref={wheel} map={map} level={level} aim={aim} {...(middle && { hue: middle.hue })} onEnter={enter} onHold={setDialing} hint={hint && !going}
-            onHinted={() => {
-              setHint(false);
-              if (!storage.get(HINTED)) void storage.set(HINTED, '1');
-            }}
+            ref={wheel} map={map} level={level} free={{ top, bottom }} aim={aim} {...(middle && { hue: middle.hue })} onEnter={enter} onHold={setDialing} hint={ready && active && !opening && !going ? (toldNews.current ? 7000 : 1400) : null}
           />
         )}
 
