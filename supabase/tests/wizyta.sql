@@ -210,12 +210,12 @@ declare
 begin
   r := wt.call(null, 'coupons.list', '{"venueId":"wt-a","near":{"lat":50.06,"lng":19.94}}');
   perform wt.eq('coupons.list bez konta: szkicu i skończonej nie ma', (select jsonb_agg(x #>> '{title,pl}' order by x #>> '{title,pl}') from jsonb_array_elements(r -> 'items') x), '["Ciastko","Okno","Ostatnia","Raz","Woda"]');
-  perform wt.shape('coupons.list: pola', r #> '{items,0}', 'id venue title terms reward photo cost validTo window left my');
+  perform wt.shape('coupons.list: pola', r #> '{items,0}', 'id venue title terms reward photo cost validTo window audience keep left my');
   perform wt.eq('coupons.list bez konta', (select jsonb_agg(distinct x #> '{my,why}') from jsonb_array_elements(r -> 'items') x), '["sign_in","window"]');
   r := wt.call(ola, 'coupons.list', '{"venueId":"wt-a"}');
   perform wt.eq('coupons.list: gotowe do odebrania na górze, okno na końcu', (select jsonb_agg(x #> '{title,pl}' order by i) from jsonb_array_elements(r -> 'items') with ordinality u(x, i)), '["Woda","Ostatnia","Raz","Ciastko","Okno"]');
   perform wt.eq('coupons.list: tylko dostępne', (select jsonb_agg(distinct x #> '{my,canClaim}') from jsonb_array_elements(wt.call(ola, 'coupons.list', '{"claimable":true}') -> 'items') x), '[true]');
-  perform wt.eq('coupons.list: zamknięty lokal', wt.call(ola, 'coupons.list', '{"venueId":"wt-b"}') #> '{items,0,my}', '{"canClaim":false,"why":"closed"}');
+  perform wt.eq('coupons.list: zamknięty lokal', wt.call(ola, 'coupons.list', '{"venueId":"wt-b"}') #> '{items,0,my}', '{"canClaim":false,"why":"closed","visits":0}');
   perform wt.no('coupons.list: złe miejsce', wt.call(null, 'coupons.list', '{"near":{"lat":500,"lng":1}}'), 'invalid', '{"fields":{"near":"format"}}');
 
   perform wt.no('coupons.claim: nie ma takiej', wt.call(ola, 'coupons.claim', '{"offerId":"x"}'), 'not_found');
@@ -229,9 +229,9 @@ begin
   perform wt.no('coupons.claim: za darmo dopiero po stuknięciu', wt.call(jan, 'coupons.claim', jsonb_build_object('offerId', wt.o('gratis'))), 'not_allowed', '{"reason":"needs_tap"}');
 
   c := wt.call(ola, 'coupons.claim', jsonb_build_object('offerId', wt.o('ciastko'), 'onceKey', k));
-  perform wt.shape('coupons.claim: pola', c, 'id status offerId title terms reward venue cost token code createdAt expiresAt usedAt refunded');
+  perform wt.shape('coupons.claim: pola', c, 'id status offerId title terms reward venue cost token code createdAt expiresAt usedAt refunded keep window crew');
   perform wt.eq('coupons.claim', jsonb_build_array(c -> 'status', c -> 'cost', c -> 'refunded', c -> 'expiresAt', length(c ->> 'token') >= 32, length(c ->> 'code')),
-    jsonb_build_array('active', 80, false, private.iso(now() + interval '10 minutes'), true, 6));
+    jsonb_build_array('active', 80, false, private.iso(now() + interval '15 minutes'), true, 6));
   perform wt.eq('punkty zeszły', wt.call(ola, 'points.get') -> 'balance', '100');
   perform wt.eq('ten sam klucz, ten sam kupon', wt.call(ola, 'coupons.claim', jsonb_build_object('offerId', wt.o('ciastko'), 'onceKey', k)), c);
   perform wt.eq('ta sama oferta, ten sam kupon', wt.call(ola, 'coupons.claim', jsonb_build_object('offerId', wt.o('ciastko'))), c);

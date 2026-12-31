@@ -147,8 +147,8 @@ begin
   perform pg_temp.no('nie ma takiej osoby', pg_temp.call('ania', 'biz.team.setRole', pg_temp.at('zorza', '{"memberId":"x","role":"staff"}')), 'not_found');
 
   /* ─── co dzwoni ─── */
-  perform pg_temp.eq('na start wszystko', pg_temp.call('celina', 'biz.notify.get', pg_temp.at('zorza')), '{"bookings":true,"reviews":true,"weeklyReport":true}');
-  perform pg_temp.eq('zmiana jednego', pg_temp.call('celina', 'biz.notify.set', pg_temp.at('zorza', '{"reviews":false}')), '{"bookings":true,"reviews":false,"weeklyReport":true}');
+  perform pg_temp.eq('na start wszystko', pg_temp.call('celina', 'biz.notify.get', pg_temp.at('zorza')), '{"bookings":true,"reviews":true,"weeklyReport":true,"taps":false,"hints":true,"orders":true}');
+  perform pg_temp.eq('zmiana jednego', pg_temp.call('celina', 'biz.notify.set', pg_temp.at('zorza', '{"reviews":false}')), '{"bookings":true,"reviews":false,"weeklyReport":true,"taps":false,"hints":true,"orders":true}');
   perform pg_temp.no('zła wartość', pg_temp.call('celina', 'biz.notify.set', pg_temp.at('zorza', '{"reviews":"nie"}')), 'invalid');
   perform pg_temp.no('admin spoza zespołu', pg_temp.call('admin', 'biz.notify.get', pg_temp.at('zorza')), 'not_allowed', '{"reason":"role"}');
   perform pg_temp.no('i nie zmienia', pg_temp.call('admin', 'biz.notify.set', pg_temp.at('zorza')), 'not_allowed', '{"reason":"role"}');
@@ -224,7 +224,7 @@ begin
     from auth.users u where u.email = 'bartek@test.pl' returning claims.id into c;
   x := pg_temp.call('celina', 'biz.redeem.preview', pg_temp.at('zorza', '{"code":" kawa-23 "}'));
   perform pg_temp.eq('TAK', jsonb_build_array(x -> 'ok', x -> 'claimId', x -> 'guest', to_jsonb(pg_temp.keys(x)), x -> 'expiresAt'),
-    jsonb_build_array(true, c, 'Bartek', 'claimId,expiresAt,guest,ok,reward,terms,title', private.iso(now() + interval '60 seconds')));
+    jsonb_build_array(true, c, 'Bartek', 'claimId,crew,expiresAt,guest,ok,reward,terms,title,visits', private.iso(now() + interval '60 seconds')));
   update public.claims set expires_at = now() + interval '30 seconds' where id = c;
   perform pg_temp.eq('z linku; dłużej tylko raz', pg_temp.call('celina', 'biz.redeem.preview', pg_temp.at('zorza', jsonb_build_object('code', 'https://tapi.app/k/' || repeat('ab12', 10)))) -> 'expiresAt', to_jsonb(private.iso(now() + interval '30 seconds')));
   perform pg_temp.eq('nieznany', pg_temp.call('celina', 'biz.redeem.preview', pg_temp.at('zorza', '{"code":"ZZZZZZ"}')), '{"ok":false,"why":"unknown","at":null}');
@@ -253,10 +253,10 @@ begin
   -- w jednej transakcji now() stoi, a kupon zapisuje prawdziwą chwilę
   update public.claims set used_at = now() where used_at > now();
   x := pg_temp.call('celina', 'biz.today.get', pg_temp.at('zorza'));
-  perform pg_temp.eq('kształt', to_jsonb(pg_temp.keys(x)), '"bookings,closedToday,coupons,date,feed,hint,open,taps"');
+  perform pg_temp.eq('kształt', to_jsonb(pg_temp.keys(x)), '"bookings,closedToday,coupons,date,feed,hint,open,points,taps"');
   perform pg_temp.eq('dziś', jsonb_build_array(x -> 'date', x -> 'closedToday', x -> 'taps', x -> 'coupons', x #> '{bookings,next}', x -> 'hint'),
-    jsonb_build_array(today, false, '{"today":2,"weekAgo":0,"newGuests":1}'::jsonb, '{"used":1,"active":0}'::jsonb, null, null));
-  perform pg_temp.eq('co się działo', (select jsonb_agg(distinct f -> 'kind') from jsonb_array_elements(x -> 'feed') f), '["booking","coupon","first_tap","tap"]');
+    jsonb_build_array(today, false, '{"today":2,"weekAgo":0,"newGuests":1}'::jsonb, '{"used":1,"active":0,"claimed":2}'::jsonb, null, null));
+  perform pg_temp.eq('co się działo', (select jsonb_agg(distinct f -> 'kind') from jsonb_array_elements(x -> 'feed') f), '["booking","claim","coupon","first_tap","tap"]');
   perform pg_temp.eq('właścicielka: dodaj zdjęcie', pg_temp.call('ania', 'biz.today.get', pg_temp.at('zorza')) -> 'hint', '{"key":"add_photo"}');
   perform pg_temp.no('obcy', pg_temp.call('obcy', 'biz.today.get', pg_temp.at('zorza')), 'not_allowed', '{"reason":"role"}');
   -- dalsze podpowiedzi po kolei; każda znika, gdy właścicielka ją załatwi
@@ -284,10 +284,10 @@ begin
   update public.taps set test = false where venue_id = v and not (visit_no = 1 and at = now() and user_id is not null);
   delete from public.reviews where venue_id = v;
   x := pg_temp.call('celina', 'biz.results.get', pg_temp.at('zorza', jsonb_build_object('from', today - 6, 'to', today)));
-  perform pg_temp.eq('kształt', to_jsonb(pg_temp.keys(x)), '"before,bookings,coupons,days,from,guests,hours,offers,reviews,taps,to"');
+  perform pg_temp.eq('kształt', to_jsonb(pg_temp.keys(x)), '"averageBillGrosze,before,bookings,coupons,days,from,guests,hours,offers,rank,reviews,taps,to,views"');
   perform pg_temp.eq('tydzień', jsonb_build_array(x -> 'taps', x -> 'guests', x -> 'coupons', x -> 'reviews', jsonb_array_length(x -> 'days'), x #> '{days,6}', x #> '{offers,0,used}', x -> 'before'),
     jsonb_build_array(3, '{"unique":2,"new":2,"returning":0}'::jsonb, '{"claimed":2,"used":1}'::jsonb, '{"count":0,"average":null}'::jsonb, 7,
-      jsonb_build_object('date', today, 'taps', 2, 'coupons', 1, 'bookings', 0), 1, '{"taps":1,"guests":1,"coupons":0,"bookings":0}'::jsonb));
+      jsonb_build_object('date', today, 'taps', 2, 'coupons', 1, 'bookings', 0), 1, '{"taps":1,"guests":1,"newGuests":1,"returning":0,"coupons":0,"claimed":0,"bookings":0,"bookedGuests":0,"noShows":0,"views":0,"reviews":0,"average":null}'::jsonb));
   perform pg_temp.eq('godziny sumują się do stuknięć', (select to_jsonb(sum((h ->> 'taps')::integer)) from jsonb_array_elements(x -> 'hours') h), '3');
   perform pg_temp.no('dalej niż plan', pg_temp.call('celina', 'biz.results.get', pg_temp.at('zorza', jsonb_build_object('from', today - 90, 'to', today))), 'not_allowed', '{"reason":"plan"}');
   perform pg_temp.no('od tyłu', pg_temp.call('celina', 'biz.results.get', pg_temp.at('zorza', jsonb_build_object('from', today + 2, 'to', today + 1))), 'invalid', '{"fields":{"from":"too_big","to":"too_far_ahead"}}');

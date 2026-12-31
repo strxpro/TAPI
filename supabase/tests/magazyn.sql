@@ -67,7 +67,7 @@ update public.feature_flags set is_on = true where key in ('menu_scan', 'room_ph
 select pg_temp.is('publiczny jest publiczny', (select public from storage.buckets where id = 'public'), true);
 select pg_temp.is('prywatny jest prywatny', (select public from storage.buckets where id = 'private'), false);
 select pg_temp.is('rozmiar jak w business.ts', (select jsonb_object_agg(id, file_size_limit) from storage.buckets),
-  jsonb_build_object('public', private.cfg_int('limits', 'photoBytes'), 'private', greatest(private.cfg_int('limits', 'photoBytes'), private.cfg_int('talk', 'voiceBytes'))));
+  jsonb_build_object('public', private.cfg_int('limits', 'photoBytes'), 'private', greatest(private.cfg_int('limits', 'photoBytes'), private.cfg_int('talk', 'voiceBytes'), private.cfg_int('menu_scan', 'pdfBytes'))));
 select pg_temp.is('publiczny: tylko zdjęcia', (select allowed_mime_types from storage.buckets where id = 'public'), array['image/jpeg', 'image/png', 'image/webp']);
 select pg_temp.is('prywatny: także głosówki', (select allowed_mime_types @> array['image/jpeg', 'image/png', 'image/webp', 'audio/mp4', 'audio/webm'] and not 'image/svg+xml' = any (allowed_mime_types)
   and not 'text/html' = any (allowed_mime_types) from storage.buckets where id = 'private'), true);
@@ -157,8 +157,8 @@ select pg_temp.is('nieznany wynik', pg_temp.call('service_role', null, 'edge_men
 select pg_temp.is('koniec', pg_temp.call('service_role', null, 'edge_menu_scan_end', jsonb_build_object('scanId', :'scan'::jsonb ->> 'scanId', 'outcome', 'not_billed')), '{"ok":true}'::jsonb);
 select pg_temp.call('service_role', null, 'edge_menu_scan_end', jsonb_build_object('scanId', :'scan'::jsonb ->> 'scanId', 'outcome', 'ok'));
 select pg_temp.is('drugi koniec niczego nie zmienia', (select outcome from public.menu_scans where id = (:'scan'::jsonb ->> 'scanId')::uuid), 'not_billed');
-select pg_temp.is('dziesięć prób, bo oddana się nie liczy: ' || i, pg_temp.call('authenticated', :'own', 'edge_menu_scan_begin', :'ask') ? 'scanId', true) from generate_series(1, 10) i;
-select pg_temp.is('jedenasta nie', pg_temp.call('authenticated', :'own', 'edge_menu_scan_begin', :'ask') #> '{details}' ->> 'what', 'menu_scans');
+select pg_temp.is('tyle prób, ile w liczbach, bo oddana się nie liczy: ' || i, pg_temp.call('authenticated', :'own', 'edge_menu_scan_begin', :'ask') ? 'scanId', true) from generate_series(1, private.cfg_int('limits', 'menuScansPerDay')) i;
+select pg_temp.is('następna nie', pg_temp.call('authenticated', :'own', 'edge_menu_scan_begin', :'ask') #> '{details}' ->> 'what', 'menu_scans');
 select pg_temp.is('wiadomo, kiedy znowu', (pg_temp.call('authenticated', :'own', 'edge_menu_scan_begin', :'ask') #>> '{details,retryAt}')::timestamptz between now() + interval '23 hours' and now() + interval '25 hours', true);
 
 /* ─── limit płatnych usług ─── */

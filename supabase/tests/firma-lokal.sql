@@ -119,7 +119,7 @@ declare
   k text;
 begin
   v := pg_temp.good('staff', 'biz.venue.get');
-  perform pg_temp.yes('kształt BizVenue', pg_temp.keys(v) = 'about access address closedToday cover district done exceptions hidden id inReview kind lat links lng moods name open pendingChange phone photos plan priceLevel role slug statement status tagline timezone week');
+  perform pg_temp.yes('kształt BizVenue', pg_temp.keys(v) = 'about access address closedToday cover district done email emailPublic exceptions hidden id inReview kind lat links lng moods name open pendingChange phone photos plan priceLevel role slug statement status tagline timezone week');
   perform pg_temp.yes('rola obsługi', v ->> 'role' = 'staff' and v ->> 'plan' = 'base');
 
   v := pg_temp.good('owner', 'biz.venue.update', '{"patch":{"name":"Nowa Nazwa","about":{"pl":"Kawa i ciasto","en":"","it":""},"phone":"+48 12 345 67 89","priceLevel":2,
@@ -250,7 +250,7 @@ declare
 begin
   v := pg_temp.good('owner', 'biz.offers.save', jsonb_build_object('offer', offer, 'publish', true));
   o := v ->> 'id';
-  perform pg_temp.yes('kształt BizOffer', pg_temp.keys(v) = 'claimed cost createdAt id left perGuest photo reward status stock terms title used validFrom validTo window');
+  perform pg_temp.yes('kształt BizOffer', pg_temp.keys(v) = 'audience claimed cost createdAt id keep left out perGuest photo reward status stock terms title used validFrom validTo window');
   perform pg_temp.yes('oferta działa', v ->> 'status' = 'live' and v ->> 'left' = '10' and v #> '{window,days}' = '[1,5]');
   perform pg_temp.bad('owner', 'biz.offers.save', jsonb_build_object('offer', offer, 'publish', true), 'limit', '"max": 1');
   v := pg_temp.good('owner', 'biz.offers.save', jsonb_build_object('offer', offer || '{"reward":{"type":"price","regularGrosze":2000,"priceGrosze":1500,"lowest30Grosze":1800}}', 'publish', false));
@@ -285,7 +285,7 @@ do $$
 declare v jsonb;
 begin
   v := pg_temp.good('owner', 'biz.plan.get');
-  perform pg_temp.yes('kształt PlanState', pg_temp.keys(v) = 'by founderPlaces limits plan proMonthGrosze request trialAvailable until used'
+  perform pg_temp.yes('kształt PlanState', pg_temp.keys(v) = 'by founderPlaces limits plan proMonthGrosze renew request trialAvailable until used'
     and pg_temp.keys(v -> 'used') = 'activeOffers liveStories photos team upcomingEvents');
   perform pg_temp.yes('BASE', v ->> 'plan' = 'base' and v ->> 'by' = 'free' and v -> 'until' = 'null' and v -> 'trialAvailable' = 'true' and v ->> 'proMonthGrosze' = '7900'
     and v ->> 'founderPlaces' = '30' and v #>> '{used,team}' = '2' and v #>> '{used,photos}' = '2' and v #>> '{used,activeOffers}' = '1');
@@ -392,7 +392,7 @@ declare
 begin
   v := pg_temp.good('owner', 'biz.stands.order', args);
   o := v ->> 'id';
-  perform pg_temp.yes('kształt StandOrder', pg_temp.keys(v) = 'address createdAt delivery design id itemsGrosze paid quantity reason shippingGrosze status tracking updatedAt');
+  perform pg_temp.yes('kształt StandOrder', pg_temp.keys(v) = 'address createdAt delivery design discountGrosze id itemsGrosze kind paid plan quantity reason shippingGrosze status stickers tracking updatedAt');
   perform pg_temp.yes('cena z bazy', v ->> 'itemsGrosze' = '24900' and v ->> 'shippingGrosze' = '1900' and v ->> 'status' = 'requested');
   perform pg_temp.bad('owner', 'biz.stands.order', args, 'limit', 'requests');
   perform pg_temp.yes('w kolejce', exists (select 1 from public.queue_items where kind = 'stand_order' and ref_id = o and status = 'open'));

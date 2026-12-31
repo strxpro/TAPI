@@ -256,7 +256,7 @@ select pg_temp.yes('trzy kody, jeszcze wyłączone', (select count(*) from publi
 select pg_temp.call(:A, 'admin.queue.undo', jsonb_build_object('decisionId', :'s1'));
 select pg_temp.yes('kody znikają', not exists (select 1 from public.stands where order_id is not null) and (select status = 'requested' from public.stand_orders));
 select pg_temp.call(:A, 'admin.stands.update', '{"orderId":"92000000-0000-4000-8000-000000000001","status":"accepted"}') as s \gset
-select pg_temp.yes('kształt zamówienia', pg_temp.keys(:'s', 'id status quantity design delivery address itemsGrosze shippingGrosze paid tracking reason createdAt updatedAt venue codes')
+select pg_temp.yes('kształt zamówienia', pg_temp.keys(:'s', 'id status quantity design delivery address itemsGrosze shippingGrosze paid tracking reason createdAt updatedAt venue codes stickerCode kind stickers discountGrosze plan')
   and jsonb_array_length(:'s'::jsonb -> 'codes') = 3 and (select status from public.queue_items where id = :'s1') = 'closed');
 select pg_temp.call(:A, 'admin.stands.update', '{"orderId":"92000000-0000-4000-8000-000000000001","paid":true}');
 select pg_temp.yes('po wpłacie wraca do kolejki', (select count(*) from public.queue_items where kind = 'stand_order' and status = 'open') = 1);

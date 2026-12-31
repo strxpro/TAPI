@@ -172,7 +172,7 @@ select pg_temp.ok('venues.pins', jsonb_array_length(r) = 3 and pg_temp.keys(r ->
   and jsonb_path_query_array(r, '$[*] ? (@.visited == true).id') = '["t-otwarty"]' and jsonb_path_query_array(r, '$[*] ? (@.open == true).id') = '["t-otwarty","t-vip"]', r) from pg_temp.call(:bartek, 'venues.pins') r;
 select pg_temp.ok('venues.get po adresie', r ->> 'id' = 't-otwarty' and r -> 'hasMenu' = 'true' and r #>> '{booking,maxParty}' = '8' and jsonb_array_length(r -> 'offers') = 1 and jsonb_array_length(r -> 'events') = 1
   and r -> 'preview' = 'false' and r #> '{my,canReview}' = 'true' and r #>> '{my,review,author}' = 'Bartek' and r #>> '{my,nextTapAt}' is not null
-  and pg_temp.keys(r - 'x') = 'about address booking cover distanceM district events exceptions hasMenu id kind lat links lng moods my name offer offers open phone photos preview priceLevel rating saved slug sponsored stories tagline takesBookings timezone visits week', r)
+  and pg_temp.keys(r - 'x') = 'about address booking cover distanceM district email events exceptions hasMenu id kind lat links lng moods my name offer offers open phone photos preview priceLevel rating saved slug sponsored stories tagline takesBookings timezone visits week', r)
   from pg_temp.call(:bartek, 'venues.get', '{"slug":"t-otwarty"}') r;
 select pg_temp.ok('szkic: zespół i admin widzą, reszta nie', pg_temp.call(:anna, 'venues.get', '{"venueId":"t-szkic"}') -> 'preview' = 'true' and pg_temp.call(:celina, 'venues.get', '{"venueId":"t-szkic"}') -> 'preview' = 'true'
   and pg_temp.call(:bartek, 'venues.get', '{"venueId":"t-szkic"}') ->> 'error' = 'not_found' and pg_temp.call(null, 'venues.get', '{"slug":"nie-ma"}') ->> 'error' = 'not_found' and pg_temp.call(null, 'venues.get') ->> 'error' = 'not_found');
