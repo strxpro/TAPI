@@ -15,17 +15,17 @@ TOWNS = {
     'pl-krakow': {
         # Between the old town, Kazimierz and Podgórze.
         'center': (50.0545, 19.9425),
-        'reach': (1.15, 1.45, 1.35, 1.5),
+        'reach': (1.3, 1.65, 1.35, 1.4),
         'river': 95,
-        'grid': 4,
-        'houses': (4, 70),
+        'grid': 5,
+        'houses': (5, 100),
     },
     'it-bologna': {
         'center': (44.4940, 11.3435),
-        'reach': (1.05, 1.15, 1.05, 1.1),
+        'reach': (0.95, 1.1, 0.95, 1.0),
         'river': 12,
-        'grid': 4,
-        'houses': (4, 70),
+        'grid': 5,
+        'houses': (5, 100),
     },
     'it-santa-teresa-gallura': {
         'center': (41.2405, 9.1885),

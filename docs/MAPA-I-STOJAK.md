@@ -14,11 +14,31 @@ const map = useRef<CityMapHandle>(null);
 - Po stuknięciu: podaj `hold={miejsce}`, a w chwili odsłonięcia wywołaj `map.current.reveal(miejsce)`. Od razu po otwarciu mapy zrób to w `onReady={(map) => …}`.
 - Uchwyt: `flyTo(at, { zoom, ms })`, `fit(points)`, `reveal(at)`, `center()`, `zoom()`. Lot zwraca `arrived` albo `interrupted` (palec przejął). Wywołane przed startem mapy czekają na nią.
 - `padding` = miejsce zajęte przez paski i arkusz; środek mapy sam się przesuwa.
+- `town={town}` z `useTown()`: mapa tej miejscowości (bez `town` Kraków). Skoczów, Kraków, Bolonia i Santa Teresa Gallura mają środek miasta zapisany w aplikacji: widać go w pierwszej klatce i bez sieci, a żywa mapa wchodzi potem dokładnie w to samo miejsce. Inne miejscowości czekają na sieć. `preloadMini(town.id)` wczytuje paczkę wcześniej.
+- `live={false}`: zostaje sama mapa z aplikacji (zwykłe płótno, bez WebGL). Jeździ do pinezek i słucha palców tak samo, tylko kończy się tam, gdzie wycinek. `fixed`: palec dotyka pinezek, ale nie przesuwa mapy.
 - `picker={{ onPick }}`: ustawianie drzwi lokalu, pinezka stoi, mapa jeździ. Mgły i lokali wtedy nie ma.
 - `route={{ kind: 'straight', points }}` zawsze mówi „w linii prostej”. `walk` tylko z prawdziwej usługi tras.
 - `user={{ lat, lng, accuracyM }}`, `markers` (przystanki planu), `onMove`, `onLongPress`, `onStatus` (`tiles`, `sketch` = bez sieci, `none` = telefon bez WebGL 2).
 - W aplikacji podaj `onLink`, żeby podpis OpenStreetMap otwierał się poza widokiem. Podpisu nie wolno zasłonić ani usunąć.
 - Kolory: `GUEST_LIGHT`, `GUEST_DARK` albo własne `colors`; pinezki przez `--tmap-field`, `--tmap-on-field`, `--tmap-page`, `--tmap-accent`.
+
+## Kawałek mapy, który się rozwija (`MapPiece`)
+Pasek mapy w środku przewijanej strony. Pociągnięcie w górę albo dotknięcie rozwija go na cały ekran pod palcem, w dół zwija. Ruch można złapać w połowie. To cały czas jedna mapa: rozwijanie tylko otwiera okno.
+```tsx
+const piece = useRef<PieceHandle>(null);
+<MapPiece ref={piece} town={town} height={200} tip={74} pins={pins} selectedId={venue.id} onPin={(pin) => karuzela(pin.id)}
+  renderPin={…} theme={look()} locale={locale} full={{ top: 128, bottom: 320 }} onStage={(stage) => …}>
+  {({ grip, open, fold }) => <ListaWPoblizu uchwyt={grip} />}
+</MapPiece>
+```
+- Bierze wszystko, co `CityMap` (pinezki, `user`, `markers`, `route`, `fog`…), oprócz `padding`, `live` i `fixed`: tym steruje sam. Żywa mapa budzi się dopiero, gdy pasek się rozwija.
+- `height` = pasek. `tip` = na jakiej wysokości paska stoi wybrany lokal (domyślnie środek); podaj tam czubek ramki z karuzeli. `corners` = rogi paska.
+- Sam jedzie do `selectedId` w 420 ms. Gdy mapę ma prowadzić palec na karuzeli, daj `follow={false}` i w `onDraw` wołaj `piece.current.map.look({ lat, lng, zoom })`, a na końcu `look(null)`.
+- `full` = co zasłania pełną mapę (nagłówek, pasek zakładek, lista). `children` leżą na pełnej mapie i odsłaniają się razem z nią, na przykład lista „W pobliżu” przyklejona do dołu.
+- Uchwyt: `unfold()`, `fold()`, `put(true | false)` bez ruchu, `open` (sprężyna 0–1: tym porusza się karuzela, która się zwija), `grip` (rozłóż na uchwycie listy, wtedy ciągnie całość w dół), `map`.
+- `onStage`: `shut`, `moving`, `full`. „Wstecz” przy `full` ma wołać `fold()`.
+- Pasek leży w stronie, a pełna mapa przykrywa pole przewijania, w którym siedzi: nagłówek i zakładki muszą być nad nim (`--piece-level`, domyślnie 4), a rodzice paska nie mogą mieć `overflow: hidden`, `transform` ani własnego `z-index` niższego niż następne piętra.
+- Własny guzik do rozwijania: `button={false}` i `unfold()`. Zostaw jakiś guzik, bo nie każdy pociągnie.
 
 ## Stojak
 ```tsx
@@ -28,6 +48,9 @@ const map = useRef<CityMapHandle>(null);
 - `color` `black` / `white`, `finish` `matte` / `gloss`, `caption`, `hint`, `logo`, `accent` (domyślnie cynober), `autoplay` `turn` / `sway` / `false`, `paused`.
 - `stand.current.tap()`: telefon dotyka stojaka, `onTouch` = chwila na wibrację. `faceFront()` ustawia przodem.
 - Słaby telefon, brak WebGL lub `quality="still"` = zdjęcie w tej samej pozie, z tym samym kodem. `standStill(print)` daje sam adres zdjęcia.
+
+## Mapy w aplikacji
+`src/view/assets/mapy/<miejscowość>.ts`, każda to osobna paczka na żądanie. Powstają z OpenStreetMap (licencja ODbL, podpis zawsze na mapie) poleceniem z `tools/mapy/README.md`. Nowa miejscowość = wpis w `tools/mapy/miejscowosci.py`, wycięcie, linijka w `src/view/map/minis.ts` i w `cities.ts`.
 
 ## Pamięć grafiki
 Naraz rysuje jeden obraz WebGL. Nowszy zabiera miejsce starszemu, a po jego zamknięciu starszy wraca w to samo miejsce. Po 5 s poza ekranem lub w tle pamięć jest oddana. Ktoś trzeci z WebGL: `holdGl({ take, drop })` z `src/view/map`.
