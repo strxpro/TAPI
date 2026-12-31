@@ -22,8 +22,8 @@ const FULL: Operator = {
  * or LEGAL_VERSIONS.privacy) and write the new line here. Before the first release it is enough to update the line.
  */
 const FINGERPRINTS: Record<DocId, Record<string, string>> = {
-  terms: { '2027-01-01': '9e267ad1b87487cd' },
-  privacy: { '2027-01-01': 'add43db3115eb619', '2027-01-02': '8ad3faeefccb0bc6' },
+  terms: { '2027-01-01': '3bb207c572588438' },
+  privacy: { '2027-01-01': 'add43db3115eb619', '2027-01-02': 'c067bfeafa088631' },
   biz: { '2027-01-01': '250cdb2dc521705d' },
 };
 
@@ -100,6 +100,23 @@ test('one missing language keeps a field on the list', () => {
 test('parts: links and empty fields', () => {
   assert.deepEqual(legalParts('Napisz: a.b@c.pl. Firma [do uzupełnienia: NIP], uodo.gov.pl.').map((p) => p.kind), ['text', 'link', 'text', 'missing', 'text', 'link', 'text']);
   assert.equal(legalParts('Bez niczego')[0]?.text, 'Bez niczego');
+});
+
+/** Google asks for these two addresses (docs/GOOGLE.md). They bind nobody while its card is off. */
+test('the words about Google Maps stand only when its card is on, in every language, with both links', () => {
+  const PAGES = ['https://maps.google.com/help/terms_maps', 'https://policies.google.com/privacy'];
+  for (const [id, section] of [['terms', 'plan'], ['privacy', 'odbiorcy']] as const) for (const locale of LOCALES) {
+    const off = getLegalDoc(id, locale, FULL);
+    const on = getLegalDoc(id, locale, FULL, { google: true });
+    assert.deepEqual(getLegalDoc(id, locale, FULL, { google: false }), off);
+    assert.doesNotMatch(legalPlainText(off), /Google Maps|maps\.google|policies\.google/);
+    const said = on.sections.flatMap((one) => one.body.filter((block) => !off.sections.some((other) => other.body.some((was) => JSON.stringify(was) === JSON.stringify(block)))).map((block) => [one.id, block] as const));
+    assert.deepEqual(said.map(([where]) => where), [section], `${id} ${locale}`);
+    const text = said[0]?.[1];
+    assert.ok(typeof text === 'string' && text.includes('Google Maps'));
+    assert.deepEqual(legalParts(text).flatMap((part) => (part.kind === 'link' ? [part.href] : [])).sort(), PAGES, `${id} ${locale}`);
+  }
+  for (const locale of LOCALES) assert.deepEqual(getLegalDoc('biz', locale, FULL, { google: true }), getLegalDoc('biz', locale, FULL));
 });
 
 test('prices and limits of the plans come from business.ts', () => {

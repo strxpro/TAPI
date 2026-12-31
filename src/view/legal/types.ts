@@ -44,4 +44,6 @@ export interface LegalDoc extends Content {
 export type Filled = Record<keyof Operator, string> & {
   /** `false` = the sentence about reading menus from photos is left out. */
   scansMenus: boolean;
+  /** The owner has turned on „Karta Google”: only then Google's terms bind a guest, and only then the documents speak of them. */
+  showsGoogle: boolean;
 };

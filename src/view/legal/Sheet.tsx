@@ -6,6 +6,7 @@
  * What was typed underneath is still there after it closes.
  */
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useSession } from '../api';
 import { copyText, shareFile } from '../feel/bridge';
 import { useLocale, useT } from '../i18n/core';
 import { Button, feel, say, SheetHead } from '../kit';
@@ -32,7 +33,7 @@ function Paragraph({ block }: { block: LegalBlock }) {
 export default function LegalSheet({ params }: SheetProps<'legal'>) {
   const t = useT(copy);
   const locale = useLocale();
-  const doc = getLegalDoc(params.doc, locale);
+  const doc = getLegalDoc(params.doc, locale, undefined, { google: useSession()?.flags.google === true });
   const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (params.section) box.current?.querySelector(`#ls-${CSS.escape(params.section)}`)?.scrollIntoView({ block: 'start' });

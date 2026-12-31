@@ -257,6 +257,7 @@ export const privacyIt = (o: Filled): Content => ({
             ...(o.scansMenus ? [[o.menuScanProvider, 'Legge un menu da una foto quando un locale lo chiede', 'Foto del menu', 'Secondo il contratto con il fornitore']] : []),
           ],
         },
+        ...(o.showsGoogle ? ['La scheda “Voti e foto su Google” è disegnata da Google con contenuti di Google Maps. Solo quando la apri il tuo telefono si collega a Google, che quindi vede l’indirizzo della connessione e di quale locale si tratta. Non gli diamo il tuo nome, il tuo account né la tua posizione in TAPI. Da lì valgono le norme sulla privacy di Google (policies.google.com/privacy) e i termini di Google Maps (maps.google.com/help/terms_maps).'] : []),
         'Quando apri un link a Google, a Instagram, al sito di un locale o ai biglietti, esci da TAPI. Da lì valgono le regole di quel sito.',
       ],
     },

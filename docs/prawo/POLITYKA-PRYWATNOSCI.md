@@ -3,7 +3,7 @@
 > **PROJEKT do sprawdzenia przez prawnika.** To nie jest porada prawna ani gotowy dokument.
 >
 > Plik powstaje z `src/view/legal/` poleceniem `node src/view/legal/check.mjs --export`. Uwagi nanoś tu, poprawki wchodzą tam.
-> Odcisk treści: `ced2efbacf43eaa3` (wspólny dla wszystkich języków).
+> Odcisk treści: `c067bfeafa088631` (wspólny dla wszystkich języków).
 
 Obowiązuje od 2 stycznia 2027.
 
@@ -27,7 +27,7 @@ Możesz oglądać TAPI bez konta. Wtedy nie wiemy, kim jesteś. Gdy masz konto, 
 
 | Dane | Po co | Podstawa w RODO | Jak długo |
 | --- | --- | --- | --- |
-| Konto: e-mail, imię, rok urodzenia albo potwierdzenie wieku, język, zainteresowania, ustawienia prywatności, dzień założenia i ostatniego użycia, przyjęta wersja regulaminu. Zdjęcie, nick, telefon i miasto, jeśli je dodasz. Miasta i języki, o które nas prosisz | Żeby Cię zalogować, zwracać się po imieniu i pokazywać TAPI po Twojemu | Umowa (art. 6 ust. 1 lit. b) | Do usunięcia konta |
+| Konto: e-mail, imię, rok urodzenia albo potwierdzenie wieku, język, zainteresowania, ustawienia prywatności, dzień założenia i ostatniego użycia, przyjęta wersja regulaminu. Nazwisko, zdjęcie, nick, telefon, miasto i to, skąd o nas wiesz, jeśli je podasz. Nazwiska nie widzi żaden inny gość ani lokal. Miasta i języki, o które nas prosisz | Żeby Cię zalogować, zwracać się po imieniu i pokazywać TAPI po Twojemu | Umowa (art. 6 ust. 1 lit. b) | Do usunięcia konta |
 | Wizyty: lokal i chwila stuknięcia, zdobyte punkty, seria, odsłonięte pola mapy | Punkty, poziom, mapa za mgłą, prawo do opinii | Umowa (lit. b) | Do usunięcia konta. Potem zostaje sama liczba wizyt w lokalu, bez Ciebie |
 | Punkty i kupony: historia punktów, odebrane i wykorzystane kupony | Rozliczenie punktów i nagród, wykrywanie nadużyć | Umowa (lit. b), nasz uzasadniony interes: uczciwe zasady (lit. f) | Do usunięcia konta |
 | Zapisane lokale i wydarzenia, Twoje kolekcje lokali, plany dnia, obejrzane relacje | Powrót do nich i relacje od najnowszych, jeszcze nieobejrzanych. W zapisanym planie nie ma miejsca, z którego ruszasz | Umowa (lit. b) | Do usunięcia przez Ciebie albo do usunięcia konta |
@@ -136,6 +136,8 @@ Korzystamy z firm, które pomagają nam prowadzić TAPI:
 | Expo (650 Industries, Inc.) | Przekazuje powiadomienia | Token telefonu, treść powiadomienia, także początek wiadomości od znajomego | USA |
 | Apple i Google | Dostarczają powiadomienia na telefon | Token telefonu, treść powiadomienia, także początek wiadomości od znajomego | USA i inne kraje |
 | [do uzupełnienia: dostawca mapy] | Wysyła rysunek mapy | Adres połączenia, oglądany kawałek mapy | Według umowy z dostawcą |
+
+Kartę „Oceny i zdjęcia w Google” rysuje Google, treściami z Google Maps. Dopiero gdy ją otworzysz, Twój telefon łączy się z Google, więc Google widzi adres połączenia i o który lokal chodzi. Imienia, konta ani lokalizacji z TAPI mu nie podajemy. Dalej obowiązuje polityka prywatności Google (policies.google.com/privacy) i warunki Google Maps (maps.google.com/help/terms_maps). *(Tylko gdy w panelu jest włączona „Karta Google”.)*
 
 Kiedy otwierasz link do Google, Instagrama, strony lokalu albo biletów, wychodzisz z TAPI. Dalej obowiązują zasady tamtej strony.
 

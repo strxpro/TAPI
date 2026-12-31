@@ -3,7 +3,7 @@
 > **PROJEKT do sprawdzenia przez prawnika.** To nie jest porada prawna ani gotowy dokument.
 >
 > Plik powstaje z `src/view/legal/` poleceniem `node src/view/legal/check.mjs --export`. Uwagi nanoś tu, poprawki wchodzą tam.
-> Odcisk treści: `ced2efbacf43eaa3` (wspólny dla wszystkich języków).
+> Odcisk treści: `c067bfeafa088631` (wspólny dla wszystkich języków).
 
 Valid from 2 January 2027.
 
@@ -27,7 +27,7 @@ You can look around TAPI without an account. Then we do not know who you are. If
 
 | Data | What for | Legal basis (GDPR) | How long |
 | --- | --- | --- | --- |
-| Account: e-mail, name, year of birth or a confirmation of age, language, interests, privacy settings, the day you joined and the day you were last here, the version of the terms you accepted. A photo, nickname, phone number and city, if you add them. Cities and languages you ask us for | To sign you in, call you by your name and show TAPI your way | Contract (Art. 6(1)(b)) | Until you delete the account |
+| Account: e-mail, name, year of birth or a confirmation of age, language, interests, privacy settings, the day you joined and the day you were last here, the version of the terms you accepted. A surname, photo, nickname, phone number, city and how you found us, if you give them. No other guest and no venue sees the surname. Cities and languages you ask us for | To sign you in, call you by your name and show TAPI your way | Contract (Art. 6(1)(b)) | Until you delete the account |
 | Visits: the venue and the time of each tap, points earned, your streak, uncovered parts of the map | Points, level, the map under the fog, the right to write a review | Contract (b) | Until you delete the account. After that only the number of visits stays with the venue, without you |
 | Points and coupons: points history, claimed and used coupons | Keeping points and rewards right, spotting abuse | Contract (b), our legitimate interest in fair play (f) | Until you delete the account |
 | Saved venues and events, your collections of venues, day plans, stories you have seen | So that you can come back to them and stories start with new ones. A saved plan does not include the place you start from | Contract (b) | Until you remove them or delete the account |
@@ -136,6 +136,8 @@ These companies help us run TAPI:
 | Expo (650 Industries, Inc.) | Passes notifications on | Your phone’s token, the notification, including the beginning of a friend’s message | USA |
 | Apple and Google | Deliver notifications to your phone | Your phone’s token, the notification, including the beginning of a friend’s message | USA and other countries |
 | [to be filled in: map provider] | Sends the drawing of the map | The address of your connection, the part of the map you look at | As agreed with the provider |
+
+The “Ratings and photos on Google” card is drawn by Google with content from Google Maps. Only when you open it does your phone connect to Google, so Google sees the address of your connection and which venue it is about. We do not give it your name, your account or your location from TAPI. From there on, the Google privacy policy (policies.google.com/privacy) and the Google Maps terms (maps.google.com/help/terms_maps) apply. *(Tylko gdy w panelu jest włączona „Karta Google”.)*
 
 When you open a link to Google, Instagram, a venue’s website or tickets, you leave TAPI. From there on, that site’s rules apply.
 

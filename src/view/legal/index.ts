@@ -7,7 +7,7 @@
 
 export { CONSENTS, DOC_NAMES, LIST_NOTES, type Consent, type ConsentId } from './consents';
 export {
-  getLegalDoc, isApproved, isTable, legalFingerprint, legalParts, legalPlainText, missingFields, validFrom, type LegalPart,
+  getLegalDoc, isApproved, isTable, legalFingerprint, legalParts, legalPlainText, missingFields, validFrom, type LegalOptions, type LegalPart,
 } from './docs';
 export { APPROVED, OPERATOR, type Operator } from './operator';
 export type { Block, DocId, LegalDoc, Section, Table } from './types';

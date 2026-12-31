@@ -257,6 +257,7 @@ export const privacyEn = (o: Filled): Content => ({
             ...(o.scansMenus ? [[o.menuScanProvider, 'Reads a menu from a photo when a venue asks for it', 'A photo of the menu', 'As agreed with the provider']] : []),
           ],
         },
+        ...(o.showsGoogle ? ['The “Ratings and photos on Google” card is drawn by Google with content from Google Maps. Only when you open it does your phone connect to Google, so Google sees the address of your connection and which venue it is about. We do not give it your name, your account or your location from TAPI. From there on, the Google privacy policy (policies.google.com/privacy) and the Google Maps terms (maps.google.com/help/terms_maps) apply.'] : []),
         'When you open a link to Google, Instagram, a venue’s website or tickets, you leave TAPI. From there on, that site’s rules apply.',
       ],
     },

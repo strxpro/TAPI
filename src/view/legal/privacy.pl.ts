@@ -262,6 +262,7 @@ export const privacyPl = (o: Filled): Content => ({
             ...(o.scansMenus ? [[o.menuScanProvider, 'Odczytuje menu ze zdjęcia, gdy lokal o to poprosi', 'Zdjęcie karty menu', 'Według umowy z dostawcą']] : []),
           ],
         },
+        ...(o.showsGoogle ? ['Kartę „Oceny i zdjęcia w Google” rysuje Google, treściami z Google Maps. Dopiero gdy ją otworzysz, Twój telefon łączy się z Google, więc Google widzi adres połączenia i o który lokal chodzi. Imienia, konta ani lokalizacji z TAPI mu nie podajemy. Dalej obowiązuje polityka prywatności Google (policies.google.com/privacy) i warunki Google Maps (maps.google.com/help/terms_maps).'] : []),
         'Kiedy otwierasz link do Google, Instagrama, strony lokalu albo biletów, wychodzisz z TAPI. Dalej obowiązują zasady tamtej strony.',
       ],
     },

@@ -129,6 +129,7 @@ export const termsIt = (o: Filled): Content => ({
       body: [
         'Programmi, distanze, tempi a piedi e costi sono suggerimenti. Orari e prezzi possono cambiare: controlla con il locale prima di uscire.',
         'Per strada guarda dove vai, non il telefono.',
+        ...(o.showsGoogle ? ['La scheda “Voti e foto su Google” mostra contenuti di Google Maps: la disegna Google e noi non ne salviamo nulla né la mescoliamo con le recensioni di TAPI. Quando la usi valgono per te i termini di Google Maps (maps.google.com/help/terms_maps) e le norme sulla privacy di Google (policies.google.com/privacy).'] : []),
       ],
     },
     {

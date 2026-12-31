@@ -129,6 +129,7 @@ export const termsEn = (o: Filled): Content => ({
       body: [
         'Day plans, distances, walking times and costs are suggestions. Hours and prices can change, so check with the venue before you go.',
         'On the way, watch the street, not your phone.',
+        ...(o.showsGoogle ? ['The “Ratings and photos on Google” card shows content from Google Maps: Google draws it, and we neither keep anything from it nor mix it with reviews in TAPI. When you use it, you are bound by the Google Maps terms (maps.google.com/help/terms_maps) and the Google privacy policy applies (policies.google.com/privacy).'] : []),
       ],
     },
     {

@@ -3,7 +3,7 @@
 > **PROJEKT do sprawdzenia przez prawnika.** To nie jest porada prawna ani gotowy dokument.
 >
 > Plik powstaje z `src/view/legal/` poleceniem `node src/view/legal/check.mjs --export`. Uwagi nanoś tu, poprawki wchodzą tam.
-> Odcisk treści: `ced2efbacf43eaa3` (wspólny dla wszystkich języków).
+> Odcisk treści: `c067bfeafa088631` (wspólny dla wszystkich języków).
 
 In vigore dal 2 gennaio 2027.
 
@@ -27,7 +27,7 @@ Puoi guardare TAPI senza account. In quel caso non sappiamo chi sei. Se hai un a
 
 | Dati | Perché | Base giuridica (GDPR) | Per quanto |
 | --- | --- | --- | --- |
-| Account: e-mail, nome, anno di nascita o conferma dell’età, lingua, interessi, impostazioni sulla privacy, giorno di iscrizione e di ultimo utilizzo, versione delle condizioni accettata. Foto, nickname, telefono e città, se li aggiungi. Le città e le lingue che ci chiedi | Per farti accedere, chiamarti per nome e mostrarti TAPI a modo tuo | Contratto (art. 6, par. 1, lett. b) | Fino all’eliminazione dell’account |
+| Account: e-mail, nome, anno di nascita o conferma dell’età, lingua, interessi, impostazioni sulla privacy, giorno di iscrizione e di ultimo utilizzo, versione delle condizioni accettata. Cognome, foto, nickname, telefono, città e come ci hai trovato, se li indichi. Il cognome non lo vede nessun altro ospite e nessun locale. Le città e le lingue che ci chiedi | Per farti accedere, chiamarti per nome e mostrarti TAPI a modo tuo | Contratto (art. 6, par. 1, lett. b) | Fino all’eliminazione dell’account |
 | Visite: locale e ora di ogni tocco, punti ricevuti, serie, zone della mappa scoperte | Punti, livello, mappa sotto la nebbia, diritto di recensire | Contratto (lett. b) | Fino all’eliminazione dell’account. Poi al locale resta solo il numero di visite, senza di te |
 | Punti e coupon: storico dei punti, coupon presi e usati | Conteggio corretto di punti e premi, ricerca di abusi | Contratto (lett. b), nostro legittimo interesse a regole eque (lett. f) | Fino all’eliminazione dell’account |
 | Locali ed eventi salvati, le tue raccolte di locali, programmi della giornata, storie viste | Per ritrovarli e per far partire le storie da quelle nuove. Un programma salvato non contiene il punto di partenza | Contratto (lett. b) | Finché li togli o elimini l’account |
@@ -136,6 +136,8 @@ Queste aziende ci aiutano a gestire TAPI:
 | Expo (650 Industries, Inc.) | Trasmette le notifiche | Token del telefono, testo della notifica, anche l’inizio del messaggio di un amico | USA |
 | Apple e Google | Consegnano le notifiche sul telefono | Token del telefono, testo della notifica, anche l’inizio del messaggio di un amico | USA e altri paesi |
 | [da completare: fornitore della mappa] | Invia il disegno della mappa | Indirizzo della connessione, zona della mappa che guardi | Secondo il contratto con il fornitore |
+
+La scheda “Voti e foto su Google” è disegnata da Google con contenuti di Google Maps. Solo quando la apri il tuo telefono si collega a Google, che quindi vede l’indirizzo della connessione e di quale locale si tratta. Non gli diamo il tuo nome, il tuo account né la tua posizione in TAPI. Da lì valgono le norme sulla privacy di Google (policies.google.com/privacy) e i termini di Google Maps (maps.google.com/help/terms_maps). *(Tylko gdy w panelu jest włączona „Karta Google”.)*
 
 Quando apri un link a Google, a Instagram, al sito di un locale o ai biglietti, esci da TAPI. Da lì valgono le regole di quel sito.
 

@@ -3,7 +3,7 @@
 > **PROJEKT do sprawdzenia przez prawnika.** To nie jest porada prawna ani gotowy dokument.
 >
 > Plik powstaje z `src/view/legal/` poleceniem `node src/view/legal/check.mjs --export`. Uwagi nanoś tu, poprawki wchodzą tam.
-> Odcisk treści: `9e267ad1b87487cd` (wspólny dla wszystkich języków).
+> Odcisk treści: `3bb207c572588438` (wspólny dla wszystkich języków).
 
 In vigore dal 1 gennaio 2027.
 
@@ -121,6 +121,8 @@ Anche il locale può annullare. Ricevi un messaggio, con il motivo se il locale 
 Programmi, distanze, tempi a piedi e costi sono suggerimenti. Orari e prezzi possono cambiare: controlla con il locale prima di uscire.
 
 Per strada guarda dove vai, non il telefono.
+
+La scheda “Voti e foto su Google” mostra contenuti di Google Maps: la disegna Google e noi non ne salviamo nulla né la mescoliamo con le recensioni di TAPI. Quando la usi valgono per te i termini di Google Maps (maps.google.com/help/terms_maps) e le norme sulla privacy di Google (policies.google.com/privacy). *(Tylko gdy w panelu jest włączona „Karta Google”.)*
 
 ## 10. Come nasce l’ordine
 

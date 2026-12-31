@@ -3,7 +3,7 @@
 > **PROJEKT do sprawdzenia przez prawnika.** To nie jest porada prawna ani gotowy dokument.
 >
 > Plik powstaje z `src/view/legal/` poleceniem `node src/view/legal/check.mjs --export`. Uwagi nanoś tu, poprawki wchodzą tam.
-> Odcisk treści: `9e267ad1b87487cd` (wspólny dla wszystkich języków).
+> Odcisk treści: `3bb207c572588438` (wspólny dla wszystkich języków).
 
 Valid from 1 January 2027.
 
@@ -121,6 +121,8 @@ The venue can cancel a booking too. You will get a message, with the reason if t
 Day plans, distances, walking times and costs are suggestions. Hours and prices can change, so check with the venue before you go.
 
 On the way, watch the street, not your phone.
+
+The “Ratings and photos on Google” card shows content from Google Maps: Google draws it, and we neither keep anything from it nor mix it with reviews in TAPI. When you use it, you are bound by the Google Maps terms (maps.google.com/help/terms_maps) and the Google privacy policy applies (policies.google.com/privacy). *(Tylko gdy w panelu jest włączona „Karta Google”.)*
 
 ## 10. How we decide the order
 

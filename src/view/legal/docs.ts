@@ -31,18 +31,24 @@ const valueOf = (operator: Operator, key: keyof Operator, locale: Locale): strin
   return (typeof value === 'string' ? value : value[locale]).trim();
 };
 
-function fill(operator: Operator, locale: Locale): Filled {
+/** What is on in this TAPI. A sentence about a thing that is off would promise something nobody can see. */
+export interface LegalOptions {
+  /** `session.flags.google`: „Karta Google” in the panel, „Funkcje”. */
+  google?: boolean;
+}
+
+function fill(operator: Operator, locale: Locale, { google = false }: LegalOptions): Filled {
   const filled = Object.fromEntries(
     FIELDS.map((key) => [key, valueOf(operator, key, locale) || `[${EMPTY_FIELD[locale]}: ${FIELD_NAMES[key][locale]}]`]),
   ) as Record<keyof Operator, string>;
-  return { ...filled, scansMenus: operator.menuScanProvider.trim() !== '' };
+  return { ...filled, scansMenus: operator.menuScanProvider.trim() !== '', showsGoogle: google };
 }
 
 /** The day it starts to apply, in the language of the person who reads, also above a text that exists only in Polish. */
 export const validFrom = (id: DocId, locale: Locale): string => VALID_FROM[locale].replace('{date}', longDate(LEGAL_VERSIONS[id], locale));
 
-/** `operator` is for tests only, screens leave it out. */
-export function getLegalDoc(id: DocId, locale: Locale, operator: Operator = OPERATOR): LegalDoc {
+/** `operator` is for tests only, screens pass `undefined`. */
+export function getLegalDoc(id: DocId, locale: Locale, operator: Operator = OPERATOR, options: LegalOptions = {}): LegalDoc {
   const own = TEXTS[id][locale];
   const spoken: Locale = own ? locale : 'pl';
   const version = LEGAL_VERSIONS[id];
@@ -51,7 +57,7 @@ export function getLegalDoc(id: DocId, locale: Locale, operator: Operator = OPER
     locale: spoken,
     version,
     validFrom: validFrom(id, spoken),
-    ...(own ?? TEXTS[id].pl)(fill(operator, spoken)),
+    ...(own ?? TEXTS[id].pl)(fill(operator, spoken, options)),
   };
 }
 
@@ -66,9 +72,9 @@ export function missingFields(operator: Operator = OPERATOR): { key: keyof Opera
 
 export type LegalPart = { kind: 'text' | 'missing'; text: string } | { kind: 'link'; text: string; href: string };
 
-const SPECIAL = /(\[(?:do uzupełnienia|to be filled in|da completare): [^\]]+\]|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|\buodo\.gov\.pl\b)/u;
+const SPECIAL = /(\[(?:do uzupełnienia|to be filled in|da completare): [^\]]+\]|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|\b(?:uodo\.gov\.pl|maps\.google\.com\/help\/terms_maps|policies\.google\.com\/privacy)\b)/u;
 
-/** Splits a paragraph: e-mail addresses become links, an empty field stays visible as `missing`. */
+/** Splits a paragraph: e-mail addresses and the few pages we name become links, an empty field stays visible as `missing`. */
 export function legalParts(text: string): LegalPart[] {
   return text
     .split(SPECIAL)
@@ -76,7 +82,7 @@ export function legalParts(text: string): LegalPart[] {
     .map((part): LegalPart => {
       if (part.startsWith('[') && SPECIAL.test(part)) return { kind: 'missing', text: part };
       if (part.includes('@') && SPECIAL.test(part)) return { kind: 'link', text: part, href: `mailto:${part}` };
-      if (part === 'uodo.gov.pl') return { kind: 'link', text: part, href: 'https://uodo.gov.pl' };
+      if (SPECIAL.test(part)) return { kind: 'link', text: part, href: `https://${part}` };
       return { kind: 'text', text: part };
     });
 }
@@ -98,15 +104,15 @@ export function legalPlainText(doc: LegalDoc): string {
   ].join('\n\n');
 }
 
-/** Changes with any word or number of any language, but not when the owner fills in the company. */
+/** Changes with any word or number of any language, also of what is shown only with „Karta Google”, but not when the owner fills in the company. */
 export function legalFingerprint(id: DocId): string {
   const blank = Object.fromEntries(FIELDS.map((key) => [key, typeof OPERATOR[key] === 'string' ? '' : { pl: '', en: '', it: '' }])) as unknown as Operator;
   const text = (['pl', 'en', 'it'] as const)
     .filter((locale) => TEXTS[id][locale])
-    .map((locale) => {
-      const doc = getLegalDoc(id, locale, { ...blank, menuScanProvider: OPERATOR.menuScanProvider && 'x' });
+    .flatMap((locale) => [...new Set([false, true].map((google) => {
+      const doc = getLegalDoc(id, locale, { ...blank, menuScanProvider: OPERATOR.menuScanProvider && 'x' }, { google });
       return doc.short.join('\n') + legalPlainText(doc);
-    })
+    }))])
     .join('\n');
   let hash = 0xcbf29ce484222325n;
   for (const byte of new TextEncoder().encode(text)) hash = BigInt.asUintN(64, (hash ^ BigInt(byte)) * 0x100000001b3n);

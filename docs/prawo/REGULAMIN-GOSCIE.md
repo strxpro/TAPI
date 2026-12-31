@@ -3,7 +3,7 @@
 > **PROJEKT do sprawdzenia przez prawnika.** To nie jest porada prawna ani gotowy dokument.
 >
 > Plik powstaje z `src/view/legal/` poleceniem `node src/view/legal/check.mjs --export`. Uwagi nanoś tu, poprawki wchodzą tam.
-> Odcisk treści: `9e267ad1b87487cd` (wspólny dla wszystkich języków).
+> Odcisk treści: `3bb207c572588438` (wspólny dla wszystkich języków).
 
 Obowiązuje od 1 stycznia 2027.
 
@@ -121,6 +121,8 @@ Lokal też może odwołać rezerwację. Dostaniesz wtedy wiadomość z powodem, 
 Plan dnia, odległości, czas dojścia i koszty to podpowiedzi. Godziny i ceny mogą się zmienić, dlatego przed wyjściem sprawdź je w lokalu.
 
 W drodze patrz na ulicę, nie w telefon.
+
+Karta „Oceny i zdjęcia w Google” pokazuje treści Google Maps: rysuje ją Google, a my niczego z niej nie zapisujemy ani nie mieszamy z opiniami w TAPI. Gdy z niej korzystasz, obowiązują Cię warunki Google Maps (maps.google.com/help/terms_maps) i polityka prywatności Google (policies.google.com/privacy). *(Tylko gdy w panelu jest włączona „Karta Google”.)*
 
 ## 10. Skąd bierze się kolejność
 

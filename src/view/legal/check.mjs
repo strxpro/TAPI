@@ -43,7 +43,10 @@ if (args.includes('--export')) {
   await mkdir(DOCS, { recursive: true });
   for (const [id, name] of Object.entries(FILES)) {
     for (const locale of LANGUAGES[id]) {
-      const doc = legal.getLegalDoc(id, locale);
+      // The lawyer reads everything that can ever be on the screen, also what comes with „Karta Google”.
+      const doc = legal.getLegalDoc(id, locale, undefined, { google: true });
+      const always = new Set(legal.getLegalDoc(id, locale).sections.flatMap(({ body }) => body).map((block) => JSON.stringify(block)));
+      const marked = (block) => (always.has(JSON.stringify(block)) ? markdown(block) : `${markdown(block)} *(Tylko gdy w panelu jest włączona „Karta Google”.)*`);
       const status = legal.isApproved(id)
         ? `> Zatwierdzone: ${legal.APPROVED[id].by}, ${legal.APPROVED[id].on}.`
         : '> **PROJEKT do sprawdzenia przez prawnika.** To nie jest porada prawna ani gotowy dokument.';
@@ -52,7 +55,7 @@ if (args.includes('--export')) {
         `${status}\n>\n> Plik powstaje z \`src/view/legal/\` poleceniem \`node src/view/legal/check.mjs --export\`. Uwagi nanoś tu, poprawki wchodzą tam.\n> Odcisk treści: \`${legal.legalFingerprint(id)}\` (wspólny dla wszystkich języków).`,
         `${doc.validFrom}.`,
         doc.short.map((line) => `- ${line}`).join('\n'),
-        ...doc.sections.map((section, i) => [`## ${i + 1}. ${section.title}`, ...section.body.map(markdown)].join('\n\n')),
+        ...doc.sections.map((section, i) => [`## ${i + 1}. ${section.title}`, ...section.body.map(marked)].join('\n\n')),
       ].join('\n\n');
       await writeFile(join(DOCS, `${name}${locale === 'pl' ? '' : `.${locale}`}.md`), `${text}\n`);
     }

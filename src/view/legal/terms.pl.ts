@@ -129,6 +129,7 @@ export const termsPl = (o: Filled): Content => ({
       body: [
         'Plan dnia, odległości, czas dojścia i koszty to podpowiedzi. Godziny i ceny mogą się zmienić, dlatego przed wyjściem sprawdź je w lokalu.',
         'W drodze patrz na ulicę, nie w telefon.',
+        ...(o.showsGoogle ? ['Karta „Oceny i zdjęcia w Google” pokazuje treści Google Maps: rysuje ją Google, a my niczego z niej nie zapisujemy ani nie mieszamy z opiniami w TAPI. Gdy z niej korzystasz, obowiązują Cię warunki Google Maps (maps.google.com/help/terms_maps) i polityka prywatności Google (policies.google.com/privacy).'] : []),
       ],
     },
     {
