@@ -24,9 +24,11 @@ import type {
   Pace,
   PlanId,
   PlanLimits,
+  PlanWho,
   QueueKind,
   ReactionKey,
   ReportReason,
+  SpotKind,
   StickerKey,
   TalkEffect,
   TalkKind,
@@ -198,8 +200,11 @@ export const BOOKING = {
 
 export const PLANNER = {
   stops: { slow: 3, normal: 4, fast: 5 } satisfies Record<Pace, number>,
-  /** The longest plan that is accepted. */
-  maxStops: 6,
+  /** The longest day that is accepted, and the most days in one plan. */
+  maxStops: 8,
+  maxDays: 60,
+  /** Lengths to pick with one tap. */
+  quickDays: [1, 2, 3, 5, 7, 10, 14, 21, 30],
   /** Minutes at one place. */
   stay: { slow: 100, normal: 75, fast: 50 } satisfies Record<Pace, number>,
   /** The shortest and the longest stay a guest may choose by hand. */
@@ -217,10 +222,45 @@ export const PLANNER = {
   /** Metres per minute on foot, after a straight line is stretched by 1.3 for streets. */
   walkMPerMin: 75,
   streetFactor: 1.3,
-  /** No two stops farther apart than this. */
+  /** Nobody is sent farther than this on foot. */
   maxHopM: 2_500,
-  /** score = mood + interest + offer + event − distance × km. Closed or too expensive places are out. */
-  weights: { mood: 3, interest: 2, offer: 1, event: 2, rating: 0.5, perKm: 1.5 },
+  /**
+   * By tram, bus or car, only in a plan of more than one day (or when the guest adds such a place): so many metres a minute
+   * on the way stretched for streets, and minutes of waiting. `farM` from the centre is out of town: a plan of a few hours
+   * goes there only when it starts there.
+   */
+  ride: { mPerMin: 300, waitMin: 10, maxM: 14_000, perDay: 2, farM: 3_500 },
+  /** Always open, but nobody walks around the Planty at four. */
+  outdoors: { from: '06:00', to: '23:00' },
+  /** Hours nobody has confirmed (`check: hours`): planned only when nearly every museum is open, never on a Monday. */
+  unsure: { from: '10:00', to: '16:00', notOn: [1] },
+  /**
+   * What the company changes. `people` when nobody said how many, `moods` and `kinds` go up, `avoid` is out. A place with
+   * booking switched on that does not take so many people is out for everybody.
+   */
+  who: {
+    solo: { people: 1, moods: ['calm'], kinds: ['cafe', 'museum'], avoid: [], maxHopM: 2_500 },
+    pair: { people: 2, moods: ['romantic'], kinds: ['view'], avoid: [], maxHopM: 2_500 },
+    crew: { people: 4, moods: ['party', 'foodie'], kinds: [], avoid: [], maxHopM: 2_500 },
+    kids: { people: 3, moods: ['outdoors'], kinds: ['park', 'fun', 'sweets'], avoid: ['bar', 'club', 'party'], maxHopM: 1_500 },
+  } satisfies Record<PlanWho, { people: number; moods: readonly Mood[]; kinds: readonly string[]; avoid: readonly string[]; maxHopM: number }>,
+  maxPeople: 30,
+  /** When a kind is at its best, by the hour of arrival. A kind that is not here is fine at any hour. */
+  goodHours: {
+    cafe: [['07:00', '18:00']], sweets: [['08:00', '18:00']], restaurant: [['12:00', '15:30'], ['18:00', '22:00']], bar: [['18:00', '03:00']], club: [['21:00', '05:00']],
+    shop: [['10:00', '19:00']], museum: [['09:00', '17:00']], church: [['09:00', '18:00']], park: [['08:00', '20:00']], fun: [['09:00', '17:00']],
+    market: [['08:00', '15:00']], view: [['08:00', '21:00']], walk: [['08:00', '22:00']], landmark: [['08:00', '21:00']],
+  } as Record<string, readonly (readonly [string, string])[]>,
+  /** Something to eat, when it is time and the last such stop ended long enough ago. */
+  meals: { kinds: ['restaurant', 'cafe', 'sweets'], hours: [['08:00', '10:30'], ['12:00', '15:00'], ['18:00', '21:00']], afterMin: 150 },
+  /**
+   * score = mood + interest + offer + event + who + good hours + meal − the same kind again today − distance × km − a ride.
+   * Closed or too expensive places are out.
+   */
+  weights: { mood: 3, interest: 2, offer: 1, event: 2, rating: 0.5, perKm: 1.5, who: 1.5, hours: 2, meal: 3, again: 1.5, ride: 2.5 },
+  /** Proposals when a stop is being added, and letters of a search for one. */
+  options: 12,
+  searchMin: 2,
   savedPerPerson: 50,
 } as const;
 
@@ -588,6 +628,26 @@ export const INTERESTS: Record<InterestId, { name: L10n; kinds: readonly VenueKi
   markets: { name: { pl: 'Targi', en: 'Markets', it: 'Mercatini' }, kinds: ['shop'], events: ['market'] },
   books: { name: { pl: 'Książki', en: 'Books', it: 'Libri' }, kinds: ['shop', 'cafe'], events: ['workshop'] },
   vinyl: { name: { pl: 'Winyle', en: 'Vinyl', it: 'Vinili' }, kinds: ['shop', 'bar'], events: ['music'] },
+};
+
+/** Sights and walks of the planner. */
+export const SPOT_KINDS: Record<SpotKind, L10n> = {
+  landmark: { pl: 'Zabytek', en: 'Landmark', it: 'Monumento' },
+  museum: { pl: 'Muzeum', en: 'Museum', it: 'Museo' },
+  church: { pl: 'Świątynia', en: 'Church or synagogue', it: 'Chiesa o sinagoga' },
+  park: { pl: 'Park', en: 'Park', it: 'Parco' },
+  view: { pl: 'Widok', en: 'Viewpoint', it: 'Panorama' },
+  walk: { pl: 'Spacer', en: 'Walk', it: 'Passeggiata' },
+  market: { pl: 'Targ', en: 'Market', it: 'Mercato' },
+  fun: { pl: 'Frajda', en: 'Fun', it: 'Divertimento' },
+};
+
+/** Who goes, in the planner. */
+export const PLAN_WHO: Record<PlanWho, L10n> = {
+  solo: { pl: 'Solo', en: 'Just me', it: 'Da solo' },
+  pair: { pl: 'We dwoje', en: 'Two of us', it: 'In due' },
+  crew: { pl: 'Ekipa', en: 'A group', it: 'In gruppo' },
+  kids: { pl: 'Z dziećmi', en: 'With kids', it: 'Con bambini' },
 };
 
 export const EVENT_KINDS: Record<EventKind, L10n> = {

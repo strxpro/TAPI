@@ -76,7 +76,7 @@ export type NotificationTopic =
 export const PHOTO_BYTES = 6_000_000;
 export const MENU_ITEMS = 300;
 export const TEXT = { menuSection: 40, menuItem: 80, menuNote: 200, planName: 60 } as const;
-export const PLAN_STOPS = 6;
+export const PLAN_STOPS = 8;
 export const TIME_ZONE = 'Europe/Warsaw';
 
 /** `pickText` of the contract. */
