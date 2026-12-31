@@ -31,11 +31,20 @@ test('every letter can be read on every field, for each fifth degree, by day and
   assert.ok(worst < 12, 'the measure measures something');
 });
 
+/** Red, green and blue of a hex colour. */
+const rgb = (hex: string) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)) as [number, number, number];
+test('nothing dark is green or brown: the night is plum, and so is the ink', () => {
+  const dark = [tones(0).ink, tones(0).sub, ...Array.from({ length: 72 }, (_, i) => tones(i * 5, 'dark')).flatMap((t) => [t.mist, t.pale, t.glow, t.surf])];
+  for (const hex of dark) {
+    const [r, g, b] = rgb(hex);
+    assert.ok(g < b && g <= Math.max(r, b) - 8, `${hex} has more green than blue`);
+  }
+});
+
 test('the strong paint stays strong and changes softly from hue to hue', () => {
-  const channels = (hex: string) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
   for (let hue = 0; hue < 360; hue++) {
-    const now = channels(tones(hue).full);
-    const next = channels(tones(hue + 1).full);
+    const now = rgb(tones(hue).full);
+    const next = rgb(tones(hue + 1).full);
     assert.ok(Math.max(...now) - Math.min(...now) > 80, `${hue} is grey`);
     now.forEach((v, i) => assert.ok(Math.abs(v - next[i]!) < 26, `a jump at ${hue}`));
   }
@@ -54,6 +63,8 @@ test('worlds and tones by name can be read', () => {
 test('the hue of a place: its own, then of its kind, then a steady one from its id', () => {
   assert.equal(hueFor({ id: 'a', kind: 'cafe', hue: 210.4 }), 210);
   assert.equal(hueFor({ id: 'a', kind: 'cafe', hue: null }), KIND_HUE.cafe);
+  assert.equal(hueFor({ id: 'a', hue: 165 }), KIND_HUE.other, 'a green wall makes a lagoon');
+  assert.equal(hueFor({ id: 'a', hue: 140 }), KIND_HUE.culture, '… or a lime, never a forest');
   assert.equal(hueFor('cafe'), KIND_HUE.cafe);
   assert.equal(hueFor('biz'), WORLD_HUE.biz);
   assert.equal(hueFor(-10), 350);

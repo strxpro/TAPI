@@ -28,10 +28,10 @@
   --t-nav: var(--t-note);
 
   /* What paper throws on the paper under it. */
-  --cast: rgba(16, 36, 31, 0.22);
-  --lift: 0 10px 26px -18px rgba(16, 36, 31, 0.3);
-  --lift-high: 0 20px 44px -28px rgba(16, 36, 31, 0.6);
-  --lift-button: 0 14px 26px -18px rgba(16, 36, 31, 0.7);
+  --cast: rgba(40, 22, 60, 0.2);
+  --lift: 0 10px 26px -18px rgba(40, 22, 60, 0.3);
+  --lift-high: 0 20px 44px -28px rgba(40, 22, 60, 0.55);
+  --lift-button: 0 14px 26px -18px rgba(40, 22, 60, 0.6);
 
   --fade: 180ms;
   --press: 120ms;

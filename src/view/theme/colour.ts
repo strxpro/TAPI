@@ -4,7 +4,8 @@
  */
 export type Look = 'light' | 'dark';
 
-export const INK = '#10241F';
+/** Plum so deep that it reads as black: warm beside every paint, and never green. */
+export const INK = '#1C1626';
 export const WHITE = '#FFFFFF';
 
 /** Five steps of one hue, and what is written on them. */
@@ -59,12 +60,30 @@ export function oklch(L: number, C: number, H: number): string {
 }
 
 /**
+ * The night is plum, and the colour of the screen shines into it: the two are added, not painted over each other.
+ * Dark orange, yellow, lime and mint are brown, olive and forest, so what they add is their brighter neighbour, red on
+ * one side and blue on the other, and less of it the closer they are to `MOSS`. `plum` and `own`: how strong each is.
+ */
+const PLUM = 304;
+const MOSS = 110;
+const [RED, BLUE] = [20, 222] as const;
+function night(L: number, plum: number, own: number, hue: number): string {
+  const murky = hue > RED && hue < BLUE;
+  const far = Math.abs(hue - MOSS) / (hue < MOSS ? MOSS - RED : BLUE - MOSS);
+  const lent = murky ? own * far ** 0.6 : own;
+  const [p, h] = [PLUM, murky ? (hue < MOSS ? RED : BLUE) : hue].map((deg) => (deg * Math.PI) / 180) as [number, number];
+  const a = plum * Math.cos(p) + lent * Math.cos(h);
+  const b = plum * Math.sin(p) + lent * Math.sin(h);
+  return oklch(L, Math.hypot(a, b), (Math.atan2(b, a) * 180) / Math.PI);
+}
+
+/**
  * The strong paint is not equally light all around the circle: yellow is strong when it is light, orange when it is
  * deep. These are the papers of the owner's favourite sketch, the hues between them lie between.
  */
 const PAINT: readonly (readonly [hue: number, L: number, C: number])[] = [
-  [15, 0.755, 0.15], [37, 0.705, 0.192], [62, 0.79, 0.165], [92, 0.875, 0.175], [112, 0.875, 0.18], [131, 0.835, 0.185], [150, 0.82, 0.17],
-  [166, 0.835, 0.165], [195, 0.835, 0.12], [232, 0.79, 0.115], [262, 0.745, 0.125], [293, 0.768, 0.131], [325, 0.785, 0.15], [355, 0.823, 0.113],
+  [5, 0.72, 0.195], [22, 0.72, 0.19], [37, 0.72, 0.19], [62, 0.8, 0.168], [92, 0.88, 0.178], [125, 0.875, 0.19], [150, 0.86, 0.18],
+  [166, 0.86, 0.16], [203, 0.845, 0.13], [232, 0.8, 0.13], [262, 0.755, 0.14], [293, 0.775, 0.14], [325, 0.79, 0.165], [354, 0.82, 0.12],
 ];
 function paint(hue: number): [L: number, C: number] {
   const h = turn(hue);
@@ -88,25 +107,25 @@ export function tones(hue: number, look: Look = 'light', cobalt = false): Tones 
   if (known) return known;
   // Yellow needs more light and more strength to stay yellow, or it turns into sand.
   const sun = Math.max(0, 1 - Math.abs(h - 95) / 32);
-  // Dark yellow is olive: its shades lean towards amber.
+  // Letters in dark yellow are olive: they lean towards amber.
   const shade = h - 18 * sun;
   const full = cobalt ? COBALT : oklch(...paint(h), h);
   const onfull = cobalt ? WHITE : INK;
   const made: Tones =
     look === 'light'
       ? {
-          mist: oklch(0.977 + 0.008 * sun, 0.02 + 0.014 * sun, h),
-          pale: oklch(0.944 + 0.016 * sun, 0.048 + 0.03 * sun, h),
-          glow: oklch(0.895 + 0.03 * sun, 0.095 + 0.035 * sun, h),
-          full, onfull, surf: WHITE, ink: INK, sub: '#475A54', hair: 'rgba(16,36,31,0.11)',
-          deep: oklch(0.465, 0.13, shade),
+          mist: oklch(0.977 + 0.008 * sun, 0.024 + 0.016 * sun, h),
+          pale: oklch(0.942 + 0.018 * sun, 0.056 + 0.03 * sun, h),
+          glow: oklch(0.893 + 0.032 * sun, 0.108 + 0.03 * sun, h),
+          full, onfull, surf: WHITE, ink: INK, sub: '#574E63', hair: 'rgba(28,22,38,0.1)',
+          deep: oklch(0.47, 0.15, shade),
         }
       : {
-          mist: oklch(0.232, 0.042, shade),
-          pale: oklch(0.345, 0.06, shade),
-          glow: oklch(0.42, 0.09, shade),
-          full, onfull, surf: oklch(0.292, 0.046, shade), ink: oklch(0.975, 0.012, h), sub: oklch(0.835, 0.028, h), hair: 'rgba(255,255,255,0.15)',
-          deep: oklch(0.87, 0.11, h),
+          mist: night(0.232, 0.05, 0.03, h),
+          pale: night(0.35, 0.062, 0.062, h),
+          glow: night(0.43, 0.062, 0.1, h),
+          full, onfull, surf: night(0.295, 0.055, 0.042, h), ink: oklch(0.98, 0.01, h), sub: oklch(0.85, 0.03, h), hair: 'rgba(255,255,255,0.14)',
+          deep: oklch(0.87, 0.12, h),
         };
   memo.set(key, made);
   return made;

@@ -15,12 +15,12 @@ export type Pair = readonly [field: string, letters: string];
 
 /* ─────────────────────────────────────────────────────────── hues ── */
 
-/** The guest is mint, the business is the sun, the panel of TAPI is cobalt. */
-export const WORLD_HUE: Record<World, number> = { guest: 166, biz: 92, admin: COBALT_HUE };
+/** The guest is a raspberry, the business is the sun, the panel of TAPI is cobalt. */
+export const WORLD_HUE: Record<World, number> = { guest: 5, biz: 92, admin: COBALT_HUE };
 
 /** Every kind of place is a paper of its own. The bar and the club are both an evening. */
 export const KIND_HUE: Record<VenueKind, number> = {
-  restaurant: 37, cafe: 91, sweets: 355, shop: 232, bar: 293, club: 303, culture: 131, beauty: 325, stay: 262, other: 195,
+  restaurant: 37, cafe: 91, sweets: 355, shop: 232, bar: 293, club: 303, culture: 125, beauty: 325, stay: 262, other: 203,
 };
 
 /** What has a colour of its own. A venue fits as it is. */
@@ -32,22 +32,27 @@ export interface Coloured {
 }
 export type Barwa = Coloured | VenueKind | World | number;
 
+/** A green wall in the photograph does not make a green screen: what lies between lime and lagoon goes to the nearer one. */
+const airy = (hue: number): number => (hue <= KIND_HUE.culture || hue >= KIND_HUE.other ? hue : hue < 160 ? KIND_HUE.culture : KIND_HUE.other);
+/** Its own light, or that of its kind. */
+const ownOf = ({ hue, kind }: Coloured): number | undefined => (typeof hue === 'number' ? airy(whole(hue)) : kind && KIND_HUE[kind]);
+
 const known = new Map<string, number>();
 /** From now on the bare id is enough: `toneFor(id)`. For the place where answers of the API arrive. */
 export function rememberHue(what: Coloured): void {
-  const hue = what.hue ?? (what.kind ? KIND_HUE[what.kind] : undefined);
+  const hue = ownOf(what);
   if (hue !== undefined) known.set(what.id, hue);
 }
 
 /** For people, rooms and plans, which have no kind: far enough from each other to be told apart. */
-const SPREAD = [37, 62, 91, 131, 166, 195, 232, 262, 293, 325, 355, 15] as const;
+const SPREAD = [5, 22, 37, 62, 91, 125, 203, 232, 262, 293, 325, 355] as const;
 function spread(id: string): number {
   let hash = 0x811c9dc5;
   for (let i = 0; i < id.length; i++) hash = Math.imul(hash ^ id.charCodeAt(i), 0x01000193);
   // Ids often differ in the last letter only: stir until every bit counts.
   hash = Math.imul(hash ^ (hash >>> 16), 0x85ebca6b);
   hash = Math.imul(hash ^ (hash >>> 13), 0xc2b2ae35);
-  return SPREAD[((hash ^ (hash >>> 16)) >>> 0) % SPREAD.length] ?? 166;
+  return SPREAD[((hash ^ (hash >>> 16)) >>> 0) % SPREAD.length] ?? WORLD_HUE.guest;
 }
 
 const whole = (hue: number) => ((Math.round(hue) % 360) + 360) % 360;
@@ -55,7 +60,7 @@ const whole = (hue: number) => ((Math.round(hue) % 360) + 360) % 360;
 export function hueFor(what: Barwa | string): number {
   if (typeof what === 'number') return whole(what);
   if (typeof what === 'string') return what in KIND_HUE ? KIND_HUE[what as VenueKind] : what in WORLD_HUE ? WORLD_HUE[what as World] : whole(known.get(what) ?? spread(what));
-  return whole(what.hue ?? (what.kind ? KIND_HUE[what.kind] : (known.get(what.id) ?? spread(what.id))));
+  return whole(ownOf(what) ?? known.get(what.id) ?? spread(what.id));
 }
 
 export type HueTone = `h${number}`;
@@ -82,7 +87,7 @@ export function paint(el: HTMLElement, what: Barwa): void {
 /* ───────────────────────────────────────── the names of the first design ── */
 
 /** Nine fields that are asked for by name. */
-const NAMED = { pink: 350, amber: 62, indigo: 275, forest: 150, lemon: 100, wine: 10, teal: 190, sky: 232, lime: 128 } as const;
+const NAMED = { pink: 350, amber: 62, indigo: 275, forest: 140, lemon: 95, wine: 14, teal: 203, sky: 232, lime: 125 } as const;
 export type PlaceTone = keyof typeof NAMED | HueTone;
 
 /** What a block is for. */

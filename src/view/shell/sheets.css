@@ -1,6 +1,6 @@
 /* A sheet stands on the menu and never under it: what is over the menu can always be left through the menu. */
 .sheet-room { position: absolute; inset: 0; z-index: 5; }
-.scrim { position: absolute; inset: 0; background: color-mix(in srgb, var(--onfull) 52%, transparent); }
+.scrim { position: absolute; inset: 0; background: color-mix(in srgb, var(--black) 38%, transparent); }
 /* What lies under a sheet that is leaving can be touched at once. */
 .sheet-room[data-leaving] .scrim { pointer-events: none; }
 .sheet-lift {

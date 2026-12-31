@@ -1,20 +1,19 @@
-/* The edge of the phone goes on into the glass. Over screens, sheets and the panel; only the keyboard and the scanner send it away. */
+/* A light shelf from side to side: white by day, the plum of the screen by night. Over screens, sheets and the panel; only the keyboard and the scanner send it away. */
 .nav {
   position: absolute; z-index: 8; left: 0; right: 0; bottom: 0; height: calc(var(--nav) + var(--nav-low));
   pointer-events: none; will-change: transform;
-  --edge-ground: var(--black); --edge-ink: color-mix(in srgb, var(--white) 86%, var(--black));
+  --edge-ground: var(--surf); --edge-ink: var(--ink);
 }
 .nav-bar { position: relative; height: 100%; display: flex; pointer-events: auto; touch-action: pan-y; }
 .nav svg { overflow: visible; }
 .nav-edge, .nav-ball { position: absolute; left: 0; top: 0; width: 1px; height: 1px; pointer-events: none; }
-/* The thin light keeps it in sight on a dark screen. */
-.nav-edge path { fill: var(--edge-ground); stroke: color-mix(in srgb, var(--white) 16%, var(--black)); stroke-width: 1.5px; }
+/* The thin line, half of it under the paper, keeps it in sight on a screen as light as itself. */
+.nav-edge path { fill: var(--edge-ground); stroke: color-mix(in srgb, var(--ink) 13%, transparent); stroke-width: 3px; paint-order: stroke; transition: fill 260ms ease; }
 
 .nav-tab { position: relative; flex: 1 1 0; min-width: min-content; height: 100%; display: flex; align-items: flex-start; justify-content: center; color: var(--edge-ink); outline: 0; }
 .nav-body { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; height: var(--nav); padding: 8px 8px 0; }
 .nav-icon, .nav-ink-icon { display: block; width: 25px; height: 25px; line-height: 0; }
 .nav-word, .nav-ink-word { font-size: min(max(12.5px, 0.8125rem), calc((var(--bar, 390px) - 82px) / var(--words, 21))); line-height: 1.2; font-weight: 700; letter-spacing: 0; white-space: nowrap; }
-.nav-tab[data-lit] { color: var(--white); }
 
 /* A door: an arch in the colour of the screen. menu.ts moves it and holds its words in place. */
 .nav-door {
@@ -39,6 +38,6 @@
 .nav-ball-skin { fill: var(--full); transition: fill 200ms ease; }
 .nav-ball-t { fill: var(--onfull); }
 
-.nav-tab:focus-visible::after { content: ''; position: absolute; z-index: 3; inset: 3px 5px calc(var(--nav-low) - 1px); border-radius: var(--r-small); border: 2px solid var(--white); box-shadow: 0 0 0 2px var(--black); }
+.nav-tab:focus-visible::after { content: ''; position: absolute; z-index: 3; inset: 3px 5px calc(var(--nav-low) - 1px); border-radius: var(--r-small); border: 2px solid var(--ink); }
 html[data-typing] .nav { translate: 0 130px; visibility: hidden; transition: translate var(--kb-ms, 200ms) ease-in, visibility 0s var(--kb-ms, 200ms); }
-@media (prefers-reduced-motion: reduce) { html[data-typing] .nav, .nav-door, .nav-ball-skin { transition: none; } }
+@media (prefers-reduced-motion: reduce) { html[data-typing] .nav, .nav-door, .nav-ball-skin, .nav-edge path { transition: none; } }

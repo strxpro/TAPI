@@ -10,7 +10,7 @@ import { defineCopy, useFormat, useLocale, useT } from '../i18n/core';
 import { glossary } from '../i18n/glossary';
 import { Icon } from '../kit/icons';
 import { Pasek } from '../kit/Pasek';
-import { barwa } from '../theme';
+import { barwa, WORLD_HUE } from '../theme';
 import { gate, router, sheets } from './app';
 import { Face, levelShare, usePoints } from './Corner';
 import { CARDS, chooseCard, useCard, type Card } from './cards';
@@ -35,7 +35,7 @@ const copy = defineCopy({
     level: '{level}, al livello {next} mancano {left}', top: '{level}, più in alto non si va', stranger: 'Il tuo pannello', strangerText: 'Accedi e i punti inizieranno ad accumularsi',
   },
 });
-const MINT = 172;
+const MINE = WORLD_HUE.guest;
 const NEW = 37;
 
 export default function Panel({ entryKey, active, close }: SheetProps<'me'>) {
@@ -82,7 +82,7 @@ function Cards({ active, close, children }: { active: boolean; close(): void; ch
       <Pasek<Card>
         label={t('cards')} value={card} onChange={choose}
         options={CARDS.map((id) => ({
-          id, name: t(id), hue: MINT,
+          id, name: t(id), hue: MINE,
           ...(id === 'news' && session?.unread ? { label: t('unread'), art: <i className="pan-new" {...barwa(NEW)} /> } : {}),
         }))}
       />

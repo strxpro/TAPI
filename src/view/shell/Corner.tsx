@@ -39,7 +39,7 @@ export function Face({ session, share }: { session: Session | undefined; share: 
   return (
     <>
       <span className="ava-face">{url && !error ? <img src={url} alt="" draggable={false} /> : letter || <Icon name="user" size={22} weight={1.9} label={t('guest')} />}</span>
-      <svg className="ava-ring" viewBox="0 0 52 52" aria-hidden="true" {...barwa(166)}>
+      <svg className="ava-ring" viewBox="0 0 52 52" aria-hidden="true" {...barwa('guest')}>
         <circle cx="26" cy="26" r="23.5" />
         {share > 0 && <circle className="ava-ring-on" cx="26" cy="26" r="23.5" pathLength="100" strokeDasharray="100 100" strokeDashoffset={100 - Math.max(3, share * 100)} />}
       </svg>

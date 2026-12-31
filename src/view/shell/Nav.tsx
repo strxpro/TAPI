@@ -1,6 +1,6 @@
 /**
- * The menu: a dark edge from side to side that belongs to the phone, five words and signs on it, and a door in the
- * colour of the screen where you are. How it moves is in menu.ts.
+ * The menu: a light shelf from side to side, five words and signs on it, and a door in the full colour of the screen
+ * where you are. How it moves is in menu.ts.
  */
 import { memo, useEffect, useLayoutEffect, useRef, type PointerEvent } from 'react';
 import { feel } from '../feel/feel';
@@ -118,7 +118,7 @@ export const Nav = memo(function Nav({ world, tab, screen, badges, frameRef }: P
   };
 
   return (
-    <nav className="nav" ref={frameRef}>
+    <nav className="nav" ref={frameRef} {...dress(light ?? hueOfTab(tab))}>
       <div ref={bar} className="nav-bar" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
         onClickCapture={(event) => {
           if (!pulled.current) return;
