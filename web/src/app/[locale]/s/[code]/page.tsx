@@ -5,7 +5,7 @@ import { Note } from '@/components/Note';
 import { Hours, Menu, Offers } from '@/components/VenueParts';
 import { common } from '@/copy/common';
 import { venue as copy } from '@/copy/venue';
-import { openInApp } from '@/lib/appLink';
+import { getApp, openInApp } from '@/lib/appLink';
 import { barwa } from '@/lib/barwa';
 import { attempt, data, menuOf, venueBy } from '@/lib/data';
 import { webApp } from '@/lib/env';
@@ -57,8 +57,8 @@ export default async function StandPage({ params }: LinkParams<'code'>) {
         <p className={s.row}>
           {webApp ? <a className={s.button} href={app}>{t.stand.browser}</a> : (
             <>
-              <a className={s.button} href={localePath(locale, '/pobierz')}>{t.stand.get}</a>
-              <a className={`${s.button} ${s.quiet}`} href={app}>{t.stand.has}</a>
+              <a className={s.button} href={getApp(locale)}>{t.stand.get}</a>
+              {app !== getApp(locale) && <a className={`${s.button} ${s.quiet}`} href={app}>{t.stand.has}</a>}
             </>
           )}
         </p>

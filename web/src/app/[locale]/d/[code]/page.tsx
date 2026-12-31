@@ -4,7 +4,7 @@ import { Podpis } from '@/components/Czolo';
 import { Lead, Note } from '@/components/Note';
 import { Okno } from '@/components/Okno';
 import { links as copy } from '@/copy/links';
-import { openInApp } from '@/lib/appLink';
+import { getApp, openInApp } from '@/lib/appLink';
 import { barwa } from '@/lib/barwa';
 import { webApp } from '@/lib/env';
 import { attempt, data } from '@/lib/data';
@@ -30,6 +30,8 @@ export default async function PlanPage({ params }: LinkParams<'code'>) {
   }
   const plan = answer.value;
   const { stops, walkM, costGrosze } = plan.draft;
+  // Never two buttons to one page.
+  const [app, get] = [await openInApp('plan', code, locale), getApp(locale)];
   return (
     <article className={s.page} {...barwa(232)}>
       <Lead title={fill(t.plan.title, { name: plan.name })}>
@@ -41,8 +43,8 @@ export default async function PlanPage({ params }: LinkParams<'code'>) {
         ].filter(Boolean).join(' · ')}
       </p>
       <p className={s.row}>
-        <a className={s.button} href={await openInApp('plan', code, locale)}>{t.open}</a>
-        {!webApp && <a className={`${s.button} ${s.quiet}`} href={localePath(locale, '/pobierz')}>{t.get}</a>}
+        {app !== get && <a className={s.button} href={app}>{t.open}</a>}
+        {!webApp && <a className={app === get ? s.button : `${s.button} ${s.quiet}`} href={get}>{t.get}</a>}
       </p>
       </Lead>
       {stops.length === 0 && <p>{t.plan.empty}</p>}

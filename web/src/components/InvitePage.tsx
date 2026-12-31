@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { cleanCode, type InvitePreview, type Locale, type TalkPreview } from '@tapi/api/contract';
 import { CITY } from '@tapi/config/business';
 import { links as copy } from '@/copy/links';
-import { openInApp } from '@/lib/appLink';
+import { getApp, openInApp } from '@/lib/appLink';
 import { barwa } from '@/lib/barwa';
 import { attempt, data } from '@/lib/data';
 import { dateTime } from '@/lib/format';
@@ -69,12 +69,14 @@ export async function InvitePage({ kind, code: typed, locale }: { kind: Kind; co
   }
   const invite = answer.value;
   const { title, body } = words(invite, locale);
+  // Never two buttons to one page.
+  const [app, get] = [await openInApp(kind, code, locale), getApp(locale)];
   const low = (
     <>
       {body}
       <p className={s.row}>
-        <a className={s.button} href={await openInApp(kind, code, locale)}>{t.open}</a>
-        {!webApp && <a className={`${s.button} ${s.quiet}`} href={localePath(locale, '/pobierz')}>{t.get}</a>}
+        {app !== get && <a className={s.button} href={app}>{t.open}</a>}
+        {!webApp && <a className={app === get ? s.button : `${s.button} ${s.quiet}`} href={get}>{t.get}</a>}
       </p>
       <p>{fill(t.code, { code })}. {t.codeHelp}</p>
     </>

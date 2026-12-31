@@ -7,7 +7,8 @@ import { Wizytowki } from '@/components/Wizytowki';
 import { venues as copy } from '@/copy/venues';
 import { barwa } from '@/lib/barwa';
 import { data, orEmpty } from '@/lib/data';
-import { appUrl, contactEmail } from '@/lib/env';
+import { getApp } from '@/lib/appLink';
+import { appUrl, contactEmail, inStores } from '@/lib/env';
 import { count, money } from '@/lib/format';
 import { fill, localePath } from '@/lib/i18n';
 import { pageMeta } from '@/lib/meta';
@@ -56,7 +57,10 @@ export default async function ForVenues({ params }: LocaleParams) {
     [p.rows.sponsored, (id) => yes(PLANS[id].sponsored)],
   ];
   const flat = (text: string) => text.replace(/\n/g, ' ');
-  const show = appUrl && <a className={s.button} href={`${appUrl.replace(/\/+$/, '')}/#/firma`}>{sample ? t.begin.demo : t.begin.app}<Icon name="arrow" size={17} weight={2.2} /></a>;
+  // „Zacznij” always ends with a button that does something: the app, or whoever answers, or where the app will be.
+  const start = appUrl ? { href: `${appUrl.replace(/\/+$/, '')}/#/firma`, word: sample ? t.begin.demo : t.begin.app, how: sample ? t.begin.demoHow : t.begin.appHow }
+    : contactEmail && !inStores ? { href: '#kontakt', word: t.begin.write, how: t.begin.writeHow }
+      : { href: getApp(locale), word: inStores ? t.begin.get : t.begin.soon, how: inStores ? t.begin.getHow : t.begin.soonHow };
   const { items: places } = await orEmpty(data.read('venues.list', { limit: 24 }), { items: [], cursor: null });
   const cards = places.filter((place) => place.cover && !place.sponsored && place.name.length < 11).slice(0, 5);
   const more = <Icon name="arrow" size={20} weight={2.4} />;
@@ -105,7 +109,7 @@ export default async function ForVenues({ params }: LocaleParams) {
             <li key={step.word}><span aria-hidden="true">{i + 1}</span><div><h3>{step.word}</h3><p>{fill(step.body, { stand: money(PRICES.stand.one, locale) })}</p></div></li>
           ))}
         </ol>
-        {show && <div className={b.show}>{show}<p>{sample ? t.begin.demoHow : t.begin.appHow}</p></div>}
+        <div className={b.show}><a className={s.button} href={start.href}>{start.word}<Icon name="arrow" size={17} weight={2.2} /></a><p>{start.how}</p></div>
       </section>
 
       <section className={b.white} aria-labelledby="ceny">

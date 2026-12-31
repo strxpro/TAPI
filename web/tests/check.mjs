@@ -97,7 +97,50 @@ const json = async (page) => JSON.parse(await page.locator('script[type="applica
 /* ── without a database ── */
 console.log('\nBez bazy');
 const demo = await site(3310, { TAPI_SUPABASE_URL: '', TAPI_SUPABASE_KEY: '' });
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1';
 try {
+  await test('before the stores an iPhone and a computer are never sent to an app that is not there', async () => {
+    for (const agent of [IPHONE, 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.6 Safari/605.1.15'])
+      for (const path of ['/v/zorzyk', '/s/ZRZYK222', '/k/abc', '/it/v/zorzyk']) {
+        const html = await (await fetch(`${demo.url}${path}`, { headers: { 'user-agent': agent } })).text();
+        assert.doesNotMatch(html, /href="(?:tapi|intent):/, path);
+        assert.match(html, path.startsWith('/it') ? /href="\/it\/pobierz"/ : /href="\/pobierz"/, path);
+        assert.ok(!html.includes('Mam aplikację'), path);
+      }
+  });
+  await test('„Zacznij” of a venue ends with a button that leads somewhere, in three languages', async () => {
+    const context = await phone();
+    for (const [, prefix] of LOCALES) {
+      const page = await visit(context, `${demo.url}${prefix}/dla-lokali`);
+      const button = page.locator('section[aria-labelledby="start"] a');
+      assert.equal(await button.count(), 1, prefix);
+      const href = await button.getAttribute('href');
+      if (href.startsWith('#')) assert.equal(await page.locator(href).count(), 1, href);
+      else assert.equal((await fetch(new URL(href, demo.url))).status, 200, href);
+      assert.ok((await button.boundingBox()).height >= 44);
+      await page.close();
+    }
+    await context.close();
+  });
+  await test('the words beside the phone keep their tails off the sentence below', async () => {
+    for (const width of [390, 1280]) for (const [, prefix] of LOCALES) {
+      const context = await phone('pl-PL', { viewport: { width, height: 844 } });
+      const page = await visit(context, `${demo.url}${prefix}/`);
+      const gaps = await page.evaluate(() => [...document.querySelectorAll('button[aria-pressed] b')].filter((b) => b.offsetParent && b.nextElementSibling).map((b) => {
+        const style = getComputedStyle(b);
+        const pen = document.createElement('canvas').getContext('2d');
+        pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        const ink = pen.measureText(b.textContent);
+        const line = parseFloat(style.lineHeight);
+        // Where the ink of the last line ends: half of the leading is above the letters, half below.
+        const below = (line - ink.fontBoundingBoxAscent - ink.fontBoundingBoxDescent) / 2 + ink.fontBoundingBoxDescent - ink.actualBoundingBoxDescent;
+        return below + parseFloat(style.paddingBottom);
+      }));
+      assert.ok(gaps.length, `${width}${prefix}`);
+      assert.ok(Math.min(...gaps) >= 0, `${width}${prefix}: ${gaps}`);
+      await context.close();
+    }
+  });
   const contexts = { pl: await phone(), en: await phone('en-GB'), it: await phone('it-IT') };
   for (const [locale, prefix] of LOCALES) {
     for (const path of PAGES) {
@@ -360,7 +403,7 @@ const live = await site(3311, {
   TAPI_ANDROID_SHA256: Array(32).fill('AB').join(':'), TAPI_APP_STORE_ID: '1234567890', TAPI_PLAY_PUBLISHED: '1',
 });
 try {
-  const context = await phone();
+  const context = await phone('pl-PL', { userAgent: IPHONE });
   await test('venue: everything the owner gave, dangerous name harmless', async () => {
     const page = await visit(context, `${live.url}/v/testowa`, { shot: 'live-v' });
     await basics(page);
@@ -381,6 +424,11 @@ try {
     const response = await fetch(`${live.url}/v/11111111-1111-4111-8111-111111111111`, { redirect: 'manual' });
     assert.equal(response.status, 308);
     assert.equal(response.headers.get('location'), '/v/testowa');
+  });
+  await test('a computer goes to the stores, not to an address it cannot open', async () => {
+    const html = await (await fetch(`${live.url}/v/testowa`)).text();
+    assert.doesNotMatch(html, /href="tapi:/);
+    assert.match(html, /href="\/pobierz"/);
   });
   await test('Android gets a button that also works without the app', async () => {
     const android = await phone('pl-PL', { userAgent: 'Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 Chrome/140 Mobile Safari/537.36' });
