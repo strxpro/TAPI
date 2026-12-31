@@ -60,8 +60,10 @@ function Inside({ offer, dishes, draft, price, countOf, onDraft, onDone }: Omit<
           <Segments label={m('order')} options={[{ id: 'card', name: m('card') }, { id: 'cheap', name: m('cheap') }]} value={draft.cheap ? 'cheap' : 'card'} onChange={(id) => onDraft({ ...draft, cheap: id === 'cheap' })} />
         </>
       ) : null}
-      <Button disabled={!count} onPress={() => count && onDone(draft)}>{count ? m('show', { count }) : m('none')}</Button>
-      <TextButton onPress={() => { feel('cofnij'); onDraft(ANY); }} disabled={!howMany(draft)}>{m('clear')}</TextButton>
+      <div className="m-done">
+        <Button disabled={!count} onPress={() => count && onDone(draft)}>{count ? m('show', { count }) : m('none')}</Button>
+        <TextButton onPress={() => { feel('cofnij'); onDraft(ANY); }} disabled={!howMany(draft)}>{m('clear')}</TextButton>
+      </div>
     </div>
   );
 }

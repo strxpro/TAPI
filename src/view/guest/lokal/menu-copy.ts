@@ -11,7 +11,7 @@ export const menuCopy = defineCopy({
     nothing: 'Nie ma tego w menu', nothingText: 'Spróbuj innego słowa albo zdejmij filtry.', all: 'Pokaż całe menu',
     empty: 'Menu jeszcze tu nie ma', emptyText: 'Lokal go nie podał. Najszybciej powie Ci sam.', toVenue: 'Wróć do lokalu', call: 'Zadzwoń', site: 'Strona',
     drawing: 'Rysunek, bo lokal nie dodał zdjęcia', drawings: 'Rysunki stoją tam, gdzie lokal nie dodał zdjęcia.',
-    send: 'Wyślij', toPlan: 'Do planu', inPlan: 'Lokal w planie', link: 'Inaczej', failed: 'Nie poszło. Spróbuj jeszcze raz.', sendTo: 'Wyślij: {name}', open: 'Otwórz rozmowę: {name}',
+    send: 'Wyślij', toPlan: 'Do planu', inPlan: 'W planie', link: 'Inaczej', failed: 'Nie poszło. Spróbuj jeszcze raz.', sendTo: 'Wyślij: {name}', open: 'Otwórz rozmowę: {name}',
     dishText: '{dish}, {price}. Idziemy?', dishTextFree: '{dish}. Idziemy?', whole: { one: 'Całe menu, {count} pozycja', few: 'Całe menu, {count} pozycje', many: 'Całe menu, {count} pozycji' },
   },
   en: {
@@ -23,7 +23,7 @@ export const menuCopy = defineCopy({
     nothing: 'Not on the menu', nothingText: 'Try another word or drop the filters.', all: 'Show the whole menu',
     empty: 'No menu here yet', emptyText: 'The venue has not given one. Asking them is quickest.', toVenue: 'Back to the venue', call: 'Call', site: 'Website',
     drawing: 'A drawing: the venue has added no photo', drawings: 'Drawings stand where the venue has added no photo.',
-    send: 'Send', toPlan: 'Add to plan', inPlan: 'Venue in your plan', link: 'Another way', failed: 'Not sent. Try again.', sendTo: 'Send to {name}', open: 'Open the chat: {name}',
+    send: 'Send', toPlan: 'Add to plan', inPlan: 'In your plan', link: 'Another way', failed: 'Not sent. Try again.', sendTo: 'Send to {name}', open: 'Open the chat: {name}',
     dishText: '{dish}, {price}. Shall we go?', dishTextFree: '{dish}. Shall we go?', whole: { one: 'Whole menu, {count} item', other: 'Whole menu, {count} items' },
   },
   it: {
@@ -35,7 +35,7 @@ export const menuCopy = defineCopy({
     nothing: 'Non è nel menu', nothingText: 'Prova un’altra parola o togli i filtri.', all: 'Mostra tutto il menu',
     empty: 'Qui il menu non c’è ancora', emptyText: 'Il locale non l’ha indicato. Fai prima a chiedere a loro.', toVenue: 'Torna al locale', call: 'Chiama', site: 'Sito',
     drawing: 'Un disegno: il locale non ha aggiunto foto', drawings: 'I disegni stanno dove il locale non ha aggiunto foto.',
-    send: 'Invia', toPlan: 'Nel piano', inPlan: 'Locale nel piano', link: 'Altro modo', failed: 'Non è partito. Riprova.', sendTo: 'Invia a {name}', open: 'Apri la chat: {name}',
+    send: 'Invia', toPlan: 'Al piano', inPlan: 'Nel piano', link: 'Altro modo', failed: 'Non è partito. Riprova.', sendTo: 'Invia a {name}', open: 'Apri la chat: {name}',
     dishText: '{dish}, {price}. Ci andiamo?', dishTextFree: '{dish}. Ci andiamo?', whole: { one: 'Tutto il menu, {count} voce', other: 'Tutto il menu, {count} voci' },
   },
 });

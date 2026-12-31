@@ -21,6 +21,7 @@
 .m-screen .k-main { --gap: 0px; }
 .m-screen .k-head { position: sticky; z-index: 6; top: 0; }
 .m-screen .k-head::before { content: ''; position: absolute; z-index: -1; inset: calc(-1 * var(--safe-top, 0px) - 8px) calc(-1 * var(--edge)) -4px; background: var(--full); }
+.m-screen .k-iconbutton[data-look=glass] { color: var(--p-ink); }
 .m-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; height: calc(112px + var(--more)); }
 .m-hero > .nazwa { flex: 1; min-width: 0; padding-bottom: 6px; }
 .m-hero > span { position: relative; flex: none; width: 116px; height: 112px; }
@@ -74,7 +75,7 @@
 .m-words > .m-was { -webkit-line-clamp: 4; }
 .m-words > i { margin-top: auto; padding-top: 8px; font-style: normal; font-size: 1.375rem; font-weight: 880; letter-spacing: -.02em; line-height: 1; white-space: nowrap; }
 .m-signs { display: flex; gap: 3px; margin-top: 7px; }
-.m-signs .m-art { width: 21px; height: 21px; }
+.m-signs :is(span, .m-art) { width: 21px; height: 21px; }
 .m-pic { position: absolute; right: 7px; bottom: 7px; width: 82px; height: 82px; }
 .m-dish:not([data-wide], [data-shot]) .m-words::after { content: ''; order: 1; flex: none; height: 0; }
 .m-dish:not([data-wide], [data-shot]) .m-words > i { min-height: 82px; display: flex; align-items: flex-end; }
@@ -150,7 +151,11 @@
 .m-pin path { fill: var(--ink); }
 .m-pin circle { fill: var(--surf); }
 
-.m-filter > .k-textbutton { justify-self: center; }
+.m-done { position: sticky; z-index: 2; bottom: -1px; display: grid; justify-items: center; margin: -4px calc(-1 * var(--edge)) 0; padding: 4px var(--edge) 0; background: var(--surf); }
+.m-done > .k-button { width: 100%; }
+/* Its place is kept: nothing may move under a finger that is choosing. */
+.m-done > .k-textbutton { transition: opacity var(--fade) linear; }
+.m-done > .k-textbutton:disabled { opacity: 0; }
 
 /* ── nothing here ── */
 .m-none { display: grid; justify-items: center; align-content: center; gap: 12px; padding: 8px 0 24px; text-align: center; }

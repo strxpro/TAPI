@@ -20,7 +20,7 @@ pasta: spaghett lasagn tagliatel tagliol penne makaron(?!ik) pasta. paste. gnocc
 dumplings: pierog pierozk uszka dumpling gyoza pyz knedl kluski dim_sum baoz
 pancakes: nalesnik pancake crepe racu plack gofr waffle
 soup: zup soup minestr rosol zurek barszcz borscht pomidorowa. gulaszow fla[kc] krupnik chlodnik krem_z_(dyni|pom|bro|war|bia|szp|por|mar|kal|grz|bur|cuk|gro) vellutata cream_of broth brodo bulion gazpacho kapusniak ogorkowa. grzybowa. kwasnic
-salad: salat salad insalat bowl poke. surowk caprese carpaccio_(di_|z_)?(cukini|burak|zucchin|barbab)
+salad: salatk salata_z salaty. salad insalat bowl poke. surowk caprese carpaccio_(di_|z_)?(cukini|burak|zucchin|barbab)
 cake: baba. ciasto. ciasta. cake cheesecake tort[aey]?. torcik sernik szarlot jablecznik apple_pie pie. brownie makowiec piernik kremowk wuzetk bez[ay]. pavlov tart. tart[aey]. tarts tartalet crostat tiramisu(?![^|]*(dorsz|cod|baccal)) panna_cotta creme_brul krem_katal crema_catal deser dessert dolc[ei]. sacher pastier baklaw baklav malabi sead banana_bread bananow
 ice: lod(y|ow|ami) gelat[oi] ice_cream sorbet galk scoop pallin affogato sundae smaki_ gusti. flavour
 macaron: makaronik macaron ciastk cookie biscott pralin trufl[aei]. mignon slodyc sweets dolciumi

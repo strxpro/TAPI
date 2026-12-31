@@ -146,9 +146,11 @@ test('G-LOKAL-10 menu: działy, ceny, alergeny, obniżka, brak „0 zł”', pho
   await show(h, 'guest.menu', { venueId: 'v-zorzyk' });
   await expect(top(h).getByText('Zamiast 19 zł. Najniższa z 30 dni przed obniżką: 17 zł')).toBeAttached();
   await expect(top(h).getByText(/^0 zł$/)).toHaveCount(0);
-  await h.tap(top(h).locator('.l-dish > button').nth(1));
-  await expect(top(h).getByText(/Zawiera: mleko/).first()).toBeVisible();
-  await h.tap(top(h).getByRole('button', { name: 'Do kawy' }));
+  await h.tap(top(h).locator('.m-dish', { hasText: 'Cappuccino' }));
+  await expect(h.page.locator('.m-more').getByText(/Zawiera: mleko/)).toBeVisible();
+  await h.emit('back', {});
+  await expect(h.page.locator('.m-more')).toHaveCount(0);
+  await h.tap(top(h).getByRole('button', { name: 'Do kawy', exact: true }));
   await h.wait(900);
   await expect(top(h).getByRole('heading', { name: 'Do kawy' })).toBeInViewport();
 });
@@ -163,14 +165,63 @@ test('G-LOKAL-10 długie menu: szukanie, skok do działu, pozycje bez ceny', pho
   expect((await call(h, 'biz.menu.import', { venueId: 'v-zorzyk', draft: { sections } })).code).toBe(undefined);
   await show(h, 'guest.menu', { venueId: 'v-zorzyk' });
   await expect(top(h).getByText(/^0\s?zł$/)).toHaveCount(0);
-  await h.tap(top(h).getByRole('button', { name: 'Dział 3' }));
+  const all = await top(h).locator('.m-dish').count();
+  await h.tap(top(h).getByRole('button', { name: 'Dział 3', exact: true }));
   await h.wait(1200);
   await expect(top(h).getByRole('heading', { name: 'Dział 3', exact: true })).toBeInViewport();
-  await top(h).getByLabel('Szukaj w menu').fill('zurek');
-  await expect(top(h).locator('.l-dish')).toHaveCount(1);
-  await expect(top(h).getByText('Żurek na zakwasie')).toBeVisible();
-  await top(h).getByLabel('Szukaj w menu').fill('sushi');
+  await expect(top(h).getByRole('button', { name: 'Dział 3', exact: true })).toHaveAttribute('aria-current', 'true');
+  await h.tap(top(h).getByRole('button', { name: 'Szukaj w menu' }));
+  const field = top(h).getByRole('searchbox', { name: 'Szukaj w menu' });
+  await expect(field).toBeFocused();
+  await field.fill('zurek');
+  await expect(top(h).locator('.m-dish')).toHaveCount(1);
+  await expect(top(h).locator('mark')).toHaveText('Żurek');
+  // One letter too many, and it is still found.
+  await field.fill('zuurek');
+  await expect(top(h).locator('.m-dish')).toHaveCount(1);
+  await field.fill('sushi');
   await expect(top(h).getByRole('heading', { name: 'Nie ma tego w menu' })).toBeVisible();
+  await h.tap(top(h).getByRole('button', { name: 'Pokaż całe menu' }));
+  await expect(top(h).locator('.m-dish')).toHaveCount(all);
+});
+
+test('menu: filtry liczą na żywo, widać je nad listą i zdejmuje się jednym dotknięciem', phone, async (h) => {
+  await show(h, 'guest.menu', { venueId: 'v-mlask' });
+  const all = await top(h).locator('.m-dish').count();
+  const sheet = h.page.getByRole('dialog', { name: 'Filtry' });
+  await h.tap(top(h).getByRole('button', { name: 'Filtry' }));
+  await expect(sheet.getByRole('button', { name: `Pokaż ${all} pozycji` })).toBeVisible();
+  // Only what this venue has said: nothing here is spicy or without gluten.
+  await expect(sheet.getByRole('button', { name: 'Ostre' })).toHaveCount(0);
+  await h.tap(sheet.getByRole('button', { name: 'Wegańskie' }));
+  await sheet.getByRole('slider').focus();
+  await h.page.keyboard.press('Home');
+  const cheapest = await sheet.locator('.m-upto strong').textContent();
+  expect(cheapest).toMatch(/^do \d+/);
+  await h.page.keyboard.press('End');
+  await expect(sheet.locator('.m-upto strong')).toHaveText('Każda cena');
+  await h.tap(sheet.getByRole('radio', { name: 'Od najtańszych' }));
+  await h.tap(sheet.getByRole('button', { name: /^Pokaż \d/ }));
+  await expect(sheet).toHaveCount(0);
+  const prices = (await top(h).locator('.m-dish .m-words > i').allTextContents()).map((text) => Number.parseFloat(text.replace(',', '.'))).filter(Number.isFinite);
+  expect(prices.length).toBeLessThan(all);
+  expect(prices).toEqual([...prices].sort((a, b) => a - b));
+  await h.tap(top(h).getByRole('button', { name: 'Zdejmij: Wegańskie' }));
+  await h.tap(top(h).getByRole('button', { name: 'Zdejmij: Od najtańszych' }));
+  await expect(top(h).locator('.m-dish')).toHaveCount(all);
+});
+
+test('danie bez zdjęcia ma rysunek i mówi, że to rysunek; można je wysłać znajomemu', phone, async (h) => {
+  await signIn(h);
+  await show(h, 'guest.menu', { venueId: 'v-zarko' });
+  await expect.poll(() => top(h).locator('.m-dish:not([data-shot]) .m-still').count()).toBeGreaterThan(1);
+  await h.tap(top(h).locator('.m-dish', { hasText: 'Marinara' }));
+  const more = h.page.locator('.m-more');
+  await expect(more.getByText('Rysunek, bo lokal nie dodał zdjęcia')).toBeVisible();
+  await h.tap(more.getByRole('button', { name: 'Wyślij', exact: true }));
+  await h.tap(more.getByRole('button', { name: /^Wyślij: / }).first());
+  await h.tap(more.getByRole('button', { name: /^Otwórz rozmowę: / }));
+  await expect.poll(() => screenName(h)).toBe('guest.talk');
 });
 
 test('G-LOKAL-11 lokal, którego nie ma, prowadzi do miasta', phone, async (h) => {
@@ -302,9 +353,7 @@ test('W-05 brak sieci ma swój ekran i drogę dalej', phone, async (h) => {
 
 test('menu na stronie lokalu: pierwsze dania, całe menu o jedno dotknięcie', phone, async (h) => {
   await venue(h, 'v-zorzyk');
-  await expect.poll(() => part(h, 'menu').locator('.l-dish').count()).toBeGreaterThan(2);
-  await h.tap(part(h, 'menu').getByRole('button', { name: 'wegańskie', exact: true }));
-  expect(await part(h, 'menu').locator('.l-dish[data-dim]').count()).toBeGreaterThan(0);
+  await expect.poll(() => part(h, 'menu').locator('.m-dish').count()).toBeGreaterThan(2);
   // The whole menu of Zorzyk is short enough to stand here. A longer one is one touch away.
   await expect(part(h, 'menu').getByRole('button', { name: /^Całe menu/ })).toHaveCount(0);
   await signIn(h);
@@ -312,6 +361,13 @@ test('menu na stronie lokalu: pierwsze dania, całe menu o jedno dotknięcie', p
   expect((await call(h, 'biz.menu.import', { venueId: 'v-zorzyk', draft: { sections: [{ name: { pl: 'Dania', en: '', it: '' }, items }] } })).code).toBe(undefined);
   await h.tap(part(h, 'menu').getByRole('button', { name: /^Całe menu, \d+/ }));
   await expect.poll(() => screenName(h)).toBe('guest.menu');
+  await h.wait(700);
+  await h.emit('back', {});
+  await expect.poll(() => screenName(h)).toBe('guest.venue');
+  await h.wait(700);
+  await h.tap(part(h, 'menu').getByRole('button', { name: 'Szukaj w menu' }));
+  await expect.poll(() => screenName(h)).toBe('guest.menu');
+  await expect(top(h).getByRole('searchbox', { name: 'Szukaj w menu' })).toBeFocused();
 });
 
 test('opinie: filtr i kolejność liczą się ze wszystkich', phone, async (h) => {

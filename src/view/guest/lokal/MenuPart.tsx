@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '../../api';
-import type { VenueDetail } from '../../api/contract';
+import type { VenueDetail, VenueKind } from '../../api/contract';
 import { useT } from '../../i18n/core';
-import { Button, feel, IconButton, Wait } from '../../kit';
+import { Button, feel, IconButton, pressOf, Wait } from '../../kit';
 import { router } from '../../shell/app';
 import { copy } from './copy';
 import { Dishes } from './Dish';
+import { Still } from './menu-art';
 import { menuCopy } from './menu-copy';
 import { DishSheet, type Chosen } from './menu-more';
 import { Trouble } from './parts';
@@ -14,8 +15,30 @@ import { Trouble } from './parts';
 const TASTE = 5;
 const WHOLE = 7;
 
+const EATS = new Set<VenueKind>(['restaurant', 'cafe', 'sweets', 'bar']);
+/** Is there anything to say about the menu here? A place to eat without one says so; a page that is only being made does not. */
+export const hasMenuPart = ({ hasMenu, kind, preview }: Pick<VenueDetail, 'hasMenu' | 'kind' | 'preview'>): boolean => hasMenu || (EATS.has(kind) && !preview);
+
 /** A taste of the menu: the dishes with photographs first, the search, and the door to the whole of it. */
 export function MenuPart({ venue }: { venue: VenueDetail }) {
+  return venue.hasMenu ? <Taste venue={venue} /> : <None venue={venue} />;
+}
+
+function None({ venue }: { venue: VenueDetail }) {
+  const t = useT(copy);
+  const m = useT(menuCopy);
+  return (
+    <section className="l-part m-part" data-part="menu">
+      <h2>{t('menu')}</h2>
+      <button type="button" className="m-dish" data-press="" data-wide="" onClick={(event) => { feel('dotyk'); router.push('guest.menu', { venueId: venue.id }, pressOf(event, event.currentTarget)); }}>
+        <span className="m-words"><b>{m('empty')}</b><small>{m('emptyText')}</small></span>
+        <span className="m-pic"><Still name="plate" of={venue.id} /></span>
+      </button>
+    </section>
+  );
+}
+
+function Taste({ venue }: { venue: VenueDetail }) {
   const t = useT(copy);
   const m = useT(menuCopy);
   const menu = useQuery('venues.menu', { venueId: venue.id });

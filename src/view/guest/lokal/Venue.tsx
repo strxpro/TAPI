@@ -19,7 +19,7 @@ import { Head, useTravel, type Shown } from './Head';
 import { Hours } from './Hours';
 import { Letter } from './Letter';
 import { Listing, Ways } from './Listing';
-import { MenuPart } from './MenuPart';
+import { hasMenuPart, MenuPart } from './MenuPart';
 import { Missing } from './Missing';
 import { average, Trouble } from './parts';
 import { Place } from './Place';
@@ -90,7 +90,7 @@ function Page({ venue, active, refetch, roll }: { venue: Shown; active: boolean;
         <>
           {whole.listed ? <Ways venue={whole} /> : <><Missing venue={whole} /><Rewards venue={whole} /></>}
           {canBook(whole) ? <Table venue={whole} /> : null}
-          {whole.hasMenu ? <MenuPart venue={whole} /> : null}
+          {hasMenuPart(whole) ? <MenuPart venue={whole} /> : null}
           <Going venue={whole} />
           {whole.listed ? null : <Opinions venue={whole} />}
           <Hours venue={whole} />

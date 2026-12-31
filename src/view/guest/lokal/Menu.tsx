@@ -160,7 +160,7 @@ function useNear(view: RefObject<HTMLDivElement | null>) {
           tell.delete(target);
           see.unobserve(target);
         }
-      }, { root: view.current, rootMargin: '700px 0px' });
+      }, { root: view.current, rootMargin: '420px 0px' });
       return { see, tell };
     })());
     own.tell.set(el, seen);

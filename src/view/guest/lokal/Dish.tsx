@@ -81,7 +81,7 @@ export function Dish({ dish, section, place, wide, marks, onOpen }: DishProps) {
       <span className="m-words">
         <b><Marked text={name} marks={marks} /></b>
         {note ? <small>{note}</small> : null}
-        {diets.length ? <span className="m-signs">{diets.map((one) => <span key={one} role="img" aria-label={m(`diet_${one}`)}><Thing name={SIGNS[one]} /></span>)}</span> : null}
+        {diets.length ? <span className="m-signs">{diets.map((one) => <span key={one} role="img" aria-label={m(`diet_${one}`)}>{near ? <Thing name={SIGNS[one]} /> : null}</span>)}</span> : null}
         {dish.discount ? <small className="m-was">{t('discount', { regular: price(dish.discount.regularGrosze), lowest: price(dish.discount.lowest30Grosze) })}</small> : null}
         <i>{!dish.available ? t('soldOut') : dish.priceGrosze === null ? null : price(dish.priceGrosze)}</i>
       </span>
