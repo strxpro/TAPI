@@ -33,9 +33,9 @@ export function Doc({ id, onBack }: { id: DocId; onBack(): void }) {
     return () => void requestAnimationFrame(() => scroller?.scrollTo({ top: before, behavior: 'instant' }));
   }, []);
   return (
-    <div ref={box} className="w" lang={doc.locale}>
+    <div ref={box} className="we" lang={doc.locale}>
       <SheetHead title={doc.title} sub={doc.validFrom} />
-      <div className="w-doc">
+      <div className="we-doc">
         {doc.locale === locale ? null : <Text kind="small">{t('polishOnly')}</Text>}
         <Text as="h3" kind="sub">{t('inShort')}</Text>
         <ul>{doc.short.map((line) => <Text key={line} as="li" read>{line}</Text>)}</ul>

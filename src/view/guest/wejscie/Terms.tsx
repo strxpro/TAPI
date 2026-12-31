@@ -20,8 +20,8 @@ export default function Terms({ close }: SheetProps<'terms'>) {
     done.current = true;
     close(true);
   }, [accepted, close]);
-  if (session.status === 'error') return <div className="w"><Problem height={300} onAgain={session.refetch}>{problem?.body}</Problem></div>;
-  if (!session.data || !me || accepted) return <div className="w"><Wait blocks={[1, 1, 1]} height={260} /></div>;
+  if (session.status === 'error') return <div className="we"><Problem height={300} onAgain={session.refetch}>{problem?.body}</Problem></div>;
+  if (!session.data || !me || accepted) return <div className="we"><Wait blocks={[1, 1, 1]} height={260} /></div>;
   return (
     <Consents
       session={session.data}

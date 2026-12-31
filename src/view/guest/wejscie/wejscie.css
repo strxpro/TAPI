@@ -1,32 +1,43 @@
-/* The content of the sign-in sheet; the sheet itself belongs to the shell. */
-.w { display: flex; flex-direction: column; gap: var(--gap); }
-.w > .k-sheethead { padding-bottom: 8px; }
-.w .k-sheethead .k-textbutton { display: inline-flex; margin: -12px 0; padding-inline: 0; }
-/* The ring that was cut in two and a dot in it: the gate of the original design. */
-.w-door { align-items: stretch; }
-.w-door > .k-sheethead { justify-content: center; text-align: center; padding-bottom: 12px; }
-.w-mark { position: relative; align-self: center; width: 54px; height: 54px; border-radius: 50%; border: 2px solid var(--acct); animation: w-in 500ms var(--ease-spring) both; }
-.w-mark::before { content: ''; position: absolute; left: 50%; top: 50%; width: 15px; height: 15px; margin: -7.5px; border-radius: 50%; background: var(--acct); animation: w-pulse 3s ease-in-out infinite; }
-@keyframes w-in { from { opacity: 0; transform: scale(0.8); } }
-@keyframes w-pulse { 0%, 100% { opacity: 0.45; transform: scale(1); } 50% { opacity: 1; transform: scale(1.12); } }
-.w-shown { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 56px; padding: 8px 16px; border-radius: 14px; background: var(--soft); font-size: var(--t-small); transition: transform 350ms var(--ease); }
-.w-shown:active { transform: scale(0.97); transition-duration: var(--press); }
-.w-shown > b { flex: none; font-weight: 600; color: var(--acct); }
-.w-checks { border-radius: 16px; background: var(--surf); border: 1px solid var(--hair); }
-.w-check { display: flex; align-items: center; gap: 12px; flex: 1; width: 100%; min-width: 0; min-height: 56px; padding: 10px 14px; font-size: var(--t-small); line-height: 1.4; }
-.w-check > i { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; border: 1.5px solid color-mix(in srgb, var(--ink) 45%, transparent); color: var(--onacc); transition: background 160ms ease; }
-.w-check[aria-checked=true] > i { background: var(--acc); border-color: var(--acc); }
-.w-check > i > svg { animation: w-in 260ms var(--ease-spring); }
-.w-pair { display: flex; align-items: center; border-top: 1px solid var(--hair); }
-.w-pair > .k-textbutton { flex: none; padding: 0 14px; }
-.w-wrong { font-size: var(--t-small); font-weight: 600; }
-.w-doc { -webkit-user-select: text; user-select: text; overflow-wrap: anywhere; }
-.w-doc h3 { margin: 26px 0 8px; }
-.w-doc p, .w-doc ul, .w-doc dl { margin: 0 0 12px; }
-.w-doc ul { padding-left: 20px; }
-.w-doc li { margin-bottom: 6px; }
-.w-doc dl { border-radius: 16px; background: var(--surf); border: 1px solid var(--hair); padding: 14px 16px; font-size: var(--t-small); }
-.w-doc dt { font-weight: 600; }
-.w-doc dd { margin: 0 0 8px; color: var(--sub); }
-.w-doc a { color: var(--acct); }
-@media (prefers-reduced-motion: reduce) { .w-mark, .w-mark::before, .w-check > i > svg { animation: none; } }
+/* What the sheet and the whole screen share: ticks, the ways in, small print. */
+.we { display: flex; flex-direction: column; gap: 14px; }
+.we[hidden] { display: none; }
+.we > .k-sheethead { padding-bottom: 2px; }
+.we .k-sheethead .k-textbutton { display: inline-flex; margin: -12px 0; padding-inline: 0; }
+.we-small { font-size: 0.90625rem; font-weight: 600; line-height: 1.4; text-align: center; text-wrap: pretty; }
+.we-small .k-textbutton { display: inline-flex; margin: -12px 0; padding-inline: 2px; }
+.we-shown { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 56px; padding: 8px 16px; border-radius: var(--r-button); background: var(--field); font-size: 0.9375rem; font-weight: 640; transition: transform 350ms var(--ease); }
+.we-shown:active { transform: scale(0.97); transition-duration: var(--press); }
+.we-shown > b { flex: none; font-weight: 800; }
+
+.we-ticks { display: flex; flex-direction: column; gap: 8px; }
+.we-tick { display: flex; align-items: center; gap: 14px; flex: 1; width: 100%; min-width: 0; min-height: 68px; padding: 10px 14px 10px 12px; border-radius: var(--r-button); background: var(--field); font-size: 1.0625rem; font-weight: 700; line-height: 1.3; transition: transform 200ms var(--ease); }
+.we-tick:active { transform: scale(0.98); }
+.we-tick > i { flex: none; display: grid; place-items: center; width: 44px; height: 46px; border-radius: 50% 50% 50% 50% / 48% 48% 52% 52%; background: color-mix(in srgb, var(--ink) 14%, transparent); color: var(--f, var(--surf)); clip-path: path('M0 22C0 9.85 9.85 0 22 0S44 9.85 44 22V28.5C44 39.5 24 45.2 22 46C20 45.2 0 39.5 0 28.5Z'); transition: background-color 140ms linear; }
+.we-tick[aria-checked=true] > i { background: var(--ink); }
+.we-tick > i > svg { animation: we-jump 380ms cubic-bezier(0.25, 1.6, 0.45, 1) both; }
+.we-pair { display: flex; align-items: center; border-radius: var(--r-button); background: var(--field); }
+.we-pair > .we-tick { background: none; }
+.we-pair > .k-textbutton { flex: none; padding: 0 16px 0 6px; }
+
+.we-ways { display: flex; flex-direction: column; gap: 10px; }
+.we-or { font-size: 0.9375rem; font-weight: 640; text-align: center; }
+.we-ways-row { display: flex; gap: 10px; }
+.we-ways-row button { flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 60px; padding: 8px; border-radius: 19px; background: var(--white); color: var(--black); font-size: 1.0625rem; font-weight: 800; transition: transform 200ms var(--ease); }
+.we .we-ways-row button { box-shadow: inset 0 0 0 1.5px var(--hair); }
+.we-ways-row button:active:not([aria-disabled]) { transform: scale(0.95); }
+.we-last { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 0.9375rem; font-weight: 600; }
+.we-last p { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; }
+.we-last p .k-textbutton { padding-inline: 6px; }
+.we-credit { margin-top: auto; font-size: 0.78125rem; font-weight: 600; }
+.we-credit button { min-height: 44px; }
+
+.we-doc { -webkit-user-select: text; user-select: text; overflow-wrap: anywhere; }
+.we-doc h3 { margin: 26px 0 8px; }
+.we-doc p, .we-doc ul, .we-doc dl { margin: 0 0 12px; }
+.we-doc ul { padding-left: 20px; }
+.we-doc li { margin-bottom: 6px; }
+.we-doc dl { padding: 14px 16px; border-radius: var(--r-button); background: var(--field); font-size: var(--t-small); }
+.we-doc dt { font-weight: 700; }
+.we-doc dd { margin: 0 0 8px; }
+.we-doc a { color: var(--acct); }
+@media (prefers-reduced-motion: reduce) { .we-tick > i > svg { animation: none; } }
