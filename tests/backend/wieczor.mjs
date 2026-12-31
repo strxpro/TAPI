@@ -564,6 +564,12 @@ export async function scenario(world) {
     await ask('Ania', 'admin.venues.list', { status: 'verified', plan: 'pro', limit: 3 });
     const made = await ask('Ania', 'admin.venues.create', { name: 'Galeria Bez Szefa', kind: 'culture', address: 'ul. Próbna 9', lat: 50.05, lng: 19.95 });
     await no('Ania', 'admin.venues.create', { name: 'Galeria Bez Szefa', kind: 'culture', address: 'ul. Próbna 9', lat: 50.05, lng: 19.95 });
+    const l = (pl) => ({ pl, en: pl, it: pl });
+    const listed = { key: 'bar-z-listy', name: 'Bar z Listy', kind: 'bar', address: 'Rynek 1, 43-430 Skoczów', lat: 49.8, lng: 18.79, website: 'https://example.com', checkedOn: '2026-12-30',
+      sources: [{ name: 'example.com', url: 'https://example.com' }], menu: [{ section: l('Kuchnia'), items: [{ name: l('Placki'), price: 28.5 }] }], hoursNote: l('Zapytaj w lokalu') };
+    await ask('Ania', 'admin.venues.saveListed', { place: listed });
+    await ask('Celina', 'venues.get', { slug: 'bar-z-listy' });
+    await no('Ania', 'admin.venues.saveListed', { place: { ...listed, sources: [] } });
     await ask('Celina', 'biz.venues.search', { q: 'bez szefa' });
     await ask('Celina', 'biz.venues.claim', { venueId: made.id, ...APPLY });
     await no('Celina', 'biz.venues.claim', { venueId: made.id, ...APPLY });
