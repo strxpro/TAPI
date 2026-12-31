@@ -10,7 +10,7 @@ import { useLight } from '../../shell/light';
 import type { ScreenProps } from '../../shell/routes';
 import { barwa } from '../../theme';
 import { copy } from './copy';
-import { dyeOf, knownEvent } from './known';
+import { dyeOf, knownEvent, useLook } from './known';
 import { useMinute } from './hours';
 import { useNear } from './near';
 import { useToPlan } from './plans';
@@ -47,6 +47,8 @@ function Sheet({ event, entryKey, active, close }: { event: EventCard & Partial<
   const { town } = useTown();
   const dye = dyeOf(event.id);
   useLight(entryKey, dye);
+  // At night the ground is the deep tone of the floors.
+  const ground = useLook() === 'dark' ? 'glow' : 'full';
   const words = glossary[useLocale()];
   const now = useMinute(active);
   const list = useRef<HTMLDivElement>(null);
@@ -93,7 +95,7 @@ function Sheet({ event, entryKey, active, close }: { event: EventCard & Partial<
   const buy = ticket && !gone ? () => void phone.url(ticket).catch(() => say(t('ticketFailed'))) : null;
   return (
     <div className="od-dye" {...barwa(dye)}>
-      <Screen scroll scrollRef={list} ground="full" className="ev-page" left={<span className="ev-kind">{eventKind(words, event)}</span>} onClose={close}
+      <Screen scroll scrollRef={list} ground={ground} className="ev-page" left={<span className="ev-kind">{eventKind(words, event)}</span>} onClose={close}
         {...(buy && { footer: <Button icon="ticket" onPress={buy}>{price && event.priceGrosze ? `${t('ticket')}, ${price}` : t('ticket')}</Button> })}
       >
         <div className="ev-big" data-morph={`event-${event.id}`} data-off={gone || undefined}><Rzecz picture={photo} {...(event.venue && { kind: event.venue.kind })} size={window.innerHeight < 700 ? 176 : 236} /></div>

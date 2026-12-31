@@ -12,8 +12,9 @@ import { cityOf, MapPiece, type MapPin, type PieceHandle, type PieceStage, type 
 import { clamp, lerp, onDraw, smooth, type Spring } from '../../motion';
 import { onBack } from '../../feel/bridge';
 import { router } from '../../shell/app';
-import { barwa, look, onTheme } from '../../theme';
+import { barwa, look } from '../../theme';
 import type { City, Room } from './data';
+import { useLook } from './known';
 import { openVenue } from './rows';
 import { words } from './words';
 
@@ -25,11 +26,6 @@ const FLY_MS = 420;
 const LIST = { tall: 0.46, low: 0.58 };
 const IN_LIST = 20;
 
-const useLook = () => {
-  const [now, set] = useState(look);
-  useEffect(() => onTheme(() => set(look())), []);
-  return now;
-};
 
 export interface UnderProps {
   city: City;

@@ -13,7 +13,7 @@ import { barwa } from '../../theme';
 import { Bar } from './Bar';
 import { copy } from './copy';
 import { useMinute } from './hours';
-import { dyeOf, openEvent, rememberEvents } from './known';
+import { dyeOf, openEvent, rememberEvents, useLook } from './known';
 import { useNear } from './near';
 import { eventKind, eventPrice, eventWhen, useSave } from './rows';
 import { weekendOf } from './weekend';
@@ -42,6 +42,8 @@ export default function Events({ entryKey, active }: ScreenProps<'guest.events'>
   const box = useRef<HTMLDivElement>(null);
   useScroll(entryKey, box);
   useLight(entryKey, LILAC);
+  // At night the ground is the deep tone of the floors.
+  const ground = useLook() === 'dark' ? 'glow' : 'full';
   const { town } = useTown();
   const { district } = useWanted();
   const events = usePages('events.list', { town: town.id, ...(district && { district }), ...(near.status === 'on' && { near: near.at }) }, { keepPrevious: true });
@@ -106,7 +108,7 @@ export default function Events({ entryKey, active }: ScreenProps<'guest.events'>
   };
   return (
     <div className="od-dye" {...barwa(LILAC)}>
-      <Screen scroll scrollRef={box} ground="full" className="ev">
+      <Screen scroll scrollRef={box} ground={ground} className="ev">
         <Bar title={t('events')} under={f.pick(town.name)} />
         {body()}
       </Screen>

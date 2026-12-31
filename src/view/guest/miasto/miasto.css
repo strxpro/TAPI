@@ -253,7 +253,7 @@
 .od-ring-pic > i { position: absolute; left: 0; top: 0; background: var(--full); }
 .od-ring[data-seen] .od-ring-pic > i { background: var(--hair); }
 .od-ring-in { position: absolute; left: 6px; top: 6px; overflow: hidden; background: var(--glow); color: var(--ink); display: grid; place-items: center; }
-.od-ring-in > em { max-height: 3.6em; padding: 0 9px; font-style: normal; font-size: .75rem; font-weight: 750; line-height: 1.2; overflow: hidden; }
+.od-ring-in > em { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; margin: 0 9px; font-style: normal; font-size: .75rem; font-weight: 750; line-height: 1.2; overflow: hidden; }
 .od-ring-who { position: absolute; right: -2px; top: 58px; border-radius: 50%; border: 3px solid var(--white); }
 [data-place] > .od-ring-who { border: 0; border-radius: 12px; }
 .od-ring > b { max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; font-size: var(--t-body); font-weight: 750; line-height: 1.2; }

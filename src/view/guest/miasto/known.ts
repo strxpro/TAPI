@@ -2,9 +2,11 @@
  * The cards that have already been on a screen. A venue or an event starts from its card, so the name and the
  * photo travel with the touched block instead of leaving for the time of one question to the server.
  */
+import { useEffect, useState } from 'react';
 import type { EventCard, VenueCard } from '../../api/contract';
 import { router } from '../../shell/app';
 import type { Press } from '../../kit';
+import { look, onTheme } from '../../theme';
 
 /** More than anybody looks through in one evening. */
 const KEEP = 200;
@@ -40,3 +42,10 @@ export function dyeOf(id: string): number {
   dyed.set(id, own);
   return own;
 }
+
+/** Light or dark, and a new drawing when it changes. */
+export const useLook = () => {
+  const [now, set] = useState(look);
+  useEffect(() => onTheme(() => set(look())), []);
+  return now;
+};
