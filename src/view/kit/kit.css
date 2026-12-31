@@ -258,7 +258,7 @@ body { font-stretch: 92%; font-weight: 560; }
 /* The real buttons lie still at the goal; what is seen (skin, word) travels there by itself: motion/strip.ts. */
 .k-pasek { position: relative; flex: none; min-width: 0; height: calc(var(--pasek-h, 48px) + var(--more) * 1.2); touch-action: pan-y; --pasek-r: 16px; }
 .k-pasek-row { position: relative; height: 100%; }
-.k-pasek-row > button { position: absolute; top: 0; height: 100%; display: grid; place-items: center; outline-offset: 0 !important; border-radius: var(--pasek-r); }
+.k-pasek-row > button { position: absolute; top: 0; height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; outline-offset: 0 !important; border-radius: var(--pasek-r); }
 .k-pasek-skin { position: absolute; left: 0; top: 0; width: var(--pasek-w, 100vw); height: 100%; background: var(--field); pointer-events: none; }
 .k-pasek-skin > i { position: absolute; inset: 0; background: var(--i, var(--ink)); opacity: 0; transition: opacity var(--quick) linear; }
 [data-painted] > .k-pasek-skin > i { background: var(--full); }
@@ -470,6 +470,7 @@ button.k-item:active::after { opacity: .08; transition-duration: 0s; }
 /* Over the bar; at the top while something stands over it (a sheet, a place, the camera). */
 .k-say { position: fixed; left: 0; right: 0; z-index: 60; display: flex; justify-content: center; pointer-events: none; padding: 0 12px; }
 .k-say[data-at=nav] { bottom: calc(var(--nav-room) + 6px); }
+[data-arkusz] .k-say[data-at=nav] { bottom: auto; top: calc(var(--safe-top, 0px) + 10px); }
 .k-say[data-at=edge] { top: calc(var(--safe-top, 0px) + 10px); }
 .k-say-one { position: relative; pointer-events: auto; display: flex; align-items: center; gap: 12px; width: fit-content; max-width: 436px; min-height: 50px; padding: 8px 18px; border-radius: 16px; background: var(--ink); color: var(--paper); }
 .k-say-one > p { flex: 1; min-width: 0; font-size: .9375rem; font-weight: 680; line-height: 1.3; }

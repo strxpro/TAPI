@@ -5,11 +5,13 @@
  */
 import '../theme';
 import './kit.css';
+import './rzeczy.css';
 import './okno/okno.css';
 import './siatka/siatka.css';
 
 export { toneFor, type PlaceTone, type Tone } from '../theme';
 export { feel, type FeelName } from '../feel/feel';
+export { Arkusz, type ArkuszProps } from './Arkusz';
 export { Block, type BlockHandle, type BlockProps, type Press, type Shape } from './Block';
 export { pressOf } from './press';
 export { useAct, type Act, type ActOptions, type ActState, type ActWords } from './act';
@@ -52,3 +54,13 @@ export { boxPts, mixPts, pathOf, PIN, pinPath, pinPts, PinShape, windowPath, typ
 export { Wycinek, type WycinekProps } from './okno/Wycinek';
 export { Pair, Text, type TextKind, type TextProps } from './Text';
 export { Word, type WordProps } from './Word';
+export { Droga, type DrogaProps, type Przystanek } from './Droga';
+export { Godziny, type GodzinyProps } from './Godziny';
+export { Kupon, type KuponProps } from './Kupon';
+export { Naglowek, Pietra, Pietro, type PietraProps, type PietroProps } from './Pietra';
+export { Ocena, Pinezki, type OcenaProps, type PinezkiProps } from './Pinezki';
+export { Rzecz, type RzeczProps } from './Rzecz';
+export { Stol, type StolProps } from './Stol';
+export { Tarcza, type TarczaProps } from './Tarcza';
+export { Wiersz, type WierszProps } from './Wiersz';
+export { Talia, type Karta, type KartaAct, type TaliaHandle, type TaliaProps, type WizytowkaActs } from './Wizytowka';

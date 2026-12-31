@@ -5,7 +5,7 @@ import { sampleOf, sampleUrl, type SampleId, type SamplePhoto } from './samples'
 
 export interface PhotoProps {
   /** A photo from the data, or the id of a sample. `null` = there is none: a quiet field in the colour of the block. */
-  photo: PhotoData | SampleId | null | undefined;
+  photo: PhotoData | SampleId | (string & {}) | null | undefined;
   /** What is in it. Without it the picture is decoration. */
   alt?: string;
   shape?: 'fill' | 'round' | 'soft';

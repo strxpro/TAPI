@@ -1,3 +1,4 @@
+import { Acts, Cards, Floors, Papers, Tables } from './showcase-rzeczy';
 import { useRef, useState, type ReactNode } from 'react';
 import type { World } from '../shell/routes';
 import {
@@ -243,6 +244,11 @@ export const SCENES: Record<string, { world: World; View: () => ReactNode }> = {
   okno: { world: 'guest', View: Windows },
   kafle: { world: 'guest', View: Tiles },
   siatka: { world: 'guest', View: Grid },
+  guziki: { world: 'guest', View: () => <><Acts /><Messages /></> },
+  papier: { world: 'guest', View: Papers },
+  stolik: { world: 'guest', View: Tables },
+  adresy: { world: 'guest', View: Cards },
+  pietra: { world: 'guest', View: Floors },
   venue: { world: 'guest', View: Venue },
   form: { world: 'guest', View: Form },
   states: { world: 'guest', View: States },
