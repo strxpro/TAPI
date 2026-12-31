@@ -2,9 +2,12 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "app-html",
-      "runtimeExecutable": "node",
-      "runtimeArgs": ["tools/serve.mjs"],
+      "name": "tapi",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "demo"
+      ],
       "port": 4321
     }
   ]
