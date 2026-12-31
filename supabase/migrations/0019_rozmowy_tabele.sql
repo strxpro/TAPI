@@ -73,6 +73,8 @@ create table public.talk_left (
   user_id uuid not null references public.profiles on delete cascade,
   by      text not null check (by in ('self', 'owner')),
   at      timestamptz not null default now(),
+  -- epoka sprzed wyjścia: kto wraca, dostaje następną, więc kursor z poprzedniego pobytu już nie działa
+  epoch   integer not null default 0,
   primary key (room_id, user_id)
 );
 create index talk_left_user on public.talk_left (user_id);
@@ -116,6 +118,8 @@ update public.room_members x
 create index room_messages_change on public.room_messages (room_id, change_no);
 create index room_messages_calls on public.room_messages (room_id, no) where calls is not null;
 create unique index room_messages_file on public.room_messages (file) where file is not null;
+-- „czy ta wiadomość już doszła”, gdy telefon wraca z nią po dniach
+create index room_messages_key on public.room_messages (user_id, key) where key is not null;
 create index room_messages_reply on public.room_messages (reply_id) where reply_id is not null;
 create index room_messages_plan on public.room_messages (plan_id) where plan_id is not null;
 create index room_messages_venue on public.room_messages (venue_id) where venue_id is not null;
@@ -192,11 +196,18 @@ end $$;
 create trigger room_messages_gone after update of removed_at on public.room_messages
   for each row when (old.removed_at is null and new.removed_at is not null) execute function private.talk_gone();
 
-/** Zmieniła się sama rozmowa. Wiersze zawsze po numerze, więc dwie takie zmiany naraz nie zablokują się nawzajem. */
-create function private.talk_changed(ids uuid[]) returns void
+/** Kilka rozmów naraz: zawsze po numerze, więc dwie takie zmiany nie zablokują się nawzajem. */
+create function private.talk_lock(ids uuid[]) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   perform 1 from public.rooms r where r.id = any (ids) order by r.id for no key update;
+end $$;
+
+/** Zmieniła się sama rozmowa. */
+create function private.talk_changed(ids uuid[]) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.talk_lock(ids);
   update public.rooms r set change_no = r.change_no + 1, talk_no = r.change_no + 1 where r.id = any (ids);
 end $$;
 
@@ -219,16 +230,25 @@ begin
 end $$;
 create trigger friends_talks after insert or delete on public.friends for each row execute function private.talk_friends_changed();
 
+/** Rozmowy osoby `me`, w których jest albo coś zostawiła osoba `who`. */
+create function private.talk_between(me uuid, who uuid) returns uuid[]
+language sql stable security definer set search_path = '' as $$
+  select array(select m.room_id from public.room_members m where m.user_id = $1 and (
+         exists (select 1 from public.room_members o where o.room_id = m.room_id and o.user_id = $2)
+      or exists (select 1 from public.room_messages o where o.room_id = m.room_id and o.user_id = $2)
+      or exists (select 1 from public.talk_reactions o join public.room_messages x on x.id = o.message_id where o.user_id = $2 and x.room_id = m.room_id)));
+$$;
+
 /** Po blokadzie i odblokowaniu telefon tej osoby zaczyna od nowa: ma zapomnieć albo dostać z powrotem całe wiadomości. */
 create function private.talk_block_changed() returns trigger
 language plpgsql security definer set search_path = '' as $$
-declare b public.friend_blocks := case tg_op when 'DELETE' then old else new end;
+declare
+  b public.friend_blocks := case tg_op when 'DELETE' then old else new end;
+  ids uuid[] := private.talk_between(b.user_id, b.blocked_id);
 begin
-  update public.room_members m set epoch = m.epoch + 1
-   where m.user_id = b.user_id and (
-         exists (select 1 from public.room_members o where o.room_id = m.room_id and o.user_id = b.blocked_id)
-      or exists (select 1 from public.room_messages o where o.room_id = m.room_id and o.user_id = b.blocked_id)
-      or exists (select 1 from public.talk_reactions o join public.room_messages x on x.id = o.message_id where o.user_id = b.blocked_id and x.room_id = m.room_id));
+  -- Wiadomość wysłana w tej samej chwili albo już stoi i jej wpis zaraz zniknie, albo poczeka i zobaczy blokadę.
+  perform private.talk_lock(ids);
+  update public.room_members m set epoch = m.epoch + 1 where m.user_id = b.user_id and m.room_id = any (ids);
   if tg_op = 'INSERT' then
     -- rozmowa we dwoje znika u obu osób, więc wpis w skrzynce prowadziłby donikąd; w grupie znikają słowa zablokowanego
     delete from public.notifications n using public.rooms r
@@ -265,7 +285,7 @@ begin
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on table public.%I from public, anon, authenticated', t);
   end loop;
-  foreach t in array array['talk_number()', 'talk_gone()', 'talk_changed(uuid[])', 'talk_person_changed()', 'talk_friends_changed()', 'talk_block_changed()', 'talk_plan_changed()'] loop
+  foreach t in array array['talk_number()', 'talk_gone()', 'talk_lock(uuid[])', 'talk_changed(uuid[])', 'talk_between(uuid, uuid)', 'talk_person_changed()', 'talk_friends_changed()', 'talk_block_changed()', 'talk_plan_changed()'] loop
     execute format('revoke all on function private.%s from public, anon, authenticated', t);
   end loop;
 end $$;

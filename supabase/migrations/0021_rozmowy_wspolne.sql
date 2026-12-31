@@ -63,10 +63,12 @@ drop function private.leave_room(uuid, uuid);
 /** Wyjście: samemu albo wyproszenie przez `host`. Grupa przechodzi na najdłużej obecną osobę, ostatnia ją zamyka. */
 create function private.leave_room(room uuid, who uuid, host uuid default null) returns void
 language plpgsql security definer set search_path = '' as $$
-declare was_owner boolean;
+declare
+  was_owner boolean;
+  era integer;
 begin
   perform private.lock_room(room);
-  delete from public.room_members m where m.room_id = room and m.user_id = who returning m.owner into was_owner;
+  delete from public.room_members m where m.room_id = room and m.user_id = who returning m.owner, m.epoch into was_owner, era;
   if not found then
     return;
   end if;
@@ -80,8 +82,8 @@ begin
     update public.room_members m set owner = true where m.room_id = room and m.user_id =
       (select x.user_id from public.room_members x where x.room_id = room order by x.joined_at, x.user_id limit 1);
   end if;
-  insert into public.talk_left (room_id, user_id, by) values (room, who, case when host is null then 'self' else 'owner' end)
-  on conflict (room_id, user_id) do update set by = excluded.by, at = now();
+  insert into public.talk_left (room_id, user_id, by, epoch) values (room, who, case when host is null then 'self' else 'owner' end, era)
+  on conflict (room_id, user_id) do update set by = excluded.by, epoch = excluded.epoch, at = now();
   if host is null then
     perform private.talk_info(room, who, 'left');
   else
@@ -166,7 +168,9 @@ begin
     return private.wrong_code(me);
   elsif exists (select 1 from public.room_members m where m.room_id = r.id and m.user_id = me) then
     return private.room_view(r.id, me);
-  elsif exists (select 1 from public.room_members m where m.room_id = r.id and m.owner and private.is_blocked(me, m.user_id)) then
+  elsif exists (select 1 from public.room_members m where m.room_id = r.id and m.owner and private.is_blocked(me, m.user_id))
+     -- jak w ekipie: kogo usunął założyciel, tego dodaje tylko on
+     or exists (select 1 from public.talk_left l where l.room_id = r.id and l.user_id = me and l.by = 'owner') then
     return private.wrong_code(me);
   elsif r.reveal_at <= now() then
     perform private.fail('expired', jsonb_build_object('at', private.iso(r.reveal_at)));
@@ -208,7 +212,7 @@ begin
   elsif who = me then
     perform private.invalid('personId', 'unknown');
   elsif not exists (select 1 from public.room_members m where m.room_id = r.id and m.user_id = who) then
-    -- już jej nie ma, na przykład to powtórka po zgubionej odpowiedzi
+    perform private.talk_shut(r.id, who);
     return private.room_view(r.id, me);
   end if;
   perform private.leave_room(r.id, who, me);
@@ -268,6 +272,11 @@ begin
       perform private.talk_lock_plan(me, private.to_id(what ->> 'planId'), private.to_id(p ->> 'roomId'));
     end if;
     r := private.my_room(me, p, true);
+    m.id := private.talk_sent(r.id, me, p ->> 'onceKey');
+  end if;
+  if m.id is not null then
+    out := private.once_done(me, 'rooms.send', p, jsonb_build_object('id', m.id));
+  elsif out is null then
     -- stara droga liczy po staremu: wszystko, co ta osoba napisała gdziekolwiek
     select x.at into oldest from public.room_messages x
      where x.user_id = me and x.at > now() - interval '1 minute' order by x.at desc offset most - 1 limit 1;
@@ -331,7 +340,7 @@ begin
       select y.venue_id from public.room_places y
        where y.room_id = r.id and not exists (select 1 from public.room_votes o where o.room_id = r.id and o.venue_id = y.venue_id)
        order by y.at desc, y.venue_id offset 20);
-    perform private.room_write(r.id, me, jsonb_build_object('type', 'info', 'info', 'voted', 'venueId', venue));
+    perform private.talk_info(r.id, me, 'voted', null, null, venue);
     perform private.talk_changed(array[r.id]);
   end if;
   return private.room_view(r.id, me);
@@ -449,6 +458,49 @@ begin
   return case r.kind when 'pair' then private.stranger_name(case me when r.pair_a then r.pair_b else r.pair_a end) else r.name end;
 end $$;
 
+create or replace function public.api_reports_create(p jsonb default '{}') returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := private.viewer();
+  done jsonb := private.once(me, 'reports.create', p);
+  what text := private.a_enum(p, 'target', array['venue', 'offer', 'event', 'story', 'review', 'room_message', 'room_photo', 'person']);
+  why text := private.a_enum(p, 'reason', array['wrong_info', 'closed_for_good', 'offensive', 'spam', 'fake', 'alcohol', 'privacy', 'illegal', 'other']);
+  words text := private.a_text(p, 'message', private.cfg_int('text', 'report'));
+  mail text := case when me is null then private.a_email(p, 'email', true) end;
+  thing text := private.a_key(p, 'targetId');
+  about record;
+  matter uuid;
+  fresh boolean := false;
+begin
+  if done is not null then return done; end if;
+  perform private.ok();
+  -- ten sam numer wielkimi literami albo bez kresek to ta sama rzecz, a nie druga sprawa u admina
+  thing := case what when 'venue' then thing else private.to_id(thing)::text end;
+  about := private.can_report(what, thing, me);
+  if not coalesce(about.yes, false) then perform private.not_found(); end if;
+  if me is not null then perform private.lock_person(me); end if;
+  select c.id into matter from public.report_cases c where c.target = what and c.target_id = thing and c.status = 'open';
+  -- dwa razy to samo od jednej osoby to nadal jedna osoba
+  if matter is not null and exists (select 1 from public.reports r where r.case_id = matter and (case when me is not null then r.user_id = me else r.email = mail end)) then
+    return private.once_done(me, 'reports.create', p, '{"ok":true}');
+  end if;
+  perform private.rate_take('report', coalesce(me::text, private.caller()), private.cfg_int('limits', 'reportsPerDay'), interval '1 day', 'reports');
+  if matter is null then
+    insert into public.report_cases as c (target, target_id) values (what, thing)
+    on conflict (target, target_id) where status = 'open' do nothing returning c.id into matter;
+    fresh := found;
+    if not fresh then
+      select c.id into matter from public.report_cases c where c.target = what and c.target_id = thing and c.status = 'open';
+    end if;
+  end if;
+  insert into public.reports (case_id, user_id, email, reason, message) values (matter, me, mail, why, coalesce(words, '')) on conflict do nothing;
+  if fresh then
+    -- osoby nie podajemy: sprawa ma zostać, gdy zgłaszający usunie konto
+    perform private.queue_add('report', matter::text, about.v, null, jsonb_build_object('target', what, 'targetId', thing, 'reason', why), coalesce(words, ''));
+  end if;
+  return private.once_done(me, 'reports.create', p, '{"ok":true}');
+end $$;
+
 create or replace function public.api_account_export(p jsonb default '{}') returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -508,6 +560,31 @@ begin
     'phones', (select coalesce(jsonb_agg(jsonb_build_object('platform', t.platform, 'at', private.iso(t.updated_at))), '[]') from public.push_tokens t where t.user_id = me)));
 end $$;
 
+/* ───────────────────────────────────────────────────────────── blokada ── */
+
+create or replace function public.api_friends_block(p jsonb default '{}') returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := private.me();
+  who uuid := private.a_id(p, 'personId');
+begin
+  perform private.ok();
+  perform private.throttle(me);
+  perform private.lock_pair(me, who);
+  if private.blocks(me, who) then
+    return '{"ok":true}';
+  elsif who = me then
+    perform private.invalid('personId', 'unknown');
+  elsif not private.are_friends(me, who) and not private.share_room(me, who) then
+    perform private.not_found();
+  end if;
+  -- wspólne rozmowy naraz i po numerze, zanim koniec znajomości zajmie jedną z nich
+  perform private.talk_lock(private.talk_between(me, who));
+  delete from public.friends f where f.a = least(me, who) and f.b = greatest(me, who);
+  insert into public.friend_blocks (user_id, blocked_id) values (me, who);
+  return '{"ok":true}';
+end $$;
+
 /* ─────────────────────────────────────────────────────── usunięcie osoby ── */
 
 create or replace function private.erase_person(who uuid) returns void
@@ -537,17 +614,19 @@ begin
   talks := array(select m.room_id from public.room_members m where m.user_id = who union select m.room_id from public.room_messages m where m.user_id = who
     union select m.room_id from public.talk_reactions x join public.room_messages m on m.id = x.message_id where x.user_id = who
     union select m.room_id from public.talk_votes x join public.room_messages m on m.id = x.message_id where x.user_id = who);
-  perform 1 from public.rooms r where r.id = any (talks) order by r.id for no key update;
+  perform private.talk_lock(talks);
+  -- Skasowany wiersz nie ma numeru zmiany, więc telefony pozostałych mają zacząć od nowa. Zanim cokolwiek zniknie: kto ma
+  -- rozmowę otwartą, bierze najpierw swoje miejsce, potem wpis w skrzynce, a kasowanie szłoby w drugą stronę.
+  update public.room_members m set epoch = m.epoch + 1 where m.room_id = any (talks);
   -- we dwoje: rozmowa znika też u drugiej osoby
   delete from public.rooms r where r.kind = 'pair' and who in (r.pair_a, r.pair_b);
   perform private.leave_all_rooms(who);
   delete from public.talk_reactions x where x.user_id = who;
   delete from public.talk_votes x where x.user_id = who;
   delete from public.room_messages m where m.user_id = who;
-  -- skasowany wiersz nie ma numeru zmiany, więc telefony pozostałych mają zacząć od nowa
-  update public.room_members m set epoch = m.epoch + 1 where m.room_id = any (talks);
   delete from public.once_keys o where o.person = who;
-  delete from public.rate_counters r where r.subject = who::text;
+  -- Licznik, który trzyma teraz jej własne żądanie (czeka na rozmowę zajętą tutaj), zostaje: zamiecie go zegar.
+  delete from public.rate_counters r where r.ctid = any (array(select x.ctid from public.rate_counters x where x.subject = who::text for update skip locked));
   update public.queue_items q set status = 'closed', decided_at = now() where q.person_id = who and q.status = 'open';
   -- Reszta (punkty, opinie, plany, wiadomości, zdjęcia, znajomi, telefony) idzie kaskadą. Pliki sprząta clean-files.
   delete from auth.users u where u.id = who;
@@ -558,9 +637,15 @@ end $$;
 
 create or replace function private.tick_rooms() returns void
 language plpgsql security definer set search_path = '' as $$
-declare r public.rooms;
+declare
+  r public.rooms;
+  old uuid[];
 begin
-  delete from public.rooms x where x.reveal_at + make_interval(days => private.cfg_int('room', 'keepDays')) <= now();
+  -- kto właśnie patrzy na stary wieczór, trzyma swoje miejsce i sięga po wpis: miejsca przed wpisami, jak wszędzie
+  old := array(select x.id from public.rooms x where x.reveal_at + make_interval(days => private.cfg_int('room', 'keepDays')) <= now());
+  perform private.talk_lock(old);
+  perform 1 from public.room_members m where m.room_id = any (old) order by m.room_id, m.user_id for update;
+  delete from public.rooms x where x.id = any (old);
   for r in select * from public.rooms x where x.kind = 'evening' and x.revealed_at is null and x.reveal_at <= now() order by x.id for no key update skip locked loop
     update public.rooms x set revealed_at = now() where x.id = r.id;
     -- nikt już nie dołączy: znika kod i „dodaj osobę”

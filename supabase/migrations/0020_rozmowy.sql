@@ -285,22 +285,35 @@ begin
   return m;
 end $$;
 
-/** Linia „ktoś coś zrobił”. Pięć razy ten sam kolor pod rząd to jedna linia, nie pięć. */
-create function private.talk_info(room uuid, who uuid, what text, words text default null, person uuid default null) returns void
+/**
+ * Linia „ktoś coś zrobił”. Pięć razy ten sam kolor pod rząd to jedna linia, nie pięć. Kto przypina, przemalowuje albo głosuje
+ * w kółko, robi to dalej, ale linii ma na minutę najwyżej tyle co wiadomości: ta sama mówi wtedy to, co jest teraz.
+ */
+create function private.talk_info(room uuid, who uuid, what text, words text default null, person uuid default null, venue text default null) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
   l public.room_messages;
   d public.room_messages;
+  mine uuid[];
 begin
   perform private.lock_room(room);
   if what in ('renamed', 'picture', 'theme') then
     select * into l from public.room_messages x where x.room_id = room order by x.no desc limit 1;
     if l.type = 'info' and l.info = what and l.user_id = who then
-      update public.room_messages x set text = words, at = now() where x.id = l.id;
+      -- nie now(): to początek zapisu, a ktoś mógł w tym czasie coś dopisać
+      update public.room_messages x set text = words, at = clock_timestamp() where x.id = l.id;
       return;
     end if;
   end if;
-  d.room_id := room; d.user_id := who; d.type := 'info'; d.info := what; d.text := words; d.person_id := person;
+  if what in ('renamed', 'picture', 'theme', 'pinned', 'voted') then
+    mine := array(select x.id from public.room_messages x
+      where x.user_id = who and x.room_id = room and x.type = 'info' and x.at > now() - interval '1 minute' order by (x.info = what) desc, x.no desc);
+    if cardinality(mine) >= private.cfg_int('talk', 'messagesPerMinute') then
+      update public.room_messages x set text = words, venue_id = venue where x.id = mine[1] and x.info = what;
+      return;
+    end if;
+  end if;
+  d.room_id := room; d.user_id := who; d.type := 'info'; d.info := what; d.text := words; d.person_id := person; d.venue_id := venue;
   perform private.talk_put(d);
 end $$;
 
@@ -384,6 +397,8 @@ begin
   for x in
     select y as mine, p.id as who, p.locale, p.notify_social, p.talk_night from public.room_members y join public.profiles p on p.id = y.user_id
      where y.room_id = r.id and y.user_id <> m.user_id
+       -- „Jestem” dotyczy wiadomości sprzed kwadransa: kto wszedł po niej, ten jej nie widzi
+       and y.from_no < m.no
        -- kto ma ją na ekranie, ten widzi
        and (y.seen_at is null or y.seen_at <= now() - make_interval(secs => private.cfg_int('talk', 'presentSeconds')))
        and not exists (select 1 from public.friend_blocks b where b.user_id = y.user_id and b.blocked_id = m.user_id)
@@ -420,12 +435,12 @@ begin
   end if;
 end $$;
 
-/** Po edycji wpis w skrzynce mówi to samo co wiadomość. Bez nowego powiadomienia. */
+/** Po edycji wpis w skrzynce mówi to samo co wiadomość, także przeczytany: autor po coś te słowa zmienił. Bez nowego powiadomienia. */
 create function private.talk_reword(m public.room_messages) returns void
 language sql volatile security definer set search_path = '' as $$
   update public.notifications n
      set body = private.fill(private.cfg_text('notifications', n.kind, 'body', p.locale), jsonb_build_object('name', private.stranger_name(m.user_id), 'text', private.talk_line(m, p.locale)), p.locale)
-    from public.profiles p where p.id = n.user_id and n.message_id = m.id and n.read_at is null;
+    from public.profiles p where p.id = n.user_id and n.message_id = m.id;
 $$;
 
 /** Zajrzałem. Wpis o wiadomości, której jeszcze nie widziałem, zostaje. */
@@ -444,8 +459,9 @@ language plpgsql security definer set search_path = '' as $$
 declare top bigint;
 begin
   select coalesce(max(x.no), 0) into top from public.room_messages x where x.room_id = r.id;
-  insert into public.room_members (room_id, user_id, joined_at, read_no, from_no)
-  values (r.id, who, now() + nth * interval '1 microsecond', top, case r.kind when 'crew' then top else 0 end);
+  insert into public.room_members (room_id, user_id, joined_at, read_no, from_no, epoch)
+  values (r.id, who, now() + nth * interval '1 microsecond', top, case r.kind when 'crew' then top else 0 end,
+    coalesce((select x.epoch + 1 from public.talk_left x where x.room_id = r.id and x.user_id = who), 0));
   delete from public.talk_left x where x.room_id = r.id and x.user_id = who;
 end $$;
 
@@ -868,7 +884,13 @@ begin
     end if;
   end if;
   perform private.ok();
+  if what is not null and r.kind = 'pair' and not private.are_friends(r.pair_a, r.pair_b) then
+    -- nie może nic napisać, więc niczego nie pisze
+    what := null;
+  end if;
   mine := private.talk_member(r.id, me);
+  -- wyproszenie między tymi dwoma odczytami
+  if mine.user_id is null then perform private.not_found(); end if;
   since := c[1]::bigint;
   -- numer z innej epoki, z przyszłości albo nieczytelny: telefon zaczyna od nowa
   fresh := c is null or c[2]::integer <> mine.epoch or since > r.change_no;
@@ -901,7 +923,8 @@ begin
        set read_no = greatest(m.read_no, coalesce(top, 0)), seen_at = now(), doing = what, doing_at = case when what is not null then now() end
      where m.room_id = r.id and m.user_id = me;
   end if;
-  if upto is not null and (fresh or coalesce(top, 0) > mine.read_no) then
+  if upto is not null then
+    -- także bez nowych numerów: „Jestem” woła wiadomością, którą ta osoba już przeczytała
     perform private.talk_seen(r.id, me, greatest(mine.read_no, coalesce(top, 0)));
   end if;
 
@@ -1119,7 +1142,10 @@ begin
   for x in select y.id, y.i::integer as i from unnest(who) with ordinality y(id, i) order by y.i loop
     perform private.talk_enter(r, x.id, x.i);
     perform private.talk_info(r.id, me, 'added', null, x.id);
-    perform private.notify(x.id, 'talk_added', jsonb_build_object('room', r.name, 'name', private.stranger_name(me)), jsonb_build_object('to', 'talk', 'talkId', r.id));
+    -- „dodaj i usuń” w kółko dzwoniłoby tej osobie co sekundę: z jednej rozmowy najwyżej trzy razy na dobę
+    if private.rate_hit('talk_added', x.id || ':' || r.id, interval '1 day') <= 3 then
+      perform private.notify(x.id, 'talk_added', jsonb_build_object('room', r.name, 'name', private.stranger_name(me)), jsonb_build_object('to', 'talk', 'talkId', r.id));
+    end if;
   end loop;
   if cardinality(who) > 0 then
     perform private.talk_changed(array[r.id]);
@@ -1127,6 +1153,20 @@ begin
   return private.talk_view(r.id, me);
 end $$;
 select private.expose('talks.addPeople', 'user');
+
+/**
+ * Osoby, którą założyciel usuwa, już nie ma: to powtórka po zgubionej odpowiedzi albo wyszła sekundę wcześniej, żeby wrócić
+ * starym linkiem. W obu razach obowiązuje to, czego chciał założyciel.
+ */
+create function private.talk_shut(room uuid, who uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  update public.talk_left x set by = 'owner', at = now() where x.room_id = room and x.user_id = who and x.by = 'self';
+  if found then
+    update public.rooms x set code = private.room_code() where x.id = room;
+    perform private.talk_changed(array[room]);
+  end if;
+end $$;
 
 create function public.api_talks_remove_person(p jsonb default '{}') returns jsonb
 language plpgsql security definer set search_path = '' set jit = off as $$
@@ -1142,7 +1182,7 @@ begin
   elsif who = me then
     perform private.invalid('personId', 'unknown');
   elsif (private.talk_member(r.id, who)).user_id is null then
-    -- już jej nie ma, na przykład to powtórka po zgubionej odpowiedzi
+    perform private.talk_shut(r.id, who);
     return private.talk_view(r.id, me);
   end if;
   perform private.leave_room(r.id, who, me);
@@ -1301,12 +1341,19 @@ select private.expose('talks.markRead', 'user');
 
 /* ═══════════════════════════════════════════════════════════════ wiadomości ═══ */
 
+/** Moja wiadomość z tym kluczem już tu jest. `once` pamięta dobę, a telefon potrafi wrócić z nią później. */
+create function private.talk_sent(room uuid, me uuid, k text) returns uuid
+language sql stable security definer set search_path = '' as $$
+  select m.id from public.room_messages m where m.user_id = $2 and m.key = private.to_id($3) and m.room_id = $1 order by m.no limit 1;
+$$;
+
 create function public.api_talks_send(p jsonb default '{}') returns jsonb
 language plpgsql security definer set search_path = '' set jit = off as $$
 declare
   me uuid := private.me();
   out jsonb := private.once(me, 'talks.send', p);
   effect text;
+  talk uuid;
   r public.rooms;
   reply uuid;
   d public.room_messages;
@@ -1314,6 +1361,10 @@ declare
 begin
   -- pamiętamy sam numer: treść usuniętej wiadomości nie może zostać w pamięci powtórek
   if out is not null then
+    -- wiadomość jest moja, ale pod nią są reakcje i głosy innych: tylko dla kogoś, kto dalej jest w środku
+    select m0.room_id into talk from public.room_messages m0 where m0.id = (out ->> 'id')::uuid;
+    if talk is null then perform private.not_found(); end if;
+    perform private.my_talk(me, jsonb_build_object('talkId', talk));
     return private.talk_said((out ->> 'id')::uuid, me);
   end if;
   effect := private.a_enum(p, 'effect', private.talk_keys('effect'), false);
@@ -1321,6 +1372,11 @@ begin
     perform private.talk_lock_plan(me, private.to_id(p #>> '{content,planId}'), private.to_id(p ->> 'talkId'));
   end if;
   r := private.my_talk(me, p, true);
+  m.id := private.talk_sent(r.id, me, p ->> 'onceKey');
+  if m.id is not null then
+    perform private.once_done(me, 'talks.send', p, jsonb_build_object('id', m.id));
+    return private.talk_said(m.id, me);
+  end if;
   perform private.talk_write(r);
   perform private.talk_pace(r.id, me, private.cfg_int('talk', 'messagesPerMinute'));
   if p ->> 'replyTo' is not null then

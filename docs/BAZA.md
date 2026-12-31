@@ -86,7 +86,7 @@ Kto co widzi:
 
 - Rozmowę we dwoje zaczynają tylko znajomi. Koniec znajomości: zostaje do czytania. Blokada: znika obu osobom razem ze zdjęciami, głosówkami i wpisami w skrzynce. Po odblokowaniu wraca do czytania, a gdy znów są znajomymi, także do pisania.
 - Do ekipy dodaje znajomy albo link. Kto dołącza, nie widzi tego, co było przed nim. Kto wychodzi, od razu nie widzi niczego.
-- Kogo usunął założyciel, tego wpuści tylko założyciel. Nowy link też nie pomoże.
+- Kogo usunął założyciel ekipy albo wieczoru, tego wpuści tylko założyciel. Nowy link też nie pomoże, ani wyjście chwilę przed usunięciem.
 - Zdjęcia i głosówki leżą w kuble `private`. Adres pliku dostaje tylko ktoś, kto widzi wiadomość, i ten adres działa krótko. Admin otworzy plik dopiero wtedy, gdy ktoś go zgłosi.
 
 Co kasuje się samo:
@@ -106,10 +106,11 @@ Liczby (osoby w ekipie, wiadomości na minutę, zdjęcia na dzień, długość g
 Dla kogoś, kto to rozwija:
 
 - Każda zmiana w rozmowie dostaje kolejny numer (`rooms.change_no`). Numer nadają wyzwalacze, nie funkcje. Telefon pyta `talks.sync` „co nowego od mojego numeru” i dostaje tylko to. Numer do przodu bez zmiany treści: `update room_messages set change_no = 0`. Zmiana samej rozmowy: `private.talk_changed`.
-- Po blokadzie, odblokowaniu i wyczyszczeniu rośnie `room_members.epoch`. Telefon zapomina wtedy wszystko i zaczyna od nowa.
-- Kolejność blokad: osoby (po numerze), plan, rozmowy (po numerze), własny wiersz w rozmowie, powiadomienia. Inna kolejność to zakleszczenie, a testy je łapią.
+- Po blokadzie, odblokowaniu, wyczyszczeniu i powrocie do rozmowy rośnie `room_members.epoch` (kto wyszedł, tego epoka czeka w `talk_left`). Telefon zapomina wtedy wszystko i zaczyna od nowa.
+- Kolejność blokad: licznik zapisów tej osoby (`throttle`), osoby (po numerze), plan, rozmowy (po numerze, `private.talk_lock`), miejsca w rozmowie, powiadomienia. Inna kolejność to zakleszczenie, a testy je łapią. Kto kasuje więcej naraz (konto, stare wieczory), bierze najpierw wszystkie rozmowy i miejsca w nich.
+- Klucz wysyłki zostaje przy wiadomości (`room_messages.key`). `once_keys` pamięta go dobę, a telefon może wrócić po kilku dniach.
 - Losowanie liczy baza, raz, przy wysłaniu. Powtórka po zgubionej odpowiedzi oddaje tę samą wiadomość i ten sam wynik.
-- Testy: `npm run test:db -- rozmowy` (zasady, wyścigi, szybkość), `npm test -- backend/zgodnosc` (pokaz i baza odpowiadają tak samo).
+- Testy: `npm run test:db -- rozmowy` (zasady, wyścigi, szybkość, włamywacz), `npm test -- backend/zgodnosc` (pokaz i baza odpowiadają tak samo).
 
 ## Warto wiedzieć
 
