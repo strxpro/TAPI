@@ -66,10 +66,14 @@ const CHANNEL: Record<NotificationTopic, string> = {
   social: 'social',
   'biz.reviews': 'social',
   offers: 'offers',
+  follows: 'offers',
+  discover: 'offers',
   always: 'account',
   'biz.weeklyReport': 'account',
 };
 
+/** What nobody waits for: silent, never at night, and gone by the next night. Only `offers` are advertising and need that consent too. */
+const NEWS: ReadonlySet<NotificationTopic> = new Set<NotificationTopic>(['offers', 'follows', 'discover']);
 /** Since Android 8 the channel makes the sound, not the message. The app names it in src/native/notifications.ts. */
 const QUIET_CHANNEL = 'social_quiet';
 
@@ -101,8 +105,8 @@ export function heldBack(message: PushMessage, now: Date): PushResult | null {
   const { id, topic, quiet, expiresAt } = message;
   const ends = expiresAt ? Date.parse(expiresAt) : Infinity;
   if (ends <= now.getTime()) return { id, outcome: 'dropped', error: 'expired' };
-  if (topic === 'offers') {
-    if (!message.consent) return { id, outcome: 'dropped', error: 'consent' };
+  if (topic === 'offers' && !message.consent) return { id, outcome: 'dropped', error: 'consent' };
+  if (NEWS.has(topic)) {
     if (isQuiet(now, quiet.from, quiet.to)) {
       const until = nextAt(now, quiet.to);
       return ends <= until.getTime()
@@ -123,13 +127,13 @@ const talkOf = ({ talkId, roomId }: Record<string, unknown>): string | null =>
   typeof talkId === 'string' ? talkId : typeof roomId === 'string' ? roomId : null;
 
 export function toExpo(message: PushMessage, now: Date): ExpoMessage {
-  const offer = message.topic === 'offers';
-  const calm = offer || message.silent;
+  const news = NEWS.has(message.topic);
+  const calm = news || message.silent;
   const talk = talkOf(message.link);
   const ends = [
     message.expiresAt ? Date.parse(message.expiresAt) : Infinity,
     // A phone switched on at two in the morning must not show an offer from the afternoon.
-    offer ? nextAt(now, message.quiet.from).getTime() : Infinity,
+    news ? nextAt(now, message.quiet.from).getTime() : Infinity,
   ];
   const expiration = Math.min(...ends);
   return {

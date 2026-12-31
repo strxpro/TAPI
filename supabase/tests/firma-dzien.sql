@@ -97,7 +97,7 @@ begin
   perform pg_temp.no('taki już jest', pg_temp.call('obcy', 'biz.venues.create', place), 'conflict', jsonb_build_object('reason', 'duplicate_venue', 'id', v));
   x := pg_temp.call('obcy', 'biz.venues.search', '{"q":"polnocna jozefa"}');
   perform pg_temp.eq('znaleziony bez ogonków, ma właściciela', jsonb_build_array(jsonb_array_length(x), x #> '{0,id}', x #> '{0,claimable}'), jsonb_build_array(1, v, false));
-  perform pg_temp.eq('kształt wyniku', to_jsonb(pg_temp.keys(x -> 0)), '"address,claimable,cover,id,kind,lat,lng,name,phone,slug"');
+  perform pg_temp.eq('kształt wyniku', to_jsonb(pg_temp.keys(x -> 0)), '"address,claimable,cover,hue,id,kind,lat,lng,name,phone,slug"');
   perform pg_temp.no('ma właściciela', pg_temp.call('obcy', 'biz.venues.claim', pg_temp.at('zorza')), 'conflict', '{"reason":"already_claimed"}');
 
   /* ─── „To mój lokal” ─── */
@@ -106,7 +106,7 @@ begin
   perform pg_temp.eq('do wzięcia', pg_temp.call('olek', 'biz.venues.search', '{"q":"prasownia"}') #> '{0,claimable}', 'true');
   perform pg_temp.no('bez telefonu', pg_temp.call('olek', 'biz.venues.claim', pg_temp.at('prasownia', jsonb_build_object('termsVersion', biz_terms))), 'invalid', '{"fields":{"phone":"required"}}');
   x := pg_temp.call('olek', 'biz.venues.claim', pg_temp.at('prasownia', jsonb_build_object('termsVersion', biz_terms, 'phone', '+48 600 100 200', 'message', 'To mój bar')));
-  perform pg_temp.eq('czeka', jsonb_build_array(x -> 'access', x -> 'role', to_jsonb(pg_temp.keys(x))), '["waiting","owner","access,cover,id,kind,name,plan,role,slug,status"]');
+  perform pg_temp.eq('czeka', jsonb_build_array(x -> 'access', x -> 'role', to_jsonb(pg_temp.keys(x))), '["waiting","owner","access,cover,hue,id,kind,name,plan,role,slug,status"]');
   perform pg_temp.no('drugi raz', pg_temp.call('olek', 'biz.venues.claim', pg_temp.at('prasownia')), 'conflict', '{"reason":"already_open"}');
   perform pg_temp.eq('na liście', pg_temp.call('olek', 'biz.venues.mine') #> '{0,access}', '"waiting"');
   perform pg_temp.no('czekanie nie daje praw', pg_temp.call('olek', 'biz.today.get', pg_temp.at('prasownia')), 'not_allowed', '{"reason":"role"}');
@@ -284,7 +284,7 @@ begin
   update public.taps set test = false where venue_id = v and not (visit_no = 1 and at = now() and user_id is not null);
   delete from public.reviews where venue_id = v;
   x := pg_temp.call('celina', 'biz.results.get', pg_temp.at('zorza', jsonb_build_object('from', today - 6, 'to', today)));
-  perform pg_temp.eq('kształt', to_jsonb(pg_temp.keys(x)), '"averageBillGrosze,before,bookings,coupons,days,from,guests,hours,offers,rank,reviews,taps,to,views"');
+  perform pg_temp.eq('kształt', to_jsonb(pg_temp.keys(x)), '"averageBillGrosze,before,bookings,coupons,days,followers,from,guests,hours,offers,rank,reviews,taps,to,views"');
   perform pg_temp.eq('tydzień', jsonb_build_array(x -> 'taps', x -> 'guests', x -> 'coupons', x -> 'reviews', jsonb_array_length(x -> 'days'), x #> '{days,6}', x #> '{offers,0,used}', x -> 'before'),
     jsonb_build_array(3, '{"unique":2,"new":2,"returning":0}'::jsonb, '{"claimed":2,"used":1}'::jsonb, '{"count":0,"average":null}'::jsonb, 7,
       jsonb_build_object('date', today, 'taps', 2, 'coupons', 1, 'bookings', 0), 1, '{"taps":1,"guests":1,"newGuests":1,"returning":0,"coupons":0,"claimed":0,"bookings":0,"bookedGuests":0,"noShows":0,"views":0,"reviews":0,"average":null}'::jsonb));

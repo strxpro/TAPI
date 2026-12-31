@@ -137,7 +137,7 @@ select pg_temp.ok('cudzej wiadomości nie oznaczę', r = '{"unread":2}', r) from
 select pg_temp.ok('inbox.markRead jedna', r = '{"unread":1}', r) from pg_temp.call(:bartek, 'inbox.markRead', (select jsonb_build_object('ids', jsonb_build_array(id)) from public.notifications where user_id = :bartek and kind = 'broadcast')) r;
 select pg_temp.ok('inbox.markRead wszystkie', r = '{"unread":0}', r) from pg_temp.call(:bartek, 'inbox.markRead', '{"ids":"all"}') r;
 select pg_temp.ok('inbox.markRead bez ids', r #>> '{details,fields,ids}' = 'format', r) from pg_temp.call(:bartek, 'inbox.markRead') r;
-select pg_temp.ok('inbox.setPrefs', r = '{"points":true,"social":true,"bookings":false}' and pg_temp.call(:bartek, 'inbox.prefs') = r, r) from pg_temp.call(:bartek, 'inbox.setPrefs', '{"bookings":false}') r;
+select pg_temp.ok('inbox.setPrefs', r = '{"points":true,"social":true,"bookings":false,"follows":true,"discover":false}' and pg_temp.call(:bartek, 'inbox.prefs') = r, r) from pg_temp.call(:bartek, 'inbox.setPrefs', '{"bookings":false}') r;
 select private.notify(:bartek, 'booking_confirmed', '{}', '{"to":"inbox"}');
 select pg_temp.ok('wyłączony temat nie dzwoni, ale jest w skrzynce', (select count(*) from public.push_outbox where token = 'ExponentPushToken[abc]') = 3 and private.unread_of(:bartek) = 1);
 select pg_temp.call(:anna, 'push.register', '{"token":"ExponentPushToken[abc]","platform":"ios"}');
@@ -152,7 +152,7 @@ select pg_temp.ok('push.unregister', not exists (select 1 from public.push_token
 select pg_temp.ok('venues.list: tylko publiczne, płatny pierwszy i oznaczony', jsonb_path_query_array(r, '$.items[*].id') = '["t-vip","t-otwarty","t-bezgodzin"]'
   and jsonb_path_query_array(r, '$.items[*].sponsored') = '[true,false,false]', jsonb_path_query_array(r, '$.items[*].id'))
   from pg_temp.call(:bartek, 'venues.list', '{"near":{"lat":50.05,"lng":19.945}}') r;
-select pg_temp.ok('wizytówka na liście ma pełny kształt', pg_temp.keys(c) = 'address cover distanceM district id kind lat lng moods name offer open priceLevel rating saved slug sponsored stories tagline takesBookings visits'
+select pg_temp.ok('wizytówka na liście ma pełny kształt', pg_temp.keys(c) = 'address cover distanceM district followed id isNew kind lat lng mine moods name offer open popular priceLevel rating saved slug sponsored stories tagline takesBookings traits visits'
   and c -> 'rating' = '{"count":2,"average":4.5}' and c #>> '{offer,cost}' = '0' and c ->> 'stories' = 'new' and c -> 'takesBookings' = 'true' and c ->> 'visits' = '1' and c ->> 'distanceM' = '111', c)
   from pg_temp.call(:bartek, 'venues.list', '{"near":{"lat":50.05,"lng":19.945},"kinds":["cafe"]}') r, lateral (select r #> '{items,0}' c) c;
 select pg_temp.ok('szukanie bez ogonków, także po daniu', jsonb_array_length(pg_temp.call(null, 'venues.list', '{"q":"ZOLTA filizanka"}') -> 'items') = 1
@@ -168,11 +168,11 @@ select pg_temp.ok('kolejności', jsonb_path_query_array(pg_temp.call(null, 'venu
 select pg_temp.ok('blisko bez miejsca', r #>> '{details,fields,near}' = 'required', r) from pg_temp.call(null, 'venues.list', '{"sort":"near"}') r;
 select pg_temp.ok('strony się nie powtarzają', a #>> '{items,0,id}' = 't-vip' and b #>> '{items,0,id}' = 't-otwarty', b)
   from pg_temp.call(null, 'venues.list', '{"limit":1}') a, lateral pg_temp.call(null, 'venues.list', jsonb_build_object('limit', 1, 'cursor', a ->> 'cursor')) b;
-select pg_temp.ok('venues.pins', jsonb_array_length(r) = 3 and pg_temp.keys(r -> 0) = 'id kind lat lng name offer open sponsored visited'
+select pg_temp.ok('venues.pins', jsonb_array_length(r) = 3 and pg_temp.keys(r -> 0) = 'cover district followed id isNew kind lat lng name offer open rating saved sponsored traits visited'
   and jsonb_path_query_array(r, '$[*] ? (@.visited == true).id') = '["t-otwarty"]' and jsonb_path_query_array(r, '$[*] ? (@.open == true).id') = '["t-otwarty","t-vip"]', r) from pg_temp.call(:bartek, 'venues.pins') r;
 select pg_temp.ok('venues.get po adresie', r ->> 'id' = 't-otwarty' and r -> 'hasMenu' = 'true' and r #>> '{booking,maxParty}' = '8' and jsonb_array_length(r -> 'offers') = 1 and jsonb_array_length(r -> 'events') = 1
   and r -> 'preview' = 'false' and r #> '{my,canReview}' = 'true' and r #>> '{my,review,author}' = 'Bartek' and r #>> '{my,nextTapAt}' is not null
-  and pg_temp.keys(r - 'x') = 'about address booking cover distanceM district email events exceptions hasMenu id kind lat links lng moods my name offer offers open phone photos preview priceLevel rating saved slug sponsored stories tagline takesBookings timezone visits week', r)
+  and pg_temp.keys(r - 'x') = 'about address booking cover distanceM district email events exceptions followed hasMenu id isNew kind lat links lng mine moods my name offer offers open phone photos popular preview priceLevel rating saved slug sponsored stories tagline takesBookings timezone traits updatedAt visits week', r)
   from pg_temp.call(:bartek, 'venues.get', '{"slug":"t-otwarty"}') r;
 select pg_temp.ok('szkic: zespół i admin widzą, reszta nie', pg_temp.call(:anna, 'venues.get', '{"venueId":"t-szkic"}') -> 'preview' = 'true' and pg_temp.call(:celina, 'venues.get', '{"venueId":"t-szkic"}') -> 'preview' = 'true'
   and pg_temp.call(:bartek, 'venues.get', '{"venueId":"t-szkic"}') ->> 'error' = 'not_found' and pg_temp.call(null, 'venues.get', '{"slug":"nie-ma"}') ->> 'error' = 'not_found' and pg_temp.call(null, 'venues.get') ->> 'error' = 'not_found');
@@ -182,7 +182,7 @@ select pg_temp.ok('venues.menu cudzego szkicu', r ->> 'error' = 'not_found', r) 
 select pg_temp.ok('venues.surprise', r ->> 'id' = 't-vip', r) from pg_temp.call(null, 'venues.surprise', '{"notIds":["t-otwarty"],"near":{"lat":50.05,"lng":19.945}}') r;
 select pg_temp.ok('venues.surprise: nic nie otwarte', r = 'null', r) from pg_temp.call(null, 'venues.surprise', '{"kinds":["bar"]}') r;
 select pg_temp.ok('events.list: bez odwołanych i poza planem', jsonb_path_query_array(r, '$.items[*].title.pl') = '["Degustacja drożdżówek","Targ na Rynku"]'
-  and pg_temp.keys(r #> '{items,0}') = 'cancelled cover distanceM endsAt id kind place priceGrosze saved startsAt title venue' and r #>> '{items,1,place,name}' = 'Rynek Główny' and r #> '{items,1,venue}' = 'null', r) from pg_temp.call(null, 'events.list') r;
+  and pg_temp.keys(r #> '{items,0}') = 'cancelled cover distanceM district endsAt id isNew kind place priceGrosze remindAt saved startsAt title venue' and r #>> '{items,1,place,name}' = 'Rynek Główny' and r #> '{items,1,venue}' = 'null', r) from pg_temp.call(null, 'events.list') r;
 select pg_temp.ok('events.list: filtry', jsonb_array_length(pg_temp.call(null, 'events.list', '{"free":true}') -> 'items') = 1 and jsonb_array_length(pg_temp.call(null, 'events.list', '{"q":"targ rynek"}') -> 'items') = 1
   and jsonb_array_length(pg_temp.call(null, 'events.list', '{"kinds":["film"]}') -> 'items') = 0
   and jsonb_array_length(pg_temp.call(null, 'events.list', jsonb_build_object('from', to_char(now() + interval '2 days', 'YYYY-MM-DD'))) -> 'items') = 1);
@@ -193,11 +193,11 @@ select pg_temp.ok('stories.list od najstarszej', jsonb_array_length(r) = 1 and r
 select pg_temp.ok('stories.seen', r = '{"ok":true}' and pg_temp.call(:bartek, 'stories.list', '{"venueId":"t-otwarty"}') #> '{0,allSeen}' = 'true', r)
   from pg_temp.call(:bartek, 'stories.seen', '{"storyIds":["d0000000-0000-4000-8000-000000000001","d0000000-0000-4000-8000-000000000002","bzdura"]}') r;
 select pg_temp.ok('stories.seen bez konta', r = '{"ok":true}', r) from pg_temp.call(null, 'stories.seen', '{"storyIds":["d0000000-0000-4000-8000-000000000001"]}') r;
-select pg_temp.ok('saves.set', pg_temp.call(:bartek, 'saves.set', '{"type":"venue","id":"t-otwarty","saved":true}') = '{"saved":true}' and pg_temp.call(:bartek, 'saves.set', '{"type":"venue","id":"t-otwarty","saved":true}') = '{"saved":true}'
-  and pg_temp.call(:bartek, 'saves.set', '{"type":"event","id":"e0000000-0000-4000-8000-000000000002","saved":true}') = '{"saved":true}'
+select pg_temp.ok('saves.set', pg_temp.call(:bartek, 'saves.set', '{"type":"venue","id":"t-otwarty","saved":true}') = '{"saved":true,"remindAt":null}' and pg_temp.call(:bartek, 'saves.set', '{"type":"venue","id":"t-otwarty","saved":true}') = '{"saved":true,"remindAt":null}'
+  and pg_temp.call(:bartek, 'saves.set', '{"type":"event","id":"e0000000-0000-4000-8000-000000000002","saved":true}') ->> 'saved' = 'true'
   and pg_temp.call(:bartek, 'saves.set', '{"type":"venue","id":"t-szkic","saved":true}') ->> 'error' = 'not_found' and pg_temp.call(null, 'saves.set') ->> 'error' = '42501');
 select pg_temp.ok('saves.list', r #> '{venues,0,saved}' = 'true' and r #> '{events,0,saved}' = 'true', r) from pg_temp.call(:bartek, 'saves.list') r;
-select pg_temp.ok('saves.set zdejmuje', r = '{"saved":false}' and jsonb_array_length(pg_temp.call(:bartek, 'saves.list') -> 'venues') = 0, r) from pg_temp.call(:bartek, 'saves.set', '{"type":"venue","id":"t-otwarty","saved":false}') r;
+select pg_temp.ok('saves.set zdejmuje', r = '{"saved":false,"remindAt":null}' and jsonb_array_length(pg_temp.call(:bartek, 'saves.list') -> 'venues') = 0, r) from pg_temp.call(:bartek, 'saves.set', '{"type":"venue","id":"t-otwarty","saved":false}') r;
 update public.plan_periods set ends_at = now() where venue_id = 't-otwarty';
 select pg_temp.ok('plan się skończył: znikają relacje, rezerwacje i wydarzenia, oferta zostaje', r ->> 'stories' = 'none' and r -> 'takesBookings' = 'false' and r -> 'events' = '[]' and jsonb_array_length(r -> 'offers') = 1, r)
   from pg_temp.call(null, 'venues.get', '{"venueId":"t-otwarty"}') r;

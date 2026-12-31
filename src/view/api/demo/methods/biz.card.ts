@@ -112,7 +112,8 @@ function checkPatch(ctx: Ctx, venue: VenueRow, patch: VenuePatch): Partial<Venue
       else change.moods = uniq(patch.moods);
     }
     if (patch.traits !== undefined) {
-      if (!Array.isArray(patch.traits) || patch.traits.some((trait) => !(trait in TRAITS))) check.add('traits', 'unknown');
+      if (!Array.isArray(patch.traits)) check.add('traits', 'format');
+      else if (patch.traits.some((trait) => !(trait in TRAITS))) check.add('traits', 'unknown');
       else if (uniq(patch.traits).length > TRAIT.max) check.add('traits', 'too_big');
       else change.traits = traitsOf(patch.traits);
     }

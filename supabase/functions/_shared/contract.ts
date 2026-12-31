@@ -66,6 +66,8 @@ export type NotificationTopic =
   | 'bookings'
   | 'points'
   | 'social'
+  | 'follows'
+  | 'discover'
   | 'biz.bookings'
   | 'biz.reviews'
   | 'biz.weeklyReport'

@@ -140,12 +140,12 @@ export const reviews: Handlers = {
       return {
         generatedAt: ctx.at,
         data: {
-          profile: { ...meView(me, TERMS.guest), termsVersion: me.terms, notifications: prefsOf(me) },
+          profile: { ...meView(me, TERMS.guest), termsVersion: me.terms, notifications: prefsOf(me), followsSeenAt: me.followsSeenAt ?? null },
           taps: db.by('taps', 'personId', me.id).map((row) => ({ at: row.at, venue: name(row.venueId), points: row.earned })),
           points: db.by('ledger', 'personId', me.id).map((row) => ({ at: row.at, points: row.points, reason: row.reason, venue: name(row.venueId), note: row.note })),
           coupons: db.by('claims', 'personId', me.id).map((row) => ({ ...claimView(ctx, row), token: undefined, code: undefined, venue: name(row.venueId) })),
           bookings: db.by('bookings', 'personId', me.id).map((row) => ({ ...bookingView(ctx, row), venue: name(row.venueId) })),
-          saved: db.by('saves', 'personId', me.id).map((row) => ({ type: row.type, at: row.at, name: row.type === 'venue' ? name(row.thingId) : (db.get('events', row.thingId)?.title.pl ?? null) })),
+          saved: db.by('saves', 'personId', me.id).map((row) => ({ type: row.type, at: row.at, name: row.type === 'venue' ? name(row.thingId) : (db.get('events', row.thingId)?.title.pl ?? null), ...(row.type === 'event' ? { remind: row.remind !== false } : {}) })),
           followed: db.by('follows', 'personId', me.id).map((row) => ({ venue: name(row.venueId), since: row.at, notifySince: row.notifyAt })),
           plans: db.by('plans', 'personId', me.id).map(strip),
           reviews: db.by('reviews', 'personId', me.id).map((row) => ({ ...strip(row), venue: name(row.venueId) })),
