@@ -96,8 +96,8 @@ check('B-ODBIERZ-03 klawiatura: tylko znaki kodu, 56 px, szybkie palce niczego n
 check('B-ODBIERZ-04 czas mija na oczach: „Czas minął”', { at, before: coupon }, async (h) => {
   await faults(h, {});
   await type(h, h.extra.code);
-  await expect(h.page.getByRole('timer')).toContainText('jeszcze 9:');
-  await h.page.clock.setSystemTime(new Date('2027-01-13T10:42:00Z'));
+  await expect(h.page.getByRole('timer')).toContainText('jeszcze 14:');
+  await h.page.clock.setSystemTime(new Date('2027-01-13T10:48:00Z'));
   await expect(big(h, 'NIE')).toBeVisible({ timeout: 15_000 });
   await expect(h.page.getByText('Czas minął').first()).toBeAttached();
   await expect(h.page.locator('.k-hold-hand')).toHaveCount(0);

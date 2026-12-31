@@ -1,16 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type Ref } from 'react';
 import type { BookingSettings, Id, WeekHours } from '../../api/contract';
 import { describeError, useMutation, useProblem, useQuery } from '../../api';
 import { BOOKING } from '../../config/business';
 import { useFormat, useT } from '../../i18n/core';
-import { Button, Eyebrow, feel, PageHead, say, Screen, Segments, SwitchRow, Text, Wait, Word } from '../../kit';
+import { Button, feel, say, Segments, SwitchRow, Wait, Word } from '../../kit';
 import { router, useBlock, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
+import { HUE, Part, Sun, Way } from '../dzis/Sun';
 import { Trouble, useHere } from '../dzis/venue';
 import { WeekBlocks } from '../start/Week';
 import { copy } from './copy';
 import { Dial, Step } from './Dial';
-import { Row } from './Row';
 import './rezerwacje.css';
 
 const SLOTS = ['15', '30', '60'] as const;
@@ -23,17 +23,11 @@ export default function Rules({ entryKey }: ScreenProps<'biz.booking-settings'>)
   const { id, owner, venue } = useHere();
   const rules = useQuery('biz.bookings.settings', { venueId: id ?? '' }, { enabled: id !== null });
   const card = useQuery('biz.venue.get', { venueId: id ?? '' }, { enabled: id !== null });
-  return (
-    <Screen scroll scrollRef={box} onClose={() => router.back()}>
-      <PageHead bar={false} title={t('rulesTitle')} />
-      {rules.status === 'error' ? <Trouble error={rules.error} onAgain={rules.refetch} />
-        : rules.status === 'loading' || !id ? <Wait blocks={[0.6, 1.6, 2]} />
-          : <Form key={id} venueId={id} entryKey={entryKey} saved={rules.data} week={card.data?.week ?? null} owner={owner} base={venue?.plan === 'base'} />}
-    </Screen>
-  );
+  if (rules.status === 'ready' && id) return <Form key={id} venueId={id} entryKey={entryKey} saved={rules.data} week={card.data?.week ?? null} owner={owner} base={venue?.plan === 'base'} scrollRef={box} />;
+  return <Sun name={t('rulesTitle')} onClose={() => router.back()} scrollRef={box} top={rules.status === 'error' ? <Trouble error={rules.error} onAgain={rules.refetch} /> : <Wait blocks={[0.6, 1.6, 2]} />} />;
 }
 
-function Form({ venueId, entryKey, saved, week, owner, base }: { venueId: Id; entryKey: string; saved: BookingSettings; week: WeekHours | null; owner: boolean; base: boolean }) {
+function Form({ venueId, entryKey, saved, week, owner, base, scrollRef }: { venueId: Id; entryKey: string; saved: BookingSettings; week: WeekHours | null; owner: boolean; base: boolean; scrollRef: Ref<HTMLDivElement> }) {
   const t = useT(copy);
   const f = useFormat();
   const [draft, setDraft] = useState(saved);
@@ -69,25 +63,48 @@ function Form({ venueId, entryKey, saved, week, owner, base }: { venueId: Id; en
   const autoText = draft.autoConfirmUpTo ? t('people', { count: draft.autoConfirmUpTo }) : t('autoNone');
   const leadText = draft.leadMin ? f.duration(draft.leadMin) : t('leadNone');
 
+  const frame = { name: t('rulesTitle'), help: 'biz.booking-settings', onClose: () => router.back(), scrollRef } as const;
+
   if (!owner) {
     return (
-      <>
-        <Text kind="note">{t('onlyOwner')}</Text>
+      <Sun {...frame} top={seats}>
+        <p className="su-text">{t('onlyOwner')}</p>
         <div className="rz-dials">
-          {seats}
           <Fact name={t('auto')} value={autoText} />
           <Fact name={t('maxParty')} value={t('people', { count: draft.maxParty })} />
           <Fact name={t('stay')} value={f.duration(draft.stayMin)} />
           <Fact name={t('lead')} value={leadText} />
         </div>
-      </>
+      </Sun>
     );
   }
+  const keep = dirty ? (
+    <Button
+      busy={save.busy}
+      onPress={() => void save.run({ venueId, settings: draft }).then((done) => {
+        if (!done.ok) return;
+        feel('zatrzask');
+        say(t('rulesSaved'));
+        setDraft(done.value);
+      })}
+    >
+      {told ? t('unsaved') : t('saveRules')}
+    </Button>
+  ) : undefined;
   return (
-    <>
-      {base ? <Row icon="crown" title={t('noPlan')} text={t('noPlanText')} onPress={(press) => router.push('biz.plan', {}, press)} />
-        : <SwitchRow value={draft.enabled} onChange={(enabled) => change({ enabled })} sub={draft.enabled ? t('onNow') : t('offNow')}>{t('taking')}</SwitchRow>}
-      <div className="rz-dials">{seats}</div>
+    <Sun
+      {...frame}
+      {...(keep && { footer: keep })}
+      top={
+        <>
+          {seats}
+          <div className="su-card">
+            {base ? <Way card icon="crown" hue={HUE.stories} sub={t('noPlanText')} onPress={(press) => router.push('biz.plan', {}, press)}>{t('noPlan')}</Way>
+              : <SwitchRow value={draft.enabled} onChange={(enabled) => change({ enabled })} sub={draft.enabled ? t('onNow') : t('offNow')}>{t('taking')}</SwitchRow>}
+          </div>
+        </>
+      }
+    >
       <div className="rz-dials">
         <Dial name={t('auto')} value={draft.autoConfirmUpTo} min={0} max={draft.maxParty} onChange={(autoConfirmUpTo) => change({ autoConfirmUpTo })} text={autoText} />
         <Dial name={t('maxParty')} value={draft.maxParty} min={bounds.maxParty[0]} max={Math.min(bounds.maxParty[1], draft.seats)} onChange={(maxParty) => change({ maxParty, autoConfirmUpTo: Math.min(maxParty, draft.autoConfirmUpTo) })} text={t('people', { count: draft.maxParty })} />
@@ -96,37 +113,24 @@ function Form({ venueId, entryKey, saved, week, owner, base }: { venueId: Id; en
         <Dial name={t('lead')} value={draft.leadMin} min={bounds.leadMin[0]} max={bounds.leadMin[1]} step={draft.leadMin >= 180 ? 60 : 30} onChange={(leadMin) => change({ leadMin })} text={leadText} />
         <Wrong error={problem?.fields.stayMin ?? problem?.fields.leadMin} />
       </div>
-      <div className="rz-label"><Eyebrow>{t('slot')}</Eyebrow></div>
-      <Segments
-        label={t('slot')}
-        value={SLOTS.find((one) => Number(one) === draft.slotMin) ?? null}
-        options={SLOTS.map((id) => ({ id, name: t('slotText', { count: Number(id) }) }))}
-        onChange={(id) => change({ slotMin: Number(id) as BookingSettings['slotMin'] })}
-      />
-      <div className="rz-label"><Eyebrow>{t('hours')}</Eyebrow></div>
-      <Segments
-        label={t('hours')}
-        value={draft.hours ? 'own' : 'venue'}
-        options={[{ id: 'venue', name: t('asVenue') }, { id: 'own', name: t('own') }]}
-        onChange={(id) => change({ hours: id === 'own' ? (week ?? saved.hours) : null })}
-      />
-      {draft.hours ? <WeekBlocks week={draft.hours} onChange={(hours) => change({ hours })} /> : null}
-      {dirty ? (
-        <div className="rz-save k-rise">
-          <Button
-            busy={save.busy}
-            onPress={() => void save.run({ venueId, settings: draft }).then((done) => {
-              if (!done.ok) return;
-              feel('zatrzask');
-              say(t('rulesSaved'));
-              setDraft(done.value);
-            })}
-          >
-            {told ? t('unsaved') : t('saveRules')}
-          </Button>
-        </div>
-      ) : null}
-    </>
+      <Part title={t('slot')}>
+        <Segments
+          label={t('slot')}
+          value={SLOTS.find((one) => Number(one) === draft.slotMin) ?? null}
+          options={SLOTS.map((id) => ({ id, name: t('slotText', { count: Number(id) }) }))}
+          onChange={(id) => change({ slotMin: Number(id) as BookingSettings['slotMin'] })}
+        />
+      </Part>
+      <Part title={t('hours')}>
+        <Segments
+          label={t('hours')}
+          value={draft.hours ? 'own' : 'venue'}
+          options={[{ id: 'venue', name: t('asVenue') }, { id: 'own', name: t('own') }]}
+          onChange={(id) => change({ hours: id === 'own' ? (week ?? saved.hours) : null })}
+        />
+        {draft.hours ? <WeekBlocks week={draft.hours} onChange={(hours) => change({ hours })} /> : null}
+      </Part>
+    </Sun>
   );
 }
 

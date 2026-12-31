@@ -97,3 +97,5 @@ button.su-tile:active { transform: scale(.96); }
 }
 /* The skins of the rubber row are drawn wider than the row: they are cut, but they must not count as something to scroll to. */
 .su .k-pasek:not([data-rolls]) { overflow: clip; }
+.su-top .k-days > [data-tone=active] { background: var(--onfull); color: var(--full); }
+@media (max-width: 374px) { header.su-name > h1 { font-size: calc(26px + var(--more)); } }

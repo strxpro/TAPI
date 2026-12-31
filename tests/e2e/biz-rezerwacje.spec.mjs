@@ -60,14 +60,14 @@ check('B-REZERWACJE-04 „Przyszli” tylko wtedy, gdy już wolno', { at }, asyn
   await press(h, new RegExp(`Pokaż rezerwację: ${later.time}`));
   await h.wait(500);
   await expect(button(h, 'Odwołaj')).toBeVisible();
-  await expect(h.page.getByRole('button', { name: 'Przyszli' })).toHaveCount(0);
+  await expect(h.page.getByRole('button', { name: 'Przyszli', exact: true })).toHaveCount(0);
   await expect(h.page.getByText(/„Przyszli” zaznaczysz od/)).toBeVisible();
   await h.emit('back', {});
   await h.wait(700);
   const soon = (await day(h)).bookings.find(({ next }) => next.includes('arrived') && next.includes('cancelled'));
   if (!soon) return;
   await press(h, new RegExp(`Pokaż rezerwację: ${soon.time}`));
-  await press(h, 'Przyszli');
+  await press(h, /^Przyszli$/);
   await expect.poll(async () => (await one(h, soon.id)).status).toBe('arrived');
 });
 
@@ -134,4 +134,12 @@ check('B-REZERWACJE-06 przytrzymany plus biegnie sam i staje z palcem; krótkie 
   expect(after).toBeGreaterThan(before + 4);
   await h.wait(500);
   expect(await seats()).toBe(after);
+});
+
+check('B-REZERWACJE-09 gość w drzwiach: „przyszli” jednym dotknięciem z listy dnia', { at }, async (h) => {
+  const soon = (await day(h)).bookings.find(({ next }) => next.includes('arrived'));
+  if (!soon) return;
+  await h.page.getByRole('button', { name: `Przyszli: ${soon.name}` }).click();
+  await expect.poll(async () => (await one(h, soon.id)).status).toBe('arrived');
+  await expect(h.page.locator('.rz-guests > li[data-here]').filter({ hasText: soon.name })).toBeVisible();
 });

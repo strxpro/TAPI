@@ -1,14 +1,16 @@
-/** The counter: a dark room with one mint light. Scan the guest's coupon or type its six signs, hold, done. */
+/** The counter: one pin as big as a hand opens the camera, or six signs are typed. The answer fills the glass: a bright yes, a coral no. */
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { CODE_ALPHABET, SITE, cleanCode, parseLink, type ApiError, type Id, type RedeemCheck } from '../../api/contract';
-import { data, isApiError, useAsk, useCountdown, useMutation, useQuery } from '../../api';
+import { data, isApiError, useAsk, useCountdown, useMutation, usePages, useQuery } from '../../api';
 import { camera, holdScreen, open, type Permission } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Button, feel, Hold, Icon, Line, PageHead, Screen, ScanFrame, Segments, Text, Wait, Word } from '../../kit';
+import { Button, feel, Hold, Icon, Line, PinShape, Screen, Segments, Text, Wait, Word } from '../../kit';
 import { useBlock, router, useStarting } from '../../shell/app';
 import { useFullScreen } from '../../shell/bar';
 import type { ScreenProps } from '../../shell/routes';
+import { barwa } from '../../theme';
+import { HUE, Part, Sun } from '../dzis/Sun';
 import { Trouble, useHere, useLostAccess } from '../dzis/venue';
 import { useShort } from '../dzis/short';
 import { copy } from './copy';
@@ -25,13 +27,10 @@ type Step =
   | { at: 'unsure'; code: string; error: ApiError }
   | { at: 'given'; code: string; answer: Yes };
 
-/** Always night in here, in the colours of the first drawing, whatever the rest of the phone wears. */
-const Dark = ({ children, onClose, title, over, nav = false }: { children: ReactNode; onClose?: () => void; title?: string; over?: ReactNode; nav?: boolean }) => (
-  <div className="od" data-world="guest" data-theme="dark">
-    <Screen {...(onClose && { onClose })} nav={nav}>
-      {title ? <PageHead title={title} eyebrow={over} /> : null}
-      {children}
-    </Screen>
+/** The answer takes the whole glass, in the colour of what it says. */
+const Answer = ({ hue, children, footer, onClose }: { hue: number; children: ReactNode; footer: ReactNode; onClose(): void }) => (
+  <div className="od" {...barwa(hue)}>
+    <Screen ground="full" onClose={onClose} footer={footer}><div className="od-middle">{children}</div></Screen>
   </div>
 );
 
@@ -39,18 +38,14 @@ export default function Redeem({ params, entryKey, active }: ScreenProps<'biz.re
   const t = useT(copy);
   const here = useHere();
   const waiting = here.venue && (here.venue.access !== 'active' || here.venue.status !== 'verified');
-  if (here.status === 'loading' || !here.id) {
-    return <Dark title={t('title')} nav>{here.status === 'error' ? <Trouble error={here.error} onAgain={here.again} /> : <Wait blocks={[0.6, 2, 0.6]} />}</Dark>;
-  }
+  if (here.status === 'loading' || !here.id) return <Sun name={t('title')} top={here.status === 'error' ? <Trouble error={here.error} onAgain={here.again} /> : <Wait blocks={[0.6, 2, 0.6]} />} />;
   if (waiting) {
     return (
-      <Dark title={t('title')} nav>
-        <div className="od-middle">
-          <Round icon="clock" />
-          <Word heading={2} align="middle">{t('notActive')}</Word>
-          <Button size="small" onPress={() => router.select('biz.today')}>{t('seeWhy')}</Button>
-        </div>
-      </Dark>
+      <Sun
+        name={t('title')}
+        help="biz.redeem"
+        top={<div className="od-wait"><span className="od-pin" aria-hidden="true"><PinShape className="od-shape" /><Icon name="clock" size={64} weight={2} /></span><h2>{t('notActive')}</h2><Button onPress={() => router.select('biz.today')}>{t('seeWhy')}</Button></div>}
+      />
     );
   }
   return <Counter key={here.id} venueId={here.id} code={params.code} entryKey={entryKey} active={active} />;
@@ -142,8 +137,9 @@ function Counter({ venueId, code, entryKey, active }: { venueId: Id; code: strin
     case 'checking': {
       const typing = step.at !== 'ready';
       const off = may === 'blocked' || (may !== null && may !== 'granted');
-      return (
-        <Dark {...(!(typing && short) && { title: t('title') })} nav={!typing || !short} over={used ? t('today', { count: used }) : null}>
+      const press = () => (may === 'blocked' ? void open.settings() : void scan());
+      const top = (
+        <>
           <Segments
             label={t('how')}
             value={typing ? 'type' : 'scan'}
@@ -155,13 +151,13 @@ function Counter({ venueId, code, entryKey, active }: { venueId: Id; code: strin
             }}
           />
           {step.at === 'ready' ? (
-            <div className="od-scan k-rise">
-              <button type="button" className="od-frame" aria-hidden="true" tabIndex={-1} onClick={() => (may === 'blocked' ? void open.settings() : void scan())}>
-                <ScanFrame still={off}><Icon name={off ? 'camera' : 'qr'} size={74} weight={1.3} /></ScanFrame>
+            <div className="od-scan">
+              <button type="button" className="od-pin" data-press="" data-wrong={wrong || undefined} onClick={press}>
+                <PinShape className="od-shape" />
+                <span><Icon name={off ? 'camera' : 'scan'} size={76} weight={1.9} /><b>{may === 'blocked' ? t('settings') : off ? t('camera') : t('scan')}</b></span>
               </button>
-              {wrong ? <p role="alert" className="od-hint" data-wrong="">{t('notCoupon')}</p>
-                : <p className="od-hint">{may === 'blocked' ? words.permissions.cameraCoupon.off : off ? words.permissions.cameraCoupon.body : t('ask')}</p>}
-              <Button icon="scan" onPress={() => (may === 'blocked' ? void open.settings() : void scan())}>{may === 'blocked' ? t('settings') : off ? t('camera') : t('scan')}</Button>
+              {wrong ? <p role="alert" className="od-hint">{t('notCoupon')}</p>
+                : off ? <p className="od-hint">{may === 'blocked' ? words.permissions.cameraCoupon.off : words.permissions.cameraCoupon.body}</p> : null}
             </div>
           ) : (
             <Keys
@@ -171,8 +167,9 @@ function Counter({ venueId, code, entryKey, active }: { venueId: Id; code: strin
               onFull={(full) => void check(full)}
             />
           )}
-        </Dark>
+        </>
       );
+      return <Sun className="od-counter" name={t('title')} help="biz.redeem" top={top}>{typing ? null : <Recent venueId={venueId} today={used} />}</Sun>;
     }
     case 'answer':
     case 'given': {
@@ -187,7 +184,7 @@ function Counter({ venueId, code, entryKey, active }: { venueId: Id; code: strin
           failed={confirm.error}
           onClose={next}
           onGive={async (claimId) => {
-            const done = await confirm.run({ venueId, claimId });
+            const done = await confirm.run({ venueId, claimId, ...(answer.crew && { crewHere: true }) });
             if (!done.ok) return;
             if (!done.value.ok) {
               feel('odmowa');
@@ -201,8 +198,8 @@ function Counter({ venueId, code, entryKey, active }: { venueId: Id; code: strin
       ) : (
         <No
           big={words.redeem.no}
-          why={answer.at && (answer.why === 'used' || answer.why === 'expired')
-            ? t(answer.why === 'used' ? 'usedAt' : 'expiredAt', { at: f.moment(answer.at, { now: data.serverNow() }) })
+          why={answer.at && (answer.why === 'used' || answer.why === 'expired' || answer.why === 'not_now')
+            ? t(answer.why === 'used' ? 'usedAt' : answer.why === 'expired' ? 'expiredAt' : 'startsAt', { at: f.moment(answer.at, { now: data.serverNow() }) })
             : answer.why === 'used' || answer.why === 'expired' ? words.redeem.why[answer.why] : t(answer.why)}
           code={typed}
           action={t('next')}
@@ -277,17 +274,27 @@ function Keys({ typed, busy, onType, onFull }: { typed: string; busy: boolean; o
   );
 }
 
-/** The mark over an answer: a tick that lands, a cross, a clock. */
-function Round({ icon, look = 'quiet' }: { icon: 'check' | 'close' | 'clock' | 'offline'; look?: 'yes' | 'no' | 'quiet' }) {
+/** What went over the counter, newest first: the question „was it already given?” has an answer without anybody's help. */
+function Recent({ venueId, today }: { venueId: Id; today: number }) {
+  const t = useT(copy);
+  const f = useFormat();
+  const list = usePages('biz.redeem.recent', { venueId });
+  if (list.status === 'error') return <Trouble error={list.error} onAgain={list.refetch} />;
+  if (list.status !== 'ready') return <Wait blocks={[0.4, 0.7, 0.7]} />;
+  if (!list.data.items.length) return null;
   return (
-    <span className="od-round" data-look={look} {...(look === 'no' && { 'data-world': 'guest', 'data-accent': 'glina', 'data-theme': 'dark' })} aria-hidden="true">
-      {look === 'yes' ? <i /> : null}
-      <Icon name={icon} size={34} weight={2.8} />
-    </span>
+    <Part title={t('recent')} aside={today ? t('today', { count: today }) : undefined}>
+      <ul className="od-recent">
+        {list.data.items.map(({ id, at, title, by }) => (
+          <li key={id}><b>{f.pick(title)}</b><small>{[f.moment(at, { now: data.serverNow() }), by].filter(Boolean).join(' · ')}</small></li>
+        ))}
+      </ul>
+      {list.hasMore ? <Button look="soft" busy={list.loadingMore} onPress={() => void list.loadMore()}>{t('more')}</Button> : null}
+    </Part>
   );
 }
 
-/** Yes: what to hand over and for how long. Held to the end, the same card says that it is done. */
+/** Yes: what to hand over and for how long. Held to the end, the same colour says that it is done. */
 function Coupon({ answer, given, used, busy, failed, onGive, onClose }: { answer: Yes; given: boolean; used: number; busy: boolean; failed: ApiError | null; onGive(claimId: Id): Promise<void>; onClose(): void }) {
   const t = useT(copy);
   const f = useFormat();
@@ -299,37 +306,43 @@ function Coupon({ answer, given, used, busy, failed, onGive, onClose }: { answer
   const calmly = useCalmFinger(given);
   const title = f.pick(answer.title);
   const terms = f.pick(answer.terms);
-  const { reward, guest } = answer;
+  const { reward, guest, visits, crew } = answer;
   if (left <= 0 && !busy && !given) return <No big={words.redeem.no} why={t('over')} code="" action={t('next')} onAction={onClose} onClose={onClose} />;
   const worth = reward.type === 'percent' ? t('off', { count: reward.percent }) : reward.type === 'price' ? f.money(reward.priceGrosze) : '';
+  const footer = given ? (
+    <Line className="k-rise">
+      <Button look="quiet" onPress={() => calmly(() => { onClose(); router.select('biz.today'); })}>{t('ready')}</Button>
+      <Button icon="scan" onPress={() => calmly(onClose)}>{t('next')}</Button>
+    </Line>
+  ) : (
+    <Hold busy={busy} label={t('holdLabel', { title, guest })} onDone={() => void onGive(answer.claimId)}>
+      <Text align="middle" kind="row">{crew ? t('holdCrew', { count: crew }) : t('hold')}</Text>
+    </Hold>
+  );
   return (
-    <Dark onClose={() => (given ? calmly(onClose) : onClose())}>
-      <div className="od-middle">
-        {given ? <Round key="given" icon="check" look="yes" /> : null}
-        <div key={given ? 'done' : 'yes'} className="od-word" data-yes={!given || undefined}>
-          <Word align="middle" heading={1} label={given ? t('done') : `${words.redeem.yes}. ${title}`}>{given ? t('done') : words.redeem.yes}</Word>
-        </div>
-        <div className="od-reward">
-          <b>{title}</b>
-          {terms || worth ? <p>{[worth, terms].filter(Boolean).join(' · ')}</p> : null}
-          <footer><span>{guest}</span><span>{given ? at.current : <span role="timer">{t('left', { time: f.countdown(left) })}</span>}</span></footer>
-        </div>
-        {given && used ? <p className="od-hint">{t('today', { count: used })}</p> : null}
+    <Answer hue={given ? HUE.scans : HUE.guests} footer={footer} onClose={() => (given ? calmly(onClose) : onClose())}>
+      <div key={given ? 'done' : 'yes'} className="od-said" data-signs={given ? undefined : words.redeem.yes.length} style={longest(t('done'))}>
+        {given ? <span className="od-tick" aria-hidden="true"><PinShape className="od-shape" /><Icon name="check" size={52} weight={3.2} /></span> : null}
+        <Word heading={1} label={given ? t('done') : `${words.redeem.yes}. ${title}`}>{given ? t('done') : words.redeem.yes}</Word>
       </div>
-      {failed && !given ? <p role="alert" className="od-hint" data-wrong="">{t('notSure')}</p> : null}
-      {given ? (
-        <Line className="k-rise" style={{ '--turn': 4 } as CSSProperties}>
-          <Button look="quiet" onPress={() => calmly(onClose)}>{t('next')}</Button>
-          <Button onPress={() => calmly(() => { onClose(); router.select('biz.today'); })}>{t('ready')}</Button>
-        </Line>
-      ) : (
-        <Hold busy={busy} label={t('holdLabel', { title, guest })} onDone={() => void onGive(answer.claimId)}>
-          <Text align="middle" kind="row">{t('hold')}</Text>
-        </Hold>
-      )}
-    </Dark>
+      <div className="od-reward">
+        <b>{title}</b>
+        {terms || worth ? <p>{[worth, terms].filter(Boolean).join(' · ')}</p> : null}
+      </div>
+      <p className="od-guest">
+        <span>{guest}</span>
+        {visits === undefined ? null : <span data-first={visits < 2 || undefined}>{visits < 2 ? t('first') : t('returns', { count: visits })}</span>}
+        {crew ? <span>{t('crew', { count: crew })}</span> : null}
+        {given ? <span>{at.current}</span> : <span role="timer">{t('left', { time: f.countdown(left) })}</span>}
+      </p>
+      {given && used ? <p className="od-hint">{t('today', { count: used })}</p> : null}
+      {failed && !given ? <p role="alert" className="od-hint">{t('notSure')}</p> : null}
+    </Answer>
   );
 }
+
+/** The longest word decides how big all of them can be. */
+const longest = (text: string): CSSProperties => ({ '--longest': Math.max(5, ...text.split(/\s+/).map((word) => word.length)) } as CSSProperties);
 
 /** The finger that held the button is still there, and a fast typist is one tap ahead: a new screen is not pressed at once. */
 function useCalmFinger(state: unknown): (action: () => void) => void {
@@ -346,14 +359,10 @@ function useCalmFinger(state: unknown): (action: () => void) => void {
 function No({ big, why, code, action, quiet = false, onAction, onClose }: { big: string; why: string; code: string; action: string; quiet?: boolean; onAction(): void; onClose(): void }) {
   const calmly = useCalmFinger(true);
   return (
-    <Dark onClose={onClose}>
-      <div className="od-middle">
-        <Round icon={quiet ? 'offline' : 'close'} look={quiet ? 'quiet' : 'no'} />
-        <div className="od-word"><Word align="middle" heading={1}>{big}</Word></div>
-        <p className="od-why">{why}</p>
-        {code.length === LENGTH ? <p className="od-hint od-spelt">{code}</p> : null}
-      </div>
-      <Button onPress={() => calmly(onAction)}>{action}</Button>
-    </Dark>
+    <Answer hue={quiet ? HUE.stories : HUE.events} onClose={onClose} footer={<Button onPress={() => calmly(onAction)}>{action}</Button>}>
+      <div className="od-said" data-signs={quiet ? undefined : big.length} style={longest(big)}><Word heading={1}>{big}</Word></div>
+      <p className="od-why">{why}</p>
+      {code.length === LENGTH ? <p className="od-spelt">{code}</p> : null}
+    </Answer>
   );
 }

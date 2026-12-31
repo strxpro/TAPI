@@ -1,17 +1,20 @@
-import { useEffect, useMemo, useRef } from 'react';
+/** „Rezerwacje”: how many people come that day and when, the one that waits for an answer, and under it everybody in the order they come. */
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BizBooking, Id } from '../../api/contract';
 import { data, useQuery } from '../../api';
 import { BOOKING, DAY_STARTS } from '../../config/business';
 import { useFormat, useT } from '../../i18n/core';
-import { Chip, Count, Days, Empty, Icon, Item, List, PageHead, Screen, SectionHead, Wait } from '../../kit';
+import { Button, Days, Empty, feel, Icon, IconButton, Wait } from '../../kit';
 import { calm } from '../../motion';
 import { router, sheets, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
+import { barwa } from '../../theme';
+import { Big, Dots, HUE, Key, Part, Sun, Way, type DotCol } from '../dzis/Sun';
 import { Trouble, useHere, useLostAccess } from '../dzis/venue';
 import { AskCard } from './AskCard';
+import { useAnswers } from './answer';
 import { copy } from './copy';
 import { addDays, minutes, workday } from './day';
-import { Row } from './Row';
 import './rezerwacje.css';
 
 const SITS = new Set<BizBooking['status']>(['pending', 'confirmed', 'arrived']);
@@ -19,11 +22,11 @@ const SITS = new Set<BizBooking['status']>(['pending', 'confirmed', 'arrived']);
 export default function Bookings({ params, entryKey }: ScreenProps<'biz.bookings'>) {
   const t = useT(copy);
   const here = useHere();
-  if (here.status === 'loading' || !here.id) return <Screen><PageHead title={t('title')} />{here.status === 'error' ? <Trouble error={here.error} onAgain={here.again} /> : <Wait blocks={[0.8, 1.6, 2]} />}</Screen>;
-  return <Book key={here.id} venueId={here.id} name={here.venue?.name ?? ''} base={here.venue?.plan === 'base'} owner={here.owner} params={params} entryKey={entryKey} />;
+  if (here.status === 'loading' || !here.id) return <Sun name={t('title')} top={here.status === 'error' ? <Trouble error={here.error} onAgain={here.again} /> : <Wait blocks={[0.8, 1.6, 2]} />} />;
+  return <Book key={here.id} venueId={here.id} base={here.venue?.plan === 'base'} owner={here.owner} params={params} entryKey={entryKey} />;
 }
 
-function Book({ venueId, name, base, owner, params, entryKey }: { venueId: Id; name: string; base: boolean; owner: boolean; params: ScreenProps<'biz.bookings'>['params']; entryKey: string }) {
+function Book({ venueId, base, owner, params, entryKey }: { venueId: Id; base: boolean; owner: boolean; params: ScreenProps<'biz.bookings'>['params']; entryKey: string }) {
   const t = useT(copy);
   const f = useFormat();
   const box = useRef<HTMLDivElement>(null);
@@ -71,49 +74,64 @@ function Book({ venueId, name, base, owner, params, entryKey }: { venueId: Id; n
 
   // Without a plan nothing new can be written down, so nobody is asked to fill in a form that ends in a refusal.
   if (base && strip.data && !strip.data.some((one) => one.pending || one.guests || one.confirmed) && fresh && !all.length) {
-    return (
-      <Screen>
-        <PageHead eyebrow={name} title={t('title')} />
-        <Empty title={t('proTitle')} {...(owner && { next: { name: t('plans'), onPress: () => router.push('biz.plan') } })}>{t('proText')}</Empty>
-      </Screen>
-    );
+    return <Sun name={t('title')} help="biz.bookings" top={<Empty title={t('proTitle')} {...(owner && { next: { name: t('plans'), onPress: () => router.push('biz.plan') } })}>{t('proText')}</Empty>} />;
   }
-
-  return (
-    <Screen scroll scrollRef={box}>
-      <PageHead eyebrow={f.date(date, 'weekday', now)} title={t('title')} />
+  const settings = (press: Parameters<typeof router.push>[2]) => router.push('biz.booking-settings', {}, press);
+  const top = (
+    <>
       <Days label={t('day')} days={days} value={date} today={today} onChange={pick} />
-      {elsewhere ? <Row icon="bell" title={t('waitElsewhere', { count: elsewhere.pending, day: f.day(elsewhere.date, now) })} onPress={() => pick(elsewhere.date)} /> : null}
-      {base ? <Row icon="crown" title={t('noPlan')} text={t('noPlanText')} {...(owner && { onPress: (press) => router.push('biz.plan', {}, press) })} />
-        : rules.data && !rules.data.enabled ? <Row icon="lock" title={t('off')} {...(owner && { text: t('offText') })} onPress={(press) => router.push('biz.booking-settings', {}, press)} /> : null}
-      {!fresh ? (
-        day.status === 'error' ? <Trouble error={day.error} onAgain={day.refetch} /> : <Wait blocks={[0.6, 1.8, 0.8, 0.8]} />
-      ) : (
-        <div className="rz-day" key={date}>
-          {ask ? <AskCard venueId={venueId} booking={ask} behind={asks.length - 1} /> : null}
-          <header className="rz-dayhead">
-            <h2>{spoken.charAt(0).toUpperCase() + spoken.slice(1)}</h2>
-            {base ? null : <Chip icon="plus" onPress={add}>{t('add')}</Chip>}
-            {guests ? <p><Count value={guests} />{` ${t('guests', { count: guests })}`}{peak ? <>{' · '}{t('fullest', { time: peak.hour, taken: peak.taken, seats: fresh.seats })}</> : null}</p> : null}
-          </header>
-          {rest.length ? <Guests bookings={rest} /> : null}
-          {late.length ? <><SectionHead>{t('night')}</SectionHead><Guests bookings={late} /></> : null}
-          {!all.length && !late.length ? (
-            <Empty title={t(fresh.open ? 'freeDay' : 'closedDay')}>
-              {fresh.open ? (base ? null : t('freeDayText')) : t('closedDayText')}
-            </Empty>
-          ) : null}
+      {!fresh ? (day.status === 'error' ? <Trouble error={day.error} onAgain={day.refetch} /> : <Wait blocks={[1.6, 0.8, 1.6]} />) : (
+        <div className="rz-top" key={date}>
+          {all.length || late.length ? (
+            <>
+              <Big value={guests} unit={`${t('guests', { count: guests })}, ${spoken}`} share={guests > 99 ? 0.8 : 0.6} {...(peak && { note: t('fullest', { time: peak.hour, taken: peak.taken, seats: fresh.seats }) })} />
+              <Hours bookings={all} />
+            </>
+          ) : (
+            <div className="rz-empty"><h2>{t(fresh.open ? 'freeDay' : 'closedDay')}</h2><p>{fresh.open ? (base ? '' : t('freeDayText')) : t('closedDayText')}</p></div>
+          )}
+          <div className="su-card rz-asks">
+            {ask ? <AskCard venueId={venueId} booking={ask} behind={asks.length - 1} /> : null}
+            {elsewhere ? <Way card icon="bell" hue={HUE.points} onPress={() => pick(elsewhere.date)}>{t('waitElsewhere', { count: elsewhere.pending, day: f.day(elsewhere.date, now) })}</Way> : null}
+            {base ? <Way card icon="crown" hue={HUE.stories} sub={t('noPlanText')} onPress={(press) => (owner ? router.push('biz.plan', {}, press) : settings(press))}>{t('noPlan')}</Way>
+              : rules.data && !rules.data.enabled ? <Way card icon="lock" hue={HUE.events} {...(owner && { sub: t('offText') })} onPress={settings}>{t('off')}</Way> : null}
+          </div>
+          {base ? null : <Button icon="plus" onPress={add}>{t('add')}</Button>}
         </div>
       )}
-      <Row
-        icon="gear"
-        title={t('rules')}
-        morph="biz-rules"
-        text={rules.data ? [`${rules.data.seats} ${t('seatsWord', { count: rules.data.seats })}`, rules.data.autoConfirmUpTo ? `${t('auto')} ${t('people', { count: rules.data.autoConfirmUpTo })}` : t('autoNone')].join(' · ') : undefined}
-        onPress={(press) => router.push('biz.booking-settings', {}, press)}
-      />
-    </Screen>
+    </>
   );
+  return (
+    <Sun name={t('title')} scrollRef={box} help="biz.bookings" tools={<Key icon="gear" label={t('rules')} onPress={settings} />} top={top}>
+      {rest.length || late.length ? (
+        <>
+          {rest.length ? <Guests venueId={venueId} title={spoken.charAt(0).toUpperCase() + spoken.slice(1)} bookings={rest} /> : null}
+          {late.length ? <Guests venueId={venueId} title={t('night')} bookings={late} /> : null}
+        </>
+      ) : null}
+    </Sun>
+  );
+}
+
+/** Who sits down when: one dot is one person. */
+function Hours({ bookings }: { bookings: readonly BizBooking[] }) {
+  const t = useT(copy);
+  const [picked, setPicked] = useState<string | null>(null);
+  const cols = useMemo(() => {
+    const sums = new Map<number, number>();
+    for (const { time, party, status } of bookings) if (SITS.has(status)) sums.set(Number(time.slice(0, 2)), (sums.get(Number(time.slice(0, 2))) ?? 0) + party);
+    if (!sums.size) return [];
+    // Never fewer columns than a hand can tell apart.
+    const last = Math.max(...sums.keys());
+    const first = Math.max(0, Math.min(...sums.keys(), last - 6));
+    return Array.from({ length: last - first + 1 }, (_, i): DotCol => {
+      const hour = first + i;
+      const value = sums.get(hour) ?? 0;
+      return { id: String(hour), name: String(hour), value, label: `${hour}:00, ${t('people', { count: value })}` };
+    });
+  }, [bookings, t]);
+  if (!cols.length) return null;
+  return <Dots label={t('hoursOf')} cols={cols} value={picked} onSelect={setPicked} rows={4} idle={t('hoursOf')} of={(count) => t('people', { count })} />;
 }
 
 /** The hour with most people at the tables. */
@@ -131,30 +149,30 @@ function fullest(bookings: readonly BizBooking[]): { hour: string; taken: number
   return best;
 }
 
-/** Who comes, in the order they come. */
-function Guests({ bookings }: { bookings: readonly BizBooking[] }) {
+/** Who comes, in the order they come. A guest at the door is marked with one touch, without opening anything. */
+function Guests({ venueId, title, bookings }: { venueId: Id; title: string; bookings: readonly BizBooking[] }) {
   const t = useT(copy);
+  const answers = useAnswers(venueId);
   return (
-    <div className="k-rise">
-      <List>
-        {bookings.map((booking) => {
-          const { id, name, party, time, status, note, staffNote, date } = booking;
+    <Part title={title} aside={t('people', { count: bookings.filter(({ status }) => SITS.has(status)).reduce((sum, { party }) => sum + party, 0) })}>
+      <ul className="rz-guests">
+        {bookings.map((booking, i) => {
+          const { id, name, party, time, status, note, staffNote, date, next } = booking;
           const over = !SITS.has(status);
+          const words = note ?? staffNote;
           return (
-            <Item
-              key={id}
-              start={<b className="rz-time" data-over={over || undefined}>{time}</b>}
-              sub={[t('people', { count: party }), note ?? staffNote].filter(Boolean).join(' · ')}
-              end={status === 'arrived' ? <span className="k-tag"><Icon name="check" size={11} weight={2.6} />{t('here')}</span> : over ? <span className="rz-over">{status === 'no_show' ? t('missed') : t('cancelled')}</span> : undefined}
-              arrow
-              label={t('show', { time, name, people: t('people', { count: party }) })}
-              onPress={() => sheets.open('biz-booking', { bookingId: id, date })}
-            >
-              <span className={over ? 'rz-dim' : ''}>{name}</span>
-            </Item>
+            <li key={id} className="k-rise" data-over={over || undefined} data-here={status === 'arrived' || undefined} style={{ '--turn': Math.min(i, 8) } as object} {...barwa(HUE.bookings)}>
+              <button type="button" className="rz-guest" data-press="" aria-label={t('show', { time, name, people: t('people', { count: party }) })} onPointerDown={() => feel('dotyk')} onClick={() => sheets.open('biz-booking', { bookingId: id, date })}>
+                <b className="rz-time">{time}</b>
+                <span><b>{name}</b><small>{over ? (status === 'no_show' ? t('missed') : t('cancelled')) : t('people', { count: party })}</small>{words && !over ? <small className="rz-words">{words}</small> : null}</span>
+              </button>
+              {status === 'arrived' ? <span className="rz-here"><Icon name="check" size={18} weight={2.8} />{t('here')}</span>
+                : next.includes('arrived') ? <IconButton icon="check" look="soft" label={`${t('came')}: ${name}`} busy={answers.busy} onPress={() => void answers.mark(booking, 'arrived').then((ok) => ok && feel('zgoda'))} />
+                : null}
+            </li>
           );
         })}
-      </List>
-    </div>
+      </ul>
+    </Part>
   );
 }
