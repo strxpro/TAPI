@@ -12,8 +12,11 @@ import './welcome.css';
 /** A new name for a new welcome: phones that have seen the old one see this one too. */
 const KEY = 'shell.siemka';
 const load = () => import('../guest/wejscie/start/Start');
+/** The greeting was behind already when the app was opened. */
+let before = false;
 /** Asked once, before the first picture. The welcome plays three seconds: enough for the pack to come. */
 export function welcomeWaits(firstStart: boolean): boolean {
+  before = storage.get(KEY) !== null;
   const waits = firstStart && !boot.opened && storage.get(KEY) === null;
   if (waits) void load().catch(() => {});
   return waits;
@@ -33,8 +36,8 @@ export const onWelcomeAsked = (open: () => void): (() => void) => {
 /** The first steps on the real screens: which are behind, `over` when they were walked or skipped, nothing before the first welcome. */
 const STEPS = 'shell.kroki';
 const OVER = 'over';
-/** Whoever is on this phone knows the way round: the greeting and the steps are behind. */
-export const greeted = (): boolean => storage.get(KEY) !== null && (storage.get(STEPS) ?? OVER) === OVER;
+/** The greeting is behind, and so is the first walk: finished, or left for another day. */
+export const greeted = (): boolean => before || (storage.get(KEY) !== null && (storage.get(STEPS) ?? OVER) === OVER);
 const Kroki = lazy(() => import('../guest/wejscie/kroki/Kroki'));
 let begin: (() => void) | null = null;
 export function showSteps(): void {

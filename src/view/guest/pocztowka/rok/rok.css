@@ -1,5 +1,7 @@
 /* The new year on the first screen. Fingers go through the ice; only the sentence can be touched away. */
 .ny { position: absolute; inset: 0; z-index: 30; overflow: hidden; pointer-events: none; }
+/* The pin of the first steps and the card of a place nearby wait for their turn. */
+.frame:has(.ny) > :is(.wk, .near-card) { visibility: hidden; }
 .ny > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ny-card { position: absolute; left: var(--edge); right: var(--edge); max-width: 420px; margin-inline: auto; display: flex; flex-direction: column; align-items: center; padding: 0 18px 20px; border-radius: var(--r-card); background: var(--surf); color: var(--ink); box-shadow: var(--lift-high); pointer-events: auto; animation: ny-card 460ms var(--ease-spring) backwards; transition: transform var(--press) var(--ease); }
 .ny-card:active { transform: scale(.97); }

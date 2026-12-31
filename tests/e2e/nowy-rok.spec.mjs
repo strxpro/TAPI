@@ -53,11 +53,31 @@ test('nowy rok: przy ograniczonym ruchu samo zdanie', { ...phone, reducedMotion:
   expect(await h.page.evaluate(() => window.__feelLog)).not.toContain('konfetti');
 });
 
-test('nowy rok: w każdy inny dzień nic, a kto widzi aplikację pierwszy raz, ma najpierw powitanie', { ...phone, now: '2027-01-02T00:10:00+01:00' }, async (h) => {
+test('nowy rok: w każdy inny dzień nic', { ...phone, now: '2027-01-02T00:10:00+01:00' }, async (h) => {
   await town(h);
   await h.wait(1500);
   await expect(show(h)).toHaveCount(0);
 });
+
+test('nowy rok: pinezka pierwszych kroków czeka, aż zdanie zejdzie', { ...phone, storage: { 'tapi.newyear': null, 'shell.kroki': 'town' } }, async (h) => {
+  await town(h);
+  await expect(card(h)).toBeVisible({ timeout: 6000 });
+  const pin = h.page.locator('.wk-pin');
+  await expect(pin).toBeHidden();
+  await h.tap(card(h));
+  await expect(show(h)).toHaveCount(0);
+  await expect(pin).toBeVisible();
+});
+
+test('nowy rok: aplikacja otwarta od wczoraj też go zauważa', { ...phone, now: '2027-01-02T12:00:00+01:00' }, async (h) => {
+  await town(h);
+  await h.wait(1200);
+  await expect(show(h)).toHaveCount(0);
+  await h.page.clock.setSystemTime(new Date('2027-12-31T09:00:00+01:00'));
+  await h.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(card(h).locator('.ny-year')).toHaveText('2028', { timeout: 6000 });
+});
+
 test('nowy rok: powitanie ma pierwszeństwo', { ...phone, storage: { 'tapi.newyear': null, 'shell.siemka': null } }, async (h) => {
   await h.wait(3000);
   await expect(show(h)).toHaveCount(0);

@@ -12,6 +12,13 @@ const ASK_MS = 700;
 export function NewYear({ ready, low }: { ready: boolean; low: number }) {
   const free = ready && !useOpening();
   const [year, setYear] = useState<number | null>(null);
+  // A phone keeps the app open over midnight: the calendar is looked at again when somebody comes back to it.
+  const [back, setBack] = useState(0);
+  useEffect(() => {
+    const came = () => setBack((n) => n + 1);
+    document.addEventListener('visibilitychange', came);
+    return () => document.removeEventListener('visibilitychange', came);
+  }, []);
   useEffect(() => {
     if (!free || !yearOf(new Date())) return;
     // Somebody new is greeted first and shown around; the ice waits for the end of it.
@@ -19,7 +26,7 @@ export function NewYear({ ready, low }: { ready: boolean; low: number }) {
     look();
     const timer = setInterval(look, ASK_MS);
     return () => clearInterval(timer);
-  }, [free]);
+  }, [free, back]);
   const end = useCallback(() => setYear(null), []);
   return free && year ? <Suspense fallback={null}><Show year={year} low={low} onEnd={end} /></Suspense> : null;
 }
