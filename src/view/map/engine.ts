@@ -1,16 +1,31 @@
 /** Everything that talks to MapLibre. React stays outside, so a render never touches the camera. */
-import { LngLatBounds, Map as MapLibre, setWorkerCount, setWorkerUrl, type EaseToOptions, type LngLatLike, type MapMouseEvent } from 'maplibre-gl';
+import { addProtocol, Map as MapLibre, setWorkerCount, setWorkerUrl, type EaseToOptions, type LngLatLike, type MapMouseEvent } from 'maplibre-gl';
 import workerSource from 'worker:maplibre-gl/dist/maplibre-gl-worker.mjs';
 import type { LatLng } from '../api/contract';
 import type { MapColors } from './colors';
+import { hueFrom, paintHouses } from './houses';
 import { platesAround, type Ice } from './ice';
 import { IceLayer } from './iceLayer';
 import { partOfLine } from './geo';
-import type { Ground } from './ground';
+import type { CameraAt, Ground } from './ground';
 import { miniOf } from './minis';
 import { townPortions, type TownFeature } from './offline';
-import { buildStyle, ICE_BELOW, layers, ROUTE, TILES, TOWN, TRAIL, townLayers, type LabelFont } from './style';
+import { paneImage } from './panes';
+import { blockLayers, buildStyle, HOUSES, ICE_BELOW, layers, lightOf, paneLayers, paneOf, PANES, ROUTE, TILES, TOWN, TRAIL, townLayers, type LabelFont } from './style';
+import { fitView, groundOn, MOST, pitchAt, type Seen, type Stance } from './tilt';
 import { PIN_ATTRIBUTE, type Arrival, type CameraTarget, type City, type FitTarget, type MapMotion, type MapRoute, type MapStatus, type Padding } from './types';
+
+/** A tile comes through here on its way to the map: `tapi://<where the town is>/<its address without https://>`. */
+const OWN = 'tapi';
+addProtocol(OWN, async ({ url }, { signal }) => {
+  const [, lat, lng, address] = /^tapi:\/\/(-?[\d.]+),(-?[\d.]+)\/(.+)$/.exec(url) ?? [];
+  const [, z, x, y] = /\/(\d+)\/(\d+)\/(\d+)(?:\.\w+)?(?:\?.*)?$/.exec(address ?? '') ?? [];
+  const answer = await fetch(`https://${address}`, { signal });
+  if (!answer.ok) throw Object.assign(new Error(answer.statusText), { status: answer.status, url });
+  const data = new Uint8Array(await answer.arrayBuffer());
+  const painted = data.length && y ? paintHouses(data, { z: Number(z), x: Number(x), y: Number(y) }, hueFrom({ lat: Number(lat), lng: Number(lng) })) : data;
+  return { data: painted.slice().buffer, cacheControl: answer.headers.get('Cache-Control'), expires: answer.headers.get('Expires') };
+});
 
 interface TileId {
   z: number;
@@ -58,9 +73,15 @@ export interface EngineOptions {
   label: string;
   /** `null` = nothing is covered. */
   ice: Ice | null;
+  /** 0 a plan, 1 a model. */
+  lean: number;
+  /** Houses as blocks. */
+  blocks: boolean;
 }
 
 export interface EngineEvents {
+  /** The phone cannot keep up with what is drawn. */
+  slow: () => void;
   frame: () => void;
   /** Everything the screen should show is drawn: the map may come out. Again after every `look` before that. */
   complete: () => void;
@@ -75,6 +96,10 @@ export interface EngineEvents {
 
 /** More new plates than this at once are not a step but news from the server: they are simply open. */
 const STEP_PLATES = 24;
+/** From a plan to a model and back, ms. */
+const LEAN_MS = 760;
+/** So many pictures of a moving map in a row are judged; the first ones, when tiles come, are not. */
+const JUDGED = { skip: 24, frames: 60, slowMs: 31 } as const;
 
 export class MapEngine implements Ground {
   readonly map: MapLibre;
@@ -102,7 +127,17 @@ export class MapEngine implements Ground {
   private wasHeld = false;
   private flights = 0;
 
+  private lean: number;
+  private leaning: { from: number; to: number; start: number } | null = null;
+  private leanFrame = 0;
+  /** Somebody walks with the camera behind the back, or it is on its way there. */
+  private free: Stance | null = null;
+  private blocks: boolean;
+  private judged: number[] = [];
+  private lastFrame = 0;
+
   private route: MapRoute | null = null;
+  private drawnShare = 1;
   private routeFrame = 0;
   private ready = false;
   private townTimer: ReturnType<typeof setTimeout> | undefined;
@@ -119,20 +154,25 @@ export class MapEngine implements Ground {
     this.reducedMotion = options.reducedMotion;
     this.tilesUrl = options.tilesUrl;
     this.ice = options.ice;
+    this.lean = options.lean;
+    this.blocks = options.blocks;
     const { city, start, quality } = options;
 
     this.map = new MapLibre({
       container: options.container,
       style: buildStyle({
-        colors: options.colors, font: options.font, riverM: city.riverM, tilesUrl: options.tilesUrl, fadeMs: options.motion.colorMs,
+        colors: options.colors, font: options.font, riverM: city.riverM, tilesUrl: options.tilesUrl, fadeMs: options.motion.colorMs, blocks: options.blocks,
       }),
       center: toLngLat(start ?? city.center),
       zoom: start?.zoom ?? city.zoom,
       minZoom: city.minZoom,
       maxZoom: city.maxZoom,
       maxBounds: [[city.bounds.west, city.bounds.south], [city.bounds.east, city.bounds.north]],
-      // North is always up and the ground always flat: one thing less to get lost in.
-      dragRotate: false, pitchWithRotate: false, touchPitch: false, maxPitch: 0,
+      // North is always up under a finger and how far it leans follows from how close it is: nothing to get lost in.
+      dragRotate: false, pitchWithRotate: false, touchPitch: false, maxPitch: MOST,
+      pitch: options.lean * pitchAt(start?.zoom ?? city.zoom), bearing: 0,
+      transformRequest: (url, type) => ({ url: type === 'Tile' ? url.replace(/^https:\/\//, `${OWN}://${city.center.lat},${city.center.lng}/`) : url }),
+      transformCameraUpdate: ({ zoom }) => (this.free ? {} : { pitch: this.lean * pitchAt(zoom), bearing: 0 }),
       attributionControl: false, maplibreLogo: false,
       renderWorldCopies: false,
       fadeDuration: 180,
@@ -163,12 +203,16 @@ export class MapEngine implements Ground {
     map.on('style.load', () => {
       this.ready = true;
       this.town = 'none';
+      this.dressWindows();
       if (this.ice && !map.getLayer(this.sheet.id)) map.addLayer(this.sheet, ICE_BELOW);
       this.drawTrail();
       this.chooseTown();
       this.drawRoute(1);
     });
-    map.on('render', () => this.on.frame());
+    map.on('render', () => {
+      this.judge();
+      this.on.frame();
+    });
     map.on('resize', () => this.on.frame());
     map.on('idle', () => this.checkComplete());
     map.on('error', (event) => {
@@ -250,6 +294,7 @@ export class MapEngine implements Ground {
     clearTimeout(this.retryTimer);
     clearTimeout(this.townTimer);
     cancelAnimationFrame(this.routeFrame);
+    cancelAnimationFrame(this.leanFrame);
     for (const undo of this.cleanup) undo();
     this.map.remove();
   }
@@ -327,13 +372,14 @@ export class MapEngine implements Ground {
       return this.checkComplete();
     }
     map.addSource(TOWN, { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, maxzoom: 16, buffer: 32, tolerance: 0.2 });
-    for (const [below, layer] of townLayers({ colors: this.colors, font: this.font, riverM: this.city.riverM })) map.addLayer(layer, below);
-    for (const some of townPortions(known.data)) {
+    for (const [below, layer] of townLayers({ colors: this.colors, font: this.font, riverM: this.city.riverM, blocks: this.blocks })) map.addLayer(layer, below);
+    for (const some of townPortions(known.data, this.city.center)) {
       const source = this.gone ? undefined : map.getSource(TOWN);
       if (!source || !('updateData' in source)) return;
       await (source as { updateData(diff: { add: TownFeature[] }): Promise<void> }).updateData({ add: some });
     }
     if (this.gone || !map.getSource(TOWN)) return;
+    if (this.blocks) for (const layer of paneLayers({ colors: this.colors }, true)) if (!map.getLayer(layer.id)) map.addLayer(layer, ICE_BELOW);
     this.town = 'drawn';
     map.triggerRepaint();
     map.once('render', () => this.checkComplete());
@@ -365,9 +411,14 @@ export class MapEngine implements Ground {
     this.font = font;
     this.sheet.setPaint(this.icePaint());
     this.whenReady(() => {
-      const options = { colors, font, riverM: this.city.riverM };
+      const options = { colors, font, riverM: this.city.riverM, blocks: this.blocks };
       const town = this.town !== 'none' && this.map.getSource(TOWN) ? townLayers(options).map(([, layer]) => layer) : [];
-      for (const layer of [...layers(options), ...town]) {
+      this.map.setLight(lightOf(colors));
+      const model = this.blocks ? [...blockLayers(options), ...paneLayers(options), ...(town.length ? paneLayers(options, true) : [])] : [];
+      this.dressWindows();
+      for (const layer of [...layers(options), ...town, ...model]) {
+        if (!this.map.getLayer(layer.id)) continue;
+        if (layer.type === 'fill-extrusion') this.map.setLayerZoomRange(layer.id, layer.minzoom ?? 0, layer.maxzoom ?? 24);
         for (const [name, value] of Object.entries(layer.paint ?? {})) {
           if (/-color$/.test(name)) this.map.setPaintProperty(layer.id, name as 'fill-color', value);
         }
@@ -377,6 +428,75 @@ export class MapEngine implements Ground {
         }
       }
     });
+  }
+
+  /* ─────────────────────────────────────────────────── the model ── */
+
+  /** Pictures of windows, one for each colour of a house, and the layers that wear them. */
+  private dressWindows(): void {
+    const { map } = this;
+    if (!this.blocks) return;
+    this.colors.blocks.houses.forEach((house, i) => {
+      const image = paneImage(this.colors.blocks, house, i);
+      if (map.hasImage(paneOf(i))) map.updateImage(paneOf(i), image);
+      else map.addImage(paneOf(i), image, { pixelRatio: 2 });
+    });
+    for (const layer of paneLayers({ colors: this.colors })) if (!map.getLayer(layer.id)) map.addLayer(layer, ICE_BELOW);
+  }
+
+  /** Counts the time between two pictures while the map moves by itself or under a finger. */
+  private judge(): void {
+    const now = performance.now();
+    const gap = now - this.lastFrame;
+    this.lastFrame = now;
+    if (!this.map.isMoving() || gap > 400) return void (this.judged = []);
+    this.judged.push(gap);
+    if (this.judged.length < JUDGED.skip + JUDGED.frames) return;
+    const some = this.judged.slice(JUDGED.skip).sort((a, b) => a - b);
+    this.judged = [];
+    if (some[some.length >> 1]! > JUDGED.slowMs) this.on.slow();
+  }
+
+  /** Fewer pixels and flat houses, at once and for good. */
+  simplify(): void {
+    if (!this.blocks) return;
+    this.blocks = false;
+    this.whenReady(() => {
+      const { map } = this;
+      const options = { colors: this.colors, font: this.font, riverM: this.city.riverM };
+      for (const id of [HOUSES, PANES, 'roof-top', 'house-shadow']) for (const one of [id, `${TOWN}-${id}`]) if (map.getLayer(one)) map.removeLayer(one);
+      for (const layer of layers(options)) if (/^(wall-|roof$)/.test(layer.id) && !map.getLayer(layer.id)) map.addLayer(layer, ICE_BELOW);
+      if (map.getSource(TOWN)) for (const [, layer] of townLayers(options)) if (/-(wall-\d|roof)$/.test(layer.id) && !map.getLayer(layer.id)) map.addLayer(layer, ICE_BELOW);
+      map.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+    });
+  }
+
+  setLean(lean: number): void {
+    const { map } = this;
+    if (lean === (this.leaning?.to ?? this.lean)) return;
+    cancelAnimationFrame(this.leanFrame);
+    /** Nobody hears of it: the ground stays where it is. */
+    const show = () => {
+      if (map.isMoving() && !this.led) return;
+      const before = this.led;
+      this.led = true;
+      map.jumpTo({ pitch: this.lean * pitchAt(map.getZoom()) });
+      this.led = before;
+    };
+    if (this.reducedMotion) {
+      this.leaning = null;
+      this.lean = lean;
+      return show();
+    }
+    const move = (this.leaning = { from: this.lean, to: lean, start: performance.now() });
+    const step = () => {
+      const t = Math.min(1, (performance.now() - move.start) / LEAN_MS);
+      this.lean = move.from + (move.to - move.from) * this.motion.ease(t);
+      show();
+      if (t < 1) this.leanFrame = requestAnimationFrame(step);
+      else this.leaning = null;
+    };
+    step();
   }
 
   private whenReady(run: () => void): void {
@@ -393,8 +513,23 @@ export class MapEngine implements Ground {
     return { width, height };
   }
 
-  project(at: LatLng): { x: number; y: number } {
-    return this.map.project([at.lng, at.lat]);
+  project(at: LatLng): { x: number; y: number; scale: number } {
+    const { x, y } = this.map.project([at.lng, at.lat]);
+    return { x, y, scale: this.scaleAt(y) };
+  }
+  unproject({ x, y }: { x: number; y: number }): LatLng {
+    return fromLngLat(this.map.unproject([x, y]));
+  }
+  /** A thing that far up the screen stands farther away: the same count as in tilt.ts, from the pixel back. */
+  private scaleAt(y: number): number {
+    const pitch = (this.map.getPitch() * Math.PI) / 180;
+    if (!pitch) return 1;
+    const { height } = this.size();
+    const { top = 0, bottom = 0 } = this.map.getPadding();
+    const up = y - (height + top - bottom) / 2;
+    const eye = 1.5 * height;
+    const away = (up * eye) / Math.max(eye * 0.08, eye * Math.cos(pitch) + up * Math.sin(pitch));
+    return eye / Math.max(eye * 0.02, eye - away * Math.sin(pitch));
   }
 
   private travel(start: () => void): Promise<Arrival> {
@@ -420,7 +555,20 @@ export class MapEngine implements Ground {
     return this.reducedMotion ? { animate: false } : { duration: ms, easing: this.motion.ease, essential: true };
   }
 
-  flyTo(at: LatLng, { zoom, ms = this.motion.flyMs }: CameraTarget = {}): Promise<Arrival> {
+  /** Turns with a flight: behind somebody's back, or back to north from there. */
+  private turning(zoom: number, pitch: number | undefined, bearing: number): EaseToOptions {
+    if (pitch === undefined && !this.free) return {};
+    const own = { pitch: (this.leaning?.to ?? this.lean) * pitchAt(zoom), bearing: 0 };
+    this.free = pitch === undefined ? own : { pitch, bearing };
+    if (pitch !== undefined) return this.free;
+    const flight = this.flights;
+    this.map.once('moveend', () => {
+      if (flight === this.flights) this.free = null;
+    });
+    return own;
+  }
+
+  flyTo(at: LatLng, { zoom, ms = this.motion.flyMs, pitch, bearing = 0 }: CameraTarget = {}): Promise<Arrival> {
     const { map } = this;
     const target = zoom ?? Math.max(map.getZoom(), 15);
     const p = map.project([at.lng, at.lat]);
@@ -429,7 +577,7 @@ export class MapEngine implements Ground {
     // Near things slide straight, only far ones rise and land.
     const near = Math.hypot(p.x - c.x, p.y - c.y) < 1.5 * Math.max(clientWidth, clientHeight);
     return this.travel(() => {
-      const camera = { center: toLngLat(at), zoom: target, ...this.timing(ms) };
+      const camera = { center: toLngLat(at), zoom: target, ...this.turning(target, pitch, bearing), ...this.timing(ms) };
       if (near || this.reducedMotion) map.easeTo(camera);
       else map.flyTo({ ...camera, curve: 1.3 });
     });
@@ -439,13 +587,13 @@ export class MapEngine implements Ground {
   stand(view: LatLng & { zoom: number }): void {
     this.flights++;
     this.led = true;
-    this.map.jumpTo({ center: [view.lng, view.lat], zoom: view.zoom });
+    this.map.jumpTo({ center: [view.lng, view.lat], zoom: view.zoom, pitch: this.lean * pitchAt(view.zoom) });
     this.led = false;
   }
 
   /** Somebody else holds the camera (a dial): `look` moves it, one frame at a time, and nothing is told until `look(null)`. */
   private led = false;
-  look(view: (LatLng & { zoom: number }) | null): void {
+  look(view: CameraAt | null): void {
     const { map } = this;
     if (view) {
       if (!this.led) {
@@ -453,7 +601,8 @@ export class MapEngine implements Ground {
         map.stop();
         this.led = true;
       }
-      map.jumpTo({ center: [view.lng, view.lat], zoom: view.zoom });
+      this.free = view.pitch === undefined ? null : { pitch: view.pitch, bearing: view.bearing ?? 0 };
+      map.jumpTo({ center: [view.lng, view.lat], zoom: view.zoom, ...(this.free ?? { pitch: this.lean * pitchAt(view.zoom), bearing: 0 }) });
     } else if (this.led) {
       this.led = false;
       this.on.move({ center: this.center(), zoom: map.getZoom(), byHand: true });
@@ -462,12 +611,17 @@ export class MapEngine implements Ground {
 
   fit(points: readonly LatLng[], { zoom = 16.5, ms = this.motion.flyMs, margin = 48 }: FitTarget = {}): Promise<Arrival> {
     if (!points.length) return Promise.resolve('arrived');
-    const bounds = new LngLatBounds();
-    for (const p of points) bounds.extend([p.lng, p.lat]);
+    const { map } = this;
     const around = typeof margin === 'number' ? { top: margin, right: margin, bottom: margin, left: margin } : { top: 48, right: 48, bottom: 48, left: 48, ...margin };
-    const camera = this.map.cameraForBounds(bounds, { padding: around, maxZoom: zoom });
-    if (!camera) return Promise.resolve('arrived');
-    return this.travel(() => this.map.easeTo({ center: camera.center, zoom: camera.zoom, ...this.timing(ms) }));
+    const { top = 0, right = 0, bottom = 0, left = 0 } = map.getPadding();
+    const free = { top: top + around.top, right: right + around.right, bottom: bottom + around.bottom, left: left + around.left };
+    const lean = this.leaning?.to ?? this.lean;
+    const { width, height } = this.size();
+    const view = fitView(points, { width, height, free, most: zoom, least: this.city.minZoom, lean });
+    // The margins do not stay: the same picture, seen from the middle of what is free without them.
+    const seen: Seen = { center: view.center, zoom: view.zoom, middle: [(width + free.left - free.right) / 2, (height + free.top - free.bottom) / 2], height, pitch: lean * pitchAt(view.zoom), bearing: 0 };
+    const center = groundOn({ x: (width + left - right) / 2, y: (height + top - bottom) / 2 }, seen);
+    return this.travel(() => map.easeTo({ center: toLngLat(center), zoom: view.zoom, ...this.turning(view.zoom, undefined, 0), ...this.timing(ms) }));
   }
 
   setPadding(padding: Padding): void {
@@ -526,8 +680,11 @@ export class MapEngine implements Ground {
   /* ──────────────────────────────────────────────────────── route ── */
 
   setRoute(route: MapRoute | null): void {
-    if (route === this.route) return;
+    const before = this.route;
+    if (route === before) return;
     this.route = route;
+    // Only the part that is behind has grown: nothing is drawn anew from the beginning.
+    if (route && before && route.points === before.points) return this.drawRoute(this.drawnShare);
     cancelAnimationFrame(this.routeFrame);
     if (!route || this.reducedMotion || !this.ready) return this.drawRoute(1);
     const start = performance.now();
@@ -541,13 +698,16 @@ export class MapEngine implements Ground {
 
   private drawRoute(share: number): void {
     const { route } = this;
-    const features = route && route.points.length > 1
-      ? [{
-          type: 'Feature' as const,
-          properties: { kind: route.kind },
-          geometry: { type: 'LineString' as const, coordinates: partOfLine(route.points, share).map((p) => [p.lng, p.lat]) },
-        }]
-      : [];
-    this.fill(ROUTE, features);
+    this.drawnShare = share;
+    if (!route || route.points.length < 2) return this.fill(ROUTE, []);
+    const { kind, points, done = 0, color } = route;
+    const line = (what: string, some: readonly LatLng[]) =>
+      ({ type: 'Feature' as const, properties: { kind: what, ...(color && { color }) }, geometry: { type: 'LineString' as const, coordinates: some.map((p) => [p.lng, p.lat]) } });
+    const drawn = partOfLine(points, share);
+    if (done <= 0 || share < 1) return this.fill(ROUTE, [line(kind, drawn)]);
+    const behind = partOfLine(points, done);
+    // From where somebody is now to the end.
+    const ahead = [behind[behind.length - 1]!, ...points.slice(behind.length - 1)];
+    this.fill(ROUTE, [line('done', behind), ...(done < 1 ? [line(kind, ahead)] : [])]);
   }
 }

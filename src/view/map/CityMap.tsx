@@ -5,6 +5,7 @@ import { ACCENTS } from '../theme/tokens';
 import { cityOf, KRAKOW } from './cities';
 import { groundUnder, GUEST_DARK, GUEST_LIGHT, VEIL } from './colors';
 import { copy, CREDIT, CREDIT_OSM } from './copy';
+import { storage } from '../feel/bridge';
 import { whenCalm } from '../shell/calm';
 import type { EngineEvents, MapEngine } from './engine';
 import { fogHoles, samePlace } from './fog';
@@ -62,6 +63,11 @@ function useSystemReducedMotion(): boolean {
 
 /** A live map nobody needs now waits this long before it gives its memory back. */
 const KEEP_MS = 25_000;
+/** This phone has not kept up with the model of the town: from then on it gets the lighter one. */
+const LITE = 'tapi.map.lite';
+const isLite = (): boolean => storage.get(LITE) === '1';
+/** Its lighter lean. */
+const LESS = 0.62;
 const QUIET_MS = 110;
 /** So long after the last movement the picture under the live map is painted again. */
 const KEEP_UP_MS = 450;
@@ -70,7 +76,12 @@ const sameView = (a: CameraAt, b: CameraAt): boolean => Math.abs(a.zoom - b.zoom
 const viewOf = (ground: Ground): CameraAt => ({ ...ground.center(), zoom: ground.zoom() });
 
 export function CityMap(props: CityMapProps) {
-  const { ref, theme = 'light', labelFont = FONT, locale = 'pl', fog, fogOpacity = VEIL[theme], hold = null, trail = NO_TRAIL, user, route, markers, picker, live = true, fixed = false, quality = 'high' } = props;
+  const { ref, theme = 'light', labelFont = FONT, locale = 'pl', fog, fogOpacity = VEIL[theme], hold = null, trail = NO_TRAIL, user, route, markers, picker, live = true, fixed = false, lean: wish } = props;
+  const [lite, setLite] = useState(isLite);
+  const quality = props.quality ?? (lite ? 'low' : 'high');
+  /** The screen has asked for the model, even if it lies flat at the moment. */
+  const blocks = wish !== undefined && quality === 'high';
+  const lean = (wish ?? 0) * (quality === 'low' ? LESS : 1);
   const city = props.city ?? (props.town ? cityOf(props.town) : KRAKOW);
   const colors = props.colors ?? (theme === 'dark' ? GUEST_DARK : GUEST_LIGHT);
   const words = copy[locale];
@@ -132,7 +143,7 @@ export function CityMap(props: CityMapProps) {
   const open = useMemo(() => (covered ? openPlates(anchor, places, trail) : null), [covered, anchor, places, trail]);
   const ice = useMemo<Ice | null>(() => (open ? { anchor, opacity: fogOpacity, open, trail } : null), [open, anchor, fogOpacity, trail]);
 
-  const first = { colors, labelFont, ice, motion, reducedMotion, padding, quality, label: words.map };
+  const first = { colors, labelFont, ice, motion, reducedMotion, padding, quality, blocks, lean, label: words.map };
   const looks = useRef(first);
   useLayoutEffect(() => {
     looks.current = first;
@@ -157,7 +168,7 @@ export function CityMap(props: CityMapProps) {
     const { start } = latest.current;
     const { colors: paint, labelFont: letters, ...options } = looks.current;
     const made: StillMap = new StillMap({
-      ...options, box, city, colors: paint, font: letters.family, start: { ...(start ?? city.center), zoom: start?.zoom ?? city.zoom },
+      ...options, box, city, colors: paint, font: letters.family, blocks: latest.current.lean !== undefined, start: { ...(start ?? city.center), zoom: start?.zoom ?? city.zoom },
       on: {
         frame: () => now.current === made && drawn(),
         moved: (byHand) => {
@@ -250,6 +261,12 @@ export function CityMap(props: CityMapProps) {
     side.current = { comeOut, goUnder };
     const events: EngineEvents = {
       frame: () => isOut && drawn(),
+      slow: () => {
+        if (latest.current.quality) return;
+        void storage.set(LITE, '1');
+        made?.simplify();
+        setLite(true);
+      },
       complete: () => {
         whole = true;
         comeOut();
@@ -332,12 +349,13 @@ export function CityMap(props: CityMapProps) {
       map.motion = motion;
       map.reducedMotion = reducedMotion;
       map.setPadding(padding);
+      map.setLean(lean);
     }
-  }, [ground, engine, motion, reducedMotion, padding]);
+  }, [ground, engine, motion, reducedMotion, padding, lean]);
   useEffect(() => {
     if (still.current) still.current.hands = !fixed;
   }, [ground, fixed]);
-  useEffect(() => still.current?.setLook({ colors, font: labelFont.family, quality, ice }), [ground, colors, labelFont, quality, ice]);
+  useEffect(() => still.current?.setLook({ colors, font: labelFont.family, quality, ice, blocks: wish !== undefined }), [ground, colors, labelFont, quality, ice, wish]);
   useEffect(() => engine?.setLook(colors, labelFont), [engine, colors, labelFont]);
   useEffect(() => engine?.setRoute(route ?? null), [engine, route]);
 
@@ -361,9 +379,11 @@ export function CityMap(props: CityMapProps) {
       zoom: () => here()?.zoom() ?? latest.current.start?.zoom ?? city.zoom,
       look: (view) => here()?.look(view),
       point: (at) => here()?.project(at) ?? null,
+      ground: (at) => here()?.unproject(at) ?? null,
+      onFrame,
       soften: (soft) => still.current?.setSoft(soft),
     };
-  }, [city]);
+  }, [city, onFrame]);
   useImperativeHandle(ref, () => handle, [handle]);
   // After the effects above: whoever waited finds the ice already in place.
   useEffect(() => {
@@ -384,6 +404,7 @@ export function CityMap(props: CityMapProps) {
   const routeLabel = useMemo(() => {
     if (!route || route.points.length < 2) return null;
     const length = lengthM(route.points);
+    if (route.label === null) return null;
     const text = route.kind === 'straight' ? `${formatDistance(length, locale)} ${words.straight}` : route.label;
     return text ? { text, at: alongM(route.points, length / 2).at } : null;
   }, [route, locale, words]);
@@ -416,6 +437,7 @@ export function CityMap(props: CityMapProps) {
     >
       <div ref={stillBox} className="tmap-canvas" />
       <div ref={liveBox} className="tmap-canvas tmap-live" />
+      {props.under ? <div className="tmap-under">{props.under}</div> : null}
 
       {overlay && user && (
         <Standing {...overlay} at={user} className="tmap-user" scale>

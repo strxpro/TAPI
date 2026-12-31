@@ -1,5 +1,7 @@
 /** The town kept in the app as features for MapLibre, with the names of OpenMapTiles, so that `townLayers` can draw them. */
-import { eachShape, FILLED, unitsOf, type Group, type MiniData } from './mini';
+import type { LatLng } from '../api/contract';
+import { hueFrom } from './houses';
+import { areaOf, eachShape, FILLED, unitsOf, type Group, type MiniData } from './mini';
 
 type Ring = [number, number][];
 export interface TownFeature {
@@ -29,23 +31,14 @@ const SAID: Record<Group, TownFeature['properties']> = {
 /** Corners in one portion: handing them over takes a phone a few hundredths of a second. */
 const AT_ONCE = 4200;
 
-/** More than zero: the outside of a shape. A hole turns the other way and comes right after the shape it is in. */
-const areaOf = (points: readonly number[]): number => {
-  let sum = 0;
-  for (let i = 0; i < points.length; i += 2) {
-    const next = (i + 2) % points.length;
-    sum += points[i]! * points[next + 1]! - points[next]! * points[i + 1]!;
-  }
-  return sum;
-};
-
 /** In portions: all of it at once would hold the main thread of a slow phone for a third of a second. The town first, then what lies around. */
-export function townPortions({ around, ...town }: MiniData): TownFeature[][] {
-  const first = sheetPortions(town, 0);
-  return around ? [...first, ...sheetPortions(around, first.flat().length)] : first;
+export function townPortions({ around, ...town }: MiniData, middle: LatLng): TownFeature[][] {
+  const hue = hueFrom(middle);
+  const first = sheetPortions(town, 0, hue);
+  return around ? [...first, ...sheetPortions(around, first.flat().length, hue)] : first;
 }
 
-function sheetPortions(data: Pick<MiniData, 'at' | 'grid' | 'shapes' | 'names'>, before: number): TownFeature[][] {
+function sheetPortions(data: Pick<MiniData, 'at' | 'grid' | 'shapes' | 'names'>, before: number, hue: ReturnType<typeof hueFrom>): TownFeature[][] {
   const units = unitsOf(data) * 2 ** 14;
   const [ox, oy] = data.at;
   const degrees = (x: number, y: number): [number, number] => {
@@ -61,20 +54,24 @@ function sheetPortions(data: Pick<MiniData, 'at' | 'grid' | 'shapes' | 'names'>,
   /** Lines, or the first ring of a shape with its holes behind it. */
   let lines: Ring[] = [];
   let shapes: Ring[][] = [];
+  /** Houses of one colour go together. */
+  let hues = new Map<number, Ring[][]>();
   const close = () => {
-    if (!now || !(lines.length + shapes.length)) return;
-    some.push({
-      type: 'Feature', id: ++id, properties: SAID[now],
-      geometry: FILLED.has(now) ? { type: 'MultiPolygon', coordinates: shapes } : { type: 'MultiLineString', coordinates: lines },
-    });
+    if (!now || !(lines.length + shapes.length + hues.size)) return;
+    if (lines.length) some.push({ type: 'Feature', id: ++id, properties: SAID[now], geometry: { type: 'MultiLineString', coordinates: lines } });
+    if (shapes.length) some.push({ type: 'Feature', id: ++id, properties: SAID[now], geometry: { type: 'MultiPolygon', coordinates: shapes } });
+    for (const [n, houses] of hues) some.push({ type: 'Feature', id: ++id, properties: { ...SAID[now], hue: n }, geometry: { type: 'MultiPolygon', coordinates: houses } });
     lines = [];
     shapes = [];
+    hues = new Map();
     if (corners < AT_ONCE) return;
     portions.push(some);
     some = [];
     corners = 0;
   };
   let held = 0;
+  let outside: Ring[] | null = null;
+  const perTile = unitsOf(data);
   eachShape(data.shapes, (group, points) => {
     const filled = FILLED.has(group);
     const hole = filled && areaOf(points) < 0;
@@ -89,9 +86,12 @@ function sheetPortions(data: Pick<MiniData, 'at' | 'grid' | 'shapes' | 'names'>,
     held += ring.length;
     if (!filled) return void lines.push(ring);
     ring.push(ring[0]!);
-    const outside = hole ? shapes.at(-1) : undefined;
-    if (outside) outside.push(ring);
-    else shapes.push([ring]);
+    if (hole && outside) return void outside.push(ring);
+    outside = [ring];
+    if (!group.startsWith('roof')) return void shapes.push(outside);
+    const n = hue(Array.from({ length: points.length / 2 }, (_, k) => [ox + points[2 * k]! / perTile, oy + points[2 * k + 1]! / perTile] as const));
+    if (!hues.has(n)) hues.set(n, []);
+    hues.get(n)!.push(outside);
   });
   close();
   for (const [x, y, turn, length, name] of data.names ?? []) {

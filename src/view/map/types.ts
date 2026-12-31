@@ -74,8 +74,12 @@ export interface MapRoute {
    */
   kind: 'straight' | 'walk';
   points: readonly LatLng[];
-  /** For `walk`: what the service said, e.g. „6 min”. A straight line counts its own distance. */
-  label?: string;
+  /** For `walk`: what the service said, e.g. „6 min”. A straight line counts its own distance. `null`: no label, somebody else says it. */
+  label?: string | null;
+  /** The ribbon. Default: the colours of the map. */
+  color?: string;
+  /** This much of it, 0–1, is already behind: paler. */
+  done?: number;
 }
 
 /** Anything else that stands on the map and is never grouped: stops of a plan, a table of friends. */
@@ -115,6 +119,9 @@ export interface CameraTarget {
   /** Default: the current zoom, but not farther than street level. */
   zoom?: number;
   ms?: number;
+  /** Both or none, degrees: how far it leans and which way of the compass is up. The next flight without them turns north up again. */
+  pitch?: number;
+  bearing?: number;
 }
 
 /** `margin`: room between the points and the edges, px. One number, or each side by itself: the credit line needs more at the bottom. */
@@ -133,11 +140,16 @@ export interface CityMapHandle {
   zoom(): number;
   /**
    * The camera in somebody's hand: called for every frame with where it is now, `null` lets it go. Nothing is rendered by
-   * React in between and `onMove` comes once, at the end.
+   * React in between and `onMove` comes once, at the end. With `pitch` and `bearing` it stands behind the back of somebody who
+   * walks; let go, it stays like that until the next flight.
    */
-  look(view: (LatLng & { zoom: number }) | null): void;
-  /** Where a point stands, px from the corner of the map; `null` while there is no map. */
-  point(at: LatLng): { x: number; y: number } | null;
+  look(view: (LatLng & { zoom: number; pitch?: number; bearing?: number }) | null): void;
+  /** Where a point stands, px from the corner of the map, and how big things look there (1 in the middle); `null` while there is no map. */
+  point(at: LatLng): { x: number; y: number; scale: number } | null;
+  /** The ground under a pixel of the map. */
+  ground(at: { x: number; y: number }): LatLng | null;
+  /** Runs with every picture of the map, and once at once: for whatever is drawn over it. Returns the way out. */
+  onFrame(run: () => void): () => void;
   /** How soft the map kept in the app is, 0 to 1 (`soft` below): for every frame of a map that comes forward. */
   soften(soft: number): void;
 }
@@ -169,8 +181,10 @@ export interface CityMapProps {
   /** Default: what the system says. */
   reducedMotion?: boolean;
   locale?: Locale;
-  /** `low` draws fewer pixels: for phones that drop frames. */
+  /** `low`: fewer pixels, flat houses, less of a lean. Default: `high`, and a phone that drops frames falls to `low` by itself and remembers it. */
   quality?: 'high' | 'low';
+  /** 0 a plan seen from above, 1 a model of the town that leans back, with houses as blocks. Another number: the camera goes there. Default 0. */
+  lean?: 0 | 1;
   className?: string;
   style?: CSSProperties;
 
@@ -186,6 +200,8 @@ export interface CityMapProps {
   /** A group that never parts, e.g. ten places in one building: show a list. Others fly apart by themselves. */
   onGroup?: (pins: MapPin[]) => void;
   markers?: readonly MapMarker[];
+  /** Lies on the ground, under the pins: a circle of minutes, something drawn on a canvas. */
+  under?: ReactNode;
 
   /** `accuracyM` draws the honest circle around the dot. */
   user?: (LatLng & { accuracyM?: number }) | null;

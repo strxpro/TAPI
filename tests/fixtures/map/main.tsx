@@ -1,13 +1,13 @@
 /**
  * CityMap alone on a page, for tests/e2e/map.spec.mjs. The address says what to show:
- *   ?theme=dark&fog=1&pins=60&route=1&user=1&picker=1&sheet=300&zoom=15&town=pl-skoczow&live=0&walk=1
+ *   ?theme=dark&fog=1&pins=60&route=1&user=1&picker=1&sheet=300&zoom=15&town=pl-skoczow&live=0&walk=1&lean=1
  * `window.lab` is the handle plus a list of everything the map has reported.
  */
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { LatLng } from '../../../src/view/api/contract';
 import { fogCell } from '../../../src/view/config/business';
-import { CityMap, cityOf, type CityMapHandle, type MapPin, type Tone } from '../../../src/view/map';
+import { CityMap, cityOf, HOURS, type Hour, type CityMapHandle, type MapPin, type Tone } from '../../../src/view/map';
 
 const query = new URLSearchParams(location.search);
 const number = (name: string, otherwise = 0) => Number(query.get(name) ?? otherwise);
@@ -17,7 +17,7 @@ declare global {
     lab: {
       map: () => CityMapHandle | null;
       log: [string, unknown][];
-      set: (change: Partial<{ dark: boolean; sheet: number; visited: LatLng[]; hold: LatLng | null; selected: string | null; route: boolean; paused: boolean; shown: boolean; walked: LatLng[] }>) => void;
+      set: (change: Partial<{ dark: boolean; sheet: number; visited: LatLng[]; hold: LatLng | null; lean: 0 | 1; selected: string | null; route: boolean; paused: boolean; shown: boolean; walked: LatLng[] }>) => void;
     };
   }
 }
@@ -56,6 +56,7 @@ function Lab() {
     sheet: number('sheet'),
     visited: query.get('fog') === 'none' ? [] : VISITED,
     hold: null as LatLng | null,
+    lean: number('lean') as 0 | 1,
     walked: query.has('walk') ? WALKED : [],
     selected: query.get('selected'),
     route: query.has('route'),
@@ -79,7 +80,9 @@ function Lab() {
       style={{ position: 'fixed', inset: 0, font: '16px Anybody, system-ui', display: state.shown ? undefined : 'none' }}
       theme={state.dark ? 'dark' : 'light'}
       paused={state.paused}
+      colors={query.has('hour') ? HOURS[query.get('hour') as Hour] : undefined}
       city={town}
+      {...(query.has('lean') && { lean: state.lean })}
       live={query.get('live') !== '0'}
       start={query.has('zoom') ? { ...(town?.center ?? { lat: 50.0515, lng: 19.9455 }), zoom: number('zoom') } : undefined}
       pins={pins}

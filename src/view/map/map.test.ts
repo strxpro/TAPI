@@ -6,7 +6,7 @@ import { copy } from './copy';
 import { cellCentre, fogHoles, fogProgress } from './fog';
 import { alongM, distanceM, formatDistance, lengthM, partOfLine, tilesOf, toLatLng, toWorld, worldPerMetre, worldPx } from './geo';
 import { contrast, mix } from '../theme/colour';
-import { GUEST_DARK, GUEST_LIGHT, VEIL } from './colors';
+import { hourAt, HOURS, VEIL } from './colors';
 import { LOOK } from './ice';
 import { DATA as bologna } from '../assets/mapy/it-bologna';
 import { DATA as santaTeresa } from '../assets/mapy/it-santa-teresa-gallura';
@@ -109,11 +109,11 @@ test('teksty: te same klucze w trzech językach, polska liczba mnoga', () => {
 });
 
 test('every name on the map can be read on every field it may lie on, also under the ice', () => {
-  for (const [look, c] of [['light', GUEST_LIGHT], ['dark', GUEST_DARK]] as const) {
-    const fields = [c.land, c.park, c.meadow, c.sand, c.wall, ...c.roofs, c.roadMain, c.roadStreet, c.roadPath, c.labelHalo];
+  for (const [look, c] of Object.entries(HOURS)) {
+    const fields = [c.land, c.park, c.meadow, c.sand, c.wall, ...c.roofs, ...c.blocks.houses, c.roadMain, c.roadStreet, c.roadPath, c.labelHalo];
     // The sheet itself, then its lightest plate and its darkest one.
     const iced = (field: string): string[] => {
-      const sheet = mix(field, c.fog, VEIL[look]);
+      const sheet = mix(field, c.fog, VEIL[look === 'night' ? 'dark' : 'light']);
       return [sheet, mix(sheet, c.crack, LOOK.lighter), mix(sheet, c.iceSide, LOOK.darker)];
     };
     for (const field of fields) {
@@ -176,7 +176,7 @@ const eachGroup = ({ shapes }: MiniData): Set<Group> => {
 
 test('bez sieci: ta sama miejscowość dla żywej mapy, w porcjach, dziury zostają w swoich kształtach', () => {
   for (const [id, data] of Object.entries(TOWNS)) {
-    const portions = townPortions(data);
+    const portions = townPortions(data, cityOf({ id, lat: 0, lng: 0 }).center);
     const all = portions.flat();
     assert.equal(new Set(all.map((f) => f.id)).size, all.length);
     const { center } = cityOf({ id, lat: 0, lng: 0 });

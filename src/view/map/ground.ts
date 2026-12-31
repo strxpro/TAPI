@@ -4,6 +4,9 @@ import type { Arrival, CameraTarget, FitTarget, MapMotion, Padding } from './typ
 
 export interface CameraAt extends LatLng {
   zoom: number;
+  /** Both or none: somebody walks with the camera behind the back. Without them it leans as the map does (`lean`) and north is up. */
+  pitch?: number;
+  bearing?: number;
 }
 
 export interface Ground {
@@ -15,8 +18,12 @@ export interface Ground {
   center(): LatLng;
   zoom(): number;
   size(): { width: number; height: number };
-  /** Pixels from the corner of the map. */
-  project(at: LatLng): { x: number; y: number };
+  /** Pixels from the corner of the map, and how much smaller things that stand there look: far ones are small. */
+  project(at: LatLng): { x: number; y: number; scale: number };
+  /** The ground under a pixel. */
+  unproject(at: { x: number; y: number }): LatLng;
+  /** 0: a plan seen from above, 1: a model of the town. */
+  setLean(lean: number): void;
   flyTo(at: LatLng, target?: CameraTarget): Promise<Arrival>;
   fit(points: readonly LatLng[], target?: FitTarget): Promise<Arrival>;
   look(view: CameraAt | null): void;

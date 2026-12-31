@@ -9,6 +9,7 @@ import { tilesOf, toLatLng, type World } from './geo';
 import type { CameraAt, Ground } from './ground';
 import type { Ice } from './ice';
 import { drawMini, unitsOf, type Mini } from './mini';
+import { eyeOf, FLAT, fitView, pitchAt, toGround, toScreen, type Stance } from './tilt';
 import { PIN_ATTRIBUTE, type Arrival, type CameraTarget, type City, type FitTarget, type MapMotion, type Padding } from './types';
 
 export interface StillLook {
@@ -18,6 +19,8 @@ export interface StillLook {
   quality: 'high' | 'low';
   /** `null`: nothing is covered. */
   ice: Ice | null;
+  /** Houses are blocks; otherwise flat roofs a little aside of their walls. */
+  blocks: boolean;
 }
 
 /** Where a picture was drawn: what stood in its middle, how close, and where that middle was. */
@@ -42,6 +45,12 @@ interface Finger {
 interface Flight {
   from: World & { zoom: number };
   to: World & { zoom: number };
+  /** The free part of the screen changes on the way: a sheet has come. */
+  pads: readonly [Padding, Padding] | null;
+  /** The camera turns on the way. */
+  stances: readonly [Stance, Stance] | null;
+  /** What it stays like. `null`: as the map leans, north up. */
+  free: Stance | null;
   /** How far out it goes on a long way, zooms. */
   dip: number;
   start: number;
@@ -51,6 +60,8 @@ interface Flight {
 
 /** The whole town at once, pixels: 12 MB of memory, less on a weak phone. */
 const FAR_PIXELS = { high: 3_200_000, low: 1_600_000 } as const;
+/** What is on the screen: a leaning picture is about twice as large. */
+const NEAR_PIXELS = { high: 3_000_000, low: 1_100_000 } as const;
 const SHARPEN_MS = 90;
 /** The whole town is painted in so many strips. */
 const STRIPS = 16;
@@ -72,6 +83,10 @@ const TWICE = { ms: 320, px: 30 } as const;
 const GLIDE_S = 0.16;
 /** A picture enlarged or shrunk less than this looks the same. */
 const SAME_ZOOM = 0.002;
+/** From a plan to a model and back, ms. */
+const LEAN_MS = 760;
+/** The far end of the ground is small and lies under the light of the screen: farther than this many heights of the map nothing is painted sharply. */
+const DEEP = 1.7;
 
 export class StillMap implements Ground {
   readonly surface: HTMLElement;
@@ -79,6 +94,8 @@ export class StillMap implements Ground {
   motion: MapMotion;
   reducedMotion: boolean;
 
+  /** The ground: a sheet the pictures lie on, which leans back. */
+  readonly #plane = document.createElement('div');
   readonly #near = document.createElement('canvas');
   readonly #far = document.createElement('canvas');
   readonly #haze = document.createElement('canvas');
@@ -98,6 +115,11 @@ export class StillMap implements Ground {
   #mini: Mini | null = null;
   #at: World & { zoom: number };
   #padding: Padding;
+  /** 0 a plan, 1 a model. */
+  #lean: number;
+  #leaning: { from: number; to: number; start: number } | null = null;
+  /** Somebody walks with the camera behind the back. */
+  #free: Stance | null = null;
   #width = 0;
   #height = 0;
   #nearAt: Drawn | null = null;
@@ -115,8 +137,8 @@ export class StillMap implements Ground {
   #hidden = false;
   readonly #resize: ResizeObserver;
 
-  constructor(options: StillLook & { box: HTMLElement; city: City; start: CameraAt; padding: Padding; motion: MapMotion; reducedMotion: boolean; on: StillEvents }) {
-    const { box, city, start, padding, motion, reducedMotion, on, ...look } = options;
+  constructor(options: StillLook & { box: HTMLElement; city: City; start: CameraAt; padding: Padding; lean: number; motion: MapMotion; reducedMotion: boolean; on: StillEvents }) {
+    const { box, city, start, padding, lean, motion, reducedMotion, on, ...look } = options;
     this.surface = box;
     this.maxZoom = city.maxZoom;
     this.motion = motion;
@@ -125,6 +147,7 @@ export class StillMap implements Ground {
     this.#city = city;
     this.#look = look;
     this.#padding = padding;
+    this.#lean = lean;
     this.#at = { ...tilesOf(start), zoom: start.zoom };
     for (const canvas of [this.#far, this.#near, this.#haze]) {
       canvas.className = 'tmap-still';
@@ -132,7 +155,9 @@ export class StillMap implements Ground {
     }
     this.#haze.classList.add('tmap-soft');
     this.#haze.hidden = true;
-    box.prepend(this.#far, this.#near, this.#haze);
+    this.#plane.className = 'tmap-plane';
+    this.#plane.append(this.#far, this.#near, this.#haze);
+    box.prepend(this.#plane);
     this.#measure();
     this.#resize = new ResizeObserver(() => {
       if (!this.#measure()) return;
@@ -159,6 +184,7 @@ export class StillMap implements Ground {
       canvas.width = canvas.height = 0;
       canvas.remove();
     }
+    this.#plane.remove();
   }
 
   setMini(mini: Mini | null): void {
@@ -176,8 +202,8 @@ export class StillMap implements Ground {
   }
 
   setLook(look: StillLook): void {
-    const { colors, font, quality, ice } = this.#look;
-    if (look.colors === colors && look.font === font && look.quality === quality && look.ice === ice) return;
+    const { colors, font, quality, ice, blocks } = this.#look;
+    if (look.colors === colors && look.font === font && look.quality === quality && look.ice === ice && look.blocks === blocks) return;
     this.#look = look;
     this.#farAt = null;
     this.#far.width = this.#far.height = 0;
@@ -250,7 +276,29 @@ export class StillMap implements Ground {
   zoom = (): number => this.#at.zoom;
   size = () => ({ width: this.#width, height: this.#height });
   get moving(): boolean {
-    return this.#flight !== null || this.#glide !== null || this.#fingers.size > 0;
+    return this.#flight !== null || this.#glide !== null || this.#leaning !== null || this.#fingers.size > 0;
+  }
+  /** How the camera stands now. */
+  #stance(zoom = this.#at.zoom): Stance {
+    return this.#free ?? (this.#lean ? { pitch: this.#lean * pitchAt(zoom), bearing: 0 } : FLAT);
+  }
+  /** Only the live map can show it: the camera behind the back is nothing for a flat picture of the whole town. */
+  get stance(): Stance | null {
+    return this.#free;
+  }
+
+  setLean(lean: number): void {
+    const to = this.#leaning?.to ?? this.#lean;
+    if (lean === to) return;
+    if (this.reducedMotion || calm() || this.#hidden) {
+      this.#leaning = null;
+      this.#lean = lean;
+      this.#draw();
+      return this.#place();
+    }
+    this.#leaning = { from: this.#lean, to: lean, start: performance.now() };
+    this.#stop ??= onTick((dt) => this.#step(dt));
+    wake();
   }
 
   #middle(): [number, number] {
@@ -258,11 +306,19 @@ export class StillMap implements Ground {
     return [(this.#width + left - right) / 2, (this.#height + top - bottom) / 2];
   }
 
-  project(at: LatLng): { x: number; y: number } {
+  project(at: LatLng): { x: number; y: number; scale: number } {
     const { x, y } = tilesOf(at);
     const tile = 512 * 2 ** (this.#at.zoom - 14);
     const [mx, my] = this.#middle();
-    return { x: mx + (x - this.#at.x) * tile, y: my + (y - this.#at.y) * tile };
+    const seen = toScreen({ x: (x - this.#at.x) * tile, y: (y - this.#at.y) * tile }, this.#stance(), eyeOf(this.#height));
+    return { x: mx + seen.x, y: my + seen.y, scale: seen.scale };
+  }
+
+  unproject({ x, y }: { x: number; y: number }): LatLng {
+    const [mx, my] = this.#middle();
+    const tile = 512 * 2 ** (this.#at.zoom - 14);
+    const g = toGround({ x: x - mx, y: y - my }, this.#stance(), eyeOf(this.#height));
+    return toLatLng({ x: this.#at.x + g.x / tile, y: this.#at.y + g.y / tile });
   }
 
   look(view: CameraAt | null): void {
@@ -270,6 +326,7 @@ export class StillMap implements Ground {
     this.#land('interrupted');
     this.#glide = null;
     this.#at = { ...tilesOf(view), zoom: view.zoom };
+    this.#free = view.pitch === undefined ? null : { pitch: view.pitch, bearing: view.bearing ?? 0 };
     this.#place();
   }
 
@@ -277,48 +334,46 @@ export class StillMap implements Ground {
     const now = this.#padding;
     if ((['top', 'right', 'bottom', 'left'] as const).every((side) => now[side] === padding[side])) return;
     // What stood in the middle goes to the new middle.
-    const [ax, ay] = this.#middle();
-    this.#padding = padding;
-    const [bx, by] = this.#middle();
-    const tile = 512 * 2 ** (this.#at.zoom - 14);
-    const to = this.#flight?.to ?? this.#at;
-    this.#at = { ...this.#at, x: this.#at.x + (bx - ax) / tile, y: this.#at.y + (by - ay) / tile };
-    void this.#fly({ ...to }, this.motion.paddingMs);
+    void this.#fly({ ...(this.#flight?.to ?? this.#at) }, this.motion.paddingMs, this.#flight ? this.#flight.free : this.#free, padding);
   }
 
-  flyTo(at: LatLng, { zoom, ms = this.motion.flyMs }: CameraTarget = {}): Promise<Arrival> {
-    return this.#fly({ ...tilesOf(at), zoom: Math.min(this.maxZoom, zoom ?? Math.max(this.#at.zoom, 15)) }, ms);
+  flyTo(at: LatLng, { zoom, ms = this.motion.flyMs, pitch, bearing = 0 }: CameraTarget = {}): Promise<Arrival> {
+    return this.#fly({ ...tilesOf(at), zoom: Math.min(this.maxZoom, zoom ?? Math.max(this.#at.zoom, 15)) }, ms, pitch === undefined ? null : { pitch, bearing });
   }
 
   fit(points: readonly LatLng[], { zoom = 16.5, ms = this.motion.flyMs, margin = 48 }: FitTarget = {}): Promise<Arrival> {
     if (!points.length) return Promise.resolve('arrived');
-    const all = points.map(tilesOf);
-    const xs = all.map((p) => p.x);
-    const ys = all.map((p) => p.y);
-    const [west, east, north, south] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
     const room = typeof margin === 'number' ? { top: margin, right: margin, bottom: margin, left: margin } : { top: 48, right: 48, bottom: 48, left: 48, ...margin };
-    const { top, right, bottom, left } = this.#padding;
-    const width = Math.max(40, this.#width - left - right - room.left - room.right);
-    const height = Math.max(40, this.#height - top - bottom - room.top - room.bottom);
-    const fits = 14 + Math.log2(Math.min(width / Math.max(1e-9, east - west), height / Math.max(1e-9, south - north)) / 512);
-    const level = Math.min(zoom, fits);
-    const tile = 512 * 2 ** (level - 14);
-    return this.#fly({ x: (west + east) / 2 - (room.left - room.right) / 2 / tile, y: (north + south) / 2 - (room.top - room.bottom) / 2 / tile, zoom: level }, ms);
+    const pads = this.#flight?.pads?.[1] ?? this.#padding;
+    const free = { top: pads.top + room.top, right: pads.right + room.right, bottom: pads.bottom + room.bottom, left: pads.left + room.left };
+    const lean = this.#leaning?.to ?? this.#lean;
+    const view = fitView(points, { width: this.#width, height: this.#height, free, most: zoom, least: this.#city.minZoom, lean });
+    // The margins are not a part of the free room for good: the same picture, seen from the middle that stays.
+    const shift = { x: (room.left - room.right) / 2, y: (room.top - room.bottom) / 2 };
+    const tile = 512 * 2 ** (view.zoom - 14);
+    const g = toGround({ x: -shift.x, y: -shift.y }, { pitch: lean * pitchAt(view.zoom), bearing: 0 }, eyeOf(this.#height));
+    const c = tilesOf(view.center);
+    return this.#fly({ x: c.x + g.x / tile, y: c.y + g.y / tile, zoom: view.zoom }, ms);
   }
 
-  #fly(to: World & { zoom: number }, ms: number): Promise<Arrival> {
+  #fly(to: World & { zoom: number }, ms: number, free: Stance | null = null, padding = this.#flight?.pads?.[1] ?? this.#padding): Promise<Arrival> {
+    const before = this.#stance();
     this.#land('interrupted');
     this.#glide = null;
     const from = { ...this.#at };
     if (this.reducedMotion || calm() || ms < 20 || this.#hidden) {
       this.#at = to;
+      this.#free = free;
+      this.#padding = padding;
       this.#place();
       this.#settle();
       return Promise.resolve('arrived');
     }
     const far = (Math.hypot(to.x - from.x, to.y - from.y) * 512 * 2 ** (Math.min(from.zoom, to.zoom) - 14)) / Math.max(320, this.#width);
     return new Promise((done) => {
-      this.#flight = { from, to, dip: clamp(Math.log2(far / 1.5), 0, 1.6), start: performance.now(), ms, done };
+      const turns = Boolean(free || this.#free);
+      const after = free ?? { pitch: (this.#leaning?.to ?? this.#lean) * pitchAt(to.zoom), bearing: 0 };
+      this.#flight = { from, to, pads: padding === this.#padding ? null : [this.#padding, padding], stances: turns ? [before, { pitch: after.pitch, bearing: before.bearing + around(before.bearing, after.bearing) }] : null, free, dip: clamp(Math.log2(far / 1.5), 0, 1.6), start: performance.now(), ms, done };
       clearTimeout(this.#sharpen);
       this.#stop ??= onTick((dt) => this.#step(dt));
       wake();
@@ -327,10 +382,26 @@ export class StillMap implements Ground {
 
   #step(dt: number): boolean {
     const flight = this.#flight;
+    const leaning = this.#leaning;
+    if (leaning) {
+      const t = clamp((performance.now() - leaning.start) / LEAN_MS, 0, 1);
+      this.#lean = leaning.from + (leaning.to - leaning.from) * this.motion.ease(t);
+      if (t === 1) this.#leaning = null;
+      if (!flight) {
+        this.#place();
+        if (t < 1) return true;
+        this.#settle();
+      }
+    }
     if (!flight) return this.#roll(dt) || this.#rest();
-    const { from, to, dip, start, ms } = flight;
+    const { from, to, pads, stances, free, dip, start, ms } = flight;
     const t = clamp((performance.now() - start) / ms, 0, 1);
     const e = this.motion.ease(t);
+    if (pads) {
+      const [a, b] = pads;
+      this.#padding = t === 1 ? b : { top: a.top + (b.top - a.top) * e, right: a.right + (b.right - a.right) * e, bottom: a.bottom + (b.bottom - a.bottom) * e, left: a.left + (b.left - a.left) * e };
+    }
+    if (stances) this.#free = t === 1 ? free : { pitch: stances[0].pitch + (stances[1].pitch - stances[0].pitch) * e, bearing: stances[0].bearing + (stances[1].bearing - stances[0].bearing) * e };
     this.#at = {
       x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e,
       zoom: from.zoom + (to.zoom - from.zoom) * e - dip * Math.sin(Math.PI * e),
@@ -341,14 +412,15 @@ export class StillMap implements Ground {
     this.#place();
     this.#land('arrived');
     this.#settle();
-    return this.#flight !== null || this.#rest();
+    return this.#flight !== null || this.#leaning !== null || this.#rest();
   }
   /** The rest of a push. */
   #roll(dt: number): boolean {
     const glide = this.#glide;
     if (!glide) return false;
     const slow = Math.exp(-dt / GLIDE_S);
-    this.#push(glide.vx * dt, glide.vy * dt);
+    const [x, y] = this.#middle();
+    this.#push({ x, y }, { x: x + glide.vx * dt, y: y + glide.vy * dt });
     glide.vx *= slow;
     glide.vy *= slow;
     if (Math.hypot(glide.vx, glide.vy) > 12) return true;
@@ -369,12 +441,18 @@ export class StillMap implements Ground {
 
   /* ─────────────────────────────────────────────────────── fingers ── */
 
-  /** Moves the ground under a finger; the town has an end. */
-  #push(dx: number, dy: number, zoom = this.#at.zoom): void {
+  /** Moves the ground under a finger from one pixel to another; the town has an end. */
+  #push(from: Finger, to: Finger, zoom = this.#at.zoom): void {
     const tile = 512 * 2 ** (zoom - 14);
+    const eye = eyeOf(this.#height);
+    const before = 512 * 2 ** (this.#at.zoom - 14);
+    const [mx, my] = this.#middle();
+    // Far away one pixel is a long way: a push up there must not throw the whole town.
+    const low = (y: number) => Math.max(y - my, -0.42 * this.#height);
+    const [a, b] = [toGround({ x: from.x - mx, y: low(from.y) }, this.#stance(), eye), toGround({ x: to.x - mx, y: low(to.y) }, this.#stance(zoom), eye)];
     const { south, west, north, east } = this.#city.bounds;
-    const [a, b] = [tilesOf({ lat: north, lng: west }), tilesOf({ lat: south, lng: east })];
-    this.#at = { x: clamp(this.#at.x - dx / tile, a.x, b.x), y: clamp(this.#at.y - dy / tile, a.y, b.y), zoom };
+    const [nw, se] = [tilesOf({ lat: north, lng: west }), tilesOf({ lat: south, lng: east })];
+    this.#at = { x: clamp(this.#at.x + a.x / before - b.x / tile, nw.x, se.x), y: clamp(this.#at.y + a.y / before - b.y / tile, nw.y, se.y), zoom };
     this.#place();
   }
 
@@ -419,19 +497,17 @@ export class StillMap implements Ground {
     if (!b) {
       this.#speed.push({ ...now, t: event.timeStamp });
       while (this.#speed.length > 2 && event.timeStamp - (this.#speed[0]?.t ?? 0) > 80) this.#speed.shift();
-      return this.#push(now.x - before.x, now.y - before.y);
+      const { left, top } = this.surface.getBoundingClientRect();
+      return this.#push({ x: before.x - left, y: before.y - top }, { x: now.x - left, y: now.y - top });
     }
     // Two fingers: what lies between them stays between them.
     const [was, is] = [0, 1].map((when) => {
       const [p, q] = [a[when]!, b[when]!];
       return { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, far: Math.max(24, Math.hypot(p.x - q.x, p.y - q.y)) };
     }) as [Finger & { far: number }, Finger & { far: number }];
-    const box = this.surface.getBoundingClientRect();
-    const [mx, my] = this.#middle();
+    const { left, top } = this.surface.getBoundingClientRect();
     const zoom = clamp(this.#at.zoom + Math.log2(is.far / was.far), this.#city.minZoom, this.maxZoom);
-    const grow = 2 ** (zoom - this.#at.zoom);
-    const [ox, oy] = [was.x - box.left - mx, was.y - box.top - my];
-    this.#push(is.x - was.x + ox - ox * grow, is.y - was.y + oy - oy * grow, zoom);
+    this.#push({ x: was.x - left, y: was.y - top }, { x: is.x - left, y: is.y - top }, zoom);
   };
 
   readonly #up = (event: PointerEvent): void => {
@@ -484,10 +560,8 @@ export class StillMap implements Ground {
   };
 
   #under({ clientX, clientY }: PointerEvent): LatLng {
-    const box = this.surface.getBoundingClientRect();
-    const [mx, my] = this.#middle();
-    const tile = 512 * 2 ** (this.#at.zoom - 14);
-    return toLatLng({ x: this.#at.x + (clientX - box.left - mx) / tile, y: this.#at.y + (clientY - box.top - my) / tile });
+    const { left, top } = this.surface.getBoundingClientRect();
+    return this.unproject({ x: clientX - left, y: clientY - top });
   }
 
   /* ────────────────────────────────────────────────────── pictures ── */
@@ -518,39 +592,62 @@ export class StillMap implements Ground {
     if (!this.#farAt) this.#idle = setTimeout(() => this.#drawFar(), 700);
   }
 
+  /** The ground that is seen, px from the middle: for a picture that leans much more than the screen. */
+  #ground(): { left: number; right: number; top: number; bottom: number } {
+    const [mx, my] = this.#middle();
+    const [w, h] = [this.#width, this.#height];
+    // Painted for the lean it is going to have, or a turn would run out of town.
+    const lean = Math.max(this.#lean, this.#leaning?.to ?? 0);
+    const stance = this.#free ?? { pitch: lean * pitchAt(this.#at.zoom), bearing: 0 };
+    if (!stance.pitch && !stance.bearing) return { left: mx, right: w - mx, top: my, bottom: h - my };
+    const all = [[0, 0], [w, 0], [0, h], [w, h]].map(([x, y]) => toGround({ x: x! - mx, y: y! - my }, stance, eyeOf(h)));
+    const most = DEEP * h;
+    const [xs, ys] = [all.map(({ x }) => clamp(x, -most, most)), all.map(({ y }) => clamp(y, -most, most))];
+    return { left: -Math.min(...xs), right: Math.max(...xs), top: -Math.min(...ys), bottom: Math.max(...ys) };
+  }
+
   #paintNear(): void {
     if (!this.#mini || !this.#width || !this.#height) return;
-    const { colors, font, quality, ice } = this.#look;
+    const { colors, font, quality, ice, blocks } = this.#look;
+    const { left, right, top, bottom } = this.#ground();
+    const [width, height] = [Math.round(left + right), Math.round(top + bottom)];
+    const most = Math.min(window.devicePixelRatio || 1, quality === 'low' ? 1.25 : 2);
     drawMini(this.#near, this.#mini, {
-      center: toLatLng(this.#at), zoom: this.#at.zoom, width: this.#width, height: this.#height, padding: this.#padding, colors, font, ...(ice ? { ice } : {}),
-      ratio: Math.min(window.devicePixelRatio || 1, quality === 'low' ? 1.25 : 2),
+      center: toLatLng(this.#at), zoom: this.#at.zoom, width, height, padding: aside(left, top, width, height), colors, font, ...(ice ? { ice } : {}),
+      ratio: Math.min(most, Math.sqrt(NEAR_PIXELS[quality] / (width * height))), ...(blocks && { eye: this.#eye() }),
     });
-    const [mx, my] = this.#middle();
-    this.#nearAt = { ...this.#at, mx, my };
-    this.#near.style.width = `${this.#width}px`;
-    this.#near.style.height = `${this.#height}px`;
+    this.#nearAt = { ...this.#at, mx: left, my: top };
+    this.#near.style.width = `${width}px`;
+    this.#near.style.height = `${height}px`;
     this.#place();
+  }
+
+  /** Where the camera hangs over the ground: from there one sees the sides of the houses. */
+  #eye(): { pitch: number; bearing: number; far: number } {
+    const lean = this.#leaning?.to ?? this.#lean;
+    return { ...(this.#free ?? { pitch: lean * pitchAt(this.#at.zoom), bearing: 0 }), far: eyeOf(this.#height) };
   }
 
   /** The sharp picture is of this very view. */
   #sameNear(): boolean {
     const drawn = this.#nearAt;
-    const [mx, my] = this.#middle();
     const tile = 512 * 2 ** (this.#at.zoom - 14);
-    return drawn !== null && Math.abs(drawn.zoom - this.#at.zoom) < SAME_ZOOM && Math.hypot((drawn.x - this.#at.x) * tile + mx - drawn.mx, (drawn.y - this.#at.y) * tile + my - drawn.my) < 0.5;
+    const { left, top } = this.#ground();
+    return drawn !== null && Math.abs(drawn.zoom - this.#at.zoom) < SAME_ZOOM && Math.hypot((drawn.x - this.#at.x) * tile, (drawn.y - this.#at.y) * tile, left - drawn.mx, top - drawn.my) < 0.7;
   }
 
   /** First what is on the screen and a little beside it, at once; then the whole town, when nothing moves. */
   #drawHaze(): void {
     const mini = this.#mini;
     if (!mini || !this.#width || !this.#height) return;
-    const { colors, ice } = this.#look;
-    const [mx, my] = this.#middle();
-    const [width, height] = [this.#width * SOFT.wide, this.#height * SOFT.high];
-    const [ox, oy] = [mx + (width - this.#width) / 2, my + (height - this.#height) / 2];
+    const { colors, ice, blocks } = this.#look;
+    const seen = this.#ground();
+    const [airX, airY] = [(this.#width * (SOFT.wide - 1)) / 2, (this.#height * (SOFT.high - 1)) / 2];
+    const [ox, oy] = [seen.left + airX, seen.top + airY];
+    const [width, height] = [ox + seen.right + airX, oy + seen.bottom + airY];
     drawMini(this.#haze, mini, {
       center: toLatLng(this.#at), zoom: this.#at.zoom, width, height, colors, ratio: SOFT.ratio, ...(ice ? { ice } : {}),
-      padding: { left: Math.max(0, 2 * ox - width), right: Math.max(0, width - 2 * ox), top: Math.max(0, 2 * oy - height), bottom: Math.max(0, height - 2 * oy) },
+      padding: aside(ox, oy, width, height), ...(blocks && { eye: this.#eye() }),
     });
     this.#setHaze({ ...this.#at, mx: ox, my: oy }, width, height);
     this.#hazeWhole = false;
@@ -562,9 +659,9 @@ export class StillMap implements Ground {
     const mini = this.#mini;
     if (!mini || this.#hazeWhole) return;
     if (this.moving || this.#hidden) return void (this.#dusk = setTimeout(() => this.#drawDusk(canvas, at), 240));
-    const { colors, ice } = this.#look;
+    const { colors, ice, blocks } = this.#look;
     const { width, height, middle } = townBox(mini, SOFT.zoom);
-    drawMini(canvas, mini, { center: toLatLng(middle), zoom: SOFT.zoom, width, height, colors, ratio: SOFT.ratio, ...(ice ? { ice } : {}), strip: { at, of: SOFT.strips } });
+    drawMini(canvas, mini, { center: toLatLng(middle), zoom: SOFT.zoom, width, height, colors, ratio: SOFT.ratio, ...(ice ? { ice } : {}), strip: { at, of: SOFT.strips }, ...(blocks && { eye: { ...this.#eye(), far: 0 } }) });
     if (at < SOFT.strips - 1) return void (this.#dusk = setTimeout(() => this.#drawDusk(canvas, at + 1), 40));
     this.#haze.width = canvas.width;
     this.#haze.height = canvas.height;
@@ -589,10 +686,10 @@ export class StillMap implements Ground {
     if (!mini || this.#hidden || this.#soft === 1) return;
     if (this.moving) return void (this.#idle = setTimeout(() => this.#drawFar(at, zoom), 300));
     const { width, height, middle } = townBox(mini, zoom);
-    const { colors, ice, quality } = this.#look;
+    const { colors, ice, quality, blocks } = this.#look;
     drawMini(this.#far, mini, {
       center: toLatLng(middle), zoom, width, height, colors, ...(ice ? { ice } : {}),
-      ratio: Math.min(1.5, Math.sqrt(FAR_PIXELS[quality] / (width * height))), strip: { at, of: STRIPS },
+      ratio: Math.min(1.5, Math.sqrt(FAR_PIXELS[quality] / (width * height))), strip: { at, of: STRIPS }, ...(blocks && { eye: { ...this.#eye(), far: 0 } }),
     });
     if (at < STRIPS - 1) return void (this.#idle = setTimeout(() => this.#drawFar(at + 1, zoom), 60));
     this.#far.style.width = `${width}px`;
@@ -605,6 +702,10 @@ export class StillMap implements Ground {
   #place(): void {
     const [mx, my] = this.#middle();
     const tile = 512 * 2 ** (this.#at.zoom - 14);
+    const { pitch, bearing } = this.#stance();
+    const { style } = this.#plane;
+    style.transformOrigin = `${mx}px ${my}px`;
+    style.transform = pitch || bearing ? `perspective(${eyeOf(this.#height)}px) rotateX(${pitch.toFixed(3)}deg) rotateZ(${(-bearing).toFixed(3)}deg)` : 'none';
     for (const [canvas, drawn] of [[this.#near, this.#nearAt], [this.#far, this.#farAt], [this.#haze, this.#hazeAt]] as const) {
       if (!drawn || canvas.hidden) continue;
       const scale = 2 ** (this.#at.zoom - drawn.zoom);
@@ -625,6 +726,12 @@ export class StillMap implements Ground {
     }, SHARPEN_MS);
   }
 }
+
+/** The shorter way round, degrees. */
+const around = (from: number, to: number): number => ((((to - from) % 360) + 540) % 360) - 180;
+/** So much covered on each side puts the middle of a picture there. */
+const aside = (x: number, y: number, width: number, height: number): Padding =>
+  ({ left: Math.max(0, 2 * x - width), right: Math.max(0, width - 2 * x), top: Math.max(0, 2 * y - height), bottom: Math.max(0, height - 2 * y) });
 
 /** The whole town and a little of what lies around it, px at a zoom, and its middle. */
 function townBox({ at, size, grid }: Pick<Mini, 'at' | 'size' | 'grid'>, zoom: number): { width: number; height: number; middle: World } {

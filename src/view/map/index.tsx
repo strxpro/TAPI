@@ -9,7 +9,7 @@ export const preloadMap = (): void => void loadEngine().catch(() => {});
 
 export { cityOf, KRAKOW, type TownAt } from './cities';
 export { CityMap } from './CityMap';
-export { GUEST_DARK, GUEST_LIGHT, type MapColors } from './colors';
+export { GUEST_DARK, GUEST_LIGHT, hourAt, HOURS, type Hour, type MapColors } from './colors';
 export { cellCentre, fogProgress, type FogProgress } from './fog';
 export { distanceM, formatDistance, lengthM } from './geo';
 export { holdGl, useOnScreen, type GlUser } from './gl';

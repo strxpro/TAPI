@@ -13,7 +13,8 @@ import type { LatLng } from '../api/contract';
 import type { MapColors } from './colors';
 import { tilesOf } from './geo';
 import { iceScale, layIce, layTrail, type Ice } from './ice';
-import { layers, WALLS } from './style';
+import { hueFrom } from './houses';
+import { layers, perMetre, sideOf, STOREYS, TALLER, WALLS } from './style';
 
 /** Written by tools/mapy/wytnij.py into src/view/assets/mapy. */
 export interface MiniData {
@@ -45,6 +46,8 @@ interface Cell {
   /** Of everything in it, in units: west, north, east, south. */
   box: [number, number, number, number];
   paths: Partial<Record<Group, Path2D>>;
+  /** The same houses once more, each of the three roofs in its six colours: `roof * 6 + colour`. */
+  houses: Path2D[];
 }
 interface Sheet extends Pick<MiniData, 'at' | 'size' | 'grid'> {
   /** Quarters of a tile, so that a street far away costs nothing. */
@@ -54,6 +57,16 @@ export interface Mini extends Omit<MiniData, 'shapes' | 'around'>, Sheet {
   around?: Sheet;
 }
 const CELLS_IN_TILE = 4;
+
+/** More than zero: the outside of a shape. A hole turns the other way and comes right after the shape it is in. */
+export const areaOf = (points: readonly number[]): number => {
+  let sum = 0;
+  for (let i = 0; i < points.length; i += 2) {
+    const next = (i + 2) % points.length;
+    sum += points[i]! * points[next + 1]! - points[next]! * points[i + 1]!;
+  }
+  return sum;
+};
 
 /* Small numbers as one letter, larger ones as two, three or four. Packs squeeze such text much better than base64. */
 const LETTERS = ' !#$%&()*+,-./0123456789:;=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_`abcdefghijklmnopqrstuvwxyz{|}~';
@@ -93,30 +106,48 @@ export function eachShape(shapes: string, take: (group: Group, points: readonly 
   }
 }
 
-export const openMini = ({ around, shapes, ...rest }: MiniData): Mini => ({
-  ...rest, cells: cellsOf(rest, shapes), ...(around ? { around: { at: around.at, size: around.size, grid: around.grid, cells: cellsOf(around, around.shapes) } } : {}),
+/** `town`: its middle; the colours of the houses are counted from it. */
+export const openMini = ({ around, shapes, ...rest }: MiniData, town: LatLng): Mini => ({
+  ...rest, cells: cellsOf(rest, shapes, town), ...(around ? { around: { at: around.at, size: around.size, grid: around.grid, cells: cellsOf(around, around.shapes, town) } } : {}),
 });
 
-function cellsOf(sheet: Pick<MiniData, 'grid'>, shapes: string): Cell[] {
-  const side = unitsOf(sheet) / CELLS_IN_TILE;
+const ROOFS = ['roof0', 'roof1', 'roof2'] as const;
+function cellsOf(sheet: Pick<MiniData, 'at' | 'grid'>, shapes: string, town: LatLng): Cell[] {
+  const units = unitsOf(sheet);
+  const side = units / CELLS_IN_TILE;
   const cells = new Map<number, Cell>();
+  const hue = hueFrom(town);
+  let house: Path2D | null = null;
   eachShape(shapes, (group, points) => {
     const key = Math.floor(points[0]! / side) * 4096 + Math.floor(points[1]! / side);
     let cell = cells.get(key);
-    if (!cell) cells.set(key, (cell = { box: [Infinity, Infinity, -Infinity, -Infinity], paths: {} }));
+    if (!cell) cells.set(key, (cell = { box: [Infinity, Infinity, -Infinity, -Infinity], paths: {}, houses: [] }));
     const { box } = cell;
+    const roof = ROOFS.indexOf(group as (typeof ROOFS)[number]);
     const path = (cell.paths[group] ??= new Path2D());
+    // A yard goes with its house, whatever it is far from.
+    if (roof < 0) house = null;
+    else if (!house || areaOf(points) > 0) {
+      const corners = Array.from({ length: points.length / 2 }, (_, k) => [sheet.at[0] + points[2 * k]! / units, sheet.at[1] + points[2 * k + 1]! / units] as const);
+      house = cell.houses[roof * 6 + hue(corners)] ??= new Path2D();
+    }
     for (let k = 0; k < points.length; k += 2) {
       const x = points[k]!;
       const y = points[k + 1]!;
-      if (k) path.lineTo(x, y);
-      else path.moveTo(x, y);
+      if (k) {
+        path.lineTo(x, y);
+        house?.lineTo(x, y);
+      } else {
+        path.moveTo(x, y);
+        house?.moveTo(x, y);
+      }
       if (x < box[0]) box[0] = x;
       if (y < box[1]) box[1] = y;
       if (x > box[2]) box[2] = x;
       if (y > box[3]) box[3] = y;
     }
     if (FILLED.has(group)) path.closePath();
+    house?.closePath();
   });
   return [...cells.values()];
 }
@@ -193,6 +224,8 @@ export interface MiniLook extends MiniView {
   ice?: Ice;
   /** Only one of so many strips from the top: a large picture is painted a strip at a time, so that no finger waits for it. */
   strip?: { at: number; of: number };
+  /** Houses are blocks, as they are seen by a camera that leans so far (degrees) and stands so far away (px; 0: too far to matter). Default: flat roofs. */
+  eye?: { pitch: number; bearing: number; far: number };
 }
 
 /** Paints the town once. Returns the milliseconds it took. */
@@ -239,11 +272,17 @@ export function drawMini(canvas: HTMLCanvasElement, mini: Mini, look: MiniLook):
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
-  const roofs: readonly Group[] = ['roof0', 'roof1', 'roof2'];
   for (const layer of layers({ colors, font: { family: 'sans-serif' }, riverM: mini.riverM })) {
-    const groups = layer.id === 'roof' ? roofs : PAINTS[layer.id];
+    const groups = layer.id === 'roof' ? ROOFS : PAINTS[layer.id];
     if (!groups || zoom < (layer.minzoom ?? 0) || zoom >= (layer.maxzoom ?? 24)) continue;
-    const paint = (layer.paint ?? {}) as Record<string, unknown>;
+    if (look.eye && layer.id.startsWith('wall-')) continue;
+    if (look.eye && layer.id === 'roof') {
+      ctx.globalAlpha = atZoom(paintOf(layer)['fill-opacity'], zoom, 1);
+      for (const sheet of sheets) drawBlocks(ctx, sheet, look.eye, colors, { zoom, ratio, mx, my });
+      ctx.globalAlpha = 1;
+      continue;
+    }
+    const paint = paintOf(layer);
     // One layer after another over both sheets: where they meet, the water of one covers the bank of the other.
     if (layer.type === 'line') {
       ctx.globalAlpha = atZoom(paint['line-opacity'], zoom, 1);
@@ -285,6 +324,50 @@ export function drawMini(canvas: HTMLCanvasElement, mini: Mini, look: MiniLook):
   if (font && mini.names) writeNames(ctx, mini, { ...look, ratio, font }, town);
   ctx.restore();
   return performance.now() - began;
+}
+
+const paintOf = (layer: { paint?: unknown }): Record<string, unknown> => (layer.paint ?? {}) as Record<string, unknown>;
+
+/** So many slices of a block at most, and one for so many pixels of its height. */
+const SLICES = { most: 9, each: 2.2 } as const;
+/**
+ * A block is a pile of slices of itself. On a sheet that will lean back, a slice at a height is the same shape, only larger, seen from the
+ * point the camera hangs over: exactly what a camera sees, with nothing three-dimensional to draw.
+ */
+function drawBlocks(ctx: CanvasRenderingContext2D, { unit, left, top, seen }: { unit: number; left: number; top: number; seen: Cell[] }, eye: NonNullable<MiniLook['eye']>, { blocks }: MapColors, { zoom, ratio, mx, my }: { zoom: number; ratio: number; mx: number; my: number }): void {
+  const [tilt, turn] = [(eye.pitch * Math.PI) / 180, (eye.bearing * Math.PI) / 180];
+  const [ox, oy] = [mx - eye.far * Math.sin(tilt) * Math.sin(turn), my + eye.far * Math.sin(tilt) * Math.cos(turn)];
+  const over = eye.far * Math.cos(tilt);
+  /** The slice `h` px over the ground. */
+  const lift = (h: number) => {
+    if (!eye.far) {
+      const away = h * Math.tan(tilt);
+      return ctx.setTransform(ratio * unit, 0, 0, ratio * unit, ratio * (left + away * Math.sin(turn)), ratio * (top - away * Math.cos(turn)));
+    }
+    const k = over / Math.max(over * 0.2, over - h);
+    ctx.setTransform(ratio * unit * k, 0, 0, ratio * unit * k, ratio * (ox + (left - ox) * k), ratio * (oy + (top - oy) * k));
+  };
+  const metre = perMetre(zoom) * atZoom(['interpolate', ['linear'], ['zoom'], ...TALLER.flat()], zoom, 1);
+  const cast = Math.min(26, 6 * metre);
+  ctx.setTransform(ratio * unit, 0, 0, ratio * unit, ratio * (left + cast), ratio * (top + cast * 0.65));
+  ctx.fillStyle = blocks.shadow;
+  for (const { paths } of seen) for (const roof of ROOFS) paths[roof] && ctx.fill(paths[roof], 'evenodd');
+  // From the ground up through all of the houses at once: what is higher always hides what is lower.
+  const most = Math.max(...STOREYS) * metre;
+  const step = most / Math.min(SLICES.most, Math.max(2, Math.round(most / SLICES.each)));
+  const cuts = [...STOREYS.map((storeys, roof) => ({ h: storeys * metre, roof, top: true })), ...STOREYS.flatMap((storeys, roof) =>
+    Array.from({ length: Math.ceil((storeys * metre) / step) }, (_, k) => ({ h: k * step, roof, top: false })))].sort((a, b) => a.h - b.h);
+  for (const { h, roof, top: last } of cuts) {
+    lift(h);
+    for (let hue = 0; hue < 6; hue++) {
+      const house = blocks.houses[hue]!;
+      ctx.fillStyle = last ? house : sideOf(blocks, house, h / (STOREYS[roof]! * metre));
+      for (const { houses } of seen) {
+        const path = houses[roof * 6 + hue];
+        if (path) ctx.fill(path, 'evenodd');
+      }
+    }
+  }
 }
 
 /** One name of a street in a place, never upside down, never on another one. */

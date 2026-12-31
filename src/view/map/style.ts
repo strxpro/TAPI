@@ -1,6 +1,8 @@
 /** The map style, written in code: OpenMapTiles layers painted with `MapColors`. */
 import type { ExpressionSpecification, LayerSpecification, SourceSpecification, StyleSpecification } from 'maplibre-gl';
-import type { MapColors } from './colors';
+import type { LatLng } from '../api/contract';
+import { mix } from '../theme/tokens';
+import type { Blocks, MapColors } from './colors';
 import { TRAIL_GAP, TRAIL_WIDTH } from './ice';
 
 /** The TileJSON of the newest weekly build; no key, no limit. */
@@ -44,6 +46,8 @@ export interface StyleOptions {
   tilesUrl: string;
   /** Milliseconds of a colour change. */
   fadeMs: number;
+  /** Houses as blocks. */
+  blocks?: boolean;
 }
 
 /** How far north a roof stands from its house, px. About nine metres, less when very close: a wall must not hide a street. */
@@ -56,6 +60,67 @@ const rise = (share: number): ExpressionSpecification =>
   ['interpolate', ['linear'], ['zoom'], ...RISE.flatMap(([zoom, px]) => [zoom, ['literal', [0, -px * share]]])] as unknown as ExpressionSpecification;
 
 const roof = ({ roofs }: MapColors, key: ExpressionSpecification): ExpressionSpecification => ['match', key, 0, roofs[0], 1, roofs[1], roofs[2]];
+
+/* ── the model ── */
+
+/** Metres of a house on the map kept in the app, where nobody has written its height down, for each of its three roofs. */
+export const STOREYS = [10, 15, 7] as const;
+/** A model is not true to scale: from far above a house of ten metres would be three pixels. How many times higher it stands. */
+export const TALLER: Zooms = [[13, 2.8], [14.5, 2.1], [16, 1.5], [18, 1.15]];
+/** Px of one metre. */
+export const perMetre = (zoom: number, lat = 50.06): number => (512 * 2 ** zoom) / (40_075_017 * Math.cos((lat * Math.PI) / 180));
+export const HOUSES = 'house';
+export const PANES = 'panes';
+/** From here on a house has windows; lit ones are seen from farther away. */
+export const panesFrom = ({ lit }: Blocks): number => (lit ? 14.8 : 16);
+/** The side of a block, `up` from the ground (0) to the roof (1). */
+export const sideOf = ({ side }: Blocks, house: string, up: number): string => mix(side, house, 0.42 + 0.3 * up);
+export const paneOf = (i: number): string => `pane-${i}`;
+
+/** Houses in stripes so wide, metres, seen from a point outside the town: each has one of six colours (houses.ts), and next to it there is another. */
+export const STRIPE_M = 13;
+export const paintedFrom = ({ lat, lng }: LatLng): LatLng => ({ lat: lat + 0.031, lng: lng - 0.047 });
+const sixth = <T,>(town: boolean, take: (i: number) => T): ExpressionSpecification =>
+  ['match', town ? ['get', 'hue'] : ['id'], 0, take(0), 1, take(1), 2, take(2), 3, take(3), 4, take(4), take(5)] as unknown as ExpressionSpecification;
+const tall = (town: boolean, more = 0): ExpressionSpecification => {
+  const metresUp: ExpressionSpecification = town
+    ? ['match', ['get', 'roof'], 0, STOREYS[0], 1, STOREYS[1], STOREYS[2]]
+    : ['min', 46, ['max', 6, ['to-number', ['get', 'render_height'], 8]]];
+  return ['interpolate', ['linear'], ['zoom'], ...TALLER.flatMap(([zoom, times]) => [zoom, ['+', more, ['*', times, metresUp]]])] as unknown as ExpressionSpecification;
+};
+
+/** Houses as blocks, instead of the flat walls and roofs: their shadow, themselves and, close, their windows under a roof of their own. */
+/** `panes`: from close the other ones (`paneLayers`) come in their place. */
+export function blockLayers({ colors: { blocks } }: Pick<StyleOptions, 'colors'>, town = false, panes = true): LayerSpecification[] {
+  const from = town ? { source: TOWN } : { source: TILES, 'source-layer': 'building' };
+  const only: ExpressionSpecification = town ? ['==', ['get', 'layer'], 'building'] : ['!=', ['get', 'hide_3d'], true];
+  const name = (id: string) => (town ? `${TOWN}-${id}` : id);
+  const cast: ExpressionSpecification = ['interpolate', ['linear'], ['zoom'], 13, ['literal', [2, 1.4]], 15, ['literal', [6, 4]], 17, ['literal', [17, 11]], 19, ['literal', [44, 28]]];
+  return [
+    { id: name('house-shadow'), type: 'fill', ...from, minzoom: 13.4, filter: only, paint: { 'fill-color': blocks.shadow, 'fill-translate': cast, 'fill-antialias': false } },
+    {
+      id: name(HOUSES), type: 'fill-extrusion', ...from, minzoom: 13, ...(panes && { maxzoom: panesFrom(blocks) }), filter: only,
+      paint: { 'fill-extrusion-color': sixth(town, (i) => blocks.houses[i]!), 'fill-extrusion-height': tall(town), 'fill-extrusion-opacity': byZoom([[13, 0], [13.35, 1]], 1), 'fill-extrusion-vertical-gradient': true },
+    },
+  ] as LayerSpecification[];
+}
+/** Drawn only from close, and only on phones that keep up: the same houses with a picture of windows on them, and a plain roof on top. */
+export function paneLayers({ colors: { blocks } }: Pick<StyleOptions, 'colors'>, town = false): LayerSpecification[] {
+  const from = town ? { source: TOWN } : { source: TILES, 'source-layer': 'building' };
+  const only: ExpressionSpecification = town ? ['==', ['get', 'layer'], 'building'] : ['!=', ['get', 'hide_3d'], true];
+  const name = (id: string) => (town ? `${TOWN}-${id}` : id);
+  return [
+    {
+      id: name(PANES), type: 'fill-extrusion', ...from, minzoom: panesFrom(blocks), filter: only,
+      paint: { 'fill-extrusion-pattern': sixth(town, paneOf), 'fill-extrusion-height': tall(town, 0.05), 'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': false },
+    },
+    {
+      id: name('roof-top'), type: 'fill-extrusion', ...from, minzoom: panesFrom(blocks), filter: only,
+      paint: { 'fill-extrusion-color': sixth(town, (i) => mix(blocks.houses[i]!, '#ffffff', blocks.lit ? 0.08 : 0.18)), 'fill-extrusion-base': tall(town, 0.05), 'fill-extrusion-height': tall(town, 0.7), 'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': false },
+    },
+  ] as LayerSpecification[];
+}
+const isFlatHouse = (id: string): boolean => id === 'roof' || id.startsWith('wall-');
 
 export function layers({ colors: c, font, riverM }: Pick<StyleOptions, 'colors' | 'font' | 'riverM'>): LayerSpecification[] {
   // MapLibre reads the weight from the first name; there is no such family, so the next one draws.
@@ -153,7 +218,7 @@ export function layers({ colors: c, font, riverM }: Pick<StyleOptions, 'colors' 
       id: 'roof', type: 'fill', source: TILES, 'source-layer': 'building', minzoom: 13,
       paint: {
         // The number of the house in OpenStreetMap chooses its roof; without one all of them take the first.
-        'fill-color': roof(c, ['%', ['floor', ['to-number', ['id'], ['get', 'render_height'], 0]], 3]), 'fill-outline-color': c.wall,
+        'fill-color': roof(c, ['%', ['to-number', ['id'], 0], 3]), 'fill-outline-color': c.wall,
         'fill-opacity': byZoom([[13, 0], [13.9, 1]], 1), 'fill-translate': rise(1),
       },
     },
@@ -184,11 +249,15 @@ export function layers({ colors: c, font, riverM }: Pick<StyleOptions, 'colors' 
 
     {
       id: 'route-edge', type: 'line', source: ROUTE, layout: round,
-      paint: { 'line-color': c.routeEdge, 'line-width': 9 },
+      paint: { 'line-color': c.routeEdge, 'line-width': byZoom([[13, 9], [16, 14], [18, 26]], 1) },
+    },
+    {
+      id: 'route-done', type: 'line', source: ROUTE, filter: drawn('done'), layout: round,
+      paint: { 'line-color': ['coalesce', ['get', 'color'], c.route], 'line-opacity': 0.34, 'line-width': byZoom([[13, 5], [16, 9], [18, 18]], 1) },
     },
     {
       id: 'route-real', type: 'line', source: ROUTE, filter: drawn('walk'), layout: round,
-      paint: { 'line-color': c.route, 'line-width': 5 },
+      paint: { 'line-color': ['coalesce', ['get', 'color'], c.route], 'line-width': byZoom([[13, 5], [16, 9], [18, 18]], 1) },
     },
     {
       // Dashed: nobody walks through buildings, and the line should say so itself.
@@ -199,9 +268,12 @@ export function layers({ colors: c, font, riverM }: Pick<StyleOptions, 'colors' 
 }
 
 /** The same layers over the town kept in the app: `[id of the layer it lies under, the layer]`. */
-export function townLayers(options: Pick<StyleOptions, 'colors' | 'font' | 'riverM'>): [below: string, layer: LayerSpecification][] {
+export function townLayers(options: Pick<StyleOptions, 'colors' | 'font' | 'riverM' | 'blocks'>): [below: string, layer: LayerSpecification][] {
   return layers(options).flatMap((layer) => {
     if (!('source' in layer) || layer.source !== TILES) return [];
+    // The blocks stand over all of the ground.
+    if (options.blocks && layer.id === 'roof') return blockLayers(options, true).map((block) => ['water-over', block] as [string, LayerSpecification]);
+    if (options.blocks && isFlatHouse(layer.id)) return [];
     const { 'source-layer': from, filter, ...rest } = layer as LayerSpecification & { 'source-layer': string; filter?: ExpressionSpecification };
     const here: ExpressionSpecification = ['==', ['get', 'layer'], from];
     const own = { ...rest, id: `${TOWN}-${layer.id}`, source: TOWN, filter: filter ? ['all', here, filter] : here } as LayerSpecification;
@@ -214,11 +286,15 @@ export function buildStyle(options: StyleOptions): StyleSpecification {
   return {
     version: 8,
     transition: { duration: options.fadeMs, delay: 0 },
+    ...(options.blocks && { light: lightOf(options.colors) }),
     sources: {
       [TILES]: { type: 'vector', url: options.tilesUrl },
       [ROUTE]: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
       [TRAIL]: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
     },
-    layers: layers(options),
+    layers: options.blocks ? layers(options).flatMap((layer) => (layer.id === 'roof' ? blockLayers(options) : isFlatHouse(layer.id) ? [] : [layer])) : layers(options),
   };
 }
+/** The lamp hangs over the left shoulder: roofs are bright, one side of a house is lighter than the other. */
+export const lightOf = ({ blocks: { light } }: MapColors): NonNullable<StyleSpecification['light']> =>
+  ({ anchor: 'viewport', color: light.color, intensity: light.intensity, position: [1.3, 215, 38] });
