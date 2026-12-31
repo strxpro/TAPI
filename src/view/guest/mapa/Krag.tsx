@@ -94,9 +94,9 @@ export function Krag({ ref, map, ground, room, centre, stop, onStop, onPull, onH
   }));
   /** The hand that has it, or the way back after it. */
   const use = useRef<{ held: boolean; bias: number; off: LatLng; since: number; grab: number; from: { x: number; y: number }; moved: boolean; minute: number; stop: number; edge: boolean } | null>(null);
-  const latest = useRef({ centre, stop, dots, chosen, count, free, land, shown, onStop, onPull, onHold, reach });
+  const latest = useRef({ centre, stop, dots, chosen, count, free, land, shown, onStop, onPull, onHold, reach, hue });
   useLayoutEffect(() => {
-    latest.current = { centre, stop, dots, chosen, count, free, land, shown, onStop, onPull, onHold, reach };
+    latest.current = { centre, stop, dots, chosen, count, free, land, shown, onStop, onPull, onHold, reach, hue };
   });
 
   /** 1 → 0 while the map comes from where it was to where the ring wants it. */
@@ -135,8 +135,7 @@ export function Krag({ ref, map, ground, room, centre, stop, onStop, onPull, onH
     const on = clamp(there.p, 0, 1);
     knob.style.visibility = on < 0.02 ? 'hidden' : 'visible';
     if (on < 0.01) return;
-    const style = getComputedStyle(knob);
-    const [full, white] = [style.getPropertyValue('--full').trim(), style.getPropertyValue('--white').trim()];
+    const [full, white] = [dye(latest.current.hue), WHITE()];
     // The ring: where it is held it goes out to the ball, the rest runs after it.
     const whole = latest.current.reach.at(WHOLE);
     const gone = clamp((r.p - whole * 0.93) / (whole * 0.07), 0, 1);
@@ -418,13 +417,15 @@ export function Krag({ ref, map, ground, room, centre, stop, onStop, onPull, onH
 
 /** The canvas needs the colour itself, not the name of a property: each is read once. */
 const known = new Map<string, string>();
-function dye(what: Barwa): string {
-  const key = `${hueFor(what)}-${document.documentElement.dataset.theme}`;
+const dye = (what: Barwa): string => read(hueFor(what), '--full', String(barwaHue(what)));
+const WHITE = (): string => read('white', '--white');
+function read(name: string | number, token: string, hue?: string): string {
+  const key = `${name}-${document.documentElement.dataset.theme}`;
   let colour = known.get(key);
   if (!colour) {
     const probe = document.createElement('i');
-    probe.dataset.hue = String(barwaHue(what));
-    probe.style.cssText = 'position:absolute;visibility:hidden;color:var(--full)';
+    if (hue) probe.dataset.hue = hue;
+    probe.style.cssText = `position:absolute;visibility:hidden;color:var(${token})`;
     document.body.append(probe);
     colour = getComputedStyle(probe).color;
     probe.remove();

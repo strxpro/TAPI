@@ -40,7 +40,8 @@
 .sign-plate > em { display: flex; align-items: center; gap: 5px; margin: 6px 0 3px; padding: 7px 14px 8px; border-radius: 13px; background: var(--full); color: var(--onfull); font-style: normal; font-size: 15px; line-height: 18px; font-weight: 750; }
 @keyframes sign-say { from { opacity: 0; transform: translateX(-50%) translateY(-6px); } }
 
-/* On a low phone the name in big letters is right under the pin, on the card. */
+/* On a low phone the name in big letters is right under the pin, on the card, and the pin leaves room for the ring. */
+.map-all[data-low]:not([data-dialing]) .sign[data-form=chosen] { scale: .72; }
 .map-all[data-low]:not([data-dialing]) .sign[data-form=chosen] .sign-plate { display: none; }
 /* The pin says "Reklama" itself, on the side where its neighbour is not. */
 .map .tmap-ad { display: none; }

@@ -108,6 +108,8 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
   /** The ring is in the hand: so many of the nearest places are inside. */
   const [live, setLive] = useState<number | null>(null);
   const [pulling, setPulling] = useState(false);
+  /** Asked for by name from outside of the ring: it lies in the deck too, until the ring or the question changes. */
+  const [extra, setExtra] = useState<string | null>(null);
   const room = useRef<HTMLDivElement>(null);
   const sky = useRef<HTMLDivElement>(null);
   const [theme, setTheme] = useState(look);
@@ -191,9 +193,9 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
   const dots = useMemo(() => shown.map((pin) => ({ id: pin.id, hue: pin, lat: pin.lat, lng: pin.lng })), [shown]);
   const nearest = useMemo(() => {
     const ids = ringed ? new Set(byRing.slice(0, inside).map((pin) => pin.id)) : null;
-    if (chosen) ids?.add(chosen);
+    if (extra) ids?.add(extra);
     return closestFirst(shown.filter((pin) => (ids ? ids.has(pin.id) : !together || together.includes(pin.id))), from);
-  }, [shown, byRing, inside, ringed, chosen, together, from]);
+  }, [shown, byRing, inside, ringed, extra, together, from]);
   /** The list knows every place, the ring only says how far the deck goes. */
   const listed = useMemo(() => (ringed ? closestFirst(shown, from) : nearest), [ringed, shown, from, nearest]);
   const people = useMemo((): Here[] => friends.flatMap(({ venue, lat, lng, people: some }) => some.map(({ person, since }) => ({ person, venue, lat, lng, since }))), [friends]);
@@ -256,6 +258,7 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
     if (next === mode) return;
     setMode(next);
     setChosen(null);
+    setExtra(null);
     setTogether(null);
     setPose((now) => (now === 'low' ? 'deck' : now));
     started.current = true;
@@ -299,6 +302,7 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
   const choose = (id: string) => {
     started.current = true;
     setChosen(id);
+    if (byRing.findIndex((pin) => pin.id === id) >= inside || !byRing.some((pin) => pin.id === id)) setExtra(id);
     setPose('deck');
     const to = whereIs(id);
     if (to) void map.current?.flyTo(to, { zoom: Math.max(CLOSE, map.current.zoom()) });
@@ -308,6 +312,7 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
   const change = (next: Partial<Filter>) => {
     setFilter((before) => ({ ...before, ...next }));
     setChosen(null);
+    setExtra(null);
     setTogether(null);
     setPose((now) => (now === 'low' ? 'deck' : now));
     started.current = true;
@@ -384,7 +389,21 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
     showWay();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wayKey, me === null]);
-  const route = useMemo(() => (going && me ? { kind: 'straight' as const, points: [me, going] } : null), [going, me]);
+  // The road along the streets this phone carries. A car and a tram have theirs in the maps: for them a straight line says where.
+  const [road, setRoad] = useState<readonly LatLng[] | null>(null);
+  useEffect(() => {
+    setRoad(null);
+    const gait = going?.mode;
+    if (!going || !me || (gait !== 'walk' && gait !== 'bike')) return;
+    let here = true;
+    void Promise.all([import('../dojazd/trail'), import('../../map/streets')]).then(async ([{ streetsOf }, { findWay }]) => {
+      const known = await streetsOf(town.id);
+      const way = known && findWay(known.streets, me, going, gait);
+      if (here && known && way) setRoad([me, ...way.line.map((spot) => known.streets.back(spot)), going]);
+    }).catch(() => {});
+    return () => void (here = false);
+  }, [going, me, town.id]);
+  const route = useMemo(() => (!going || !me ? null : road ? { kind: 'walk' as const, points: road, label: null } : { kind: 'straight' as const, points: [me, going] }), [going, me, road]);
   const district = useMemo(() => (me ? districtAt(me, all) : null), [me, all]);
 
   /* ── the dial ── */
@@ -445,7 +464,7 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
   const top = (strip ? TOP : TOWN) + safe.top + (sketch && !going ? NOTE : 0);
   const bottom = safe.nav + (going ? WAY : (pose === 'low' ? 0 : tall + UNDER) + FLOATS);
   /** The ring caught nothing: that is a word about the ring, not about the filters. */
-  const gap = ringed && !inside && !chosen;
+  const gap = ringed && !nearest.length;
   /** The deck says how much has been uncovered, until a pin is touched. */
   const found = mode === 'ice' && !chosen && discovery.places.all > 0;
   const nothing = query.data && !lost && (isEvents ? happening.data && !events.length : !shown.length);
@@ -512,7 +531,7 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
         </div>
         <div ref={sky} className="map-sky" aria-hidden="true"><i /><i /></div>
         <Krag
-          ref={ring} map={map} ground={ground} room={room} centre={centre} stop={rest} onStop={(next) => (started.current = true, setStop(next), setChosen(null))}
+          ref={ring} map={map} ground={ground} room={room} centre={centre} stop={rest} onStop={(next) => (started.current = true, setStop(next), setChosen(null), setExtra(null))}
           onPull={(metres) => setLive(metres === null ? null : within(metres))} onHold={setPulling} dots={dots} chosen={middleId} reach={reach} count={countIn}
           free={{ top, bottom }} width={safe.width} height={safe.height} hue="sweets" land={colors.land} shown={ringed && ready && pose !== 'all' && !dialing && !blank}
         />

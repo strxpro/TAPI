@@ -98,8 +98,11 @@ export interface EngineEvents {
 const STEP_PLATES = 24;
 /** From a plan to a model and back, ms. */
 const LEAN_MS = 760;
-/** So many pictures of a moving map in a row are judged; the first ones, when tiles come, are not. */
-const JUDGED = { skip: 24, frames: 60, slowMs: 31 } as const;
+/**
+ * Pictures of a moving map are judged, over a few movements if they are short: so many, or fewer when they already took so long.
+ * The first ones, when tiles come, are not. A longer gap is a pause between two movements.
+ */
+const JUDGED = { skip: 10, frames: 60, few: 14, tookMs: 1600, slowMs: 34, pauseMs: 400 } as const;
 
 export class MapEngine implements Ground {
   readonly map: MapLibre;
@@ -135,6 +138,7 @@ export class MapEngine implements Ground {
   private blocks: boolean;
   private judged: number[] = [];
   private lastFrame = 0;
+  private judgedAt = '';
 
   private route: MapRoute | null = null;
   private drawnShare = 1;
@@ -449,10 +453,15 @@ export class MapEngine implements Ground {
     const now = performance.now();
     const gap = now - this.lastFrame;
     this.lastFrame = now;
-    if (!this.map.isMoving() || gap > 400) return void (this.judged = []);
+    // Whoever leads the map by hand (`look`) does not make it "moving": the place it stands at tells.
+    const { lng, lat } = this.map.getCenter();
+    const at = `${lng.toFixed(6)} ${lat.toFixed(6)} ${this.map.getZoom().toFixed(3)}`;
+    if (at === this.judgedAt) return;
+    this.judgedAt = at;
+    if (gap > JUDGED.pauseMs) return;
     this.judged.push(gap);
-    if (this.judged.length < JUDGED.skip + JUDGED.frames) return;
     const some = this.judged.slice(JUDGED.skip).sort((a, b) => a - b);
+    if (some.length < JUDGED.frames && (some.length < JUDGED.few || some.reduce((sum, one) => sum + one, 0) < JUDGED.tookMs)) return;
     this.judged = [];
     if (some[some.length >> 1]! > JUDGED.slowMs) this.on.slow();
   }

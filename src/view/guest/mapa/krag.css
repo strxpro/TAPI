@@ -2,20 +2,24 @@
 .krag-ground { position: absolute; left: 0; top: 0; max-width: none; }
 
 /* The ball on the edge of the ring: it is moved from its middle, so a thumb always lies on it. */
-.krag { position: absolute; z-index: 4; left: 0; top: 0; width: 0; height: 0; padding: 0; background: none; touch-action: none; will-change: transform; -webkit-user-select: none; user-select: none; }
-.krag-ball { position: absolute; left: -33px; top: -33px; width: 66px; height: 66px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 50%; border: 5px solid var(--white); box-sizing: border-box; background: var(--full); color: var(--onfull); box-shadow: 0 12px 22px -10px var(--cast); transition: transform 320ms var(--ease-spring); }
+.krag { position: absolute; z-index: 4; left: -33px; top: -33px; width: 66px; height: 66px; padding: 0; background: none; touch-action: none; will-change: transform; -webkit-user-select: none; user-select: none; }
+.krag-ball { position: absolute; left: 0; top: 0; width: 66px; height: 66px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 50%; border: 5px solid var(--white); box-sizing: border-box; background: var(--full); color: var(--onfull); box-shadow: 0 12px 22px -10px var(--cast); transition: transform 320ms var(--ease-spring); }
 .krag-ball > b { font: 900 24px/.92 var(--font-head); letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
 .krag-ball > small { font: 800 12px/1 var(--font-text); }
 .krag[data-whole] .krag-ball > small { display: none; }
 .krag[data-whole] .krag-ball > b { font-size: 34px; }
 /* How many: beside the ball on the side where there is room, and over the finger while it pulls. */
-.krag-say { position: absolute; right: 26px; top: -19px; min-height: 38px; display: flex; align-items: center; padding: 0 20px 1px 15px; border-radius: 19px; background: var(--ink); color: var(--mist); font-size: 1rem; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; z-index: -1; transform-origin: 100% 50%; transition: transform 320ms var(--ease-spring), opacity var(--fade); }
+.krag-say { position: absolute; right: 59px; top: 14px; min-height: 38px; display: flex; align-items: center; padding: 0 20px 1px 15px; border-radius: 19px; background: var(--ink); color: var(--mist); font-size: 1rem; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; z-index: -1; transform-origin: 100% 50%; transition: transform 320ms var(--ease-spring), opacity var(--fade); }
 .krag:focus-visible { outline: none; }
 .krag:focus-visible .krag-ball { outline: 3px solid var(--ink); outline-offset: 3px; }
 .krag:active .krag-ball { transform: scale(.94); }
 /* Pulled: the number goes up over the thumb and is the biggest thing on the screen. */
 .krag[data-held] .krag-ball { transform: translate(-6px, -92px) scale(1.75); }
 .krag[data-held] .krag-say { transform: translate(34px, -168px) scale(1.06); }
+
+/* On a low phone there is no room over the thumb: the number grows beside it, under the round buttons of the top. */
+.map-all[data-low] .krag[data-held] .krag-ball { transform: translate(-4px, -56px) scale(1.4); }
+.map-all[data-low] .krag[data-held] .krag-say { transform: translate(-22px, -56px); }
 
 /* Outside of the ring nothing but the map is touched while it is pulled. */
 .map-all[data-pulling] :is(.near, .map-top, .map-foot, .od-town, .map-offline) { opacity: 0; pointer-events: none; }

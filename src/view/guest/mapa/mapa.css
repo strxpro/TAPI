@@ -139,4 +139,4 @@
 @keyframes map-in { from { opacity: 0; transform: translateY(12px); } }
 @keyframes map-ping { from { transform: scale(1); opacity: .9; } to { transform: scale(1.6); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .go { animation: none; } .map-round[data-busy]::after { animation: none; } }
-@media (max-width: 374px) { .map-kinds > button { flex-basis: 44px; } .map-list { padding: 0 10px; gap: 6px; } }
+

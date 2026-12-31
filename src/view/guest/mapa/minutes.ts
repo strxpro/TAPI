@@ -14,7 +14,7 @@ export const minutesOf = (metres: number): number => metres / A_MINUTE;
 const REACH = [0.33, 0.42, 0.48, 0.53, 0.58, 0.65] as const;
 /** On a wide window the ring stays in reach of a hand, on a low phone it is still a ring one can hold. */
 const WIDEST = 430;
-const NARROWEST = 256;
+const NARROWEST = 236;
 /** So many widths of the ring go into the height that is left: the ground lies down. */
 const LIES = 1.26;
 export const roomFor = (width: number, height: number): number => clamp(Math.min(width, height * LIES), NARROWEST, WIDEST);

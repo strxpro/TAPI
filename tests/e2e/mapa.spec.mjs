@@ -123,17 +123,15 @@ test('G-MAPA-05 karta otwiera wizytówkę', phone, async (h) => {
   expect(await opened).toEqual(['guest.venue', { venueId: pin.id }]);
 });
 
-test('G-MAPA-06 „Idź” otwiera Mapy z miejscem lokalu, bez zmyślonych minut', phone, async (h) => {
+// The sheet of the way and the maps of the phone have their own tests: dojazd.spec.mjs.
+test('G-MAPA-06 „Trasa” na karcie otwiera drogę do tego lokalu', phone, async (h) => {
   await h.page.waitForFunction(() => Boolean(window.data?.engine));
   const [pin] = await pins(h);
   await choose(h, pin.id);
   await expect(middle(h)).not.toContainText(/\d+ min|\d km|\d m\b/);
   await h.tap(middle(h).getByRole('button', { name: /^Idź do/ }));
-  await expect(h.page.getByRole('dialog')).not.toContainText(/\d+ min/);
-  await h.wait(500);
-  await h.tap(h.page.getByRole('button', { name: 'Pieszo, otwiera Mapy' }));
-  await expect.poll(() => h.calls('open').length).toBe(1);
-  expect(JSON.stringify(h.calls('open')[0].params)).toContain(String(pin.lat).slice(0, 6));
+  await expect(h.page.getByRole('dialog')).toContainText(pin.name);
+  await expect(h.page.getByRole('button', { name: 'Prowadź w TAPI' })).toBeVisible();
 });
 
 test('G-MAPA-07 powód przed pytaniem, a daleko od miasta zdanie', { ...phone, native: { 'location.permission': 'undetermined', 'location.get': { status: 'ok', lat: 52.23, lng: 21.01, accuracyM: 20 } } }, async (h) => {
@@ -155,20 +153,7 @@ test('W-05 brak odpowiedzi: jest „Spróbuj ponownie” i wraca', { ...phone, a
   await h.page.evaluate(() => window.addEventListener('pointerdown', () => { globalThis.__tapiFaults = {}; }, { capture: true, once: true }));
   await h.tap(button(h, 'Spróbuj ponownie'));
   await expect(middle(h)).toBeVisible();
-  await expect(ring(h)).toBeVisible();
-});
-
-test('G-MAPA-06 każdy środek transportu otwiera swoją trasę', phone, async (h) => {
-  await h.page.waitForFunction(() => Boolean(window.data?.engine));
-  const [pin] = await pins(h);
-  await choose(h, pin.id);
-  for (const [name, sign] of [['Auto', 'd'], ['Rower', 'bicycling'], ['Tramwaj', 'r']]) {
-    await h.tap(middle(h).getByRole('button', { name: /^Idź do/ }));
-    await h.wait(500);
-    await h.tap(h.page.getByRole('button', { name: `${name}, otwiera Mapy` }));
-    await expect.poll(() => JSON.stringify(h.calls('open').at(-1)?.params ?? '')).toContain(sign === 'bicycling' ? 'travelmode=bicycling' : `dirflg=${sign}`);
-    await h.wait(500);
-  }
+  await expect(top(h).locator('.krag-ball')).toBeVisible();
 });
 
 test('G-MAPA-03 pinezka przyprowadza swoją kartę', phone, async (h) => {
@@ -506,12 +491,12 @@ test('G-MAPA-12 przełącznik: kulka toczy się za palcem do ludzi i do lodu, l�
   const word = await mode(h, /^Ludzie/).boundingBox();
   await h.drag({ x: 60, y: word.y + 25 }, [110, 0], { ms: 260, rest: 120 });
   await expect(mode(h, /^Ludzie/)).toHaveAttribute('aria-checked', 'true');
-  await expect(ring(h)).toBeHidden();
+  await expect(top(h).locator('.krag-ball')).toBeHidden();
   // Nobody has said where they are: a word and the way to friends.
   await expect(button(h, 'Wszyscy znajomi')).toBeVisible();
   await h.tap(mode(h, /^Odkryte/));
   await expect(button(h, /^Odkryta mapa/)).toBeVisible();
   await h.tap(mode(h, 'Lokale'));
   await expect(middle(h)).toBeVisible();
-  await expect(ring(h)).toBeVisible();
+  await expect(top(h).locator('.krag-ball')).toBeVisible();
 });
