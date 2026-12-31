@@ -1,0 +1,49 @@
+/* ── the grid ── */
+.siatka { position: relative; isolation: isolate; }
+.siatka-letter { position: absolute; width: 1rem; height: 0; visibility: hidden; }
+
+/* ── a field ── */
+.kafel { --kf: var(--full); --kt: var(--onfull); --rys: var(--sheen); position: relative; contain: layout style; color: var(--kt); }
+.siatka > .kafel { position: absolute; left: 0; top: 0; }
+.kafel[data-live] { will-change: translate; }
+.kafel[data-field=glow] { --kf: var(--glow); --kt: var(--ink); --rys: var(--full); }
+.kafel[data-field=surf] { --kf: var(--surf); --kt: var(--ink); --rys: var(--full); }
+.kafel[data-field=ink] { --kf: var(--ink); --kt: var(--mist); --rys: var(--full); }
+.kafel[data-wait] { --kf: var(--pale); --kt: var(--sub); }
+
+.kafel-pane { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: var(--r-card); background: var(--kf); overflow: hidden; }
+/* Paper in the light of a window: brighter in the upper corner. */
+.kafel:is([data-field=full], [data-field=glow]):not([data-wait]) > .kafel-pane { background: linear-gradient(165deg, rgb(255 255 255 / 0.24), rgb(255 255 255 / 0) 52%), var(--kf); }
+[data-theme=dark] .kafel[data-field=glow] { --kf: var(--pale); }
+.kafel-pic { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; opacity: 0; transition: opacity var(--fade) ease-out; }
+.kafel-pic[data-shown] { opacity: 1; }
+.kafel-out { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.kafel-thing { position: absolute; left: 0; top: 0; display: block; transform-origin: 0 0; }
+.kafel-thing > .rysunek { width: 100%; height: 100%; }
+.kafel[data-dim] > .kafel-out > .kafel-thing { opacity: 0.55; }
+.kafel[data-dim] .kafel-pic { filter: saturate(0.45) brightness(0.82); }
+
+.kafel-hit { position: absolute; inset: 0; display: block; width: 100%; border-radius: var(--r-card); text-align: left; touch-action: pan-y; }
+.kafel-hit:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.kafel-text { position: absolute; left: 15px; top: 12px; width: max-content; transform-origin: 0 0; }
+.kafel-big, .kafel-note { display: block; }
+.kafel-title { font-family: var(--font-head); font-weight: 850; letter-spacing: -0.03em; line-height: 1.06; font-size: 1.25rem; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow-wrap: anywhere;
+  /* Room for the tails of "g" and "y" that the clipped box would cut. */
+  padding-bottom: 0.14em; margin-bottom: -0.06em; }
+.kafel-big { font-family: var(--font-head); font-weight: 860; letter-spacing: -0.005em; line-height: 0.96; font-size: 2.75rem; }
+.kafel-note { font-size: var(--t-small); font-weight: 620; line-height: 1.25; }
+.kafel:is([data-field=surf], [data-field=glow]) .kafel-note { color: var(--ink); }
+.kafel-clear { float: right; width: 34px; height: 34px; }
+/* On a photograph the letters have a plate of their own: its corner is the corner of the field less the gap. */
+.kafel[data-look=zdjecie] { --kt: var(--ink); }
+.kafel[data-look=zdjecie] .kafel-text { left: 8px; top: auto; bottom: 8px; padding: 8px 13px 9px; border-radius: calc(var(--r-card) - 8px); background: var(--surf); transform-origin: 0 100%; }
+.kafel[data-look=zdjecie] .kafel-note { color: var(--sub); }
+
+.kafel-corner { position: absolute; right: 4px; top: 4px; display: grid; min-width: 44px; min-height: 44px; place-items: center; }
+
+.kafel[data-wait] > .kafel-pane { animation: kafel-wait 0.9s ease-in-out infinite alternate; }
+@keyframes kafel-wait { to { opacity: 0.5; } }
+@media (prefers-reduced-motion: reduce) {
+  .kafel[data-wait] > .kafel-pane { animation: none; }
+  .kafel-hit[data-down] { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+}

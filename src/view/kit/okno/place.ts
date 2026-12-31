@@ -93,3 +93,17 @@ export function outside(box: Box, { cut, ratio }: Scene): Out | null {
     low: { left: left ? Math.min(low, tip) : low, right: right ? Math.min(low, tip) : low },
   };
 }
+
+/** The least box around the pin and everything that steps out of it, in the same px as `box`. */
+export function around(box: Box, scene: Scene): Box {
+  const { cut } = scene;
+  if (!cut) return box;
+  const at = cutSpot(box, scene, photoSpot(box, scene, 0), 0);
+  const held = outside(box, scene);
+  const x = Math.min(box.x, Math.max(at.x, held?.left ?? -Infinity));
+  const y = Math.min(box.y, at.y);
+  const right = Math.max(box.x + box.w, Math.min(at.x + at.w, held?.right ?? Infinity));
+  // A sleeve that ends at the frame does not come out under it.
+  const low = held ? Math.min(Math.max(held.low.left, held.low.right), box.y + box.h * 1.04) : Infinity;
+  return { x, y, w: right - x, h: Math.max(box.y + box.h, Math.min(at.y + at.w / cut.ratio, low)) - y };
+}

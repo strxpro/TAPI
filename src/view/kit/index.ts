@@ -6,6 +6,7 @@
 import '../theme';
 import './kit.css';
 import './okno/okno.css';
+import './siatka/siatka.css';
 
 export { toneFor, type PlaceTone, type Tone } from '../theme';
 export { feel, type FeelName } from '../feel/feel';
@@ -32,6 +33,9 @@ export { ScanFrame } from './Scan';
 export { Screen, type ScreenProps } from './Screen';
 export { OptionCard, Segments, Switch, SwitchRow, type OptionCardProps, type SegmentsProps } from './Segments';
 export { Bars, initials, Person, Qr, Stamp, Stat, Wait, type Bar, type BarsProps, type PersonProps, type QrProps, type StampProps, type StatProps, type WaitProps } from './Show';
+export { type Wielkosc } from './siatka/bands';
+export { Kafel, pinIn, type KafelProps, type Pole, type Widok } from './siatka/Kafel';
+export { Siatka, type SiatkaProps } from './siatka/Siatka';
 export { Slide, type SlideProps } from './Slide';
 export { Empty, Offline, Problem, type NextStep, type StateProps } from './States';
 export { Line, Stack, type StackProps } from './Stack';
