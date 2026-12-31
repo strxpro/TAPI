@@ -48,8 +48,9 @@ const slug = (text) => text.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').t
 function homeOf(entry) {
   const feature = /^src\/view\/(guest|biz|admin)\/([^/]+)\//.exec(entry);
   if (feature) return `${feature[1]}-${slug(feature[2])}`;
-  const area = /^src\/view\/(?:api\/)?(demo|map|stand)\//.exec(entry);
-  if (area) return area[1];
+  // Of the demo only its front door is „demo”: what it reads later, like the sample places of another town, stays apart.
+  const area = /^src\/view\/(?:api\/(demo)\/index\.|(map|stand)\/)/.exec(entry);
+  if (area) return area[1] ?? area[2];
   return slug(entry.replace(/^.*?src\/view\//, '').replace(/\.[^.]+$/, ''));
 }
 
@@ -98,6 +99,18 @@ function assign(metafile, app, first) {
       for (const one of all) homes.set(one, new Set([...(homes.get(one) ?? []), ...asked]));
     }
   }
+
+  // A pack asked for only from inside another one finds it open, so what the two share lies in that other one:
+  // every name read from a neighbour costs bytes, and a pack of its own would be opened together with it anyway.
+  const inside = new Map();
+  for (const [file, from] of importers) {
+    if (!homes.has(file)) continue;
+    const home = homeOf(outputs[file].entryPoint);
+    const askers = from.flatMap((one) => (start.has(one) ? [START] : [...(homes.get(one) ?? [START])]));
+    inside.set(home, new Set([...(inside.get(home) ?? []), ...askers.filter((one) => one !== home)]));
+  }
+  const outerOf = (home) => (inside.get(home)?.size === 1 ? [...inside.get(home)][0] : START);
+  for (const [file, list] of homes) homes.set(file, new Set([...list].filter((home) => !list.has(outerOf(home)))));
 
   // Read before the first screen whatever happens: its own things, and those of both engines.
   const early = (list) => list.includes(first) || (list.includes('demo') && list.includes('api-live'));
