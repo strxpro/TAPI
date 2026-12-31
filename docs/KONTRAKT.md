@@ -662,7 +662,7 @@ Plik działa dopiero, gdy metoda go podepnie, i tylko temu, kto go wysłał. Nie
 
 ## Czego jeszcze nie ma
 
-- **Rozmowy (`talks.*`).** Kontrakt jest, obsługa powstaje. Czego brakuje na żywo, mówi `src/view/api/building.ts`, a czego w pokazie `src/view/api/demo/building.ts`. Taka metoda od razu odpowiada `not_allowed: off`, czyli „To jest teraz wyłączone”. Testy pilnują, żeby obie listy mówiły prawdę.
+- **Metoda bez obsługi.** Teraz takiej nie ma: `talks.*` działa w pokazie i w bazie. Gdy kontrakt znów wyprzedzi kod, brakujące nazwy stoją w `src/view/api/building.ts` (na żywo) i `src/view/api/demo/building.ts` (pokaz). Taka metoda od razu odpowiada `not_allowed: off`, czyli „To jest teraz wyłączone”. Testy pilnują, żeby obie listy mówiły prawdę.
 - **Płatności.** Plan i stojak to prośba: „Odezwiemy się z fakturą”. Plan włącza admin po wpłacie.
 - **Menu ze zdjęcia.** `biz.menu.scan` to osobna usługa, nie funkcja w bazie. Dopóki nie działa, przełącznik `menu_scan` jest wyłączony, a w „Pokazie” ekran mówi to wprost.
 - **Pierwszy admin.** Pierwszą rolę nadaje się ręcznie w bazie. Kolejne z panelu.

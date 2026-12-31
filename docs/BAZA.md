@@ -73,15 +73,49 @@ Potem dwa telefony i dwa różne maile:
 1. Pierwszy: „Mój lokal” → dodaj lokal ze zdjęciem → w panelu admina przyjmij go.
 2. Drugi: znajdź ten lokal i zarezerwuj stolik.
 3. Pierwszy: przyjmij rezerwację. Na drugim zmieni się sama po chwili.
-4. Drugi: `Ja` → ustaw zdjęcie. Zdjęcie widać też po zamknięciu i otwarciu aplikacji.
+4. Drugi: `Profil` → ustaw zdjęcie. Zdjęcie widać też po zamknięciu i otwarciu aplikacji.
+5. Oba: dodajcie się do znajomych i napiszcie do siebie. Wiadomość przychodzi po dwóch sekundach, zdjęcie i głosówka otwierają się u obu osób.
 
 Powiadomienia na zablokowany ekran wymagają jeszcze zbudowanej aplikacji: `docs/PUSH.md`.
+
+## 7. Rozmowy
+
+We dwoje, ekipa i wieczór to jedna tabela rozmów (`rooms`, pole `kind`) i jedna tabela wiadomości (`room_messages`). Osobno stoją reakcje (`talk_reactions`), głosy w ankietach (`talk_votes`) i to, kto z ekipy wyszedł albo został usunięty (`talk_left`). Wszystko jest w plikach od `0019` do `0022`. Tabel nie czyta nikt z zewnątrz, tylko funkcje `api_talks_*` i `api_rooms_*`.
+
+Kto co widzi:
+
+- Rozmowę we dwoje zaczynają tylko znajomi. Koniec znajomości: zostaje do czytania. Blokada: znika obu osobom razem ze zdjęciami, głosówkami i wpisami w skrzynce. Po odblokowaniu wraca do czytania, a gdy znów są znajomymi, także do pisania.
+- Do ekipy dodaje znajomy albo link. Kto dołącza, nie widzi tego, co było przed nim. Kto wychodzi, od razu nie widzi niczego.
+- Kogo usunął założyciel, tego wpuści tylko założyciel. Nowy link też nie pomoże.
+- Zdjęcia i głosówki leżą w kuble `private`. Adres pliku dostaje tylko ktoś, kto widzi wiadomość, i ten adres działa krótko. Admin otworzy plik dopiero wtedy, gdy ktoś go zgłosi.
+
+Co kasuje się samo:
+
+| Co | Kiedy |
+|---|---|
+| Słowa usuniętej wiadomości, także w cytatach i powiadomieniach | od razu |
+| Zdjęcie albo głosówka usuniętej wiadomości | nikt ich nie otworzy od razu, a z dysku znikają przy nocnym sprzątaniu, najpóźniej drugiej nocy |
+| Treść usunięta przez admina | po godzinie, żeby zdążyć z „Cofnij” |
+| Punkt na mapie z „Jestem tu” | po 24 godzinach, wiadomość zostaje |
+| Wiadomości we dwoje i w ekipie | po 365 dniach |
+| Wieczór razem ze wszystkim | po czasie z `ROOM.keepDays` |
+| Usunięte konto: wiadomości, reakcje, głosy i rozmowy we dwoje | razem z kontem, pliki przy nocnym sprzątaniu |
+
+Liczby (osoby w ekipie, wiadomości na minutę, zdjęcia na dzień, długość głosówki) stoją w `TALK` w `src/view/config/business.ts`.
+
+Dla kogoś, kto to rozwija:
+
+- Każda zmiana w rozmowie dostaje kolejny numer (`rooms.change_no`). Numer nadają wyzwalacze, nie funkcje. Telefon pyta `talks.sync` „co nowego od mojego numeru” i dostaje tylko to. Numer do przodu bez zmiany treści: `update room_messages set change_no = 0`. Zmiana samej rozmowy: `private.talk_changed`.
+- Po blokadzie, odblokowaniu i wyczyszczeniu rośnie `room_members.epoch`. Telefon zapomina wtedy wszystko i zaczyna od nowa.
+- Kolejność blokad: osoby (po numerze), plan, rozmowy (po numerze), własny wiersz w rozmowie, powiadomienia. Inna kolejność to zakleszczenie, a testy je łapią.
+- Losowanie liczy baza, raz, przy wysłaniu. Powtórka po zgubionej odpowiedzi oddaje tę samą wiadomość i ten sam wynik.
+- Testy: `npm run test:db -- rozmowy` (zasady, wyścigi, szybkość), `npm test -- backend/zgodnosc` (pokaz i baza odpowiadają tak samo).
 
 ## Warto wiedzieć
 
 - Darmowy projekt Supabase zasypia po tygodniu bez ruchu. Przed otwarciem dla gości przejdź na płatny: ma też codzienne kopie.
-- Zmieniasz cenę albo limit w `src/view/config/business.ts`? `node supabase/tests/app-config.mjs > supabase/migrations/0019_liczby.sql` (kolejny wolny numer), potem `npx supabase db push --remote`.
+- Zmieniasz cenę albo limit w `src/view/config/business.ts`? `node supabase/tests/app-config.mjs > supabase/migrations/0023_liczby.sql` (kolejny wolny numer), potem `npx supabase db push --remote`.
 - Wgranych migracji nie zmieniaj. Każda poprawka to nowy plik z następnym numerem.
 - `npm run test:db` sprawdza całą bazę na komputerze programisty, na pustym PostgreSQL, nigdy na prawdziwym projekcie.
 
-Sprawdzone na zwykłym PostgreSQL 16 z atrapą Supabase: wgranie wszystkich migracji poleceniem `db push` (Supabase CLI 3.8), także na bazę ze starymi plikami 0001–0005, reguły zdjęć, zegar i funkcje. Nie sprawdzone na działającym projekcie Supabase: `config push`, wgranie funkcji, prawdziwa poczta.
+Sprawdzone na zwykłym PostgreSQL 16 z atrapą Supabase: wgranie wszystkich migracji poleceniem `db push` (Supabase CLI 3.8), także na bazę ze starymi plikami 0001–0005, reguły zdjęć, zegar i funkcje. Rozmowy: 200 rozmów i 50 tysięcy wiadomości jednej osoby, lista w kilkadziesiąt milisekund. Nie sprawdzone na działającym projekcie Supabase: rozmowy i ich pliki, `config push`, wgranie funkcji, prawdziwa poczta.
