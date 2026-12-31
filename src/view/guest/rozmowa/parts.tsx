@@ -28,13 +28,14 @@ export function useMeAsPerson(): Somebody {
 export function Twarz({ who, size = 32, rim = false, style }: { who: Pick<Somebody, 'id' | 'name' | 'avatar'>; size?: number; rim?: boolean; style?: CSSProperties }) {
   return (
     <span className="t-pin" data-rim={rim || undefined} style={{ width: size, height: size * PIN, ...style }}>
+      {rim ? <i style={{ width: size + 5, height: (size + 5) * PIN, clipPath: `path('${pinPath(size + 5)}')` }} /> : null}
       <span style={{ clipPath: `path('${pinPath(size)}')` }}><Person name={who.name} id={who.id} avatar={who.avatar} size={Math.ceil(size * PIN)} silent /></span>
     </span>
   );
 }
-/** Faces one over another. */
+/** Faces one over another: too small for two letters, so everybody gets one. The rim is `--rim`, the colour they lie on. */
 export const Twarze = ({ people, size = 22, max = 4 }: { people: readonly Pick<Somebody, 'id' | 'name' | 'avatar'>[]; size?: number; max?: number }) => (
-  <span className="t-faces" aria-hidden="true" style={{ '--face': `${size}px` } as CSSProperties}>{people.slice(0, max).map((one) => <Twarz key={one.id} who={one} size={size} rim />)}</span>
+  <span className="t-faces" aria-hidden="true" style={{ '--face': `${size}px` } as CSSProperties}>{people.slice(0, max).map((one) => <Twarz key={one.id} who={size < 40 ? { ...one, name: firstName(one.name) } : one} size={size} rim />)}</span>
 );
 
 type OfTalk = Pick<TalkCard, 'kind' | 'theme' | 'name'> & { picture?: TalkCard['picture']; sign?: TalkSign | null; faces?: readonly Somebody[] };

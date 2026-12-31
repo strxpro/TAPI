@@ -15,6 +15,7 @@ import { useLook } from '../miasto/known';
 import { THEME_HUE } from '../rozmowa/look';
 import { Twarz, ZnakRozmowy } from '../rozmowa/parts';
 import { arrival, dye, useSpot, writeTo } from './go';
+import { Bar } from './Bar';
 import { firstName, serverNow, Trouble } from './parts';
 import { words } from './words';
 import '../rozmowa/talk.css';
@@ -32,7 +33,7 @@ export default function Friend({ params: { personId }, entryKey, active }: Scree
   return (
     <div className="zn zn-friend" {...barwa(hue)}>
       <Screen scroll scrollRef={box} ground={ground}>
-        <header className="zn-fbar">{back}{page.data && !page.data.me ? <IconButton icon="more" label={t('moreOf', { name: page.data.person.name })} onPress={() => { feel('dotyk'); sheets.open('crew-person', { personId }); }} /> : null}</header>
+        <Bar title={page.data ? firstName(page.data.person.name) : ''} after={330} start={back} end={page.data && !page.data.me ? <IconButton icon="more" label={t('moreOf', { name: page.data.person.name })} onPress={() => { feel('dotyk'); sheets.open('crew-person', { personId }); }} /> : null} />
         {page.status === 'loading' ? <Wait blocks={[2.4, 0.6, 0.8, 1]} />
           : page.status === 'error' ? (isApiError(page.error, 'not_found') ? <Empty title={t('friendGone')} next={{ name: t('toFriends'), onPress: () => void router.back() }}>{t('friendGoneText')}</Empty> : <Trouble error={page.error} onAgain={() => void page.refetch()} />)
             : <Page page={page.data} hue={hue} />}

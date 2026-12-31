@@ -17,6 +17,7 @@ import { playEffect } from '../rozmowa/effects';
 import { Glyph } from '../rozmowa/glyphs';
 import { THEME_HUE } from '../rozmowa/look';
 import { Odmowa, Trouble } from '../rozmowa/parts';
+import { Bar } from '../ekipa/Bar';
 import { VoiceBubble } from '../rozmowa/voice';
 import '../rozmowa/talk.css';
 import { copy } from './copy';
@@ -37,10 +38,8 @@ export default function Capsule({ params: { capsuleId }, entryKey, active }: Scr
   useLight(entryKey, hue);
   const close = () => { feel('cofnij'); void router.back(); };
   const bar = (
-    <header className="ka-top">
-      <IconButton icon="back" look="ink" label={t('back')} onPress={close} />
-      <IconButton icon="more" look="ink" label={t('more')} disabled={!one.data} onPress={() => { feel('dotyk'); sheets.open('capsule-more', { capsuleId }); }} />
-    </header>
+    <Bar title={one.data?.name ?? ''} after={130} start={<IconButton icon="back" look="ink" label={t('back')} onPress={close} />}
+      end={<IconButton icon="more" look="ink" label={t('more')} disabled={!one.data} onPress={() => { feel('dotyk'); sheets.open('capsule-more', { capsuleId }); }} />} />
   );
   return (
     <div className="ka" {...barwa(hue)}>

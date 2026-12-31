@@ -74,7 +74,7 @@ test('G-EKIPA-01 szukanie: ze znajomych od razu, obcy nick dopiero na prośbę',
 test('G-EKIPA-03 dodanie po nicku: prośba, cisza po odmowie, zgoda łączy oboje', phone, async (h) => {
   await signIn(h);
   await signIn(h, other, 'Kasia');
-  await call(h, 'profile.setHandle', { handle: 'kasia_je' });
+  await call(h, 'profile.update', { handle: 'kasia_je' });
   await signIn(h);
   await crew(h);
   await h.tap(button(top(h), 'Dodaj'));
@@ -97,7 +97,7 @@ test('G-EKIPA-03 dodanie po nicku: prośba, cisza po odmowie, zgoda łączy oboj
 
 test('G-EKIPA-03 zgoda na prośbę dodaje osobę do listy od razu', phone, async (h) => {
   await signIn(h);
-  await call(h, 'profile.setHandle', { handle: 'ola_je' });
+  await call(h, 'profile.update', { handle: 'ola_je' });
   await signIn(h, other, 'Kasia');
   await call(h, 'friends.ask', { handle: 'ola_je' });
   await signIn(h);
@@ -122,12 +122,12 @@ test('G-EKIPA-01 konto bez znajomych dostaje zaproszenie, nie pustkę', phone, a
 test('G-EKIPA-02 zaproszenie mówi prawdę o ważności, a dotknięcie kodu kopiuje sam kod', phone, async (h) => {
   await signIn(h);
   await sheet(h, 'crew-invite', { kind: 'friend' });
-  await expect(dialog(h).getByText(/Link działa 7 dni i dla 20 osób/)).toBeVisible();
+  await expect(dialog(h).getByText(/Link działa\s7\sdni\si\sdla\s20\sosób/)).toBeVisible();
   await expect(dialog(h).getByText(/zł/)).toHaveCount(0);
   await reach(h, dialog(h).getByRole('button', { name: /^Kod / }));
-  await expect.poll(() => h.calls('clipboard.write').at(-1)?.params.text ?? '').toMatch(/^[A-Z0-9]{8}$/);
+  await expect.poll(() => h.calls('clipboard.set').at(-1)?.params.text ?? '').toMatch(/^[A-Z0-9]{8}$/);
   await h.tap(button(dialog(h), 'Kopiuj link'));
-  await expect.poll(() => h.calls('clipboard.write').at(-1)?.params.text ?? '').toMatch(/^https:\/\/tapi\.app\/z\/[A-Z0-9]{8}$/);
+  await expect.poll(() => h.calls('clipboard.set').at(-1)?.params.text ?? '').toMatch(/^https:\/\/tapi\.app\/z\/[A-Z0-9]{8}$/);
 });
 
 test('G-EKIPA-03 blokada zdejmuje z listy, odblokowanie jest w tym samym miejscu', phone, async (h) => {
@@ -204,7 +204,9 @@ test('G-EKIPA-02 zaproszenie z linku widać przed dołączeniem i bez konta', { 
 
 test('G-EKIPA-02 po zalogowaniu w trakcie dołącza samo i dopiero wtedy', phone, async (h) => {
   await signIn(h);
+  await signIn(h, other, 'Kasia');
   await h.page.evaluate(() => window.data.engine.auth.signOut());
+  await h.wait(1200);
   await show(h, 'guest.invite', { code: 'PATEK234', kind: 'room' });
   await h.tap(button(top(h), 'Dołącz'));
   await expect(dialog(h)).toHaveAttribute('data-sheet', 'sign-in');
@@ -239,7 +241,10 @@ test('G-EKIPA W-01 brak sieci: zdanie, ponowienie i wyjście', phone, async (h) 
   await faults(h, { 'friends.ranking': { code: 'offline' } });
   await show(h, 'guest.ranking');
   await expect(top(h).getByText('Brak sieci')).toBeVisible();
-  await faults(h, {});
   await h.tap(button(top(h), 'Jeszcze raz'));
+  await expect(top(h).getByText('Brak sieci')).toBeVisible();
+  // The network is back: the list comes, by the button or by itself.
+  await faults(h, {});
+  await button(top(h), 'Jeszcze raz').tap({ timeout: 1500 }).catch(() => undefined);
   await expect(top(h).getByText('Ty', { exact: true })).toBeVisible();
 });

@@ -26,8 +26,8 @@
 .ka-tile-main > b { font: 900 min(1.375rem, 6.4vw)/1.04 var(--font-head); letter-spacing: -.035em; overflow-wrap: break-word; }
 .ka-tile-main > small { font-size: var(--t-body); font-weight: 650; line-height: 1.25; }
 .ka-tile-who { display: flex; align-items: center; margin-top: 5px; }
-.ka-tile-who > span { margin-right: -7px; border-radius: 50%; box-shadow: 0 0 0 2.5px var(--full); }
-.ka-tile-who > i { min-width: 0; margin-left: 15px; font-style: normal; font-size: var(--t-small); font-weight: 680; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ka-tile { --rim: var(--full); }
+.ka-tile-who > i { min-width: 0; margin-left: 9px; font-style: normal; font-size: var(--t-small); font-weight: 680; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ka-days { flex: none; display: flex; flex-direction: column; align-items: flex-end; line-height: 1; }
 .ka-days > b { font: 900 2.5rem/.86 var(--font-head); letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
 .ka-days > small { font-size: var(--t-small); font-weight: 750; margin-top: 5px; }

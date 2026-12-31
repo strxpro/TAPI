@@ -9,7 +9,7 @@ import { Button, feel, Icon, IconButton, Person, pressOf, SearchField, useAct, W
 import { router, sheets } from '../../shell/app';
 import { barwa } from '../../theme';
 import { THEME_HUE } from '../rozmowa/look';
-import { ZnakRozmowy } from '../rozmowa/parts';
+import { Twarze, ZnakRozmowy } from '../rozmowa/parts';
 import { dye, openCard } from './go';
 import { firstName, Trouble, useWords } from './parts';
 import { PART_HUE } from './part';
@@ -73,7 +73,7 @@ function Crew({ one, turn }: { one: GroupList['mine'][number]; turn: number }) {
   return (
     <li className="zn-crew k-rise" style={{ '--turn': turn } as CSSProperties} {...barwa(dye(THEME_HUE[one.theme], PART_HUE.groups))}>
       <button type="button" data-press="" data-morph={`talk-${one.id}`} onClick={(event) => { feel('rosnie'); openCard(one, pressOf(event, event.currentTarget, `talk-${one.id}`)); }}>
-        <ZnakRozmowy talk={one} size={54} /><b>{one.name}</b><small>{counted(locale, one.members, 'person')}{one.open ? `, ${t('isOpen')}` : ''}</small>
+        <ZnakRozmowy talk={one} size={54} /><b>{one.name}</b><span className="zn-crew-who"><Twarze people={one.faces} size={30} max={3} /><small>{counted(locale, one.members, 'person')}{one.open ? `, ${t('isOpen')}` : ''}</small></span>
         {one.unread ? <i className="zn-count">{one.unread}</i> : null}
       </button>
       <IconButton icon="more" look="bare" label={t('crewMore', { name: one.name })} onPress={() => { feel('dotyk'); sheets.open('crew-open', { talkId: one.id }); }} />
