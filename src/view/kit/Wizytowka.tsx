@@ -52,7 +52,7 @@ function Front({ card, high }: { card: Karta; high: number }) {
   const last = lines.length - 1;
   return (
     <div className="karta-front">
-      <h3 aria-label={card.name}>{lines.map(({ text, size, stretch }, i) => <span key={i} aria-hidden="true" style={{ fontSize: size, fontStretch: `${stretch.toFixed(1)}%` }}>{i < last ? `${text} ` : text}</span>)}</h3>
+      <h3 aria-label={card.name}>{lines.map(({ text, size }, i) => <span key={i} aria-hidden="true" style={{ fontSize: size }}>{i < last ? `${text} ` : text}</span>)}</h3>
       <p>{card.what}<br />{card.street}</p>
       <span className="karta-thing"><Rzecz picture={card.picture ?? null} {...(card.kind && { kind: card.kind })} size={Math.min(190, high * 0.86)} /></span>
     </div>

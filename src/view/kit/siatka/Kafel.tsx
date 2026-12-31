@@ -2,11 +2,11 @@ import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef,
 import type { VenueKind } from '../../api/contract';
 import { feel, feelCount } from '../../feel/feel';
 import type { Box } from '../../motion/body';
-import { clamp, rubber } from '../../motion/spring';
+import { rubber } from '../../motion/spring';
 import { barwa, KIND_HUE, type Barwa } from '../../theme';
 import { PASSING_MS } from '../context';
 import { Rysunek } from '../okno/drawings';
-import { tie, type Widths } from '../okno/fit';
+import { tie } from '../okno/fit';
 import { widthOf } from '../okno/measure';
 import { zoom } from '../okno/Nazwa';
 import { Okno } from '../okno/Okno';
@@ -91,20 +91,11 @@ export function pinIn({ x, y, w, h }: Box): Box {
   return { x: x + (w - wide) / 2, y: y + h / 2 - wide * 0.52, w: wide, h: wide * PIN };
 }
 
-/** Letters as big as they should be, narrower or smaller only when a word does not fit. */
+/** Letters as big as they should be, smaller only when a word does not fit. */
 function letters(el: HTMLElement, text: string, px: number, room: number, track = 0): void {
-  let widest: Widths = [0, 0, 0];
-  for (const word of text.split(/[ \n]+/)) {
-    const wide = widthOf(word).map((w) => w + track * word.length) as unknown as Widths;
-    if (wide[2] > widest[2]) widest = wide;
-  }
-  const [narrow, normal] = widest;
-  const at = (stretch: number) => narrow + ((normal - narrow) * (stretch - 75)) / 25;
-  const stretch = !normal || at(90) * px <= room ? 90 : clamp(75 + (25 * (room / px - narrow)) / (normal - narrow), 75, 90);
+  const widest = Math.max(...text.split(/[ \n]+/).map((word) => widthOf(word) + track * word.length));
   // A word longer than any name is broken, or it would be written in letters nobody can read.
-  const size = Math.max(px * 0.7, Math.min(px, (room * 0.985) / Math.max(0.01, at(stretch))));
-  el.style.fontSize = `${size.toFixed(2)}px`;
-  el.style.fontStretch = `${stretch.toFixed(1)}%`;
+  el.style.fontSize = `${Math.max(px * 0.7, Math.min(px, (room * 0.985) / widest)).toFixed(2)}px`;
 }
 
 /** One field of the grid: a colour, a thing or a window that steps over its edge, and letters on a clean ground. */

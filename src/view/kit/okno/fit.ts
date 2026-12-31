@@ -1,15 +1,12 @@
-/** A name as wide as its place: a short one in wide letters, a long one in narrow ones, on as many lines as it needs. */
+/** A name as big as its place lets it be. The letters always have one width; a long name gets smaller or takes another line. */
 
-/** Widths of the letters: 75 %, 100 % and 125 %. Between them the font is a straight line. */
-export type Widths = readonly [narrow: number, normal: number, wide: number];
-export type Measure = (text: string) => Widths;
+/** Width of a text written in letters of 1 px. */
+export type Measure = (text: string) => number;
 
 export interface Line {
   text: string;
-  /** px */
+  /** px, the same for every line of one name. */
   size: number;
-  /** For `font-stretch`, %. */
-  stretch: number;
 }
 export interface FitOptions {
   /** Size in px the letters have when there is room for them. */
@@ -25,18 +22,6 @@ export const LEADING = 0.94;
 export const TRACK = -0.03;
 /** Kerning only ever makes a line shorter; this is for the rounding. */
 const SPARE = 0.992;
-/** Shorter than this a line looks better than one that shouts. */
-const WIDEST = 1.12;
-
-function line(text: string, width: number, max: number, measure: Measure): Line {
-  const [narrow, normal, wide] = measure(text);
-  const room = width * SPARE;
-  if (wide * max <= room) return { text, size: Math.min(max * WIDEST, room / wide), stretch: 125 };
-  if (narrow * max >= room) return { text, size: room / narrow, stretch: 75 };
-  const em = room / max;
-  const stretch = em < normal ? 75 + (25 * (em - narrow)) / (normal - narrow) : 100 + (25 * (em - normal)) / (wide - normal);
-  return { text, size: max, stretch };
-}
 
 /** A word of one or two letters ("u", "w", "di") goes with the next one, never at the end of a line. */
 function pieces(text: string): string[] {
@@ -69,17 +54,14 @@ export function fit(text: string, width: number, { max, height = Infinity, lines
   if (given.length < 2) for (let count = 1; count <= Math.min(lines, words.length, 5); count++) options.push(ways(words.slice(0, 9).concat(words.length > 9 ? [words.slice(9).join(' ')] : []), count));
   for (const option of options) {
     for (const split of option) {
-      const made = split.map((part) => line(part, width, max, measure));
-      const tall = made.reduce((sum, { size }) => sum + size * LEADING, 0);
-      const squeeze = Math.min(1, height / tall);
-      const sizes = made.map(({ size }) => size * squeeze);
-      const small = Math.min(...sizes);
-      // Big letters first, then as few lines as that takes, then letters close to their natural width.
-      const strain = made.reduce((sum, { stretch }) => sum + Math.abs(stretch - 104), 0) / made.length;
-      const score = Math.min(small, max * 0.8) * 10 - made.length * max * 0.9 - strain * max * 0.02 - (Math.max(...sizes) - small) * 1.5;
+      const wide = split.map(measure);
+      const widest = Math.max(...wide);
+      const size = Math.min(max, (width * SPARE) / widest, height / (split.length * LEADING));
+      // Big letters first, then as few lines as that takes, then lines of a similar length.
+      const score = Math.min(size, max * 0.8) * 10 - split.length * max * 0.9 - (1 - Math.min(...wide) / widest) * max * 0.4;
       if (score > mark) {
         mark = score;
-        best = made.map((each, i) => ({ ...each, size: sizes[i]! }));
+        best = split.map((line) => ({ text: line, size }));
       }
     }
   }

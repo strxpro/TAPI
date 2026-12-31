@@ -155,9 +155,10 @@ export function Pasek<T extends string>({ options, value, onChange, label, share
         word.style.transform = `translateX(${(x[i]! + w[i]! / 2 - at.x - at.w / 2).toFixed(2)}px)`;
         const [long, short] = [word.querySelector<HTMLElement>('.k-pasek-long'), word.querySelector<HTMLElement>('.k-pasek-short')];
         if (long && short) {
-          const seen = clamp((w[i]! - plan.long[i]! + 22) / 10, 0, 1);
-          long.style.opacity = String(seen);
-          short.style.opacity = String(1 - seen);
+          // One or the other, never both: the change itself is a short fade in the stylesheet.
+          const whole = w[i]! >= plan.long[i]! - 14;
+          long.style.opacity = whole ? '1' : '0';
+          short.style.opacity = whole ? '0' : '1';
         }
       });
     });

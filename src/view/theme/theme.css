@@ -1,5 +1,5 @@
 :root {
-  /* One face. Width is a second voice: short names stand wide, long ones narrow (kit/okno, `Nazwa`). */
+  /* One face, one width of letters, four weights: 560 text, 700 label, 800 button, 900 headline (fonts.ts). */
   --font-text: 'TAPI Sans', system-ui, sans-serif;
   --font-head: 'TAPI Head', 'TAPI Sans', sans-serif;
 

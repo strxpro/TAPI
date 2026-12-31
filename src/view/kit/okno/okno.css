@@ -37,8 +37,8 @@
 @media (prefers-reduced-motion: reduce) { .okno-drift { animation: none !important; } }
 
 /* ── a name ── */
-.nazwa { display: block; margin: 0; font-family: var(--font-head); font-weight: 850; letter-spacing: -0.03em; line-height: 0.94; white-space: nowrap; }
-.nazwa > span { display: block; font-size: 1.5rem; }
+.nazwa { display: block; margin: 0; font-family: var(--font-head); font-size: 1.5rem; font-weight: 900; letter-spacing: -0.03em; line-height: 0.94; white-space: nowrap; }
+.nazwa > span { display: block; }
 
 /* ── a cut-out thing ── */
 .wycinek { position: relative; display: block; flex: none; }

@@ -18,7 +18,10 @@ export interface NazwaProps {
 /** How much bigger the person has made the letters on the phone. */
 export const zoom = (): number => parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
 
-/** The name of a place, as wide as the place it is given. It stands above a window or in front of it, never half behind. */
+/**
+ * The name of a place, as big as the room it is given. The letters keep their width: a long name gets smaller or another
+ * line, and all its lines are of one size. It stands above a window or in front of it, never half behind.
+ */
 export function Nazwa({ children: text, max = 64, lines = 3, width: given, height, as: Tag = 'h2', className, style }: NazwaProps) {
   const el = useRef<HTMLHeadingElement>(null);
   const [own, setOwn] = useState(0);
@@ -35,10 +38,10 @@ export function Nazwa({ children: text, max = 64, lines = 3, width: given, heigh
   const ready = lettersReady();
   const made = useMemo(() => fitName(text, width, { max: max * zoom(), lines, height }), [text, width, max, lines, height, ready]);
   return (
-    <Tag ref={el} className={`nazwa ${className ?? ''}`} style={{ ...(given !== undefined && { width: given }), ...style }}>
+    <Tag ref={el} className={`nazwa ${className ?? ''}`} style={{ ...(given !== undefined && { width: given }), ...(made[0] && { fontSize: `${made[0].size.toFixed(2)}px` }), ...style }}>
       {made.length
-        ? made.map(({ text: line, size, stretch }, i) => (
-            <span key={i} style={{ fontSize: `${size.toFixed(2)}px`, fontStretch: `${stretch.toFixed(1)}%` }}>{i < made.length - 1 ? `${line} ` : line}</span>
+        ? made.map(({ text: line }, i) => (
+            <span key={i}>{i < made.length - 1 ? `${line} ` : line}</span>
           ))
         : <span>{text}</span>}
     </Tag>

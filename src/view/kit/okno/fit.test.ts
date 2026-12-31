@@ -3,31 +3,31 @@ import test from 'node:test';
 import { fit, LEADING, type Measure } from './fit';
 
 /** Letters of one width, close to the real ones. */
-const measure: Measure = (text) => [text.length * 0.44, text.length * 0.56, text.length * 0.7];
+const measure: Measure = (text) => text.length * 0.55;
 const name = (text: string, width: number, max = 60, more = {}) => fit(text, width, { max, ...more }, measure);
-const wide = (text: string, size: number, stretch: number) => {
-  const [a, b, c] = measure(text);
-  return size * (stretch < 100 ? a + ((b - a) * (stretch - 75)) / 25 : b + ((c - b) * (stretch - 100)) / 25);
-};
+const NAMES = ['Ulep', 'Zorzyk', 'Podwórko u Ciotki Hortensji', 'Konstantynopolitańczykowianeczka', 'Księgarnia pod Globusem i Kawiarnia', 'A'];
 
-test('every line is as wide as its place and never wider', () => {
-  for (const text of ['Ulep', 'Zorzyk', 'Podwórko u Ciotki Hortensji', 'Konstantynopolitańczykowianeczka', 'Księgarnia pod Globusem i Kawiarnia', 'A']) {
+test('every line fits its place, no letter is bigger than asked for', () => {
+  for (const text of NAMES) {
     for (const width of [72, 150, 280, 350, 390]) {
       const lines = name(text, width);
       assert.equal(lines.map((l) => l.text).join(' ').replaceAll('\u00a0', ' '), text);
-      for (const { text: line, size, stretch } of lines) {
-        assert.ok(wide(line, size, stretch) <= width + 0.01, `${line} at ${width}`);
-        assert.ok(stretch >= 75 && stretch <= 125);
-        assert.ok(size <= 60 * 1.12 + 0.01);
+      for (const { text: line, size } of lines) {
+        assert.ok(measure(line) * size <= width + 0.01, `${line} at ${width}`);
+        assert.ok(size <= 60);
       }
     }
   }
 });
 
-test('a short name is wide, a long one narrow or on more lines', () => {
-  assert.equal(name('Ulep', 350)[0]?.stretch, 125);
-  assert.equal(name('Ulep', 350).length, 1);
+test('all lines of one name have one size', () => {
+  for (const text of NAMES) for (const width of [72, 150, 280, 390]) assert.equal(new Set(name(text, width).map(({ size }) => size)).size, 1, `${text} at ${width}`);
+});
+
+test('a short name keeps its size, a long one takes more lines before it gets small', () => {
+  assert.deepEqual(name('Ulep', 350), [{ text: 'Ulep', size: 60 }]);
   assert.ok(name('Podwórko u Ciotki Hortensji', 350).length >= 2);
+  assert.ok(name('Podwórko u Ciotki Hortensji', 350)[0]!.size > 45);
 });
 
 test('"u" is never left at the end of a line, a line of the owner stays', () => {

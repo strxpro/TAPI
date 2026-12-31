@@ -55,7 +55,7 @@ function sharedOf(root: HTMLElement): Map<string, HTMLElement> {
 }
 
 /** Everything a text would lose when it is taken out of its block. */
-const INHERITED = ['color', 'fontFamily', 'fontSize', 'fontWeight', 'fontStretch', 'fontVariationSettings', 'letterSpacing', 'lineHeight', 'textAlign', 'textTransform', 'whiteSpace'] as const;
+const INHERITED = ['color', 'fontFamily', 'fontSize', 'fontWeight', 'letterSpacing', 'lineHeight', 'textAlign', 'textTransform', 'whiteSpace'] as const;
 
 function ghostOf(element: HTMLElement, box: Box): HTMLElement {
   const ghost = element.cloneNode(true) as HTMLElement;
