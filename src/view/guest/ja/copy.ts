@@ -32,7 +32,7 @@ export const copy = defineCopy({
 
     yourProfile: 'Twoje dane', photo: 'Zdjęcie', camera: 'Aparat', library: 'Galeria', noPhoto: 'Usuń zdjęcie', name: 'Imię', nameHint: 'Tak widzą Cię znajomi. Obcy widzą pierwsze słowo.',
     handle: 'Nick', handleHint: 'Kto go zna, może wysłać Ci zaproszenie.', handleFree: 'Wolny', handleTaken: 'Ten nick jest zajęty', handleFormat: `Od ${HANDLE.min} do ${HANDLE.max} znaków: małe litery, cyfry, kropka albo podkreślnik`, handleSoon: `Nick można zmienić raz na ${HANDLE.changeDays} dni.`,
-    phone: 'Telefon', phoneHint: 'Nieobowiązkowy. Sam wpisze się w rezerwację, dostaje go tylko ten lokal.', phoneBad: 'Sprawdź numer', born: 'Rok urodzenia', bornHint: 'Nieobowiązkowy. Mówi tylko, czy pokazać wydarzenia od 18 lat. Nikt go nie widzi.', bornBad: 'Wpisz cztery cyfry, np. 1998', bornYoung: 'TAPI jest od 16 lat',
+    phone: 'Telefon', phoneHint: 'Nieobowiązkowy. Widzisz go tylko Ty.', phoneBad: 'Sprawdź numer', born: 'Rok urodzenia', bornHint: 'Nieobowiązkowy. Sprawdza tylko, czy masz 16 lat. Nikt go nie widzi.', bornBad: 'Wpisz cztery cyfry, np. 1998', bornYoung: 'TAPI jest od 16 lat',
     changed: 'zmienione', back2: 'Cofnij zmiany', save: 'Zapisz zmiany', saved2: 'Zapisane', likes: 'Co lubisz', likesPick: 'Wybierz, a Odkrywaj ułoży się pod Ciebie', email: 'E-mail', since: 'Z nami od {date}',
 
     likesTitle: 'Co lubisz?', likesNone: 'Wybierz, a Odkrywaj ułoży się pod Ciebie.', likesSome: { one: 'Odkrywaj układa się pod {count} rzecz.', few: 'Odkrywaj układa się pod {count} rzeczy.', many: 'Odkrywaj układa się pod {count} rzeczy.' },
@@ -68,7 +68,7 @@ export const copy = defineCopy({
 
     yourProfile: 'Your details', photo: 'Photo', camera: 'Camera', library: 'Library', noPhoto: 'Remove photo', name: 'Name', nameHint: 'This is how friends see you. Strangers see the first word.',
     handle: 'Nickname', handleHint: 'Anyone who knows it can send you a friend request.', handleFree: 'Available', handleTaken: 'This nickname is taken', handleFormat: `${HANDLE.min} to ${HANDLE.max} characters: small letters, digits, a dot or an underscore`, handleSoon: `You can change your nickname once every ${HANDLE.changeDays} days.`,
-    phone: 'Phone', phoneHint: 'Optional. It fills itself in when you book, and only that venue gets it.', phoneBad: 'Check the number', born: 'Year of birth', bornHint: 'Optional. It only tells us whether to show 18+ events. Nobody sees it.', bornBad: 'Type four digits, e.g. 1998', bornYoung: 'TAPI is for people aged 16 and over',
+    phone: 'Phone', phoneHint: 'Optional. Only you can see it.', phoneBad: 'Check the number', born: 'Year of birth', bornHint: 'Optional. It only checks that you are 16. Nobody sees it.', bornBad: 'Type four digits, e.g. 1998', bornYoung: 'TAPI is for people aged 16 and over',
     changed: 'changed', back2: 'Undo changes', save: 'Save changes', saved2: 'Saved', likes: 'What you like', likesPick: 'Choose, and Discover arranges itself for you', email: 'E-mail', since: 'With us since {date}',
 
     likesTitle: 'What do you like?', likesNone: 'Choose, and Discover arranges itself for you.', likesSome: { one: 'Discover leans towards {count} thing.', other: 'Discover leans towards {count} things.' },
@@ -104,7 +104,7 @@ export const copy = defineCopy({
 
     yourProfile: 'I tuoi dati', photo: 'Foto', camera: 'Fotocamera', library: 'Galleria', noPhoto: 'Togli la foto', name: 'Nome', nameHint: 'Così ti vedono gli amici. Gli altri vedono la prima parola.',
     handle: 'Nickname', handleHint: 'Chi lo conosce può mandarti una richiesta di amicizia.', handleFree: 'Libero', handleTaken: 'Questo nickname è occupato', handleFormat: `Da ${HANDLE.min} a ${HANDLE.max} caratteri: lettere minuscole, cifre, punto o trattino basso`, handleSoon: `Il nickname si può cambiare una volta ogni ${HANDLE.changeDays} giorni.`,
-    phone: 'Telefono', phoneHint: 'Facoltativo. Si inserisce da solo quando prenoti e lo riceve solo quel locale.', phoneBad: 'Controlla il numero', born: 'Anno di nascita', bornHint: 'Facoltativo. Dice solo se mostrarti gli eventi per maggiorenni. Non lo vede nessuno.', bornBad: 'Scrivi quattro cifre, es. 1998', bornYoung: 'TAPI è dai 16 anni in su',
+    phone: 'Telefono', phoneHint: 'Facoltativo. Lo vedi solo tu.', phoneBad: 'Controlla il numero', born: 'Anno di nascita', bornHint: 'Facoltativo. Serve solo a controllare che tu abbia 16 anni. Non lo vede nessuno.', bornBad: 'Scrivi quattro cifre, es. 1998', bornYoung: 'TAPI è dai 16 anni in su',
     changed: 'modificato', back2: 'Annulla modifiche', save: 'Salva modifiche', saved2: 'Salvato', likes: 'Cosa ti piace', likesPick: 'Scegli, e Scopri si sistema per te', email: 'E-mail', since: 'Con noi dal {date}',
 
     likesTitle: 'Cosa ti piace?', likesNone: 'Scegli, e Scopri si sistema per te.', likesSome: { one: 'Scopri dà spazio a {count} cosa.', other: 'Scopri dà spazio a {count} cose.' },
