@@ -2058,8 +2058,6 @@ export type ReportReason =
   | 'wrong_photos'
   | 'other';
 
-/* ═════════════════════════════════════════════════════════════════ business ═══ */
-
 /* ─── a word with a venue ─── */
 
 export interface VenueLetter {
@@ -2094,6 +2092,8 @@ export interface GuestLetters {
   /** Of the last letter. */
   at: Iso;
 }
+
+/* ═════════════════════════════════════════════════════════════════ business ═══ */
 
 /**
  * staff: today, bookings, redeeming coupons, "closed today", stories, reading results.
@@ -2271,10 +2271,10 @@ export interface BizToday {
   coupons: { used: number; active: number; claimed?: number };
   /** Points guests got for today's taps. */
   points?: Points;
-  /** One thing worth doing now, `null` = all done. Without `BizNotifyPrefs.hints` only what cannot wait. */
-  hint: BizHint | null;
   /** Private messages of guests that wait for an answer (`biz.letters.list`). */
   letters?: number;
+  /** One thing worth doing now, `null` = all done. Without `BizNotifyPrefs.hints` only what cannot wait. */
+  hint: BizHint | null;
   /** Latest first, at most 20. Never who. `claim` = a guest has just taken a coupon, `coupon` = the staff accepted one. */
   feed: {
     at: Iso;
@@ -3185,8 +3185,6 @@ export interface Methods {
   /** One per guest and venue: writing again replaces it. Not by the venue's own team. */
   'reviews.save': W<'user', V & { stars: 1 | 2 | 3 | 4 | 5; text: string }, Review>;
   'reviews.remove': W<'user', { reviewId: Id }, Ok>;
-  /**
-   * `email` is required without an account. `claimId` only with `coupon_refused`: my own coupon from that venue
   /** My private conversation with a venue; an empty one when nobody has written yet. */
   'letters.get': R<'user', V, VenueLetters>;
   /** `not_allowed: off`: nobody reads there (`reads`) or the venue closed the conversation. `own_venue`: I work there. */
@@ -3195,6 +3193,8 @@ export interface Methods {
   'letters.seen': W<'user', V, Ok>;
   /** The whole conversation goes away on both sides. A closed one stays closed. */
   'letters.remove': W<'user', V, Ok>;
+  /**
+   * `email` is required without an account. `claimId` only with `coupon_refused`: my own coupon from that venue
    * (`coupons.mine`), so that a person can check what happened.
    */
   'reports.create': W<'public', { target: ReportTarget | SocialTarget; targetId: Id; reason: ReportReason; message?: string; email?: string; claimId?: Id }, Ok>;
@@ -3327,14 +3327,14 @@ export interface Methods {
   'biz.reviews.list': R<'biz', Paged & V & { unanswered?: boolean }, Page<Review>>;
   /** `null` removes the reply. */
   'biz.reviews.reply': W<'biz', V & { reviewId: Id; text: string | null }, Review>;
-
-  /* ─── business: team, stand, plan ─── */
   /** Private messages of guests, the newest conversation first. The whole team reads and answers. */
   'biz.letters.list': R<'biz', Paged & V & { waiting?: boolean }, Page<GuestLetters>>;
   'biz.letters.reply': W<'biz', V & { threadId: Id; text: string }, GuestLetters>;
   'biz.letters.seen': W<'biz', V & { threadId: Id }, Ok>;
   /** This guest can write no more, or can again. The guest sees that the conversation is closed. */
   'biz.letters.close': W<'biz', V & { threadId: Id; closed: boolean }, GuestLetters>;
+
+  /* ─── business: team, stand, plan ─── */
   'biz.team.list': R<'biz', V, { members: TeamMember[]; invites: TeamInvite[] }>;
   /** The code works for one person. */
   'biz.team.invite': W<'biz', V & { role: VenueRole }, TeamInvite>;
@@ -3696,12 +3696,12 @@ export const METHODS = {
   'reviews.list': { auth: 'public', kind: 'read', errors: ['not_found'] },
   'reviews.save': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: ['reviews.list', 'venues.get', 'venues.list', 'biz.reviews.list', 'biz.today.get', 'biz.results.get'] },
   'reviews.remove': { auth: 'user', kind: 'write', errors: [], invalidates: ['reviews.list', 'venues.get', 'venues.list', 'biz.reviews.list', 'biz.today.get', 'biz.results.get'] },
-  'reports.create': { auth: 'public', kind: 'write', once: true, errors: ['not_found', 'limit'], invalidates: ['admin.queue.list'] },
-  'account.export': { auth: 'user', kind: 'read', always: true, errors: ['limit'] },
   'letters.get': { auth: 'user', kind: 'read', errors: ['not_found'] },
   'letters.send': { auth: 'user', kind: 'write', once: true, errors: ['not_found', 'limit'], invalidates: ['letters.get', 'biz.letters.list', 'biz.today.get'] },
   'letters.seen': { auth: 'user', kind: 'write', errors: [], invalidates: ['letters.get', 'inbox.list'] },
   'letters.remove': { auth: 'user', kind: 'write', errors: [], invalidates: ['letters.get', 'biz.letters.list', 'biz.today.get', 'inbox.list'] },
+  'reports.create': { auth: 'public', kind: 'write', once: true, errors: ['not_found', 'limit'], invalidates: ['admin.queue.list'] },
+  'account.export': { auth: 'user', kind: 'read', always: true, errors: ['limit'] },
   'account.delete': { auth: 'user', kind: 'write', always: true, errors: ['conflict'], invalidates: ['session.get', 'admin.queue.list'] },
   'account.keep': { auth: 'user', kind: 'write', always: true, errors: ['conflict'], invalidates: ['session.get', 'admin.queue.list'] },
   'account.devices': { auth: 'user', kind: 'read', always: true, errors: [] },
@@ -3767,12 +3767,12 @@ export const METHODS = {
   'biz.events.cancel': { auth: 'biz', kind: 'write', owner: true, errors: ['not_found'], invalidates: ['biz.events.list', 'events.list', 'events.get', 'venues.get', 'saves.list', 'biz.plan.get'] },
   'biz.reviews.list': { auth: 'biz', kind: 'read', errors: [] },
   'biz.reviews.reply': { auth: 'biz', kind: 'write', owner: true, errors: ['not_found'], invalidates: ['biz.reviews.list', 'reviews.list', 'biz.today.get'] },
-
-  'biz.team.list': { auth: 'biz', kind: 'read', errors: [] },
   'biz.letters.list': { auth: 'biz', kind: 'read', errors: [] },
   'biz.letters.reply': { auth: 'biz', kind: 'write', once: true, errors: ['not_found', 'limit'], invalidates: ['biz.letters.list', 'letters.get', 'biz.today.get'] },
   'biz.letters.seen': { auth: 'biz', kind: 'write', errors: ['not_found'], invalidates: ['biz.letters.list', 'inbox.list'] },
   'biz.letters.close': { auth: 'biz', kind: 'write', errors: ['not_found'], invalidates: ['biz.letters.list', 'letters.get', 'biz.today.get'] },
+
+  'biz.team.list': { auth: 'biz', kind: 'read', errors: [] },
   'biz.team.invite': { auth: 'biz', kind: 'write', once: true, owner: true, errors: ['limit'], invalidates: ['biz.team.list', 'biz.plan.get'] },
   'biz.team.cancelInvite': { auth: 'biz', kind: 'write', owner: true, errors: [], invalidates: ['biz.team.list', 'biz.plan.get'] },
   'biz.team.join': { auth: 'user', kind: 'write', once: true, counted: true, errors: ['not_found', 'expired', 'conflict', 'limit'], invalidates: ['session.get', 'biz.venues.mine', 'biz.team.list', 'biz.plan.get'] },

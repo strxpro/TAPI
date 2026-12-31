@@ -664,11 +664,6 @@ export interface ReviewRow extends Row {
   at: Iso;
   reply: { text: string; at: Iso } | null;
 }
-export interface ReportRow extends Row {
-  target: ReportTarget | SocialTarget;
-  targetId: Id;
-  reason: ReportReason;
-  message: string;
 /** id = `venue:person`. */
 export interface LetterThreadRow extends Row {
   /** What the venue knows it by: never the id of the person. */
@@ -693,6 +688,11 @@ export interface LetterRow extends Row {
   /** Taken down after a report. */
   removed: boolean;
 }
+export interface ReportRow extends Row {
+  target: ReportTarget | SocialTarget;
+  targetId: Id;
+  reason: ReportReason;
+  message: string;
   personId: Id | null;
   email: string | null;
   /** Only with `coupon_refused`. */
@@ -821,13 +821,13 @@ export interface Tables {
   groups: GroupRow;
   groupAsks: GroupAskRow;
   reviews: ReviewRow;
+  letterThreads: LetterThreadRow;
+  letters: LetterRow;
   reports: ReportRow;
   queue: QueueRow;
   spots: SpotRow;
   flags: FlagRow;
   broadcasts: BroadcastRow;
-  letterThreads: LetterThreadRow;
-  letters: LetterRow;
   audit: AuditRow;
   goal: GoalRow;
   once: OnceRow;
