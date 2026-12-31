@@ -85,13 +85,17 @@ test('palec po dolnym pasku: ząbek na każdej zakładce, puszczenie wchodzi', c
   const tabs = h.page.locator('.nav-tab');
   await expect(tabs).toHaveCount(5);
   await h.wait(600);
-  const from = await middle(tabs.nth(0));
-  const to = await middle(tabs.nth(4));
+  let here = await middle(tabs.nth(0));
   const before = h.calls('feel.play').length;
-  const finger = await h.finger(from);
+  const finger = await h.finger(here);
   await h.wait(120);
-  await slide(finger, from, to, 900);
-  expect(kinds(h, before).filter((kind) => kind === 'selection').length).toBeGreaterThanOrEqual(4);
+  for (let i = 1; i < 5; i++) {
+    const next = await middle(tabs.nth(i));
+    await slide(finger, here, next, 200);
+    here = next;
+    // Asked at every tab: a busy computer skips frames on a long way, and a tab nobody drew has no tooth.
+    await expect.poll(() => kinds(h, before).filter((kind) => kind === 'selection').length).toBe(i);
+  }
   await finger.up();
   await expect(tabs.nth(4)).toHaveAttribute('aria-current', 'page');
 });

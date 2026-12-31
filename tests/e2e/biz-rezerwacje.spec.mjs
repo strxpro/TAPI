@@ -150,9 +150,12 @@ check('B-REZERWACJE-08 obsługa widzi zasady, ale ich nie zmienia; bez PRO jedno
 
 check('B-REZERWACJE-06 przytrzymany plus biegnie sam i staje z palcem; krótkie stuknięcie to jeden krok', {}, async (h) => {
   await go(h, 'biz.booking-settings');
-  const seats = async () => Number(await h.page.locator('.k-screen .k-word').filter({ hasText: /^\d+$/ }).filter({ visible: true }).first().innerText());
+  // Of this screen: „Dziś” waits under it with a big number of its own.
+  const screen = h.page.locator('.layer[data-screen="biz.booking-settings"]');
+  const seats = async () => Number(await screen.locator('.k-word').filter({ hasText: /^\d+$/ }).filter({ visible: true }).first().innerText());
+  const plus = screen.getByRole('button', { name: '+ miejsca' });
+  await expect(plus).toBeVisible();
   const before = await seats();
-  const plus = button(h, '+ miejsca');
   await h.tap(plus);
   await h.wait(200);
   expect(await seats()).toBe(before + 1);
