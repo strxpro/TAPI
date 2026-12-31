@@ -230,7 +230,7 @@
 .od-word > small { margin-top: 4px; padding: 4px 9px; border-radius: 10px; background: var(--black); color: var(--white); font-size: var(--t-note); font-weight: 650; line-height: 1.25; }
 .od-big { font-size: 5rem; font-weight: 800; line-height: .84; letter-spacing: -.05em; margin-bottom: 8px; color: var(--white); font-variant-numeric: tabular-nums; }
 .od-field[data-i='0']::before { content: ''; position: absolute; z-index: 1; inset: 0; background: linear-gradient(180deg, rgb(0 0 0 / .5), rgb(0 0 0 / 0) 58%); pointer-events: none; }
-.od-hour { position: absolute; left: 0; top: 0; z-index: 2; color: var(--hole); touch-action: none; cursor: ew-resize; will-change: transform; }
+.od-hour { position: absolute; left: 0; top: 0; z-index: 2; color: var(--hole); touch-action: pan-y; cursor: ew-resize; will-change: transform; }
 .od-hour > svg { position: absolute; }
 .od-hour > .od-hole { inset: 0; }
 .od-hour > .od-face { left: 7px; top: 7px; color: var(--white); }
@@ -272,13 +272,14 @@
 .od-set > div:last-child { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 .od-each { display: flex; flex-direction: column; align-items: stretch; gap: 7px; }
 .od-each > * { width: 100%; justify-content: center; }
-.od-knob { position: relative; flex: none; touch-action: none; border-radius: 50%; background: var(--surf); color: var(--ink); cursor: grab; }
-.od-knob > svg { position: absolute; inset: 0; overflow: visible; fill: none; stroke-linecap: round; }
+/* The ring is turned, its middle lets the page scroll. */
+.od-knob { position: relative; flex: none; touch-action: pan-y; border-radius: 50%; background: var(--surf); color: var(--ink); cursor: grab; }
+.od-knob > svg { position: absolute; inset: 0; touch-action: none; overflow: visible; fill: none; stroke-linecap: round; }
 .od-knob-way { stroke: var(--hair); }
 .od-knob-line { stroke: var(--shade); }
 .od-knob-grip { fill: var(--ink); }
 .od-knob-mark { stroke: var(--paper); stroke-width: 1.8; }
-.od-knob > span { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; }
+.od-knob > span { position: absolute; inset: 24px; border-radius: 50%; touch-action: pan-y; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .od-knob b { font-size: 1.625rem; font-weight: 800; letter-spacing: -.035em; line-height: 1.05; font-variant-numeric: tabular-nums; }
 .od-knob b[data-long] { font-size: 1.25rem; }
 .od-knob small { max-width: 90px; font-size: var(--t-note); font-weight: 650; line-height: 1.2; color: var(--sub); }

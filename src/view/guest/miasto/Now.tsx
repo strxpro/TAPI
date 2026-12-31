@@ -131,12 +131,21 @@ export const Now = memo(function Now({ city, room, hue }: { city: City; room: Ro
   }), []);
   const pull = useRef<{ x: number; y: number; from: number; far: boolean } | null>(null);
   const soft = (value: number) => clamp(value, 0.26, 0.74) + (value - clamp(value, 0.26, 0.74)) * 0.25;
+  const knobLost = () => {
+    pull.current = null;
+    rest();
+  };
   const knobMove = (event: PointerEvent) => {
     const on = pull.current;
     if (!on) return;
     const [dx, dy] = [event.clientX - on.x, event.clientY - on.y];
-    if (!on.far && Math.abs(dx) < 8) return;
-    on.far = true;
+    if (!on.far) {
+      if (Math.hypot(dx, dy) < 8) return;
+      // Up or down is a scroll of the page: the pin lets go and says nothing.
+      if (Math.abs(dy) > Math.abs(dx)) return knobLost();
+      on.far = true;
+      feel('dotyk');
+    }
     turn(on.from + (dx - Math.sign(dx) * 8) / STEP);
     if (calm()) return;
     lines.t.set(soft(REST.t + (dx / width) * 0.62));
@@ -207,9 +216,8 @@ export const Now = memo(function Now({ city, room, hue }: { city: City; room: Ro
           onPointerDown={(event) => {
             event.currentTarget.setPointerCapture(event.pointerId);
             pull.current = { x: event.clientX, y: event.clientY, from: step, far: false };
-            feel('dotyk');
           }}
-          onPointerMove={knobMove} onPointerUp={knobUp} onPointerCancel={knobUp}
+          onPointerMove={knobMove} onPointerUp={knobUp} onPointerCancel={knobLost}
         >
           <PinShape size={HOLE_W} className="od-hole" /><PinShape size={PIN_W} className="od-face" />
           <Icon name="back" size={13} weight={3} /><Icon name="next" size={13} weight={3} />

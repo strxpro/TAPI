@@ -85,6 +85,25 @@ test('W pinezka godziny przelicza otwarte miejsca', city, async (h) => {
   await expect.poll(() => open.getAttribute('aria-label')).not.toBe(now);
 });
 
+test('W przewijanie zaczęte na pinezce godziny i na środku budżetu przewija stronę, a w bok zmienia godzinę', city, async (h) => {
+  const top = () => h.page.evaluate(() => Math.max(0, ...[...document.querySelectorAll('*')].filter((x) => x.querySelector?.('.od-hour')).map((x) => x.scrollTop)));
+  const middle = async (locator) => { await show(h, locator); const box = await locator.boundingBox(); return { x: box.x + box.width / 2, y: box.y + box.height / 2 }; };
+  const hour = h.page.getByRole('slider', { name: 'Godzina' });
+  const budget = h.page.getByRole('slider', { name: 'Budżet na osobę' });
+  for (const [knob, hint] of [[hour, /Przesuń/], [budget, null]]) {
+    const at = await middle(knob);
+    const [was, value] = [await top(), await knob.getAttribute('aria-valuenow')];
+    await h.drag(at, [0, -200], { ms: 240 });
+    await h.wait(500);
+    expect(await top()).toBeGreaterThan(was + 100);
+    expect(await knob.getAttribute('aria-valuenow')).toBe(value);
+    if (hint) await expect(h.page.locator('.k-say')).toHaveText('');
+  }
+  const at = await middle(hour);
+  await h.drag(at, [90, 4], { ms: 300 });
+  expect(Number(await hour.getAttribute('aria-valuenow'))).toBeGreaterThan(0);
+});
+
 test('G-MIASTO-01 kategoria i „Rezerwuj online” zmieniają listę, „Wszystko” ją oddaje', city, async (h) => {
   await places(h);
   const kinds = h.page.getByRole('radiogroup', { name: 'Co Cię interesuje?' });
