@@ -46,7 +46,7 @@ describe('the places of another town', () => {
     const open = [{ open: '10:00', close: '20:00' }];
     const venue = await b.api.call('biz.venues.create', { name: 'Baza Kotów', kind: 'cafe', address: 'Józefa 12', lat: 50.051, lng: 19.945, week: { 1: open, 2: open, 3: open, 4: open, 5: open, 6: open, 7: open } });
     await b.api.call('biz.venues.submit', { venueId: venue.id, termsVersion: TERMS.biz, phone: '600700800', message: 'To ja' });
-    const matter = (await b.api.call('admin.queue.list', { kinds: ['venue'] })).items.find((one) => one.venue?.id === venue.id);
+    const matter = (await b.api.call('admin.queue.list', { kinds: ['venue'] })).items.find((one) => one.kind === 'venue' && one.venue.id === venue.id);
     assert.ok(matter);
     await b.api.call('admin.queue.decide', { itemId: matter.id, approve: true });
     const { items } = await b.api.call('venues.list', { ...all, town: 'pl-krakow' });
