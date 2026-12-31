@@ -133,7 +133,10 @@ body { font-weight: 560; }
 /* ── buttons ── */
 .k-button { position: relative; display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; min-height: 58px; padding: 10px 20px; border-radius: 19px; font-size: calc(17px + var(--more) * .8); font-weight: 760; line-height: 1.15; text-align: center; transition: transform var(--fade) var(--ease), background-color var(--quick) linear, color var(--quick) linear; }
 .k-button > span { min-width: 0; text-wrap: balance; }
+/* Where the word has no room beside its icon, the icon goes above it. */
+.k-button:has(> svg) { flex-wrap: wrap; align-content: center; gap: 2px 8px; padding-inline: 14px; }
 .k-line > .k-button { width: auto; padding-inline: 14px; }
+.k-line > .k-button:has(> svg) { padding-inline: 9px; }
 .k-button[data-look=main] { background: var(--i, var(--ink)); color: var(--f, var(--paper)); }
 .k-button[data-look=full] { background: var(--full); color: var(--onfull); }
 .k-button[data-look=soft] { background: var(--field); color: inherit; }
@@ -230,7 +233,7 @@ body { font-weight: 560; }
 .k-field-end { flex: none; display: flex; align-items: center; padding-right: 16px; font-weight: 760; font-size: 1rem; }
 .k-field[data-look=word] .k-field-box { min-height: calc(72px + var(--more)); }
 .k-field[data-look=word] .k-field-box > label { height: calc(72px + var(--more)); font-family: var(--font-head); font-size: calc(27px + var(--more)); font-weight: 900; letter-spacing: -.02em; }
-.k-field[data-look=word][data-filled] .k-field-box > label, .k-field[data-look=word] .k-field-box:focus-within > label { transform: translateY(-21px) scale(.5); letter-spacing: 0; }
+.k-field[data-look=word][data-filled] .k-field-box > label, .k-field[data-look=word] .k-field-box:focus-within > label { right: -80%; transform: translateY(-21px) scale(.5); letter-spacing: 0; }
 /* A long name makes its letters smaller instead of running out of the field. */
 .k-field[data-look=word] input { padding: 28px 16px 8px; font-family: var(--font-head); font-size: clamp(16px, calc((min(100vw, 460px) - 2 * var(--edge) - 32px) / var(--letters, 8) * 1.75), calc(27px + var(--more))); font-weight: 900; letter-spacing: -.02em; }
 .k-field-note { padding: 0 4px; opacity: 1; color: var(--sub); }
@@ -358,7 +361,7 @@ button.k-item:active::after { opacity: .08; transition-duration: 0s; }
 .k-item-start { flex: none; display: flex; }
 /* A word is never broken while there is another way: what stands at the end goes under it first. */
 .k-item-body { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; }
-.k-item-main { flex: 1 1 min-content; min-width: 0; max-width: 100%; display: flex; flex-direction: column; gap: 1px; }
+.k-item-main { flex: 1 1 min-content; min-width: 0; max-width: 100%; overflow-wrap: break-word; display: flex; flex-direction: column; gap: 1px; }
 .k-item-name { font-size: 1.0625rem; font-weight: 760; line-height: 1.22; }
 .k-item-sub { font-size: .90625rem; font-weight: 600; line-height: 1.34; opacity: .74; }
 .k-item-end { flex: 0 1 auto; min-width: min-content; max-width: 45%; margin-left: auto; text-align: end; font-weight: 760; }
