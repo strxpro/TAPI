@@ -248,7 +248,8 @@ function policy(scripts, env) {
   return [
     "default-src 'none'",
     `script-src ${scripts.map(sha256).join(' ')}`,
-    'worker-src blob:',
+    // data: is how MapLibre starts its worker where the page has no origin of its own (a file, a sandboxed preview).
+    'worker-src blob: data:',
     "style-src 'unsafe-inline'",
     'font-src data:',
     `img-src data: blob: https:${local}`,
