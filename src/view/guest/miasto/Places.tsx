@@ -111,7 +111,7 @@ export default function Places({ params, entryKey, active }: ScreenProps<'guest.
       ) : (
         <>
           <ul className="ms-grid" aria-label={count}>{list.map((venue) => <Place key={venue.id} venue={venue} />)}</ul>
-          {list.length ? null : <Empty title={hour ? o('noneAt') : t('noneText')} next={{ name: w.buttons.clear, onPress: () => { feel('cofnij'); setRange('0'); want(NO_FILTERS); if (hour) router.setParams(entryKey, {}); } }} />}
+          {list.length ? null : !filters && !hour && range === '0' ? <Empty title={o('quiet', { town: f.pick(town.name) })} next={{ name: w.buttons.back, onPress: () => { feel('cofnij'); void router.back(); } }}>{o('nonePlaces')}</Empty> : <Empty title={hour ? o('noneAt') : t('noneText')} next={{ name: w.buttons.clear, onPress: () => { feel('cofnij'); setRange('0'); want(NO_FILTERS); if (hour) router.setParams(entryKey, {}); } }} />}
           {venues.hasMore ? <Button look="soft" busy={venues.loadingMore} onPress={() => void venues.loadMore()}>{t('more')}</Button> : null}
           {venues.moreError ? <p className="od-say">{problem?.title}<TextButton onPress={() => void venues.loadMore()}>{w.buttons.retry}</TextButton></p> : null}
         </>

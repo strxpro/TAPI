@@ -46,7 +46,7 @@ function OfTown({ town, entryKey, active }: ScreenProps<'guest.city'> & { town: 
   const problem = useProblem(venues.error);
   const [hue, setHue] = useState<Barwa | null>(FIRST);
   const [venue, setVenue] = useState<VenueCard | null>(null);
-  useLight(entryKey, hue !== FIRST ? hue : (venue ?? (venues.status === 'ready' && !city.venues.length ? SKY : null)));
+  useLight(entryKey, hue !== FIRST ? hue : (venue ?? (venues.status === 'error' || (venues.status === 'ready' && !city.venues.length) ? SKY : null)));
 
   const toTop = useCallback(() => box.current?.scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }), []);
   useEffect(() => router.onReselect((tab) => tab === 'guest.city' && toTop()), [toTop]);

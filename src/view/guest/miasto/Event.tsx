@@ -96,7 +96,7 @@ function Sheet({ event, entryKey, active, close }: { event: EventCard & Partial<
       <Screen scroll scrollRef={list} ground="full" className="ev-page" left={<span className="ev-kind">{eventKind(words, event)}</span>} onClose={close}
         {...(buy && { footer: <Button icon="ticket" onPress={buy}>{price && event.priceGrosze ? `${t('ticket')}, ${price}` : t('ticket')}</Button> })}
       >
-        <div className="ev-big" data-morph={`event-${event.id}`} data-off={gone || undefined}><Rzecz picture={photo} {...(event.venue && { kind: event.venue.kind })} size={236} /></div>
+        <div className="ev-big" data-morph={`event-${event.id}`} data-off={gone || undefined}><Rzecz picture={photo} {...(event.venue && { kind: event.venue.kind })} size={window.innerHeight < 700 ? 176 : 236} /></div>
         <p className="ev-when"><b>{on ? t('nowOn') : f.time(event.startsAt)}</b><span>{[on ? when.time : when.day, span ? t('till', { time: span }) : null].filter(Boolean).join(', ')}{f.daysAway(event.startsAt, { now }) > 1 ? <> <small>{f.date(event.startsAt)}</small></> : null}</span></p>
         <div data-share="title"><Nazwa as="h1" max={46} lines={3}>{title}</Nazwa></div>
         {gone ? <div className="e-gone" role="status"><b>{event.cancelled ? t('cancelled') : t('over')}</b><span>{event.cancelled ? t('cancelledText') : t('overText')}</span></div> : null}
