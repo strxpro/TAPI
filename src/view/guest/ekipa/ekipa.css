@@ -224,7 +224,7 @@ button.cr-row:active, .cr-row:has(> .cr-cover:active) { transform: scale(0.98); 
 .zn-note { font-size: var(--t-body); font-weight: 600; line-height: 1.4; color: var(--sub); }
 
 /* a friend's page */
-.zn-fbar { display: flex; justify-content: space-between; }
+.zn-fbar { display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding-right: var(--avatar-room, 0px); }
 .zn-hero { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
 .zn-hero-face { position: relative; display: grid; place-items: center; border-radius: 50%; }
 .zn-hero-face { border-radius: 0; }

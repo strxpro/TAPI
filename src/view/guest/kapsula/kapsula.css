@@ -34,7 +34,7 @@
 /* ── one capsule and making one ── */
 .ka { width: 100%; height: 100%; }
 .ka .k-main { display: flex; flex-direction: column; gap: 14px; min-height: 100%; }
-.ka header.ka-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ka header.ka-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding-right: var(--avatar-room, 0px); }
 .ka header.ka-top > ol { flex: 1; display: flex; gap: 6px; list-style: none; max-width: 150px; margin-right: auto; }
 .ka header.ka-top > ol > li { flex: 1; height: 8px; border-radius: 5px; background: var(--black); opacity: .2; transition: opacity var(--fade) linear; }
 .ka header.ka-top > ol > li[data-on] { opacity: 1; }

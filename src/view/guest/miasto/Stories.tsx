@@ -10,6 +10,7 @@ import { onTick } from '../../motion';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
 import { router, sheets } from '../../shell/app';
+import { useNoAvatar } from '../../shell/bar';
 import { useLight } from '../../shell/light';
 import type { ScreenProps } from '../../shell/routes';
 import { copy } from './copy';
@@ -74,6 +75,7 @@ function Player({ queue, entryKey, active, close }: { queue: readonly StoryRing[
   const spent = useRef(0);
   const ring = queue[place.ring] ?? queue[0];
   useLight(entryKey, ring?.venue ?? null);
+  useNoAvatar(entryKey);
   const list = useMemo(() => (ring ? alive(ring, client.serverNow()) : []), [ring, place.story]);
   const story = list[Math.min(place.story, list.length - 1)];
   const picture = useMedia(story?.photo?.ref);

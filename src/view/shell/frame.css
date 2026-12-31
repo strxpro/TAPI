@@ -40,7 +40,7 @@
 .layer[data-face] { --avatar-room: 60px; }
 [data-frame=guest] .layer[data-face] { --avatar-room: 118px; }
 /* Search stands in the corner of every screen, so what a head has at its right ends before it. */
-[data-frame=guest] .layer.deep:not([data-full]) { --avatar-room: 58px; }
+[data-frame=guest] .layer.deep:not([data-full], [data-bare]) { --avatar-room: 58px; }
 
 /* A tab that was never opened, seen while a finger pulls it in: its sign, its name, the shape of a list. */
 .layer[data-swiped] { background: var(--paper); box-shadow: 0 0 60px -20px rgb(22 24 28 / 0.35); }
@@ -68,7 +68,7 @@
 .frame[data-demo] .layer:not(.deep) { --safe-top: calc(var(--phone-top) + var(--mark-row)); }
 /* A screen that opens starts on the same line as a tab, so search stands beside its head and not across it. */
 .frame[data-demo] { --under-mark: calc(var(--phone-top) + var(--mark-row)); }
-.frame[data-demo] .layer.deep:not([data-full]) { --safe-top: var(--under-mark); --mark-row: 0px; }
+.frame[data-demo] .layer.deep:not([data-full], [data-bare]) { --safe-top: var(--under-mark); --mark-row: 0px; }
 .frame[data-demo][data-offline] .layer:not(.deep) { --safe-top: calc(var(--phone-top) + var(--mark-row) + var(--strip-row, 0px)); }
 .demo-mark { position: absolute; z-index: 4; top: calc(var(--safe-top, 0px) + var(--mark-row) / 2 - 22px); left: 50%; min-width: 76px; height: 44px; transform: translateX(-50%); display: grid; place-items: center; transition: opacity var(--fade); }
 .demo-mark span { display: flex; align-items: center; gap: 6px; height: calc(var(--mark-row) - 2px); padding: 0 9px; border-radius: 999px; background: var(--soft); color: var(--acct); font-size: 0.6875rem; line-height: 1; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }

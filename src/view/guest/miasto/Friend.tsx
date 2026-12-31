@@ -6,6 +6,7 @@ import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
 import { Button, Empty, feel, Field, Hold, Offline, Icon, Person, Problem, Screen, useAct, Wait, ZnakLokalu } from '../../kit';
 import { router } from '../../shell/app';
+import { useNoAvatar } from '../../shell/bar';
 import { useLight } from '../../shell/light';
 import type { ScreenProps } from '../../shell/routes';
 import { copy } from './copy';
@@ -41,6 +42,7 @@ export default function Friend({ params, entryKey, active }: ScreenProps<'guest.
   useEffect(() => { if (id && active) void tell({ momentIds: [id] }); }, [id, active, tell]);
   const hue = useMemo(() => ({ id: params.personId }), [params.personId]);
   useLight(entryKey, hue);
+  useNoAvatar(entryKey);
   const close = () => void router.back();
   if (all.status === 'loading') return <Screen onClose={close}><Wait blocks={[2]} /></Screen>;
   if (all.status === 'error') return <Screen onClose={close}>{all.error.code === 'offline' ? <Offline onAgain={all.refetch} /> : <Problem onAgain={all.refetch}>{problem?.body}</Problem>}</Screen>;

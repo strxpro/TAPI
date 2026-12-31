@@ -10,6 +10,7 @@ import { useFormat, useT } from '../../i18n/core';
 import { Empty, feel, Icon, Person, Screen, shake, Wait, ZnakLokalu } from '../../kit';
 import { onTick } from '../../motion';
 import { router, sheets } from '../../shell/app';
+import { useNoAvatar } from '../../shell/bar';
 import { useLight } from '../../shell/light';
 import type { ScreenProps } from '../../shell/routes';
 import { barwa, hueFor } from '../../theme';
@@ -80,6 +81,7 @@ function Player({ queue, rings, first, entryKey, active, close }: { queue: reado
   const one = list[Math.min(place.at, list.length - 1)];
   const hue = one?.theme ? THEME_HUE[one.theme] : { id: ring?.person.id ?? '' };
   useLight(entryKey, hue);
+  useNoAvatar(entryKey);
   const picture = useMedia(one?.photo?.ref);
   const ready = Boolean(one) && (!one?.photo || picture.url !== null || picture.error !== null || loaded === one.id);
   const id = one?.id;

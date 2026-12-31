@@ -73,7 +73,7 @@ export const Layer = memo(function Layer({ entry, active, deep, face, full }: La
   const built = useDeferredValue(true, deep || !started);
   useEffect(() => void (started = true), []);
   return (
-    <section ref={stage.layer(entry.key)} className={deep ? 'layer deep' : 'layer'} data-screen={entry.name} data-key={entry.key} data-face={(!deep && face) || undefined} data-full={full || undefined}>
+    <section ref={stage.layer(entry.key)} className={deep ? 'layer deep' : 'layer'} data-screen={entry.name} data-key={entry.key} data-face={(!deep && face) || undefined} data-full={full || undefined} data-bare={!face || undefined}>
       <Light entryKey={entry.key} />
       <div className="layer-body">
         <ErrorBoundary resetKey={entry.key} {...(deep ? { onBack: () => router.back() } : {})} onRestart={app.restart} render={(props) => <Stuck {...props} />}>
