@@ -60,9 +60,9 @@ const WAY = {
   'biz-hours': /^(Godziny otwarcia|Opening hours|Orari di apertura)/, 'biz-reviews': /^(Opinie gości|Guest reviews|Recensioni)/, 'biz-stands': /^(Kod QR i stojak|QR code and stand|Codice QR)/,
   'biz-plan': /^(Pakiet i płatności|Plan and billing|Piano)/, 'biz-team': /^(Zespół|Team)/, 'biz-results': /^(Wyniki|Results|Risultati)/, 'biz-settings': /^(Ustawienia|Settings|Impostazioni)/,
 };
-/** Opens a part of a tab, wherever it stands on the page. */
+/** Opens a part of a tab, wherever it stands on the page. The other tabs wait ready beside it, inert, and can have the same tile. */
 export async function part(h, id) {
-  const way = WAY[id] ? h.page.locator('.su').getByRole('button', { name: WAY[id] }).last() : h.page.locator(`[data-morph="${id}"]`).last();
+  const way = WAY[id] ? h.page.locator('.su').getByRole('button', { name: WAY[id] }).last() : h.page.locator(`:not([inert] *)[data-morph="${id}"]`).last();
   await way.evaluate((element) => element.scrollIntoView({ block: 'center' }));
   await h.wait(150);
   await h.tap(way);
