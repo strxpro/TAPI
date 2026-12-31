@@ -23,7 +23,7 @@ const FALLS = 0.16;
 /** The town steps aside, so that the name of the level does not lie on the place one is going to, px. */
 const ASIDE = 76;
 /** How far under the point of a pin and over its head a name may stand, and how far the town goes up or down for that at most, px. */
-const CLEAR = { under: 34, over: 142, most: 88 } as const;
+const CLEAR = { under: 48, over: 142, most: 104 } as const;
 /** A thumb that has gone so far has pulled the whole wheel out, px; and this much of it comes at once. */
 const PULL = 60;
 const PEEPS = 0.12;
