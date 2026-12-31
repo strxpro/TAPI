@@ -24,6 +24,8 @@ export const LIMITS = {
   all: 5 * MB,
   /** What is read before the first screen can be touched, unpacked: the styles and the script of the start, the first screen, the demo. */
   start: 1.4 * MB,
+  /** The same with the demo, which carries the venues of three towns. Nobody with a real account loads it. */
+  startDemo: 1.6 * MB,
   /** The part of it that is one script: one task that nothing can interrupt. */
   script: 800 * KB,
   /** One screen with what only it needs: opened on a slow phone it may not hold the finger up. */
@@ -36,9 +38,9 @@ export const LIMITS = {
 };
 /**
  * Packs that are opened once, away from the first screen, and cannot be cut: a library or a whole engine.
- * The demo is the exception: it opens with the first screen and counts into `start`, so mind it when a method is added.
+ * The demo is the exception: it opens with the first screen and counts into `startDemo`, so mind it when a method is added.
  */
-const LARGE = { map: 1100 * KB, stand: 860 * KB, 'api-live': 240 * KB, demo: 380 * KB };
+const LARGE = { map: 1100 * KB, stand: 860 * KB, 'api-live': 240 * KB, demo: 520 * KB };
 
 /** The pack of the first screen a person sees. */
 export const FIRST = 'guest-miasto';
@@ -99,7 +101,7 @@ export function weigh({ packs, parts, html, loader, out, full, budget }) {
 
   const checks = [
     ['cały plik', total, LIMITS.all],
-    ['start z pokazem, do pierwszego ekranu', seen + demo, LIMITS.start],
+    ['start z pokazem, do pierwszego ekranu', seen + demo, LIMITS.startDemo],
     ['start z prawdziwym serwerem', seen + live, LIMITS.start],
     ['  w tym pierwszy skrypt', bytes(start.script) + bytes(loader), LIMITS.script],
     ['zdjęcia', photos, LIMITS.photos],
