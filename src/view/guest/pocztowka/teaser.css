@@ -7,16 +7,22 @@
 .pz-peek-things { flex: none; display: flex; align-items: center; }
 .pz-peek-things > * + * { margin-left: -10px; }
 
-.pz-peek[data-look=pocket] { z-index: -1; height: 38px; margin: -8px 10px -16px; animation: pz-peek 520ms 220ms var(--ease-spring) backwards; }
-.pz-peek[data-look=pocket] .pz-peek-paper { position: absolute; inset: 0 0 -40px; padding: 0 14px 42px 18px; gap: 10px; border-radius: 20px 20px 0 0; rotate: -1.6deg; }
+.pz-peek[data-look=pocket] { z-index: -1; height: 46px; margin: -8px 10px calc(var(--pz-over) * -1); animation: pz-peek 520ms 220ms var(--ease-spring) backwards; }
+/* All of the date and the town over the edge of the first block: the paper lies askew, so on the left there is less of it than on the right. */
+.pz-peek[data-look=pocket] .pz-peek-paper { position: absolute; inset: 0 0 -64px; padding: 7px 14px 0 18px; gap: 10px; align-items: flex-start; border-radius: 20px 20px 0 0; rotate: -1.6deg; }
 /* The finger has a little more than the eye. */
 .pz-peek[data-look=pocket]::after { content: ''; position: absolute; inset: -8px 0 0; }
-.pz-peek[data-look=pocket] .pz-peek-things { margin-top: 2px; }
+.pz-peek[data-look=pocket] .pz-peek-things { margin-top: -5px; }
 .pz-peek[data-look=pocket] small { font-size: var(--t-note); }
 /* Behind the letters over it and the board under it, but not behind the page: a finger has to find it. */
-.ty-page:has(> .pz-peek) { isolation: isolate; }
-/* The board gives it room, a little from every row, so that all of it still stands on one glass. */
-.ty-page:has(> .pz-peek) .ty-board { grid-template-rows: minmax(108px, 1.2fr) minmax(90px, 1fr) minmax(70px, .74fr); }
+.ty-page:has(> .pz-peek) { --pz-over: 16px; isolation: isolate; }
+/* The board gives it room, a little from every row, so that all of it still stands on one glass, and the prize does not stand on the letters. */
+.ty-page:has(> .pz-peek) .ty-board { grid-template-rows: minmax(116px, 1.12fr) minmax(90px, 1fr) minmax(70px, .73fr); }
+/* The empty strip over the first block belongs to the card: a finger on its letters means the card. */
+.ty-page:has(> .pz-peek) .ty-board { pointer-events: none; }
+.ty-page:has(> .pz-peek) .ty-cell { pointer-events: auto; }
+.ty-page:has(> .pz-peek) .ty-thing { scale: .86; transform-origin: 60% 100%; }
+.ty-page:has(> .pz-peek) .ty-pile { scale: .84; transform-origin: 50% 0; }
 .pz-peek[data-look=pocket]:active .pz-peek-paper { transform: translateY(-8px); transition-duration: var(--press); }
 @keyframes pz-peek { from { transform: translateY(64px); } }
 
@@ -25,4 +31,5 @@
 .pz-peek[data-look=small]:active .pz-peek-paper { transform: scale(.95); transition-duration: var(--press); }
 .pz-peek[data-look=small] .pz-peek-things { margin-top: -14px; }
 @keyframes pz-peek-in { from { opacity: 0; transform: translateY(20px) scale(.6) rotate(-16deg); } }
+@media (max-height: 700px) { .ty-page:has(> .pz-peek) { --pz-over: 8px; } }
 @media (prefers-reduced-motion: reduce) { .pz-peek[data-look] { animation: k-in var(--fade) linear backwards; } }

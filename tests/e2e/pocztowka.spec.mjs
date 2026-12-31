@@ -223,6 +223,23 @@ test('pocztówka: wystaje z panelu profilu i wchodzi pod palcem; kto nigdzie nie
   await expect.poll(() => screenName(h)).not.toBe('guest.postcard');
 });
 
+for (const [width, height, locale] of [[390, 844, 'pl'], [360, 640, 'pl'], [320, 640, 'it']]) {
+  test(`pocztówka: w panelu data i miasto stoją całe nad „Nagrodami” (${width}×${height}, ${locale})`, { ...phone, width, height, locale }, async (h) => {
+    await become(h, 0);
+    const peek = panel(h).locator('.pz-peek');
+    await expect(peek).toBeVisible();
+    await h.wait(900);
+    // All of the letters can be seen, and a finger on them means the card.
+    const [low, top, free] = await panel(h).evaluate((page) => {
+      const boxes = [...page.querySelectorAll('.pz-peek .nazwa, .pz-peek small')].map((el) => el.getBoundingClientRect());
+      const free = boxes.every(({ x, y, width, height }) => [0.04, 0.5, 0.96].every((part) => document.elementFromPoint(x + width * part, y + height * 0.7)?.closest('.pz-peek')));
+      return [Math.max(...boxes.map(({ bottom }) => bottom)), page.querySelector('[data-cell=rewards] > *').getBoundingClientRect().top, free];
+    });
+    expect(low).toBeLessThanOrEqual(top + 2);
+    expect(free).toBe(true);
+  });
+}
+
 test('pocztówka: po zeskanowaniu czeka obok „Dalej”, z miejscem, w którym się właśnie jest', phone, async (h) => {
   await signIn(h);
   await signIn(h, 'nowa@example.org', 'Nowa');
