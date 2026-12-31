@@ -244,9 +244,14 @@ Pełne kroki i sposób sprawdzenia pokazuje skrypt.
 |---|---|---|---|
 | G-EKIPA-01 | P0 | W Ekipie są tylko prawdziwi ludzie | e2e, unit |
 | G-EKIPA-03 | P0 | Znajomość i blokada: decyduje osoba, której dotyczą | db |
+| G-EKIPA-06 | P0 | Kapsuła przed otwarciem: treści nie dostaje nikt, także autor i admin | db, e2e |
+| G-EKIPA-07 | P0 | Relację znajomego widzą tylko znajomi, nieukryci, przez dobę; plik też | db, e2e |
+| G-EKIPA-08 | P0 | Znajomy na mapie tylko przy lokalu i tylko po własnym „Jestem tu” | db, e2e |
 | G-EKIPA-02 | P1 | Zaproszenie: własny kod, na 7 dni, na 20 osób | e2e, db |
 | G-EKIPA-04 | P1 | Ranking tylko z punktów za stuknięcia i tylko za zgodą | db, e2e |
 | G-EKIPA-05 | P1 | Gdzie byli znajomi: tylko za zgodą, sam dzień | db |
+| G-EKIPA-09 | P1 | Grupa: prośba, zgoda, cicha odmowa; ludzi i rozmowy z zewnątrz nie widać | db, e2e |
+| G-EKIPA-10 | P1 | Relacje, kapsuły i grupy po usunięciu konta: ani śladu | db |
 
 ### `guest/pokoj`
 

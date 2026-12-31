@@ -46,6 +46,9 @@ Jeden słownik dla wszystkich ekranów. Gotowe słowa w trzech językach są w `
 | strona lokalu | wizytówka | page | scheda | profil, karta |
 | obiekt | lokal | venue | locale | biznes, punkt, placówka |
 | krótka wiadomość ze zdjęciem | relacja | story | storia | stories |
+| to samo od znajomego | relacja znajomego | friend’s story | storia di un amico | status, post, moment |
+| zdjęcia i słowa zamknięte na później | kapsuła czasu | time capsule | capsula del tempo | sejf, list w butelce |
+| ekipa, do której można poprosić o wejście | grupa, otwarta grupa | group, open group | gruppo, gruppo aperto | kanał, społeczność |
 | trasa na dzień | plan dnia | day plan | itinerario | trip, AI Planner |
 | znajomi w TAPI | ekipa | crew | squadra | kontakty |
 | pokój z czatem i głosowaniem | wspólny wieczór | night out | serata | pokój, room, grupa |

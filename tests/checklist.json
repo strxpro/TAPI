@@ -3103,6 +3103,133 @@
     "from": []
   },
   {
+    "id": "G-EKIPA-06",
+    "title": "Kapsuła przed otwarciem: treści nie dostaje nikt, także autor i admin",
+    "folder": "guest/ekipa",
+    "severity": "P0",
+    "steps": [
+      "Włóż słowa, zdjęcie i głosówkę, zamknij kapsułę",
+      "Zajrzyj do niej, do pobranych danych i do panelu, jako autor, druga osoba, obcy i admin",
+      "Otwórz ją w jej dniu albo po powrocie do lokalu"
+    ],
+    "expect": [
+      "Przed otwarciem widać tylko, kto się dorzucił i ile zostało",
+      "Plik się nie otwiera, a rzeczy nie da się zgłosić",
+      "Po otwarciu wszystko widzą wszyscy w środku i nikt więcej"
+    ],
+    "test": [
+      {
+        "kind": "db",
+        "how": "supabase/tests/spolecznosc-atak.mjs: każda funkcja do czytania w imieniu czterech osób, w trzech stanach kapsuły"
+      },
+      {
+        "kind": "e2e",
+        "how": "założenie, dorzucenie, zamknięcie i otwarcie palcem; przed otwarciem na ekranie nie ma słów, które wpadły do środka"
+      }
+    ],
+    "from": []
+  },
+  {
+    "id": "G-EKIPA-07",
+    "title": "Relację znajomego widzą tylko znajomi, nieukryci, przez dobę; plik też",
+    "folder": "guest/ekipa",
+    "severity": "P0",
+    "steps": [
+      "Dodaj relację z lokalem i ukryj ją przed jedną osobą",
+      "Obejrzyj ją jako znajomy, ukryty i obcy, także na karcie lokalu",
+      "Przesuń zegar o dobę"
+    ],
+    "expect": [
+      "Ukryta osoba nie widzi relacji i nie dowiaduje się dlaczego",
+      "Po dobie relacji nie ma nigdzie, a z odpowiedzi zostają same słowa"
+    ],
+    "test": [
+      {
+        "kind": "db",
+        "how": "supabase/tests/spolecznosc-atak.mjs: ukryty, obcy, admin, były znajomy, po dobie, po sprzątaniu zegara"
+      },
+      {
+        "kind": "e2e",
+        "how": "dodanie, odpowiedź, kto widział, ukrycie i karta lokalu"
+      }
+    ],
+    "from": []
+  },
+  {
+    "id": "G-EKIPA-08",
+    "title": "Znajomy na mapie tylko przy lokalu i tylko po własnym „Jestem tu”",
+    "folder": "guest/ekipa",
+    "severity": "P0",
+    "steps": [
+      "Wyślij „Jestem tu” z ulicy, a potem z lokalu",
+      "Dotknij „Już mnie tu nie ma”"
+    ],
+    "expect": [
+      "Punkt z ulicy jest tylko w rozmowie",
+      "Przy lokalu widać osobę, dotknięcie otwiera jej stronę",
+      "Po „Już mnie tu nie ma” znika od razu"
+    ],
+    "test": [
+      {
+        "kind": "db",
+        "how": "supabase/tests/spolecznosc-atak.mjs: punkt na ulicy, brak stuknięcia, obcy, koniec „Jestem tu”"
+      },
+      {
+        "kind": "e2e",
+        "how": "pinezka lokalu ze znajomym, wejście na jego stronę i powrót"
+      }
+    ],
+    "from": []
+  },
+  {
+    "id": "G-EKIPA-09",
+    "title": "Grupa: prośba, zgoda, cicha odmowa; ludzi i rozmowy z zewnątrz nie widać",
+    "folder": "guest/ekipa",
+    "severity": "P1",
+    "steps": [
+      "Pokaż ekipę miejscowości, poproś o wejście z innego konta",
+      "Odmów, potem cofnij prośbę i wyślij znowu",
+      "Wpuść więcej osób, niż jest miejsc"
+    ],
+    "expect": [
+      "Z zewnątrz widać nazwę, opis i liczbę osób, nic więcej",
+      "Po odmowie proszący dalej widzi, że czeka",
+      "Nadmiarowe osoby dostają „pełne”"
+    ],
+    "test": [
+      {
+        "kind": "db",
+        "how": "supabase/tests/spolecznosc-atak.mjs: zamknięta ekipa, obcy, odmowa, dziewięć zgód naraz na trzy miejsca, konto z dzisiaj"
+      },
+      {
+        "kind": "e2e",
+        "how": "szukanie, prośba i zgoda na dwóch kontach pokazu"
+      }
+    ],
+    "from": []
+  },
+  {
+    "id": "G-EKIPA-10",
+    "title": "Relacje, kapsuły i grupy po usunięciu konta: ani śladu",
+    "folder": "guest/ekipa",
+    "severity": "P1",
+    "steps": [
+      "Usuń konto osoby, która ma relację, rzecz w kapsule i prowadzi grupę"
+    ],
+    "expect": [
+      "Jej słów i plików nie ma w żadnej tabeli",
+      "Kapsuła i grupa zostają u reszty, z nowym opiekunem",
+      "Usuwanie naraz z odpowiadaniem nikogo nie zakleszcza"
+    ],
+    "test": [
+      {
+        "kind": "db",
+        "how": "supabase/tests/spolecznosc-atak.mjs: szukanie słów we wszystkich tabelach po account.delete, dziesięć usunięć naraz z innymi działaniami"
+      }
+    ],
+    "from": []
+  },
+  {
     "id": "G-POKOJ-01",
     "title": "Do pokoju wchodzi tylko ktoś z kodem",
     "folder": "guest/pokoj",
