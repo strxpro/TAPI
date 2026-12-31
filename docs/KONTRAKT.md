@@ -863,6 +863,7 @@ Blokady bierzemy zawsze w tej kolejności, inaczej dwie transakcje zablokują si
 | `messages` · `talks` · `members` w rozmowach | `TALK.messagesPerMinute`, głosówki `TALK.voicesPerDay` · `TALK.crewsPerPerson`, przypięte `TALK.pinnedPerPerson` · `TALK.crewMembers` |
 | `photos` | `ROOM.photosPerPerson`, w rozmowie `TALK.photosPerDay`, w lokalu `PLANS[plan].photos` |
 | `offers` · `stories` · `events` · `team` | `PLANS[plan]` |
+| `films` | `FILM.perDay` |
 | `venues` · `menu_items` | `LIMITS.venuesPerPerson` · `LIMITS.menuItems` |
 | `friends` · `plans` | `FRIENDS.max` · `PLANNER.savedPerPerson` |
 | `follows` · `recommended` | `FOLLOW.max` · `RECOMMEND.max` |
@@ -938,6 +939,7 @@ Migrację tworzymy z tego obiektu, nie przepisujemy ręcznie. Zmiana liczby = zm
 | Do czego | Kto zobaczy |
 |---|---|
 | profil, lokal, menu, oferta, relacja, wydarzenie, atrakcja | każdy (`public/…`) |
+| film w relacji lokalu | każdy (`film/…`), dopóki relacja trwa |
 | zdjęcia z pokoju | członkowie pokoju, po odsłonięciu; admin, gdy ktoś zgłosił zdjęcie (`private/…`) |
 | zdjęcie i głosówka z rozmowy, zdjęcie ekipy | osoby w tej rozmowie, dopóki w niej są; admin, gdy ktoś zgłosił wiadomość (`private/…`) |
 | zdjęcie z relacji znajomego | autor i znajomi, którzy ją widzą, przez dobę; admin, gdy ktoś ją zgłosił (`private/…`) |
@@ -947,6 +949,8 @@ Migrację tworzymy z tego obiektu, nie przepisujemy ręcznie. Zmiana liczby = zm
 Przed odsłonięciem pilnuje też sam magazyn, nie tylko metoda. Ścieżka pliku jest losowa i nie zawiera numeru osoby.
 
 Plik działa dopiero, gdy metoda go podepnie, i tylko temu, kto go wysłał. Niepodpięty znika po dobie.
+
+**Film w relacji** (`Story.video`, liczby w `FILM`): MP4 z obrazem H.264, do 15 s i 24 MB. `Story.photo` to zawsze jego pierwsza klatka, więc kto filmu nie zna albo nie może puścić, pokazuje zdjęcie. Telefon najpierw przycina i zmniejsza film (dłuższy bok do 1280 px) i gubi przy tym miejsce nagrania, potem wysyła klatkę przez `media.upload(…, 'story')`, a film przez `media.uploadFilm`, z postępem i przerywaniem. Z biblioteki bierze film do 90 s i 60 MB. Przez most idzie w kawałkach (`film.get`, `film.part`, `film.drop`). Po relacji film znika w nocy; w pokazie leży w pamięci telefonu.
 
 ## Tryb „Pokaz”
 
