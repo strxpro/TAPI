@@ -67,6 +67,7 @@ Lokal, którego nie ma, odpowiada tak samo jak cudzy: `not_allowed: role`. Baza 
 | `venues.surprise` | każdy | czyta | „Nie wiem”: jedno otwarte miejsce. |
 | `venues.cards` | każdy | czyta | Polecane e-wizytówki: telefon, strona, Instagram, Facebook, profil Google, e-mail. |
 | `venues.viewed` | każdy | zmienia | Wizytówka naprawdę otwarta. Dodaje jeden do licznika dnia, nie zapisuje czyje. Woła się ją przez `countView()`. |
+| `venues.google` | każdy | zmienia | Które to miejsce w Google, żeby Google narysował swoją kartę. Liczy każde otwarcie. Domyślnie wyłączone (`google`). Opis: `docs/GOOGLE.md`. |
 | `events.list` | każdy | czyta | Wydarzenia lokali i miasta. |
 | `events.get` | każdy | czyta | Jedno wydarzenie. |
 | `search.suggest` | każdy | czyta | Podpowiedzi pod polem szukania: lokal, wydarzenie, kategoria, cecha, dzielnica. |
@@ -961,7 +962,7 @@ Plik działa dopiero, gdy metoda go podepnie, i tylko temu, kto go wysłał. Nie
 - **Dopisek** (31.12.2026): wygląd zdjęcia i e-wizytówki, dwie metody. Wszystkie nowe pola są nieobowiązkowe.
   - Zdjęcie może mieć przybliżenie (`zoom`, 1–3), odcień (`hue`, 0–359; `null` = zdjęcie bez wyraźnego koloru) i wycinek (`cut`): tę samą rzecz bez tła, z miejscem w zdjęciu albo z ustawieniem przed oknem. Odcień i kadr liczy telefon przy wysyłaniu zdjęcia. Wycinek to plik PNG albo WebP wysłany jako `cut`; baza trzyma go tak długo jak zdjęcie.
   - Odcień lokalu: wybrany przez właściciela albo, gdy nic nie wybrał, z pierwszego zdjęcia.
-  - **E-wizytówka pokazuje tylko to, co wpisał lokal**, i datę ostatniej zmiany. `googleProfile` to link podany przez właściciela. Z Google nie bierzemy żadnych danych i nigdzie tak nie piszemy.
+  - **E-wizytówka pokazuje tylko to, co wpisał lokal**, i datę ostatniej zmiany. `googleProfile` to link podany przez właściciela. Z Google nie bierzemy żadnych danych do e-wizytówki i nigdzie tak nie piszemy.
   - **Kolejność polecanych e-wizytówek** jest taka sama dla wszystkich i nie można jej kupić: najpierw otwarte teraz, dalej losowanie, codziennie nowe, każdy lokal z tą samą szansą. Biorą udział lokale widoczne dla gości, które podały choć jeden kontakt. Ekran mówi o tym jednym zdaniem.
 - **Dopisek** (31.12.2026): miasto, 10 metod: `follows.*`, `venues.nearby`, `search.suggest`, `map.stats`, `biz.recommend.*`. Wszystkie nowe pola są nieobowiązkowe.
   - `venues.list`: filtry `district`, `traits`, `minRating`, `hasEvent`, `followed`, trzeci poziom w `maxPriceLevel` i kolejność `new`, `cheap`, `popular`. `events.list`: `district` i `followed`.
@@ -1000,3 +1001,4 @@ Plik działa dopiero, gdy metoda go podepnie, i tylko temu, kto go wysłał. Nie
   - Powiadomienia `letter_reply` (gość) i `biz_letter_new` (cały zespół, przełącznik ten sam co przy opiniach). `BizToday.letters` = ile rozmów czeka na odpowiedź.
 - **Dopisek** (31.12.2026): lokale z listy. Metoda `admin.venues.saveListed`, pola `listed`, `sample`, `kindName` i `alcohol` w wizytówce, `listing` w szczegółach, prośba `venue` w `profile.wish`, powód `take_down` w `reports.create`. Wszystkie nowe pola są nieobowiązkowe. Opis: „Lokal z listy”.
 - **Dopisek** (31.12.2026): panel. `ReportCase.voice` (głosówka z rozmowy albo z otwartej kapsuły; admin odsłucha ją, dopóki sprawa jest otwarta), `AdminVenueRow.town` i `checkedOn`, `admin.venues.list` z `listed: true` (tylko lokale z listy, najdawniej sprawdzone na górze) i metoda `admin.venues.checked` („sprawdzone dziś”). Migracja `0045_panel`.
+- **Dopisek** (31.12.2026): Google. Metoda `venues.google` (numer miejsca i klucz do strony, na której Google rysuje kartę; `null` = Google nie zna miejsca) i przełącznik `google`, na start wyłączony. W pokazie zawsze `not_allowed: off`. Oceny z Google nie przechodzą przez nasz serwer, nie są zapisywane i nie wchodzą do średniej ani do kolejności. Migracja `0043_google`, liczby `GOOGLE_CARD`.
