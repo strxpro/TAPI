@@ -62,7 +62,9 @@ export function useDiscovery(pins: readonly VenuePin[]): Discovery {
   return useMemo(() => {
     const all = fog?.total ?? counted?.all ?? new Set(pins.map((pin) => fogCell(pin.lat, pin.lng))).size;
     const seen = Math.min(fog?.cells.length ?? counted?.seen ?? 0, all);
-    return { quarters: { seen, all }, places: { seen: pins.filter((pin) => pin.visited).length, all: pins.length }, share: all ? seen / all : 0 };
+    // Only a sign can be touched, and a place from our list has none yet.
+    const ours = pins.filter((pin) => !pin.listed);
+    return { quarters: { seen, all }, places: { seen: ours.filter((pin) => pin.visited).length, all: ours.length }, share: all ? seen / all : 0 };
   }, [fog, counted, pins]);
 }
 

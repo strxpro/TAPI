@@ -280,6 +280,11 @@ function decide(ctx: Ctx, post: Post, matter: QueueRow, approve: boolean, said: 
       };
       if (!approve) return refuse(member.id, member.personId, statement);
       if (member.application?.nip) db.patch('venues', venue.id, { nip: member.application.nip });
+      // The card passes to its owner: from now on it says what they say, and the voices „Zaproś ten lokal” have done their work.
+      if (venue.listing) {
+        db.patch('venues', venue.id, { listing: null, publicSince: ctx.at, updatedAt: ctx.at });
+        for (const wish of db.all('wishes')) if (wish.venueId === venue.id) db.remove('wishes', wish.id);
+      }
       db.patch('members', member.id, { access: 'active', role: 'owner', decidedAt: ctx.at, application: null });
       post({ to: member.personId, kind: 'biz_venue_verified', link: { to: 'biz_today', venueId: venue.id }, vars: { venue: venue.name }, venueId: venue.id });
       // One owner was found, so the other requests for the same venue are answered too.

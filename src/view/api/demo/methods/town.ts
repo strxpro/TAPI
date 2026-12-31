@@ -54,7 +54,7 @@ function beside(ctx: Ctx, venue: VenueRow): { venue: VenueRow; why: NearbyVenue[
     return other && isPublic(other) ? [{ venue: other, why: isMutual(ctx, row) ? 'mutual' as const : 'recommends' as const, fromM: distanceM(venue, other) }] : [];
   });
   const taken = new Set([venue.id, ...chosen.map((row) => row.venue.id)]);
-  const near = publicVenues(ctx).filter((other) => !taken.has(other.id))
+  const near = publicVenues(ctx).filter((other) => !taken.has(other.id) && !other.alcohol)
     .map((other) => ({ venue: other, why: 'near' as const, fromM: distanceM(venue, other) }))
     .filter(({ fromM }) => fromM <= RECOMMEND.nearM)
     .sort((a, b) => a.fromM - b.fromM || (a.venue.id < b.venue.id ? -1 : 1));

@@ -52,8 +52,10 @@ export function Place({ venue, active }: { venue: VenueDetail; active: boolean }
   const given = t('given', { date: f.date(venue.updatedAt ?? new Date(data.serverNow()).toISOString(), 'long', { now: data.serverNow() }) });
   const card = useAct(() => shareContact(venue, { page: makeLink('venue', venue.slug), ...(venue.updatedAt && { note: given }) }), { net: false });
   const { website, instagram, facebook, googleReview, googleProfile } = venue.links;
+  const second = venue.listing?.phone2;
   const rows: { icon: IconName; name: string; sub?: string; go(): void }[] = [
     ...(venue.phone ? [{ icon: 'phone' as const, name: venue.phone, sub: t('phone'), go: () => void phone.phone(venue.phone ?? '') }] : []),
+    ...(second ? [{ icon: 'phone' as const, name: second, sub: t('phone2'), go: () => void phone.phone(second) }] : []),
     ...(venue.email ? [{ icon: 'mail' as const, name: venue.email, sub: t('email'), go: () => void phone.url(`mailto:${venue.email}`) }] : []),
     ...(website ? [{ icon: 'globe' as const, name: new URL(website).hostname.replace('www.', ''), sub: t('site'), go: () => void phone.url(website) }] : []),
     ...(instagram ? [{ icon: 'camera' as const, name: 'Instagram', go: () => void phone.url(instagram) }] : []),
@@ -67,6 +69,7 @@ export function Place({ venue, active }: { venue: VenueDetail; active: boolean }
       <section className="l-part" data-part="address">
         <h2><button type="button" data-press="" onClick={() => { feel('dotyk'); goThere(venue, metres); }}>{street}</button></h2>
         {around ? <p className="l-where">{around}</p> : null}
+        {venue.listing?.approx ? <p className="l-given">{t('approx')}</p> : null}
         <div className="l-do">
           <Button look="soft" act={copied}>{t('copyAddress')}</Button>
           <Button look="soft" icon="user" act={card}>{t('contact')}</Button>
@@ -75,9 +78,9 @@ export function Place({ venue, active }: { venue: VenueDetail; active: boolean }
         {venue.updatedAt ? <p className="l-given">{given}</p> : null}
       </section>
       <Nearby venue={venue} active={active} />
-      <div className="l-end">
+      {venue.listing ? null : <div className="l-end">
         <TextButton onPress={() => sheets.open('report', { target: 'venue', targetId: venue.id })}>{w.buttons.report}</TextButton>
-      </div>
+      </div>}
     </>
   );
 }

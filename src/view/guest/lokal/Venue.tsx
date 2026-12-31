@@ -18,6 +18,7 @@ import { Going } from './Going';
 import { Head, useTravel, type Shown } from './Head';
 import { Hours } from './Hours';
 import { Letter } from './Letter';
+import { Listing, Ways } from './Listing';
 import { MenuPart } from './MenuPart';
 import { Missing } from './Missing';
 import { average, Trouble } from './parts';
@@ -83,18 +84,20 @@ function Page({ venue, active, refetch, roll }: { venue: Shown; active: boolean;
     <>
       <Card venue={venue} refetch={refetch} onHours={() => roll('hours')} onTable={onTable} />
       <Frames venue={venue} />
-      <Letter venue={venue} />
+      {venue.listed ? null : <Letter venue={venue} />}
       <Words venue={venue} />
       {whole ? (
         <>
-          <Missing venue={whole} />
-          <Rewards venue={whole} />
+          {whole.listed ? <Ways venue={whole} /> : <><Missing venue={whole} /><Rewards venue={whole} /></>}
           {canBook(whole) ? <Table venue={whole} /> : null}
           {whole.hasMenu ? <MenuPart venue={whole} /> : null}
           <Going venue={whole} />
-          <Opinions venue={whole} />
+          {whole.listed ? null : <Opinions venue={whole} />}
           <Hours venue={whole} />
           <Place venue={whole} active={active} />
+          {/* Nobody reads letters there, so that comes after everything the place says about itself. */}
+          {whole.listed ? <Letter venue={whole} /> : null}
+          {whole.listing ? <Listing venue={whole} listing={whole.listing} /> : null}
         </>
       ) : <Wait blocks={[1.1, 1.4, 1]} />}
     </>

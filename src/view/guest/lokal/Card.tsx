@@ -5,6 +5,7 @@ import type { DateKey, PlanPlaceRef, PlanRequest, VenueDetail } from '../../api/
 import { open as phone } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
+import { kindText } from '../../i18n/kind';
 import { Button, feel, Icon, IconWord, useAct } from '../../kit';
 import { pressOf } from '../../kit/press';
 import { calm } from '../../motion';
@@ -52,7 +53,8 @@ function useToPlan(venue: Shown) {
 export function Card({ venue, refetch, onHours, onTable }: { venue: Shown; refetch(): void; onHours(): void; onTable(): void }) {
   const t = useT(copy);
   const f = useFormat();
-  const w = glossary[useLocale()];
+  const locale = useLocale();
+  const w = glossary[locale];
   const open = useOpenWords(venue, refetch);
   const { on: saved, keep } = useKeep(venue);
   const follow = useFollow(venue);
@@ -67,8 +69,8 @@ export function Card({ venue, refetch, onHours, onTable }: { venue: Shown; refet
     .find((one) => one.venue.id === venue.id && (one.status === 'confirmed' || one.status === 'pending'));
   const known = venue.open.why !== 'no_hours';
   const far = metres === null ? null : minutesOnFoot(metres) <= 40 ? t('walk', { count: minutesOnFoot(metres) }) : f.distance(metres);
-  const line = [w.venueKinds[venue.kind], far ?? venue.district].filter(Boolean).join(', ');
-  const more = [venue.my?.nextTapAt ? t('scanned') : null, venue.mine ? t('yours') : null, venue.popular ? t('popular') : null, venue.sponsored ? w.legal.ad : null].filter((one): one is string => one !== null);
+  const line = [kindText(venue, locale), far ?? venue.district].filter(Boolean).join(', ');
+  const more = [venue.my?.nextTapAt ? t('scanned') : null, venue.mine ? t('yours') : null, venue.popular ? t('popular') : null, venue.sponsored ? w.legal.ad : null, venue.sample ? t('example') : null].filter((one): one is string => one !== null);
   return (
     <>
       {venue.preview || more.length ? (
@@ -82,10 +84,10 @@ export function Card({ venue, refetch, onHours, onTable }: { venue: Shown; refet
           <b>{open.text}</b>
           <span>{line}{priceLevel ? <span className="k-price" role="img" aria-label={t('price', { level: priceLevel })}>{[1, 2, 3].map((n) => <i key={n} data-on={n <= priceLevel || undefined} />)}</span> : null}</span>
         </button>
-        <button type="button" className="l-rate" data-press="" aria-label={rating ? `${t('starsOf', { stars: average(f, rating.average) })}, ${t('reviewsCount', { count: rating.count })}` : undefined} onClick={(event) => router.push('guest.reviews', { venueId: venue.id }, pressOf(event, event.currentTarget))}>
+        {venue.listed ? null : <button type="button" className="l-rate" data-press="" aria-label={rating ? `${t('starsOf', { stars: average(f, rating.average) })}, ${t('reviewsCount', { count: rating.count })}` : undefined} onClick={(event) => router.push('guest.reviews', { venueId: venue.id }, pressOf(event, event.currentTarget))}>
           <b data-word={rating ? undefined : ''}>{rating ? average(f, rating.average) : venue.isNew ? t('fresh') : t('reviews')}</b>
           <u>{rating ? t('reviewsCount', { count: rating.count }) : t('noReviewsYet')}</u>
-        </button>
+        </button>}
       </div>
       <div className="l-do">
         <Button icon="near" onPress={() => goThere(venue, metres)}>{t('route')}</Button>

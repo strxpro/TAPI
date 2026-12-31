@@ -103,6 +103,7 @@ export const reviews: Handlers = {
     const check = new Check();
     check.oneOf('target', target, TARGETS);
     check.oneOf('reason', reason, Object.keys(REPORT_REASONS));
+    if (reason === 'take_down' && target !== 'venue') check.add('reason', 'unknown');
     const words = check.text('message', message, TEXT.report);
     const contact = ctx.me ? null : check.text('email', email, 200, { required: true }).toLowerCase();
     if (contact && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact)) check.add('email', 'format');

@@ -827,6 +827,7 @@ export const ALLERGENS: Record<Allergen, L10n> = {
 export const REPORT_REASONS: Record<ReportReason, L10n> = {
   wrong_info: { pl: 'Błędne dane', en: 'Wrong information', it: 'Dati sbagliati' },
   closed_for_good: { pl: 'Tego miejsca już nie ma', en: 'Closed for good', it: 'Chiuso definitivamente' },
+  take_down: { pl: 'Lokal nie chce być na liście', en: 'The venue does not want to be listed', it: 'Il locale non vuole essere in elenco' },
   offensive: { pl: 'Obraża kogoś', en: 'Offensive', it: 'Offensivo' },
   spam: { pl: 'Spam', en: 'Spam', it: 'Spam' },
   fake: { pl: 'Zmyślone albo oszustwo', en: 'Fake or a scam', it: 'Falso o truffa' },

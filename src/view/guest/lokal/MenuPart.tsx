@@ -11,6 +11,8 @@ import { Trouble } from './parts';
 /** So many dishes stand on the page of the venue; a longer menu has its own screen with a search. */
 const WHOLE = 8;
 
+const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+
 export function MenuPart({ venue }: { venue: VenueDetail }) {
   const t = useT(copy);
   const f = useFormat();
@@ -37,7 +39,7 @@ export function MenuPart({ venue }: { venue: VenueDetail }) {
               <ul className="l-dishes">{section.items.map((dish) => <DishRow key={dish.id} dish={dish} dim={!suits(dish, diet)} {...(venue.currency && { currency: venue.currency })} />)}</ul>
             </div>
           ))}
-          <p className="l-given">{t('dishHint')}</p>
+          <p className="l-given">{venue.listing?.menuNote ? capital(f.pick(venue.listing.menuNote)) : t('dishHint')}</p>
           {count > WHOLE ? <Button look="soft" arrow onPress={(press) => router.push('guest.menu', { venueId: venue.id }, press)}>{t('wholeMenu', { count })}</Button> : null}
         </>
       )}

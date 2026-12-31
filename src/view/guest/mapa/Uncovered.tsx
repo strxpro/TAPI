@@ -40,7 +40,8 @@ function useHere(): Here | null {
 export default function Uncovered({ close }: SheetProps<'uncovered'>) {
   const t = useT(copy);
   const f = useFormat();
-  const { pins, town } = usePlaces();
+  const { pins: everywhere, town } = usePlaces();
+  const pins = useMemo(() => everywhere.filter((pin) => !pin.listed), [everywhere]);
   const { quarters, places, share } = useDiscovery(pins);
   const my = useQuery('map.stats', { town: town.id }).data?.my;
   const here = useHere();

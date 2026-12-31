@@ -48,7 +48,7 @@ export interface ListedPlace {
   menu: { section: L10n; items: { name: L10n; price: number | null; note: L10n | null; diet?: DietTag[]; alcohol?: boolean }[] }[];
   menuNote: L10n | null;
   traits: VenueTrait[];
-  booking: { url: string | null; note: L10n } | null;
+  booking: { url: string | null; note: L10n | null } | null;
   tagline: L10n;
   about: L10n;
   hue: number | null;
@@ -108,7 +108,7 @@ export const listedSeed = (town: TownRef, places: readonly ListedPlace[], pictur
       founderUntil: null, createdAt: since, publicSince: since, removedAt: null, alcohol: v.alcohol, kindName: v.kindName,
       listing: {
         checkedOn: v.checkedOn, sources: v.sources, fullName: v.fullName, hoursNote: v.hoursNote, seasonNote: v.season, menuNote: v.menuNote,
-        booking: v.booking, phone2: v.phone2, approx: v.approx, months: v.months,
+        booking: v.booking?.url || v.booking?.note ? v.booking : null, phone2: v.phone2, approx: v.approx, months: v.months,
       },
     })),
     menus: places.map((v) => ({

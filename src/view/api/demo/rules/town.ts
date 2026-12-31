@@ -7,7 +7,7 @@ import { DAY, HOUR, MINUTE, dateOf, instant, iso, ms, toLocal } from '../time';
 import { inTown, townHere } from '../towns';
 import { notify, shortDate, shortTime } from './notify';
 import { memberOf } from './people';
-import { eventEnd, eventTown, isPublic, isVisibleEvent, liveStories, offerStatus, publicVenues, remindAt, zoneOf } from './venues';
+import { eventEnd, eventTown, isListed, isPublic, isVisibleEvent, liveStories, offerStatus, publicVenues, remindAt, zoneOf } from './venues';
 
 /** Nobody is woken up by a new cake. Personal messages do not ask about it. */
 export function isQuietHour(ctx: Ctx): boolean {
@@ -99,7 +99,7 @@ export function tellCurious(ctx: Ctx): void {
     const kinds = new Set(person.interests.flatMap((id) => INTERESTS[id].kinds));
     const events = new Set(person.interests.flatMap((id) => INTERESTS[id].events));
     const been = new Set(ctx.db.by('taps', 'personId', person.id).map(({ venueId }) => venueId));
-    const venue = publicVenues(ctx, person.town)
+    const venue = publicVenues(ctx, person.town).filter((one) => !isListed(one))
       .filter((one) => one.publicSince !== null && one.publicSince > iso(ctx.now - DISCOVER.venueHours * HOUR) && one.publicSince <= before)
       .filter((one) => kinds.has(one.kind) && !been.has(one.id) && !knows(one.id) && !memberOf(ctx, one.id, person.id) && !ctx.db.get('follows', `${person.id}:${one.id}`))
       .sort((a, b) => (a.publicSince === b.publicSince ? (a.id < b.id ? -1 : 1) : (a.publicSince ?? '') < (b.publicSince ?? '') ? -1 : 1))[0];
@@ -130,7 +130,8 @@ export function tellTowns(ctx: Ctx): void {
   if (isQuietHour(ctx)) return;
   const asked = ctx.db.all('wishes').filter(({ kind }) => kind === 'city');
   if (!asked.length) return;
-  const first = [...publicVenues(ctx)].sort((a, b) => (a.publicSince ?? '').localeCompare(b.publicSince ?? '') || (a.id < b.id ? -1 : 1));
+  // A place from our list is not TAPI in a town yet.
+  const first = publicVenues(ctx).filter((venue) => !isListed(venue)).sort((a, b) => (a.publicSince ?? '').localeCompare(b.publicSince ?? '') || (a.id < b.id ? -1 : 1));
   for (const wish of asked) {
     const venue = first.find((one) => isWishFor(wish, townHere(one)));
     if (!venue || !listeners(ctx).some(({ id }) => id === wish.personId)) continue;

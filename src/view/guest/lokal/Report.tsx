@@ -26,12 +26,12 @@ const REASONS: Record<ReportTarget | SocialTarget, readonly ReportReason[]> = {
 
 const COUPONS = 3;
 
-export default function Report({ params, close }: { params: { target: ReportTarget | SocialTarget; targetId: Id }; close(): void }) {
+export default function Report({ params, close }: { params: { target: ReportTarget | SocialTarget; targetId: Id; reason?: ReportReason }; close(): void }) {
   const t = useT(copy);
   const f = useFormat();
   const w = glossary[useLocale()];
   const signedIn = Boolean(useSession()?.me);
-  const [reason, setReason] = useState<ReportReason | null>(null);
+  const [reason, setReason] = useState<ReportReason | null>(params.reason ?? null);
   const [message, setMessage] = useState('');
   const [email, setEmail] = useState('');
   const send = useMutation('reports.create');
@@ -56,19 +56,20 @@ export default function Report({ params, close }: { params: { target: ReportTarg
   const go = async () => {
     if (!reason) return;
     const answer = await send.run({
-      ...params, reason, ...(message.trim() && { message: message.trim() }), ...(!signedIn && { email: email.trim() }), ...(claimId && { claimId }),
+      target: params.target, targetId: params.targetId, reason, ...(message.trim() && { message: message.trim() }), ...(!signedIn && { email: email.trim() }), ...(claimId && { claimId }),
     });
     if (answer.ok) {
       feel('zgoda');
       setDone(true);
     } else if (answer.error) feel('odmowa');
   };
+  const reasons = params.reason && !REASONS[params.target].includes(params.reason) ? [params.reason, ...REASONS[params.target]] : REASONS[params.target];
   const title = t(params.target === 'venue' ? 'reportVenue' : params.target === 'review' ? 'reportReview' : 'reportTitle');
   return (
     <div className="l-sheet">
       <SheetHead title={title} sub={w.legal.reported} />
       <div className="l-reasons" role="radiogroup" aria-label={title}>
-        {REASONS[params.target].map((id) => (
+        {reasons.map((id) => (
           <button key={id} type="button" role="radio" data-press="" aria-checked={reason === id} onClick={() => { feel('wybor'); setReason(id); }}><PinShape size={22} /><span>{w.reportReasons[id]}</span></button>
         ))}
       </div>

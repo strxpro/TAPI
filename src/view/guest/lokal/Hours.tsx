@@ -15,7 +15,8 @@ export function Hours({ venue }: { venue: VenueDetail }) {
   return (
     <section className="l-part" data-part="hours">
       <h2>{t('hours')}</h2>
-      {unknown ? <p className="l-none">{t('noHours')}</p> : <Godziny week={venue.week} today={weekdayOf(today)} now={h * 60 + m} hue={venue} />}
+      {unknown ? <p className="l-none">{t(venue.listing ? 'askHours' : 'noHours')}</p> : <Godziny week={venue.week} today={weekdayOf(today)} now={h * 60 + m} hue={venue} />}
+      {venue.listing ? <p className="l-given">{[venue.listing.seasonNote, venue.listing.hoursNote].flatMap((note) => (note ? f.pick(note) : [])).concat(unknown ? [] : t('holidays')).join(' ')}</p> : null}
       {venue.exceptions.length ? (
         <dl className="l-other">
           {venue.exceptions.slice(0, 4).map((one) => (

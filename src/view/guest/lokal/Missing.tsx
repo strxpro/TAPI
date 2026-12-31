@@ -26,7 +26,7 @@ export function Missing({ venue }: { venue: VenueDetail }) {
   const got = venue.visits > 0 || venue.my.lastVisitAt !== null;
   const all = useMemo(() => {
     const rank = (pin: { id: string; visited: boolean }) => (pin.id === venue.id ? 1 : pin.visited ? 0 : 2);
-    return (pins ?? []).map((pin) => (pin.id === venue.id ? { ...pin, visited: got } : pin)).sort((a, b) => rank(a) - rank(b));
+    return (pins ?? []).filter((pin) => !pin.listed).map((pin) => (pin.id === venue.id ? { ...pin, visited: got } : pin)).sort((a, b) => rank(a) - rank(b));
   }, [pins, venue.id, got]);
   const shown = all.length > 1;
   useEffect(() => (shown && box.current ? watchSeen(box.current) : undefined), [shown]);

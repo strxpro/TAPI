@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { bench, refusal } from './testing';
 import { seedPart } from './seed';
+import { TERMS } from '../../config/business';
 import { PACKS } from './seed/packs';
 import { VENUES } from './seed/venues';
 
@@ -144,5 +145,50 @@ describe('real places from our list', () => {
     await refusal(b.api.call('profile.wish', { kind: 'venue', value: 'Gałgan', wanted: true, venueId: 'v-galgan' }), 'not_found');
     await refusal(b.api.call('profile.wish', { kind: 'venue', value: 'x', wanted: true }), 'not_found');
     assert.equal((await b.api.call('profile.wish', { kind: 'venue', value: 'Zamkowa', wanted: false, venueId: 'v-zamkowa' })).length, 0);
+  });
+
+  test('„To mój lokal” hands the card over: it stops being from our list, and the voices for it are done', async () => {
+    const b = await bench();
+    await b.enter('Ania');
+    await b.enter('Nowy');
+    await b.api.call('profile.wish', { kind: 'venue', value: 'Zamkowa', wanted: true, venueId: 'v-zamkowa' });
+    await b.enter('Bartek');
+    await b.api.call('biz.venues.claim', { venueId: 'v-zamkowa', termsVersion: TERMS.biz, phone: '+48 600 100 200', message: 'To mój lokal.' });
+    // Asking gives nothing yet.
+    assert.equal((await b.api.call('venues.get', { venueId: 'v-zamkowa' })).listed, true);
+    await refusal(b.api.call('biz.venue.update', { venueId: 'v-zamkowa', patch: { phone: '+48 600 100 200' } }), 'not_allowed');
+    await b.enter('Ania');
+    const claim = (await b.api.call('admin.queue.list', { kinds: ['venue_claim'] })).items.find((one) => 'venue' in one && one.venue.id === 'v-zamkowa');
+    assert.ok(claim);
+    await b.api.call('admin.queue.decide', { itemId: claim.id, approve: true });
+    b.pass(24 * 3_600_000);
+    const venue = await b.api.call('venues.get', { venueId: 'v-zamkowa' });
+    assert.deepEqual([venue.listed, venue.listing ?? null], [false, null]);
+    await b.enter('Nowy');
+    assert.deepEqual(await b.api.call('profile.wishes'), []);
+    await refusal(b.api.call('profile.wish', { kind: 'venue', value: 'Zamkowa', wanted: true, venueId: 'v-zamkowa' }), 'not_found');
+  });
+
+  test('„Usuń ten lokal” reaches the admin, and the place is gone after a yes', async () => {
+    const b = await bench();
+    await b.enter('Ania');
+    await b.enter('Nowy');
+    await b.api.call('reports.create', { target: 'venue', targetId: 'v-truckbar', reason: 'take_down', email: 'lokal@example.com' });
+    await refusal(b.api.call('reports.create', { target: 'event', targetId: 'e-1', reason: 'take_down', email: 'lokal@example.com' }), 'invalid');
+    await b.enter('Ania');
+    const report = (await b.api.call('admin.queue.list', { kinds: ['report'] })).items.find((one) => one.kind === 'report' && one.report.targetId === 'v-truckbar');
+    assert.ok(report);
+    await b.api.call('admin.queue.decide', { itemId: report.id, approve: true, reason: 'other', text: 'Na prośbę lokalu.' });
+    b.pass(24 * 3_600_000);
+    assert.ok(!(await b.api.call('venues.list', { ...all, town })).items.some(({ id }) => id === 'v-truckbar'));
+  });
+
+  test('nobody hears that TAPI has come to a town because of a place from our list', async () => {
+    const b = await bench();
+    await b.enter('Ania');
+    await b.api.call('profile.wish', { kind: 'city', value: 'Skoczów', wanted: true, town });
+    b.pass(48 * 3_600_000);
+    assert.ok(!(await b.api.call('inbox.list', {})).items.some(({ kind }) => kind === 'town_open'));
+    assert.equal((await b.api.call('profile.wishes')).length, 1);
   });
 });

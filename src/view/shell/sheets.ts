@@ -8,7 +8,7 @@
  * screen dismiss too. The component registers in the feature's index.tsx, next to the routes.
  */
 import type { ComponentType } from 'react';
-import type { DateKey, Id, ReportTarget } from '../api/contract';
+import type { DateKey, Id, ReportReason, ReportTarget } from '../api/contract';
 import type { DocId } from '../legal';
 import type { ParamArgs } from './routes';
 import type { Router } from './router';
@@ -29,7 +29,7 @@ export interface SheetMap {
   book: { params: { venueId: Id; date?: DateKey }; result: { bookingId: Id } };
   /** Types the 8 characters from a stand by hand. */
   'type-code': { params: None; result: { code: string } };
-  report: { params: { target: ReportTarget; targetId: Id }; result: void };
+  report: { params: { target: ReportTarget; targetId: Id; /** Already chosen for the person. */ reason?: ReportReason }; result: void };
   /** Changes the world, and in the demo the person. */
   worlds: { params: None; result: void };
   language: { params: None; result: void };

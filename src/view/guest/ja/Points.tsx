@@ -175,7 +175,7 @@ function Album() {
   const t = useT(copy);
   const f = useFormat();
   const { town } = useTown();
-  const pins = useQuery('venues.pins', { town: town.id }).data;
+  const pins = useQuery('venues.pins', { town: town.id }).data?.filter((pin) => !pin.listed);
   const quarters = useQuery('map.stats', { town: town.id }).data?.my?.quarters;
   const [whole, setWhole] = useState(false);
   if (!pins?.length) return null;

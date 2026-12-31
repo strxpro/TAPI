@@ -814,7 +814,7 @@ export interface VenueListing {
   /** Where the prices come from, or why there are none. Stands under the menu. */
   menuNote: L10n | null;
   /** How the place itself takes bookings or sells tickets. */
-  booking: { url: string | null; note: L10n } | null;
+  booking: { url: string | null; note: L10n | null } | null;
   phone2: string | null;
   /** The pin may be a hundred metres off: say „mniej więcej tutaj”. */
   approx: boolean;
@@ -2050,6 +2050,8 @@ export type SocialTarget = 'moment' | 'capsule_thing' | 'group' | 'venue_letter'
 export type ReportReason =
   | 'wrong_info'
   | 'closed_for_good'
+  /** „Usuń ten lokal”: somebody of a place from our list does not want it here. Only for a venue. */
+  | 'take_down'
   | 'offensive'
   | 'spam'
   | 'fake'

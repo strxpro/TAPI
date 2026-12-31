@@ -2,6 +2,9 @@ import { defineCopy } from '../../i18n/core';
 
 export const copy = defineCopy({
   pl: {
+    example: 'Przykład', rendersAll: 'Wizualizacje i grafiki lokalu',
+    listTitle: 'Skąd to wiemy', listText: 'Tego lokalu nie ma jeszcze w TAPI. Dane są z tego, co sam podaje. Sprawdzone {date}.', listFix: 'Popraw dane', listRemove: 'Usuń ten lokal',
+    holidays: 'W święta lepiej zadzwoń.', askHours: 'Zapytaj w lokalu', approx: 'Pinezka stoi mniej więcej tutaj.', phone2: 'Drugi telefon', seeSite: 'Na stronie lokalu',
     tableTime: 'Stolik {time}',
     writtenOn: 'opinia z {date}', dishHint: 'Stuknij danie, a zobaczysz alergeny.',
     cancel: 'Anuluj',
@@ -96,6 +99,9 @@ export const copy = defineCopy({
     thanks: 'Dzięki',
   },
   en: {
+    example: 'Example', rendersAll: 'Visualisations and graphics of the venue',
+    listTitle: 'Where this comes from', listText: 'This place is not in TAPI yet. The data comes from what it publishes itself. Checked {date}.', listFix: 'Correct the data', listRemove: 'Remove this place',
+    holidays: 'On holidays, better call first.', askHours: 'Ask the venue', approx: 'The pin stands roughly here.', phone2: 'Second phone', seeSite: 'On its website',
     tableTime: 'Table {time}',
     writtenOn: 'review of {date}', dishHint: 'Tap a dish to see its allergens.',
     cancel: 'Cancel',
@@ -190,6 +196,9 @@ export const copy = defineCopy({
     thanks: 'Thanks',
   },
   it: {
+    example: 'Esempio', rendersAll: 'Visualizzazioni e grafiche del locale',
+    listTitle: 'Da dove vengono i dati', listText: 'Questo locale non è ancora su TAPI. I dati vengono da ciò che pubblica lui stesso. Controllati il {date}.', listFix: 'Correggi i dati', listRemove: 'Togli questo locale',
+    holidays: 'Nei giorni di festa meglio chiamare.', askHours: 'Chiedi al locale', approx: 'Il segnaposto è indicativo.', phone2: 'Secondo telefono', seeSite: 'Sul sito del locale',
     tableTime: 'Tavolo {time}',
     writtenOn: 'recensione del {date}', dishHint: 'Tocca un piatto per vedere gli allergeni.',
     cancel: 'Annulla',
