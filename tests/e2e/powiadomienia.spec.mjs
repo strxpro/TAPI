@@ -1,5 +1,5 @@
 import { expect, test } from './harness.mjs';
-import { back, become, button, faults, go, goToMe, open, panel, part, screen, toggle } from './ja/konto.mjs';
+import { back, become, board, button, faults, go, goToMe, open, panel, screen, toggle } from './ja/konto.mjs';
 
 const unread = (h) => panel(h).getByRole('button', { name: /^Nieprzeczytane/ });
 
@@ -10,7 +10,7 @@ test('G-POWIADOMIENIA-01 -04 nowości: dni, dotknięcie otwiera miejsce i gasi z
   await open(h, /^Nieprzeczytane\. Rezerwacja przyjęta/);
   await screen(h, 'guest.booking');
   await back(h);
-  await expect(part(h, 'Nowości')).toHaveAttribute('aria-checked', 'true');
+  await expect(board(h)).toHaveAttribute('data-open', 'news');
   await expect(panel(h).getByRole('button', { name: /^Nieprzeczytane\. Rezerwacja przyjęta/ })).toHaveCount(0);
   await expect(panel(h).getByRole('button', { name: /^Rezerwacja przyjęta/ })).toHaveCount(1);
   await open(h, 'Oznacz jako przeczytane');

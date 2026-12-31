@@ -169,7 +169,7 @@ test('Profil to panel nad ekranem: rośnie ze swojej ikony, wraca do niej, a dro
   await h.tap('.ava');
   await expect(panel).toBeVisible();
   await clean(h);
-  await h.tap('.pan-x');
+  await h.drag({ x: 60, y: 420 }, [0, 340], { ms: 200 });
   await expect(panel).toHaveCount(0);
   await clean(h);
 });

@@ -1,25 +1,32 @@
 import { expect, test } from './harness.mjs';
-import { back, become, button, decide, drawer, faults, go, goToMe, open, panel, part, screen, signIn } from './ja/konto.mjs';
+import { back, become, board, button, decide, drawer, faults, go, goToMe, home, open, panel, room, rooms, screen, signIn } from './ja/konto.mjs';
 
-test('G-JA-01 nieznajomy widzi jedno zdanie i jedno wejście, ustawienia działają bez konta', async (h) => {
+test('G-JA-01 nieznajomy widzi całą planszę i jedno wejście, ustawienia działają bez konta', async (h) => {
   await goToMe(h);
-  await expect(panel(h).getByRole('heading', { name: /zbierać punkty/ })).toBeVisible();
   await expect(signIn(h)).toHaveCount(1);
+  // The rewards of this town are real, and nobody is told he lacks points before he has any.
+  await expect(board(h).getByRole('button', { name: /^Nagrody, \d+/ })).toBeVisible();
+  await go(h, 'Nagrody');
+  await expect(room(h).locator('.wiersz').first()).toBeVisible();
+  await expect(room(h)).not.toContainText(/brakuje/i);
+  await go(h, 'Poziom');
+  await expect(panel(h).getByRole('heading', { name: /zbierać punkty/ })).toBeVisible();
   await go(h, 'Zapisane');
   await expect(panel(h).locator('.me-drawers')).toHaveCount(0);
   await go(h, 'Ustawienia');
   await expect(panel(h).getByRole('radio', { name: 'Noc' })).toBeVisible();
   await expect(button(h, 'Usuń konto')).toHaveCount(0);
   await expect(button(h, /^Konto i bezpieczeństwo/)).toHaveCount(0);
-  await go(h, 'Punkty');
+  await home(h);
   await h.tap(signIn(h));
   await expect(h.page.locator('.wej, [role=dialog]').last()).toContainText(/e-mail/i);
 });
 
 test('G-JA-01 nowe konto jest puste, a każda pustka ma jeden następny krok', async (h) => {
   await become(h, 1);
+  await expect(board(h).getByRole('button', { name: /0 z 12/ })).toBeVisible();
+  await go(h, 'Nagrody');
   await expect(panel(h).getByRole('heading', { name: 'Jeszcze trochę' })).toBeVisible();
-  await expect(panel(h).getByText('0 z 12')).toBeVisible();
   await go(h, 'Zapisane');
   for (const [name, next] of [['Miejsca', 'Znajdź miejsce'], ['Wydarzenia', 'Zobacz wydarzenia'], ['Kolekcje', 'Nowa kolekcja'], ['Obserwujesz', 'Znajdź miejsca'], ['Kupony', 'Skanuj'], ['Plany', 'Zaplanuj dzień']]) {
     await drawer(h, name);
@@ -29,16 +36,21 @@ test('G-JA-01 nowe konto jest puste, a każda pustka ma jeden następny krok', a
   await expect(button(h, 'Co ma przychodzić')).toBeVisible();
 });
 
-test('G-JA-01 punkty: na co stać, album z tym, co znane, droga do całej historii', async (h) => {
+test('G-JA-01 punkty: na co stać, album z tym, co znane, poziomy i droga do całej historii', async (h) => {
   await become(h, 0);
+  await expect(board(h).getByRole('button', { name: /7 z 12/ })).toBeVisible();
+  await go(h, 'Album');
+  await expect(room(h).getByRole('button', { name: /, (jeszcze nie)?odkryte$/ })).toHaveCount(12);
+  await go(h, 'Nagrody');
   await expect(panel(h).getByRole('heading', { name: 'Stać Cię na' })).toBeVisible();
-  await expect(panel(h).getByText('7 z 12')).toBeVisible();
-  await expect(panel(h).getByRole('button', { name: /, odkryte$/ }).first()).toBeAttached();
-  await open(h, 'Rozłóż cały album');
-  await expect(panel(h).getByRole('button', { name: /, (jeszcze nie)?odkryte$/ })).toHaveCount(12);
-  await open(h, /^Croissant do kawy gratis/);
-  await expect(h.page.getByRole('dialog').last()).toContainText('Croissant do kawy');
+  const one = room(h).locator('.wiersz').first();
+  const name = (await one.getAttribute('aria-label')).split(',')[0];
+  await h.tap(one);
+  await expect(h.page.getByRole('dialog').last()).toContainText(name);
   await back(h);
+  await go(h, 'Poziom');
+  await h.tap(room(h).getByRole('radio', { name: 'Odkrywca' }));
+  await expect(room(h).getByRole('status').first()).toContainText('10 pkt');
   await open(h, /^Cała historia/);
   await screen(h, 'guest.points');
   await back(h);
@@ -105,18 +117,19 @@ test('G-JA-03 zapisane: usunięcie da się cofnąć w tym samym miejscu, dotkni�
   await expect(off).toBeVisible();
   await h.tap(off);
   await expect(button(h, 'Cofnij: Knotek')).toBeVisible();
-  await go(h, 'Punkty');
   await go(h, 'Zapisane');
   await expect(off).toHaveCount(0);
   await h.tap(panel(h).getByRole('button', { name: /^Łomot/ }).first());
   await screen(h, 'guest.venue');
   await back(h);
-  await expect(part(h, 'Zapisane')).toHaveAttribute('aria-checked', 'true');
+  await expect(board(h)).toHaveAttribute('data-open', 'saved');
 });
 
 test('W-05 brak sieci w zapisanych i powrót', async (h) => {
-  await become(h, 0);
+  await h.page.waitForSelector('.demo-mark');
+  // The board asks for the same list, so the network has to be gone before the panel opens.
   await faults(h, { 'saves.list': { code: 'offline' }, 'follows.list': { code: 'offline' } });
+  await become(h, 0);
   await go(h, 'Zapisane');
   // What is not known is not „0”.
   await expect(panel(h).getByRole('radio', { name: 'Obserwujesz', exact: true })).toBeVisible();
@@ -236,16 +249,58 @@ test('G-JA-03 kolekcja: nazwa, dwa miejsca, zostaje po zamknięciu, usunięcie d
   await expect(button(h, /^Na deszcz\s*2 miejsca/)).toBeVisible();
 });
 
+test('G-JA-01 pokój łapie się w połowie, wraca na swoje miejsce, a przewijanie go nie zamyka', async (h) => {
+  await become(h, 0);
+  await go(h, 'Album');
+  const hand = await h.finger({ x: 195, y: 300 });
+  await hand.move(0, 170, 160);
+  expect(await room(h).evaluate((one) => one.style.clipPath)).toMatch(/^path/);
+  await hand.move(0, -200, 160);
+  await hand.up();
+  await expect.poll(() => room(h).evaluate((one) => one.style.clipPath)).toBe('');
+  await h.drag({ x: 195, y: 300 }, [0, 260], { ms: 160 });
+  await expect(room(h)).toHaveCount(0);
+  await expect(panel(h)).toBeVisible();
+  await go(h, 'Ustawienia');
+  await h.drag({ x: 195, y: 600 }, [0, -300], { ms: 200 });
+  await h.wait(600);
+  await h.drag({ x: 195, y: 300 }, [0, 90], { ms: 200 });
+  await h.wait(600);
+  await expect(room(h)).toHaveCount(1);
+  await h.emit('back', {});
+  await expect(room(h)).toHaveCount(0);
+  await expect(panel(h)).toBeVisible();
+});
+
+test('G-JA-01 pod kciukiem: noc, język, miejscowość i dzwonek działają bez wchodzenia do ustawień', async (h) => {
+  const night = () => h.page.evaluate(() => document.documentElement.dataset.theme);
+  await become(h, 0);
+  await h.tap(board(h).getByRole('switch', { name: 'Noc' }));
+  await expect.poll(night).toBe('dark');
+  await expect(board(h).getByRole('switch', { name: 'Noc' })).toBeChecked();
+  await h.tap(board(h).getByRole('button', { name: /^Język/ }));
+  await h.tap(board(h).getByRole('radio', { name: 'Italiano' }));
+  await expect(board(h).getByRole('switch', { name: 'Notte' })).toBeChecked();
+  await h.tap(board(h).getByRole('button', { name: /^Località/ }));
+  await expect(h.page.getByRole('dialog').last()).toContainText(/Dove sei/);
+  await h.emit('back', {});
+  await h.wait(700);
+  await h.tap(board(h).getByRole('button', { name: /^Avvisi/ }));
+  await screen(h, 'guest.notifications');
+  await back(h);
+});
+
 for (const [width, height, locale, theme, letters] of [[320, 640, 'it', 'light', 'normal'], [360, 740, 'pl', 'dark', 'huge'], [430, 932, 'en', 'light', 'normal']]) {
   test(`W-11 W-12 W-18 ${width} px, ${locale}, ${theme}, litery ${letters}: nic nie wystaje, wszystko da się trafić palcem`, { width, height, locale, theme, reducedMotion: true, storage: { 'shell.letters': letters } }, async (h) => {
     await become(h, 0, locale);
-    for (let i = 0; i < 4; i++) {
-      await h.tap(panel(h).locator('.k-pasek').first().getByRole('radio').nth(i));
-      await h.wait(700);
+    for (const id of [null, ...rooms]) {
+      if (id) await go(h, id);
+      await h.wait(500);
+      const page = panel(h).locator(id ? '.ty-room-page' : '.ty-page');
       expect(await h.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-      const wide = await panel(h).locator('.pan-page').evaluate((page) => page.scrollWidth - page.clientWidth);
+      const wide = await page.evaluate((page) => page.scrollWidth - page.clientWidth);
       expect(wide).toBeLessThanOrEqual(0);
-      const small = await panel(h).locator('.pan-page').locator('button, [role=radio], [role=switch]').evaluateAll((all) => all
+      const small = await page.locator('button, [role=radio], [role=switch]').evaluateAll((all) => all
         .filter((one) => one.getClientRects().length)
         .filter((one) => { const { height: own } = one.getBoundingClientRect(); const { top, bottom } = getComputedStyle(one, '::after'); return own + Math.max(0, -parseFloat(top) || 0) + Math.max(0, -parseFloat(bottom) || 0) < 44; })
         .map((one) => `${one.className}: ${one.getAttribute('aria-label') ?? one.textContent}`));

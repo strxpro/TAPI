@@ -3,12 +3,24 @@ import { expect } from '../harness.mjs';
 
 export const button = (h, name) => h.page.getByRole('button', { name }).last();
 export const toggle = (h, name) => h.page.getByRole('switch', { name }).last();
-/** The panel „Ty”: `Punkty`, `Zapisane`, `Nowości`, `Ustawienia`. */
+/** The panel „Profil”: a board, and rooms its blocks grow into. */
 export const panel = (h) => h.page.locator('.pan');
-export const part = (h, name) => panel(h).locator('.k-pasek').first().getByRole('radio', { name });
+const ROOMS = { Poziom: 'level', Nagrody: 'rewards', Zapisane: 'saved', Kupony: 'coupons', Album: 'album', Plany: 'plans', Nowości: 'news', Ustawienia: 'settings' };
+export const rooms = Object.values(ROOMS);
+export const board = (h) => panel(h).locator('.ty');
+export const room = (h) => panel(h).locator('.ty-room');
+/** Back on the board. */
+export async function home(h) {
+  if (await room(h).count()) await h.tap(room(h).locator('> header button'));
+  await expect(room(h)).toHaveCount(0);
+}
+/** Into a room by its Polish name, or by its id in another language. */
 export async function go(h, name) {
-  await h.tap(part(h, name));
-  await expect(part(h, name)).toHaveAttribute('aria-checked', 'true');
+  const id = ROOMS[name] ?? name;
+  await home(h);
+  await h.tap(board(h).locator(`button[data-room=${id}], button:has([data-room=${id}])`).first());
+  await expect(board(h)).toHaveAttribute('data-open', id);
+  await expect.poll(() => room(h).evaluate((one) => one.style.clipPath)).toBe('');
 }
 /** The one way in for somebody without an account. */
 export const signIn = (h) => panel(h).locator('.k-button').filter({ hasText: /^Zaloguj się$/ });

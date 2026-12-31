@@ -153,6 +153,8 @@
 .ty-page[data-guest] .ty-row { zoom: .84; }
 /* Low phones: less air, the same things. */
 @media (max-height: 700px) { .ty-pin { zoom: .8; } .ty-edit { left: 68px; } .ty-board { padding-top: 6px; } }
+/* The narrowest phones. */
+@media (max-width: 345px) { .ty-row { zoom: .74; } .ty-switch > span { width: 46px; height: 46px; } .ty-streak { zoom: .84; } .ty-pile { zoom: .84; } }
 @media (prefers-reduced-motion: reduce) {
   .ty-cell, .ty-pin-full > i, .ty-hop, .ty-ring, .ty-bell > .k-icon, .me-ladder > button > span > i { animation: none; }
   .ty *, .ty-room * { transition-duration: 1ms !important; }
