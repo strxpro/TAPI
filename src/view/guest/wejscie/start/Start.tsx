@@ -62,7 +62,7 @@ export default function Start({ session, onEnd }: StartProps) {
     });
     p.to(0);
   }, [onEnd]);
-  const asGuest = () => { if (!name) say(t('guest'), { action: t('signIn'), undo: () => void gate.ask('account'), at: 'top' }); };
+  const asGuest = () => { if (!name) say(t('guest'), { action: t('signIn'), undo: () => void gate.ask('account'), at: 'bottom' }); };
 
   const greet = useCallback(() => {
     setInside(null);
@@ -79,7 +79,7 @@ export default function Start({ session, onEnd }: StartProps) {
   return (
     <div ref={box} className="ws" tabIndex={-1}>
       {part === 'hi' ? <Hi key={visit} name={name} open={door} onPick={pick} onSkip={(from) => leave(from, asGuest)} />
-        : <Guide onEnd={(from) => leave(from, () => say(t('bye'), { at: 'top' }))} onLeave={(from) => leave(from, asGuest)} onBackOut={() => { feel('cofnij'); greet(); }} />}
+        : <Guide onEnd={(from) => leave(from, () => say(t('bye'), { at: 'bottom' }))} onLeave={(from) => leave(from, asGuest)} onBackOut={() => { feel('cofnij'); greet(); }} />}
       {inside ? (
         <div className="ws-layer ws-inside" {...barwa(DOOR_HUE[inside])}><Account kind={inside} onBackOut={greet} onDone={({ isNew, biz, venueId }) => {
           if (biz) return leave(null, () => void toVenue(venueId));

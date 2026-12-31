@@ -48,6 +48,7 @@ export default function Kroki({ shown, saved, onSave, onEnd }: KrokiProps) {
   const box = useRef<HTMLDivElement>(null);
   const [done, setDone] = useState<readonly string[]>(() => saved.split(',').filter(Boolean));
   const [open, setOpen] = useState(false);
+  const cameOut = useRef(0);
   const [place, setPlace] = useState<{ x: number; y: number; up: boolean } | null>(null);
   const now = STEPS.find(({ id }) => !done.includes(id));
 
@@ -102,7 +103,7 @@ export default function Kroki({ shown, saved, onSave, onEnd }: KrokiProps) {
     // Over a screen with work of its own (the plan) the pin only waits.
     if (now && !isTab(top)) return;
     const wait = now && STEPS.some(({ screen }) => screen === top) ? LOOK : 900;
-    const first = setTimeout(() => { setOpen(true); feel('szept'); }, wait);
+    const first = setTimeout(() => { cameOut.current = performance.now(); setOpen(true); feel('szept'); }, wait);
     const last = setTimeout(() => (now ? setOpen(false) : onEnd()), wait + (now ? READ : 3600));
     return () => { clearTimeout(first); clearTimeout(last); };
   }, [shown, now, top, onEnd]);
@@ -124,6 +125,8 @@ export default function Kroki({ shown, saved, onSave, onEnd }: KrokiProps) {
     setOpen(false);
     now.go();
   };
+  // A finger already on its way to a folded pin wants to read, not to leave.
+  const onPin = () => { if (!open) { feel('dotyk'); setOpen(true); } else if (performance.now() - cameOut.current > 450) go(); };
   const skip = () => { feel('cofnij'); say(t('later'), { at: 'top' }); onEnd(); };
   const n = now ? STEPS.indexOf(now) + 1 : STEPS.length;
   const words = now ? t(now.id) : t('end');
@@ -139,7 +142,7 @@ export default function Kroki({ shown, saved, onSave, onEnd }: KrokiProps) {
             </button>
             {now ? <button type="button" className="wk-x" aria-label={t('skip')} onClick={skip}><Icon name="close" size={18} weight={2.6} /></button> : null}
           </div>
-          <button type="button" className="wk-pin" aria-label={`${count}: ${words}`} aria-expanded={open} onClick={() => (open ? go() : (feel('dotyk'), setOpen(true)))}
+          <button type="button" className="wk-pin" aria-label={`${count}: ${words}`} aria-expanded={open} onClick={onPin}
             style={{ transform: `translate(${place.x - SIZE / 2}px,${place.up ? place.y + 6 : place.y - SIZE * PIN - 2}px)` }} {...barwa(92)}>
             <svg key={now?.id ?? 'end'} viewBox={`0 0 100 ${100 * PIN}`} width={SIZE} aria-hidden="true"><path d={pinPath(100)} transform={place.up ? `rotate(180 50 ${50 * PIN})` : undefined} /><path className="wk-t" d={T} /></svg>
           </button>
