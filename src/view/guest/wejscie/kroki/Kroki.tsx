@@ -32,13 +32,24 @@ const READ = 7000;
 /** What a screen is there for. Neither the line nor the pin comes nearer to it than `AIR`. */
 const MAIN = `${LAYER} :is(.k-button, .sk-pin, .sk-mark, .od-do, .od-unfold, [data-part=word], .zn-door button, .k-field, input)`;
 /** Words that are read: the small pin does not stand on them. */
-const WORDS = `${LAYER} :is(p, h1, h2, h3, small, label)`;
+const TEXT = 'p, h1, h2, h3, small, label';
+const WORDS = `${LAYER} :is(${TEXT})`;
 const AIR = 12;
-const LINE = 68;
+const LINE = 48;
+/** From the menu up to the line. */
+const OVER = 4;
+
+/** Where a thing really lies: words line by line, because their box is as wide as the page. */
+function boxesOf(one: Element): DOMRect[] {
+  if (!one.matches(TEXT)) return [one.getBoundingClientRect()];
+  const words = document.createRange();
+  words.selectNodeContents(one);
+  return [...words.getClientRects()];
+}
 
 /** The nearest free height for something `h` tall, from `y` (its lower edge) upwards. `null`: there is none near the thumb. */
 function clearOf(y: number, h: number, x: [number, number], frame: DOMRect, of = MAIN): number | null {
-  const taken = [...document.querySelectorAll(of)].map((one) => one.getBoundingClientRect()).filter(({ width, height }) => width > 0 && height > 0);
+  const taken = [...document.querySelectorAll(of)].flatMap(boxesOf).filter(({ width, height }) => width > 0 && height > 0);
   for (let low = y; low > frame.height * 0.55; low -= 8) {
     if (!taken.some((one) => one.left - frame.left < x[1] + AIR && one.right - frame.left > x[0] - AIR && one.top - frame.top < low + AIR && one.bottom - frame.top > low - h - AIR)) return low;
   }
@@ -62,7 +73,7 @@ export default function Kroki({ shown, saved, onSave, onEnd }: KrokiProps) {
   const [done, setDone] = useState<readonly string[]>(() => saved.split(',').filter(Boolean));
   const [open, setOpen] = useState(false);
   const cameOut = useRef(0);
-  const [place, setPlace] = useState<{ x: number; y: number; up: boolean; /** The lower edge of the line and how far from the right edge it ends. */ line: number; right: number } | null>(null);
+  const [place, setPlace] = useState<{ x: number; y: number; up: boolean; /** The lower edge of the line, how far from the right edge it ends, and how wide the screen is. */ line: number; right: number; wide: number } | null>(null);
   /** The person reads the page: nothing of ours on it until they go somewhere else. */
   const [quiet, setQuiet] = useState(false);
   const now = STEPS.find(({ id }) => !done.includes(id));
@@ -105,16 +116,16 @@ export default function Kroki({ shown, saved, onSave, onEnd }: KrokiProps) {
       const up = at.top - frame.top < frame.height / 2;
       const x = at.left - frame.left + (up ? Math.min(at.width / 2, 48) : at.width / 2);
       const y = (up ? at.bottom : at.top) - frame.top;
-      if (up) return setPlace({ x, y, up, line: y, right: AIR });
+      if (up) return setPlace({ x, y, up, line: y, right: AIR, wide: frame.width });
       const high = SIZE * PIN + 4;
       // By its tab, else at an edge of the screen, else a little higher.
       const spot = [x, frame.width - SIZE / 2 - AIR, SIZE / 2 + AIR].find((one) => clearOf(y, high, [one - SIZE / 2, one + SIZE / 2], frame, `${MAIN}, ${WORDS}`) === y);
       const pinY = spot === undefined ? clearOf(y, high, [x - SIZE / 2, x + SIZE / 2], frame) ?? y : y;
       // A round button at the right leaves it the rest of the width; otherwise it goes up until nothing important lies under it.
-      const beside = [...document.querySelectorAll(MAIN)].map((one) => one.getBoundingClientRect()).filter((one) => one.width > 0 && one.top - frame.top < y - 8 + AIR && one.bottom - frame.top > y - 8 - LINE - AIR).map(({ left }) => left - frame.left);
+      const beside = [...document.querySelectorAll(MAIN)].map((one) => one.getBoundingClientRect()).filter((one) => one.width > 0 && one.top - frame.top < y - OVER + AIR && one.bottom - frame.top > y - OVER - LINE - AIR).map(({ left }) => left - frame.left);
       const end = Math.min(frame.width, ...beside);
-      const low = end > frame.width * 0.7 ? y - 8 : clearOf(y - 8, LINE, [AIR, frame.width - AIR], frame) ?? y - 8;
-      setPlace({ x: spot ?? x, y: pinY, up, line: low, right: low === y - 8 && end > frame.width * 0.7 && end < frame.width ? frame.width - end + AIR : AIR });
+      const low = end > frame.width * 0.7 ? y - OVER : clearOf(y - OVER, LINE, [AIR, frame.width - AIR], frame) ?? y - OVER;
+      setPlace({ x: spot ?? x, y: pinY, up, line: low, right: low === y - OVER && end > frame.width * 0.7 && end < frame.width ? frame.width - end + AIR : AIR, wide: frame.width });
     };
     look();
     // The screen may still be coming in.
@@ -190,10 +201,10 @@ export default function Kroki({ shown, saved, onSave, onEnd }: KrokiProps) {
     <div ref={box} className="wk" hidden={!shown || !place} data-quiet={(quiet && !open) || undefined} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} {...barwa(target.hue)}>
       {place ? (
         <>
-          <div className="wk-line" data-open={open || undefined} data-up={place.up || undefined} style={{ [place.up ? 'top' : 'bottom']: place.up ? place.y + 8 : `calc(100% - ${place.line}px)`, right: place.right, transformOrigin: `${place.x - 12}px ${place.up ? '24px' : 'calc(100% - 24px)'}` }}>
+          <div className="wk-line" data-open={open || undefined} data-up={place.up || undefined} style={{ [place.up ? 'top' : 'bottom']: place.up ? place.y + 8 : `calc(100% - ${place.line}px)`, maxWidth: place.wide - place.right - AIR, ...(place.x > place.wide / 2 ? { left: 'auto', right: place.right } : { right: 'auto' }), transformOrigin: `${place.x > place.wide / 2 ? `calc(100% - ${place.wide - place.x - place.right}px)` : `${place.x - AIR}px`} ${place.up ? '24px' : 'calc(100% - 24px)'}` }}>
             <button type="button" className="wk-go" aria-disabled={!now || undefined} onClick={go}>
-              <span role="status"><b>{words}</b>{now ? <small>{count}</small> : null}</span>
-              {now ? <Icon name="arrow" size={22} weight={2.6} /> : null}
+              <b role="status">{words}</b>
+              {now ? <small>{n}/{STEPS.length}</small> : null}
             </button>
             {now ? <button type="button" className="wk-x" aria-label={t('skip')} onClick={skip}><Icon name="close" size={18} weight={2.6} /></button> : null}
           </div>

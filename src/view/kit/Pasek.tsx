@@ -113,7 +113,11 @@ export function Pasek<T extends string>({ options, value, onChange, label, share
     const cells = [...box.children] as HTMLElement[];
     delete box.dataset.lines;
     const wide = (cell: HTMLElement, name: string) => cell.querySelector<HTMLElement>(name)?.offsetWidth ?? 0;
-    const extra = cells.map((cell) => wide(cell, '.k-pasek-art') + (cell.querySelector('.k-pasek-art') ? 6 : 0));
+    // A sign that hangs on the corner takes no room beside the words.
+    const extra = cells.map((cell) => {
+      const art = cell.querySelector<HTMLElement>('.k-pasek-art');
+      return art && getComputedStyle(art).position !== 'absolute' ? art.offsetWidth + 6 : 0;
+    });
     const sizes = () => cells.map((cell, i) => ({ long: wide(cell, '.k-pasek-long') + extra[i]!, short: (wide(cell, '.k-pasek-short') || wide(cell, '.k-pasek-long')) + extra[i]! }));
     let size = sizes();
     const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);

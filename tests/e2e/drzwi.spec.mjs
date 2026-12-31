@@ -72,7 +72,7 @@ test('pierwsze kroki: pinezka prowadzi po pięciu ekranach, krok liczy się po o
   await greeted(h);
   await h.page.getByRole('button', { name: 'Pomiń', exact: true }).tap();
   const line = h.page.locator('.wk-line[data-open]');
-  await expect(line).toContainText('Krok 1 z 5');
+  await expect(line).toContainText('1/5');
   // Another way than the pin counts too.
   await h.page.locator('[data-tab="guest.map"]').tap();
   await expect(screen(h, 'guest.map')).toBeVisible();
@@ -81,7 +81,7 @@ test('pierwsze kroki: pinezka prowadzi po pięciu ekranach, krok liczy się po o
   await line.getByRole('button').first().tap();
   await expect(h.page.locator('.sheet[data-sheet=town]')).toBeVisible();
   await h.emit('back', {});
-  await expect(line).toContainText('Krok 3 z 5', { timeout: 9000 });
+  await expect(line).toContainText('3/5', { timeout: 9000 });
   await line.getByRole('button', { name: 'Pomiń pierwsze kroki' }).tap();
   await expect(h.page.locator('.wk')).toHaveCount(0);
   await h.restart('recovered');

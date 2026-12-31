@@ -82,7 +82,7 @@ function Door({ ground }: { ground: 'glow' | 'full' }) {
         <ul className="zn-door">
           {DOOR.map(({ id, icon, hue, to }, i) => (
             <li key={id} className="k-rise" style={{ '--turn': i } as CSSProperties} {...barwa(hue)}>
-              <button type="button" data-press="" onClick={(event) => void enter(to, event.currentTarget.firstElementChild)}><i style={{ width: 96, height: 96 * PIN, clipPath: `path('${pinPath(96)}')` }}><Icon name={icon} size={40} weight={2.2} /></i><b>{t(id)}</b></button>
+              <button type="button" data-press="" onClick={(event) => void enter(to, event.currentTarget.firstElementChild)}><i data-source="" style={{ width: 96, height: 96 * PIN, clipPath: `path('${pinPath(96)}')` }}><Icon name={icon} size={40} weight={2.2} /></i><b>{t(id)}</b></button>
             </li>
           ))}
         </ul>

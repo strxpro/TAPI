@@ -128,7 +128,7 @@ function Way({ session, start, onDone, onLeave, iris = true, go: goSays }: Rejes
     if (!ask) return;
     const n = smooth(shown, 0.3, 1);
     ask.style.opacity = shown >= 1 ? '' : n.toFixed(3);
-    ask.style.transform = shown >= 1 ? '' : `translateY(${((1 - n) * (leaving ? -26 : 34)).toFixed(1)}px)`;
+    ask.style.transform = shown >= 1 ? '' : `translateY(${((1 - n) * -26).toFixed(1)}px)`;
   };
   const atRest = useCallback(() => {
     drawBall(rest.x.p, rest.y.p - Math.abs(rest.hop.p), rest.s.p, now.current.at === 'likes' ? 0 : 1, clamp(-rest.hop.v / 4200, -0.1, 0.16));
