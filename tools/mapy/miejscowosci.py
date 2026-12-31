@@ -9,7 +9,8 @@ The example towns. `center` (lat, lng): about the middle, the same places as in 
 TOWNS = {
     'pl-skoczow': {
         'center': (49.8012, 18.7885),
-        'reach': (0.9, 1.1, 0.9, 1.0),
+        # Down to the by-road at Wiślica in the south-east, where Truckbar stands.
+        'reach': (0.9, 1.1, 1.9, 1.75),
         'river': 34,
         'grid': 3,
         'houses': (3, 30),

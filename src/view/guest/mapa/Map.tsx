@@ -432,7 +432,7 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
           pose={seat} onPose={setPose} tall={tall}
           over={() => (
             <>
-              {empty || lost ? null : <button type="button" className="map-ring" data-press="" data-wait={!query.data || undefined} aria-label={`${t('progressLabel', numbers)}. ${places.seen ? '' : t('none')}`} onPointerDown={() => feel('ugiecie')} onClick={() => void uncovered()}>
+              {empty || lost || !places.all ? null : <button type="button" className="map-ring" data-press="" data-wait={!query.data || undefined} aria-label={`${t('progressLabel', numbers)}. ${places.seen ? '' : t('none')}`} onPointerDown={() => feel('ugiecie')} onClick={() => void uncovered()}>
                 <Ring value={places.all ? places.seen / places.all : 0} size={54} stroke={6}><b>{places.seen}</b><small>/{places.all}</small></Ring>
               </button>}
               <button type="button" className="map-round" data-press="" aria-label={count ? t('friendsHere', { count }) : t('friends')} onClick={() => (feel('dotyk'), void folk())}><Icon name="people" size={23} weight={2.1} />{count ? <b>{count}</b> : null}</button>

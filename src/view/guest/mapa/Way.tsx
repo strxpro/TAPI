@@ -1,6 +1,7 @@
 /** How to get there. Minutes only where they can be counted honestly: on foot and by bike, from the distance. */
 import { minutesByBike, minutesOnFoot, useQuery, useTown } from '../../api';
 import type { LatLng } from '../../api/contract';
+import { TOWN } from '../../config/business';
 import { boot, open } from '../../feel/bridge';
 import { Button, feel, Icon, SheetHead, type IconName } from '../../kit';
 import { useFormat, useT } from '../../i18n/core';
@@ -30,13 +31,15 @@ export default function Way({ params: { lat, lng, name, distanceM }, close }: Sh
   const { town } = useTown();
   const pin = useQuery('venues.pins', { town: town.id }).data?.find((one) => one.lat === lat && one.lng === lng);
   const minutes: Partial<Record<Mode, number>> = distanceM === null ? {} : { walk: minutesOnFoot(distanceM), bike: minutesByBike(distanceM) };
+  // A small town has no trams.
+  const nameOf = (mode: Mode) => t(mode === 'tram' && town.id !== TOWN.first ? 'bus' : mode);
   return (
     <div {...(pin && barwa(pin))}>
       <SheetHead title={t('way')} sub={distanceM === null ? name : `${name} · ${t('leftLine', { distance: f.distance(distanceM) })}`} />
       <div className="way">
         {MODES.map(([mode, icon]) => (
-          <button key={mode} type="button" data-press="" aria-label={t('wayBy', { mode: t(mode) })} onPointerDown={() => feel('ugiecie')} onClick={() => (close(), openWay({ lat, lng }, mode))}>
-            <Icon name={icon} size={28} weight={1.9} /><b>{t(mode)}</b>
+          <button key={mode} type="button" data-press="" aria-label={t('wayBy', { mode: nameOf(mode) })} onPointerDown={() => feel('ugiecie')} onClick={() => (close(), openWay({ lat, lng }, mode))}>
+            <Icon name={icon} size={28} weight={1.9} /><b>{nameOf(mode)}</b>
             {minutes[mode] ? <small>{t('aboutMin', { count: minutes[mode] })}</small> : null}
           </button>
         ))}

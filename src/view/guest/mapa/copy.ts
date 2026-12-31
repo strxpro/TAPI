@@ -26,7 +26,7 @@ export const copy = defineCopy({
     offTitle: 'Lokalizacja jest wyłączona', offText: 'Włączysz ją dla TAPI w ustawieniach telefonu.', settings: 'Ustawienia',
     away: 'Jesteś poza tą mapą. Miejscowość zmienisz u góry.', noSignal: 'Nie widać Cię z nieba. Podejdź do okna.',
     goTo: 'Idź do {name}', open: 'Otwarte', closed: 'Zamknięte', visited: 'Masz stempel', ad: 'Reklama', 
-    way: 'Wybierz środek transportu', wayBy: '{mode}, otwiera Mapy', walk: 'Pieszo', car: 'Auto', bike: 'Rower', tram: 'Tramwaj', wayNote: 'Trasę i czas pokażą Mapy w telefonie.',
+    way: 'Wybierz środek transportu', wayBy: '{mode}, otwiera Mapy', walk: 'Pieszo', car: 'Auto', bike: 'Rower', tram: 'Tramwaj', bus: 'Autobus', wayNote: 'Trasę i czas pokażą Mapy w telefonie.',
     noEvents: 'Na razie nic się tu nie dzieje.', quietMore: 'Co mogę zrobić?', askFar: 'Pokaż, jak daleko mam', friendsAt: { one: '{venue}: jest tu {count} osoba z Twoich znajomych', few: '{venue}: są tu {count} osoby z Twoich znajomych', many: '{venue}: jest tu {count} osób z Twoich znajomych' }, nobodyHere: 'Teraz nikt nie dał znać, gdzie jest.', atVenue: 'Pokaż na mapie: {venue}', person: '{name}, {venue}',
   },
   en: {
@@ -54,7 +54,7 @@ export const copy = defineCopy({
     offTitle: 'Location is off', offText: 'You can turn it on for TAPI in your phone’s settings.', settings: 'Settings',
     away: 'You’re off this map. Change the town at the top.', noSignal: 'The sky can’t see you. Try by a window.',
     goTo: 'Go to {name}', open: 'Open', closed: 'Closed', visited: 'You have the stamp', ad: 'Ad', 
-    way: 'How are you going?', wayBy: '{mode}, opens Maps', walk: 'On foot', car: 'Car', bike: 'Bike', tram: 'Tram', wayNote: 'Your phone’s Maps will show the route and the time.',
+    way: 'How are you going?', wayBy: '{mode}, opens Maps', walk: 'On foot', car: 'Car', bike: 'Bike', tram: 'Tram', bus: 'Bus', wayNote: 'Your phone’s Maps will show the route and the time.',
     noEvents: 'Nothing going on here for now.', quietMore: 'What can I do?', askFar: 'Show how far they are', friendsAt: { one: '{venue}: {count} friend is here', other: '{venue}: {count} friends are here' }, nobodyHere: 'Nobody has said where they are right now.', atVenue: 'Show on the map: {venue}', person: '{name}, {venue}',
   },
   it: {
@@ -82,7 +82,7 @@ export const copy = defineCopy({
     offTitle: 'La posizione è disattivata', offText: 'Puoi attivarla per TAPI nelle impostazioni del telefono.', settings: 'Impostazioni',
     away: 'Sei fuori da questa mappa. La località si cambia in alto.', noSignal: 'Dal cielo non ti si vede. Prova vicino a una finestra.',
     goTo: 'Vai da {name}', open: 'Aperto', closed: 'Chiuso', visited: 'Hai il timbro', ad: 'Pubblicità', 
-    way: 'Come ci vai?', wayBy: '{mode}, apre Mappe', walk: 'A piedi', car: 'Auto', bike: 'Bici', tram: 'Tram', wayNote: 'Percorso e tempo li mostra Mappe sul telefono.',
+    way: 'Come ci vai?', wayBy: '{mode}, apre Mappe', walk: 'A piedi', car: 'Auto', bike: 'Bici', tram: 'Tram', bus: 'Autobus', wayNote: 'Percorso e tempo li mostra Mappe sul telefono.',
     noEvents: 'Per ora qui non succede niente.', quietMore: 'Cosa posso fare?', askFar: 'Mostra quanto sono lontani', friendsAt: { one: '{venue}: qui c’è {count} tuo amico', other: '{venue}: qui ci sono {count} tuoi amici' }, nobodyHere: 'Adesso nessuno ha detto dov’è.', atVenue: 'Mostra sulla mappa: {venue}', person: '{name}, {venue}',
   },
 });

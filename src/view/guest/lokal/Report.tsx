@@ -63,16 +63,17 @@ export default function Report({ params, close }: { params: { target: ReportTarg
       setDone(true);
     } else if (answer.error) feel('odmowa');
   };
-  const reasons = params.reason && !REASONS[params.target].includes(params.reason) ? [params.reason, ...REASONS[params.target]] : REASONS[params.target];
-  const title = t(params.target === 'venue' ? 'reportVenue' : params.target === 'review' ? 'reportReview' : 'reportTitle');
+  // Somebody who came to correct or to remove has said why already: only the words are left.
+  const known = params.reason === 'wrong_info' || params.reason === 'take_down' ? params.reason : null;
+  const title = known ? t(known === 'take_down' ? 'listRemove' : 'listFix') : t(params.target === 'venue' ? 'reportVenue' : params.target === 'review' ? 'reportReview' : 'reportTitle');
   return (
     <div className="l-sheet">
       <SheetHead title={title} sub={w.legal.reported} />
-      <div className="l-reasons" role="radiogroup" aria-label={title}>
-        {reasons.map((id) => (
+      {known ? null : <div className="l-reasons" role="radiogroup" aria-label={title}>
+        {REASONS[params.target].map((id) => (
           <button key={id} type="button" role="radio" data-press="" aria-checked={reason === id} onClick={() => { feel('wybor'); setReason(id); }}><PinShape size={22} /><span>{w.reportReasons[id]}</span></button>
         ))}
-      </div>
+      </div>}
       {reason ? (
         <div className="l-own-more k-quick">
           {coupons.length ? (
@@ -83,7 +84,7 @@ export default function Report({ params, close }: { params: { target: ReportTarg
               ))}
             </div>
           ) : null}
-          <Area label={t('reportMore')} value={message} onChange={setMessage} max={TEXT.report} rows={2} error={problem?.fields.message} />
+          <Area label={t(known === 'wrong_info' ? 'listWhat' : known ? 'listWhy' : 'reportMore')} value={message} onChange={setMessage} max={TEXT.report} rows={2} error={problem?.fields.message} />
           {signedIn ? null : <Field label={t('reportMail')} type="email" inputMode="email" autoComplete="email" value={email} onChange={setEmail} hint={t('reportMailHint')} error={problem?.fields.email} />}
           {problem && !Object.keys(problem.fields).length ? <Text kind="small">{problem.title}. {problem.body}</Text> : null}
         </div>
