@@ -11,7 +11,7 @@ const INK = '#1C1626';
 const WHITE = '#FFFFFF';
 const SUN = '#FFCB1F';
 /** The papers of the city: the trail of the ball and the rings that run out of a read code. */
-const TRAIL = ['#FF6F43', '#FF9CC9', '#AB9BFF', '#5CC3F8', '#4FD795'];
+const TRAIL = ['#FF6F43', '#FF9CC9', '#AB9BFF', '#5CC3F8', '#BAEA4A'];
 const FADE = 180;
 /** How long the window hugs a read code before the scanner leaves. */
 const HOLD = 420;
