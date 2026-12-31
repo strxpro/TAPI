@@ -1,81 +1,161 @@
-/** Stories of places and of friends. The shape says it before the word does: a place is our pin, a friend is a face in a circle. */
-import { memo } from 'react';
+/**
+ * Stories right under the big photograph: the pins stand on the edge of the first screen, so they are seen without a scroll. A place is
+ * our pin, a person is a circle; the ring says how many stories there are and which are new. The row rolls sideways and the pins sway.
+ */
+import { memo, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import type { MomentRing, StoryRing } from '../../api/contract';
-import { feel, Icon, Person, Photo, Pietro, pinPath, PIN, pressOf, ZnakLokalu } from '../../kit';
-import { useFormat, useT } from '../../i18n/core';
+import { feel, Icon, Otoczka, Person, Photo, Pietro, pinPath, PIN, pressOf, ZnakLokalu } from '../../kit';
+import { useT } from '../../i18n/core';
+import { calm, clamp, onDraw, Spring, SPRINGS } from '../../motion';
 import { router, sheets } from '../../shell/app';
 import { barwa } from '../../theme';
-import type { City } from './data';
+import type { City, Room } from './data';
+import { Halo } from './Halo';
 import { Invite } from './Invite';
+import { shelfOf } from './shelf';
 import { newestMoment, newestPhoto, useCircles, useRings } from './told';
 import { isSeen, useSeen } from './seen';
 import { words } from './words';
+import './rings.css';
 
-const W = 92;
-const INNER = 80;
-const H = W * PIN;
-const cut = (size: number) => ({ clipPath: `path('${pinPath(size)}')` });
+const MOST = 16;
+/** Thickness of the ring here, px: it is looked at from an arm away. */
+const RING = 4.5;
+/** One after another, ms. */
+const TURN = 70;
+/** Degrees at the most, and per pixel of a step. */
+const SWAY = { most: 13, by: 0.75 };
 
-export const Rings = memo(function Rings({ city, hue }: { city: City; hue: number }) {
+export const Rings = memo(function Rings({ city, room, hue }: { city: City; room: Room; hue: number }) {
   const t = useT(words);
   const rings = useRings(city);
+  const seen = useSeen();
   const { mine, friends, signedIn } = useCircles(city);
-  const none = !rings.length && !friends.length && !mine;
-  if (none && city.listed) return <Invite city={city} hue={hue} />;
+  const shelf = shelfOf(city, room);
+  const all: { key: string; fresh: boolean; draw(turn: number): ReactNode }[] = [];
+  if (shelf) {
+    for (const ring of friends) all.push({ key: ring.person.id, fresh: !ring.allSeen, draw: (turn) => <Face ring={ring} size={shelf.size} turn={turn} ground={hue} /> });
+    for (const ring of rings) all.push({ key: ring.venue.id, fresh: !isSeen(ring, seen), draw: (turn) => <Place ring={ring} size={shelf.size} turn={turn} ground={hue} /> });
+  }
+  const order = useSteady([...all.filter((one) => one.fresh), ...all.filter((one) => !one.fresh)].map(({ key }) => key));
+  const row = useSway();
+  if (!shelf || (!all.length && !mine)) return null;
+  const by = new Map(all.map((one) => [one.key, one]));
+  const own = signedIn ? 1 : 0;
   return (
-    <Pietro hue={hue} title={t('stories')} full={false} id="stories">
-      {none ? <p className="od-lead">{t('storiesNone')}</p> : (
-        <ul className="od-rings">
-          {mine ? <li><Face ring={mine} /></li> : null}
-          {friends.slice(0, 8).map((ring) => <li key={ring.person.id}><Face ring={ring} /></li>)}
-          {rings.slice(0, 12).map((ring) => <li key={ring.venue.id}><Place ring={ring} /></li>)}
-        </ul>
-      )}
-      {signedIn ? null : <Enter>{t('storiesFriends')}</Enter>}
+    <Pietro hue={hue} full={false} id="stories">
+      <ul ref={row} className="or-row no-bar" aria-label={t('stories')} style={{ '--pin': `${shelf.size}px`, '--rise': `${shelf.rise}px` } as CSSProperties}>
+        {signedIn ? <li>{mine ? <Face ring={mine} size={shelf.size} turn={0} ground={hue} /> : <Add size={shelf.size} />}</li> : null}
+        {order.slice(0, MOST).map((key, i) => <li key={key}>{by.get(key)?.draw(i + own)}</li>)}
+        {signedIn ? null : <li><Bare size={shelf.size} turn={Math.min(order.length, MOST)} icon="people" label={t('storiesFriends')} name={t('ofFriends')} onPress={() => { feel('dotyk'); sheets.open('sign-in', { reason: 'crew' }); }} /></li>}
+      </ul>
     </Pietro>
   );
 });
 
-function Place({ ring }: { ring: StoryRing }) {
+/** Somebody comes back from a story into the pin it grew out of: what has been seen now stays in its place until the next visit. */
+function useSteady(ids: readonly string[]): readonly string[] {
+  const kept = useRef<readonly string[]>([]);
+  const here = kept.current.filter((id) => ids.includes(id));
+  kept.current = [...ids.filter((id) => !here.includes(id)), ...here];
+  return kept.current;
+}
+
+/** The pins stand on their tips and lean back when the row is thrown. */
+function useSway() {
+  const row = useRef<HTMLUListElement>(null);
+  const lean = useRef<Spring>(null);
+  useLayoutEffect(() => {
+    const el = row.current;
+    if (!el || calm()) return;
+    const spring = (lean.current ??= new Spring(0, SPRINGS.gum));
+    let was = el.scrollLeft;
+    let rest = 0;
+    const roll = () => {
+      const by = el.scrollLeft - was;
+      was = el.scrollLeft;
+      spring.to(clamp(by * SWAY.by, -SWAY.most, SWAY.most));
+      clearTimeout(rest);
+      rest = window.setTimeout(() => spring.to(0), 60);
+    };
+    let drawn = 0;
+    const off = onDraw(() => {
+      if (spring.p === drawn) return;
+      drawn = spring.p;
+      el.style.setProperty('--sway', `${drawn.toFixed(2)}deg`);
+    });
+    el.addEventListener('scroll', roll, { passive: true });
+    return () => {
+      clearTimeout(rest);
+      spring.stop();
+      off();
+      el.removeEventListener('scroll', roll);
+    };
+  });
+  return row;
+}
+
+interface ItemProps { size: number; turn: number; ground?: number }
+const enter = (turn: number) => ({ '--turn': `${Math.min(turn, 7) * TURN}ms` }) as CSSProperties;
+
+function Place({ ring, size, turn, ground }: ItemProps & { ring: StoryRing }) {
   const t = useT(words);
   const seen = isSeen(ring, useSeen());
   const { venue } = ring;
+  const pic = useRef<HTMLSpanElement>(null);
   return (
-    <button type="button" className="od-ring" data-seen={seen || undefined} aria-label={t('storyOfVenue', { name: venue.name })} {...barwa(venue)}
+    <button type="button" className="or-one" data-seen={seen || undefined} style={enter(turn)} aria-label={t('storyOfVenue', { name: venue.name })} {...barwa(venue)}
       onClick={(event) => {
         feel('rosnie');
-        router.push('guest.stories', { venueId: venue.id }, pressOf(event, event.currentTarget.querySelector('.od-ring-in') ?? event.currentTarget, `story-${venue.id}`));
+        router.push('guest.stories', { venueId: venue.id }, pressOf(event, pic.current ?? event.currentTarget, `story-${venue.id}`));
       }}>
-      <span className="od-ring-pic" data-place="" style={{ width: W, height: H }}>
-        <i style={{ ...cut(W), width: W, height: H }} />
-        <span className="od-ring-in" data-morph={`story-${venue.id}`} style={{ ...cut(INNER), width: INNER, height: INNER * PIN }}><Photo photo={newestPhoto(ring)} /></span>
-        <span className="od-ring-who"><ZnakLokalu venue={venue} size={34} rim /></span>
+      <span className="or-pic" style={{ height: size * PIN }}>
+        <span ref={pic} className="or-in" data-pin="" data-morph={`story-${venue.id}`} style={{ clipPath: `path('${pinPath(size)}')` }}><Photo photo={newestPhoto(ring)} radius={0} /></span>
+        <Halo venue={venue} size={size} line={RING} ground={ground} spot="row" late={turn * TURN * 2} />
+        <span className="or-sign"><ZnakLokalu venue={venue} size={Math.round(size * 0.42)} rim /></span>
       </span>
-      <b>{venue.name}</b><small>{t('ofVenue')}</small>
-    </button>
-  );
-}
-function Face({ ring }: { ring: MomentRing }) {
-  const t = useT(words);
-  const f = useFormat();
-  const { person, me } = ring;
-  const one = newestMoment(ring);
-  return (
-    <button type="button" className="od-ring" data-seen={ring.allSeen || undefined} aria-label={me ? t('yoursStory') : t('storyOfFriend', { name: person.name })} {...barwa({ id: person.id })}
-      onClick={(event) => {
-        feel('rosnie');
-        router.push('guest.moments', { personId: person.id }, pressOf(event, event.currentTarget.querySelector('.od-ring-in') ?? event.currentTarget, `moment-${person.id}`));
-      }}>
-      <span className="od-ring-pic" style={{ width: W, height: H }}>
-        <i style={{ width: W, height: W, borderRadius: '50%' }} />
-        <span className="od-ring-in" data-morph={`moment-${person.id}`} style={{ width: INNER, height: INNER, borderRadius: '50%' }}>{one?.photo ? <Photo photo={one.photo} /> : <em>{one?.text}</em>}</span>
-        <span className="od-ring-who"><Person name={person.name} id={person.id} avatar={person.avatar} size={34} silent /></span>
-      </span>
-      <b>{me ? t('yoursStory') : person.name.split(' ')[0]}</b><small>{me ? (one ? f.relative(one.at) : '') : t('ofFriend')}</small>
+      <b>{venue.name}</b>
     </button>
   );
 }
 
-const Enter = ({ children }: { children: string }) => (
-  <button type="button" className="od-line" data-press="" onClick={() => { feel('dotyk'); sheets.open('sign-in', { reason: 'crew' }); }}><Icon name="people" size={20} />{children}<Icon name="next" size={16} weight={2.6} /></button>
-);
+function Face({ ring, size, turn, ground }: ItemProps & { ring: MomentRing }) {
+  const t = useT(words);
+  const { person, me } = ring;
+  const one = newestMoment(ring);
+  const pic = useRef<HTMLSpanElement>(null);
+  return (
+    <button type="button" className="or-one" data-seen={ring.allSeen || undefined} style={enter(turn)} aria-label={me ? t('yoursStory') : t('storyOfFriend', { name: person.name })} {...barwa({ id: person.id })}
+      onClick={(event) => {
+        feel('rosnie');
+        router.push('guest.moment', { personId: person.id }, pressOf(event, pic.current ?? event.currentTarget, `moment-${person.id}`));
+      }}>
+      <span className="or-pic" style={{ height: size * PIN }}>
+        <span ref={pic} className="or-in" data-round="" data-morph={`moment-${person.id}`}>{one?.photo ? <Photo photo={one.photo} radius={0} /> : <em>{one?.text}</em>}</span>
+        <Otoczka shape="kolo" size={size} line={RING} hue={ground} parts={ring.moments.length} fresh={me ? 0 : ring.moments.filter((moment) => !moment.seen).length} runs={`row-${person.id}`} late={turn * TURN * 2} />
+        <span className="or-sign" data-round=""><Person name={person.name} id={person.id} avatar={person.avatar} size={Math.round(size * 0.42)} silent /></span>
+      </span>
+      <b>{me ? t('yoursStory') : person.name.split(' ')[0]}</b>
+    </button>
+  );
+}
+
+function Add({ size }: { size: number }) {
+  const t = useT(words);
+  return <Bare size={size} turn={0} icon="plus" label={t('addStory')} name={t('addShort')} onPress={() => { feel('rosnie'); router.push('guest.moment-new', {}); }} />;
+}
+function Bare({ size, turn, icon, label, name, onPress }: ItemProps & { icon: 'plus' | 'people'; label: string; name: string; onPress(): void }) {
+  return (
+    <button type="button" className="or-one" style={enter(turn)} aria-label={label} onClick={onPress}>
+      <span className="or-pic" style={{ height: size * PIN }}><span className="or-in or-bare" data-round=""><Icon name={icon} size={size * 0.42} weight={2.8} /></span></span>
+      <b>{name}</b>
+    </button>
+  );
+}
+
+/** Nobody here has any: a town that waits for its places keeps the floor of voices. */
+export function Voices({ city, hue }: { city: City; hue: number }) {
+  const rings = useRings(city);
+  const { mine, friends } = useCircles(city);
+  return city.listed && !rings.length && !friends.length && !mine ? <Invite city={city} hue={hue} /> : null;
+}

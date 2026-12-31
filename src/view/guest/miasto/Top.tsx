@@ -17,6 +17,7 @@ import type { City, Room } from './data';
 import { Halo } from './Halo';
 import { openVenue } from './rows';
 import { openMap, Under } from './Under';
+import { shelfOf, type Shelf } from './shelf';
 import { words } from './words';
 
 /** Between two frames, px. */
@@ -29,6 +30,8 @@ const FAR = 0.1;
 const ENOUGH = 0.34;
 /** Under the tip there is still some town before the next floor begins. */
 const GROUND = 30;
+/** A ring lies outside of the photograph: so much more air under the words. */
+const RING = 6;
 
 interface Geo {
   /** Letters of the name at the most, and the room for it. */
@@ -41,17 +44,18 @@ interface Geo {
   gap: number;
 }
 /** Everything has its place before anything is drawn. The photograph gets whatever the words leave, up to half of the screen. */
-function layOut({ width, height, top, low, zoom }: Room): Geo {
+function layOut({ width, height, top, low, zoom }: Room, shelf: Shelf | null): Geo {
   const free = low - top;
   const tall = height > 740;
   const more = 1 + (zoom - 1) * 0.8;
   const name = (tall ? 98 : 70) * Math.min(more, 1.15);
   const text = name + (tall ? 62 : 54) * more;
-  const y = text + (tall ? 12 : 8);
-  const peek = tall ? 28 : 22;
-  const h = clamp(Math.min(height * 0.5, free - y - GROUND - peek, width * 0.8 * 1.4), 150, 460);
+  const y = text + (tall ? 12 : 8) + (shelf ? RING : 0);
+  const peek = shelf?.peek ?? (tall ? 28 : 22);
+  const ground = shelf?.ground ?? GROUND;
+  const h = clamp(Math.min(height * 0.5, free - y - ground - peek, width * 0.8 * 1.4), 150, 460);
   const w = Math.min(width * 0.8, h / PIN);
-  const end = Math.max(y + h + GROUND, free - peek);
+  const end = Math.max(y + h + ground, free - peek);
   const from = y + h * 0.1;
   return { max: tall ? 100 : 74, name, text, pin: { w, h, y }, map: { y: from, h: end - from + 40, tip: y + h - from + 3 }, height: end, gap: Math.min(w + APART, (width + w * (1 - FAR)) / 2 - PEEP) };
 }
@@ -68,7 +72,8 @@ export const Top = memo(function Top({ city, room, start, onVenue }: TopProps) {
   const { venues } = city;
   const t = useT(words);
   const f = useFormat();
-  const geo = useMemo(() => layOut(room), [room]);
+  const shelf = useMemo(() => shelfOf(city, room), [city.listed, city.session, room]);
+  const geo = useMemo(() => layOut(room, shelf), [room, shelf]);
   const first = Math.max(0, venues.findIndex(({ id }) => id === start));
   const [pos] = useState(() => new Spring(first, SPRINGS.swipe));
   const [at, setAt] = useState(first);
@@ -165,7 +170,7 @@ export const Top = memo(function Top({ city, room, start, onVenue }: TopProps) {
   return (
     <section className="od-top" style={{ height: geo.height }} aria-roledescription="carousel" aria-label={t('windows')}>
       <div className="od-sky" aria-hidden="true"><i ref={(el) => void (sky.current[0] = el)} /><i ref={(el) => void (sky.current[1] = el)} /></div>
-      <Under city={city} room={room} at={pos} y={geo.map.y} height={geo.map.h} tip={geo.map.tip} chosen={venue} />
+      <Under city={city} room={room} at={pos} y={geo.map.y} height={geo.map.h} tip={geo.map.tip} chosen={venue} lift={shelf?.rise ?? 0} />
       {/* The colour of the place comes over the upper edge of the map, so that nobody sees where it begins. */}
       <div className="od-cap" aria-hidden="true" style={{ top: geo.map.y - 2, height: geo.pin.h * 0.55 }}><i ref={(el) => void (sky.current[2] = el)} /><i ref={(el) => void (sky.current[3] = el)} /></div>
       <div className="od-stage" {...drag} style={{ ...drag.style, height: geo.pin.y + geo.pin.h + 24 }} onClick={(event) => event.target === event.currentTarget && openMap(venue)}>
@@ -189,7 +194,7 @@ export const Top = memo(function Top({ city, room, start, onVenue }: TopProps) {
           ))}
         </div>
       </div>
-      {venue.cover?.source ? <small className="od-source" style={{ top: geo.pin.y + geo.pin.h - 16 }}>{f.pick(venue.cover.source.label)}</small> : null}
+      {venue.cover?.source ? <small className="od-source" style={{ top: geo.pin.y + geo.pin.h - 16 - (shelf ? shelf.rise * 0.75 : 0) }}>{f.pick(venue.cover.source.label)}</small> : null}
       <div className="od-hidden" role="status">{venue.name}</div>
       {/* The same way for a keyboard and a screen reader. */}
       <button type="button" className="od-hidden" onClick={() => go(now - 1)} disabled={now === 0}>{t('back')}</button>

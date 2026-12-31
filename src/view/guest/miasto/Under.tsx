@@ -27,6 +27,8 @@ export interface UnderProps {
   height: number;
   /** Where the tip of the frame points, px from the top of the map. */
   tip: number;
+  /** Something stands on the lower edge of the map: its button and its sources go so much higher. */
+  lift: number;
   chosen: VenueCard;
 }
 /** „W pobliżu” with this place in the middle, out of what was touched. */
@@ -36,7 +38,7 @@ export function openMap(venue: VenueCard): void {
   router.open({ name: 'guest.map', params: { venueId: venue.id } });
 }
 
-export const Under = memo(function Under({ city, room, at, y, height, tip, chosen }: UnderProps) {
+export const Under = memo(function Under({ city, room, at, y, height, tip, lift, chosen }: UnderProps) {
   const t = useT(words);
   const f = useFormat();
   const locale = useLocale();
@@ -73,7 +75,7 @@ export const Under = memo(function Under({ city, room, at, y, height, tip, chose
   const full = useMemo(() => ({ top: room.top, bottom: room.height - room.low }), [room]);
   const open = () => openMap(chosen);
   return (
-    <div className="od-map" style={{ top: y, height, '--seen': FAINT[theme] } as CSSProperties} role="group" aria-label={t('map', { town: f.pick(town.name) })}>
+    <div className="od-map" style={{ top: y, height, '--seen': FAINT[theme], '--lift': `${lift}px` } as CSSProperties} role="group" aria-label={t('map', { town: f.pick(town.name) })}>
       <MapPiece
         ref={piece} town={town} height={height} tip={tip} corners={CORNERS} full={full} start={start} follow={false} theme={theme} locale={locale}
         pins={pins} selectedId={chosen.id} renderPin={nothing} pinAnchor="center" user={city.at} button={false} swipe="page" onAsk={open}

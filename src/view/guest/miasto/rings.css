@@ -1,0 +1,23 @@
+/* ── stories on the edge of the first screen ── */
+.od-screen #stories { z-index: 10; margin-inline: calc(-1 * var(--edge)); padding: 0 0 50px; border-radius: 34px 34px 0 0; background: var(--full); }
+[data-theme=dark] .od-screen #stories { background: var(--glow); }
+/* The next floor slides over it, and needs no handle any more. */
+.od-screen #stories + .pietro { z-index: 11; margin-top: -34px; }
+.od-screen #stories + #kinds::before { display: none; }
+.or-row { display: flex; gap: 6px; margin: calc(-1 * var(--rise) - 14px) 0 0; padding: 14px calc(var(--edge) - 4px) 0; list-style: none; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.or-row::-webkit-scrollbar { display: none; }
+.or-row > li { flex: none; width: calc(var(--pin) + 24px); }
+.or-one { width: 100%; display: flex; flex-direction: column; align-items: center; color: var(--ink); text-align: center; animation: or-up 520ms var(--ease) var(--turn) backwards; }
+@keyframes or-up { from { transform: translateY(110px) rotate(14deg); } }
+.or-pic { position: relative; display: block; width: var(--pin); transform: rotate(var(--sway, 0deg)); transform-origin: 50% 100%; transition: scale 180ms var(--ease); }
+.or-one:active > .or-pic { scale: .92; }
+.or-in { position: absolute; inset: 0; overflow: hidden; display: grid; place-items: center; background: var(--glow); color: var(--ink); }
+.or-in[data-round] { bottom: auto; height: var(--pin); border-radius: 50%; }
+.or-in .k-photo { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; background: none; }
+.or-in > em { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; margin: 0 8px; font-size: .6875rem; font-style: normal; font-weight: 750; line-height: 1.15; overflow: hidden; }
+.or-bare { background: var(--white); color: var(--black); }
+.or-sign { position: absolute; right: -9px; bottom: 2px; }
+.or-sign[data-round] { border: 2.5px solid var(--white); border-radius: 50%; }
+.or-one > b { max-width: 100%; margin-top: 21px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-size: .875rem; font-weight: 750; letter-spacing: -.01em; line-height: 1.15; }
+.or-one[data-seen] > b { opacity: .72; }
+@media (prefers-reduced-motion: reduce) { .or-one { animation: none; } .or-pic { transition: none; } }

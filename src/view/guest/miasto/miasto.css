@@ -152,12 +152,12 @@
 .od-map .tmap-piece-layer > .tmap { opacity: var(--seen, .34); }
 .od-map .tmap-piece-layer > .tmap { filter: blur(1.4px); }
 .od-map .tmap-piece-layer { background: none; }
-.od-map .tmap-piece-credit { margin-top: -50px; margin-left: 8px; padding: 0; background: none; font-size: 10px; }
+.od-map .tmap-piece-credit { margin-top: calc(-50px - var(--lift, 0px)); margin-left: 8px; padding: 0; background: none; font-size: 10px; }
 .od-cap { position: absolute; z-index: 7; left: 0; right: 0; pointer-events: none; }
 .od-cap > i { position: absolute; inset: 0; background: linear-gradient(var(--full) 8%, transparent); }
 [data-theme=dark] .od-cap > i { background: linear-gradient(var(--glow) 8%, transparent); }
 .od-spot { position: absolute; left: 50%; width: 30px; height: 11px; margin-left: -15px; border-radius: 50%; background: var(--cast); }
-.od-unfold { position: absolute; z-index: 9; right: var(--edge); bottom: 54px; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--surf); color: var(--ink); transition: transform 180ms var(--ease); }
+.od-unfold { position: absolute; z-index: 9; right: var(--edge); bottom: calc(54px + var(--lift, 0px)); width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--surf); color: var(--ink); transition: transform 180ms var(--ease); }
 .od-unfold:active { transform: scale(.92); }
 
 /* What scrolls goes softly under the town, the search and the face. */

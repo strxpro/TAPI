@@ -30,6 +30,8 @@ export interface OtoczkaProps {
   gap?: number;
   /** The ball runs once a visit for every such name. Without it there is no ball. */
   runs?: string;
+  /** It waits so long after it was seen, ms: in a row one ball goes after another. */
+  late?: number;
   /** The button on the shoulder. */
   go?: { label: string; onPress(press: Press): void };
 }
@@ -90,7 +92,7 @@ const candyFor = (ground: number | null): readonly number[] => {
 };
 export const thickness = (size: number): { line: number; gap: number } => (size > 180 ? { line: 7, gap: 6 } : size > 70 ? { line: 4.5, gap: 4 } : size > 44 ? { line: 3.5, gap: 3 } : { line: 3, gap: 2.5 });
 
-export function Otoczka({ size, shape = 'pin', tall = shape === 'pin' ? PIN : 1, parts, fresh, hue, line = thickness(size).line, gap = thickness(size).gap, runs, go }: OtoczkaProps) {
+export function Otoczka({ size, shape = 'pin', tall = shape === 'pin' ? PIN : 1, parts, fresh, hue, line = thickness(size).line, gap = thickness(size).gap, runs, late = 0, go }: OtoczkaProps) {
   const root = useRef<HTMLSpanElement>(null);
   const ball = useRef<HTMLElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -103,6 +105,8 @@ export function Otoczka({ size, shape = 'pin', tall = shape === 'pin' ? PIN : 1,
   const count = Math.min(MOST, Math.max(0, parts));
   const news = Math.min(count, Math.ceil((fresh / Math.max(1, parts)) * count));
   const candy = candyFor(hue === undefined ? null : hueFor(hue));
+  // Neighbours with one story each are not all of one colour.
+  const first = [...(runs ?? '')].reduce((sum, letter) => sum + letter.charCodeAt(0), 0);
   const key = runs && news > 0 ? runs : null;
 
   useEffect(() => {
@@ -131,11 +135,11 @@ export function Otoczka({ size, shape = 'pin', tall = shape === 'pin' ? PIN : 1,
       void whenCalm().then(() => {
         if (!here || ran.has(key)) return;
         ran.add(key);
-        let spent = 0;
+        let spent = -late;
         draw(0);
         off = onTick((dt) => {
           spent += dt * 1000;
-          const part = spent / RUN_MS;
+          const part = Math.max(0, spent / RUN_MS);
           if (part >= 1) {
             rest();
             if (button.current) button.current.dataset.lands = '';
@@ -153,7 +157,7 @@ export function Otoczka({ size, shape = 'pin', tall = shape === 'pin' ? PIN : 1,
       off();
       rest();
     };
-  }, [key, way, Boolean(go), count]);
+  }, [key, way, Boolean(go), count, late]);
 
   if (!count) return null;
   const share = way.long / count;
@@ -166,7 +170,7 @@ export function Otoczka({ size, shape = 'pin', tall = shape === 'pin' ? PIN : 1,
         {Array.from({ length: count }, (_, i) => {
           const seen = i < count - news;
           return (
-            <path key={i} data-piece="" data-seen={seen || undefined} {...barwa(candy[i % candy.length]!)} d={way.d} strokeWidth={line}
+            <path key={i} data-piece="" data-seen={seen || undefined} {...barwa(candy[(i + first) % candy.length]!)} d={way.d} strokeWidth={line}
               strokeDasharray={hole ? `${(share - hole).toFixed(2)} ${way.long.toFixed(2)}` : undefined} strokeDashoffset={hole ? (-(i * share + hole / 2)).toFixed(2) : undefined} />
           );
         })}

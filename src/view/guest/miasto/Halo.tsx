@@ -12,7 +12,7 @@ import { router } from '../../shell/app';
 import { useRelacja } from './told';
 import { words } from './words';
 
-export interface HaloProps extends Pick<OtoczkaProps, 'size' | 'tall' | 'shape' | 'line' | 'gap'> {
+export interface HaloProps extends Pick<OtoczkaProps, 'size' | 'tall' | 'shape' | 'line' | 'gap' | 'late'> {
   venue: Pick<VenueRef, 'id' | 'name'>;
   /** On this ground the pieces keep away from its colour. By itself: the page is quiet, all colours may be used. */
   ground?: OtoczkaProps['hue'];

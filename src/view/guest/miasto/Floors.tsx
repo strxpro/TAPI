@@ -10,7 +10,7 @@ import { EventsFloor } from './EventsFloor';
 import { Now } from './Now';
 import { PlanFloor } from './PlanFloor';
 import { Picks } from './Picks';
-import { Rings } from './Rings';
+import { Rings, Voices } from './Rings';
 import { Table } from './Table';
 import { TableFloor } from './TableFloor';
 import { words } from './words';
@@ -27,9 +27,10 @@ export interface FloorsProps {
 export default function Floors({ city, room, venue, onTop }: FloorsProps) {
   const t = useT(words);
   const floors: ReactNode[] = [
+    <Rings key="rings" city={city} room={room} hue={92} />,
     <Table key="kinds" city={city} room={room} hue={230} />,
     <Now key="now" city={city} room={room} hue={330} />,
-    <Rings key="rings" city={city} hue={60} />,
+    <Voices key="voices" city={city} hue={60} />,
     <PlanFloor key="plan" city={city} hue={244} />,
     <EventsFloor key="events" city={city} hue={296} />,
     <Picks key="picks" city={city} hue={350} beside={venue?.id ?? null} />,
@@ -47,7 +48,7 @@ export default function Floors({ city, room, venue, onTop }: FloorsProps) {
 
 /** One more after each quiet moment, so that no single task holds the phone. */
 function useOneByOne(all: number): number {
-  const [ready, setReady] = useState(1);
+  const [ready, setReady] = useState(2);
   useEffect(() => {
     if (ready >= all) return;
     let off = (): void => undefined;

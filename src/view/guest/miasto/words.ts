@@ -34,7 +34,7 @@ export const words = defineCopy({
     now: 'Teraz w mieście', nowAt: 'O {time} w mieście', openLabel: { one: 'otwarte', few: 'otwarte', many: 'otwartych' }, stories: 'Relacje', 
     rewards: { one: '{count} nagroda', few: '{count} nagrody', many: '{count} nagród' }, noRewards: 'Nagrody', nothingNext: 'Nic więcej dziś', dial: 'Godzina', toNow: 'Wróć do teraz', 
     // stories
-    ofVenue: 'Lokal', ofFriend: 'Znajomy', yoursStory: 'Twoja', storyOfFriend: 'Relacja znajomego: {name}', storyOfVenue: 'Relacja lokalu: {name}', storiesNone: 'Nikt dziś jeszcze nic nie wrzucił.', storiesFriends: 'Pokaż relacje znajomych',
+    ofVenue: 'Lokal', ofFriend: 'Znajomy', yoursStory: 'Twoja', storyOfFriend: 'Relacja znajomego: {name}', storyOfVenue: 'Relacja lokalu: {name}', storiesNone: 'Nikt dziś jeszcze nic nie wrzucił.', storiesFriends: 'Pokaż relacje znajomych', ofFriends: 'Znajomi', addStory: 'Dodaj relację', addShort: 'Dodaj',
     // the plan
     plan: 'Plan na dziś', planYours: 'Masz plan na dziś', budget: 'Budżet na osobę', budgetAll: 'Budżet na wszystkich', perPerson: 'Na osobę', perAll: 'Za wszystkich', noLimit: 'bez limitu',
     company: { one: '{count} osoba', few: '{count} osoby', many: '{count} osób' }, more: 'Więcej osób', spent: 'ok. {sum}', left: 'zostaje {sum}', askPrice: 'cena na miejscu',
@@ -79,7 +79,7 @@ export const words = defineCopy({
     open: { one: '{count} open', other: '{count} open' }, shut: 'closed right now', places: { one: '{count} place', other: '{count} places' },
     now: 'In town right now', nowAt: 'In town at {time}', openLabel: { one: 'open', other: 'open' }, stories: 'Stories', 
     rewards: { one: '{count} reward', other: '{count} rewards' }, noRewards: 'Rewards', nothingNext: 'Nothing more today', dial: 'Hour', toNow: 'Back to now', 
-    ofVenue: 'Place', ofFriend: 'Friend', yoursStory: 'Yours', storyOfFriend: 'A friend’s story: {name}', storyOfVenue: 'A place’s story: {name}', storiesNone: 'Nobody has posted anything today yet.', storiesFriends: 'Show friends’ stories',
+    ofVenue: 'Place', ofFriend: 'Friend', yoursStory: 'Yours', storyOfFriend: 'A friend’s story: {name}', storyOfVenue: 'A place’s story: {name}', storiesNone: 'Nobody has posted anything today yet.', storiesFriends: 'Show friends’ stories', ofFriends: 'Friends', addStory: 'Add a story', addShort: 'Add',
     plan: 'A plan for today', planYours: 'You have a plan for today', budget: 'Budget per person', budgetAll: 'Budget for everyone', perPerson: 'Per person', perAll: 'For everyone', noLimit: 'no limit',
     company: { one: '{count} person', other: '{count} people' }, more: 'More people', spent: 'about {sum}', left: '{sum} left', askPrice: 'price on the spot',
     planOpen: 'Open the plan', planAnother: 'Try another', planNote: 'The app puts it together from opening hours and prices. Costs are estimates.', planNone: 'Nothing fits into today any more. Plan tomorrow.', planGo: 'Plan', planMoney: 'Where the money goes', over: '{sum} over',
@@ -118,7 +118,7 @@ export const words = defineCopy({
     open: { one: '{count} aperto', other: '{count} aperti' }, shut: 'ora chiuso', places: { one: '{count} posto', other: '{count} posti' },
     now: 'In città adesso', nowAt: 'In città alle {time}', openLabel: { one: 'aperto', other: 'aperti' }, stories: 'Storie', 
     rewards: { one: '{count} premio', other: '{count} premi' }, noRewards: 'Premi', nothingNext: 'Oggi nient’altro', dial: 'Ora', toNow: 'Torna ad adesso', 
-    ofVenue: 'Locale', ofFriend: 'Amico', yoursStory: 'La tua', storyOfFriend: 'Storia di un amico: {name}', storyOfVenue: 'Storia di un locale: {name}', storiesNone: 'Oggi nessuno ha ancora pubblicato niente.', storiesFriends: 'Mostra le storie degli amici',
+    ofVenue: 'Locale', ofFriend: 'Amico', yoursStory: 'La tua', storyOfFriend: 'Storia di un amico: {name}', storyOfVenue: 'Storia di un locale: {name}', storiesNone: 'Oggi nessuno ha ancora pubblicato niente.', storiesFriends: 'Mostra le storie degli amici', ofFriends: 'Amici', addStory: 'Aggiungi una storia', addShort: 'Aggiungi',
     plan: 'Il piano di oggi', planYours: 'Hai un piano per oggi', budget: 'Budget a persona', budgetAll: 'Budget per tutti', perPerson: 'A persona', perAll: 'Per tutti', noLimit: 'senza limite',
     company: { one: '{count} persona', other: '{count} persone' }, more: 'Più persone', spent: 'circa {sum}', left: 'restano {sum}', askPrice: 'prezzo sul posto',
     planOpen: 'Apri il piano', planAnother: 'Prova un altro', planNote: 'Lo compone l’app da orari e prezzi. I costi sono indicativi.', planNone: 'Per oggi non ci sta più niente. Pianifica domani.', planGo: 'Pianifica', planMoney: 'Dove vanno i soldi', over: '{sum} in più',
