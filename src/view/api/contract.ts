@@ -830,6 +830,33 @@ export interface VenueListing {
   approx: boolean;
 }
 
+/** A part of the year with hours of its own, in a file. The first that fits a day counts; without one the usual `week` holds. */
+export interface ListedSeason {
+  /** „03-01”: month and day, both ends belong to it. `from` after `to` = over New Year. */
+  from: string;
+  to: string;
+  /** As `ListedInput.week`: a day left out or `[]` = shut. `null`, for the whole or for one day = nobody has told us: „zapytaj w lokalu”. */
+  week: Partial<Record<Weekday, [open: string, close: string][] | null>> | null;
+}
+/** A picture of such a place, in a file. Nothing is fetched: the file brings what the app has to say about it. */
+export interface ListedPicture {
+  id: string;
+  /** Under our own address (`config/foto.ts`): „foto/cieszyn/wieza-1-a1b2c3.avif”. Never a picture on somebody else’s page. */
+  ref: string;
+  w: number;
+  h: number;
+  /** „#rrggbb”, until the picture arrives. */
+  color: string;
+  focal?: { x: number; y: number } | null;
+  /** Left out = `mood`. A `mood` always says „zdjęcie poglądowe”, whatever `label` says. */
+  kind?: PhotoSource['kind'];
+  label?: L10n | null;
+  about?: L10n | null;
+  /** With `kind: 'place'` it has to come with the author, the licence and the page; `mood` with the author and the page. */
+  author?: string | null;
+  license?: string | null;
+  url?: string | null;
+}
 /** One place of our list as it stands in a file. Everything that the place does not say is left out or `null`, never guessed. */
 export interface ListedInput {
   /** Also its address in a link: „zamkowa”. */
@@ -855,8 +882,16 @@ export interface ListedInput {
   hoursNote?: L10n | null;
   season?: L10n | null;
   months?: number[] | null;
-  /** Prices in złoty or euro, not in grosze: a person writes the file. */
-  menu?: { section: L10n; items: { name: L10n; price: number | null; note?: L10n | null; diet?: DietTag[]; alcohol?: boolean }[] }[];
+  /** Other hours in other months. `week` is then the usual one, for the days no season speaks of. */
+  seasons?: ListedSeason[] | null;
+  /** The gallery, the main one first. Left out or empty = the pictures it has stay. */
+  photos?: ListedPicture[] | null;
+  /** Only of dishes: a dish takes its own by `photo`. */
+  dishPhotos?: ListedPicture[] | null;
+  /** A square. Left out or `null` = the one it has stays. */
+  logo?: Pick<ListedPicture, 'id' | 'ref' | 'w' | 'h' | 'color'> | null;
+  /** Prices in złoty or euro, not in grosze: a person writes the file. `photo` = the `id` of one of the pictures above. */
+  menu?: { section: L10n; items: { name: L10n; price: number | null; note?: L10n | null; diet?: DietTag[]; alcohol?: boolean; photo?: string | null }[] }[];
   menuNote?: L10n | null;
   menuWhole?: boolean;
   traits?: VenueTrait[];
