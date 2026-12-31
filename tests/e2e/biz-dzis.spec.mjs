@@ -145,3 +145,26 @@ check('B-DZIS-02 piątek wieczorem: prośba na jutro stoi na Dziś, z dniem, i o
   await expect(h.page.locator('.rz-ask').last()).toHaveAttribute('aria-label', new RegExp(`jutro, ${second.time}`));
   expect(first.id).not.toBe(second.id);
 });
+
+check('B-DZIS-08 pinezki dnia: pociągnięta pochyla się za palcem i wraca, stuknięta otwiera swoją liczbę', {}, async (h) => {
+  const pin = h.page.locator('.dp > li').first();
+  await pin.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+  await h.wait(400);
+  const lean = () => pin.evaluate((element) => Number(/rotate\((-?[\d.]+)deg/.exec(element.style.transform)?.[1] ?? 0));
+  const box = await pin.boundingBox();
+  const glass = await h.page.context().newCDPSession(h.page);
+  const touch = (type, dx = 0) => glass.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: box.x + box.width / 2 + dx, y: box.y + 50 }] });
+  await touch('touchStart');
+  for (let i = 1; i <= 8; i++) {
+    await touch('touchMove', i * 5);
+    await h.wait(16);
+  }
+  await h.wait(100);
+  expect(await lean()).toBeGreaterThan(8);
+  await touch('touchEnd');
+  await h.wait(1500);
+  expect(Math.abs(await lean())).toBeLessThan(0.5);
+  await expect(h.page.locator('.layer:not([data-away])')).toHaveAttribute('data-screen', 'biz.today');
+  await h.tap(pin.getByRole('button', { name: /^Kupony odebrane/ }));
+  await expect(h.page.locator('.layer:not([data-away])')).toHaveAttribute('data-screen', 'biz.offers');
+});

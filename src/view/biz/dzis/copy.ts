@@ -2,6 +2,7 @@ import { defineCopy } from '../../i18n/core';
 
 export const copy = defineCopy({
   pl: {
+    numbers: 'Liczby dnia',
     title: 'Dzisiaj u ciebie',
     tab: 'Dziś', redeemShort: 'Wydaj nagrodę', addStory: 'Dodaj relację', eyes: 'Zobacz lokal oczami gościa', code: 'Twój kod i stojaki', hours: 'Godzina po godzinie', best: 'Najlepszy: {day}', points: 'Punkty dla gości', hide: 'Schowaj',
     trialBadge: '{plan} · próba', trialShort: 'próba', trialLeft: { one: 'Został {count} dzień próby {plan}', few: 'Zostały {count} dni próby {plan}', many: 'Zostało {count} dni próby {plan}' }, trialText: 'Potem wracasz na BASE. Nic nie pobieramy sami.', tryPro: '30 dni PRO za 0 zł', tryProText: 'Rezerwacje, relacje i dziesięć kuponów naraz. Bez karty, samo się nie przedłuży.', tryProGo: 'Zobacz pakiety',
@@ -26,6 +27,7 @@ export const copy = defineCopy({
     oldData: 'Bez sieci. To ostatnie, co wiemy.',
   },
   en: {
+    numbers: 'Numbers of the day',
     title: 'Today at your place',
     tab: 'Today', redeemShort: 'Give a reward', addStory: 'Add a story', eyes: 'See the venue as a guest does', code: 'Your code and stands', hours: 'Hour by hour', best: 'Best: {day}', points: 'Points for guests', hide: 'Hide',
     trialBadge: '{plan} · trial', trialShort: 'trial', trialLeft: { one: '{count} day of the {plan} trial left', other: '{count} days of the {plan} trial left' }, trialText: 'After that you are back on BASE. We never charge by ourselves.', tryPro: '30 days of PRO for 0 zł', tryProText: 'Bookings, stories and ten coupons at a time. No card, it does not renew by itself.', tryProGo: 'See the plans',
@@ -46,6 +48,7 @@ export const copy = defineCopy({
     oldData: 'No connection. This is the last we know.',
   },
   it: {
+    numbers: 'I numeri del giorno',
     title: 'Oggi da te',
     tab: 'Oggi', redeemShort: 'Dai un premio', addStory: 'Aggiungi storia', eyes: 'Guarda il locale come un ospite', code: 'Il tuo codice e gli espositori', hours: 'Ora per ora', best: 'Il migliore: {day}', points: 'Punti agli ospiti', hide: 'Nascondi',
     trialBadge: '{plan} · prova', trialShort: 'prova', trialLeft: { one: 'Resta {count} giorno di prova {plan}', other: 'Restano {count} giorni di prova {plan}' }, trialText: 'Poi torni a BASE. Non addebitiamo nulla da soli.', tryPro: '30 giorni di PRO a 0 zł', tryProText: 'Prenotazioni, storie e dieci coupon insieme. Senza carta, non si rinnova da solo.', tryProGo: 'Vedi i piani',

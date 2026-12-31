@@ -1,0 +1,18 @@
+/* Two and two, the second pair stuck a little lower between the first, each on its own tip. */
+.dp { --pin: min(52vw, 226px); list-style: none; position: relative; display: grid; grid-template-columns: 1fr 1fr; margin: 0 calc(-.35 * var(--edge)); padding: 0 0 calc(var(--pin) * .1); user-select: none; -webkit-user-select: none; }
+.dp > li { position: relative; justify-self: center; width: var(--pin); margin: 0 calc((100% - var(--pin)) / 2); transform-origin: 50% 100%; }
+.dp > li:nth-child(even) { z-index: 1; margin-top: calc(var(--pin) * .16); }
+.dp > li:nth-child(n + 3) { margin-top: calc(var(--pin) * -.1); z-index: 2; }
+.dp > li:nth-child(4) { margin-top: calc(var(--pin) * .06); z-index: 3; }
+/* The pulled one comes to the front, and stays there. */
+.dp > li[data-held] { z-index: 4; }
+.dp button { position: relative; display: block; width: 100%; color: var(--onfull); transition: transform var(--press) var(--ease); transform-origin: 50% 100%; }
+.dp button:active { transform: scale(.93); }
+.dp-shape { width: 100% !important; height: auto; color: var(--full); }
+.dp button > span { position: absolute; inset: 0 14% 24%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.dp b { font-family: var(--font-head); font-size: calc(var(--pin) * .38); font-weight: 900; letter-spacing: -.06em; line-height: .9; }
+.dp b[data-digits='3'] { font-size: calc(var(--pin) * .32); }
+.dp b[data-digits='4'], .dp b[data-digits='5'] { font-size: calc(var(--pin) * .25); }
+.dp b .k-word { --size: 1em; font-size: inherit; letter-spacing: inherit; line-height: inherit; font-weight: inherit; }
+.dp small { display: block; margin-top: 3px; font-size: 1rem; font-weight: 800; line-height: 1.08; text-wrap: balance; }
+.dp small > em { display: block; margin-top: 2px; font-style: normal; font-size: .8125rem; font-weight: 680; }

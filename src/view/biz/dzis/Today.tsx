@@ -18,7 +18,9 @@ import { feelOf, newsOf, newsWords } from '../silnik/signals';
 import { GoodNews, useGoodNews, VenueStatus } from '../start/Status';
 import { copy } from './copy';
 import { useShort } from './short';
-import { Big, Dots, Help, HUE, Key, Part, Sun, Tile, Tiles, Way } from './Sun';
+import { SOON } from '../plan/left';
+import { Pins } from './Pins';
+import { Big, Dots, Help, HUE, Key, Part, Sun, Way } from './Sun';
 import { Trouble, useHere, useLostAccess } from './venue';
 import './dzis.css';
 
@@ -226,14 +228,14 @@ function Rest({ venueId, now, plan }: { venueId: Id; now: BizToday; plan: PlanSt
   };
   return (
     <>
-      <Tiles>
-        <Tile tall hue={HUE.coupons} icon="ticket" value={coupons.used} name={t('used')} {...(coupons.active > 0 && { note: t('held', { count: coupons.active }) })} onPress={() => router.select('biz.offers')} />
-        <Tile hue={HUE.guests} value={taps.newGuests} name={t('fresh')} onPress={() => router.push('biz.results')} />
-        <Tile hue={HUE.bookings} value={bookings.guests} name={t('booked')} {...(bookings.confirmed > 0 && { note: next?.status === 'confirmed' ? t('next', { time: next.time }) : t('bookings', { count: bookings.confirmed }) })} onPress={() => router.select('biz.bookings')} />
-        {now.points !== undefined ? <Tile wide hue={HUE.points} icon="coin" value={now.points} name={t('points')} onPress={() => router.push('biz.results')} /> : null}
-      </Tiles>
+      <Pins label={t('numbers')} facts={[
+        { id: 'coupons', hue: HUE.coupons, icon: 'ticket', value: coupons.used, name: t('used'), ...(coupons.active > 0 && { note: t('held', { count: coupons.active }) }), onPress: () => router.select('biz.offers') },
+        { id: 'guests', hue: HUE.guests, icon: 'user', value: taps.newGuests, name: t('fresh'), onPress: (press) => router.push('biz.results', {}, press) },
+        { id: 'bookings', hue: HUE.bookings, icon: 'calendar', value: bookings.guests, name: t('booked'), ...(bookings.confirmed > 0 && { note: next?.status === 'confirmed' ? t('next', { time: next.time }) : t('bookings', { count: bookings.confirmed }) }), onPress: () => router.select('biz.bookings') },
+        ...(now.points !== undefined ? [{ id: 'points', hue: HUE.points, icon: 'coin' as const, value: now.points, name: t('points'), onPress: (press: Press) => router.push('biz.results', {}, press) }] : []),
+      ]} />
 
-      {left !== null && plan ? <Way card icon="crown" hue={HUE.stories} sub={t('trialText')} onPress={(press) => router.push('biz.plan', {}, press)}>{t('trialLeft', { count: left, plan: plan.plan.toUpperCase() })}</Way>
+      {left !== null && plan ? left > SOON ? null : <Way card icon="crown" hue={HUE.stories} sub={t('trialText')} onPress={(press) => router.push('biz.plan', {}, press)}>{t('trialLeft', { count: left, plan: plan.plan.toUpperCase() })}</Way>
         : plan?.trialAvailable && trial ? (
           <Offer hue={HUE.stories} title={t('tryPro')} text={t('tryProText')} go={t('tryProGo')} onGo={() => router.push('biz.plan')} hide={t('hide')} onHide={hide(NO_TRIAL, setTrial)} />
         ) : null}
