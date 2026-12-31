@@ -52,7 +52,7 @@ check('miejscowość: literówka też znajduje, a lupa przenosi do innego miasta
   await h.tap(h.page.locator('.od-town'));
   await h.page.getByRole('searchbox').last().fill('Pszcyna');
   await expect(h.page.locator('.od-say')).toHaveText('Takiej nie znam. Może chodzi o:');
-  await h.tap(h.page.locator('.od-town-row').first());
+  await h.tap(h.page.locator('.od-ours button, .od-town-row').first());
   await expect(town(h)).toHaveText('Pszczyna');
   await h.wait(1200);
   await h.page.evaluate(() => globalThis.__shell.sheets.open('search', { q: 'cieszyn' }));

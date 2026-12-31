@@ -15,7 +15,7 @@ check('Skoczów: miasto, Zamkowa, zapis, menu i poprawka, bez niczego, czego lok
   };
   await h.tap(h.page.locator('.od-town'));
   await h.page.getByRole('searchbox').last().fill('skocz');
-  await h.tap(h.page.locator('.od-town-row').filter({ hasText: 'Skoczów' }).first());
+  await h.tap(h.page.locator('.od-ours button, .od-town-row').filter({ hasText: 'Skoczów' }).first());
   await expect(h.page.locator('.od-town b')).toHaveText('Skoczów');
   await h.wait(1500);
   await expect(top(h)).toContainText('Zamkowa');

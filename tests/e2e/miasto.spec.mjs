@@ -10,6 +10,10 @@ const KRAKOW = { latitude: 50.0617, longitude: 19.9373 };
 const WARSAW = { latitude: 52.2297, longitude: 21.0122 };
 
 const button = (h, name) => h.page.getByRole('button', { name });
+/** Real places stand before the invented ones, so this one is always the first in Kraków. */
+const FIRST = 'Cukiernia Cichowscy';
+/** A town in the sheet: a tile when it has places, a row when it has none yet. */
+const town = (h, name) => h.page.locator('.od-ours button, .od-town-row', { hasText: name }).first();
 /** Counts what the screen asks the data layer for, without changing the answers. */
 const count = (h) => h.page.evaluate(() => {
   globalThis.asked = [];
@@ -32,9 +36,9 @@ const show = async (h, locator) => {
 };
 
 test('G-MIASTO-01 pierwszy ekran: nazwa, jedno zdanie i co to za miejsce, bez drobnicy; miejscowość, szukanie i awatar są zawsze', city, async (h) => {
-  await expect(h.page.getByRole('heading', { name: 'Gałgan' })).toBeInViewport();
-  await expect(h.page.getByText('Lody, które psocą').first()).toBeInViewport();
-  await expect(h.page.getByText('Słodkie i piekarnia').first()).toBeInViewport();
+  await expect(h.page.getByRole('heading', { name: FIRST })).toBeInViewport();
+  await expect(h.page.getByText('Kremówki i tarty z własnej pracowni').first()).toBeInViewport();
+  await expect(h.page.getByText('Cukiernia i kawiarnia').first()).toBeInViewport();
   await expect(h.page.locator('.od-stage')).not.toContainText(/Otwarte|\d/);
   await expect(button(h, /^Zmień miejscowość: Kraków\. wt, 14:00/)).toBeInViewport();
   await show(h, h.page.getByRole('heading', { name: 'Wydarzenia' }));
@@ -45,11 +49,11 @@ test('G-MIASTO-01 pierwszy ekran: nazwa, jedno zdanie i co to za miejsce, bez dr
 });
 
 test('W przesunięcie karuzeli zmienia nazwę, a strzałka i zdjęcie prowadzą do lokalu', city, async (h) => {
-  const first = button(h, 'Wejdź: Gałgan');
+  const first = button(h, `Wejdź: ${FIRST}`);
   await expect(first).toBeVisible();
   const box = await h.page.locator('.od-frame .okno').first().boundingBox();
   await h.drag({ x: box.x + box.width * 0.6, y: box.y + box.height / 2 }, [-230, 0], { ms: 220 });
-  const next = button(h, /^Wejdź: (?!Gałgan)/).first();
+  const next = button(h, new RegExp(`^Wejdź: (?!${FIRST})`)).first();
   await expect(next).toBeVisible();
   await h.wait(900);
   // A short word is tied to the next one with a hard space.
@@ -63,13 +67,13 @@ test('W inna miejscowość zmienia wszystko, a pusta mówi wprost, że nikogo ta
   const move = async (to) => {
     await h.tap(button(h, /^Zmień miejscowość/));
     await h.page.locator('.k-sheet input, [role=dialog] input').first().fill(to);
-    await h.tap(h.page.locator('.od-town-row', { hasText: to }).first());
+    await h.tap(town(h, to));
     await expect(button(h, `Zmień miejscowość: ${to}`)).toBeVisible();
   };
-  await expect(button(h, 'Wejdź: Gałgan')).toBeVisible();
+  await expect(button(h, `Wejdź: ${FIRST}`)).toBeVisible();
   await move('Bolonia');
   await expect(button(h, /^Wejdź: /).first()).toBeVisible();
-  await expect(button(h, 'Wejdź: Gałgan')).toHaveCount(0);
+  await expect(button(h, `Wejdź: ${FIRST}`)).toHaveCount(0);
   await move('Gdańsk');
   await expect(h.page.getByRole('heading', { name: 'Gdańsk dopiero przed nami' })).toBeVisible();
   await expect(button(h, 'Daj znać, gdy tu będziemy')).toBeVisible();
@@ -127,13 +131,15 @@ test('W kategoria z ekranu miasta otwiera listę od razu tylko z nią', city, as
 });
 
 test('W awatar niczego nie zasłania, a strona nie przewija się w bok', { ...city, width: 320, height: 640 }, async (h) => {
-  await expect(button(h, 'Wejdź: Gałgan')).toBeAttached();
+  await expect(button(h, `Wejdź: ${FIRST}`)).toBeAttached();
   const clash = () => h.page.evaluate(() => {
     const ava = document.querySelector('button.ava');
     if (!ava) return ['nie ma awatara'];
     const me = ava.getBoundingClientRect();
     // What scrolls under it fades out there; what stands beside it must not reach it, and nothing may lie on it.
     const beside = [...document.querySelectorAll('.od-top button, .od-town, .od-name h2, [aria-label="Szukaj"]')].filter((el) => {
+      // A pin of the map lies under everything, the floors too.
+      if (el.closest('.tmap')) return false;
       const b = el.getBoundingClientRect();
       return b.width && getComputedStyle(el).visibility !== 'hidden' && b.right > me.left && b.left < me.right && b.bottom > me.top && b.top < me.bottom;
     });
@@ -163,8 +169,8 @@ test('G-MIASTO-03 z Warszawy: mówi, że tam jeszcze nikogo nie ma, i podaje pra
   await expect(h.page.getByText(/^Kraków · 2\d\d.km$/).first()).toBeVisible();
   await h.tap(button(h, /^Zmień miejscowość/));
   await h.page.locator('[role=dialog] input').first().fill('Kraków');
-  await h.tap(h.page.locator('.od-town-row', { hasText: 'Kraków' }).first());
-  await expect(button(h, 'Wejdź: Gałgan')).toBeVisible();
+  await h.tap(town(h, 'Kraków'));
+  await expect(button(h, `Wejdź: ${FIRST}`)).toBeVisible();
   await places(h);
   if (await button(h, 'Blisko mnie').getAttribute('aria-pressed') !== 'true') await h.tap(button(h, 'Blisko mnie'));
   await expect(h.page.getByText(/TAPI działa na razie.*Kraków.*2\d\d.km/s)).toBeVisible();
@@ -229,7 +235,9 @@ test('G-MIASTO-06 relacja: palec zatrzymuje czas, widziana zostaje widziana, bez
 });
 
 test('G-MIASTO-07 reklama nazywa się reklamą w trzech językach', { ...city, now: '2027-01-09T19:00:00Z', locale: 'it', width: 320, height: 640 }, async (h) => {
-  // Saturday, 20:00: the paid club is open, so it may stand first.
+  // Saturday, 20:00: the paid club is open. It is an invented one, so it stands after the real places.
+  await show(h, button(h, /^Tutti i posti/));
+  await h.tap(button(h, /^Tutti i posti/));
   await expect(h.page.getByText('Pubblicità').first()).toBeAttached();
 });
 
@@ -241,7 +249,7 @@ test('G-MIASTO-08 błąd ma jedno wyjście, a sieć wraca z listą', city, async
   await expect(button(h, 'Szukaj').last()).toBeVisible();
   await faults(h, {});
   await h.tap(again);
-  await expect(button(h, 'Wejdź: Gałgan')).toBeVisible({ timeout: 8000 });
+  await expect(button(h, `Wejdź: ${FIRST}`)).toBeVisible({ timeout: 8000 });
 });
 
 test('G-MIASTO-09 wydarzenie: godzina, miejsce, cena z danych, przypomnienie naprawdę ustawione', city, async (h) => {
@@ -273,12 +281,12 @@ test('G-MIASTO-09 wydarzenie: godzina, miejsce, cena z danych, przypomnienie nap
 test('W dwa szybkie dotknięcia otwierają jeden ekran i jedno „wstecz” wraca', city, async (h) => {
   await places(h);
   await count(h);
-  const place = button(h, /^Gałgan, /);
+  const place = h.page.locator('.ms-in').first();
   const box = await place.boundingBox();
   await h.page.touchscreen.tap(box.x + 60, box.y + 60);
   await h.page.touchscreen.tap(box.x + 60, box.y + 60);
   await h.wait(1200);
-  await expect(h.page.getByRole('heading', { level: 1, name: 'Gałgan' })).toBeVisible();
+  await expect(h.page.getByRole('heading', { level: 1, name: FIRST })).toBeVisible();
   await h.emit('back', {});
   await expect(place).toBeInViewport();
   expect(await asked(h, 'venues.get')).toBeLessThanOrEqual(1);
