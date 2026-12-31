@@ -112,6 +112,16 @@ Dla kogoś, kto to rozwija:
 - Losowanie liczy baza, raz, przy wysłaniu. Powtórka po zgubionej odpowiedzi oddaje tę samą wiadomość i ten sam wynik.
 - Testy: `npm run test:db -- rozmowy` (zasady, wyścigi, szybkość, włamywacz), `npm test -- backend/zgodnosc` (pokaz i baza odpowiadają tak samo).
 
+## 8. Miasto, część druga
+
+Pliki `0024` (tabele) i `0025` (funkcje). Trzy nowe tabele: `follows` (kto co obserwuje i od kiedy ma dzwonek), `news_sent` (co już komu powiedzieliśmy, znika po ośmiu dniach) i `venue_recommendations` (kto kogo poleca). Tabel nie czyta nikt z zewnątrz. Wszystko, co dotyczy osoby, kasuje się z jej kontem.
+
+- Wiersz polecenia zostaje po wycofaniu (`is_on = false`), bo musi pamiętać „nie pokazuj mnie tam”.
+- Kiedy lokal znika na zawsze, znikają jego obserwujący i polecenia w obie strony. Lokal ukryty na chwilę wraca ze wszystkim.
+- Nowości wysyła `private.tick()`, nowe miejsca i wydarzenia też. Wysłanie drugi raz jest niemożliwe: pilnuje tego klucz w `news_sent`.
+- `0025` zmienia kilka starszych funkcji małą poprawką (`pg_temp.patch`): bierze funkcję z bazy, podmienia jedno zdanie i zatrzymuje wgrywanie, gdy tego zdania nie ma dokładnie raz. Dzięki temu nie nadpisuje poprawek z innych plików. Kolejność plików ma znaczenie.
+- Sprawdzenie: `npm test -- backend/miasto-zgodnosc` gra kilka dni trzech lokali w pokazie i w bazie i porównuje każdą odpowiedź.
+
 ## Warto wiedzieć
 
 - Darmowy projekt Supabase zasypia po tygodniu bez ruchu. Przed otwarciem dla gości przejdź na płatny: ma też codzienne kopie.

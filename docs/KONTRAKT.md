@@ -48,18 +48,24 @@ Lokal, którego nie ma, odpowiada tak samo jak cudzy: `not_allowed: role`. Baza 
 
 | Metoda | Kto | | Co robi |
 |---|---|---|---|
-| `venues.list` | każdy | czyta | Lista lokali: szukanie, filtry, odległość. |
+| `venues.list` | każdy | czyta | Lista lokali: szukanie, filtry, kolejność, odległość, liczba wszystkich pasujących. |
 | `venues.pins` | każdy | czyta | Wszystkie pinezki na mapę. |
 | `venues.get` | każdy | czyta | Pełna wizytówka. |
 | `venues.menu` | każdy | czyta | Menu lokalu. |
+| `venues.nearby` | każdy | czyta | „Polecane obok”: najpierw lokale, które ten lokal sam poleca, potem najbliższe. Każdy z powodem. |
 | `venues.surprise` | każdy | czyta | „Nie wiem”: jedno otwarte miejsce. |
 | `venues.cards` | każdy | czyta | Polecane e-wizytówki: telefon, strona, Instagram, Facebook, profil Google, e-mail. |
 | `events.list` | każdy | czyta | Wydarzenia lokali i miasta. |
 | `events.get` | każdy | czyta | Jedno wydarzenie. |
+| `search.suggest` | każdy | czyta | Podpowiedzi pod polem szukania: lokal, wydarzenie, kategoria, cecha, dzielnica. |
+| `map.stats` | każdy | czyta | Liczby nad mapą: miasto, a z kontem także moje kwartały, wizyty i punkty za odkrycia. |
 | `stories.list` | każdy | czyta | Relacje lokali, nieobejrzane najpierw. |
 | `stories.seen` | każdy | zmienia | Zapamiętuje obejrzane. |
 | `saves.list` | konto | czyta | Zapisane lokale i wydarzenia. |
-| `saves.set` | konto | zmienia | Zapisuje albo usuwa z zapisanych. |
+| `saves.set` | konto | zmienia | Zapisuje albo usuwa z zapisanych. Przy wydarzeniu także: przypomnij dzień wcześniej albo nie. |
+| `follows.list` | konto | czyta | Obserwowane lokale, na górze te z nowościami. |
+| `follows.set` | konto | zmienia | Obserwuję albo nie, z dzwonkiem albo po cichu. |
+| `follows.seen` | konto | zmienia | Nowości obejrzane: kropka gaśnie. |
 
 ### Stuknięcia, punkty, kupony
 
@@ -179,6 +185,10 @@ Zasady: „Rozmowa” niżej. Jak zbudować ekran: `docs/CZAT.md`.
 | `biz.venues.remove` | właściciel | zmienia | Usuwa lokal na zawsze. |
 | `biz.venue.get` | zespół | czyta | Wizytówka do edycji. |
 | `biz.venue.update` | właściciel | zmienia | Zmienia wizytówkę. |
+| `biz.recommend.list` | zespół | czyta | Kogo poleca lokal i kto poleca jego. |
+| `biz.recommend.set` | właściciel | zmienia | Poleca lokal albo przestaje. „Odwzajemnij” to ta sama metoda. |
+| `biz.recommend.arrange` | właściciel | zmienia | Kolejność poleceń na wizytówce. |
+| `biz.recommend.refuse` | właściciel | zmienia | „Nie pokazuj mnie tam”: goście przestają widzieć to polecenie. |
 | `biz.hours.save` | właściciel | zmienia | Godziny i dni wyjątkowe. |
 | `biz.hours.setToday` | zespół | zmienia | Przełącznik „Zamknięte dziś”. |
 | `biz.photos.add` | właściciel | zmienia | Dodaje zdjęcie. |
@@ -520,6 +530,24 @@ Supabase Realtime może kiedyś przysyłać samo „coś się zmieniło” (bez 
 
 **Przełączniki.** `friends` wyłącza rozmowy we dwoje, `rooms` ekipy i wieczory, `room_photos` nowe zdjęcia i głosówki. Odpowiedź: `not_allowed: off`.
 
+## Miasto: obserwowanie, polecanie, „obok”, „blisko”
+
+**Obserwuję** (`follows`) to nie to samo co **zapisane** (`saves`). Zapisane to moja lista na później. Obserwowane mówi mi, co nowego. Dzwonek jest osobno przy każdym lokalu: bez niego nowości widać tylko na liście.
+
+- Nowina to nowa oferta, relacja albo wydarzenie dodane **po** włączeniu dzwonka. Czeka `FOLLOW.settleMinutes` minut na poprawki lokalu, a po `FOLLOW.newsHours` godzinach nie jest już nowiną.
+- Jeden lokal odzywa się najwyżej raz na `FOLLOW.perVenueHours` godziny, wszystkie razem `FOLLOW.perDay` razy na dobę. Bez dźwięku, nigdy w ciszy nocnej.
+- **Nowe miejsca i wydarzenia z tego, co lubię** (`discover` w `inbox.setPrefs`) są na start wyłączone. Włączenie jest zgodą i zostaje zapisane. Najwyżej `DISCOVER.perDay` dziennie i `DISCOVER.perWeek` w tygodniu, najpierw miejsce, potem wydarzenie.
+
+**Polecanie między lokalami.** Lokal wybiera najwyżej `RECOMMEND.max` innych i sam układa kolejność. Nikt za to nie płaci i nie da się tego kupić. Polecony dowiaduje się raz, może odwzajemnić albo poprosić, żeby go tam nie pokazywać. Zakaz działa też wtedy, gdy ktoś poleci go drugi raz.
+
+`venues.nearby` zawsze mówi, skąd wziął lokal: `recommends` („Poleca Kawka”), `mutual` („Polecają się”), `near` (tylko blisko). Tych z `near` nie podpisujemy słowem „poleca”. Odległość `fromM` liczy się od lokalu na ekranie, nie od gościa.
+
+**Cechy** (`traits`: kawa speciality, naturalne wina, koktajle…) lokal wybiera z zamkniętej listy `TRAITS`, najwyżej `TRAIT.max`. **Popularne** znaczy różne osoby z ostatnich `POPULAR.days` dni i dopiero od `POPULAR.minGuests` osób. Poniżej progu lokal nie ma tego znaku, a `map.stats` nie podaje liczby gości (`null`). Wizyty próbne zespołu się nie liczą.
+
+**Przypomnienie o wydarzeniu** jest włączone przy zapisaniu, `saves.set` z `remind: false` je wyłącza. Odpowiedź mówi, kiedy przyjdzie (`remindAt`), albo `null`, gdy już za późno. Przesunięte wydarzenie przypomina się jeszcze raz, odwołane nie przypomina się wcale.
+
+**Blisko** (`useNearAlert`, `useNearWatch`) działa, gdy aplikacja jest otwarta, i ekran ma to powiedzieć. Telefon co `NEARBY.everyMin` minuty porównuje swoje miejsce z pinezkami. Mówi o lokalu otwartym, nie dalej niż `NEARBY.radiusM` metrów, raz na `NEARBY.againHours` godziny. Lista ma najwyżej `NEARBY.max` lokali, bo tyle miejsc naraz pilnuje iPhone. Działanie w tle wymaga zbudowanej aplikacji i zgody „zawsze” na położenie: geofencing z `expo-location` i `expo-task-manager`, te same liczby, ta sama lista w telefonie. W Expo Go tego nie ma.
+
 ## Gdy coś się nie uda
 
 Metoda oddaje pełny wynik albo jeden z tych błędów. Nie ma „prawie się udało”.
@@ -595,6 +623,7 @@ Blokady bierzemy zawsze w tej kolejności, inaczej dwie transakcje zablokują si
 | `offers` · `stories` · `events` · `team` | `PLANS[plan]` |
 | `venues` · `menu_items` | `LIMITS.venuesPerPerson` · `LIMITS.menuItems` |
 | `friends` · `plans` | `FRIENDS.max` · `PLANNER.savedPerPerson` |
+| `follows` · `recommended` | `FOLLOW.max` · `RECOMMEND.max` |
 | `reports` · `exports` · `menu_scans` | `LIMITS.reportsPerDay` · `exportsPerDay` · `menuScansPerDay` |
 | `broadcasts` | `LIMITS.broadcastsPerWeek` |
 | `requests` | `LIMITS.openStandOrders`, `standCodeChangesPerDay`, `revealsPerDay` |
@@ -617,6 +646,8 @@ Baza i widok sprawdzają tę samą listę (`ALCOHOL`): oferty, relacje, wydarzen
 - Nie ma szukania ludzi. Znajomym zostaje się tylko przez kod albo link.
 - Adres zakrytego zdjęcia z pokoju nie wychodzi z serwera przed czasem. Czasu odsłonięcia nikt nie może przesunąć.
 - Położenie gościa służy do policzenia odległości i znika razem z odpowiedzią.
+- Kto obserwuje lokal, wie tylko ta osoba. Lokal widzi liczbę. Listy obserwujących nie ma też dla admina.
+- „Powiadom, gdy będę blisko” i nazwę dzielnicy liczy telefon z pinezek, które i tak ma. Położenie i lista tych lokali nie wychodzą z telefonu.
 - **Usunięcie konta** kasuje profil, punkty, kupony, zapisane, plany, opinie, wiadomości, reakcje, głosy, głosówki i zdjęcia. Rozmowa we dwoje znika też u drugiej osoby. Przyszłe rezerwacje odwołuje. Stuknięcia i minione rezerwacje zostają w statystykach lokalu bez osoby. Jedyny właściciel lokalu czeka najwyżej 30 dni, a potem usuwa go zegar, także bez admina.
 
 ## Zegar
@@ -630,6 +661,8 @@ Rzeczy, które dzieją się same. Każda musi znieść uruchomienie dwa razy.
 | wygaśnięcie rezerwacji bez odpowiedzi | co 5 minut |
 | przypomnienie 3 godziny przed rezerwacją | co 5 minut |
 | odsłonięcie zdjęć o 10:00 | co 5 minut |
+| nowości obserwowanych lokali, nowe miejsca i wydarzenia dla tych, którzy o nie poprosili | co minutę, poza ciszą 21:00–9:00 |
+| przypomnienie o zapisanym wydarzeniu, dzień wcześniej między 10:00 a 20:00 | co minutę |
 | koniec próby, przypomnienie 5 dni przed | co godzinę |
 | usunięcia kont, których termin minął | co godzinę |
 | koniec opłaconego planu, przypomnienie 5 dni przed | co godzinę |
@@ -643,7 +676,7 @@ Z rozmowy dźwięk idzie raz, a następny dopiero, gdy osoba do niej zajrzy (zas
 
 ## Co baza musi znać
 
-Tabela `app_config` ma jeden wiersz na każdy klucz obiektu `APP_CONFIG` z `business.ts`: `terms`, `city`, `prices`, `trial`, `renewal`, `plans`, `goal`, `tap`, `points`, `day_starts`, `levels`, `fog`, `offer`, `coupon`, `booking`, `planner`, `friends`, `room`, `talk`, `limits`, `queue_due_hours`, `link_hosts`, `text`, `alcohol`, `interests`, `decision_reasons`, `queue_kinds`, `months`, `stickers`, `poll_questions`, `talk_lines`, `notifications`.
+Tabela `app_config` ma jeden wiersz na każdy klucz obiektu `APP_CONFIG` z `business.ts`: `terms`, `city`, `prices`, `trial`, `renewal`, `plans`, `goal`, `tap`, `points`, `day_starts`, `levels`, `fog`, `offer`, `coupon`, `booking`, `planner`, `friends`, `room`, `talk`, `limits`, `queue_due_hours`, `link_hosts`, `fresh`, `trait`, `traits`, `popular`, `recommend`, `follow`, `discover`, `remind`, `text`, `alcohol`, `interests`, `decision_reasons`, `queue_kinds`, `months`, `stickers`, `poll_questions`, `talk_lines`, `notifications`.
 
 Migrację tworzymy z tego obiektu, nie przepisujemy ręcznie. Zmiana liczby = zmiana w `business.ts` i nowa migracja. Wyjątek: cel z panelu (`admin.business.setGoal`) baza trzyma u siebie.
 
@@ -685,3 +718,9 @@ Plik działa dopiero, gdy metoda go podepnie, i tylko temu, kto go wysłał. Nie
   - Odcień lokalu: wybrany przez właściciela albo, gdy nic nie wybrał, z pierwszego zdjęcia.
   - **E-wizytówka pokazuje tylko to, co wpisał lokal**, i datę ostatniej zmiany. `googleProfile` to link podany przez właściciela. Z Google nie bierzemy żadnych danych i nigdzie tak nie piszemy.
   - **Kolejność polecanych e-wizytówek** jest taka sama dla wszystkich i nie można jej kupić: najpierw otwarte teraz, dalej losowanie, codziennie nowe, każdy lokal z tą samą szansą. Biorą udział lokale widoczne dla gości, które podały choć jeden kontakt. Ekran mówi o tym jednym zdaniem.
+- **Dopisek** (31.12.2026): miasto, 10 metod: `follows.*`, `venues.nearby`, `search.suggest`, `map.stats`, `biz.recommend.*`. Wszystkie nowe pola są nieobowiązkowe.
+  - `venues.list`: filtry `district`, `traits`, `minRating`, `hasEvent`, `followed`, trzeci poziom w `maxPriceLevel` i kolejność `new`, `cheap`, `popular`. `events.list`: `district` i `followed`.
+  - Karta i pinezka mówią też: nowe, obserwowane, popularne, mój lokal, cechy, dzielnica.
+  - Dwa nowe powody zgłoszenia: `coupon_refused` (z numerem kuponu, admin widzi nazwę i stan, nigdy kod) i `wrong_photos`.
+  - Nowe powiadomienia w tematach `follows` i `discover`. `biz_recommended` dostają właściciele poleconego lokalu.
+  - W paczce z danymi (`account.export`) są obserwowane lokale, dzwonki, przypomnienia i zgoda na nowe miejsca. Znikają razem z kontem.
