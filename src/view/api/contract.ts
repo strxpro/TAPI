@@ -89,6 +89,26 @@ export interface Photo {
   color: string;
   /** The point that must stay in view when cropped, 0–1. */
   focal: { x: number; y: number };
+  /** How much closer a window looks, 1–3. Left out = 1. Counted while sending, the owner can change it. */
+  zoom?: number;
+  /** The colour of the picture itself, 0–359. `null` = only greys, skin and wood; left out = an older photo, not counted. */
+  hue?: number | null;
+  /** What was cut out of it, for the front of the window. */
+  cut?: PhotoCut | null;
+}
+/** Middle (in parts of the window, 0–1) and width (in widths of the window) of a thing in front of it. */
+export type CutPose = readonly [x: number, y: number, width: number];
+/** A thing without its background: a transparent PNG or WebP, sent with the purpose `cut`. */
+export interface PhotoCut {
+  ref: MediaRef;
+  width: number;
+  height: number;
+  /** Where it lies in its own photograph: left, top and width in parts of it. It then covers itself exactly. */
+  at?: { x: number; y: number; w: number };
+  /** From this height of the window down (0–1) it stays behind the frame, as if it grew out of it. */
+  behind?: number;
+  /** For a thing from another picture: where it stands in the pin and in the open window. */
+  pose?: { pin: CutPose; full: CutPose };
 }
 /** A file already sent with `api.media.upload`, described for the method that attaches it. */
 export type NewPhoto = Omit<Photo, 'id'>;
@@ -595,6 +615,8 @@ export interface VenueRef {
   name: string;
   kind: VenueKind;
   cover: Photo | null;
+  /** The hue it is painted in, 0–359: chosen by the owner, otherwise that of the cover. `null` = that of its kind. */
+  hue?: number | null;
 }
 
 /** Enough to call and to walk there. */
@@ -603,6 +625,20 @@ export interface VenueContact extends VenueRef {
   lat: number;
   lng: number;
   phone: string | null;
+}
+
+/** A visiting card: every way to reach a venue at once. All of it was written by the venue itself, none comes from Google. */
+export interface ContactCard extends VenueContact {
+  tagline: L10n;
+  district: string | null;
+  open: OpenState;
+  distanceM: number | null;
+  /** Only when the owner wants guests to see it. */
+  email: string | null;
+  links: VenueLinks;
+  saved: boolean;
+  /** „Dane podaje lokal, zmienione 5 sty”. `null` = never since it was added. */
+  updatedAt: Iso | null;
 }
 
 export interface VenueCard extends VenueRef {
@@ -667,6 +703,8 @@ export interface VenueLinks {
   facebook: string | null;
   /** Opens Google. Never rewarded with points. */
   googleReview: string | null;
+  /** The profile of the venue in Google Maps, as the owner pasted it. We only open it and never read anything from it. */
+  googleProfile?: string | null;
 }
 
 export interface VenueDetail extends VenueCard {
@@ -1785,6 +1823,8 @@ export interface VenuePatch {
   hidden?: boolean;
   /** At most `TRAIT.max`, each once. */
   traits?: VenueTrait[];
+  /** 0–359; `null` = take it from the first photo again. */
+  hue?: number | null;
 }
 
 export type MenuItemInput = Omit<MenuItem, 'id' | 'photo'> & { photo: NewPhoto | null };
@@ -2392,6 +2432,12 @@ export interface Methods {
   /** By id or by slug. A venue that is not public answers its team and the admin, `not_found` to others. */
   'venues.get': R<'public', ({ venueId: Id } | { slug: string }) & { near?: LatLng }, VenueDetail>;
   'venues.menu': R<'public', V, MenuSection[]>;
+  /**
+   * The deck of visiting cards at the end of Odkrywaj: public venues with any way to reach them. The order is the same for
+   * everybody and cannot be bought: open now first, then drawn anew every day (`date`), each venue with the same chance.
+   * Say so beside the deck. `limit`: 1–30, by itself 12.
+   */
+  'venues.cards': R<'public', { near?: LatLng; limit?: number }, { date: DateKey; cards: ContactCard[] }>;
   /** „Nie wiem”: one open place at random, `null` when nothing is open. */
   'venues.surprise': R<'public', { near?: LatLng; kinds?: VenueKind[]; notIds?: Id[] }, VenueCard | null>;
   /** Not finished, by start. Without dates: from today on. */
@@ -2730,6 +2776,8 @@ export interface Methods {
   'biz.photos.add': W<'biz', V & { photo: NewPhoto }, Photo[]>;
   /** The full new order, the first is the cover. A photo left out is deleted. */
   'biz.photos.arrange': W<'biz', V & { photoIds: Id[] }, Photo[]>;
+  /** How a photo looks in the window. What is left out stays as it was; `cut: null` takes the thing away. */
+  'biz.photos.setLook': W<'biz', V & { photoId: Id; focal?: { x: number; y: number }; zoom?: number; cut?: PhotoCut | null }, Photo[]>;
   'biz.menu.get': R<'biz', V, MenuSection[]>;
   'biz.menu.saveSection': W<'biz', V & { sectionId?: Id; name: L10n }, MenuSection[]>;
   'biz.menu.removeSection': W<'biz', V & { sectionId: Id }, MenuSection[]>;
@@ -2936,7 +2984,7 @@ export interface WriteInfo extends CommonInfo {
 type InfoOf<M extends MethodName> = { auth: Methods[M]['auth'] } & (Methods[M]['kind'] extends 'read' ? ReadInfo : WriteInfo);
 
 /** What the guest sees of a venue. */
-const VENUE = ['venues.list', 'venues.pins', 'venues.get', 'venues.nearby', 'saves.list', 'follows.list', 'map.stats'] as const satisfies readonly ReadName[];
+const VENUE = ['venues.list', 'venues.pins', 'venues.get', 'venues.cards', 'venues.nearby', 'saves.list', 'follows.list', 'map.stats'] as const satisfies readonly ReadName[];
 /** Everything that appears or disappears together with a venue. */
 const PUBLIC = [...VENUE, 'coupons.list', 'events.list', 'events.get', 'stories.list'] as const satisfies readonly ReadName[];
 /** What pauses or wakes up when the plan of a venue changes. */
@@ -2988,6 +3036,7 @@ export const METHODS = {
   'venues.pins': { auth: 'public', kind: 'read', errors: [] },
   'venues.get': { auth: 'public', kind: 'read', errors: ['not_found'] },
   'venues.menu': { auth: 'public', kind: 'read', errors: ['not_found'] },
+  'venues.cards': { auth: 'public', kind: 'read', errors: [] },
   'venues.surprise': { auth: 'public', kind: 'read', errors: [] },
   'events.list': { auth: 'public', kind: 'read', errors: [] },
   'events.get': { auth: 'public', kind: 'read', errors: ['not_found'] },
@@ -3145,6 +3194,7 @@ export const METHODS = {
   'biz.recommend.refuse': { auth: 'biz', kind: 'write', owner: true, errors: ['not_found'], invalidates: ['biz.recommend.list', 'venues.nearby'] },
   'biz.photos.add': { auth: 'biz', kind: 'write', once: true, owner: true, errors: ['limit'], invalidates: [...CARD, ...VENUE, 'biz.plan.get'] },
   'biz.photos.arrange': { auth: 'biz', kind: 'write', owner: true, errors: ['conflict'], invalidates: [...CARD, ...VENUE, 'biz.plan.get'] },
+  'biz.photos.setLook': { auth: 'biz', kind: 'write', owner: true, errors: ['not_found'], invalidates: [...CARD, ...VENUE] },
   'biz.menu.get': { auth: 'biz', kind: 'read', errors: [] },
   'biz.menu.saveSection': { auth: 'biz', kind: 'write', once: true, owner: true, errors: ['not_found'], invalidates: MENU },
   'biz.menu.removeSection': { auth: 'biz', kind: 'write', owner: true, errors: [], invalidates: MENU },
@@ -3342,12 +3392,15 @@ export interface AuthClient {
  * Files go straight to storage, methods get only the ref. The server attaches a ref only if the same
  * person sent it for the same purpose and it is not used yet; what nobody attached is deleted after a day.
  */
-export type UploadPurpose = 'avatar' | 'venue' | 'menu' | 'offer' | 'story' | 'event' | 'spot' | 'room' | 'document' | 'menu_scan' | 'talk' | 'talk_picture';
+export type UploadPurpose = 'avatar' | 'venue' | 'menu' | 'offer' | 'story' | 'event' | 'spot' | 'room' | 'document' | 'menu_scan' | 'talk' | 'talk_picture' | 'cut';
 export interface MediaClient {
   /**
    * JPEG, PNG or WebP; for `menu_scan` also a PDF of at most `MENU_SCAN.pdfBytes`, sent as it is. The client draws it again as a JPEG no longer than 2000 px on a side, which also drops
    * the place and the date hidden in the file. `room`, `document`, `menu_scan`, `talk` (a photo in a conversation)
    * and `talk_picture` (the picture of a crew) become private.
+   * `cut` is a thing without its background: it stays transparent, the empty edges are trimmed, and a picture with a
+   * background is refused with `invalid` ({ photo: 'format' }). The answer goes to `biz.photos.setLook` as `cut`.
+   * The answer already says `hue`, `focal` and `zoom`, counted from the picture itself (`tint.ts`).
    * Rejects with `invalid` (type, size), `limit`, `offline`.
    */
   upload(file: Blob, purpose: UploadPurpose): Promise<NewPhoto>;

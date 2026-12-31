@@ -506,6 +506,7 @@ export const LINK_HOSTS = {
   instagram: ['instagram.com'],
   facebook: ['facebook.com', 'fb.com'],
   googleReview: ['g.page', 'google.com', 'google.pl', 'maps.app.goo.gl'],
+  googleProfile: ['g.page', 'google.com', 'google.pl', 'maps.app.goo.gl'],
 } as const;
 
 /** The longest text that is accepted, in characters. Each language counts on its own. */
