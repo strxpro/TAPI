@@ -11,8 +11,8 @@ const map = useRef<CityMapHandle>(null);
 - `pins`: `{ id, lat, lng, label, tone: { field, ink }, state, offer?, sponsored? }`. `state`: `open` duża kropka, `closed` mała, `visited` cynobrowa. `offer` = punkt w środku. `sponsored` zawsze dopisuje „Reklama”. Nazwę ma tylko pinezka wybrana (`selectedId`).
 - `tone` z `theme`: jasny motyw `const [field, ink] = pairOf(toneFor(id), 'light')`, ciemny odwrotnie `const [ink, field] = pairOf(toneFor(id), 'dark')`, bo ciemne pole ginie pod lodem. `theme={look()}`.
 - `fog`: wynik `tap.fog`. To, czego gość nie odkrył, leży pod lodem pociętym na tafle (ok. 84 m): miasto widać, ale jest blade. Odkryte ma pełne kolory. Bez pola = bez lodu, `null` = wszystko pod lodem. `fogProgress(fog)` liczy uczciwy procent.
-- Po stuknięciu: podaj `hold={miejsce}`, a w chwili odsłonięcia wywołaj `map.current.reveal(miejsce)`: rysy biegną od lokalu, tafle rozpadają się i spadają jedna po drugiej (1,7 s). Dźwięk i wibrację (`pekniecie`) gra sama mapa, nie dokładaj swoich. Od razu po otwarciu mapy zrób to w `onReady={(map) => …}`.
-- `trail`: ścieżki, którymi gość szedł. Zostają na mapie jako kroki, lodu wzdłuż nich nie ma, a gdy dojdzie krok, tafla pęka pod nogami (`zatrzask`). Działa tylko razem z `fog`. Nie zmienia procentu: ten liczą wizyty.
+- Po stuknięciu: podaj `hold={miejsce}`, a w chwili odsłonięcia wywołaj `map.current.reveal(miejsce)`: rysy biegną od lokalu, tafle rozpadają się i spadają jedna po drugiej (1,7 s). Dźwięk i wibrację (`lod`) gra sama mapa, nie dokładaj swoich. Od razu po otwarciu mapy zrób to w `onReady={(map) => …}`.
+- `trail`: ścieżki, którymi gość szedł. Zostają na mapie jako kroki, lodu wzdłuż nich nie ma, a gdy dojdzie krok, tafla pęka pod nogami (`rysa`). Działa tylko razem z `fog`. Nie zmienia procentu: ten liczą wizyty.
 ```tsx
 const { trail, step, forget } = useTrail(myId);          // tylko w tym telefonie, nigdy nie jest wysyłane
 useEffect(() => { if (me) step(me); }, [me, step]);      // każde położenie z dokładnością, gdy mapa jest otwarta

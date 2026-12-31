@@ -265,7 +265,7 @@ export function CityMap(props: CityMapProps) {
         if (!isOut) return;
         const hard = what === 'place' && performance.now() - cracked > CRACK_MS;
         if (hard) cracked = performance.now();
-        feel(hard ? 'pekniecie' : 'zatrzask');
+        feel(hard ? 'lod' : 'rysa');
       },
       move: (view) => {
         if (!isOut) return;
