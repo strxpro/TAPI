@@ -1,18 +1,20 @@
 /**
- * Importing this file puts the font, the palette and the base styles into the document.
+ * Importing this file puts the letters, the colours and the base styles into the document.
  *
  *   setWorld('biz')        colours of a world for the whole document
  *   setLook('dark')        light or dark
- *   setAccent('kobalt')    the guest's own accent
+ *   setAccent('kobalt')    the guest's own colour
  *
  * They only write `data-world`, `data-theme` and `data-accent` on <html>. Any element may carry the same attributes
- * to show another world inside itself (the flood between worlds does).
+ * to show another world inside itself, and `barwa(venue)` (tokens.ts) dresses it in the colour of a place.
  */
 import type { World } from '../shell/routes';
 import { groundOf, paletteCss, type Accent, type Look } from './tokens';
+import './fonts';
 import './theme.css';
 
 export * from './tokens';
+export { fontReady } from './fonts';
 
 const root = document.documentElement;
 

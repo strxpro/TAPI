@@ -1,62 +1,35 @@
-@font-face {
-  font-family: 'Archivo';
-  src: url('./fonts/archivo-latin.woff2') format('woff2');
-  font-weight: 400 800;
-  font-display: block;
-  unicode-range: U+0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+2044, U+2122, U+2190-2193, U+2212, U+2215;
-}
-@font-face {
-  font-family: 'Archivo';
-  src: url('./fonts/archivo-latin-ext.woff2') format('woff2');
-  font-weight: 400 800;
-  font-display: block;
-  unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B, U+20AC;
-}
-@font-face {
-  font-family: 'Plus Jakarta Sans';
-  src: url('./fonts/jakarta-latin.woff2') format('woff2');
-  font-weight: 200 800;
-  font-display: block;
-  unicode-range: U+0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+2044, U+2122, U+2190-2193, U+2212, U+2215;
-}
-@font-face {
-  font-family: 'Plus Jakarta Sans';
-  src: url('./fonts/jakarta-latin-ext.woff2') format('woff2');
-  font-weight: 200 800;
-  font-display: block;
-  unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B, U+20AC;
-}
-
 :root {
-  --font-head: 'Archivo', 'Plus Jakarta Sans', sans-serif;
-  --font-text: 'Plus Jakarta Sans', system-ui, sans-serif;
+  /* One face. Width is a second voice: short names stand wide, long ones narrow (kit/okno, `Nazwa`). */
+  --font-text: 'TAPI Sans', system-ui, sans-serif;
+  --font-head: 'TAPI Head', 'TAPI Sans', sans-serif;
 
   --edge: 20px;
   --gap: 10px;
-  --r-sheet: 28px;
-  --r-card: 20px;
-  --r-button: 16px;
-  --r-small: 12px;
+  --r-sheet: 32px;
+  --r-card: 26px;
+  --r-button: 20px;
+  --r-small: 14px;
   --r-big: var(--r-card);
-  --r-mid: 18px;
+  --r-mid: 22px;
   /* The bar floats: its height, and what a screen keeps free under its last line. */
   --nav: 62px;
   --nav-room: calc(94px + max(8px, var(--safe-bottom, 0px)));
 
-  /* rem, so the text size chosen on the phone counts */
+  /* Eight sizes, in rem, so the text size chosen on the phone counts. Nothing is smaller than 12.5 px. */
   --t-hero: 2.75rem;
-  --t-title: 2.25rem;
+  --t-title: 2.125rem;
   --t-section: 1.625rem;
+  --t-sub: 1.25rem;
   --t-row: 1.0625rem;
   --t-body: 0.9375rem;
-  --t-small: 0.8125rem;
-  --t-eyebrow: 0.6875rem;
-  --t-nav: 0.6875rem;
-  --t-sub: 1.25rem;
+  --t-small: 0.84375rem;
+  --t-note: 0.78125rem;
+  --t-eyebrow: var(--t-note);
+  --t-nav: var(--t-note);
 
-  --lift: 0 8px 24px -14px rgba(22, 24, 28, 0.22);
-  --lift-high: 0 20px 44px -28px rgba(22, 24, 28, 0.6);
-  --lift-button: 0 18px 32px -20px rgba(22, 24, 28, 0.85);
+  --lift: 0 10px 26px -18px rgba(16, 36, 31, 0.3);
+  --lift-high: 0 20px 44px -28px rgba(16, 36, 31, 0.6);
+  --lift-button: 0 14px 26px -18px rgba(16, 36, 31, 0.7);
 
   --fade: 180ms;
   --press: 120ms;
@@ -80,8 +53,8 @@ body {
   color: var(--ink);
   font-family: var(--font-text);
   font-size: var(--t-body);
-  font-weight: 500;
-  line-height: 1.45;
+  font-weight: 520;
+  line-height: 1.42;
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
   -webkit-touch-callout: none;
@@ -100,3 +73,16 @@ img { display: block; -webkit-user-drag: none; }
 [data-tone=tint] { --f: color-mix(in srgb, var(--of, var(--ground)) 85%, var(--oi, var(--ink))); --i: var(--oi, var(--ink)); }
 [data-tone=deep] { --f: color-mix(in srgb, var(--of, var(--ground)) 73%, var(--oi, var(--ink))); --i: var(--oi, var(--ink)); }
 [data-tone=flip] { --f: var(--oi, var(--ink)); --i: var(--of, var(--ground)); }
+
+/* ── letters: size, weight and tightness that belong together ── */
+.t-hero, .t-title, .t-section, .t-sub, .t-num { font-family: var(--font-head); text-wrap: balance; overflow-wrap: break-word; }
+.t-hero { font-size: var(--t-hero); font-weight: 860; line-height: 0.98; letter-spacing: -0.04em; }
+.t-title { font-size: var(--t-title); font-weight: 840; line-height: 1.04; letter-spacing: -0.035em; }
+.t-section { font-size: var(--t-section); font-weight: 820; line-height: 1.1; letter-spacing: -0.03em; }
+.t-sub { font-size: var(--t-sub); font-weight: 780; line-height: 1.18; letter-spacing: -0.02em; }
+.t-row { font-size: var(--t-row); font-weight: 680; line-height: 1.3; letter-spacing: -0.01em; }
+.t-body { font-size: var(--t-body); font-weight: 520; line-height: 1.45; }
+.t-small { font-size: var(--t-small); font-weight: 540; line-height: 1.4; }
+.t-note { font-size: var(--t-note); font-weight: 600; line-height: 1.35; }
+/* Figures side by side keep their distance: "18" and "19:30" must not melt into one blot. Any size. */
+.t-num { font-weight: 840; line-height: 1; letter-spacing: -0.005em; }

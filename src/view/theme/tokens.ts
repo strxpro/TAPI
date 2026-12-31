@@ -1,154 +1,180 @@
 /**
- * Every colour of the app: paper, ink and one accent per world. A pair is [field, letters].
- * Nothing outside `theme` writes a colour by hand.
+ * Who has which colour, and the names CSS knows them by. Nothing outside `theme` writes a colour by hand.
+ *
+ *   <div {...barwa(venue)}>      everything inside is dressed in the colour of the venue
+ *   <div {...barwa('cafe')}>     … of a kind of place, `barwa('biz')` of a world, `barwa(210)` of a hue
+ *   paint(el, venue)             the same without React
+ *   data-tone={toneFor(venue)}   a field: its background and the letters on it
  */
+import type { VenueKind } from '../api/contract';
 import type { World } from '../shell/routes';
+import { COBALT_HUE, contrast, INK, light, mix, tones, WHITE, type Look, type Tones } from './colour';
 
-export type Look = 'light' | 'dark';
+export { contrast, INK, light, mix, tones, WHITE, type Look, type Tones };
 export type Pair = readonly [field: string, letters: string];
 
-/** One place, one pair of colours. */
-export const PLACE_TONES = ['pink', 'amber', 'indigo', 'forest', 'lemon', 'wine', 'teal', 'sky', 'lime'] as const;
-export type PlaceTone = (typeof PLACE_TONES)[number];
+/* ─────────────────────────────────────────────────────────── hues ── */
 
-const PLACES: Record<PlaceTone, Pair> = {
-  pink: ['#EBD5DC', '#5A2438'],
-  amber: ['#F1DDC0', '#56330F'],
-  indigo: ['#D8DEF5', '#24337F'],
-  forest: ['#CFE1D7', '#174A38'],
-  lemon: ['#EFE6C6', '#4A3C0C'],
-  wine: ['#E4CDD2', '#561D2E'],
-  teal: ['#CDE4E0', '#134943'],
-  sky: ['#D4E4F0', '#1B4260'],
-  lime: ['#DFE7CA', '#38470F'],
+/** The guest is mint, the business is the sun, the panel of TAPI is cobalt. */
+export const WORLD_HUE: Record<World, number> = { guest: 166, biz: 92, admin: COBALT_HUE };
+
+/** Every kind of place is a paper of its own. The bar and the club are both an evening. */
+export const KIND_HUE: Record<VenueKind, number> = {
+  restaurant: 37, cafe: 91, sweets: 355, shop: 232, bar: 293, club: 303, culture: 131, beauty: 325, stay: 262, other: 195,
 };
 
-/** What a block is for. Each world has its own colours for the same meaning. */
+/** What has a colour of its own. A venue fits as it is. */
+export interface Coloured {
+  id: string;
+  kind?: VenueKind;
+  /** Taken from the photograph; wins over the kind. */
+  hue?: number | null;
+}
+export type Barwa = Coloured | VenueKind | World | number;
+
+const known = new Map<string, number>();
+/** From now on the bare id is enough: `toneFor(id)`. For the place where answers of the API arrive. */
+export function rememberHue(what: Coloured): void {
+  const hue = what.hue ?? (what.kind ? KIND_HUE[what.kind] : undefined);
+  if (hue !== undefined) known.set(what.id, hue);
+}
+
+/** For people, rooms and plans, which have no kind: far enough from each other to be told apart. */
+const SPREAD = [37, 62, 91, 131, 166, 195, 232, 262, 293, 325, 355, 15] as const;
+function spread(id: string): number {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < id.length; i++) hash = Math.imul(hash ^ id.charCodeAt(i), 0x01000193);
+  // Ids often differ in the last letter only: stir until every bit counts.
+  hash = Math.imul(hash ^ (hash >>> 16), 0x85ebca6b);
+  hash = Math.imul(hash ^ (hash >>> 13), 0xc2b2ae35);
+  return SPREAD[((hash ^ (hash >>> 16)) >>> 0) % SPREAD.length] ?? 166;
+}
+
+const whole = (hue: number) => ((Math.round(hue) % 360) + 360) % 360;
+/** The hue of anything, 0–359, always the same for the same thing. An id nobody has described gets one of twelve. */
+export function hueFor(what: Barwa | string): number {
+  if (typeof what === 'number') return whole(what);
+  if (typeof what === 'string') return what in KIND_HUE ? KIND_HUE[what as VenueKind] : what in WORLD_HUE ? WORLD_HUE[what as World] : whole(known.get(what) ?? spread(what));
+  return whole(what.hue ?? (what.kind ? KIND_HUE[what.kind] : (known.get(what.id) ?? spread(what.id))));
+}
+
+export type HueTone = `h${number}`;
+/** For `data-tone`: a field in the colour of a place, a person, a room. */
+export function toneFor(what: Barwa | string): HueTone {
+  const hue = hueFor(what);
+  dye(hue);
+  return `h${hue}`;
+}
+
+/** Attributes for any element: all colours inside follow. It paints nothing itself. */
+export function barwa(what: Barwa): { 'data-hue': number } | { 'data-world': World } {
+  if (typeof what === 'string' && what in WORLD_HUE) return { 'data-world': what as World };
+  const hue = hueFor(what);
+  dye(hue);
+  return { 'data-hue': hue };
+}
+export function paint(el: HTMLElement, what: Barwa): void {
+  const hue = hueFor(what);
+  dye(hue);
+  el.dataset.hue = String(hue);
+}
+
+/* ───────────────────────────────────────── the names of the first design ── */
+
+/** Nine fields that are asked for by name. */
+const NAMED = { pink: 350, amber: 62, indigo: 275, forest: 150, lemon: 100, wine: 10, teal: 190, sky: 232, lime: 128 } as const;
+export type PlaceTone = keyof typeof NAMED | HueTone;
+
+/** What a block is for. */
 export const WORLD_TONES = ['block', 'active', 'card', 'number', 'yes', 'no', 'open', 'nav'] as const;
 export type WorldTone = (typeof WORLD_TONES)[number];
-
-/**
- * action   vermilion: only the middle action and what it leaves behind
- * biz, admin   the door to another world, in its colour, wherever it stands
- */
+/** `biz`, `admin`: the door to another world, in its colour, wherever it stands. */
 export type FixedTone = 'action' | 'biz' | 'admin';
 /** Relative to the block it lies on: `tint` 15 %, `deep` 27 % towards the letters, `flip` the pair turned around. */
 export type InnerTone = 'tint' | 'deep' | 'flip';
 export type Tone = PlaceTone | WorldTone | FixedTone | InnerTone;
 
-interface WorldColours {
-  ground: Pair;
-  tones: Record<WorldTone, Pair>;
-}
+/** A guest may dress the app in another colour. The keys are stored on phones. */
+export const ACCENT_HUE = { las: WORLD_HUE.guest, kobalt: 250, glina: 42, sliwka: 318 } as const;
+export type Accent = keyof typeof ACCENT_HUE;
 
-/** Paper by day, night by night. Every world lies on the same paper. */
-const PAPER = {
-  light: { paper: '#F4F2ED', ink: '#16181C', sub: '#63666C', surf: '#FFFFFF', hair: 'rgba(22,24,28,0.10)' },
-  dark: { paper: '#14161A', ink: '#EDECE8', sub: '#A3A6AC', surf: '#1D2025', hair: 'rgba(237,236,232,0.13)' },
-} as const;
-const ON_ACCENT = '#FBFAF7';
-
-/** The four accents. `text` is the accent on a dark ground, `soft` the accent laid thinly over paper. */
-export const ACCENTS = {
-  las: { hex: '#1F5A46', text: '#57C39F', soft: 'rgba(31,90,70,0.10)', softDark: 'rgba(87,195,159,0.16)' },
-  kobalt: { hex: '#2B4AC7', text: '#9CB0FF', soft: 'rgba(43,74,199,0.10)', softDark: 'rgba(143,164,255,0.16)' },
-  glina: { hex: '#A34E2B', text: '#E8966E', soft: 'rgba(163,78,43,0.10)', softDark: 'rgba(232,150,110,0.16)' },
-  sliwka: { hex: '#6C3F6B', text: '#CC96CB', soft: 'rgba(108,63,107,0.10)', softDark: 'rgba(204,150,203,0.16)' },
-} as const;
-export type Accent = keyof typeof ACCENTS;
-/** A guest may choose another one in the settings. */
-export const ACCENT_OF: Record<World, Accent> = { guest: 'las', biz: 'kobalt', admin: 'sliwka' };
-
-const coloursOf = (look: Look, accent: Accent): WorldColours => {
-  const { paper, ink, sub, surf } = PAPER[look];
-  const { hex, text } = ACCENTS[accent];
-  const soft: Pair = look === 'dark' ? [mix(paper, text, 0.16), text] : [mix(paper, hex, 0.1), hex];
-  return {
-    ground: [paper, ink],
-    tones: {
-      block: [surf, ink], active: [ink, look === 'dark' ? paper : ON_ACCENT], card: [surf, ink], number: soft,
-      yes: [hex, ON_ACCENT], no: [surf, ink], open: soft, nav: [surf, sub],
-    },
-  };
+const accentOf = (hue: number) => {
+  const { full, pale } = tones(hue);
+  return { hex: full, text: full, soft: pale, softDark: tones(hue, 'dark').pale };
 };
+/** `hex` the paint, `text` the same as letters on a dark ground, `soft` a quiet field. */
+export const ACCENTS = { las: accentOf(ACCENT_HUE.las), kobalt: accentOf(ACCENT_HUE.kobalt), glina: accentOf(ACCENT_HUE.glina), sliwka: accentOf(ACCENT_HUE.sliwka) } as const satisfies Record<Accent, unknown>;
 
-export const ACTION: Pair = [ACCENTS.las.hex, ON_ACCENT];
-
-const channels = (hex: string) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
-const luminance = (hex: string) =>
-  channels(hex).reduce((sum, value, i) => {
-    const c = value / 255;
-    return sum + ([0.2126, 0.7152, 0.0722][i] ?? 0) * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-  }, 0);
-
-export function contrast([a, b]: Pair): number {
-  const [low = 0, high = 0] = [luminance(a), luminance(b)].sort((x, y) => x - y);
-  return (high + 0.05) / (low + 0.05);
-}
-
-/** `a` moved towards `b`, 0–1. */
-export function mix(a: string, b: string, part: number): string {
-  const to = channels(b);
-  return `#${channels(a).map((from, i) => Math.round(from + ((to[i] ?? from) - from) * part).toString(16).padStart(2, '0')).join('')}`;
-}
-
-const isPlace = (tone: Tone): tone is PlaceTone => tone in PLACES;
+const tonesIn = (world: World, look: Look): Tones => tones(WORLD_HUE[world], look, world === 'admin');
 
 /** Real colour values, for what CSS cannot reach: the map, WebGL, a picture to share. */
 export function pairOf(tone: PlaceTone | WorldTone | FixedTone, look: Look, world: World = 'guest'): Pair {
-  if (isPlace(tone)) {
-    const pair = PLACES[tone];
-    return look === 'dark' && luminance(pair[0]) > luminance(pair[1]) ? [pair[1], pair[0]] : pair;
+  const t = tonesIn(world, look);
+  switch (tone) {
+    case 'block': case 'card': case 'no': return [t.surf, t.ink];
+    case 'nav': return [t.surf, t.sub];
+    case 'active': return [t.ink, t.mist];
+    case 'number': case 'open': return [t.pale, t.deep];
+    case 'yes': case 'action': return [t.full, t.onfull];
+    case 'biz': case 'admin': { const other = tonesIn(tone, look); return [other.full, other.onfull]; }
+    default: { const { glow, ink } = tones(tone in NAMED ? NAMED[tone as keyof typeof NAMED] : Number(tone.slice(1)), look); return [glow, ink]; }
   }
-  if (tone === 'action') return ACTION;
-  if (tone === 'biz' || tone === 'admin') return [ACCENTS[ACCENT_OF[tone]].hex, ON_ACCENT];
-  return coloursOf(look, ACCENT_OF[world]).tones[tone];
 }
-export const groundOf = (world: World, look: Look): Pair => coloursOf(look, ACCENT_OF[world]).ground;
-
-/** The colours of a place: always the same for the same id, on every phone. */
-export function toneFor(venueId: string): PlaceTone {
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < venueId.length; i++) hash = Math.imul(hash ^ venueId.charCodeAt(i), 0x01000193);
-  // Ids often differ in the last letter only: stir until every bit counts.
-  hash = Math.imul(hash ^ (hash >>> 16), 0x85ebca6b);
-  hash = Math.imul(hash ^ (hash >>> 13), 0xc2b2ae35);
-  return PLACE_TONES[((hash ^ (hash >>> 16)) >>> 0) % PLACE_TONES.length] ?? 'pink';
-}
+export const groundOf = (world: World, look: Look): Pair => { const { mist, ink } = tonesIn(world, look); return [mist, ink]; };
 
 /* ─────────────────────────────────────────────────────────── to CSS ── */
 
-const pairCss = ([field, letters]: Pair) => `--f:${field};--i:${letters};`;
-
-/** The names of the original design: paper, ink, sub, surf, hair, acc (fields), acct (letters), accl, soft, onacc. */
-function namesCss(look: Look, accent: Accent): string {
-  const { paper, ink, sub, surf, hair } = PAPER[look];
-  const { hex, text, soft, softDark } = ACCENTS[accent];
-  const dark = look === 'dark';
-  return `--paper:${paper};--ink:${ink};--sub:${sub};--surf:${surf};--hair:${hair};--acc:${hex};--acct:${dark ? text : hex};--accl:${text};--soft:${dark ? softDark : soft};--onacc:${ON_ACCENT};--ground:${paper};`;
+/**
+ * One rule per hue holds both looks. `--l` and `--d` are the switch: in the light look `--l` is unset, so
+ * `var(--l,X)` gives X, and `--d` is a space, so `var(--d,Y)` gives nothing. In the dark one the other way round.
+ * An element may therefore turn dark, or change its hue, without anything being painted again from JavaScript.
+ */
+function dress(hue: number, cobalt = false): string {
+  const [day, night] = [tones(hue, 'light', cobalt), tones(hue, 'dark', cobalt)];
+  const both = (Object.keys(day) as (keyof Tones)[]).map((name) => `--${name}:${day[name] === night[name] ? day[name] : `var(--l,${day[name]})var(--d,${night[name]})`}`);
+  // The panel's paint is too dark to be read on a dark field.
+  both.push(cobalt ? `--accl:${tones(hue, 'dark').deep}` : '--accl:var(--full)');
+  // Set again on every dressed element, or they would keep the colours of the element above.
+  both.push('--paper:var(--mist)', '--ground:var(--mist)', '--acc:var(--full)', '--onacc:var(--onfull)', '--acct:var(--deep)', '--soft:var(--pale)');
+  return both.join(';');
 }
 
-/** The whole palette as rules: `[data-world][data-theme]` for the ground, `[data-accent]` for the guest's own choice, `[data-tone]` for fields. */
+/** Everything that is known before the first screen: worlds, accents, what the tones mean. */
 export function paletteCss(): string {
-  const rules: string[] = [];
-  for (const look of ['light', 'dark'] as const) {
-    const put = (at: string, accent: Accent) => {
-      const { ground, tones } = coloursOf(look, accent);
-      rules.push(`${at}{${namesCss(look, accent)}${pairCss(ground)}color-scheme:${look}}`);
-      for (const tone of WORLD_TONES) rules.push(`${at} [data-tone=${tone}]{${pairCss(tones[tone])}}`);
-      rules.push(`${at} [data-tone=action]{${pairCss(tones.yes)}}`);
-    };
-    for (const world of ['guest', 'biz', 'admin'] as const) put(`[data-world=${world}][data-theme=${look}]`, ACCENT_OF[world]);
-    for (const accent of ['kobalt', 'glina', 'sliwka'] as const) put(`[data-world=guest][data-accent=${accent}][data-theme=${look}]`, accent);
-    for (const tone of [...PLACE_TONES, 'biz', 'admin'] as const) {
-      rules.push(`[data-theme=${look}] [data-tone=${tone}]{${pairCss(pairOf(tone, look))}}`);
-    }
+  const fields: Record<WorldTone | FixedTone, string> = {
+    block: 'surf,ink', card: 'surf,ink', no: 'surf,ink', nav: 'surf,sub', active: 'ink,mist', number: 'pale,deep', open: 'pale,deep', yes: 'full,onfull', action: 'full,onfull', biz: '', admin: '',
+  };
+  return [
+    '[data-theme=light]{--l:initial;--d: ;color-scheme:light}',
+    '[data-theme=dark]{--l: ;--d:initial;color-scheme:dark}',
+    ...(Object.keys(WORLD_HUE) as World[]).map((world) => `[data-world=${world}]{${dress(WORLD_HUE[world], world === 'admin')};--f:var(--mist);--i:var(--ink)}`),
+    ...(Object.keys(ACCENT_HUE) as Accent[]).filter((accent) => accent !== 'las').map((accent) => `[data-world=guest][data-accent=${accent}]{${dress(ACCENT_HUE[accent])}}`),
+    ...(Object.keys(NAMED) as (keyof typeof NAMED)[]).map((name) => `[data-tone=${name}]{${dress(NAMED[name])};--f:var(--glow);--i:var(--ink)}`),
+    '[data-tone^=h]{--f:var(--glow);--i:var(--ink)}',
+    ...Object.entries(fields).map(([tone, pair]) => {
+      const [f, i] = pair ? pair.split(',').map((name) => `var(--${name})`) : pairOf(tone as FixedTone, 'light');
+      return `[data-tone=${tone}]{--f:${f};--i:${i}}`;
+    }),
+  ].join('\n');
+}
+
+const dyed = new Set<number>();
+let sheet: CSSStyleSheet | null = null;
+/** The rule of a hue is written when something of that colour is first shown. */
+function dye(hue: number): void {
+  if (dyed.has(hue) || typeof document === 'undefined') return;
+  dyed.add(hue);
+  if (!sheet) {
+    const style = document.createElement('style');
+    style.dataset.hues = '';
+    document.head.append(style);
+    sheet = style.sheet;
   }
-  return rules.join('\n');
+  sheet?.insertRule(`[data-hue="${hue}"],[data-tone=h${hue}]{${dress(hue)}}`, sheet.cssRules.length);
 }
 
 /* ─────────────────────────────────────────────────────── sizes, in px ── */
 
 export const GAP = 10;
-export const RADIUS = { big: 20, mid: 18, button: 16, small: 12 } as const;
+export const RADIUS = { big: 26, mid: 22, button: 20, small: 14 } as const;
 export const NAV = { height: 62, ball: 62 } as const;
