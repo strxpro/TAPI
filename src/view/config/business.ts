@@ -317,6 +317,12 @@ export const NEARBY = {
   max: 20,
   /** „Jesteś w dzielnicy …” is only said with venues of that district this close. */
   districtM: 500,
+  /** Fewer venues around than this do not tell a district. */
+  districtVenues: 2,
+  /** How often an open app looks where the phone is, as long as there is a venue to wait for. */
+  everyMin: 2,
+  /** A quiet ride through a city, about 15 km/h. */
+  bikeMPerMin: 250,
 } as const;
 
 /* ═════════════════════════════════════════════════════════ friends and rooms ═══ */

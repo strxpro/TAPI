@@ -20,6 +20,8 @@ export type { Ask, Mutation, MutationOptions, Pages, Query, QueryOptions, SignIn
 export type { Change, Outcome, ReadState } from './client';
 export { useTalk, useTalkDraft, useUnsent, type TalkOptions, type TalkScreen } from './useTalk';
 export { mentionsIn, readersOf, tally, wordsOf, type LocalDraft, type LocalOption, type SendMore, type TalkEvent, type TalkItem } from './talk';
+export { countPins, districtAt, highlight, metresBetween, minutesByBike, minutesOnFoot, type Here, type PinCounts } from './nearby';
+export { useNearAlert, useNearWatch, type NearSwitch } from './useNear';
 export { describeError, useProblem, type Problem } from './errors';
 export type { Lack, SessionNeed } from './session';
 export { ApiError, isApiError } from './contract';

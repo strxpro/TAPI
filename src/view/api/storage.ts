@@ -46,6 +46,8 @@ export const NOTE = {
   snapshot: 'api.snapshot',
   /** Messages nobody has confirmed yet and half-written ones, of the person who is signed in. Gone with the sign-out. */
   outbox: 'api.outbox',
+  /** Venues to be told about when they are close, of one person. Never sent anywhere. Gone with the sign-out. */
+  near: 'api.near',
 } as const;
 
 export function readNote(notes: Notes, key: string): unknown {
@@ -66,7 +68,7 @@ export function readNote(notes: Notes, key: string): unknown {
  */
 const KEPT: ReadonlySet<ReadName> = new Set<ReadName>([
   'session.get', 'inbox.list',
-  'venues.list', 'venues.pins', 'venues.get', 'venues.menu', 'events.list', 'events.get', 'stories.list', 'saves.list',
+  'venues.list', 'venues.pins', 'venues.get', 'venues.nearby', 'venues.menu', 'events.list', 'events.get', 'stories.list', 'saves.list', 'follows.list', 'map.stats',
   'tap.history', 'tap.fog', 'points.get', 'points.ledger', 'coupons.list', 'coupons.mine',
   'bookings.mine', 'bookings.get', 'plans.mine', 'plans.get', 'rooms.mine',
   'biz.venues.mine', 'biz.venue.get', 'biz.menu.get', 'biz.offers.list',
