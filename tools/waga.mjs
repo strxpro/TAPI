@@ -28,11 +28,17 @@ export const LIMITS = {
   script: 800 * KB,
   /** One screen with what only it needs: opened on a slow phone it may not hold the finger up. */
   pack: 200 * KB,
-  /** Photographs and drawings of the demo, all together. */
-  photos: 1.5 * MB,
+  /**
+   * Photographs and drawings of the demo, all together. Raised from 1.5 MB when the look „Okno” brought photographs
+   * the height of a phone and things cut out of them. They are only text until one is shown, so the start does not feel them.
+   */
+  photos: 2 * MB,
 };
-/** Packs that are opened once, away from the first screen, and cannot be cut: a library or a whole engine. */
-const LARGE = { map: 1100 * KB, stand: 860 * KB, 'api-live': 240 * KB, demo: 300 * KB };
+/**
+ * Packs that are opened once, away from the first screen, and cannot be cut: a library or a whole engine.
+ * The demo is the exception: it opens with the first screen and counts into `start`, so mind it when a method is added.
+ */
+const LARGE = { map: 1100 * KB, stand: 860 * KB, 'api-live': 240 * KB, demo: 380 * KB };
 
 /** The pack of the first screen a person sees. */
 export const FIRST = 'guest-miasto';
