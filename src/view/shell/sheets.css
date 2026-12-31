@@ -40,7 +40,8 @@
   min-height: 0;
   flex: 1;
   min-width: 0;
-  overflow-y: auto;
+  /* A strip that runs to the edge would otherwise pull the whole sheet sideways at its end. */
+  overflow: hidden auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
   scrollbar-width: none;
@@ -63,7 +64,8 @@
 .sheet-lift[data-moves]:has(> [data-sheet=me])::before { background: var(--full); }
 .sheet[data-sheet=me] { height: 100%; max-height: none; border-radius: 0; background: var(--full); }
 .sheet[data-sheet=me] > .sheet-body { display: flex; margin: 0; padding: 0; overflow: hidden; }
-.sheet[data-sheet=me] > .sheet-x { z-index: 1; top: calc(var(--edge-top) - 10px); height: 24px; }
+.sheet[data-sheet=me] > .sheet-x { z-index: 1; top: var(--edge-top); height: 24px; }
+.sheet[data-sheet=me] > .sheet-x::before { top: 2px; }
 .sheet[data-sheet=me]:has(.ty-room) > .sheet-x { visibility: hidden; }
-/* The name of the demo stays over it. */
-.frame:has(> .sheet-room [data-sheet=me]) > .demo-mark { z-index: 6; }
+/* The name of the demo stays over it, and its place for a finger ends where the handle of the panel begins. */
+.frame:has(> .sheet-room [data-sheet=me]) > .demo-mark { z-index: 6; top: calc(var(--safe-top, 0px) + var(--mark-row) - 44px); align-items: end; padding-bottom: 1px; }

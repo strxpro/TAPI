@@ -33,7 +33,7 @@ span.su-name > h1 { font-size: calc(24px + var(--more)); letter-spacing: -.02em;
 .su[data-plate] .k-head::before { display: none; }
 .su[data-plate] .k-head-left { display: flex; min-width: 0; pointer-events: none; }
 .su[data-plate] .k-head-left > * { pointer-events: auto; }
-.su[data-plate] header.su-name { min-height: 48px; margin-bottom: 6px; padding-right: 0; }
+.su[data-plate] header.su-name { z-index: 4; min-height: 48px; margin-bottom: 6px; padding-right: 0; }
 .su[data-plate] header.su-name > h1 { font-size: calc(30px + var(--more)); letter-spacing: -.03em; line-height: 1; }
 .su[data-plate] header.su-name[data-quiet] { min-height: 0; margin: 0; }
 .su-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

@@ -47,7 +47,7 @@
 .b-ruler-ticks { position: absolute; top: 0; bottom: 0; left: calc(50% - var(--px) * var(--major) * 7 - 1px); width: calc(var(--px) * var(--major) * 14); background:
   repeating-linear-gradient(90deg, var(--ink) 0 1.5px, transparent 1.5px calc(var(--px) * var(--major))) 0 100% / 100% 80% no-repeat,
   repeating-linear-gradient(90deg, var(--ink) 0 1.5px, transparent 1.5px var(--px)) 0 100% / 100% 38% no-repeat; opacity: .28; }
-.b-ruler-now { position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--acct); }
+.b-ruler-now { position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--ink); }
 
 .b-note { padding: 0; }
 .b-hug { display: flex; flex-direction: column; gap: 12px; }

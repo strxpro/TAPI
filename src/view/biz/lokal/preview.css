@@ -1,5 +1,8 @@
 .b-preview { position: relative; height: 100%; display: flex; flex-direction: column; background: var(--ink); }
 .b-preview-room { position: relative; flex: 1; min-height: 0; overflow: hidden; border-radius: 0 0 26px 26px; background: var(--ground); color: var(--ink); }
 .b-preview-bar { flex: none; display: flex; align-items: center; gap: 12px; padding: 12px 14px max(12px, var(--safe-bottom, 0px)) 18px; background: var(--ink); color: var(--paper); }
-.b-preview-bar > p { flex: 1; min-width: 0; font-size: 1rem; font-weight: 720; line-height: 1.25; }
+.b-preview-why { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; }
+.b-preview-why[data-stopped] { animation: b-preview-no 320ms linear; }
+@keyframes b-preview-no { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+.b-preview-why > p { flex: 1; min-width: 0; font-size: 1rem; font-weight: 720; line-height: 1.25; }
 .b-preview-bar > .k-button { flex: none; width: auto; }
