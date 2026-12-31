@@ -105,7 +105,10 @@ test('G-SZUKAJ-02 podpowiedzi: „kaw” proponuje kategorię z liczbą miejsc, 
   await h.tap(hint);
   await expect(field(h)).toHaveValue('');
   await expect(button(h, 'Zdejmij: kawa')).toBeVisible();
-  for (const label of await sheet(h).locator('.q-in').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')))) expect(label).toContain('Kawiarnia');
+  // The old results stay until the new ones are here.
+  const others = () => sheet(h).locator('.q-in').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')).filter((label) => !label.includes('Kawiarnia')));
+  await expect.poll(others).toEqual([]);
+  expect(await sheet(h).locator('.q-in').count()).toBeGreaterThan(1);
 });
 
 test('G-SZUKAJ-02 szybkie pisanie pyta najwyżej dwa razy, „sernik” znajduje danie z ceną', city, async (h) => {
