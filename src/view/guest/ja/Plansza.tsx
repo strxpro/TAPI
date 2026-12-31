@@ -16,6 +16,7 @@ import { PANEL } from '../../shell/router';
 import { cardOf } from '../../shell/routes';
 import { barwa, type Barwa } from '../../theme';
 import { useLooked, useShown } from '../nagrody/seen';
+import { Teaser } from '../pocztowka/Teaser';
 import { copy } from './copy';
 import { Going, Outside } from './parts';
 import { Room } from './Pokoj';
@@ -79,6 +80,7 @@ function Everything({ session, active }: { session: Session; active: boolean }) 
         <Me session={session} active={active} own={own} />
         {me?.deletion ? <Going deletion={me.deletion} /> : null}
         {me && !own ? <div className="ty-stop"><Outside session={session} /></div> : null}
+        {own ? <Teaser look="pocket" /> : null}
         <div className="ty-board">
           <Rewards own={own} />
           <Saved own={own} />

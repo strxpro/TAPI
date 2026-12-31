@@ -34,10 +34,13 @@ export const person = (key: string, name: string, joined: string, isAdmin = fals
 });
 
 export type Visit = [daysAgo: number, venue: string, time: string];
-/** Always 2 + 7n days ago, so that the weeks in a row, and with them the points, are the same on every day. */
+/**
+ * Always 1 + 7n days ago, so that the weeks in a row, and with them the points, are the same on every day. Yesterday had three
+ * places: that day is on the postcard of the day (guest/pocztowka).
+ */
 const MY_VISITS: Visit[] = [
-  [30, 'zarko', '18:20'], [30, 'galgan', '19:45'], [23, 'siorb', '20:10'], [23, 'trzask', '17:05'], [16, 'zarko', '19:30'], [16, 'mlask', '21:10'],
-  [9, 'wieloryb', '16:40'], [9, 'siorb', '21:15'], [2, 'galgan', '15:20'], [2, 'kromus', '08:35'],
+  [29, 'zarko', '18:20'], [29, 'galgan', '19:45'], [22, 'siorb', '20:10'], [15, 'zarko', '19:30'], [15, 'mlask', '21:10'],
+  [8, 'wieloryb', '16:40'], [8, 'siorb', '21:15'], [1, 'kromus', '08:35'], [1, 'trzask', '12:10'], [1, 'galgan', '15:20'],
 ];
 
 type SampleReview = [who: Key, venue: string, daysAgo: number, stars: 1 | 2 | 3 | 4 | 5, text: string, reply?: string];

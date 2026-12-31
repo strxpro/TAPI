@@ -1,0 +1,26 @@
+/* A corner of the postcard: in the pocket of the panel, and beside „Dalej” after a tap. */
+.pz-peek { position: relative; display: block; text-align: start; color: var(--onfull); }
+.pz-peek-paper { display: flex; align-items: center; background: var(--full); box-shadow: var(--lift-high); transition: transform 320ms var(--ease-spring); }
+.pz-peek-words { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pz-peek-words small { font-size: var(--t-small); font-weight: 720; line-height: 1.15; white-space: nowrap; }
+.pz-peek-words .nazwa { white-space: nowrap; }
+.pz-peek-things { flex: none; display: flex; align-items: center; }
+.pz-peek-things > * + * { margin-left: -10px; }
+
+.pz-peek[data-look=pocket] { z-index: -1; height: 38px; margin: -8px 10px -16px; animation: pz-peek 520ms 220ms var(--ease-spring) backwards; }
+.pz-peek[data-look=pocket] .pz-peek-paper { position: absolute; inset: 0 0 -40px; padding: 0 14px 42px 18px; gap: 10px; border-radius: 20px 20px 0 0; rotate: -1.6deg; }
+.pz-peek[data-look=pocket] .pz-peek-things { margin-top: 2px; }
+.pz-peek[data-look=pocket] small { font-size: var(--t-note); }
+/* Behind the letters over it and the board under it, but not behind the page: a finger has to find it. */
+.ty-page:has(> .pz-peek) { isolation: isolate; }
+/* The board gives it room, a little from every row, so that all of it still stands on one glass. */
+.ty-page:has(> .pz-peek) .ty-board { grid-template-rows: minmax(108px, 1.2fr) minmax(90px, 1fr) minmax(70px, .74fr); }
+.pz-peek[data-look=pocket]:active .pz-peek-paper { transform: translateY(-8px); transition-duration: var(--press); }
+@keyframes pz-peek { from { transform: translateY(64px); } }
+
+.pz-peek[data-look=small] { flex: none; width: 172px; animation: pz-peek-in 420ms 120ms var(--ease-spring) backwards; }
+.pz-peek[data-look=small] .pz-peek-paper { height: 58px; padding: 0 6px 0 14px; gap: 4px; border-radius: var(--r-button); rotate: -3deg; }
+.pz-peek[data-look=small]:active .pz-peek-paper { transform: scale(.95); transition-duration: var(--press); }
+.pz-peek[data-look=small] .pz-peek-things { margin-top: -14px; }
+@keyframes pz-peek-in { from { opacity: 0; transform: translateY(20px) scale(.6) rotate(-16deg); } }
+@media (prefers-reduced-motion: reduce) { .pz-peek[data-look] { animation: k-in var(--fade) linear backwards; } }

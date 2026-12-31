@@ -2,7 +2,8 @@
  * Where the guest has walked, kept on this phone alone: it is never sent anywhere. Only real positions are joined. After a break, a jump
  * or a bus nobody knows the way between two points, so a new line begins.
  */
-import type { LatLng } from '../api/contract';
+import type { DateKey, Iso, LatLng } from '../api/contract';
+import { dateKey } from '../i18n/core';
 import { distanceM } from './geo';
 
 export type Trail = readonly (readonly LatLng[])[];
@@ -40,6 +41,10 @@ export function walk(trail: Trail, { lat, lng, accuracyM }: Footstep, idleMs: nu
     return old.length - cut > 0 ? [old.slice(cut)] : [];
   });
 }
+
+/** A night out belongs to the evening it began in: for us a day ends at four in the morning. */
+const NIGHT_MS = 4 * 3_600_000;
+export const dayOf = (at: Iso | number): DateKey => dateKey(new Date(at).getTime() - NIGHT_MS);
 
 /** Whole numbers, each written as the way from the one before: a step takes about eight letters. */
 export const pack = (trail: Trail): string =>

@@ -15,8 +15,11 @@ import { hueOf, Lista, Odmowa, Trouble, ZnakRozmowy } from './parts';
 import { toggled } from './People';
 import './talk.css';
 
-const draftOf = ({ what, id }: Exclude<Sent, { what: 'forward' }>): TalkDraft =>
-  what === 'venue' ? { type: 'venue', venueId: id } : what === 'plan' ? { type: 'plan', planId: id } : what === 'event' ? { type: 'event', eventId: id } : what === 'offer' ? { type: 'offer', offerId: id } : { type: 'booking', bookingId: id };
+const draftOf = (sent: Exclude<Sent, { what: 'forward' }>): TalkDraft => {
+  if (sent.what === 'photo') return { type: 'photo', photo: sent.photo, ...(sent.text && { text: sent.text }) };
+  const { what, id } = sent;
+  return what === 'venue' ? { type: 'venue', venueId: id } : what === 'plan' ? { type: 'plan', planId: id } : what === 'event' ? { type: 'event', eventId: id } : what === 'offer' ? { type: 'offer', offerId: id } : { type: 'booking', bookingId: id };
+};
 const bare = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').replace(/ł/g, 'l').toLocaleLowerCase();
 
 export default function SendTo({ params, close }: SheetProps<'talk-to'>) {

@@ -13,6 +13,7 @@ import { router, sheets } from '../../shell/app';
 import { useLight } from '../../shell/light';
 import type { ScreenProps } from '../../shell/routes';
 import { barwa } from '../../theme';
+import { takeCard } from '../pocztowka/hand';
 import { useShot } from '../relacje/photo';
 import { playEffect } from '../rozmowa/effects';
 import { Glyph } from '../rozmowa/glyphs';
@@ -132,6 +133,11 @@ function Fill({ one, part, line }: { one: CapsuleData; part: Spring; line: strin
     }
   };
   const shot = useShot((next) => void add('photo', async () => ({ type: 'photo', photo: await data.engine.media.upload(next.file, 'capsule') }), URL.createObjectURL(next.file)));
+  // The postcard of the day falls in by itself.
+  useEffect(() => {
+    const card = takeCard('capsule');
+    if (card) void add('photo', async () => ({ type: 'photo', photo: await data.engine.media.upload(card.shot.file, 'capsule'), ...(card.text && { text: card.text }) }), URL.createObjectURL(card.shot.file));
+  }, []);
   const words = async () => {
     feel('dotyk');
     const got = await sheets.ask('capsule-words', {});

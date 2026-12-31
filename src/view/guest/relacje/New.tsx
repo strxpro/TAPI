@@ -1,5 +1,5 @@
 /** A new story: a photo, or a colour with words as big as the screen allows. Then where I am and who does not get to see it. */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { data, isApiError, useMutation, useQuery } from '../../api';
 import type { Id, TalkTheme, VenueRef } from '../../api/contract';
 import { MOMENT, TALK_THEMES, TEXT } from '../../config/business';
@@ -9,6 +9,7 @@ import { router, sheets } from '../../shell/app';
 import { useLight } from '../../shell/light';
 import type { ScreenProps } from '../../shell/routes';
 import { barwa } from '../../theme';
+import { takeCard } from '../pocztowka/hand';
 import { THEME_HUE } from '../rozmowa/look';
 import { Odmowa } from '../rozmowa/parts';
 import { copy } from './copy';
@@ -25,6 +26,11 @@ export default function New({ params, entryKey }: ScreenProps<'guest.moment-new'
   const [theme, setTheme] = useState<TalkTheme>('coral');
   const [text, setText] = useState('');
   const [shot, setShot] = useState<Shot | null>(null);
+  // The postcard of the day comes with its picture and its sentence.
+  useLayoutEffect(() => {
+    const card = takeCard('story');
+    if (card) { setShot(card.shot); setText(card.text); }
+  }, []);
   const [venue, setVenue] = useState<VenueRef | null>(null);
   const [hidden, setHidden] = useState<readonly Id[]>([]);
   const words = useRef<HTMLTextAreaElement>(null);

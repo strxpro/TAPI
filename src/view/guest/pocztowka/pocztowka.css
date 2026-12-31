@@ -1,0 +1,136 @@
+/* The postcard of the day. The card is printed: its colours are the light ones at any hour (`data-theme` on it). */
+.pz-page { width: 100%; height: 100%; }
+.pz-page .k-view { padding: 0; overflow: hidden; }
+.pz-page .k-main { height: 100%; display: flex; flex-direction: column; gap: 0; padding: 0; }
+.pz-top { position: relative; z-index: 3; flex: none; display: flex; align-items: center; justify-content: space-between; padding: calc(var(--safe-top, 0px) + var(--mark-row, 0px) + 8px) var(--edge) 0; }
+.pz-flip { display: flex; align-items: center; gap: 8px; min-height: 48px; padding-right: 12px; font: 780 1.0625rem/1.1 var(--font-head); letter-spacing: -.02em; }
+.pz-flip > .k-icon { transition: rotate 420ms var(--ease-spring); }
+.pz-flip:active > .k-icon { rotate: 160deg; }
+.pz-room { position: relative; z-index: 2; flex: 1; min-height: 0; margin: 10px 20px 14px; display: grid; place-items: center; }
+.pz-word { flex: 1; display: grid; place-content: center; padding: 0 var(--edge); }
+.pz-wait { color: var(--full); animation: pz-beat 620ms var(--ease) infinite alternate; }
+@keyframes pz-beat { from { transform: translateY(5px) scale(.9); } to { transform: translateY(-5px) scale(1); } }
+
+/* ── the card in space ── */
+.pz { position: relative; -webkit-user-select: none; user-select: none; }
+.pz-sway, .pz-body { position: absolute; inset: 0; transform-style: preserve-3d; }
+.pz-sway { animation: pz-sway 7s ease-in-out 3s infinite alternate; }
+.pz[data-held] .pz-sway, .pz:focus-within .pz-sway, .pz-room[data-still] .pz-sway { animation-play-state: paused; }
+@keyframes pz-sway { from { transform: rotateY(0) rotateX(0); } 30% { transform: rotateY(-3.4deg) rotateX(1.6deg); } 70% { transform: rotateY(3.4deg) rotateX(-1.2deg); } to { transform: rotateY(0) rotateX(1deg); } }
+.pz-body { cursor: pointer; will-change: transform; }
+.pz-front, .pz-back { position: absolute; inset: 0; transform-style: preserve-3d; color: var(--onfull); }
+.pz-back { transform: rotateY(180deg); color: var(--ink); }
+.pz[data-side=front] .pz-back, .pz[data-side=back] .pz-front { visibility: hidden; }
+.pz-paper, .pz-letter { position: absolute; inset: 0; border-radius: var(--r-card); }
+.pz-paper { overflow: hidden; background: var(--full); box-shadow: var(--lift-high); transform-origin: var(--px) var(--py); animation: pz-paper 460ms 130ms var(--ease-spring) backwards; }
+@keyframes pz-paper { from { transform: scale(.3, .24) rotate(-9deg); } }
+
+/* ── the words of the front ── */
+.pz-date, .pz-mark { position: absolute; line-height: 1; white-space: nowrap; animation: k-in 220ms 420ms linear backwards; }
+.pz-date { font-weight: 720; letter-spacing: -.01em; }
+.pz-mark { display: flex; align-items: center; gap: .28em; font-family: var(--font-head); font-weight: 900; letter-spacing: -.03em; }
+.pz-town { position: absolute; font-family: var(--font-head); font-weight: 900; letter-spacing: -.03em; line-height: .94; white-space: nowrap; }
+.pz-town > span { display: block; overflow: clip; overflow-clip-margin: .16em; margin-bottom: -.16em; padding-bottom: .16em; }
+.pz-town > span:last-child { margin-bottom: 0; }
+.pz-town i { display: block; font-style: normal; animation: pz-letters 520ms calc(330ms + var(--turn) * 70ms) var(--ease) backwards; }
+@keyframes pz-letters { from { transform: translateY(150%); } }
+
+/* ── the window ── */
+.pz-window { position: absolute; transform-origin: 50% 45%; animation: pz-window 420ms var(--ease-spring) backwards; }
+@keyframes pz-window { from { transform: scale(.18); } }
+.pz-hole { position: absolute; inset: 0; overflow: hidden; }
+.pz-deep { position: absolute; }
+.pz-deep canvas { display: block; width: 100%; height: 100%; }
+.pz-hole > svg, .pz-rim { position: absolute; left: 0; top: 0; overflow: visible; }
+.pz-rim { fill: none; stroke: var(--white); }
+.pz-paper > i { position: absolute; inset: -10% 20%; rotate: 18deg; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--white) 26%, transparent) 45%, color-mix(in srgb, var(--white) 26%, transparent) 55%, transparent); transform: translateX(0); opacity: .7; }
+
+/* ── the things ── */
+.pz-thing { display: contents; }
+.pz-thing > span { position: absolute; display: block; pointer-events: none; }
+.pz-thing:not([data-in]) > * { visibility: hidden; }
+.pz-pic, .pz-pic > canvas { display: block; width: 100%; height: 100%; }
+.pz-thing[data-in] .pz-pic { animation: pz-drop 330ms var(--ease-spring) backwards; }
+@keyframes pz-drop { from { opacity: 0; transform: translateY(-46px) scale(1.7) rotate(-14deg); } 40% { opacity: 1; } }
+.pz-tag > b { display: flex; align-items: center; height: 100%; background: var(--white); color: var(--black); box-shadow: 0 3px 8px -2px var(--cast); font-family: var(--font-head); font-weight: 820; line-height: 1; letter-spacing: -.03em; white-space: nowrap; }
+.pz-thing[data-in] .pz-tag > b { animation: pz-tag 300ms 170ms var(--ease-spring) backwards; }
+@keyframes pz-tag { from { opacity: 0; transform: translateY(-60%) scale(.4); } }
+.pz-line { position: absolute; border-radius: 1em; background: var(--white); transform-origin: 0 50%; }
+.pz-line::after { content: ''; position: absolute; right: -4px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 50%; background: var(--white); }
+.pz-air { position: absolute; visibility: hidden; pointer-events: none; transform: translateZ(44px); }
+
+/* ── the corners ── */
+.pz-count { position: absolute; display: flex; flex-direction: column; gap: .12em; pointer-events: none; }
+.pz-count:not([data-in]) { visibility: hidden; }
+.pz-count b { align-self: flex-start; font-family: var(--font-head); font-weight: 900; letter-spacing: -.04em; line-height: .8; margin-bottom: .1em; animation: k-popin 260ms var(--ease-spring); }
+.pz-count small { font-weight: 740; line-height: 1.15; letter-spacing: -.01em; }
+.pz-seal { position: absolute; pointer-events: none; }
+.pz-seal > span { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; rotate: -10deg; color: var(--onfull); text-align: center; }
+.pz-seal svg { position: absolute; inset: 0; fill: var(--full); }
+.pz-seal b, .pz-seal small { position: relative; line-height: 1; white-space: nowrap; }
+.pz-seal b { font-family: var(--font-head); font-weight: 900; letter-spacing: -.04em; }
+.pz-seal small { font-weight: 760; }
+.pz-seal:not([data-in]) { visibility: hidden; }
+.pz-seal[data-in] > span { animation: pz-seal 320ms var(--ease-spring) backwards; }
+@keyframes pz-seal { from { opacity: 0; transform: scale(2.4) rotate(38deg); } 45% { opacity: 1; } }
+
+/* ── the back ── */
+.pz-letter { display: flex; flex-direction: column; overflow: hidden; background: var(--mist); box-shadow: var(--lift-high); }
+.pz-write { position: relative; flex: 1; min-height: 0; display: flex; gap: 14px; }
+.pz-write textarea { touch-action: pan-y; flex: 1; min-width: 0; height: calc(100% - 10px); padding: 0; border: 0; border-radius: 0; outline: 0; resize: none; background: repeating-linear-gradient(transparent 0 calc(var(--row) - 2px), var(--glow) calc(var(--row) - 2px) var(--row)); color: var(--ink); font: 700 1rem/var(--row) var(--font-text); letter-spacing: -.015em; -webkit-user-select: text; user-select: text; }
+.pz-write textarea::placeholder { color: var(--sub); opacity: 1; }
+.pz-write textarea:focus { background: repeating-linear-gradient(transparent 0 calc(var(--row) - 2px), var(--full) calc(var(--row) - 2px) var(--row)); }
+.pz-write > small { position: absolute; right: 0; bottom: 8px; font-size: var(--t-small); font-weight: 720; }
+.pz-post { position: relative; flex: none; }
+.pz-stamp { --hole: 4px; position: relative; padding: 8px; rotate: 2deg; background: radial-gradient(circle at 50% 50%, transparent var(--hole), var(--white) calc(var(--hole) + .5px)) calc(var(--hole) * -1.5) calc(var(--hole) * -1.5) / calc(var(--hole) * 3) calc(var(--hole) * 3); }
+.pz-stamp::before { content: ''; position: absolute; inset: 4px; background: var(--white); }
+.pz-stamp i { position: relative; display: grid; place-items: center; height: 100%; padding-top: 12px; overflow: hidden; background: var(--full); }
+.pz-stamp b { position: absolute; left: 13px; top: 13px; color: var(--onfull); font: 900 .75rem/1 var(--font-head); letter-spacing: -.02em; }
+.pz-ring { position: absolute; rotate: -14deg; overflow: visible; fill: var(--ink); opacity: .74; }
+.pz-ring :is(circle, path) { fill: none; }
+.pz-ring circle { stroke: var(--ink); stroke-width: 2.6; }
+.pz-ring text { font: 900 22px/1 var(--font-head); letter-spacing: -.02em; }
+.pz-ring .pz-around { font-size: 14.5px; letter-spacing: .05em; }
+.pz-ring .pz-year { font-size: 14px; }
+.pz-hours { position: relative; flex: none; margin: 0; padding: 0; list-style: none; border-top: 2px dashed var(--glow); }
+.pz-hours li { display: flex; align-items: center; gap: 9px; font-size: var(--t-body); font-weight: 640; }
+.pz-hours li + li { border-top: 1px solid var(--hair); }
+.pz-hours time { flex: none; min-width: 2.9em; font-variant-numeric: tabular-nums; }
+.pz-hours b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-head); font-weight: 820; letter-spacing: -.02em; }
+.pz-hours span:last-child { flex: none; font-weight: 760; font-variant-numeric: tabular-nums; }
+.pz-hours .pz-more { color: var(--sub); }
+
+/* ── the ways out ── */
+.pz-out { position: relative; z-index: 1; flex: none; display: flex; flex-direction: column; gap: 6px; padding: 0 var(--edge) calc(max(10px, var(--safe-bottom, 0px)) + 2px); }
+.pz-out > .k-button { flex: none; }
+/* „It went” is said by the word and the tick: this button has the only strong colour of the room already. */
+.pz-out > .k-button[data-look][data-s=done] { background: var(--i, var(--ink)); color: var(--f, var(--paper)); }
+.pz-out > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pz-out > div > button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 54px; border-radius: var(--r-button); }
+.pz-out > div > button b { font-size: var(--t-small); font-weight: 720; line-height: 1.1; text-align: center; }
+.pz-out > div > button svg { transition: transform 320ms var(--ease-spring); }
+.pz-out > div > button:active svg { transform: scale(.8); }
+.pz-out > div > button[aria-busy] svg { animation: pz-beat 420ms var(--ease) infinite alternate; }
+.pz-out > div > button:disabled:not([aria-busy]) { opacity: .5; }
+.pz-out:not([data-in]) > * { opacity: 0; pointer-events: none; }
+.pz-out[data-in] > * { animation: k-rise 420ms var(--ease) backwards; }
+.pz-out[data-in] > div { animation-delay: 60ms; }
+
+/* ── which capsule ── */
+.pz-choose { display: flex; flex-direction: column; gap: 8px; }
+.pz-choose > button { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 8px 16px 8px 8px; border-radius: var(--r-card); background: var(--glow); text-align: start; }
+.pz-choose > button[data-new] { background: var(--pale); }
+.pz-choose > button > i { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 18px; background: var(--full); color: var(--onfull); }
+.pz-choose > button > span { flex: 1; min-width: 0; }
+.pz-choose > button b { display: block; font: 800 1.0625rem/1.15 var(--font-head); letter-spacing: -.02em; overflow-wrap: anywhere; }
+.pz-choose > button small { font-size: var(--t-small); font-weight: 600; }
+
+@media (max-height: 700px) {
+  .pz-room { margin: 6px 16px 10px; }
+  .pz-out > .k-button { min-height: 52px; }
+  .pz-out > div > button { min-height: 50px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pz-sway, .pz-wait, .pz-town i, .pz-window, .pz-count b { animation: none; }
+  .pz-paper, .pz-window, .pz-thing[data-in] .pz-pic, .pz-thing[data-in] .pz-tag > b, .pz-seal[data-in] > span, .pz-out[data-in] > * { animation: k-in var(--fade) linear backwards; }
+}

@@ -1,9 +1,9 @@
 import type { LocalDraft } from '../../api';
-import type { Id } from '../../api/contract';
+import type { Id, NewPhoto } from '../../api/contract';
 import { defineFeature } from '../../shell/routes';
 
 /** What goes to a conversation from another place of the app. `forward`: a message of the conversation `from`. */
-export type Sent = { what: 'venue' | 'plan' | 'event' | 'offer' | 'booking'; id: Id } | { what: 'forward'; id: Id; from: Id };
+export type Sent = { what: 'venue' | 'plan' | 'event' | 'offer' | 'booking'; id: Id } | { what: 'forward'; id: Id; from: Id } | { what: 'photo'; photo: NewPhoto; text?: string };
 
 /** What the plus opens at. Nothing: everything there is. */
 export type AddStep = 'camera' | 'library' | 'place' | 'plan' | 'event' | 'offer' | 'booking' | 'poll' | 'draw' | 'eta' | 'here' | 'stickers';
