@@ -1,18 +1,19 @@
 /** The menu as the guest reads it. A dish is a row that opens where it stands. */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useMutation, useQuery, useSession } from '../../api';
-import type { Id, MenuDraft, MenuItem, MenuSection } from '../../api/contract';
+import type { Id, MenuItem, MenuSection } from '../../api/contract';
 import { LIMITS, TEXT } from '../../config/business';
 import { useFormat, useLocale, useT } from '../../i18n/core';
-import { Button, Empty, feel, Icon, IconButton, Item, Line, List, say, Screen, TextButton, Wait, type IconName } from '../../kit';
+import { Button, Empty, feel, Icon, IconButton, Item, Line, List, say, TextButton, Wait } from '../../kit';
 import { router, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
-import { Input, LeaveAsk, noText, PhotoSource, Refused, Title, Trouble, useBiz, useLeave, usePhoto, useWords } from '../lokal/common';
-import { readMoney, writeMoney } from '../lokal/money';
+import { Big, HUE, Part, Sun, Way } from '../dzis/Sun';
+import { Input, LeaveAsk, noText, Refused, Trouble, useBiz, useLeave, useWords } from '../lokal/common';
 import { useGoing } from '../lokal/useGoing';
 import { useOrder } from '../lokal/useOrder';
 import { copy } from './copy';
 import { Dish, DishToday } from './Dish';
+import { Scan } from './Scan';
 import './menu.css';
 
 type Open = { section: Id; item: Id | 'new' } | null;
@@ -39,10 +40,10 @@ export default function Menu({ entryKey }: ScreenProps<'biz.menu'>) {
   useScroll(entryKey, box);
   const onDirty = useCallback((is: boolean) => setDirty(is), []);
   const back = () => router.back();
-  const head = { left: <Title>{t('title')}</Title>, onClose: back };
+  const head = { hue: HUE.points, name: t('title'), help: 'biz.menu', onClose: back } as const;
 
-  if (error || menu.status === 'error') return <Screen {...head}><Trouble error={error ?? menu.error} onAgain={() => (again(), void menu.refetch())} /></Screen>;
-  if (!menu.data) return <Screen {...head}><Wait rows={8} /></Screen>;
+  if (error || menu.status === 'error') return <Sun {...head} top={<Trouble error={error ?? menu.error} onAgain={() => (again(), void menu.refetch())} />} />;
+  if (!menu.data) return <Sun {...head} top={<Wait blocks={[1.6, 1, 1]} />} />;
 
   const sections = menu.data.map((section) => ({ ...section, items: section.items.filter(({ id }) => id !== going) }));
   const count = sections.reduce((sum, { items }) => sum + items.length, 0);
@@ -75,28 +76,35 @@ export default function Menu({ entryKey }: ScreenProps<'biz.menu'>) {
     setOpen(null);
     then();
   };
+  const add = (
+    <div className="m-ways">
+      {scans ? <button type="button" className="m-scan" data-press="" onPointerDown={() => feel('dotyk')} onClick={free(() => setMode('scan'))}><Frame /><span><b>{t('scan')}</b><small>{t('scanSub')}</small></span></button> : null}
+      <Button look={scans ? 'quiet' : 'main'} icon={empty ? 'edit' : 'plus'} onPress={free(() => setNaming('new'))}>{t(empty ? 'first' : 'newSection')}</Button>
+      {scans ? null : <p className="su-note">{t('scanOff')}</p>}
+    </div>
+  );
   return (
-    <Screen {...head} scroll scrollRef={box} footer={leave.asking ? <LeaveAsk onDrop={leave.go} onStay={leave.stay} /> : undefined}>
-      {empty ? null : <p className="b-lead">{t('dishes', { count })}. {t(owner ? 'lead' : 'leadStaff')}</p>}
-      {empty && naming === null ? (
-        owner ? (
-          <>
-            <div className="m-start">
-              <h2>{t('startTitle')}</h2>
-              <p>{t('startText')}</p>
-              <p className="m-note"><Icon name="globe" size={16} />{t('languages')}</p>
-            </div>
-            {scans ? <ScanCard onPress={() => setMode('scan')} /> : null}
-            <Way icon="edit" name={t('first')} sub={t('byHand')} onPress={() => setNaming('new')} />
-            {scans ? null : <p className="b-hint">{t('scanOff')}</p>}
-          </>
-        ) : <Empty title={w.empty.bizMenu.title}>{t('firstText')}</Empty>
-      ) : null}
+    <Sun
+      {...head}
+      scrollRef={box}
+      footer={leave.asking ? <LeaveAsk onDrop={leave.go} onStay={leave.stay} /> : undefined}
+      top={
+        <>
+          {empty ? <div className="m-start"><h2>{owner ? t('startTitle') : w.empty.bizMenu.title}</h2><p>{t(owner ? 'startText' : 'firstText')}</p>{owner ? <p><Icon name="globe" size={18} weight={2.2} />{t('languages')}</p> : null}</div>
+            : <Big value={count} unit={t('dishesIn', { count })} share={count > 99 ? 0.8 : 0.56} {...(untold > 0 && { note: t('missing', { count: untold }) })} />}
+          {owner && naming !== 'new' ? add : null}
+          {!owner && !empty ? <p className="su-note">{t('leadStaff')}</p> : null}
+        </>
+      }
+    >
+      {empty && naming === null ? null : (
+        <>
       {gone.length ? (
-        <List title={t('soldOut')} aside={t('backHow')}>
-          {gone.map((item) => <Item key={item.id} label={`${f.pick(item.name)}, ${t('back')}`} end={<b className="k-acc">{t('back')}</b>} disabled={setItem.busy} onPress={() => void toggle(item)}>{f.pick(item.name)}</Item>)}
-        </List>
+        <Part title={t('soldOut')} aside={t('backHow')}>
+          <div className="m-gone">{gone.map((item) => <button key={item.id} type="button" data-press="" aria-label={`${f.pick(item.name)}, ${t('back')}`} disabled={setItem.busy} onPointerDown={() => feel('dotyk')} onClick={() => void toggle(item)}>{f.pick(item.name)}<Icon name="refresh" size={17} weight={2.4} /></button>)}</div>
+        </Part>
       ) : null}
+      {naming === 'new' ? <Name venueId={venueId} section={null} onClose={() => setNaming(null)} /> : null}
       {setItem.error ? <Refused error={setItem.error} /> : null}
       {removeItem.error ? <Refused error={removeItem.error} /> : null}
       {sections.map((section, i) => (
@@ -137,35 +145,15 @@ export default function Menu({ entryKey }: ScreenProps<'biz.menu'>) {
         </section>
       ))}
       {count >= LIMITS.menuItems ? <p className="b-hint b-mid">{t('full', { max: LIMITS.menuItems })}</p> : null}
-      {naming === 'new' ? <Name venueId={venueId} section={null} onClose={() => setNaming(null)} /> : null}
-      {owner && !empty ? (
-        <div className="b-hug" style={{ paddingTop: 14 }}>
-          <Line>
-            {naming !== 'new' ? <Button look="ink" icon="plus" onPress={free(() => setNaming('new'))}>{t('newSection')}</Button> : null}
-            <Button look="quiet" icon="drag" onPress={free(() => setMode('arrange'))}>{t('arrange')}</Button>
-          </Line>
-          {scans ? <ScanCard onPress={free(() => setMode('scan'))} /> : <p className="b-hint b-mid">{t('scanOff')}</p>}
-          {untold ? <p className="b-hint b-mid">{t('missing', { count: untold })}</p> : null}
-        </div>
-      ) : null}
-    </Screen>
+      {owner && sections.length > 0 && count > 1 ? <Way icon="drag" hue={HUE.points} sub={t('arrangeHow')} onPress={free(() => setMode('arrange'))}>{t('arrange')}</Way> : null}
+        </>
+      )}
+    </Sun>
   );
 }
 
-/** The dark card with the corners of a camera: the fastest way to a whole menu. */
-function ScanCard({ onPress }: { onPress(): void }) {
-  const t = useT(copy);
-  return (
-    <button type="button" className="m-scan" data-press="" onClick={() => (feel('ugiecie'), onPress())}>
-      <span className="m-scan-frame" aria-hidden="true"><i /><i /><i /><i /><b /></span>
-      <span><b>{t('scan')}</b><small>{t('scanSub')}</small></span>
-      <Icon name="next" size={16} />
-    </button>
-  );
-}
-function Way({ icon, name, sub, onPress }: { icon: IconName; name: string; sub: string; onPress(): void }) {
-  return <List><Item icon={icon} sub={sub} label={name} onPress={onPress}>{name}</Item></List>;
-}
+/** The corners of a camera with a pin in them: the fastest way to a whole menu. */
+export const Frame = ({ done = false }: { done?: boolean }) => <span className="m-frame" data-done={done || undefined} aria-hidden="true"><i /><i /><i /><i />{done ? <Icon name="check" size={30} weight={3} /> : <Icon name="camera" size={26} weight={2.2} />}</span>;
 
 /** The name of a section, in the three languages, where the big word was. */
 function Name({ venueId, section, onClose }: { venueId: Id; section: MenuSection | null; onClose(): void }) {
@@ -225,8 +213,7 @@ function Arrange({ venueId, sections, onDone }: { venueId: Id; sections: MenuSec
   };
   const inOrder = <T extends { id: Id }>(all: T[], ids: string[]): T[] => ids.flatMap((id) => all.find((one) => one.id === id) ?? []);
   return (
-    <Screen scroll left={<Title>{t('arrange')}</Title>} onClose={onDone} footer={<Button busy={save.busy} onPress={() => void send()}>{t('done')}</Button>}>
-      <p className="b-lead">{t('arrangeHow')}</p>
+    <Sun hue={HUE.points} name={t('arrange')} onClose={onDone} footer={<Button busy={save.busy} onPress={() => void send()}>{t('done')}</Button>} top={<p className="m-lead">{t('arrangeHow')}</p>}>
       {save.error ? <Refused error={save.error} /> : null}
       {now.length > 1 ? <Moves big rows={now} onOrder={(ids) => setNow((all) => inOrder(all, ids))} /> : null}
       {now.map((section) => section.items.length > 1 ? (
@@ -235,7 +222,7 @@ function Arrange({ venueId, sections, onDone }: { venueId: Id; sections: MenuSec
           <Moves rows={section.items} onOrder={(ids) => setNow((all) => all.map((one) => (one.id === section.id ? { ...one, items: inOrder(one.items, ids) } : one)))} />
         </div>
       ) : null)}
-    </Screen>
+    </Sun>
   );
 }
 function Moves({ rows, onOrder, big = false }: { rows: { id: Id; name: string }[]; onOrder(ids: string[]): void; big?: boolean }) {
@@ -257,66 +244,5 @@ function Moves({ rows, onOrder, big = false }: { rows: { id: Id; name: string }[
         );
       })}
     </div>
-  );
-}
-
-/** A photo of the paper menu becomes a draft that a person checks. Only where reading works: elsewhere the menu says plainly that it does not. */
-function Scan({ venueId, onDone }: { venueId: Id; onDone(): void }) {
-  const t = useT(copy);
-  const locale = useLocale();
-  const picked = usePhoto('menu_scan');
-  const scan = useMutation('biz.menu.scan');
-  const add = useMutation('biz.menu.import');
-  const [draft, setDraft] = useState<MenuDraft | null>(null);
-  const [prices, setPrices] = useState<Record<string, string>>({});
-  useEffect(() => {
-    // The picture of the paper is needed only until it has been read.
-    if (draft) picked.clear();
-  }, [draft]);
-  const read = async (photo: string) => {
-    const done = await scan.run({ venueId, photo });
-    if (done.ok) (feel('oferta'), setDraft(done.value));
-  };
-  const change = (s: number, i: number, to: Partial<MenuDraft['sections'][number]['items'][number]> | null) =>
-    setDraft((all) => all && { sections: all.sections.map((section, at) => (at !== s ? section : { ...section, items: to === null ? section.items.filter((_, n) => n !== i) : section.items.map((item, n) => (n === i ? { ...item, ...to } : item)) })) });
-  const bad = Object.values(prices).some((text) => readMoney(text) === undefined);
-  const send = async () => {
-    if (!draft) return;
-    const done = await add.run({ venueId, draft: { sections: draft.sections.filter(({ items }) => items.length) } });
-    if (done.ok) (feel('zgoda'), onDone());
-  };
-  const count = draft?.sections.reduce((sum, { items }) => sum + items.length, 0) ?? 0;
-  return (
-    <Screen scroll left={<Title>{draft ? t('found') : t('scan')}</Title>} onClose={onDone} footer={draft && count ? <Button busy={add.busy} disabled={bad} onPress={() => void send()}>{t('importIt')}</Button> : undefined}>
-      {draft ? null : (
-        <>
-          <div className="m-reading" data-busy={scan.busy || undefined}>
-            {picked.preview ? <img src={picked.preview} alt="" /> : null}
-            <span className="m-scan-frame" aria-hidden="true"><i /><i /><i /><i /><b /></span>
-            <p role="status">{t(scan.busy ? 'scanning' : 'scanSub')}</p>
-          </div>
-          {scan.busy ? null : <PhotoSource picked={picked} onPhoto={(photo) => void read(photo.ref)} />}
-        </>
-      )}
-      {scan.error ? <Refused error={scan.error}>{picked.photo ? <Button size="small" onPress={() => picked.photo && void read(picked.photo.ref)}>{t('scan')}</Button> : null}</Refused> : null}
-      {draft && !count ? <Empty title={t('scan')} next={{ name: t('scan'), onPress: () => setDraft(null) }}>{t('nothing')}</Empty> : null}
-      {draft?.sections.map((section, s) => (
-        <div key={s} className="b-menu-section">
-          <div className="m-head"><h2>{section.name.pl}</h2></div>
-          {section.items.map((item, i) => (
-            <div key={`${s}-${i}-${section.items.length}`} className="b-draft">
-              <Input bare label={t('name')} value={item.name.pl} max={TEXT.menuItem} onChange={(pl) => change(s, i, { name: { ...item.name, pl } })} />
-              <Input bare label={t('price')} inputMode="decimal" value={prices[`${s}-${i}`] ?? writeMoney(item.priceGrosze, locale === 'en' ? '.' : ',')} onChange={(text) => {
-                setPrices((all) => ({ ...all, [`${s}-${i}`]: text }));
-                const value = readMoney(text);
-                if (value !== undefined) change(s, i, { priceGrosze: value });
-              }} />
-              <IconButton look="bare" icon="close" label={`${t('drop')}: ${item.name.pl}`} onPress={() => (setPrices({}), change(s, i, null))} />
-            </div>
-          ))}
-        </div>
-      ))}
-      {add.error ? <Refused error={add.error} /> : null}
-    </Screen>
   );
 }

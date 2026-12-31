@@ -1,17 +1,20 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { cleanCode, parseLink, type Id, type VenueContact, type VenueKind } from '../../api/contract';
+import { cleanCode, parseLink, type Id, type VenueContact, type VenueKind, type VenueProof } from '../../api/contract';
 import { data, describeError, isApiError, requireSession, venueToday, useAsk, useMutation, useProblem, useQuery, useSession } from '../../api';
-import { CITY, TEXT, VENUE_KINDS } from '../../config/business';
+import { useTown } from '../../api/towns/useTown';
+import { COUNTRIES, TEXT, VENUE_KINDS } from '../../config/business';
 import { getPhoto, location } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
-import { Area, Button, CloseButton, feel, Field, Icon, IconButton, Item, KIND_ICON, List, OptionCard, PageHead, say, Screen, SearchField, Steps, TextButton, Wait } from '../../kit';
+import { Area, Button, CloseButton, feel, Field, Icon, IconButton, Item, KIND_ICON, List, Nazwa, Okno, OptionCard, PinShape, say, Screen, SearchField, Steps, TextButton, Wait, type IconName } from '../../kit';
 import { CONSENTS, DOC_NAMES, type ConsentId } from '../../legal';
 import { CityMap, type CityMapHandle } from '../../map';
-import { look } from '../../theme';
+import { barwa, look, type Barwa } from '../../theme';
 import { router, sheets, useBlock, worlds } from '../../shell/app';
 import { useFullScreen } from '../../shell/bar';
 import type { ScreenProps } from '../../shell/routes';
+import { HUE, Way } from '../dzis/Sun';
 import { Alert, Trouble } from '../dzis/venue';
+import { goodNip } from '../plan/price';
 import { weekdayOf } from '../rezerwacje/day';
 import { copy } from './copy';
 import { emptyDraft, keepDraft, loadDraft, type Draft, type StepName } from './draft';
@@ -19,9 +22,11 @@ import { Drawing } from './Drawing';
 import { WEEKDAYS, WeekBlocks } from './Week';
 import './start.css';
 
-const BACK: Record<StepName, StepName | null> = { intro: null, find: 'intro', code: 'find', kind: 'find', address: 'kind', pin: 'address', already: 'pin', hours: 'pin', contact: 'hours', terms: 'contact' };
+const BACK: Record<StepName, StepName | null> = { intro: null, find: 'intro', code: 'find', kind: 'find', address: 'kind', pin: 'address', already: 'pin', hours: 'pin', contact: 'hours', proof: 'contact', terms: 'proof' };
 /** Which of the four parts of the way a question belongs to: the venue, the place, the details, the preview. */
-const WAY: Partial<Record<StepName, number>> = { find: 1, kind: 1, address: 2, pin: 2, already: 2, hours: 3, contact: 3, terms: 4 };
+const WAY: Partial<Record<StepName, number>> = { find: 1, kind: 1, address: 2, pin: 2, already: 2, hours: 3, contact: 3, proof: 3, terms: 4 };
+/** Every question has the whole screen and a colour of its own. */
+const COLOUR: Record<StepName, Barwa> = { intro: 'biz', find: HUE.guests, code: HUE.bookings, kind: HUE.coupons, address: HUE.scans, pin: HUE.scans, already: HUE.points, hours: HUE.points, contact: HUE.reviews, proof: HUE.stories, terms: 'biz' };
 const PARTS = 4;
 const turn = (at: number) => ({ '--turn': at }) as CSSProperties;
 const KINDS = Object.keys(VENUE_KINDS) as VenueKind[];
@@ -83,31 +88,69 @@ function Flow({ me, entryKey }: { me: Id; entryKey: string }) {
     setDraft(emptyDraft(me));
     router.select('biz.today');
   };
+  /** Holding the arrow says where else it can go. */
+  const ways = async () => {
+    const to = await sheets.ask('start-back', { first: step.current.step === 'intro' });
+    if (to === 'step') { if (!back()) leave(); } else if (to === 'clear') {
+      keepDraft(null);
+      setDraft({ ...emptyDraft(me), step: 'find' });
+    } else if (to === 'out') leave();
+  };
   const props: StepProps = { draft, put, back: () => { if (!back()) leave(); }, leave, done };
   const t = useT(copy);
   const { step: at } = draft;
-  if (at === 'pin') return <Pin key="pin" {...props} />;
+  // The colour of the last question stays under the new one until that has covered it.
+  const ground = useRef({ at, under: at, back: false });
+  if (ground.current.at !== at) ground.current = { at, under: ground.current.at, back: BACK[ground.current.at] === at };
   const way = WAY[at];
-  const Step = STEPS[at];
+  const Step = at === 'pin' ? null : STEPS[at];
+  const held = useHeld(() => void ways());
   return (
-    <Step
-      key={at}
-      {...props}
-      frame={(body, footer) => (
-        <Screen
-          nav={false}
-          className="st"
-          left={<span className="st-brand"><IconButton icon="back" label={t('back')} onPress={props.back} size={40} /><i aria-hidden="true">T</i><b>{t('brand')}</b></span>}
-          right={at === 'intro' ? '' : <CloseButton label={t('cancel')} onPress={leave} />}
-          footer={footer}
-        >
-          {way ? <Steps at={way} of={PARTS} label={t('stepOf', { at: way, of: PARTS })} /> : null}
-          {body}
-        </Screen>
+    <div className="st-ground" {...barwa(COLOUR[ground.current.under])}>
+      {Step === null ? <Pin key="pin" {...props} /> : (
+        <Step
+          key={at}
+          {...props}
+          frame={(body, footer) => (
+            <div className="su st" data-step={at} data-from={ground.current.back ? 'back' : 'next'} {...barwa(COLOUR[at])}>
+              <Screen
+                ground="full"
+                nav={false}
+                scroll
+                left={<span className="st-brand"><span {...held}><IconButton icon="back" label={t('back')} onPress={props.back} size={44} /></span>{way ? <Steps at={way} of={PARTS} label={t('stepOf', { at: way, of: PARTS })} /> : <b>{t('brand')}</b>}</span>}
+                right={at === 'intro' ? '' : <CloseButton label={t('cancel')} onPress={leave} />}
+                footer={footer}
+              >
+                <div className="su-top st-top">{body}</div>
+              </Screen>
+            </div>
+          )}
+        />
       )}
-    />
+    </div>
   );
 }
+
+/** A finger that stays half a second. The tap that would follow it is swallowed. */
+function useHeld(onHold: () => void) {
+  const timer = useRef(0);
+  const held = useRef(false);
+  const stop = () => window.clearTimeout(timer.current);
+  useEffect(() => stop, []);
+  return {
+    onPointerDown: () => {
+      held.current = false;
+      stop();
+      timer.current = window.setTimeout(() => { held.current = true; feel('zatrzask'); onHold(); }, 500);
+    },
+    onPointerUp: stop, onPointerCancel: stop, onPointerLeave: stop,
+    onClickCapture: (event: { stopPropagation(): void; preventDefault(): void }) => { if (held.current) { event.stopPropagation(); event.preventDefault(); } },
+    onContextMenu: (event: { preventDefault(): void }) => event.preventDefault(),
+  };
+}
+
+/** The question, as big as the words allow. */
+const Ask = ({ children, sub }: { children: string; sub?: string }) => <div className="st-ask"><h1>{children}</h1>{sub ? <p>{sub}</p> : null}</div>;
 
 interface StepProps {
   draft: Draft;
@@ -124,14 +167,16 @@ interface FramedProps extends StepProps {
 /** What it gives before it asks for anything. */
 function Intro({ put, frame }: FramedProps) {
   const t = useT(copy);
-  const points = [['qr', 'point1', 'point1Text'], ['pin', 'point2', 'point2Text'], ['sparks', 'point3', 'point3Text']] as const;
+  const points: readonly [IconName, Barwa, 'point1' | 'point2' | 'point4', 'point1Text' | 'point2Text' | 'point4Text'][] = [
+    ['qr', HUE.coupons, 'point1', 'point1Text'], ['pin', HUE.guests, 'point2', 'point2Text'], ['share', HUE.reviews, 'point4', 'point4Text'],
+  ];
   return frame(
     <>
       <Drawing />
-      <PageHead bar={false} title={t('intro')} />
+      <Ask>{t('intro')}</Ask>
       <ul className="st-points">
-        {points.map(([icon, title, body], i) => (
-          <li key={icon} className="k-rise" style={turn(i + 2)}><span className="k-square"><Icon name={icon} size={18} /></span><span><b>{t(title)}</b>{t(body)}</span></li>
+        {points.map(([icon, hue, title, body], i) => (
+          <li key={icon} className="k-rise" style={turn(i + 1)}><span className="su-way-pin" aria-hidden="true" {...barwa(hue)}><PinShape size={46} /><Icon name={icon} size={21} weight={2.1} /></span><span><b>{t(title)}</b>{t(body)}</span></li>
         ))}
       </ul>
     </>,
@@ -163,9 +208,11 @@ function Find({ draft, put, frame }: FramedProps) {
   };
   return frame(
     <>
-      <PageHead bar={false} title={t('askName')} sub={t('askNameText')} />
+      <Ask>{t('askName')}</Ask>
       <div className="st-search"><SearchField ref={input} label={t('namePlace')} placeholder={t('nameHint')} clearLabel={t('clear')} value={name} onChange={(next) => put({ name: next, claim: false })} maxLength={TEXT.venueName} autoCapitalize="words" autoComplete="off" enterKeyHint="search" /></div>
       {found.status === 'error' && typed ? <Alert>{describeError(found.error).title}</Alert> : null}
+      {typed && !found.data && found.status === 'loading' ? <Wait rows={3} /> : null}
+      {typed && asked === name.trim() && found.status === 'ready' && !list.length ? <p className="st-none" role="status">{t('noMatch')}</p> : null}
       {list.length ? (
         <List label={t('found')}>
           {list.map((venue) => (
@@ -181,9 +228,9 @@ function Find({ draft, put, frame }: FramedProps) {
           ))}
         </List>
       ) : null}
-      {typed ? null : <div className="st-start"><Icon name="search" size={28} weight={1.6} /><p>{t('startTyping')}</p></div>}
-      {typed ? null : <button type="button" className="st-dashed" data-press="" onClick={() => { feel('ugiecie'); put({ step: 'code' }); }}>{t('haveCode')}</button>}
-      {list.length ? <button type="button" className="st-dashed" data-press="" onClick={() => { feel('ugiecie'); add(); }}>{t('notHere')} <b>{t('addThis', { name: name.trim() })}</b></button> : null}
+      {typed ? null : <p className="st-none">{t('startTyping')}</p>}
+      {typed ? null : <Button look="quiet" icon="people" onPress={() => put({ step: 'code' })}>{t('haveCode')}</Button>}
+      {list.length ? <Way card icon="plus" hue={HUE.guests} sub={t('notHere')} onPress={add}>{t('addThis', { name: name.trim() })}</Way> : null}
     </>,
     typed && !list.length ? <Button arrow onPress={add}>{t('add')}</Button> : null,
   );
@@ -212,7 +259,7 @@ function JoinTeam({ done, frame }: FramedProps) {
   const missing = isApiError(error, 'not_found');
   return frame(
     <>
-      <PageHead bar={false} title={t('code')} sub={t('codeText')} />
+      <Ask sub={t('codeText')}>{t('code')}</Ask>
       <label className="st-code">
         {Array.from({ length: 8 }, (_, i) => <span key={i} data-on={code[i] ? '' : undefined} data-next={i === code.length || undefined}>{code[i] ? <b>{code[i]}</b> : null}</span>)}
         <input data-autofocus="" autoFocus value={code} aria-label={t('code')} autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} onChange={(event) => type(event.target.value)} />
@@ -248,11 +295,11 @@ function Kind({ draft, put, frame }: FramedProps) {
   const chosen = picked ?? draft.kind;
   return frame(
     <>
-      <PageHead bar={false} title={t('askKind')} sub={draft.name} />
+      <Ask>{t('askKind')}</Ask>
       <div className="st-kinds">
         {KINDS.map((kind, i) => (
           <button key={kind} type="button" className="k-rise" style={turn(Math.floor(i / 2) + 1)} data-press="" aria-pressed={chosen === kind} onClick={() => pick(kind)}>
-            <Icon name={KIND_ICON[kind]} size={20} /><span>{f.pick(VENUE_KINDS[kind])}</span>
+            <Icon name={KIND_ICON[kind]} size={30} weight={2.1} /><span>{f.pick(VENUE_KINDS[kind])}</span>
           </button>
         ))}
       </div>
@@ -280,7 +327,7 @@ function Address({ draft, put, frame }: FramedProps) {
   };
   return frame(
     <>
-      <PageHead bar={false} title={t('askAddress')} {...(!venueId && { sub: draft.name })} />
+      <Ask>{t('askAddress')}</Ask>
       {venueId ? <Field label={t('namePlace')} value={draft.name} maxLength={TEXT.venueName} onChange={(name) => put({ name })} /> : null}
       <Field label={t('street')} value={address} onChange={(value) => { setWarned(false); put({ address: value }); }} onKeyDown={(event) => { if (event.key === 'Enter' && ready) void next(); }} autoFocus data-autofocus="" maxLength={TEXT.address} autoComplete="street-address" enterKeyHint="next" />
       {warned ? <Alert>{t('noNumber')}</Alert> : null}
@@ -291,16 +338,18 @@ function Address({ draft, put, frame }: FramedProps) {
 
 /** What lies on the map: the pin stands in the middle of what is left, the credits above the buttons. */
 const ROOM = { top: 90, bottom: 190 };
-const inCity = ({ lat, lng }: { lat: number; lng: number }): boolean => {
-  const [south, west, north, east] = CITY.bounds;
-  return lat >= south && lat <= north && lng >= west && lng <= east;
-};
+
+/** Only what is surely too far. Whether there is a town of ours at the pin, the server says. */
+const inReach = ({ lat, lng }: { lat: number; lng: number }): boolean =>
+  Object.values(COUNTRIES).some(({ bounds: [south, west, north, east] }) => lat >= south && lat <= north && lng >= west && lng <= east);
 
 function Pin({ draft, put, back }: StepProps) {
   const t = useT(copy);
   const locale = useLocale();
   const map = useRef<CityMapHandle>(null);
-  const at = useRef(draft.at ?? { ...CITY.center });
+  // The town they look at in the app is most often the town of the venue. The server knows where TAPI works.
+  const { town } = useTown();
+  const at = useRef(draft.at ?? { lat: town.lat, lng: town.lng });
   const [outside, setOutside] = useState(false);
   const [looking, setLooking] = useState(false);
   const create = useMutation('biz.venues.create', { onError: (error) => !(isApiError(error, 'conflict')) && say(describeError(error).title, { urgent: true }) });
@@ -314,7 +363,7 @@ function Pin({ draft, put, back }: StepProps) {
   };
   const place = async () => {
     const pin = at.current;
-    if (!inCity(pin)) return;
+    if (!inReach(pin)) return;
     if (draft.venueId) {
       const saved = await update.run({ venueId: draft.venueId, patch: { lat: pin.lat, lng: pin.lng } });
       if (saved.ok) put({ at: pin, step: 'hours' });
@@ -337,17 +386,17 @@ function Pin({ draft, put, back }: StepProps) {
           locale={locale}
           padding={ROOM}
           start={{ ...at.current, zoom: draft.at ? 18 : 15 }}
-          picker={{ onPick: (point) => { at.current = point; setOutside(!inCity(point)); } }}
+          picker={{ onPick: (point) => { at.current = point; setOutside(!inReach(point)); } }}
           style={{ position: 'absolute', inset: 0 }}
         />
       </div>
       <div className="st-pin">
         <div className="st-pin-top">
-          <IconButton icon="back" label={t('back')} onPress={back} />
+          <span className="st-solid"><IconButton icon="back" label={t('back')} onPress={back} /></span>
           <p><b>{t('askPinTitle')}</b><span>{draft.address}</span></p>
         </div>
         <div className="st-pin-end">
-          <Button look="quiet" size="small" icon="near" busy={looking} onPress={() => void here()}>{t('nearMe')}</Button>
+          <span className="st-solid"><Button look="quiet" size="small" icon="near" busy={looking} onPress={() => void here()}>{t('nearMe')}</Button></span>
           <Button disabled={outside} busy={create.busy || update.busy} onPress={() => void place()}>{t(outside ? 'outside' : 'askPin')}</Button>
         </div>
       </div>
@@ -371,7 +420,8 @@ function Already({ draft, put, frame }: FramedProps) {
   };
   return frame(
     <>
-      <PageHead bar={false} title={venue?.name ?? draft.name} eyebrow={t('already')} />
+      <p className="st-none">{t('already')}</p>
+      <Nazwa as="h1" max={92} lines={2}>{venue?.name ?? draft.name}</Nazwa>
       {venue ? <List><Item icon="pin" {...(!venue.claimable && { sub: t('ownerHas') })}>{venue.address}</Item></List> : null}
     </>,
     <div className="st-two">
@@ -392,7 +442,7 @@ function Hours({ draft, put, frame }: FramedProps) {
   };
   return frame(
     <>
-      <PageHead bar={false} title={t('askHours')} />
+      <Ask>{t('askHours')}</Ask>
       <WeekBlocks week={draft.week} onChange={(week) => put({ week })} />
     </>,
     <Button disabled={!any} busy={save.busy} onPress={() => void next()}>{t(any ? 'next' : 'noHours')}</Button>,
@@ -403,13 +453,33 @@ const digits = (phone: string): number => phone.replace(/\D/g, '').length;
 /** "600700800" → "600 700 800"; anything else stays as it was typed. */
 const grouped = (phone: string): string => (/^\d{4,9}$/.test(phone) ? phone.replace(/(\d{3})(?=\d)/g, '$1 ') : phone);
 
-/** How the person who checks reaches this one. */
+/** How the person who checks reaches this one, and whose firm it is. */
 function Contact({ draft, put, frame }: FramedProps) {
   const t = useT(copy);
+  const { phone, nip, claim } = draft;
+  const [left, setLeft] = useState(false);
+  const ready = digits(phone) >= 9;
+  const odd = nip.trim() !== '' && !goodNip(nip);
+  return frame(
+    <>
+      <Ask {...(claim && { sub: draft.name })}>{t(claim ? 'askClaim' : 'askContact')}</Ask>
+      <Field label={t('phone')} type="tel" inputMode="tel" autoComplete="tel" autoFocus data-autofocus="" value={grouped(phone.replace(/ /g, ''))} onChange={(value) => put({ phone: value.replace(/[^\d+ ]/g, '') })} maxLength={20} />
+      <Field label={t('nip')} inputMode="numeric" value={nip} onChange={(value) => (setLeft(false), put({ nip: value.replace(/[^\d\sPLpl-]/g, '') }))} onBlur={() => setLeft(true)} maxLength={16} hint={t('nipText')} {...(odd && left && { error: t('nipOdd') })} />
+    </>,
+    <Button disabled={!ready} onPress={() => (odd ? (setLeft(true), feel('opor')) : put({ step: 'proof' }))}>{t(ready ? 'next' : 'needPhone')}</Button>,
+  );
+}
+
+const PROOFS: readonly [VenueProof, IconName, 'byPhone' | 'byDocument' | 'byVisit', 'byPhoneText' | 'documentText' | 'byVisitText'][] = [
+  ['phone', 'phone', 'byPhone', 'byPhoneText'], ['document', 'doc', 'byDocument', 'documentText'], ['visit', 'shop', 'byVisit', 'byVisitText'],
+];
+/** „Jak mamy cię sprawdzić?”: three ways, one of them always chosen. */
+function Proof({ draft, put, frame }: FramedProps) {
+  const t = useT(copy);
   const [adding, setAdding] = useState(false);
-  const { phone, message, claim, proof } = draft;
+  const { message, claim, proof, proofBy } = draft;
   const addProof = async () => {
-    const photo = await getPhoto({ from: 'library' }).catch(() => null);
+    const photo = await getPhoto({ from: 'library', maxEdge: 2400 }).catch(() => null);
     if (photo?.status !== 'photo') return;
     setAdding(true);
     try {
@@ -421,19 +491,20 @@ function Contact({ draft, put, frame }: FramedProps) {
       setAdding(false);
     }
   };
-  const ready = digits(phone) >= 9;
   return frame(
     <>
-      <PageHead bar={false} title={t(claim ? 'askClaim' : 'askContact')} sub={claim ? draft.name : t('askContactText')} />
-      <Field label={t('phone')} type="tel" inputMode="tel" autoComplete="tel" autoFocus data-autofocus="" value={grouped(phone.replace(/ /g, ''))} onChange={(value) => put({ phone: value.replace(/[^\d+ ]/g, '') })} maxLength={20} />
-      <Area label={t(claim ? 'message' : 'messageNew')} rows={3} value={message} onChange={(value) => put({ message: value })} max={TEXT.report} />
-      <List>
-        <Item icon={proof ? 'check' : 'camera'} disabled={adding} arrow={false} end={proof ? t('remove') : adding ? t('adding') : <Icon name="plus" size={16} weight={2.2} />} label={proof ? `${t('documentIn')}. ${t('remove')}` : t('document')} sub={proof ? undefined : t('documentText')} onPress={() => (proof ? put({ proof: null }) : void addProof())}>
-          {t(proof ? 'documentIn' : 'document')}
-        </Item>
-      </List>
+      <Ask>{t('askProof')}</Ask>
+      <div className="st-proofs" role="radiogroup" aria-label={t('askProof')}>
+        {PROOFS.map(([id, icon, title, body]) => (
+          <button key={id} type="button" role="radio" aria-checked={proofBy === id} data-press="" onClick={() => (feel('zatrzask'), put({ proofBy: id }))}>
+            <Icon name={icon} size={28} weight={2.1} /><span><b>{t(title)}</b>{t(body)}</span>
+          </button>
+        ))}
+      </div>
+      {proofBy === 'document' ? <Button look="quiet" icon={proof ? 'check' : 'camera'} busy={adding} onPress={() => (proof ? put({ proof: null }) : void addProof())}>{proof ? `${t('documentIn')}. ${t('remove')}` : t('document')}</Button> : null}
+      <Area label={t(claim ? 'message' : 'messageNew')} rows={2} value={message} onChange={(value) => put({ message: value })} max={TEXT.report} />
     </>,
-    <Button disabled={!ready} onPress={() => put({ step: 'terms' })}>{t(ready ? 'next' : 'needPhone')}</Button>,
+    <Button disabled={proofBy === 'document' && !proof} onPress={() => put({ step: 'terms' })}>{t(proofBy === 'document' && !proof ? 'needDocument' : 'next')}</Button>,
   );
 }
 
@@ -452,17 +523,26 @@ function Terms({ draft, put, done, frame }: FramedProps) {
   const tick = (id: ConsentId) => setTicks((now) => (now.includes(id) ? now.filter((one) => one !== id) : [...now, id]));
   const send = async () => {
     if (!draft.venueId || !session || !ready) return;
-    const form = { venueId: draft.venueId, termsVersion: session.terms.biz, phone: draft.phone.trim(), message: draft.message.trim(), ...(draft.proof && { document: draft.proof }) };
+    const form = { venueId: draft.venueId, termsVersion: session.terms.biz, phone: draft.phone.trim(), message: draft.message.trim(), proofBy: draft.proofBy, ...(draft.nip.trim() && { nip: draft.nip.trim() }), ...(draft.proofBy === 'document' && draft.proof && { document: draft.proof }) };
     const sent = draft.claim ? await ask.run(form) : await submit.run(form);
     if (sent.ok) {
       feel('zgoda');
       void done(draft.venueId);
-    } else if (sent.error && isApiError(sent.error, 'invalid') && sent.error.details.fields.phone) {
-      say(describeError(sent.error).fields.phone ?? describeError(sent.error).title);
+    } else if (sent.error && isApiError(sent.error, 'invalid') && (sent.error.details.fields.phone || sent.error.details.fields.nip)) {
+      const { fields, title } = describeError(sent.error);
+      say(fields.phone ?? fields.nip ?? title);
       put({ step: 'contact' });
     }
   };
   const { claim, name, kind, address, week } = draft;
+  const card = useQuery('biz.venue.get', { venueId: draft.venueId ?? '' }, { enabled: !claim && draft.venueId !== null });
+  const photos = card.data?.photos ?? [];
+  /** Photos and the menu may be ready before anybody has checked the venue. The way back leads here. */
+  const own = (to: 'biz.photos' | 'biz.menu') => {
+    if (!draft.venueId) return;
+    worlds.setVenue(draft.venueId);
+    router.push(to);
+  };
   const today = week[weekdayOf(venueToday(data.serverNow()))][0];
   const open = WEEKDAYS.filter((day) => week[day].length).length;
   const facts: readonly { name: string; value: string; step: StepName | null }[] = [
@@ -471,15 +551,22 @@ function Terms({ draft, put, done, frame }: FramedProps) {
       { name: t('askHours'), value: `${t('openDays', { count: open })}${today ? `, ${t('todayTo', { time: today.close })}` : ''}`, step: 'hours' as const },
     ]),
     { name: t('phone'), value: grouped(draft.phone.trim()), step: 'contact' },
+    { name: t('nipShort'), value: draft.nip.trim() || t('nipLater'), step: 'contact' },
+    { name: t('check'), value: t(draft.proofBy === 'phone' ? 'byPhone' : draft.proofBy === 'visit' ? 'byVisit' : draft.proof ? 'documentIn' : 'byDocument'), step: 'proof' },
   ];
   return frame(
     <>
-      <PageHead bar={false} title={t(claim ? 'lastLook' : 'preview')} sub={claim ? name : t('previewText')} />
+      <div className="st-preview">
+        <p>{t(claim ? 'lastLook' : 'seen')}</p>
+        <Nazwa as="h1" max={92} lines={2}>{name}</Nazwa>
+        <p>{claim ? t('previewText') : [kind && f.pick(VENUE_KINDS[kind]), address].filter(Boolean).join(' · ')}</p>
+        {claim ? null : <div className="st-window"><Okno photo={photos[0] ?? null} kind={kind ?? 'other'} hue="biz" home={({ w, h }) => { const side = Math.min(w * 0.8, h / 1.14); return { x: (w - side) / 2, y: 0, w: side, h: side * 1.14 }; }} />
+          <span>{today ? `${t('openOn')} ${today.open}–${today.close}` : t('closedOn')}</span></div>}
+      </div>
       {claim ? null : (
-        <div className="st-preview k-rise" style={turn(1)}>
-          <span className="st-seen">{t('seen')}</span>
-          <span className="st-face"><Icon name={kind ? KIND_ICON[kind] : 'shop'} size={28} weight={1.5} /></span>
-          <span className="st-about"><b>{name}</b><small>{[kind && f.pick(VENUE_KINDS[kind]), address].filter(Boolean).join(' · ')}</small><small className="k-acc">{today ? `${t('openOn')} ${today.open}–${today.close}` : t('closedOn')}</small></span>
+        <div className="st-more">
+          <Way card icon="camera" hue={HUE.coupons} sub={photos.length ? t('photosIn', { count: photos.length }) : t('prepareText')} onPress={() => own('biz.photos')}>{t('prepare')}</Way>
+          <Way card icon="menu" hue={HUE.points} sub={t('prepareText')} onPress={() => own('biz.menu')}>{t('prepareMenu')}</Way>
         </div>
       )}
       <ul className="st-facts k-rise" style={turn(2)}>
@@ -512,4 +599,4 @@ function Tick({ id, on, onTick }: { id: ConsentId; on: boolean; onTick(id: Conse
   );
 }
 
-const STEPS = { intro: Intro, find: Find, code: JoinTeam, kind: Kind, address: Address, already: Already, hours: Hours, contact: Contact, terms: Terms };
+const STEPS = { intro: Intro, find: Find, code: JoinTeam, kind: Kind, address: Address, already: Already, hours: Hours, contact: Contact, proof: Proof, terms: Terms };
