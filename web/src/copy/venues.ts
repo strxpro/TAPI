@@ -2,8 +2,6 @@ import type { Locale } from '@tapi/api/contract';
 
 const pl = {
   meta: { title: 'TAPI dla lokali: stojak, menu, kupony i rezerwacje', description: 'Gość stuka w stojak i widzi Twoje menu oraz ofertę. Ty widzisz, ile osób stuka i wraca. Plan BASE za {base}, PRO za {pro} miesięcznie.' },
-  phoneName: 'Zorzyk',
-  phoneNote: 'Pierwszy ekran właściciela. Liczby na zdjęciu są przykładowe.',
   title: 'Gość stuka.\nTy widzisz,\nże wraca.',
   lead: 'Stojak na stoliku, menu w telefonie gościa, kupony i rezerwacje bez prowizji.',
   cost: '{base} na zawsze albo PRO za {pro} miesięcznie. PRO sprawdzasz {days} dni bez karty.',
@@ -20,6 +18,7 @@ const pl = {
     app: 'Otwórz TAPI',
     appHow: 'Logujesz się kodem z e-maila i dodajesz lokal.',
   },
+  card: { title: 'Twoja wizytówka', body: 'Gość ma ją w telefonie po pierwszym stuknięciu: nazwa, adres, telefon i trasa. Dotknij którejś i zobacz stronę lokalu.' },
   scene: {
     title: 'Co dostajesz',
     items: [
@@ -95,8 +94,6 @@ const pl = {
 
 const en: typeof pl = {
   meta: { title: 'TAPI for venues: stand, menu, coupons and bookings', description: 'A guest taps the stand and sees your menu and offer. You see how many tap and how many come back. BASE is {base}, PRO is {pro} a month.' },
-  phoneName: 'Zorzyk',
-  phoneNote: 'The owner’s first screen. The numbers in the picture are samples.',
   title: 'Guests tap.\nYou see them\ncome back.',
   lead: 'A stand on the table, your menu on the guest’s phone, coupons and bookings without commission.',
   cost: '{base} for good, or PRO for {pro} a month. Try PRO for {days} days, no card.',
@@ -113,6 +110,7 @@ const en: typeof pl = {
     app: 'Open TAPI',
     appHow: 'Sign in with a code from your e-mail and add your place.',
   },
+  card: { title: 'Your card', body: 'It is on the guest’s phone after the first tap: name, address, number and the way there. Touch one to see the page of that place.' },
   scene: {
     title: 'What you get',
     items: [
@@ -188,8 +186,6 @@ const en: typeof pl = {
 
 const it: typeof pl = {
   meta: { title: 'TAPI per i locali: espositore, menu, coupon e prenotazioni', description: 'Il cliente tocca l’espositore e vede menu e offerta. Tu vedi quanti toccano e quanti tornano. BASE costa {base}, PRO {pro} al mese.' },
-  phoneName: 'Zorzyk',
-  phoneNote: 'La prima schermata del titolare. I numeri nell’immagine sono d’esempio.',
   title: 'Il cliente tocca.\nTu vedi\nche torna.',
   lead: 'Un espositore sul tavolo, il menu sul telefono del cliente, coupon e prenotazioni senza commissioni.',
   cost: '{base} per sempre, oppure PRO a {pro} al mese. Provi PRO per {days} giorni, senza carta.',
@@ -206,6 +202,7 @@ const it: typeof pl = {
     app: 'Apri TAPI',
     appHow: 'Accedi con un codice via e-mail e aggiungi il tuo locale.',
   },
+  card: { title: 'Il tuo biglietto', body: 'Dopo il primo tocco è sul telefono del cliente: nome, indirizzo, numero e percorso. Toccane uno per vedere la pagina del locale.' },
   scene: {
     title: 'Cosa ottieni',
     items: [

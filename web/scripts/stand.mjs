@@ -9,23 +9,18 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { ACCENTS } from '../../src/view/theme/tokens.ts';
+import { WORD } from '../../src/view/shell/word.ts';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const OUT = join(import.meta.dirname, '../src/assets/stojak');
 /** The QR code on the picture really scans: it opens the sample place in the public demo. */
 const PAYLOAD = process.env.TAPI_DEMO_STAND ?? 'https://tapi-pokaz.vercel.app/#/s/ZRZYK222';
-const LOGO = {
-  d: 'M20 8V38c0 7 4 10 10 10M10 20H31M44 37a11 11 0 1022 0a11 11 0 10-22 0M66 27V48M88 37a11 11 0 1022 0a11 11 0 10-22 0M88 27V60M133 30V48M126.6 8.4a6.4 6.4 0 1012.8 0a6.4 6.4 0 10-12.8 0M133 16.5l0 1',
-  box: [5, -3, 144, 68], stroke: 9,
-};
-const font = (file) => readFileSync(join(ROOT, 'src/view/theme/fonts', file)).toString('base64');
-const FACES = [['Archivo', 'archivo'], ['Jakarta', 'jakarta']];
-const SETS = [
-  { name: 'las', color: 'black', accent: ACCENTS.las.hex, size: 960, yaws: [-0.42] },
-  { name: 'jasny', color: 'white', accent: ACCENTS.las.hex, size: 960, yaws: [0.16] },
-  { name: 'kobalt', color: 'white', accent: ACCENTS.kobalt.hex, size: 720, yaws: Array.from({ length: 24 }, (_, i) => (i / 24) * Math.PI * 2) },
-];
+const { box, parts, pin } = WORD;
+const LOGO = { d: [...Object.values(parts), pin].join(''), box: [box.x, box.y, box.w, box.h] };
+const font = (weight) => readFileSync(join(ROOT, 'src/view/theme/fonts', `tapi-sans-${weight}.woff2`)).toString('base64');
+const FACES = [['Head', 900], ['Text', 700]];
+/** The raspberry of the app: `full` of the guest in theme/colour.ts. White plastic, dark letters. */
+const SETS = [{ name: 'stojak', color: 'white', accent: '#ff6a95', size: 720, yaws: Array.from({ length: 24 }, (_, i) => (i / 24) * Math.PI * 2) }];
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const temporary = mkdtempSync(join(process.env.TAPI_TMP ?? tmpdir(), 'tapi-stojak-'));
@@ -40,7 +35,7 @@ try {
   await page.goto(pathToFileURL(html).href);
   await page.evaluate(async (faces) => {
     for (const [name, data] of faces) document.fonts.add(await new FontFace(name, `url(data:font/woff2;base64,${data})`, { weight: '200 800' }).load());
-  }, FACES.map(([name, file]) => [name, font(`${file}-latin.woff2`)]));
+  }, FACES.map(([name, weight]) => [name, font(weight)]));
   mkdirSync(OUT, { recursive: true });
   for (const { name, color, accent, size, yaws } of SETS) {
     const urls = await page.evaluate(async ({ color, accent, size, yaws, payload, logo }) => {
@@ -52,7 +47,7 @@ try {
       scene.setPaused(true);
       Object.assign(scene.spin, HOME);
       scene.resize(size, size, 2);
-      const fonts = { displayFont: "'Archivo'", textFont: 'Jakarta' };
+      const fonts = { displayFont: "'Head'", textFont: 'Text' };
       const label = await drawLabel({ venue: 'Zorzyk', payload, color, accent, caption: 'Zbieraj punkty', hint: 'Stuknij telefonem albo zeskanuj', logo, ...fonts });
       scene.setLabel(label, color, accent);
       const picture = document.createElement('canvas');

@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
 import { cleanCode, type ErrorCode, type Locale } from '@tapi/api/contract';
+import { Czolo } from '@/components/Czolo';
 import { Note } from '@/components/Note';
 import { Hours, Menu, Offers } from '@/components/VenueParts';
 import { common } from '@/copy/common';
 import { venue as copy } from '@/copy/venue';
 import { openInApp } from '@/lib/appLink';
+import { barwa } from '@/lib/barwa';
 import { attempt, data, menuOf, venueBy } from '@/lib/data';
 import { webApp } from '@/lib/env';
 import { openLabel, plural } from '@/lib/format';
@@ -41,12 +43,10 @@ export default async function StandPage({ params }: LinkParams<'code'>) {
   const t = copy[locale];
   const { points } = preview.value;
   return (
-    <div className={v.place}>
-      <div className={v.front} style={{ viewTransitionName: `v-${venue.slug}` }}>
-        <header className={v.head}>
-          <p className={v.open} data-open={venue.open.why === 'no_hours' ? 'unknown' : venue.open.open}>{openLabel(venue.open, venue.timezone, locale, common[locale].open)}</p>
-          <h1>{venue.name}</h1>
-        </header>
+    <div {...barwa(venue)}>
+      <Czolo name={venue.name} photo={venue.cover} kind={venue.kind} slim side={<p className={v.open} data-open={venue.open.why === 'no_hours' ? 'unknown' : venue.open.open}>{openLabel(venue.open, venue.timezone, locale, common[locale].open)}</p>} />
+      <div className={`${v.place} ${v.near}`}>
+      <div className={v.front}>
         <Offers venue={venue} locale={locale} slim />
         {menu.ok ? <Menu sections={menu.value} locale={locale} /> : <p role="alert">{t.stand.failed.title}. {t.stand.failed.body}</p>}
       </div>
@@ -64,6 +64,7 @@ export default async function StandPage({ params }: LinkParams<'code'>) {
         </p>
       </aside>
       <p className={v.foot}><a className={s.textLink} href={localePath(locale, `/v/${venue.slug}`)}>{t.stand.whole}</a></p>
+      </div>
     </div>
   );
 }

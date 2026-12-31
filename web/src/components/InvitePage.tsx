@@ -3,15 +3,20 @@ import { cleanCode, type InvitePreview, type Locale, type TalkPreview } from '@t
 import { CITY } from '@tapi/config/business';
 import { links as copy } from '@/copy/links';
 import { openInApp } from '@/lib/appLink';
+import { barwa } from '@/lib/barwa';
 import { attempt, data } from '@/lib/data';
 import { dateTime } from '@/lib/format';
 import { fill, localePath } from '@/lib/i18n';
+import type { RzeczId } from '@/lib/rzeczy';
 import s from '@/styles/site.module.css';
 import { webApp } from '@/lib/env';
+import { Czolo } from './Czolo';
 import { Lead, Note } from './Note';
 
 type Invite = InvitePreview | ({ kind: 'crew' } & TalkPreview);
 type Kind = Invite['kind'];
+
+const LOOK: Record<Exclude<Kind, 'team'>, [hue: number, thing: RzeczId]> = { friend: [355, 'lody'], room: [303, 'latarnia'], crew: [92, 'rower'] };
 
 /** The link of a crew belongs to its conversation, the other three are invitations. */
 const read = async (kind: Kind, code: string): Promise<Invite> =>
@@ -62,17 +67,20 @@ export async function InvitePage({ kind, code: typed, locale }: { kind: Kind; co
     const note = gone ? t.unknown : answer.code === 'limit' ? t.limit : t.failed;
     return <Note {...note}><a className={`${s.button} ${s.quiet}`} href={localePath(locale, '/')}>{t.home}</a></Note>;
   }
-  const { title, body } = words(answer.value, locale);
-  return (
-    <div className={s.page}>
-      <Lead title={title}>
-        {body}
-        <p className={s.row}>
-          <a className={s.button} href={await openInApp(kind, code, locale)}>{t.open}</a>
-          {!webApp && <a className={`${s.button} ${s.quiet}`} href={localePath(locale, '/pobierz')}>{t.get}</a>}
-        </p>
-        <p>{fill(t.code, { code })}. {t.codeHelp}</p>
-      </Lead>
-    </div>
+  const invite = answer.value;
+  const { title, body } = words(invite, locale);
+  const low = (
+    <>
+      {body}
+      <p className={s.row}>
+        <a className={s.button} href={await openInApp(kind, code, locale)}>{t.open}</a>
+        {!webApp && <a className={`${s.button} ${s.quiet}`} href={localePath(locale, '/pobierz')}>{t.get}</a>}
+      </p>
+      <p>{fill(t.code, { code })}. {t.codeHelp}</p>
+    </>
   );
+  // A venue asks into its team: its window and its paint. A friend, an evening and a crew have a thing and a paint of their own.
+  if (invite.kind === 'team') return <div {...barwa(invite.venue)}><Czolo name={title} photo={invite.venue.cover} kind={invite.venue.kind}>{low}</Czolo></div>;
+  const [hue, thing] = LOOK[invite.kind];
+  return <div className={s.page} {...barwa(hue)}><Lead title={title} thing={thing} long={title.length > 26}>{low}</Lead></div>;
 }

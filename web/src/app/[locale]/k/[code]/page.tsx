@@ -14,5 +14,5 @@ export async function generateMetadata({ params }: LinkParams<'code'>): Promise<
 export default async function CouponPage({ params }: LinkParams<'code'>) {
   const locale = await localeOf(params);
   const t = copy[locale];
-  return <Note {...t.claim}><a className={s.button} href={await openInApp('claim', (await params).code, locale)}>{t.open}</a></Note>;
+  return <Note {...t.claim} thing="tort" hue={92}><a className={s.button} href={await openInApp('claim', (await params).code, locale)}>{t.open}</a></Note>;
 }

@@ -1,0 +1,11 @@
+/* Cards in a fan. The one under a finger comes out of the others. */
+.fan { display: grid; justify-items: center; width: min(74%, 24rem); margin-inline: auto; padding-block: 3rem 2.5rem; }
+.fan li { grid-area: 1 / 1; width: 100%; transform-origin: 50% 210%; transform: rotate(calc(var(--n) * 7deg)); transition: transform 0.65s var(--ease-gum); }
+.fan a { position: relative; display: grid; align-content: space-between; aspect-ratio: 1.6; padding: 1.125rem 1.25rem; overflow: hidden; border-radius: 26px; background: var(--full); color: #1C1626; text-decoration: none; box-shadow: 0 0 0 1.5px rgb(28 22 38 / 0.08), 0 10px 24px -14px rgb(28 22 38 / 0.5); transition: transform 0.55s var(--ease-gum); }
+.fan b { position: relative; z-index: 1; max-width: 11rem; font-family: var(--font-head); font-weight: 900; font-size: min(3rem, calc(10.5rem / var(--em))); line-height: 0.95; letter-spacing: -0.04em; }
+.what { max-width: 58%; font-weight: 800; font-size: 0.875rem; line-height: 1.25; }
+.sign { position: absolute; right: 1rem; top: 1rem; }
+.window { position: absolute; right: 1.125rem; bottom: 1rem; width: 36%; }
+.fan a:active { transform: scale(0.96); transition-duration: 0.12s; }
+@media (hover: hover) { .fan:hover li { transform: rotate(calc(var(--n) * 10deg)); } .fan li:hover a { transform: translateY(-14%); } }
+@media (prefers-reduced-motion: no-preference) { [data-live] .fan:not([data-seen]) li { transform: none; } }

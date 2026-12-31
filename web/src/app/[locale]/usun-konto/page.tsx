@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { CITY, LIMITS } from '@tapi/config/business';
 import { DeleteForm } from '@/components/DeleteForm';
 import { pages } from '@/copy/pages';
+import { barwa } from '@/lib/barwa';
 import { database } from '@/lib/env';
 import { fill } from '@/lib/i18n';
 import { pageMeta } from '@/lib/meta';
@@ -18,7 +19,7 @@ export default async function RemoveAccount({ params }: LocaleParams) {
   const locale = await localeOf(params);
   const t = pages[locale].remove;
   return (
-    <div className={s.page}>
+    <div className={s.page} {...barwa(303)}>
       <Lead title={t.title}><p className={s.lead}>{t.lead}</p>
       {database ? <DeleteForm locale={locale} copy={t} timeZone={CITY.timezone} /> : <p>{t.unavailable}</p>}
       </Lead>

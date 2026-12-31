@@ -2,6 +2,8 @@
 @import './tokens.css';
 
 *, ::before, ::after { box-sizing: border-box; }
+/* Whatever is dressed by lib/barwa.ts: the other names follow from its five colours, by day and by night. */
+[data-hue] { --paper: var(--mist); --ground: var(--mist); --soft: var(--pale); --acc: var(--full); --accl: var(--full); --acct: var(--deep); --onacc: #1C1626; --onfull: #1C1626; --field: var(--l,var(--full))var(--d,var(--glow)); --onfield: var(--ink); }
 html { background: var(--paper); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; scroll-padding-top: var(--space-3); }
 body {
   margin: 0;
@@ -9,15 +11,15 @@ body {
   color: var(--ink);
   font-family: var(--font-text);
   font-size: var(--t-body);
-  font-weight: 450;
-  line-height: 1.55;
+  font-weight: 560;
+  line-height: 1.5;
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
   overflow-wrap: break-word;
 }
-h1, h2, h3, h4 { margin: 0; font-family: var(--font-head); font-weight: 450; letter-spacing: -0.03em; line-height: 1.04; text-wrap: balance; }
-h1 { font-size: var(--t-1); line-height: 0.98; letter-spacing: -0.04em; }
-h2 { font-size: var(--t-2); letter-spacing: -0.036em; }
+h1, h2, h3, h4 { margin: 0; font-family: var(--font-head); font-weight: 900; letter-spacing: -0.03em; line-height: 1; text-wrap: balance; }
+h1 { font-size: var(--t-1); line-height: 0.94; letter-spacing: -0.035em; }
+h2 { font-size: var(--t-2); line-height: 0.98; letter-spacing: -0.033em; }
 h3 { font-size: var(--t-3); line-height: 1.16; letter-spacing: -0.024em; }
 h4 { font-size: var(--t-row); line-height: 1.25; letter-spacing: -0.015em; }
 p, ul, ol, dl, dd, figure, fieldset, blockquote { margin: 0; }
@@ -27,7 +29,7 @@ ul[role='list'], ol[role='list'] { list-style: none; padding: 0; }
 img, svg { display: block; max-width: 100%; height: auto; }
 a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
 a:hover { text-decoration-color: currentColor; }
-strong { font-weight: 650; }
+strong { font-weight: 800; }
 mark { background: var(--mark); color: var(--on-mark); border-radius: 4px; padding-inline: 0.2em; }
 table { border-collapse: collapse; width: 100%; }
 fieldset { border: 0; padding: 0; min-width: 0; }

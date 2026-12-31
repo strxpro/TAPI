@@ -8,5 +8,5 @@ export default async function NotFound() {
   const wanted = (await headers()).get('x-tapi-locale') ?? '';
   const locale = isLocale(wanted) ? wanted : 'pl';
   const t = common[locale].notFound;
-  return <Note title={t.title} body={t.body}><a className={s.button} href={localePath(locale, '/')}>{t.back}</a></Note>;
+  return <Note title={t.title} body={t.body} thing="rower" hue={232}><a className={s.button} href={localePath(locale, '/')}>{t.back}</a></Note>;
 }

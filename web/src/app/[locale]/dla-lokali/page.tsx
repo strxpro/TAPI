@@ -3,10 +3,10 @@ import Image from 'next/image';
 import type { ReactNode } from 'react';
 import type { PlanId } from '@tapi/api/contract';
 import { LeadForm } from '@/components/LeadForm';
-import { FirmScreen, Phone } from '@/components/Phone';
-import { Firm } from '@/components/Drawings';
+import { Wizytowki } from '@/components/Wizytowki';
 import { venues as copy } from '@/copy/venues';
-import { data } from '@/lib/data';
+import { barwa } from '@/lib/barwa';
+import { data, orEmpty } from '@/lib/data';
 import { appUrl, contactEmail } from '@/lib/env';
 import { count, money } from '@/lib/format';
 import { fill, localePath } from '@/lib/i18n';
@@ -17,7 +17,6 @@ import b from '@/styles/biz.module.css';
 import { PLANS, PRICES, TRIAL } from '@tapi/config/business';
 import { Icon } from '@tapi/kit/icons';
 import { groundOf } from '@tapi/theme/tokens';
-import side from '@/assets/stojak/kobalt-02.webp';
 import { FRAMES, front } from '@/lib/stand';
 
 /** The bars of the browser take the colour of this world. */
@@ -31,6 +30,8 @@ export async function generateMetadata({ params }: LocaleParams): Promise<Metada
   return pageMeta({ locale, path: '/dla-lokali', title, description: fill(description, { base: money(0, locale), pro: money(PRICES.pro.month, locale) }) });
 }
 
+/** The paints of the four things an owner gets. */
+const GIVES = [5, 37, 293, 232] as const;
 const PLAN_IDS: readonly PlanId[] = ['base', 'pro', 'vip'];
 /** What one guest leaves after costs, in złoty: the reader picks, nothing is claimed. */
 const LEFT = [10, 20, 30, 50] as const;
@@ -56,46 +57,55 @@ export default async function ForVenues({ params }: LocaleParams) {
   ];
   const flat = (text: string) => text.replace(/\n/g, ' ');
   const show = appUrl && <a className={s.button} href={`${appUrl.replace(/\/+$/, '')}/#/firma`}>{sample ? t.begin.demo : t.begin.app}<Icon name="arrow" size={17} weight={2.2} /></a>;
+  const { items: places } = await orEmpty(data.read('venues.list', { limit: 24 }), { items: [], cursor: null });
+  const cards = places.filter((place) => place.cover && !place.sponsored && place.name.length < 11).slice(0, 5);
+  const more = <Icon name="arrow" size={20} weight={2.4} />;
   return (
     <>
-      <section className={`${s.wrap} ${b.hero}`}>
-        <div className={b.words}>
-          <h1>{t.title.split('\n').map((line) => <span key={line} className={b.line}>{line} </span>)}</h1>
-          <p className={s.lead}>{t.lead}</p>
-          <p className={`${s.row} ${b.act}`}><a className={s.button} href="#start">{fill(t.start, { base: money(0, locale) })}</a><a className={`${s.button} ${s.quiet}`} href="#ceny">{p.title}</a></p>
-          <p className={`${s.small} ${s.muted}`}>{fill(t.cost, { base: money(0, locale), pro: money(PRICES.pro.month, locale), days: TRIAL.days })}</p>
-        </div>
-        <div className={b.turn} data-spin={JSON.stringify(FRAMES.map((frame) => frame.src))}>
-          <Image src={FRAMES[0] ?? front} alt={t.stand.title} loading="eager" sizes="(min-width: 60rem) 44rem, 100vw" />
+      <section className={b.hero}>
+        <div className={`${s.wrap} ${b.heroIn}`}>
+          <div className={b.words}>
+            <h1>{t.title.split('\n').map((line) => <span key={line} className={b.line}>{line} </span>)}</h1>
+            <p className={`${s.row} ${b.act}`}><a className={s.button} href="#start">{fill(t.start, { base: money(0, locale) })}{more}</a><a className={`${s.button} ${s.quiet}`} href="#ceny">{p.title}</a></p>
+          </div>
+          <div className={b.turn} data-spin={JSON.stringify(FRAMES.map((frame) => frame.src))}>
+            <Image src={front} alt={t.stand.title} loading="eager" fetchPriority="high" sizes="(min-width: 60rem) 44rem, 100vw" />
+          </div>
+          <div className={b.heroLow}>
+            <p className={s.lead}>{t.lead}</p>
+            <p className={s.small}>{fill(t.cost, { base: money(0, locale), pro: money(PRICES.pro.month, locale), days: TRIAL.days })}</p>
+          </div>
         </div>
       </section>
 
       <section className={b.gives} aria-labelledby="dostajesz">
-        <div className={`${s.wrap} ${b.givesIn}`}>
+        <div className={s.wrap}>
           <h2 id="dostajesz">{t.scene.title}</h2>
-          <div className={b.side}>
-            <Phone className={b.phone}><FirmScreen name={t.phoneName} locale={locale} /></Phone>
-            <p className={`${s.small} ${s.muted}`}>{t.phoneNote}</p>
-          </div>
           <ul role="list" className={b.list}>
-            {t.scene.items.map((item) => (
-              <li key={item.word}><h3>{fill(item.word, { fee: PRICES.bookingFeePercent })}</h3><p>{fill(item.body, { fee: PRICES.bookingFeePercent })}</p></li>
+            {t.scene.items.map((item, i) => (
+              <li key={item.word} {...barwa(GIVES[i] ?? 92)}><h3>{fill(item.word, { fee: PRICES.bookingFeePercent })}</h3><p>{fill(item.body, { fee: PRICES.bookingFeePercent })}</p></li>
             ))}
           </ul>
         </div>
       </section>
 
+      {cards.length > 2 && (
+        <section className={b.cards} {...barwa(303)} aria-labelledby="wizytowka">
+          <div className={`${s.wrap} ${b.cardsIn}`}>
+            <div className={s.stack}><h2 id="wizytowka">{t.card.title}</h2><p className={s.lead}>{t.card.body}</p></div>
+            <Wizytowki places={cards} locale={locale} />
+          </div>
+        </section>
+      )}
+
       <section className={`${s.wrap} ${b.begin}`} aria-labelledby="start">
-        <div className={b.beginTop} data-in=""><Firm /><i /></div>
-        <div className={b.beginWords}>
-          <h2 id="start">{flat(t.begin.title)}</h2>
-          <ol role="list" className={b.steps}>
-            {t.begin.steps.map((step, i) => (
-              <li key={step.word}><span aria-hidden="true">{i + 1}</span><div><h3>{step.word}</h3><p>{fill(step.body, { stand: money(PRICES.stand.one, locale) })}</p></div></li>
-            ))}
-          </ol>
-          {show && <div className={b.show}>{show}<p className={`${s.small} ${s.muted}`}>{sample ? t.begin.demoHow : t.begin.appHow}</p></div>}
-        </div>
+        <h2 id="start">{flat(t.begin.title)}</h2>
+        <ol role="list" className={b.steps}>
+          {t.begin.steps.map((step, i) => (
+            <li key={step.word}><span aria-hidden="true">{i + 1}</span><div><h3>{step.word}</h3><p>{fill(step.body, { stand: money(PRICES.stand.one, locale) })}</p></div></li>
+          ))}
+        </ol>
+        {show && <div className={b.show}>{show}<p>{sample ? t.begin.demoHow : t.begin.appHow}</p></div>}
       </section>
 
       <section className={b.white} aria-labelledby="ceny">
@@ -158,9 +168,9 @@ export default async function ForVenues({ params }: LocaleParams) {
         </fieldset>
       </section>
 
-      <section className={s.wrap} aria-labelledby="stojak">
-        <div className={b.stand}>
-          <Image src={side} alt="" sizes="(min-width: 60rem) 34rem, 80vw" />
+      <section className={b.standOut} aria-labelledby="stojak">
+        <div className={`${s.wrap} ${b.stand}`}>
+          <Image src={FRAMES[2] ?? front} alt="" sizes="(min-width: 60rem) 34rem, 80vw" />
           <div>
             <h2 id="stojak">{t.stand.title}</h2>
             <p className={b.standPrice}>{money(PRICES.stand.one, locale)}</p>

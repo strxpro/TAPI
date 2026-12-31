@@ -2,36 +2,33 @@ import type { Locale } from '@tapi/api/contract';
 
 /** A line break in a title is a real one. */
 const pl = {
-  meta: { title: 'TAPI: stuknij w miasto', description: 'Menu, oferta i punkty od razu po stuknięciu telefonem w stojak. Przewodnik po Krakowie, który odsłania się z każdą wizytą.' },
+  meta: { title: 'TAPI: stuknij w miasto', description: 'Menu, oferta i punkty od razu po stuknięciu telefonem w stojak. Przewodnik po mieście, które odkrywasz z każdą wizytą.' },
   title: 'Stuknij\nw miasto',
-  lead: 'Przykładasz telefon do stojaka w krakowskim lokalu i masz jego menu, ofertę i punkty.',
+  lead: 'Przykładasz telefon w lokalu i od razu masz jego menu, ofertę i punkty.',
   start: 'Spróbuj w przeglądarce',
   show: 'Zobacz, co pokaże telefon',
   hint: 'Bez instalowania i bez konta.',
-  tap: {
-    title: 'Jak to działa',
-    lines: ['Przykładasz telefon.', 'Menu otwiera się samo.', 'Bierzesz kupon.'],
-    body: 'Bez aplikacji też: wystarczy stuknąć albo zeskanować kod. Pierwsza wizyta w lokalu to {both} punktów, każda następna {visit}. Zamieniasz je na to, co daje lokal.',
-  },
+  pick: 'Wybierz miejsce',
+  enter: 'Wejdź',
   see: {
-    title: 'Kraków leży\nwe mgle',
-    body: 'Znika wokół miejsc, które naprawdę odwiedzasz. Po paru tygodniach widać, którędy chodzisz.',
-    label: 'Miejsca w TAPI', empty: 'Pierwsze lokale właśnie dołączają. Zajrzyj tu niedługo.',
+    title: 'Na co masz\nochotę?', label: 'Rodzaje miejsc',
+    kinds: { jedzenie: 'Jedzenie', kawa: 'Kawa', slodkie: 'Słodkie', wieczor: 'Wieczór', sklepy: 'Sklepy', kultura: 'Kultura' },
+    nobody: 'Tu jeszcze nikogo nie ma. Pierwsze lokale właśnie dołączają.',
   },
-  plan: {
-    title: 'Trzy odpowiedzi i masz\nplan na cały dzień',
-    body: 'Trasa od trzech do pięciu miejsc, z godzinami. Co nie pasuje, wymieniasz jednym ruchem.',
-    asks: [['Klimat', 'Spokojnie'], ['Pora', '10:00–22:00'], ['Tempo', 'Powoli']],
-    sample: 'Przykładowy dzień',
-    stops: ['Kawa na start', 'Coś słodkiego', 'Kolacja', 'Muzyka na koniec'],
+  play: {
+    title: 'Dotknij.\nTo działa.',
+    tabs: ['Odkrywaj', 'W pobliżu', 'Skanuj'] as [string, string, string],
+    say: ['Wejdź.\nDotknij okna, a otworzy się lokal i jego menu.', 'Rozbij lód.\nPrzesuń palcem po mapie. W aplikacji lód pęka tam, gdzie naprawdę bywasz.', 'Stuknij.\nPierwsza wizyta w lokalu to {both} punktów, każda następna {visit}. Bez aplikacji menu też się otworzy.'] as [string, string, string],
+    menu: 'Menu', back: 'Wróć', found: 'odkryte', freeze: 'Zamroź', tap: 'Stuknij w stojak', points: 'punktów', visit: 'Pierwsza wizyta', again: 'Jeszcze raz',
+    demo: 'Pokaz na wymyślonych lokalach. Nic się nie zapisuje.',
   },
-  friends: {
-    title: 'Piątek, 19:00.\nDokąd idziemy?',
-    body: 'Zakładasz wieczór i wysyłasz link. Każdy głosuje, a czat i zdjęcia są w jednym miejscu. Zdjęcia odsłaniają się dopiero następnego dnia.',
-    votes: ['głos', 'głosy', 'głosów'] as [string, string, string],
-    won: 'Idziemy tutaj',
-  },
-  venue: { title: 'Masz lokal?', body: 'Stojak na ladzie, menu w telefonie gościa, kupony i rezerwacje bez prowizji. Zaczynasz za 0 zł.', link: 'Zobacz, co dostajesz' },
+  papers: [
+    { word: 'Plan', body: 'Kwota, pora, nastrój. Trasa układa się sama.' },
+    { word: 'Ekipa', body: 'Wysyłasz link, każdy głosuje i wiadomo, dokąd idziecie.' },
+    { word: 'Kapsuła', body: 'Zamykacie w niej zdjęcia i głosówkę. Otworzy się w dniu, który wybierzecie.' },
+    { word: 'Nagrody', body: 'Punkty z wizyt zamieniasz na to, co daje lokal.' },
+  ],
+  venue: { title: 'Masz lokal?', body: 'Stojak na ladzie, wizytówka w telefonie gościa, kupony i rezerwacje bez prowizji. Zaczynasz za 0 zł.', link: 'Zobacz, co dostajesz' },
   ask: {
     title: 'Pytania',
     items: [
@@ -50,36 +47,33 @@ const pl = {
 };
 
 const en: typeof pl = {
-  meta: { title: 'TAPI: tap the city', description: 'The menu, the offer and points the moment you tap your phone on a stand. A guide to Kraków that opens up with every visit.' },
+  meta: { title: 'TAPI: tap the city', description: 'The menu, the offer and points the moment you tap your phone on a stand. A guide to a city you uncover with every visit.' },
   title: 'Tap into\nthe city',
-  lead: 'Hold your phone to the stand in a Kraków venue and you have its menu, its offer and your points.',
+  lead: 'Hold your phone to the stand in a venue and you have its menu, its offer and your points.',
   start: 'Try it in the browser',
   show: 'See what the phone shows',
   hint: 'Nothing to install, no account.',
-  tap: {
-    title: 'How it works',
-    lines: ['Hold up your phone.', 'The menu opens itself.', 'Take the coupon.'],
-    body: 'It works without the app too: just tap, or scan the code. Your first visit to a place is worth {both} points, every next one {visit}. Swap them for whatever the place gives.',
-  },
+  pick: 'Pick a place',
+  enter: 'Go in',
   see: {
-    title: 'Kraków lies\nunder fog',
-    body: 'It lifts around the places you really visit. A few weeks in, you can see the paths you take.',
-    label: 'Places on TAPI', empty: 'The first places are joining right now. Come back soon.',
+    title: 'What are you\nin the mood for?', label: 'Kinds of places',
+    kinds: { jedzenie: 'Food', kawa: 'Coffee', slodkie: 'Sweet', wieczor: 'Evening', sklepy: 'Shops', kultura: 'Culture' },
+    nobody: 'Nobody here yet. The first places are joining right now.',
   },
-  plan: {
-    title: 'Three answers and\nthe day is planned',
-    body: 'A route of three to five places, with times. Swap whatever doesn’t suit you in one move.',
-    asks: [['Mood', 'Laid-back'], ['Hours', '10:00–22:00'], ['Pace', 'Slow']],
-    sample: 'A sample day',
-    stops: ['Coffee to start', 'Something sweet', 'Dinner', 'Music to finish'],
+  play: {
+    title: 'Touch it.\nIt works.',
+    tabs: ['Discover', 'Nearby', 'Scan'],
+    say: ['Go in.\nTouch the window and the place opens, with its menu.', 'Break the ice.\nRun a finger over the map. In the app the ice cracks where you really go.', 'Tap.\nYour first visit to a place is worth {both} points, every next one {visit}. The menu opens without the app too.'],
+    menu: 'Menu', back: 'Back', found: 'found', freeze: 'Freeze', tap: 'Tap the stand', points: 'points', visit: 'First visit', again: 'Once more',
+    demo: 'A demo with made-up places. Nothing is saved.',
   },
-  friends: {
-    title: 'Friday, 7 pm.\nWhere to?',
-    body: 'Start an evening and send the link. Everyone votes, with the chat and the photos in one place. The photos are only revealed the next day.',
-    votes: ['vote', 'votes', 'votes'],
-    won: 'We’re going here',
-  },
-  venue: { title: 'Run a place?', body: 'A stand on the counter, your menu on the guest’s phone, coupons and bookings with no commission. You start for 0 zł.', link: 'See what you get' },
+  papers: [
+    { word: 'Plan', body: 'A budget, a time, a mood. The route puts itself together.' },
+    { word: 'Crew', body: 'You send a link, everyone votes and you know where you’re going.' },
+    { word: 'Capsule', body: 'Lock in photos and a voice note. It opens on the day you choose.' },
+    { word: 'Rewards', body: 'Swap the points from your visits for whatever the place gives.' },
+  ],
+  venue: { title: 'Run a place?', body: 'A stand on the counter, your card on the guest’s phone, coupons and bookings with no commission. You start for 0 zł.', link: 'See what you get' },
   ask: {
     title: 'Questions',
     items: [
@@ -98,36 +92,33 @@ const en: typeof pl = {
 };
 
 const it: typeof pl = {
-  meta: { title: 'TAPI: tocca la città', description: 'Menu, offerta e punti appena avvicini il telefono all’espositore. Una guida di Cracovia che si apre a ogni visita.' },
+  meta: { title: 'TAPI: tocca la città', description: 'Menu, offerta e punti appena avvicini il telefono all’espositore. Una guida della città che scopri a ogni visita.' },
   title: 'Tocca\nla città',
-  lead: 'Avvicini il telefono all’espositore di un locale di Cracovia e hai subito menu, offerta e punti.',
+  lead: 'Avvicini il telefono all’espositore di un locale e hai subito menu, offerta e punti.',
   start: 'Provala nel browser',
   show: 'Guarda cosa mostra il telefono',
   hint: 'Senza installare nulla e senza account.',
-  tap: {
-    title: 'Come funziona',
-    lines: ['Avvicini il telefono.', 'Il menu si apre da solo.', 'Prendi il coupon.'],
-    body: 'Anche senza app: basta un tocco o la scansione del codice. La prima visita in un locale vale {both} punti, ogni altra {visit}. Li scambi con quello che offre il locale.',
-  },
+  pick: 'Scegli un posto',
+  enter: 'Entra',
   see: {
-    title: 'Cracovia è\nnella nebbia',
-    body: 'Si dirada intorno ai posti che visiti davvero. Dopo qualche settimana si vede dove passi.',
-    label: 'Locali su TAPI', empty: 'I primi locali stanno arrivando. Torna tra poco.',
+    title: 'Di cosa hai\nvoglia?', label: 'Tipi di locali',
+    kinds: { jedzenie: 'Cibo', kawa: 'Caffè', slodkie: 'Dolci', wieczor: 'Sera', sklepy: 'Negozi', kultura: 'Cultura' },
+    nobody: 'Qui non c’è ancora nessuno. I primi locali stanno arrivando.',
   },
-  plan: {
-    title: 'Tre risposte e la\ngiornata è pronta',
-    body: 'Un percorso da tre a cinque posti, con gli orari. Quello che non ti va lo cambi con un gesto.',
-    asks: [['Atmosfera', 'Con calma'], ['Orario', '10:00–22:00'], ['Ritmo', 'Lento']],
-    sample: 'Una giornata d’esempio',
-    stops: ['Caffè per iniziare', 'Qualcosa di dolce', 'Cena', 'Musica per finire'],
+  play: {
+    title: 'Toccala.\nFunziona.',
+    tabs: ['Scopri', 'Vicino', 'Scansiona'],
+    say: ['Entra.\nTocca la finestra e si apre il locale con il suo menu.', 'Rompi il ghiaccio.\nPassa il dito sulla mappa. Nell’app il ghiaccio si rompe dove vai davvero.', 'Tocca.\nLa prima visita in un locale vale {both} punti, ogni altra {visit}. Il menu si apre anche senza app.'],
+    menu: 'Menu', back: 'Indietro', found: 'scoperti', freeze: 'Congela', tap: 'Tocca l’espositore', points: 'punti', visit: 'Prima visita', again: 'Ancora',
+    demo: 'Una prova con locali inventati. Non si salva nulla.',
   },
-  friends: {
-    title: 'Venerdì, 19:00.\nDove si va?',
-    body: 'Crei una serata e mandi il link. Votano tutti, con chat e foto in un unico posto. Le foto si svelano solo il giorno dopo.',
-    votes: ['voto', 'voti', 'voti'],
-    won: 'Andiamo qui',
-  },
-  venue: { title: 'Hai un locale?', body: 'Un espositore sul banco, il menu sul telefono del cliente, coupon e prenotazioni senza commissioni. Inizi con 0 zł.', link: 'Scopri cosa ottieni' },
+  papers: [
+    { word: 'Piano', body: 'Budget, orario, atmosfera. Il percorso si compone da solo.' },
+    { word: 'Gruppo', body: 'Mandi il link, votano tutti e si sa dove andare.' },
+    { word: 'Capsula', body: 'Ci chiudete foto e un vocale. Si apre nel giorno che scegliete.' },
+    { word: 'Premi', body: 'Scambi i punti delle visite con quello che offre il locale.' },
+  ],
+  venue: { title: 'Hai un locale?', body: 'Un espositore sul banco, il tuo biglietto sul telefono del cliente, coupon e prenotazioni senza commissioni. Inizi con 0 zł.', link: 'Scopri cosa ottieni' },
   ask: {
     title: 'Domande',
     items: [

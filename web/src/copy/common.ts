@@ -15,7 +15,7 @@ const pl = {
     cookies: 'Ta strona nie zapisuje ciasteczek i nikogo nie śledzi.',
   },
   sampleShort: 'Pokaz',
-  sample: 'Pokaz: te lokale są wymyślone. Prawdziwe pojawią się po podłączeniu bazy.',
+  sample: 'Pokaz: lokale na tej stronie są wymyślone. Prawdziwe mają podpis „Z naszej listy”.',
   open: {
     open: 'Otwarte',
     openUntil: 'Otwarte do {time}',
@@ -46,7 +46,7 @@ const en: typeof pl = {
     cookies: 'This site stores no cookies and tracks nobody.',
   },
   sampleShort: 'Demo',
-  sample: 'Demo: these places are made up. Real ones appear once the database is connected.',
+  sample: 'Demo: the places on this site are made up. Real ones say “From our list”.',
   open: {
     open: 'Open',
     openUntil: 'Open until {time}',
@@ -77,7 +77,7 @@ const it: typeof pl = {
     cookies: 'Questo sito non salva cookie e non traccia nessuno.',
   },
   sampleShort: 'Demo',
-  sample: 'Demo: questi locali sono inventati. Quelli veri arriveranno quando sarà collegato il database.',
+  sample: 'Demo: i locali di questo sito sono inventati. Quelli veri hanno la scritta «Dalla nostra lista».',
   open: {
     open: 'Aperto',
     openUntil: 'Aperto fino alle {time}',

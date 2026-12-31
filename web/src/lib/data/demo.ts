@@ -2,6 +2,8 @@ import 'server-only';
 import type { DemoApi } from '@tapi/api/demo/engine';
 import { createEngine } from '@tapi/api/demo/engine';
 import { VENUES } from '@tapi/api/demo/seed/venues';
+import { LISTED } from '@tapi/assets/lokale/spis';
+import { keepListed } from '@/lib/media';
 import type { SiteData } from './types';
 
 /*
@@ -21,7 +23,8 @@ function city(): Promise<DemoApi> {
       get: (key: string) => memory.get(key) ?? null,
       set: (key: string, value: string | null) => void (value === null ? memory.delete(key) : memory.set(key, value)),
     };
-    engine = { at: Date.now(), api: createEngine({ storage }) };
+    const pictures = Promise.all(Object.values(LISTED).map(async (town) => keepListed((await town.read()).default.files)));
+    engine = { at: Date.now(), api: pictures.then(() => createEngine({ storage })) };
   }
   return engine.api;
 }

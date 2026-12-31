@@ -4,10 +4,10 @@ import { cache } from 'react';
 import { pickText } from '@tapi/api/contract';
 import { CITY } from '@tapi/config/business';
 import { JsonLd } from '@/components/JsonLd';
-import { Lead } from '@/components/Note';
-import { Picture } from '@/components/Picture';
+import { Czolo, Podpis } from '@/components/Czolo';
 import { venue as copy } from '@/copy/venue';
 import { openInApp } from '@/lib/appLink';
+import { barwa } from '@/lib/barwa';
 import { data, orNull } from '@/lib/data';
 import { dateTime, hasText, money } from '@/lib/format';
 import { localePath } from '@/lib/i18n';
@@ -36,8 +36,8 @@ export default async function EventPage({ params }: LinkParams<'id'>) {
   return (
     <>
       <JsonLd data={eventSchema(event, locale)} />
-      <article className={s.page}>
-        <Lead title={pickText(event.title, locale)}>
+      <article {...barwa(event.venue ?? event.cover?.hue ?? 303)}>
+        <Czolo name={pickText(event.title, locale)} photo={event.cover ?? event.venue?.cover ?? null} kind={event.venue?.kind ?? 'culture'}>
         {event.cancelled && <p><strong>{t.events.cancelled}</strong></p>}
         <dl className={s.facts}>
           <div><dt>{t.events.when}</dt><dd><time dateTime={event.startsAt}>{dateTime(event.startsAt, locale, CITY.timezone)}</time></dd></div>
@@ -52,10 +52,12 @@ export default async function EventPage({ params }: LinkParams<'id'>) {
           <a className={`${s.button} ${s.quiet}`} href={mapLink(event.place.lat, event.place.lng)} rel="noopener">{t.map}</a>
           {event.ticketUrl && !event.cancelled && <a className={`${s.button} ${s.quiet}`} href={event.ticketUrl} rel="noopener nofollow">{t.events.tickets}</a>}
         </p>
-        </Lead>
-        <Picture photo={event.cover} alt="" sizes="(min-width: 68rem) 68rem, 90vw" first />
+        <Podpis photo={event.cover} locale={locale} />
+        </Czolo>
+        <div className={s.page}>
         {hasText(event.about) && <p className={`${s.block} ${s.lead}`} style={{ whiteSpace: 'pre-line' }}>{pickText(event.about, locale)}</p>}
         <p className={s.foot}><a className={s.textLink} href={`${localePath(locale, '/kontakt')}?co=event&id=${encodeURIComponent(event.id)}#zglos`} rel="nofollow">{t.report}</a></p>
+        </div>
       </article>
     </>
   );

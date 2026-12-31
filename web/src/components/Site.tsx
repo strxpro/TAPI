@@ -8,6 +8,7 @@ import s from '@/styles/site.module.css';
 import { appUrl } from '@/lib/env';
 import { Logo } from './Logo';
 import { Motion } from './Motion';
+import { Outlines } from './Okno';
 
 const LANGUAGE: Record<Locale, string> = { pl: 'Polski', en: 'English', it: 'Italiano' };
 const SHORT: Record<Locale, string> = { pl: 'PL', en: 'EN', it: 'IT' };
@@ -19,6 +20,7 @@ export async function Site({ locale, children }: { locale: Locale; children: Rea
   const biz = path === '/dla-lokali';
   return (
     <div data-world={biz ? 'biz' : 'guest'} className={s.world}>
+      <Outlines />
       <a className={s.skip} href="#tresc">{t.skip}</a>
       <header className={`${s.wrap} ${s.header}`}>
         <a className={s.logo} {...to('/')} aria-label="TAPI"><Logo /></a>
@@ -32,7 +34,6 @@ export async function Site({ locale, children }: { locale: Locale; children: Rea
       <main id="tresc" tabIndex={-1} className={s.main}>{children}</main>
       <footer className={s.footer}>
         <div className={`${s.wrap} ${s.footerIn}`}>
-          <div className={s.sign} data-in="" aria-hidden="true"><Logo drawn /></div>
           <nav className={s.links} aria-label={t.footer.label}>
             <a {...to('/pobierz')}>{t.nav.download}</a>
             <a {...to('/pomoc')}>{t.nav.help}</a>
@@ -54,6 +55,7 @@ export async function Site({ locale, children }: { locale: Locale; children: Rea
             {data.mode === 'demo' && <span id="pokaz">{t.sample} </span>}
             {t.footer.cookies}
           </p>
+          <div className={s.sign} data-in="" aria-hidden="true"><Logo drawn /></div>
         </div>
       </footer>
       <Motion />

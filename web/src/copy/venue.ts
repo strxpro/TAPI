@@ -9,6 +9,7 @@ const pl = {
   website: 'Strona lokalu',
   photos: 'Zdjęcia',
   about: 'O miejscu',
+  listed: { title: 'Z naszej listy', body: 'Tego lokalu nie ma jeszcze w TAPI. To, co tu widzisz, bierzemy z jego własnych stron, sprawdzone {date}.', approx: 'Pinezka może stać kawałek obok.', owner: 'To mój lokal' },
   hours: { title: 'Godziny', allDay: 'całą dobę', closed: 'zamknięte', unknown: 'Lokal nie podał godzin. Najlepiej zadzwoń.', exceptions: 'Inne godziny w te dni', today: 'dziś' },
   menu: {
     title: 'Menu',
@@ -63,6 +64,7 @@ const en: typeof pl = {
   website: 'Website',
   photos: 'Photos',
   about: 'About',
+  listed: { title: 'From our list', body: 'This place is not in TAPI yet. What you see here comes from its own pages, checked on {date}.', approx: 'The pin may be a little off.', owner: 'This is my place' },
   hours: { title: 'Opening hours', allDay: '24 hours', closed: 'closed', unknown: 'The venue has not given its hours. Best to call.', exceptions: 'Different hours on these days', today: 'today' },
   menu: {
     title: 'Menu',
@@ -116,6 +118,7 @@ const it: typeof pl = {
   website: 'Sito del locale',
   photos: 'Foto',
   about: 'Il locale',
+  listed: { title: 'Dalla nostra lista', body: 'Questo locale non è ancora su TAPI. Quello che vedi viene dalle sue pagine, controllate il {date}.', approx: 'Il segnaposto può essere un po’ spostato.', owner: 'È il mio locale' },
   hours: { title: 'Orari', allDay: '24 ore su 24', closed: 'chiuso', unknown: 'Il locale non ha indicato gli orari. Meglio chiamare.', exceptions: 'Orari diversi in questi giorni', today: 'oggi' },
   menu: {
     title: 'Menu',

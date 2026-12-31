@@ -2,7 +2,7 @@
  * Writes src/styles/palette.css from the colours of the app (src/view/theme), so the site never has a colour of its
  * own. Runs before every build: npm run palette
  */
-import { writeFileSync } from 'node:fs';
+import { readdirSync, writeFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { join } from 'node:path';
 
@@ -15,6 +15,9 @@ const names = (world, look) => {
   const t = tones(WORLD_HUE[world], look);
   return Object.entries({
     paper: t.mist, ink: t.ink, sub: t.sub, surf: t.surf, hair: t.hair, acc: t.full, acct: t.deep, accl: t.full, soft: t.pale, onacc: t.onfull, ground: t.mist, f: t.mist, i: t.ink,
+    mist: t.mist, pale: t.pale, glow: t.glow, full: t.full, deep: t.deep, onfull: t.onfull,
+    // A whole screen in one paint: the strong one by day, plum lit by it at night.
+    ...(look === 'light' ? { field: t.full, onfield: t.onfull, l: 'initial', d: ' ' } : { field: t.glow, onfield: t.ink, l: ' ', d: 'initial' }),
   }).map(([name, value]) => `--${name}:${value};`).join('') + `color-scheme:${look}`;
 };
 const OF_WORLD = ['block', 'active', 'card', 'number', 'yes', 'no', 'open', 'nav', 'action'];
@@ -46,6 +49,17 @@ const day = (look) => `[data-day]{${names('guest', look)}}`;
 const shade = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(' ');
 const shades = `:root{--shade:${shade(tones(WORLD_HUE.guest).ink)}}`;
 const deep = (world) => mix(tones(WORLD_HUE[world]).full, '#000000', 0.1);
+
+/** Pictures of the sample places, whatever their files are called today: src/lib/data/samplePhotos.ts. */
+const photos = join(import.meta.dirname, '../../src/view/assets/photos');
+const best = new Map();
+for (const file of readdirSync(photos).filter((name) => /\.(webp|avif)$/.test(name)).sort().reverse()) best.set(file.replace(/\.\w+$/, ''), file);
+const named = [...best].sort(([a], [b]) => a.localeCompare(b));
+const word = (id) => id.replace(/-/g, '_');
+writeFileSync(
+  join(import.meta.dirname, '../src/lib/data/samplePhotos.ts'),
+  `/* Written by scripts/palette.mjs from src/view/assets/photos. Do not edit. */\nimport type { StaticImageData } from 'next/image';\n${named.map(([id, file]) => `import ${word(id)} from '../../../../src/view/assets/photos/${file}';`).join('\n')}\n\n/** Pictures of the sample venues, by the file name in \`sample/…\`. */\nexport const SAMPLE_PHOTOS: Readonly<Record<string, StaticImageData>> = {\n${named.map(([id]) => `  '${id}': ${word(id)},`).join('\n')}\n};\n/** The same files on the disk, for the pictures of link previews. */\nexport const SAMPLE_FILES: Readonly<Record<string, string>> = {\n${named.map(([id, file]) => `  '${id}': '${file}',`).join('\n')}\n};\n`,
+);
 
 writeFileSync(
   join(import.meta.dirname, '../src/styles/palette.css'),

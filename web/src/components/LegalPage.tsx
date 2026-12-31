@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import type { Locale } from '@tapi/api/contract';
 import { getLegalDoc, isApproved, isTable, legalParts, missingFields, type Block, type DocId } from '@tapi/legal';
+import { barwa } from '@/lib/barwa';
 import { pages } from '@/copy/pages';
 import { Lead } from './Note';
 import s from '@/styles/site.module.css';
@@ -30,9 +31,9 @@ export function LegalPage({ id, locale }: { id: DocId; locale: Locale }) {
   const doc = getLegalDoc(id, locale);
   const draft = !isApproved(id) || missingFields().some((field) => !field.optional);
   return (
-    <article className={s.page}>
-      <div lang={doc.locale} className={s.page} style={{ padding: 0 }}>
-        <Lead title={doc.title}>
+    <article {...barwa(293)}>
+      <div lang={doc.locale} className={s.page}>
+        <Lead title={doc.title} long>
           {/* A draft is in force from no day at all. */}
           {draft ? <p lang={locale} className={s.lead}>{t.draft}</p> : <p className={s.lead}>{doc.validFrom}</p>}
           {doc.locale !== locale && <p lang={locale}>{t.polishOnly}</p>}

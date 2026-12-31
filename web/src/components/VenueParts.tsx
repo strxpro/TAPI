@@ -1,5 +1,5 @@
 import {
-  pickText, type EventCard, type Locale, type MenuItem, type MenuSection, type Offer, type Review, type VenueDetail,
+  pickText, type EventCard, type L10n, type Locale, type MenuItem, type MenuSection, type Offer, type Review, type VenueDetail, type VenueListing,
 } from '@tapi/api/contract';
 import { ALLERGENS } from '@tapi/config/business';
 import { common } from '@/copy/common';
@@ -26,6 +26,7 @@ export function Hours({ venue, locale }: { venue: VenueDetail; locale: Locale })
           ))}
         </dl>
       ) : <p>{t.unknown}</p>}
+      {[venue.listing?.hoursNote, venue.listing?.seasonNote].map((note, i) => note && <p key={i} className={v.how}>{pickText(note, locale)}</p>)}
       {other.length > 0 && (
         <>
           <h3>{t.exceptions}</h3>
@@ -67,7 +68,7 @@ function Item({ item, locale }: { item: MenuItem; locale: Locale }) {
   );
 }
 
-export function Menu({ sections, locale }: { sections: MenuSection[]; locale: Locale }) {
+export function Menu({ sections, locale, note }: { sections: MenuSection[]; locale: Locale; note?: L10n | null }) {
   const t = copy[locale].menu;
   const filled = sections.filter((section) => section.items.length > 0);
   return (
@@ -80,6 +81,7 @@ export function Menu({ sections, locale }: { sections: MenuSection[]; locale: Lo
           <ul role="list">{section.items.map((item) => <Item key={item.id} item={item} locale={locale} />)}</ul>
         </div>
       ))}
+      {note && <p className={v.how}>{pickText(note, locale)}</p>}
     </section>
   );
 }
@@ -184,6 +186,19 @@ export function Reviews({ reviews, venue, locale }: { reviews: Review[]; venue: 
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+/** A real place from our list: nobody of it is in TAPI yet, so the page says where every word comes from. */
+export function Listed({ listing, locale }: { listing: VenueListing; locale: Locale }) {
+  const t = copy[locale].listed;
+  return (
+    <section className={s.block} aria-labelledby="lista">
+      <h2 id="lista">{t.title}</h2>
+      <p>{fill(t.body, { date: calendarDay(listing.checkedOn, locale, true) })}{listing.approx && ` ${t.approx}`}</p>
+      <ul role="list">{listing.sources.map((source) => <li key={source.url}><a className={s.textLink} href={source.url} rel="noopener nofollow">{source.name}</a></li>)}</ul>
+      <p><a className={`${s.button} ${s.quiet}`} href={localePath(locale, '/dla-lokali')}>{t.owner}</a></p>
     </section>
   );
 }

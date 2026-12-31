@@ -1,8 +1,11 @@
 import type { Metadata } from 'next';
 import { pickText } from '@tapi/api/contract';
+import { Podpis } from '@/components/Czolo';
 import { Lead, Note } from '@/components/Note';
+import { Okno } from '@/components/Okno';
 import { links as copy } from '@/copy/links';
 import { openInApp } from '@/lib/appLink';
+import { barwa } from '@/lib/barwa';
 import { webApp } from '@/lib/env';
 import { attempt, data } from '@/lib/data';
 import { calendarDay, count, money } from '@/lib/format';
@@ -28,7 +31,7 @@ export default async function PlanPage({ params }: LinkParams<'code'>) {
   const plan = answer.value;
   const { stops, walkM, costGrosze } = plan.draft;
   return (
-    <article className={s.page}>
+    <article className={s.page} {...barwa(232)}>
       <Lead title={fill(t.plan.title, { name: plan.name })}>
       <p className={s.lead}>
         {[
@@ -37,22 +40,26 @@ export default async function PlanPage({ params }: LinkParams<'code'>) {
           costGrosze > 0 && fill(t.plan.cost, { price: money(costGrosze, locale) }),
         ].filter(Boolean).join(' · ')}
       </p>
-      {stops.length === 0 && <p>{t.plan.empty}</p>}
-      <ol role="list">
-        {stops.map((stop) => (
-          <li key={`${stop.place.type}-${stop.place.id}`} className={v.menuItem}>
-            <h2>{pickText(stop.place.name, locale)}</h2>
-            <p className={v.price}>{stop.arrive}–{stop.leave}</p>
-            {stop.place.address && <p className={`${v.wide}`}>{stop.place.address}</p>}
-          </li>
-        ))}
-      </ol>
       <p className={s.row}>
         <a className={s.button} href={await openInApp('plan', code, locale)}>{t.open}</a>
         {!webApp && <a className={`${s.button} ${s.quiet}`} href={localePath(locale, '/pobierz')}>{t.get}</a>}
       </p>
-      <p>{t.plan.body}</p>
       </Lead>
+      {stops.length === 0 && <p>{t.plan.empty}</p>}
+      <ol role="list" className={v.stops}>
+        {stops.map((stop) => (
+          <li key={`${stop.place.type}-${stop.place.id}`}>
+            {stop.place.cover && <Okno photo={stop.place.cover} sizes="112px" />}
+            <div>
+              <p className={v.price}>{stop.arrive}–{stop.leave}</p>
+              <h2>{pickText(stop.place.name, locale)}</h2>
+              {stop.place.address && <p>{stop.place.address}</p>}
+              <Podpis photo={stop.place.cover} locale={locale} />
+            </div>
+          </li>
+        ))}
+      </ol>
+      <p>{t.plan.body}</p>
     </article>
   );
 }

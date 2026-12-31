@@ -1,21 +1,13 @@
 /* The look of the app on a page: colours in palette.css (written from src/view/theme/tokens.ts), the rest here. */
 /* How far a pinned scene is. Without a script it stays at its end. Not inherited: see [data-p] in home.module.css. */
-@property --p { syntax: '<number>'; inherits: false; initial-value: 1; }
-@property --a { syntax: '<number>'; inherits: false; initial-value: 1; }
-@property --b { syntax: '<number>'; inherits: false; initial-value: 1; }
-@property --c { syntax: '<number>'; inherits: false; initial-value: 1; }
-@property --d { syntax: '<number>'; inherits: false; initial-value: 1; }
-@property --e { syntax: '<number>'; inherits: false; initial-value: 1; }
-@property --ea { syntax: '<number>'; inherits: false; initial-value: 1; }
-@property --ec { syntax: '<number>'; inherits: false; initial-value: 1; }
 :root {
   --font-head: var(--tapi-head), 'Helvetica Neue', Arial, sans-serif;
   --font-text: var(--tapi), system-ui, sans-serif;
 
-  /* Headlines: calm, tight, very large on a wide screen. */
-  --t-hero: clamp(2.75rem, 1.05rem + 7.4vw, 7.5rem);
-  --t-1: clamp(2.625rem, 1.5rem + 4.9vw, 6rem);
-  --t-2: clamp(2.125rem, 1.4rem + 3vw, 4.25rem);
+  /* Headlines: ink on paint, very large on every screen. */
+  --t-hero: clamp(3.5rem, 21vw, 12rem);
+  --t-1: clamp(3rem, 1.3rem + 7.4vw, 7.5rem);
+  --t-2: clamp(2.5rem, 1.4rem + 4.6vw, 5.5rem);
   --t-3: 1.5rem;
   --t-row: 1.1875rem;
   --t-lead: clamp(1.125rem, 1rem + 0.55vw, 1.4375rem);
@@ -25,7 +17,7 @@
 
   --edge: max(1.25rem, env(safe-area-inset-left));
   --wrap: 82rem;
-  --air: clamp(5.5rem, 3rem + 9vw, 11rem);
+  --air: clamp(3.5rem, 2rem + 6vw, 8rem);
   --gap: 10px;
   --space-1: 0.5rem;
   --space-2: 1rem;
@@ -35,10 +27,12 @@
   --measure: 40rem;
   --tap: 2.75rem;
 
-  --r-sheet: 28px;
-  --r-card: 20px;
-  --r-button: 16px;
-  --r-small: 12px;
+  --r-sheet: 32px;
+  --r-card: 26px;
+  --r-button: 20px;
+  --r-small: 14px;
+  /* The room of the header, which lies on the first paint of every page. */
+  --head: 4.5rem;
 
   --lift: 0 8px 24px -14px rgb(var(--shade) / 0.22);
   --lift-high: 0 28px 60px -34px rgb(var(--shade) / 0.5);
@@ -48,6 +42,8 @@
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-draw: cubic-bezier(0.5, 0, 0.25, 1);
   --ease-spring: cubic-bezier(0.28, 1.4, 0.4, 1);
+  /* Rubber: past the end and back once. */
+  --ease-gum: linear(0, 0.21 6%, 0.68 15%, 0.95 22%, 1.09 29%, 1.12 34%, 1.08 43%, 1.01 55%, 0.985 65%, 1);
 }
 @media (min-width: 48rem) { :root { --edge: 2.25rem; } }
 @media (min-width: 80rem) { :root { --edge: 3.5rem; } }

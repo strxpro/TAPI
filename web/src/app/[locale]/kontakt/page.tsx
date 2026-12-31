@@ -4,6 +4,7 @@ import { QUEUE_DUE_HOURS, REPORT_REASONS, TEXT } from '@tapi/config/business';
 import { Lead } from '@/components/Note';
 import { ReportForm } from '@/components/ReportForm';
 import { pages } from '@/copy/pages';
+import { barwa } from '@/lib/barwa';
 import { data, orEmpty, venueBy } from '@/lib/data';
 import { contactEmail, operator, reportsEmail } from '@/lib/env';
 import { fill } from '@/lib/i18n';
@@ -40,7 +41,7 @@ export default async function Contact({ params, searchParams }: LocaleParams & {
   const t = pages[locale].contact;
   const about = await reported(await searchParams, locale);
   return (
-    <div className={s.page}>
+    <div className={s.page} {...barwa(232)}>
       <Lead title={t.title}>
       <p className={s.lead}>{t.lead}</p>
       {contactEmail ? (
