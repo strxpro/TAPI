@@ -46,7 +46,7 @@ export function Place({ venue, active }: { venue: VenueDetail; active: boolean }
   /** Many venues write the town into the address themselves. */
   const full = town && !venue.address.includes(town) ? `${venue.address}, ${town}` : venue.address;
   /** The street is the headline; the town stands with the district below it. */
-  const street = town ? venue.address.replace(new RegExp(`,?\\s*(\\d{2}-\\d{3}\\s+)?${town.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`), '') || venue.address : venue.address;
+  const street = town ? venue.address.replace(new RegExp(`,?\\s*(\\d{2}-?\\d{3}\\s+)?${town.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\s*\\([A-Z]{2}\\))?$`), '') || venue.address : venue.address;
   const around = [venue.district, town].filter((one, i, all) => one && all.indexOf(one) === i).join(', ');
   const copied = useAct(() => copyText(full), { done: t('copied'), net: false });
   const given = t('given', { date: f.date(venue.updatedAt ?? new Date(data.serverNow()).toISOString(), 'long', { now: data.serverNow() }) });

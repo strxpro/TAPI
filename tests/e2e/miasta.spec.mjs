@@ -35,6 +35,8 @@ for (const slug of TOWNS) {
       await expect(card.locator('h1').first(), say('nazwa')).toContainText(place.name.split(' ')[0]);
       await expect(card.locator('img').first(), say('zdjęcie')).toBeVisible();
       for (const never of [/★/, /\d pkt/, /Zarezerwuj/]) await expect(card, say('nic zmyślonego')).not.toContainText(never);
+      // The street alone is the headline: the postcode and the province are for the envelope.
+      await expect(card.locator('[data-part=address] h2'), say('adres')).toHaveText(place.address.split(/,? \d{2}-?\d{3} /)[0]);
       const icon = (name) => card.locator('.l-icons button').filter({ hasText: name });
       if (place.phone) {
         await h.tap(icon(/Zadzwoń|Chiama/));

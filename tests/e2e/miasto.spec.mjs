@@ -70,8 +70,8 @@ test('W inna miejscowość zmienia wszystko, a pusta mówi wprost, że nikogo ta
   await move('Bolonia');
   await expect(button(h, /^Wejdź: /).first()).toBeVisible();
   await expect(button(h, 'Wejdź: Gałgan')).toHaveCount(0);
-  await move('Cieszyn');
-  await expect(h.page.getByRole('heading', { name: 'Cieszyn dopiero przed nami' })).toBeVisible();
+  await move('Gdańsk');
+  await expect(h.page.getByRole('heading', { name: 'Gdańsk dopiero przed nami' })).toBeVisible();
   await expect(button(h, 'Daj znać, gdy tu będziemy')).toBeVisible();
 });
 
