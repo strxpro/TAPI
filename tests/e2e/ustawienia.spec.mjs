@@ -2,6 +2,8 @@ import { expect, test } from './harness.mjs';
 import { back, become, button, faults, go, goToMe, open, panel, room, screen, signIn, toggle } from './ja/konto.mjs';
 
 const look = (h) => h.page.evaluate(() => document.documentElement.dataset.theme ?? document.querySelector('[data-theme]')?.dataset.theme);
+/** Kuba starts from nothing, as in the app. With the sample history he would run a venue, and that is closed first. */
+const emptyGuest = { sample: false };
 const settings = async (h, role) => { await (role === undefined ? goToMe(h) : become(h, role)); await go(h, 'Ustawienia'); };
 
 test('G-USTAWIENIA-02 wygląd i język zmieniają się od razu i zostają', async (h) => {
@@ -109,7 +111,7 @@ test('G-USTAWIENIA-04 sposoby logowania i urządzenia: to urządzenie jest nazwa
   await expect(here.getByRole('button', { name: /Odłącz/ })).toHaveCount(0);
 });
 
-test('G-USTAWIENIA-01 usunięcie od razu: gość znika, a puszczenie palca niczego nie robi', async (h) => {
+test('G-USTAWIENIA-01 usunięcie od razu: gość znika, a puszczenie palca niczego nie robi', emptyGuest, async (h) => {
   await settings(h, 1);
   await open(h, 'Usuń konto');
   await h.tap(h.page.getByRole('radio', { name: 'Od razu' }));
@@ -125,7 +127,7 @@ test('G-USTAWIENIA-01 usunięcie od razu: gość znika, a puszczenie palca nicze
   await expect(signIn(h)).toBeVisible();
 });
 
-test('G-USTAWIENIA-01 usunięcie za 30 dni: konto działa dalej i mówi, do kiedy', async (h) => {
+test('G-USTAWIENIA-01 usunięcie za 30 dni: konto działa dalej i mówi, do kiedy', emptyGuest, async (h) => {
   await settings(h, 1);
   await open(h, 'Usuń konto');
   await expect(h.page.getByRole('radio', { name: 'Za 30 dni' })).toBeChecked();
