@@ -189,7 +189,11 @@ test('G-MAPA-06 kierunek na mapie: pasek „Idę do” i powrót do miejsc', pho
   await choose(h, pin.id);
   await h.tap(middle(h).getByRole('button', { name: /^Idź do/ }));
   await h.wait(500);
-  await h.tap(h.page.getByRole('button', { name: 'Pokaż kierunek na tej mapie' }));
+  await h.tap(h.page.getByRole('button', { name: 'Prowadź w TAPI' }));
+  await expect.poll(() => h.page.evaluate(() => window.router.screen.name)).toBe('guest.guide');
+  await h.wait(900);
+  // Out of the guide without ending the way: the map keeps it.
+  await h.page.evaluate(() => window.router.back());
   const bar = top(h).locator('.go');
   await expect(bar).toContainText(pin.name);
   await expect(bar).not.toContainText(/\d+ min/);

@@ -139,24 +139,23 @@ export default function Jak({ params, active, close }: SheetProps<'way'>) {
           );
         })}
       </div>
-      <p className="dj-say" role="status">{why ?? (there ? t('aboutAt', { count: time!, time: f.time(there) }) : found.state === 'opening' ? t('opening') : '')}</p>
+      {person && there && !why ? (
+        <button type="button" className="dj-come" data-press="" data-state={come.state} disabled={come.state === 'busy'} onClick={() => void come.run()}><Icon name={come.state === 'done' ? 'check' : 'walk'} size={20} weight={2.4} /><b>{come.words ?? t('comeOver', { time: f.time(there) })}</b></button>
+      ) : <p className="dj-say" role="status">{why ?? (there ? t('aboutAt', { count: time!, time: f.time(there) }) : found.state === 'opening' ? t('opening') : '')}</p>}
       {choosing ? (
         <div className="dj-apps" role="group" aria-label={t('openIn')}>
-          {apps.map((one, i) => <button key={one} type="button" data-press="" style={{ '--i': i } as CSSProperties} {...barwa(APP_HUE[one])} onClick={() => (feel('klocek'), intoMaps(one))}><b>{t(one)}</b></button>)}
+          {apps.map((one, i) => <button key={one} type="button" data-press="" aria-label={t(OPEN_IN[one])} style={{ '--i': i } as CSSProperties} {...barwa(APP_HUE[one])} onClick={() => (feel('klocek'), intoMaps(one))}><b>{t(one)}</b></button>)}
           <button type="button" className="dj-apps-back" data-press="" aria-label={t('how')} onClick={() => (feel('cofnij'), setChoosing(false))}><Icon name="back" size={22} weight={2.4} /></button>
         </div>
       ) : (
         <div className="dj-holes" data-one={canLead ? undefined : ''}>
           {canLead ? <HoleButton ref={holes.here} icon="route" main onPress={() => throwIn('here')}>{t('lead')}</HoleButton> : null}
-          <HoleButton ref={holes.maps} icon="map" onPress={() => throwIn('maps')}>{app ? t(OPEN_IN[app]) : t('openIn')}</HoleButton>
+          <div>
+            <HoleButton ref={holes.maps} icon="map" onPress={() => throwIn('maps')} {...(app && { label: t(OPEN_IN[app]) })}>{app ? t(app) : t('openIn')}</HoleButton>
+            {app && apps.length > 1 ? <button type="button" className="dj-other" data-press="" aria-label={t('other')} onClick={() => (feel('przeskok'), setChoosing(true))}><Icon name="more" size={20} weight={2.8} /></button> : null}
+          </div>
         </div>
       )}
-      {(app && apps.length > 1 && !choosing) || person ? (
-        <div className="dj-more">
-          {person && there ? <button type="button" className="dj-come" data-press="" data-state={come.state} disabled={come.state === 'busy'} onClick={() => void come.run()}><Icon name={come.state === 'done' ? 'check' : 'walk'} size={18} weight={2.4} />{come.words ?? t('comeOver', { time: f.time(there) })}</button> : null}
-          {app && apps.length > 1 && !choosing ? <button type="button" className="dj-other" data-press="" onClick={() => (feel('przeskok'), setChoosing(true))}>{t('other')}</button> : null}
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -164,9 +163,9 @@ export default function Jak({ params, active, close }: SheetProps<'way'>) {
 const OPEN_IN = { apple: 'inApple', google: 'inGoogle', waze: 'inWaze', citymapper: 'inCitymapper' } as const satisfies Record<MapsApp, string>;
 const APP_HUE: Record<MapsApp, number> = { apple: 232, google: 92, waze: 203, citymapper: 125 };
 
-function HoleButton({ ref, icon, main = false, onPress, children }: { ref: React.Ref<HTMLButtonElement>; icon: IconName; main?: boolean; onPress(): void; children: string }) {
+function HoleButton({ ref, icon, main = false, label, onPress, children }: { ref: React.Ref<HTMLButtonElement>; icon: IconName; main?: boolean; label?: string; onPress(): void; children: string }) {
   return (
-    <button ref={ref} type="button" className="dj-hole" data-main={main || undefined} data-press="" onPointerDown={() => feel('ugiecie')} onClick={onPress}>
+    <button ref={ref} type="button" className="dj-hole" data-main={main || undefined} data-press="" aria-label={label} onPointerDown={() => feel('ugiecie')} onClick={onPress}>
       <Icon name={icon} size={24} weight={2.3} /><b>{children}</b>
     </button>
   );

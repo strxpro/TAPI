@@ -1,6 +1,7 @@
 /** The real app with the postcard and every screen it leads to or comes from. */
 import { createRoot } from 'react-dom/client';
 import { data, engineInfo, onSessionNeeded, startApi, useOnline, useSession } from '../../../src/view/api';
+import dojazd from '../../../src/view/guest/dojazd';
 import ja from '../../../src/view/guest/ja';
 import kapsula from '../../../src/view/guest/kapsula';
 import lokal from '../../../src/view/guest/lokal';
@@ -22,7 +23,7 @@ function App() {
 }
 async function load() {
   const api = await startApi({ demo: () => import('../../../src/view/api/demo').then(({ createDemo }) => createDemo()) });
-  startShell({ api, features: [ja, kapsula, lokal, mapa, miasto, nagrody, pocztowka, relacje, rozmowa, stuknij, wejscie, shellFeature], onSessionNeeded, onLinkFailed: linkFailed });
+  startShell({ api, features: [ja, kapsula, lokal, mapa, dojazd, miasto, nagrody, pocztowka, relacje, rozmowa, stuknij, wejscie, shellFeature], onSessionNeeded, onLinkFailed: linkFailed });
   Object.assign(window, { data, router, sheets, worlds });
   return <App />;
 }

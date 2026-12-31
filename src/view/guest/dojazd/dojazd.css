@@ -8,11 +8,11 @@
 
 /* The town: from edge to edge, and it melts into the colour above and below. */
 .dj-window { position: relative; margin: 6px calc(2px - var(--edge)) 0; }
-.dj-land { position: relative; clip-path: inset(2px 0); height: clamp(124px, 25vh, 236px); overflow: hidden; }
+.dj-land { position: relative;  height: clamp(124px, 25vh, 236px); overflow: hidden; }
 .dj-land > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.dj-ground { opacity: 0; transition: opacity 260ms linear; }
+.dj-ground { clip-path: inset(5px 0); opacity: 0; transition: opacity 260ms linear; }
 .dj-ground[data-in] { opacity: 1; }
-.dj-land::after { content: ''; position: absolute; z-index: 1; inset: -1px 0; pointer-events: none; background: linear-gradient(var(--full) 2%, transparent 20%, transparent 80%, var(--full) 98%); }
+.dj-land::after { content: ''; position: absolute; z-index: 1; inset: -1px 0; pointer-events: none; background: linear-gradient(var(--full) 9px, transparent 46px, transparent calc(100% - 46px), var(--full) calc(100% - 9px)); }
 .dj-over { z-index: 2; }
 .dj-land > span { position: absolute; left: 0; top: 0; z-index: 3; width: 0; height: 0; }
 .dj-start i { position: absolute; left: -8px; top: -8px; width: 16px; height: 16px; border-radius: 50%; background: var(--night); border: 4px solid var(--white); box-sizing: content-box; margin: -4px; }
@@ -38,7 +38,7 @@
 .dj-one:is([data-at='1'], [data-at='2']) .dj-body { top: -5px; }
 .dj-body { position: absolute; left: 50%; top: 12px; width: 86px; height: 58px; margin-left: -43px; display: block; transform-origin: 50% 86%; will-change: transform; }
 .dj-one b { font-size: var(--t-body); font-weight: 820; letter-spacing: -.02em; line-height: 1.1; overflow-wrap: anywhere; }
-.dj-one small { font-size: .8125rem; line-height: 1.15; font-weight: 640; white-space: nowrap; }
+.dj-one small { font-size: .8125rem; line-height: 1.15; font-weight: 640; text-wrap: balance; }
 .dj-one:not([aria-checked=true]) small { opacity: .78; }
 .dj-one[data-held] { z-index: 6; }
 .dj-one[data-held] :is(b, small) { opacity: .35; }
@@ -57,6 +57,8 @@
 .dj-say { min-height: 2.5em; display: grid; place-content: center; margin: 2px 0 7px; font-size: var(--t-small); line-height: 1.3; font-weight: 680; text-align: center; text-wrap: balance; }
 
 /* Two holes: what falls in goes on from there. */
+/* On a small phone with large letters the rest scrolls under them. */
+.dj-holes, .dj-apps { position: sticky; z-index: 5; bottom: -8px; margin: 0 -4px -8px; padding: 0 4px 8px; background: linear-gradient(transparent, var(--full) 12px); }
 .dj-holes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .dj-holes[data-one] { grid-template-columns: 1fr; }
 .dj-hole { min-height: 84px; min-width: 0; padding: 12px 14px; display: grid; justify-items: center; align-content: center; gap: 5px; border-radius: 34px; background: var(--white); color: var(--night); text-align: center; transition: scale 260ms var(--ease-spring); }
@@ -71,15 +73,18 @@
 .dj-apps > button:active { scale: .94; }
 .dj-apps b { font-size: 1rem; line-height: 1.1; font-weight: 820; letter-spacing: -.02em; overflow-wrap: anywhere; }
 @keyframes dj-out { from { opacity: 0; transform: scale(.6); } }
-.dj-more { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 8px; margin: 6px 0 -8px; }
-.dj-other, .dj-come { min-height: 46px; padding: 0 14px; font-size: var(--t-small); font-weight: 760; }
-.dj-other { text-decoration: underline; text-underline-offset: 3px; }
-.dj-come { flex: 1 1 100%; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 23px; background: var(--glow); color: var(--ink); margin-bottom: 2px; transition: scale var(--press) var(--ease); }
+.dj-holes > div { position: relative; display: grid; min-width: 0; }
+.dj-other { position: absolute; top: 4px; right: 4px; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; color: var(--night); }
+/* To a friend: the time is a promise, so it is a button. */
+.dj-come { width: 100%; min-height: 50px; margin: 4px 0 9px; padding: 6px 16px; display: flex; align-items: center; justify-content: center; gap: 9px; border-radius: 25px; background: var(--glow); color: var(--ink); transition: scale var(--press) var(--ease); }
+.dj-come b { font-size: 1.0625rem; line-height: 1.15; font-weight: 820; letter-spacing: -.02em; }
 .dj-come:active { scale: .97; }
 .dj-come[data-state=busy] { opacity: .6; }
 @media (max-height: 700px) {
   .dj-head h1 { font-size: 1.6rem; }
   .dj-hole, .dj-apps > button { min-height: 72px; }
-  .dj-say { min-height: 2.2em; margin: 0 0 6px; }
+  .dj-land { height: 104px; }
+  .dj-say { min-height: 0; margin: 0 0 6px; }
+  .dj-hole b { font-size: 1rem; }
 }
 @media (prefers-reduced-motion: reduce) { .dj-one .dj-body > i, .dj-one .dj-wheel, .dj-apps > button { animation: none !important; } .dj-hole { transition: none; } }

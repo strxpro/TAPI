@@ -1,6 +1,7 @@
 /** The real app with the screens of the crew, an evening and the day plan, so a broken folder of another team does not stop these tests. */
 import { createRoot } from 'react-dom/client';
 import { data, engineInfo, onSessionNeeded, startApi, useOnline, useSession } from '../../../src/view/api';
+import dojazd from '../../../src/view/guest/dojazd';
 import ekipa from '../../../src/view/guest/ekipa';
 import kapsula from '../../../src/view/guest/kapsula';
 import lokal from '../../../src/view/guest/lokal';
@@ -22,7 +23,7 @@ function App() {
 }
 async function load() {
   const api = await startApi({ demo: () => import('../../../src/view/api/demo').then(({ createDemo }) => createDemo()) });
-  startShell({ api, features: [ekipa, relacje, kapsula, rozmowa, pokoj, lokal, miasto, mapa, plan, szukaj, wejscie, shellFeature], onSessionNeeded, onLinkFailed: linkFailed });
+  startShell({ api, features: [ekipa, relacje, kapsula, rozmowa, pokoj, lokal, miasto, mapa, dojazd, plan, szukaj, wejscie, shellFeature], onSessionNeeded, onLinkFailed: linkFailed });
   Object.assign(window, { data, router, sheets, worlds });
   return <App />;
 }
