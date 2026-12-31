@@ -51,7 +51,7 @@ export function Place({ venue, active }: { venue: VenueDetail; active: boolean }
   const copied = useAct(() => copyText(full), { done: t('copied'), net: false });
   const given = t('given', { date: f.date(venue.updatedAt ?? new Date(data.serverNow()).toISOString(), 'long', { now: data.serverNow() }) });
   const card = useAct(() => shareContact(venue, { page: makeLink('venue', venue.slug), ...(venue.updatedAt && { note: given }) }), { net: false });
-  const { website, instagram, facebook, googleReview, googleProfile } = venue.links;
+  const { website, instagram, facebook, googleReview } = venue.links;
   const second = venue.listing?.phone2;
   const rows: { icon: IconName; name: string; sub?: string; go(): void }[] = [
     ...(venue.phone ? [{ icon: 'phone' as const, name: venue.phone, sub: t('phone'), go: () => void phone.phone(venue.phone ?? '') }] : []),
@@ -60,7 +60,6 @@ export function Place({ venue, active }: { venue: VenueDetail; active: boolean }
     ...(website ? [{ icon: 'globe' as const, name: new URL(website).hostname.replace('www.', ''), sub: t('site'), go: () => void phone.url(website) }] : []),
     ...(instagram ? [{ icon: 'camera' as const, name: 'Instagram', go: () => void phone.url(instagram) }] : []),
     ...(facebook ? [{ icon: 'people' as const, name: 'Facebook', go: () => void phone.url(facebook) }] : []),
-    ...(googleProfile ? [{ icon: 'map' as const, name: t('googleProfile'), go: () => void phone.url(googleProfile) }] : []),
     ...(googleReview ? [{ icon: 'star' as const, name: t('googleReview'), go: () => void phone.url(googleReview) }] : []),
   ];
   return (

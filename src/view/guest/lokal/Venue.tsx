@@ -15,6 +15,7 @@ import { Card, rollTo } from './Card';
 import { copy } from './copy';
 import { Frames } from './Frames';
 import { Going } from './Going';
+import { Google } from './Google';
 import { Head, useTravel, type Shown } from './Head';
 import { Hours } from './Hours';
 import { Letter } from './Letter';
@@ -93,6 +94,7 @@ function Page({ venue, active, refetch, roll }: { venue: Shown; active: boolean;
           {hasMenuPart(whole) ? <MenuPart venue={whole} /> : null}
           <Going venue={whole} />
           {whole.listed ? null : <Opinions venue={whole} />}
+          <Google venue={whole} />
           <Hours venue={whole} />
           <Place venue={whole} active={active} />
           {/* Nobody reads letters there, so that comes after everything the place says about itself. */}

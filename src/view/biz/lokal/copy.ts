@@ -18,7 +18,7 @@ export const copy = defineCopy({
     // the card
     card: 'Wizytówka', name: 'Nazwa', nameCheck: 'Nową nazwę i adres najpierw sprawdzamy. Do tego czasu goście widzą dotychczasowe.', tagline: 'Jedno zdanie', about: 'Opis',
     language: 'Język opisu', missing: 'Puste. Goście przeczytają po polsku.', address: 'Adres', district: 'Dzielnica', phone: 'Telefon', website: 'Strona', instagram: 'Instagram', facebook: 'Facebook',
-    googleReview: 'Link do opinii Google', badLink: 'Ten adres tu nie pasuje', badPhone: 'Telefon ma same cyfry', price: 'Ceny', cheap: 'Tanio', middle: 'Średnio', dear: 'Drożej',
+    googleProfile: 'Wizytówka w Google Maps', googleReview: 'Link do opinii Google', badLink: 'Ten adres tu nie pasuje', badPhone: 'Telefon ma same cyfry', price: 'Ceny', cheap: 'Tanio', middle: 'Średnio', dear: 'Drożej',
     kind: 'Rodzaj', moods: 'Klimat', visibility: 'Czy goście widzą wizytówkę', back: 'Wróciły niezapisane zmiany',
     contact: 'Kontakt', required: 'To jest potrzebne',
     // the photos
@@ -43,7 +43,7 @@ export const copy = defineCopy({
     submit: 'Send', previewTitle: 'What a guest sees', previewHidden: 'Guests cannot see this yet', showAgain: 'Show to guests', photos: { one: '{count} photo', other: '{count} photos' },
     card: 'Page', name: 'Name', nameCheck: 'We check a new name and address first. Until then guests see the old ones.', tagline: 'One sentence', about: 'About',
     language: 'Language of the text', missing: 'Empty. Guests will read the Polish one.', address: 'Address', district: 'District', phone: 'Phone', website: 'Website', instagram: 'Instagram', facebook: 'Facebook',
-    googleReview: 'Google review link', badLink: 'This address does not belong here', badPhone: 'A phone number has only digits', price: 'Prices', cheap: 'Low', middle: 'Medium', dear: 'Higher',
+    googleProfile: 'Google Maps profile', googleReview: 'Google review link', badLink: 'This address does not belong here', badPhone: 'A phone number has only digits', price: 'Prices', cheap: 'Low', middle: 'Medium', dear: 'Higher',
     kind: 'Kind', moods: 'Mood', visibility: 'Can guests see the page', back: 'Your unsaved changes are back',
     contact: 'Contact', required: 'This is needed',
     photosTitle: 'Photos', cover: 'Main', makeCover: 'Make main', remove: 'Delete', removing: 'The photo is going', earlier: 'Earlier', later: 'Later', noPhotos: 'No photos', noPhotosText: 'One good photo of the inside is enough to start.',
@@ -66,7 +66,7 @@ export const copy = defineCopy({
     submit: 'Invia', previewTitle: 'Così lo vede un ospite', previewHidden: 'Gli ospiti non lo vedono ancora', showAgain: 'Mostra agli ospiti', photos: { one: '{count} foto', other: '{count} foto' },
     card: 'Scheda', name: 'Nome', nameCheck: 'Prima controlliamo il nuovo nome e indirizzo. Fino ad allora gli ospiti vedono quelli attuali.', tagline: 'Una frase', about: 'Descrizione',
     language: 'Lingua del testo', missing: 'Vuoto. Gli ospiti leggeranno il polacco.', address: 'Indirizzo', district: 'Quartiere', phone: 'Telefono', website: 'Sito', instagram: 'Instagram', facebook: 'Facebook',
-    googleReview: 'Link recensioni Google', badLink: 'Questo indirizzo non va bene qui', badPhone: 'Il telefono ha solo cifre', price: 'Prezzi', cheap: 'Bassi', middle: 'Medi', dear: 'Più alti',
+    googleProfile: 'Profilo su Google Maps', googleReview: 'Link recensioni Google', badLink: 'Questo indirizzo non va bene qui', badPhone: 'Il telefono ha solo cifre', price: 'Prezzi', cheap: 'Bassi', middle: 'Medi', dear: 'Più alti',
     kind: 'Tipo', moods: 'Atmosfera', visibility: 'Gli ospiti vedono la scheda', back: 'Sono tornate le modifiche non salvate',
     contact: 'Contatti', required: 'Questo serve',
     photosTitle: 'Foto', cover: 'Principale', makeCover: 'Principale', remove: 'Elimina', removing: 'La foto se ne va', earlier: 'Prima', later: 'Dopo', noPhotos: 'Senza foto', noPhotosText: 'Una bella foto dell’interno basta per iniziare.',

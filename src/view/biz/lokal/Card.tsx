@@ -13,7 +13,7 @@ import { Ask, Input, LeaveAsk, Refused, Title, Trouble, useBiz, useLeave, useWor
 import { linkOf } from './links';
 import './venue.css';
 
-const LINKS = ['website', 'instagram', 'facebook', 'googleReview'] as const;
+const LINKS = ['website', 'instagram', 'facebook', 'googleProfile', 'googleReview'] as const;
 type LinkKey = (typeof LINKS)[number];
 
 /** What stands in the fields. Links and the phone stay as they were typed until they are sent. */
@@ -38,7 +38,7 @@ const formOf = (venue: BizVenue): Form => ({
   address: venue.pendingChange?.address ?? venue.address,
   district: venue.district ?? '',
   phone: venue.phone ?? '',
-  links: { website: venue.links.website ?? '', instagram: venue.links.instagram ?? '', facebook: venue.links.facebook ?? '', googleReview: venue.links.googleReview ?? '' },
+  links: { website: venue.links.website ?? '', instagram: venue.links.instagram ?? '', facebook: venue.links.facebook ?? '', googleProfile: venue.links.googleProfile ?? '', googleReview: venue.links.googleReview ?? '' },
   priceLevel: venue.priceLevel,
   moods: venue.moods,
 });

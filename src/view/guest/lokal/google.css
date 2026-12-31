@@ -1,0 +1,19 @@
+/* ── „Oceny i zdjęcia w Google”: three pins that lean on each other and jump under the finger ── */
+.l-google { position: relative; display: block; width: 100%; min-height: 188px; padding: 20px 20px 18px; overflow: hidden; border-radius: var(--r-card); background: var(--glow); color: var(--ink); text-align: left; isolation: isolate; transition: transform var(--press) var(--ease); }
+.l-google:active { transform: scale(.985); }
+.l-google > strong { display: block; max-width: 7.4em; font-family: var(--font-head); font-size: calc(30px + var(--more)); font-weight: 900; letter-spacing: -.025em; line-height: 1; text-wrap: balance; }
+.l-google > small { display: flex; align-items: center; gap: 6px; margin-top: 14px; font-size: .9375rem; font-weight: 700; color: var(--sub); }
+.l-google-pins { position: absolute; z-index: -1; right: 6px; bottom: -14px; display: flex; }
+.l-google-pins > i { position: relative; display: block; margin-left: -34px; color: var(--full); transform: translateY(120%) rotate(0deg); transform-origin: 50% 100%; transition: transform .62s var(--ease-spring); }
+.l-google-pins > i:nth-child(2) { z-index: 1; color: var(--ink); transition-delay: .07s; }
+.l-google-pins > i:nth-child(3) { transition-delay: .14s; }
+.l-google-pins > i > svg + svg { position: absolute; left: 50%; top: 45%; translate: -50% -50%; color: var(--onfull); }
+.l-google-pins > i:nth-child(2) > svg + svg { color: var(--surf); }
+.l-google[data-here] > .l-google-pins > i:nth-child(1) { transform: rotate(-13deg); }
+.l-google[data-here] > .l-google-pins > i:nth-child(2) { transform: translateY(-20px); }
+.l-google[data-here] > .l-google-pins > i:nth-child(3) { transform: rotate(13deg); }
+.l-google[data-here]:active > .l-google-pins > i { transition-delay: 0s; transition-duration: .3s; }
+.l-google[data-here]:active > .l-google-pins > i:nth-child(1) { transform: translate(-8px, -10px) rotate(-21deg); }
+.l-google[data-here]:active > .l-google-pins > i:nth-child(2) { transform: translateY(-34px); }
+.l-google[data-here]:active > .l-google-pins > i:nth-child(3) { transform: translate(8px, -10px) rotate(21deg); }
+@media (prefers-reduced-motion: reduce) { .l-google-pins > i { transition: none; } }
