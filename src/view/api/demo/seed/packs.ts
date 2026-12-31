@@ -3,7 +3,7 @@
  * towns, or with a link or a stand of one of its places, and from then on it is there at every start.
  */
 import { LISTED } from '../../../assets/lokale/spis';
-import { cleanCode, type TownId } from '../../contract';
+import { cleanCode, type TownId, type TownRef } from '../../contract';
 import { distanceM } from '../rules/venues';
 import { townById } from '../towns';
 import type { Part } from './index';
@@ -21,15 +21,15 @@ interface Pack {
 const words = (...lists: string[]): ReadonlySet<string> => new Set(lists.flatMap((list) => list.split(' ')));
 
 /** Real places of the towns in `assets/lokale`, a pack for each town. */
-const listed = Object.fromEntries(Object.entries(LISTED).map(([id, { town, towns, names, read }]) => {
-  const near = words(towns);
+const listed = Object.fromEntries(Object.entries(LISTED).map(([id, { name, slugs, read }]) => {
+  const all = slugs.split(' ');
   const pack: Pack = {
     at: id,
-    covers: (asked) => near.has(asked),
-    names: words(names),
+    covers: (asked) => asked === id,
+    names: new Set([...all, ...all.map((slug) => `v-${slug}`)]),
     read: async () => {
       const { places, files } = (await read()).default;
-      return listedSeed(town, places, files);
+      return listedSeed({ id, name: { pl: name, en: name, it: name }, country: id.slice(0, 2).toUpperCase() as TownRef['country'] }, places, files);
     },
   };
   return [id, pack];

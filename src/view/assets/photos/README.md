@@ -1,6 +1,6 @@
 # Zdjęcia przykładowe
 
-26 zdjęć, 10 rzeczy wyciętych ze zdjęć (`wycinek-…`, przezroczyste tło) i 10 rzeczy do kategorii i pustych miejsc (`rzecz-…`). W aplikacji razem 1,1 MB: zdjęcie waży najwyżej 28–32 kB. Gdzie jest `.avif`, aplikacja bierze jego, a `.webp` o tej samej nazwie i tych samych wymiarach zostaje dla strony (`web/`, obrazek do udostępniania nie czyta AVIF) i nie wchodzi do pliku aplikacji. Każdy obejrzany na jasnym i na ciemnym tle.
+26 zdjęć, 10 rzeczy wyciętych ze zdjęć (`wycinek-…`, przezroczyste tło) i 10 rzeczy do kategorii i pustych miejsc (`rzecz-…`). W aplikacji razem 0,9 MB: zdjęcie waży najwyżej 28–32 kB. Gdzie jest `.avif`, aplikacja bierze jego, a `.webp` o tej samej nazwie i tych samych wymiarach zostaje dla strony (`web/`, obrazek do udostępniania nie czyta AVIF) i nie wchodzi do pliku aplikacji. Każdy obejrzany na jasnym i na ciemnym tle.
 
 - `photos.json`: lista zdjęć (`id`, plik, wymiary, temat, kolor, `hue`: odcień policzony przez `src/view/api/tint.ts`, `focal`: punkt, który zostaje przy cięciu, `cut`: rzecz przed oknem) i rzeczy (`things`).
 - `outlines.json`: obrysy rzeczy i wycinków jako ścieżki SVG w wymiarach pliku. Do pustych miejsc „tu wkleisz swoje”.
@@ -42,25 +42,25 @@ Co zmienione: wszystkie przycięte i zmniejszone, część ma lekko zmienioną j
 | miasto-wisla.webp | Łabędzie na Wiśle w Krakowie po zachodzie słońca | 480 × 593 | 22 KB | https://www.pexels.com/photo/37115347/ |
 | miasto-panorama.avif | Zachód słońca i balon widokowy nad Krakowem | 600 × 741 | 8 KB | https://www.pexels.com/photo/37569463/ |
 | miasto-florianska.avif | Ulica Floriańska w Krakowie rano, latarnia i wieże Mariackie | 560 × 694 | 13 KB | https://www.pexels.com/photo/971512/ |
-| wycinek-kawa.webp | Filiżanka kawy z góry | 600 × 573 | 25 KB | https://www.pexels.com/photo/544113/ |
-| wycinek-croissanty.webp | Dwa croissanty | 700 × 497 | 32 KB | https://www.pexels.com/photo/5436438/ |
-| wycinek-swieca.webp | Świeca na mosiężnym kole | 342 × 620 | 19 KB | https://www.pexels.com/photo/8085960/ |
-| wycinek-ramen.webp | Miska ramenu z łyżką | 760 × 607 | 32 KB | https://www.pexels.com/photo/36511368/ |
-| wycinek-pizza.webp | Pizza z góry | 632 × 640 | 42 KB | https://www.pexels.com/photo/19260786/ |
-| wycinek-lody.webp | Lody w rożku, w ręce | 542 × 634 | 20 KB | https://www.pexels.com/photo/9227762/ |
-| wycinek-plyta.webp | Płyta winylowa | 640 × 639 | 30 KB | https://www.pexels.com/photo/3391925/ |
-| wycinek-burger.webp | Burger na talerzu, w ręce | 768 × 860 | 36 KB | https://www.pexels.com/photo/16767766/ |
-| wycinek-trabka.webp | Złota trąbka | 720 × 448 | 38 KB | https://www.pexels.com/photo/12266889/ |
-| wycinek-lemoniada.webp | Szklanka lemoniady | 243 × 520 | 15 KB | https://www.pexels.com/photo/27548800/ |
-| rzecz-lody.webp | Rożek z kilkoma gałkami lodów | 347 × 460 | 18 KB | https://www.pexels.com/photo/38947720/ |
-| rzecz-kawa.webp | Cappuccino w błękitnej filiżance | 420 × 299 | 10 KB | https://www.pexels.com/photo/1714950/ |
-| rzecz-burger.webp | Wysoki burger z czterema kotletami | 362 × 400 | 25 KB | https://www.pexels.com/photo/12325114/ |
-| rzecz-latarnia.webp | Zapalona latarnia naftowa | 219 × 480 | 17 KB | https://www.pexels.com/photo/3163880/ |
-| rzecz-ksiazki.webp | Wieża książek na stołku | 248 × 520 | 13 KB | https://www.pexels.com/photo/7034645/ |
-| rzecz-mariacki.webp | Wieże kościoła Mariackiego | 253 × 520 | 24 KB | https://www.pexels.com/photo/46273/ |
-| rzecz-hortensje.webp | Bukiet hortensji | 393 × 440 | 24 KB | https://www.pexels.com/photo/36186130/ |
-| rzecz-rower.webp | Zielony rower miejski | 420 × 259 | 29 KB | https://www.pexels.com/photo/6630622/ |
-| rzecz-tort.webp | Kawałek tęczowego tortu | 440 × 299 | 20 KB | https://www.pexels.com/photo/22674098/ |
-| rzecz-kapelusz.webp | Słomkowy kapelusz | 220 × 174 | 8 KB | https://www.pexels.com/photo/4394267/ |
+| wycinek-kawa.avif | Filiżanka kawy z góry | 600 × 573 | 15 KB | https://www.pexels.com/photo/544113/ |
+| wycinek-croissanty.avif | Dwa croissanty | 700 × 497 | 16 KB | https://www.pexels.com/photo/5436438/ |
+| wycinek-swieca.avif | Świeca na mosiężnym kole | 342 × 620 | 10 KB | https://www.pexels.com/photo/8085960/ |
+| wycinek-ramen.avif | Miska ramenu z łyżką | 760 × 607 | 17 KB | https://www.pexels.com/photo/36511368/ |
+| wycinek-pizza.avif | Pizza z góry | 632 × 640 | 31 KB | https://www.pexels.com/photo/19260786/ |
+| wycinek-lody.avif | Lody w rożku, w ręce | 542 × 634 | 10 KB | https://www.pexels.com/photo/9227762/ |
+| wycinek-plyta.avif | Płyta winylowa | 640 × 639 | 17 KB | https://www.pexels.com/photo/3391925/ |
+| wycinek-burger.avif | Burger na talerzu, w ręce | 768 × 860 | 20 KB | https://www.pexels.com/photo/16767766/ |
+| wycinek-trabka.avif | Złota trąbka | 720 × 448 | 22 KB | https://www.pexels.com/photo/12266889/ |
+| wycinek-lemoniada.avif | Szklanka lemoniady | 243 × 520 | 7 KB | https://www.pexels.com/photo/27548800/ |
+| rzecz-lody.avif | Rożek z kilkoma gałkami lodów | 347 × 460 | 12 KB | https://www.pexels.com/photo/38947720/ |
+| rzecz-kawa.avif | Cappuccino w błękitnej filiżance | 420 × 299 | 6 KB | https://www.pexels.com/photo/1714950/ |
+| rzecz-burger.avif | Wysoki burger z czterema kotletami | 362 × 400 | 15 KB | https://www.pexels.com/photo/12325114/ |
+| rzecz-latarnia.avif | Zapalona latarnia naftowa | 219 × 480 | 9 KB | https://www.pexels.com/photo/3163880/ |
+| rzecz-ksiazki.avif | Wieża książek na stołku | 248 × 520 | 7 KB | https://www.pexels.com/photo/7034645/ |
+| rzecz-mariacki.avif | Wieże kościoła Mariackiego | 253 × 520 | 14 KB | https://www.pexels.com/photo/46273/ |
+| rzecz-hortensje.avif | Bukiet hortensji | 393 × 440 | 14 KB | https://www.pexels.com/photo/36186130/ |
+| rzecz-rower.avif | Zielony rower miejski | 420 × 259 | 19 KB | https://www.pexels.com/photo/6630622/ |
+| rzecz-tort.avif | Kawałek tęczowego tortu | 440 × 299 | 11 KB | https://www.pexels.com/photo/22674098/ |
+| rzecz-kapelusz.avif | Słomkowy kapelusz | 220 × 174 | 6 KB | https://www.pexels.com/photo/4394267/ |
 
 Nazwy ze szkicu, z którego pochodzi wygląd: `f-mlask`, `w-mlask` → `wycinek-burger`, `burger-1`; `f-siorb` → `wycinek-ramen`; `f-galgan` → `wycinek-lody`; `f-kromus` → `wycinek-croissanty`; `c-kawa`, `c-pizza`, `c-swieca`, `c-winyl`, `c-trabka` → `wycinek-kawa`, `-pizza`, `-swieca`, `-plyta`, `-trabka`; `c-capp` → `rzecz-kawa`; `c-burger`, `c-lody`, `c-latarnia`, `c-ksiazki`, `c-mariacki`, `c-rower`, `c-kapelusz` → `rzecz-…`; `c-hortensja` → `rzecz-hortensje`; `c-ciasto` → `rzecz-tort`; `p-ogrod`, `p-scena`, `p-wisla` → `ogrod-2`, `scena-2`, `miasto-wisla`.

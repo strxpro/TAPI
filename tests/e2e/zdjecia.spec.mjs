@@ -20,6 +20,8 @@ check('galeria: pierwsze zdjęcie jest w aplikacji, następne z sieci, przy każ
   await expect(at.locator('a')).toHaveAttribute('href', /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
   await h.drag(top(h).locator('.l-reel'), [-190, 0], { ms: 120 });
   await expect(at).toContainText(/Zdjęcie\s2\sz\s4/);
+  // A browser may take a tap right after a flick for the end of the flick.
+  await h.wait(700);
   await h.tap(top(h).locator('.l-thumbs button').last());
   await expect(at).toContainText('zdjęcie poglądowe');
   await expect.poll(async () => (await drawn(top(h).locator('.l-reel img'))).filter(Boolean).length).toBe(4);

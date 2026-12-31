@@ -5,7 +5,7 @@ Pliki robi `python3 tools/lokale.py <folder z danymi> [miasto …]`; ręcznie zm
 - `<miasto>.json`: co wiemy o każdym lokalu: źródła z datą, godziny albo zdanie zamiast nich, menu z uwagą, skąd są ceny. Ten sam plik wczytuje panel (zdjęć nie rusza).
 - `<miasto>/`: **jedno zdjęcie główne na lokal**, AVIF, 10–22 kB. Jest w pliku aplikacji, więc działa bez sieci.
 - `assets/foto/<miasto>/`: cała reszta galerii i zdjęcia dań. `tools/preview.mjs` kładzie je na wgrywanej stronie pod `/foto/`, a aplikacja bierze je z adresu w `src/view/config/foto.ts`. Bez sieci galeria ma samo zdjęcie główne, a danie pokazuje swoją wyciętą rzecz.
-- `spis.ts`: miejscowości, które zna pokaz, i okoliczne, którym je pokazuje.
+- `spis.ts`: miejscowości, które zna pokaz. Okoliczne dostają lokale najbliższej z nich same.
 
 **Skąd zdjęcie** (`kind`), zawsze widać pod dużym zdjęciem:
 

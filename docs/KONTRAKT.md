@@ -479,7 +479,7 @@ Prawdziwe miejsce, którego nie ma jeszcze w TAPI. Dane są z tego, co samo o so
 - **Panel:** „Lokalu nie ma jeszcze w TAPI” w nowym lokalu (strona, telefon, data) albo „Z pliku”. Plik to lista `ListedInput`, taka jak `src/view/assets/lokale/skoczow.json`. `key` to adres lokalu: ten sam `key` drugi raz zmienia całą wizytówkę i menu, zdjęć nie rusza. Lokal, który ma już zespół, nie da się nadpisać (`duplicate_venue`).
 - `town` w pliku jest dla lokali z brzegu miasta, którym bliżej do środka sąsiedniej wsi. Bez niego decyduje pinezka.
 - Aplikacja otwiera tylko https. Strona bez https może być źródłem (sam napis), nie może być guzikiem „Strona”.
-- Nowe miasto do pokazu: `python3 tools/lokale.py <folder z danymi> <miasto>`. Zdjęcia: `photos[]` (galeria) i `dishPhotos[]` (same dania), danie wskazuje swoje przez `photo`. `NEAR` w tym pliku mówi, gościom których miejscowości pokazać te lokale jako najbliższe.
+- Nowe miasto do pokazu: `python3 tools/lokale.py <folder z danymi> <miasto>`. Zdjęcia: `photos[]` (galeria) i `dishPhotos[]` (same dania), danie wskazuje swoje przez `photo`. Goście okolicznych miejscowości bez własnych lokali dostają je same, z najbliższego miasta.
 
 ## Stojak
 

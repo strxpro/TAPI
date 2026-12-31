@@ -31,15 +31,6 @@ PLACE_KB = 22
 # From the net: the shorter side in pixels and the most kilobytes.
 GALLERY, DISH = (820, 78), (560, 40)
 
-# Towns whose guests should see it as „the nearest places”: ids of src/view/api/towns/list.ts, the test knows them.
-NEAR = {
-    'pl-skoczow': 'pl-ustron pl-wisla pl-goleszow pl-debowiec pl-brenna pl-strumien pl-chybie pl-jasienica',
-    'pl-krakow': '',
-    'pl-cieszyn': 'pl-goleszow pl-debowiec pl-hazlach pl-istebna',
-    'pl-pszczyna': 'pl-goczalkowice-zdroj pl-czechowice-dziedzice pl-tychy pl-kobior pl-suszec pl-miedzna pl-strumien',
-    'it-santa-teresa-gallura': 'it-palau it-la-maddalena it-arzachena it-olbia it-aglientu it-tempio-pausania it-trinita-d-agultu-e-vignola',
-}
-
 NAMES = {'pl-skoczow': 'Skoczów', 'pl-krakow': 'Kraków', 'pl-cieszyn': 'Cieszyn', 'pl-pszczyna': 'Pszczyna', 'it-santa-teresa-gallura': 'Santa Teresa Gallura'}
 MOOD = {'pl': 'zdjęcie poglądowe', 'en': 'illustrative photo', 'it': 'foto indicativa'}
 
@@ -277,14 +268,11 @@ def main():
         places = json.loads(path.read_text())
         towns.append((places[0]['town'], path.stem, NAMES[places[0]['town']], [place['key'] for place in places]))
     lines = ['/** Made by tools/lokale.py. Never edited by hand. Real places of these towns: `demo/seed/packs.ts` reads them when somebody looks there. */',
-             "import type { TownRef } from '../../api/contract';", "import type { ListedPlace } from '../../api/demo/seed/listed';", '',
-             'export interface ListedTown {', '  town: TownRef;', '  /** Its own guests, and those of the towns around who have nothing nearer. */', '  towns: string;',
-             '  /** Ids and slugs of its places, for links. */', '  names: string;',
+             "import type { ListedPlace } from '../../api/demo/seed/listed';", '',
+             'export interface ListedTown {', '  name: string;', '  /** Slugs of its places, for links. */', '  slugs: string;',
              '  read(): Promise<{ default: { places: ListedPlace[]; files: Record<string, unknown> } }>;', '}', '', 'export const LISTED = {']
     for town_id, slug, name, keys in towns:
-        same = ', '.join(f"{code}: '{name}'" for code in ('pl', 'en', 'it'))
-        lines += [f"  '{town_id}': {{", f"    town: {{ id: '{town_id}', name: {{ {same} }}, country: '{town_id[:2].upper()}' }},", f"    towns: '{(town_id + ' ' + NEAR.get(town_id, '')).strip()}',",
-                  f"    names: '{' '.join('v-' + key for key in keys)} {' '.join(keys)}',", f"    read: () => import('./{slug}'),", '  },']
+        lines += [f"  '{town_id}': {{", f"    name: '{name}',", f"    slugs: '{' '.join(keys)}',", f"    read: () => import('./{slug}'),", '  },']
     lines += ['} satisfies Record<string, ListedTown>;', '']
     (OUT / 'spis.ts').write_text('\n'.join(lines))
 
