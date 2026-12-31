@@ -67,6 +67,7 @@ Wszystko z `../../kit`. Ekran nie ma własnych kolorów, czasów ani wibracji. P
 | `Stepper`, `Days`, `Times` | liczba osób, dzień, godzina |
 | `Slide` | „Przesuń, żeby odebrać”; `onDone` zwraca `false` = wraca |
 | `Hold`, `Decide` | przytrzymaj (usuwanie); karta tak/nie w kolejce |
+| `Wachlarz` | wybór jednym ruchem palca: przytrzymaj, przesuń po znakach, puść na jednym; puszczenie obok chowa. `choices value at finger room over floor onPick onClose`. Miejsce, które się trzyma, samo zatrzymuje przewijanie (opis w pliku) |
 | `ScanFrame` | ramka skanera; obraz z kamery leży pod nią |
 
 ## Stany i rozmowa

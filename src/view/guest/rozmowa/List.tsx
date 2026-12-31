@@ -17,8 +17,8 @@ export interface Held {
   bubble: HTMLElement;
   x: number;
   y: number;
-  /** Still under the finger: it may slide on to a reaction. `false` = opened by keys, a mouse or after the finger had gone. */
-  finger: boolean;
+  /** The pointer that still holds it: it may slide on to a reaction. `null` = opened by keys, a mouse or after the finger had gone. */
+  finger: number | null;
 }
 export interface ListHandle {
   toEnd(): void;
@@ -246,9 +246,9 @@ export function List({ ref, items, active, hasOlder, loadingOlder, olderError, o
         finger.mode = 'held';
         mute = true;
         feel('zatrzask');
-        const { item, bubble, x, y } = finger;
+        const { id, item, bubble, x, y } = finger;
         delete bubble.dataset.held;
-        now.current.onHold({ item, bubble, x, y, finger: true });
+        now.current.onHold({ item, bubble, x, y, finger: id });
       }, HOLD_MS);
     };
     const move = (event: PointerEvent) => {
@@ -304,7 +304,7 @@ export function List({ ref, items, active, hasOlder, loadingOlder, olderError, o
       const found = itemAt(event.target);
       if (!found) return;
       event.preventDefault();
-      if (!finger && !mute) now.current.onHold({ item: found.item, bubble: found.bubble, x: event.clientX, y: event.clientY, finger: false });
+      if (!finger && !mute) now.current.onHold({ item: found.item, bubble: found.bubble, x: event.clientX, y: event.clientY, finger: null });
     };
     const keys = (event: KeyboardEvent) => {
       if ((event.key !== 'Enter' && event.key !== ' ') || !(event.target instanceof HTMLElement) || !event.target.matches('[data-bubble]')) return;
@@ -312,7 +312,7 @@ export function List({ ref, items, active, hasOlder, loadingOlder, olderError, o
       if (!found) return;
       event.preventDefault();
       const rect = found.bubble.getBoundingClientRect();
-      now.current.onHold({ item: found.item, bubble: found.bubble, x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, finger: false });
+      now.current.onHold({ item: found.item, bubble: found.bubble, x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, finger: null });
     };
     all.addEventListener('pointerdown', down);
     window.addEventListener('pointermove', move);

@@ -20,9 +20,9 @@ import './talk.css';
 
 type Change = ReturnType<typeof useTalk>['change'];
 
-export default function About({ params: { talkId }, entryKey }: ScreenProps<'guest.talk-about'>) {
+export default function About({ params: { talkId }, entryKey, active }: ScreenProps<'guest.talk-about'>) {
   const t = useT(copy);
-  const { talk, status, error, retry, change } = useTalk(talkId, { active: false });
+  const { talk, status, error, retry, change } = useTalk(talkId, { active });
   useLight(entryKey, talk ? hueOf(talk.theme) : null);
   return (
     <div className="t-room" {...(talk && barwa(hueOf(talk.theme)))}>
