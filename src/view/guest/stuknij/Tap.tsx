@@ -34,7 +34,8 @@ export default function Tap({ active }: ScreenProps<'guest.tap'>) {
   const [typed, setTyped] = useState(0);
   const [asking, setAsking] = useState(false);
   const [{ pin }] = useState(sizes);
-  const staff = useAccess('biz') === 'open' && Boolean(useSession()?.me);
+  const signedIn = Boolean(useSession()?.me);
+  const staff = useAccess('biz') === 'open' && signedIn;
   const nfc = boot.can.nfc === 'system';
 
   useEffect(() => {
