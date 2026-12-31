@@ -587,7 +587,7 @@ Supabase Realtime może kiedyś przysyłać samo „coś się zmieniło” (bez 
 
 **Karty.** Wydarzenie, oferta i moja rezerwacja (`event`, `offer`, `booking` w `talks.send`) to karty, nie kopie: mówią, co jest prawdą teraz. Odwołane wydarzenie, wyprzedana oferta i nieaktualny stolik zmieniają się w rozmowie same, najpóźniej po minucie. Rezerwację wysyła tylko jej właściciel. Druga osoba widzi lokal, dzień, godzinę i liczbę osób. Notatki, telefonu i nazwiska nie widzi.
 
-**Podaj dalej** (`talks.forward`): do `TALK.forwardTo` rozmów naraz, bez autora, z napisem „podane dalej”. Można podać tekst, lokal, plan, wydarzenie i ofertę, a zdjęcie i głosówkę tylko swoje. Ankiety, losowania, „Jestem tu” i rezerwacji podać się nie da. `canForward(message)` mówi to ekranowi, zanim ktoś naciśnie.
+**Podaj dalej** (`talks.forward`): do `TALK.forwardTo` rozmów naraz, bez autora, z napisem „podane dalej”. Można podać tekst, lokal, plan, wydarzenie, ofertę i zwykłą naklejkę, a zdjęcie i głosówkę tylko swoje. Ankiety, losowania, „Jestem tu” i rezerwacji podać się nie da. `canForward(message)` mówi to ekranowi, zanim ktoś naciśnie.
 
 **Szukanie** patrzy tylko w jedną rozmowę i tylko w to, co i tak widzę. Bez ogonków, od `TALK.searchMin` liter. Usunięte wiadomości nie wracają.
 

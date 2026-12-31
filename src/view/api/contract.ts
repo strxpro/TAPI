@@ -2503,7 +2503,7 @@ export interface Methods {
   'collections.remove': W<'user', { collectionId: Id }, Ok>;
   /**
    * The lists kept so far on the phone. One with the same name gets the missing places, places that are gone are left
-   * out, and nothing already here is removed. The engine calls it by itself after signing in.
+   * out, and nothing already here is removed. Called through `moveCollections` from src/view/api after signing in.
    */
   'collections.import': W<'user', { collections: { name: string; venueIds: Id[] }[] }, Collection[]>;
 
