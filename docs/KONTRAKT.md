@@ -480,6 +480,12 @@ Prawdziwe miejsce, którego nie ma jeszcze w TAPI. Dane są z tego, co samo o so
 - `town` w pliku jest dla lokali z brzegu miasta, którym bliżej do środka sąsiedniej wsi. Bez niego decyduje pinezka.
 - Aplikacja otwiera tylko https. Strona bez https może być źródłem (sam napis), nie może być guzikiem „Strona”.
 - Nowe miasto do pokazu: `python3 tools/lokale.py <folder z danymi> <miasto>`. Zdjęcia: `photos[]` (galeria) i `dishPhotos[]` (same dania), danie wskazuje swoje przez `photo`. Goście okolicznych miejscowości bez własnych lokali dostają je same, z najbliższego miasta.
+- **Miasta, które już mają swoje lokale:** Skoczów (8), Cieszyn (6), Pszczyna (6), Kraków (9), Santa Teresa Gallura (10). Ich numery stoją w `WITH_PLACES` (`src/view/api/towns/names.ts`): wybór miejscowości pokazuje je od razu jako kafle, a przy pisaniu stoją przed innymi. Nowe miasto dopisz tam razem z danymi, test w `towns.test.ts` pilnuje, żeby lista zgadzała się ze `spis.ts`.
+- **Główne zdjęcie i wycięta rzecz** lokalu to `LOOK` w `tools/lokale.py`. Rzecz ucięta brzegiem zdjęcia nie może wychodzić z okna: wtedy zostaje samo zdjęcie, bez wycinanki.
+- **Dni inne niż zwykle** (przerwa konserwatorska, sylwester) to `DAYS` w `tools/lokale.py`, w aplikacji `exceptions`. Kilka takich samych dni pod rząd karta pisze jednym wierszem, a w godzinach pokazuje siedem najbliższych dni takimi, jakie będą. Lokal z listy, o którym nie wiemy, jak pracuje w święto, mówi wtedy „Dziś godziny mogą być inne. Zadzwoń, zanim ruszysz.” (`src/view/guest/lokal/holiday.ts`).
+- **„Menu” jest dla tych, którzy gotują.** Muzeum, kino i wieża mają „Bilety”, sklep „W sklepie” (`menuWord` w `guest/lokal/parts.tsx`).
+- **Do odświeżenia:** Zamek w Pszczynie otwiera się sam 19 stycznia 2027. Skansen ma inne godziny od 1 lutego, Wieża Piastowska od 1 marca, zamek od lipca. Tego aplikacja sama nie zmieni, mówi o tym dopisek przy godzinach (`hoursNote`), a zakresy leżą w danych miasta w `season.ranges`. Wszystkie dane są z 31 grudnia 2026.
+- Test palcem przez każdy z tych lokali: `node --test tests/e2e/miasta.spec.mjs` (telefon, strona, trasa, zapis, zaproszenie, galeria, menu z cenami, Google, szukanie po nazwie i po daniu).
 
 ## Stojak
 
