@@ -12,6 +12,7 @@ const show = async (h) => {
 test('[B-RELACJE-01, B-RELACJE-02] relacja ze zdjęciem: przerwane wysyłanie czeka, potem wychodzi i daje się zdjąć', async () => {
   const h = await phone({ native: { 'photo.get': picture } });
   await tab(h, 'Oferty');
+  await part(h, 'story-new');
   await write(h, 'Jedno zdanie', 'Burgery prosto z rusztu');
   await faults(h, { 'media.upload': { code: 'offline', times: 1 } });
   await press(h, 'Galeria', 1500);
@@ -20,6 +21,12 @@ test('[B-RELACJE-01, B-RELACJE-02] relacja ze zdjęciem: przerwane wysyłanie cz
   await press(h, '6 h');
   await expect(h.page.getByLabel('Jedno zdanie')).toHaveValue('Burgery prosto z rusztu');
   await show(h);
+  // What has just gone out opens at once: the same story as a picture for Instagram.
+  await press(h, 'Wyślij na Instagram', 2500);
+  const sent = h.calls('share.image').at(-1).params;
+  expect(sent.name).toBe('relacja');
+  expect(sent.base64.length).toBeGreaterThan(20_000);
+  await back(h);
   const row = h.page.getByRole('button', { name: /Burgery prosto z rusztu/ }).first();
   await expect(row).toContainText('Jeszcze');
   await row.evaluate((element) => element.scrollIntoView({ block: 'center' }));
@@ -37,6 +44,7 @@ test('[B-RELACJE-01, B-RELACJE-02] relacja ze zdjęciem: przerwane wysyłanie cz
 test('[B-RELACJE-02] odmowa dostępu do aparatu prowadzi do ustawień', async () => {
   const h = await phone({ native: { 'photo.get': { status: 'denied' } } });
   await tab(h, 'Oferty');
+  await part(h, 'story-new');
   await press(h, 'Aparat');
   await press(h, 'Otwórz ustawienia');
   expect(h.calls('open').length + h.calls('settings').length).toBeGreaterThan(0);

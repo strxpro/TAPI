@@ -16,10 +16,10 @@ export default function Look({ params: { offer, venueId } }: SheetProps<'biz-off
       <div {...guest} className="b-look" inert>
         <OfferBlock offer={{
           id: 'look', venue: { id: venueId, slug: venue?.slug ?? '', name: venue?.name ?? '', kind: venue?.kind ?? 'other', cover: null },
-          title: offer.title, terms: offer.terms, reward: offer.reward, photo: null, cost: offer.cost, validTo: offer.validTo, window: offer.window, left: offer.stock, my: { canClaim: true, why: null },
+          title: offer.title, terms: offer.terms, reward: offer.reward, photo: null, cost: offer.cost, validTo: offer.validTo, window: offer.window, ...(offer.audience && { audience: offer.audience }), ...(offer.keep && { keep: offer.keep }), left: offer.stock, my: { canClaim: true, why: null },
         }} />
       </div>
-      <p className="b-hint">{t('lookText')}</p>
+      {offer.cost ? <p className="b-hint">{t('lookText')}</p> : null}
     </div>
   );
 }

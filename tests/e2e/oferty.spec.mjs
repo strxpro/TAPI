@@ -138,3 +138,27 @@ test('[B-OFERTY-03] błąd zapisu nic nie gubi, podwójne stuknięcie robi jedn�
   await expect(h.page.getByRole('button', { name: /^Ciastko do kawy\. Działa/ })).toHaveCount(1);
   await h.close();
 });
+
+test('[B-OFERTY-07] dla kogo i na jak długo: kupon od trzeciej wizyty na siedem dni zostaje taki po zapisie', async () => {
+  const h = await phone();
+  await tab(h, 'Oferty');
+  await part(h, 'offer-new');
+  await write(h, TITLE, 'Ciasto dla stałych');
+  await press(h, 'Od 3. wizyty');
+  await press(h, '+ Od której wizyty');
+  const waits = () => h.page.getByRole('radiogroup', { name: 'Ile czeka po wzięciu' }).last().getByRole('radio', { name: '7 dni' });
+  await waits().evaluate((element) => element.scrollIntoView({ block: 'center' }));
+  await h.wait(200);
+  await h.tap(waits());
+  await publish(h);
+  const card = h.page.getByRole('button', { name: /^Ciasto dla stałych\. Działa/ });
+  await expect(card).toContainText('Od 4. wizyty');
+  await card.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+  await h.wait(200);
+  await h.tap(card);
+  await h.wait(900);
+  await expect(h.page.getByRole('radio', { name: 'Od 4. wizyty' }).last()).toBeChecked();
+  await expect(waits()).toBeChecked();
+  expect(h.errors).toEqual([]);
+  await h.close();
+});

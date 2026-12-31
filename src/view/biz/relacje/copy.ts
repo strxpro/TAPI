@@ -2,6 +2,7 @@ import { defineCopy } from '../../i18n/core';
 
 export const copy = defineCopy({
   pl: {
+    share: 'Wyślij na Instagram', noImage: 'Nie udało się zrobić obrazu. Spróbuj jeszcze raz.',
     newStory: 'Nowa relacja', newEvent: 'Nowe wydarzenie', camera: 'Aparat', gallery: 'Galeria', noPhoto: 'Bez zdjęcia', again: 'Spróbuj ponownie', photoLost: 'Zdjęcie nie doszło. Czeka tutaj, nic nie trzeba wybierać drugi raz.',
     deal: 'Okazja', menuDay: 'Menu dnia', example: 'Co ogłaszasz? Np. winylowy czwartek, 20:00', sentenceHere: 'Tu pojawi się twoje zdanie', publishStory: 'Opublikuj relację', outShort: 'Goście już ją widzą', noOffers: 'Nie masz teraz działającej oferty. Relacja poprowadzi do wizytówki.', noEvents: 'Nie masz teraz wydarzenia. Relacja poprowadzi do wizytówki.', planShort: 'Zdjęcie i zdanie, które goście widzą na górze Odkrywaj. Próba PRO jest za darmo.',
     titleExample: 'np. Wieczór winyli', aboutExample: 'Kto gra, co podajecie, czy trzeba rezerwować',
@@ -12,6 +13,7 @@ export const copy = defineCopy({
     about: 'Co się będzie działo', kind: 'Rodzaj', cover: 'Plakat', publish: 'Opublikuj', save: 'Zapisz', cancelHold: 'Przytrzymaj, by odwołać', cancelText: 'Damy znać wszystkim, którzy je zapisali.', live: 'Jest w mieście', past: 'Ta godzina już minęła', language: 'Język', back: 'Wróciło niedokończone wydarzenie', eventGone: 'Tego wydarzenia już nie ma', more: 'Opis, bilety, język', less: 'Zwiń', midnight: 'Kończy się {day}', cancelledNow: 'Odwołane. Dajemy znać gościom.',
   },
   en: {
+    share: 'Send to Instagram', noImage: 'We could not make the picture. Try again.',
     newStory: 'New story', newEvent: 'New event', camera: 'Camera', gallery: 'Gallery', noPhoto: 'No photo', again: 'Try again', photoLost: 'The photo did not get through. It is waiting here, no need to pick it again.',
     deal: 'Deal', menuDay: 'Daily menu', example: 'What are you announcing? E.g. vinyl Thursday, 20:00', sentenceHere: 'Your sentence appears here', publishStory: 'Publish story', outShort: 'Guests can see it', noOffers: 'You have no live offer now. The story will lead to your page.', noEvents: 'You have no event now. The story will lead to your page.', planShort: 'A photo and a sentence that guests see at the top of Discover. The PRO trial is free.',
     titleExample: 'e.g. Vinyl night', aboutExample: 'Who plays, what you serve, whether to book',
@@ -22,6 +24,7 @@ export const copy = defineCopy({
     about: 'What will happen', kind: 'Kind', cover: 'Poster', publish: 'Publish', save: 'Save', cancelHold: 'Hold to cancel it', cancelText: 'We will tell everyone who saved it.', live: 'It is in the city', past: 'This hour has passed', language: 'Language', back: 'Your unfinished event is back', eventGone: 'This event is gone', more: 'About, tickets, language', less: 'Fold', midnight: 'Ends on {day}', cancelledNow: 'Cancelled. We are telling the guests.',
   },
   it: {
+    share: 'Manda su Instagram', noImage: 'Non siamo riusciti a creare l’immagine. Riprova.',
     newStory: 'Nuova storia', newEvent: 'Nuovo evento', camera: 'Fotocamera', gallery: 'Galleria', noPhoto: 'Senza foto', again: 'Riprova', photoLost: 'La foto non è arrivata. Aspetta qui, non serve sceglierla di nuovo.',
     deal: 'Occasione', menuDay: 'Menù del giorno', example: 'Cosa annunci? Es. giovedì in vinile, 20:00', sentenceHere: 'Qui appare la tua frase', publishStory: 'Pubblica storia', outShort: 'Gli ospiti la vedono', noOffers: 'Ora non hai un’offerta attiva. La storia porterà alla tua scheda.', noEvents: 'Ora non hai un evento. La storia porterà alla tua scheda.', planShort: 'Una foto e una frase che gli ospiti vedono in cima a Scopri. La prova PRO è gratis.',
     titleExample: 'es. Serata vinile', aboutExample: 'Chi suona, cosa servite, se serve prenotare',

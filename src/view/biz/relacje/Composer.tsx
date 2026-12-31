@@ -1,13 +1,14 @@
-/** The story as its guest will see it, and beside it everything it is made of. On the tab it is small, on its own screen big. */
+/** The story as its guest will see it, and under it everything it is made of. */
 import { useEffect, useRef, useState } from 'react';
 import { isApiError, useMutation, usePages, useQuery, useSession, type ApiError } from '../../api';
 import type { Id, Photo as PhotoData, StoryInput } from '../../api/contract';
 import { findAlcohol, LIMITS, PLANS, TEXT } from '../../config/business';
 import { storage } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
-import { Button, Chips, feel, Icon, IconButton, Photo, toneFor, type IconName } from '../../kit';
-import { router } from '../../shell/app';
-import { Denied, Input, noText, Picks, Refused, useBiz, usePhoto, useWords, type Picked } from '../lokal/common';
+import { Button, Chips, feel, Icon, IconButton, Photo, type IconName } from '../../kit';
+import { barwa } from '../../theme';
+import { HUE } from '../dzis/Sun';
+import { Denied, Input, noText, Picks, Refused, useBiz, usePhoto, type Picked } from '../lokal/common';
 import { copy } from './copy';
 import './relacje.css';
 
@@ -33,7 +34,8 @@ export interface Story {
   /** Has just gone out: the button says so for a moment. */
   out: boolean;
   error: ApiError | null;
-  send(): Promise<boolean>;
+  /** The id of the story that went out, `null` when it did not. */
+  send(): Promise<Id | null>;
   forget(): void;
   /** Why there is nothing to write yet. */
   shut: 'plan' | 'status' | 'flag' | null;
@@ -92,13 +94,13 @@ export function useStory(): Story {
       });
       if (!done.ok) {
         feel('odmowa');
-        return false;
+        return null;
       }
       feel('oferta');
       forget();
       setOut(true);
       timer.current = setTimeout(() => setOut(false), 2600);
-      return true;
+      return done.value.id;
     },
   };
 }
@@ -109,38 +111,36 @@ const KINDS: readonly { id: About; icon: IconName; word: 'deal' | 'event' | 'men
   { id: 'place', icon: 'fork', word: 'menuDay' },
 ];
 
-/** What the guest sees: the photo with the sentence on it, or the sentence alone on the colour of the place. */
-export function StoryLook({ story, big = false }: { story: Story; big?: boolean }) {
+const KIND_HUE: Record<About, number> = { offer: HUE.coupons, event: HUE.events, place: HUE.points };
+
+/** What the guest sees: the photo with the sentence under it, or the sentence alone on the colour of the place. */
+export function StoryLook({ story }: { story: Story }) {
   const t = useT(copy);
-  const { venueId, venue } = useBiz();
+  const { venue } = useBiz();
   const { picked, link } = story;
   const said = story.text.trim();
-  const words = said || t('sentenceHere');
   return (
-    <div className="r-look" data-big={big || undefined} data-tone={toneFor(venueId)} data-photo={picked.preview ? '' : undefined}>
+    <div className="r-look su-raw" {...barwa(venue ?? 'biz')} data-photo={picked.preview ? '' : undefined}>
       {picked.preview ? <img src={picked.preview} alt="" data-sending={picked.busy || undefined} /> : null}
       <div className="r-look-top">
-        {story.shut ? <span /> : (
-          <>
-            <IconButton size={36} look="glass" icon="camera" label={t('camera')} disabled={picked.busy} onPress={() => void picked.pick('camera')} />
-            <IconButton size={36} look="glass" icon="image" label={t('gallery')} disabled={picked.busy} onPress={() => void picked.pick('library')} />
-            {picked.preview ? <IconButton size={36} look="glass" icon="close" label={t('noPhoto')} onPress={picked.clear} /> : null}
-          </>
-        )}
+        <IconButton look="glass" icon="camera" label={t('camera')} disabled={picked.busy} onPress={() => void picked.pick('camera')} />
+        <IconButton look="glass" icon="image" label={t('gallery')} disabled={picked.busy} onPress={() => void picked.pick('library')} />
+        {picked.preview ? <IconButton look="glass" icon="close" label={t('noPhoto')} onPress={picked.clear} /> : null}
       </div>
-      <div className="r-look-words" data-empty={said ? undefined : ''}>
-        <span className="r-look-place">{[venue?.name, venue?.district].filter(Boolean).join(' · ')}</span>
-        {said || !picked.preview ? <p key={said ? 'said' : 'none'}>{words}</p> : null}
-        {link ? <span className="r-look-link k-pop" key={link.id}><Icon name="arrow" size={11} weight={2.4} /><i>{link.name}</i></span> : null}
+      <div className="r-look-words">
+        <span className="r-look-place">{venue?.name}</span>
+        <Input bare label={t('sentence')} example={t('example')} value={story.text} max={TEXT.story} onChange={story.write} />
+        {link ? <span className="r-look-link k-pop" key={link.id}><Icon name="arrow" size={13} weight={2.6} /><i>{link.name}</i></span> : null}
       </div>
+      {said ? null : <i className="r-look-pen" aria-hidden="true"><Icon name="edit" size={20} weight={2.2} /></i>}
     </div>
   );
 }
 
-export function StoryKinds({ story, row = false }: { story: Story; row?: boolean }) {
+export function StoryKinds({ story }: { story: Story }) {
   const t = useT(copy);
   return (
-    <div className="r-kinds" data-row={row || undefined} role="radiogroup" aria-label={t('attach')}>
+    <div className="r-kinds" role="radiogroup" aria-label={t('attach')}>
       {KINDS.map(({ id, icon, word }) => {
         const first = id === 'place' ? null : story.links[id][0];
         const photo = id === story.about ? story.link?.photo : first?.photo;
@@ -150,7 +150,7 @@ export function StoryKinds({ story, row = false }: { story: Story; row?: boolean
             feel('zatrzask');
             story.choose(id);
           }}>
-            <span className="r-swatch" data-kind={id}>{photo ? <Photo photo={photo} /> : <Icon name={icon} size={14} />}</span>
+            <span className="r-swatch" {...barwa(KIND_HUE[id])}>{photo ? <Photo photo={photo} /> : <Icon name={icon} size={22} weight={2.1} />}</span>
             <span>{t(word)}</span>
           </button>
         );
@@ -189,47 +189,16 @@ export function StoryLife({ story }: { story: Story }) {
   return <Picks label={t('hours')} value={String(story.hours)} onChange={(id) => story.live(Number(id) as Hours)} options={LIMITS.storyHours.map((n) => ({ id: String(n), name: t('hour', { hours: n }) }))} />;
 }
 
-export function StoryGo({ story, onDone }: { story: Story; onDone?(): void }) {
+export function StoryGo({ story, onDone }: { story: Story; onDone(id: Id): void }) {
   const t = useT(copy);
   const go = async () => {
     if (story.busy || story.out) return;
-    if (await story.send()) onDone?.();
+    const id = await story.send();
+    if (id !== null) onDone(id);
   };
   return (
     <Button icon={story.out ? 'check' : 'plus'} busy={story.busy || story.picked.busy} disabled={!story.ready && !story.out} onPress={() => void go()}>
       {t(story.out ? 'outShort' : 'publishStory')}
     </Button>
-  );
-}
-
-/** For the tab "Oferty i relacje": the preview on the left, the parts beside it. */
-export function Composer() {
-  const t = useT(copy);
-  const w = useWords();
-  const story = useStory();
-  const { owner } = useBiz();
-  return (
-    <section className="r-maker" aria-label={t('story')}>
-      <div className="r-maker-in">
-        <StoryLook story={story} />
-        <div className="r-maker-side">
-          {story.shut ? (
-            <div className="r-shut">
-              <h2>{t(story.shut === 'plan' ? 'planTitle' : 'story')}</h2>
-              <p>{story.shut === 'flag' ? w.errors.not_allowed.off.title : story.shut === 'status' ? t('state') : owner ? t('planShort') : t('planStaff')}</p>
-              {story.shut === 'plan' && owner ? <Button size="small" onPress={() => router.push('biz.plan')}>{t('plans')}</Button> : null}
-            </div>
-          ) : (
-            <>
-              <StoryKinds story={story} />
-              <Input bare label={t('sentence')} example={t('example')} value={story.text} max={TEXT.story} onChange={story.write} />
-              <StoryLife story={story} />
-              <StoryGo story={story} />
-            </>
-          )}
-        </div>
-      </div>
-      {story.shut ? null : <StoryRest story={story} />}
-    </section>
   );
 }

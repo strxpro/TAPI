@@ -1,7 +1,7 @@
 /** The counter: one pin as big as a hand opens the camera, or six signs are typed. The answer fills the glass: a bright yes, a coral no. */
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { CODE_ALPHABET, SITE, cleanCode, parseLink, type ApiError, type Id, type RedeemCheck } from '../../api/contract';
-import { data, isApiError, useAsk, useCountdown, useMutation, usePages, useQuery } from '../../api';
+import { data, isApiError, useAsk, useCountdown, useMutation, useQuery } from '../../api';
 import { camera, holdScreen, open, type Permission } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
@@ -10,10 +10,11 @@ import { useBlock, router, useStarting } from '../../shell/app';
 import { useFullScreen } from '../../shell/bar';
 import type { ScreenProps } from '../../shell/routes';
 import { barwa } from '../../theme';
-import { HUE, Part, Sun } from '../dzis/Sun';
+import { HUE, Sun } from '../dzis/Sun';
 import { Trouble, useHere, useLostAccess } from '../dzis/venue';
 import { useShort } from '../dzis/short';
 import { copy } from './copy';
+import { Recent } from './Recent';
 import './odbierz.css';
 
 const LENGTH = 6;
@@ -271,26 +272,6 @@ function Keys({ typed, busy, onType, onFull }: { typed: string; busy: boolean; o
         <button type="button" data-press="" data-erase="" aria-label={t('erase')} onClick={erase} disabled={!typed || busy}><Icon name="back" size={20} weight={2} /></button>
       </div>
     </div>
-  );
-}
-
-/** What went over the counter, newest first: the question „was it already given?” has an answer without anybody's help. */
-function Recent({ venueId, today }: { venueId: Id; today: number }) {
-  const t = useT(copy);
-  const f = useFormat();
-  const list = usePages('biz.redeem.recent', { venueId });
-  if (list.status === 'error') return <Trouble error={list.error} onAgain={list.refetch} />;
-  if (list.status !== 'ready') return <Wait blocks={[0.4, 0.7, 0.7]} />;
-  if (!list.data.items.length) return null;
-  return (
-    <Part title={t('recent')} aside={today ? t('today', { count: today }) : undefined}>
-      <ul className="od-recent">
-        {list.data.items.map(({ id, at, title, by }) => (
-          <li key={id}><b>{f.pick(title)}</b><small>{[f.moment(at, { now: data.serverNow() }), by].filter(Boolean).join(' · ')}</small></li>
-        ))}
-      </ul>
-      {list.hasMore ? <Button look="soft" busy={list.loadingMore} onPress={() => void list.loadMore()}>{t('more')}</Button> : null}
-    </Part>
   );
 }
 

@@ -1,6 +1,6 @@
 /** What the editor keeps, and how it becomes what the server takes. */
 import { toUtc, toVenueTime } from '../../api';
-import type { BizOffer, DateKey, HHmm, Id, L10n, OfferInput, OfferReward, Weekday } from '../../api/contract';
+import type { BizOffer, DateKey, HHmm, Id, L10n, OfferAudience, OfferInput, OfferKeep, OfferReward, Weekday } from '../../api/contract';
 import { OFFER } from '../../config/business';
 import { readMoney, writeMoney } from '../lokal/money';
 
@@ -12,6 +12,10 @@ export interface OfferForm {
   price: string;
   lowest: string;
   percent: number;
+  who: OfferAudience['type'];
+  visits: number;
+  crew: number;
+  keep: OfferKeep;
   cost: number;
   stock: number | null;
   perGuest: number | null;
@@ -26,9 +30,13 @@ const DAY = 86_400_000;
 export const daysTo = (today: DateKey, date: DateKey): number => Math.round((Date.parse(`${date}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / DAY);
 export const dateIn = (today: DateKey, days: number): DateKey => new Date(Date.parse(`${today}T12:00:00Z`) + days * DAY).toISOString().slice(0, 10);
 
+/** What a coupon from before the choice means: a price in points, or a gift for a tap. */
+export const audienceOf = (offer: Pick<BizOffer, 'audience' | 'cost'>): OfferAudience => offer.audience ?? { type: offer.cost ? 'points' : 'every_tap' };
+
 export function formOf(offer: BizOffer | null, today: DateKey, zone: string, comma: string): OfferForm {
   const reward = offer?.reward;
   const price = reward?.type === 'price' ? reward : null;
+  const audience: OfferAudience = offer ? audienceOf(offer) : { type: 'points' };
   return {
     title: offer?.title ?? { pl: '', en: '', it: '' },
     terms: offer?.terms ?? { pl: '', en: '', it: '' },
@@ -37,7 +45,11 @@ export function formOf(offer: BizOffer | null, today: DateKey, zone: string, com
     price: writeMoney(price?.priceGrosze, comma),
     lowest: writeMoney(price?.lowest30Grosze, comma),
     percent: reward?.type === 'percent' ? reward.percent : 10,
-    cost: offer?.cost ?? OFFER.suggestedCost,
+    who: audience.type,
+    visits: audience.type === 'visits' ? audience.from : OFFER.suggestedVisits,
+    crew: audience.type === 'crew' ? audience.people : OFFER.suggestedCrew,
+    keep: offer?.keep ?? 'short',
+    cost: offer?.cost || OFFER.suggestedCost,
     stock: offer ? offer.stock : 50,
     perGuest: offer ? offer.perGuest : 1,
     days: offer ? (offer.validTo === null ? null : Math.max(0, daysTo(today, toVenueTime(offer.validTo, zone).date))) : 30,
@@ -72,7 +84,9 @@ export function inputOf(form: OfferForm, old: BizOffer | null, today: DateKey, z
     title: form.title,
     terms: form.terms,
     reward,
-    cost: form.cost,
+    cost: form.who === 'points' ? Math.max(OFFER.costStep, form.cost) : 0,
+    audience: form.who === 'visits' ? { type: 'visits', from: form.visits } : form.who === 'crew' ? { type: 'crew', people: form.crew } : { type: form.who },
+    keep: form.keep,
     stock: form.stock,
     perGuest: form.perGuest,
     validFrom: old?.validFrom ?? null,

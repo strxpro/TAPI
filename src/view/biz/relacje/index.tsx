@@ -4,7 +4,7 @@ import { defineFeature } from '../../shell/routes';
 declare module '../../shell/sheets' {
   interface SheetMap {
     /** A story that is out, or was: as the guest sees it, and the way to take it down. */
-    'biz-story': { params: { storyId: Id }; result: void };
+    'biz-story': { params: { storyId: Id; /** It went out a moment ago. */ fresh?: boolean }; result: void };
   }
 }
 
