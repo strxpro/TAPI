@@ -4,11 +4,12 @@ import { data, useMutation, venueToday } from '../../api';
 import type { BizVenue, DateKey, HoursException, WeekHours, Weekday } from '../../api/contract';
 import { useDrag } from '../../motion/gestures';
 import { useFormat, useT } from '../../i18n/core';
-import { Button, Chip, Days, feel, Icon, Line, Screen, Segments, Wait } from '../../kit';
+import { Button, Days, feel, Icon, Nazwa, Segments, Wait } from '../../kit';
 import { router } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
+import { HUE, Sun } from '../dzis/Sun';
 import { copy } from './copy';
-import { LeaveAsk, Refused, Title, Trouble, useBiz, useLeave, useWords } from './common';
+import { LeaveAsk, Refused, Trouble, useBiz, useLeave, useWords } from './common';
 import { clock, cut, DAY, frameOf, pull, rangesOf, spansOf, STEP, whole, type Span } from './day';
 import { DragNumber } from './DragNumber';
 import './hours.css';
@@ -20,9 +21,9 @@ const DAYS_AHEAD = 60;
 export default function Hours(props: ScreenProps<'biz.hours'>) {
   const t = useT(copy);
   const { venue, error, again } = useBiz();
-  const head = { left: <Title>{t('hoursTitle')}</Title>, onClose: () => router.back() };
-  if (error) return <Screen {...head}><Trouble error={error} onAgain={again} /></Screen>;
-  if (!venue) return <Screen {...head}><Wait blocks={[4, 2]} /></Screen>;
+  const head = { hue: HUE.guests, name: t('hoursTitle'), onClose: () => router.back() } as const;
+  if (error) return <Sun {...head} top={<Trouble error={error} onAgain={again} />} />;
+  if (!venue) return <Sun {...head} top={<Wait blocks={[4, 2]} />} />;
   return <Editor key={venue.id} venue={venue} {...props} />;
 }
 
@@ -113,19 +114,57 @@ function Editor({ venue, entryKey }: ScreenProps<'biz.hours'> & { venue: BizVenu
   };
   const empty = mode === 'special' && !columns.length;
 
+  const open = chosen && !nothing && !adding && !empty;
   return (
-    <Screen scroll left={<Title>{t('hoursTitle')}</Title>} onClose={() => router.back()} footer={footer}>
-      {owner ? null : <p className="b-lead">{t('ownerOnly')}</p>}
+    <Sun hue={HUE.guests} name={t('hoursTitle')} help="biz.hours" onClose={() => router.back()} footer={footer}
+      top={
+        <>
+          {owner || venue.exceptions.length ? <Segments label={t('hours')} value={mode} onChange={choose} options={[{ id: 'week', name: t('week') }, { id: 'special', name: t('special') }]} /> : null}
+          {open ? (
+            <section className="h-day" key={`${mode}-${chosen.id}`} aria-label={chosen.long}>
+              <Nazwa max={76} lines={1}>{copying ? t('copyAsk') : chosen.long}</Nazwa>
+              {copying ? null : span ? (
+                <div className="h-ends">
+                  {(['from', 'to'] as const).map((end) => (
+                    <div key={`${index}-${end}`} className="h-end su-card">
+                      <span>{t(end)}</span>
+                      {owner ? <DragNumber bare label={t(end === 'from' ? 'edgeOpen' : 'edgeClose', { day: chosen.long })} value={span[end]} onChange={change(end)} min={end === 'from' ? 0 : STEP} max={end === 'from' ? DAY - STEP : DAY * 2 - STEP} step={STEP} major={4} px={9} text={(at) => say(at ?? 0)} /> : <b>{say(span[end])}</b>}
+                    </div>
+                  ))}
+                </div>
+              ) : <p className="h-shut">{t('closed')}</p>}
+              {owner ? (
+                <div className="h-do">
+                  {copying ? (
+                    <>
+                      <Pill onPress={() => {
+                        setWeek(Object.fromEntries(WEEK.map((one) => [one, chosen.spans.map((span) => ({ ...span }))])));
+                        feel('bum');
+                        setCopying(false);
+                      }}>{t('everywhere')}</Pill>
+                      <Pill on onPress={() => setCopying(false)}>{t('done')}</Pill>
+                    </>
+                  ) : (
+                    <>
+                      <Pill onPress={() => put(chosen.id, chosen.spans.length ? [] : USUAL)}>{chosen.spans.length ? t('close') : t('open')}</Pill>
+                      {chosen.spans.length > 1 ? <Pill onPress={() => (setPiece(0), put(chosen.id, whole(chosen.spans)))}>{t('noPause')}</Pill> : null}
+                      {cuttable && chosen.spans.length === 1 ? <Pill onPress={() => put(chosen.id, cuttable)}>{t('pause')}</Pill> : null}
+                      {mode === 'week' ? <Pill onPress={() => setCopying(true)}>{t('copyTo')}</Pill> : <Pill onPress={() => setSpecial((before) => ({ ...before, [chosen.id]: null }))}>{t('removeDay')}</Pill>}
+                    </>
+                  )}
+                </div>
+              ) : <p className="su-note">{t('ownerOnly')}</p>}
+            </section>
+          ) : nothing || empty ? (
+            <div className="h-none">
+              <p>{t(nothing ? 'noHoursText' : 'specialEmpty')}</p>
+              {nothing && owner ? <Button onPress={() => (feel('klocek'), setWeek(Object.fromEntries(WEEK.map((one) => [one, USUAL]))))}>{t('firstHours')}</Button> : null}
+            </div>
+          ) : null}
+        </>
+      }>
       {save.error ? <Refused error={save.error} /> : null}
-      {owner || venue.exceptions.length ? <Segments label={t('hours')} value={mode} onChange={choose} options={[{ id: 'week', name: t('week') }, { id: 'special', name: t('special') }]} /> : null}
-
-      {nothing || empty ? (
-        <div className="h-none">
-          <Icon name="clock" size={20} />
-          <p>{t(nothing ? 'noHoursText' : 'specialEmpty')}</p>
-          {nothing && owner ? <Button size="small" onPress={() => (feel('klocek'), setWeek(Object.fromEntries(WEEK.map((one) => [one, USUAL]))))}>{t('firstHours')}</Button> : null}
-        </div>
-      ) : (
+      {nothing || empty ? null : (
         <div className="h-card" data-copying={copying || undefined}>
           {columns.map((column) => (
             <DayRow key={column.id} column={column} frame={frame} on={column.id === chosen?.id} target={copying && column.id !== chosen?.id} piece={index} owner={owner} short={short} say={say}
@@ -133,7 +172,6 @@ function Editor({ venue, entryKey }: ScreenProps<'biz.hours'> & { venue: BizVenu
           ))}
         </div>
       )}
-
       {adding ? (
         <div className="k-rise">
           <Days label={t('pickDay')} today={today} value={null} onChange={(date) => {
@@ -146,44 +184,13 @@ function Editor({ venue, entryKey }: ScreenProps<'biz.hours'> & { venue: BizVenu
         </div>
       ) : null}
       {owner && mode === 'special' ? <Button look="quiet" icon={adding ? 'close' : 'plus'} onPress={() => setAdding(!adding)}>{t(adding ? 'giveUp' : 'addDay')}</Button> : null}
-
-      {owner && chosen && !nothing && !adding ? (
-        <section className="h-day k-rise" key={`${mode}-${chosen.id}`} aria-label={chosen.long}>
-          <h2>{copying ? t('copyAsk') : chosen.long}</h2>
-          {copying ? null : span ? (
-            <Line>
-              {(['from', 'to'] as const).map((end) => (
-                <div key={`${index}-${end}`} className="h-end">
-                  <span className="k-eyebrow">{t(end)}</span>
-                  <DragNumber bare label={t(end === 'from' ? 'edgeOpen' : 'edgeClose', { day: chosen.long })} value={span[end]} onChange={change(end)} min={end === 'from' ? 0 : STEP} max={end === 'from' ? DAY - STEP : DAY * 2 - STEP} step={STEP} major={4} px={9} text={(at) => say(at ?? 0)} />
-                </div>
-              ))}
-            </Line>
-          ) : <p className="b-hint">{t('closed')}</p>}
-          <div className="h-do">
-            {copying ? (
-              <>
-                <Chip on onPress={() => setCopying(false)}>{t('done')}</Chip>
-                <Chip onPress={() => {
-                  setWeek(Object.fromEntries(WEEK.map((one) => [one, chosen.spans.map((span) => ({ ...span }))])));
-                  feel('bum');
-                  setCopying(false);
-                }}>{t('everywhere')}</Chip>
-              </>
-            ) : (
-              <>
-                <Chip onPress={() => put(chosen.id, chosen.spans.length ? [] : USUAL)}>{chosen.spans.length ? t('close') : t('open')}</Chip>
-                {chosen.spans.length > 1 ? <Chip onPress={() => (setPiece(0), put(chosen.id, whole(chosen.spans)))}>{t('noPause')}</Chip> : null}
-                {cuttable && chosen.spans.length === 1 ? <Chip onPress={() => put(chosen.id, cuttable)}>{t('pause')}</Chip> : null}
-                {mode === 'week' ? <Chip onPress={() => setCopying(true)}>{t('copyTo')}</Chip> : <Chip onPress={() => setSpecial((before) => ({ ...before, [chosen.id]: null }))}>{t('removeDay')}</Chip>}
-              </>
-            )}
-          </div>
-        </section>
-      ) : null}
-    </Screen>
+    </Sun>
   );
 }
+
+const Pill = ({ on, onPress, children }: { on?: boolean; onPress(): void; children: string }) => (
+  <button type="button" className="h-pill" data-on={on || undefined} data-press="" onPointerDown={() => feel('dotyk')} onClick={onPress}>{children}</button>
+);
 
 interface DayProps {
   column: Column;
@@ -204,8 +211,8 @@ function DayRow({ column, frame, on, target, piece, owner, short, say, onPick, o
   const long = frame.to - frame.from;
   const { spans } = column;
   return (
-    <div className="h-row" data-on={(on && owner) || undefined} data-target={target || undefined}>
-      <button type="button" className="h-pick" data-press="" aria-pressed={on} disabled={!owner} onClick={() => (feel('ugiecie'), onPick())}
+    <div className="h-row" data-on={on || undefined} data-target={target || undefined}>
+      <button type="button" className="h-pick" data-press="" aria-pressed={on} onClick={() => (feel('przeskok'), onPick())}
         aria-label={`${column.long}, ${spans.length ? spans.map(({ from, to }) => `${say(from)}–${say(to)}`).join(', ') : t('closed')}`} />
       <span className="h-name">{column.name}</span>
       <div ref={room} className="h-track">
