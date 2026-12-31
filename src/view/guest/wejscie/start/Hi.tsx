@@ -24,7 +24,7 @@ const GUEST: readonly Row[] = [
 ];
 const KNOWN: readonly Row[] = [
   { door: 'start', share: 1.3, cut: THINGS.lody, size: 1.1, x: 0.84, turn: 9 },
-  { door: 'city', share: 1, cut: THINGS.rower, size: 1.1, x: 0.74, turn: -4 },
+  { door: 'city', share: 1, cut: THINGS.rower, size: 0.98, x: 0.8, turn: -4 },
 ];
 /** The greeting takes this many shares. */
 const WORD_SHARE = 2.5;
