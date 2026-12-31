@@ -1,18 +1,22 @@
-import { useRef, useState } from 'react';
-import { useProblem, useQuery } from '../../api';
-import type { EventCard, EventDetail } from '../../api/contract';
-import { boot, notify, open as phone } from '../../feel/bridge';
-import { Button, Empty, feel, IconButton, Item, Line, List, Offline, PageHead, Photo, Problem, say, Screen, SectionHead, Text, TextButton, toneFor, Wait } from '../../kit';
+import { useRef } from 'react';
+import { useProblem, useQuery, useTown } from '../../api';
+import { makeLink, type EventCard, type EventDetail } from '../../api/contract';
+import { boot, notify, open as phone, share } from '../../feel/bridge';
+import { Button, Empty, feel, Icon, IconWord, Line, Nazwa, Offline, pressOf, Problem, Rzecz, say, Screen, Text, TextButton, useAct, Wait, ZnakLokalu } from '../../kit';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
 import { router, sheets, useScroll } from '../../shell/app';
+import { useLight } from '../../shell/light';
 import type { ScreenProps } from '../../shell/routes';
+import { barwa } from '../../theme';
 import { copy } from './copy';
-import { knownEvent } from './known';
+import { dyeOf, knownEvent } from './known';
 import { useMinute } from './hours';
 import { useNear } from './near';
-import { dateTile, eventKind, eventPrice, eventWhen, isOn, useSave } from './rows';
+import { useToPlan } from './plans';
+import { eventKind, eventPrice, eventWhen, isOn, useSave } from './rows';
 import { dropReminder, remindAt, setReminder, useReminders } from './remind';
+import { words as said } from './words';
 import './miasto.css';
 
 export default function Event({ params, entryKey, active }: ScreenProps<'guest.event'>) {
@@ -38,14 +42,19 @@ export default function Event({ params, entryKey, active }: ScreenProps<'guest.e
 
 function Sheet({ event, entryKey, active, close }: { event: EventCard & Partial<EventDetail>; entryKey: string; active: boolean; close(): void }) {
   const t = useT(copy);
+  const o = useT(said);
   const f = useFormat();
+  const { town } = useTown();
+  const dye = dyeOf(event.id);
+  useLight(entryKey, dye);
   const words = glossary[useLocale()];
   const now = useMinute(active);
   const list = useRef<HTMLDivElement>(null);
   useScroll(entryKey, list);
   const save = useSave('event', event);
   const reminders = useReminders();
-  const [asking, setAsking] = useState(false);
+  const plan = useToPlan(event, town, { name: o('plan'), done: o('inPlan') });
+  const planned = plan.act.state === 'done';
 
   const on = isOn(event, now);
   const over = !on && Date.parse(event.endsAt ?? event.startsAt) <= now;
@@ -56,69 +65,61 @@ function Sheet({ event, entryKey, active, close }: { event: EventCard & Partial<
   const at = remindAt(event.startsAt, now);
   const canRemind = boot.can.reminders && !event.cancelled && !over && (reminder !== undefined || at !== null);
 
-  const remind = async () => {
-    if (asking) return;
+  const remind = useAct(async () => {
     if (reminder) {
       dropReminder(event.id);
-      return feel('cofnij');
+      feel('cofnij');
+      return true;
     }
-    if (!at) return;
-    setAsking(true);
-    try {
-      const permission = await notify.permission();
-      if (permission === 'undetermined') await notify.ask();
-      const result = await setReminder({ id: event.id, title, body: t('remindBody', { time: f.time(event.startsAt), place }), at });
-      if (result.status === 'scheduled') {
-        feel('zatrzask');
-        say(t('remindSet', { when: f.moment(at, { now }) }));
-      } else if (result.status === 'denied') say(t('remindOff'), { action: words.buttons.openSettings, undo: () => void phone.settings() });
-    } catch {
-      say(words.errors.server.title, { urgent: true });
-    } finally {
-      setAsking(false);
+    if (!at) return false;
+    if ((await notify.permission()) === 'undetermined') await notify.ask();
+    const result = await setReminder({ id: event.id, title, body: t('remindBody', { time: f.time(event.startsAt), place }), at });
+    if (result.status === 'scheduled') {
+      say(t('remindSet', { when: f.moment(at, { now }) }));
+      return true;
     }
-  };
+    if (result.status === 'denied') say(t('remindOff'), { action: words.buttons.openSettings, undo: () => void phone.settings() });
+    return false;
+  });
 
-  const price = eventPrice(f, event, t('free'));
+  const price = eventPrice(f, event, o('free'));
   const ticket = event.ticketUrl?.startsWith('https://') ? event.ticketUrl : null;
   const about = event.about ? f.pick(event.about) : '';
   const gone = event.cancelled || over;
   const photo = event.cover ?? event.venue?.cover ?? null;
-  const tile = dateTile(f, event.startsAt);
-  const span = on || !event.endsAt ? null : `${f.time(event.startsAt)}–${f.time(event.endsAt)}`;
+  const span = on || !event.endsAt ? null : f.time(event.endsAt);
   const away = event.distanceM === null ? null : f.distance(event.distanceM);
   const lead = () => void phone.maps(event.place.lat, event.place.lng).catch(() => say(t('wayFailed')));
+  const buy = ticket && !gone ? () => void phone.url(ticket).catch(() => say(t('ticketFailed'))) : null;
   return (
-    <Screen
-      scroll scrollRef={list} left={<span className="k-eyebrow">{eventKind(words, event)}</span>} onClose={close}
-      {...(ticket && !gone && { footer: <Button icon="ticket" onPress={() => void phone.url(ticket).catch(() => say(t('ticketFailed')))}>{price && event.priceGrosze ? `${t('ticket')}, ${price}` : t('ticket')}</Button> })}
-    >
-      {photo ? (
-        <div className="e-photo" data-tone={toneFor(event.venue?.id ?? event.id)}>
-          <Photo photo={photo} height={232} />
-          <span className="k-date e-tile" aria-hidden="true"><small>{tile.month}</small><b>{tile.day}</b><small>{tile.weekday}</small></span>
+    <div className="od-dye" {...barwa(dye)}>
+      <Screen scroll scrollRef={list} ground="full" className="ev-page" left={<span className="ev-kind">{eventKind(words, event)}</span>} onClose={close}
+        {...(buy && { footer: <Button icon="ticket" onPress={buy}>{price && event.priceGrosze ? `${t('ticket')}, ${price}` : t('ticket')}</Button> })}
+      >
+        <div className="ev-big" data-morph={`event-${event.id}`} data-off={gone || undefined}><Rzecz picture={photo} {...(event.venue && { kind: event.venue.kind })} size={236} /></div>
+        <p className="ev-when"><b>{on ? t('nowOn') : f.time(event.startsAt)}</b><span>{[on ? when.time : when.day, span ? t('till', { time: span }) : null].filter(Boolean).join(', ')}{f.daysAway(event.startsAt, { now }) > 1 ? <> <small>{f.date(event.startsAt)}</small></> : null}</span></p>
+        <div data-share="title"><Nazwa as="h1" max={46} lines={3}>{title}</Nazwa></div>
+        {gone ? <div className="e-gone" role="status"><b>{event.cancelled ? t('cancelled') : t('over')}</b><span>{event.cancelled ? t('cancelledText') : t('overText')}</span></div> : null}
+        {/* Where it is: the place itself at the left, the way there at the right. */}
+        <div className="ev-place">
+          <button type="button" data-press="" disabled={!event.venue} aria-label={`${place}, ${event.place.address}`} {...(event.venue && { 'data-morph': `venue-${event.venue.id}` })}
+            onClick={(press) => { if (!event.venue) return; feel('rosnie'); router.push('guest.venue', { venueId: event.venue.id }, pressOf(press, press.currentTarget, `venue-${event.venue.id}`)); }}>
+            {event.venue ? <ZnakLokalu venue={event.venue} size={46} /> : <Icon name="pin" size={26} weight={2.2} />}
+            <span><b>{place}</b><small>{[event.place.address, away].filter(Boolean).join(', ')}</small></span>
+          </button>
+          <button type="button" data-press="" onClick={() => { feel('dotyk'); lead(); }}><Icon name="route" size={18} weight={2.3} />{t('way')}</button>
         </div>
-      ) : null}
-      <div data-share="title"><PageHead bar={false} title={title} /></div>
-      {gone ? (
-        <div className="e-gone" role="status"><b>{event.cancelled ? t('cancelled') : t('over')}</b><span>{event.cancelled ? t('cancelledText') : t('overText')}</span></div>
-      ) : (
-        <Line className="e-do">
-          <Button look={ticket ? 'quiet' : 'main'} icon="route" onPress={lead}>{t('way')}</Button>
-          {canRemind ? <Button look={reminder ? 'soft' : 'quiet'} icon={reminder ? 'check' : 'bell'} busy={asking} onPress={() => void remind()}>{reminder ? t('reminded') : t('remind')}</Button> : null}
-          <IconButton icon="bookmark" size={56} on={event.saved} label={t(event.saved ? 'unsaveNamed' : 'saveNamed', { name: title })} onPress={save.toggle} />
+        {about ? <Text read>{about}</Text> : null}
+        {price ? <p className="ev-price">{t('price')}: <b>{price}</b></p> : null}
+        {gone ? null : <Button look={buy ? 'soft' : 'main'} icon={planned ? 'check' : 'plus'} {...(planned ? { onPress: plan.open } : { act: plan.act })}>{o(planned ? 'inPlan' : 'toPlan')}</Button>}
+        <Line gap={6}>
+          <IconWord icon="bookmark" on={event.saved} label={t(event.saved ? 'unsaveNamed' : 'saveNamed', { name: title })} onPress={save.toggle}>{o(event.saved ? 'remembered' : 'remember')}</IconWord>
+          {canRemind ? <IconWord icon={reminder ? 'check' : 'bell'} on={Boolean(reminder)} act={remind}>{reminder ? t('reminded') : t('remind')}</IconWord> : null}
+          {event.cancelled ? null : <IconWord icon="share" onPress={() => void share({ text: `${title}, ${when.day}, ${when.time}, ${place}`, url: makeLink('event', event.id) }).catch(() => undefined)}>{words.buttons.invite}</IconWord>}
         </Line>
-      )}
-      <List label={t('when')}>
-        <Item icon="calendar" sub={span ?? f.date(event.startsAt, 'weekday')}>{span ? `${when.day}, ${f.date(event.startsAt)}` : `${when.day}, ${when.time}`}</Item>
-        <Item
-          icon={event.venue ? 'pin' : 'map'} sub={away ? `${event.place.address} · ${away}` : event.place.address} label={`${place}, ${event.place.address}`}
-          {...(event.venue && { morph: `venue-${event.venue.id}`, onPress: (press) => event.venue && router.push('guest.venue', { venueId: event.venue.id }, press) })}
-        >{place}</Item>
-        {price ? <Item icon="ticket" sub={t('price')}>{price}</Item> : null}
-      </List>
-      {about ? <><SectionHead>{t('about')}</SectionHead><Text read>{about}</Text></> : null}
-      <div className="e-foot"><TextButton onPress={() => sheets.open('report', { target: 'event', targetId: event.id })}>{words.buttons.report}</TextButton></div>
-    </Screen>
+        {event.saved && event.remindAt && !gone ? <p className="ev-note" role="status">{o('dayBefore')}</p> : null}
+        <div className="e-foot"><TextButton onPress={() => sheets.open('report', { target: 'event', targetId: event.id })}>{words.buttons.report}</TextButton></div>
+      </Screen>
+    </div>
   );
 }

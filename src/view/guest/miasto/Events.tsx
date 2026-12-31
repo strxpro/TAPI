@@ -2,23 +2,26 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePages, useProblem, useTown } from '../../api';
 import type { EventCard } from '../../api/contract';
-import { Button, Chip, Empty, feel, Icon, Offline, PageHead, Problem, Screen, SectionHead, Wait } from '../../kit';
+import { Button, Empty, feel, Icon, Offline, Pasek, pressOf, Problem, Rzecz, Screen, Wait } from '../../kit';
 import { dateKey, useFormat, useT, useLocale } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { router, useScroll } from '../../shell/app';
+import { useScroll } from '../../shell/app';
 import { useLight } from '../../shell/light';
 import type { ScreenProps } from '../../shell/routes';
 import { useWanted, want } from '../szukaj/store';
+import { barwa } from '../../theme';
+import { Bar } from './Bar';
 import { copy } from './copy';
 import { useMinute } from './hours';
-import { rememberEvents } from './known';
+import { dyeOf, openEvent, rememberEvents } from './known';
 import { useNear } from './near';
-import { EventLine } from './rows';
+import { eventKind, eventPrice, eventWhen, useSave } from './rows';
 import { weekendOf } from './weekend';
 import { words } from './words';
 import './miasto.css';
 
 type When = 'all' | 'today' | 'tomorrow' | 'weekend' | 'free';
+const LILAC = 296;
 const WHENS = [['all', 'eventsAll'], ['today', 'eventsToday'], ['tomorrow', 'eventsTomorrow'], ['weekend', 'eventsWeekend'], ['free', 'eventsFree']] as const;
 
 const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
@@ -38,7 +41,7 @@ export default function Events({ entryKey, active }: ScreenProps<'guest.events'>
   const near = useNear();
   const box = useRef<HTMLDivElement>(null);
   useScroll(entryKey, box);
-  useLight(entryKey, 296);
+  useLight(entryKey, LILAC);
   const { town } = useTown();
   const { district } = useWanted();
   const events = usePages('events.list', { town: town.id, ...(district && { district }), ...(near.status === 'on' && { near: near.at }) }, { keepPrevious: true });
@@ -77,20 +80,17 @@ export default function Events({ entryKey, active }: ScreenProps<'guest.events'>
   }, [items, when, today]);
 
   const nearest = items?.find((one) => !one.cancelled);
-  let turn = 0;
   const body = () => {
     if (events.status === 'loading') return <Wait rows={5} />;
     if (events.status === 'error') return events.error.code === 'offline' ? <Offline onAgain={events.refetch} /> : <Problem onAgain={events.refetch}>{problem?.body}</Problem>;
     return (
       <>
-        <div className="k-chips" data-line="" role="group" aria-label={t('eventsWhen')}>
-          {WHENS.map(([id, word]) => <Chip key={id} on={when === id} onPress={() => setWhen(id)}>{t(word)}</Chip>)}
-        </div>
+        <Pasek<When> label={t('eventsWhen')} height={54} value={when} onChange={setWhen} options={WHENS.map(([id, word]) => ({ id, name: t(word) }))} />
         {district ? <div className="od-on"><button type="button" data-press="" aria-label={o('off', { name: district })} onClick={() => { feel('cofnij'); want({ district: null }); }}>{district}<Icon name="close" size={14} weight={2.6} /></button></div> : null}
         {days.map(([day, some]) => (
           <section key={day} className="e-day">
-            <SectionHead aside={f.daysAway(day, { now }) < 7 ? f.date(day, 'short') : null}>{capital(f.day(day, { now }))}</SectionHead>
-            {some.map((event) => <EventLine key={event.id} event={event} now={now} turn={turn++} />)}
+            <h2>{capital(f.day(day, { now }))}{f.daysAway(day, { now }) < 7 ? <small>{f.date(day, 'short')}</small> : null}</h2>
+            {some.map((event) => <Poster key={event.id} event={event} now={now} />)}
           </section>
         ))}
         {days.length ? null : short ? <Wait rows={3} /> : district && !items?.length ? (
@@ -105,9 +105,39 @@ export default function Events({ entryKey, active }: ScreenProps<'guest.events'>
     );
   };
   return (
-    <Screen scroll scrollRef={box} left={<span className="k-eyebrow">{f.pick(town.name)}</span>} onClose={() => void router.back()}>
-      <PageHead bar={false} title={t('events')} />
-      {body()}
-    </Screen>
+    <div className="od-dye" {...barwa(LILAC)}>
+      <Screen scroll scrollRef={box} ground="full" className="ev">
+        <Bar title={t('events')} under={f.pick(town.name)} />
+        {body()}
+      </Screen>
+    </div>
+  );
+}
+
+/** One event as a poster in its own colour: the hour, what it is, where and for how much, and the thing itself at the right. */
+function Poster({ event, now }: { event: EventCard; now: number }) {
+  const t = useT(copy);
+  const o = useT(words);
+  const f = useFormat();
+  const w = glossary[useLocale()];
+  const save = useSave('event', event);
+  const card = useRef<HTMLElement>(null);
+  const title = f.pick(event.title);
+  const { day, time } = eventWhen(f, event, now, { now: t('nowOn'), till: (at) => t('till', { time: at }) });
+  const place = event.venue?.name ?? event.place.name;
+  const away = event.distanceM === null ? null : f.distance(event.distanceM);
+  const price = event.cancelled ? null : eventPrice(f, event, o('free'))?.replaceAll(' ', '\u00a0');
+  const tag = event.cancelled ? t('cancelled') : event.isNew ? o('fresh') : null;
+  return (
+    <article ref={card} className="ev-card" data-morph={`event-${event.id}`} data-off={event.cancelled || undefined} {...barwa(dyeOf(event.id))}>
+      <button type="button" className="ev-in" data-press="" aria-label={[title, `${day}, ${time}`, place, price, tag].filter(Boolean).join(', ')} onClick={(press) => { feel('rosnie'); openEvent(event)(pressOf(press, card.current ?? press.currentTarget, `event-${event.id}`)); }}>
+        <b>{time}{tag ? <i className="od-mark">{tag}</i> : null}</b>
+        <strong>{title}</strong>
+        <span>{[place, away].filter(Boolean).join(', ')}</span>
+        <span>{[eventKind(w, event), price].filter(Boolean).join(', ')}</span>
+      </button>
+      <span className="ev-pic" aria-hidden="true"><Rzecz picture={event.cover ?? event.venue?.cover ?? null} {...(event.venue && { kind: event.venue.kind })} size={118} /></span>
+      <button type="button" className="ms-save" data-press="" aria-pressed={event.saved} aria-busy={save.busy || undefined} aria-label={t(event.saved ? 'unsaveNamed' : 'saveNamed', { name: title })} onClick={save.toggle}><Icon name="bookmark" size={20} weight={2.2} filled={event.saved} /></button>
+    </article>
   );
 }

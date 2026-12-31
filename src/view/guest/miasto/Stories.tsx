@@ -5,14 +5,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { data as client, useMedia, useMutation, useProblem, useQuery, useSession, useTown } from '../../api';
 import type { Id, Story, StoryRing } from '../../api/contract';
-import { Button, Empty, feel, IconButton, Offline, Photo, Problem, Screen, toneFor, Wait, ZnakLokalu } from '../../kit';
+import { Button, Empty, feel, IconButton, Offline, Problem, Screen, Wait, ZnakLokalu } from '../../kit';
 import { onTick } from '../../motion';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
 import { router, sheets } from '../../shell/app';
+import { useLight } from '../../shell/light';
 import type { ScreenProps } from '../../shell/routes';
 import { copy } from './copy';
 import { isSeen, markSeen, useSeen } from './seen';
+import { Show } from './Show';
 import './miasto.css';
 
 const EACH_MS = 5_000;
@@ -23,7 +25,7 @@ const REST_MS = 220;
 
 const alive = (ring: StoryRing, now: number): Story[] => ring.stories.filter((story) => Date.parse(story.expiresAt) > now);
 
-export default function Stories({ params, active }: ScreenProps<'guest.stories'>) {
+export default function Stories({ params, entryKey, active }: ScreenProps<'guest.stories'>) {
   const t = useT(copy);
   // Seen ones must not jump to the end of the line while somebody is watching: the first answer counts.
   const { town } = useTown();
@@ -53,10 +55,10 @@ export default function Stories({ params, active }: ScreenProps<'guest.stories'>
         <Empty title={t('storyGone')} next={{ name: t('venue'), onPress: () => router.replace('guest.venue', { venueId: params.venueId }) }}>{t('storyGoneText')}</Empty>
       </Screen>
     );
-  return <Player queue={queue} active={active} close={close} />;
+  return <Player queue={queue} entryKey={entryKey} active={active} close={close} />;
 }
 
-function Player({ queue, active, close }: { queue: readonly StoryRing[]; active: boolean; close(): void }) {
+function Player({ queue, entryKey, active, close }: { queue: readonly StoryRing[]; entryKey: string; active: boolean; close(): void }) {
   const t = useT(copy);
   const f = useFormat();
   const words = glossary[useLocale()];
@@ -71,6 +73,7 @@ function Player({ queue, active, close }: { queue: readonly StoryRing[]; active:
   const bar = useRef<HTMLElement>(null);
   const spent = useRef(0);
   const ring = queue[place.ring] ?? queue[0];
+  useLight(entryKey, ring?.venue ?? null);
   const list = useMemo(() => (ring ? alive(ring, client.serverNow()) : []), [ring, place.story]);
   const story = list[Math.min(place.story, list.length - 1)];
   const picture = useMedia(story?.photo?.ref);
@@ -167,46 +170,26 @@ function Player({ queue, active, close }: { queue: readonly StoryRing[]; active:
 
   if (!ring || !story) return null;
   const { action } = story;
-  const tap = (by: 1 | -1) => () => {
-    if (rested.current) return;
-    step(by, true);
-  };
   return (
-    <Screen
-      className="s-screen"
-      left={(
+    <Show
+      hue={ring.venue} id={story.id} photo={story.photo} text={text || ring.venue.name} at={list.indexOf(story)} of={list.length} line={bar} held={held} onClose={close}
+      onStep={(by) => { if (!rested.current) step(by, true); }}
+      onHold={(event) => {
+        rested.current = false;
+        const timer = setTimeout(() => {
+          rested.current = true;
+          feel('ugiecie');
+          setHeld(true);
+        }, REST_MS);
+        finger.current = { x: event.clientX, y: event.clientY, at: event.timeStamp, timer };
+      }}
+      head={(
         <button type="button" className="s-who" data-press="" aria-label={`${ring.venue.name}, ${t('seeVenue')}`} onClick={() => { feel('dotyk'); router.push('guest.venue', { venueId: ring.venue.id }); }}>
-          <ZnakLokalu venue={ring.venue} size={38} />
+          <ZnakLokalu venue={ring.venue} size={44} />
           <span><b>{ring.venue.name}</b><small>{f.relative(story.publishedAt, { now: client.serverNow() })}</small></span>
         </button>
       )}
-      onClose={close}
     >
-      <div className="s-bars" role="img" aria-label={t('storyPlace', { index: list.indexOf(story) + 1, count: list.length })}>
-        {list.map((one, i) => (
-          <i key={one.id}><b ref={one === story ? bar : null} style={{ transform: `scaleX(${i < list.indexOf(story) ? 1 : 0})` }} key={one === story ? 'now' : 'other'} /></i>
-        ))}
-      </div>
-      <div
-        className="s-room"
-        data-held={held || undefined}
-        data-tone={toneFor(ring.venue.id)}
-        onPointerDown={(event) => {
-          rested.current = false;
-          const timer = setTimeout(() => {
-            rested.current = true;
-            feel('ugiecie');
-            setHeld(true);
-          }, REST_MS);
-          finger.current = { x: event.clientX, y: event.clientY, at: event.timeStamp, timer };
-        }}
-        onContextMenu={(event) => event.preventDefault()}
-      >
-        {story.photo ? <Photo key={story.id} photo={story.photo} alt={text} /> : <div className="s-plain"><p>{text || ring.venue.name}</p></div>}
-        <button type="button" className="s-tap" data-side="back" aria-label={t('storyBack')} onClick={tap(-1)} />
-        <button type="button" className="s-tap" data-side="next" aria-label={t('storyNext')} onClick={tap(1)} />
-        {story.photo && text ? <p className="s-text">{text}</p> : null}
-      </div>
       <div className="s-do">
         <Button
           icon={action?.to === 'event' ? 'calendar' : action ? 'ticket' : 'pin'}
@@ -218,6 +201,6 @@ function Player({ queue, active, close }: { queue: readonly StoryRing[]; active:
         >{action ? t(action.to === 'event' ? 'seeEvent' : 'seeOffer') : t('seeVenue')}</Button>
         <IconButton icon="flag" size={56} label={words.buttons.report} onPress={() => sheets.open('report', { target: 'story', targetId: story.id })} />
       </div>
-    </Screen>
+    </Show>
   );
 }

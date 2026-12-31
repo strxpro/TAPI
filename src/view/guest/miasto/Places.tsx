@@ -1,8 +1,10 @@
 /** Every place of the town as a list: the kind, the range, what is switched on, and one row for each. The filters are the ones of the search. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePages, useProblem, useTown } from '../../api';
-import type { VenueCard } from '../../api/contract';
-import { Button, Chip, Empty, feel, Icon, Kafel, Offline, Pasek, Problem, Screen, Siatka, TextButton, Wait, Wycinek, type Wielkosc } from '../../kit';
+import type { VenueCard, VenueKind } from '../../api/contract';
+import { Button, Chip, Empty, feel, Icon, Offline, Pasek, Photo, pressOf, Problem, Screen, TextButton, Wait, Wycinek, ZnakLokalu } from '../../kit';
+import { cutOf } from '../../kit/okno/picture';
+import { calm } from '../../motion';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
 import { router, sheets, useScroll } from '../../shell/app';
@@ -14,7 +16,7 @@ import { sorts } from '../szukaj/copy';
 import { useAskNear } from './askNear';
 import { Bar } from './Bar';
 import { copy } from './copy';
-import { groupOf, GROUPS, type Group } from './groups';
+import { groupOf, GROUPS } from './groups';
 import { forgetMe, useNear } from './near';
 import { useMinute } from './hours';
 import { openAt } from './moment';
@@ -78,20 +80,27 @@ export default function Places({ params, entryKey, active }: ScreenProps<'guest.
     ...(wanted.open ? [{ name: o('openNow'), off: off({ open: false }) }] : []),
     ...(wanted.offer ? [{ name: o('withOffer'), off: off({ offer: false }) }] : []),
   ];
+  const choose = (kinds: readonly VenueKind[]) => { feel('zatrzask'); want({ kinds }); };
   const count = t('places', { count: list.length }).replace(/\d+/, (n) => (venues.hasMore ? `${n}+` : n));
   const ready = venues.status === 'ready';
   return (
-    <Screen scroll scrollRef={box} ground="white" className="pl">
+    <Screen scroll scrollRef={box} ground="white" className="ms">
       <Bar title={ready ? count : one ? o(one.id) : o('placesTitle')} under={f.pick(town.name)}>
-        <button type="button" className="pl-filter" data-press="" data-on={filters || undefined} {...barwa(YELLOW)} aria-label={filters ? t('filtersOn', { count: filters }) : t('filters')} onClick={() => { feel('dotyk'); sheets.open('filters', {}); }}>
+        <button type="button" className="ms-filter" data-press="" data-on={filters || undefined} {...barwa(YELLOW)} aria-label={filters ? t('filtersOn', { count: filters }) : t('filters')} onClick={() => { feel('dotyk'); sheets.open('filters', {}); }}>
           <Icon name="filter" size={18} weight={2.3} /><span>{o('filter')}</span>{filters ? <b key={filters} className="k-pop">{filters}</b> : null}
         </button>
       </Bar>
       {groups.length > 1 || one ? (
-        <Pasek className="pl-kinds" label={t('kinds')} height={54} value={one ? one.id : wanted.kinds.length ? null : 'all'} onChange={(id) => want({ kinds: GROUPS.find((group) => group.id === id)?.kinds ?? [] })}
-          options={[{ id: 'all', name: t('all'), short: BLANK, art: <Dots /> }, ...groups.map(optionOf)]} />
+        <div className="ms-kinds" role="radiogroup" aria-label={t('kinds')}>
+          <button type="button" role="radio" data-press="" aria-checked={!wanted.kinds.length} aria-label={t('all')} onClick={() => choose([])}>{wanted.kinds.length ? <Dots /> : <b>{t('all')}</b>}</button>
+          {groups.map((group) => (
+            <button key={group.id} type="button" role="radio" data-press="" aria-checked={group === one} aria-label={o(group.id)} {...barwa(group.hue)} onClick={(event) => { choose(group.kinds); event.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); }}>
+              <Wycinek cut={group.thing} size={36} />{group === one ? <b>{o(group.id)}</b> : null}
+            </button>
+          ))}
+        </div>
       ) : null}
-      <div className="pl-tools">
+      <div className="ms-tools">
         <Chip icon="near" on={Boolean(at)} disabled={near.status === 'asking'} onPress={() => void toggleNear()}>{t('nearMe')}</Chip>
         <Chip icon="calendar" on={wanted.booking} onPress={() => want({ booking: !wanted.booking })}>{t('booking')}</Chip>
       </div>
@@ -101,7 +110,7 @@ export default function Places({ params, entryKey, active }: ScreenProps<'guest.
         venues.error.code === 'offline' ? <Offline onAgain={venues.refetch} /> : <Problem onAgain={venues.refetch}>{problem?.body}</Problem>
       ) : (
         <>
-          <Siatka label={count}>{list.map((venue) => <Place key={venue.id} venue={venue} />)}</Siatka>
+          <ul className="ms-grid" aria-label={count}>{list.map((venue) => <Place key={venue.id} venue={venue} />)}</ul>
           {list.length ? null : <Empty title={hour ? o('noneAt') : t('noneText')} next={{ name: w.buttons.clear, onPress: () => { feel('cofnij'); setRange('0'); want(NO_FILTERS); if (hour) router.setParams(entryKey, {}); } }} />}
           {venues.hasMore ? <Button look="soft" busy={venues.loadingMore} onPress={() => void venues.loadMore()}>{t('more')}</Button> : null}
           {venues.moreError ? <p className="od-say">{problem?.title}<TextButton onPress={() => void venues.loadMore()}>{w.buttons.retry}</TextButton></p> : null}
@@ -109,40 +118,44 @@ export default function Places({ params, entryKey, active }: ScreenProps<'guest.
       )}
     </Screen>
   );
-
-  function optionOf({ id, hue, thing }: Group) {
-    return { id, name: o(id), short: BLANK, hue, art: <Wycinek cut={thing} size={36} /> };
-  }
 }
 
-/** Narrow, a category shows its thing and no word. */
-const BLANK = '\u200b';
 const Dots = () => <svg width="22" height="22" viewBox="0 0 22 22" fill="currentColor" aria-hidden="true"><circle cx="6" cy="6" r="4" /><circle cx="16" cy="6" r="4" /><circle cx="6" cy="16" r="4" /><circle cx="16" cy="16" r="4" /></svg>;
 
-/** One place as a field: its name with its sign on clean colour, its thing or its photograph below. */
-function Place({ venue, size }: { venue: VenueCard; /** Given by the grid. */ size?: Wielkosc }) {
+/** One place in its own colour: the photograph in a frame with the sign on its edge, and under it the name with all the width there is. */
+function Place({ venue }: { venue: VenueCard }) {
   const t = useT(copy);
   const o = useT(words);
   const f = useFormat();
   const w = glossary[useLocale()];
   const save = useSave('venue', venue);
+  const card = useRef<HTMLLIElement>(null);
   const open = f.open(venue.open);
   const away = venue.distanceM === null ? null : f.distance(venue.distanceM);
   const rating = venue.rating?.average.toLocaleString(f.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  const tags = [venue.sponsored ? w.legal.ad : null, venue.mine ? o('yours') : null, venue.isNew ? o('fresh') : null, venue.takesBookings ? o('bookOnline') : null].filter(Boolean) as string[];
+  const mark = venue.sponsored ? w.legal.ad : venue.mine ? o('yours') : venue.isNew ? o('fresh') : null;
+  const online = venue.takesBookings ? o('bookOnline') : null;
+  const cut = cutOf(venue.cover);
   return (
-    <Kafel
-      title={venue.name} logo={venue.logo ?? null} photo={venue.cover} kind={venue.kind} hue={venue} dim={!venue.open.open} morph={`venue-${venue.id}`} {...(size && { size })}
-      note={open} label={[venue.name, ...tags, w.venueKinds[venue.kind], open, rating ? o('whyRated', { rating }) : null, away].filter(Boolean).join(', ')}
-      corner={<button type="button" className="pl-save" data-press="" aria-pressed={venue.saved} aria-busy={save.busy || undefined} aria-label={t(venue.saved ? 'unsaveNamed' : 'saveNamed', { name: venue.name })} onClick={save.toggle}><Icon name="bookmark" size={20} weight={2.2} filled={venue.saved} /></button>}
-      onPress={openVenue(venue)}
-    >
-      <span className="pl-more">
-        {rating ? <b><Icon name="star" size={13} filled />{rating}</b> : null}
-        <span>{away ?? venue.district ?? w.venueKinds[venue.kind]}</span>
-        {venue.priceLevel ? <span aria-hidden="true">{'•'.repeat(venue.priceLevel)}</span> : null}
-      </span>
-      {tags.length ? <span className="pl-tags">{tags.map((tag) => <i key={tag}>{tag}</i>)}</span> : null}
-    </Kafel>
+    <li ref={card} className="ms-card" data-morph={`venue-${venue.id}`} data-shut={!venue.open.open || undefined} {...barwa(venue)}>
+      <button type="button" className="ms-in" data-press="" aria-label={[venue.name, mark, w.venueKinds[venue.kind], open, rating ? o('whyRated', { rating }) : null, away ?? venue.district, online].filter(Boolean).join(', ')} onClick={(event) => { feel('rosnie'); openVenue(venue)(pressOf(event, card.current ?? event.currentTarget, `venue-${venue.id}`)); }}>
+        <span className="ms-pic" data-thing={cut || !venue.cover ? '' : undefined}>
+          {cut || !venue.cover ? <Wycinek cut={cut} kind={venue.kind} size={118} /> : <Photo photo={venue.cover} />}
+        </span>
+        {mark ? <i className="od-mark ms-mark">{mark}</i> : null}
+        <span className="ms-text">
+          <ZnakLokalu venue={venue} size={42} rim />
+          <b>{venue.name}</b>
+          <span>{open}</span>
+          <span className="ms-more">
+            {rating ? <em><Icon name="star" size={13} filled />{rating}</em> : null}
+            <span>{away ?? venue.district ?? w.venueKinds[venue.kind]}</span>
+            {venue.priceLevel ? <span aria-hidden="true">{'•'.repeat(venue.priceLevel)}</span> : null}
+          </span>
+          {online ? <i>{online}</i> : null}
+        </span>
+      </button>
+      <button type="button" className="ms-save" data-press="" aria-pressed={venue.saved} aria-busy={save.busy || undefined} aria-label={t(venue.saved ? 'unsaveNamed' : 'saveNamed', { name: venue.name })} onClick={save.toggle}><Icon name="bookmark" size={20} weight={2.2} filled={venue.saved} /></button>
+    </li>
   );
 }

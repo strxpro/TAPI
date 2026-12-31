@@ -4,12 +4,12 @@ import { data, useMutation, useProblem, useQuery } from '../../api';
 import type { Moment, MomentRing } from '../../api/contract';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Button, Empty, feel, Field, Hold, Offline, Person, Photo, Problem, Screen, Steps, useAct, Wait } from '../../kit';
+import { Button, Empty, feel, Field, Hold, Offline, Icon, Person, Problem, Screen, useAct, Wait, ZnakLokalu } from '../../kit';
 import { router } from '../../shell/app';
 import { useLight } from '../../shell/light';
 import type { ScreenProps } from '../../shell/routes';
-import { barwa } from '../../theme';
 import { copy } from './copy';
+import { Show } from './Show';
 import { words } from './words';
 import './miasto.css';
 
@@ -46,7 +46,7 @@ export default function Friend({ params, entryKey, active }: ScreenProps<'guest.
   if (all.status === 'error') return <Screen onClose={close}>{all.error.code === 'offline' ? <Offline onAgain={all.refetch} /> : <Problem onAgain={all.refetch}>{problem?.body}</Problem>}</Screen>;
   if (!ring || !one) return <Screen onClose={close}><Empty title={t('storyGone')} next={{ name: w.buttons.back, onPress: close }}>{o('friendGone')}</Empty></Screen>;
   const { person, me } = ring;
-  const step = (by: 1 | -1) => () => {
+  const step = (by: 1 | -1) => {
     const next = now + by;
     if (next < 0) return feel('opor');
     feel('przeskok');
@@ -63,26 +63,17 @@ export default function Friend({ params, entryKey, active }: ScreenProps<'guest.
     return done.ok;
   };
   return (
-    <div className="od-friend" {...barwa(hue)}>
-      <Screen
-        onClose={close}
-        left={<span className="od-whose"><Person name={person.name} id={person.id} avatar={person.avatar} size={44} silent /><span><b>{me ? o('yoursStory') : person.name}</b><small>{[me ? null : o('ofFriend'), f.relative(one.at, { now: data.serverNow() })].filter(Boolean).join(' · ')}</small></span></span>}
-        footer={me ? <Hold label={o('momentDrop')} onDone={drop}>{o('momentDrop')}</Hold> : (
-          <div className="od-answer">
-            <Field label={o('answer', { name: person.name })} value={text} onChange={setText} maxLength={500} />
-            <Button act={send} disabled={!text.trim()}>{o('answerSend')}</Button>
-          </div>
-        )}
-      >
-        {list.length > 1 ? <Steps at={now + 1} of={list.length} label={t('storyPlace', { index: now + 1, count: list.length })} /> : null}
-        <div className="od-moment">
-          {one.photo ? <Photo key={one.id} photo={one.photo} {...(one.text && { alt: one.text })} radius={0} style={{ width: '100%', height: '100%' }} /> : <p>{one.text}</p>}
-          <button type="button" data-side="back" aria-label={t('storyBack')} onClick={step(-1)} />
-          <button type="button" data-side="next" aria-label={t('storyNext')} onClick={step(1)} />
+    <Show
+      hue={hue} id={one.id} photo={one.photo} text={one.text ?? ''} at={now} of={list.length} onClose={close} onStep={step}
+      head={<span className="s-who"><Person name={person.name} id={person.id} avatar={person.avatar} size={44} silent /><span><b>{me ? o('yoursStory') : person.name}</b><small>{[me ? null : o('ofFriend'), f.relative(one.at, { now: data.serverNow() })].filter(Boolean).join(', ')}</small></span></span>}
+    >
+      {one.venue ? <button type="button" className="s-at" data-press="" onClick={() => { feel('dotyk'); router.push('guest.venue', { venueId: one.venue!.id }); }}><ZnakLokalu venue={one.venue} size={30} />{one.venue.name}<Icon name="next" size={15} weight={2.6} /></button> : null}
+      {me ? <Hold label={o('momentDrop')} onDone={drop}>{o('momentDrop')}</Hold> : (
+        <div className="s-answer">
+          <Field label={o('answer', { name: person.name })} value={text} onChange={setText} maxLength={500} />
+          <Button act={send} disabled={!text.trim()}>{o('answerSend')}</Button>
         </div>
-        {one.photo && one.text ? <p className="od-under">{one.text}</p> : null}
-        {one.venue ? <Button look="soft" icon="pin" onPress={(press) => router.push('guest.venue', { venueId: one.venue!.id }, press)}>{one.venue.name}</Button> : null}
-      </Screen>
-    </div>
+      )}
+    </Show>
   );
 }

@@ -9,7 +9,7 @@ import { glossary } from '../../i18n/glossary';
 import { router } from '../../shell/app';
 import { barwa } from '../../theme';
 import type { City } from './data';
-import { openEvent } from './known';
+import { dyeOf, openEvent } from './known';
 import { useToPlan } from './plans';
 import { eventPrice, isOn, useSave } from './rows';
 import { words } from './words';
@@ -18,8 +18,6 @@ const DAYS = 5;
 /** More of one day stand in the calendar. */
 const A_DAY = 4;
 const GAP = 6;
-/** Hues of the fields in the order they stand; no two neighbours alike. */
-const HUES = [62, 14, 190, 330];
 const PIC = 108;
 
 export const EventsFloor = memo(function EventsFloor({ city, hue }: { city: City; hue: number }) {
@@ -110,7 +108,7 @@ function Fields({ events, now, town }: { events: readonly EventCard[]; now: numb
   return (
     <div ref={box} className="od-evs" style={{ height }}>
       {events.map((event, i) => (
-        <Field key={event.id} event={event} now={now} town={town} hue={HUES[i % HUES.length]!} height={height} open={picked === i} alone={alone} host={(el) => void (cards.current[i] = el)}
+        <Field key={event.id} event={event} now={now} town={town} hue={dyeOf(event.id)} height={height} open={picked === i} alone={alone} host={(el) => void (cards.current[i] = el)}
           onPick={() => {
             feel(picked === i ? 'cofnij' : 'rosnie');
             if (!alone) setPicked(picked === i ? -1 : i);
@@ -131,7 +129,7 @@ function Field({ event, now, town, hue, height, open, alone, host, onPick }: { e
   const title = f.pick(event.title);
   const on = isOn(event, now);
   const time = on && event.endsAt ? t('goesTill', { time: Date.parse(event.endsAt) - now > 86_400_000 ? f.date(event.endsAt, 'short') : f.time(event.endsAt) }) : f.time(event.startsAt);
-  const place = [event.venue?.name ?? event.place.name, eventPrice(f, event, t('free'))].filter(Boolean).join(', ');
+  const place = [event.venue?.name ?? event.place.name, eventPrice(f, event, t('free'))?.replaceAll(' ', '\u00a0')].filter(Boolean).join(', ');
   const done = plan.act.state === 'done';
   return (
     <article ref={host} className="od-ev" {...barwa(hue)} style={{ height }} data-open={open || undefined}>

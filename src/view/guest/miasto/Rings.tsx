@@ -1,7 +1,7 @@
 /** Stories of places and of friends. The shape says it before the word does: a place is our pin, a friend is a face in a circle. */
 import { memo } from 'react';
 import type { MomentRing, StoryRing } from '../../api/contract';
-import { feel, Icon, Person, Photo, Pietro, pinPath, PIN, pressOf } from '../../kit';
+import { feel, Icon, Person, Photo, Pietro, pinPath, PIN, pressOf, ZnakLokalu } from '../../kit';
 import { useFormat, useT } from '../../i18n/core';
 import { router, sheets } from '../../shell/app';
 import { barwa } from '../../theme';
@@ -47,6 +47,7 @@ function Place({ ring }: { ring: StoryRing }) {
       <span className="od-ring-pic" data-place="" style={{ width: W, height: H }}>
         <i style={{ ...cut(W), width: W, height: H }} />
         <span className="od-ring-in" data-morph={`story-${venue.id}`} style={{ ...cut(INNER), width: INNER, height: INNER * PIN }}><Photo photo={newestPhoto(ring)} /></span>
+        <span className="od-ring-who"><ZnakLokalu venue={venue} size={34} rim /></span>
       </span>
       <b>{venue.name}</b><small>{t('ofVenue')}</small>
     </button>
