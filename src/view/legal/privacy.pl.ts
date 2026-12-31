@@ -1,4 +1,4 @@
-import { BOOKING, LIMITS, ROOM } from '../config/business';
+import { BOOKING, LIMITS, ROOM, TALK } from '../config/business';
 import type { Content, Filled } from './types';
 
 export const privacyPl = (o: Filled): Content => ({
@@ -6,6 +6,7 @@ export const privacyPl = (o: Filled): Content => ({
   short: [
     'Zbieramy tylko to, co jest potrzebne, żeby TAPI działało. Nie sprzedajemy danych i nie używamy obcych narzędzi do śledzenia ani reklam.',
     'Położenie telefonu służy do policzenia odległości i nie jest zapisywane. Zapisujemy za to każde stuknięcie: lokal i godzinę, bo z tego są punkty.',
+    `Rozmowę widzą tylko osoby, które w niej są. Wiadomości kasujemy po ${TALK.keepDays} dniach, a punkt wysłany znajomym jako „Jestem tu” po ${TALK.hereKeepHours} godzinach.`,
     'Lokal widzi liczby, nie osoby. Twoje imię poznaje dopiero przy kuponie, rezerwacji i opinii.',
     'Znajomi nie widzą Twoich wizyt, dopóki tego nie włączysz.',
     'Oferty na telefon wysyłamy tylko, gdy się zgodzisz. Zgodę cofniesz jednym dotknięciem.',
@@ -27,7 +28,7 @@ export const privacyPl = (o: Filled): Content => ({
         'Możesz oglądać TAPI bez konta. Wtedy nie wiemy, kim jesteś. Gdy masz konto, przechowujemy:',
         {
           head: ['Dane', 'Po co', 'Podstawa w RODO', 'Jak długo'],
-          ids: ['account', 'visits', 'coupons', 'saved', 'bookings', 'friends', 'reviews', 'notifications', 'offers', 'cases', 'security', 'letters'],
+          ids: ['account', 'visits', 'coupons', 'saved', 'bookings', 'friends', 'talks', 'here', 'evenings', 'reviews', 'notifications', 'offers', 'cases', 'security', 'letters'],
           rows: [
             [
               'Konto: e-mail, imię, zdjęcie (jeśli dodasz), język, zainteresowania, ustawienia prywatności, dzień założenia i ostatniego użycia, przyjęta wersja regulaminu i potwierdzenie wieku',
@@ -60,10 +61,28 @@ export const privacyPl = (o: Filled): Content => ({
               `Telefon i uwagi: ${BOOKING.keepContactDays} dni po terminie. Reszta do usunięcia konta, potem w statystyce lokalu bez Ciebie`,
             ],
             [
-              'Znajomi i wspólne wieczory: lista znajomych i zablokowanych, zaproszenia, wiadomości, głosy, zdjęcia',
-              'Umawianie się w gronie znajomych',
+              'Znajomi: lista znajomych i zablokowanych, zaproszenia, ekipy',
+              'Żeby pisały do Ciebie tylko osoby, z którymi się znasz albo jesteś w ekipie, i żeby działała blokada',
               'Umowa (lit. b)',
-              `Wieczór z czatem i zdjęciami: ${ROOM.keepDays} dni po odsłonięciu zdjęć. Reszta do usunięcia przez Ciebie albo do usunięcia konta`,
+              'Do usunięcia przez Ciebie albo do usunięcia konta',
+            ],
+            [
+              `Rozmowy we dwoje i w ekipie: wiadomości, zdjęcia, głosówki do ${TALK.voiceSeconds} sekund, reakcje, głosy w ankietach i to, co masz już przeczytane`,
+              'Żeby wiadomość doszła i dało się do niej wrócić',
+              'Umowa (lit. b)',
+              `${TALK.keepDays} dni od wysłania. Wcześniej, gdy usuniesz wiadomość albo konto`,
+            ],
+            [
+              '„Jestem tu”: punkt na mapie, który wskażesz, albo lokal, w którym było Twoje stuknięcie',
+              'Żeby znajomi z rozmowy wiedzieli, gdzie Cię znaleźć. Tylko gdy to wyślesz',
+              'Umowa (lit. b)',
+              `Punkt: ${TALK.hereKeepHours} godziny. Sama wiadomość i nazwa lokalu: jak reszta rozmowy`,
+            ],
+            [
+              'Wspólne wieczory: kto idzie, wiadomości, głosy, zdjęcia',
+              'Umówienie się i wspólne zdjęcia następnego dnia',
+              'Umowa (lit. b)',
+              `Całość: ${ROOM.keepDays} dni po odsłonięciu zdjęć`,
             ],
             [
               'Opinie: gwiazdki, tekst, dzień wizyty, pierwsze imię',
@@ -105,7 +124,7 @@ export const privacyPl = (o: Filled): Content => ({
         },
         'Imię, e-mail i potwierdzenie wieku są konieczne do założenia konta. Reszta jest dobrowolna.',
         'W uwagach do rezerwacji nie wpisuj informacji o zdrowiu, jeśli nie musisz. O alergii najlepiej powiedz obsłudze.',
-        `Po usunięciu konta dane znikają z aplikacji od razu, a z kopii zapasowych w ciągu ${o.keepBackups}. Zostają tylko zgłoszenia i faktury, tak długo, jak mówią tabele. Zdjęcie, które wyślesz, ale nigdzie nie użyjesz, kasujemy po dobie.`,
+        `Po usunięciu konta dane znikają z aplikacji od razu, a z kopii zapasowych w ciągu ${o.keepBackups}. Zostają tylko zgłoszenia i faktury, tak długo, jak mówią tabele. Rozmowa we dwoje znika wtedy także u drugiej osoby, a z ekip znikają Twoje wiadomości. Zdjęcie, które wyślesz, ale nigdzie nie użyjesz, kasujemy po dobie.`,
       ],
     },
     {
@@ -146,9 +165,27 @@ export const privacyPl = (o: Filled): Content => ({
       body: [
         'O położenie pytamy dopiero, gdy chcesz zobaczyć, co jest blisko, albo stuknąć w lokalu. Decydujesz w okienku telefonu. TAPI działa też bez tego, tylko nie pokaże odległości.',
         'Gdy się zgodzisz, telefon wysyła położenie razem z pytaniem, serwer liczy odległość i od razu je zapomina. Nie zapisujemy go i nie przekazujemy lokalom ani znajomym.',
+        `Jest jeden wyjątek i zależy od Ciebie: „Jestem tu” w rozmowie. To jedna wiadomość z punktem, który wskażesz na mapie, a nie śledzenie. Punkt kasujemy po ${TALK.hereKeepHours} godzinach.`,
         'Nie sprawdzamy położenia w tle, gdy aplikacja jest zamknięta.',
         'Z wizyt da się odczytać, gdzie bywasz. Dlatego znajomi nie widzą ich, dopóki tego nie włączysz, a wtedy tylko ostatni lokal i dzień, bez godziny. Lokal nie dowiaduje się, kto stuknął. W panelu administratora historia punktów konkretnej osoby nie pokazuje lokali.',
         'Podstawą jest Twoja zgoda (art. 6 ust. 1 lit. a RODO). Cofniesz ją w ustawieniach telefonu.',
+      ],
+    },
+    {
+      id: 'rozmowy',
+      title: 'Rozmowy ze znajomymi',
+      body: [
+        [
+          'Kto widzi: tylko osoby, które są w rozmowie. Kto dołącza do ekipy, nie widzi tego, co było przed nim. We wspólnym wieczorze widzi wszystko.',
+          'Głosówki: mikrofon działa tylko wtedy, gdy nagrywasz. Nagranie wychodzi z telefonu dopiero, gdy je wyślesz.',
+          'Zdjęcia i głosówki: nie mają publicznego adresu. Otworzy je tylko ktoś, kto widzi wiadomość.',
+          'Usunięta wiadomość: treść od razu znika u wszystkich. Zdjęcia albo nagrania nikt już nie otworzy, a z serwera kasujemy je najpóźniej drugiej nocy.',
+          'Blokada: rozmowa we dwoje znika u Was obojga, razem ze zdjęciami i głosówkami. Nie mówimy tej osobie dlaczego. Gdy ją odblokujesz, wraca do czytania. W ekipie nie widzisz tego, co ona pisze, ale ona dalej widzi Ciebie.',
+          'Inni widzą, że piszesz albo nagrywasz, i co masz przeczytane. To drugie wyłączysz w ustawieniach rozmowy, ale wtedy Ty też nie zobaczysz, kto przeczytał.',
+          'Powiadomienie pokazuje na ekranie blokady początek wiadomości. Podgląd wyłączysz w ustawieniach telefonu.',
+        ],
+        'W panelu TAPI nie ma podglądu rozmów. Gdy ktoś zgłosi wiadomość, administrator widzi tę jedną i decyduje, czy ją usunąć.',
+        'Rozmowy są szyfrowane w drodze między telefonem a serwerem, ale nie tak, żeby odczytać je mogły tylko Wasze telefony. Nie wysyłaj w nich haseł ani numerów kart.',
       ],
     },
     {
@@ -159,10 +196,11 @@ export const privacyPl = (o: Filled): Content => ({
           'klucz logowania, w bezpiecznym schowku telefonu,',
           'język, wygląd, dźwięki i wibracje,',
           'relacje obejrzane bez konta,',
+          'zaczęty tekst i wiadomości, które czekają na zasięg, do wysłania albo wylogowania,',
           'kopia ostatnio oglądanych ekranów i przypomnienia, które ustawisz.',
         ],
         'To jest potrzebne, żeby aplikacja działała, więc nie pytamy o to osobno. Nie używamy plików ani identyfikatorów do reklam.',
-        'Obraz z aparatu służy do odczytania kodu i zostaje w telefonie. Wysyłamy tylko zdjęcia, które dodasz, bez zapisanego w nich miejsca i daty.',
+        'Obraz z aparatu służy do odczytania kodu i zostaje w telefonie. Wysyłamy tylko zdjęcia, które dodasz, bez zapisanego w nich miejsca i daty. Treści cudzych wiadomości telefon nie zapisuje.',
       ],
     },
     {
@@ -172,7 +210,7 @@ export const privacyPl = (o: Filled): Content => ({
         [
           'Lokal: przy rezerwacji dane, które w niej podasz, a przy kuponie pierwsze imię. Za to, co lokal zrobi dalej z danymi rezerwacji, odpowiada on sam.',
           'Wszyscy: Twoja opinia z pierwszym imieniem i dniem wizyty. Plan dnia z pierwszym imieniem widzi każdy, komu wyślesz link.',
-          'Znajomi: imię, zdjęcie, poziom, punkty w rankingu (możesz z niego wyjść) i to, co piszesz we wspólnym wieczorze.',
+          'Znajomi: imię, zdjęcie, poziom, punkty w rankingu (możesz z niego wyjść). To, co wysyłasz w rozmowie, widzi każdy, kto w niej jest.',
           'Administrator TAPI: w panelu imię i e-mail są zakryte. Odsłania je tylko wtedy, gdy musi, a każde odsłonięcie z powodem trafia do dziennika.',
           'Sąd, policja i urzędy: gdy wymaga tego prawo. Faktury dla lokali trafiają do Krajowego Systemu e-Faktur.',
         ],
@@ -182,8 +220,8 @@ export const privacyPl = (o: Filled): Content => ({
           rows: [
             ['Supabase', 'Baza danych, logowanie, pliki', 'Wszystkie opisane wyżej', o.databaseRegion],
             [o.emailProvider, 'Wysyła e-mail z kodem logowania', 'Adres e-mail, treść wiadomości', 'Według umowy z dostawcą'],
-            ['Expo (650 Industries, Inc.)', 'Przekazuje powiadomienia', 'Token telefonu, treść powiadomienia', 'USA'],
-            ['Apple i Google', 'Dostarczają powiadomienia na telefon', 'Token telefonu, treść powiadomienia', 'USA i inne kraje'],
+            ['Expo (650 Industries, Inc.)', 'Przekazuje powiadomienia', 'Token telefonu, treść powiadomienia, także początek wiadomości od znajomego', 'USA'],
+            ['Apple i Google', 'Dostarczają powiadomienia na telefon', 'Token telefonu, treść powiadomienia, także początek wiadomości od znajomego', 'USA i inne kraje'],
             [o.mapProvider, 'Wysyła rysunek mapy', 'Adres połączenia, oglądany kawałek mapy', 'Według umowy z dostawcą'],
             ...(o.scansMenus ? [[o.menuScanProvider, 'Odczytuje menu ze zdjęcia, gdy lokal o to poprosi', 'Zdjęcie karty menu', 'Według umowy z dostawcą']] : []),
           ],
@@ -216,7 +254,7 @@ export const privacyPl = (o: Filled): Content => ({
         [
           'Zobaczyć i pobrać swoje dane: w zakładce „Profil”, od razu jako plik.',
           'Poprawić je: w profilu.',
-          'Usunąć: razem z kontem w zakładce „Profil” albo pojedynczo, na przykład opinię.',
+          'Usunąć: razem z kontem w zakładce „Profil” albo pojedynczo, na przykład opinię lub wiadomość.',
           'Cofnąć zgodę: w każdej chwili. Nie zmienia to niczego wstecz i nic przez to nie tracisz.',
           'Sprzeciwić się używaniu danych opartemu na uzasadnionym interesie, a wobec ofert zawsze i bez powodu.',
           'Zażądać, żebyśmy na jakiś czas przestali używać danych poza ich przechowywaniem.',
@@ -234,7 +272,7 @@ export const privacyPl = (o: Filled): Content => ({
           'Logujesz się kodem z e-maila, więc nie ma hasła, które można ukraść.',
           'Połączenie jest szyfrowane.',
           'Baza sprawdza przy każdym pytaniu, kto pyta i co wolno mu zobaczyć.',
-          'Zdjęcia ze wspólnego wieczoru i dokumenty lokali nie mają publicznego adresu.',
+          'Zdjęcia i głosówki z rozmów oraz dokumenty lokali nie mają publicznego adresu.',
         ],
         'Gdyby doszło do wycieku, który może Ci zaszkodzić, napiszemy do Ciebie i zawiadomimy urząd.',
       ],

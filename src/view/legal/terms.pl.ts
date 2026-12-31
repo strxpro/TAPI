@@ -31,7 +31,7 @@ export const termsPl = (o: Filled): Content => ({
           'zamieniać punkty na kupony lokali,',
           'rezerwować stolik w lokalach, które przyjmują rezerwacje w TAPI,',
           'układać plan dnia i zapisywać miejsca,',
-          'dodawać znajomych, zakładać wspólny wieczór z czatem, głosowaniem i zdjęciami,',
+          'dodawać znajomych, pisać z nimi we dwoje i w ekipie, umawiać wspólny wieczór z głosowaniem i zdjęciami,',
           'pisać opinie i zgłaszać treści.',
         ],
         'Oglądać możesz bez konta. Konto jest potrzebne do punktów, kuponów, rezerwacji, zapisywania, znajomych i opinii.',

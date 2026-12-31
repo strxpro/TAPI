@@ -1,4 +1,4 @@
-import { BOOKING, LIMITS, ROOM } from '../config/business';
+import { BOOKING, LIMITS, ROOM, TALK } from '../config/business';
 import type { Content, Filled } from './types';
 
 export const privacyIt = (o: Filled): Content => ({
@@ -6,6 +6,7 @@ export const privacyIt = (o: Filled): Content => ({
   short: [
     'Raccogliamo solo ciò che serve a far funzionare TAPI. Non vendiamo dati e non usiamo strumenti di terzi per tracciamento o pubblicità.',
     'La posizione del telefono serve a calcolare le distanze e non viene salvata. Salviamo invece ogni tocco, con il locale e l’ora, perché da lì nascono i punti.',
+    `Una chat la vedono solo le persone che ne fanno parte. Cancelliamo i messaggi dopo ${TALK.keepDays} giorni e il punto mandato agli amici con “Sono qui” dopo ${TALK.hereKeepHours} ore.`,
     'Il locale vede numeri, non persone. Conosce il tuo nome solo con un coupon, una prenotazione o una recensione.',
     'Gli amici non vedono le tue visite, a meno che tu non lo attivi.',
     'Mandiamo offerte sul telefono solo se accetti. Puoi cambiare idea con un tocco.',
@@ -27,7 +28,7 @@ export const privacyIt = (o: Filled): Content => ({
         'Puoi guardare TAPI senza account. In quel caso non sappiamo chi sei. Se hai un account, conserviamo:',
         {
           head: ['Dati', 'Perché', 'Base giuridica (GDPR)', 'Per quanto'],
-          ids: ['account', 'visits', 'coupons', 'saved', 'bookings', 'friends', 'reviews', 'notifications', 'offers', 'cases', 'security', 'letters'],
+          ids: ['account', 'visits', 'coupons', 'saved', 'bookings', 'friends', 'talks', 'here', 'evenings', 'reviews', 'notifications', 'offers', 'cases', 'security', 'letters'],
           rows: [
             [
               'Account: e-mail, nome, foto (se la aggiungi), lingua, interessi, impostazioni sulla privacy, giorno di iscrizione e di ultimo utilizzo, versione delle condizioni accettata e conferma dell’età',
@@ -60,10 +61,28 @@ export const privacyIt = (o: Filled): Content => ({
               `Telefono e note: ${BOOKING.keepContactDays} giorni dopo la prenotazione. Il resto fino all’eliminazione dell’account, poi nelle statistiche del locale senza di te`,
             ],
             [
-              'Amici e serate: elenco di amici e persone bloccate, inviti, messaggi, voti, foto',
-              'Organizzarsi con gli amici',
+              'Amici: elenco di amici e persone bloccate, inviti, squadre',
+              'Perché possano scriverti solo gli amici e chi è nelle tue squadre, e perché il blocco funzioni',
               'Contratto (lett. b)',
-              `Una serata con chat e foto: ${ROOM.keepDays} giorni dopo lo sblocco delle foto. Il resto finché lo togli o elimini l’account`,
+              'Finché li togli o elimini l’account',
+            ],
+            [
+              `Chat in due e di squadra: messaggi, foto, messaggi vocali fino a ${TALK.voiceSeconds} secondi, reazioni, voti nei sondaggi e ciò che hai già letto`,
+              'Perché un messaggio arrivi e tu possa ritrovarlo',
+              'Contratto (lett. b)',
+              `${TALK.keepDays} giorni dall’invio. Prima, se cancelli il messaggio o l’account`,
+            ],
+            [
+              '“Sono qui”: un punto che indichi sulla mappa, o un locale in cui hai fatto un tocco',
+              'Perché gli amici della chat sappiano dove trovarti. Solo quando lo invii',
+              'Contratto (lett. b)',
+              `Il punto: ${TALK.hereKeepHours} ore. Il messaggio e il nome del locale: come il resto della chat`,
+            ],
+            [
+              'Serate insieme: chi viene, messaggi, voti, foto',
+              'Mettersi d’accordo e condividere le foto il giorno dopo',
+              'Contratto (lett. b)',
+              `Tutto: ${ROOM.keepDays} giorni dopo lo sblocco delle foto`,
             ],
             [
               'Recensioni: stelle, testo, giorno della visita, nome',
@@ -100,7 +119,7 @@ export const privacyIt = (o: Filled): Content => ({
         },
         'Nome, e-mail e conferma dell’età sono necessari per creare l’account. Il resto è facoltativo.',
         'Nelle note della prenotazione non scrivere della tua salute se non è necessario. Un’allergia è meglio dirla al personale.',
-        `Quando elimini l’account, i dati spariscono subito dall’app e dai backup entro ${o.keepBackups}. Restano solo segnalazioni e fatture, per il tempo indicato nelle tabelle. Una foto inviata e mai usata viene cancellata dopo un giorno.`,
+        `Quando elimini l’account, i dati spariscono subito dall’app e dai backup entro ${o.keepBackups}. Restano solo segnalazioni e fatture, per il tempo indicato nelle tabelle. Una chat in due sparisce allora anche per l’altra persona, e dalle squadre spariscono i tuoi messaggi. Una foto inviata e mai usata viene cancellata dopo un giorno.`,
       ],
     },
     {
@@ -141,9 +160,27 @@ export const privacyIt = (o: Filled): Content => ({
       body: [
         'Chiediamo la posizione solo quando vuoi vedere che cosa c’è vicino o fare un tocco in un locale. Decidi tu nella finestra del telefono. TAPI funziona anche senza, solo che non mostra le distanze.',
         'Se accetti, il telefono manda la posizione insieme alla domanda, il server calcola la distanza e la dimentica subito. Non la salviamo e non la passiamo a locali o amici.',
+        `C’è una sola eccezione, e dipende da te: “Sono qui” in una chat. È un singolo messaggio con un punto che indichi sulla mappa, non un tracciamento. Cancelliamo il punto dopo ${TALK.hereKeepHours} ore.`,
         'Non controlliamo la posizione in background quando l’app è chiusa.',
         'Dalle visite si può capire dove passi il tempo. Per questo gli amici non le vedono, a meno che tu non lo attivi, e in quel caso vedono solo l’ultimo locale e il giorno, senza l’ora. Il locale non scopre mai chi ha fatto il tocco. Nel pannello dell’amministratore lo storico dei punti di una persona non mostra i locali.',
         'La base è il tuo consenso (art. 6, par. 1, lett. a GDPR). Puoi revocarlo nelle impostazioni del telefono.',
+      ],
+    },
+    {
+      id: 'rozmowy',
+      title: 'Le chat con gli amici',
+      body: [
+        [
+          'Chi vede una chat: solo chi ne fa parte. Chi entra in una squadra non vede ciò che c’era prima. In una serata insieme vede tutto.',
+          'Messaggi vocali: il microfono è acceso solo mentre registri. La registrazione lascia il telefono solo quando la invii.',
+          'Foto e messaggi vocali non hanno un indirizzo pubblico. Li apre solo chi può vedere il messaggio.',
+          'Un messaggio cancellato: il contenuto sparisce subito per tutti. La foto o la registrazione non si può più aprire, e la eliminiamo dal server al più tardi la seconda notte.',
+          'Blocco: la chat tra voi due sparisce per entrambi, con foto e messaggi vocali. Non diciamo all’altra persona il perché. Se la sblocchi, puoi rileggerla. In una squadra non vedi più ciò che scrive, ma lei continua a vedere te.',
+          'Gli altri vedono quando scrivi o registri, e che cosa hai letto. La seconda cosa si disattiva nelle impostazioni della chat, ma allora nemmeno tu vedi chi ha letto.',
+          'La notifica mostra l’inizio del messaggio sulla schermata di blocco. L’anteprima si disattiva nelle impostazioni del telefono.',
+        ],
+        'Nel pannello di TAPI non si possono vedere le chat. Quando qualcuno segnala un messaggio, l’amministratore vede solo quello e decide se rimuoverlo.',
+        'Le chat sono cifrate nel percorso tra telefono e server, ma non in modo che solo i vostri telefoni possano leggerle. Non mandare password o numeri di carte.',
       ],
     },
     {
@@ -154,10 +191,11 @@ export const privacyIt = (o: Filled): Content => ({
           'la chiave di accesso, nella memoria protetta del telefono,',
           'lingua, aspetto, suoni e vibrazioni,',
           'le storie viste senza account,',
+          'il testo iniziato e i messaggi in attesa di rete, finché partono o esci dall’account,',
           'una copia delle schermate aperte di recente e i promemoria che imposti.',
         ],
         'Servono a far funzionare l’app, quindi non li chiediamo a parte. Non usiamo file o identificatori per la pubblicità.',
-        'L’immagine della fotocamera serve a leggere un codice e resta sul telefono. Inviamo solo le foto che aggiungi, senza il luogo e la data salvati al loro interno.',
+        'L’immagine della fotocamera serve a leggere un codice e resta sul telefono. Inviamo solo le foto che aggiungi, senza il luogo e la data salvati al loro interno. Il telefono non salva ciò che ti scrivono gli altri.',
       ],
     },
     {
@@ -167,7 +205,7 @@ export const privacyIt = (o: Filled): Content => ({
         [
           'Il locale: con una prenotazione, ciò che ci scrivi; con un coupon, il nome. Di ciò che il locale fa poi con i dati della prenotazione risponde il locale.',
           'Tutti: la tua recensione con il nome e il giorno della visita. Un programma della giornata, con il tuo nome, lo vede chi riceve il link da te.',
-          'Gli amici: nome, foto, livello, punti in classifica (puoi uscirne) e ciò che scrivi nella serata insieme.',
+          'Gli amici: nome, foto, livello, punti in classifica (puoi uscirne). Ciò che invii in una chat lo vede chiunque ne faccia parte.',
           'L’amministratore di TAPI: nel pannello nome ed e-mail sono nascosti. Li scopre solo quando serve, e ogni volta il motivo resta nel registro.',
           'Tribunali, polizia e autorità: quando lo impone la legge. Le fatture per i locali passano dal sistema polacco delle fatture elettroniche.',
         ],
@@ -177,8 +215,8 @@ export const privacyIt = (o: Filled): Content => ({
           rows: [
             ['Supabase', 'Database, accesso, file', 'Tutti quelli descritti sopra', o.databaseRegion],
             [o.emailProvider, 'Invia l’e-mail con il codice di accesso', 'Indirizzo e-mail, testo del messaggio', 'Secondo il contratto con il fornitore'],
-            ['Expo (650 Industries, Inc.)', 'Trasmette le notifiche', 'Token del telefono, testo della notifica', 'USA'],
-            ['Apple e Google', 'Consegnano le notifiche sul telefono', 'Token del telefono, testo della notifica', 'USA e altri paesi'],
+            ['Expo (650 Industries, Inc.)', 'Trasmette le notifiche', 'Token del telefono, testo della notifica, anche l’inizio del messaggio di un amico', 'USA'],
+            ['Apple e Google', 'Consegnano le notifiche sul telefono', 'Token del telefono, testo della notifica, anche l’inizio del messaggio di un amico', 'USA e altri paesi'],
             [o.mapProvider, 'Invia il disegno della mappa', 'Indirizzo della connessione, zona della mappa che guardi', 'Secondo il contratto con il fornitore'],
             ...(o.scansMenus ? [[o.menuScanProvider, 'Legge un menu da una foto quando un locale lo chiede', 'Foto del menu', 'Secondo il contratto con il fornitore']] : []),
           ],
@@ -211,7 +249,7 @@ export const privacyIt = (o: Filled): Content => ({
         [
           'Vedere e scaricare i tuoi dati: nella scheda “Profilo”, subito, in un file.',
           'Correggerli: nel profilo.',
-          'Cancellarli: insieme all’account nella scheda “Profilo”, oppure uno per volta, per esempio una recensione.',
+          'Cancellarli: insieme all’account nella scheda “Profilo”, oppure uno per volta, per esempio una recensione o un messaggio.',
           'Revocare il consenso: in ogni momento. Non cambia nulla per il passato e non perdi niente.',
           'Opporti all’uso dei dati basato sul legittimo interesse, e alle offerte sempre e senza motivo.',
           'Chiederci di non usare i tuoi dati per un periodo, a parte conservarli.',
@@ -229,7 +267,7 @@ export const privacyIt = (o: Filled): Content => ({
           'Accedi con un codice ricevuto via e-mail, quindi non c’è una password da rubare.',
           'La connessione è cifrata.',
           'A ogni richiesta il database controlla chi chiede e che cosa può vedere.',
-          'Le foto delle serate e i documenti dei locali non hanno un indirizzo pubblico.',
+          'Foto e messaggi vocali delle chat e documenti dei locali non hanno un indirizzo pubblico.',
         ],
         'Se ci fosse una fuga di dati che può danneggiarti, ti scriveremmo e avviseremmo l’autorità.',
       ],

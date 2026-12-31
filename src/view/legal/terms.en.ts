@@ -31,7 +31,7 @@ export const termsEn = (o: Filled): Content => ({
           'swap points for coupons from venues,',
           'book a table at venues that take bookings on TAPI,',
           'plan a day out and save places,',
-          'add friends and plan a night out together, with a chat, a vote and photos,',
+          'add friends, chat with them in pairs and in crews, and plan a night out together with a vote and photos,',
           'write reviews and report content.',
         ],
         'You can look around without an account. You need one for points, coupons, bookings, saved places, friends and reviews.',

@@ -3,7 +3,7 @@
 > **PROJEKT do sprawdzenia przez prawnika.** To nie jest porada prawna ani gotowy dokument.
 >
 > Plik powstaje z `src/view/legal/` poleceniem `node src/view/legal/check.mjs --export`. Uwagi nanoś tu, poprawki wchodzą tam.
-> Odcisk treści: `4829fe22633fd435` (wspólny dla wszystkich języków).
+> Odcisk treści: `e3d858fb86c66433` (wspólny dla wszystkich języków).
 
 In vigore dal 1 gennaio 2027.
 
@@ -30,7 +30,7 @@ TAPI è una guida della città sul telefono. Con TAPI puoi:
 - trasformare i punti in coupon dei locali,
 - prenotare un tavolo nei locali che accettano prenotazioni su TAPI,
 - organizzare la giornata e salvare i posti,
-- aggiungere amici e preparare una serata insieme, con chat, voto e foto,
+- aggiungere amici, scrivere in due o nella squadra e preparare una serata insieme, con voto e foto,
 - scrivere recensioni e segnalare contenuti.
 
 Puoi guardare tutto senza account. Ti serve per punti, coupon, prenotazioni, posti salvati, amici e recensioni.
@@ -201,7 +201,7 @@ Se non troviamo un accordo, in Polonia il difensore locale dei consumatori aiuta
 
 ## 16. Fine del contratto
 
-Puoi eliminare l’account quando vuoi e senza motivo, nella scheda “Io”. Così il contratto finisce.
+Puoi eliminare l’account quando vuoi e senza motivo, nella scheda “Profilo”. Così il contratto finisce.
 
 L’account sparisce subito. Un’eccezione: se sei l’unica persona che gestisce un locale su TAPI, prima chiudiamo le pratiche del locale, in 30 giorni al massimo.
 

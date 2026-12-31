@@ -3,7 +3,7 @@
 > **PROJEKT do sprawdzenia przez prawnika.** To nie jest porada prawna ani gotowy dokument.
 >
 > Plik powstaje z `src/view/legal/` poleceniem `node src/view/legal/check.mjs --export`. Uwagi nanoś tu, poprawki wchodzą tam.
-> Odcisk treści: `4829fe22633fd435` (wspólny dla wszystkich języków).
+> Odcisk treści: `e3d858fb86c66433` (wspólny dla wszystkich języków).
 
 Obowiązuje od 1 stycznia 2027.
 
@@ -30,7 +30,7 @@ TAPI to przewodnik po mieście w telefonie. Za jego pomocą możesz:
 - zamieniać punkty na kupony lokali,
 - rezerwować stolik w lokalach, które przyjmują rezerwacje w TAPI,
 - układać plan dnia i zapisywać miejsca,
-- dodawać znajomych, zakładać wspólny wieczór z czatem, głosowaniem i zdjęciami,
+- dodawać znajomych, pisać z nimi we dwoje i w ekipie, umawiać wspólny wieczór z głosowaniem i zdjęciami,
 - pisać opinie i zgłaszać treści.
 
 Oglądać możesz bez konta. Konto jest potrzebne do punktów, kuponów, rezerwacji, zapisywania, znajomych i opinii.
@@ -201,7 +201,7 @@ Jeśli się nie dogadamy, bezpłatnie pomoże Ci powiatowy lub miejski rzecznik 
 
 ## 16. Koniec umowy
 
-Konto usuniesz w każdej chwili, bez podawania powodu, w zakładce „Ja”. To kończy umowę.
+Konto usuniesz w każdej chwili, bez podawania powodu, w zakładce „Profil”. To kończy umowę.
 
 Konto znika od razu. Wyjątek: gdy jesteś jedyną osobą prowadzącą lokal w TAPI, najpierw zamykamy sprawy lokalu, najdłużej 30 dni.
 

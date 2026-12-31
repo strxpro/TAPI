@@ -3,7 +3,7 @@
 > **PROJEKT do sprawdzenia przez prawnika.** To nie jest porada prawna ani gotowy dokument.
 >
 > Plik powstaje z `src/view/legal/` poleceniem `node src/view/legal/check.mjs --export`. Uwagi nanoś tu, poprawki wchodzą tam.
-> Odcisk treści: `4829fe22633fd435` (wspólny dla wszystkich języków).
+> Odcisk treści: `e3d858fb86c66433` (wspólny dla wszystkich języków).
 
 Valid from 1 January 2027.
 
@@ -30,7 +30,7 @@ TAPI is a city guide on your phone. With it you can:
 - swap points for coupons from venues,
 - book a table at venues that take bookings on TAPI,
 - plan a day out and save places,
-- add friends and plan a night out together, with a chat, a vote and photos,
+- add friends, chat with them in pairs and in crews, and plan a night out together with a vote and photos,
 - write reviews and report content.
 
 You can look around without an account. You need one for points, coupons, bookings, saved places, friends and reviews.
@@ -201,7 +201,7 @@ If we cannot agree, a municipal or district consumer ombudsman in Poland can hel
 
 ## 16. Ending the contract
 
-You can delete your account at any time and without giving a reason, in the “Me” tab. That ends the contract.
+You can delete your account at any time and without giving a reason, in the “Profile” tab. That ends the contract.
 
 The account is gone at once. One exception: if you are the only person running a venue on TAPI, we close the venue’s matters first, in 30 days at the most.
 

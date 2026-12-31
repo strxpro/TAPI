@@ -3,12 +3,13 @@
 > **PROJEKT do sprawdzenia przez prawnika.** To nie jest porada prawna ani gotowy dokument.
 >
 > Plik powstaje z `src/view/legal/` poleceniem `node src/view/legal/check.mjs --export`. Uwagi nanoś tu, poprawki wchodzą tam.
-> Odcisk treści: `add43db3115eb619` (wspólny dla wszystkich języków).
+> Odcisk treści: `b1e16d3b0ed114a2` (wspólny dla wszystkich języków).
 
-Obowiązuje od 1 stycznia 2027.
+Obowiązuje od 2 stycznia 2027.
 
 - Zbieramy tylko to, co jest potrzebne, żeby TAPI działało. Nie sprzedajemy danych i nie używamy obcych narzędzi do śledzenia ani reklam.
 - Położenie telefonu służy do policzenia odległości i nie jest zapisywane. Zapisujemy za to każde stuknięcie: lokal i godzinę, bo z tego są punkty.
+- Rozmowę widzą tylko osoby, które w niej są. Wiadomości kasujemy po 365 dniach, a punkt wysłany znajomym jako „Jestem tu” po 24 godzinach.
 - Lokal widzi liczby, nie osoby. Twoje imię poznaje dopiero przy kuponie, rezerwacji i opinii.
 - Znajomi nie widzą Twoich wizyt, dopóki tego nie włączysz.
 - Oferty na telefon wysyłamy tylko, gdy się zgodzisz. Zgodę cofniesz jednym dotknięciem.
@@ -31,7 +32,10 @@ Możesz oglądać TAPI bez konta. Wtedy nie wiemy, kim jesteś. Gdy masz konto, 
 | Punkty i kupony: historia punktów, odebrane i wykorzystane kupony | Rozliczenie punktów i nagród, wykrywanie nadużyć | Umowa (lit. b), nasz uzasadniony interes: uczciwe zasady (lit. f) | Do usunięcia konta |
 | Zapisane lokale i wydarzenia, plany dnia, obejrzane relacje | Powrót do nich i relacje od najnowszych, jeszcze nieobejrzanych. W zapisanym planie nie ma miejsca, z którego ruszasz | Umowa (lit. b) | Do usunięcia przez Ciebie albo do usunięcia konta |
 | Rezerwacje: lokal, data, godzina, liczba osób, imię oraz telefon i uwagi, jeśli je podasz | Przekazanie rezerwacji lokalowi, przypomnienie, zmiana statusu | Umowa (lit. b) | Telefon i uwagi: 30 dni po terminie. Reszta do usunięcia konta, potem w statystyce lokalu bez Ciebie |
-| Znajomi i wspólne wieczory: lista znajomych i zablokowanych, zaproszenia, wiadomości, głosy, zdjęcia | Umawianie się w gronie znajomych | Umowa (lit. b) | Wieczór z czatem i zdjęciami: 30 dni po odsłonięciu zdjęć. Reszta do usunięcia przez Ciebie albo do usunięcia konta |
+| Znajomi: lista znajomych i zablokowanych, zaproszenia, ekipy | Żeby pisały do Ciebie tylko osoby, z którymi się znasz albo jesteś w ekipie, i żeby działała blokada | Umowa (lit. b) | Do usunięcia przez Ciebie albo do usunięcia konta |
+| Rozmowy we dwoje i w ekipie: wiadomości, zdjęcia, głosówki do 60 sekund, reakcje, głosy w ankietach i to, co masz już przeczytane | Żeby wiadomość doszła i dało się do niej wrócić | Umowa (lit. b) | 365 dni od wysłania. Wcześniej, gdy usuniesz wiadomość albo konto |
+| „Jestem tu”: punkt na mapie, który wskażesz, albo lokal, w którym było Twoje stuknięcie | Żeby znajomi z rozmowy wiedzieli, gdzie Cię znaleźć. Tylko gdy to wyślesz | Umowa (lit. b) | Punkt: 24 godziny. Sama wiadomość i nazwa lokalu: jak reszta rozmowy |
+| Wspólne wieczory: kto idzie, wiadomości, głosy, zdjęcia | Umówienie się i wspólne zdjęcia następnego dnia | Umowa (lit. b) | Całość: 30 dni po odsłonięciu zdjęć |
 | Opinie: gwiazdki, tekst, dzień wizyty, pierwsze imię | Żeby inni wiedzieli, czego się spodziewać | Umowa (lit. b) | Do usunięcia przez Ciebie albo do usunięcia konta |
 | Powiadomienia: skrzynka w aplikacji i co w niej przeczytane, wybrane tematy, adres telefonu do powiadomień (token) | Wiadomości o rezerwacjach, punktach i znajomych | Umowa (lit. b). Na wyświetlanie zgadzasz się w telefonie | Token do wyłączenia powiadomień lub wylogowania. Skrzynka do usunięcia konta |
 | Zgoda na oferty: czy jest i kiedy się zmieniła | Wysyłanie ofert dobranych do języka, zainteresowań i odwiedzonych miejsc | Twoja zgoda (lit. a). Dowód zgody: uzasadniony interes (lit. f) | Wysyłamy do cofnięcia zgody. Zapis o niej do usunięcia konta |
@@ -43,7 +47,7 @@ Imię, e-mail i potwierdzenie wieku są konieczne do założenia konta. Reszta j
 
 W uwagach do rezerwacji nie wpisuj informacji o zdrowiu, jeśli nie musisz. O alergii najlepiej powiedz obsłudze.
 
-Po usunięciu konta dane znikają z aplikacji od razu, a z kopii zapasowych w ciągu [do uzupełnienia: czas trzymania kopii zapasowych]. Zostają tylko zgłoszenia i faktury, tak długo, jak mówią tabele. Zdjęcie, które wyślesz, ale nigdzie nie użyjesz, kasujemy po dobie.
+Po usunięciu konta dane znikają z aplikacji od razu, a z kopii zapasowych w ciągu [do uzupełnienia: czas trzymania kopii zapasowych]. Zostają tylko zgłoszenia i faktury, tak długo, jak mówią tabele. Rozmowa we dwoje znika wtedy także u drugiej osoby, a z ekip znikają Twoje wiadomości. Zdjęcie, które wyślesz, ale nigdzie nie użyjesz, kasujemy po dobie.
 
 ## 3. Gdy prowadzisz lokal albo w nim pracujesz
 
@@ -63,28 +67,45 @@ O położenie pytamy dopiero, gdy chcesz zobaczyć, co jest blisko, albo stukną
 
 Gdy się zgodzisz, telefon wysyła położenie razem z pytaniem, serwer liczy odległość i od razu je zapomina. Nie zapisujemy go i nie przekazujemy lokalom ani znajomym.
 
+Jest jeden wyjątek i zależy od Ciebie: „Jestem tu” w rozmowie. To jedna wiadomość z punktem, który wskażesz na mapie, a nie śledzenie. Punkt kasujemy po 24 godzinach.
+
 Nie sprawdzamy położenia w tle, gdy aplikacja jest zamknięta.
 
 Z wizyt da się odczytać, gdzie bywasz. Dlatego znajomi nie widzą ich, dopóki tego nie włączysz, a wtedy tylko ostatni lokal i dzień, bez godziny. Lokal nie dowiaduje się, kto stuknął. W panelu administratora historia punktów konkretnej osoby nie pokazuje lokali.
 
 Podstawą jest Twoja zgoda (art. 6 ust. 1 lit. a RODO). Cofniesz ją w ustawieniach telefonu.
 
-## 5. Co zostaje w telefonie
+## 5. Rozmowy ze znajomymi
+
+- Kto widzi: tylko osoby, które są w rozmowie. Kto dołącza do ekipy, nie widzi tego, co było przed nim. We wspólnym wieczorze widzi wszystko.
+- Głosówki: mikrofon działa tylko wtedy, gdy nagrywasz. Nagranie wychodzi z telefonu dopiero, gdy je wyślesz.
+- Zdjęcia i głosówki: nie mają publicznego adresu. Otworzy je tylko ktoś, kto widzi wiadomość.
+- Usunięta wiadomość: treść od razu znika u wszystkich. Zdjęcia albo nagrania nikt już nie otworzy, a z serwera kasujemy je najpóźniej drugiej nocy.
+- Blokada: rozmowa we dwoje znika u Was obojga, razem ze zdjęciami i głosówkami. Nie mówimy tej osobie dlaczego. Gdy ją odblokujesz, wraca do czytania. W ekipie nie widzisz tego, co ona pisze, ale ona dalej widzi Ciebie.
+- Inni widzą, że piszesz albo nagrywasz, i co masz przeczytane. To drugie wyłączysz w ustawieniach rozmowy, ale wtedy Ty też nie zobaczysz, kto przeczytał.
+- Powiadomienie pokazuje na ekranie blokady początek wiadomości. Podgląd wyłączysz w ustawieniach telefonu.
+
+W panelu TAPI nie ma podglądu rozmów. Gdy ktoś zgłosi wiadomość, administrator widzi tę jedną i decyduje, czy ją usunąć.
+
+Rozmowy są szyfrowane w drodze między telefonem a serwerem, ale nie tak, żeby odczytać je mogły tylko Wasze telefony. Nie wysyłaj w nich haseł ani numerów kart.
+
+## 6. Co zostaje w telefonie
 
 - klucz logowania, w bezpiecznym schowku telefonu,
 - język, wygląd, dźwięki i wibracje,
 - relacje obejrzane bez konta,
+- zaczęty tekst i wiadomości, które czekają na zasięg, do wysłania albo wylogowania,
 - kopia ostatnio oglądanych ekranów i przypomnienia, które ustawisz.
 
 To jest potrzebne, żeby aplikacja działała, więc nie pytamy o to osobno. Nie używamy plików ani identyfikatorów do reklam.
 
-Obraz z aparatu służy do odczytania kodu i zostaje w telefonie. Wysyłamy tylko zdjęcia, które dodasz, bez zapisanego w nich miejsca i daty.
+Obraz z aparatu służy do odczytania kodu i zostaje w telefonie. Wysyłamy tylko zdjęcia, które dodasz, bez zapisanego w nich miejsca i daty. Treści cudzych wiadomości telefon nie zapisuje.
 
-## 6. Kto jeszcze widzi Twoje dane
+## 7. Kto jeszcze widzi Twoje dane
 
 - Lokal: przy rezerwacji dane, które w niej podasz, a przy kuponie pierwsze imię. Za to, co lokal zrobi dalej z danymi rezerwacji, odpowiada on sam.
 - Wszyscy: Twoja opinia z pierwszym imieniem i dniem wizyty. Plan dnia z pierwszym imieniem widzi każdy, komu wyślesz link.
-- Znajomi: imię, zdjęcie, poziom, punkty w rankingu (możesz z niego wyjść) i to, co piszesz we wspólnym wieczorze.
+- Znajomi: imię, zdjęcie, poziom, punkty w rankingu (możesz z niego wyjść). To, co wysyłasz w rozmowie, widzi każdy, kto w niej jest.
 - Administrator TAPI: w panelu imię i e-mail są zakryte. Odsłania je tylko wtedy, gdy musi, a każde odsłonięcie z powodem trafia do dziennika.
 - Sąd, policja i urzędy: gdy wymaga tego prawo. Faktury dla lokali trafiają do Krajowego Systemu e-Faktur.
 
@@ -94,21 +115,21 @@ Korzystamy z firm, które pomagają nam prowadzić TAPI:
 | --- | --- | --- | --- |
 | Supabase | Baza danych, logowanie, pliki | Wszystkie opisane wyżej | [do uzupełnienia: miejsce serwerów bazy] |
 | [do uzupełnienia: dostawca wysyłki e-maili] | Wysyła e-mail z kodem logowania | Adres e-mail, treść wiadomości | Według umowy z dostawcą |
-| Expo (650 Industries, Inc.) | Przekazuje powiadomienia | Token telefonu, treść powiadomienia | USA |
-| Apple i Google | Dostarczają powiadomienia na telefon | Token telefonu, treść powiadomienia | USA i inne kraje |
+| Expo (650 Industries, Inc.) | Przekazuje powiadomienia | Token telefonu, treść powiadomienia, także początek wiadomości od znajomego | USA |
+| Apple i Google | Dostarczają powiadomienia na telefon | Token telefonu, treść powiadomienia, także początek wiadomości od znajomego | USA i inne kraje |
 | [do uzupełnienia: dostawca mapy] | Wysyła rysunek mapy | Adres połączenia, oglądany kawałek mapy | Według umowy z dostawcą |
 
 Kiedy otwierasz link do Google, Instagrama, strony lokalu albo biletów, wychodzisz z TAPI. Dalej obowiązują zasady tamtej strony.
 
-## 7. Dane poza Europą
+## 8. Dane poza Europą
 
 Niektóre z tych firm działają w USA. Przekazujemy im dane na podstawie standardowych klauzul umownych Komisji Europejskiej albo decyzji Komisji o odpowiedniej ochronie danych w USA, jeśli firma jest na liście programu Data Privacy Framework.
 
 Kopię zabezpieczeń dostaniesz, gdy napiszesz na [do uzupełnienia: adres e-mail].
 
-## 8. Dopasowanie i reklamy
+## 9. Dopasowanie i reklamy
 
-Zaznaczone przez Ciebie zainteresowania ustawiają kolejność lokali i pomagają ułożyć plan dnia. Zmienisz je albo wyczyścisz w zakładce „Ja”.
+Zaznaczone przez Ciebie zainteresowania ustawiają kolejność lokali i pomagają ułożyć plan dnia. Zmienisz je albo wyczyścisz w zakładce „Profil”.
 
 Tylko za Twoją zgodą dobieramy oferty na telefon: po języku, zainteresowaniach, odwiedzonych lokalach i tym, jak dawno było ostatnie stuknięcie. Bez zgody nie liczymy Cię nawet do grupy odbiorców. Sami decydujemy o wysyłce, lokale nie dostają listy osób.
 
@@ -116,11 +137,11 @@ Oferty wysyłamy najwyżej 2 razy w tygodniu i nigdy między 21:00 a 09:00.
 
 Żaden automat nie podejmuje u nas decyzji, które miałyby dla Ciebie skutki prawne. O blokadzie konta zawsze decyduje człowiek.
 
-## 9. Twoje prawa
+## 10. Twoje prawa
 
-- Zobaczyć i pobrać swoje dane: w zakładce „Ja”, od razu jako plik.
+- Zobaczyć i pobrać swoje dane: w zakładce „Profil”, od razu jako plik.
 - Poprawić je: w profilu.
-- Usunąć: razem z kontem w zakładce „Ja” albo pojedynczo, na przykład opinię.
+- Usunąć: razem z kontem w zakładce „Profil” albo pojedynczo, na przykład opinię lub wiadomość.
 - Cofnąć zgodę: w każdej chwili. Nie zmienia to niczego wstecz i nic przez to nie tracisz.
 - Sprzeciwić się używaniu danych opartemu na uzasadnionym interesie, a wobec ofert zawsze i bez powodu.
 - Zażądać, żebyśmy na jakiś czas przestali używać danych poza ich przechowywaniem.
@@ -130,19 +151,19 @@ Z praw, których nie ma w aplikacji, skorzystasz, pisząc na [do uzupełnienia: 
 
 Możesz też złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych, ul. Stanisława Moniuszki 1A, 00-014 Warszawa, uodo.gov.pl. Jeśli mieszkasz w innym kraju Unii, także do urzędu w swoim kraju.
 
-## 10. Jak chronimy dane
+## 11. Jak chronimy dane
 
 - Logujesz się kodem z e-maila, więc nie ma hasła, które można ukraść.
 - Połączenie jest szyfrowane.
 - Baza sprawdza przy każdym pytaniu, kto pyta i co wolno mu zobaczyć.
-- Zdjęcia ze wspólnego wieczoru i dokumenty lokali nie mają publicznego adresu.
+- Zdjęcia i głosówki z rozmów oraz dokumenty lokali nie mają publicznego adresu.
 
 Gdyby doszło do wycieku, który może Ci zaszkodzić, napiszemy do Ciebie i zawiadomimy urząd.
 
-## 11. Wiek
+## 12. Wiek
 
 Konto jest dla osób od 16 lat. Pytamy o potwierdzenie wieku, ale nie sprawdzamy dokumentów. Jeśli wiesz o koncie młodszego dziecka, napisz na [do uzupełnienia: adres e-mail]. Usuniemy je.
 
-## 12. Zmiany
+## 13. Zmiany
 
 Gdy zmienimy sposób używania danych, uprzedzimy Cię w aplikacji, zanim zmiana zacznie działać. Jeśli będzie potrzebna nowa zgoda, zapytamy o nią osobno.
