@@ -257,8 +257,8 @@ export function createLive({ url, key, auth, fetch: ask = (input, init) => fetch
         for (let attempt = 0; ; attempt++) {
           const token = await auth.token();
           if (!token) throw signedOut();
-          const status = await sendWhole(`${project.url}/storage/v1/object/film/${name}`, file, {
-            headers: { authorization: `Bearer ${token}`, apikey: project.key, 'content-type': 'video/mp4', 'cache-control': 'max-age=31536000' },
+          const status = await sendWhole(`${url}/storage/v1/object/film/${name}`, file, {
+            headers: { authorization: `Bearer ${token}`, apikey: key, 'content-type': 'video/mp4', 'cache-control': 'max-age=31536000' },
             ...(onProgress && { onProgress }), ...(signal && { signal }),
           });
           if (status === 200 || (attempt > 0 && status === 409)) return { ref: `film/${name}`, seconds, width, height, sound };

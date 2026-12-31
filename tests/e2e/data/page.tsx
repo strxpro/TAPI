@@ -71,6 +71,7 @@ function tinyDemo(): Api {
     media: {
       upload: () => Promise.reject(new ApiError('server', { ref: null })),
       uploadVoice: () => Promise.reject(new ApiError('server', { ref: null })),
+      uploadFilm: () => Promise.reject(new ApiError('server', { ref: null })),
       async url(ref) {
         files++;
         if (ref === 'public/venue/gone.jpg') throw new ApiError('not_found', {});
