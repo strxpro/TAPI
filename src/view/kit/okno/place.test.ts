@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cutSpot, outside, photoSpot, type Scene } from './place';
+import { beyond, cutSpot, OUT, outside, photoSpot, POSE, seat, type Pose, type Scene } from './place';
 
 const PINS = [{ x: 0, y: 0, w: 96, h: 100 }, { x: 40, y: 80, w: 220, h: 400 }, { x: 0, y: 0, w: 390, h: 844 }];
 const cut = { ratio: 0.89, at: { x: 0.07, y: 0.26, w: 0.93 } };
@@ -39,5 +39,39 @@ test('a thing cut off by the edge of its photo does not come out on that side', 
   const box = PINS[0]!;
   const scene: Scene = { ratio: 0.8, focal: { x: 0.5, y: 0.5 }, cut };
   assert.equal(outside(box, scene)?.right, box.x + box.w);
-  assert.equal(outside(box, { ...scene, cut: { ratio: 1, at: { x: 0.2, y: 0.2, w: 0.5 } } }), null);
+  const whole = outside(box, { ...scene, cut: { ratio: 1, at: { x: 0.2, y: 0.2, w: 0.5 } } });
+  assert.ok(whole && whole.right > box.x + box.w && whole.left < box.x && whole.top < box.y);
+});
+
+test('a thing from its own photo comes out of the frame by no more than 6 % of the window, or it stops at the frame', () => {
+  for (const box of [{ x: 10, y: 20, w: 100, h: 104.5 }, { x: 0, y: 0, w: 240, h: 330 }])
+    for (const ratio of [0.56, 0.7, 1, 1.5])
+      for (const zoom of [1, 2, 3])
+        for (const [x, y, w, own] of [[0.07, 0.26, 0.86, 0.9], [0.3, 0.3, 0.4, 1.4], [0.1, 0.02, 0.5, 0.5], [0, 0.4, 1, 1.2], [0.6, 0.6, 0.3, 1]] as const) {
+          const scene: Scene = { ratio, focal: { x: 0.5, y: 0.5 }, zoom, cut: { ratio: own, at: { x, y, w } } };
+          const at = cutSpot(box, scene, photoSpot(box, scene, 0), 0);
+          const held = outside(box, scene)!;
+          const most = box.w * OUT * 1.2;
+          const seen = JSON.stringify({ box, ratio, zoom, x, y, at, held });
+          assert.ok(Math.max(at.x, held.left) >= box.x - most, seen);
+          assert.ok(Math.min(at.x + at.w, held.right) <= box.x + box.w + most, seen);
+          assert.ok(Math.max(at.y, held.top) >= box.y - most, seen);
+          assert.ok(held.low.left < box.y + box.h && held.low.right < box.y + box.h, seen);
+        }
+});
+
+test('a thing from another photo finds a place in the window, however it was put', () => {
+  const asked: Pose[] = [POSE.pin, [0.24, 0.78, 0.74], [0.5, 0.78, 1.16], [0.78, 0.76, 0.82], [0.56, 0.74, 1.2], [1.4, 1.2, 0.3], [0.5, 0.5, 3]];
+  for (const tall of [23 / 22, 1.16, 1.5, 1.9])
+    for (const ratio of [0.5, 1, 1.6])
+      for (const pose of asked) {
+        const [x, y, w] = seat(pose, ratio, tall);
+        const seen = JSON.stringify({ tall, ratio, pose, at: [x, y, w] });
+        for (let i = 0; i < 24; i++) {
+          const angle = (i / 24) * 2 * Math.PI;
+          assert.ok(beyond(x + (Math.cos(angle) * w) / 2, y * tall + (Math.sin(angle) * w) / ratio / 2, tall)[0] <= OUT + 0.005, seen);
+        }
+        assert.ok(w >= Math.min(pose[2] * 0.9, 0.45), `too small: ${seen}`);
+      }
+  assert.deepEqual(seat([0.5, 0.5, 0.5], 1, 1.16), [0.5, 0.5, 0.5], 'what fits stays where it was put');
 });

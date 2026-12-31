@@ -4,7 +4,7 @@ import { calm, clamp, lerp, onDraw, smooth, Spring, wake } from '../../motion/sp
 import { barwa, type Barwa } from '../../theme';
 import { Rysunek } from './drawings';
 import { cutOf, focalOf, isDark, refOf, useAddress, zoomOf, type Picture } from './picture';
-import { cutSpot, outside, photoSpot, type Cut, type Scene, type Spot } from './place';
+import { cutSpot, OUT, outside, photoSpot, type Cut, type Scene, type Spot } from './place';
 import { boxPts, mixPts, pathOf, PIN, pinPts, windowPath, type Box } from './shape';
 import { watchSeen, watchSize, type Size } from './watch';
 
@@ -53,8 +53,8 @@ export interface OknoProps {
 }
 
 const shown = new Set<string>();
-/** The drawing stands low and steps over the edge. */
-const DRAWN: Cut = { ref: '', width: 1, height: 1, pose: { pin: [0.57, 0.6, 0.98], full: [0.5, 0.54, 0.86] } };
+/** A drawing stands whole in the middle of the window. */
+const DRAWN: Cut = { ref: '', width: 1, height: 1, pose: { pin: [0.5, 0.47, 0.66], full: [0.5, 0.5, 0.7] } };
 /** A pin in the middle of the room, for a window whose owner has not said where it is. */
 const middle = (tall: number) => ({ w, h }: Size): Box => {
   const width = Math.min(w * 0.76, (h * 0.86) / tall);
@@ -109,17 +109,22 @@ export function Okno({ photo, cut: given, kind = 'other', hue, size, tall = PIN,
     };
     put(pic.current, spot, base.current.photo);
     if (scene.cut && out.current) {
-      const at = cutSpot(box, scene, spot, part);
+      const high = from.h / from.w;
+      const at = cutSpot(box, scene, spot, part, high);
       const grown = scene.cut.at ? 1 : lerp(0.84, 1, pop);
       const w = at.w * grown;
       put(thing.current, { x: at.x + (at.w - w) / 2, y: at.y + ((at.w - w) / scene.cut.ratio) * 0.7, w }, base.current.cut);
-      const edge = part < 0.999 ? outside(box, scene) : null;
+      const edge = part < 0.999 ? outside(box, scene, high) : null;
       if (edge) {
         const { left, right, low } = edge;
-        const top = lerp(Math.max(low.left, low.right), box.y - box.h, pop);
+        const top = lerp(Math.max(low.left, low.right), edge.top, pop);
         const cx = box.x + box.w / 2;
+        // It goes behind the frame along a slant, not along a step.
+        const slant = box.w * 0.12;
         const n = (...points: number[]) => points.map((v) => v.toFixed(1)).join(' ');
-        out.current.style.clipPath = `path('${shape}M${n(left, top)}H${n(right)}V${n(Math.max(top, low.right))}H${n(cx)}V${n(Math.max(top, low.left))}H${n(left)}Z')`;
+        const [lowLeft, lowRight] = [Math.max(top, low.left), Math.max(top, low.right)];
+        const [sideLeft, sideRight] = [Math.max(left, box.x - box.w * OUT), Math.min(right, box.x + box.w * (1 + OUT))];
+        out.current.style.clipPath = `path('${shape}M${n(left, top)}H${n(right)}V${n(Math.max(top, lowRight - slant))}H${n(sideRight)}L${n(box.x + box.w, lowRight)}H${n(cx)}V${n(lowLeft)}H${n(box.x)}L${n(sideLeft, Math.max(top, lowLeft - slant))}H${n(left)}Z')`;
       } else if (pop < 0.999) {
         // Wide enough for anything that sticks out, and still a shape the pin can turn into.
         const free = boxPts({ x: box.x - box.w, y: box.y - box.h, w: box.w * 3, h: box.h * 3 });

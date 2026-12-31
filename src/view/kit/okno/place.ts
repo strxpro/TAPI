@@ -1,6 +1,7 @@
 /** Where the photograph and the thing in front of it lie, for a window anywhere between a pin and a whole screen. */
 import type { Box } from '../../motion/body';
 import { clamp, lerp } from '../../motion/spring';
+import { PIN, pinPts } from './shape';
 
 /** A thing cut out of a photograph, on nothing. */
 export interface Cut {
@@ -39,8 +40,10 @@ function hold({ x, y, w: bw, h: bh }: Box, ratio: number, w: number, p: { x: num
 }
 const between = (a: Spot, b: Spot, part: number): Spot => (part <= 0 ? a : part >= 1 ? b : { x: lerp(a.x, b.x, part), y: lerp(a.y, b.y, part), w: lerp(a.w, b.w, part) });
 
-/** In a pin the thing is a little wider than the window; on a screen it fills it. */
-const REACH = { pin: 1.2, full: 1.06 };
+/** The thing sits in its window: it comes out of the frame by no more than this, in widths of the window. */
+export const OUT = 0.06;
+/** On a screen the thing fills the width. */
+const REACH = { pin: 1 + 2 * OUT, full: 1.06 };
 /** No more than this over what covers the box: a photograph from a phone has no more pixels. */
 const MOST = { pin: 2.3, full: 1.7 };
 
@@ -48,50 +51,136 @@ export function photoSpot(box: Box, { ratio, focal, zoom = 1, cut }: Scene, part
   const cover = Math.max(box.w, box.h * ratio) + 1;
   const at = cut?.at;
   const place = (state: 'pin' | 'full'): Spot => {
+    // With a thing cut out of it the window is measured for the thing, and `zoom` would push it out of the frame.
     if (!at || !cut) return hold(box, ratio, cover * (state === 'pin' ? 1.04 * zoom : 1), focal, 0.5, state === 'pin' ? 0.45 : 0.5);
-    const w = clamp((REACH[state] * box.w) / at.w, cover, cover * MOST[state]) * (state === 'pin' ? zoom : 1);
-    const middle = { x: at.x + at.w / 2, y: at.y + (at.w * ratio) / cut.ratio / 2 };
-    return hold(box, ratio, w, middle, 0.5, state === 'pin' ? 0.55 : 0.56);
+    const w = clamp((REACH[state] * box.w) / at.w, cover, cover * MOST[state]);
+    const high = (at.w * ratio) / cut.ratio;
+    const middle = { x: at.x + at.w / 2, y: at.y + high / 2 };
+    // Its top stands no higher than the frame allows, or it is as low as the photograph can go.
+    const low = state === 'pin' ? Math.max(0.55, (((high * w) / ratio / 2 - OUT * box.w) / box.h) || 0) : 0.56;
+    return hold(box, ratio, w, middle, 0.5, low);
   };
   return part <= 0 ? place('pin') : part >= 1 ? place('full') : between(place('pin'), place('full'), part);
 }
 
-export const POSE: NonNullable<Cut['pose']> = { pin: [0.6, 0.76, 0.92], full: [0.5, 0.6, 0.98] };
+/** The outline of the pin one wide, as short straight pieces. */
+const outlines = new Map<number, readonly (readonly [x: number, y: number])[]>();
+function outline(tall: number): readonly (readonly [number, number])[] {
+  const key = Math.round(tall * 100) / 100;
+  const known = outlines.get(key);
+  if (known) return known;
+  const p = pinPts({ x: 0, y: 0, w: 1, h: key });
+  const at = (i: number): readonly [number, number] => [p[i]!, p[i + 1]!];
+  const made: [number, number][] = [];
+  const curve = (from: number, a: number, b: number, to: number) => {
+    for (let i = 1; i <= 9; i++) {
+      const t = i / 9;
+      const u = 1 - t;
+      const mix = (k: 0 | 1) => u * u * u * at(from)[k] + 3 * u * u * t * at(a)[k] + 3 * u * t * t * at(b)[k] + t * t * t * at(to)[k];
+      made.push([mix(0), mix(1)]);
+    }
+  };
+  curve(0, 2, 4, 6);
+  curve(6, 8, 10, 12);
+  made.push([p[14]!, p[15]!]);
+  curve(14, 16, 18, 20);
+  curve(20, 22, 24, 26);
+  outlines.set(key, made);
+  return made;
+}
+/** How far a point lies outside the pin, and which way back is the shortest. Inside: 0. */
+export function beyond(x: number, y: number, tall: number): readonly [far: number, dx: number, dy: number] {
+  const line = outline(tall);
+  let inside = false;
+  let best: readonly [number, number, number] = [Infinity, 0, 0];
+  line.forEach(([ax, ay], i) => {
+    const [bx, by] = line[(i + 1) % line.length]!;
+    if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) inside = !inside;
+    const t = clamp(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2 || 1), 0, 1);
+    const [dx, dy] = [ax + t * (bx - ax) - x, ay + t * (by - ay) - y];
+    const far = Math.hypot(dx, dy);
+    if (far < best[0]) best = [far, dx, dy];
+  });
+  return inside ? [0, 0, 0] : best;
+}
 
-export function cutSpot(box: Box, scene: Scene, photo: Spot, part: number): Spot {
+export const POSE: NonNullable<Cut['pose']> = { pin: [0.5, 0.56, 0.76], full: [0.5, 0.6, 0.98] };
+
+/** A thing from another picture leaves room for the photograph it stands in, in widths of the window. */
+const LENT = 0.76;
+const seats = new Map<string, Pose>();
+/**
+ * The nearest place to the one asked for where the thing does not come out of the pin too far: moved to the middle first,
+ * made smaller only as much as it must be. A thing is round rather than square, so its corners do not count.
+ */
+export function seat(asked: Pose, ratio: number, tall: number): Pose {
+  const key = `${asked.join()}/${ratio.toFixed(3)}/${tall.toFixed(2)}`;
+  const known = seats.get(key);
+  if (known) return known;
+  let [x, y, w] = [clamp(asked[0], 0, 1), clamp(asked[1], 0, 1) * tall, Math.min(asked[2], LENT, (tall + 2 * OUT) * ratio)];
+  for (let turn = 0; turn < 90; turn++) {
+    let worst: readonly [number, number, number] = [0, 0, 0];
+    for (let i = 0; i < 28; i++) {
+      const angle = (i / 28) * 2 * Math.PI;
+      // Between an ellipse and a box.
+      const round = (v: number) => Math.sign(v) * Math.abs(v) ** 0.8;
+      const out = beyond(x + (round(Math.cos(angle)) * w) / 2, y + (round(Math.sin(angle)) * w) / ratio / 2, tall);
+      if (out[0] > worst[0]) worst = out;
+    }
+    const over = worst[0] - OUT * 0.9;
+    if (over <= 0.001) break;
+    x += (worst[1] / worst[0]) * over * 0.7;
+    y += (worst[2] / worst[0]) * over * 0.7;
+    w *= 0.992;
+  }
+  const made: Pose = [x, y / tall, w];
+  seats.set(key, made);
+  return made;
+}
+
+/** `tall`: height of the pin at rest in widths, when the box is already on its way to the screen. */
+export function cutSpot(box: Box, scene: Scene, photo: Spot, part: number, tall = box.h / box.w): Spot {
   const { cut, ratio } = scene;
   if (!cut) return photo;
   if (cut.at) return { x: photo.x + cut.at.x * photo.w, y: photo.y + (cut.at.y * photo.w) / ratio, w: cut.at.w * photo.w };
   const { pin, full } = cut.pose ?? POSE;
   const put = ([x, y, w]: Pose): Spot => ({ x: box.x + x * box.w - (w * box.w) / 2, y: box.y + y * box.h - (w * box.w) / cut.ratio / 2, w: w * box.w });
-  return between(put(pin), put(full), part);
+  return part >= 1 ? put(full) : between(put(seat(pin, cut.ratio, Math.max(PIN, tall))), put(full), part);
 }
 
 /**
- * How far the thing may come out of the window. Where it was cut off by the edge of its own photograph it stops at the
- * frame, or a sleeve would end in the air with a straight cut. `null`: nothing holds it.
+ * Where the thing stops at the frame instead of coming out in front of it: on a side where it was cut off by the edge of
+ * its own photograph (a sleeve would end in the air with a straight cut) and on one where it would come out too far.
+ * `null`: nothing holds it.
  */
 export interface Out {
   left: number;
   right: number;
+  top: number;
   /** How low it may come out on each side of the window. */
   low: { left: number; right: number };
 }
-export function outside(box: Box, { cut, ratio }: Scene): Out | null {
-  if (!cut) return null;
+export function outside(box: Box, scene: Scene, tall = box.h / box.w): Out | null {
+  const { cut, ratio } = scene;
+  // A thing from another picture has been given a place where it fits.
+  if (!cut?.at) return cut?.behind === undefined ? null : { left: box.x - box.w, right: box.x + 2 * box.w, top: box.y - box.h, low: { left: box.y + cut.behind * box.h, right: box.y + cut.behind * box.h } };
   const { at } = cut;
   const edge = 0.012;
-  const left = !!at && at.x < edge;
-  const right = !!at && at.x + at.w > 1 - edge;
-  const cutLow = !!at && at.y + (at.w * ratio) / cut.ratio > 1 - edge * 1.6;
-  const behind = cut.behind ?? (cutLow ? 0.62 : undefined);
-  if (!left && !right && behind === undefined) return null;
-  const low = behind === undefined ? box.y + 2 * box.h : box.y + behind * box.h;
+  // Big enough for the pixel of spare that every photograph has.
+  const pin = { x: 0, y: 0, w: 1000, h: 1000 * Math.max(PIN, tall) };
+  const rest = cutSpot(pin, scene, photoSpot(pin, scene, 0), 0);
+  const most = OUT * 1.15 * pin.w;
+  const left = at.x < edge || rest.x < -most;
+  const right = at.x + at.w > 1 - edge || rest.x + rest.w > pin.w + most;
+  const top = at.y < edge || rest.y < -most;
+  // Below the widest part of the window the thing goes behind the frame: there the pin gets narrow and the thing does not.
+  const low = box.y + (cut.behind ?? 0.6) * box.h;
   // On the side where it was cut off, only its top comes out over the arch: a straight side in the air looks broken.
   const tip = box.y + box.w * 0.3;
   return {
     left: left ? box.x : box.x - box.w,
     right: right ? box.x + box.w : box.x + 2 * box.w,
+    top: top ? box.y : box.y - box.h,
     low: { left: left ? Math.min(low, tip) : low, right: right ? Math.min(low, tip) : low },
   };
 }
@@ -103,9 +192,8 @@ export function around(box: Box, scene: Scene): Box {
   const at = cutSpot(box, scene, photoSpot(box, scene, 0), 0);
   const held = outside(box, scene);
   const x = Math.min(box.x, Math.max(at.x, held?.left ?? -Infinity));
-  const y = Math.min(box.y, at.y);
+  const y = Math.min(box.y, Math.max(at.y, held?.top ?? -Infinity));
   const right = Math.max(box.x + box.w, Math.min(at.x + at.w, held?.right ?? Infinity));
-  // A sleeve that ends at the frame does not come out under it.
-  const low = held ? Math.min(Math.max(held.low.left, held.low.right), box.y + box.h * 1.04) : Infinity;
+  const low = held ? Math.max(held.low.left, held.low.right) : Infinity;
   return { x, y, w: right - x, h: Math.max(box.y + box.h, Math.min(at.y + at.w / cut.ratio, low)) - y };
 }
