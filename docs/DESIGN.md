@@ -95,6 +95,13 @@ Jedna czarna kulka, kropka z logo, idzie przez wszystkie pytania (`guest/rejestr
 
 Kula zainteresowań (`Kule.tsx`) nie ma końca: dziewiętnaście kulek w plastrze miodu wypełnia płaszczyznę bez dziur, więc ta, która schowa się za krawędzią, wychodzi po drugiej stronie, a każda jest dokładnie raz.
 
+## Przewodnik i pierwsze kroki
+
+- Osiem scen to jedna liczba (`guest/wejscie/start/Guide.tsx`, `live.pos`): palec prowadzi ją kciukiem z górki „Dalej”, stuknięcie sprężyną. W połowie można stanąć, cofnąć albo złapać. Kształt wejścia każdej sceny jest w `start/pour.ts`.
+- **Żółta pinezka ma jednego właściciela.** Scena rusza nią tylko wtedy, gdy ma ją na własność (`Loan` w `start/held.ts`); spóźnione polecenie jest tylko zapamiętane. Zawsze widać ją całą i stoi nad „Dalej”; pilnuje tego w każdej klatce `tests/e2e/przewodnik.spec.mjs`.
+- Pinezka u góry stoi w miejscu i zbiera warstwę koloru z każdej sceny. Rozłożona jest spisem scen, w które można wejść.
+- Pierwsze kroki (`kroki/Kroki.tsx`) nie mają nic, co lata po ekranie: rośnie zakładka, której dotyczą, z jednym zdaniem. Jedna naraz, sama się składa, znika przy przewijaniu.
+
 ## Okno
 
 - **Rzecz siedzi w oknie.** Wystaje najwyżej 6 % szerokości okna (`OUT` w `okno/place.ts`), po bokach i u góry; dołem wchodzi za ramę. Nie dotyka krawędzi ekranu, nazwy ani guzika. Pilnuje tego test na zrzucie (`tests/e2e/siatka.spec.mjs`).
