@@ -104,8 +104,8 @@ function Globe({ value, onChange, label, ref }: KuleProps) {
     const el = host.current;
     if (!el) return;
     const measure = ({ w, h }: { w: number; h: number }) => {
-      const step = Math.min((w * 1.06) / (2 * RADIUS), h / (2 * RADIUS));
-      const tall = clamp(h / (2 * RADIUS * step), 1, 1.14);
+      const step = Math.min((w * 1.06) / (2 * RADIUS), (h - 34) / (2 * RADIUS));
+      const tall = clamp((h - 34) / (2 * RADIUS * step), 1, 1.14);
       size.current = { step, tall, w, h };
       if (globe.current) Object.assign(globe.current.style, { width: `${2 * RADIUS * step}px`, height: `${2 * RADIUS * step * tall}px` });
       draw();

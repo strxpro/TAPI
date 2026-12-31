@@ -239,7 +239,8 @@ export function Twarz({ me, name, nick: typed, onNick, onPhoto, onFree, error, o
     if (free) feel('zatrzask');
   }, [free, nick]);
   // One idea ready to take, the first that is free.
-  const [turn, setTurn] = useState(0);
+  // „Bo” alone is too short for a nick, with a number it is not.
+  const [turn, setTurn] = useState(() => (nickFrom(name, 0, me.id) ? 0 : 1));
   const idea = me.handle ? '' : nickFrom(name, turn, me.id);
   const ideaCheck = useQuery('profile.checkHandle', { handle: idea }, { enabled: Boolean(idea) && !typed });
   const ideaFree = ideaCheck.status === 'ready' && ideaCheck.data.state === 'free';
@@ -282,7 +283,7 @@ export function Twarz({ me, name, nick: typed, onNick, onPhoto, onFree, error, o
       {trouble ? <p className="we-note" role="alert">{trouble.text}{trouble.settings ? <> <TextButton onPress={() => void phone.settings()}>{w.buttons.openSettings}</TextButton></> : null}</p> : null}
       <Live label={t('nickAsk')} sample={idea || t('nickSample')} value={typed} onChange={(value) => onNick(value.replace(/\s/g, ''))} room="clamp(54px, 10vh, 84px)" most={64} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="done" maxLength={HANDLE.max + 1}
         error={error ?? (state === 'taken' ? t('nickTaken') : unchecked)} hint={!typed ? undefined : free ? t('nickFree', { nick }) : good ? t('nickLooking') : t('nickHint', { min: HANDLE.min, max: HANDLE.max })} />
-      {!typed ? <Button look="soft" size="small" disabled={!ideaFree} onPress={() => { if (ideaFree) onNick(idea); }}>{ideaFree ? `@${idea}` : t('nickAsk')}</Button> : null}
+      {!typed && ideaFree ? <Button look="soft" size="small" onPress={() => onNick(idea)}>{`@${idea}`}</Button> : null}
     </div>
   );
 }

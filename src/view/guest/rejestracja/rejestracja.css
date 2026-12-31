@@ -107,6 +107,7 @@
 .rj-tick > i > svg { animation: rj-stamp 360ms var(--ease-spring) both; }
 @keyframes rj-stamp { from { transform: scale(2.4) rotate(-24deg); opacity: 0; } }
 .rj-docs { display: flex; flex-wrap: wrap; gap: 0 22px; }
+.rj-ticks .k-switchrow small { color: inherit; opacity: 0.86; }
 .rj-ticks .k-switchrow { padding: 14px 16px; border-radius: var(--r-card); background: var(--field); color: inherit; box-shadow: none; }
 
 .rj-hello { flex: 1 1 0; min-height: 0; }
