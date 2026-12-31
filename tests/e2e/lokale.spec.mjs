@@ -138,3 +138,23 @@ test('W-15 podgląd oczami gościa i poprawki wracają do panelu, nie do cudzego
     await h.wait(900);
   }
 });
+
+test('P-LOK-PLAN plan i termin stoją przy lokalu, a filtr zostawia tylko ten plan i te, które się kończą', phone, async (h) => {
+  await enter(h, 'admin.venues');
+  const here = onScreen(h);
+  const rows = here.locator('.pm-row');
+  await expect(rows.filter({ hasText: 'Zorzyk' }).filter({ hasText: 'PRO' })).toContainText(/próba do 31 sty/);
+  await here.getByRole('button', { name: 'VIP', exact: true }).click();
+  const vip = (await call(h, 'admin.venues.list', { plan: 'vip' })).items.map(({ name }) => name);
+  await expect(rows).toHaveCount(vip.length);
+  for (const name of vip) await expect(rows.filter({ hasText: name })).toContainText('VIP');
+  await here.getByRole('button', { name: 'VIP', exact: true }).click();
+  await here.getByRole('button', { name: 'Kończą się w 7 dni' }).click();
+  await expect(here).toContainText('żaden plan się nie kończy');
+  await call(h, 'admin.venues.setPlan', { venueId: 'v-zorzyk', plan: 'vip', until: '2027-01-17T22:59:00.000Z', monthGrosze: 19900, note: '' });
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText(/VIP/);
+  await expect(rows).toContainText(/do 17 sty/);
+  await here.getByRole('button', { name: /^Zorzyk/ }).click();
+  await expect(onScreen(h).getByRole('button', { name: /Zmień plan, teraz: VIP, do 17 sty/ })).toBeVisible();
+});

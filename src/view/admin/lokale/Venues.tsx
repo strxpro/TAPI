@@ -1,17 +1,22 @@
 import { useRef, useState } from 'react';
 import { usePages, useQuery } from '../../api';
-import type { AdminVenueRow, VenueStatus } from '../../api/contract';
+import type { AdminVenueRow, PlanId, VenueStatus } from '../../api/contract';
 import { Key } from '../../biz/dzis/Sun';
+import { PLAN_HUE } from '../../biz/plan/left';
 import { useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Chips, Empty, KIND_ICON, SearchField, VenueRow, Wait, type Press } from '../../kit';
+import { Chips, Empty, feel, Icon, KIND_ICON, SearchField, VenueRow, Wait, type Press } from '../../kit';
 import { router, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { More, Trouble, useSlow } from '../ludzie/shared';
+import { barwa } from '../../theme';
 import { Desk, Figure, Glance } from '../parts';
+import { PlanMark, usePlanWords, type PlanLine } from '../PlanMark';
 import { copy } from './copy';
 
 type Which = VenueStatus | 'quiet';
+const PLANS_OF: readonly PlanId[] = ['base', 'pro', 'vip'];
+const lineOf = ({ plan, planBy, planUntil, planRenew }: AdminVenueRow): PlanLine => ({ plan, by: planBy, until: planUntil ?? null, ...(planRenew !== undefined && { renew: planRenew }) });
 const FILTERS = ['verified', 'quiet', 'pending', 'rejected', 'suspended', 'draft'] as const;
 
 export default function Venues({ entryKey }: ScreenProps<'admin.venues'>) {
@@ -19,9 +24,12 @@ export default function Venues({ entryKey }: ScreenProps<'admin.venues'>) {
   const words = glossary[useLocale()];
   const [typed, setTyped] = useState('');
   const [which, setWhich] = useState<Which | null>(null);
+  const [plan, setPlan] = useState<PlanId | null>(null);
+  const [ending, setEnding] = useState(false);
+  const ends = usePlanWords();
   const q = useSlow(typed.trim());
   const business = useQuery('admin.business.get');
-  const venues = usePages('admin.venues.list', { ...(q && { q }), ...(which === 'quiet' ? { quiet: true } : which && { status: which }), limit: 30 }, { keepPrevious: true });
+  const venues = usePages('admin.venues.list', { ...(q && { q }), ...(which === 'quiet' ? { quiet: true } : which && { status: which }), ...(plan && { plan }), ...(ending && { ending: true }), limit: 30 }, { keepPrevious: true });
   const box = useRef<HTMLDivElement>(null);
   useScroll(entryKey, box);
 
@@ -29,13 +37,15 @@ export default function Venues({ entryKey }: ScreenProps<'admin.venues'>) {
   /** What makes it different from the rest: the state first, then the taps. */
   const state = (venue: AdminVenueRow) =>
     venue.status === 'suspended' ? t('isSuspended') : venue.status !== 'verified' ? words.venue[venue.status].title : venue.hidden ? t('hidden') : t('taps', { count: venue.taps30 });
-  const about = (venue: AdminVenueRow) => [words.venueKinds[venue.kind], venue.hasOwner ? words.plan[venue.plan].name : t('noOwner')].join(', ');
+  const about = (venue: AdminVenueRow) => venue.hasOwner ? words.venueKinds[venue.kind] : `${words.venueKinds[venue.kind]}, ${t('noOwner')}`;
   const items = venues.data?.items ?? [];
   const quiet = business.data?.quietVenues.length ?? 0;
 
   const find = business.data;
   const only = (id: Which | null) => {
     setWhich(id);
+    setPlan(null);
+    setEnding(false);
     setTyped('');
   };
   return (
@@ -59,13 +69,20 @@ export default function Venues({ entryKey }: ScreenProps<'admin.venues'>) {
         </>
       }
     >
+      <div className="pm-pick" role="group" aria-label={t('byPlan')}>
+        {PLANS_OF.map((id) => <button key={id} type="button" data-press="" aria-pressed={plan === id} {...barwa(PLAN_HUE[id])} onClick={() => { feel('zatrzask'); setPlan(plan === id ? null : id); }}>{id.toUpperCase()}</button>)}
+        <button type="button" className="pm-ending" data-press="" aria-pressed={ending} onClick={() => { feel('zatrzask'); setEnding(!ending); }}><Icon name="clock" size={20} weight={2.4} /><span>{t('ending')}</span></button>
+      </div>
       <Chips<Which> line label={t('filter')} value={which ? [which] : []} onChange={(next) => setWhich(next.at(-1) ?? null)} options={FILTERS.map((id) => ({ id, name: t(id === 'quiet' ? 'quietOnes' : id) }))} />
       <div className="ap-venues">
         {venues.status === 'loading' ? <Wait rows={5} /> : venues.status === 'error' ? <Trouble error={venues.error} onAgain={venues.refetch} height={330} /> : items.length === 0 ? (
-          <Empty title={t('noneTitle')} next={{ name: t('all'), onPress: () => only(null) }}>{t('none')}</Empty>
+          <Empty title={t('noneTitle')} next={{ name: t('all'), onPress: () => only(null) }}>{t(ending ? 'noneEnding' : 'none')}</Empty>
         ) : items.map((venue, turn) => (
-          <VenueRow key={venue.id} id={venue.id} turn={turn} morph={`venue-${venue.id}`} name={venue.name} photo={venue.cover} icon={KIND_ICON[venue.kind]} kind={about(venue)}
-            open={{ text: state(venue), now: venue.status === 'verified' && !venue.hidden && venue.taps30 > 0 }} label={`${venue.name}, ${state(venue)}`} onPress={open(venue)} />
+          <div key={venue.id} className="pm-row">
+            <VenueRow id={venue.id} turn={turn} morph={`venue-${venue.id}`} name={venue.name} photo={venue.cover} icon={KIND_ICON[venue.kind]} kind={about(venue)} place={ends(lineOf(venue)) || undefined}
+              open={{ text: state(venue), now: venue.status === 'verified' && !venue.hidden && venue.taps30 > 0 }} label={[venue.name, state(venue), venue.plan.toUpperCase(), ends(lineOf(venue))].filter(Boolean).join(', ')} onPress={open(venue)} />
+            <PlanMark line={lineOf(venue)} />
+          </div>
         ))}
         {venues.status === 'ready' ? <More pages={venues} /> : null}
       </div>

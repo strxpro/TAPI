@@ -9,6 +9,7 @@ import type { ScreenProps } from '../../shell/routes';
 import { More, Trouble, useWords } from '../ludzie/shared';
 import { CallButton } from './CallBlock';
 import { Page, Title } from '../parts';
+import { usePlanWords } from '../PlanMark';
 import { copy } from './copy';
 import './biznes.css';
 import type { VenueSet } from './index';
@@ -42,10 +43,12 @@ function Nobody({ which }: { which: VenueSet }) {
 function Rows({ rows, end }: { rows: readonly AdminVenueRow[]; end(row: AdminVenueRow): string }) {
   const t = useT(copy);
   const f = useFormat();
+  const ends = usePlanWords();
+  const about = (row: AdminVenueRow) => [ends({ plan: row.plan, by: row.planBy, until: row.planUntil ?? null, ...(row.planRenew !== undefined && { renew: row.planRenew }) }), t('tapsMonth', { count: row.taps30 })].filter(Boolean).join(', ');
   return (
     <List>
       {rows.map((row) => (
-        <Item key={row.id} morph={`venue-${row.id}`} sub={t('tapsMonth', { count: row.taps30 })} end={end(row)} onPress={(press) => router.push('admin.venue', { venueId: row.id }, press)} label={`${row.name}, ${end(row)}, ${f.number(row.taps30)}`}>{row.name}</Item>
+        <Item key={row.id} morph={`venue-${row.id}`} sub={about(row)} end={end(row)} onPress={(press) => router.push('admin.venue', { venueId: row.id }, press)} label={`${row.name}, ${end(row)}, ${f.number(row.taps30)}`}>{row.name}</Item>
       ))}
     </List>
   );

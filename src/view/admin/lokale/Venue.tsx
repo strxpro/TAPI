@@ -2,15 +2,19 @@ import { useEffect, useRef, type Ref } from 'react';
 import { data, useMutation, useQuery } from '../../api';
 import type { AdminVenue, Id } from '../../api/contract';
 import { Part, Tile, Tiles, Way } from '../../biz/dzis/Sun';
+import { leftOf, PLAN_HUE } from '../../biz/plan/left';
+import { Ring } from '../../biz/plan/Ring';
 import { open } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { errorWords, glossary } from '../../i18n/glossary';
-import { Button, Icon, Item, KIND_ICON, Line, List, Photo, pinPath, PinShape, say, SectionHead, TextButton, Wait } from '../../kit';
+import { Button, feel, Icon, Item, KIND_ICON, Line, List, Photo, pinPath, PinShape, say, SectionHead, TextButton, Wait } from '../../kit';
 import { router, sheets, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
+import { barwa } from '../../theme';
 import { useStory } from '../dziennik/story';
 import { Trouble } from '../ludzie/shared';
 import { Desk } from '../parts';
+import { usePlanWords } from '../PlanMark';
 import { copy } from './copy';
 import { visit } from './visit';
 import './lokale.css';
@@ -48,13 +52,14 @@ function Body({ of, box }: { of: AdminVenue; box: Ref<HTMLDivElement> }) {
   const locale = useLocale();
   const words = glossary[locale];
   const tell = useStory();
+  const ends = usePlanWords();
   const restore = useMutation('admin.venues.restore');
   const { venue, plan, owners, stands, history } = of;
   const now = data.serverNow();
   const cover = venue.photos[0] ?? venue.cover;
   const live = stands.filter(({ active }) => active);
   const lastTap = stands.map(({ lastTapAt }) => lastTapAt).filter((at) => at !== null).sort().at(-1);
-  const planLine = !plan.until ? t('forever') : t(plan.by === 'trial' ? 'trial' : 'until', { when: f.date(plan.until) });
+  const left = leftOf(plan, now);
   const isPublic = venue.status === 'verified' && !venue.hidden;
   const bringBack = async () => {
     const done = await restore.run({ venueId: venue.id });
@@ -72,6 +77,11 @@ function Body({ of, box }: { of: AdminVenue; box: Ref<HTMLDivElement> }) {
             {cover ? <span className="lo-pin" data-share="photo" style={PIN_CUT}><Photo photo={cover} /></span> : <span className="lo-pin lo-pin-none"><PinShape size={132} /><Icon name={KIND_ICON[venue.kind]} size={46} weight={2} /></span>}
             <div className="lo-name"><h1>{venue.name}</h1><p>{words.venueKinds[venue.kind]}</p></div>
           </div>
+          <button type="button" className="pm-big" data-press="" aria-label={[t('planChange', { plan: plan.plan.toUpperCase() }), ends(plan)].filter(Boolean).join(', ')} {...barwa(PLAN_HUE[plan.plan])} onPointerDown={() => feel('dotyk')} onClick={() => sheets.open('admin-plan', { venueId: venue.id })}>
+            <i aria-hidden="true"><Ring size={64} by={plan.by} left={left} /><b>{left ? left.days : <Icon name="check" size={24} weight={3} />}</b></i>
+            <span><b>{plan.plan.toUpperCase()}</b><small>{ends(plan) || t('forever')}</small></span>
+            <Icon name="edit" size={20} weight={2.4} />
+          </button>
           {venue.status === 'suspended' ? (
             <div className="lo-said">
               {venue.statement ? <><b>{`${t('whySuspended')}: ${words.decisionReasons[venue.statement.reason]}`}</b><p>{venue.statement.text}</p></> : null}
@@ -88,8 +98,7 @@ function Body({ of, box }: { of: AdminVenue; box: Ref<HTMLDivElement> }) {
     >
       {venue.listed ? <Listed venueId={venue.id} /> : null}
       <Tiles>
-        <Tile hue={plan.plan === 'vip' ? 330 : plan.plan === 'pro' ? 125 : 210} value={words.plan[plan.plan].name} name={t('plan')} note={planLine} label={t('planChange', { plan: words.plan[plan.plan].name })} onPress={() => sheets.open('admin-plan', { venueId: venue.id })} />
-        <Tile hue={37} value={live.length} name={t('stands')} icon="stand" note={stands.length > live.length ? t('standsOff', { count: stands.length - live.length }) : lastTap ? t('lastTap', { when: f.relative(lastTap, { now }) }) : t('noTap')} />
+        <Tile wide hue={92} value={live.length} name={t('stands')} icon="stand" note={stands.length > live.length ? t('standsOff', { count: stands.length - live.length }) : lastTap ? t('lastTap', { when: f.relative(lastTap, { now }) }) : t('noTap')} />
       </Tiles>
 
       <List>
