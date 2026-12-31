@@ -91,6 +91,8 @@ export interface VenueRow extends Row {
   traits?: VenueTrait[];
   /** When the team last changed the card, the hours, the photos or the menu. Left out = never. */
   updatedAt?: Iso | null;
+  /** Chosen by the owner. Left out or `null` = that of the first photo. */
+  hue?: number | null;
   photos: Photo[];
   week: WeekHours;
   exceptions: HoursException[];

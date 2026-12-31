@@ -1,6 +1,6 @@
 /** A venue as the guest, its team and lists see it. */
 import type {
-  BizVenue, BizVenueRef, EventCard, EventDetail, Id, Iso, LatLng, Offer, OfferStatus, PlanId, PlanLimits, Review, Story, VenueCard, VenueContact,
+  BizVenue, BizVenueRef, ContactCard, EventCard, EventDetail, Id, Iso, LatLng, Offer, OfferStatus, PlanId, PlanLimits, Review, Story, VenueCard, VenueContact,
   VenueDetail, VenueRef, VenueRole,
 } from '../../contract';
 import { BOOKING, CITY, COUPON, FRESH, PLANS, POPULAR, REMIND, TAP } from '../../../config/business';
@@ -232,12 +232,24 @@ export const eventDetail = (ctx: Ctx, event: EventRow, near?: LatLng): EventDeta
 
 export const isSaved = (ctx: Ctx, type: 'venue' | 'event', id: Id): boolean => ctx.me !== null && ctx.db.get('saves', `${ctx.me.id}:${type}:${id}`) !== undefined;
 
-export const venueRef = (venue: VenueRow): VenueRef => ({ id: venue.id, slug: venue.slug, name: venue.name, kind: venue.kind, cover: venue.photos[0] ?? null });
+export const venueRef = (venue: VenueRow): VenueRef => ({ id: venue.id, slug: venue.slug, name: venue.name, kind: venue.kind, cover: venue.photos[0] ?? null, hue: venue.hue ?? venue.photos[0]?.hue ?? null });
 export const refById = (ctx: Ctx, id: Id): VenueRef | null => {
   const venue = ctx.db.get('venues', id);
   return venue ? venueRef(venue) : null;
 };
 export const venueContact = (venue: VenueRow): VenueContact => ({ ...venueRef(venue), address: venue.address, lat: venue.lat, lng: venue.lng, phone: venue.phone });
+
+/** An e-mail only when the owner said that guests may see it. */
+const guestEmail = (venue: VenueRow): string | null => (venue.emailPublic ? (venue.email ?? null) : null);
+/** Any way at all to reach it: without one there is nothing to put on a visiting card. */
+export const isReachable = (venue: VenueRow): boolean => {
+  const { website, instagram, facebook, googleProfile } = venue.links;
+  return [venue.phone, guestEmail(venue), website, instagram, facebook, googleProfile].some(Boolean);
+};
+export const contactCard = (ctx: Ctx, venue: VenueRow, near?: LatLng): ContactCard => ({
+  ...venueContact(venue), tagline: venue.tagline, district: venue.district, open: openState(venue, ctx.now), distanceM: near ? Math.round(distanceM(near, venue)) : null,
+  email: guestEmail(venue), links: venue.links, saved: isSaved(ctx, 'venue', venue.id), updatedAt: venue.updatedAt ?? null,
+});
 
 export function ratingOf(ctx: Ctx, venueId: Id): VenueCard['rating'] {
   if (!flagOn(ctx, 'reviews')) return null;
@@ -306,7 +318,7 @@ export function venueDetail(ctx: Ctx, venue: VenueRow, near?: LatLng): VenueDeta
     ...venueCard(ctx, venue, near),
     about: venue.about,
     phone: venue.phone,
-    email: venue.emailPublic ? (venue.email ?? null) : null,
+    email: guestEmail(venue),
     links: venue.links,
     photos: venue.photos.slice(0, limitsOf(ctx, venue).photos),
     timezone: venue.timezone,
@@ -358,6 +370,8 @@ export function bizVenue(ctx: Ctx, venue: VenueRow, role: VenueRole): BizVenue {
     moods: venue.moods,
     traits: venue.traits ?? [],
     followers: ctx.db.by('follows', 'venueId', venue.id).length,
+    hueChosen: typeof venue.hue === 'number',
+    updatedAt: venue.updatedAt ?? null,
     photos: venue.photos,
     week: venue.week,
     exceptions: venue.exceptions.filter(({ date }) => date >= toLocal(ctx.now, venue.timezone).date),

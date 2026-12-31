@@ -27,7 +27,7 @@ export async function bench(date = '2027-03-05', time = '20:15'): Promise<Bench>
   const open = () => createEngine({
     now: () => now,
     storage: { get: (key) => storage.get(key) ?? null, set: (key, value) => void (value === null ? storage.delete(key) : storage.set(key, value)) },
-    shrink: async () => ({ dataUrl: 'data:image/jpeg;base64,AAAA', width: 800, height: 1_000, color: '#445566' }),
+    shrink: async (_, purpose) => ({ dataUrl: `data:image/${purpose === 'cut' ? 'webp' : 'jpeg'};base64,AAAA`, width: 800, height: 1_000, color: '#445566' }),
   });
   const self: Bench = {
     api: await open(),

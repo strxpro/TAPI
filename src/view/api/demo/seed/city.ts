@@ -28,8 +28,10 @@ function venues({ now, today }: Calendar): BaseRows {
       timezone: CITY.timezone,
       // Nobody can have a number that starts with 000.
       phone: `+48 12 000 00 ${String(n + 11)}`,
+      // An address that cannot exist. Every third keeps it to itself.
+      email: `czesc@${v.key}.example`, emailPublic: n % 3 !== 0,
       links: { website: `https://example.com/${v.key}`, instagram: null, facebook: null, googleReview: null },
-      priceLevel: v.price, moods: v.moods, traits: KNOWN_FOR[v.key] ?? [], updatedAt: iso(instant(addDays(today, -(n % 5) * 3 - 2), '11:40')), photos: v.photos.map(samplePhoto), week: v.week, exceptions: [], closedOn: null, hidden: false, status: 'verified',
+      priceLevel: v.price, moods: v.moods, traits: KNOWN_FOR[v.key] ?? [], updatedAt: iso(instant(addDays(today, -(n % 5) * 3 - 2), '11:40')), photos: v.photos.map(samplePhoto), hue: v.hue ?? null, week: v.week, exceptions: [], closedOn: null, hidden: false, status: 'verified',
       inReview: false, statement: null, application: null, pendingChange: v.key === CHANGE.venue ? CHANGE.to : null,
       booking: { ...BOOKING.settings, enabled: v.seats !== undefined, seats: v.seats ?? BOOKING.settings.seats },
       plan: v.plan, planBy: v.plan === 'base' ? null : v.key === 'zorzyk' ? 'trial' : 'paid',

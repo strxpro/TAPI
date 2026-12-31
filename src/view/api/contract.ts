@@ -1783,6 +1783,10 @@ export interface BizVenue extends BizVenueRef {
   traits?: VenueTrait[];
   /** People who follow the venue. A number, never who. */
   followers?: number;
+  /** `hue` was chosen by the owner. `false` = it follows the first photo. */
+  hueChosen?: boolean;
+  /** When the card last changed: guests read it under the contact. */
+  updatedAt?: Iso | null;
 }
 
 /** One line of „Kogo polecasz” or of „Kto poleca Ciebie”. */

@@ -290,6 +290,9 @@ export const POPULAR = { days: 90, minGuests: 10 } as const;
 /** Venues beside a venue: recommended by it, then the nearest up to `nearM` metres. `max`: how many one venue recommends. */
 export const RECOMMEND = { max: 5, nearM: 700, beside: 8 } as const;
 
+/** The deck of visiting cards (`venues.cards`): how many by itself, and at most. */
+export const CARDS = { shown: 12, max: 30 } as const;
+
 /**
  * News of followed venues, only for those with the bell on. A venue is heard at most once in `perVenueHours`, all of them
  * together `perDay` times. Never in the quiet hours of `LIMITS`. What appeared waits `settleMinutes` for corrections, and
@@ -1226,6 +1229,7 @@ export const APP_CONFIG = {
   traits: TRAITS,
   popular: POPULAR,
   recommend: RECOMMEND,
+  cards: CARDS,
   follow: FOLLOW,
   discover: DISCOVER,
   remind: REMIND,

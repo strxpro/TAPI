@@ -38,6 +38,8 @@ export interface SampleVenue {
   price: 1 | 2 | 3;
   moods: Mood[];
   photos: SampleId[];
+  /** The colour its owner chose. Left out = that of the first photo. */
+  hue?: number;
   tagline: L10n;
   about: L10n;
   week: WeekHours;
@@ -91,7 +93,7 @@ export const VENUES: SampleVenue[] = [
   },
   {
     key: 'kromus', name: 'Kromuś', kind: 'sweets', plan: 'pro', street: 'ul. Kalwaryjska 193', district: 'Podgórze', lat: 50.04087, lng: 19.94262, price: 1,
-    moods: ['calm', 'foodie'], photos: ['piekarnia-1'], code: 'KRMUS333', week: week(h('06:00', '18:00'), h('06:00', '18:00'), h('06:00', '18:00'), h('07:00', '16:00'), h('07:00', '14:00')),
+    moods: ['calm', 'foodie'], photos: ['piekarnia-1'], hue: 74, code: 'KRMUS333', week: week(h('06:00', '18:00'), h('06:00', '18:00'), h('06:00', '18:00'), h('07:00', '16:00'), h('07:00', '14:00')),
     tagline: l('Chleb jeszcze parzy w palce', 'Bread still too hot to hold', 'Il pane che scotta ancora'),
     about: l(
       'Pierwszy bochenek wychodzi o szóstej, ostatni croissant znika zwykle przed południem. Zakwas ma dziewięć lat i własne imię. Przy dwóch stolikach podajemy śniadania.',
@@ -114,7 +116,7 @@ export const VENUES: SampleVenue[] = [
   },
   {
     key: 'knotek', name: 'Knotek', kind: 'restaurant', plan: 'pro', street: 'ul. Szeroka 77', district: 'Kazimierz', lat: 50.05228, lng: 19.94874, price: 3,
-    moods: ['romantic', 'foodie'], photos: ['wieczor-1'], code: 'KNTEK444', seats: 24, week: week([], h('16:00', '22:30'), h('16:00', '23:30'), h('13:00', '23:30'), h('13:00', '21:00')),
+    moods: ['romantic', 'foodie'], photos: ['wieczor-1'], hue: 348, code: 'KNTEK444', seats: 24, week: week([], h('16:00', '22:30'), h('16:00', '23:30'), h('13:00', '23:30'), h('13:00', '21:00')),
     tagline: l('Kolacja przy świecach, bez okazji', 'Candlelit dinner, no occasion needed', 'Cena a lume di candela, senza motivo'),
     about: l(
       'Jeden długi stół, czterdzieści świec i karta, która mieści się na pocztówce. Gotujemy z tego, co rano przyjechało z targu. W poniedziałki odpoczywamy.',
@@ -163,7 +165,7 @@ export const VENUES: SampleVenue[] = [
   },
   {
     key: 'zarko', name: 'Żarko', kind: 'restaurant', plan: 'pro', street: 'ul. Dajwór 88', district: 'Kazimierz', lat: 50.05042, lng: 19.95018, price: 2,
-    moods: ['foodie', 'party'], photos: ['pizza-1', 'pizza-2'], code: 'ZARKS666', seats: 32, week: week(h('12:00', '22:00'), h('12:00', '22:00'), h('12:00', '00:00'), h('12:00', '00:00'), h('12:00', '22:00')),
+    moods: ['foodie', 'party'], photos: ['pizza-1', 'pizza-2'], hue: 32, code: 'ZARKS666', seats: 32, week: week(h('12:00', '22:00'), h('12:00', '22:00'), h('12:00', '00:00'), h('12:00', '00:00'), h('12:00', '22:00')),
     tagline: l('Dziewięćdziesiąt sekund w ogniu', 'Ninety seconds in the fire', 'Novanta secondi nel fuoco'),
     about: l(
       'Piec opalany bukiem, ciasto dojrzewające dwa dni i ani jednej pizzy na telefon. Je się rękami, przy piecu jest najcieplej.',
@@ -200,7 +202,7 @@ export const VENUES: SampleVenue[] = [
   },
   {
     key: 'trzask', name: 'Trzask', kind: 'shop', plan: 'base', street: 'ul. Krakowska 141', district: 'Kazimierz', lat: 50.04912, lng: 19.94403, price: 2,
-    moods: ['culture', 'calm'], photos: ['winyle-1'], code: 'TRZASK88', week: week(h('11:00', '19:00'), h('11:00', '19:00'), h('11:00', '20:00'), h('10:00', '20:00'), []),
+    moods: ['culture', 'calm'], photos: ['winyle-1'], hue: 195, code: 'TRZASK88', week: week(h('11:00', '19:00'), h('11:00', '19:00'), h('11:00', '20:00'), h('10:00', '20:00'), []),
     tagline: l('Płyty, które już coś przeżyły', 'Records that have lived a little', 'Dischi che ne hanno viste tante'),
     about: l(
       'Kilka tysięcy winyli, trzy gramofony do odsłuchu i kot, który nie lubi jazz-rocka. Kupujemy też całe kolekcje, najpierw parzymy kawę.',
@@ -216,7 +218,7 @@ export const VENUES: SampleVenue[] = [
   },
   {
     key: 'wieloryb', name: 'Księgarnia pod Zaczytanym Wielorybem', kind: 'shop', plan: 'pro', street: 'ul. św. Tomasza 87', district: 'Stare Miasto', lat: 50.06268, lng: 19.93985, price: 1,
-    moods: ['calm', 'culture'], photos: ['ksiazki-1', 'ksiazki-2'], code: 'WERYB999', seats: 10, week: week(h('10:00', '20:00'), h('10:00', '20:00'), h('10:00', '21:00'), h('10:00', '21:00'), h('11:00', '18:00')),
+    moods: ['calm', 'culture'], photos: ['ksiazki-1', 'ksiazki-2'], hue: 300, code: 'WERYB999', seats: 10, week: week(h('10:00', '20:00'), h('10:00', '20:00'), h('10:00', '21:00'), h('10:00', '21:00'), h('11:00', '18:00')),
     tagline: l('Kanapa, herbata i jeszcze jeden rozdział', 'A sofa, a tea and one more chapter', 'Un divano, un tè e ancora un capitolo'),
     about: l(
       'Książki używane i nowe, ułożone według nastroju, nie alfabetu. Skórzana kanapa jest dla czytających, nie dla czekających. Wieloryb wisi nad kasą.',
@@ -255,7 +257,7 @@ export const VENUES: SampleVenue[] = [
   },
   {
     key: 'hortensja', name: 'Podwórko u Ciotki Hortensji', kind: 'cafe', plan: 'pro', street: 'ul. Józefińska 91', district: 'Podgórze', lat: 50.04634, lng: 19.95104, price: 2,
-    moods: ['outdoors', 'romantic', 'calm'], photos: ['ogrod-1', 'ogrod-2'], code: 'HRTEN333', seats: 28, week: week(h('14:00', '22:00'), h('14:00', '22:00'), h('14:00', '23:30'), h('12:00', '23:30'), h('12:00', '21:00')),
+    moods: ['outdoors', 'romantic', 'calm'], photos: ['ogrod-1', 'ogrod-2'], hue: 132, code: 'HRTEN333', seats: 28, week: week(h('14:00', '22:00'), h('14:00', '22:00'), h('14:00', '23:30'), h('12:00', '23:30'), h('12:00', '21:00')),
     tagline: l('Leżak, bluszcz i sto żarówek', 'A deckchair, ivy and a hundred bulbs', 'Una sdraio, l’edera e cento lampadine'),
     about: l(
       'Podwórko, którego nie widać z ulicy: wejdź w bramę i skręć przy hortensjach. Latem leżaki, zimą koce i ogień w kozie. Psy mają pierwszeństwo.',
@@ -274,7 +276,7 @@ export const VENUES: SampleVenue[] = [
   },
   {
     key: 'lomot', name: 'Łomot', kind: 'club', plan: 'vip', street: 'ul. Floriańska 97', district: 'Stare Miasto', lat: 50.06412, lng: 19.94096, price: 2,
-    moods: ['party', 'culture'], photos: ['scena-1', 'scena-2'], code: 'TMTMT444', week: { 1: [], 2: [], 3: h('19:00', '01:00'), 4: h('19:00', '02:00'), 5: h('19:00', '04:00'), 6: h('19:00', '04:00'), 7: h('18:00', '00:00') },
+    moods: ['party', 'culture'], photos: ['scena-1', 'scena-2'], hue: 322, code: 'TMTMT444', week: { 1: [], 2: [], 3: h('19:00', '01:00'), 4: h('19:00', '02:00'), 5: h('19:00', '04:00'), 6: h('19:00', '04:00'), 7: h('18:00', '00:00') },
     tagline: l('Mała scena, dużo hałasu', 'Small stage, big noise', 'Palco piccolo, tanto rumore'),
     about: l(
       'Piwnica na sto osób z nagłośnieniem na trzysta. Od środy do niedzieli ktoś tu gra: jazz, garaż, czasem orkiestra dęta. Zatyczki do uszu daje bar.',
@@ -290,7 +292,7 @@ export const VENUES: SampleVenue[] = [
   },
   {
     key: 'ulep', name: 'Ulep', kind: 'shop', plan: 'base', street: 'ul. Węgierska 83', district: 'Podgórze', lat: 50.04312, lng: 19.94955, price: 2,
-    moods: ['calm', 'culture'], photos: [], code: 'UEPUE555', week: week([], h('11:00', '19:00'), h('11:00', '19:00'), h('10:00', '17:00'), h('10:00', '15:00')),
+    moods: ['calm', 'culture'], photos: [], hue: 262, code: 'UEPUE555', week: week([], h('11:00', '19:00'), h('11:00', '19:00'), h('10:00', '17:00'), h('10:00', '15:00')),
     tagline: l('Krzywy kubek też jest twój', 'A wonky mug is still yours', 'Anche la tazza storta è tua'),
     about: l(
       'Pracownia z sześcioma kołami i wielkim stołem. Możesz kupić gotowe albo ulepić swoje; wypalamy, szkliwimy i dzwonimy, gdy ostygnie.',

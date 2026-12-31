@@ -24,7 +24,7 @@ import { VOICE_ENDINGS, voiceMime } from '../../bridge/voice';
 import { TALK } from '../config/business';
 import { BUILDING, underConstruction } from './building';
 import { leave } from './goodbye';
-import { redraw } from './picture';
+import { endingOf, redraw } from './picture';
 import { broken, offline, requestRef, signedOut, uuid, type LiveAuth, type Project } from './session';
 
 const CALL_MS = 12_000;
@@ -202,16 +202,16 @@ export function createLive({ url, key, auth, fetch: ask = (input, init) => fetch
     auth.onChange(() => signed.clear());
     return {
       async upload(file, purpose) {
-        const { blob, width, height, color } = await redraw(file);
+        const { blob, ...photo } = await redraw(file, { cut: purpose === 'cut' });
         if (!(await auth.token())) throw signedOut();
         const bucket = PRIVATE.has(purpose) ? 'private' : 'public';
         // Random and without the person: the server knows who sent it from the token.
-        const path = `${purpose}/${uuid()}.jpg`;
+        const path = `${purpose}/${uuid()}.${endingOf(blob.type)}`;
         for (let attempt = 0; ; attempt++) {
-          const { error } = await within(UPLOAD_MS, supabase.storage.from(bucket).upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' }));
+          const { error } = await within(UPLOAD_MS, supabase.storage.from(bucket).upload(path, blob, { contentType: blob.type, cacheControl: '31536000' }));
           const status = error && Number(error.statusCode ?? error.status ?? 0);
           // "Already exists" the second time means the first one got through.
-          if (!error || (attempt > 0 && status === 409)) return { ref: `${bucket}/${path}`, width, height, color, focal: { x: 0.5, y: 0.5 } } satisfies NewPhoto;
+          if (!error || (attempt > 0 && status === 409)) return { ref: `${bucket}/${path}`, ...photo } satisfies NewPhoto;
           if (status === 413) throw new ApiError('invalid', { fields: { photo: 'too_big' } });
           if (status === 415) throw new ApiError('invalid', { fields: { photo: 'format' } });
           // The storage does not say why. A person who gets this far has the right to send: it is the number of files a day.

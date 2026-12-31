@@ -6,6 +6,4 @@
 import type { MethodName } from '../contract';
 
 export const BUILDING: ReadonlySet<MethodName> = new Set<MethodName>([
-  // Visiting cards and the look of a photo: migration 0023.
-  'venues.cards', 'biz.photos.setLook',
 ]);

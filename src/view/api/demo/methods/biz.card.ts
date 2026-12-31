@@ -7,7 +7,7 @@ import { isDate, dateOf, isTime, ms, workDayOf } from '../time';
 import { bookingVars } from '../rules/bookings';
 import { FORGET_PAPERS } from '../rules/account';
 import { giveBack } from '../rules/coupons';
-import { attachPhoto } from '../rules/files';
+import { attachPhoto, withLook } from '../rules/files';
 import { checkEmail } from './biz.orders';
 import { hasHours } from '../rules/hours';
 import { notify } from '../rules/notify';
@@ -98,7 +98,7 @@ function checkPatch(ctx: Ctx, venue: VenueRow, patch: VenuePatch): Partial<Venue
     }
     if (patch.links !== undefined) {
       const links = { ...venue.links };
-      for (const key of ['website', 'instagram', 'facebook', 'googleReview'] as const) {
+      for (const key of ['website', 'instagram', 'facebook', 'googleReview', 'googleProfile'] as const) {
         if (patch.links[key] !== undefined) links[key] = checkLink(check, `links.${key}`, patch.links[key], key === 'website' ? [] : LINK_HOSTS[key]);
       }
       change.links = links;
@@ -116,6 +116,7 @@ function checkPatch(ctx: Ctx, venue: VenueRow, patch: VenuePatch): Partial<Venue
       else if (uniq(patch.traits).length > TRAIT.max) check.add('traits', 'too_big');
       else change.traits = traitsOf(patch.traits);
     }
+    if (patch.hue !== undefined) change.hue = patch.hue === null ? null : check.int('hue', patch.hue, 0, 359);
     if (patch.hidden !== undefined) {
       check.oneOf('hidden', patch.hidden, [true, false]);
       change.hidden = patch.hidden;
@@ -274,6 +275,12 @@ export const card: Handlers = forUsers({
     const photos = photoIds.flatMap((id) => venue.photos.find((photo) => photo.id === id) ?? []);
     if (photos.length !== photoIds.length || new Set(photoIds).size !== photoIds.length) return fail('conflict', { reason: 'changed', id: null });
     return edit(ctx, venue.id, { photos }).photos;
+  },
+  'biz.photos.setLook'(ctx, { venueId, photoId, ...look }) {
+    const venue = venueOf(ctx, { venueId });
+    const old = venue.photos.find(({ id }) => id === photoId) ?? notFound();
+    const photo = withLook(ctx, old, look);
+    return edit(ctx, venue.id, { photos: venue.photos.map((one) => (one === old ? photo : one)) }).photos;
   },
 
   'biz.menu.get': (ctx, { venueId }) => sectionsOf(ctx, venueId),

@@ -1,10 +1,10 @@
 import type { EventKind, InterestId, LatLng, VenueCard } from '../../contract';
-import { EVENT_KINDS, INTERESTS, TRAITS, VENUE_KINDS } from '../../../config/business';
+import { CARDS, CITY, EVENT_KINDS, INTERESTS, TRAITS, VENUE_KINDS } from '../../../config/business';
 import { Check, fail, forUsers, notFound, page, pageSize, plain, type Ctx, type Handlers } from '../context';
 import type { VenueRow } from '../schema';
-import { instant, isDate, iso, addDays, ms } from '../time';
+import { dateOf, instant, isDate, iso, addDays, ms } from '../time';
 import {
-  distanceM, eventCard, eventDetail, eventEnd, firstOffer, followOf, guestsLately, isFresh, isPublic, isSaved, isVisibleEvent, limitsOf, ratingOf, remindOf, liveStories, maySee, publicVenues, sawStory, storyView,
+  contactCard, distanceM, eventCard, eventDetail, eventEnd, firstOffer, followOf, guestsLately, isFresh, isPublic, isReachable, isSaved, isVisibleEvent, limitsOf, ratingOf, remindOf, liveStories, maySee, publicVenues, sawStory, storyView,
   venueCard, venueDetail, venueRef,
 } from '../rules/venues';
 import { openState } from '../rules/hours';
@@ -25,6 +25,15 @@ function words(ctx: Ctx, venue: VenueRow): string {
   return plain([venue.name, pl, en, it, ...traits, venue.district ?? '', venue.tagline.pl, venue.tagline.en, venue.tagline.it, ...dishes].join(' · '));
 }
 const matches = (text: string, q: string): boolean => plain(q).split(/\s+/).filter(Boolean).every((word) => text.includes(word));
+
+/** The lot a venue draws for the day: from its id and the date, so it is the same for everybody and nobody can buy a better one. */
+function lotOf(text: string): number {
+  let lot = 2_166_136_261;
+  for (const char of text) lot = Math.imul(lot ^ char.charCodeAt(0), 16_777_619);
+  lot = Math.imul(lot ^ (lot >>> 15), 2_246_822_519);
+  lot = Math.imul(lot ^ (lot >>> 13), 3_266_489_917);
+  return (lot ^ (lot >>> 16)) >>> 0;
+}
 
 export const likes = (interests: readonly InterestId[], venue: VenueRow): number => interests.filter((id) => INTERESTS[id].kinds.includes(venue.kind)).length;
 
@@ -137,6 +146,17 @@ export const city: Handlers = {
     const [byte = 0] = ctx.random(1);
     const drawn = open[Math.floor((byte / 256) * open.length)];
     return drawn ? venueCard(ctx, drawn, near) : null;
+  },
+
+  'venues.cards'(ctx, args) {
+    const check = new Check();
+    const near = checkNear(check, 'near', args.near);
+    const limit = args.limit === undefined ? CARDS.shown : check.int('limit', args.limit, 1, CARDS.max);
+    check.done();
+    const date = dateOf(ctx.now, CITY.timezone);
+    const drawn = publicVenues(ctx).filter(isReachable).map((venue) => ({ venue, open: openState(venue, ctx.now).open, lot: lotOf(`${date}:${venue.id}`) }));
+    drawn.sort((a, b) => Number(b.open) - Number(a.open) || a.lot - b.lot);
+    return { date, cards: drawn.slice(0, limit).map(({ venue }) => contactCard(ctx, venue, near)) };
   },
 
   'events.list'(ctx, args) {

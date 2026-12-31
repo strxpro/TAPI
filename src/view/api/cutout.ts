@@ -86,7 +86,7 @@ function differs({ data, width, height }: Pixels, dots: Dots, x: number, y: numb
  * Where the thing lies in the photograph it came from, in parts of the photograph: ready for `cut.at`. `null`: it is a
  * thing from another picture, and stands in the window in its own `pose`. Both as copies of `FIT_EDGE` px.
  */
-export function placeOf(photo: Pixels, thing: Pixels): PhotoCut['at'] | null {
+export function placeOf(photo: Pixels, thing: Pixels): NonNullable<PhotoCut['at']> | null {
   const few = dotsOf(thing, 90);
   const many = dotsOf(thing, 700);
   if (few.x.length < 24) return null;
