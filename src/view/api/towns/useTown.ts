@@ -78,7 +78,8 @@ export interface TownInUse extends TownState {
 export function useTown(): TownInUse {
   const state = useSyncExternalStore(choice().subscribe, choice().state);
   const me = useSession()?.me;
-  const person = me?.id;
+  // Before the terms are accepted the account takes nothing, and asking would open their sheet. The town waits in the phone.
+  const person = me?.termsAccepted ? me.id : undefined;
   const theirs = me?.town;
   useEffect(follow, []);
   useEffect(() => {

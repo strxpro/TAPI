@@ -1,0 +1,24 @@
+/* A ball of balls. Every ball is painted once, at the size it has in front; only its transform changes. */
+.kule { position: relative; width: 100%; height: 100%; min-height: 0; contain: layout; -webkit-user-select: none; user-select: none; }
+.kule-globe { position: absolute; left: 50%; top: 50%; border-radius: 50%; pointer-events: none; background: radial-gradient(circle at 38% 30%, color-mix(in srgb, var(--white) 46%, transparent), color-mix(in srgb, var(--white) 10%, transparent) 58%, color-mix(in srgb, var(--black) 12%, transparent) 100%); }
+.kule-ball {
+  position: absolute; left: 0; top: 0; display: block; width: 132px; height: 132px; border-radius: 50%; touch-action: none; will-change: transform; visibility: hidden; color: var(--onfull); outline: 0;
+  background: radial-gradient(circle at 36% 26%, color-mix(in srgb, var(--full) 40%, var(--white)) 0, color-mix(in srgb, var(--full) 72%, var(--white)) 46%, color-mix(in srgb, var(--full) 86%, var(--white)) 78%, var(--full) 100%);
+}
+.kule-ball[aria-checked=true] { background: radial-gradient(circle at 36% 26%, color-mix(in srgb, var(--full) 66%, var(--white)) 0, var(--full) 52%, color-mix(in srgb, var(--full) 88%, var(--onfull)) 100%); box-shadow: inset 0 0 0 5px var(--onfull); }
+.kule-ball:focus-visible { box-shadow: inset 0 0 0 4px var(--white), inset 0 0 0 8px var(--onfull); }
+.kule-thing { position: absolute; inset: 14px 0 38px; display: grid; place-items: center; transition: transform 380ms var(--ease-spring); }
+.kule-ball[aria-checked=true] .kule-thing { transform: scale(1.12) rotate(-6deg); }
+.kule-ball > b { position: absolute; left: 12px; right: 12px; bottom: 15px; font: 900 17px/1 var(--font-head); letter-spacing: -0.02em; text-align: center; text-wrap: balance; opacity: var(--say, 1); }
+.kule-ball > b[data-long] { left: 20px; right: 20px; bottom: 11px; font-size: 14px; }
+.kule-ball > u { position: absolute; right: 2px; top: 2px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--onfull); color: var(--full); text-decoration: none; transform: scale(0); transition: transform 320ms var(--ease-spring); }
+.kule-ball[aria-checked=true] > u { transform: none; }
+.kule-drop { position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 50%; background: var(--full); pointer-events: none; }
+
+.kule-flat { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; height: 100%; overflow: hidden auto; overscroll-behavior: contain; padding: 4px 0 12px; }
+.kule-flat .kule-ball { position: relative; width: 100%; height: auto; aspect-ratio: 1; visibility: visible; touch-action: manipulation; }
+.kule-flat .kule-thing { inset: 12% 0 30%; transition: none; }
+.kule-flat .kule-thing > .wycinek { zoom: 0.8; }
+.kule-flat .kule-ball > b { bottom: 13%; font-size: 15px; }
+.kule-flat .kule-ball > b[data-long] { bottom: 9%; font-size: 13px; }
+.kule-flat .kule-ball > u { transition: none; }
