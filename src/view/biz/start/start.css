@@ -120,3 +120,7 @@
 .st .rz-dials { --ink: var(--p-ink); --sub: var(--p-sub); --field: var(--p-field); --hair: var(--p-hair); --surf: var(--p-paper); background: var(--p-paper); color: var(--p-ink); }
 
 @media (prefers-reduced-motion: reduce) { .st, .st-joy .st-window, .st-code b { animation: none; } .st-places > span { transition: none; } }
+
+.st-document { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.st-document > p { grid-column: 1 / -1; font-weight: 650; }
+@media (max-width: 350px) { .st-document { grid-template-columns: 1fr; } }

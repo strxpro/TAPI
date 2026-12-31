@@ -5,6 +5,7 @@ import { useTown } from '../../api/towns/useTown';
 import { COUNTRIES, TEXT, VENUE_KINDS } from '../../config/business';
 import { getPhoto, location } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
+import { glossary } from '../../i18n/glossary';
 import { Area, Button, CloseButton, feel, Field, Icon, IconButton, Item, KIND_ICON, List, Nazwa, Okno, OptionCard, PinShape, say, Screen, SearchField, Steps, TextButton, Wait, type IconName } from '../../kit';
 import { CONSENTS, DOC_NAMES, type ConsentId } from '../../legal';
 import { CityMap, type CityMapHandle } from '../../map';
@@ -476,10 +477,12 @@ const PROOFS: readonly [VenueProof, IconName, 'byPhone' | 'byDocument' | 'byVisi
 /** „Jak mamy cię sprawdzić?”: three ways, one of them always chosen. */
 function Proof({ draft, put, frame }: FramedProps) {
   const t = useT(copy);
+  const locale = useLocale();
   const [adding, setAdding] = useState(false);
   const { message, claim, proof, proofBy } = draft;
-  const addProof = async () => {
-    const photo = await getPhoto({ from: 'library', maxEdge: 2400 }).catch(() => null);
+  const addProof = async (from: 'camera' | 'library') => {
+    const photo = await getPhoto({ from, maxEdge: 2400 }).catch(() => null);
+    if (photo?.status === 'denied') return say(glossary[locale].permissions[from === 'camera' ? 'cameraPhoto' : 'photos'].off, { urgent: true });
     if (photo?.status !== 'photo') return;
     setAdding(true);
     try {
@@ -501,7 +504,13 @@ function Proof({ draft, put, frame }: FramedProps) {
           </button>
         ))}
       </div>
-      {proofBy === 'document' ? <Button look="quiet" icon={proof ? 'check' : 'camera'} busy={adding} onPress={() => (proof ? put({ proof: null }) : void addProof())}>{proof ? `${t('documentIn')}. ${t('remove')}` : t('document')}</Button> : null}
+      {proofBy !== 'document' ? null : proof ? <Button look="quiet" icon="check" onPress={() => put({ proof: null })}>{`${t('documentIn')}. ${t('remove')}`}</Button> : (
+        <div className="st-document" role="group" aria-label={t('document')}>
+          <p>{t('document')}</p>
+          <Button look="quiet" icon="camera" disabled={adding} onPress={() => void addProof('camera')}>{t('takePhoto')}</Button>
+          <Button look="quiet" icon="image" busy={adding} onPress={() => void addProof('library')}>{t('gallery')}</Button>
+        </div>
+      )}
       <Area label={t(claim ? 'message' : 'messageNew')} rows={2} value={message} onChange={(value) => put({ message: value })} max={TEXT.report} />
     </>,
     <Button disabled={proofBy === 'document' && !proof} onPress={() => put({ step: 'terms' })}>{t(proofBy === 'document' && !proof ? 'needDocument' : 'next')}</Button>,
