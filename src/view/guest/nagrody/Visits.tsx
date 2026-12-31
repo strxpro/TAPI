@@ -151,7 +151,7 @@ function Wall({ coins, onMiddle, children }: { coins: Coin[]; onMiddle(venue: Ve
       <div ref={box} className="st-reel" data-own-drag="" onPointerDown={drag.onPointerDown} aria-hidden="true">
         {open.map(({ one, i }) => (
           <div key={one.venue.id} ref={(el) => void (el ? els.current.set(i, el) : els.current.delete(i))} className="st-coin" onClick={() => i !== at && roll(i)}>
-            <PinDots size={d} part={1}><Okno size={d} cut={null} photo={one.venue.cover} kind={one.venue.kind} hue={one.venue} /></PinDots>
+            <PinDots size={d} part={1} hidden={i !== at}><Okno size={d} cut={null} photo={one.venue.cover} kind={one.venue.kind} hue={one.venue} /></PinDots>
           </div>
         ))}
       </div>
@@ -182,26 +182,29 @@ function Town({ coins, at, onRoll }: { coins: Coin[]; at?: string; onRoll?(i: nu
   const here = pins.filter((pin) => mine.has(pin.id)).length;
   const rest = pins.filter((pin) => !mine.has(pin.id));
   if (!coins.length && !rest.length) return null;
+  const waiting = (
+    <>
+      <ul className="st-all" aria-label={t('waiting', { count: rest.length })}>{rest.slice(0, MANY).map((pin) => <Waiting key={pin.id} pin={pin} />)}</ul>
+      <Button look="soft" icon="map" onPress={() => router.select('guest.map')}>{t('onMap')}</Button>
+    </>
+  );
   return (
     <>
       <Part title={pins.length ? `${t('of', { seen: here, all: pins.length })} ${t('ofPlaces')}` : t('wall')}>
-        <ul className="st-all" aria-label={t('wall')}>
-          {coins.map((coin, i) => (
-            <li key={coin.venue.id} {...barwa(coin.venue)}>
-              <button type="button" aria-label={coin.venue.name} aria-current={coin.venue.id === at || undefined} onClick={() => (feel('dotyk'), onRoll?.(i))}>
-                <span className="st-pin"><span style={SHAPE}><Photo photo={coin.venue.cover ?? null} /></span><ZnakLokalu venue={coin.venue} size={30} rim /></span>
-                <small>{coin.venue.name}</small>
-              </button>
-            </li>
-          ))}
-        </ul>
+        {coins.length ? (
+          <ul className="st-all" aria-label={t('wall')}>
+            {coins.map((coin, i) => (
+              <li key={coin.venue.id} {...barwa(coin.venue)}>
+                <button type="button" aria-label={coin.venue.name} aria-current={coin.venue.id === at || undefined} onClick={() => (feel('dotyk'), onRoll?.(i))}>
+                  <span className="st-pin"><span style={SHAPE}><Photo photo={coin.venue.cover ?? null} /></span><ZnakLokalu venue={coin.venue} size={30} rim /></span>
+                  <small>{coin.venue.name}</small>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : waiting}
       </Part>
-      {rest.length ? (
-        <Part title={t('left', { count: rest.length })}>
-          <ul className="st-all" aria-label={t('left', { count: rest.length })}>{rest.slice(0, MANY).map((pin) => <Waiting key={pin.id} pin={pin} />)}</ul>
-          <Button look="soft" icon="map" onPress={() => router.select('guest.map')}>{t('onMap')}</Button>
-        </Part>
-      ) : pins.length ? <Part title={t('all')}>{null}</Part> : null}
+      {coins.length ? <Part title={rest.length ? t('waiting', { count: rest.length }) : t('all')}>{rest.length ? waiting : null}</Part> : null}
     </>
   );
 }

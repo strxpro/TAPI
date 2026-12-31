@@ -100,7 +100,7 @@
 .st-now > .nazwa { width: 100%; text-align: center; }
 .st-now > p { font-size: 1.0625rem; font-weight: 650; }
 .st-now > .k-button { margin-top: 8px; }
-.st-all { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px 8px; margin: 0; padding: 0; list-style: none; }
+.st-all { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(4.6rem, 21%), 1fr)); gap: 18px 8px; margin: 0; padding: 0; list-style: none; }
 .st-all button { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; padding: 0; border: 0; background: none; color: inherit; transition: transform var(--press) var(--ease); }
 .st-all button:active { transform: scale(.93); }
 .st-all small { width: 100%; font-size: .8125rem; font-weight: 700; line-height: 1.15; text-align: center; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
@@ -116,7 +116,6 @@
 .st-pin[data-empty] + small { color: var(--sub); }
 
 @media (max-width: 359px) {
-  .st-all { grid-template-columns: repeat(3, 1fr); }
   .pt-ways > li { grid-template-columns: 96px 1fr; padding: 12px; }
   .pt-ways > li > b { font-size: 1.75rem; }
   .pt-ways > li:last-child > b { font-size: 1.1875rem; }

@@ -1,6 +1,6 @@
 /**
  * The best second of the app. The pin of the place falls on its colour, fireworks fly out of it and the dots of the
- * stamp are printed around; then the fog leaves this corner of the map and the reward of the day comes. The number is
+ * stamp are printed around; then the ice breaks over this corner of the map and the reward of the day comes. The number is
  * whole from its first frame, a touch anywhere brings everything else at once.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
@@ -20,7 +20,7 @@ import { Black, sizes, Stage } from './Stage';
 
 /** Everything stands still for a moment before the light: that is what makes it heavy. */
 const FREEZE = 70;
-/** Milliseconds after the impact: the date with the white part, the fog leaving, the reward, the way on. */
+/** Milliseconds after the impact: the date with the white part, the ice breaking, the reward, the way on. */
 const STAMP = 760;
 const FOG = 1280;
 const OFFER = 1540;
@@ -116,7 +116,7 @@ export function Party({ result, was }: { result: TapResult; was?: Barwa }) {
               {stage >= 1 ? <MapPatch result={result} /> : <span className="sk-gift" />}
               {stage >= 2 ? (offer ? (
                 <button type="button" className="sk-gift k-rise" {...barwa(offer.venue)} onPointerDown={() => feel('ugiecie')} onClick={() => void toOffer()}>
-                  <span className="sk-gift-top"><small>{offer.cost === 0 ? t('offerFree') : lacks > 0 ? t('missing', { points: f.points(lacks) }) : t('enough')}</small><Rzecz picture={offer.photo} kind={offer.venue.kind} hue={offer.venue} size={window.innerHeight < 700 ? 40 : 50} turn={8} /></span>
+                  <span className="sk-gift-top"><small>{offer.cost === 0 ? t('offerFree') : lacks > 0 ? t('missing', { points: f.points(lacks) }) : t('enough')}</small><Rzecz picture={offer.photo ?? venue.cover} kind={offer.venue.kind} hue={offer.venue} size={window.innerHeight < 700 ? 40 : 50} turn={8} /></span>
                   <b>{f.pick(offer.title)}</b>
                 </button>
               ) : <Affords />) : <span className="sk-gift" />}
@@ -138,7 +138,7 @@ export function Party({ result, was }: { result: TapResult; was?: Barwa }) {
               <PinDots size={pin} part={share} from={before}><Land><Okno size={pin} cut={null} photo={venue.cover} kind={venue.kind} hue={venue} /></Land></PinDots>
               {stage >= 1 ? <span className="sk-date"><Stamp hit size={Math.max(58, pin * 0.46)} date={f.time(result.at)} turn={-11}>{f.date(result.at, 'short')}</Stamp></span> : null}
             </button>
-            <button type="button" className="sk-won" data-morph="points" aria-label={`+${result.earned}. ${f.points(result.balance)}`} onPointerDown={() => feel('ugiecie')} onClick={() => router.push('guest.points', {})}>
+            <button type="button" className="sk-won" data-morph="points" data-many={parts.length > 2 || undefined} aria-label={`+${result.earned}. ${f.points(result.balance)}`} onPointerDown={() => feel('ugiecie')} onClick={() => router.push('guest.points', {})}>
               <b className="sk-plus" data-pop="" style={{ fontSize: big }}>{`+${result.earned}`}</b>
               {parts.length > 1 ? <span className="sk-parts">{parts.map((part) => <span key={part.reason}><b>{part.points}</b> {part.word}</span>)}</span> : null}
               <span className="sk-sum"><b><Tally to={result.balance} from={result.balance - result.earned} /></b><span>{progress.toNext === null ? t('topLevel') : `${f.points(progress.toNext)} ${t('toLevel', { name: nameOf(progress.level + 1) })}`}</span></span>
@@ -252,7 +252,7 @@ const ROOM = { top: 34 };
 /** So close that the open circle reaches the edges, and quick enough to belong to the shake in the hand. */
 const MAP_MOTION = { revealMs: 1150 };
 
-/** The place on the map, with its fog leaving while one looks. */
+/** The place on the map, under ice that breaks while one looks. */
 function MapPatch({ result: { venue, fog } }: { result: TapResult }) {
   const t = useT(copy);
   const seen = useQuery('tap.fog');
@@ -269,14 +269,13 @@ function MapPatch({ result: { venue, fog } }: { result: TapResult }) {
   const loaded = seen.data !== undefined;
   useEffect(() => {
     if (!due || !ready || !loaded || !closed) return;
-    feel('mgla');
-    // Once open it stays open, also when the map is built again after a visit to another screen.
+    // The map breaks its ice with its own sound and kick. Once open it stays open, also when the map is built again after a visit to another screen.
     void map.current?.reveal({ lat: venue.lat, lng: venue.lng }).then(() => setClosed(false));
   }, [due, ready, loaded]);
   return (
     <button type="button" className="sk-gift sk-patch k-rise" aria-label={t('onMap', { name: venue.name })} onPointerDown={() => feel('ugiecie')} onClick={() => router.open({ name: 'guest.map', params: { venueId: venue.id } })}>
       <span className="sk-map" inert>
-        <CityMap ref={map} className="sk-map" theme={shade} colors={{ ...(shade === 'dark' ? GUEST_DARK : GUEST_LIGHT), ...QUIET }} locale={locale} start={{ lat: venue.lat, lng: venue.lng, zoom: 13.7 }} padding={ROOM} motion={MAP_MOTION} fog={seen.data ?? null} fogOpacity={shade === 'dark' ? 0.78 : 0.86}
+        <CityMap ref={map} className="sk-map" theme={shade} colors={{ ...(shade === 'dark' ? GUEST_DARK : GUEST_LIGHT), ...QUIET }} locale={locale} start={{ lat: venue.lat, lng: venue.lng, zoom: 13.7 }} padding={ROOM} motion={MAP_MOTION} fog={seen.data ?? null}
           {...(closed && { hold: { lat: venue.lat, lng: venue.lng } })}
           pins={[{ id: venue.id, lat: venue.lat, lng: venue.lng, label: venue.name, state: 'visited', icon: 'check' }]}
           onReady={() => setReady(true)} />

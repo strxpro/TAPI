@@ -49,7 +49,8 @@ test('G-STUKNIJ-01 bębnienie palcem przyspiesza święto, ale niczego pod spode
     }
   });
   await expect(button(h, 'Dalej')).toBeVisible();
-  await h.wait(500);
+  // The last touch of the drumming carries a time 720 ms ahead of its frame: only after it does the calm begin.
+  await h.wait(1200);
   expect(await screenName(h)).toBe('guest.stamp');
   // A calm touch is a choice again.
   const number = await top(h).getByText('+100').first().boundingBox();
@@ -112,7 +113,7 @@ for (const [name, answer] of [
     expect(await screenName(h)).toBe('guest.tap');
     if (name.startsWith('odmowa')) {
       await expect(button(h, 'Aparat wyłączony')).toBeVisible();
-      await h.tap(button(h, 'Włącz w ustawieniach'));
+      await h.tap(button(h, 'Włącz aparat w ustawieniach'));
       await expect.poll(() => h.calls('settings').length + h.calls('open').length).toBeGreaterThan(0);
     } else {
       await h.tap(button(h, 'Otwórz aparat'));
@@ -219,7 +220,7 @@ test('G-STUKNIJ-10 nowy poziom i drugi tydzień serii', phone, async (h) => {
   await call(h, 'tap.checkIn', { code: a.code });
   await later(h, 7 * 24 * 60);
   await show(h, 'guest.stamp', { code: b.code });
-  await expect(top(h).getByText('2. tydzień')).toBeVisible();
+  await expect(top(h).getByText('za 2. tydzień')).toBeVisible();
   await expect(top(h).getByText('+120').first()).toBeVisible();
   await show(h, 'guest.stamp', { code: c.code });
   await expect(top(h).getByText('Nowy poziom')).toBeVisible();

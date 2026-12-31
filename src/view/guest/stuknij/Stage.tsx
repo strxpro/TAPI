@@ -8,10 +8,12 @@ import './stuknij.css';
 /** The colour of the tab, the same the menu gives its door (shell/light.tsx). */
 export const SCAN_HUE = 78;
 
-/** The pin and the big word take what the phone has: on a short one there is still room for the answer under them. */
+/** The pin and the big word take what the phone has: on a short one, or with large letters, there is still room for the answer under them. */
 export function sizes(): { pin: number; big: number } {
-  const spare = window.innerHeight - 524;
-  return { pin: Math.round(clamp(spare * 0.5, 76, 196)), big: Math.round(clamp(spare * 0.375, 66, 150)) };
+  const letters = (Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
+  const spare = window.innerHeight - 524 * Math.max(1, letters);
+  const least = letters > 1.1 ? 0.76 : 1;
+  return { pin: Math.round(clamp(spare * 0.5, 76 * least, 196)), big: Math.round(clamp(spare * 0.375, 66 * least, 150)) };
 }
 
 interface Props {

@@ -1,6 +1,6 @@
 /** Points: how much there is, how far to the next level, what it can be swapped for, and where every one of them came from. */
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { data, requireSession, usePages, useProblem, useQuery, useSession, useTown } from '../../api';
+import { data, requireSession, useCountdown, usePages, useProblem, useQuery, useSession, useTown } from '../../api';
 import type { Claim, LedgerEntry, LedgerReason, LevelProgress, Offer, Streak } from '../../api/contract';
 import { LEVELS, POINTS, TAP } from '../../config/business';
 import { useFormat, useLocale, useT } from '../../i18n/core';
@@ -110,6 +110,7 @@ function Level({ level }: { level: LevelProgress }) {
 /* ───────────────────────────────────────────────── what they are enough for ── */
 
 const READY = 5;
+const HOUR = 3_600_000;
 const NEAR = 3;
 
 function Prizes({ balance, active }: { balance: number; active: boolean }) {
@@ -127,7 +128,9 @@ function Prizes({ balance, active }: { balance: number; active: boolean }) {
   if (ready.status === 'error' || all.status === 'error') return <Problem title={t('prizesFailed')} onAgain={() => { ready.refetch(); all.refetch(); }} />;
   const holds = (offer: Offer) => mine.some((claim) => claim.offerId === offer.id);
   const held = all.data.items.filter(holds);
-  const open = ready.data.items.filter((offer) => !holds(offer)).sort((a, b) => a.cost - b.cost);
+  // One coupon runs at a time: the others wait for it, but the points are there.
+  const next = all.data.items.filter((offer) => offer.my.why === 'other_active' && !holds(offer) && offer.cost <= balance);
+  const open = [...ready.data.items.filter((offer) => !holds(offer)), ...next].sort((a, b) => a.cost - b.cost);
   const near = all.data.items.filter(({ my, cost }) => my.why === 'points' && cost > balance).sort((a, b) => a.cost - b.cost).slice(0, NEAR);
   if (!all.data.items.length) {
     return (
@@ -147,13 +150,14 @@ function Prizes({ balance, active }: { balance: number; active: boolean }) {
     router.push('guest.claim', { claimId: taken.claimId });
   };
   const row = (offer: Offer) => <Prize key={offer.id} offer={offer} balance={balance} claim={mine.find((one) => one.offerId === offer.id)} won={active && won === offer.id} onShow={() => void show(offer)} />;
-  const list = [...held, ...open];
   return (
     <>
-      {list.length ? (
-        <Part title={open.length ? t('affords', { count: open.length }) : t('yours')}>
-          <div role="group" aria-label={t('affords', { count: open.length })}>{(whole ? list : list.slice(0, READY)).map(row)}</div>
-          {!whole && list.length > READY ? <Button look="soft" onPress={() => setWhole(true)}>{t('morePrizes', { count: list.length - READY })}</Button> : null}
+      {held.length ? <Part title={t('mine', { count: held.length })}>{held.map(row)}</Part> : null}
+      {open.length ? (
+        <Part title={t('affords', { count: open.length })}>
+          {next.length ? <p className="pt-text">{t('oneByOne')}</p> : null}
+          <div role="group" aria-label={t('affords', { count: open.length })}>{(whole ? open : open.slice(0, READY)).map(row)}</div>
+          {!whole && open.length > READY ? <Button look="soft" onPress={() => setWhole(true)}>{t('morePrizes', { count: open.length - READY })}</Button> : null}
         </Part>
       ) : null}
       {near.length ? <Part title={t('soon')}>{near.map(row)}</Part> : null}
@@ -169,7 +173,8 @@ function Prize({ offer, balance, claim, won, onShow }: { offer: Offer; balance: 
   const title = f.pick(offer.title);
   // Only what a venue has really written down has a price. Nothing is added up: the rest has none.
   const usual = reward.type === 'price' ? t('usual', { price: f.money(reward.regularGrosze) }) : null;
-  const note = lacks > 0 ? t('missing', { points: f.points(lacks) }) : claim ? t('yours') : usual;
+  const left = useCountdown(claim?.expiresAt ?? null);
+  const note = lacks > 0 ? t('missing', { points: f.points(lacks) }) : claim ? (left < HOUR ? t('left', { time: f.countdown(left) }) : t('until', { when: f.moment(claim.expiresAt, { now: data.serverNow() }) })) : usual;
   useEffect(() => {
     if (won) feel('zgoda');
   }, [won]);
@@ -178,7 +183,7 @@ function Prize({ offer, balance, claim, won, onShow }: { offer: Offer; balance: 
       {won ? <span className="pt-coins" aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <i key={i} style={{ '--x': `${Math.round(Math.cos(i * 0.63) * (54 + (i % 3) * 22))}px`, '--y': `${Math.round(Math.sin(i * 0.63) * (38 + (i % 2) * 18))}px`, '--late': `${i * 18}ms` } as CSSProperties} />)}</span> : null}
       <Wiersz
         picture={offer.photo ?? venue.cover} kind={venue.kind} hue={venue} dim={lacks > 0} code={claim?.code ? `${claim.code.slice(0, 3)} ${claim.code.slice(3)}` : null} end={cost ? f.number(cost) : t('free')}
-        label={[title, venue.name, cost ? f.points(cost) : t('free'), note].filter(Boolean).join(', ')}
+        label={[title, venue.name, cost ? f.points(cost) : t('free'), claim ? t('yours') : note].filter(Boolean).join(', ')}
         sub={<span className="pt-who"><ZnakLokalu venue={venue} size={24} /><span>{venue.name}{note ? `, ${note}` : ''}</span></span>}
         onPress={claim ? (press) => router.push('guest.claim', { claimId: claim.id }, press) : onShow}
       >

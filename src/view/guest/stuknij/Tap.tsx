@@ -92,8 +92,10 @@ export default function Tap({ active }: ScreenProps<'guest.tap'>) {
     }
   };
   const elastic = useElastic(skin, { onDown: () => feel('ugiecie') });
-  const why = trouble ? t('noCamera') : nfc ? t('nearWhy') : null;
   const word = trouble === 'off' ? t('cameraOff') : trouble === 'broken' ? t('cameraDead') : t('openCamera');
+  /** A small pin has no room for its word. */
+  const roomy = pin >= 120;
+  const why = trouble ? (roomy ? t('noCamera') : `${word}. ${t('noCamera')}`) : nfc ? t('nearWhy') : null;
   return (
     <div className="sk sk-home" {...barwa(SCAN_HUE)}>
       <Screen ground="full">
@@ -104,17 +106,17 @@ export default function Tap({ active }: ScreenProps<'guest.tap'>) {
               <PinDots size={pin} part={typed / LENGTH} count={32} busy={asking}>
                 <Black size={pin}>
                   <span data-art="" className="sk-mark">{trouble ? <Icon name="camera" size={pin * 0.26} weight={1.7} /> : <Mark size={pin * 0.4} />}</span>
-                  {pin >= 120 ? <b>{word}</b> : null}
+                  {roomy ? <b>{word}</b> : null}
                 </Black>
               </PinDots>
             </span>
           </button>
           {why ? <p role={trouble ? 'alert' : undefined}>{why}</p> : null}
-          {trouble === 'off' ? <Button size="small" onPress={() => void open.settings()}>{t('settings')}</Button> : null}
         </div>
         <section ref={field} className="sk-type" aria-label={t('orType')}>
           <h2>{t('orType')}</h2>
           <CodeField onFound={(code) => arrive(code, 'typed')} onCount={setTyped} onBusy={setAsking} />
+          {trouble === 'off' ? <div className="sk-set"><Button look="soft" onPress={() => void open.settings()}>{t('settings')}</Button></div> : null}
         </section>
         {samples.length ? (
           <section aria-label={t('samples')}>

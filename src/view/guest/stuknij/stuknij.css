@@ -117,6 +117,7 @@ span.sk-gift { background: var(--field); opacity: .5; }
 
 /* ── the sheet with the code ── */
 .sk-type { display: block; }
+.sk-set { margin-top: 14px; }
 
 @media (max-width: 359px) {
   .sk-field .k-digits { gap: 4px; }
@@ -130,6 +131,10 @@ span.sk-gift { background: var(--field); opacity: .5; }
   .sk-gift { height: 74px; padding: 8px 11px; }
   .sk-sum { margin-top: 7px; font-size: .9375rem; line-height: 1.25; }
   .sk-parts { margin-top: 6px; }
+  /* Three parts take a second line: the level steps back, its ring is still there. */
+  .sk-won[data-many] .sk-parts { gap: 4px; }
+  .sk-won[data-many] .sk-parts > span { padding: 3px 9px; }
+  .sk-won[data-many] .sk-sum > span { display: none; }
   .sk-patch { padding: 0; }
   .sk-gift-top { height: 26px; }
   .sk-gift > b { font-size: .9375rem; -webkit-line-clamp: 1; }
