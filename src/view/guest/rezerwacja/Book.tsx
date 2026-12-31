@@ -93,7 +93,7 @@ function Form({ venue, start, draft, done }: { venue: Whole; start: string | und
       <PodpisLokalu venue={venue} size={44} />
       {draft?.instead ? <Text kind="small">{t('changeText')}</Text> : null}
       {maxParty > CHAIRS ? <Stepper label={t('howMany')} value={party} min={1} max={maxParty} onChange={table.setParty} text={people} />
-        : <Stol label={t('howMany')} height={218} people={party} onPeople={table.setParty} max={maxParty} tables={[{ id: venue.id, picture: onPlate(venue.cover), kind: venue.kind }]}><b key={party} className="k-pop b-people">{people}</b><small>{t('chairHint')}</small></Stol>}
+        : <Stol label={t('howMany')} height={218} people={party} onPeople={table.setParty} max={maxParty} tables={[{ id: venue.id, picture: onPlate(venue.cover), kind: venue.kind }]}><b key={party} className="k-pop">{people}</b></Stol>}
       {party >= maxParty && venue.phone ? <Button look="soft" size="small" icon="phone" onPress={() => void phone.phone(venue.phone ?? '')}>{t('morePeople')}</Button> : null}
       <Days key={date0 ?? 'near'} label={t('day')} days={days} today={today} value={date} onChange={table.setDate} />
       <div className="b-hours">

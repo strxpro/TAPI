@@ -174,6 +174,8 @@ export function Stol({ people, onPeople, max = 8, tables, at = 0, onAt, height =
         ))}
       </div>
       {children ? <p className="stol-says" aria-live="polite">{children}</p> : null}
+      {/* A chair does not look like a button by itself. */}
+      <small className="stol-hint">{t('chairHint')}</small>
     </div>
   );
 }

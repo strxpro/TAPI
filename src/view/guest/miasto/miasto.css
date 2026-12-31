@@ -266,7 +266,8 @@
 
 .od-towns, .od-near { margin: 0; padding: 0; list-style: none; }
 .od-sheet > .k-search, .od-sheet > * { flex: none; }
-.od-screen .pietro { --hole: var(--glow); }
+/* A floor is laid in its full colour: a tint of that colour, or that colour itself, would not be seen on it by day. */
+.od-screen .pietro { --hole: var(--glow); --field: var(--l, color-mix(in srgb, var(--surf) 46%, transparent)) var(--d, color-mix(in srgb, var(--ink) 14%, transparent)); --stol: var(--l, var(--ink)) var(--d, var(--full)); }
 .od-field .k-photo, .od-ring-in .k-photo { position: absolute; inset: 0; min-height: 0; background: none; }
 
 /* ── the plan ── */

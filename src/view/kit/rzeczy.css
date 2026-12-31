@@ -146,7 +146,7 @@ button.wiersz:active { transform: scale(.97); }
 .stol-says { margin-top: 4px; text-align: center; font-size: 1.125rem; font-weight: 680; line-height: 1.2; text-wrap: balance; }
 .stol-says b { font-size: calc(24px + var(--more)); font-weight: 900; letter-spacing: -.02em; }
 .stol-says > b { display: inline-block; }
-.stol-says > small { display: block; font-size: var(--t-small); font-weight: 640; }
+.stol-hint { display: block; margin-top: 3px; text-align: center; font-size: var(--t-small); font-weight: 640; text-wrap: balance; }
 
 /* ── a day as a road ── */
 .droga { position: relative; list-style: none; padding: 0; }
