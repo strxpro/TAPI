@@ -1,6 +1,10 @@
 .sign { position: relative; display: block; color: var(--onfull); }
 /* A finger holds the button itself: what is drawn on it comes and goes with the zoom, and a pinch that began on a picture must not end with it. */
 .sign > :not(.sign-plate) { pointer-events: none; }
+/* It stands up out of the ground. */
+.sign { animation: sign-up 420ms var(--ease-spring) backwards; }
+@keyframes sign-up { from { opacity: 0; translate: 0 10px; scale: .2; } }
+.sign-halo { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .sign-body { position: absolute; left: 50%; bottom: 0; transform-origin: 50% 100%; transition: transform 340ms var(--ease-spring); }
 .sign-edge, .sign-field, .sign-window { position: absolute; left: 0; top: 0; }
 /* The white rim of a sticker. It grows with the pin, so it is thicker on the small ones. */
@@ -17,7 +21,7 @@
 .sign-logo { position: absolute; z-index: 1; left: 50%; top: 44%; width: 28px; height: 28px; margin: -14px 0 0 -14px; display: grid; place-items: center; transition: transform 340ms var(--ease-spring); }
 .sign-logo > i { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; background: var(--surf); color: var(--ink); }
 .sign[data-form=photo] .sign-logo { transform: translate(-25px, 12px); }
-.sign[data-form=chosen] .sign-logo { transform: translate(-31px, 17px) scale(1.18); }
+.sign[data-form=chosen] .sign-logo { transform: translate(-37px, 21px) scale(1.3); }
 .sign[data-form=door] .sign-logo { transform: translate(-40px, 24px) scale(1.4); }
 .sign:is([data-form=photo], [data-form=door], [data-form=chosen]) .sign-logo > :is(.znak, i) { box-shadow: 0 0 0 2.5px var(--white); }
 .sign-behind { position: absolute; left: 2px; top: 2px; color: var(--full); transform: rotate(16deg) translate(5px, -3px); transform-origin: 50% 100%; opacity: .9; }
@@ -45,4 +49,4 @@
 .tmap-button:active .sign-body { filter: none; }
 .tmap-button:active .sign { scale: .94; }
 .sign { transition: scale 120ms var(--ease); transform-origin: 50% 100%; }
-@media (prefers-reduced-motion: reduce) { .sign-body, .sign-window, .sign-logo { transition: none; } .sign-plate { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sign { animation: none; } .sign-body, .sign-window, .sign-logo { transition: none; } .sign-plate { animation: none; } }

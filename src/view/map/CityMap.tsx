@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
 import type { LatLng } from '../api/contract';
 import { feel } from '../feel/feel';
 import { ACCENTS } from '../theme/tokens';
@@ -437,7 +438,7 @@ export function CityMap(props: CityMapProps) {
     >
       <div ref={stillBox} className="tmap-canvas" />
       <div ref={liveBox} className="tmap-canvas tmap-live" />
-      {props.under ? <div className="tmap-under">{props.under}</div> : null}
+      {props.under ? createPortal(<div className="tmap-under">{props.under}</div>, room) : null}
 
       {overlay && user && (
         <Standing {...overlay} at={user} className="tmap-user" scale>

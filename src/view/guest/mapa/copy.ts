@@ -2,6 +2,9 @@ import { defineCopy } from '../../i18n/core';
 
 export const copy = defineCopy({
   pl: {
+    mode: 'O czym jest mapa', mode_places: 'Lokale', mode_people: 'Ludzie', mode_ice: 'Odkryte', modePeople: { one: 'Ludzie, {count} osoba dała znać, gdzie jest', few: 'Ludzie, {count} osoby dały znać, gdzie są', many: 'Ludzie, {count} osób dało znać, gdzie jest' },
+    ring: 'Krąg minut pieszo', ringMinutes: { one: '{count} minuta pieszo', few: '{count} minuty pieszo', many: '{count} minut pieszo' }, ringOpen: { one: '{count} otwarte', few: '{count} otwarte', many: '{count} otwartych' }, ringPlaces: { one: '{count} miejsce', few: '{count} miejsca', many: '{count} miejsc' }, wholeTown: 'Całe miasto', ringEmpty: 'W tym kręgu nic nie ma', ringWider: 'Rozciągnij krąg',
+    someoneAt: 'Jest teraz tutaj', goToPerson: 'Idę do: {name}', foundTitle: 'Twoje odkryte miejsca', foundNone: 'Wszystko jeszcze pod lodem', foundBlocks: { one: '{count} kwartał bez lodu', few: '{count} kwartały bez lodu', many: '{count} kwartałów bez lodu' }, foundMore: 'Zobacz całość', newFound: 'Odkryte, jest coś nowego',
     list: 'Lista', map: 'Mapa', retry: 'Spróbuj ponownie', lost: 'Nie udało się wczytać miejsc', lostText: 'Sprawdź połączenie i spróbuj jeszcze raz.',
     blank: 'Mapa się nie narysowała', blankText: 'Miejsca są na liście poniżej.', later: 'Później',
     near: 'Blisko ciebie', around: 'W tej okolicy', results: 'Wyniki', before: 'Poprzednie miejsce', after: 'Następne miejsce', see: 'Zobacz', nothingHere: 'Brak wyników. Zdejmij filtr albo wybierz co innego.', showAll: 'Pokaż wszystko', 
@@ -30,6 +33,9 @@ export const copy = defineCopy({
     noEvents: 'Na razie nic się tu nie dzieje.', quietMore: 'Co mogę zrobić?', askFar: 'Pokaż, jak daleko mam', friendsAt: { one: '{venue}: jest tu {count} osoba z Twoich znajomych', few: '{venue}: są tu {count} osoby z Twoich znajomych', many: '{venue}: jest tu {count} osób z Twoich znajomych' }, nobodyHere: 'Teraz nikt nie dał znać, gdzie jest.', atVenue: 'Pokaż na mapie: {venue}', person: '{name}, {venue}',
   },
   en: {
+    mode: 'What the map shows', mode_places: 'Places', mode_people: 'People', mode_ice: 'Found', modePeople: { one: 'People, {count} friend says where they are', other: 'People, {count} friends say where they are' },
+    ring: 'Minutes on foot', ringMinutes: { one: '{count} minute on foot', other: '{count} minutes on foot' }, ringOpen: { one: '{count} open', other: '{count} open' }, ringPlaces: { one: '{count} place', other: '{count} places' }, wholeTown: 'Whole town', ringEmpty: 'Nothing inside this ring', ringWider: 'Stretch the ring',
+    someoneAt: 'Here right now', goToPerson: 'Go to {name}', foundTitle: 'The places you have found', foundNone: 'All of it is still under the ice', foundBlocks: { one: '{count} block free of ice', other: '{count} blocks free of ice' }, foundMore: 'See it all', newFound: 'Found, there is something new',
     list: 'List', map: 'Map', retry: 'Try again', lost: 'The places did not load', lostText: 'Check your connection and try again.',
     blank: 'The map did not draw', blankText: 'The places are in the list below.', later: 'Later',
     near: 'Near you', around: 'In this area', results: 'Results', before: 'Previous place', after: 'Next place', see: 'See it', nothingHere: 'No results. Remove a filter or pick something else.', showAll: 'Show everything', 
@@ -58,6 +64,9 @@ export const copy = defineCopy({
     noEvents: 'Nothing going on here for now.', quietMore: 'What can I do?', askFar: 'Show how far they are', friendsAt: { one: '{venue}: {count} friend is here', other: '{venue}: {count} friends are here' }, nobodyHere: 'Nobody has said where they are right now.', atVenue: 'Show on the map: {venue}', person: '{name}, {venue}',
   },
   it: {
+    mode: 'Cosa mostra la mappa', mode_places: 'Locali', mode_people: 'Amici', mode_ice: 'Scoperti', modePeople: { one: 'Amici, {count} persona dice dov’è', other: 'Amici, {count} persone dicono dove sono' },
+    ring: 'Minuti a piedi', ringMinutes: { one: '{count} minuto a piedi', other: '{count} minuti a piedi' }, ringOpen: { one: '{count} aperto', other: '{count} aperti' }, ringPlaces: { one: '{count} posto', other: '{count} posti' }, wholeTown: 'Tutta la città', ringEmpty: 'In questo cerchio non c’è niente', ringWider: 'Allarga il cerchio',
+    someoneAt: 'È qui adesso', goToPerson: 'Vado da {name}', foundTitle: 'I posti che hai scoperto', foundNone: 'È ancora tutto sotto il ghiaccio', foundBlocks: { one: '{count} isolato senza ghiaccio', other: '{count} isolati senza ghiaccio' }, foundMore: 'Guarda tutto', newFound: 'Scoperti, c’è qualcosa di nuovo',
     list: 'Lista', map: 'Mappa', retry: 'Riprova', lost: 'I posti non si sono caricati', lostText: 'Controlla la connessione e riprova.',
     blank: 'La mappa non si è disegnata', blankText: 'I posti sono nella lista qui sotto.', later: 'Più tardi',
     near: 'Vicino a te', around: 'In questa zona', results: 'Risultati', before: 'Posto precedente', after: 'Posto successivo', see: 'Guarda', nothingHere: 'Nessun risultato. Togli un filtro o scegli altro.', showAll: 'Mostra tutto', 

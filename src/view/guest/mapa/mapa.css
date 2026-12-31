@@ -33,40 +33,43 @@
 
 .map-top { position: absolute; z-index: 5; left: 0; right: 0; top: calc(var(--safe-top, 0px) + 68px); display: flex; pointer-events: none; }
 .map-top > * { pointer-events: auto; }
-.map-sift { flex: none; position: relative; width: 50px; height: 50px; margin-left: var(--edge); display: grid; place-items: center; border-radius: 16px; background: var(--ink); color: var(--mist); transition: transform var(--press) var(--ease); }
+.map-sift { flex: none; position: relative; width: 50px; height: 50px; display: grid; place-items: center; border-radius: 16px; background: var(--ink); color: var(--mist); transition: transform var(--press) var(--ease); }
+.map-top > .map-sift { margin-left: var(--edge); }
 .map-sift:active { transform: scale(.94); }
 .map-sift > b { position: absolute; right: -5px; top: -5px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; border: 2px solid var(--white); box-sizing: content-box; background: var(--full); color: var(--onfull); font-size: 13px; line-height: 22px; font-weight: 800; text-align: center; }
-.map-kinds { position: relative; flex: 1; min-width: 0; display: flex; gap: 6px; padding: 0 var(--edge) 8px 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.map-kinds { position: relative; flex: 1; min-width: 0; display: flex; gap: 6px; padding: 0 var(--edge) 8px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
 .map-kinds::-webkit-scrollbar { display: none; }
 .map-kinds[data-before], .map-kinds[data-after] { --_a: 0px; --_z: 0px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--_a), #000 calc(100% - var(--_z)), transparent); mask-image: linear-gradient(90deg, transparent, #000 var(--_a), #000 calc(100% - var(--_z)), transparent); }
 .map-kinds[data-before] { --_a: 40px; }
 .map-kinds[data-after] { --_z: 56px; }
-.map-kinds > button { flex: 1 0 46px; max-width: 86px; height: 50px; display: flex; align-items: center; justify-content: center; gap: 7px; border-radius: 16px; background: var(--full); color: var(--onfull); transition: transform 180ms var(--ease); }
-.map-kinds > button:first-child { background: var(--surf); color: var(--ink); }
-.map-kinds > button:active { transform: scale(.94); }
-.map-kinds > button[aria-checked=true] { flex: 0 0 auto; max-width: none; padding: 0 16px; background: var(--ink); color: var(--mist); }
+.map-kinds > button { flex: 0 0 auto; height: 52px; min-width: 50px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 26px; color: var(--ink); transition: transform 220ms var(--ease-spring); }
+.map-kinds > button > .k-icon { width: 44px; height: 44px; padding: 10px; box-sizing: border-box; border-radius: 50%; background: var(--full); color: var(--onfull); }
+.map-kinds > button > .k-dots { width: 44px; height: 44px; padding: 11px; box-sizing: border-box; border-radius: 50%; background: var(--surf); }
+.map-kinds > button:active { transform: scale(.9); }
+.map-kinds > button[aria-checked=true] { padding: 0 18px 0 8px; background: var(--full); color: var(--onfull); }
+.map-kinds > button[aria-checked=true]:first-child { padding: 0 20px; background: var(--ink); color: var(--mist); }
+.map-kinds > button[aria-checked=true] > .k-icon { padding: 9px 0 9px 6px; width: 34px; background: none; }
 .map-kinds b { font-size: 1.0625rem; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; animation: k-in var(--quick) linear both; }
 
 /* ── round things on the map ── */
 .map-round { flex: none; position: relative; width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; background: var(--surf); color: var(--ink); box-shadow: 0 10px 24px -14px var(--cast), 0 0 0 1px var(--hair); transition: scale var(--press) var(--ease); }
-.map-round:active, .map-ring:active, .map-list:active { scale: .94; }
+.map-round:active, .map-list:active { scale: .94; }
 .map-round[data-on] { color: var(--deep); }
 .map-round[data-busy]::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--full); animation: map-ping 1.2s var(--ease) infinite; }
 .map-round > b { position: absolute; right: -2px; top: -3px; min-width: 21px; height: 21px; padding: 0 6px; border-radius: 11px; background: var(--ink); color: var(--mist); font-size: 12.5px; line-height: 21px; font-weight: 800; text-align: center; }
-.map-ring { flex: none; width: 58px; height: 58px; display: grid; place-items: center; border-radius: 50%; background: var(--surf); color: var(--ink); box-shadow: 0 10px 24px -14px var(--cast), 0 0 0 1px var(--hair); transition: scale var(--press) var(--ease); }
-.map-ring[data-wait] > * { opacity: .4; }
-.map-ring .ring-in { flex-direction: row; align-items: baseline; }
-.map-ring b { font: 850 17px/1 var(--font-head); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
-.map-ring small { font-size: 12.5px; font-weight: 650; color: var(--sub); font-variant-numeric: tabular-nums; }
-.map-list { flex: 1; min-width: 0; min-height: 50px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 14px; border-radius: 25px; background: var(--ink); color: var(--mist); font-size: 1.0625rem; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; box-shadow: 0 10px 24px -14px var(--cast); transition: scale var(--press) var(--ease); }
-.map-list > svg { flex: none; }
-.map-list > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.map-list > b { flex: none; min-width: 26px; padding: 3px 7px 4px; border-radius: 11px; background: var(--full); color: var(--onfull); font-size: 14px; line-height: 1.2; font-weight: 850; text-align: center; font-variant-numeric: tabular-nums; }
+.map-list { flex: none; min-width: 50px; height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; border-radius: 25px; background: var(--surf); color: var(--ink); box-shadow: 0 10px 24px -14px var(--cast), 0 0 0 1px var(--hair); transition: scale var(--press) var(--ease); }
+.map-list > b { margin-top: -2px; font: 900 15px/1 var(--font-head); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 /* Friends stand at the shoulder of the pin of their place. */
 .map-friends { position: relative; display: flex; padding: 5px; transform: translate(calc(50% + 12px), -18px); transition: transform 320ms var(--ease-spring); }
 .map-friends[data-by=chosen] { transform: translate(calc(50% + 32px), -46px); }
 .map-friends > * { border: 2.5px solid var(--white); border-radius: 50%; box-sizing: content-box; }
 .map-friends > * + * { margin-left: -13px; }
+/* In „Ludzie” the faces are the signs. */
+.map-friends[data-big] { transform: none; padding: 0 0 8px; flex-wrap: wrap; justify-content: center; transform-origin: 50% 100%; animation: map-up 420ms var(--ease-spring) both; }
+.map-friends[data-big] > * { border-width: 4px; }
+.map-friends[data-big][data-by=mine] { transform: scale(1.22); }
+.map-friends[data-big] > b { flex-basis: 100%; margin: 4px 0 0; border: 0; border-radius: 12px; padding: 4px 10px 5px; background: var(--surf); color: var(--ink); font-size: 14px; line-height: 17px; font-weight: 750; letter-spacing: -.012em; white-space: nowrap; }
+@keyframes map-up { from { opacity: 0; scale: .3; } }
 
 .map-goal { position: relative; display: block; color: var(--full); filter: drop-shadow(0 5px 0 var(--shade)); }
 .map-goal > .k-icon { position: absolute; left: 15px; top: 14px; color: var(--onfull); }

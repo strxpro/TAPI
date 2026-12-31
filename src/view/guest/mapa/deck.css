@@ -78,9 +78,6 @@
 .band-day { flex: none; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 15px; background: var(--surf); color: var(--ink); }
 
 /* A low phone: the round things keep to the sides, so the chosen pin has the middle for itself. */
-.map-all[data-low] .near-over { min-height: 102px; align-items: flex-end; }
-.map-all[data-low] .near-over > .map-list { position: absolute; right: 0; bottom: 0; flex: none; min-height: 44px; gap: 6px; padding: 0 12px; font-size: 1rem; }
-.map-all[data-low] .near-over > .map-round:last-child { position: absolute; right: 0; bottom: 52px; }
 .tuz[data-small] .tuz-in { padding: 10px 12px 0 14px; }
 .tuz[data-small] .tuz-do { padding: 6px 10px 10px; }
 .tuz[data-small] .tuz-do > button { min-height: 44px; }
@@ -91,3 +88,5 @@
   .tuz-do { gap: 5px; padding: 7px 9px 10px; }
   .tuz-do > button { padding: 0 11px; font-size: .9375rem; }
 }
+
+.near-folk { display: flex; flex-direction: column; gap: 12px; }

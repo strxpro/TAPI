@@ -15,6 +15,12 @@ import { PIN_ATTRIBUTE, type CityMapProps, type MapMarker, type MapPin, type Pin
 /** Runs on every drawn frame and once right away. */
 export type OnFrame = (run: () => void) => () => void;
 
+/** Far ones are a little smaller, near ones a little bigger: less than the houses are, or the far ones could not be read. */
+const stand = ({ x, y, scale }: { x: number; y: number; scale: number }): string => {
+  const size = Math.min(1.16, Math.max(0.74, 1 + (scale - 1) * 0.75));
+  return `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)${Math.abs(size - 1) < 0.004 ? '' : ` scale(${size.toFixed(3)})`}`;
+};
+
 /** Keeps one element on a point of the ground. */
 export function Standing({ engine, room, onFrame, at, className, children, scale }: {
   engine: Ground;
@@ -32,13 +38,13 @@ export function Standing({ engine, room, onFrame, at, className, children, scale
   useLayoutEffect(
     () =>
       onFrame(() => {
-        const { x, y } = engine.project({ lat, lng });
+        const at = engine.project({ lat, lng });
         const element = ref.current;
         if (!element) return;
-        element.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+        element.style.transform = stand(at);
         if (scale) {
           const north = engine.project({ lat: lat + 0.001, lng });
-          element.style.setProperty('--map-scale', String((y - north.y) / 111.2));
+          element.style.setProperty('--map-scale', String((at.y - north.y) / 111.2));
         }
       }),
     [engine, onFrame, lat, lng, scale],
@@ -95,11 +101,11 @@ export const Pins = memo(function Pins(props: PinsProps) {
         const { width: w, height: h } = engine.size();
         const near = new Set<string>();
         for (const { lead } of groups) {
-          const { x, y } = engine.project(lead);
-          if (x < -MARGIN || y < -MARGIN || x > w + MARGIN || y > h + MARGIN) continue;
+          const at = engine.project(lead);
+          if (at.x < -MARGIN || at.y < -MARGIN || at.x > w + MARGIN || at.y > h + MARGIN) continue;
           near.add(lead.id);
           const element = elements.current.get(lead.id);
-          if (element) element.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+          if (element) element.style.transform = stand(at);
         }
         const same = near.size === shownRef.current.size && [...near].every((id) => shownRef.current.has(id));
         if (!same) {
@@ -161,8 +167,7 @@ export const Pins = memo(function Pins(props: PinsProps) {
             ref={(element) => {
               if (!element) return void elements.current.delete(lead.id);
               elements.current.set(lead.id, element);
-              const { x, y } = engine.project(lead);
-              element.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+              element.style.transform = stand(engine.project(lead));
             }}
             className="tmap-at"
             data-selected={state.selected || undefined}

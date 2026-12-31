@@ -5,6 +5,7 @@ import { useT } from '../../i18n/core';
 import { Icon, Okno, PinShape, ZnakLokalu } from '../../kit';
 import type { PinState } from '../../map';
 import { barwa, hueFor, KIND_HUE, type Barwa } from '../../theme';
+import { Halo } from '../miasto/Halo';
 import { copy } from './copy';
 import './sign.css';
 
@@ -46,7 +47,7 @@ export function formOf({ count, selected, zoom, room }: PinState): Form {
 
 /** The window is laid out once, in this width, and only ever scaled. */
 const BASE = 96;
-export const WIDTH: Record<Form, number> = { group: 50, small: 46, photo: 66, chosen: 88, door: 114 };
+export const WIDTH: Record<Form, number> = { group: 50, small: 46, photo: 66, chosen: 104, door: 118 };
 /** The sign inside the pin, and in the corner of the open window, px. */
 const LOGO = 28;
 
@@ -67,6 +68,7 @@ export const Sign = memo(function Sign({ spot, form, count, others, above, cover
         <PinShape size={BASE} className="sign-field" />
         {seen && !group ? <Okno className="sign-window" size={BASE} photo={spot.cover} kind={spot.kind} hue={hueFor(spot.hue)} /> : null}
       </span>
+      {!group && spot.venue ? <span className="sign-halo"><Halo venue={spot} size={size} /></span> : null}
       {group ? <b className="sign-word">{count}</b> : <span className="sign-logo">{spot.venue ? <ZnakLokalu venue={spot.venue} size={LOGO} /> : <i><Icon name="calendar" size={18} weight={2.3} /></i>}</span>}
       {spot.visited && !group ? <i className="sign-been"><Icon name="check" size={11} weight={3} /></i> : null}
       {spot.offer ? <i className="sign-offer"><Icon name="tag" size={12} weight={2.2} /></i> : null}

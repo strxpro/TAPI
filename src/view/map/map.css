@@ -8,8 +8,8 @@
 .tmap:not([data-fixed]) > .tmap-canvas { touch-action: none; }
 /* The ground of the map kept in the app: a sheet that leans back, turned about the middle of what is free. */
 .tmap-plane { position: absolute; inset: 0; pointer-events: none; }
-/* On the ground, under everything that stands on it. */
-.tmap-under { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+/* On the ground, under everything that stands on it; it has no size of its own. */
+.tmap-under { position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; }
 .tmap-still { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
 .tmap-still[hidden] { display: none; }
 /* The live map waits behind the one kept in the app until both show the same. */
