@@ -2,15 +2,21 @@
 import { useMutation, useQuery, useSession } from '../../api';
 import type { NotifyPrefs, NotifyTopic } from '../../api/contract';
 import { open as phone } from '../../feel/bridge';
-import { useLocale, useT } from '../../i18n/core';
+import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Button, feel, say, SwitchRow } from '../../kit';
+import { Button, feel, say, Stepper, SwitchRow } from '../../kit';
+import { barwa } from '../../theme';
 import { usePush } from '../powiadomienia/push';
 import { copy } from './copy';
 import { Group, Row, sayWhy, useStanding, useWish } from './parts';
 
-const TOPICS = [['bookings', 'nBookings', 'nBookingsText'], ['social', 'nSocial', 'nSocialText'], ['points', 'nPoints', 'nPointsText']] as const satisfies readonly (readonly [NotifyTopic, string, string])[];
-const START: NotifyPrefs = { bookings: true, points: true, social: true };
+const TOPICS = [
+  ['bookings', 'nBookings', 'nBookingsText'], ['social', 'nSocial', 'nSocialText'], ['points', 'nPoints', 'nPointsText'],
+  ['follows', 'nFollows', 'nFollowsText'], ['discover', 'nDiscover', 'nDiscoverText'], ['news', 'nNews', 'nNewsText'],
+] as const satisfies readonly (readonly [NotifyTopic, string, string])[];
+const START: NotifyPrefs = { bookings: true, points: true, social: true, follows: true, discover: false, news: false };
+/** Whole hours, round and round the clock. */
+const at = (hour: number) => `${String((hour + 24) % 24).padStart(2, '0')}:00`;
 
 export function NotifyRows({ active, title }: { active: boolean; title?: string }) {
   const t = useT(copy);
@@ -41,23 +47,47 @@ export function NotifyRows({ active, title }: { active: boolean; title?: string 
   return (
     <Group {...(title && { title })} note={<>{silent ? `${silent} ` : ''}{legal.offersConsentNote}</>}>
       {push.state === 'ask' || push.state === 'unsent' ? (
-        <div className="u-box">
+        <div className="u-box u-ask-field" {...barwa(78)}>
           <b>{t('nAsk')}</b>
           <p>{t(push.state === 'ask' ? 'nAskText' : 'nUnsent')}</p>
           <Button size="small" busy={push.busy} onPress={() => void ask()}>{push.state === 'ask' ? t('nTurnOn') : buttons.retry}</Button>
         </div>
       ) : null}
       {push.state === 'blocked' ? (
-        <div className="u-box">
+        <div className="u-box u-ask-field" {...barwa(37)}>
           <b>{t('nBlocked')}</b>
           <p>{t('nBlockedText')}</p>
           <Button size="small" look="ink" onPress={() => void phone.settings()}>{buttons.openSettings}</Button>
         </div>
       ) : null}
       {prefs.status === 'error' ? <Row sub={t('nAgain')} onPress={prefs.refetch}>{t('nFailed')}</Row> : TOPICS.map(([topic, name, text]) => (
-        <SwitchRow key={topic} sub={t(text)} value={now[topic]} disabled={waits} onChange={(on) => wish({ ...now, [topic]: on })}>{t(name)}</SwitchRow>
+        <SwitchRow key={topic} sub={t(text)} value={now[topic] ?? START[topic] ?? false} disabled={waits} onChange={(on) => wish({ ...now, [topic]: on })}>{t(name)}</SwitchRow>
       ))}
+      <Night ready={ready} />
       <SwitchRow sub={legal.offersConsent} value={offers} onChange={wishOffers}>{t('nOffers')}</SwitchRow>
     </Group>
+  );
+}
+
+/** Hours when messages from friends do not ring. Answers from venues still do: a table for tonight cannot wait. */
+function Night({ ready }: { ready: boolean }) {
+  const t = useT(copy);
+  const f = useFormat();
+  const night = useQuery('talks.night', {}, { enabled: ready });
+  const set = useMutation('talks.setNight');
+  const [now, wish] = useWish(night.data ?? { on: false, from: '22:00', to: '08:00' }, async (next) => {
+    const answer = await set.run(next);
+    if (!answer.ok) sayWhy(answer.error);
+    return answer.ok;
+  });
+  if (!night.data) return null;
+  const pick = (key: 'from' | 'to') => (
+    <div><b>{t(key === 'from' ? 'nightFrom' : 'nightTo')}</b><Stepper label={t(key === 'from' ? 'nightFrom' : 'nightTo')} value={Number(now[key].slice(0, 2))} min={-1} max={24} text={f.time(now[key])} onChange={(hour) => wish({ ...now, [key]: at(hour) })} /></div>
+  );
+  return (
+    <>
+      <SwitchRow sub={now.on ? t('nightOn', { from: f.time(now.from), to: f.time(now.to) }) : t('nightOff')} value={now.on} onChange={(on) => wish({ ...now, on })}>{t('night')}</SwitchRow>
+      {now.on ? <div className="u-night k-quick">{pick('from')}{pick('to')}</div> : null}
+    </>
   );
 }

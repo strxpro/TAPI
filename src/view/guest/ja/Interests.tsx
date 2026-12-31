@@ -7,12 +7,13 @@ import { feel, Icon, PageHead, Screen, type IconName } from '../../kit';
 import { router, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { sayWhy, useWish } from '../ustawienia/parts';
+import { barwa } from '../../theme';
 import { copy } from './copy';
 import './ja.css';
 
-const ALL: readonly (readonly [InterestId, IconName])[] = [
-  ['coffee', 'cup'], ['breakfast', 'sun'], ['dinner', 'fork'], ['street_food', 'bike'], ['sweets', 'cake'], ['live_music', 'music'],
-  ['clubs', 'glass'], ['art', 'image'], ['cinema', 'film'], ['markets', 'shop'], ['books', 'doc'], ['vinyl', 'coin'],
+const ALL: readonly (readonly [InterestId, IconName, number])[] = [
+  ['coffee', 'cup', 60], ['breakfast', 'sun', 78], ['dinner', 'fork', 37], ['street_food', 'bike', 24], ['sweets', 'cake', 350], ['live_music', 'music', 293],
+  ['clubs', 'glass', 318], ['art', 'image', 250], ['cinema', 'film', 230], ['markets', 'shop', 130], ['books', 'doc', 172], ['vinyl', 'coin', 195],
 ];
 
 export default function Interests({ entryKey }: ScreenProps<'guest.interests'>) {
@@ -38,11 +39,11 @@ export default function Interests({ entryKey }: ScreenProps<'guest.interests'>) 
     <Screen scroll scrollRef={box} onClose={() => router.back()}>
       <PageHead bar={false} title={t('likesTitle')} sub={mine.length ? t('likesSome', { count: mine.length }) : t('likesNone')} />
       <div className="me-likes" role="group" aria-label={t('likesTitle')}>
-        {ALL.map(([id, icon]) => {
+        {ALL.map(([id, icon, hue]) => {
           const on = mine.includes(id);
           return (
-            <button key={id} type="button" className="me-like" role="checkbox" aria-checked={on} data-press="" onClick={() => flip(id)}>
-              <span className="k-square" aria-hidden="true"><Icon name={on ? 'check' : icon} size={17} weight={on ? 2.6 : 1.8} {...(on && { className: 'k-pop' })} /></span>
+            <button key={id} type="button" className="me-like" role="checkbox" aria-checked={on} data-press="" {...barwa(hue)} onClick={() => flip(id)}>
+              <Icon key={String(on)} name={on ? 'check' : icon} size={28} weight={on ? 3 : 2} {...(on && { className: 'k-pop' })} />
               <span>{f.pick(INTERESTS[id].name)}</span>
             </button>
           );

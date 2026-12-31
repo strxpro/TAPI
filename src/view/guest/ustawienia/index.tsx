@@ -1,4 +1,5 @@
 import { defineFeature } from '../../shell/routes';
+import { wearLetters } from './letters';
 
 declare module '../../shell/routes' {
   interface RouteParams {
@@ -14,10 +15,15 @@ declare module '../../shell/sheets' {
     'sign-out': { params: Record<never, never>; result: void };
     /** What goes with the account, and the hold that deletes it. */
     erase: { params: Record<never, never>; result: void };
+    /** Another address of the account: the address, then six digits that arrive there. */
+    'new-email': { params: Record<never, never>; result: void };
   }
 }
 
+wearLetters();
+
 export default defineFeature({
+  cards: { settings: () => import('./Card') },
   routes: {
     'guest.settings': () => import('./Settings'),
     'guest.feel': () => import('./Feel'),
@@ -25,5 +31,5 @@ export default defineFeature({
     'guest.account': () => import('./Account'),
     'guest.help': () => import('./Help'),
   },
-  sheets: { language: () => import('./Language'), 'sign-out': () => import('./SignOut'), erase: () => import('./Erase') },
+  sheets: { language: () => import('./Language'), 'sign-out': () => import('./SignOut'), erase: () => import('./Erase'), 'new-email': () => import('./NewEmail') },
 });

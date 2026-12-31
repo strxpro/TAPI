@@ -3,27 +3,33 @@ import { expect } from '../harness.mjs';
 
 export const button = (h, name) => h.page.getByRole('button', { name }).last();
 export const toggle = (h, name) => h.page.getByRole('switch', { name }).last();
-/** One of the four parts of „Profil”. */
-export const part = (h, name) => h.page.locator('[data-screen="guest.me"] .me-tabs').getByRole('radio', { name });
-export const go = (h, name) => h.tap(part(h, name));
+/** The panel „Ty”: `Punkty`, `Zapisane`, `Nowości`, `Ustawienia`. */
+export const panel = (h) => h.page.locator('.pan');
+export const part = (h, name) => panel(h).locator('.k-pasek').first().getByRole('radio', { name });
+export async function go(h, name) {
+  await h.tap(part(h, name));
+  await expect(part(h, name)).toHaveAttribute('aria-checked', 'true');
+}
 export const screen = (h, name) => expect(h.page.locator(`[data-screen="${name}"]`)).toBeVisible();
 export const back = async (h, to) => {
   await h.emit('back', {});
-  await screen(h, to);
+  await (to ? screen(h, to) : expect(panel(h)).toBeVisible());
 };
 
 export async function goToMe(h) {
   await h.page.waitForSelector('.demo-mark');
   await h.tap(h.page.locator('nav').getByRole('button').nth(4));
-  await screen(h, 'guest.me');
+  await expect(panel(h)).toBeVisible();
 }
 
 /** `role`: 0 = the owner and admin, 1 = a guest with an empty account. Both have already said yes to the terms. */
 export async function become(h, role) {
-  await goToMe(h);
+  await h.page.waitForSelector('.demo-mark');
   await h.tap('.demo-mark');
   await h.tap(h.page.getByRole('dialog').last().getByRole('button', { name: role ? /^Kuba/ : /^Ola/ }));
-  await expect(part(h, 'Konto')).toBeVisible();
+  await h.wait(900);
+  await goToMe(h);
+  await expect(panel(h).getByRole('heading', { level: 2 }).first()).toBeVisible();
 }
 
 export async function open(h, ...path) {

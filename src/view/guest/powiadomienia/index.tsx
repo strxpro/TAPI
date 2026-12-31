@@ -8,6 +8,7 @@ declare module '../../shell/routes' {
 }
 
 export default defineFeature({
+  cards: { news: () => import('./News') },
   routes: {
     'guest.inbox': () => import('./Inbox'),
     'guest.notifications': () => import('./Topics'),
