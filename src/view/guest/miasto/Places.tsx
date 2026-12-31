@@ -1,13 +1,11 @@
 /** Every place of the town as a list: the kind, the range, what is switched on, and one row for each. The filters are the ones of the search. */
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePages, useProblem, useTown } from '../../api';
-import type { VenueCard, VenueKind } from '../../api/contract';
-import { Button, Chip, Empty, feel, Icon, Offline, Pasek, Photo, pressOf, Problem, Screen, TextButton, Wait, Wycinek, ZnakLokalu } from '../../kit';
-import { cutOf } from '../../kit/okno/picture';
+import type { VenueKind } from '../../api/contract';
+import { Button, Chip, Empty, feel, Icon, Offline, Pasek, Problem, Screen, TextButton, Wait, Wycinek } from '../../kit';
 import { calm } from '../../motion';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { kindText } from '../../i18n/kind';
 import { router, sheets, useScroll } from '../../shell/app';
 import { useLight } from '../../shell/light';
 import type { ScreenProps } from '../../shell/routes';
@@ -15,19 +13,24 @@ import { barwa } from '../../theme';
 import { argsOf, howMany, NO_FILTERS, NOTHING, useWanted, want } from '../szukaj/store';
 import { sorts } from '../szukaj/copy';
 import { useAskNear } from './askNear';
+import { Band, useWide } from './Band';
 import { Bar } from './Bar';
 import { copy } from './copy';
+import { Deck } from './Deck';
 import { groupOf, GROUPS } from './groups';
 import { forgetMe, useNear } from './near';
 import { useMinute } from './hours';
 import { openAt } from './moment';
 import { realFirst, shutAdsLast } from './order';
-import { openVenue, useSave } from './rows';
 import { words } from './words';
 import './miasto.css';
 
 const RANGES = ['0', '500', '1000', '3000'] as const;
 type Range = (typeof RANGES)[number];
+/** One after another, one at a time, or on the map. */
+type Way = 'list' | 'deck' | 'map';
+/** Chosen once, it stays for the next lists of this visit. */
+let lately: Exclude<Way, 'map'> = 'list';
 const SKY = 230;
 const YELLOW = 91;
 
@@ -46,6 +49,8 @@ export default function Places({ params, entryKey, active }: ScreenProps<'guest.
   const wanted = useWanted();
   const filters = howMany(wanted);
   const [range, setRange] = useState<Range>('0');
+  const [way, setWay] = useState(lately);
+  const wide = useWide();
   const poll = { pollMs: active ? 60_000 : (false as const), keepPrevious: true };
   const within = at && range !== '0' ? { withinM: Number(range) } : {};
   const venues = usePages('venues.list', { ...argsOf({ ...wanted, q: '' }, at), ...within, town: town.id }, poll);
@@ -82,6 +87,12 @@ export default function Places({ params, entryKey, active }: ScreenProps<'guest.
     ...(wanted.open ? [{ name: o('openNow'), off: off({ open: false }) }] : []),
     ...(wanted.offer ? [{ name: o('withOffer'), off: off({ offer: false }) }] : []),
   ];
+  const more = useCallback(() => void (venues.loadingMore || venues.moreError || venues.loadMore()), [venues.loadingMore, venues.moreError, venues.loadMore]);
+  const turnTo = (next: Way) => {
+    if (next === 'map') return router.select('guest.map');
+    lately = next;
+    setWay(next);
+  };
   const choose = (kinds: readonly VenueKind[]) => { feel('zatrzask'); want({ kinds }); };
   const count = t('places', { count: list.length }).replace(/\d+/, (n) => (venues.hasMore ? `${n}+` : n));
   const ready = venues.status === 'ready';
@@ -112,9 +123,10 @@ export default function Places({ params, entryKey, active }: ScreenProps<'guest.
         venues.error.code === 'offline' ? <Offline onAgain={venues.refetch} /> : <Problem onAgain={venues.refetch}>{problem?.body}</Problem>
       ) : (
         <>
-          <ul className="ms-grid" aria-label={count}>{list.map((venue, i) => <Place key={venue.id} venue={venue} turn={i} />)}</ul>
+          {list.length ? <Pasek label={o('ways')} value={way} onChange={turnTo} even options={[{ id: 'list', name: o('wayList'), icon: 'more' }, { id: 'deck', name: o('wayDeck'), icon: 'image' }, { id: 'map', name: o('wayMap'), icon: 'map' }]} /> : null}
+          {!list.length ? null : way === 'deck' ? <Deck venues={list} of={JSON.stringify([town.id, wanted, range, hour])} hasMore={venues.hasMore} onMore={more} /> : <ul className="ml" aria-label={count}>{list.map((venue, i) => <Band key={venue.id} venue={venue} turn={i} width={wide} />)}</ul>}
           {list.length ? null : !filters && !hour && range === '0' ? <Empty title={o('quiet', { town: f.pick(town.name) })} next={{ name: w.buttons.back, onPress: () => { feel('cofnij'); void router.back(); } }}>{o('nonePlaces')}</Empty> : <Empty title={hour ? o('noneAt') : t('noneText')} next={{ name: w.buttons.clear, onPress: () => { feel('cofnij'); setRange('0'); want(NO_FILTERS); if (hour) router.setParams(entryKey, {}); } }} />}
-          {venues.hasMore ? <Button look="soft" busy={venues.loadingMore} onPress={() => void venues.loadMore()}>{t('more')}</Button> : null}
+          {venues.hasMore && way === 'list' ? <Button look="soft" busy={venues.loadingMore} onPress={() => void venues.loadMore()}>{t('more')}</Button> : null}
           {venues.moreError ? <p className="od-say">{problem?.title}<TextButton onPress={() => void venues.loadMore()}>{w.buttons.retry}</TextButton></p> : null}
         </>
       )}
@@ -123,45 +135,3 @@ export default function Places({ params, entryKey, active }: ScreenProps<'guest.
 }
 
 const Dots = () => <svg width="22" height="22" viewBox="0 0 22 22" fill="currentColor" aria-hidden="true"><circle cx="6" cy="6" r="4" /><circle cx="16" cy="6" r="4" /><circle cx="6" cy="16" r="4" /><circle cx="16" cy="16" r="4" /></svg>;
-
-/** One place in its own colour: the photograph in a frame with the sign on its edge, and under it the name with all the width there is. */
-function Place({ venue, turn }: { venue: VenueCard; turn: number }) {
-  const t = useT(copy);
-  const o = useT(words);
-  const f = useFormat();
-  const locale = useLocale();
-  const w = glossary[locale];
-  const save = useSave('venue', venue);
-  const card = useRef<HTMLDivElement>(null);
-  const open = f.open(venue.open);
-  const away = venue.distanceM === null ? null : f.distance(venue.distanceM);
-  const rating = venue.rating?.average.toLocaleString(f.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  const mark = venue.sponsored ? w.legal.ad : venue.mine ? o('yours') : venue.isNew ? o('fresh') : null;
-  const online = venue.takesBookings ? o('bookOnline') : null;
-  const cut = cutOf(venue.cover);
-  return (
-    <li className="k-rise" style={{ '--turn': Math.min(turn, 8) } as CSSProperties}>
-      <div ref={card} className="ms-card" data-morph={`venue-${venue.id}`} data-shut={!venue.open.open || undefined} {...barwa(venue)}>
-      <button type="button" className="ms-in" data-press="" aria-label={[venue.name, mark, venue.sample ? o('example') : null, kindText(venue, locale), open, rating ? o('whyRated', { rating }) : null, away ?? venue.district, online].filter(Boolean).join(', ')} onClick={(event) => { feel('rosnie'); openVenue(venue)(pressOf(event, card.current ?? event.currentTarget, `venue-${venue.id}`)); }}>
-        <span className="ms-pic" data-thing={cut || !venue.cover ? '' : undefined}>
-          {cut || !venue.cover ? <Wycinek cut={cut} kind={venue.kind} size={118} /> : <Photo photo={venue.cover} />}
-        </span>
-        {mark ? <i className="od-mark ms-mark">{mark}</i> : null}
-        <span className="ms-text">
-          <ZnakLokalu venue={venue} size={42} rim />
-          <b>{venue.name}</b>
-          <span>{open}</span>
-          <span className="ms-more">
-            {rating ? <em><Icon name="star" size={13} filled />{rating}</em> : null}
-            {venue.sample ? <i>{o('example')}</i> : null}
-            {venue.sample && rating && !away ? null : <span>{away ?? venue.district ?? kindText(venue, locale)}</span>}
-            {venue.priceLevel ? <span aria-hidden="true">{'•'.repeat(venue.priceLevel)}</span> : null}
-          </span>
-          {online ? <i>{online}</i> : null}
-        </span>
-      </button>
-      <button type="button" className="ms-save" data-press="" aria-pressed={venue.saved} aria-busy={save.busy || undefined} aria-label={t(venue.saved ? 'unsaveNamed' : 'saveNamed', { name: venue.name })} onClick={save.toggle}><Icon name="bookmark" size={20} weight={2.2} filled={venue.saved} /></button>
-      </div>
-    </li>
-  );
-}

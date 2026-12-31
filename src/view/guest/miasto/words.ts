@@ -28,7 +28,7 @@ export const words = defineCopy({
     // the map
     map: 'Mapa: {town}', mapOpen: 'Pokaż na mapie',
     // kinds
-    want: 'Na co masz ochotę?', wantNamed: '{name}, na co masz ochotę?', drawWord: 'Wylosuj', drawAway: 'Schowaj', wheelHint: 'Zakręć kołem, zobaczysz inną godzinę.', allPlaces: 'Wszystkie miejsca', sweet: 'Słodkie', coffee: 'Kawa', food: 'Jedzenie', night: 'Wieczór', shops: 'Sklepy', art: 'Kultura', beauty: 'Uroda', stay: 'Nocleg', rest: 'Inne',
+    want: 'Na co masz ochotę?', wantNamed: '{name}, na co masz ochotę?', drawWord: 'Wylosuj', drawAway: 'Schowaj', wheelHint: 'Zakręć kołem, zobaczysz inną godzinę.', ways: 'Jak pokazać', wayList: 'Lista', wayDeck: 'Talia', wayMap: 'Mapa', deckBack: 'Poprzednie miejsce', deckNext: 'Następne miejsce', deckAt: '{at} z {all}', allPlaces: 'Wszystkie miejsca', sweet: 'Słodkie', coffee: 'Kawa', food: 'Jedzenie', night: 'Wieczór', shops: 'Sklepy', art: 'Kultura', beauty: 'Uroda', stay: 'Nocleg', rest: 'Inne',
     open: { one: '{count} otwarte', few: '{count} otwarte', many: '{count} otwartych' }, shut: 'teraz zamknięte', places: { one: '{count} miejsce', few: '{count} miejsca', many: '{count} miejsc' },
     // now
     now: 'Teraz w mieście', nowAt: 'O {time} w mieście', openLabel: { one: 'otwarte', few: 'otwarte', many: 'otwartych' }, stories: 'Relacje', 
@@ -75,7 +75,7 @@ export const words = defineCopy({
     enter: 'Go in', enterNamed: 'Go in: {name}', windows: 'Places', next: 'Next place', back: 'Previous place', all: 'All',
     fresh: 'New', yours: 'Your place', popular: 'Well liked',
     map: 'Map: {town}', mapOpen: 'Show on the map',
-    want: 'What do you feel like?', wantNamed: '{name}, what do you feel like?', drawWord: 'Surprise me', drawAway: 'Put away', wheelHint: 'Turn the wheel to see another hour.', allPlaces: 'All the places', sweet: 'Sweets', coffee: 'Coffee', food: 'Food', night: 'Night out', shops: 'Shops', art: 'Culture', beauty: 'Beauty', stay: 'Stays', rest: 'Other',
+    want: 'What do you feel like?', wantNamed: '{name}, what do you feel like?', drawWord: 'Surprise me', drawAway: 'Put away', wheelHint: 'Turn the wheel to see another hour.', ways: 'How to show them', wayList: 'List', wayDeck: 'Deck', wayMap: 'Map', deckBack: 'Previous place', deckNext: 'Next place', deckAt: '{at} of {all}', allPlaces: 'All the places', sweet: 'Sweets', coffee: 'Coffee', food: 'Food', night: 'Night out', shops: 'Shops', art: 'Culture', beauty: 'Beauty', stay: 'Stays', rest: 'Other',
     open: { one: '{count} open', other: '{count} open' }, shut: 'closed right now', places: { one: '{count} place', other: '{count} places' },
     now: 'In town right now', nowAt: 'In town at {time}', openLabel: { one: 'open', other: 'open' }, stories: 'Stories', 
     rewards: { one: '{count} reward', other: '{count} rewards' }, noRewards: 'Rewards', nothingNext: 'Nothing more today', dial: 'Hour', toNow: 'Back to now', 
@@ -114,7 +114,7 @@ export const words = defineCopy({
     enter: 'Entra', enterNamed: 'Entra: {name}', windows: 'Locali', next: 'Locale successivo', back: 'Locale precedente', all: 'Tutti',
     fresh: 'Nuovo', yours: 'Il tuo locale', popular: 'Molto amato',
     map: 'Mappa: {town}', mapOpen: 'Mostra sulla mappa',
-    want: 'Di cosa hai voglia?', wantNamed: '{name}, di cosa hai voglia?', drawWord: 'Scegli tu', drawAway: 'Chiudi', wheelHint: 'Gira la ruota e vedi un’altra ora.', allPlaces: 'Tutti i posti', sweet: 'Dolci', coffee: 'Caffè', food: 'Mangiare', night: 'Serata', shops: 'Negozi', art: 'Cultura', beauty: 'Bellezza', stay: 'Dormire', rest: 'Altro',
+    want: 'Di cosa hai voglia?', wantNamed: '{name}, di cosa hai voglia?', drawWord: 'Scegli tu', drawAway: 'Chiudi', wheelHint: 'Gira la ruota e vedi un’altra ora.', ways: 'Come mostrarli', wayList: 'Elenco', wayDeck: 'Mazzo', wayMap: 'Mappa', deckBack: 'Posto precedente', deckNext: 'Posto successivo', deckAt: '{at} di {all}', allPlaces: 'Tutti i posti', sweet: 'Dolci', coffee: 'Caffè', food: 'Mangiare', night: 'Serata', shops: 'Negozi', art: 'Cultura', beauty: 'Bellezza', stay: 'Dormire', rest: 'Altro',
     open: { one: '{count} aperto', other: '{count} aperti' }, shut: 'ora chiuso', places: { one: '{count} posto', other: '{count} posti' },
     now: 'In città adesso', nowAt: 'In città alle {time}', openLabel: { one: 'aperto', other: 'aperti' }, stories: 'Storie', 
     rewards: { one: '{count} premio', other: '{count} premi' }, noRewards: 'Premi', nothingNext: 'Oggi nient’altro', dial: 'Ora', toNow: 'Torna ad adesso', 

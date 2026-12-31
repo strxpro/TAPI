@@ -1,0 +1,55 @@
+/* ── places as strips of their colours ── */
+.ml { display: flex; flex-direction: column; margin: 26px calc(-1 * var(--edge)) 0; padding: 0; list-style: none; }
+.ml-row { position: relative; }
+.ml-under { position: absolute; right: 0; top: 0; bottom: 0; width: 60%; display: flex; align-items: center; justify-content: flex-end; padding-right: 22px; visibility: hidden; background: var(--ink); color: var(--paper); }
+.ml-under > i { width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%; transition: background-color var(--quick) linear, color var(--quick) linear; }
+.ml-under > i[data-far] { background: var(--full); color: var(--black); }
+.ml-band { position: relative; color: var(--l, var(--onfull)) var(--d, var(--ink)); }
+/* Its upper edge lies on the strip above, each cut another way. */
+.ml-band::before { content: ''; position: absolute; inset: -26px 0 -1px; background: var(--l, var(--full)) var(--d, var(--glow)); clip-path: polygon(0 26px, 100% 0, 100% 100%, 0 100%); }
+.ml-band[data-edge=tilt]::before { clip-path: polygon(0 0, 100% 26px, 100% 100%, 0 100%); }
+.ml-band[data-edge=up]::before { clip-path: ellipse(92% 100% at 50% 100%); }
+.ml-band[data-edge=wave]::before { clip-path: polygon(0 40%, 0 16px, 6% 6px, 12.5% 2px, 19% 6px, 25% 14px, 31% 22px, 37.5% 26px, 44% 22px, 50% 14px, 56% 6px, 62.5% 2px, 69% 6px, 75% 14px, 81% 22px, 87.5% 26px, 94% 22px, 100% 14px, 100% 100%, 0 100%); }
+.ml-row:first-child .ml-band[data-edge]::before { clip-path: ellipse(92% 100% at 50% 100%); }
+.ms-in.ml-in { position: relative; flex-direction: row; display: flex; align-items: center; gap: 14px; width: 100%; min-height: calc(var(--pin-h) + 4px); padding: 6px var(--edge) 34px; text-align: left; }
+.ml-band:not([data-left]) .ms-in.ml-in { flex-direction: row-reverse; }
+/* The window looks out over its strip. */
+.ml-pic { position: relative; flex: none; width: var(--pin); height: var(--pin-h); margin-top: -34px; transition: transform 180ms var(--ease); }
+.ml-band[data-size=l] .ml-pic { margin-inline: -8px; }
+.ml-in:active > .ml-pic { transform: scale(.95) rotate(-1.5deg); }
+.ml-band[data-shut] .ml-pic > .okno { opacity: .6; }
+/* Kept: it has a white rim, like a sticker. */
+.ml-rim { position: absolute; left: -6px; top: -6px; color: var(--white); animation: k-in var(--quick) linear both; }
+.ml-text { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; font-size: var(--t-body); font-weight: 650; line-height: 1.25; }
+.ml-text > b { display: flex; align-items: center; gap: 9px; max-width: 100%; font-family: var(--font-head); font-size: var(--name); font-weight: 900; letter-spacing: -.035em; line-height: 1.02; }
+.ml-band[data-size=l] .ml-text > b { flex-direction: column; align-items: flex-start; gap: 7px; margin-bottom: 3px; }
+.ml-text > b > span:last-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; min-width: 0; padding-bottom: .12em; overflow-wrap: anywhere; }
+.ml-more { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 9px; }
+.ml-more > em { display: inline-flex; align-items: center; gap: 4px; font-style: normal; font-weight: 850; }
+.ml-mark, .ml-tags > i, .mt-text i { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 10px; background: var(--white); color: var(--black); font-style: normal; font-size: var(--t-note); font-weight: 750; line-height: 1.2; }
+.ml-mark { margin-bottom: 4px; }
+.ml-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+/* The pin is narrow at its foot: the bookmark stands in the free corner, on the side of the words. */
+.ms-save.ml-save { right: auto; left: calc(var(--edge) + var(--pin) - 44px); top: auto; bottom: 24px; width: 48px; height: 48px; }
+.ml-band[data-size=l] .ml-save { left: calc(var(--edge) + var(--pin) - 52px); }
+.ml-band:not([data-left]) .ml-save { left: auto; right: calc(var(--edge) + var(--pin) - 44px); }
+.ml-band[data-size=l]:not([data-left]) .ml-save { right: calc(var(--edge) + var(--pin) - 56px); }
+
+/* ── places one at a time ── */
+.mt { position: relative; margin: 6px calc(-1 * var(--edge)) 0; overflow: clip; user-select: none; -webkit-user-select: none; cursor: grab; }
+.mt-slide { position: absolute; inset: 0; color: var(--l, var(--onfull)) var(--d, var(--ink)); pointer-events: none; }
+.mt-field { position: absolute; inset: 0; background: var(--l, var(--full)) var(--d, var(--glow)); }
+.mt-thing { position: absolute; top: 22px; transform-origin: 50% 90%; pointer-events: auto; will-change: transform; }
+.ms-in.mt-in { position: absolute; inset: 0; padding: 0; transition: transform 180ms var(--ease); }
+.mt-in:active { transform: scale(.97); }
+.mt-slide[data-shut] .okno { opacity: .7; }
+.ms-save.mt-save { right: -10px; top: 6px; width: 56px; height: 56px; }
+.mt-text { position: absolute; left: var(--edge); right: var(--edge); display: flex; flex-direction: column; align-items: center; gap: 3px; margin-top: 18px; text-align: center; font-size: 1.0625rem; font-weight: 680; line-height: 1.25; }
+.mt-text > b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; padding-bottom: .1em; font-family: var(--font-head); font-size: clamp(2rem, 10vw, 2.75rem); font-weight: 900; letter-spacing: -.045em; line-height: .98; text-wrap: balance; overflow-wrap: anywhere; }
+.mt-text > .ml-more { justify-content: center; }
+.mt-step { position: absolute; width: 50px; height: 50px; display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: var(--paper); transition: transform 180ms var(--ease), opacity var(--quick) linear; }
+.mt-step:active { transform: scale(.92); }
+.mt-step:disabled { opacity: .22; }
+.mt-step[data-back] { left: 8px; }
+.mt-step:not([data-back]) { right: 8px; }
+.mt-at { position: absolute; left: var(--edge); top: 14px; color: var(--ink); font-size: var(--t-body); font-weight: 800; font-variant-numeric: tabular-nums; }
