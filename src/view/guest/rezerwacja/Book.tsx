@@ -11,7 +11,7 @@ import { barwa } from '../../theme';
 import { Trouble } from '../lokal/parts';
 import '../lokal/lokal.css';
 import { copy } from './copy';
-import { takeDraft, type TableDraft } from './draft';
+import { draftFor, dropDraft, type TableDraft } from './draft';
 import { addDays, showBooking, useTable, type BookedVenue, type Table } from './table';
 import './rezerwacja.css';
 
@@ -21,7 +21,8 @@ const CHAIRS = 12;
 export default function Book({ params, close }: SheetProps<'book'>) {
   const t = useT(copy);
   const venue = useQuery('venues.get', { venueId: params.venueId });
-  const [draft] = useState(() => takeDraft(params.venueId));
+  const [draft] = useState(() => draftFor(params.venueId));
+  useEffect(() => dropDraft, []);
   if (venue.status === 'loading') return <Wait blocks={[0.5, 0.7, 1.6]} />;
   if (venue.status === 'error') return <Trouble error={venue.error} onAgain={venue.refetch} what="thing" />;
   const { booking, phone: number } = venue.data;

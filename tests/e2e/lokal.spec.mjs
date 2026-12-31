@@ -7,7 +7,7 @@ const jump = (h, iso) => h.page.clock.setSystemTime(new Date(iso));
 test('G-LOKAL-01 pierwszy ekran: nazwa, godzina, zdjęcie i powrót, bez konta', phone, async (h) => {
   await venue(h, 'v-zorzyk');
   await expect(top(h).getByRole('heading', { level: 1 })).toHaveText('Zorzyk');
-  await expect(top(h).locator('.v-open')).toHaveText(/^Otwarte\s?do 19:00$/);
+  await expect(top(h).locator('.l-open > b')).toHaveText(/^Otwarte\s?do 19:00$/);
   await expect(top(h).locator('.k-photo').first()).toBeVisible();
   await h.tap(top(h).getByRole('button', { name: 'Wróć' }));
   await expect.poll(() => screenName(h)).toBe('guest.city');
@@ -16,27 +16,31 @@ test('G-LOKAL-01 pierwszy ekran: nazwa, godzina, zdjęcie i powrót, bez konta',
 test('G-LOKAL-02 stan otwarcia zmienia się sam w minucie zamknięcia', phone, async (h) => {
   await venue(h, 'v-zorzyk');
   await jump(h, '2027-01-13T17:40:00.000Z');
-  await expect(top(h).locator('.v-open')).toHaveText(/Otwarte\s?jeszcze 20/);
+  await expect(top(h).locator('.l-open > b')).toHaveText(/Otwarte\s?jeszcze 20/);
   await jump(h, '2027-01-13T17:59:58.000Z');
-  await expect(top(h).locator('.v-open')).toHaveText(/zamknięte/i, { timeout: 8000 });
-  await expect(top(h).locator('.v-open')).not.toHaveText(/jeszcze/);
+  await expect(top(h).locator('.l-open > b')).toHaveText(/zamknięte/i, { timeout: 8000 });
+  await expect(top(h).locator('.l-open > b')).not.toHaveText(/jeszcze/);
 });
 
 test('G-LOKAL-02 lokal całą dobę i lokal zamknięty mówią prawdę', phone, async (h) => {
   await venue(h, 'v-siorb');
-  await expect(top(h).locator('.v-open')).toHaveText(/^Otwarte\s?całą dobę$/);
+  await expect(top(h).locator('.l-open > b')).toHaveText(/^Otwarte\s?całą dobę$/);
   await venue(h, 'v-knotek');
-  await expect(top(h).locator('.v-open')).toHaveText(/^Zamknięte\s?do 16:00$/);
-  await h.tap(top(h).locator('.v-open'));
-  await expect(top(h).locator('.v-week')).toContainText('16:00');
+  await expect(top(h).locator('.l-open > b')).toHaveText(/^Zamknięte\s?do 16:00$/);
+  await h.tap(top(h).locator('.l-open > b'));
+  await expect(part(h, 'hours')).toContainText('16:00');
+  await expect(part(h, 'hours').getByRole('heading', { name: 'Godziny' })).toBeInViewport();
 });
 
 test('G-LOKAL-03 dzwoń, strona, wyślij i trasa wołają telefon', phone, async (h) => {
   await venue(h, 'v-zorzyk');
   const { value } = await call(h, 'venues.get', { venueId: 'v-zorzyk' });
   await h.tap(top(h).getByRole('button', { name: 'Trasa' }));
+  await h.wait(600);
+  await h.tap(h.page.getByRole('button', { name: /pieszo/i }).last());
   await expect.poll(() => h.calls('open.maps').length).toBe(1);
   expect(h.calls('open.maps')[0].params).toMatchObject({ lat: value.lat, lng: value.lng });
+  await h.wait(600);
   await h.tap(top(h).getByRole('button', { name: 'Zadzwoń' }));
   await h.tap(top(h).getByRole('button', { name: 'Strona', exact: true }));
   await expect.poll(() => h.calls('open.url').length).toBe(2);
@@ -50,7 +54,7 @@ test('G-LOKAL-03 dzwoń, strona, wyślij i trasa wołają telefon', phone, async
 test('G-LOKAL-04 zapis widać od razu, zostaje, a bez sieci wraca ze zdaniem', phone, async (h) => {
   await signIn(h);
   await venue(h, 'v-zarko');
-  const block = top(h).getByRole('button', { name: /^Zapis/ });
+  const block = top(h).locator('.l-icons').getByRole('button', { name: /^Zapis/ });
   const was = await block.getAttribute('aria-pressed');
   await h.tap(block);
   await expect(block).toHaveAttribute('aria-pressed', was === 'true' ? 'false' : 'true');
@@ -73,17 +77,22 @@ test('G-LOKAL-05 oferta z panelu, a lokal bez oferty nie ma tej części', phone
   if (none) {
     await venue(h, none);
     await expect(top(h).locator('[data-morph^=offer-]')).toHaveCount(0);
+    // The points of a visit are true everywhere.
+    await expect(part(h, 'rewards')).toContainText('punktów');
   }
 });
 
 test('G-LOKAL-06 każdy powód ma swoje słowa, a cena trzy kwoty', phone, async (h) => {
   await venue(h, 'v-zorzyk');
-  await expect(top(h).locator('[data-morph^=offer-]').first()).toContainText('Przesuń, poprosimy o logowanie');
+  const coupon = part(h, 'rewards').locator('.l-coupon');
+  await expect(coupon).toContainText('200');
   await signIn(h);
   await h.wait(600);
-  await expect(top(h).locator('[data-morph^=offer-]').first()).toContainText('Przesuń, aby odebrać');
+  await expect(coupon).toContainText('Oderwij odcinek przy kasie.');
+  await venue(h, 'v-knotek');
+  await expect(part(h, 'rewards').locator('.l-coupon')).toContainText('Lokal jest zamknięty');
   await sheet(h, 'offer', { offerId: 'o-siorb-shoyu', venueId: 'v-siorb' });
-  await expect(h.page.locator('.v-sheet').getByText(/Zwykle\s39.*obniżką/).first()).toBeVisible();
+  await expect(h.page.locator('.l-sheet').getByText(/Zwykle\s39.*obniżką/).first()).toBeVisible();
 });
 
 test('G-LOKAL-07 opinia tylko po wizycie, palcem po gwiazdkach, jedna na osobę', phone, async (h) => {
@@ -92,7 +101,9 @@ test('G-LOKAL-07 opinia tylko po wizycie, palcem po gwiazdkach, jedna na osobę'
   await expect(top(h).getByRole('slider')).toHaveCount(0);
   await expect(top(h).getByText('Opinię napiszesz po stuknięciu w tym lokalu.')).toBeVisible();
   await show(h, 'guest.reviews', { venueId: 'v-siorb' });
-  await h.drag(top(h).locator('.v-stars > span').first(), [215, 0], { ms: 300 });
+  await h.tap(top(h).getByRole('button', { name: 'Zmień opinię' })).catch(() => undefined);
+  const slider = await top(h).getByRole('slider').boundingBox();
+  await h.drag({ x: slider.x + 12, y: slider.y + slider.height / 2 }, [slider.width * 0.68, 0], { ms: 300 });
   await expect(top(h).getByRole('slider')).toHaveAttribute('aria-valuenow', '4');
   expect(h.calls('feel.play').length).toBeGreaterThan(2);
   const send = top(h).getByRole('button', { name: 'Opublikuj' });
@@ -134,6 +145,7 @@ test('G-LOKAL-10 menu: działy, ceny, alergeny, obniżka, brak „0 zł”', pho
   await show(h, 'guest.menu', { venueId: 'v-zorzyk' });
   await expect(top(h).getByText('Zamiast 19 zł. Najniższa z 30 dni przed obniżką: 17 zł')).toBeAttached();
   await expect(top(h).getByText(/^0 zł$/)).toHaveCount(0);
+  await h.tap(top(h).locator('.l-dish > button').nth(1));
   await expect(top(h).getByText(/Zawiera: mleko/).first()).toBeVisible();
   await h.tap(top(h).getByRole('button', { name: 'Do kawy' }));
   await h.wait(900);
@@ -154,7 +166,7 @@ test('G-LOKAL-10 długie menu: szukanie, skok do działu, pozycje bez ceny', pho
   await h.wait(1200);
   await expect(top(h).getByRole('heading', { name: 'Dział 3', exact: true })).toBeInViewport();
   await top(h).getByLabel('Szukaj w menu').fill('zurek');
-  await expect(top(h).locator('.v-dish')).toHaveCount(1);
+  await expect(top(h).locator('.l-dish')).toHaveCount(1);
   await expect(top(h).getByText('Żurek na zakwasie')).toBeVisible();
   await top(h).getByLabel('Szukaj w menu').fill('sushi');
   await expect(top(h).getByRole('heading', { name: 'Nie ma tego w menu' })).toBeVisible();
@@ -173,7 +185,8 @@ test('G-LOKAL-11 swój szkic widzi tylko właściciel, bez menu, zdjęć i godzi
   expect(made.code).toBe(undefined);
   await venue(h, made.value.id);
   await expect(top(h).getByText('Widzisz to tylko Ty')).toBeVisible();
-  await expect(top(h).locator('[data-part]')).toHaveCount(0);
+  for (const name of ['photos', 'table', 'menu', 'going']) await expect(part(h, name)).toHaveCount(0);
+  await expect(part(h, 'hours')).toContainText('Lokal nie podał godzin');
   await expect(top(h).getByRole('button', { name: 'Trasa' })).toBeVisible();
   await h.shot('lokal-szkic');
 });
@@ -192,8 +205,15 @@ test('W-05 brak sieci ma swój ekran i drogę dalej', phone, async (h) => {
 
 test('menu na stronie lokalu: pierwsze dania, całe menu o jedno dotknięcie', phone, async (h) => {
   await venue(h, 'v-zorzyk');
-  await expect.poll(() => part(h, 'menu').locator('.v-dish').count()).toBeGreaterThan(2);
-  await h.tap(part(h, 'menu').getByRole('button', { name: 'Całe menu' }));
+  await expect.poll(() => part(h, 'menu').locator('.l-dish').count()).toBeGreaterThan(2);
+  await h.tap(part(h, 'menu').getByRole('button', { name: 'wegańskie', exact: true }));
+  expect(await part(h, 'menu').locator('.l-dish[data-dim]').count()).toBeGreaterThan(0);
+  // The whole menu of Zorzyk is short enough to stand here. A longer one is one touch away.
+  await expect(part(h, 'menu').getByRole('button', { name: /^Całe menu/ })).toHaveCount(0);
+  await signIn(h);
+  const items = Array.from({ length: 14 }, (_, i) => ({ name: { pl: `Danie ${i}`, en: '', it: '' }, note: { pl: '', en: '', it: '' }, priceGrosze: 1200, alcohol: false }));
+  expect((await call(h, 'biz.menu.import', { venueId: 'v-zorzyk', draft: { sections: [{ name: { pl: 'Dania', en: '', it: '' }, items }] } })).code).toBe(undefined);
+  await h.tap(part(h, 'menu').getByRole('button', { name: /^Całe menu, \d+/ }));
   await expect.poll(() => screenName(h)).toBe('guest.menu');
 });
 
@@ -201,11 +221,10 @@ test('opinie: filtr i kolejność liczą się ze wszystkich', phone, async (h) =
   await show(h, 'guest.reviews', { venueId: 'v-siorb' });
   const { value } = await call(h, 'reviews.list', { venueId: 'v-siorb' });
   const best = value.items.filter((one) => one.stars === 5).length;
-  await h.tap(top(h).getByRole('button', { name: 'Filtruj' }));
-  await h.tap(top(h).getByRole('button', { name: 'Tylko 5' }));
+  await h.tap(top(h).getByRole('radio', { name: 'Tylko 5' }));
   await expect(top(h).getByRole('article')).toHaveCount(best);
-  await h.tap(top(h).getByRole('button', { name: 'Wszystkie', exact: true }));
-  await h.tap(top(h).getByRole('button', { name: 'Najniższe oceny' }));
+  await h.tap(top(h).getByRole('radio', { name: 'Wszystkie', exact: true }));
+  await h.tap(top(h).getByRole('radio', { name: 'Najniższe oceny' }));
   await expect(top(h).getByRole('article').first().getByRole('img')).toHaveAttribute('aria-label', `${Math.min(...value.items.map((one) => one.stars))} na 5`);
 });
 
@@ -213,7 +232,7 @@ test('ekipa: lokal trafia do wieczoru raz, także przy podwójnym dotknięciu', 
   await signIn(h);
   const { value: rooms } = await call(h, 'rooms.mine');
   await venue(h, 'v-zorzyk');
-  await h.tap(top(h).getByRole('button', { name: /^Zaproś ekipę/ }));
+  await h.tap(top(h).getByRole('button', { name: /^Zaproś/ }));
   await h.wait(600);
   const row = h.page.getByRole('button', { name: `Wyślij do: ${rooms[0].name}` });
   await row.dblclick();
@@ -223,26 +242,76 @@ test('ekipa: lokal trafia do wieczoru raz, także przy podwójnym dotknięciu', 
   expect(messages.items.filter((one) => one.me && one.content.type === 'venue' && one.content.venue.id === 'v-zorzyk')).toHaveLength(1);
 });
 
-test('zdjęcia: palec przesuwa, w dół zamyka', phone, async (h) => {
+test('zdjęcia: rośnie z ramki, palec przesuwa, dwa palce przybliżają, w dół zamyka', phone, async (h) => {
   await venue(h, 'v-zorzyk');
-  await h.tap(top(h).getByRole('button', { name: /^Zdjęcia/ }));
+  await h.tap(top(h).getByRole('button', { name: /^Zdjęcia: Zorzyk/ }));
   await expect.poll(() => screenName(h)).toBe('guest.photos');
   await h.wait(600);
-  await h.drag(top(h).locator('.v-reel'), [-190, 0], { ms: 120 });
-  await expect(top(h).getByText('2/2')).toBeVisible();
-  await h.drag(top(h).locator('.v-reel'), [0, 420], { ms: 160 });
+  const reel = top(h).locator('.l-reel');
+  await h.drag(reel, [-190, 0], { ms: 120 });
+  await expect(top(h).getByText('Zdjęcie 2 z 2')).toBeVisible();
+  await h.wait(400);
+  await h.pinch(reel, 2.4);
+  await expect(reel).toHaveAttribute('data-close', 'true');
+  // Looking closer, a finger moves the photograph and nothing else.
+  await h.drag(reel, [0, 160], { ms: 160 });
+  expect(await screenName(h)).toBe('guest.photos');
+  await h.pinch(reel, 0.3, { gap: 260 });
+  await expect(reel).not.toHaveAttribute('data-close', 'true');
+  await h.wait(500);
+  await h.drag(reel, [0, 420], { ms: 160 });
   await expect.poll(() => screenName(h)).toBe('guest.venue');
+});
+
+test('logo zjeżdża do paska obok małej nazwy i wraca na swoje miejsce', phone, async (h) => {
+  await venue(h, 'v-zorzyk');
+  const logo = top(h).locator('.l-travel');
+  const big = await logo.locator('.znak').boundingBox();
+  await top(h).locator('.k-view').evaluate((el) => el.scrollTo(0, 420));
+  await h.wait(500);
+  const small = await logo.locator('.znak').boundingBox();
+  expect(Math.round(small.width)).toBe(40);
+  const bar = await top(h).locator('.l-bar-name').boundingBox();
+  expect(Math.abs(small.y + small.height / 2 - (bar.y + bar.height / 2))).toBeLessThan(3);
+  await expect(top(h).locator('.l-bar')).toHaveAttribute('data-away', /.*/);
+  await top(h).locator('.k-view').evaluate((el) => el.scrollTo(0, 0));
+  await h.wait(500);
+  expect(Math.abs((await logo.locator('.znak').boundingBox()).width - big.width)).toBeLessThan(1);
+});
+
+test('obserwowanie: widać od razu, zostaje, a dzwonek pyta osobno', phone, async (h) => {
+  await signIn(h);
+  await venue(h, 'v-zarko');
+  const was = (await call(h, 'venues.get', { venueId: 'v-zarko' })).value.followed;
+  const block = top(h).locator('.l-icons').getByRole('button', { name: /^Obserwuj/ });
+  await h.tap(block);
+  await expect.poll(async () => (await call(h, 'venues.get', { venueId: 'v-zarko' })).value.followed).toBe(!was);
+  await expect(block).toHaveAttribute('aria-pressed', String(!was));
+});
+
+test('relacja znajomej osoby z tego miejsca: podpisana, obejrzana, odpowiedź idzie do rozmowy', phone, async (h) => {
+  await signIn(h);
+  const all = (await call(h, 'venues.list', {})).value.items;
+  let place = null;
+  for (const one of all) if (!place && (await call(h, 'moments.at', { venueId: one.id })).value?.friends.some((ring) => !ring.me)) place = one.id;
+  test.skip?.(!place, 'nikt niczego stąd nie pokazał');
+  if (!place) return;
+  const ring = (await call(h, 'moments.at', { venueId: place })).value.friends.find((one) => !one.me);
+  await venue(h, place);
+  await h.tap(part(h, 'going').getByRole('button', { name: new RegExp(ring.person.name) }));
+  await expect.poll(() => screenName(h)).toBe('guest.moments-here');
+  await expect(top(h).getByText(ring.person.name).first()).toBeVisible();
+  await expect.poll(async () => (await call(h, 'moments.at', { venueId: place })).value.friends.find((one) => one.person.id === ring.person.id).moments[0].seen).toBe(true);
+  await top(h).getByRole('textbox').fill('Zajmij mi miejsce');
+  await h.tap(top(h).getByRole('button', { name: 'Wyślij' }));
+  await expect.poll(async () => JSON.stringify((await call(h, 'talks.list', {})).value)).toContain('Zajmij mi miejsce');
 });
 
 for (const [width, height, locale] of [[320, 568, 'it'], [360, 640, 'pl'], [430, 932, 'en']]) {
   test(`W-11 W-12 W-21 ${width} px, ${locale}: nic nie wystaje`, { ...phone, width, height, locale, safeArea: { top: 24, bottom: 0 } }, async (h) => {
     for (const id of ['v-zorzyk', 'v-wieloryb', 'v-siorb']) {
       await venue(h, id);
-      if (id === 'v-zorzyk') {
-        await h.tap(part(h, 'table'));
-        await h.wait(800);
-      }
-      const out = await top(h).evaluate((layer, w) => [...layer.querySelectorAll('.v-card, .k-item, .k-button, .k-section, .k-text, .k-key, .v-tool')].filter((el) => {
+      const out = await top(h).evaluate((layer, w) => [...layer.querySelectorAll('.l-card > *, .l-title, .l-bar > div, .k-button, .k-iconword, .wiersz, .pasek, .kupon, .l-dish, .l-review, h2')].filter((el) => {
         const box = el.getBoundingClientRect();
         return box.width > 0 && (box.right > w + 1 || box.left < -1);
       }).map((el) => el.textContent.slice(0, 40)), width);

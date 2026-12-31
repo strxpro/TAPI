@@ -44,7 +44,10 @@ export function Table({ venue }: { venue: VenueDetail & BookedVenue }) {
       more();
       return false;
     }
-    return (await table.book({ name })) !== null;
+    const bookingId = await table.book({ name });
+    // Its own screen says whether the venue still has to agree, and sets the reminder.
+    if (bookingId) showBooking(bookingId);
+    return bookingId !== null;
   }, { busy: t('asking'), done: t('asked') });
 
   if (mine) {
