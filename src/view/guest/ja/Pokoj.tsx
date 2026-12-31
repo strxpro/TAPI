@@ -184,7 +184,7 @@ export function Room({ title, hue, home, open, instant, onWish, onGone, children
       body.lead.set(now);
       body.lag.set(now);
       const line = 1 - (CLOSES * 0.87) / reach();
-      if ((was > line) !== (now > line)) feel('przeskok');
+      if ((was > line) !== (now > line)) feel(now < line ? 'prog' : 'przeskok');
       return true;
     };
     const up = (cancelled: boolean) => {

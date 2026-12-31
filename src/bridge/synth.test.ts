@@ -4,9 +4,9 @@ import { test } from 'node:test';
 import { SOUNDS, type SoundName } from './pattern';
 import { isRecorded, RECORDED } from './recorded';
 import { RECORDINGS } from '../view/feel/recorded';
-import { RATE, render, toWav } from './synth';
+import { loudness, RATE, render, toWav, VARIANTS } from './synth';
 
-const fileOf = (name: SoundName) => readFileSync(`assets/sounds/${name}.wav`);
+const fileOf = (name: SoundName, face = 0) => readFileSync(`assets/sounds/${name}${face ? `-${face + 1}` : ''}.wav`);
 /** What the phone plays. */
 function samplesOf(name: SoundName): Float32Array {
   if (!isRecorded(name)) return render(name);
@@ -29,7 +29,7 @@ for (const name of SOUNDS) {
     const mean = samples.reduce((a, b) => a + b, 0) / samples.length;
     assert.ok(Math.abs(mean) < 0.01, `leans to one side: ${mean}`);
 
-    if (!isRecorded(name)) assert.ok(fileOf(name).equals(toWav(samples)), 'run: node assets/sounds/make.mjs');
+    if (!isRecorded(name)) for (let face = 0; face < (VARIANTS[name] ?? 1); face++) assert.ok(fileOf(name, face).equals(toWav(render(name, face))), 'run: node assets/sounds/make.mjs');
   });
 }
 
@@ -62,5 +62,15 @@ test('sounds are far enough apart to tell them without looking', () => {
       const apart = Math.sqrt(mine.reduce((sum, v, i) => sum + (v - (theirs[i] ?? 0)) ** 2, 0));
       assert.ok(apart > 0.5, `${name} and ${other}: ${apart.toFixed(2)}`);
     }
+  }
+});
+
+test('one family: nothing computed is louder than the recordings, except what bangs, and the faces of one sound are equally loud', () => {
+  const recorded = Math.max(...RECORDED.map((name) => loudness(samplesOf(name))));
+  for (const name of SOUNDS) {
+    if (isRecorded(name)) continue;
+    const faces = Array.from({ length: VARIANTS[name] ?? 1 }, (_, face) => loudness(render(name, face)));
+    assert.ok(Math.max(...faces) <= (name === 'boom' ? 0.125 : recorded), `${name} ${faces}`);
+    assert.ok(Math.max(...faces) / Math.min(...faces) < 1.02, `${name} ${faces}`);
   }
 });

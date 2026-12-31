@@ -91,8 +91,12 @@ export function Panel({ pose, onPose, tall, over, deck, head, list }: Props) {
   }, [y]);
 
   const from = useRef(0);
+  const poses = ['all', 'deck', 'low'] as const;
+  const closest = (at: number) => poses.reduce((a, b) => (Math.abs(rest.current(b) - at) < Math.abs(rest.current(a) - at) ? b : a));
+  const half = useRef<Pose>('deck');
   const pull: DragHandlers = {
     onStart({ dy }) {
+      half.current = poseNow.current;
       from.current = y.p - dy;
       if (dy < 0) setOpened(true);
       return true;
@@ -101,11 +105,14 @@ export function Panel({ pose, onPose, tall, over, deck, head, list }: Props) {
       const at = from.current + dy;
       const low = rest.current('low');
       y.set(at < 0 ? rubber(at, 60) : at > low ? low + rubber(at - low, 40) : at);
+      // Halfway to another place: from here it falls there.
+      const next = closest(y.p);
+      if (next === half.current) return;
+      half.current = next;
+      feel(next === poseNow.current ? 'przeskok' : 'prog');
     },
     onEnd({ vy, cancelled }) {
       const lands = y.p + (cancelled ? 0 : vy * 0.18);
-      const poses = ['all', 'deck', 'low'] as const;
-      const closest = (at: number) => poses.reduce((a, b) => (Math.abs(rest.current(b) - at) < Math.abs(rest.current(a) - at) ? b : a));
       const thrown = closest(lands);
       // A quick flick goes one step. Past the deck only a hand that has carried it there.
       const jumps = poseNow.current !== 'deck' && thrown !== poseNow.current && thrown !== 'deck';

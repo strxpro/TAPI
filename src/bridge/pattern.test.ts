@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { androidTap, forAndroid, iosTap, PatternPlayer, readPattern, type HapticStep, type Step } from './pattern';
+import { androidTap, forAndroid, iosTap, isTooLate, PatternPlayer, readPattern, type HapticStep, type Step } from './pattern';
 
 /** A clock whose timers wake only on whole frames, like the phone's. */
 function stage(frame = 1) {
@@ -163,4 +163,12 @@ test('Android gets the rhythm of success, and nothing its version does not know'
   assert.deepEqual(steps.map((s) => s.t), [0, 110, 500, 590, 680, 900]);
   assert.equal(androidTap({ t: 0, type: 'error' }, 29), 'long-press');
   assert.equal(androidTap({ t: 0, type: 'error' }, 30), 'reject');
+});
+
+test('a tooth that comes too late is left out, an event never is', () => {
+  const tooth: Step[] = [{ t: 0, type: 'selection' }, { t: 0, sound: 'tick' }];
+  assert.equal(isTooLate(tooth, 40), false);
+  assert.equal(isTooLate(tooth, 140), true);
+  assert.equal(isTooLate([{ t: 0, type: 'success' }], 900), false);
+  assert.equal(isTooLate([{ t: 0, type: 'selection' }, { t: 36, type: 'rigid' }], 900), false);
 });

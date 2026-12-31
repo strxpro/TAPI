@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
-import { feel } from '../feel/feel';
+import { feel, fill as filling } from '../feel/feel';
+import { beats } from '../feel/patterns';
 import { useT } from '../i18n/core';
-import { calm, HOLD_MS, lerp, onDraw, onTick, Spring, SPRINGS } from '../motion/spring';
+import { calm, HOLD_MS, onDraw, onTick, Spring, SPRINGS } from '../motion/spring';
 import type { Tone } from '../theme/tokens';
 import { Block, type BlockHandle } from './Block';
 import { Button } from './Button';
@@ -52,7 +53,7 @@ export function Hold({ children, onDone, label, tone = 'yes', grow = 1, height, 
   const [asking, setAsking] = useState(false);
   const [hint, setHint] = useState('');
   const [part] = useState(() => new Spring(0, SPRINGS.hold));
-  const run = useRef({ on: false, x: 0, y: 0, far: 1, since: 0, lastTap: -Infinity, askedAt: 0, full: false, over: false, fired: false });
+  const run = useRef({ on: false, x: 0, y: 0, far: 1, since: 0, lastTap: -Infinity, askedAt: 0, full: false, over: false, fired: false, hush: () => {} });
   const done = useRef(onDone);
   done.current = onDone;
   const working = useRef(busy);
@@ -85,6 +86,7 @@ export function Hold({ children, onDone, label, tone = 'yes', grow = 1, height, 
     return () => {
       off();
       run.current.on = false;
+      run.current.hush();
       clearTimeout(waiting.current);
       part.stop();
     };
@@ -111,10 +113,13 @@ export function Hold({ children, onDone, label, tone = 'yes', grow = 1, height, 
     r.since = performance.now();
     // Taken again on the way back: goes on from there, but never from full.
     let time = Math.min(part.p, 0.5) * HOLD_MS;
-    // The press itself is the first thing the hand feels.
-    let next = time + 150;
+    // The phone plays the whole hold by itself; here the block only jumps in the same rhythm.
+    const rhythm = beats(time, HOLD_MS);
+    let next = rhythm.next().value ?? HOLD_MS;
     part.set(part.p);
     feel('ugiecie');
+    r.hush();
+    r.hush = filling(time, HOLD_MS);
     handle.hit(-60);
     onTick((dt) => {
       if (!r.on) return false;
@@ -124,8 +129,7 @@ export function Hold({ children, onDone, label, tone = 'yes', grow = 1, height, 
       if (!calm()) handle.scale(1 + v * 0.5);
       if (v < 1) {
         if (time > next) {
-          feel('narasta', 0.6 + v * 2.6);
-          next = time + lerp(150, 34, v);
+          next = rhythm.next().value ?? HOLD_MS;
           handle.hit(14 + v * 60);
         }
         return true;
@@ -133,6 +137,7 @@ export function Hold({ children, onDone, label, tone = 'yes', grow = 1, height, 
       r.on = false;
       r.full = true;
       r.fired = true;
+      r.hush();
       feel('pekniecie');
       handle.scale(1, { k: 420, c: 15 });
       finish();
@@ -143,6 +148,7 @@ export function Hold({ children, onDone, label, tone = 'yes', grow = 1, height, 
     const r = run.current;
     if (!r.on) return;
     r.on = false;
+    r.hush();
     part.tune(SPRINGS.hold).to(0);
     block.current?.scale(1, { k: 420, c: 15 });
     feel('opor');

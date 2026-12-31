@@ -96,7 +96,7 @@ export class Grow {
     const far = down > 130;
     if (far !== held.far) {
       held.far = far;
-      feel('przeskok');
+      feel(far ? 'prog' : 'przeskok');
     }
   }
   /** Speed in px/s. */

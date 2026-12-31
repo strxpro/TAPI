@@ -61,7 +61,7 @@ export function Knob({ step, last, onStep, text, note, label, size = SIZE }: Kno
   const go = (part: number) => {
     const next = Math.round(part * last);
     if (next === step) return;
-    feel(next === last || next === 0 ? 'opor' : 'przeskok');
+    feel(next === last || next === 0 ? 'kres' : 'przeskok');
     onStep(next);
   };
   const down = (event: PointerEvent<HTMLDivElement>) => {

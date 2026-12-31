@@ -255,7 +255,7 @@ let holds = 0;
 /** Touch and sound. The switches are remembered by the phone and obeyed there. */
 export const feel = {
   play: (pattern: Pattern) => {
-    if (feelNow.haptics || feelNow.sounds) send('feel.play', { pattern });
+    if (feelNow.haptics || feelNow.sounds) send('feel.play', { pattern, at: Date.now() });
   },
   /** For a pattern under a finger that may lift early: call the returned function and it goes silent. */
   hold(pattern: Pattern): () => void {

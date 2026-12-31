@@ -244,7 +244,7 @@ export function Dial({ ref, map, level, hue, free, hangs = 0, aim, onEnter, onHo
   const tell = (before: number, after: number) => {
     if (Math.floor(before + 0.5) !== Math.floor(after + 0.5)) setNear(nearestLevel(after));
     const crossed = LEVELS.some((_, i) => (before - i) * (after - i) < 0 || (after === i && before !== i));
-    if (after > LAST && before <= LAST) feel('opor');
+    if ((after > LAST && before <= LAST) || (after < 0 && before >= 0)) feel('kres');
     else if (crossed) feel('klocek');
     else if (Math.floor(before * TEETH) !== Math.floor(after * TEETH)) feel('przeskok');
   };
@@ -255,7 +255,7 @@ export function Dial({ ref, map, level, hue, free, hangs = 0, aim, onEnter, onHo
     const at = going.current ?? use.start;
     const next = by > 0 ? Math.floor(at + 0.02) + 1 : Math.ceil(at - 0.02) - 1;
     if (next < 0 || next > LAST) {
-      feel('opor');
+      feel('kres');
       turn.tune(SPRINGS.recoil).kick(by * 2.4);
       if (now.current) turn.to(by > 0 ? LAST : 0);
     } else {

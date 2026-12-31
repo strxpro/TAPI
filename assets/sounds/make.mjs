@@ -17,14 +17,17 @@ const { outputFiles } = await esbuild.build({
   write: false,
   format: 'esm',
 });
-const { SOUNDS, RECORDED, RATE, render, toWav } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+const { SOUNDS, RECORDED, RATE, VARIANTS, loudness, render, toWav } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 const say = (name, bytes) => console.log(`${name.padEnd(8)} ${String(Math.round(bytes.length / 1024)).padStart(4)} kB`);
 
 for (const name of SOUNDS) {
   if (RECORDED.includes(name)) continue;
-  const wav = toWav(render(name));
-  await writeFile(join(HERE, `${name}.wav`), wav);
-  say(name, wav);
+  for (let variant = 0; variant < (VARIANTS[name] ?? 1); variant++) {
+    const file = variant ? `${name}-${variant + 1}` : name;
+    const wav = toWav(render(name, variant));
+    await writeFile(join(HERE, `${file}.wav`), wav);
+    say(file, wav);
+  }
 }
 
 /** Seconds: where the sound starts in the recording and how long it lasts. `loud`: how strong its loudest 50 ms may be. */
@@ -53,14 +56,9 @@ if (process.argv.includes('--recorded')) {
     const all = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
     const cut = all.slice(Math.round(from * RATE), Math.round((from + length) * RATE));
     const mean = cut.reduce((sum, v) => sum + v, 0) / cut.length;
-    const window = Math.round(0.05 * RATE);
-    let strongest = 0;
     let peak = 0;
     for (let i = 0; i < cut.length; i++) peak = Math.max(peak, Math.abs((cut[i] -= mean)));
-    for (let at = 0; at + window <= cut.length; at += window / 5) {
-      strongest = Math.max(strongest, Math.sqrt(cut.subarray(at, at + window).reduce((sum, v) => sum + v * v, 0) / window));
-    }
-    const gain = Math.min(loud / strongest, PEAK / peak);
+    const gain = Math.min(loud / loudness(cut), PEAK / peak);
     // Two milliseconds in, the last quarter out: a cut that nobody hears.
     const out = cut.length * 0.25;
     for (let i = 0; i < cut.length; i++) cut[i] *= gain * Math.min(1, i / (0.002 * RATE)) * Math.min(1, (cut.length - 1 - i) / out) ** 1.5;

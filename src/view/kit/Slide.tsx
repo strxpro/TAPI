@@ -57,7 +57,7 @@ export function Slide({ children, onDone, label, busy = false, disabled = false 
     onMove({ dx }) {
       x.set(clamp(run.current.from + dx, 0, way()));
       const far = x.p > way() * 0.86;
-      if (far !== run.current.far) feel((run.current.far = far) ? 'zatrzask' : 'przeskok');
+      if (far !== run.current.far) feel((run.current.far = far) ? 'prog' : 'przeskok');
     },
     onEnd({ vx, cancelled }) {
       if (!cancelled && x.p + vx * 0.1 > way() * 0.86) finish();

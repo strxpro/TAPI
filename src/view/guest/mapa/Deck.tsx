@@ -6,6 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProp
 import { metresBetween } from '../../api';
 import type { LatLng } from '../../api/contract';
 import { feel } from '../../feel/feel';
+import { PullFeel } from '../../feel/pull';
 import { useT } from '../../i18n/core';
 import type { CityMapHandle } from '../../map';
 import { clamp, lerp, onDraw, rubber, Spring, SPRINGS, useDrag, wake } from '../../motion';
@@ -42,6 +43,8 @@ const HOP = 420;
 const GROUND_M = 78271.517;
 /** Farther than so many cards the deck does not run past all of them. */
 const FAR = 2;
+/** So much of the way to the next card and it is the next card. */
+const ENOUGH = 0.3;
 
 /** How much higher the map goes between two pins, levels of zoom. */
 function rise(a: LatLng, b: LatLng, zoom: number): number {
@@ -146,6 +149,7 @@ export function Deck<T extends DeckItem>({ items, chosen, onChoose, map, sky, wi
   const held = useRef(false);
   const from = useRef(0);
   const up = useRef(false);
+  const [touch] = useState(() => new PullFeel());
   const drag = useDrag({
     axis: 'both', slop: 7,
     onStart(move) {
@@ -154,19 +158,21 @@ export function Deck<T extends DeckItem>({ items, chosen, onChoose, map, sky, wi
       pos.stop();
       held.current = true;
       from.current = pos.p + move.dx / step;
+      touch.begin();
       begin();
       return true;
     },
     onMove(move) {
       if (up.current) return pull.onMove(move);
       const p = from.current - move.dx / step;
+      touch.move(p - Math.round(from.current), ENOUGH, p < -0.12 || p > last + 0.12);
       pos.set(p < 0 ? -rubber(-p * step, step) / step : p > last ? last + rubber((p - last) * step, step) / step : p);
     },
     onEnd(move) {
       if (up.current) return pull.onEnd(move);
       held.current = false;
       const was = Math.round(from.current);
-      const goal = Math.abs(move.vx) > 250 ? was - Math.sign(move.vx) : Math.abs(pos.p - was) > 0.3 ? was + Math.sign(pos.p - was) : was;
+      const goal = Math.abs(move.vx) > 250 ? was - Math.sign(move.vx) : Math.abs(pos.p - was) > ENOUGH ? was + Math.sign(pos.p - was) : was;
       go(clamp(goal, was - 1, was + 1), -move.vx / step);
     },
   });

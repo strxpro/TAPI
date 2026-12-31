@@ -54,7 +54,7 @@ export function Sum({ room, pin, cup, on, onDone, ref }: SceneProps) {
     const crossed = [...DAY, COFFEE].some(({ from }) => (from <= next) !== (from <= now.current));
     now.current = next;
     setSum(next);
-    feel(crossed ? 'klocek' : 'dotyk');
+    feel(next === LEAST || next === MOST ? 'kres' : crossed ? 'klocek' : 'przeskok');
     if (!done.current && next !== START && Math.abs(next - START) >= 50) {
       done.current = true;
       onDone();

@@ -143,7 +143,7 @@ export function Viewer({ entryKey, photos, start, onClose, onShow, tools }: { /*
       if (own?.axis === 'x') {
         const v = -own.v / host.clientWidth;
         const next = clamp(Math.round(pos.p + v * 0.18), now.current.at - 1, now.current.at + 1);
-        if (next < 0 || next > now.current.count - 1) feel('opor');
+        if (next < 0 || next > now.current.count - 1) feel('kres');
         return go(next, v);
       }
       if (event.type === 'pointercancel' || fingers.size) return;
@@ -177,7 +177,7 @@ export function Viewer({ entryKey, photos, start, onClose, onShow, tools }: { /*
   }, [photos.length]);
   const step = (by: number) => {
     const next = clamp(at + by, 0, photos.length - 1);
-    if (next === at) return void feel('opor');
+    if (next === at) return void feel('kres');
     feel('klocek');
     all.z.to(1);
     all.x.to(0);

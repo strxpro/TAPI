@@ -705,7 +705,7 @@ export class Stage {
     const far = this.#distance(held, dx, dy) > this.#limit(run) * 0.87;
     if (far !== held.far) {
       held.far = far;
-      feel('przeskok');
+      feel(far ? 'prog' : 'przeskok');
     }
     const q = run.openness;
     held.gesture.move(held.gesture.direction === 'forward' ? q : 1 - q);

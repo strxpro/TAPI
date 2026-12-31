@@ -7,6 +7,7 @@ import { data, useCountdown, useMutation, useQuery, type ApiError } from '../../
 import type { Capsule as CapsuleData, CapsuleThing } from '../../api/contract';
 import { useFormat, useT } from '../../i18n/core';
 import { Button, Empty, feel, Icon, IconButton, Nazwa, Person, Photo, Screen, shake, useAct, Wait, ZnakLokalu } from '../../kit';
+import { fill } from '../../feel/feel';
 import { calm, clamp, HOLD_MS, onTick, Spring, SPRINGS } from '../../motion';
 import { router, sheets } from '../../shell/app';
 import { useLight } from '../../shell/light';
@@ -177,25 +178,23 @@ function Press({ part, onDone, able, busy, label, children }: { part: Spring; on
   const done = useRef(false);
   const latest = useRef({ onDone, able });
   latest.current = { onDone, able };
-  useEffect(() => () => { held.current = false; }, []);
+  const hush = useRef(() => {});
+  useEffect(() => () => { held.current = false; hush.current(); }, []);
   const start = () => {
     if (held.current || done.current) return;
     if (!latest.current.able) { feel('opor'); shake(box.current); return; }
     held.current = true;
     feel('ugiecie');
     let time = clamp(1 - part.p / APART, 0, 0.5) * HOLD_MS;
-    let next = time + 150;
+    hush.current = fill(time, HOLD_MS);
     part.set(part.p);
     onTick((dt) => {
       if (!held.current) return false;
       time += dt * 1000;
       const v = Math.min(1, time / HOLD_MS);
       part.set(APART * (1 - v) + (calm() ? 0 : Math.sin(time / 21) * 0.012 * v));
-      if (time > next && v < 1) {
-        feel('narasta', 0.6 + v * 2.6);
-        next = time + 150 - 116 * v;
-      }
       if (v < 1) return true;
+      hush.current();
       held.current = false;
       done.current = true;
       part.tune(SPRINGS.recoil).to(0);
@@ -212,6 +211,7 @@ function Press({ part, onDone, able, busy, label, children }: { part: Spring; on
   const stop = () => {
     if (!held.current) return;
     held.current = false;
+    hush.current();
     part.tune(SPRINGS.gum).to(APART);
     feel('cofnij');
   };

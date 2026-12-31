@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client';
 import features from 'tapi:screens';
 import { onSessionNeeded, startApi, engineInfo, useOnline, useQuery, useSession } from './api';
 import { boot, native } from './feel/bridge';
+import { listenToHands } from './feel/hands';
 import { router, startShell, useNav } from './shell/app';
 import { Boot } from './shell/Boot';
 import { shellFeature } from './shell/DemoBadge';
@@ -53,4 +54,5 @@ async function load() {
 const root = document.getElementById('root');
 if (!root) throw new Error('#root is missing');
 dress();
+listenToHands();
 createRoot(root).render(<Boot intro={first} load={load} />);

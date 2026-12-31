@@ -50,7 +50,7 @@ export default function Friend({ params, entryKey, active }: ScreenProps<'guest.
   const { person, me } = ring;
   const step = (by: 1 | -1) => {
     const next = now + by;
-    if (next < 0) return feel('opor');
+    if (next < 0) return feel('kres');
     feel('przeskok');
     if (next >= list.length) return close();
     setAt(next);

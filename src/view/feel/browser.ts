@@ -20,7 +20,6 @@ import {
   type ResultOf,
   type Theme,
 } from '../../bridge/protocol';
-import { RATE, render } from '../../bridge/synth';
 import type { Booth } from '../../bridge/voice';
 
 /** Our own entries, hidden from `storage`. */
@@ -120,6 +119,7 @@ export function connectBrowser(to: Emit): void {
   dark.addEventListener('change', () => {
     if (prefs.theme === 'system') emit('scheme', { scheme: scheme() });
   });
+  window.addEventListener('pointerdown', () => void loadSynth().catch(() => {}), { once: true, capture: true });
   document.addEventListener('visibilitychange', () => {
     const active = document.visibilityState === 'visible';
     if (!active) player.stop();
@@ -152,8 +152,14 @@ const BUZZ: Record<HapticStep['type'], number | number[]> = {
 };
 
 let audio: AudioContext | undefined;
-const samples = new Map<SoundName, AudioBuffer>();
+const samples = new Map<string, AudioBuffer>();
+let turn = 0;
 const ringing = new Set<{ name: SoundName; gain: GainNode; source: AudioBufferSourceNode }>();
+
+/** The phone has its own files, so the recipes are fetched only here, when the first finger comes down. */
+let synth: typeof import('../../bridge/synth') | undefined;
+let fetching: Promise<void> | undefined;
+const loadSynth = () => (fetching ??= import('../../bridge/synth').then((module) => void (synth = module)));
 
 const recordings = new Map<SoundName, AudioBuffer>();
 async function loadRecordings(to: AudioContext): Promise<void> {
@@ -176,13 +182,22 @@ function ring(name: SoundName, volume: number): void {
     void loadRecordings(audio);
   }
   if (audio.state !== 'running') void audio.resume();
+  if (!synth) {
+    const asked = performance.now();
+    // The very first sound may wait for its recipe, but not long: then it belongs to nothing any more.
+    void loadSynth().then(() => performance.now() - asked < 150 && ring(name, volume), () => {});
+    return;
+  }
+  const { RATE, render, VARIANTS } = synth;
   // Until the recordings are read, their computed twins play.
-  let buffer = recordings.get(name) ?? samples.get(name);
+  const face = ++turn % (VARIANTS[name] ?? 1);
+  const key = `${name}${face}`;
+  let buffer = recordings.get(name) ?? samples.get(key);
   if (!buffer) {
-    const data = render(name);
+    const data = render(name, face);
     buffer = audio.createBuffer(1, data.length, RATE);
     buffer.copyToChannel(data, 0);
-    samples.set(name, buffer);
+    samples.set(key, buffer);
   }
   const source = audio.createBufferSource();
   const gain = audio.createGain();

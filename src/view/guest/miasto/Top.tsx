@@ -5,6 +5,7 @@
  */
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { VenueCard } from '../../api/contract';
+import { PullFeel } from '../../feel/pull';
 import { feel, Nazwa, Okno, PIN, pressOf, ZnakLokalu } from '../../kit';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
@@ -22,6 +23,8 @@ import { words } from './words';
 const APART = 20;
 /** Neighbours are a little smaller: they are further away. */
 const FAR = 0.1;
+/** A third of the way is enough: a thumb does not go further than that. */
+const ENOUGH = 0.34;
 /** Under the tip there is still some town before the next floor begins. */
 const GROUND = 30;
 
@@ -132,21 +135,23 @@ export const Top = memo(function Top({ city, room, start, onVenue }: TopProps) {
     pos.tune(SPRINGS.swipe).to(goal, velocity);
   }, [pos]);
   const from = useRef(0);
+  const [touch] = useState(() => new PullFeel());
   const drag = useDrag({
     axis: 'x', slop: 7,
     onStart: () => {
+      touch.begin();
       pos.stop();
       from.current = pos.p;
     },
     onMove: ({ dx }) => {
       const last = venues.length - 1;
       const p = from.current - dx / geo.gap;
+      touch.move(p - Math.round(from.current), ENOUGH, p < -0.12 || p > last + 0.12);
       pos.set(p < 0 ? -rubber(-p * geo.gap, geo.gap) / geo.gap : p > last ? last + rubber((p - last) * geo.gap, geo.gap) / geo.gap : p);
     },
     onEnd: ({ vx }) => {
       const was = Math.round(from.current);
-      // A third of the way is enough: a thumb does not go further than that.
-      const goal = Math.abs(vx) > 250 ? was - Math.sign(vx) : Math.abs(pos.p - was) > 0.34 ? was + Math.sign(pos.p - was) : was;
+      const goal = Math.abs(vx) > 250 ? was - Math.sign(vx) : Math.abs(pos.p - was) > ENOUGH ? was + Math.sign(pos.p - was) : was;
       go(clamp(goal, was - 1, was + 1), -vx / geo.gap);
     },
   });

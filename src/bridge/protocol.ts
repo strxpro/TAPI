@@ -216,7 +216,8 @@ export interface Calls {
   'app.restart': Call<Nothing, null>;
 
   /** `id` names a pattern that may have to be stopped, e.g. a hold the user lets go of. */
-  'feel.play': Call<{ pattern: Pattern; id?: string }, null>;
+  /** `at`: when it was sent, `Date.now()`. One tap that comes too late is left out. */
+  'feel.play': Call<{ pattern: Pattern; id?: string; at?: number }, null>;
   'feel.stop': Call<{ id?: string }, null>;
   'feel.settings': Call<Partial<FeelSettings>, FeelSettings>;
 

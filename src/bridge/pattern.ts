@@ -124,6 +124,11 @@ function merge(steps: Step[]): Step[] {
   return kept;
 }
 
+/** One light tap belongs to where the finger is now: this late it says something untrue. What has happened is always told. */
+const STALE_TAP = 90;
+export const isTooLate = (steps: readonly Step[], late: number): boolean =>
+  late > STALE_TAP && steps.every((step) => step.t <= EARLY && (!isHaptic(step) || weight(step) <= WEIGHT.soft));
+
 export interface PlayerParts {
   now(): number;
   /** Calls back after `ms`; returns a way to call it off. */

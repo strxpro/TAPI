@@ -67,7 +67,7 @@ export function DragNumber({ value, onChange, min, max, step, none, text, label,
       const next = read(clamp(at.p, low, high));
       if (next !== now.current) {
         const place = Math.round(clamp(at.p, low, high));
-        feel(next === null || place % big === 0 ? 'dotyk' : 'przeskok');
+        feel(next === null || place % big === 0 ? 'prog' : 'przeskok');
         now.current = next;
         tell(next);
       }

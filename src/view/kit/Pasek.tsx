@@ -198,7 +198,7 @@ export function Pasek<T extends string>({ options, value, onChange, label, share
       over(i) {
         // A row that scrolls belongs to the scroll: a finger that passes over it chooses nothing.
         if (own.rolls || now.current.options[i]?.disabled) return;
-        if (own.held >= 0 && own.held !== i) feel('szept');
+        if (own.held >= 0 && own.held !== i) feel('przeskok');
         swell(i);
       },
       pick(i) {

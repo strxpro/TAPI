@@ -111,8 +111,8 @@ const handlers: Handlers = {
     return null;
   },
 
-  'feel.play'({ pattern, id }) {
-    check(optional(id, (v) => isText(v, 64)) && playPattern(pattern, id), 'pattern');
+  'feel.play'({ pattern, id, at }) {
+    check(optional(id, (v) => isText(v, 64)) && optional(at, (v) => typeof v === 'number') && playPattern(pattern, id, at), 'pattern');
     return null;
   },
   'feel.stop'({ id }) {
