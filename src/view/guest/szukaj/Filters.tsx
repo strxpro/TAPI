@@ -1,87 +1,133 @@
-import { useMemo } from 'react';
-import { usePages } from '../../api';
-import type { VenueKind } from '../../api/contract';
-import { Button, Chip, Eyebrow, OptionCard, Segments, SheetHead, SwitchRow, TextButton, feel } from '../../kit';
+/** The filters: what is wanted said in one sentence, six things to touch, and one stage that shows the hour, the kinds, the order … one at a time. */
+import { useEffect, useMemo, useRef, useState, type JSX, type MouseEvent } from 'react';
+import { data, requireSession, useQuery, useTown } from '../../api';
+import type { TownId, VenueCard } from '../../api/contract';
+import { Button, feel, Icon, Pasek, TextButton, type IconName, type PasekOption } from '../../kit';
+import { shake } from '../../kit/Button';
 import { useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { CITY, VENUE_KINDS } from '../../config/business';
+import { calm } from '../../motion';
+import { router } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
 import { useAskNear } from '../miasto/askNear';
+import { openAt } from '../miasto/moment';
 import { useNear } from '../miasto/near';
-import { copy, sorts } from './copy';
-import { argsOf, howMany, NO_FILTERS, NOTHING, useWanted, want, type Sort } from './store';
+import { copy } from './copy';
+import { useParts, useSentence } from './parts';
+import { DistrictStage, HourStage, KindStage, PriceStage, SortStage, type StageProps } from './Stages';
+import { argsOf, CLOSE_M, howMany, listUnder, NOTHING, useHourOf, useWanted, want, type Wanted } from './store';
+import { Tile } from './Tile';
+import { SHOWN } from './things';
 import './szukaj.css';
+
+const STAGES = ['hour', 'kind', 'sort', 'price', 'district'] as const;
+type Stage = (typeof STAGES)[number];
+const TAB = { hour: 'tabHour', kind: 'tabKind', sort: 'tabSort', price: 'tabPrice', district: 'tabDistrict' } as const;
+const ICON: Record<Stage, IconName> = { hour: 'clock', kind: 'fork', sort: 'swap', price: 'star', district: 'pin' };
+const isOn = (stage: Stage, w: Wanted): boolean =>
+  ({ hour: w.at !== null, kind: w.kinds.length + w.moods.length + w.traits.length > 0, sort: w.sort !== 'smart', price: w.price !== null || w.rating !== null, district: w.district !== null })[stage];
+const VIEW: Record<Stage, (props: StageProps) => JSX.Element> = { hour: HourStage, kind: KindStage, sort: SortStage, price: PriceStage, district: DistrictStage };
+/** As many as one answer may hold: enough to count a town by the hour. */
+const MOST = 50;
+
+const GHOST_MS = 300;
+
+const searching = () => router.nav.sheets.some(({ sheet }) => sheet === 'search');
 
 export default function Filters({ close }: SheetProps<'filters'>) {
   const t = useT(copy);
-  const s = useT(sorts);
   const w = glossary[useLocale()];
+  const { town } = useTown();
   const wanted = useWanted();
   const near = useNear();
   const askNear = useAskNear();
   const at = near.status === 'on' ? near.at : undefined;
-  const all = usePages('venues.list', argsOf(NOTHING, at), { keepPrevious: true });
-  const found = usePages('venues.list', argsOf(wanted, at), { keepPrevious: true });
+  const here: { town: TownId } = { town: town.id };
+  const all = useQuery('venues.list', { ...argsOf(NOTHING, at), ...here, limit: MOST }, { keepPrevious: true });
+  const found = useQuery('venues.list', { ...argsOf({ ...wanted, open: wanted.open && !wanted.at }, at), ...here, limit: MOST }, { keepPrevious: true });
+  const [stage, setStage] = useState<Stage>('hour');
+  const [asking, setAsking] = useState(false);
+  const go = useRef<HTMLDivElement>(null);
+  const floor = useRef<HTMLDivElement>(null);
+  const changed = useRef(-GHOST_MS);
+  const venues = useMemo<readonly VenueCard[]>(() => all.data?.items ?? [], [all.data]);
 
-  const items = all.data?.items;
-  const { kinds, districts } = useMemo(() => {
-    const there = new Set(items?.map((venue) => venue.kind));
-    const counted = new Map<string, number>();
-    for (const { district } of items ?? []) if (district) counted.set(district, (counted.get(district) ?? 0) + 1);
-    return {
-      kinds: (Object.keys(VENUE_KINDS) as VenueKind[]).filter((kind) => there.has(kind)),
-      districts: [...counted].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])),
-    };
-  }, [items]);
-  /** A count is shown only when every place has been counted. */
-  const dot = (count: number) => (all.hasMore ? null : <i className="q-dot">{count}</i>);
+  const [list] = useState(listUnder);
+  useHourOf(list);
+  const known = useRef(false);
+  useEffect(() => {
+    if (known.current && list) router.setParams<'guest.places'>(list.key, wanted.at ? { at: wanted.at } : {});
+    known.current = true;
+  }, [wanted.at, list]);
 
-  const sort = async (id: Sort) => {
-    if (id === 'near' && near.status !== 'on' && !(await askNear())) return;
-    want({ sort: id });
+  const now = data.serverNow();
+  const whole = found.data ? (found.data.total ?? found.data.items.length) : null;
+  const { at: hour } = wanted;
+  // By the hour the view counts itself, so only when it has seen every one of them.
+  const count = !found.data || whole === null ? null
+    : !hour ? whole
+      : whole > found.data.items.length ? null
+        : found.data.items.filter((venue) => openAt(venue, Date.parse(hour), now) === true).length;
+  const parts = useParts(wanted);
+  const sentence = useSentence(parts);
+  const any = howMany(wanted) > 0 || hour !== null || wanted.q !== '';
+
+  const nearby = async () => {
+    if (wanted.within) return want({ within: null });
+    if (near.status === 'on' || (await askNear())) want({ within: CLOSE_M });
   };
-  const count = found.data?.items.length ?? 0;
-  const result = !found.data || found.hasMore ? t('showMore') : count ? t('show', { count }) : t('showNone');
+  const followed = async () => {
+    if (wanted.followed) return want({ followed: false });
+    setAsking(true);
+    await requireSession(() => want({ followed: true }), 'venue').finally(() => setAsking(false));
+  };
+  const tiles = [
+    { id: 'open', name: t('open'), on: wanted.open, press: () => want({ open: !wanted.open, at: null }) },
+    { id: 'booking', name: t('booking'), on: wanted.booking, press: () => want({ booking: !wanted.booking }) },
+    { id: 'offer', name: t('offer'), on: wanted.offer, press: () => want({ offer: !wanted.offer }) },
+    { id: 'near', name: t('near'), note: t('nearMin'), on: wanted.within !== null, busy: near.status === 'asking', press: () => void nearby() },
+    { id: 'event', name: t('event'), on: wanted.event, press: () => want({ event: !wanted.event }) },
+    { id: 'followed', name: t('followed'), on: wanted.followed, busy: asking, press: () => void followed() },
+  ] as const;
 
+  const show = () => {
+    // Opened over anything else than a list, it leads to one.
+    const away = !list && !searching();
+    close();
+    if (away) router.push('guest.places', hour ? { at: hour } : {});
+  };
+  const tabs: PasekOption<Stage>[] = STAGES.map((id) => ({
+    // Narrow, a field is only its icon.
+    id, name: t(TAB[id]), short: '\u00a0', label: id === 'price' ? t('priceRating') : t(TAB[id]),
+    art: <span className="f-tab" data-on={isOn(id, wanted) || undefined}><Icon name={ICON[id]} size={19} weight={2.2} /></span>,
+  }));
+  /** On a low phone the stage lies under the button: it comes up with the touch that asked for it. */
+  const choose = (id: Stage) => {
+    changed.current = performance.now();
+    setStage(id);
+    requestAnimationFrame(() => floor.current?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }));
+  };
+  /** The click of the same touch comes after the stage has changed its height, and lands on whatever has moved under the finger. */
+  const late = (event: MouseEvent) => {
+    if (event.detail && performance.now() - changed.current < GHOST_MS) event.stopPropagation();
+  };
+  const View = VIEW[stage];
   return (
-    <div className="q-filters">
-      <SheetHead title={t('filters')} action={howMany(wanted) ? <TextButton onPress={() => { feel('cofnij'); want(NO_FILTERS); }}>{t('clear')}</TextButton> : null} />
-      <Eyebrow>{t('kinds')}</Eyebrow>
-      <div className="k-chips" role="group" aria-label={t('kinds')}>
-        <Chip on={!wanted.kinds.length} onPress={() => want({ kinds: [] })}>{t('all')}</Chip>
-        {kinds.map((kind) => {
-          const on = wanted.kinds.includes(kind);
-          return <Chip key={kind} on={on} onPress={() => want({ kinds: on ? wanted.kinds.filter((one) => one !== kind) : [...wanted.kinds, kind] })}>{w.venueKinds[kind]}</Chip>;
-        })}
+    <div className="f" onClickCapture={late}>
+      <header className="q-bar">
+        <button type="button" className="q-round" data-press="" aria-label={w.buttons.close} onClick={() => { feel('dotyk'); close(); }}><Icon name="close" size={21} weight={2.6} /></button>
+        <h2>{t('filters')}</h2>
+        {any ? <TextButton onPress={() => { feel('cofnij'); want(NOTHING); }}>{t('clear')}</TextButton> : null}
+      </header>
+      <p className="f-say" aria-live="polite" data-long={sentence.length > 90 || undefined}>{sentence}</p>
+      <div className="f-tiles">
+        {tiles.map((tile) => <Tile key={tile.id} {...SHOWN[tile.id]} name={tile.name} note={'note' in tile ? tile.note : undefined} on={tile.on} busy={'busy' in tile && tile.busy} onPress={tile.press} />)}
       </div>
-      {districts.length > 1 ? (
-        <>
-          <Eyebrow>{t('district')}</Eyebrow>
-          <div className="k-chips q-districts" role="group" aria-label={t('district')}>
-            <Chip on={!wanted.district} onPress={() => want({ district: null })}>{dot(items?.length ?? 0)}{t('wholeCity', { city: CITY.name })}</Chip>
-            {districts.map(([name, many]) => (
-              <Chip key={name} on={wanted.district === name} onPress={() => want({ district: wanted.district === name ? null : name })}>{dot(many)}{name}</Chip>
-            ))}
-          </div>
-        </>
-      ) : null}
-      <Eyebrow>{t('sort')}</Eyebrow>
-      <div className="q-options" role="radiogroup" aria-label={t('sort')}>
-        {(['smart', 'near', 'rating', 'new'] as const).map((id) => (
-          <OptionCard key={id} id={id} value={wanted.sort === id} disabled={id === 'near' && near.status === 'asking'} sub={t(`${id}Sub`)} onPress={() => void sort(id)}>{s(id)}</OptionCard>
-        ))}
+      <Pasek className="f-tabs" label={t('more_filters')} options={tabs} value={stage} onChange={choose} height={50} />
+      <div ref={floor} className="f-stage" role="group" aria-label={t(TAB[stage])}><View key={stage} wanted={wanted} venues={venues} whole={all.data?.total ?? venues.length} now={now} zone={town.timezone} /></div>
+      <div ref={go} className="sheet-foot f-go" onClick={() => { if (count === 0) shake(go.current); }}>
+        <Button disabled={count === 0} busy={found.status === 'loading'} onPress={show}>{found.status === 'loading' ? t('counting') : count === null ? t('showMore') : count ? t('show', { count }) : t('showNone')}</Button>
       </div>
-      <Eyebrow>{t('price')}</Eyebrow>
-      <Segments
-        label={t('price')} value={String(wanted.price ?? 0) as '0' | '1' | '2'} onChange={(price) => want({ price: price === '0' ? null : price === '1' ? 1 : 2 })}
-        options={[{ id: '0', name: t('anyPrice') }, { id: '1', name: '●', label: t('cheap') }, { id: '2', name: '● ●', label: t('middle') }]}
-      />
-      <div className="q-options q-switches">
-        <SwitchRow value={wanted.open} sub={t('openSub')} onChange={(open) => want({ open })}>{t('open')}</SwitchRow>
-        <SwitchRow value={wanted.booking} sub={t('bookingSub')} onChange={(booking) => want({ booking })}>{t('booking')}</SwitchRow>
-        <SwitchRow value={wanted.offer} sub={t('offerSub')} onChange={(offer) => want({ offer })}>{t('offer')}</SwitchRow>
-      </div>
-      <div className="q-apply"><Button disabled={Boolean(found.data) && !count} onPress={() => close()}>{result}</Button></div>
     </div>
   );
 }
