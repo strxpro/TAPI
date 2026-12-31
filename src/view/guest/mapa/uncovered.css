@@ -1,0 +1,39 @@
+.un { display: flex; flex-direction: column; gap: 22px; }
+.un > header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.un h1 { font: 800 1.125rem/1.2 var(--font-head); letter-spacing: -.02em; }
+.un-count { display: flex; align-items: flex-end; gap: 10px; margin-top: 4px; }
+.un-count > b { font: 900 92px/.82 var(--font-head); letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
+.un-count > span { padding-bottom: 1px; font: 900 1.5rem/1 var(--font-head); letter-spacing: -.03em; }
+.un-count small { display: block; margin-top: 5px; font: 650 var(--t-small)/1.15 var(--font-text); letter-spacing: 0; }
+.un .ring-in > b { font: 900 1.5rem/1 var(--font-head); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.un-where { margin-top: -8px; font-size: 1rem; line-height: 1.4; font-weight: 560; text-wrap: pretty; }
+.un h2 { margin-bottom: 12px; font: 900 1.625rem/1.05 var(--font-head); letter-spacing: -.03em; text-wrap: balance; }
+.un-pins { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 16px 8px; margin: 0; padding: 0; list-style: none; }
+.un-pins button { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 7px; transition: transform var(--press) var(--ease); }
+.un-pins button:active { transform: scale(.95); }
+.un-pins span { position: relative; display: block; }
+.un-pins b { max-width: 100%; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: .9375rem; line-height: 1.15; font-weight: 750; letter-spacing: -.015em; text-align: center; overflow-wrap: anywhere; text-wrap: balance; }
+.un-ice { position: absolute; inset: 0; overflow: visible; }
+.un-ice polygon { fill: var(--sheen); stroke: var(--white); stroke-width: 1.1; stroke-linejoin: round; transition: transform 420ms var(--ease-spring); }
+.un-pins button:active .un-ice polygon { transform: translate(calc(var(--x) * 9), calc(var(--y) * 9)); transition-duration: 160ms; }
+.un-hint { margin-top: -10px; font-size: .9375rem; line-height: 1.4; font-weight: 560; color: var(--sub); text-wrap: pretty; }
+.un-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; }
+.un-stats > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 4px; padding: 14px 15px 15px; border-radius: var(--r-mid); background: var(--pale); }
+.un-stats > div:first-child { grid-column: 1 / -1; background: var(--full); color: var(--onfull); }
+.un-stats dd { margin: 0; font: 900 2.125rem/1 var(--font-head); letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+.un-stats > div:first-child dd { font-size: 3.25rem; }
+.un-stats dt { font-size: .9375rem; line-height: 1.2; font-weight: 650; }
+.un-rows { display: flex; flex-direction: column; gap: 7px; }
+.un-rows > button { position: relative; overflow: hidden; display: flex; align-items: center; gap: 13px; min-height: 62px; padding: 9px 18px 9px 12px; border-radius: var(--r-mid); background: var(--pale); text-align: left; transition: transform var(--press) var(--ease); }
+/* How much of the district is mine: the row itself fills up. */
+.un-rows > button::before { content: ''; position: absolute; inset: 0; background: var(--glow); transform: scaleX(var(--part)); transform-origin: 0 50%; }
+.un-rows > button > * { position: relative; }
+.un-rows > button:active { transform: scale(.985); }
+.un-rows i { flex: none; width: 38px; height: 38px; border-radius: 13px; display: grid; place-items: center; background: var(--surf); color: var(--sub); }
+.un-rows i[data-on] { background: var(--full); color: var(--onfull); }
+.un-rows span { flex: 1; min-width: 0; }
+.un-rows b { display: block; font-size: 1.0625rem; font-weight: 800; letter-spacing: -.015em; }
+.un-rows small { font-size: var(--t-small); font-weight: 600; }
+.un-rows em { font-style: normal; font-size: 1.0625rem; font-weight: 850; font-variant-numeric: tabular-nums; }
+@media (max-width: 374px) { .un-count > b { font-size: 78px; } }
+@media (prefers-reduced-motion: reduce) { .un-ice polygon, .un-pins button { transition: none; } }

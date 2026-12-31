@@ -1,8 +1,8 @@
-/** A place on the map: a small window in the colour of its kind. The closer the map, the more of it opens. */
-import { memo, useState, type ReactNode } from 'react';
-import type { Person as Someone, Photo, VenueKind } from '../../api/contract';
+/** A place on the map: a pin in its colour with its sign in it. The closer the map, the more of it opens; the sign steps into the corner. */
+import { memo, useState } from 'react';
+import type { Photo, VenueKind, VenuePin } from '../../api/contract';
 import { useT } from '../../i18n/core';
-import { Icon, Okno, Person, PinShape, type IconName } from '../../kit';
+import { Icon, Okno, PinShape, ZnakLokalu } from '../../kit';
 import type { PinState } from '../../map';
 import { barwa, hueFor, KIND_HUE, type Barwa } from '../../theme';
 import { copy } from './copy';
@@ -14,7 +14,8 @@ export interface Spot {
   name: string;
   kind: VenueKind;
   hue: Barwa;
-  icon: IconName;
+  /** Whose sign it carries. An event of the town has a calendar there. */
+  venue: Pick<VenuePin, 'name' | 'kind' | 'hue' | 'logo'> | null;
   /** "4,7" */
   rating: string | null;
   cover: Photo | null;
@@ -24,11 +25,9 @@ export interface Spot {
   sponsored: boolean;
   /** One word under the name: when it opens, when it starts. */
   note: string | null;
-  /** Friends who say they are here. */
-  friends: readonly Someone[];
 }
 
-/** group: a number · small: the rating · photo: a window and the name · door: a big window and the way in */
+/** group: a number · small: the sign · photo: a window and the name · door: a big window and the way in */
 export type Form = 'group' | 'small' | 'photo' | 'door' | 'chosen';
 /** Room a form takes around itself, px: a window with its name must not lie on the neighbour's. */
 const NEEDS = { photo: 104, door: 158 } as const;
@@ -44,7 +43,9 @@ export function formOf({ count, selected, zoom, room }: PinState): Form {
 
 /** The window is laid out once, in this width, and only ever scaled. */
 const BASE = 96;
-export const WIDTH: Record<Form, number> = { group: 48, small: 46, photo: 64, chosen: 84, door: 114 };
+export const WIDTH: Record<Form, number> = { group: 50, small: 46, photo: 66, chosen: 88, door: 114 };
+/** The sign inside the pin, and in the corner of the open window, px. */
+const LOGO = 28;
 
 export const Sign = memo(function Sign({ spot, form, count, others }: { spot: Spot; form: Form; count: number; others: readonly VenueKind[] }) {
   const t = useT(copy);
@@ -53,7 +54,6 @@ export const Sign = memo(function Sign({ spot, form, count, others }: { spot: Sp
   const [seen, setSeen] = useState(open);
   if (open && !seen) setSeen(true);
   const group = form === 'group';
-  const inside: ReactNode = group ? count : (spot.rating ?? <Icon name={spot.icon} size={19} weight={2.1} />);
   const kind = group ? major(others) : null;
   const size = WIDTH[form];
   return (
@@ -64,10 +64,9 @@ export const Sign = memo(function Sign({ spot, form, count, others }: { spot: Sp
         <PinShape size={BASE} className="sign-field" />
         {seen && !group ? <Okno className="sign-window" size={BASE} photo={spot.cover} kind={spot.kind} hue={hueFor(spot.hue)} /> : null}
       </span>
-      <b className="sign-word">{inside}</b>
+      {group ? <b className="sign-word">{count}</b> : <span className="sign-logo">{spot.venue ? <ZnakLokalu venue={spot.venue} size={LOGO} /> : <Icon name="calendar" size={21} weight={2.2} />}</span>}
       {spot.visited && !group ? <i className="sign-been"><Icon name="check" size={11} weight={3} /></i> : null}
       {spot.offer ? <i className="sign-offer"><Icon name="tag" size={12} weight={2.2} /></i> : null}
-      {spot.friends.length && !group ? <span className="sign-friends">{spot.friends.slice(0, 2).map((one) => <Person key={one.id} id={one.id} name={one.name} avatar={one.avatar} size={26} silent />)}</span> : null}
       {open ? (
         <span className="sign-plate">
           <b>{spot.name}</b>

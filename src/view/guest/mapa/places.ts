@@ -1,22 +1,20 @@
 /** What the map knows: the pins, what is left of them after a filter, and how much of the city the guest has uncovered. */
 import { useMemo } from 'react';
-import { metresBetween, useQuery, useSession } from '../../api';
+import { metresBetween, useQuery, useSession, useTown } from '../../api';
 import type { LatLng, VenueKind, VenuePin, VenueTrait } from '../../api/contract';
-import { CITY, fogCell } from '../../config/business';
+import { fogCell } from '../../config/business';
+import { cityOf, type TownAt } from '../../map';
+import { GROUPS, type Group } from '../miasto/groups';
 
-export type Category = 'all' | 'food' | 'coffee' | 'night' | 'events' | 'other';
-export const CATEGORIES: readonly Category[] = ['all', 'food', 'coffee', 'night', 'events', 'other'];
-export const KINDS: Record<Exclude<Category, 'all' | 'events'>, readonly VenueKind[]> = {
-  food: ['restaurant'],
-  coffee: ['cafe', 'sweets'],
-  night: ['bar', 'club'],
-  other: ['culture', 'shop', 'beauty', 'stay', 'other'],
-};
-/** Whose colour the dot on the chip has. */
-export const CATEGORY_KIND: Record<Exclude<Category, 'all'>, VenueKind> = { food: 'restaurant', coffee: 'cafe', night: 'bar', events: 'culture', other: 'shop' };
+/** The groups of „Na co masz ochotę?”, everything at once, or what happens instead of where. */
+export type Category = 'all' | 'events' | Group['id'];
+export const kindsOf = (category: Category): readonly VenueKind[] => GROUPS.find(({ id }) => id === category)?.kinds ?? [];
 
-const [SOUTH, WEST, NORTH, EAST] = CITY.bounds;
-export const inCity = ({ lat, lng }: LatLng): boolean => Number.isFinite(lat) && Number.isFinite(lng) && lat >= SOUTH && lat <= NORTH && lng >= WEST && lng <= EAST;
+/** Within reach of the town: a pin with a broken place must not make the map show half of Europe. */
+export function inTown({ lat, lng }: LatLng, town: TownAt): boolean {
+  const { south, north, west, east } = cityOf(town).bounds;
+  return Number.isFinite(lat) && Number.isFinite(lng) && lat >= south && lat <= north && lng >= west && lng <= east;
+}
 
 export interface Filter {
   category: Category;
@@ -34,7 +32,7 @@ export const extrasOf = (filter: Filter): number => Number(filter.open) + Number
 export const isPlain = (filter: Filter): boolean => filter.category === 'all' && !extrasOf(filter);
 
 export const passes = (pin: VenuePin, { category, kind, district, traits, open, offer, kept }: Filter): boolean =>
-  (category === 'all' || category === 'events' || KINDS[category].includes(pin.kind)) &&
+  (category === 'all' || category === 'events' || kindsOf(category).includes(pin.kind)) &&
   (!kind || pin.kind === kind) && (!district || pin.district === district) &&
   (!open || pin.open) && (!offer || pin.offer) && (!kept || Boolean(pin.saved || pin.followed)) &&
   traits.every((trait) => pin.traits?.includes(trait));
@@ -43,9 +41,10 @@ export const closestFirst = <T extends LatLng>(all: readonly T[], from: LatLng):
   all.map((one) => ({ one, far: metresBetween(from, one) })).sort((a, b) => a.far - b.far).map(({ one }) => one);
 
 export function usePlaces() {
-  const query = useQuery('venues.pins');
-  const pins = useMemo(() => (query.data ?? []).filter(inCity), [query.data]);
-  return { query, pins };
+  const { town } = useTown();
+  const query = useQuery('venues.pins', { town: town.id });
+  const pins = useMemo(() => (query.data ?? []).filter((pin) => inTown(pin, town)), [query.data, town]);
+  return { query, pins, town };
 }
 
 export interface Discovery {
@@ -56,9 +55,10 @@ export interface Discovery {
 }
 export function useDiscovery(pins: readonly VenuePin[]): Discovery {
   const signedIn = Boolean(useSession()?.me);
-  const { data: fog, status } = useQuery('tap.fog', {}, { enabled: signedIn });
+  const town = useTown().town.id;
+  const { data: fog, status } = useQuery('tap.fog', { town }, { enabled: signedIn });
   // The number is known even when the picture of the fog has not come.
-  const counted = useQuery('map.stats', {}, { enabled: signedIn && status === 'error' }).data?.my?.quarters;
+  const counted = useQuery('map.stats', { town }, { enabled: signedIn && status === 'error' }).data?.my?.quarters;
   return useMemo(() => {
     const all = fog?.total ?? counted?.all ?? new Set(pins.map((pin) => fogCell(pin.lat, pin.lng))).size;
     const seen = Math.min(fog?.cells.length ?? counted?.seen ?? 0, all);

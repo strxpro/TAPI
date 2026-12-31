@@ -1,59 +1,49 @@
-/** „Blisko ciebie”: tiles under the map, on a panel that goes with the finger. Low, with the tiles, or a whole list. */
-import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react';
-import { useT } from '../../i18n/core';
-import { feel, Icon } from '../../kit';
+/** What lies over the map: a row of round things, the deck of places under it, and a whole list that the finger pulls up from it. */
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { feel } from '../../kit';
 import { clamp, onDraw, rubber, smooth, Spring, SPRINGS, useDrag } from '../../motion';
-import { copy } from './copy';
+import type { DragHandlers } from '../../motion/gestures';
 
-/** `away`: something else stands in its place. */
-export type Pose = 'away' | 'low' | 'tiles' | 'all';
-/** How much of the panel is seen over the menu, px. */
-export const HEAD = 56;
-/** The space above and below the tiles; and how far one of them may reach towards the menu, px. */
-const RAIL = 18;
-const SPARE = 38;
-export const tilesHeight = (tile: number): number => HEAD + tile + 2;
+/** `low`: only the round things · `deck`: the places too · `all`: the list · `away`: something else stands in its place. */
+export type Pose = 'away' | 'low' | 'deck' | 'all';
+/** Between the deck and the menu, px. */
+export const UNDER = 10;
 
 interface Props {
-  ref?: Ref<HTMLDivElement | null>;
   pose: Pose;
   onPose(pose: Exclude<Pose, 'away'>): void;
-  title: string;
-  /** Height of one tile, px. */
-  tile: number;
-  /** What `onTaller` has asked for, given. */
-  more: number;
-  /** Large letters make the tiles taller: that much more than there is room for, px. */
-  onTaller(by: number): void;
-  /** Lies on the map just above the panel and goes with it. */
-  over: ReactNode;
-  tiles: ReactNode;
-  /** Changes when the tiles stand in another order: the rail goes back to its beginning, unless a finger has moved it. */
-  first: string;
+  /** Height of the deck, px. */
+  tall: number;
+  /** Lies on the map just above the deck and goes with it. */
+  over(pull: DragHandlers): ReactNode;
+  deck(pull: DragHandlers): ReactNode;
+  /** Stands still over the list: its title and the way back. */
+  head: ReactNode;
   /** The whole list. Rendered only once it is needed. */
   list(): ReactNode;
 }
 
-export function Panel({ ref, pose, onPose, title, tile, more, onTaller, over, tiles, first, list }: Props) {
-  const t = useT(copy);
+export function Panel({ pose, onPose, tall, over, deck, head, list }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const foot = useRef<HTMLSpanElement>(null);
-  const rail = useRef<HTMLDivElement>(null);
+  const ground = useRef<HTMLElement>(null);
+  const cards = useRef<HTMLDivElement>(null);
   const long = useRef<HTMLDivElement>(null);
   const above = useRef<HTMLDivElement>(null);
-  useImperativeHandle<HTMLDivElement | null, HTMLDivElement | null>(ref, () => root.current);
+  const scroll = useRef<HTMLDivElement>(null);
   const [y] = useState(() => new Spring(900, SPRINGS.tab));
   /** Height of the panel and of the menu under it. */
   const size = useRef({ h: 0, nav: 100 });
   const [opened, setOpened] = useState(pose === 'all');
   const restOf = (which: Pose): number => {
     const { h, nav } = size.current;
-    return which === 'all' ? 0 : which === 'away' ? h + 80 : h - nav - (which === 'low' ? HEAD - 8 : tilesHeight(tile + more));
+    return which === 'all' ? 0 : which === 'away' ? h + 80 : h - nav - (which === 'low' ? 0 : tall + UNDER);
   };
   const rest = useRef(restOf);
   useLayoutEffect(() => {
     rest.current = restOf;
   });
+  const poseNow = useRef(pose);
 
   useLayoutEffect(() => {
     const el = root.current;
@@ -67,45 +57,30 @@ export function Panel({ ref, pose, onPose, title, tile, more, onTaller, over, ti
     watch.observe(el);
     return () => watch.disconnect();
   }, [y]);
-  const taller = useRef(onTaller);
-  useLayoutEffect(() => {
-    taller.current = onTaller;
-  });
-  useEffect(() => {
-    const el = rail.current;
-    if (!el) return;
-    const watch = new ResizeObserver(() => taller.current(clamp(el.offsetHeight - RAIL - tile - SPARE, 0, 64)));
-    watch.observe(el);
-    return () => watch.disconnect();
-  }, [tile]);
-  const poseNow = useRef(pose);
   useEffect(() => {
     poseNow.current = pose;
     if (pose === 'all') setOpened(true);
+    else scroll.current?.scrollTo({ top: 0 });
     y.tune(pose === 'away' ? SPRINGS.shrink : SPRINGS.tab).to(rest.current(pose));
-  }, [pose, tile, more, y]);
+  }, [pose, tall, y]);
 
   useEffect(() => {
+    const show = (el: HTMLElement | null, much: number) => {
+      if (!el) return;
+      el.style.opacity = much.toFixed(3);
+      el.style.visibility = much < 0.01 ? 'hidden' : 'visible';
+    };
     const draw = () => {
       if (root.current) {
         root.current.style.transform = `translateY(${y.p.toFixed(1)}px)`;
         root.current.style.visibility = poseNow.current === 'away' && y.still ? 'hidden' : 'visible';
       }
-      const open = 1 - clamp(y.p / Math.max(1, rest.current('tiles')), 0, 1);
-      const quick = smooth(open, 0.02, 0.3);
-      if (rail.current) {
-        const down = smooth(y.p, rest.current('tiles') + 20, rest.current('low'));
-        rail.current.style.opacity = ((1 - quick) * (1 - down)).toFixed(3);
-        rail.current.style.visibility = quick > 0.99 || down > 0.99 ? 'hidden' : 'visible';
-      }
-      if (long.current) {
-        long.current.style.opacity = quick.toFixed(3);
-        long.current.style.visibility = quick < 0.01 ? 'hidden' : 'visible';
-      }
-      if (above.current) {
-        above.current.style.opacity = (1 - smooth(open, 0.02, 0.2)).toFixed(3);
-        above.current.style.visibility = open > 0.2 ? 'hidden' : 'visible';
-      }
+      const open = 1 - clamp(y.p / Math.max(1, rest.current('deck')), 0, 1);
+      const listed = smooth(open, 0, 0.16);
+      show(ground.current, listed);
+      show(long.current, smooth(open, 0.04, 0.26));
+      show(cards.current, (1 - smooth(open, 0, 0.12)) * (1 - smooth(y.p, rest.current('deck') + 30, rest.current('low'))));
+      show(above.current, 1 - smooth(open, 0.02, 0.2));
     };
     const off = onDraw(draw);
     draw();
@@ -115,20 +90,8 @@ export function Panel({ ref, pose, onPose, title, tile, more, onTaller, over, ti
     };
   }, [y]);
 
-  // A scroll that snaps holds on to the tile it stands at, and would run away with it when the order changes.
-  const pulled = useRef(false);
-  useLayoutEffect(() => {
-    if (!pulled.current) rail.current?.scrollTo({ left: 0 });
-  }, [first]);
-  useEffect(() => {
-    pulled.current = false;
-    rail.current?.scrollTo({ left: 0 });
-  }, [title]);
-
   const from = useRef(0);
-  const drag = useDrag({
-    axis: 'y',
-    slop: 7,
+  const pull: DragHandlers = {
     onStart({ dy }) {
       from.current = y.p - dy;
       if (dy < 0) setOpened(true);
@@ -141,32 +104,74 @@ export function Panel({ ref, pose, onPose, title, tile, more, onTaller, over, ti
     },
     onEnd({ vy, cancelled }) {
       const lands = y.p + (cancelled ? 0 : vy * 0.18);
-      const poses = ['all', 'tiles', 'low'] as const;
+      const poses = ['all', 'deck', 'low'] as const;
       const best = poses.reduce((a, b) => (Math.abs(rest.current(b) - lands) < Math.abs(rest.current(a) - lands) ? b : a));
       if (best !== poseNow.current) feel('zatrzask');
       y.tune(SPRINGS.tab).to(rest.current(best), vy);
       onPose(best);
     },
-  });
-  const go = (next: Exclude<Pose, 'away'>) => {
-    feel('przeskok');
-    onPose(next);
   };
-  const low = pose === 'low';
+  const drag = useDrag({ axis: 'y', slop: 7, ...pull });
+
+  // At the top of the list a pull down takes the whole list, not the page under it.
+  const hands = useRef(pull);
+  hands.current = pull;
+  useEffect(() => {
+    const el = scroll.current;
+    if (!el || !opened) return;
+    let start: { x: number; y: number } | null = null;
+    let mine = false;
+    let was = { y: 0, at: 0, v: 0 };
+    const move = (event: TouchEvent) => {
+      const touch = event.touches[0];
+      if (!start || !touch) return;
+      const [dx, dy] = [touch.clientX - start.x, touch.clientY - start.y];
+      const step = { dx, dy, x: touch.clientX, y: touch.clientY };
+      if (!mine) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 6) return;
+        if (dy < 0 || Math.abs(dx) > dy || el.scrollTop > 0) return void (start = null);
+        mine = true;
+        hands.current.onStart?.(step);
+      }
+      if (event.cancelable) event.preventDefault();
+      was = { y: touch.clientY, at: event.timeStamp, v: ((touch.clientY - was.y) / Math.max(1, event.timeStamp - was.at)) * 1000 };
+      hands.current.onMove(step);
+    };
+    const touched = (event: TouchEvent) => {
+      const touch = event.touches[0];
+      mine = false;
+      start = touch && event.touches.length === 1 && el.scrollTop <= 0 ? { x: touch.clientX, y: touch.clientY } : null;
+      if (touch) was = { y: touch.clientY, at: event.timeStamp, v: 0 };
+    };
+    const end = (event: TouchEvent) => {
+      if (mine) hands.current.onEnd({ dx: 0, dy: 0, x: 0, y: was.y, vx: 0, vy: event.timeStamp - was.at > 80 ? 0 : was.v, cancelled: event.type === 'touchcancel' });
+      start = null;
+      mine = false;
+    };
+    el.addEventListener('touchstart', touched, { passive: true });
+    el.addEventListener('touchmove', move, { passive: false });
+    el.addEventListener('touchend', end);
+    el.addEventListener('touchcancel', end);
+    return () => {
+      el.removeEventListener('touchstart', touched);
+      el.removeEventListener('touchmove', move);
+      el.removeEventListener('touchend', end);
+      el.removeEventListener('touchcancel', end);
+    };
+  }, [opened]);
+
   const all = pose === 'all';
   return (
     <div ref={root} className="near" inert={pose === 'away'} data-pose={pose}>
-      <div ref={above} className="near-over">{over}</div>
-      <div className="near-head" data-own-drag="" {...drag}>
-        <i className="near-grip" aria-hidden="true" />
-        <h2>{title}</h2>
-        <button type="button" data-press="" aria-label={t(all ? 'map' : 'list')} onClick={() => go(all ? 'tiles' : 'all')}><Icon name={all ? 'map' : 'menu'} size={20} weight={2} /></button>
-        <button type="button" data-press="" aria-label={t(low ? 'unfold' : 'fold')} aria-expanded={!low} onClick={() => go(low ? 'tiles' : all ? 'tiles' : 'low')}><Icon name={low ? 'up' : 'down'} size={20} weight={2.2} /></button>
-      </div>
-      <div className="near-room">
-        <div ref={rail} className="near-tiles" data-own-drag="" inert={all || low} onPointerDown={(event) => (pulled.current = true, drag.onPointerDown(event))} style={{ touchAction: 'pan-x' }}>{tiles}</div>
-        {opened ? <div ref={long} className="near-list" inert={!all}>{list()}</div> : null}
-      </div>
+      <i ref={ground} className="near-ground" aria-hidden="true" />
+      <div ref={above} className="near-over" inert={all}>{over(pull)}</div>
+      <div ref={cards} className="near-deck" inert={all || pose === 'low'}>{deck(pull)}</div>
+      {opened ? (
+        <div ref={long} className="near-all" inert={!all}>
+          <div className="near-head" data-own-drag="" {...drag}><i className="near-grip" aria-hidden="true" />{head}</div>
+          <div ref={scroll} className="near-list" data-own-drag="">{list()}</div>
+        </div>
+      ) : null}
       <span ref={foot} className="near-foot" aria-hidden="true" />
     </div>
   );

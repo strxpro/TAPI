@@ -9,11 +9,11 @@ declare module '../../shell/sheets' {
     where: { params: { off: boolean }; result: true };
     /** On foot, by bike, by car or by tram, in the maps of the phone, or the direction on our own map. */
     way: { params: LatLng & { name: string; distanceM: number | null }; result: void };
-    /** „Odkryta mapa”: how much of the city is out of the fog. A district is an answer: the map goes there. */
-    uncovered: { params: Record<never, never>; result: { district: string } };
+    /** „Twoja mapa”: how much of the town is out of the ice. A place or a district is an answer: the map goes there. */
+    uncovered: { params: Record<never, never>; result: { district: string; venueId?: undefined } | { venueId: Id; district?: undefined } };
     'map-filters': { params: { filter: Filter }; result: Filter };
-    /** Friends who say they are somewhere now. The answer: where the map should go. */
-    'map-friends': { params: Record<never, never>; result: LatLng & { venueId: Id | null } };
+    /** Friends who say they are somewhere now. The answer: whose place the map should show. */
+    'map-friends': { params: Record<never, never>; result: { venueId: Id } };
   }
 }
 
