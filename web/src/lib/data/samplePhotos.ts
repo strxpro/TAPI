@@ -20,30 +20,30 @@ import piekarnia_1 from '../../../../src/view/assets/photos/piekarnia-1.avif';
 import pizza_1 from '../../../../src/view/assets/photos/pizza-1.avif';
 import pizza_2 from '../../../../src/view/assets/photos/pizza-2.webp';
 import ramen_1 from '../../../../src/view/assets/photos/ramen-1.avif';
-import rzecz_burger from '../../../../src/view/assets/photos/rzecz-burger.webp';
-import rzecz_hortensje from '../../../../src/view/assets/photos/rzecz-hortensje.webp';
-import rzecz_kapelusz from '../../../../src/view/assets/photos/rzecz-kapelusz.webp';
-import rzecz_kawa from '../../../../src/view/assets/photos/rzecz-kawa.webp';
-import rzecz_ksiazki from '../../../../src/view/assets/photos/rzecz-ksiazki.webp';
-import rzecz_latarnia from '../../../../src/view/assets/photos/rzecz-latarnia.webp';
-import rzecz_lody from '../../../../src/view/assets/photos/rzecz-lody.webp';
-import rzecz_mariacki from '../../../../src/view/assets/photos/rzecz-mariacki.webp';
-import rzecz_rower from '../../../../src/view/assets/photos/rzecz-rower.webp';
-import rzecz_tort from '../../../../src/view/assets/photos/rzecz-tort.webp';
+import rzecz_burger from '../../../../src/view/assets/photos/rzecz-burger.avif';
+import rzecz_hortensje from '../../../../src/view/assets/photos/rzecz-hortensje.avif';
+import rzecz_kapelusz from '../../../../src/view/assets/photos/rzecz-kapelusz.avif';
+import rzecz_kawa from '../../../../src/view/assets/photos/rzecz-kawa.avif';
+import rzecz_ksiazki from '../../../../src/view/assets/photos/rzecz-ksiazki.avif';
+import rzecz_latarnia from '../../../../src/view/assets/photos/rzecz-latarnia.avif';
+import rzecz_lody from '../../../../src/view/assets/photos/rzecz-lody.avif';
+import rzecz_mariacki from '../../../../src/view/assets/photos/rzecz-mariacki.avif';
+import rzecz_rower from '../../../../src/view/assets/photos/rzecz-rower.avif';
+import rzecz_tort from '../../../../src/view/assets/photos/rzecz-tort.avif';
 import scena_1 from '../../../../src/view/assets/photos/scena-1.avif';
 import scena_2 from '../../../../src/view/assets/photos/scena-2.webp';
 import wieczor_1 from '../../../../src/view/assets/photos/wieczor-1.avif';
 import winyle_1 from '../../../../src/view/assets/photos/winyle-1.avif';
-import wycinek_burger from '../../../../src/view/assets/photos/wycinek-burger.webp';
-import wycinek_croissanty from '../../../../src/view/assets/photos/wycinek-croissanty.webp';
-import wycinek_kawa from '../../../../src/view/assets/photos/wycinek-kawa.webp';
-import wycinek_lemoniada from '../../../../src/view/assets/photos/wycinek-lemoniada.webp';
-import wycinek_lody from '../../../../src/view/assets/photos/wycinek-lody.webp';
-import wycinek_pizza from '../../../../src/view/assets/photos/wycinek-pizza.webp';
-import wycinek_plyta from '../../../../src/view/assets/photos/wycinek-plyta.webp';
-import wycinek_ramen from '../../../../src/view/assets/photos/wycinek-ramen.webp';
-import wycinek_swieca from '../../../../src/view/assets/photos/wycinek-swieca.webp';
-import wycinek_trabka from '../../../../src/view/assets/photos/wycinek-trabka.webp';
+import wycinek_burger from '../../../../src/view/assets/photos/wycinek-burger.avif';
+import wycinek_croissanty from '../../../../src/view/assets/photos/wycinek-croissanty.avif';
+import wycinek_kawa from '../../../../src/view/assets/photos/wycinek-kawa.avif';
+import wycinek_lemoniada from '../../../../src/view/assets/photos/wycinek-lemoniada.avif';
+import wycinek_lody from '../../../../src/view/assets/photos/wycinek-lody.avif';
+import wycinek_pizza from '../../../../src/view/assets/photos/wycinek-pizza.avif';
+import wycinek_plyta from '../../../../src/view/assets/photos/wycinek-plyta.avif';
+import wycinek_ramen from '../../../../src/view/assets/photos/wycinek-ramen.avif';
+import wycinek_swieca from '../../../../src/view/assets/photos/wycinek-swieca.avif';
+import wycinek_trabka from '../../../../src/view/assets/photos/wycinek-trabka.avif';
 import wydarzenie_film from '../../../../src/view/assets/photos/wydarzenie-film.avif';
 import wydarzenie_targ from '../../../../src/view/assets/photos/wydarzenie-targ.avif';
 
@@ -118,30 +118,30 @@ export const SAMPLE_FILES: Readonly<Record<string, string>> = {
   'pizza-1': 'pizza-1.avif',
   'pizza-2': 'pizza-2.webp',
   'ramen-1': 'ramen-1.avif',
-  'rzecz-burger': 'rzecz-burger.webp',
-  'rzecz-hortensje': 'rzecz-hortensje.webp',
-  'rzecz-kapelusz': 'rzecz-kapelusz.webp',
-  'rzecz-kawa': 'rzecz-kawa.webp',
-  'rzecz-ksiazki': 'rzecz-ksiazki.webp',
-  'rzecz-latarnia': 'rzecz-latarnia.webp',
-  'rzecz-lody': 'rzecz-lody.webp',
-  'rzecz-mariacki': 'rzecz-mariacki.webp',
-  'rzecz-rower': 'rzecz-rower.webp',
-  'rzecz-tort': 'rzecz-tort.webp',
+  'rzecz-burger': 'rzecz-burger.avif',
+  'rzecz-hortensje': 'rzecz-hortensje.avif',
+  'rzecz-kapelusz': 'rzecz-kapelusz.avif',
+  'rzecz-kawa': 'rzecz-kawa.avif',
+  'rzecz-ksiazki': 'rzecz-ksiazki.avif',
+  'rzecz-latarnia': 'rzecz-latarnia.avif',
+  'rzecz-lody': 'rzecz-lody.avif',
+  'rzecz-mariacki': 'rzecz-mariacki.avif',
+  'rzecz-rower': 'rzecz-rower.avif',
+  'rzecz-tort': 'rzecz-tort.avif',
   'scena-1': 'scena-1.avif',
   'scena-2': 'scena-2.webp',
   'wieczor-1': 'wieczor-1.avif',
   'winyle-1': 'winyle-1.avif',
-  'wycinek-burger': 'wycinek-burger.webp',
-  'wycinek-croissanty': 'wycinek-croissanty.webp',
-  'wycinek-kawa': 'wycinek-kawa.webp',
-  'wycinek-lemoniada': 'wycinek-lemoniada.webp',
-  'wycinek-lody': 'wycinek-lody.webp',
-  'wycinek-pizza': 'wycinek-pizza.webp',
-  'wycinek-plyta': 'wycinek-plyta.webp',
-  'wycinek-ramen': 'wycinek-ramen.webp',
-  'wycinek-swieca': 'wycinek-swieca.webp',
-  'wycinek-trabka': 'wycinek-trabka.webp',
+  'wycinek-burger': 'wycinek-burger.avif',
+  'wycinek-croissanty': 'wycinek-croissanty.avif',
+  'wycinek-kawa': 'wycinek-kawa.avif',
+  'wycinek-lemoniada': 'wycinek-lemoniada.avif',
+  'wycinek-lody': 'wycinek-lody.avif',
+  'wycinek-pizza': 'wycinek-pizza.avif',
+  'wycinek-plyta': 'wycinek-plyta.avif',
+  'wycinek-ramen': 'wycinek-ramen.avif',
+  'wycinek-swieca': 'wycinek-swieca.avif',
+  'wycinek-trabka': 'wycinek-trabka.avif',
   'wydarzenie-film': 'wydarzenie-film.avif',
   'wydarzenie-targ': 'wydarzenie-targ.avif',
 };

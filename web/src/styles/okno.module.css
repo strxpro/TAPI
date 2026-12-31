@@ -3,6 +3,9 @@
 .pane { position: absolute; inset: 0; overflow: hidden; }
 .pane img, .out img { position: absolute; max-width: none; height: auto; }
 .pane[data-empty] { background: var(--glow); }
+/* The drawing of a kind, in the paints of the app (kit/okno/okno.css). */
+.drawn :global(.a) { fill: var(--full); } .drawn :global(.b) { fill: rgb(28 22 38 / 0.82); } .drawn :global(.w) { fill: #fff; } .drawn :global(.k) { fill: #1C1626; }
+.drawn :global(.line-w), .drawn :global(.line-b) { fill: none; stroke: #fff; stroke-linejoin: round; stroke-linecap: round; } .drawn :global(.line-b) { stroke: rgb(28 22 38 / 0.82); }
 .drawn { position: absolute; inset: 20% 18% 26%; width: 64%; height: 54%; }
 .out { position: absolute; inset: 0; pointer-events: none; }
 

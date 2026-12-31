@@ -79,7 +79,7 @@ export default async function Home({ params }: LocaleParams) {
                   <ul role="list" className={m.places} aria-label={t.see.kinds[id]}>
                     {here.map((place) => (
                       <li key={place.id}>
-                        <a className={m.place} href={localePath(locale, `/v/${place.slug}`)} style={{ '--size': `min(2.625rem, ${(50 / longest(place.name)).toFixed(1)}vw)` } as CSSProperties}>
+                        <a className={m.place} href={localePath(locale, `/v/${place.slug}`)} style={{ '--em': longest(place.name) } as CSSProperties}>
                           <Okno photo={place.cover} kind={place.kind} sizes="(min-width: 60rem) 144px, 84px" />
                           <span><b>{place.name}</b><span>{kindOf(place)}{place.sponsored && ` · ${common[locale].sponsored}`}</span></span>
                           {more}

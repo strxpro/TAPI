@@ -110,7 +110,7 @@ export function Miasto({ slides, em, title, children, words }: Props) {
             <div className={m.names} role="tablist" aria-orientation="vertical" aria-label={words.pick} style={{ '--em': em } as CSSProperties} onKeyDown={keys}>
               {slides.map((slide, i) => (
                 <button key={slide.id} type="button" role="tab" aria-selected={i === at} tabIndex={i === at ? 0 : -1} onClick={() => go(i)}>
-                  {slide.name}
+                  <span>{slide.name}</span>
                 </button>
               ))}
             </div>

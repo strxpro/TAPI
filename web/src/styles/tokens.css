@@ -1,5 +1,4 @@
 /* The look of the app on a page: colours in palette.css (written from src/view/theme/tokens.ts), the rest here. */
-/* How far a pinned scene is. Without a script it stays at its end. Not inherited: see [data-p] in home.module.css. */
 :root {
   --font-head: var(--tapi-head), 'Helvetica Neue', Arial, sans-serif;
   --font-text: var(--tapi), system-ui, sans-serif;

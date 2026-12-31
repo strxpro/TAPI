@@ -120,7 +120,9 @@ try {
     assert.equal(data['@type'], 'CafeOrCoffeeShop');
     assert.equal(data.openingHoursSpecification.length, 7);
     assert.equal(data.hasMenu.hasMenuSection[0].hasMenuItem[0].offers.price, '11.00');
-    assert.ok(await page.evaluate(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0)));
+    for (const picture of await page.locator('main img').all()) await picture.scrollIntoViewIfNeeded();
+    // Pictures further down load when they come near: a missing one never becomes whole and stops the test here.
+    await page.waitForFunction(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0), null, { timeout: 5_000 });
     await page.close();
   });
   await test('pictures for chats are 1200 × 630', async () => {
@@ -156,7 +158,7 @@ try {
     assert.equal(bot.status, 200);
     assert.equal((await fetch(`${demo.url}/pl/pomoc`, { redirect: 'manual' })).headers.get('location'), '/pomoc');
   });
-  await test('home: the map comes out of the fog, nothing jumps, little JavaScript', async () => {
+  await test('home: nothing jumps, nothing waits at the end, little JavaScript', async () => {
     // An empty cache, or the scripts would weigh nothing.
     const fresh = await phone();
     const page = await fresh.newPage();
@@ -171,34 +173,77 @@ try {
       new PerformanceObserver((list) => list.getEntries().forEach((e) => (window.jumps += e.value))).observe({ type: 'layout-shift', buffered: true });
     });
     await page.goto(demo.url, { waitUntil: 'networkidle' });
-    const clear = () => page.evaluate(() => [...document.querySelectorAll('#miejsca [class*=clear]')].filter((e) => getComputedStyle(e).display !== 'none').map((e) => Number(getComputedStyle(e).opacity)));
-    const before = await clear();
-    assert.ok(before.length > 2 && before.every((opacity) => opacity === 0), `fog at the start: ${before}`);
     const total = await page.evaluate(() => document.documentElement.scrollHeight);
     for (let y = 0; y < total; y += 300) { await page.mouse.wheel(0, 300); await page.waitForTimeout(40); }
-    await page.waitForTimeout(3_500);
-    assert.ok((await clear()).every((opacity) => opacity === 1), 'the fog is gone');
+    await page.waitForTimeout(1_500);
     assert.equal(await page.locator('[data-in]:not([data-seen])').count(), 0, 'nothing waits at the end of the page');
     assert.ok((await page.evaluate(() => window.jumps)) < 0.02, 'layout shift');
     assert.ok(bytes > 0 && bytes < 200_000, `scripts: ${bytes} B`);
     console.log(`       skrypty ${Math.round(bytes / 1000)} kB`);
     await fresh.close();
   });
-  await test('home: twelve places, the keyboard brings one on the screen and opens it', async () => {
+  await test('home: a name floods the page with its paint, and a push of the window brings the next place', async () => {
+    const finger = await phone('pl-PL', { hasTouch: true, isMobile: true });
+    const page = await visit(finger, demo.url);
+    const [names, chosen] = [page.locator('[role=tablist][aria-orientation] [role=tab]'), page.locator('[role=tab][aria-selected=true]').first()];
+    const door = () => page.locator('main section').first().locator('a[href*="/v/"]:not([aria-hidden=true])').first().getAttribute('href');
+    const first = await door();
+    await names.nth(2).tap();
+    assert.equal(await chosen.textContent(), await names.nth(2).textContent());
+    assert.notEqual(await door(), first);
+    // Three taps in a row: no waiting for the flood before.
+    for (const i of [3, 1, 4]) await names.nth(i).tap();
+    assert.equal(await chosen.textContent(), await names.nth(4).textContent());
+    const box = await page.locator('main section').first().locator('a[href*="/v/"]:not([aria-hidden=true])').first().boundingBox();
+    const [x, y] = [box.x + box.width * 0.8, box.y + box.height / 2];
+    const cdp = await finger.newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - i * 14, y }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForTimeout(100);
+    assert.equal(await chosen.textContent(), await names.nth(0).textContent(), 'after the last comes the first');
+    assert.equal(new URL(page.url()).pathname, '/', 'a push is not a tap');
+    await page.locator('main section').first().locator('a[href*="/v/"]:not([aria-hidden=true])').first().tap();
+    await page.waitForURL(/\/v\//);
+    await finger.close();
+  });
+  await test('home: the phone opens a place, its ice cracks and the stand gives points from the rules', async () => {
+    const finger = await phone('pl-PL', { hasTouch: true, isMobile: true });
+    const page = await visit(finger, demo.url);
+    const demoPhone = page.locator('#pokaz-aplikacji');
+    const tabs = demoPhone.locator('[role=tab]');
+    await tabs.nth(0).scrollIntoViewIfNeeded();
+    await demoPhone.locator('button[aria-label*="Menu"]').tap();
+    assert.ok(await demoPhone.locator('li').first().isVisible());
+    await demoPhone.locator('button[aria-label="Wróć"]').tap();
+    await tabs.nth(1).tap();
+    const ice = demoPhone.locator('polygon:not([data-broken])');
+    const before = await ice.count();
+    const map = await demoPhone.locator('[class*=map]').first().boundingBox();
+    for (const [x, y] of [[0.6, 0.3], [0.7, 0.25], [0.75, 0.3], [0.7, 0.2]]) await page.touchscreen.tap(map.x + map.width * x, map.y + map.height * y);
+    assert.ok(await ice.count() < before, 'the ice cracks');
+    await demoPhone.getByRole('button', { name: 'Zamroź' }).tap();
+    assert.equal(await demoPhone.locator('polygon[data-broken]').count(), 0);
+    await tabs.nth(2).tap();
+    await demoPhone.getByRole('button', { name: 'Stuknij w stojak' }).tap();
+    await demoPhone.getByText('+100').waitFor();
+    await finger.close();
+  });
+  await test('home: twelve places behind six papers, with the keyboard too', async () => {
     const page = await contexts.pl.newPage();
     await page.goto(demo.url, { waitUntil: 'networkidle' });
-    const places = page.locator('#miejsca li a');
-    assert.equal(await places.count(), 12);
-    await places.nth(8).focus();
+    assert.equal(await page.locator('#miejsca li a').count(), 12);
+    await page.locator('#miejsca input').first().focus();
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(700);
     await page.keyboard.press('Tab');
-    await page.waitForTimeout(1_200);
-    const box = await places.nth(9).boundingBox();
-    assert.ok(box.height > 80 && box.y > -5 && box.y + box.height < 760 && box.x > -5 && box.x + box.width < 380, JSON.stringify(box));
+    const here = await page.evaluate(() => { const e = document.activeElement; const b = e.getBoundingClientRect(); return { href: e.getAttribute('href'), seen: e.checkVisibility({ visibilityProperty: true }), y: b.y, h: b.height }; });
+    assert.ok(/\/v\//.test(here.href ?? '') && here.seen && here.h > 80 && here.y > -5 && here.y < 740, JSON.stringify(here));
     await page.keyboard.press('Enter');
     await page.waitForURL(/\/v\//);
     await page.close();
   });
-  await test('less motion, and no script at all: no pinned scene, every word and picture visible', async () => {
+  await test('less motion, and no script at all: every word and picture visible', async () => {
     for (const more of [{ reducedMotion: 'reduce' }, { javaScriptEnabled: false }]) {
       const calm = await phone('pl-PL', more);
       for (const path of ['/', '/dla-lokali']) {
@@ -213,8 +258,6 @@ try {
           // and the drawing behind the first screen is for wide screens only.
           .filter((e) => !e.closest('[class*=under], [class*=scan]') && !e.hasAttribute('opacity') && e.closest('svg')?.getClientRects().length !== 0 && Number(getComputedStyle(e).opacity) < 0.6).map((e) => e.textContent.slice(0, 40)));
         assert.deepEqual(hidden, [], path);
-        const scene = await page.evaluate(() => document.querySelector('[data-scene=steps]')?.offsetHeight ?? 0);
-        assert.ok(scene < 1_100, `the scene is ${scene} px high`);
         if (shots && more.reducedMotion) await page.screenshot({ path: join(shots, `demo-calm${path.replace('/', '-')}.png`), fullPage: true });
         await page.close();
       }
@@ -250,22 +293,6 @@ try {
     assert.doesNotMatch(await (await fetch(`${demo.url}/sitemap.xml`)).text(), /<url>/);
     const html = await (await fetch(`${demo.url}/kontakt`)).text();
     assert.doesNotMatch(html, /mailto:/);
-  });
-  await test('home: every scene plays to its end, also after the page was asleep', async () => {
-    const page = await contexts.pl.newPage();
-    await page.goto(demo.url, { waitUntil: 'networkidle' });
-    for (const part of [0.5, 1]) {
-      for (const [i] of (await page.locator('[data-scene=steps]').all()).entries()) {
-        await page.evaluate(([n, to]) => {
-          const scene = document.querySelectorAll('[data-scene=steps]')[n];
-          scrollTo(0, scene.getBoundingClientRect().top + scrollY + to * (scene.offsetHeight - innerHeight));
-        }, [i, part]);
-        await page.waitForTimeout(700);
-        const at = await page.evaluate((n) => Number(document.querySelectorAll('[data-scene=steps]')[n].style.getPropertyValue('--p')), i);
-        assert.ok(Math.abs(at - part) < 0.02, `scene ${i} stands at ${at}, not at ${part}`);
-      }
-    }
-    await page.close();
   });
   for (const context of Object.values(contexts)) await context.close();
 } finally {

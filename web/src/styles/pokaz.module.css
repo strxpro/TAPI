@@ -36,7 +36,7 @@
 .spot b { padding: 0.15em 0.6em; border-radius: 999px; background: #fff; color: #1C1626; font-size: calc(14 * var(--u)); font-weight: 800; white-space: nowrap; }
 .found { position: absolute; left: calc(20 * var(--u)); top: calc(52 * var(--u)); padding: 0.45em 0.9em; border-radius: calc(20 * var(--u)); background: var(--surf); color: var(--ink); font-weight: 800; font-size: calc(18 * var(--u)); }
 .found b { font-size: 1.5em; font-weight: 900; }
-.freeze { position: absolute; right: calc(20 * var(--u)); top: calc(52 * var(--u)); min-width: 44px; min-height: 44px; padding-inline: calc(16 * var(--u)) !important; border-radius: calc(20 * var(--u)); background: #1C1626; color: #fff; font-size: calc(16 * var(--u)); font-weight: 800; transition: opacity 0.2s linear, transform 0.5s var(--ease-gum); }
+.freeze { position: absolute; right: calc(20 * var(--u)); top: calc(52 * var(--u)); min-width: 48px; min-height: 48px; padding-inline: calc(16 * var(--u)) !important; border-radius: calc(20 * var(--u)); background: #1C1626; color: #fff; font-size: calc(16 * var(--u)); font-weight: 800; transition: opacity 0.2s linear, transform 0.5s var(--ease-gum); }
 .freeze:disabled { opacity: 0; transform: scale(0.8); }
 
 /* ── 3. the tap ── */

@@ -18,7 +18,7 @@ export function Motion() {
   useEffect(() => {
     // Without this query (Safari before 17) the page stays still, and the script must not touch it.
     if (!matchMedia('(scripting: enabled)').matches) return;
-    if (!document.querySelector('[data-in], [data-scene], [data-spin]')) return;
+    if (!document.querySelector('[data-in], [data-spin]')) return;
     let stop: (() => void) | null = null;
     let gone = false;
     const calm = matchMedia(CALM);
