@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isApiError } from '../../src/view/api/contract.ts';
 import { COUPON, LIMITS, TERMS } from '../../src/view/config/business.ts';
-import { orderBill } from '../../src/view/config/orders.ts';
+import { STICKER_QUANTITIES, orderBill } from '../../src/view/config/orders.ts';
 import { hasPostgres, startShim } from './shim.mjs';
 import { ALWAYS, PROBE, apart, clock, clockedDatabase, contractChecker, demoWorld, differences, inDays, jump, l10n, liveWorld, name, plain, setAhead, workDay } from './swiaty.mjs';
 
@@ -343,6 +343,11 @@ test('six weeks of a venue: the demo and the database answer the same', { skip: 
       assert.deepEqual(typeof errors === 'string' ? JSON.parse(errors) : errors, {});
     });
     if (process.env.TAPI_DIFF) console.log(live.steps.map((one, i) => `${name(one, i)} ${one.error ? JSON.stringify(one.error) : 'ok'}`).join('\n'));
+    for (const plan of ['base', 'pro', 'vip']) for (const paid of [true, false]) for (const delivery of ['courier', 'handover']) for (const [kind, quantity] of [['stand', 1], ['stand', 3], ...STICKER_QUANTITIES.map((n) => ['stickers', n])]) {
+      const { itemsGrosze: items, shippingGrosze: shipping, discountGrosze: discount, plan: counted } = orderBill({ kind, quantity, delivery, plan, paid });
+      const [{ bill }] = await shim.sql('select private.order_bill($1, $2::integer, $3, $4, $5::boolean)::text as bill', [kind, String(quantity), delivery, plan, String(paid)]);
+      assert.deepEqual(JSON.parse(bill), { items, shipping, discount, plan: counted }, `${kind} ${quantity} ${delivery} ${plan} ${paid}`);
+    }
     assert.deepEqual(world.crashes.slice(0, 30), []);
     assert.equal(world.tried.length, NEW.size);
     assert.ok(world.tried.every(({ refused }) => refused > 10), JSON.stringify(world.tried));

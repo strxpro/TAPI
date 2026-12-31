@@ -1,4 +1,4 @@
-/** The rules a venue sets for its coupons, its numbers, orders and invoices. The database is asked the same in `supabase/tests/firma-0029.mjs`. */
+/** The rules a venue sets for its coupons, its numbers, orders and invoices. The database is asked the same in `tests/backend/firma-zgodnosc.test.mjs`. */
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { COUPON, LIMITS } from '../../../config/business';
