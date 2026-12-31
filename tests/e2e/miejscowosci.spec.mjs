@@ -2,7 +2,8 @@
 import { ask, check, expect, go, top } from './journeys/lib.mjs';
 
 const GUEST = { world: 'guest' };
-const SKOCZOW = { latitude: 49.801, longitude: 18.788 };
+/** A town without a single place, also when real ones come to Skoczów. */
+const SANDOMIERZ = { latitude: 50.682, longitude: 21.749 };
 const town = (h) => h.page.locator('.od-town b');
 const pick = async (h, typed, name) => {
   await h.tap(h.page.locator('.od-town'));
@@ -35,16 +36,16 @@ check('miejscowość: Bolonia wpisana bez ogonków, lokale, euro i włoski jedny
   await expect(h.page.locator('.k-screen').last()).toContainText('A Bruciapelo');
 });
 
-check('miejscowość: telefon w Skoczowie pokazuje Skoczów, mówi wprost, że nikogo tu nie ma, i zapamiętuje prośbę', { ...GUEST, location: SKOCZOW }, async (h) => {
-  await expect(town(h)).toHaveText('Skoczów');
+check('miejscowość: telefon w Sandomierzu pokazuje Sandomierz, mówi wprost, że nikogo tu nie ma, i zapamiętuje prośbę', { ...GUEST, location: SANDOMIERZ }, async (h) => {
+  await expect(town(h)).toHaveText('Sandomierz');
   const screen = h.page.locator('.k-screen').last();
-  await expect(screen).toContainText('Skocz');
-  const { value } = await ask(h, 'towns.get', { town: 'pl-skoczow' });
-  if (value.venues) return;
+  await expect(screen).toContainText('Sandomierz');
+  const { value } = await ask(h, 'towns.get', { town: 'pl-sandomierz' });
+  expect(value.venues).toBe(0);
   await expect(screen).toContainText('Kraków');
   await h.tap(h.page.getByRole('button', { name: 'Daj znać, gdy tu będziemy' }));
   await expect(screen).toContainText('Damy ci znać');
-  expect((await ask(h, 'towns.get', { town: 'pl-skoczow' })).value.wished).toBe(true);
+  expect((await ask(h, 'towns.get', { town: 'pl-sandomierz' })).value.wished).toBe(true);
 });
 
 check('miejscowość: bez zgody na lokalizację zostaje nazwa do wpisania', { ...GUEST, width: 360, height: 640, theme: 'dark', reducedMotion: true }, async (h) => {
