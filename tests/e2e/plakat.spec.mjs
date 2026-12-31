@@ -1,5 +1,5 @@
 import { test } from './harness.mjs';
-import { call, expect, phone, screenName, signIn, top, venue } from './lokal/lib.mjs';
+import { call, expect, faults, phone, screenName, signIn, top, venue } from './lokal/lib.mjs';
 
 /** The page of a venue as a poster: what is thrown, turned and pulled on it. */
 const part = (h, name) => top(h).locator(`[data-part=${name}]`);
@@ -137,4 +137,37 @@ test('mniej ruchu: przycisk i klawisze robią to samo co rzut, nic się nie krę
   await see(h, 'photos');
   await h.tap(part(h, 'photos').getByRole('button', { name: 'Następne zdjęcie' }));
   await expect(part(h, 'photos').locator('.l-pile-foot > b')).toHaveText(/^3\//);
+});
+
+test('godziny: w święto lokal z listy nie obiecuje godziny, tylko każe zadzwonić', { ...phone, now: '2027-01-01T12:00:00.000Z' }, async (h) => {
+  await venue(h, 'v-zamkowa');
+  await see(h, 'hours');
+  const said = part(h, 'hours').locator('.l-day-say');
+  await expect(said).toContainText('To święto. Zadzwoń, zanim pójdziesz.');
+  await expect(said).not.toContainText('otwarte');
+  await expect(part(h, 'hours').getByRole('slider')).toHaveAttribute('aria-valuetext', /święto/);
+  // The next day is an ordinary Saturday again.
+  await h.tap(part(h, 'hours').getByRole('radio').nth(1));
+  await expect(said).toContainText(/otwarte/);
+});
+
+test('relacja: całe logo z otoczką otwiera relację tego lokalu', phone, async (h) => {
+  await venue(h, 'v-siorb');
+  await expect(top(h).locator('.l-travel').getByRole('button')).toBeVisible();
+  const { x, y, width, height } = await top(h).locator('.l-logo').boundingBox();
+  await h.tap({ x: x + width * 0.3, y: y + height * 0.7 });
+  await expect.poll(() => screenName(h)).toBe('guest.stories');
+});
+
+test('menu, które się nie wczytało, mówi to i wczytuje się po dotknięciu', { ...phone, allowErrors: true }, async (h) => {
+  await expect.poll(() => h.page.evaluate(() => Boolean(window.data?.engine))).toBe(true);
+  await faults(h, { 'venues.menu': { code: 'offline' } });
+  await venue(h, 'v-siorb');
+  const again = part(h, 'menu').getByRole('button', { name: 'Jeszcze raz' });
+  await expect(again).toBeVisible({ timeout: 9000 });
+  await see(h, 'menu');
+  await h.shot('plakat-bez-sieci');
+  await faults(h, {});
+  await h.tap(again);
+  await expect.poll(() => part(h, 'menu').locator('.l-plate').count(), { timeout: 9000 }).toBeGreaterThan(2);
 });

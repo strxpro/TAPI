@@ -170,6 +170,8 @@ export function Day({ venue, week, unsure, today, now }: DayProps) {
     <div className="l-day" {...barwa(venue)}>
       <div ref={stage} className="l-sky" style={{ height: TALL }} data-open={state.open || doubt || undefined} data-doubt={doubt || undefined}>
         <span className="l-sky-air" aria-hidden="true" {...barwa(SKY)}><i ref={glow} {...barwa(DUSK)} /><i ref={night} data-night="" {...barwa(DARK)}><StarsAbove /></i></span>
+        {/* Under the arc: at noon the hours stand right above the roof, and they have to be read. */}
+        {wide ? <span className="l-sky-house" aria-hidden="true"><Okno photo={venue.cover} kind={venue.kind} size={Math.round(Math.min(104, r * 0.62))} cut={null} /><i /><ZnakLokalu venue={venue} size={38} rim /></span> : null}
         {wide ? (
           <svg width={wide} height={TALL} aria-hidden="true">
             <path className="l-arc" d={arc(FROM, TO)} />
@@ -180,7 +182,6 @@ export function Day({ venue, week, unsure, today, now }: DayProps) {
             })}</g>
           </svg>
         ) : null}
-        <span className="l-sky-house" aria-hidden="true"><Okno photo={venue.cover} kind={venue.kind} size={104} cut={null} /><i /><ZnakLokalu venue={venue} size={38} rim /></span>
         <svg className="l-sky-ground" viewBox="0 0 390 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34V13C70 1 128-2 195 3S322 14 390 7V34Z" /></svg>
         <div
           ref={ball} className="l-ball" role="slider" tabIndex={0} aria-label={p('clock')} aria-valuemin={FROM} aria-valuemax={TO} aria-valuenow={minute} aria-valuetext={text} data-own-drag=""

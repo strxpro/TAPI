@@ -57,6 +57,9 @@ export default function Venue({ params, entryKey, active }: ScreenProps<'guest.v
   }, [toLetters, ready, id]);
   const pictures = Boolean(venue.data?.photos.length);
   useEffect(() => void (pictures && preload('guest.photos')), [pictures]);
+  // The ring promises a story: its screen is there before the finger.
+  const told = shown !== null && shown.stories !== 'none';
+  useEffect(() => void (told && preload('guest.stories')), [told]);
 
   if (venue.status === 'error' || (venue.status !== 'loading' && !shown)) {
     return (

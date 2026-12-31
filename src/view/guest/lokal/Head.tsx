@@ -114,7 +114,7 @@ export function Head({ venue, box, travel }: { venue: Shown; box: RefObject<HTML
       </div>
       <div className="l-top" />
       <div ref={logo} className="l-travel"><span className="l-logo" data-share="logo"><ZnakLokalu venue={venue} size={LOGO.big} rim /></span><Halo venue={venue} size={LOGO.big} shape="znak" ground={venue} spot="card" go={() => frame.current} /></div>
-      <div className="l-title" data-share="name"><Nazwa as="h1" max={(venue.name.length > 14 ? LONG : 92) / zoom()} lines={3} height={96}>{venue.name}</Nazwa></div>
+      <div className="l-title" data-told={venue.stories === 'none' ? undefined : ''} data-share="name"><Nazwa as="h1" max={(venue.name.length > 14 ? LONG : 92) / zoom()} lines={3} height={96}>{venue.name}</Nazwa></div>
       <button
         ref={frame} type="button" className="l-frame" data-press="" data-share="photo" data-morph={`photo-${venue.id}-0`} aria-label={t('photosOf', { name: venue.name })} disabled={!ready}
         onClick={(event) => router.push('guest.photos', { venueId: venue.id }, pressOf(event, event.currentTarget, `photo-${venue.id}-0`))}
