@@ -14,6 +14,8 @@ async function people(): Promise<{ b: Bench; as: <T>(name: string, work: () => P
   return { b, as: async (name, work) => { await b.enter(name); return work(); } };
 }
 
+const from = async (api: Bench['api'], guest: string, waiting = false) => (await api.call('biz.letters.list', { venueId: HOME, waiting })).items.find((one) => one.guest === guest);
+
 describe('a word with a venue', () => {
   test('there and back: the team reads, answers, the guest hears of it', async () => {
     const { b, as } = await people();
@@ -25,20 +27,22 @@ describe('a word with a venue', () => {
       await refusal(api.call('biz.letters.list', { venueId: HOME }), 'not_allowed');
     });
     const thread = await as('Ania', async () => {
-      const { items } = await api.call('biz.letters.list', { venueId: HOME, waiting: true });
-      assert.equal(items.length, 1);
-      const [one] = items;
+      const one = await from(api, 'Bartek', true);
       assert.ok(one);
       assert.deepEqual([one.guest, one.waiting, one.unread, one.closed], ['Bartek', true, 1, false]);
       assert.equal(JSON.stringify(one).includes((await b.api.call('session.get')).me?.id ?? '-'), false);
-      assert.equal((await api.call('biz.today.get', { venueId: HOME })).letters, 1);
+      const waiting = (await api.call('biz.today.get', { venueId: HOME })).letters ?? 0;
+      assert.equal((await api.call('biz.letters.list', { venueId: HOME, waiting: true })).items.length, waiting);
       const news = (await api.call('inbox.list', {})).items.find(({ kind }) => kind === 'biz_letter_new');
       assert.deepEqual([news?.link, news?.body], [{ to: 'biz_letters', venueId: HOME }, 'Macie dziś stolik na zewnątrz?']);
       await api.call('biz.letters.seen', { venueId: HOME, threadId: one.id });
-      assert.equal((await api.call('biz.letters.list', { venueId: HOME })).items[0]?.unread, 0);
+      assert.equal((await from(api, 'Bartek'))?.unread, 0);
+      await api.call('biz.letters.seen', { venueId: HOME, threadId: one.id, done: true });
+      assert.equal((await from(api, 'Bartek'))?.waiting, false, 'needs no answer');
       const answered = await api.call('biz.letters.reply', { venueId: HOME, threadId: one.id, text: 'Tak, dwa.' });
       assert.deepEqual([answered.waiting, answered.letters.length], [false, 2]);
-      assert.equal((await api.call('biz.letters.list', { venueId: HOME, waiting: true })).items.length, 0);
+      assert.equal(await from(api, 'Bartek', true), undefined);
+      assert.equal((await api.call('biz.today.get', { venueId: HOME })).letters, waiting - 1);
       return one.id;
     });
     await as('Bartek', async () => {
@@ -54,7 +58,7 @@ describe('a word with a venue', () => {
       assert.equal((await api.call('letters.get', { venueId: HOME })).letters.length, 0);
     });
     await as('Ania', async () => {
-      assert.equal((await api.call('biz.letters.list', { venueId: HOME })).items.length, 0);
+      assert.equal(await from(api, 'Bartek'), undefined);
       await refusal(api.call('biz.letters.reply', { venueId: HOME, threadId: thread, text: 'Halo?' }), 'not_found');
       assert.equal(JSON.stringify((await api.call('inbox.list', {})).items).includes('stolik na zewnątrz'), false);
     });
@@ -66,7 +70,7 @@ describe('a word with a venue', () => {
     const secret = 'Zapomniałem tabletek, leżą przy oknie';
     const letter = (await as('Bartek', () => api.call('letters.send', { venueId: HOME, text: secret }))).letters[0]?.id ?? '';
     const thread = await as('Ania', async () => {
-      const [one] = (await api.call('biz.letters.list', { venueId: HOME })).items;
+      const one = await from(api, 'Bartek');
       assert.ok(one);
       // Another venue of mine is no way in, and the admin of TAPI does not read what people write to the others.
       await refusal(api.call('biz.letters.reply', { venueId: 'v-ulep', threadId: one.id, text: 'x' }), 'not_found');
@@ -101,7 +105,7 @@ describe('a word with a venue', () => {
       return (await api.call('letters.send', { venueId: HOME, text: 'Brzydkie słowo' })).letters.at(-1)?.id ?? '';
     });
     await as('Ania', async () => {
-      const [one] = (await api.call('biz.letters.list', { venueId: HOME })).items;
+      const one = await from(api, 'Bartek');
       assert.ok(one);
       await api.call('reports.create', { target: 'venue_letter', targetId: last, reason: 'offensive' });
       const closed = await api.call('biz.letters.close', { venueId: HOME, threadId: one.id, closed: true });

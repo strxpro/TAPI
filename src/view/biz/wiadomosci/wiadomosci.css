@@ -1,0 +1,23 @@
+.w-one { display: flex; flex-direction: column; gap: 12px; padding: 18px 18px 10px; border-radius: var(--r-card); background: var(--field); color: var(--ink); }
+.w-one > header { display: flex; align-items: center; gap: 12px; }
+.w-one > header > span:nth-child(2) { flex: 1; min-width: 0; }
+.w-one > header b { display: block; font-size: calc(20px + var(--more)); font-weight: 860; letter-spacing: -.02em; line-height: 1.1; overflow-wrap: anywhere; }
+.w-one > header small { font-size: .875rem; font-weight: 640; color: var(--sub); }
+.w-one > header em { flex: none; padding: 6px 11px; border-radius: 11px; background: var(--surf); font-size: .875rem; font-style: normal; font-weight: 760; }
+.w-one > header em[data-fresh] { background: var(--full); color: var(--onfull); }
+.w-one > ol { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.w-one li p { font-size: 1.0625rem; font-weight: 620; line-height: 1.32; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* The last word of a guest is what one came to read. */
+.w-one li[data-from=guest][data-last] p { font-size: calc(23px + var(--more)); font-weight: 820; letter-spacing: -.02em; line-height: 1.16; text-wrap: pretty; }
+.w-one li[data-from=venue] { align-self: flex-end; max-width: 88%; padding: 11px 15px; border-radius: 18px 18px 5px 18px; background: var(--surf); }
+.w-one li[data-from=venue] > small { font-size: .8125rem; font-weight: 720; color: var(--sub); }
+.w-quick { display: flex; flex-wrap: wrap; gap: 7px; transition: opacity var(--fade) linear; }
+.w-quick[data-busy] { opacity: .5; }
+.w-quick > button { display: inline-flex; align-items: center; gap: 7px; min-height: 46px; padding: 8px 12px; border-radius: 15px; background: var(--ink); color: var(--surf); font-size: .9375rem; font-weight: 740; line-height: 1.2; text-align: left; transition: transform var(--press) var(--ease); }
+.w-quick > button:active { transform: scale(.96); }
+.w-quick > [data-own] { background: var(--surf); color: var(--ink); }
+.w-write { --field: var(--surf); display: flex; flex-direction: column; gap: 10px; }
+.w-write > p { font-size: 1.0625rem; font-weight: 660; line-height: 1.35; }
+.w-one > footer { display: flex; justify-content: space-between; gap: 12px; }
+.w-lead { display: flex; align-items: flex-start; gap: 8px; padding: 6px 4px; font-size: .9375rem; font-weight: 620; line-height: 1.35; color: var(--sub); }
+.w-lead > svg { flex: none; }

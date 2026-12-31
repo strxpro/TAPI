@@ -6,6 +6,7 @@ import { dateOf } from '../time';
 import { adminSeed } from './admin';
 import { bizSeed } from './biz';
 import { calendarFor, citySeed, type Calendar } from './city';
+import { lettersSeed } from './letters';
 import { peopleSeed } from './people';
 import { socialSeed } from './social';
 import { talksSeed } from './talks';
@@ -16,7 +17,7 @@ export { venueId, type Calendar } from './city';
 
 /** A long part stops now and then with a bare `yield`: there is where the phone may draw. */
 export type Part = (calendar: Calendar) => BaseRows | Generator<undefined, BaseRows>;
-const PARTS: Part[] = [citySeed, peopleSeed, townSeed, talksSeed, socialSeed, bizSeed, adminSeed];
+const PARTS: Part[] = [citySeed, peopleSeed, townSeed, talksSeed, socialSeed, bizSeed, lettersSeed, adminSeed];
 
 type AllRows = Partial<Record<TableName, unknown[]>>;
 function add(all: AllRows, rows: BaseRows): void {

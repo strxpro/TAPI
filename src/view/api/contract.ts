@@ -2088,7 +2088,7 @@ export interface GuestLetters {
   /** First name only. */
   guest: string;
   letters: VenueLetter[];
-  /** The last word is the guest’s. */
+  /** The last word is the guest’s, and nobody has said that it needs no answer. */
   waiting: boolean;
   /** Words nobody of the venue has opened yet. */
   unread: number;
@@ -3334,7 +3334,8 @@ export interface Methods {
   /** Private messages of guests, the newest conversation first. The whole team reads and answers. */
   'biz.letters.list': R<'biz', Paged & V & { waiting?: boolean }, Page<GuestLetters>>;
   'biz.letters.reply': W<'biz', V & { threadId: Id; text: string }, GuestLetters>;
-  'biz.letters.seen': W<'biz', V & { threadId: Id }, Ok>;
+  /** `done`: „Super, dzięki!” needs no answer, so it does not wait any more. The next letter of this guest waits again. */
+  'biz.letters.seen': W<'biz', V & { threadId: Id; done?: boolean }, Ok>;
   /** This guest can write no more, or can again. The guest sees that the conversation is closed. */
   'biz.letters.close': W<'biz', V & { threadId: Id; closed: boolean }, GuestLetters>;
 
@@ -3773,7 +3774,7 @@ export const METHODS = {
   'biz.reviews.reply': { auth: 'biz', kind: 'write', owner: true, errors: ['not_found'], invalidates: ['biz.reviews.list', 'reviews.list', 'biz.today.get'] },
   'biz.letters.list': { auth: 'biz', kind: 'read', errors: [] },
   'biz.letters.reply': { auth: 'biz', kind: 'write', once: true, errors: ['not_found', 'limit'], invalidates: ['biz.letters.list', 'letters.get', 'biz.today.get'] },
-  'biz.letters.seen': { auth: 'biz', kind: 'write', errors: ['not_found'], invalidates: ['biz.letters.list', 'inbox.list'] },
+  'biz.letters.seen': { auth: 'biz', kind: 'write', errors: ['not_found'], invalidates: ['biz.letters.list', 'inbox.list', 'biz.today.get'] },
   'biz.letters.close': { auth: 'biz', kind: 'write', errors: ['not_found'], invalidates: ['biz.letters.list', 'letters.get', 'biz.today.get'] },
 
   'biz.team.list': { auth: 'biz', kind: 'read', errors: [] },

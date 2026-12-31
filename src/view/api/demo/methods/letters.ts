@@ -86,7 +86,8 @@ export const bizLetters: Handlers = {
   },
   'biz.letters.seen'(ctx, args) {
     const thread = threadOf(ctx, args);
-    ctx.db.patch('letterThreads', thread.id, { venueSeen: lettersOf(ctx, thread.id).at(-1)?.no ?? thread.venueSeen });
+    const venueSeen = lettersOf(ctx, thread.id).at(-1)?.no ?? thread.venueSeen;
+    ctx.db.patch('letterThreads', thread.id, { venueSeen, ...(args.done === true && { doneNo: venueSeen }) });
     if (ctx.me) for (const row of ctx.db.by('notifications', 'personId', ctx.me.id)) if (!row.read && row.kind === 'biz_letter_new' && row.byId === thread.personId) ctx.db.patch('notifications', row.id, { read: true });
     return { ok: true };
   },

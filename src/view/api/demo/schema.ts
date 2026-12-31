@@ -681,6 +681,8 @@ export interface LetterThreadRow extends Row {
   /** The `no` of the last letter this side has seen. */
   guestSeen: number;
   venueSeen: number;
+  /** Up to this `no` nothing waits for an answer: the venue said so. */
+  doneNo?: number;
   /** A sample venue answers once, a moment later. */
   answer?: { text: string; at: Iso } | null;
   sampled?: boolean;

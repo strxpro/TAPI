@@ -25,7 +25,7 @@ export function venueSide(ctx: Ctx, thread: LetterThreadRow): GuestLetters {
   const last = rows.at(-1);
   return {
     id: thread.key, guest: strangerName(ctx.db.get('people', thread.personId), localeOf(ctx)), letters: rows.slice(-LETTERS.shown).map(view),
-    waiting: last?.from === 'guest' && !thread.closed, unread: after(rows, 'guest', thread.venueSeen), closed: thread.closed, at: last?.at ?? thread.at,
+    waiting: last?.from === 'guest' && last.no > (thread.doneNo ?? 0) && !thread.closed, unread: after(rows, 'guest', thread.venueSeen), closed: thread.closed, at: last?.at ?? thread.at,
   };
 }
 /** The conversations that have anything in them, the newest first. */
