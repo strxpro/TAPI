@@ -9,7 +9,8 @@ import type { EventCard, LatLng, Town, VenuePin } from '../../api/contract';
 import { onBack, open } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { Button, feel, Icon, Person, PinShape, Screen, Wycinek, zoom } from '../../kit';
-import { cityOf, CityMap, hourAt, HOURS, useTrail, type CityMapHandle, type MapMarker, type MapPin, type PinState } from '../../map';
+import { cityOf, CityMap, useTrail, type CityMapHandle, type MapMarker, type MapPin, type PinState } from '../../map';
+import { lightOver } from '../../map/hours';
 import { calm } from '../../motion';
 import { router, sheets, useNav } from '../../shell/app';
 import { useLight } from '../../shell/light';
@@ -274,7 +275,7 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
     if ((fogSeen?.places ?? []).some((place) => Date.now() - Date.parse(place.lastAt) < JUST_NOW)) roll('ice');
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [opening, ready, active, settled]);
-  const colors = HOURS[theme === 'dark' ? 'night' : lightHour(home.center)];
+  const colors = lightOver(home.center, theme);
 
   const nobody = isEvents || mode === 'ice' || Boolean(going);
   const goal = going && all.find((pin) => pin.lat === going.lat && pin.lng === going.lng);
@@ -608,12 +609,6 @@ const Dots = () => <svg className="k-dots" viewBox="0 0 22 22" fill="currentColo
 function Sift({ extras, onPress }: { extras: number; onPress(): void }) {
   const t = useT(copy);
   return <button type="button" className="map-sift" data-press="" data-on={extras || undefined} aria-label={extras ? t('filtersOn', { count: extras }) : t('filters')} onClick={() => (feel('dotyk'), onPress())}><Icon name="filter" size={20} weight={2.3} />{extras ? <b>{extras}</b> : null}</button>;
-}
-
-/** By day the town has the light of its hour. A screen of day at night keeps the evening: the letters over it stay dark. */
-function lightHour(at: LatLng): 'dawn' | 'day' | 'dusk' {
-  const hour = hourAt(at, new Date());
-  return hour === 'night' ? 'dusk' : hour;
 }
 
 function Note({ title, text, action, busy, onPress }: { title: string; text?: string; action?: string; busy?: boolean; onPress?(): void }) {

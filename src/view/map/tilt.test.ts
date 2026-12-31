@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { hourAt } from './colors';
+import { hourAt } from './hours';
 import { hueFrom, paintHouses } from './houses';
 import { eyeOf, fitView, groundOn, pitchAt, placeOn, type Seen, toGround, toScreen } from './tilt';
 

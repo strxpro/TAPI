@@ -7,7 +7,8 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { LatLng } from '../../../src/view/api/contract';
 import { fogCell } from '../../../src/view/config/business';
-import { CityMap, cityOf, HOURS, type Hour, type CityMapHandle, type MapPin, type Tone } from '../../../src/view/map';
+import { CityMap, cityOf, type CityMapHandle, type MapPin, type Tone } from '../../../src/view/map';
+import { HOURS, type Hour } from '../../../src/view/map/hours';
 
 const query = new URLSearchParams(location.search);
 const number = (name: string, otherwise = 0) => Number(query.get(name) ?? otherwise);

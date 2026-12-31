@@ -77,7 +77,7 @@ export const Under = memo(function Under({ city, room, at, y, height, tip, lift,
   return (
     <div className="od-map" style={{ top: y, height, '--seen': FAINT[theme], '--lift': `${lift}px` } as CSSProperties} role="group" aria-label={t('map', { town: f.pick(town.name) })}>
       <MapPiece
-        ref={piece} town={town} height={height} tip={tip} corners={CORNERS} full={full} start={start} follow={false} theme={theme} locale={locale}
+        ref={piece} town={town} height={height} tip={tip} corners={CORNERS} full={full} start={start} follow={false} theme={theme} lean={1} locale={locale}
         pins={pins} selectedId={chosen.id} renderPin={nothing} pinAnchor="center" user={city.at} button={false} swipe="page" onAsk={open}
       />
       <button type="button" className="od-unfold" data-press="" aria-label={t('mapOpen')} onClick={open}><Icon name="map" size={21} weight={2.2} /></button>

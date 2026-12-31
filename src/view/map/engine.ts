@@ -139,6 +139,7 @@ export class MapEngine implements Ground {
   private judged: number[] = [];
   private lastFrame = 0;
   private judgedAt = '';
+  private room = { width: 0, height: 0 };
 
   private route: MapRoute | null = null;
   private drawnShare = 1;
@@ -217,7 +218,10 @@ export class MapEngine implements Ground {
       this.judge();
       this.on.frame();
     });
-    map.on('resize', () => this.on.frame());
+    map.on('resize', () => {
+      this.room = { width: 0, height: 0 };
+      this.on.frame();
+    });
     map.on('idle', () => this.checkComplete());
     map.on('error', (event) => {
       // Having a listener keeps MapLibre from shouting in the console. Only the tiles can fail here.
@@ -518,8 +522,12 @@ export class MapEngine implements Ground {
   center = (): LatLng => fromLngLat(this.map.getCenter());
   zoom = (): number => this.map.getZoom();
   size(): { width: number; height: number } {
-    const { clientWidth: width, clientHeight: height } = this.map.getCanvas();
-    return { width, height };
+    // Asked for with every pin of every picture: reading it from the page each time would lay the page out again and again.
+    if (!this.room.width) {
+      const { clientWidth: width, clientHeight: height } = this.map.getCanvas();
+      this.room = { width, height };
+    }
+    return this.room;
   }
 
   project(at: LatLng): { x: number; y: number; scale: number } {
