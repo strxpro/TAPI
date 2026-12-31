@@ -137,7 +137,7 @@ export const Under = memo(function Under({ city, room, at, y, height, tip, chose
       <MapPiece
         ref={piece} town={town} height={height} tip={tip} corners={CORNERS} full={full} start={start} follow={false} theme={theme} locale={locale}
         pins={pins} selectedId={chosen.id} renderPin={sign} pinAnchor="center" onPin={(pin) => go(pin.id)} onStage={setStage}
-        user={city.at} button={false}
+        user={city.at} button={false} swipe="page"
       >
         {({ grip }) => (shut ? null : (
           <section className="od-list" style={{ height: list + room.height - room.low, paddingBottom: room.height - room.low }} aria-label={t('nearby')}>
@@ -160,7 +160,7 @@ export const Under = memo(function Under({ city, room, at, y, height, tip, chose
           </section>
         ))}
       </MapPiece>
-      {shut ? <button type="button" className="od-unfold" data-press="" aria-label={t('mapUnfold')} onClick={() => piece.current?.unfold()}><Icon name="up" size={20} weight={2.6} /></button> : null}
+      {shut ? <button type="button" className="od-unfold" data-press="" aria-label={t('mapUnfold')} style={{ touchAction: 'none' }} onPointerDown={(event) => piece.current?.grip.onPointerDown(event)} onClick={() => piece.current?.unfold()}><Icon name="up" size={20} weight={2.6} /></button> : null}
     </div>
   );
 });

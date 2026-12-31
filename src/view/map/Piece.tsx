@@ -47,6 +47,8 @@ export interface MapPieceProps extends Omit<CityMapProps, 'ref' | 'live' | 'fixe
   follow?: boolean;
   /** The round button that unfolds and folds. Default true. */
   button?: boolean;
+  /** Who gets a swipe up on the strip. `page`: the page scrolls on, and the map unfolds by a touch or by its `grip`. Default `map`. */
+  swipe?: 'map' | 'page';
   onStage?(stage: PieceStage): void;
   /** On the map, laid out for the whole screen; the window uncovers it as it opens. */
   children?: ReactNode | ((piece: PieceHandle) => ReactNode);
@@ -72,7 +74,7 @@ function frameOf(el: HTMLElement): HTMLElement {
   return document.documentElement;
 }
 
-export function MapPiece({ ref, className = '', height, tip = height / 2, full = NO_PADDING, corners = ROUND, follow = true, button = true, onStage, children, ...map }: MapPieceProps) {
+export function MapPiece({ ref, className = '', height, tip = height / 2, full = NO_PADDING, corners = ROUND, follow = true, button = true, swipe = 'map', onStage, children, ...map }: MapPieceProps) {
   const { locale = 'pl', pins, selectedId, town } = map;
   const words = copy[locale];
   const slot = useRef<HTMLDivElement>(null);
@@ -173,7 +175,7 @@ export function MapPiece({ ref, className = '', height, tip = height / 2, full =
     wake();
   }, [open, locate]);
 
-  /** `all`: from the first pixel in any direction; otherwise a pull down on the strip scrolls the page. */
+  /** `all`: from the first pixel in any direction; otherwise a pull down on the strip scrolls the page, with `swipe="page"` also a pull up. */
   const touch = useCallback((event: ReactPointerEvent<HTMLElement>, all: boolean) => {
     if (event.button || cancel.current) return;
     const { pointerId, clientX: x0, clientY: y0, pointerType } = event;
@@ -197,7 +199,7 @@ export function MapPiece({ ref, className = '', height, tip = height / 2, full =
         const sideways = Math.abs(dx) > Math.abs(dy);
         if (all || caught) pull.current = 'pull';
         else if (sideways) pull.current = 'pan';
-        else if (dy < 0) pull.current = 'pull';
+        else if (dy < 0 && swipe === 'map') pull.current = 'pull';
         else return stop();
         if (from === 0) locate();
         // Under the finger from where the pull began, not from where the phone has told about it.
@@ -251,7 +253,7 @@ export function MapPiece({ ref, className = '', height, tip = height / 2, full =
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', up);
-  }, [open, go, locate]);
+  }, [open, go, locate, swipe]);
 
   // `touch-action` cannot say "scroll down but not up" in every browser: the first move decides here.
   useEffect(() => {
