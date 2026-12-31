@@ -195,6 +195,8 @@ export interface TalkState {
   talk: Talk | null;
   /** Oldest first, without holes from the first one to the newest. */
   messages: readonly TalkMessage[];
+  /** Changed since the start, but older than the first one above: somebody put a heart far up. They wait for their page. */
+  aside: readonly TalkMessage[];
   /** For the next `talks.sync`. `null` = never asked. */
   cursor: string | null;
   /** For `talks.messages`. */
@@ -203,7 +205,7 @@ export interface TalkState {
   doing: TalkSync['doing'];
   readTo: number;
 }
-export const NOTHING: TalkState = { talk: null, messages: [], cursor: null, older: null, reads: [], doing: [], readTo: 0 };
+export const NOTHING: TalkState = { talk: null, messages: [], aside: [], cursor: null, older: null, reads: [], doing: [], readTo: 0 };
 
 /** Something to feel or to animate. Each comes once, only while the conversation is open. Nothing here is needed to draw the list. */
 export type TalkEvent =
@@ -258,6 +260,7 @@ export function take(state: TalkState, sync: TalkSync, back = false): { state: T
   const known = new Map(state.messages.map((one) => [one.id, one]));
   const newest = state.messages.at(-1)?.no ?? 0;
   const incoming = [...sync.messages].sort(byNo);
+  const oldest = sync.fresh || state.older === null ? 0 : (state.messages[0]?.no ?? 0);
 
   const events: TalkEvent[] = [];
   if (back || state.cursor === null) {
@@ -282,7 +285,8 @@ export function take(state: TalkState, sync: TalkSync, back = false): { state: T
     events,
     state: {
       talk: sync.talk ?? state.talk,
-      messages: sync.fresh ? incoming : join(state.messages, incoming),
+      messages: sync.fresh ? incoming : join(state.messages, incoming.filter(({ no }) => no >= oldest)),
+      aside: sync.fresh ? [] : join(state.aside, incoming.filter(({ no }) => no < oldest)),
       cursor: sync.cursor,
       older: sync.fresh ? sync.older : state.older,
       reads: sync.reads,
@@ -293,8 +297,14 @@ export function take(state: TalkState, sync: TalkSync, back = false): { state: T
 }
 
 /** A page of history. Useless when the list was started anew in the meantime: `asked` is the cursor it was asked with. */
-export const takeOlder = (state: TalkState, page: Page<TalkMessage>, asked: string): TalkState =>
-  state.older === asked ? { ...state, messages: join([...page.items].sort(byNo), state.messages), older: page.cursor } : state;
+export function takeOlder(state: TalkState, page: Page<TalkMessage>, asked: string): TalkState {
+  if (state.older !== asked) return state;
+  // What has changed since comes from the later answer, also when the page left the server before it.
+  const later = new Map(state.aside.map((one) => [one.id, one]));
+  const items = page.items.map((one) => later.get(one.id) ?? one).sort(byNo);
+  const oldest = items[0]?.no ?? 0;
+  return { ...state, messages: join(items, state.messages), aside: page.cursor === null ? [] : state.aside.filter(({ no }) => no < oldest), older: page.cursor };
+}
 
 /* ══════════════════════════════════════════════ changes shown before the server agrees ═══ */
 
@@ -392,7 +402,9 @@ const alone = ({ content }: TalkMessage): boolean => content.type === 'info';
 
 export function itemsOf({ state, changes, out, me, newAfter, files, togetherMs }: Drawing): TalkItem[] {
   const arrived = new Set(state.messages.flatMap(({ id, key }) => (key ? [id, key] : [id])));
-  const mine = out.filter((one) => !arrived.has(one.key) && !(one.message && arrived.has(one.message.id)));
+  // One that turns out to be older than the first loaded row stands in history, not above it with a hole in between.
+  const oldest = state.older === null ? 0 : (state.messages[0]?.no ?? 0);
+  const mine = out.filter(({ key, message }) => !arrived.has(key) && !(message && (arrived.has(message.id) || message.no < oldest)));
   const row = (message: TalkMessage, from?: Outgoing): TalkItem => ({
     key: message.key ?? message.id,
     message: (changes.get(message.id) ?? []).reduce((now, change) => change(now), message),

@@ -17,10 +17,15 @@ function server(mode: 'live' | 'demo' = 'live') {
   const listeners = new Set<(id: string | null) => void>();
   const at = {
     person: 'ola' as string | null, down: false, terms: true, refuse: null as ApiError | null,
-    /** Done, but the answer never comes back. */
-    loseAnswer: false, uploads: 0,
+    /** Done, but the answer never comes back: the connection is gone, or a machine on the way gives up while the connection is fine. */
+    loseAnswer: null as 'offline' | 'server' | null, refuseSend: null as ApiError | null, uploads: 0, theme: 'mint',
+    limitUntil: 0,
+    /** Too much has changed: the whole last page instead of a difference. */
+    fresh: false,
     /** How long this very call takes, in order; the usual 10 ms after that. */
     slow: {} as Partial<Record<MethodName, number[]>>,
+    /** The same, but it is the way there that is slow: it is done, or refused, only then. */
+    slowThere: {} as Partial<Record<MethodName, number[]>>,
   };
   let rev = 0;
   let no = 0;
@@ -35,18 +40,19 @@ function server(mode: 'live' | 'demo' = 'live') {
     return row;
   };
   const plain = ({ rev: _, ...message }: TalkMessage & { rev: number }): TalkMessage => message;
-  const talk = () => ({ id: 't', kind: 'pair', name: 'Jan Kos', theme: 'mint', people: PEOPLE.map((one) => ({ ...one, owner: false, me: one.id === 'ola' })) });
+  const talk = () => ({ id: 't', kind: 'pair', name: 'Jan Kos', theme: at.theme, people: PEOPLE.map((one) => ({ ...one, owner: false, me: one.id === 'ola' })) });
   const handlers: Partial<Record<MethodName, (args: Record<string, unknown>, options?: CallOptions) => unknown>> = {
     'session.get': () => ({ me: at.person ? { ...PEOPLE[0], termsAccepted: at.terms, blocked: null, isAdmin: false } : null, hasVenues: false, unread: 0, now: new Date().toISOString() }) as unknown as Session,
     'talks.sync': (args): TalkSync => {
       if (at.refuse) throw at.refuse;
-      const since = args.since === undefined ? null : Number(args.since);
+      const [last, theme] = String(args.since ?? '').split(':');
+      const since = args.since === undefined || at.fresh ? null : Number(last);
       const before = readTo;
       readTo = Math.max(readTo, Number(args.readTo ?? 0));
       const page = since === null ? rows.slice(-3) : rows.filter((row) => row.rev > since);
       return {
-        cursor: String(rev), fresh: since === null, messages: [...page].reverse().map(plain), older: since === null && rows.length > 3 ? String(rows.at(-3)!.no) : null,
-        talk: since === null ? (talk() as never) : null, reads: [{ personId: 'jan', no: 0 }], readTo: before, doing,
+        cursor: `${rev}:${at.theme}`, fresh: since === null, messages: [...page].reverse().map(plain), older: since === null && rows.length > 3 ? String(rows.at(-3)!.no) : null,
+        talk: since === null || theme !== at.theme ? (talk() as never) : null, reads: [{ personId: 'jan', no: 0 }], readTo: before, doing,
       };
     },
     'talks.messages': (args) => {
@@ -56,12 +62,19 @@ function server(mode: 'live' | 'demo' = 'live') {
     'talks.send': (args, options) => {
       const key = options?.onceKey ?? '';
       if (!at.terms) throw new ApiError('not_allowed', { reason: 'terms' });
+      if (at.refuseSend) throw at.refuseSend;
+      if (Date.now() < at.limitUntil) throw new ApiError('limit', { what: 'messages', max: 30, retryAt: new Date(at.limitUntil).toISOString() });
       const known = done.get(key);
       const content = args.content as TalkDraft;
-      const message = known ?? add('ola', content.type === 'text' ? content : { type: 'text', text: content.type }, key);
+      const message = known ?? add('ola', content.type === 'text' ? content
+        : content.type === 'draw' ? { type: 'draw', draw: { what: 'people', winner: 'jan', pool: [] } } : { type: 'text', text: content.type }, key);
       done.set(key, message);
-      if (at.loseAnswer) throw new ApiError('offline', {});
+      if (at.loseAnswer) throw new ApiError(at.loseAnswer, {});
       return message;
+    },
+    'talks.update': (args) => {
+      at.theme = String(args.theme);
+      return talk();
     },
     'talks.react': (args) => {
       const row = rows.find(({ id }) => id === args.messageId);
@@ -78,7 +91,7 @@ function server(mode: 'live' | 'demo' = 'live') {
       const late = at.slow[method]?.shift();
       // A slow answer was right when it left the server.
       const early = late === undefined ? null : structuredClone(await handlers[method]!(args, options));
-      await new Promise((resolve) => setTimeout(resolve, late ?? 10));
+      await new Promise((resolve) => setTimeout(resolve, late ?? at.slowThere[method]?.shift() ?? 10));
       if (at.down) throw new ApiError('offline', {});
       return early ?? structuredClone(await handlers[method]!(args, options));
     },
@@ -156,7 +169,7 @@ describe('an open conversation', () => {
     s.jan('dwa');
     await pass(2_000);
     assert.deepEqual([texts(), kinds()], [['raz', 'dwa'], ['came']]);
-    assert.deepEqual(s.of('talks.sync').map(({ args }) => args.since), [undefined, '1']);
+    assert.deepEqual(s.of('talks.sync').map(({ args }) => args.since), [undefined, '1:mint']);
     close();
     await pass(20_000);
     assert.equal(s.of('talks.sync').length, 2);
@@ -282,6 +295,21 @@ describe('an open conversation', () => {
     assert.deepEqual([line.view().status, line.view().old, texts()], ['ready', true, ['raz']]);
   });
 
+  test('asked too often from one place: what is on the screen stays, and it asks again by itself', async () => {
+    const s = server();
+    s.jan('raz');
+    const { line, texts } = await start(s);
+    line.show();
+    await pass(20);
+    s.at.refuse = new ApiError('limit', { what: 'requests', max: 0, retryAt: null });
+    await pass(3_000);
+    assert.deepEqual([texts(), line.view().status], [['raz'], 'ready']);
+    s.at.refuse = null;
+    s.jan('dwa');
+    await pass(20_000);
+    assert.deepEqual([texts(), line.view().error], [['raz', 'dwa'], null]);
+  });
+
   test('taken out of the conversation: it says so once, shows nothing and stops asking', async () => {
     const s = server();
     s.jan('raz');
@@ -335,14 +363,100 @@ describe('sending', () => {
     const { line, texts } = await start(s);
     line.show();
     await pass(20);
-    s.at.loseAnswer = true;
+    s.at.loseAnswer = 'offline';
     line.send({ type: 'text', text: 'hej' });
     await pass(20);
-    s.at.loseAnswer = false;
+    s.at.loseAnswer = null;
     await pass(6_000);
     assert.equal(s.rows.length, 1);
     assert.equal(new Set(s.of('talks.send').map(({ onceKey }) => onceKey)).size, 1);
     assert.deepEqual(texts(), ['hej']);
+  });
+
+  test('the answer gets lost and the list brings the message: „sent” all the same, once, and nothing goes again', async () => {
+    const s = server();
+    const { line, kinds, texts } = await start(s);
+    line.show();
+    await pass(20);
+    s.at.loseAnswer = 'server';
+    line.send({ type: 'text', text: 'hej' });
+    await pass(20);
+    s.at.loseAnswer = null;
+    void line.poke();
+    await pass(20);
+    assert.deepEqual([kinds(), texts()], [['sent'], ['hej']]);
+    await pass(60_000);
+    assert.deepEqual([kinds(), s.of('talks.send').length], [['sent'], 1]);
+  });
+
+  test('the result of my own draw comes with the list when the answer gets lost', async () => {
+    const s = server();
+    const { line, kinds } = await start(s);
+    line.show();
+    await pass(20);
+    s.at.loseAnswer = 'server';
+    line.send({ type: 'draw', people: PEOPLE });
+    await pass(20);
+    void line.poke();
+    await pass(20);
+    assert.deepEqual(kinds(), ['sent', 'draw']);
+  });
+
+  test('the list was faster than the answer, and the answer is a „no”: it did arrive, so nothing failed', async () => {
+    const s = server();
+    const { line, talks, kinds, texts } = await start(s);
+    line.show();
+    await pass(20);
+    s.at.loseAnswer = 'server';
+    const key = line.send({ type: 'text', text: 'hej' })!;
+    await pass(20);
+    // The second try is refused, after the list has already brought what the first one did.
+    s.at.refuseSend = new ApiError('not_allowed', { reason: 'state' });
+    s.at.slowThere['talks.send'] = [100];
+    talks.again('t', key);
+    void line.poke();
+    await pass(1_000);
+    assert.deepEqual([kinds(), texts(), s.of('talks.send').length], [['sent'], ['hej'], 2]);
+  });
+
+  test('confirmed while nobody looked, then pushed out of the last page: it does not stand in the list for ever', async () => {
+    const s = server();
+    const { line, talks, texts } = await start(s);
+    s.jan('a');
+    const close = line.show();
+    await pass(20);
+    close();
+    talks.send('t', { type: 'text', text: 'moja' });
+    await pass(100);
+    for (const text of ['b', 'c', 'd', 'e']) s.jan(text);
+    s.at.fresh = true;
+    line.show();
+    await pass(20);
+    s.at.fresh = false;
+    assert.deepEqual(texts(), ['c', 'd', 'e']);
+    assert.deepEqual(talks.outgoing('t'), []);
+    void line.loadOlder();
+    await pass(20);
+    assert.deepEqual(texts(), ['a', 'moja', 'b', 'c', 'd', 'e']);
+  });
+
+  test('too many at once, as after a long time without a connection: it waits its turn instead of failing', async () => {
+    const s = server();
+    const { line, texts, kinds } = await start(s);
+    line.show();
+    await pass(20);
+    s.at.limitUntil = START + 40_000;
+    line.send({ type: 'text', text: 'raz' });
+    line.send({ type: 'text', text: 'dwa' });
+    await pass(1_000);
+    assert.deepEqual([texts(), kinds()], [['raz (waiting)', 'dwa (waiting)'], []]);
+    await pass(45_000);
+    assert.deepEqual([texts(), kinds(), s.of('talks.send').length], [['raz', 'dwa'], ['sent', 'sent'], 3]);
+    // Until tomorrow is not „in a moment”: then the person is told.
+    s.at.limitUntil = START + 24 * 3_600_000;
+    line.send({ type: 'text', text: 'trzy' });
+    await pass(100);
+    assert.deepEqual(texts(), ['raz', 'dwa', 'trzy (failed)']);
   });
 
   test('without a connection it waits as long as it has to, then goes by itself', async () => {
@@ -400,11 +514,11 @@ describe('sending', () => {
     const { line, texts } = await start(s);
     line.show();
     await pass(20);
-    s.at.loseAnswer = true;
+    s.at.loseAnswer = 'offline';
     line.send({ type: 'photo', file: new Blob(['x']), width: 4, height: 3 });
     assert.ok(line.view().items[0]?.file?.startsWith('blob:'), 'the picture from this phone');
     await pass(100);
-    s.at.loseAnswer = false;
+    s.at.loseAnswer = null;
     await pass(8_000);
     assert.deepEqual([s.at.uploads, s.rows.length, texts().length], [1, 1, 1]);
     assert.ok(line.view().items[0]?.file?.startsWith('blob:'), 'and it stays, so the picture does not blink');
@@ -432,6 +546,18 @@ describe('the phone', () => {
     await pass(100);
     assert.equal(s.of('talks.send').at(-1)?.onceKey, key);
     assert.equal(s.rows.filter(({ me }) => me).length, 1);
+  });
+
+  test('killed the very moment it was written: it is on the phone already', async () => {
+    const s = server();
+    const { line, talks, client, notes } = await start(s);
+    line.show();
+    await pass(20);
+    s.at.down = true;
+    line.send({ type: 'text', text: 'hej' });
+    assert.ok(notes.get(NOTE.outbox)?.includes('hej'));
+    talks.stop();
+    client.stop();
   });
 
   test('another person on this phone finds nothing of the last one, and nothing goes out in their name', async () => {
@@ -544,6 +670,27 @@ describe('changes', () => {
     await pass(3_000);
     off();
     assert.deepEqual([...seen], ['heart']);
+  });
+
+  test('a colour I have chosen stays, also when an answer from before it comes late', async () => {
+    const s = server();
+    const { line } = await start(s);
+    line.show();
+    await pass(20);
+    const themes: (string | undefined)[] = [];
+    line.subscribe(() => themes.push(line.view().talk?.theme));
+    // Somebody else has just changed it, and that answer is on its way.
+    s.at.theme = 'sand';
+    s.at.slow['talks.sync'] = [300];
+    void line.poke();
+    await pass(20);
+    void line.change('talks.update', { theme: 'lilac' });
+    await pass(2_000);
+    assert.deepEqual(themes.filter((theme, i) => theme !== themes[i - 1]), ['lilac']);
+    // What somebody changes later is not covered by mine.
+    s.at.theme = 'rose';
+    await pass(3_000);
+    assert.equal(line.view().talk?.theme, 'rose');
   });
 
   test('refused: it goes back and the caller learns why', async () => {

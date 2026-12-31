@@ -64,6 +64,21 @@ describe('what comes in', () => {
     assert.equal(takeOlder(state, { items: [say(1, JAN)], cursor: null }, 'before'), state);
   });
 
+  test('somebody changed a message from before the loaded ones: it waits for its page, the list has no hole', () => {
+    const state = { ...opened(say(8, JAN), say(9, ME)), older: 'x' };
+    const liked = say(3, JAN, { reactions: [{ personId: 'ewa', name: 'Ewa', me: false, key: 'heart' }] });
+    const next = take(state, answer({ messages: [liked, say(10, EWA)] })).state;
+    assert.deepEqual(nos(next), [8, 9, 10]);
+    // The page may have left the server before the heart did.
+    const near = takeOlder(next, { items: [say(7, ME), say(6, JAN)], cursor: 'y' }, 'x');
+    assert.deepEqual(nos(near), [6, 7, 8, 9, 10], 'not in this page: still waiting');
+    const far = takeOlder(near, { items: [say(5, JAN), say(4, ME), say(3, JAN)], cursor: null }, 'y');
+    assert.deepEqual(nos(far), [3, 4, 5, 6, 7, 8, 9, 10]);
+    assert.equal(far.messages[0]?.reactions.length, 1, 'what came later wins over the page');
+    assert.deepEqual(nos(take(next, answer({ fresh: true, messages: [say(12, JAN)], older: 'z' })).state), [12]);
+    assert.deepEqual(nos(takeOlder(take(next, answer({ fresh: true, messages: [say(12, JAN)], older: 'z' })).state, { items: [say(11, JAN), say(3, JAN)], cursor: null }, 'z')), [3, 11, 12]);
+  });
+
   test('how far I have read never goes back', () => {
     assert.equal(take({ ...opened(say(5, JAN)), readTo: 5 }, answer({ readTo: 3 })).state.readTo, 5);
     assert.equal(take({ ...opened(say(5, JAN)), readTo: 5 }, answer({ readTo: 7 })).state.readTo, 7);
@@ -180,6 +195,13 @@ describe('what stands on the screen', () => {
     assert.deepEqual(before.map(({ key, state }) => [key, state]), [['m1', 'sent'], ['x', 'sent'], ['m3', 'sent']]);
     const after = itemsOf(drawing(opened(say(1, JAN), say(2, ME, { id: 'real', key: 'x' }), say(3, JAN)), { out: [sent] }));
     assert.deepEqual(after.map(({ key }) => key), ['m1', 'x', 'm3']);
+  });
+
+  test('confirmed, but from before the loaded ones: it belongs to history, not above the first row', () => {
+    const state = { ...opened(say(8, JAN), say(9, JAN)), older: 'x' };
+    const mine = write({ type: 'text', text: 'stara' }, { message: say(4, ME, { key: 'k' }) });
+    assert.deepEqual(itemsOf(drawing(state, { out: [mine] })).map(({ message }) => message.no), [8, 9]);
+    assert.deepEqual(itemsOf(drawing({ ...state, older: null }, { out: [mine] })).map(({ message }) => message.no), [4, 8, 9]);
   });
 
   test('the list has it, the answer got lost: still one row', () => {

@@ -22,6 +22,8 @@ const RETRY_MS = [2_000, 4_000, 8_000, 15_000, 30_000] as const;
 const delayFor = (tries: number): number => RETRY_MS[Math.min(tries, RETRY_MS.length) - 1] ?? 2_000;
 /** A server that breaks this many times on one message will not take it. Without a connection it waits as long as it has to. */
 const MAX_BREAKS = 5;
+/** A limit that ends sooner than this ends by itself: whoever wrote a lot without a connection only waits. */
+const SOON_MS = 90_000;
 /** Nobody pressed a key for this long: no longer typing. */
 const TYPING_MS = 4_000;
 /** The server forgets the key of a call after a day. Then nobody can tell whether it arrived, so a person decides. */
@@ -31,6 +33,8 @@ const MAX_PAGES_TO_FIND = 10;
 const MAX_DRAFTS = 20;
 /** Away for this long: what came in the meantime is „nowe”, not a row of buzzes. */
 const AWAY_MS = 30_000;
+/** Too many questions from one place: nothing about this conversation or this message, so it is asked again. */
+const isCrowd = (error: ApiError): boolean => isApiError(error, 'limit') && error.details.what === 'requests';
 const NOT_SIGNED_IN = new ApiError('not_signed_in', {});
 const OFFLINE = new ApiError('offline', {});
 
@@ -166,6 +170,8 @@ export class Talks {
     };
     this.#byHand.add(out.key);
     this.#put(talkId, [...this.outgoing(talkId), out]);
+    // The phone may kill the app the very next moment.
+    this.#save();
     void this.#run(talkId);
     return out.key;
   }
@@ -187,12 +193,12 @@ export class Talks {
     return true;
   }
 
-  /** The list has these: whatever we were still sending has arrived. */
-  settle(talkId: Id, messages: readonly TalkMessage[]): readonly Outgoing[] {
+  /** The list has these: whatever we were still sending has arrived. `known` were confirmed before the list was asked for, so it says all there is to say about them. */
+  settle(talkId: Id, messages: readonly TalkMessage[], known: ReadonlySet<string>): readonly Outgoing[] {
     const list = this.outgoing(talkId);
     if (!list.length) return NO_OUT;
     const there = new Set(messages.flatMap(({ id, key }) => (key ? [id, key] : [id])));
-    const done = list.filter(({ key, message }) => there.has(key) || (message && there.has(message.id)));
+    const done = list.filter(({ key, message }) => known.has(key) || there.has(key) || (message && there.has(message.id)));
     if (done.length) this.#put(talkId, list.filter((one) => !done.includes(one)));
     return done;
   }
@@ -216,6 +222,8 @@ export class Talks {
     this.#sending.add(talkId);
     const era = this.#era;
     const mine = () => era === this.#era;
+    // The list may be faster than the answer. Then it has said „sent” already, whatever the answer is.
+    const settled = (key: string) => !this.outgoing(talkId).some((one) => one.key === key);
     const fail = (key: string, error: ApiError | null) => {
       this.#change(talkId, key, { state: 'failed', error });
       this.#lines.get(talkId)?.failed(key, error);
@@ -230,6 +238,7 @@ export class Talks {
           const message = this.#byHand.delete(key) ? await this.client.gate.run(deliver, reasonFor('talks.send')) : await deliver();
           if (!mine()) return;
           this.#breaks.delete(key);
+          if (settled(key)) continue;
           if (!message) fail(key, null);
           else {
             this.#change(talkId, key, { message });
@@ -238,9 +247,15 @@ export class Talks {
         } catch (thrown) {
           const error = asApiError(thrown);
           if (!mine()) return;
+          if (settled(key)) continue;
+          const soon = isApiError(error, 'limit') && error.details.retryAt ? Date.parse(error.details.retryAt) - this.client.serverNow() : Infinity;
+          if (soon < SOON_MS) {
+            this.#timers.set(talkId, setTimeout(() => void this.#run(talkId), Math.max(soon, 0) + 1_000));
+            return;
+          }
           const breaks = (this.#breaks.get(key) ?? 0) + 1;
           this.#breaks.set(key, breaks);
-          if (isHiccup(error) && (error.code === 'offline' || breaks < MAX_BREAKS)) {
+          if ((isHiccup(error) || isCrowd(error)) && (error.code === 'offline' || breaks < MAX_BREAKS)) {
             this.#timers.set(talkId, setTimeout(() => void this.#run(talkId), delayFor(breaks)));
             return;
           }
@@ -322,6 +337,8 @@ const forgetFile = (file: string | null): void => {
 
 export class TalkLine {
   #state: TalkState = NOTHING;
+  /** The conversation as my own change left it, until an answer that surely knows of it. */
+  #head: { talk: Talk; until: number } | null = null;
   #error: ApiError | null = null;
   /** A clear "no": nothing to show and nothing to ask again. */
   #refused = false;
@@ -420,6 +437,7 @@ export class TalkLine {
     clearTimeout(this.#timer);
     for (const file of this.#files.values()) forgetFile(file);
     this.#state = NOTHING;
+    this.#head = null;
     this.#error = null;
     this.#refused = false;
     this.#layers = [];
@@ -455,6 +473,7 @@ export class TalkLine {
     const number = ++this.#asked;
     const opening = this.#opening;
     const seen = this.#seen;
+    const known = new Set(this.talks.outgoing(this.talkId).flatMap(({ key, message }) => (message ? [key] : [])));
     this.#asking = true;
     this.#askAgain = false;
     if (this.#doing && this.#doing.until <= this.#now()) this.#doing = null;
@@ -479,7 +498,13 @@ export class TalkLine {
       }
       if (sync.messages.length || sync.talk || sync.doing.length) this.#lastNews = this.#now();
       this.#layers = this.#layers.filter(({ until }) => until === null || until > number);
-      for (const { key, file } of this.talks.settle(this.talkId, state.messages)) if (file) this.#files.set(key, file);
+      if (this.#head && this.#head.until <= number) this.#head = null;
+      for (const { key, file, message } of this.talks.settle(this.talkId, [...state.messages, ...state.aside], known)) {
+        if (file) this.#files.set(key, file);
+        // Nobody has said it yet: the answer to `talks.send` got lost.
+        const mine = message ? undefined : state.messages.find((one) => one.key === key);
+        if (mine) events.push(...onServer(mine));
+      }
       this.draw();
       this.#emit(events);
       if (told) {
@@ -489,7 +514,7 @@ export class TalkLine {
     } catch (thrown) {
       if (era !== this.#era) return;
       const error = asApiError(thrown);
-      if (isHiccup(error)) {
+      if (isHiccup(error) || isCrowd(error)) {
         this.#error = error;
         this.#tries++;
       } else refused = error;
@@ -505,6 +530,7 @@ export class TalkLine {
   #refuse(error: ApiError): void {
     const had = this.#state.talk !== null;
     this.#state = NOTHING;
+    this.#head = null;
     this.#layers = [];
     this.#rows.clear();
     this.#error = error;
@@ -591,7 +617,7 @@ export class TalkLine {
     return key;
   }
   sent(message: TalkMessage): void {
-    this.#emit([{ type: 'sent', message }, ...(message.content.type === 'draw' ? [{ type: 'draw', message } as const] : [])]);
+    this.#emit(onServer(message));
     if (this.#open) void this.poke();
   }
   failed(key: string, error: ApiError | null): void {
@@ -639,7 +665,7 @@ export class TalkLine {
     const era = this.#era;
     const outcome = await this.talks.client.write(method, { ...args, talkId: this.talkId } as unknown as ArgsOf<M>);
     if (outcome.ok && era === this.#era && this.#state.talk) {
-      this.#state = { ...this.#state, talk: outcome.value as Talk };
+      this.#head = { talk: outcome.value as Talk, until: this.#asked + 1 };
       this.draw();
       void this.poke();
     }
@@ -665,13 +691,14 @@ export class TalkLine {
     for (const item of drawn) rows.set(item.key, sameRow(this.#rows.get(item.key), item));
     this.#rows = rows;
     const items = [...rows.values()];
-    const people = state.talk?.people ?? [];
+    const talk = this.#head?.talk ?? state.talk;
+    const people = talk?.people ?? [];
     const missing = this.talks.client.person === null ? NOT_SIGNED_IN : !this.talks.client.online ? OFFLINE : this.#refused || this.#tries > 2 ? this.#error : null;
     const next: TalkView = {
       status: state.cursor !== null ? 'ready' : missing ? 'error' : 'loading',
       error: state.cursor !== null ? this.#error : missing,
       old: state.cursor !== null && !this.talks.client.online,
-      talk: share(before.talk, state.talk),
+      talk: share(before.talk, talk),
       items: items.length === before.items.length && items.every((item, i) => item === before.items[i]) ? before.items : items,
       doing: share(before.doing, state.doing.flatMap(({ personId, what }) => {
         const person = people.find(({ id }) => id === personId);
@@ -687,6 +714,8 @@ export class TalkLine {
     for (const watcher of [...this.#watchers]) watcher();
   }
 }
+
+const onServer = (message: TalkMessage): TalkEvent[] => [{ type: 'sent', message }, ...(message.content.type === 'draw' ? [{ type: 'draw', message } as const] : [])];
 
 /** The old row when nothing in it changed, so that React skips it. */
 function sameRow(before: TalkItem | undefined, now: TalkItem): TalkItem {
