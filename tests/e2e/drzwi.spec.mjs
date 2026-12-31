@@ -99,16 +99,19 @@ test('kulka menu idzie za palcem, a drzwi otwierają się tam, gdzie ją puszczo
 });
 
 test('palec w bok zmienia zakładkę, a cofnięty zostaje', ready, async (h) => {
-  // On the words at the top: lower down there are rows of cards that move sideways by themselves.
-  const from = await screen(h, 'guest.city').getByRole('heading').first().evaluate((it) => ({ x: 330, y: it.getBoundingClientRect().top + it.clientHeight / 2 }));
-  await h.drag(from, [-40, 0], { ms: 300, rest: 200 });
+  // Not on „Odkrywaj”: there a finger sideways goes to the next place. And not towards „Profil”: the panel comes only out of its icon.
+  await h.page.locator('[data-tab="guest.crew"]').tap();
+  await expect(lit(h)).toHaveText('Znajomi');
+  await h.wait(900);
+  const from = await screen(h, 'guest.crew').getByRole('heading').first().evaluate((it) => ({ x: 60, y: it.getBoundingClientRect().top + it.clientHeight / 2 }));
+  await h.drag(from, [40, 0], { ms: 300, rest: 200 });
   await h.wait(700);
-  await expect(lit(h)).toHaveText('Odkrywaj');
-  await h.drag(from, [-230, 0], { ms: 160 });
-  await expect(lit(h)).toHaveText('W pobliżu');
+  await expect(lit(h)).toHaveText('Znajomi');
+  await h.drag(from, [230, 0], { ms: 160 });
+  await expect(lit(h)).toHaveText('Skanuj');
 });
 
-test('awatar w Firmie: panel nad ekranem, menu zostaje na swojej zakładce, a ze Skrzynki wraca się do panelu', ready, async (h) => {
+test('awatar w Firmie: panel nad ekranem, menu zostaje na swojej zakładce, a z Nowości wraca się do panelu', ready, async (h) => {
   await h.tap('.demo-mark');
   await h.wait(500);
   await h.tap('.demo-door >> nth=1');
@@ -119,10 +122,11 @@ test('awatar w Firmie: panel nad ekranem, menu zostaje na swojej zakładce, a ze
   await expect(panel).toBeVisible();
   await expect(lit(h)).toHaveText('Pulpit');
   await expect(h.page.locator('.nav-tab[aria-current]')).toHaveText('Pulpit');
-  await h.tap(panel.getByRole('button', { name: /^Skrzynka/ }));
-  await expect(screen(h, 'guest.inbox')).toBeVisible();
+  await h.tap(panel.getByRole('button', { name: /^Nowości/ }));
+  await expect(panel.getByRole('button', { name: 'Oznacz jako przeczytane' })).toBeVisible();
+  await expect(lit(h)).toHaveText('Pulpit');
   await h.emit('back', {});
-  await expect(panel).toBeVisible();
+  await expect(panel.getByRole('button', { name: /^Nagrody/ })).toBeVisible();
 });
 
 test('liczniki menu: sprawy w Panelu, pytania o stolik w Firmie, a przyjęte pytanie znika z licznika', ready, async (h) => {
