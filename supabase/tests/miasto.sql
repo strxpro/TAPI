@@ -152,7 +152,7 @@ select pg_temp.ok('push.unregister', not exists (select 1 from public.push_token
 select pg_temp.ok('venues.list: tylko publiczne, płatny pierwszy i oznaczony', jsonb_path_query_array(r, '$.items[*].id') = '["t-vip","t-otwarty","t-bezgodzin"]'
   and jsonb_path_query_array(r, '$.items[*].sponsored') = '[true,false,false]', jsonb_path_query_array(r, '$.items[*].id'))
   from pg_temp.call(:bartek, 'venues.list', '{"near":{"lat":50.05,"lng":19.945}}') r;
-select pg_temp.ok('wizytówka na liście ma pełny kształt', pg_temp.keys(c) = 'address cover distanceM district followed id isNew kind lat lng mine moods name offer open popular priceLevel rating saved slug sponsored stories tagline takesBookings traits visits'
+select pg_temp.ok('wizytówka na liście ma pełny kształt', pg_temp.keys(c) = 'address cover distanceM district followed hue id isNew kind lat lng mine moods name offer open popular priceLevel rating saved slug sponsored stories tagline takesBookings traits visits'
   and c -> 'rating' = '{"count":2,"average":4.5}' and c #>> '{offer,cost}' = '0' and c ->> 'stories' = 'new' and c -> 'takesBookings' = 'true' and c ->> 'visits' = '1' and c ->> 'distanceM' = '111', c)
   from pg_temp.call(:bartek, 'venues.list', '{"near":{"lat":50.05,"lng":19.945},"kinds":["cafe"]}') r, lateral (select r #> '{items,0}' c) c;
 select pg_temp.ok('szukanie bez ogonków, także po daniu', jsonb_array_length(pg_temp.call(null, 'venues.list', '{"q":"ZOLTA filizanka"}') -> 'items') = 1
@@ -172,7 +172,7 @@ select pg_temp.ok('venues.pins', jsonb_array_length(r) = 3 and pg_temp.keys(r ->
   and jsonb_path_query_array(r, '$[*] ? (@.visited == true).id') = '["t-otwarty"]' and jsonb_path_query_array(r, '$[*] ? (@.open == true).id') = '["t-otwarty","t-vip"]', r) from pg_temp.call(:bartek, 'venues.pins') r;
 select pg_temp.ok('venues.get po adresie', r ->> 'id' = 't-otwarty' and r -> 'hasMenu' = 'true' and r #>> '{booking,maxParty}' = '8' and jsonb_array_length(r -> 'offers') = 1 and jsonb_array_length(r -> 'events') = 1
   and r -> 'preview' = 'false' and r #> '{my,canReview}' = 'true' and r #>> '{my,review,author}' = 'Bartek' and r #>> '{my,nextTapAt}' is not null
-  and pg_temp.keys(r - 'x') = 'about address booking cover distanceM district email events exceptions followed hasMenu id isNew kind lat links lng mine moods my name offer offers open phone photos popular preview priceLevel rating saved slug sponsored stories tagline takesBookings timezone traits updatedAt visits week', r)
+  and pg_temp.keys(r - 'x') = 'about address booking cover distanceM district email events exceptions followed hasMenu hue id isNew kind lat links lng mine moods my name offer offers open phone photos popular preview priceLevel rating saved slug sponsored stories tagline takesBookings timezone traits updatedAt visits week', r)
   from pg_temp.call(:bartek, 'venues.get', '{"slug":"t-otwarty"}') r;
 select pg_temp.ok('szkic: zespół i admin widzą, reszta nie', pg_temp.call(:anna, 'venues.get', '{"venueId":"t-szkic"}') -> 'preview' = 'true' and pg_temp.call(:celina, 'venues.get', '{"venueId":"t-szkic"}') -> 'preview' = 'true'
   and pg_temp.call(:bartek, 'venues.get', '{"venueId":"t-szkic"}') ->> 'error' = 'not_found' and pg_temp.call(null, 'venues.get', '{"slug":"nie-ma"}') ->> 'error' = 'not_found' and pg_temp.call(null, 'venues.get') ->> 'error' = 'not_found');
