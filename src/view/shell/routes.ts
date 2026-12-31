@@ -50,7 +50,8 @@ export interface RouteParams {
 
   /** `letters`: the conversation with the venue opens over its page. */
   'guest.venue': { venueId: Id; letters?: boolean } | { slug: string };
-  'guest.menu': { venueId: Id };
+  /** `find`: the search of the menu stands open. */
+  'guest.menu': { venueId: Id; find?: boolean };
   'guest.reviews': { venueId: Id };
   'guest.event': { eventId: Id };
   'guest.stories': { venueId: Id };
