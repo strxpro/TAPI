@@ -437,6 +437,8 @@ export interface Wish {
   kind: WishKind;
   /** city: the name as typed. language: a code from `WISH_LANGUAGES` in config/business.ts. venue: its name. */
   value: string;
+  /** Only of a venue. */
+  venueId?: Id;
   at: Iso;
 }
 export interface WishCount {
@@ -451,8 +453,6 @@ export interface Device {
   type: 'iphone' | 'ipad' | 'android' | 'computer' | 'other';
   /** The app itself, or a browser. */
   app: boolean;
-  /** Only of a venue. */
-  venueId?: Id;
   /** The one asking. */
   current: boolean;
   signedInAt: Iso;
@@ -704,6 +704,15 @@ export interface VenueRef {
   logo?: Photo | null;
   /** Of every price this venue gives. */
   currency?: Currency;
+  /**
+   * From our list: a real place, described from what it says about itself in public, and nobody of it is in TAPI yet. It has no
+   * stand, points, rewards, bookings, stories and opinions: show none of them, not even as an empty field. See `VenueDetail.listing`.
+   */
+  listed?: boolean;
+  /** Invented for the demo: „Przykład” stands beside its name. */
+  sample?: boolean;
+  /** What it calls itself, „Restauracja i pizzeria”, instead of the name of the kind. `null` = the name of the kind. */
+  kindName?: L10n | null;
 }
 
 /** Enough to call and to walk there. */
@@ -718,15 +727,6 @@ export interface VenueContact extends VenueRef {
 export interface ContactCard extends VenueContact {
   tagline: L10n;
   district: string | null;
-  /**
-   * From our list: a real place, described from what it says about itself in public, and nobody of it is in TAPI yet. It has no
-   * stand, points, rewards, bookings, stories and opinions: show none of them, not even as an empty field. See `VenueDetail.listing`.
-   */
-  listed?: boolean;
-  /** Invented for the demo: „Przykład” stands beside its name. */
-  sample?: boolean;
-  /** What it calls itself, „Restauracja i pizzeria”, instead of the name of the kind. `null` = the name of the kind. */
-  kindName?: L10n | null;
   open: OpenState;
   distanceM: number | null;
   /** Only when the owner wants guests to see it. */
@@ -773,20 +773,6 @@ export interface VenueCard extends VenueRef {
   popular?: boolean;
   /** Counted from the pin: a venue in a suburb belongs to the suburb. */
   town?: TownRef | null;
-}
-
-export interface VenuePin {
-  id: Id;
-  name: string;
-  kind: VenueKind;
-  lat: number;
-  lng: number;
-  open: boolean;
-  offer: boolean;
-  sponsored: boolean;
-  visited: boolean;
-  /* Added on 31.12.2026, always sent. With them the map needs no second question. */
-  district?: string | null;
   /** It lives from selling alcohol: only in lists, on the map and in the search. Never picked, drawn, planned or advertised. */
   alcohol?: boolean;
 }
@@ -808,6 +794,20 @@ export interface VenueListing {
   phone2: string | null;
   /** The pin may be a hundred metres off: say „mniej więcej tutaj”. */
   approx: boolean;
+}
+
+export interface VenuePin {
+  id: Id;
+  name: string;
+  kind: VenueKind;
+  lat: number;
+  lng: number;
+  open: boolean;
+  offer: boolean;
+  sponsored: boolean;
+  visited: boolean;
+  /* Added on 31.12.2026, always sent. With them the map needs no second question. */
+  district?: string | null;
   traits?: VenueTrait[];
   rating?: number | null;
   /** The first photo. */
@@ -818,6 +818,8 @@ export interface VenueListing {
   /** As in `VenueRef`. */
   hue?: number | null;
   logo?: Photo | null;
+  listed?: boolean;
+  sample?: boolean;
 }
 
 export interface VenueLinks {
@@ -832,8 +834,6 @@ export interface VenueLinks {
 
 export interface VenueDetail extends VenueCard {
   about: L10n;
-  listed?: boolean;
-  sample?: boolean;
   phone: string | null;
   /** Only when the owner wants guests to see it. */
   email?: string | null;
@@ -862,6 +862,8 @@ export interface VenueDetail extends VenueCard {
   };
   /** When the venue last changed its own data: „Dane podaje lokal, zmienione 5 sty”. `null` = never since it was added. */
   updatedAt?: Iso | null;
+  /** Only when `listed`. */
+  listing?: VenueListing | null;
 }
 
 /** The latest true thing a venue has to say: an offer that works, an event to come, a story that is still there. */
@@ -876,8 +878,6 @@ export interface VenueNews {
   isNew: boolean;
 }
 export interface FollowedVenue {
-  /** Only when `listed`. */
-  listing?: VenueListing | null;
   venue: VenueCard;
   since: Iso;
   /** The bell: news go to the inbox and to the phone. */
