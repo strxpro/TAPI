@@ -36,7 +36,7 @@ export function Missing({ venue }: { venue: VenueDetail }) {
   const left = all.length - mine;
   return (
     <section className="l-part" data-part="missing">
-      <button ref={box} type="button" className="l-ice" data-press="" data-got={got || undefined} onPointerDown={() => feel(got ? 'ugiecie' : 'pekniecie')} onClick={() => router.open({ name: 'guest.map', params: { venueId: venue.id } })}>
+      <button ref={box} type="button" className="l-ice" data-press="" data-got={got || undefined} onPointerDown={() => feel(got ? 'ugiecie' : 'rysa')} onClick={() => router.open({ name: 'guest.map', params: { venueId: venue.id } })}>
         <span className="l-ice-top">
           <span>
             <strong role="heading" aria-level={2}>{t(got ? 'iceGot' : 'iceMissing')}</strong>
