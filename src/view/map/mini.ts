@@ -11,7 +11,9 @@
  */
 import type { LatLng } from '../api/contract';
 import type { MapColors } from './colors';
-import { tilesOf } from './geo';
+import { FOG } from '../config/business';
+import { smooth } from '../motion/spring';
+import { tilesOf, worldPerMetre, worldPx } from './geo';
 import { layers } from './style';
 
 /** Written by tools/mapy/wytnij.py into src/view/assets/mapy. */
@@ -179,6 +181,8 @@ export interface MiniLook extends MiniView {
   ratio?: number;
   /** Letters for the names of streets, for a picture no live map replaces. Default: no names. */
   font?: string;
+  /** The mist over the town, thin where somebody has been: like fogLayer.ts, without its billows. */
+  mist?: { opacity: number; holes: readonly LatLng[] };
 }
 
 /** Paints the town once. Returns the milliseconds it took. */
@@ -245,8 +249,37 @@ export function drawMini(canvas: HTMLCanvasElement, mini: Mini, look: MiniLook):
     }
   }
   ctx.globalAlpha = 1;
+  if (look.mist && look.mist.opacity > 0) layMist(ctx, look, look.mist, ratio);
   if (font && mini.names) writeNames(ctx, mini, { ...look, ratio, font }, { unit, left, top });
   return performance.now() - began;
+}
+
+/** Cut on a canvas of its own, and not a sharp one: it has no edges. */
+function layMist(ctx: CanvasRenderingContext2D, look: MiniLook, { opacity, holes }: { opacity: number; holes: readonly LatLng[] }, ratio: number): void {
+  const veil = document.createElement('canvas');
+  const small = Math.min(1, ratio) / 2;
+  veil.width = Math.ceil(look.width * small);
+  veil.height = Math.ceil(look.height * small);
+  const pen = veil.getContext('2d');
+  if (!pen) return;
+  pen.fillStyle = look.colors.fog;
+  pen.fillRect(0, 0, veil.width, veil.height);
+  pen.globalCompositeOperation = 'destination-out';
+  const r = FOG.clearRadiusM * 1.3 * worldPerMetre(look.center.lat) * worldPx(look.zoom) * small;
+  for (const hole of holes) {
+    const at = projectMini(look, hole);
+    const [x, y] = [at.x * small, at.y * small];
+    if (x < -r || y < -r || x > veil.width + r || y > veil.height + r) continue;
+    const gone = pen.createRadialGradient(x, y, 0, x, y, r);
+    for (let i = 0; i <= 8; i++) gone.addColorStop(i / 8, `rgba(0,0,0,${1 - smooth(smooth((i / 8) * 1.3, 0.42, 1.3), 0.08, 0.92)})`);
+    pen.fillStyle = gone;
+    pen.fillRect(x - r, y - r, 2 * r, 2 * r);
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = opacity;
+  ctx.drawImage(veil, 0, 0, ctx.canvas.width, ctx.canvas.height);
+  ctx.globalAlpha = 1;
+  veil.width = veil.height = 0;
 }
 
 /** One name of a street in a place, never upside down, never on another one. */

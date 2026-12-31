@@ -5,7 +5,7 @@ import { cityOf, KRAKOW } from './cities';
 import { groundUnder, GUEST_DARK, GUEST_LIGHT, VEIL } from './colors';
 import { copy, CREDIT, CREDIT_OSM } from './copy';
 import type { EngineEvents, MapEngine } from './engine';
-import { fogHoles } from './fog';
+import { fogHoles, samePlace } from './fog';
 import { alongM, formatDistance, lengthM } from './geo';
 import { holdGl, useOnScreen } from './gl';
 import type { CameraAt, Ground } from './ground';
@@ -108,7 +108,12 @@ export function CityMap(props: CityMapProps) {
     latest.current.onStatus?.(next);
   }, []);
 
-  const first = { colors, labelFont, motion, reducedMotion, padding, quality, label: words.map, fogOpacity: fog === undefined || picker ? null : fogOpacity };
+  const picking = Boolean(picker);
+  const holes = useMemo(() => (fog === undefined ? NO_FOG : fogHoles(fog)), [fog]);
+  const cloud = fog === undefined || picking ? null : fogOpacity;
+  const mist = useMemo(() => (cloud === null ? null : { opacity: cloud, holes: hold ? holes.filter((hole) => !samePlace(hole, hold)) : holes }), [cloud, holes, hold]);
+
+  const first = { colors, labelFont, mist, motion, reducedMotion, padding, quality, label: words.map, fogOpacity: cloud };
   const looks = useRef(first);
   useLayoutEffect(() => {
     looks.current = first;
@@ -217,7 +222,7 @@ export function CityMap(props: CityMapProps) {
     };
     const leave = holdGl({
       take() {
-        const { labelFont: font, ...options } = looks.current;
+        const { labelFont: font, mist: _, ...options } = looks.current;
         const { tilesUrl = TILES_URL } = latest.current;
         try {
           made = new ready.MapEngine({ ...options, container: box, city, start: still.current ? viewOf(still.current) : latest.current.start, tilesUrl, font }, events);
@@ -268,13 +273,10 @@ export function CityMap(props: CityMapProps) {
   useEffect(() => {
     if (still.current) still.current.hands = !fixed;
   }, [ground, fixed]);
-  useEffect(() => still.current?.setLook({ colors, font: labelFont.family, quality }), [ground, colors, labelFont, quality]);
+  useEffect(() => still.current?.setLook({ colors, font: labelFont.family, quality, mist }), [ground, colors, labelFont, quality, mist]);
   useEffect(() => engine?.setLook(colors, labelFont), [engine, colors, labelFont]);
   useEffect(() => engine?.setRoute(route ?? null), [engine, route]);
 
-  const picking = Boolean(picker);
-  const holes = useMemo(() => (fog === undefined ? NO_FOG : fogHoles(fog)), [fog]);
-  const cloud = fog === undefined || picking ? null : fogOpacity;
   useEffect(() => engine?.setFog(holes, hold, cloud), [engine, holes, hold, cloud]);
 
   /** Lets those who wait for the mist go, once the live map is out. */

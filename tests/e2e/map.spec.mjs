@@ -31,7 +31,9 @@ const lab = (h, change) => h.page.evaluate((c) => window.lab.set(c), change);
 const camera = (h) => h.page.evaluate(() => ({ ...window.lab.map().center(), zoom: window.lab.map().zoom() }));
 const until = async (h, status) => {
   await expect.poll(async () => (await logged(h, 'status')).at(-1), { timeout: 15_000 }).toBe(status);
-  await h.wait(500);
+  // The live map comes out from behind the one kept in the app when it is whole.
+  await expect(h.page.locator('.tmap[data-live]')).toHaveCount(1, { timeout: 15_000 });
+  await h.wait(600);
 };
 const look = async (h, name) => process.env.TAPI_MAP_SHOTS && h.shot(`mapa-${name}`);
 
@@ -62,18 +64,61 @@ for (const theme of ['light', 'dark']) {
 
   test(`bez sieci mapa nie jest pusta: ${theme}`, { view, offline: true, scale: 2, path: `/?fog=1&pins=60&theme=${theme}` }, async (h) => {
     await until(h, 'sketch');
-    await expect(h.page.getByRole('status')).toHaveText('Szkic mapy, nie do nawigacji');
+    await expect(h.page.getByRole('status')).toHaveText('Bez sieci: sam środek miasta');
     expect(await h.page.locator('.tmap-button').count()).toBeGreaterThan(5);
     await look(h, `szkic-${theme}`);
   });
 }
 
-test('szkic: rzeka jest widoczna', { view, offline: true, path: '/?zoom=14.6' }, async (h) => {
+const RIVER = { lat: 50.0475, lng: 19.9508 };
+test('bez sieci: na żywej mapie leży prawdziwe miasto, z rzeką', { view, offline: true, path: '/?zoom=15' }, async (h) => {
   await until(h, 'sketch');
-  const before = await colourAt(h, MIDDLE);
-  await h.page.evaluate(() => window.lab.map().flyTo({ lat: 50.0452, lng: 19.9411 }, { zoom: 15, ms: 1 }));
+  await h.page.evaluate((at) => window.lab.map().flyTo(at, { zoom: 16, ms: 1 }), RIVER);
+  await h.wait(500);
+  const [r, , blue] = await colourAt(h, MIDDLE);
+  expect(blue - r).toBeGreaterThan(80);
+});
+
+for (const [town, path] of Object.entries({ Skoczów: 'pl-skoczow', Kraków: 'pl-krakow', Bolonia: 'it-bologna', 'Santa Teresa Gallura': 'it-santa-teresa-gallura' })) {
+  test(`mapa jest, zanim obudzi się żywa: ${town}`, { view, offline: true, path: `/?town=${path}&zoom=15&live=0&pins=3` }, async (h) => {
+    await h.wait(400);
+    // Streets, houses and gardens, not one empty field: many colours on one line across the screen.
+    const colours = await h.page.evaluate(() => {
+      const canvas = [...document.querySelectorAll('.tmap-still')].at(-1);
+      const { data } = canvas.getContext('2d').getImageData(0, Math.round(canvas.height / 2), canvas.width, 1);
+      return new Set(Array.from({ length: canvas.width }, (_, i) => data.slice(i * 4, i * 4 + 3).join())).size;
+    });
+    expect(colours).toBeGreaterThan(12);
+    await expect(h.page.locator('.tmap-credit')).toHaveText('© OpenStreetMap');
+    await look(h, `w-aplikacji-${path}`);
+  });
+}
+
+test('mapa w aplikacji słucha palców: przesunięcie, rozpęd, dwa palce, stuknięcie', { view, offline: true, path: '/?zoom=15&live=0&pins=60' }, async (h) => {
   await h.wait(300);
-  expect(apart(await colourAt(h, MIDDLE), before)).toBeGreaterThan(20);
+  const before = await camera(h);
+  await h.drag(EMPTY, [0, 160], { ms: 300, rest: 200 });
+  await h.wait(300);
+  const moved = await camera(h);
+  // 160 px of a map with 512 px tiles, less the few that decide it is a push.
+  const metres = (160 * 40_075_017 * Math.cos((before.lat * Math.PI) / 180)) / (512 * 2 ** 15);
+  expect(((moved.lat - before.lat) * 111_195) / metres).toBeGreaterThan(0.9);
+  expect(((moved.lat - before.lat) * 111_195) / metres).toBeLessThan(1.02);
+  expect((await logged(h, 'move')).at(-1).byHand).toBe(true);
+  expect(await logged(h, 'tap')).toHaveLength(0);
+
+  await h.drag(EMPTY, [0, 120], { ms: 90, rest: 0 });
+  const thrown = await camera(h);
+  await h.wait(500);
+  expect((await camera(h)).lat).toBeGreaterThan(thrown.lat + 0.0001);
+
+  const between = await h.page.evaluate(() => window.lab.map().point({ lat: 50.0535, lng: 19.9455 }));
+  await h.pinch({ x: between.x, y: between.y }, 2.5);
+  await h.wait(200);
+  const now = await camera(h);
+  expect(now.zoom).toBeGreaterThan(before.zoom + 1);
+  const after = await h.page.evaluate(() => window.lab.map().point({ lat: 50.0535, lng: 19.9455 }));
+  expect(Math.hypot(after.x - between.x, after.y - between.y)).toBeLessThan(6);
 });
 
 let up = false;
@@ -238,7 +283,7 @@ test('zmiana motywu i utrata pamięci grafiki: mgła i mapa wracają', { view, n
   const dark = await colourAt(h, FOG, 40);
   expect(dark[0]).toBeLessThan(110);
   await h.page.evaluate(() => {
-    const gl = document.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context');
+    const gl = document.querySelector('.tmap-live canvas').getContext('webgl2').getExtension('WEBGL_lose_context');
     gl.loseContext();
     setTimeout(() => gl.restoreContext(), 300);
   });
@@ -258,9 +303,9 @@ test('wybrana pinezka pokazuje całą nazwę, nawet długą', { view, network, p
 
 test('schowana mapa oddaje pamięć grafiki i wraca w to samo miejsce', { view, network, path: '/?fog=1&pins=20&zoom=15' }, async (h) => {
   await until(h, 'tiles');
-  const canvases = h.page.locator('canvas');
+  const canvases = h.page.locator('.tmap-live canvas');
   await h.page.evaluate(() => {
-    window.old = document.querySelector('canvas').getContext('webgl2');
+    window.old = document.querySelector('.tmap-live canvas').getContext('webgl2');
     return window.lab.map().flyTo({ lat: 50.0535, lng: 19.95 }, { ms: 1 });
   });
   const before = await camera(h);
@@ -282,7 +327,7 @@ test('schowana mapa oddaje pamięć grafiki i wraca w to samo miejsce', { view, 
 });
 
 test('mapa i stojak: tylko jeden kontekst grafiki naraz', { view: both, network, path: '/' }, async (h) => {
-  const map = h.page.locator('.tmap-canvas canvas');
+  const map = h.page.locator('.tmap-live canvas');
   const stand = h.page.locator('.stand3d-canvas');
   await expect(map).toHaveCount(1);
   await h.tap(h.page.getByRole('button', { name: 'Stojak' }));

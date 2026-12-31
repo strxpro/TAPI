@@ -185,10 +185,11 @@ export class MapEngine implements Ground {
     map.on('sourcedata', (event) => {
       if (event.sourceId === TILES && 'tile' in event && event.tile) this.tilesCame(tileOf(event));
     });
+    // Asked on the way down: by the time the map hears of the click, the pin may have been drawn anew and stand nowhere.
+    let onPin = false;
+    this.surface.addEventListener('click', ({ target }) => (onPin = target instanceof Element && target.closest(`[${PIN_ATTRIBUTE}]`) !== null), { capture: true });
     map.on('click', (event: MapMouseEvent) => {
-      const target = event.originalEvent.target;
-      if (this.wasHeld || (target instanceof Element && target.closest(`[${PIN_ATTRIBUTE}]`))) return;
-      this.on.tap(fromLngLat(event.lngLat));
+      if (!this.wasHeld && !onPin) this.on.tap(fromLngLat(event.lngLat));
     });
     map.on('movestart', () => this.led || this.on.moveStart());
     map.on('moveend', (event) => {

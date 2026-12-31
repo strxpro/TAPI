@@ -188,14 +188,17 @@ export function MapPiece({ ref, className = '', height, tip = height / 2, full =
       if (e.pointerId !== pointerId) return;
       const [dx, dy] = [e.clientX - x0, e.clientY - y0];
       if (!pull.current) {
-        if (Math.hypot(dx, dy) < (pointerType === 'mouse' ? SLOP.mouse : SLOP.touch)) return;
+        const far = Math.hypot(dx, dy);
+        const slop = pointerType === 'mouse' ? SLOP.mouse : SLOP.touch;
+        if (far < slop) return;
         const sideways = Math.abs(dx) > Math.abs(dy);
         if (all || caught) pull.current = 'pull';
         else if (sideways) pull.current = 'pan';
         else if (dy < 0) pull.current = 'pull';
         else return stop();
         if (from === 0) locate();
-        [bx, by] = [e.clientX, e.clientY];
+        // Under the finger from where the pull began, not from where the phone has told about it.
+        [bx, by] = [x0 + (dx * slop) / far, y0 + (dy * slop) / far];
         from = open.p;
         const here = city.current;
         if (pull.current === 'pan' && here) start = { ...tilesOf(here.center()), tile: 512 * 2 ** (here.zoom() - 14), zoom: here.zoom() };

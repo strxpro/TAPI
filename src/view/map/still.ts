@@ -15,6 +15,8 @@ export interface StillLook {
   /** For the names of streets. */
   font: string;
   quality: 'high' | 'low';
+  /** `null`: no mist. */
+  mist: { opacity: number; holes: readonly LatLng[] } | null;
 }
 
 /** Where a picture was drawn: what stood in its middle, how close, and where that middle was. */
@@ -147,8 +149,8 @@ export class StillMap implements Ground {
   }
 
   setLook(look: StillLook): void {
-    const { colors, font, quality } = this.#look;
-    if (look.colors === colors && look.font === font && look.quality === quality) return;
+    const { colors, font, quality, mist } = this.#look;
+    if (look.colors === colors && look.font === font && look.quality === quality && look.mist === mist) return;
     this.#look = look;
     this.#farAt = null;
     this.#draw();
@@ -331,11 +333,13 @@ export class StillMap implements Ground {
     if (!before) return;
     const now = { x: event.clientX, y: event.clientY };
     if (!this.#held && this.#fingers.size === 1) {
-      if (Math.hypot(now.x - before.x, now.y - before.y) < SLOP) return;
-      this.#held = this.#byHand = true;
+      const far = Math.hypot(now.x - before.x, now.y - before.y);
+      if (far < SLOP) return;
       clearTimeout(this.#long);
-      this.#fingers.set(event.pointerId, now);
-      return this.#on.moveStart();
+      this.#on.moveStart();
+      // The ground takes the finger where the push began, not where the phone has told about it.
+      before.x += ((now.x - before.x) * SLOP) / far;
+      before.y += ((now.y - before.y) * SLOP) / far;
     }
     this.#held = this.#byHand = true;
     const [a, b] = [...this.#fingers.entries()].map(([id, at]) => (id === event.pointerId ? [at, now] : [at, at]));
@@ -414,9 +418,9 @@ export class StillMap implements Ground {
   /** What is on the screen, as sharp as the live map. */
   #draw(): void {
     if (!this.#mini || !this.#width || !this.#height || this.#hidden) return;
-    const { colors, font, quality } = this.#look;
+    const { colors, font, quality, mist } = this.#look;
     drawMini(this.#near, this.#mini, {
-      center: toLatLng(this.#at), zoom: this.#at.zoom, width: this.#width, height: this.#height, padding: this.#padding, colors, font,
+      center: toLatLng(this.#at), zoom: this.#at.zoom, width: this.#width, height: this.#height, padding: this.#padding, colors, font, ...(mist ? { mist } : {}),
       ratio: Math.min(window.devicePixelRatio || 1, quality === 'low' ? 1.25 : 2),
     });
     const [mx, my] = this.#middle();
@@ -437,8 +441,9 @@ export class StillMap implements Ground {
     const width = (mini.size[0] / units) * tile;
     const height = (mini.size[1] / units) * tile;
     const middle = { x: mini.at[0] + mini.size[0] / units / 2, y: mini.at[1] + mini.size[1] / units / 2 };
+    const { colors, mist } = this.#look;
     drawMini(this.#far, mini, {
-      center: toLatLng(middle), zoom, width, height, colors: this.#look.colors,
+      center: toLatLng(middle), zoom, width, height, colors, ...(mist ? { mist } : {}),
       ratio: Math.min(1.5, Math.sqrt(FAR_PIXELS[this.#look.quality] / (width * height))),
     });
     this.#far.style.width = `${width}px`;
