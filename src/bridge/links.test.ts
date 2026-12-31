@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { makeLink, parseLink, type LinkKind } from '../view/api/contract';
-import { isAllowedOutside, isOwnDocument, mailOf, mapsUrl, openedLink } from './links';
+import { isAllowedOutside, isLoginBack, isOwnDocument, loginHome, loginReturn, mailOf, mapsUrl, openedLink } from './links';
 
 test('only our own address is our document', () => {
   for (const url of ['https://tapi.local', 'https://tapi.local/', 'https://tapi.local/#/miasto', 'https://tapi.local?x=1']) {
@@ -100,4 +100,41 @@ test('every link the app makes comes back as the same link', () => {
     assert.ok(opened, kind);
     assert.deepEqual(parseLink(opened), { kind, code });
   }
+});
+
+const WORD = 'a'.repeat(21) + '-_' + 'B'.repeat(20);
+
+test('coming back from Google or Apple is read from every build, and is never a page to open', () => {
+  const end = `tapi://auth/${WORD}?code=1234&x=%20y`;
+  for (const url of [end, `${end}#`, `exp://abc-anonymous-8081.exp.direct/--/auth/${WORD}?code=1234&x=%20y`, `exps://u.expo.dev/3f2b/--/auth/${WORD}?code=1234&x=%20y#error=1`]) {
+    assert.equal(loginReturn(url), end, url);
+    assert.equal(openedLink(url), null, url);
+  }
+  assert.equal(loginReturn(`tapi://auth/${WORD}`), `tapi://auth/${WORD}`);
+  for (const url of [
+    null,
+    '',
+    'tapi://auth/',
+    'tapi://auth/krotkie?code=1',
+    `tapi://auth/${WORD}/more?code=1`,
+    `tapi://auth/${'a'.repeat(65)}?code=1`,
+    `tapi://s/${WORD}?code=1`,
+    `https://tapi.app/auth/${WORD}?code=1`,
+    `https://evil.com/--/auth/${WORD}?code=1`,
+    `javascript://auth/${WORD}`,
+    `tapi://auth/${WORD}?code=${'1'.repeat(4096)}`,
+  ]) {
+    assert.equal(loginReturn(url), null, String(url));
+  }
+});
+
+test('nobody is sent back to a phone on a home network, and only to our own address', () => {
+  assert.equal(loginHome('tapi://auth/'), 'tapi://auth/');
+  assert.equal(loginHome('exp://abc-anonymous-8081.exp.direct/--/auth/'), 'exp://abc-anonymous-8081.exp.direct/--/auth/');
+  for (const made of ['exp://192.168.0.5:8081/--/auth/', 'exp://3232235525:8081/--/auth/', 'exp://[fe80::1]:8081/--/auth/', 'https://evil.com/auth/', 'tapi://auth', 'tapi:///auth/', '']) {
+    assert.equal(loginHome(made), null, made);
+  }
+  assert.ok(isLoginBack(`tapi://auth/${WORD}`, 'tapi://auth/'));
+  for (const back of ['tapi://auth/', `tapi://auth/${WORD}?x=1`, `tapi://auth/${WORD}/x`, `https://evil.com/${WORD}`, `xtapi://auth/${WORD}`]) assert.ok(!isLoginBack(back, 'tapi://auth/'), back);
+  assert.ok(!isLoginBack(`tapi://auth/${WORD}`, null));
 });
