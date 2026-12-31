@@ -1,10 +1,11 @@
 /** „Poziom”: the way up as pins that grow, the weeks in a row, where points come from and where every one of them went. */
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { data, useQuery } from '../../api';
 import type { LedgerEntry, PointsSummary, Streak } from '../../api/contract';
 import { LEVELS, POINTS } from '../../config/business';
 import { useFormat, useT } from '../../i18n/core';
-import { Icon, Offline, PinShape, pinPath, Problem, Wait, Wiersz, ZnakLokalu } from '../../kit';
+import { feel, Icon, Offline, PinShape, pinPath, Problem, Wait, Wiersz, ZnakLokalu } from '../../kit';
+import { walk } from '../../kit/Pasek';
 import { router, sheets } from '../../shell/app';
 import type { CardProps } from '../../shell/cards';
 import { levelShare } from '../../shell/Corner';
@@ -35,25 +36,29 @@ export default function Level({ session }: CardProps) {
   );
 }
 
-/** Five levels, each pin bigger than the one before; the one I am filling now fills in front of my eyes. */
+/** Five levels, each pin bigger than the one before; the one I am filling now fills in front of my eyes. A touched pin says what it is and how far. */
 function Ladder({ points }: { points?: PointsSummary }) {
   const t = useT(copy);
   const f = useFormat();
-  const now = points?.level.level ?? 1;
+  const now = points?.level.level;
+  const [picked, pick] = useState(now ?? 1);
   const share = points ? levelShare(points.level) : 0;
+  const one = LEVELS.find(({ level }) => level === picked);
+  const left = (one?.from ?? 0) - (points?.level.earned ?? 0);
   return (
-    <ol className="me-ladder" {...barwa(91)}>
-      {LEVELS.map(({ level, from, name }, i) => {
-        const size = 34 + i * 9;
-        const full = level < now ? 1 : level === now ? share : 0;
-        return (
-          <li key={level} aria-current={points && level === now ? 'step' : undefined}>
-            <span style={{ width: size, height: (size * 23) / 22, clipPath: `path('${pinPath(size)}')` }}><i style={{ '--share': full, '--i': i } as CSSProperties} /></span>
-            <b>{f.pick(name)}</b><small>{level === 1 ? t('fromStart') : f.points(from)}</small>
-          </li>
-        );
-      })}
-    </ol>
+    <section className="u-group" {...barwa(91)}>
+      <div className="me-ladder" role="radiogroup" aria-label={t('rLevel')} onKeyDown={walk}>
+        {LEVELS.map(({ level, name }, i) => {
+          const size = 34 + i * 9;
+          return (
+            <button key={level} type="button" role="radio" aria-checked={level === picked} aria-label={f.pick(name)} tabIndex={level === picked ? 0 : -1} data-press="" onClick={() => { feel(level === picked ? 'dotyk' : 'przeskok'); pick(level); }}>
+              <span style={{ width: size, height: (size * 23) / 22, clipPath: `path('${pinPath(size)}')` }}><i style={{ '--share': !now || level > now ? 0 : level < now ? 1 : Math.max(0.06, share), '--i': i } as CSSProperties} /></span>
+            </button>
+          );
+        })}
+      </div>
+      {one ? <p key={picked} className="me-rung k-quick" role="status"><b>{f.pick(one.name)}</b><span>{picked === now ? t('here') : now && left <= 0 ? t('levelDone') : now ? t('missing', { points: f.points(left) }) : one.from ? t('levelFrom', { points: f.points(one.from) }) : t('fromStart')}</span></p> : null}
+    </section>
   );
 }
 

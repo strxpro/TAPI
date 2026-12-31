@@ -72,7 +72,8 @@ export function Room({ title, hue, home, open, instant, onWish, onGone, children
     const other = block?.querySelector<HTMLElement>('[data-title]');
     let name: Way['name'] = null;
     if (word && other) {
-      word.style.transform = '';
+      const head = page.current?.previousElementSibling as HTMLElement;
+      word.style.transform = head.style.transform = '';
       const [a, b] = [other.getBoundingClientRect(), word.getBoundingClientRect()];
       name = { x: a.left - b.left, y: a.top - b.top, scale: parseFloat(getComputedStyle(other).fontSize) / (parseFloat(getComputedStyle(word).fontSize) || 1) };
     }
@@ -85,9 +86,11 @@ export function Room({ title, hue, home, open, instant, onWish, onGone, children
     if (!el || !page.current) return;
     const a = lead.p;
     const word = el.querySelector<HTMLElement>('.ty-room-name > *');
+    const head = page.current.previousElementSibling as HTMLElement;
+    const back = head.firstElementChild as HTMLElement;
     const rest = lead.still && lag.still && a === 1 && lag.p === 1;
     if (rest || !way || calm()) {
-      el.style.clipPath = el.style.opacity = page.current.style.opacity = page.current.style.transform = '';
+      el.style.clipPath = el.style.opacity = page.current.style.opacity = page.current.style.transform = head.style.transform = back.style.opacity = '';
       if (word) word.style.transform = '';
       if (!rest && calm()) el.style.opacity = String(a);
       return;
@@ -95,9 +98,12 @@ export function Room({ title, hue, home, open, instant, onWish, onGone, children
     el.style.clipPath = `path('${pathOf(way.to.map((v, i) => lerp(way.from[i]!, v, lerp(a, lag.p, way.far[i]!))))}')`;
     // The block shines through at the very end, in the same place, shape and colour: there is no seam.
     el.style.opacity = String(smooth(a, 0, 0.14));
-    page.current.style.opacity = String(smooth(a, 0.42, 0.92));
-    page.current.style.transform = `translateY(${((1 - a) * 90).toFixed(1)}px)`;
-    if (word && way.name) word.style.transform = `translate(${lerp(way.name.x, 0, a).toFixed(1)}px,${lerp(way.name.y, 0, a).toFixed(1)}px) scale(${lerp(way.name.scale, 1, a).toFixed(4)})`;
+    // The head rides on the upper edge and the page hangs under it, so the title never crosses the words of the page.
+    const down = lerp(way.name?.y ?? 0, 0, a);
+    page.current.style.opacity = back.style.opacity = String(smooth(a, 0.42, 0.92));
+    page.current.style.transform = `translateY(${Math.max(down, (1 - a) * 90).toFixed(1)}px)`;
+    head.style.transform = `translateY(${down.toFixed(1)}px)`;
+    if (word && way.name) word.style.transform = `translateX(${lerp(way.name.x, 0, a).toFixed(1)}px) scale(${lerp(way.name.scale, 1, a).toFixed(4)})`;
   };
 
   // Follows the wish, from wherever it is now.
@@ -192,7 +198,7 @@ export function Room({ title, hue, home, open, instant, onWish, onGone, children
       const moved = last[0] - from.y;
       if (from.caught) mute = true;
       const touched = from.caught && Math.abs(moved) < 6;
-      const closes = touched ? !latest.current.open : began > 0.96 ? moved + speed * 0.16 > CLOSES && speed > -200 : speed > 260 || (speed > -260 && body.lead.p < 0.5);
+      const closes = touched ? !latest.current.open : began > 0.96 ? moved + speed * 0.16 > CLOSES && speed > -200 : speed > 260 || (speed > -260 && (moved > 48 || (moved > -48 && body.lead.p < 0.5)));
       if (closes && !touched) feel('rozped');
       const v = clamp(-speed / reach(), -6, 6);
       body.landed = false;

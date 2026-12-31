@@ -74,7 +74,7 @@ function Everything({ session, active }: { session: Session; active: boolean }) 
   const own = Boolean(me?.termsAccepted && !me.blocked);
   return (
     <>
-      <div className="ty-page">
+      <div className="ty-page" data-guest={me ? undefined : ''}>
         <header className="ty-top"><Nazwa max={64} lines={1} height={60}>{me?.name || t('hey')}</Nazwa></header>
         <Me session={session} active={active} own={own} />
         {me?.deletion ? <Going deletion={me.deletion} /> : null}
@@ -253,8 +253,8 @@ function Plans({ own }: { own: boolean }) {
   const plans = useQuery('plans.mine', {}, { enabled: own }).data?.items;
   const next = plans?.[0];
   return (
-    <Block id="plans" at={4} big={own ? (plans ? String(plans.length) : null) : ''} sub={next ? f.day(next.date, { now: data.serverNow() }) : t('planDay')}>
-      <span className="ty-route" data-art="" aria-hidden="true"><Icon name="route" size={40} weight={2.2} /></span>
+    <Block id="plans" at={4} big={!own ? '' : !plans ? null : plans.length ? String(plans.length) : ''} sub={next ? f.day(next.date, { now: data.serverNow() }) : t('planDay')}>
+      <span className="ty-route" data-art="" aria-hidden="true"><Icon name="route" size={34} weight={2.2} /></span>
     </Block>
   );
 }
@@ -263,7 +263,7 @@ function News({ own, unread }: { own: boolean; unread: number }) {
   const t = useT(copy);
   return (
     <Block id="news" at={5} big={own ? String(unread) : ''} sub={own ? t(unread ? 'unreadWord' : 'quietWord') : t('newsHint')}>
-      <span className="ty-bell" data-rings={unread > 0 || undefined} data-art="" aria-hidden="true"><Icon name="bell" size={34} weight={2.2} /></span>
+      <span className="ty-bell" data-rings={unread > 0 || undefined} data-art="" aria-hidden="true"><Icon name="bell" size={30} weight={2.2} /></span>
     </Block>
   );
 }

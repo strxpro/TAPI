@@ -50,7 +50,7 @@
 .ty-cell[data-cell=news] { grid-area: n; }
 .ty-block { position: relative; flex: 1; min-width: 0; display: flex; align-items: flex-end; padding: 11px 14px; border-radius: 26px; background: var(--full); color: var(--onfull); text-align: start; }
 .ty-words { position: relative; z-index: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
-.ty-words b { font: 860 1.1875rem/1.05 var(--font-head); letter-spacing: -.025em; overflow-wrap: anywhere; }
+.ty-words b { font: 860 min(1.1875rem, 5.4vw)/1.05 var(--font-head); letter-spacing: -.025em; overflow-wrap: anywhere; }
 .ty-words strong { font: 900 2.75rem/.92 var(--font-head); letter-spacing: -.045em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ty-words strong[data-long] { font-size: 2rem; line-height: 1.05; }
 .ty-words strong:empty { display: none; }
@@ -73,7 +73,7 @@
 .ty-dot { position: relative; flex: none; display: grid; place-items: center; overflow: hidden; background: var(--glow); color: var(--ink); }
 .ty-dot > .k-photo { position: absolute; inset: 0; min-height: 0; border-radius: 0; background: none; }
 /* A ticket: bitten on both sides. */
-[data-cell=coupons] strong[data-long] { font-size: 1.8125rem; }
+[data-cell=coupons] strong[data-long] { font-size: min(1.8125rem, 7.5vw); }
 [data-cell=coupons] > .ty-block {
   --bite: radial-gradient(circle 9px at 0 40%, transparent 94%, black), radial-gradient(circle 9px at 100% 40%, transparent 94%, black);
   border-radius: 22px; -webkit-mask: var(--bite); mask: var(--bite); -webkit-mask-composite: source-in; mask-composite: intersect;
@@ -81,7 +81,7 @@
 /* The album. */
 [data-cell=album] > .ty-block { flex-direction: column; align-items: flex-start; justify-content: space-between; border-radius: 26px 26px 26px 60px; }
 [data-cell=album] .ty-words { flex-direction: row; align-items: baseline; gap: 10px; align-self: flex-end; }
-[data-cell=album] strong { font-size: 1.75rem; }
+[data-cell=album] strong { font-size: min(1.75rem, 8vw); }
 .ty-row { display: flex; width: 100%; justify-content: space-between; }
 .ty-row > * + * { margin-left: -6px; }
 .ty-wait { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-dasharray: 6 6; overflow: visible; opacity: .75; }
@@ -90,9 +90,9 @@
 [data-cell=plans] b, [data-cell=news] b { grid-column: 1 / -1; padding-right: 44px; }
 [data-cell=plans] strong, [data-cell=news] strong { font-size: 2.125rem; line-height: 1; }
 [data-cell=plans] > .ty-block { border-radius: 60px 26px 26px 26px; }
-.ty-route { position: absolute; right: 14px; top: 13px; }
+.ty-route { position: absolute; right: 12px; top: 10px; }
 [data-cell=news] > .ty-block { border-radius: 26px 26px 6px 26px; }
-.ty-bell { position: absolute; right: 14px; top: 13px; transform-origin: 50% 0; }
+.ty-bell { position: absolute; right: 12px; top: 10px; transform-origin: 50% 0; }
 .ty-bell[data-rings] > .k-icon { transform-origin: 50% 6%; animation: ty-swing 900ms 620ms ease-in-out; }
 @keyframes ty-swing { 0%, 100% { rotate: 0deg; } 18% { rotate: 20deg; } 38% { rotate: -16deg; } 58% { rotate: 10deg; } 78% { rotate: -5deg; } }
 
@@ -104,7 +104,7 @@
 .ty-switch > span { width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; background: var(--surf); color: var(--ink); transition: transform 360ms var(--ease-spring), background-color 180ms linear, color 180ms linear; }
 .ty-switch:active > span { transform: scale(.86); transition-duration: var(--press); }
 .ty-switch[data-on] > span { background: var(--ink); color: var(--mist); }
-.ty-switch > small { max-width: 100%; padding: 0 1px; font-size: var(--t-note); font-weight: 740; line-height: 1.1; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ty-switch > small { max-width: 100%; padding: 0 1px; font-size: min(var(--t-note), 3.35vw); font-weight: 740; line-height: 1.1; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ty-switch b { font: 900 1.125rem/1 var(--font-head); letter-spacing: -.01em; }
 /* The sun loses its rays, and what bites into it makes it a moon. */
 .ty-sun { position: relative; width: 26px; height: 26px; display: block; }
@@ -136,18 +136,25 @@
 .ty-room-page { flex: 1; min-height: 0; padding: 14px 18px calc(var(--bar-top) + 18px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; border-radius: 30px 30px 0 0; background: var(--paper); color: var(--ink); }
 .ty-room-page::-webkit-scrollbar { display: none; }
 
-/* ── the way up ── */
-.me-ladder { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; align-items: end; gap: 6px 4px; margin: 0; padding: 8px 0 4px; list-style: none; }
-.me-ladder > li { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; min-width: 0; text-align: center; color: var(--sub); }
-.me-ladder > li > span { position: relative; margin-bottom: 4px; background: var(--field); }
-.me-ladder > li > span > i { position: absolute; inset: 0; background: var(--full); transform: translateY(calc((1 - var(--share)) * 100%)); animation: ty-fill 900ms calc(200ms + var(--i) * 110ms) var(--ease-spring) backwards; }
-.me-ladder b { font-size: var(--t-note); font-weight: 800; line-height: 1.1; overflow-wrap: anywhere; hyphens: auto; }
-.me-ladder small { font-size: var(--t-note); font-weight: 620; line-height: 1.1; }
-.me-ladder > li[aria-current] { color: var(--ink); }
+/* ── the way up: five pins, each bigger; the touched one tells about itself ── */
+.me-ladder { display: flex; align-items: flex-end; justify-content: space-between; min-height: 84px; padding-top: 6px; }
+.me-ladder > button { position: relative; flex: 1 1 auto; display: grid; place-items: end center; min-height: 78px; transition: transform 380ms var(--ease-spring); transform-origin: 50% 100%; }
+.me-ladder > button > span { position: relative; background: var(--field); }
+.me-ladder > button > span > i { position: absolute; inset: 0; background: var(--full); transform: translateY(calc((1 - var(--share)) * 100%)); animation: ty-fill 900ms calc(200ms + var(--i) * 110ms) var(--ease-spring) backwards; }
+.me-ladder > button[aria-checked=true] { transform: translateY(-5px) scale(1.12); }
+.me-ladder > button[aria-checked=true] > span { background: color-mix(in srgb, var(--full) 34%, var(--paper)); }
+.me-ladder > button:active { transform: scale(.92); transition-duration: var(--press); }
+.me-rung { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; padding: 0 2px; }
+.me-rung b { font: 900 1.875rem/1.05 var(--font-head); letter-spacing: -.04em; }
+.me-rung span { font-size: 1.0625rem; font-weight: 720; color: var(--sub); }
 
+/* Nobody is signed in: the button below needs its room. */
+.ty-page[data-guest] .ty-pin { zoom: .84; }
+.ty-page[data-guest] > .ty-board { grid-template-rows: minmax(100px, 1.2fr) minmax(82px, 1fr) minmax(64px, .7fr); padding-top: 12px; gap: 8px; }
+.ty-page[data-guest] .ty-row { zoom: .84; }
 /* Low phones: less air, the same things. */
 @media (max-height: 700px) { .ty-pin { zoom: .8; } .ty-edit { left: 68px; } .ty-board { padding-top: 6px; } }
 @media (prefers-reduced-motion: reduce) {
-  .ty-cell, .ty-pin-full > i, .ty-hop, .ty-ring, .ty-bell > .k-icon, .me-ladder > li > span > i { animation: none; }
+  .ty-cell, .ty-pin-full > i, .ty-hop, .ty-ring, .ty-bell > .k-icon, .me-ladder > button > span > i { animation: none; }
   .ty *, .ty-room * { transition-duration: 1ms !important; }
 }
