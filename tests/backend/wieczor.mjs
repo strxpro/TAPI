@@ -9,6 +9,7 @@ import { cityEvening } from './wieczor-miasto.mjs';
 import { awayTalk, meTalk, moreTalk, newsTalk } from './wieczor-ja.mjs';
 import { blockedTalk, crewTalk, eveningTalk, pairTalk } from './wieczor-rozmowy.mjs';
 import { capsuleTalk, groupTalk, openingTalk, storiesTalk } from './wieczor-spolecznosc.mjs';
+import { letterTalk } from './wieczor-wiadomosci.mjs';
 
 const OFFER = {
   title: l10n('Ciastko do kawy'), terms: l10n('Jedno na osobę'), reward: { type: 'gift' }, cost: 50, stock: 20, perGuest: 1,
@@ -545,6 +546,7 @@ export async function scenario(world) {
   await part('relacje znajomych i strona znajomego', () => storiesTalk({ ask, no, world }, { v }));
   await part('kapsuła czasu', () => capsuleTalk({ ask, no, world }, { v }));
   await part('grupy w miejscowości', () => groupTalk({ ask, no, world }));
+  await part('wiadomości do lokalu', () => letterTalk({ ask, no }, { v }));
 
   await part('wyniki lokalu', async () => {
     await ask('Darek', 'biz.today.get', { venueId: v });

@@ -234,6 +234,10 @@ Zasady: „Relacje znajomych”, „Kapsuła czasu” i „Grupy” niżej.
 | `reviews.list` | każdy | czyta | Opinie o lokalu. |
 | `reviews.save` | konto | zmienia | Pisze lub zmienia opinię, tylko po stuknięciu w tym lokalu. |
 | `reviews.remove` | konto | zmienia | Usuwa swoją opinię. |
+| `letters.get` | konto | czyta | Moja prywatna rozmowa z tym lokalem i to, czy ktoś tam w ogóle czyta (`reads`). |
+| `letters.send` | konto | zmienia | Wiadomość „do lokalu”. |
+| `letters.seen` | konto | zmienia | Odpowiedź przeczytana. |
+| `letters.remove` | konto | zmienia | Kasuje całą rozmowę, u obu stron. |
 | `reports.create` | każdy | zmienia | Zgłasza treść. Bez konta trzeba podać e-mail. |
 | `account.export` | konto, zawsze | czyta | Wszystkie moje dane w jednym pliku. |
 | `account.delete` | konto, zawsze | zmienia | Usuwa konto: od razu albo za 30 dni (`when: 'later'`). |
@@ -308,6 +312,10 @@ Zasady: „Relacje znajomych”, „Kapsuła czasu” i „Grupy” niżej.
 | `biz.events.cancel` | właściciel | zmienia | Odwołuje i powiadamia zapisanych. |
 | `biz.reviews.list` | zespół | czyta | Opinie gości. |
 | `biz.reviews.reply` | właściciel | zmienia | Odpowiedź na opinię. |
+| `biz.letters.list` | zespół | czyta | Wiadomości gości; `waiting: true` = tylko te, które czekają na odpowiedź. |
+| `biz.letters.reply` | zespół | zmienia | Odpowiada gościowi. |
+| `biz.letters.seen` | zespół | zmienia | Przeczytane; z `done: true` „nie trzeba odpowiadać”. |
+| `biz.letters.close` | zespół | zmienia | Kończy rozmowę albo otwiera ją z powrotem. |
 
 ### Firma: zespół, stojak, plan
 
@@ -850,6 +858,7 @@ Baza i widok sprawdzają tę samą listę (`ALCOHOL`): oferty, relacje, wydarzen
 - Admin widzi punkty osoby, ale nie widzi, w których lokalach była.
 - Link z zaproszeniem mówi tylko, kto albo co zaprasza. Listy osób w pokoju nie pokazuje.
 - Do obcych nie da się napisać. Rozmowę we dwoje zaczyna tylko znajomy, a „nie znam” i „nie ma takiej osoby” brzmią tak samo.
+- Wiadomość „do lokalu” czyta tylko gość i osoby, które w tym lokalu pracują. Lokal widzi samo imię. Admin TAPI nie ma do niej wejścia: widzi jeden list, który ktoś zgłosił, a nie rozmowę.
 - Czy ktoś jest w sieci, nie pokazujemy. Widać tylko „pisze…” i „nagrywa…” w otwartej rozmowie.
 - Treści rozmów i cudzych słów telefon nie zapisuje. Zapisuje moje niewysłane wiadomości i zaczęty tekst, do wylogowania.
 - Telefon gościa i notatki przy rezerwacji kasujemy 30 dni po niej.
@@ -966,3 +975,9 @@ Plik działa dopiero, gdy metoda go podepnie, i tylko temu, kto go wysłał. Nie
 - **Dopisek** (31.12.2026): rejestracja, bez nowych metod. `profile.update` przyjmuje `surname` i `heardFrom` (`null` kasuje), `Me` je oddaje, a `AuthClient.suggestedSurname()` podaje nazwisko z Google albo Apple do pola formularza. `profile.checkHandle` działa przed zgodami. `AdminBusiness.heardFrom` to sama liczba osób na każdą odpowiedź.
   - Nazwisko i odpowiedź widzi tylko właściciel konta: nie ma ich w `Person`, u znajomych ani w panelu. Są w paczce z danymi i znikają z kontem.
   - Siedem nowych zainteresowań: `pizza`, `ice_cream`, `drinks`, `dates`, `beauty`, `trips`, `sights`.
+- **Dopisek** (31.12.2026): „Zostaw wiadomość”, osiem metod: `letters.*` u gościa i `biz.letters.*` u lokalu. Migracja 0039.
+  - Jedna rozmowa na gościa i lokal. Tam, gdzie nikt nie czyta (lokal z naszej listy albo bez właściciela), `reads` jest fałszem, a wysłanie kończy się odmową `off`; ekran mówi to wprost i daje telefon, stronę i „Zaproś ten lokal”.
+  - Limity w `LETTERS`: 10 wiadomości dziennie do jednego lokalu, 40 do wszystkich, po 500 znaków. Lokal może rozmowę zakończyć: to, co było, zostaje, nowe nie przejdzie, a skasowanie rozmowy przez gościa tego nie obchodzi.
+  - Listy znikają same po 365 dniach, z usuniętą rozmową i z kontem gościa. Są w paczce z danymi (`venueMessages`).
+  - Zgłosić można tylko słowa drugiej strony: cel `venue_letter`, w kolejce admina mówi o nim pole `social`.
+  - Powiadomienia `letter_reply` (gość) i `biz_letter_new` (cały zespół, przełącznik ten sam co przy opiniach). `BizToday.letters` = ile rozmów czeka na odpowiedź.
