@@ -8,6 +8,7 @@ import { notify, type Message } from '../rules/notify';
 import { venueRef } from '../rules/venues';
 import { enqueue } from './reviews';
 import { standCode } from './venues';
+import { kindOf, orderName } from './biz.orders';
 import { activeMembers, closeMatters, dropStands, orderView } from './biz.shared';
 
 /* ─── masks ─── */
@@ -83,7 +84,11 @@ export function blockPerson(ctx: Ctx, person: PersonRow, statement: Statement): 
 
 export function adminOrder(ctx: Ctx, order: StandOrderRow): AdminStandOrder {
   const venue = ctx.db.get('venues', order.venueId) ?? notFound();
-  return { ...orderView(order), venue: venueRef(venue), codes: ctx.db.by('stands', 'orderId', order.id).map(({ code }) => code) };
+  const stands = ctx.db.by('stands', 'orderId', order.id);
+  return {
+    ...orderView(order), venue: venueRef(venue), codes: stands.filter(({ type }) => type === 'stand').map(({ code }) => code),
+    stickerCode: stands.find(({ type }) => type === 'sticker')?.code ?? null,
+  };
 }
 
 const STEPS: Record<StandOrderStatus, readonly StandOrderStatus[]> = {
@@ -99,16 +104,18 @@ export function moveOrder(ctx: Ctx, post: Post, order: StandOrderRow, to: StandO
   const next = db.patch('standOrders', order.id, { status: to, tracking, updatedAt: ctx.at, reason: to === 'cancelled' ? (change.reason ?? null) : order.reason });
   const link = { to: 'biz_stands', venueId: venue.id } as const;
   if (to === 'accepted') {
-    for (let n = 0; n < order.quantity; n++) {
-      db.put('stands', { id: newId(ctx), venueId: venue.id, type: 'stand', code: standCode(ctx), active: false, lastTapAt: null, orderId: order.id });
-    }
-    postOwners(ctx, post, venue, { kind: 'biz_stand_accepted', link });
+    const code = (type: 'stand' | 'sticker') =>
+      db.put('stands', { id: newId(ctx), venueId: venue.id, type, code: standCode(ctx), active: false, lastTapAt: null, orderId: order.id });
+    if (kindOf(order) === 'stand') for (let n = 0; n < order.quantity; n++) code('stand');
+    // All stickers of one parcel carry one code: they are printed on one sheet.
+    if (order.stickers) code('sticker');
+    postOwners(ctx, post, venue, { kind: 'biz_stand_accepted', link, vars: (locale) => ({ what: orderName(order, locale) }) });
   } else if (to === 'shipped') {
     for (const stand of db.by('stands', 'orderId', order.id)) db.patch('stands', stand.id, { active: true });
-    postOwners(ctx, post, venue, { kind: 'biz_stand_shipped', link, vars: { venue: venue.name, text: tracking ?? '' } });
+    postOwners(ctx, post, venue, { kind: 'biz_stand_shipped', link, vars: (locale) => ({ venue: venue.name, what: orderName(order, locale), text: tracking ?? '' }) });
   } else if (to === 'cancelled') {
     dropStands(ctx, order.id);
-    postOwners(ctx, post, venue, { kind: 'biz_stand_cancelled', link, vars: { venue: venue.name, text: change.reason ?? '' } });
+    postOwners(ctx, post, venue, { kind: 'biz_stand_cancelled', link, vars: (locale) => ({ venue: venue.name, what: orderName(order, locale), text: change.reason ?? '' }) });
   }
   closeMatters(ctx, order.id, ['stand_order']);
   // Paid before it was accepted: it comes back to the queue at once, ready to be sent.

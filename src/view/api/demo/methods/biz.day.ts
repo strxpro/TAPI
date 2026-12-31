@@ -1,17 +1,20 @@
 /** The working day: what happens now, results, coupons at the bar and bookings. */
-import type { BizHint, BizResults, BizToday, BookingStatus, DateKey, RedeemCheck, Weekday } from '../../contract';
+import type { BizHint, BizResults, BizToday, BookingStatus, DateKey, RedeemCheck, Redeemed, Weekday } from '../../contract';
 import { cleanCode, parseLink } from '../../contract';
 import { BOOKING, COUPON, DAY_STARTS, LIMITS, RENEWAL, TEXT } from '../../../config/business';
 import {
-  Check, count, ensureBelow, fail, forUsers, localeOf, newId, newest, notAllowed, notFound, strangerName, type Ctx, type Handlers, type UserCtx,
+  Check, count, ensureBelow, fail, forUsers, localeOf, newId, newest, notAllowed, notFound, page, strangerName, type Ctx, type Handlers, type UserCtx,
 } from '../context';
 import type { BookingRow, ClaimRow, VenueRow } from '../schema';
 import { DAY, MINUTE, addDays, dateOf, daysBetween, exactInstant, instant, isDate, isTime, iso, ms, toLocal, weekdayOf, workDayOf } from '../time';
 import { bizBookingView, bookingVars, nextStatuses, seatsTaken } from '../rules/bookings';
+import { notNow, visitsOf } from '../rules/audience';
 import { hasHours, openSpans, openState } from '../rules/hours';
-import { notify } from '../rules/notify';
-import { needFlag } from '../rules/people';
+import { bizPrefsOf, notify } from '../rules/notify';
+import { memberOf, needFlag } from '../rules/people';
 import { bookingHours, holdsPlace, limitsOf, planOf } from '../rules/venues';
+import { venueRank } from '../../../config/ranks';
+import { kindOf } from './biz.orders';
 import { checkWeek } from './venues';
 import { checkWeekOverlaps, guestsIn, lastTapOf, tapsOf, venueOf } from './biz.shared';
 
@@ -28,10 +31,11 @@ const people = (rows: readonly BookingRow[]): number => rows.reduce((sum, { part
 function hintFor(ctx: Ctx, venue: VenueRow): BizHint | null {
   const { db } = ctx;
   const owner = ctx.role === 'owner';
+  const mine = memberOf(ctx, venue.id, ctx.me?.id);
   const waiting = db.by('bookings', 'venueId', venue.id).filter(({ status, startsAt }) => status === 'pending' && startsAt > ctx.at).length;
   if (waiting) return { key: 'answer_bookings', count: waiting };
   if (venue.inReview || venue.status === 'pending') return { key: 'waiting_for_tapi' };
-  if (!owner) return null;
+  if (!owner || (mine && !bizPrefsOf(mine).hints)) return null;
   if (!hasHours(venue)) return { key: 'add_hours' };
   if (venue.status !== 'verified') return { key: 'finish_card' };
   if (planOf(ctx, venue) !== 'base' && venue.planUntil !== null && ms(venue.planUntil) <= ctx.now + RENEWAL.remindDaysBefore * DAY) {
@@ -46,7 +50,7 @@ function hintFor(ctx: Ctx, venue: VenueRow): BizHint | null {
   const ending = offers.filter(({ validTo }) => validTo !== null && ms(validTo) <= ctx.now + 2 * DAY).sort((a, b) => ((a.validTo ?? '') < (b.validTo ?? '') ? -1 : 1))[0];
   if (ending?.validTo) return { key: 'offer_ending', offerId: ending.id, at: ending.validTo };
   const stand = db.by('stands', 'venueId', venue.id).some(({ type }) => type === 'stand');
-  if (!stand && !db.by('standOrders', 'venueId', venue.id).some(({ status }) => status === 'requested' || status === 'accepted' || status === 'shipped')) return { key: 'order_stand' };
+  if (!stand && !db.by('standOrders', 'venueId', venue.id).some((order) => kindOf(order) === 'stand' && ['requested', 'accepted', 'shipped'].includes(order.status))) return { key: 'order_stand' };
   const last = lastTapOf(ctx, venue.id) ?? venue.publicSince;
   const quiet = last === null ? 0 : Math.floor((ctx.now - ms(last)) / DAY);
   return quiet >= LIMITS.quietVenueDays ? { key: 'quiet', days: quiet } : null;
@@ -68,7 +72,9 @@ function today(ctx: Ctx, venue: VenueRow): BizToday {
   const claims = ctx.db.by('claims', 'venueId', venue.id);
   const feed: BizToday['feed'] = [
     ...mine.map(({ at, visitNo }) => ({ at, kind: visitNo === 1 ? 'first_tap' as const : 'tap' as const })),
-    ...claims.flatMap(({ usedAt }) => (usedAt !== null && inside(usedAt) ? [{ at: usedAt, kind: 'coupon' as const }] : [])),
+    ...claims.flatMap(({ usedAt, title }) => (usedAt !== null && inside(usedAt) ? [{ at: usedAt, kind: 'coupon' as const, title }] : [])),
+    ...claims.filter(({ createdAt }) => inside(createdAt)).map(({ createdAt, title }) => ({ at: createdAt, kind: 'claim' as const, title })),
+    ...ctx.db.by('stories', 'venueId', venue.id).filter(({ publishedAt, removedAt }) => removedAt === null && inside(publishedAt)).map(({ publishedAt }) => ({ at: publishedAt, kind: 'story' as const })),
     ...bookings.filter(({ source, createdAt }) => source === 'app' && inside(createdAt)).map(({ createdAt }) => ({ at: createdAt, kind: 'booking' as const })),
     ...ctx.db.by('reviews', 'venueId', venue.id).filter(({ at }) => inside(at)).map(({ at }) => ({ at, kind: 'review' as const })),
   ];
@@ -81,7 +87,11 @@ function today(ctx: Ctx, venue: VenueRow): BizToday {
       pending: todays.filter(({ status }) => status === 'pending').length, confirmed: seated.length, guests: people(seated),
       next: next ? bizBookingView(ctx, next, venue.timezone) : null,
     },
-    coupons: { used: claims.filter(({ usedAt }) => inside(usedAt)).length, active: claims.filter(({ status }) => status === 'active').length },
+    coupons: {
+      used: claims.filter(({ usedAt }) => inside(usedAt)).length, active: claims.filter(({ status }) => status === 'active').length,
+      claimed: claims.filter(({ createdAt }) => inside(createdAt)).length,
+    },
+    points: mine.reduce((sum, { earned }) => sum + earned, 0),
     hint: hintFor(ctx, venue),
     feed: feed.filter(({ at }) => at <= ctx.at).sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 20),
   };
@@ -102,8 +112,13 @@ function results(ctx: Ctx, venue: VenueRow, from: DateKey, to: DateKey): BizResu
       used: claims.filter(({ status, usedAt }) => status === 'used' && inside(usedAt)),
       bookings: ctx.db.by('bookings', 'venueId', venue.id).filter(({ status, startsAt }) => COUNTED.has(status) && inside(startsAt)),
       reviews: ctx.db.by('reviews', 'venueId', venue.id).filter(({ at }) => inside(at)),
+      views: ctx.db.by('views', 'venueId', venue.id).reduce((sum, row) => (row.date >= first && row.date <= last ? sum + row.count : sum), 0),
     };
   };
+  const cameIn = (rows: readonly BookingRow[]): number => people(rows.filter(({ status }) => CAME.has(status)));
+  const missed = (rows: readonly BookingRow[]): number => rows.filter(({ status }) => status === 'no_show').length;
+  const stars = (rows: readonly { stars: number }[]): number | null =>
+    (rows.length ? Math.round((rows.reduce((sum, row) => sum + row.stars, 0) / rows.length) * 10) / 10 : null);
   const now = range(from, to);
   const day = (at: string): DateKey => workDayOf(ms(at), venue.timezone);
 
@@ -135,18 +150,27 @@ function results(ctx: Ctx, venue: VenueRow, from: DateKey, to: DateKey): BizResu
   const beforeFrom = addDays(from, -length);
   const since = venue.publicSince ?? venue.createdAt;
   const before = day(since) <= beforeFrom ? range(beforeFrom, addDays(from, -1)) : null;
+  const old = guestsIn(before?.taps ?? []);
   const { reviews } = now;
   return {
     from, to,
     taps: now.taps.length,
     guests: guestsIn(now.taps),
     coupons: { claimed: now.claimed.length, used: now.used.length },
-    bookings: { count: now.bookings.length, guests: people(now.bookings.filter(({ status }) => CAME.has(status))), noShows: now.bookings.filter(({ status }) => status === 'no_show').length },
-    reviews: { count: reviews.length, average: reviews.length ? Math.round((reviews.reduce((sum, { stars }) => sum + stars, 0) / reviews.length) * 10) / 10 : null },
+    bookings: { count: now.bookings.length, guests: cameIn(now.bookings), noShows: missed(now.bookings) },
+    reviews: { count: reviews.length, average: stars(reviews) },
+    views: now.views,
+    // Money is the owner's own business, also inside the team.
+    averageBillGrosze: ctx.role === 'owner' ? (venue.averageBillGrosze ?? null) : null,
+    rank: venueRank(tapsOf(ctx, venue.id).length),
     days: [...days.values()],
     hours: [...hours.values()].sort((a, b) => a.weekday - b.weekday || a.hour - b.hour),
     offers: [...offers.values()].sort((a, b) => b.used - a.used),
-    before: before ? { taps: before.taps.length, guests: guestsIn(before.taps).unique, coupons: before.used.length, bookings: before.bookings.length } : null,
+    before: before ? {
+      taps: before.taps.length, guests: old.unique, newGuests: old.new, returning: old.returning, coupons: before.used.length, claimed: before.claimed.length,
+      bookings: before.bookings.length, bookedGuests: cameIn(before.bookings), noShows: missed(before.bookings), views: before.views,
+      reviews: before.reviews.length, average: stars(before.reviews),
+    } : null,
   };
 }
 
@@ -156,7 +180,7 @@ const WRONG_COUPONS = 'wrong_coupon';
 const COUPON_WINDOW = 10 * MINUTE;
 
 const yes = (ctx: Ctx, claim: ClaimRow): RedeemCheck => ({
-  ok: true, claimId: claim.id, title: claim.title, terms: claim.terms, reward: claim.reward,
+  ok: true, visits: claim.personId === null ? 0 : visitsOf(ctx, claim.venueId, claim.personId), crew: claim.crew ?? null, claimId: claim.id, title: claim.title, terms: claim.terms, reward: claim.reward,
   guest: claim.personId === null ? '' : strangerName(ctx.db.get('people', claim.personId), localeOf(ctx)), expiresAt: claim.expiresAt,
 });
 function no(claim: ClaimRow): RedeemCheck {
@@ -214,10 +238,12 @@ export const day: Handlers = forUsers({
       return { ok: false, why: claim ? 'other_venue' : 'unknown', at: null };
     }
     if (!works(ctx, claim)) return no(claim);
+    const later = notNow(venueOf(ctx, { venueId }), claim, ctx.now);
+    if (later) return { ok: false, why: 'not_now', at: later.at };
     const longer = iso(Math.max(ms(claim.expiresAt), ctx.now + COUPON.confirmSeconds * 1_000));
     return yes(ctx, claim.extended ? claim : ctx.db.patch('claims', claim.id, { extended: true, expiresAt: longer }));
   },
-  'biz.redeem.confirm'(ctx, { venueId, claimId }) {
+  'biz.redeem.confirm'(ctx, { venueId, claimId, crewHere }) {
     ensureBelow(ctx, ctx.me.id, WRONG_COUPONS, COUPON_WINDOW, 'code_attempts', COUPON.wrongCodes);
     const claim = ctx.db.get('claims', claimId);
     if (!claim || claim.venueId !== venueId) {
@@ -226,7 +252,19 @@ export const day: Handlers = forUsers({
     }
     // Same hands, lost answer: still TAK. Anybody else hears that it is used.
     if (claim.status === 'used' && claim.usedBy === ctx.me.id) return yes(ctx, claim);
-    return works(ctx, claim) ? yes(ctx, ctx.db.patch('claims', claim.id, { status: 'used', usedAt: ctx.at, usedBy: ctx.me.id })) : no(claim);
+    if (!works(ctx, claim)) return no(claim);
+    // The hour that was good a moment ago is still good while the guest stands at the bar.
+    const later = notNow(venueOf(ctx, { venueId }), claim, ctx.now, COUPON.confirmSeconds * 1_000);
+    if (later) return { ok: false, why: 'not_now', at: later.at };
+    if (claim.crew && crewHere !== true) return fail('invalid', { fields: { crewHere: 'required' } });
+    return yes(ctx, ctx.db.patch('claims', claim.id, { status: 'used', usedAt: ctx.at, usedBy: ctx.me.id }));
+  },
+  'biz.redeem.recent'(ctx, { venueId, ...args }) {
+    const rows = ctx.db.by('claims', 'venueId', venueId).filter(({ status }) => status === 'used').sort(newest((row) => row.usedAt ?? ''));
+    return page(rows, args, (row) => row.id, (row): Redeemed => {
+      const person = row.usedBy === null ? undefined : ctx.db.get('people', row.usedBy);
+      return { id: row.id, at: row.usedAt ?? row.createdAt, offerId: row.offerId, title: row.title, by: person ? strangerName(person, localeOf(ctx)) : null };
+    });
   },
 
   'biz.bookings.list'(ctx, { venueId, date }) {

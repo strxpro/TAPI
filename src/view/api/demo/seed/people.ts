@@ -1,6 +1,6 @@
 /** Invented people, what they did, and the history the first person on the phone finds. */
 import type { DateKey, Id } from '../../contract';
-import { BOOKING, POINTS, TERMS, fogCell } from '../../../config/business';
+import { BOOKING, COUPON, POINTS, TERMS, fogCell } from '../../../config/business';
 import type { BookingRow, PersonRow, RoomMessageRow, TapRow } from '../schema';
 import type { BaseRows } from '../store';
 import { levelFor, streakBonus, streakOf } from '../rules/people';
@@ -165,7 +165,7 @@ export function peopleSeed(calendar: Calendar): BaseRows {
     const taken = ms(at(day, time));
     return {
       id: `c-${id}`, demo: true as const, personId: FIRST_PERSON, offerId: `o-${offer}`, venueId: venueId(venue), title: sample.title, terms: sample.terms, reward: sample.reward, cost,
-      token: `sample-${id}`, code: '', status, createdAt: iso(taken), expiresAt: iso(taken + 10 * MINUTE), extended: false, usedAt: status === 'used' ? iso(taken + 3 * MINUTE) : null, usedBy: null,
+      token: `sample-${id}`, code: '', status, createdAt: iso(taken), expiresAt: iso(taken + COUPON.minutes * MINUTE), extended: false, usedAt: status === 'used' ? iso(taken + 3 * MINUTE) : null, usedBy: null,
     };
   };
   const spend = (id: string, day: number, time: string, points: number, reason: 'claim' | 'refund', venue: string) =>

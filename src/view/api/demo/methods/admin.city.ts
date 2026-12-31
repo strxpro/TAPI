@@ -138,7 +138,7 @@ function business(ctx: Ctx): AdminBusiness {
       .map((venue) => ({ ...venueRef(venue), lastTapAt: lastTapOf(ctx, venue.id), phone: venue.phone }))
       .sort((a, b) => ((a.lastTapAt ?? '') < (b.lastTapAt ?? '') ? -1 : 1)),
     renewals: paying
-      .flatMap((venue) => (venue.planUntil !== null && ms(venue.planUntil) <= ctx.now + RENEWAL.adminDaysBefore * DAY ? [{ venue: venueRef(venue), plan: planOf(ctx, venue), until: venue.planUntil }] : []))
+      .flatMap((venue) => (venue.planUntil !== null && ms(venue.planUntil) <= ctx.now + RENEWAL.adminDaysBefore * DAY ? [{ venue: venueRef(venue), plan: planOf(ctx, venue), until: venue.planUntil, renew: venue.renew !== false }] : []))
       .sort((a, b) => (a.until < b.until ? -1 : 1)),
     months: months(ctx),
     guests: {

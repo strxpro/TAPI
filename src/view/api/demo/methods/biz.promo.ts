@@ -1,9 +1,10 @@
 /** What the venue tells its guests: offers, stories and answers to reviews. */
-import type { BizOffer, BizStory, OfferInput, OfferReward, OfferWindow } from '../../contract';
+import type { BizOffer, BizStory, OfferAudience, OfferInput, OfferReward, OfferWindow } from '../../contract';
 import { LIMITS, OFFER, TEXT } from '../../../config/business';
 import { Check, forUsers, newId, newest, notAllowed, notFound, overLimit, page, uniq, type Ctx, type Handlers } from '../context';
 import type { OfferRow, StoryRow, VenueRow } from '../schema';
 import { DAY, HOUR, isIso, isTime, iso, ms } from '../time';
+import { audienceOf, keepOf } from '../rules/audience';
 import { notify } from '../rules/notify';
 import { needFlag } from '../rules/people';
 import { claimsOf, eventEnd, holdsPlace, isLiveStory, leftOf, limitsOf, liveStories, offerStatus, reviewView } from '../rules/venues';
@@ -14,11 +15,17 @@ const offerRow = (ctx: Ctx, venueId: string, id: string): OfferRow => {
   return offer && offer.venueId === venueId && offer.removedAt === null ? offer : notFound();
 };
 
+/** Coupons in guests' hands. Pausing or removing the offer takes none of them away. */
+function outOf(ctx: Ctx, offerId: string): BizOffer['out'] {
+  const active = ctx.db.by('claims', 'offerId', offerId).filter(({ status }) => status === 'active');
+  return active.length ? { count: active.length, lastUntil: active.reduce((last, { expiresAt }) => (expiresAt > last ? expiresAt : last), '') } : null;
+}
+
 export function bizOffer(ctx: Ctx, offer: OfferRow): BizOffer {
   const { claimed, used } = claimsOf(ctx, offer.id);
   return {
     id: offer.id, title: offer.title, terms: offer.terms, reward: offer.reward, photo: offer.photo, cost: offer.cost, stock: offer.stock, perGuest: offer.perGuest,
-    validFrom: offer.validFrom, validTo: offer.validTo, window: offer.window, status: offerStatus(ctx, offer), left: leftOf(ctx, offer), claimed, used, createdAt: offer.createdAt,
+    validFrom: offer.validFrom, validTo: offer.validTo, window: offer.window, audience: audienceOf(offer), keep: keepOf(offer), out: outOf(ctx, offer.id), status: offerStatus(ctx, offer), left: leftOf(ctx, offer), claimed, used, createdAt: offer.createdAt,
   };
 }
 
@@ -46,6 +53,18 @@ function checkWindow(check: Check, window: OfferWindow | null | undefined): Offe
   return { days: days.sort((a, b) => a - b), from: window.from, to: window.to };
 }
 
+const AUDIENCES = ['points', 'every_tap', 'first_tap', 'visits', 'crew'] as const satisfies readonly OfferAudience['type'][];
+function checkAudience(check: Check, audience: OfferAudience | undefined, cost: number): OfferAudience {
+  const type = audience === undefined ? (cost > 0 ? 'points' : 'every_tap') : audience?.type;
+  check.oneOf('audience.type', type, AUDIENCES);
+  // For points, or for being here: never both.
+  if (type === 'points' && cost === 0) check.add('cost', 'too_small');
+  if (type !== 'points' && cost > 0) check.add('cost', 'too_big');
+  if (audience?.type === 'visits') return { type: 'visits', from: check.int('audience.from', audience.from, OFFER.visitsFrom[0], OFFER.visitsFrom[1]) };
+  if (audience?.type === 'crew') return { type: 'crew', people: check.int('audience.people', audience.people, OFFER.crew[0], OFFER.crew[1]) };
+  return { type: type as 'points' };
+}
+
 function checkOffer(ctx: Ctx, input: Omit<OfferInput, 'photo'>, old: OfferRow | undefined, live: boolean) {
   const check = new Check();
   const title = check.l10n('title', input.title, TEXT.offerTitle, true);
@@ -65,9 +84,12 @@ function checkOffer(ctx: Ctx, input: Omit<OfferInput, 'photo'>, old: OfferRow | 
     else if (live && ms(validTo) <= ctx.now && validTo !== old?.validTo) check.add('validTo', 'in_past');
   }
   const window = checkWindow(check, input.window);
+  const audience = checkAudience(check, input.audience, cost);
+  const keep = input.keep ?? 'short';
+  check.oneOf('keep', keep, ['short', 'today', 'week']);
   check.done();
   refuseAlcohol({ title, terms });
-  return { title, terms, reward, cost, stock, perGuest, validFrom, validTo, window };
+  return { title, terms, reward, cost, stock, perGuest, validFrom, validTo, window, audience, keep };
 }
 
 function ensurePlace(ctx: Ctx, venue: VenueRow, offer: OfferRow): void {

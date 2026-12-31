@@ -5,8 +5,10 @@ import { Check, fail, forUsers, newId, notAllowed, notFound, overLimit, uniq, ty
 import type { VenueRow } from '../schema';
 import { isDate, dateOf, isTime, ms, workDayOf } from '../time';
 import { bookingVars } from '../rules/bookings';
+import { FORGET_PAPERS } from '../rules/account';
 import { giveBack } from '../rules/coupons';
 import { attachPhoto } from '../rules/files';
+import { checkEmail } from './biz.orders';
 import { hasHours } from '../rules/hours';
 import { notify } from '../rules/notify';
 import { bizVenue, limitsOf } from '../rules/venues';
@@ -83,6 +85,11 @@ function checkPatch(ctx: Ctx, venue: VenueRow, patch: VenuePatch): Partial<Venue
       Object.assign(change, pin);
     }
     if (patch.phone !== undefined) change.phone = check.phone('phone', patch.phone);
+    if (patch.email !== undefined) change.email = checkEmail(check, 'email', patch.email);
+    if (patch.emailPublic !== undefined) {
+      check.oneOf('emailPublic', patch.emailPublic, [true, false]);
+      change.emailPublic = patch.emailPublic;
+    }
     if (patch.links !== undefined) {
       const links = { ...venue.links };
       for (const key of ['website', 'instagram', 'facebook', 'googleReview'] as const) {
@@ -190,7 +197,7 @@ function closeVenue(ctx: Ctx, venue: VenueRow): void {
   for (const span of db.by('planSpans', 'venueId', venue.id)) if (span.endedAt === null && span.until > ctx.at) db.patch('planSpans', span.id, { endedAt: ctx.at });
   closeMatters(ctx, venue.id, ['venue', 'venue_change']);
   db.patch('venues', venue.id, {
-    removedAt: ctx.at, inReview: false, pendingChange: null, application: null, plan: 'base', planBy: null, planUntil: null, monthGrosze: 0,
+    ...FORGET_PAPERS, removedAt: ctx.at, inReview: false, pendingChange: null, application: null, plan: 'base', planBy: null, planUntil: null, monthGrosze: 0,
   });
 }
 
@@ -203,7 +210,7 @@ export const card: Handlers = forUsers({
     if (!hasHours(venue)) return fail('invalid', { fields: { week: 'required' } });
     const contact = checkApplication(ctx, application);
     const appeal = venue.status === 'suspended';
-    ctx.db.patch('venues', venue.id, { application: contact, inReview: true, ...(appeal ? {} : { status: 'pending', statement: null }) });
+    ctx.db.patch('venues', venue.id, { application: contact, nip: contact.nip ?? venue.nip ?? null, inReview: true, ...(appeal ? {} : { status: 'pending', statement: null }) });
     enqueue(ctx, 'venue', venue.id);
     auditVenue(ctx, 'biz.venues.submit', venue);
     return view(ctx, venue.id);

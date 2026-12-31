@@ -63,13 +63,16 @@ function eraseFromTalks(ctx: Ctx, id: Id): void {
   }
 }
 
+/** What the owner wrote about the company: it goes away with the last owner and with the venue. */
+export const FORGET_PAPERS: Partial<VenueRow> = { email: null, emailPublic: false, nip: null, invoice: null, averageBillGrosze: null };
+
 /** The person disappears for good. What a venue counts stays, without the person. */
 export function erasePerson(ctx: Ctx, person: PersonRow): void {
   const { db } = ctx;
   const id = person.id;
   for (const venue of onlyOwnerOf(ctx, id)) {
     // Nobody answers for it any more: an unfinished card goes away, a public one is hidden until somebody takes it over.
-    db.patch('venues', venue.id, venue.publicSince === null ? { removedAt: ctx.at } : { hidden: true });
+    db.patch('venues', venue.id, { ...FORGET_PAPERS, ...(venue.publicSince === null ? { removedAt: ctx.at } : { hidden: true }) });
   }
   cancelFutureBookings(ctx, id);
   for (const row of db.by('bookings', 'personId', id)) db.patch('bookings', row.id, { personId: null, name: '—', phone: null, note: null });

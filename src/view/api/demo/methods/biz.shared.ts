@@ -108,7 +108,7 @@ export function givePlan(ctx: Ctx, venue: VenueRow, next: { plan: 'base' } | { p
   ctx.db.put('planSpans', { id: newId(ctx), venueId: venue.id, plan, by, monthGrosze, from: ctx.at, until, endedAt: null });
   const founder = by === 'paid' && plan === 'pro' && monthGrosze === PRICES.founder.month && venue.founderUntil === null && founderPlaces(ctx) > 0;
   return ctx.db.patch('venues', venue.id, {
-    plan, planBy: by, planUntil: until, monthGrosze, ...(founder ? { founderUntil: iso(addMonths(ctx.now, PRICES.founder.months, venue.timezone)) } : {}),
+    plan, planBy: by, planUntil: until, monthGrosze, renew: true, ...(founder ? { founderUntil: iso(addMonths(ctx.now, PRICES.founder.months, venue.timezone)) } : {}),
   });
 }
 
@@ -136,6 +136,7 @@ export function planState(ctx: Ctx, venue: VenueRow): PlanState {
     plan,
     by: free ? 'free' : (venue.planBy ?? 'paid'),
     until: free ? null : venue.planUntil,
+    renew: venue.renew !== false,
     trialAvailable: venue.trialUsedAt === null && venue.status === 'verified' && free,
     proMonthGrosze: proMonth(ctx, venue),
     founderPlaces: founderPlaces(ctx),
@@ -153,7 +154,8 @@ export function planState(ctx: Ctx, venue: VenueRow): PlanState {
 
 /* ─── stands ─── */
 
-export const orderView = ({ venueId: _venue, demo: _demo, ...order }: StandOrderRow) => order;
+export const orderView = ({ venueId: _venue, demo: _demo, ...order }: StandOrderRow) =>
+  ({ ...order, kind: order.kind ?? 'stand', stickers: order.stickers ?? 0, discountGrosze: order.discountGrosze ?? 0, plan: order.plan ?? 'base' });
 /** Stands of an order that was called off never worked. */
 export function dropStands(ctx: Ctx, orderId: string): void {
   for (const stand of ctx.db.by('stands', 'orderId', orderId)) ctx.db.remove('stands', stand.id);

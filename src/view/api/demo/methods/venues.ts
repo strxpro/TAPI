@@ -1,6 +1,7 @@
 /** How a person gets a venue. Everything that happens inside a venue is in part two. */
 import { BOOKING, CITY, LIMITS, TERMS, TEXT, VENUE_KINDS } from '../../../config/business';
-import type { LatLng, VenueApplication, WeekHours } from '../../contract';
+import { cleanNip } from '../../../config/nip';
+import type { LatLng, VenueApplication, VenueProof, WeekHours } from '../../contract';
 import { cleanCode } from '../../contract';
 import {
   Check, fail, forUsers, newCode, newId, notFound, overLimit, plain, type Ctx, type Handlers, type UserCtx,
@@ -15,7 +16,7 @@ import { bizVenue, bizVenueRef, distanceM, isPublic, publicVenues, venueContact 
 import { enqueue } from './reviews';
 import { guardCodes, wrongCode } from './tap';
 
-export const NOTIFY_ALL = { bookings: true, reviews: true, weeklyReport: true };
+export const NOTIFY_ALL = { bookings: true, reviews: true, weeklyReport: true, taps: false, hints: true, orders: true };
 
 /** Checks a week and returns only what the contract knows. */
 export function checkWeek(check: Check, field: string, week: WeekHours): WeekHours {
@@ -39,15 +40,21 @@ export function checkPin(check: Check, { lat, lng }: LatLng): void {
   }
 }
 
-export function checkApplication(ctx: UserCtx, args: { termsVersion: string; phone: string; message: string; document?: string }): VenueApplication {
+export function checkApplication(ctx: UserCtx, args: { termsVersion: string; phone: string; message: string; document?: string; nip?: string; proofBy?: VenueProof }): VenueApplication {
   const check = new Check();
   const phone = check.phone('phone', args.phone, true) ?? '';
   const message = check.text('message', args.message, TEXT.report);
+  const typed = check.text('nip', args.nip, 20);
+  const nip = typed ? cleanNip(typed) : null;
+  if (typed && nip === null) check.add('nip', 'format');
+  const proofBy = args.proofBy ?? null;
+  if (proofBy !== null) check.oneOf('proofBy', proofBy, ['document', 'phone', 'visit']);
+  if (proofBy === 'document' && args.document === undefined) check.add('document', 'required');
   check.done();
   if (args.termsVersion !== TERMS.biz) fail('conflict', { reason: 'changed', id: null });
   const document = args.document === undefined ? null : attach(ctx, 'document', args.document, 'document').ref;
   ctx.me = ctx.db.patch('people', ctx.me.id, { bizTerms: args.termsVersion });
-  return { phone, message, document };
+  return { phone, message, document, nip, proofBy };
 }
 
 /** A public venue with this name already standing here. */

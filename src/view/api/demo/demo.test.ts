@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, test } from 'node:test';
 import { CODE_ALPHABET, METHODS, isApiError, type L10n, type MethodName } from '../contract';
-import { findAlcohol } from '../../config/business';
+import { COUPON, findAlcohol } from '../../config/business';
 import { BUILDING } from './building';
 import { bench, refusal } from './testing';
 import { faults } from './faults';
@@ -281,7 +281,7 @@ describe('coupons', () => {
     assert.equal((await b.api.call('points.get')).balance, before - 250);
     assert.equal((await b.api.call('coupons.claim', { offerId: 'o-hortensja-lemoniada' })).id, claim.id);
     assert.deepEqual(await refusal(b.api.call('coupons.claim', { offerId: 'o-siorb-shoyu' }), 'conflict'), { reason: 'already_open', id: claim.id });
-    b.pass(9 * MINUTE + 59_000);
+    b.pass(COUPON.minutes * MINUTE - 1_000);
     assert.equal((await b.api.call('coupons.status', { claimId: claim.id })).status, 'active');
     b.pass(1_000);
     const over = await b.api.call('coupons.status', { claimId: claim.id });

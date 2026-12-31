@@ -6,8 +6,6 @@
 import type { MethodName } from '../contract';
 
 export const BUILDING: ReadonlySet<MethodName> = new Set<MethodName>([
-  'venues.viewed', 'biz.results.setBill', 'biz.redeem.recent', 'biz.stickers.order', 'biz.plan.setRenewal',
-  'biz.invoices.list', 'biz.invoices.data', 'biz.invoices.saveData',
   // The city and its venues: migrations 0024 and 0025.
   'venues.nearby', 'search.suggest', 'map.stats', 'follows.list', 'follows.set', 'follows.seen',
   'biz.recommend.list', 'biz.recommend.set', 'biz.recommend.arrange', 'biz.recommend.refuse',

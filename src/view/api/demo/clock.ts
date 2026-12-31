@@ -11,7 +11,7 @@ import { tendLife } from './rules/life';
 import { tendMessages, tendRooms } from './rules/rooms';
 import { DAY, HOUR, iso, ms } from './time';
 
-/** Trials and paid periods: a word five days before, then back to BASE. */
+/** Trials and paid periods: a word five days before, unless the owner said „nie przedłużaj”, then back to BASE. */
 function tendPlans(ctx: Ctx): void {
   for (const venue of ctx.db.all('venues')) {
     if (venue.plan === 'base' || venue.planUntil === null || venue.removedAt !== null) continue;
@@ -22,7 +22,7 @@ function tendPlans(ctx: Ctx): void {
     if (until <= ctx.at) {
       ctx.db.patch('venues', venue.id, { plan: 'base', planBy: null, planUntil: null, monthGrosze: 0 });
       notifyTeam(ctx, venue, { kind: trial ? 'biz_trial_ended' : 'biz_plan_ended', link, vars, at: until }, true);
-    } else if (venue.remindedOf !== until && ms(until) - (trial ? TRIAL : RENEWAL).remindDaysBefore * DAY <= ctx.now) {
+    } else if (venue.remindedOf !== until && (trial || venue.renew !== false) && ms(until) - (trial ? TRIAL : RENEWAL).remindDaysBefore * DAY <= ctx.now) {
       ctx.db.patch('venues', venue.id, { remindedOf: until });
       notifyTeam(ctx, venue, { kind: trial ? 'biz_trial_ending' : 'biz_plan_ending', link, vars }, true);
     }

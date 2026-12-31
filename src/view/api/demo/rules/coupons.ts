@@ -1,6 +1,7 @@
 import type { Claim } from '../../contract';
 import { newId, type Ctx } from '../context';
 import type { ClaimRow } from '../schema';
+import { keepOf } from './audience';
 import { notify } from './notify';
 import { refById } from './venues';
 
@@ -12,6 +13,7 @@ export function claimView(ctx: Ctx, claim: ClaimRow): Claim {
     id: claim.id, status: claim.status, offerId: claim.offerId, title: claim.title, terms: claim.terms, reward: claim.reward, venue,
     cost: claim.cost, token: active ? claim.token : null, code: active ? claim.code : null, createdAt: claim.createdAt, expiresAt: claim.expiresAt,
     usedAt: claim.usedAt, refunded: claim.cost > 0 && (claim.status === 'expired' || claim.status === 'cancelled'),
+    keep: keepOf(claim), window: claim.window ?? null, crew: claim.crew ?? null,
   };
 }
 

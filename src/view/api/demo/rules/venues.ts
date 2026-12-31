@@ -7,6 +7,7 @@ import { BOOKING, COUPON, PLANS, TAP } from '../../../config/business';
 import type { ClaimRow, EventRow, OfferRow, ReviewRow, StoryRow, VenueRow } from '../schema';
 import { localeOf, newest, strangerName, type Ctx } from '../context';
 import { HOUR, addDays, dateOf, instant, iso, ms, toLocal, workDayOf } from '../time';
+import { audienceBlock, audienceOf, claimUntil, keepOf, usableBetween, visitsOf, windowOn } from './audience';
 import { openAround, openSpans, openState, windowSpans, hasHours } from './hours';
 import { balanceOf, flagOn, memberOf, roleIn } from './people';
 
@@ -87,7 +88,9 @@ export const firstOffer = (ctx: Ctx, venue: VenueRow): OfferRow | null => visibl
 
 export type ClaimBlock = NonNullable<Offer['my']['why']>;
 
-export const activeClaim = (ctx: Ctx, personId: Id): ClaimRow | undefined => ctx.db.by('claims', 'personId', personId).find(({ status }) => status === 'active');
+export const activeClaims = (ctx: Ctx, personId: Id): ClaimRow[] => ctx.db.by('claims', 'personId', personId).filter(({ status }) => status === 'active');
+/** Only a short coupon keeps the guest from taking another short one. */
+export const shortClaim = (claims: readonly ClaimRow[]): ClaimRow | undefined => claims.find((claim) => keepOf(claim) === 'short');
 export const CLAIMS_WINDOW = 24 * HOUR;
 export const TAP_WINDOW = TAP.againAfterHours * HOUR;
 
@@ -95,17 +98,24 @@ export const TAP_WINDOW = TAP.againAfterHours * HOUR;
 export function claimBlock(ctx: Ctx, venue: VenueRow, offer: OfferRow): ClaimBlock | null {
   const me = ctx.me;
   const mine = me ? ctx.db.by('claims', 'personId', me.id) : [];
-  const active = mine.find(({ status }) => status === 'active');
-  if (active?.offerId === offer.id) return null;
+  const active = mine.filter(({ status }) => status === 'active');
+  if (active.some(({ offerId }) => offerId === offer.id)) return null;
   if (leftOf(ctx, offer) === 0) return 'sold_out';
-  if (hasHours(venue) && !openState(venue, ctx.now).open) return 'closed';
-  if (offer.window && !windowSpans(offer.window, ctx.now, venue.timezone, 2).some(({ start, end }) => start <= ctx.now && ctx.now < end)) return 'window';
+  const short = keepOf(offer) === 'short';
+  if (short) {
+    if (hasHours(venue) && !openState(venue, ctx.now).open) return 'closed';
+    if (offer.window && !windowOn(venue, offer.window, ctx.now)) return 'window';
+  } else {
+    // It may be taken at any hour, as long as there is still one in which it works.
+    const until = claimUntil(venue, offer, ctx.now);
+    if (!usableBetween(venue, null, ctx.now, until)) return 'closed';
+    if (offer.window && !usableBetween(venue, offer.window, ctx.now, until)) return 'window';
+  }
   if (!me) return 'sign_in';
-  if (active) return 'other_active';
+  if (short && shortClaim(active)) return 'other_active';
   if (offer.perGuest !== null && mine.filter((claim) => claim.offerId === offer.id && claim.status === 'used').length >= offer.perGuest) return 'used';
   if (mine.filter((claim) => claim.createdAt > iso(ctx.now - CLAIMS_WINDOW)).length >= COUPON.perDay) return 'day_limit';
-  if (offer.cost === 0 && !ctx.db.by('taps', 'personId', me.id).some((tap) => tap.venueId === venue.id && tap.at > iso(ctx.now - TAP_WINDOW))) return 'tap';
-  return balanceOf(ctx, me.id) < offer.cost ? 'points' : null;
+  return audienceBlock(ctx, venue, offer, me.id) ?? (balanceOf(ctx, me.id) < offer.cost ? 'points' : null);
 }
 
 export function offerView(ctx: Ctx, venue: VenueRow, offer: OfferRow): Offer {
@@ -120,8 +130,10 @@ export function offerView(ctx: Ctx, venue: VenueRow, offer: OfferRow): Offer {
     cost: offer.cost,
     validTo: offer.validTo,
     window: offer.window,
+    audience: audienceOf(offer),
+    keep: keepOf(offer),
     left: leftOf(ctx, offer),
-    my: { canClaim: why === null, why },
+    my: { canClaim: why === null, why, visits: ctx.me ? visitsOf(ctx, venue.id, ctx.me.id) : 0 },
   };
 }
 
@@ -256,6 +268,7 @@ export function venueDetail(ctx: Ctx, venue: VenueRow, near?: LatLng): VenueDeta
     ...venueCard(ctx, venue, near),
     about: venue.about,
     phone: venue.phone,
+    email: venue.emailPublic ? (venue.email ?? null) : null,
     links: venue.links,
     photos: venue.photos.slice(0, limitsOf(ctx, venue).photos),
     timezone: venue.timezone,
@@ -298,6 +311,8 @@ export function bizVenue(ctx: Ctx, venue: VenueRow, role: VenueRole): BizVenue {
     lng: venue.lng,
     timezone: venue.timezone,
     phone: venue.phone,
+    email: venue.email ?? null,
+    emailPublic: venue.emailPublic === true,
     links: venue.links,
     priceLevel: venue.priceLevel,
     moods: venue.moods,

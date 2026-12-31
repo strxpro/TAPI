@@ -241,6 +241,7 @@ function decide(ctx: Ctx, post: Post, matter: QueueRow, approve: boolean, said: 
         post({ to: personId, kind: 'biz_venue_rejected', link: { to: 'biz_venue', venueId: venue.id }, vars: because(why, venue), venueId: venue.id });
       };
       if (!approve) return refuse(member.id, member.personId, statement);
+      if (member.application?.nip) db.patch('venues', venue.id, { nip: member.application.nip });
       db.patch('members', member.id, { access: 'active', role: 'owner', decidedAt: ctx.at, application: null });
       post({ to: member.personId, kind: 'biz_venue_verified', link: { to: 'biz_today', venueId: venue.id }, vars: { venue: venue.name }, venueId: venue.id });
       // One owner was found, so the other requests for the same venue are answered too.

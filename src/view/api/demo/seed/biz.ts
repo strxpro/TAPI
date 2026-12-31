@@ -4,9 +4,9 @@
  */
 import type { DateKey, HHmm, Id, Weekday } from '../../contract';
 import { BOOKING, COUPON, POINTS, PRICES, TAP, TERMS, TRIAL, fogCell } from '../../../config/business';
-import type { BookingRow, ClaimRow, MemberRow, OfferRow, PersonRow, TapRow } from '../schema';
+import type { BookingRow, ClaimRow, MemberRow, OfferRow, PersonRow, TapRow, ViewRow } from '../schema';
 import type { BaseRows } from '../store';
-import { DAY, HOUR, MINUTE, addDays, instant, iso, minutesOf, ms, timeOf, weekdayOf } from '../time';
+import { DAY, HOUR, MINUTE, addDays, instant, iso, minutesOf, ms, timeOf, weekdayOf, workDayOf } from '../time';
 import { venueId, type Calendar } from './city';
 import { VENUES, l, type SampleVenue } from './venues';
 
@@ -104,6 +104,18 @@ function tapsIn(venue: SampleVenue, { now, today }: Calendar): TapRow[] {
     }
   }
   return rows;
+}
+
+/** More people look at a card than come in: from three to six for every tap of the day. */
+function viewsOf(taps: readonly TapRow[]): ViewRow[] {
+  const days = new Map<string, ViewRow>();
+  for (const tap of taps) {
+    const date = workDayOf(ms(tap.at));
+    const id = `v-${tap.venueId}-${date}`;
+    const row = days.get(id) ?? { id, demo: true as const, venueId: tap.venueId, date, count: 0 };
+    days.set(id, { ...row, count: row.count + 3 + Math.floor(draw(tap.id)() * 4) });
+  }
+  return [...days.values()];
 }
 
 /* ─── coupons ─── */
@@ -242,7 +254,7 @@ export function bizSeed(calendar: Calendar): BaseRows {
       sampleMember('dobrochna', venueId('zorzyk'), 'p-dobrochna', 'staff', at(52, '15:10')),
       sampleMember('klemens', venueId('ulep'), 'p-klemens', 'owner', at(88, '10:20')),
     ],
-    taps, offers: ended,
+    taps, views: viewsOf(taps), offers: ended,
     claims: [
       ...claimsOn([offerOf('zorzyk-kawa', 'zorzyk', 20), offerOf('zorzyk-sernik', 'zorzyk', 21), ...ended], own('zorzyk'), 'p-wit', now),
       ...claimsOn([offerOf('ulep-kubek', 'ulep', 20)], own('ulep'), 'p-klemens', now),

@@ -1,7 +1,7 @@
 /** Messages: the text from the config in the recipient's language, into the inbox, and a ring when the person wants it. */
-import type { AppLink, Id, Iso, Locale, NotificationKind } from '../../contract';
+import type { AppLink, BizNotifyPrefs, Id, Iso, Locale, NotificationKind } from '../../contract';
 import { MONTHS, NOTIFICATIONS, QUEUE_KINDS } from '../../../config/business';
-import type { NotificationRow, PersonRow, VenueRow } from '../schema';
+import type { MemberRow, NotificationRow, PersonRow, VenueRow } from '../schema';
 import { newId, type Ctx } from '../context';
 import { DAY, toLocal } from '../time';
 import { pairOf } from './friends';
@@ -71,6 +71,9 @@ export function hideEntries(ctx: Ctx, personId: Id, blockedId: Id): void {
   }
 }
 
+/** The same for the switches of one venue. */
+export const bizPrefsOf = ({ notify: kept }: Pick<MemberRow, 'notify'>): Required<BizNotifyPrefs> => ({ taps: false, hints: true, orders: true, ...kept });
+
 function rings(ctx: Ctx, person: PersonRow, message: Message): boolean {
   const { topic, push } = NOTIFICATIONS[message.kind];
   if (!push) return false;
@@ -78,7 +81,15 @@ function rings(ctx: Ctx, person: PersonRow, message: Message): boolean {
   if (topic === 'bookings' || topic === 'points' || topic === 'social') return person.notify[topic];
   const member = ctx.db.by('members', 'personId', person.id).find((row) => row.venueId === message.venueId && row.access === 'active');
   if (!member) return false;
-  return topic === 'biz.bookings' ? member.notify.bookings : topic === 'biz.reviews' ? member.notify.reviews : member.notify.weeklyReport;
+  const prefs = bizPrefsOf(member);
+  switch (topic) {
+    case 'biz.bookings': return prefs.bookings;
+    case 'biz.reviews': return prefs.reviews;
+    case 'biz.weeklyReport': return prefs.weeklyReport;
+    case 'biz.taps': return prefs.taps;
+    case 'biz.orders': return prefs.orders;
+    default: return false;
+  }
 }
 
 export function notify(ctx: Ctx, message: Message): NotificationRow | null {

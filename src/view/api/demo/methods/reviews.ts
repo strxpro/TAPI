@@ -4,12 +4,12 @@ import { firstName } from '../../talk';
 import {
   Check, count, ensureBelow, fail, forUsers, newId, newest, notAllowed, notFound, page, type Ctx, type Handlers,
 } from '../context';
-import type { QueueRow } from '../schema';
+import type { MemberRow, QueueRow } from '../schema';
 import { DAY, HOUR, dateOf, iso, ms } from '../time';
 import { erasePerson, onlyOwnerOf } from '../rules/account';
 import { bookingView } from '../rules/bookings';
 import { claimView } from '../rules/coupons';
-import { notifyAdmins, notifyTeam } from '../rules/notify';
+import { bizPrefsOf, notifyAdmins, notifyTeam } from '../rules/notify';
 import { flagOn, meView, memberOf, needFlag, visitsOf } from '../rules/people';
 import { memberId } from '../rules/rooms';
 import { canSee, nameOf, placeOf } from '../rules/talks';
@@ -129,6 +129,10 @@ export const reviews: Handlers = {
         return place && (place.kind === 'pair' ? firstName(nameOf(place)) : nameOf(place));
       };
       const strip = <T extends { personId: string | null }>({ personId: _mine, ...row }: T): Omit<T, 'personId'> => row;
+      const papersOf = (row: MemberRow): object => {
+        const venue = row.role === 'owner' && row.access === 'active' ? db.get('venues', row.venueId) : undefined;
+        return venue ? { email: venue.email ?? null, nip: venue.nip ?? null, invoice: venue.invoice ?? null, averageBillGrosze: venue.averageBillGrosze ?? null } : {};
+      };
       return {
         generatedAt: ctx.at,
         data: {
@@ -150,7 +154,9 @@ export const reviews: Handlers = {
             .filter(({ personId }) => personId === me.id)
             .flatMap(({ optionIds }) => content.options.filter(({ id }) => optionIds.includes(id)).map(({ id: _id, ...option }) => ({ room: talk(roomId), option }))))),
           photos: db.by('roomPhotos', 'personId', me.id).map((row) => ({ at: row.at, room: db.get('rooms', row.roomId)?.name ?? null })),
-          venues: db.by('members', 'personId', me.id).map((row) => ({ venue: name(row.venueId), role: row.role, access: row.access, since: row.since })),
+          venues: db.by('members', 'personId', me.id).map((row) => ({
+            venue: name(row.venueId), role: row.role, access: row.access, since: row.since, notifications: bizPrefsOf(row), ...papersOf(row),
+          })),
           reports: db.by('reports', 'personId', me.id).map(strip),
           inbox: db.by('notifications', 'personId', me.id).map(({ at, title, body, read }) => ({ at, title, body, read })),
         },

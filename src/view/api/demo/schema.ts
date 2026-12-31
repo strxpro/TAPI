@@ -2,7 +2,7 @@
 import type {
   Audience, BizNotifyPrefs, BookingSettings, BookingStatus, BroadcastLink, Broadcast, ClaimStatus, DateKey, DecisionReason, EventCard,
   EventKind, FlagKey, Grosze, HHmm, HoursException, Id, InterestId, InvoiceData, Iso, L10n, LedgerReason, Locale, MediaRef, MenuSection,
-  LatLng, Mood, Notification, NotifyPrefs, OfferReward, OfferWindow, Period, Photo, PlanId, PlanPlaceRef, PlanRequest, Points, Privacy, QueueKind,
+  LatLng, Mood, Notification, NotifyPrefs, OfferAudience, OfferKeep, OfferReward, OfferWindow, Period, Photo, PlanId, PlanPlaceRef, PlanRequest, Points, Privacy, QueueKind,
   ReactionKey, ReportReason, ReportTarget, Spot, StandDesign, StandOrderStatus, StickerKey, Address, Statement, TalkEffect, TalkInfo, TalkKind,
   TalkMention, TalkNight, TalkPollTopic, TalkSign, TalkTheme, TapResult, UploadPurpose, VenueApplication, VenueKind, VenueLinks, VenueRole,
   VenueStatus, Voice, AuditEntry, WeekHours,
@@ -99,6 +99,19 @@ export interface VenueRow extends Row {
   remindedOf: Iso | null;
   /** The Monday of the last weekly report. */
   reportedWeek?: DateKey;
+  /** The first day of the month of the last monthly report. */
+  reportedMonth?: DateKey;
+  email?: string | null;
+  /** Left out = nobody but the team sees the e-mail. */
+  emailPublic?: boolean;
+  /** For the estimate in results, the owner's own number. */
+  averageBillGrosze?: Grosze | null;
+  /** „Dane do faktury”. */
+  invoice?: InvoiceData | null;
+  /** Given with the request for a check. */
+  nip?: string | null;
+  /** `false` = „nie przedłużaj”. Left out = yes. A new paid period starts from yes. */
+  renew?: boolean;
   /** The first of the 30 founders' places, with the day the lower price ends. */
   founderUntil: Iso | null;
   createdAt: Iso;
@@ -120,7 +133,10 @@ export interface MemberRow extends Row {
   /** When `access` last changed. */
   decidedAt: Iso | null;
   application: VenueApplication | null;
+  /** Rows of older versions know only three switches: ask `prefsOf()`. */
   notify: BizNotifyPrefs;
+  /** Up to when this person has heard about taps (`biz_taps`). */
+  toldTapsAt?: Iso;
 }
 export interface TeamInviteRow extends Row {
   venueId: Id;
@@ -132,7 +148,7 @@ export interface TeamInviteRow extends Row {
 }
 export interface StandRow extends Row {
   venueId: Id;
-  type: 'qr' | 'stand';
+  type: 'qr' | 'stand' | 'sticker';
   code: string;
   active: boolean;
   lastTapAt: Iso | null;
@@ -140,13 +156,18 @@ export interface StandRow extends Row {
 }
 export interface StandOrderRow extends Row {
   venueId: Id;
+  /** Left out = a stand, of the time before stickers. */
+  kind?: 'stand' | 'stickers';
   status: StandOrderStatus;
-  quantity: 1 | 3;
+  quantity: number;
+  stickers?: number;
   design: StandDesign;
   delivery: 'courier' | 'handover';
   address: Address;
   itemsGrosze: Grosze;
   shippingGrosze: Grosze;
+  discountGrosze?: Grosze;
+  plan?: PlanId;
   paid: boolean;
   tracking: string | null;
   reason: string | null;
@@ -189,6 +210,12 @@ export interface TapRow extends Row {
   cellIsNew: boolean;
   levelUp: boolean;
 }
+/** How many times a card was opened on one day. Nobody's: id = venue and day. */
+export interface ViewRow extends Row {
+  venueId: Id;
+  date: DateKey;
+  count: number;
+}
 export interface LedgerRow extends Row {
   personId: Id;
   at: Iso;
@@ -209,6 +236,9 @@ export interface OfferRow extends Row {
   validFrom: Iso | null;
   validTo: Iso | null;
   window: OfferWindow | null;
+  /** Left out: ask `audienceOf()` and `keepOf()`. */
+  audience?: OfferAudience;
+  keep?: OfferKeep;
   published: boolean;
   paused: boolean;
   createdAt: Iso;
@@ -222,6 +252,10 @@ export interface ClaimRow extends Row {
   terms: L10n;
   reward: OfferReward;
   cost: Points;
+  /** As they were when it was taken. Left out = short, any hour, no crew. */
+  keep?: OfferKeep;
+  window?: OfferWindow | null;
+  crew?: number | null;
   token: string;
   code: string;
   status: ClaimStatus;
@@ -541,6 +575,7 @@ export interface Tables {
   billing: BillingRow;
   planSpans: PlanSpanRow;
   taps: TapRow;
+  views: ViewRow;
   ledger: LedgerRow;
   offers: OfferRow;
   claims: ClaimRow;
@@ -577,7 +612,7 @@ export type TableName = keyof Tables;
 
 export const TABLES = [
   'people', 'session', 'codes', 'push', 'notifications', 'venues', 'menus', 'members', 'teamInvites', 'stands', 'standOrders', 'billing', 'planSpans',
-  'taps', 'ledger', 'offers', 'claims', 'bookings', 'events', 'stories', 'storySeen', 'saves', 'plans', 'friends', 'friendInvites', 'blocks',
+  'taps', 'views', 'ledger', 'offers', 'claims', 'bookings', 'events', 'stories', 'storySeen', 'saves', 'plans', 'friends', 'friendInvites', 'blocks',
   'rooms', 'roomMembers', 'roomMessages', 'roomPhotos', 'talks', 'talkLeavers', 'acts', 'reviews', 'reports', 'queue', 'spots', 'flags', 'broadcasts',
   'audit', 'goal', 'once', 'attempts', 'uploads', 'decisions',
 ] as const satisfies readonly TableName[];
