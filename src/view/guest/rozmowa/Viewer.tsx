@@ -5,6 +5,7 @@ import { useMedia } from '../../api';
 import { onBack } from '../../feel/bridge';
 import { useFormat, useT } from '../../i18n/core';
 import { feel, Icon } from '../../kit';
+import { useFullScreen } from '../../shell/bar';
 import { calm, clamp, onDraw, rubber, Spring, SPRINGS } from '../../motion';
 import { copy } from './copy';
 import { Glyph } from './glyphs';
@@ -16,9 +17,10 @@ const DOUBLE = { ms: 300, px: 28, zoom: 2.4 } as const;
 /** So far down and it goes back. */
 const DROP = 110;
 
-export function Viewer({ photos, start, onClose, onShow, tools }: { /** Oldest first. */ photos: readonly TalkPhoto[]; start: Id; onClose(): void; onShow?(messageId: Id): void; /** What else can be done with the one on the glass. */ tools?(photo: TalkPhoto): ReactNode }) {
+export function Viewer({ entryKey, photos, start, onClose, onShow, tools }: { /** The screen it lies on: the lower bar steps aside for a photo. */ entryKey: string; /** Oldest first. */ photos: readonly TalkPhoto[]; start: Id; onClose(): void; onShow?(messageId: Id): void; /** What else can be done with the one on the glass. */ tools?(photo: TalkPhoto): ReactNode }) {
   const t = useT(copy);
   const f = useFormat();
+  useFullScreen(entryKey);
   const [at, setAt] = useState(() => Math.max(0, photos.findIndex(({ messageId }) => messageId === start)));
   const box = useRef<HTMLDivElement>(null);
   const back = useRef<HTMLDivElement>(null);

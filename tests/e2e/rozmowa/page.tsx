@@ -10,15 +10,19 @@ import rozmowa from '../../../src/view/guest/rozmowa';
 import wejscie from '../../../src/view/guest/wejscie';
 import { router, sheets, startShell, worlds } from '../../../src/view/shell/app';
 import { Boot } from '../../../src/view/shell/Boot';
+import { defineFeature } from '../../../src/view/shell/routes';
 import { shellFeature } from '../../../src/view/shell/DemoBadge';
 import { dress, Frame, linkFailed } from '../../../src/view/shell/Frame';
+
+/** The tab of friends belongs to another team: here it is only a place to come back to. */
+const friends = defineFeature({ routes: { 'guest.crew': () => Promise.resolve({ default: () => <h1>Znajomi</h1> }) } });
 
 function App() {
   return <Frame session={useSession()} online={useOnline()} demo={engineInfo().mode === 'demo'} queue={0} />;
 }
 async function load() {
   const api = await startApi({ demo: () => import('../../../src/view/api/demo').then(({ createDemo }) => createDemo()) });
-  startShell({ api, features: [rozmowa, pokoj, lokal, miasto, mapa, plan, wejscie, shellFeature], onSessionNeeded, onLinkFailed: linkFailed });
+  startShell({ api, features: [friends, rozmowa, pokoj, lokal, miasto, mapa, plan, wejscie, shellFeature], onSessionNeeded, onLinkFailed: linkFailed });
   Object.assign(window, { data, router, sheets, worlds });
   return <App />;
 }

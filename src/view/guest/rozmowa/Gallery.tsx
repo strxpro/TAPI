@@ -1,7 +1,7 @@
 /** Every photo of one conversation, the newest first, month by month. A touch opens it; from there one step back to the place where it was sent. */
 import { useMemo, useState } from 'react';
 import type { Id, TalkPhoto } from '../../api/contract';
-import { usePages, useTalk } from '../../api';
+import { usePages, useQuery } from '../../api';
 import { useFormat, useT } from '../../i18n/core';
 import { Empty, feel, Icon, Photo, Wait } from '../../kit';
 import { router } from '../../shell/app';
@@ -17,7 +17,7 @@ import './talk.css';
 export default function Gallery({ params: { talkId }, entryKey, active }: ScreenProps<'guest.talk-photos'>) {
   const t = useT(copy);
   const f = useFormat();
-  const { talk } = useTalk(talkId, { active: false });
+  const talk = useQuery('talks.get', { talkId }, { pollMs: false }).data;
   const all = usePages('talks.photos', { talkId }, { ...(active ? {} : { pollMs: false }) });
   const [shown, setShown] = useState<Id | null>(null);
   useLight(entryKey, talk ? hueOf(talk.theme) : null);
@@ -59,7 +59,7 @@ export default function Gallery({ params: { talkId }, entryKey, active }: Screen
           )}
           {all.hasMore ? <button type="button" className="t-morebtn" data-press="" disabled={all.loadingMore} onClick={() => { feel('dotyk'); void all.loadMore(); }}>{t('older')}<Icon name="down" size={16} weight={2.4} /></button> : null}
         </div>
-        {shown ? <Viewer photos={oldFirst} start={shown} onClose={() => setShown(null)} onShow={there} /> : null}
+        {shown ? <Viewer entryKey={entryKey} photos={oldFirst} start={shown} onClose={() => setShown(null)} onShow={there} /> : null}
       </section>
     </div>
   );

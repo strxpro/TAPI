@@ -1,11 +1,11 @@
 /** „Wyślij do…” from any place of the app. Up to five conversations; what is sent stands at the top, so nobody sends the wrong thing. */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Id, TalkDraft } from '../../api/contract';
 import { data, isApiError, requireSession, usePages, useTalk, wordsOf, type ApiError } from '../../api';
 import { asApiError } from '../../api/client';
 import { TALK } from '../../config/business';
 import { useFormat, useT } from '../../i18n/core';
-import { Button, Empty, feel, Icon, SearchField, SheetHead, Wait } from '../../kit';
+import { Button, Empty, feel, Icon, say, SearchField, SheetHead, Wait } from '../../kit';
 import { sheets } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
 import { barwa } from '../../theme';
@@ -25,6 +25,9 @@ export default function SendTo({ params, close }: SheetProps<'talk-to'>) {
   const [chosen, setChosen] = useState<ReadonlySet<Id>>(new Set());
   const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);
+  // The same sheet sends to one conversation once, however many times somebody has to try again.
+  const keys = useRef(new Map<string, string>());
+  const keyOf = (what: string) => keys.current.get(what) ?? (keys.current.set(what, crypto.randomUUID()), keys.current.get(what)!);
   const [error, setError] = useState<ApiError | null>(null);
   const rows = (list.data?.items ?? []).filter(({ name }) => bare(name).includes(bare(typed.trim())));
 
@@ -40,12 +43,14 @@ export default function SendTo({ params, close }: SheetProps<'talk-to'>) {
     const to = [...chosen];
     try {
       const sent = await requireSession(async () => {
-        if (params.what === 'forward') await data.call('talks.forward', { talkId: params.from, messageId: params.id, to }, { onceKey: crypto.randomUUID() });
-        else for (const talkId of to) await data.call('talks.send', { talkId, content: draftOf(params) }, { onceKey: crypto.randomUUID() });
+        if (params.what === 'forward') await data.call('talks.forward', { talkId: params.from, messageId: params.id, to }, { onceKey: keyOf(to.join()) });
+        else for (const talkId of to) await data.call('talks.send', { talkId, content: draftOf(params) }, { onceKey: keyOf(talkId) });
         return true;
       }, 'crew');
       if (sent) {
         feel('poszlo');
+        const names = to.map((id) => list.data?.items.find((one) => one.id === id)?.name);
+        say(to.length === 1 && names[0] ? t('sentTo', { name: names[0] }) : t('sentMany', { count: to.length }));
         close({ talkIds: to });
       }
     } catch (why) {

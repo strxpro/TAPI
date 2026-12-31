@@ -16,7 +16,7 @@ import './pokoj.css';
 
 const openedKey = (roomId: string) => `tapi.room.opened.${roomId}`;
 
-export default function Album({ roomId }: { roomId: Id; active: boolean }) {
+export default function Album({ roomId, entryKey }: { roomId: Id; entryKey: string; active: boolean }) {
   const t = useT(copy);
   const f = useFormat();
   const room = useQuery('rooms.get', { roomId });
@@ -43,7 +43,7 @@ export default function Album({ roomId }: { roomId: Id; active: boolean }) {
   if (album.status === 'error') return <Trouble error={album.error} onAgain={() => void album.refetch()} />;
   if (left > 0 || late) return <Sealed room={room.data} left={left} photos={photos} />;
   const last = new Date(Date.parse(room.data.revealAt) + ROOM.keepDays * 86_400_000).toISOString();
-  return <div className="e-scroll e-album" data-scroller=""><Opened roomId={roomId} photos={photos} /><p className="t-note">{t('keep', { date: f.date(last) })}</p></div>;
+  return <div className="e-scroll e-album" data-scroller=""><Opened roomId={roomId} entryKey={entryKey} photos={photos} /><p className="t-note">{t('keep', { date: f.date(last) })}</p></div>;
 }
 
 function clockOf(ms: number): string {
@@ -97,7 +97,7 @@ function Sealed({ room, left, photos }: { room: Room; left: number; photos: read
 }
 
 /** The first look at them is a small event: the lid presses in, opens and the photos come from under it. */
-function Opened({ roomId, photos }: { roomId: string; photos: readonly RoomPhoto[] }) {
+function Opened({ roomId, entryKey, photos }: { roomId: string; entryKey: string; photos: readonly RoomPhoto[] }) {
   const t = useT(copy);
   const words = useWords();
   const under = useRef<HTMLDivElement>(null);
@@ -147,7 +147,7 @@ function Opened({ roomId, photos }: { roomId: string; photos: readonly RoomPhoto
         })}
       </div>
       {shown ? (
-        <Viewer photos={all} start={shown} onClose={() => setShown(null)} tools={(one) => (one.me
+        <Viewer entryKey={entryKey} photos={all} start={shown} onClose={() => setShown(null)} tools={(one) => (one.me
           ? <button type="button" data-press="" disabled={remove.busy} onClick={() => void remove.run({ roomId, photoId: one.messageId }).then(({ ok }) => { if (ok && all.length < 2) setShown(null); })}><Icon name="trash" size={18} />{t('drop')}</button>
           : <button type="button" data-press="" onClick={() => { feel('dotyk'); sheets.open('report', { target: 'room_photo', targetId: one.messageId }); }}><Icon name="flag" size={18} />{words.buttons.report}</button>)}
         />

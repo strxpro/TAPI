@@ -222,7 +222,7 @@ function PollMaker({ onSend }: { onSend: Send }) {
   return (
     <>
       <Pasek label={t('pollTitle')} value={topic} onChange={setTopic} options={[{ id: 'where', name: t('pollWhere'), icon: 'pin' }, { id: 'when', name: t('pollWhen'), icon: 'clock' }, { id: 'own', name: t('pollOwn'), icon: 'edit' }]} />
-      {topic === 'own' ? <Field label={t('question')} placeholder={t('questionHint')} value={question} maxLength={TEXT.pollQuestion} onChange={setQuestion} /> : <p className="t-big">{f.pick(POLL_QUESTIONS[topic])}</p>}
+      {topic === 'own' ? <Field label={t('question')} value={question} maxLength={TEXT.pollQuestion} onChange={setQuestion} /> : <p className="t-big">{f.pick(POLL_QUESTIONS[topic])}</p>}
       {topic === 'where' ? (
         <div className="t-rows">
           {places.map((venue) => (

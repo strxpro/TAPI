@@ -30,7 +30,7 @@ export default function NewCrew({ params: { personIds }, close }: SheetProps<'ta
   return (
     <Lista>
       <div className="t-newhead" {...barwa(THEME_HUE[theme])}><ZnakRozmowy talk={{ kind: 'crew', name, theme, sign }} size={86} /><SheetHead title={name.trim() || t('newCrew')} /></div>
-      <Field label={t('crewName')} placeholder={t('crewHint')} value={name} maxLength={TEXT.roomName} onChange={(next) => { setName(next); setMissing(false); }} {...(missing && { error: t('needName') })} />
+      <Field label={t('crewName')} value={name} maxLength={TEXT.roomName} onChange={(next) => { setName(next); setMissing(false); }} {...(missing && { error: t('needName') })} />
       <h2 className="t-h">{t('whoIn')}</h2>
       <FriendPick chosen={chosen} onToggle={(id) => setChosen(toggled(chosen, id))} />
       <h2 className="t-h">{t('look')}</h2>

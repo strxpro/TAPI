@@ -64,7 +64,7 @@ export function Conversation({ talkId, active, entryKey, at, part: first }: Conv
   return <Room talk={talk} line={line} heard={heard} active={active} entryKey={entryKey} back={back} at={at} first={first} />;
 }
 
-function Room({ talk, line, heard, active, back, at, first }: { talk: TalkData; line: ReturnType<typeof useTalk>; heard: { current: (event: TalkEvent) => void }; active: boolean; entryKey: string; back: ReactNode; at: Id | undefined; first: Part | undefined }) {
+function Room({ talk, line, heard, active, entryKey, back, at, first }: { talk: TalkData; line: ReturnType<typeof useTalk>; heard: { current: (event: TalkEvent) => void }; active: boolean; entryKey: string; back: ReactNode; at: Id | undefined; first: Part | undefined }) {
   const t = useT(copy);
   const f = useFormat();
   const me = useMyId();
@@ -235,7 +235,7 @@ function Room({ talk, line, heard, active, back, at, first }: { talk: TalkData; 
                 onHold={hold} onReply={answer} onHeart={heart} canWrite={talk.can.write} head={headOf} tail={tail}
               />
             ) : (
-              <div className="t-part" key={part}><Suspense fallback={<Wait blocks={[1, 1]} />}>{part === 'where' ? <Where roomId={talkId} active={active} /> : <Album roomId={talkId} active={active} />}</Suspense></div>
+              <div className="t-part" key={part}><Suspense fallback={<Wait blocks={[1, 1]} />}>{part === 'where' ? <Where roomId={talkId} active={active} /> : <Album roomId={talkId} entryKey={entryKey} active={active} />}</Suspense></div>
             )}
             {part === 'chat' ? (
               <footer ref={foot} className="t-foot">
@@ -275,7 +275,7 @@ function Room({ talk, line, heard, active, back, at, first }: { talk: TalkData; 
             <Ring held={held} room={room.current} mine={held.item.message.reactions.find((one) => one.me)?.key ?? null} deeds={held.item.state === 'failed' ? [{ id: 'again', name: t('again'), sign: <Icon name="refresh" size={23} />, run: () => resend(held.item.key) }, { id: 'drop', name: t('drop'), sign: <Icon name="trash" size={23} />, run: () => discard(held.item.key) }] : deedsFor(held.item)}
               onReact={held.item.state === 'sent' && talk.can.write && held.item.message.content.type !== 'removed' ? (key) => settle(react(held.item.message.id, key)) : null} onClose={() => setHeld(null)} />
           ) : null}
-          {shown && photos.length ? <Viewer photos={photos} start={shown} onClose={() => setShown(null)} /> : null}
+          {shown && photos.length ? <Viewer entryKey={entryKey} photos={photos} start={shown} onClose={() => setShown(null)} /> : null}
         </section>
       </div>
     </ActsContext>

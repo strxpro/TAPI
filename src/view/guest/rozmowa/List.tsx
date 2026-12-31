@@ -80,9 +80,38 @@ export function List({ ref, items, active, hasOlder, loadingOlder, olderError, o
     }
   }, []);
 
+  /**
+   * Who reads something older keeps it under the eyes, whatever grows below: a new message, a photo, a row that was only guessed until now.
+   * The scroll is counted from the end, so it is enough to know how far from the end one row in the middle of the glass lies.
+   */
+  const anchor = useRef<{ row: HTMLElement; far: number } | null>(null);
+  const farOf = (row: HTMLElement): number => (list.current?.offsetHeight ?? 0) - row.offsetTop;
+  const hold = useCallback(() => {
+    const [host, all] = [box.current, list.current];
+    if (!host || !all) return;
+    if (-host.scrollTop <= NEAR_END) return void (anchor.current = null);
+    const goal = host.clientHeight * 0.55 - host.scrollTop;
+    const rows = all.children;
+    let [low, high] = [0, rows.length - 1];
+    while (low < high) {
+      const middle = (low + high + 1) >> 1;
+      if (farOf(rows[middle] as HTMLElement) >= goal) low = middle;
+      else high = middle - 1;
+    }
+    const row = rows[low] as HTMLElement | undefined;
+    anchor.current = row ? { row, far: farOf(row) } : null;
+  }, []);
+  const settle = useCallback(() => {
+    const [host, kept] = [box.current, anchor.current];
+    if (!host || !kept?.row.isConnected) return;
+    const far = farOf(kept.row);
+    if (far !== kept.far) host.scrollTop -= far - kept.far;
+    kept.far = far;
+  }, []);
+
   useEffect(() => {
-    const host = box.current;
-    if (!host) return;
+    const [host, all] = [box.current, list.current];
+    if (!host || !all) return;
     // The frame takes a pull down for the way out when nothing above can scroll. This list is always „at its beginning” for it, so a frame one pixel longer says otherwise.
     if (guard.current) guard.current.scrollTop = 2;
     let asked = 0;
@@ -91,6 +120,7 @@ export function List({ ref, items, active, hasOlder, loadingOlder, olderError, o
       asked = requestAnimationFrame(() => {
         asked = 0;
         const off = -host.scrollTop;
+        hold();
         setAway(off > 420);
         if (off < NEAR_END) setMissed(0);
         const { hasOlder: more, loadingOlder: busy, olderError: failed, onOlder: ask } = now.current;
@@ -101,12 +131,16 @@ export function List({ ref, items, active, hasOlder, loadingOlder, olderError, o
     host.addEventListener('scroll', onScroll, { passive: true });
     document.addEventListener('visibilitychange', look);
     onScroll();
+    // Told after the layout and before the paint, so nothing is seen to move.
+    const watch = new ResizeObserver(settle);
+    watch.observe(all);
     return () => {
+      watch.disconnect();
       cancelAnimationFrame(asked);
       host.removeEventListener('scroll', onScroll);
       document.removeEventListener('visibilitychange', look);
     };
-  }, [look]);
+  }, [look, hold, settle]);
 
   // A short first page: ask on until the glass is full.
   useEffect(() => {
@@ -127,16 +161,17 @@ export function List({ ref, items, active, hasOlder, loadingOlder, olderError, o
     const lowest = end ? rowOf(end.key) : null;
     const isNew = last.current.key !== undefined && end?.key !== last.current.key;
     last.current = { key: end?.key, low: lowest ? all.scrollHeight - (lowest.offsetTop + lowest.offsetHeight) : 0 };
-    if (!before || !more) return look();
-    if (-host.scrollTop > NEAR_END && !(isNew && end?.message.me)) {
-      if (more > 0) host.scrollTop -= more;
-      if (isNew) setMissed((count) => count + 1);
-    } else {
+    // Only what was written here and now takes one to the end, not what the same person sent from another phone.
+    if (before && -host.scrollTop > NEAR_END && !(isNew && end?.message.me && end.state === 'waiting')) {
+      settle();
+      // The answer may be exactly as high as „writes…” that it replaces, so the height alone says nothing.
+      if (isNew && !end?.message.me) setMissed((count) => count + 1);
+    } else if (before && more) {
       host.scrollTop = 0;
       if (!calm() && Math.abs(more) < 700) all.animate([{ transform: `translateY(${more}px)` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(0.2, 0.9, 0.25, 1)' });
     }
     look();
-  }, [end, tail, look]);
+  }, [end, tail, look, settle]);
   useEffect(() => {
     if (active) look();
   }, [active, look]);
@@ -155,6 +190,7 @@ export function List({ ref, items, active, hasOlder, loadingOlder, olderError, o
         const row = rowOf(key);
         if (!host || !row) return;
         const [a, b] = [row.getBoundingClientRect(), host.getBoundingClientRect()];
+        anchor.current = null;
         host.scrollTop += a.top + a.height / 2 - (b.top + b.height * 0.46);
         // Rows that were not drawn yet get their real height only now.
         if ((tries += 1) < 4) return void requestAnimationFrame(step);

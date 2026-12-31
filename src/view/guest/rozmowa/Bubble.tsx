@@ -1,5 +1,5 @@
 /** One line of the conversation. The engine gives the same `item` until something in it changes, so only that one is drawn again. */
-import { memo, useState, type CSSProperties, type ReactNode } from 'react';
+import { memo, useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
 import type { TalkContent, TalkMessage, TalkQuote } from '../../api/contract';
 import { mentionsIn, tally, useMedia, useProblem, wordsOf, type TalkItem } from '../../api';
 import { REACTIONS } from '../../config/business';
@@ -62,15 +62,21 @@ export const Bubble = memo(function Bubble({ item, fresh }: BubbleProps) {
         </div>
         <i className="t-back" aria-hidden="true"><Glyph name="reply" size={19} /></i>
       </div>
-      {state === 'failed' ? <Failed item={item} /> : !below || state === 'waiting' || message.editedAt || readers.length ? (
+      {state === 'failed' ? <Failed item={item} /> : !below || state === 'waiting' || message.editedAt ? (
         <div className="t-low">
-          {!below || state === 'waiting' || message.editedAt ? <small className="t-meta">{[state === 'waiting' ? null : f.time(message.at), message.editedAt ? t('edited') : null].filter(Boolean).join(', ')}{state === 'waiting' ? <><Icon name="clock" size={12} weight={2.4} />{t('sending')}</> : null}</small> : null}
-          {readers.length ? <span className="t-read" role="img" aria-label={t('readBy', { names: readers.map((one) => firstName(one.name)).join(', ') })}><Twarze people={readers} size={20} max={5} /></span> : null}
+          <small className="t-meta">{[state === 'waiting' ? null : f.time(message.at), message.editedAt ? t('edited') : null].filter(Boolean).join(', ')}{state === 'waiting' ? <><Icon name="clock" size={12} weight={2.4} />{t('sending')}</> : null}</small>
+          <Readers people={readers} />
         </div>
-      ) : null}
+      ) : <Readers people={readers} />}
     </li>
   );
 });
+
+/** In the middle of a group they stand beside the bubble and take no room: somebody reads on and nothing moves. */
+function Readers({ people }: { people: ComponentProps<typeof Twarze>['people'] }) {
+  const t = useT(copy);
+  return people.length ? <span className="t-read" role="img" aria-label={t('readBy', { names: people.map((one) => firstName(one.name)).join(', ') })}><Twarze people={people} size={20} max={3} /></span> : null;
+}
 
 function Failed({ item }: { item: TalkItem }) {
   const t = useT(copy);
