@@ -36,14 +36,16 @@ export interface WachlarzProps<K extends string> {
 
 const RADIUS = 124;
 const HALF = 27;
-/** The arc ends just below its middle on both sides. */
-const [FROM, TO] = [187, -7];
+/** Half a circle: the ends stand level with its middle. */
+const [FROM, TO] = [180, 0];
 const NEAR = 47;
 /** Further than this the finger has gone somewhere: letting go beside the choices puts them away. */
 const STILL = 14;
 /** How far around itself the finger makes the choices grow. */
 const LENS = 104;
-const LIFT = 0.17;
+/** It rises above the thumb by this much, and the sides leave it room to grow to one and a half. */
+const LIFT = 22;
+const SIDE = RADIUS + HALF * 1.5 + 2;
 /** The arc with the name of the choice over it. */
 const TALL = 226;
 const LEAVE_MS = 260;
@@ -64,8 +66,8 @@ export function Wachlarz<K extends string>({ label, choices, value, at, finger, 
 
   const { cx, cy, up, places } = useMemo(() => {
     const above = at.y > TALL + 8;
-    const x = clamp(at.x, RADIUS + HALF + 6, Math.max(RADIUS + HALF + 6, room.offsetWidth - RADIUS - HALF - 6));
-    const y = above ? Math.min(Math.max(TALL + 8, Math.min(at.y, Math.max(at.y - 64, over.y - 42))), floor - HALF - 18) : Math.min(Math.max(at.y, Math.min(at.y + 64, over.y + over.h + 42)), floor - RADIUS - HALF - 8);
+    const x = clamp(at.x, SIDE, Math.max(SIDE, room.offsetWidth - SIDE));
+    const y = above ? Math.min(Math.max(TALL + 8, Math.min(at.y, Math.max(at.y - 84, over.y - HALF - 5))), floor - HALF - 18) : Math.min(Math.max(at.y, Math.min(at.y + 84, over.y + over.h + HALF + 5)), floor - RADIUS - HALF - 8);
     return {
       cx: x, cy: y, up: above,
       places: choices.map(({ key }, i) => {
@@ -109,7 +111,7 @@ export function Wachlarz<K extends string>({ label, choices, value, at, finger, 
       let best: { key: K; far: number } | null = null;
       for (const { key, x, y } of places) {
         // It has risen off the finger, but its old place counts too: it must not run away.
-        const far = Math.min(Math.hypot(x - to.x, y - to.y), Math.hypot(x * (1 + LIFT) - to.x, y * (1 + LIFT) - to.y));
+        const far = Math.min(Math.hypot(x - to.x, y - to.y), Math.hypot(x - to.x, y - LIFT - to.y));
         if (far < NEAR && (!best || far < best.far)) best = { key, far };
       }
       return best?.key ?? null;

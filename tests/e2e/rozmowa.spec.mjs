@@ -163,6 +163,8 @@ test('ROZMOWA-05 zdjęcie z podpisem idzie do rozmowy, otwiera się na cały ekr
   // A pull down puts it back.
   await h.drag({ x: 195, y: 380 }, [0, 220], { ms: 200, rest: 60 });
   await expect(top(h).locator('.t-viewer')).toHaveCount(0);
+  // The touched photo is gone from the page: Chromium now and then makes no click of a touch that comes right after it.
+  await h.wait(500);
   await h.tap(top(h).locator('.t-title'));
   await h.wait(700);
   await h.tap(top(h).locator('[data-tool=gallery]'));

@@ -292,8 +292,13 @@ button.t-older { border-radius: 22px; background: var(--surf); }
 .t-ring { position: absolute; inset: 0; z-index: 9; }
 .t-dim { position: absolute; inset: 0; width: 100%; background: color-mix(in srgb, var(--mist) 76%, transparent); animation: k-in 140ms linear; }
 .t-frame { position: absolute; left: 0; top: 0; box-shadow: inset 0 0 0 3.5px var(--ink); pointer-events: none; animation: k-in 140ms linear; }
+/* What stood at the bottom makes room for what can be done. */
+.t-foot, .t-down { transition: opacity 120ms linear; }
+.t-screen[data-held]:not(:has(.t-ring[data-leaves])) :is(.t-foot, .t-down), .frame:has(.sheet) .layer .t-foot { opacity: 0; }
 .t-ring[data-leaves] { pointer-events: none; }
-.t-ring[data-leaves] > :not(.k-fan) { opacity: 0; transition: opacity 180ms linear; animation: none; }
+.t-ring[data-leaves] > :not(.k-fan) { animation: t-away 170ms linear both; }
+.t-ring[data-leaves] > .t-frame { animation-duration: 60ms; }
+@keyframes t-away { to { opacity: 0; } }
 .t-deeds { position: absolute; left: 12px; right: 12px; bottom: calc(max(var(--bar-top), var(--kb, 0px)) + 8px); display: grid; grid-template-columns: repeat(auto-fit, minmax(max(3.9rem, 100% / var(--n, 4) - 3px), 1fr)); gap: 2px; padding: 8px 6px; border-radius: 28px; background: var(--surf); animation: t-come 260ms var(--ease) both; }
 .t-deeds > button { min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 68px; padding: 8px 2px; border-radius: 20px; color: var(--ink); }
 .t-deeds b { max-width: 100%; font-size: var(--t-note); font-weight: 700; line-height: 1.15; text-align: center; letter-spacing: -0.015em; }
@@ -373,6 +378,9 @@ button.t-older { border-radius: 22px; background: var(--surf); }
 /* ── sheets ── */
 .t-leaf { display: flex; flex-direction: column; gap: 14px; }
 .t-leaf > * { flex-shrink: 0; }
+.t-leaf > .k-search { flex: none; }
+/* A field in a sheet or on a page of the conversation has its colour, not a grey one. */
+:is(.t-leaf, .t-page) .k-field-box, .t-newhead ~ .k-field > .k-field-box { --field: color-mix(in srgb, var(--full) 24%, var(--surf)); }
 .t-stephead { display: flex; align-items: center; gap: 12px; }
 .t-stephead .t-circle { width: 44px; height: 44px; margin-left: -4px; background: var(--pale); }
 .t-stephead h1 { margin: 0; min-width: 0; font: 900 1.5rem/1.08 var(--font-head); letter-spacing: -0.035em; }
@@ -423,6 +431,7 @@ button.t-older { border-radius: 22px; background: var(--surf); }
 .t-drop { display: block; transition: transform 220ms var(--ease-spring); }
 .t-drop[data-lifted] { transform: translateY(-12px) scale(1.08); }
 .t-stickers { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px 4px; justify-items: center; }
+.t-stickers .t-sticker { max-width: 112px; }
 .t-stickers .t-sticker > b { padding: 4px 9px 5px; }
 .t-stickers > button { min-height: 96px; display: grid; place-items: end center; padding: 0; }
 .t-colours { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
