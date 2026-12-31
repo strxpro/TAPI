@@ -1,9 +1,20 @@
 import { data } from '../../api';
-import type { VenueDetail } from '../../api/contract';
+import type { DateKey, HoursException, VenueDetail } from '../../api/contract';
 import { useFormat, useT } from '../../i18n/core';
 import { Godziny } from '../../kit';
 import { copy } from './copy';
 import { todayAt, weekdayOf } from './parts';
+
+/** A break of three weeks is one line, not three weeks of lines. */
+function joined(days: readonly HoursException[]) {
+  const spans: (Omit<HoursException, 'date'> & { first: DateKey; last: DateKey })[] = [];
+  for (const { date, ...day } of days) {
+    const before = spans.at(-1);
+    if (before && Date.parse(date) - Date.parse(before.last) === 86_400_000 && JSON.stringify([before.ranges, before.note]) === JSON.stringify([day.ranges, day.note])) before.last = date;
+    else spans.push({ ...day, first: date, last: date });
+  }
+  return spans;
+}
 
 /** The week on one scale, and the days that will be different. */
 export function Hours({ venue }: { venue: VenueDetail }) {
@@ -19,8 +30,10 @@ export function Hours({ venue }: { venue: VenueDetail }) {
       {venue.listing ? <p className="l-given">{[venue.listing.seasonNote, venue.listing.hoursNote].flatMap((note) => (note ? f.pick(note) : [])).concat(unknown ? [] : t('holidays')).join(' ')}</p> : null}
       {venue.exceptions.length ? (
         <dl className="l-other">
-          {venue.exceptions.slice(0, 4).map((one) => (
-            <div key={one.date} data-on={one.date === today || undefined}><dt>{f.date(one.date, 'long')}{one.note ? `, ${f.pick(one.note)}` : ''}</dt><dd>{f.dayHours(one.ranges)}</dd></div>
+          {joined(venue.exceptions).slice(0, 4).map(({ first, last, ...one }) => (
+            <div key={first} data-on={(first <= today && today <= last) || undefined}>
+              <dt>{[f.date(first, 'long'), ...(last === first ? [] : [f.date(last, 'long')])].join(' – ')}{one.note ? `, ${f.pick(one.note)}` : ''}</dt><dd>{f.dayHours(one.ranges)}</dd>
+            </div>
           ))}
         </dl>
       ) : null}

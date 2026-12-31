@@ -18,6 +18,7 @@ import json
 import re
 import shutil
 import sys
+from datetime import date, timedelta
 from pathlib import Path
 
 from PIL import Image
@@ -51,6 +52,18 @@ LOOK = {
     'harris-piano-jazz-bar': {'first': 2, 'cut': 'sample/wycinek-trabka', 'pose': {'pin': [0.56, 0.78, 1.1], 'full': [0.52, 0.66, 1.0]}},
     'alchemia': {'first': 1, 'cut': 'sample/rzecz-latarnia', 'pose': {'pin': [0.76, 0.72, 0.4], 'full': [0.72, 0.6, 0.46]}},
     'petite-patisserie': {'first': 1, 'cut': 'sample/wycinek-croissanty', 'pose': {'pin': [0.5, 0.8, 1.05], 'full': [0.5, 0.68, 1.0]}},
+    'pod-merkurym': {'first': 1, 'cut': 'pod-merkurym-4-cut', 'pose': {'pin': [0.66, 0.8, 0.8], 'full': [0.6, 0.7, 0.92]}},
+    'czeska-po-mojemu': {'first': 1, 'cut': 'sample/wycinek-swieca', 'pose': {'pin': [0.76, 0.68, 0.44], 'full': [0.74, 0.58, 0.54]}},
+    'kornel-i-przyjaciele': {'first': 2, 'cut': 'kornel-i-przyjaciele-1-cut', 'pose': {'pin': [0.62, 0.82, 0.86], 'full': [0.58, 0.72, 0.96]}},
+    'cukiernia-bajka-cieszyn': {'first': 1, 'cut': '-cut'},
+    'herbaciarnia-laja': {'first': 1, 'cut': '-cut'},
+    'wieza-piastowska': {'first': 3, 'cut': '-cut'},
+    'brovar-16': {'first': 2, 'cut': 'brovar-16-3-cut', 'pose': PIZZA},
+    'wodna-wieza': {'first': 1, 'cut': '-cut'},
+    'u-brzeczka-piekarska': {'first': 1, 'cut': 'u-brzeczka-piekarska-2-cut', 'pose': {'pin': [0.7, 0.72, 0.56], 'full': [0.68, 0.62, 0.66]}},
+    'zamek-pszczyna': {'first': 1, 'cut': '-cut'},
+    'delikatesy-ksiazece': {'first': 2},
+    'skansen-pszczyna': {'first': 1, 'cut': 'skansen-pszczyna-4-cut', 'pose': {'pin': [0.6, 0.82, 0.96], 'full': [0.54, 0.74, 1.04]}},
 }
 # Alcohol may stand in a menu, but we praise nobody with it (PRODUKT.md): neither in the big words nor in the picture.
 WORDS = {
@@ -74,6 +87,23 @@ PICTURES = {
     'il-baretto-2': {'pl': 'Szklanka z miętą, lodem i limonką', 'en': 'A glass with mint, ice and lime', 'it': 'Un bicchiere con menta, ghiaccio e lime'},
 }
 DRINKS = ('Mojito w słoiku', 'Wina')
+# Days the place itself says are different. From, to, hours (none = closed), why.
+DAYS = {
+    'czeska-po-mojemu': [('2026-12-31', '2026-12-31', [['12:00', '17:00']], None), ('2027-01-01', '2027-01-01', [], None)],
+    'zamek-pszczyna': [('2026-12-31', '2027-01-18', [], {'pl': 'przerwa konserwatorska', 'en': 'closed for conservation', 'it': 'chiuso per restauri'})],
+    'skansen-pszczyna': [(day, day, [], None) for day in ('2027-01-01', '2027-03-28', '2027-11-01', '2027-12-25')],
+}
+
+
+def days(key):
+    """Every day on its own, as the hours of a venue keep them."""
+    found = []
+    for first, last, hours, note in DAYS.get(key, []):
+        day = date.fromisoformat(first)
+        while day <= date.fromisoformat(last):
+            found.append({'date': day.isoformat(), 'hours': hours, 'note': note})
+            day += timedelta(1)
+    return found
 
 
 # What everybody calls it. The whole name stands in the card.
@@ -97,7 +127,7 @@ def careful(place):
     return place
 
 
-THINGS = {'rzecz-kawa': (420, 299), 'rzecz-tort': (440, 299), 'rzecz-ksiazki': (248, 520), 'wycinek-trabka': (720, 448), 'rzecz-latarnia': (219, 480), 'wycinek-croissanty': (700, 497)}
+THINGS = {'rzecz-kawa': (420, 299), 'rzecz-tort': (440, 299), 'rzecz-ksiazki': (248, 520), 'wycinek-trabka': (720, 448), 'rzecz-latarnia': (219, 480), 'wycinek-croissanty': (700, 497), 'wycinek-swieca': (342, 620)}
 
 
 def small(image, short, most_kb):
@@ -236,7 +266,7 @@ def town(folder, path):
             'kind': place['kind'], 'kindName': place['kindLabel'], 'address': place['address'], 'district': place['district'],
             'lat': place['lat'], 'lng': place['lng'], 'town': town_id, 'approx': place['approx'], 'phone': place['phone'], 'phone2': place['phone2'],
             'website': place['web'], 'instagram': place['instagram'], 'facebook': place['facebook'],
-            'week': place['hours'], 'hoursNote': place['hoursNote'], 'season': season['note'] if season else None, 'months': season['months'] if season else None,
+            'week': place['hours'], **({'days': days(key)} if key in DAYS else {}), 'hoursNote': place['hoursNote'], 'season': season['note'] if season else None, 'months': season['months'] if season else None,
             'menu': place['menu'], 'menuNote': place['menuNote'], 'traits': place['traits'],
             'booking': place['booking'] and {'url': place['booking']['url'], 'note': place['booking']['note']},
             'tagline': place['line'], 'about': place['about'], 'hue': place['hue'], 'alcohol': place['alcoholShop'],

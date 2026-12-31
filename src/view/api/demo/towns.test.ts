@@ -107,11 +107,15 @@ describe('the places of another town', () => {
 describe('real places from our list', () => {
   const town = 'pl-skoczow';
 
-  test('Skoczów has eight of them, and none pretends to be in TAPI', async () => {
+  test('five towns have them, and none pretends to be in TAPI', async () => {
     const b = await bench('2027-03-05', '13:00');
     await b.enter('Ania');
-    const { items } = await b.api.call('venues.list', { ...all, town });
-    assert.equal(items.length, 8);
+    const items = [];
+    for (const [at, count] of [[town, 8], ['pl-cieszyn', 6], ['pl-pszczyna', 6], ['pl-krakow', 9], ['it-santa-teresa-gallura', 10]] as const) {
+      const here = (await b.api.call('venues.list', { ...all, town: at })).items.filter(({ listed }) => listed);
+      assert.equal(here.length, count, at);
+      items.push(...here);
+    }
     for (const card of items) {
       assert.ok(card.listed && !card.sample && card.kindName, card.name);
       assert.deepEqual([card.rating, card.offer, card.stories, card.takesBookings, card.sponsored, card.isNew, card.popular], [null, null, 'none', false, false, false, false], card.name);
@@ -131,6 +135,17 @@ describe('real places from our list', () => {
     const [zamkowa] = (await b.api.call('venues.list', { ...all, town, q: 'pizzeria' })).items;
     assert.deepEqual([zamkowa?.name, zamkowa?.id], ['Zamkowa', 'v-zamkowa']);
     assert.ok(zamkowa?.logo && zamkowa.cover?.cut && zamkowa.open.open);
+  });
+
+  test('a day the place says is different, and a break of weeks, close it that day', async () => {
+    const b = await bench('2026-12-31', '13:00');
+    const open = async (slug: string) => (await b.api.call('venues.get', { slug })).open;
+    assert.equal((await open('czeska-po-mojemu')).closesAt, '2026-12-31T16:00:00.000Z');
+    assert.equal((await open('zamek-pszczyna')).open, false);
+    b.set('2027-01-01', '13:00');
+    for (const slug of ['czeska-po-mojemu', 'skansen-pszczyna', 'zamek-pszczyna']) assert.equal((await open(slug)).open, false, slug);
+    b.set('2027-01-20', '13:00');
+    for (const slug of ['czeska-po-mojemu', 'skansen-pszczyna', 'zamek-pszczyna']) assert.equal((await open(slug)).open, true, slug);
   });
 
   test('a shop with wine is on the list and the map, and is never picked for anybody', async () => {

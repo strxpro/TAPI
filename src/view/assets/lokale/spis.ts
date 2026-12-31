@@ -9,10 +9,20 @@ export interface ListedTown {
 }
 
 export const LISTED = {
+  'pl-cieszyn': {
+    name: 'Cieszyn',
+    slugs: 'pod-merkurym czeska-po-mojemu kornel-i-przyjaciele cukiernia-bajka-cieszyn herbaciarnia-laja wieza-piastowska',
+    read: () => import('./cieszyn'),
+  },
   'pl-krakow': {
     name: 'Kraków',
     slugs: 'cukiernia-cichowscy karma hamsa emalia-zablocie harris-piano-jazz-bar alchemia lokator mocak kino-pod-baranami',
     read: () => import('./krakow'),
+  },
+  'pl-pszczyna': {
+    name: 'Pszczyna',
+    slugs: 'brovar-16 wodna-wieza u-brzeczka-piekarska zamek-pszczyna delikatesy-ksiazece skansen-pszczyna',
+    read: () => import('./pszczyna'),
   },
   'it-santa-teresa-gallura': {
     name: 'Santa Teresa Gallura',

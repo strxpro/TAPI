@@ -2,7 +2,7 @@
  * Real places from our list (`src/view/assets/lokale`, made by tools/lokale.py). Nobody of them is in TAPI yet, so they have no stand,
  * offers, stories, events, guests and opinions here either: only what the place says about itself in public, and where we read it.
  */
-import type { CountryCode, L10n, ListedInput, Mood, Photo, PhotoCut, PhotoSource, TownRef, VenueKind, WeekHours, Weekday } from '../../contract';
+import type { CountryCode, DateKey, L10n, ListedInput, Mood, Photo, PhotoCut, PhotoSource, TownRef, VenueKind, WeekHours, Weekday } from '../../contract';
 import { BOOKING, COUNTRIES, PLANNER } from '../../../config/business';
 import { FIRST_TOWN } from '../../towns/first';
 import { addDays, instant, iso } from '../time';
@@ -36,6 +36,8 @@ interface Menu {
 }
 /** As the panel takes it from a file, with every field said, and the pictures that came with the app. */
 export interface ListedPlace extends Omit<Required<ListedInput>, 'menu'>, Menu, Pictures {
+  /** Days when it is open differently, or not at all. */
+  days?: { date: DateKey; hours: [open: string, close: string][]; note: L10n | null }[];
   logo: { id: string; w: number; h: number; color: string } | null;
 }
 
@@ -105,7 +107,7 @@ export const listedSeed = (town: TownRef, places: readonly ListedPlace[], pictur
       ...listedCard(v, town.country), id: venueId(v.key), demo: true, slug: v.key, ...(town.id !== FIRST_TOWN.id && { town }), timezone, email: null, emailPublic: false, updatedAt: null,
       photos: v.photos.map((photo) => photoOf(photo, v.hue)),
       logo: v.logo && { id: v.logo.id, ref: PREFIX + v.logo.id, width: v.logo.w, height: v.logo.h, color: v.logo.color, focal: { x: 0.5, y: 0.5 } },
-      exceptions: [], closedOn: null, hidden: false, status: 'verified' as const, inReview: false, statement: null, application: null, pendingChange: null,
+      exceptions: (v.days ?? []).map(({ date, hours, note }) => ({ date, note, ranges: hours.map(([open, close]) => ({ open, close })) })), closedOn: null, hidden: false, status: 'verified' as const, inReview: false, statement: null, application: null, pendingChange: null,
       booking: { ...BOOKING.settings, enabled: false }, plan: 'base' as const, planBy: null, planUntil: null, monthGrosze: 0, trialUsedAt: null, remindedOf: null,
       founderUntil: null, createdAt: since, publicSince: since, removedAt: null,
     })),
