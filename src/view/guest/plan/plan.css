@@ -76,6 +76,11 @@
 .pl-rest { margin-top: 4px; font-size: var(--t-row); font-weight: 780; }
 .pl-purse .pl-each { justify-content: flex-start; margin-top: 10px; gap: 5px; }
 .pl-purse .pl-each > .k-chip { padding-inline: 12px; }
+/* On a small phone „na osobę” and „razem” stay in one line, so the words under the bar are on the screen too. */
+@media (max-width: 379px) {
+  .pl-purse .pl-each { gap: 4px; }
+  .pl-purse .pl-each > .k-chip { padding-inline: 8px; }
+}
 .pl-purse > .pl-fine { padding-inline: 4px; text-align: left; text-wrap: pretty; }
 .pl-purse > .pl-note + .pl-fine { margin-top: -10px; }
 .pl-bar { display: flex; gap: 4px; height: 50px; transition: opacity var(--fade) linear; }
@@ -160,6 +165,7 @@
 .pl-row-thing { position: absolute; right: 8px; top: 50%; width: 108px; height: 108px; margin-top: -54px; display: grid; place-items: center; }
 
 @media (max-height: 700px) {
+  .pl-bar { height: 36px; }
   .pl-stage { gap: 10px; }
   .pl-now-thing { height: 150px; }
   .pl-now-thing > * { scale: .62; }
