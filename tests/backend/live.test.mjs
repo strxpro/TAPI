@@ -13,6 +13,7 @@ const SQL = `
 create role anon; create role authenticated;
 create schema auth;
 create table auth.users (id uuid primary key, email text);
+create table auth.sessions (id uuid primary key, user_id uuid references auth.users on delete cascade, user_agent text);
 create table public.done (key text primary key, result jsonb);
 create table public.attempts (n int);
 create function public.uid() returns text language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '') $$;

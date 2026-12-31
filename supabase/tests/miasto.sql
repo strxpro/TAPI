@@ -94,14 +94,14 @@ select pg_temp.ok('zmiana czasu: spans się nie gubią', (select count(*) from p
 /* ───────────────────────────────────────────────────────────────── konto ── */
 select pg_temp.ok('session.get bez konta', r -> 'me' = 'null' and r ->> 'unread' = '0' and (select count(*) from jsonb_object_keys(r -> 'flags')) = 10 and pg_temp.keys(r) = 'flags hasVenues me now terms unread', r) from pg_temp.call(null, 'session.get') r;
 select pg_temp.ok('session.get właścicielki', r #>> '{me,name}' = 'Anna Nowak' and r -> 'hasVenues' = 'true'
-  and pg_temp.keys(r -> 'me') = 'avatar blocked createdAt deletion email id interests isAdmin locale name offersConsent privacy termsAccepted', r) from pg_temp.call(:anna, 'session.get') r;
+  and pg_temp.keys(r -> 'me') = 'avatar birthYear blocked city createdAt deletion email handle id interests isAdmin locale name offersConsent phone privacy termsAccepted', r) from pg_temp.call(:anna, 'session.get') r;
 select pg_temp.ok('session.get zablokowanego mówi dlaczego', r #>> '{me,blocked,text}' = 'Reklamy', r) from pg_temp.call(:dominik, 'session.get') r;
 select pg_temp.ok('token bez profilu', r -> 'me' = 'null', r) from pg_temp.call(:nikt, 'session.get') r;
 
 select pg_temp.ok('bez regulaminu nic', r = '{"error":"not_allowed","details":{"reason":"terms"}}', r) from pg_temp.call(:ewa, 'profile.update', '{"name":"Ewa"}') r;
 select pg_temp.ok('zablokowany nic', r = '{"error":"not_allowed","details":{"reason":"blocked"}}', r) from pg_temp.call(:dominik, 'profile.update', '{"name":"D"}') r;
 select pg_temp.ok('anonim bez prawa', r ->> 'error' = '42501', r) from pg_temp.call(null, 'profile.update') r;
-select pg_temp.ok('regulamin: wszystkie braki naraz', r #> '{details,fields}' = '{"age16":"unknown","name":"required","locale":"unknown","offersConsent":"required"}', r) from pg_temp.call(:ewa, 'profile.acceptTerms', '{"version":"x","age16":false,"locale":"de"}') r;
+select pg_temp.ok('regulamin: wszystkie braki naraz', r #> '{details,fields}' = '{"birthYear":"required","name":"required","locale":"unknown","offersConsent":"required"}', r) from pg_temp.call(:ewa, 'profile.acceptTerms', '{"version":"x","age16":false,"locale":"de"}') r;
 select pg_temp.ok('regulamin: stara wersja', r ->> 'error' = 'conflict' and r #>> '{details,reason}' = 'changed', r) from pg_temp.call(:ewa, 'profile.acceptTerms', '{"version":"x","age16":true,"locale":"it","offersConsent":true,"name":"Ewa"}') r;
 select pg_temp.ok('regulamin przyjęty', r #> '{me,termsAccepted}' = 'true' and r #>> '{me,name}' = 'Ewa Mała' and r #>> '{me,locale}' = 'it', r)
   from pg_temp.call(:ewa, 'profile.acceptTerms', jsonb_build_object('version', private.cfg_text('terms', 'guest'), 'age16', true, 'locale', 'it', 'offersConsent', true, 'name', '  Ewa   Mała ')) r;
@@ -137,7 +137,7 @@ select pg_temp.ok('cudzej wiadomości nie oznaczę', r = '{"unread":2}', r) from
 select pg_temp.ok('inbox.markRead jedna', r = '{"unread":1}', r) from pg_temp.call(:bartek, 'inbox.markRead', (select jsonb_build_object('ids', jsonb_build_array(id)) from public.notifications where user_id = :bartek and kind = 'broadcast')) r;
 select pg_temp.ok('inbox.markRead wszystkie', r = '{"unread":0}', r) from pg_temp.call(:bartek, 'inbox.markRead', '{"ids":"all"}') r;
 select pg_temp.ok('inbox.markRead bez ids', r #>> '{details,fields,ids}' = 'format', r) from pg_temp.call(:bartek, 'inbox.markRead') r;
-select pg_temp.ok('inbox.setPrefs', r = '{"points":true,"social":true,"bookings":false,"follows":true,"discover":false}' and pg_temp.call(:bartek, 'inbox.prefs') = r, r) from pg_temp.call(:bartek, 'inbox.setPrefs', '{"bookings":false}') r;
+select pg_temp.ok('inbox.setPrefs', r = '{"points":true,"social":true,"bookings":false,"follows":true,"discover":false,"news":false}' and pg_temp.call(:bartek, 'inbox.prefs') = r, r) from pg_temp.call(:bartek, 'inbox.setPrefs', '{"bookings":false}') r;
 select private.notify(:bartek, 'booking_confirmed', '{}', '{"to":"inbox"}');
 select pg_temp.ok('wyłączony temat nie dzwoni, ale jest w skrzynce', (select count(*) from public.push_outbox where token = 'ExponentPushToken[abc]') = 3 and private.unread_of(:bartek) = 1);
 select pg_temp.call(:anna, 'push.register', '{"token":"ExponentPushToken[abc]","platform":"ios"}');

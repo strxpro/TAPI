@@ -170,7 +170,7 @@ try {
     const [{ content }] = (await ask(a, 'talks.messages', { talkId, limit: 1 })).items;
     const tally = ({ poll: { options, voters } }) => [voters, options.map(({ votes }) => votes.length)];
     check('głos wrzucony razem z zamknięciem albo się liczy, albo dostaje odmowę: wynik z chwili zamknięcia jest ostateczny', [results[5].content.poll.closedAt !== null, tally(content)], [true, tally(results[5].content)]);
-    check('jedna osoba ma jeden głos, ile razy by nie klikała', await number('select max(n) from (select count(*) as n from public.talk_votes where message_id = $1::uuid group by user_id) x', [messageId]), 1);
+    check('jedna osoba ma jeden głos, ile razy by nie klikała', await number('select count(*) from (select 1 from public.talk_votes where message_id = $1::uuid group by user_id having count(*) > 1) x', [messageId]), 0);
     check('po zamknięciu nikt już nie głosuje', new Set(await Promise.all(ids.map((who) => no(who, 'talks.votePoll', { talkId, messageId, optionIds: ['1'] })))), new Set(['not_allowed: state']));
   }
 

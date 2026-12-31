@@ -316,7 +316,6 @@ export async function startShim({ database, port = 0, tokenSeconds = 3600, resen
   const codes = new Map();
   /** refresh token → { session, usedAt, next } */
   const refreshes = new Map();
-  const sessions = new Map();
   const banned = new Set();
   const files = new Map();
   const signedUrls = new Map();
@@ -331,6 +330,15 @@ export async function startShim({ database, port = 0, tokenSeconds = 3600, resen
     if (known) return known.id;
     const [made] = await run('insert into auth.users (id, email) values ($1, $2) returning id', [randomUUID(), email]);
     return made.id;
+  }
+
+  /** Sessions live in the database, as on the real server: `account.devices` reads and ends them there. */
+  const alive = async (id) => (await run('select id from auth.sessions where id = $1', [id])).length > 0;
+  const end = (id) => run('delete from auth.sessions where id = $1', [id]);
+  async function begin(personId, email, request) {
+    const session = { id: randomUUID(), personId, email };
+    await run('insert into auth.sessions (id, user_id, user_agent) values ($1, $2, $3)', [session.id, personId, request.headers['user-agent'] ?? '']);
+    return open(session);
   }
 
   function open(session) {
@@ -411,36 +419,46 @@ export async function startShim({ database, port = 0, tokenSeconds = 3600, resen
       codes.set(address, code);
       return {};
     },
-    async verify({ type, email, token }) {
+    async verify({ type, email, token }, _, request) {
       const address = String(email).toLowerCase();
       const sent = mail.get(address);
-      const good = type === 'email' && sent?.code === token && Date.now() - sent.at < settings.codeSeconds * 1000;
+      const good = (type === 'email' || type === 'email_change') && sent?.code === token && Date.now() - sent.at < settings.codeSeconds * 1000
+        && (sent.personId ?? null) === null === (type === 'email');
       if (!good) throw authError(403, 'otp_expired', 'Token has expired or is invalid');
       // A code works once, but the address still waits for its minute.
       mail.set(address, { code: null, at: sent.at });
+      if (type === 'email_change') await run('update auth.users set email = $1 where id = $2', [address, sent.personId]);
       const personId = await person(address);
       if (banned.has(personId)) throw authError(403, 'user_banned', 'User is banned');
-      const session = { id: randomUUID(), personId, email: address };
-      sessions.set(session.id, session);
-      return open(session);
+      return begin(personId, address, request);
     },
     async token({ refresh_token: given }, query) {
       if (query.get('grant_type') !== 'refresh_token') throw authError(400, 'validation_failed', 'unsupported grant type');
       const known = refreshes.get(given);
       if (!known) throw authError(400, 'refresh_token_not_found', 'Invalid Refresh Token: Refresh Token Not Found');
-      if (!sessions.has(known.session.id)) throw authError(400, 'session_not_found', 'Session from session_id claim in JWT does not exist');
+      if (!(await alive(known.session.id))) throw authError(400, 'session_not_found', 'Session from session_id claim in JWT does not exist');
       if (banned.has(known.session.personId)) throw authError(403, 'user_banned', 'User is banned');
       if (known.usedAt !== null) {
         if (Date.now() - known.usedAt < settings.reuseSeconds * 1000) return open(known.session);
-        sessions.delete(known.session.id);
+        await end(known.session.id);
         throw authError(400, 'refresh_token_already_used', 'Invalid Refresh Token: Already Used');
       }
       known.usedAt = Date.now();
       return open(known.session);
     },
+    /** A new address gets the code; nothing changes until it comes back (`double_confirm_changes = false`). */
+    async change(personId, { email }) {
+      const address = String(email).toLowerCase();
+      const [mine] = await run('select email from auth.users where id = $1', [personId]);
+      if (address === mine.email) return { id: personId, email: address };
+      if ((await run('select id from auth.users where email = $1', [address])).length) throw authError(422, 'email_exists', 'A user with this email address has already been registered');
+      await auth.otp({ email: address });
+      mail.get(address).personId = personId;
+      return { id: personId, email: mine.email, new_email: address };
+    },
     async logout(_, __, request) {
       const { claims } = caller(request);
-      sessions.delete(claims.session_id);
+      await end(claims.session_id);
       return null;
     },
   };
@@ -537,12 +555,12 @@ export async function startShim({ database, port = 0, tokenSeconds = 3600, resen
     if (path.startsWith('/auth/v1/')) {
       const name = path.slice('/auth/v1/'.length);
       if (name === 'health') return { name: 'GoTrue' };
-      if (name === 'user' && request.method === 'GET') {
+      if (name === 'user' && (request.method === 'GET' || request.method === 'PUT')) {
         const { personId, claims } = caller(request);
-        if (!personId || !sessions.has(claims.session_id)) throw authError(403, 'session_not_found', 'Session from session_id claim in JWT does not exist');
-        return { id: personId, email: claims.email };
+        if (!personId || !(await alive(claims.session_id))) throw authError(403, 'session_not_found', 'Session from session_id claim in JWT does not exist');
+        return request.method === 'GET' ? { id: personId, email: claims.email } : auth.change(personId, json());
       }
-      if (Object.hasOwn(auth, name) && request.method === 'POST') return auth[name](json(), url.searchParams, request);
+      if (name !== 'change' && Object.hasOwn(auth, name) && request.method === 'POST') return auth[name](json(), url.searchParams, request);
     }
     if (path.startsWith('/functions/v1/')) {
       const run = functions[path.slice('/functions/v1/'.length)];
@@ -603,7 +621,7 @@ export async function startShim({ database, port = 0, tokenSeconds = 3600, resen
     heal: () => (faults = []),
     ban: (personId) => banned.add(personId),
     /** Everybody's sessions end on the server, as after "sign out everywhere". */
-    endSessions: () => sessions.clear(),
+    endSessions: () => run('delete from auth.sessions'),
     async close() {
       stopped = true;
       server.closeAllConnections();

@@ -135,7 +135,7 @@ describe('the app on the database', { skip: ready ? false : 'only with TAPI_APP=
     assert.deepEqual((await of('Nowa', 'bookings')).map(({ status, date }) => [status, date]), [['confirmed', dateIn(1)]]);
 
     // Every session ends on the server. The screen with private things goes away, nothing pretends to be signed in.
-    shim.endSessions();
+    await shim.endSessions();
     shim.settings.tokenSeconds = 3600;
     await expect.poll(async () => {
       await h.page.evaluate(() => globalThis.__shell.data.call('points.get', {}).catch(() => null));

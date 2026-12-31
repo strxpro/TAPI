@@ -22,7 +22,7 @@ const DATABASE = process.env.TAPI_DB ?? 'tapi_zgodnosc';
 const ready = await hasPostgres();
 
 const RANDOM = '\\.codes\\[0\\]: |\\.document: |\\.content\\.file: ';
-const NUMBERS = '"Będzie o |talks\\..*(\\.no|\\.readTo): \\d+ ↔ \\d+$';
+const NUMBERS = '"Będzie o |(talks|friends)\\..*(\\.no|\\.readTo): \\d+ ↔ \\d+$';
 /**
  * Where the two may say something else, and why it does no harm: Ania is the admin of the demo from the first second;
  * two entries of one tap have the same moment; the live client always sends a key; the live `last seen` waits for
@@ -97,7 +97,8 @@ describe('demo and live agree', { skip: ready ? false : 'no PostgreSQL to test o
 
   test('every method worked at least once and refused at least once', () => {
     const missing = (test) => Object.keys(METHODS).filter((method) => !METHODS[method].edge && !BUILDING.has(method) && !live.steps.some((one) => one.method === method && test(one)));
-    assert.deepEqual(missing((one) => 'value' in one), []);
+    // The demo lives on one phone. Signing out another one is tried on real two in `telefon.test.mjs`.
+    assert.deepEqual(missing((one) => 'value' in one).filter((method) => method !== 'account.signOutDevice'), []);
     // These take nothing that could be wrong and are open to everybody.
     assert.deepEqual(missing((one) => one.error).filter((method) => METHODS[method].auth !== 'public'), []);
   });

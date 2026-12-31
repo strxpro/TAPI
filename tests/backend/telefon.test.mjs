@@ -70,18 +70,15 @@ describe('phones in real life', { skip: ready ? false : 'no PostgreSQL to test o
 
   test('the session ends in the middle: the phone knows it, and the same tap after signing in counts once', async () => {
     const onceKey = crypto.randomUUID();
-    shim.settings.tokenSeconds = 1;
     const phone = await world.newPhone('Jan');
-    // The tap is written, the answer is lost, and before the repeat somebody ends every session.
+    // The tap is written, the answer is lost, and before the repeat somebody signs this phone out from another one.
     shim.fail({ match: 'api_tap_check_in', drop: 'after', times: 9 });
     await refused(phone.call('tap.checkIn', { code }, { onceKey }));
     shim.heal();
     const points = await shim.sql('select count(*)::int as n from public.taps where user_id = $1', [world.ids.Jan]);
     assert.equal(points[0].n, '1');
-    shim.endSessions();
-    shim.settings.tokenSeconds = 3600;
-    // An access token lives on until its time is up, as on the real server.
-    await new Promise((resolve) => setTimeout(resolve, 1_100));
+    // This phone, not the other one Jan has. Its access token is still good for the gateway: the database knows that the session is gone.
+    await shim.sql('delete from auth.sessions where id = (select id from auth.sessions where user_id = $1 order by created_at desc limit 1)', [world.ids.Jan]);
     assert.equal((await refused(phone.call('points.get'))).code, 'not_signed_in');
     assert.equal(phone.auth.person(), null);
     const again = await world.newPhone('Jan');
@@ -132,6 +129,53 @@ describe('phones in real life', { skip: ready ? false : 'no PostgreSQL to test o
     assert.deepEqual([...new Set(lost.map((one) => one.code))], ['full']);
     const spent = (await Promise.all(GUESTS.map(balance))).map((now, i) => start[i] - now);
     assert.deepEqual(spent.sort((a, b) => a - b), [0, 0, 0, 0, 0, 50]);
+  });
+
+  test('my phones: the other ones are signed out from here, at once and with their notifications', async () => {
+    const [here, lost, old] = [await world.newPhone('Iga'), await world.newPhone('Iga'), await world.newPhone('Iga')];
+    for (const [i, one] of [here, lost, old].entries()) await one.call('push.register', { token: `ExponentPushToken[iga-${i}]`, platform: 'ios', locale: 'pl' });
+    const devices = await here.call('account.devices');
+    assert.equal(devices.filter(({ current }) => current).length, 1);
+    const [mine] = devices.filter(({ current }) => current);
+    assert.deepEqual(await refused(here.call('account.signOutDevice', { deviceId: mine.id })), { code: 'not_found' }, 'this phone signs itself out on its own');
+    const [{ id: lostId }] = await shim.sql("select session_id as id from public.push_tokens where token = 'ExponentPushToken[iga-1]'");
+    await here.call('account.signOutDevice', { deviceId: lostId });
+    assert.deepEqual(await refused(here.call('account.signOutDevice', { deviceId: lostId })), { code: 'not_found' });
+    // The access token has not run out yet. It opens nothing any more, and there is no new one.
+    assert.equal((await refused(lost.call('points.get'))).code, 'not_signed_in');
+    assert.equal(lost.auth.person(), null);
+    assert.ok((await old.call('points.get')).balance >= 0);
+    const { signedOut } = await here.call('account.signOutOthers');
+    assert.equal(signedOut, devices.length - 2);
+    assert.equal((await refused(old.call('inbox.list', {}))).code, 'not_signed_in');
+    assert.deepEqual((await here.call('account.devices')).map(({ id }) => id), [mine.id]);
+    const left = await shim.sql("select token from public.push_tokens where token like 'ExponentPushToken[iga-%'");
+    assert.deepEqual(left.map(({ token }) => token), ['ExponentPushToken[iga-0]']);
+    // Nobody else's phones can be named here.
+    const [{ id: foreign }] = await shim.sql('select id from auth.sessions where user_id = $1 limit 1', [world.ids.Ewa]);
+    assert.deepEqual(await refused(here.call('account.signOutDevice', { deviceId: foreign })), { code: 'not_found' });
+    world.keep('Iga', here);
+  });
+
+  test('another address: nothing changes before the code from it, and it is one account all the time', async () => {
+    const phone = await world.newPhone('Leo');
+    const before = (await phone.call('session.get')).me;
+    const fresh = 'leo.nowy@zgodnosc.test';
+    assert.equal((await refused(phone.auth.changeEmail(address('Ewa'), 'pl'))).code, 'conflict');
+    await phone.auth.changeEmail(fresh, 'pl');
+    assert.equal((await phone.call('session.get')).me.email, before.email);
+    const code = shim.codes.get(fresh);
+    assert.equal((await refused(phone.auth.confirmEmail(fresh, code === '000000' ? '111111' : '000000'))).code, 'invalid');
+    assert.deepEqual(await phone.auth.confirmEmail(fresh, code), { email: fresh });
+    const { me } = await phone.call('session.get');
+    assert.deepEqual([me.id, me.email], [before.id, fresh]);
+    // The code opened a second session. This phone must not show up twice.
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    const twice = (await phone.call('account.devices')).filter(({ current }) => current);
+    assert.equal(twice.length, 1);
+    await phone.auth.changeEmail(address('Leo'), 'pl');
+    await phone.auth.confirmEmail(address('Leo'), shim.codes.get(address('Leo')));
+    world.keep('Leo', phone);
   });
 
   test('eight seats, six tables of four at the same hour: two bookings', async () => {

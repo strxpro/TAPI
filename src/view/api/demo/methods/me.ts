@@ -28,8 +28,9 @@ const isPlace = (ctx: Ctx, id: unknown): id is Id => {
   const venue = typeof id === 'string' ? ctx.db.get('venues', id) : undefined;
   return venue !== undefined && maySee(ctx, venue);
 };
-const write = (ctx: UserCtx, row: Omit<CollectionRow, 'personId' | 'updatedAt'>): CollectionRow =>
-  ctx.db.put('collections', { ...row, personId: ctx.me.id, updatedAt: ctx.at });
+const write = (ctx: UserCtx, row: Omit<CollectionRow, 'personId' | 'updatedAt'>, updatedAt = ctx.at): CollectionRow =>
+  ctx.db.put('collections', { ...row, personId: ctx.me.id, updatedAt });
+const oneLine = (name: string): string => name.trim().replace(/\s+/g, ' ');
 function ensureRoom(ctx: UserCtx): void {
   if (myCollections(ctx).length >= COLLECTION.perPerson) overLimit('collections', COLLECTION.perPerson);
 }
@@ -88,7 +89,7 @@ export const me: Handlers = forUsers({
   'collections.save'(ctx, { collectionId, name, venueIds }) {
     const old = collectionId === undefined ? null : myCollection(ctx, collectionId);
     const check = new Check();
-    const title = name === undefined && old ? old.name : check.text('name', name, TEXT.roomName, { required: true });
+    const title = name === undefined && old ? old.name : oneLine(check.text('name', name, TEXT.roomName, { required: true }));
     if (venueIds !== undefined && !Array.isArray(venueIds)) check.add('venueIds', 'format');
     else if (venueIds && uniq(venueIds).length > COLLECTION.venues) check.add('venueIds', 'too_big');
     check.done();
@@ -111,14 +112,15 @@ export const me: Handlers = forUsers({
   },
   'collections.import'(ctx, { collections }) {
     if (!Array.isArray(collections) || collections.length > COLLECTION.perPerson) return invalid('collections', 'format');
-    for (const one of collections) {
-      const name = [...String(one?.name ?? '').trim()].slice(0, TEXT.roomName).join('');
+    // From the last one, a moment apart: the first on the phone stays the first here.
+    for (const [i, one] of [...collections].reverse().entries()) {
+      const name = [...oneLine(String(one?.name ?? ''))].slice(0, TEXT.roomName).join('');
       if (!name || !Array.isArray(one.venueIds)) continue;
       const known = myCollections(ctx).find((row) => plain(row.name) === plain(name));
       const places = uniq([...(known?.venueIds ?? []), ...one.venueIds.filter((id) => isPlace(ctx, id))]).slice(0, COLLECTION.venues);
       if (known && places.length === known.venueIds.length) continue;
       if (!known) ensureRoom(ctx);
-      write(ctx, { id: known?.id ?? newId(ctx), name: known?.name ?? name, venueIds: places });
+      write(ctx, { id: known?.id ?? newId(ctx), name: known?.name ?? name, venueIds: places }, iso(ctx.now + i));
     }
     return myCollections(ctx).map((row) => collectionView(ctx, row));
   },

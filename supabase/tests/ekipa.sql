@@ -104,7 +104,7 @@ select pg_temp.is('zły kod wraca, nie leci', pg_temp.call(:jan, 'friends.accept
 select pg_temp.is('zły kod jest policzony', (select n from public.rate_counters where bucket = 'codes' and subject = :jan::text), 1);
 
 select pg_temp.put('fr', pg_temp.call(:jan, 'friends.accept', pg_temp.get('inv') || '{"onceKey":"b0000000-0000-4000-8000-000000000001"}'));
-select pg_temp.is('kształt znajomego', pg_temp.keys(pg_temp.get('fr')), 'avatar id lastVisit level name since');
+select pg_temp.is('kształt znajomego', pg_temp.keys(pg_temp.get('fr')), 'avatar handle id lastVisit level name since');
 select pg_temp.is('znajomy', pg_temp.get('fr') ->> 'name', 'Ola Nowak');
 select pg_temp.is('powtórka daje to samo', pg_temp.call(:jan, 'friends.accept', pg_temp.get('inv') || '{"onceKey":"b0000000-0000-4000-8000-000000000001"}'), pg_temp.get('fr'));
 select pg_temp.is('już znajomi', pg_temp.call(:jan, 'friends.accept', pg_temp.get('inv')), pg_temp.get('fr'));

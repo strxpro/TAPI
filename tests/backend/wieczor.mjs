@@ -6,6 +6,7 @@ import { LIMITS, TERMS } from '../../src/view/config/business.ts';
 import { ALWAYS, APPLY, NONE, PIN, address, dateIn, inDays, l10n, workDay } from './swiaty.mjs';
 import { closedDoorTalk } from './wieczor-drzwi.mjs';
 import { cityEvening } from './wieczor-miasto.mjs';
+import { awayTalk, meTalk, moreTalk, newsTalk } from './wieczor-ja.mjs';
 import { blockedTalk, crewTalk, eveningTalk, pairTalk } from './wieczor-rozmowy.mjs';
 
 const OFFER = {
@@ -487,6 +488,8 @@ export async function scenario(world) {
     await ask('Bartek', 'friends.invite', { renew: true });
   });
 
+  await part('ja, nick i moje listy', () => meTalk({ ask, no, world }, { v }));
+
   await part('wieczór', async () => {
     await no('Bartek', 'rooms.create', { name: '', startsAt: inDays(1) });
     await no('Bartek', 'rooms.create', { name: 'Sylwester', startsAt: inDays(200) });
@@ -530,6 +533,10 @@ export async function scenario(world) {
     const { items: [plan] } = await ask('Bartek', 'plans.mine', {});
     await pairTalk({ ask, no, world }, { v, planId: plan.id });
     await ask('Bartek', 'plans.remove', { planId: plan.id });
+  });
+  await part('karty, „idę do ciebie” i dalej', async () => {
+    const { items: [event] } = await ask('Ola', 'biz.events.list', { venueId: v, when: 'upcoming' });
+    await moreTalk({ ask, no, world }, { v, offerId: offer, eventId: event.id });
   });
   await part('ekipa', () => crewTalk({ ask, no, world }, { v }));
   await part('za drzwiami ekipy i wieczoru', () => closedDoorTalk({ ask, no, world }));
@@ -633,6 +640,8 @@ export async function scenario(world) {
     await ask('Ania', 'admin.audit.list', { limit: 5 });
   });
 
+  await part('nowości w TAPI', () => newsTalk({ ask, no }));
+
   await part('drzwi', async () => {
     await closed(null, 'not_signed_in', undefined, ({ auth }) => auth !== 'public');
     await closed('Bartek', 'not_allowed', 'role', ({ auth }) => auth === 'biz' || auth === 'admin');
@@ -646,6 +655,7 @@ export async function scenario(world) {
   });
 
   await part('sąsiedzi i dzwonek', () => cityEvening({ ask, no, world }, { v }));
+  await part('trzydzieści dni', () => awayTalk({ ask, no, world }));
 
   await part('koniec', async () => {
     // What the admin decided is told after the time for "undo". On a busy computer it runs out for one world and not for the other.
@@ -667,6 +677,8 @@ export async function scenario(world) {
     await ask('Bartek', 'tap.history', {});
     await ask('Bartek', 'coupons.mine', {});
     await no('Ania', 'account.delete', { confirm: true });
+    // Waiting by choice can be cut short.
+    await ask('Celina', 'account.delete', { confirm: true, when: 'later' });
     await ask('Celina', 'account.delete', { confirm: true });
   });
   return { steps, broken };

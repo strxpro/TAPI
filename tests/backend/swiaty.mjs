@@ -173,6 +173,8 @@ export async function liveWorld(shim, { probing = true, fetch: ask = fetch } = {
       if (!phones.has(name)) phones.set(name, await this.newPhone(name));
       return phones.get(name);
     },
+    /** From now on this is the phone of that person: the one before was signed out. */
+    keep: (name, phone) => void phones.set(name, phone),
     /** One more phone with the same account on it. */
     async newPhone(name) {
       const project = { url: shim.url, key: shim.key };
