@@ -2,7 +2,7 @@
  * The menu: a light shelf from side to side, five words and signs on it, and a door in the full colour of the screen
  * where you are. How it moves is in menu.ts.
  */
-import { memo, useEffect, useLayoutEffect, useRef, type PointerEvent } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { feel } from '../feel/feel';
 import { useLocale } from '../i18n/core';
 import { glossary } from '../i18n/glossary';
@@ -40,6 +40,8 @@ interface Props {
 
 /** The orange of everything that is new. */
 const NEW = 37;
+/** A door that has just opened stands in its own colour at once; only later it follows the light of its screen, ms. */
+const STEADY = 700;
 /** From here on a finger pulls the ball, px. */
 const PULLS = 6;
 
@@ -65,6 +67,16 @@ export const Nav = memo(function Nav({ world, tab, screen, badges, frameRef, onH
   const pulled = useRef(false);
   /** The world itself is on the document already, with the colour the person has chosen. */
   const dress = (hue: Barwa) => (hue === world ? {} : barwa(hue));
+
+  // A door keeps the colour of its screen while it goes down, and has it again before it comes up.
+  const [worn] = useState(() => new Map<Tab, Barwa>());
+  if (light !== null) worn.set(tab, light);
+  const wornBy = (name: Tab): Barwa => worn.get(name) ?? hueOfTab(name);
+  const [steady, setSteady] = useState(tab);
+  useEffect(() => {
+    const timer = setTimeout(() => setSteady(tab), STEADY);
+    return () => clearTimeout(timer);
+  }, [tab]);
 
   const now = useRef(at);
   now.current = at;
@@ -123,7 +135,7 @@ export const Nav = memo(function Nav({ world, tab, screen, badges, frameRef, onH
   };
 
   return (
-    <nav className="nav" ref={frameRef} {...dress(light ?? hueOfTab(tab))}>
+    <nav className="nav" ref={frameRef} data-steady={steady === tab || undefined} {...dress(wornBy(tab))}>
       <div ref={bar} className="nav-bar" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
         onClickCapture={(event) => {
           if (!pulled.current) return;
@@ -155,7 +167,7 @@ export const Nav = memo(function Nav({ world, tab, screen, badges, frameRef, onH
         {tabs.map((name) => {
           const count = badges[name] ?? 0;
           return (
-            <div key={name} className="nav-door" aria-hidden="true" {...dress(name === tab && light !== null ? light : hueOfTab(name))}>
+            <div key={name} className="nav-door" aria-hidden="true" {...(wornBy(name) === wornBy(tab) ? {} : barwa(wornBy(name)))}>
               <div className="nav-ink">
                 <span className="nav-body">
                   <span className="nav-ink-icon"><Icon name={TAB_ICONS[name]} size={25} weight={2} /></span>

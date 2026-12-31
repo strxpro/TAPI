@@ -10,7 +10,13 @@ import { worldOf, type Tab } from './routes';
 
 /** The tabs of the guest are rooms of different colours, side by side in the menu: sky, sun, violet, raspberry. The other two worlds have one each. */
 const TAB_HUE: Readonly<Partial<Record<Tab, number>>> = { 'guest.map': 232, 'guest.tap': 78, 'guest.crew': 293 };
-export const hueOfTab = (tab: Tab): Barwa => TAB_HUE[tab] ?? worldOf(tab);
+const foretold = new Map<Tab, Barwa>();
+export const hueOfTab = (tab: Tab): Barwa => foretold.get(tab) ?? TAB_HUE[tab] ?? worldOf(tab);
+/** A tab that is going to stand in the light of one place says so before it is opened: its door and its first frame are right at once. */
+export function foretell(tab: Tab, of: Barwa | null): void {
+  if (of === null) foretold.delete(tab);
+  else foretold.set(tab, hueFor(of));
+}
 
 const lights = new Map<string, Barwa>();
 const listeners = new Set<() => void>();
@@ -33,6 +39,8 @@ export function useLight(entryKey: string, of: Barwa | null | undefined): void {
   }, [entryKey, hue]);
 }
 
+/** The same for what moves without React. */
+export const lightNow = (entryKey: string): Barwa | null => lights.get(entryKey) ?? null;
 /** The light of a screen, for what stands around it: the door of the menu. `null` when the screen has not said. */
 export const useLightOf = (entryKey: string | null): Barwa | null => useSyncExternalStore(subscribe, () => (entryKey === null ? null : (lights.get(entryKey) ?? null)));
 

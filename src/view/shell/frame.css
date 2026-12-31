@@ -25,6 +25,7 @@
 .ghosts, .dye, .light, .light > i { position: absolute; inset: 0; pointer-events: none; }
 /* A screen that opens is first the thing that was touched: one colour, which then goes away. */
 .dye { background: var(--full); }
+.layer[data-grows] > .layer-body { isolation: isolate; }
 .light > i { background: linear-gradient(var(--glow), var(--mist) 62%); }
 .light > i[data-comes] { animation: light 450ms linear both; }
 @keyframes light { from { opacity: 0; } }

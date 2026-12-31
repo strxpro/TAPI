@@ -92,7 +92,7 @@ export function Head({ venue, box, travel }: { venue: Shown; box: RefObject<HTML
         </div>
       </div>
       <div className="l-top" />
-      <div ref={logo} className="l-travel" data-share="logo"><ZnakLokalu venue={venue} size={LOGO.big} rim /></div>
+      <div ref={logo} className="l-travel"><span className="l-logo" data-share="logo"><ZnakLokalu venue={venue} size={LOGO.big} rim /></span></div>
       <div className="l-title" data-share="name"><Nazwa as="h1" max={(venue.name.length > 14 ? LONG : 92) / zoom()} lines={3} height={96}>{venue.name}</Nazwa></div>
       <button
         type="button" className="l-frame" data-press="" data-share="photo" data-morph={`photo-${venue.id}-0`} aria-label={t('photosOf', { name: venue.name })} disabled={!ready}

@@ -19,8 +19,10 @@
 .nav-door {
   position: absolute; top: 0; height: calc(100% + 40px);
   overflow: hidden; border-radius: 999px 999px 0 0; background: var(--full); color: var(--onfull);
-  visibility: hidden; pointer-events: none; will-change: transform; transition: background-color 260ms ease, color 260ms ease;
+  visibility: hidden; pointer-events: none; will-change: transform;
 }
+/* The light of the open screen changes over; two tabs never mix, they are two doors. */
+.nav[data-steady] .nav-door { transition: background-color 260ms ease, color 260ms ease; }
 .nav-ink { position: absolute; top: 0; left: 50%; width: 160px; margin-left: -80px; will-change: transform; }
 .nav-ink [data-said]::after { content: attr(data-said); }
 
@@ -35,9 +37,10 @@
 /* The ball of the sign, in the colour of the door it opens, with the edge of the phone around it. */
 .nav-ball { visibility: hidden; will-change: transform; }
 .nav-ball-rim { fill: var(--edge-ground); }
-.nav-ball-skin { fill: var(--full); transition: fill 200ms ease; }
+.nav-ball-skin { fill: var(--full); }
+.nav[data-steady] .nav-ball-skin { transition: fill 200ms ease; }
 .nav-ball-t { fill: var(--onfull); }
 
 .nav-tab:focus-visible::after { content: ''; position: absolute; z-index: 3; inset: 3px 5px calc(var(--nav-low) - 1px); border-radius: var(--r-small); border: 2px solid var(--ink); }
 html[data-typing] .nav { translate: 0 130px; visibility: hidden; transition: translate var(--kb-ms, 200ms) ease-in, visibility 0s var(--kb-ms, 200ms); }
-@media (prefers-reduced-motion: reduce) { html[data-typing] .nav, .nav-door, .nav-ball-skin, .nav-edge path { transition: none; } }
+@media (prefers-reduced-motion: reduce) { html[data-typing] .nav, .nav[data-steady] :is(.nav-door, .nav-ball-skin), .nav-edge path { transition: none; } }

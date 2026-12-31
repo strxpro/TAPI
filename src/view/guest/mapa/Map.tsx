@@ -95,7 +95,7 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
   const [theme, setTheme] = useState(look);
   const [filter, setFilter] = useState<Filter>(NO_FILTER);
   /** Whose card is in the middle; `null` = the nearest one. */
-  const [chosen, setChosen] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<string | null>(params.venueId ?? null);
   const [pose, setPose] = useState<Exclude<Pose, 'away'>>('deck');
   /** Only these: places that stand in one building. */
   const [together, setTogether] = useState<readonly string[] | null>(null);

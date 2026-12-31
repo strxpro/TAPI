@@ -22,6 +22,9 @@ import './miasto.css';
 
 const Floors = lazy(() => import('./Floors'));
 const Quiet = lazy(() => import('./Quiet'));
+const Ahead = lazy(() => import('../mapa/Ahead'));
+/** The first screen has long been standing, ms. */
+const RESTS = 1_600;
 
 /** The light of the first floor below shines from under the first screen already; this one stands for the place in the middle. */
 const SKY = 230;
@@ -82,6 +85,7 @@ function OfTown({ town, entryKey, active }: ScreenProps<'guest.city'> & { town: 
       <i ref={probe} className="od-probe" aria-hidden="true" />
       <Veil box={box} venue={venue} />
       <TownPill note={note} />
+      {full && active ? <Later><Ahead /></Later> : null}
       <NewYear ready={full && active && room !== null} low={room?.low ?? 0} />
     </div>
   );
@@ -137,6 +141,15 @@ function After({ children }: { children: ReactNode }) {
     };
   }, []);
   return now ? <Suspense fallback={<div className="od-below" />}>{children}</Suspense> : <div className="od-below" />;
+}
+
+function Later({ children }: { children: ReactNode }) {
+  const [now, setNow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setNow(true), RESTS);
+    return () => clearTimeout(timer);
+  }, []);
+  return now ? <Suspense fallback={null}>{children}</Suspense> : null;
 }
 
 /** The shape of the first screen while the data is on its way. */

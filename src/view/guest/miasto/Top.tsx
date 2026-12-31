@@ -12,11 +12,10 @@ import { glossary } from '../../i18n/glossary';
 import { kindText } from '../../i18n/kind';
 import { clamp, onDraw, rubber, Spring, SPRINGS, useDrag, wake } from '../../motion';
 import { pinPath } from '../../kit/okno/shape';
-import type { PieceHandle } from '../../map';
 import { paint } from '../../theme';
 import type { City, Room } from './data';
 import { openVenue } from './rows';
-import { Under } from './Under';
+import { openMap, Under } from './Under';
 import { words } from './words';
 
 /** Between two frames, px. */
@@ -75,9 +74,6 @@ export const Top = memo(function Top({ city, room, start, onVenue }: TopProps) {
   const names = useRef(new Map<number, HTMLElement>());
   const frames = useRef(new Map<number, HTMLElement>());
   const sky = useRef<(HTMLElement | null)[]>([null, null, null, null]);
-  const stage = useRef<HTMLDivElement>(null);
-  const cap = useRef<HTMLDivElement>(null);
-  const map = useRef<PieceHandle>(null);
   const now = clamp(at, 0, venues.length - 1);
   const venue = venues[now]!;
 
@@ -162,23 +158,16 @@ export const Top = memo(function Top({ city, room, start, onVenue }: TopProps) {
     feel('rosnie');
     openVenue(one)(pressOf(event, el ?? event.currentTarget, `venue-${one.id}`));
   };
-  const onPin = useCallback((id: string) => {
-    const there = list.current.findIndex((one) => one.id === id);
-    if (there < 0) return;
-    // A far one does not run past ten others: it comes from its side.
-    if (Math.abs(there - pos.p) > 2) pos.set(there + (there > pos.p ? -1.4 : 1.4));
-    go(there);
-  }, [go, pos]);
   useEffect(() => wake(), []);
 
   const span = (reach: number) => venues.map((one, i) => ({ one, i })).filter(({ i }) => Math.abs(i - now) <= reach);
   return (
     <section className="od-top" style={{ height: geo.height }} aria-roledescription="carousel" aria-label={t('windows')}>
       <div className="od-sky" aria-hidden="true"><i ref={(el) => void (sky.current[0] = el)} /><i ref={(el) => void (sky.current[1] = el)} /></div>
-      <Under city={city} room={room} at={pos} y={geo.map.y} height={geo.map.h} tip={geo.map.tip} chosen={venue} piece={map} above={stage} cap={cap} onPin={onPin} />
+      <Under city={city} room={room} at={pos} y={geo.map.y} height={geo.map.h} tip={geo.map.tip} chosen={venue} />
       {/* The colour of the place comes over the upper edge of the map, so that nobody sees where it begins. */}
-      <div ref={cap} className="od-cap" aria-hidden="true" style={{ top: geo.map.y - 2, height: geo.pin.h * 0.55 }}><i ref={(el) => void (sky.current[2] = el)} /><i ref={(el) => void (sky.current[3] = el)} /></div>
-      <div ref={stage} className="od-stage" {...drag} style={{ ...drag.style, height: geo.pin.y + geo.pin.h + 12 }} onClick={(event) => event.target === event.currentTarget && map.current?.unfold()}>
+      <div className="od-cap" aria-hidden="true" style={{ top: geo.map.y - 2, height: geo.pin.h * 0.55 }}><i ref={(el) => void (sky.current[2] = el)} /><i ref={(el) => void (sky.current[3] = el)} /></div>
+      <div className="od-stage" {...drag} style={{ ...drag.style, height: geo.pin.y + geo.pin.h + 12 }} onClick={(event) => event.target === event.currentTarget && openMap(venue)}>
         {span(1).map(({ one, i }) => (
           <div key={one.id} ref={(el) => void (el ? names.current.set(i, el) : names.current.delete(i))} className="od-name" style={{ height: geo.text }} aria-hidden={i !== now || undefined}>
             <Named venue={one} geo={geo} room={room} />
@@ -190,7 +179,7 @@ export const Top = memo(function Top({ city, room, start, onVenue }: TopProps) {
             <div key={one.id} ref={(el) => void (el ? frames.current.set(i, el) : frames.current.delete(i))} className="od-frame" style={{ width: geo.pin.w, height: geo.pin.h, marginLeft: -geo.pin.w / 2 }}>
               <button type="button" data-morph={`venue-${one.id}`} data-pin="" tabIndex={i === now ? 0 : -1} aria-hidden={i !== now || undefined} aria-label={i === now ? t('enterNamed', { name: one.name }) : one.name}
                 onClick={(event) => (i === now ? enter(one, event.currentTarget.querySelector('.okno'))(event) : go(i))}>
-                <Okno photo={one.cover} kind={one.kind} hue={one} size={geo.pin.w} tall={geo.pin.h / geo.pin.w} />
+                <span className="od-win" data-share="photo"><Okno photo={one.cover} kind={one.kind} hue={one} size={geo.pin.w} tall={geo.pin.h / geo.pin.w} /></span>
                 <i className="od-hit" style={{ clipPath: `path('${pinPath(geo.pin.w, geo.pin.h)}')` }} />
               </button>
             </div>
@@ -215,7 +204,7 @@ function Named({ venue, geo, room }: { venue: VenueCard; geo: Geo; room: Room })
   useLayoutEffect(() => setUnder(who.current?.offsetHeight ?? 0), [venue, room, locale]);
   return (
     <>
-      <Nazwa as="h2" max={geo.max} lines={2} width={room.width - 40} height={Math.min(geo.name, geo.text - under - 6)}>{venue.name}</Nazwa>
+      <div data-share="name" data-share-of={`venue-${venue.id}`}><Nazwa as="h2" max={geo.max} lines={2} width={room.width - 40} height={Math.min(geo.name, geo.text - under - 6)}>{venue.name}</Nazwa></div>
       <Who at={who} venue={venue} size={room.height > 740 ? 48 : 42} />
     </>
   );
@@ -230,7 +219,7 @@ function Who({ venue, size, at }: { venue: VenueCard; size: number; at: Ref<HTML
   const kind = kindText(venue, locale);
   return (
     <p ref={at} className="od-who">
-      <ZnakLokalu venue={venue} size={size} />
+      <span className="od-logo" data-share="logo" data-share-of={`venue-${venue.id}`}><ZnakLokalu venue={venue} size={size} /></span>
       <span>
         <b>{warm || kind}</b>
         <small>{[warm ? kind : null, venue.open.open || venue.open.why === 'no_hours' ? null : venue.open.why === 'holiday' ? f.open(venue.open) : t('shut')].filter(Boolean).join(', ')}{venue.sponsored ? <i className="od-mark">{w.legal.ad}</i> : null}{venue.sample ? <i className="od-mark" data-look="mine">{t('example')}</i> : null}</small>

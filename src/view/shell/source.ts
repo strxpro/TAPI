@@ -89,6 +89,11 @@ export const boxIn = ({ x, y, width, height }: Rect, frame: DOMRect): Box => ({ 
 
 /** Things that are pins already: a window stays one while it grows. */
 export const isPin = (el: Element | null): boolean => el !== null && el.matches('.okno, [data-pin]');
+/** The colour a thing belongs to, for one that lies on a page without a paint of its own. */
+export function hueOf(el: Element): number | null {
+  const worn = el.matches('[data-hue]') ? el : (el.querySelector('[data-hue]') ?? el.closest('[data-hue]'));
+  return worn && !worn.matches('.layer, .frame') ? Number(worn.getAttribute('data-hue')) : null;
+}
 /** The first real colour on the way up: the thing keeps it for the first moment of its growth. */
 export function colourOf(el: Element): string | null {
   const inside = el.querySelector(':scope > .k-skin, :scope > .kafel-pane');

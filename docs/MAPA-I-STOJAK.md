@@ -49,6 +49,7 @@ const piece = useRef<PieceHandle>(null);
 - `soft`: mapa jako tło za czymś. Zwinięta jest lekko zamazana, przy rozwijaniu sama się wyostrza. To jeden mały obraz całego miasta, więc jazda za karuzelą nic nie maluje; nie dokładaj `filter: blur`. Jak bardzo jest blada, mówi `opacity` na `.tmap`.
 - `swipe="page"`: przesunięcie w górę na pasku przewija ekran, a mapę rozwija dotknięcie albo pociągnięcie `grip` (gdy pasek zajmuje dużą część ekranu, inaczej nie da się go minąć). Domyślnie `map`: pasek idzie za palcem.
 - Własny guzik do rozwijania: `button={false}` i `unfold()`. Zostaw jakiś guzik, bo nie każdy pociągnie.
+- Gdy pełna mapa jest gdzie indziej: `onAsk`. Dotknięcie woła je zamiast rozwijać (tak „Odkrywaj” otwiera „W pobliżu”).
 
 ## Stojak
 ```tsx

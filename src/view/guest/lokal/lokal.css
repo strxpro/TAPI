@@ -30,6 +30,7 @@
 /* The logo sticks by itself, so it never trembles; only its way sideways and its size follow the page. */
 .l-top { height: calc(var(--bar) + 8px); }
 .l-travel { position: sticky; top: calc(var(--safe-top, 0px) + 14px); z-index: 7; width: 80px; height: 0; transform-origin: 0 0; transform: translateX(var(--side)); pointer-events: none; will-change: transform; }
+.l-logo { display: block; }
 .l-title { position: relative; display: flex; align-items: center; height: 96px; margin-top: -8px; padding: 0 var(--side) 0 calc(var(--side) + 94px); }
 .l-title > .nazwa { width: 100%; }
 /* The photograph sits inside its frame, and the tip of the frame fits the notch of the card. */

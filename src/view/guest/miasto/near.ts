@@ -42,7 +42,24 @@ export function findMe(): Promise<NearState> {
   });
   return asking;
 }
-export const forgetMe = (): void => set({ status: 'off' });
+export const forgetMe = (): void => {
+  quiet = null;
+  set({ status: 'off' });
+};
+
+/** For the map alone, when the phone has allowed it long ago: nothing on this screen changes by it. */
+let quiet: LatLng | null = null;
+export async function lookAround(): Promise<LatLng | null> {
+  try {
+    if ((await location.permission()) !== 'granted') return null;
+    const found = await location.get({ maxAgeMs: 120_000, timeoutMs: 6_000 });
+    if (found.status === 'ok') quiet = { lat: found.lat, lng: found.lng };
+  } catch {
+    // Then the map asks for itself.
+  }
+  return whereNow();
+}
+export const whereNow = (): LatLng | null => quiet ?? (state.status === 'on' ? state.at : null);
 
 on('active', ({ active }) => {
   if (!active || (state.status !== 'denied' && state.status !== 'disabled')) return;

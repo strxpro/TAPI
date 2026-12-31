@@ -5,6 +5,7 @@ import { location, open } from '../../feel/bridge';
 import { useT } from '../../i18n/core';
 import { feel, say } from '../../kit';
 import { sheets } from '../../shell/app';
+import { whereNow } from '../miasto/near';
 import { copy } from './copy';
 import { inTown } from './places';
 
@@ -19,9 +20,15 @@ export interface Whereabouts {
   ask(): Promise<Me | null>;
 }
 
+/** What was known before the map came: the card in the middle is right in the first frame. */
+function known(town: Town): Me | null {
+  const at = whereNow();
+  return at && inTown(at, town) ? { ...at, accuracyM: 50 } : null;
+}
+
 export function useMe(town: Town, watching: boolean): Whereabouts {
   const t = useT(copy);
-  const [me, setMe] = useState<Me | null>(null);
+  const [me, setMe] = useState<Me | null>(() => known(town));
   const [busy, setBusy] = useState(false);
   const read = useCallback(async (quiet: boolean, maxAgeMs: number): Promise<Me | null> => {
     const found = await location.get({ precise: true, maxAgeMs, timeoutMs: 12_000 }).catch(() => ({ status: 'timeout' }) as const);
@@ -44,9 +51,9 @@ export function useMe(town: Town, watching: boolean): Whereabouts {
   }, [town, t]);
 
   useEffect(() => {
-    setMe(null);
+    setMe(known(town));
     void location.permission().then((allowed) => (allowed === 'granted' ? read(true, 120_000) : null), () => null);
-  }, [read]);
+  }, [read, town]);
   const seen = me !== null;
   useEffect(() => {
     if (!watching || !seen) return;

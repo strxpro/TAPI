@@ -130,6 +130,8 @@
 [data-theme=dark] .od-sky > i { background: linear-gradient(var(--glow), var(--glow) 62%, var(--pale)); }
 .od-stage { position: absolute; z-index: 8; left: 0; right: 0; top: 0; overflow: hidden; }
 .od-name { position: absolute; left: var(--edge); right: var(--edge); top: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; will-change: transform; }
+.od-logo { flex: none; }
+.od-win { display: block; }
 .od-who { flex: none; display: flex; align-items: center; gap: 12px; min-height: 48px; }
 .od-who > span:last-child { flex: 1; min-width: 0; }
 .od-who b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-family: var(--font-head); font-size: 1.1875rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.12; text-wrap: balance; }
@@ -148,33 +150,15 @@
 .od-map { position: absolute; left: 0; right: 0; }
 /* Behind the frames the map is only a memory of the town: faint, soft, in the light of the place. */
 .od-map .tmap-piece-layer > .tmap { opacity: var(--seen, .34); }
-.od-map:not([data-open]) .tmap-piece-layer > .tmap { filter: blur(1.4px); }
-.od-map:not([data-open]) .tmap-piece-layer { background: none; }
-/* Open, it lies over the floors below; the town, the search and the bar stay over it. */
-.od-map[data-open] { z-index: 6; }
+.od-map .tmap-piece-layer > .tmap { filter: blur(1.4px); }
+.od-map .tmap-piece-layer { background: none; }
 .od-map .tmap-piece-credit { margin-top: -50px; margin-left: 8px; padding: 0; background: none; font-size: 10px; }
 .od-cap { position: absolute; z-index: 7; left: 0; right: 0; pointer-events: none; }
 .od-cap > i { position: absolute; inset: 0; background: linear-gradient(var(--full) 8%, transparent); }
 [data-theme=dark] .od-cap > i { background: linear-gradient(var(--glow) 8%, transparent); }
-.od-sign { position: relative; display: block; transition: transform 180ms var(--ease); }
-.od-sign:active { transform: scale(.9); }
-.od-sign > b { position: absolute; right: -7px; top: -7px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--ink); color: var(--surf); font-size: .75rem; font-weight: 750; line-height: 20px; text-align: center; }
 .od-spot { position: absolute; left: 50%; width: 30px; height: 11px; margin-left: -15px; border-radius: 50%; background: var(--cast); }
 .od-unfold { position: absolute; z-index: 9; right: var(--edge); bottom: 54px; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--surf); color: var(--ink); transition: transform 180ms var(--ease); }
 .od-unfold:active { transform: scale(.92); }
-
-/* The carousel folded into a list. */
-.od-list { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; border-radius: 30px 30px 0 0; background: var(--surf); color: var(--ink); overflow: hidden; }
-.od-list > header { position: relative; flex: none; display: flex; align-items: center; gap: 8px; min-height: 66px; padding: 14px 10px 4px var(--edge); }
-.od-list > header > i { position: absolute; left: 50%; top: 8px; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: var(--hair); }
-.od-list h2 { flex: 1; font-size: 1.375rem; font-weight: 800; letter-spacing: -.025em; }
-.od-list > header > button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 44px; min-height: 44px; padding: 0 8px; font-size: var(--t-body); font-weight: 700; }
-.od-list > ul { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 10px 12px; list-style: none; }
-.od-list > ul::-webkit-scrollbar { display: none; }
-.od-list li { display: flex; align-items: center; border-radius: 20px; }
-.od-list li[data-on] { background: var(--pale); }
-.od-list li > button:first-child { flex: 1; min-width: 0; min-height: 60px; padding: 8px 10px; text-align: left; }
-.od-list .od-in { flex: none; width: 48px; height: 48px; margin-right: 4px; display: grid; place-items: center; border-radius: 16px; }
 
 /* What scrolls goes softly under the town, the search and the face. */
 .od-veil { position: absolute; z-index: 2; left: 0; right: 0; top: 0; height: calc(var(--safe-top, 0px) + 88px); pointer-events: none; opacity: 0; transition: opacity var(--fade) linear; -webkit-mask-image: linear-gradient(#000 calc(100% - 34px), transparent); mask-image: linear-gradient(#000 calc(100% - 34px), transparent); }

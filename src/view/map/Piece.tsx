@@ -52,6 +52,8 @@ export interface MapPieceProps extends Omit<CityMapProps, 'ref' | 'live' | 'fixe
   /** Who gets a swipe up on the strip. `page`: the page scrolls on, and the map unfolds by a touch or by its `grip`. Default `map`. */
   swipe?: 'map' | 'page';
   onStage?(stage: PieceStage): void;
+  /** Somebody else has the full map: a touch asks for it and nothing unfolds here. */
+  onAsk?(): void;
   /** On the map, laid out for the whole screen; the window uncovers it as it opens. */
   children?: ReactNode | ((piece: PieceHandle) => ReactNode);
 }
@@ -76,7 +78,7 @@ function frameOf(el: HTMLElement): HTMLElement {
   return document.documentElement;
 }
 
-export function MapPiece({ ref, className = '', height, tip = height / 2, full = NO_PADDING, corners = ROUND, follow = true, button = true, soft = false, swipe = 'map', onStage, children, ...map }: MapPieceProps) {
+export function MapPiece({ ref, className = '', height, tip = height / 2, full = NO_PADDING, corners = ROUND, follow = true, button = true, soft = false, swipe = 'map', onStage, onAsk, children, ...map }: MapPieceProps) {
   const { locale = 'pl', pins, selectedId, town } = map;
   const words = copy[locale];
   const slot = useRef<HTMLDivElement>(null);
@@ -92,9 +94,9 @@ export function MapPiece({ ref, className = '', height, tip = height / 2, full =
 
   const { top = 0, right = 0, bottom = 0, left = 0 } = full;
   const padding = useMemo(() => ({ top, right, bottom, left }), [top, right, bottom, left]);
-  const latest = useRef({ onStage });
+  const latest = useRef({ onStage, onAsk });
   useLayoutEffect(() => {
-    latest.current = { onStage };
+    latest.current = { onStage, onAsk };
   });
 
   useLayoutEffect(() => {
@@ -234,7 +236,7 @@ export function MapPiece({ ref, className = '', height, tip = height / 2, full =
       if (!was || small) {
         // A touch that is not for a pin unfolds the strip; one that caught it on the way lets it go on.
         if (caught) return go(goal > 0.5 ? 1 : 0);
-        if (!all && !onPin && open.t === 0) go(1);
+        if (!all && !onPin && open.t === 0) return latest.current.onAsk ? latest.current.onAsk() : go(1);
         else if (was) go(from > 0.5 ? 1 : 0);
         return;
       }
