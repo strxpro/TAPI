@@ -8,8 +8,9 @@ Writes src/view/assets/lokale/: `<town>.json` (what we know of every place, the 
 its photographs, the photographs themselves and `spis.ts`, the list of towns the demo reads. Run it again when the research changes.
 With names of towns (`skoczow`) only those are made again.
 
-One photograph of a place travels inside the app, `LOOK` says which and what stands in front of it. All the others, and those of dishes,
-go to assets/foto/<town>/ and come from the net (src/view/config/foto.ts). A dish says `"photo": "<file without its ending>"`: one of the
+One photograph of a place travels inside the app (`inside`), `LOOK` says which and what stands in front of it. Every picture, that one and
+the logo too, also lies in assets/foto/<town>/ and has its address there as `ref` (src/view/config/foto.ts): the gallery and the dishes take
+theirs from it, and so does a place that the panel puts into the real database from this very file. A dish says `"photo": "<file without its ending>"`: one of the
 `photos` of the place, or of its `dishPhotos`, which are not in the gallery on their own.
 """
 import io
@@ -18,6 +19,7 @@ import json
 import re
 import shutil
 import sys
+from calendar import monthrange
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -82,11 +84,27 @@ WORDS = {
     }},
     # The page of the museum and three others give two numbers: both are shown.
     'muzeum-morcinka': {'phone2': '+48 33 853 29 13'},
+    # Which months have which hours is told by `seasons`: the card shows the week that is on. The panel takes a note of at most 200 letters.
+    'wieza-piastowska': {'hoursNote': {
+        'pl': 'Codziennie. Zimą do 16:00, latem do 19:00, wiosną i jesienią pomiędzy. Ostatnie wejście 15 minut wcześniej. W święta najpierw zadzwoń.',
+        'en': 'Every day. Until 16:00 in winter, 19:00 in summer, in between in spring and autumn. Last entry 15 minutes earlier. On public holidays call first.',
+        'it': 'Tutti i giorni. D’inverno fino alle 16:00, d’estate fino alle 19:00, in primavera e autunno una via di mezzo. Ultimo ingresso 15 minuti prima. Nei festivi chiama prima.',
+    }},
+    'wodna-wieza': {'hoursNote': {
+        'pl': 'To godziny bistra Tickets na dole. Steampunk na górze: wtorek do soboty 13:00–22:00, niedziela 13:00–21:00, w poniedziałek nieczynny. W tygodniu może otwierać dopiero o 14:00, więc zadzwoń.',
+        'en': 'These are the hours of the Tickets bistro downstairs. Steampunk upstairs: Tuesday to Saturday 13:00–22:00, Sunday 13:00–21:00, closed on Monday. On weekdays it may open only at 14:00, so call.',
+        'it': 'Orari del bistrot Tickets al piano terra. Steampunk, di sopra: da martedì a sabato 13:00–22:00, domenica 13:00–21:00, lunedì chiuso. Nei feriali può aprire solo alle 14:00: chiama.',
+    }},
     # The break is told by the season and by `DAYS`.
     'zamek-pszczyna': {'hoursNote': {
-        'pl': 'To godziny od stycznia do czerwca, ostatnie wejście godzinę przed zamknięciem. Źródła podają różne godziny, więc przed wizytą zadzwoń. We wtorki wstęp bezpłatny, liczba biletów jest ograniczona.',
-        'en': 'These are the hours from January to June, last entry an hour before closing. Sources give different hours, so call before you go. Free entry on Tuesdays, with a limited number of tickets.',
-        'it': 'Questi sono gli orari da gennaio a giugno, ultimo ingresso un’ora prima della chiusura. Le fonti danno orari diversi: chiama prima di andare. Il martedì l’ingresso è gratuito, con un numero limitato di biglietti.',
+        'pl': 'Ostatnie wejście godzinę przed zamknięciem. Źródła podają różne godziny, a jesiennych nie mamy pewnych, więc przed wizytą zadzwoń. We wtorki wstęp bezpłatny, liczba biletów jest ograniczona.',
+        'en': 'Last entry an hour before closing. Sources give different hours, and we are not sure of the autumn ones, so call before you go. Free entry on Tuesdays, with a limited number of tickets.',
+        'it': 'Ultimo ingresso un’ora prima della chiusura. Le fonti danno orari diversi e quelli autunnali non sono certi: chiama prima di andare. Il martedì ingresso gratuito, biglietti limitati.',
+    }},
+    'skansen-pszczyna': {'hoursNote': {
+        'pl': 'Zimą do 16:00, od kwietnia do sierpnia do 19:00, w pozostałych miesiącach do 17:00 albo 18:00. Nieczynne 1 stycznia, w Wielkanoc, 1 listopada i 25 grudnia.',
+        'en': 'Until 16:00 in winter, until 19:00 from April to August, until 17:00 or 18:00 in the other months. Closed on 1 January, Easter Sunday, 1 November and 25 December.',
+        'it': 'D’inverno fino alle 16:00, da aprile ad agosto fino alle 19:00, negli altri mesi fino alle 17:00 o 18:00. Chiuso il 1° gennaio, a Pasqua, il 1° novembre e il 25 dicembre.',
     }},
 }
 PICTURES = {
@@ -110,6 +128,35 @@ def days(key):
         while day <= date.fromisoformat(last):
             found.append({'date': day.isoformat(), 'hours': hours, 'note': note})
             day += timedelta(1)
+    return found
+
+
+# Parts of the year with other hours, where the research says it in words or not as sharply as here. „from” after „to” goes over New
+# Year, `week: None` = nobody has told us (the app says „zapytaj w lokalu”), a day that is None = the same for one day, a day left out = shut.
+SEASONS = {
+    # Tuesday in the summer and the whole autumn are not told, or told in two ways; the break of December has a date only for this winter.
+    'zamek-pszczyna': [
+        {'from': '07-01', 'to': '08-31', 'week': {'2': None, **{day: [['09:00', '17:00']] for day in '345'}, **{day: [['10:00', '18:00']] for day in '67'}}},
+        {'from': '09-01', 'to': '12-31', 'week': None},
+    ],
+}
+
+
+def seasons(key, season):
+    """What the research calls `ranges`, and the months in which a place that names its months is shut."""
+    if key in SEASONS:
+        return SEASONS[key]
+    if not season:
+        return []
+    found = [{'from': one['from'], 'to': one['to'], 'week': one['hours']} for one in season.get('ranges') or []]
+    shut = [month for month in range(1, 13) if season.get('months') and month not in season['months']]
+    for first in shut:
+        if (first - 2) % 12 + 1 in shut:
+            continue
+        last = first
+        while last % 12 + 1 in shut:
+            last = last % 12 + 1
+        found.append({'from': f'{first:02}-01', 'to': f'{last:02}-{monthrange(2028, last)[1]}', 'week': {}})
     return found
 
 
@@ -233,7 +280,7 @@ def town(folder, path):
             picture = opened(folder / p['file'], ground)
             data, size = small(picture, 760, PLACE_KB if p['kind'] == 'place' else FIRST_KB)
             keep(name, data)
-            photo = told(p, picture, ground, size)
+            photo = {**told(p, picture, ground, size), 'ref': send(name, data), 'inside': True}
             cut = look.get('cut') if n == first else None
             if cut == '-cut':
                 whole = Image.open(folder / p['file'].replace('.webp', '-cut.png'))
@@ -263,7 +310,7 @@ def town(folder, path):
             square = Image.open(folder / place['logo']['file'].replace('.svg', '-kwadrat.png')).convert('RGB')
             data, (w, h) = small(square, 320, 10)
             keep(f'{key}-logo', data)
-            logo = {'id': f'{key}-logo', 'w': w, 'h': h, 'color': hexed(square.getpixel((2, 2)))}
+            logo = {'id': f'{key}-logo', 'ref': send(f'{key}-logo', data), 'inside': True, 'w': w, 'h': h, 'color': hexed(square.getpixel((2, 2)))}
         sources = {}
         for one in place['sources']:
             sources.setdefault(host(one['url']), one['url'])
@@ -274,6 +321,7 @@ def town(folder, path):
             'lat': place['lat'], 'lng': place['lng'], 'town': town_id, 'approx': place['approx'], 'phone': place['phone'], 'phone2': place['phone2'],
             'website': place['web'], 'instagram': place['instagram'], 'facebook': place['facebook'],
             'week': place['hours'], **({'days': days(key)} if key in DAYS else {}), 'hoursNote': place['hoursNote'], 'season': season['note'] if season else None, 'months': season['months'] if season else None,
+            **({'seasons': seasons(key, season)} if seasons(key, season) else {}),
             'menu': place['menu'], 'menuNote': place['menuNote'], **({'menuWhole': True} if place.get('menuWhole') else {}), 'traits': place['traits'],
             'booking': place['booking'] and {'url': place['booking']['url'], 'note': place['booking']['note']},
             'tagline': place['line'], 'about': place['about'], 'hue': place['hue'], 'alcohol': place['alcoholShop'],

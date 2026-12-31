@@ -3,12 +3,21 @@ import type { DateKey, HoursException, HoursRange, OpenState, Weekday, WeekHours
 import { isDayOff } from '../../holiday';
 import { DAY, MINUTE, addDays, dateOf, instant, iso, minutesOf, toLocal, weekdayOf, workDayOf } from '../time';
 
+/** A part of the year with hours of its own. „from” after „to” goes over New Year. */
+export interface Season {
+  /** MM-DD, both days belong to it. */
+  from: string;
+  to: string;
+  /** `null` = it is known only that the usual week does not hold then: ask at the place. The same for a single day. `[]` = shut. */
+  week: Partial<Record<Weekday, readonly HoursRange[] | null>> | null;
+}
+
 export interface Hours {
   week: WeekHours;
   exceptions: readonly HoursException[];
   closedOn: DateKey | null;
   timezone: string;
-  /** Written down by us, not by the owner. */
+  /** Written down by us, not by the owner. It may bring `seasons`, the first that fits a day counts. */
   listing?: object | null;
 }
 export interface Span {
@@ -18,13 +27,39 @@ export interface Span {
 
 export const EMPTY_WEEK: WeekHours = { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [], 7: [] };
 
-export const hasHours = ({ week, exceptions }: Pick<Hours, 'week' | 'exceptions'>): boolean =>
-  Object.values(week).some((ranges) => ranges.length > 0) || exceptions.some(({ ranges }) => ranges.length > 0);
-
-const rangesOn = (hours: Hours, date: DateKey): { ranges: readonly HoursRange[]; exception: boolean } => {
-  const exception = hours.exceptions.find((day) => day.date === date);
-  return exception ? { ranges: exception.ranges, exception: true } : { ranges: hours.week[weekdayOf(date) as Weekday], exception: false };
+type Listed = Pick<Hours, 'listing'>;
+const seasonsOf = ({ listing }: Listed): readonly Season[] => (listing as { seasons?: readonly Season[] | null } | null | undefined)?.seasons ?? [];
+const seasonOn = (hours: Listed, date: DateKey): Season | undefined => {
+  const day = date.slice(5);
+  return seasonsOf(hours).find(({ from, to }) => (from <= to ? from <= day && day <= to : from <= day || day <= to));
 };
+
+const anyHours = (week: Season['week']): boolean => Object.values(week ?? {}).some((ranges) => Boolean(ranges?.length));
+export const hasHours = (hours: Pick<Hours, 'week' | 'exceptions' | 'listing'>): boolean =>
+  anyHours(hours.week) || hours.exceptions.some(({ ranges }) => ranges.length > 0) || seasonsOf(hours).some(({ week }) => anyHours(week));
+
+/** `ranges: null` = nobody has told us about that part of the year. */
+const saidOn = (hours: Hours, date: DateKey): { ranges: readonly HoursRange[] | null; exception: boolean } => {
+  const exception = hours.exceptions.find((day) => day.date === date);
+  if (exception) return { ranges: exception.ranges, exception: true };
+  const day = weekdayOf(date) as Weekday;
+  const season = seasonOn(hours, date);
+  if (season) return { ranges: season.week && (season.week[day] === undefined ? [] : season.week[day]), exception: false };
+  // An empty usual week beside the hours of one season is a week that nobody has told.
+  return { ranges: seasonsOf(hours).length && !anyHours(hours.week) ? null : hours.week[day], exception: false };
+};
+const rangesOn = (hours: Hours, date: DateKey): { ranges: readonly HoursRange[]; exception: boolean } => {
+  const { ranges, exception } = saidOn(hours, date);
+  return { ranges: ranges ?? [], exception };
+};
+
+/** The week as a guest reads it: every weekday as it will be on its next date, so the last days of a season show the first of the next. */
+export const weekAhead = (hours: Hours, today: DateKey): WeekHours =>
+  !seasonsOf(hours).length ? hours.week : (Object.fromEntries(Array.from({ length: 7 }, (_, i) => addDays(today, i)).map((date) => {
+    const season = seasonOn(hours, date);
+    const day = weekdayOf(date) as Weekday;
+    return [day, season ? (season.week?.[day] ?? []) : hours.week[day]];
+  })) as unknown as WeekHours);
 
 /** A place from our list has told its usual week, not what hangs on its door on a public holiday. */
 export const unsureOn = (hours: Hours, date: DateKey): boolean =>
@@ -66,6 +101,7 @@ export function openState(hours: Hours, now: number): OpenState {
   const closedToday = hours.closedOn !== null && hours.closedOn === workDayOf(now, hours.timezone);
   const why = closedToday && !running ? 'closed_today' : rangesOn(hours, today).exception ? 'exception' : 'hours';
   if (running) return { open: true, closesAt: running.end > now + 7 * DAY ? null : iso(running.end), opensAt: null, why };
+  if (saidOn(hours, today).ranges === null) return { open: false, closesAt: null, opensAt: null, why: 'no_hours' };
   if (unsureOn(hours, today)) return { open: false, closesAt: null, opensAt: null, why: 'holiday' };
   const tomorrow = addDays(today, 1);
   if (unsureOn(hours, tomorrow) && (!next || dateOf(next.start, hours.timezone) > tomorrow)) return { open: false, closesAt: null, opensAt: null, why: 'eve' };

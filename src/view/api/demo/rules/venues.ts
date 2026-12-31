@@ -10,7 +10,7 @@ import { localeOf, newest, strangerName, type Ctx } from '../context';
 import { inTown, townHere } from '../towns';
 import { DAY, HOUR, addDays, dateOf, instant, iso, ms, toLocal, workDayOf } from '../time';
 import { audienceBlock, audienceOf, claimUntil, keepOf, usableBetween, visitsOf, windowOn } from './audience';
-import { openAround, openSpans, openState, windowSpans, hasHours } from './hours';
+import { openAround, openSpans, openState, weekAhead, windowSpans, hasHours } from './hours';
 import { balanceOf, flagOn, memberOf, roleIn } from './people';
 
 export function distanceM(a: LatLng, b: LatLng): number {
@@ -344,7 +344,7 @@ export function venueDetail(ctx: Ctx, venue: VenueRow, near?: LatLng): VenueDeta
     links: linksOf(venue),
     photos: isListed(venue) ? venue.photos : venue.photos.slice(0, limitsOf(ctx, venue).photos),
     timezone: venue.timezone,
-    week: venue.week,
+    week: weekAhead(venue, today),
     exceptions: venue.exceptions.filter(({ date }) => date >= today && date < addDays(today, 30)),
     offers: visibleOffers(ctx, venue).map((offer) => offerView(ctx, venue, offer)),
     events: ctx.db.by('events', 'venueId', venue.id)
@@ -366,10 +366,10 @@ export function venueDetail(ctx: Ctx, venue: VenueRow, near?: LatLng): VenueDeta
     listing: listingOf(venue),
   };
 }
-/** The months stay here: a guest reads the sentence. */
+/** The months and seasons stay here: a guest reads the sentence and the week that is on. */
 function listingOf({ listing }: VenueRow): VenueDetail['listing'] {
   if (!listing) return null;
-  const { months: _, ...shown } = listing;
+  const { months: _, seasons: __, ...shown } = listing as typeof listing & { seasons?: unknown };
   return shown;
 }
 
