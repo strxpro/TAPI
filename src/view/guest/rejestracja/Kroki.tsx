@@ -105,7 +105,7 @@ export function Miasto({ part, typed, onType, onPick, onHop, onMoved }: { part: 
   }, [typing]);
   return (
     <div ref={box} className="rj-col">
-      <Live label={s('townLabel')} sample={f.pick(town.name)} value={typed} onChange={(value) => { onType(value); onHop(); }} room="clamp(84px, 16vh, 128px)" most={96} autoComplete="off" autoCorrect="off" autoCapitalize="words" spellCheck={false} enterKeyHint="go" />
+      <Live label={s('townLabel')} sample={f.pick(town.name)} value={typed} onChange={(value) => { onType(value); onHop(); }} room="clamp(62px, calc((100vh - var(--kb, 0px)) * 0.16), 128px)" most={96} autoComplete="off" autoCorrect="off" autoCapitalize="words" spellCheck={false} enterKeyHint="go" />
       {typing ? (
         towns?.length ? (
           <ul className="rj-rows" aria-live="polite" aria-label={t('townAsk')}>{towns.slice(0, 4).map((one) => (
@@ -131,7 +131,7 @@ function roomSpot(room: Element | null, least = 104): { x: number; y: number; s:
 /** The pin stands in the corner beside the question. */
 function pinSpot(el: Element | null): { x: number; y: number; s: number } {
   const place = middle(el?.closest('.rj-step')?.querySelector('.rj-pin-place'));
-  return { x: place.x, y: place.y, s: place.w };
+  return { ...place, s: place.w };
 }
 /** The things of a step come up one after another. */
 function rise(box: HTMLElement | null, shown: number): void {
@@ -250,7 +250,7 @@ export function Twarz({ me, name, nick: typed, onNick, onPhoto, onFree, error, o
   useImperativeHandle(part, () => ({
     spot() {
       const { x, y, w: wide, h } = middle(room.current);
-      return { x, y, s: Math.max(72, Math.min(232, h / 1.08, wide * 0.62)), form: 1, stay: true };
+      return { x, y, s: h ? Math.max(72, Math.min(232, h / 1.08, wide * 0.62)) : 0, form: 1, stay: true };
     },
     draw: (shown) => rise(box.current, shown),
   }), []);
@@ -280,7 +280,7 @@ export function Twarz({ me, name, nick: typed, onNick, onPhoto, onFree, error, o
         <IconButton icon="image" size={60} look="ink" label={t('library')} busy={taking === 'library'} onPress={() => void take('library')} />
       </div>
       {trouble ? <p className="we-note" role="alert">{trouble.text}{trouble.settings ? <> <TextButton onPress={() => void phone.settings()}>{w.buttons.openSettings}</TextButton></> : null}</p> : null}
-      <Live label={t('nickAsk')} sample={idea || t('nickSample')} value={typed} onChange={(value) => onNick(value.replace(/\s/g, ''))} room="clamp(58px, 10vh, 84px)" most={64} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="done" maxLength={HANDLE.max + 1}
+      <Live label={t('nickAsk')} sample={idea || t('nickSample')} value={typed} onChange={(value) => onNick(value.replace(/\s/g, ''))} room="clamp(54px, 10vh, 84px)" most={64} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="done" maxLength={HANDLE.max + 1}
         error={error ?? (state === 'taken' ? t('nickTaken') : unchecked)} hint={!typed ? undefined : free ? t('nickFree', { nick }) : good ? t('nickLooking') : t('nickHint', { min: HANDLE.min, max: HANDLE.max })} />
       {!typed ? <Button look="soft" size="small" disabled={!ideaFree} onPress={() => { if (ideaFree) onNick(idea); }}>{ideaFree ? `@${idea}` : t('nickAsk')}</Button> : null}
     </div>

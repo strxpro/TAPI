@@ -72,7 +72,8 @@ export function Lata({ value, onChange, start, from, to, part, onEnter, onMoved 
     write(year, way);
     if (!touched.current) return;
     feel(dragging.current || Math.abs(turn.v) < 26 ? 'przeskok' : 'szept');
-    latest.current.onChange(year);
+    // On its way to a year it only passes the others: a quick „Dalej” must not take one of them.
+    if (dragging.current) latest.current.onChange(year);
   }, [turn, from, to, write]);
   useImperativeHandle(part, () => ({
     // The pin that points at the year stands on the rim, and the wheel grows out from under it.
@@ -141,11 +142,14 @@ export function Lata({ value, onChange, start, from, to, part, onEnter, onMoved 
       goTo(turn.p + v * 0.42, v);
     },
   });
+  /** Pressed while it was turning: it stops there. */
+  const caught = useRef(false);
   const tap = (event: { clientX: number; clientY: number; currentTarget: HTMLElement }) => {
     const box = event.currentTarget.getBoundingClientRect();
     const [x, y] = [event.clientX - box.left - box.width / 2, box.top + size.top + size.r - event.clientY];
     const by = Math.round(Math.atan2(x, y) / RAD / PITCH);
-    if (by) goTo(turn.t + by);
+    if (caught.current) goTo(turn.p);
+    else if (by) goTo(turn.t + by);
     else goTo(turn.t);
   };
   const keys = (event: KeyboardEvent) => {
@@ -175,7 +179,7 @@ export function Lata({ value, onChange, start, from, to, part, onEnter, onMoved 
           onFocus={(event) => { setTyped(''); event.currentTarget.select(); }} onBlur={() => setTyped(null)} onChange={(event) => type(event.target.value)}
           onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur(); } }} />
       </div>
-      <div className="rj-lata-room" {...drag} role="slider" tabIndex={0} aria-label={t('yearSay')} aria-valuemin={from} aria-valuemax={to} aria-valuenow={year} onKeyDown={keys} onClick={tap}>
+      <div className="rj-lata-room" {...drag} onPointerDown={(event) => { caught.current = !turn.still; if (caught.current) turn.set(turn.p); drag.onPointerDown(event); }} role="slider" tabIndex={0} aria-label={t('yearSay')} aria-valuemin={from} aria-valuemax={to} aria-valuenow={year} onKeyDown={keys} onClick={tap}>
         <div ref={wheel} className="rj-lata-wheel">
           {Array.from({ length: AROUND }, (_, i) => <i key={i} data-five={i % LABEL === 0 || undefined} style={{ transform: `rotate(${i * PITCH}deg)` }} />)}
           {Array.from({ length: AROUND / LABEL }, (_, k) => <b key={k} style={{ transform: `rotate(${k * LABEL * PITCH}deg)` }}><span ref={(el) => { labels.current[k] = el; }} /></b>)}

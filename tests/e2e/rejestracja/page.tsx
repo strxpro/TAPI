@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { data, startApi, useQuery } from '../../../src/view/api';
+import { ApiError } from '../../../src/view/api/contract';
 import Rejestracja from '../../../src/view/guest/rejestracja/Rejestracja';
 import { dress } from '../../../src/view/shell/Frame';
 import { barwa } from '../../../src/view/theme';
@@ -26,7 +27,7 @@ async function start() {
   const { shownCode } = await auth.sendCode('nowa.osoba@example.com', 'pl');
   await auth.verifyCode('nowa.osoba@example.com', shownCode ?? '');
   if (location.search === '?google') Object.assign(auth, { suggestedName: () => 'Ola', suggestedSurname: () => 'Nowak' });
-  Object.assign(globalThis, { __data: data });
+  Object.assign(globalThis, { __data: data, __ApiError: ApiError });
   data.refreshAll();
   dress();
   const root = document.getElementById('root');

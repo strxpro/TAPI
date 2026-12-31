@@ -46,6 +46,9 @@ const WAY_S = 0.86;
 const BALL = 232;
 const CORNERS = [0, 0.25, 0.5, 0.75, 1].map((form) => pathOf(mixPts(boxPts({ x: 0, y: 0, w: BALL, h: BALL }, BALL / 2), pinPts({ x: 0, y: 0, w: BALL, h: BALL * PIN }), form)));
 
+/** What was said before the screen was closed is there when it opens again. Only in memory: nobody has agreed to anything yet. */
+const kept = new Map<string, Draft>();
+
 const neat = (text: string): string => text.trim().replace(/\s+/g, ' ');
 
 export default function Rejestracja(props: RejestracjaProps) {
@@ -67,12 +70,13 @@ function Way({ session, start, onDone, onLeave, iris = true, go: goSays }: Rejes
   const f = useFormat();
   const locale = useLocale();
   const { town, source, set: setTown } = useTown();
-  const [draft, setDraft] = useState<Draft>(() => ({
+  const [draft, setDraft] = useState<Draft>(() => kept.get(start.id) ?? {
     name: start.name || suggestedName(), surname: start.surname ?? suggestedSurname(), year: start.birthYear ?? null, sure: false, likes: start.interests, heard: start.heardFrom ?? null, photo: null, nick: '', offers: start.offersConsent ?? false,
-  }));
+  });
   const put = useCallback((more: Partial<Draft>) => setDraft((old) => ({ ...old, ...more })), []);
   const [list] = useState(() => lacking(start, { name: suggestedName(), surname: suggestedSurname() }, source !== 'default'));
   const [pair, setPair] = useState<{ a: StepId; b: StepId | null; at: StepId }>(() => ({ a: list[0]!, b: null, at: list[0]! }));
+  useEffect(() => void kept.set(start.id, draft), [start.id, draft]);
   const at = pair.at;
   const index = list.indexOf(at);
   const thisYear = new Date(data.serverNow()).getFullYear();
@@ -142,10 +146,10 @@ function Way({ session, start, onDone, onLeave, iris = true, go: goSays }: Rejes
     if (!room || !layer) return;
     const [w, h] = [room.clientWidth, room.clientHeight];
     // The next colour spills out from under the ball where it lands.
+    // Never `visibility`: a hidden field cannot take the cursor, and the keyboard would go down between two names.
     const spill = smooth(p, 0.42, 0.8);
     const reach = Math.hypot(Math.max(till.x, w - till.x), Math.max(till.y, h - till.y)) + 4;
     layer.style.clipPath = spill >= 1 ? '' : `circle(${(spill * reach).toFixed(1)}px at ${till.x.toFixed(1)}px ${till.y.toFixed(1)}px)`;
-    layer.style.visibility = spill <= 0 ? 'hidden' : '';
     const fly = smooth(p, 0.16, 0.52);
     const far = Math.hypot(till.x - from.x, till.y - from.y);
     const up = Math.sin(fly * Math.PI) * clamp(far * 0.42, 46, Math.max(60, Math.min(from.y, till.y) - 30));
@@ -171,7 +175,7 @@ function Way({ session, start, onDone, onLeave, iris = true, go: goSays }: Rejes
       const { a, b } = now.current;
       const stays = goal === 1 && b ? b : a;
       const layer = layers.current.get(stays);
-      if (layer) layer.style.clipPath = layer.style.visibility = '';
+      if (layer) layer.style.clipPath = '';
       paintStep(stays, 1, false);
       own.from = own.till = null;
       setPair({ a: stays, b: null, at: stays });
@@ -334,6 +338,7 @@ function Way({ session, start, onDone, onLeave, iris = true, go: goSays }: Rejes
     busy.current = false;
     setSaving(false);
     if (saved) {
+      kept.clear();
       feel('zgoda');
       go('hello');
     }
@@ -414,6 +419,7 @@ function Way({ session, start, onDone, onLeave, iris = true, go: goSays }: Rejes
   };
   const lookAround = async () => {
     await signOut();
+    kept.clear();
     onLeave?.();
   };
 
@@ -465,10 +471,10 @@ function Way({ session, start, onDone, onLeave, iris = true, go: goSays }: Rejes
     const here = step === at && !pair.b;
     switch (step) {
       case 'name':
-        return <Words part={part} label={t('name')} sample={t('nameSample')} value={draft.name} onChange={(name) => { put({ name }); setWrong(null); }} focus={here || step === at ? 'now' : undefined} room="clamp(104px, 24vh, 214px)" most={190} maxLength={TEXT.personName}
+        return <Words part={part} label={t('name')} sample={t('nameSample')} value={draft.name} onChange={(name) => { put({ name }); setWrong(null); }} focus={here || step === at ? 'now' : undefined} room="clamp(92px, calc((100vh - var(--kb, 0px)) * 0.3), 214px)" most={190} maxLength={TEXT.personName}
           autoComplete="given-name" autoCapitalize="words" autoCorrect="off" enterKeyHint="next" error={errorOf('name')} />;
       case 'surname':
-        return <Words part={part} first={neat(draft.name) || start.name} label={t('surname')} sample={t('surnameSample')} value={draft.surname} onChange={(surname) => { put({ surname }); setWrong(null); }} focus={step === at ? 'now' : undefined} room="clamp(92px, 20vh, 180px)" most={170} maxLength={TEXT.personName + 1}
+        return <Words part={part} first={neat(draft.name) || start.name} label={t('surname')} sample={t('surnameSample')} value={draft.surname} onChange={(surname) => { put({ surname }); setWrong(null); }} focus={step === at ? 'now' : undefined} room="clamp(66px, calc((100vh - var(--kb, 0px)) * 0.26 - 24px), 180px)" most={170} maxLength={TEXT.personName + 1}
           autoComplete="family-name" autoCapitalize="words" autoCorrect="off" enterKeyHint="next" hint={t('surnameHint')} error={errorOf('surname')} />;
       case 'year':
         return <Lata part={part} value={draft.year} start={2000} from={thisYear - 100} to={thisYear} onChange={(year) => { put({ year, sure: false }); setAsking(false); }} onEnter={toYear} onMoved={() => placeBall(true)} />;
