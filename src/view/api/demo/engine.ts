@@ -16,6 +16,7 @@ import { faultFor } from './faults';
 import { FILE_KEY, createDemoMedia, type ShrinkPhoto } from './media';
 import { handlers } from './registry';
 import { AGAIN } from './methods/talks';
+import { notify } from './rules/notify';
 import { memberOf, roleIn } from './rules/people';
 import { keepSample } from './rules/rooms';
 import { isPublic, nextTapAt, tapHours, venueRef } from './rules/venues';
@@ -219,12 +220,23 @@ export async function createEngine({ storage, now = Date.now, random = randomByt
     return person;
   }
 
+  const sixDigits = (): string => String([...random(4)].reduce((sum, byte) => sum * 256 + byte, 0) % 1_000_000).padStart(6, '0');
+  /** Refuses a wrong or an old code and counts the attempt. */
+  function checkCode(id: string, code: string): void {
+    const sent = db.get('codes', id);
+    if (!sent || sent.expiresAt <= iso(now())) return fail('expired', { at: sent?.expiresAt ?? null });
+    if (sent.wrong >= CODE_TRIES) return fail('limit', { what: 'code_attempts', max: CODE_TRIES, retryAt: null });
+    if (sent.code === code) return;
+    transaction(() => db.patch('codes', id, { wrong: sent.wrong + 1 }));
+    fail('invalid', { fields: { code: 'unknown' } });
+  }
+
   const auth: AuthClient = {
     async sendCode(typed, language) {
       const email = cleanEmail(typed);
       await faultFor('auth.sendCode');
       locale = language;
-      const code = String([...random(4)].reduce((sum, byte) => sum * 256 + byte, 0) % 1_000_000).padStart(6, '0');
+      const code = sixDigits();
       const at = now();
       transaction(() => db.put('codes', { id: email, code, sentAt: iso(at), expiresAt: iso(at + CODE_LIFE_MS), wrong: 0 }));
       return { resendAt: iso(at + RESEND_MS), shownCode: code };
@@ -234,13 +246,7 @@ export async function createEngine({ storage, now = Date.now, random = randomByt
       const code = cleanDigits(digits);
       await faultFor('auth.verifyCode');
       const ctx = context();
-      const sent = db.get('codes', email);
-      if (!sent || sent.expiresAt <= ctx.at) return fail('expired', { at: sent?.expiresAt ?? null });
-      if (sent.wrong >= CODE_TRIES) return fail('limit', { what: 'code_attempts', max: CODE_TRIES, retryAt: null });
-      if (sent.code !== code) {
-        transaction(() => db.patch('codes', email, { wrong: sent.wrong + 1 }));
-        return fail('invalid', { fields: { code: 'unknown' } });
-      }
+      checkCode(email, code);
       const personId = transaction(() => {
         db.remove('codes', email);
         const person = db.by('people', 'email', email)[0] ?? newPerson(ctx, email);
@@ -249,6 +255,34 @@ export async function createEngine({ storage, now = Date.now, random = randomByt
       });
       tellListeners();
       return { personId };
+    },
+    async changeEmail(typed, language) {
+      const email = cleanEmail(typed);
+      const me = whoIsIn() ?? fail('not_signed_in', {});
+      await faultFor('auth.sendCode');
+      locale = language;
+      if (email === me.email) return fail('invalid', { fields: { email: 'unknown' } });
+      if (db.by('people', 'email', email).length) return fail('conflict', { reason: 'taken', id: null });
+      const code = sixDigits();
+      const at = now();
+      transaction(() => db.put('codes', { id: `${me.id}:${email}`, code, sentAt: iso(at), expiresAt: iso(at + CODE_LIFE_MS), wrong: 0 }));
+      return { resendAt: iso(at + RESEND_MS), shownCode: code };
+    },
+    async confirmEmail(typed, digits) {
+      const email = cleanEmail(typed);
+      const code = cleanDigits(digits);
+      const me = whoIsIn() ?? fail('not_signed_in', {});
+      await faultFor('auth.verifyCode');
+      checkCode(`${me.id}:${email}`, code);
+      // Somebody may have started an account with it while the letter was on its way.
+      if (db.by('people', 'email', email).length) return fail('conflict', { reason: 'taken', id: null });
+      transaction(() => {
+        const ctx = context();
+        db.remove('codes', `${me.id}:${email}`);
+        db.patch('people', me.id, { email });
+        notify(ctx, { to: me.id, kind: 'email_changed', link: { to: 'inbox' }, vars: { text: email } });
+      });
+      return { email };
     },
     async signOut() {
       transaction(() => db.put('session', { id: 'me', personId: null }));

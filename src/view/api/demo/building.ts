@@ -12,4 +12,11 @@ export const BUILDING: ReadonlySet<MethodName> = new Set<MethodName>([
   // The city and its venues: migrations 0024 and 0025.
   'venues.nearby', 'search.suggest', 'map.stats', 'follows.list', 'follows.set', 'follows.seen',
   'biz.recommend.list', 'biz.recommend.set', 'biz.recommend.arrange', 'biz.recommend.refuse',
+  // Me, friends, chat
+  'profile.checkHandle', 'profile.counts', 'profile.wishes', 'profile.wish', 'collections.list',
+  'collections.get', 'collections.save', 'collections.put', 'collections.remove', 'collections.import',
+  'friends.invited', 'friends.find', 'friends.ask', 'friends.asks', 'friends.answer',
+  'friends.cancelAsk', 'friends.badge', 'friends.here', 'friends.endHere', 'friends.comeOver',
+  'talks.search', 'talks.around', 'talks.photos', 'talks.forward', 'account.devices',
+  'account.signOutDevice', 'account.signOutOthers', 'admin.wishes.list',
 ]);

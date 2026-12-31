@@ -42,6 +42,8 @@ function tinyDemo(): Api {
       return structuredClone(await answer(args));
     },
     auth: {
+      changeEmail: async () => ({ resendAt: now(), shownCode: '123456' }),
+      confirmEmail: async (email: string) => ({ email }),
       sendCode: async () => ({ resendAt: now(), shownCode: '123456' }),
       async verifyCode() {
         person = 'ola';

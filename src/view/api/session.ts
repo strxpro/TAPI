@@ -2,7 +2,7 @@
  * Who is signed in, and what happens when somebody has to be.
  *
  * `LiveAuth` keeps the session of the live engine: e-mail → 6 digits → tokens in the keychain. It speaks
- * to the four sign-in addresses of Supabase itself instead of using the client from supabase-js, because
+ * to the five sign-in addresses of Supabase itself instead of using the client from supabase-js, because
  * that one waits up to 30 seconds for a missing network and then refuses for a minute more, and here a
  * phone in a cellar has to hear "no connection" at once and work again the moment it is back.
  */
@@ -169,6 +169,39 @@ export class LiveAuth implements AuthClient {
     return { personId: kept.personId };
   }
 
+  /** The same six digits, sent to the new address. `email_change` is their type for Supabase. */
+  async changeEmail(email: string, _locale: Locale): Promise<{ resendAt: Iso; shownCode: string | null }> {
+    const address = cleanEmail(email);
+    const access = await this.token();
+    if (!access) throw signedOut();
+    const answer = await this.#send('PUT', 'user', { email: address }, access);
+    if (!answer.ok) throw this.#explain(answer, 'email');
+    // Supabase answers "done" and sends nothing when the address is the one it has.
+    const waiting = text(answer.body.new_email).toLowerCase();
+    if (waiting !== address) throw new ApiError('invalid', { fields: { email: 'unknown' } });
+    const at = this.#now();
+    void this.options.notes.set(NOTE.newEmail, JSON.stringify({ email: address, at } satisfies Sent));
+    return { resendAt: this.#iso(at + RESEND_MS), shownCode: null };
+  }
+
+  async confirmEmail(email: string, code: string): Promise<{ email: string }> {
+    const address = cleanEmail(email);
+    const digits = cleanDigits(code);
+    const before = this.person();
+    if (!before) throw signedOut();
+    const answer = await this.#post('verify', { type: 'email_change', email: address, token: digits });
+    if (!answer.ok) throw this.#explain(answer, 'code', address, NOTE.newEmail);
+    const kept = this.#session(answer.body);
+    // The same person with a new address and new tokens. Anybody else would be a mistake nobody may walk into.
+    if (!kept || kept.personId !== before) throw broken(answer.ref);
+    void this.options.notes.set(NOTE.newEmail, null);
+    const old = this.#kept?.access;
+    await this.#keep(kept);
+    // Confirming opened a second session on this phone: without this the list of devices would show it twice.
+    if (old) void this.#post('logout?scope=local', {}, old).catch(() => {});
+    return { email: address };
+  }
+
   async signOut(): Promise<void> {
     await this.ready;
     const kept = this.#kept;
@@ -274,14 +307,18 @@ export class LiveAuth implements AuthClient {
     }
   }
 
-  /* ─── the four addresses ─── */
+  /* ─── the five addresses ─── */
 
-  async #post(path: string, body: Record<string, unknown>, bearer?: string): Promise<AuthAnswer> {
+  #post(path: string, body: Record<string, unknown>, bearer?: string): Promise<AuthAnswer> {
+    return this.#send('POST', path, body, bearer);
+  }
+
+  async #send(method: 'POST' | 'PUT', path: string, body: Record<string, unknown>, bearer?: string): Promise<AuthAnswer> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
     try {
       const response = await this.#fetch(`${this.options.url}/auth/v1/${path}`, {
-        method: 'POST',
+        method,
         headers: { apikey: this.options.key, 'content-type': 'application/json', authorization: `Bearer ${bearer ?? this.options.key}` },
         body: JSON.stringify(body),
         signal: controller.signal,
@@ -309,7 +346,7 @@ export class LiveAuth implements AuthClient {
     }
   }
 
-  #explain(answer: AuthAnswer, step: 'email' | 'code', email = ''): ApiError {
+  #explain(answer: AuthAnswer, step: 'email' | 'code', email = '', note: string = NOTE.code): ApiError {
     const { status, code, message } = answer;
     if (status === 429 || code.startsWith('over_')) {
       // "For security purposes, you can only request this after 43 seconds."
@@ -317,11 +354,12 @@ export class LiveAuth implements AuthClient {
       return new ApiError('limit', { what: 'code_attempts', max: 1, retryAt: seconds ? this.#iso(this.#now() + Number(seconds) * 1000) : null });
     }
     if (code === 'user_banned') return new ApiError('not_allowed', { reason: 'blocked' });
+    if (code === 'email_exists' || code === 'user_already_exists') return new ApiError('conflict', { reason: 'taken', id: null });
     if (code === 'signup_disabled' || code === 'otp_disabled') return new ApiError('not_allowed', { reason: 'off' });
     if (step === 'email' && (code === 'validation_failed' || code === 'email_address_invalid')) return new ApiError('invalid', { fields: { email: 'format' } });
     if (step === 'code' && (code === 'otp_expired' || code === 'validation_failed' || code === 'invalid_credentials')) {
       // Supabase gives the same answer for a wrong code and for an old one. We know when it was sent.
-      const sent = lastCode(this.options.notes, this.#now());
+      const sent = lastCode(this.options.notes, this.#now(), note);
       const endedAt = sent?.email === email ? sent.at + CODE_LIFE_MS : null;
       if (endedAt !== null && endedAt <= this.#now()) return new ApiError('expired', { at: this.#iso(endedAt) });
       return new ApiError('invalid', { fields: { code: 'unknown' } });
@@ -344,8 +382,8 @@ export function cleanDigits(typed: string): string {
 }
 
 /** The code we are waiting for, so the sheet can go straight to the six boxes after a restart. */
-export function lastCode(notes: Notes, now = Date.now()): Sent | null {
-  const value = readNote(notes, NOTE.code);
+export function lastCode(notes: Notes, now = Date.now(), note: string = NOTE.code): Sent | null {
+  const value = readNote(notes, note);
   if (!isRecord(value) || !text(value.email) || typeof value.at !== 'number') return null;
   // Kept a little longer than the code lives: that is how we know a code is old and not wrong.
   if (now - value.at >= 2 * CODE_LIFE_MS) return null;

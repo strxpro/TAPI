@@ -119,7 +119,9 @@ export interface ErrorDetails {
       /** This change is not possible from the current state. */
       | 'state'
       /** The offer is for somebody else: for a first visit, or from a later one (`Offer.audience`). */
-      | 'audience';
+      | 'audience'
+      /** Younger than `LIMITS.minAge`. */
+      | 'age';
   };
   not_found: Record<string, never>;
   /** Keyed by the argument, nested ones with a dot: "discount.lowest30Grosze". */
@@ -150,7 +152,9 @@ export interface ErrorDetails {
       /** The undo window is over. */
       | 'too_late'
       /** Somebody changed it in the meantime: read it again. */
-      | 'changed';
+      | 'changed'
+      /** Somebody else has this nick or this e-mail. */
+      | 'taken';
     id: Id | null;
   };
   /** Never sent by the server: the client found no connection. */
@@ -198,7 +202,11 @@ export type LimitName =
   /** Venues one person follows. */
   | 'follows'
   /** Other venues one venue recommends. */
-  | 'recommended';
+  | 'recommended'
+  /** Questions about a nick, and friend requests that wait for an answer. */
+  | 'lookups'
+  | 'friend_asks'
+  | 'collections';
 
 export type ErrorCode = keyof ErrorDetails;
 
@@ -272,15 +280,92 @@ export interface Me extends Person {
   isAdmin: boolean;
   /** Blocked: the person can still read why, export and delete the account. */
   blocked: Statement | null;
-  /** The account is waiting to be deleted. */
-  deletion: { requestedAt: Iso; dueAt: Iso } | null;
+  /**
+   * The account is waiting to be deleted. `chosen`: the person took the 30 days to change their mind (`account.delete`
+   * with `when: 'later'`); `venue`: the only owner of a venue, the admin closes that first.
+   */
+  deletion: { requestedAt: Iso; dueAt: Iso; why?: 'chosen' | 'venue' } | null;
+  /** The nick, without "@", in small letters. `null` = nobody finds me by it. */
+  handle?: string | null;
+  /** Private: only I see it. The booking form starts with it, the venue gets it only with a booking. */
+  phone?: string | null;
+  /** Where the app starts, one of `CITIES` in config/business.ts. */
+  city?: CityId | null;
+  /** Private. The year alone: it answers „16?” when the account starts and „18?” at events for adults, and nothing else. */
+  birthYear?: number | null;
 }
+
+/** Cities where TAPI works. */
+export type CityId = 'krakow';
 
 export interface Privacy {
   /** Default false: friends do not see where you were. */
   friendsSeeVisits: boolean;
   /** Default true. */
   inFriendsRanking: boolean;
+  /** Default true, but it means something only with a nick: whoever types exactly `Me.handle` may ask to be my friend. */
+  findableByHandle?: boolean;
+}
+
+/** What is waiting behind the tab Znajomi. The number on it: `talks + asks`. */
+export interface FriendsBadge {
+  /** Conversations with something unread, as `TalkList.unread`. */
+  talks: number;
+  /** In one of them somebody mentions me or answers me. */
+  called: boolean;
+  /** Friend requests waiting for my answer. */
+  asks: number;
+}
+/** The small numbers of the profile, so that no list has to be read for them. */
+export interface ProfileCounts {
+  savedVenues: number;
+  savedEvents: number;
+  collections: number;
+  /** Active now. */
+  coupons: number;
+  plans: number;
+  /** Bookings still ahead. */
+  bookings: number;
+  /** Different places with my tap, as `PointsSummary.places`. */
+  places: number;
+  friends: number;
+}
+/** A place kept in a list of my own. Only I see it. */
+export interface Collection {
+  id: Id;
+  name: string;
+  /** Places that are gone are left out. In the order they were put in, the newest last. */
+  venues: VenueRef[];
+  updatedAt: Iso;
+}
+export interface CollectionDetail extends Omit<Collection, 'venues'> {
+  venues: VenueCard[];
+}
+/** „Brakuje mojego miasta / języka”. One person counts once for one thing. */
+export type WishKind = 'city' | 'language';
+export interface Wish {
+  kind: WishKind;
+  /** city: the name as typed. language: a code from `WISH_LANGUAGES` in config/business.ts. */
+  value: string;
+  at: Iso;
+}
+export interface WishCount {
+  kind: WishKind;
+  value: string;
+  people: number;
+  lastAt: Iso;
+}
+/** One phone or browser where the account is signed in. Neither an address nor a place is kept or shown. */
+export interface Device {
+  id: Id;
+  type: 'iphone' | 'ipad' | 'android' | 'computer' | 'other';
+  /** The app itself, or a browser. */
+  app: boolean;
+  /** The one asking. */
+  current: boolean;
+  signedInAt: Iso;
+  /** To the hour. */
+  lastSeenAt: Iso;
 }
 
 /** A decision with its reason, as shown to the person it concerns. */
@@ -332,14 +417,16 @@ export interface Session {
 
 /* ─── notifications ─── */
 
-/** What the person can switch off. Offers are the separate consent, account matters always arrive. */
-export type NotifyTopic = 'bookings' | 'points' | 'social' | 'follows' | 'discover';
+/** What the person can switch on and off. Offers are the separate consent, account matters always arrive. */
+export type NotifyTopic = 'bookings' | 'points' | 'social' | 'follows' | 'discover' | 'news';
 /** Both engines always answer all the keys. */
 export type NotifyPrefs = Record<'bookings' | 'points' | 'social', boolean> & {
   /** News of the venues I follow with the bell on. Starts on: it does nothing until the first bell. */
   follows?: boolean;
   /** „Nowe miejsca i wydarzenia z tego, co lubię”. Starts off: switching it on is the consent. */
   discover?: boolean;
+  /** „Nowości w TAPI”, at most once a month. Starts off: switching it on is the consent. */
+  news?: boolean;
 };
 
 export type NotificationKind =
@@ -359,6 +446,8 @@ export type NotificationKind =
   | 'discover_venue'
   | 'discover_event'
   | 'friend_joined'
+  /** Somebody who knows my nick asks to be my friend. */
+  | 'friend_ask'
   | 'room_message'
   | 'room_photos'
   | 'pair_message'
@@ -370,6 +459,12 @@ export type NotificationKind =
   | 'report_rejected'
   | 'content_removed'
   | 'broadcast'
+  /** „Nowości w TAPI”. */
+  | 'news'
+  /** To the phones that are signed in: the address of the account is a different one now. */
+  | 'email_changed'
+  /** A first visit uncovered a new quarter of the map. In the inbox only, it never rings. */
+  | 'quarter_uncovered'
   // business
   | 'biz_booking_new'
   | 'biz_booking_cancelled'
@@ -1117,11 +1212,50 @@ export interface Friend extends Person {
   level: Level;
   /** Only when this friend allows it. The day, never the hour. */
   lastVisit: { venue: VenueRef; date: DateKey } | null;
+  handle?: string | null;
+}
+/** Somebody who came by my invitation. */
+export interface InvitedFriend {
+  person: Person;
+  since: Iso;
+  /** Has been in any place yet. Never which one or when. */
+  visited: boolean;
+}
+/** The answer to an exact nick. Until we are friends `person.name` is the first name only. */
+export interface FoundPerson {
+  person: Person;
+  handle: string;
+  /** asked: I asked and wait. asks: they asked me, answer with `friends.answer`. */
+  state: 'stranger' | 'friend' | 'asked' | 'asks' | 'me';
+}
+export interface FriendAsk {
+  id: Id;
+  /** First name only. */
+  person: Person;
+  handle: string | null;
+  at: Iso;
+}
+/** An active „Jestem tu”, the newest of each person. Said on purpose, in a conversation I can read. */
+export interface HereNow {
+  talkId: Id;
+  messageId: Id;
+  /** `null` = a point on the map. */
+  venue: VenueRef | null;
+  /** For the pin: the place, or the point as it was chosen. */
+  lat: number;
+  lng: number;
+  since: Iso;
+  until: Iso;
+}
+export interface FriendHere extends HereNow {
+  person: Person;
 }
 export interface Invite {
   /** For the link and the QR: `makeLink('friend' | 'team', code)`. */
   code: string;
   expiresAt: Iso;
+  /** friend: how many more people it lets in. */
+  left?: number;
 }
 /** What an opened link says before anybody joins anything. Only as much as the invitation itself tells. */
 export type InvitePreview =
@@ -1130,7 +1264,15 @@ export type InvitePreview =
   | { kind: 'team'; venue: VenueRef; role: VenueRole };
 export interface FriendsRanking {
   /** Only friends who agreed, and me. Best first. */
-  rows: { person: Person; points: Points; me: boolean }[];
+  rows: {
+    person: Person;
+    points: Points;
+    me: boolean;
+    /** Different places, ever, whatever the period. A number and never the names. */
+    places?: number;
+    /** The title: `LEVELS` in config/business.ts. */
+    level?: Level;
+  }[];
 }
 
 export interface RoomCard {
@@ -1282,6 +1424,18 @@ export interface TalkMessage {
   /** Whose "@name" in the text is a mention. */
   mentions: TalkMention[];
   editedAt: Iso | null;
+  /** „Przekazana”: it came from another conversation. Nobody is told which one or whose words they were. */
+  forwarded?: boolean;
+}
+/** One photo of a conversation, for the grid with all of them. */
+export interface TalkPhoto {
+  messageId: Id;
+  no: number;
+  at: Iso;
+  author: Person;
+  me: boolean;
+  photo: Photo;
+  text: string | null;
 }
 export interface TalkQuote {
   id: Id;
@@ -1319,9 +1473,50 @@ export type TalkContent =
   | { type: 'here'; here: TalkHere }
   | { type: 'sticker'; sticker: TalkSticker }
   | { type: 'draw'; draw: TalkDraw }
+  | { type: 'event'; event: EventRef }
+  | { type: 'offer'; offer: OfferRef }
+  | { type: 'booking'; booking: BookingRef }
   | { type: 'info'; info: TalkInfo; /** Whom it is about, when not the author. */ person: Person | null; venue: VenueRef | null; /** The new name. */ text: string | null }
   /** `tapi` = after a report. */
   | { type: 'removed'; by: 'author' | 'tapi' };
+
+/** Cards from the city: only what everybody may see anyway, as it stands at the moment of reading. */
+export interface EventRef {
+  id: Id;
+  title: L10n;
+  startsAt: Iso;
+  endsAt: Iso | null;
+  /** The name of the place, also of one outside our venues. */
+  place: string;
+  venue: VenueRef | null;
+  cover: Photo | null;
+  cancelled: boolean;
+  /** Taken down: `events.get` answers `not_found`, so the card does not open. */
+  gone: boolean;
+}
+export interface OfferRef {
+  id: Id;
+  title: L10n;
+  venue: VenueRef;
+  photo: Photo | null;
+  reward: OfferReward;
+  cost: Points;
+  validTo: Iso | null;
+  /** Can be claimed at all now; whether by me says `coupons.list`. */
+  live: boolean;
+}
+/** „Mamy stolik”. Sent by whoever booked it. No name, no phone, no note. */
+export interface BookingRef {
+  /** Only in my own, for `bookings.get`. */
+  id: Id | null;
+  venue: VenueRef;
+  startsAt: Iso;
+  date: DateKey;
+  time: HHmm;
+  party: number;
+  /** waiting: the venue has not answered. off: there is no table, never why. past: it is over. */
+  state: 'waiting' | 'on' | 'off' | 'past';
+}
 
 export interface Voice {
   /** Private, m4a or webm. */
@@ -1422,7 +1617,12 @@ export type TalkDraft =
   | { type: 'sticker'; venueId: Id }
   | { type: 'draw'; venueIds: Id[] }
   /** People of this conversation. */
-  | { type: 'draw'; personIds: Id[] };
+  | { type: 'draw'; personIds: Id[] }
+  | { type: 'event'; eventId: Id }
+  /** An offer, never a coupon with its code. */
+  | { type: 'offer'; offerId: Id }
+  /** Only my own booking that is still ahead. */
+  | { type: 'booking'; bookingId: Id };
 /** `venueId` only for `where`, `at` only for `when`, `text` everywhere. */
 export type TalkPollDraft = { text: string } | { venueId: Id } | { at: Iso };
 
@@ -2016,7 +2216,13 @@ export interface Broadcast {
   pushes: number;
   /** People who read it (`inbox.markRead`). */
   opened: number;
+  topic?: BroadcastTopic;
 }
+/**
+ * offers: to people with the consent to offers. news: „Nowości w TAPI”, to people who switched the topic on, one in
+ * `LIMITS.newsEveryDays` days; it does not count into `broadcastsPerWeek`.
+ */
+export type BroadcastTopic = 'offers' | 'news';
 
 export interface AdminBusiness {
   mrrGrosze: Grosze;
@@ -2112,9 +2318,31 @@ type V = { venueId: Id };
 export interface Methods {
   /* ─── session, profile, notifications ─── */
   'session.get': R<'public', None, Session>;
-  /** `name` is required the first time. A version that is no longer current: `conflict: changed`. */
-  'profile.acceptTerms': W<'user', { version: string; name?: string; age16: true; offersConsent: boolean; locale: Locale }, Session>;
-  'profile.update': W<'user', { name?: string; avatar?: MediaRef | null; locale?: Locale; interests?: InterestId[]; privacy?: Partial<Privacy> }, Me>;
+  /**
+   * `name` is required the first time. A version that is no longer current: `conflict: changed`.
+   * The age: `birthYear`, required the first time (`oldEnough` in config/business.ts says what to ask). Too young:
+   * `not_allowed: age`. In the one year that does not settle it `age16` is needed as well: `invalid: { age16 }`.
+   * `age16: true` alone still works for an app from before the year of birth.
+   */
+  'profile.acceptTerms': W<'user', { version: string; name?: string; age16?: true; birthYear?: number; offersConsent: boolean; locale: Locale }, Session>;
+  /**
+   * `handle`: `HANDLE` in config/business.ts, a new one once in `HANDLE.changeDays` days (`too_soon`), `null` gives it
+   * up at once. Taken: `conflict: taken`. `phone`, `city`, `birthYear`: `null` erases them.
+   */
+  'profile.update': W<
+    'user',
+    {
+      name?: string; avatar?: MediaRef | null; locale?: Locale; interests?: InterestId[]; privacy?: Partial<Privacy>;
+      handle?: string | null; phone?: string | null; city?: CityId | null; birthYear?: number | null;
+    },
+    Me
+  >;
+  /** While typing a new nick. `taken` also for reserved words. */
+  'profile.checkHandle': R<'user', { handle: string }, { state: 'free' | 'mine' | 'taken' | 'format' }>;
+  'profile.counts': R<'user', None, ProfileCounts>;
+  'profile.wishes': R<'user', None, Wish[]>;
+  /** `wanted: false` takes it back. */
+  'profile.wish': W<'user', { kind: WishKind; value: string; wanted: boolean }, Wish[]>;
   'profile.setOffersConsent': W<'user', { granted: boolean }, Me>;
   /** A phone belongs to one account: registering takes the token away from any other. */
   'push.register': W<'user', { token: string; platform: 'ios' | 'android' }, Ok>;
@@ -2211,6 +2439,19 @@ export interface Methods {
   'follows.set': W<'user', V & { following: boolean; notify?: boolean }, { following: boolean; notify: boolean }>;
   /** I have looked at the list: nothing in it is new any more. */
   'follows.seen': W<'user', None, Ok>;
+  /** The last changed first. */
+  'collections.list': R<'user', None, Collection[]>;
+  'collections.get': R<'user', { collectionId: Id; near?: LatLng }, CollectionDetail>;
+  /** Without `collectionId`: a new one, with `venueIds` also the undo of a removal. `venueIds` replaces the whole list. */
+  'collections.save': W<'user', { collectionId?: Id; name?: string; venueIds?: Id[] }, Collection>;
+  /** One place in or out. Repeating it changes nothing. */
+  'collections.put': W<'user', { collectionId: Id; venueId: Id; inside: boolean }, Collection>;
+  'collections.remove': W<'user', { collectionId: Id }, Ok>;
+  /**
+   * The lists kept so far on the phone. One with the same name gets the missing places, places that are gone are left
+   * out, and nothing already here is removed. The engine calls it by itself after signing in.
+   */
+  'collections.import': W<'user', { collections: { name: string; venueIds: Id[] }[] }, Collection[]>;
 
   /* ─── taps, points, coupons ─── */
   /**
@@ -2282,7 +2523,7 @@ export interface Methods {
   /** What an opened link is, before joining: a friend, a room or a venue's team. */
   'invites.preview': R<'public', { kind: InvitePreview['kind']; code: string }, InvitePreview>;
   'friends.list': R<'user', None, Friend[]>;
-  /** My current invite, a new one when the old ran out. There is no searching for people. */
+  /** My current invite, a new one when the old ran out. */
   'friends.invite': W<'user', { renew?: boolean }, Invite>;
   /** Both become friends at once. Already friends: returns the friend. My own code: `conflict: already_member`. */
   'friends.accept': W<'user', { code: string }, Friend>;
@@ -2293,6 +2534,30 @@ export interface Methods {
   'friends.blocked': R<'user', None, Person[]>;
   /** Points from taps alone. */
   'friends.ranking': R<'user', { period: 'month' | 'all' }, FriendsRanking>;
+  /** Friends who came by my link and still are my friends, the newest first, at most 50. */
+  'friends.invited': R<'user', None, InvitedFriend[]>;
+  /** Only the whole nick, "@" and capitals do not matter. `null`: nobody, or somebody who does not want to be found. */
+  'friends.find': R<'user', { handle: string }, FoundPerson | null>;
+  /**
+   * Friendship needs both. They asked first: we are friends at once (`state: 'friend'`). A refusal is never told: the
+   * request looks as if it still waited, and runs out after `FRIENDS.askDays`.
+   */
+  'friends.ask': W<'user', { handle: string }, FoundPerson>;
+  /** `mine`: waiting for others. */
+  'friends.asks': R<'user', None, { toMe: FriendAsk[]; mine: FriendAsk[] }>;
+  'friends.answer': W<'user', { askId: Id; accept: boolean }, { friend: Friend | null }>;
+  /** Takes my own request back. */
+  'friends.cancelAsk': W<'user', { askId: Id }, Ok>;
+  'friends.badge': R<'user', None, FriendsBadge>;
+  /** Which friends say „Jestem tu” right now, and where I do. For the list and for the map. */
+  'friends.here': R<'user', None, { mine: HereNow | null; friends: FriendHere[] }>;
+  /** „Już mnie tu nie ma”: ends mine in every conversation at once. */
+  'friends.endHere': W<'user', None, Ok>;
+  /**
+   * „Idę do Ciebie”, to a friend from `friends.here`: opens our conversation and sends „Będę o …” with the place.
+   * They are no longer there: `expired`.
+   */
+  'friends.comeOver': W<'user', { personId: Id; arriveAt: Iso }, { talkId: Id; message: TalkMessage }>;
 
   'rooms.mine': R<'user', None, RoomCard[]>;
   /** At most `ROOM.daysAhead` ahead. */
@@ -2329,6 +2594,12 @@ export interface Methods {
    * goes back), and `doing`, true for `TALK.doingSeconds` after the last call that said it.
    */
   'talks.sync': R<'user', { talkId: Id; since?: string; readTo?: number; doing?: TalkDoing }, TalkSync>;
+  /** Words in texts, captions, questions and names of cards, without accents and capitals, 2 characters or more. Newest first. */
+  'talks.search': R<'user', Paged & { talkId: Id; text: string }, Page<TalkMessage>>;
+  /** The message with up to `TALK.around` older and as many newer ones, oldest first: a result of the search read in its place. */
+  'talks.around': R<'user', { talkId: Id; messageId: Id }, TalkMessage[]>;
+  /** All photos sent here, newest first. The sealed ones of an evening are `rooms.photos`. */
+  'talks.photos': R<'user', Paged & { talkId: Id }, Page<TalkPhoto>>;
   /** A crew behind a link. */
   'talks.preview': R<'public', { code: string }, TalkPreview>;
   /** Places whose sticker I have: a real tap there, the place is public. The last visited first. */
@@ -2365,6 +2636,13 @@ export interface Methods {
   'talks.markRead': W<'user', { talkId: Id }, Ok>;
 
   'talks.send': W<'user', { talkId: Id; content: TalkDraft; replyTo?: Id; effect?: TalkEffect; mentions?: TalkMention[] }, TalkMessage>;
+  /**
+   * Passes a message on, to at most `TALK.forwardTo` of my conversations, all or none. A text, a place, a plan with a
+   * live link, an event, an offer, a sticker everybody has. A photo and a recording only my own: the others get a copy
+   * of their own. Everything else (whose photo, a poll, „Jestem tu”, a booking) is `not_allowed: state`; `canForward`
+   * in the view says it before the button is drawn.
+   */
+  'talks.forward': W<'user', { talkId: Id; messageId: Id; to: Id[] }, { talkIds: Id[] }>;
   /** Only my own text or caption, for `TALK.editMin`: later `conflict: too_late`. */
   'talks.edit': W<'user', { talkId: Id; messageId: Id; text: string; mentions?: TalkMention[] }, TalkMessage>;
   /** Only my own, at any time. A trace stays, the content and its file do not, neither in quotes. */
@@ -2401,9 +2679,18 @@ export interface Methods {
    * `deleted`: gone already, sign out. `scheduled`: the person is the only owner of a venue, so the
    * admin closes that first; it happens on `dueAt` at the latest, with or without the admin.
    * A repeated call that answers `not_signed_in` means the first one worked. The last admin: `conflict: last_one`.
+   * `when: 'later'`: `scheduled` for everybody, on `dueAt` (`LIMITS.deletionDays`) it is gone for good. Until then the
+   * account sleeps: friends do not see it, nothing arrives, and signing in shows `Me.deletion` with `account.keep`
+   * beside `account.delete` for right now. Left out = now.
    */
-  'account.delete': W<'user', { confirm: true }, { status: 'deleted' } | { status: 'scheduled'; dueAt: Iso }>;
+  'account.delete': W<'user', { confirm: true; when?: 'now' | 'later' }, { status: 'deleted' } | { status: 'scheduled'; dueAt: Iso }>;
   'account.keep': W<'user', None, Me>;
+  /** Where the account is signed in, this one first. */
+  'account.devices': R<'user', None, Device[]>;
+  /** Not this one: that is `api.auth.signOut`. Their next question is refused at once. */
+  'account.signOutDevice': W<'user', { deviceId: Id }, Ok>;
+  /** „Wyloguj inne urządzenia”. */
+  'account.signOutOthers': W<'user', None, { signedOut: number }>;
 
   /* ─── business: getting a venue ─── */
   'biz.venues.mine': R<'user', None, BizVenueRef[]>;
@@ -2580,12 +2867,14 @@ export interface Methods {
   'admin.people.setAdmin': W<'admin', { personId: Id; isAdmin: boolean }, AdminPerson>;
 
   /** How many people it would reach. */
-  'admin.broadcast.estimate': R<'admin', { audience: Audience }, { people: number; pushes: number }>;
+  'admin.broadcast.estimate': R<'admin', { audience: Audience; topic?: BroadcastTopic }, { people: number; pushes: number }>;
   /** Text is checked for alcohol. `sendAt` left out = now. Quiet hours move it to the morning. */
-  'admin.broadcast.send': W<'admin', { title: L10n; body: L10n; link: BroadcastLink; audience: Audience; sendAt?: Iso }, Broadcast>;
+  'admin.broadcast.send': W<'admin', { title: L10n; body: L10n; link: BroadcastLink; audience: Audience; sendAt?: Iso; topic?: BroadcastTopic }, Broadcast>;
   /** Only while scheduled. */
   'admin.broadcast.cancel': W<'admin', { broadcastId: Id }, Broadcast>;
   'admin.broadcast.list': R<'admin', Paged, Page<Broadcast>>;
+  /** What people miss, the most wanted first. Numbers only, nobody's name. */
+  'admin.wishes.list': R<'admin', None, WishCount[]>;
 
   'admin.business.get': R<'admin', None, AdminBusiness>;
   'admin.business.setGoal': W<'admin', { mrrGrosze: Grosze; payingVenues: number }, AdminBusiness>;
@@ -2663,10 +2952,13 @@ const BOOKINGS = [
 /** A stand or stickers we were asked for. */
 const ORDERS = ['biz.stands.list', 'biz.invoices.list', 'biz.today.get', 'admin.queue.list', 'admin.stands.list', 'admin.business.get'] as const satisfies readonly ReadName[];
 const MENU = ['biz.menu.get', 'venues.menu', 'venues.get', 'biz.venue.get', 'biz.today.get'] as const satisfies readonly ReadName[];
+const COLLECTIONS = ['collections.list', 'collections.get', 'profile.counts'] as const satisfies readonly ReadName[];
+/** Who my friends are changed. */
+const FRIENDS = ['friends.list', 'friends.ranking', 'friends.invited', 'friends.asks', 'friends.badge', 'friends.here', 'friends.find'] as const satisfies readonly ReadName[];
 /** Whatever a list of conversations or the head of one shows. */
-const TALKS = ['talks.list', 'talks.get'] as const satisfies readonly ReadName[];
+const TALKS = ['talks.list', 'talks.get', 'friends.badge'] as const satisfies readonly ReadName[];
 /** One message changed. The open conversation asks by itself (`talks.sync`), this is for whoever read it another way. */
-const TALK_LINE = ['talks.messages', 'rooms.messages'] as const satisfies readonly ReadName[];
+const TALK_LINE = ['talks.messages', 'rooms.messages', 'talks.photos', 'talks.search'] as const satisfies readonly ReadName[];
 const QUEUE = ['admin.queue.list', 'admin.audit.list'] as const satisfies readonly ReadName[];
 const PERSON = ['admin.people.get', 'admin.people.list', 'admin.audit.list'] as const satisfies readonly ReadName[];
 /** A decision can touch almost everything a venue or a person has. */
@@ -2679,7 +2971,11 @@ const DECISION = [
 export const METHODS = {
   'session.get': { auth: 'public', kind: 'read', pollMs: 60_000, errors: [] },
   'profile.acceptTerms': { auth: 'user', kind: 'write', always: true, errors: ['conflict'], invalidates: ['session.get'] },
-  'profile.update': { auth: 'user', kind: 'write', errors: [], invalidates: ['session.get', 'friends.ranking'] },
+  'profile.update': { auth: 'user', kind: 'write', errors: ['conflict', 'too_soon'], invalidates: ['session.get', 'friends.ranking', 'profile.checkHandle'] },
+  'profile.checkHandle': { auth: 'user', kind: 'read', errors: [] },
+  'profile.counts': { auth: 'user', kind: 'read', errors: [] },
+  'profile.wishes': { auth: 'user', kind: 'read', errors: [] },
+  'profile.wish': { auth: 'user', kind: 'write', errors: ['limit'], invalidates: ['profile.wishes', 'admin.wishes.list'] },
   'profile.setOffersConsent': { auth: 'user', kind: 'write', always: true, errors: [], invalidates: ['session.get'] },
   'push.register': { auth: 'user', kind: 'write', errors: [], invalidates: [] },
   'push.unregister': { auth: 'user', kind: 'write', always: true, errors: [], invalidates: [] },
@@ -2698,13 +2994,19 @@ export const METHODS = {
   'stories.list': { auth: 'public', kind: 'read', errors: [] },
   'stories.seen': { auth: 'public', kind: 'write', errors: [], invalidates: ['stories.list'] },
   'saves.list': { auth: 'user', kind: 'read', errors: [] },
-  'saves.set': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: [...VENUE, 'events.list', 'events.get'] },
+  'saves.set': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: [...VENUE, 'events.list', 'events.get', 'profile.counts'] },
   'venues.nearby': { auth: 'public', kind: 'read', errors: ['not_found'] },
   'search.suggest': { auth: 'public', kind: 'read', errors: [] },
   'map.stats': { auth: 'public', kind: 'read', errors: [] },
   'follows.list': { auth: 'user', kind: 'read', errors: [] },
   'follows.set': { auth: 'user', kind: 'write', errors: ['not_found', 'limit'], invalidates: [...VENUE, 'events.list', 'biz.venue.get', 'biz.results.get'] },
   'follows.seen': { auth: 'user', kind: 'write', errors: [], invalidates: ['follows.list'] },
+  'collections.list': { auth: 'user', kind: 'read', errors: [] },
+  'collections.get': { auth: 'user', kind: 'read', errors: ['not_found'] },
+  'collections.save': { auth: 'user', kind: 'write', once: true, errors: ['not_found', 'limit'], invalidates: COLLECTIONS },
+  'collections.put': { auth: 'user', kind: 'write', errors: ['not_found', 'limit'], invalidates: COLLECTIONS },
+  'collections.remove': { auth: 'user', kind: 'write', errors: [], invalidates: COLLECTIONS },
+  'collections.import': { auth: 'user', kind: 'write', errors: ['limit'], invalidates: COLLECTIONS },
 
   'tap.preview': { auth: 'public', kind: 'read', errors: ['not_found'] },
   'tap.checkIn': {
@@ -2752,12 +3054,22 @@ export const METHODS = {
   'invites.preview': { auth: 'public', kind: 'read', errors: ['not_found', 'expired'] },
   'friends.list': { auth: 'user', kind: 'read', errors: [] },
   'friends.invite': { auth: 'user', kind: 'write', errors: [], invalidates: [] },
-  'friends.accept': { auth: 'user', kind: 'write', once: true, counted: true, errors: ['not_found', 'expired', 'conflict', 'limit'], invalidates: ['friends.list', 'friends.ranking', ...TALKS] },
-  'friends.remove': { auth: 'user', kind: 'write', errors: [], invalidates: ['friends.list', 'friends.ranking', ...TALKS] },
-  'friends.block': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: ['friends.list', 'friends.ranking', 'friends.blocked', ...TALK_LINE, ...TALKS] },
+  'friends.accept': { auth: 'user', kind: 'write', once: true, counted: true, errors: ['not_found', 'expired', 'conflict', 'limit'], invalidates: [...FRIENDS, 'profile.counts', ...TALKS] },
+  'friends.remove': { auth: 'user', kind: 'write', errors: [], invalidates: [...FRIENDS, 'profile.counts', ...TALKS] },
+  'friends.block': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: [...FRIENDS, 'profile.counts', 'friends.blocked', ...TALK_LINE, ...TALKS] },
   'friends.unblock': { auth: 'user', kind: 'write', errors: [], invalidates: ['friends.blocked', ...TALK_LINE, ...TALKS] },
   'friends.blocked': { auth: 'user', kind: 'read', errors: [] },
   'friends.ranking': { auth: 'user', kind: 'read', errors: [] },
+  'friends.invited': { auth: 'user', kind: 'read', errors: [] },
+  'friends.find': { auth: 'user', kind: 'read', errors: ['limit'] },
+  'friends.ask': { auth: 'user', kind: 'write', errors: ['not_found', 'limit'], invalidates: [...FRIENDS, 'profile.counts', ...TALKS] },
+  'friends.asks': { auth: 'user', kind: 'read', errors: [] },
+  'friends.answer': { auth: 'user', kind: 'write', errors: ['not_found', 'limit'], invalidates: [...FRIENDS, 'profile.counts', ...TALKS] },
+  'friends.cancelAsk': { auth: 'user', kind: 'write', errors: [], invalidates: ['friends.asks', 'friends.find'] },
+  'friends.badge': { auth: 'user', kind: 'read', pollMs: 20_000, errors: [] },
+  'friends.here': { auth: 'user', kind: 'read', pollMs: 30_000, errors: [] },
+  'friends.endHere': { auth: 'user', kind: 'write', errors: [], invalidates: ['friends.here', ...TALK_LINE] },
+  'friends.comeOver': { auth: 'user', kind: 'write', once: true, errors: ['not_found', 'expired', 'limit'], invalidates: [...TALK_LINE, ...TALKS] },
 
   'rooms.mine': { auth: 'user', kind: 'read', pollMs: 30_000, errors: [] },
   'rooms.create': { auth: 'user', kind: 'write', once: true, errors: ['limit'], invalidates: ['rooms.mine', 'talks.list'] },
@@ -2777,6 +3089,9 @@ export const METHODS = {
   'talks.get': { auth: 'user', kind: 'read', errors: ['not_found'] },
   'talks.messages': { auth: 'user', kind: 'read', errors: ['not_found'] },
   'talks.sync': { auth: 'user', kind: 'read', pollMs: 2_000, errors: ['not_found'] },
+  'talks.search': { auth: 'user', kind: 'read', errors: ['not_found'] },
+  'talks.around': { auth: 'user', kind: 'read', errors: ['not_found'] },
+  'talks.photos': { auth: 'user', kind: 'read', errors: ['not_found'] },
   'talks.preview': { auth: 'public', kind: 'read', errors: ['not_found'] },
   'talks.stickers': { auth: 'user', kind: 'read', errors: [] },
   'talks.night': { auth: 'user', kind: 'read', errors: [] },
@@ -2792,6 +3107,7 @@ export const METHODS = {
   'talks.leave': { auth: 'user', kind: 'write', errors: [], invalidates: [...TALKS, 'rooms.mine', 'rooms.get'] },
   'talks.markRead': { auth: 'user', kind: 'write', errors: [], invalidates: [...TALKS, 'rooms.mine', 'inbox.list', 'session.get'] },
   'talks.send': { auth: 'user', kind: 'write', once: true, errors: ['not_found', 'limit'], invalidates: [...TALK_LINE, 'talks.list', 'rooms.mine'] },
+  'talks.forward': { auth: 'user', kind: 'write', once: true, errors: ['not_found', 'limit'], invalidates: [...TALK_LINE, 'talks.list', 'rooms.mine'] },
   'talks.edit': { auth: 'user', kind: 'write', errors: ['not_found', 'conflict'], invalidates: [...TALK_LINE, 'talks.list'] },
   'talks.removeMessage': { auth: 'user', kind: 'write', errors: [], invalidates: [...TALK_LINE, ...TALKS] },
   'talks.react': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: ['talks.messages'] },
@@ -2808,6 +3124,9 @@ export const METHODS = {
   'account.export': { auth: 'user', kind: 'read', always: true, errors: ['limit'] },
   'account.delete': { auth: 'user', kind: 'write', always: true, errors: ['conflict'], invalidates: ['session.get', 'admin.queue.list'] },
   'account.keep': { auth: 'user', kind: 'write', always: true, errors: ['conflict'], invalidates: ['session.get', 'admin.queue.list'] },
+  'account.devices': { auth: 'user', kind: 'read', always: true, errors: [] },
+  'account.signOutDevice': { auth: 'user', kind: 'write', always: true, errors: ['not_found'], invalidates: ['account.devices'] },
+  'account.signOutOthers': { auth: 'user', kind: 'write', always: true, errors: [], invalidates: ['account.devices'] },
 
   'biz.venues.mine': { auth: 'user', kind: 'read', errors: [] },
   'biz.venues.search': { auth: 'user', kind: 'read', errors: [] },
@@ -2916,6 +3235,7 @@ export const METHODS = {
   'admin.broadcast.send': { auth: 'admin', kind: 'write', once: true, errors: ['alcohol', 'limit'], invalidates: ['admin.broadcast.list', 'admin.audit.list', 'inbox.list', 'session.get'] },
   'admin.broadcast.cancel': { auth: 'admin', kind: 'write', errors: ['not_found', 'conflict'], invalidates: ['admin.broadcast.list', 'admin.audit.list'] },
   'admin.broadcast.list': { auth: 'admin', kind: 'read', errors: [] },
+  'admin.wishes.list': { auth: 'admin', kind: 'read', errors: [] },
   'admin.business.get': { auth: 'admin', kind: 'read', errors: [] },
   'admin.business.setGoal': { auth: 'admin', kind: 'write', errors: [], invalidates: ['admin.business.get', 'admin.audit.list'] },
   'admin.stands.list': { auth: 'admin', kind: 'read', errors: [] },
@@ -3002,6 +3322,13 @@ export interface AuthClient {
   sendCode(email: string, locale: Locale): Promise<{ resendAt: Iso; shownCode: string | null }>;
   /** Rejects with `invalid` ({ code: 'unknown' }), `expired`, `limit`, `offline`. */
   verifyCode(email: string, code: string): Promise<{ personId: Id }>;
+  /**
+   * A new address for this account. The code goes to the new one: `invalid` ({ email }), also when it is the one I have,
+   * `conflict: taken`, `limit`. Nothing changes until `confirmEmail`; the old address is told when it did.
+   */
+  changeEmail(email: string, locale: Locale): Promise<{ resendAt: Iso; shownCode: string | null }>;
+  /** Then read `session.get` again: `me.email`. Rejects like `verifyCode`. */
+  confirmEmail(email: string, code: string): Promise<{ email: string }>;
   /** Call `push.unregister` first. Works without a connection too: the phone forgets the session. */
   signOut(): Promise<void>;
   /**

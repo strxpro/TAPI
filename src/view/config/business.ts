@@ -12,10 +12,12 @@ import type {
   Allergen,
   AppLink,
   BookingSettings,
+  CityId,
   DecisionReason,
   EventKind,
   InterestId,
   L10n,
+  LatLng,
   Level,
   Locale,
   Mood,
@@ -309,7 +311,54 @@ export const NEARBY = {
 
 /* ═════════════════════════════════════════════════════════ friends and rooms ═══ */
 
-export const FRIENDS = { inviteDays: 7, inviteUses: 20, max: 200 } as const;
+export const FRIENDS = {
+  inviteDays: 7,
+  inviteUses: 20,
+  max: 200,
+  /** A friend request nobody answered runs out. A refused one does too, on the same day: nobody learns of a refusal. */
+  askDays: 30,
+  /** My requests that wait at the same time. */
+  asks: 20,
+  /** Nicks looked up by one person in an hour. */
+  findsPerHour: 30,
+  /** `friends.invited` shows the newest. */
+  invitedShown: 50,
+} as const;
+
+/** The nick: „@nazwa”. Small letters, digits, a dot and a dash below, a letter first and no two signs side by side. */
+export const HANDLE = {
+  min: 3,
+  max: 20,
+  /** A new one at most this often. Giving it up is always possible. */
+  changeDays: 14,
+  /** After a change nobody else gets the old one for this long, so nobody can pretend to be its last owner. */
+  holdDays: 90,
+  /** Nobody can take these, alone or with digits after them. */
+  reserved: ['tapi', 'admin', 'administrator', 'moderator', 'support', 'pomoc', 'kontakt', 'help', 'info', 'official', 'oficjalny', 'system', 'root', 'null', 'undefined', 'krakow', 'policja', 'bot'],
+} as const;
+/** "@Ola.K " → "ola.k". Both sides clean a typed nick this way before anything else. */
+export const cleanHandle = (typed: string): string => typed.trim().replace(/^@/, '').toLowerCase();
+/** The shape alone. Whether it is free, only the server knows (`profile.checkHandle`). */
+export const isHandle = (handle: string): boolean =>
+  handle.length >= HANDLE.min && handle.length <= HANDLE.max && /^[a-z][a-z0-9]*(?:[._][a-z0-9]+)*$/.test(handle);
+
+export const COLLECTION = { perPerson: 50, venues: 100 } as const;
+
+/** Languages to ask for, by their own name. The three we have are not here. */
+export const WISH_LANGUAGES = {
+  uk: 'Українська', de: 'Deutsch', es: 'Español', fr: 'Français', cs: 'Čeština', sk: 'Slovenčina', pt: 'Português', nl: 'Nederlands',
+  sv: 'Svenska', no: 'Norsk', da: 'Dansk', fi: 'Suomi', hu: 'Magyar', ro: 'Română', lt: 'Lietuvių', lv: 'Latviešu', et: 'Eesti', el: 'Ελληνικά',
+  hr: 'Hrvatski', bg: 'Български', ru: 'Русский', be: 'Беларуская', tr: 'Türkçe', ka: 'ქართული', he: 'עברית', ar: 'العربية', hi: 'हिन्दी',
+  vi: 'Tiếng Việt', zh: '中文', ja: '日本語', ko: '한국어',
+} as const satisfies Record<string, string>;
+export const WISH = { cities: 5, languages: 5, cityName: 40 } as const;
+
+/**
+ * Is somebody born in `birthYear` already `age`? The year alone settles it except in one year of life, when the birthday
+ * may be still ahead: then `ask` („Masz już skończone 16 lat?”). At events for adults read `ask` as "not yet".
+ */
+export const oldEnough = (birthYear: number, thisYear: number, age: number): 'yes' | 'ask' | 'no' =>
+  thisYear - birthYear > age ? 'yes' : thisYear - birthYear === age ? 'ask' : 'no';
 
 export const ROOM = {
   members: 20,
@@ -361,6 +410,12 @@ export const TALK = {
   hereAfterTapMin: 180,
   /** The point on the map is erased after this, the message stays. */
   hereKeepHours: 24,
+  /** `talks.search`: words of at least this many characters. */
+  searchMin: 2,
+  /** `talks.around`: this many on each side. */
+  around: 15,
+  /** `talks.forward`: conversations at once. */
+  forwardTo: 5,
   stickerVenues: 100,
   /** „Do rana” ends at this hour (Europe/Warsaw). */
   morning: '08:00',
@@ -417,6 +472,8 @@ export const LIMITS = {
   quietVenueDays: 10,
   photoBytes: 6_000_000,
   minAge: 16,
+  /** „Nowości w TAPI”: one in this many days. */
+  newsEveryDays: 28,
 } as const;
 
 /** Stickers with the code of a venue: how many in one order, and how many go with every parcel with a stand, for 0 zł. */
@@ -767,6 +824,9 @@ export const TALK_LINES = {
   here: { pl: 'Teraz tutaj: {venue}', en: 'Here right now: {venue}', it: 'Ora è qui: {venue}' },
   point: { pl: 'Punkt na mapie', en: 'A point on the map', it: 'Un punto sulla mappa' },
   sticker: { pl: 'Naklejka: {sticker}', en: 'Sticker: {sticker}', it: 'Adesivo: {sticker}' },
+  event: { pl: 'Wydarzenie: {event}', en: 'Event: {event}', it: 'Evento: {event}' },
+  offer: { pl: 'Oferta: {offer}', en: 'Offer: {offer}', it: 'Offerta: {offer}' },
+  booking: { pl: 'Stolik: {venue}, {date} o {time}', en: 'A table: {venue}, {date} at {time}', it: 'Un tavolo: {venue}, {date} alle {time}' },
   draw: { pl: 'Losowanie. Zobacz, co wypadło', en: 'A draw. See who or what won', it: 'Sorteggio. Guarda cosa è uscito' },
 } as const satisfies Record<string, L10n>;
 
@@ -909,6 +969,11 @@ export const NOTIFICATIONS: Record<
     title: { pl: '{name} dołącza do ekipy', en: '{name} joined your crew', it: '{name} è nella tua squadra' },
     body: { pl: 'Załóżcie wspólny wieczór.', en: 'Plan a night out together.', it: 'Organizzate una serata insieme.' },
   },
+  friend_ask: {
+    topic: 'social', push: true, to: 'friends',
+    title: { pl: '{name} chce do Twojej ekipy', en: '{name} wants to join your crew', it: '{name} vuole unirsi a te' },
+    body: { pl: 'Zna Twój nick. Przyjmij albo odmów, o odmowie nikt się nie dowie.', en: 'They know your nickname. Say yes or no: nobody is told about a no.', it: 'Conosce il tuo nick. Accetta o rifiuta: di un no nessuno saprà nulla.' },
+  },
   room_message: {
     topic: 'social', push: true, to: 'room',
     title: { pl: '{room}', en: '{room}', it: '{room}' },
@@ -963,6 +1028,21 @@ export const NOTIFICATIONS: Record<
     topic: 'offers', push: true, to: 'own',
     title: { pl: '{title}', en: '{title}', it: '{title}' },
     body: { pl: '{body}', en: '{body}', it: '{body}' },
+  },
+  news: {
+    topic: 'news', push: true, to: 'own',
+    title: { pl: '{title}', en: '{title}', it: '{title}' },
+    body: { pl: '{body}', en: '{body}', it: '{body}' },
+  },
+  email_changed: {
+    topic: 'always', push: true, to: 'inbox',
+    title: { pl: 'Masz nowy adres do logowania', en: 'You have a new sign-in address', it: 'Hai un nuovo indirizzo di accesso' },
+    body: { pl: 'Teraz logujesz się przez {text}. To nie Ty? Napisz do nas od razu.', en: 'You now sign in with {text}. Not you? Write to us right away.', it: 'Ora accedi con {text}. Non sei stato tu? Scrivici subito.' },
+  },
+  quarter_uncovered: {
+    topic: 'points', push: false, to: 'points',
+    title: { pl: 'Nowy kawałek miasta', en: 'A new part of the city', it: 'Un nuovo pezzo di città' },
+    body: { pl: '{venue}: mgła zeszła z mapy dookoła. Odkryte kwartały: {text}.', en: '{venue}: the fog around it is gone. Parts of the city uncovered: {text}.', it: '{venue}: la nebbia intorno è sparita. Zone scoperte: {text}.' },
   },
   biz_booking_new: {
     topic: 'biz.bookings', push: true, to: 'biz_bookings',
@@ -1094,6 +1174,11 @@ export const ORDER_NAMES: Record<'stand' | 'stickers', L10n> = {
 
 /* ═════════════════════════════════════════════════════════ what the DB knows ═══ */
 
+/** Cities to choose in the profile. A city comes here on the day TAPI starts there. */
+export const CITIES: Record<CityId, { name: L10n; center: LatLng }> = {
+  krakow: { name: { pl: 'Kraków', en: 'Kraków', it: 'Cracovia' }, center: { lat: 50.0547, lng: 19.9452 } },
+};
+
 export const CITY = {
   name: 'Kraków',
   timezone: 'Europe/Warsaw',
@@ -1135,6 +1220,10 @@ export const APP_CONFIG = {
   discover: DISCOVER,
   remind: REMIND,
   friends: FRIENDS,
+  handle: HANDLE,
+  collection: COLLECTION,
+  wish: { ...WISH, languageCodes: Object.keys(WISH_LANGUAGES) },
+  cities: Object.keys(CITIES),
   room: ROOM,
   talk: TALK,
   limits: LIMITS,

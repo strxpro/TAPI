@@ -41,6 +41,8 @@ export const NOTE = {
   seen: 'api.seen',
   /** A sign-in code on its way: the person may leave for the mail app and the system may kill the view. */
   code: 'api.code',
+  /** The same for a new address of the account. */
+  newEmail: 'api.newEmail',
   snapshot: 'api.snapshot',
   /** Messages nobody has confirmed yet and half-written ones, of the person who is signed in. Gone with the sign-out. */
   outbox: 'api.outbox',
