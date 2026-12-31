@@ -2,15 +2,16 @@
  * The top of the page of a venue: its colour, its logo and name, and its photograph in a frame whose tip fits the card
  * below. While the page is scrolled the logo stays: it slides into the bar beside the small name, and comes back.
  */
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type RefObject } from 'react';
 import type { VenueCard, VenueDetail } from '../../api/contract';
+import { feel } from '../../feel/feel';
 import { useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
 import { Icon, IconButton, Nazwa, ZnakLokalu, zoom } from '../../kit';
 import { pressOf } from '../../kit/press';
 import { calm, clamp, lerp } from '../../motion';
 import { router, sheets } from '../../shell/app';
-import { Halo } from '../miasto/Halo';
+import { Halo, openStory } from '../miasto/Halo';
 import { useAlbum } from './album';
 import { copy } from './copy';
 import { InFrame } from './InFrame';
@@ -101,6 +102,11 @@ export function Head({ venue, box, travel }: { venue: Shown; box: RefObject<HTML
   // A photo that has only just come must not be asked for by the first touch of a hurried finger.
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(photos > 0), [photos]);
+  const told = venue.stories !== 'none';
+  const tell = (event: MouseEvent<HTMLElement>) => {
+    feel('rosnie');
+    openStory(venue.id, pressOf(event, event.currentTarget), frame.current);
+  };
   return (
     <>
       <div ref={bar} className="l-bar">
@@ -113,8 +119,8 @@ export function Head({ venue, box, travel }: { venue: Shown; box: RefObject<HTML
         </div>
       </div>
       <div className="l-top" />
-      <div ref={logo} className="l-travel"><span className="l-logo" data-share="logo"><ZnakLokalu venue={venue} size={LOGO.big} rim /></span><Halo venue={venue} size={LOGO.big} shape="znak" ground={venue} spot="card" go={() => frame.current} /></div>
-      <div className="l-title" data-told={venue.stories === 'none' ? undefined : ''} data-share="name"><Nazwa as="h1" max={(venue.name.length > 14 ? LONG : 92) / zoom()} lines={3} height={96}>{venue.name}</Nazwa></div>
+      <div ref={logo} className="l-travel"><span className="l-logo" data-share="logo" data-told={told || undefined} onClick={told ? tell : undefined}><ZnakLokalu venue={venue} size={LOGO.big} rim /></span><Halo venue={venue} size={LOGO.big} shape="znak" ground={venue} spot="card" go={() => frame.current} /></div>
+      <div className="l-title" data-told={told || undefined} data-share="name"><Nazwa as="h1" max={(venue.name.length > 14 ? LONG : 92) / zoom()} lines={3} height={96}>{venue.name}</Nazwa></div>
       <button
         ref={frame} type="button" className="l-frame" data-press="" data-share="photo" data-morph={`photo-${venue.id}-0`} aria-label={t('photosOf', { name: venue.name })} disabled={!ready}
         onClick={(event) => router.push('guest.photos', { venueId: venue.id }, pressOf(event, event.currentTarget, `photo-${venue.id}-0`))}

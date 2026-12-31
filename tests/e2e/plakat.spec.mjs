@@ -153,9 +153,16 @@ test('godziny: w święto lokal z listy nie obiecuje godziny, tylko każe zadzwo
 
 test('relacja: całe logo z otoczką otwiera relację tego lokalu', phone, async (h) => {
   await venue(h, 'v-siorb');
-  await expect(top(h).locator('.l-travel').getByRole('button')).toBeVisible();
+  // At once: the ball is still on its way round the ring, and a hurried finger must not hit nothing.
+  await expect(top(h).locator('.l-logo[data-told]')).toBeVisible();
   const { x, y, width, height } = await top(h).locator('.l-logo').boundingBox();
   await h.tap({ x: x + width * 0.3, y: y + height * 0.7 });
+  await expect.poll(() => screenName(h)).toBe('guest.stories');
+  await h.emit('back', {});
+  await expect.poll(() => screenName(h)).toBe('guest.venue');
+  // The button on the shoulder does the same, for the finger and for a screen reader.
+  await h.wait(1800);
+  await h.tap(top(h).locator('.l-travel').getByRole('button'));
   await expect.poll(() => screenName(h)).toBe('guest.stories');
 });
 

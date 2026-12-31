@@ -130,8 +130,9 @@
 
 /* ── the story of the place around its logo ── */
 .l-travel button { pointer-events: auto; }
-/* The whole sign with the ring around it answers the finger, not only the word on its shoulder. */
-.l-travel button::after { content: ''; position: absolute; right: 0; top: 0; width: 104px; height: 92px; }
+/* The whole sign answers the finger, also while the ball is still drawing the ring and its button is not there yet. */
+.l-logo[data-told] { pointer-events: auto; cursor: pointer; }
+.l-bar[data-away] ~ .l-travel .l-logo { pointer-events: none; }
 .l-bar[data-away] ~ .l-travel button { opacity: 0; pointer-events: none; }
 .l-title[data-told] { padding-left: calc(var(--side) + 112px); }
 
@@ -146,7 +147,9 @@
 
 /* ── the first screen: small pins with a word, not boxes ── */
 .l-icons { margin: 14px -6px 0; }
-.l-icons > .k-iconword { min-height: 84px; padding-block: 0; gap: 11px; background: none; isolation: isolate; }
+/* The word stands under the tip of the pin: on a filled one in the dark theme white letters would melt into the colour. */
+.l-icons > .k-iconword { justify-content: flex-start; min-height: 84px; padding-block: 18px 0; gap: 0; background: none; isolation: isolate; }
+.l-icons > .k-iconword > svg { flex: none; width: 24px; height: 24px; margin-bottom: 25px; }
 .l-icons > .k-iconword::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 2px; width: 56px; height: 62px; translate: -50% 0; background: var(--glow); clip-path: path('M28 0A28 28 0 0 1 56 28C56 45 41 51 28 62 15 51 0 45 0 28A28 28 0 0 1 28 0Z'); transition: background-color var(--fade) linear, transform 380ms var(--ease-spring); }
 .l-icons > .k-iconword:active::before { transform: translateY(4px) scale(1.08, .92); }
 .l-icons > .k-iconword[data-on] { background: none; color: var(--ink); }
