@@ -59,7 +59,7 @@ test('klawiatura chowa się po stuknięciu obok pola, nie w polu', recovered, as
   await h.wait(1200);
   await h.tap('.find');
   await h.wait(700);
-  await h.page.locator('.sheet input').first().focus();
+  await h.page.locator('.sheet input').first().fill('kawa');
   await h.emit('keyboard', { height: 300, ms: 0 });
   await h.wait(500);
   const focused = () => h.page.evaluate(() => document.activeElement?.tagName);
@@ -87,10 +87,8 @@ test('przewinięta lista zajmuje rząd znaczka, więc znaczek ustępuje i wraca'
 });
 
 test('arkusz wyższy od ekranu przewija się do końca', { ...recovered, width: 320, height: 568 }, async (h) => {
-  await door(h, 2);
-  await expect(world(h)).toHaveAttribute('data-world', 'admin');
   await h.wait(1500);
-  await h.tap('text=/^Więcej$/');
+  await h.tap('.od-town');
   await h.wait(900);
   await h.drag({ x: 160, y: 460 }, [0, -340], { ms: 160, rest: 120 });
   await h.wait(500);

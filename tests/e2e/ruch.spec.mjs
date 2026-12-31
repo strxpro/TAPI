@@ -4,7 +4,8 @@ import { check, expect, top } from './journeys/lib.mjs';
 check('DESIGN-02 powrót z wizytówki: klocki miasta wracają na miejsce, żaden nie znika w locie', { world: 'guest' }, async (h) => {
   await h.wait(1500);
   const city = h.page.locator('[data-screen="guest.city"]');
-  const block = city.locator('[data-morph^=venue-]').nth(1);
+  // The one in the middle: a touch of its neighbour only brings that one here.
+  const block = city.locator('.od-frame > button:not([aria-hidden])');
   await h.tap(block);
   await h.wait(1300);
   // Rows of the city are their own skin; the one that flies home is drawn by its copy.
