@@ -22,9 +22,10 @@ const MB = 1024 * KB;
 export const LIMITS = {
   /**
    * The whole document: it goes from the phone to the web view as one text at every start. Raised from 5 MB when
-   * real venues of three towns came with their own photographs, and recorded sounds; what the start reads did not grow.
+   * real venues of three towns came with their own photographs, and recorded sounds; from 6 MB for the model of the town,
+   * leading along the streets and films in stories. What the start reads did not grow either time.
    */
-  all: 6 * MB,
+  all: 6.5 * MB,
   /** What is read before the first screen can be touched, unpacked: the styles and the script of the start, the first screen, the demo. */
   start: 1.4 * MB,
   /** The same with the demo, which carries the venues of three towns. Nobody with a real account loads it. */
