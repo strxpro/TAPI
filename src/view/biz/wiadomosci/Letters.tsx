@@ -7,6 +7,7 @@ import { useFormat, useT } from '../../i18n/core';
 import { Area, Button, Empty, feel, Icon, Line, PageHead, Person, say, Screen, Segments, TextButton, Wait } from '../../kit';
 import { router, sheets, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
+import { Plate } from '../dzis/Plate';
 import { Refused, Trouble, useBiz } from '../lokal/common';
 import { copy } from './copy';
 import './wiadomosci.css';
@@ -27,7 +28,7 @@ export default function Letters({ entryKey }: ScreenProps<'biz.letters'>) {
   const items = list.data?.items ?? [];
   const failed = error ?? (list.status === 'error' ? list.error : null);
   return (
-    <Screen scroll scrollRef={box} onClose={back}>
+    <Screen className="w-screen" scroll scrollRef={box} left={<Plate />} onClose={back}>
       <PageHead bar={false} title={t('title')} />
       {failed ? (
         isApiError(failed, 'not_allowed') ? <Empty title={t('outsider')}>{t('outsiderText')}</Empty> : <Trouble error={failed} onAgain={() => { again(); void list.refetch(); }} />

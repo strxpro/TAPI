@@ -9,6 +9,7 @@ import { sheets } from '../../shell/app';
 import type { RouteName } from '../../shell/routes';
 import { barwa, type Barwa } from '../../theme';
 import { helpOf, helpWaits } from '../silnik/guide';
+import { Plate } from './Plate';
 import './sun.css';
 
 const copy = defineCopy({
@@ -37,17 +38,38 @@ export interface SunProps {
   footer?: ReactNode;
   scrollRef?: Ref<HTMLDivElement>;
   className?: string;
+  /** The venue and its plan stay at the top of every screen of the firm. `still` = here they lead nowhere, `false` = there is no venue yet. */
+  plate?: boolean | 'still';
+  /** The name of the screen only for a screen reader: something bigger says it already. */
+  quiet?: boolean;
 }
 
-/** A tab has its name in the page and a soft veil under the clock; an opened screen has the head of the kit with its ×. */
-export function Sun({ hue = 'biz', name, tools, help, onClose, top, children, footer, scrollRef, className }: SunProps) {
+/**
+ * On top of a screen of the firm stand the venue and its plan (`Plate`) and never go away; the name of the screen scrolls with the page.
+ * Without a plate (the panel of TAPI, a venue that is not in yet) a tab has its name in the page, an opened screen in the head of the kit.
+ */
+export function Sun({ hue = 'biz', name, tools, help, onClose, top, children, footer, scrollRef, className, plate = hue !== 'admin', quiet }: SunProps) {
   const row = (
     <>
-      {typeof name === 'string' ? <h1>{name}</h1> : name}
+      {typeof name === 'string' ? <h1 className={quiet ? 'su-said' : undefined}>{name}</h1> : name}
       {tools}
       {help ? <Help screen={help} /> : null}
     </>
   );
+  if (plate) {
+    return (
+      <div className={`su ${className ?? ''}`} data-plate="" {...barwa(hue)}>
+        <Screen ground="full" scroll left={<Plate still={plate === 'still'} />} {...(onClose && { onClose })} {...(scrollRef && { scrollRef })} {...(footer !== undefined && { footer })}>
+          <div className="su-top">
+            <i className="su-veil" aria-hidden="true" />
+            <header className="su-name" data-quiet={quiet || undefined}>{row}</header>
+            {top}
+          </div>
+          {children ? <div className="su-paper"><i className="su-veil" aria-hidden="true" />{children}</div> : null}
+        </Screen>
+      </div>
+    );
+  }
   return (
     <div className={`su ${className ?? ''}`} {...barwa(hue)}>
       <Screen ground="full" scroll {...(onClose && { onClose, left: <span className="su-name">{row}</span> })} {...(scrollRef && { scrollRef })} {...(footer !== undefined && { footer })}>

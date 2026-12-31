@@ -1,0 +1,18 @@
+/* The plate of the firm: the plan in its colour, then the name of the place. One piece of paper, two touches. */
+.tl { position: relative; display: inline-flex; align-items: stretch; max-width: 100%; min-height: 54px; border-radius: 27px; background: var(--p-paper, var(--surf)); color: var(--p-ink, var(--ink)); font-family: var(--font-text); letter-spacing: 0; vertical-align: top; }
+.tl::before { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 6px 18px -8px var(--cast), 0 0 0 1px var(--p-hair, var(--hair)); pointer-events: none; }
+.tl[data-wait] { width: 210px; opacity: .5; }
+.tl-plan { position: relative; flex: none; display: flex; align-items: center; gap: 8px; min-height: 54px; padding: 3px 14px 3px 3px; border-radius: 27px; background: var(--full); color: var(--onfull); text-align: left; transition: transform var(--press) var(--ease); }
+button.tl-plan:active { transform: scale(.94); }
+.tl-sign { position: relative; flex: none; display: grid; place-items: center; width: 48px; height: 48px; }
+.tl-sign > * { grid-area: 1 / 1; }
+.tl-plan-words > b { display: block; font-family: var(--font-head); font-size: 1.3125rem; font-weight: 900; letter-spacing: -.035em; line-height: .95; }
+.tl-plan-words > small { display: block; width: fit-content; margin-top: 2px; font-size: .8125rem; font-weight: 760; line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; animation: k-in 220ms linear both; }
+/* The last week: the days stand out, nothing blinks. */
+.tl-plan-words > small[data-soon] { margin-left: -5px; padding: 1px 6px; border-radius: 8px; background: var(--onfull); color: var(--full); }
+.tl-name { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; min-height: 54px; padding: 4px 14px 4px 11px; border-radius: 27px; color: inherit; text-align: left; transition: transform var(--press) var(--ease); }
+.tl-name:active { transform: scale(.96); }
+.tl-name > span:not([style]) { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-size: 1.0625rem; font-weight: 820; letter-spacing: -.02em; line-height: 1.08; }
+.tl-name > span[data-long] { font-size: .875rem; letter-spacing: -.01em; }
+.tl-name > .k-icon { flex: none; color: var(--p-sub, var(--sub)); }
+@media (max-width: 359px) { .tl-plan { gap: 6px; padding-right: 10px; } .tl-name { padding-inline: 8px 9px; } }

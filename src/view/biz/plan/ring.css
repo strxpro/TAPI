@@ -1,0 +1,5 @@
+.pl-ring { display: block; overflow: visible; fill: none; stroke: currentColor; stroke-width: 7; }
+.pl-ring-off { opacity: .28; }
+.pl-ring[data-by=free] { stroke-width: 4; }
+.pl-ring[data-by=free] > .pl-ring-off { opacity: .55; }
+.pl-ring-on { animation: k-in 260ms linear both; }

@@ -6,7 +6,7 @@ import { BOOKING } from '../../config/business';
 import { storage } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Button, Empty, feel, Icon, IconButton, Okno, say, Switch, Wait, Wiersz, ZnakLokalu, type IconName, type Press } from '../../kit';
+import { Button, Empty, feel, Icon, IconButton, Okno, say, Switch, Wait, Wiersz, type IconName, type Press } from '../../kit';
 import { calm } from '../../motion';
 import { router, sheets, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
@@ -18,8 +18,7 @@ import { feelOf, newsOf, newsWords } from '../silnik/signals';
 import { GoodNews, useGoodNews, VenueStatus } from '../start/Status';
 import { copy } from './copy';
 import { useShort } from './short';
-import { PlanBadge } from './PlanBadge';
-import { Big, Dots, HUE, Key, Part, Sun, Tile, Tiles, Way } from './Sun';
+import { Big, Dots, Help, HUE, Key, Part, Sun, Tile, Tiles, Way } from './Sun';
 import { Trouble, useHere, useLostAccess } from './venue';
 import './dzis.css';
 
@@ -48,7 +47,7 @@ export default function Today({ active, entryKey }: ScreenProps<'biz.today'>) {
 function Day({ venue, owner, active, entryKey }: { venue: BizVenueRef; owner: boolean; active: boolean; entryKey: string }) {
   const t = useT(copy);
   const locale = useLocale();
-  const { id: venueId, name } = venue;
+  const { id: venueId } = venue;
   const box = useRef<HTMLDivElement>(null);
   useScroll(entryKey, box);
   const today = useQuery('biz.today.get', { venueId });
@@ -76,27 +75,19 @@ function Day({ venue, owner, active, entryKey }: { venue: BizVenueRef; owner: bo
     say(newsWords(fresh, locale), { at: 'top' });
   }, [today.data, active, locale]);
 
-  const head = (
-    <h1 className="dz-name">
-      <button type="button" data-press="" aria-label={t('change', { name })} onPointerDown={() => feel('dotyk')} onClick={() => sheets.open('biz-venues')}>
-        <ZnakLokalu venue={venue} size={42} />
-        <span>{name}</span>
-        <Icon name="down" size={16} weight={2.8} />
-      </button>
-    </h1>
-  );
+  const head = { name: t('tab'), quiet: true, scrollRef: box } as const;
   if (today.status !== 'ready') {
-    return <Sun name={head} scrollRef={box} top={today.status === 'loading' ? <Wait blocks={SHAPE} /> : <Trouble error={today.error} onAgain={today.refetch} />} />;
+    return <Sun {...head} top={today.status === 'loading' ? <Wait blocks={SHAPE} /> : <Trouble error={today.error} onAgain={today.refetch} />} />;
   }
   return (
-    <Sun name={head} help="biz.today" scrollRef={box} top={<Morning venue={venue} now={today.data} plan={plan.data} />}>
+    <Sun {...head} top={<Morning venue={venue} now={today.data} />}>
       <Rest venueId={venueId} now={today.data} plan={plan.data} />
     </Sun>
   );
 }
 
 /** On the sun: open or not, the number, the hours, one matter, two buttons. */
-function Morning({ venue, now, plan }: { venue: BizVenueRef; now: BizToday; plan: PlanState | undefined }) {
+function Morning({ venue, now }: { venue: BizVenueRef; now: BizToday }) {
   const t = useT(copy);
   const f = useFormat();
   const short = useShort();
@@ -121,8 +112,8 @@ function Morning({ venue, now, plan }: { venue: BizVenueRef; now: BizToday; plan
     <>
       <div className="dz-row">
         <OpenPill venueId={venueId} now={now} />
-        {plan ? <PlanBadge venueId={venueId} owner /> : null}
         <Key icon="qr" label={t('code')} onPress={(press) => router.push('biz.stands', {}, press)} />
+        <Help screen="biz.today" />
       </div>
       <div className="dz-hero" data-digits={Math.min(4, wide)}>
         <button type="button" className="dz-number" data-press="" onPointerDown={() => feel('dotyk')} onClick={() => router.push('biz.results')}

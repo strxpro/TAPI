@@ -54,6 +54,7 @@ export function VenueStatus({ venue, many }: { venue: BizVenueRef; many: boolean
     <Sun
       hue={bad ? HUE.coupons : state === 'draft' ? HUE.guests : HUE.points}
       name={switcher}
+      plate={false}
       top={
         <div className="st-state">
           <Nazwa as="h1" max={92} lines={3}>{says.title}</Nazwa>

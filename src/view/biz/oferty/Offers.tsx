@@ -9,7 +9,6 @@ import { router, sheets, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { barwa } from '../../theme';
 import { dateTile } from '../../guest/miasto/rows';
-import { PlanBadge } from '../dzis/PlanBadge';
 import { Big, HUE, Part, Sun } from '../dzis/Sun';
 import { Trouble, useBiz, useWords } from '../lokal/common';
 import { Recent } from '../odbierz/Recent';
@@ -34,7 +33,7 @@ export default function Offers({ entryKey }: ScreenProps<'biz.offers'>) {
   const [all, setAll] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useScroll(entryKey, box);
-  const frame = { name: t('offers'), help: 'biz.offers', scrollRef: box, tools: <PlanBadge venueId={venueId} owner={owner} /> } as const;
+  const frame = { name: t('offers'), help: 'biz.offers', scrollRef: box } as const;
 
   if (error || offers.status === 'error') return <Sun {...frame} top={<Trouble error={error ?? offers.error} onAgain={() => (again(), void offers.refetch())} />} />;
   if (!venue || !offers.data) return <Sun {...frame} top={<Wait blocks={[2, 1, 1]} />} />;
