@@ -87,6 +87,8 @@ function phone({ locale, theme, location, safeArea, storage, boot: changes }) {
     'camera.scan': { status: 'cancelled' },
     'camera.permission': 'granted',
     'photo.get': { status: 'cancelled' },
+    'film.get': { status: 'cancelled' },
+    'film.drop': null,
     'voice.permission': 'granted',
     'voice.start': { status: 'recording' },
     'voice.result': { status: 'cancelled' },

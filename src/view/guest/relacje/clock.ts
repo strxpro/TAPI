@@ -14,8 +14,8 @@ export interface ClockOptions {
   id: string | undefined;
   text: string;
   running: boolean;
-  /** A film keeps its own time: how much of it has been seen, 0–1. `null`: not yet known. */
-  film?(): number | null;
+  /** A film keeps its own time: how much of it has been seen, 0–1. `null`: not yet known. `undefined`: no film, or it does not play. */
+  film?(): number | null | undefined;
   onEnd(): void;
 }
 
@@ -37,9 +37,9 @@ export function useClock({ id, text, running, film, onEnd }: ClockOptions) {
   useEffect(() => {
     if (!goes) return;
     return onTick((dt) => {
-      spent.current += dt * 1000;
-      const { film: own } = latest.current;
-      const part = own ? (own() ?? 0) : Math.min(1, spent.current / time);
+      const own = latest.current.film?.();
+      if (own === undefined) spent.current += dt * 1000;
+      const part = own !== undefined ? (own ?? 0) : Math.min(1, spent.current / time);
       if (line.current) line.current.style.transform = `scaleX(${part.toFixed(4)})`;
       if (part < 1) return true;
       spent.current = 0;

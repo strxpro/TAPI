@@ -2,6 +2,10 @@
  * Films of the demo. A film is megabytes, and the notes of the phone are texts read at every start, so it lies in the
  * database of the web view instead: as bytes, because some web views forget the files they were given as a `Blob`.
  */
+import { FILM } from '../../config/business';
+import type { Film, MediaClient } from '../contract';
+import { fail, invalid, newId, overLimit, type Ctx } from './context';
+
 const NAME = 'tapi-demo';
 const TABLE = 'films';
 
@@ -48,4 +52,30 @@ export async function dropFilm(ref: string): Promise<void> {
   if (url) URL.revokeObjectURL(url);
   urls.delete(ref);
   await inTable('readwrite', (table) => table.delete(ref));
+}
+
+type Upload = Parameters<MediaClient['uploadFilm']>;
+interface Engine {
+  context(): Ctx;
+  transaction<T>(work: () => T): T;
+}
+
+/** The same limits as on the server, and the same refusals. */
+export async function uploadFilm({ context, transaction }: Engine, file: Upload[0], { seconds, width, height, sound }: Upload[1], { onProgress, signal }: Upload[2] = {}): Promise<Film> {
+  if (!(seconds > 0 && seconds <= FILM.seconds + 0.5)) return invalid('video', seconds > 0 ? 'too_long' : 'format');
+  if (file.size > FILM.bytes) return invalid('video', 'too_big');
+  const { me } = context();
+  if (!me) return fail('not_signed_in', {});
+  const kept = context().db.by('uploads', 'personId', me.id).filter(({ video }) => video).length;
+  if (kept >= FILM.perDay) return overLimit('films', FILM.perDay);
+  const film: Film = { ref: `film/story/${newId(context())}.mp4`, seconds, width, height, sound };
+  await keepFilm(film.ref, file).catch(() => overLimit('films', kept));
+  if (signal?.aborted) {
+    await dropFilm(film.ref);
+    throw new DOMException('stopped', 'AbortError');
+  }
+  onProgress?.(1);
+  const ctx = context();
+  transaction(() => ctx.db.put('uploads', { id: film.ref, personId: me.id, purpose: 'story', at: ctx.at, bytes: file.size, used: false, photo: null, video: film }));
+  return film;
 }

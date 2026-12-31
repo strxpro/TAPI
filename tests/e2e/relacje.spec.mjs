@@ -10,7 +10,7 @@ const show = async (h) => {
 };
 
 test('[B-RELACJE-01, B-RELACJE-02] relacja ze zdjęciem: przerwane wysyłanie czeka, potem wychodzi i daje się zdjąć', async () => {
-  const h = await phone({ native: { 'photo.get': picture } });
+  const h = await phone({ native: { 'photo.get': picture, 'film.get': picture } });
   await tab(h, 'Oferty');
   await part(h, 'story-new');
   await write(h, 'Jedno zdanie', 'Burgery prosto z rusztu');

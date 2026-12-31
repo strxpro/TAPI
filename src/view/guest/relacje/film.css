@@ -1,0 +1,7 @@
+/* The film over its first picture: they are the same picture, so it only has to be there. */
+.s-film { opacity: 0; background: none; pointer-events: none; }
+.s-film[data-on] { opacity: 1; }
+.s-sound .s-waves { transition: opacity var(--quick) linear, transform 180ms var(--ease); transform-origin: 10px 9px; opacity: 0; transform: scale(.4); }
+.s-sound .s-mute { transition: opacity var(--quick) linear; }
+.s-sound[aria-pressed=true] .s-waves { opacity: 1; transform: none; }
+.s-sound[aria-pressed=true] .s-mute { opacity: 0; }

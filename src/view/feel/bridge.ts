@@ -62,7 +62,7 @@ let lastId = 0;
 const pending = new Map<number, { resolve: (data: unknown) => void; reject: (error: BridgeError) => void }>();
 
 /** A person is deciding something on the other side: there is no "too long". */
-const PATIENT: readonly Method[] = ['camera.scan', 'photo.get', 'voice.start', 'voice.result', 'notify.ask', 'share.text', 'share.file', 'share.image', 'share.pdf', 'open.url', 'location.get', 'login.open'];
+const PATIENT: readonly Method[] = ['camera.scan', 'photo.get', 'film.get', 'voice.start', 'voice.result', 'notify.ask', 'share.text', 'share.file', 'share.image', 'share.pdf', 'open.url', 'location.get', 'login.open'];
 const LIMIT = 15_000;
 
 window.__tapiReply = (id, ok, data) => {

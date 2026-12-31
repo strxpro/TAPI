@@ -42,3 +42,46 @@
 .r-plakat[data-photo] .r-plakat-words { margin: 9px; padding: 14px 16px 16px; border-radius: 25px; background: var(--full); }
 .su .r-plakat[data-photo] .b-input { font-size: 1.75rem; }
 @media (max-height: 720px) { .r-look:not([data-small]) { width: min(74vw, 27dvh); min-width: 176px; border-radius: 28px; } .r-look:not([data-small]) .b-input { font-size: min(1.375rem, 6vw); } .r-look-pen { display: none; } .r-look-top { padding: 10px; } .r-plakat { min-height: 34dvh; } }
+
+/* ── the film ── */
+/* Low enough for the strip under it: whoever cuts has to see both. */
+.r-look:is([data-film], [data-film]:not([data-small])) { width: min(52vw, 24.4dvh); min-width: 176px; border-radius: 28px; scroll-margin-top: 100dvh; }
+.r-look[data-film] .b-input { font-size: 1.1875rem; }
+.r-look[data-film] .r-look-words { margin: auto 7px 7px; padding: 10px 12px 12px; border-radius: 21px; gap: 4px; }
+.r-look[data-film] .r-look-top { padding: 10px; }
+.r-trim + .b-refused, .r-trim + .b-wrong { margin-top: 14px; }
+.r-look > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* The colour of the place lies over the film and goes away upwards as the film goes out. */
+.r-send { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; }
+.r-send > i { position: absolute; inset: 0; background: var(--full); opacity: .86; transition: clip-path var(--quick) linear; }
+.r-send > b { position: relative; margin-bottom: 18%; padding: 4px 16px 6px; border-radius: 24px; background: var(--full); color: var(--onfull); font-family: var(--font-head); font-size: min(4rem, 17vw); font-weight: 900; letter-spacing: -.05em; line-height: 1; }
+.r-trim { align-self: stretch; display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+.r-strip { --r-hold: 16px; position: relative; height: 60px; margin: 0 14px; cursor: grab; user-select: none; -webkit-user-select: none; }
+.r-stills { position: absolute; inset: 0; display: flex; border-radius: var(--r-hold); overflow: hidden; background: var(--paper); }
+.r-stills:not([data-bright]) > i { opacity: .38; }
+.r-stills > i { flex: 1 1 0; min-width: 0; background: var(--field); }
+.r-stills img { display: block; width: 100%; height: 100%; object-fit: cover; animation: k-quick 220ms var(--ease); pointer-events: none; }
+.r-hold { position: absolute; left: -22px; top: -4px; bottom: -4px; width: 44px; display: grid; place-items: center; touch-action: none; }
+.r-hold > i { width: 14px; height: 100%; border-radius: 7px; background: var(--ink); display: grid; place-items: center; }
+.r-hold > i::after { content: ''; width: 3px; height: 18px; border-radius: 2px; background: var(--paper); }
+.r-now { position: absolute; left: -1.5px; top: 4px; bottom: 4px; width: 3px; border-radius: 2px; background: var(--paper); pointer-events: none; }
+.r-length { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 2px; font-size: var(--t-small); font-weight: 700; }
+.r-length > p { display: flex; align-items: baseline; gap: 6px; }
+.r-length b { font-family: var(--font-head); font-size: 1.5rem; font-weight: 900; letter-spacing: -.03em; }
+.r-hush { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 6px 14px; border-radius: 15px; background: var(--field); font-weight: 760; }
+.r-hush[aria-pressed=true] { background: var(--ink); color: var(--paper); }
+.r-again { position: absolute; inset: 0; display: grid; place-items: center; color: var(--full); }
+.r-again > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+.r-again > video[data-on] { opacity: 1; }
+.r-again > svg { position: relative; padding: 12px; border-radius: 50%; background: var(--onfull); overflow: visible; }
+
+/* ── a day in three takes ── */
+.r-day { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.r-take { min-width: 0; display: flex; flex-direction: column; gap: 8px; text-align: center; font-weight: 780; transition: transform var(--press) var(--ease); }
+button.r-take:active { transform: scale(.95); }
+.r-take > i { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 3 / 4; border-radius: 26px; overflow: hidden; background: var(--field); }
+.r-take > i > .k-photo { position: absolute; inset: 0; min-height: 0; }
+.r-take[data-turn] > i { background: var(--ink); color: var(--paper); }
+.r-take[data-empty] { color: var(--sub); }
+.r-take > span { overflow-wrap: anywhere; line-height: 1.2; }
+.r-take small { display: block; min-height: 1.2em; font-size: var(--t-small); font-weight: 650; color: var(--sub); }

@@ -9,6 +9,7 @@ import { Appearance, BackHandler, Linking, Share } from 'react-native';
 import { isAllowedOutside, isLoginBack, mailOf, mapsUrl } from '../bridge/links';
 import {
   BridgeError,
+  FILM_PART,
   TEXT_FILES,
   type Calls,
   type EventName,
@@ -21,6 +22,7 @@ import {
   type TextMime,
 } from '../bridge/protocol';
 import { changeFeel, playPattern, stopPattern, warmUpFeel } from './feel';
+import { dropFilm, filmPart, getFilm } from './film';
 import { getLocation, locationPermission } from './location';
 import { closeLogin, LOGIN_HOME, openLogin } from './login';
 import { askToNotify, cancel, clearDelivered, nameChannels, notifyPermission, pushToken, schedule, setBadge } from './notifications';
@@ -155,6 +157,21 @@ const handlers: Handlers = {
     const { from, maxEdge, quality } = request;
     check(oneOf(from, ['camera', 'library', 'clipboard']) && optional(maxEdge, (v) => isNumber(v, 64, 4096)) && optional(quality, (v) => isNumber(v, 0.1, 1)), 'photo');
     return getPhoto(request);
+  },
+
+  'film.get'(request) {
+    const { from, seconds, sourceSeconds, sourceBytes } = request;
+    check(oneOf(from, ['camera', 'library']) && isNumber(seconds, 1, 120) && isNumber(sourceSeconds, 1, 600) && isNumber(sourceBytes, 1, 200_000_000), 'film');
+    return getFilm(request);
+  },
+  'film.part'({ id, at, length }) {
+    check(isText(id, 64) && isNumber(at, 0, 200_000_000) && isNumber(length, 1, FILM_PART), 'film part');
+    return filmPart(id, at, length);
+  },
+  async 'film.drop'({ id }) {
+    check(isText(id, 64), 'film');
+    await dropFilm(id);
+    return null;
   },
 
   'voice.permission': voicePermission,

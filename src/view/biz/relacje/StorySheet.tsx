@@ -9,6 +9,7 @@ import { barwa } from '../../theme';
 import { Refused, useBiz } from '../lokal/common';
 import { storyImage } from '../silnik/story';
 import { copy } from './copy';
+import { FilmAgain } from './FilmAgain';
 import './relacje.css';
 
 export default function StorySheet({ params: { storyId, fresh }, close }: SheetProps<'biz-story'>) {
@@ -48,11 +49,13 @@ export default function StorySheet({ params: { storyId, fresh }, close }: SheetP
       <SheetHead eyebrow={story.live ? t('left', { time: left }) : t('over')} title={t(fresh ? 'out' : 'story')} />
       <div className="r-look" data-small="" {...barwa(venue ?? 'biz')} data-photo={story.photo ? '' : undefined}>
         {story.photo ? <Photo photo={story.photo} alt={text} /> : null}
+        {story.video ? <FilmAgain film={story.video} /> : null}
         <div className="r-look-words">
           <span className="r-look-place">{venue?.name}</span>
           {text ? <p>{text}</p> : null}
         </div>
       </div>
+      {story.video ? <p className="b-hint b-mid">{t('quietStart')}</p> : null}
       {fresh ? null : <p className="b-hint b-mid">{t('views', { count: story.views })}</p>}
       <Button icon="share" busy={making} onPress={() => void share()}>{t('share')}</Button>
       {remove.error ? <Refused error={remove.error} /> : null}

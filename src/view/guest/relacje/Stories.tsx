@@ -14,6 +14,7 @@ import { useNoAvatar } from '../../shell/bar';
 import { useLight } from '../../shell/light';
 import type { ScreenProps } from '../../shell/routes';
 import { useClock } from './clock';
+import { useFilm } from './film';
 import { copy } from '../miasto/copy';
 import { isSeen, markSeen, useSeen } from '../miasto/seen';
 import { Show, type Beside } from './Show';
@@ -106,10 +107,13 @@ function Player({ queue, entryKey, active, close }: { queue: readonly StoryRing[
     else if (by > 0 && after < 0) close();
     else if (by < 0 && before < 0) {
       clock.again();
+      film.again();
       if (byFinger) feel('opor');
     } else setTurn({ by });
   };
-  const clock = useClock({ id, text, running: active && ready && !moving, onEnd: () => step(1, false) });
+  const running = active && ready && !moving;
+  const clock = useClock({ id, text, running, film: () => film.part(), onEnd: () => step(1, false) });
+  const film = useFilm(id, story?.video, text, running && !clock.held && !clock.stopped);
   const go = useRef(step);
   useEffect(() => {
     go.current = step;
@@ -139,7 +143,7 @@ function Player({ queue, entryKey, active, close }: { queue: readonly StoryRing[
   return (
     <Show
       entryKey={entryKey} hue={ring.venue} who={ring.venue.id} id={story.id} photo={story.photo} text={text || ring.venue.name} at={at} of={list.length} seen={list.map((one) => old.has(one.id) || (one.seen && !known.includes(one.id)))}
-      line={clock.line} held={clock.held} stopped={clock.stopped} onStop={clock.toggle} onClose={close} onHold={clock.hold} onMoving={setMoving} turn={turn}
+      film={film.film} extra={film.sound} line={clock.line} held={clock.held} stopped={clock.stopped} onStop={clock.toggle} onClose={close} onHold={clock.hold} onMoving={setMoving} turn={turn}
       soon={soon ? { id: soon.id, hue: ring.venue, photo: soon.photo, text: f.pick(soon.text) || ring.venue.name } : null} next={beside(after)} back={beside(before, true)} spot={spot} onFall={askWay}
       onStep={(by) => { if (!clock.rested.current) step(by, true); }}
       onSide={(by) => {

@@ -154,6 +154,24 @@ export type PhotoResult =
   | { status: 'empty' }
   | { status: 'denied'; permission: Permission };
 
+export interface FilmRequest {
+  /** The library offers photos and films together: a photo comes back as `photo`, ready like from `photo.get`. */
+  from: 'camera' | 'library';
+  /** The longest recording. The system's camera stops by itself. */
+  seconds: number;
+  /** The longest and the heaviest film from the library the view will take. */
+  sourceSeconds: number;
+  sourceBytes: number;
+}
+/** One piece of a film. Divisible by three, so the pieces of base64 have no ends in the middle. A megabyte is 10–16 ms of work for the view. */
+export const FILM_PART = 1_048_575;
+/** A film is too big for one answer: it waits in the phone under `id` and comes in pieces. */
+export type FilmResult =
+  | { status: 'film'; id: string; bytes: number; mime: string }
+  | Extract<PhotoResult, { status: 'photo' | 'cancelled' | 'denied' }>
+  | { status: 'too_long' }
+  | { status: 'too_big' };
+
 /** Endings of the files `share.file` makes. */
 export const TEXT_FILES = { 'application/json': 'json', 'text/plain': 'txt', 'text/csv': 'csv', 'text/vcard': 'vcf' } as const;
 export type TextMime = keyof typeof TEXT_FILES;
@@ -232,6 +250,12 @@ export interface Calls {
   'camera.close': Call<Nothing, null>;
   'camera.permission': Call<Nothing, Permission>;
   'photo.get': Call<PhotoRequest, PhotoResult>;
+  /** Records or picks a film with the system's own screens. The one before is forgotten. */
+  'film.get': Call<FilmRequest, FilmResult>;
+  /** `length` bytes from `at`, at most `FILM_PART`. */
+  'film.part': Call<{ id: string; at: number; length: number }, { base64: string }>;
+  /** The view has it whole, or does not want it. */
+  'film.drop': Call<{ id: string }, null>;
 
   'voice.permission': Call<Nothing, Permission>;
   /**

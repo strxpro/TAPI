@@ -282,11 +282,13 @@ async function pickFile({ from, cut }: PhotoRequest): Promise<Blob | undefined> 
 }
 
 async function pickPhoto(request: PhotoRequest): Promise<PhotoResult> {
-  const { from, maxEdge = 1600, quality = 0.78, cut = false } = request;
-  const square = request.square && !cut;
+  const { from, maxEdge, quality, cut = false } = request;
+  const square = Boolean(request.square) && !cut;
   const file = from === 'clipboard' ? await pasted() : await pickFile(request);
-  if (!file) return { status: from === 'clipboard' ? 'empty' : 'cancelled' };
+  return file ? encodePhoto(file, { maxEdge, quality, square, cut }) : { status: from === 'clipboard' ? 'empty' : 'cancelled' };
+}
 
+export async function encodePhoto(file: Blob, { maxEdge = 1600, quality = 0.78, square = false, cut = false }: Omit<PhotoRequest, 'from'> = {}): Promise<Extract<PhotoResult, { status: 'photo' }>> {
   const image = await createImageBitmap(file);
   const side = Math.min(image.width, image.height);
   const source = square
@@ -396,6 +398,9 @@ export const browserHandlers: { [M in Method]: (params: ParamsOf<M>) => ResultOf
   },
   'camera.permission': () => permissionOf('camera'),
   'photo.get': pickPhoto,
+  'film.get': async (request) => (await import('./browserFilm')).get(request, encodePhoto),
+  'film.part': async ({ id, at, length }) => (await import('./browserFilm')).part(id, at, length),
+  'film.drop': async ({ id }) => (await import('./browserFilm')).drop(id),
 
   'voice.permission': () => permissionOf('microphone'),
   'voice.start': async () => (await booth()).start((moment) => emit('voice', moment)),

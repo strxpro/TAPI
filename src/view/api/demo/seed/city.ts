@@ -1,5 +1,5 @@
 /** Venues, stands, events, stories and places of the city, all counted from today. */
-import type { DateKey, EventKind, L10n, TownRef, Weekday } from '../../contract';
+import type { DateKey, EventKind, Film, L10n, TownRef, Weekday } from '../../contract';
 import { BOOKING, COUNTRIES } from '../../../config/business';
 import { sampleLogo } from '../../../kit/znak/samples';
 import { FIRST_TOWN } from '../../towns/first';
@@ -99,21 +99,23 @@ export function eventRows({ now, today }: Calendar, list: SampleEvent[], town?: 
   }));
 }
 
-export type SampleStory = [venue: string, time: string, photo: SampleId, text: L10n, action: { to: 'offer' | 'event'; id: string } | null, views: number];
+export type SampleStory = [venue: string, time: string, photo: SampleId, text: L10n, action: { to: 'offer' | 'event'; id: string } | null, views: number, film?: Film];
+/** Made of our own photographs by tools/filmy.py, on the page beside the photographs that do not travel in the app. */
+const film = (file: string, seconds: number, sound: boolean): Film => ({ ref: `foto/film/${file}.mp4`, seconds, width: 720, height: 1280, sound });
 const STORIES: SampleStory[] = [
-  ['zorzyk', '08:10', 'kawiarnia-2', l('Dziś w młynku Etiopia. Pachnie jak herbata z brzoskwinią.', 'Ethiopia in the grinder today. Smells like peach tea.', 'Oggi nel macinino c’è l’Etiopia. Profuma di tè alla pesca.'), { to: 'offer', id: 'o-zorzyk-kawa' }, 41],
+  ['zorzyk', '08:10', 'kawiarnia-2', l('Dziś w młynku Etiopia. Pachnie jak herbata z brzoskwinią.', 'Ethiopia in the grinder today. Smells like peach tea.', 'Oggi nel macinino c’è l’Etiopia. Profuma di tè alla pesca.'), { to: 'offer', id: 'o-zorzyk-kawa' }, 41, film('kubek-1', 7.5, false)],
   ['zorzyk', '09:30', 'kawiarnia-2', l('Uczymy rysować mlekiem. Zostało kilka miejsc.', 'We teach milk drawing. A few places left.', 'Insegniamo a disegnare con il latte. Restano pochi posti.'), { to: 'event', id: 'e-kolo' }, 28],
   ['kromus', '06:40', 'piekarnia-1', l('Druga blacha bułek z cynamonem właśnie wyszła.', 'The second tray of cinnamon buns is just out.', 'È appena uscita la seconda teglia di girelle alla cannella.'), null, 63],
   ['siorb', '02:15', 'ramen-1', l('Nocna zmiana pozdrawia tych, którzy nie śpią.', 'The night shift salutes everyone still awake.', 'Il turno di notte saluta chi non dorme.'), { to: 'offer', id: 'o-siorb-jajko' }, 87],
-  ['lomot', '11:00', 'scena-1', l('Próba dźwięku. Sąsiedzi już wiedzą.', 'Sound check. The neighbours already know.', 'Prova suono. I vicini lo sanno già.'), { to: 'event', id: 'e-jazz' }, 120],
+  ['lomot', '11:00', 'scena-1', l('Próba dźwięku. Sąsiedzi już wiedzą.', 'Sound check. The neighbours already know.', 'Prova suono. I vicini lo sanno già.'), { to: 'event', id: 'e-jazz' }, 120, film('proba-1', 8, true)],
   ['hortensja', '10:20', 'ogrod-2', l('Żarówki policzone: sto cztery.', 'Bulbs counted: one hundred and four.', 'Lampadine contate: centoquattro.'), null, 35],
 ];
 
 export function storyRows({ now, today }: Calendar, list: SampleStory[]): BaseRows['stories'] {
   /** This morning, and never in the future. */
   const published = (time: string) => Math.min(instant(today, time), now - HOUR);
-  return list.map(([venue, time, photo, text, action, baseViews], n) => ({
-    id: `s-${venue}-${n}`, demo: true, venueId: venueId(venue), photo: samplePhoto(photo), text, action, publishedAt: iso(published(time)),
+  return list.map(([venue, time, photo, text, action, baseViews, video], n) => ({
+    id: `s-${venue}-${n}`, demo: true, venueId: venueId(venue), photo: samplePhoto(photo), ...(video && { video }), text, action, publishedAt: iso(published(time)),
     expiresAt: iso(published(time) + DAY), removedAt: null, baseViews,
   }));
 }

@@ -46,6 +46,10 @@ export async function getPhoto({ from, maxEdge = 1600, quality = 0.78, square = 
     if (!source) return { status: 'cancelled' };
   }
 
+  return freshPhoto(source, { maxEdge, quality, cut });
+}
+
+export async function freshPhoto(source: Source, { maxEdge = 1600, quality = 0.78, cut = false }: Omit<PhotoRequest, 'from'> = {}): Promise<Extract<PhotoResult, { status: 'photo' }>> {
   const context = ImageManipulator.manipulate(source.uri);
   if (Math.max(source.width, source.height) > maxEdge) {
     context.resize(source.width >= source.height ? { width: maxEdge } : { height: maxEdge });

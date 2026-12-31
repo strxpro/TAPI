@@ -123,7 +123,7 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Mikrofon nagrywa głosówki, które wysyłasz w rozmowach.",
+          "microphonePermission": "Mikrofon nagrywa głosówki, które wysyłasz w rozmowach, i dźwięk filmów, które sam nagrywasz.",
           "recordAudioAndroid": true,
           "enableBackgroundPlayback": false
         }
@@ -131,8 +131,8 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Aparat czyta kod QR ze stojaka w lokalu i kupony gości oraz robi zdjęcia, które sam dodajesz.",
-          "microphonePermission": "Mikrofon nagrywa głosówki, które wysyłasz w rozmowach.",
+          "cameraPermission": "Aparat czyta kod QR ze stojaka w lokalu i kupony gości oraz robi zdjęcia i nagrywa filmy, które sam dodajesz.",
+          "microphonePermission": "Mikrofon nagrywa głosówki, które wysyłasz w rozmowach, i dźwięk filmów, które sam nagrywasz.",
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": true
         }
@@ -140,9 +140,9 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Wybierasz tu zdjęcia, które chcesz dodać do TAPI.",
-          "cameraPermission": "Aparat czyta kod QR ze stojaka w lokalu i kupony gości oraz robi zdjęcia, które sam dodajesz.",
-          "microphonePermission": "Mikrofon nagrywa głosówki, które wysyłasz w rozmowach."
+          "photosPermission": "Wybierasz tu zdjęcia i filmy, które chcesz dodać do TAPI.",
+          "cameraPermission": "Aparat czyta kod QR ze stojaka w lokalu i kupony gości oraz robi zdjęcia i nagrywa filmy, które sam dodajesz.",
+          "microphonePermission": "Mikrofon nagrywa głosówki, które wysyłasz w rozmowach, i dźwięk filmów, które sam nagrywasz."
         }
       ],
       [

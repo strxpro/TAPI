@@ -7,6 +7,7 @@ import { Part, Sun } from '../dzis/Sun';
 import { LeaveAsk, Trouble, useBiz, useLeave, useWords } from '../lokal/common';
 import { StoryGo, StoryKinds, StoryLife, StoryLook, StoryRest, useStory } from './Composer';
 import { copy } from './copy';
+import { DayTakes } from './Day';
 import './relacje.css';
 
 export default function StoryNew({ entryKey }: ScreenProps<'biz.story-new'>) {
@@ -30,13 +31,26 @@ export default function StoryNew({ entryKey }: ScreenProps<'biz.story-new'>) {
     );
   }
   // What has just gone out opens at once: from there it goes to Instagram too.
+  const go = async () => {
+    if (story.busy || story.out) return;
+    const storyId = await story.send();
+    if (storyId === null) return;
+    leave.go();
+    sheets.open('biz-story', { storyId, fresh: true });
+  };
   const footer = leave.asking
     ? <LeaveAsk onDrop={() => (story.forget(), leave.go())} onStay={leave.stay} />
-    : <StoryGo story={story} onDone={(storyId) => (leave.go(), sheets.open('biz-story', { storyId, fresh: true }))} />;
+    : <StoryGo story={story} onGo={() => void go()} />;
   return (
-    <Sun {...frame} footer={footer} top={<><StoryLook story={story} /><StoryRest story={story} /></>}>
+    <Sun {...frame} footer={footer} top={<><StoryLook story={story} /><StoryRest story={story} onAgain={() => void go()} /></>}>
       <Part title={t('attach')}><StoryKinds story={story} /></Part>
       <Part title={t('hours')}><StoryLife story={story} /></Part>
+      {story.picked.film || story.picked.preview ? null : (
+        <Part title={t('day')}>
+          <DayTakes venueId={venue.id} busy={story.picked.coming !== null} onRecord={() => void story.picked.take('film')} />
+          <p className="b-hint">{t('dayHint')}</p>
+        </Part>
+      )}
       <p className="su-text">{t('ad')}</p>
     </Sun>
   );

@@ -2,14 +2,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { isApiError, useMutation, usePages, useQuery, useSession, type ApiError } from '../../api';
 import type { Id, Photo as PhotoData, StoryInput } from '../../api/contract';
-import { findAlcohol, LIMITS, PLANS, TEXT } from '../../config/business';
+import { FILM, findAlcohol, LIMITS, PLANS, TEXT } from '../../config/business';
 import { storage } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { Button, Chips, feel, Icon, IconButton, Photo, type IconName } from '../../kit';
+import { calm } from '../../motion';
 import { barwa } from '../../theme';
 import { HUE } from '../dzis/Sun';
-import { Denied, Input, noText, Picks, Refused, useBiz, usePhoto, type Picked } from '../lokal/common';
+import { Denied, Input, noText, Picks, Refused, useBiz } from '../lokal/common';
 import { copy } from './copy';
+import { useStoryMedia, type StoryMedia } from './media';
+import { FilmLook, Trim } from './Trim';
 import './relacje.css';
 
 type Hours = StoryInput['hours'];
@@ -26,7 +29,7 @@ export interface Story {
   links: Record<'offer' | 'event', Link[]>;
   link: Link | null;
   point(id: Id): void;
-  picked: Picked;
+  picked: StoryMedia;
   spirit: string | undefined;
   ready: boolean;
   dirty: boolean;
@@ -55,7 +58,7 @@ export function useStory(): Story {
   const [about, setAbout] = useState<About>('place');
   const [target, setTarget] = useState<Id | null>(null);
   const [out, setOut] = useState(false);
-  const picked = usePhoto('story');
+  const picked = useStoryMedia();
   const publish = useMutation('biz.stories.publish');
   useEffect(() => {
     if (venueId) storage.set(draft, text || null);
@@ -81,16 +84,18 @@ export function useStory(): Story {
     live: setHours,
     choose: (next) => (setAbout(next), setTarget(null)),
     point: setTarget,
-    ready: Boolean(picked.photo || (text.trim() && !picked.preview)) && !spirit,
-    dirty: Boolean(text.trim() || picked.preview),
-    busy: publish.busy,
+    ready: Boolean(picked.photo || picked.film || (text.trim() && !picked.preview)) && picked.coming === null && !spirit,
+    dirty: Boolean(text.trim() || picked.preview || picked.film),
+    busy: publish.busy || picked.sending !== null,
     error: publish.error,
     shut: !venue ? null : !flag ? 'flag' : venue.status !== 'verified' ? 'status' : byPlan ? 'plan' : null,
     async send() {
       const said = text.trim();
+      const made = picked.film ? await picked.prepare() : null;
+      if (picked.film && !made) return null;
       const done = await publish.run({
         venueId,
-        story: { photo: picked.photo, text: { ...noText(), pl: said, ...(locale !== 'pl' && { [locale]: said }) }, hours, action: link && about !== 'place' ? { to: about, id: link.id } : null },
+        story: { photo: made?.photo ?? picked.photo, ...(made && { video: made.video }), text: { ...noText(), pl: said, ...(locale !== 'pl' && { [locale]: said }) }, hours, action: link && about !== 'place' ? { to: about, id: link.id } : null },
       });
       if (!done.ok) {
         feel('odmowa');
@@ -118,14 +123,33 @@ export function StoryLook({ story }: { story: Story }) {
   const t = useT(copy);
   const { venue } = useBiz();
   const { picked, link } = story;
+  const { film, sending, coming } = picked;
+  const video = useRef<HTMLVideoElement>(null);
+  const look = useRef<HTMLDivElement>(null);
+  const goes = sending !== null;
+  useEffect(() => {
+    if (goes) look.current?.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' });
+  }, [goes]);
   const said = story.text.trim();
+  const taken = picked.preview || film;
+  const waits = picked.busy || coming !== null || sending !== null;
+  const part = sending ?? coming;
   return (
-    <div className="r-look su-raw" {...barwa(venue ?? 'biz')} data-photo={picked.preview ? '' : undefined}>
+    <>
+    <div ref={look} className="r-look su-raw" {...barwa(venue ?? 'biz')} data-photo={taken ? '' : undefined} data-film={film ? '' : undefined}>
+      {film ? <FilmLook film={film} video={video} still={goes} /> : null}
+      {part === null ? null : (
+        <div className="r-send" role="progressbar" aria-label={t(sending === null ? 'coming' : 'sending')} aria-valuenow={Math.round(part * 100)}>
+          <i style={{ clipPath: `inset(0 0 ${(part * 100).toFixed(1)}% 0)` }} />
+          <b className="k-num">{t('percent', { n: Math.round(part * 100) })}</b>
+        </div>
+      )}
       {picked.preview ? <img src={picked.preview} alt="" data-sending={picked.busy || undefined} /> : null}
       <div className="r-look-top">
-        <IconButton look="glass" icon="camera" label={t('camera')} disabled={picked.busy} onPress={() => void picked.pick('camera')} />
-        <IconButton look="glass" icon="image" label={t('gallery')} disabled={picked.busy} onPress={() => void picked.pick('library')} />
-        {picked.preview ? <IconButton look="glass" icon="close" label={t('noPhoto')} onPress={picked.clear} /> : null}
+        {taken ? null : <IconButton look="glass" icon="camera" label={t('camera')} disabled={waits} onPress={() => void picked.take('camera')} />}
+        {taken ? null : <IconButton look="glass" icon="film" label={t('record')} disabled={waits} onPress={() => void picked.take('film')} />}
+        {taken && part !== null ? null : <IconButton look="glass" icon="image" label={t('gallery')} disabled={waits} onPress={() => void picked.take('library')} />}
+        {taken && part === null ? <IconButton look="glass" icon="close" label={t(film ? 'noFilm' : 'noPhoto')} onPress={picked.clear} /> : null}
       </div>
       <div className="r-look-words">
         <span className="r-look-place">{venue?.name}</span>
@@ -134,6 +158,9 @@ export function StoryLook({ story }: { story: Story }) {
       </div>
       {said ? null : <i className="r-look-pen" aria-hidden="true"><Icon name="edit" size={20} weight={2.2} /></i>}
     </div>
+    {film && !goes ? <Trim media={picked} film={film} video={video} /> : null}
+    {taken || part !== null ? null : <p className="b-hint b-mid">{t('mediaHint', { seconds: FILM.seconds })}</p>}
+    </>
   );
 }
 
@@ -160,7 +187,7 @@ export function StoryKinds({ story }: { story: Story }) {
 }
 
 /** The parts under the preview that are only sometimes there: which offer, what is wrong. */
-export function StoryRest({ story }: { story: Story }) {
+export function StoryRest({ story, onAgain }: { story: Story; onAgain(): void }) {
   const t = useT(copy);
   const { about, links, link, picked } = story;
   const many = about === 'place' ? [] : links[about];
@@ -173,12 +200,13 @@ export function StoryRest({ story }: { story: Story }) {
         <div className="b-refused k-rise" role="alert">
           <span className="k-square"><Icon name="warning" size={16} /></span>
           <div>
-            <p>{t('photoLost')}</p>
-            <Button size="small" look="soft" icon="refresh" onPress={() => void picked.again()}>{t('again')}</Button>
+            <p>{t(picked.film ? 'filmLost' : 'photoLost')}</p>
+            <Button size="small" look="soft" icon="refresh" onPress={() => void (picked.film ? onAgain() : picked.again())}>{t('again')}</Button>
           </div>
         </div>
       ) : null}
-      <Denied picked={picked} />
+      {picked.wrong ? <p className="b-wrong" role="alert">{t(picked.wrong, { long: FILM.sourceSeconds, mb: FILM.sourceBytes / 1_000_000 })}</p> : null}
+      <Denied picked={{ ...picked, pick: async () => null, again: async () => null }} />
       {story.error ? <Refused error={story.error} /> : null}
     </>
   );
@@ -189,15 +217,12 @@ export function StoryLife({ story }: { story: Story }) {
   return <Picks label={t('hours')} value={String(story.hours)} onChange={(id) => story.live(Number(id) as Hours)} options={LIMITS.storyHours.map((n) => ({ id: String(n), name: t('hour', { hours: n }) }))} />;
 }
 
-export function StoryGo({ story, onDone }: { story: Story; onDone(id: Id): void }) {
+export function StoryGo({ story, onGo }: { story: Story; onGo(): void }) {
   const t = useT(copy);
-  const go = async () => {
-    if (story.busy || story.out) return;
-    const id = await story.send();
-    if (id !== null) onDone(id);
-  };
+  const { sending } = story.picked;
+  if (sending !== null) return <Button look="soft" icon="close" onPress={story.picked.stop}>{t('stop', { n: Math.round(sending * 100) })}</Button>;
   return (
-    <Button icon={story.out ? 'check' : 'plus'} busy={story.busy || story.picked.busy} disabled={!story.ready && !story.out} onPress={() => void go()}>
+    <Button icon={story.out ? 'check' : 'plus'} busy={story.busy || story.picked.busy} disabled={!story.ready && !story.out} onPress={onGo}>
       {t(story.out ? 'outShort' : 'publishStory')}
     </Button>
   );

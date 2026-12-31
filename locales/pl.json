@@ -1,9 +1,9 @@
 {
   "ios": {
-    "NSCameraUsageDescription": "Aparat czyta kod QR ze stojaka w lokalu i kupony gości oraz robi zdjęcia, które sam dodajesz.",
+    "NSCameraUsageDescription": "Aparat czyta kod QR ze stojaka w lokalu i kupony gości oraz robi zdjęcia i nagrywa filmy, które sam dodajesz.",
     "NSLocationWhenInUseUsageDescription": "Lokalizacja pokazuje, co jest blisko Ciebie i jak tam dojść.",
-    "NSMicrophoneUsageDescription": "Mikrofon nagrywa głosówki, które wysyłasz w rozmowach.",
-    "NSPhotoLibraryUsageDescription": "Wybierasz tu zdjęcia, które chcesz dodać do TAPI.",
+    "NSMicrophoneUsageDescription": "Mikrofon nagrywa głosówki, które wysyłasz w rozmowach, i dźwięk filmów, które sam nagrywasz.",
+    "NSPhotoLibraryUsageDescription": "Wybierasz tu zdjęcia i filmy, które chcesz dodać do TAPI.",
     "NSPhotoLibraryAddUsageDescription": "Zapisujesz tu plakat, kupon albo zdjęcie z TAPI w swojej galerii."
   }
 }
