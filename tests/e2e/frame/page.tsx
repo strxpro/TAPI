@@ -87,14 +87,15 @@ function Long({ entryKey }: ScreenProps<'guest.map'>) {
   useScroll(entryKey, box);
   return <Screen left="Długa" scroll scrollRef={box}>{Array.from({ length: 12 }, (_, i) => <div key={i} style={{ height: 156 }}><Text>Karta {i}</Text></div>)}</Screen>;
 }
-function Me(_: ScreenProps<'guest.me'>) {
+/** What stands on the panel „Profil”. */
+function Me() {
   return (
-    <Screen left="Punkty" scroll>
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', paddingTop: 140, paddingBottom: 'var(--bar-top)' }}>
       <Stack>
         <Block tone="amber" grow={1.5}><Word>1210</Word></Block>
         <Block tone="biz" label="Mój lokal" onPress={({ point }) => void worlds.enter('biz', { origin: point })}><Word>Mój lokal</Word></Block>
       </Stack>
-    </Screen>
+    </div>
   );
 }
 function Today(_: ScreenProps<'biz.today'>) {
@@ -143,11 +144,11 @@ const features = [
       'guest.ranking': async () => ({ default: List }),
       'guest.booking': async () => ({ default: Booking }),
       'guest.map': async () => ({ default: Long }),
-      'guest.me': async () => ({ default: Me }),
       'guest.help': async () => ({ default: () => { throw new Error('zepsuty ekran'); } }),
       'biz.today': async () => ({ default: Today }),
     },
     sheets: { report: async () => ({ default: Report }) },
+    cards: { points: async () => ({ default: Me }) },
   }),
   shellFeature,
 ];
