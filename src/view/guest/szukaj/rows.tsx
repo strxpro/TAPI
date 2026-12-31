@@ -1,13 +1,15 @@
 /** What was found, one row for each: the thing in its colour with the sign of the place on the edge, the name with the typed letters marked, and why it is here. */
-import type { CSSProperties, ReactNode } from 'react';
+import { useMemo, type CSSProperties, type ReactNode } from 'react';
 import { highlight, useQuery } from '../../api';
-import type { EventCard, Suggestion, VenueCard } from '../../api/contract';
+import type { EventCard, MenuItem, MenuSection, Suggestion, VenueCard } from '../../api/contract';
+import { DIET_WORDS } from '../../api/diet';
 import { TRAITS } from '../../config/business';
 import { feel, Icon, Photo, pressOf, Wycinek, ZnakLokalu, type Cut, type Press } from '../../kit';
 import { cutOf } from '../../kit/okno/picture';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
 import { barwa } from '../../theme';
+import { findAll } from '../lokal/menu-find';
 import { GROUPS } from '../miasto/groups';
 import { eventPrice, EVENT_ICON, eventWhen, useSave } from '../miasto/rows';
 import { words as town } from '../miasto/words';
@@ -23,6 +25,17 @@ export function Marked({ children, q }: { children: string; q: string }) {
   return highlight(children, q).map(({ text, hit }, i): ReactNode => (hit ? <mark key={i}>{text}</mark> : text));
 }
 const turned = (turn: number) => ({ '--turn': Math.min(turn, 8) }) as CSSProperties;
+
+/** So many dishes stand under a place that was found by its menu. */
+const DISHES = 3;
+/** What it serves of that. A word that names a whole section („pizza”) means the section first, not a dish with that word for children. */
+function servedOf(menu: readonly MenuSection[], q: string): MenuItem[] {
+  const all = menu.flatMap(({ name, items }) => items.filter(({ available, alcohol }) => available && !alcohol).map((dish) => ({ dish, section: Object.values(name).join(' ') })));
+  const hits = findAll(q, all, ({ dish, section }) => ({ name: Object.values(dish.name).join(' '), rest: [section, ...Object.values(dish.note), ...dish.diet.map((diet) => DIET_WORDS[diet])].join(' ') }));
+  const found = all.filter((one) => hits.has(one) && !hits.get(one)!.slip);
+  const rank = ({ dish, section }: (typeof all)[number]) => (plain(section).includes(plain(q)) ? 0 : plain(Object.values(dish.name).join(' ')).includes(plain(q)) ? 1 : 2);
+  return found.sort((a, b) => rank(a) - rank(b)).map(({ dish }) => dish);
+}
 
 export interface PlaceFoundProps {
   venue: VenueCard;
@@ -43,10 +56,9 @@ export function PlaceFound({ venue, q = '', turn = 0, looks = false, onOpen }: P
   // Found by something it serves: say by what, for how much.
   const known = plain([venue.name, kind, venue.district ?? '', venue.address, ...(venue.traits ?? []).map((trait) => f.pick(TRAITS[trait].name))].join(' ')).includes(needle);
   const menu = useQuery('venues.menu', { venueId: venue.id }, { enabled: looks && needle.length > 2 && !known });
-  const dish = needle.length > 2 && !known
-    ? menu.data?.flatMap((section) => section.items).find((item) => item.available && plain(Object.values(item.name).join(' ')).includes(needle))
-    : undefined;
-  const served = dish ? (dish.priceGrosze === null ? f.pick(dish.name) : t('dish', { name: f.pick(dish.name), price: f.money(dish.priceGrosze, { currency: venue.currency ?? 'PLN' }) })) : null;
+  const serves = useMemo(() => (needle.length > 2 && !known ? servedOf(menu.data ?? [], q) : []), [menu.data, needle, known, q]);
+  const priceOf = (dish: MenuItem) => (dish.priceGrosze === null ? null : f.money(dish.priceGrosze, { currency: venue.currency ?? 'PLN' }));
+  const served = serves.slice(0, DISHES).map((dish) => (dish.priceGrosze === null ? f.pick(dish.name) : t('dish', { name: f.pick(dish.name), price: priceOf(dish)! }))).join(', ');
   const open = f.open(venue.open);
   const away = venue.distanceM === null ? venue.district : f.distance(venue.distanceM);
   const mark = venue.sponsored ? w.legal.ad : venue.mine ? o('yours') : venue.isNew ? o('fresh') : null;
@@ -64,8 +76,10 @@ export function PlaceFound({ venue, q = '', turn = 0, looks = false, onOpen }: P
         </span>
         <span className="q-text">
           <b><Marked q={q}>{venue.name}</Marked>{mark ? <em>{mark}</em> : null}</b>
-          <span>{served ? <Marked q={q}>{served}</Marked> : <><Marked q={q}>{kind}</Marked>{away ? <>, <Marked q={q}>{away}</Marked></> : null}</>}</span>
+          <span><Marked q={q}>{kind}</Marked>{away ? <>, <Marked q={q}>{away}</Marked></> : null}</span>
           <small>{open}</small>
+          {serves.slice(0, DISHES).map((dish) => <span key={dish.id} className="q-dish"><i><Marked q={q}>{f.pick(dish.name)}</Marked></i>{priceOf(dish)}</span>)}
+          {serves.length > DISHES ? <small>{t('dishes', { count: serves.length - DISHES })}</small> : null}
         </span>
       </button>
       <button type="button" className="q-save" data-press="" aria-pressed={venue.saved} aria-busy={save.busy || undefined} aria-label={t(venue.saved ? 'unsave' : 'save', { name: venue.name })} onClick={save.toggle}><Icon name="bookmark" size={21} weight={2.2} filled={venue.saved} /></button>

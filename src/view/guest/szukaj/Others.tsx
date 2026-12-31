@@ -1,7 +1,7 @@
 /** Everything the magnifier finds that is not a place or an event: friends, conversations, rewards, saved plans, settings and another town. */
 import type { CSSProperties, ReactNode } from 'react';
 import { usePages, useQuery, useSession, useTown, useTownSearch } from '../../api';
-import { feel, Icon, Person, Photo, pressOf, Wycinek, type Press } from '../../kit';
+import { feel, Icon, Person, Photo, pressOf, Wycinek, type IconName, type Press } from '../../kit';
 import { cutOf } from '../../kit/okno/picture';
 import { useFormat, useT } from '../../i18n/core';
 import { hasMini } from '../../map';
@@ -23,6 +23,25 @@ export const says = (text: string, q: string): boolean => {
   return asked.length > 0 && asked.every((part) => all.some((word) => word.startsWith(part)));
 };
 
+type Door = 'rewards' | 'coupons' | 'tables' | 'plans' | 'map' | 'album' | 'saved' | 'scan' | 'crew';
+/** The parts of the app itself. People look for „kupony” or „mapa” here as well, and each is one touch away. */
+const DOORS: readonly { id: Door; icon: IconName; hue: number; stays?: boolean; open(press: Press): void }[] = [
+  { id: 'rewards', icon: 'star', hue: 91, open: (press) => router.push('guest.points', {}, press) },
+  { id: 'coupons', icon: 'ticket', hue: 330, open: (press) => router.push('guest.coupons', {}, press) },
+  { id: 'tables', icon: 'calendar', hue: 350, open: (press) => router.push('guest.bookings', {}, press) },
+  { id: 'plans', icon: 'route', hue: 244, open: (press) => router.push('guest.plans', {}, press) },
+  { id: 'map', icon: 'map', hue: 203, stays: true, open: () => router.select('guest.map') },
+  { id: 'album', icon: 'flag', hue: 38, open: (press) => router.push('guest.visits', {}, press) },
+  { id: 'saved', icon: 'bookmark', hue: 5, open: (press) => router.push('guest.saved', {}, press) },
+  { id: 'scan', icon: 'scan', hue: 230, stays: true, open: () => router.select('guest.tap') },
+  { id: 'crew', icon: 'people', hue: 262, stays: true, open: () => router.select('guest.crew') },
+];
+/** Their names, for a guess at what was meant. */
+export function useDoorNames(): string[] {
+  const t = useT(copy);
+  return DOORS.map(({ id }) => t(`door_${id}`));
+}
+
 export function useOthers(q: string, on: boolean): Other[] {
   const t = useT(copy);
   const f = useFormat();
@@ -41,6 +60,9 @@ export function useOthers(q: string, on: boolean): Other[] {
   const whole = (names: object) => Object.values(names).some((name: string) => plain(name) === plain(q));
   const elsewhere = q.length > 3 ? (towns ?? []).filter((one) => one.id !== town.id && (hasMini(one.id) || (!guessed && whole(one.name)))).slice(0, EACH) : [];
   return [
+    ...DOORS.filter(({ id }) => says(`${t(`door_${id}`)} ${t(`say_${id}`)}`, q)).slice(0, EACH).map((one): Other => ({
+      key: `door-${one.id}`, hue: one.hue, name: t(`door_${one.id}`), sub: t('section'), picture: <Icon name={one.icon} size={30} weight={2.2} />, open: one.open, ...(one.stays && { stays: true }),
+    })),
     ...elsewhere.map((one): Other => ({
       key: `town-${one.id}`, hue: 203, name: f.pick(one.name), sub: `${t('goTown')}, ${f.pick(one.region)}`, picture: <Icon name="map" size={30} weight={2.2} />, stays: true,
       open: () => {

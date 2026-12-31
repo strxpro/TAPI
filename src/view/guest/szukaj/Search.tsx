@@ -1,6 +1,7 @@
 /** The search. Empty, it asks what for in four pictures; with letters it says what they may mean, then the places and events, each with the reason. */
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { data as client, usePages, useProblem, useQuery, useSession, useTown } from '../../api';
+import { DIET_WORDS } from '../../api/diet';
 import { Button, Empty, feel, Icon, Offline, pressOf, Problem, SearchField, Text, TextButton, Wait, Wycinek, type Press } from '../../kit';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
@@ -8,6 +9,7 @@ import { LIST_NOTES } from '../../legal';
 import { router, sheets } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
 import { barwa } from '../../theme';
+import { findAll } from '../lokal/menu-find';
 import { groupsIn } from '../miasto/groups';
 import { openEvent } from '../miasto/known';
 import { isoOf, openAt } from '../miasto/moment';
@@ -18,7 +20,7 @@ import { words } from '../miasto/words';
 import { bringWish, isWish } from '../plan/wish';
 import { copy, sorts } from './copy';
 import { capital, useParts } from './parts';
-import { OtherFound, useOthers } from './Others';
+import { OtherFound, useDoorNames, useOthers } from './Others';
 import { EventFound, Hints, plain, PlaceFound } from './rows';
 import { argsOf, CLOSE_M, comeBack, forgetSearches, howMany, listUnder, NOTHING, rememberSearch, useHourOf, useRecent, useWanted, want, type Wanted } from './store';
 import { SHOWN } from './things';
@@ -224,11 +226,19 @@ function Nothing({ q, filtered }: { q: string; filtered: boolean }) {
   const t = useT(copy);
   const { town } = useTown();
   const all = useQuery('venues.list', { town: town.id, limit: 12, openNow: true });
+  const doors = useDoorNames();
+  const known = useQuery('venues.list', { town: town.id, limit: 50 }, { enabled: q.length > 3 }).data?.items;
+  // A slip of the finger: the nearest name of a place here, or of a part of the app.
+  const meant = q.length > 3 && known ? [...findAll(q, [...known.map(({ name }) => name), ...doors], (name) => ({ name, rest: '' })).keys()][0] : undefined;
+  // A kind of food, not a name: nobody here has marked such dishes. Vegetarian is the nearest to vegan.
+  const food = plain(q).length > 3 && Object.values(DIET_WORDS).some((said) => plain(said).split(' ').some((word) => word.startsWith(plain(q))));
+  const vegan = food && plain(DIET_WORDS.vegan).split(' ').some((word) => word.startsWith(plain(q))) && !plain(DIET_WORDS.vegetarian).includes(plain(q));
+  const away = vegan ? { name: t('tryVege'), onPress: () => { feel('zatrzask'); want({ q: t('vege') }); } } : { name: t('clear'), onPress: () => { feel('cofnij'); want(NOTHING); } };
   // A way out, not an advertisement.
   const some = (all.data?.items ?? []).filter((venue) => !venue.sponsored).slice(0, 3);
   return (
     <>
-      {q || filtered ? <Empty title={filtered ? t('nothing') : t('unknown', { q })} next={{ name: t('clear'), onPress: () => { feel('cofnij'); want(NOTHING); } }}>{t(filtered ? 'nothingText' : 'unknownText')}</Empty> : null}
+      {meant && !food ? <button type="button" className="q-wish k-rise" data-press="" {...barwa(SHOWN.offer.hue)} onClick={() => { feel('zatrzask'); want({ q: meant }); }}><span><b>{t('meant', { name: meant })}</b></span><Icon name="arrow" size={22} weight={2.4} /></button> : q || filtered ? <Empty title={filtered ? t('nothing') : food ? t('noFood') : t('unknown', { q })} next={away}>{t(filtered ? 'nothingText' : food ? 'noFoodText' : 'unknownText')}</Empty> : null}
       {some.length ? <h3>{t(q || filtered ? 'maybe' : 'askOpen')}</h3> : null}
       {some.map((venue, i) => <PlaceFound key={venue.id} venue={venue} turn={i} onOpen={(press) => { comeBack(); openVenue(venue)(press); }} />)}
     </>

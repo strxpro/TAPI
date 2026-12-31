@@ -1,4 +1,5 @@
 import type { EventKind, InterestId, LatLng, VenueCard } from '../../contract';
+import { DIET_WORDS } from '../../diet';
 import { CARDS, EVENT_KINDS, INTERESTS, TRAITS, VENUE_KINDS } from '../../../config/business';
 import { Check, fail, forUsers, notFound, page, pageSize, plain, type Ctx, type Handlers } from '../context';
 import type { VenueRow } from '../schema';
@@ -20,11 +21,13 @@ export function checkNear(check: Check, field: string, near: LatLng | undefined 
 
 /** Everything the search box looks through. */
 function words(ctx: Ctx, venue: VenueRow): string {
-  const dishes = (ctx.db.get('menus', venue.id)?.sections ?? []).flatMap(({ items }) => items.flatMap(({ name }) => [name.pl, name.en, name.it]));
+  const sections = ctx.db.get('menus', venue.id)?.sections ?? [];
+  const dishes = sections.flatMap(({ name: section, items }) => [...Object.values(section), ...items.flatMap(({ name }) => [name.pl, name.en, name.it])]);
+  const diets = [...new Set(sections.flatMap(({ items }) => items.flatMap(({ diet }) => diet)))].map((diet) => DIET_WORDS[diet]);
   const { pl, en, it } = VENUE_KINDS[venue.kind];
   const own = venue.kindName ? Object.values(venue.kindName) : [];
   const traits = (venue.traits ?? []).flatMap((trait) => Object.values(TRAITS[trait].name));
-  return plain([venue.name, venue.listing?.fullName ?? '', pl, en, it, ...own, ...traits, venue.district ?? '', venue.tagline.pl, venue.tagline.en, venue.tagline.it, ...dishes].join(' · '));
+  return plain([venue.name, venue.listing?.fullName ?? '', pl, en, it, ...own, ...traits, venue.district ?? '', venue.tagline.pl, venue.tagline.en, venue.tagline.it, ...diets, ...dishes].join(' · '));
 }
 const matches = (text: string, q: string): boolean => plain(q).split(/\s+/).filter(Boolean).every((word) => text.includes(word));
 

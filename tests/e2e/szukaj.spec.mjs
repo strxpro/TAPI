@@ -204,3 +204,15 @@ test('G-SZUKAJ-02 lupa znajduje też znajomego, rozmowę, nagrodę i ustawienie'
   await h.tap(other('talk'));
   await expect.poll(() => h.page.evaluate(() => window.router.screen.name)).toBe('guest.talk');
 });
+
+test('G-SZUKAJ-02 działy aplikacji, danie z ceną i jedna literówka', city, async (h) => {
+  await open(h);
+  for (const [word, door] of [['kupony', 'Kupony'], ['nagroda', 'Nagrody'], ['punkty', 'Nagrody'], ['stolik', 'Stoliki'], ['mapa', 'Mapa']]) {
+    await field(h).fill(word);
+    await expect(pictures(h).or(sheet(h).locator('.q-in')).filter({ hasText: door }).filter({ hasText: 'Dział aplikacji' }).first()).toBeVisible();
+  }
+  await field(h).fill('zorzk');
+  await h.tap(button(h, /^Chodzi o „Zorzyk”/));
+  await expect(field(h)).toHaveValue('Zorzyk');
+  await expect(pictures(h).first()).toContainText('Zorzyk');
+});
