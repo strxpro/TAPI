@@ -51,7 +51,7 @@ export function Trouble({ error, onAgain, what = 'venue' }: { error: unknown; on
 
 let lastHere: LatLng | null = null;
 /** Metres in a straight line, only when the phone may already say where it is. It is never asked for here. */
-export function useMetres(venue: Pick<VenueDetail, 'lat' | 'lng' | 'distanceM'> | undefined): number | null {
+export function useMetres(venue: (Pick<VenueDetail, 'lat' | 'lng'> & Partial<Pick<VenueDetail, 'distanceM'>>) | undefined): number | null {
   const [here, setHere] = useState(lastHere);
   useEffect(() => {
     let mounted = true;

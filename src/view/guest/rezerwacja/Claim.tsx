@@ -4,35 +4,37 @@ import { makeLink, type Claim as Coupon } from '../../api/contract';
 import { holdScreen } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Button, Count, feel, Line, Pair, Qr, Screen, Stamp, Text, TextButton, Wait, Word } from '../../kit';
+import { Button, Count, feel, Nazwa, Qr, Screen, Stamp, Text, TextButton, Wait } from '../../kit';
 import { calm, onDraw, Spring, SPRINGS } from '../../motion';
 import { router } from '../../shell/app';
+import { useLight } from '../../shell/light';
 import type { ScreenProps } from '../../shell/routes';
+import { barwa } from '../../theme';
+import { Named } from '../lokal/Named';
 import { Trouble } from '../lokal/parts';
 import { knownClaim } from './known';
 import { copy } from './copy';
 import '../lokal/lokal.css';
 import './rezerwacja.css';
 
-export default function Claim({ params, active }: ScreenProps<'guest.claim'>) {
+export default function Claim({ params, active, entryKey }: ScreenProps<'guest.claim'>) {
+  const t = useT(copy);
   const f = useFormat();
   const claim = useQuery('coupons.status', params, { staleMs: 0 });
-  const frame = { onClose: () => void router.back() };
+  const onClose = () => void router.back();
   const [known] = useState(() => knownClaim(params.claimId));
-  // The code itself waits for the server: an old one must never be shown to the staff.
-  if (claim.status === 'loading' && known)
-    return (
-      <Screen {...frame} left={<><Text as="span" lines={2}>{f.pick(known.title)}</Text><Text as="span" kind="note">{known.venue.name}</Text></>}>
-        <Wait blocks={[2, 1.4, 0.5]} />
-      </Screen>
-    );
-  if (claim.status === 'loading') return <Screen {...frame} left=" "><Wait blocks={[2, 1.4, 0.5]} /></Screen>;
-  if (claim.status === 'error') return <Screen {...frame}><Trouble error={claim.error} onAgain={claim.refetch} what="thing" /></Screen>;
-  const { venue, title } = claim.data;
+  const about = claim.data ?? known;
+  useLight(entryKey, about?.venue ?? null);
+  if (claim.status === 'error') return <Screen onClose={onClose} ground="white" left={t('coupons')}><Trouble error={claim.error} onAgain={claim.refetch} what="thing" /></Screen>;
+  if (!about) return <Screen onClose={onClose} ground="white" left={t('coupons')}><Wait blocks={[2, 1.4, 0.5]} /></Screen>;
   return (
-    <Screen {...frame} left={<><Text as="span" lines={2}>{f.pick(title)}</Text><Text as="span" kind="note">{venue.name}</Text></>}>
-      <Shown claim={claim.data} active={active} onAsk={claim.refetch} />
-    </Screen>
+    <div className="l-room" {...barwa(about.venue)}>
+      <Screen onClose={onClose} ground="full" left={<Named venue={about.venue} />} className="c-screen">
+        <Nazwa as="h1" max={56} lines={2}>{f.pick(about.title)}</Nazwa>
+        {/* The code itself waits for the server: an old one must never be shown to the staff. */}
+        {claim.data ? <Shown claim={claim.data} active={active} onAsk={claim.refetch} /> : <Wait blocks={[2, 0.5]} />}
+      </Screen>
+    </div>
   );
 }
 
@@ -65,7 +67,7 @@ function Shown({ claim, active, onAsk }: { claim: Coupon; active: boolean; onAsk
 
 function Checking() {
   const t = useT(copy);
-  return <><Text kind="row" style={{ padding: '20px 16px' }}>{t('checking')}</Text><Wait blocks={[2, 1]} /></>;
+  return <><Text kind="row">{t('checking')}</Text><Wait blocks={[2, 1]} /></>;
 }
 
 function Code({ claim, token, code, left }: { claim: Coupon; token: string; code: string; left: number }) {
@@ -84,19 +86,19 @@ function Code({ claim, token, code, left }: { claim: Coupon; token: string; code
   };
   return (
     <>
-      <section className="v-card c-ticket">
+      <section className="c-ticket">
         <div className="c-qr"><Qr value={makeLink('claim', token)} size={320} /></div>
         <p className="c-say">{t('showStaff')}</p>
-        <h1 className="c-code" aria-label={t('codeLabel', { code: [...code].join(' ') })}>{code.slice(0, 3)}<i />{code.slice(3)}</h1>
+        <p className="c-code" aria-label={t('codeLabel', { code: [...code].join(' ') })}>{code.slice(0, 3)}<i />{code.slice(3)}</p>
       </section>
-      <section className="v-card c-time" role="timer" aria-label={t('timeLeft', { time })}>
-        <b className="c-clock">{time}</b><span className="k-eyebrow">min</span>
+      <section className="c-time" role="timer" aria-label={t('timeLeft', { time })} hidden={asking}>
+        <b className="c-clock">{time}</b>
         <i><i style={{ transform: `scaleX(${Math.min(1, Math.max(0, left - 1000) / total).toFixed(4)})` }} /></i>
       </section>
       {asking ? (
-        <div role="alert" className="v-own-more k-quick">
+        <div role="alert" className="l-own-more k-quick">
           <Text kind="small" align="middle">{problem ? `${problem.title}. ${problem.body}` : `${w.ask.returnCoupon.title} ${claim.cost ? w.ask.returnCoupon.body : ''}`}</Text>
-          <Line><Button look="main" onPress={() => setAsking(false)}>{w.buttons.keep}</Button><Button look="quiet" busy={cancel.busy} onPress={() => void giveBack()}>{w.buttons.returnCoupon}</Button></Line>
+          <div className="l-do"><Button onPress={() => setAsking(false)}>{w.buttons.keep}</Button><Button look="soft" busy={cancel.busy} onPress={() => void giveBack()}>{w.buttons.returnCoupon}</Button></div>
         </div>
       ) : <div className="c-return"><TextButton onPress={() => setAsking(true)}>{w.buttons.returnCoupon}</TextButton></div>}
     </>
@@ -129,13 +131,11 @@ function Used({ claim, now }: { claim: Coupon; now: boolean }) {
   }, [now, wave]);
   const when = claim.usedAt ? f.moment(claim.usedAt, { now: data.serverNow() }) : '';
   return (
-    <div ref={flood} className="c-flood" data-tone="action" role="status" style={now && !calm() ? { clipPath: 'circle(0% at 50% 34%)' } : undefined}>
-      <div>
-      <span style={{ flex: 1, display: 'grid', placeItems: 'center' }}>{landed ? <Stamp hit={now} size={Math.round(Math.min(290, window.innerWidth * 0.7, window.innerHeight * 0.34))} date={claim.usedAt ? f.date(claim.usedAt, 'short') : ''}>{claim.venue.name}</Stamp> : null}</span>
-      <Word grow={0.9} heading={1} valign="bottom" align="middle" style={{ margin: '14px 14px 0' }}>{t('enjoy')}</Word>
-      <Pair><span style={{ padding: '14px' }}>{f.pick(claim.title)}</span><span style={{ padding: '14px' }}>{when}</span></Pair>
-      <Button look="quiet" onPress={() => void router.back()}>{t('backToVenue')}</Button>
-      </div>
+    <div ref={flood} className="c-flood" role="status" style={now && !calm() ? { clipPath: 'circle(0% at 50% 34%)' } : undefined}>
+      <div className="c-stamp">{landed ? <Stamp hit={now} size={Math.round(Math.min(290, window.innerWidth * 0.7, window.innerHeight * 0.34))} date={claim.usedAt ? f.date(claim.usedAt, 'short') : ''}>{claim.venue.name}</Stamp> : null}</div>
+      <Nazwa as="h1" max={104} lines={1}>{t('enjoy')}</Nazwa>
+      <p className="c-what"><b>{f.pick(claim.title)}</b>{when}</p>
+      <Button onPress={() => void router.back()}>{t('backToVenue')}</Button>
     </div>
   );
 }
@@ -158,10 +158,10 @@ function Back({ claim, now }: { claim: Coupon; now: boolean }) {
     else router.replace('guest.venue', { venueId: claim.venue.id });
   };
   return (
-    <section className="v-card c-back">
+    <section className="c-back">
       <div className="c-back-in">
-        {back ? <Count value={claim.cost} from={now ? 0 : claim.cost} format={(value) => `+${f.number(value, 0)}`} heading={2} valign="middle" align="middle" /> : null}
-        <h1>{title}</h1>
+        {back ? <b className="c-back-points"><Count value={claim.cost} from={now ? 0 : claim.cost} format={(value) => `+${f.number(value, 0)}`} /></b> : null}
+        <h2>{title}</h2>
         <Text align="middle">{back ? (points.data ? t('pointsBack', { points: f.points(points.data.balance) }) : ' ') : t('freeBack')}</Text>
       </div>
       <Button onPress={go}>{t('backToVenue')}</Button>

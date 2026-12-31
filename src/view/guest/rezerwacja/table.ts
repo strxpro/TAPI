@@ -44,14 +44,17 @@ export interface Table {
 
 export const isFree = (slot: Slot): boolean => slot.state !== 'full';
 
-export function useTable(venue: BookedVenue, start?: DateKey): Table {
+export function useTable(venue: BookedVenue, start: { date?: DateKey; party?: number; time?: string | null; instead?: Id } = {}): Table {
   const t = useT(copy);
   const today = venueToday(data.serverNow(), venue.timezone);
   const max = venue.booking.maxParty;
-  const [party, setParty] = useState(Math.min(DEFAULT_PARTY, max));
-  const [chosen, setChosen] = useState<DateKey | null>(start ?? null);
+  const [party, setParty] = useState(Math.min(start.party ?? DEFAULT_PARTY, max));
+  const [chosen, setChosen] = useState<DateKey | null>(start.date ?? null);
   const [near, setNear] = useState(today);
-  const [time, setTime] = useState<string | null>(null);
+  const [time, setTime] = useState<string | null>(start.time ?? null);
+  /** The booking that is being moved. `null` again once it is gone. */
+  const old = useRef<Id | null>(start.instead ?? null);
+  const cancel = useMutation('bookings.cancel');
   const date = chosen ?? near;
   const answer = useQuery('bookings.slots', { venueId: venue.id, date, party }, { keepPrevious: chosen !== null });
   const create = useMutation('bookings.create', { reason: 'booking' });
@@ -93,7 +96,22 @@ export function useTable(venue: BookedVenue, start?: DateKey): Table {
     async book(more) {
       if (!slot || sending.current) return null;
       sending.current = true;
-      const done = await create.run({ venueId: venue.id, date, time: slot.time, party, ...more });
+      const wish = { venueId: venue.id, date, time: slot.time, party, ...more };
+      let done = await create.run(wish);
+      // Moving a booking: the new one comes first. Only when the old one stands in its way does the old one go before it.
+      const instead = old.current;
+      if (instead && !done.ok && ((isApiError(done.error, 'conflict') && done.error.details.id === instead) || isApiError(done.error, 'limit'))) {
+        const gone = await cancel.run({ bookingId: instead });
+        if (gone.ok) {
+          old.current = null;
+          done = await create.run(wish);
+          if (!done.ok) say(t('oldGone'), { urgent: true });
+        }
+      } else if (instead && done.ok) {
+        old.current = null;
+        const gone = await cancel.run({ bookingId: instead });
+        if (!gone.ok) say(t('oldStays'), { urgent: true });
+      }
       sending.current = false;
       if (done.ok) {
         rememberBooking(done.value);

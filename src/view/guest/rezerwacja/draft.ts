@@ -5,6 +5,8 @@ export interface TableDraft {
   date: DateKey;
   party: number;
   time: HHmm | null;
+  /** The booking that gives way to the new one. */
+  instead?: Id;
 }
 let draft: TableDraft | null = null;
 
