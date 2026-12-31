@@ -1,5 +1,5 @@
 /** The screens as layers. React says which ones exist, `stage` decides who is seen, touched and moved. */
-import { createElement, memo, Suspense, type ComponentType } from 'react';
+import { createElement, memo, Suspense, useDeferredValue, useEffect, type ComponentType } from 'react';
 import { app } from '../feel/bridge';
 import { locale as currentLocale } from '../i18n/core';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -65,15 +65,20 @@ interface LayerProps {
   /** Nothing of the frame lies over it, not even the menu. */
   full: boolean;
 }
+/** The first screen of all is wanted at once. */
+let started = false;
 export const Layer = memo(function Layer({ entry, active, deep, face, full }: LayerProps) {
   const Screen = screenOf(entry.name) as ComponentType<Record<string, unknown>> | null;
+  // A tab opened for the first time is built between the frames of its own door, not in place of them.
+  const built = useDeferredValue(true, deep || !started);
+  useEffect(() => void (started = true), []);
   return (
     <section ref={stage.layer(entry.key)} className={deep ? 'layer deep' : 'layer'} data-screen={entry.name} data-key={entry.key} data-face={(!deep && face) || undefined} data-full={full || undefined}>
       <Light entryKey={entry.key} />
       <div className="layer-body">
         <ErrorBoundary resetKey={entry.key} {...(deep ? { onBack: () => router.back() } : {})} onRestart={app.restart} render={(props) => <Stuck {...props} />}>
           <Suspense fallback={<Waiting />}>
-            {Screen ? createElement(Screen, { params: entry.params, entryKey: entry.key, active }) : <NotReady name={entry.name} {...(deep ? { onBack: () => router.back() } : {})} />}
+            {!built ? null : Screen ? createElement(Screen, { params: entry.params, entryKey: entry.key, active }) : <NotReady name={entry.name} {...(deep ? { onBack: () => router.back() } : {})} />}
           </Suspense>
         </ErrorBoundary>
       </div>
