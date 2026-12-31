@@ -4,7 +4,7 @@ import { firstName } from '../../talk';
 import {
   Check, count, ensureBelow, fail, forUsers, newId, newest, notAllowed, notFound, page, type Ctx, type Handlers,
 } from '../context';
-import type { MemberRow, QueueRow } from '../schema';
+import type { CapsuleThingRow, MemberRow, QueueRow } from '../schema';
 import { DAY, HOUR, dateOf, iso, ms } from '../time';
 import { cancelFutureBookings, erasePerson, onlyOwnerOf } from '../rules/account';
 import { bookingView } from '../rules/bookings';
@@ -26,6 +26,12 @@ export function enqueue(ctx: Ctx, kind: QueueRow['kind'], refId: string, about: 
   notifyAdmins(ctx, kind);
   return ctx.db.put('queue', { id: newId(ctx), kind, at: ctx.at, dueAt: hours === null ? null : iso(ctx.now + hours * HOUR), refId, about, open: true, closedAt: null });
 }
+
+/** What I put into a capsule, in the words of the database. */
+const keptOf = (content: CapsuleThingRow['content']): object => ({
+  ...(content.type === 'voice' ? { file: content.voice.ref } : content.type === 'photo' ? { file: content.photo.ref } : {}),
+  ...(content.type !== 'voice' && content.text !== null ? { text: content.text } : {}),
+});
 
 /** Does the reported thing exist for the person who reports it? */
 function canReport(ctx: Ctx, target: ReportTarget | SocialTarget, id: string): boolean {
@@ -187,7 +193,7 @@ export const reviews: Handlers = {
             const row = db.get('capsules', capsuleId);
             return row ? [{
               name: row.name, joinedAt, venue: name(row.venueId), opensOn: row.opensOn, opensOnReturn: row.onReturn, sealedAt: row.sealedAt, openedAt: row.openedAt,
-              mine: db.by('capsuleThings', 'capsuleId', capsuleId).filter(({ personId }) => personId === me.id).map(({ at, content }) => ({ at, type: content.type, content: row.openedAt === null ? null : content })),
+              mine: db.by('capsuleThings', 'capsuleId', capsuleId).filter(({ personId }) => personId === me.id).map(({ at, content }) => ({ at, type: content.type, content: row.openedAt === null ? null : keptOf(content) })),
             }] : [];
           }),
           groupRequests: db.by('groupAsks', 'personId', me.id).filter(isWaiting).map((row) => ({ group: db.get('talks', row.groupId)?.name ?? null, text: row.text, at: row.at })),

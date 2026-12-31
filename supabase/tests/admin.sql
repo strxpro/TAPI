@@ -151,7 +151,7 @@ insert into public.reports (case_id, user_id, email, reason, message) values ('9
   ('91000000-0000-4000-8000-000000000001', null, 'ktos@tapi.test', 'offensive', ''), ('91000000-0000-4000-8000-000000000002', :G, null, 'spam', '');
 select private.queue_add('report', '91000000-0000-4000-8000-000000000001', 'v-mlask', :K) as r1, private.queue_add('report', '91000000-0000-4000-8000-000000000002', null, :K) as r2 \gset
 select pg_temp.call(:A, 'admin.queue.list', '{"kinds":["report"]}') as q \gset
-select pg_temp.yes('zgłoszenie', pg_temp.keys(:'q'::jsonb #> '{items,0,report}', 'target targetId reason message claim text photo venue count contacts')
+select pg_temp.yes('zgłoszenie', pg_temp.keys(:'q'::jsonb #> '{items,0,report}', 'target social targetId reason message claim text photo venue count contacts')
   and exists (select 1 from jsonb_array_elements(:'q'::jsonb -> 'items') x where x #>> '{report,text}' = 'Paskudna treść opinii' and x #>> '{report,count}' = '2' and x #> '{report,contacts}' = '["k•••@t•••.test"]'
     and pg_temp.call(:A, 'admin.queue.reveal', jsonb_build_object('itemId', x ->> 'id')) = '{"name":null,"phone":null,"emails":["ktos@tapi.test"]}')
   and :'q' not like '%Zając%');

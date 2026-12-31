@@ -26,15 +26,22 @@ const NUMBERS = '"Będzie o |(talks|friends)\\..*(\\.no|\\.readTo): \\d+ ↔ \\d
 /**
  * Where the two may say something else, and why it does no harm: Ania is the admin of the demo from the first second;
  * two entries of one tap have the same moment; the live client always sends a key; the live `last seen` waits for
- * `session.get`; the export tells the same story in the words of its own tables; messages are numbered through all
- * conversations in the database and inside each one in the demo; news of a decision waits for "undo", so its place in the
- * exported inbox depends on how fast the run was; „Będzie o…” carries the minute of its run.
+ * `session.get`; the export tells the same story in the words of its own tables, and the demo forgets a review together
+ * with its venue; messages are numbered through all conversations in the database and inside each one in the demo; news of
+ * a decision waits for "undo", so its place in the inbox depends on how fast the run was; „Będzie o…” carries the minute
+ * of its run.
  */
-const HARMLESS = new RegExp(`${RANDOM}|Ania profile\\.acceptTerms |"(first_)?visit" ↔ "(first_)?visit"|\\.key: null ↔|\\.lastSeenAt: |account\\.export \\.data\\.(rooms\\[\\d+\\]\\.room|messages\\[\\d+\\]\\.(room|content\\..*)|venues|reports\\[0\\]\\.email|phones|consents|applications|reactions|pollVotes|inbox\\[\\d+\\]\\.(title|body)): |${NUMBERS}`);
+const HARMLESS = new RegExp(`${RANDOM}|Ania profile\\.acceptTerms |"(first_)?visit" ↔ "(first_)?visit"|\\.key: null ↔|\\.lastSeenAt: |account\\.export \\.data\\.(rooms\\[\\d+\\]\\.room|messages\\[\\d+\\]\\.(room|content\\..*)|venues|reports\\[0\\]\\.email|phones|consents|applications|reactions|reviews|pollVotes(\\[\\d+\\]\\..*)?|stories\\[\\d+\\]\\.photo|inbox\\[\\d+\\]\\.(title|body)): |${NUMBERS}`);
 /** The moments when days get mixed up: just before and after midnight, before the tapping day turns at 5:00, both clock changes. */
 const MOMENTS = process.env.TAPI_CLOCKS === 'all'
   ? ['2026-12-31T22:50:00Z', '2027-01-04T23:30:00Z', '2027-02-01T03:55:00Z', '2027-03-28T00:30:00Z', '2027-03-28T01:10:00Z', '2027-10-31T00:20:00Z', '2027-10-31T01:20:00Z']
   : ['2027-01-04T23:30:00Z'];
+
+/** Compared on evenings of their own: `firma-zgodnosc`, `wyglad-zgodnosc` and `miasto-zgodnosc`. */
+const ELSEWHERE = new Set([
+  'venues.cards', 'venues.viewed', 'biz.photos.setLook', 'biz.results.setBill', 'biz.redeem.recent', 'biz.stickers.order', 'biz.plan.setRenewal',
+  'biz.invoices.list', 'biz.invoices.data', 'biz.invoices.saveData',
+]);
 
 describe('the same evening at another hour', { skip: ready ? false : 'no PostgreSQL to test on' }, () => {
   for (const moment of MOMENTS) {
@@ -97,7 +104,7 @@ describe('demo and live agree', { skip: ready ? false : 'no PostgreSQL to test o
   });
 
   test('every method worked at least once and refused at least once', () => {
-    const missing = (test) => Object.keys(METHODS).filter((method) => !METHODS[method].edge && !BUILDING.has(method) && !live.steps.some((one) => one.method === method && test(one)));
+    const missing = (test) => Object.keys(METHODS).filter((method) => !METHODS[method].edge && !BUILDING.has(method) && !ELSEWHERE.has(method) && !live.steps.some((one) => one.method === method && test(one)));
     // The demo lives on one phone. Signing out another one is tried on real two in `telefon.test.mjs`.
     assert.deepEqual(missing((one) => 'value' in one).filter((method) => method !== 'account.signOutDevice'), []);
     // These take nothing that could be wrong and are open to everybody.
@@ -125,7 +132,7 @@ describe('demo and live agree', { skip: ready ? false : 'no PostgreSQL to test o
     assert.deepEqual(lost.broken, []);
     assert.deepEqual(apart(live, lost), []);
     // Two things may differ: the log says twice that contact details were shown twice, and news of a decision waits for "undo".
-    const fair = new RegExp(`admin\\.audit\\.list |inbox\\.list \\.items: |account\\.export \\.data\\.inbox\\[\\d+\\]\\.(title|body): |\\.history: |\\.unread: |\\.inbox: |${NUMBERS}|${RANDOM}`);
+    const fair = new RegExp(`admin\\.audit\\.list |inbox\\.list \\.items(: |\\[)|account\\.export \\.data\\.inbox\\[\\d+\\]\\.(title|body|read): |stories\\[\\d+\\]\\.photo: |\\.history: |\\.unread: |\\.inbox: |${NUMBERS}|${RANDOM}`);
     const wrong = lost.steps.flatMap((one, i) => ('value' in one && 'value' in live.steps[i] ? differences(plain(live.steps[i].value), plain(one.value)).map((what) => `${name(one, i)} ${what}`) : []));
     assert.deepEqual(wrong.filter((what) => !fair.test(what)), []);
   });

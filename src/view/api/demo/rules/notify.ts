@@ -49,20 +49,22 @@ export interface Message {
 }
 
 const TALK_KINDS: ReadonlySet<NotificationKind> = new Set<NotificationKind>(['room_message', 'pair_message', 'crew_message', 'talk_mention']);
+/** Let in, by a friend or by whoever leads the group. */
+const ENTRY_KINDS: ReadonlySet<NotificationKind> = new Set<NotificationKind>([...TALK_KINDS, 'talk_added', 'group_accepted']);
 const isAbout = ({ link }: NotificationRow, talkId: Id): boolean =>
   (link.to === 'talk' && link.talkId === talkId) || (link.to === 'room' && link.roomId === talkId);
 
 /** The person has looked in: the entry is read, and so is the one that said they were added. One about a message after `upTo` stays. */
 export function readEntries(ctx: Ctx, talkId: Id, personId: Id, upTo = Infinity): void {
   for (const row of ctx.db.by('notifications', 'personId', personId)) {
-    if (row.read || !(TALK_KINDS.has(row.kind) || row.kind === 'talk_added') || !isAbout(row, talkId)) continue;
+    if (row.read || !ENTRY_KINDS.has(row.kind) || !isAbout(row, talkId)) continue;
     if ((ctx.db.get('roomMessages', row.messageId ?? '')?.no ?? 0) <= upTo) ctx.db.patch('notifications', row.id, { read: true });
   }
 }
 /** The conversation is not there any more, for one person or, when nobody is named, for all. */
 export function dropEntries(ctx: Ctx, talkId: Id, personId?: Id): void {
   for (const row of personId === undefined ? ctx.db.all('notifications') : ctx.db.by('notifications', 'personId', personId)) {
-    if ((TALK_KINDS.has(row.kind) || row.kind === 'talk_added') && isAbout(row, talkId)) ctx.db.remove('notifications', row.id);
+    if (ENTRY_KINDS.has(row.kind) && isAbout(row, talkId)) ctx.db.remove('notifications', row.id);
   }
 }
 

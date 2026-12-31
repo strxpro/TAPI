@@ -74,6 +74,7 @@ export const session: Handlers = {
       if (privacy) {
         const { friendsSeeVisits = ctx.me.privacy.friendsSeeVisits, inFriendsRanking = ctx.me.privacy.inFriendsRanking, findableByHandle = ctx.me.privacy.findableByHandle ?? true, friendsSeePlaces = ctx.me.privacy.friendsSeePlaces ?? true } = privacy;
         change.privacy = { friendsSeeVisits, inFriendsRanking, findableByHandle, friendsSeePlaces };
+        for (const [key, value] of Object.entries(change.privacy)) check.oneOf(`privacy.${key}`, value, [true, false]);
       }
       if (phone !== undefined) change.phone = check.phone('phone', phone);
       if (city !== undefined) {

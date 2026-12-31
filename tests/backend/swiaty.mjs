@@ -126,11 +126,12 @@ export async function demoWorld({ empty = false } = {}) {
     const gone = Object.entries(seed(clock(), more)).map(([table, rows]) => [table, Object.fromEntries(rows.map((row) => [row.id, table === 'spots' ? { ...row, cover: null } : null]))]);
     storage.set('demo.state', JSON.stringify({ version: 1, overlay: Object.fromEntries(gone), packs: Object.keys(PACKS) }));
   }
-  const api = await createEngine({
+  const options = {
     now: clock,
     storage: { get: (key) => storage.get(key) ?? null, set: (key, value) => void (value === null ? storage.delete(key) : storage.set(key, value)) },
     shrink: async (_, purpose) => ({ dataUrl: 'data:image/jpeg;base64,AAAA', ...sizeOf(purpose), color: '#445566' }),
-  });
+  };
+  let api = await createEngine(options);
   const ids = {};
   let inside = null;
   return {
@@ -147,6 +148,15 @@ export async function demoWorld({ empty = false } = {}) {
     },
     async makeAdmin() {},
     async rest() {},
+    /** What happens by itself, happens here before the next call. */
+    async tick() {},
+    /** The account is a month old. What takes a week cannot take it in a test, so the saved state is changed and read again. */
+    async grow(name) {
+      const state = JSON.parse(storage.get('demo.state'));
+      state.overlay.people[ids[name]].createdAt = new Date(clock() - 30 * DAY).toISOString();
+      storage.set('demo.state', JSON.stringify(state));
+      api = await createEngine(options);
+    },
     async photo(name, purpose) {
       return (await this.phone(name)).media.upload(new Blob(['x'], { type: 'image/jpeg' }), purpose);
     },
@@ -195,13 +205,19 @@ export async function liveWorld(shim, { probing = true, fetch: ask = fetch } = {
     async rest() {
       await shim.sql("delete from public.rate_counters where bucket in ('writes', 'codes')");
     },
+    async tick() {
+      await shim.sql('select private.tick()');
+    },
+    async grow(name) {
+      await shim.sql("update public.profiles set created_at = created_at - interval '30 days' where id = $1", [ids[name]]);
+    },
     async makeAdmin(name) {
       await shim.sql('insert into public.app_admins (user_id) values ($1) on conflict do nothing', [ids[name]]);
     },
     /** There is no canvas here to draw the picture again, so the file goes in the way storage-js would send it. */
     async photo(name, purpose) {
       const { auth } = await this.phone(name);
-      const bucket = ['room', 'document', 'menu_scan', 'talk', 'talk_picture'].includes(purpose) ? 'private' : 'public';
+      const bucket = ['room', 'document', 'menu_scan', 'talk', 'talk_picture', 'moment', 'capsule'].includes(purpose) ? 'private' : 'public';
       const path = `${purpose}/${crypto.randomUUID()}.jpg`;
       const answer = await fetch(`${shim.url}/storage/v1/object/${bucket}/${path}`, {
         method: 'POST', body: 'x', headers: { authorization: `Bearer ${await auth.token()}`, 'content-type': 'image/jpeg' },
@@ -280,7 +296,7 @@ const refusalOf = ({ code, details }) => ({
 /** Values worth a look when they differ; ids, codes, moments and file names replaced by a word. */
 export function plain(value, key = '') {
   // The two of a pair have no order: there is no owner, and both came in at the same moment.
-  if (value?.kind === 'pair' && value.people) value = { ...value, people: value.people.toSorted((a, b) => a.name.localeCompare(b.name)) };
+  if (value?.kind === 'pair' && value.people) value = { ...value, people: value.people.toSorted((a, b) => (a.person ?? a).name.localeCompare((b.person ?? b).name)) };
   if (Array.isArray(value)) return value.map((one) => plain(one, key));
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, one]) => [k, plain(one, k)]));
   if (typeof value !== 'string') return value;
