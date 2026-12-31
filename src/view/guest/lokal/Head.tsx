@@ -10,6 +10,7 @@ import { Icon, IconButton, Nazwa, ZnakLokalu, zoom } from '../../kit';
 import { pressOf } from '../../kit/press';
 import { calm, clamp, lerp } from '../../motion';
 import { router, sheets } from '../../shell/app';
+import { useAlbum } from './album';
 import { copy } from './copy';
 import { InFrame } from './InFrame';
 import { useKeep } from './parts';
@@ -74,6 +75,7 @@ export function Head({ venue, box, travel }: { venue: Shown; box: RefObject<HTML
   const { keep, on } = useKeep(venue);
   const { logo, bar } = travel;
   const photos = venue.photos?.length ?? 0;
+  const inGallery = useAlbum(venue).length;
   const front = venue.cover ?? venue.photos?.[0] ?? null;
   // A photo that has only just come must not be asked for by the first touch of a hurried finger.
   const [ready, setReady] = useState(false);
@@ -97,7 +99,7 @@ export function Head({ venue, box, travel }: { venue: Shown; box: RefObject<HTML
         onClick={(event) => router.push('guest.photos', { venueId: venue.id }, pressOf(event, event.currentTarget, `photo-${venue.id}-0`))}
       >
         <InFrame photo={front} kind={venue.kind} alive />
-        {photos > 1 ? <span className="l-count"><Icon name="image" size={16} weight={2.1} />{photos}</span> : null}
+        {inGallery > 1 ? <span className="l-count"><Icon name="image" size={16} weight={2.1} />{inGallery}</span> : null}
       </button>
     </>
   );

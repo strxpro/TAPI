@@ -2,7 +2,7 @@
 import places from './krakow.json';
 import p0 from './krakow/cukiernia-cichowscy-1.avif';
 import p1 from './krakow/karma-1.avif';
-import p2 from './krakow/hamsa-dom.avif';
+import p2 from './krakow/hamsa-1.avif';
 import p3 from './krakow/emalia-zablocie-1.avif';
 import p4 from './krakow/harris-piano-jazz-bar-2.avif';
 import p5 from './krakow/alchemia-1.avif';
@@ -17,7 +17,7 @@ export default {
   files: {
     'cukiernia-cichowscy-1': p0,
     'karma-1': p1,
-    'hamsa-dom': p2,
+    'hamsa-1': p2,
     'emalia-zablocie-1': p3,
     'harris-piano-jazz-bar-2': p4,
     'alchemia-1': p5,

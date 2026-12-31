@@ -50,7 +50,8 @@ THING = {'pin': [0.7, 0.8, 0.72], 'full': [0.66, 0.68, 0.8]}
 LOOK = {
     'zamkowa': {'first': 2, 'cut': 'zamkowa-1', 'pose': PIZZA, 'grounds': {1: '#ffc93d', 4: '#ff8a66', 7: '#7fd0ff'}},
     'english-pub': {'first': 1, 'cut': '-cut'},
-    'muzeum-morcinka': {'first': 1, 'cut': 'muzeum-morcinka-2-cut', 'pose': {'pin': [0.52, 0.82, 0.86], 'full': [0.5, 0.74, 0.86]}},
+    'muzeum-morcinka': {'first': 1, 'cut': 'muzeum-morcinka-2-cut', 'pose': {'pin': [0.7, 0.84, 0.5], 'full': [0.76, 0.8, 0.46]}},
+    'hamsa': {'first': 2},
     'terrazza-di-dante': {'first': 2, 'cut': '-cut'},
     'kawiarnia-2-pietro': {'first': 2, 'cut': 'sample/rzecz-kawa', 'pose': THING},
     'cukiernia-bajka': {'first': 2, 'cut': 'sample/rzecz-tort', 'pose': THING},
@@ -185,7 +186,8 @@ def town(folder, path):
     for place in places:
         key, look = place['id'], LOOK.get(place['id'], {})
         first = look.get('first', 1) - 1
-        order = [first, *(n for n in range(len(place['photos'])) if n != first)]
+        # The main one, then what is really there, then the pictures of the mood.
+        order = [first, *sorted((n for n in range(len(place['photos'])) if n != first), key=lambda n: place['photos'][n]['kind'] != 'place')]
         photos = []
         for n in order:
             p = place['photos'][n]
