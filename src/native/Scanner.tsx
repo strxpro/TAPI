@@ -7,7 +7,7 @@ import type { ScanRequest, ScanResult } from '../bridge/protocol';
 import { playPattern } from './feel';
 import { copy } from './phone';
 
-const INK = '#10241F';
+const INK = '#1C1626';
 const WHITE = '#FFFFFF';
 const SUN = '#FFCB1F';
 /** The papers of the city: the trail of the ball and the rings that run out of a read code. */

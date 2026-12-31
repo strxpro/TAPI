@@ -12,11 +12,11 @@ const WRONG = 2200;
 /** How long the window hugs a read code before the scanner leaves. */
 const HOLD = 420;
 /** The papers of the city: the trail of the ball and the rings that run out of a read code. */
-const TRAIL = ['#FF6F43', '#FF9CC9', '#AB9BFF', '#5CC3F8', '#4FD795'];
+const TRAIL = ['#FF6F43', '#FF9CC9', '#AB9BFF', '#5CC3F8', '#C6F24B'];
 
 /* The camera fills the phone. Round the window lies coloured glass: the shadow of the window, so both move as one thing. */
 const STYLE = `
-.tp-scan{position:fixed;inset:0;z-index:2147483000;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;background:#10241F;color:#10241F;opacity:0;transition:opacity .18s ease-out;font:560 17px/1.3 "TAPI Sans",system-ui,sans-serif}
+.tp-scan{position:fixed;inset:0;z-index:2147483000;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;background:#1C1626;color:#1C1626;opacity:0;transition:opacity .18s ease-out;font:560 17px/1.3 "TAPI Sans",system-ui,sans-serif}
 .tp-scan.on{opacity:1}
 .tp-scan.none{background:var(--tp-paper)}
 .tp-scan video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -27,10 +27,10 @@ const STYLE = `
 .tp-scan.none header div{background:none;padding:6px 4px}
 .tp-scan h2{margin:0;font-size:30px;line-height:1;font-weight:900;letter-spacing:-.03em;text-wrap:balance}
 .tp-scan p{margin:5px 0 0}
-.tp-scan button{appearance:none;border:0;color:#10241F;font:800 17px/1 "TAPI Sans",system-ui,sans-serif;background:#fff;min-height:56px;padding:0 24px;border-radius:28px;transition:transform .12s ease-out;-webkit-tap-highlight-color:transparent}
+.tp-scan button{appearance:none;border:0;color:#1C1626;font:800 17px/1 "TAPI Sans",system-ui,sans-serif;background:#fff;min-height:56px;padding:0 24px;border-radius:28px;transition:transform .12s ease-out;-webkit-tap-highlight-color:transparent}
 .tp-scan button:active{transform:scale(.96)}
-.tp-scan button[aria-pressed=true]{background:#10241F;color:#fff}
-.tp-scan header button{flex:0 0 52px;padding:0;min-height:52px;border-radius:26px;font-size:0;background:linear-gradient(#fff,#fff) center/20px 3px no-repeat,linear-gradient(#fff,#fff) center/3px 20px no-repeat #10241F;rotate:45deg}
+.tp-scan button[aria-pressed=true]{background:#1C1626;color:#fff}
+.tp-scan header button{flex:0 0 52px;padding:0;min-height:52px;border-radius:26px;font-size:0;background:linear-gradient(#fff,#fff) center/20px 3px no-repeat,linear-gradient(#fff,#fff) center/3px 20px no-repeat #1C1626;rotate:45deg}
 .tp-scan section{position:absolute;left:50%;top:52%;width:min(320px,100vw - 80px,40vh);aspect-ratio:1;margin:0;translate:-50% -50%;transition:transform .34s cubic-bezier(.2,1.5,.4,1)}
 .tp-scan section::before{content:"";position:absolute;inset:0;border-radius:22%;box-shadow:0 0 0 200vmax var(--tp-paper);opacity:.3;transition:opacity .2s}
 .tp-scan svg{position:absolute;inset:-8%;width:116%;height:116%;overflow:visible;fill:none;stroke-linecap:round}
@@ -55,7 +55,7 @@ const marks = (): string => [
   // The ball of the welcome runs round the window; behind it every paper of the city leaves its trace.
   ...[0, 50].flatMap((from) => [
     ...[...TRAIL].reverse().map((colour, n) => `${EDGE_PATH} class="t" stroke="${colour}" style="--l:3;--o:${-(from + n * 3.4)}"/>`),
-    `${EDGE_PATH} class="t" stroke="#10241F" style="--l:.01;--o:${-(from + TRAIL.length * 3.4 + 1.4)};stroke-width:19"/>`,
+    `${EDGE_PATH} class="t" stroke="#1C1626" style="--l:.01;--o:${-(from + TRAIL.length * 3.4 + 1.4)};stroke-width:19"/>`,
   ]),
 ].join('');
 

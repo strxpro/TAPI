@@ -19,7 +19,7 @@
 .bv-open, .bv-photo-do { position: absolute; display: inline-flex; align-items: center; gap: 7px; min-height: 32px; padding: 6px 12px; border-radius: 11px; background: rgba(255, 255, 255, .94); color: #16181c; font-size: var(--t-small); font-weight: 600; line-height: 1.2; box-shadow: 0 6px 16px -10px rgba(22, 24, 28, .6); }
 .bv-open { left: 12px; bottom: 12px; max-width: calc(100% - 90px); }
 .bv-open::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: #9a9ca1; }
-.bv-open[data-on]::before { background: #2f7a5c; }
+.bv-open[data-on]::before { background: var(--full); }
 .bv-photo-do { right: 12px; bottom: 12px; }
 .bv-photo:not(:has(.k-photo)) .bv-photo-do { bottom: 12px; }
 .bv-photo:not(:has(.k-photo)) .bv-open { bottom: auto; top: 12px; }

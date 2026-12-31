@@ -39,42 +39,42 @@ export interface MapColors {
 }
 
 /**
- * Kraków on fresh paper: a living river, the green ring of Planty, warm houses with a side to them. The ice over
+ * Kraków on fresh paper: a living river, the light green ring of Planty, warm houses with a side to them. The ice over
  * the rest is cold and blue, so that one look tells what has been found. At night the roofs turn violet and the walls under them glow
  * like lit windows; never black. Letters keep 4.5 : 1 on every one of these fields: map.test.ts.
  */
 export const GUEST_LIGHT: MapColors = {
-  land: '#e9f7e1',
-  park: '#9de07c',
-  meadow: '#c9efb4',
-  sand: '#ffe7a0',
-  water: '#4db8ff',
+  land: '#f6f3ff',
+  park: '#b4ee7a',
+  meadow: '#dcf6b4',
+  sand: '#ffe88f',
+  water: '#4fc3ff',
   bank: '#2f9be6',
-  shine: '#8ad3ff',
-  wall: '#ee8a63',
+  shine: '#8fdcff',
+  wall: '#f58a63',
   roofs: ['#ffc59c', '#ffdc9a', '#ffb29a'],
   roadMain: '#ffffff',
   roadStreet: '#ffffff',
-  roadPath: '#f8fdf4',
-  roadEdge: '#d3ebc6',
-  rail: '#b9d3ae',
-  labelDistrict: '#10241f',
-  labelStreet: '#2c463e',
+  roadPath: '#fdfbff',
+  roadEdge: '#ddd6f2',
+  rail: '#c3bade',
+  labelDistrict: '#1c1626',
+  labelStreet: '#40364f',
   labelWater: '#052f52',
   labelHalo: '#ffffff',
-  waterHalo: '#8ad3ff',
+  waterHalo: '#8fdcff',
   fog: '#a9d0f2',
   crack: '#ffffff',
   iceSide: '#2f78b8',
   trail: '#2c36f0',
-  route: '#10241f',
+  route: '#1c1626',
   routeEdge: '#ffffff',
 };
 
 export const GUEST_DARK: MapColors = {
-  land: '#1a2946',
-  park: '#1f6a4c',
-  meadow: '#1c4a48',
+  land: '#251f45',
+  park: '#2f4f8a',
+  meadow: '#2b3a6c',
   sand: '#7a6a4e',
   water: '#1a5fa8',
   bank: '#16477e',
@@ -94,7 +94,7 @@ export const GUEST_DARK: MapColors = {
   fog: '#4a6ea9',
   crack: '#a9cbff',
   iceSide: '#14213f',
-  trail: '#8ff0c4',
+  trail: '#ff9ec4',
   route: '#ffe27a',
   routeEdge: '#111c33',
 };

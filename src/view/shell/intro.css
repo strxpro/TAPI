@@ -6,5 +6,5 @@
 
 /* Before the first script, and until the first picture: the splash of the phone goes on (app.json, the same two colours; no property is known yet). */
 html:not([data-theme]), html:not([data-theme]) body, html[data-splash], html[data-splash] body { background: #FFD11D; }
-html[data-theme=dark][data-splash], html[data-theme=dark][data-splash] body { background: #10241F; }
-@media (prefers-color-scheme: dark) { html:not([data-theme]), html:not([data-theme]) body { background: #10241F; } }
+html[data-theme=dark][data-splash], html[data-theme=dark][data-splash] body { background: #1C1626; }
+@media (prefers-color-scheme: dark) { html:not([data-theme]), html:not([data-theme]) body { background: #1C1626; } }

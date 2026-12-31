@@ -36,7 +36,7 @@ import { voice } from './voice';
 const VIEW: number = require('../../assets/app.html');
 /** The two colours of the splash (app.json): the first picture of the view stands on the same one. */
 const SUN = '#FFD11D';
-const INK = '#10241F';
+const INK = '#1C1626';
 const splash = (): Chrome => (scheme() === 'dark' ? { statusBar: 'light', background: INK } : { statusBar: 'dark', background: SUN });
 interface Chrome {
   statusBar: 'light' | 'dark';

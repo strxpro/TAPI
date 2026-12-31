@@ -16,7 +16,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '../..');
 const SUN = '#FFDA2A';
-const INK = '#10241F';
+const INK = '#1C1626';
 
 const drawing = async (name) => (await readFile(join(HERE, 'svg', `${name}.svg`), 'utf8')).replace(/ (width|height)="[\d.]+"/g, '');
 const ios = await drawing('ikona-ios');
