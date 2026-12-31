@@ -2,9 +2,9 @@
 .l-google { position: relative; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 34px; width: 100%; min-height: 204px; padding: 20px; overflow: hidden; border-radius: var(--r-card); background: var(--glow); color: var(--ink); text-align: left; isolation: isolate; transition: transform var(--press) var(--ease); }
 .l-google:active { transform: scale(.985); }
 .l-google > strong { display: block; max-width: 7.4em; font-family: var(--font-head); font-size: calc(30px + var(--more)); font-weight: 900; letter-spacing: -.025em; line-height: 1; text-wrap: balance; }
-.l-google > small { max-width: 38%; font-size: .9375rem; font-weight: 700; line-height: 1.25; color: var(--sub); }
+.l-google > small { max-width: 42%; font-size: .9375rem; font-weight: 700; line-height: 1.25; color: var(--sub); }
 .l-google > small > svg { display: inline-block; margin-left: 5px; vertical-align: -.18em; }
-.l-google-pins { position: absolute; z-index: -1; right: 6px; bottom: -14px; display: flex; }
+.l-google-pins { position: absolute; z-index: -1; right: calc(-12px - var(--more) * 6); bottom: -14px; display: flex; }
 .l-google-pins > i { position: relative; display: block; margin-left: -34px; color: var(--full); transform: translateY(120%) rotate(0deg); transform-origin: 50% 100%; transition: transform .62s var(--ease-spring); }
 .l-google-pins > i:nth-child(2) { z-index: 1; color: var(--ink); transition-delay: .07s; }
 .l-google-pins > i:nth-child(3) { transition-delay: .14s; }

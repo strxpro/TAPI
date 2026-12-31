@@ -8,7 +8,7 @@ import type { GoogleCard, VenueDetail } from '../../api/contract';
 import { GOOGLE_HOST, GOOGLE_PAGE } from '../../config/google';
 import { open as phone } from '../../feel/bridge';
 import { useLocale, useT } from '../../i18n/core';
-import { Button, Problem, say, SheetHead, TextButton, Wait } from '../../kit';
+import { Button, Empty, say, SheetHead, TextButton, Wait } from '../../kit';
 import type { SheetProps } from '../../shell/sheets';
 import { look } from '../../theme';
 import { googleCopy } from './google-copy';
@@ -66,7 +66,7 @@ function Sheet({ venue }: { venue: VenueDetail }) {
   return (
     <div className="l-sheet l-googlesheet">
       <SheetHead title={t('title')} sub={venue.name} />
-      {silent && !height ? <Problem icon="star" title={t('silent')} {...(maps && { next: maps })}>{t('silentText')}</Problem> : (
+      {silent && !height ? <div role="status"><Empty icon="star" title={t('silent')} {...(maps && { next: maps })}>{t('silentText')}</Empty></div> : (
         <>
           <p className="l-googlesheet-whose">{t('whose')}</p>
           {height ? null : <Wait blocks={[0.6, 2, 1.4]} />}
