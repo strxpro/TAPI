@@ -235,7 +235,10 @@ for (const [name, size] of [['zwykły telefon', { width: 390, height: 844 }], ['
     await standing(h);
     const grip = top(h).locator('.grip');
     await expect(grip).toHaveCount(1);
-    expect((await grip.boundingBox()).width).toBeGreaterThanOrEqual(44);
+    // At rest: a small tab in the edge that a thumb hits without aiming, no wheel and no word on the map.
+    for (const half of await grip.getByRole('button').all()) expect(Math.min(...Object.values(await half.boundingBox()).slice(2))).toBeGreaterThanOrEqual(44);
+    await expect(grip.locator('.grip-tab')).toBeVisible();
+    await expect(top(h).locator('.dial')).toBeHidden();
     // Down to the whole city, and the dial goes away when the thumb does.
     await h.drag(grip, [0, 300], { ms: 300, rest: 120 });
     await expect(dial(h)).toHaveAttribute('aria-valuetext', 'Miasto');
@@ -245,7 +248,8 @@ for (const [name, size] of [['zwykły telefon', { width: 390, height: 844 }], ['
     // One movement up: every level is said on the way.
     const thumb = await h.finger(grip);
     const said = [];
-    const reach = (await grip.boundingBox()).y + 84 - 28;
+    const box = await grip.boundingBox();
+    const reach = box.y + box.height / 2 - 28;
     const whole = Math.min(420, reach);
     for (let i = 1; i <= 26; i++) {
       await thumb.move(0, -(whole * 0.885) / 26, 24);
@@ -256,6 +260,8 @@ for (const [name, size] of [['zwykły telefon', { width: 390, height: 844 }], ['
     expect(said).toEqual(['Miasto', 'Dzielnica', 'Ulica', 'Drzwi']);
     await h.wait(400);
     await expect(rolled(h)).toHaveCount(1);
+    // One name at a time.
+    expect(await top(h).locator('.dial-name').evaluateAll((all) => all.filter((one) => getComputedStyle(one).visibility === 'visible').length)).toBe(1);
     const felt = await h.page.evaluate(() => window.__feelLog.map((one) => one.name ?? one));
     expect(felt.filter((one) => one === 'przeskok').length).toBeGreaterThan(10);
     expect(felt.filter((one) => one === 'klocek').length).toBeGreaterThanOrEqual(2);
