@@ -1,7 +1,7 @@
 /** „Nagrody”: what the points can buy now, what is nearly there. Without an account: what waits in this town. */
 import { useState } from 'react';
-import { useQuery, useTown } from '../../api';
-import type { Offer } from '../../api/contract';
+import { FIRST_TOWN, useQuery, useTown } from '../../api';
+import type { Offer, Town } from '../../api/contract';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
 import { Empty, Offline, Problem, TextButton, Wait, Wiersz } from '../../kit';
@@ -20,27 +20,32 @@ export default function Rewards({ session }: CardProps) {
   const { legal } = glossary[useLocale()];
   const { me } = session;
   const own = Boolean(me?.termsAccepted && !me.blocked);
+  const here = useTown().town;
+  /** Nothing in this town: the rewards of the one where there are some, without leaving it. */
+  const [away, setAway] = useState(false);
+  const at = { town: away ? FIRST_TOWN : here, onAway: () => setAway(true) };
   const points = useQuery('points.get', {}, { enabled: own });
   if (own && points.status === 'loading') return <Wait rows={5} />;
   if (own && points.status === 'error') return points.error.code === 'offline' ? <Offline onAgain={points.refetch} /> : <Problem title={t('pointsFailed')} onAgain={points.refetch}>{t('again')}</Problem>;
   return (
     <div className="me-card">
-      {own ? <Afford balance={points.data?.balance ?? 0} /> : <><Waiting /><Outside session={session} title={t('prizesTitle')} text={t('prizesStranger')} reason="coupon" /></>}
+      {own ? <Afford balance={points.data?.balance ?? 0} {...at} /> : <><Waiting {...at} /><Outside session={session} title={t('prizesTitle')} text={t('prizesStranger')} reason="coupon" /></>}
       <Group note={`${legal.noPointsForReviews} ${legal.alcohol}`}>{null}</Group>
     </div>
   );
 }
 
+interface Where { town: Town; onAway(): void }
+
 /** For somebody without an account: the same rewards, without a word about points that nobody has yet. */
-function Waiting() {
+function Waiting({ town, onAway }: Where) {
   const t = useT(copy);
   const f = useFormat();
-  const { town } = useTown();
   const list = useQuery('coupons.list', { town: town.id });
   if (list.status === 'loading') return <Wait rows={3} />;
   if (list.status === 'error') return <Problem title={t('prizesFailed')} onAgain={list.refetch}>{t('again')}</Problem>;
   const items = [...list.data.items].sort((a, b) => a.cost - b.cost).slice(0, READY);
-  if (!items.length) return <Nothing />;
+  if (!items.length) return <Nothing town={town} onAway={onAway} />;
   return (
     <Group title={t('inTown', { town: f.pick(town.name) })}>
       {items.map((offer) => (
@@ -49,12 +54,12 @@ function Waiting() {
     </Group>
   );
 }
-function Nothing() {
+function Nothing({ town, onAway }: Where) {
   const t = useT(copy);
   const f = useFormat();
-  const { town } = useTown();
+  const there = useQuery('coupons.list', { town: FIRST_TOWN.id }, { enabled: town.id !== FIRST_TOWN.id }).data?.items.length;
   return (
-    <Empty icon="crown" title={t('noPrizes')} next={{ name: t('otherTown'), onPress: () => void sheets.open('town', {}) }}>{t('noPrizesText', { town: f.pick(town.name) })}</Empty>
+    <Empty icon="crown" title={t('noPrizes')} next={there ? { name: t('prizesThere'), onPress: onAway } : { name: t('otherTown'), onPress: () => void sheets.open('town', {}) }}>{t('noPrizesText', { town: f.pick(town.name) })}</Empty>
   );
 }
 
@@ -76,10 +81,10 @@ function Prize({ offer, balance }: { offer: Offer; balance: number }) {
   );
 }
 
-function Afford({ balance }: { balance: number }) {
+function Afford({ balance, town, onAway }: Where & { balance: number }) {
   const t = useT(copy);
   const f = useFormat();
-  const { town } = useTown();
+  const here = useTown().town;
   const [whole, setWhole] = useState(false);
   const ready = useQuery('coupons.list', { claimable: true, town: town.id });
   const all = useQuery('coupons.list', { town: town.id });
@@ -90,12 +95,12 @@ function Afford({ balance }: { balance: number }) {
   const now = [...ready.data.items].sort((a, b) => a.cost - b.cost);
   const near = all.data.items.filter(({ my, cost }) => my.why === 'points' && cost > balance).sort((a, b) => a.cost - b.cost).slice(0, NEAR);
   if (!now.length && !near.length) {
-    return <Nothing />;
+    return <Nothing town={town} onAway={onAway} />;
   }
   return (
     <>
       {now.length ? (
-        <Group title={t('afford')}>
+        <Group title={town.id === here.id ? t('afford') : t('inTown', { town: f.pick(town.name) })}>
           {(whole ? now : now.slice(0, READY)).map((offer) => <Prize key={offer.id} offer={offer} balance={balance} />)}
           {!whole && now.length > READY ? <TextButton onPress={() => setWhole(true)}>{t('morePrizes', { count: now.length - READY })}</TextButton> : null}
         </Group>

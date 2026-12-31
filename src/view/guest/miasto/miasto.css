@@ -191,6 +191,12 @@
 .od-ours button:active { transform: scale(.96); }
 .od-ours b { min-width: 0; font-size: 1.1875rem; font-weight: 880; line-height: 1.05; letter-spacing: -.02em; overflow-wrap: break-word; }
 .od-ours svg { flex: none; }
+.od-ours button > span { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.od-ours small { font-size: var(--t-small); font-weight: 650; }
+.od-found { display: flex; flex-direction: column; gap: 6px; }
+/* While somebody types: one under another, as wide as the field. */
+.od-ours[data-found] { min-height: 0; grid-template-columns: 1fr; }
+.od-town-row[data-bare] :is(b, svg) { color: var(--sub); font-weight: 600; }
 .od-town-row > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .od-town-row b { font-size: var(--t-row); font-weight: 700; line-height: 1.25; }
 .od-town-row small { font-size: var(--t-small); color: var(--sub); }

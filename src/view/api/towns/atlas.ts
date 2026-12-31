@@ -128,7 +128,13 @@ export class Atlas {
       else if (starts.length < limit && names.some((name) => name.joined.startsWith(joined))) starts.push(n);
       else if (inside.length < limit && names.some((name) => name.spaced.includes(` ${q}`))) inside.push(n);
     }
-    return [...exact, ...starts, ...inside].slice(0, limit).map((n) => this.#open(n));
+    return this.#oursFirst([...exact, ...starts, ...inside]).slice(0, limit).map((n) => this.#open(n));
+  }
+
+  /** „Santa Teresa” is a town in Abruzzo to the letter, but our places are in Santa Teresa Gallura. */
+  #oursFirst(found: readonly number[]): number[] {
+    const ours = (n: number) => WITH_PLACES.includes(this.#ids[n] ?? '');
+    return [...found.filter(ours), ...found.filter((n) => !ours(n))];
   }
 
   /** For a name `search` does not know: towns one slip away („Pszcyna”, „skoczuw”), two in a long name, the closest first, then the biggest. */

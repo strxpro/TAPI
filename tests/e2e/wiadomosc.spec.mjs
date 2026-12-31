@@ -76,7 +76,9 @@ test('lokal z listy: nikt tu nie czyta, jest telefon i zaproszenie', phone, asyn
   await signIn(h);
   await venue(h, 'v-cukiernia-bajka');
   await block(h).scrollIntoViewIfNeeded();
-  await expect(block(h)).toContainText('Tu jeszcze nikt nie czyta wiadomości');
+  await expect(block(h)).toContainText('Wiadomości nikt tu jeszcze nie czyta');
+  // What can be done there comes before anything to read.
+  expect(await block(h).evaluate((el) => el.compareDocumentPosition(el.parentElement.querySelector('[data-part=hours]')) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTruthy();
   await h.tap(block(h).getByRole('button', { name: 'Zadzwoń' }));
   await expect.poll(() => h.calls('open.url').at(-1)?.params.url ?? '').toContain('tel:');
   await h.tap(block(h).getByRole('button', { name: 'Zaproś ten lokal' }));

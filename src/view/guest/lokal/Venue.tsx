@@ -89,7 +89,8 @@ function Page({ venue, active, refetch, roll }: { venue: Shown; active: boolean;
       <Words venue={venue} />
       {whole ? (
         <>
-          {whole.listed ? <Ways venue={whole} /> : <><Missing venue={whole} /><Rewards venue={whole} /></>}
+          {/* Nobody reads letters there, but a call and an invitation work at once: they come before anything to read. */}
+          {whole.listed ? <><Ways venue={whole} /><Letter venue={whole} /></> : <><Missing venue={whole} /><Rewards venue={whole} /></>}
           {canBook(whole) ? <Table venue={whole} /> : null}
           {hasMenuPart(whole) ? <MenuPart venue={whole} /> : null}
           <Going venue={whole} />
@@ -97,8 +98,6 @@ function Page({ venue, active, refetch, roll }: { venue: Shown; active: boolean;
           <Google venue={whole} />
           <Hours venue={whole} />
           <Place venue={whole} active={active} />
-          {/* Nobody reads letters there, so that comes after everything the place says about itself. */}
-          {whole.listed ? <Letter venue={whole} /> : null}
           {whole.listing ? <Listing venue={whole} listing={whole.listing} /> : null}
         </>
       ) : <Wait blocks={[1.1, 1.4, 1]} />}

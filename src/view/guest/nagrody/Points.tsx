@@ -1,6 +1,6 @@
 /** Points: how much there is, how far to the next level, what it can be swapped for, and where every one of them came from. */
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { data, requireSession, useCountdown, usePages, useProblem, useQuery, useSession, useTown } from '../../api';
+import { data, FIRST_TOWN, requireSession, useCountdown, usePages, useProblem, useQuery, useSession, useTown } from '../../api';
 import type { Claim, LedgerEntry, LedgerReason, LevelProgress, Offer, Streak } from '../../api/contract';
 import { LEVELS, POINTS, TAP } from '../../config/business';
 import { useFormat, useLocale, useT } from '../../i18n/core';
@@ -116,10 +116,14 @@ const NEAR = 3;
 function Prizes({ balance, active }: { balance: number; active: boolean }) {
   const t = useT(copy);
   const f = useFormat();
-  const { town } = useTown();
+  const here = useTown().town;
+  /** Nothing in this town: the rewards of the one where there are some, without leaving it. */
+  const [away, setAway] = useState(false);
+  const town = away ? FIRST_TOWN : here;
   const [whole, setWhole] = useState(false);
   const ready = useQuery('coupons.list', { claimable: true, town: town.id, limit: 50 });
   const all = useQuery('coupons.list', { town: town.id, limit: 50 });
+  const there = useQuery('coupons.list', { town: FIRST_TOWN.id, limit: 50 }, { enabled: all.data?.items.length === 0 && !away }).data?.items.length;
   const mine = useQuery('coupons.mine', { status: 'active' }).data?.items ?? [];
   /** Taken a moment ago: its row lights up when the coupon is closed again. */
   const [won, setWon] = useState<string | null>(null);
@@ -136,6 +140,7 @@ function Prizes({ balance, active }: { balance: number; active: boolean }) {
     return (
       <Part title={t('noPrizes')}>
         <p className="pt-text">{t('noPrizesText', { town: f.pick(town.name) })}</p>
+        {there ? <Button icon="crown" onPress={() => { feel('klocek'); setAway(true); }}>{t('prizesThere')}</Button> : null}
         <Button size="small" look="soft" icon="pin" onPress={() => void sheets.open('town', {})}>{t('otherTown')}</Button>
       </Part>
     );
@@ -152,6 +157,7 @@ function Prizes({ balance, active }: { balance: number; active: boolean }) {
   const row = (offer: Offer) => <Prize key={offer.id} offer={offer} balance={balance} claim={mine.find((one) => one.offerId === offer.id)} won={active && won === offer.id} onShow={() => void show(offer)} />;
   return (
     <>
+      {away ? <Part title={t('prizesThere')}><p className="pt-text">{t('noPrizesText', { town: f.pick(here.name) })}</p></Part> : null}
       {held.length ? <Part title={t('mine', { count: held.length })}>{held.map(row)}</Part> : null}
       {open.length ? (
         <Part title={t('affords', { count: open.length })}>

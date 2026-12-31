@@ -16,6 +16,8 @@ test('a town with real places of ours is offered at once and comes first while t
   assert.deepEqual([...WITH_PLACES].sort(), Object.keys(LISTED).sort());
   assert.deepEqual(atlas.withPlaces().map(({ id }) => id), [...WITH_PLACES]);
   assert.equal(found('santa')[0], 'it-santa-teresa-gallura');
+  // Another town is called exactly that, but there is nothing in it yet.
+  assert.equal(found('Santa Teresa')[0], 'it-santa-teresa-gallura');
   assert.equal(found('sko')[0], 'pl-skoczow');
   assert.equal(found('cie')[0], 'pl-cieszyn');
 });

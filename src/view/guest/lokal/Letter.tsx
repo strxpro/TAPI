@@ -59,8 +59,8 @@ export function Quiet({ venue }: { venue: Shown }) {
   const site = venue.links?.website;
   return (
     <div className="l-quiet">
-      <strong role="heading" aria-level={2}>{t('quietTitle')}</strong>
-      <p>{t('quietText')} {number ? t('quietCall') : null}</p>
+      <strong role="heading" aria-level={2}>{t(number ? 'quietTitle' : 'quietAlone')}</strong>
+      <p>{number ? `${t('quietCall')} ` : null}{t('quietText')}</p>
       {number || site ? (
         <div className="l-do">
           {number ? <Button icon="phone" onPress={() => void phone.phone(number)}>{t('call')}</Button> : null}

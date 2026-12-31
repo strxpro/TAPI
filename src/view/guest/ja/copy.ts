@@ -19,7 +19,7 @@ export const copy = defineCopy({
 
     people: { one: '{count} osoba', few: '{count} osoby', many: '{count} osób' }, waiting: 'czeka na odpowiedź', left: 'jeszcze {time}',
     afford: 'Stać Cię na', soon: 'Jeszcze trochę', free: 'gratis', missing: 'brakuje {points}', morePrizes: 'Pokaż jeszcze {count}',
-    noPrizes: 'Na razie bez nagród', noPrizesText: '{town}: pojawią się, gdy lokale dodadzą oferty.', otherTown: 'Zmień miejscowość', prizesFailed: 'Nagrody się nie wczytały', pointsFailed: 'Punkty się nie wczytały', again: 'Spróbujmy jeszcze raz.',
+    noPrizes: 'Na razie bez nagród', prizesThere: 'Nagrody w Krakowie', noPrizesText: '{town}: pojawią się, gdy lokale dodadzą oferty.', otherTown: 'Zmień miejscowość', prizesFailed: 'Nagrody się nie wczytały', pointsFailed: 'Punkty się nie wczytały', again: 'Spróbujmy jeszcze raz.',
     album: 'Album miejsc', albumOf: '{seen} z {all}', albumLeft: { one: 'Zostało {count} miejsce do odkrycia', few: 'Zostały {count} miejsca do odkrycia', many: 'Zostało {count} miejsc do odkrycia' }, albumDone: 'Komplet. Znasz tu każde miejsce.', albumMore: 'Rozłóż cały album', albumAll: 'Wszystkie pieczątki', albumSeen: '{name}, odkryte', albumNew: '{name}, jeszcze nieodkryte',
     quarters: 'Odkryta mapa', quartersOf: { one: '{seen} z {count} kwartału', few: '{seen} z {count} kwartałów', many: '{seen} z {count} kwartałów' },
     ways: 'Jak zdobywasz', forFirst: 'pierwsza wizyta', forNext: 'każda następna', forWeeks: 'seria tygodni', upTo: 'do {points}',
@@ -61,7 +61,7 @@ export const copy = defineCopy({
 
     people: { one: '{count} person', other: '{count} people' }, waiting: 'waiting for an answer', left: '{time} left',
     afford: 'You can afford', soon: 'Nearly there', free: 'free', missing: '{points} to go', morePrizes: 'Show {count} more',
-    noPrizes: 'No rewards for now', noPrizesText: '{town}: they show up when venues add offers.', otherTown: 'Change town', prizesFailed: 'The rewards did not load', pointsFailed: 'Your points did not load', again: 'Let’s try again.',
+    noPrizes: 'No rewards for now', prizesThere: 'Rewards in Kraków', noPrizesText: '{town}: they show up when venues add offers.', otherTown: 'Change town', prizesFailed: 'The rewards did not load', pointsFailed: 'Your points did not load', again: 'Let’s try again.',
     album: 'Album of places', albumOf: '{seen} of {all}', albumLeft: { one: '{count} place left to discover', other: '{count} places left to discover' }, albumDone: 'Complete. You know every place here.', albumMore: 'Unfold the whole album', albumAll: 'All stamps', albumSeen: '{name}, discovered', albumNew: '{name}, not discovered yet',
     quarters: 'Uncovered map', quartersOf: { one: '{seen} of {count} block', other: '{seen} of {count} blocks' },
     ways: 'How you earn', forFirst: 'first visit', forNext: 'every next one', forWeeks: 'weeks in a row', upTo: 'up to {points}',
@@ -103,7 +103,7 @@ export const copy = defineCopy({
 
     people: { one: '{count} persona', other: '{count} persone' }, waiting: 'in attesa di risposta', left: 'ancora {time}',
     afford: 'Puoi permetterti', soon: 'Ci sei quasi', free: 'gratis', missing: 'mancano {points}', morePrizes: 'Altri premi: {count}',
-    noPrizes: 'Per ora nessun premio', noPrizesText: '{town}: arrivano quando i locali aggiungono offerte.', otherTown: 'Cambia località', prizesFailed: 'I premi non si sono caricati', pointsFailed: 'I punti non si sono caricati', again: 'Riproviamo.',
+    noPrizes: 'Per ora nessun premio', prizesThere: 'Premi a Cracovia', noPrizesText: '{town}: arrivano quando i locali aggiungono offerte.', otherTown: 'Cambia località', prizesFailed: 'I premi non si sono caricati', pointsFailed: 'I punti non si sono caricati', again: 'Riproviamo.',
     album: 'Album dei posti', albumOf: '{seen} su {all}', albumLeft: { one: 'Resta {count} posto da scoprire', other: 'Restano {count} posti da scoprire' }, albumDone: 'Completo. Qui conosci ogni posto.', albumMore: 'Apri tutto l’album', albumAll: 'Tutti i timbri', albumSeen: '{name}, scoperto', albumNew: '{name}, ancora da scoprire',
     quarters: 'Mappa scoperta', quartersOf: { one: '{seen} isolato su {count}', other: '{seen} isolati su {count}' },
     ways: 'Come guadagni punti', forFirst: 'prima visita', forNext: 'ogni visita dopo', forWeeks: 'settimane di fila', upTo: 'fino a {points}',

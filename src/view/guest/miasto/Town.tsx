@@ -1,6 +1,6 @@
 /** The town, always at the top left: everything on the screen is about it. A touch opens the ways to change it. */
 import { memo, useRef, useState } from 'react';
-import { TOWNS_CREDIT, useTown, useTownLocale, useTownSearch } from '../../api';
+import { TOWNS_CREDIT, useQuery, useTown, useTownLocale, useTownSearch } from '../../api';
 import type { Town } from '../../api/contract';
 import { open as phone } from '../../feel/bridge';
 import { setLocale, useFormat, useLocale, useT } from '../../i18n/core';
@@ -29,6 +29,20 @@ export const TownPill = memo(function TownPill({ note }: { note: string }) {
 
 const COLOURS = [350, 26, 218, 268, 90] as const;
 const SPEAKS = { pl: 'speakPl', en: 'speakEn', it: 'speakIt' } as const;
+
+/** A town with places: a tile in colour. While somebody types it also says how many there are. */
+function Ours({ town, hue, counted, now, onPick }: { town: Town; hue: number; counted?: boolean; now?: boolean; onPick(town: Town): void }) {
+  const t = useT(words);
+  const f = useFormat();
+  // The map of that town asks for the same: whoever picks it has it already.
+  const count = useQuery('venues.pins', { town: town.id }, { enabled: counted === true }).data?.length;
+  return (
+    <button type="button" data-press="" aria-current={now || undefined} {...barwa(hue)} onClick={() => onPick(town)}>
+      <span><b>{f.pick(town.name)}</b>{counted ? <small>{f.pick(town.region)}{count ? ` · ${t('places', { count })}` : ''}</small> : null}</span>
+      <Icon name={now ? 'check' : 'next'} size={18} weight={2.8} />
+    </button>
+  );
+}
 
 export default function TownSheet({ close }: SheetProps<'town'>) {
   const t = useT(words);
@@ -61,16 +75,18 @@ export default function TownSheet({ close }: SheetProps<'town'>) {
     void set(one);
     close();
   };
-  const row = (one: Town) => (
+  const row = (one: Town, bare = false) => (
     <li key={one.id}>
-      <button type="button" className="od-town-row" data-press="" aria-current={one.id === town.id || undefined} onClick={() => pick(one)}>
+      <button type="button" className="od-town-row" data-press="" data-bare={bare || undefined} aria-current={one.id === town.id || undefined} onClick={() => pick(one)}>
         <Icon name="pin" size={20} weight={2} />
-        <span><b>{f.pick(one.name)}</b><small>{f.pick(one.region)}</small></span>
+        <span><b>{f.pick(one.name)}</b><small>{f.pick(one.region)}{bare ? ` · ${t('townBare')}` : ''}</small></span>
         {one.id === town.id ? <Icon name="check" size={20} weight={2.6} /> : null}
       </button>
     </li>
   );
   const typing = typed.trim().length > 0;
+  const hueOf = (one: Town) => COLOURS[Math.max(0, others?.findIndex(({ id }) => id === one.id) ?? 0) % COLOURS.length]!;
+  const withPlaces = (one: Town) => ours?.some(({ id }) => id === one.id) === true;
   const others = ours?.filter((one) => one.id !== town.id);
   const lately = recent.filter((one) => one.id !== town.id && !ours?.some(({ id }) => id === one.id));
   return (
@@ -79,10 +95,13 @@ export default function TownSheet({ close }: SheetProps<'town'>) {
       <Button icon="near" act={found} look={source === 'gps' ? 'soft' : 'main'}>{t('townFind')}</Button>
       {trouble ? <p className="od-say" role="status">{trouble}{denied ? <> <TextButton onPress={() => void phone.settings()}>{w.buttons.openSettings}</TextButton></> : null}</p> : null}
       <SearchField ref={field} label={t('townType')} value={typed} onChange={setTyped} clearLabel={t('townClear')} autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search"
-        onKeyDown={(event) => { if (event.key === 'Enter' && typing && towns?.[0]) pick(towns[0]); }} />
+        onKeyDown={(event) => { if (event.key === 'Enter' && typing && towns?.[0]) pick(towns.find(withPlaces) ?? towns[0]); }} />
       {failed ? <p className="od-say">{t('townFailed')} <TextButton onPress={retry}>{w.buttons.retry}</TextButton></p> : null}
       {typing ? (
-        towns === null && !failed ? <Wait rows={3} /> : towns?.length ? <>{guessed ? <p className="od-say" role="status">{t('townGuess')}</p> : null}<ul className="od-towns" aria-live="polite">{towns.map(row)}</ul></> : failed ? null : <p className="od-say">{t('townNone')}</p>
+        towns === null && !failed ? <Wait rows={3} /> : towns?.length ? <>{guessed ? <p className="od-say" role="status">{t('townGuess')}</p> : null}<div className="od-found" aria-live="polite">
+          {towns.some(withPlaces) ? <ul className="od-ours" data-found="">{towns.filter(withPlaces).map((one) => <li key={one.id}><Ours town={one} hue={hueOf(one)} counted now={one.id === town.id} onPick={pick} /></li>)}</ul> : null}
+          <ul className="od-towns">{towns.filter((one) => !withPlaces(one)).map((one) => row(one, true))}</ul>
+        </div></> : failed ? null : <p className="od-say">{t('townNone')}</p>
       ) : (
         <>
           <ul className="od-towns">{row(town)}</ul>
@@ -90,13 +109,11 @@ export default function TownSheet({ close }: SheetProps<'town'>) {
             <>
               <p className="k-eyebrow">{t('townOurs')}</p>
               <ul className="od-ours" aria-busy={!others || undefined}>
-                {others?.map((one, n) => (
-                  <li key={one.id}><button type="button" data-press="" {...barwa(COLOURS[n % COLOURS.length]!)} onClick={() => pick(one)}><b>{f.pick(one.name)}</b><Icon name="next" size={18} weight={2.8} /></button></li>
-                ))}
+                {others?.map((one) => <li key={one.id}><Ours town={one} hue={hueOf(one)} onPick={pick} /></li>)}
               </ul>
             </>
           )}
-          {lately.length ? <><p className="k-eyebrow">{t('townRecent')}</p><ul className="od-towns">{lately.map(row)}</ul></> : null}
+          {lately.length ? <><p className="k-eyebrow">{t('townRecent')}</p><ul className="od-towns">{lately.map((one) => row(one))}</ul></> : null}
           {offered ? <Button look="soft" icon="globe" onPress={() => { feel('zatrzask'); setLocale(offered); close(); }}>{t('speak', { language: t(SPEAKS[offered]) })}</Button> : null}
         </>
       )}

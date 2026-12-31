@@ -80,11 +80,13 @@ WORDS = {
         'en': 'The terrace is right on the square, in the middle of town. The menu is mostly the sea: oysters, mussels, octopus with potatoes. The bar opens at 10:00, the kitchen at noon.',
         'it': 'La terrazza è proprio sulla piazza, in centro. In carta soprattutto mare: ostriche, cozze, polpo con patate. Il bar apre alle 10:00, la cucina a mezzogiorno.',
     }},
+    # The page of the museum and three others give two numbers: both are shown.
+    'muzeum-morcinka': {'phone2': '+48 33 853 29 13'},
     # The break is told by the season and by `DAYS`.
     'zamek-pszczyna': {'hoursNote': {
-        'pl': 'To godziny od stycznia do czerwca, ostatnie wejście godzinę przed zamknięciem. We wtorki wstęp bezpłatny, liczba biletów jest ograniczona.',
-        'en': 'These are the hours from January to June, last entry an hour before closing. Free entry on Tuesdays, with a limited number of tickets.',
-        'it': 'Questi sono gli orari da gennaio a giugno, ultimo ingresso un’ora prima della chiusura. Il martedì l’ingresso è gratuito, con un numero limitato di biglietti.',
+        'pl': 'To godziny od stycznia do czerwca, ostatnie wejście godzinę przed zamknięciem. Źródła podają różne godziny, więc przed wizytą zadzwoń. We wtorki wstęp bezpłatny, liczba biletów jest ograniczona.',
+        'en': 'These are the hours from January to June, last entry an hour before closing. Sources give different hours, so call before you go. Free entry on Tuesdays, with a limited number of tickets.',
+        'it': 'Questi sono gli orari da gennaio a giugno, ultimo ingresso un’ora prima della chiusura. Le fonti danno orari diversi: chiama prima di andare. Il martedì l’ingresso è gratuito, con un numero limitato di biglietti.',
     }},
 }
 PICTURES = {
@@ -96,7 +98,7 @@ DRINKS = ('Mojito w słoiku', 'Wina')
 DAYS = {
     'czeska-po-mojemu': [('2026-12-31', '2026-12-31', [['12:00', '17:00']], None), ('2027-01-01', '2027-01-01', [], None)],
     'zamek-pszczyna': [('2026-12-31', '2027-01-18', [], {'pl': 'przerwa konserwatorska', 'en': 'closed for conservation', 'it': 'chiuso per restauri'})],
-    'skansen-pszczyna': [(day, day, [], None) for day in ('2027-01-01', '2027-03-28', '2027-11-01', '2027-12-25')],
+    'skansen-pszczyna': [('2026-12-31', '2026-12-31', [['09:00', '13:00']], None)] + [(day, day, [], None) for day in ('2027-01-01', '2027-03-28', '2027-11-01', '2027-12-25')],
 }
 
 
