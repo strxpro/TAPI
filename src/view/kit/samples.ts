@@ -3,12 +3,15 @@
  * turned into an image only when somebody asks for it, never at the start.
  */
 import type { MediaRef } from '../api/contract';
+import type { Cut } from './okno/place';
 
 export interface SamplePhoto {
   /** What is in the picture, in Polish. */
   about: string;
   color: string;
   focal: { x: number; y: number };
+  /** The thing cut out of it: `ref` is the id of another sample. */
+  cut?: Cut;
   load(): Promise<{ default: string }>;
 }
 

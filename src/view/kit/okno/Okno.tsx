@@ -1,0 +1,250 @@
+import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react';
+import type { VenueKind } from '../../api/contract';
+import { calm, clamp, lerp, onDraw, smooth, Spring, wake } from '../../motion/spring';
+import { barwa, type Barwa } from '../../theme';
+import { Rysunek } from './drawings';
+import { cutOf, focalOf, isDark, refOf, useAddress, type Picture } from './picture';
+import { cutSpot, outside, photoSpot, type Cut, type Scene, type Spot } from './place';
+import { boxPts, mixPts, pathOf, PIN, pinPts, windowPath, type Box } from './shape';
+import { watchSeen, watchSize, type Size } from './watch';
+
+export interface OknoHandle {
+  readonly el: HTMLElement;
+  /**
+   * Shows the window `part` open: 0 a pin, 1 the whole element. No React, no reading of layout: made for every frame.
+   * `box`: where it is now, in px from the corner of the element; by itself it goes from `home` to the whole element.
+   * `pop`: how far the thing has come out in front of the frame, 0–1.
+   */
+  draw(part: number, now?: { box?: Box; pop?: number }): void;
+  /** Resolves when the pictures are decoded. Ask before the window starts to grow. */
+  ready(): Promise<void>;
+}
+
+export interface OknoProps {
+  /** A photo from the data, the id of a sample or an address. Without it there is a drawing of the `kind`. */
+  photo?: Picture;
+  /** The thing from the photo that steps out in front of the frame. By itself: `photo.cut`, when the data has it. */
+  cut?: Cut | null;
+  kind?: VenueKind;
+  /** Whose colours. By itself: of the element around it. */
+  hue?: Barwa;
+  /** Width in px of a window that is not going to open. Without it the element fills its parent and `home` says where the pin is. */
+  size?: number;
+  /** Height of the pin in widths, up to about 1.9. */
+  tall?: number;
+  home?: Box | ((room: Size) => Box);
+  /** How open, 0–1. A spring is followed by itself, without rendering. */
+  open?: number | Spring;
+  /** Corner of the fully open window, px. */
+  corner?: number;
+  /** Light in the colour of the place around the pin. */
+  glow?: boolean;
+  /** A photo without a cut-out drifts slowly while it is on the screen. */
+  alive?: boolean;
+  /** Where the open photo grows quiet, so that letters can be read. */
+  calmAt?: 'bottom' | 'top' | 'both' | 'none';
+  /** What is in it. Without it the window is decoration. */
+  alt?: string;
+  /** In front of everything. Appears as the window opens. */
+  children?: ReactNode;
+  ref?: Ref<OknoHandle | null>;
+  className?: string;
+  style?: CSSProperties;
+}
+
+const shown = new Set<string>();
+/** The drawing stands low and steps over the edge. */
+const DRAWN: Cut = { ref: '', width: 1, height: 1, pose: { pin: [0.57, 0.6, 0.98], full: [0.5, 0.54, 0.86] } };
+/** A pin in the middle of the room, for a window whose owner has not said where it is. */
+const middle = (tall: number) => ({ w, h }: Size): Box => {
+  const width = Math.min(w * 0.76, (h * 0.86) / tall);
+  return { x: (w - width) / 2, y: (h - width * tall) / 2, w: width, h: width * tall };
+};
+
+/** The window: a photograph seen through the pin, and the thing from it that steps out in front. */
+export function Okno({ photo, cut: given, kind = 'other', hue, size, tall = PIN, home, open = 0, corner = 0, glow = false, alive = false, calmAt = 'bottom', alt, children, ref, className, style }: OknoProps) {
+  const root = useRef<HTMLSpanElement>(null);
+  const pane = useRef<HTMLSpanElement>(null);
+  const pic = useRef<HTMLImageElement>(null);
+  const out = useRef<HTMLSpanElement>(null);
+  const thing = useRef<HTMLImageElement | HTMLSpanElement>(null);
+  const wash = useRef<HTMLElement>(null);
+  const over = useRef<HTMLDivElement>(null);
+  const light = useRef<HTMLElement>(null);
+
+  const { url, gone } = useAddress(refOf(photo));
+  const [broken, setBroken] = useState<string | null>(null);
+  const empty = gone || (url !== null && broken === url);
+  const cut = empty ? DRAWN : (given === undefined ? cutOf(photo) : given);
+  const cutUrl = useAddress(empty ? null : (cut?.ref ?? null)).url;
+  /** Natural proportions, for a picture the data says nothing about. */
+  const [natural, setNatural] = useState<number | null>(null);
+  const ratio = (typeof photo === 'object' && photo && photo.width / photo.height) || natural || 0.75;
+
+  const { x: fx, y: fy } = focalOf(photo);
+  const scene = useMemo<Scene>(
+    () => ({ ratio, focal: { x: fx, y: fy }, cut: cut && { ratio: cut.width / cut.height, at: cut.at, pose: cut.pose, behind: cut.behind } }),
+    [ratio, fx, fy, cut],
+  );
+
+  /** What was drawn last, so that a new photo or a new size is drawn in the same place. */
+  const now = useRef<{ part: number; box: Box | null; pop: number }>({ part: typeof open === 'number' ? open : open.p, box: null, pop: 1 });
+  const room = useRef<Size>(size ? { w: size, h: size * tall } : { w: 0, h: 0 });
+  const base = useRef({ photo: 0, cut: 0 });
+
+  const paint = () => {
+    const { w: W, h: H } = room.current;
+    if (!W || !H || !pane.current) return;
+    const { pop } = now.current;
+    const part = clamp(now.current.part, 0, 1);
+    const from = size ? { x: 0, y: 0, w: W, h: H } : typeof home === 'function' ? home(room.current) : (home ?? middle(tall)(room.current));
+    const box = now.current.box ?? { x: lerp(from.x, 0, part), y: lerp(from.y, 0, part), w: lerp(from.w, W, part), h: lerp(from.h, H, part) };
+    const shape = windowPath(box, part, corner);
+    pane.current.style.clipPath = `path('${shape}')`;
+
+    const spot = photoSpot(box, scene, part);
+    const put = (node: HTMLElement | null, { x, y, w }: Spot, wide: number) => {
+      if (node && wide) node.style.transform = `translate(${x.toFixed(2)}px,${y.toFixed(2)}px) scale(${(w / wide).toFixed(5)})`;
+    };
+    put(pic.current, spot, base.current.photo);
+    if (scene.cut && out.current) {
+      const at = cutSpot(box, scene, spot, part);
+      const grown = scene.cut.at ? 1 : lerp(0.84, 1, pop);
+      const w = at.w * grown;
+      put(thing.current, { x: at.x + (at.w - w) / 2, y: at.y + ((at.w - w) / scene.cut.ratio) * 0.7, w }, base.current.cut);
+      const edge = part < 0.999 ? outside(box, scene) : null;
+      if (edge) {
+        const { left, right, low } = edge;
+        const top = lerp(Math.max(low.left, low.right), box.y - box.h, pop);
+        const cx = box.x + box.w / 2;
+        const n = (...points: number[]) => points.map((v) => v.toFixed(1)).join(' ');
+        out.current.style.clipPath = `path('${shape}M${n(left, top)}H${n(right)}V${n(Math.max(top, low.right))}H${n(cx)}V${n(Math.max(top, low.left))}H${n(left)}Z')`;
+      } else if (pop < 0.999) {
+        // Wide enough for anything that sticks out, and still a shape the pin can turn into.
+        const free = boxPts({ x: box.x - box.w, y: box.y - box.h, w: box.w * 3, h: box.h * 3 });
+        const frame = part <= 0 ? pinPts(box) : mixPts(pinPts(box), boxPts(box, corner), part);
+        out.current.style.clipPath = `path('${pathOf(mixPts(frame, free, Math.max(0, pop) ** 2.2))}')`;
+      } else out.current.style.clipPath = 'none';
+    }
+    if (wash.current) wash.current.style.opacity = smooth(part, 0.1, 0.8).toFixed(3);
+    if (over.current) {
+      over.current.style.opacity = smooth(part, 0.35, 0.85).toFixed(3);
+      over.current.style.visibility = part > 0.35 ? 'visible' : 'hidden';
+    }
+    if (light.current) {
+      light.current.style.transform = `translate(${(box.x + box.w / 2).toFixed(1)}px,${(box.y + box.h * 0.46).toFixed(1)}px) scale(${(box.w / 100).toFixed(3)})`;
+      light.current.style.opacity = (1 - smooth(part, 0.3, 0.9)).toFixed(3);
+    }
+  };
+  const draw = useRef(paint);
+
+  /** Pictures are laid out as big as they are ever going to be, and only made smaller: sharp all the way. */
+  const settle = () => {
+    const { w, h } = room.current;
+    if (!w || !h) return;
+    const box = { x: 0, y: 0, w, h };
+    const spot = photoSpot(box, scene, size ? 0 : 1);
+    base.current = { photo: spot.w, cut: scene.cut ? cutSpot(box, scene, spot, size ? 0 : 1).w : 0 };
+    if (pic.current) Object.assign(pic.current.style, { width: `${spot.w}px`, height: `${spot.w / scene.ratio}px` });
+    if (thing.current && scene.cut) Object.assign(thing.current.style, { width: `${base.current.cut}px`, height: `${base.current.cut / scene.cut.ratio}px` });
+    paint();
+  };
+  const layout = useRef(settle);
+  useLayoutEffect(() => {
+    draw.current = paint;
+    layout.current = settle;
+    if (typeof open === 'number') now.current.part = open;
+    if (size) room.current = { w: size, h: size * tall };
+    settle();
+  });
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!el || size) return;
+    room.current = { w: el.clientWidth, h: el.clientHeight };
+    layout.current();
+    return watchSize(el, (next) => {
+      room.current = next;
+      layout.current();
+    });
+  }, [size]);
+  useEffect(() => {
+    if (!(open instanceof Spring)) return;
+    const follow = () => {
+      if (now.current.part === open.p) return;
+      now.current.part = open.p;
+      draw.current();
+    };
+    const off = onDraw(follow);
+    wake();
+    return off;
+  }, [open]);
+  useEffect(() => (alive && root.current ? watchSeen(root.current) : undefined), [alive]);
+
+  useImperativeHandle(ref, () => ({
+    get el() {
+      return root.current as HTMLElement;
+    },
+    draw(part, { box, pop } = {}) {
+      now.current = { part, box: box ?? null, pop: pop ?? now.current.pop };
+      root.current?.setAttribute('data-live', '');
+      draw.current();
+    },
+    async ready() {
+      const pictures = [pic.current, thing.current].filter((node): node is HTMLImageElement => node instanceof HTMLImageElement);
+      await Promise.all(pictures.map((node) => node.decode().catch(() => undefined)));
+    },
+  }), []);
+
+  const onLoad = (address: string) => (event: { currentTarget: HTMLImageElement }) => {
+    const img = event.currentTarget;
+    // Decoded first, shown after: a picture never appears in stripes and never stops a movement.
+    void img.decode().catch(() => undefined).then(() => {
+      shown.add(address);
+      img.dataset.shown = '';
+    });
+  };
+  return (
+    <span
+      ref={root}
+      className={`okno ${className ?? ''}`}
+      {...(hue !== undefined && barwa(hue))}
+      {...(alt ? { role: 'img', 'aria-label': alt } : children ? {} : { 'aria-hidden': true })}
+      data-over={!empty && isDark(photo) ? 'dark' : 'light'}
+      data-live={open instanceof Spring || undefined}
+      data-drift={(alive && !cut && !calm()) || undefined}
+      style={{ ...(size && { width: size, height: size * tall }), ...style }}
+    >
+      {glow ? <i ref={light} className="okno-glow" /> : null}
+      <span ref={pane} className="okno-pane" data-empty={empty || undefined}>
+        {url && !empty ? (
+          <span className="okno-drift">
+            <img
+              ref={pic}
+              className="okno-pic"
+              src={url}
+              alt=""
+              draggable={false}
+              data-shown={shown.has(url) ? '' : undefined}
+              onLoad={(event) => {
+                if (typeof photo !== 'object') setNatural(event.currentTarget.naturalWidth / event.currentTarget.naturalHeight);
+                onLoad(url)(event);
+              }}
+              onError={() => setBroken(url)}
+            />
+          </span>
+        ) : null}
+        {calmAt !== 'none' ? <i ref={wash} className="okno-wash" data-at={calmAt} /> : null}
+      </span>
+      {cut ? (
+        <span ref={out} className="okno-out">
+          {empty ? (
+            <span ref={thing} className="okno-thing" data-shown=""><Rysunek kind={kind} /></span>
+          ) : cutUrl ? (
+            <img ref={thing as Ref<HTMLImageElement>} className="okno-thing" src={cutUrl} alt="" draggable={false} data-shown={shown.has(cutUrl) ? '' : undefined} onLoad={onLoad(cutUrl)} />
+          ) : null}
+        </span>
+      ) : null}
+      {children ? <div ref={over} className="okno-over">{children}</div> : null}
+    </span>
+  );
+}

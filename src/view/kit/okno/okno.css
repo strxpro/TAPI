@@ -1,0 +1,50 @@
+/* ── a thing drawn in paper ── */
+.rysunek { display: block; overflow: visible; }
+.rysunek .a { fill: var(--rys, var(--full)); }
+.rysunek .b { fill: var(--shade); }
+.rysunek .w { fill: var(--white); }
+.rysunek .k { fill: var(--black); }
+.rysunek :is(.line-w, .line-b) { fill: none; stroke: var(--white); stroke-linejoin: round; stroke-linecap: round; }
+.rysunek .line-b { stroke: var(--shade); }
+
+/* ── the window ── */
+.okno { position: relative; display: block; flex: none; }
+.okno:not([style*='width']) { width: 100%; height: 100%; }
+.okno > * { position: absolute; inset: 0; display: block; }
+.okno-pane { background: var(--glow); }
+.okno-pane[data-empty] { background: radial-gradient(90% 70% at 50% 34%, var(--full), var(--glow) 78%); }
+.okno-drift { position: absolute; inset: 0; }
+.okno-pic, .okno-thing { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; opacity: 0; transition: opacity var(--fade) ease-out; user-select: none; -webkit-user-drag: none; }
+:is(.okno-pic, .okno-thing)[data-shown] { opacity: 1; }
+.okno-out { pointer-events: none; }
+.okno[data-live] :is(.okno-pic, .okno-thing) { will-change: transform; }
+/* The open photograph grows quiet where the words are. Over a dark one it is night, so nothing turns grey. */
+.okno { --quiet: var(--mist); --says: var(--ink); }
+.okno[data-over='dark'] { --quiet: var(--night); --says: var(--white); }
+.okno-wash { position: absolute; inset: 0; opacity: 0; background: linear-gradient(to top, var(--quiet) 4%, transparent 62%); }
+.okno-wash[data-at='top'] { background: linear-gradient(to bottom, var(--quiet) 4%, transparent 58%); }
+.okno-wash[data-at='both'] { background: linear-gradient(to top, var(--quiet) 4%, transparent 58%), linear-gradient(to bottom, var(--quiet), transparent 34%); }
+.okno-over { color: var(--says); }
+.okno > .okno-glow { inset: auto; left: -100px; top: -100px; width: 200px; height: 200px; background: radial-gradient(closest-side, var(--full) 30%, transparent); }
+.okno[data-over] > .okno-glow { opacity: 1; }
+
+/* Without a cut-out the photograph itself is alive: it breathes in its frame, only while somebody can see it. */
+.okno[data-drift] .okno-drift { animation: okno-drift 15s ease-in-out infinite alternate; animation-play-state: paused; }
+.okno[data-drift][data-seen] .okno-drift { animation-play-state: running; }
+@keyframes okno-drift { from { transform: scale(1.03); } to { transform: translate(-1.6%, -2.2%) scale(1.13); } }
+[data-lite] .okno-drift { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .okno-drift { animation: none !important; } }
+
+/* ── a name ── */
+.nazwa { display: block; margin: 0; font-family: var(--font-head); font-weight: 850; letter-spacing: -0.03em; line-height: 0.94; white-space: nowrap; }
+.nazwa > span { display: block; font-size: 1.5rem; }
+
+/* ── a cut-out thing ── */
+.wycinek { position: relative; display: block; flex: none; }
+.wycinek img { position: absolute; left: 0; top: 0; max-width: none; user-select: none; -webkit-user-drag: none; }
+/* The shadow of paper lying on paper: one, static. */
+.wycinek[data-edge] { filter: drop-shadow(0 calc(var(--edge-of) * 0.5) calc(var(--edge-of) * 0.7) var(--cast)); }
+/* Somebody else's server did not let us read the pixels: the same edge from a filter, still static. */
+.wycinek[data-edge='filter'] img { filter: drop-shadow(var(--edge-of) 0 0 var(--white)) drop-shadow(calc(var(--edge-of) * -1) 0 0 var(--white)) drop-shadow(0 var(--edge-of) 0 var(--white)) drop-shadow(0 calc(var(--edge-of) * -1) 0 var(--white)); }
+/* A drawing gets its white edge from a stroke under itself. */
+.wycinek[data-edge] .rysunek { overflow: visible; }

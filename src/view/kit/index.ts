@@ -5,6 +5,7 @@
  */
 import '../theme';
 import './kit.css';
+import './okno/okno.css';
 
 export { toneFor, type PlaceTone, type Tone } from '../theme';
 export { feel, type FeelName } from '../feel/feel';
@@ -34,5 +35,14 @@ export { Bars, initials, Person, Qr, Stamp, Stat, Wait, type Bar, type BarsProps
 export { Slide, type SlideProps } from './Slide';
 export { Empty, Offline, Problem, type NextStep, type StateProps } from './States';
 export { Line, Stack, type StackProps } from './Stack';
+export { useElastic, type ElasticOptions } from './okno/elastic';
+export { Rysunek } from './okno/drawings';
+export { fitName, widthOf } from './okno/measure';
+export { Nazwa, zoom, type NazwaProps } from './okno/Nazwa';
+export { Okno, type OknoHandle, type OknoProps } from './okno/Okno';
+export { type Picture } from './okno/picture';
+export { type Cut } from './okno/place';
+export { boxPts, mixPts, pathOf, PIN, pinPath, pinPts, PinShape, windowPath, type Box, type PinShapeProps } from './okno/shape';
+export { Wycinek, type WycinekProps } from './okno/Wycinek';
 export { Pair, Text, type TextKind, type TextProps } from './Text';
 export { Word, type WordProps } from './Word';

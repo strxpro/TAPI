@@ -132,6 +132,8 @@ export const groundOf = (world: World, look: Look): Pair => { const { mist, ink 
 function dress(hue: number, cobalt = false): string {
   const [day, night] = [tones(hue, 'light', cobalt), tones(hue, 'dark', cobalt)];
   const both = (Object.keys(day) as (keyof Tones)[]).map((name) => `--${name}:${day[name] === night[name] ? day[name] : `var(--l,${day[name]})var(--d,${night[name]})`}`);
+  // The same by day and by night: a field for white letters over a dark photograph, the dark and the light side of a drawing.
+  both.push(`--night:${tones(hue, 'dark').mist}`, `--shade:${day.deep}`, `--sheen:${day.glow}`);
   // The panel's paint is too dark to be read on a dark field.
   both.push(cobalt ? `--accl:${tones(hue, 'dark').deep}` : '--accl:var(--full)');
   // Set again on every dressed element, or they would keep the colours of the element above.
@@ -145,6 +147,7 @@ export function paletteCss(): string {
     block: 'surf,ink', card: 'surf,ink', no: 'surf,ink', nav: 'surf,sub', active: 'ink,mist', number: 'pale,deep', open: 'pale,deep', yes: 'full,onfull', action: 'full,onfull', biz: '', admin: '',
   };
   return [
+    `:root{--white:${WHITE};--black:${INK}}`,
     '[data-theme=light]{--l:initial;--d: ;color-scheme:light}',
     '[data-theme=dark]{--l: ;--d:initial;color-scheme:dark}',
     ...(Object.keys(WORLD_HUE) as World[]).map((world) => `[data-world=${world}]{${dress(WORLD_HUE[world], world === 'admin')};--f:var(--mist);--i:var(--ink)}`),
