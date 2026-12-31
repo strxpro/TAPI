@@ -31,11 +31,11 @@ NEAR = {
 }
 
 # `first`: which photograph stands on the card. `cut`: what stands in front of it: another file („own”), a thing of the samples,
-# or „-cut”, a thing cut out of this very photograph (`<photo>-cut.png` beside it).
+# or „-cut”, a thing cut out of this very photograph (`<photo>-cut.png` beside it). `dishes`: whose picture it is in the menu.
 PIZZA = {'pin': [0.6, 0.76, 0.98], 'full': [0.56, 0.66, 1.0]}
 THING = {'pin': [0.7, 0.8, 0.72], 'full': [0.66, 0.68, 0.8]}
 LOOK = {
-    'zamkowa': {'first': 2, 'cut': 'zamkowa-1', 'pose': PIZZA, 'grounds': {1: '#ffc93d', 4: '#ff8a66', 7: '#7fd0ff'}},
+    'zamkowa': {'first': 2, 'cut': 'zamkowa-1', 'pose': PIZZA, 'grounds': {1: '#ffc93d', 4: '#ff8a66', 7: '#7fd0ff'}, 'dishes': {1: 'Zamkowa I', 4: 'Verde', 7: 'Margharita'}},
     'english-pub': {'first': 1, 'cut': '-cut'},
     'muzeum-morcinka': {'first': 2, 'cut': '-cut'},
     'terrazza-di-dante': {'first': 2, 'cut': '-cut'},
@@ -148,6 +148,8 @@ def town(folder, path):
                 'id': name, 'w': w, 'h': h, 'color': ground or p['color'], 'focal': p['focal'], 'kind': 'render' if own else 'mood',
                 'label': p['label'], 'about': p['what'], 'author': None if own else p['author'], 'url': None if own else p['source'],
             }
+            if n + 1 in look.get('dishes', {}):
+                photo['dish'] = look['dishes'][n + 1]
             cut = look.get('cut') if n == first else None
             if cut == '-cut':
                 whole = Image.open(folder / p['file'].replace('.webp', '-cut.png'))

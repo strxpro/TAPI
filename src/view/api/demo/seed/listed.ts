@@ -20,6 +20,8 @@ interface ListedPhoto {
   about: L10n;
   author: string | null;
   url: string | null;
+  /** The Polish name of the dish in its menu this picture shows. */
+  dish?: string;
   cut?: { ref: string; w: number; h: number; at?: PhotoCut['at']; pose?: PhotoCut['pose'] };
 }
 /** As the panel takes it from a file, with every field said, and the pictures that came with the app. */
@@ -71,11 +73,15 @@ export const listedCard = (v: ListedInput, country: CountryCode) => ({
     booking: v.booking?.url || v.booking?.note ? v.booking : null, phone2: v.phone2 ?? null, approx: v.approx === true, months: v.months ?? null,
   },
 });
-export const listedMenu = (v: ListedInput) => (v.menu ?? []).map((section, s) => ({
+function pictureOf({ photos, hue }: ListedInput & Partial<Pick<ListedPlace, 'photos'>>, dish: string): Photo | null {
+  const found = photos?.find((photo) => photo.dish === dish);
+  return found ? photoOf(found, hue ?? null) : null;
+}
+export const listedMenu = (v: ListedInput & Partial<Pick<ListedPlace, 'photos'>>) => (v.menu ?? []).map((section, s) => ({
   id: `m-${v.key}-${s}`, name: section.section,
   items: section.items.map((item, i) => ({
     id: `m-${v.key}-${s}-${i}`, name: item.name, note: item.note ?? NOTHING, priceGrosze: item.price === null ? null : Math.round(item.price * 100),
-    discount: null, allergens: null, diet: item.diet ?? [], photo: null, available: true, alcohol: item.alcohol === true,
+    discount: null, allergens: null, diet: item.diet ?? [], photo: pictureOf(v, item.name.pl), available: true, alcohol: item.alcohol === true,
   })),
 }));
 
