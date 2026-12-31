@@ -5,6 +5,7 @@ import {
   Messages, Offline, OptionCard, PageHead, Pair, Person, Photo, Problem, Qr, Rail, say, ScanFrame, Screen, SearchField, SectionHead, Segments, SheetHead, Slide, Stack, Stamp, Stat,
   Stepper, Steps, SwitchRow, Text, TextButton, Times, Toggle, toneFor, VenueRow, Wait, Word, type DecideHandle, type Tone,
 } from './index';
+import { Grid, Tiles, Windows } from './showcase-okno';
 
 /** A tab: the head with its small bar, the search, a rail, rows of places and events. */
 function City() {
@@ -239,6 +240,9 @@ function Hard() {
 
 export const SCENES: Record<string, { world: World; View: () => ReactNode }> = {
   city: { world: 'guest', View: City },
+  okno: { world: 'guest', View: Windows },
+  kafle: { world: 'guest', View: Tiles },
+  siatka: { world: 'guest', View: Grid },
   venue: { world: 'guest', View: Venue },
   form: { world: 'guest', View: Form },
   states: { world: 'guest', View: States },

@@ -2,9 +2,9 @@
 .rysunek { display: block; overflow: visible; }
 .rysunek .a { fill: var(--rys, var(--full)); }
 .rysunek .b { fill: var(--shade); }
-.rysunek .w { fill: var(--white); }
+.rysunek .w { fill: var(--rys-w, var(--white)); }
 .rysunek .k { fill: var(--black); }
-.rysunek :is(.line-w, .line-b) { fill: none; stroke: var(--white); stroke-linejoin: round; stroke-linecap: round; }
+.rysunek :is(.line-w, .line-b) { fill: none; stroke: var(--rys-w, var(--white)); stroke-linejoin: round; stroke-linecap: round; }
 .rysunek .line-b { stroke: var(--shade); }
 
 /* ── the window ── */

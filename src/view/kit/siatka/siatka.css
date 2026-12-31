@@ -7,7 +7,8 @@
 .siatka > .kafel { position: absolute; left: 0; top: 0; }
 .kafel[data-live] { will-change: translate; }
 .kafel[data-field=glow] { --kf: var(--glow); --kt: var(--ink); --rys: var(--full); }
-.kafel[data-field=surf] { --kf: var(--surf); --kt: var(--ink); --rys: var(--full); }
+/* White paper on a white field would be gone. */
+.kafel[data-field=surf] { --kf: var(--surf); --kt: var(--ink); --rys: var(--full); --rys-w: var(--sheen); }
 .kafel[data-field=ink] { --kf: var(--ink); --kt: var(--mist); --rys: var(--full); }
 .kafel[data-wait] { --kf: var(--pale); --kt: var(--sub); }
 

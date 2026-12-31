@@ -363,7 +363,7 @@ export function Kafel(props: KafelProps) {
       ) : null}
       <Hit
         className="kafel-hit"
-        {...(onPress && { type: 'button' as const, 'aria-label': label, 'aria-pressed': pressed, onClick: press, onPointerDown: down })}
+        {...(onPress && { type: 'button' as const, 'data-press': '', 'aria-label': label, 'aria-pressed': pressed, onClick: press, onPointerDown: down })}
         aria-busy={wait || undefined}
       >
         <span ref={text} className="kafel-text">
