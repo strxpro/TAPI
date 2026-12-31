@@ -223,48 +223,61 @@ test('G-MAPA-06 lista wyjeżdża z karuzeli i wraca palcem, zwinięta oddaje mie
 const dial = (h) => top(h).getByRole('slider', { name: /Przybliżenie/ });
 /** The wheel is out of the edge and in the hand. */
 const rolled = (h) => top(h).locator('.map-all[data-dialing]');
+/** A phone that has already seen the edges lean out. */
+const KNOWS = { ...phone, storage: { ...phone.storage, 'tapi.map.edges': '1' } };
 const standing = async (h) => {
   await show(h, 'guest.map');
   await expect(top(h).locator('canvas').first()).toBeVisible({ timeout: 15_000 });
+  await expect(middle(h)).toBeVisible();
   await h.wait(1200);
   await h.page.evaluate(() => { window.__feelLog = []; });
 };
+const felt = (h) => h.page.evaluate(() => window.__feelLog.map((one) => one.name ?? one));
+/** A thumb laid on an edge, in the middle of the free map. */
+const edge = async (h, side, y = 0.38) => {
+  const { width, height } = h.page.viewportSize();
+  return { x: side === 'left' ? 6 : width - 6, y: Math.round(height * y) };
+};
 
-for (const [name, size] of [['zwykły telefon', { width: 390, height: 844 }], ['niski telefon', { width: 360, height: 640 }]]) {
-  test(`G-MAPA-08 koło w krawędzi: ${name}, jeden ruch kciuka od miasta do lokalu i powrót na to samo miejsce`, { ...phone, ...size }, async (h) => {
+for (const [name, size, side] of [['zwykły telefon, prawa krawędź', { width: 390, height: 844 }, 'right'], ['niski telefon, lewa krawędź', { width: 360, height: 640 }, 'left']]) {
+  test(`G-MAPA-08 koło za krawędzią: ${name}, jeden ruch kciuka od miasta do lokalu i powrót na to samo miejsce`, { ...KNOWS, ...size }, async (h) => {
     await standing(h);
-    const grip = top(h).locator('.grip');
-    await expect(grip).toHaveCount(1);
-    // At rest: a small tab in the edge that a thumb hits without aiming, no wheel and no word on the map.
-    for (const half of await grip.getByRole('button').all()) expect(Math.min(...Object.values(await half.boundingBox()).slice(2))).toBeGreaterThanOrEqual(44);
-    await expect(grip.locator('.grip-tab')).toBeVisible();
-    await expect(top(h).locator('.dial')).toBeHidden();
-    // Down to the whole city, and the dial goes away when the thumb does.
-    await h.drag(grip, [0, 300], { ms: 300, rest: 120 });
+    const at = await edge(h, side);
+    // At rest nothing of it is seen on either side.
+    await expect(top(h).locator('.dial-wheel')).toBeHidden();
+    // Down to the whole city, and the wheel goes away when the thumb does.
+    await h.drag(at, [0, 300], { ms: 300, rest: 120 });
     await expect(dial(h)).toHaveAttribute('aria-valuetext', 'Miasto');
     await expect(rolled(h)).toHaveCount(0);
-    await h.wait(300);
+    await expect(top(h).locator('.dial-wheel')).toBeHidden();
     await h.page.evaluate(() => { window.__feelLog = []; });
     // One movement up: every level is said on the way.
-    const thumb = await h.finger(grip);
+    const low = { x: at.x, y: Math.round(size.height * 0.55) };
+    const thumb = await h.finger(low);
     const said = [];
-    const box = await grip.boundingBox();
-    const reach = box.y + box.height / 2 - 28;
-    const whole = Math.min(420, reach);
+    const whole = Math.min(420, low.y - 28);
     for (let i = 1; i <= 26; i++) {
       await thumb.move(0, -(whole * 0.885) / 26, 24);
       await h.wait(20);
+      if (i === 2) {
+        // It comes out as far as the thumb has pulled it, on the side of the thumb.
+        await expect(top(h).locator('.dial-wheel')).toBeVisible();
+        await expect(top(h).locator('.dial')).toHaveAttribute('data-side', side);
+      }
       const now = await top(h).locator('.dial-name[data-on] b').textContent();
       if (said.at(-1) !== now) said.push(now);
     }
     expect(said).toEqual(['Miasto', 'Dzielnica', 'Ulica', 'Drzwi']);
     await h.wait(400);
     await expect(rolled(h)).toHaveCount(1);
-    // One name at a time.
-    expect(await top(h).locator('.dial-name').evaluateAll((all) => all.filter((one) => getComputedStyle(one).visibility === 'visible').length)).toBe(1);
-    const felt = await h.page.evaluate(() => window.__feelLog.map((one) => one.name ?? one));
-    expect(felt.filter((one) => one === 'przeskok').length).toBeGreaterThan(10);
-    expect(felt.filter((one) => one === 'klocek').length).toBeGreaterThanOrEqual(2);
+    // One name at a time, and on the side of the map.
+    const names = await top(h).locator('.dial-name').evaluateAll((all) => all.filter((one) => getComputedStyle(one).visibility === 'visible').map((one) => one.getBoundingClientRect().toJSON()));
+    expect(names.length).toBe(1);
+    expect(names[0].left).toBeGreaterThanOrEqual(0);
+    expect(names[0].right).toBeLessThanOrEqual(size.width);
+    const said2 = await felt(h);
+    expect(said2.filter((one) => one === 'przeskok').length).toBeGreaterThan(10);
+    expect(said2.filter((one) => one === 'klocek').length).toBeGreaterThanOrEqual(2);
     expect(await screenName(h)).toBe('guest.map');
     // This page has no venue card: another screen stands in for it.
     // Through the door: the resistance first, then the venue.
@@ -274,7 +287,7 @@ for (const [name, size] of [['zwykły telefon', { width: 390, height: 844 }], ['
       await h.wait(20);
     }
     await expect.poll(() => h.page.evaluate(() => window.went?.[0])).toBe('guest.venue');
-    expect(await h.page.evaluate(() => window.__feelLog.map((one) => one.name ?? one))).toContain('opor');
+    expect(await felt(h)).toContain('opor');
     await thumb.up();
     await h.wait(900);
     await h.page.evaluate(() => window.router.back());
@@ -285,34 +298,84 @@ for (const [name, size] of [['zwykły telefon', { width: 390, height: 844 }], ['
   });
 }
 
-test('G-MAPA-08 pokrętło bez ciągnięcia: + i −, strzałki, i słowo dla czytnika', phone, async (h) => {
+test('G-MAPA-08 krawędź należy do mapy: dotknięcie, przesunięcie w bok, dwa palce i dwuklik', KNOWS, async (h) => {
+  await standing(h);
+  const at = await edge(h, 'right');
+  const pose = () => top(h).locator('.near').getAttribute('data-pose');
+  // A touch at the very edge is a touch of the map: the deck steps aside, and comes back.
+  await h.tap(at);
+  await expect.poll(pose).toBe('low');
+  await h.tap(await edge(h, 'left'));
+  await expect.poll(pose).toBe('deck');
+  // Sideways from either edge the map goes with the finger and no wheel comes.
+  const pin = top(h).locator('.tmap-button:has(.sign[data-form=chosen])');
+  for (const [side, dx] of [['right', -60], ['left', 60]]) {
+    const before = (await pin.boundingBox()).x;
+    const finger = await h.finger(await edge(h, side));
+    await finger.move(dx, 0, 160);
+    await h.wait(60);
+    await expect(rolled(h)).toHaveCount(0);
+    expect(((await pin.boundingBox()).x - before) / dx).toBeGreaterThan(0.6);
+    await finger.up();
+    await h.wait(700);
+  }
+  expect(await screenName(h)).toBe('guest.map');
+  // Two fingers and two quick touches bring the map closer as ever. The nearest thing one can ask it about is a pin and its place.
+  const spread = async () => (await top(h).locator('.map-city').evaluate((el) => el.dataset.zoom ?? null)) ?? dial(h).getAttribute('aria-valuetext');
+  const levels = ['Miasto', 'Dzielnica', 'Ulica', 'Drzwi'];
+  const start = levels.indexOf(await spread());
+  await h.pinch({ x: 195, y: 300 }, 3.4, { ms: 300, gap: 80 });
+  await expect.poll(async () => levels.indexOf(await spread())).toBeGreaterThan(start);
+  await h.pinch({ x: 195, y: 300 }, 0.25, { ms: 300, gap: 300 });
+  await expect.poll(async () => levels.indexOf(await spread())).toBeLessThanOrEqual(start);
+  // A slide over the edge does not leave a finger in the map: the next one moves it as if nothing had been.
+  await h.drag(await edge(h, 'left'), [0, 60], { ms: 200, rest: 100 });
+  await expect(rolled(h)).toHaveCount(0);
+  await h.wait(500);
+  const was = levels.indexOf(await spread());
+  await h.drag({ x: 220, y: 300 }, [-50, 0], { ms: 160, rest: 100 });
+  await h.wait(300);
+  expect(levels.indexOf(await spread())).toBe(was);
+});
+
+test('G-MAPA-08 bez ciągnięcia: Przybliż i Oddal, strzałki, i słowo dla czytnika', KNOWS, async (h) => {
   await standing(h);
   await dial(h).focus();
   for (let i = 0; i < 3; i++) await h.page.keyboard.press('ArrowDown');
   await expect(dial(h)).toHaveAttribute('aria-valuetext', 'Miasto');
   await expect(rolled(h)).toHaveCount(0);
   await h.wait(400);
-  await h.tap(button(h, 'Bliżej'));
+  await button(h, 'Przybliż').focus();
+  await h.page.keyboard.press('Enter');
   await expect(dial(h)).toHaveAttribute('aria-valuetext', 'Dzielnica');
   // Two quick ones are two levels.
   await dial(h).focus();
   await h.page.keyboard.press('ArrowUp');
   await h.page.keyboard.press('ArrowUp');
   await expect(dial(h)).toHaveAttribute('aria-valuetext', 'Drzwi');
+  await button(h, 'Oddal').focus();
+  await h.page.keyboard.press('Enter');
+  await expect(dial(h)).toHaveAttribute('aria-valuetext', 'Ulica');
   await expect(rolled(h)).toHaveCount(0);
 });
 
-test('G-MAPA-08 koło pokazuje się raz samo i nie zasłania mapy dymkiem', phone, async (h) => {
+test('G-MAPA-08 raz na telefon obie krawędzie wychylają się same, bez słów, i wracają', phone, async (h) => {
   await show(h, 'guest.map');
-  const word = top(h).locator('.dial-name[data-on] b');
-  await expect(word).toBeVisible({ timeout: 15_000 });
-  await expect(word).toBeHidden({ timeout: 5_000 });
+  const wheels = top(h).locator('.dial');
+  const face = top(h).locator('.dial-wheel');
+  await expect(wheels).toHaveCount(2, { timeout: 15_000 });
+  await h.wait(350);
+  expect((await wheels.evaluateAll((all) => all.map((one) => [one.dataset.side, getComputedStyle(one).visibility]))).sort()).toEqual([['left', 'visible'], ['right', 'visible']]);
+  await expect(top(h).locator('.dial-name[data-on] b')).toBeHidden();
+  await expect(wheels).toHaveCount(1, { timeout: 5_000 });
+  await expect(face).toBeHidden();
   await h.page.evaluate(() => window.router.back());
   await h.wait(600);
   await show(h, 'guest.map');
   for (let i = 0; i < 10; i++) {
     await h.wait(300);
-    await expect(word).toBeHidden();
+    await expect(face).toHaveCount(1);
+    await expect(face).toBeHidden();
   }
 });
 

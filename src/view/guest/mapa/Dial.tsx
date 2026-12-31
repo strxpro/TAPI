@@ -61,6 +61,8 @@ interface Props {
   hue?: Barwa;
   /** What lies on the map: the wheel comes out in the middle of the rest, px from its top and its bottom. */
   free: { top: number; bottom: number };
+  /** How much of a sign hangs under its point, px: nothing for a pin. */
+  hangs?: number;
   /** The place the camera goes to: the chosen one, or the nearest to the middle. Asked once, at the beginning. */
   aim(): Aim | null;
   /** The wheel went past the door. */
@@ -70,7 +72,7 @@ interface Props {
   hint: number | null;
 }
 
-export function Dial({ ref, map, level, hue, free, aim, onEnter, onHold, hint }: Props) {
+export function Dial({ ref, map, level, hue, free, hangs = 0, aim, onEnter, onHold, hint }: Props) {
   const t = useT(copy);
   const root = useRef<HTMLDivElement>(null);
   const wheel = useRef<SVGGElement>(null);
@@ -185,7 +187,7 @@ export function Dial({ ref, map, level, hue, free, aim, onEnter, onHold, hint }:
     const middle = (top + frame.height - bottom) / 2;
     const y = at === undefined ? middle : clamp(at - frame.top, Math.min(middle, top + INSET), Math.max(middle, frame.height - bottom - INSET));
     const low = y - middle;
-    const lift = low > -54 ? clamp(CLEAR.under - low, 0, CLEAR.most) : -clamp(low + CLEAR.over, 0, CLEAR.most);
+    const lift = low > -54 ? clamp(CLEAR.under + hangs - low, 0, CLEAR.most) : -clamp(low + CLEAR.over, 0, CLEAR.most);
     seat.current = { side: from, lift };
     el.style.top = `${Math.round(y)}px`;
     setSide(from);

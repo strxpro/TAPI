@@ -47,5 +47,5 @@ export default function Wheel({ ref, piece, room, chosen, venues, free, onEnter,
     const venue = venues.find((one) => one.id === id);
     if (venue) onEnter(venue);
   };
-  return <Dial ref={dial} map={map} level={level} hue={chosen} free={free} aim={aim} onEnter={enter} onHold={onHold} hint={1200} />;
+  return <Dial ref={dial} map={map} level={level} hue={chosen} free={free} hangs={24} aim={aim} onEnter={enter} onHold={onHold} hint={1200} />;
 }
