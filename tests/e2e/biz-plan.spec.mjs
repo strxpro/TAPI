@@ -11,12 +11,15 @@ const fill = async (h, nip) => {
   await h.page.fill('[name=nip]', nip);
   await h.page.fill('[name=address]', 'ul. Józefa 98, 31-056 Kraków');
 };
+const see = (h, plan) => h.tap(h.page.getByRole('radio', { name: new RegExp(`^${plan}`) }));
 const send = (h) => h.tap('role=button[name="Wyślij prośbę"]');
 
 test('[B-PLAN-01] trzy plany, prawdziwe ceny i liczba miejsc, żadnego „Kup” ani „Zapłać”', base, async (h) => {
+  await expect(h.page.getByRole('group', { name: 'BASE' })).toContainText(/0\szł na zawsze/);
+  await h.tap('role=button[name="Zobacz PRO"]');
   await expect(h.page.getByRole('group', { name: 'PRO' })).toContainText(/79\szł.*miesięcznie/);
   await expect(h.page.getByRole('group', { name: 'PRO' })).toContainText(/79\szł przez 12 miesięcy, potem 99\szł\. Został[yao]/);
-  await h.tap('role=button[name^="VIP"]');
+  await see(h, 'VIP');
   await expect(h.page.getByRole('group', { name: 'VIP' })).toContainText(/199\szł\s*miesięcznie/);
   await expect(h.page.getByRole('group', { name: 'VIP' })).toContainText('Reklama');
   await expect(h.page.locator('.su').last()).not.toContainText(/\b(kup|zapłać|subskryb)/i);
@@ -51,20 +54,79 @@ test('[B-PLAN-02] odmowa serwera nie udaje sukcesu, a wpisane dane zostają', { 
 });
 
 test('[B-PLAN-03] próba rusza dopiero po przytrzymaniu i ma dokładną datę końca', base, async (h) => {
+  await see(h, 'PRO');
   const hand = h.page.getByRole('button', { name: /Zacznij 30 dni próby/ });
   await h.tap(hand);
   await h.wait(400);
   await expect(hand).toBeVisible();
   await h.hold(hand, 1600);
-  await expect(screen(h)).toContainText('Próba do 14 lut. Potem BASE za 0 zł');
+  const line = h.page.locator('.bp-days');
+  await expect(line).toContainText('Jeszcze 30 dni');
+  await expect(line).toContainText('14 lut');
   await h.restart();
-  await expect(screen(h)).toContainText('Próba do 14 lut. Potem BASE za 0 zł');
+  await expect(line).toContainText('14 lut');
+  await h.tap(line.getByRole('button', { name: /^14 lut/ }));
+  await expect(line.getByRole('status')).toContainText('zostaje BASE, nic nie znika');
 });
 
 test('[B-PLAN-04] zużycie jest prawdziwe: „2 z 10”', trial, async (h) => {
   const pro = h.page.getByRole('group', { name: 'PRO' });
   await expect(pro).toContainText(/Oferty naraz\s*2\sz\s10/);
   await expect(pro).toContainText(/Zespół\s*3\sz\s10/);
+  await see(h, 'VIP');
+  await expect(h.page.getByRole('group', { name: 'VIP' })).toContainText(/Oferty naraz\s*\+10\s*2\sz\s20/);
+});
+
+/** One finger on the glass: `to` is called with the point it went down on. */
+const finger = async (h, target, path, { lift = true } = {}) => {
+  const glass = await h.page.context().newCDPSession(h.page);
+  const box = await h.page.locator(target).boundingBox();
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  const touch = (type, dx = 0, dy = 0) => glass.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: x + dx, y: y + dy }] });
+  await touch('touchStart');
+  for (const [dx, dy] of path) {
+    await touch('touchMove', dx, dy);
+    await h.wait(16);
+  }
+  await h.wait(120);
+  if (lift) await touch('touchEnd');
+  return touch;
+};
+const steps = (dx, dy = 0) => Array.from({ length: 10 }, (_, i) => [(dx * (i + 1)) / 10, (dy * (i + 1)) / 10]);
+
+test('[B-PLAN-05] kulka idzie za palcem, puszczona blisko wraca, puszczona dalej zostaje w nowym planie', trial, async (h) => {
+  const on = () => h.page.locator('.bp-dial').getByRole('radio', { checked: true });
+  await h.wait(900);
+  const start = await h.page.locator('.bp-ball').boundingBox();
+  const touch = await finger(h, '.bp-ball', steps(50, 8), { lift: false });
+  const held = await h.page.locator('.bp-ball').boundingBox();
+  expect(Math.abs(held.x - start.x - 50)).toBeLessThan(6);
+  await touch('touchEnd');
+  await h.wait(700);
+  await expect(on()).toHaveAccessibleName(/^PRO/);
+  expect(Math.abs((await h.page.locator('.bp-ball').boundingBox()).x - start.x)).toBeLessThan(2);
+  await finger(h, '.bp-ball', steps(125, 50));
+  await h.wait(900);
+  await expect(on()).toHaveAccessibleName(/^VIP/);
+  await expect(h.page.locator('.bp-flood')).toHaveCount(0);
+  await on().press('ArrowLeft');
+  await expect(on()).toHaveAccessibleName(/^PRO/);
+});
+
+test('[B-PLAN-06] plan stoi na górze każdego ekranu i otwiera się stamtąd; obsługa widzi samą nazwę', { ...(await phoneOf()), ...at('biz_today') }, async (h) => {
+  const plate = h.page.getByRole('button', { name: /^Plan PRO, próba, zostało: 18 dni/ }).filter({ visible: true }).last();
+  for (const tab of [/^Rezerwacje/, /^Odbierz/, /^Oferty/, /^Profil/, /^Pulpit/]) {
+    await h.tap(h.page.getByRole('button', { name: tab }).last());
+    await expect(plate).toBeVisible();
+  }
+  await h.tap(plate);
+  await expect(h.page.getByRole('group', { name: 'PRO' })).toBeVisible();
+  await expect(h.page.locator('.bp-days')).toContainText('Jeszcze 18 dni');
+});
+
+test('[B-PLAN-06] obsługa: słowo PRO bez dni i bez wejścia w plan', { ...(await phoneOf(asStaff)), ...at('biz_today') }, async (h) => {
+  await expect(h.page.getByRole('img', { name: 'Plan PRO', exact: true })).toBeVisible();
+  await expect(h.page.getByRole('button', { name: /^Plan PRO/ })).toHaveCount(0);
 });
 
 test('[B-PLAN-01] obsługa widzi, czyje to jest, a nie pusty ekran', staff, async (h) => {
@@ -73,7 +135,7 @@ test('[B-PLAN-01] obsługa widzi, czyje to jest, a nie pusty ekran', staff, asyn
 
 for (const [width, locale] of [[320, 'it'], [390, 'en'], [430, 'pl']]) {
   test(`[W-10] Plan mieści się na ${width} px (${locale})`, { ...base, width, locale, reducedMotion: true }, async (h) => {
-    await expect(h.page.getByRole('group', { name: 'PRO' })).toBeVisible();
+    await expect(h.page.getByRole('group', { name: 'BASE' })).toBeVisible();
     expect(await sideways(h)).toBeLessThanOrEqual(0);
   });
 }

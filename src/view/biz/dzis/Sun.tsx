@@ -42,13 +42,15 @@ export interface SunProps {
   plate?: boolean | 'still';
   /** The name of the screen only for a screen reader: something bigger says it already. */
   quiet?: boolean;
+  /** Something that lies under the whole screen, such as a colour that pours over it. */
+  behind?: ReactNode;
 }
 
 /**
  * On top of a screen of the firm stand the venue and its plan (`Plate`) and never go away; the name of the screen scrolls with the page.
  * Without a plate (the panel of TAPI, a venue that is not in yet) a tab has its name in the page, an opened screen in the head of the kit.
  */
-export function Sun({ hue = 'biz', name, tools, help, onClose, top, children, footer, scrollRef, className, plate = hue !== 'admin', quiet }: SunProps) {
+export function Sun({ hue = 'biz', name, tools, help, onClose, top, children, footer, scrollRef, className, plate = hue !== 'admin', quiet, behind }: SunProps) {
   const row = (
     <>
       {typeof name === 'string' ? <h1 className={quiet ? 'su-said' : undefined}>{name}</h1> : name}
@@ -59,6 +61,7 @@ export function Sun({ hue = 'biz', name, tools, help, onClose, top, children, fo
   if (plate) {
     return (
       <div className={`su ${className ?? ''}`} data-plate="" {...barwa(hue)}>
+        {behind}
         <Screen ground="full" scroll left={<Plate still={plate === 'still'} />} {...(onClose && { onClose })} {...(scrollRef && { scrollRef })} {...(footer !== undefined && { footer })}>
           <div className="su-top">
             <i className="su-veil" aria-hidden="true" />

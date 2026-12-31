@@ -1,58 +1,97 @@
-/** Packages: what works now, three fields of colour to choose from, one button that says what happens next, and every invoice. */
-import { useRef, useState } from 'react';
+/** The plan of the venue: a clock with three colours to roll the ball over, the days that are left, what it holds in the owner's own numbers, one button that says what happens next, and every invoice. */
+import { useRef, useState, type CSSProperties } from 'react';
 import { data, useMutation, usePages, useProblem, useQuery } from '../../api';
-import type { InvoiceRow, Period, PlanId, PlanLimits, PlanState } from '../../api/contract';
-import { PLANS, PRICES, STICKER_ORDER, TRIAL } from '../../config/business';
+import type { InvoiceRow, Period, PlanId, PlanState } from '../../api/contract';
+import { PRICES, TRIAL } from '../../config/business';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Button, feel, Hold, Icon, say, Segments, SwitchRow, TextButton, Wait } from '../../kit';
+import { Button, feel, Hold, say, Segments, SwitchRow, TextButton, Wait } from '../../kit';
+import { calm } from '../../motion';
 import { router, sheets, useScroll, useVenueId } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { barwa } from '../../theme';
 import { HUE, Part, Sun, Way } from '../dzis/Sun';
 import { Trouble } from '../wyniki/Trouble';
 import { copy } from './copy';
+import { Days } from './Days';
+import { Dial, ORDER } from './Dial';
+import { PLAN_HUE } from './left';
+import { Places } from './Places';
 import { priceOf, priceWords, requestWords } from './price';
 import './plan.css';
 
-const ORDER: readonly PlanId[] = ['base', 'pro', 'vip'];
-const HUES: Record<PlanId, number> = { base: HUE.guests, pro: HUE.points, vip: HUE.reviews };
+interface Flood { id: number; plan: PlanId; x: number; y: number }
 
 export default function Plan({ entryKey }: ScreenProps<'biz.plan'>) {
   const t = useT(copy);
   const f = useFormat();
+  const words = glossary[useLocale()];
   const venueId = useVenueId();
   const plan = useQuery('biz.plan.get', { venueId: venueId ?? '' }, { enabled: venueId !== null });
   const state = plan.data;
   const [picked, setPicked] = useState<PlanId | null>(null);
   const [period, setPeriod] = useState<Period>('month');
+  /** The colour that lies on the screen, and those that are still pouring over it. */
+  const [ground, setGround] = useState<PlanId | null>(null);
+  const [floods, setFloods] = useState<Flood[]>([]);
   const box = useRef<HTMLDivElement>(null);
   useScroll(entryKey, box);
   const asked = state?.request?.status === 'open' ? state.request : null;
-  // PRO first when there is nothing yet: BASE is what they already have.
-  const open = picked ?? asked?.plan ?? (!state || state.plan === 'base' ? 'pro' : state.plan);
-  const saving = state ? state.proMonthGrosze * 12 - PRICES.pro.year : 0;
-  const head = { name: t('plans'), help: 'biz.plan', onClose: () => router.back(), scrollRef: box } as const;
+  const open = picked ?? state?.plan ?? 'base';
+  const head = { name: t('title'), quiet: true, plate: 'still', className: 'bp', onClose: () => router.back(), scrollRef: box } as const;
   if (plan.status === 'error') return <Sun {...head} top={<Trouble error={plan.error} onAgain={plan.refetch} />} />;
-  if (!state || !venueId) return <Sun {...head} top={<Wait blocks={[1.6, 2, 3]} />} />;
+  if (!state || !venueId) return <Sun {...head} hue={210} top={<Wait blocks={[3, 1, 2]} />} />;
+
+  const pick = (next: PlanId, from: { x: number; y: number }) => {
+    if (next === open) return;
+    setPicked(next);
+    if (calm()) return setGround(next);
+    const frame = box.current?.closest('.su')?.getBoundingClientRect();
+    setFloods((now) => [...now.slice(-2), { id: (now.at(-1)?.id ?? 0) + 1, plan: next, x: from.x - (frame?.left ?? 0), y: from.y - (frame?.top ?? 0) }]);
+  };
+  /** The button under a free plan rolls the ball by itself. */
+  const see = (next: PlanId) => {
+    const ball = box.current?.querySelector('.bp-ball')?.getBoundingClientRect();
+    feel('zatrzask');
+    pick(next, { x: (ball?.left ?? 0) + (ball?.width ?? 0) / 2, y: (ball?.top ?? 0) + (ball?.height ?? 0) / 2 });
+  };
+  const poured = ({ id, plan: next }: Flood) => {
+    setGround(next);
+    setFloods((now) => now.filter((flood) => flood.id > id));
+  };
+  const mine = open === state.plan;
+  const paid = period === 'year' && open === 'pro' ? 'year' : 'month';
+  const price = priceOf(open, paid, state.proMonthGrosze) ?? 0;
+  const saving = state.proMonthGrosze * 12 - PRICES.pro.year;
+  const founder = open === 'pro' && paid === 'month' && state.proMonthGrosze < PRICES.pro.month;
   const day = state.until ? f.date(state.until, 'short') : '';
   return (
     <Sun
       {...head}
-      footer={asked ? undefined : <Next venueId={venueId} state={state} open={open} period={open === 'vip' ? 'month' : period} />}
+      hue={PLAN_HUE[ground ?? open]}
+      help="biz.plan"
+      footer={asked || (open === 'base' && !mine) ? undefined : <Next venueId={venueId} state={state} open={open} period={paid} onSee={see} />}
+      behind={floods.map((flood) => <i key={flood.id} className="bp-flood" aria-hidden="true" {...barwa(PLAN_HUE[flood.plan])} style={{ '--x': `${flood.x}px`, '--y': `${flood.y}px` } as CSSProperties} onAnimationEnd={() => poured(flood)} />)}
       top={
-        <div className="bp-now">
-          <b>{state.plan.toUpperCase()}</b>
-          <p>{state.by === 'trial' && day ? t('nowTrial', { date: day }) : state.by === 'paid' && day ? t(state.renew === false ? 'nowEnds' : 'nowPaid', { date: day }) : state.trialAvailable ? t('nowFree', { days: TRIAL.days }) : t('baseNow')}</p>
-          {state.by === 'paid' ? <Renewal venueId={venueId} renew={state.renew !== false} date={day} /> : null}
+        <div className="bp-top" role="group" aria-label={open.toUpperCase()}>
+          <Dial value={open} onChange={pick} label={t('plans')} names={Object.fromEntries(ORDER.map((id) => [id, `${id.toUpperCase()}, ${id === 'base' ? t('forever') : priceWords(t, f, priceOf(id, id === 'pro' ? period : 'month', state.proMonthGrosze) ?? 0, id === 'pro' ? period : 'month')}`])) as Record<PlanId, string>}>
+            <h2 key={open}>{open.toUpperCase()}</h2>
+            <p key={`${open}${price}`}>{mine && state.by === 'trial' ? t('trialNow') : <><b>{f.money(price)}</b> {open === 'base' ? t('forever') : t(paid === 'year' ? 'yearly' : 'monthly')}{founder ? <s>{f.money(PRICES.pro.month)}</s> : null}</>}</p>
+          </Dial>
+          {asked ? <Asked venueId={venueId} state={state} /> : null}
+          <div className="bp-about">
+            {mine && state.until ? <Days state={state} /> : <p className="bp-say">{mine && state.trialAvailable ? t('nowFree', { days: TRIAL.days }) : words.plan[open].line}</p>}
+            {mine && state.by === 'paid' && day ? <Renewal venueId={venueId} renew={state.renew !== false} date={day} /> : null}
+            {open === 'pro' && !(mine && state.by === 'paid') ? <Segments label={t('period')} value={period} onChange={setPeriod} options={[{ id: 'month', name: t('month') }, { id: 'year', name: t('year') }]} /> : null}
+            {paid === 'year' && saving > 0 ? <p className="bp-line"><b>{t('savingTag', { price: f.money(saving) })}</b></p> : null}
+            {founder ? <p className="bp-line">{t('founder', { price: f.money(PRICES.founder.month), months: PRICES.founder.months, then: f.money(PRICES.pro.month), count: state.founderPlaces })}</p> : mine && state.by === 'trial' && paid === 'month' ? <p className="bp-line">{priceWords(t, f, price, paid)}</p> : null}
+          </div>
+          <Places state={state} plan={open} />
+          {state.by === 'trial' && open !== 'base' ? <p className="bp-line">{t('paidOnly')}</p> : null}
+          {asked || (open === 'pro' && state.trialAvailable) ? null : <p className="bp-line">{t(open !== 'base' ? 'noCard' : mine ? 'baseNow' : 'baseLater')}</p>}
         </div>
       }
     >
-      {asked ? <Asked venueId={venueId} state={state} /> : null}
-      <Part title={t('choose')}>
-        <Segments label={t('period')} value={period} onChange={setPeriod} options={[{ id: 'month', name: t('month') }, { id: 'year', name: t('year') }]} />
-        {ORDER.map((id, i) => <Card key={id} id={id} turn={i} state={state} on={id === open} period={id === 'vip' ? 'month' : period} saving={saving} onPick={() => { feel('zatrzask'); setPicked(id); }} />)}
-      </Part>
       <Bills venueId={venueId} />
     </Sun>
   );
@@ -62,7 +101,7 @@ export default function Plan({ entryKey }: ScreenProps<'biz.plan'>) {
 function Renewal({ venueId, renew, date }: { venueId: string; renew: boolean; date: string }) {
   const t = useT(copy);
   const set = useMutation('biz.plan.setRenewal', { optimistic: (change, asked) => change('biz.plan.get', (now) => ({ ...now, renew: asked.renew })), onError: () => say(t('notSaved'), { urgent: true }) });
-  return <div className="su-card bp-renew"><SwitchRow icon="refresh" value={renew} disabled={set.busy} sub={t(renew ? 'renewOn' : 'renewOff', { date })} onChange={(next) => void set.run({ venueId, renew: next })}>{t('renew')}</SwitchRow></div>;
+  return <div className="bp-renew"><SwitchRow icon="refresh" value={renew} disabled={set.busy} sub={t(renew ? 'renewOn' : 'renewOff', { date })} onChange={(next) => void set.run({ venueId, renew: next })}>{t('renew')}</SwitchRow></div>;
 }
 
 /** Everything we were asked an invoice for. */
@@ -87,60 +126,8 @@ function Bills({ venueId }: { venueId: string }) {
   );
 }
 
-/** What the plan gives, put together from the same numbers the server decides by. */
-function gives(t: ReturnType<typeof useT<(typeof copy)['pl']>>, f: ReturnType<typeof useFormat>, id: PlanId, limits: PlanLimits, used: PlanState['used'] | null): [string, string][] {
-  const amount = (max: number, have: number | undefined) => (max === 0 ? t('none') : have === undefined ? String(max) : t('of', { used: have, max }));
-  return [
-    [t('offers'), amount(limits.activeOffers, used?.activeOffers)],
-    ...(limits.liveStories ? [[t('stories'), amount(limits.liveStories, used?.liveStories)] as [string, string]] : []),
-    ...(limits.liveStories ? [[t('insta'), t('yes')] as [string, string]] : []),
-    ...(limits.upcomingEvents ? [[t('events'), amount(limits.upcomingEvents, used?.upcomingEvents)] as [string, string]] : []),
-    [t('photos'), amount(limits.photos, used?.photos)],
-    [t('team'), amount(limits.team, used?.team)],
-    ...(limits.bookings ? [[t('bookings'), t('bookingsOn')] as [string, string]] : []),
-    [t('results'), t('days', { count: limits.resultsDays })],
-    [t('standOne'), f.money(Math.round((PRICES.stand.one * (100 - PRICES.standOffPercent[id])) / 100))],
-    [t('stickersMore', { count: STICKER_ORDER.step }), f.money(PRICES.stickers.ten[id])],
-    ...(limits.sponsored ? [[t('ad'), t('adOn')] as [string, string]] : []),
-  ];
-}
-
-function Card({ id, turn, state, on, period, saving, onPick }: { id: PlanId; turn: number; state: PlanState; on: boolean; period: Period; saving: number; onPick(): void }) {
-  const t = useT(copy);
-  const f = useFormat();
-  const words = glossary[useLocale()];
-  const name = id.toUpperCase();
-  const mine = id === state.plan;
-  const price = priceOf(id, period, state.proMonthGrosze) ?? 0;
-  const founder = id === 'pro' && period === 'month' && state.proMonthGrosze < PRICES.pro.month;
-  return (
-    <section className="bp-card k-rise" style={{ '--turn': turn } as object} role="group" aria-label={name} data-on={on || undefined} {...barwa(HUES[id])}>
-      <button type="button" className="bp-pick" data-press="" aria-pressed={on} aria-label={`${name}, ${priceWords(t, f, price, period)}`} onPointerDown={() => feel('dotyk')} onClick={onPick} />
-      <div className="bp-top">
-        <h2>{name}</h2>
-        {mine ? <span className="bp-tag">{t(state.by === 'trial' ? 'trialNow' : 'now')}</span> : id === 'pro' && state.plan === 'base' ? <span className="bp-tag">{t('startHere')}</span> : null}
-      </div>
-      <div className="bp-price">
-        <b key={price} className="k-quick">{f.money(price)}</b>
-        <span>{founder ? <s>{f.money(PRICES.pro.month)}</s> : null}{id === 'base' ? t('forever') : t(period === 'year' ? 'yearly' : 'monthly')}</span>
-      </div>
-      <p className="bp-line">{words.plan[id].line}</p>
-      {id === 'pro' && period === 'year' && saving > 0 ? <p className="bp-line"><b>{t('savingTag', { price: f.money(saving) })}</b></p> : null}
-      <div className="bp-more" data-open={on || undefined} aria-hidden={!on}>
-        <div>
-          <ul>
-            {gives(t, f, id, mine ? state.limits : PLANS[id], mine ? state.used : null).map(([what, value]) => <li key={what}><Icon name="check" size={17} weight={3} /><span>{what}</span> <b>{value}</b></li>)}
-          </ul>
-          {founder ? <p className="bp-line">{t('founder', { price: f.money(PRICES.founder.month), months: PRICES.founder.months, then: f.money(PRICES.pro.month), count: state.founderPlaces })}</p> : null}
-          {id !== 'base' ? <p className="bp-line">{t('paidOnly')}</p> : null}
-        </div>
-      </div>
-    </section>
-  );
-}
-
 /** What happens next with the chosen package. */
-function Next({ venueId, state, open, period }: { venueId: string; state: PlanState; open: PlanId; period: Period }) {
+function Next({ venueId, state, open, period, onSee }: { venueId: string; state: PlanState; open: PlanId; period: Period; onSee(plan: PlanId): void }) {
   const t = useT(copy);
   const f = useFormat();
   const words = glossary[useLocale()];
@@ -154,28 +141,20 @@ function Next({ venueId, state, open, period }: { venueId: string; state: PlanSt
   const refused = state.request?.status === 'rejected' ? state.request : null;
   const mine = open === state.plan;
 
-  if (open === 'base') {
-    return (
-      <div className="bp-next">
-        <Button onPress={() => router.back()}>{t(mine ? 'stay' : 'later')}</Button>
-        <p>{mine ? t('baseNow') : t('baseLater')}</p>
-      </div>
-    );
-  }
+  if (open === 'base') return <div className="bp-next"><Button arrow onPress={() => onSee('pro')}>{t('seePro')}</Button></div>;
   if (open === 'pro' && state.trialAvailable) {
     return (
       <div className="bp-next">
-        <Hold height={58} pad="0 20px" label={t('trialSay', { days: TRIAL.days })} busy={start.busy} onDone={() => void start.run({ venueId })}><span className="b-hold">{t('trial', { days: TRIAL.days })}</span></Hold>
+        <Hold tone="active" height={58} pad="0 20px" label={t('trialSay', { days: TRIAL.days })} busy={start.busy} onDone={() => void start.run({ venueId })}><span className="b-hold">{t('trial', { days: TRIAL.days })}</span></Hold>
         <p role={problem ? 'alert' : undefined}>{problem ? problem.title : t('trialHold')}</p>
-        <div className="bp-both"><TextButton onPress={() => void sheets.ask('plan-request', { plan: 'pro', period })}>{t('askNow')}</TextButton><TextButton onPress={() => router.back()}>{t('later')}</TextButton></div>
+        <TextButton onPress={() => void sheets.ask('plan-request', { plan: 'pro', period })}>{t('askNow')}</TextButton>
       </div>
     );
   }
   return (
     <div className="bp-next">
       <Button arrow onPress={() => void sheets.ask('plan-request', { plan: open, period })}>{mine && state.by === 'paid' ? t('askMore') : words.buttons.requestPlan}</Button>
-      <p>{refused ? `${t('refused', { plan: refused.plan.toUpperCase() })}${refused.reason ? `. ${refused.reason}` : ''}` : t('noCard')}</p>
-      {mine ? null : <TextButton onPress={() => router.back()}>{t('later')}</TextButton>}
+      {refused ? <p>{`${t('refused', { plan: refused.plan.toUpperCase() })}${refused.reason ? `. ${refused.reason}` : ''}`}</p> : null}
     </div>
   );
 }
