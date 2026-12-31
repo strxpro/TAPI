@@ -17,8 +17,8 @@ const code = (key: string): string => VENUES.find((venue) => venue.key === key)?
 const photo = async (api: Awaited<ReturnType<typeof bench>>['api']) => api.media.upload(new Blob(['x'], { type: 'image/jpeg' }), 'room');
 afterEach(() => faults.clear());
 
-test('every method of the contract has a handler, except those written down as under construction', () => {
-  assert.deepEqual(unwritten().sort(), [...BUILDING].sort());
+test('every method of the contract has a handler, except those written down as under construction', async () => {
+  assert.deepEqual((await unwritten()).sort(), [...BUILDING].sort());
 });
 
 test('a method under construction says so in words, also to a stranger who first has to sign in', async () => {

@@ -5,6 +5,7 @@
  *   needs    { pack: [packs it stands on, in the order they must run] }, each as its place in this very list:
  *            it is read at every start, so no name is written twice
  *   __tapi.load(pack, key)   opens a pack and everything below it, then gives one of its modules
+ *   __tapi.now(pack, key)    the same at once, for a pack that lies in the document as it is and stands on nothing but the start
  *
  * tools/packs.mjs writes the packs and fills in `needs`.
  */
@@ -164,17 +165,19 @@ globalThis.__tapi = ((needs) => {
     return new TextDecoder().decode(inflate(bytes));
   };
 
+  const execute = (id, text) => {
+    const script = document.createElement('script');
+    script.textContent = text;
+    document.head.append(script);
+    script.remove();
+    if (!makers[id]) throw new Error(`the pack "${id}" did not run`);
+  };
+
   const open = async (id) => {
     const holder = document.getElementById(`pack-${id}`);
     const text = await unpack(holder.textContent);
     if (holder.dataset.kind === 'text') makers[id] = (module) => (module.exports = { __esModule: true, default: text });
-    else {
-      const script = document.createElement('script');
-      script.textContent = text;
-      document.head.append(script);
-      script.remove();
-      if (!makers[id]) throw new Error(`the pack "${id}" did not run`);
-    }
+    else execute(id, text);
     // Its text is not needed any more.
     holder.remove();
   };
@@ -198,6 +201,14 @@ globalThis.__tapi = ((needs) => {
       makers[id] = maker;
     },
     run,
+    now(id, key) {
+      if (!makers[id]) {
+        const holder = document.getElementById(`pack-${id}`);
+        execute(id, holder.textContent);
+        holder.remove();
+      }
+      return run(id)[key];
+    },
     async load(id, key) {
       if (!ready[id]) await Promise.all([...needs[id].map((place) => names[place]), id].map(fetchPack));
       const module = run(id)[key];

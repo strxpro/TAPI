@@ -4,12 +4,12 @@ import { HEARD_FROM, INTERESTS, GOAL, LIMITS, MOODS, RENEWAL, SPOT_KINDS, TEXT }
 import {
   Check, fail, forUsers, newId, newest, notAllowed, notFound, overLimit, page, plain, uniq, type Ctx, type Handlers,
 } from '../context';
-import type { BroadcastRow, PersonRow, SpotRow, VenueRow } from '../schema';
+import type { BroadcastRow, SpotRow, VenueRow } from '../schema';
 import { DAY, addDays, dateOf, instant, isIso, iso, ms, toLocal, workDayOf } from '../time';
-import { notify } from '../rules/notify';
-import { FLAGS, flagOn, isAsleep } from '../rules/people';
+import { FLAGS, flagOn } from '../rules/people';
 import { eventDetail, isPublic, isVisibleEvent, planOf, venueRef } from '../rules/venues';
 import { townHere } from '../towns';
+import { deliver, reached, withPhone } from './admin.due';
 import { adminOrder, moveOrder, orderTarget, postNow } from './admin.shared';
 import { auditView, isQuiet } from './admin.venues';
 import { cancelEvent, saveEvent, sortEvents } from './biz.events';
@@ -40,19 +40,6 @@ function checkAudience(ctx: Ctx, check: Check, audience: Audience | undefined): 
   return clean;
 }
 
-/** Nobody without the consent is ever counted, not even as a number. */
-function reached(ctx: Ctx, { locales, interests, visitedVenueId, quietDays }: Audience, topic: BroadcastTopic): PersonRow[] {
-  return ctx.db.all('people').filter((person) => {
-    if (!(topic === 'news' ? person.notify.news : person.offersConsent) || person.blocked || person.terms === null || isAsleep(person)) return false;
-    if (locales && !locales.includes(person.locale)) return false;
-    if (interests && !interests.some((one) => person.interests.includes(one))) return false;
-    const taps = ctx.db.by('taps', 'personId', person.id).filter(({ test }) => !test);
-    if (visitedVenueId && !taps.some(({ venueId }) => venueId === visitedVenueId)) return false;
-    return quietDays === undefined || !taps.some(({ at }) => ms(at) > ctx.now - quietDays * DAY);
-  });
-}
-const withPhone = (ctx: Ctx, people: readonly PersonRow[]): number => people.filter(({ id }) => ctx.db.by('push', 'personId', id).length > 0).length;
-
 const TOPICS: readonly BroadcastTopic[] = ['offers', 'news'];
 
 /** Never between 21:00 and 9:00: it waits for the morning. */
@@ -60,22 +47,6 @@ export function outOfQuiet(at: number): number {
   const { date, time } = toLocal(at);
   if (time >= LIMITS.quietFrom) return instant(addDays(date, 1), LIMITS.quietTo);
   return time < LIMITS.quietTo ? instant(date, LIMITS.quietTo) : at;
-}
-
-function deliver(ctx: Ctx, row: BroadcastRow): BroadcastRow {
-  const topic = row.topic ?? 'offers';
-  const people = reached(ctx, row.audience, topic);
-  for (const person of people) {
-    const sent = notify(ctx, {
-      to: person.id, kind: topic === 'news' ? 'news' : 'broadcast', link: row.link,
-      vars: (locale) => ({ title: row.title[locale] || row.title.pl, body: row.body[locale] || row.body.pl }), at: row.sendAt,
-    });
-    if (sent) ctx.db.patch('notifications', sent.id, { broadcastId: row.id });
-  }
-  return ctx.db.patch('broadcasts', row.id, { status: 'sent', people: people.length, pushes: withPhone(ctx, people) });
-}
-export function sendDue(ctx: Ctx): void {
-  for (const row of ctx.db.by('broadcasts', 'status', 'scheduled')) if (row.sendAt <= ctx.at) deliver(ctx, row);
 }
 
 const broadcastView = (ctx: Ctx, row: BroadcastRow): Broadcast => ({

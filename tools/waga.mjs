@@ -46,6 +46,9 @@ export const LIMITS = {
  */
 const LARGE = { map: 1100 * KB, stand: 860 * KB, 'api-live': 240 * KB, demo: 520 * KB };
 
+/** How many of the heaviest files of the start are named. */
+const HEAVY = 30;
+
 /** The pack of the first screen a person sees. */
 export const FIRST = 'guest-miasto';
 
@@ -73,7 +76,9 @@ export function weigh({ packs, parts, html, loader, out, full, budget }) {
   const withNeeds = (id) => [id, ...(byId.get(id)?.needs ?? [])].filter((name) => byId.has(name));
 
   const first = withNeeds(FIRST);
-  const own = unpacked(start) + bytes(loader);
+  // Of the languages of the glossary a phone reads one: the heaviest counts.
+  const [language] = packs.filter(({ kind }) => kind === 'plain').sort((a, b) => unpacked(b) - unpacked(a));
+  const own = unpacked(start) + bytes(loader) + (language ? unpacked(language) : 0);
   const seen = own + sum(first.map((id) => unpacked(byId.get(id))));
   const demo = sum(withNeeds('demo').filter((id) => !first.includes(id)).map((id) => unpacked(byId.get(id))));
   const live = sum(withNeeds('api-live').filter((id) => !first.includes(id)).map((id) => unpacked(byId.get(id))));
@@ -82,22 +87,30 @@ export function weigh({ packs, parts, html, loader, out, full, budget }) {
   const waiting = packs.filter(({ id }) => id !== 'start');
 
   if (full) {
+    // Three columns: everything, what is read before the first screen with the demo, and the first script alone.
+    const early = new Set(['start', language?.id, ...first, ...withNeeds('demo')]);
+    const files = new Map();
     const folders = new Map();
-    const add = (folder, size, now) => {
-      const one = folders.get(folder) ?? { size: 0, now: 0 };
-      folders.set(folder, { size: one.size + size, now: one.now + (now ? size : 0) });
+    const add = (map, name, size, id) => {
+      const [all, seenAt, now] = map.get(name) ?? [0, 0, 0];
+      map.set(name, [all + size, seenAt + (early.has(id) ? size : 0), now + (id === 'start' ? size : 0)]);
     };
     for (const pack of packs) {
-      for (const [input, size] of Object.entries(pack.inputs)) add(folderOf(input), size, pack.id === 'start');
-      for (const { file, text } of pack.sheets) add(folderOf(file), bytes(text), pack.id === 'start');
+      for (const [file, size] of [...Object.entries(pack.inputs), ...pack.sheets.map(({ file, text }) => [file, bytes(text)])]) {
+        add(files, file, size, pack.id);
+        add(folders, folderOf(file), size, pack.id);
+      }
     }
-    console.log('\n  FOLDERY, po zmniejszeniu, przed spakowaniem      razem   w tym na starcie');
-    for (const [folder, { size, now }] of [...folders].sort((a, b) => b[1].size - a[1].size)) {
-      if (size >= 512) console.log(`    ${folder.padEnd(42)} ${kb(size)}  ${now ? kb(now) : ''}`);
+    const cell = (size) => (size >= 512 ? kb(size) : ''.padStart(9));
+    console.log('\n  FOLDERY, po zmniejszeniu, przed spakowaniem        razem   do pierwszego ekranu   pierwszy skrypt');
+    for (const [folder, [size, seenAt, now]] of [...folders].sort((a, b) => b[1][0] - a[1][0])) {
+      if (size >= 512) console.log(`    ${folder.padEnd(42)} ${kb(size)}   ${cell(seenAt)}              ${cell(now)}`.trimEnd());
     }
+    console.log('\n  NAJCIĘŻSZE PLIKI do pierwszego ekranu z pokazem                       pierwszy skrypt');
+    for (const [file, [, seenAt, now]] of [...files].sort((a, b) => b[1][1] - a[1][1]).slice(0, HEAVY)) console.log(`    ${file.padEnd(60)} ${kb(seenAt)}   ${cell(now)}`.trimEnd());
     console.log('\n  PACZKI                                    rozpakowana  w dokumencie   potrzebuje');
     for (const pack of [...waiting].sort((a, b) => unpacked(b) - unpacked(a))) {
-      const inside = bytes(html.match(new RegExp(`id="pack-${pack.id}"[^>]*>([^<]*)<`))?.[1] ?? '');
+      const inside = pack.kind === 'plain' ? unpacked(pack) : bytes(html.match(new RegExp(`id="pack-${pack.id}"[^>]*>([^<]*)<`))?.[1] ?? '');
       console.log(`    ${pack.id.padEnd(38)} ${kb(unpacked(pack))}    ${kb(inside)}   ${pack.needs.join(', ')}`);
     }
     console.log('');
@@ -114,7 +127,7 @@ export function weigh({ packs, parts, html, loader, out, full, budget }) {
   console.log(`  ${String(waiting.length).padStart(6)} paczek czeka → ${out}`);
   if (!budget) return false;
 
-  const heavy = waiting.filter((pack) => pack.kind === 'script').map((pack) => [`paczka ${pack.id}`, unpacked(pack), LARGE[pack.id] ?? LIMITS.pack]);
+  const heavy = waiting.filter((pack) => pack.kind !== 'text').map((pack) => [`paczka ${pack.id}`, unpacked(pack), LARGE[pack.id] ?? LIMITS.pack]);
   const over = [...checks, ...heavy].filter(([, size, limit]) => size > limit);
   for (const [name, size, limit] of over) console.warn(`\n  ZA DUŻO: ${name.trim()} waży ${kb(size).trim()}, a może ${kb(limit).trim()}. Co ile waży: node tools/waga.mjs`);
   return over.length > 0;

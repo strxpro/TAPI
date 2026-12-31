@@ -124,13 +124,19 @@ const parts = new Map();
 /** Texts imported as `worker:pkg/file.mjs`: whole scripts that another thread will run. */
 const texts = new Map();
 
+/** One language of the glossary: a phone reads the one it speaks, in the moment somebody asks for the first word of it. */
+const LANGUAGE = /[\\/]i18n[\\/]words[\\/](?:pl|en|it)\.ts$/;
+const WHOLE = '?whole';
+
 const partsPlugin = {
   name: 'parts',
   setup(build) {
+    build.onResolve({ filter: /\?whole$/ }, ({ path }) => ({ path: path.slice(0, -WHOLE.length), suffix: WHOLE }));
     // A screen that takes two things from kit/index.ts does not need the other thirty. The bundler cuts by files,
     // so the import is written out: straight from the files the two things live in, and the rest stays apart.
-    build.onLoad({ filter: /\.tsx?$/, namespace: 'file' }, async ({ path }) => {
+    build.onLoad({ filter: /\.tsx?$/, namespace: 'file' }, async ({ path, suffix }) => {
       if (!path.startsWith(VIEW)) return null;
+      if (LANGUAGE.test(path) && !suffix) return { contents: `export default () => __tapi.now(import(${JSON.stringify(path + WHOLE)})).default();`, watchFiles: [path] };
       const contents = straight(await readFile(path, 'utf8'), path);
       return { contents, loader: path.endsWith('x') ? 'tsx' : 'ts', watchFiles: [path] };
     });
@@ -216,6 +222,9 @@ function options(env) {
     bundle: true,
     write: false,
     metafile: true,
+    // Which file wrote what, for the weight of folders. The document itself never has it.
+    sourcemap: has('--waga') ? 'external' : false,
+    sourcesContent: false,
     // Small chunks first; tools/packs.mjs puts them together and shortens the names.
     format: 'esm',
     splitting: true,
@@ -282,6 +291,8 @@ const inlineStyle = (css) => css.replace(/<\/(style)/gi, '<\\/$1');
 function page({ loader, packs }, env) {
   const start = packs.find(({ id }) => id === START);
   const waiting = packs.filter(({ id }) => id !== START);
+  // What lies in the document as it is has to be escaped before it is signed.
+  const plain = new Map(waiting.filter(({ kind }) => kind === 'plain').map((pack) => [pack, inlineScript(pack.script)]));
   const script = inlineScript(`${loader}${start.script}__tapi.run(${JSON.stringify(START)});`);
   // Neighbours in the order of the whole app share one element; a later pack puts its own between them.
   const styles = [];
@@ -290,7 +301,7 @@ function page({ loader, packs }, env) {
     if (last && last.next === order) Object.assign(last, { next: order + 1, text: `${last.text}\n${text}` });
     else styles.push({ order, next: order + 1, text });
   }
-  const scripts = [script, ...waiting.filter(({ kind }) => kind === 'script').map((pack) => pack.script)];
+  const scripts = [script, ...plain.values(), ...waiting.filter(({ kind }) => kind === 'script').map((pack) => pack.script)];
   return `<!doctype html>
 <html lang="pl">
 <head>
@@ -305,7 +316,7 @@ ${styles.map(({ order, text }) => `<style data-css="${order}">${inlineStyle(text
 </head>
 <body>
 <div id="root"></div>
-${waiting.map(({ id, kind, script: code }) => `<script type="text/plain" id="pack-${id}" data-kind="${kind}">${packed(code)}</script>`).join('\n')}
+${waiting.map((pack) => `<script type="text/plain" id="pack-${pack.id}" data-kind="${pack.kind}">${plain.get(pack) ?? packed(pack.script)}</script>`).join('\n')}
 ${[...parts].map(([id, { code }]) => `<script type="text/plain" id="${id}">${inlineScript(code)}</script>`).join('\n')}
 <script>${script}</script>
 </body>

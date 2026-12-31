@@ -4,7 +4,9 @@
  *   1. esbuild splits the view into small chunks (tools/build-view.mjs, `splitting`)
  *   2. here the chunks are put together into packs: `start` and one for every feature, with what several
  *      features share in packs of their own; each pack is bundled again, so inside it nothing is lost
- *   3. every pack except `start` lies in the document compressed, and tools/packs-loader.js opens it on import()
+ *   3. every pack except `start` lies in the document compressed, and tools/packs-loader.js opens it on import().
+ *      One asked for with `__tapi.now(import(…))` lies there as it is and is opened on the spot, without a promise:
+ *      only for what is needed in the middle of drawing and may stand on nothing but the start (a language of the glossary)
  *
  * Nobody chooses packs by hand: `import('./Screen')` in a feature is enough. What `start` weighs is decided by
  * what main.tsx reaches without import(): keep heavy things out of kit, shell and the index.tsx of a feature.
@@ -166,16 +168,18 @@ function findRing(edges) {
 /* ─────────────────────────────────────────────────────────── one pack ─── */
 
 const short = (index) => index.toString(36);
+/** A, B … Z, A0, B0 …: what a pack gives to others starts with a big letter, so it is never `default`, `then` or `n5`. */
+const given = (index) => String.fromCharCode(65 + (index % 26)) + (index < 26 ? '' : short(Math.floor(index / 26) - 1));
 
 /** Bundles the chunks of one pack again. Names from other packs are read through `require("pack:…")`. */
 async function bundlePack(id, all, settings) {
-  const { chunks, pack, numbers, texts } = all;
+  const { chunks, pack, numbers, names, texts, maps } = all;
   const mine = [...pack].filter(([, of]) => of === id).map(([file]) => file);
   const wanted = mine.filter((file) => all.reached.has(file));
   const contents = [
     ...(id === START ? [`import ${JSON.stringify(all.app)};`] : []),
     ...mine.filter((file) => chunks[file].entryPoint && file !== all.app).map((file) => `export * as n${short(numbers.get(file))} from ${JSON.stringify(file)};`),
-    ...wanted.filter((file) => chunks[file].exports.length).map((file) => `export { ${chunks[file].exports.map((name, i) => `${name} as ${exported(numbers.get(file), i)}`).join(', ')} } from ${JSON.stringify(file)};`),
+    ...wanted.filter((file) => chunks[file].exports.length).map((file) => `export { ${chunks[file].exports.map((name, i) => `${name} as ${names.get(file)[i]}`).join(', ')} } from ${JSON.stringify(file)};`),
   ].join('\n');
 
   const { outputFiles, metafile } = await esbuild.build({
@@ -186,6 +190,8 @@ async function bundlePack(id, all, settings) {
     bundle: true,
     write: false,
     metafile: true,
+    sourcemap: maps ? 'external' : false,
+    sourcesContent: false,
     format: 'cjs',
     platform: 'neutral',
     logLevel: 'silent',
@@ -202,24 +208,26 @@ async function bundlePack(id, all, settings) {
             if (kind === 'dynamic-import') return { path: `pack:${where}#n${short(numbers.get(file))}`, external: true };
             return { path: file, namespace: where === id ? 'chunk' : 'other' };
           });
-          build.onLoad({ filter: /.*/, namespace: 'chunk' }, ({ path }) => ({ contents: texts.get(path), loader: 'js' }));
+          build.onLoad({ filter: /.*/, namespace: 'chunk' }, ({ path }) => ({ contents: texts.get(path) + (maps ? `\n//# sourceMappingURL=data:application/json;base64,${Buffer.from(maps.get(path)).toString('base64')}` : ''), loader: 'js' }));
           build.onLoad({ filter: /.*/, namespace: 'other' }, ({ path }) => {
-            const names = chunks[path].exports.map((name, i) => `${exported(numbers.get(path), i)} as ${name}`);
-            return { contents: names.length ? `export { ${names.join(', ')} } from "pack:${pack.get(path)}";` : `import "pack:${pack.get(path)}";`, loader: 'js' };
+            const passed = chunks[path].exports.map((name, i) => `${names.get(path)[i]} as ${name}`);
+            return { contents: passed.length ? `export { ${passed.join(', ')} } from "pack:${pack.get(path)}";` : `import "pack:${pack.get(path)}";`, loader: 'js' };
           });
         },
       },
     ],
   });
-  let code = outputFiles[0].text;
+  let code = outputFiles.find(({ path }) => path.endsWith('.js')).text;
+  const inputs = maps ? weightOf(code, JSON.parse(outputFiles.find(({ path }) => path.endsWith('.map')).text)) : {};
   const loads = /\bimport\(\s*"pack:([\w-]+)#(\w+)"\s*\)/g;
+  const plain = new Set();
+  code = code.replace(/\b__tapi\.now\(\s*import\(\s*"pack:([\w-]+)#(\w+)"\s*\)\s*\)/g, (_, to, key) => (plain.add(to), `__tapi.now("${to}","${key}")`));
   code = code.replace(loads, '__tapi.load("$1","$2")');
   if (/\bimport\(\s*"pack:/.test(code)) throw new Error(`Paczka ${id}: import() nie dał się zamienić`);
-  const output = Object.values(metafile.outputs)[0];
+  const output = Object.entries(metafile.outputs).find(([file]) => file.endsWith('.js'))[1];
   const needs = [...new Set(output.imports.filter((i) => i.external && i.kind !== 'dynamic-import').map((i) => i.path.slice('pack:'.length)))];
-  return { id, code, needs, chunks: mine };
+  return { id, code, needs, chunks: mine, inputs, plain };
 }
-const exported = (chunk, index) => `c${short(chunk)}_${short(index)}`;
 
 /* ────────────────────────────────────────────────────────────── all ─── */
 
@@ -239,11 +247,18 @@ export async function makePacks(result, { entry, first, settings, sheet, text })
   const pack = assign(metafile, app, first);
   const files = Object.keys(chunks).filter((file) => pack.has(file)).sort();
   const texts = new Map(result.outputFiles.filter((f) => f.path.endsWith('.js')).map((f) => [`out/${f.path.split(/[\\/]out[\\/]/).pop()}`, f.text]));
+  // Only when the weight is asked for: `node tools/waga.mjs`.
+  const written = result.outputFiles.filter((f) => f.path.endsWith('.js.map'));
+  const maps = written.length ? new Map(written.map((f) => [`out/${f.path.split(/[\\/]out[\\/]/).pop().slice(0, -4)}`, f.text])) : null;
   const reached = new Set();
   for (const file of files) {
     for (const { path, kind, external } of chunks[file].imports) if (!external && kind === 'import-statement' && pack.get(path) !== pack.get(file)) reached.add(path);
   }
-  const all = { app, chunks, pack, texts, reached, numbers: new Map(files.map((file, i) => [file, i])) };
+  // The shortest names for the start, which everybody takes from.
+  const names = new Map();
+  let count = 0;
+  for (const file of [...reached].sort((a, b) => (pack.get(b) === START) - (pack.get(a) === START))) names.set(file, chunks[file].exports.map(() => given(count++)));
+  const all = { app, chunks, pack, texts, maps, names, reached, numbers: new Map(files.map((file, i) => [file, i])) };
 
   const order = sheetOrder(metafile, entry);
   const ids = [...new Set(pack.values())];
@@ -288,17 +303,20 @@ export async function makePacks(result, { entry, first, settings, sheet, text })
   }
   const needs = Object.fromEntries([...direct.keys()].filter((id) => id !== START).map((id) => [id, [...deep(id)].reverse()]));
 
-  const packs = made.map(({ id, code, chunks: mine }) => {
+  const plain = new Set(made.flatMap((one) => [...(one.plain ?? [])]));
+  for (const id of plain) if (needs[id].length) throw new Error(`Paczka ${id} ma się otwierać od ręki, a potrzebuje: ${needs[id].join(', ')}`);
+
+  const packs = made.map(({ id, code, inputs = {} }) => {
     const own = sheets.filter((one) => one.packs.has(id));
     const styles = id === START ? '[]' : JSON.stringify(own.map((one) => [one.order, one.text]));
     const script = `__tapi.define(${JSON.stringify(id)},${styles},(function(module,exports,require){${code.trimEnd()}\n}));`;
     return {
       id,
-      kind: 'script',
+      kind: plain.has(id) ? 'plain' : 'script',
       script: id === START ? script : `${script}\n//# sourceURL=tapi-${id}.js\n`,
       needs: needs[id] ?? [],
       sheets: own,
-      inputs: inputsOf(mine, chunks, Buffer.byteLength(code)),
+      inputs,
     };
   });
   for (const [id, value] of text) packs.push({ id: slug(id), kind: 'text', script: value, needs: [], sheets: [], inputs: { [id.replace(/^text:/, 'node_modules/')]: Buffer.byteLength(value) } });
@@ -315,17 +333,48 @@ const classesOf = (css) => new Set([...css.replace(/url\([^)]*\)/g, '').matchAll
 const classesIn = (code) =>
   new Set([...code.matchAll(/className:\s*(?:"([^"]*)"|`([^`]*)`)/g)].flatMap(([, plain, template]) => (plain ?? template).split(/[^\w-]+/)).filter((name) => /^[a-z]+-/.test(name)));
 
-/** How many bytes of a finished pack each source file takes. The second pass shortens everything about evenly. */
-function inputsOf(files, chunks, total) {
+/**
+ * How many bytes of a finished pack each source file really takes. Read from the map of the finished text back to
+ * the sources (both passes write one when the weight is asked for), so nothing here is an estimate: every letter
+ * belongs to the file of the last mark before it, and what no file wrote is called SEAMS.
+ */
+const SEAMS = 'szwy między plikami';
+const DIGITS = new Map([...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'].map((letter, value) => [letter, value]));
+function weightOf(code, { sources, mappings }) {
   const sizes = {};
-  let sum = 0;
-  for (const file of files) {
-    for (const [input, { bytesInOutput }] of Object.entries(chunks[file].inputs)) {
-      sizes[input] = (sizes[input] ?? 0) + bytesInOutput;
-      sum += bytesInOutput;
+  const give = (source, text) => {
+    // What the packs are put together with (`chunk:`, `other:`, `pack:`) is nobody's file.
+    const name = sources[source]?.match(/(?:node_modules|src|assets)\/.*$/)?.[0] ?? SEAMS;
+    if (text) sizes[name] = (sizes[name] ?? 0) + Buffer.byteLength(text);
+  };
+  const lines = code.split('\n');
+  let source = 0;
+  let owner = -1;
+  mappings.split(';').forEach((marks, index) => {
+    const line = `${lines[index]}${index < lines.length - 1 ? '\n' : ''}`;
+    let column = 0;
+    let from = 0;
+    for (const mark of marks ? marks.split(',') : []) {
+      const numbers = [];
+      let value = 0;
+      let shift = 0;
+      for (const letter of mark) {
+        const digit = DIGITS.get(letter);
+        value += (digit & 31) << shift;
+        shift += 5;
+        if (digit & 32) continue;
+        numbers.push(value & 1 ? -(value >> 1) : value >> 1);
+        value = shift = 0;
+      }
+      column += numbers[0];
+      give(owner, line.slice(from, column));
+      from = column;
+      if (numbers.length > 1) source += numbers[1];
+      owner = numbers.length > 1 ? source : -1;
     }
-  }
-  return Object.fromEntries(Object.entries(sizes).map(([input, bytes]) => [input, Math.round((bytes / (sum || 1)) * total)]));
+    give(owner, line.slice(from));
+  });
+  return sizes;
 }
 
 /** One line of the document for a pack that waits. Base64, because HTML cannot carry raw bytes. */

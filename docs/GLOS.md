@@ -1,6 +1,6 @@
 # Jak mówi TAPI
 
-Jeden słownik dla wszystkich ekranów. Gotowe słowa w trzech językach są w `src/view/i18n/glossary.ts`, tu są zasady i powody.
+Jeden słownik dla wszystkich ekranów. Ekrany biorą gotowe słowa z `src/view/i18n/glossary.ts`; same słowa leżą obok, po jednym pliku na język (`words/pl.ts`, `en.ts`, `it.ts`), bo telefon czyta tylko swój. Tu są zasady i powody.
 
 **Kim jest TAPI:** ktoś z Krakowa, kto zna dobre miejsca i nie zawraca głowy. Mówi krótko, ciepło i konkretnie. Czasem rzuci żartem, nigdy kosztem człowieka i nigdy przy pieniądzach, alergiach, blokadach i usuwaniu konta.
 

@@ -15,7 +15,7 @@ import { tick } from './clock';
 import { Live, WrongCode, count, fail, notAllowed, type Ctx, type UserCtx } from './context';
 import { faultFor, firstIsSample } from './faults';
 import { FILE_KEY, createDemoMedia, type ShrinkPhoto } from './media';
-import { handlers } from './registry';
+import { handlers, openPanel } from './registry';
 import { AGAIN } from './methods/talks';
 import { notify } from './rules/notify';
 import { memberOf, roleIn } from './rules/people';
@@ -217,6 +217,7 @@ export async function createEngine({ storage, now = Date.now, random = randomByt
     const asked = (args ?? {}) as Record<string, unknown>;
     if (needsTowns(method, asked)) await loadTowns();
     await unpack(packsFor(townsIn(asked), asked));
+    if (!handlers[method]) await openPanel();
     const result = wire(run(method, wire((args ?? {}) as ArgsOf<M>), options?.onceKey ?? null));
     tellListeners();
     return result;

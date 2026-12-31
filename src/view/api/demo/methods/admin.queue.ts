@@ -360,15 +360,6 @@ function log(ctx: Ctx, matter: QueueRow, action: string, note: string | null): v
 
 const NEEDS_WORDS = (matter: QueueRow, approve: boolean): boolean => !approve || matter.kind === 'report';
 
-/** Messages of decisions that nobody took back. */
-export function settleDecisions(ctx: Ctx): void {
-  for (const row of ctx.db.by('decisions', 'settled', false)) {
-    if (row.undoUntil > ctx.at) continue;
-    for (const mail of row.after as Mail[]) notify(ctx, { ...mail, at: row.undoUntil });
-    ctx.db.patch('decisions', row.id, { settled: true, before: [], after: [] });
-  }
-}
-
 export const queue: Handlers = forUsers({
   'admin.queue.list'(ctx, args) {
     if (args.kinds !== undefined && (!Array.isArray(args.kinds) || args.kinds.some((kind) => !KINDS.includes(kind)))) return fail('invalid', { fields: { kinds: 'unknown' } });
