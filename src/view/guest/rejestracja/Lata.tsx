@@ -22,8 +22,10 @@ export interface LataProps {
   to: number;
   part: Ref<Part>;
   onEnter(): void;
+  /** The rim has another place now, and the pin on it with it. */
+  onMoved(): void;
 }
-export function Lata({ value, onChange, start, from, to, part, onEnter }: LataProps) {
+export function Lata({ value, onChange, start, from, to, part, onEnter, onMoved }: LataProps) {
   const t = useT(copy);
   const host = useRef<HTMLDivElement>(null);
   const wheel = useRef<HTMLDivElement>(null);
@@ -35,8 +37,9 @@ export function Lata({ value, onChange, start, from, to, part, onEnter }: LataPr
   const shown = useRef({ year: Math.round(value ?? start), t: 1 });
   const touched = useRef(value !== null);
   const dragging = useRef(false);
-  const latest = useRef({ onChange, r: size.r });
-  latest.current = { onChange, r: size.r };
+  const latest = useRef({ onChange, onMoved, r: size.r });
+  latest.current = { onChange, onMoved, r: size.r };
+  useLayoutEffect(() => latest.current.onMoved(), [size]);
 
   const write = useCallback((year: number, way: number) => {
     const el = number.current;
@@ -59,6 +62,8 @@ export function Lata({ value, onChange, start, from, to, part, onEnter }: LataPr
       const year = k * LABEL + AROUND * Math.round((at - k * LABEL) / AROUND);
       const text = year < from || year > to ? '' : String(year);
       if (el.textContent !== text) el.textContent = text;
+      // What has gone down behind the button is not read through it.
+      el.style.opacity = smooth(Math.abs(year - at), 13.4, 11.4).toFixed(2);
     });
     const year = clamp(Math.round(at), from, to);
     if (year === shown.current.year) return;

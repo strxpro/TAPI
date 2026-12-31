@@ -6,7 +6,7 @@ import { cleanHandle, HANDLE, HEARD_FROM, isHandle } from '../../config/business
 import { getPhoto, open as phone } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Button, feel, Icon, IconButton, SwitchRow, TextButton, useAct, type SampleId } from '../../kit';
+import { Button, feel, Icon, IconButton, Nazwa, SwitchRow, TextButton, useAct, zoom, type SampleId } from '../../kit';
 import { watchSize } from '../../kit/okno/watch';
 import { CONSENTS, DOC_NAMES, type DocId } from '../../legal';
 import { smooth } from '../../motion';
@@ -64,7 +64,7 @@ export function Words({ first, part, ...live }: LiveProps & { first?: string; pa
   }), [live.value]);
   return (
     <div ref={box} className="rj-words">
-      {first ? <p className="rj-first" aria-hidden="true">{first}</p> : null}
+      {first ? <div className="rj-first" aria-hidden="true"><Nazwa as="span" lines={1} max={46 / zoom()}>{first}</Nazwa></div> : null}
       <Live {...live} />
     </div>
   );

@@ -36,6 +36,8 @@ export interface RejestracjaProps {
   onLeave?(): void;
   /** The app under it opens through a growing pin. `false` = whoever holds this screen does the ending itself. */
   iris?: boolean;
+  /** The last button, when something else than the app waits behind it. */
+  go?: string;
 }
 const HUE: Record<StepId, number> = { name: 92, surname: 22, year: 293, likes: 232, town: 355, heard: 62, face: 203, ticks: 325, hello: 92 };
 /** One step into another, seconds. */
@@ -59,7 +61,7 @@ export default function Rejestracja(props: RejestracjaProps) {
   return <Way {...props} session={now?.me ? now : first} start={first.me} />;
 }
 
-function Way({ session, start, onDone, onLeave, iris = true }: RejestracjaProps & { session: Session; start: Me }) {
+function Way({ session, start, onDone, onLeave, iris = true, go: goSays }: RejestracjaProps & { session: Session; start: Me }) {
   const t = useT(copy);
   const s = useT(shared);
   const f = useFormat();
@@ -95,7 +97,7 @@ function Way({ session, start, onDone, onLeave, iris = true }: RejestracjaProps 
     parts.current.set(step, known);
     return known;
   };
-  const way = useRef({ p: 0, to: 0, stop: null as (() => void) | null, from: null as Spot | null, till: null as Spot | null, landed: false });
+  const way = useRef({ p: 0, to: 0 as 0 | 1, stop: null as (() => void) | null, from: null as Spot | null, till: null as Spot | null, landed: false });
   /** At rest the ball follows its place when the keyboard or the letters move it. */
   const [rest] = useState(() => ({ x: new Spring(0, SPRINGS.snap), y: new Spring(0, SPRINGS.snap), s: new Spring(0, SPRINGS.snap), hop: new Spring(0, { k: 330, c: 13 }) }));
   const now = useRef(pair);
@@ -156,10 +158,12 @@ function Way({ session, start, onDone, onLeave, iris = true }: RejestracjaProps 
   }, [drawBall]);
 
   /** Runs to one of the ends. Asked again on the way, it turns around where it is. */
-  const run = useCallback((goal: 0 | 1) => {
+  const run = useCallback((first: 0 | 1) => {
     const own = way.current;
-    own.to = goal;
+    own.to = first;
     const end = () => {
+      // Not `first`: it may have been turned around since.
+      const goal = own.to;
       own.stop?.();
       own.stop = null;
       own.p = goal;
@@ -174,7 +178,7 @@ function Way({ session, start, onDone, onLeave, iris = true }: RejestracjaProps 
     };
     if (calm()) return end();
     if (own.stop) return;
-    own.landed = goal === 0;
+    own.landed = first === 0;
     own.stop = onTick((dt) => {
       own.p = clamp(own.p + (own.to ? dt : -dt) / WAY_S, 0, 1);
       if (own.to && !own.landed && own.p > 0.5) {
@@ -448,7 +452,7 @@ function Way({ session, start, onDone, onLeave, iris = true }: RejestracjaProps 
     heard: draft.heard ? t('next') : t('skip'),
     face: draft.photo || draft.nick ? t('next') : t('skip'),
     ticks: t('enter'),
-    hello: t('open'),
+    hello: goSays ?? t('open'),
   };
   const off = { name: !neat(draft.name), year: draft.year === null, town: typing && !towns?.[0], face: Boolean(draft.nick) && !nickOk, ticks: !terms }[at as 'name'] ?? false;
   const ask: Record<StepId, string> = {
@@ -467,7 +471,7 @@ function Way({ session, start, onDone, onLeave, iris = true }: RejestracjaProps 
         return <Words part={part} first={neat(draft.name) || start.name} label={t('surname')} sample={t('surnameSample')} value={draft.surname} onChange={(surname) => { put({ surname }); setWrong(null); }} focus={step === at ? 'now' : undefined} room="clamp(92px, 20vh, 180px)" most={170} maxLength={TEXT.personName + 1}
           autoComplete="family-name" autoCapitalize="words" autoCorrect="off" enterKeyHint="next" hint={t('surnameHint')} error={errorOf('surname')} />;
       case 'year':
-        return <Lata part={part} value={draft.year} start={2000} from={thisYear - 100} to={thisYear} onChange={(year) => { put({ year, sure: false }); setAsking(false); }} onEnter={toYear} />;
+        return <Lata part={part} value={draft.year} start={2000} from={thisYear - 100} to={thisYear} onChange={(year) => { put({ year, sure: false }); setAsking(false); }} onEnter={toYear} onMoved={() => placeBall(true)} />;
       case 'likes':
         return <Likes part={part} label={t('likesAsk')} value={draft.likes} onChange={(likes) => put({ likes })} />;
       case 'town':
