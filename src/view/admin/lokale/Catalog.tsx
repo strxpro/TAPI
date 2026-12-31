@@ -31,7 +31,6 @@ export default function Catalog({ entryKey }: ScreenProps<'admin.catalog'>) {
   const locale = useLocale();
   const [typed, setTyped] = useState('');
   const [town, setTown] = useState<string | null>(null);
-  const [ask, setAsk] = useState<Ask | null>(null);
   const q = useSlow(typed.trim());
   const places = usePages('admin.venues.list', { listed: true, ...(q && { q }), limit: 100 }, { keepPrevious: true });
   const queue = useQuery('admin.queue.list', { kinds: ['venue_claim', 'report'], limit: 50 });
@@ -64,13 +63,14 @@ export default function Catalog({ entryKey }: ScreenProps<'admin.catalog'>) {
           <Part title={t('asks')}>
             {asks.length ? <Tiles>
               {ASKS.map(([id, hue, icon]) => {
-                const count = asks.filter(({ kind }) => kind === id).length;
-                return <Tile key={id} hue={hue} value={count} name={t(id)} icon={icon} wide={id === 'claims'} {...(count && { onPress: () => setAsk(ask === id ? null : id) })} />;
+                const these = asks.filter(({ kind }) => kind === id);
+                const first = these[0]?.item.id;
+                return <Tile key={id} hue={hue} value={these.length} name={t(id)} icon={icon} wide={id === 'claims'} {...(first && { onPress: () => showMatter(first) })} />;
               })}
             </Tiles> : null}
             {asks.length ? (
               <div className="ap-rows">
-                {asks.filter(({ kind }) => !ask || kind === ask).map(({ item, kind }) => (
+                {asks.map(({ item, kind }) => (
                   <Way key={item.id} icon={ASKS.find(([id]) => id === kind)?.[2] ?? 'flag'} hue={ASKS.find(([id]) => id === kind)?.[1] ?? 92} sub={`${t(kind)} · ${f.relative(item.at, { now: data.serverNow() })}`} onPress={() => showMatter(item.id)}>
                     {(item.kind === 'report' ? item.report.venue?.name : item.kind === 'venue_claim' ? item.venue.name : null) ?? t('asks')}
                   </Way>
