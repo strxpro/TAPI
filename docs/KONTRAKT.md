@@ -747,6 +747,8 @@ Wszystko, co ekrany liczą z odpowiedzi, stoi w `src/view/biz/silnik/`. Liczy si
 
 **Adres e-mail.** `changeEmail(nowy)`, potem `confirmEmail(nowy, kod)`. Kod idzie na nowy adres, na stary list, że adres się zmienił. Do wpisania kodu nic się nie zmienia.
 
+**Google i Apple.** Obok kodu z e-maila, nie zamiast niego. Ekrany biorą z `src/view/api` dwa haki: `useProviders(język)` przy wchodzeniu (`providers`, `start`, `cancel`, `busy`, `trouble`, `sample`) i `useWays(język)` w ustawieniach konta. Rysują dokładnie to, co jest w `providers`: pusta lista znaczy zero guzików. Po `start` dalej tak samo jak po kodzie (`me.termsAccepted`), a `suggestedName()` podpowiada samo imię do pierwszego pola. `trouble` ma nazwy na zdania (`offline`, `taken`, `unconfirmed`, `late`, `limit`, `blocked`, `off`, `last`, `failed`); zamknięcie okna to `null` i cisza. `sample: true` (pokaz) każe napisać, że to przykładowe konta. Zasady w `trip.ts`, włączanie w `config/login.ts`, kroki właściciela w `docs/LOGOWANIE.md`.
+
 **Trzydzieści dni na zmianę zdania.** `account.delete` z `when: 'later'`: nikt mnie nie widzi i nic do mnie nie przychodzi, przyszłe rezerwacje są odwołane. `session.me.deletion.dueAt` mówi, kiedy koniec. `account.keep` przywraca wszystko oprócz rezerwacji. Bez `when` konto znika od razu, jak dotąd.
 
 **Nowości w TAPI** (`news` w `inbox.setPrefs`) są na start wyłączone, włączenie jest zgodą. Admin wysyła je przez `admin.broadcast.send` z `topic: 'news'`, najwyżej raz na `LIMITS.newsEveryDays` dni.

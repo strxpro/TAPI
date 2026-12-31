@@ -33,6 +33,8 @@ Ustawia sześciocyfrowy kod i mail po polsku, angielsku i włosku (`supabase/tem
 
 **Własna poczta jest konieczna.** Wbudowana poczta Supabase pisze tylko do osób z Twojego zespołu, kilka razy na godzinę. Authentication → Emails → SMTP Settings: wpisz dane od dostawcy poczty. Potem Authentication → Rate Limits: podnieś liczbę maili na godzinę.
 
+Guziki Google i Apple są osobno, w `docs/LOGOWANIE.md`. Można je dodać kiedy indziej.
+
 ## 4. Funkcje i zegar
 
 ```

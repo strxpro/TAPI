@@ -8,6 +8,7 @@ Dla osób piszących bazę i silnik. Właściciel aplikacji potrzebuje tylko `do
 | `clean-files` | tylko zegar, ze wspólnym sekretem | usuwa z magazynu pliki, których nikt nie używa |
 | `biz-menu-scan` | właściciel lokalu (metoda `biz.menu.scan`) | czyta zdjęcie karty dań albo cały plik PDF, niczego nie zapisuje |
 | `plan-day` | aplikacja, także bez konta | dopisuje ładniejsze zdania do gotowego planu |
+| `apple-revoke` | zalogowana osoba, gdy usuwa konto albo odłącza Apple | oddaje Apple zgodę na logowanie do TAPI |
 
 Dawna funkcja `places` (Google) została usunięta. Powód: w Europejskim Obszarze Gospodarczym treści z Google Places nie wolno pokazywać na mapie ani obok niej, a cała aplikacja jest mapą. Lokale są z naszej bazy. Po wdrożeniu usuń ją też na serwerze: `supabase functions delete places` oraz stare `scan-menu`.
 
@@ -20,6 +21,8 @@ Dawna funkcja `places` (Google) została usunięta. Powód: w Europejskim Obszar
 `biz-menu-scan`: `POST {"venueId","photo"}` z tokenem osoby, wynik `MenuDraft`. Pełna karta potrafi zająć pół minuty: klient czeka do 70 sekund i sam nie powtarza, bo każda próba liczy się do limitu.
 
 `plan-day`: `POST {"locale","request": PlanRequest,"stops": PlanPlaceRef[],"day"?: number}`, wynik `{"title","intro","notes":[jedno zdanie na przystanek],"ai":true|false}`. Funkcja sama pyta bazę (`plans.fit`), co to za miejsca i o której, więc telefon nie podrzuci własnych faktów. Bez konta, po limicie, bez klucza i przy każdej awarii AI wynik i tak przychodzi: zwykłe zdania złożone z danych planu, `ai: false`. Przy wyjeździe na kilka dni pyta się osobno o każdy dzień: `day` (0 = pierwszy) wybiera go z całej listy, a zdania są tylko o nim.
+
+`apple-revoke`: `POST {"token"}` z tokenem osoby, wynik `{"ok": true}`. `token` to klucz, który telefon dostał przy logowaniu przez Apple i trzyma w pęku kluczy (`session.ts`). Bez kluczy właściciela odpowiada `not_allowed: off`, a telefon usuwa konto mimo to.
 
 ## Czego funkcje potrzebują od bazy
 
@@ -98,6 +101,7 @@ Funkcja szuka najpierw w zmiennych środowiska (Edge Functions → Secrets), pot
 | `CRON_SECRET` | wspólne hasło zegara i funkcji, najmniej 32 znaki. Musi być w **Vault**, bo zegar czyta go z bazy | tak |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | czytanie karty dań i zdania do planu. Dokładna nazwa modelu, bez „latest” | nie: bez nich skan mówi „wyłączone”, a plan ma zwykłe zdania |
 | `EXPO_ACCESS_TOKEN` | gdy w Expo włączysz „Enhanced Security for Push” | nie |
+| `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_SERVICES_ID`, `APPLE_PRIVATE_KEY` | oddanie zgody Apple przy usuwaniu konta. Ostatni to cała treść pliku `.p8` | gdy działa logowanie Apple (`docs/LOGOWANIE.md`) |
 | `ALLOWED_ORIGINS` | dodatkowe adresy stron, po przecinku, np. `http://localhost:4321` | nie |
 
 ## Sprawdzanie

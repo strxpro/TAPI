@@ -80,6 +80,8 @@ export function tripQuery(provider: Provider, back: string, challenge: string, l
 export function refusalIn(answer: URLSearchParams): ApiError | null {
   const [error, code] = [answer.get('error') ?? '', answer.get('error_code') ?? ''];
   if (!code && (error === 'access_denied' || error === 'user_cancelled_authorize')) return null;
+  // One address in two accounts: the server will not guess whose it is and has no code for that. The letter with six digits knows.
+  if (/^multiple accounts with the same email/i.test(answer.get('error_description') ?? '')) return new ApiError('conflict', { reason: 'taken', id: null });
   return explainProvider(code || error, null);
 }
 

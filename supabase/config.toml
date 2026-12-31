@@ -6,6 +6,7 @@ project_id = "tapi"
 #   push, clean-files   the header x-cron-secret (forClock in _shared/http.ts)
 #   biz-menu-scan       the person's token, judged by the database (edge_menu_scan_begin)
 #   plan-day            open for everybody, the paid part only for a signed-in person within a daily limit
+#   apple-revoke        the person's token, judged by the sign-in server (personOf)
 
 [functions.push]
 verify_jwt = false
@@ -19,12 +20,28 @@ verify_jwt = false
 [functions.plan-day]
 verify_jwt = false
 
+[functions.apple-revoke]
+verify_jwt = false
+
+# Google and Apple (docs/LOGOWANIE.md). Their keys are typed into the dashboard and stay out of this file: `config push`
+# leaves alone what is not written here.
+# `tapi://auth/*` is the only way back into the app. One star = one word, so nothing longer gets through. Never add
+# `exp://…` here for good: with Expo Go on the phone a stranger's project could be sent somebody's sign-in.
+# `enable_manual_linking`: „Połącz” in the settings of the app. Without it only the first sign-in connects by the address.
+[auth]
+site_url = "https://tapi.app"
+additional_redirect_urls = ["tapi://auth/*"]
+enable_manual_linking = true
+
 # `supabase config push` sends only what stands here. Signing in is a code typed into the app, never a link:
 # without these two templates Supabase mails a link and nobody gets in. A new address gets `confirmation`,
 # a known one `magic_link`. The app has six boxes for the code (session.ts), it lives for an hour.
 # Changing the address: one code, from the new one. With `double_confirm_changes` on, Supabase also wants a code from the
 # old address, and somebody who lost that mailbox could never leave it. The old one is told by a letter instead.
+# `enable_confirmations` also guards Google and Apple: switched off, Supabase takes every address for a confirmed one, and an
+# unconfirmed address would open somebody else's account.
 [auth.email]
+enable_confirmations = true
 otp_length = 6
 otp_expiry = 3600
 double_confirm_changes = false

@@ -557,6 +557,9 @@ describe('what the screen says', () => {
     assert.equal(refusalIn(new URLSearchParams('error=user_cancelled_authorize')), null);
     assert.equal(refusalIn(new URLSearchParams('error=access_denied&error_code=user_banned'))?.code, 'not_allowed');
     assert.equal(refusalIn(new URLSearchParams('error=server_error'))?.code, 'server');
+    // What the real server says word for word when an address stands in two accounts.
+    const twice = refusalIn(new URLSearchParams('error=server_error&error_code=unexpected_failure&error_description=Multiple+accounts+with+the+same+email+address+in+the+same+linking+domain+detected:+default'));
+    assert.equal(troubleOf(twice), 'taken');
     assert.equal(refusalIn(new URLSearchParams(''))?.code, 'server');
   });
   test('only the first name is offered', () => {

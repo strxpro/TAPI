@@ -129,6 +129,7 @@ Pełne kroki i sposób sprawdzenia pokazuje skrypt.
 | G-WEJSCIE-06 | P0 | Zwykły gość nigdy nie staje się firmą przez logowanie | unit, db |
 | G-WEJSCIE-07 | P0 | Zgody: regulamin osobno, oferty osobno, wiek 16+ | e2e, db |
 | G-WEJSCIE-08 | P0 | Regulamin i polityka prywatności otwierają się naprawdę | e2e |
+| G-WEJSCIE-11 | P0 | Google i Apple wpuszczają na własne konto i nigdy na cudze | unit, telefon |
 | G-WEJSCIE-05 | P1 | Zły adres i zły kod po ludzku | e2e, unit |
 | G-WEJSCIE-09 | P1 | Po zalogowaniu wraca się dokładnie tam, gdzie się było | e2e |
 | G-WEJSCIE-10 | P2 | Język telefonu jest językiem aplikacji od pierwszego ekranu | e2e, unit |
@@ -591,7 +592,6 @@ Poniższe funkcje też wypadły, ale punkt został: pilnuje, żeby nie wróciły
 
 | Nie budujemy | Dlaczego | Pilnuje |
 |---|---|---|
-| Logowanie Google i Apple | Jedna droga, kod z e-maila. Kontrakt innej nie zna. | G-WEJSCIE-04 |
 | Dane i wyszukiwarka Google | Własna baza lokali (PRODUKT.md). Zasady Google ograniczają pokazywanie ich danych na innej mapie. | B-START-06 |
 | Obserwowanie lokalu i kolekcje | Jedno „Zapisz” wystarcza. | G-LOKAL-04, G-JA-03 |
 | Polecenia za 10 € i miesiąc gratis, zniżka −15% dla ekipy, obietnice obrotu | Nikt za to nie płaci i nikt tego nie ustalał z lokalami. | W-33 |
@@ -771,7 +771,7 @@ Każda usterka i funkcja z audytu ma tu swój ślad. `guest#30` to trzydziesta f
 | guest#1 | Ekran startowy | G-WEJSCIE-01 |
 | guest#2 | Wykrywanie języka | G-WEJSCIE-10, G-USTAWIENIA-02 |
 | guest#3 | Logowanie kodem z maila | G-WEJSCIE-03 |
-| guest#4 | Logowanie przez Google | G-WEJSCIE-04 |
+| guest#4 | Logowanie przez Google | G-WEJSCIE-04, G-WEJSCIE-11 |
 | guest#5 | Rejestracja (imię, zdjęcie) | G-WEJSCIE-03 |
 | guest#6 | Pomiń i przeglądaj | W-01, G-01, G-WEJSCIE-01 |
 | guest#7 | Sesja po restarcie | W-03 |

@@ -1125,17 +1125,18 @@
       "Obejrzyj arkusz logowania na iPhonie, Androidzie i w przeglądarce"
     ],
     "expect": [
-      "Jedyna droga to kod z e-maila; Google i Apple nie ma nigdzie, także w tekstach",
-      "Jeśli kiedyś wróci Google, na iPhonie musi być obok Apple"
+      "Kod z e-maila jest zawsze; Google i Apple tylko wtedy, gdy właściciel ma klucze i włączył je w config/login.ts",
+      "Na iPhonie Google nigdy nie stoi bez Apple",
+      "W pokazie oba wchodzą na przykładowe konta i ekran mówi to wprost"
     ],
     "test": [
       {
         "kind": "e2e",
-        "how": "arkusz logowania na ios, android i w przeglądarce (native: false): zero przycisków Google i Apple, każdy obecny przycisk coś robi"
+        "how": "logowanie w pokazie na ios, android i w przeglądarce (native: false): Google i Apple wchodzą na przykładowe konto, napis o przykładowych kontach jest widoczny, każdy obecny przycisk coś robi"
       },
       {
         "kind": "unit",
-        "how": "brak słów Google i Apple w copy.ts logowania"
+        "how": "src/view/api/oauth.test.ts: bez kluczy zero przycisków na każdym telefonie, samo Google na iPhonie nie wystarcza, dostawca wyłączony na serwerze nie otwiera okna"
       }
     ],
     "from": [
@@ -1294,6 +1295,36 @@
     ],
     "from": [
       "guest#2"
+    ]
+  },
+  {
+    "id": "G-WEJSCIE-11",
+    "title": "Google i Apple wpuszczają na własne konto i nigdy na cudze",
+    "folder": "guest/wejscie",
+    "severity": "P0",
+    "steps": [
+      "Wejdź przez Google adresem, który ma już konto z kodem, potem przez Apple tym samym adresem",
+      "Zamknij okno w połowie, zrób „Anuluj”, stuknij dwa razy, wróć po zamknięciu aplikacji przez Androida",
+      "Otwórz podrzucony link z cudzym logowaniem, użyj kodu drugi raz, podaj adres niepotwierdzony"
+    ],
+    "expect": [
+      "Potwierdzony adres to zawsze jedno konto, niepotwierdzony nie otwiera niczego",
+      "Zamknięcie okna to nie błąd, cudzy link nie loguje nikogo, przechwycony kod jest bezużyteczny",
+      "Podłączyć i odłączyć można w ustawieniach, ostatniego sposobu nie da się odłączyć, cudzego podłączyć",
+      "Usunięcie konta oddaje Apple zgodę"
+    ],
+    "test": [
+      {
+        "kind": "unit",
+        "how": "src/view/api/oauth.test.ts, src/view/api/demo/ways.test.ts, src/bridge/links.test.ts, supabase/functions/_tests/apple.test.ts"
+      },
+      {
+        "kind": "telefon",
+        "how": "docs/LOGOWANIE.md, rozdział 4, w zbudowanej aplikacji z kluczami właściciela"
+      }
+    ],
+    "from": [
+      "guest#4"
     ]
   },
   {
