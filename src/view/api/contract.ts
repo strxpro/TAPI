@@ -115,6 +115,7 @@ export interface Paged {
  * Where a file lives. Turn it into an address only with `api.media.url(ref)`.
  *   "public/…"  storage, anyone may see it
  *   "private/…" storage, needs a signed address (room photos, verification documents)
+ *   "film/…"    storage, a film anyone may see
  *   "asset/…"   bundled with the view (sample data)
  * The path is random and never contains the id of a person.
  */
@@ -168,6 +169,20 @@ export interface PhotoCut {
 }
 /** A file already sent with `api.media.upload`, described for the method that attaches it. */
 export type NewPhoto = Omit<Photo, 'id'>;
+
+/**
+ * A film in a story, at most `FILM.seconds` long: H.264 in an mp4, sent with `api.media.uploadFilm`. Its first picture is
+ * the `photo` of the same story, so whoever does not play films shows that one and loses nothing.
+ */
+export interface Film {
+  ref: MediaRef;
+  seconds: number;
+  /** As it is watched, standing or lying. */
+  width: number;
+  height: number;
+  /** There is something to hear: draw the button of the sound. */
+  sound: boolean;
+}
 
 /* ═══════════════════════════════════════════════════════════════════ errors ═══ */
 
@@ -258,6 +273,7 @@ export type LimitName =
   | 'code_attempts'
   | 'messages'
   | 'photos'
+  | 'films'
   | 'offers'
   | 'events'
   | 'stories'
@@ -1121,6 +1137,8 @@ export interface EventDetail extends EventCard {
 export interface Story {
   id: Id;
   photo: Photo | null;
+  /** Left out or `null`: no film. Otherwise `photo` is its first picture and is always there. Gone once the story is over. */
+  video?: Film | null;
   text: L10n;
   /** What the button under the story opens, `null` also when that offer or event is over. */
   action: { to: 'offer' | 'event'; id: Id } | null;
@@ -2341,6 +2359,8 @@ export interface BizOffer extends Omit<OfferInput, 'photo'> {
 
 export interface StoryInput {
   photo: NewPhoto | null;
+  /** What `media.uploadFilm` answered. Then `photo` is its first picture and is required. */
+  video?: Film | null;
   text: L10n;
   action: { to: 'offer' | 'event'; id: Id } | null;
   hours: 6 | 24 | 48;
@@ -4127,6 +4147,12 @@ export interface MediaClient {
    * come from the recorder and are only checked for shape. Rejects with `invalid` ({ voice }), `limit`, `offline`.
    */
   uploadVoice(file: Blob, about: { seconds: number; wave: number[] }): Promise<NewVoice>;
+  /**
+   * A film for `biz.stories.publish`, an mp4 already cut and made light (`src/view/biz/relacje/film`), at most `FILM.bytes`. Sent as it is.
+   * `onProgress` says how much of it is gone, 0–1. `signal` stops it: rejects with an `AbortError`, and nothing is kept.
+   * Rejects with `invalid` ({ video }), `limit`, `offline`.
+   */
+  uploadFilm(file: Blob, about: Omit<Film, 'ref'>, more?: { onProgress?(part: number): void; signal?: AbortSignal }): Promise<Film>;
   /** Rejects with `not_found` when the file is gone or not yours to see. */
   url(ref: MediaRef): Promise<string>;
 }

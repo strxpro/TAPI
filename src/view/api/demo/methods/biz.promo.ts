@@ -5,6 +5,7 @@ import { Check, forUsers, newId, newest, notAllowed, notFound, overLimit, page, 
 import type { OfferRow, StoryRow, VenueRow } from '../schema';
 import { DAY, HOUR, isIso, isTime, iso, ms } from '../time';
 import { audienceOf, keepOf } from '../rules/audience';
+import { attachFilm } from '../rules/files';
 import { notify } from '../rules/notify';
 import { needFlag } from '../rules/people';
 import { claimsOf, eventEnd, holdsPlace, isLiveStory, leftOf, limitsOf, liveStories, offerStatus, reviewView } from '../rules/venues';
@@ -99,9 +100,9 @@ function ensurePlace(ctx: Ctx, venue: VenueRow, offer: OfferRow): void {
 }
 
 function bizStory(ctx: Ctx, venue: VenueRow, story: StoryRow): BizStory {
-  const { id, photo, text, action, publishedAt, expiresAt } = story;
+  const { id, photo, video, text, action, publishedAt, expiresAt } = story;
   return {
-    id, photo, text, action, publishedAt, expiresAt,
+    id, photo, ...(video && expiresAt > ctx.at && { video }), text, action, publishedAt, expiresAt,
     live: liveStories(ctx, venue).some((row) => row.id === id), views: story.baseViews + ctx.db.by('storySeen', 'storyId', id).length,
   };
 }
@@ -153,6 +154,8 @@ export const promo: Handlers = forUsers({
     const check = new Check();
     const text = check.l10n('text', story?.text, TEXT.story, !story?.photo);
     check.oneOf('hours', story?.hours, LIMITS.storyHours);
+    // Whoever cannot play it still has something to look at.
+    if (story?.video && !story.photo) check.add('photo', 'required');
     if (story?.action) check.oneOf('action', story.action.to, ['offer', 'event']);
     check.done();
     refuseAlcohol({ text });
@@ -167,7 +170,7 @@ export const promo: Handlers = forUsers({
       if (!event || event.venueId !== venue.id || event.removedAt !== null || event.cancelled || eventEnd(event) <= ctx.now) return notFound();
     }
     const row = ctx.db.put('stories', {
-      id: newId(ctx), venueId: venue.id, photo: newPhoto(ctx, 'photo', story.photo, 'story', null), text, action: action ? { to: action.to, id: action.id } : null,
+      id: newId(ctx), venueId: venue.id, photo: newPhoto(ctx, 'photo', story.photo, 'story', null), ...(story.video && { video: attachFilm(ctx, 'video', story.video) }), text, action: action ? { to: action.to, id: action.id } : null,
       publishedAt: ctx.at, expiresAt: iso(ctx.now + story.hours * HOUR), removedAt: null, baseViews: 0,
     });
     return { ...bizStory(ctx, venue, row), live: isLiveStory(ctx, row) };

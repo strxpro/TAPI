@@ -1,4 +1,4 @@
-import type { CutPose, MediaRef, NewPhoto, NewVoice, Photo, PhotoCut, UploadPurpose, Voice } from '../../contract';
+import type { CutPose, Film, MediaRef, NewPhoto, NewVoice, Photo, PhotoCut, UploadPurpose, Voice } from '../../contract';
 import { Check, invalid, newId, type Ctx, type UserCtx } from '../context';
 import type { UploadRow } from '../schema';
 
@@ -16,6 +16,9 @@ export function attach(ctx: UserCtx, field: string, ref: MediaRef, purpose: Uplo
 /** The length and the wave were checked when the recording came in. */
 export const attachVoice = (ctx: UserCtx, field: string, voice: NewVoice): Voice =>
   claim(ctx, `${field}.ref`, voice?.ref, 'talk').voice ?? invalid(`${field}.ref`, 'unknown');
+
+/** The length and the size were checked when the film came in. */
+export const attachFilm = (ctx: UserCtx, field: string, film: Film): Film => claim(ctx, `${field}.ref`, film?.ref, 'story').video ?? invalid(`${field}.ref`, 'unknown');
 
 const isPart = (value: unknown, min: number, max: number): value is number => typeof value === 'number' && value >= min && value <= max;
 const short = (value: number): number => Math.round(value * 10_000) / 10_000;
@@ -72,6 +75,8 @@ export function attachPhoto(ctx: UserCtx, field: string, photo: NewPhoto, purpos
 const IN_TALKS: ReadonlySet<UploadPurpose> = new Set<UploadPurpose>(['talk', 'talk_picture', 'room', 'moment', 'capsule']);
 /** Files of messages, pictures, stories, capsules and sealed photos that are not there any more. One the admin has just removed waits until it cannot be undone. */
 export function sweepFiles(ctx: Ctx): void {
+  // A film lives as long as its story: nobody opens it later, and it is the heaviest thing there is.
+  for (const { video, removedAt, expiresAt } of ctx.db.all('stories')) if (video && (removedAt !== null || expiresAt <= ctx.at) && ctx.db.get('uploads', video.ref)) ctx.db.remove('uploads', video.ref);
   const used = ctx.db.all('uploads').filter((row) => row.used && IN_TALKS.has(row.purpose));
   if (!used.length) return;
   const needed = new Set<MediaRef>();

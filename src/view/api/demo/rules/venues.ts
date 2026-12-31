@@ -181,7 +181,7 @@ export function storyView(ctx: Ctx, story: StoryRow): Story {
     works = event !== undefined && !event.cancelled && isVisibleEvent(ctx, event);
   }
   return {
-    id: story.id, photo: story.photo, text: story.text, action: works ? action : null,
+    id: story.id, photo: story.photo, ...(story.video && { video: story.video }), text: story.text, action: works ? action : null,
     publishedAt: story.publishedAt, expiresAt: story.expiresAt, seen: sawStory(ctx, story.id),
   };
 }

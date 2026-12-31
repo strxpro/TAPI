@@ -467,6 +467,29 @@ export const TALK = {
   firstTheme: { pair: 'mint', crew: 'peach', evening: 'lilac' } satisfies Record<TalkKind, TalkTheme>,
 } as const;
 
+/**
+ * A film in a story. The phone of the venue draws it anew before it goes (`src/view/biz/relacje/film`): light enough for a street
+ * with one bar of signal, H.264 that every phone plays, and without the place and the date the original remembers.
+ */
+export const FILM = {
+  seconds: 15,
+  /** Shorter than this nobody sees what it was about. */
+  minSeconds: 1,
+  /**
+   * What may be picked before it is cut. The film goes from the phone to the view in pieces of 1 MB: measured on
+   * 31.12.2026, 20 MB take 0.8 s on a fast processor and 2.3 s on one six times slower, 60 MB three times as long.
+   */
+  sourceSeconds: 90,
+  sourceBytes: 60_000_000,
+  /** The longer side, px, and bits a second of the picture: fifteen seconds are about 6 MB. */
+  edge: 1_280,
+  bitRate: 3_000_000,
+  /** What the server takes. A phone that cannot draw films anew sends the cut original, which is heavier. */
+  bytes: 24_000_000,
+  /** Per person. Above: `limit: films`. */
+  perDay: 20,
+} as const;
+
 /** Only the phone needs these: how often an open conversation asks. The usual pace is `pollMs` of `talks.sync`. */
 export const TALK_PACE = {
   /** Nothing happened for this long: ask less often until something does. */
@@ -1434,6 +1457,7 @@ export const APP_CONFIG = {
   cities: Object.keys(CITIES),
   room: ROOM,
   talk: TALK,
+  film: FILM,
   moment: MOMENT,
   capsule: CAPSULE,
   group: GROUP,

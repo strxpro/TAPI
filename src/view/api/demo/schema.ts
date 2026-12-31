@@ -6,7 +6,7 @@ import type {
   GroupTopic, LatLng, Mood, Notification, NotifyPrefs, OfferAudience, OfferKeep, OfferReward, OfferWindow, Period, Photo, PlanId, PlanPlaceRef, PlanRequest, Points, Privacy, Provider, QueueKind,
   ReactionKey, ReportReason, ReportTarget, SocialTarget, Spot, StandDesign, StandOrderStatus, StickerKey, Address, Statement, TalkEffect, TalkInfo, TalkKind,
   TalkMention, TalkNight, TalkPollTopic, TalkSign, TalkTheme, TapResult, UploadPurpose, VenueApplication, VenueKind, VenueLinks, VenueListing, VenueRole,
-  Town, TownRef, VenueStatus, VenueTrait, Voice, AuditEntry, WeekHours,
+  Town, TownRef, VenueStatus, VenueTrait, Voice, AuditEntry, WeekHours, Film,
 } from '../contract';
 
 export interface Row {
@@ -347,6 +347,7 @@ export interface EventRow extends Row {
 export interface StoryRow extends Row {
   venueId: Id;
   photo: Photo | null;
+  video?: Film | null;
   text: L10n;
   action: { to: 'offer' | 'event'; id: Id } | null;
   publishedAt: Iso;
@@ -762,6 +763,7 @@ export interface UploadRow extends Row {
   /** `null` = a recording. */
   photo: Omit<Photo, 'id'> | null;
   voice?: Voice;
+  video?: Film;
 }
 /** A decision of the admin that can still be undone. */
 export interface DecisionRow extends Row {

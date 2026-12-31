@@ -21,10 +21,11 @@ import {
   type UploadPurpose,
 } from './contract';
 import { VOICE_ENDINGS, voiceMime } from '../../bridge/voice';
-import { TALK } from '../config/business';
+import { FILM, TALK } from '../config/business';
 import { fotoUrl } from '../config/foto';
 import { BUILDING, underConstruction } from './building';
 import { leave } from './goodbye';
+import { sendWhole } from './sendWhole';
 import { endingOf, menuPdf, redraw } from './picture';
 import { broken, offline, requestRef, signedOut, uuid, type LiveAuth, type Project } from './session';
 
@@ -193,10 +194,11 @@ export function createLive({ url, key, auth, fetch: ask = (input, init) => fetch
 
   /* ─── files ─── */
 
+  type Bucket = 'public' | 'private' | 'film';
   /** "public/venue/6f…e1.jpg" = the bucket "public" and the path inside it. */
-  function place(ref: MediaRef): { bucket: 'public' | 'private'; path: string } | null {
-    const match = /^(public|private)\/([\w./-]+)$/.exec(ref);
-    return match?.[2] && !match[2].includes('..') ? { bucket: match[1] as 'public' | 'private', path: match[2] } : null;
+  function place(ref: MediaRef): { bucket: Bucket; path: string } | null {
+    const match = /^(public|private|film)\/([\w./-]+)$/.exec(ref);
+    return match?.[2] && !match[2].includes('..') ? { bucket: match[1] as Bucket, path: match[2] } : null;
   }
 
   function createMedia(): MediaClient {
@@ -247,13 +249,34 @@ export function createLive({ url, key, auth, fetch: ask = (input, init) => fetch
           await wait(REPEAT_MS);
         }
       },
+      async uploadFilm(file, { seconds, width, height, sound }, { onProgress, signal } = {}) {
+        const wrong = (reason: InvalidReason) => new ApiError('invalid', { fields: { video: reason } });
+        if (!(seconds > 0 && seconds <= FILM.seconds + 0.5)) throw wrong(seconds > 0 ? 'too_long' : 'format');
+        if (file.size > FILM.bytes) throw wrong('too_big');
+        const name = `story/${uuid()}.mp4`;
+        for (let attempt = 0; ; attempt++) {
+          const token = await auth.token();
+          if (!token) throw signedOut();
+          const status = await sendWhole(`${project.url}/storage/v1/object/film/${name}`, file, {
+            headers: { authorization: `Bearer ${token}`, apikey: project.key, 'content-type': 'video/mp4', 'cache-control': 'max-age=31536000' },
+            ...(onProgress && { onProgress }), ...(signal && { signal }),
+          });
+          if (status === 200 || (attempt > 0 && status === 409)) return { ref: `film/${name}`, seconds, width, height, sound };
+          if (status === 413) throw wrong('too_big');
+          if (status === 415) throw wrong('format');
+          if (status === 403) throw new ApiError('limit', { what: 'films', max: FILM.perDay, retryAt: null });
+          if (status) throw broken();
+          if (attempt > 0) throw offline();
+          await wait(REPEAT_MS);
+        }
+      },
       async url(ref) {
         const foto = fotoUrl(ref);
         if (foto) return foto;
         const file = place(ref);
         if (!file) throw new ApiError('not_found', {});
         const { bucket, path } = file;
-        if (bucket === 'public') return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+        if (bucket !== 'private') return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
         const known = signed.get(ref);
         if (known && known.until > Date.now()) return known.url;
         if (!(await auth.token())) throw signedOut();

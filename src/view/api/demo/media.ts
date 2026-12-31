@@ -1,8 +1,8 @@
 /** Files of the demo: sample photos built into the app, and what the person added, kept on the phone. */
 import { VOICE_ENDINGS, voiceMime } from '../../../bridge/voice';
-import { LIMITS, TALK } from '../../config/business';
+import { FILM, LIMITS, TALK } from '../../config/business';
 import { fotoUrl } from '../../config/foto';
-import { ApiError, type MediaClient, type NewPhoto, type UploadPurpose, type Voice } from '../contract';
+import { ApiError, type Film, type MediaClient, type NewPhoto, type UploadPurpose, type Voice } from '../contract';
 import { endingOf, menuPdf, redraw } from '../picture';
 import { fail, invalid, newId, overLimit, type Ctx } from './context';
 import { faultFor } from './faults';
@@ -134,11 +134,32 @@ export function createDemoMedia({ storage, shrink = shrinkInBrowser, context, tr
       transaction(() => ctx.db.put('uploads', { id: voice.ref, personId: me.id, purpose: 'talk', at: ctx.at, bytes: dataUrl.length, used: false, photo: null, voice }));
       return voice;
     },
+    async uploadFilm(file, { seconds, width, height, sound }, { onProgress, signal } = {}) {
+      await faultFor('media.upload');
+      if (!(seconds > 0 && seconds <= FILM.seconds + 0.5)) return invalid('video', seconds > 0 ? 'too_long' : 'format');
+      if (file.size > FILM.bytes) return invalid('video', 'too_big');
+      const { me } = context();
+      if (!me) return fail('not_signed_in', {});
+      const kept = context().db.by('uploads', 'personId', me.id).filter(({ video }) => video).length;
+      if (kept >= FILM.perDay) return overLimit('films', FILM.perDay);
+      const film: Film = { ref: `film/story/${newId(context())}.mp4`, seconds, width, height, sound };
+      const { keepFilm, dropFilm } = await import('./films');
+      await keepFilm(film.ref, file).catch(() => overLimit('films', kept));
+      if (signal?.aborted) {
+        await dropFilm(film.ref);
+        throw new DOMException('stopped', 'AbortError');
+      }
+      onProgress?.(1);
+      const ctx = context();
+      transaction(() => ctx.db.put('uploads', { id: film.ref, personId: me.id, purpose: 'story', at: ctx.at, bytes: file.size, used: false, photo: null, video: film }));
+      return film;
+    },
     async url(ref) {
       const sample = sampleUrl(ref) ?? listedUrl(ref) ?? fotoUrl(ref) ?? sampleVoiceUrl(ref);
       if (sample !== null) return sample;
       const ctx = context();
       const upload = ctx.db.get('uploads', ref);
+      if (upload?.video) return (await (await import('./films')).filmUrl(ref)) ?? fail('not_found', {});
       const url = upload && mayOpen(ctx, upload) ? await storage.get(FILE_KEY + ref) : null;
       if (!url) return fail('not_found', {});
       return url;

@@ -116,7 +116,8 @@ export async function createEngine({ storage, now = Date.now, random = randomByt
     for (const ref of files) {
       if (db.get('uploads', ref)) continue;
       files.delete(ref);
-      void Promise.resolve(storage.set(FILE_KEY + ref, null)).catch(() => {});
+      if (ref.startsWith('film/')) void import('./films').then(({ dropFilm }) => dropFilm(ref)).catch(() => {});
+      else void Promise.resolve(storage.set(FILE_KEY + ref, null)).catch(() => {});
     }
     for (const row of db.all('uploads')) files.add(row.id);
   }
