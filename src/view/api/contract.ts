@@ -192,7 +192,11 @@ export type LimitName =
   | 'menu_scans'
   | 'requests'
   /** Crews one person is in, or conversations pinned to the top. */
-  | 'talks';
+  | 'talks'
+  /** Venues one person follows. */
+  | 'follows'
+  /** Other venues one venue recommends. */
+  | 'recommended';
 
 export type ErrorCode = keyof ErrorDetails;
 
@@ -327,8 +331,14 @@ export interface Session {
 /* ─── notifications ─── */
 
 /** What the person can switch off. Offers are the separate consent, account matters always arrive. */
-export type NotifyTopic = 'bookings' | 'points' | 'social';
-export type NotifyPrefs = Record<NotifyTopic, boolean>;
+export type NotifyTopic = 'bookings' | 'points' | 'social' | 'follows' | 'discover';
+/** Both engines always answer all the keys. */
+export type NotifyPrefs = Record<'bookings' | 'points' | 'social', boolean> & {
+  /** News of the venues I follow with the bell on. Starts on: it does nothing until the first bell. */
+  follows?: boolean;
+  /** „Nowe miejsca i wydarzenia z tego, co lubię”. Starts off: switching it on is the consent. */
+  discover?: boolean;
+};
 
 export type NotificationKind =
   // guest
@@ -340,6 +350,12 @@ export type NotificationKind =
   | 'booking_expired'
   | 'booking_reminder'
   | 'event_cancelled'
+  | 'event_reminder'
+  | 'follow_offer'
+  | 'follow_event'
+  | 'follow_story'
+  | 'discover_venue'
+  | 'discover_event'
   | 'friend_joined'
   | 'room_message'
   | 'room_photos'
@@ -357,6 +373,7 @@ export type NotificationKind =
   | 'biz_booking_cancelled'
   | 'biz_review_new'
   | 'biz_team_joined'
+  | 'biz_recommended'
   | 'biz_venue_verified'
   | 'biz_venue_rejected'
   | 'biz_venue_suspended'
@@ -419,6 +436,29 @@ export type VenueKind =
   | 'other';
 
 export type Mood = 'calm' | 'foodie' | 'culture' | 'party' | 'romantic' | 'outdoors';
+
+/** What a place is known for. A closed list the owner picks from (`TRAITS` in config/business.ts), so it can be a filter. */
+export type VenueTrait =
+  | 'specialty_coffee'
+  | 'all_day_breakfast'
+  | 'own_bakery'
+  | 'plant_based'
+  | 'gluten_free'
+  | 'late_kitchen'
+  | 'natural_wine'
+  | 'cocktails'
+  | 'alcohol_free'
+  | 'live_music'
+  | 'vinyl'
+  | 'board_games'
+  | 'handmade'
+  | 'second_hand'
+  | 'garden'
+  | 'view'
+  | 'dogs'
+  | 'kids'
+  | 'laptops'
+  | 'step_free';
 
 /** 1 = Monday … 7 = Sunday. */
 export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
@@ -488,6 +528,17 @@ export interface VenueCard extends VenueRef {
   /** The reader's own. Without an account: false, 0. */
   saved: boolean;
   visits: number;
+  /* Added on 31.12.2026. Optional only so that older code still compiles: both engines always send them. */
+  /** In the order of the closed list, at most `TRAIT.max`. */
+  traits?: VenueTrait[];
+  /** I follow it. The bell stands in `VenueDetail.my.followNotify`. */
+  followed?: boolean;
+  /** I work there: „Twój lokal”. */
+  mine?: boolean;
+  /** On the map for at most `FRESH.venueDays` days: „Nowe”. */
+  isNew?: boolean;
+  /** Enough different guests lately to be compared with others (`POPULAR`). Never a number. */
+  popular?: boolean;
 }
 
 export interface VenuePin {
@@ -500,6 +551,15 @@ export interface VenuePin {
   offer: boolean;
   sponsored: boolean;
   visited: boolean;
+  /* Added on 31.12.2026, always sent. With them the map needs no second question. */
+  district?: string | null;
+  traits?: VenueTrait[];
+  rating?: number | null;
+  /** The first photo. */
+  cover?: Photo | null;
+  followed?: boolean;
+  saved?: boolean;
+  isNew?: boolean;
 }
 
 export interface VenueLinks {
@@ -533,7 +593,70 @@ export interface VenueDetail extends VenueCard {
     nextTapAt: Iso | null;
     canReview: boolean;
     review: Review | null;
+    /** The bell beside „Obserwujesz”. `null` = I do not follow it. */
+    followNotify?: boolean | null;
   };
+  /** When the venue last changed its own data: „Dane podaje lokal, zmienione 5 sty”. `null` = never since it was added. */
+  updatedAt?: Iso | null;
+}
+
+/** The latest true thing a venue has to say: an offer that works, an event to come, a story that is still there. */
+export interface VenueNews {
+  kind: 'offer' | 'event' | 'story';
+  id: Id;
+  /** Of a story its text, which may be empty: then say „Nowa relacja”. */
+  title: L10n;
+  /** When it appeared. */
+  at: Iso;
+  /** Appeared after I last looked at the list (`follows.seen`). */
+  isNew: boolean;
+}
+export interface FollowedVenue {
+  venue: VenueCard;
+  since: Iso;
+  /** The bell: news go to the inbox and to the phone. */
+  notify: boolean;
+  news: VenueNews | null;
+}
+
+/** A venue beside another one, always with the reason why it is shown. */
+export interface NearbyVenue {
+  venue: VenueCard;
+  /** `recommends`: „Poleca {lokal}”. `mutual`: „Polecacie się” on the venue's side, „Polecają się” for a guest. `near`: only close. */
+  why: 'recommends' | 'mutual' | 'near';
+  /** From the venue on the screen, not from the guest. In a straight line. */
+  fromM: number;
+}
+
+/** One row under the search box. What is found is said by `type`, so the row can carry its name: „Lokal”, „Dzielnica”. */
+export type Suggestion =
+  | { type: 'venue'; venue: VenueRef; district: string | null }
+  | { type: 'event'; id: Id; title: L10n; startsAt: Iso; place: string }
+  /** `count`: venues on the map now. A tap filters the list instead of opening something. */
+  | { type: 'kind'; kind: VenueKind; count: number }
+  | { type: 'trait'; trait: VenueTrait; count: number }
+  | { type: 'district'; district: string; count: number };
+
+/** The numbers over the map. */
+export interface MapStats {
+  city: {
+    venues: number;
+    openNow: number;
+    /** Different guests who tapped today anywhere in the city. `null` below `POPULAR.minGuests`: too few to say. */
+    guestsToday: number | null;
+  };
+  /** `null` without an account. */
+  my: {
+    /** The squares of the fog, as in `tap.fog`. */
+    quarters: { seen: number; all: number };
+    /** Different venues, visits, saved and followed venues. */
+    venues: number;
+    visits: number;
+    saved: number;
+    followed: number;
+    /** Everything I got for being somewhere for the first time. */
+    discoveryPoints: Points;
+  } | null;
 }
 
 /** The 14 allergens of EU regulation 1169/2011. */
@@ -595,6 +718,13 @@ export interface EventCard {
   cover: Photo | null;
   cancelled: boolean;
   saved: boolean;
+  /* Added on 31.12.2026, always sent. */
+  /** Of the venue, `null` for a city event. */
+  district?: string | null;
+  /** Announced at most `FRESH.eventHours` hours ago: „Nowe”. */
+  isNew?: boolean;
+  /** When TAPI reminds me: the day before. `null` = not saved, switched off, or too late for that. */
+  remindAt?: Iso | null;
 }
 export interface EventDetail extends EventCard {
   about: L10n;
@@ -1322,6 +1452,10 @@ export type ReportReason =
   | 'alcohol'
   | 'privacy'
   | 'illegal'
+  /** For a venue: the staff did not honour a coupon. `reports.create` may carry which one. */
+  | 'coupon_refused'
+  /** For a venue: the photos show something else. */
+  | 'wrong_photos'
   | 'other';
 
 /* ═════════════════════════════════════════════════════════════════ business ═══ */
@@ -1373,6 +1507,31 @@ export interface BizVenue extends BizVenueRef {
   pendingChange: { name: string | null; address: string | null; lat: number | null; lng: number | null } | null;
   /** What makes the card complete. */
   done: { photo: boolean; hours: boolean; menu: boolean; offer: boolean; about: boolean };
+  /* Added on 31.12.2026, always sent. */
+  traits?: VenueTrait[];
+  /** People who follow the venue. A number, never who. */
+  followers?: number;
+}
+
+/** One line of „Kogo polecasz” or of „Kto poleca Ciebie”. */
+export interface Recommendation {
+  venue: VenueRef;
+  district: string | null;
+  since: Iso;
+  /** Both recommend each other: „Polecacie się”. */
+  mutual: boolean;
+  /** The one who is recommended does not want it: guests do not see it. */
+  refused: boolean;
+  /** Guests see it now: not refused, and both venues are on the map. */
+  shown: boolean;
+}
+export interface Recommendations {
+  /** At most so many in `mine`. */
+  max: number;
+  /** In the order guests see them. */
+  mine: Recommendation[];
+  /** Newest first. */
+  theirs: Recommendation[];
 }
 
 export interface VenuePatch {
@@ -1389,6 +1548,8 @@ export interface VenuePatch {
   priceLevel?: 1 | 2 | 3 | null;
   moods?: Mood[];
   hidden?: boolean;
+  /** At most `TRAIT.max`, each once. */
+  traits?: VenueTrait[];
 }
 
 export type MenuItemInput = Omit<MenuItem, 'id' | 'photo'> & { photo: NewPhoto | null };
@@ -1480,6 +1641,8 @@ export interface BizResults {
   offers: { id: Id; title: L10n; used: number }[];
   /** The range of the same length before, `null` when the venue is younger. */
   before: { taps: number; guests: number; coupons: number; bookings: number } | null;
+  /** People who follow the venue now, and how many of them began in this range. Always sent. */
+  followers?: { now: number; new: number };
 }
 
 /** The big TAK or NIE. A NIE is an answer, not an error. */
@@ -1652,6 +1815,8 @@ export interface ReportCase {
   count: number;
   /** E-mails left by people without an account. The app cannot write to them, the admin does it by hand. */
   contacts: Masked[];
+  /** `coupon_refused`: the coupon the guest pointed at. The code is not here: nobody needs it to judge. */
+  claim?: { title: L10n; status: ClaimStatus; at: Iso } | null;
 }
 /** The clear contact behind one matter. `null` and `[]` = this kind has none. */
 export interface QueueContact {
@@ -1843,10 +2008,24 @@ export interface Methods {
       hasOffer?: boolean;
       takesBookings?: boolean;
       maxPriceLevel?: 1 | 2 | 3;
-      /** `near` needs `near`. */
-      sort?: 'smart' | 'near' | 'rating' | 'new';
+      /** At least this average, from 1 to 5. Venues without a review drop out: say it beside the filter. */
+      minRating?: number;
+      /** As it is written on the card. */
+      district?: string;
+      /** Any of them. */
+      traits?: VenueTrait[];
+      /** Only those I follow. Without an account: `not_signed_in`. */
+      followed?: boolean;
+      /** Only those with an event still to come. */
+      hasEvent?: boolean;
+      /**
+       * `near` needs `near`. `cheap`: by price level, venues that gave none last. `popular`: by different guests in the
+       * last `POPULAR.days` days; those with too few to compare (`popular: false`) come after, the best rated first.
+       */
+      sort?: 'smart' | 'near' | 'rating' | 'new' | 'cheap' | 'popular';
     },
-    Page<VenueCard>
+    /** `total`: how many there are altogether, for „Pokaż 12 miejsc”. Always sent. */
+    Page<VenueCard> & { total?: number }
   >;
   /** All public venues at once for the map, at most 1000. */
   'venues.pins': R<'public', None, VenuePin[]>;
@@ -1858,16 +2037,48 @@ export interface Methods {
   /** Not finished, by start. Without dates: from today on. */
   'events.list': R<
     'public',
-    Paged & { from?: DateKey; to?: DateKey; q?: string; kinds?: EventKind[]; free?: boolean; near?: LatLng },
-    Page<EventCard>
+    Paged & {
+      from?: DateKey;
+      to?: DateKey;
+      q?: string;
+      kinds?: EventKind[];
+      free?: boolean;
+      near?: LatLng;
+      /** Of the venue. City events have none and drop out. */
+      district?: string;
+      /** Only of venues I follow. Without an account: `not_signed_in`. */
+      followed?: boolean;
+    },
+    Page<EventCard> & { total?: number }
   >;
   'events.get': R<'public', { eventId: Id; near?: LatLng }, EventDetail>;
+  /**
+   * Beside a venue: first those it recommends, in its order, then the nearest ones up to `RECOMMEND.nearM`, together at
+   * most `RECOMMEND.beside`. Nobody pays for a place here. `near` only fills `distanceM`.
+   */
+  'venues.nearby': R<'public', V & { near?: LatLng }, NearbyVenue[]>;
+  /** While typing, from 2 letters on, at most 6 rows. The best match first, whatever its kind. */
+  'search.suggest': R<'public', { q: string }, Suggestion[]>;
+  'map.stats': R<'public', None, MapStats>;
   /** Unseen first, at most 30 venues. */
   'stories.list': R<'public', { venueId?: Id; near?: LatLng }, StoryRing[]>;
   /** Without an account nothing is stored: the view remembers it on the phone. */
   'stories.seen': W<'public', { storyIds: Id[] }, Ok>;
   'saves.list': R<'user', { near?: LatLng }, { venues: VenueCard[]; events: EventCard[] }>;
-  'saves.set': W<'user', { type: 'venue' | 'event'; id: Id; saved: boolean }, { saved: boolean }>;
+  /**
+   * A saved event is also remembered for the person: one message the day before (`remind: false` switches it off).
+   * `remindAt` says when it comes, `null` = it will not: promise nothing then.
+   */
+  'saves.set': W<'user', { type: 'venue' | 'event'; id: Id; saved: boolean; remind?: boolean }, { saved: boolean; remindAt?: Iso | null }>;
+  /** Those with the newest news first. `fresh`: how many have news I have not seen. */
+  'follows.list': R<'user', { near?: LatLng }, { items: FollowedVenue[]; fresh: number }>;
+  /**
+   * `notify` is the consent to messages about new offers, events and stories of this one venue, so the screen has to say
+   * so beside the button. Left out = unchanged, and off when the person has just begun to follow.
+   */
+  'follows.set': W<'user', V & { following: boolean; notify?: boolean }, { following: boolean; notify: boolean }>;
+  /** I have looked at the list: nothing in it is new any more. */
+  'follows.seen': W<'user', None, Ok>;
 
   /* ─── taps, points, coupons ─── */
   /**
@@ -2042,8 +2253,11 @@ export interface Methods {
   /** One per guest and venue: writing again replaces it. Not by the venue's own team. */
   'reviews.save': W<'user', V & { stars: 1 | 2 | 3 | 4 | 5; text: string }, Review>;
   'reviews.remove': W<'user', { reviewId: Id }, Ok>;
-  /** `email` is required without an account. */
-  'reports.create': W<'public', { target: ReportTarget; targetId: Id; reason: ReportReason; message?: string; email?: string }, Ok>;
+  /**
+   * `email` is required without an account. `claimId` only with `coupon_refused`: my own coupon from that venue
+   * (`coupons.mine`), so that a person can check what happened.
+   */
+  'reports.create': W<'public', { target: ReportTarget; targetId: Id; reason: ReportReason; message?: string; email?: string; claimId?: Id }, Ok>;
   /** Everything we hold about the person, ready to save as a file. */
   'account.export': R<'user', None, { generatedAt: Iso; data: Record<string, unknown> }>;
   /**
@@ -2081,6 +2295,14 @@ export interface Methods {
    * the morning that is last night, not this evening. The usual hours come back by themselves.
    */
   'biz.hours.setToday': W<'biz', V & { closed: boolean }, BizVenue>;
+  /** Whom this venue recommends to its guests, and who recommends it. Free, and nobody can buy a place. */
+  'biz.recommend.list': R<'biz', V, Recommendations>;
+  /** The other team hears of it once. A venue that refused: `not_allowed: state`. */
+  'biz.recommend.set': W<'biz', V & { otherId: Id; on: boolean }, Recommendations>;
+  /** The full new order of `mine`, or `conflict: changed`. */
+  'biz.recommend.arrange': W<'biz', V & { otherIds: Id[] }, Recommendations>;
+  /** „Nie pokazuj mnie tam”: takes this venue off the card of the other one, and back again. They are not told. */
+  'biz.recommend.refuse': W<'biz', V & { otherId: Id; refused: boolean }, Recommendations>;
   'biz.photos.add': W<'biz', V & { photo: NewPhoto }, Photo[]>;
   /** The full new order, the first is the cover. A photo left out is deleted. */
   'biz.photos.arrange': W<'biz', V & { photoIds: Id[] }, Photo[]>;
@@ -2267,7 +2489,7 @@ export interface WriteInfo extends CommonInfo {
 type InfoOf<M extends MethodName> = { auth: Methods[M]['auth'] } & (Methods[M]['kind'] extends 'read' ? ReadInfo : WriteInfo);
 
 /** What the guest sees of a venue. */
-const VENUE = ['venues.list', 'venues.pins', 'venues.get', 'saves.list'] as const satisfies readonly ReadName[];
+const VENUE = ['venues.list', 'venues.pins', 'venues.get', 'venues.nearby', 'saves.list', 'follows.list', 'map.stats'] as const satisfies readonly ReadName[];
 /** Everything that appears or disappears together with a venue. */
 const PUBLIC = [...VENUE, 'coupons.list', 'events.list', 'events.get', 'stories.list'] as const satisfies readonly ReadName[];
 /** What pauses or wakes up when the plan of a venue changes. */
@@ -2316,7 +2538,13 @@ export const METHODS = {
   'stories.list': { auth: 'public', kind: 'read', errors: [] },
   'stories.seen': { auth: 'public', kind: 'write', errors: [], invalidates: ['stories.list'] },
   'saves.list': { auth: 'user', kind: 'read', errors: [] },
-  'saves.set': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: ['saves.list', 'venues.list', 'venues.get', 'events.list', 'events.get'] },
+  'saves.set': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: [...VENUE, 'events.list', 'events.get'] },
+  'venues.nearby': { auth: 'public', kind: 'read', errors: ['not_found'] },
+  'search.suggest': { auth: 'public', kind: 'read', errors: [] },
+  'map.stats': { auth: 'public', kind: 'read', errors: [] },
+  'follows.list': { auth: 'user', kind: 'read', errors: [] },
+  'follows.set': { auth: 'user', kind: 'write', errors: ['not_found', 'limit'], invalidates: [...VENUE, 'events.list', 'biz.venue.get', 'biz.results.get'] },
+  'follows.seen': { auth: 'user', kind: 'write', errors: [], invalidates: ['follows.list'] },
 
   'tap.preview': { auth: 'public', kind: 'read', errors: ['not_found'] },
   'tap.checkIn': {
@@ -2431,6 +2659,10 @@ export const METHODS = {
   'biz.venue.update': { auth: 'biz', kind: 'write', owner: true, errors: [], invalidates: [...CARD, ...PUBLIC, 'admin.queue.list'] },
   'biz.hours.save': { auth: 'biz', kind: 'write', owner: true, errors: [], invalidates: [...CARD, ...PUBLIC, 'bookings.slots', 'biz.bookings.list'] },
   'biz.hours.setToday': { auth: 'biz', kind: 'write', errors: [], invalidates: [...CARD, ...PUBLIC, 'bookings.slots', 'biz.bookings.list'] },
+  'biz.recommend.list': { auth: 'biz', kind: 'read', errors: [] },
+  'biz.recommend.set': { auth: 'biz', kind: 'write', owner: true, errors: ['not_found', 'limit'], invalidates: ['biz.recommend.list', 'venues.nearby'] },
+  'biz.recommend.arrange': { auth: 'biz', kind: 'write', owner: true, errors: ['conflict'], invalidates: ['biz.recommend.list', 'venues.nearby'] },
+  'biz.recommend.refuse': { auth: 'biz', kind: 'write', owner: true, errors: ['not_found'], invalidates: ['biz.recommend.list', 'venues.nearby'] },
   'biz.photos.add': { auth: 'biz', kind: 'write', once: true, owner: true, errors: ['limit'], invalidates: [...CARD, ...VENUE, 'biz.plan.get'] },
   'biz.photos.arrange': { auth: 'biz', kind: 'write', owner: true, errors: ['conflict'], invalidates: [...CARD, ...VENUE, 'biz.plan.get'] },
   'biz.menu.get': { auth: 'biz', kind: 'read', errors: [] },

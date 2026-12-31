@@ -34,6 +34,7 @@ import type {
   TalkSign,
   TalkTheme,
   VenueKind,
+  VenueTrait,
 } from '../api/contract';
 
 /* ═════════════════════════════════════════════════════════════════ prices ═══ */
@@ -198,6 +199,49 @@ export const PLANNER = {
   /** score = mood + interest + offer + event − distance × km. Closed or too expensive places are out. */
   weights: { mood: 3, interest: 2, offer: 1, event: 2, rating: 0.5, perKm: 1.5 },
   savedPerPerson: 50,
+} as const;
+
+/* ═════════════════════════════════════════════════════════════════ the city ═══ */
+
+/** How long something carries the word „Nowe”. */
+export const FRESH = { venueDays: 30, eventHours: 48 } as const;
+
+/** What a venue may say it is known for. */
+export const TRAIT = { max: 5 } as const;
+
+/**
+ * „Najpopularniejsze” counts different guests who tapped, never visits: one regular cannot lift a place. Below `minGuests`
+ * a venue is not compared at all, so the order says something and no small number leaks out.
+ */
+export const POPULAR = { days: 90, minGuests: 10 } as const;
+
+/** Venues beside a venue: recommended by it, then the nearest up to `nearM` metres. `max`: how many one venue recommends. */
+export const RECOMMEND = { max: 5, nearM: 700, beside: 8 } as const;
+
+/**
+ * News of followed venues, only for those with the bell on. A venue is heard at most once in `perVenueHours`, all of them
+ * together `perDay` times. Never in the quiet hours of `LIMITS`. What appeared waits `settleMinutes` for corrections, and
+ * after `newsHours` it is no news any more. The list of followed venues shows the last `listDays` days.
+ */
+export const FOLLOW = { max: 200, perVenueHours: 24, perDay: 3, settleMinutes: 10, newsHours: 24, listDays: 30 } as const;
+
+/** „Nowe miejsca i wydarzenia z tego, co lubię”: only after a yes, and rarely. */
+export const DISCOVER = { perDay: 1, perWeek: 3, settleMinutes: 30, venueHours: 72, eventHours: 48, eventDaysAhead: 21 } as const;
+
+/** A saved event is recalled the day before, 24 hours ahead when that is between these hours, otherwise at the nearer one. */
+export const REMIND = { from: '10:00', to: '20:00' } as const;
+
+/** „Powiadom, gdy będę blisko”. Counted in the phone while the app is open; the place never leaves the phone. */
+export const NEARBY = {
+  radiusM: 200,
+  /** A worse reading says nothing. */
+  accuracyM: 100,
+  /** The same venue is not repeated within this time. */
+  againHours: 24,
+  /** iOS watches at most 20 regions of one app: the same number, so that the built app can do it in the background later. */
+  max: 20,
+  /** „Jesteś w dzielnicy …” is only said with venues of that district this close. */
+  districtM: 500,
 } as const;
 
 /* ═════════════════════════════════════════════════════════ friends and rooms ═══ */
@@ -460,6 +504,33 @@ export const MOODS: Record<Mood, L10n> = {
   outdoors: { pl: 'Na powietrzu', en: 'Outdoors', it: 'All’aperto' },
 };
 
+/**
+ * What a place is known for: a closed list, so that the same word is a filter, a suggestion and a line on the card.
+ * They name the kind of place, they do not praise drinking. `kinds`: whom the panel offers it, `null` = everybody.
+ */
+export const TRAITS: Record<VenueTrait, { name: L10n; kinds: readonly VenueKind[] | null }> = {
+  specialty_coffee: { name: { pl: 'Kawa speciality', en: 'Specialty coffee', it: 'Caffè specialty' }, kinds: ['cafe', 'sweets', 'restaurant'] },
+  all_day_breakfast: { name: { pl: 'Śniadania cały dzień', en: 'All-day breakfast', it: 'Colazione tutto il giorno' }, kinds: ['cafe', 'sweets', 'restaurant', 'bar'] },
+  own_bakery: { name: { pl: 'Własne wypieki', en: 'Baked in house', it: 'Forno proprio' }, kinds: ['cafe', 'sweets', 'restaurant'] },
+  plant_based: { name: { pl: 'Kuchnia roślinna', en: 'Plant-based', it: 'Cucina vegetale' }, kinds: ['cafe', 'sweets', 'restaurant', 'bar'] },
+  gluten_free: { name: { pl: 'Coś bez glutenu', en: 'Gluten-free options', it: 'Opzioni senza glutine' }, kinds: ['cafe', 'sweets', 'restaurant', 'bar'] },
+  late_kitchen: { name: { pl: 'Kuchnia do późna', en: 'Late kitchen', it: 'Cucina fino a tardi' }, kinds: ['restaurant', 'bar', 'club'] },
+  natural_wine: { name: { pl: 'Naturalne wina', en: 'Natural wine', it: 'Vini naturali' }, kinds: ['restaurant', 'bar', 'shop'] },
+  cocktails: { name: { pl: 'Koktajle', en: 'Cocktails', it: 'Cocktail' }, kinds: ['restaurant', 'bar', 'club'] },
+  alcohol_free: { name: { pl: 'Dobre bez alkoholu', en: 'Good without alcohol', it: 'Buono anche analcolico' }, kinds: ['cafe', 'restaurant', 'bar', 'club'] },
+  live_music: { name: { pl: 'Muzyka na żywo', en: 'Live music', it: 'Musica dal vivo' }, kinds: ['cafe', 'restaurant', 'bar', 'club', 'culture'] },
+  vinyl: { name: { pl: 'Winyle', en: 'Vinyl', it: 'Vinili' }, kinds: ['cafe', 'bar', 'club', 'culture', 'shop'] },
+  board_games: { name: { pl: 'Planszówki', en: 'Board games', it: 'Giochi da tavolo' }, kinds: ['cafe', 'bar', 'culture', 'shop'] },
+  handmade: { name: { pl: 'Rękodzieło', en: 'Handmade', it: 'Fatto a mano' }, kinds: ['shop', 'culture', 'beauty'] },
+  second_hand: { name: { pl: 'Z drugiej ręki', en: 'Second hand', it: 'Seconda mano' }, kinds: ['shop'] },
+  garden: { name: { pl: 'Ogródek', en: 'Outdoor seating', it: 'Tavoli all’aperto' }, kinds: null },
+  view: { name: { pl: 'Z widokiem', en: 'With a view', it: 'Con vista' }, kinds: null },
+  dogs: { name: { pl: 'Z psem', en: 'Dogs welcome', it: 'Cani benvenuti' }, kinds: null },
+  kids: { name: { pl: 'Z dziećmi', en: 'Good with kids', it: 'Bene con i bambini' }, kinds: null },
+  laptops: { name: { pl: 'Z laptopem', en: 'Laptop friendly', it: 'Con il portatile' }, kinds: ['cafe', 'sweets', 'restaurant', 'bar', 'culture', 'stay'] },
+  step_free: { name: { pl: 'Bez schodów', en: 'Step-free', it: 'Senza gradini' }, kinds: null },
+};
+
 /** `kinds` and `events` say what an interest matches, for the order of lists and for the planner. */
 export const INTERESTS: Record<InterestId, { name: L10n; kinds: readonly VenueKind[]; events: readonly EventKind[] }> = {
   coffee: { name: { pl: 'Kawa', en: 'Coffee', it: 'Caffè' }, kinds: ['cafe'], events: [] },
@@ -513,6 +584,8 @@ export const REPORT_REASONS: Record<ReportReason, L10n> = {
   alcohol: { pl: 'Promuje alkohol', en: 'Promotes alcohol', it: 'Promuove alcolici' },
   privacy: { pl: 'Pokazuje mnie lub moje dane', en: 'Shows me or my data', it: 'Mostra me o i miei dati' },
   illegal: { pl: 'Łamie prawo', en: 'Against the law', it: 'Contro la legge' },
+  coupon_refused: { pl: 'Kupon nie został uznany', en: 'They did not honour my coupon', it: 'Coupon non accettato' },
+  wrong_photos: { pl: 'Zdjęcia nie pokazują tego miejsca', en: 'The photos show another place', it: 'Le foto mostrano un altro posto' },
   other: { pl: 'Coś innego', en: 'Something else', it: 'Altro' },
 };
 
@@ -635,6 +708,7 @@ export const MONTHS: Record<Locale, readonly string[]> = {
  * `topic`: which switch of the recipient silences the push; the inbox gets it anyway.
  *   a guest's switch (NotifyTopic) · 'biz.…' a switch of the team member for this venue
  *   'offers' only with the consent to offers, inbox included · 'always' cannot be switched off
+ *   'follows' only for venues with the bell on, 'discover' only after a yes: without it nothing is written, not even to the inbox
  * `push: false`: inbox only. An empty `{text}` leaves no double space or loose full stop behind.
  * `to`: where it leads (`AppLink`), `own` = the link the admin chose.
  * A title has at most 40 characters, filled in: a locked phone shows no more. Names of venues and events go to the body.
@@ -696,6 +770,36 @@ export const NOTIFICATIONS: Record<
     topic: 'bookings', push: true, to: 'event',
     title: { pl: 'Wydarzenie odwołane', en: 'Event cancelled', it: 'Evento annullato' },
     body: { pl: '„{event}”, {place}, {date}. Nie odbędzie się.', en: '“{event}”, {place}, {date}. It will not take place.', it: '“{event}”, {place}, {date}. Non si terrà.' },
+  },
+  event_reminder: {
+    topic: 'bookings', push: true, to: 'event',
+    title: { pl: 'Jutro, {date} o {time}', en: 'Tomorrow, {date} at {time}', it: 'Domani, {date} alle {time}' },
+    body: { pl: '„{event}”, {place}. Masz to w zapisanych.', en: '“{event}”, {place}. It is on your saved list.', it: '“{event}”, {place}. È tra i tuoi salvati.' },
+  },
+  follow_offer: {
+    topic: 'follows', push: true, to: 'venue',
+    title: { pl: 'Nowa oferta w obserwowanych', en: 'New offer at a place you follow', it: 'Nuova offerta da un locale che segui' },
+    body: { pl: '{venue}: {offer}', en: '{venue}: {offer}', it: '{venue}: {offer}' },
+  },
+  follow_event: {
+    topic: 'follows', push: true, to: 'event',
+    title: { pl: 'Nowe wydarzenie w obserwowanych', en: 'New event at a place you follow', it: 'Nuovo evento in un locale che segui' },
+    body: { pl: '{venue}: „{event}”, {date} o {time}', en: '{venue}: “{event}”, {date} at {time}', it: '{venue}: “{event}”, {date} alle {time}' },
+  },
+  follow_story: {
+    topic: 'follows', push: true, to: 'venue',
+    title: { pl: 'Nowa relacja w obserwowanych', en: 'New story from a place you follow', it: 'Nuova storia da un locale che segui' },
+    body: { pl: '{venue}. {text}', en: '{venue}. {text}', it: '{venue}. {text}' },
+  },
+  discover_venue: {
+    topic: 'discover', push: true, to: 'venue',
+    title: { pl: 'Nowe miejsce w Twoim guście', en: 'A new place you might like', it: 'Un posto nuovo che fa per te' },
+    body: { pl: '{venue}. {kind}, {place}', en: '{venue}. {kind}, {place}', it: '{venue}. {kind}, {place}' },
+  },
+  discover_event: {
+    topic: 'discover', push: true, to: 'event',
+    title: { pl: 'Wydarzenie w Twoim guście', en: 'An event you might like', it: 'Un evento che fa per te' },
+    body: { pl: '„{event}”, {place}, {date} o {time}', en: '“{event}”, {place}, {date} at {time}', it: '“{event}”, {place}, {date} alle {time}' },
   },
   friend_joined: {
     topic: 'social', push: true, to: 'friends',
@@ -776,6 +880,11 @@ export const NOTIFICATIONS: Record<
     topic: 'always', push: false, to: 'biz_team',
     title: { pl: '{name} dołącza do zespołu', en: '{name} joined the team', it: '{name} è nel team' },
     body: { pl: '{venue}', en: '{venue}', it: '{venue}' },
+  },
+  biz_recommended: {
+    topic: 'always', push: false, to: 'biz_venue',
+    title: { pl: 'Inny lokal Was poleca', en: 'Another venue recommends you', it: 'Un altro locale vi consiglia' },
+    body: { pl: '{other} ma {venue} na swojej wizytówce, wśród polecanych.', en: '{other} has {venue} on its page, among the places it recommends.', it: '{other} ha {venue} sulla sua scheda, tra i consigliati.' },
   },
   biz_venue_verified: {
     topic: 'always', push: true, to: 'biz_today',
@@ -898,6 +1007,14 @@ export const APP_CONFIG = {
   coupon: COUPON,
   booking: BOOKING,
   planner: PLANNER,
+  fresh: FRESH,
+  trait: TRAIT,
+  traits: TRAITS,
+  popular: POPULAR,
+  recommend: RECOMMEND,
+  follow: FOLLOW,
+  discover: DISCOVER,
+  remind: REMIND,
   friends: FRIENDS,
   room: ROOM,
   talk: TALK,

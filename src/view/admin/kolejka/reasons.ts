@@ -34,7 +34,7 @@ const R = {
 
 const REPORTED: Record<ReportReason, Reason> = {
   wrong_info: R.fixed, closed_for_good: R.closed, offensive: R.offensive, spam: R.spam, fake: R.fake, alcohol: R.alcohol, privacy: R.privacy, illegal: R.illegal,
-  other: R.terms,
+  coupon_refused: R.terms, wrong_photos: R.fixed, other: R.terms,
 };
 const first = (one: Reason, ...rest: Reason[]): Reason[] => [one, ...rest.filter((other) => other !== one)].slice(0, 3);
 

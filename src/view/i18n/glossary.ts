@@ -49,6 +49,7 @@ import type {
   VenueKind,
   VenueRole,
   VenueStatus,
+  VenueTrait,
 } from '../api/contract';
 import {
   DECISION_REASONS,
@@ -62,6 +63,7 @@ import {
   QUEUE_KINDS,
   REPORT_REASONS,
   VENUE_KINDS,
+  TRAITS,
 } from '../config/business';
 
 /* ═══════════════════════════════════════════════════════════════════ shape ═══ */
@@ -234,6 +236,8 @@ export interface Glossary extends Written {
   moods: Record<Mood, string>;
   interests: Record<InterestId, string>;
   eventKinds: Record<EventKind, string>;
+  /** What a venue is known for. */
+  traits: Record<VenueTrait, string>;
   reportReasons: Record<ReportReason, string>;
   decisionReasons: Record<DecisionReason, string>;
   queueKinds: Record<QueueKind, string>;
@@ -316,7 +320,7 @@ const plWritten: Written = {
   ledger: {
     visit: 'Wizyta', first_visit: 'Pierwsza wizyta', streak: 'Seria tygodni', claim: 'Kupon', refund: 'Zwrot za kupon', adjust: 'Zmiana od TAPI',
   },
-  notifyTopic: { bookings: 'Rezerwacje', points: 'Punkty i kupony', social: 'Ekipa i opinie', offers: 'Oferty lokali' },
+  notifyTopic: { bookings: 'Rezerwacje', points: 'Punkty i kupony', social: 'Ekipa i opinie', follows: 'Obserwowane lokale', discover: 'Nowe w Twoim guście', offers: 'Oferty lokali' },
   offerWhy: {
     sign_in: 'Potrzebne konto', points: 'Brakuje punktów', tap: 'Najpierw stuknij w tym lokalu', used: 'Ta oferta już za Tobą',
     window: 'Nie o tej porze', closed: 'Lokal jest zamknięty', sold_out: 'Rozeszło się', other_active: 'Masz już otwarty kupon',
@@ -398,6 +402,8 @@ const plWritten: Written = {
       menu_scans: { title: 'Na dziś koniec odczytów', body: 'Dziennie odczytamy zdjęć: {max}. Resztę wpisz ręcznie.', button: 'edit' },
       requests: { title: 'Poprzednie jeszcze trwa', body: 'Naraz przyjmujemy: {max}. Poczekaj na koniec albo napisz do nas.', button: 'writeToUs' },
       talks: { title: 'Dużo rozmów naraz', body: 'Zmieści się: {max}. Zwolnij jedno miejsce.', button: 'show' },
+      follows: { title: 'Dużo obserwowanych', body: 'Zmieści się: {max}. Zwolnij jedno miejsce.', button: 'show' },
+      recommended: { title: 'Komplet polecanych', body: 'Polecisz najwyżej tyle miejsc: {max}. Zdejmij jedno, żeby dodać nowe.', button: 'close' },
     },
     too_soon: { title: 'Punkty stąd już masz', body: 'Każde miejsce liczy się raz na dobę. Następne punkty: {time}.', button: 'close' },
     expired: { title: 'Czas minął', body: 'Było ważne do: {time}. Weź nowe i spróbuj jeszcze raz.', bare: 'To już nieważne. Weź nowe i spróbuj jeszcze raz.', button: 'back' },
@@ -589,7 +595,7 @@ const enWritten: Written = {
   ledger: {
     visit: 'Visit', first_visit: 'First visit', streak: 'Weekly streak', claim: 'Coupon', refund: 'Coupon refund', adjust: 'Changed by TAPI',
   },
-  notifyTopic: { bookings: 'Bookings', points: 'Points and coupons', social: 'Crew and reviews', offers: 'Venue offers' },
+  notifyTopic: { bookings: 'Bookings', points: 'Points and coupons', social: 'Crew and reviews', follows: 'Places you follow', discover: 'New things you might like', offers: 'Venue offers' },
   offerWhy: {
     sign_in: 'You need an account', points: 'Not enough points', tap: 'Tap in this venue first', used: 'You have had this one',
     window: 'Not at this hour', closed: 'The venue is closed', sold_out: 'All gone', other_active: 'You already have a coupon open',
@@ -670,6 +676,8 @@ const enWritten: Written = {
       menu_scans: { title: 'No more scans today', body: 'Photos we read a day: {max}. Type in the rest.', button: 'edit' },
       requests: { title: 'The last one is still open', body: 'We take this many at once: {max}. Wait for it or write to us.', button: 'writeToUs' },
       talks: { title: 'That is a lot of chats', body: 'It holds: {max}. Free up one spot first.', button: 'show' },
+      follows: { title: 'You follow a lot of places', body: 'It holds: {max}. Free up one spot first.', button: 'show' },
+      recommended: { title: 'Your list is full', body: 'You can recommend this many places: {max}. Take one off to add another.', button: 'close' },
     },
     too_soon: { title: 'You have the points from here', body: 'Each place counts once a day. Next points: {time}.', button: 'close' },
     expired: { title: 'Time is up', body: 'It was valid until: {time}. Get a new one and try again.', bare: 'It is no longer valid. Get a new one and try again.', button: 'back' },
@@ -866,7 +874,7 @@ const itWritten: Written = {
   ledger: {
     visit: 'Visita', first_visit: 'Prima visita', streak: 'Serie settimanale', claim: 'Coupon', refund: 'Rimborso coupon', adjust: 'Modifica di TAPI',
   },
-  notifyTopic: { bookings: 'Prenotazioni', points: 'Punti e coupon', social: 'Squadra e recensioni', offers: 'Offerte dei locali' },
+  notifyTopic: { bookings: 'Prenotazioni', points: 'Punti e coupon', social: 'Squadra e recensioni', follows: 'Locali che segui', discover: 'Novità che fanno per te', offers: 'Offerte dei locali' },
   offerWhy: {
     sign_in: 'Serve un account', points: 'Mancano punti', tap: 'Prima un tocco in questo locale', used: 'Questa l’hai già presa',
     window: 'Non a quest’ora', closed: 'Il locale è chiuso', sold_out: 'Esaurita', other_active: 'Hai già un coupon aperto',
@@ -947,6 +955,8 @@ const itWritten: Written = {
       menu_scans: { title: 'Per oggi basta foto del menù', body: 'Al giorno ne leggiamo: {max}. Il resto scrivilo a mano.', button: 'edit' },
       requests: { title: 'La precedente è ancora aperta', body: 'Ne accettiamo insieme: {max}. Aspetta che si chiuda o scrivici.', button: 'writeToUs' },
       talks: { title: 'Troppe chat insieme', body: 'Ce ne stanno: {max}. Prima libera un posto.', button: 'show' },
+      follows: { title: 'Segui già tanti locali', body: 'Ce ne stanno: {max}. Prima libera un posto.', button: 'show' },
+      recommended: { title: 'Lista al completo', body: 'Puoi consigliare al massimo: {max}. Togline uno per aggiungerne un altro.', button: 'close' },
     },
     too_soon: { title: 'I punti di qui li hai già', body: 'Ogni locale conta una volta al giorno. Prossimi punti: {time}.', button: 'close' },
     expired: { title: 'Tempo scaduto', body: 'Era valido fino a: {time}. Prendine uno nuovo e riprova.', bare: 'Non è più valido. Prendine uno nuovo e riprova.', button: 'back' },
@@ -1094,6 +1104,7 @@ function build(locale: Locale, written: Written): Glossary {
     moods: inOne(MOODS, say),
     interests: inOne(INTERESTS, (interest) => say(interest.name)),
     eventKinds: inOne(EVENT_KINDS, say),
+    traits: inOne(TRAITS, (trait) => say(trait.name)),
     reportReasons: inOne(REPORT_REASONS, say),
     decisionReasons: inOne(DECISION_REASONS, say),
     queueKinds: inOne(QUEUE_KINDS, say),
