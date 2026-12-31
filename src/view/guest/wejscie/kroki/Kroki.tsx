@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTown } from '../../../api/towns/useTown';
 import { useT } from '../../../i18n/core';
-import { feel, Icon, PIN, pinPath, say } from '../../../kit';
+import { feel, Icon, PIN, pinPath, hush, say } from '../../../kit';
 import { router, sheets, useNav } from '../../../shell/app';
 import { screenOn } from '../../../shell/router';
 import { isTab } from '../../../shell/routes';
@@ -122,6 +122,7 @@ export default function Kroki({ shown, saved, onSave, onEnd }: KrokiProps) {
   const go = () => {
     if (!now) return;
     feel('dotyk');
+    hush();
     setOpen(false);
     now.go();
   };
