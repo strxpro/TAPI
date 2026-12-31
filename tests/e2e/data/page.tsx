@@ -46,7 +46,7 @@ function tinyDemo(): Api {
       signInWith: async () => null,
       cancelProvider: () => {},
       onProviderEnd: () => () => {},
-      suggestedName: () => null,
+      suggestedName: () => null, suggestedSurname: () => null,
       ways: async () => [],
       connect: async () => null,
       disconnect: async () => [],
