@@ -4,10 +4,12 @@ import { feel } from '../feel/feel';
 import { useT } from '../i18n/core';
 import { useDrag } from '../motion/gestures';
 import { calm, clamp, onDraw, Spring, SPRINGS } from '../motion/spring';
-import { barwa, type Barwa } from '../theme/tokens';
+import { barwa, hueFor, type Barwa } from '../theme/tokens';
 import { IconButton } from './Button';
 import { copy } from './copy';
 import { Icon, type IconName } from './icons';
+import type { OfPlace } from './znak/znak';
+import { ZnakLokalu } from './znak/ZnakLokalu';
 import { fitName } from './okno/measure';
 import type { Picture } from './okno/picture';
 import { watchSize } from './okno/watch';
@@ -24,6 +26,8 @@ export interface Karta {
   /** "ul. Józefa 17" */
   street: string;
   picture?: Picture;
+  /** Its logo is on both sides; without one it is the first letter of the name. */
+  logo?: OfPlace['logo'];
   kind?: VenueKind;
   hue: Barwa;
   /** As it is written: "12 345 67 89". Without it the back shows the address in its place. */
@@ -46,6 +50,9 @@ export interface WizytowkaActs {
 
 /** Width of the name on the front, px; its letters fill it. */
 const NAME = 190;
+/** The sign stands in the strip that looks out of the box, so the cards behind show it too. */
+const SIGN = 32;
+const signOf = ({ id, name, kind, hue, logo }: Karta): OfPlace => ({ id, name, hue: hueFor(hue), ...(kind && { kind }), ...(logo && { logo }) });
 
 function Front({ card, high }: { card: Karta; high: number }) {
   const lines = fitName(card.name, NAME, { max: high < 200 ? 29 : 33, lines: 2 });
@@ -54,7 +61,8 @@ function Front({ card, high }: { card: Karta; high: number }) {
     <div className="karta-front">
       <h3 aria-label={card.name}>{lines.map(({ text, size }, i) => <span key={i} aria-hidden="true" style={{ fontSize: size }}>{i < last ? `${text} ` : text}</span>)}</h3>
       <p>{card.what}<br />{card.street}</p>
-      <span className="karta-thing"><Rzecz picture={card.picture ?? null} {...(card.kind && { kind: card.kind })} size={Math.min(190, high * 0.86)} /></span>
+      <span className="karta-sign"><ZnakLokalu venue={signOf(card)} size={SIGN} /></span>
+      <span className="karta-thing"><Rzecz picture={card.picture ?? null} {...(card.kind && { kind: card.kind })} size={Math.min(170, high - SIGN - 30)} /></span>
     </div>
   );
 }
@@ -68,6 +76,7 @@ function Back({ card, onCall, acts, onSave }: { card: Karta } & WizytowkaActs) {
   }, [save.state]);
   return (
     <div className="karta-back">
+      <span className="karta-sign"><ZnakLokalu venue={signOf(card)} size={SIGN} /></span>
       {card.phone ? (
         <button type="button" className="karta-phone" data-press="" data-real="" onClick={() => {
           feel('dotyk');

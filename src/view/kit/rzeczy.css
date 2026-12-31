@@ -76,8 +76,10 @@ button.wiersz:active { transform: scale(.97); }
 .karta-front > h3 > span + span, .karta-thing { transition: opacity var(--quick) linear; }
 .karta[aria-hidden] h3 > span + span, .karta[data-far] .karta-thing { opacity: 0; }
 .karta-front > p { position: absolute; left: 18px; bottom: 15px; max-width: 52%; font-size: min(.96875rem, 17.5px); font-weight: 680; line-height: 1.25; }
-.karta-thing { position: absolute; right: -14px; bottom: -18px; }
+.karta-thing { position: absolute; right: 12px; bottom: 12px; }
+.karta-sign { position: absolute; right: 9px; top: 9px; }
 .karta-phone { flex: none; min-height: 48px; display: flex; align-items: center; text-align: start; font-size: min(2.125rem, 38px); font-weight: 900; letter-spacing: -.02em; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.karta-phone { padding-right: 34px; }
 .karta-phone[data-street] { font-size: min(1.375rem, 24px); white-space: normal; }
 .karta-acts { display: flex; gap: 7px; margin-top: auto; }
 .karta-acts > button { flex: 1; min-width: 0; height: 62px; border-radius: 15px; background: var(--full); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: min(.875rem, 16px); transition: transform var(--fade) var(--ease); }

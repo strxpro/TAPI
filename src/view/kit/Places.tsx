@@ -9,6 +9,8 @@ import type { IconName } from './icons';
 import { pinPath } from './okno/shape';
 import { Photo } from './Photo';
 import { pressOf, type Press } from './press';
+import type { OfPlace } from './znak/znak';
+import { ZnakLokalu } from './znak/ZnakLokalu';
 
 /** A photograph stands in a pin. */
 const PIN_CUT = { clipPath: `path('${pinPath(68)}')` };
@@ -25,6 +27,8 @@ export interface VenueRowProps extends Save {
   id: string;
   name: string;
   photo: PhotoData | null;
+  /** The place itself, for its logo on the photograph; a place without one gets its first letter. */
+  sign?: OfPlace;
   /** Stands on the quiet field when there is no photograph. */
   icon: IconName;
   /** "4,9" and "(431)"; without opinions leave it out. */
@@ -48,7 +52,7 @@ export interface VenueRowProps extends Save {
 }
 
 /** A place in a list. The photograph and the name are what the next screen takes over. */
-export function VenueRow({ id, name, photo, icon, rating, kind, price, open, place, ad, note, label, onPress, morph, turn, saved, onSave, saveLabel }: VenueRowProps) {
+export function VenueRow({ id, name, photo, sign, icon, rating, kind, price, open, place, ad, note, label, onPress, morph, turn, saved, onSave, saveLabel }: VenueRowProps) {
   const card = useRef<HTMLDivElement>(null);
   return (
     <div className="k-row-wrap k-rise" style={{ '--turn': Math.min(turn ?? 0, 8) } as CSSProperties}>
@@ -58,7 +62,10 @@ export function VenueRow({ id, name, photo, icon, rating, kind, price, open, pla
           feel('dotyk');
           onPress(pressOf(event, card.current, morph));
         }} />
-        <span className="k-venue-photo" data-tone={toneFor(id)} style={PIN_CUT}>{photo ? <Photo photo={photo} /> : <NoPhoto icon={icon} />}</span>
+        <span className="k-venue-pic">
+          <span className="k-venue-photo" data-tone={toneFor(id)} style={PIN_CUT}>{photo ? <Photo photo={photo} /> : <NoPhoto icon={icon} />}</span>
+          {sign ? <ZnakLokalu venue={sign} size={30} rim /> : null}
+        </span>
         <span className="k-venue-main">
           <span className="k-venue-name k-word"><span>{name}</span></span>
           <span className="k-venue-line">

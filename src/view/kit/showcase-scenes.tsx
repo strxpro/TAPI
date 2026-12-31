@@ -1,4 +1,3 @@
-import { Acts, Cards, Floors, Papers, Tables } from './showcase-rzeczy';
 import { useRef, useState, type ReactNode } from 'react';
 import type { World } from '../shell/routes';
 import {
@@ -8,6 +7,8 @@ import {
 } from './index';
 import { Grid, Tiles, Windows } from './showcase-okno';
 import { Signs } from './showcase-znak';
+import { Acts, Cards, Floors, Papers, Tables } from './showcase-rzeczy';
+import { sampleLogo } from './znak/samples';
 
 /** A tab: the head with its small bar, the search, a rail, rows of places and events. */
 function City() {
@@ -26,8 +27,8 @@ function City() {
         </Rail>
         <SectionHead aside="900 m">Blisko ciebie</SectionHead>
         <div className="k-chips" data-line="">{[['all', 'Wszystko'], ['food', 'Restauracje'], ['cafe', 'Kawiarnie'], ['shop', 'Sklepy i pracownie']].map(([id = '', name]) => <Chip key={id} on={kind === id} onPress={() => setKind(id)}>{name}</Chip>)}</div>
-        <VenueRow id="mlynek" name="Kawiarnia Pod Ogonkiem i Złotym Gęsiem" photo={null} icon="cup" kind="Kawiarnia" price={2} rating={{ average: '4,9', count: '431' }} open={{ text: 'Otwarte do 21:00', now: true }} place="Kazimierz · 400 m" ad="Reklama" label="Kawiarnia Pod Ogonkiem" morph="venue-mlynek" onPress={() => {}} saved={saved} onSave={() => setSaved(!saved)} saveLabel="Zapisz Kawiarnię" />
-        <VenueRow id="knotek" name="Knotek" photo={null} icon="fork" kind="Restauracja" open={{ text: 'Zamknięte do jutra, 08:00', now: false }} place="Podgórze" label="Knotek" onPress={() => {}} turn={1} />
+        <VenueRow id="mlynek" sign={{ name: 'Kawiarnia Pod Ogonkiem i Złotym Gęsiem', kind: 'cafe' }} name="Kawiarnia Pod Ogonkiem i Złotym Gęsiem" photo={null} icon="cup" kind="Kawiarnia" price={2} rating={{ average: '4,9', count: '431' }} open={{ text: 'Otwarte do 21:00', now: true }} place="Kazimierz · 400 m" ad="Reklama" label="Kawiarnia Pod Ogonkiem" morph="venue-mlynek" onPress={() => {}} saved={saved} onSave={() => setSaved(!saved)} saveLabel="Zapisz Kawiarnię" />
+        <VenueRow id="knotek" sign={{ name: 'Knotek', kind: 'restaurant', logo: sampleLogo('knotek') }} name="Knotek" photo={null} icon="fork" kind="Restauracja" open={{ text: 'Zamknięte do jutra, 08:00', now: false }} place="Podgórze" label="Knotek" onPress={() => {}} turn={1} />
         <EventRow title="Kwartet smyczkowy na dziedzińcu" date={{ month: 'gru', day: '31', weekday: 'czw' }} tag="Muzyka" time="Jutro, 20:00" place="Brama 7" price="45 zł" label="Kwartet" onPress={() => {}} saved={false} onSave={() => {}} saveLabel="Zapisz Kwartet" />
       </Screen>
       <Messages />

@@ -375,7 +375,9 @@ button.k-item:active::after { opacity: .08; transition-duration: 0s; }
 .k-row-wrap + .k-row-wrap::before { content: ''; position: absolute; left: 82px; right: 0; top: calc(var(--gap) / -2 - 1px); height: 2px; background: var(--field); }
 .k-venue:has(.k-cover:active) { transform: scale(.98); }
 .k-cover { position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
-.k-venue-photo { position: relative; flex: none; width: 68px; height: 71px; overflow: hidden; }
+.k-venue-pic { position: relative; flex: none; }
+.k-venue-pic > .znak { position: absolute; right: -5px; bottom: 0; }
+.k-venue-photo { position: relative; display: block; width: 68px; height: 71px; overflow: hidden; }
 .k-venue-photo > .k-photo, .k-event-photo > .k-photo { position: absolute; inset: 0; min-height: 0; border-radius: inherit; }
 .k-venue-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .k-venue-name { font-size: calc(18.5px + var(--more)); font-weight: 860; letter-spacing: -.015em; line-height: 1.12; }

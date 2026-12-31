@@ -1,4 +1,5 @@
 /** The paper things of the kit, with the sample photographs. Names and numbers are only for this page. */
+import { sampleLogo } from './znak/samples';
 import { useState } from 'react';
 import { ApiError, type WeekHours } from '../api/contract';
 import {
@@ -10,10 +11,10 @@ const later = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 const range = (open: string, close: string) => [{ open, close }];
 const WEEK: WeekHours = { 1: [], 2: range('12:00', '22:00'), 3: range('12:00', '22:00'), 4: range('12:00', '23:00'), 5: range('12:00', '01:00'), 6: range('12:00', '01:00'), 7: [{ open: '10:00', close: '14:00' }, { open: '17:00', close: '21:00' }] };
 const CARDS: readonly Karta[] = [
-  { id: 'a', name: 'Ale Ciacho', what: 'Pizzeria', street: 'ul. Józefa 17', picture: 'pizza-1', kind: 'restaurant', hue: 37, phone: '12 345 67 89' },
-  { id: 'b', name: 'Podwórko u Ciotki Hortensji', what: 'Kawiarnia', street: 'ul. Brzozowa 9', picture: 'wieczor-1', kind: 'cafe', hue: 350, phone: '12 222 33 44' },
-  { id: 'c', name: 'Trzask', what: 'Winyle', street: 'ul. Dietla 40', picture: 'winyle-1', kind: 'shop', hue: 214, phone: null },
-  { id: 'd', name: 'Gałgan', what: 'Lody', street: 'ul. Bracka 2', picture: 'lody-1', kind: 'sweets', hue: 218, phone: '12 111 22 33' },
+  { id: 'a', logo: sampleLogo('bruciapelo'), name: 'Ale Ciacho', what: 'Pizzeria', street: 'ul. Józefa 17', picture: 'pizza-1', kind: 'restaurant', hue: 37, phone: '12 345 67 89' },
+  { id: 'b', logo: sampleLogo('hortensja'), name: 'Podwórko u Ciotki Hortensji', what: 'Kawiarnia', street: 'ul. Brzozowa 9', picture: 'wieczor-1', kind: 'cafe', hue: 350, phone: '12 222 33 44' },
+  { id: 'c', logo: sampleLogo('trzask'), name: 'Trzask', what: 'Winyle', street: 'ul. Dietla 40', picture: 'winyle-1', kind: 'shop', hue: 214, phone: null },
+  { id: 'd', logo: sampleLogo('galgan'), name: 'Gałgan', what: 'Lody', street: 'ul. Bracka 2', picture: 'lody-1', kind: 'sweets', hue: 218, phone: '12 111 22 33' },
   { id: 'e', name: 'Konstantynopolitańczykowianeczka', what: 'Uroda', street: 'ul. Świętego Wawrzyńca 114', kind: 'beauty', hue: 296, phone: '512 100 200' },
 ];
 
