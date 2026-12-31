@@ -36,8 +36,9 @@ const TEXT = 'p, h1, h2, h3, small, label';
 const WORDS = `${LAYER} :is(${TEXT})`;
 const AIR = 12;
 const LINE = 48;
-/** From the menu up to the line. */
+/** From the menu up to the line. Two rows of words stand higher: the open tab rises over the menu and would cover the lower one. */
 const OVER = 4;
+const TWO_ROWS = 14;
 
 /** Where a thing really lies: words line by line, because their box is as wide as the page. */
 function boxesOf(one: Element): DOMRect[] {
@@ -133,6 +134,11 @@ export default function Kroki({ shown, saved, onSave, onEnd }: KrokiProps) {
     addEventListener('resize', look);
     return () => { clearTimeout(later); removeEventListener('resize', look); };
   }, [shown, target, top, quiet]);
+  const [tall, setTall] = useState(false);
+  useLayoutEffect(() => {
+    const high = box.current?.querySelector<HTMLElement>('.wk-line')?.offsetHeight;
+    if (high) setTall(high > LINE + 1);
+  });
   useEffect(() => {
     setQuiet(false);
     const scrolled = (event: Event) => {
@@ -201,7 +207,7 @@ export default function Kroki({ shown, saved, onSave, onEnd }: KrokiProps) {
     <div ref={box} className="wk" hidden={!shown || !place} data-quiet={(quiet && !open) || undefined} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} {...barwa(target.hue)}>
       {place ? (
         <>
-          <div className="wk-line" data-open={open || undefined} data-up={place.up || undefined} style={{ [place.up ? 'top' : 'bottom']: place.up ? place.y + 8 : `calc(100% - ${place.line}px)`, maxWidth: place.wide - place.right - AIR, ...(place.x > place.wide / 2 ? { left: 'auto', right: place.right } : { right: 'auto' }), transformOrigin: `${place.x > place.wide / 2 ? `calc(100% - ${place.wide - place.x - place.right}px)` : `${place.x - AIR}px`} ${place.up ? '24px' : 'calc(100% - 24px)'}` }}>
+          <div className="wk-line" data-open={open || undefined} data-up={place.up || undefined} style={{ [place.up ? 'top' : 'bottom']: place.up ? place.y + 8 : `calc(100% - ${place.line - (tall ? TWO_ROWS : 0)}px)`, maxWidth: place.wide - place.right - AIR, ...(place.x > place.wide / 2 ? { left: 'auto', right: place.right } : { right: 'auto' }), transformOrigin: `${place.x > place.wide / 2 ? `calc(100% - ${place.wide - place.x - place.right}px)` : `${place.x - AIR}px`} ${place.up ? '24px' : 'calc(100% - 24px)'}` }}>
             <button type="button" className="wk-go" aria-disabled={!now || undefined} onClick={go}>
               <b role="status">{words}</b>
               {now ? <small>{n}/{STEPS.length}</small> : null}
