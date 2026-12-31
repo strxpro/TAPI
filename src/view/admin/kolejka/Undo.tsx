@@ -3,13 +3,14 @@ import { data } from '../../api';
 import type { Iso } from '../../api/contract';
 import { useT } from '../../i18n/core';
 import { feel, Icon } from '../../kit';
+import { barwa } from '../../theme';
 import { copy } from './copy';
 
 /** The server's last second is not promised to anybody: a tap needs a moment to get there. */
 const SPARE_MS = 500;
 
 /** What was done and the way back. The light runs out together with the time. */
-export function Undo({ until, text, busy, onUndo, onEnd }: { until: Iso; text: string; busy: boolean; onUndo(): void; onEnd(): void }) {
+export function Undo({ hue, until, text, busy, onUndo, onEnd }: { /** Of the card that has gone. */ hue: number; until: Iso; text: string; busy: boolean; onUndo(): void; onEnd(): void }) {
   const t = useT(copy);
   const bar = useRef<HTMLDivElement>(null);
   const end = useRef(onEnd);
@@ -25,7 +26,7 @@ export function Undo({ until, text, busy, onUndo, onEnd }: { until: Iso; text: s
     };
   }, [until, busy]);
   return (
-    <div className="aq-undo">
+    <div className="aq-undo" {...barwa(hue)}>
       <div ref={bar} className="aq-undo-left" />
       <button
         type="button"

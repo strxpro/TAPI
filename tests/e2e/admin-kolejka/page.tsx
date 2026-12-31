@@ -7,6 +7,7 @@ import ludzie from '../../../src/view/admin/ludzie';
 import biznes from '../../../src/view/admin/biznes';
 import tresci from '../../../src/view/admin/tresci';
 import wyslij from '../../../src/view/admin/wyslij';
+import prosby from '../../../src/view/admin/prosby';
 import { data, engineInfo, onSessionNeeded, startApi, useOnline, useSession } from '../../../src/view/api';
 import { router, sheets, startShell, worlds } from '../../../src/view/shell/app';
 import { Boot } from '../../../src/view/shell/Boot';
@@ -18,7 +19,7 @@ function App() {
 }
 async function load() {
   const api = await startApi({ demo: () => import('../../../src/view/api/demo').then(({ createDemo }) => createDemo()) });
-  startShell({ api, features: [kolejka, lokale, wyslij, dziennik, ludzie, tresci, biznes, shellFeature], onSessionNeeded, onLinkFailed: linkFailed });
+  startShell({ api, features: [kolejka, lokale, wyslij, dziennik, ludzie, tresci, biznes, prosby, shellFeature], onSessionNeeded, onLinkFailed: linkFailed });
   Object.assign(window, { router, sheets, worlds, data });
   return <App />;
 }

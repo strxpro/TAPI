@@ -1,19 +1,21 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { data, isApiError, useMutation, useProblem, useQuery } from '../../api';
-import type { DecisionReason, Id, Iso, QueueItem } from '../../api/contract';
+import type { DecisionReason, Id, Iso, QueueItem, QueueKind } from '../../api/contract';
+import { Big, Part, Way } from '../../biz/dzis/Sun';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { errorWords } from '../../i18n/glossary';
-import { Decide, feel, Icon, Item, Line, List, Offline, PageHead, Problem, say, Screen, SectionHead, Stat, Wait, type DecideHandle, type Side, type Tone } from '../../kit';
+import { Chips, Count, Decide, feel, Icon, Offline, Problem, pressOf, say, Wait, type DecideHandle, type Press, type Side } from '../../kit';
 import { router, sheets, useBlock, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
-import { Lead } from '../parts';
+import { barwa } from '../../theme';
+import { Desk } from '../parts';
 import { Card } from './Card';
 import { copy } from './copy';
 import { asksWhy, reasonsFor } from './reasons';
 import { similarTo } from './similar';
 import { Undo } from './Undo';
 import { Why, type Said } from './Why';
-import { ICONS, nameOf, wordsOf } from './words';
+import { HUES, ICONS, nameOf, whatOf, wordsOf } from './words';
 import './queue.css';
 
 interface Done {
@@ -30,8 +32,8 @@ interface Asking {
   end(decided: boolean): void;
 }
 const NONE: readonly QueueItem[] = [];
-/** This many edges of cards show under the one on top. */
-const EDGES: readonly Tone[] = ['card', 'card'];
+/** This many cards show their edge, with a name on it, under the one on top. */
+const EDGES = 3;
 
 export default function Queue({ active, entryKey }: ScreenProps<'admin.queue'>) {
   const t = useT(copy);
@@ -51,6 +53,7 @@ export default function Queue({ active, entryKey }: ScreenProps<'admin.queue'>) 
   const [last, setLast] = useState<Done | null>(null);
   const [asking, setAsking] = useState<Asking | null>(null);
   const [worked, setWorked] = useState(false);
+  const [kind, setKind] = useState<QueueKind | null>(null);
   const box = useRef<HTMLDivElement>(null);
   useScroll(entryKey, box);
   const problem = useProblem(queue.error);
@@ -132,9 +135,12 @@ export default function Queue({ active, entryKey }: ScreenProps<'admin.queue'>) 
 
   const now = data.serverNow();
   const today = f.date(new Date(now).toISOString(), 'weekday');
-  if (queue.status === 'loading') return <Screen><PageHead eyebrow={today} title={t('title')} /><Wait blocks={[2, 2, 0.6]} /></Screen>;
-  if (queue.status === 'error' || !queue.data) {
-    return <Screen><PageHead eyebrow={today} title={t('title')} />{queue.error?.code === 'offline' ? <Offline onAgain={queue.refetch} /> : <Problem {...(problem && { title: problem.title })} onAgain={queue.refetch}>{problem?.body}</Problem>}</Screen>;
+  if (!queue.data) {
+    return (
+      <Desk name={t('title')} top={queue.status === 'error'
+        ? <div className="su-card">{queue.error?.code === 'offline' ? <Offline onAgain={queue.refetch} /> : <Problem {...(problem && { title: problem.title })} onAgain={queue.refetch}>{problem?.body}</Problem>}</div>
+        : <Wait blocks={[1, 2.4, 0.6]} />} />
+    );
   }
   const deadline = ({ dueAt, at }: QueueItem) =>
     dueAt === null ? t('since', { when: f.relative(at, { now }) }) : Date.parse(dueAt) < now ? `${t('late')}: ${f.moment(dueAt, { now })}` : t('due', { when: f.moment(dueAt, { now }) });
@@ -145,45 +151,94 @@ export default function Queue({ active, entryKey }: ScreenProps<'admin.queue'>) 
   };
   /** Takes one out of the row, whatever its deadline. */
   const first = (one: QueueItem) => {
+    feel('przeskok');
     setLater((ids) => ids.filter((id) => id !== one.id));
     setPinned(one);
     box.current?.scrollTo({ top: 0, behavior: 'smooth' });
   };
+  const urgent = items.filter(({ dueAt }) => dueAt !== null && (Date.parse(dueAt) < now || f.daysAway(dueAt, { now }) === 0)).length;
+  const back = last ? <Undo key={last.decisionId} hue={HUES[last.item.kind]} until={last.undoUntil} text={last.text} busy={undo.busy} onUndo={() => void takeBack()} onEnd={() => setLast(null)} /> : null;
+  const kinds = (Object.keys(HUES) as QueueKind[]).filter((one) => rest.some((other) => other.kind === one));
+  const shown = kind && kinds.includes(kind) ? rest.filter((one) => one.kind === kind) : rest;
   return (
-    <Screen scroll scrollRef={box}>
-      <PageHead eyebrow={today} title={item ? t('matters', { count: total }) : t('empty')} {...(item ? {} : { sub: t('emptyText') })} />
-      {item && words ? (
-        <div className="aq-room" data-asking={asking ? '' : undefined}>
-          <Decide ref={card} id={item.id} yes={words.yes} no={words.no} waiting={EDGES.slice(0, rest.length)} onDecide={onDecide(item)} disabled={asking !== null}>
-            <Card item={item} ask={words.ask} when={deadline(item)} similar={similar} onMore={() => void more(item)} />
-          </Decide>
-          {asking ? (
-            <div className="aq-why">
-              <Why
-                key={`${asking.item.id}-${asking.side}`}
-                title={asking.side === 'yes' ? words.yes : words.no}
-                about={nameOf(asking.item, t, f.money)}
-                send={t('send')}
-                reasons={reasonsFor(asking.item, asking.side === 'yes', similar.length > 0)}
-                busy={decide.busy}
-                onPick={(what) => void said(what)}
-                onBack={() => asking.end(false)}
-              />
-            </div>
-          ) : null}
-        </div>
-      ) : <Clean worked={worked} active={active} />}
-      {rest.length && !asking ? (
+    <Desk
+      name={today}
+      className="aq"
+      scrollRef={box}
+      top={
         <>
-          <SectionHead>{t('next')}</SectionHead>
-          <List label={t('next')}>
-            {rest.map((one) => <Item key={one.id} icon={ICONS[one.kind]} arrow={false} sub={`${t(`kind_${one.kind}`)} · ${deadline(one)}`} onPress={() => first(one)}>{nameOf(one, t, f.money)}</Item>)}
-          </List>
+          <div className="aq-now" data-back={last && item ? '' : undefined}>
+            {item ? <h2 className="k-sr">{t('matters', { count: total })}</h2> : null}
+            {item ? <Big value={total} unit={t('plenty', { count: total })} share={0.52} label={t('matters', { count: total })} note={urgent ? t('dueToday', { count: urgent }) : t('noHurry')} /> : <div className="aq-clean"><Icon name="check" size={44} weight={2.6} /><h2>{t('empty')}</h2></div>}
+            <Glance />
+          </div>
+          {item && words ? (
+            <div className="aq-room" data-asking={asking ? '' : undefined}>
+              {back}
+              <div className="aq-deck su-card" {...barwa(HUES[item.kind])}>
+                <Decide ref={card} id={item.id} yes={words.yes} no={words.no} onDecide={onDecide(item)} disabled={asking !== null}>
+                  <Card item={item} ask={words.ask} when={deadline(item)} similar={similar} onMore={() => void more(item)} />
+                </Decide>
+              </div>
+              {asking ? (
+                <div className="aq-why">
+                  <Why
+                    key={`${asking.item.id}-${asking.side}`}
+                    title={asking.side === 'yes' ? words.yes : words.no}
+                    about={nameOf(asking.item, t, f.money)}
+                    send={t('send')}
+                    reasons={reasonsFor(asking.item, asking.side === 'yes', similar.length > 0)}
+                    busy={decide.busy}
+                    onPick={(what) => void said(what)}
+                    onBack={() => asking.end(false)}
+                  />
+                </div>
+              ) : rest.length ? (
+                <div className="aq-tabs" role="group" aria-label={t('next')} style={{ '--c': Math.min(EDGES, rest.length) } as CSSProperties}>
+                  {rest.slice(0, EDGES).map((one, i) => (
+                    <button key={one.id} type="button" className="aq-tab" data-press="" style={{ '--n': i } as CSSProperties} {...barwa(HUES[one.kind])} onPointerDown={() => feel('dotyk')} onClick={() => first(one)}>
+                      <Icon name={ICONS[one.kind]} size={18} weight={2.3} /><b>{nameOf(one, t, f.money)}</b><small>{whatOf(one, t)}</small>
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          ) : <><Clean worked={worked} active={active} /><div className="aq-bare">{back}</div></>}
         </>
+      }
+    >
+      {rest.length > EDGES && !asking ? (
+        <Part title={t('line')} aside={f.number(rest.length)}>
+          {kinds.length > 1 ? <Chips<QueueKind> line label={t('filter')} value={kind ? [kind] : []} onChange={(next) => setKind(next.at(-1) ?? null)} options={kinds.map((id) => ({ id, name: `${t(`kind_${id}`)} ${rest.filter((one) => one.kind === id).length}` }))} /> : null}
+          <div className="ap-rows">
+            {shown.map((one) => <Way key={one.id} icon={ICONS[one.kind]} hue={HUES[one.kind]} sub={`${whatOf(one, t)} · ${deadline(one)}`} onPress={() => first(one)}>{nameOf(one, t, f.money)}</Way>)}
+          </div>
+        </Part>
       ) : null}
-      <div className="aq-slot" />
-      {last ? <Undo key={last.decisionId} until={last.undoUntil} text={last.text} busy={undo.busy} onUndo={() => void takeBack()} onEnd={() => setLast(null)} /> : null}
-    </Screen>
+      <Way icon="doc" sub={t('logText')} onPress={() => router.push('admin.audit', {})}>{t('log')}</Way>
+    </Desk>
+  );
+}
+
+/** What the owner wants to know at once, each with the way to its own screen. */
+function Glance() {
+  const t = useT(copy);
+  const business = useQuery('admin.business.get').data;
+  const wishes = useQuery('admin.wishes.list').data;
+  const asked = wishes?.reduce((sum, { people }) => sum + people, 0);
+  const lines: [number | undefined, string, (press: Press) => void][] = [
+    [business?.venues.public, t('venuesNow', { count: business?.venues.public ?? 0 }), () => router.select('admin.venues')],
+    [business?.taps.today, t('tapsNow', { count: business?.taps.today ?? 0 }), () => router.select('admin.business')],
+    [asked, t('wishesNow', { count: asked ?? 0 }), (press) => router.push('admin.wishes', {}, press)],
+  ];
+  return (
+    <nav className="aq-glance" aria-label={t('glance')}>
+      {lines.map(([value, name, go], i) => (
+        <button key={i} type="button" data-press="" onPointerDown={() => feel('dotyk')} onClick={(event) => go(pressOf(event, event.currentTarget))}>
+          <b>{value === undefined ? '·' : <Count value={value} />}</b><span>{name}</span><Icon name="next" size={16} weight={2.6} />
+        </button>
+      ))}
+    </nav>
   );
 }
 
@@ -200,12 +255,10 @@ function Clean({ worked, active }: { worked: boolean; active: boolean }) {
   const now = data.serverNow();
   const decisions = (log.data?.items ?? []).filter(({ action }) => action === 'admin.queue.decide');
   const today = decisions.filter(({ at }) => f.daysAway(at, { now }) === 0).length;
-  const last = decisions[0];
   return (
-    <>
-      <div className="ap-done"><Icon name="check" size={48} weight={1.6} /></div>
-      {today ? <Line><Stat name={t('todayName')} value={today} {...(last && { note: t('last', { when: f.time(last.at) }) })} /></Line> : null}
-      <Lead look="paper" icon="doc" title={t('log')} sub={t('logText')} onPress={() => router.push('admin.audit', {})} />
-    </>
+    <div className="aq-empty">
+      <p>{t('emptyText')}</p>
+      {today ? <p><b>{t('todayName')}: {today}</b>{decisions[0] ? `. ${t('last', { when: f.time(decisions[0].at) })}` : null}</p> : null}
+    </div>
   );
 }

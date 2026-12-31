@@ -18,6 +18,17 @@ export const ICONS: Record<QueueItem['kind'], IconName> = {
   venue: 'shop', venue_claim: 'user', venue_change: 'edit', report: 'flag', stand_order: 'stand', billing: 'money', account_deletion: 'trash',
 };
 
+/** One colour for one kind of matter, on the deck and in the list. */
+export const HUES: Record<QueueItem['kind'], number> = { report: 355, venue: 92, venue_claim: 330, venue_change: 210, stand_order: 37, billing: 125, account_deletion: 300 };
+
+/** „Głosówka”, „Naklejki”, „Nowy lokal”: what lies on the table. */
+export function whatOf(item: QueueItem, t: Say): string {
+  if (item.kind === 'stand_order' && item.order.kind === 'stickers') return t('what_stickers');
+  if (item.kind !== 'report') return t(`kind_${item.kind}`);
+  const { target, social, voice } = item.report;
+  return t(voice && !social ? 'what_voice' : `what_${social ?? target}`);
+}
+
 /** Whom or what it is about, for a row of the list. */
 export function nameOf(item: QueueItem, t: Say, money: (grosze: number) => string): string {
   switch (item.kind) {
@@ -48,16 +59,23 @@ export function wordsOf(item: QueueItem, t: Say): MatterWords {
     case 'venue_change':
       return { ask: item.venue.pendingChange?.name ? t('askChangeName') : t('askChangePlace'), ...both, didYes: t('didChange'), didNo: t('didChangeNo') };
     case 'report': {
-      const { target, reason } = item.report;
-      if (reason === 'wrong_info') return { ask: t('askFixed'), ...both, didYes: t('didFixed'), didNo: t('didKeep') };
+      const { target, reason, social, voice } = item.report;
+      if (reason === 'wrong_info' || reason === 'wrong_photos') return { ask: t('askFixed'), ...both, didYes: t('didFixed'), didNo: t('didKeep') };
       const keep = { no: t('keep'), didNo: t('didKeep') };
+      if (social === 'group') return { ask: t('askGroup'), yes: t('hide'), didYes: t('didHide'), ...keep };
+      if (reason === 'take_down') return { ask: t('askTakeDown'), yes: t('takeDown'), didYes: t('didTakeDown'), ...keep };
       if (target === 'venue') return { ask: t('askSuspend'), ...both, didYes: t('didSuspend'), didNo: t('didKeep') };
       if (target === 'person') return { ask: t('askPerson'), ...both, didYes: t('didBlock'), didNo: t('didKeep') };
       const ask = { review: 'askReview', story: 'askStory', offer: 'askOffer', event: 'askEvent', room_message: 'askMessage', room_photo: 'askPhoto' } as const;
-      return { ask: t(ask[target]), yes: t('remove'), didYes: t('didRemove'), ...keep };
+      return { ask: t(social === 'capsule_thing' ? 'askThing' : voice ? 'askVoice' : social === 'moment' ? 'askMoment' : ask[target]), yes: t('remove'), didYes: t('didRemove'), ...keep };
     }
     case 'stand_order': {
       const count = item.order.quantity;
+      if (item.order.kind === 'stickers') {
+        return item.order.status === 'requested'
+          ? { ask: t('askStickers', { count }), yes: t('yes'), no: t('cancel'), didYes: t('didMake'), didNo: t('didCancel') }
+          : { ask: t('askSentStickers'), yes: t('yes'), no: t('cancel'), didYes: t('didShip'), didNo: t('didCancel') };
+      }
       return item.order.status === 'requested'
         ? { ask: t('askMake', { count }), yes: t('yes'), no: t('cancel'), didYes: t('didMake'), didNo: t('didCancel') }
         : { ask: t('askShip', { count }), yes: t('yes'), no: t('cancel'), didYes: t('didShip'), didNo: t('didCancel') };

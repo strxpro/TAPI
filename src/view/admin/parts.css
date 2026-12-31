@@ -49,3 +49,32 @@
 }
 .ap-search { flex: none; display: flex; align-items: center; gap: 10px; }
 .ap-search > .k-search { flex: 1; min-width: 0; }
+
+/* ── cobalt and dense paper ── */
+.ap .su-paper { gap: 30px; }
+/* Rows without cards: a pin, two lines, a hair between them. */
+.ap-rows > * + * { box-shadow: inset 0 1px 0 var(--hair); }
+.ap-rows > .su-way { min-height: 62px; }
+.ap-none { padding: 18px 0 10px; }
+.ap-none > b { display: block; font-family: var(--font-head); font-size: calc(38px + var(--more)); font-weight: 900; letter-spacing: -.035em; line-height: .98; text-wrap: balance; }
+.ap-none > p { margin-top: 12px; max-width: 26em; font-size: 1.0625rem; font-weight: 640; line-height: 1.35; }
+/* A list where the length of the colour is the number. */
+.ap-bars { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.ap-bars > li { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 12px; padding: 10px 14px 11px; border-radius: 16px; overflow: hidden; isolation: isolate; background: var(--field); }
+.ap-bars > li::before { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--glow); transform: scaleX(var(--part)); transform-origin: 0 50%; }
+.ap-bars b { min-width: 0; font-size: 1.125rem; font-weight: 850; line-height: 1.15; overflow-wrap: anywhere; }
+.ap-bars strong { font-family: var(--font-head); font-size: 1.375rem; font-weight: 900; line-height: 1; }
+.ap-bars small { grid-column: 1 / -1; font-size: .9375rem; font-weight: 600; line-height: 1.25; }
+.ap .su-paper .k-list { background: none; border-radius: 0; margin-inline: calc(-1 * var(--edge)); --of: var(--p-paper); --oi: var(--p-ink); }
+.ap .su-paper .k-list-in { padding: 0; }
+.ap .su-paper .k-item { min-height: 56px; padding: 8px var(--edge); }
+.ap .su-paper .k-item-row + .k-item-row::before { left: var(--edge); right: var(--edge); height: 1.5px; }
+.ap .su-paper .k-list-title { padding: 0 var(--edge) 6px; }
+/* A place in a dense list: the pin of the kit at two thirds. */
+.ap .k-venue { min-height: 62px; gap: 12px; padding-block: 5px; }
+.ap .k-venue-pic { width: 46px; height: 48px; }
+.ap .k-venue-photo { transform: scale(.677); transform-origin: 0 0; }
+.ap .k-venue-name { font-size: calc(17px + var(--more) * .8); }
+.ap .k-venue-main { gap: 1px; }
+.ap .k-row-wrap + .k-row-wrap { box-shadow: inset 0 1px 0 var(--hair); }
+.ap-venues { display: grid; }

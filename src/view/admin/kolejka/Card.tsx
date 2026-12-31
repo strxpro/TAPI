@@ -1,16 +1,18 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { makeLink, type AdminStandOrder, type BizVenue, type QueueItem, type ReportCase, type VenuePin } from '../../api/contract';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Icon, Photo, Text, TextButton, toneFor, Word } from '../../kit';
+import { Icon, Photo, PinShape, Text, TextButton, toneFor, Word } from '../../kit';
 import { Warn as Notice } from '../parts';
 import { CityMap, formatDistance, distanceM, type MapPin } from '../../map';
 import { open } from '../../feel/bridge';
+import { VoiceBubble } from '../../guest/rozmowa/voice';
+import '../../guest/rozmowa/talk.css';
 import { Stand3D } from '../../stand';
 import { look, pairOf } from '../../theme';
 import { copy } from './copy';
 import type { Similar } from './similar';
-import { ICONS } from './words';
+import { ICONS, whatOf } from './words';
 import './queue.css';
 
 const pinOf = (id: string, name: string, at: { lat: number; lng: number }, state: MapPin['state']): MapPin => {
@@ -29,8 +31,14 @@ export function Where({ at, pins, selectedId, zoom = 15.4 }: { at: { lat: number
   );
 }
 
+/** A sheet of round stickers with the name of the place, as many as fit. */
+function Stickers({ order }: { order: AdminStandOrder }) {
+  return <div className="aq-stickers" aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <span key={i} data-color={order.design.color} style={{ '--i': i } as CSSProperties}><PinShape size={26} /><small>{order.design.caption || order.venue.name}</small></span>)}</div>;
+}
+
 export function StandPicture({ order }: { order: AdminStandOrder }) {
   const lang = useLocale();
+  if (order.kind === 'stickers') return <Stickers order={order} />;
   return (
     <div className="aq-stand" aria-hidden="true">
       <Stand3D
@@ -68,13 +76,18 @@ function VenueFacts({ venue, similar, warn }: { venue: BizVenue; similar: readon
 
 function Reported({ report }: { report: ReportCase }) {
   const t = useT(copy);
-  const { text, photo } = report;
+  const { text, photo, voice, claim } = report;
+  /** It speaks about somebody, not about something they wrote: then what the reporter says is all there is to read. */
+  const bare = !text && !photo && !voice && (report.target === 'venue' || report.target === 'person');
   const locale = useLocale();
   return (
     <>
+      {voice ? <div className="aq-voice" onClick={(event) => event.stopPropagation()}><VoiceBubble id={`report-${report.targetId}`} voice={voice} file={null} /></div> : null}
       {photo ? <Photo photo={photo} className="aq-photo" radius={12} /> : null}
-      {text ? <blockquote className="aq-quote" data-short={photo ? '' : undefined}>{`„${text}”`}</blockquote> : photo ? null : <Warn>{t('contentGone')}</Warn>}
-      <Text kind="small" className="aq-sub">{t('reported', { count: report.count, why: glossary[locale].reportReasons[report.reason] })}</Text>
+      {text && !voice ? <blockquote className="aq-quote" data-short={photo ? '' : undefined}>{`„${text}”`}</blockquote> : photo || voice || bare ? null : <Warn>{t('contentGone')}</Warn>}
+      {bare && report.message ? <blockquote className="aq-quote">{`„${report.message}”`}</blockquote> : null}
+      {claim ? <Text kind="small" className="aq-sub">{t('coupon', { title: claim.title[locale] })}</Text> : null}
+      <Text kind="small" className="aq-sub">{t('reported', { count: report.count, why: glossary[locale].reportReasons[report.reason] })}{!bare && report.message ? <><br />{`„${report.message}”`}</> : null}</Text>
     </>
   );
 }
@@ -92,7 +105,7 @@ export function Card({ item, ask, when, similar, onMore }: { item: QueueItem; as
     case 'venue':
     case 'venue_claim': {
       const { venue, contact } = item;
-      const warn = venue.status === 'suspended' ? t('appeal') : !contact.phone ? t('noPhone') : item.kind === 'venue_claim' && !contact.document ? t('noProof') : null;
+      const warn = venue.status === 'suspended' ? t('appeal') : !contact.phone ? t('noPhone') : contact.proofBy ? t(`proof_${contact.proofBy}`) : item.kind === 'venue_claim' && !contact.document ? t('noProof') : null;
       body = <VenueFacts venue={venue} similar={similar} warn={warn} />;
       line = `${words.venueKinds[venue.kind]}, ${street(venue.address)}`;
       break;
@@ -117,12 +130,12 @@ export function Card({ item, ask, when, similar, onMore }: { item: QueueItem; as
     }
     case 'report':
       body = <Reported report={item.report} />;
-      line = item.report.venue?.name ?? '';
+      line = [item.report.venue?.name, item.report.venue?.listed ? t('ours') : null].filter(Boolean).join(', ');
       break;
     case 'stand_order': {
       const { order } = item;
       body = <><StandPicture order={order} />{order.paid ? null : <Warn>{t('unpaid')}</Warn>}</>;
-      line = `${order.venue.name}, ${order.delivery === 'courier' ? t('courier').toLowerCase() : t('handover').toLowerCase()}`;
+      line = `${order.venue.name}, ${order.kind !== 'stickers' && order.stickers ? `${t('withStickers', { count: order.stickers })}, ` : ''}${order.delivery === 'courier' ? t('courier').toLowerCase() : t('handover').toLowerCase()}`;
       break;
     }
     case 'billing': {
@@ -139,7 +152,7 @@ export function Card({ item, ask, when, similar, onMore }: { item: QueueItem; as
   return (
     // The button inside says the same for a keyboard and a screen reader.
     <div className="aq-card" onClick={onMore}>
-      <div className="aq-top"><p className="k-eyebrow" data-acc=""><Icon name={ICONS[item.kind]} size={14} weight={2} />{t(`kind_${item.kind}`)}</p><span className="aq-when">{when}</span></div>
+      <div className="aq-top"><p className="k-eyebrow" data-acc=""><Icon name={ICONS[item.kind]} size={14} weight={2} />{whatOf(item, t)}</p><span className="aq-when">{when}</span></div>
       {body}
       <div className="aq-ask"><Word heading={2}>{ask.replace('\n', ' ')}</Word></div>
       <div className="aq-line" onClick={(event) => event.stopPropagation()}>

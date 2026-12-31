@@ -1,29 +1,73 @@
+/* ── the head: how much waits, and TAPI in three figures ── */
+.aq-now { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 0 14px; align-items: center; margin-bottom: 16px; }
+.aq-now .su-big .k-word { --size: min(calc((min(100vw, 460px) - 2 * var(--edge)) * var(--share, 1) / var(--signs) / .66), 15.5dvh, 140px); }
+.aq-now .su-big > b { margin-top: 6px; }
+.aq-now .su-note { margin-top: 2px; }
+.aq-glance { display: grid; }
+.aq-glance > button { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 46px; color: inherit; text-align: left; border-top: 2px solid color-mix(in srgb, var(--onfull) 34%, transparent); transition: transform var(--press) var(--ease); }
+.aq-glance > button:first-child { border-top: 0; }
+.aq-glance > button:active { transform: scale(.96); }
+.aq-glance b { flex: none; min-width: 2.1ch; font-family: var(--font-head); font-size: 1.625rem; font-weight: 900; letter-spacing: -.03em; line-height: 1; }
+.aq-glance b .k-word { --size: 1em; letter-spacing: inherit; line-height: inherit; font-weight: inherit; }
+.aq-glance > button > span { flex: 1; min-width: 0; font-size: .9375rem; font-weight: 720; line-height: 1.1; }
+.aq-glance > button > .k-icon { flex: none; opacity: .8; }
+.aq-clean > h2 { margin-top: 10px; font-family: var(--font-head); font-size: calc(40px + var(--more)); font-weight: 900; letter-spacing: -.04em; line-height: .95; }
+.aq-clean > .k-icon { padding: 12px; width: 76px; height: 76px; border-radius: 50%; background: var(--onfull); color: var(--full); animation: k-popin 520ms var(--ease-spring) both; }
+.aq-empty { display: grid; gap: 8px; font-size: 1.125rem; font-weight: 650; line-height: 1.35; }
+
+/* ── the deck: the card on top has the colour of its kind, the next ones show their edge with a name, and a touch pulls them up ── */
+.aq { --cobalt: var(--full); }
+.aq-deck { position: relative; z-index: 4; }
+/* A line of the ground round the card, so two of one colour do not melt into one. A card on its way has none. */
+.aq-deck .k-decide-card:not([data-moving]) { overflow: visible; box-shadow: 0 0 0 3px var(--cobalt); }
+.aq-now :is(.su-big > b, .su-note, .aq-glance > button:last-child) { transition: opacity 160ms linear, transform var(--press) var(--ease); }
+.aq-now[data-back] :is(.su-big > b, .su-note, .aq-glance > button:last-child) { opacity: 0; pointer-events: none; }
+.aq-deck .k-decide-answer[data-tone=yes] { background: #1C1626; color: var(--full); }
+.aq-deck .k-decide-answer[data-tone=no] { background: color-mix(in srgb, var(--full) 42%, #fff); color: #1C1626; }
+.aq-deck .ap-warn { padding: 0; background: none; color: inherit; font-size: 1.0625rem; font-weight: 800; }
+.aq-deck .k-decide-card { background: var(--full); color: var(--onfull); --i: var(--onfull); --f: var(--full); --field: color-mix(in srgb, var(--full) 42%, #fff); border-radius: 30px; }
+.aq-deck .k-decide-face { padding: 16px 16px 16px; gap: 11px; }
+.aq-deck .k-decide-answer { border-radius: 30px; }
+.aq-deck :is(.k-eyebrow, .aq-when, .aq-line, .aq-sub, .aq-change small, .aq-change s, .k-textbutton, .k-text) { color: inherit; }
+.aq-tabs { position: relative; z-index: 1; height: calc(var(--c) * 45px + 6px); }
+.aq-tab { position: absolute; z-index: calc(3 - var(--n)); inset: -26px 0 auto; display: flex; align-items: center; gap: 10px; height: 76px; padding: 28px 18px 0; border-radius: 0 0 28px 28px; box-shadow: 0 0 0 3px var(--cobalt); background: var(--full); color: var(--onfull); text-align: left; transform: translateY(calc(var(--n) * 45px)); transition: transform 460ms var(--ease-spring), scale var(--press) var(--ease); }
+@starting-style { .aq-tab { transform: translateY(calc(var(--n) * 45px - 40px)); } }
+.aq-tab:active { scale: .975; }
+.aq-tab > .k-icon { flex: none; }
+.aq-tab > b { flex: 1; min-width: 0; font-size: 1.0625rem; font-weight: 850; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aq-tab > small { flex: none; max-width: 46%; font-size: .9375rem; font-weight: 640; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
 /* The card on top of the queue. Everything over its buttons opens the details. */
 .aq-room { --high: clamp(104px, 17vh, 184px); position: relative; display: flex; flex-direction: column; }
-.aq-room[data-asking] > .k-decide { position: absolute; left: 0; right: 0; top: 0; visibility: hidden; }
-.aq-room[data-asking] > .k-decide * { visibility: hidden !important; }
+.aq-room[data-asking] > .aq-deck { position: absolute; left: 0; right: 0; top: 0; visibility: hidden; }
+.aq-room[data-asking] > .aq-deck * { visibility: hidden !important; }
 .aq-card { display: flex; flex-direction: column; gap: 12px; cursor: pointer; }
-.aq-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; padding: 2px 2px 0; }
-.aq-top .k-eyebrow { display: flex; align-items: center; }
-.aq-when { font-size: var(--t-small); color: var(--sub); }
-.aq-map { position: relative; flex: none; height: var(--high, 184px); border-radius: 12px; overflow: hidden; }
+.aq-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+.aq-top .k-eyebrow { display: flex; align-items: center; gap: 6px; font-size: 1rem; font-weight: 850; }
+.aq-when { font-size: .9375rem; font-weight: 650; }
+.aq-map { position: relative; flex: none; height: var(--high, 184px); border-radius: 16px; overflow: hidden; }
 .aq-map > * { position: absolute !important; inset: 0; pointer-events: none; }
-.aq-stand { flex: none; height: var(--high, 184px); border-radius: 12px; display: flex; justify-content: center; background: var(--soft); overflow: hidden; }
+.aq-stand { flex: none; height: var(--high, 184px); border-radius: 16px; display: flex; justify-content: center; background: var(--field); overflow: hidden; }
 .aq-photo { flex: none; height: var(--high, 184px); min-height: 0 !important; }
 .aq-stand > * { flex: 1; }
-.aq-quote { margin: 4px 2px; font-family: var(--font-head); font-size: 1.375rem; font-weight: 400; line-height: 1.28; letter-spacing: -.02em; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 7; overflow: hidden; }
+.aq-quote { margin: 2px 0; font-family: var(--font-head); font-size: calc(24px + var(--more)); font-weight: 800; line-height: 1.14; letter-spacing: -.025em; overflow-wrap: break-word; text-wrap: pretty; white-space: pre-line; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
 .aq-quote[data-short] { -webkit-line-clamp: 2; }
-.aq-sub { padding: 0 2px; color: var(--sub); }
-.aq-big { display: grid; gap: 4px; padding: 18px 16px; border-radius: 12px; background: var(--soft); }
-.aq-big .k-word { --size: 2.5rem; }
-.aq-change { display: grid; gap: 8px; justify-items: start; padding: 16px; border-radius: 12px; background: var(--soft); }
-.aq-change > .k-icon { color: var(--acct); }
-.aq-change p { font-size: 1.125rem; line-height: 1.3; font-weight: 600; overflow-wrap: anywhere; }
-.aq-change small { display: block; font-size: var(--t-small); font-weight: 500; color: var(--sub); }
-.aq-change s { color: var(--sub); font-weight: 500; }
-.aq-ask { padding: 2px 2px 0; }
-.aq-ask .k-word { --size: 1.875rem; }
-.aq-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: -14px; padding: 0 2px; color: var(--sub); }
+.aq-sub { font-weight: 650; }
+.aq-voice { padding: 10px 14px 10px 10px; border-radius: 20px; background: var(--field); }
+.aq-stickers { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-height: 132px; overflow: hidden; }
+.aq-stickers > span { flex: none; display: grid; justify-items: center; align-content: center; gap: 1px; width: 62px; height: 62px; padding: 4px; border-radius: 50%; background: #fff; color: #1C1626; }
+.aq-stickers svg { color: var(--cobalt); }
+.aq-stickers > span[data-color=black] { background: #1C1626; color: #fff; }
+.aq-stickers small { max-width: 50px; font-size: 8px; font-weight: 800; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aq-big { display: grid; gap: 4px; padding: 4px 0; }
+.aq-big .k-word { --size: 3.25rem; }
+.aq-change { display: grid; gap: 8px; justify-items: start; padding: 14px 16px; border-radius: 18px; background: var(--field); }
+.aq-change p { font-size: 1.25rem; line-height: 1.2; font-weight: 800; overflow-wrap: anywhere; }
+.aq-change small { display: block; font-size: .9375rem; font-weight: 650; }
+.aq-change s { font-weight: 600; opacity: .72; }
+.aq-ask { padding: 2px 0 0; }
+.aq-ask .k-word { --size: calc(34px + var(--more)); letter-spacing: -.035em; line-height: .98; }
+.aq-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: -14px; }
 .aq-line > .k-text { min-width: 0; }
 .aq-line > button { flex: none; }
 
@@ -31,24 +75,24 @@
 .aq-why-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 4px 0 6px; }
 .aq-why-head > div { min-width: 0; display: grid; gap: 6px; }
 .aq-why-head > button { margin-bottom: -8px; }
+.aq-why .k-block { background: var(--p-paper); color: var(--p-ink); }
 .aq-other { opacity: .5; }
-.aq-own { display: flex; align-items: center; gap: 10px; color: var(--acct); }
+.aq-own { display: flex; align-items: center; gap: 10px; }
 
-/* The way back stands over the bar, in a place kept for it, so nothing moves when it comes. */
-.aq-slot { flex: none; height: 56px; }
-.aq-undo { position: sticky; z-index: 3; bottom: 0; flex: none; height: 56px; margin-top: calc(-56px - var(--gap)); border-radius: var(--r-button); overflow: hidden; background: var(--ink); color: var(--paper); box-shadow: var(--lift-high); animation: aq-in 420ms var(--ease-spring) both; }
-.aq-undo-left { position: absolute; inset: 0; background: var(--paper); opacity: .16; transform-origin: 0 50%; }
-.aq-undo > button { position: relative; width: 100%; height: 100%; display: flex; align-items: center; gap: 10px; padding: 0 18px; text-align: start; font-size: var(--t-body); font-weight: 600; transition: transform var(--press) ease-out; }
-.aq-undo > button > span { flex: 1; min-width: 0; }
-.aq-undo b { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; }
-.aq-undo > button:active { transform: scale(.97); }
-@keyframes aq-in { from { transform: translateY(24px) scale(.96); opacity: 0; } }
+/* The card that has been decided lies behind the deck with its edge out, in its own colour, until its time runs out: a touch pulls it back.
+   It covers only words of the head, so nothing moves when it comes. */
+.aq-undo { position: absolute; z-index: 3; left: 0; right: 0; top: -51px; height: 84px; border-radius: 28px 28px 0 0; overflow: hidden; background: var(--full); color: var(--onfull); box-shadow: 0 0 0 3px var(--cobalt); animation: aq-in 420ms var(--ease-spring) both; }
+.aq-undo-left { position: absolute; inset: 0; background: #fff; opacity: .34; transform-origin: 0 50%; }
+.aq-undo > button { position: relative; width: 100%; height: 51px; display: flex; align-items: center; gap: 10px; padding: 0 8px 0 18px; text-align: start; font-size: 1.0625rem; font-weight: 850; }
+.aq-undo > button > span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aq-undo b { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 14px; border-radius: 18px; background: #1C1626; color: var(--full); font-weight: 850; transition: transform var(--press) var(--ease); }
+.aq-undo > button:active b { transform: scale(.93); }
+.aq-bare { position: relative; height: 34px; margin-top: 52px; }
+.aq-bare > .aq-undo { border-radius: 28px; height: 51px; }
+@keyframes aq-in { from { transform: translateY(60px); } }
 
-/* A small phone has no room under the card, so it comes from the top, like every other message. */
-@media (max-height: 740px) {
-  .aq-undo { order: -1; top: 0; bottom: auto; z-index: 7; margin: 0 0 calc(-56px - var(--gap)); }
-  .aq-slot { display: none; }
-}
 @media (prefers-reduced-motion: reduce) { .aq-undo { animation: k-in var(--fade) linear both; } }
 .aq-matter { display: flex; flex-direction: column; gap: 12px; }
 .aq-quote[data-whole] { display: block; margin: 0 0 6px; -webkit-user-select: text; user-select: text; }
+
+@media (prefers-reduced-motion: reduce) { .aq-tab { transition: none; } .aq-clean > .k-icon { animation: none; } }

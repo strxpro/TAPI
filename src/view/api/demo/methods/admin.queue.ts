@@ -312,7 +312,7 @@ function decide(ctx: Ctx, post: Post, matter: QueueRow, approve: boolean, said: 
       const first = db.get('reports', matter.refId) ?? notFound();
       const people = new Set(reportsOf(ctx, matter, first).flatMap(({ personId }) => personId ?? []));
       // Wrong data are corrected by hand, nothing disappears.
-      if (approve && first.reason !== 'wrong_info') removeContent(ctx, post, first, statement);
+      if (approve && first.reason !== 'wrong_info' && first.reason !== 'wrong_photos') removeContent(ctx, post, first, statement);
       for (const to of people) post({ to, kind: approve ? 'report_accepted' : 'report_rejected', link: { to: 'inbox' }, vars: { text: statement.text } });
       return;
     }

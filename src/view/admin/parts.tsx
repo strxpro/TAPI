@@ -1,8 +1,12 @@
 /** Parts of the owner's business screens that the kit does not have, for every screen of the panel. */
 import { type KeyboardEvent, type ReactNode } from 'react';
+import { Sun, type SunProps } from '../biz/dzis/Sun';
 import { feel, Hold, Icon, PageHead, type HoldProps, type IconName, type Press } from '../kit';
 import { pressOf } from '../kit/press';
 import './parts.css';
+
+/** Every screen of the panel: cobalt from edge to edge with one big thing on it, and dense white paper with the notch of the pin under it. */
+export const Desk = ({ className, ...props }: Omit<SunProps, 'hue' | 'help'>) => <Sun hue="admin" {...props} className={`ap ${className ?? ''}`} />;
 
 /** The one card in the accent: an icon in a square, a title, a line, an arrow. At most one on a screen. */
 export function Lead({ icon, title, sub, onPress, morph, label, look = 'acc' }: { icon: IconName; title: string; sub?: ReactNode; onPress(press: Press): void; morph?: string; label?: string; look?: 'acc' | 'paper' }) {
