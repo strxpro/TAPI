@@ -1,4 +1,4 @@
-/** Scene three: the pin slides along the arch, the amount grows, and the day fills with things. */
+/** The pin slides along the arch, the amount grows, and the day fills with things. */
 import { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { feel, Wycinek } from '../../../kit';
 import { THINGS } from '../../../kit/samples';
@@ -12,15 +12,22 @@ const START = 40;
 /** What fits into the day from which amount: an example, not anybody's price list. */
 const DAY = [
   { cut: THINGS.rower, from: 10, x: 0.2, y: 0.86, size: 148, turn: -4 },
-  { cut: THINGS.kawa, from: 30, x: 0.78, y: 0.9, size: 128, turn: 5 },
   { cut: THINGS.lody, from: 60, x: 0.5, y: 0.7, size: 138, turn: 8 },
   { cut: THINGS.mariacki, from: 90, x: 0.12, y: 0.42, size: 172, turn: -3 },
   { cut: THINGS.burger, from: 130, x: 0.82, y: 0.48, size: 158, turn: 6 },
   { cut: THINGS.tort, from: 170, x: 0.44, y: 0.34, size: 150, turn: -8 },
   { cut: THINGS.latarnia, from: 210, x: 0.68, y: 0.16, size: 150, turn: 4 },
 ] as const;
+const COFFEE = { from: 30, x: 0.78, y: 0.9, size: 128, turn: 5 };
+/** Where a thing of the day stands. */
+const placeAt = (room: SceneProps['room'], { x, y }: { x: number; y: number }) => {
+  const at = stage(room);
+  const big = at.low ? 74 : 112;
+  return { x: x * room.w, y: at.top + big * 0.86 + y * (at.height - big * 0.86 - (at.low ? 96 : 128)) };
+};
+export const coffeeAt = (room: SceneProps['room']) => ({ ...placeAt(room, COFFEE), s: COFFEE.size * (stage(room).low ? 0.6 : 1), turn: COFFEE.turn });
 
-export function Sum({ room, pin, on, onDone, ref }: SceneProps) {
+export function Sum({ room, pin, cup, on, onDone, ref }: SceneProps) {
   const t = useT(play);
   const f = useFormat();
   const at = useMemo(() => stage(room), [room]);
@@ -44,7 +51,7 @@ export function Sum({ room, pin, on, onDone, ref }: SceneProps) {
   const take = (value: number) => {
     const next = clamp(Math.round(value / STEP) * STEP, LEAST, MOST);
     if (next === now.current) return;
-    const crossed = DAY.some(({ from }) => (from <= next) !== (from <= now.current));
+    const crossed = [...DAY, COFFEE].some(({ from }) => (from <= next) !== (from <= now.current));
     now.current = next;
     setSum(next);
     feel(crossed ? 'klocek' : 'dotyk');
@@ -98,11 +105,12 @@ export function Sum({ room, pin, on, onDone, ref }: SceneProps) {
     draw();
     return on ? onDraw(draw) : undefined;
   }, [on, arch]);
+  useEffect(() => { if (on) cup.s.to(sum >= COFFEE.from ? coffeeAt(room).s : 0); }, [on, sum, room, cup]);
   const big = at.low ? 74 : 112;
   return (
     <div className="ws-stage">
       <div className="ws-day">{DAY.map((thing, i) => (
-        <Jumps key={i} on={on && sum >= thing.from} x={thing.x * room.w} y={at.top + big * 0.86 + thing.y * (at.height - big * 0.86 - (at.low ? 96 : 128))} turn={thing.turn}>
+        <Jumps key={i} on={on && sum >= thing.from} {...placeAt(room, thing)} turn={thing.turn}>
           <Wycinek cut={thing.cut} size={at.low ? thing.size * 0.6 : thing.size} />
         </Jumps>
       ))}</div>

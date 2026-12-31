@@ -28,7 +28,7 @@ async function start(html) {
   const page = await context.newPage();
   // Straight to the first screen: no opening and no welcome.
   await page.addInitScript(() => {
-    localStorage.setItem('shell.welcome', '1');
+    localStorage.setItem('shell.siemka', '1');
     sessionStorage.setItem('tapi.intro', '1');
     const look = () => (document.querySelector('.layer h1, .layer h2') ? (window.__content = performance.now()) : requestAnimationFrame(look));
     requestAnimationFrame(look);

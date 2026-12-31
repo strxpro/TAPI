@@ -1,4 +1,4 @@
-/** Scene two: the real map of Kraków under ice. Where the pin goes, plates break off and the city gets its colours. */
+/** The real map of Kraków under ice. Where the pin goes, plates break off and the city gets its colours. */
 import { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { feel, Wycinek } from '../../../kit';
 import { THINGS } from '../../../kit/samples';
@@ -26,7 +26,7 @@ const THINGS_AT = [
   { cut: THINGS.rower, x: 0.52, y: 0.74, size: 116 },
 ] as const;
 
-export function Ice({ room, pin, on, onDone, ref }: SceneProps) {
+export function Ice({ room, pin, cup, on, onDone, ref }: SceneProps) {
   const at = useMemo(() => stage(room), [room]);
   const town = useRef<HTMLCanvasElement>(null);
   const ice = useRef<HTMLCanvasElement>(null);
@@ -208,15 +208,18 @@ export function Ice({ room, pin, on, onDone, ref }: SceneProps) {
     },
   }), [room, at, colors]);
 
-  /** The pin has just landed: the plate under it gives way by itself, so one sees what will happen. */
+  /** The coffee falls on the ice and breaks it, then the plate under the pin gives way: one sees what will happen. */
   const landed = useRef(false);
   useEffect(() => {
     if (!on || landed.current) return;
-    const timer = setTimeout(() => {
-      landed.current = true;
-      if (!pin.held && !live.broken) smash(pin.x.p, pin.y.p + pin.s.p * 0.5, reach * 0.95);
-    }, 760);
-    return () => clearTimeout(timer);
+    const timers = [
+      setTimeout(() => {
+        landed.current = true;
+        smash(cup.x.t, cup.y.t, reach * 1.15);
+      }, 520),
+      setTimeout(() => { if (!pin.held && live.broken < 4) smash(pin.x.p, pin.y.p + pin.s.p * 0.5, reach * 0.95); }, 900),
+    ];
+    return () => timers.forEach(clearTimeout);
   }, [on]);
   return (
     <div className="ws-stage">

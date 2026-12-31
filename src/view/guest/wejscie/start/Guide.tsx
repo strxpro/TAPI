@@ -1,6 +1,7 @@
-/** Four scenes to play with, one sentence each. One pin goes through all of them and opens every next one. */
+/** Eight steps to play with, one sentence each: everything the app can do. One pin and one coffee go through all of them. */
 import { useCallback, useEffect, useMemo, useRef, useState, type FC, type PointerEvent as ReactPointerEvent } from 'react';
-import { Button, feel, Nazwa, PIN, pinPath, PinShape, zoom, type Box } from '../../../kit';
+import { Button, feel, IconButton, Nazwa, PinShape, Wycinek, zoom, type Box } from '../../../kit';
+import { THINGS } from '../../../kit/samples';
 import { watchSize } from '../../../kit/okno/watch';
 import { calm, onDraw, Speed } from '../../../motion';
 import { onBack } from '../../../feel/bridge';
@@ -8,48 +9,72 @@ import { useT } from '../../../i18n/core';
 import { preloadMini } from '../../../map/minis';
 import { barwa } from '../../../theme';
 import { play } from './copy';
-import { Held, stage, type Scene, type SceneProps, type Spot } from './held';
+import { Discover } from './Discover';
+import { Held, stage, type Room, type Scene, type SceneProps, type Spot } from './held';
 import { Ice } from './Ice';
 import { Opening } from './Opening';
-import { Sum } from './Sum';
-import { Tap } from './Tap';
-import { Vote } from './Vote';
+import { PinView } from './Pin';
+import { Prize, prizeAt } from './Prize';
+import { Seats, tableAt } from './Seats';
+import { Shut, shellAt } from './Shut';
+import { coffeeAt, Sum } from './Sum';
+import { standAt, Tap } from './Tap';
+import { halfAt, Vote } from './Vote';
 import './start.css';
 
-type Room = SceneProps['room'];
-interface Part { say: 'tapSay' | 'iceSay' | 'sumSay' | 'voteSay'; act: 'tapDo' | 'iceDo' | 'sumDo' | 'voteDo'; hue: number; View: FC<SceneProps>; home(room: Room): Spot }
+type Step = 'seek' | 'ice' | 'tap' | 'prize' | 'sum' | 'vote' | 'seats' | 'shut';
+interface Part {
+  id: Step;
+  hue: number;
+  View: FC<SceneProps>;
+  /** Where the pin waits for the finger, and where the coffee stands. */
+  home(room: Room): Spot;
+  cup(room: Room): Spot;
+}
+const seekHome = (room: Room): Spot => { const at = stage(room); return { x: room.w / 2, y: at.bottom - (at.low ? 22 : 34), s: 62 }; };
+const Seek: FC<SceneProps> = (props) => <Discover {...props} home={seekHome(props.room)} />;
 const PARTS: readonly Part[] = [
-  { say: 'tapSay', act: 'tapDo', hue: 37, View: Tap, home: (room) => { const at = stage(room); return { x: room.w * 0.36, y: at.bottom - (at.low ? 74 : 104), s: 62 }; } },
-  { say: 'iceSay', act: 'iceDo', hue: 232, View: Ice, home: (room) => { const at = stage(room); return { x: room.w * 0.5, y: at.top + at.height * 0.62, s: 74 }; } },
-  { say: 'sumSay', act: 'sumDo', hue: 293, View: Sum, home: (room) => { const at = stage(room); const x = 44 + (40 / 240) * (room.w - 88); return { x, y: at.bottom - (at.low ? 66 : 82), s: 66 }; } },
-  { say: 'voteSay', act: 'voteDo', hue: 150, View: Vote, home: (room) => { const at = stage(room); return { x: room.w * 0.5, y: at.top + at.height * 0.62, s: 70 }; } },
+  { id: 'seek', hue: 355, View: Seek, home: seekHome, cup: (room) => ({ x: room.w * 1.8, y: stage(room).middle, s: room.w * 0.6 }) },
+  { id: 'ice', hue: 232, View: Ice, home: (room) => { const at = stage(room); return { x: room.w * 0.58, y: at.top + at.height * 0.66, s: 74 }; }, cup: (room) => { const at = stage(room); return { x: room.w * 0.24, y: at.top + at.height * 0.6, s: at.low ? 96 : 128, turn: -8 }; } },
+  { id: 'tap', hue: 37, View: Tap, home: (room) => { const at = stage(room); return { x: room.w * 0.36, y: at.bottom - (at.low ? 74 : 104), s: 62 }; }, cup: (room) => { const at = standAt(room); const s = at.low ? 176 : 236; return { x: s / 2 - room.w * 0.09, y: at.table - s * 0.2, s, turn: -5 }; } },
+  { id: 'prize', hue: 325, View: Prize, home: (room) => { const at = prizeAt(room); return { x: at.left + 6, y: at.seam, s: 62 }; }, cup: (room) => { const at = prizeAt(room); const high = at.seam - at.top; return { x: room.w / 2, y: at.top + high * 0.6, s: Math.min(at.w * 0.7, high * 0.95), turn: 4 }; } },
+  { id: 'sum', hue: 293, View: Sum, home: (room) => { const at = stage(room); const x = 44 + (40 / 240) * (room.w - 88); return { x, y: at.bottom - (at.low ? 66 : 82), s: 66 }; }, cup: coffeeAt },
+  { id: 'vote', hue: 37, View: Vote, home: (room) => { const at = stage(room); return { x: room.w * 0.5, y: at.top + at.height * 0.71, s: 70 }; }, cup: (room) => halfAt(room, room.w / 4, 0.5) },
+  { id: 'seats', hue: 125, View: Seats, home: (room) => { const at = tableAt(room); const a = Math.PI / 2 + Math.PI / 8; return { x: at.x + Math.cos(a) * at.ring, y: at.y + Math.sin(a) * at.ring, s: 58 }; }, cup: (room) => { const at = tableAt(room); return { x: at.x + at.r * 0.62, y: at.y - at.r * 0.66, s: at.r * 0.86, turn: 6 }; } },
+  { id: 'shut', hue: 262, View: Shut, home: (room) => { const at = shellAt(room); return { x: at.x, y: at.lid - at.travel, s: 62 }; }, cup: (room) => { const at = shellAt(room); return { x: at.x + at.size * 0.28, y: at.y + at.size * 0.03, s: at.size * 0.5, turn: 9 }; } },
 ];
+const CUP = 240;
 const SLOP = 7;
 
 export interface GuideProps {
-  /** Where to begin: the last scene when somebody comes back from the doors. */
-  at?: number;
+  /** Where the pin was before: it goes on from there. */
+  from?: Box | null;
   /** The pin, for the next screen to grow from. */
-  onEnd(from: Box | null): void;
-  onLeave(from: Box | null): void;
+  onEnd(from: Box): void;
+  onLeave(from: Box): void;
   /** On the phone's "back" in the first scene. */
   onBackOut?: (() => void) | undefined;
 }
 
-export function Guide({ at: begin = 0, onEnd, onLeave, onBackOut }: GuideProps) {
+export function Guide({ onEnd, onLeave, onBackOut }: GuideProps) {
   const t = useT(play);
   const box = useRef<HTMLDivElement>(null);
-  const [room, setRoom] = useState<Room>({ w: 0, h: 0 });
-  const [{ at, under, from }, go] = useState<{ at: number; under: number | null; from: Box | null }>({ at: begin, under: null, from: null });
+  const [room, setRoom] = useState<Room>({ w: 0, h: 0, safe: 0 });
+  const [{ at, under, from }, go] = useState<{ at: number; under: number | null; from: Box | null }>({ at: 0, under: null, from: null });
   const [done, setDone] = useState<ReadonlySet<number>>(() => new Set());
   const pin = useRef(new Held()).current;
-  const pinEl = useRef<HTMLButtonElement>(null);
+  const cup = useRef(new Held()).current;
+  const cupEl = useRef<HTMLDivElement>(null);
   const scene = useRef<Scene | null>(null);
   const refs = useMemo(() => PARTS.map(() => ({ current: null as Scene | null })), []);
   scene.current = refs[at]?.current ?? null;
   const part = PARTS[at] ?? PARTS[0]!;
+  const last = at === PARTS.length - 1;
 
-  useEffect(() => (box.current ? watchSize(box.current, ({ w, h }) => setRoom((old) => (old.w === w && old.h === h ? old : { w, h }))) : undefined), []);
+  useEffect(() => (box.current ? watchSize(box.current, ({ w, h }) => {
+    const safe = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-top')) || 0;
+    setRoom((old) => (old.w === w && old.h === h && old.safe === safe ? old : { w, h, safe }));
+  }) : undefined), []);
   useEffect(() => preloadMini('pl-krakow'), []);
   const first = useRef(true);
   useEffect(() => {
@@ -58,15 +83,18 @@ export function Guide({ at: begin = 0, onEnd, onLeave, onBackOut }: GuideProps) 
     if (first.current) {
       first.current = false;
       pin.put({ ...home, y: room.h + 120 });
-      pin.to(home);
-    } else pin.to(home);
+      cup.put(part.cup(room));
+    }
+    pin.to(home);
+    cup.to(part.cup(room));
   }, [room, at]);
   useEffect(() => {
     const draw = () => {
-      const el = pinEl.current;
+      const el = cupEl.current;
       if (!el) return;
-      const w = pin.s.p;
-      el.style.transform = `translate(${(pin.x.p - w / 2).toFixed(1)}px,${(pin.y.p - (w * PIN) / 2).toFixed(1)}px) rotate(${pin.turn.p.toFixed(2)}deg) scale(${(w / 100).toFixed(4)})`;
+      const w = Math.max(0, cup.s.p);
+      el.style.visibility = w > 1 ? 'visible' : 'hidden';
+      el.style.transform = `translate(${cup.x.p.toFixed(1)}px,${cup.y.p.toFixed(1)}px) translate(-50%,-50%) rotate(${cup.turn.p.toFixed(2)}deg) scale(${(w / CUP).toFixed(4)})`;
     };
     draw();
     return onDraw(draw);
@@ -79,25 +107,28 @@ export function Guide({ at: begin = 0, onEnd, onLeave, onBackOut }: GuideProps) 
     return () => clearTimeout(timer);
   }, [at, room, done]);
 
-  const finish = useCallback((scene: number) => setDone((old) => new Set(old).add(scene)), []);
+  const finish = useCallback((step: number) => setDone((old) => new Set(old).add(step)), []);
   const next = () => {
-    feel('przeskok');
-    if (at === PARTS.length - 1) return onEnd({ ...pin.box });
+    feel(last ? 'swiat' : 'przeskok');
+    if (last) return onEnd({ ...pin.box });
     const to = PARTS[at + 1]!;
     go({ at: at + 1, under: at, from: { ...pin.box } });
     // It jumps out of the window it has just become.
     pin.to(to.home(room));
     pin.s.set(20).to(to.home(room).s);
     pin.y.kick(-900);
+    // And the coffee flies over in an arc.
+    cup.y.kick(-700);
+    cup.turn.kick(320);
   };
-  const latest = useRef({ next, at });
-  latest.current = { next, at };
-  useEffect(() => onBack(() => {
-    const now = latest.current.at;
-    if (now === 0) return onBackOut?.();
+  const back = () => {
+    if (at === 0) return onBackOut?.();
     feel('cofnij');
-    go({ at: now - 1, under: null, from: null });
-  }), [onBackOut]);
+    go({ at: at - 1, under: null, from: null });
+  };
+  const latest = useRef(back);
+  latest.current = back;
+  useEffect(() => onBack(() => latest.current()), []);
 
   /** The whole screen is the toy: the finger may start anywhere, the pin comes to it. */
   const down = (event: ReactPointerEvent<HTMLElement>) => {
@@ -110,8 +141,9 @@ export function Guide({ at: begin = 0, onEnd, onLeave, onBackOut }: GuideProps) 
     const grab = { x: pin.x.p - (x0 - left), y: pin.y.p - (y0 - top) };
     // Taken by its side it does not jump under the finger; taken from afar it comes.
     if (Math.hypot(grab.x, grab.y) > 70) grab.x = grab.y = 0;
+    const size = pin.s.t;
     pin.held = true;
-    pin.s.to(part.home(room).s * 1.16);
+    pin.s.to(size * 1.16);
     feel('dotyk');
     const move = (now: PointerEvent) => {
       if (now.pointerId !== id) return;
@@ -126,7 +158,7 @@ export function Guide({ at: begin = 0, onEnd, onLeave, onBackOut }: GuideProps) 
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
       pin.held = false;
-      pin.s.to(part.home(room).s);
+      pin.s.to(size);
       if (!moved && now.type === 'pointerup') return scene.current?.show();
       const { vx, vy } = speed.read(now.timeStamp);
       scene.current?.free(vx, vy);
@@ -139,28 +171,26 @@ export function Guide({ at: begin = 0, onEnd, onLeave, onBackOut }: GuideProps) 
   const spot = stage(room);
   const shown = [...(under !== null ? [under] : []), at];
   return (
-    <div ref={box} className="ws-guide" role="dialog" aria-label={t(part.say)} onPointerDown={down}>
+    <div ref={box} className="ws-guide" role="dialog" aria-label={t(`${part.id}Say`)} onPointerDown={down}>
       {room.w ? shown.map((i) => {
-        const { View, say, hue } = PARTS[i]!;
+        const { View, id, hue } = PARTS[i]!;
         return (
           <Opening key={i} from={i === at ? from : null} onOpen={i === at ? () => go((old) => (old.under === null ? old : { ...old, under: null })) : undefined} className="ws-scene">
-            <div className="ws-paint" {...barwa(hue)} data-scene={i} inert={i !== at}>
-              <View room={room} pin={pin} on={i === at} onDone={() => finish(i)} ref={refs[i]!} />
-              <div className="ws-words" style={{ top: spot.words.top, height: spot.words.height }}><Nazwa as="h1" lines={spot.low ? 3 : 4} max={(spot.low ? 38 : 50) / zoom()} width={room.w - 40} height={spot.words.height}>{t(say)}</Nazwa></div>
+            <div className="ws-paint" {...barwa(hue)} data-scene={id} inert={i !== at}>
+              <View room={room} pin={pin} cup={cup} on={i === at} onDone={() => finish(i)} ref={refs[i]!} />
+              <div className="ws-words" style={{ top: spot.words.top, height: spot.words.height }}><Nazwa as="h1" lines={3} max={(spot.low ? 36 : 48) / zoom()} width={room.w - 40} height={spot.words.height}>{t(`${id}Say`)}</Nazwa></div>
             </div>
           </Opening>
         );
       }) : null}
-      <button ref={pinEl} type="button" className="ws-pin" {...barwa(92)} aria-label={t(part.act)} onClick={(event) => { if (event.detail === 0) scene.current?.show(); }}>
-        <svg viewBox={`0 0 100 ${100 * PIN}`} aria-hidden="true"><path d={pinPath(100)} /><path className="ws-pin-t" d={T} /></svg>
-      </button>
+      <div ref={cupEl} className="ws-cup" aria-hidden="true"><Wycinek cut={THINGS.kawa} size={CUP} /></div>
+      <PinView held={pin} label={t(`${part.id}Do`)} onPlay={() => scene.current?.show()} />
       <div className="ws-chrome" {...barwa(part.hue)} data-chrome="">
-        <div className="ws-dots" role="img" aria-label={t('scene', { at: at + 1, of: PARTS.length })}>{PARTS.map(({ say }, i) => <i key={say} data-on={i <= at || undefined}><PinShape size={i === at ? 20 : 14} /></i>)}</div>
+        {at || onBackOut ? <IconButton icon="back" label={t('back')} look="soft" onPress={back} /> : null}
+        <div className="ws-dots" role="img" aria-label={t('scene', { at: at + 1, of: PARTS.length })}>{PARTS.map(({ id }, i) => <i key={id} data-on={i <= at || undefined}><PinShape size={i === at ? 20 : 12} /></i>)}</div>
         <button type="button" className="ws-skip" onClick={() => { feel('dotyk'); onLeave({ ...pin.box }); }}>{t('skip')}</button>
       </div>
-      <div className="ws-foot" {...barwa(part.hue)} data-chrome="" data-ready={done.has(at) || undefined}><Button arrow onPress={next}>{t('next')}</Button></div>
+      <div className="ws-foot" {...barwa(part.hue)} data-chrome="" data-ready={done.has(at) || undefined}><Button arrow onPress={next}>{t(last ? 'last' : 'next')}</Button></div>
     </div>
   );
 }
-/** The "t" of the sign, inside the pin. */
-const T = 'M31 44V37C31 35.6 32 34.6 33.4 34.6H39.2C40.4 34.6 41.2 33.8 41.2 32.6V20.6C41.2 19.2 42.2 18.2 43.6 18.2H53.2C54.6 18.2 55.6 19.2 55.6 20.6V32.6C55.6 33.8 56.4 34.6 57.6 34.6H66.6C68 34.6 69 35.6 69 37V44C69 45.4 68 46.4 66.6 46.4H57.6C56.4 46.4 55.6 47.2 55.6 48.4V58.4C55.6 62.8 57.8 64.8 62 64.8C64 64.8 65.4 64.4 66.8 63.8C68.2 63.2 69.4 64 69.4 65.4V73.4C69.4 74.6 68.8 75.4 67.6 75.9C65 77 62.2 77.6 58.6 77.6C47.6 77.6 41.2 71.4 41.2 60.2V48.4C41.2 47.2 40.4 46.4 39.2 46.4H33.4C32 46.4 31 45.4 31 44Z';

@@ -1,30 +1,45 @@
 import { defineCopy } from '../../../i18n/core';
 
-/** The four scenes one plays with, and the four doors after them. */
+/** The steps one plays with. */
 export const play = defineCopy({
   pl: {
-    skip: 'Pomiń', next: 'Dalej', back: 'Wróć', scene: 'Scena {at} z {of}', sample: 'przykład',
-    tapSay: 'Przyłóż telefon do stojaka, a punkty wpadną same', tapDo: 'Przyłóż telefon do stojaka', points: 'punktów za pierwszą wizytę',
-    iceSay: 'Idź przez miasto, a mapa pęknie jak lód', iceDo: 'Rozbij lód',
-    sumSay: 'Ustaw kwotę, a plan dnia ułoży się sam', sumDo: 'Kwota na dzień',
-    voteSay: 'Zaproś znajomych i wybierzcie miejsce razem', voteDo: 'Twój głos', left: 'Głos na burgera', right: 'Głos na tort', votes: '{n} z {of}',
-    doors: 'Wejdź do TAPI', first: 'Jestem tu pierwszy raz', have: 'Mam konto', biz: 'Prowadzę lokal', look: 'Tylko się rozejrzę',
+    skip: 'Pomiń', next: 'Dalej', back: 'Wróć', scene: 'Krok {at} z {of}', sample: 'przykład', last: 'Do miasta',
+    seekSay: 'Znajdź miejsce\nna dziś', seekDo: 'Następne miejsce',
+    tapSay: 'Zbliż telefon,\nwpadną punkty', tapDo: 'Przyłóż telefon do stojaka', points: 'punktów za pierwszą wizytę',
+    iceSay: 'Idź przez miasto,\na lód pęknie', iceDo: 'Rozbij lód',
+    prizeSay: 'Zamień punkty\nna coś dobrego', prizeDo: 'Oderwij nagrodę', prizeWhat: 'Kawa gratis', prizeYours: 'Twoja!', prizePoints: 'punktów',
+    sumSay: 'Ustaw kwotę,\na plan się ułoży', sumDo: 'Kwota na dzień',
+    voteSay: 'Wybierzcie razem,\ngdzie dziś', voteDo: 'Twój głos', left: 'Głos na kawę', right: 'Głos na tort', votes: '{n} z {of}',
+    seatsSay: 'Zajmij stolik\nbez dzwonienia', seatsDo: 'Ile osób przy stoliku', people: { one: 'osoba', few: 'osoby', many: 'osób' },
+    shutSay: 'Zamknij ten dzień\nw kapsule czasu', shutDo: 'Zamknij kapsułę', shutUntil: 'Otworzysz ją',
+    hi: 'Siemka', hiFirst: 'Miasto już na Ciebie czeka.', hiBack: 'Miło, że jesteś.', hiNew: 'Masz konto. Punkty i kupony już się zapisują.', hiPin: 'Pinezka TAPI',
+    start: 'Zaczynajmy', have: 'Mam już konto', biz: 'Prowadzę lokal', city: 'Od razu do miasta',
   },
   en: {
-    skip: 'Skip', next: 'Next', back: 'Back', scene: 'Scene {at} of {of}', sample: 'example',
-    tapSay: 'Hold your phone to the stand and the points drop in', tapDo: 'Hold the phone to the stand', points: 'points for a first visit',
-    iceSay: 'Walk the city and its map cracks open like ice', iceDo: 'Break the ice',
-    sumSay: 'Set a budget and your day plans itself', sumDo: 'Budget for the day',
-    voteSay: 'Bring your friends and pick the place together', voteDo: 'Your vote', left: 'Vote for the burger', right: 'Vote for the cake', votes: '{n} of {of}',
-    doors: 'Come in to TAPI', first: 'I’m new here', have: 'I have an account', biz: 'I run a venue', look: 'Just looking around',
+    skip: 'Skip', next: 'Next', back: 'Back', scene: 'Step {at} of {of}', sample: 'example', last: 'To the city',
+    seekSay: 'Find your place\nfor today', seekDo: 'Next place',
+    tapSay: 'Hold it close,\npoints drop in', tapDo: 'Hold the phone to the stand', points: 'points for a first visit',
+    iceSay: 'Walk the city\nand crack the ice', iceDo: 'Break the ice',
+    prizeSay: 'Trade points for\nsomething good', prizeDo: 'Tear off the reward', prizeWhat: 'Free coffee', prizeYours: 'All yours!', prizePoints: 'points',
+    sumSay: 'Set a budget,\nget a whole day', sumDo: 'Budget for the day',
+    voteSay: 'Pick the place\nwith friends', voteDo: 'Your vote', left: 'Vote for coffee', right: 'Vote for cake', votes: '{n} of {of}',
+    seatsSay: 'Book a table\nwithout calling', seatsDo: 'How many at the table', people: { one: 'person', other: 'people' },
+    shutSay: 'Close this day in\na time capsule', shutDo: 'Close the capsule', shutUntil: 'You will open it on',
+    hi: 'Hiya', hiFirst: 'The city is waiting for you.', hiBack: 'Good to see you.', hiNew: 'Your account is ready. Points and coupons are being kept.', hiPin: 'The TAPI pin',
+    start: 'Let’s go', have: 'I have an account', biz: 'I run a venue', city: 'Straight to the city',
   },
   it: {
-    skip: 'Salta', next: 'Avanti', back: 'Indietro', scene: 'Scena {at} di {of}', sample: 'esempio',
-    tapSay: 'Avvicina il telefono all’espositore e i punti arrivano da soli', tapDo: 'Avvicina il telefono all’espositore', points: 'punti per la prima visita',
-    iceSay: 'Cammina per la città e la mappa si rompe come ghiaccio', iceDo: 'Rompi il ghiaccio',
-    sumSay: 'Scegli una cifra e la giornata si organizza da sola', sumDo: 'Cifra per la giornata',
-    voteSay: 'Invita gli amici e scegliete il posto insieme', voteDo: 'Il tuo voto', left: 'Voto per il burger', right: 'Voto per la torta', votes: '{n} su {of}',
-    doors: 'Entra in TAPI', first: 'Sono qui per la prima volta', have: 'Ho un account', biz: 'Gestisco un locale', look: 'Do solo un’occhiata',
+    skip: 'Salta', next: 'Avanti', back: 'Indietro', scene: 'Passo {at} di {of}', sample: 'esempio', last: 'In città',
+    seekSay: 'Trova il posto\ngiusto per oggi', seekDo: 'Il prossimo posto',
+    tapSay: 'Avvicina il telefono,\narrivano i punti', tapDo: 'Avvicina il telefono all’espositore', points: 'punti per la prima visita',
+    iceSay: 'Gira la città\ne rompi il ghiaccio', iceDo: 'Rompi il ghiaccio',
+    prizeSay: 'Trasforma i punti\nin cose buone', prizeDo: 'Strappa il premio', prizeWhat: 'Caffè gratis', prizeYours: 'È tuo!', prizePoints: 'punti',
+    sumSay: 'Scegli la cifra,\nil piano si fa da sé', sumDo: 'Cifra per la giornata',
+    voteSay: 'Scegliete insieme\ndove andare', voteDo: 'Il tuo voto', left: 'Voto per il caffè', right: 'Voto per la torta', votes: '{n} su {of}',
+    seatsSay: 'Prenota un tavolo\nsenza telefonare', seatsDo: 'Quanti siete al tavolo', people: { one: 'persona', other: 'persone' },
+    shutSay: 'Chiudi la giornata\nin una capsula', shutDo: 'Chiudi la capsula', shutUntil: 'La aprirai il',
+    hi: 'Ciao', hiFirst: 'La città ti aspetta.', hiBack: 'Che bello rivederti.', hiNew: 'Il tuo account è pronto. Punti e coupon restano salvati.', hiPin: 'Il segnaposto di TAPI',
+    start: 'Si parte', have: 'Ho già un account', biz: 'Gestisco un locale', city: 'Subito in città',
   },
 });
 
@@ -72,7 +87,7 @@ export const steps = defineCopy({
 });
 
 export const finish = defineCopy({
-  pl: { guest: 'Przeglądasz jako gość. Zaloguj się, gdy zechcesz zbierać kupony.', signIn: 'Zaloguj' },
-  en: { guest: 'You are browsing as a guest. Sign in when you want to collect coupons.', signIn: 'Sign in' },
-  it: { guest: 'Stai esplorando come ospite. Accedi quando vuoi raccogliere coupon.', signIn: 'Accedi' },
+  pl: { guest: 'Przeglądasz jako gość. Zaloguj się, gdy zechcesz zbierać kupony.', signIn: 'Zaloguj', bye: 'Powodzenia. Miasto czeka.' },
+  en: { guest: 'You are browsing as a guest. Sign in when you want to collect coupons.', signIn: 'Sign in', bye: 'Have fun. The city is waiting.' },
+  it: { guest: 'Stai esplorando come ospite. Accedi quando vuoi raccogliere coupon.', signIn: 'Accedi', bye: 'Buon divertimento. La città ti aspetta.' },
 });

@@ -7,6 +7,7 @@ export interface Spot {
   x: number;
   y: number;
   s: number;
+  turn?: number;
 }
 export class Held {
   readonly x = new Spring(-200, SPRINGS.hop);
@@ -16,16 +17,21 @@ export class Held {
   /** The finger has it. */
   held = false;
 
-  put({ x, y, s }: Spot): void {
+  put({ x, y, s, turn = 0 }: Spot): void {
     this.x.set(x);
     this.y.set(y);
     this.s.set(s);
+    this.turn.set(turn);
   }
-  to({ x, y, s }: Spot): void {
+  to({ x, y, s, turn = 0 }: Spot): void {
     this.x.to(x);
     this.y.to(y);
     this.s.to(s);
-    this.turn.to(0);
+    this.turn.to(turn);
+  }
+  /** After something that moves by itself: a new place every frame, and rest when it rests. */
+  chase({ x, y, s, turn = 0 }: Spot): void {
+    for (const [spring, at, least] of [[this.x, x, 0.5], [this.y, y, 0.5], [this.s, s, 0.5], [this.turn, turn, 0.2]] as const) if (Math.abs(spring.t - at) > least) spring.to(at);
   }
   /** Under a finger: at once, leaning into the way it goes. */
   follow(x: number, y: number): void {
@@ -46,18 +52,21 @@ export interface Scene {
   /** For somebody without a finger on the glass: it plays by itself. */
   show(): void;
 }
+export interface Room { w: number; h: number; /** Under the notch, px. */ safe: number }
 export interface SceneProps {
-  room: { w: number; h: number };
+  room: Room;
   pin: Held;
+  /** One coffee goes through the whole evening: chosen, drunk, won, found, planned, voted for, and closed in the capsule. */
+  cup: Held;
   /** In front, and it may move. */
   on: boolean;
   onDone(): void;
   ref: { current: Scene | null };
 }
 /** How high the bottom button and the words reach on this screen, px. */
-export const stage = ({ w, h }: { w: number; h: number }) => {
+export const stage = ({ w, h, safe }: Room) => {
   const low = h < 700;
-  const words = { top: low ? 62 : 84, height: low ? 132 : 190 };
+  const words = { top: safe + 56, height: low ? 84 : 118 };
   const top = words.top + words.height + (low ? 6 : 14);
   const bottom = h - (low ? 92 : 112);
   return { low, words, top, bottom, middle: (top + bottom) / 2, height: bottom - top, w, h };

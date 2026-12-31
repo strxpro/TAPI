@@ -1,7 +1,6 @@
-/** Scene one: the phone goes to the stand, and points jump out of it. */
+/** The phone goes to the stand, and points jump out of it. */
 import { useEffect, useImperativeHandle, useMemo, useRef } from 'react';
-import { feel, PinShape, Wycinek } from '../../../kit';
-import { THINGS } from '../../../kit/samples';
+import { feel, PinShape } from '../../../kit';
 import { calm, clamp, lerp, onDraw, onTick, Spring, SPRINGS } from '../../../motion';
 import { POINTS } from '../../../config/business';
 import { useT } from '../../../i18n/core';
@@ -15,21 +14,25 @@ import { stage, type SceneProps } from './held';
 const FIRST = POINTS.visit + POINTS.firstVisit;
 const NEAR = 118;
 
-export function Tap({ room, pin, on, onDone, ref }: SceneProps) {
+export const standAt = (room: SceneProps['room']) => {
+  const at = stage(room);
+  const size = clamp(at.height * 0.4, 112, 178);
+  return { x: room.w * 0.7, y: at.top + at.height * (at.low ? 0.4 : 0.45), size, low: at.low, table: at.top + at.height * (at.low ? 0.4 : 0.45) + size * 0.42 };
+};
+export function Tap({ room, pin, cup, on, onDone, ref }: SceneProps) {
   const t = useT(play);
   const at = useMemo(() => stage(room), [room]);
   const spots = useMemo(() => {
-    const size = clamp(at.height * 0.4, 112, 178);
-    const stand = { x: room.w * 0.7, y: at.top + at.height * (at.low ? 0.4 : 0.45), size };
+    const stand = standAt(room);
+    const { size } = stand;
     return { stand, home: { x: room.w * 0.36, y: at.bottom - (at.low ? 74 : 104), s: 62 }, contact: { x: stand.x - size * 0.34, y: stand.y + size * 0.18, s: 62 } };
   }, [at, room]);
   const host = useRef<HTMLDivElement>(null);
   const phone = useRef<HTMLElement>(null);
   const stand = useRef<HTMLDivElement>(null);
-  const cup = useRef<HTMLDivElement>(null);
   const sum = useRef<HTMLDivElement>(null);
   const figure = useRef<HTMLElement>(null);
-  const live = useRef({ squash: new Spring(0, SPRINGS.gum), cup: new Spring(0, SPRINGS.gum), sum: new Spring(0, SPRINGS.pop), away: new Spring(0, SPRINGS.soft), done: false, flying: false }).current;
+  const live = useRef({ squash: new Spring(0, SPRINGS.gum), sum: new Spring(0, SPRINGS.pop), away: new Spring(0, SPRINGS.soft), done: false, flying: false }).current;
 
   const hit = () => {
     if (live.done) return;
@@ -38,7 +41,8 @@ export function Tap({ room, pin, on, onDone, ref }: SceneProps) {
     pin.x.to(spots.contact.x);
     pin.y.to(spots.contact.y);
     live.squash.set(0).kick(9);
-    live.cup.kick(7);
+    cup.y.kick(-1250);
+    cup.turn.kick(190);
     live.sum.to(1);
     burst(host.current, spots.stand.x, spots.stand.y - spots.stand.size * 0.3, { count: 18, power: 820, hues: [92, 355, 232], size: 24 });
     let shown = 0;
@@ -90,7 +94,6 @@ export function Tap({ room, pin, on, onDone, ref }: SceneProps) {
       const q = live.squash.p;
       if (phone.current) phone.current.style.transform = `translate(${x.toFixed(1)}px,${(y + live.away.p * 4).toFixed(1)}px) rotate(${(turn * 0.5 - 7).toFixed(2)}deg)`;
       if (stand.current) stand.current.style.transform = `translate(${spots.stand.x}px,${spots.stand.y}px) rotate(${(5 - q * 9).toFixed(2)}deg) scale(${(1 + q * 0.2).toFixed(3)},${(1 - q * 0.24).toFixed(3)})`;
-      if (cup.current) cup.current.style.transform = `translateY(${(-Math.abs(live.cup.p) * 46).toFixed(1)}px) rotate(${(live.cup.p * 11 - 5).toFixed(2)}deg)`;
       const s = live.sum.p;
       if (sum.current) {
         sum.current.style.transform = `translate(${lerp(spots.stand.x - room.w / 2, 0, s).toFixed(1)}px,${lerp(spots.stand.size * 0.9, 0, s).toFixed(1)}px) rotate(${(-5 * s).toFixed(2)}deg) scale(${Math.max(0.001, s).toFixed(4)})`;
@@ -108,7 +111,6 @@ export function Tap({ room, pin, on, onDone, ref }: SceneProps) {
         <b ref={figure} style={{ fontSize: big }}>+0</b>
       </div>
       <i className="ws-table" style={{ top: spots.stand.y + spots.stand.size * 0.42 }} />
-      <div className="ws-cup" style={{ left: -room.w * 0.09, top: spots.stand.y + spots.stand.size * 0.42 - (at.low ? 96 : 132) }}><div ref={cup}><Wycinek cut={THINGS.kawa} size={at.low ? 176 : 236} /></div></div>
       <div ref={stand} className="ws-stand" style={{ width: spots.stand.size * 0.86, height: spots.stand.size, margin: `${-spots.stand.size / 2}px 0 0 ${-spots.stand.size * 0.43}px` }}>
         <Mark size={spots.stand.size * 0.66} />
         <span>TAPI</span>

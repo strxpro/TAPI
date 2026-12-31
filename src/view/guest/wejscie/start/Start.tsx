@@ -1,55 +1,49 @@
-/** The first evening with the app: four scenes, four doors, an account, and then the city through the pin. */
+/** The first evening with the app: a greeting, eight steps to play with, and the city through the pin. The account is a door, not a wall. */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Session } from '../../../api/contract';
 import { feel, PIN, say, windowPath, type Box } from '../../../kit';
 import { calm, lerp, onDraw, smooth, Spring } from '../../../motion';
-import { onBack } from '../../../feel/bridge';
 import { useT } from '../../../i18n/core';
 import { gate, worlds } from '../../../shell/app';
-import { copy } from '../copy';
+import { barwa } from '../../../theme';
 import { Account } from './Account';
-import { Doors, type Door } from './Doors';
-import { Guide } from './Guide';
-import { Opening } from './Opening';
 import { finish } from './copy';
+import { Guide } from './Guide';
+import { DOOR_HUE, Hi, type Door } from './Hi';
 import './start.css';
 import '../wejscie.css';
 
-/** How it ended: with a tour of the real screens, or without. */
-export type Ended = 'tour' | 'plain';
 export interface StartProps {
   session: Session | undefined;
-  onEnd(how: Ended): void;
-  /** Only the four scenes, asked for from the settings. */
-  only?: boolean;
+  onEnd(): void;
 }
 
-export default function Start({ session, onEnd, only = false }: StartProps) {
+export default function Start({ session, onEnd }: StartProps) {
   const t = useT(finish);
-  const c = useT(copy);
   const box = useRef<HTMLDivElement>(null);
-  const [part, setPart] = useState<'guide' | 'doors'>('guide');
-  const [under, setUnder] = useState(false);
-  const [from, setFrom] = useState<Box | null>(null);
-  const [again, setAgain] = useState(0);
+  const [part, setPart] = useState<'hi' | 'guide'>('hi');
   const [door, setDoor] = useState<Door | null>(null);
-  const [inside, setInside] = useState<Exclude<Door, 'look'> | null>(null);
+  const [inside, setInside] = useState<'have' | 'biz' | null>(null);
+  /** Every return to the greeting is a new one: the pin falls again. */
+  const [visit, setVisit] = useState(0);
+  const [party, setParty] = useState(false);
   const busy = useRef(false);
+  const name = session?.me?.name.trim() || null;
 
-  useEffect(() => box.current?.focus({ preventScroll: true }), []);
+  useEffect(() => box.current?.focus({ preventScroll: true }), [visit, part]);
   /** The whole evening goes back into the pin, and around it stands the city. */
-  const leave = useCallback((how: Ended, then?: () => void) => {
+  const leave = useCallback((from: Box | null, then?: () => void) => {
     const el = box.current;
     if (!el || busy.current) return;
     busy.current = true;
     const end = () => {
-      onEnd(how);
+      onEnd();
       then?.();
     };
     if (calm()) return end();
     const { clientWidth: w, clientHeight: h } = el;
     const size = 74;
-    const last = { x: w / 2 - size / 2, y: h * 0.6, w: size, h: size * PIN };
+    const last = from ?? { x: w / 2 - size / 2, y: h * 0.6, w: size, h: size * PIN };
     const p = new Spring(1, { k: 120, c: 20 });
     const off = onDraw(() => {
       const at = p.p;
@@ -63,46 +57,30 @@ export default function Start({ session, onEnd, only = false }: StartProps) {
     });
     p.to(0);
   }, [onEnd]);
+  const asGuest = () => { if (!name) say(t('guest'), { action: t('signIn'), undo: () => void gate.ask('account'), at: 'top' }); };
 
-  // Somebody who was signed in before this door existed has nothing to do at it.
-  const mine = useRef(false);
-  const signedIn = Boolean(session?.me);
-  useEffect(() => {
-    if (signedIn && !mine.current && !only) leave('plain');
-  }, [signedIn, only, leave]);
-
-  const toDoors = (pin: Box | null) => {
-    if (only) return leave('plain');
-    setFrom(pin);
-    setUnder(true);
-    setPart('doors');
-  };
-  const backToDoors = useCallback(() => { setInside(null); setDoor(null); mine.current = false; }, []);
-  useEffect(() => (part === 'doors' && !inside ? onBack(() => { feel('cofnij'); setAgain(3); setUnder(false); setPart('guide'); }) : undefined), [part, inside]);
-
+  const greet = useCallback(() => {
+    setInside(null);
+    setDoor(null);
+    setPart('hi');
+    setVisit((n) => n + 1);
+  }, []);
   const pick = (next: Door) => {
     if (door) return;
     setDoor(next);
-    if (next === 'look') {
-      setTimeout(() => leave('tour', () => say(t('guest'), { action: t('signIn'), undo: () => void gate.ask('account'), at: 'top' })), calm() ? 0 : 420);
-      return;
-    }
-    mine.current = true;
-    setTimeout(() => setInside(next), calm() ? 0 : 340);
+    if (next === 'city') return void setTimeout(() => leave(null), calm() ? 0 : 420);
+    setTimeout(() => (next === 'start' ? setPart('guide') : setInside(next)), calm() ? 0 : 380);
   };
   return (
     <div ref={box} className="ws" tabIndex={-1}>
-      {part === 'guide' || under ? <Guide at={again} onEnd={toDoors} onLeave={toDoors} onBackOut={only ? () => leave('plain') : undefined} /> : null}
-      {part === 'doors' ? (
-        <Opening from={from} onOpen={() => setUnder(false)}>
-          <Doors open={door} onPick={pick} />
-          {inside ? (
-            <div className="ws-layer"><Account kind={inside} onBackOut={backToDoors} onDone={({ name, isNew, biz }) => leave(isNew && !biz ? 'tour' : 'plain', () => {
-              if (biz) void worlds.enter('biz');
-              else if (!isNew) say(c('welcome', { name }), { at: 'top' });
-            })} /></div>
-          ) : null}
-        </Opening>
+      {part === 'hi' ? <Hi key={visit} name={name} party={party} open={door} onPick={pick} onSkip={(from) => leave(from, asGuest)} />
+        : <Guide onEnd={(from) => leave(from, () => say(t('bye'), { at: 'top' }))} onLeave={(from) => leave(from, asGuest)} onBackOut={() => { feel('cofnij'); setParty(false); greet(); }} />}
+      {inside ? (
+        <div className="ws-layer ws-inside" {...barwa(DOOR_HUE[inside])}><Account kind={inside} onBackOut={() => { setParty(false); greet(); }} onDone={({ isNew, biz }) => {
+          if (biz) return leave(null, () => void worlds.enter('biz'));
+          setParty(isNew);
+          greet();
+        }} /></div>
       ) : null}
     </div>
   );

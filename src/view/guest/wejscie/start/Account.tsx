@@ -14,14 +14,14 @@ import { Ways } from '../Ways';
 import { FaceAsk, LikesAsk, NickAsk, TownAsk } from './About';
 import { burst } from './burst';
 import { steps } from './copy';
-import { DOOR_HUE, type Door } from './Doors';
+import { DOOR_HUE } from './Hi';
 import { Opening } from './Opening';
 import { Step } from './Step';
 import { VenueAsk, type Mine } from './Venue';
 
 const Doc = lazy(() => import('../Doc').then(({ Doc: found }) => ({ default: found })));
 
-type Kind = Exclude<Door, 'look'>;
+type Kind = 'have' | 'biz';
 type Name = 'venue' | 'mail' | 'code' | 'wait' | 'name' | 'ticks' | 'hello' | 'town' | 'likes' | 'face' | 'nick';
 const HUES: Record<Name, number | null> = { venue: null, mail: null, code: 293, wait: 293, name: 37, ticks: 232, hello: 92, town: 150, likes: 325, face: 232, nick: 37 };
 /** Where the phone's "back" leads. Not there: nowhere, the step before is over for good. */
@@ -29,7 +29,7 @@ const BEFORE: Partial<Record<Name, Name>> = { code: 'mail', ticks: 'name', likes
 
 export interface AccountProps {
   kind: Kind;
-  /** Back to the doors. */
+  /** Back to the greeting. */
   onBackOut(): void;
   onDone(how: { name: string; isNew: boolean; biz: boolean }): void;
 }
@@ -77,11 +77,11 @@ export function Account({ kind, onBackOut, onDone }: AccountProps) {
   useEffect(() => {
     if (at !== 'wait' || !me || settled.current) return;
     settled.current = true;
-    if (me.termsAccepted) return go('hello');
+    if (me.termsAccepted) return kind === 'biz' ? go('hello') : end();
     setIsNew(true);
     setName(me.name || suggestedName());
     go('name');
-  }, [at, me, go]);
+  }, [at, me, go, kind]);
   const toTicks = () => {
     const clean = cleanName(name);
     if (!clean || clean.length > NAME_MOST) {
@@ -91,7 +91,7 @@ export function Account({ kind, onBackOut, onDone }: AccountProps) {
     go('ticks');
   };
   const enter = async () => {
-    if (await ticks.send(me?.name ? null : cleanName(name))) go('hello');
+    if (await ticks.send(me?.name ? null : cleanName(name))) go(kind === 'biz' ? 'hello' : 'town');
     else if (ticks.nameError) setAt({ at: 'name', under: null, from: null });
   };
 
@@ -123,11 +123,10 @@ export function Account({ kind, onBackOut, onDone }: AccountProps) {
         return <VenueAsk value={venueName} onType={setVenueName} onBack={back} onMine={(next) => { setMine(next); go('mail'); }} />;
       case 'mail':
         return (
-          <Step ask={s(kind === 'first' ? 'mailFirst' : kind === 'have' ? 'mailHave' : 'mailBiz')} onBack={back} onSubmit={() => void send()}
+          <Step ask={s(kind === 'have' ? 'mailHave' : 'mailBiz')} onBack={back} onSubmit={() => void send()}
             sub={kind === 'biz' && mine ? s(mine.id ? 'mailBizSub' : 'mailBizNew', { name: mine.name }) : undefined}
             foot={<Button busy={entry.busy === 'send'} onPress={() => void send()}>{t('send')}</Button>}>
             <MailField by={by} sample={s('mailSample')} room="clamp(120px, 22vh, 190px)" most={84} />
-            {kind === 'first' ? <ul className="ws-goods"><li><Icon name="coin" size={20} weight={2.2} />{t('goodPoints')}</li><li><Icon name="ticket" size={20} weight={2.2} />{t('goodCoupons')}</li><li><Icon name="people" size={20} weight={2.2} />{t('goodCrew')}</li></ul> : null}
             <Ways ways={by.ways} onIn={() => go('wait')} />
           </Step>
         );
@@ -157,7 +156,7 @@ export function Account({ kind, onBackOut, onDone }: AccountProps) {
           </Step>
         );
       case 'hello':
-        return <Hello name={me?.name || cleanName(name)} isNew={isNew} busy={handing} onNext={() => (kind === 'biz' ? void toVenue() : isNew ? go('town') : end())} biz={kind === 'biz'} />;
+        return <Hello name={me?.name || cleanName(name)} isNew={isNew} busy={handing} onNext={() => void toVenue()} biz={kind === 'biz'} />;
       case 'town':
         return <TownAsk onNext={() => go('likes')} />;
       case 'likes':

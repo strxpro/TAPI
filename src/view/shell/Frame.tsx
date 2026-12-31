@@ -22,7 +22,7 @@ import { SheetRoom } from './SheetRoom';
 import type { SheetName } from './sheets';
 import { watchTouches } from './source';
 import { Layer, layersOf, stage } from './Transitions';
-import { Welcome } from './Welcome';
+import { onWelcomeAsked, Welcome } from './Welcome';
 import './frame.css';
 
 /** Sheets without search over them: search itself, and the steps that ask who the person is. */
@@ -70,6 +70,7 @@ export function Frame({ session, online, demo, queue = 0, welcome = false }: Fra
   const opening = useOpening();
   const [door, setDoor] = useState(welcome);
   const closeDoor = useCallback(() => setDoor(false), []);
+  useEffect(() => onWelcomeAsked(() => setDoor(true)), []);
   const frame = useRef<HTMLDivElement>(null);
   const person = session ? (session.me?.id ?? null) : undefined;
   const before = useRef<string | null>(null);

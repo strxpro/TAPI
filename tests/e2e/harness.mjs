@@ -165,9 +165,9 @@ export async function open(options = {}) {
   } = options;
   if (!existsSync(view)) throw new Error(`Nie ma ${view}. Złóż widok: npm run view`);
   const html = readFileSync(view, 'utf8');
-  // The door of the very first start is behind this person. A test of the door asks for `storage: { 'shell.welcome': null }`.
+  // The door of the very first start is behind this person. A test of the door asks for `storage: { 'shell.siemka': null }`.
   // The same with the first picture: here it is the short one, `'shell.intro': null` brings the whole.
-  const memory = Object.fromEntries(Object.entries({ 'shell.welcome': '1', 'shell.intro': '1', ...storage }).filter(([, v]) => v !== null).map(([k, v]) => [k, typeof v === 'string' ? v : JSON.stringify(v)]));
+  const memory = Object.fromEntries(Object.entries({ 'shell.siemka': '1', 'shell.intro': '1', ...storage }).filter(([, v]) => v !== null).map(([k, v]) => [k, typeof v === 'string' ? v : JSON.stringify(v)]));
   const fake = phone({ locale, theme, location, safeArea, storage: memory, boot });
 
   const context = await (await sharedBrowser()).newContext({
