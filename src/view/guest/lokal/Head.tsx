@@ -2,7 +2,7 @@
  * The top of the page of a venue: its colour, its logo and name, and its photograph in a frame whose tip fits the card
  * below. While the page is scrolled the logo stays: it slides into the bar beside the small name, and comes back.
  */
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import type { VenueCard, VenueDetail } from '../../api/contract';
 import { useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
@@ -20,9 +20,6 @@ export type Shown = VenueCard & Partial<VenueDetail>;
 export const LOGO = { big: 80, small: 40 } as const;
 /** A long name takes more lines rather than smaller letters. Its room is the same at every size of text, so the letters are too. */
 const LONG = 58;
-/** The longest word: the line at the top has room for so many letters and no more. */
-const wordOf = (name: string): number => Math.max(...name.split(/\s+/).map((word) => word.length));
-
 /** From the left edge: under the name, and beside the way back. */
 const AT = { big: 20, small: 70 } as const;
 
@@ -86,9 +83,9 @@ export function Head({ venue, box, travel }: { venue: Shown; box: RefObject<HTML
       <div ref={bar} className="l-bar">
         <div>
           <IconButton icon="back" look="glass" label={w.buttons.back} onPress={() => void router.back()} />
-          <b className="l-bar-name" data-long={venue.name.length > 5 || undefined} style={{ '--word': wordOf(venue.name) } as CSSProperties} aria-hidden="true" onClick={() => box.current?.scrollTo({ top: 0, behavior: calm() ? 'instant' : 'smooth' })}><span>{venue.name}</span></b>
-          <IconButton icon="bookmark" look="glass" on={on} label={t(on ? 'saved' : 'save')} onPress={keep} />
+          <div className="l-bar-name" aria-hidden="true" onClick={() => box.current?.scrollTo({ top: 0, behavior: calm() ? 'instant' : 'smooth' })}><Nazwa as="b" max={23} lines={2} height={46}>{venue.name}</Nazwa></div>
           <IconButton icon="more" look="glass" label={t('more3')} onPress={() => sheets.open('venue-more', { venueId: venue.id })} />
+          <IconButton icon="bookmark" look="glass" on={on} label={t(on ? 'saved' : 'save')} onPress={keep} />
           <i /><i />
         </div>
       </div>

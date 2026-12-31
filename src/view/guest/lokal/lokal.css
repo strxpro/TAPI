@@ -20,10 +20,11 @@
 .l-bar[data-away]:not([data-paper]) i:first-of-type, .l-bar[data-paper] i + i { opacity: 1; }
 .l-bar .k-iconbutton { pointer-events: auto; }
 .l-bar[data-paper] .k-iconbutton:not([data-on]) { background: color-mix(in srgb, var(--ink) 9%, var(--surf)); }
-.l-bar-name { flex: 1; min-width: 0; padding-left: 50px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-family: var(--font-head); font-size: calc(23px + var(--more)); font-weight: 900; letter-spacing: -.025em; line-height: 48px; opacity: 0; transform: translateY(14px); transition: opacity var(--fade) linear, transform 320ms var(--ease), color var(--fade) linear; }
-.l-bar-name > span { display: block; overflow: hidden; text-overflow: ellipsis; }
-.l-bar-name[data-long] { display: flex; align-items: center; height: 48px; font-size: calc(clamp(11px, 98px / var(--word, 9), 16px) + var(--more)); letter-spacing: -.015em; line-height: 1.08; white-space: normal; }
-.l-bar-name[data-long] > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.l-bar-name { flex: 1; min-width: 0; display: flex; align-items: center; height: 48px; margin-right: -56px; padding-left: 50px; opacity: 0; transform: translateY(14px); transition: opacity var(--fade) linear, transform 320ms var(--ease), color var(--fade) linear; }
+.l-bar-name > .nazwa { flex: 1; min-width: 0; line-height: 1.02; }
+/* The whole name needs the room: „więcej” steps aside until the top of the page is back, and a tap on the name goes there. */
+.l-bar-name + .k-iconbutton { transition: opacity var(--fade) linear, visibility var(--fade) linear; }
+.l-bar[data-away] .l-bar-name + .k-iconbutton { opacity: 0; visibility: hidden; }
 .l-bar[data-away] .l-bar-name { opacity: 1; transform: none; pointer-events: auto; }
 .l-bar[data-paper] .l-bar-name { color: var(--ink); }
 /* The logo sticks by itself, so it never trembles; only its way sideways and its size follow the page. */
