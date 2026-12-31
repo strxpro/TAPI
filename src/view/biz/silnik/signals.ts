@@ -27,5 +27,3 @@ export function newsWords({ claims, scans }: News, locale: Locale): string {
   if (claims.length) return title ? t('newCoupon', { title: format(locale).pick(title) }) : t('newCoupons', { count: claims.length });
   return scans === 1 ? t('newScan') : t('newScans', { count: scans });
 }
-/** `storage` of the bridge; `off` is remembered per phone, because it is the phone on the counter that makes the noise. */
-export const SIGNALS_KEY = 'biz.signals';

@@ -1,4 +1,4 @@
-/** The tour of the panel and the „?” of each screen: the words, and whether this phone has already shown them. */
+/** The tour of the panel and the „?” of each screen: the words, and what this phone remembers about them. */
 import type { Locale, PlanId, VenueRole } from '../../api/contract';
 import { COUPON, LIMITS, PLANS } from '../../config/business';
 import { storage } from '../../feel/bridge';
@@ -9,6 +9,7 @@ import { helpKeys, stepsFor } from './guideSteps';
 
 const TOUR = 'biz.tour';
 const HELP = 'biz.help';
+const SIGNALS = 'biz.signals';
 
 export interface TourStep {
   /** The tab in the bottom bar to put the light on. */
@@ -46,3 +47,7 @@ export const helpWaits = (screen: RouteName): boolean => screen in helpKeys && !
 export const helpSeen = (screen: RouteName): void => {
   if (helpWaits(screen)) void storage.set(HELP, JSON.stringify([...opened(), screen])).catch(() => {});
 };
+
+/** „Dźwięk przy nowym kuponie”, on from the start. Kept on the phone, because it is the one on the counter that makes the noise. */
+export const signalsOn = (): boolean => storage.get(SIGNALS) === null;
+export const setSignals = (on: boolean): void => void storage.set(SIGNALS, on ? null : 'off').catch(() => {});
