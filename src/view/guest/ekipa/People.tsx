@@ -8,6 +8,7 @@ import { Button, feel, Icon, IconButton, Person, pressOf, SearchField, useAct, W
 import { router, sheets } from '../../shell/app';
 import { barwa } from '../../theme';
 import { Circles } from '../relacje/Circles';
+import { copy as way } from '../dojazd/copy';
 import { Twarz } from '../rozmowa/parts';
 import { arrival, bare, dye, openFriend, useSpot, writeTo } from './go';
 import { firstName, serverNow, Trouble } from './parts';
@@ -91,6 +92,7 @@ const Row = memo(function Row({ friend, here, turn }: { friend: Friend; here: Fr
 /** Somebody said „Jestem tu”. One touch tells them when I come. */
 function HereCard({ one }: { one: FriendHere }) {
   const t = useT(words);
+  const w = useT(way);
   const f = useFormat();
   const spot = useSpot();
   const { person, venue, until, talkId } = one;
@@ -116,6 +118,7 @@ function HereCard({ one }: { one: FriendHere }) {
       <div className="zn-here-do">
         {sent ? <Button size="small" icon="check" onPress={() => router.push('guest.talk', { talkId: sent.talkId })}>{t('coming', { time: f.time(sent.at) })}</Button>
           : <Button size="small" icon="walk" act={come}>{t('comeAt', { time: f.time(at) })}</Button>}
+        <IconButton icon="route" look="soft" label={w('wayTo', { name: firstName(person.name) })} onPress={() => { feel('dotyk'); sheets.open('way', { lat: one.lat, lng: one.lng, name: venue?.name ?? t('onMap'), distanceM: null, person: { id: person.id, name: firstName(person.name) } }); }} />
         <IconButton icon="chat" look="soft" label={t('writeTo', { name: person.name })} onPress={() => { feel('dotyk'); router.push('guest.talk', { talkId }); }} />
       </div>
     </article>

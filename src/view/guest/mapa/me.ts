@@ -26,7 +26,7 @@ function known(town: Town): Me | null {
   return at && inTown(at, town) ? { ...at, accuracyM: 50 } : null;
 }
 
-export function useMe(town: Town, watching: boolean): Whereabouts {
+export function useMe(town: Town, watching: boolean, every = EVERY): Whereabouts {
   const t = useT(copy);
   const [me, setMe] = useState<Me | null>(() => known(town));
   const [busy, setBusy] = useState(false);
@@ -57,9 +57,9 @@ export function useMe(town: Town, watching: boolean): Whereabouts {
   const seen = me !== null;
   useEffect(() => {
     if (!watching || !seen) return;
-    const timer = setInterval(() => document.visibilityState === 'visible' && void read(true, 3_000), EVERY);
+    const timer = setInterval(() => document.visibilityState === 'visible' && void read(true, every * 0.6), every);
     return () => clearInterval(timer);
-  }, [watching, seen, read]);
+  }, [watching, seen, read, every]);
 
   const asking = useRef(false);
   const ask = useCallback(async () => {

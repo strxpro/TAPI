@@ -11,6 +11,7 @@ import { useLight } from '../../shell/light';
 import type { ScreenProps } from '../../shell/routes';
 import { barwa, hueFor } from '../../theme';
 import { CapsuleTile } from '../kapsula/Tile';
+import { copy as way } from '../dojazd/copy';
 import { useLook } from '../miasto/known';
 import { THEME_HUE } from '../rozmowa/look';
 import { Twarz, ZnakRozmowy } from '../rozmowa/parts';
@@ -44,6 +45,7 @@ export default function Friend({ params: { personId }, entryKey, active }: Scree
 
 function Page({ page, hue }: { page: FriendPage; hue: number }) {
   const t = useT(words);
+  const w = useT(way);
   const f = useFormat();
   const locale = useLocale();
   const { person, me, handle, level, places, ranking, here, lastVisit, moments, crews, capsules, talkId, since } = page;
@@ -88,6 +90,7 @@ function Page({ page, hue }: { page: FriendPage; hue: number }) {
             <Icon name="next" size={20} weight={2.8} />
           </button>
           {me ? null : <Button act={come} icon="walk">{at ? t('comeAt', { time: f.time(at) }) : t('join')}</Button>}
+          {me ? null : <Button look="quiet" icon="route" onPress={() => { feel('dotyk'); sheets.open('way', { lat: there.lat, lng: there.lng, name: there.venue?.name ?? t('onMap'), distanceM: null, person: { id: person.id, name } }); }}>{w('wayTo', { name })}</Button>}
         </section>
       ) : null}
 

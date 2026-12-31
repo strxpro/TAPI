@@ -1,6 +1,7 @@
 /** The real app with the screens of a venue, coupons and bookings, so a broken folder of another team does not stop these tests. */
 import { createRoot } from 'react-dom/client';
 import { data, engineInfo, onSessionNeeded, startApi, useOnline, useSession } from '../../../src/view/api';
+import dojazd from '../../../src/view/guest/dojazd';
 import lokal from '../../../src/view/guest/lokal';
 import mapa from '../../../src/view/guest/mapa';
 import rezerwacja from '../../../src/view/guest/rezerwacja';
@@ -14,7 +15,7 @@ function App() {
 }
 async function load() {
   const api = await startApi({ demo: () => import('../../../src/view/api/demo').then(({ createDemo }) => createDemo()) });
-  startShell({ api, features: [lokal, rezerwacja, mapa, shellFeature], onSessionNeeded, onLinkFailed: linkFailed });
+  startShell({ api, features: [lokal, rezerwacja, mapa, dojazd, shellFeature], onSessionNeeded, onLinkFailed: linkFailed });
   Object.assign(window, { data, router, sheets, worlds });
   return <App />;
 }

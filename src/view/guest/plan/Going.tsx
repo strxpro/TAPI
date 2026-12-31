@@ -1,10 +1,10 @@
 /** „Idziemy teraz”: one place on the whole screen, in its colour, and how much time there is. A tick sends it away and the next one comes. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { venueToday } from '../../api';
-import { open, storage } from '../../feel/bridge';
+import { storage } from '../../feel/bridge';
 import { useFormat, useT } from '../../i18n/core';
 import { Button, Chip, Empty, feel, Icon, Nazwa, say, Screen } from '../../kit';
-import { useBlock } from '../../shell/app';
+import { sheets, useBlock } from '../../shell/app';
 import { barwa } from '../../theme';
 import { serverNow } from '../ekipa/parts';
 import type { Bench } from './bench';
@@ -61,7 +61,7 @@ export function Going({ planId, bench, zone, entryKey, onEnd }: { planId: string
         ground="full" scroll scrollRef={page} onClose={onEnd} left={<Chip onPress={() => { feel('rozped'); mark(shown.key); }}>{t('skip')}</Chip>}
         footer={(
           <div className="pl-two">
-            <Button look="quiet" icon="route" onPress={() => void open.maps(place.lat, place.lng)}>{t('go')}</Button>
+            <Button look="quiet" icon="route" onPress={() => sheets.open('way', { lat: place.lat, lng: place.lng, name: f.pick(place.name), distanceM: null })}>{t('go')}</Button>
             <span data-tick=""><Button icon="check" onPress={() => { feel('stempel'); mark(shown.key); }}>{t('tick')}</Button></span>
           </div>
         )}

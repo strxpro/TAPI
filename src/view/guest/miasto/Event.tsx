@@ -91,7 +91,7 @@ function Sheet({ event, entryKey, active, close }: { event: EventCard & Partial<
   const photo = event.cover ?? event.venue?.cover ?? null;
   const span = on || !event.endsAt ? null : f.time(event.endsAt);
   const away = event.distanceM === null ? null : f.distance(event.distanceM);
-  const lead = () => void phone.maps(event.place.lat, event.place.lng).catch(() => say(t('wayFailed')));
+  const lead = () => sheets.open('way', { lat: event.place.lat, lng: event.place.lng, name: place, distanceM: event.distanceM });
   const buy = ticket && !gone ? () => void phone.url(ticket).catch(() => say(t('ticketFailed'))) : null;
   return (
     <div className="od-dye" {...barwa(dye)}>

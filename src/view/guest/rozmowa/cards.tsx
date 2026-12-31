@@ -3,7 +3,6 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import type { BookingRef, EventRef, Id, OfferRef, Person as Somebody, PlanCard, TalkEta, TalkHere, TalkSticker, VenueRef } from '../../api/contract';
 import { useCountdown } from '../../api';
 import { STICKERS } from '../../config/business';
-import { open } from '../../feel/bridge';
 import { useFormat, useT } from '../../i18n/core';
 import { feel, Icon, Kafel, PodpisLokalu, Wycinek, ZnakLokalu, pressOf } from '../../kit';
 import { onDraw, Spring, SPRINGS, wake } from '../../motion';
@@ -143,7 +142,7 @@ export function HereCard({ here, author, me }: { here: TalkHere; author: Somebod
     <div className="t-point">
       <div className="t-map" role="img" aria-label={who}><Suspense fallback={null}><LivePoint at={point} who={author} /></Suspense></div>
       <p><b>{who}</b><small>{t('hereTill', { when: f.moment(here.until, { now: serverNow() }) })}</small></p>
-      <button type="button" className="t-go" data-press="" onClick={() => { feel('dotyk'); void open.maps(point.lat, point.lng); }}><Icon name="near" size={17} weight={2.2} />{t('route')}</button>
+      <button type="button" className="t-go" data-press="" onClick={() => { feel('dotyk'); sheets.open('way', { ...point, name: who, distanceM: null, ...(!me && author.id && { person: { id: author.id, name: firstName(author.name || t('someone')) } }) }); }}><Icon name="near" size={17} weight={2.2} />{t('route')}</button>
     </div>
   );
 }

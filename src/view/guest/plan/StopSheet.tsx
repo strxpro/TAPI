@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useFormat, useT } from '../../i18n/core';
 import { open } from '../../feel/bridge';
 import { Button, Chip, Empty, feel, Item, List, say, SheetHead, Stepper } from '../../kit';
-import { router } from '../../shell/app';
+import { router, sheets } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
 import { useBenchOf } from './bench';
 import { hueOf, Thing } from './Board';
@@ -64,7 +64,7 @@ export default function StopSheet({ params: { board, at }, close }: SheetProps<'
         </div>
       ) : null}
       <List>
-        <Item icon="route" onPress={() => void open.maps(place.lat, place.lng)}>{t('go')}</Item>
+        <Item icon="route" onPress={() => sheets.open('way', { lat: place.lat, lng: place.lng, name: f.pick(place.name), distanceM: null })}>{t('go')}</Item>
         {page ? <Item icon="info" onPress={() => { close(); page(); }}>{t('open')}</Item> : null}
         {place.link && checks.length ? <Item icon="globe" onPress={() => void open.url(place.link!)}>{t(checks.length > 1 ? 'checkBoth' : checks[0] === 'hours' ? 'checkHours' : 'checkPrice')}</Item> : null}
         <Item icon="trash" arrow={false} onPress={remove}>{t('remove')}</Item>

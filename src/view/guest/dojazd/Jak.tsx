@@ -1,0 +1,265 @@
+/**
+ * „Jak tam dotrzesz?”: four things on a road. The chosen one runs through the town, then goes into one of two holes: we lead,
+ * or the maps of the phone do. A tap does the same as a throw. Minutes only where they are counted honestly.
+ */
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import type { Travel } from '../../../bridge/links';
+import { data, metresBetween, minutesByBike, minutesOnFoot, useQuery, useTown } from '../../api';
+import { storage } from '../../feel/bridge';
+import { useFormat, useT } from '../../i18n/core';
+import { feel, Icon, say, useAct, type IconName } from '../../kit';
+import { minutesOf, wholeM } from '../../map/streets';
+import { onDraw, Spring, SPRINGS, useDrag } from '../../motion';
+import type { Rect } from '../../shell/router';
+import type { SheetProps } from '../../shell/sheets';
+import { barwa, hueFor, paint } from '../../theme';
+import { startGoing } from '../mapa/going';
+import { inTown } from '../mapa/places';
+import { appsHere, lastApp, openMaps, type MapsApp } from './apps';
+import { copy } from './copy';
+import { useStart } from './from';
+import { Face, Goal, Land } from './Land';
+import { Pojazd, TRAVEL_HUE, TRAVELS } from './things';
+import { useWay } from './trail';
+import './dojazd.css';
+
+type Hole = 'here' | 'maps';
+/** What was chosen the last time stands ready. */
+const KEY = 'tapi.way.mode';
+const MINUTE = 60_000;
+/** A thing flies into the hole so long, ms. */
+const FALL = 240;
+
+export default function Jak({ params, active, close }: SheetProps<'way'>) {
+  const { lat, lng, name, distanceM, person } = params;
+  const t = useT(copy);
+  const f = useFormat();
+  const { town } = useTown();
+  const here = inTown(params, town);
+  const pin = useQuery('venues.pins', { town: town.id }).data?.find((one) => one.lat === lat && one.lng === lng);
+  const hue = hueFor(pin ?? (person ? { id: person.id } : 203));
+  const { me, from, middle, busy, ask } = useStart(town, active);
+  const [travel, setTravel] = useState<Travel>(() => TRAVELS.find((one) => one === storage.get(KEY)) ?? 'walk');
+  const gait = travel === 'bike' ? 'bike' : 'walk';
+  const found = useWay(town.id, from, params, gait);
+  const other = useWay(town.id, from, params, gait === 'bike' ? 'walk' : 'bike');
+  const [choosing, setChoosing] = useState(false);
+
+  // The sheet itself is in the colour of the place, also under its handle.
+  const root = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const sheet = root.current?.closest<HTMLElement>('.sheet');
+    if (sheet) paint(sheet, hue), sheet.classList.add('dj-sheet');
+  }, [hue]);
+
+  const straight = me ? metresBetween(me, params) : here ? metresBetween(from, params) : distanceM;
+  const wayOf = (one: Travel) => (one === gait ? found : one === 'walk' || one === 'bike' ? other : null)?.way ?? null;
+  const minutes = (one: Travel): number | null => {
+    if (one === 'car' || one === 'tram') return null;
+    const way = wayOf(one);
+    return way ? minutesOf(wholeM(way), one) : straight === null ? null : one === 'walk' ? minutesOnFoot(straight) : minutesByBike(straight);
+  };
+  const legs = travel === 'walk' || travel === 'bike';
+  const canLead = legs && here && found.state !== 'far';
+  const time = minutes(travel);
+  const there = time === null ? null : new Date(Date.now() + time * MINUTE).toISOString();
+  const metres = found.way && legs ? wholeM(found.way) : straight;
+  const nameOf = (one: Travel) => t(one === 'tram' && town.id !== 'pl-krakow' && town.id !== 'it-bologna' ? 'bus' : one);
+
+  /* ── where it goes ── */
+
+  const apps = appsHere(travel, town.id);
+  const app = lastApp(apps) ?? (apps.length === 1 ? apps[0]! : null);
+  const holes = { here: useRef<HTMLButtonElement>(null), maps: useRef<HTMLButtonElement>(null) };
+  const gone = useRef(false);
+  const intoMaps = (which: MapsApp) => void openMaps(which, params, travel).then(() => close(), () => (feel('opor'), say(t('failed'))));
+  const into = (hole: Hole, rect?: Rect) => {
+    if (gone.current) return;
+    if (hole === 'maps') {
+      if (app) return intoMaps(app);
+      return feel('rosnie'), setChoosing(true);
+    }
+    if (!canLead) return feel('opor');
+    gone.current = true;
+    feel('rosnie');
+    close();
+    startGoing({ lat, lng, name: person?.name ?? name, mode: travel, ...(pin && { venueId: pin.id }), ...(person && { person: person.id }) }, rect && { morph: { id: 'way-guide', rect } });
+  };
+  const rectAt = (hole: Hole): Rect | undefined => {
+    const box = holes[hole].current?.getBoundingClientRect();
+    return box && { x: box.x, y: box.y, width: box.width, height: box.height };
+  };
+  const pick = (one: Travel) => {
+    setChoosing(false);
+    if (one === travel) return;
+    feel('zatrzask');
+    setTravel(one);
+    void storage.set(KEY, one);
+  };
+  /** A tap on a hole: the chosen thing goes there by itself. */
+  const throwIn = (hole: Hole) => {
+    if (hole === 'here' && !canLead) return feel('opor');
+    // Which map is still to be chosen: the thing waits on the road.
+    if (hole === 'maps' && !app) return into(hole);
+    const rect = rectAt(hole);
+    things.current[travel]?.fall(rect);
+    setTimeout(() => into(hole, rect), FALL);
+  };
+  const things = useRef<Partial<Record<Travel, ThingHandle>>>({});
+
+  const come = useAct(async () => {
+    if (!person || !there) return false;
+    const done = await data.write('friends.comeOver', { personId: person.id, arriveAt: there }, { reason: 'crew' });
+    if (done.ok) feel('poszlo');
+    return done;
+  }, { back: false, done: person ? t('told', { name: person.name }) : '' });
+
+  const why = !here || (legs && found.state === 'far') ? t('farWhy') : travel === 'car' ? t('carWhy') : travel === 'tram' ? t('tramWhy') : null;
+  return (
+    <div ref={root} className="dj">
+      <header className="dj-head">
+        <h1>{t('how')}</h1>
+        <p><span>{person ? t('person', { name: person.name }) : name}</span>{metres === null ? null : <small>{f.distance(metres)}{found.way && legs ? '' : ` ${t('straight')}`}</small>}</p>
+      </header>
+      {here ? (
+        <div className="dj-window">
+          <Land found={found} from={from} to={params} hue={TRAVEL_HUE[travel]} place={hue} straight={!legs} start={me ? <i className="dj-me" /> : <i className="dj-mid" />} goal={<Goal size={62}><Face pin={pin} person={person ?? null} size={48} /></Goal>} />
+          {middle ? <button type="button" className="dj-from" data-press="" data-busy={busy || undefined} onClick={() => (feel('dotyk'), void ask())}><small>{t('middle')}</small><b><Icon name="near" size={17} weight={2.4} />{t('fromMe')}</b></button> : null}
+        </div>
+      ) : null}
+      <div className="dj-road" role="radiogroup" aria-label={t('how')} data-own-drag="">
+        <svg viewBox="0 0 360 96" preserveAspectRatio="none" aria-hidden="true"><path d="M-14 86Q180 22 374 86" /><path d="M-14 86Q180 22 374 86" /></svg>
+        {TRAVELS.map((one, i) => {
+          const min = minutes(one);
+          return (
+            <Thing
+              key={one} ref={(handle) => { if (handle) things.current[one] = handle; else delete things.current[one]; }} travel={one} at={i} on={one === travel} name={nameOf(one)}
+              note={min === null ? t('inMaps') : t('about', { count: min })} holes={holes} open={(hole) => hole === 'maps' || ((one === 'walk' || one === 'bike') && here)} onPick={() => pick(one)} onDrop={(hole) => into(hole, rectAt(hole))}
+            />
+          );
+        })}
+      </div>
+      <p className="dj-say" role="status">{why ?? (there ? t('aboutAt', { count: time!, time: f.time(there) }) : found.state === 'opening' ? t('opening') : '')}</p>
+      {choosing ? (
+        <div className="dj-apps" role="group" aria-label={t('openIn')}>
+          {apps.map((one, i) => <button key={one} type="button" data-press="" style={{ '--i': i } as CSSProperties} {...barwa(APP_HUE[one])} onClick={() => (feel('klocek'), intoMaps(one))}><b>{t(one)}</b></button>)}
+          <button type="button" className="dj-apps-back" data-press="" aria-label={t('how')} onClick={() => (feel('cofnij'), setChoosing(false))}><Icon name="back" size={22} weight={2.4} /></button>
+        </div>
+      ) : (
+        <div className="dj-holes" data-one={canLead ? undefined : ''}>
+          {canLead ? <HoleButton ref={holes.here} icon="route" main onPress={() => throwIn('here')}>{t('lead')}</HoleButton> : null}
+          <HoleButton ref={holes.maps} icon="map" onPress={() => throwIn('maps')}>{app ? t(OPEN_IN[app]) : t('openIn')}</HoleButton>
+        </div>
+      )}
+      {(app && apps.length > 1 && !choosing) || person ? (
+        <div className="dj-more">
+          {person && there ? <button type="button" className="dj-come" data-press="" data-state={come.state} disabled={come.state === 'busy'} onClick={() => void come.run()}><Icon name={come.state === 'done' ? 'check' : 'walk'} size={18} weight={2.4} />{come.words ?? t('comeOver', { time: f.time(there) })}</button> : null}
+          {app && apps.length > 1 && !choosing ? <button type="button" className="dj-other" data-press="" onClick={() => (feel('przeskok'), setChoosing(true))}>{t('other')}</button> : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+const OPEN_IN = { apple: 'inApple', google: 'inGoogle', waze: 'inWaze', citymapper: 'inCitymapper' } as const satisfies Record<MapsApp, string>;
+const APP_HUE: Record<MapsApp, number> = { apple: 232, google: 92, waze: 203, citymapper: 125 };
+
+function HoleButton({ ref, icon, main = false, onPress, children }: { ref: React.Ref<HTMLButtonElement>; icon: IconName; main?: boolean; onPress(): void; children: string }) {
+  return (
+    <button ref={ref} type="button" className="dj-hole" data-main={main || undefined} data-press="" onPointerDown={() => feel('ugiecie')} onClick={onPress}>
+      <Icon name={icon} size={24} weight={2.3} /><b>{children}</b>
+    </button>
+  );
+}
+
+interface ThingHandle {
+  /** Into a hole, or back onto the road without one. */
+  fall(rect?: Rect): void;
+}
+/** So near to a hole the thing is taken by it, px. */
+const TAKES = 26;
+
+function Thing({ ref, travel, at, on, name, note, holes, open, onPick, onDrop }: {
+  ref: React.Ref<ThingHandle>; travel: Travel; at: number; on: boolean; name: string; note: string;
+  holes: Record<Hole, React.RefObject<HTMLButtonElement | null>>; open(hole: Hole): boolean; onPick(): void; onDrop(hole: Hole): void;
+}) {
+  const el = useRef<HTMLButtonElement>(null);
+  const body = useRef<HTMLSpanElement>(null);
+  const [[x, y, size]] = useState(() => [new Spring(0, SPRINGS.gum), new Spring(0, SPRINGS.gum), new Spring(on ? 1 : 0, SPRINGS.gum)] as const);
+  const over = useRef<Hole | null>(null);
+  const home = useRef({ x: 0, y: 0 });
+  useEffect(() => {
+    if (size.t !== -1) size.to(on ? 1 : 0);
+  }, [on, size]);
+  useLayoutEffect(() => {
+    const draw = () => {
+      const s = size.p < 0 ? Math.max(0, 1.24 + size.p * 1.24) : 0.86 + size.p * 0.38;
+      if (body.current) body.current.style.transform = `translate(${x.p}px,${y.p}px) rotate(${Math.max(-18, Math.min(18, x.v * 0.012))}deg) scale(${s})`;
+    };
+    draw();
+    return onDraw(draw);
+  }, [x, y, size]);
+  const measure = () => {
+    const box = body.current!.getBoundingClientRect();
+    home.current = { x: box.x + box.width / 2 - x.p, y: box.y + box.height / 2 - y.p };
+  };
+  const back = () => (x.tune(SPRINGS.gum).to(0), y.tune(SPRINGS.gum).to(0), size.tune(SPRINGS.gum).to(1));
+  const fall = (rect?: Rect) => {
+    if (!rect) return void back();
+    measure();
+    x.tune(SPRINGS.decide).to(rect.x + rect.width / 2 - home.current.x);
+    y.tune(SPRINGS.decide).to(rect.y + rect.height / 2 - home.current.y);
+    size.tune(SPRINGS.decide).to(-1);
+    // Left in the sheet when the maps come back: the thing stands on the road again.
+    setTimeout(back, 900);
+  };
+  const handle = useRef<ThingHandle>({ fall });
+  handle.current.fall = fall;
+  useLayoutEffect(() => {
+    if (typeof ref === 'function') {
+      ref(handle.current);
+      return () => void ref(null);
+    }
+    return undefined;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const mark = (hole: Hole | null) => {
+    if (hole === over.current) return;
+    if (over.current) holes[over.current].current?.removeAttribute('data-takes');
+    if (hole) feel('prog'), holes[hole].current?.setAttribute('data-takes', '');
+    over.current = hole;
+  };
+  const drag = useDrag({
+    slop: 7,
+    onStart: () => {
+      measure();
+      onPick();
+      el.current?.setAttribute('data-held', '');
+      size.tune(SPRINGS.gum).to(1.18);
+    },
+    onMove: ({ dx, dy }) => {
+      x.set(dx);
+      y.set(dy);
+      const [cx, cy] = [home.current.x + dx, home.current.y + dy];
+      mark((['here', 'maps'] as const).find((hole) => {
+        const box = holes[hole].current?.getBoundingClientRect();
+        return box && open(hole) && cx > box.left - TAKES && cx < box.right + TAKES && cy > box.top - TAKES && cy < box.bottom + TAKES;
+      }) ?? null);
+    },
+    onEnd: ({ cancelled }) => {
+      el.current?.removeAttribute('data-held');
+      const hole = cancelled ? null : over.current;
+      const box = hole && holes[hole].current?.getBoundingClientRect();
+      mark(null);
+      if (!hole || !box) return feel('cofnij'), back();
+      fall({ x: box.x, y: box.y, width: box.width, height: box.height });
+      setTimeout(() => onDrop(hole), FALL * 0.7);
+    },
+  });
+  return (
+    <button ref={el} type="button" role="radio" aria-checked={on} aria-label={`${name}, ${note}`} className="dj-one" data-press="" data-at={at} data-travel={travel} {...drag} onClick={onPick}>
+      <span ref={body} className="dj-body"><i><Pojazd travel={travel} size={86} /></i></span>
+      <b>{name}</b><small>{note}</small>
+    </button>
+  );
+}

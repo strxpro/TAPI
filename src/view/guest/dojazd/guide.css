@@ -1,0 +1,67 @@
+/* „Prowadź w TAPI”: the town lies under a finger, the sky of the place holds the words. */
+.gd { position: absolute; inset: 0; overflow: hidden; background: var(--full); color: var(--onfull); display: flex; flex-direction: column; justify-content: space-between; }
+.gd-scene { position: absolute; inset: 0; overflow: hidden; touch-action: none; }
+.gd-world { position: absolute; inset: 0; opacity: 0; transition: opacity 280ms linear; }
+.gd-scene[data-in] .gd-world { opacity: 1; }
+.gd-world > canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+/* The ground goes into the light of the sky before it ends. */
+.gd-sky { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(var(--full) calc(60% - 238px), color-mix(in srgb, var(--full) 72%, transparent) calc(60% - 196px), transparent calc(60% - 118px)); }
+.gd-goal, .gd-ball { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; pointer-events: none; }
+.gd-ball { z-index: 3; }
+.gd-ball > i { position: absolute; }
+.gd-ball > i:last-child { left: -31px; top: -54px; transform-origin: 50% 86%; }
+.gd-ball > .gd-shade { left: -25px; top: -9px; width: 50px; height: 19px; border-radius: 50%; background: var(--night); opacity: .42; }
+.gd-blank { position: absolute; inset: 0; display: grid; place-items: center; }
+.gd-blank .dj-ball { animation: gd-bounce 640ms cubic-bezier(.3, 0, .4, 1) infinite alternate; }
+.gd-blank .dj-pin { position: relative; transform: none; }
+@keyframes gd-bounce { from { transform: translateY(18px); } to { transform: translateY(-34px); } }
+
+.gd-hud { position: relative; z-index: 4; pointer-events: none; padding: var(--safe-top) var(--edge) 0; min-height: calc(60% - 236px); display: flex; align-items: center; gap: 6px; }
+.gd-arrow { flex: none; width: 168px; height: 168px; margin: 0 -14px 0 -26px; overflow: visible; }
+.gd-arrow path { fill: none; stroke: var(--white); stroke-width: 17; stroke-linecap: round; stroke-linejoin: round; }
+.gd-arrow path:first-child { stroke: var(--night); stroke-width: 29; }
+.gd-words { min-width: 0; display: grid; gap: 2px; }
+.gd-words small { font-size: 1.25rem; line-height: 1.1; font-weight: 760; }
+.gd-words strong { font: 900 clamp(2rem, 11vw, 3.1rem)/.96 var(--font-head); letter-spacing: -.035em; text-wrap: balance; overflow-wrap: anywhere; }
+.gd-words span { font-size: 1.125rem; line-height: 1.2; font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+.gd-there strong { font-size: clamp(3rem, 17vw, 4.8rem); }
+.gd-one { font: 900 2rem/1 var(--font-head); letter-spacing: -.03em; }
+.gd-last { width: 100%; display: grid; justify-items: center; text-align: center; }
+.gd-last strong { font: 900 clamp(5rem, 30vw, 8.4rem)/.86 var(--font-head); letter-spacing: -.06em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gd-last span { font-size: 1.0625rem; font-weight: 700; margin-top: 8px; }
+
+.gd-foot { position: relative; z-index: 5; display: grid; gap: 10px; padding: 14px var(--edge) calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 14px); border-radius: var(--r-sheet) var(--r-sheet) 0 0; background: var(--surf); color: var(--ink); }
+.gd-facts { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.gd-facts b { font: 900 clamp(2.3rem, 12vw, 3.1rem)/.95 var(--font-head); letter-spacing: -.045em; white-space: nowrap; }
+.gd-facts span { font-size: var(--t-small); line-height: 1.3; font-weight: 680; text-align: right; color: var(--sub); }
+.gd-track { position: relative; height: 46px; margin: 0 -4px; }
+.gd-track > i, .gd-track > b { position: absolute; left: 0; right: 0; top: 14px; height: 18px; border-radius: 9px; }
+.gd-track > i { background: var(--night); }
+.gd-track > i::after { content: ''; position: absolute; inset: 7.5px 14px; border-top: 3px dashed var(--white); }
+.gd-track > b { overflow: hidden; background: none; }
+.gd-track > b::before { content: ''; position: absolute; inset: 0; border-radius: 9px; background: var(--full); transform: translateX(calc((var(--at) - 1) * (100% - 36px) - 18px)); }
+.gd-track > span { position: absolute; left: 1px; top: 6px; width: calc(100% - 36px); pointer-events: none; transform: translateX(calc(var(--at) * 100%)); }
+.gd-track > span .dj-ball { display: block; }
+.gd-track:focus-visible { outline: 3px solid var(--deep); outline-offset: 2px; border-radius: 14px; }
+.gd-say { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; }
+.gd-say > span { text-wrap: balance; font-size: var(--t-small); line-height: 1.25; font-weight: 680; }
+.gd-say > :last-child { width: auto; }
+.gd-weak { font-size: var(--t-small); font-weight: 680; }
+.gd-next { display: grid; gap: 8px; padding-top: 4px; }
+.gd-do { display: grid; grid-template-columns: 54px 1fr 54px; align-items: center; gap: 10px; }
+.gd-round { width: 54px; height: 54px; display: grid; place-items: center; border-radius: 50%; background: var(--pale); color: var(--ink); transition: scale var(--press) var(--ease); }
+.gd-round:active { scale: .9; }
+.gd-again { justify-self: center; min-height: 48px; font-weight: 780; text-decoration: underline; text-underline-offset: 3px; }
+/* A shoe or a bike: the chosen one stands on the paper of the place. */
+.gd-modes { position: relative; justify-self: center; display: grid; grid-template-columns: 84px 84px; }
+.gd-modes::before { content: ''; position: absolute; left: 0; top: 0; width: 84px; height: 54px; border-radius: 27px; background: var(--glow); transition: transform 380ms var(--ease-spring); }
+.gd-modes[data-at=bike]::before { transform: translateX(84px); }
+.gd-modes button { position: relative; height: 54px; display: grid; place-items: center; transition: scale 300ms var(--ease-spring); }
+.gd-modes .dj-thing { --night: var(--ink); }
+.gd-modes button:not([aria-checked=true]) { scale: .78; }
+
+.gd-burst { position: absolute; z-index: 4; left: 50%; top: 60%; width: 0; height: 0; pointer-events: none; }
+.gd-burst i { position: absolute; width: 15px; height: 21px; margin: -10px -7px; border-radius: 5px; background: var(--full); animation: gd-fly 1300ms cubic-bezier(.1, .8, .3, 1) calc(var(--i) * 9ms) both; }
+@keyframes gd-fly { from { opacity: 1; transform: rotate(var(--turn)) translateY(-20px); } 60% { opacity: 1; } to { opacity: 0; transform: rotate(var(--turn)) translateY(var(--far)) rotate(420deg); } }
+@media (max-height: 700px) { .gd-arrow { width: 116px; height: 116px; } .gd-foot { gap: 6px; padding-top: 8px; } .gd-round, .gd-modes button { height: 48px; } .gd-modes::before { height: 48px; } .gd-round { width: 48px; } .gd-do { grid-template-columns: 48px 1fr 48px; } }
+@media (prefers-reduced-motion: reduce) { .gd-blank .dj-ball, .gd-burst i { animation: none; } .gd-burst { display: none; } }
