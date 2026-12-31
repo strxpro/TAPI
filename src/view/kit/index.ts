@@ -30,6 +30,7 @@ export { Icon, ICON_NAMES, type IconName, type IconProps } from './icons';
 export { fontReady } from './lettering';
 export { Item, List, type ItemProps, type ListProps, type SwipeAction } from './List';
 export { Photo, type PhotoProps } from './Photo';
+export { useReach } from './foto';
 export { Chip, Chips, Days, Times, type ChipProps, type ChipsProps, type Day, type DaysProps, type TimesProps } from './Pick';
 export { EventCard, EventRow, Rail, VenueRow, type EventCardProps, type EventRowProps, type VenueRowProps } from './Places';
 export { sampleOf, sampleUrl, type SampleId } from './samples';

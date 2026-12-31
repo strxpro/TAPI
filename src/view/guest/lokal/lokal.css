@@ -274,5 +274,6 @@
 .l-thumbs > button:first-child { margin-left: auto; }
 .l-thumbs > button:last-child { margin-right: auto; }
 .l-thumbs > [aria-current] { opacity: 1; transform: none; }
-.l-at::first-letter { text-transform: uppercase; }
-.l-at { flex: none; min-height: 24px; text-align: center; font-size: .9375rem; font-weight: 700; }
+.l-at { flex: none; display: grid; justify-items: center; text-align: center; font-size: .9375rem; font-weight: 700; }
+.l-at > p::first-letter { text-transform: uppercase; }
+.l-credit { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 12px; color: inherit; font-size: .875rem; font-weight: 600; text-decoration: none; }

@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useMedia } from '../api/hooks';
 import type { Photo as PhotoData } from '../api/contract';
+import { noteFoto } from './foto';
 import { sampleOf, sampleUrl, type SampleId, type SamplePhoto } from './samples';
 
 export interface PhotoProps {
@@ -68,8 +69,14 @@ export function Photo({ photo, alt = '', shape = 'fill', size, height, radius, g
           draggable={false}
           data-shown={shown === url || undefined}
           style={{ objectPosition: `${x * 100}% ${y * 100}%` }}
-          onLoad={() => setShown(url)}
-          onError={() => setBroken(url)}
+          onLoad={() => {
+            setShown(url);
+            noteFoto(ref, true);
+          }}
+          onError={() => {
+            setBroken(url);
+            noteFoto(ref, false);
+          }}
         />
       ) : null}
     </span>

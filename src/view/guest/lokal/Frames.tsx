@@ -104,7 +104,8 @@ export function Frames({ venue }: { venue: Shown }) {
   const tall = Math.round(clamp(window.innerHeight * 0.4, 236, 300));
   // Pictures of another place are said at once, also when there is only one among them.
   const drawn = album.find(({ photo }) => photo.source?.kind === 'render')?.photo.source;
-  const given = album.some(({ photo }) => isMood(photo) && photo.source?.kind !== 'render') ? t('illustrativeAll') : drawn ? t('rendersAll') : null;
+  const moods = album.filter(({ photo }) => isMood(photo) && photo.source?.kind !== 'render').length;
+  const given = moods ? t(moods === all ? 'illustrativeAll' : 'illustrativeSome') : drawn ? t('rendersAll') : null;
   return (
     <section className="l-part l-wall" data-part="photos" style={{ '--tall': `${tall}px`, '--slim': SLIM } as CSSProperties}>
       <div className="l-wall-head">

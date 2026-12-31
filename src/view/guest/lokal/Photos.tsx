@@ -13,6 +13,7 @@ import type { ScreenProps } from '../../shell/routes';
 import { barwa } from '../../theme';
 import { knownVenue } from '../miasto/known';
 import { useAlbum, useCaption, type Shot } from './album';
+import { Credit } from './Credit';
 import { copy } from './copy';
 import { Named } from './Named';
 import { Trouble } from './parts';
@@ -34,7 +35,10 @@ export default function Photos({ params, entryKey }: ScreenProps<'guest.photos'>
           <>
             <Reel photos={photos} at={now} onAt={setAt} name={known?.name ?? ''} />
             {photos.length > 1 ? <Thumbs photos={photos} at={now} onAt={setAt} /> : null}
-            <p className="l-at" aria-live="polite">{[photos.length > 1 ? t('photo', { at: now + 1, all: photos.length }) : null, photos[now] ? caption(photos[now]) : null].filter(Boolean).join(', ')}</p>
+            <div className="l-at">
+              <p aria-live="polite">{[photos.length > 1 ? t('photo', { at: now + 1, all: photos.length }) : null, photos[now] ? caption(photos[now]) : null].filter(Boolean).join(', ')}</p>
+              <Credit photo={photos[now]?.photo} />
+            </div>
           </>
         )}
       </Screen>

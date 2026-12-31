@@ -14,8 +14,8 @@ import { shellFeature } from '../../../src/view/shell/DemoBadge';
 import { morphFrom, stage } from '../../../src/view/shell/Transitions';
 import { feel } from '../../../src/view/feel/feel';
 import type { PlaceTone } from '../../../src/view/theme/tokens';
-import ramen from '../../../src/view/assets/photos/ramen-1.webp';
-import kawa from '../../../src/view/assets/photos/kawiarnia-1.webp';
+import ramen from '../../../src/view/assets/photos/ramen-1.avif';
+import kawa from '../../../src/view/assets/photos/kawiarnia-1.avif';
 
 const PLACES: Record<string, { name: string; tone: PlaceTone; photo: string }> = {
   mlynek: { name: 'Młynek', tone: 'pink', photo: kawa },

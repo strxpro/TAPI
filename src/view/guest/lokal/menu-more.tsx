@@ -9,6 +9,7 @@ import { glossary } from '../../i18n/glossary';
 import { Arkusz, Button, feel, Icon, Person, say } from '../../kit';
 import { router } from '../../shell/app';
 import { useCaption } from './album';
+import { Credit } from './Credit';
 import { useToPlan } from './Card';
 import { copy } from './copy';
 import { dietsOf, SIGNS, Thingy, usePrice, whole } from './Dish';
@@ -62,6 +63,7 @@ function More({ venue, dish, section, onGone }: Chosen & { venue: Shown; onGone(
       {dish.photo ? <span className="m-big"><InFrame photo={dish.photo} corner={30} /></span>
         : <button ref={thing} type="button" className="m-draw" tabIndex={-1} aria-hidden="true" onClick={poke}><Thingy dish={dish} section={section} kind={venue.kind} /></button>}
       {under ? <p className="m-under">{under}</p> : null}
+      <Credit photo={dish.photo} />
       <div className="m-name">
         <h2>{name}</h2>
         <i data-out={dish.available ? undefined : ''}>{!dish.available ? t('soldOut') : dish.priceGrosze === null ? null : price(dish.priceGrosze)}</i>

@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
-import { useQuery } from '../../api';
 import type { VenueDetail, VenueKind } from '../../api/contract';
 import { useT } from '../../i18n/core';
 import { Button, feel, IconButton, pressOf, Wait } from '../../kit';
 import { router } from '../../shell/app';
+import { useDishes } from './album';
 import { copy } from './copy';
 import { Dishes } from './Dish';
 import { Still } from './menu-art';
@@ -41,7 +41,7 @@ function None({ venue }: { venue: VenueDetail }) {
 function Taste({ venue }: { venue: VenueDetail }) {
   const t = useT(copy);
   const m = useT(menuCopy);
-  const menu = useQuery('venues.menu', { venueId: venue.id });
+  const menu = useDishes(venue.id);
   const [chosen, setChosen] = useState<Chosen | null>(null);
   const all = useMemo(() => (menu.data ?? []).flatMap(({ name, items }) => items.map((dish) => ({ dish, section: name }))), [menu.data]);
   const shown = useMemo(() => {

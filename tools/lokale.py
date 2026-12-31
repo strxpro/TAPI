@@ -2,14 +2,18 @@
 """
 Real places of a town, from the research to the app.
 
-    python3 tools/lokale.py <folder with skoczow.json, krakow.json … and the photographs beside them>
+    python3 tools/lokale.py <folder with skoczow.json, krakow.json … and the photographs beside them> [town …]
 
 Writes src/view/assets/lokale/: `<town>.json` (what we know of every place, the same text the panel can import), one `<town>.ts` with
 its photographs, the photographs themselves and `spis.ts`, the list of towns the demo reads. Run it again when the research changes.
+With names of towns (`skoczow`) only those are made again.
 
-One photograph of a place travels inside the app, a place that sent its own keeps them all. `LOOK` says what stands in front of it.
+One photograph of a place travels inside the app, `LOOK` says which and what stands in front of it. All the others, and those of dishes,
+go to assets/foto/<town>/ and come from the net (src/view/config/foto.ts). A dish says `"photo": "<file without its ending>"`: one of the
+`photos` of the place, or of its `dishPhotos`, which are not in the gallery on their own.
 """
 import io
+import hashlib
 import json
 import re
 import shutil
@@ -18,8 +22,14 @@ from pathlib import Path
 
 from PIL import Image
 
-OUT = Path(__file__).resolve().parent.parent / 'src/view/assets/lokale'
-FIRST_KB, MORE_KB, CUT_KB = 14, 10, 13
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / 'src/view/assets/lokale'
+FOTO = ROOT / 'assets/foto'
+FIRST_KB, CUT_KB = 14, 13
+# A photograph of the place itself has more in it than a plate.
+PLACE_KB = 22
+# From the net: the shorter side in pixels and the most kilobytes.
+GALLERY, DISH = (820, 78), (560, 40)
 
 # Towns whose guests should see it as „the nearest places”: ids of src/view/api/towns/list.ts, the test knows them.
 NEAR = {
@@ -30,14 +40,17 @@ NEAR = {
     'it-santa-teresa-gallura': 'it-palau it-la-maddalena it-arzachena it-olbia it-aglientu it-tempio-pausania it-trinita-d-agultu-e-vignola',
 }
 
+NAMES = {'pl-skoczow': 'Skoczów', 'pl-krakow': 'Kraków', 'pl-cieszyn': 'Cieszyn', 'pl-pszczyna': 'Pszczyna', 'it-santa-teresa-gallura': 'Santa Teresa Gallura'}
+MOOD = {'pl': 'zdjęcie poglądowe', 'en': 'illustrative photo', 'it': 'foto indicativa'}
+
 # `first`: which photograph stands on the card. `cut`: what stands in front of it: another file („own”), a thing of the samples,
-# or „-cut”, a thing cut out of this very photograph (`<photo>-cut.png` beside it). `dishes`: whose picture it is in the menu.
+# or „-cut”, a thing cut out of this very photograph (`<photo>-cut.png` beside it).
 PIZZA = {'pin': [0.6, 0.76, 0.98], 'full': [0.56, 0.66, 1.0]}
 THING = {'pin': [0.7, 0.8, 0.72], 'full': [0.66, 0.68, 0.8]}
 LOOK = {
-    'zamkowa': {'first': 2, 'cut': 'zamkowa-1', 'pose': PIZZA, 'grounds': {1: '#ffc93d', 4: '#ff8a66', 7: '#7fd0ff'}, 'dishes': {1: 'Zamkowa I', 4: 'Verde', 7: 'Margharita'}},
+    'zamkowa': {'first': 2, 'cut': 'zamkowa-1', 'pose': PIZZA, 'grounds': {1: '#ffc93d', 4: '#ff8a66', 7: '#7fd0ff'}},
     'english-pub': {'first': 1, 'cut': '-cut'},
-    'muzeum-morcinka': {'first': 2, 'cut': '-cut'},
+    'muzeum-morcinka': {'first': 1, 'cut': 'muzeum-morcinka-2-cut', 'pose': {'pin': [0.52, 0.82, 0.86], 'full': [0.5, 0.74, 0.86]}},
     'terrazza-di-dante': {'first': 2, 'cut': '-cut'},
     'kawiarnia-2-pietro': {'first': 2, 'cut': 'sample/rzecz-kawa', 'pose': THING},
     'cukiernia-bajka': {'first': 2, 'cut': 'sample/rzecz-tort', 'pose': THING},
@@ -64,7 +77,10 @@ WORDS = {
         'it': 'La terrazza è proprio sulla piazza, in centro. In carta soprattutto mare: ostriche, cozze, polpo con patate. Il bar apre alle 10:00, la cucina a mezzogiorno.',
     }},
 }
-PICTURES = {'il-baretto-1': {'pl': 'Napój z miętą i limonką w słoiku', 'en': 'A jar with mint and lime', 'it': 'Una bevanda con menta e lime in un barattolo'}}
+PICTURES = {
+    'il-baretto-1': {'pl': 'Napój z miętą i limonką w słoiku', 'en': 'A jar with mint and lime', 'it': 'Una bevanda con menta e lime in un barattolo'},
+    'il-baretto-2': {'pl': 'Szklanka z miętą, lodem i limonką', 'en': 'A glass with mint, ice and lime', 'it': 'Un bicchiere con menta, ghiaccio e lime'},
+}
 DRINKS = ('Mojito w słoiku', 'Wina')
 
 
@@ -106,6 +122,20 @@ def small(image, short, most_kb):
         short = round(short * 0.85)
 
 
+def opened(path, ground=None):
+    """Without a background it lies on `ground`."""
+    picture = Image.open(path)
+    if ground:
+        on = Image.new('RGBA', picture.size, ground)
+        on.alpha_composite(picture.convert('RGBA'))
+        picture = on
+    return picture.convert('RGB')
+
+
+def mean(picture):
+    return hexed(picture.resize((1, 1), Image.BOX).getpixel((0, 0)))
+
+
 def hexed(rgb):
     return '#%02x%02x%02x' % tuple(rgb[:3])
 
@@ -120,36 +150,54 @@ def town(folder, path):
     into = OUT / slug
     shutil.rmtree(into, ignore_errors=True)
     into.mkdir(parents=True)
+    foto = FOTO / slug
+    shutil.rmtree(foto, ignore_errors=True)
+    foto.mkdir(parents=True)
     files = []
 
     def keep(name, data):
         (into / f'{name}.avif').write_bytes(data)
         files.append(name)
 
+    def send(name, data):
+        """Its name carries what is in it, so a phone that kept the old picture asks for the new one."""
+        file = f"{name}-{hashlib.sha1(data).hexdigest()[:6]}.avif"
+        (foto / file).write_bytes(data)
+        return f'foto/{slug}/{file}'
+
+    def told(p, picture, ground, size):
+        # Of the venue itself: with a label it is a visualisation, without one a photograph it gave us.
+        kind = p['kind'] if p['kind'] != 'own' else 'render' if p.get('label') else 'place'
+        if p['kind'] == 'place' and not (p.get('license') and p['author'] and p['source']):
+            raise SystemExit(f"{p['file']}: a photograph of the place needs its author, licence and page")
+        return {
+            'id': Path(p['file']).stem, 'w': size[0], 'h': size[1], 'color': ground or p.get('color') or mean(picture), 'focal': p.get('focal') or {'x': 0.5, 'y': 0.5}, 'kind': kind,
+            'label': p['what'] if kind == 'place' else p.get('label') or MOOD, 'about': p['what'], 'author': None if kind == 'render' else p['author'],
+            **({'license': p['license']} if kind != 'render' and str(p.get('license')).startswith('CC') else {}), 'url': None if kind == 'render' else p['source'],
+        }
+
+    def far(p, ground, room):
+        picture = opened(folder / p['file'], ground)
+        data, size = small(picture, *room)
+        return {**told(p, picture, ground, size), 'ref': send(Path(p['file']).stem, data)}
+
     made = []
     for place in places:
         key, look = place['id'], LOOK.get(place['id'], {})
-        own = [p for p in place['photos'] if p['kind'] == 'own']
         first = look.get('first', 1) - 1
-        order = [first, *(n for n in range(len(place['photos'])) if n != first)] if own else [first]
+        order = [first, *(n for n in range(len(place['photos'])) if n != first)]
         photos = []
         for n in order:
             p = place['photos'][n]
             name = Path(p['file']).stem
-            picture = Image.open(folder / p['file'])
-            ground = look.get('grounds', {}).get(n + 1)
-            if ground:
-                on = Image.new('RGBA', picture.size, ground)
-                on.alpha_composite(picture.convert('RGBA'))
-                picture = on
-            data, (w, h) = small(picture.convert('RGB'), 760 if n == first else 620, FIRST_KB if n == first else MORE_KB)
+            ground = look.get('grounds', {}).get(n + 1) or p.get('ground')
+            if n != first:
+                photos.append(far(p, ground, GALLERY))
+                continue
+            picture = opened(folder / p['file'], ground)
+            data, size = small(picture, 760, PLACE_KB if p['kind'] == 'place' else FIRST_KB)
             keep(name, data)
-            photo = {
-                'id': name, 'w': w, 'h': h, 'color': ground or p['color'], 'focal': p['focal'], 'kind': 'render' if own else 'mood',
-                'label': p['label'], 'about': p['what'], 'author': None if own else p['author'], 'url': None if own else p['source'],
-            }
-            if n + 1 in look.get('dishes', {}):
-                photo['dish'] = look['dishes'][n + 1]
+            photo = told(p, picture, ground, size)
             cut = look.get('cut') if n == first else None
             if cut == '-cut':
                 whole = Image.open(folder / p['file'].replace('.webp', '-cut.png'))
@@ -162,12 +210,18 @@ def town(folder, path):
                 w, h = THINGS[cut.removeprefix('sample/')]
                 photo['cut'] = {'ref': cut, 'w': w, 'h': h, 'pose': look['pose']}
             elif cut:
-                whole = Image.open(folder / place['photos'][0]['file'].replace(Path(place['photos'][0]['file']).stem, cut)).convert('RGBA')
+                whole = Image.open(next((folder / slug).glob(f'{cut}.*'))).convert('RGBA')
                 box = whole.getchannel('A').point(lambda a: 255 if a > 150 else 0).getbbox()
                 data, (cw, ch) = small(whole.crop(box), 620, CUT_KB)
-                keep(f'{cut}-cut', data)
-                photo['cut'] = {'ref': f'{cut}-cut', 'w': cw, 'h': ch, 'pose': look['pose']}
+                keep(f'{cut.removesuffix("-cut")}-cut', data)
+                photo['cut'] = {'ref': f'{cut.removesuffix("-cut")}-cut', 'w': cw, 'h': ch, 'pose': look['pose']}
             photos.append(photo)
+        dishes = [far(p, p.get('ground'), DISH) for p in place.get('dishPhotos', [])]
+        shown = {photo['id'] for photo in [*photos, *dishes]}
+        for section in place['menu']:
+            for item in section['items']:
+                if item.get('photo') and item['photo'] not in shown:
+                    raise SystemExit(f"{key}: {item['name']['pl']} asks for a photograph {item['photo']} that nobody described")
         logo = None
         if place.get('logo'):
             square = Image.open(folder / place['logo']['file'].replace('.svg', '-kwadrat.png')).convert('RGB')
@@ -188,7 +242,7 @@ def town(folder, path):
             'booking': place['booking'] and {'url': place['booking']['url'], 'note': place['booking']['note']},
             'tagline': place['line'], 'about': place['about'], 'hue': place['hue'], 'alcohol': place['alcoholShop'],
             'checkedOn': max(one['date'] for one in place['sources']), 'sources': [{'name': name, 'url': url} for name, url in sources.items()],
-            'photos': photos, 'logo': logo,
+            'photos': photos, 'dishPhotos': dishes, 'logo': logo,
         }))
     (OUT / f'{slug}.json').write_text(json.dumps(made, ensure_ascii=False, separators=(',', ':')) + '\n')
     names = [(f'p{n}', name) for n, name in enumerate(files)]
@@ -198,15 +252,22 @@ def town(folder, path):
               '  // JSON knows no closed lists.', '  places: places as unknown as ListedPlace[],', '  files: {',
               *(f"    '{name}': {short}," for short, name in names), '  },', '};', '']
     (OUT / f'{slug}.ts').write_text('\n'.join(lines))
-    weight = sum(f.stat().st_size for f in into.iterdir())
-    print(f'{town_id:28} {len(made):2} places, {len(files):2} pictures, {weight // 1024} kB')
-    return town_id, slug, places[0]['town'], [place['key'] for place in made]
+    weight, net = (sum(f.stat().st_size for f in where.iterdir()) // 1024 for where in (into, foto))
+    print(f'{town_id:28} {len(made):2} places, {len(files):2} pictures, {weight} kB, from the net {len(list(foto.iterdir()))}, {net} kB')
 
 
 def main():
     folder = Path(sys.argv[1])
     OUT.mkdir(parents=True, exist_ok=True)
-    towns = [town(folder, path) for path in sorted(folder.glob('*.json')) if path.stem != 'package']
+    only = set(sys.argv[2:])
+    for path in sorted(folder.glob('*.json')):
+        if path.stem != 'package' and (not only or path.stem in only):
+            town(folder, path)
+    # The list speaks of every town that is in the app, also of those nobody touched now.
+    towns = []
+    for path in sorted(OUT.glob('*.json')):
+        places = json.loads(path.read_text())
+        towns.append((places[0]['town'], path.stem, NAMES[places[0]['town']], [place['key'] for place in places]))
     lines = ['/** Made by tools/lokale.py. Never edited by hand. Real places of these towns: `demo/seed/packs.ts` reads them when somebody looks there. */',
              "import type { TownRef } from '../../api/contract';", "import type { ListedPlace } from '../../api/demo/seed/listed';", '',
              'export interface ListedTown {', '  town: TownRef;', '  /** Its own guests, and those of the towns around who have nothing nearer. */', '  towns: string;',

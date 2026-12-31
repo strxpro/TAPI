@@ -10,7 +10,7 @@ import p6 from './santa-teresa-gallura/petite-patisserie-1.avif';
 import p7 from './santa-teresa-gallura/porta-dei-venti-1.avif';
 import p8 from './santa-teresa-gallura/enoteca-la-bottega-1.avif';
 import p9 from './santa-teresa-gallura/isola-del-gioiello-1.avif';
-import p10 from './santa-teresa-gallura/torre-longonsardo-1.avif';
+import p10 from './santa-teresa-gallura/torre-longonsardo-wieza.avif';
 import type { ListedPlace } from '../../api/demo/seed/listed';
 
 export default {
@@ -27,6 +27,6 @@ export default {
     'porta-dei-venti-1': p7,
     'enoteca-la-bottega-1': p8,
     'isola-del-gioiello-1': p9,
-    'torre-longonsardo-1': p10,
+    'torre-longonsardo-wieza': p10,
   },
 };

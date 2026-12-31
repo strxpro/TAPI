@@ -1,6 +1,7 @@
 /** Files of the demo: sample photos built into the app, and what the person added, kept on the phone. */
 import { VOICE_ENDINGS, voiceMime } from '../../../bridge/voice';
 import { LIMITS, TALK } from '../../config/business';
+import { fotoUrl } from '../../config/foto';
 import { ApiError, type MediaClient, type NewPhoto, type UploadPurpose, type Voice } from '../contract';
 import { endingOf, menuPdf, redraw } from '../picture';
 import { fail, invalid, newId, overLimit, type Ctx } from './context';
@@ -134,7 +135,7 @@ export function createDemoMedia({ storage, shrink = shrinkInBrowser, context, tr
       return voice;
     },
     async url(ref) {
-      const sample = sampleUrl(ref) ?? listedUrl(ref) ?? sampleVoiceUrl(ref);
+      const sample = sampleUrl(ref) ?? listedUrl(ref) ?? fotoUrl(ref) ?? sampleVoiceUrl(ref);
       if (sample !== null) return sample;
       const ctx = context();
       const upload = ctx.db.get('uploads', ref);

@@ -1,6 +1,6 @@
 # Zdjęcia przykładowe
 
-26 zdjęć, 10 rzeczy wyciętych ze zdjęć (`wycinek-…`, przezroczyste tło) i 10 rzeczy do kategorii i pustych miejsc (`rzecz-…`). Razem 1.4 MB, limit 1,7 MB. Każdy obejrzany na jasnym i na ciemnym tle.
+26 zdjęć, 10 rzeczy wyciętych ze zdjęć (`wycinek-…`, przezroczyste tło) i 10 rzeczy do kategorii i pustych miejsc (`rzecz-…`). W aplikacji razem 1,1 MB: zdjęcie waży najwyżej 28–32 kB. Gdzie jest `.avif`, aplikacja bierze jego, a `.webp` o tej samej nazwie i tych samych wymiarach zostaje dla strony (`web/`, obrazek do udostępniania nie czyta AVIF) i nie wchodzi do pliku aplikacji. Każdy obejrzany na jasnym i na ciemnym tle.
 
 - `photos.json`: lista zdjęć (`id`, plik, wymiary, temat, kolor, `hue`: odcień policzony przez `src/view/api/tint.ts`, `focal`: punkt, który zostaje przy cięciu, `cut`: rzecz przed oknem) i rzeczy (`things`).
 - `outlines.json`: obrysy rzeczy i wycinków jako ścieżki SVG w wymiarach pliku. Do pustych miejsc „tu wkleisz swoje”.
@@ -16,32 +16,32 @@ Co zmienione: wszystkie przycięte i zmniejszone, część ma lekko zmienioną j
 
 | Plik | Co na nim jest | Wymiary | Waga | Źródło |
 |---|---|---|---|---|
-| kawiarnia-1.webp | Zielona boazeria, dwie lampy i marmurowy stolik w kawiarni | 823 × 1289 | 66 KB | https://www.pexels.com/photo/13959380/ |
+| kawiarnia-1.avif | Zielona boazeria, dwie lampy i marmurowy stolik w kawiarni | 823 × 1289 | 26 KB | https://www.pexels.com/photo/13959380/ |
 | kawiarnia-2.webp | Serduszko w mleku, różowa filiżanka z góry | 640 × 647 | 22 KB | https://www.pexels.com/photo/36094445/ |
-| piekarnia-1.webp | Bułki cynamonowe na blasze, z góry | 960 × 970 | 51 KB | https://www.pexels.com/photo/35968816/ |
-| wieczor-1.webp | Świece i różowe hortensje na stole | 960 × 1354 | 48 KB | https://www.pexels.com/photo/35981643/ |
-| ramen-1.webp | Ramen z jajkiem na pomarańczowym stole, z góry | 1000 × 987 | 51 KB | https://www.pexels.com/photo/36511368/ |
-| pizza-1.webp | Pizzerka w czerwonej chustce podrzuca ciasto | 960 × 1382 | 56 KB | https://www.pexels.com/photo/41049112/ |
+| piekarnia-1.avif | Bułki cynamonowe na blasze, z góry | 960 × 970 | 24 KB | https://www.pexels.com/photo/35968816/ |
+| wieczor-1.avif | Świece i różowe hortensje na stole | 960 × 1354 | 25 KB | https://www.pexels.com/photo/35981643/ |
+| ramen-1.avif | Ramen z jajkiem na pomarańczowym stole, z góry | 1000 × 987 | 22 KB | https://www.pexels.com/photo/36511368/ |
+| pizza-1.avif | Pizzerka w czerwonej chustce podrzuca ciasto | 960 × 1382 | 25 KB | https://www.pexels.com/photo/41049112/ |
 | pizza-2.webp | Pizza neapolitańska wyjęta z pieca | 660 × 825 | 29 KB | https://www.pexels.com/photo/13946695/ |
-| lody-1.webp | Lody w wafelku na tle błękitu | 900 × 1202 | 23 KB | https://www.pexels.com/photo/9227762/ |
-| winyle-1.webp | Skrzynki pełne płyt pod turkusową ścianą | 823 × 858 | 62 KB | https://www.pexels.com/photo/13125962/ |
-| ksiazki-1.webp | Wysoka, jasna księgarnia ze złotymi lampami | 772 × 780 | 68 KB | https://www.pexels.com/photo/3952071/ |
-| ksiazki-2.webp | Miodowa kanapa i regały w księgarni | 542 × 677 | 33 KB | https://www.pexels.com/photo/30574285/ |
-| burger-1.webp | Burger na talerzu niesionym na dłoni, żółte tło | 1000 × 1438 | 43 KB | https://www.pexels.com/photo/16767766/ |
+| lody-1.avif | Lody w wafelku na tle błękitu | 900 × 1202 | 16 KB | https://www.pexels.com/photo/9227762/ |
+| winyle-1.avif | Skrzynki pełne płyt pod turkusową ścianą | 823 × 858 | 25 KB | https://www.pexels.com/photo/13125962/ |
+| ksiazki-1.avif | Wysoka, jasna księgarnia ze złotymi lampami | 772 × 780 | 26 KB | https://www.pexels.com/photo/3952071/ |
+| ksiazki-2.avif | Miodowa kanapa i regały w księgarni | 542 × 677 | 24 KB | https://www.pexels.com/photo/30574285/ |
+| burger-1.avif | Burger na talerzu niesionym na dłoni, żółte tło | 1000 × 1438 | 25 KB | https://www.pexels.com/photo/16767766/ |
 | burger-2.webp | Burger z frytkami na czerwonym tle | 583 × 729 | 26 KB | https://www.pexels.com/photo/16767767/ |
-| ogrod-1.webp | Ogród z lampkami: białe krzesła i fioletowe kwiaty | 806 × 1209 | 67 KB | https://www.pexels.com/photo/29190252/ |
+| ogrod-1.avif | Ogród z lampkami: białe krzesła i fioletowe kwiaty | 806 × 1209 | 27 KB | https://www.pexels.com/photo/29190252/ |
 | ogrod-2.webp | Stoliki w ogrodzie pod girlandą światełek | 514 × 643 | 31 KB | https://www.pexels.com/photo/9843184/ |
-| scena-1.webp | Mikrofon w różowych i fioletowych światłach sceny | 1000 × 1010 | 33 KB | https://www.pexels.com/photo/4269570/ |
+| scena-1.avif | Mikrofon w różowych i fioletowych światłach sceny | 1000 × 1010 | 24 KB | https://www.pexels.com/photo/4269570/ |
 | scena-2.webp | Zespół jazzowy na małej scenie | 720 × 900 | 17 KB | https://www.pexels.com/photo/9419224/ |
-| wydarzenie-targ.webp | Warzywa i pomidorki w kilku kolorach na straganie | 433 × 483 | 42 KB | https://www.pexels.com/photo/31979013/ |
-| wydarzenie-film.webp | Rzędy czerwonych foteli w kinie | 640 × 647 | 21 KB | https://www.pexels.com/photo/7991582/ |
-| oferta-lemoniada.webp | Lemoniada z cytryną i miętą w wysokiej szklance | 640 × 826 | 20 KB | https://www.pexels.com/photo/27548800/ |
-| oferta-ciasto.webp | Sernik z sosem truskawkowym w ostrym słońcu | 640 × 802 | 25 KB | https://www.pexels.com/photo/33980034/ |
+| wydarzenie-targ.avif | Warzywa i pomidorki w kilku kolorach na straganie | 433 × 483 | 23 KB | https://www.pexels.com/photo/31979013/ |
+| wydarzenie-film.avif | Rzędy czerwonych foteli w kinie | 640 × 647 | 14 KB | https://www.pexels.com/photo/7991582/ |
+| oferta-lemoniada.avif | Lemoniada z cytryną i miętą w wysokiej szklance | 640 × 826 | 15 KB | https://www.pexels.com/photo/27548800/ |
+| oferta-ciasto.avif | Sernik z sosem truskawkowym w ostrym słońcu | 640 × 802 | 19 KB | https://www.pexels.com/photo/33980034/ |
 | miasto-mariacki.webp | Kościół Mariacki na Rynku Głównym w Krakowie | 480 × 591 | 26 KB | https://www.pexels.com/photo/46273/ |
 | miasto-wawel.webp | Katedra na Wawelu | 433 × 534 | 25 KB | https://www.pexels.com/photo/4552456/ |
 | miasto-wisla.webp | Łabędzie na Wiśle w Krakowie po zachodzie słońca | 480 × 593 | 22 KB | https://www.pexels.com/photo/37115347/ |
-| miasto-panorama.webp | Zachód słońca i balon widokowy nad Krakowem | 600 × 741 | 10 KB | https://www.pexels.com/photo/37569463/ |
-| miasto-florianska.webp | Ulica Floriańska w Krakowie rano, latarnia i wieże Mariackie | 560 × 694 | 18 KB | https://www.pexels.com/photo/971512/ |
+| miasto-panorama.avif | Zachód słońca i balon widokowy nad Krakowem | 600 × 741 | 8 KB | https://www.pexels.com/photo/37569463/ |
+| miasto-florianska.avif | Ulica Floriańska w Krakowie rano, latarnia i wieże Mariackie | 560 × 694 | 13 KB | https://www.pexels.com/photo/971512/ |
 | wycinek-kawa.webp | Filiżanka kawy z góry | 600 × 573 | 25 KB | https://www.pexels.com/photo/544113/ |
 | wycinek-croissanty.webp | Dwa croissanty | 700 × 497 | 32 KB | https://www.pexels.com/photo/5436438/ |
 | wycinek-swieca.webp | Świeca na mosiężnym kole | 342 × 620 | 19 KB | https://www.pexels.com/photo/8085960/ |

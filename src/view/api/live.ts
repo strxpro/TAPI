@@ -22,6 +22,7 @@ import {
 } from './contract';
 import { VOICE_ENDINGS, voiceMime } from '../../bridge/voice';
 import { TALK } from '../config/business';
+import { fotoUrl } from '../config/foto';
 import { BUILDING, underConstruction } from './building';
 import { leave } from './goodbye';
 import { endingOf, menuPdf, redraw } from './picture';
@@ -247,6 +248,8 @@ export function createLive({ url, key, auth, fetch: ask = (input, init) => fetch
         }
       },
       async url(ref) {
+        const foto = fotoUrl(ref);
+        if (foto) return foto;
         const file = place(ref);
         if (!file) throw new ApiError('not_found', {});
         const { bucket, path } = file;

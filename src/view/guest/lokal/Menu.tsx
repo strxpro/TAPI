@@ -12,6 +12,7 @@ import type { ScreenProps } from '../../shell/routes';
 import { barwa } from '../../theme';
 import { knownVenue } from '../miasto/known';
 import { copy } from './copy';
+import { useDishes } from './album';
 import { Dishes, NearContext, usePrice, type Place } from './Dish';
 import type { Shown } from './Head';
 import { InFrame } from './InFrame';
@@ -32,7 +33,7 @@ export default function Menu({ params, entryKey }: ScreenProps<'guest.menu'>) {
   const box = useRef<HTMLDivElement>(null);
   useScroll(entryKey, box);
   const venue = useQuery('venues.get', { venueId });
-  const menu = useQuery('venues.menu', { venueId });
+  const menu = useDishes(venueId);
   const known: Shown | null = venue.data ?? knownVenue(venueId);
   useLight(entryKey, known);
   const count = menu.data ? dishesOf(menu.data).length : 0;

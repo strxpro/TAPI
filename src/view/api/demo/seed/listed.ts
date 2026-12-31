@@ -19,14 +19,23 @@ interface ListedPhoto {
   label: L10n;
   about: L10n;
   author: string | null;
+  license?: string;
   url: string | null;
-  /** The Polish name of the dish in its menu this picture shows. */
-  dish?: string;
+  /** From the net (`config/foto.ts`). Left out: a file of the town, inside the app. */
+  ref?: string;
   cut?: { ref: string; w: number; h: number; at?: PhotoCut['at']; pose?: PhotoCut['pose'] };
 }
-/** As the panel takes it from a file, with every field said, and the pictures that came with the app. */
-export interface ListedPlace extends Required<ListedInput> {
+interface Pictures {
   photos: ListedPhoto[];
+  /** Only of dishes: the gallery takes them from the menu. */
+  dishPhotos: ListedPhoto[];
+}
+type Item = NonNullable<ListedInput['menu']>[number]['items'][number] & { /** The id of one of the pictures of the place. */ photo?: string };
+interface Menu {
+  menu: { section: L10n; items: Item[] }[];
+}
+/** As the panel takes it from a file, with every field said, and the pictures that came with the app. */
+export interface ListedPlace extends Omit<Required<ListedInput>, 'menu'>, Menu, Pictures {
   logo: { id: string; w: number; h: number; color: string } | null;
 }
 
@@ -54,9 +63,9 @@ function levelOf({ kind, menu = [] }: ListedInput, spend: Record<1 | 2 | 3, numb
   return ([1, 2] as const).find((level) => usual <= (spend[level] + spend[(level + 1) as 2 | 3]) / 2) ?? 3;
 }
 
-function photoOf({ id, w, h, color, focal, kind, label, about, author, url, cut }: ListedPhoto, hue: number | null): Photo {
+function photoOf({ id, ref, w, h, color, focal, kind, label, about, author, license, url, cut }: ListedPhoto, hue: number | null): Photo {
   return {
-    id: `photo-${id}`, ref: PREFIX + id, width: w, height: h, color, focal, hue, about, source: { kind, label, author, url },
+    id: `photo-${id}`, ref: ref ?? PREFIX + id, width: w, height: h, color, focal, hue, about, source: { kind, label, author, ...(license && { license }), url },
     cut: cut ? { ref: cut.ref.includes('/') ? cut.ref : PREFIX + cut.ref, width: cut.w, height: cut.h, ...(cut.at && { at: cut.at }), ...(cut.pose && { pose: cut.pose }) } : null,
   };
 }
@@ -73,15 +82,16 @@ export const listedCard = (v: ListedInput, country: CountryCode) => ({
     booking: v.booking?.url || v.booking?.note ? v.booking : null, phone2: v.phone2 ?? null, approx: v.approx === true, months: v.months ?? null,
   },
 });
-function pictureOf({ photos, hue }: ListedInput & Partial<Pick<ListedPlace, 'photos'>>, dish: string): Photo | null {
-  const found = photos?.find((photo) => photo.dish === dish);
+function pictureOf({ photos = [], dishPhotos = [], hue }: Pick<ListedInput, 'hue'> & Partial<Pictures>, item: Item): Photo | null {
+  const found = item.photo ? [...photos, ...dishPhotos].find(({ id }) => id === item.photo) : undefined;
   return found ? photoOf(found, hue ?? null) : null;
 }
-export const listedMenu = (v: ListedInput & Partial<Pick<ListedPlace, 'photos'>>) => (v.menu ?? []).map((section, s) => ({
+/** The panel knows no pictures: they come with the app. */
+export const listedMenu = (v: Pick<ListedInput, 'key' | 'hue'> & Partial<Menu & Pictures>) => (v.menu ?? []).map((section, s) => ({
   id: `m-${v.key}-${s}`, name: section.section,
   items: section.items.map((item, i) => ({
     id: `m-${v.key}-${s}-${i}`, name: item.name, note: item.note ?? NOTHING, priceGrosze: item.price === null ? null : Math.round(item.price * 100),
-    discount: null, allergens: null, diet: item.diet ?? [], photo: pictureOf(v, item.name.pl), available: true, alcohol: item.alcohol === true,
+    discount: null, allergens: null, diet: item.diet ?? [], photo: pictureOf(v, item), available: true, alcohol: item.alcohol === true,
   })),
 }));
 
