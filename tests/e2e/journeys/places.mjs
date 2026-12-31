@@ -38,6 +38,9 @@ export const WORLDS = ['guest', 'biz', 'admin'];
 /** For somebody signed in there is nothing to do here: these two answer and close by themselves. */
 export const DOORS = ['sign-in', 'terms'];
 
+/** A sheet that reads what the screen under it has already asked for. */
+export const OVER = { 'talk-who': 'guest.talk' };
+
 /** Every parameter in the type is optional. */
 export const free = (type) => !/\w: /.test(type.replace(/^\{ params: ([\s\S]*); result: .*$/, '$1').replace(/\w+\?: [^;}]+/g, ''));
 

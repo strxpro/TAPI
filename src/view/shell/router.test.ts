@@ -108,6 +108,14 @@ describe('router', () => {
     assert.equal(router.screen.name, 'biz.today');
   });
 
+  test('a tab of the city is reached from the panel over a venue as well', () => {
+    const router = new Router({ world: 'biz' });
+    router.openSheet('me', {}, { restore: true });
+    router.select('guest.tap');
+    assert.deepEqual([router.world, router.tab, router.nav.sheets.length], ['guest', 'guest.tap', 0]);
+    router.enter('biz');
+    assert.throws(() => router.select('guest.tap'), /another world/);
+  });
   test('a link to the profile opens the panel, from another world too', () => {
     const router = new Router({ world: 'biz' });
     router.open({ name: 'guest.me', params: {} });

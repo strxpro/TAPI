@@ -163,7 +163,7 @@ export async function play(h, { seed, world = 'guest', ms = 60_000, faults = 0, 
 
 /** No monkey: every screen and sheet of one world, opened once and looked at, at the top and at the end of the page. */
 export async function tour(h, { world, picture = async () => null, only = null }) {
-  const { DOORS, paramsOf, real, ROUTES, SHEETS, worldOf } = await import('../journeys/places.mjs');
+  const { DOORS, OVER, paramsOf, real, ROUTES, SHEETS, worldOf } = await import('../journeys/places.mjs');
   const params = paramsOf(await real(h));
   await h.page.evaluate(install);
   await h.page.evaluate((name) => void globalThis.__shell.worlds.enter(name), world);
@@ -203,6 +203,10 @@ export async function tour(h, { world, picture = async () => null, only = null }
   }
   await h.page.evaluate((tab) => void globalThis.__shell.router.select(tab), TABS[world][0]);
   for (const name of Object.keys(SHEETS).filter((one) => !DOORS.includes(one) && params[one] !== null && (worldOf(one) ?? 'guest') === world && wanted(one))) {
+    if (OVER[name]) {
+      await h.page.evaluate(([to, given]) => void globalThis.__shell.router.open({ name: to, params: given }), [OVER[name], params[OVER[name]]]);
+      await h.wait(1200);
+    }
     const key = await h.page.evaluate(([to, given]) => globalThis.__shell.sheets.open(to, given), [name, params[name] ?? {}]);
     await h.wait(400);
     await check(name);

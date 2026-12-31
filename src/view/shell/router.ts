@@ -230,6 +230,8 @@ export class Router {
 
   /** The bottom bar. The tab that is already open goes to its beginning; there it says `reselect`. */
   select(tab: Tab): void {
+    const panel = this.#nav.sheets.filter(isPanel);
+    if (panel.length && this.world !== 'guest' && worldOf(tab) === 'guest') return this.#toCity({ name: tab, params: {} } as Place, panel);
     this.#mustBeHere(tab);
     if (tab === PANEL_TAB) {
       if (this.#nav.sheets.some(isPanel)) return this.#onReselect.forEach((listener) => listener(tab));
