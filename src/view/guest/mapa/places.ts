@@ -65,3 +65,6 @@ export function useDiscovery(pins: readonly VenuePin[]): Discovery {
     return { quarters: { seen, all }, places: { seen: pins.filter((pin) => pin.visited).length, all: pins.length }, share: all ? seen / all : 0 };
   }, [fog, counted, pins]);
 }
+
+/** "5,0": always with one digit, so that the pins, the list and the card say the same. */
+export const stars = (value: number, locale: string): string => value.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });

@@ -9,6 +9,9 @@ import { copy } from './copy';
 export type Pose = 'away' | 'low' | 'tiles' | 'all';
 /** How much of the panel is seen over the menu, px. */
 export const HEAD = 56;
+/** The space above and below the tiles; and how far one of them may reach towards the menu, px. */
+const RAIL = 18;
+const SPARE = 38;
 export const tilesHeight = (tile: number): number => HEAD + tile + 2;
 
 interface Props {
@@ -18,6 +21,10 @@ interface Props {
   title: string;
   /** Height of one tile, px. */
   tile: number;
+  /** What `onTaller` has asked for, given. */
+  more: number;
+  /** Large letters make the tiles taller: that much more than there is room for, px. */
+  onTaller(by: number): void;
   /** Lies on the map just above the panel and goes with it. */
   over: ReactNode;
   tiles: ReactNode;
@@ -27,7 +34,7 @@ interface Props {
   list(): ReactNode;
 }
 
-export function Panel({ ref, pose, onPose, title, tile, over, tiles, first, list }: Props) {
+export function Panel({ ref, pose, onPose, title, tile, more, onTaller, over, tiles, first, list }: Props) {
   const t = useT(copy);
   const root = useRef<HTMLDivElement>(null);
   const foot = useRef<HTMLSpanElement>(null);
@@ -41,7 +48,7 @@ export function Panel({ ref, pose, onPose, title, tile, over, tiles, first, list
   const [opened, setOpened] = useState(pose === 'all');
   const restOf = (which: Pose): number => {
     const { h, nav } = size.current;
-    return which === 'all' ? 0 : which === 'away' ? h + 80 : h - nav - (which === 'low' ? HEAD - 8 : tilesHeight(tile));
+    return which === 'all' ? 0 : which === 'away' ? h + 80 : h - nav - (which === 'low' ? HEAD - 8 : tilesHeight(tile + more));
   };
   const rest = useRef(restOf);
   useLayoutEffect(() => {
@@ -60,12 +67,23 @@ export function Panel({ ref, pose, onPose, title, tile, over, tiles, first, list
     watch.observe(el);
     return () => watch.disconnect();
   }, [y]);
+  const taller = useRef(onTaller);
+  useLayoutEffect(() => {
+    taller.current = onTaller;
+  });
+  useEffect(() => {
+    const el = rail.current;
+    if (!el) return;
+    const watch = new ResizeObserver(() => taller.current(clamp(el.offsetHeight - RAIL - tile - SPARE, 0, 64)));
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [tile]);
   const poseNow = useRef(pose);
   useEffect(() => {
     poseNow.current = pose;
     if (pose === 'all') setOpened(true);
     y.tune(pose === 'away' ? SPRINGS.shrink : SPRINGS.tab).to(rest.current(pose));
-  }, [pose, tile, y]);
+  }, [pose, tile, more, y]);
 
   useEffect(() => {
     const draw = () => {
@@ -76,8 +94,9 @@ export function Panel({ ref, pose, onPose, title, tile, over, tiles, first, list
       const open = 1 - clamp(y.p / Math.max(1, rest.current('tiles')), 0, 1);
       const quick = smooth(open, 0.02, 0.3);
       if (rail.current) {
-        rail.current.style.opacity = (1 - quick).toFixed(3);
-        rail.current.style.visibility = quick > 0.99 ? 'hidden' : 'visible';
+        const down = smooth(y.p, rest.current('tiles') + 20, rest.current('low'));
+        rail.current.style.opacity = ((1 - quick) * (1 - down)).toFixed(3);
+        rail.current.style.visibility = quick > 0.99 || down > 0.99 ? 'hidden' : 'visible';
       }
       if (long.current) {
         long.current.style.opacity = quick.toFixed(3);

@@ -20,7 +20,7 @@ import { startGoing, useGoing } from './going';
 import { GoingBar } from './GoingBar';
 import { useNews } from './news';
 import { HEAD, Panel, tilesHeight, type Pose } from './Panel';
-import { CATEGORIES, CATEGORY_KIND, closestFirst, extrasOf, inCity, isPlain, NO_FILTER, passes, useDiscovery, usePlaces, type Filter } from './places';
+import { CATEGORIES, CATEGORY_KIND, closestFirst, extrasOf, inCity, isPlain, NO_FILTER, passes, stars, useDiscovery, usePlaces, type Filter } from './places';
 import { Ring } from './Ring';
 import { formOf, Sign, WIDTH, type Spot } from './Sign';
 import './mapa.css';
@@ -76,6 +76,7 @@ export default function Map({ params, entryKey, active }: ScreenProps<'guest.map
   const [ready, setReady] = useState(false);
   const going = useGoing();
   const tile = low ? 126 : 142;
+  const [more, setMore] = useState(0);
   /** What the phone keeps for itself: above the screen, and under the menu together with the menu. */
   const probe = useRef<HTMLSpanElement>(null);
   const [safe, setSafe] = useState({ top: 0, nav: 102 });
@@ -108,7 +109,7 @@ export default function Map({ params, entryKey, active }: ScreenProps<'guest.map
       for (const pin of shown) {
         made[pin.id] = {
           id: pin.id, name: pin.name, kind: pin.kind, hue: pin.kind, icon: KIND_ICON[pin.kind], cover: pin.cover ?? null, open: pin.open, visited: pin.visited, offer: pin.offer, sponsored: pin.sponsored, note: t('open'),
-          rating: pin.rating ? f.number(pin.rating, 1) : null,
+          rating: pin.rating ? stars(pin.rating, f.locale) : null,
           friends: here.filter((one) => one.venue?.id === pin.id).map((one) => one.person),
         };
       }
@@ -359,7 +360,7 @@ export default function Map({ params, entryKey, active }: ScreenProps<'guest.map
   const extras = extrasOf(filter);
   const seat = going ? 'away' : venue || event ? 'away' : pose;
   const top = TOP + safe.top;
-  const bottom = safe.nav + (going ? WAY : venue ? CARD : event ? 150 : (pose === 'low' ? HEAD : tilesHeight(tile)) + FLOATS);
+  const bottom = safe.nav + (going ? WAY : venue ? CARD : event ? 150 : (pose === 'low' ? HEAD : tilesHeight(tile + more)) + FLOATS);
   const myPlace = ranking.findIndex((row) => row.me) + 1;
   const { quarters, places } = discovery;
   const numbers = { q: quarters.seen, qs: quarters.all, p: places.seen, ps: places.all };
@@ -440,7 +441,7 @@ export default function Map({ params, entryKey, active }: ScreenProps<'guest.map
         </div>
 
         <Panel
-          pose={seat} onPose={setPose} title={title} tile={tile} first={nearest[0]?.id ?? ''}
+          pose={seat} onPose={setPose} title={title} tile={tile} more={more} onTaller={(by) => setMore((now) => Math.max(now, by))} first={nearest[0]?.id ?? ''}
           over={
             <>
               <button type="button" className="map-ring" data-press="" data-wait={!query.data || undefined} aria-label={`${t('progressLabel', numbers)}. ${places.seen ? '' : t('none')}`} onPointerDown={() => feel('ugiecie')} onClick={() => void uncovered()}>
@@ -508,7 +509,7 @@ function Row({ pin, turn, away }: { pin: VenuePin; turn: number; away: string | 
   const w = glossary[useLocale()];
   return (
     <VenueRow
-      id={pin.id} name={pin.name} photo={pin.cover ?? null} icon={KIND_ICON[pin.kind]} kind={[w.venueKinds[pin.kind], pin.rating ? `★ ${f.number(pin.rating, 1)}` : null].filter(Boolean).join(' · ')} open={{ text: t(pin.open ? 'open' : 'closed'), now: pin.open }} ad={pin.sponsored ? t('ad') : null}
+      id={pin.id} name={pin.name} photo={pin.cover ?? null} icon={KIND_ICON[pin.kind]} kind={[w.venueKinds[pin.kind], pin.rating ? `★ ${stars(pin.rating, f.locale)}` : null].filter(Boolean).join(' · ')} open={{ text: t(pin.open ? 'open' : 'closed'), now: pin.open }} ad={pin.sponsored ? t('ad') : null}
       place={[pin.district, away].filter(Boolean).join(' · ') || null} label={[pin.name, w.venueKinds[pin.kind], t(pin.open ? 'open' : 'closed'), away, pin.sponsored ? t('ad') : ''].filter(Boolean).join(', ')}
       morph={`venue-${pin.id}`} turn={turn} onPress={(press: Press) => router.push('guest.venue', { venueId: pin.id }, press)}
     />

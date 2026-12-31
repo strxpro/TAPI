@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fogCell } from '../config/business';
-import { cluster, splitZoom, zoomStep } from './cluster';
+import { cluster, roomAround, splitZoom, zoomStep } from './cluster';
 import { copy } from './copy';
 import { cellCentre, fogHoles, fogProgress } from './fog';
 import { alongM, distanceM, formatDistance, lengthM, partOfLine, toWorld, worldPerMetre, worldPx } from './geo';
@@ -128,4 +128,16 @@ test('the town drawn from memory: the same every time, thousands of houses insid
   for (const [ring] of walls) for (const [lng, lat] of ring!) assert.ok(Math.abs(lat - 50.053) < 0.03 && Math.abs(lng - 19.945) < 0.05);
   const names = one.features.map((f) => f.properties.name).filter(Boolean);
   assert.ok(names.includes('Floriańska') && names.includes('Szeroka'));
+});
+
+test('miejsce wokół pinezki: do najbliższej, bez wybranej, i rośnie z przybliżeniem', () => {
+  const pin = (id: string, lng: number) => ({ id, lat: RYNEK.lat, lng });
+  const pins = [pin('a', 19.9369), pin('b', 19.9379), pin('c', 19.9409)];
+  const groups = (zoom: number, selected: string | null = null) => cluster(pins, zoom, 1, selected);
+  const near = roomAround(groups(16), 16);
+  assert.equal(near.get('a'), near.get('b'), 'a pair has the same room');
+  assert.ok(near.get('c')! > near.get('b')!);
+  assert.ok(Math.abs(roomAround(groups(17), 17).get('a')! - near.get('a')! * 2) < 1);
+  assert.ok(roomAround(groups(16, 'b'), 16, 'b').get('a')! > near.get('a')!, 'the chosen one stands above, the rest need not shrink');
+  assert.equal(roomAround(cluster([pins[0]!], 16, 1), 16).get('a'), 400);
 });

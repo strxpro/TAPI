@@ -8,6 +8,7 @@ import { feel, PinShape, say } from '../../kit';
 import { distanceM, type CityMapHandle, type MapMarker } from '../../map';
 import { calm } from '../../motion';
 import { copy } from './copy';
+import { freshCells } from './fresh';
 
 const KEY = 'tapi.map.seen';
 /** Only so many fly up at once; the rest is simply open. */
@@ -16,19 +17,6 @@ const AT_ONCE = 5;
 const CLOSE = 14.3;
 const AROUND_M = 1500;
 const BURST_MS = 1500;
-
-/** Which cells this person has already seen open. A second person on the phone starts from their own. */
-export function freshCells(note: string | null, me: Id, cells: readonly string[]): string[] {
-  let seen: unknown;
-  try {
-    const kept = JSON.parse(note ?? 'null') as { me?: unknown; cells?: unknown } | null;
-    if (kept?.me === me) seen = kept.cells;
-  } catch {
-    // Written by an older version: everything is new once.
-  }
-  const known = new Set(Array.isArray(seen) ? seen : []);
-  return [...new Set(cells)].filter((cell) => !known.has(cell));
-}
 
 interface News {
   /** What the map draws: without the new places until their moment comes. */

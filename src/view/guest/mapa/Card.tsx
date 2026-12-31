@@ -10,6 +10,7 @@ import { router, sheets } from '../../shell/app';
 import { barwa } from '../../theme';
 import { rememberVenues } from '../miasto/known';
 import { copy } from './copy';
+import { stars } from './places';
 
 interface Props {
   pin: VenuePin;
@@ -147,7 +148,7 @@ export function Card({ pin, distance, from, onClose, onStep }: Props) {
   const kind = w.venueKinds[pin.kind];
   const rating = venue?.rating ?? null;
   const average = rating?.average ?? pin.rating ?? null;
-  const score = average === null ? null : average.toLocaleString(f.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const score = average === null ? null : stars(average, f.locale);
   const facts = [kind, opening, away && t('leftLine', { distance: away }), score, pin.visited ? t('visited') : '', pin.sponsored ? t('ad') : ''].filter(Boolean);
   const cover = pin.cover ?? venue?.cover ?? null;
   const others = (venue?.photos ?? []).filter((photo) => photo.ref !== cover?.ref).slice(0, 2);

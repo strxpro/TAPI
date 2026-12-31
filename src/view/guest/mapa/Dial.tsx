@@ -63,6 +63,8 @@ export function Dial({ ref, map, level, aim, onEnter, onHold, hint, onHinted }: 
   const [{ turn, out }] = useState(() => ({ turn: new Spring(level, SPRINGS.hold), out: new Spring(0, SPRINGS.tab) }));
   /** One use of the dial, from the touch until the map has come to rest. */
   const now = useRef<{ from: LatLng & { zoom: number }; aim: Aim | null; held: boolean; start: number; at: number } | null>(null);
+  /** Where the last touch of + or − is taking it: two quick ones are two levels. */
+  const going = useRef<number | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const latest = useRef({ onEnter, onHold });
   useLayoutEffect(() => {
@@ -122,12 +124,14 @@ export function Dial({ ref, map, level, aim, onEnter, onHold, hint, onHinted }: 
       now.current = { from, aim: to, held, start: turn.p, at: turn.p };
     }
     now.current.start = now.current.at = Math.min(LAST, turn.p);
+    setNear(nearestLevel(turn.p));
     out.tune(SPRINGS.tab).to(1);
     latest.current.onHold(true);
     onHinted();
     return now.current;
   };
   const end = () => {
+    going.current = null;
     if (now.current) now.current.held = false;
     out.tune(SPRINGS.shrink).to(0);
     latest.current.onHold(false);
@@ -136,6 +140,9 @@ export function Dial({ ref, map, level, aim, onEnter, onHold, hint, onHinted }: 
     feel('zatrzask');
     turn.tune(SPRINGS.hold).to(LAST);
     end();
+    // The map rests under the next screen. It is let go of now, or it would come back not knowing where it stands.
+    now.current = null;
+    map.current?.look(null);
     latest.current.onEnter(id);
   };
   /** Says with the hand what the thumb has gone over. */
@@ -150,7 +157,7 @@ export function Dial({ ref, map, level, aim, onEnter, onHold, hint, onHinted }: 
   const step = (by: 1 | -1) => {
     const use = begin(false);
     if (!use) return;
-    const at = use.start;
+    const at = going.current ?? use.start;
     const next = by > 0 ? Math.floor(at + 0.02) + 1 : Math.ceil(at - 0.02) - 1;
     if (next < 0 || next > LAST) {
       feel('opor');
@@ -158,6 +165,7 @@ export function Dial({ ref, map, level, aim, onEnter, onHold, hint, onHinted }: 
       if (now.current) turn.to(by > 0 ? LAST : 0);
     } else {
       feel('klocek');
+      going.current = next;
       setNear(next);
       turn.tune(SPRINGS.tab).to(next);
     }
@@ -174,6 +182,7 @@ export function Dial({ ref, map, level, aim, onEnter, onHold, hint, onHinted }: 
         if (to) enter(to.id);
       }}
       onStart={() => {
+        going.current = null;
         setSide(of);
         begin(true);
       }}
