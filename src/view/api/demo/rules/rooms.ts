@@ -8,10 +8,10 @@ import { dropEntries, notify } from './notify';
 import { personView } from './people';
 
 export const memberId = (roomId: Id, personId: Id): Id => `${roomId}:${personId}`;
-/** Longest in the room first; of those who came together, the one who started it. */
+/** Longest in the room first; of those who came together, the one who started it, then as they were added. */
 export const membersOf = (ctx: Ctx, roomId: Id): RoomMemberRow[] =>
   [...ctx.db.by('roomMembers', 'roomId', roomId)].sort((a, b) =>
-    (a.joinedAt === b.joinedAt ? Number(b.owner) - Number(a.owner) || (a.id < b.id ? -1 : 1) : a.joinedAt < b.joinedAt ? -1 : 1));
+    (a.joinedAt === b.joinedAt ? Number(b.owner) - Number(a.owner) : a.joinedAt < b.joinedAt ? -1 : 1));
 
 /** The next day at ten. An evening that starts after midnight belongs to the day before. */
 export const revealFor = (startsAt: number): number => instant(addDays(workDayOf(startsAt), 1), ROOM.revealAt);
@@ -117,6 +117,17 @@ export function leaveRoom(ctx: Ctx, roomId: Id, personId: Id, owner: Id | null =
   if (member.owner && !rest.some((one) => one.owner)) ctx.db.patch('roomMembers', next.id, { owner: true });
   ctx.db.put('talkLeavers', { id: member.id, roomId, personId, by: owner === null ? 'self' : 'owner' });
   say(ctx, roomId, owner ?? personId, owner === null ? { type: 'info', info: 'left', venueId: null } : { type: 'info', info: 'removed', venueId: null, personId });
+}
+
+/**
+ * The owner shows the door to somebody who is out already: the call is repeated, or the person has just gone to come back by the
+ * old link. Either way it is as the owner wanted. `true`: the link has to change.
+ */
+export function shutOut(ctx: Ctx, roomId: Id, personId: Id): boolean {
+  const left = ctx.db.get('talkLeavers', memberId(roomId, personId));
+  if (left?.by !== 'self') return false;
+  ctx.db.patch('talkLeavers', left.id, { by: 'owner' });
+  return true;
 }
 
 export const isRevealed = (ctx: Ctx, room: RoomRow): boolean => room.revealAt <= ctx.at;

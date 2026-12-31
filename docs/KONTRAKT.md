@@ -467,13 +467,15 @@ Wiadomości we dwoje i w ekipie kasujemy po 365 dniach. Ekran mówi o tym w usta
 **W grupie**
 
 - Osoby, którą blokuję, nie widzę: jej wiadomości, reakcji i słów w cytatach. Ona widzi moje, bo inaczej by się domyśliła. Reszta widzi wszystko.
-- Kto wyszedł sam, wraca tylko linkiem. Kogo usunął założyciel, tego może dodać tylko założyciel.
+- Kto wyszedł sam, wraca tylko linkiem. Kogo usunął założyciel, tego może dodać tylko założyciel, w ekipie i w wieczorze. Wyjście chwilę przed usunięciem niczego nie zmienia: `removePerson` i `removeMember` działają też na kogoś, kto właśnie wyszedł, i zmieniają kod.
 - Założyciel wychodzi: zostaje nim osoba, która jest najdłużej. Wychodzi ostatnia: ekipa znika.
 - Kto nie jest w środku, dostaje `not_found`, także przy pliku.
 
 **Wiadomość**
 
 - `no` rośnie i nigdy się nie zmienia. Kolejność na ekranie to `no`, nie godzina.
+- Ten sam klucz to ta sama wiadomość, także po dniach, gdy telefon wraca z nią bez zasięgu. Powtórkę dostaje tylko ktoś, kto dalej jest w środku, reszta `not_found`.
+- Zmiany nazwy, zdjęcia, koloru, przypięcia i głosu na miejsce zostawiają najwyżej tyle linii na minutę od jednej osoby w jednej rozmowie, ile może ona wysłać wiadomości. Dalsze zmiany się robią, tylko bez nowej linii.
 - Tekst poprawia autor przez 15 minut, zostaje „edytowana”. Potem `conflict: too_late`.
 - Usunięta zostawia ślad bez treści. Plik znika, cytaty też pustoszeją. Admin usuwa po zgłoszeniu (`by: tapi`).
 - Reakcja: jedna na osobę, inna ją zastępuje.
@@ -496,10 +498,10 @@ Wiadomości we dwoje i w ekipie kasujemy po 365 dniach. Ekran mówi o tym w usta
 
 1. Każda zmiana w rozmowie (wiadomość, reakcja, głos, edycja, usunięcie, nazwa, ludzie) dostaje następny numer w tej rozmowie. `cursor` to ostatni numer, dla telefonu nieprzejrzysty.
 2. Odpowiedź niesie całe wiadomości zmienione po `since`, także te, które cytują zmienioną. Bez zmian: puste listy i ten sam kursor. To zapytanie ma być tanie, bo idzie co 2 sekundy.
-3. `fresh: true` znaczy „wyrzuć, co masz”: bez `since`, przy ponad 100 zmianach, po blokadzie i odblokowaniu, a także gdy silnik nie zna kursora (pokaz po „Zacznij od nowa”).
+3. `fresh: true` znaczy „wyrzuć, co masz”: bez `since`, przy ponad 100 zmianach, po blokadzie i odblokowaniu, po powrocie do rozmowy, a także gdy silnik nie zna kursora (pokaz po „Zacznij od nowa”).
 4. Numer bierzemy pod blokadą rozmowy. Inaczej wolniejsza transakcja zapisałaby niższy numer po wyższym i telefon by jej nie zobaczył.
-5. `readTo` tylko rośnie. Zapis następuje, gdy naprawdę wzrósł. Czyści też wpis w skrzynce.
-6. `doing` żyje 6 sekund. Pytanie bez `doing` kasuje je od razu. Wysłana wiadomość też.
+5. `readTo` tylko rośnie. Zapis następuje, gdy naprawdę wzrósł. Czyści też wpis w skrzynce, także ten z „Jestem” do dawno przeczytanej wiadomości.
+6. `doing` żyje 6 sekund. Pytanie bez `doing` kasuje je od razu. Wysłana wiadomość też. Kto nie może pisać, tego `doing` nikt nie widzi.
 7. Wyłączone potwierdzenia działają w obie strony: nikt nie widzi mojego „dokąd”, a ja dostaję pustą listę `reads`.
 
 Supabase Realtime może kiedyś przysyłać samo „coś się zmieniło” (bez treści), a telefon zapyta wtedy od razu. To dodatek. Rozmowa ma działać bez niego.
@@ -509,7 +511,9 @@ Supabase Realtime może kiedyś przysyłać samo „coś się zmieniło” (bez 
 - Dźwięk jest raz, do chwili zajrzenia do rozmowy. Kolejne wiadomości podmieniają tekst po cichu.
 - Wyciszona rozmowa nie wysyła nic. Wspomnienie przebija wyciszenie tylko z włączonym `mentionsRing`. Odpowiedź na moją wiadomość liczy się jak wspomnienie.
 - Godziny ciszy (domyślnie 23:00–8:00): przychodzi bez dźwięku, także wspomnienie.
-- Reakcje, głosy i przesunięcie „Będę o” nie wysyłają nic. „Jestem” wysyła.
+- Reakcje, głosy i przesunięcie „Będę o” nie wysyłają nic. „Jestem” wysyła, ale nie do osób, które weszły po tej wiadomości.
+- Edycja poprawia też wpis w skrzynce, nawet przeczytany, i nie dzwoni.
+- „Dodaje Cię do ekipy” z jednej rozmowy przychodzi najwyżej 3 razy na dobę, choćby ktoś dodawał i usuwał w kółko.
 - Kto ma rozmowę otwartą (`talks.sync` w ostatnich 10 sekundach), nie dostaje powiadomienia. Wystarczy zapisywać to raz na 5 sekund, nie przy każdym pytaniu.
 
 **Przełączniki.** `friends` wyłącza rozmowy we dwoje, `rooms` ekipy i wieczory, `room_photos` nowe zdjęcia i głosówki. Odpowiedź: `not_allowed: off`.

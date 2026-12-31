@@ -286,25 +286,25 @@ export function isNight({ on, from, to }: TalkNight, at: number): boolean {
 const varsOf = (ctx: Ctx, place: Place, author: PersonRow, message: RoomMessageRow) => (locale: Locale) =>
   ({ room: nameOf(place), name: firstName(author.name), text: lineOf(contentView(ctx, place.mine.personId, message), locale) });
 
-/** After an edit the entry in the inbox says the same as the message. Nothing new comes to the phone. */
+/** After an edit the entry in the inbox says the same as the message, a read one too: the author had a reason to change the words. Nothing new comes to the phone. */
 export function reword(ctx: Ctx, message: RoomMessageRow): void {
   const author = ctx.db.get('people', message.personId);
   for (const row of ctx.db.by('notifications', 'messageId', message.id)) {
     const place = placeOf(ctx, message.roomId, row.personId);
     const person = ctx.db.get('people', row.personId);
-    if (row.read || !author || !place || !person) continue;
+    if (!author || !place || !person) continue;
     ctx.db.patch('notifications', row.id, { body: fillTemplate(NOTIFICATIONS[row.kind].body[person.locale], varsOf(ctx, place, author, message)(person.locale)) });
   }
 }
 
-/** Everybody else in the conversation, unless they have it open, muted it or block the author. */
+/** Everybody else in the conversation, unless they have it open, muted it, block the author or came after the message („Jestem” is about an older one). */
 export function announce(ctx: Ctx, message: RoomMessageRow): void {
   const author = ctx.db.get('people', message.personId);
   if (!author) return;
   ctx.live.doing.delete(here(message.roomId, author.id));
   for (const member of membersOf(ctx, message.roomId)) {
     const person = ctx.db.get('people', member.personId);
-    if (!person || person.id === author.id || blocks(ctx, person.id, author.id) || isPresent(ctx, message.roomId, person.id)) continue;
+    if (!person || person.id === author.id || !canSee(ctx, member, message) || isPresent(ctx, message.roomId, person.id)) continue;
     const place = placeOf(ctx, message.roomId, person.id);
     if (!place) continue;
     const called = callsMe(ctx, person.id, message);

@@ -4,6 +4,7 @@ import { METHODS, isApiError } from '../../src/view/api/contract.ts';
 import { BUILDING as WITHOUT_DEMO } from '../../src/view/api/demo/building.ts';
 import { LIMITS, TERMS } from '../../src/view/config/business.ts';
 import { ALWAYS, APPLY, NONE, PIN, address, dateIn, inDays, l10n, workDay } from './swiaty.mjs';
+import { closedDoorTalk } from './wieczor-drzwi.mjs';
 import { blockedTalk, crewTalk, eveningTalk, pairTalk } from './wieczor-rozmowy.mjs';
 
 const OFFER = {
@@ -512,6 +513,7 @@ export async function scenario(world) {
     await ask('Bartek', 'plans.remove', { planId: plan.id });
   });
   await part('ekipa', () => crewTalk({ ask, no, world }, { v }));
+  await part('za drzwiami ekipy i wieczoru', () => closedDoorTalk({ ask, no, world }));
   await part('blokada w rozmowie', () => blockedTalk({ ask, no, world }));
 
   await part('wyniki lokalu', async () => {

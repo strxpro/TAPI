@@ -14,9 +14,9 @@ import { areFriends, blocks, eitherBlocks, pairOf } from '../rules/friends';
 import { dropEntries, notify, readEntries } from '../rules/notify';
 import { enliven, greet, voteAlong } from '../rules/life';
 import { needFlag, visitsOf } from '../rules/people';
-import { change, changeHead, headOf, isRevealed, keepSample, leaveRoom, memberId, membersOf, newHead, say, wipe } from '../rules/rooms';
+import { change, changeHead, headOf, isRevealed, keepSample, leaveRoom, memberId, membersOf, newHead, say, shutOut, wipe } from '../rules/rooms';
 import {
-  announce, doingIn, messageIn, messageView, messagesFor, myPlace, myTalks, needKind, nightOf, openPlace, reword, signOfLife, talkAgain, talkOf,
+  announce, doingIn, isClosed, messageIn, messageView, messagesFor, myPlace, myTalks, needKind, nightOf, openPlace, reword, signOfLife, talkAgain, talkOf,
   type Place,
 } from '../rules/talks';
 import { isPublic, venueRef } from '../rules/venues';
@@ -233,7 +233,8 @@ function sync(ctx: UserCtx, { talkId, since, readTo: upTo, doing }: { talkId: Id
   if (upTo !== undefined && !(Number.isInteger(upTo) && upTo >= 0)) check.add('readTo', 'format');
   if (doing !== undefined) check.oneOf('doing', doing, ['typing', 'recording']);
   check.done();
-  signOfLife(ctx, talkId, doing ?? null);
+  // Who cannot write any more is not writing.
+  signOfLife(ctx, talkId, isClosed(ctx, before) ? null : (doing ?? null));
   if (upTo !== undefined) {
     readTo(ctx, before, upTo);
     readEntries(ctx, talkId, ctx.me.id, Math.max(upTo, before.mine.readNo));
@@ -430,7 +431,7 @@ export const talks: Handlers = {
       if (ctx.db.get('roomMembers', memberId(talkId, personId))) {
         leaveRoom(ctx, talkId, personId, ctx.me.id);
         renew(ctx, place);
-      }
+      } else if (shutOut(ctx, talkId, personId)) renew(ctx, place);
       return talkAgain(ctx, talkId);
     },
     'talks.renewCode'(ctx, { talkId }) {
@@ -466,6 +467,10 @@ export const talks: Handlers = {
     },
 
     'talks.send'(ctx, { talkId, content: draft, replyTo, effect, mentions }) {
+      // The key of the call is remembered for a day, a phone without a connection may come back later.
+      const inside = myPlace(ctx, talkId);
+      const sent = ctx.onceKey === null ? undefined : ctx.db.by('roomMessages', 'roomId', talkId).find((row) => row.personId === ctx.me.id && row.key === ctx.onceKey);
+      if (sent) return messageView(ctx, inside.mine, sent);
       const place = openPlace(ctx, talkId);
       if (effect !== undefined && effect !== null && !keys(TALK_EFFECTS).includes(effect)) return invalid('effect', 'unknown');
       const minute = ctx.db.by('roomMessages', 'roomId', talkId)
@@ -532,8 +537,10 @@ export const talks: Handlers = {
       if (!content.many && chosen.length > 1) return invalid('optionIds', 'too_big');
       const mine = content.votes.find(({ personId }) => personId === ctx.me.id)?.optionIds ?? [];
       if (mine.join() === chosen.join()) return messageView(ctx, place.mine, row);
+      const vote = { personId: ctx.me.id, optionIds: chosen };
       const others = content.votes.filter(({ personId }) => personId !== ctx.me.id);
-      const votes = chosen.length ? [...others, { personId: ctx.me.id, optionIds: chosen }] : others;
+      // Whoever keeps one of the answers keeps the place beside it: faces do not jump when somebody adds a second one.
+      const votes = mine.some((id) => chosen.includes(id)) ? content.votes.map((one) => (one.personId === ctx.me.id ? vote : one)) : chosen.length ? [...others, vote] : others;
       const voted = change(ctx, row, { content: { ...content, votes } });
       if (chosen.length) voteAlong(ctx, voted);
       return messageView(ctx, place.mine, voted);

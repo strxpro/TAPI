@@ -10,7 +10,7 @@ import { attachPhoto } from '../rules/files';
 import { areFriends, blocks, eitherBlocks, unfriend } from '../rules/friends';
 import { hideEntries, notify, readEntries } from '../rules/notify';
 import { earnedBy, levelFor, needFlag, personView, visitsOf } from '../rules/people';
-import { headOf, isRevealed, leaveRoom, memberId, membersOf, photoView, revealFor, say, wipe } from '../rules/rooms';
+import { headOf, isRevealed, leaveRoom, memberId, membersOf, photoView, revealFor, say, shutOut, wipe } from '../rules/rooms';
 import { announce, contentView, isSaid, leadingOf, lineOf } from '../rules/talks';
 import { isPublic, refById, venueCard, venueRef } from '../rules/venues';
 import { sharedPlan } from './plans';
@@ -227,7 +227,8 @@ export const friends: Handlers = {
       if (ctx.db.get('roomMembers', memberId(room.id, ctx.me.id))) return roomView(ctx, room);
       const members = membersOf(ctx, room.id);
       const owner = members.find((member) => member.owner);
-      if (owner && eitherBlocks(ctx, owner.personId, ctx.me.id)) return wrongCode(ctx);
+      // As in a crew: whom the owner has shown the door only the owner brings back.
+      if ((owner && eitherBlocks(ctx, owner.personId, ctx.me.id)) || ctx.db.get('talkLeavers', memberId(room.id, ctx.me.id))?.by === 'owner') return wrongCode(ctx);
       if (isRevealed(ctx, room)) return fail('expired', { at: room.revealAt });
       if (members.length >= ROOM.members) return fail('full', { left: 0 });
       ensureRoomLeft(ctx);
@@ -247,8 +248,8 @@ export const friends: Handlers = {
       if (!ctx.db.get('roomMembers', memberId(room.id, ctx.me.id))?.owner) return notAllowed('role');
       if (personId === ctx.me.id) return invalid('personId', 'unknown');
       // Asked again after a lost answer: the person is out, which is what was wanted.
-      if (!ctx.db.get('roomMembers', memberId(room.id, personId))) return roomView(ctx, room);
-      leaveRoom(ctx, room.id, personId, ctx.me.id);
+      if (ctx.db.get('roomMembers', memberId(room.id, personId))) leaveRoom(ctx, room.id, personId, ctx.me.id);
+      else if (!shutOut(ctx, room.id, personId)) return roomView(ctx, room);
       return roomView(ctx, ctx.db.patch('rooms', room.id, { code: roomCode(ctx) }));
     },
     'rooms.messages'(ctx, args) {
