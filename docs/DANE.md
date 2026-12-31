@@ -98,6 +98,31 @@ isRealTime('2027-03-28', '02:30')                        // false: tej godziny z
 
 Nie licz dat przez `new Date(rok, miesiąc, dzień)`: telefon może być w innej strefie. Do pokazywania służy `format()` z `i18n/core`. Wysłanie zdjęcia: `data.engine.media.upload(file, 'story')` w `try`, a dopiero potem metoda z otrzymanym `ref`.
 
+## Wygląd zdjęcia, wycinek, kontakt
+
+Odcień (`hue`), środek kadru (`focal`) i przybliżenie (`zoom`) liczą się same przy `media.upload`: przekaż dalej cały wynik, nie przepisuj pól. Właściciel może je poprawić w `biz.photos.setLook`, a odcień całego lokalu w `biz.venue.update` (`patch: { hue }`, `null` = z pierwszego zdjęcia; `hueChosen` mówi, czy wybrał go sam).
+
+**Wycinek od właściciela.** Na iPhonie przytrzymuje się rzecz na zdjęciu, a potem wybiera „Kopiuj” albo „Udostępnij → Zachowaj obrazek”. Obie drogi prowadzą do tego samego:
+
+```tsx
+const got = await getPhoto({ from: 'clipboard', cut: true });   // albo from: 'library'
+if (got.status !== 'photo') return;                             // 'empty' = w schowku nie ma obrazka
+const { media } = data.engine;
+const { ref, width, height } = await media.upload(got.file, 'cut');   // zdjęcie z tłem → invalid { photo: 'format' }
+const at = await findCut(await media.url(photo.ref), await media.url(ref));   // z api/picture; null = rzecz z innego zdjęcia
+await setLook.run({ venueId, photoId: photo.id, cut: { ref, width, height, ...(at && { at }) } });   // cut: null usuwa
+```
+
+Bez `at` rzecz staje przed oknem w zwykłym ustawieniu; inne podaje `pose`. `getPhoto` bez `cut: true` robi JPEG, czyli dokleja tło.
+
+**E-wizytówki.** `venues.cards` daje je w kolejności, której nie wolno zmieniać ani niczym wyróżniać: najpierw otwarte, dalej codzienne losowanie. Obok stoi zdanie, skąd ta kolejność, i „Dane podaje lokal, zmienione …” z `updatedAt`. Nigdy „dane z Google”.
+
+```tsx
+await shareContact(card, { page: makeLink('venue', card.slug), note });   // kontakt do telefonu, plik .vcf
+await shareImage(blob, fileNameOf(card.name));                            // obraz, np. relacja 1080 × 1920
+await sharePdf(await pdfOf(blob, 'A5'), 'kod-na-szybe');                  // strona do druku: A5 albo A6 (feel/paper)
+```
+
 ## Prawdziwe dane albo pokaz
 
 Wybór zapada raz, przy starcie: serwer jest ustawiony i odpowie w 2,5 s → na żywo, inaczej pokaz ze znacznikiem (`engineInfo()`). Telefon, który już rozmawiał z tym serwerem, zostaje przy nim także bez sieci i pokazuje ostatnie odpowiedzi, nigdy przykłady. `switchEngine('live' | 'demo')` uruchamia widok od nowa. Sesja leży w sejfie telefonu, reszta w zwykłej pamięci i znika, gdy zmienia się osoba. Cudzych rzeczy (czat, goście lokalu, panel admina) na telefonie nie zapisujemy.
