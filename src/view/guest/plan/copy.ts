@@ -9,7 +9,7 @@ export const copy = defineCopy({
     whichDay: 'Którego dnia', fromWhen: 'Od której', now: 'teraz', todayShort: 'dziś', fromDay: '{day}, od {time}',
     howLong: 'Na ile', hours: { one: '{count} godzina', few: '{count} godziny', many: '{count} godzin' }, hoursShort: { one: '{count} godz.', few: '{count} godz.', many: '{count} godz.' }, days: { one: '{count} dzień', few: '{count} dni', many: '{count} dni' }, nights: { one: '{count} noc', few: '{count} noce', many: '{count} nocy' },
     paceLabel: 'Tempo dnia', slow: 'Powoli', normal: 'Normalnie', fast: 'Na pełno', romantic: 'Romantycznie', nameDays: '{days}: {town}',
-    nothing: 'Pusto o tej porze', nothingText: 'Nic, co pasuje, nie jest wtedy otwarte. Spróbuj innej pory albo innego klimatu.', otherTime: 'Zmień porę',
+    nothing: 'Pusto o tej porze', nothingText: 'Nic, co pasuje, nie jest wtedy otwarte. Spróbuj innej pory albo innego klimatu.', otherTime: 'Zmień porę', bareTown: 'Jeszcze tu nie jesteśmy', bareTownText: '{town} nie ma u nas ani jednego miejsca, więc nie mam z czego ułożyć planu.', otherTown: 'Zmień miejscowość',
 
     change: 'Zmień', costLabel: 'Na co idą pieniądze', spend: 'wydasz ok.', spendAtLeast: 'wydasz co najmniej', left: 'zostaje {money}', exact: 'co do złotówki', over: 'o {money} za dużo', unknownN: { one: 'Ceny jednego miejsca nie znamy.', few: 'Cen {count} miejsc nie znamy.', many: 'Cen {count} miejsc nie znamy.' }, laidAnew: 'Plan ułożony na nową kwotę',
     honest: 'Miejsca, godziny, trasę i kwoty policzyła aplikacja, bez AI. Ceny są orientacyjne.',
@@ -36,7 +36,7 @@ export const copy = defineCopy({
     whichDay: 'Which day', fromWhen: 'From when', now: 'now', todayShort: 'today', fromDay: '{day}, from {time}',
     howLong: 'How long', hours: { one: '{count} hour', other: '{count} hours' }, hoursShort: { one: '{count} h', other: '{count} h' }, days: { one: '{count} day', other: '{count} days' }, nights: { one: '{count} night', other: '{count} nights' },
     paceLabel: 'Pace of the day', slow: 'Easy', normal: 'Steady', fast: 'Packed', romantic: 'Romantic', nameDays: '{days} in {town}',
-    nothing: 'Nothing on then', nothingText: 'Nothing that fits is open then. Try another time or another mood.', otherTime: 'Change the time',
+    nothing: 'Nothing on then', nothingText: 'Nothing that fits is open then. Try another time or another mood.', otherTime: 'Change the time', bareTown: 'We’re not here yet', bareTownText: 'There isn’t a single place in {town} on our list, so there is nothing to plan with.', otherTown: 'Change the town',
 
     change: 'Change', costLabel: 'Where the money goes', spend: 'you’ll spend about', spendAtLeast: 'you’ll spend at least', left: '{money} left', exact: 'to the last coin', over: '{money} too much', unknownN: { one: 'We don’t know the price of one place.', other: 'We don’t know the prices of {count} places.' }, laidAnew: 'Planned again for the new amount',
     honest: 'Places, hours, the route and the costs were worked out by the app, without AI. Prices are estimates.',
@@ -63,7 +63,7 @@ export const copy = defineCopy({
     whichDay: 'Che giorno', fromWhen: 'Da che ora', now: 'adesso', todayShort: 'oggi', fromDay: '{day}, dalle {time}',
     howLong: 'Quanto tempo', hours: { one: '{count} ora', other: '{count} ore' }, hoursShort: { one: '{count} ora', other: '{count} ore' }, days: { one: '{count} giorno', other: '{count} giorni' }, nights: { one: '{count} notte', other: '{count} notti' },
     paceLabel: 'Ritmo della giornata', slow: 'Piano', normal: 'Normale', fast: 'Pieno', romantic: 'Romantico', nameDays: '{days} a {town}',
-    nothing: 'Niente a quell’ora', nothingText: 'A quell’ora non c’è niente di adatto aperto. Prova un altro orario o un’altra atmosfera.', otherTime: 'Cambia orario',
+    nothing: 'Niente a quell’ora', nothingText: 'A quell’ora non c’è niente di adatto aperto. Prova un altro orario o un’altra atmosfera.', otherTime: 'Cambia orario', bareTown: 'Qui non ci siamo ancora', bareTownText: 'A {town} non abbiamo ancora nessun posto, quindi non ho con cosa fare un piano.', otherTown: 'Cambia località',
 
     change: 'Cambia', costLabel: 'Dove vanno i soldi', spend: 'spenderai circa', spendAtLeast: 'spenderai almeno', left: 'restano {money}', exact: 'spesi tutti', over: '{money} di troppo', unknownN: { one: 'Di un posto non sappiamo il prezzo.', other: 'Di {count} posti non sappiamo il prezzo.' }, laidAnew: 'Piano rifatto per la nuova cifra',
     honest: 'Posti, orari, tragitto e costi li ha calcolati l’app, senza AI. I prezzi sono indicativi.',

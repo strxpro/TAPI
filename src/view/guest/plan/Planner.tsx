@@ -5,11 +5,11 @@
 import { useMemo, useRef, useState } from 'react';
 import type { InterestId } from '../../api/contract';
 import { MOODS, TEXT, TRAITS } from '../../config/business';
-import { currencyIn, toVenueTime, useAsk, useSession, useTown, venueToday } from '../../api';
+import { currencyIn, toVenueTime, useAsk, useQuery, useSession, useTown, venueToday } from '../../api';
 import { useFormat, useT } from '../../i18n/core';
 import { Button, Chip, Empty, feel, Icon, Nazwa, Screen, type IconName, type Press } from '../../kit';
 import { calm } from '../../motion';
-import { router, useScroll } from '../../shell/app';
+import { router, sheets, useScroll } from '../../shell/app';
 import { useLight } from '../../shell/light';
 import type { ScreenProps } from '../../shell/routes';
 import { barwa } from '../../theme';
@@ -48,7 +48,11 @@ export default function Planner({ entryKey }: ScreenProps<'guest.planner'>) {
     return { text: said, asked: heard(understand(said, today), understand(before?.text ?? '', today), start.date < today ? { ...start, date: today } : start, today, currency) };
   });
   const [stage, setStage] = useState<Stage>('money');
-  const [nothing, setNothing] = useState(false);
+  /** The town where nothing came back: another one is a new question. */
+  const [empty, setEmpty] = useState<string | null>(null);
+  const nothing = empty === town.id;
+  // „Another hour” is no way out of a town where nobody is on the list yet.
+  const bare = useQuery('venues.list', { town: town.id, limit: 1 }, { enabled: nothing }).data?.items.length === 0;
   const known = useMemo(() => understand(text, today), [text, today]);
   const ask = useAsk('plans.generate');
   const view = useRef<HTMLDivElement>(null);
@@ -59,7 +63,7 @@ export default function Planner({ entryKey }: ScreenProps<'guest.planner'>) {
   const put = (next: { text: string; asked: Asked }) => {
     setState(next);
     leave(next);
-    setNothing(false);
+    setEmpty(null);
   };
   const set = (some: Partial<Asked>) => {
     const next = { ...asked, ...some };
@@ -81,7 +85,7 @@ export default function Planner({ entryKey }: ScreenProps<'guest.planner'>) {
     who: asked.who === 'kids' || asked.people < 3 ? t(asked.who === 'kids' ? 'kidsShort' : asked.people === 1 ? 'soloName' : 'pairShort') : t('people', { count: asked.people }),
     when: hours.now ? t('now') : hours.date === today ? t('todayShort') : `${weekday} ${Number(hours.date.slice(8))}`,
     long: 'days' in length ? t('days', { count: length.days }) : t('hoursShort', { count: length.hours }),
-    mood: asked.moods.length === 1 && likes === 1 ? (asked.moods[0] === 'romantic' ? t('romantic') : f.pick(MOODS[asked.moods[0]!])) : likes ? t('likesN', { count: likes }) : t('anyMood'),
+    mood: asked.moods.length === 1 && likes === 1 && f.pick(MOODS[asked.moods[0]!]).length < 9 ? f.pick(MOODS[asked.moods[0]!]) : likes ? t('likesN', { count: likes }) : t('anyMood'),
   };
   const nameOf = () => {
     if (hours.days > 1) return cap(t('nameDays', { days: t('days', { count: hours.days }), town: f.pick(town.name) })).slice(0, TEXT.planName);
@@ -96,7 +100,7 @@ export default function Planner({ entryKey }: ScreenProps<'guest.planner'>) {
     if (!answer.ok || router.screen.key !== entryKey) return;
     if (!answer.value.stops.length) {
       feel('odmowa');
-      return setNothing(true);
+      return setEmpty(town.id);
     }
     feel('zgoda');
     router.push('guest.draft', draftOf(answer.value, nameOf()), press);
@@ -118,7 +122,7 @@ export default function Planner({ entryKey }: ScreenProps<'guest.planner'>) {
         footer={nothing ? undefined : <><Refusal error={ask.error} /><span data-build=""><Button icon="spark" busy={ask.busy} onPress={(press) => void build(press)}>{t('make')}</Button></span></>}
       >
         {nothing ? (
-          <Empty title={t('nothing')} next={{ name: t('otherTime'), onPress: () => { setNothing(false); setStage('when'); } }}>{t('nothingText')}</Empty>
+          bare ? <Empty title={t('bareTown')} next={{ name: t('otherTown'), onPress: () => void sheets.open('town', {}) }}>{t('bareTownText', { town: f.pick(town.name) })}</Empty> : <Empty title={t('nothing')} next={{ name: t('otherTime'), onPress: () => { setEmpty(null); setStage('when'); } }}>{t('nothingText')}</Empty>
         ) : (
           <>
             <Nazwa as="h1" max={56} lines={2} className="pl-want">{t('want')}</Nazwa>
