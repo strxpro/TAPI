@@ -24,17 +24,28 @@ const clean = async (h) => {
   }));
   await expect.poll(left).toEqual({ ghosts: 0, clipped: 0, hidden: 0, squeezed: 0, seen: 1, floods: 0 });
 };
-const navGone = (h) => h.page.evaluate(() => getComputedStyle(document.querySelector('.nav')).visibility === 'hidden');
+/** The menu is there and can be touched: on a tab, on a screen opened from it and under a sheet. */
+const navStands = (h) => h.page.evaluate(() => {
+  const words = [...document.querySelectorAll('.nav-tab')].map((tab) => tab.getBoundingClientRect());
+  const top = (box) => document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+  return words.length === 5 && words.every((box) => box.bottom <= innerHeight && top(box)?.closest('.nav'));
+});
+/** Upper edge of what can be seen of the screen that moves, in px. */
+const edge = (h, layer) => h.page.evaluate((one) => {
+  const element = document.querySelector(one);
+  const numbers = /path\(["'](.*?)["']\)/.exec(element.style.clipPath)?.[1].match(/-?[\d.]+/g)?.map(Number) ?? [];
+  return numbers.length ? Math.min(...numbers.filter((_, i) => i % 2)) + element.getBoundingClientRect().top : null;
+}, layer);
 
-test('klocek rośnie w ekran, pasek ustępuje, × wraca tą samą drogą', { view }, async (h) => {
+test('klocek rośnie w ekran, menu stoi, × wraca tą samą drogą', { view }, async (h) => {
   await h.tap(dymka);
   await isOn(h, 'guest.venue');
   await clean(h);
-  expect(await navGone(h)).toBe(true);
+  expect(await navStands(h)).toBe(true);
   await h.tap('.layer:not([data-away]) .k-close, .layer:not([data-away]) button[aria-label="Zamknij"]');
   await isOn(h, 'guest.city');
   await clean(h);
-  expect(await navGone(h)).toBe(false);
+  expect(await navStands(h)).toBe(true);
 });
 
 test('palec ściąga w dół: idzie 1:1, puszczony blisko wraca, rzucony zamyka', { view }, async (h) => {
@@ -42,9 +53,9 @@ test('palec ściąga w dół: idzie 1:1, puszczony blisko wraca, rzucony zamyka'
   await clean(h);
   const f = await h.finger({ x: 200, y: 180 });
   await f.move(0, 20, 60);
-  const start = await h.page.evaluate(() => /inset\(([\d.-]+)px/.exec(document.querySelector('.layer.deep').style.clipPath)?.[1]);
+  const start = await edge(h, '.layer.deep');
   await f.move(0, 80, 150);
-  const later = await h.page.evaluate(() => /inset\(([\d.-]+)px/.exec(document.querySelector('.layer.deep').style.clipPath)?.[1]);
+  const later = await edge(h, '.layer.deep');
   expect(Math.abs(later - start - 80)).toBeLessThan(2);
   expect((await now(h)).moving).toBe('hold');
   await h.page.waitForTimeout(120);
@@ -125,14 +136,57 @@ test('Android: wstecz w trakcie otwierania zawraca', { view, boot: { platform: '
 test('zmiana zakładki w trakcie otwierania i z powrotem', { view }, async (h) => {
   await h.page.locator(dymka).click();
   await h.page.waitForTimeout(60);
-  await h.page.evaluate(() => router.select('guest.me'));
-  await isOn(h, 'guest.me');
+  await h.page.evaluate(() => router.select('guest.crew'));
+  await isOn(h, 'guest.crew');
   await h.page.waitForTimeout(80);
   await h.page.evaluate(() => router.select('guest.city'));
   await isOn(h, 'guest.venue');
   await h.page.waitForTimeout(700);
   await clean(h);
-  expect(await navGone(h)).toBe(true);
+  expect(await navStands(h)).toBe(true);
+});
+
+test('Profil to panel nad ekranem: rośnie ze swojej ikony, wraca do niej, a droga z niego prowadzi z powrotem', { view }, async (h) => {
+  const panel = h.page.locator('.sheet[data-sheet=me]');
+  await h.tap('[data-tab="guest.me"]');
+  await expect(panel).toBeVisible();
+  await clean(h);
+  expect((await now(h)).name).toBe('guest.city');
+  await expect(h.page.locator('.nav-tab[aria-current] .nav-word')).toHaveText('Profil');
+  expect(await navStands(h)).toBe(true);
+  await h.page.evaluate(() => router.push('guest.booking', { bookingId: '1' }));
+  await isOn(h, 'guest.booking');
+  await clean(h);
+  await expect(panel).toHaveCount(0);
+  await h.emit('back', {});
+  await isOn(h, 'guest.city');
+  await expect(panel).toBeVisible();
+  await clean(h);
+  await h.tap('.nav >> text=Odkrywaj');
+  await expect(panel).toHaveCount(0);
+  await clean(h);
+  // The face in the corner opens the same one.
+  await h.tap('.ava');
+  await expect(panel).toBeVisible();
+  await clean(h);
+  await h.tap('.pan-x');
+  await expect(panel).toHaveCount(0);
+  await clean(h);
+});
+
+test('szukaj i awatar stoją zawsze: na zakładce, po przewinięciu, we wszystkich zakładkach', { view }, async (h) => {
+  const seen = () => h.page.evaluate(() => ['.find', '.ava'].every((one) => {
+    const box = document.querySelector(one).getBoundingClientRect();
+    return box.width >= 44 && box.height >= 44 && document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)?.closest(one);
+  }));
+  expect(await seen()).toBe(true);
+  await h.tap('.nav >> text=W pobliżu');
+  await clean(h);
+  await h.drag({ x: 200, y: 600 }, [0, -400], { ms: 250, rest: 100 });
+  await expect.poll(() => h.page.evaluate(() => document.querySelector('.layer[data-screen="guest.map"] .k-view').scrollTop)).toBeGreaterThan(200);
+  expect(await seen()).toBe(true);
+  await h.tap('.find');
+  await expect(h.page.getByRole('dialog')).toBeVisible();
 });
 
 test('od lewej krawędzi wraca się z ekranu otwartego z boku', { view }, async (h) => {
@@ -165,11 +219,14 @@ test('arkusz: fokus w środku, klawiatura podnosi, palec zamyka', { view }, asyn
   await expect(h.page.getByRole('dialog', { name: 'Zgłoś' })).toBeVisible();
   await settled(h);
   await expect(h.page.locator('[data-autofocus]')).toBeFocused();
-  expect(await h.page.evaluate(() => document.querySelector('.layer').inert && document.querySelector('.nav').inert)).toBe(true);
+  expect(await h.page.evaluate(() => document.querySelector('.layer').inert && document.querySelector('.corner').inert)).toBe(true);
+  expect(await navStands(h)).toBe(true);
   const at = async () => (await h.page.locator('.sheet').boundingBox()).y;
   const low = await at();
   await h.emit('keyboard', { height: 336, ms: 250 });
-  await expect.poll(async () => low - (await at())).toBeGreaterThan(280);
+  // It stands right above the keyboard, not above the menu, which is under the keys now.
+  await expect.poll(async () => { const { y, height } = await h.page.locator('.sheet').boundingBox(); return Math.round(844 - 336 - y - height); }).toBe(8);
+  expect(low - (await at())).toBeGreaterThan(200);
   await h.emit('keyboard', { height: 0, ms: 250 });
   await expect.poll(async () => Math.abs(low - (await at()))).toBeLessThan(1);
   const box = await h.page.locator('.sheet').boundingBox();
@@ -190,26 +247,28 @@ test('zmiana świata w obie strony: papier zakrywa, pasek i tło są już nowe',
   await expect(h.page.locator('html')).toHaveAttribute('data-world', 'biz');
   await clean(h);
   await expect(h.page.locator('.nav-tab').nth(2)).toHaveText('Odbierz');
-  await expect.poll(() => h.calls('app.chrome').at(-1)?.params.background).toBe('#F4F2ED');
+  // The phone paints its own edges in the ground of the new world.
+  await expect.poll(async () => h.calls('app.chrome').at(-1)?.params.background === (await h.page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--ground').trim() || getComputedStyle(document.documentElement).getPropertyValue('--paper').trim()))).toBe(true);
   await h.tap('.k-block[aria-label="Miasto"]');
   await expect(h.page.locator('html')).toHaveAttribute('data-world', 'guest');
-  await isOn(h, 'guest.me');
+  await isOn(h, 'guest.city');
   await clean(h);
 });
 
 test('dotknięta otwarta zakładka: najpierw początek listy; przewinięcie przeżywa zmianę zakładki', { view }, async (h) => {
-  await expect(h.page.locator('.nav-count')).toHaveText('3');
+  await expect(h.page.locator('[data-tab="guest.crew"] .nav-count')).toHaveText('3');
+  await expect(h.page.locator('[data-tab="guest.me"] .nav-count')).toHaveText('3');
   const top = () => h.page.evaluate(() => document.querySelector('.layer[data-screen="guest.map"] .k-view').scrollTop);
-  await h.tap('.nav >> text=Mapa');
+  await h.tap('.nav >> text=W pobliżu');
   await h.page.waitForTimeout(600);
   await h.drag({ x: 200, y: 600 }, [0, -400], { ms: 250, rest: 100 });
   await expect.poll(top).toBeGreaterThan(200);
   await h.tap('.nav >> text=Odkrywaj');
   await h.page.waitForTimeout(600);
-  await h.tap('.nav >> text=Mapa');
+  await h.tap('.nav >> text=W pobliżu');
   await h.page.waitForTimeout(600);
   expect(await top()).toBeGreaterThan(200);
-  await h.tap('.nav >> text=Mapa');
+  await h.tap('.nav >> text=W pobliżu');
   await expect.poll(top).toBe(0);
 });
 
@@ -266,14 +325,27 @@ test('mniej ruchu: przenikanie, a palec dalej działa', { view, reducedMotion: t
   await clean(h);
 });
 
-test('wejście: raz, krótko, dotknięciem dalej', { view, path: '/?intro' }, async (h) => {
+const gone = async (h, within) => {
   await expect.poll(() => h.calls('app.ready').length).toBeGreaterThan(0);
   const began = Date.now();
-  await expect(h.page.locator('.intro')).toHaveCount(0, { timeout: 4000 });
-  expect(Date.now() - began).toBeLessThan(1900);
-  await expect.poll(() => navGone(h)).toBe(false);
+  await expect(h.page.locator('.intro')).toHaveCount(0, { timeout: 8000 });
+  expect(Date.now() - began).toBeLessThan(within);
+  await expect.poll(() => navStands(h)).toBe(true);
   await clean(h);
+};
+
+test('powitanie: za pierwszym razem całe, dotknięcie je pogania, a potem jest krótkie', { view, path: '/?intro', storage: { 'shell.intro': null } }, async (h) => {
+  await expect(h.page.locator('.intro')).toBeVisible();
+  await h.wait(1200);
+  await expect(h.page.locator('.intro')).toBeVisible();
+  await h.page.touchscreen.tap(195, 500);
+  await gone(h, 2400);
+  expect(h.memory.storage['shell.intro']).toBeTruthy();
 });
+
+test('powitanie następnym razem: krótko i samo', { view, path: '/?intro' }, (h) => gone(h, 1900));
+
+test('powitanie przy ograniczonym ruchu: znak stoi i ustępuje ekranowi', { view, path: '/?intro', storage: { 'shell.intro': null }, reducedMotion: true }, (h) => gone(h, 1900));
 
 for (const locale of ['pl', 'en', 'it']) {
   test(`pasek mieści słowa przy 320 px (${locale})`, { view, locale, width: 320, height: 640 }, async (h) => {
@@ -282,15 +354,15 @@ for (const locale of ['pl', 'en', 'it']) {
       await h.page.evaluate((w) => void worlds.enter(w), world);
       await expect(h.page.locator('html')).toHaveAttribute('data-world', world);
       await clean(h);
-      // Whole words in letters of at least 11 px that never touch their neighbours.
+      // Whole words in letters of at least 11 px that never touch their neighbours nor the side of the screen.
       const words = await h.page.evaluate(() => [...document.querySelectorAll('.nav-word')].map((e) => {
         const { left, right } = e.getBoundingClientRect();
-        return { word: e.textContent, left, right, letters: parseFloat(getComputedStyle(e).fontSize), tab: e.parentElement.clientWidth };
+        return { word: e.textContent, left, right, letters: parseFloat(getComputedStyle(e).fontSize), tab: e.closest('.nav-tab').clientWidth };
       }));
       words.forEach(({ word, left, letters, tab }, i) => {
-        expect({ word, free: left - (words[i - 1]?.right ?? 12) >= 1.5, letters: letters >= 11, tab: tab >= 44 }).toEqual({ word, free: true, letters: true, tab: true });
+        expect({ word, free: left - (words[i - 1]?.right ?? 0) >= 1.5, letters: letters >= 11, tab: tab >= 44 }).toEqual({ word, free: true, letters: true, tab: true });
       });
-      expect(words.at(-1).right).toBeLessThanOrEqual(308);
+      expect(words.at(-1).right).toBeLessThanOrEqual(318);
     }
   });
 }

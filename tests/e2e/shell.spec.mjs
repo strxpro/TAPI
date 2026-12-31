@@ -15,10 +15,10 @@ const where = (h) => h.page.evaluate(() => router.screen.name);
 test('telefon: wstecz schodzi po kolei i na końcu wychodzi', { view, boot: { platform: 'android' } }, async (h) => {
   await h.tap('text=Lokal 2');
   await isOn(h, 'guest.venue');
-  await h.tap('text=guest.me');
+  await h.tap('text=guest.crew');
   await h.page.evaluate(() => void sheets.open('sign-in', { reason: 'points' }));
   await isOn(h, 'sign-in');
-  for (const name of ['guest.me', 'guest.venue', 'guest.city']) {
+  for (const name of ['guest.crew', 'guest.venue', 'guest.city']) {
     await h.emit('back', {});
     await isOn(h, name);
   }

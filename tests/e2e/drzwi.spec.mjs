@@ -48,17 +48,19 @@ test('palec w bok zmienia zakładkę, a cofnięty zostaje', ready, async (h) => 
   await expect(lit(h)).toHaveText('W pobliżu');
 });
 
-test('dzwonek: powiadomienia z góry, a „Zobacz wszystkie” prowadzi do listy', ready, async (h) => {
+test('awatar w Firmie: panel nad ekranem, menu zostaje na swojej zakładce, a ze Skrzynki wraca się do panelu', ready, async (h) => {
   await h.tap('.demo-mark');
   await h.wait(500);
   await h.tap('.demo-door >> nth=1');
   await expect(h.page.locator('html')).toHaveAttribute('data-world', 'biz');
   await h.wait(1500);
-  await h.tap('.ava-hand');
-  await h.tap(h.page.locator('.quick').getByRole('button', { name: /^Powiadomienia/ }));
-  const sheet = h.page.getByRole('dialog', { name: 'Powiadomienia' });
-  await expect(sheet.locator('.news-one').first()).toBeVisible();
-  expect((await h.page.locator('.sheet').boundingBox()).y).toBeLessThanOrEqual(1);
-  await h.tap(sheet.getByRole('button', { name: 'Zobacz wszystkie' }));
+  await h.tap('.ava');
+  const panel = h.page.locator('.sheet[data-sheet=me]');
+  await expect(panel).toBeVisible();
+  await expect(lit(h)).toHaveText('Pulpit');
+  await expect(h.page.locator('.nav-tab[aria-current]')).toHaveText('Pulpit');
+  await h.tap(panel.getByRole('button', { name: /^Skrzynka/ }));
   await expect(screen(h, 'guest.inbox')).toBeVisible();
+  await h.emit('back', {});
+  await expect(panel).toBeVisible();
 });

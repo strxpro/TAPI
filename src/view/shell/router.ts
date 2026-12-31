@@ -196,17 +196,28 @@ export class Router {
 
   /** Opens a screen in the current tab. The same screen twice in a row (a double tap) opens once. */
   push<N extends RouteName>(name: N, ...[params, options]: [...ParamArgs<ParamsOf<N>>, options?: PushOptions]): void {
-    this.#mustBeHere(name);
     const next = { name, params: (params ?? {}) as object };
+    const panel = this.#nav.sheets.filter(isPanel);
+    // The panel opens in every world, and what is in it belongs to the person: its bookings and letters live in the city.
+    if (panel.length && this.world !== 'guest' && worldOf(name) === 'guest') return this.#toCity(next as Place, panel);
+    this.#mustBeHere(name);
     if (isTab(name)) return this.open(next as Place);
     if (samePlace(this.screen, next) && !this.#nav.sheets.length) return;
     const { morph, animate } = (options ?? {}) as PushOptions;
     const motion: Motion = animate === false ? { kind: 'none' } : morph ? { kind: 'morph', ...morph } : this.#fromTouch();
     if (samePlace(this.screen, next)) return this.#go({ ...this.#nav, sheets: [] }, { kind: 'sheet' }, 'back');
     // What opens over the panel leads back to the panel.
-    const over = this.#nav.sheets.filter(isPanel);
     const entry = this.#entry(name, next.params, motion);
-    this.#go(this.#withStack([...stackOf(this.#nav), over.length ? { ...entry, over } : entry]), motion, 'forward');
+    this.#go(this.#withStack([...stackOf(this.#nav), panel.length ? { ...entry, over: panel } : entry]), motion, 'forward');
+  }
+  #toCity(place: Place, panel: SheetEntry[]): void {
+    const rect = this.#touched()?.rect;
+    const origin = rect ? { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 } : null;
+    if (isTab(place.name)) return this.open(place, { origin });
+    const tab = this.#nav.tabs.guest;
+    const below = this.#nav.stacks[tab].filter((entry) => !samePlace(entry, place));
+    const entry = { ...this.#entry(place.name, place.params, { kind: 'push' }), over: panel };
+    this.#go({ ...this.#nav, world: 'guest', sheets: [], stacks: { ...this.#nav.stacks, [tab]: [...below, entry] } }, { kind: 'flood', origin }, 'forward');
   }
 
   /** Puts another screen in place of this one: back does not return to it. */

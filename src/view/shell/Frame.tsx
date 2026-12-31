@@ -172,7 +172,7 @@ export function Frame({ session, online, demo, queue = 0, welcome = false }: Fra
           <Layer key={entry.key} entry={entry} deep={!isTab(entry.name)} face={hasAvatar(entry.key)} full={starting || isFull(entry.key)} active={entry.key === top && !nav.sheets.length} />
         ))}
       </main>
-      <Nav world={world} tab={panel ? PANEL_TAB : shown.nav.tabs[world]} screen={panel ? null : top} badges={badges} frameRef={stage.nav} />
+      <Nav world={world} tab={panel && world === 'guest' ? PANEL_TAB : shown.nav.tabs[world]} screen={panel && world === 'guest' ? null : top} badges={badges} frameRef={stage.nav} />
       <Corner session={session} world={world} frameRef={stage.corner} away={!stands || !hasAvatar(top)} />
       <Near shown={world === 'guest' && stands && !nav.sheets.length && !transition} />
       {door && <Welcome session={session} onEnd={closeDoor} />}

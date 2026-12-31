@@ -96,6 +96,18 @@ describe('router', () => {
     assert.equal(router.screen.name, 'guest.crew');
   });
 
+  test('what is touched in the panel over a venue opens in the city and leads back to the panel', () => {
+    const router = new Router({ world: 'biz' });
+    router.openSheet('me', {}, { restore: true });
+    assert.throws(() => router.push('admin.audit', {}), /another world/);
+    router.push('guest.inbox');
+    assert.deepEqual([router.world, names(router), router.nav.sheets.length], ['guest', ['guest.city', 'guest.inbox'], 0]);
+    router.back();
+    assert.deepEqual([names(router), router.nav.sheets.map(({ sheet }) => sheet)], [['guest.city'], ['me']]);
+    router.enter('biz');
+    assert.equal(router.screen.name, 'biz.today');
+  });
+
   test('a link to the profile opens the panel, from another world too', () => {
     const router = new Router({ world: 'biz' });
     router.open({ name: 'guest.me', params: {} });

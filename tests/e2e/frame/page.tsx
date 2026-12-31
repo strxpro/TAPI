@@ -1,7 +1,9 @@
 /** The real frame with small sample screens: a stack of blocks, a full screen that repeats the block, rows, a sheet. */
 import { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import type { Api, Session } from '../../../src/view/api/contract';
+import type { Api, MethodName, Session } from '../../../src/view/api/contract';
+import { data } from '../../../src/view/api/hooks';
+import { memoryNotes } from '../../../src/view/api/storage';
 import { Block, Line, Screen, Stack, Text, Word } from '../../../src/view/kit';
 import { gate, router, sheets, startShell, useScroll, worlds } from '../../../src/view/shell/app';
 import { dress, Frame } from '../../../src/view/shell/Frame';
@@ -87,7 +89,7 @@ function Long({ entryKey }: ScreenProps<'guest.map'>) {
 }
 function Me(_: ScreenProps<'guest.me'>) {
   return (
-    <Screen left="Punkty" right="Bywalec">
+    <Screen left="Punkty" scroll>
       <Stack>
         <Block tone="amber" grow={1.5}><Word>1210</Word></Block>
         <Block tone="biz" label="Mój lokal" onPress={({ point }) => void worlds.enter('biz', { origin: point })}><Word>Mój lokal</Word></Block>
@@ -119,6 +121,20 @@ const session = {
   me: { id: 'ola', name: 'Ola', email: 'ola@example.com', termsAccepted: true, blocked: null, isAdmin: true },
   hasVenues: true, unread: 3, flags: { biz_signup: true },
 } as unknown as Session;
+/** Just enough of a server for what the frame itself asks about. */
+const answers: Partial<Record<MethodName, unknown>> = {
+  'session.get': session,
+  'friends.badge': { talks: 2, asks: 1 },
+  'points.get': { balance: 1210, level: { level: 2, earned: 1210, toNext: 1290 } },
+};
+const api = {
+  mode: 'live', demo: null, media: {},
+  call: async (method: MethodName) => {
+    if (!(method in answers)) throw new Error(`no answer for ${method}`);
+    return structuredClone(answers[method]);
+  },
+  auth: { onChange: (listener: (id: string | null) => void) => { queueMicrotask(() => listener('ola')); return () => {}; } },
+} as unknown as Api;
 const features = [
   defineFeature({
     routes: {
@@ -141,7 +157,8 @@ const root = document.getElementById('root');
 if (root) {
   dress();
   const load = async () => {
-    startShell({ api: { mode: 'live' } as Api, features });
+    await data.use(api, memoryNotes());
+    startShell({ api, features });
     const offline = location.search.includes('offline');
     const Page = () => {
       const [signedIn, setSignedIn] = useState(true);
