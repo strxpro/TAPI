@@ -1,21 +1,24 @@
-.b-average { display: flex; align-items: center; gap: 16px; }
-.b-average > .k-word { --size: 4rem; color: var(--ink); flex: none; font-weight: 700; letter-spacing: -.05em; line-height: 1; }
-.b-average > span:last-child { display: flex; flex-direction: column; gap: 5px; font-size: var(--t-small); font-weight: 500; color: var(--sub); }
-.b-stars { display: inline-flex; gap: 2px; color: var(--acct); }
-.b-star-off { color: color-mix(in srgb, var(--ink) 16%, transparent); }
+.op-average { display: flex; flex-direction: column; gap: 14px; padding: 8px 0 22px; }
+.b-stars { display: inline-flex; gap: 3px; color: currentColor; }
+.b-star-off { opacity: .22; }
 
-.b-review { display: flex; flex-direction: column; gap: 11px; padding: 16px 16px 8px; border-radius: var(--r-card); background: var(--surf); box-shadow: inset 0 0 0 1px var(--hair), var(--lift); }
-.b-review > header { display: flex; align-items: center; gap: 11px; }
+/* ── what somebody wrote ── */
+.b-review { display: flex; flex-direction: column; gap: 14px; padding: 18px 18px 12px; border-radius: 30px; background: var(--full); color: var(--onfull); }
+.b-review[data-answered] { background: color-mix(in srgb, var(--full) 24%, var(--p-paper)); color: var(--p-ink); }
+.b-review > header { display: flex; align-items: center; gap: 12px; }
 .b-review > header > span:nth-child(2) { flex: 1; min-width: 0; }
-.b-review > header b { display: block; font-size: var(--t-body); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
-.b-review > header small { font-size: var(--t-small); color: var(--sub); }
-.b-review > p { font-size: var(--t-body); line-height: 1.55; overflow-wrap: anywhere; }
-.b-review-reply { padding-left: 13px; border-left: 2px solid var(--acc); }
-.b-review-reply > b { font-size: .75rem; font-weight: 600; color: var(--acct); }
-.b-review-reply > p { margin-top: 2px; font-size: var(--t-small); line-height: 1.55; overflow-wrap: anywhere; }
-.b-review-write { display: flex; flex-direction: column; gap: var(--gap); padding-bottom: 8px; }
-.b-review > footer { display: flex; justify-content: space-between; align-items: center; margin-top: -4px; }
-.b-review > footer > button { min-height: 44px; display: inline-flex; align-items: center; gap: 7px; font-size: var(--t-small); font-weight: 600; transition: transform 320ms var(--ease-spring); }
-.b-review > footer > button:active { transform: scale(.95); transition-duration: 90ms; }
-.b-review-answer { color: var(--acct); }
-.b-review-report { padding-left: 16px; font-weight: 500; color: var(--sub); }
+.b-review > header b { display: block; font-size: 1.125rem; font-weight: 820; line-height: 1.15; overflow-wrap: anywhere; }
+.b-review > header small { display: block; margin-top: 2px; font-size: .9375rem; font-weight: 640; }
+.b-review > p { font-size: 1.1875rem; font-weight: 680; line-height: 1.32; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.b-review-reply { padding: 13px 16px 14px; border-radius: 22px 22px 22px 7px; background: var(--p-paper); color: var(--p-ink); }
+.b-review-reply > b { font-size: .9375rem; font-weight: 820; }
+.b-review-reply > p { margin-top: 3px; font-size: 1.0625rem; font-weight: 580; line-height: 1.4; overflow-wrap: anywhere; }
+.b-review-write { display: flex; flex-direction: column; gap: var(--gap); padding: 14px; margin: 0 -6px 4px; border-radius: 26px; background: var(--p-paper); color: var(--p-ink); }
+.b-review > footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.b-review > footer > button { min-height: 50px; display: inline-flex; align-items: center; gap: 8px; font-size: 1rem; font-weight: 800; transition: transform var(--press) var(--ease); }
+.b-review > footer > button:active { transform: scale(.95); }
+.b-review-answer { padding: 0 20px; border-radius: 25px; background: var(--onfull); color: var(--full); }
+.b-review[data-answered] .b-review-answer { padding: 0; background: none; color: var(--p-ink); }
+.b-review-report { margin-left: auto; }
+/* The tail of the comma has room of its own. */
+.op-average .su-big > b { margin-top: calc(min(56vw, 25dvh, 190px) * .19); }
