@@ -1,5 +1,5 @@
 /** Messages: the text from the config in the recipient's language, into the inbox, and a ring when the person wants it. */
-import type { AppLink, BizNotifyPrefs, Id, Iso, Locale, NotificationKind } from '../../contract';
+import type { AppLink, BizNotifyPrefs, Id, Iso, Locale, NotificationKind, NotifyPrefs } from '../../contract';
 import { MONTHS, NOTIFICATIONS, QUEUE_KINDS } from '../../../config/business';
 import type { MemberRow, NotificationRow, PersonRow, VenueRow } from '../schema';
 import { newId, type Ctx } from '../context';
@@ -71,6 +71,9 @@ export function hideEntries(ctx: Ctx, personId: Id, blockedId: Id): void {
   }
 }
 
+/** People from before a switch existed have it as it starts. */
+export const prefsOf = (person: PersonRow): NotifyPrefs & { follows: boolean; discover: boolean } => ({ follows: true, discover: false, ...person.notify });
+
 /** The same for the switches of one venue. */
 export const bizPrefsOf = ({ notify: kept }: Pick<MemberRow, 'notify'>): Required<BizNotifyPrefs> => ({ taps: false, hints: true, orders: true, ...kept });
 
@@ -78,7 +81,7 @@ function rings(ctx: Ctx, person: PersonRow, message: Message): boolean {
   const { topic, push } = NOTIFICATIONS[message.kind];
   if (!push) return false;
   if (topic === 'always' || topic === 'offers') return true;
-  if (topic === 'bookings' || topic === 'points' || topic === 'social') return person.notify[topic];
+  if (topic === 'bookings' || topic === 'points' || topic === 'social' || topic === 'follows' || topic === 'discover') return prefsOf(person)[topic];
   const member = ctx.db.by('members', 'personId', person.id).find((row) => row.venueId === message.venueId && row.access === 'active');
   if (!member) return false;
   const prefs = bizPrefsOf(member);

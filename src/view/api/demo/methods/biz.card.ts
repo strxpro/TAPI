@@ -1,6 +1,6 @@
 /** The card of the venue: getting it checked, data, hours, photos and the menu. */
 import type { HoursException, Id, MenuItem, MenuItemInput, MenuSection, VenuePatch } from '../../contract';
-import { ALLERGENS, LIMITS, LINK_HOSTS, MOODS, TEXT, VENUE_KINDS, findAlcohol } from '../../../config/business';
+import { ALLERGENS, LIMITS, LINK_HOSTS, MOODS, TEXT, TRAIT, TRAITS, VENUE_KINDS, findAlcohol } from '../../../config/business';
 import { Check, fail, forUsers, newId, notAllowed, notFound, overLimit, uniq, type Ctx, type Handlers, type UserCtx } from '../context';
 import type { VenueRow } from '../schema';
 import { isDate, dateOf, isTime, ms, workDayOf } from '../time';
@@ -18,6 +18,7 @@ import {
   auditVenue, checkLink, checkOverlaps, checkWeekOverlaps, closeMatters, eventsAhead, newPhoto, venueOf,
 } from './biz.shared';
 import { tellSavers } from './biz.events';
+import { traitsOf } from './town';
 
 const view = (ctx: Ctx, id: Id) => bizVenue(ctx, ctx.db.get('venues', id) ?? notFound(), ctx.role ?? 'owner');
 
@@ -26,7 +27,12 @@ const view = (ctx: Ctx, id: Id) => bizVenue(ctx, ctx.db.get('venues', id) ?? not
 const MAX_PRICE = 10_000_000;
 const DIETS = ['vegetarian', 'vegan', 'gluten_free', 'spicy'] as const;
 const sectionsOf = (ctx: Ctx, venueId: Id): MenuSection[] => ctx.db.get('menus', venueId)?.sections ?? [];
-const saveMenu = (ctx: Ctx, venueId: Id, sections: MenuSection[]): MenuSection[] => ctx.db.put('menus', { id: venueId, sections }).sections;
+/** Guests read on the card when the venue last looked after it. */
+const edit = (ctx: Ctx, venueId: Id, patch: Partial<VenueRow>): VenueRow => ctx.db.patch('venues', venueId, { ...patch, updatedAt: ctx.at });
+const saveMenu = (ctx: Ctx, venueId: Id, sections: MenuSection[]): MenuSection[] => {
+  edit(ctx, venueId, {});
+  return ctx.db.put('menus', { id: venueId, sections }).sections;
+};
 const itemCount = (sections: readonly MenuSection[]): number => sections.reduce((sum, { items }) => sum + items.length, 0);
 
 function checkPrice(check: Check, field: string, value: unknown): number | null {
@@ -105,6 +111,11 @@ function checkPatch(ctx: Ctx, venue: VenueRow, patch: VenuePatch): Partial<Venue
       if (!Array.isArray(patch.moods) || patch.moods.some((mood) => !(mood in MOODS))) check.add('moods', 'unknown');
       else change.moods = uniq(patch.moods);
     }
+    if (patch.traits !== undefined) {
+      if (!Array.isArray(patch.traits) || patch.traits.some((trait) => !(trait in TRAITS))) check.add('traits', 'unknown');
+      else if (uniq(patch.traits).length > TRAIT.max) check.add('traits', 'too_big');
+      else change.traits = traitsOf(patch.traits);
+    }
     if (patch.hidden !== undefined) {
       check.oneOf('hidden', patch.hidden, [true, false]);
       change.hidden = patch.hidden;
@@ -177,6 +188,8 @@ function closeVenue(ctx: Ctx, venue: VenueRow): void {
   for (const table of ['offers', 'events', 'stories'] as const) {
     for (const row of db.by(table, 'venueId', venue.id)) if (row.removedAt === null) db.patch(table, row.id, { removedAt: ctx.at });
   }
+  for (const row of db.by('follows', 'venueId', venue.id)) db.remove('follows', row.id);
+  for (const row of [...db.by('recommendations', 'venueId', venue.id), ...db.by('recommendations', 'otherId', venue.id)]) db.remove('recommendations', row.id);
   db.remove('menus', venue.id);
   for (const stand of db.by('stands', 'venueId', venue.id)) db.patch('stands', stand.id, { active: false });
   for (const invite of db.by('teamInvites', 'venueId', venue.id)) db.remove('teamInvites', invite.id);
@@ -228,7 +241,7 @@ export const card: Handlers = forUsers({
   'biz.venue.get': (ctx, { venueId }) => view(ctx, venueId),
   'biz.venue.update'(ctx, { venueId, patch }) {
     const venue = venueOf(ctx, { venueId });
-    ctx.db.patch('venues', venue.id, withPending(ctx, venue, checkPatch(ctx, venue, patch)));
+    edit(ctx, venue.id, withPending(ctx, venue, checkPatch(ctx, venue, patch)));
     return view(ctx, venue.id);
   },
   'biz.hours.save'(ctx, { venueId, week, exceptions }) {
@@ -237,7 +250,7 @@ export const card: Handlers = forUsers({
     const clean = checkWeek(check, 'week', week);
     checkWeekOverlaps(check, 'week', clean);
     check.done();
-    ctx.db.patch('venues', venue.id, { week: clean, exceptions: checkExceptions(ctx, venue, exceptions) });
+    edit(ctx, venue.id, { week: clean, exceptions: checkExceptions(ctx, venue, exceptions) });
     return view(ctx, venue.id);
   },
   'biz.hours.setToday'(ctx, { venueId, closed }) {
@@ -253,14 +266,14 @@ export const card: Handlers = forUsers({
     const venue = venueOf(ctx, { venueId });
     const max = limitsOf(ctx, venue).photos;
     if (venue.photos.length >= max) return overLimit('photos', max);
-    return ctx.db.patch('venues', venue.id, { photos: [...venue.photos, attachPhoto(ctx, 'photo', photo, 'venue')] }).photos;
+    return edit(ctx, venue.id, { photos: [...venue.photos, attachPhoto(ctx, 'photo', photo, 'venue')] }).photos;
   },
   'biz.photos.arrange'(ctx, { venueId, photoIds }) {
     const venue = venueOf(ctx, { venueId });
     if (!Array.isArray(photoIds)) return fail('invalid', { fields: { photoIds: 'required' } });
     const photos = photoIds.flatMap((id) => venue.photos.find((photo) => photo.id === id) ?? []);
     if (photos.length !== photoIds.length || new Set(photoIds).size !== photoIds.length) return fail('conflict', { reason: 'changed', id: null });
-    return ctx.db.patch('venues', venue.id, { photos }).photos;
+    return edit(ctx, venue.id, { photos }).photos;
   },
 
   'biz.menu.get': (ctx, { venueId }) => sectionsOf(ctx, venueId),

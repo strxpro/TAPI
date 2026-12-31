@@ -8,6 +8,7 @@ import type { BookingRow, ClaimRow, MemberRow, OfferRow, PersonRow, TapRow, View
 import type { BaseRows } from '../store';
 import { DAY, HOUR, MINUTE, addDays, instant, iso, minutesOf, ms, timeOf, weekdayOf, workDayOf } from '../time';
 import { venueId, type Calendar } from './city';
+import { OPENED } from './known';
 import { VENUES, l, type SampleVenue } from './venues';
 
 const DAYS = 60;
@@ -74,7 +75,7 @@ function tapsIn(venue: SampleVenue, { now, today }: Calendar): TapRow[] {
   for (let back = DAYS - 1; back >= 0; back--) {
     const date = addDays(today, -back);
     const open = openDay(venue, date);
-    if (!open) continue;
+    if (!open || back > (OPENED[venue.key] ?? DAYS)) continue;
     const next = draw(`${venue.key} ${date}`);
     const usual = rhythm.week[weekdayOf(date) - 1] ?? 0;
     // Slowly more people know about it, and no two weeks are alike.

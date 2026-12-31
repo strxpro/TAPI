@@ -1,7 +1,7 @@
 /** The stack of decisions. A decision works at once, its messages wait for the seconds in which it can be undone. */
 import type { DecisionReason, Id, QueueContact, QueueItem, QueueKind, ReportCase, ReportTarget, Statement, VenueApplication } from '../../contract';
 import { LIMITS, QUEUE_KINDS } from '../../../config/business';
-import { Check, count, ensureBelow, fail, forUsers, newId, notAllowed, notFound, page, type Ctx, type Handlers } from '../context';
+import { Check, count, ensureBelow, fail, forUsers, newId, newest, notAllowed, notFound, page, type Ctx, type Handlers } from '../context';
 import type { BillingRow, DecisionRow, QueueRow, ReportRow, Row, TableName, TalkRow } from '../schema';
 import type { Store } from '../store';
 import { DAY, iso, ms } from '../time';
@@ -79,9 +79,12 @@ function reportCase(ctx: Ctx, matter: QueueRow, first: ReportRow): ReportCase {
   const what = reported(ctx, first.target, first.targetId);
   const all = reportsOf(ctx, matter, first);
   const venue = what?.venueId ? ctx.db.get('venues', what.venueId) : undefined;
+  // The one of the newest report that names a coupon.
+  const coupon = [...all].sort(newest((row) => row.at)).flatMap(({ claimId }) => (claimId ? (ctx.db.get('claims', claimId) ?? []) : []))[0];
   return {
     target: first.target, targetId: first.targetId, reason: first.reason, message: first.message, text: what?.text ?? null, photo: what?.photo ?? null,
     venue: venue ? venueRef(venue) : null, count: Math.max(1, all.length), contacts: emailsOf(all).map(maskEmail),
+    claim: coupon ? { title: coupon.title, status: coupon.status, at: coupon.createdAt } : null,
   };
 }
 

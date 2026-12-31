@@ -5,7 +5,7 @@ import type {
   LatLng, Mood, Notification, NotifyPrefs, OfferAudience, OfferKeep, OfferReward, OfferWindow, Period, Photo, PlanId, PlanPlaceRef, PlanRequest, Points, Privacy, QueueKind,
   ReactionKey, ReportReason, ReportTarget, Spot, StandDesign, StandOrderStatus, StickerKey, Address, Statement, TalkEffect, TalkInfo, TalkKind,
   TalkMention, TalkNight, TalkPollTopic, TalkSign, TalkTheme, TapResult, UploadPurpose, VenueApplication, VenueKind, VenueLinks, VenueRole,
-  VenueStatus, Voice, AuditEntry, WeekHours,
+  VenueStatus, VenueTrait, Voice, AuditEntry, WeekHours,
 } from '../contract';
 
 export interface Row {
@@ -29,6 +29,8 @@ export interface PersonRow extends Row {
   notify: NotifyPrefs;
   /** Quiet hours of the conversations. Left out = never changed. */
   night?: TalkNight;
+  /** When the list of followed venues was last looked at (`follows.seen`). */
+  followsSeenAt?: Iso | null;
   isAdmin: boolean;
   blocked: Statement | null;
   deletion: { requestedAt: Iso; dueAt: Iso } | null;
@@ -77,6 +79,10 @@ export interface VenueRow extends Row {
   links: VenueLinks;
   priceLevel: 1 | 2 | 3 | null;
   moods: Mood[];
+  /** Left out = none chosen. */
+  traits?: VenueTrait[];
+  /** When the team last changed the card, the hours, the photos or the menu. Left out = never. */
+  updatedAt?: Iso | null;
   photos: Photo[];
   week: WeekHours;
   exceptions: HoursException[];
@@ -240,6 +246,8 @@ export interface OfferRow extends Row {
   audience?: OfferAudience;
   keep?: OfferKeep;
   published: boolean;
+  /** Left out = since it was created. */
+  publishedAt?: Iso | null;
   paused: boolean;
   createdAt: Iso;
   removedAt: Iso | null;
@@ -327,6 +335,36 @@ export interface SaveRow extends Row {
   personId: Id;
   type: 'venue' | 'event';
   thingId: Id;
+  at: Iso;
+  /** Only of an event. Left out = yes. */
+  remind?: boolean;
+  /** The beginning about which the message has already gone out: an event that moved is announced once more. */
+  remindedFor?: Iso;
+}
+/** id = `person:venue`. */
+export interface FollowRow extends Row {
+  personId: Id;
+  venueId: Id;
+  at: Iso;
+  /** The bell: since when, `null` = off. Only what appeared later is announced. */
+  notifyAt: Iso | null;
+}
+/** id = `venue:other`. The row stays when it is switched off, so that „nie pokazuj mnie tam” cannot be gone around. */
+export interface RecommendationRow extends Row {
+  venueId: Id;
+  otherId: Id;
+  on: boolean;
+  place: number;
+  at: Iso;
+  refused: boolean;
+  /** The other team has heard of it, `null` = not yet. Once is enough. */
+  toldAt: Iso | null;
+}
+/** What was already announced to whom, id = `person:thing`. Kept only as long as the limits look back. */
+export interface NewsSentRow extends Row {
+  personId: Id;
+  topic: 'follows' | 'discover';
+  venueId: Id | null;
   at: Iso;
 }
 export interface PlanRow extends Row {
@@ -490,6 +528,8 @@ export interface ReportRow extends Row {
   message: string;
   personId: Id | null;
   email: string | null;
+  /** Only with `coupon_refused`. */
+  claimId?: Id | null;
   at: Iso;
 }
 /** One matter for the admin. Several reports of the same thing are one matter. */
@@ -584,6 +624,9 @@ export interface Tables {
   stories: StoryRow;
   storySeen: StorySeenRow;
   saves: SaveRow;
+  follows: FollowRow;
+  recommendations: RecommendationRow;
+  newsSent: NewsSentRow;
   plans: PlanRow;
   friends: FriendRow;
   friendInvites: FriendInviteRow;
@@ -615,6 +658,7 @@ export const TABLES = [
   'taps', 'views', 'ledger', 'offers', 'claims', 'bookings', 'events', 'stories', 'storySeen', 'saves', 'plans', 'friends', 'friendInvites', 'blocks',
   'rooms', 'roomMembers', 'roomMessages', 'roomPhotos', 'talks', 'talkLeavers', 'acts', 'reviews', 'reports', 'queue', 'spots', 'flags', 'broadcasts',
   'audit', 'goal', 'once', 'attempts', 'uploads', 'decisions',
+  'follows', 'recommendations', 'newsSent',
 ] as const satisfies readonly TableName[];
 type Missing = Exclude<TableName, (typeof TABLES)[number]>;
 const complete: Missing extends never ? true : Missing = true;

@@ -82,7 +82,7 @@ export function erasePerson(ctx: Ctx, person: PersonRow): void {
     else db.remove('claims', row.id);
   }
   eraseFromTalks(ctx, id);
-  for (const table of ['ledger', 'saves', 'plans', 'reviews', 'roomMessages', 'roomPhotos', 'talkLeavers', 'acts', 'notifications', 'push', 'storySeen', 'friendInvites', 'friends', 'blocks', 'members'] as const) {
+  for (const table of ['ledger', 'saves', 'follows', 'newsSent', 'plans', 'reviews', 'roomMessages', 'roomPhotos', 'talkLeavers', 'acts', 'notifications', 'push', 'storySeen', 'friendInvites', 'friends', 'blocks', 'members'] as const) {
     for (const row of db.by(table, 'personId', id)) db.remove(table, row.id);
   }
   for (const row of db.by('uploads', 'personId', id)) {

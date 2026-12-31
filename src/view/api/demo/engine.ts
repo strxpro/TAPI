@@ -213,7 +213,7 @@ export async function createEngine({ storage, now = Date.now, random = randomByt
     const createdAt = first ? iso(ctx.now - 40 * DAY) : ctx.at;
     const person = db.put('people', {
       id, email, name: '', avatar: null, locale, interests: [], createdAt, terms: null, bizTerms: first ? TERMS.biz : null, offersConsent: false,
-      privacy: { friendsSeeVisits: false, inFriendsRanking: true }, notify: { bookings: true, points: true, social: true },
+      privacy: { friendsSeeVisits: false, inFriendsRanking: true }, notify: { bookings: true, points: true, social: true, follows: true, discover: false },
       isAdmin: first, blocked: null, deletion: null, lastSeenAt: ctx.at,
     });
     if (first) welcomeFirst(ctx);

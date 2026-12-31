@@ -117,7 +117,7 @@ export const promo: Handlers = forUsers({
     if (published && !old?.published && venue.status === 'suspended') return notAllowed('state');
     const row: OfferRow = {
       id: old?.id ?? newId(ctx), venueId: venue.id, ...clean, photo: newPhoto(ctx, 'photo', input.photo, 'offer', old?.photo ?? null), published,
-      paused: old?.paused ?? false, createdAt: old?.createdAt ?? ctx.at, removedAt: null,
+      publishedAt: old?.published ? (old.publishedAt ?? old.createdAt) : published ? ctx.at : null, paused: old?.paused ?? false, createdAt: old?.createdAt ?? ctx.at, removedAt: null,
     };
     // Changing an offer that already waits for a bigger plan takes nobody's place.
     if (!old || !holdsPlace(ctx, old)) ensurePlace(ctx, venue, row);

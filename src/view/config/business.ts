@@ -293,9 +293,9 @@ export const RECOMMEND = { max: 5, nearM: 700, beside: 8 } as const;
 /**
  * News of followed venues, only for those with the bell on. A venue is heard at most once in `perVenueHours`, all of them
  * together `perDay` times. Never in the quiet hours of `LIMITS`. What appeared waits `settleMinutes` for corrections, and
- * after `newsHours` it is no news any more. The list of followed venues shows the last `listDays` days.
+ * after `newsHours` it is no news any more: longer than `perVenueHours`, so the second thing of a day comes on the next one. The list of followed venues shows the last `listDays` days.
  */
-export const FOLLOW = { max: 200, perVenueHours: 24, perDay: 3, settleMinutes: 10, newsHours: 24, listDays: 30 } as const;
+export const FOLLOW = { max: 200, perVenueHours: 24, perDay: 3, settleMinutes: 10, newsHours: 36, listDays: 30 } as const;
 
 /** „Nowe miejsca i wydarzenia z tego, co lubię”: only after a yes, and rarely. */
 export const DISCOVER = { perDay: 1, perWeek: 3, settleMinutes: 30, venueHours: 72, eventHours: 48, eventDaysAhead: 21 } as const;

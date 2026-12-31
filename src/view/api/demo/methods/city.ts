@@ -1,10 +1,10 @@
 import type { EventKind, InterestId, LatLng, VenueCard } from '../../contract';
-import { EVENT_KINDS, INTERESTS, VENUE_KINDS } from '../../../config/business';
-import { Check, forUsers, notFound, page, pageSize, plain, type Ctx, type Handlers } from '../context';
+import { EVENT_KINDS, INTERESTS, TRAITS, VENUE_KINDS } from '../../../config/business';
+import { Check, fail, forUsers, notFound, page, pageSize, plain, type Ctx, type Handlers } from '../context';
 import type { VenueRow } from '../schema';
 import { instant, isDate, iso, addDays, ms } from '../time';
 import {
-  distanceM, eventCard, eventDetail, eventEnd, firstOffer, isPublic, isVisibleEvent, limitsOf, liveStories, maySee, publicVenues, sawStory, storyView,
+  distanceM, eventCard, eventDetail, eventEnd, firstOffer, followOf, guestsLately, isFresh, isPublic, isSaved, isVisibleEvent, limitsOf, ratingOf, remindOf, liveStories, maySee, publicVenues, sawStory, storyView,
   venueCard, venueDetail, venueRef,
 } from '../rules/venues';
 import { openState } from '../rules/hours';
@@ -21,11 +21,19 @@ export function checkNear(check: Check, field: string, near: LatLng | undefined 
 function words(ctx: Ctx, venue: VenueRow): string {
   const dishes = (ctx.db.get('menus', venue.id)?.sections ?? []).flatMap(({ items }) => items.flatMap(({ name }) => [name.pl, name.en, name.it]));
   const { pl, en, it } = VENUE_KINDS[venue.kind];
-  return plain([venue.name, pl, en, it, venue.district ?? '', venue.tagline.pl, venue.tagline.en, venue.tagline.it, ...dishes].join(' · '));
+  const traits = (venue.traits ?? []).flatMap((trait) => Object.values(TRAITS[trait].name));
+  return plain([venue.name, pl, en, it, ...traits, venue.district ?? '', venue.tagline.pl, venue.tagline.en, venue.tagline.it, ...dishes].join(' · '));
 }
 const matches = (text: string, q: string): boolean => plain(q).split(/\s+/).filter(Boolean).every((word) => text.includes(word));
 
 export const likes = (interests: readonly InterestId[], venue: VenueRow): number => interests.filter((id) => INTERESTS[id].kinds.includes(venue.kind)).length;
+
+const needMe = (ctx: Ctx): void => {
+  if (!ctx.me) fail('not_signed_in', {});
+};
+const inDistrict = (venue: VenueRow | undefined, district: string | undefined): boolean => !district || plain(venue?.district ?? '') === plain(String(district).trim());
+const hasEvent = (ctx: Ctx, venue: VenueRow): boolean =>
+  ctx.db.by('events', 'venueId', venue.id).some((event) => !event.cancelled && eventEnd(event) > ctx.now && isVisibleEvent(ctx, event));
 
 /** Order of „Miasto”: open first, then what the person likes, an offer, near. The same answer for the same question. */
 function smart(ctx: Ctx, venues: VenueRow[], near: LatLng | undefined, size: number): { venue: VenueRow; sponsored: boolean }[] {
@@ -49,7 +57,10 @@ export const city: Handlers = {
     const check = new Check();
     const near = checkNear(check, 'near', args.near);
     if (args.sort === 'near' && !near) check.add('near', 'required');
+    if (args.minRating !== undefined && !(typeof args.minRating === 'number' && args.minRating >= 1 && args.minRating <= 5)) check.add('minRating', 'format');
+    if (args.traits !== undefined && (!Array.isArray(args.traits) || args.traits.some((trait) => !(trait in TRAITS)))) check.add('traits', 'unknown');
     check.done();
+    if (args.followed) needMe(ctx);
     const q = String(args.q ?? '').slice(0, 100);
     const found = publicVenues(ctx).filter((venue) =>
       (!args.kinds?.length || args.kinds.includes(venue.kind))
@@ -57,6 +68,11 @@ export const city: Handlers = {
       && (!args.maxPriceLevel || (venue.priceLevel !== null && venue.priceLevel <= args.maxPriceLevel))
       && (!args.withinM || !near || distanceM(near, venue) <= args.withinM)
       && (!args.openNow || openState(venue, ctx.now).open)
+      && inDistrict(venue, args.district)
+      && (!args.traits?.length || (venue.traits ?? []).some((trait) => args.traits?.includes(trait)))
+      && (!args.followed || followOf(ctx, venue.id) !== undefined)
+      && (!args.minRating || (ratingOf(ctx, venue.id)?.average ?? 0) >= args.minRating)
+      && (!args.hasEvent || hasEvent(ctx, venue))
       && (!q.trim() || matches(words(ctx, venue), q)));
     const size = pageSize(args);
     const sort = args.sort ?? 'smart';
@@ -74,13 +90,16 @@ export const city: Handlers = {
       const rank = (venue: VenueRow): number => {
         if (sort === 'near') return near ? distanceM(near, venue) : 0;
         if (sort === 'new') return -ms(venue.publicSince ?? venue.createdAt);
+        if (sort === 'cheap') return venue.priceLevel ?? 9;
+        if (sort === 'popular' && card(venue).popular) return -1_000 - guestsLately(ctx, venue.id);
         const rating = card(venue).rating;
         // A single five does not beat a long row of good reviews.
         return rating ? -((rating.average * rating.count + 4 * 3) / (rating.count + 3)) : 0;
       };
-      order.sort((a, b) => rank(a.venue) - rank(b.venue) || (a.venue.id < b.venue.id ? -1 : 1));
+      const ranks = new Map(order.map(({ venue }) => [venue.id, rank(venue)]));
+      order.sort((a, b) => (ranks.get(a.venue.id) ?? 0) - (ranks.get(b.venue.id) ?? 0) || (a.venue.id < b.venue.id ? -1 : 1));
     }
-    return page(order, args, ({ venue }) => venue.id, ({ venue, sponsored }) => (sponsored === undefined ? card(venue) : { ...card(venue), sponsored }));
+    return { ...page(order, args, ({ venue }) => venue.id, ({ venue, sponsored }) => (sponsored === undefined ? card(venue) : { ...card(venue), sponsored })), total: order.length };
   },
 
   'venues.pins': (ctx) => {
@@ -88,6 +107,8 @@ export const city: Handlers = {
     return publicVenues(ctx).slice(0, 1000).map((venue) => ({
       id: venue.id, name: venue.name, kind: venue.kind, lat: venue.lat, lng: venue.lng, open: openState(venue, ctx.now).open,
       offer: firstOffer(ctx, venue) !== null, sponsored: limitsOf(ctx, venue).sponsored, visited: visited.has(venue.id),
+      district: venue.district, traits: venue.traits ?? [], rating: ratingOf(ctx, venue.id)?.average ?? null, cover: venue.photos[0] ?? null,
+      followed: followOf(ctx, venue.id) !== undefined, saved: isSaved(ctx, 'venue', venue.id), isNew: isFresh(ctx, venue),
     }));
   },
 
@@ -124,6 +145,7 @@ export const city: Handlers = {
     if (args.from !== undefined && !isDate(args.from)) check.add('from', 'format');
     if (args.to !== undefined && !isDate(args.to)) check.add('to', 'format');
     check.done();
+    if (args.followed) needMe(ctx);
     const from = args.from ? iso(instant(args.from, '00:00')) : '';
     const to = args.to ? iso(instant(addDays(args.to, 1), '00:00')) : '9';
     const q = String(args.q ?? '').slice(0, 100);
@@ -132,15 +154,17 @@ export const city: Handlers = {
         // Something that began earlier and still goes on belongs to these days as well.
         && iso(eventEnd(event)) > from && event.startsAt < to
         && (!args.kinds?.length || args.kinds.includes(event.kind))
-        && (!args.free || event.priceGrosze === 0))
+        && (!args.free || event.priceGrosze === 0)
+        && (!args.followed || (event.venueId !== null && followOf(ctx, event.venueId) !== undefined))
+        && (!args.district || (event.venueId !== null && inDistrict(ctx.db.get('venues', event.venueId), args.district))))
       .map((event) => eventCard(ctx, event, near))
       .filter((card) => {
         if (!q.trim()) return true;
         const kind = EVENT_KINDS[card.kind as EventKind];
-        return matches(plain([card.title.pl, card.title.en, card.title.it, card.place.name, kind.pl, kind.en, kind.it].join(' · ')), q);
+        return matches(plain([card.title.pl, card.title.en, card.title.it, card.place.name, card.district ?? '', kind.pl, kind.en, kind.it].join(' · ')), q);
       })
       .sort((a, b) => (a.startsAt === b.startsAt ? (a.id < b.id ? -1 : 1) : a.startsAt < b.startsAt ? -1 : 1));
-    return page(rows, args, (card) => card.id, (card) => card);
+    return { ...page(rows, args, (card) => card.id, (card) => card), total: rows.length };
   },
 
   'events.get'(ctx, { eventId, near }) {
@@ -192,21 +216,23 @@ export const city: Handlers = {
           .map((event) => eventCard(ctx, event, at)),
       };
     },
-    'saves.set'(ctx, { type, id, saved }) {
+    'saves.set'(ctx, { type, id, saved, remind }) {
       const check = new Check();
       check.oneOf('type', type, ['venue', 'event']);
       check.oneOf('saved', saved, [true, false]);
+      if (remind !== undefined) check.oneOf('remind', remind, [true, false]);
       check.done();
       const key = `${ctx.me.id}:${type}:${id}`;
       if (!saved) {
         ctx.db.remove('saves', key);
-        return { saved: false };
+        return { saved: false, remindAt: null };
       }
       const venue = type === 'venue' ? ctx.db.get('venues', id) : undefined;
       const event = type === 'event' ? ctx.db.get('events', id) : undefined;
       if (!(venue && maySee(ctx, venue)) && !(event && isVisibleEvent(ctx, event))) return notFound();
-      if (!ctx.db.get('saves', key)) ctx.db.put('saves', { id: key, personId: ctx.me.id, type, thingId: id, at: ctx.at });
-      return { saved: true };
+      const old = ctx.db.get('saves', key);
+      ctx.db.put('saves', { ...(old ?? { id: key, personId: ctx.me.id, type, thingId: id, at: ctx.at }), ...(event && remind !== undefined ? { remind } : {}) });
+      return { saved: true, remindAt: event ? remindOf(ctx, event) : null };
     },
   }),
 };

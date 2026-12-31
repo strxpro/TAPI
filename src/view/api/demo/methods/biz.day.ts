@@ -99,6 +99,12 @@ function today(ctx: Ctx, venue: VenueRow): BizToday {
 
 /* ─── results ─── */
 
+/** Now, and how many of them began in these days. Never who. */
+function followersIn(ctx: Ctx, venueId: string, start: string, end: string): NonNullable<BizResults['followers']> {
+  const rows = ctx.db.by('follows', 'venueId', venueId);
+  return { now: rows.length, new: rows.filter(({ at }) => at >= start && at < end).length };
+}
+
 function results(ctx: Ctx, venue: VenueRow, from: DateKey, to: DateKey): BizResults {
   const length = daysBetween(from, to) + 1;
   const range = (first: DateKey, last: DateKey) => {
@@ -163,6 +169,7 @@ function results(ctx: Ctx, venue: VenueRow, from: DateKey, to: DateKey): BizResu
     // Money is the owner's own business, also inside the team.
     averageBillGrosze: ctx.role === 'owner' ? (venue.averageBillGrosze ?? null) : null,
     rank: venueRank(tapsOf(ctx, venue.id).length),
+    followers: followersIn(ctx, venue.id, dayStart(from, venue), dayStart(addDays(to, 1), venue)),
     days: [...days.values()],
     hours: [...hours.values()].sort((a, b) => a.weekday - b.weekday || a.hour - b.hour),
     offers: [...offers.values()].sort((a, b) => b.used - a.used),

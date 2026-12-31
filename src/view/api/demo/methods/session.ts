@@ -4,6 +4,7 @@ import type { InterestId } from '../../contract';
 import { Check, fail, forUsers, invalid, newest, page, uniq, type Ctx, type Handlers, type UserCtx } from '../context';
 import type { NotificationRow } from '../schema';
 import { attach } from '../rules/files';
+import { prefsOf } from '../rules/notify';
 import { allFlags, meView } from '../rules/people';
 
 const LOCALES = ['pl', 'en', 'it'];
@@ -94,13 +95,16 @@ export const session: Handlers = {
       }
       return { unread: unreadOf(ctx) };
     },
-    'inbox.prefs': (ctx) => ctx.me.notify,
-    'inbox.setPrefs'(ctx, { bookings = ctx.me.notify.bookings, points = ctx.me.notify.points, social = ctx.me.notify.social }) {
+    'inbox.prefs': (ctx) => prefsOf(ctx.me),
+    'inbox.setPrefs'(ctx, args) {
       const check = new Check();
-      for (const [key, value] of Object.entries({ bookings, points, social })) check.oneOf(key, value, [true, false]);
+      const old = prefsOf(ctx.me);
+      const { bookings = old.bookings, points = old.points, social = old.social, follows = old.follows, discover = old.discover } = args;
+      const notify = { bookings, points, social, follows, discover };
+      for (const [key, value] of Object.entries(notify)) check.oneOf(key, value, [true, false]);
       check.done();
-      update(ctx, { notify: { bookings, points, social } });
-      return ctx.me.notify;
+      update(ctx, { notify });
+      return notify;
     },
   }),
 };

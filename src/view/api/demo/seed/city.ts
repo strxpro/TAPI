@@ -4,6 +4,7 @@ import { BOOKING, CITY } from '../../../config/business';
 import type { EventRow, SpotRow } from '../schema';
 import type { BaseRows } from '../store';
 import { DAY, HOUR, addDays, instant, iso, weekdayOf } from '../time';
+import { KNOWN_FOR, OPENED } from './known';
 import { samplePhoto, type SampleId } from './photos';
 import { VENUES, l } from './venues';
 import { SPOTS } from './spots';
@@ -19,7 +20,7 @@ export const CHANGE = { venue: 'trzask', to: { name: 'Trzask i Szum', address: '
 export const venueId = (key: string): string => `v-${key}`;
 
 function venues({ now, today }: Calendar): BaseRows {
-  const created = (n: number) => iso(instant(addDays(today, -150 + n * 9), '10:00'));
+  const created = (n: number) => iso(instant(addDays(today, -(OPENED[VENUES[n]?.key ?? ''] ?? 150 - n * 9)), '10:00'));
   return {
     venues: VENUES.map((v, n) => ({
       id: venueId(v.key), demo: true, slug: v.name.toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/\p{Mn}/gu, '').replace(/[^a-z0-9]+/g, '-'),
@@ -28,7 +29,7 @@ function venues({ now, today }: Calendar): BaseRows {
       // Nobody can have a number that starts with 000.
       phone: `+48 12 000 00 ${String(n + 11)}`,
       links: { website: `https://example.com/${v.key}`, instagram: null, facebook: null, googleReview: null },
-      priceLevel: v.price, moods: v.moods, photos: v.photos.map(samplePhoto), week: v.week, exceptions: [], closedOn: null, hidden: false, status: 'verified',
+      priceLevel: v.price, moods: v.moods, traits: KNOWN_FOR[v.key] ?? [], updatedAt: iso(instant(addDays(today, -(n % 5) * 3 - 2), '11:40')), photos: v.photos.map(samplePhoto), week: v.week, exceptions: [], closedOn: null, hidden: false, status: 'verified',
       inReview: false, statement: null, application: null, pendingChange: v.key === CHANGE.venue ? CHANGE.to : null,
       booking: { ...BOOKING.settings, enabled: v.seats !== undefined, seats: v.seats ?? BOOKING.settings.seats },
       plan: v.plan, planBy: v.plan === 'base' ? null : v.key === 'zorzyk' ? 'trial' : 'paid',
@@ -88,7 +89,9 @@ function events(calendar: Calendar): EventRow[] {
   ];
   return list.map(([id, venue, kind, date, from, to, zl, cover, title, about, place], n) => ({
     id: `e-${id}`, demo: true, venueId: venue === null ? null : venueId(venue), title, about, kind, startsAt: iso(instant(date, from)), endsAt: iso(instant(date, to)),
-    priceGrosze: zl * 100, ticketUrl: null, cover: samplePhoto(cover), place: place ?? null, cancelled: false, createdAt: iso(now - (6 + n) * DAY), removedAt: null,
+    priceGrosze: zl * 100, ticketUrl: null, cover: samplePhoto(cover), place: place ?? null, cancelled: false, removedAt: null,
+    // One of them was added yesterday.
+    createdAt: id === 'ciasto' ? iso(instant(addDays(today, -1), '12:00')) : iso(now - (6 + n) * DAY),
   }));
 }
 

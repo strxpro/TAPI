@@ -9,7 +9,7 @@ import { DAY, HOUR, dateOf, iso, ms } from '../time';
 import { erasePerson, onlyOwnerOf } from '../rules/account';
 import { bookingView } from '../rules/bookings';
 import { claimView } from '../rules/coupons';
-import { bizPrefsOf, notifyAdmins, notifyTeam } from '../rules/notify';
+import { bizPrefsOf, notifyAdmins, notifyTeam, prefsOf } from '../rules/notify';
 import { flagOn, meView, memberOf, needFlag, visitsOf } from '../rules/people';
 import { memberId } from '../rules/rooms';
 import { canSee, nameOf, placeOf } from '../rules/talks';
@@ -71,13 +71,17 @@ export const reviews: Handlers = {
     return page(rows, args, (row) => row.id, (row) => reviewView(ctx, row));
   },
 
-  'reports.create'(ctx, { target, targetId, reason, message, email }) {
+  'reports.create'(ctx, { target, targetId, reason, message, email, claimId }) {
     const check = new Check();
     check.oneOf('target', target, TARGETS);
     check.oneOf('reason', reason, Object.keys(REPORT_REASONS));
     const words = check.text('message', message, TEXT.report);
     const contact = ctx.me ? null : check.text('email', email, 200, { required: true }).toLowerCase();
     if (contact && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact)) check.add('email', 'format');
+    if (claimId !== undefined) {
+      const claim = ctx.db.get('claims', claimId);
+      if (reason !== 'coupon_refused' || target !== 'venue' || !claim || claim.personId !== ctx.me?.id || claim.venueId !== targetId) check.add('claimId', 'unknown');
+    }
     check.done();
     if (!canReport(ctx, target, targetId)) return notFound();
     const about = `${target}:${targetId}`;
@@ -88,7 +92,7 @@ export const reviews: Handlers = {
     const who = ctx.me?.id ?? 'nobody';
     ensureBelow(ctx, who, 'report', DAY, 'reports', LIMITS.reportsPerDay);
     count(ctx, who, 'report');
-    const row = ctx.db.put('reports', { id: newId(ctx), target, targetId, reason, message: words, personId: ctx.me?.id ?? null, email: contact, at: ctx.at });
+    const row = ctx.db.put('reports', { id: newId(ctx), target, targetId, reason, message: words, personId: ctx.me?.id ?? null, email: contact, claimId: claimId ?? null, at: ctx.at });
     if (!open) enqueue(ctx, 'report', row.id, about);
     return { ok: true };
   },
@@ -136,12 +140,13 @@ export const reviews: Handlers = {
       return {
         generatedAt: ctx.at,
         data: {
-          profile: { ...meView(me, TERMS.guest), termsVersion: me.terms, notifications: me.notify },
+          profile: { ...meView(me, TERMS.guest), termsVersion: me.terms, notifications: prefsOf(me) },
           taps: db.by('taps', 'personId', me.id).map((row) => ({ at: row.at, venue: name(row.venueId), points: row.earned })),
           points: db.by('ledger', 'personId', me.id).map((row) => ({ at: row.at, points: row.points, reason: row.reason, venue: name(row.venueId), note: row.note })),
           coupons: db.by('claims', 'personId', me.id).map((row) => ({ ...claimView(ctx, row), token: undefined, code: undefined, venue: name(row.venueId) })),
           bookings: db.by('bookings', 'personId', me.id).map((row) => ({ ...bookingView(ctx, row), venue: name(row.venueId) })),
           saved: db.by('saves', 'personId', me.id).map((row) => ({ type: row.type, at: row.at, name: row.type === 'venue' ? name(row.thingId) : (db.get('events', row.thingId)?.title.pl ?? null) })),
+          followed: db.by('follows', 'personId', me.id).map((row) => ({ venue: name(row.venueId), since: row.at, notifySince: row.notifyAt })),
           plans: db.by('plans', 'personId', me.id).map(strip),
           reviews: db.by('reviews', 'personId', me.id).map((row) => ({ ...strip(row), venue: name(row.venueId) })),
           friends: db.by('friends', 'personId', me.id).map((row) => ({ name: db.get('people', row.friendId)?.name ?? null, since: row.since })),
