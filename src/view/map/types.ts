@@ -138,6 +138,8 @@ export interface CityMapHandle {
   look(view: (LatLng & { zoom: number }) | null): void;
   /** Where a point stands, px from the corner of the map; `null` while there is no map. */
   point(at: LatLng): { x: number; y: number } | null;
+  /** How soft the map kept in the app is, 0 to 1 (`soft` below): for every frame of a map that comes forward. */
+  soften(soft: number): void;
 }
 
 export interface CityMapProps {
@@ -153,6 +155,8 @@ export interface CityMapProps {
   live?: boolean;
   /** Fingers touch the pins but do not move the map: it belongs to what it lies in (Piece.tsx). */
   fixed?: boolean;
+  /** It begins soft, as a background: `map.soften(0)` brings it out, without a filter and without painting anything on the way. */
+  soft?: boolean;
   /** Where to start, when not in the middle of the city. Read once. */
   start?: LatLng & { zoom?: number };
   /** Default: the guest's world in the current `theme`. */

@@ -38,6 +38,7 @@ const piece = useRef<PieceHandle>(null);
 - Uchwyt: `unfold()`, `fold()`, `put(true | false)` bez ruchu, `open` (sprężyna 0–1: tym porusza się karuzela, która się zwija), `grip` (rozłóż na uchwycie listy, wtedy ciągnie całość w dół), `map`.
 - `onStage`: `shut`, `moving`, `full`. „Wstecz” przy `full` ma wołać `fold()`.
 - Pasek leży w stronie, a pełna mapa przykrywa pole przewijania, w którym siedzi: nagłówek i zakładki muszą być nad nim (`--piece-level`, domyślnie 4), a rodzice paska nie mogą mieć `overflow: hidden`, `transform` ani własnego `z-index` niższego niż następne piętra.
+- `soft`: mapa jako tło za czymś. Zwinięta jest lekko zamazana, przy rozwijaniu sama się wyostrza. To jeden mały obraz całego miasta, więc jazda za karuzelą nic nie maluje; nie dokładaj `filter: blur`. Jak bardzo jest blada, mówi `opacity` na `.tmap`.
 - `swipe="page"`: przesunięcie w górę na pasku przewija ekran, a mapę rozwija dotknięcie albo pociągnięcie `grip` (gdy pasek zajmuje dużą część ekranu, inaczej nie da się go minąć). Domyślnie `map`: pasek idzie za palcem.
 - Własny guzik do rozwijania: `button={false}` i `unfold()`. Zostaw jakiś guzik, bo nie każdy pociągnie.
 

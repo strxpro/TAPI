@@ -32,7 +32,7 @@ export interface PieceHandle {
   readonly map: CityMapHandle | null;
 }
 
-export interface MapPieceProps extends Omit<CityMapProps, 'ref' | 'live' | 'fixed' | 'padding' | 'className' | 'style' | 'picker'> {
+export interface MapPieceProps extends Omit<CityMapProps, 'ref' | 'live' | 'fixed' | 'padding' | 'className' | 'style' | 'picker' | 'soft'> {
   ref?: Ref<PieceHandle>;
   className?: string;
   /** The strip, px. */
@@ -47,6 +47,8 @@ export interface MapPieceProps extends Omit<CityMapProps, 'ref' | 'live' | 'fixe
   follow?: boolean;
   /** The round button that unfolds and folds. Default true. */
   button?: boolean;
+  /** Behind something else: shut it is a soft picture of the town, and it comes out sharp as it opens. How faint it is, says the opacity of `.tmap`. */
+  soft?: boolean;
   /** Who gets a swipe up on the strip. `page`: the page scrolls on, and the map unfolds by a touch or by its `grip`. Default `map`. */
   swipe?: 'map' | 'page';
   onStage?(stage: PieceStage): void;
@@ -74,7 +76,7 @@ function frameOf(el: HTMLElement): HTMLElement {
   return document.documentElement;
 }
 
-export function MapPiece({ ref, className = '', height, tip = height / 2, full = NO_PADDING, corners = ROUND, follow = true, button = true, swipe = 'map', onStage, children, ...map }: MapPieceProps) {
+export function MapPiece({ ref, className = '', height, tip = height / 2, full = NO_PADDING, corners = ROUND, follow = true, button = true, soft = false, swipe = 'map', onStage, children, ...map }: MapPieceProps) {
   const { locale = 'pl', pins, selectedId, town } = map;
   const words = copy[locale];
   const slot = useRef<HTMLDivElement>(null);
@@ -135,9 +137,10 @@ export function MapPiece({ ref, className = '', height, tip = height / 2, full =
       credit.current.style.transform = `translate3d(${mx - wide / 2 + 12}px,${my - tip + height - 26}px,0)`;
       credit.current.style.opacity = String(1 - smooth(p, 0, 0.3));
     }
+    if (soft) city.current?.soften(1 - smooth(p, 0, 0.5));
     const next: PieceStage = p === 0 && open.t === 0 && open.still ? 'shut' : p > 0.995 && open.t === 1 ? 'full' : 'moving';
     setStage((was) => (was === next ? was : next));
-  }, [open, frame, height, tip, top, right, bottom, left, corners]);
+  }, [open, frame, height, tip, top, right, bottom, left, corners, soft]);
   useLayoutEffect(draw);
   useEffect(() => onDraw(draw), [draw]);
 
@@ -147,9 +150,9 @@ export function MapPiece({ ref, className = '', height, tip = height / 2, full =
     told.current = stage;
     latest.current.onStage?.(stage);
   }, [stage]);
-  // The live map starts when the movement is over, and stays on top until the strip is shut.
+  // The live map starts when the movement is over, and stays on top until the strip is shut; a soft one only the kept map can draw.
   const [live, setLive] = useState(false);
-  if (live ? stage === 'shut' : stage === 'full') setLive(!live);
+  if (live ? stage === 'shut' || (soft && stage === 'moving') : stage === 'full') setLive(!live);
   // The page stays where it is while the map lies over it.
   const shut = stage === 'shut';
   useLayoutEffect(() => {
@@ -295,7 +298,7 @@ export function MapPiece({ ref, className = '', height, tip = height / 2, full =
   return (
     <div ref={slot} className={`tmap-piece ${className}`} style={{ height }} data-stage={stage} data-own-drag="">
       <div ref={layer} className="tmap-piece-layer" style={frame ? { width: frame.width, height: frame.height } : undefined} onPointerDown={stage === 'full' ? undefined : (event) => touch(event, false)}>
-        {frame ? <CityMap {...map} ref={city} start={first} padding={padding} live={live} fixed={stage !== 'full'} /> : null}
+        {frame ? <CityMap {...map} ref={city} start={first} padding={padding} live={live} soft={soft} fixed={stage !== 'full'} /> : null}
         {typeof children === 'function' ? children(handle) : children}
         <span ref={credit} className="tmap-piece-credit">© OpenStreetMap</span>
         {button ? (

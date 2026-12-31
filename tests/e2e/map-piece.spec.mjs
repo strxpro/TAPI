@@ -115,3 +115,32 @@ test('bez ani jednego lokalu pasek nadal pokazuje miasto', { view, network, path
   await h.tap(STRIP);
   await stage(h, 'full');
 });
+
+test('miękkie tło: małe i bez filtra, jedzie bez malowania, a rozwijane staje się ostre', { view, network, path: '/?soft=1' }, async (h) => {
+  const pictures = () => h.page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.tmap-still')].map((c, i) => [['far', 'near', 'soft'][i], { width: c.width, seen: !c.hidden, opacity: Number(c.style.opacity || 1), at: c.style.transform }])));
+  await expect.poll(async () => (await pictures()).soft).toMatchObject({ seen: true, opacity: 1 });
+  expect((await pictures()).near.seen).toBe(false);
+  // The whole town lies in one small picture before long.
+  await h.wait(1200);
+  const before = (await pictures()).soft;
+  expect(before.width).toBeLessThan(1200);
+  await h.tap('#next');
+  await h.wait(700);
+  const after = (await pictures()).soft;
+  expect(after.width).toBe(before.width);
+  expect(after.at).not.toBe(before.at);
+  expect(await h.page.evaluate(() => [...document.querySelectorAll('.tmap, .tmap-canvas, .tmap-still')].filter((el) => getComputedStyle(el).filter !== 'none').length)).toBe(0);
+
+  const finger = await h.finger(STRIP);
+  await finger.move(0, -60, 200);
+  const half = await pictures();
+  expect(half.near.seen).toBe(true);
+  expect(half.soft.opacity).toBeLessThan(0.95);
+  await finger.move(0, -140, 200);
+  await finger.up();
+  await stage(h, 'full');
+  expect(await pictures()).toMatchObject({ near: { seen: true }, soft: { seen: false } });
+  await h.tap('.tmap-piece-button');
+  await stage(h, 'shut');
+  expect(await pictures()).toMatchObject({ near: { seen: false }, far: { width: 0 }, soft: { seen: true, opacity: 1 } });
+});

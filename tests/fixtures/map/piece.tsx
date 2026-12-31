@@ -1,6 +1,6 @@
 /**
  * MapPiece in a page that scrolls, for tests/e2e/map-piece.spec.mjs: names above, the strip, a long page below, and a list on the full map
- * with a handle that pulls it shut. ?town=pl-skoczow&theme=dark&pins=0
+ * with a handle that pulls it shut. ?town=pl-skoczow&theme=dark&pins=0&soft=1
  */
 import { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -46,6 +46,7 @@ function Page() {
           ref={piece}
           town={town}
           height={180}
+          soft={query.has('soft')}
           theme={query.get('theme') === 'dark' ? 'dark' : 'light'}
           pins={pins}
           selectedId={at}

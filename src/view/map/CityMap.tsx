@@ -58,6 +58,8 @@ function useSystemReducedMotion(): boolean {
 /** A live map nobody needs now waits this long before it gives its memory back. */
 const KEEP_MS = 25_000;
 const QUIET_MS = 110;
+/** So long after the last movement the picture under the live map is painted again. */
+const KEEP_UP_MS = 450;
 /** Closer than this two cameras show the same picture. */
 const sameView = (a: CameraAt, b: CameraAt): boolean => Math.abs(a.zoom - b.zoom) < 0.002 && Math.abs(a.lat - b.lat) < 2e-6 && Math.abs(a.lng - b.lng) < 2e-6;
 const viewOf = (ground: Ground): CameraAt => ({ ...ground.center(), zoom: ground.zoom() });
@@ -166,6 +168,7 @@ export function CityMap(props: CityMapProps) {
       },
     });
     made.hands = !latest.current.fixed;
+    if (latest.current.soft) made.setSoft(1);
     still.current = made;
     const known = miniNow(city.id);
     if (known) made.setMini(known.mini);
@@ -195,6 +198,7 @@ export function CityMap(props: CityMapProps) {
     /** Its picture is complete where it stands. */
     let whole = false;
     let later: ReturnType<typeof setTimeout> | undefined;
+    let behind: ReturnType<typeof setTimeout> | undefined;
     const inAWhile = (run: () => void, ms: number) => {
       clearTimeout(later);
       later = setTimeout(run, ms);
@@ -254,6 +258,8 @@ export function CityMap(props: CityMapProps) {
         if (!isOut) return;
         setLifted(false);
         latest.current.onMove?.(view);
+        clearTimeout(behind);
+        behind = setTimeout(() => made && isOut && still.current?.follow(viewOf(made)), KEEP_UP_MS);
         latest.current.picker?.onPick(view.center);
       },
     };
@@ -281,6 +287,7 @@ export function CityMap(props: CityMapProps) {
       take: whenQuiet,
       drop() {
         clearTimeout(later);
+        clearTimeout(behind);
         if (!made) return;
         goUnder();
         setEngine(null);
@@ -340,6 +347,7 @@ export function CityMap(props: CityMapProps) {
       zoom: () => here()?.zoom() ?? latest.current.start?.zoom ?? city.zoom,
       look: (view) => here()?.look(view),
       point: (at) => here()?.project(at) ?? null,
+      soften: (soft) => still.current?.setSoft(soft),
     };
   }, [city]);
   useImperativeHandle(ref, () => handle, [handle]);
