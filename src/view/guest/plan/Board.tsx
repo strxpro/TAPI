@@ -1,26 +1,41 @@
-import { useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import type { EventKind, PlanStop, VenueKind } from '../../api/contract';
 import { useFormat, useT } from '../../i18n/core';
 import { storage } from '../../feel/bridge';
-import { feel, Icon, Photo } from '../../kit';
-import { useDrag } from '../../motion';
+import { feel, Icon, KIND_ICON, Rzecz, type IconName } from '../../kit';
+import { calm, onDraw, Spring, SPRINGS, useDrag } from '../../motion';
 import { sheets } from '../../shell/app';
+import { barwa } from '../../theme';
+import { EVENT_ICON } from '../miasto/rows';
 import type { Bench } from './bench';
 import { copy } from './copy';
+import { partOf } from './days';
 import { useHands } from './hands';
+import { usePlanCurrency } from './Purse';
 import { clockOf, STEP, type Slot } from './times';
 import './plan.css';
 
 /** A card is this high and grows with the time spent there. */
-const LOW = 88;
-const PX_PER_MIN = 0.42;
+const LOW = 104;
+const PX_PER_MIN = 0.36;
 const LEARNT = 'tapi.plan.hands';
+/** Free time worth filling: shorter than this is only a slow walk. */
+const FREE_MIN = 45;
 
-/** The day hour by hour: the time and a line at the left, the places at the right. */
+export const iconOf = ({ type, kind }: PlanStop['place']): IconName => (type === 'venue' ? KIND_ICON[(kind ?? 'other') as VenueKind] : type === 'event' ? EVENT_ICON[(kind ?? 'other') as EventKind] : 'flag') ?? 'pin';
+export const hueOf = ({ id }: PlanStop['place']) => barwa({ id });
+/** Which drawing stands for a place without a photograph. */
+export const drawnAs = ({ type, kind }: PlanStop['place']): VenueKind => (type === 'venue' ? ((kind ?? 'other') as VenueKind) : 'culture');
+export const Thing = ({ place, size }: { place: PlanStop['place']; size: number }) => <Rzecz picture={place.cover} kind={drawnAs(place)} hue={{ id: place.id }} size={size} />;
+
+/** The day as a pile of coloured cards. They change places by themselves when the plan does, and under the finger when it is carried. */
 export function Board({ bench, board, scroller, editable }: { bench: Bench; board: string; scroller: RefObject<HTMLDivElement | null>; editable: boolean }) {
   const t = useT(copy);
   const f = useFormat();
   const box = useRef<HTMLDivElement>(null);
+  const byHand = useRef(false);
   const { slots, warnings, counting } = bench;
+  const currency = usePlanCurrency(bench.draft);
   /** The hint is there until the hands have learnt it. */
   const [known, setKnown] = useState(() => storage.get(LEARNT) !== null);
   const learn = () => {
@@ -28,10 +43,12 @@ export function Board({ bench, board, scroller, editable }: { bench: Bench; boar
     setKnown(true);
     void storage.set(LEARNT, '1');
   };
+  useFlip(box, slots.map(({ key }) => key).join(), byHand);
   const hands = useHands(box, {
     scroller, disabled: !editable || slots.length < 1,
     onMove(from, to) {
       learn();
+      byHand.current = true;
       bench.move(from, to);
     },
     async onSwap(at) {
@@ -39,22 +56,22 @@ export function Board({ bench, board, scroller, editable }: { bench: Bench; boar
       return (await bench.swap(at)) !== null;
     },
   });
+  const more = () => {
+    feel('dotyk');
+    sheets.open('plan-add', { board });
+  };
+  const last = slots.at(-1);
   return (
     <>
       <div ref={box} className="plan" onPointerDown={hands} onContextMenu={(event) => event.preventDefault()}>
         {slots.flatMap((slot, i) => {
           const { place, costGrosze } = slot.stop;
           const name = f.pick(place.name);
-          const note = f.pick(place.note) || place.address || '';
           const warning = warnings.get(slot.key);
           const long = slot.to - slot.from;
+          const next = slots[i + 1];
           return [
-            <div key={slot.key} className="plan-stop" data-stop={slot.key} data-warning={warning} style={{ '--turn': Math.min(i, 6), minHeight: Math.round(LOW + long * PX_PER_MIN) } as CSSProperties}>
-              <div className="plan-rail">
-                <b data-counting={counting || undefined}>{clockOf(slot.from)}</b>
-                <i>{slot.fixed ? <Icon name="calendar" size={15} /> : i + 1}</i>
-                <u />
-              </div>
+            <div key={slot.key} className="plan-stop" data-stop={slot.key} data-warning={warning} {...hueOf(place)} style={{ '--turn': Math.min(i, 6), minHeight: Math.round(LOW + Math.min(long, 240) * PX_PER_MIN) } as CSSProperties}>
               <button
                 type="button" className="plan-card" data-press=""
                 aria-label={`${t('stop', { n: i + 1, name, from: clockOf(slot.from), to: clockOf(slot.to) })}${warning ? `, ${t(warning)}` : ''}`}
@@ -62,20 +79,62 @@ export function Board({ bench, board, scroller, editable }: { bench: Bench; boar
                 onClick={() => sheets.open('plan-stop', { board, at: slot.key })}
               >
                 <span className="plan-main">
+                  <span className="plan-time"><b data-counting={counting || undefined}>{clockOf(slot.from)}</b><small>{f.duration(long)}</small></span>
                   <strong>{name}</strong>
-                  {warning ? <em>{t(warning)}</em> : note ? <span className="plan-note">{note}</span> : null}
-                  <span className="plan-price">{costGrosze === null ? null : <b>{costGrosze ? t('about', { what: f.money(costGrosze) }) : t('free')}</b>}<span>{f.duration(long)}</span></span>
+                  {warning ? <em>{t(warning)}</em> : null}
+                  <span className="plan-under"><Icon name={iconOf(place)} size={16} weight={2.4} />{[t(partOf(clockOf(slot.from))), place.district].filter(Boolean).join(' · ')}</span>
+                  <span className="plan-price">{costGrosze === null ? t('priceThere') : costGrosze ? t('about', { what: f.money(costGrosze, { currency }) }) : t('free')}</span>
                 </span>
-                {place.cover ? <Photo photo={place.cover} className="plan-photo" /> : null}
+                <span className="plan-thing" aria-hidden="true"><Thing place={place} size={118} /></span>
               </button>
             </div>,
-            <Edge key={`${slot.key}-edge`} slot={slot} next={slots[i + 1]} name={name} editable={editable && !slot.fixed} onStay={(minutes) => bench.stay(i, minutes)} />,
+            <Edge key={`${slot.key}-edge`} slot={slot} next={next} name={name} editable={editable && !slot.fixed} onStay={(minutes) => bench.stay(i, minutes)} />,
+            ...(editable && next && next.rest >= FREE_MIN ? [
+              <button key={`${slot.key}-free`} type="button" className="plan-free" data-press="" onClick={more}><b>{clockOf(slot.to)}</b><span>{t('freeTime', { time: f.duration(next.rest) })}</span><Icon name="plus" size={22} weight={2.8} /></button>,
+            ] : []),
           ];
         })}
       </div>
-      {editable && !known ? <p className="pl-small">{t('how')}</p> : null}
+      {editable ? <button type="button" className="plan-free" data-add="" data-press="" onClick={more}><b>{last ? clockOf(last.to) : ''}</b><span>{t('whatHere')}</span><Icon name="plus" size={22} weight={2.8} /></button> : null}
+      {editable && !known && slots.length > 1 ? <p className="pl-fine">{t('how')}</p> : null}
     </>
   );
+}
+
+/** Another order: every card goes from where it was to where it is. Stretching a card is not an order, and a carried one has already arrived. */
+function useFlip(box: RefObject<HTMLElement | null>, order: string, byHand: RefObject<boolean>): void {
+  const was = useRef<{ order: string; tops: Map<string, number> }>({ order, tops: new Map() });
+  const moving = useRef(new Map<string, () => void>());
+  useLayoutEffect(() => {
+    const all = [...(box.current?.querySelectorAll<HTMLElement>('[data-stop]') ?? [])];
+    const tops = new Map(all.map((el) => [el.dataset.stop!, el.offsetTop]));
+    if (order !== was.current.order && !byHand.current && !calm()) {
+      for (const el of all) {
+        const key = el.dataset.stop!;
+        const by = (was.current.tops.get(key) ?? tops.get(key)!) - tops.get(key)!;
+        moving.current.get(key)?.();
+        if (Math.abs(by) < 1) continue;
+        const spring = new Spring(by, SPRINGS.gum);
+        const draw = () => { el.style.transform = spring.still ? '' : `translateY(${spring.p.toFixed(1)}px)`; };
+        const off = onDraw(() => {
+          draw();
+          if (spring.still) stop();
+        });
+        const stop = () => {
+          off();
+          spring.stop();
+          el.style.transform = '';
+          moving.current.delete(key);
+        };
+        moving.current.set(key, stop);
+        spring.to(0);
+        draw();
+      }
+    }
+    byHand.current = false;
+    was.current = { order, tops };
+  });
+  useLayoutEffect(() => () => moving.current.forEach((stop) => stop()), []);
 }
 
 /** Between two stops: the walk, and the bar that can be pulled to stay longer. */
@@ -101,7 +160,7 @@ function Edge({ slot, next, name, editable, onStay }: { slot: Slot; next: Slot |
     onEnd: () => feel('klocek'),
   });
   const metres = next?.stop.fromPreviousM ?? null;
-  const walk = next && metres !== null ? [f.distance(metres), next.walk > 0 && !next.fixed ? f.duration(next.walk) : ''].filter(Boolean).join(', ') : '';
+  const walk = next && metres !== null ? [next.walk > 0 ? f.duration(next.walk) : '', f.distance(metres)].filter(Boolean).join(', ') : '';
   return (
     <div
       className="plan-edge" {...(editable ? { ...drag, 'data-edge': slot.key, role: 'slider', tabIndex: 0, 'aria-label': t('edge', { name }), 'aria-valuenow': long, 'aria-valuemin': STEP, 'aria-valuemax': 1440, 'aria-valuetext': f.duration(long), 'aria-orientation': 'vertical' as const } : {})}
@@ -113,8 +172,7 @@ function Edge({ slot, next, name, editable, onStay }: { slot: Slot; next: Slot |
         onStay(long + by);
       }}
     >
-      <u data-last={!next || undefined} />
-      <span>{walk ? <><Icon name="walk" size={14} />{t('about', { what: walk })}</> : next ? null : t('dayEnd', { time: clockOf(slot.to) })}</span>
+      <span>{walk ? <><Icon name={next?.stop.by === 'ride' ? 'car' : 'walk'} size={16} weight={2.3} />{t('about', { what: walk })}</> : next ? null : t('dayEnd', { time: clockOf(slot.to) })}</span>
       {editable ? <i aria-hidden="true" /> : null}
     </div>
   );

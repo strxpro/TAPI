@@ -12,6 +12,8 @@ declare module '../../shell/sheets' {
   interface SheetMap {
     /** One stop of the plan that is open under the sheet: everything the fingers can do, with buttons. */
     'plan-stop': { params: { board: string; at: string }; result: void };
+    /** One more place for the day that is open. */
+    'plan-add': { params: { board: string }; result: void };
     'plan-share': { params: { planId: string }; result: void };
     'plan-name': { params: { planId: string }; result: void };
   }
@@ -26,6 +28,7 @@ export default defineFeature({
   },
   sheets: {
     'plan-stop': () => import('./StopSheet'),
+    'plan-add': () => import('./AddSheet'),
     'plan-share': () => import('./ShareSheet'),
     'plan-name': () => import('./NameSheet'),
   },

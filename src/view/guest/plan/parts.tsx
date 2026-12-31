@@ -1,41 +1,47 @@
-import type { CSSProperties, ReactNode } from 'react';
-import type { PlanDraft } from '../../api/contract';
-import { useFormat, useT } from '../../i18n/core';
-import { Count, Empty, Eyebrow, Icon } from '../../kit';
-import { router } from '../../shell/app';
+/** The open day of a plan, with everything that can be missing in it. */
+import { useState, type RefObject } from 'react';
+import { useT } from '../../i18n/core';
+import { Button, Empty, feel, say } from '../../kit';
+import { router, sheets } from '../../shell/app';
+import type { Bench } from './bench';
+import { Board } from './Board';
 import { copy } from './copy';
+import { DayTools } from './DayRow';
 
-/** What the day costs and how far it is, said no more exactly than we know it. */
-export function Cost({ draft }: { draft: PlanDraft | undefined }) {
+export function Table({ bench, board, scroller, editable, busy = false }: { bench: Bench; board: string; scroller: RefObject<HTMLDivElement | null>; editable: boolean; busy?: boolean }) {
   const t = useT(copy);
-  const f = useFormat();
-  if (!draft?.stops.length) return null;
-  const { costGrosze, walkM, request: { budgetGrosze } } = draft;
-  const known = draft.stops.filter((stop) => stop.costGrosze !== null).length;
-  const all = known === draft.stops.length;
-  const left = budgetGrosze === null ? null : budgetGrosze - costGrosze;
-  // The words around the number come from the sentence of each language.
-  const [before = '', after = ''] = t(all ? 'costPerson' : 'costAtLeast', { money: '|' }).split('|');
+  const [filling, setFilling] = useState(false);
+  const { days, day, refs, slots } = bench;
+  const short = days.find((one) => one.day === day)?.short ?? null;
+  const fill = async () => {
+    if (filling) return;
+    setFilling(true);
+    const done = await bench.refill();
+    setFilling(false);
+    if (!done.ok) {
+      feel('odmowa');
+      return say(t('fillOff'));
+    }
+    feel('klocek');
+    if (done.short) say(t(`short_${done.short}`));
+  };
+  // Everything is gone, or nothing can be had for so little: the knob over it brings the plan back.
+  if (!refs.length) return busy ? null : <Empty title={t(bench.request.budgetGrosze === null ? 'emptyPlan' : 'tooLittle')} {...(editable && { next: { name: t('again'), onPress: () => router.replace('guest.planner', {}) } })}>{t(bench.request.budgetGrosze === null ? 'emptyPlanText' : 'tooLittleText')}</Empty>;
   return (
-    <section className="pl-card pl-cost">
-      <div>
-        <div>
-          <Eyebrow>{t('costLabel')}</Eyebrow>
-          {known ? <p className="pl-total"><span>{before.trim()} </span><b><Count value={costGrosze} format={(value) => f.money(value)} /></b><span> {after.trim()}</span></p> : <p className="pl-total"><b>{t('costUnknown')}</b></p>}
-          {budgetGrosze !== null ? <small>{t('ofBudget', { money: f.money(budgetGrosze) })}</small> : null}
+    <>
+      {short && slots.length ? <p className="pl-note" role="status">{t(`short_${short}`)}</p> : null}
+      {!slots.length && !bench.counting ? (
+        <div className="pl-blank">
+          <h2>{t('emptyDay')}</h2>
+          {editable ? (
+            <div className="pl-two">
+              <Button look="quiet" icon="plus" onPress={() => sheets.open('plan-add', { board })}>{t('addOne')}</Button>
+              <Button icon="spark" busy={filling} onPress={() => void fill()}>{t('fillDay')}</Button>
+            </div>
+          ) : null}
         </div>
-        {left && known && (all || left < 0) ? <p className="pl-left"><b>{f.money(Math.abs(left))}</b><small>{t(left < 0 ? 'overBudget' : 'leftFor')}</small></p> : null}
-      </div>
-      {budgetGrosze !== null && budgetGrosze > 0 ? <div className="pl-track" style={{ '--part': Math.min(1, costGrosze / budgetGrosze) } as CSSProperties}><i /></div> : null}
-      {walkM > 0 ? <p className="pl-walk"><Icon name="walk" size={15} />{t('walk', { distance: f.distance(walkM) })}</p> : null}
-    </section>
+      ) : <Board key={day} bench={bench} board={board} scroller={scroller} editable={editable} />}
+      {editable ? <DayTools bench={bench} /> : null}
+    </>
   );
 }
-
-export function NoStops({ onUndo }: { onUndo?(): void }) {
-  const t = useT(copy);
-  return <Empty title={t('emptyPlan')} next={onUndo ? { name: t('back'), onPress: onUndo } : { name: t('again'), onPress: () => router.replace('guest.planner', {}) }}>{t('emptyPlanText')}</Empty>;
-}
-
-/** The day and its hours over the timeline. */
-export const DayLine = ({ children, end }: { children: ReactNode; end: ReactNode }) => <div className="pl-day"><h2 className="k-eyebrow">{children}</h2><b>{end}</b></div>;

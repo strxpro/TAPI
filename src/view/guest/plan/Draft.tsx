@@ -1,26 +1,32 @@
-import { useRef } from 'react';
-import { PLANNER } from '../../config/business';
+import { useEffect, useRef } from 'react';
 import { useAsk, useMutation } from '../../api';
 import { useFormat, useT } from '../../i18n/core';
-import { counted } from '../../i18n/glossary';
-import { Button, feel, PageHead, say, Screen, Wait } from '../../kit';
+import { Button, Chip, feel, Nazwa, say, Screen, Wait } from '../../kit';
+import { calm } from '../../motion';
 import { router, useScroll } from '../../shell/app';
+import { useLight } from '../../shell/light';
 import type { ScreenProps } from '../../shell/routes';
+import { barwa } from '../../theme';
 import { cap, Refusal, serverNow, Trouble } from '../ekipa/parts';
+import { askedOf, draftOf, leave } from './asked';
 import { useBench } from './bench';
-import { Board } from './Board';
 import { copy } from './copy';
-import { signOf } from './days';
-import { Cost, DayLine, NoStops } from './parts';
-import { draftOf } from './Planner';
-import { clockOf, endOf, minutesOf, refsWith } from './times';
+import { DayRow } from './DayRow';
+import { lengthOf, peopleOf, signOf, spanOf } from './days';
+import { PLAN_HUE } from './hue';
+import { Table } from './parts';
+import { Purse, useWallet } from './Purse';
+import { clockOf, hoursOf, refsWith } from './times';
+import './plan.css';
 
 export default function Draft({ params: { request, stops, name, shorts }, entryKey }: ScreenProps<'guest.draft'>) {
   const t = useT(copy);
   const f = useFormat();
   const scroller = useRef<HTMLDivElement>(null);
   useScroll(entryKey, scroller);
+  useLight(entryKey, PLAN_HUE);
   const bench = useBench(entryKey, request, stops, {}, shorts);
+  const wallet = useWallet(bench, request);
   const save = useMutation('plans.save', { reason: 'plan' });
   const again = useAsk('plans.generate');
   const keep = async () => {
@@ -46,33 +52,50 @@ export default function Draft({ params: { request, stops, name, shorts }, entryK
     scroller.current?.scrollTo({ top: 0, behavior: 'smooth' });
     say(t('otherDone'), { undo: () => bench.put(refs, stays, before) });
   };
-  const { slots } = bench;
-  const hours = Math.max(1, Math.round((endOf(request) - minutesOf(request.from)) / 60));
-  const short = stops.length < PLANNER.stops[request.pace];
+  const change = () => {
+    feel('dotyk');
+    // „Zmień” goes back to the questions. A plan from the city has none yet: they open filled in.
+    if (router.nav.stacks[router.tab].at(-2)?.name === 'guest.planner') return router.back();
+    leave({ text: '', asked: askedOf(bench.request, wallet.money.each) });
+    router.push('guest.planner');
+  };
+  useLanding(bench.slots.length);
+  const { from, to } = hoursOf(bench.request, bench.day);
+  const people = peopleOf(bench.request);
   return (
-    <Screen
-      scroll scrollRef={scroller} onClose={() => router.back()}
-      left={<span className="k-eyebrow">{cap(f.day(request.date, { now: serverNow() }))}</span>}
-      right={<button type="button" className="pl-edit" data-press="" onClick={() => { feel('dotyk'); router.back(); }}>{t('editAsk')}</button>}
-      footer={bench.refs.length ? (
-        <>
-          <Refusal error={save.error ?? again.error} />
-          <div className="pl-two">
-            <Button look="quiet" icon="refresh" busy={again.busy} onPress={() => void shuffle()}>{t('otherOne')}</Button>
-            <span data-save=""><Button icon="bookmark" busy={save.busy} onPress={() => void keep()}>{t('savePlan')}</Button></span>
-          </div>
-        </>
-      ) : undefined}
-    >
-      <PageHead bar={false} title={t('planFor', { count: hours })} sub={short ? t('few', { count: stops.length }) : undefined} />
-      {bench.status === 'loading' ? <Wait blocks={[1.4, ...stops.map(() => 1.4)]} /> : bench.status === 'error' ? <Trouble error={bench.error} height={460} onAgain={bench.refetch} />
-        : bench.refs.length ? (
+    <div className="pl" {...barwa(PLAN_HUE)}>
+      <Screen
+        ground="full" scroll scrollRef={scroller} onClose={() => router.back()} left={<Chip icon="edit" onPress={change}>{t('change')}</Chip>}
+        footer={bench.refs.length ? (
           <>
-            <Cost draft={bench.draft} />
-            <DayLine end={slots.length ? `${clockOf(slots[0]!.from)}–${clockOf(slots.at(-1)!.to)}` : ''}>{counted(f.locale, bench.refs.length, 'stop')}</DayLine>
-            <Board bench={bench} board={entryKey} scroller={scroller} editable />
+            <Refusal error={save.error ?? again.error} />
+            <div className="pl-two">
+              <Button look="quiet" icon="refresh" busy={again.busy} onPress={() => void shuffle()}>{t('otherOne')}</Button>
+              <span data-save=""><Button icon="bookmark" busy={save.busy} onPress={() => void keep()}>{t('savePlan')}</Button></span>
+            </div>
           </>
-        ) : <NoStops onUndo={() => bench.put(stops, {}, request, shorts)} />}
-    </Screen>
+        ) : undefined}
+      >
+        <Nazwa as="h1" max={50} lines={2}>{name}</Nazwa>
+        <p className="pl-when">{[lengthOf(bench.request) > 1 ? spanOf(bench.request.date, lengthOf(bench.request), (date) => f.date(date)) : `${cap(f.day(bench.request.date, { now: serverNow() }))}, ${clockOf(from)}–${clockOf(to)}`, t('people', { count: people })].join(' · ')}</p>
+        <Purse bench={bench} wallet={wallet} />
+        <DayRow bench={bench} editable />
+        {bench.status === 'loading' ? <Wait blocks={stops.map(() => 1.4)} /> : bench.status === 'error' ? <Trouble error={bench.error} height={360} onAgain={bench.refetch} />
+          : <Table bench={bench} board={entryKey} scroller={scroller} editable busy={wallet.busy} />}
+        <p className="pl-fine">{t('honest')}</p>
+      </Screen>
+    </div>
   );
+}
+
+/** The plan is laid before one’s eyes: a touch for every card that comes down. */
+const LAND_MS = 110;
+function useLanding(count: number): void {
+  const done = useRef(false);
+  useEffect(() => {
+    if (done.current || !count || calm()) return;
+    done.current = true;
+    const timers = Array.from({ length: Math.min(count, 7) }, (_, i) => setTimeout(() => feel('klocek'), 220 + i * LAND_MS));
+    return () => timers.forEach(clearTimeout);
+  }, [count]);
 }

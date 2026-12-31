@@ -27,9 +27,11 @@ export interface KnobProps {
   text: string;
   note: string;
   label: string;
+  /** px across, 168 by itself. */
+  size?: number;
 }
 
-export function Knob({ step, last, onStep, text, note, label }: KnobProps) {
+export function Knob({ step, last, onStep, text, note, label, size = SIZE }: KnobProps) {
   const root = useRef<HTMLDivElement>(null);
   const line = useRef<SVGPathElement>(null);
   const grip = useRef<SVGGElement>(null);
@@ -65,7 +67,7 @@ export function Knob({ step, last, onStep, text, note, label }: KnobProps) {
   const down = (event: PointerEvent<HTMLDivElement>) => {
     const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
     const far = Math.hypot(event.clientX - left - width / 2, event.clientY - top - height / 2);
-    if (far < R - THICK * 1.4) return;
+    if (far < (R - THICK * 1.4) * (width / SIZE)) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     const now = angle(event);
     // A touch on the ring brings the grip there; from then on only the turning counts, so it never jumps over the gap.
@@ -104,7 +106,7 @@ export function Knob({ step, last, onStep, text, note, label }: KnobProps) {
     go(clamp(step + by, 0, last) / last);
   };
   return (
-    <div ref={root} className="od-knob" role="slider" tabIndex={0} aria-label={label} aria-valuemin={0} aria-valuemax={last} aria-valuenow={step} aria-valuetext={`${text}, ${note}`} style={{ width: SIZE, height: SIZE }}
+    <div ref={root} className="od-knob" role="slider" tabIndex={0} aria-label={label} aria-valuemin={0} aria-valuemax={last} aria-valuenow={step} aria-valuetext={`${text}, ${note}`} style={{ width: size, height: size }}
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={keys}>
       <svg viewBox={`0 0 ${SIZE} ${SIZE}`} aria-hidden="true">
         <path className="od-knob-way" d={arc(1)} strokeWidth={THICK} />

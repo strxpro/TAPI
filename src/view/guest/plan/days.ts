@@ -76,6 +76,14 @@ export function withDays({ days: _, firstFrom, lastTo, ...request }: PlanRequest
   return { ...request, days, ...(firstFrom && { firstFrom }), ...(lastTo && { lastTo }) };
 }
 
+/** „8–10 stycznia”, „30 stycznia – 2 lutego”: `say` writes one date in the language of the phone. */
+export function spanOf(date: DateKey, days: number, say: (date: DateKey) => string): string {
+  const end = plusDays(date, days - 1);
+  const last = say(end);
+  if (days <= 1) return last;
+  return date.slice(0, 7) === end.slice(0, 7) && /^\d/.test(last) ? `${Number(date.slice(8))}–${last}` : `${say(date)} – ${last}`;
+}
+
 export interface DayTab {
   day: number;
   date: DateKey;

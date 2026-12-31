@@ -52,7 +52,7 @@ test('G-PLAN-04: przestawianie', () => {
   assert.deepEqual(moved(['a', 'b', 'c'], 2, 0), ['c', 'a', 'b']);
   assert.deepEqual(moved(['a', 'b', 'c'], 0, 2), ['b', 'c', 'a']);
 });
-test('G-PLAN-02: w tekstach nie ma „AI”', () => {
-  assert.doesNotMatch(JSON.stringify(copy), /\bAI\b|sztuczn/i);
+test('G-PLAN-02: teksty mówią o AI tylko po to, żeby powiedzieć, że jej tu nie było', () => {
+  assert.doesNotMatch(JSON.stringify(copy).replace(/(bez|without|senza) AI/g, ''), /\bAI\b|sztuczn/i);
   assert.deepEqual(checkCopy(copy), []);
 });
