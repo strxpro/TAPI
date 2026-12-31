@@ -18,6 +18,7 @@ import { feelOf, newsOf, newsWords } from '../silnik/signals';
 import { GoodNews, useGoodNews, VenueStatus } from '../start/Status';
 import { copy } from './copy';
 import { useShort } from './short';
+import { PlanBadge } from './PlanBadge';
 import { Big, Dots, HUE, Key, Part, Sun, Tile, Tiles, Way } from './Sun';
 import { Trouble, useHere, useLostAccess } from './venue';
 import './dzis.css';
@@ -114,14 +115,13 @@ function Morning({ venue, now, plan }: { venue: BizVenueRef; now: BizToday; plan
   const looking = later > 0 && !asks && (days.status === 'loading' || (askDate !== undefined && list.status === 'loading'));
   const stays = now.closedToday && bookings.confirmed > 0;
   const asked = stays || asks !== undefined || looking;
-  const badge = plan ? (plan.by === 'trial' ? t('trialBadge', { plan: plan.plan.toUpperCase() }) : plan.plan.toUpperCase()) : null;
   const wide = String(taps.today).length;
 
   return (
     <>
       <div className="dz-row">
         <OpenPill venueId={venueId} now={now} />
-        {badge && plan ? <button type="button" className="dz-plan" data-press="" aria-label={t('plan', { plan: badge })} onPointerDown={() => feel('dotyk')} onClick={() => router.push('biz.plan')}><b>{plan.plan.toUpperCase()}</b>{plan.by === 'trial' ? <small>{t('trialShort')}</small> : null}</button> : null}
+        {plan ? <PlanBadge venueId={venueId} owner /> : null}
         <Key icon="qr" label={t('code')} onPress={(press) => router.push('biz.stands', {}, press)} />
       </div>
       <div className="dz-hero" data-digits={Math.min(4, wide)}>
