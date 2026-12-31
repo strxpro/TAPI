@@ -43,7 +43,9 @@
 .tuz-say > span:nth-child(2) { flex: 1; min-height: 0; display: flex; align-items: center; margin: 4px 0 2px; }
 .tuz-note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 9px; font-size: var(--t-small); font-weight: 650; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .tuz-note > b { font-weight: 850; }
-.tuz[data-small] .tuz-note { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
+.tuz[data-small] .tuz-note { flex-wrap: nowrap; white-space: nowrap; }
+.tuz[data-small] .tuz-note > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tuz[data-small] .tuz-day { width: 34px; height: 34px; border-radius: 10px; }
 .tuz-rate { display: inline-flex; align-items: center; gap: 3px; font-weight: 800; }
 .tuz-win { flex: none; align-self: center; }
 .tuz[data-closed] .tuz-win { opacity: .8; }

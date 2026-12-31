@@ -35,7 +35,7 @@ export default function People({ close }: SheetProps<'map-friends'>) {
       ))}
       {mine && ranking.length > 1 ? (
         <button type="button" className="folk-rank" data-press="" aria-label={t('rankingLabel', { place: mine, all: ranking.length })} onClick={() => (feel('dotyk'), close(), router.push('guest.ranking'))}>
-          <Icon name="crown" size={24} weight={2} /><b>{t('ranking', { place: mine })}</b><span>{ranking.slice(0, 3).map((row) => <Person key={row.person.id} id={row.person.id} name={row.person.name} avatar={row.person.avatar} size={32} silent />)}</span><Icon name="next" size={19} weight={2.4} />
+          <Icon name="crown" size={24} weight={2} /><b>{t('ranking', { place: mine })}<small>{t('rankTitle')}</small></b><span>{ranking.slice(0, 3).map((row) => <Person key={row.person.id} id={row.person.id} name={row.person.name} avatar={row.person.avatar} size={32} silent />)}</span><Icon name="next" size={19} weight={2.4} />
         </button>
       ) : null}
       <Button look="soft" icon="people" onPress={() => (close(), router.select('guest.crew'))}>{t('allFriends')}</Button>

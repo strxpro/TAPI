@@ -66,6 +66,7 @@ export function Dial({ ref, map, level, aim, onEnter, onHold, hint, onHinted }: 
   const now = useRef<{ from: LatLng & { zoom: number }; aim: Aim | null; held: boolean; start: number; at: number } | null>(null);
   /** Where the last touch of + or − is taking it: two quick ones are two levels. */
   const going = useRef<number | null>(null);
+  const peeking = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const latest = useRef({ onEnter, onHold, onHinted });
   useLayoutEffect(() => {
@@ -81,9 +82,11 @@ export function Dial({ ref, map, level, aim, onEnter, onHold, hint, onHinted }: 
       if (mark.current) mark.current.style.opacity = said.toFixed(2);
       names.current.forEach((el, i) => {
         if (!el) return;
-        el.style.visibility = said < 0.01 ? 'hidden' : 'visible';
-        if (said < 0.01) return;
         const off = i - shown;
+        // By itself it says only where the map stands: the deck is still there.
+        const gone = said < 0.01 || (peeking.current && Math.abs(off) > 0.5);
+        el.style.visibility = gone ? 'hidden' : 'visible';
+        if (gone) return;
         const angle = off * APART * RAD;
         const x = -((R + BESIDE) * Math.cos(angle) - BEHIND);
         const far = Math.min(1, Math.abs(off));
@@ -121,6 +124,7 @@ export function Dial({ ref, map, level, aim, onEnter, onHold, hint, onHinted }: 
   useEffect(() => {
     if (!hint) return;
     if (!calm()) {
+      peeking.current = true;
       setNear(nearestLevel(turn.p));
       out.tune(SPRINGS.tab).to(PEEK.out);
       turn.tune(SPRINGS.pop).kick(-3.2);
@@ -137,6 +141,7 @@ export function Dial({ ref, map, level, aim, onEnter, onHold, hint, onHinted }: 
     clearTimeout(timer.current);
     const handle = map.current;
     if (!handle) return null;
+    peeking.current = false;
     if (now.current) now.current.held = held;
     else {
       const from = { ...handle.center(), zoom: handle.zoom() };

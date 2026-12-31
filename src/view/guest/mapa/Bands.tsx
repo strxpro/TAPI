@@ -36,7 +36,7 @@ export function Bands({ pins, awayOf }: { pins: readonly VenuePin[]; /** Metres 
               <ZnakLokalu venue={pin} size={52} />
               <span className="band-say">
                 <b data-share="name">{pin.name}</b>
-                <small>{[w.venueKinds[pin.kind], state, rating && `★\u00a0${rating}`].filter(Boolean).join(' · ')}{pin.visited ? <Icon name="check" size={14} weight={3} /> : null}{pin.sponsored ? <i>{t('ad')}</i> : null}</small>
+                <small>{[w.venueKinds[pin.kind], pin.open ? null : state, rating && `★\u00a0${rating}`].filter(Boolean).join(' · ')}{pin.visited ? <Icon name="check" size={14} weight={3} /> : null}{pin.sponsored ? <i>{t('ad')}</i> : null}</small>
               </span>
               {metres === null ? <Icon name="next" size={20} weight={2.6} /> : <span className="band-far"><b>{walk ? f.duration(minutes) : f.distance(metres)}</b>{walk ? <small>{f.distance(metres)}</small> : null}</span>}
             </button>

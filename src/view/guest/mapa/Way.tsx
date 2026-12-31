@@ -1,11 +1,13 @@
 /** How to get there. Minutes only where they can be counted honestly: on foot and by bike, from the distance. */
-import { useQuery, minutesByBike, minutesOnFoot } from '../../api';
+import { minutesByBike, minutesOnFoot, useQuery, useTown } from '../../api';
 import type { LatLng } from '../../api/contract';
 import { boot, open } from '../../feel/bridge';
 import { Button, feel, Icon, SheetHead, type IconName } from '../../kit';
 import { useFormat, useT } from '../../i18n/core';
 import type { SheetProps } from '../../shell/sheets';
+import { barwa } from '../../theme';
 import { copy } from './copy';
+import { inTown } from './places';
 import { startGoing, type Mode } from './going';
 import './mapa.css';
 
@@ -25,10 +27,11 @@ export function openWay({ lat, lng }: LatLng, mode: Mode): void {
 export default function Way({ params: { lat, lng, name, distanceM }, close }: SheetProps<'way'>) {
   const t = useT(copy);
   const f = useFormat();
-  const kind = useQuery('venues.pins').data?.find((pin) => pin.lat === lat && pin.lng === lng)?.kind;
+  const { town } = useTown();
+  const pin = useQuery('venues.pins', { town: town.id }).data?.find((one) => one.lat === lat && one.lng === lng);
   const minutes: Partial<Record<Mode, number>> = distanceM === null ? {} : { walk: minutesOnFoot(distanceM), bike: minutesByBike(distanceM) };
   return (
-    <div data-kind={kind}>
+    <div {...(pin && barwa(pin))}>
       <SheetHead title={t('way')} sub={distanceM === null ? name : `${name} · ${t('leftLine', { distance: f.distance(distanceM) })}`} />
       <div className="way">
         {MODES.map(([mode, icon]) => (
@@ -39,7 +42,8 @@ export default function Way({ params: { lat, lng, name, distanceM }, close }: Sh
         ))}
       </div>
       <p className="way-note">{t(distanceM === null ? 'wayNote' : 'minutesNote')}</p>
-      <Button look="quiet" icon="route" onPress={() => (feel('klocek'), close(), startGoing({ lat, lng, name, mode: 'walk' }))}>{t('showWay')}</Button>
+      {/* Our map shows the chosen town; a place of another one is only in the maps of the phone. */}
+      {inTown({ lat, lng }, town) ? <Button look="soft" icon="route" onPress={() => (feel('klocek'), close(), startGoing({ lat, lng, name, mode: 'walk' }))}>{t('showWay')}</Button> : null}
       <Button look="quiet" onPress={() => close()}>{t('cancel')}</Button>
     </div>
   );

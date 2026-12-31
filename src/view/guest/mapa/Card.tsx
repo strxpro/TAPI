@@ -83,7 +83,7 @@ export function Card({ pin, distance, middle, small, width }: Props) {
   const opening = venue ? f.open(venue.open, { now: data.serverNow() }) : t(pin.open ? 'open' : 'closed');
   const kind = w.venueKinds[pin.kind];
   const minutes = distance === null ? null : minutesOnFoot(distance);
-  const far = distance === null ? null : minutes !== null && minutes <= 40 ? `${f.duration(minutes)} · ${f.distance(distance)}` : f.distance(distance);
+  const far = distance === null ? null : minutes !== null && minutes <= 40 ? `${f.duration(minutes)}${small ? '' : ` · ${f.distance(distance)}`}` : f.distance(distance);
   const average = venue?.rating?.average ?? pin.rating ?? null;
   const score = average === null ? null : stars(average, f.locale);
   const facts = [kind, opening, distance === null ? '' : t('leftLine', { distance: f.distance(distance) }), score && venue?.rating ? `${score}, ${t('opinions', { count: venue.rating.count })}` : score, pin.visited ? t('visited') : '', pin.sponsored ? t('ad') : ''].filter(Boolean);
@@ -96,8 +96,8 @@ export function Card({ pin, distance, middle, small, width }: Props) {
     <div ref={el} className="tuz" data-small={small || undefined} data-morph={middle ? `venue-${pin.id}` : undefined} data-closed={!pin.open || undefined} {...barwa(pin)}>
       <button type="button" className="tuz-in" data-press="" aria-label={`${pin.name}. ${facts.join('. ')}`} onPointerDown={() => feel('ugiecie')} onClick={enter}>
         <span className="tuz-say">
-          <span className="tuz-who"><ZnakLokalu venue={pin} size={small ? 38 : 42} /><small>{kind}{pin.sponsored ? <i>{t('ad')}</i> : null}</small></span>
-          <span data-share="name"><Nazwa as="span" max={small ? 25 : 31} lines={2} width={width - frame - 44} height={small ? 48 : 58}>{pin.name}</Nazwa></span>
+          <span className="tuz-who"><ZnakLokalu venue={pin} size={small ? 34 : 42} /><small>{kind}{pin.sponsored ? <i>{t('ad')}</i> : null}</small></span>
+          <span data-share="name"><Nazwa as="span" max={small ? 25 : 31} lines={2} width={width - frame - 44} height={small ? 44 : 58}>{pin.name}</Nazwa></span>
           <small className="tuz-note">{far ? <b>{far}</b> : null}<span>{opening}</span>{score && !small ? <span className="tuz-rate"><Icon name="star" size={13} filled weight={1} />{score}</span> : null}</small>
         </span>
         <span className="tuz-win" data-share="photo"><Okno size={frame} photo={pin.cover ?? null} kind={pin.kind} hue={pin} /></span>
@@ -133,8 +133,8 @@ export function EventOn({ event: one, middle, small, width }: { event: EventCard
     <div ref={el} className="tuz" data-small={small || undefined} data-morph={middle ? `event-${one.id}` : undefined} {...barwa('culture')}>
       <button type="button" className="tuz-in" data-press="" onPointerDown={() => feel('ugiecie')} onClick={enter}>
         <span className="tuz-say">
-          <span className="tuz-who">{one.venue ? <ZnakLokalu venue={one.venue} size={small ? 38 : 42} /> : <i className="tuz-day"><Icon name="calendar" size={22} weight={2.1} /></i>}<small>{one.place.name}</small></span>
-          <span data-share="name"><Nazwa as="span" max={small ? 24 : 29} lines={2} width={width - frame - 44} height={small ? 48 : 58}>{f.pick(one.title)}</Nazwa></span>
+          <span className="tuz-who">{one.venue ? <ZnakLokalu venue={one.venue} size={small ? 34 : 42} /> : <i className="tuz-day"><Icon name="calendar" size={22} weight={2.1} /></i>}<small>{one.place.name}</small></span>
+          <span data-share="name"><Nazwa as="span" max={small ? 24 : 29} lines={2} width={width - frame - 44} height={small ? 44 : 58}>{f.pick(one.title)}</Nazwa></span>
           <small className="tuz-note"><b>{f.moment(one.startsAt, zone)}</b></small>
         </span>
         <span className="tuz-win" data-share="photo"><Okno size={frame} photo={one.cover} kind="culture" /></span>

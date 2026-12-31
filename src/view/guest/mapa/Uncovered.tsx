@@ -99,9 +99,9 @@ export default function Uncovered({ close }: SheetProps<'uncovered'>) {
           <h1>{t('yourMap')}</h1>
           <p className="un-count"><b>{f.number(places.seen, 0)}</b><span>{t('ofAll', { all: places.all })}<small>{t('known', { count: places.seen })}</small></span></p>
         </div>
-        <Ring value={share} size={104} stroke={13} dot><b>{Math.round(share * 100)}%</b></Ring>
+        <Ring value={share} size={104} stroke={13} dot><b>{Math.round(share * 100)}%</b><small>{t('uncovered')}</small></Ring>
       </header>
-      <p className="un-where">{district ? t('youIn', { city: name, district }) : t(quarters.seen ? 'fogMoves' : 'fogStands', { city: name })} {left ? (places.seen ? t('leftHere', { count: left }) : null) : places.all ? t('leftNone') : null}</p>
+      <p className="un-where">{district ? t('youIn', { city: name, district }) : t(quarters.seen ? 'fogMoves' : 'fogStands', { city: name })}{places.seen ? <b>{left ? t('leftHere', { count: left }) : t('leftNone')}</b> : null}</p>
       {album.missing.length ? <section><h2>{t('missing')}</h2><ul className="un-pins">{album.missing.map(pinOf)}</ul></section> : null}
       <Button icon="scan" onPress={tap}>{t('toTap')}</Button>
       <p className="un-hint">{t('hint', { points: POINTS.visit + POINTS.firstVisit })}</p>

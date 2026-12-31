@@ -40,10 +40,13 @@ import './ring.css';
 const Quiet = lazy(() => import('../miasto/Quiet'));
 
 const HINTED = 'tapi.map.hint';
-/** The town with the strip of kinds, the round things over the deck, a deck, the bar of a way, px. */
+/** The town, the town with the strip of kinds, the round things over the deck, a deck, the bar of a way, px. */
+const TOWN = 66;
 const TOP = 132;
 const FLOATS = 70;
-const DECK = { tall: 196, small: 116 } as const;
+const DECK = { tall: 196, small: 124 } as const;
+/** A pin stands above its point: it takes so much of the room under the top bar, px. */
+const HEAD = 46;
 const WAY = 262;
 const LOW_PHONE = 740;
 const SIDE = 20;
@@ -165,7 +168,18 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
   }, [ready, middleId]);
 
   const { fog, busy: opening } = useNews(fogSeen, myId, { ready: ready && active && settled && !dialing && !going, map });
+  // What is new has been shown: back to the place whose card is in the middle.
+  const showed = useRef(false);
+  const toldNews = useRef(false);
+  useEffect(() => {
+    if (opening) return void (showed.current = toldNews.current = true);
+    if (!showed.current) return;
+    showed.current = false;
+    if (!started.current && middle && !going) void map.current?.flyTo(middle, { zoom: FIRST });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [opening]);
   const nobody = isEvents || Boolean(going);
+  const goal = going && all.find((pin) => pin.lat === going.lat && pin.lng === going.lng);
   const markers = useMemo((): MapMarker[] => [
     ...(nobody ? NOBODY : friends.map(({ venue, lat, lng, people }) => ({
       id: `friends-${venue.id}`, lat, lng, anchor: 'bottom' as const,
@@ -175,9 +189,9 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
         </button>
       ),
     }))),
-    ...(going ? [{ id: 'goal', lat: going.lat, lng: going.lng, anchor: 'bottom' as const, node: <span className="map-goal"><PinShape size={54} /><Icon name="flag" size={24} weight={2.1} /></span> }] : NOBODY),
+    ...(going ? [{ id: 'goal', lat: going.lat, lng: going.lng, anchor: 'bottom' as const, node: <span className="map-goal" {...(goal && barwa(goal))}><PinShape size={54} /><Icon name="flag" size={24} weight={2.1} /></span> }] : NOBODY),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  ], [friends, nobody, going, middleId, pose]);
+  ], [friends, nobody, going, goal, middleId, pose]);
 
   /* ── choosing ── */
 
@@ -252,7 +266,7 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
     void map.current?.flyTo(at, { zoom: CLOSE });
   };
   const wayKey = going && `${going.lat},${going.lng}`;
-  const showWay = () => going && void map.current?.fit(me ? [me, going] : [going], { zoom: 16.4, margin: 64 });
+  const showWay = () => going && void map.current?.fit(me ? [me, going] : [going], { zoom: 16.4, margin: 30 });
   useEffect(() => {
     if (!going) return;
     setPose('deck');
@@ -277,7 +291,7 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
     const show = setTimeout(() => {
       void storage.set(HINTED, '1');
       setHint(true);
-    }, 1400);
+    }, toldNews.current ? 7000 : 1400);
     return () => clearTimeout(show);
   }, [ready, active, opening]);
 
@@ -325,7 +339,7 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
   const lost = query.status === 'error';
   const extras = extrasOf(filter);
   const seat = going ? 'away' : pose;
-  const top = TOP + safe.top;
+  const top = (going ? TOWN : TOP) + safe.top;
   const bottom = safe.nav + (going ? WAY : (pose === 'low' ? 0 : tall + UNDER) + FLOATS);
   const { quarters, places } = discovery;
   const numbers = { q: quarters.seen, qs: quarters.all, p: places.seen, ps: places.all };
@@ -343,12 +357,12 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
   return (
     <Screen nav className="map">
       <h1 className="k-sr">{t('title', { town: name })}</h1>
-      <div className="map-all" data-dialing={dialing || undefined} style={{ '--grip-top': `${Math.round((top + safe.height - bottom) / 2)}px` } as CSSProperties}>
+      <div className="map-all" data-low={small || undefined} data-dialing={dialing || undefined} style={{ '--grip-top': `${Math.round((top + safe.height - bottom) / 2)}px` } as CSSProperties}>
         <span ref={probe} className="map-probe" aria-hidden="true" />
         <div ref={room} className="map-room" role="group" aria-label={t('map2', { town: name })} data-own-drag="" inert={pose === 'all' && seat !== 'away'}>
           <CityMap
             key={attempt} ref={map} className="map-city" town={town} theme={theme} locale={locale} pins={going ? NOBODY : pins} selectedId={pose === 'low' ? null : middleId} renderPin={renderPin} fog={fog} trail={trail} user={me} markers={markers} route={route} paused={!active || !settled}
-            padding={{ top, bottom, left: 0, right: 0 }} {...(view.current && { start: view.current })}
+            padding={{ top: top + HEAD, bottom, left: 0, right: 0 }} {...(view.current && { start: view.current })}
             onMove={({ center, zoom, byHand }) => {
               view.current = { ...center, zoom };
               setLevel(levelOf(zoom));
@@ -446,7 +460,7 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
         )}
         <TownPill note={district ? t('youAre', { district }) : t('suggestVenues', { count: all.length })} />
 
-        {going ? <div className="map-foot"><GoingBar to={going} me={me} onCentre={() => (feel('dotyk'), showWay())} onAsk={() => void ask().then(() => startGoing(going))} /></div> : null}
+        {going ? <div className="map-foot" {...(goal && barwa(goal))}><GoingBar to={going} me={me} onCentre={() => (feel('dotyk'), showWay())} onAsk={() => void ask().then(() => startGoing(going))} /></div> : null}
       </div>
     </Screen>
   );

@@ -64,7 +64,7 @@ export const Sign = memo(function Sign({ spot, form, count, others }: { spot: Sp
         <PinShape size={BASE} className="sign-field" />
         {seen && !group ? <Okno className="sign-window" size={BASE} photo={spot.cover} kind={spot.kind} hue={hueFor(spot.hue)} /> : null}
       </span>
-      {group ? <b className="sign-word">{count}</b> : <span className="sign-logo">{spot.venue ? <ZnakLokalu venue={spot.venue} size={LOGO} /> : <Icon name="calendar" size={21} weight={2.2} />}</span>}
+      {group ? <b className="sign-word">{count}</b> : <span className="sign-logo">{spot.venue ? <ZnakLokalu venue={spot.venue} size={LOGO} /> : <i><Icon name="calendar" size={18} weight={2.3} /></i>}</span>}
       {spot.visited && !group ? <i className="sign-been"><Icon name="check" size={11} weight={3} /></i> : null}
       {spot.offer ? <i className="sign-offer"><Icon name="tag" size={12} weight={2.2} /></i> : null}
       {open ? (
