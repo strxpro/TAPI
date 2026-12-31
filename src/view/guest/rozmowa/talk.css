@@ -301,6 +301,9 @@ button.t-older { border-radius: 22px; background: var(--surf); }
 .t-deeds { position: absolute; left: 12px; right: 12px; bottom: calc(max(var(--bar-top), var(--kb, 0px)) + 8px); display: grid; grid-template-columns: repeat(auto-fit, minmax(max(3.9rem, 100% / var(--n, 4) - 3px), 1fr)); gap: 2px; padding: 8px 6px; border-radius: 28px; background: var(--surf); animation: t-come 260ms var(--ease) both; }
 .t-deeds > button { min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 68px; padding: 8px 2px; border-radius: 20px; color: var(--ink); }
 .t-deeds b { max-width: 100%; font-size: var(--t-note); font-weight: 700; line-height: 1.15; text-align: center; letter-spacing: -0.015em; }
+.t-deeds svg { transition: transform 200ms var(--ease-spring); }
+.t-deeds > button[data-near] { background: color-mix(in srgb, var(--ink) 11%, transparent); }
+.t-deeds > button[data-near] svg { transform: translateY(-3px) scale(1.24); }
 .t-deeds > button[data-asks] { background: var(--ink); color: var(--mist); }
 
 /* ── one time over everything ── */

@@ -1,5 +1,5 @@
 /** The living frame: layers of screens, the bottom bar, sheets, the flood between worlds. */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react';
 import type { Session } from '../api/contract';
 import { leftByChoice, useQuery } from '../api';
 import { app, boot, keyboard, notify, on } from '../feel/bridge';
@@ -24,6 +24,9 @@ import { watchTouches } from './source';
 import { Layer, layersOf, stage } from './Transitions';
 import { FirstSteps, onWelcomeAsked, Welcome } from './Welcome';
 import './frame.css';
+
+/** Nobody holds a venue before there is one to hold: it is not part of the start. */
+const HeldVenue = lazy(() => import('./Held'));
 
 /** Sheets without search over them: search itself, and the steps that ask who the person is. */
 const ASKS: ReadonlySet<string> = new Set<SheetName>(['search', 'sign-in', 'terms']);
@@ -196,6 +199,7 @@ export function Frame({ session, online, demo, queue = 0, welcome = false }: Fra
       {sheets.map((entry) => (
         <SheetRoom key={entry.key} entry={entry} asks={ASKS.has(entry.sheet)} active={entry.key === nav.sheets.at(-1)?.key} leaving={!nav.sheets.includes(entry)} />
       ))}
+      {world === 'guest' && !door && !starting && <Suspense fallback={null}><HeldVenue frame={frame} /></Suspense>}
       <Messages screen={top} above={stands && !nav.sheets.length ? 'nav' : 'edge'} />
       <Flood order={order} onCovered={onCovered} />
     </div>

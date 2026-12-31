@@ -146,20 +146,27 @@ Sprężyny z `motion/spring.ts`, wszystkie na jednym zegarze, który staje, gdy 
 - `prefers-reduced-motion`: nic nie jeździ i nic się nie ugina, zostaje łagodne przenikanie.
 - Arkusz nie zamyka się tym samym dotknięciem, które go otworzyło. Dwa szybkie stuknięcia nie robią dwóch rzeczy.
 
-## Wibracje
+## Wibracje i dźwięki
 
-Tylko z `feel`, w chwili zdarzenia, jedna naraz.
+Tylko z `feel`. Telefon zna dziewięć stuknięć i nie zna siły, więc czulej znaczy lżej i gęściej, nie mocniej: ciężkie zostaje dla tego, co naprawdę ląduje. Zapis (`feel/patterns.ts`) idzie do telefonu raz i telefon gra go sam; ząbek spóźniony o ponad 90 ms przepada, zamiast grzechotać po palcu.
 
 | Nazwa | Kiedy |
 |---|---|
-| `dotyk`, `ugiecie`, `przeskok` | przycisk, nacisk pola, przekroczony próg |
-| `klocek`, `zatrzask`, `opor`, `rozped` | rzecz siada, ekran się domyka, dalej się nie da, rzut |
-| `narasta`, `pekniecie` | przytrzymanie, otwarty kupon |
+| `ugiecie`, potem `dotyk` | palec siada, palec puszcza: dwa różne znaki, pod każdym guzikiem same z siebie (`feel/hands.ts`) |
+| `przeskok` | ząbek: następna karta, pole paska, liczba, reakcja, zakładka, najwyżej jeden na 32 ms |
+| `prog` | dalej niż do połowy: jeśli puścisz teraz, to się stanie (powrót, zamknięcie arkusza, przesunięcie decyzji); z powrotem `przeskok` |
+| `kres` | koniec listy, koła, talii: miękko i miękko |
+| `zatrzask`, `klocek`, `opor`, `rozped` | chwyciło, rzecz siada, tego się nie da, rzut |
+| `szept`, `narasta`, `pekniecie` | połowa przytrzymania, całe przytrzymanie (`fill()`, jeden zapis, milknie z palcem), otwarty kupon |
 | `bum`, `punkty`, `stempel` | telefon dotknął stojaka, punkty, pieczątka |
 | `lod`, `rysa` | tafla lodu pęka na odkrytym miejscu, cienka rysa pod krokiem |
 | `mgla`, `oferta`, `swiat` | odsłonięta mapa, nowa oferta, wejście do Firmy albo Panelu |
 | `zgoda`, `odmowa`, `cofnij` | decyzje |
 | `poszlo`, `przyszlo`, `reakcja`, `glosno`, `konfetti`, `losowanie`, `naklejka` | czat |
+
+Dźwięki to jedna rodzina: siedem nagrań i reszta liczona w `bridge/synth.ts` tą samą miękką pałeczką, w tym samym pokoju, na dźwiękach wspólnych dla nagrań (A, H, D, E). To, co towarzyszy palcowi, jest cichsze od każdego zdarzenia, a to, co wraca często, ma dwie albo trzy odmiany. Po zmianie: `node assets/sounds/make.mjs`.
+
+**Przytrzymaj, przesuń, puść** to jeden gest (`kit/slideOver.ts`): reakcje i guziki pod wiadomością, przytrzymane miejsce (`shell/Held.tsx`: Zapisz, Trasa, Wyślij znajomym), zakładki na dole. Puszczenie obok niczego nie robi.
 
 ## Zanim powiesz „gotowe”
 

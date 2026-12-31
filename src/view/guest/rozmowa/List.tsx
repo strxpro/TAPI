@@ -45,6 +45,8 @@ export interface ListProps {
 }
 
 const HOLD_MS = 340;
+/** Halfway the finger is told that something is coming. A tap is over by then. */
+const SOON_MS = 190;
 const TAP_MS = 290;
 const SLOP = 9;
 /** From here on the pull means „answer”. */
@@ -242,14 +244,18 @@ export function List({ ref, items, active, hasOlder, loadingOlder, olderError, o
       if (event.target instanceof Element && event.target.closest('[role=slider]')) return;
       finger.bubble.dataset.held = '';
       hold = setTimeout(() => {
-        if (!finger || finger.mode !== 'wait') return;
-        finger.mode = 'held';
-        mute = true;
-        feel('zatrzask');
-        const { id, item, bubble, x, y } = finger;
-        delete bubble.dataset.held;
-        now.current.onHold({ item, bubble, x, y, finger: id });
-      }, HOLD_MS);
+        feel('szept');
+        hold = setTimeout(open, HOLD_MS - SOON_MS);
+      }, SOON_MS);
+    };
+    const open = () => {
+      if (!finger || finger.mode !== 'wait') return;
+      finger.mode = 'held';
+      mute = true;
+      feel('zatrzask');
+      const { id, item, bubble, x, y } = finger;
+      delete bubble.dataset.held;
+      now.current.onHold({ item, bubble, x, y, finger: id });
     };
     const move = (event: PointerEvent) => {
       if (!finger || event.pointerId !== finger.id || finger.mode === 'held') return;

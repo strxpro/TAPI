@@ -77,6 +77,16 @@ test('ROZMOWA-03 przytrzymanie daje reakcje: dotknięciem albo tym samym palcem'
   await expect.poll(async () => (await mine())[0] !== first && (await mine()).length === 1).toBe(true);
   await expect(top(h).locator('.t-ring')).toHaveCount(0);
   await expect(top(h).locator('.t-row', { hasText: 'to da się polubić' }).locator('.t-reacts [data-mine]')).toHaveCount(1);
+  // The same finger, but down: on to a deed.
+  const low = await h.finger(it);
+  await h.wait(650);
+  const now = await it.boundingBox();
+  const copy = await top(h).locator('[data-deed=copy]').boundingBox();
+  await low.move(copy.x + copy.width / 2 - (now.x + now.width / 2), copy.y + copy.height / 2 - (now.y + now.height / 2), 260);
+  await expect(top(h).locator('[data-deed=copy]')).toHaveAttribute('data-near', '');
+  await low.up();
+  await expect(top(h).locator('.t-ring')).toHaveCount(0);
+  await expect(h.page.getByText('Skopiowane').first()).toBeVisible();
 });
 
 for (const [name, options] of [['', {}], [' (ograniczony ruch, mały ekran)', { reducedMotion: true, width: 360, height: 640 }]]) test(`ROZMOWA-20 jeden ruch palca po reakcjach: rosną pod palcem, puszczenie obok chowa wszystko, ekran i tekst stoją${name}`, { ...phone, ...options }, async (h) => {
@@ -129,6 +139,18 @@ for (const [name, options] of [['', {}], [' (ograniczony ruch, mały ekran)', { 
   await h.tap({ x: 348, y: 70 });
   await expect(top(h).locator('.t-ring')).toHaveCount(0);
   expect(await reactions()).toBe(had);
+});
+
+test('ROZMOWA-03 przytrzymany lokal w dymku to nadal wiadomość: jeden wybór wokół palca, nie dwa', phone, async (h) => {
+  await signIn(h);
+  const { value } = await call(h, 'talks.list');
+  const talkId = value.items.find(({ kind }) => kind === 'pair')?.id ?? value.items[0].id;
+  const { value: found } = await call(h, 'venues.list', {});
+  await call(h, 'talks.send', { talkId, content: { type: 'venue', venueId: found.items[0].id } });
+  await show(h, 'guest.talk', { talkId });
+  await holdBubble(h, top(h).locator('.t-bubble:has([data-morph^="venue-"])').last());
+  await expect(h.page.locator('.k-fan')).toHaveCount(1);
+  await expect(h.page.locator('.quick')).toHaveCount(0);
 });
 
 test('ROZMOWA-04 swoją wiadomość da się poprawić i usunąć, usuwanie pyta drugi raz', phone, async (h) => {

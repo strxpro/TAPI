@@ -5,6 +5,7 @@ import { REACTIONS } from '../../config/business';
 import { onBack } from '../../feel/bridge';
 import { useFormat, useT } from '../../i18n/core';
 import { feel, Wachlarz, type WachlarzChoice } from '../../kit';
+import { buttonsOf, slideOver } from '../../kit/slideOver';
 import { clamp } from '../../motion';
 import { copy } from './copy';
 import { Glyph, REACTION_GLYPH } from './glyphs';
@@ -72,13 +73,20 @@ export function Ring({ held, room, mine, deeds, onReact, onClose }: { held: Held
     };
   }, [held]);
 
+  // Without reactions the finger that holds still slides on to a deed.
+  useEffect(() => {
+    if (onReact || held.finger === null) return;
+    const { find, near } = buttonsOf(menu.current);
+    return slideOver<HTMLElement>({ finger: held.finger, from: held, find, near, end: (button, moved) => (button ? button.click() : moved && latest.current.onClose()) });
+  }, [held]);
+
   const hole = spot?.hole;
   return (
     <div className="t-ring" role="dialog" aria-modal="true" aria-label={t('actions')} data-own-drag="" data-leaves={leaves || undefined} ref={face}>
       <button type="button" className="t-dim" aria-label={t('close')} tabIndex={-1} onClick={onClose} style={spot ? { clipPath: around(spot) } : undefined} />
       {hole && spot ? <span className="t-frame" aria-hidden="true" style={{ transform: `translate(${hole.x - 6}px, ${hole.y - 6}px)`, width: hole.w + 12, height: hole.h + 12, borderRadius: spot.round.map((one) => `${one + 6}px`).join(' ') }} /> : null}
       {spot && onReact ? (
-        <Wachlarz label={t('react')} choices={choices} value={before} at={spot.at} finger={held.finger} room={room} over={spot.hole} roof={spot.top} floor={spot.low}
+        <Wachlarz label={t('react')} choices={choices} value={before} at={spot.at} finger={held.finger} room={room} over={spot.hole} roof={spot.top} floor={spot.low} beside={() => menu.current}
           onPick={(key) => onReact(before === key ? null : key)} onLeave={() => setLeaves(true)} onClose={() => latest.current.onClose()} />
       ) : null}
       <div ref={menu} className="t-deeds" role="group" aria-label={t('actions')} style={{ '--n': deeds.length > 5 ? Math.ceil(deeds.length / 2) : deeds.length } as CSSProperties}>

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { feel } from '../feel/feel';
 import { calm, clamp } from '../motion/spring';
 import { barwa, type Barwa } from '../theme/tokens';
-import { swallowClick } from './Hold';
+import { buttonsOf, slideOver } from './slideOver';
 import './wachlarz.css';
 
 export interface WachlarzChoice<K extends string> {
@@ -28,6 +28,8 @@ export interface WachlarzProps<K extends string> {
   /** Nothing stands above and below these lines. */
   roof: number;
   floor: number;
+  /** A place with more buttons: the same finger may let go on one of them too. */
+  beside?(): HTMLElement | null;
   onPick(key: K): void;
   /** It begins to go: what stands around it may fade together with it. */
   onLeave?(): void;
@@ -37,11 +39,9 @@ export interface WachlarzProps<K extends string> {
 
 const RADIUS = 124;
 const HALF = 27;
-/** Half a circle: the ends stand level with its middle. */
-const [FROM, TO] = [180, 0];
+/** Half a circle: the ends stand level with its middle. Fewer choices stand closer together, round its top. */
+const spread = (count: number): number => Math.min(180, 52 * (count - 1));
 const NEAR = 47;
-/** Further than this the finger has gone somewhere: letting go beside the choices puts them away. */
-const STILL = 14;
 /** How far around itself the finger makes the choices grow. */
 const LENS = 104;
 /** It rises above the thumb by this much, and the sides leave it room to grow to one and a half. */
@@ -55,16 +55,16 @@ const LEAVE_MS = 260;
 /**
  * Choices that come out round a held finger, in one movement: hold, slide over them, let go on one. The one under the finger grows and
  * rises off the thumb, its neighbours grow a little. Let go beside them: all of it goes away. A finger that has not moved may go up, then a tap chooses.
- * The place that was held must keep the page still: `if (held) event.preventDefault()` in a `touchmove` listener that is there before the finger, `{ passive: false }`.
+ * The finger itself is `slideOver`.
  */
-export function Wachlarz<K extends string>({ label, choices, value, at, finger, room, over, roof, floor, onPick, onLeave, onClose }: WachlarzProps<K>) {
+export function Wachlarz<K extends string>({ label, choices, value, at, finger, room, over, roof, floor, beside, onPick, onLeave, onClose }: WachlarzProps<K>) {
   const box = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState<K | null>(null);
   /** The choice it goes away with; `none` = without any. */
   const [gone, setGone] = useState<{ key: K | null } | null>(null);
   const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const latest = useRef({ onPick, onLeave, onClose });
-  latest.current = { onPick, onLeave, onClose };
+  const latest = useRef({ beside, onPick, onLeave, onClose });
+  latest.current = { beside, onPick, onLeave, onClose };
 
   const { cx, cy, up, places } = useMemo(() => {
     // Up, off the hand, even when there is little room. Down only when the finger would lie among the choices.
@@ -74,7 +74,7 @@ export function Wachlarz<K extends string>({ label, choices, value, at, finger, 
     return {
       cx: x, cy: y, up: above,
       places: choices.map(({ key }, i) => {
-        const angle = ((FROM + ((TO - FROM) * i) / Math.max(1, choices.length - 1)) * Math.PI) / 180;
+        const angle = ((90 + spread(choices.length) * (0.5 - i / Math.max(1, choices.length - 1))) * Math.PI) / 180;
         return { key, x: Math.cos(angle) * RADIUS, y: -Math.sin(angle) * RADIUS * (above ? 1 : -1) };
       }),
     };
@@ -102,8 +102,6 @@ export function Wachlarz<K extends string>({ label, choices, value, at, finger, 
     const edge = room.getBoundingClientRect();
     // A sheet that grows makes the room smaller than it is: count in its own pixels.
     const zoom = edge.width / room.offsetWidth || 1;
-    let now: K | null = null;
-    let moved = false;
     const lens = (to: Point | null) => signs.forEach((sign, i) => {
       const place = places[i];
       if (!place) return;
@@ -119,39 +117,24 @@ export function Wachlarz<K extends string>({ label, choices, value, at, finger, 
       }
       return best?.key ?? null;
     };
-    const inside = (event: PointerEvent): Point => ({ x: (event.clientX - edge.left) / zoom - cx, y: (event.clientY - edge.top) / zoom - cy });
-    const move = (event: PointerEvent) => {
-      if (event.pointerId !== finger) return;
-      const to = inside(event);
-      if (!moved && Math.hypot(to.x + cx - at.x, to.y + cy - at.y) > STILL) moved = true;
-      if (!moved) return;
-      lens(to);
-      const key = find(to);
-      if (key === now) return;
-      now = key;
-      if (key) feel('przeskok');
-      setNear(key);
-    };
-    const end = (event: PointerEvent) => {
-      if (event.pointerId !== finger) return;
-      off();
-      swallowClick();
-      lens(null);
-      setNear(null);
-      if (event.type === 'pointercancel') return leave(null);
-      const key = moved ? find(inside(event)) : null;
-      if (key) pick(key);
-      else if (moved) leave(null);
-    };
-    const off = () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', end);
-      window.removeEventListener('pointercancel', end);
-    };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', end);
-    window.addEventListener('pointercancel', end);
-    return off;
+    const inside = (x: number, y: number): Point => ({ x: (x - edge.left) / zoom - cx, y: (y - edge.top) / zoom - cy });
+    const others = buttonsOf(latest.current.beside?.() ?? null);
+    return slideOver<K | HTMLElement>({
+      finger,
+      from: { x: at.x * zoom + edge.left, y: at.y * zoom + edge.top },
+      move: (x, y) => lens(inside(x, y)),
+      find: (x, y) => find(inside(x, y)) ?? others.find(x, y),
+      near: (key) => {
+        others.near(key instanceof HTMLElement ? key : null);
+        setNear(key instanceof HTMLElement ? null : key);
+      },
+      end: (key, moved) => {
+        lens(null);
+        if (key instanceof HTMLElement) key.click();
+        else if (key) pick(key);
+        else if (moved) leave(null);
+      },
+    });
     // One finger, one place.
   }, [places]);
 

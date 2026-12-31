@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { feel, fill as filling } from '../feel/feel';
+import { swallowClick } from './swallow';
 import { beats } from '../feel/patterns';
 import { useT } from '../i18n/core';
 import { calm, HOLD_MS, onDraw, onTick, Spring, SPRINGS } from '../motion/spring';
@@ -25,20 +26,6 @@ export interface HoldProps {
   /** After `onDone`: stays full until the screen moves on. */
   busy?: boolean;
   morph?: string;
-}
-
-/**
- * The screen may have changed under a finger that still rests on it. Lifting that finger must not press
- * whatever stands there now, e.g. the button that undoes what the hold has just done.
- */
-export function swallowClick() {
-  const eat = (event: MouseEvent) => {
-    event.stopPropagation();
-    event.preventDefault();
-    window.removeEventListener('click', eat, true);
-  };
-  window.addEventListener('click', eat, true);
-  setTimeout(() => window.removeEventListener('click', eat, true), 300);
 }
 
 /** How long a full block waits for something to begin. */
