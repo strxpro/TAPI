@@ -89,7 +89,7 @@ describe('sample data', () => {
     assert.equal(new Set(covers).size, covers.length, 'no cover twice');
     for (const photos of pictures) assert.equal(new Set(photos.map(({ id }) => id)).size, photos.length, 'no picture twice in one gallery');
     // One of them shows how a place looks without a photo, and two without a thing in front of the window.
-    assert.deepEqual([pictures.filter((photos) => !photos.length).length, pictures.filter(([cover]) => cover && !cover.cut).length], [1, 2]);
+    assert.deepEqual([pictures.filter((photos) => !photos.length).length, pictures.filter(([cover]) => cover && !cover.cut).length], [1, 3]);
   });
 
   test('gives the first person the same points on every day', async () => {

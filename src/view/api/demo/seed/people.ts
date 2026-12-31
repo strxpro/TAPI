@@ -1,5 +1,5 @@
-/** Invented people, what they did, and the history the first person on the phone finds. */
-import type { DateKey, Id } from '../../contract';
+/** Invented people, what they did, and the history of the sample account. */
+import type { DateKey, Id, InterestId, Locale } from '../../contract';
 import { BOOKING, COUPON, POINTS, TERMS, fogCell } from '../../../config/business';
 import type { BookingRow, PersonRow, RoomMessageRow, TapRow } from '../schema';
 import type { BaseRows } from '../store';
@@ -14,7 +14,7 @@ import { venueId, type Calendar } from './city';
 import { samplePhoto, type SampleId } from './photos';
 import { VENUES, type SampleVenue } from './venues';
 
-/** Whoever signs in first on this phone. The row itself appears then; its history waits here. */
+/** The sample account of the „Pokaz” sheet. The row itself appears when somebody opens it; its history waits here. */
 export const FIRST_PERSON: Id = 'p-first';
 /** Zorzyk is theirs, in Ulep they work: both sides of the business world on one phone. */
 export const FIRST_VENUES = { pro: venueId('zorzyk'), base: venueId('ulep') } as const;
@@ -27,9 +27,15 @@ const OTHERS = {
 const NAMES = { ...FRIENDS, ...OTHERS };
 type Key = keyof typeof NAMES;
 const pid = (key: string): Id => `p-${key}`;
+/** Whoever is named here said yes to offers, in their language and with what they like, so the filters of a message to guests have something to count. */
+const SAID_YES: Partial<Record<Key, readonly [Locale, readonly InterestId[]]>> = {
+  ola: ['pl', ['coffee', 'books', 'dates']], kuba: ['pl', ['live_music', 'drinks', 'vinyl']], zosia: ['pl', ['pizza', 'art', 'sweets']],
+  hortek: ['pl', ['coffee', 'breakfast']], gustaw: ['it', ['dinner', 'pizza', 'markets']], pelagia: ['en', ['trips', 'sights', 'coffee']], tytus: ['en', ['cinema', 'street_food']],
+};
 
 export const person = (key: string, name: string, joined: string, isAdmin = false): PersonRow => ({
-  id: pid(key), demo: true, email: `${key}@example.com`, name, avatar: null, locale: 'pl', interests: [], createdAt: joined, terms: TERMS.guest, bizTerms: null, offersConsent: false,
+  id: pid(key), demo: true, email: `${key}@example.com`, name, avatar: null, locale: SAID_YES[key as Key]?.[0] ?? 'pl', interests: [...(SAID_YES[key as Key]?.[1] ?? [])], createdAt: joined,
+  terms: TERMS.guest, bizTerms: null, offersConsent: key in SAID_YES, ...(key in NAMES && { handle: key }),
   privacy: { friendsSeeVisits: key === 'ola' || key === 'kuba', inFriendsRanking: true }, notify: { bookings: true, points: true, social: true }, isAdmin, blocked: null, deletion: null, lastSeenAt: null,
 });
 

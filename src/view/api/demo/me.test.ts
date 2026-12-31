@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { FRIENDS, HANDLE, TALK, TERMS } from '../../config/business';
+import { SAMPLE_OWNER } from '../../config/login';
 import type { Id, TalkDraft } from '../contract';
 import { canForward } from '../talk';
 import { deviceOf } from '../device';
@@ -22,6 +23,47 @@ const pair = async (b: Bench) => {
   await b.enter('Ania');
   return befriend(b, 'Igor', 'Wera');
 };
+
+describe('a new account', () => {
+  const home = globalThis as { __tapiSample?: boolean };
+  test('starts from nothing, and the history waits in the sample account', async () => {
+    const b = await bench();
+    home.__tapiSample = false;
+    try {
+      await b.enter('Klaudia');
+      const session = await b.api.call('session.get');
+      assert.deepEqual([session.hasVenues, session.me?.isAdmin], [false, false]);
+      assert.equal((await b.api.call('points.get')).balance, 0);
+      assert.deepEqual(await b.api.call('friends.list'), []);
+      assert.deepEqual([(await b.api.call('saves.list', {})).venues.length, (await b.api.call('plans.mine', {})).items.length, (await b.api.call('inbox.list')).items.length], [0, 0, 0]);
+
+      await b.api.auth.signOut();
+      const { shownCode } = await b.api.auth.sendCode(SAMPLE_OWNER, 'pl');
+      await b.api.auth.verifyCode(SAMPLE_OWNER, shownCode ?? '');
+      await b.api.call('profile.acceptTerms', { version: TERMS.guest, name: 'Ola', age16: true, offersConsent: false, locale: 'pl' });
+      const sample = await b.api.call('session.get');
+      assert.deepEqual([sample.hasVenues, sample.me?.isAdmin], [true, true]);
+      assert.ok((await b.api.call('points.get')).balance > 0);
+    } finally {
+      home.__tapiSample = true;
+    }
+  });
+
+  test('finds somebody from the sample by the nick, and that person says yes after a moment', async () => {
+    const b = await bench();
+    home.__tapiSample = false;
+    try {
+      await b.enter('Klaudia');
+      assert.equal((await b.api.call('friends.find', { handle: 'tytus' }))?.state, 'stranger');
+      assert.equal((await b.api.call('friends.ask', { handle: 'tytus' })).state, 'asked');
+      b.pass(20_000);
+      assert.deepEqual((await b.api.call('friends.list')).map(({ name }) => name), ['Tytus Parasol']);
+      assert.equal((await b.api.call('inbox.list')).items[0]?.kind, 'friend_joined');
+    } finally {
+      home.__tapiSample = true;
+    }
+  });
+});
 
 describe('the nick', () => {
   test('one person, one nick: taken, held after a change, not too often', async () => {

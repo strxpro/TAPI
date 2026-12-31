@@ -3,6 +3,7 @@
  * the database, on sample data. No imports from the bridge: `index.ts` connects the phone, tests use memory.
  */
 import { TERMS } from '../../config/business';
+import { SAMPLE_OWNER } from '../../config/login';
 import {
   ApiError, METHODS, isApiError, methodInfo,
   type Api, type ArgsOf, type AuthClient, type CallArgs, type DemoTools, type Id, type Locale, type MethodName, type Provider, type ResultOf, type SignInWay,
@@ -12,7 +13,7 @@ import { CODE_LIFE_MS, RESEND_MS, cleanDigits, cleanEmail } from '../session';
 import { BUILDING } from './building';
 import { tick } from './clock';
 import { Live, WrongCode, count, fail, notAllowed, type Ctx, type UserCtx } from './context';
-import { faultFor } from './faults';
+import { faultFor, firstIsSample } from './faults';
 import { FILE_KEY, createDemoMedia, type ShrinkPhoto } from './media';
 import { handlers } from './registry';
 import { AGAIN } from './methods/talks';
@@ -235,9 +236,9 @@ export async function createEngine({ storage, now = Date.now, random = randomByt
 
   /* ─── signing in ─── */
 
-  /** The first person on this phone finds a history, runs sample venues and is the admin. */
+  /** The sample account (behind the „Pokaz” mark) finds a history, runs sample venues and is the admin. Everybody else starts from nothing. */
   function newPerson(ctx: Ctx, email: string, by: Partial<Pick<PersonRow, 'ways' | 'noCode'>> = {}): PersonRow {
-    const first = db.get('session', 'first') === undefined;
+    const first = db.get('session', 'first') === undefined && (email === SAMPLE_OWNER || firstIsSample());
     const id = first ? FIRST_PERSON : [...random(12)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
     if (first) db.put('session', { id: 'first', personId: id });
     // The history of the first person is older than the account.

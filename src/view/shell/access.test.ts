@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { ApiError, makeLink, type Api, type AppLink, type Session } from '../api/contract';
+import { SAMPLE_OWNER } from '../config/login';
 import { openTarget, publicPath, readAddress, readAppLink, targetOf, type OpenedBy } from './deeplinks';
 import { Gate, type SessionNeed } from './gate';
 import { Router } from './router';
@@ -316,7 +317,7 @@ describe('people in the demo', () => {
         },
       },
       call: async () => {
-        const full = session({ id: now ?? '', isAdmin: accounts[0] === now });
+        const full = session({ id: now ?? '', isAdmin: now === SAMPLE_OWNER });
         return { ...full, me: full.me && { ...full.me, email: now ?? '' } };
       },
     } as unknown as Api;
@@ -327,15 +328,15 @@ describe('people in the demo', () => {
     assert.equal(DemoPeople.of(demo('live').api, memory()), null);
   });
 
-  test('the owner always comes first, whoever is picked', async () => {
+  test('picking a guest signs in the guest alone, and the sample owner stays on the list', async () => {
     const { api, accounts, who } = demo('demo');
     const people = DemoPeople.of(api, memory());
     const guest = people?.list().find(({ role }) => role === 'guest');
     assert.ok(people && guest);
     await people.switchTo(guest);
     assert.equal(who(), guest.email);
-    assert.equal(accounts.length, 2);
-    assert.deepEqual(people.list().map(({ role }) => role), ['owner', 'guest']);
+    assert.equal(accounts.length, 1);
+    assert.deepEqual(people.list().map(({ role }) => role), ['guest', 'owner']);
   });
 
   test('a real address takes the place of the sample one', () => {

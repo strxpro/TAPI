@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { GOAL, LIMITS, POINTS, PRICES, TERMS } from '../../../config/business';
-import { METHODS, type MethodName, type QueueItem, type QueueKind } from '../../contract';
+import { METHODS, type Audience, type MethodName, type QueueItem, type QueueKind } from '../../contract';
 import { bench, refusal, type Bench } from '../testing';
 import { DAY, HOUR, addDays, instant, iso } from '../time';
 import { maskEmail, maskName } from './admin.shared';
@@ -272,14 +272,16 @@ describe('messages to guests', () => {
     const b = await bench('2027-03-05', '12:00');
     await b.enter('Ania');
     const send = (title: string, more = {}) => b.api.call('admin.broadcast.send', { title: l10n(title), body: l10n('Zajrzyj dziś do miasta.'), link: { to: 'city' }, audience: {}, ...more });
-    assert.deepEqual(await b.api.call('admin.broadcast.estimate', { audience: {} }), { people: 0, pushes: 0 });
+    // Seven people of the sample said yes, each with their own language and likes: the filters have something to count.
+    const count = async (audience: Audience) => (await b.api.call('admin.broadcast.estimate', { audience })).people;
+    assert.deepEqual([await count({}), await count({ locales: ['it'] }), await count({ interests: ['coffee'] }), await count({ visitedVenueId: 'v-zarko' })], [7, 1, 3, 2]);
     await b.enter('Bartek');
     await b.api.call('profile.setOffersConsent', { granted: true });
     await b.enter('Ania');
-    assert.equal((await b.api.call('admin.broadcast.estimate', { audience: {} })).people, 1);
+    assert.equal(await count({}), 8);
     await refusal(send('Piwo za złotówkę'), 'alcohol');
     const sent = await send('Weekend blisko');
-    assert.deepEqual([sent.status, sent.people, sent.opened], ['sent', 1, 0]);
+    assert.deepEqual([sent.status, sent.people, sent.opened], ['sent', 8, 0]);
     const later = await send('Za dwa dni', { sendAt: iso(b.now() + 2 * DAY + 11 * HOUR) });
     assert.deepEqual([later.status, later.sendAt], ['scheduled', iso(instant('2027-03-08', '09:00'))]);
     assert.equal((await refusal(send('Trzecia'), 'limit')).what, 'broadcasts');

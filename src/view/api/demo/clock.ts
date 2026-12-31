@@ -7,6 +7,7 @@ import { expireBookings, forgetContacts, remindBookings } from './rules/bookings
 import { expireCoupons } from './rules/coupons';
 import { notifyTeam, shortDate } from './rules/notify';
 import { sweepFiles } from './rules/files';
+import { tendAsks } from './rules/friends';
 import { tendCapsules } from './rules/capsules';
 import { tendGroups } from './rules/groups';
 import { tendLetters } from './rules/letters';
@@ -48,6 +49,6 @@ function sweep(ctx: Ctx): void {
   sweepFiles(ctx);
 }
 
-export const JOBS: ((ctx: Ctx) => void)[] = [expireCoupons, expireBookings, remindBookings, remindEvents, tellFollowers, tellTowns, tellCurious, forgetNews, tendRooms, tendLife, tendLetters, tendMessages, tendMoments, tendCards, tendCapsules, tendGroups, tendPlans, eraseDue, forgetContacts, ...ADMIN_JOBS, sweep];
+export const JOBS: ((ctx: Ctx) => void)[] = [expireCoupons, expireBookings, remindBookings, remindEvents, tellFollowers, tellTowns, tellCurious, forgetNews, tendRooms, tendLife, tendLetters, tendMessages, tendMoments, tendCards, tendCapsules, tendGroups, tendAsks, tendPlans, eraseDue, forgetContacts, ...ADMIN_JOBS, sweep];
 
 export const tick = (ctx: Ctx): void => JOBS.forEach((job) => job(ctx));

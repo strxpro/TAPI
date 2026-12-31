@@ -15,3 +15,6 @@ export function providersFor(platform: 'ios' | 'android' | 'web', on: Readonly<R
   if (platform === 'ios') return on.apple ? (on.google ? ['apple', 'google'] : ['apple']) : [];
   return (['google', 'apple'] as const).filter((provider) => on[provider]);
 }
+
+/** The sample account of the demo, chosen in the „Pokaz” sheet: points, friends, two venues and the TAPI panel. A new account has none of it. */
+export const SAMPLE_OWNER = 'pokaz@tapi.app';

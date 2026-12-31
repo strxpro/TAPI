@@ -101,7 +101,7 @@ export function eventRows({ now, today }: Calendar, list: SampleEvent[], town?: 
 
 export type SampleStory = [venue: string, time: string, photo: SampleId, text: L10n, action: { to: 'offer' | 'event'; id: string } | null, views: number];
 const STORIES: SampleStory[] = [
-  ['zorzyk', '08:10', 'kawiarnia-1', l('Dziś w młynku Etiopia. Pachnie jak herbata z brzoskwinią.', 'Ethiopia in the grinder today. Smells like peach tea.', 'Oggi nel macinino c’è l’Etiopia. Profuma di tè alla pesca.'), { to: 'offer', id: 'o-zorzyk-kawa' }, 41],
+  ['zorzyk', '08:10', 'kawiarnia-2', l('Dziś w młynku Etiopia. Pachnie jak herbata z brzoskwinią.', 'Ethiopia in the grinder today. Smells like peach tea.', 'Oggi nel macinino c’è l’Etiopia. Profuma di tè alla pesca.'), { to: 'offer', id: 'o-zorzyk-kawa' }, 41],
   ['zorzyk', '09:30', 'kawiarnia-2', l('Uczymy rysować mlekiem. Zostało kilka miejsc.', 'We teach milk drawing. A few places left.', 'Insegniamo a disegnare con il latte. Restano pochi posti.'), { to: 'event', id: 'e-kolo' }, 28],
   ['kromus', '06:40', 'piekarnia-1', l('Druga blacha bułek z cynamonem właśnie wyszła.', 'The second tray of cinnamon buns is just out.', 'È appena uscita la seconda teglia di girelle alla cannella.'), null, 63],
   ['siorb', '02:15', 'ramen-1', l('Nocna zmiana pozdrawia tych, którzy nie śpią.', 'The night shift salutes everyone still awake.', 'Il turno di notte saluta chi non dorme.'), { to: 'offer', id: 'o-siorb-jajko' }, 87],

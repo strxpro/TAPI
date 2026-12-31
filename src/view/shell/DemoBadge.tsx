@@ -17,19 +17,19 @@ const copy = defineCopy({
   pl: {
     title: 'To jest pokaz',
     text: 'Lokale, ludzie i oferty są przykładowe. Zapisują się tylko w tym telefonie. Zajrzyj, gdzie chcesz.',
-    owner: 'Właściciel', guest: 'Gość', now: 'to Ty', busy: 'Chwila', live: 'Przejdź do prawdziwej aplikacji', city: 'Miasto', cityText: 'Tak widzi TAPI gość', venue: 'Firma', venueText: 'Pulpit właściciela lokalu', panel: 'Admin', panelText: 'Zgłoszenia, lokale i treści', here: 'Tu jesteś', people: 'Kim jesteś',
+    owner: 'Konto przykładowe: punkty, znajomi, firma', guest: 'Zaczyna od zera', now: 'to Ty', busy: 'Chwila', live: 'Przejdź do prawdziwej aplikacji', city: 'Miasto', cityText: 'Tak widzi TAPI gość', venue: 'Firma', venueText: 'Pulpit właściciela lokalu', panel: 'Admin', panelText: 'Zgłoszenia, lokale i treści', here: 'Tu jesteś', people: 'Kim jesteś',
     failed: 'Nie udało się. Spróbuj jeszcze raz.',
   },
   en: {
     title: 'This is a demo',
     text: 'The venues, people and offers are samples, saved on this phone only. Look anywhere you like.',
-    owner: 'Owner', guest: 'Guest', now: 'you', busy: 'One moment', live: 'Go to the real app', city: 'City', cityText: 'What a guest sees', venue: 'Business', venueText: 'The desk of a venue owner', panel: 'Admin', panelText: 'Requests, venues and content', here: 'You are here', people: 'Who you are',
+    owner: 'Sample account: points, friends, a venue', guest: 'Starts from nothing', now: 'you', busy: 'One moment', live: 'Go to the real app', city: 'City', cityText: 'What a guest sees', venue: 'Business', venueText: 'The desk of a venue owner', panel: 'Admin', panelText: 'Requests, venues and content', here: 'You are here', people: 'Who you are',
     failed: 'That did not work. Try again.',
   },
   it: {
     title: 'Questa è una demo',
     text: 'Locali, persone e offerte sono esempi, salvati solo su questo telefono. Guarda dove vuoi.',
-    owner: 'Titolare', guest: 'Ospite', now: 'sei tu', busy: 'Un attimo', live: 'Passa all’app vera', city: 'Città', cityText: 'Quello che vede l’ospite', venue: 'Azienda', venueText: 'Il pannello del titolare', panel: 'Admin', panelText: 'Richieste, locali e contenuti', here: 'Sei qui', people: 'Chi sei',
+    owner: 'Account di esempio: punti, amici, un locale', guest: 'Parte da zero', now: 'sei tu', busy: 'Un attimo', live: 'Passa all’app vera', city: 'Città', cityText: 'Quello che vede l’ospite', venue: 'Azienda', venueText: 'Il pannello del titolare', panel: 'Admin', panelText: 'Richieste, locali e contenuti', here: 'Sei qui', people: 'Chi sei',
     failed: 'Non è andata. Riprova.',
   },
 });

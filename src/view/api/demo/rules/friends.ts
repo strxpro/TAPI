@@ -1,9 +1,11 @@
 /** Who knows whom, and who does not want to see whom. */
 import type { Id } from '../../contract';
 import { FRIENDS } from '../../../config/business';
+import { firstName } from '../../talk';
 import { overLimit, type Ctx, type UserCtx } from '../context';
 import type { FriendAskRow, PersonRow } from '../schema';
 import { DAY, iso } from '../time';
+import { notify } from './notify';
 
 const awake = (ctx: Ctx, id: Id): boolean => ctx.db.get('people', id)?.deletion?.why !== 'chosen';
 /** Somebody whose account waits to be deleted is nobody's friend until they come back. */
@@ -32,6 +34,18 @@ export function befriend(ctx: UserCtx, otherId: Id, invitedBy?: Id): void {
   }
   dropAsks(ctx, ctx.me.id, otherId);
 }
+/** Somebody from the sample says yes after a moment, so adding a person by the nick can be seen to the end. */
+export function tendAsks(ctx: Ctx): void {
+  for (const row of ctx.db.all('friendAsks')) {
+    const [me, other] = [ctx.db.get('people', row.personId), ctx.db.get('people', row.toId)];
+    if (!me || me.demo || !other?.demo || row.state !== 'waiting' || row.at > iso(ctx.now - SAYS_YES_MS) || eitherBlocks(ctx, me.id, other.id)) continue;
+    if (ctx.db.by('friends', 'personId', me.id).length >= FRIENDS.max) continue;
+    befriend({ ...ctx, me }, other.id);
+    notify(ctx, { to: me.id, kind: 'friend_joined', link: { to: 'friends' }, vars: { name: firstName(other.name) } });
+  }
+}
+const SAYS_YES_MS = 12_000;
+
 export function dropAsks(ctx: Ctx, a: Id, b: Id): void {
   for (const id of [a, b]) for (const row of ctx.db.by('friendAsks', 'personId', id)) if (row.toId === a || row.toId === b) ctx.db.remove('friendAsks', row.id);
 }

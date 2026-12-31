@@ -22,6 +22,7 @@ export const WEBM = new Blob([Uint8Array.from([0x1a, 0x45, 0xdf, 0xa3, 1, 2, 3])
 
 /** Friday, a quarter past eight in the evening: almost everything is open. */
 export async function bench(date = '2027-03-05', time = '20:15'): Promise<Bench> {
+  (globalThis as { __tapiSample?: boolean }).__tapiSample = true;
   let now = instant(date, time);
   const storage = new Map<string, string>();
   const open = () => createEngine({

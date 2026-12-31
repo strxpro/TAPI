@@ -9,7 +9,7 @@ export const reasons = defineCopy({
 
 export const copy = defineCopy({
   pl: {
-    google: 'Google', apple: 'Apple', by: 'Wejdź przez {name}', or: 'albo jednym dotknięciem', sampleWays: 'To pokaz: Google i Apple otwierają konta przykładowe.', away: 'Okno {name} jest otwarte. Wróć tu, gdy skończysz.', coming: 'Już jesteś, jeszcze chwila…', cancel: 'Anuluj',
+    google: 'Google', apple: 'Apple', by: 'Wejdź przez {name}', or: 'albo jednym dotknięciem', sampleWays: 'To pokaz: Google i Apple zakładają tu konto na próbę.', away: 'Okno {name} jest otwarte. Wróć tu, gdy skończysz.', coming: 'Już jesteś, jeszcze chwila…', cancel: 'Anuluj',
     wayOffline: 'Nie ma sieci. Połącz się i spróbuj jeszcze raz.', wayTaken: 'Ten adres ma już konto. Wejdź kodem z e-maila.', wayUnconfirmed: '{name} nie potwierdza, że to Twój adres. Wejdź kodem z e-maila.', wayLate: 'To trwało za długo. Spróbuj jeszcze raz.', wayLimit: 'Za dużo prób naraz. Odczekaj chwilę.', wayBlocked: 'To konto jest zablokowane. Napisz do nas.', wayOff: '{name} teraz nie działa. Wejdź kodem z e-maila.', wayFailed: 'Nie udało się. Spróbuj jeszcze raz albo wejdź kodem z e-maila.',
     later: 'Może później', bizAsk: 'Masz lokal?', bizGo: 'Wejdź jako firma', welcome: 'Cześć, {name}. Punkty i kupony są już zapisywane.',
     step: 'Krok {at} z {of}', why: 'Wystarczy e-mail i 6 cyfr. Potem wrócisz dokładnie tutaj.', email: 'E-mail', emailWrong: 'Sprawdź adres, na przykład ola@poczta.pl', send: 'Wyślij kod',
@@ -22,7 +22,7 @@ export const copy = defineCopy({
     inShort: 'W skrócie', polishOnly: 'Ten dokument jest tylko po polsku.', back: 'Wróć',
   },
   en: {
-    google: 'Google', apple: 'Apple', by: 'Continue with {name}', or: 'or with one touch', sampleWays: 'This is a demo: Google and Apple open sample accounts.', away: 'The {name} window is open. Come back here when you are done.', coming: 'You are back, one moment…', cancel: 'Cancel',
+    google: 'Google', apple: 'Apple', by: 'Continue with {name}', or: 'or with one touch', sampleWays: 'This is a demo: Google and Apple open a trial account here.', away: 'The {name} window is open. Come back here when you are done.', coming: 'You are back, one moment…', cancel: 'Cancel',
     wayOffline: 'No connection. Get online and try again.', wayTaken: 'This address already has an account. Use the code from the e-mail.', wayUnconfirmed: '{name} does not confirm that this address is yours. Use the code from the e-mail.', wayLate: 'That took too long. Try again.', wayLimit: 'Too many tries at once. Wait a moment.', wayBlocked: 'This account is blocked. Write to us.', wayOff: '{name} is not working right now. Use the code from the e-mail.', wayFailed: 'It did not work. Try again or use the code from the e-mail.',
     later: 'Maybe later', bizAsk: 'Own a venue?', bizGo: 'Sign in as a business', welcome: 'Hi, {name}. Your points and coupons are being kept from now on.',
     step: 'Step {at} of {of}', why: 'An e-mail and 6 digits will do. Then you come right back here.', email: 'E-mail', emailWrong: 'Check the address, for example kate@mail.com', send: 'Send the code',
@@ -35,7 +35,7 @@ export const copy = defineCopy({
     inShort: 'In short', polishOnly: 'This document is in Polish only.', back: 'Back',
   },
   it: {
-    google: 'Google', apple: 'Apple', by: 'Continua con {name}', or: 'o con un solo tocco', sampleWays: 'Questa è una demo: Google e Apple aprono account di esempio.', away: 'La finestra di {name} è aperta. Torna qui quando hai finito.', coming: 'Rieccoti, un attimo…', cancel: 'Annulla',
+    google: 'Google', apple: 'Apple', by: 'Continua con {name}', or: 'o con un solo tocco', sampleWays: 'Questa è una demo: qui Google e Apple aprono un account di prova.', away: 'La finestra di {name} è aperta. Torna qui quando hai finito.', coming: 'Rieccoti, un attimo…', cancel: 'Annulla',
     wayOffline: 'Sei offline. Connettiti e riprova.', wayTaken: 'Questo indirizzo ha già un account. Usa il codice dell’e-mail.', wayUnconfirmed: '{name} non conferma che l’indirizzo sia tuo. Usa il codice dell’e-mail.', wayLate: 'Ci è voluto troppo. Riprova.', wayLimit: 'Troppi tentativi insieme. Aspetta un momento.', wayBlocked: 'Questo account è bloccato. Scrivici.', wayOff: '{name} ora non funziona. Usa il codice dell’e-mail.', wayFailed: 'Non ha funzionato. Riprova o usa il codice dell’e-mail.',
     later: 'Magari dopo', bizAsk: 'Hai un locale?', bizGo: 'Accedi come azienda', welcome: 'Ciao, {name}. Da ora punti e coupon restano salvati.',
     step: 'Passo {at} di {of}', why: 'Bastano un’e-mail e 6 cifre. Poi torni esattamente qui.', email: 'E-mail', emailWrong: 'Controlla l’indirizzo, per esempio anna@posta.it', send: 'Invia il codice',

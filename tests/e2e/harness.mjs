@@ -142,6 +142,8 @@ function phone({ locale, theme, location, safeArea, storage, boot: changes }) {
  * @param {boolean | ((url: string) => unknown)} [options.network]  requests to the outside are
  *                                          blocked and listed in h.requests; true lets them through,
  *                                          a function returns a Playwright `fulfill` object or undefined
+ * @param {boolean} [options.sample]        the first account on the phone gets the sample history (default true);
+ *                                          false = as for a person: a new account starts from nothing
  */
 export async function open(options = {}) {
   const {
@@ -162,6 +164,7 @@ export async function open(options = {}) {
     boot = {},
     path = '/',
     network = false,
+    sample = true,
   } = options;
   if (!existsSync(view)) throw new Error(`Nie ma ${view}. Złóż widok: npm run view`);
   const html = readFileSync(view, 'utf8');
@@ -210,6 +213,7 @@ export async function open(options = {}) {
     }
   });
   if (now) await page.clock.setSystemTime(new Date(now));
+  if (sample) await page.addInitScript(() => void (globalThis.__tapiSample = true));
 
   await page.addInitScript((entries) => {
     if (sessionStorage.getItem('__harness')) return;

@@ -67,7 +67,7 @@ const ESPRESSO = l('Espresso', 'Espresso', 'Espresso');
 export const VENUES: SampleVenue[] = [
   {
     key: 'zorzyk', name: 'Zorzyk', kind: 'cafe', plan: 'pro', street: 'ul. Józefa 98', district: 'Kazimierz', lat: 50.05093, lng: 19.94655, price: 2,
-    moods: ['calm', 'foodie'], photos: ['kawiarnia-1', 'kawiarnia-2', 'oferta-ciasto', 'piekarnia-1'], code: 'ZRZYK222', seats: 18, week: week(h('07:30', '19:00'), h('07:30', '19:00'), h('07:30', '21:00'), h('08:00', '21:00'), h('08:30', '18:00')),
+    moods: ['calm', 'foodie'], photos: ['kawiarnia-2', 'oferta-ciasto', 'piekarnia-1'], code: 'ZRZYK222', seats: 18, week: week(h('07:30', '19:00'), h('07:30', '19:00'), h('07:30', '21:00'), h('08:00', '21:00'), h('08:30', '18:00')),
     tagline: l('Kawa, zanim miasto się obudzi', 'Coffee before the city wakes up', 'Il caffè prima che la città si svegli'),
     about: l(
       'Mały bar z dużym oknem od wschodu. Palimy jasno, mielimy na miejscu i chętnie opowiemy, skąd jest dzisiejsze ziarno. Laptop możesz zabrać, ale przy oknie szkoda patrzeć w ekran.',

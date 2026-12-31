@@ -4,6 +4,7 @@
  * This only decides what to show: every call is checked again by the database.
  */
 import type { Api, BizVenueRef, Id, Session, Locale } from '../api/contract';
+import { SAMPLE_OWNER } from '../config/login';
 import type { Gate } from './gate';
 import type { Point, Router } from './router';
 import { worldOf, type Place, type Tab, type World } from './routes';
@@ -211,13 +212,13 @@ export class Worlds {
 export interface DemoPerson {
   email: string;
   name: string;
-  /** The first person on this phone runs a sample venue and is the admin, the others are guests. */
+  /** The sample account runs venues and is the admin, the others are guests. */
   role: 'owner' | 'guest';
 }
 
 /** Used until somebody of that role has signed in here with an address of their own. */
 const SAMPLE: Record<DemoPerson['role'], DemoPerson> = {
-  owner: { email: 'pokaz@tapi.app', name: 'Ola', role: 'owner' },
+  owner: { email: SAMPLE_OWNER, name: 'Ola', role: 'owner' },
   guest: { email: 'gosc@tapi.app', name: 'Kuba', role: 'guest' },
 };
 const PEOPLE_KEY = 'shell.demo.people';
@@ -256,8 +257,6 @@ export class DemoPeople {
   }
 
   async switchTo(person: DemoPerson, locale: Locale = 'pl'): Promise<void> {
-    // The first account on the phone becomes the owner, so a guest must not come first.
-    if (person.role === 'guest' && !this.#known.some(({ role }) => role === 'owner')) await this.#signIn(SAMPLE.owner, locale);
     await this.#signIn(person, locale);
   }
 

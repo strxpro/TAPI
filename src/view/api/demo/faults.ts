@@ -18,7 +18,9 @@ export interface Fault {
   times?: number;
 }
 type Faults = Partial<Record<FaultPoint, Fault>>;
-const home = globalThis as typeof globalThis & { __tapiFaults?: Faults };
+const home = globalThis as typeof globalThis & { __tapiFaults?: Faults; __tapiSample?: boolean };
+/** Tests need the history without the way through the „Pokaz” sheet: the first account on the phone gets it, whatever its address. */
+export const firstIsSample = (): boolean => home.__tapiSample === true;
 
 export const faults = {
   set(point: FaultPoint, fault: Fault): void {
