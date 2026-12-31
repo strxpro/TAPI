@@ -1,18 +1,24 @@
 import type { CSSProperties, ReactNode, Ref } from 'react';
 import type { Fog, LatLng, Locale } from '../api/contract';
 import type { IconName } from '../kit/icons';
+import type { TownAt } from './cities';
 import type { MapColors } from './colors';
-import type { Outline } from './outline';
 import type { LabelFont } from './style';
 
+/** `closest()` of anything with this attribute means the finger was on a pin, not on the map. */
+export const PIN_ATTRIBUTE = 'data-map-pin';
+
 export interface City {
+  /** The id of the town: some have a map of their own inside the app (minis.ts). */
+  id: string;
   center: LatLng;
   zoom: number;
   minZoom: number;
   maxZoom: number;
   /** The map does not leave this box. */
   bounds: { south: number; west: number; north: number; east: number };
-  outline: Outline;
+  /** About how wide the river is, metres: the light along the middle of it follows. */
+  riverM: number;
 }
 
 export interface Padding {
@@ -96,10 +102,10 @@ export interface PinState {
 }
 
 /**
- * - `loading` the drawing is on screen, streets are on their way
+ * - `loading` the map kept in the app is on the screen (minis.ts), the live one is on its way
  * - `tiles`   the full map
- * - `sketch`  no network or the tile server is down: the drawing stays, the map keeps trying
- * - `none`    the phone has no WebGL 2; a message is shown instead of the map
+ * - `sketch`  no network or the tile server is down: only the middle of the town kept in the app; the map keeps trying
+ * - `none`    the phone has no WebGL 2: the map kept in the app stays, a town without one gets a message
  */
 export type MapStatus = 'loading' | 'tiles' | 'sketch' | 'none';
 
@@ -136,8 +142,15 @@ export interface CityMapHandle {
 
 export interface CityMapProps {
   ref?: Ref<CityMapHandle>;
-  /** Default: Kraków. Read once. */
+  /** Which town, as `useTown()` gives it. Default: Kraków. Another one = another map. */
+  town?: TownAt;
+  /** The same said in full. */
   city?: City;
+  /**
+   * `false`: only the map kept in the app, drawn on an ordinary canvas. It costs almost nothing and goes to pins as smoothly as the
+   * live one, but fingers do not move it. Turned to `true`, the live map wakes up behind it and takes its place. Default `true`.
+   */
+  live?: boolean;
   /** Where to start, when not in the middle of the city. Read once. */
   start?: LatLng & { zoom?: number };
   /** Default: the guest's world in the current `theme`. */

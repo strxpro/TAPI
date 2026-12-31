@@ -1,13 +1,11 @@
 /** The map style, written in code: OpenMapTiles layers painted with `MapColors`. */
 import type { ExpressionSpecification, LayerSpecification, SourceSpecification, StyleSpecification } from 'maplibre-gl';
 import type { MapColors } from './colors';
-import type { Outline } from './outline';
 
 /** The TileJSON of the newest weekly build; no key, no limit. */
 export const TILES_URL = 'https://tiles.openfreemap.org/planet';
 export const TILES = 'city';
-const SKETCH = 'sketch';
-/** The town drawn from memory (town.ts); empty until somebody needs it. */
+/** The middle of the town kept in the app (minis.ts), shown while no tiles can come. */
 export const TOWN = 'town';
 /** The mist goes right under this layer: it lies over streets and houses and takes no name away. */
 export const FOG_BELOW = 'water-over';
@@ -36,83 +34,31 @@ const isLine: ExpressionSpecification = ['==', ['geometry-type'], 'LineString'];
 const surface: ExpressionSpecification = ['!=', ['get', 'brunnel'], 'tunnel'];
 const notPark: ExpressionSpecification = ['match', ['get', 'subclass'], ['park', 'garden', 'recreation_ground', 'village_green'], false, true];
 
-/** Rounds the corners of a line drawn from few points (Chaikin, three times). */
-function smooth(line: Outline['river']): Outline['river'] {
-  let points = line;
-  for (let round = 0; round < 3; round++) {
-    points = points.flatMap((p, i) => {
-      const next = points[i + 1];
-      if (!next) return [p];
-      const mix = (t: number) => [p[0] + (next[0] - p[0]) * t, p[1] + (next[1] - p[1]) * t] as const;
-      return i === 0 ? [p, mix(0.75)] : [mix(0.25), mix(0.75)];
-    });
-  }
-  return points;
-}
-
-function sketchData(outline: Outline): Extract<SourceSpecification, { type: 'geojson' }>['data'] {
-  const line = (kind: string, points: Outline['river']) => ({
-    type: 'Feature' as const,
-    properties: { kind, ...(kind === 'river' && { name: outline.riverName }) },
-    geometry: { type: 'LineString' as const, coordinates: points.map((p) => [...p]) },
-  });
-  return {
-    type: 'FeatureCollection',
-    features: [
-      line('river', smooth(outline.river)),
-      line('ring', smooth([...outline.ring, outline.ring[0]!])),
-      ...outline.borders.map((b) => line('border', b)),
-      ...outline.parks.map((p) => ({
-        type: 'Feature' as const,
-        properties: { kind: 'park' },
-        geometry: { type: 'Polygon' as const, coordinates: [p.map((c) => [...c])] },
-      })),
-      ...outline.places.map(({ name, at, big }) => ({
-        type: 'Feature' as const,
-        properties: { kind: 'place', name, big: Boolean(big) },
-        geometry: { type: 'Point' as const, coordinates: [...at] },
-      })),
-    ],
-  };
-}
-
 export interface StyleOptions {
   colors: MapColors;
   font: LabelFont;
-  outline: Outline;
+  /** About how wide the river is, metres. */
+  riverM: number;
   tilesUrl: string;
-  /** Show the drawing instead of (below) the tiles. */
-  sketch: boolean;
   /** Milliseconds of a colour change. */
   fadeMs: number;
 }
 
-/** Metres written in the feature, at every zoom, and never thinner than `least` px. */
-const own = (least: number, lat = 50.06): ExpressionSpecification => {
-  const px = (zoom: number) => (512 * 2 ** zoom) / (40_075_017 * Math.cos((lat * Math.PI) / 180));
-  return byZoom([[10, ['max', least, ['*', ['get', 'w'], px(10)]]], [15, ['max', least, ['*', ['get', 'w'], px(15)]]], [20, ['*', ['get', 'w'], px(20)]]] as unknown as Zooms, 2);
-};
 /** How far north a roof stands from its house, px. About nine metres, less when very close: a wall must not hide a street. */
 const RISE: Zooms = [[14.2, 0], [15.4, 5], [17, 17], [19, 34]];
 const rise = (share: number): ExpressionSpecification =>
   ['interpolate', ['linear'], ['zoom'], ...RISE.flatMap(([zoom, px]) => [zoom, ['literal', [0, -px * share]]])] as unknown as ExpressionSpecification;
 
-/** The layers of the drawing, shown only without tiles. */
-export const SKETCHED = [
-  'sketch-bank', 'sketch-park', 'sketch-hill', 'sketch-ring', 'sketch-border', 'sketch-river-bank', 'sketch-river', 'sketch-shine', 'sketch-over', 'town-quiet', 'town-street', 'town-square', 'town-bridge', 'town-wall', 'town-roof',
-  'town-name', 'sketch-water-name', 'sketch-place',
-] as const;
+const roof = ({ roofs }: MapColors, key: ExpressionSpecification): ExpressionSpecification => ['match', key, 0, roofs[0], 1, roofs[1], roofs[2]];
 
-export function layers({ colors: c, font, sketch, outline: { ringM, riverM } }: Pick<StyleOptions, 'colors' | 'font' | 'sketch' | 'outline'>): LayerSpecification[] {
+export function layers({ colors: c, font, riverM }: Pick<StyleOptions, 'colors' | 'font' | 'riverM'>): LayerSpecification[] {
   // MapLibre reads the weight from the first name; there is no such family, so the next one draws.
   const family = (weight: string) => [`tapi ${weight}`, font.family];
   const street = family('semibold');
   const district = family(font.weight ?? 'bold');
   const caps = font.uppercase ? 'uppercase' : 'none';
-  const visibility = sketch ? 'visible' : 'none';
   const halo = { 'text-halo-color': c.labelHalo, 'text-halo-width': 1.8, 'text-halo-blur': 0.3 };
   const round = { 'line-cap': 'round', 'line-join': 'round' } as const;
-  const roof = (key: ExpressionSpecification): ExpressionSpecification => ['match', key, 0, c.roofs[0], 1, c.roofs[1], 2, c.roofs[2], c.tower];
 
   const road = (id: string, classes: string[], color: string, widths: Zooms, minzoom: number): LayerSpecification[] => {
     const filter: ExpressionSpecification = ['all', isLine, surface, isClass(...classes)];
@@ -144,17 +90,6 @@ export function layers({ colors: c, font, sketch, outline: { ringM, riverM } }: 
   });
 
   const drawn = (kind: string): ExpressionSpecification => ['==', ['get', 'kind'], kind];
-  const sketchLine = (id: string, kind: string, color: string, width: number | ExpressionSpecification, more: object = {}): LayerSpecification => ({
-    id, type: 'line', source: SKETCH, filter: drawn(kind), layout: { ...round, visibility }, paint: { 'line-color': color, 'line-width': width, ...more },
-  });
-  const townLine = (id: string, kinds: string[], color: string, least: number, minzoom: number): LayerSpecification => ({
-    id, type: 'line', source: TOWN, minzoom, filter: ['match', ['get', 'kind'], kinds, true, false], layout: { ...round, visibility },
-    paint: { 'line-color': color, 'line-width': own(least), 'line-opacity': byZoom([[minzoom, 0], [minzoom + 0.8, 1]], 1) },
-  });
-  const townFill = (id: string, kind: string, color: string | ExpressionSpecification, minzoom: number): LayerSpecification => ({
-    id, type: 'fill', source: TOWN, minzoom, filter: drawn(kind), layout: { visibility },
-    paint: { 'fill-color': color, 'fill-opacity': byZoom([[minzoom, 0], [minzoom + 0.9, 1]], 1) },
-  });
 
   const place = (id: string, classes: string[], size: Zooms, minzoom: number, maxzoom: number): LayerSpecification => ({
     id, type: 'symbol', source: TILES, 'source-layer': 'place', minzoom, maxzoom, filter: isClass(...classes),
@@ -168,21 +103,6 @@ export function layers({ colors: c, font, sketch, outline: { ringM, riverM } }: 
   return [
     { id: 'land', type: 'background', paint: { 'background-color': c.land } },
 
-    sketchLine('sketch-bank', 'river', c.meadow, metres(riverM * 2.1)),
-    { id: 'sketch-park', type: 'fill', source: SKETCH, filter: drawn('park'), layout: { visibility }, paint: { 'fill-color': c.park } },
-    { id: 'sketch-hill', type: 'fill', source: TOWN, filter: drawn('hill'), layout: { visibility }, paint: { 'fill-color': c.park } },
-    sketchLine('sketch-ring', 'ring', c.park, metres(ringM)),
-    { ...sketchLine('sketch-border', 'border', c.border, 1.5, { 'line-dasharray': [4, 3] }), maxzoom: 14.6 } as LayerSpecification,
-    sketchLine('sketch-river-bank', 'river', c.bank, metres(riverM * 1.14)),
-    sketchLine('sketch-river', 'river', c.water, metres(riverM)),
-    sketchLine('sketch-shine', 'river', c.shine, metres(riverM * 0.36)),
-    townLine('town-quiet', ['quiet'], c.roadStreet, 1, 12.9),
-    townLine('town-street', ['street', 'avenue'], c.roadMain, 1.3, 11.8),
-    townFill('town-square', 'square', c.roadMain, 12.4),
-    townLine('town-bridge', ['bridge'], c.roadMain, 2, 12),
-    townFill('town-wall', 'wall', c.wall, 11.9),
-    townFill('town-roof', 'roof', roof(['get', 'roof']), 11.9),
-
     {
       id: 'green', type: 'fill', source: TILES, 'source-layer': 'landcover', filter: ['all', isClass('grass', 'wood', 'farmland', 'wetland'), notPark],
       paint: { 'fill-color': c.meadow, 'fill-opacity': byZoom([[9, 0.6], [14, 0.9]], 1), 'fill-antialias': false },
@@ -193,6 +113,7 @@ export function layers({ colors: c, font, sketch, outline: { ringM, riverM } }: 
       paint: { 'fill-color': c.park, 'fill-antialias': false },
     },
     { id: 'park', type: 'fill', source: TILES, 'source-layer': 'park', paint: { 'fill-color': c.park, 'fill-opacity': 0.55, 'fill-antialias': false } },
+    { id: 'sand', type: 'fill', source: TILES, 'source-layer': 'landcover', filter: isClass('sand'), paint: { 'fill-color': c.sand, 'fill-antialias': false } },
     {
       id: 'stream', type: 'line', source: TILES, 'source-layer': 'waterway', minzoom: 11, filter: ['all', surface, ['!', isClass('river')]],
       paint: { 'line-color': c.water, 'line-width': byZoom([[11, 0.6], [14, 2], [18, 9]]) },
@@ -225,27 +146,18 @@ export function layers({ colors: c, font, sketch, outline: { ringM, riverM } }: 
       id: 'roof', type: 'fill', source: TILES, 'source-layer': 'building', minzoom: 13,
       paint: {
         // The number of the house in OpenStreetMap chooses its roof; without one all of them take the first.
-        'fill-color': roof(['%', ['floor', ['to-number', ['id'], ['get', 'render_height'], 0]], 3]), 'fill-outline-color': c.wall,
+        'fill-color': roof(c, ['%', ['floor', ['to-number', ['id'], ['get', 'render_height'], 0]], 3]), 'fill-outline-color': c.wall,
         'fill-opacity': byZoom([[13, 0], [13.9, 1]], 1), 'fill-translate': rise(1),
       },
     },
 
     // The river shines through the mist while the whole city is on the screen; closer, there are bridges to be seen.
     { id: 'water-over', type: 'fill', source: TILES, 'source-layer': 'water', filter: surface, maxzoom: 15, paint: { 'fill-color': c.water, 'fill-opacity': byZoom([[12, 0.42], [13.8, 0.34], [14.8, 0]], 1) } },
-    { ...sketchLine('sketch-over', 'river', c.water, metres(riverM * 0.98), { 'line-opacity': byZoom([[12, 0.42], [13.8, 0.34], [14.8, 0]], 1) }), maxzoom: 15 } as LayerSpecification,
     {
       id: 'street-name', type: 'symbol', source: TILES, 'source-layer': 'transportation_name', minzoom: 14.5,
       layout: {
         'symbol-placement': 'line', 'symbol-spacing': 320, 'text-field': ['get', 'name'], 'text-font': street,
         'text-size': byZoom([[14.5, 11.5], [18, 15.5]], 1), 'text-max-angle': 30, 'text-padding': 6,
-      },
-      paint: { 'text-color': c.labelStreet, ...halo },
-    },
-    {
-      id: 'town-name', type: 'symbol', source: TOWN, minzoom: 15, filter: ['!=', ['coalesce', ['get', 'name'], ''], ''],
-      layout: {
-        visibility, 'symbol-placement': 'line', 'symbol-spacing': 400, 'text-field': ['get', 'name'], 'text-font': street,
-        'text-size': byZoom([[15, 11.5], [18, 15.5]], 1), 'text-max-angle': 40, 'text-padding': 4,
       },
       paint: { 'text-color': c.labelStreet, ...halo },
     },
@@ -257,27 +169,10 @@ export function layers({ colors: c, font, sketch, outline: { ringM, riverM } }: 
       },
       paint: { 'text-color': c.labelWater, 'text-halo-color': c.shine, 'text-halo-width': 1 },
     },
-    {
-      id: 'sketch-water-name', type: 'symbol', source: SKETCH, minzoom: 12, filter: drawn('river'),
-      layout: {
-        visibility, 'symbol-placement': 'line', 'symbol-spacing': 560, 'text-field': ['get', 'name'], 'text-font': street,
-        'text-size': 14, 'text-letter-spacing': 0.12, 'text-max-angle': 30,
-      },
-      paint: { 'text-color': c.labelWater, 'text-halo-color': c.shine, 'text-halo-width': 1 },
-    },
 
     place('place-small', ['quarter', 'neighbourhood', 'village', 'hamlet'], [[13, 12.5], [17, 16]], 13, 16.4),
     place('place-big', ['suburb', 'town', 'borough'], [[11, 13], [15, 19]], 10.5, 15.8),
     place('place-city', ['city'], [[6, 14], [10, 24]], 5, 10.5),
-    {
-      id: 'sketch-place', type: 'symbol', source: SKETCH, minzoom: 10.5, maxzoom: 15.8,
-      filter: ['all', drawn('place'), ['any', ['get', 'big'], ['>=', ['zoom'], 12.5]]],
-      layout: {
-        visibility, 'text-field': ['get', 'name'], 'text-font': district, 'text-transform': caps,
-        'text-size': byZoom([[11, 13], [15, 19]], 1), 'text-max-width': 7, 'symbol-sort-key': ['case', ['get', 'big'], 0, 1],
-      },
-      paint: { 'text-color': c.labelDistrict, ...halo },
-    },
 
     {
       id: 'route-edge', type: 'line', source: ROUTE, layout: round,
@@ -295,14 +190,24 @@ export function layers({ colors: c, font, sketch, outline: { ringM, riverM } }: 
   ];
 }
 
+/** The same layers over the town kept in the app: `[id of the layer it lies under, the layer]`. */
+export function townLayers(options: Pick<StyleOptions, 'colors' | 'font' | 'riverM'>): [below: string, layer: LayerSpecification][] {
+  return layers(options).flatMap((layer) => {
+    if (!('source' in layer) || layer.source !== TILES) return [];
+    const { 'source-layer': from, filter, ...rest } = layer as LayerSpecification & { 'source-layer': string; filter?: ExpressionSpecification };
+    const here: ExpressionSpecification = ['==', ['get', 'layer'], from];
+    const own = { ...rest, id: `${TOWN}-${layer.id}`, source: TOWN, filter: filter ? ['all', here, filter] : here } as LayerSpecification;
+    if (layer.id === 'roof') own.paint = { ...own.paint, 'fill-color': roof(options.colors, ['get', 'roof']) } as typeof own.paint;
+    return [[layer.id, own] as [string, LayerSpecification]];
+  });
+}
+
 export function buildStyle(options: StyleOptions): StyleSpecification {
   return {
     version: 8,
     transition: { duration: options.fadeMs, delay: 0 },
     sources: {
       [TILES]: { type: 'vector', url: options.tilesUrl },
-      [SKETCH]: { type: 'geojson', data: sketchData(options.outline) },
-      [TOWN]: { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, maxzoom: 16, buffer: 32, tolerance: 0.2 },
       [ROUTE]: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
     },
     layers: layers(options),

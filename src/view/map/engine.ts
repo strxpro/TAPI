@@ -7,9 +7,11 @@ import type { MapColors } from './colors';
 import { samePlace } from './fog';
 import { FogLayer, type Hole } from './fogLayer';
 import { partOfLine } from './geo';
-import { buildStyle, FOG_BELOW, layers, ROUTE, SKETCHED, TILES, TOWN, type LabelFont } from './style';
-import { portions, town } from './town';
-import type { Arrival, CameraTarget, FitTarget, City, MapMotion, MapRoute, MapStatus, Padding } from './types';
+import type { Ground } from './ground';
+import { miniOf } from './minis';
+import { townPortions, type TownFeature } from './offline';
+import { buildStyle, FOG_BELOW, layers, ROUTE, TILES, TOWN, townLayers, type LabelFont } from './style';
+import { PIN_ATTRIBUTE, type Arrival, type CameraTarget, type City, type FitTarget, type MapMotion, type MapRoute, type MapStatus, type Padding } from './types';
 
 interface TileId {
   z: number;
@@ -38,12 +40,10 @@ const toLngLat = ({ lat, lng }: LatLng): LngLatLike => [lng, lat];
 const fromLngLat = ({ lat, lng }: { lat: number; lng: number }): LatLng => ({ lat, lng });
 
 const RETRY_MS = [4_000, 8_000, 15_000, 30_000, 60_000];
-/** The real map usually comes sooner than this. */
-const TOWN_AFTER_MS = 1600;
+/** The tiles usually come sooner than this. After that the town kept in the app stands in for them. */
+const TOWN_AFTER_MS = 2500;
 const LONG_PRESS_MS = 480;
 const LONG_PRESS_SLOP = 9;
-/** `closest()` of anything with this attribute means the finger was on a pin, not on the map. */
-export const PIN_ATTRIBUTE = 'data-map-pin';
 
 export interface EngineOptions {
   container: HTMLElement;
@@ -63,6 +63,8 @@ export interface EngineOptions {
 
 export interface EngineEvents {
   frame: () => void;
+  /** Everything the screen should show is drawn: the map may come out. Again after every `look` before that. */
+  complete: () => void;
   status: (status: MapStatus) => void;
   tap: (at: LatLng) => void;
   longPress: (at: LatLng) => void;
@@ -76,8 +78,10 @@ interface Reveal {
   done: () => void;
 }
 
-export class MapEngine {
+export class MapEngine implements Ground {
   readonly map: MapLibre;
+  readonly surface: HTMLElement;
+  readonly maxZoom: number;
   motion: MapMotion;
   reducedMotion: boolean;
 
@@ -107,7 +111,7 @@ export class MapEngine {
   private routeFrame = 0;
   private ready = false;
   private townTimer: ReturnType<typeof setTimeout> | undefined;
-  private townDrawn = false;
+  private town: 'none' | 'coming' | 'drawn' = 'none';
   private gone = false;
 
   constructor(options: EngineOptions, on: EngineEvents) {
@@ -125,7 +129,7 @@ export class MapEngine {
     this.map = new MapLibre({
       container: options.container,
       style: buildStyle({
-        colors: options.colors, font: options.font, outline: city.outline, tilesUrl: options.tilesUrl, sketch: true, fadeMs: options.motion.colorMs,
+        colors: options.colors, font: options.font, riverM: city.riverM, tilesUrl: options.tilesUrl, fadeMs: options.motion.colorMs,
       }),
       center: toLngLat(start ?? city.center),
       zoom: start?.zoom ?? city.zoom,
@@ -145,6 +149,8 @@ export class MapEngine {
       reduceMotion: options.reducedMotion,
       locale: { 'Map.Title': options.label },
     });
+    this.surface = this.map.getCanvasContainer();
+    this.maxZoom = city.maxZoom;
     this.map.touchZoomRotate.disableRotation();
     this.map.keyboard.disableRotation();
     this.map.setPadding(options.padding);
@@ -160,9 +166,9 @@ export class MapEngine {
     // Also runs after the system took the graphics memory away and gave it back.
     map.on('style.load', () => {
       this.ready = true;
-      this.townDrawn = false;
+      this.town = 'none';
       if (this.fogOpacity !== null && !map.getLayer('fog')) map.addLayer(this.fog, FOG_BELOW);
-      this.paintSketch();
+      this.chooseTown();
       this.drawRoute(1);
     });
     map.on('render', () => {
@@ -170,6 +176,7 @@ export class MapEngine {
       this.on.frame();
     });
     map.on('resize', () => this.on.frame());
+    map.on('idle', () => this.checkComplete());
     map.on('error', (event) => {
       // Having a listener keeps MapLibre from shouting in the console. Only the tiles can fail here.
       if ('sourceId' in event && event.sourceId !== TILES) return;
@@ -258,7 +265,7 @@ export class MapEngine {
   private setStatus(status: MapStatus): void {
     if (status === this.status) return;
     this.status = status;
-    this.paintSketch();
+    this.chooseTown();
     this.on.status(status);
   }
 
@@ -303,23 +310,52 @@ export class MapEngine {
     } else if (source && 'setUrl' in source) (source as { setUrl(url: string): unknown }).setUrl(this.tilesUrl);
   }
 
-  private paintSketch(): void {
+  /** With tiles the town kept in the app is not needed; without them it is all there is. */
+  private chooseTown(): void {
     if (!this.ready) return;
-    const sketch = this.status !== 'tiles';
-    for (const id of SKETCHED) this.map.setLayoutProperty(id, 'visibility', sketch ? 'visible' : 'none');
     clearTimeout(this.townTimer);
-    if (sketch) this.townTimer = setTimeout(() => void this.drawTown(), this.status === 'sketch' ? 0 : TOWN_AFTER_MS);
+    if (this.status === 'tiles') {
+      // The first tile is not the whole screen: until the rest is there the two lie one on the other.
+      if (this.town === 'drawn') this.map.once('idle', () => this.status === 'tiles' && this.removeTown());
+      else this.town = 'none';
+    } else this.townTimer = setTimeout(() => void this.drawTown(), this.status === 'sketch' ? 0 : TOWN_AFTER_MS);
   }
 
-  /** Streets and houses from memory: only when the real ones do not come. */
   private async drawTown(): Promise<void> {
-    if (this.townDrawn) return;
-    this.townDrawn = true;
-    for (const some of portions(await town())) {
-      const source = this.gone ? undefined : this.map.getSource(TOWN);
-      if (!source || !('updateData' in source)) return;
-      await (source as { updateData(diff: { add: object[] }): Promise<void> }).updateData({ add: some });
+    if (this.town !== 'none') return;
+    this.town = 'coming';
+    const known = await miniOf(this.city.id);
+    const { map } = this;
+    if (this.gone || this.town !== 'coming') return;
+    if (!known) {
+      // Only the land and the pins, but they move under a finger.
+      this.town = 'drawn';
+      return this.checkComplete();
     }
+    map.addSource(TOWN, { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, maxzoom: 16, buffer: 32, tolerance: 0.2 });
+    for (const [below, layer] of townLayers({ colors: this.colors, font: this.font, riverM: this.city.riverM })) map.addLayer(layer, below);
+    for (const some of townPortions(known.data)) {
+      const source = this.gone ? undefined : map.getSource(TOWN);
+      if (!source || !('updateData' in source)) return;
+      await (source as { updateData(diff: { add: TownFeature[] }): Promise<void> }).updateData({ add: some });
+    }
+    if (this.gone || !map.getSource(TOWN)) return;
+    this.town = 'drawn';
+    map.triggerRepaint();
+    map.once('render', () => this.checkComplete());
+  }
+
+  private removeTown(): void {
+    if (this.town === 'none') return;
+    this.town = 'none';
+    const { map } = this;
+    for (const { id, source } of map.getStyle().layers as { id: string; source?: string }[]) if (source === TOWN) map.removeLayer(id);
+    if (map.getSource(TOWN)) map.removeSource(TOWN);
+  }
+
+  private checkComplete(): void {
+    if (this.gone || !this.ready) return;
+    if (this.town === 'drawn' ? !this.map.getSource(TOWN) || this.map.isSourceLoaded(TOWN) : this.status === 'tiles' && this.map.areTilesLoaded()) this.on.complete();
   }
 
   /* ──────────────────────────────────────────────────────── looks ── */
@@ -335,8 +371,9 @@ export class MapEngine {
     this.font = font;
     this.fog.setPaint(this.fogPaint());
     this.whenReady(() => {
-      const options = { colors, font, sketch: this.status !== 'tiles', outline: this.city.outline };
-      for (const layer of layers(options)) {
+      const options = { colors, font, riverM: this.city.riverM };
+      const town = this.town !== 'none' && this.map.getSource(TOWN) ? townLayers(options).map(([, layer]) => layer) : [];
+      for (const layer of [...layers(options), ...town]) {
         for (const [name, value] of Object.entries(layer.paint ?? {})) {
           if (/-color$/.test(name)) this.map.setPaintProperty(layer.id, name as 'fill-color', value);
         }
@@ -356,6 +393,11 @@ export class MapEngine {
   /* ─────────────────────────────────────────────────────── camera ── */
 
   center = (): LatLng => fromLngLat(this.map.getCenter());
+  zoom = (): number => this.map.getZoom();
+  size(): { width: number; height: number } {
+    const { clientWidth: width, clientHeight: height } = this.map.getCanvas();
+    return { width, height };
+  }
 
   project(at: LatLng): { x: number; y: number } {
     return this.map.project([at.lng, at.lat]);
@@ -397,6 +439,14 @@ export class MapEngine {
       if (near || this.reducedMotion) map.easeTo(camera);
       else map.flyTo({ ...camera, curve: 1.3 });
     });
+  }
+
+  /** Where to stand without anybody hearing about it: before the map comes out. */
+  stand(view: LatLng & { zoom: number }): void {
+    this.flights++;
+    this.led = true;
+    this.map.jumpTo({ center: [view.lng, view.lat], zoom: view.zoom });
+    this.led = false;
   }
 
   /** Somebody else holds the camera (a dial): `look` moves it, one frame at a time, and nothing is told until `look(null)`. */

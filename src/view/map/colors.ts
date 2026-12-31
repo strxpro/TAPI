@@ -6,6 +6,8 @@ export interface MapColors {
   /** Parks and gardens in full; meadows, woods and banks more quietly. */
   park: string;
   meadow: string;
+  /** Beaches. */
+  sand: string;
   /** The river, the darker line of its banks and the light that runs along the middle of it. */
   water: string;
   bank: string;
@@ -13,8 +15,6 @@ export interface MapColors {
   /** A house: the side one sees from the south, and three roofs, so that a street is never one block. */
   wall: string;
   roofs: readonly [string, string, string];
-  /** What towers over the roofs: churches, the castle. Only in the drawing. */
-  tower: string;
   /** Motorways and main roads, then ordinary streets, then paths and squares for walking. */
   roadMain: string;
   roadStreet: string;
@@ -22,7 +22,6 @@ export interface MapColors {
   /** The thin edge of roads. The same as `land` = no edge. */
   roadEdge: string;
   rail: string;
-  border: string;
   /** Names of districts, of streets, of water, and what lies behind the names. */
   labelDistrict: string;
   labelStreet: string;
@@ -43,18 +42,17 @@ export const GUEST_LIGHT: MapColors = {
   land: '#e9f7e1',
   park: '#9de07c',
   meadow: '#c9efb4',
+  sand: '#ffe7a0',
   water: '#4db8ff',
   bank: '#2f9be6',
   shine: '#8ad3ff',
   wall: '#ee8a63',
   roofs: ['#ffc59c', '#ffdc9a', '#ffb29a'],
-  tower: '#ff9e78',
   roadMain: '#ffffff',
   roadStreet: '#ffffff',
   roadPath: '#f8fdf4',
   roadEdge: '#d3ebc6',
   rail: '#b9d3ae',
-  border: '#a9cf9b',
   labelDistrict: '#10241f',
   labelStreet: '#2c463e',
   labelWater: '#052f52',
@@ -68,18 +66,17 @@ export const GUEST_DARK: MapColors = {
   land: '#1a2946',
   park: '#1f6a4c',
   meadow: '#1c4a48',
+  sand: '#7a6a4e',
   water: '#1a5fa8',
   bank: '#16477e',
   shine: '#2a75be',
   wall: '#d98a48',
   roofs: ['#4b4a86', '#5c4f8e', '#414680'],
-  tower: '#8d6fb8',
   roadMain: '#5a6c9c',
   roadStreet: '#3a4a74',
   roadPath: '#2b3a5e',
   roadEdge: '#15213a',
   rail: '#435585',
-  border: '#4a5c8a',
   labelDistrict: '#f1f7ff',
   labelStreet: '#dbe8ff',
   labelWater: '#ffffff',

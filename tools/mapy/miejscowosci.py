@@ -1,0 +1,35 @@
+"""
+The example towns. `center` (lat, lng): about the middle, the same places as in src/view/map/cities.ts.
+
+`reach`: how many kilometres from the middle the map kept in the app goes: west, north, east, south.
+`river`: about how wide the river is, metres.
+`grid`: how many units (0.38 m) are one number, more for a dense town. `houses`: how coarse its houses are: units and the smallest one, m².
+"""
+
+TOWNS = {
+    'pl-skoczow': {
+        'center': (49.8012, 18.7885),
+        'reach': (0.9, 1.1, 0.9, 1.0),
+        'river': 34,
+    },
+    'pl-krakow': {
+        # Between the old town, Kazimierz and Podgórze.
+        'center': (50.0545, 19.9425),
+        'reach': (1.15, 1.45, 1.35, 1.5),
+        'river': 95,
+        'grid': 4,
+        'houses': (4, 70),
+    },
+    'it-bologna': {
+        'center': (44.4940, 11.3435),
+        'reach': (1.05, 1.15, 1.05, 1.1),
+        'river': 12,
+        'grid': 4,
+        'houses': (4, 70),
+    },
+    'it-santa-teresa-gallura': {
+        'center': (41.2405, 9.1885),
+        'reach': (0.95, 1.05, 0.95, 1.05),
+        'river': 12,
+    },
+}

@@ -51,6 +51,15 @@ export function toWorld({ lat, lng }: LatLng): World {
   return { x: lng / 360 + 0.5, y: 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI) };
 }
 
+/** The same in tiles of zoom 14: numbers that the map kept in the app is written in. */
+export function tilesOf(at: LatLng): World {
+  const { x, y } = toWorld(at);
+  return { x: x * 2 ** 14, y: y * 2 ** 14 };
+}
+export function toLatLng({ x, y }: World): LatLng {
+  return { lat: (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / 2 ** 14))) * 180) / Math.PI, lng: (x / 2 ** 14) * 360 - 180 };
+}
+
 /** Pixels across the whole world at a zoom, as MapLibre counts it. */
 export const worldPx = (zoom: number): number => 512 * 2 ** zoom;
 

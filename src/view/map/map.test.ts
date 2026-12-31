@@ -4,10 +4,16 @@ import { fogCell } from '../config/business';
 import { cluster, roomAround, splitZoom, zoomStep } from './cluster';
 import { copy } from './copy';
 import { cellCentre, fogHoles, fogProgress } from './fog';
-import { alongM, distanceM, formatDistance, lengthM, partOfLine, toWorld, worldPerMetre, worldPx } from './geo';
+import { alongM, distanceM, formatDistance, lengthM, partOfLine, tilesOf, toLatLng, toWorld, worldPerMetre, worldPx } from './geo';
 import { contrast, mix } from '../theme/colour';
 import { GUEST_DARK, GUEST_LIGHT, VEIL } from './colors';
-import { buildTown } from './town';
+import { DATA as bologna } from '../assets/mapy/it-bologna';
+import { DATA as santaTeresa } from '../assets/mapy/it-santa-teresa-gallura';
+import { DATA as krakow } from '../assets/mapy/pl-krakow';
+import { DATA as skoczow } from '../assets/mapy/pl-skoczow';
+import { cityOf } from './cities';
+import { atZoom, coversMini, eachShape, FILLED, projectMini, type Group, type MiniData } from './mini';
+import { townPortions } from './offline';
 
 const RYNEK = { lat: 50.0619, lng: 19.9369 };
 const KAZIMIERZ = { lat: 50.0515, lng: 19.9455 };
@@ -101,7 +107,7 @@ test('teksty: te same klucze w trzech językach, polska liczba mnoga', () => {
 
 test('every name on the map can be read on every field it may lie on, also under the mist', () => {
   for (const [look, c] of [['light', GUEST_LIGHT], ['dark', GUEST_DARK]] as const) {
-    const fields = [c.land, c.park, c.meadow, c.wall, ...c.roofs, c.roadMain, c.roadStreet, c.roadPath, c.labelHalo];
+    const fields = [c.land, c.park, c.meadow, c.sand, c.wall, ...c.roofs, c.roadMain, c.roadStreet, c.roadPath, c.labelHalo];
     for (const field of fields) {
       for (const under of [field, mix(field, c.fog, VEIL[look])]) {
         // A name has a halo of 1.8 px around it, so it lies half on its halo and half on the field.
@@ -113,21 +119,70 @@ test('every name on the map can be read on every field it may lie on, also under
   }
 });
 
-test('the town drawn from memory: the same every time, thousands of houses inside the middle of the city', () => {
-  const make = () => {
-    const work = buildTown();
-    for (;;) {
-      const step = work.next();
-      if (step.done) return step.value;
+const TOWNS = { 'pl-krakow': krakow, 'pl-skoczow': skoczow, 'it-bologna': bologna, 'it-santa-teresa-gallura': santaTeresa };
+test('mapy w aplikacji: każda ma ulice, domy, wodę i zieleń wokół środka swojej miejscowości', () => {
+  for (const [id, data] of Object.entries(TOWNS)) {
+    const count: Partial<Record<Group, number>> = {};
+    let far = 0;
+    eachShape(data.shapes, (group, points) => {
+      count[group] = (count[group] ?? 0) + 1;
+      assert.ok(points.length >= (FILLED.has(group) ? 6 : 4), `${id} ${group}`);
+      for (let i = 0; i < points.length; i += 2) if (points[i]! < -1 || points[i + 1]! < -1 || points[i]! > data.size[0] + 1 || points[i + 1]! > data.size[1] + 1) far++;
+    });
+    assert.equal(far, 0, `${id}: nothing outside of the drawing`);
+    for (const group of ['green', 'garden', 'water', 'path', 'street', 'avenue', 'roof0', 'roof1', 'roof2'] as const) assert.ok((count[group] ?? 0) > 0, `${id} has no ${group}`);
+    assert.ok((count.street ?? 0) > 100 && (count.roof0 ?? 0) > 200, `${id}: ${count.street} streets, ${count.roof0} roofs`);
+    const { center, riverM, zoom } = cityOf({ id, lat: 0, lng: 0 });
+    assert.equal(data.riverM, riverM, id);
+    assert.ok(coversMini(data, { center, zoom: Math.max(zoom, 15), width: 390, height: 320 }), `${id}: the first look is covered`);
+    assert.ok((data.names?.length ?? 0) > 30);
+  }
+  assert.ok(eachGroup(santaTeresa).has('sand'), 'a beach');
+});
+const eachGroup = ({ shapes }: MiniData): Set<Group> => {
+  const seen = new Set<Group>();
+  eachShape(shapes, (group) => void seen.add(group));
+  return seen;
+};
+
+test('bez sieci: ta sama miejscowość dla żywej mapy, w porcjach, dziury zostają w swoich kształtach', () => {
+  for (const [id, data] of Object.entries(TOWNS)) {
+    const portions = townPortions(data);
+    const all = portions.flat();
+    assert.equal(new Set(all.map((f) => f.id)).size, all.length);
+    const { center } = cityOf({ id, lat: 0, lng: 0 });
+    let holes = 0;
+    for (const { geometry } of all) {
+      if (geometry.type !== 'MultiPolygon') continue;
+      for (const [outside, ...inside] of geometry.coordinates) {
+        const [x0, x1] = [Math.min(...outside!.map(([x]) => x)), Math.max(...outside!.map(([x]) => x))];
+        assert.ok(Math.abs(x0 - center.lng) < 0.03 && Math.abs(outside![0]![1] - center.lat) < 0.02, id);
+        assert.deepEqual(outside![0], outside!.at(-1));
+        for (const hole of inside) {
+          holes++;
+          assert.ok(hole.every(([x]) => x >= x0 - 1e-5 && x <= x1 + 1e-5), `${id}: a hole outside of its shape`);
+        }
+      }
     }
-  };
-  const one = make();
-  assert.deepEqual(make().features.length, one.features.length);
-  const walls = one.features.filter((f) => f.properties.kind === 'wall').flatMap((f) => (f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : []));
-  assert.ok(walls.length > 2500 && walls.length < 12000, `${walls.length} houses`);
-  for (const [ring] of walls) for (const [lng, lat] of ring!) assert.ok(Math.abs(lat - 50.053) < 0.03 && Math.abs(lng - 19.945) < 0.05);
-  const names = one.features.map((f) => f.properties.name).filter(Boolean);
-  assert.ok(names.includes('Floriańska') && names.includes('Szeroka'));
+    assert.ok(holes > 0, id);
+    assert.ok(portions.length > 1 && Math.max(...portions.map((some) => some.length)) < 200, id);
+  }
+});
+
+test('mapa w aplikacji i żywa mapa: ten sam punkt w tym samym miejscu, także z arkuszem na dole', () => {
+  const view = { center: KAZIMIERZ, zoom: 15, width: 390, height: 844, padding: { bottom: 400 } };
+  assert.deepEqual(projectMini(view, KAZIMIERZ), { x: 195, y: 222 });
+  const { x, y } = projectMini(view, RYNEK);
+  const [a, b] = [toWorld(RYNEK), toWorld(KAZIMIERZ)];
+  assert.ok(Math.abs(x - 195 - (a.x - b.x) * worldPx(15)) < 0.01 && Math.abs(y - 222 - (a.y - b.y) * worldPx(15)) < 0.01);
+  const back = toLatLng(tilesOf(RYNEK));
+  assert.ok(Math.abs(back.lat - RYNEK.lat) < 1e-9 && Math.abs(back.lng - RYNEK.lng) < 1e-9);
+});
+
+test('wartości ze stylu mapy liczone na zwykłym płótnie', () => {
+  assert.equal(atZoom(['interpolate', ['linear'], ['zoom'], 10, 0, 20, 10], 15, 0), 5);
+  assert.equal(atZoom(['interpolate', ['exponential', 2], ['zoom'], 10, 1, 11, 3], 9, 0), 1);
+  assert.deepEqual(atZoom(['interpolate', ['linear'], ['zoom'], 10, ['literal', [0, 0]], 20, ['literal', [0, -10]]], 15, [0, 0]), [0, -5]);
 });
 
 test('miejsce wokół pinezki: do najbliższej, bez wybranej, i rośnie z przybliżeniem', () => {

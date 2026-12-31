@@ -1,13 +1,13 @@
 /**
  * CityMap alone on a page, for tests/e2e/map.spec.mjs. The address says what to show:
- *   ?theme=dark&fog=1&pins=60&route=1&user=1&picker=1&sheet=300&zoom=15
+ *   ?theme=dark&fog=1&pins=60&route=1&user=1&picker=1&sheet=300&zoom=15&town=pl-skoczow&live=0
  * `window.lab` is the handle plus a list of everything the map has reported.
  */
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { LatLng } from '../../../src/view/api/contract';
 import { fogCell } from '../../../src/view/config/business';
-import { CityMap, type CityMapHandle, type MapPin, type Tone } from '../../../src/view/map';
+import { CityMap, cityOf, type CityMapHandle, type MapPin, type Tone } from '../../../src/view/map';
 
 const query = new URLSearchParams(location.search);
 const number = (name: string, otherwise = 0) => Number(query.get(name) ?? otherwise);
@@ -44,6 +44,9 @@ const VISITED: LatLng[] = [{ lat: 50.0515, lng: 19.9455 }, { lat: 50.0532, lng: 
 const log: [string, unknown][] = [];
 const note = (name: string) => (value: unknown) => void log.push([name, value]);
 
+/** Another town than Kraków: only its id matters, the map kept in the app knows the rest. */
+const town = query.has('town') ? cityOf({ id: query.get('town') ?? '', lat: 0, lng: 0 }) : undefined;
+
 function Lab() {
   const handle = useRef<CityMapHandle>(null);
   const [state, setState] = useState({
@@ -72,7 +75,9 @@ function Lab() {
       style={{ position: 'fixed', inset: 0, font: '16px Anybody, system-ui', display: state.shown ? undefined : 'none' }}
       theme={state.dark ? 'dark' : 'light'}
       paused={state.paused}
-      start={query.has('zoom') ? { lat: 50.0515, lng: 19.9455, zoom: number('zoom') } : undefined}
+      city={town}
+      live={query.get('live') !== '0'}
+      start={query.has('zoom') ? { ...(town?.center ?? { lat: 50.0515, lng: 19.9455 }), zoom: number('zoom') } : undefined}
       pins={pins}
       selectedId={state.selected}
       onPin={(pin) => (note('pin')(pin.id), window.lab.set({ selected: pin.id }))}

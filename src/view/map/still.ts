@@ -1,0 +1,320 @@
+/**
+ * The map kept in the app, as something that can travel. It draws the town once and then only moves the picture, so going from
+ * pin to pin costs a phone nothing. What is on the screen is sharp; under it lies the whole town, coarser, for the way.
+ */
+import type { LatLng } from '../api/contract';
+import { calm, clamp, onTick, wake } from '../motion';
+import type { MapColors } from './colors';
+import { tilesOf, toLatLng, type World } from './geo';
+import type { CameraAt, Ground } from './ground';
+import { drawMini, unitsOf, type Mini } from './mini';
+import type { Arrival, CameraTarget, City, FitTarget, MapMotion, Padding } from './types';
+
+export interface StillLook {
+  colors: MapColors;
+  /** For the names of streets. */
+  font: string;
+  quality: 'high' | 'low';
+}
+
+/** Where a picture was drawn: what stood in its middle, how close, and where that middle was. */
+interface Drawn extends World {
+  zoom: number;
+  mx: number;
+  my: number;
+}
+interface Flight {
+  from: World & { zoom: number };
+  to: World & { zoom: number };
+  /** How far out it goes on a long way, zooms. */
+  dip: number;
+  start: number;
+  ms: number;
+  done: (end: Arrival) => void;
+}
+
+/** The whole town at once, pixels: 12 MB of memory, less on a weak phone. */
+const FAR_PIXELS = { high: 3_200_000, low: 1_600_000 } as const;
+const SHARPEN_MS = 90;
+/** A picture enlarged or shrunk less than this looks the same. */
+const SAME_ZOOM = 0.002;
+
+export class StillMap implements Ground {
+  readonly surface: HTMLElement;
+  readonly maxZoom: number;
+  motion: MapMotion;
+  reducedMotion: boolean;
+
+  readonly #near = document.createElement('canvas');
+  readonly #far = document.createElement('canvas');
+  readonly #frame: () => void;
+  readonly #moved: () => void;
+  #look: StillLook;
+  #mini: Mini | null = null;
+  #at: World & { zoom: number };
+  #padding: Padding;
+  #width = 0;
+  #height = 0;
+  #nearAt: Drawn | null = null;
+  #farAt: Drawn | null = null;
+  #flight: Flight | null = null;
+  #stop: (() => void) | null = null;
+  #sharpen: ReturnType<typeof setTimeout> | undefined;
+  #idle: ReturnType<typeof setTimeout> | undefined;
+  #hidden = false;
+  readonly #resize: ResizeObserver;
+
+  constructor(options: StillLook & { box: HTMLElement; city: City; start: CameraAt; padding: Padding; motion: MapMotion; reducedMotion: boolean; frame: () => void; moved: () => void }) {
+    const { box, city, start, padding, motion, reducedMotion, frame, moved, ...look } = options;
+    this.surface = box;
+    this.maxZoom = city.maxZoom;
+    this.motion = motion;
+    this.reducedMotion = reducedMotion;
+    this.#frame = frame;
+    this.#moved = moved;
+    this.#look = look;
+    this.#padding = padding;
+    this.#at = { ...tilesOf(start), zoom: start.zoom };
+    this.#far.className = this.#near.className = 'tmap-still';
+    this.#near.setAttribute('aria-hidden', 'true');
+    this.#far.setAttribute('aria-hidden', 'true');
+    box.prepend(this.#far, this.#near);
+    this.#measure();
+    this.#resize = new ResizeObserver(() => {
+      if (!this.#measure()) return;
+      this.#draw();
+      this.#place();
+    });
+    this.#resize.observe(box);
+  }
+
+  destroy(): void {
+    this.#land('interrupted');
+    this.#resize.disconnect();
+    clearTimeout(this.#sharpen);
+    clearTimeout(this.#idle);
+    for (const canvas of [this.#near, this.#far]) {
+      // Safari keeps the memory of a canvas until it is small.
+      canvas.width = canvas.height = 0;
+      canvas.remove();
+    }
+  }
+
+  setMini(mini: Mini | null): void {
+    if (mini === this.#mini) return;
+    this.#mini = mini;
+    this.#farAt = null;
+    this.#far.width = this.#far.height = 0;
+    if (!mini) {
+      this.#nearAt = null;
+      this.#near.width = this.#near.height = 0;
+    }
+    this.#draw();
+    this.#place();
+  }
+
+  setLook(look: StillLook): void {
+    const { colors, font, quality } = this.#look;
+    if (look.colors === colors && look.font === font && look.quality === quality) return;
+    this.#look = look;
+    this.#farAt = null;
+    this.#draw();
+    this.#place();
+  }
+
+  /** The live map covers it: nothing is drawn, and the big picture gives its memory back. */
+  hide(hidden: boolean): void {
+    if (hidden === this.#hidden) return;
+    this.#hidden = hidden;
+    this.#near.hidden = this.#far.hidden = hidden;
+    if (hidden) {
+      this.#land('interrupted');
+      clearTimeout(this.#idle);
+      this.#far.width = this.#far.height = 0;
+      this.#farAt = null;
+    } else {
+      this.#draw();
+      this.#place();
+    }
+  }
+
+  /* ─────────────────────────────────────────────────────── camera ── */
+
+  center = (): LatLng => toLatLng(this.#at);
+  zoom = (): number => this.#at.zoom;
+  size = () => ({ width: this.#width, height: this.#height });
+  get moving(): boolean {
+    return this.#flight !== null;
+  }
+
+  #middle(): [number, number] {
+    const { top, right, bottom, left } = this.#padding;
+    return [(this.#width + left - right) / 2, (this.#height + top - bottom) / 2];
+  }
+
+  project(at: LatLng): { x: number; y: number } {
+    const { x, y } = tilesOf(at);
+    const tile = 512 * 2 ** (this.#at.zoom - 14);
+    const [mx, my] = this.#middle();
+    return { x: mx + (x - this.#at.x) * tile, y: my + (y - this.#at.y) * tile };
+  }
+
+  look(view: CameraAt | null): void {
+    if (!view) return void this.#settle();
+    this.#land('interrupted');
+    this.#at = { ...tilesOf(view), zoom: view.zoom };
+    this.#place();
+  }
+
+  setPadding(padding: Padding): void {
+    const now = this.#padding;
+    if ((['top', 'right', 'bottom', 'left'] as const).every((side) => now[side] === padding[side])) return;
+    // What stood in the middle goes to the new middle.
+    const [ax, ay] = this.#middle();
+    this.#padding = padding;
+    const [bx, by] = this.#middle();
+    const tile = 512 * 2 ** (this.#at.zoom - 14);
+    const to = this.#flight?.to ?? this.#at;
+    this.#at = { ...this.#at, x: this.#at.x + (bx - ax) / tile, y: this.#at.y + (by - ay) / tile };
+    void this.#fly({ ...to }, this.motion.paddingMs);
+  }
+
+  flyTo(at: LatLng, { zoom, ms = this.motion.flyMs }: CameraTarget = {}): Promise<Arrival> {
+    return this.#fly({ ...tilesOf(at), zoom: Math.min(this.maxZoom, zoom ?? Math.max(this.#at.zoom, 15)) }, ms);
+  }
+
+  fit(points: readonly LatLng[], { zoom = 16.5, ms = this.motion.flyMs, margin = 48 }: FitTarget = {}): Promise<Arrival> {
+    if (!points.length) return Promise.resolve('arrived');
+    const all = points.map(tilesOf);
+    const xs = all.map((p) => p.x);
+    const ys = all.map((p) => p.y);
+    const [west, east, north, south] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    const room = typeof margin === 'number' ? { top: margin, right: margin, bottom: margin, left: margin } : { top: 48, right: 48, bottom: 48, left: 48, ...margin };
+    const { top, right, bottom, left } = this.#padding;
+    const width = Math.max(40, this.#width - left - right - room.left - room.right);
+    const height = Math.max(40, this.#height - top - bottom - room.top - room.bottom);
+    const fits = 14 + Math.log2(Math.min(width / Math.max(1e-9, east - west), height / Math.max(1e-9, south - north)) / 512);
+    const level = Math.min(zoom, fits);
+    const tile = 512 * 2 ** (level - 14);
+    return this.#fly({ x: (west + east) / 2 - (room.left - room.right) / 2 / tile, y: (north + south) / 2 - (room.top - room.bottom) / 2 / tile, zoom: level }, ms);
+  }
+
+  #fly(to: World & { zoom: number }, ms: number): Promise<Arrival> {
+    this.#land('interrupted');
+    const from = { ...this.#at };
+    if (this.reducedMotion || calm() || ms < 20 || this.#hidden) {
+      this.#at = to;
+      this.#place();
+      this.#settle();
+      return Promise.resolve('arrived');
+    }
+    const far = (Math.hypot(to.x - from.x, to.y - from.y) * 512 * 2 ** (Math.min(from.zoom, to.zoom) - 14)) / Math.max(320, this.#width);
+    return new Promise((done) => {
+      this.#flight = { from, to, dip: clamp(Math.log2(far / 1.5), 0, 1.6), start: performance.now(), ms, done };
+      clearTimeout(this.#sharpen);
+      this.#stop ??= onTick(() => this.#step());
+      wake();
+    });
+  }
+
+  #step(): boolean {
+    const flight = this.#flight;
+    if (!flight) return this.#rest();
+    const { from, to, dip, start, ms } = flight;
+    const t = clamp((performance.now() - start) / ms, 0, 1);
+    const e = this.motion.ease(t);
+    this.#at = {
+      x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e,
+      zoom: from.zoom + (to.zoom - from.zoom) * e - dip * Math.sin(Math.PI * e),
+    };
+    this.#place();
+    if (t < 1) return true;
+    this.#at = { ...to };
+    this.#place();
+    this.#land('arrived');
+    this.#settle();
+    return this.#flight !== null || this.#rest();
+  }
+  #rest(): false {
+    this.#stop = null;
+    return false;
+  }
+
+  #land(end: Arrival): void {
+    const flight = this.#flight;
+    this.#flight = null;
+    flight?.done(end);
+  }
+
+  /* ────────────────────────────────────────────────────── pictures ── */
+
+  #measure(): boolean {
+    const { clientWidth, clientHeight } = this.surface;
+    if (clientWidth === this.#width && clientHeight === this.#height) return false;
+    this.#width = clientWidth;
+    this.#height = clientHeight;
+    return true;
+  }
+
+  /** What is on the screen, as sharp as the live map. */
+  #draw(): void {
+    if (!this.#mini || !this.#width || !this.#height || this.#hidden) return;
+    const { colors, font, quality } = this.#look;
+    drawMini(this.#near, this.#mini, {
+      center: toLatLng(this.#at), zoom: this.#at.zoom, width: this.#width, height: this.#height, padding: this.#padding, colors, font,
+      ratio: Math.min(window.devicePixelRatio || 1, quality === 'low' ? 1.25 : 2),
+    });
+    const [mx, my] = this.#middle();
+    this.#nearAt = { ...this.#at, mx, my };
+    this.#near.style.width = `${this.#width}px`;
+    this.#near.style.height = `${this.#height}px`;
+    clearTimeout(this.#idle);
+    if (!this.#farAt) this.#idle = setTimeout(() => this.#drawFar(), 700);
+  }
+
+  #drawFar(): void {
+    const mini = this.#mini;
+    if (!mini || this.#hidden) return;
+    if (this.#flight) return void (this.#idle = setTimeout(() => this.#drawFar(), 400));
+    const units = unitsOf(mini);
+    const zoom = this.#at.zoom - 0.3;
+    const tile = 512 * 2 ** (zoom - 14);
+    const width = (mini.size[0] / units) * tile;
+    const height = (mini.size[1] / units) * tile;
+    const middle = { x: mini.at[0] + mini.size[0] / units / 2, y: mini.at[1] + mini.size[1] / units / 2 };
+    drawMini(this.#far, mini, {
+      center: toLatLng(middle), zoom, width, height, colors: this.#look.colors,
+      ratio: Math.min(1.5, Math.sqrt(FAR_PIXELS[this.#look.quality] / (width * height))),
+    });
+    this.#far.style.width = `${width}px`;
+    this.#far.style.height = `${height}px`;
+    this.#farAt = { ...middle, zoom, mx: width / 2, my: height / 2 };
+    this.#place();
+  }
+
+  /** Puts both pictures where the camera wants them. */
+  #place(): void {
+    const [mx, my] = this.#middle();
+    const tile = 512 * 2 ** (this.#at.zoom - 14);
+    for (const [canvas, drawn] of [[this.#near, this.#nearAt], [this.#far, this.#farAt]] as const) {
+      if (!drawn) continue;
+      const scale = 2 ** (this.#at.zoom - drawn.zoom);
+      canvas.style.transform = `translate3d(${mx + (drawn.x - this.#at.x) * tile - drawn.mx * scale}px,${my + (drawn.y - this.#at.y) * tile - drawn.my * scale}px,0) scale(${scale})`;
+    }
+    this.#frame();
+  }
+
+  /** It stands: a moment later the picture is sharp again. */
+  #settle(): void {
+    clearTimeout(this.#sharpen);
+    this.#moved();
+    const drawn = this.#nearAt;
+    const [mx, my] = this.#middle();
+    const tile = 512 * 2 ** (this.#at.zoom - 14);
+    if (drawn && Math.abs(drawn.zoom - this.#at.zoom) < SAME_ZOOM && Math.hypot((drawn.x - this.#at.x) * tile + mx - drawn.mx, (drawn.y - this.#at.y) * tile + my - drawn.my) < 0.5) return;
+    this.#sharpen = setTimeout(() => {
+      this.#draw();
+      this.#place();
+    }, SHARPEN_MS);
+  }
+}

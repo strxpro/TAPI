@@ -1,30 +1,18 @@
 /**
- * The map of the city. This file is small; MapLibre and its worker (about 1.5 MB) wake up with
- * the first <CityMap>, or earlier when somebody calls `preloadMap()`.
+ * The map of the town. What a screen gets at once is the map kept in the app (still.ts, a pack of 15–75 kB for a town);
+ * MapLibre and its worker (about 1 MB) wake up behind it, or earlier when somebody calls `preloadMap()`.
  */
-import { lazy, Suspense } from 'react';
-import { groundUnder, GUEST_DARK, GUEST_LIGHT, VEIL } from './colors';
-import type { CityMapProps } from './types';
+import { loadEngine } from './CityMap';
 
-const load = () => import('./CityMap');
-const Loaded = lazy(load);
+/** Call it when the app is idle, so that the live map comes out sooner. */
+export const preloadMap = (): void => void loadEngine().catch(() => {});
 
-/** Call it when the app is idle, so the tab „Mapa” opens at once. */
-export const preloadMap = (): void => void load();
-
-export function CityMap(props: CityMapProps) {
-  const ground = groundUnder(props.colors ?? (props.theme === 'dark' ? GUEST_DARK : GUEST_LIGHT), props.fog === undefined ? null : props.fogOpacity ?? VEIL[props.theme ?? 'light']);
-  return (
-    <Suspense fallback={<div className={props.className} style={{ background: ground, ...props.style }} aria-busy="true" />}>
-      <Loaded {...props} />
-    </Suspense>
-  );
-}
-
+export { cityOf, KRAKOW, type TownAt } from './cities';
+export { CityMap } from './CityMap';
 export { GUEST_DARK, GUEST_LIGHT, type MapColors } from './colors';
 export { cellCentre, fogProgress, type FogProgress } from './fog';
 export { distanceM, formatDistance, lengthM } from './geo';
 export { holdGl, useOnScreen, type GlUser } from './gl';
-export { KRAKOW } from './krakow';
+export { hasMini, preloadMini } from './minis';
 export type { LabelFont } from './style';
 export type * from './types';

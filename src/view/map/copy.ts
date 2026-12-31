@@ -1,6 +1,8 @@
 import type { Locale } from '../api/contract';
 
-/** Required by the licences of the data; shown at all times, the same in every language. */
+/** All that the map kept in the app needs to say. */
+export const CREDIT_OSM = [{ text: '© OpenStreetMap', url: 'https://www.openstreetmap.org/copyright' }] as const;
+/** Required by the licences of the live map; shown at all times, the same in every language. */
 export const CREDIT = [
   { text: 'OpenFreeMap', url: 'https://openfreemap.org' },
   { text: '© OpenMapTiles', url: 'https://www.openmaptiles.org' },
@@ -10,7 +12,8 @@ export const CREDIT = [
 const pl = {
   map: 'Mapa miasta',
   straight: 'w linii prostej',
-  sketch: 'Szkic mapy, nie do nawigacji',
+  sketch: 'Bez sieci: sam środek miasta',
+  waiting: 'Bez sieci. Mapa dorysuje się sama',
   unsupported: 'Ten telefon nie umie narysować mapy.',
   you: 'Tu jesteś',
   ad: 'Reklama',
@@ -30,7 +33,8 @@ export const copy: Record<Locale, typeof pl> = {
   en: {
     map: 'City map',
     straight: 'as the crow flies',
-    sketch: 'A sketch, not for navigation',
+    sketch: 'Offline: just the town centre',
+    waiting: 'Offline. The map will finish itself',
     unsupported: 'This phone cannot draw the map.',
     you: 'You are here',
     ad: 'Ad',
@@ -44,7 +48,8 @@ export const copy: Record<Locale, typeof pl> = {
   it: {
     map: 'Mappa della città',
     straight: "in linea d'aria",
-    sketch: 'Uno schizzo, non per navigare',
+    sketch: 'Offline: solo il centro',
+    waiting: 'Offline. La mappa si completerà da sola',
     unsupported: 'Questo telefono non riesce a disegnare la mappa.',
     you: 'Sei qui',
     ad: 'Pubblicità',

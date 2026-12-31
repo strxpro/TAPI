@@ -9,15 +9,17 @@ import { Icon } from '../kit/icons';
 import { PinShape } from '../kit/okno/shape';
 import { cluster, roomAround, splitZoom, zoomStep, type Group } from './cluster';
 import { copy } from './copy';
-import { PIN_ATTRIBUTE, type MapEngine } from './engine';
-import type { CityMapProps, MapMarker, MapPin, PinState } from './types';
+import type { Ground } from './ground';
+import { PIN_ATTRIBUTE, type CityMapProps, type MapMarker, type MapPin, type PinState } from './types';
 
 /** Runs on every drawn frame and once right away. */
 export type OnFrame = (run: () => void) => () => void;
 
 /** Keeps one element on a point of the ground. */
-export function Standing({ engine, onFrame, at, className, children, scale }: {
-  engine: MapEngine;
+export function Standing({ engine, room, onFrame, at, className, children, scale }: {
+  engine: Ground;
+  /** The element all of them live in; it moves with the ground. */
+  room: HTMLElement;
   onFrame: OnFrame;
   at: LatLng;
   className: string;
@@ -41,7 +43,7 @@ export function Standing({ engine, onFrame, at, className, children, scale }: {
       }),
     [engine, onFrame, lat, lng, scale],
   );
-  return createPortal(<div ref={ref} className={`tmap-at ${className}`}>{children}</div>, engine.map.getCanvasContainer());
+  return createPortal(<div ref={ref} className={`tmap-at ${className}`}>{children}</div>, room);
 }
 
 /** The pin of the logo with a number, an icon or nothing in it. Screens with photographs draw their own (`renderPin`). */
@@ -62,7 +64,9 @@ const toneOf = ({ tone }: MapPin): CSSProperties | undefined =>
   tone && ({ '--tone-field': tone.field, '--tone-ink': tone.ink } as CSSProperties);
 
 interface PinsProps extends Pick<CityMapProps, 'pins' | 'selectedId' | 'pinSpace' | 'renderPin' | 'pinAnchor' | 'onPin' | 'onGroup'> {
-  engine: MapEngine;
+  engine: Ground;
+  /** The element all of them live in; it moves with the ground. */
+  room: HTMLElement;
   onFrame: OnFrame;
   locale: Locale;
 }
@@ -70,10 +74,10 @@ interface PinsProps extends Pick<CityMapProps, 'pins' | 'selectedId' | 'pinSpace
 const MARGIN = 160;
 
 export const Pins = memo(function Pins(props: PinsProps) {
-  const { engine, onFrame, locale, pins = [], selectedId = null, renderPin, pinAnchor = 'bottom', onPin, onGroup } = props;
+  const { engine, room: place, onFrame, locale, pins = [], selectedId = null, renderPin, pinAnchor = 'bottom', onPin, onGroup } = props;
   const space = Math.max(44, props.pinSpace ?? 50);
   const words = copy[locale];
-  const [step, setStep] = useState(() => zoomStep(engine.map.getZoom()));
+  const [step, setStep] = useState(() => zoomStep(engine.zoom()));
   const groups = useMemo(() => cluster(pins, step, space, selectedId), [pins, step, space, selectedId]);
   const room = useMemo(() => roomAround(groups, step, selectedId), [groups, step, selectedId]);
 
@@ -87,8 +91,8 @@ export const Pins = memo(function Pins(props: PinsProps) {
   useLayoutEffect(
     () =>
       onFrame(() => {
-        setStep(zoomStep(engine.map.getZoom()));
-        const { clientWidth: w, clientHeight: h } = engine.map.getCanvas();
+        setStep(zoomStep(engine.zoom()));
+        const { width: w, height: h } = engine.size();
         const near = new Set<string>();
         for (const { lead } of groups) {
           const { x, y } = engine.project(lead);
@@ -129,12 +133,12 @@ export const Pins = memo(function Pins(props: PinsProps) {
 
   const open = (group: Group<MapPin>, state: PinState) => {
     if (group.pins.length === 1) return onPin?.(group.lead, state);
-    const max = engine.map.getMaxZoom();
-    const split = splitZoom(group.pins, engine.map.getZoom(), space, max);
+    const max = engine.maxZoom;
+    const split = splitZoom(group.pins, engine.zoom(), space, max);
     if (split === null) return onGroup?.(group.pins);
     void engine.fit(group.pins, { zoom: max, margin: 72 }).then((end) => {
       // Two far apart and one close: fitting all of them may not be enough to part them.
-      if (end === 'arrived' && engine.map.getZoom() < split) void engine.flyTo(group.lead, { zoom: split });
+      if (end === 'arrived' && engine.zoom() < split) void engine.flyTo(group.lead, { zoom: split });
     });
   };
 
@@ -182,13 +186,13 @@ export const Pins = memo(function Pins(props: PinsProps) {
         );
       })}
     </>,
-    engine.map.getCanvasContainer(),
+    place,
   );
 });
 
-export const Markers = ({ engine, onFrame, markers }: { engine: MapEngine; onFrame: OnFrame; markers: readonly MapMarker[] }) =>
+export const Markers = ({ engine, room, onFrame, markers }: { engine: Ground; room: HTMLElement; onFrame: OnFrame; markers: readonly MapMarker[] }) =>
   markers.map((marker) => (
-    <Standing key={marker.id} engine={engine} onFrame={onFrame} at={marker} className="tmap-marker">
+    <Standing key={marker.id} engine={engine} room={room} onFrame={onFrame} at={marker} className="tmap-marker">
       <div className="tmap-button" data-anchor={marker.anchor ?? 'center'} {...{ [PIN_ATTRIBUTE]: marker.id }}>{marker.node}</div>
     </Standing>
   ));

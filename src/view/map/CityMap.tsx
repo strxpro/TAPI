@@ -1,17 +1,33 @@
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { LatLng } from '../api/contract';
+import { ACCENTS } from '../theme/tokens';
+import { cityOf, KRAKOW } from './cities';
 import { groundUnder, GUEST_DARK, GUEST_LIGHT, VEIL } from './colors';
-import { copy, CREDIT } from './copy';
-import { MapEngine, type EngineEvents } from './engine';
+import { copy, CREDIT, CREDIT_OSM } from './copy';
+import type { EngineEvents, MapEngine } from './engine';
 import { fogHoles } from './fog';
 import { alongM, formatDistance, lengthM } from './geo';
 import { holdGl, useOnScreen } from './gl';
-import { KRAKOW } from './krakow';
+import type { CameraAt, Ground } from './ground';
 import './map.css';
+import { hasMini, miniNow, miniOf } from './minis';
 import { Markers, Pins, Standing, type OnFrame } from './Pins';
+import { StillMap } from './still';
 import { TILES_URL, type LabelFont } from './style';
-import { ACCENTS } from '../theme/tokens';
 import type { CityMapHandle, CityMapProps, MapMotion, MapStatus, Padding } from './types';
+
+type Code = typeof import('./engine');
+/** MapLibre and its worker, about 1 MB: a pack of its own, asked for by the first map that has to move under a finger. */
+let code: Code | null = null;
+let coming: Promise<Code> | null = null;
+export const loadEngine = (): Promise<Code> =>
+  (coming ??= import('./engine').then(
+    (ready) => (code = ready),
+    (error: unknown) => {
+      coming = null;
+      throw error;
+    },
+  ));
 
 const MOTION: MapMotion = {
   flyMs: 900,
@@ -39,8 +55,13 @@ function useSystemReducedMotion(): boolean {
   return reduced;
 }
 
-export default function CityMap(props: CityMapProps) {
-  const { ref, city = KRAKOW, theme = 'light', labelFont = FONT, locale = 'pl', fog, fogOpacity = VEIL[theme], hold = null, user, route, markers, picker } = props;
+/** Closer than this two cameras show the same picture. */
+const sameView = (a: CameraAt, b: CameraAt): boolean => Math.abs(a.zoom - b.zoom) < 0.002 && Math.abs(a.lat - b.lat) < 2e-6 && Math.abs(a.lng - b.lng) < 2e-6;
+const viewOf = (ground: Ground): CameraAt => ({ ...ground.center(), zoom: ground.zoom() });
+
+export function CityMap(props: CityMapProps) {
+  const { ref, theme = 'light', labelFont = FONT, locale = 'pl', fog, fogOpacity = VEIL[theme], hold = null, user, route, markers, picker, live = true, quality = 'high' } = props;
+  const city = props.city ?? (props.town ? cityOf(props.town) : KRAKOW);
   const colors = props.colors ?? (theme === 'dark' ? GUEST_DARK : GUEST_LIGHT);
   const words = copy[locale];
   const system = useSystemReducedMotion();
@@ -50,9 +71,20 @@ export default function CityMap(props: CityMapProps) {
   const padding = useMemo<Padding>(() => ({ top, right, bottom, left }), [top, right, bottom, left]);
 
   const root = useRef<HTMLDivElement>(null);
-  const box = useRef<HTMLDivElement>(null);
-  const wanted = useOnScreen(root).lately && !props.paused;
+  const stillBox = useRef<HTMLDivElement>(null);
+  const liveBox = useRef<HTMLDivElement>(null);
+  /** Pins and all that stands on the ground. It moves with them from one map to the other, so no pin is built twice. */
+  const [room] = useState(() => {
+    const element = document.createElement('div');
+    element.className = 'tmap-room';
+    return element;
+  });
+  const wanted = useOnScreen(root).lately && !props.paused && live;
+  const [ready, setReady] = useState(code);
+  const [ground, setGround] = useState<Ground | null>(null);
   const [engine, setEngine] = useState<MapEngine | null>(null);
+  /** The live map has taken over. */
+  const [out, setOut] = useState(false);
   const [status, setStatus] = useState<MapStatus>('loading');
   const [lifted, setLifted] = useState(false);
 
@@ -63,78 +95,146 @@ export default function CityMap(props: CityMapProps) {
   });
 
   const frames = useRef(new Set<() => void>());
+  const drawn = useCallback(() => {
+    for (const run of [...frames.current]) run();
+  }, []);
   const onFrame = useCallback<OnFrame>((run) => {
     frames.current.add(run);
     run();
     return () => void frames.current.delete(run);
   }, []);
-
   const changeStatus = useCallback((next: MapStatus) => {
     setStatus(next);
     latest.current.onStatus?.(next);
   }, []);
 
-  /** Where the map was when it gave its context back. */
-  const lastView = useRef<(LatLng & { zoom: number }) | null>(null);
-  /** Calls that came before the map did; `null` = it never will. */
-  const waiting = useRef(new Set<(engine: MapEngine | null) => void>());
-  const now = useRef<MapEngine | null>(null);
-
-  const first = { colors, labelFont, motion, reducedMotion, padding, label: words.map, fogOpacity: fog === undefined || picker ? null : fogOpacity };
+  const first = { colors, labelFont, motion, reducedMotion, padding, quality, label: words.map, fogOpacity: fog === undefined || picker ? null : fogOpacity };
   const looks = useRef(first);
   useLayoutEffect(() => {
     looks.current = first;
   });
+
+  /* ── the map kept in the app: there from the first frame ── */
+
+  const still = useRef<StillMap | null>(null);
+  const now = useRef<Ground | null>(null);
+  /** Calls that need the mist; `null` = there will be none. */
+  const waiting = useRef(new Set<(engine: MapEngine | null) => void>());
+  const put = useCallback((next: Ground) => {
+    now.current = next;
+    next.surface.append(room);
+    setGround(next);
+  }, [room]);
+  useLayoutEffect(() => {
+    const box = stillBox.current;
+    if (!box) return;
+    const { start } = latest.current;
+    const { colors: paint, labelFont: letters, ...options } = looks.current;
+    const made: StillMap = new StillMap({
+      ...options, box, city, colors: paint, font: letters.family, start: { ...(start ?? city.center), zoom: start?.zoom ?? city.zoom },
+      frame: drawn,
+      moved: () => now.current === made && latest.current.onMove?.({ center: made.center(), zoom: made.zoom(), byHand: false }),
+    });
+    still.current = made;
+    const known = miniNow(city.id);
+    if (known) made.setMini(known.mini);
+    else void miniOf(city.id).then((later) => still.current === made && made.setMini(later?.mini ?? null));
+    put(made);
+    return () => {
+      still.current = null;
+      made.destroy();
+    };
+  }, [city, drawn, put]);
+
+  /* ── the live map: made behind it, comes out when it shows the same ── */
+
   useEffect(() => {
-    const canvas = box.current;
-    if (!canvas || !wanted) return;
-    const { labelFont: font, ...options } = looks.current;
-    const { quality = 'high', tilesUrl = TILES_URL } = latest.current;
+    if (!wanted || ready) return;
+    let here = true;
+    loadEngine().then((loaded) => here && setReady(loaded), () => here && changeStatus('none'));
+    return () => {
+      here = false;
+    };
+  }, [wanted, ready, changeStatus]);
+  useEffect(() => {
+    const box = liveBox.current;
+    if (!box || !wanted || !ready) return;
+    let made: MapEngine | null = null;
+    let isOut = false;
+    let later: ReturnType<typeof setTimeout> | undefined;
+    /** Comes out only standing in the same place, or the town would jump. */
+    const comeOut = () => {
+      const below = still.current;
+      if (!made || isOut || !below) return;
+      clearTimeout(later);
+      if (below.moving) return void (later = setTimeout(comeOut, 80));
+      const view = viewOf(below);
+      if (!sameView(view, viewOf(made))) return made.stand(view);
+      isOut = true;
+      setOut(true);
+      now.current = made;
+      setGround(made);
+      later = setTimeout(covered, made.motion.colorMs);
+    };
+    /** The pins stay above the fading picture and change places when nobody can see it. */
+    const covered = () => {
+      if (!made || !isOut) return;
+      if (getComputedStyle(box).opacity !== '1') return void (later = setTimeout(covered, 60));
+      put(made);
+      still.current?.hide(true);
+    };
     const events: EngineEvents = {
-      frame: () => {
-        for (const run of [...frames.current]) run();
-      },
+      frame: () => isOut && drawn(),
+      complete: comeOut,
       status: changeStatus,
       tap: (at) => {
         // In the picker a tap brings that point under the pin.
-        if (latest.current.picker) void made?.flyTo(at, { zoom: made.map.getZoom() });
+        if (latest.current.picker) void made?.flyTo(at, { zoom: made.zoom() });
         latest.current.onTap?.(at);
       },
       longPress: (at) => latest.current.onLongPress?.(at),
-      moveStart: () => latest.current.picker && setLifted(true),
+      moveStart: () => isOut && latest.current.picker && setLifted(true),
       move: (view) => {
+        if (!isOut) return;
         setLifted(false);
         latest.current.onMove?.(view);
         latest.current.picker?.onPick(view.center);
       },
     };
-    let made: MapEngine | null = null;
-    return holdGl({
+    const leave = holdGl({
       take() {
+        const { labelFont: font, ...options } = looks.current;
+        const { tilesUrl = TILES_URL } = latest.current;
         try {
-          made = new MapEngine({ container: canvas, city, start: lastView.current ?? latest.current.start, quality, tilesUrl, font, ...options }, events);
+          made = new ready.MapEngine({ ...options, container: box, city, start: still.current ? viewOf(still.current) : latest.current.start, tilesUrl, font }, events);
         } catch {
           changeStatus('none');
           for (const go of waiting.current) go(null);
           waiting.current.clear();
           return;
         }
-        now.current = made;
         changeStatus('loading');
         setEngine(made);
       },
       drop() {
         if (!made) return;
-        lastView.current = { ...made.center(), zoom: made.map.getZoom() };
-        now.current = null;
+        clearTimeout(later);
+        const below = still.current;
+        if (isOut && below) {
+          const view = viewOf(made);
+          below.hide(false);
+          below.look(view);
+          put(below);
+        }
+        isOut = false;
+        setOut(false);
         setEngine(null);
         made.destroy();
         made = null;
       },
     });
-    // The city, the quality and the address are read once.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wanted]);
+    return leave;
+  }, [wanted, ready, city, changeStatus, drawn, put]);
   useEffect(() => {
     const calls = waiting.current;
     return () => {
@@ -143,13 +243,16 @@ export default function CityMap(props: CityMapProps) {
     };
   }, []);
 
-  useEffect(() => {
-    if (!engine) return;
-    engine.motion = motion;
-    engine.reducedMotion = reducedMotion;
-  }, [engine, motion, reducedMotion]);
+  useLayoutEffect(() => {
+    for (const map of [still.current, engine]) {
+      if (!map) continue;
+      map.motion = motion;
+      map.reducedMotion = reducedMotion;
+      map.setPadding(padding);
+    }
+  }, [ground, engine, motion, reducedMotion, padding]);
+  useEffect(() => still.current?.setLook({ colors, font: labelFont.family, quality }), [ground, colors, labelFont, quality]);
   useEffect(() => engine?.setLook(colors, labelFont), [engine, colors, labelFont]);
-  useEffect(() => engine?.setPadding(padding), [engine, padding]);
   useEffect(() => engine?.setRoute(route ?? null), [engine, route]);
 
   const picking = Boolean(picker);
@@ -157,30 +260,42 @@ export default function CityMap(props: CityMapProps) {
   const cloud = fog === undefined || picking ? null : fogOpacity;
   useEffect(() => engine?.setFog(holes, hold, cloud), [engine, holes, hold, cloud]);
 
+  /** Lets those who wait for the mist go, once the live map is out. */
+  const answer = useRef(() => {});
   const handle = useMemo<CityMapHandle>(() => {
-    const ready = () =>
-      now.current ? Promise.resolve(now.current) : new Promise<MapEngine | null>((resolve) => void waiting.current.add(resolve));
+    const here = (): Ground | null => now.current;
     return {
-      flyTo: async (at, target) => (await ready())?.flyTo(at, target) ?? 'interrupted',
-      fit: async (points, target) => (await ready())?.fit(points, target) ?? 'interrupted',
-      reveal: async (at) => (await ready())?.reveal(at),
-      center: () => now.current?.center() ?? lastView.current ?? city.center,
-      zoom: () => now.current?.map.getZoom() ?? lastView.current?.zoom ?? city.zoom,
-      look: (view) => {
-        if (now.current) now.current.look(view);
-        else if (view) lastView.current = view;
+      flyTo: async (at, target) => here()?.flyTo(at, target) ?? 'interrupted',
+      fit: async (points, target) => here()?.fit(points, target) ?? 'interrupted',
+      reveal: async (at) => {
+        const map = await new Promise<MapEngine | null>((resolve) => {
+          waiting.current.add(resolve);
+          answer.current();
+        });
+        return map?.reveal(at);
       },
-      point: (at) => now.current?.project(at) ?? null,
+      center: () => here()?.center() ?? latest.current.start ?? city.center,
+      zoom: () => here()?.zoom() ?? latest.current.start?.zoom ?? city.zoom,
+      look: (view) => here()?.look(view),
+      point: (at) => here()?.project(at) ?? null,
     };
   }, [city]);
   useImperativeHandle(ref, () => handle, [handle]);
-  // After the effects above: whoever waited finds the fog and the padding already in place.
+  // After the effects above: whoever waited finds the mist already in place.
   useEffect(() => {
-    if (!engine) return;
-    for (const go of waiting.current) go(engine);
-    waiting.current.clear();
+    answer.current = () => {
+      if (!engine || !out) return;
+      for (const go of waiting.current) go(engine);
+      waiting.current.clear();
+    };
+    answer.current();
+  }, [engine, out]);
+  const told = useRef<CityMapHandle | null>(null);
+  useEffect(() => {
+    if (!ground || told.current === handle) return;
+    told.current = handle;
     latest.current.onReady?.(handle);
-  }, [engine, handle]);
+  }, [ground, handle]);
 
   const routeLabel = useMemo(() => {
     if (!route || route.points.length < 2) return null;
@@ -189,13 +304,15 @@ export default function CityMap(props: CityMapProps) {
     return text ? { text, at: alongM(route.points, length / 2).at } : null;
   }, [route, locale, words]);
 
-  const overlay = engine && { engine, onFrame };
+  const overlay = ground && { engine: ground, room, onFrame };
+  const mute = status === 'none' && !hasMini(city.id);
   return (
     <div
       ref={root}
       className={`tmap ${props.className ?? ''}`}
       data-theme={theme}
       data-status={status}
+      data-live={out || undefined}
       style={{
         ...cssVars({
           '--tmap-land': groundUnder(colors, fog === undefined ? null : fogOpacity),
@@ -212,7 +329,8 @@ export default function CityMap(props: CityMapProps) {
         ...props.style,
       }}
     >
-      <div ref={box} className="tmap-canvas" />
+      <div ref={stillBox} className="tmap-canvas" />
+      <div ref={liveBox} className="tmap-canvas tmap-live" />
 
       {overlay && user && (
         <Standing {...overlay} at={user} className="tmap-user" scale>
@@ -240,7 +358,7 @@ export default function CityMap(props: CityMapProps) {
         </Standing>
       )}
 
-      {picker && status !== 'none' && (
+      {picker && !mute && (
         <div className="tmap-picker" data-lifted={lifted || undefined}>
           <span className="tmap-picker-shadow" />
           <div className="tmap-picker-pin">{picker.render ? picker.render(lifted) : <span className="tmap-drop" />}</div>
@@ -248,13 +366,13 @@ export default function CityMap(props: CityMapProps) {
         </div>
       )}
 
-      {status === 'none' ? (
+      {mute ? (
         <p className="tmap-none">{words.unsupported}</p>
       ) : (
         <div className="tmap-frame"><div className="tmap-foot">
-          {status === 'sketch' && <span className="tmap-note" role="status">{words.sketch}</span>}
+          {status === 'sketch' && <span className="tmap-note" role="status">{hasMini(city.id) ? words.sketch : words.waiting}</span>}
           <span className="tmap-credit">
-            {CREDIT.map(({ text, url }) => (
+            {(out ? CREDIT : CREDIT_OSM).map(({ text, url }) => (
               <a
                 key={url}
                 href={url}
