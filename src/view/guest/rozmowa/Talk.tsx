@@ -263,7 +263,7 @@ function Room({ talk, line, heard, active, back, at, first }: { talk: TalkData; 
               </button>
               <button type="button" className="t-mark" data-press="" tabIndex={-1} aria-hidden="true" onClick={about}><ZnakRozmowy talk={talk} size={42} /></button>
             </header>
-            {evening ? <Pasek label={talk.name} value={part} onChange={setPart} height={46} options={[{ id: 'where', name: t('where'), icon: 'pin' }, { id: 'chat', name: t('chat'), icon: 'chat', ...(talk.unread && part !== 'chat' ? { note: String(talk.unread) } : {}) }, { id: 'photos', name: t('photos'), icon: 'camera' }]} /> : null}
+            {evening ? <Pasek label={talk.name} value={part} onChange={setPart} height={46} options={[{ id: 'where', name: t('where'), icon: 'pin' }, { id: 'chat', name: t('chat'), icon: 'chat', ...(talk.unread && part !== 'chat' ? { note: t('newDown', { count: talk.unread }) } : {}) }, { id: 'photos', name: t('photos'), icon: 'camera' }]} /> : null}
             {pinned && part === 'chat' ? (
               <button type="button" className="t-pinned" data-press="" onClick={() => { feel('dotyk'); jump(pinned.id); }}>
                 <Glyph name="thumbtack" size={18} /><span><b>{pinned.me ? t('you') : firstName(pinned.author.name || t('someone'))}</b><span>{wordsOf(pinned.content, f.locale) ?? t('photo')}</span></span>

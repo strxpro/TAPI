@@ -7,7 +7,7 @@ import type { Id, Room } from '../../api/contract';
 import { useCountdown, useMutation, useQuery, useSession, type ApiError } from '../../api';
 import { useT } from '../../i18n/core';
 import { Button, Empty, feel, Icon, Okno, pressOf, Wait, ZnakLokalu } from '../../kit';
-import { calm, onDraw, Spring, SPRINGS } from '../../motion';
+import { calm, clamp, lerp, onDraw, Spring, SPRINGS } from '../../motion';
 import { router, sheets } from '../../shell/app';
 import { barwa } from '../../theme';
 import { firstName, Odmowa, Trouble, Twarz, useWords } from '../rozmowa/parts';
@@ -51,6 +51,7 @@ export default function Where({ roomId, active }: { roomId: Id; active: boolean 
 
 const GAP = 8;
 const LEAST = 116;
+const WINDOW = { wide: 188, high: 244 };
 
 function Fields({ room, over, error, busy, onAdd, onVote }: { room: Room; over: boolean; error: ApiError | null; busy: boolean; onAdd(): void; onVote(venueId: Id | null): void }) {
   const t = useT(copy);
@@ -97,6 +98,9 @@ function Fields({ room, over, error, busy, onAdd, onVote }: { room: Room; over: 
       el.style.transform = `translateY(${top.p.toFixed(1)}px)`;
       el.style.clipPath = `inset(0 0 ${Math.max(0, full.current - height.p).toFixed(1)}px 0 round var(--r-card))`;
       el.style.setProperty('--low', `${height.p.toFixed(1)}px`);
+      // A high field shows its place big, under the name; a low one keeps it small, beside the name.
+      const under = lerp(10, 66, clamp((height.p - 130) / 80, 0, 1));
+      el.style.setProperty('--grow', Math.min(1, (height.p - under) / WINDOW.high, (el.offsetWidth * 0.46) / WINDOW.wide).toFixed(3));
     }
   };
   useEffect(() => {
@@ -128,18 +132,17 @@ function Fields({ room, over, error, busy, onAdd, onVote }: { room: Room; over: 
   return (
     <div className="e-where">
       <div className="e-scroll" data-scroller=""><div ref={box} className="e-fields" style={{ height: free }}>
-        {votes.map(({ venue, count, voters, mine }) => (
-          <article key={venue.id} ref={(el) => { const own = springs.current.get(venue.id); if (own) own.el = el; }} className="e-field" data-venue={venue.id} data-mine={mine || undefined} data-leads={(leads && count === most) || undefined} style={{ height: free }} {...barwa(venue)}>
+        {votes.map(({ venue, count, voters, mine }, i) => (
+          <article key={venue.id} ref={(el) => { const own = springs.current.get(venue.id); if (own) own.el = el; }} className="e-field" data-venue={venue.id} data-mine={mine || undefined} data-high={bands[i]!.height > 180 || undefined} data-leads={(leads && count === most) || undefined} style={{ height: free }} {...barwa(venue)}>
             <button
               type="button" className="e-cover" aria-pressed={mine} aria-disabled={over || undefined}
               aria-label={`${venue.name}, ${count ? t('votes', { count }) : t('noVotes')}${mine ? `, ${t('myVote')}` : ''}`}
               onPointerDown={() => !over && feel('ugiecie')} onClick={() => (over ? void feel('opor') : onVote(mine ? null : venue.id))}
             />
-            <span className="e-window" aria-hidden="true"><Okno photo={venue.cover} kind={venue.kind} size={118} tall={1.3} /></span>
-            <span className="e-name"><ZnakLokalu venue={venue} size={34} rim /><strong>{venue.name}</strong><small>{leads && count === most ? t('leads') : words.venueKinds[venue.kind]}</small></span>
-            <span className="e-voters">{voters.slice(0, 5).map((id) => <Twarz key={id} who={people.get(id) ?? { id, name: t('someone'), avatar: null }} size={30} rim />)}{voters.length > 5 ? <b>+{voters.length - 5}</b> : null}{count ? null : <small>{t('noVotes')}</small>}</span>
+            <span className="e-window" aria-hidden="true"><Okno photo={venue.cover} kind={venue.kind} size={WINDOW.wide} tall={WINDOW.high / WINDOW.wide} /></span>
+            <span className="e-name"><span><ZnakLokalu venue={venue} size={40} rim />{mine ? <i className="k-pop"><Icon name="check" size={14} weight={3.4} /></i> : null}</span><strong>{venue.name}</strong><small>{leads && count === most ? t('leads') : words.venueKinds[venue.kind]}</small></span>
+            <span className="e-voters">{voters.slice(0, 4).map((id) => <Twarz key={id} who={people.get(id) ?? { id, name: t('someone'), avatar: null }} size={30} rim />)}{voters.length > 4 ? <b>+{voters.length - 4}</b> : null}{count ? null : <small>{t('noVotes')}</small>}</span>
             <button type="button" className="e-info" data-press="" aria-label={t('about', { name: venue.name })} onClick={(event) => { feel('dotyk'); router.push('guest.venue', { venueId: venue.id }, pressOf(event, event.currentTarget)); }}><Icon name="info" size={20} weight={2.3} /></button>
-            {mine ? <span className="e-mine k-pop" aria-hidden="true"><Icon name="check" size={16} weight={3.2} /></span> : null}
           </article>
         ))}
       </div></div>

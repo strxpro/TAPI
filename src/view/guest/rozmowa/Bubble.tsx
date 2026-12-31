@@ -62,10 +62,12 @@ export const Bubble = memo(function Bubble({ item, fresh }: BubbleProps) {
         </div>
         <i className="t-back" aria-hidden="true"><Glyph name="reply" size={19} /></i>
       </div>
-      {state === 'failed' ? <Failed item={item} /> : !below || state === 'waiting' || message.editedAt ? (
-        <small className="t-meta">{[state === 'waiting' ? null : f.time(message.at), message.editedAt ? t('edited') : null].filter(Boolean).join(', ')}{state === 'waiting' ? <><Icon name="clock" size={12} weight={2.4} />{t('sending')}</> : null}</small>
+      {state === 'failed' ? <Failed item={item} /> : !below || state === 'waiting' || message.editedAt || readers.length ? (
+        <div className="t-low">
+          {!below || state === 'waiting' || message.editedAt ? <small className="t-meta">{[state === 'waiting' ? null : f.time(message.at), message.editedAt ? t('edited') : null].filter(Boolean).join(', ')}{state === 'waiting' ? <><Icon name="clock" size={12} weight={2.4} />{t('sending')}</> : null}</small> : null}
+          {readers.length ? <span className="t-read" role="img" aria-label={t('readBy', { names: readers.map((one) => firstName(one.name)).join(', ') })}><Twarze people={readers} size={20} max={5} /></span> : null}
+        </div>
       ) : null}
-      {readers.length ? <span className="t-read" role="img" aria-label={t('readBy', { names: readers.map((one) => firstName(one.name)).join(', ') })}><Twarze people={readers} size={17} max={5} /></span> : null}
     </li>
   );
 });

@@ -3,22 +3,22 @@
 .t-room [data-press], .t-leaf [data-press] { transition: transform var(--press) var(--ease); }
 .t-room button[data-press]:active, .t-leaf button[data-press]:active { transform: scale(0.95); }
 .t-room :focus-visible, .t-leaf :focus-visible { outline: 2.5px solid var(--ink); outline-offset: 2px; }
-.t-screen, .t-page { --head-ground: color-mix(in srgb, var(--full) 72%, var(--glow)); background: linear-gradient(var(--head-ground) 0, var(--head-ground) 90px, var(--glow) 46%, var(--mist) 100%); color: var(--ink); }
+.t-screen, .t-page { --head-ground: color-mix(in srgb, var(--full) 72%, var(--glow)); background: linear-gradient(var(--head-ground) 0, var(--head-ground) 90px, var(--glow) 38%, var(--mist) 100%); color: var(--ink); }
 .t-screen { --top: 110px; --foot: 170px; }
 
 /* ── the upper line: it lies over the messages, which fade under it ── */
-.t-top-bar { position: absolute; inset: 0 0 auto; z-index: 4; padding: calc(var(--safe-top, 0px) + 8px) var(--edge) 12px; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+.t-top-bar { position: absolute; inset: 0 0 auto; z-index: 4; padding: calc(max(var(--safe-top, 0px), 16px) + 8px) var(--edge) 12px; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
 .t-top-bar > * { pointer-events: auto; }
 .t-top-bar::before { content: ''; position: absolute; inset: 0 0 -22px; background: linear-gradient(var(--head-ground) 0, var(--head-ground) calc(100% - 44px), transparent); pointer-events: none; }
 .t-top-bar > .k-pasek { box-shadow: none; }
 .t-head { position: relative; display: flex; align-items: center; gap: 12px; min-height: 52px; }
-.t-page .t-head, .t-screen > .t-head { padding-top: calc(var(--safe-top, 0px) + 8px); }
+.t-page .t-head, .t-screen > .t-head { padding-top: calc(max(var(--safe-top, 0px), 16px) + 8px); }
 .t-screen > .t-head { padding-left: var(--edge); padding-right: var(--edge); }
 .t-circle { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--surf); color: var(--ink); }
 .t-title { flex: 1; min-width: 0; min-height: 48px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; text-align: left; color: var(--ink); }
 .t-title strong { max-width: 100%; font: 900 1.625rem/1.08 var(--font-head); letter-spacing: -0.035em; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .t-title strong[data-long] { font-size: 1.1875rem; letter-spacing: -0.025em; }
-.t-title small { display: flex; align-items: center; gap: 7px; max-width: 100%; min-height: 24px; font-size: var(--t-small); font-weight: 700; color: var(--ink); }
+.t-title small { display: flex; align-items: center; gap: 7px; max-width: 100%; min-height: 24px; font-size: var(--t-small); font-weight: 700; letter-spacing: 0; color: var(--ink); }
 .t-title small > span:not(.t-faces) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .t-title small[data-busy] { color: var(--deep); }
 .t-mark { flex: none; display: grid; place-items: center; min-width: 48px; height: 52px; }
@@ -92,10 +92,12 @@ button.t-older { border-radius: 22px; background: var(--surf); }
 .t-reacts::after { content: ''; position: absolute; inset: -8px -10px; }
 .t-reacts > span { display: flex; align-items: center; gap: 3px; min-width: 27px; height: 26px; padding: 0 6px; justify-content: center; border-radius: 14px; background: var(--full); color: var(--onfull); font-size: var(--t-note); font-weight: 800; animation: k-popin 380ms var(--ease-spring); }
 .t-reacts > span:not([data-mine]) { background: var(--glow); color: var(--deep); }
-.t-meta { display: flex; align-items: center; gap: 4px; padding: 4px 6px 0 42px; font-size: var(--t-note); font-weight: 600; color: var(--sub); }
-[data-kind=pair] .t-meta { padding-left: 6px; }
-.t-row[data-me] > .t-meta { justify-content: flex-end; padding-left: 6px; }
-.t-read { display: flex; justify-content: flex-end; padding: 4px 4px 0; }
+.t-low { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 22px; padding: 4px 4px 0 42px; }
+[data-kind=pair] .t-low { padding-left: 6px; }
+.t-row[data-me] > .t-low { justify-content: flex-end; }
+.t-meta { display: flex; align-items: center; gap: 4px; font-size: var(--t-note); font-weight: 600; color: var(--sub); }
+.t-read { display: flex; margin-left: auto; }
+.t-row[data-me] > .t-low > .t-read { margin-left: 0; order: -1; }
 .t-failed { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px; padding-top: 6px; }
 .t-failed small { display: flex; align-items: center; gap: 5px; margin-right: 4px; font-size: var(--t-small); font-weight: 700; }
 .t-failed button { min-height: 44px; padding: 0 15px; border-radius: 22px; background: var(--surf); color: var(--ink); font-size: var(--t-small); font-weight: 800; }
@@ -104,7 +106,8 @@ button.t-older { border-radius: 22px; background: var(--surf); }
 
 .t-day, .t-info { margin: 0; text-align: center; font-size: var(--t-note); font-weight: 700; color: var(--sub); text-wrap: balance; }
 .t-day { padding: 12px 0 10px; font-size: var(--t-small); color: var(--ink); }
-.t-day > span { text-transform: capitalize; }
+.t-day > span { display: inline-block; }
+.t-day > span::first-letter { text-transform: uppercase; }
 .t-info { padding: 4px 24px; }
 .t-row[data-info] { padding-top: 4px; }
 .t-new { display: flex; align-items: center; gap: 12px; margin: 8px 0 12px; }
@@ -243,6 +246,7 @@ button.t-older { border-radius: 22px; background: var(--surf); }
 .t-foot-in[data-far] .t-main { transform: scale(0.8); }
 .t-field { flex: 1; min-width: 0; display: flex; align-items: flex-end; min-height: 52px; border-radius: 26px; background: var(--surf); }
 .t-field textarea { flex: 1; min-width: 0; max-height: 128px; margin: 0; padding: 14px 0 14px 18px; border: 0; background: none; color: var(--ink); font: 560 1.0625rem/1.41 var(--font-text); resize: none; outline: 0; scrollbar-width: none; }
+.t-room .t-field textarea:focus-visible { outline: 0; }
 .t-field textarea::placeholder { color: var(--sub); opacity: 1; }
 .t-field > button { flex: none; display: grid; place-items: center; width: 48px; height: 52px; color: var(--ink); }
 .t-quick { display: flex; gap: 8px; margin: 0 -12px; padding: 0 12px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x; }
@@ -276,7 +280,7 @@ button.t-older { border-radius: 22px; background: var(--surf); }
 .t-refused { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 8px 4px 8px 16px; border-radius: 20px; background: var(--ink); color: var(--mist); font-size: var(--t-small); line-height: 1.35; animation: k-quick var(--change) var(--ease); }
 .t-refused span { flex: 1; }
 .t-refused button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; color: inherit; }
-.t-down { position: absolute; right: 14px; bottom: calc(var(--foot) - 6px); z-index: 3; display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 48px; height: 48px; padding: 0 14px; border-radius: 24px; background: var(--ink); color: var(--mist); font-size: var(--t-small); opacity: 0; pointer-events: none; transform: translateY(12px) scale(0.8); transition: opacity 180ms var(--ease), transform 300ms var(--ease-spring) !important; }
+.t-down { position: absolute; right: 14px; bottom: calc(var(--foot) - 2px); z-index: 5; display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 48px; height: 48px; padding: 0 14px; border-radius: 24px; background: var(--ink); color: var(--mist); font-size: var(--t-small); opacity: 0; pointer-events: none; transform: translateY(12px) scale(0.8); transition: opacity 180ms var(--ease), transform 300ms var(--ease-spring) !important; }
 .t-down[data-on] { opacity: 1; pointer-events: auto; transform: none; }
 
 /* ── held: the message, the reactions round the finger, and what else can be done ── */
@@ -291,9 +295,9 @@ button.t-older { border-radius: 22px; background: var(--surf); }
 .t-room .t-arc > button[data-press]:active, .t-room .t-arc > button:active { transform: translate(var(--x), var(--y)) scale(0.94); }
 .t-arc b { position: absolute; left: 50%; bottom: 72px; translate: -50% 0; padding: 4px 11px 5px; border-radius: 12px; background: var(--ink); color: var(--mist); font-size: var(--t-small); font-weight: 800; white-space: nowrap; }
 @keyframes t-out { from { opacity: 0; transform: translate(calc(var(--x) * 0.3), calc(var(--y) * 0.3)) scale(0.3); } }
-.t-deeds { position: absolute; left: 12px; right: 12px; bottom: calc(max(var(--bar-top), var(--kb, 0px)) + 8px); display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 8px; border-radius: 28px; background: var(--surf); animation: t-come 260ms var(--ease) both; }
+.t-deeds { position: absolute; left: 12px; right: 12px; bottom: calc(max(var(--bar-top), var(--kb, 0px)) + 8px); display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 2px; padding: 8px 6px; border-radius: 28px; background: var(--surf); animation: t-come 260ms var(--ease) both; }
 .t-deeds > button { min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 68px; padding: 8px 2px; border-radius: 20px; color: var(--ink); }
-.t-deeds b { max-width: 100%; font-size: var(--t-note); font-weight: 700; line-height: 1.15; text-align: center; overflow-wrap: break-word; }
+.t-deeds b { max-width: 100%; font-size: var(--t-note); font-weight: 700; line-height: 1.15; text-align: center; letter-spacing: -0.015em; }
 .t-deeds > button[data-asks] { background: var(--ink); color: var(--mist); }
 
 /* ── one time over everything ── */
@@ -366,12 +370,13 @@ button.t-older { border-radius: 22px; background: var(--surf); }
 
 /* ── sheets ── */
 .t-leaf { display: flex; flex-direction: column; gap: 14px; }
+.t-leaf > * { flex-shrink: 0; }
 .t-stephead { display: flex; align-items: center; gap: 12px; }
 .t-stephead .t-circle { width: 44px; height: 44px; margin-left: -4px; background: var(--pale); }
 .t-stephead h1 { margin: 0; min-width: 0; font: 900 1.5rem/1.08 var(--font-head); letter-spacing: -0.035em; }
 .t-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.t-tiles > button { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 14px; min-height: 92px; padding: 14px 12px 12px 14px; border-radius: 22px; background: var(--full); color: var(--onfull); text-align: left; }
-.t-tiles b { max-width: 100%; font-size: var(--t-body); font-weight: 800; line-height: 1.1; letter-spacing: -0.01em; overflow-wrap: break-word; }
+.t-tiles > button { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 14px; min-height: 92px; padding: 14px 6px 12px 13px; border-radius: 22px; background: var(--full); color: var(--onfull); text-align: left; }
+.t-tiles b { font-size: 0.90625rem; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; }
 .t-shot { display: block; border-radius: 24px; overflow: hidden; background: var(--pale); }
 .t-shot img { display: block; width: 100%; max-height: 46vh; object-fit: cover; }
 .t-pairbtn { display: flex; gap: 8px; }
@@ -415,6 +420,7 @@ button.t-older { border-radius: 22px; background: var(--surf); }
 .t-drop { display: block; transition: transform 220ms var(--ease-spring); }
 .t-drop[data-lifted] { transform: translateY(-12px) scale(1.08); }
 .t-stickers { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px 4px; justify-items: center; }
+.t-stickers .t-sticker > b { padding: 4px 9px 5px; }
 .t-stickers > button { min-height: 96px; display: grid; place-items: end center; padding: 0; }
 .t-colours { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
 .t-colours > button { display: grid; place-items: center; height: 48px; border-radius: 16px; background: var(--full); color: var(--onfull); }

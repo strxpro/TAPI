@@ -60,7 +60,7 @@ function Inside({ talk, change }: { talk: Talk; change: Change }) {
     { id: 'search', name: t('search'), sign: <Icon name="search" size={24} weight={2.2} />, run: () => void search() },
     { id: 'gallery', name: t('gallery'), sign: <Icon name="image" size={24} weight={2.1} />, run: () => router.push('guest.talk-photos', { talkId: talk.id }) },
     { id: 'mute', name: t(talk.muted ? 'ring' : 'mute'), sign: talk.muted ? <Glyph name="quiet" size={24} /> : <Icon name="bell" size={24} weight={2.1} />, on: Boolean(talk.muted), run: () => (talk.muted ? prefs('mute', { mute: null }) : setOpen(open_ === 'mute' ? null : 'mute')) },
-    ...(talk.code ? [{ id: 'invite', name: t('link'), sign: <Icon name="share" size={24} weight={2.1} />, run: () => void share(t(talk.kind === 'crew' ? 'inviteText' : 'inviteEvening', { name: talk.name }), makeLinkOf(talk)) }] : []),
+    ...(talk.code ? [{ id: 'invite', name: t('call'), sign: <Icon name="share" size={24} weight={2.1} />, run: () => void share(t(talk.kind === 'crew' ? 'inviteText' : 'inviteEvening', { name: talk.name }), makeLinkOf(talk)) }] : []),
   ];
   const muted = talk.muted ? (talk.muted.until ? t('mutedUntil', { when: f.moment(talk.muted.until, { now: serverNow() }) }) : t('mutedAlways')) : null;
   return (

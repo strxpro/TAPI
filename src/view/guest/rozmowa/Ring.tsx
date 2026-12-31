@@ -21,10 +21,10 @@ export interface Deed {
   sure?: string;
 }
 const KEYS = Object.keys(REACTIONS) as ReactionKey[];
-const RADIUS = 118;
-const HALF = 26;
-/** The arc goes a little below the finger on both sides. */
-const [FROM, TO] = [202, -22];
+const RADIUS = 124;
+const HALF = 27;
+/** The arc ends just below the finger on both sides, so the message itself stays readable. */
+const [FROM, TO] = [187, -7];
 const NEAR = 46;
 
 export function Ring({ held, room, mine, deeds, onReact, onClose }: { held: Held; room: HTMLElement; mine: ReactionKey | null; /** `null`: only what can be done, no reactions. */ onReact: ((key: ReactionKey | null) => void) | null; deeds: readonly Deed[]; onClose(): void }) {
@@ -129,7 +129,7 @@ export function Ring({ held, room, mine, deeds, onReact, onClose }: { held: Held
           ))}
         </div>
       ) : null}
-      <div ref={menu} className="t-deeds" role="group" aria-label={t('actions')}>
+      <div ref={menu} className="t-deeds" role="group" aria-label={t('actions')} style={{ '--n': deeds.length > 5 ? Math.ceil(deeds.length / 2) : deeds.length } as CSSProperties}>
         {deeds.map(({ id, name, sign, run, sure }) => (
           <button key={id} type="button" data-press="" data-deed={id} data-asks={asks === id || undefined} onClick={() => {
             if (sure && asks !== id) {
