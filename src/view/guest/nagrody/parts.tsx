@@ -9,8 +9,8 @@ export const POINTS_HUE = 172;
 
 export function Room({ hue, title, top, scrollRef, onClose, children }: { hue: Barwa; title: string; top: ReactNode; scrollRef?: Ref<HTMLDivElement>; onClose(): void; children?: ReactNode }) {
   return (
-    <div className="pt" {...barwa(hue)}>
-      <Screen ground="full" scroll onClose={onClose} left={<span className="pt-name">{title}</span>} {...(scrollRef && { scrollRef })}>
+    <div className="pt-room" {...barwa(hue)}>
+      <Screen ground="full" scroll onClose={onClose} left={<span className="pt-title">{title}</span>} {...(scrollRef && { scrollRef })}>
         <div className="pt-top">{top}</div>
         {children ? <div className="pt-paper">{children}</div> : null}
       </Screen>

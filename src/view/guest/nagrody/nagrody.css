@@ -1,11 +1,11 @@
 /* ── the ground: one colour at the top, white paper under it ── */
-.pt { position: absolute; inset: 0; background: var(--full); color: var(--onfull); --p-ink: var(--ink); --p-sub: var(--sub); --p-field: var(--field); --p-paper: var(--surf); }
+.pt-room { position: absolute; inset: 0; background: var(--full); color: var(--onfull); --p-ink: var(--ink); --p-sub: var(--sub); --p-field: var(--field); --p-paper: var(--surf); }
 /* Beyond the end of the page there is paper, not the colour of the top. */
-.pt:has(.pt-paper) > .k-screen { background: linear-gradient(var(--full) 50%, var(--surf) 50%); }
-.pt > .k-screen > .k-view { padding-bottom: 0; }
-.pt-name { font-family: var(--font-head); font-size: calc(22px + var(--more)); font-weight: 900; letter-spacing: -.02em; }
+.pt-room:has(.pt-paper) > .k-screen { background: linear-gradient(var(--full) 50%, var(--surf) 50%); }
+.pt-room > .k-screen > .k-view { padding-bottom: 0; }
+.pt-title { font-family: var(--font-head); font-size: calc(22px + var(--more)); font-weight: 900; letter-spacing: -.02em; }
 .pt-top { display: flex; flex-direction: column; margin: 0 calc(-1 * var(--edge)); padding: 10px var(--edge) 44px; background: var(--full); }
-.pt:not(:has(.pt-paper)) .pt-top { flex: 1; }
+.pt-room:not(:has(.pt-paper)) .pt-top { flex: 1; }
 .pt-paper { flex: 1 0 auto; position: relative; display: flex; flex-direction: column; gap: 34px; margin: calc(-21px - var(--gap, 10px)) calc(-1 * var(--edge)) 0; padding: 40px var(--edge) calc(var(--safe-bottom, 0px) + 24px); background: var(--p-paper); color: var(--p-ink); --ink: var(--p-ink); --sub: var(--p-sub); --field: var(--p-field); --paper: var(--p-paper); --f: var(--p-paper); --i: var(--p-ink); clip-path: polygon(0 0, calc(50% - 44px) 0, calc(50% - 30px) 1.5px, 50% 20px, calc(50% + 30px) 1.5px, calc(50% + 44px) 0, 100% 0, 100% 100%, 0 100%); }
 
 /* ── how much ── */
