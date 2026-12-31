@@ -5,4 +5,6 @@
  */
 import type { MethodName } from '../contract';
 
-export const BUILDING: ReadonlySet<MethodName> = new Set<MethodName>([]);
+export const BUILDING: ReadonlySet<MethodName> = new Set<MethodName>([
+  'plans.options', 'plans.refill', 'plans.rename', 'plans.today',
+]);

@@ -833,17 +833,30 @@ export interface BookingSettings {
 /* ════════════════════════════════════════════════════════════════ day plans ═══ */
 
 export type Pace = 'slow' | 'normal' | 'fast';
+/** Who goes. It changes what is picked, `PLANNER.who` says how. */
+export type PlanWho = 'solo' | 'pair' | 'crew' | 'kids';
 
 export interface PlanRequest {
+  /** The first day. */
   date: DateKey;
+  /** Days in a row, 1–60. Missing = one. `from` and `to` are the hours of every day. */
+  days?: number;
+  /** With more than one day: when the first one starts (the train comes at 15:00) and when the last one ends. */
+  firstFrom?: HHmm;
+  lastTo?: HHmm;
+  who?: PlanWho;
+  /** How many people, 1–30. Missing = as many as `PLANNER.who` says. Every cost stays for one person. */
+  people?: number;
+  /** Missing = the ones from the profile, `[]` = none. */
+  interests?: InterestId[];
   from: HHmm;
   /** `to` ≤ `from` ends the next day. */
   to: HHmm;
   moods: Mood[];
   pace: Pace;
-  /** For one person, `null` = no limit. */
+  /** For one person and for all the days together, `null` = no limit. */
   budgetGrosze: Grosze | null;
-  /** Where the day starts. Used for the answer only: a saved plan always has `null` here. */
+  /** Where the first day starts. Used for the answer only: a saved plan always has `null` here. */
   start: LatLng | null;
   /** The same request with the same seed gives the same plan. */
   seed: number;
@@ -854,7 +867,11 @@ export interface PlanPlaceRef {
   id: Id;
   /** Minutes chosen by hand, 15–720. Missing = as long as the pace of the plan says. An event keeps its own hours. */
   stayMin?: number;
+  /** Which day of the plan, 0 = the first. Missing = 0. A list of stops goes day by day. */
+  day?: number;
 }
+/** What nobody has confirmed yet: say „sprawdź godziny”, „sprawdź cenę” instead of a number. */
+export type SpotCheck = 'hours' | 'price';
 export interface PlanStop {
   place: PlanPlaceRef & {
     name: L10n;
@@ -863,29 +880,60 @@ export interface PlanStop {
     lng: number;
     address: string | null;
     cover: Photo | null;
+    /** By `type`: the kind of the venue, of the event or of the sight. */
+    kind?: VenueKind | EventKind | SpotKind;
+    district?: string | null;
+    check?: SpotCheck[];
+    /** The page of the place itself, where its hours and prices are. */
+    link?: string | null;
   };
   arrive: HHmm;
   leave: HHmm;
   /** An estimate for one person, `null` = unknown. Show it with „ok.”. */
   costGrosze: Grosze | null;
-  /** From the previous stop in a straight line, `null` for the first one without a start. */
+  /** From the previous stop of the day in a straight line, `null` for the first one without a start. */
   fromPreviousM: number | null;
+  /** Too far to walk is a `ride`. */
+  by?: 'walk' | 'ride';
+  /** Minutes of that way, counted from the straight line: always „ok.”. `null` as above. */
+  travelMin?: number | null;
   why: ('mood' | 'interest' | 'near' | 'budget' | 'offer' | 'event')[];
   /** After the guest moved things around: closed at that hour, or past the end of the day. */
   warning: null | 'closed' | 'late';
 }
+export interface PlanDay {
+  /** 0 = the first. */
+  day: number;
+  date: DateKey;
+  from: HHmm;
+  to: HHmm;
+  /** How many of `PlanDraft.stops`. */
+  stops: number;
+  costGrosze: Grosze;
+  walkM: number;
+  /**
+   * Why `plans.generate` gave this day fewer stops than the pace asks for. `places`: nothing else is open, near enough
+   * and not in the plan yet. Say so: a place is never repeated to fill a day. `null` after the guest's own changes.
+   */
+  short: null | 'places' | 'budget' | 'time';
+}
 export interface PlanDraft {
   request: PlanRequest;
+  /** Day by day. */
   stops: PlanStop[];
-  /** Sum of the known costs. */
+  /** Sum of the known costs, for one person. */
   costGrosze: Grosze;
-  /** Sum of `fromPreviousM`, so a straight line as well: „ok. … w linii prostej”. */
+  /** Sum of `fromPreviousM` on foot, so a straight line as well: „ok. … w linii prostej”. */
   walkM: number;
+  /** Every day of the request, the empty ones too. */
+  days?: PlanDay[];
 }
 export interface PlanCard {
   id: Id;
   name: string;
   date: DateKey;
+  /** Missing = one. */
+  days?: number;
   stops: number;
   cover: Photo | null;
   /** For `makeLink('plan', shareCode)`, at least 128 random bits. `null` = not shared. */
@@ -895,7 +943,10 @@ export interface Plan extends PlanCard {
   mine: boolean;
   /** First name only. */
   author: string;
-  /** Counted again on every read. Places that are gone are left out. */
+  /**
+   * Counted again on every read. Places that are gone are left out. Somebody else's plan does not say who went, what they
+   * like or how much they could spend.
+   */
   draft: PlanDraft;
 }
 
@@ -1697,9 +1748,16 @@ export interface AdminStandOrder extends StandOrder {
   codes: string[];
 }
 
+export type SpotKind = 'landmark' | 'museum' | 'church' | 'park' | 'view' | 'walk' | 'market' | 'fun';
 /** A sight or a walk the day planner can use. Not a venue. */
 export interface Spot {
   id: Id;
+  /** Missing = 'landmark'. */
+  kind?: SpotKind;
+  district?: string | null;
+  /** Without 'hours' a `week: null` means always open, with it: nobody has checked. The same for 'price' and 0 zł. */
+  check?: SpotCheck[];
+  link?: string | null;
   name: L10n;
   note: L10n;
   lat: number;
@@ -1709,7 +1767,7 @@ export interface Spot {
   stayMin: number;
   moods: Mood[];
   interests: InterestId[];
-  /** `null` = always open. */
+  /** `null` = always open, see `check`. */
   week: WeekHours | null;
   cover: Photo | null;
   active: boolean;
@@ -1852,14 +1910,25 @@ export interface Methods {
   'bookings.cancel': W<'user', { bookingId: Id }, Booking>;
 
   /* ─── day plan ─── */
-  /** Nothing is saved. Fewer stops than usual, or none, when not enough is open. */
+  /** Nothing is saved. Fewer stops than usual, or none, when not enough is open: `days[n].short` says why. */
   'plans.generate': R<'public', PlanRequest, PlanDraft>;
-  /** At most `PLANNER.maxStops` stops, here and below. Other places for one stop, at most 5, the best first. */
+  /** One day again from nothing, the other days stay as they are. Fills an empty day too. */
+  'plans.refill': R<'public', { request: PlanRequest; stops: PlanPlaceRef[]; day: number }, PlanDraft>;
+  /** At most `PLANNER.maxStops` stops a day, here and below. Other places for one stop, at most 5, the best first. */
   'plans.swaps': R<'public', { request: PlanRequest; stops: PlanPlaceRef[]; index: number }, PlanStop[]>;
+  /**
+   * What can be added to a day: at most `PLANNER.options`, the best first, none that is in the plan already. `index` = before
+   * which one of `stops`, missing = as the last one of that day. With `q` (a name, a kind, a district) also what is closed
+   * then or too late, with its `warning`.
+   */
+  'plans.options': R<'public', { request: PlanRequest; stops: PlanPlaceRef[]; day: number; index?: number; q?: string; types?: PlanPlaceRef['type'][] }, PlanStop[]>;
   /** Counts the times again after the guest moved, removed or swapped stops. */
   'plans.fit': R<'public', { request: PlanRequest; stops: PlanPlaceRef[] }, PlanDraft>;
   'plans.save': W<'user', { planId?: Id; name: string; request: PlanRequest; stops: PlanPlaceRef[] }, Plan>;
+  'plans.rename': W<'user', { planId: Id; name: string }, PlanCard>;
   'plans.mine': R<'user', Paged, Page<PlanCard>>;
+  /** My plan that has a day today, the latest saved one. For „następny punkt” outside the planner. */
+  'plans.today': R<'user', None, Plan | null>;
   /** Mine by id, anyone's by the share code. */
   'plans.get': R<'public', { planId: Id } | { shareCode: string }, Plan>;
   /** `on: false` makes the old link dead for good. */
@@ -2280,13 +2349,17 @@ export const METHODS = {
   'bookings.cancel': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: BOOKINGS },
 
   'plans.generate': { auth: 'public', kind: 'read', errors: [] },
+  'plans.refill': { auth: 'public', kind: 'read', errors: [] },
   'plans.swaps': { auth: 'public', kind: 'read', errors: [] },
+  'plans.options': { auth: 'public', kind: 'read', errors: [] },
   'plans.fit': { auth: 'public', kind: 'read', errors: [] },
-  'plans.save': { auth: 'user', kind: 'write', once: true, errors: ['not_found', 'limit'], invalidates: ['plans.mine', 'plans.get'] },
+  'plans.save': { auth: 'user', kind: 'write', once: true, errors: ['not_found', 'limit'], invalidates: ['plans.mine', 'plans.get', 'plans.today'] },
+  'plans.rename': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: ['plans.mine', 'plans.get', 'plans.today'] },
   'plans.mine': { auth: 'user', kind: 'read', errors: [] },
+  'plans.today': { auth: 'user', kind: 'read', errors: [] },
   'plans.get': { auth: 'public', kind: 'read', errors: ['not_found'] },
-  'plans.share': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: ['plans.mine', 'plans.get'] },
-  'plans.remove': { auth: 'user', kind: 'write', errors: [], invalidates: ['plans.mine', 'plans.get'] },
+  'plans.share': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: ['plans.mine', 'plans.get', 'plans.today'] },
+  'plans.remove': { auth: 'user', kind: 'write', errors: [], invalidates: ['plans.mine', 'plans.get', 'plans.today'] },
 
   'invites.preview': { auth: 'public', kind: 'read', errors: ['not_found', 'expired'] },
   'friends.list': { auth: 'user', kind: 'read', errors: [] },
