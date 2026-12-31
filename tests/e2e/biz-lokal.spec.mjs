@@ -109,8 +109,9 @@ test('[B-LOKAL-03] dzień wyjątkowy ma własne godziny i wraca do zwykłych', a
 test('[B-LOKAL-04] zdjęcia: dodaj, przeciągnij na główne, usuń i cofnij', async () => {
   const h = await phone({ native: { 'photo.get': picture } });
   await part(h, 'biz-photos');
+  const before = await h.page.locator('.b-tile').count();
   await press(h, 'Galeria', 1800);
-  await expect(h.page.locator('.b-tile')).toHaveCount(5);
+  await expect(h.page.locator('.b-tile')).toHaveCount(before + 1);
   const first = await h.page.locator('.b-tile img').first().getAttribute('src');
   const f = await h.finger(h.page.locator('.b-tile').nth(1));
   await h.wait(400);
@@ -121,15 +122,15 @@ test('[B-LOKAL-04] zdjęcia: dodaj, przeciągnij na główne, usuń i cofnij', a
   await press(h, 'Na główne', 900);
   expect(await h.page.locator('.b-tile img').first().getAttribute('src')).not.toBe(first);
   await press(h, 'Usuń');
-  await expect(h.page.locator('.b-tile')).toHaveCount(4);
+  await expect(h.page.locator('.b-tile')).toHaveCount(before);
   await press(h, 'Cofnij');
-  await expect(h.page.locator('.b-tile')).toHaveCount(5);
+  await expect(h.page.locator('.b-tile')).toHaveCount(before + 1);
   await press(h, /^Zdjęcie 3/);
   await press(h, 'Usuń');
   await back(h);
   await h.wait(600);
   await part(h, 'biz-photos');
-  await expect(h.page.locator('.b-tile')).toHaveCount(4);
+  await expect(h.page.locator('.b-tile')).toHaveCount(before);
   await h.close();
 });
 
