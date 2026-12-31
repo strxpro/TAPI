@@ -83,7 +83,7 @@ function read(check: Check, raw: unknown, today: DateKey): ListedInput {
     phone: check.phone('phone', place.phone), phone2: check.phone('phone2', place.phone2), website: link('website', place.website),
     instagram: link('instagram', place.instagram, LINK_HOSTS.instagram), facebook: link('facebook', place.facebook, LINK_HOSTS.facebook),
     week, hoursNote: words('hoursNote', place.hoursNote, TEXT.menuNote), season: words('season', place.season, TEXT.menuNote), months, menu,
-    menuNote: words('menuNote', place.menuNote, TEXT.menuNote), traits: uniq(traits),
+    menuNote: words('menuNote', place.menuNote, TEXT.menuNote), menuWhole: yes('menuWhole', place.menuWhole), traits: uniq(traits),
     booking: booking && { url: link('booking.url', booking.url), note: words('booking.note', booking.note, TEXT.menuNote) },
     tagline: check.l10n('tagline', place.tagline, TEXT.tagline), about: check.l10n('about', place.about, TEXT.about), hue: place.hue ?? null, alcohol: yes('alcohol', place.alcohol),
     checkedOn: place.checkedOn ?? today, sources,

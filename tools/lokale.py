@@ -272,7 +272,7 @@ def town(folder, path):
             'lat': place['lat'], 'lng': place['lng'], 'town': town_id, 'approx': place['approx'], 'phone': place['phone'], 'phone2': place['phone2'],
             'website': place['web'], 'instagram': place['instagram'], 'facebook': place['facebook'],
             'week': place['hours'], **({'days': days(key)} if key in DAYS else {}), 'hoursNote': place['hoursNote'], 'season': season['note'] if season else None, 'months': season['months'] if season else None,
-            'menu': place['menu'], 'menuNote': place['menuNote'], 'traits': place['traits'],
+            'menu': place['menu'], 'menuNote': place['menuNote'], **({'menuWhole': True} if place.get('menuWhole') else {}), 'traits': place['traits'],
             'booking': place['booking'] and {'url': place['booking']['url'], 'note': place['booking']['note']},
             'tagline': place['line'], 'about': place['about'], 'hue': place['hue'], 'alcohol': place['alcoholShop'],
             'checkedOn': max(one['date'] for one in place['sources']), 'sources': [{'name': name, 'url': url} for name, url in sources.items()],

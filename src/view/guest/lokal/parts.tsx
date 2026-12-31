@@ -70,6 +70,9 @@ export function useMetres(venue: (Pick<VenueDetail, 'lat' | 'lng'> & Partial<Pic
   return venue.distanceM ?? (here ? distanceM(here, venue) : null);
 }
 
+/** What we copied from a website is a choice, unless the file says that it is all of it. */
+export const onlyPart = ({ listing }: Partial<Pick<VenueDetail, 'listing'>>): boolean => Boolean(listing) && listing?.menuWhole !== true;
+
 /** A museum has tickets and a shop has shelves: „Menu” is for those who cook. */
 export const menuWord = ({ kind }: Pick<VenueDetail, 'kind'>): 'menu' | 'tickets' | 'shelf' => (kind === 'culture' ? 'tickets' : kind === 'shop' ? 'shelf' : 'menu');
 export const todayAt = (venue: Pick<VenueDetail, 'timezone'>): string => venueToday(data.serverNow(), venue.timezone);

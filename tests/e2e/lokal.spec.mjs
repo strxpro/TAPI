@@ -170,8 +170,8 @@ test('G-LOKAL-10 długie menu: szukanie, skok do działu, pozycje bez ceny', pho
   await h.wait(1200);
   await expect(top(h).getByRole('heading', { name: 'Dział 3', exact: true })).toBeInViewport();
   await expect(top(h).getByRole('button', { name: 'Dział 3', exact: true })).toHaveAttribute('aria-current', 'true');
-  await h.tap(top(h).getByRole('button', { name: 'Szukaj w menu' }));
   const field = top(h).getByRole('searchbox', { name: 'Szukaj w menu' });
+  await h.tap(field);
   await expect(field).toBeFocused();
   await field.fill('zurek');
   await expect(top(h).locator('.m-dish')).toHaveCount(1);

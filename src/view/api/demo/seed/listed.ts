@@ -35,7 +35,7 @@ interface Menu {
   menu: { section: L10n; items: Item[] }[];
 }
 /** As the panel takes it from a file, with every field said, and the pictures that came with the app. */
-export interface ListedPlace extends Omit<Required<ListedInput>, 'menu'>, Menu, Pictures {
+export interface ListedPlace extends Omit<Required<ListedInput>, 'menu' | 'menuWhole'>, Pick<ListedInput, 'menuWhole'>, Menu, Pictures {
   /** Days when it is open differently, or not at all. */
   days?: { date: DateKey; hours: [open: string, close: string][]; note: L10n | null }[];
   logo: { id: string; w: number; h: number; color: string } | null;
@@ -80,7 +80,7 @@ export const listedCard = (v: ListedInput, country: CountryCode) => ({
   week: Object.fromEntries(DAYS.map((day) => [day, (v.week?.[day] ?? []).map(([open, close]) => ({ open, close }))])) as WeekHours,
   alcohol: v.alcohol === true, kindName: v.kindName ?? null,
   listing: {
-    checkedOn: v.checkedOn, sources: v.sources, fullName: v.fullName ?? null, hoursNote: v.hoursNote ?? null, seasonNote: v.season ?? null, menuNote: v.menuNote ?? null,
+    checkedOn: v.checkedOn, sources: v.sources, fullName: v.fullName ?? null, hoursNote: v.hoursNote ?? null, seasonNote: v.season ?? null, menuNote: v.menuNote ?? null, ...(v.menuWhole && { menuWhole: true }),
     booking: v.booking?.url || v.booking?.note ? v.booking : null, phone2: v.phone2 ?? null, approx: v.approx === true, months: v.months ?? null,
   },
 });

@@ -32,20 +32,20 @@
 .m-tools::before { content: ''; position: absolute; z-index: -1; inset: -10px 0 0; background: linear-gradient(var(--full) calc(100% - 14px), transparent); }
 .m-row { position: relative; display: flex; align-items: center; gap: 8px; height: 48px; }
 .m-row > .k-iconbutton { flex: none; margin-left: auto; }
-.m-find { position: absolute; z-index: 2; inset: 0 56px 0 0; display: flex; align-items: center; border-radius: 24px; background: var(--p-paper); color: var(--p-ink); clip-path: inset(0 calc(100% - 48px) 0 0 round 24px); transition: clip-path 380ms var(--ease); }
-.m-row > .m-find:last-child { right: 0; }
-.m-find[data-open] { clip-path: inset(0 0 0 0 round 24px); }
-.m-lupa, .m-shut { flex: none; display: grid; place-items: center; width: 48px; height: 48px; transition: transform var(--press) var(--ease); }
-.m-lupa:active, .m-shut:active { transform: scale(.86); }
-.m-find input { flex: 1; min-width: 0; height: 48px; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; font-size: max(16px, 1.0625rem); font-weight: 680; appearance: none; opacity: 0; transform: translateX(-10px); transition: opacity var(--fade) linear, transform 380ms var(--ease); }
-.m-find[data-open] input { opacity: 1; transform: none; }
+.m-find { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; height: 48px; padding-left: 15px; border-radius: 24px; background: var(--p-paper); color: var(--p-ink); }
+.m-find > .k-icon { flex: none; }
+.m-shut { flex: none; display: grid; place-items: center; width: 48px; height: 48px; transition: transform var(--press) var(--ease); }
+.m-shut:active { transform: scale(.86); }
+.m-find input { flex: 1; min-width: 0; height: 48px; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; font-size: max(16px, 1.0625rem); font-weight: 680; appearance: none; }
 .m-find input::placeholder { color: var(--p-sub); opacity: 1; }
 .m-find input::-webkit-search-cancel-button { display: none; }
-.m-find[data-open]:focus-within { outline: 3px solid var(--p-ink); outline-offset: -3px; }
+.m-find:focus-within { outline: 3px solid var(--p-ink); outline-offset: -3px; }
 
-.m-strip { position: relative; flex: 1; min-width: 0; height: 48px; margin-left: 56px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; border-radius: var(--m-round); transition: opacity 160ms linear, transform 300ms var(--ease); }
+/* It runs to the right edge of the phone, so a cut word is seen as a word that goes on. */
+.m-strip { --l: 0px; --r: 0px; position: relative; height: 48px; margin: 6px calc(-1 * var(--edge)) 0 0; padding-right: var(--edge); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; border-radius: var(--m-round) 0 0 var(--m-round); -webkit-mask-image: linear-gradient(90deg, transparent, var(--black) var(--l), var(--black) calc(100% - var(--r)), transparent); mask-image: linear-gradient(90deg, transparent, var(--black) var(--l), var(--black) calc(100% - var(--r)), transparent); }
+.m-strip[data-left] { --l: 26px; }
+.m-strip[data-right] { --r: 44px; }
 .m-strip::-webkit-scrollbar { display: none; }
-.m-strip[data-hidden] { opacity: 0; transform: translateX(28px); }
 .m-strip > div { position: relative; display: flex; width: max-content; min-width: 100%; height: 100%; }
 .m-strip :is(button, span) { flex: none; height: 48px; padding: 0 13px; line-height: 48px; font-size: 1rem; font-weight: 780; letter-spacing: -.01em; white-space: nowrap; }
 .m-strip-on { position: absolute; inset: 0; display: flex; background: var(--ink); color: var(--full); pointer-events: none; clip-path: inset(0 100% 0 0); }
@@ -55,11 +55,13 @@
 .m-tags > button:active { transform: scale(.94); }
 
 .m-list { position: relative; min-height: 70vh; padding-bottom: 12px; }
-.m-list > section { scroll-margin-top: calc(var(--bar) + 54px); }
+.m-list > section { scroll-margin-top: calc(var(--bar) + 108px); }
 .m-list h2 { padding: 14px 0 10px; font-family: var(--font-head); font-size: calc(29px + var(--more)); font-weight: 900; letter-spacing: -.025em; line-height: 1.02; text-wrap: balance; }
 .m-list > section:first-of-type > h2 { padding-top: 6px; }
 .m-list > section[data-section=cheap] { padding-top: 6px; }
 .m-foot { margin-top: 20px; font-size: .875rem; font-weight: 600; line-height: 1.4; color: var(--sub); }
+.m-rest { display: grid; gap: 12px; margin-top: 18px; }
+.m-rest > p { font-size: 1.0625rem; font-weight: 720; line-height: 1.35; }
 .m-ghosts { position: fixed; z-index: 4; inset: 0; overflow: hidden; pointer-events: none; }
 
 /* ── a dish ── */
@@ -173,7 +175,7 @@
   .m-key > span { width: 60px; height: 60px; margin-left: -30px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .m-thing, .m-find, .m-find input, .m-strip, .m-key > * { transition-duration: 1ms; }
+  .m-thing, .m-key > * { transition-duration: 1ms; }
   .m-dish:active .m-thing, .m-key[aria-pressed=true] > span { transform: none; }
   .m-draw[data-hop] .m-thing { animation: none; }
 }

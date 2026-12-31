@@ -9,7 +9,7 @@ import { Dishes } from './Dish';
 import { Still } from './menu-art';
 import { menuCopy } from './menu-copy';
 import { DishSheet, type Chosen } from './menu-more';
-import { menuWord, Trouble } from './parts';
+import { menuWord, onlyPart, Trouble } from './parts';
 
 /** So many dishes stand on the page of the venue. A menu only a little longer is shown whole. */
 const TASTE = 5;
@@ -59,7 +59,7 @@ function Taste({ venue }: { venue: VenueDetail }) {
       {menu.status === 'error' ? <Trouble error={menu.error} onAgain={menu.refetch} what="thing" /> : menu.status === 'loading' ? <Wait blocks={[1.4, 1, 1]} /> : (
         <>
           <Dishes dishes={shown} place={venue} onOpen={(dish, section) => setChosen({ dish, section })} />
-          {all.length > shown.length ? <Button look="soft" arrow onPress={(press) => router.push('guest.menu', { venueId: venue.id }, press)}>{menuWord(venue) === 'menu' ? m('whole', { count: all.length }) : m('everything', { count: all.length })}</Button> : null}
+          {all.length > shown.length ? <Button look="soft" arrow onPress={(press) => router.push('guest.menu', { venueId: venue.id }, press)}>{menuWord(venue) === 'menu' ? m(onlyPart(venue) ? 'part' : 'whole', { count: all.length }) : m('everything', { count: all.length })}</Button> : null}
         </>
       )}
       <DishSheet venue={venue} chosen={chosen} onClose={() => setChosen(null)} />

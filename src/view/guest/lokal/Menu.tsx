@@ -24,7 +24,7 @@ import { DishSheet, type Chosen } from './menu-more';
 import { Tools, type Tag } from './menu-tools';
 import { ANY, dishesOf, howMany, leftOf, offerOf, type Want } from './menu-want';
 import { Named } from './Named';
-import { capital, menuWord, Trouble } from './parts';
+import { capital, menuWord, onlyPart, Trouble } from './parts';
 import './lokal.css';
 
 export default function Menu({ params, entryKey }: ScreenProps<'guest.menu'>) {
@@ -113,6 +113,7 @@ function Whole({ view, venue, menu, find }: { view: RefObject<HTMLDivElement | n
   ];
   const useful = offer.diets.length > 0 || offer.prices.length > 1 || offer.photo || offer.here;
   const note = venue.listing?.menuNote;
+  const site = venue.links?.website;
   return (
     <>
       <div className="m-hero">
@@ -139,6 +140,12 @@ function Whole({ view, venue, menu, find }: { view: RefObject<HTMLDivElement | n
           </div>
         )}
         {left.count ? <p className="m-foot">{note ? `${capital(f.pick(note))}. `.replace('..', '.') : ''}{all.some(({ photo }) => !photo) ? `${m('drawings')} ` : ''}{w.legal.allergensAsk}</p> : null}
+        {left.count && onlyPart(venue) && menuWord(venue) === 'menu' ? (
+          <div className="m-rest">
+            <p>{m(site ? 'partText' : 'partCall')}</p>
+            {site ? <Button look="soft" icon="globe" onPress={() => { feel('dotyk'); void phone.url(site).catch(() => {}); }}>{m('wholeSite')}</Button> : null}
+          </div>
+        ) : null}
       </div>
       <div ref={ghosts} className="m-ghosts" aria-hidden="true" />
       <Filter open={filtering} offer={offer} dishes={all} want={want} hue={venue} price={price} countOf={countOf} onDone={(next) => { setFiltering(false); if (next !== want) wish(next); }} />

@@ -821,6 +821,8 @@ export interface VenueListing {
   seasonNote?: L10n | null;
   /** Where the prices come from, or why there are none. Stands under the menu. */
   menuNote: L10n | null;
+  /** All of the menu is here. Left out = only a part of it, and the page says so. */
+  menuWhole?: boolean;
   /** How the place itself takes bookings or sells tickets. */
   booking: { url: string | null; note: L10n | null } | null;
   phone2: string | null;
@@ -856,6 +858,7 @@ export interface ListedInput {
   /** Prices in złoty or euro, not in grosze: a person writes the file. */
   menu?: { section: L10n; items: { name: L10n; price: number | null; note?: L10n | null; diet?: DietTag[]; alcohol?: boolean }[] }[];
   menuNote?: L10n | null;
+  menuWhole?: boolean;
   traits?: VenueTrait[];
   booking?: { url: string | null; note: L10n | null } | null;
   tagline?: L10n;
