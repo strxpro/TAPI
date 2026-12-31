@@ -48,6 +48,21 @@ check('miejscowość: telefon w Sandomierzu pokazuje Sandomierz, mówi wprost, �
   expect((await ask(h, 'towns.get', { town: 'pl-sandomierz' })).value.wished).toBe(true);
 });
 
+check('miejscowość: literówka też znajduje, a lupa przenosi do innego miasta i nie wraca na wierzch', { ...GUEST }, async (h) => {
+  await h.tap(h.page.locator('.od-town'));
+  await h.page.getByRole('searchbox').last().fill('Pszcyna');
+  await expect(h.page.locator('.od-say')).toHaveText('Takiej nie znam. Może chodzi o:');
+  await h.tap(h.page.locator('.od-town-row').first());
+  await expect(town(h)).toHaveText('Pszczyna');
+  await h.wait(1200);
+  await h.page.evaluate(() => globalThis.__shell.sheets.open('search', { q: 'cieszyn' }));
+  await h.tap(h.page.locator('[data-other=town-pl-cieszyn]'));
+  await expect(town(h)).toHaveText('Cieszyn');
+  await expect(h.page.getByRole('dialog')).toHaveCount(0);
+  await h.wait(900);
+  await expect(h.page.getByRole('dialog')).toHaveCount(0);
+});
+
 check('miejscowość: bez zgody na lokalizację zostaje nazwa do wpisania', { ...GUEST, width: 360, height: 640, theme: 'dark', reducedMotion: true }, async (h) => {
   await h.tap(h.page.locator('.od-town'));
   await h.tap(h.page.getByRole('button', { name: 'Użyj mojej lokalizacji' }));

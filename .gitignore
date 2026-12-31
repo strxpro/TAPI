@@ -53,3 +53,6 @@ tests/e2e/.artifacts/
 
 dist-pokaz/
 dist-expo-go/
+
+# Python tools
+__pycache__/

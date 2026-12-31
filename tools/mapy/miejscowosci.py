@@ -10,7 +10,7 @@ TOWNS = {
     'pl-skoczow': {
         'center': (49.8012, 18.7885),
         # Down to the by-road at Wiślica in the south-east, where Truckbar stands.
-        'reach': (0.9, 1.1, 1.9, 1.75),
+        'reach': (0.9, 1.1, 2.03, 1.9),
         'river': 34,
         'grid': 3,
         'houses': (3, 30),
@@ -35,10 +35,11 @@ TOWNS = {
     'pl-krakow': {
         # Between the old town, Kazimierz and Podgórze.
         'center': (50.0545, 19.9425),
-        'reach': (0.95, 1.55, 1.7, 2.1),
+        # West to Karma in Krupnicza, east to the Emalia factory in Zabłocie, each with 300 m of streets behind it.
+        'reach': (1.16, 1.55, 1.84, 2.1),
         'river': 95,
-        'grid': 6,
-        'houses': (7, 130),
+        'grid': 7,
+        'houses': (9, 180),
     },
     'it-bologna': {
         'center': (44.4940, 11.3435),

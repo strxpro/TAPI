@@ -21,7 +21,7 @@ useEffect(() => { if (me) step(me); }, [me, step]);      // każde położenie z
   Łączy tylko to, co telefon naprawdę widział: przerwa, skok albo tramwaj zaczynają nową ścieżkę. `forget()` kasuje wszystko (na przykład przy usuwaniu konta).
 - Uchwyt: `flyTo(at, { zoom, ms })`, `fit(points)`, `reveal(at)`, `center()`, `zoom()`. Lot zwraca `arrived` albo `interrupted` (palec przejął). Wywołane przed startem mapy czekają na nią.
 - `padding` = miejsce zajęte przez paski i arkusz; środek mapy sam się przesuwa.
-- `town={town}` z `useTown()`: mapa tej miejscowości (bez `town` Kraków). Skoczów, Kraków, Bolonia i Santa Teresa Gallura mają środek miasta zapisany w aplikacji: widać go w pierwszej klatce i bez sieci (dalej, na kilka kilometrów, woda, zieleń i główne drogi), a żywa mapa wchodzi potem dokładnie w to samo miejsce. Inne miejscowości czekają na sieć. `preloadMini(town.id)` wczytuje paczkę wcześniej.
+- `town={town}` z `useTown()`: mapa tej miejscowości (bez `town` Kraków). Skoczów, Cieszyn (z czeskim brzegiem Olzy), Pszczyna, Kraków, Bolonia i Santa Teresa Gallura mają środek miasta zapisany w aplikacji: widać go w pierwszej klatce i bez sieci (dalej, na kilka kilometrów, woda, zieleń i główne drogi), a żywa mapa wchodzi potem dokładnie w to samo miejsce. Inne miejscowości czekają na sieć. `preloadMini(town.id)` wczytuje paczkę wcześniej.
 - `live={false}`: zostaje sama mapa z aplikacji (zwykłe płótno, bez WebGL). Jeździ do pinezek i słucha palców tak samo, tylko kończy się tam, gdzie wycinek. `fixed`: palec dotyka pinezek, ale nie przesuwa mapy.
 - `picker={{ onPick }}`: ustawianie drzwi lokalu, pinezka stoi, mapa jeździ. Lodu i lokali wtedy nie ma.
 - `route={{ kind: 'straight', points }}` zawsze mówi „w linii prostej”. `walk` tylko z prawdziwej usługi tras.
@@ -60,7 +60,7 @@ const piece = useRef<PieceHandle>(null);
 - Słaby telefon, brak WebGL lub `quality="still"` = zdjęcie w tej samej pozie, z tym samym kodem. `standStill(print)` daje sam adres zdjęcia.
 
 ## Mapy w aplikacji
-`src/view/assets/mapy/<miejscowość>.ts`, każda to osobna paczka na żądanie. Powstają z OpenStreetMap (licencja ODbL, podpis zawsze na mapie) poleceniem z `tools/mapy/README.md`. Nowa miejscowość = wpis w `tools/mapy/miejscowosci.py`, wycięcie, linijka w `src/view/map/minis.ts` i w `cities.ts`.
+`src/view/assets/mapy/<miejscowość>.ts`, każda to osobna paczka na żądanie. Powstają z OpenStreetMap (licencja ODbL, podpis zawsze na mapie) poleceniem z `tools/mapy/README.md`. Nowa miejscowość = wpis w `tools/mapy/miejscowosci.py`, wycięcie, linijka w `src/view/map/minis.ts` i w `cities.ts`. Test pilnuje, że każdy lokal z listy ma dookoła 300 m ulic: gdy dojdzie dalszy, powiększ `reach`. `grid` i `houses` decydują o wadze (Kraków ok. 88 kB w pliku, Pszczyna 37).
 
 ## Pamięć grafiki
 Naraz rysuje jeden obraz WebGL. Nowszy zabiera miejsce starszemu, a po jego zamknięciu starszy wraca w to samo miejsce. Po 5 s poza ekranem lub w tle pamięć jest oddana. Ktoś trzeci z WebGL: `holdGl({ take, drop })` z `src/view/map`.
