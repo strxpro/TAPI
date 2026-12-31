@@ -15,6 +15,23 @@ TOWNS = {
         'grid': 3,
         'houses': (3, 30),
     },
+    'pl-cieszyn': {
+        # Between the market and the castle hill. The Olza runs 500 m to the west: both banks are here, with the station and the
+        # square of Český Těšín, or the town would end in the middle of its own bridge.
+        'center': (49.7487, 18.6300),
+        'reach': (1.25, 1.2, 1.2, 1.3),
+        'river': 34,
+        'grid': 5,
+        'houses': (5, 60),
+    },
+    'pl-pszczyna': {
+        # The market and the castle. In the west the park with the bison, in the east the open-air museum and the station.
+        'center': (49.9783, 18.9418),
+        'reach': (1.15, 1.0, 1.1, 1.1),
+        'river': 12,
+        'grid': 4,
+        'houses': (4, 40),
+    },
     'pl-krakow': {
         # Between the old town, Kazimierz and Podgórze.
         'center': (50.0545, 19.9425),
@@ -27,8 +44,8 @@ TOWNS = {
         'center': (44.4940, 11.3435),
         'reach': (1.35, 1.1, 1.25, 1.25),
         'river': 12,
-        'grid': 6,
-        'houses': (7, 130),
+        'grid': 8,
+        'houses': (12, 300),
     },
     'it-santa-teresa-gallura': {
         'center': (41.2405, 9.1885),

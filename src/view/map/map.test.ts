@@ -10,7 +10,9 @@ import { GUEST_DARK, GUEST_LIGHT, VEIL } from './colors';
 import { LOOK } from './ice';
 import { DATA as bologna } from '../assets/mapy/it-bologna';
 import { DATA as santaTeresa } from '../assets/mapy/it-santa-teresa-gallura';
+import { DATA as cieszyn } from '../assets/mapy/pl-cieszyn';
 import { DATA as krakow } from '../assets/mapy/pl-krakow';
+import { DATA as pszczyna } from '../assets/mapy/pl-pszczyna';
 import { DATA as skoczow } from '../assets/mapy/pl-skoczow';
 import { cityOf } from './cities';
 import { atZoom, coversMini, eachShape, FILLED, projectMini, unitsOf, type Group, type MiniData } from './mini';
@@ -125,7 +127,7 @@ test('every name on the map can be read on every field it may lie on, also under
   }
 });
 
-const TOWNS = { 'pl-krakow': krakow, 'pl-skoczow': skoczow, 'it-bologna': bologna, 'it-santa-teresa-gallura': santaTeresa };
+const TOWNS = { 'pl-krakow': krakow, 'pl-skoczow': skoczow, 'pl-cieszyn': cieszyn, 'pl-pszczyna': pszczyna, 'it-bologna': bologna, 'it-santa-teresa-gallura': santaTeresa };
 test('mapy w aplikacji: każda ma ulice, domy, wodę i zieleń wokół środka swojej miejscowości', () => {
   for (const [id, data] of Object.entries(TOWNS)) {
     const count: Partial<Record<Group, number>> = {};

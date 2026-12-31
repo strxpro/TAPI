@@ -4,6 +4,8 @@ import { openMini, type Mini, type MiniData } from './mini';
 const PACKS: Record<string, () => Promise<{ DATA: MiniData }>> = {
   'pl-krakow': () => import('../assets/mapy/pl-krakow'),
   'pl-skoczow': () => import('../assets/mapy/pl-skoczow'),
+  'pl-cieszyn': () => import('../assets/mapy/pl-cieszyn'),
+  'pl-pszczyna': () => import('../assets/mapy/pl-pszczyna'),
   'it-bologna': () => import('../assets/mapy/it-bologna'),
   'it-santa-teresa-gallura': () => import('../assets/mapy/it-santa-teresa-gallura'),
 };

@@ -79,7 +79,7 @@ test('bez sieci: na żywej mapie leży prawdziwe miasto, z rzeką', { view, offl
   expect(blue - r).toBeGreaterThan(80);
 });
 
-for (const [town, path] of Object.entries({ Skoczów: 'pl-skoczow', Kraków: 'pl-krakow', Bolonia: 'it-bologna', 'Santa Teresa Gallura': 'it-santa-teresa-gallura' })) {
+for (const [town, path] of Object.entries({ Skoczów: 'pl-skoczow', Cieszyn: 'pl-cieszyn', Pszczyna: 'pl-pszczyna', Kraków: 'pl-krakow', Bolonia: 'it-bologna', 'Santa Teresa Gallura': 'it-santa-teresa-gallura' })) {
   test(`mapa jest, zanim obudzi się żywa: ${town}`, { view, offline: true, path: `/?town=${path}&zoom=15&live=0&pins=3` }, async (h) => {
     await h.wait(400);
     // Streets, houses and gardens, not one empty field: many colours on one line across the screen.

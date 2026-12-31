@@ -11,6 +11,8 @@ export interface TownAt extends LatLng {
 const KNOWN: Record<string, Pick<City, 'center' | 'zoom' | 'riverM'>> = {
   'pl-krakow': { center: { lat: 50.0565, lng: 19.9415 }, zoom: 13.6, riverM: 95 },
   'pl-skoczow': { center: { lat: 49.8012, lng: 18.7885 }, zoom: 14.8, riverM: 34 },
+  'pl-cieszyn': { center: { lat: 49.7487, lng: 18.63 }, zoom: 14.6, riverM: 34 },
+  'pl-pszczyna': { center: { lat: 49.9783, lng: 18.9418 }, zoom: 14.6, riverM: 12 },
   'it-bologna': { center: { lat: 44.494, lng: 11.3435 }, zoom: 14, riverM: 12 },
   'it-santa-teresa-gallura': { center: { lat: 41.2405, lng: 9.1885 }, zoom: 14.8, riverM: 12 },
 };
