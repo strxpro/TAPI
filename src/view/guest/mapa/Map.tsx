@@ -8,7 +8,7 @@ import type { EventCard, LatLng, Town, VenuePin } from '../../api/contract';
 import { onBack, open, storage } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { Button, feel, Icon, Person, PinShape, Screen, Wycinek } from '../../kit';
-import { cityOf, CityMap, type CityMapHandle, type MapMarker, type MapPin, type PinState } from '../../map';
+import { cityOf, CityMap, useTrail, type CityMapHandle, type MapMarker, type MapPin, type PinState } from '../../map';
 import { calm } from '../../motion';
 import { router, sheets, useNav } from '../../shell/app';
 import { useLight } from '../../shell/light';
@@ -95,6 +95,11 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
   const [ready, setReady] = useState(false);
   const going = useGoing();
   const { me, busy: locating, ask } = useMe(town, active);
+  // Walking breaks the ice too. The path stays on this phone.
+  const { trail, step, forget } = useTrail(myId);
+  useEffect(() => {
+    if (me) step(me);
+  }, [me, step]);
   /** Nearest to what, until the guest is on the map: the middle of the town, or what the finger has brought into the middle. */
   const [base, setBase] = useState<LatLng | null>(null);
   /** What the phone keeps for itself: above the screen, and under the menu together with the menu. */
@@ -159,10 +164,9 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, middleId]);
 
-  const { fog, bursts, busy: opening } = useNews(fogSeen, myId, { ready: ready && active && settled && !dialing && !going, map });
+  const { fog, busy: opening } = useNews(fogSeen, myId, { ready: ready && active && settled && !dialing && !going, map });
   const nobody = isEvents || Boolean(going);
   const markers = useMemo((): MapMarker[] => [
-    ...bursts,
     ...(nobody ? NOBODY : friends.map(({ venue, lat, lng, people }) => ({
       id: `friends-${venue.id}`, lat, lng, anchor: 'bottom' as const,
       node: (
@@ -173,7 +177,7 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
     }))),
     ...(going ? [{ id: 'goal', lat: going.lat, lng: going.lng, anchor: 'bottom' as const, node: <span className="map-goal"><PinShape size={54} /><Icon name="flag" size={24} weight={2.1} /></span> }] : NOBODY),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  ], [bursts, friends, nobody, going, middleId, pose]);
+  ], [friends, nobody, going, middleId, pose]);
 
   /* ── choosing ── */
 
@@ -287,6 +291,7 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
   const uncovered = async () => {
     const answer = await sheets.ask('uncovered', {});
     if (!answer) return;
+    if (answer.forget) return forget();
     setFilter(NO_FILTER);
     setTogether(null);
     if (answer.venueId) return choose(answer.venueId);
@@ -342,7 +347,7 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
         <span ref={probe} className="map-probe" aria-hidden="true" />
         <div ref={room} className="map-room" role="group" aria-label={t('map2', { town: name })} data-own-drag="" inert={pose === 'all' && seat !== 'away'}>
           <CityMap
-            key={attempt} ref={map} className="map-city" town={town} theme={theme} locale={locale} pins={going ? NOBODY : pins} selectedId={pose === 'low' ? null : middleId} renderPin={renderPin} fog={fog} user={me} markers={markers} route={route} paused={!active || !settled}
+            key={attempt} ref={map} className="map-city" town={town} theme={theme} locale={locale} pins={going ? NOBODY : pins} selectedId={pose === 'low' ? null : middleId} renderPin={renderPin} fog={fog} trail={trail} user={me} markers={markers} route={route} paused={!active || !settled}
             padding={{ top, bottom, left: 0, right: 0 }} {...(view.current && { start: view.current })}
             onMove={({ center, zoom, byHand }) => {
               view.current = { ...center, zoom };

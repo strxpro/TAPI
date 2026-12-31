@@ -10,7 +10,7 @@ declare module '../../shell/sheets' {
     /** On foot, by bike, by car or by tram, in the maps of the phone, or the direction on our own map. */
     way: { params: LatLng & { name: string; distanceM: number | null }; result: void };
     /** „Twoja mapa”: how much of the town is out of the ice. A place or a district is an answer: the map goes there. */
-    uncovered: { params: Record<never, never>; result: { district: string; venueId?: undefined } | { venueId: Id; district?: undefined } };
+    uncovered: { params: Record<never, never>; result: { district?: string; venueId?: Id; /** The path of my walks has been wiped. */ forget?: true } };
     'map-filters': { params: { filter: Filter }; result: Filter };
     /** Friends who say they are somewhere now. The answer: whose place the map should show. */
     'map-friends': { params: Record<never, never>; result: { venueId: Id } };

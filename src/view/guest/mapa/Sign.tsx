@@ -71,7 +71,7 @@ export const Sign = memo(function Sign({ spot, form, count, others }: { spot: Sp
         <span className="sign-plate">
           <b>{spot.name}</b>
           {form === 'door' ? <em>{t('enter')}<Icon name="next" size={13} weight={2.8} /></em> : null}
-          {form === 'chosen' ? null : <small>{[spot.sponsored ? t('ad') : null, spot.rating && form === 'photo' ? `★ ${spot.rating}` : null, spot.open ? null : t('closed'), form === 'door' && spot.open ? spot.note : null].filter(Boolean).join(' · ')}</small>}
+          {form === 'chosen' ? <small>{spot.sponsored ? t('ad') : null}</small> : <small>{[spot.sponsored ? t('ad') : null, spot.rating && form === 'photo' ? `★ ${spot.rating}` : null, spot.open ? null : t('closed'), form === 'door' && spot.open ? spot.note : null].filter(Boolean).join(' · ')}</small>}
         </span>
       ) : null}
     </span>

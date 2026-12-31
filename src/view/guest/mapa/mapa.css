@@ -81,17 +81,6 @@
 .go-do { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
 .go-do > .k-button { flex: 1; }
 
-/* ── light on what has just come out of the fog ── */
-.burst { position: relative; display: block; width: 0; height: 0; pointer-events: none; }
-.burst > svg { position: absolute; left: -60px; top: -63px; color: var(--full); opacity: 0; animation: burst-ring 1200ms var(--wait) var(--ease) both; }
-.burst > svg:nth-child(2) { color: var(--white); animation-delay: calc(var(--wait) + 130ms); }
-.burst > svg:nth-child(3) { color: var(--glow); animation-delay: calc(var(--wait) + 260ms); }
-.burst > i { position: absolute; left: -2.5px; top: 0; width: 5px; height: 34px; transform-origin: 50% 0; }
-.burst > i::before { content: ''; display: block; width: 5px; height: 34px; border-radius: 3px; background: var(--full); opacity: 0; animation: burst-ray 900ms calc(var(--wait) + 80ms) var(--ease) both; }
-.burst > i:nth-of-type(even)::before { background: var(--white); }
-@keyframes burst-ring { 0% { opacity: 0; transform: scale(.1); } 18% { opacity: 1; } 100% { opacity: 0; transform: scale(2.7); } }
-@keyframes burst-ray { 0% { opacity: 0; transform: translateY(18px) scaleY(.1); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(128px) scaleY(1); } }
-
 /* ── sheets ── */
 .where { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 6px 0 4px; }
 .where-sign { position: relative; display: grid; place-items: center; color: var(--full); }
@@ -139,5 +128,5 @@
 
 @keyframes map-in { from { opacity: 0; transform: translateY(12px); } }
 @keyframes map-ping { from { transform: scale(1); opacity: .9; } to { transform: scale(1.6); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .go { animation: none; } .map-round[data-busy]::after { animation: none; } .burst { display: none; } }
+@media (prefers-reduced-motion: reduce) { .go { animation: none; } .map-round[data-busy]::after { animation: none; } }
 @media (max-width: 374px) { .map-kinds > button { flex-basis: 44px; } .map-list { padding: 0 10px; gap: 6px; } }

@@ -1,11 +1,12 @@
 /** „Twoja mapa”: how many places of the town are already mine, which ones still lie under the ice, the numbers behind it and the districts one by one. */
 import { useEffect, useId, useMemo, useState, type CSSProperties } from 'react';
-import { districtAt, metresBetween, useQuery, useTown, type Here } from '../../api';
+import { districtAt, metresBetween, useQuery, useSession, useTown, type Here } from '../../api';
+import { useTrail } from '../../map';
 import type { VenuePin } from '../../api/contract';
 import { POINTS } from '../../config/business';
 import { location } from '../../feel/bridge';
 import { useFormat, useT } from '../../i18n/core';
-import { Button, feel, Icon, Okno, PIN, pinPath } from '../../kit';
+import { Button, feel, Icon, Okno, PIN, pinPath, say, TextButton } from '../../kit';
 import { router } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
 import { barwa } from '../../theme';
@@ -43,6 +44,7 @@ export default function Uncovered({ close }: SheetProps<'uncovered'>) {
   const { quarters, places, share } = useDiscovery(pins);
   const my = useQuery('map.stats', { town: town.id }).data?.my;
   const here = useHere();
+  const { trail, forget } = useTrail(useSession()?.me?.id ?? null);
   const name = f.pick(town.name);
   const district = useMemo(() => (here ? districtAt(here, pins) : null), [here, pins]);
   const album = useMemo(() => {
@@ -75,6 +77,12 @@ export default function Uncovered({ close }: SheetProps<'uncovered'>) {
   const tap = () => {
     close();
     router.select('guest.tap');
+  };
+  const wipe = () => {
+    feel('cofnij');
+    forget();
+    say(t('trailGone'));
+    close({ forget: true });
   };
   const pinOf = (pin: VenuePin) => (
     <li key={pin.id}>
@@ -115,6 +123,7 @@ export default function Uncovered({ close }: SheetProps<'uncovered'>) {
           </div>
         </section>
       ) : null}
+      <p className="un-hint un-trail">{t('trail')}{trail.length ? <TextButton onPress={wipe}>{t('trailWipe')}</TextButton> : null}</p>
     </div>
   );
 }
