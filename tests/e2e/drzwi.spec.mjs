@@ -68,12 +68,13 @@ test('„Mam już konto”: zły adres mówi, co poprawić; wstecz wraca do powi
   await greeted(h);
 });
 
-test('pierwsze kroki: pinezka prowadzi po pięciu ekranach, krok liczy się po obejrzeniu, a potem jej nie ma', first, async (h) => {
+test('pierwsze kroki: zakładka sama mówi, co dalej, krok liczy się po obejrzeniu, a potem jest spokój', first, async (h) => {
   await greeted(h);
   await h.page.getByRole('button', { name: 'Pomiń', exact: true }).tap();
   const line = h.page.locator('.wk-line[data-open]');
-  await expect(line).toContainText('1/5');
-  // Another way than the pin counts too.
+  // The words of the welcome go first: one thing is said at a time.
+  await expect(line).toContainText('Krok 1 z 5', { timeout: 9000 });
+  // Another way than the hill counts too.
   await h.page.locator('[data-tab="guest.map"]').tap();
   await expect(screen(h, 'guest.map')).toBeVisible();
   await h.page.locator('[data-tab="guest.city"]').tap();
@@ -81,7 +82,7 @@ test('pierwsze kroki: pinezka prowadzi po pięciu ekranach, krok liczy się po o
   await line.getByRole('button').first().tap();
   await expect(h.page.locator('.sheet[data-sheet=town]')).toBeVisible();
   await h.emit('back', {});
-  await expect(line).toContainText('3/5', { timeout: 9000 });
+  await expect(line).toContainText('Krok 3 z 5', { timeout: 9000 });
   await line.getByRole('button', { name: 'Pomiń pierwsze kroki' }).tap();
   await expect(h.page.locator('.wk')).toHaveCount(0);
   await h.restart('recovered');

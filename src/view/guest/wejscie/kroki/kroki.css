@@ -1,32 +1,17 @@
-/* The pin of the first steps and its one line, over the real screens. */
-.wk { position: absolute; z-index: 3; inset: 0; overflow: clip; pointer-events: none; }
+/* The first steps: a tab of the menu swells and carries one line. It comes from behind the menu and never stands on the page. */
+.wk { position: absolute; z-index: 3; inset: 0; overflow: clip; pointer-events: none; color: var(--onfull); }
 .wk[hidden] { display: none; }
-.wk > * { pointer-events: auto; touch-action: none; }
-/* One thing at a time: the pin opens into its line, and on a page that is being read there is neither. */
-.wk-pin { transition: transform 620ms cubic-bezier(0.32, 1.28, 0.42, 1), opacity 140ms linear, visibility 0s 140ms; }
-.wk-line[data-open] ~ .wk-pin, .wk[data-quiet] > .wk-pin { opacity: 0; visibility: hidden; }
-.wk-pin { position: absolute; left: 0; top: 0; padding: 0; outline: 0; }
-/* A finger is wider than the pin. */
-.wk-pin::after { content: ''; position: absolute; inset: -4px; }
-.wk-pin svg { display: block; overflow: visible; transform-origin: 50% 100%; animation: wk-hop 760ms cubic-bezier(0.3, 0.9, 0.4, 1) both; }
-.wk-pin:active svg { scale: 0.9; }
-.wk-pin path { fill: var(--full); stroke: var(--black); stroke-width: 5px; paint-order: stroke; }
-.wk-pin .wk-t { fill: var(--black); stroke: none; }
-@keyframes wk-hop { 0% { transform: none; } 30% { transform: translateY(-46px) rotate(-14deg) scale(0.96, 1.06); } 62% { transform: translateY(0) rotate(0) scale(1.14, 0.84); } 80% { transform: translateY(-9px) scale(0.98, 1.03); } }
-.wk-line {
-  position: absolute; left: 12px; right: 12px; width: fit-content; display: flex; align-items: center; border-radius: 24px; background: var(--full); color: var(--onfull);
-  transform: scale(0.12); opacity: 0; visibility: hidden; transition: transform 240ms var(--ease), opacity 160ms linear 60ms, visibility 0s 240ms;
-}
-.wk-line[data-open] { transform: none; opacity: 1; visibility: visible; transition: transform 460ms cubic-bezier(0.3, 1.32, 0.45, 1), opacity 90ms linear, visibility 0s; }
-.wk-go { flex: 1; min-width: 0; min-height: 48px; display: flex; align-items: center; gap: 9px; padding: 7px 0 7px 18px; text-align: left; color: inherit; transition: transform 180ms var(--ease); }
-.wk-go:last-child { padding-right: 18px; }
-.wk-go:active:not([aria-disabled]) { transform: scale(0.98); }
-.wk-go b { min-width: 0; font: 850 1.0625rem/1.12 var(--font-head); letter-spacing: -0.02em; overflow-wrap: anywhere; text-wrap: balance; }
-.wk-go small { flex: none; font-size: var(--t-small); font-weight: 760; font-variant-numeric: tabular-nums; }
+/* The colour goes over everything, the menu too. */
+.wk[data-flood] { z-index: 9; }
+.wk-hill { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wk-hill path { fill: var(--full); }
+.wk-line { position: absolute; display: flex; align-items: center; visibility: hidden; pointer-events: none; touch-action: none; transform-origin: 50% 100%; will-change: transform, opacity; transition: visibility 0s 220ms; }
+.wk-line[data-open] { visibility: visible; pointer-events: auto; transition: none; }
+.wk-go { flex: 1; min-width: 0; min-height: 48px; display: flex; align-items: center; gap: 11px; padding: 5px 0 5px 6px; text-align: left; color: inherit; }
+.wk-go > svg { flex: none; overflow: visible; }
+.wk-go b { min-width: 0; font: 850 1.0625rem/1.14 var(--font-head); letter-spacing: -0.02em; overflow-wrap: anywhere; text-wrap: balance; }
 .wk-x { flex: none; display: grid; place-items: center; width: 46px; min-height: 48px; color: inherit; }
-.wk :focus-visible { outline: 2px solid var(--onfull); outline-offset: -3px; border-radius: 24px; }
-.wk-pin:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; border-radius: 40%; }
-@media (prefers-reduced-motion: reduce) {
-  .wk-pin, .wk-line, .wk-line[data-open] { transition: none; }
-  .wk-pin svg { animation: none; }
-}
+.wk-tab { position: absolute; width: 68px; height: 26px; pointer-events: auto; outline: 0; }
+.wk-tab::before { content: ''; position: absolute; inset: -20px 0 0; }
+.wk :focus-visible { outline: 2px solid var(--onfull); outline-offset: -3px; border-radius: 16px; }
+.wk-tab:focus-visible { outline-color: var(--ink); }

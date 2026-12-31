@@ -1,61 +1,43 @@
 /**
- * The first steps on the real screens. The pin from the greeting stands by the thing the next step is about and says it in one line;
- * a touch goes there. A step counts when the person has been there, whichever way they came, in any order.
+ * The first steps on the real screens. Nothing flies over them: the tab the next step is about swells by itself, a hill of its colour
+ * with one line on it. A touch goes there, a pull floods the screen with that colour and opens the new screen in it. A step counts when
+ * the person has been there, whichever way they came, in any order.
  */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { useTown } from '../../../api/towns/useTown';
 import { useT } from '../../../i18n/core';
-import { feel, Icon, PIN, pinPath, hush, say } from '../../../kit';
+import { feel, Icon, hush, say, windowPath } from '../../../kit';
 import { swallowClick } from '../../../kit/swallow';
+import { calm, clamp, lerp, onDraw, smooth, Speed, Spring, SPRINGS } from '../../../motion';
 import { router, sheets, useNav } from '../../../shell/app';
 import { screenOn } from '../../../shell/router';
-import { barwa, type Barwa } from '../../../theme';
+import { barwa } from '../../../theme';
 import { burst } from '../start/burst';
-import { T } from '../start/Pin';
+import { Layers } from '../start/Layers';
+import { pulled } from '../start/pour';
 import { copy } from './copy';
 import './kroki.css';
 
 type Id = 'town' | 'map' | 'tap' | 'plan' | 'crew';
-interface One { id: Id; hue: Barwa; /** Being there is the step. */ screen?: string; /** What the pin points at; the first that is on the screen. */ at: readonly string[]; go(): void }
+interface One { id: Id; hue: number; /** Being there is the step. */ screen?: string; /** The tab that swells: the one that leads there. */ tab: string; /** It opens over the screen, so there is nothing to flood. */ over?: true; go(): void }
 const LAYER = '.layer:not([data-away])';
-const tab = (name: string) => `.nav-tab[data-tab="${name}"]`;
 const STEPS: readonly One[] = [
-  { id: 'town', hue: 92, at: [`${LAYER} .od-town`, tab('guest.city')], go: () => void sheets.open('town', {}) },
-  { id: 'map', hue: 37, screen: 'guest.map', at: [tab('guest.map')], go: () => router.select('guest.map') },
-  { id: 'tap', hue: 355, screen: 'guest.tap', at: [tab('guest.tap')], go: () => router.select('guest.tap') },
-  { id: 'plan', hue: 232, screen: 'guest.planner', at: [tab('guest.city')], go: () => router.open({ name: 'guest.planner', params: {} }, { tab: 'guest.city' }) },
-  { id: 'crew', hue: 293, screen: 'guest.crew', at: [tab('guest.crew')], go: () => router.select('guest.crew') },
+  { id: 'town', hue: 355, tab: 'guest.city', over: true, go: () => void sheets.open('town', {}) },
+  { id: 'map', hue: 232, screen: 'guest.map', tab: 'guest.map', go: () => router.select('guest.map') },
+  { id: 'tap', hue: 92, screen: 'guest.tap', tab: 'guest.tap', go: () => router.select('guest.tap') },
+  { id: 'plan', hue: 293, screen: 'guest.planner', tab: 'guest.city', go: () => router.open({ name: 'guest.planner', params: {} }, { tab: 'guest.city' }) },
+  { id: 'crew', hue: 125, screen: 'guest.crew', tab: 'guest.crew', go: () => router.select('guest.crew') },
 ];
-const SIZE = 46;
-/** The line folds back into the pin by itself, so that it never stands in the way. */
+const HUES = STEPS.map(({ hue }) => hue);
+/** The line folds back into its tab by itself, so that it never stands in the way. */
 const READ = 7000;
-/** What a screen is there for. Neither the line nor the pin comes nearer to it than `AIR`. */
-const MAIN = `${LAYER} :is(.k-button, .sk-pin, .sk-mark, .od-do, .od-unfold, [data-part=word], .zn-door button, .k-field, input)`;
-/** Words that are read: the small pin does not stand on them. */
-const TEXT = 'p, h1, h2, h3, small, label';
-const WORDS = `${LAYER} :is(${TEXT})`;
-const AIR = 12;
-const LINE = 48;
-/** From the menu up to the line. Two rows of words stand higher: the open tab rises over the menu and would cover the lower one. */
-const OVER = 4;
-const TWO_ROWS = 14;
-
-/** Where a thing really lies: words line by line, because their box is as wide as the page. */
-function boxesOf(one: Element): DOMRect[] {
-  if (!one.matches(TEXT)) return [one.getBoundingClientRect()];
-  const words = document.createRange();
-  words.selectNodeContents(one);
-  return [...words.getClientRects()];
-}
-
-/** The nearest free height for something `h` tall, from `y` (its lower edge) upwards. `null`: there is none near the thumb. */
-function clearOf(y: number, h: number, x: [number, number], frame: DOMRect, of = MAIN): number | null {
-  const taken = [...document.querySelectorAll(of)].flatMap(boxesOf).filter(({ width, height }) => width > 0 && height > 0);
-  for (let low = y; low > frame.height * 0.55; low -= 8) {
-    if (!taken.some((one) => one.left - frame.left < x[1] + AIR && one.right - frame.left > x[0] - AIR && one.top - frame.top < low + AIR && one.bottom - frame.top > low - h - AIR)) return low;
-  }
-  return null;
-}
+const SLOP = 7;
+/** From here on letting go means going there. */
+const ENOUGH = 0.3;
+/** How high the tab swells when it only waits, px. */
+const WAITS = 13;
+/** On the way: the colour has to be everywhere before the screen changes under it, ms. */
+const UNDER = 220;
 
 export interface KrokiProps {
   /** Nothing else is on the glass: no sheet, no welcome, no move between screens. */
@@ -65,18 +47,23 @@ export interface KrokiProps {
   onSave(done: string): void;
   onEnd(): void;
 }
+interface Place { /** The middle of the tab, and the edge of the menu. */ x: number; y: number; w: number; h: number }
+/** The tab that is lit stands this much above the menu: the words stay over it, px. */
+const LIT = 15;
 
 export default function Kroki({ shown, saved, onSave, onEnd }: KrokiProps) {
   const t = useT(copy);
   const { nav, transition } = useNav();
   const { source } = useTown();
   const box = useRef<HTMLDivElement>(null);
+  const line = useRef<HTMLDivElement>(null);
   const [done, setDone] = useState<readonly string[]>(() => saved.split(',').filter(Boolean));
   const [open, setOpen] = useState(false);
-  const cameOut = useRef(0);
-  const [place, setPlace] = useState<{ x: number; y: number; up: boolean; /** The lower edge of the line, how far from the right edge it ends, and how wide the screen is. */ line: number; right: number; wide: number } | null>(null);
+  const [place, setPlace] = useState<Place | null>(null);
   /** The person reads the page: nothing of ours on it until they go somewhere else. */
   const [quiet, setQuiet] = useState(false);
+  /** The colour that is on its way over the screen. It stays the same while the step under it has already changed. */
+  const [flood, setFlood] = useState<number | null>(null);
   const now = STEPS.find(({ id }) => !done.includes(id));
 
   const tick = useCallback((id: Id) => setDone((all) => (all.includes(id) ? all : [...all, id])), []);
@@ -104,41 +91,22 @@ export default function Kroki({ shown, saved, onSave, onEnd }: KrokiProps) {
     if (here) tick(here.id);
   }, [top, transition, tick]);
 
-  /* ─── where the pin stands ─── */
+  /* ─── where it swells ─── */
   const target = now ?? STEPS[0]!;
   useLayoutEffect(() => {
     if (!shown) return;
     const look = () => {
-      const el = box.current;
-      if (!el) return;
-      const thing = target.at.map((name) => document.querySelector(name)).find((found) => found && found.getBoundingClientRect().width > 0);
-      const [frame, at] = [el.getBoundingClientRect(), thing?.getBoundingClientRect()];
-      if (!at) return;
-      const up = at.top - frame.top < frame.height / 2;
-      const x = at.left - frame.left + (up ? Math.min(at.width / 2, 48) : at.width / 2);
-      const y = (up ? at.bottom : at.top) - frame.top;
-      if (up) return setPlace({ x, y, up, line: y, right: AIR, wide: frame.width });
-      const high = SIZE * PIN + 4;
-      // By its tab, else at an edge of the screen, else a little higher.
-      const spot = [x, frame.width - SIZE / 2 - AIR, SIZE / 2 + AIR].find((one) => clearOf(y, high, [one - SIZE / 2, one + SIZE / 2], frame, `${MAIN}, ${WORDS}`) === y);
-      const pinY = spot === undefined ? clearOf(y, high, [x - SIZE / 2, x + SIZE / 2], frame) ?? y : y;
-      // A round button at the right leaves it the rest of the width; otherwise it goes up until nothing important lies under it.
-      const beside = [...document.querySelectorAll(MAIN)].map((one) => one.getBoundingClientRect()).filter((one) => one.width > 0 && one.top - frame.top < y - OVER + AIR && one.bottom - frame.top > y - OVER - LINE - AIR).map(({ left }) => left - frame.left);
-      const end = Math.min(frame.width, ...beside);
-      const low = end > frame.width * 0.7 ? y - OVER : clearOf(y - OVER, LINE, [AIR, frame.width - AIR], frame) ?? y - OVER;
-      setPlace({ x: spot ?? x, y: pinY, up, line: low, right: low === y - OVER && end > frame.width * 0.7 && end < frame.width ? frame.width - end + AIR : AIR, wide: frame.width });
+      const [frame, tab, menu] = [box.current?.parentElement?.getBoundingClientRect(), document.querySelector(`.nav-tab[data-tab="${target.tab}"]`)?.getBoundingClientRect(), document.querySelector('.nav')?.getBoundingClientRect()];
+      if (!frame || !tab?.width || !menu) return setPlace(null);
+      const next = { x: tab.left + tab.width / 2 - frame.left, y: menu.top - frame.top, w: frame.width, h: frame.height };
+      setPlace((old) => (old && old.x === next.x && old.y === next.y && old.w === next.w && old.h === next.h ? old : next));
     };
     look();
     // The screen may still be coming in.
     const later = setTimeout(look, 500);
     addEventListener('resize', look);
     return () => { clearTimeout(later); removeEventListener('resize', look); };
-  }, [shown, target, top, quiet]);
-  const [tall, setTall] = useState(false);
-  useLayoutEffect(() => {
-    const high = box.current?.querySelector<HTMLElement>('.wk-line')?.offsetHeight;
-    if (high) setTall(high > LINE + 1);
-  });
+  }, [shown, target, top]);
   useEffect(() => {
     setQuiet(false);
     const scrolled = (event: Event) => {
@@ -151,15 +119,71 @@ export default function Kroki({ shown, saved, onSave, onEnd }: KrokiProps) {
     return () => { clearTimeout(from); document.removeEventListener('scroll', scrolled, true); };
   }, [top, target]);
 
+  /* ─── the hill ─── */
+  const live = useRef({ up: new Spring(0, SPRINGS.gum), pull: new Spring(0, SPRINGS.flood), hole: new Spring(0, { k: 62, c: 15 }), press: new Spring(0, SPRINGS.gum), x: 0, high: 56, place: null as Place | null }).current;
+  live.place = place;
+  /** Half of the hill, and its middle: never so near the edge that the words would leave the glass. */
+  const half = place ? Math.min(168, place.w * 0.43) : 0;
+  const middle = place ? clamp(place.x, half * 0.86 + 8, place.w - half * 0.86 - 8) : 0;
+  const paths = useRef<{ hill: SVGPathElement | null; flood: SVGPathElement | null }>({ hill: null, flood: null }).current;
+  useLayoutEffect(() => {
+    const draw = () => {
+      const { place: at, up, pull, hole } = live;
+      if (!at || !paths.hill || !paths.flood) return;
+      const u = Math.max(0, up.p);
+      const grown = clamp(u - 1, 0, 1.15);
+      const high = Math.max(0, u < 1 ? u * WAITS : lerp(WAITS, live.high, grown) - live.press.p * 6);
+      const wide = lerp(34, half, Math.min(1, grown));
+      const from = lerp(at.x, middle, Math.min(1, grown));
+      let d = `M-9 ${at.y + 40}`;
+      for (let i = 0; i <= 64; i++) {
+        const x = lerp(-9, at.w + 9, i / 64);
+        // Flat at the top, where the words are; over its own tab it is a little higher.
+        const y = high * Math.exp(-(Math.abs((x - from) / wide) ** lerp(2, 5, Math.min(1, grown)))) + grown * 9 * Math.exp(-(((x - at.x) / 40) ** 2));
+        d += `L${x.toFixed(1)} ${(at.y + 1.5 - y).toFixed(1)}`;
+      }
+      paths.hill.setAttribute('d', `${d}L${at.w + 9} ${at.y + 40}Z`);
+      const p = clamp(pull.p, 0, 1);
+      paths.flood.style.visibility = p > 0.001 ? 'visible' : 'hidden';
+      paths.hill.style.visibility = hole.p > 0 ? 'hidden' : 'visible';
+      if (hole.p > 0) {
+        const q = clamp(hole.p, 0, 1);
+        const pin = { x: live.x - 28, y: at.y - 70, w: 56, h: 60 };
+        paths.flood.setAttribute('d', `M0 0H${at.w}V${at.h}H0Z${windowPath({ x: lerp(pin.x, 0, q), y: lerp(pin.y, 0, q), w: lerp(pin.w, at.w, q), h: lerp(pin.h, at.h, q) }, smooth(q, 0.45, 0.98), 0)}`);
+      } else if (p > 0.001) paths.flood.setAttribute('d', pulled(p, at, at.y - live.high, live.x));
+      if (line.current) {
+        line.current.style.transform = `translateY(${((1 - Math.min(1, grown)) * 26 - p * 90 + live.press.p * 5).toFixed(1)}px) scale(${(0.86 + 0.14 * Math.min(1.08, grown)).toFixed(3)})`;
+        line.current.style.opacity = clamp(smooth(grown, 0.45, 0.9) * (1 - p * 3.2), 0, 1).toFixed(2);
+      }
+    };
+    draw();
+    return onDraw(draw);
+  }, [half, middle, place]);
+  const seen = shown && place !== null;
+  useLayoutEffect(() => {
+    // How high it has to be for these words at this size of letters.
+    const tall = line.current?.offsetHeight;
+    if (tall) live.high = tall + LIT + 11;
+    live.up.to(!seen || quiet ? 0 : open ? 2 : 1);
+  }, [seen, quiet, open, target, half]);
+
   /* ─── the line ─── */
+  const cameOut = useRef(0);
   useEffect(() => {
     if (!shown) return setOpen(false);
-    // On every screen but the first the person has come to see that screen: the pin only waits at the edge.
+    // On every screen but the first the person has come to see that screen: the tab only waits.
     if (now && top !== 'guest.city') return;
-    const wait = 900;
-    const first = setTimeout(() => { cameOut.current = performance.now(); setOpen(true); feel('szept'); }, wait);
-    const last = setTimeout(() => (now ? setOpen(false) : onEnd()), wait + (now ? READ : 3600));
-    return () => { clearTimeout(first); clearTimeout(last); };
+    let timer = 0;
+    const rise = () => {
+      // Something is being said there just now: one thing at a time.
+      if (document.querySelector('.k-say-one')) return void (timer = window.setTimeout(rise, 350));
+      cameOut.current = performance.now();
+      setOpen(true);
+      feel('szept');
+      timer = window.setTimeout(() => (now ? setOpen(false) : onEnd()), now ? READ : 3600);
+    };
+    timer = window.setTimeout(rise, 900);
+    return () => clearTimeout(timer);
   }, [shown, now, top, onEnd]);
   useEffect(() => {
     if (!open || !now) return;
@@ -170,7 +194,7 @@ export default function Kroki({ shown, saved, onSave, onEnd }: KrokiProps) {
   useEffect(() => {
     if (now || !shown || !place || !box.current) return;
     feel('konfetti');
-    burst(box.current, place.x, place.y - 40, { count: 20, power: 900, fan: 70, hues: [355, 232, 37, 92, 293], size: 22, ms: 1500 });
+    burst(box.current, place.x, place.y - 40, { count: 20, power: 900, fan: 70, hues: HUES, size: 22, ms: 1500 });
   }, [now, shown, place !== null]);
 
   const go = () => {
@@ -180,44 +204,96 @@ export default function Kroki({ shown, saved, onSave, onEnd }: KrokiProps) {
     setOpen(false);
     now.go();
   };
-  // A finger already on its way to a folded pin wants to read, not to leave.
-  const onPin = () => { if (!open) { feel('dotyk'); setOpen(true); } else if (performance.now() - cameOut.current > 450) go(); };
   const skip = () => { feel('cofnij'); say(t('later')); onEnd(); };
-  /** A finger that goes up or down over the line belongs to the page under it. */
-  const pull = useRef<{ y: number; page: Element | null; moved: boolean } | null>(null);
-  const onDown = (event: React.PointerEvent) => { pull.current = { y: event.clientY, page: document.querySelector(`${LAYER} [data-scroller], ${LAYER} .k-view`), moved: false }; };
-  const onMove = (event: React.PointerEvent) => {
-    const held = pull.current;
-    if (!held || (!held.moved && Math.abs(event.clientY - held.y) < 8)) return;
-    if (!held.moved) event.currentTarget.setPointerCapture(event.pointerId);
-    held.moved = true;
-    held.page?.scrollBy(0, held.y - event.clientY);
-    held.y = event.clientY;
+
+  /* ─── the thumb on the hill ─── */
+  const timers = useRef<number[]>([]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  /** All of it is that colour now: the screen changes under it, and then the colour opens. */
+  const arrive = (step: One) => {
+    feel('swiat');
+    hush();
+    live.pull.to(1);
+    timers.current.push(window.setTimeout(() => {
+      live.pull.set(1);
+      setOpen(false);
+      step.go();
+      timers.current.push(window.setTimeout(() => {
+        live.hole.set(0.001).to(1);
+        const off = onDraw(() => {
+          if (live.hole.p < 0.985) return;
+          off();
+          live.hole.set(0);
+          live.pull.set(0);
+          setFlood(null);
+        });
+      }, UNDER));
+    }, UNDER));
   };
-  const onUp = () => {
-    if (!pull.current?.moved) return void (pull.current = null);
-    pull.current = null;
-    swallowClick();
-    setOpen(false);
+  const down = (event: ReactPointerEvent<HTMLElement>) => {
+    if (event.button || !event.isPrimary || !place || !now || flood !== null) return;
+    const [x0, y0, id, step, frame] = [event.clientX, event.clientY, event.pointerId, now, box.current!.getBoundingClientRect()];
+    const reach = place.y - live.high + 30;
+    const speed = new Speed();
+    let [moved, far] = [false, false];
+    live.press.to(1);
+    const move = (at: PointerEvent) => {
+      if (at.pointerId !== id) return;
+      const up = y0 - at.clientY;
+      if (!moved) {
+        if (Math.abs(up) < SLOP) return;
+        moved = true;
+        // Down: put away. Up over a screen it floods; a sheet has nothing to flood.
+        if (up < 0) { setOpen(false); feel('cofnij'); return; }
+        if (step.over || calm()) return;
+        setFlood(step.hue);
+        feel('ugiecie');
+      }
+      if (up < 0 || step.over || calm()) return;
+      speed.add(at.clientX, at.clientY, at.timeStamp);
+      live.x = at.clientX - frame.left;
+      const p = clamp((up - SLOP) / reach, 0, 0.99);
+      live.pull.set(p);
+      if (p > ENOUGH !== far) feel((far = p > ENOUGH) ? 'prog' : 'przeskok');
+    };
+    const end = (at: PointerEvent) => {
+      if (at.pointerId !== id) return;
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
+      live.press.to(0);
+      if (!moved) return;
+      swallowClick();
+      if (y0 - at.clientY < SLOP && live.pull.p < 0.01) return setFlood(null);
+      if (step.over || calm()) return at.type === 'pointerup' ? go() : undefined;
+      const v = -speed.read(at.timeStamp).vy / reach;
+      if (at.type === 'pointerup' && live.pull.p + v * 0.2 > ENOUGH) return arrive(step);
+      feel('cofnij');
+      live.pull.to(0, Math.min(0, v));
+      timers.current.push(window.setTimeout(() => setFlood((hue) => (live.pull.t === 0 ? null : hue)), 420));
+    };
+    live.x = x0 - frame.left;
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
   };
   const n = now ? STEPS.indexOf(now) + 1 : STEPS.length;
   const words = now ? t(now.id) : t('end');
   const count = t('count', { n, all: STEPS.length });
   return (
-    <div ref={box} className="wk" hidden={!shown || !place} data-quiet={(quiet && !open) || undefined} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} {...barwa(target.hue)}>
+    <div ref={box} className="wk" hidden={!seen && flood === null} data-flood={flood === null ? undefined : ''} {...barwa(flood ?? target.hue)}>
+      <svg className="wk-hill" aria-hidden="true"><path ref={(el) => { paths.hill = el; }} /><path ref={(el) => { paths.flood = el; }} fillRule="evenodd" /></svg>
       {place ? (
         <>
-          <div className="wk-line" data-open={open || undefined} data-up={place.up || undefined} style={{ [place.up ? 'top' : 'bottom']: place.up ? place.y + 8 : `calc(100% - ${place.line - (tall ? TWO_ROWS : 0)}px)`, maxWidth: place.wide - place.right - AIR, ...(place.x > place.wide / 2 ? { left: 'auto', right: place.right } : { right: 'auto' }), transformOrigin: `${place.x > place.wide / 2 ? `calc(100% - ${place.wide - place.x - place.right}px)` : `${place.x - AIR}px`} ${place.up ? '24px' : 'calc(100% - 24px)'}` }}>
-            <button type="button" className="wk-go" aria-disabled={!now || undefined} onClick={go}>
+          <div ref={line} className="wk-line" data-open={(open && !quiet) || undefined} style={{ left: middle - half * 0.82, width: half * 1.64, bottom: place.h - place.y + LIT }} onPointerDown={down}>
+            <button type="button" className="wk-go" aria-disabled={!now || undefined} onClick={() => { if (performance.now() - cameOut.current > 350) go(); }}>
+              <Layers hues={HUES} level={() => done.length} size={24} />
               <b role="status">{words}</b>
-              {now ? <small>{n}/{STEPS.length}</small> : null}
+              {now ? <span className="k-sr">{count}</span> : null}
             </button>
             {now ? <button type="button" className="wk-x" aria-label={t('skip')} onClick={skip}><Icon name="close" size={18} weight={2.6} /></button> : null}
           </div>
-          <button type="button" className="wk-pin" aria-label={`${count}: ${words}`} aria-expanded={open} onClick={onPin}
-            style={{ transform: `translate(${place.x - SIZE / 2}px,${place.up ? place.y + 6 : place.y - SIZE * PIN - 2}px)` }} {...barwa(92)}>
-            <svg key={now?.id ?? 'end'} viewBox={`0 0 100 ${100 * PIN}`} width={SIZE} aria-hidden="true"><path d={pinPath(100)} transform={place.up ? `rotate(180 50 ${50 * PIN})` : undefined} /><path className="wk-t" d={T} /></svg>
-          </button>
+          {now && !open && !quiet ? <button type="button" className="wk-tab" aria-label={`${count}: ${words}`} aria-expanded={false} style={{ left: place.x - 34, top: place.y - 24 }} onClick={() => { feel('dotyk'); cameOut.current = performance.now(); setOpen(true); }} /> : null}
         </>
       ) : null}
     </div>

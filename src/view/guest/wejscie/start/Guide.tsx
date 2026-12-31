@@ -224,7 +224,8 @@ export function Guide({ thing, onEnd, onLeave, onBackOut }: GuideProps) {
       if (!w) return;
       if (leap && leap.part.p > 1 - THERE) return arrive(leap.to);
       const still = pos.still && !held;
-      if (!still && !pulling.current && (pos.t - pos.p) * live.dir < THERE) arrive(pos.t);
+      // With less motion it is there at once, without having moved.
+      if ((!still || (live.own === null && !held)) && !pulling.current && !leap && (pos.t - pos.p) * live.dir < THERE) arrive(pos.t);
       const p = clamp(pos.p, 0, LAST);
       const low = Math.min(LAST, Math.floor(p + 1e-4));
       const f = p - low;
@@ -428,10 +429,12 @@ export function Guide({ thing, onEnd, onLeave, onBackOut }: GuideProps) {
     ring.alone = alone;
     const since = performance.now();
     if (!alone) {
-      const up = () => {
+      const up = (event: PointerEvent) => {
         window.removeEventListener('pointerup', up);
         window.removeEventListener('pointercancel', up);
         ring.down = false;
+        // Less motion: there are no rings to wait for, so letting go opens the city.
+        if (calm()) return event.type === 'pointerup' ? hold(x, y, true) : undefined;
         // The city is there already: the finger that has opened it does not press what stands under it now.
         if (ring.over) return swallowClick();
         // A tap does the same by itself.
@@ -441,8 +444,10 @@ export function Guide({ thing, onEnd, onLeave, onBackOut }: GuideProps) {
       window.addEventListener('pointercancel', up);
     }
     if (calm()) {
-      // Less motion: a tap is enough, and a finger that rests is a tap.
-      if (alone) { ring.over = true; feel('swiat'); onEnd({ x: x - 37, y: y - 38, w: 74, h: 74 * PIN }); }
+      if (!alone) return;
+      ring.over = true;
+      feel('swiat');
+      onEnd({ x: x - 37, y: y - 38, w: 74, h: 74 * PIN });
       return;
     }
     if (ring.stop) return;
