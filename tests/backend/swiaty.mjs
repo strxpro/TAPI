@@ -61,6 +61,10 @@ export function contractChecker() {
     if (type.flags & F.Number) return typeof value === 'number' ? [] : bad();
     if (type.flags & F.Boolean) return typeof value === 'boolean' ? [] : bad();
     if (checker.isArrayType(type)) return Array.isArray(value) ? value.flatMap((one, i) => check(one, checker.getTypeArguments(type)[0], `${path}[${i}]`)) : bad();
+    if (checker.isTupleType(type)) {
+      const parts = checker.getTypeArguments(type);
+      return Array.isArray(value) && value.length === parts.length ? value.flatMap((one, n) => check(one, parts[n], `${path}[${n}]`)) : bad();
+    }
     if (kind(value) !== 'object') return bad();
     const wrong = [];
     const names = new Set();
