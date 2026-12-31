@@ -1,18 +1,15 @@
-import { useRef, useState } from 'react';
-import { data, isApiError, useMutation, useProblem, useQuery, useSession } from '../../api';
-import type { InvoiceData } from '../../api/contract';
-import { TEXT } from '../../config/business';
+import { data, isApiError, useMutation, useQuery } from '../../api';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Button, feel, Field, SheetHead } from '../../kit';
+import { Button, feel, SheetHead } from '../../kit';
 import { useVenueId } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
-import { copy } from './copy';
 import '../lokal/common.css';
+import { copy } from './copy';
+import { InvoiceFields } from './Fields';
+import { priceOf, priceWords } from './price';
+import { useInvoice } from './useInvoice';
 import './plan.css';
-import { goodNip, priceOf, priceWords } from './price';
-
-type Key = keyof InvoiceData;
 
 export default function Request({ params: { plan, period }, close }: SheetProps<'plan-request'>) {
   const t = useT(copy);
@@ -20,32 +17,14 @@ export default function Request({ params: { plan, period }, close }: SheetProps<
   const words = glossary[useLocale()];
   const venueId = useVenueId() ?? '';
   const state = useQuery('biz.plan.get', { venueId }, { enabled: venueId !== '' }).data;
-  const me = useSession()?.me;
-  const last = state?.request?.invoice;
-  const [typed, setTyped] = useState<Partial<InvoiceData>>({});
-  const [wrong, setWrong] = useState<Partial<Record<Key, string>>>({});
-  const box = useRef<HTMLFormElement>(null);
-  const invoice: InvoiceData = {
-    company: typed.company ?? last?.company ?? '', nip: typed.nip ?? last?.nip ?? '', address: typed.address ?? last?.address ?? '', email: typed.email ?? last?.email ?? me?.email ?? '',
-  };
   const send = useMutation('biz.plan.request');
-  const problem = useProblem(send.error, data.serverNow());
+  const form = useInvoice(venueId, send.error, send.busy, () => send.error && send.reset());
+  const { problem } = form;
   const price = state ? priceOf(plan, period, state.proMonthGrosze) : null;
-
-  const put = (key: Key) => (value: string) => {
-    setTyped({ ...typed, [key]: value });
-    if (wrong[key]) setWrong({ ...wrong, [key]: undefined });
-    if (send.error) send.reset();
-  };
   const submit = async () => {
     if (send.busy) return;
-    const found: Partial<Record<Key, string>> = {};
-    for (const key of ['company', 'nip', 'address', 'email'] as const) if (!invoice[key].trim()) found[key] = t('need');
-    if (!found.nip && !goodNip(invoice.nip)) found.nip = t('nipWrong');
-    if (!found.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(invoice.email.trim())) found.email = t('mailWrong');
-    setWrong(found);
-    const first = Object.keys(found)[0];
-    if (first) return box.current?.querySelector<HTMLInputElement>(`[name="${first}"]`)?.focus();
+    const invoice = form.check();
+    if (!invoice) return;
     const done = await send.run({ venueId, plan, period, invoice });
     if (done.ok) {
       feel('zgoda');
@@ -55,18 +34,10 @@ export default function Request({ params: { plan, period }, close }: SheetProps<
       await data.refetch('biz.plan.get', { venueId });
     }
   };
-  const errorOf = (key: Key) => wrong[key] ?? problem?.fields[`invoice.${key}`];
-  const field = (key: Key) => ({ name: key, value: invoice[key], onChange: put(key), error: errorOf(key), disabled: send.busy });
-
   return (
-    <form ref={box} noValidate className="b-form" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
-      <SheetHead eyebrow={price === null ? plan.toUpperCase() : `${plan.toUpperCase()} · ${priceWords(t, f, price, period)}`} title={t('form')} sub={words.legal.cardsOff} />
-      <div className="bp-fields">
-      <Field label={t('company')} autoComplete="organization" maxLength={TEXT.address} {...field('company')} />
-      <Field label={t('nip')} inputMode="numeric" autoComplete="off" maxLength={16} {...field('nip')} />
-      <Field label={t('address')} autoComplete="street-address" maxLength={TEXT.address} {...field('address')} />
-      <Field label={t('email')} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" maxLength={200} {...field('email')} />
-      </div>
+    <form ref={form.box} noValidate className="bp-form" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
+      <SheetHead title={price === null ? plan.toUpperCase() : `${plan.toUpperCase()}, ${priceWords(t, f, price, period)}`} sub={words.legal.cardsOff} />
+      <InvoiceFields field={form.field} />
       {problem && !Object.keys(problem.fields).length ? <p className="b-wrong" role="alert">{problem.title}. {problem.body}</p> : null}
       <Button busy={send.busy} onPress={() => void submit()}>{t('send')}</Button>
       <button type="submit" hidden />

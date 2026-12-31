@@ -4,11 +4,13 @@ import { useMutation, useQuery } from '../../api';
 import type { BizVenue, Id, NewPhoto, Photo as PhotoData } from '../../api/contract';
 import { PLANS } from '../../config/business';
 import { useT } from '../../i18n/core';
-import { Button, Empty, feel, Icon, IconButton, Photo, Screen, Wait } from '../../kit';
-import { router, useScroll } from '../../shell/app';
+import { Button, feel, Icon, IconButton, Okno, Photo, Wait } from '../../kit';
+import { router, sheets, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
+import { Big, Sun } from '../dzis/Sun';
 import { copy } from './copy';
-import { PhotoSource, Refused, Title, Trouble, useBiz, usePhoto } from './common';
+import { profil } from './profil';
+import { PhotoSource, Refused, Trouble, useBiz, usePhoto } from './common';
 import { useGoing } from './useGoing';
 import { useOrder } from './useOrder';
 import './photos.css';
@@ -16,14 +18,15 @@ import './photos.css';
 export default function Photos(props: ScreenProps<'biz.photos'>) {
   const t = useT(copy);
   const { venue, error, again } = useBiz();
-  const head = { left: <Title>{t('photosTitle')}</Title>, onClose: () => router.back() };
-  if (error) return <Screen {...head}><Trouble error={error} onAgain={again} /></Screen>;
-  if (!venue) return <Screen {...head}><Wait blocks={[2, [1, 1], [1, 1]]} /></Screen>;
+  const head = { name: t('photosTitle'), help: 'biz.photos', onClose: () => router.back() } as const;
+  if (error) return <Sun {...head} top={<Trouble error={error} onAgain={again} />} />;
+  if (!venue) return <Sun {...head} top={<Wait blocks={[2, [1, 1], [1, 1]]} />} />;
   return <Wall key={venue.id} venue={venue} {...props} />;
 }
 
 function Wall({ venue, entryKey }: ScreenProps<'biz.photos'> & { venue: BizVenue }) {
   const t = useT(copy);
+  const p = useT(profil);
   const owner = venue.role === 'owner';
   const box = useRef<HTMLDivElement>(null);
   useScroll(entryKey, box);
@@ -63,22 +66,36 @@ function Wall({ venue, entryKey }: ScreenProps<'biz.photos'> & { venue: BizVenue
   const at = chosen === null ? -1 : order.indexOf(chosen);
 
   return (
-    <Screen
-      scroll
+    <Sun
+      hue={venue.hue ?? 'biz'}
+      name={t('photosTitle')}
+      help="biz.photos"
       scrollRef={box}
-      left={<Title>{t('photosTitle')}</Title>}
       onClose={() => router.back()}
       footer={one ? (
         <div className="b-photo-do k-rise">
-          <IconButton size={56} icon="back" label={t('earlier')} disabled={at === 0} onPress={() => move(one.id, -1)} />
-          <IconButton size={56} icon="next" label={t('later')} disabled={at === order.length - 1} onPress={() => move(one.id, 1)} />
-          {at > 0 ? <Button look="ink" onPress={() => move(one.id, -at)}>{t('makeCover')}</Button> : null}
-          <Button look="quiet" icon="trash" onPress={() => remove(one)}>{t('remove')}</Button>
+          <Button icon="edit" onPress={() => void sheets.ask('photo-look', { photoId: one.id }).then(() => setChosen(null))}>{p('looks')}</Button>
+          <div>
+            <IconButton size={56} icon="back" label={t('earlier')} disabled={at === 0} onPress={() => move(one.id, -1)} />
+            <IconButton size={56} icon="next" label={t('later')} disabled={at === order.length - 1} onPress={() => move(one.id, 1)} />
+            {at > 0 ? <Button look="soft" onPress={() => move(one.id, -at)}>{t('makeCover')}</Button> : null}
+            <IconButton size={56} icon="trash" label={t('remove')} onPress={() => remove(one)} />
+          </div>
         </div>
       ) : undefined}
+      top={
+        <>
+          {photos.length ? (
+            <div className="b-photo-top">
+              <Big value={photos.length} unit={p('ofMax', { count: photos.length, max })} share={0.42} />
+              <button type="button" data-press="" disabled={!owner} aria-label={p('look')} onPointerDown={() => feel('dotyk')} onClick={() => { const [first] = order; if (first) sheets.open('photo-look', { photoId: first }); }}><Okno photo={byId.get(order[0] ?? '') ?? null} kind={venue.kind} hue={venue} size={132} tall={1.14} /></button>
+            </div>
+          ) : <div className="b-photo-none"><h2>{t('noPhotos')}</h2><p>{t('noPhotosText')}</p></div>}
+          {!owner ? <p className="su-note">{t('ownerOnly')}</p> : full ? null : <PhotoSource quiet={photos.length > 0} picked={picked} onPhoto={(photo) => void attach(photo)} />}
+        </>
+      }
     >
-      <p className="b-lead">{owner ? `${t('room', { used: photos.length, max })}. ${photos.length > 1 ? t('moveHint') : ''}` : t('ownerOnly')}</p>
-      {photos.length === 0 && !picked.preview ? <Empty title={t('noPhotos')}>{t('noPhotosText')}</Empty> : null}
+      {photos.length > 1 && owner ? <p className="su-text">{t('moveHint')}</p> : null}
       <div className="b-wall">
         {order.map((id, i) => {
           const photo = byId.get(id);
@@ -97,14 +114,14 @@ function Wall({ venue, entryKey }: ScreenProps<'biz.photos'> & { venue: BizVenue
               onClick={() => (feel('ugiecie'), setChosen(chosen === id ? null : id))}
               {...(owner ? bind(id) : {})}
             >
-              <Photo photo={photo} radius={i === 0 ? 20 : 16} />
+              <Photo photo={photo} radius={i === 0 ? 28 : 22} />
               {i === 0 ? <span className="b-tile-word">{t('cover')}</span> : null}
             </button>
           );
         })}
         {picked.preview ? (
           <span className="b-tile" data-big={photos.length === 0 || undefined}>
-            <span className="k-photo" style={{ borderRadius: 16 }}><img className="b-sending k-pulse" src={picked.preview} alt="" data-shown="" /></span>
+            <span className="k-photo" style={{ borderRadius: 22 }}><img className="b-sending k-pulse" src={picked.preview} alt="" data-shown="" /></span>
             <span className="b-tile-word" role="status">{picked.failed || add.error ? '!' : t('sending')}</span>
           </span>
         ) : null}
@@ -120,9 +137,7 @@ function Wall({ venue, entryKey }: ScreenProps<'biz.photos'> & { venue: BizVenue
           <span className="k-square"><Icon name="image" size={16} /></span>
           <div><b>{t('full')}</b><p>{t('fullText', { max })}</p><Button size="small" look="soft" onPress={() => router.push('biz.plan')}>{t('plans')}</Button></div>
         </div>
-      ) : (
-        <PhotoSource picked={picked} onPhoto={(photo) => void attach(photo)} />
-      )}
-    </Screen>
+      ) : null}
+    </Sun>
   );
 }

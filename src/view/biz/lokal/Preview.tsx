@@ -33,11 +33,9 @@ export default function Preview({ entryKey, active }: ScreenProps<'biz.preview'>
         <Guest params={{ venueId }} entryKey={`${entryKey}-guest`} active={active} />
       </div>
       <div className="b-preview-bar">
-        <div className="bv-eye">
-          <span className="k-square"><Icon name="eye" size={16} /></span>
-          <p>{why}</p>
-          <Button size="small" look="ink" onPress={() => router.back()}>{w.buttons.back}</Button>
-        </div>
+        <Icon name="eye" size={22} weight={2.2} />
+        <p>{why}</p>
+        <Button size="small" onPress={() => router.back()}>{w.buttons.back}</Button>
       </div>
     </div>
   );

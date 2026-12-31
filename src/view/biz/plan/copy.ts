@@ -2,6 +2,10 @@ import { defineCopy } from '../../i18n/core';
 
 export const copy = defineCopy({
   pl: {
+    choose: 'Pakiety', nowTrial: 'Próba do {date}. Potem BASE za 0 zł, nic nie znika.', nowPaid: 'Opłacone do {date}', nowEnds: 'Działa do {date}, potem BASE', nowFree: 'Za darmo i bez końca. PRO wypróbujesz przez {days} dni.', startHere: 'Od tego zacznij', paidOnly: 'Niższa cena stojaka i naklejek działa w opłaconym pakiecie, nie w próbie.',
+    insta: 'Relacja na Instagram', yes: 'jest', standOne: 'Stojak', stickersMore: 'Kolejne {count} naklejek', renew: 'Przypomnij o przedłużeniu', renewOn: 'Przed {date} napiszemy z fakturą', renewOff: 'Nie przedłużamy. Po {date} zostaje BASE.', notSaved: 'Nie zapisało się. Spróbuj jeszcze raz.',
+    bills: 'Faktury', billsNone: 'Tu będzie każda faktura za pakiet, stojak i naklejki.', older: 'Starsze', stands: { one: '{count} stojak', few: '{count} stojaki', many: '{count} stojaków' }, stickersOf: { one: '{count} naklejka', few: '{count} naklejki', many: '{count} naklejek' }, billPaid: 'zapłacona', bill_open: 'czeka na nas', bill_accepted: 'faktura w drodze', bill_rejected: 'odrzucona', bill_cancelled: 'cofnięta',
+    data: 'Dane do faktury', dataSub: 'Wpisujesz raz, dalej wstawiają się same', keep: 'Zapisz', forget: 'Usuń te dane', dataKept: 'Dane zapisane', dataGone: 'Dane usunięte',
     title: 'Plan',
     plans: 'Plany',
     now: 'Twój',
@@ -70,6 +74,10 @@ export const copy = defineCopy({
     noCard: 'Bez karty. Wyślemy fakturę, pakiet ruszy po wpłacie.',
   },
   en: {
+    choose: 'Plans', nowTrial: 'Trial until {date}. Then BASE for 0 zł, nothing disappears.', nowPaid: 'Paid until {date}', nowEnds: 'Works until {date}, then BASE', nowFree: 'Free, with no end date. Try PRO for {days} days.', startHere: 'Start here', paidOnly: 'The lower price of stands and stickers comes with a paid plan, not with the trial.',
+    insta: 'Story for Instagram', yes: 'yes', standOne: 'Stand', stickersMore: '{count} more stickers', renew: 'Remind me to renew', renewOn: 'We will write with an invoice before {date}', renewOff: 'We won’t renew. After {date} you are on BASE.', notSaved: 'It did not save. Try again.',
+    bills: 'Invoices', billsNone: 'Every invoice for a plan, a stand and stickers will be here.', older: 'Older', stands: { one: '{count} stand', other: '{count} stands' }, stickersOf: { one: '{count} sticker', other: '{count} stickers' }, billPaid: 'paid', bill_open: 'waiting for us', bill_accepted: 'invoice on its way', bill_rejected: 'declined', bill_cancelled: 'withdrawn',
+    data: 'Invoice details', dataSub: 'Type them once, then they fill in by themselves', keep: 'Save', forget: 'Delete these details', dataKept: 'Details saved', dataGone: 'Details deleted',
     title: 'Plan',
     plans: 'Plans',
     now: 'Yours',
@@ -138,6 +146,10 @@ export const copy = defineCopy({
     noCard: 'No card. We send an invoice, the plan starts after your transfer.',
   },
   it: {
+    choose: 'Pacchetti', nowTrial: 'Prova fino al {date}. Poi BASE a 0 zł, non sparisce niente.', nowPaid: 'Pagato fino al {date}', nowEnds: 'Attivo fino al {date}, poi BASE', nowFree: 'Gratis e senza scadenza. Prova PRO per {days} giorni.', startHere: 'Comincia da qui', paidOnly: 'Il prezzo più basso di espositore e adesivi vale con il pacchetto pagato, non con la prova.',
+    insta: 'Storia per Instagram', yes: 'sì', standOne: 'Espositore', stickersMore: 'Altri {count} adesivi', renew: 'Ricordami il rinnovo', renewOn: 'Prima del {date} ti scriviamo con la fattura', renewOff: 'Non rinnoviamo. Dopo il {date} resta BASE.', notSaved: 'Non si è salvato. Riprova.',
+    bills: 'Fatture', billsNone: 'Qui trovi ogni fattura per pacchetto, espositore e adesivi.', older: 'Precedenti', stands: { one: '{count} espositore', other: '{count} espositori' }, stickersOf: { one: '{count} adesivo', other: '{count} adesivi' }, billPaid: 'pagata', bill_open: 'aspetta noi', bill_accepted: 'fattura in arrivo', bill_rejected: 'rifiutata', bill_cancelled: 'ritirata',
+    data: 'Dati per la fattura', dataSub: 'Li scrivi una volta, poi si compilano da soli', keep: 'Salva', forget: 'Elimina questi dati', dataKept: 'Dati salvati', dataGone: 'Dati eliminati',
     title: 'Piano',
     plans: 'Piani',
     now: 'Il tuo',

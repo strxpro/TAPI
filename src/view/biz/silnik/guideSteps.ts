@@ -15,5 +15,5 @@ export const helpKeys = {
   'biz.today': 'todayHelp', 'biz.bookings': 'bookingsHelp', 'biz.booking-settings': 'bookingsHelp', 'biz.redeem': 'redeemHelp', 'biz.offers': 'offersHelp', 'biz.offer-edit': 'offersHelp',
   'biz.venue': 'venueHelp', 'biz.card': 'cardHelp', 'biz.photos': 'photosHelp', 'biz.menu': 'menuHelp', 'biz.hours': 'hoursHelp', 'biz.reviews': 'reviewsHelp',
   'biz.team': 'teamHelp', 'biz.stands': 'standsHelp', 'biz.results': 'resultsHelp', 'biz.plan': 'planHelp', 'biz.settings': 'settingsHelp', 'biz.story-new': 'storyHelp',
-  'biz.event-edit': 'eventHelp', 'biz.start': 'startHelp',
+  'biz.event-edit': 'eventHelp', 'biz.start': 'startHelp', 'biz.recommend': 'recommendHelp',
 } as const satisfies Partial<Record<RouteName, string>>;
