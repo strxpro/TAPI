@@ -111,13 +111,13 @@ function Table({ card, active, handle, onSide }: { card: CardOfDay; active: bool
   const say_ = (next: string) => { written.set(day.day, next); setText(next); };
 
   /* ── out of the app ── */
+  const sentence = text.trim();
   const print = useCallback(async (as: 'card' | 'story'): Promise<Shot> => {
     if (!ready) throw new Error('not drawn yet');
     const made = { day, plan: plan(360, 360 * TALL), arts: ready.arts, mini: ready.mini, trail, words };
-    return as === 'card' ? { file: await printCard(made, 3), width: 1080, height: 1080 * TALL } : { file: await printStory(made), width: STORY.w, height: STORY.h };
-  }, [plan, ready, day, trail, words]);
+    return as === 'card' ? { file: await printCard(made, 3), width: 1080, height: 1080 * TALL } : { file: await printStory(made, sentence !== ''), width: STORY.w, height: STORY.h };
+  }, [plan, ready, day, trail, words, sentence]);
   const broken = () => { say(t('noPicture'), { urgent: true }); return false; };
-  const sentence = text.trim();
   const send = useAct(async () => {
     try {
       const { file } = await print('card');

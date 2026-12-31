@@ -147,6 +147,19 @@ test('pocztówka: do relacji wchodzi z obrazem na cały ekran i zdaniem', phone,
   await expect.poll(() => screenName(h), { timeout: 15_000 }).toBe('guest.moment');
 });
 
+test('pocztówka: na małym telefonie też wchodzi do relacji, a guzik nie chowa się pod menu', { ...phone, width: 360, height: 640, safeArea: { top: 24, bottom: 0 } }, async (h) => {
+  await signIn(h);
+  await open(h);
+  await done(h);
+  await write(h, 'Zaczęło się od croissanta, a skończyło na lodach w mrozie.');
+  await h.page.keyboard.press('Enter');
+  await h.tap(button(top(h), 'Do relacji'));
+  await expect.poll(() => screenName(h), { timeout: 15_000 }).toBe('guest.moment-new');
+  await h.wait(500);
+  await h.tap(button(top(h), 'Dodaj relację'));
+  await expect.poll(() => screenName(h), { timeout: 15_000 }).toBe('guest.moment');
+});
+
 /** The sheet has stopped: its rows are where the finger will come down. */
 const settled = async (h) => { await expect(dialog(h)).toBeVisible(); await h.wait(500); };
 test('pocztówka: wpada do kapsuły, a kto zawróci, zabiera ją ze sobą', phone, async (h) => {

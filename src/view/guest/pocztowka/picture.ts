@@ -32,11 +32,15 @@ export interface Printed {
 export const printCard = (printed: Printed, ratio: number): Promise<Blob> => pictureOf(draw(printed, ratio));
 
 /** px of a story and of the card in it. */
-export const STORY = { w: 1080, h: 1920, card: 800, top: 322, turn: -2.5 } as const;
-/** The card on a table of another colour. A narrow phone cuts the sides of a story and its buttons lie over the foot, so the card keeps clear of both. */
-export async function printStory(printed: Printed): Promise<Blob> {
+export const STORY = { w: 1080, h: 1920, turn: -2.5, alone: { card: 800, top: 322 }, said: { card: 600, top: 300 } } as const;
+/**
+ * The card on a table of another colour. A narrow phone cuts the sides of a story and its buttons lie over the foot, so the card keeps
+ * clear of both. `said`: the story will write a sentence over the foot, and letters do not lie on the card.
+ */
+export async function printStory(printed: Printed, said: boolean): Promise<Blob> {
   const { plan, day } = printed;
-  const card = draw(printed, STORY.card / plan.w);
+  const place = said ? STORY.said : STORY.alone;
+  const card = draw(printed, place.card / plan.w);
   const table = tones(sealHue(faceOf(day)), 'light');
   const canvas = document.createElement('canvas');
   canvas.width = STORY.w;
@@ -49,13 +53,13 @@ export async function printStory(printed: Printed): Promise<Blob> {
   pen.fillStyle = table.glow;
   pen.fill(new Path2D(pinPath(1320, 1320 * PIN, -120, 250)));
   const [w, h, corner] = [card.width, card.height, card.width * 0.065];
-  pen.translate(STORY.w / 2, STORY.top + h / 2);
+  pen.translate(STORY.w / 2, place.top + h / 2);
   pen.rotate((STORY.turn * Math.PI) / 180);
   pen.translate(-w / 2, -h / 2);
   const edge = new Path2D();
   edge.roundRect(0, 0, w, h, corner);
   pen.save();
-  Object.assign(pen, { shadowColor: `${INK}59`, shadowBlur: 70, shadowOffsetY: 34, fillStyle: INK });
+  Object.assign(pen, { shadowColor: `${INK}59`, shadowBlur: 70, shadowOffsetY: 34, fillStyle: paperOf(faceOf(day)).full });
   pen.fill(edge);
   pen.restore();
   pen.clip(edge);
