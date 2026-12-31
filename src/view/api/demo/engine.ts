@@ -194,9 +194,14 @@ export async function createEngine({ storage, now = Date.now, random = randomByt
     }
   }
 
+  /** Answers come one by one, as over a network: ten in one task would hold a slow phone for a quarter of a second. */
+  let answers: Promise<unknown> = Promise.resolve();
+  const ownTask = () => (answers = answers.then(() => new Promise((go) => setTimeout(go))));
+
   async function call<M extends MethodName>(method: M, ...[args, options]: CallArgs<M>): Promise<ResultOf<M>> {
     if (!(method in METHODS)) throw new ApiError('server', { ref: `demo:${String(method)}` });
     await faultFor(method);
+    await ownTask();
     const result = wire(run(method, wire((args ?? {}) as ArgsOf<M>), options?.onceKey ?? null));
     tellListeners();
     return result;

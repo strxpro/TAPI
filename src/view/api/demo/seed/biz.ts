@@ -229,12 +229,20 @@ function bookingsIn(venue: SampleVenue, { now, today }: Calendar): BookingRow[] 
 
 /* ─── together ─── */
 
-export function bizSeed(calendar: Calendar): BaseRows {
+export function* bizSeed(calendar: Calendar): Generator<undefined, BaseRows> {
   const { now, today } = calendar;
   const at = (daysAgo: number, time: HHmm) => iso(instant(addDays(today, -daysAgo), time));
   const zorzyk = VENUES.find(({ key }) => key === 'zorzyk');
   if (!zorzyk) throw new Error('no sample venue zorzyk');
-  const taps = VENUES.filter(({ key }) => key !== SILENT).flatMap((venue) => tapsIn(venue, calendar));
+  const taps: TapRow[] = [];
+  const views: ViewRow[] = [];
+  for (const venue of VENUES) {
+    if (venue.key === SILENT) continue;
+    const here = tapsIn(venue, calendar);
+    taps.push(...here);
+    views.push(...viewsOf(here));
+    yield;
+  }
   const own = (key: string) => taps.filter((tap) => tap.venueId === venueId(key));
   const ended = oldOffers(calendar);
   const offerOf = (id: string, venue: string, days: number): OfferRow => {
@@ -255,7 +263,7 @@ export function bizSeed(calendar: Calendar): BaseRows {
       sampleMember('dobrochna', venueId('zorzyk'), 'p-dobrochna', 'staff', at(52, '15:10')),
       sampleMember('klemens', venueId('ulep'), 'p-klemens', 'owner', at(88, '10:20')),
     ],
-    taps, views: viewsOf(taps), offers: ended,
+    taps, views, offers: ended,
     claims: [
       ...claimsOn([offerOf('zorzyk-kawa', 'zorzyk', 20), offerOf('zorzyk-sernik', 'zorzyk', 21), ...ended], own('zorzyk'), 'p-wit', now),
       ...claimsOn([offerOf('ulep-kubek', 'ulep', 20)], own('ulep'), 'p-klemens', now),

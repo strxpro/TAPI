@@ -186,6 +186,10 @@ globalThis.__tapi = ((needs) => {
           throw error;
         }));
 
+  /** Whoever asks for a picture turns it into bytes at once: one picture in one task, not a whole screen of them in one long one. */
+  let line = Promise.resolve();
+  const turn = () => (line = line.then(() => new Promise((go) => setTimeout(go))));
+
   return {
     define(id, sheets, maker) {
       dress(sheets);
@@ -194,7 +198,10 @@ globalThis.__tapi = ((needs) => {
     run,
     async load(id, key) {
       if (!ready[id]) await Promise.all([...needs[id], id].map(fetchPack));
-      return run(id)[key];
+      const module = run(id)[key];
+      const { default: main } = module;
+      if (typeof main === 'string' && main.startsWith('data:image/')) await turn();
+      return module;
     },
   };
 })(__NEEDS__);

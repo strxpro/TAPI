@@ -12,27 +12,44 @@ import { townSeed } from './town';
 export { FIRST_PERSON, FIRST_VENUES, welcomeFirst } from './people';
 export { venueId, type Calendar } from './city';
 
-const PARTS: ((calendar: Calendar) => BaseRows)[] = [citySeed, peopleSeed, townSeed, talksSeed, bizSeed, adminSeed];
+/** A long part stops now and then with a bare `yield`: there is where the phone may draw. */
+type Part = (calendar: Calendar) => BaseRows | Generator<undefined, BaseRows>;
+const PARTS: Part[] = [citySeed, peopleSeed, townSeed, talksSeed, bizSeed, adminSeed];
 
 type AllRows = Partial<Record<TableName, unknown[]>>;
 function add(all: AllRows, rows: BaseRows): void {
   for (const [name, some] of Object.entries(rows) as [TableName, unknown[]][]) all[name] = [...(all[name] ?? []), ...some];
 }
 
-export function seed(now: number): BaseRows {
+function* rows(now: number): Generator<undefined, BaseRows> {
   const calendar = calendarFor(now, dateOf(now));
   const all: AllRows = {};
-  for (const part of PARTS) add(all, part(calendar));
+  for (const part of PARTS) {
+    const made = part(calendar);
+    add(all, Symbol.iterator in made ? yield* made : made);
+    yield;
+  }
   return all as BaseRows;
+}
+
+export function seed(now: number): BaseRows {
+  const work = rows(now);
+  for (;;) {
+    const { done, value } = work.next();
+    if (done) return value;
+  }
 }
 
 /** The same rows for the start of the app: with breaks, so the opening keeps moving on a slow phone. */
 export async function seedInBreaks(now: number): Promise<BaseRows> {
-  const calendar = calendarFor(now, dateOf(now));
-  const all: AllRows = {};
-  for (const part of PARTS) {
-    add(all, part(calendar));
+  const work = rows(now);
+  for (let since = performance.now(); ; ) {
+    const { done, value } = work.next();
+    if (done) return value;
+    if (performance.now() - since < BREAK_MS) continue;
     await new Promise((resolve) => setTimeout(resolve));
+    since = performance.now();
   }
-  return all as BaseRows;
 }
+/** Two frames of work, then a breath. */
+const BREAK_MS = 32;
