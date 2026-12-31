@@ -1,44 +1,56 @@
-import { useMutation, useQuery } from '../../api';
+/** Who sees what of me, whom I keep away, and who has come by my invitation. The list of friends itself is on the tab. */
+import { useMutation, useQuery, useSession } from '../../api';
+import type { Person as Somebody, Privacy } from '../../api/contract';
 import { useFormat, useT } from '../../i18n/core';
-import { Button, Empty, Item, List, Person, say, Wait } from '../../kit';
-import { sheets } from '../../shell/app';
+import { feel, Person, say, SheetHead, SwitchRow, TextButton, Wait, type IconName } from '../../kit';
 import type { SheetProps } from '../../shell/sheets';
-import { copy } from './copy';
-import { Gap, serverNow, SheetTitle, Trouble, useWords } from './parts';
+import { Gap, Refusal, useWords } from './parts';
+import { words } from './words';
+
+type Switch = Extract<keyof Privacy, 'friendsSeeVisits' | 'friendsSeePlaces' | 'inFriendsRanking'>;
+const SWITCHES: readonly { key: Switch; icon: IconName; name: 'seeVisits' | 'seePlaces' | 'inRanking'; sub: 'seeVisitsText' | 'seePlacesText' | 'inRankingText' }[] = [
+  { key: 'friendsSeeVisits', icon: 'pin', name: 'seeVisits', sub: 'seeVisitsText' },
+  { key: 'friendsSeePlaces', icon: 'route', name: 'seePlaces', sub: 'seePlacesText' },
+  { key: 'inFriendsRanking', icon: 'crown', name: 'inRanking', sub: 'inRankingText' },
+];
 
 export default function FriendsSheet(_: SheetProps<'crew-friends'>) {
-  const t = useT(copy);
+  const t = useT(words);
   const f = useFormat();
-  const words = useWords();
-  const friends = useQuery('friends.list');
+  const g = useWords();
+  const me = useSession()?.me;
   const blocked = useQuery('friends.blocked');
-  const unblock = useMutation('friends.unblock', { onSuccess: () => say(words.done.undone) });
+  const hidden = useQuery('moments.hidden');
+  const invited = useQuery('friends.invited');
+  const update = useMutation('profile.update', {
+    optimistic: (change, { privacy }) => change('session.get', (session) => (session.me ? { ...session, me: { ...session.me, privacy: { ...session.me.privacy, ...privacy } } } : session)),
+  });
+  const unblock = useMutation('friends.unblock', { onSuccess: () => { feel('klocek'); say(g.done.undone); } });
+  const show = useMutation('moments.setHidden', { onSuccess: () => { feel('klocek'); say(g.done.undone); } });
+  if (!me) return <Wait rows={4} />;
+  const people = (title: string, list: readonly Somebody[], word: string, busy: boolean, run: (id: string) => void) => (list.length ? (
+    <section className="zn-sheetpart">
+      <h2>{title}</h2>
+      <ul>{list.map(({ id, name, avatar }) => <li key={id}><Person name={name} id={id} avatar={avatar} size={42} silent /><b>{name}</b><TextButton disabled={busy} label={`${word}: ${name}`} onPress={() => run(id)}>{word}</TextButton></li>)}</ul>
+    </section>
+  ) : null);
   return (
     <>
-      <SheetTitle>{t('friends')}</SheetTitle>
+      <SheetHead title={t('privacy')} />
       <Gap>
-        {friends.status === 'loading' ? <Wait rows={4} /> : null}
-        {friends.status === 'error' ? <Trouble error={friends.error} height={300} onAgain={() => void friends.refetch()} /> : null}
-        {friends.data?.length === 0 ? <Empty height={240} title={t('noFriends')} next={{ name: words.buttons.invite, onPress: () => sheets.replace('crew-invite', { kind: 'friend' }) }}>{t('noFriendsText')}</Empty> : null}
-        {friends.data?.length ? (
-          <List label={t('friends')}>
-            {friends.data.map(({ id, name, avatar, level, lastVisit }) => (
-              <Item key={id} arrow start={<Person name={name} id={id} avatar={avatar} size={44} silent />} sub={lastVisit ? t('lately', { venue: lastVisit.venue.name, date: f.day(lastVisit.date, { now: serverNow() }) }) : t('level', { level })} onPress={() => sheets.open('crew-person', { personId: id })}>{name}</Item>
-            ))}
-          </List>
-        ) : null}
-        {blocked.data?.length ? (
-          <List title={t('blocked')}>
-            {blocked.data.map(({ id, name }) => (
-              <Item key={id} end={<span className="k-acc">{words.buttons.unblock}</span>} label={`${words.buttons.unblock}: ${name}`} disabled={unblock.busy} onPress={() => void unblock.run({ personId: id })}>{name}</Item>
-            ))}
-          </List>
+        {SWITCHES.map(({ key, icon, name, sub }) => (
+          <SwitchRow key={key} icon={icon} sub={t(sub)} value={me.privacy[key] ?? true} disabled={update.busy} onChange={(next) => void update.run({ privacy: { [key]: next } })}>{t(name)}</SwitchRow>
+        ))}
+        <Refusal error={update.error ?? unblock.error ?? show.error} />
+        {people(t('hiddenFrom'), hidden.data ?? [], t('showAgain'), show.busy, (personId) => void show.run({ personId, hidden: false }))}
+        {people(t('blocked'), blocked.data ?? [], g.buttons.unblock, unblock.busy, (personId) => void unblock.run({ personId }))}
+        {invited.data?.length ? (
+          <section className="zn-sheetpart">
+            <h2>{t('cameByMe')}</h2>
+            <ul>{invited.data.map(({ person, since, visited }) => <li key={person.id}><Person name={person.name} id={person.id} avatar={person.avatar} size={42} silent /><span><b>{person.name}</b><small>{visited ? t('hasBeen') : t('since', { date: f.date(since) })}</small></span></li>)}</ul>
+          </section>
         ) : null}
       </Gap>
-      <div className="cr-foot sheet-foot cr-two">
-        <Button look="quiet" onPress={() => sheets.open('crew-code', {})}>{t('haveCode')}</Button>
-        {friends.data?.length ? <Button icon="share" onPress={() => sheets.open('crew-invite', { kind: 'friend' })}>{words.buttons.invite}</Button> : null}
-      </div>
     </>
   );
 }

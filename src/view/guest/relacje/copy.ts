@@ -1,0 +1,43 @@
+import { defineCopy } from '../../i18n/core';
+
+export const copy = defineCopy({
+  pl: {
+    stories: 'Relacje', add: 'Dodaj relację', addShort: 'Dodaj', yours: 'Twoja relacja', yoursShort: 'Twoja', storyOf: 'Relacja: {name}', storyOfPlace: 'Relacja lokalu {name}',
+    gone: 'Już zniknęła', goneText: 'Relacje znajomych żyją dobę.', back: 'Wróć', close: 'Zamknij', more: 'Więcej', pageOf: 'Strona: {name}', page: 'Zobacz stronę',
+    left: { one: 'jeszcze godzinę', few: 'jeszcze {count} godz.', many: 'jeszcze {count} godz.' },
+    views: { one: 'Widziała {count} osoba', few: 'Widziały {count} osoby', many: 'Widziało {count} osób' }, noViews: 'Nikt nie widział', noViewsText: 'Gdy ktoś zajrzy, zobaczysz go tutaj.',
+    remove: 'Usuń', sure: 'Na pewno?', react: 'Reakcja', answer: 'Napisz do: {name}', send: 'Wyślij', answered: 'Poszło do rozmowy', notSent: 'Nie poszło. Spróbuj jeszcze raz.',
+    hiddenFrom: 'Nie widzą jej', nobodyHidden: 'Widzą ją wszyscy znajomi.', hideFrom: 'Ukryj przed kimś', hideTitle: 'Kto ma tego nie widzieć?', hideText: 'Ta osoba się o tym nie dowie.', allSee: 'Niech widzą wszyscy',
+    hideFromN: { one: 'Ukryj przed {count} osobą', few: 'Ukryj przed {count} osobami', many: 'Ukryj przed {count} osobami' }, hideMine: 'Ukrywaj moje relacje', hideMineText: 'Ta osoba nie zobaczy żadnej i się o tym nie dowie.',
+    photo: 'Twoje zdjęcie', colour: 'Kolor', camera: 'Aparat', library: 'Zdjęcie', other: 'Inne', noPhoto: 'Bez zdjęcia', caption: 'Dopisz coś', hint: 'Co u Ciebie?', wordsLabel: 'Słowa na relacji',
+    addPlace: 'Dodaj miejsce', noPlace: 'Bez miejsca', whereAreYou: 'Gdzie to jest?', change: 'Zmień', friendsSee: 'Zobaczą znajomi, przez dobę', hiddenN: { one: 'Bez {count} osoby', few: 'Bez {count} osób', many: 'Bez {count} osób' },
+    writeOrPhoto: 'Napisz coś albo dodaj zdjęcie', publish: 'Dodaj relację', adding: 'Dodaję', noneLeft: 'Na dziś wystarczy',
+    cameraOff: 'Aparat jest wyłączony dla TAPI.', libraryOff: 'TAPI nie widzi Twoich zdjęć.', settings: 'Ustawienia', photoBroken: 'Z tym zdjęciem się nie udało. Wybierz inne.',
+  },
+  en: {
+    stories: 'Stories', add: 'Add a story', addShort: 'Add', yours: 'Your story', yoursShort: 'Yours', storyOf: 'Story: {name}', storyOfPlace: 'Story from {name}',
+    gone: 'It’s gone', goneText: 'Friends’ stories last one day.', back: 'Back', close: 'Close', more: 'More', pageOf: 'Page: {name}', page: 'See their page',
+    left: { one: '{count} h left', other: '{count} h left' },
+    views: { one: 'Seen by {count} person', other: 'Seen by {count} people' }, noViews: 'Nobody yet', noViewsText: 'You’ll see here who had a look.',
+    remove: 'Delete', sure: 'Sure?', react: 'React', answer: 'Write to {name}', send: 'Send', answered: 'Sent to your chat', notSent: 'That didn’t go through. Try again.',
+    hiddenFrom: 'Hidden from', nobodyHidden: 'All your friends can see it.', hideFrom: 'Hide from someone', hideTitle: 'Who shouldn’t see it?', hideText: 'They won’t find out.', allSee: 'Let everyone see',
+    hideFromN: { one: 'Hide from {count} person', other: 'Hide from {count} people' }, hideMine: 'Hide my stories', hideMineText: 'They won’t see any of them, and won’t find out.',
+    photo: 'Your photo', colour: 'Colour', camera: 'Camera', library: 'Photo', other: 'Another', noPhoto: 'No photo', caption: 'Say something', hint: 'What’s up?', wordsLabel: 'Words on the story',
+    addPlace: 'Add a place', noPlace: 'No place', whereAreYou: 'Where is it?', change: 'Change', friendsSee: 'Friends will see it for a day', hiddenN: { one: 'Except {count} person', other: 'Except {count} people' },
+    writeOrPhoto: 'Write something or add a photo', publish: 'Add story', adding: 'Adding', noneLeft: 'That’s enough for today',
+    cameraOff: 'The camera is off for TAPI.', libraryOff: 'TAPI can’t see your photos.', settings: 'Settings', photoBroken: 'That photo didn’t work. Pick another one.',
+  },
+  it: {
+    stories: 'Storie', add: 'Aggiungi una storia', addShort: 'Aggiungi', yours: 'La tua storia', yoursShort: 'La tua', storyOf: 'Storia: {name}', storyOfPlace: 'Storia di {name}',
+    gone: 'Non c’è più', goneText: 'Le storie degli amici durano un giorno.', back: 'Indietro', close: 'Chiudi', more: 'Altro', pageOf: 'Pagina: {name}', page: 'Vedi la pagina',
+    left: { one: 'ancora {count} ora', other: 'ancora {count} ore' },
+    views: { one: 'Vista da {count} persona', other: 'Vista da {count} persone' }, noViews: 'Ancora nessuno', noViewsText: 'Qui vedrai chi l’ha guardata.',
+    remove: 'Elimina', sure: 'Sicuro?', react: 'Reazione', answer: 'Scrivi a {name}', send: 'Invia', answered: 'È nella vostra chat', notSent: 'Non è partita. Riprova.',
+    hiddenFrom: 'Non la vedono', nobodyHidden: 'La vedono tutti i tuoi amici.', hideFrom: 'Nascondi a qualcuno', hideTitle: 'Chi non deve vederla?', hideText: 'Non lo saprà.', allSee: 'La vedono tutti',
+    hideFromN: { one: 'Nascondi a {count} persona', other: 'Nascondi a {count} persone' }, hideMine: 'Nascondi le mie storie', hideMineText: 'Non ne vedrà nessuna e non lo saprà.',
+    photo: 'La tua foto', colour: 'Colore', camera: 'Fotocamera', library: 'Foto', other: 'Un’altra', noPhoto: 'Senza foto', caption: 'Scrivi qualcosa', hint: 'Come va?', wordsLabel: 'Parole sulla storia',
+    addPlace: 'Aggiungi un posto', noPlace: 'Senza posto', whereAreYou: 'Dov’è?', change: 'Cambia', friendsSee: 'La vedono gli amici, per un giorno', hiddenN: { one: 'Tranne {count} persona', other: 'Tranne {count} persone' },
+    writeOrPhoto: 'Scrivi qualcosa o aggiungi una foto', publish: 'Aggiungi la storia', adding: 'Aggiungo', noneLeft: 'Per oggi basta così',
+    cameraOff: 'La fotocamera è spenta per TAPI.', libraryOff: 'TAPI non vede le tue foto.', settings: 'Impostazioni', photoBroken: 'Con questa foto non ha funzionato. Scegline un’altra.',
+  },
+});

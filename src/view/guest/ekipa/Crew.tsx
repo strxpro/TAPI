@@ -1,81 +1,78 @@
-import { useState } from 'react';
-import type { Friend, RoomCard } from '../../api/contract';
+/** The tab „Znajomi”: people, conversations, groups and capsules, each in its own light and one tap away. */
+import { useRef, type CSSProperties } from 'react';
 import { requireSession, useQuery, useSession } from '../../api';
 import { useT } from '../../i18n/core';
-import { Button, PageHead, Screen, Segments, Wait } from '../../kit';
-import { sheets } from '../../shell/app';
+import { Button, Icon, PageHead, Pasek, PIN, pinPath, Screen, Wait, type IconName } from '../../kit';
+import { sheets, useScroll } from '../../shell/app';
+import { useLight } from '../../shell/light';
 import type { ScreenProps } from '../../shell/routes';
-import { copy } from './copy';
-import { newEvening } from './evening';
-import { isOut, Live } from './Live';
-import { serverNow, Trouble } from './parts';
-import { Ranks } from './Ranks';
+import { barwa } from '../../theme';
+import { Shelf } from '../kapsula/Shelf';
+import { useLook } from '../miasto/known';
+import { Groups } from './Groups';
+import { choosePart, PART_HUE, usePart, type Part } from './part';
+import { People } from './People';
 import { Talks } from './Talks';
+import { words } from './words';
+import '../rozmowa/talk.css';
+import './ekipa.css';
 
-type Part = 'ranking' | 'live' | 'chat';
+const PARTS: readonly Part[] = ['people', 'talks', 'groups', 'capsules'];
 
-export default function Crew({ active }: ScreenProps<'guest.crew'>) {
+export default function Crew({ entryKey, active }: ScreenProps<'guest.crew'>) {
+  const t = useT(words);
   const session = useSession();
   const inside = Boolean(session?.me?.termsAccepted);
-  const rooms = useQuery('rooms.mine', {}, { enabled: inside });
-  const friends = useQuery('friends.list', {}, { enabled: inside });
-
-  if (session && !inside) return <Nobody signedOut />;
-  if (!session || rooms.status === 'loading' || friends.status === 'loading') return <Screen><Wait blocks={[0.9, 0.5, 0.8, 0.8, 0.8]} /></Screen>;
-  if (rooms.status === 'error' || friends.status === 'error') {
-    return <Screen><Trouble error={rooms.error ?? friends.error} onAgain={() => { void rooms.refetch(); void friends.refetch(); }} /></Screen>;
-  }
-  if (!friends.data.length && !rooms.data.length) return <Nobody />;
-  return <Together rooms={rooms.data} friends={friends.data} active={active} />;
-}
-
-/** Nobody yet: the screen itself is the invitation. */
-function Nobody({ signedOut = false }: { signedOut?: boolean }) {
-  const t = useT(copy);
+  const part = usePart();
+  const box = useRef<HTMLDivElement>(null);
+  const hue = inside ? PART_HUE[part] : PART_HUE.people;
+  useScroll(entryKey, box);
+  useLight(entryKey, hue);
+  const ground = useLook() === 'dark' ? 'glow' : 'full';
+  const badge = useQuery('friends.badge', {}, { enabled: inside, pollMs: active ? 20_000 : false }).data;
+  const count: Record<Part, number> = { people: badge?.asks ?? 0, talks: badge?.talks ?? 0, groups: badge?.groupAsks ?? 0, capsules: badge?.capsules ?? 0 };
+  if (session && !inside) return <Door ground={ground} />;
   return (
-    <Screen
-      footer={(
-        <>
-          <Button icon={signedOut ? undefined : 'share'} arrow={signedOut} onPress={() => void requireSession(() => sheets.open('crew-invite', { kind: 'friend' }), 'crew')}>{signedOut ? t('start') : t('inviteCrew')}</Button>
-          <div className="cr-two">
-            <Button look="quiet" onPress={() => sheets.open('crew-code', {})}>{t('haveCode')}</Button>
-            <Button look="quiet" onPress={() => void requireSession(newEvening, 'crew')}>{t('newEvening')}</Button>
-          </div>
-        </>
-      )}
-    >
-      <PageHead title={t('who')} sub={t('whoText')} />
-      <ol className="cr-steps cr-first">
-        {(['1', '2', '3'] as const).map((n) => <li key={n} className="k-rise"><b>{n}</b><span><strong>{t(`how${n}`)}</strong>{t(`how${n}t`)}</span></li>)}
-      </ol>
-    </Screen>
+    <div className="zn" {...barwa(hue)}>
+      <Screen scroll scrollRef={box} ground={ground}>
+        <PageHead title={t('title')} />
+        {session ? (
+          <>
+            <Pasek<Part> label={t('title')} className="zn-parts" height={54} value={part} onChange={(next) => { choosePart(next); box.current?.scrollTo({ top: 0 }); }}
+              options={PARTS.map((id) => ({ id, name: t(id), ...(count[id] > 0 && { art: <b className="zn-count">{count[id]}</b>, label: `${t(id)}, ${t('waiting', { count: count[id] })}` }) }))} />
+            <div key={part} className="zn-part k-rise">
+              {part === 'people' ? <People active={active} /> : part === 'talks' ? <Talks active={active} /> : part === 'groups' ? <Groups /> : <Shelf />}
+            </div>
+          </>
+        ) : <Wait blocks={[0.6, 0.9, 0.8, 0.8, 0.8]} />}
+      </Screen>
+    </div>
   );
 }
 
-function Together({ rooms, friends, active }: { rooms: readonly RoomCard[]; friends: readonly Friend[]; active: boolean }) {
-  const t = useT(copy);
-  const [part, setPart] = useState<Part>(() => (friends.length ? 'ranking' : 'chat'));
-  const evening = rooms.find((room) => Date.parse(room.revealAt) > serverNow());
-  const room = useQuery('rooms.get', { roomId: evening?.id ?? '' }, { enabled: evening !== undefined && part === 'live', keepPrevious: true });
-  const out = friends.filter(isOut).length;
-  const unread = rooms.reduce((sum, one) => sum + one.unread, 0);
+const DOOR: readonly { id: 'door1' | 'door2' | 'door3' | 'door4'; icon: IconName; hue: number }[] = [
+  { id: 'door1', icon: 'people', hue: 166 }, { id: 'door2', icon: 'chat', hue: 232 }, { id: 'door3', icon: 'image', hue: 62 }, { id: 'door4', icon: 'lock', hue: 355 },
+];
+/** Nobody is signed in: what this place is, in four signs, and one way in. */
+function Door({ ground }: { ground: 'glow' | 'full' }) {
+  const t = useT(words);
   return (
-    <Screen scroll>
-      <PageHead eyebrow={t('friendsN', { count: friends.length })} title={t('crewTitle')} />
-      <Segments label={t('crewTitle')} value={part} onChange={setPart} options={[
-        { id: 'ranking', name: t('ranking'), icon: 'crown' },
-        { id: 'live', name: out ? `${t('live')} (${out})` : t('live'), icon: 'people' },
-        { id: 'chat', name: unread && part !== 'chat' ? `${t('chat')} (${unread})` : t('chat'), icon: 'chat' },
-      ]} />
-      {part === 'ranking' ? (
+    <div className="zn" {...barwa(PART_HUE.people)}>
+      <Screen ground={ground} footer={(
         <>
-          <Ranks />
-          <div className="cr-two">
-            <Button look="quiet" icon="people" onPress={() => sheets.open('crew-friends', {})}>{t('friends')}</Button>
-            <Button icon="share" onPress={() => sheets.open('crew-invite', { kind: 'friend' })}>{t('inviteCrew')}</Button>
-          </div>
+          <Button arrow onPress={() => void requireSession(() => undefined, 'crew')}>{t('enter')}</Button>
+          <Button look="soft" onPress={() => sheets.open('crew-code', {})}>{t('haveCode')}</Button>
         </>
-      ) : part === 'live' ? <Live friends={friends} evening={evening} room={room.data?.id === evening?.id ? room.data : undefined} /> : <Talks rooms={rooms} evening={evening} active={active} />}
-    </Screen>
+      )}>
+        <PageHead title={t('title')} sub={t('doorText')} />
+        <ul className="zn-door">
+          {DOOR.map(({ id, icon, hue }, i) => (
+            <li key={id} className="k-rise" style={{ '--turn': i } as CSSProperties} {...barwa(hue)}>
+              <i style={{ width: 96, height: 96 * PIN, clipPath: `path('${pinPath(96)}')` }}><Icon name={icon} size={40} weight={2.2} /></i><b>{t(id)}</b>
+            </li>
+          ))}
+        </ul>
+      </Screen>
+    </div>
   );
 }

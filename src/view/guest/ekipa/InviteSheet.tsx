@@ -1,65 +1,108 @@
+/** Adding somebody: by the nick, by the QR on this phone, or by a link. The same sheet sends the link of one evening. */
 import { useEffect, useRef, useState } from 'react';
-import { useMutation, useQuery, useSession } from '../../api';
+import { data, useMutation, useQuery, useSession } from '../../api';
 import { makeLink } from '../../api/contract';
+import { cleanHandle, FRIENDS, isHandle } from '../../config/business';
 import { useFormat, useT } from '../../i18n/core';
-import { Button, Eyebrow, Icon, Item, List, Person, Qr, say, SheetHead, TextButton, Wait } from '../../kit';
+import { Button, feel, Field, Person, Qr, say, SheetHead, TextButton, useAct, Wait } from '../../kit';
+import { sheets } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
+import { barwa } from '../../theme';
 import { copy } from './copy';
 import { copyLink, halves, Refusal, sendLink, Trouble, useWords } from './parts';
+import { Found } from './People';
+import { words } from './words';
+import './ekipa.css';
 
 export default function InviteSheet({ params }: SheetProps<'crew-invite'>) {
   const t = useT(copy);
-  const f = useFormat();
-  const words = useWords();
+  const n = useT(words);
+  const g = useWords();
   const invite = useMutation('friends.invite', { reason: 'crew' });
   const asked = useRef(false);
-  const [qr, setQr] = useState(false);
   const mine = params.kind === 'friend';
-  const signedIn = Boolean(useSession()?.me?.termsAccepted);
-  const friends = useQuery('friends.list', {}, { enabled: mine && signedIn });
+  const me = useSession()?.me;
   useEffect(() => {
     if (!mine || asked.current) return;
     asked.current = true;
     void invite.run({});
   }, [mine, invite]);
 
-  const head = <SheetHead eyebrow={mine ? t('inviteKicker') : t('inviteCrew')} title={mine ? t('inviteTitle') : params.name} sub={t('inviteLead')} />;
   const code = mine ? invite.data?.code : params.code;
-  if (!code) return <>{head}{invite.error ? <Trouble error={invite.error} height={380} onAgain={() => void invite.run({})} /> : <Wait blocks={[1.5, 0.7, 0.7, 0.7]} height={420} />}</>;
-  const url = makeLink(params.kind, code);
+  const url = code ? makeLink(params.kind, code) : '';
   const text = mine ? t('inviteText') : t('inviteRoomText', { name: params.name });
-  const since = friends.data?.slice(0, 3) ?? [];
   return (
     <>
-      {head}
-      <div className="cr-code k-rise">
-        <div className="cr-code-top">
-          <div><small>{t(mine ? 'yourCode' : 'roomCode')}</small><output key={code} className="k-quick" aria-label={code.split('').join(' ')}>{halves(code)}</output></div>
-          <button type="button" data-press="" onClick={() => void copyLink(url, words.done.copied)}>{t('copyCode')}</button>
-        </div>
-        {qr ? <div className="cr-qr k-quick"><Qr value={url} size={208} label={t('qr')} /></div> : null}
-        <div className="cr-code-foot">
-          <button type="button" aria-expanded={qr} onClick={() => setQr(!qr)}><Icon name="qr" size={18} />{t(qr ? 'hideQr' : 'showQr')}</button>
-          {mine && invite.data ? <span>{t('until', { date: f.date(invite.data.expiresAt, 'short') })}</span> : null}
-        </div>
-      </div>
-      <Eyebrow>{t('how')}</Eyebrow>
-      <ol className="cr-steps">
-        <li><b>1</b><span><strong>{t('how1')}</strong>{t('how1t')}</span></li>
-        <li><b>2</b><span><strong>{t('how2')}</strong>{t('how2t')}</span></li>
-        <li><b>3</b><span><strong>{t(mine ? 'how3' : 'how3r')}</strong>{t(mine ? 'how3t' : 'how3rt')}</span></li>
-      </ol>
-      {since.length ? (
+      <SheetHead title={mine ? n('addTitle') : params.name} />
+      {mine ? <ByNick /> : null}
+      {!code ? (invite.error ? <Trouble error={invite.error} height={300} onAgain={() => void invite.run({})} /> : <Wait blocks={[2]} height={300} />) : (
+        <section className="zn-card k-rise" {...barwa(293)}>
+          <div className="zn-card-qr"><Qr value={url} size={184} label={t('qr')} /></div>
+          <div className="zn-card-who">
+            <b>{mine ? (me?.name ?? '') : params.name}</b>
+            {mine && me?.handle ? <span>@{me.handle}</span> : null}
+            <button type="button" data-press="" aria-label={n('copyCodeOnly', { code: code.split('').join(' ') })} onClick={() => void copyLink(code, n('codeCopied'))}><output key={code}>{halves(code)}</output></button>
+          </div>
+        </section>
+      )}
+      {code ? (
         <>
-          <Eyebrow>{t('inCrew')}</Eyebrow>
-          <List label={t('inCrew')}>
-            {since.map((one) => <Item key={one.id} start={<Person name={one.name} id={one.id} avatar={one.avatar} size={36} silent />} sub={t('since', { date: f.date(one.since) })}>{one.name}</Item>)}
-          </List>
+          <p className="zn-note">{mine ? n('linkWorks', { days: FRIENDS.inviteDays, people: invite.data?.left ?? FRIENDS.inviteUses }) : n('linkRoom')}{mine ? <> {n('theyGet')}</> : null}</p>
+          <div className="zn-two">
+            <Button look="soft" icon="route" onPress={() => void copyLink(url, g.done.copied)}>{n('copyLink')}</Button>
+            <Button icon="share" onPress={() => void sendLink(text, url, g.done.copied)}>{t('sendLink')}</Button>
+          </div>
         </>
       ) : null}
-      {mine ? <div className="cr-renew"><TextButton disabled={invite.busy} onPress={async () => { const done = await invite.run({ renew: true }); if (done.ok) say(t('newLinkDone')); }}>{t('newLink')}</TextButton></div> : null}
-      <Refusal error={invite.error} />
-      <div className="cr-foot sheet-foot"><Button icon="share" onPress={() => void sendLink(text, url, words.done.copied)}>{t('sendLink')}</Button></div>
+      {mine ? (
+        <>
+          <Sent />
+          <div className="zn-two">
+            <TextButton onPress={() => sheets.open('crew-code', {})}>{t('haveCode')}</TextButton>
+            <TextButton disabled={invite.busy} onPress={async () => { const done = await invite.run({ renew: true }); if (done.ok) { feel('klocek'); say(t('newLinkDone')); } }}>{t('newLink')}</TextButton>
+          </div>
+          <Refusal error={code ? invite.error : null} />
+        </>
+      ) : null}
     </>
+  );
+}
+
+/** A nick is found whole or not at all: nobody can be guessed letter by letter. */
+function ByNick() {
+  const t = useT(words);
+  const [typed, setTyped] = useState('');
+  const [asked, setAsked] = useState('');
+  const handle = cleanHandle(typed);
+  const found = useQuery('friends.find', { handle: asked }, { enabled: asked !== '' });
+  const look = useAct(async () => {
+    if (!isHandle(handle)) { feel('odmowa'); return false; }
+    setAsked(handle);
+    return data.ask('friends.find', { handle });
+  }, { done: '' });
+  const mine = asked !== '' && asked === handle;
+  return (
+    <form className="zn-nick" onSubmit={(event) => { event.preventDefault(); void look.run(); }}>
+      <Field label={t('nick')} placeholder={t('nickHint')} value={typed} onChange={setTyped} autoComplete="off" autoCapitalize="none" spellCheck={false} enterKeyHint="search" maxLength={24}
+        {...(typed.length > 2 && !isHandle(handle) && { error: t('nickShape') })} />
+      {isHandle(handle) && !mine ? <Button icon="search" busy={look.state === 'busy'} onPress={() => void look.run()}>{t('lookFor', { handle: `@${handle}` })}</Button> : null}
+      {mine ? (found.status === 'loading' ? <Wait blocks={[0.7]} /> : found.status === 'error' ? <Refusal error={found.error} /> : found.data ? <Found one={found.data} /> : <p className="zn-none" role="status"><b>{t('noNick', { handle: `@${handle}` })}</b>{t('noNickText')}</p>) : null}
+    </form>
+  );
+}
+
+/** My requests that wait. A refused one waits like any other. */
+function Sent() {
+  const t = useT(words);
+  const f = useFormat();
+  const mine = useQuery('friends.asks').data?.mine ?? [];
+  const cancel = useMutation('friends.cancelAsk', { onSuccess: () => feel('cofnij') });
+  if (!mine.length) return null;
+  return (
+    <section className="zn-sheetpart">
+      <h2>{t('sentAsks')}</h2>
+      <ul>{mine.map(({ id, person, handle, at }) => <li key={id}><Person name={person.name} id={person.id} avatar={person.avatar} size={42} silent /><span><b>{person.name}</b><small>{handle ? `@${handle}, ` : ''}{f.date(at, 'short')}</small></span><TextButton disabled={cancel.busy} label={t('takeBackFrom', { name: person.name })} onPress={() => void cancel.run({ askId: id })}>{t('takeBack')}</TextButton></li>)}</ul>
+      <Refusal error={cancel.error} />
+    </section>
   );
 }
