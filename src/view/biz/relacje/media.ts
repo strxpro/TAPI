@@ -80,7 +80,11 @@ export function useStoryMedia(): StoryMedia {
     for (const url of urls.current.splice(0)) URL.revokeObjectURL(url);
     return work.current.signal;
   };
-  useEffect(() => () => void fresh(), []);
+  const waits = useRef<AbortController | null>(null);
+  useEffect(() => () => {
+    waits.current?.abort();
+    fresh();
+  }, []);
 
   const upload = async (file: Blob, signal: AbortSignal) => {
     change({ busy: true, failed: null });
@@ -100,10 +104,12 @@ export function useStoryMedia(): StoryMedia {
     return upload(file, signal);
   };
 
-  const open = async (file: Blob, signal: AbortSignal) => {
+  const open = async (file: Blob, waiting: AbortSignal) => {
     const [{ openFilm }, { stillsOf }] = await Promise.all([import('./film/shrink'), import('./film/still')]);
     const movie = await openFilm(file);
-    if (signal.aborted) return;
+    if (waiting.aborted) return;
+    // Only now: a film that cannot be opened leaves the one before where it was.
+    const signal = fresh();
     const url = keep(file);
     const film: HeldFilm = { movie, url, from: 0, to: Math.min(FILM.seconds, movie.seconds), sound: movie.sound !== null, strip: [] };
     setState({ ...NOTHING, film });
@@ -131,12 +137,13 @@ export function useStoryMedia(): StoryMedia {
     }
     const { takeFilm } = await import('./film/take');
     // The one that is here stays until there is another one.
-    const waiting = new AbortController();
+    waits.current?.abort();
+    const waiting = waits.current = new AbortController();
     try {
       const got = await takeFilm(from === 'film' ? 'camera' : 'library', (coming) => change({ coming, wrong: null, failed: null }), waiting.signal);
       if (got.status === 'denied') change({ denied: from === 'film' ? 'camera' : 'library' });
       else if (got.status === 'photo') await show(got.file, fresh());
-      else if (got.status === 'film') await open(got.file, fresh());
+      else if (got.status === 'film') await open(got.file, waiting.signal);
       else if (got.status !== 'cancelled') {
         feel('odmowa');
         change({ wrong: got.status });

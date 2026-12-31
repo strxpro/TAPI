@@ -49,7 +49,8 @@
 .r-look[data-film] .b-input { font-size: 1.1875rem; }
 .r-look[data-film] .r-look-words { margin: auto 7px 7px; padding: 10px 12px 12px; border-radius: 21px; gap: 4px; }
 .r-look[data-film] .r-look-top { padding: 10px; }
-.r-trim + .b-refused, .r-trim + .b-wrong { margin-top: 14px; }
+.r-told { display: flex; flex-direction: column; gap: 12px; }
+.r-trim ~ .r-told { margin-top: 14px; }
 .r-look > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 /* The colour of the place lies over the film and goes away upwards as the film goes out. */
 .r-send { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; }

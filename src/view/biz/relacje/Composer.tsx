@@ -191,23 +191,33 @@ export function StoryRest({ story, onAgain }: { story: Story; onAgain(): void })
   const t = useT(copy);
   const { about, links, link, picked } = story;
   const many = about === 'place' ? [] : links[about];
+  const told = useRef<HTMLDivElement>(null);
+  const trouble = picked.failed ?? picked.wrong ?? picked.denied ?? story.error;
+  // Under a film the words would be behind the button that has just been pressed.
+  useEffect(() => {
+    if (trouble) told.current?.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' });
+  }, [trouble]);
   return (
     <>
       {about !== 'place' && !many.length ? <p className="b-hint">{t(about === 'offer' ? 'noOffers' : 'noEvents')}</p> : null}
       {many.length > 1 ? <Chips line label={t('attach')} value={link ? [link.id] : []} onChange={(next) => { const id = next.at(-1); if (id) story.point(id); }} options={many.map(({ id, name }) => ({ id, name }))} /> : null}
       {story.spirit ? <p className="b-wrong" role="alert">{t('alcohol', { word: story.spirit })}</p> : null}
-      {picked.failed ? (
-        <div className="b-refused k-rise" role="alert">
-          <span className="k-square"><Icon name="warning" size={16} /></span>
-          <div>
-            <p>{t(picked.film ? 'filmLost' : 'photoLost')}</p>
-            <Button size="small" look="soft" icon="refresh" onPress={() => void (picked.film ? onAgain() : picked.again())}>{t('again')}</Button>
-          </div>
+      {trouble ? (
+        <div ref={told} className="r-told">
+          {picked.failed ? (
+            <div className="b-refused k-rise" role="alert">
+              <span className="k-square"><Icon name="warning" size={16} /></span>
+              <div>
+                <p>{t(picked.film ? 'filmLost' : 'photoLost')}</p>
+                <Button size="small" look="soft" icon="refresh" onPress={() => void (picked.film ? onAgain() : picked.again())}>{t('again')}</Button>
+              </div>
+            </div>
+          ) : null}
+          {picked.wrong ? <p className="b-wrong" role="alert">{t(picked.wrong, { long: FILM.sourceSeconds, mb: FILM.sourceBytes / 1_000_000 })}</p> : null}
+          <Denied picked={{ ...picked, pick: async () => null, again: async () => null }} />
+          {story.error ? <Refused error={story.error} /> : null}
         </div>
       ) : null}
-      {picked.wrong ? <p className="b-wrong" role="alert">{t(picked.wrong, { long: FILM.sourceSeconds, mb: FILM.sourceBytes / 1_000_000 })}</p> : null}
-      <Denied picked={{ ...picked, pick: async () => null, again: async () => null }} />
-      {story.error ? <Refused error={story.error} /> : null}
     </>
   );
 }
