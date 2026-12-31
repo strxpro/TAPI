@@ -106,15 +106,15 @@ export function sampleUrl(ref: MediaRef): string | null {
   return typeof file === 'string' ? file : null;
 }
 
-type Look = Pick<Photo, 'hue'> & { cut: { id: string; w: number; h: number; at?: PhotoCut['at'] } | null };
+type Look = Pick<Photo, 'hue'> & { cut: { id: string; w: number; h: number; at?: PhotoCut['at']; pose?: PhotoCut['pose'] } | null };
 
 export function samplePhoto(id: SampleId): Photo {
   const file = list.photos.find((one) => one.id === id);
   if (!file) throw new Error(`no sample photo ${id}`);
+  // In JSON three numbers are a list of any length.
   const { cut, hue } = file as unknown as Look;
   return {
     id: `photo-${id}`, ref: PREFIX + id, width: file.w, height: file.h, color: file.dominant, focal: file.focal, hue,
-    // Left out for a thing from another picture: how it stands in the window is written in `kit/samples.ts`.
-    ...(cut?.at ? { cut: { ref: PREFIX + cut.id, width: cut.w, height: cut.h, at: cut.at } } : cut ? {} : { cut: null }),
+    cut: cut && { ref: PREFIX + cut.id, width: cut.w, height: cut.h, ...(cut.at && { at: cut.at }), ...(cut.pose && { pose: cut.pose }) },
   };
 }
