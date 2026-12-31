@@ -166,6 +166,26 @@ const RECIPES: Record<SoundName, () => Float32Array<ArrayBuffer>> = {
       .add(0.004, 0.12, slide(260, 150, 0.015), (t) => 0.9 * decay(0.024)(t))
       .add(0.06, 0.1, noise(71, () => 1400), (t) => 0.5 * Math.sin((Math.PI * t) / 0.1) ** 2)
       .finish(0.24),
+  // A sheet of ice gives way: the snap, what holds it from below, and pieces that ring as they fall.
+  ice: () => {
+    const take = new Take(0.95)
+      .add(0, 0.06, noise(83, () => 9000), decay(0.009))
+      .add(0, 0.12, slide(420, 130, 0.014), (t) => 0.55 * decay(0.03)(t))
+      .add(0.045, 0.05, noise(89, () => 7000), (t) => 0.6 * decay(0.007)(t));
+    [3520, 2794, 4186, 3136, 4699, 2489, 3951, 5274, 3322].forEach((hz, i) => {
+      const at = 0.07 + 0.062 * i + 0.02 * ((i * 7) % 3);
+      take.add(at, 0.2, struck(hz, [[1, 1, 0.05], [2.76, 0.35, 0.02]]), soft(0.34 - i * 0.03));
+      take.add(at, 0.02, noise(97 + i, () => 8000), (t) => (0.3 - i * 0.025) * decay(0.003)(t));
+    });
+    return take.finish(0.28);
+  },
+  // One thin line runs through it, two snaps close together.
+  crack: () =>
+    new Take(0.2)
+      .add(0, 0.03, noise(101, () => 9000), decay(0.004))
+      .add(0.026, 0.03, noise(103, () => 6000), (t) => 0.7 * decay(0.005)(t))
+      .add(0.026, 0.1, struck(3730, [[1, 0.3, 0.02], [2.7, 0.12, 0.008]]), flat)
+      .finish(0.16),
 };
 
 export const render = (name: SoundName): Float32Array<ArrayBuffer> => RECIPES[name]();

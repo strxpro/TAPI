@@ -24,6 +24,10 @@ export const RHYTHM = {
   rozped: [12, 18, 6],
   narasta: [5],
   pekniecie: [18, 22, 40],
+  /** A sheet of ice breaks and its pieces fall: a hard snap, then lighter and lighter. */
+  lod: [36, 24, 16, 34, 9, 40, 5],
+  /** A thin crack runs through the ice under a step. */
+  rysa: [9, 24, 5],
   bum: [45, 20, 25],
   punkty: [22],
   stempel: [55, 30, 26],
@@ -105,6 +109,8 @@ const HEAVY: readonly FeelName[] = ['bum', 'stempel'];
 const SOUND: Partial<Record<FeelName, { name: SoundName; volume?: number }>> = {
   zatrzask: { name: 'pop', volume: 0.5 },
   pekniecie: { name: 'reveal' },
+  lod: { name: 'ice' },
+  rysa: { name: 'crack' },
   punkty: { name: 'coin' },
   stempel: { name: 'stamp' },
   zgoda: { name: 'success' },

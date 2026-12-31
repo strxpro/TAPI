@@ -33,9 +33,11 @@ const FILES: Record<SoundName, number> = {
   boom: require('../../assets/sounds/boom.wav') as number,
   confetti: require('../../assets/sounds/confetti.wav') as number,
   stick: require('../../assets/sounds/stick.wav') as number,
+  ice: require('../../assets/sounds/ice.wav') as number,
+  crack: require('../../assets/sounds/crack.wav') as number,
 };
 /** These repeat faster than one player can rewind. */
-const VOICES: Partial<Record<SoundName, number>> = { tick: 4, tap: 2, pop: 2, coin: 2, drop: 2, bubble: 2 };
+const VOICES: Partial<Record<SoundName, number>> = { tick: 4, tap: 2, pop: 2, coin: 2, drop: 2, bubble: 2, ice: 2, crack: 3 };
 
 const SDK = Platform.OS === 'android' ? Platform.Version : 0;
 

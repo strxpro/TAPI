@@ -32,7 +32,9 @@ export type SoundName =
   | 'bubble'
   | 'boom'
   | 'confetti'
-  | 'stick';
+  | 'stick'
+  | 'ice'
+  | 'crack';
 
 export interface HapticStep {
   t: number;
@@ -55,7 +57,7 @@ export type Pattern = readonly Step[];
 export const HAPTICS: readonly HapticType[] = ['selection', 'light', 'medium', 'heavy', 'soft', 'rigid', 'success', 'warning', 'error'];
 export const SOUNDS: readonly SoundName[] = [
   'tick', 'tap', 'pop', 'swoosh', 'stamp', 'coin', 'success', 'error', 'reveal', 'charge',
-  'sent', 'drop', 'bubble', 'boom', 'confetti', 'stick',
+  'sent', 'drop', 'bubble', 'boom', 'confetti', 'stick', 'ice', 'crack',
 ];
 
 export const MAX_STEPS = 256;

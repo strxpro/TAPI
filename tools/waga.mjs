@@ -20,8 +20,11 @@ const KB = 1024;
 const MB = 1024 * KB;
 
 export const LIMITS = {
-  /** The whole document: it goes from the phone to the web view as one text at every start. */
-  all: 5 * MB,
+  /**
+   * The whole document: it goes from the phone to the web view as one text at every start. Raised from 5 MB when
+   * real venues of three towns came with their own photographs, and recorded sounds; what the start reads did not grow.
+   */
+  all: 6 * MB,
   /** What is read before the first screen can be touched, unpacked: the styles and the script of the start, the first screen, the demo. */
   start: 1.4 * MB,
   /** The same with the demo, which carries the venues of three towns. Nobody with a real account loads it. */
@@ -34,7 +37,7 @@ export const LIMITS = {
    * Photographs and drawings of the demo, all together. Raised from 1.5 MB when the look „Okno” brought photographs
    * the height of a phone and things cut out of them. They are only text until one is shown, so the start does not feel them.
    */
-  photos: 2 * MB,
+  photos: 3 * MB,
 };
 /**
  * Packs that are opened once, away from the first screen, and cannot be cut: a library or a whole engine.

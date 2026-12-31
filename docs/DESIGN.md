@@ -143,6 +143,7 @@ Tylko z `feel`, w chwili zdarzenia, jedna naraz.
 | `klocek`, `zatrzask`, `opor`, `rozped` | rzecz siada, ekran się domyka, dalej się nie da, rzut |
 | `narasta`, `pekniecie` | przytrzymanie, otwarty kupon |
 | `bum`, `punkty`, `stempel` | telefon dotknął stojaka, punkty, pieczątka |
+| `lod`, `rysa` | tafla lodu pęka na odkrytym miejscu, cienka rysa pod krokiem |
 | `mgla`, `oferta`, `swiat` | odsłonięta mapa, nowa oferta, wejście do Firmy albo Panelu |
 | `zgoda`, `odmowa`, `cofnij` | decyzje |
 | `poszlo`, `przyszlo`, `reakcja`, `glosno`, `konfetti`, `losowanie`, `naklejka` | czat |
