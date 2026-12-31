@@ -67,9 +67,9 @@ function events(calendar: Calendar): EventRow[] {
     ['spacer', null, 'other', today, '18:00', '20:00', 0, 'miasto-wisla', l('Spacer nad Wisłą po zmroku', 'A walk by the river after dark', 'Passeggiata sul fiume dopo il tramonto'),
       l('Idziemy powoli od kładki pod Wawel. Weź coś ciepłego w kubku.', 'A slow walk from the footbridge to Wawel. Bring something warm in a cup.', 'Una camminata lenta dalla passerella al Wawel. Porta qualcosa di caldo in una tazza.'),
       { name: 'Kładka Bernatka', address: 'Bulwar Wołyński, Kraków', lat: 50.04663, lng: 19.94777 }],
-    ['jazz', 'lomot', 'music', next([5, 6], 1), '20:00', '23:30', 40, 'wydarzenie-koncert', l('Kwartet Mokra Włoszczyzna', 'The Wet Soup Greens Quartet', 'Quartetto Verdure da Brodo'),
+    ['jazz', 'lomot', 'music', next([5, 6], 1), '20:00', '23:30', 40, 'scena-2', l('Kwartet Mokra Włoszczyzna', 'The Wet Soup Greens Quartet', 'Quartetto Verdure da Brodo'),
       l('Czworo ludzi, jeden kontrabas i żadnych planów na bis. Jazz, przy którym da się tupać.', 'Four people, one double bass and no plan for an encore. Jazz you can stamp your feet to.', 'Quattro persone, un contrabbasso e nessun piano per il bis. Jazz da battere il piede.')],
-    ['deta', 'lomot', 'party', next([3, 4], 1), '20:30', '23:59', 25, 'scena-2', l('Orkiestra dęta kontra piwnica', 'Brass band versus cellar', 'Banda di ottoni contro cantina'),
+    ['deta', 'lomot', 'party', next([3, 4], 1), '20:30', '23:59', 25, 'scena-1', l('Orkiestra dęta kontra piwnica', 'Brass band versus cellar', 'Banda di ottoni contro cantina'),
       l('Dwanaście trąbek w pomieszczeniu na sto osób. Zatyczki rozdajemy przy wejściu.', 'Twelve trumpets in a room for a hundred. Earplugs at the door.', 'Dodici trombe in una stanza per cento persone. Tappi per le orecchie all’ingresso.')],
     ['kolo', 'zorzyk', 'workshop', next([6, 7], 1), '10:00', '12:00', 60, 'kawiarnia-2', l('Warsztat: serduszko w mleku', 'Workshop: a heart in the milk', 'Corso: un cuore nel latte'),
       l('Uczymy się rysować mlekiem. Nieudane wypijamy.', 'We learn to draw with milk. The failures get drunk.', 'Impariamo a disegnare con il latte. Gli errori si bevono.')],
@@ -83,7 +83,7 @@ function events(calendar: Calendar): EventRow[] {
       l('Każdy czyta jedną stronę. Można też tylko słuchać.', 'Everyone reads one page. Just listening is fine too.', 'Ognuno legge una pagina. Si può anche solo ascoltare.')],
     ['knedle', 'hortensja', 'food', next([6, 7], 1), '14:00', '17:00', 30, 'ogrod-1', l('Wielkie lepienie knedli', 'The great dumpling afternoon', 'Il grande pomeriggio degli gnocchi ripieni'),
       l('Lepimy razem, jemy razem, resztę zabierasz do domu.', 'We make them together, eat them together, and you take the rest home.', 'Si preparano insieme, si mangiano insieme, il resto lo porti a casa.')],
-    ['ciasto', 'zarko', 'workshop', addDays(today, 9), '17:00', '19:00', 80, 'pizza-2', l('Zrób własną pizzę', 'Make your own pizza', 'Fai la tua pizza'),
+    ['ciasto', 'zarko', 'workshop', addDays(today, 9), '17:00', '19:00', 80, 'pizza-1', l('Zrób własną pizzę', 'Make your own pizza', 'Fai la tua pizza'),
       l('Rzucamy ciastem, czasem też o sufit. Fartuchy mamy.', 'We throw dough, sometimes at the ceiling. Aprons provided.', 'Lanciamo l’impasto, a volte fino al soffitto. I grembiuli li abbiamo noi.')],
   ];
   return list.map(([id, venue, kind, date, from, to, zl, cover, title, about, place], n) => ({
@@ -98,7 +98,7 @@ function stories({ now, today }: Calendar): BaseRows['stories'] {
   const list: [venue: string, time: string, photo: SampleId, text: L10n, action: { to: 'offer' | 'event'; id: string } | null, views: number][] = [
     ['zorzyk', '08:10', 'kawiarnia-1', l('Dziś w młynku Etiopia. Pachnie jak herbata z brzoskwinią.', 'Ethiopia in the grinder today. Smells like peach tea.', 'Oggi nel macinino c’è l’Etiopia. Profuma di tè alla pesca.'), { to: 'offer', id: 'o-zorzyk-kawa' }, 41],
     ['zorzyk', '09:30', 'kawiarnia-2', l('Uczymy rysować mlekiem. Zostało kilka miejsc.', 'We teach milk drawing. A few places left.', 'Insegniamo a disegnare con il latte. Restano pochi posti.'), { to: 'event', id: 'e-kolo' }, 28],
-    ['kromus', '06:40', 'piekarnia-1', l('Druga blacha croissantów właśnie wyszła.', 'The second tray of croissants is just out.', 'È appena uscita la seconda teglia di croissant.'), null, 63],
+    ['kromus', '06:40', 'piekarnia-1', l('Druga blacha bułek z cynamonem właśnie wyszła.', 'The second tray of cinnamon buns is just out.', 'È appena uscita la seconda teglia di girelle alla cannella.'), null, 63],
     ['siorb', '02:15', 'ramen-1', l('Nocna zmiana pozdrawia tych, którzy nie śpią.', 'The night shift salutes everyone still awake.', 'Il turno di notte saluta chi non dorme.'), { to: 'offer', id: 'o-siorb-jajko' }, 87],
     ['lomot', '11:00', 'scena-1', l('Próba dźwięku. Sąsiedzi już wiedzą.', 'Sound check. The neighbours already know.', 'Prova suono. I vicini lo sanno già.'), { to: 'event', id: 'e-jazz' }, 120],
     ['hortensja', '10:20', 'ogrod-2', l('Żarówki policzone: sto cztery.', 'Bulbs counted: one hundred and four.', 'Lampadine contate: centoquattro.'), null, 35],

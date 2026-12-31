@@ -69,7 +69,11 @@ describe('sample data', () => {
     assert.deepEqual(texts.flatMap(findAlcohol), []);
     for (const { code: one } of rows.stands ?? []) assert.ok(one.length === 8 && [...one].every((letter) => CODE_ALPHABET.includes(letter)), one);
     for (const { sections } of rows.menus ?? []) for (const { items } of sections) for (const { priceGrosze } of items) assert.ok(Number.isInteger(priceGrosze) && (priceGrosze ?? 0) > 0);
-    assert.equal(new Set((rows.venues ?? []).flatMap(({ photos }) => photos.map(({ id }) => id))).size, 24);
+    const pictures = (rows.venues ?? []).map(({ photos }) => photos);
+    const ids = pictures.flat().map(({ id }) => id);
+    assert.equal(new Set(ids).size, ids.length, 'no picture twice');
+    // One of them shows how a place looks without a photo, and two without a thing in front of the window.
+    assert.deepEqual([pictures.filter((photos) => !photos.length).length, pictures.filter(([cover]) => cover && !cover.cut).length], [1, 2]);
   });
 
   test('gives the first person the same points on every day', async () => {

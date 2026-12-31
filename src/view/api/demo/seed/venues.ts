@@ -91,7 +91,7 @@ export const VENUES: SampleVenue[] = [
   },
   {
     key: 'kromus', name: 'Kromuś', kind: 'sweets', plan: 'pro', street: 'ul. Kalwaryjska 193', district: 'Podgórze', lat: 50.04087, lng: 19.94262, price: 1,
-    moods: ['calm', 'foodie'], photos: ['piekarnia-1', 'piekarnia-2'], code: 'KRMUS333', week: week(h('06:00', '18:00'), h('06:00', '18:00'), h('06:00', '18:00'), h('07:00', '16:00'), h('07:00', '14:00')),
+    moods: ['calm', 'foodie'], photos: ['piekarnia-1'], code: 'KRMUS333', week: week(h('06:00', '18:00'), h('06:00', '18:00'), h('06:00', '18:00'), h('07:00', '16:00'), h('07:00', '14:00')),
     tagline: l('Chleb jeszcze parzy w palce', 'Bread still too hot to hold', 'Il pane che scotta ancora'),
     about: l(
       'Pierwszy bochenek wychodzi o szóstej, ostatni croissant znika zwykle przed południem. Zakwas ma dziewięć lat i własne imię. Przy dwóch stolikach podajemy śniadania.',
@@ -114,7 +114,7 @@ export const VENUES: SampleVenue[] = [
   },
   {
     key: 'knotek', name: 'Knotek', kind: 'restaurant', plan: 'pro', street: 'ul. Szeroka 77', district: 'Kazimierz', lat: 50.05228, lng: 19.94874, price: 3,
-    moods: ['romantic', 'foodie'], photos: ['wieczor-1', 'wieczor-2'], code: 'KNTEK444', seats: 24, week: week([], h('16:00', '22:30'), h('16:00', '23:30'), h('13:00', '23:30'), h('13:00', '21:00')),
+    moods: ['romantic', 'foodie'], photos: ['wieczor-1'], code: 'KNTEK444', seats: 24, week: week([], h('16:00', '22:30'), h('16:00', '23:30'), h('13:00', '23:30'), h('13:00', '21:00')),
     tagline: l('Kolacja przy świecach, bez okazji', 'Candlelit dinner, no occasion needed', 'Cena a lume di candela, senza motivo'),
     about: l(
       'Jeden długi stół, czterdzieści świec i karta, która mieści się na pocztówce. Gotujemy z tego, co rano przyjechało z targu. W poniedziałki odpoczywamy.',
@@ -137,7 +137,7 @@ export const VENUES: SampleVenue[] = [
   },
   {
     key: 'siorb', name: 'Siorb', kind: 'restaurant', plan: 'pro', street: 'ul. Starowiślna 197', district: 'Kazimierz', lat: 50.05369, lng: 19.94796, price: 2,
-    moods: ['foodie', 'party'], photos: ['ramen-1', 'ramen-2'], code: 'SRBSRB55', week: daily('00:00', '00:00'),
+    moods: ['foodie', 'party'], photos: ['ramen-1'], code: 'SRBSRB55', week: daily('00:00', '00:00'),
     tagline: l('Ramen całą dobę. Siorbanie obowiązkowe', 'Ramen around the clock. Slurping required', 'Ramen a tutte le ore. Risucchiare è d’obbligo'),
     about: l(
       'Bulion gotuje się osiemnaście godzin, makaron dwie minuty. Zamawiasz przy ladzie, siadasz ramię w ramię i siorbiesz. Czynne w dzień i w nocy, także w święta.',
@@ -183,7 +183,7 @@ export const VENUES: SampleVenue[] = [
   },
   {
     key: 'galgan', name: 'Gałgan', kind: 'sweets', plan: 'base', street: 'ul. Brodzińskiego 41', district: 'Podgórze', lat: 50.04581, lng: 19.94838, price: 1,
-    moods: ['outdoors', 'calm'], photos: ['lody-1', 'lody-2'], code: 'GAGAN777', week: daily('11:00', '21:00'),
+    moods: ['outdoors', 'calm'], photos: ['lody-1'], code: 'GAGAN777', week: daily('11:00', '21:00'),
     tagline: l('Lody, które psocą', 'Ice cream that misbehaves', 'Gelato un po’ birichino'),
     about: l(
       'Dwanaście smaków, z czego dwa zawsze nieznane aż do pierwszego liźnięcia. Kręcimy rano, na mleku i na owocach. Zimą też, bo kto nam zabroni.',
@@ -200,7 +200,7 @@ export const VENUES: SampleVenue[] = [
   },
   {
     key: 'trzask', name: 'Trzask', kind: 'shop', plan: 'base', street: 'ul. Krakowska 141', district: 'Kazimierz', lat: 50.04912, lng: 19.94403, price: 2,
-    moods: ['culture', 'calm'], photos: ['winyle-1', 'winyle-2'], code: 'TRZASK88', week: week(h('11:00', '19:00'), h('11:00', '19:00'), h('11:00', '20:00'), h('10:00', '20:00'), []),
+    moods: ['culture', 'calm'], photos: ['winyle-1'], code: 'TRZASK88', week: week(h('11:00', '19:00'), h('11:00', '19:00'), h('11:00', '20:00'), h('10:00', '20:00'), []),
     tagline: l('Płyty, które już coś przeżyły', 'Records that have lived a little', 'Dischi che ne hanno viste tante'),
     about: l(
       'Kilka tysięcy winyli, trzy gramofony do odsłuchu i kot, który nie lubi jazz-rocka. Kupujemy też całe kolekcje, najpierw parzymy kawę.',
@@ -228,7 +228,7 @@ export const VENUES: SampleVenue[] = [
       dish(l('Gorąca czekolada', 'Hot chocolate', 'Cioccolata calda'), 17, ['milk'], { diet: veg }),
       dish(l('Szarlotka', 'Apple pie', 'Torta di mele'), 18, ['gluten', 'milk', 'eggs'], { diet: veg }),
     ] }],
-    offers: [{ id: 'wieloryb-herbata', title: l('Dzbanek herbaty do książki', 'Pot of tea with any book', 'Una teiera con ogni libro'), terms: l('Przy zakupie dowolnej książki.', 'When you buy any book.', 'Con l’acquisto di un libro.'), reward: { type: 'gift' }, cost: 150, photo: 'oferta-ciasto' }],
+    offers: [{ id: 'wieloryb-herbata', title: l('Dzbanek herbaty do książki', 'Pot of tea with any book', 'Una teiera con ogni libro'), terms: l('Przy zakupie dowolnej książki.', 'When you buy any book.', 'Con l’acquisto di un libro.'), reward: { type: 'gift' }, cost: 150, photo: 'ksiazki-2' }],
   },
   {
     key: 'mlask', name: 'Mlask', kind: 'restaurant', plan: 'pro', street: 'ul. Limanowskiego 119', district: 'Podgórze', lat: 50.04437, lng: 19.95312, price: 2,
@@ -290,7 +290,7 @@ export const VENUES: SampleVenue[] = [
   },
   {
     key: 'ulep', name: 'Ulep', kind: 'shop', plan: 'base', street: 'ul. Węgierska 83', district: 'Podgórze', lat: 50.04312, lng: 19.94955, price: 2,
-    moods: ['calm', 'culture'], photos: ['ceramika-1', 'ceramika-2'], code: 'UEPUE555', week: week([], h('11:00', '19:00'), h('11:00', '19:00'), h('10:00', '17:00'), h('10:00', '15:00')),
+    moods: ['calm', 'culture'], photos: [], code: 'UEPUE555', week: week([], h('11:00', '19:00'), h('11:00', '19:00'), h('10:00', '17:00'), h('10:00', '15:00')),
     tagline: l('Krzywy kubek też jest twój', 'A wonky mug is still yours', 'Anche la tazza storta è tua'),
     about: l(
       'Pracownia z sześcioma kołami i wielkim stołem. Możesz kupić gotowe albo ulepić swoje; wypalamy, szkliwimy i dzwonimy, gdy ostygnie.',
