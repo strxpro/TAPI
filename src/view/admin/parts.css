@@ -77,7 +77,7 @@
 .ap .k-venue-name { font-size: calc(17px + var(--more) * .8); }
 .ap .k-venue-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 1px 12px; }
 .ap .k-venue-name { grid-column: 1 / -1; }
-.ap .k-venue::after, .ap .k-row-wrap::after { display: none; }
+.ap .k-row-wrap::before { display: none; }
 .ap .k-row-wrap + .k-row-wrap { box-shadow: inset 0 1px 0 var(--hair); }
 .ap-venues { display: grid; }
 
@@ -107,3 +107,19 @@
 .ap .su-paper .k-block:is([data-tone=card], [data-tone=block]):not([data-inside]) > .k-skin > .k-face { padding: 0; }
 .ap .su-paper > .k-section + * { margin-top: -20px; }
 .ap .su-paper > .k-list:first-child, .ap .su-paper > .ap-rows:first-child { margin-top: -10px; }
+
+/* A low phone: the figures stand in one row, so the first card keeps its buttons on the screen. */
+@media (max-height: 700px) {
+  .aq-now { grid-template-columns: auto minmax(0, 1fr); gap: 0 18px; margin: -6px 0 8px; }
+  .aq-now .su-big .k-word { --size: 48px; }
+  .aq-now .su-big > b { margin-top: 4px; font-size: 1.0625rem; }
+  .aq-now .su-note { font-size: .8125rem; }
+  .aq-now .ap-glance { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .aq-now .ap-glance > button { display: grid; align-content: center; gap: 3px; min-height: 64px; border: 0; }
+  .aq-now .ap-glance > button > .k-icon { display: none; }
+  .aq-now .ap-glance > button > span { font-size: .8125rem; line-height: 1.05; }
+}
+/* Large letters: a figure on a tile is large already and keeps clear of its sign. */
+.ap .su-tile-big { font-size: min(3.25rem, 54px); }
+/* „Brak sieci” and other troubles lie on the cobalt as a sheet of paper. */
+.ap .su-top > .su-card { padding: 22px 18px 26px; border-radius: 34px; background: var(--p-paper); }
