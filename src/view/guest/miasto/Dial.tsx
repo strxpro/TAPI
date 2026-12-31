@@ -208,7 +208,7 @@ export const Dial = memo(function Dial({ city, room, hue }: { city: City; room: 
   const many = `${count.sure}${count.more ? '+' : ''}`;
   const label = t('openLabel', { count: count.sure });
   return (
-    <Pietro hue={hue} title={step ? t('nowAt', { time }) : t('now')} full={false} id="now">
+    <Pietro hue={hue} title={step ? t('nowAt', { time }) : t('now')} full={false} id="now" edge="arc">
       <div className="td" style={{ height: H }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
         <div className="td-window" style={{ height: H - 62 }}><div className="td-sky" style={{ width: 2 * R, height: 2 * R, left: W / 2 - R, top }}><div ref={wheel} className="td-wheel">{drawing}</div></div></div>
         <button type="button" className="td-count" data-press="" style={{ top: top + (roomy ? 86 : 64) }} aria-label={`${many} ${label}, ${time}`} onClick={() => { feel('wybor'); router.push('guest.places', { at: isoOf(at) }); }}>
@@ -324,10 +324,10 @@ function Beside({ event, edges, at, now, size, top }: { event: EventCard | null;
   const f = useFormat();
   const edge = event ? null : (edges.next ?? (edges.last && { ...edges.last, opens: false }));
   if (event) {
-    const word = isOn(event, at) ? (event.endsAt ? t('goesTill', { time: Date.parse(event.endsAt) - at > 86_400_000 ? f.date(event.endsAt, 'short') : f.time(event.endsAt) }) : t('goesOn')) : `${capital(f.day(event.startsAt, { now }))}, ${f.time(event.startsAt)}`;
+    const word = isOn(event, at) ? (event.endsAt ? t('goesTill', { time: Date.parse(event.endsAt) - at > 86_400_000 ? f.date(event.endsAt, 'short') : f.time(event.endsAt) }) : t('goesOn')) : `${capital(f.day(event.startsAt, { now }))} ${f.time(event.startsAt)}`;
     const title = f.pick(event.title);
     return (
-      <button key={event.id} type="button" className="td-beside" data-press="" data-morph={`event-${event.id}`} style={{ top }} aria-label={`${title}, ${word}`} onClick={(press) => { feel('rosnie'); openEvent(event)(pressOf(press, press.currentTarget, `event-${event.id}`)); }}>
+      <button key={event.id} type="button" className="td-beside" data-press="" data-morph={`event-${event.id}`} style={{ top }} aria-label={`${word}, ${title}`} onClick={(press) => { feel('rosnie'); openEvent(event)(pressOf(press, press.currentTarget, `event-${event.id}`)); }}>
         <Okno photo={event.cover ?? event.venue?.cover ?? null} kind="culture" size={size} /><b>{title}</b><small>{word}</small>
       </button>
     );

@@ -31,7 +31,7 @@ export const Picks = memo(function Picks({ city, hue, beside }: { city: City; hu
   // A pink card on a pink floor is not a card: the floor takes the first colour that none of them wears.
   const floor = [hue, ...(events.length ? [] : [296]), 200, 125].find((one) => picks.every(({ venue }) => apart(hueFor(venue), one) > 24)) ?? hue;
   return (
-    <Pietro hue={floor} title={t('picks')} full={false} id="picks">
+    <Pietro hue={floor} title={t('picks')} full={false} id="picks" edge="tilt">
       {picks.length ? (
         <div className="od-picks" data-count={picks.length}>{picks.map((pick, i) => <One key={pick.venue.id} pick={pick} big={i === 0} />)}</div>
       ) : <p className="od-lead">{t('noPicks')}</p>}

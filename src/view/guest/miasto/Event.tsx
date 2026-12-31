@@ -93,12 +93,19 @@ function Sheet({ event, entryKey, active, close }: { event: EventCard & Partial<
   const away = event.distanceM === null ? null : f.distance(event.distanceM);
   const lead = () => sheets.open('way', { lat: event.place.lat, lng: event.place.lng, name: place, distanceM: event.distanceM });
   const buy = ticket && !gone ? () => void phone.url(ticket).catch(() => say(t('ticketFailed'))) : null;
+  const toPlan = <Button look={buy ? 'soft' : 'main'} icon={planned ? 'check' : 'plus'} {...(planned ? { onPress: plan.open } : { act: plan.act })}>{o(planned ? 'inPlan' : 'toPlan')}</Button>;
+  const keep = <IconWord icon="bookmark" on={event.saved} label={t(event.saved ? 'unsaveNamed' : 'saveNamed', { name: title })} onPress={save.toggle}>{o(event.saved ? 'remembered' : 'remember')}</IconWord>;
   return (
     <div className="od-dye" {...barwa(dye)}>
       <Screen scroll scrollRef={list} ground={ground} className="ev-page" left={<span className="ev-kind">{eventKind(words, event)}</span>} onClose={close}
-        {...(buy && { footer: <Button icon="ticket" onPress={buy}>{price && event.priceGrosze ? `${t('ticket')}, ${price}` : t('ticket')}</Button> })}
+        {...(!gone && { footer: (
+          <div className="ev-foot">
+            {buy ? <Button icon="ticket" onPress={buy}>{price && event.priceGrosze ? `${t('ticket')}, ${price}` : t('ticket')}</Button> : toPlan}
+            {keep}
+          </div>
+        ) })}
       >
-        <div className="ev-big" data-morph={`event-${event.id}`} data-off={gone || undefined}><Rzecz picture={photo} {...(event.venue && { kind: event.venue.kind })} size={window.innerHeight < 700 ? 176 : 236} /></div>
+        <div className="ev-big" data-morph={`event-${event.id}`} data-off={gone || undefined}><Rzecz picture={photo} {...(event.venue && { kind: event.venue.kind })} size={Math.round(Math.max(140, Math.min(236, window.innerHeight * 0.225)))} /></div>
         <p className="ev-when"><b>{on ? t('nowOn') : f.time(event.startsAt)}</b><span>{[on ? when.time : when.day, span ? t('till', { time: span }) : null].filter(Boolean).join(', ')}{f.daysAway(event.startsAt, { now }) > 1 ? <> <small>{f.date(event.startsAt)}</small></> : null}</span></p>
         <div data-share="title"><Nazwa as="h1" max={46} lines={3}>{title}</Nazwa></div>
         {gone ? <div className="e-gone" role="status"><b>{event.cancelled ? t('cancelled') : t('over')}</b><span>{event.cancelled ? t('cancelledText') : t('overText')}</span></div> : null}
@@ -113,9 +120,9 @@ function Sheet({ event, entryKey, active, close }: { event: EventCard & Partial<
         </div>
         {about ? <Text read>{about}</Text> : null}
         {price ? <p className="ev-price">{t('price')}: <b>{price}</b></p> : null}
-        {gone ? null : <Button look={buy ? 'soft' : 'main'} icon={planned ? 'check' : 'plus'} {...(planned ? { onPress: plan.open } : { act: plan.act })}>{o(planned ? 'inPlan' : 'toPlan')}</Button>}
+        {buy ? toPlan : null}
         <Line gap={6}>
-          <IconWord icon="bookmark" on={event.saved} label={t(event.saved ? 'unsaveNamed' : 'saveNamed', { name: title })} onPress={save.toggle}>{o(event.saved ? 'remembered' : 'remember')}</IconWord>
+          {gone ? keep : null}
           {canRemind ? <IconWord icon={reminder ? 'check' : 'bell'} on={Boolean(reminder)} act={remind}>{reminder ? t('reminded') : t('remind')}</IconWord> : null}
           {event.cancelled ? null : <IconWord icon="share" onPress={() => void share({ text: `${title}, ${when.day}, ${when.time}, ${place}`, url: makeLink('event', event.id) }).catch(() => undefined)}>{words.buttons.invite}</IconWord>}
         </Line>

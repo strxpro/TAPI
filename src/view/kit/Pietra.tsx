@@ -11,8 +11,10 @@ interface Light {
   /** Where its edge stands on the screen, in pixels. */
   seen: number;
 }
+/** How the sheet is cut at the top. By itself: a card with round corners. */
+export type Edge = 'wave' | 'ticket' | 'arc' | 'torn' | 'steps' | 'tilt';
 interface Way {
-  add(node: HTMLElement, hue: Barwa | null): () => void;
+  add(node: HTMLElement, hue: Barwa | null, edge: Edge | undefined): () => void;
 }
 const WayContext = createContext<Way | null>(null);
 
@@ -41,8 +43,9 @@ export function Pietra({ children, onHue, className }: PietraProps) {
   tell.current = onHue;
   const again = useRef<() => void>(() => {});
   const [way] = useState<Way>(() => ({
-    add(node, hue) {
+    add(node, hue, edge) {
       const sheet = document.createElement('i');
+      if (edge) sheet.dataset.edge = edge;
       if (hue !== null) for (const [name, value] of Object.entries(barwa(hue))) sheet.setAttribute(name, String(value));
       else sheet.dataset.bare = '';
       const one: Light = { node, sheet, hue, top: 1e6, seen: NaN };
@@ -70,7 +73,7 @@ export function Pietra({ children, onHue, className }: PietraProps) {
       const at = all.map(({ top }, i) => (i ? Math.max(-CORNER, Math.round(top - y)) : -CORNER));
       all.forEach((floor, i) => {
         // Under the screen still, or under the next sheet already.
-        const out = at[i]! >= high || (at[i + 1] ?? 0) <= -CORNER;
+        const out = at[i]! >= high + CORNER || (at[i + 1] ?? 0) <= -CORNER;
         const seen = out ? 1e6 : at[i]!;
         if (seen === floor.seen) return;
         floor.seen = seen;
@@ -116,19 +119,21 @@ export interface PietroProps {
   aside?: ReactNode;
   /** As high as the screen, so the heading of the next floor just looks out. Default: yes. */
   full?: boolean;
+  /** Two neighbours should not be cut the same way. */
+  edge?: Edge;
   id?: string;
 }
 
 /** One floor: a heading as wide as the poster of the wall, and one thing to do. */
-export function Pietro({ children, hue, title, aside, full = true, id }: PietroProps) {
+export function Pietro({ children, hue, title, aside, full = true, edge, id }: PietroProps) {
   const el = useRef<HTMLElement>(null);
   const way = useContext(WayContext);
   const kept = useRef(hue);
   kept.current = hue;
   const key = hue === undefined ? null : JSON.stringify(barwa(hue));
-  useEffect(() => (el.current && way ? way.add(el.current, kept.current ?? null) : undefined), [way, key]);
+  useEffect(() => (el.current && way ? way.add(el.current, kept.current ?? null, edge) : undefined), [way, key, edge]);
   return (
-    <section ref={el} id={id} className="pietro" data-full={full || undefined} {...(hue !== undefined && barwa(hue))} aria-label={title}>
+    <section ref={el} id={id} className="pietro" data-full={full || undefined} data-cut={edge} {...(hue !== undefined && barwa(hue))} aria-label={title}>
       {title ? <Naglowek aside={aside}>{title}</Naglowek> : null}
       {children}
     </section>

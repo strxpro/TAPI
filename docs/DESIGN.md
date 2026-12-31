@@ -110,6 +110,13 @@ Kula zainteresowań (`Kule.tsx`) nie ma końca: dziewiętnaście kulek w plastrz
 - Światło (`glow`) wychodzi poza pole okna i pada na sąsiadów. Co ma zostać czyste, dostaje `position: relative` i stoi wyżej.
 - Sprawdzaj zawsze trzy lokale: z wycinkiem, z samym zdjęciem, bez niczego.
 
+## Zabawki na „Odkrywaj”
+- Zabawka, nie pudełko: rzeczy stoją na kolorze piętra, bez ramek. Palec prowadzi 1:1, ruch da się złapać w połowie, to samo działa jednym stuknięciem i z klawiatury.
+- **Stół** („Na co masz ochotę?”, `Table.tsx`, fizyka w `stol.ts`): liczy tylko wtedy, gdy go widać i coś się rusza. W bok bierze rzecz, w górę i w dół przewija stronę. Nasza pinezka losuje lokal.
+- **Koło doby** („Teraz w mieście”, `Dial.tsx`): widać tylko tyle godzin naprzód, ile o lokalach wiemy (12). Lokal trzyma swoje miejsce na wzgórzu, dopóki jest otwarty (`crowd.ts`).
+- **Lista**: pas w kolorze lokalu, trzy wielkości na zmianę (`BEAT` w `Band.tsx`). Pociągnięcie w lewo zapisuje, w prawo zostaje „wstecz” ekranu. „Talia” (`Deck.tsx`) pokazuje po jednym, a kolor następnego wypływa z jego okna.
+- **Krawędź piętra**: `edge` w `Pietro`. Dwa sąsiednie piętra nigdy nie są cięte tak samo.
+
 ## Logo lokalu
 
 - Jeden kształt w każdej wielkości: kwadrat z rogiem 28 % boku, od 24 do 96 px. `<ZnakLokalu>` rysuje go wszędzie: na oknie, kaflu, karcie lokalu, wizytówce, pinezce mapy, rezerwacji, w czacie.

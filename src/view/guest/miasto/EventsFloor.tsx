@@ -39,14 +39,14 @@ export const EventsFloor = memo(function EventsFloor({ city, hue }: { city: City
   if (!day && city.listed) return null;
   if (!day) {
     return (
-      <Pietro hue={hue} title={t('events')} full={false} id="events">
+      <Pietro hue={hue} title={t('events')} full={false} id="events" edge="torn">
         <p className="od-lead">{city.eventsKnown ? t('noEventsText') : t('building')}</p>
       </Pietro>
     );
   }
   const more = day[1].length - A_DAY;
   return (
-    <Pietro hue={hue} title={t('events')} full={false} id="events">
+    <Pietro hue={hue} title={t('events')} full={false} id="events" edge="torn">
       {days.length > 1 ? (
         <Pasek label={t('day')} value={day[0]} onChange={setChosen} even={days.length > 3} options={days.map(([key]) => ({
           id: key, name: capital(f.day(key, { now })), short: capital(new Intl.DateTimeFormat(f.locale, { weekday: 'short', timeZone: 'UTC' }).format(new Date(`${key}T12:00:00Z`)).replace('.', '')), label: capital(f.date(key, 'long')),

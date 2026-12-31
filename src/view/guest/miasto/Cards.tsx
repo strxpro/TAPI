@@ -34,9 +34,9 @@ export const Cards = memo(function Cards({ city, hue }: { city: City; hue: numbe
       ...(venue.links.instagram ? [{ id: 'instagram', icon: 'camera' as const, name: t('instagram'), onPress: () => void phone.url(venue.links.instagram!) }] : []),
     ];
   };
-  if (!deck.length) return all.status === 'ready' ? null : <Pietro hue={hue} title={t('cards')} full={false} id="cards"><p className="od-lead">{t('building')}</p></Pietro>;
+  if (!deck.length) return all.status === 'ready' ? null : <Pietro hue={hue} title={t('cards')} full={false} id="cards" edge="wave"><p className="od-lead">{t('building')}</p></Pietro>;
   return (
-    <Pietro hue={hue} title={t('cards')} full={false} id="cards">
+    <Pietro hue={hue} title={t('cards')} full={false} id="cards" edge="wave">
       <Talia cards={deck} label={t('cards')} note={first?.listed ? t('cardsListed', { date: first.checkedOn ? f.date(first.checkedOn, 'short') : '' }) : first?.updatedAt ? t('cardsGiven', { date: f.date(first.updatedAt, 'short') }) : t('cardsNote')} onTop={setTop}
         onCall={(card) => void phone.phone(of(card).phone ?? '').catch(() => say(t('callFailed'), { urgent: true }))}
         acts={acts} onSave={(card) => shareContact(of(card), { page: makeLink('venue', of(card).slug), ...(of(card).updatedAt && { note: t('cardsGiven', { date: f.date(of(card).updatedAt!, 'short') }) }) })} />

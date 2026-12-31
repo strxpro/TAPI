@@ -85,7 +85,7 @@ export const PlanFloor = memo(function PlanFloor({ city, hue }: { city: City; hu
     keep({ ...set, people: set.people + by });
   };
   return (
-    <Pietro hue={hue} title={t(own ? 'planYours' : 'plan')} full={false} id="plan">
+    <Pietro hue={hue} title={t(own ? 'planYours' : 'plan')} full={false} id="plan" edge="ticket">
       {own ? null : (
         <div className="od-set">
           <Knob step={step} last={last} label={t(set.each ? 'budget' : 'budgetAll')} text={set.sum === null ? '∞' : f.money(set.sum * 100, { currency })} note={set.sum === null ? t('noLimit') : t(set.each ? 'perPersonShort' : 'perAllShort')}

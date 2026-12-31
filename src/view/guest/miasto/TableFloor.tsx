@@ -65,7 +65,7 @@ export const TableFloor = memo(function TableFloor({ city, hue, start }: { city:
     const calls = venues.filter(({ kind, open }) => kind === 'restaurant' && open.open).slice(0, CALLS);
     if (!calls.length && city.listed) return null;
     return (
-      <Pietro hue={hue} title={t('table')} full={false} id="table">
+      <Pietro hue={hue} title={t('table')} full={false} id="table" edge="steps">
         <p className="od-lead">{t(city.listed ? 'tableCall' : 'noTables')}</p>
         {calls.map((one) => <button key={one.id} type="button" className="od-line" data-press="" onClick={() => { feel('dotyk'); void call(one.id); }}><PodpisLokalu venue={one} size={38} note={f.open(one.open, { timeZone: town.timezone })} /><Icon name="phone" size={19} /></button>)}
       </Pietro>
@@ -73,7 +73,7 @@ export const TableFloor = memo(function TableFloor({ city, hue, start }: { city:
   }
   const mine = asked?.venue === venue.id ? asked : null;
   return (
-    <Pietro hue={hue} title={t('table')} full={false} id="table">
+    <Pietro hue={hue} title={t('table')} full={false} id="table" edge="steps">
       <Stol label={t('tableIn', { name: venue.name })} people={people} onPeople={setPeople} max={8} tables={tables.map(({ id, cover, kind }) => ({ id, picture: cover, kind }))} at={at}
         onAt={(next) => { setChosen(tables[next]?.id ?? null); setTime(null); }}>
         <b>{slot ? f.time(slot.time) : t('pickHour')}</b>, {t('company', { count: people })}

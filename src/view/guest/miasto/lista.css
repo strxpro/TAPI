@@ -15,7 +15,8 @@
 .ml-band:not([data-left]) .ms-in.ml-in { flex-direction: row-reverse; }
 /* The window looks out over its strip. */
 .ml-pic { position: relative; flex: none; width: var(--pin); height: var(--pin-h); margin-top: -34px; transition: transform 180ms var(--ease); }
-.ml-band[data-size=l] .ml-pic { margin-inline: -8px; }
+.ml-band[data-size=l] .ml-pic { margin-inline: 4px -8px; }
+.ml-band[data-size=l][data-left] .ml-pic { margin-inline: -8px 4px; }
 .ml-in:active > .ml-pic { transform: scale(.95) rotate(-1.5deg); }
 .ml-band[data-shut] .ml-pic > .okno { opacity: .6; }
 /* Kept: it has a white rim, like a sticker. */

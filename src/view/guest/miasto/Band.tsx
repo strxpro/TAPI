@@ -58,7 +58,7 @@ export function Band({ venue, turn, width }: { venue: VenueCard; turn: number; w
   const [far, setFar] = useState(false);
   const from = useRef(0);
   const pin = Math.round(Math.min(width, 520) * WIDTH[beat.size]);
-  const name = nameSize(venue.name, NAME[beat.size], width - pin - (beat.size === 'm' ? 97 : 52));
+  const name = nameSize(venue.name, NAME[beat.size], width - pin - (beat.size === 'm' ? 97 : 56));
 
   useLayoutEffect(() => onDraw(() => {
     if (card.current) card.current.style.transform = x.p ? `translate3d(${x.p.toFixed(1)}px,0,0)` : '';

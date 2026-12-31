@@ -40,6 +40,9 @@
 .ev-place b { display: block; font-size: 1.0625rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
 .ev-place small { display: block; margin-top: 2px; font-size: var(--t-small); font-weight: 560; line-height: 1.25; opacity: .84; }
 .ev-place > button:last-child { flex: none; gap: 7px; padding: 0 16px; border-radius: 17px; background: var(--full); color: var(--onfull); font-size: var(--t-body); font-weight: 780; }
+.ev-foot { display: flex; align-items: center; gap: 10px; }
+.k-footer > .ev-foot > :first-child { flex: 1 1 0; min-width: 0; }
+.k-footer > .ev-foot > :last-child { flex: 0 0 92px; min-height: 58px; }
 .ev-price { font-size: var(--t-body); font-weight: 620; }
 .ev-price > b { font-weight: 850; }
 .ev-note { font-size: var(--t-body); font-weight: 650; }
@@ -233,6 +236,7 @@
 .od-money-bar > i:first-child { border-radius: 20px 12px 12px 20px; }
 .od-money-bar > i:last-child { border-radius: 12px 20px 20px 12px; }
 .od-money-bar > i[data-left] { background: repeating-linear-gradient(115deg, var(--surf) 0 5px, transparent 5px 11px); }
+.od-money-bar > i:not([data-left]) { border: 3px solid var(--l, var(--white)) var(--d, transparent); }
 .od-do { display: flex; flex-direction: column; gap: 10px; margin: 16px 0 12px; }
 .od-fine { margin-top: 10px; font-size: var(--t-small); font-weight: 560; line-height: 1.35; opacity: .82; }
 

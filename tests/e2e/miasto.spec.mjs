@@ -326,7 +326,9 @@ test('G-MIASTO-02 dotknięty lokal ma nazwę i zdjęcie od pierwszej klatki, tak
   await h.emit('back', {});
   await h.wait(700);
   await faults(h, { 'venues.get': { code: 'offline' } });
-  await h.tap(h.page.locator('.ms-in').filter({ hasText: /Siorb|Mlask|Knotek/ }).first());
+  const other = h.page.locator('.ms-in').filter({ hasText: /Siorb|Mlask|Knotek/ }).first();
+  await show(h, other);
+  await h.tap(other);
   await expect(h.page.getByText('Brak sieci')).toBeVisible();
   await expect(h.page.getByText(/^(Siorb|Mlask|Knotek)$/).last()).toBeVisible();
 });
