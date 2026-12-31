@@ -44,7 +44,7 @@ test('[A-TRESCI-01] wydarzenie: od pustego formularza do Miasta, potem odwołani
 
 test('[A-TRESCI-01] miejsce: nowe z godzinami, ukrycie i usunięcie', phone, async (h) => {
   await enter(h, 'admin.spot-edit');
-  await field(h, 'Nazwa').fill('Kopiec Kościuszki');
+  await field(h, 'Nazwa').fill('Taras z testu');
   await pin(h);
   const hours = onScreen(h).getByRole('radio', { name: 'Ma godziny' });
   await center(h, hours);
@@ -53,7 +53,7 @@ test('[A-TRESCI-01] miejsce: nowe z godzinami, ukrycie i usunięcie', phone, asy
   await h.tap(onScreen(h).getByRole('radio', { name: 'Ma godziny' }));
   await h.wait(400);
   await h.tap(button(h, 'Zapisz'));
-  const find = () => call(h, 'admin.spots.list').then((all) => all.find((s) => s.name.pl === 'Kopiec Kościuszki'));
+  const find = () => call(h, 'admin.spots.list').then((all) => all.find((s) => s.name.pl === 'Taras z testu'));
   await expect.poll(() => find().then((s) => s?.week?.[1]?.[0]?.open)).toBe('10:00');
   const { id } = await find();
   await h.wait(600);

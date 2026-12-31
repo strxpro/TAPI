@@ -12,8 +12,8 @@ export const copy = defineCopy({
     stand: { one: '{count} stand', other: '{count} stands' }, stickers: { one: '{count} sticker', other: '{count} stickers' }, log: 'What has been paid', logText: 'In the log, venue by venue',
   },
   it: {
-    title: 'Fatture', waits: 'zł da pagare', none: 'Tutto pagato', noneText: 'Quando un locale ordina un piano, un supporto o adesivi, la somma compare qui.', count: { one: '{count} bonifico', other: '{count} bonifici' },
-    plans: 'Piani ordinati', orders: 'Supporti e adesivi', ends: 'Pagato fino al', plan: '{plan}, {period}', month: 'un mese', year: 'un anno', since: 'da {when}', stays: 'è ora della prossima fattura', leaves: 'non rinnova',
-    stand: { one: '{count} supporto', other: '{count} supporti' }, stickers: { one: '{count} adesivo', other: '{count} adesivi' }, log: 'Cosa è già pagato', logText: 'Nel registro, locale per locale',
+    title: 'Fatture', waits: 'zł da pagare', none: 'Tutto pagato', noneText: 'Quando un locale ordina un piano, un espositore o adesivi, la somma compare qui.', count: { one: '{count} bonifico', other: '{count} bonifici' },
+    plans: 'Piani ordinati', orders: 'Espositori e adesivi', ends: 'Pagato fino al', plan: '{plan}, {period}', month: 'un mese', year: 'un anno', since: 'da {when}', stays: 'è ora della prossima fattura', leaves: 'non rinnova',
+    stand: { one: '{count} espositore', other: '{count} espositori' }, stickers: { one: '{count} adesivo', other: '{count} adesivi' }, log: 'Cosa è già pagato', logText: 'Nel registro, locale per locale',
   },
 });

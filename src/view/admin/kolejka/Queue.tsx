@@ -40,7 +40,7 @@ export default function Queue({ active, entryKey }: ScreenProps<'admin.queue'>) 
   const t = useT(copy);
   const locale = useLocale();
   const f = useFormat();
-  const queue = useQuery('admin.queue.list', { limit: 30 });
+  const queue = useQuery('admin.queue.list', { limit: 50 });
   const pins = useQuery('venues.pins');
   const decide = useMutation('admin.queue.decide');
   const undo = useMutation('admin.queue.undo');

@@ -164,7 +164,7 @@ export const copy = defineCopy({
     accept: 'Lo facciamo', ship: 'In viaggio', deliver: 'Arrivato',
     didAccept: 'Lo stiamo facendo', didShip: 'In viaggio, i codici funzionano', didDeliver: 'Arrivato',
     paid: 'Pagato', unpaid: 'Aspetta il bonifico', markPaid: 'Segna come pagato', markUnpaid: 'Segna come non pagato',
-    stickerCount: { one: '{count} adesivo', other: '{count} adesivi' }, stickersToo: { one: 'e {count} adesivo', other: 'e {count} adesivi' }, stickerCode: 'Un codice per tutti gli adesivi', standsAndMore: 'Supporti e adesivi',
+    stickerCount: { one: '{count} adesivo', other: '{count} adesivi' }, stickersToo: { one: 'e {count} adesivo', other: 'e {count} adesivi' }, stickerCode: 'Un codice per tutti gli adesivi', standsAndMore: 'Espositori e adesivi',
     pieces: { one: '{count} pezzo', other: '{count} pezzi' },
     address: 'Indirizzo', phone: 'Telefono', call: 'Chiama', copy: 'Copia', copied: 'Copiato', codes: 'Codici per stampa e chip', caption: 'Scritta',
     black: 'nero', white: 'bianco', courier: 'Corriere', handover: 'Consegniamo noi',

@@ -33,8 +33,9 @@ select pg_temp.patch('public.api_admin_venues_list(jsonb)', 'and (not quiet or p
 select pg_temp.patch('public.api_admin_venues_list(jsonb)', 'order by private.bare(v.name), v.id', 'order by case when only_listed then v.listing ->> ''checkedOn'' end, private.bare(v.name), v.id');
 
 -- „Złe zdjęcia” i „złe dane” to sprawa do poprawienia, nie powód, żeby zawiesić lokal.
-select pg_temp.patch('public.api_admin_queue_decide(jsonb)', 'if approve and (select x.reason from public.reports x', 'if approve and coalesce((select x.reason from public.reports x');
-select pg_temp.patch('public.api_admin_queue_decide(jsonb)', 'limit 1) is distinct from ''wrong_info'' then', 'limit 1), '''') not in (''wrong_info'', ''wrong_photos'') then');
+select pg_temp.patch('private.adm_decide(public.queue_items, boolean, text, text, timestamptz)',
+  'if approve and (select x.reason from public.reports x where x.case_id = c.id order by x.at, x.id limit 1) is distinct from ''wrong_info'' then',
+  'if approve and coalesce((select x.reason from public.reports x where x.case_id = c.id order by x.at, x.id limit 1), '''') not in (''wrong_info'', ''wrong_photos'') then');
 
 /** Ktoś porównał kartę ze źródłem i wszystko się zgadza. */
 create function public.api_admin_venues_checked(p jsonb default '{}') returns jsonb

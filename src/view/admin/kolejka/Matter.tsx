@@ -9,12 +9,14 @@ import { router } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
 import { Refused, Trouble } from '../ludzie/shared';
 import { Lead } from '../parts';
+import { VoiceBubble } from '../../guest/rozmowa/voice';
 import { copy } from './copy';
+import { whatOf } from './words';
 
 /** Everything known about one matter, and what can be done before deciding: call, look, read. */
 export default function Matter({ params, close }: SheetProps<'admin-matter'>) {
   const t = useT(copy);
-  const queue = useQuery('admin.queue.list', { limit: 30 });
+  const queue = useQuery('admin.queue.list', { limit: 50 });
   // The clear contact lives in this sheet and nowhere else: closing it masks it again.
   const reveal = useMutation('admin.queue.reveal');
   const item = queue.data?.items.find(({ id }) => id === params.itemId);
@@ -39,7 +41,7 @@ function reachable(item: QueueItem): boolean {
 
 function Title({ item, children }: { item: QueueItem; children: string }) {
   const t = useT(copy);
-  return <SheetHead eyebrow={t(`kind_${item.kind}`)} title={children} />;
+  return <SheetHead eyebrow={whatOf(item, t)} title={children} />;
 }
 const Quote = ({ children }: { children: string }) => <blockquote className="aq-quote" data-whole="">{`„${children}”`}</blockquote>;
 
@@ -89,6 +91,7 @@ function Facts({ item, contact }: { item: QueueItem; contact: QueueContact | nul
         <>
           <Title item={item}>{words.reportReasons[report.reason]}</Title>
           {report.message ? <Quote>{report.message}</Quote> : null}
+          {report.voice ? <VoiceBubble id={`matter-${report.targetId}`} voice={report.voice} file={null} /> : null}
           {report.text ? <Text kind="body" read>{report.text}</Text> : null}
           {report.contacts.length ? (
             <List title={t('noAccount')}>
@@ -97,6 +100,7 @@ function Facts({ item, contact }: { item: QueueItem; contact: QueueContact | nul
           ) : null}
           <List>
             <Item sub={t('who')}>{String(report.count)}</Item>
+            {report.claim ? <Item>{t('coupon', { title: f.pick(report.claim.title) })}</Item> : null}
             {report.venue ? venueRow(report.venue.id, report.venue.name) : null}
           </List>
         </>
@@ -115,6 +119,8 @@ function Facts({ item, contact }: { item: QueueItem; contact: QueueContact | nul
             <Phone masked={address.phone} clear={contact?.phone ?? null} />
             <Item sub={t('caption')}>{order.design.caption || order.venue.name}</Item>
             <Item sub={t('color')}>{t(order.design.color)}</Item>
+            <Item>{order.kind === 'stickers' ? t('stickers_n', { count: order.quantity }) : [t('stands_n', { count: order.quantity }), order.stickers ? t('withStickers', { count: order.stickers }) : null].filter(Boolean).join(', ')}</Item>
+            {order.stickerCode ? <Item sub={t('stickerCode')} end={t('copy')} onPress={() => copyIt(order.stickerCode ?? '')}>{order.stickerCode}</Item> : null}
             <Item sub={t(order.paid ? 'paid' : 'unpaid')}>{f.money(order.itemsGrosze + order.shippingGrosze)}</Item>
             <Item onPress={() => router.push('admin.stands')} end={t('show')}>{t('stands')}</Item>
           </List>
@@ -151,10 +157,18 @@ function Facts({ item, contact }: { item: QueueItem; contact: QueueContact | nul
 }
 
 function Application({ contact }: { contact: VenueApplication }) {
+  const t = useT(copy);
+  const { nip, proofBy } = contact;
   return (
     <>
       {contact.message ? <Quote>{contact.message}</Quote> : null}
       {contact.document ? <Document media={contact.document} /> : null}
+      {proofBy || nip ? (
+        <List>
+          {proofBy ? <Item sub={t('proof')}>{t(`proof_${proofBy}`)}</Item> : null}
+          {nip ? <Item sub={t('nip')} end={t('copy')} onPress={() => void copyText(nip).then(() => say(t('copied')))}>{nip}</Item> : null}
+        </List>
+      ) : null}
     </>
   );
 }
