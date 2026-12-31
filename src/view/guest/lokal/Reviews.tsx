@@ -2,12 +2,15 @@ import { useRef } from 'react';
 import { useQuery } from '../../api';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Empty, PageHead, Screen, Text, Wait } from '../../kit';
+import { PageHead, Pinezki, Screen, Wait } from '../../kit';
 import { router, useScroll } from '../../shell/app';
+import { useLight } from '../../shell/light';
 import type { ScreenProps } from '../../shell/routes';
+import { barwa } from '../../theme';
 import { knownVenue } from '../miasto/known';
 import { copy } from './copy';
-import { average, StarLine, Trouble } from './parts';
+import { Named } from './Named';
+import { average, Trouble } from './parts';
 import { ReviewList } from './ReviewList';
 import { WriteReview } from './Stars';
 import './lokal.css';
@@ -20,22 +23,24 @@ export default function Reviews({ params, entryKey }: ScreenProps<'guest.reviews
   useScroll(entryKey, box);
   const { venueId } = params;
   const venue = useQuery('venues.get', { venueId });
-  const frame = { onClose: () => void router.back(), scrollRef: box, left: venue.data?.name ?? knownVenue(venueId)?.name ?? ' ' };
-  if (venue.status === 'error') return <Screen {...frame}><Trouble error={venue.error} onAgain={venue.refetch} /></Screen>;
-  if (venue.status !== 'ready') return <Screen {...frame}><Wait blocks={[1.2, 1, 1, 1]} /></Screen>;
-  const { rating } = venue.data;
-  return (
-    <Screen {...frame} scroll>
-      <PageHead bar={false} title={t('reviews')} />
-      {rating ? (
-        <div className="v-score">
-          <b aria-label={t('starsOf', { stars: average(f, rating.average) })}>{average(f, rating.average)}</b>
-          <div><StarLine value={rating.average} size={20} /><Text kind="small">{t('reviewsCount', { count: rating.count })}</Text></div>
-        </div>
-      ) : <Empty title={t('noReviews')}>{w.empty.reviews.body}</Empty>}
-      <WriteReview venue={venue.data} whyNot />
-      {rating ? <ReviewList venue={venue.data} /> : null}
-      <p className="v-small">{w.legal.reviewCheck} {w.legal.noPointsForReviews}</p>
-    </Screen>
-  );
+  const known = venue.data ?? knownVenue(venueId);
+  useLight(entryKey, known);
+  const frame = { ground: 'white' as const, onClose: () => void router.back(), scrollRef: box, left: <Named venue={known} /> };
+  const body = () => {
+    if (venue.status === 'error') return <Trouble error={venue.error} onAgain={venue.refetch} />;
+    if (venue.status !== 'ready') return <Wait blocks={[1.2, 1, 1, 1]} />;
+    const { rating } = venue.data;
+    return (
+      <>
+        <PageHead bar={false} title={t('reviews')} />
+        {rating ? (
+          <p className="l-score"><b aria-label={t('starsOf', { stars: average(f, rating.average) })}>{average(f, rating.average)}</b><Pinezki value={rating.average} size={25} /><small>{t('reviewsCount', { count: rating.count })}</small></p>
+        ) : <p className="l-none">{w.empty.reviews.body}</p>}
+        <WriteReview venue={venue.data} />
+        {rating ? <ReviewList venue={venue.data} /> : null}
+        <p className="l-given">{w.legal.reviewCheck} {w.legal.noPointsForReviews}</p>
+      </>
+    );
+  };
+  return <div className="l-room" {...(known && barwa(known))}><Screen {...frame} scroll>{body()}</Screen></div>;
 }

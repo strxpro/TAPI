@@ -1,46 +1,94 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+/**
+ * The gallery. A photograph grows out of its own frame, the finger goes sideways to the next one, two fingers (or a double
+ * tap) look closer, a pull down puts it back. The pull belongs to the shell; while somebody looks closer the reel keeps every finger.
+ */
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { useQuery } from '../../api';
 import type { Photo as PhotoData } from '../../api/contract';
 import { useT } from '../../i18n/core';
 import { feel, Photo, Screen, Wait } from '../../kit';
-import { onDraw, rubber, Spring, SPRINGS, useDrag } from '../../motion';
+import { clamp, onDraw, rubber, Spring, SPRINGS, useDrag } from '../../motion';
 import { router } from '../../shell/app';
+import { useLight } from '../../shell/light';
 import type { ScreenProps } from '../../shell/routes';
+import { barwa } from '../../theme';
 import { knownVenue } from '../miasto/known';
 import { copy } from './copy';
+import { photosOf } from './Frames';
+import { Named } from './Named';
 import { Trouble } from './parts';
 import './lokal.css';
 
-export default function Photos({ params }: ScreenProps<'guest.photos'>) {
+export default function Photos({ params, entryKey }: ScreenProps<'guest.photos'>) {
+  const t = useT(copy);
   const venue = useQuery('venues.get', { venueId: params.venueId });
-  const photos = venue.data?.photos.length ? venue.data.photos : venue.data?.cover ? [venue.data.cover] : [];
+  const known = venue.data ?? knownVenue(params.venueId);
+  const photos = known ? photosOf(known) : [];
   const [at, setAt] = useState(params.at ?? 0);
-  const frame = { onClose: () => void router.back(), left: photos.length > 1 ? `${at + 1}/${photos.length}` : ' ' };
-  const cover = knownVenue(params.venueId)?.cover;
-  if (venue.status === 'loading') return <Screen {...frame}>{cover ? <Photo photo={cover} grow={1} radius={24} /> : <Wait blocks={[1]} />}</Screen>;
-  if (venue.status === 'error') return <Screen {...frame}><Trouble error={venue.error} onAgain={venue.refetch} /></Screen>;
-  return <Screen {...frame}><Reel photos={photos} at={Math.min(at, Math.max(0, photos.length - 1))} onAt={setAt} name={venue.data.name} /></Screen>;
+  useLight(entryKey, known);
+  const now = clamp(at, 0, Math.max(0, photos.length - 1));
+  return (
+    <div className="l-room" {...(known && barwa(known))}>
+      <Screen ground="full" className="l-gallery" onClose={() => void router.back()} left={<Named venue={known} />}>
+        {!known && venue.status === 'error' ? <Trouble error={venue.error} onAgain={venue.refetch} /> : !photos.length ? <Wait blocks={[2]} /> : (
+          <>
+            <Reel photos={photos} at={now} onAt={setAt} name={known?.name ?? ''} />
+            {photos.length > 1 ? <Thumbs photos={photos} at={now} onAt={setAt} /> : null}
+            {photos.length > 1 ? <p className="l-at" aria-live="polite">{t('photo', { at: now + 1, all: photos.length })}</p> : null}
+          </>
+        )}
+      </Screen>
+    </div>
+  );
 }
 
-const GAP = 6;
+function Thumbs({ photos, at, onAt }: { photos: readonly PhotoData[]; at: number; onAt(at: number): void }) {
+  const t = useT(copy);
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const one = row.current?.children[at];
+    if (row.current && one instanceof HTMLElement) row.current.scrollTo({ left: one.offsetLeft - (row.current.clientWidth - one.offsetWidth) / 2, behavior: 'smooth' });
+  }, [at]);
+  return (
+    <div ref={row} className="l-thumbs">
+      {photos.map((photo, i) => (
+        <button key={photo.id} type="button" data-press="" aria-label={t('photo', { at: i + 1, all: photos.length })} aria-current={i === at || undefined} onClick={() => { feel('przeskok'); onAt(i); }}>
+          <Photo photo={photo} radius={0} style={{ width: '100%', height: '100%' }} />
+        </button>
+      ))}
+    </div>
+  );
+}
 
-/** One photograph fills the screen; the finger moves to the next. The pull down that closes belongs to the frame. */
+const GAP = 14;
+const CLOSEST = 4;
+const DOUBLE = { ms: 300, px: 28, zoom: 2.4 } as const;
+
 function Reel({ photos, at, onAt, name }: { photos: readonly PhotoData[]; at: number; onAt(at: number): void; name: string }) {
   const t = useT(copy);
   const box = useRef<HTMLDivElement>(null);
   const slides = useRef<(HTMLDivElement | null)[]>([]);
-  const width = useRef(390);
+  const size = useRef({ w: 350, h: 500 });
   const from = useRef(0);
-  const [pos] = useState(() => new Spring(at, SPRINGS.tab));
+  const now = useRef(at);
+  now.current = at;
+  const [pos] = useState(() => new Spring(at, SPRINGS.swipe));
+  /** How close, and where the middle of the photograph lies then. */
+  const [near] = useState(() => ({ z: new Spring(1, SPRINGS.swipe), x: new Spring(0, SPRINGS.swipe), y: new Spring(0, SPRINGS.swipe) }));
+  const [close, setClose] = useState(false);
+  const closeNow = useRef(false);
+
   useEffect(() => {
     const draw = () => slides.current.forEach((slide, i) => {
       if (!slide) return;
       const off = i - pos.p;
-      slide.style.visibility = Math.abs(off) < 1.02 ? '' : 'hidden';
-      slide.style.transform = `translateX(${(off * (width.current + GAP)).toFixed(1)}px)`;
+      const here = i === now.current;
+      slide.style.visibility = Math.abs(off) < 1.3 ? '' : 'hidden';
+      slide.style.transform = `translate(${(off * (size.current.w + GAP) + (here ? near.x.p : 0)).toFixed(1)}px,${(here ? near.y.p : 0).toFixed(1)}px) scale(${(here ? near.z.p : 1).toFixed(4)})`;
+      slide.style.zIndex = here ? '1' : '';
     });
     const measure = () => {
-      width.current = box.current?.clientWidth ?? 390;
+      if (box.current) size.current = { w: box.current.clientWidth || 350, h: box.current.clientHeight || 500 };
       draw();
     };
     measure();
@@ -50,46 +98,139 @@ function Reel({ photos, at, onAt, name }: { photos: readonly PhotoData[]; at: nu
     return () => {
       off();
       watch.disconnect();
-      pos.stop();
+      for (const spring of [pos, near.x, near.y, near.z]) spring.stop();
     };
-  }, [pos]);
+  }, [pos, near]);
+
+  const look = (z: number, x = 0, y = 0) => {
+    const { w, h } = size.current;
+    const to = clamp(z, 1, CLOSEST);
+    near.z.to(to);
+    near.x.to(clamp(x, (-w * (to - 1)) / 2, (w * (to - 1)) / 2));
+    near.y.to(clamp(y, (-h * (to - 1)) / 2, (h * (to - 1)) / 2));
+    closeNow.current = to > 1.02;
+    setClose(closeNow.current);
+  };
+  // Another photograph was chosen, here or in the row of small ones.
+  useEffect(() => {
+    if (closeNow.current) look(1);
+    pos.tune(SPRINGS.swipe).to(at);
+  }, [at, pos]);
   const go = (next: number, v = 0) => {
-    const to = Math.min(photos.length - 1, Math.max(0, next));
-    if (to !== at) {
-      feel('klocek');
-      onAt(to);
-    }
-    pos.tune(SPRINGS.tab).to(to, v);
+    const to = clamp(next, 0, photos.length - 1);
+    if (to !== at) feel('klocek');
+    pos.tune(SPRINGS.swipe).to(to, v);
+    if (to !== at) onAt(to);
   };
   const drag = useDrag({
     axis: 'x',
     onStart: ({ dx }) => {
-      if (photos.length < 2) return false;
-      from.current = pos.p + dx / width.current;
+      if (photos.length < 2 || closeNow.current || fingers.current.size > 1) return false;
+      from.current = pos.p + dx / size.current.w;
       return true;
     },
     onMove: ({ dx }) => {
-      const to = from.current - dx / width.current;
+      const to = from.current - dx / size.current.w;
       const last = photos.length - 1;
       pos.set(to < 0 ? rubber(to, 0.3) : to > last ? last + rubber(to - last, 0.3) : to);
     },
     onEnd: ({ vx }) => {
-      const v = -vx / width.current;
-      const goal = Math.round(pos.p + v * 0.18);
-      const next = Math.min(at + 1, Math.max(at - 1, goal));
+      const v = -vx / size.current.w;
+      const next = Math.min(at + 1, Math.max(at - 1, Math.round(pos.p + v * 0.18)));
       if (next < 0 || next > photos.length - 1) feel('opor');
       go(next, v);
     },
   });
+
+  /** Two fingers, and one finger while the photograph is close. */
+  const fingers = useRef(new Map<number, { x: number; y: number }>());
+  const grip = useRef<{ x: number; y: number; far: number; z: number; px: number; py: number } | null>(null);
+  const tapped = useRef({ at: 0, x: 0, y: 0 });
+  const middle = () => {
+    const [a, b] = [...fingers.current.values()];
+    const rect = box.current?.getBoundingClientRect();
+    if (!a || !rect) return null;
+    const other = b ?? a;
+    return { x: (a.x + other.x) / 2 - rect.x - rect.width / 2, y: (a.y + other.y) / 2 - rect.y - rect.height / 2, far: b ? Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)) : 0 };
+  };
+  const hold = () => {
+    const mid = middle();
+    grip.current = mid && (fingers.current.size > 1 || closeNow.current) ? { ...mid, z: near.z.p, px: near.x.p, py: near.y.p } : null;
+  };
+  const down = (event: PointerEvent<HTMLDivElement>) => {
+    fingers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (fingers.current.size > 1) {
+      closeNow.current = true;
+      setClose(true);
+      pos.tune(SPRINGS.swipe).to(at);
+    }
+    hold();
+    if (!closeNow.current) drag.onPointerDown(event);
+  };
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const move = (event: globalThis.PointerEvent) => {
+      if (!fingers.current.has(event.pointerId)) return;
+      fingers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      const start = grip.current;
+      const mid = middle();
+      if (!start || !mid) return;
+      const z = start.far && mid.far ? clamp((start.z * mid.far) / start.far, 0.8, CLOSEST * 1.15) : start.z;
+      // The point between the fingers stays between them.
+      near.z.set(z);
+      near.x.set(mid.x - ((start.x - start.px) * z) / start.z);
+      near.y.set(mid.y - ((start.y - start.py) * z) / start.z);
+    };
+    const up = (event: globalThis.PointerEvent) => {
+      const start = fingers.current.get(event.pointerId);
+      if (!start) return;
+      const only = fingers.current.size === 1;
+      fingers.current.delete(event.pointerId);
+      if (grip.current) {
+        if (fingers.current.size) hold();
+        else look(near.z.p, near.x.p, near.y.p);
+      }
+      if (!only || event.type === 'pointercancel') return;
+      const last = tapped.current;
+      const twice = event.timeStamp - last.at < DOUBLE.ms && Math.hypot(event.clientX - last.x, event.clientY - last.y) < DOUBLE.px;
+      tapped.current = { at: twice ? 0 : event.timeStamp, x: event.clientX, y: event.clientY };
+      if (!twice) return;
+      feel('przeskok');
+      if (near.z.p > 1.2) return look(1);
+      const rect = el.getBoundingClientRect();
+      look(DOUBLE.zoom, -(event.clientX - rect.x - rect.width / 2) * (DOUBLE.zoom - 1), -(event.clientY - rect.y - rect.height / 2) * (DOUBLE.zoom - 1));
+    };
+    // The browser must not take the second finger for itself.
+    const keep = (event: TouchEvent) => {
+      if (event.cancelable && (event.touches.length > 1 || closeNow.current)) event.preventDefault();
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+    el.addEventListener('touchmove', keep, { passive: false });
+    return () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      el.removeEventListener('touchmove', keep);
+    };
+  }, [near]);
+
   const keys = (event: KeyboardEvent) => {
     if (event.key === 'ArrowRight') go(at + 1);
     if (event.key === 'ArrowLeft') go(at - 1);
+    if (event.key === '+') look(near.z.p + 1);
+    if (event.key === '-') look(near.z.p - 1);
   };
   return (
-    <div ref={box} className="v-reel" tabIndex={0} role="group" aria-roledescription="carousel" aria-label={t('photosOf', { name })} onPointerDown={drag.onPointerDown} onKeyDown={keys} style={drag.style}>
+    <div
+      ref={box} className="l-reel" tabIndex={0} role="group" aria-roledescription="carousel" aria-label={t('photosOf', { name })} data-close={close || undefined} {...(close && { 'data-own-drag': '' })}
+      onPointerDown={down} onKeyDown={keys} style={drag.style}
+    >
       {photos.map((photo, i) => (
         <div key={photo.id} ref={(el) => { slides.current[i] = el; }} aria-hidden={i !== at}>
-          <Photo photo={photo} alt={t('photo', { at: i + 1, all: photos.length })} radius={24} style={{ width: '100%', height: '100%' }} />
+          <span {...(i === at && { 'data-share': 'photo' })} style={{ aspectRatio: String(photo.width / photo.height) }}><Photo photo={photo} alt={t('photo', { at: i + 1, all: photos.length })} radius={0} style={{ width: '100%', height: '100%' }} /></span>
         </div>
       ))}
     </div>

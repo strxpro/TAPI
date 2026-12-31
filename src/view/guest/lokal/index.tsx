@@ -5,6 +5,8 @@ declare module '../../shell/routes' {
   interface RouteParams {
     /** The photographs of a venue, one after another, the size of the screen. */
     'guest.photos': { venueId: Id; at?: number };
+    /** What one friend has shown from this venue. */
+    'guest.moments-here': { venueId: Id; personId: Id };
   }
 }
 
@@ -23,6 +25,7 @@ export default defineFeature({
     'guest.menu': () => import('./Menu'),
     'guest.reviews': () => import('./Reviews'),
     'guest.photos': () => import('./Photos'),
+    'guest.moments-here': () => import('./Moments'),
   },
   sheets: { offer: () => import('./Offer'), report: () => import('./Report'), 'venue-more': () => import('./More'), 'venue-invite': () => import('./InviteCrew') },
 });

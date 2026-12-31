@@ -1,9 +1,10 @@
 import { useQuery, data } from '../../api';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Button, Empty, Photo, SheetHead, Wait } from '../../kit';
+import { Button, Empty, PodpisLokalu, SheetHead, Wait } from '../../kit';
 import { router } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
+import { barwa } from '../../theme';
 import { copy } from './copy';
 import { OfferBlock, useWindow } from './OfferBlock';
 import { Trouble } from './parts';
@@ -36,12 +37,12 @@ function Card({ offer, onVenue, onTaken }: { offer: OfferData; onVenue(): void; 
     offer.validTo ? t('until', { date: f.date(offer.validTo, 'long', { now: data.serverNow() }) }) : null,
   ].filter((fact): fact is string => Boolean(fact));
   return (
-    <div className="v-sheet">
-      <SheetHead title={offer.venue.name} />
-      {offer.photo ? <Photo photo={offer.photo} height={150} radius={20} /> : null}
+    <div className="l-sheet" {...barwa(offer.venue)}>
+      <SheetHead title={f.pick(offer.title)} />
+      <PodpisLokalu venue={offer.venue} size={44} />
       <OfferBlock offer={offer} onTaken={onTaken} />
-      {facts.length ? <ul className="v-facts">{facts.map((fact) => <li key={fact}>{fact}</li>)}</ul> : null}
-      <Button look="quiet" onPress={onVenue}>{t('toVenue')}</Button>
+      {facts.length ? <ul className="l-truths">{facts.map((fact) => <li key={fact}>{fact}</li>)}</ul> : null}
+      <Button look="soft" onPress={onVenue}>{t('toVenue')}</Button>
     </div>
   );
 }

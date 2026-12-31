@@ -1,7 +1,7 @@
 /** What several screens of a venue share: its state in words, its troubles, where the reader stands. */
 import { useEffect, useRef, useState } from 'react';
 import { data, isApiError, useCountdown, useMutation, useProblem, venueToday } from '../../api';
-import type { LatLng, OpenState, VenueDetail, Weekday } from '../../api/contract';
+import type { LatLng, OpenState, VenueCard, VenueDetail, Weekday } from '../../api/contract';
 import { location } from '../../feel/bridge';
 import { useFormat, useLocale, useT, type Format } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
@@ -75,19 +75,8 @@ export const todayAt = (venue: Pick<VenueDetail, 'timezone'>): string => venueTo
 export const weekdayOf = (date: string): Weekday => ((new Date(`${date}T12:00:00Z`).getUTCDay() || 7) as Weekday);
 export const capital = (text: string): string => text.charAt(0).toLocaleUpperCase() + text.slice(1);
 
-/** Five stars, filled as far as the average goes. A picture: the number stands beside it. */
-export function StarLine({ value, size = 14 }: { value: number; size?: number }) {
-  const row = [1, 2, 3, 4, 5].map((n) => <Icon key={n} name="star" size={size} filled weight={1} />);
-  return (
-    <span className="v-starline" aria-hidden="true">
-      <span>{row}</span>
-      <span style={{ clipPath: `inset(0 ${((1 - value / 5) * 100).toFixed(1)}% 0 0)` }}>{row}</span>
-    </span>
-  );
-}
-
 /** The bookmark fills under the finger. When the server says no it empties again, and that is said out loud. */
-export function useKeep(venue: { id: string; saved: boolean }): () => void {
+export function useKeep(venue: { id: string; saved: boolean }): { on: boolean; keep(): void } {
   const save = useMutation('saves.set', {
     reason: 'save',
     optimistic: (change, { id, saved }) => {
@@ -104,7 +93,34 @@ export function useKeep(venue: { id: string; saved: boolean }): () => void {
     feel('odmowa');
     if (problem) say(problem.title);
   }, [save.error, problem]);
-  return () => void save.run({ type: 'venue', id: venue.id, saved: !venue.saved });
+  return { on: venue.saved, keep: () => void save.run({ type: 'venue', id: venue.id, saved: !venue.saved }) };
+}
+
+/** Following: news of the venue in the inbox. Messages on the phone are a consent of their own, asked beside the name. */
+export function useFollow(venue: Pick<VenueCard, 'id' | 'name' | 'followed'> & Partial<Pick<VenueDetail, 'my'>>) {
+  const t = useT(copy);
+  const w = glossary[useLocale()];
+  const follow = useMutation('follows.set', {
+    reason: 'save',
+    optimistic: (change, { venueId, following, notify }) => {
+      change('venues.get', (one) => (one.id === venueId ? { ...one, followed: following, my: { ...one.my, followNotify: following && (notify ?? one.my.followNotify ?? false) } } : one));
+      change('venues.list', (page) => ({ ...page, items: page.items.map((one) => (one.id === venueId ? { ...one, followed: following } : one)) }));
+    },
+  });
+  const run = async (following: boolean, notify?: boolean) => {
+    const done = await follow.run({ venueId: venue.id, following, ...(notify !== undefined && { notify }) });
+    if (!done.ok) {
+      if (done.error) {
+        feel('odmowa');
+        say(isApiError(done.error, 'offline') ? w.errors.offline.title : w.errors.server.title, { urgent: true });
+      }
+      return;
+    }
+    feel(done.value.following ? 'zatrzask' : 'cofnij');
+    if (done.value.notify && notify) say(t('ringsOn', { name: venue.name }));
+    else if (done.value.following && notify === undefined) say(t('followed', { name: venue.name }), { action: t('ring'), undo: () => void run(true, true) });
+  };
+  return { on: Boolean(venue.followed), rings: Boolean(venue.my?.followNotify), busy: follow.busy, set: run };
 }
 
 /** "5,0", "4,7": an average always has its tenths. */

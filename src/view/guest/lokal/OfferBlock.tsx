@@ -1,10 +1,10 @@
 import { useRef } from 'react';
-import { isApiError, requireSession, useMutation, useCountdown, useProblem, useQuery, useSession, data } from '../../api';
+import { data, isApiError, requireSession, useCountdown, useMutation, useProblem, useQuery, useSession } from '../../api';
 import type { Offer, OfferReward } from '../../api/contract';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Button, feel, Slide } from '../../kit';
-import { COUPON } from '../../config/business';
+import { Button, feel, Kupon, TextButton } from '../../kit';
+import { calm } from '../../motion';
 import { router } from '../../shell/app';
 import { rememberClaim } from '../rezerwacja/known';
 import { copy } from './copy';
@@ -26,21 +26,19 @@ export function useWindow(offer: Offer): string | null {
   return days.length === 7 ? t('windowDaily', { hours }) : t('windowFrom', { days: days.map((day) => f.weekday(day, 'short')).join(', '), hours });
 }
 
-/** What is missing, in words, and what a tap then does. */
-function useWhy(offer: Offer) {
+/** Why it cannot be taken now, in words. */
+function useWhy(offer: Offer, have: number | undefined): string | null {
   const t = useT(copy);
   const f = useFormat();
   const w = glossary[useLocale()];
   const when = useWindow(offer);
   const { why } = offer.my;
-  if (!why) return null;
+  if (!why || why === 'sign_in') return null;
   if (why === 'points') {
-    const have = data.peek('points.get', {}).data?.balance;
     const missing = have === undefined ? 0 : offer.cost - have;
     return missing > 0 ? t('missing', { points: f.points(missing) }) : w.offerWhy.points;
   }
   if (why === 'window' && when) return when;
-  if (why === 'sign_in') return t('signIn');
   return w.offerWhy[why];
 }
 
@@ -54,7 +52,10 @@ export interface OfferBlockProps {
   height?: number;
 }
 
-/** The coupon: what it is, how long it will live, and the slider that takes it. Once taken, its code stands here. */
+/** The stub has fallen and the code is read; then the screen for the bar comes. */
+const READ_MS = 1150;
+
+/** The coupon with a stub to tear off. Once taken, its code stands on it and a touch shows it big. */
 export function OfferBlock({ offer, onTaken, onMore }: OfferBlockProps) {
   const t = useT(copy);
   const f = useFormat();
@@ -64,14 +65,14 @@ export function OfferBlock({ offer, onTaken, onMore }: OfferBlockProps) {
   const signedIn = Boolean(useSession()?.me);
   /** The coupon that is open right now: for this offer it is shown, for another one it stands in the way. */
   const open = useQuery('coupons.mine', { status: 'active' }, { enabled: signedIn }).data?.items.find((one) => Date.parse(one.expiresAt) > data.serverNow());
+  const have = useQuery('points.get', {}, { enabled: signedIn }).data?.balance;
   const left = useCountdown(open?.expiresAt ?? null);
   const waiting = left > 0 ? open : undefined;
   const mine = waiting?.offerId === offer.id ? waiting : undefined;
-  const lack = useWhy(offer);
+  const lack = useWhy(offer, have);
   const morph = `offer-${offer.id}`;
   const moved = useRef(false);
   const title = f.pick(offer.title);
-  const cost = offer.cost ? f.points(offer.cost) : null;
   const { why } = offer.my;
 
   const show = (claimId: string) => {
@@ -82,57 +83,45 @@ export function OfferBlock({ offer, onTaken, onMore }: OfferBlockProps) {
     const rect = [...document.querySelectorAll(`[data-morph="${CSS.escape(morph)}"]`)].at(-1)?.getBoundingClientRect();
     router.push('guest.claim', { claimId }, rect ? { morph: { id: morph, rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height } } } : {});
   };
-  const take = async (): Promise<boolean> => {
+  const take = async (): Promise<unknown> => {
     if (why === 'sign_in') {
-      // Signing in is not yet a decision to spend points: the slider goes back and is moved once more.
-      void requireSession(() => undefined, 'coupon');
+      // Signing in is not yet a decision to spend points: the stub goes back and is torn once more.
+      await requireSession(() => undefined, 'coupon');
+      return false;
+    }
+    if (!offer.my.canClaim) {
+      feel('odmowa');
       return false;
     }
     const done = await claim.run({ offerId: offer.id });
     if (done.ok) {
       rememberClaim(done.value);
-      show(done.value.id);
+      setTimeout(() => show(done.value.id), calm() ? 500 : READ_MS);
       return true;
     }
     if (isApiError(done.error, 'conflict') && done.error.details.id) {
       show(done.error.details.id);
-      return true;
+      return false;
     }
-    if (done.error) feel('odmowa');
-    return false;
+    return done;
   };
-
   const terms = [prices, f.pick(offer.terms)].filter(Boolean).join('. ').replace('..', '.');
-  const have = data.peek('points.get', {}).data?.balance;
+  const code = mine?.code ?? null;
   return (
-    <section className="v-card v-coupon" data-morph={morph} data-got={mine ? '' : undefined}>
-      <div className="v-coupon-head">
-        <div>
-          <p className="k-eyebrow" data-acc="">{cost ? t('couponFor', { points: cost }) : t('couponScan')}</p>
-          <h2>{title}</h2>
-        </div>
-        <p className="v-clock" data-on={mine ? '' : undefined}><b>{mine ? f.countdown(left) : f.countdown(COUPON.minutes * 60_000)}</b><span className="k-eyebrow">{t('min')}</span></p>
+    <div className="l-coupon" data-got={mine ? '' : undefined}>
+      <div data-morph={morph} onClick={mine ? () => show(mine.id) : undefined}>
+        <Kupon
+          key={mine ? 'mine' : 'free'}
+          title={title} terms={terms} cost={offer.cost} have={why === 'points' ? (have ?? null) : null} hue={offer.venue} kind={offer.venue.kind}
+          picture={offer.photo ?? offer.venue.cover} code={code} onTear={take}
+        />
       </div>
-      {terms ? <p className="v-terms">{terms}</p> : null}
-      {problem ? <p className="v-terms" role="alert"><b>{problem.title}. {problem.body}</b></p> : null}
-      {mine ? (
-        <button type="button" className="v-code k-pop" data-press="" aria-label={t('codeOf', { code: mine.code ?? '' })} onClick={() => { feel('ugiecie'); show(mine.id); }}>
-          <span>{t('codeShow')}</span>
-          <b>{mine.code}</b>
-          <i><i style={{ transform: `scaleX(${Math.min(1, left / (COUPON.minutes * 60_000)).toFixed(3)})` }} /></i>
-        </button>
-      ) : offer.my.canClaim || why === 'sign_in' ? (
-        <Slide label={why === 'sign_in' ? t('signIn') : t('claimFor', { title, points: cost ?? t('couponScan') })} busy={claim.busy} onDone={take}>{t(why === 'sign_in' ? 'slideSignIn' : 'slide')}</Slide>
-      ) : waiting ? (
-        <Button look="soft" arrow onPress={() => show(waiting.id)}>{t('otherOpen')}</Button>
-      ) : why === 'tap' ? (
-        <Button look="soft" icon="scan" onPress={() => router.select('guest.tap')}>{lack ?? ''}</Button>
-      ) : (
-        <button type="button" className="v-lack" data-press="" disabled={!onMore} onClick={() => { feel('dotyk'); onMore?.(); }}>
-          <span>{lack ?? ''}</span>
-          {why === 'points' && have !== undefined ? <i><i style={{ transform: `scaleX(${Math.min(1, have / offer.cost).toFixed(3)})` }} /></i> : null}
-        </button>
-      )}
-    </section>
+      {mine ? <Button look="full" icon="qr" onPress={() => show(mine.id)}>{t('showBar', { time: f.countdown(left) })}</Button>
+        : waiting ? <Button look="soft" arrow onPress={() => show(waiting.id)}>{t('otherOpen')}</Button>
+          : problem && !isApiError(claim.error, 'conflict') ? <p className="l-note" role="alert"><b>{problem.title}.</b> {problem.body}</p>
+            : why === 'tap' ? <Button look="soft" icon="scan" onPress={() => router.select('guest.tap')}>{lack ?? ''}</Button>
+              : lack ? <p className="l-note"><b>{lack}</b>{onMore ? <TextButton onPress={onMore}>{t('details')}</TextButton> : null}</p>
+                : onMore ? <p className="l-note"><span>{t('tearHint')}</span><TextButton onPress={onMore}>{t('details')}</TextButton></p> : null}
+    </div>
   );
 }

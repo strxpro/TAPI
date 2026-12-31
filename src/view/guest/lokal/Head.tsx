@@ -1,0 +1,101 @@
+/**
+ * The top of the page of a venue: its colour, its logo and name, and its photograph in a frame whose tip fits the card
+ * below. While the page is scrolled the logo stays: it slides into the bar beside the small name, and comes back.
+ */
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import type { VenueCard, VenueDetail } from '../../api/contract';
+import { useLocale, useT } from '../../i18n/core';
+import { glossary } from '../../i18n/glossary';
+import { Icon, IconButton, Nazwa, Okno, ZnakLokalu } from '../../kit';
+import { pressOf } from '../../kit/press';
+import { calm, clamp, lerp } from '../../motion';
+import { router, sheets } from '../../shell/app';
+import { copy } from './copy';
+import { useKeep } from './parts';
+
+export type Shown = VenueCard & Partial<VenueDetail>;
+
+/** The logo at the top of the page, and in the bar. */
+export const LOGO = { big: 80, small: 40 } as const;
+/** From the left edge: under the name, and beside the way back. */
+const AT = { big: 20, small: 70 } as const;
+
+/** Follows the page without rendering: the logo travels sideways and gets smaller, the bar turns to paper over the card. */
+function useTravel(box: RefObject<HTMLDivElement | null>, live: boolean) {
+  const logo = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLElement>(null);
+  const [away, setAway] = useState(false);
+  useLayoutEffect(() => {
+    const view = box.current;
+    if (!view || !live) return;
+    let way = 60;
+    let paper = 400;
+    let state = '';
+    const draw = () => {
+      const s = view.scrollTop;
+      const p = clamp(s / way, 0, 1);
+      const q = calm() ? Number(p > 0.5) : p;
+      if (logo.current) logo.current.style.transform = `translateX(${lerp(AT.big, AT.small, q).toFixed(1)}px) scale(${lerp(1, LOGO.small / LOGO.big, q).toFixed(4)})`;
+      const next = `${p >= 1 ? 'away' : ''} ${s >= paper ? 'paper' : ''}`;
+      if (next === state) return;
+      state = next;
+      bar.current?.toggleAttribute('data-away', p >= 1);
+      bar.current?.toggleAttribute('data-paper', s >= paper);
+      setAway(p >= 1);
+    };
+    const measure = () => {
+      const top = view.getBoundingClientRect().top - view.scrollTop;
+      const stuck = Number.parseFloat(getComputedStyle(logo.current ?? view).top) || 0;
+      const place = logo.current?.previousElementSibling;
+      if (place) way = Math.max(24, place.getBoundingClientRect().bottom - top - stuck);
+      if (card.current) paper = card.current.getBoundingClientRect().top - top - (bar.current?.firstElementChild?.getBoundingClientRect().height ?? 60);
+      draw();
+    };
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(view);
+    if (card.current?.previousElementSibling) watch.observe(card.current.previousElementSibling);
+    view.addEventListener('scroll', draw, { passive: true });
+    return () => {
+      watch.disconnect();
+      view.removeEventListener('scroll', draw);
+    };
+  }, [box, live]);
+  return { logo, bar, card, away };
+}
+
+export function Head({ venue, box, travel }: { venue: Shown; box: RefObject<HTMLDivElement | null>; travel: ReturnType<typeof useTravel> }) {
+  const t = useT(copy);
+  const w = glossary[useLocale()];
+  const { keep, on } = useKeep(venue);
+  const { logo, bar } = travel;
+  const photos = venue.photos?.length ?? 0;
+  const front = venue.cover ?? venue.photos?.[0] ?? null;
+  // A photo that has only just come must not be asked for by the first touch of a hurried finger.
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(photos > 0), [photos]);
+  return (
+    <>
+      <div ref={bar} className="l-bar">
+        <div>
+          <IconButton icon="back" look="glass" label={w.buttons.back} onPress={() => void router.back()} />
+          <b className="l-bar-name" aria-hidden="true" onClick={() => box.current?.scrollTo({ top: 0, behavior: calm() ? 'instant' : 'smooth' })}>{venue.name}</b>
+          <IconButton icon="bookmark" look="glass" on={on} label={t(on ? 'saved' : 'save')} onPress={keep} />
+          <IconButton icon="more" look="glass" label={t('more3')} onPress={() => sheets.open('venue-more', { venueId: venue.id })} />
+        </div>
+      </div>
+      <div className="l-top" />
+      <div ref={logo} className="l-travel" data-share="logo"><ZnakLokalu venue={venue} size={LOGO.big} rim /></div>
+      <div className="l-title" data-share="name"><Nazwa as="h1" max={92} lines={3} height={96}>{venue.name}</Nazwa></div>
+      <button
+        type="button" className="l-frame" data-press="" data-share="photo" data-morph={`photo-${venue.id}-0`} aria-label={t('photosOf', { name: venue.name })} disabled={!ready}
+        onClick={(event) => router.push('guest.photos', { venueId: venue.id }, pressOf(event, event.currentTarget, `photo-${venue.id}-0`))}
+      >
+        <Okno photo={front} kind={venue.kind} open={0.93} corner={36} calmAt="none" alive />
+        {photos > 1 ? <span className="l-count"><Icon name="image" size={16} weight={2.1} />{photos}</span> : null}
+      </button>
+    </>
+  );
+}
+export { useTravel };
