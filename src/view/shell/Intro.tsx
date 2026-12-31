@@ -1,23 +1,31 @@
 /**
- * The first picture, in the colour of the splash of the phone (app.json): the word stands up, its pin lands on the "i",
- * and when the app behind it is ready the picture goes. It waits for no network. A touch skips the drawing.
+ * The first picture, in the colour of the splash of the phone (app.json): the ball that becomes the pin, and through the
+ * pin the real first screen (intro/play.ts). Whole the first time on this phone, short later, calm for people who asked
+ * the phone for less motion. It waits for no network, and a touch goes through the rest of it quickly.
  */
-import { useEffect, useRef, useState } from 'react';
-import { app } from '../feel/bridge';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { app, storage } from '../feel/bridge';
 import { feel } from '../feel/feel';
 import { calm } from '../motion/spring';
-import { barwa, look } from '../theme';
-import { Logo } from './Logo';
+import { INK, look, tones, WORLD_HUE } from '../theme';
+import { play, type Mode, type Paints, type Play } from './intro/play';
 import './intro.css';
 
-/** The pin has landed; from here the picture may go. */
-const DRAWN_MS = 880;
-const LEAVES_MS = 260;
+const KEY = 'shell.intro';
 /** The yellow of the sign. */
 const SUN = 92;
+/** The papers of the city, from outside in: food, sweets, the evening, shops, culture. */
+const WAVES = [37, 355, 293, 232, 150] as const;
+
+function paints(): Paints {
+  const sun = tones(SUN).full;
+  const waves = WAVES.map((hue) => tones(hue).full);
+  return look() === 'dark' ? { paper: INK, ink: tones(WORLD_HUE.guest, 'dark').ink, pin: sun, waves } : { paper: sun, ink: INK, pin: INK, waves };
+}
+const modeNow = (): Mode => (calm() ? 'calm' : storage.get(KEY) === null ? 'full' : 'short');
 
 interface Props {
-  /** The picture goes: the bottom bar may come up. */
+  /** The screen begins to show through the pin: the bottom bar may come up. */
   onGo: () => void;
   onEnd: () => void;
   /** The screen underneath is there. */
@@ -25,31 +33,45 @@ interface Props {
 }
 
 export function Intro({ onGo, onEnd, ready }: Props) {
-  const [drawn, setDrawn] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const playing = useRef<Play>(null);
   const calls = useRef({ onGo, onEnd });
   calls.current = { onGo, onEnd };
-  const leaving = drawn && ready;
+  const [dress] = useState(paints);
+  const [there] = useState(() => {
+    let settle = (): void => undefined;
+    const promise = new Promise<void>((resolve) => { settle = resolve; });
+    return { promise, settle };
+  });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const element = box.current;
+    if (!element) return;
+    const mode = modeNow();
+    const now = play({
+      box: element, mode, paints: dress, feel, ready: there.promise,
+      host: () => element.parentElement?.querySelector<HTMLElement>(':scope > .frame') ?? null,
+      onShow: () => calls.current.onGo(),
+    });
+    playing.current = now;
     // The splash of the phone may go: the first picture is here, in the same colour.
     const frame = requestAnimationFrame(() => app.ready());
-    const timer = setTimeout(() => setDrawn(true), calm() ? 500 : DRAWN_MS);
+    void now.start().then(() => {
+      if (mode === 'full') void storage.set(KEY, '1').catch(() => {});
+      calls.current.onEnd();
+    });
     return () => {
       cancelAnimationFrame(frame);
-      clearTimeout(timer);
+      now.end();
     };
+    // Once in the life of the app.
   }, []);
   useEffect(() => {
-    if (!leaving) return;
-    feel('klocek');
-    calls.current.onGo();
-    const timer = setTimeout(() => calls.current.onEnd(), LEAVES_MS);
-    return () => clearTimeout(timer);
-  }, [leaving]);
+    if (!ready) return;
+    // Two frames: the screen is painted under the welcome before anybody looks at it.
+    let frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => there.settle()); });
+    return () => cancelAnimationFrame(frame);
+  }, [ready, there]);
 
-  return (
-    <div className="intro" {...barwa(SUN)} data-theme={look()} data-leaving={leaving || undefined} role="img" aria-label="TAPI" onPointerDown={() => setDrawn(true)}>
-      <Logo width={214} pin={look() === 'dark' ? 'sun' : 'ink'} draw />
-    </div>
-  );
+  return <div ref={box} className="intro" style={{ background: dress.paper }} role="img" aria-label="TAPI" onPointerDown={() => playing.current?.hurry()} />;
 }

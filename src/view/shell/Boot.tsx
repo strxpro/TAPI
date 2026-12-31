@@ -2,14 +2,17 @@
  * The first picture does not wait for the data: the opening is on screen first, the app is started behind it.
  * If the app cannot start at all, this says so and offers to try again.
  */
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { app as phone } from '../feel/bridge';
 import { Intro } from './Intro';
 import { Stuck } from './Placeholder';
 import { stage } from './Transitions';
 
+// The page keeps the colour of the splash until there is something to see (intro.css): no white in between.
+document.documentElement.dataset.splash = '';
+
 const Opening = createContext(false);
-/** True until the last block of the opening has landed. */
+/** True until the last wave of the opening has passed the edges. */
 export const useOpening = (): boolean => useContext(Opening);
 
 export function Boot({ intro, load }: { intro: boolean; load: () => Promise<ReactNode> }) {
@@ -40,6 +43,10 @@ export function Boot({ intro, load }: { intro: boolean; load: () => Promise<Reac
     };
     // The app is started once in its life.
   }, []);
+  const seen = app !== null || failed !== null;
+  useLayoutEffect(() => {
+    if (seen && !opening) delete document.documentElement.dataset.splash;
+  }, [seen, opening]);
   const go = useCallback(() => stage.holdNav(false), []);
   const end = useCallback(() => setOpening(false), []);
   return (

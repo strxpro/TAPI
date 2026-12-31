@@ -1,3 +1,10 @@
-.intro { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; background: var(--full); color: var(--onfull); }
-.intro[data-theme=dark] { background: var(--onfull); color: var(--ink); }
-.intro[data-leaving] { opacity: 0; transition: opacity 260ms ease; pointer-events: none; }
+/* Under the last wave the screen itself lies over it (intro/play.ts), so its own room has to be closed. */
+.boot { isolation: isolate; }
+.intro { position: absolute; inset: 0; z-index: 10; overflow: hidden; contain: strict; touch-action: none; }
+.intro svg { position: absolute; left: 0; top: 0; display: block; }
+.intro .intro-wave { visibility: hidden; will-change: transform; transform-origin: 0 0; }
+
+/* Before the first script, and until the first picture: the splash of the phone goes on (app.json, the same two colours; no property is known yet). */
+html:not([data-theme]), html:not([data-theme]) body, html[data-splash], html[data-splash] body { background: #FFD11D; }
+html[data-theme=dark][data-splash], html[data-theme=dark][data-splash] body { background: #10241F; }
+@media (prefers-color-scheme: dark) { html:not([data-theme]), html:not([data-theme]) body { background: #10241F; } }
