@@ -1,10 +1,11 @@
 /** Friends who say „Jestem tu” right now, place by place. A face opens the person, the place takes the map there. Nobody is ever measured or followed. */
 import { useQuery, useTown } from '../../api';
 import { useFormat, useT } from '../../i18n/core';
-import { Button, feel, Icon, Person, PodpisLokalu, SheetHead, Wait } from '../../kit';
-import { router, sheets } from '../../shell/app';
+import { Button, feel, Icon, Person, PodpisLokalu, pressOf, SheetHead, Wait } from '../../kit';
+import { router } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
 import { barwa } from '../../theme';
+import { openFriend } from '../ekipa/go';
 import { copy } from './copy';
 import './mapa.css';
 
@@ -25,7 +26,7 @@ export default function People({ close }: SheetProps<'map-friends'>) {
             <PodpisLokalu venue={venue} size={40} /><Icon name="pin" size={20} weight={2.2} />
           </button>
           {people.map(({ person, since }) => (
-            <button key={person.id} type="button" className="folk-one" data-press="" aria-label={t('person', { name: person.name, venue: venue.name })} onClick={() => (feel('dotyk'), sheets.open('crew-person', { personId: person.id }))}>
+            <button key={person.id} type="button" className="folk-one" data-press="" aria-label={t('person', { name: person.name, venue: venue.name })} onClick={(event) => { feel('rosnie'); const press = pressOf(event, event.currentTarget); close(); openFriend(person.id, press); }}>
               <Person id={person.id} name={person.name} avatar={person.avatar} size={46} silent />
               <span><b>{person.name}</b><small>{t('since', { time: f.time(since) })}</small></span>
               <Icon name="next" size={19} weight={2.4} />

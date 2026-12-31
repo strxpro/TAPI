@@ -21,7 +21,7 @@ import { groupOf, GROUPS } from './groups';
 import { forgetMe, useNear } from './near';
 import { useMinute } from './hours';
 import { openAt } from './moment';
-import { shutAdsLast } from './order';
+import { realFirst, shutAdsLast } from './order';
 import { openVenue, useSave } from './rows';
 import { words } from './words';
 import './miasto.css';
@@ -55,9 +55,10 @@ export default function Places({ params, entryKey, active }: ScreenProps<'guest.
   const { at: hour } = params;
   const now = useMinute(active);
   const list = useMemo(() => {
-    const some = shutAdsLast(venues.data?.items ?? []);
+    const all = shutAdsLast(venues.data?.items ?? []);
+    const some = wanted.sort === 'smart' ? realFirst(all) : all;
     return hour ? some.filter((venue) => openAt(venue, Date.parse(hour), now) === true) : some;
-  }, [venues.data, hour, now]);
+  }, [venues.data, hour, now, wanted.sort]);
   const one = groupOf(wanted.kinds);
   const groups = useMemo(() => GROUPS.filter((group) => group === one || all?.some(({ kind }) => group.kinds.includes(kind))), [all, one]);
   useLight(entryKey, one?.hue ?? SKY);
@@ -141,7 +142,7 @@ function Place({ venue, turn }: { venue: VenueCard; turn: number }) {
   return (
     <li className="k-rise" style={{ '--turn': Math.min(turn, 8) } as CSSProperties}>
       <div ref={card} className="ms-card" data-morph={`venue-${venue.id}`} data-shut={!venue.open.open || undefined} {...barwa(venue)}>
-      <button type="button" className="ms-in" data-press="" aria-label={[venue.name, mark, kindText(venue, locale), open, rating ? o('whyRated', { rating }) : null, away ?? venue.district, online].filter(Boolean).join(', ')} onClick={(event) => { feel('rosnie'); openVenue(venue)(pressOf(event, card.current ?? event.currentTarget, `venue-${venue.id}`)); }}>
+      <button type="button" className="ms-in" data-press="" aria-label={[venue.name, mark, venue.sample ? o('example') : null, kindText(venue, locale), open, rating ? o('whyRated', { rating }) : null, away ?? venue.district, online].filter(Boolean).join(', ')} onClick={(event) => { feel('rosnie'); openVenue(venue)(pressOf(event, card.current ?? event.currentTarget, `venue-${venue.id}`)); }}>
         <span className="ms-pic" data-thing={cut || !venue.cover ? '' : undefined}>
           {cut || !venue.cover ? <Wycinek cut={cut} kind={venue.kind} size={118} /> : <Photo photo={venue.cover} />}
         </span>
@@ -152,7 +153,8 @@ function Place({ venue, turn }: { venue: VenueCard; turn: number }) {
           <span>{open}</span>
           <span className="ms-more">
             {rating ? <em><Icon name="star" size={13} filled />{rating}</em> : null}
-            <span>{away ?? venue.district ?? kindText(venue, locale)}</span>
+            {venue.sample ? <i>{o('example')}</i> : null}
+            {venue.sample && rating && !away ? null : <span>{away ?? venue.district ?? kindText(venue, locale)}</span>}
             {venue.priceLevel ? <span aria-hidden="true">{'•'.repeat(venue.priceLevel)}</span> : null}
           </span>
           {online ? <i>{online}</i> : null}

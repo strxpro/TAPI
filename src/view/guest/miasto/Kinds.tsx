@@ -23,7 +23,7 @@ export const Kinds = memo(function Kinds({ city, hue }: { city: City; hue: numbe
     // The church in Kraków stands in Kraków. Elsewhere culture is what the place there shows.
     const theirs = group.id === 'art' && city.town.id !== TOWN.first ? here.flatMap(({ cover }) => cover ?? []) : [];
     const own = theirs.map(cutOf).find(Boolean);
-    const note = open ? t('open', { count: open }) : here.some((venue) => !venue.open.open && venue.open.why === 'no_hours') ? t('places', { count: here.length }) : t('shut');
+    const note = open ? t('open', { count: open }) : here.some((venue) => !venue.open.open && (venue.open.why === 'no_hours' || venue.open.why === 'holiday')) ? t('places', { count: here.length }) : t('shut');
     return { ...group, thing: own ?? (theirs.length ? null : group.thing), photo: own ? null : (theirs[0] ?? null), all: here.length, open, note, dim: note === t('shut') };
   });
   const name = city.session?.me?.name?.split(' ')[0];

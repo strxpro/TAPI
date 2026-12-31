@@ -118,10 +118,11 @@
 .plan-card:active .plan-thing { transform: scale(1.08) rotate(-2deg); }
 .plan-edge { position: relative; z-index: 2; display: flex; align-items: center; min-height: 40px; padding: 0 18px; font-size: var(--t-small); font-weight: 720; transition: opacity var(--fade) linear; }
 .plan-edge > span { flex: 1; display: flex; align-items: center; gap: 6px; }
-.plan-edge[data-edge] { cursor: ns-resize; touch-action: none; }
-.plan-edge[data-edge]::before { content: ''; position: absolute; inset: -2px 0; }
-.plan-edge > i { position: absolute; left: 50%; top: 9px; width: 46px; height: 6px; margin-left: -23px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 62%, transparent); transition: transform 200ms var(--ease-spring); }
-.plan-edge:active > i { transform: scale(1.4, 1.3); }
+.plan-edge { touch-action: pan-y; }
+.plan-grip { position: absolute; left: 50%; top: 50%; width: 64px; height: 44px; margin: -22px 0 0 -32px; display: grid; place-items: center; cursor: ns-resize; touch-action: pan-y; -webkit-touch-callout: none; user-select: none; }
+.plan-grip > i { width: 46px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 62%, transparent); transition: transform 200ms var(--ease-spring); }
+.plan-grip[data-held] > i { transform: scale(1.4, 1.5); background: var(--ink); }
+.plan-sample { flex: none; margin-left: 3px; padding: 2px 8px; border-radius: 8px; background: var(--white); color: var(--black); font-style: normal; font-size: var(--t-note); font-weight: 720; }
 .plan[data-carry] .plan-edge, .plan[data-carry] .plan-free { opacity: 0; }
 .plan[data-own-drag] .plan-card { transition: none; animation: none; }
 .plan[data-carry] .plan-stop[style*='z-index: 3'] > .plan-card { box-shadow: 0 0 0 4px var(--white); }

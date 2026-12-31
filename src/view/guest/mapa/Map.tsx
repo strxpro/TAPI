@@ -7,13 +7,14 @@ import { data, districtAt, metresBetween, useQuery, useSession, useTown } from '
 import type { EventCard, LatLng, Town, VenuePin } from '../../api/contract';
 import { onBack, open } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
-import { Button, feel, Icon, Person, PinShape, Screen, Wycinek, zoom } from '../../kit';
+import { Button, feel, Icon, Person, PinShape, pressOf, Screen, Wycinek, zoom } from '../../kit';
 import { cityOf, CityMap, useTrail, type CityMapHandle, type MapMarker, type MapPin, type PinState } from '../../map';
 import { calm } from '../../motion';
 import { router, sheets, useNav } from '../../shell/app';
 import { useLight } from '../../shell/light';
 import type { ScreenProps } from '../../shell/routes';
 import { barwa, look, onTheme } from '../../theme';
+import { openFriend } from '../ekipa/go';
 import type { City } from '../miasto/data';
 import { GROUPS } from '../miasto/groups';
 import { rememberEvents } from '../miasto/known';
@@ -29,7 +30,7 @@ import { GoingBar } from './GoingBar';
 import { useMe } from './me';
 import { useNews } from './news';
 import { Panel, UNDER, type Pose } from './Panel';
-import { closestFirst, extrasOf, heartOf, inTown, isPlain, NO_FILTER, passes, useDiscovery, usePlaces, type Category, type Filter } from './places';
+import { closestFirst, extrasOf, heartOf, inTown, isPlain, isShut, NO_FILTER, passes, useDiscovery, usePlaces, type Category, type Filter } from './places';
 import { Ring } from './Ring';
 import { formOf, Sign, WIDTH, type Spot } from './Sign';
 import './deck.css';
@@ -43,13 +44,17 @@ const Quiet = lazy(() => import('../miasto/Quiet'));
 const TOWN = 66;
 const TOP = 132;
 const FLOATS = 70;
-const DECK = { tall: 196, small: 124 } as const;
+/** On a low phone they stand at the sides, and the chosen pin between them. */
+const ASIDE = 14;
+const DECK = { tall: 196, small: 156 } as const;
 /** With bigger letters a card grows by so much for each whole size, px. */
 const GROWS = 150;
 /** A pin stands above its point: it takes so much of the room under the top bar, px. */
 const HEAD = 46;
 /** Closer to the chosen pin than this it is hardly seen, px. */
 const COVERED = 36;
+/** The word that there is no network, under the strip. */
+const NOTE = 44;
 const WAY = 262;
 const LOW_PHONE = 740;
 const SIDE = 20;
@@ -99,6 +104,8 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
   /** The canvas could not be drawn. Another try builds it again. */
   const [blank, setBlank] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  /** There is no network: the map is only what the app itself carries. */
+  const [sketch, setSketch] = useState(false);
   const [ready, setReady] = useState(false);
   const going = useGoing();
   const { me, busy: locating, ask } = useMe(town, active);
@@ -154,13 +161,13 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
 
   const spots = useMemo(() => {
     const made: Record<string, Spot> = {};
-    for (const event of events) if (isEvents) made[event.id] = { id: event.id, name: f.pick(event.title), kind: 'culture', hue: event.venue ?? 'culture', venue: event.venue, rating: null, cover: event.cover, open: true, visited: false, offer: false, sponsored: false, note: f.day(event.startsAt) };
-    for (const pin of shown) made[pin.id] = { id: pin.id, name: pin.name, kind: pin.kind, hue: pin, venue: pin, cover: pin.cover ?? null, open: pin.open, visited: pin.visited, offer: pin.offer, sponsored: pin.sponsored, note: t('open'), rating: pin.rating ? f.number(pin.rating, 1) : null };
+    for (const event of events) if (isEvents) made[event.id] = { id: event.id, name: f.pick(event.title), kind: 'culture', hue: event.venue ?? 'culture', venue: event.venue, rating: null, cover: event.cover, shut: false, state: null, visited: false, offer: false, sponsored: false, note: f.day(event.startsAt) };
+    for (const pin of shown) made[pin.id] = { id: pin.id, name: pin.name, kind: pin.kind, hue: pin, venue: pin, cover: pin.cover ?? null, shut: isShut(pin), state: pin.open ? null : f.state(pin), visited: pin.visited, offer: pin.offer, sponsored: pin.sponsored, note: t('open'), rating: pin.rating ? f.number(pin.rating, 1) : null };
     return made;
   }, [isEvents, events, shown, f, t]);
   const pins = useMemo((): MapPin[] => (isEvents
     ? events.map((event) => ({ id: event.id, lat: event.place.lat, lng: event.place.lng, label: f.pick(event.title) }))
-    : shown.map((pin) => ({ id: pin.id, lat: pin.lat, lng: pin.lng, label: pin.name, state: pin.visited ? 'visited' : pin.open ? 'open' : 'closed', offer: pin.offer, sponsored: pin.sponsored }))), [isEvents, events, shown, f]);
+    : shown.map((pin) => ({ id: pin.id, lat: pin.lat, lng: pin.lng, label: pin.name, state: pin.visited ? 'visited' : isShut(pin) ? 'closed' : 'open', offer: pin.offer, sponsored: pin.sponsored }))), [isEvents, events, shown, f]);
   const renderPin = useCallback((pin: MapPin, state: PinState) => {
     const spot = spots[pin.id];
     return spot ? <Sign spot={spot} form={formOf(state)} count={state.count} others={state.count > 1 ? state.pins.map((one) => spots[one.id]?.kind ?? 'other') : NOBODY} above={middle !== null && pin.lat > middle.lat} covered={middle !== null && pin.id !== middle.id && metresBetween(pin, middle) / groundPx(pin.lat, state.zoom) < COVERED} /> : null;
@@ -196,7 +203,12 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
     ...(nobody ? NOBODY : friends.map(({ venue, lat, lng, people }) => ({
       id: `friends-${venue.id}`, lat, lng, anchor: 'bottom' as const,
       node: (
-        <button type="button" className="map-friends" data-by={venue.id === middleId && pose !== 'low' ? 'chosen' : undefined} aria-label={t('friendsAt', { count: people.length, venue: venue.name })} onClick={() => (feel('dotyk'), people.length === 1 && people[0] ? sheets.open('crew-person', { personId: people[0].person.id }) : void folk())}>
+        <button type="button" className="map-friends" data-by={venue.id === middleId && pose !== 'low' ? 'chosen' : undefined} aria-label={t('friendsAt', { count: people.length, venue: venue.name })} onClick={(event) => {
+          const only = people.length === 1 ? people[0]?.person.id : undefined;
+          if (!only) return feel('dotyk'), void folk();
+          feel('rosnie');
+          openFriend(only, pressOf(event, event.currentTarget));
+        }}>
           {people.slice(0, 3).map(({ person }) => <Person key={person.id} id={person.id} name={person.name} avatar={person.avatar} size={34} silent />)}
         </button>
       ),
@@ -351,8 +363,8 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
   const seat = going ? 'away' : pose;
   /** Without places there is nothing to sift, only what happens in the town. */
   const strip = !going && !lost && !(empty && !events.length);
-  const top = (strip ? TOP : TOWN) + safe.top;
-  const bottom = safe.nav + (going ? WAY : (pose === 'low' ? 0 : tall + UNDER) + FLOATS);
+  const top = (strip ? TOP : TOWN) + safe.top + (sketch && !going ? NOTE : 0);
+  const bottom = safe.nav + (going ? WAY : (pose === 'low' ? 0 : tall + UNDER) + (small ? ASIDE : FLOATS));
   const { quarters, places } = discovery;
   const numbers = { q: quarters.seen, qs: quarters.all, p: places.seen, ps: places.all };
   const nothing = query.data && !lost && (isEvents ? happening.data && !events.length : !shown.length);
@@ -405,7 +417,10 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
               else if (!going) setPose((now) => (now === 'low' ? 'deck' : 'low'));
             }}
             onReady={() => setReady(true)}
-            onStatus={(status) => status === 'none' && (setBlank(true), setPose('all'))} onLink={(url) => void open.url(url, true)}
+            onStatus={(status) => {
+              setSketch(status === 'sketch');
+              if (status === 'none') setBlank(true), setPose('all');
+            }} onLink={(url) => void open.url(url, true)}
           />
         </div>
         <div ref={sky} className="map-sky" aria-hidden="true"><i /><i /></div>
@@ -465,6 +480,7 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
             </div>
           </div>
         ) : null}
+        {sketch && !going && !blank && pose !== 'all' ? <button type="button" className="map-offline" data-press="" onClick={() => (feel('dotyk'), setSketch(false), setAttempt((n) => n + 1))}><Icon name="offline" size={18} weight={2.3} /><span>{t('sketch')}</span><b>{t('sketchAgain')}</b></button> : null}
         <TownPill note={district ? t('youAre', { district }) : all.length ? t('suggestVenues', { count: all.length }) : ''} />
 
         {going ? <div className="map-foot" {...(goal && barwa(goal))}><GoingBar to={going} me={me} onCentre={() => (feel('dotyk'), showWay())} onAsk={() => void ask().then(() => startGoing(going))} /></div> : null}

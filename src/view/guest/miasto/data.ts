@@ -6,7 +6,7 @@ import { dateKey } from '../../i18n/core';
 import { useMinute } from './hours';
 import { rememberEvents, rememberVenues } from './known';
 import { useNear } from './near';
-import { shutAdsLast } from './order';
+import { realFirst, shutAdsLast } from './order';
 
 /** Somebody who only looks at a town from far away does not read „252 km” at every place. */
 const HERE_M = 40_000;
@@ -22,7 +22,7 @@ export interface City {
   session: Session | undefined;
   /** Where the person is, when they said so and it is in this town. */
   at: LatLng | null;
-  /** Everything in the town, the open ones first, a shut advertisement never at the front. */
+  /** Everything in the town: the real places before the invented ones, the open ones first, a shut advertisement never at the front. */
   venues: readonly VenueCard[];
   hasMore: boolean;
   /** Everything here comes from our list: nobody has a stand, rewards or stories yet. */
@@ -49,7 +49,7 @@ export function useCity(town: Town, active: boolean) {
   useEffect(() => { if (happening) rememberEvents(happening); }, [happening]);
   const list = useMemo(() => {
     const all = shutAdsLast(items ?? []);
-    return [...all.filter(({ open }) => open.open), ...all.filter(({ open }) => !open.open)];
+    return realFirst([...all.filter(({ open }) => open.open), ...all.filter(({ open }) => !open.open)]);
   }, [items]);
   const coming = useMemo(() => (happening ?? []).filter((one) => !one.cancelled && Date.parse(one.endsAt ?? one.startsAt) > now), [happening, now]);
   const known = events.status !== 'loading';

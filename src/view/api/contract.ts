@@ -710,8 +710,12 @@ export interface OpenState {
   closesAt: Iso | null;
   /** The next opening within 7 days, if closed. */
   opensAt: Iso | null;
-  /** `no_hours`: the owner gave no hours. Say "godziny nieznane", never "zamknięte". */
-  why: 'hours' | 'exception' | 'closed_today' | 'no_hours';
+  /**
+   * `no_hours`: the owner gave no hours. Say "godziny nieznane", never "zamknięte".
+   * `holiday`: a public holiday, and this place from our list has told only its usual week. `eve`: it is shut now, and tomorrow is
+   * such a day. Say "zadzwoń", never an hour. Both come with `open: false` and without hours.
+   */
+  why: 'hours' | 'exception' | 'closed_today' | 'no_hours' | 'holiday' | 'eve';
 }
 
 export interface VenueRef {
@@ -869,6 +873,8 @@ export interface VenuePin {
   lat: number;
   lng: number;
   open: boolean;
+  /** As in `OpenState`: shut, or nobody knows. */
+  why?: OpenState['why'];
   offer: boolean;
   sponsored: boolean;
   visited: boolean;
@@ -1388,6 +1394,10 @@ export interface PlanStop {
     check?: SpotCheck[];
     /** The page of the place itself, where its hours and prices are. */
     link?: string | null;
+    /** Invented for the demo: say „Przykład”. */
+    sample?: boolean;
+    /** That day is a public holiday and the place has told only its usual week: say „Święto, zadzwoń”. */
+    holiday?: boolean;
   };
   arrive: HHmm;
   leave: HHmm;

@@ -19,7 +19,10 @@ export interface Spot {
   /** "4,7" */
   rating: string | null;
   cover: Photo | null;
-  open: boolean;
+  /** Shut for sure. */
+  shut: boolean;
+  /** When it is not open: what is known about it in two words. */
+  state: string | null;
   visited: boolean;
   offer: boolean;
   sponsored: boolean;
@@ -57,7 +60,7 @@ export const Sign = memo(function Sign({ spot, form, count, others, above, cover
   const kind = group ? major(others) : null;
   const size = WIDTH[form];
   return (
-    <span className="sign" data-form={form} data-closed={(!spot.open && !group) || undefined} style={{ width: size, height: Math.round(size * 1.046) }} {...barwa(kind ? KIND_HUE[kind] : spot.hue)}>
+    <span className="sign" data-form={form} data-closed={(spot.shut && !group) || undefined} style={{ width: size, height: Math.round(size * 1.046) }} {...barwa(kind ? KIND_HUE[kind] : spot.hue)}>
       {group ? <span className="sign-behind" {...backOf(others, kind)}><PinShape size={44} /></span> : null}
       <span className="sign-body" style={{ width: BASE, height: BASE * 1.046, transform: `translateX(-50%) scale(${(size / BASE).toFixed(4)})` }}>
         <PinShape size={BASE} className="sign-edge" />
@@ -72,7 +75,7 @@ export const Sign = memo(function Sign({ spot, form, count, others, above, cover
         <span className="sign-plate">
           <b>{spot.name}</b>
           {form === 'door' ? <em>{t('enter')}<Icon name="next" size={13} weight={2.8} /></em> : null}
-          {form === 'chosen' ? <small>{spot.sponsored ? t('ad') : null}</small> : <small>{[spot.sponsored ? t('ad') : null, spot.rating && form === 'photo' ? `★\u00a0${spot.rating}` : null, spot.open ? null : t('closed'), form === 'door' && spot.open ? spot.note : null].filter(Boolean).join(' · ')}</small>}
+          {form === 'chosen' ? <small>{spot.sponsored ? t('ad') : null}</small> : <small>{[spot.sponsored ? t('ad') : null, spot.rating && form === 'photo' ? `★\u00a0${spot.rating}` : null, spot.state ?? (form === 'door' ? spot.note : null)].filter(Boolean).join(' · ')}</small>}
         </span>
       ) : null}
     </span>

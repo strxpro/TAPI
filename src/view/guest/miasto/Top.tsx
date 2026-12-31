@@ -21,6 +21,8 @@ import { words } from './words';
 
 /** Between two frames, px. */
 const APART = 20;
+/** Of a neighbour this much looks in at the edge at least: enough to be a frame, not a stray line. */
+const PEEP = 18;
 /** Neighbours are a little smaller: they are further away. */
 const FAR = 0.1;
 /** A third of the way is enough: a thumb does not go further than that. */
@@ -51,7 +53,7 @@ function layOut({ width, height, top, low, zoom }: Room): Geo {
   const w = Math.min(width * 0.8, h / PIN);
   const end = Math.max(y + h + GROUND, free - peek);
   const from = y + h * 0.1;
-  return { max: tall ? 100 : 74, name, text, pin: { w, h, y }, map: { y: from, h: end - from + 40, tip: y + h - from + 3 }, height: end, gap: w + APART };
+  return { max: tall ? 100 : 74, name, text, pin: { w, h, y }, map: { y: from, h: end - from + 40, tip: y + h - from + 3 }, height: end, gap: Math.min(w + APART, (width + w * (1 - FAR)) / 2 - PEEP) };
 }
 
 export interface TopProps {
@@ -231,7 +233,7 @@ function Who({ venue, size, at }: { venue: VenueCard; size: number; at: Ref<HTML
       <ZnakLokalu venue={venue} size={size} />
       <span>
         <b>{warm || kind}</b>
-        <small>{[warm ? kind : null, venue.open.open || venue.open.why === 'no_hours' ? null : t('shut')].filter(Boolean).join(', ')}{venue.sponsored ? <i className="od-mark">{w.legal.ad}</i> : null}{venue.sample ? <i className="od-mark" data-look="mine">{t('example')}</i> : null}</small>
+        <small>{[warm ? kind : null, venue.open.open || venue.open.why === 'no_hours' ? null : venue.open.why === 'holiday' ? f.open(venue.open) : t('shut')].filter(Boolean).join(', ')}{venue.sponsored ? <i className="od-mark">{w.legal.ad}</i> : null}{venue.sample ? <i className="od-mark" data-look="mine">{t('example')}</i> : null}</small>
       </span>
     </p>
   );

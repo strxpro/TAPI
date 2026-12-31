@@ -202,11 +202,11 @@ export const useT = <P extends Words>(copy: Copy<P>): T<P> => tOf(copy, useLocal
 
 const OWN = {
   pl: { justNow: 'przed chwilą', soon: 'za chwilę', today: 'dziś', tomorrow: 'jutro', yesterday: 'wczoraj', h: 'godz.', points: ['pkt', 'pkt'], allDay: 'całą dobę', closed: 'zamknięte',
-    open: 'Otwarte', openTill: 'Otwarte do {when}', openAlways: 'Otwarte całą dobę', shut: 'Zamknięte', shutToday: 'Dziś zamknięte', opens: 'Zamknięte do {when}', opensTomorrow: 'Zamknięte do jutra, {when}', opensDay: 'Zamknięte do {day} {when}', noHours: 'Godziny nieznane' },
+    open: 'Otwarte', openTill: 'Otwarte do {when}', openAlways: 'Otwarte całą dobę', shut: 'Zamknięte', shutToday: 'Dziś zamknięte', opens: 'Zamknięte do {when}', opensTomorrow: 'Zamknięte do jutra, {when}', opensDay: 'Zamknięte do {day} {when}', noHours: 'Godziny nieznane', holiday: 'Święto, zadzwoń', eve: 'Jutro święto, zadzwoń' },
   en: { justNow: 'just now', soon: 'in a moment', today: 'today', tomorrow: 'tomorrow', yesterday: 'yesterday', h: 'h', points: ['pt', 'pts'], allDay: '24 hours', closed: 'closed',
-    open: 'Open', openTill: 'Open until {when}', openAlways: 'Open 24 hours', shut: 'Closed', shutToday: 'Closed today', opens: 'Closed until {when}', opensTomorrow: 'Closed until {when} tomorrow', opensDay: 'Closed until {day} {when}', noHours: 'Hours unknown' },
+    open: 'Open', openTill: 'Open until {when}', openAlways: 'Open 24 hours', shut: 'Closed', shutToday: 'Closed today', opens: 'Closed until {when}', opensTomorrow: 'Closed until {when} tomorrow', opensDay: 'Closed until {day} {when}', noHours: 'Hours unknown', holiday: 'Holiday, call first', eve: 'Holiday tomorrow, call first' },
   it: { justNow: 'proprio ora', soon: 'tra poco', today: 'oggi', tomorrow: 'domani', yesterday: 'ieri', h: 'h', points: ['punto', 'punti'], allDay: '24 ore su 24', closed: 'chiuso',
-    open: 'Aperto', openTill: 'Aperto fino alle {when}', openAlways: 'Aperto 24 ore su 24', shut: 'Chiuso', shutToday: 'Oggi chiuso', opens: 'Chiuso, apre alle {when}', opensTomorrow: 'Chiuso, apre domani alle {when}', opensDay: 'Chiuso, apre {day} alle {when}', noHours: 'Orari sconosciuti' },
+    open: 'Aperto', openTill: 'Aperto fino alle {when}', openAlways: 'Aperto 24 ore su 24', shut: 'Chiuso', shutToday: 'Oggi chiuso', opens: 'Chiuso, apre alle {when}', opensTomorrow: 'Chiuso, apre domani alle {when}', opensDay: 'Chiuso, apre {day} alle {when}', noHours: 'Orari sconosciuti', holiday: 'Festivo, chiama prima', eve: 'Domani è festa, chiama prima' },
 } as const;
 
 const TAG: Record<Locale, string> = { pl: 'pl-PL', en: 'en-GB', it: 'it-IT' };
@@ -347,11 +347,17 @@ function makeFormat(name: Locale, uses24h: boolean) {
     /** „Otwarte do 22:00”, „Zamknięte do jutra, 08:00”, „Godziny nieznane” */
     open(state: OpenState, options: DateOptions = {}): string {
       if (state.why === 'no_hours') return own.noHours;
+      if (state.why === 'holiday' || state.why === 'eve') return own[state.why];
       if (state.open) return state.closesAt ? own.openTill.replace('{when}', time(state.closesAt, options)) : own.openAlways;
       if (!state.opensAt) return state.why === 'closed_today' ? own.shutToday : own.shut;
       const away = daysAway(state.opensAt, options);
       const text = away <= 0 ? own.opens : away === 1 ? own.opensTomorrow : own.opensDay;
       return text.replace('{when}', time(state.opensAt, options)).replace('{day}', show(state.opensAt, { weekday: 'short' }, options.timeZone));
+    },
+    /** The same state without the hour, for a pin or a line in a list: „Otwarte”, „Zamknięte”, „Godziny nieznane”, „Święto, zadzwoń”. */
+    state({ open, why }: { open: boolean; why?: OpenState['why'] }): string {
+      if (open) return own.open;
+      return why === 'no_hours' ? own.noHours : why === 'holiday' ? own.holiday : own.shut;
     },
     /** A text from the database in the language of the reader. */
     pick: (text: L10n): string => pickText(text, name),

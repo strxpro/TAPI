@@ -1,9 +1,9 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import type { EventKind, PlanStop, VenueKind } from '../../api/contract';
 import { useFormat, useT } from '../../i18n/core';
 import { storage } from '../../feel/bridge';
-import { feel, Icon, KIND_ICON, Rzecz, type IconName } from '../../kit';
-import { calm, onDraw, Spring, SPRINGS, useDrag } from '../../motion';
+import { feel, Icon, KIND_ICON, Rzecz, say, type IconName } from '../../kit';
+import { calm, onDraw, Spring, SPRINGS } from '../../motion';
 import { sheets } from '../../shell/app';
 import { barwa } from '../../theme';
 import { EVENT_ICON } from '../miasto/rows';
@@ -75,21 +75,21 @@ export function Board({ bench, board, scroller, editable }: { bench: Bench; boar
             <div key={slot.key} className="plan-stop" data-stop={slot.key} data-warning={warning} {...hueOf(place)} style={{ '--turn': Math.min(i, 6), minHeight: Math.round(LOW + Math.min(long, 240) * PX_PER_MIN) } as CSSProperties}>
               <button
                 type="button" className="plan-card" data-press=""
-                aria-label={`${t('stop', { n: i + 1, name, from: clockOf(slot.from), to: clockOf(slot.to) })}${warning ? `, ${t(warning)}` : ''}`}
+                aria-label={`${t('stop', { n: i + 1, name, from: clockOf(slot.from), to: clockOf(slot.to) })}${warning ? `, ${t(warning)}` : place.holiday ? `, ${t('dayOff')}` : ''}${place.sample ? `, ${t('sample')}` : ''}`}
                 onPointerDown={() => feel('ugiecie')}
                 onClick={() => sheets.open('plan-stop', { board, at: slot.key })}
               >
                 <span className="plan-main">
                   <span className="plan-time"><b data-counting={counting || undefined}>{clockOf(slot.from)}</b><small>{f.duration(long)}</small></span>
                   <strong>{name}</strong>
-                  {warning ? <em>{t(warning)}</em> : null}
-                  <span className="plan-under"><Icon name={iconOf(place)} size={16} weight={2.4} />{[t(partOf(clockOf(slot.from))), place.district].filter(Boolean).join(' · ')}</span>
+                  {warning || place.holiday ? <em>{warning ? t(warning) : t('dayOff')}</em> : null}
+                  <span className="plan-under"><Icon name={iconOf(place)} size={16} weight={2.4} />{[t(partOf(clockOf(slot.from))), place.district].filter(Boolean).join(' · ')}{place.sample ? <i className="plan-sample">{t('sample')}</i> : null}</span>
                   <span className="plan-price">{costGrosze === null ? t('priceThere') : costGrosze ? t('about', { what: f.money(costGrosze, { currency }) }) : t('free')}</span>
                 </span>
                 <span className="plan-thing" aria-hidden="true"><Thing place={place} size={118} /></span>
               </button>
             </div>,
-            <Edge key={`${slot.key}-edge`} slot={slot} next={next} name={name} editable={editable && !slot.fixed} onStay={(minutes) => bench.stay(i, minutes)} />,
+            <Edge key={`${slot.key}-edge`} slot={slot} next={next} name={name} editable={editable && !slot.fixed} onStay={(minutes) => bench.stay(i, minutes)} onUndo={() => { const { refs, stays } = bench; return () => bench.put(refs, stays); }} />,
             ...(editable && next && next.rest >= FREE_MIN ? [
               <button key={`${slot.key}-free`} type="button" className="plan-free" data-press="" onClick={more}><b>{clockOf(slot.to)}</b><span>{t('freeTime', { time: f.duration(next.rest) })}</span><Icon name="plus" size={22} weight={2.8} /></button>,
             ] : []),
@@ -138,43 +138,89 @@ function useFlip(box: RefObject<HTMLElement | null>, order: string, byHand: RefO
   useLayoutEffect(() => () => moving.current.forEach((stop) => stop()), []);
 }
 
-/** Between two stops: the walk, and the bar that can be pulled to stay longer. */
-function Edge({ slot, next, name, editable, onStay }: { slot: Slot; next: Slot | undefined; name: string; editable: boolean; onStay(minutes: number): void }) {
+/** So long the finger rests on the dash before it takes it: quicker than that, it is scrolling. */
+const TAKE_MS = 180;
+const STILL = 8;
+
+/** Between two stops: the walk, and in the middle a dash to hold and pull to stay longer. Everywhere else a finger scrolls. */
+function Edge({ slot, next, name, editable, onStay, onUndo }: { slot: Slot; next: Slot | undefined; name: string; editable: boolean; onStay(minutes: number): void; /** The plan as it is now, to come back to. */ onUndo(): () => void }) {
   const t = useT(copy);
   const f = useFormat();
-  const from = useRef(0);
-  const last = useRef(0);
   const long = slot.to - slot.from;
-  const drag = useDrag({
-    axis: 'y', slop: 3, disabled: !editable,
-    onStart() {
-      from.current = last.current = long;
-      feel('ugiecie');
-    },
-    onMove({ dy }) {
-      const wanted = Math.round((from.current + dy / PX_PER_MIN) / STEP) * STEP;
-      if (wanted === last.current) return;
-      last.current = wanted;
+  const latest = useRef({ long, onStay, onUndo });
+  latest.current = { long, onStay, onUndo };
+  const end = useRef<(() => void) | null>(null);
+  const [held, setHeld] = useState(false);
+  useEffect(() => () => end.current?.(), []);
+  const take = (event: ReactPointerEvent<HTMLElement>) => {
+    // The card under it is not to be carried.
+    event.stopPropagation();
+    if (event.button || end.current) return;
+    const { pointerId, clientX: x0, clientY: y0 } = event;
+    const from = latest.current.long;
+    const back = latest.current.onUndo();
+    let [on, y, zero, last] = [false, y0, y0, from];
+    const timer = setTimeout(() => {
+      on = true;
+      zero = y;
+      setHeld(true);
+      feel('klocek');
+    }, TAKE_MS);
+    const move = (e: PointerEvent) => {
+      if (e.pointerId !== pointerId) return;
+      y = e.clientY;
+      if (!on) return Math.hypot(e.clientX - x0, y - y0) > STILL ? stop() : undefined;
+      const wanted = Math.round((from + (y - zero) / PX_PER_MIN) / STEP) * STEP;
+      if (wanted === last) return;
+      last = wanted;
       feel('przeskok');
-      onStay(wanted);
-    },
-    onEnd: () => feel('klocek'),
-  });
+      latest.current.onStay(wanted);
+    };
+    // Taken, it may not turn into scrolling any more.
+    const keep = (e: TouchEvent) => { if (on && e.cancelable) e.preventDefault(); };
+    const up = (e: PointerEvent) => {
+      if (e.pointerId !== pointerId) return;
+      const was = on;
+      stop();
+      if (!was) return;
+      if (e.type === 'pointercancel') return void (last !== from && back());
+      if (last === from) return feel('cofnij');
+      feel('zatrzask');
+      say(t('stayed', { name, time: f.duration(latest.current.long) }), { undo: back });
+    };
+    const stop = () => {
+      clearTimeout(timer);
+      end.current = null;
+      setHeld(false);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      window.removeEventListener('touchmove', keep);
+    };
+    end.current = stop;
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+    window.addEventListener('touchmove', keep, { passive: false });
+  };
   const metres = next?.stop.fromPreviousM ?? null;
   const walk = next && metres !== null ? [next.walk > 0 ? f.duration(next.walk) : '', f.distance(metres)].filter(Boolean).join(', ') : '';
   return (
-    <div
-      className="plan-edge" {...(editable ? { ...drag, 'data-edge': slot.key, role: 'slider', tabIndex: 0, 'aria-label': t('edge', { name }), 'aria-valuenow': long, 'aria-valuemin': STEP, 'aria-valuemax': 1440, 'aria-valuetext': f.duration(long), 'aria-orientation': 'vertical' as const } : {})}
-      onKeyDown={(event) => {
-        const by = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 3 * STEP : event.key === 'ArrowUp' || event.key === 'ArrowLeft' ? -3 * STEP : 0;
-        if (!by || !editable) return;
-        event.preventDefault();
-        feel('przeskok');
-        onStay(long + by);
-      }}
-    >
+    <div className="plan-edge">
       <span>{walk ? <><Icon name={next?.stop.by === 'ride' ? 'car' : 'walk'} size={16} weight={2.3} />{t('about', { what: walk })}</> : next ? null : t('dayEnd', { time: clockOf(slot.to) })}</span>
-      {editable ? <i aria-hidden="true" /> : null}
+      {editable ? (
+        <div
+          className="plan-grip" data-edge={slot.key} data-held={held || undefined} role="slider" tabIndex={0} aria-label={t('edge', { name })} aria-valuenow={long} aria-valuemin={STEP} aria-valuemax={1440} aria-valuetext={f.duration(long)} aria-orientation="vertical"
+          onPointerDown={take} onContextMenu={(event) => event.preventDefault()}
+          onKeyDown={(event) => {
+            const by = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 3 * STEP : event.key === 'ArrowUp' || event.key === 'ArrowLeft' ? -3 * STEP : 0;
+            if (!by) return;
+            event.preventDefault();
+            feel('przeskok');
+            onStay(long + by);
+          }}
+        ><i aria-hidden="true" /></div>
+      ) : null}
     </div>
   );
 }

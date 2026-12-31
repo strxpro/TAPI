@@ -1,5 +1,6 @@
 /** Opening hours: from „piątek 17:00–03:00” to moments in time. */
 import type { DateKey, HoursException, HoursRange, OpenState, Weekday, WeekHours } from '../../contract';
+import { isDayOff } from '../../holiday';
 import { DAY, MINUTE, addDays, dateOf, instant, iso, minutesOf, toLocal, weekdayOf, workDayOf } from '../time';
 
 export interface Hours {
@@ -7,6 +8,8 @@ export interface Hours {
   exceptions: readonly HoursException[];
   closedOn: DateKey | null;
   timezone: string;
+  /** Written down by us, not by the owner. */
+  listing?: object | null;
 }
 export interface Span {
   start: number;
@@ -23,16 +26,21 @@ const rangesOn = (hours: Hours, date: DateKey): { ranges: readonly HoursRange[];
   return exception ? { ranges: exception.ranges, exception: true } : { ranges: hours.week[weekdayOf(date) as Weekday], exception: false };
 };
 
+/** A place from our list has told its usual week, not what hangs on its door on a public holiday. */
+export const unsureOn = (hours: Hours, date: DateKey): boolean =>
+  Boolean(hours.listing) && isDayOff(date, hours.timezone === 'Europe/Rome' ? 'IT' : 'PL') && !hours.exceptions.some((day) => day.date === date) && rangesOn(hours, date).ranges.length > 0;
+
 export function spanOf(date: DateKey, range: HoursRange, zone: string): Span {
   const nextDay = minutesOf(range.close) <= minutesOf(range.open);
   return { start: instant(date, range.open, zone), end: instant(nextDay ? addDays(date, 1) : date, range.close, zone) };
 }
 
-/** Openings that begin on the given days, joined where they touch. `ignoreClosed`: as if nobody had pressed „Zamknięte dziś”. */
-export function openSpans(hours: Hours, from: DateKey, days: number, ignoreClosed = false): Span[] {
+/** Openings that begin on the given days, joined where they touch. `ignoreClosed`: as if nobody had pressed „Zamknięte dziś”. `sure`: without the days nobody has confirmed. */
+export function openSpans(hours: Hours, from: DateKey, days: number, { ignoreClosed = false, sure = false } = {}): Span[] {
   const spans: Span[] = [];
   for (let i = 0; i < days; i++) {
     const date = addDays(from, i);
+    if (sure && unsureOn(hours, date)) continue;
     for (const range of rangesOn(hours, date).ranges) {
       const span = spanOf(date, range, hours.timezone);
       if (!ignoreClosed && hours.closedOn !== null && workDayOf(span.start, hours.timezone) === hours.closedOn) continue;
@@ -52,12 +60,15 @@ export function openSpans(hours: Hours, from: DateKey, days: number, ignoreClose
 export function openState(hours: Hours, now: number): OpenState {
   if (!hasHours(hours)) return { open: false, closesAt: null, opensAt: null, why: 'no_hours' };
   const today = dateOf(now, hours.timezone);
-  const spans = openSpans(hours, addDays(today, -1), 9);
+  const spans = openSpans(hours, addDays(today, -1), 9, { sure: true });
   const running = spans.find(({ start, end }) => start <= now && now < end);
   const next = spans.find(({ start }) => start > now && start <= now + 7 * DAY);
   const closedToday = hours.closedOn !== null && hours.closedOn === workDayOf(now, hours.timezone);
   const why = closedToday && !running ? 'closed_today' : rangesOn(hours, today).exception ? 'exception' : 'hours';
   if (running) return { open: true, closesAt: running.end > now + 7 * DAY ? null : iso(running.end), opensAt: null, why };
+  if (unsureOn(hours, today)) return { open: false, closesAt: null, opensAt: null, why: 'holiday' };
+  const tomorrow = addDays(today, 1);
+  if (unsureOn(hours, tomorrow) && (!next || dateOf(next.start, hours.timezone) > tomorrow)) return { open: false, closesAt: null, opensAt: null, why: 'eve' };
   return { open: false, closesAt: null, opensAt: next ? iso(next.start) : null, why };
 }
 

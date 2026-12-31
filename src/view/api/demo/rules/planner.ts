@@ -8,11 +8,11 @@ import type {
 import { CITY, COUNTRIES, EVENT_KINDS, INTERESTS, MOODS, PLANNER, SPOT_KINDS, VENUE_KINDS } from '../../../config/business';
 import { Check, plain, type Ctx } from '../context';
 import type { Hours, Span } from './hours';
-import { hasHours, openSpans, openThrough } from './hours';
+import { hasHours, openSpans, openThrough, unsureOn } from './hours';
 import { DAY, HOUR, MINUTE, addDays, dateOf, daysBetween, instant, isDate, isTime, minutesOf, ms, toLocal, weekdayOf } from '../time';
 import { currencyIn, FIRST_TOWN } from '../../towns/first';
 import { checkTown, townById, townHere } from '../towns';
-import { distanceM, eventEnd, firstOffer, isVisibleEvent, publicVenues, ratingOf, takesBookings, zoneOf } from './venues';
+import { distanceM, eventEnd, firstOffer, isListed, isVisibleEvent, marksOf, publicVenues, ratingOf, takesBookings, zoneOf } from './venues';
 
 interface Place {
   ref: PlanPlaceRef;
@@ -45,6 +45,10 @@ interface Place {
   maxParty: number | null;
   /** An event happens at its own time. */
   event: { start: number; end: number } | null;
+  /** Invented for the demo. */
+  sample: boolean;
+  /** Invented, in a town where we know real places: it waits behind them. */
+  behind: boolean;
 }
 /** One day of a plan. */
 interface Window {
@@ -145,14 +149,17 @@ export function allPlaces(ctx: Ctx, request: PlanRequest, likes: readonly Intere
     places.set(key, { ...place, key, sort: place.ref.type === 'event' ? 'event' : place.kind });
   };
   const liked = (test: (id: InterestId) => boolean): number => likes.filter(test).length;
-  for (const venue of publicVenues(ctx)) {
+  const venues = publicVenues(ctx);
+  const real = venues.some((venue) => isListed(venue) && reaches(venue));
+  for (const venue of venues) {
+    const { sample } = marksOf(venue);
     add({
       ref: { type: 'venue', id: venue.id }, alcohol: venue.alcohol === true, kind: venue.kind, group: venue.id, name: { pl: venue.name, en: venue.name, it: venue.name }, note: venue.tagline,
       at: { lat: venue.lat, lng: venue.lng }, address: venue.address, district: venue.district, zone: venue.timezone, cover: venue.photos[0] ?? null,
       cost: venue.priceLevel === null ? null : PLANNER.spendIn[currencyIn(venue.town)][venue.priceLevel], moods: venue.moods,
       interests: liked((id) => includes(INTERESTS[id].kinds, venue.kind)), offer: firstOffer(ctx, venue) !== null,
       rating: ratingOf(ctx, venue.id)?.average ?? 0, stayMin: null, hours: hasHours(venue) ? venue : 'unknown', check: [], link: null,
-      maxParty: takesBookings(ctx, venue) ? venue.booking.maxParty : null, event: null,
+      maxParty: takesBookings(ctx, venue) ? venue.booking.maxParty : null, event: null, sample, behind: sample && real,
     });
   }
   for (const spot of ctx.db.all('spots')) {
@@ -163,7 +170,7 @@ export function allPlaces(ctx: Ctx, request: PlanRequest, likes: readonly Intere
       ref: { type: 'spot', id: spot.id }, kind: spot.kind ?? 'landmark', group: spot.id, name: spot.name, note: spot.note, at: { lat: spot.lat, lng: spot.lng },
       address: spot.address, district: spot.district ?? null, zone, cover: spot.cover, cost: check.includes('price') ? null : spot.priceGrosze, moods: spot.moods,
       interests: liked((id) => spot.interests.includes(id)), offer: false, rating: 0, stayMin: spot.stayMin,
-      hours: spot.week === null ? null : { week: spot.week, exceptions: [], closedOn: null, timezone: zone }, check, link: spot.link ?? null, maxParty: null, event: null,
+      hours: spot.week === null ? null : { week: spot.week, exceptions: [], closedOn: null, timezone: zone }, check, link: spot.link ?? null, maxParty: null, event: null, sample: false, behind: false,
     });
   }
   for (const event of ctx.db.all('events')) {
@@ -177,7 +184,7 @@ export function allPlaces(ctx: Ctx, request: PlanRequest, likes: readonly Intere
       ref: { type: 'event', id: event.id }, kind: event.kind, group: venue?.id ?? event.id, name: event.title, note: { pl: place, en: place, it: place },
       at: { lat: at.lat, lng: at.lng }, address: at.address, district: venue?.district ?? null, zone: zoneOf(ctx, event), cover: event.cover, cost: event.priceGrosze, moods: EVENT_MOODS[event.kind] ?? [],
       interests: liked((id) => includes(INTERESTS[id].events, event.kind)), offer: false, rating: 0, stayMin: null, hours: null, check: [], link: null, maxParty: null,
-      event: { start, end: eventEnd(event) },
+      event: { start, end: eventEnd(event) }, sample: venue !== undefined && marksOf(venue).sample, behind: venue !== undefined && marksOf(venue).sample && real,
     });
   }
   return places;
@@ -311,6 +318,8 @@ function reasons(place: Place, request: PlanRequest, metres: number | null): Pla
   return why;
 }
 
+/** More than everything else together: an invented place comes only when no real one fits. */
+const BEHIND = 100;
 /** What does not depend on the hour or on the way. */
 function charm(place: Place, request: PlanRequest): number {
   const w = PLANNER.weights;
@@ -318,7 +327,7 @@ function charm(place: Place, request: PlanRequest): number {
   return w.mood * Number(place.moods.some((mood) => request.moods.includes(mood))) + w.interest * Math.min(2, place.interests) + w.offer * Number(place.offer)
     + w.event * Number(place.event !== null) + w.rating * place.rating
     + w.who * Number(who !== null && (includes(who.kinds, place.kind) || place.moods.some((mood) => includes(who.moods, mood))))
-    + w.luck * luck(request.seed, place.key);
+    + w.luck * luck(request.seed, place.key) - (place.behind ? BEHIND : 0);
 }
 function score({ place, arrive, fromPreviousM, by }: Point, request: PlanRequest, { sorts, ate }: Today): number {
   const w = PLANNER.weights;
@@ -335,12 +344,15 @@ function score({ place, arrive, fromPreviousM, by }: Point, request: PlanRequest
 const exact = (value: number): number => Math.round(value * 1e6);
 const best = <T extends { score: number; point: Point }>(a: T, b: T): number => exact(b.score) - exact(a.score) || (a.point.place.key < b.point.place.key ? -1 : 1);
 
+const isHours = (hours: Place['hours']): hours is Hours => hours !== null && hours !== 'unknown';
+
 function stopOf(point: Point, request: PlanRequest, warning: PlanStop['warning']): PlanStop {
   const { place } = point;
   return {
     place: {
       ...place.ref, day: point.day, ...(point.chosen !== undefined && { stayMin: point.chosen }), name: place.name, note: place.note, lat: place.at.lat, lng: place.at.lng,
       address: place.address, cover: place.cover, kind: place.kind, district: place.district, check: [...place.check], link: place.link,
+      ...(place.sample && { sample: true }), ...(isHours(place.hours) && unsureOn(place.hours, dateOf(point.arrive, place.zone)) && { holiday: true }),
     },
     arrive: clock(point.arrive, place), leave: clock(point.leave, place), costGrosze: place.cost, fromPreviousM: point.fromPreviousM, by: point.by, travelMin: point.travelMin,
     why: reasons(place, request, point.fromPreviousM), warning,

@@ -34,12 +34,12 @@
 .tuz { position: relative; height: 100%; display: flex; flex-direction: column; border-radius: var(--r-sheet); background: var(--full); color: var(--onfull); box-shadow: var(--lift); }
 .tuz[data-closed] { background: var(--pale); color: var(--ink); }
 .tuz-in { flex: 1; min-height: 0; display: flex; align-items: stretch; gap: 12px; padding: 14px 14px 0 16px; text-align: left; border-radius: inherit; transition: transform var(--press) var(--ease); }
-.tuz[data-small] .tuz-in { padding: 11px 12px 11px 14px; }
 .tuz-in:active { transform: scale(.985); }
 .tuz-say { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .tuz-who { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .tuz-who > small { min-width: 0; font-size: var(--t-small); font-weight: 700; line-height: 1.15; }
 .tuz-who > small > i, .band-say > small > i { margin-left: 7px; padding: 1px 7px 2px; border-radius: 7px; background: var(--ink); color: var(--mist); font-size: 12.5px; font-style: normal; font-weight: 700; white-space: nowrap; }
+:is(.tuz-who, .band-say) > small > i[data-mine] { background: var(--white); color: var(--black); }
 .tuz-day { flex: none; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; background: var(--surf); color: var(--ink); }
 .tuz-say > span:nth-child(2) { flex: 1; min-height: 0; display: flex; align-items: center; margin: 4px 0 2px; }
 .tuz-note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 9px; font-size: var(--t-small); font-weight: 650; line-height: 1.2; font-variant-numeric: tabular-nums; }
@@ -76,6 +76,15 @@
 .band-far > b { font: 900 min(1.3125rem, 6vw)/1 var(--font-head); letter-spacing: -.035em; white-space: nowrap; }
 .band-far > small { margin-top: 4px; font-size: 13px; font-weight: 650; white-space: nowrap; }
 .band-day { flex: none; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 15px; background: var(--surf); color: var(--ink); }
+
+/* A low phone: the round things keep to the sides, so the chosen pin has the middle for itself. */
+.map-all[data-low] .near-over { min-height: 102px; align-items: flex-end; }
+.map-all[data-low] .near-over > .map-list { position: absolute; right: 0; bottom: 0; flex: none; min-height: 44px; gap: 6px; padding: 0 12px; font-size: 1rem; }
+.map-all[data-low] .near-over > .map-round:last-child { position: absolute; right: 0; bottom: 52px; }
+.tuz[data-small] .tuz-in { padding: 10px 12px 0 14px; }
+.tuz[data-small] .tuz-do { padding: 6px 10px 10px; }
+.tuz[data-small] .tuz-do > button { min-height: 44px; }
+.tuz[data-small] .tuz-do > [data-round] { width: 44px; }
 
 @media (max-width: 374px) {
   .tuz-in { gap: 9px; padding-left: 14px; }

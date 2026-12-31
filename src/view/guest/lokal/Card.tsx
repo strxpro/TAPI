@@ -13,7 +13,7 @@ import { router, sheets } from '../../shell/app';
 import { copy } from './copy';
 import type { Shown } from './Head';
 import { Here } from './Here';
-import { isHoliday } from './holiday';
+import { isHoliday } from '../../api/holiday';
 import { average, todayAt, useFollow, useKeep, useMetres, useOpenWords } from './parts';
 
 /** The way there: the same sheet as on the map. */

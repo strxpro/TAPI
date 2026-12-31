@@ -37,6 +37,9 @@ export const passes = (pin: VenuePin, { category, kind, district, traits, open, 
   (!open || pin.open) && (!offer || pin.offer) && (!kept || Boolean(pin.saved || pin.followed)) &&
   traits.every((trait) => pin.traits?.includes(trait));
 
+/** Shut for sure. A place that has not told its hours, or whose door nobody can vouch for today, is not pale on the map. */
+export const isShut = ({ open, why }: Pick<VenuePin, 'open' | 'why'>): boolean => !open && why !== 'no_hours' && why !== 'holiday';
+
 export const closestFirst = <T extends LatLng>(all: readonly T[], from: LatLng): T[] =>
   all.map((one) => ({ one, far: metresBetween(from, one) })).sort((a, b) => a.far - b.far).map(({ one }) => one);
 

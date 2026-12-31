@@ -47,16 +47,51 @@ test('G-PLAN-01 G-PLAN-06 nic nie pasuje: zdanie i zmiana pory', phone, async (h
   await expect(words(h)).toHaveValue('spokojny wieczór');
 });
 
+/** The dash between two stops is held for a moment, then pulled. */
+const pull = async (h, dash, by) => {
+  const finger = await h.finger(dash);
+  await h.wait(260);
+  await finger.move(0, by, 250);
+  await h.wait(80);
+  await finger.up();
+};
+
+test('G-PLAN-04 przewijanie palcem po pasku między przystankami niczego w planie nie zmienia', phone, async (h) => {
+  await build(h);
+  const times = () => top(h).locator('.plan-time').allInnerTexts();
+  const before = await times();
+  const scroller = top(h).locator('.k-view').first();
+  for (const x of [14, 60, 195, 300]) {
+    const { y } = await top(h).locator('.plan-edge').first().boundingBox().then(async (box) => {
+      if (box && box.y > 420) return box;
+      await scroller.evaluate((el) => { el.scrollTop = 0; });
+      await h.wait(200);
+      return top(h).locator('.plan-edge').first().boundingBox();
+    });
+    const from = await scroller.evaluate((el) => el.scrollTop);
+    const finger = await h.finger({ x, y: y + 20 });
+    await finger.move(0, -160, 180);
+    await finger.up();
+    await h.wait(500);
+    expect(await scroller.evaluate((el) => el.scrollTop), `palec od x = ${x}`).toBeGreaterThan(from + 60);
+    expect(await times()).toEqual(before);
+    await scroller.evaluate((el) => { el.scrollTop = 0; });
+    await h.wait(200);
+  }
+});
+
 test('G-PLAN-04 rozciągnięty przystanek rośnie, następne się kurczą', phone, async (h) => {
   await build(h);
   const before = await height(h, 0);
   const long = top(h).locator('[data-stop]').nth(1).locator('.plan-time small');
   const was = await long.innerText();
-  await h.drag(top(h).locator('[data-edge]').first(), [0, 90], { rest: 80 });
+  await pull(h, top(h).locator('[data-edge]').first(), 90);
   await h.wait(700);
   expect(await height(h, 0)).toBeGreaterThan(before + 5);
   expect(await long.innerText()).not.toBe(was);
   expect(h.calls('haptic').length + h.calls('feel').length).toBeGreaterThan(0);
+  await h.tap(h.page.getByRole('button', { name: 'Cofnij' }).last());
+  await expect.poll(() => long.innerText()).toBe(was);
 });
 
 test('G-PLAN-04 przytrzymanie i przeciągnięcie zmienia kolejność, godziny liczą się raz', phone, async (h) => {
@@ -170,7 +205,7 @@ test('G-PLAN W-01 wyjście z niezapisanych zmian pyta', phone, async (h) => {
   await signIn(h);
   const [{ id }] = await plans(h);
   await show(h, 'guest.plan', { planId: id });
-  await h.drag(top(h).locator('[data-edge]').first(), [0, -60], { rest: 80 });
+  await pull(h, top(h).locator('[data-edge]').first(), -60);
   await h.wait(500);
   await h.emit('back', {});
   await expect(top(h).getByText('Zapisać zmiany?')).toBeVisible();

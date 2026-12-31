@@ -8,7 +8,8 @@ const LONG_MS = 3 * 3_600_000;
 
 /** `null`: nobody knows. */
 export function openAt({ open }: Pick<VenueCard, 'open'>, at: number, now: number): boolean | null {
-  if (open.why === 'no_hours') return null;
+  if (open.why === 'no_hours' || open.why === 'holiday') return null;
+  if (open.why === 'eve') return false;
   if (Math.abs(at - now) < 60_000) return open.open;
   if (open.open) return !open.closesAt || at < Date.parse(open.closesAt);
   if (!open.opensAt || at < Date.parse(open.opensAt)) return false;
@@ -28,7 +29,7 @@ export function edgesAt(venues: readonly VenueCard[], at: number, now: number): 
 export interface Count { sure: number; more: boolean }
 export function countOpen(venues: readonly VenueCard[], at: number, now: number): Count {
   const all = venues.map((venue) => openAt(venue, at, now));
-  return { sure: all.filter((one) => one === true).length, more: all.some((one, i) => one === null && venues[i]!.open.why !== 'no_hours') };
+  return { sure: all.filter((one) => one === true).length, more: all.some((one, i) => one === null && !['no_hours', 'holiday'].includes(venues[i]!.open.why)) };
 }
 
 /** The day of the week as in the contract (1 = Monday) and „HH:mm” of the town. */

@@ -5,6 +5,7 @@
 
 .k-section .k-chip { margin: -8px 0; }
 .c-roll { display: flex; flex-direction: column; gap: var(--gap); }
+.od-screen .c-roll { margin-top: 10px; }
 .c-roll-card { min-height: 106px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 12px 16px; border-radius: var(--r-card); background: var(--surf); box-shadow: inset 0 0 0 1px var(--hair); color: var(--acct); overflow: hidden; }
 .c-roll-card > b { min-width: 0; font-family: var(--font-head); font-size: var(--t-section); font-weight: 500; letter-spacing: -.025em; line-height: 1.1; color: var(--ink); animation: k-quick 140ms var(--ease); }
 
@@ -116,6 +117,8 @@
 .od-below { min-height: 100vh; }
 .od-all { display: flex; align-items: center; gap: 10px; min-height: 56px; margin-top: 10px; padding: 8px 16px; border-radius: 20px; background: var(--surf); color: var(--ink); text-align: left; transition: transform 180ms var(--ease); }
 .od-all:active { transform: scale(.98); }
+/* On a floor of full colour a tint of the text would be no button at all. */
+.od-screen .pietro :is(.k-button, .k-iconbutton)[data-look=soft], .od-screen .pietro .k-iconbutton[data-look=paper] { background: var(--surf); color: var(--ink); }
 .od-all > b { flex: 1; min-width: 0; font-size: 1.0625rem; font-weight: 800; letter-spacing: -.02em; }
 .od-all > span { flex: none; font-size: var(--t-body); font-weight: 640; color: var(--sub); }
 
@@ -394,6 +397,7 @@
 .ms-more { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
 .ms-more > span:not([aria-hidden]) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .ms-more > em { display: inline-flex; align-items: center; gap: 3px; font-style: normal; font-weight: 800; }
+.ms-more > i { flex: none; padding: 2px 7px; border-radius: 8px; background: var(--white); color: var(--black); font-style: normal; font-size: var(--t-note); font-weight: 720; }
 .ms-mark { position: absolute; left: 14px; top: 14px; }
 .ms-save { position: absolute; right: 9px; top: 9px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; color: var(--black); transition: transform 180ms var(--ease); }
 .ms-save::before { content: ''; position: absolute; z-index: -1; inset: 3px; border-radius: 50%; background: var(--white); }

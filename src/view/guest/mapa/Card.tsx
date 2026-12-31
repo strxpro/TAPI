@@ -11,7 +11,7 @@ import { router, sheets } from '../../shell/app';
 import { barwa } from '../../theme';
 import { openEvent, rememberVenues } from '../miasto/known';
 import { copy } from './copy';
-import { stars } from './places';
+import { isShut, stars } from './places';
 
 interface Props {
   pin: VenuePin;
@@ -19,12 +19,12 @@ interface Props {
   distance: number | null;
   /** In the middle of the deck: only this one asks the server for more. */
   middle: boolean;
-  /** A low phone: one line of it, and the way in. */
+  /** A low phone: a smaller picture, the same buttons. */
   small: boolean;
   width: number;
 }
 /** The frame of the photograph, px. */
-const FRAME = { tall: 112, small: 84 } as const;
+const FRAME = { tall: 112, small: 66 } as const;
 
 /** In two lines a very long name would be too small to read. */
 const linesOf = (name: string): number => (name.length > 40 ? 3 : 2);
@@ -83,29 +83,29 @@ export function Card({ pin, distance, middle, small, width }: Props) {
   const w = glossary[useLocale()];
   const venue = useQuery('venues.get', { venueId: pin.id }, { enabled: middle }).data;
   const el = useRef<HTMLDivElement>(null);
-  const opening = venue ? f.open(venue.open, { now: data.serverNow() }) : t(pin.open ? 'open' : 'closed');
+  const opening = venue ? f.open(venue.open, { now: data.serverNow() }) : f.state(pin);
   const kind = w.venueKinds[pin.kind];
   const minutes = distance === null ? null : minutesOnFoot(distance);
   const far = distance === null ? null : minutes !== null && minutes <= 40 ? `${f.duration(minutes)}${small ? '' : ` · ${f.distance(distance)}`}` : f.distance(distance);
   const average = venue?.rating?.average ?? pin.rating ?? null;
   const score = average === null ? null : stars(average, f.locale);
-  const facts = [kind, opening, distance === null ? '' : t('leftLine', { distance: f.distance(distance) }), score && venue?.rating ? `${score}, ${t('opinions', { count: venue.rating.count })}` : score, pin.visited ? t('visited') : '', pin.sponsored ? t('ad') : ''].filter(Boolean);
+  const facts = [kind, opening, distance === null ? '' : t('leftLine', { distance: f.distance(distance) }), score && venue?.rating ? `${score}, ${t('opinions', { count: venue.rating.count })}` : score, pin.visited ? t('visited') : '', pin.sponsored ? t('ad') : '', pin.sample ? t('example') : ''].filter(Boolean);
   const frame = small ? FRAME.small : FRAME.tall;
   const enter = (event: React.MouseEvent) => {
     if (venue) rememberVenues([venue]);
     if (el.current) router.push('guest.venue', { venueId: pin.id }, pressOf(event, el.current, `venue-${pin.id}`));
   };
   return (
-    <div ref={el} className="tuz" data-small={small || undefined} data-morph={middle ? `venue-${pin.id}` : undefined} data-closed={!pin.open || undefined} {...barwa(pin)}>
+    <div ref={el} className="tuz" data-small={small || undefined} data-morph={middle ? `venue-${pin.id}` : undefined} data-closed={isShut(pin) || undefined} {...barwa(pin)}>
       <button type="button" className="tuz-in" data-press="" aria-label={`${pin.name}. ${facts.join('. ')}`} onPointerDown={() => feel('ugiecie')} onClick={enter}>
         <span className="tuz-say">
-          <span className="tuz-who"><ZnakLokalu venue={pin} size={small ? 34 : 38} /><small>{kind}{pin.sponsored ? <i>{t('ad')}</i> : null}</small></span>
+          <span className="tuz-who"><ZnakLokalu venue={pin} size={small ? 34 : 38} /><small>{kind}{pin.sponsored ? <i>{t('ad')}</i> : null}{pin.sample ? <i data-mine="">{t('example')}</i> : null}</small></span>
           <span data-share="name"><Nazwa as="span" max={small ? 25 : 31} lines={linesOf(pin.name)} width={width - frame - 44} height={(small ? 44 : 41) * zoom()}>{pin.name}</Nazwa></span>
           <small className="tuz-note">{far ? <b>{far}</b> : null}<span>{opening}</span>{score && !small ? <span className="tuz-rate"><Icon name="star" size={13} filled weight={1} />{score}</span> : null}</small>
         </span>
         <span className="tuz-win" data-share="photo"><Okno size={frame} photo={pin.cover ?? null} kind={pin.kind} hue={pin} /></span>
       </button>
-      {small ? null : <Acts pin={pin} distance={distance} onEnter={enter} />}
+      <Acts pin={pin} distance={distance} onEnter={enter} />
     </div>
   );
 }

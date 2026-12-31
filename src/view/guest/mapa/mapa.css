@@ -17,7 +17,13 @@
 .map .tmap-foot { left: calc(var(--edge) + 6px); right: var(--edge); gap: 0 10px; transition: opacity var(--fade); }
 .map-all:not([data-going]) .tmap-foot { bottom: calc(var(--nav-room) - 5px); }
 .map .tmap-credit, .map .tmap-note { --_h: var(--_page); padding: 0; background: none; font-size: 10px; line-height: 13px; font-weight: 550; letter-spacing: -.01em; white-space: nowrap; text-shadow: 1px 0 0 var(--_h), -1px 0 0 var(--_h), 0 1px 0 var(--_h), 0 -1px 0 var(--_h), 0 0 4px var(--_h); }
-.map .tmap-note { font-size: 12.5px; font-weight: 700; }
+/* Said by the pill under the kinds, where no card can cover it. */
+.map .tmap-note { display: none; }
+.map-offline { position: absolute; z-index: 5; left: 50%; top: calc(var(--safe-top, 0px) + 128px); transform: translateX(-50%); max-width: calc(100% - 2 * var(--edge)); min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 13px; border-radius: 22px; background: var(--surf); color: var(--ink); font-size: var(--t-small); font-weight: 680; white-space: nowrap; box-shadow: 0 10px 24px -14px var(--cast), 0 0 0 1px var(--hair); animation: k-in var(--quick) linear both; transition: opacity var(--fade), scale var(--press) var(--ease); }
+.map-offline:active { scale: .96; }
+.map-offline > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.map-offline > b { flex: none; padding: 7px 12px 8px; border-radius: 16px; background: var(--ink); color: var(--mist); font-weight: 780; }
+.map-all[data-dialing] .map-offline { opacity: 0; pointer-events: none; }
 .map-all[data-dialing] .tmap-foot { opacity: 0; }
 
 /* The wheel says the name of the chosen one itself. Beside it there is room for a narrower plate. */

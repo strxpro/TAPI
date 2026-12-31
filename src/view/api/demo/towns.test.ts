@@ -246,3 +246,33 @@ describe('real places from our list', () => {
     assert.equal((await b.api.call('profile.wishes')).length, 1);
   });
 });
+
+describe('święta i miejsca zmyślone', () => {
+  const plan = { date: '2027-01-01', from: '12:00', to: '19:00', moods: [], interests: [], pace: 'normal', budgetGrosze: null, start: null, seed: 4 } as const;
+  test('Nowy Rok: lokal z listy nie jest „otwarty do 15:00”, tylko prosi o telefon; w sylwestra wieczorem mówi, że jutro święto', async () => {
+    const { api } = await bench('2027-01-01', '12:00');
+    const { items } = await api.call('venues.list', { town: 'pl-skoczow', limit: 50 });
+    assert.ok(items.length > 5);
+    for (const { name, open } of items) assert.ok(!open.open && ['holiday', 'no_hours', 'hours', 'exception'].includes(open.why) && open.closesAt === null, `${name}: ${open.why}`);
+    assert.ok(items.some(({ open }) => open.why === 'holiday'));
+    const pins = await api.call('venues.pins', { town: 'pl-skoczow' });
+    assert.deepEqual(pins.map(({ id, why }) => [id, why]).toSorted(), items.map(({ id, open }) => [id, open.why]).toSorted());
+    assert.equal((await api.call('venues.list', { town: 'pl-skoczow', openNow: true })).items.length, 0);
+    const night = await (await bench('2026-12-31', '23:30')).api.call('venues.list', { town: 'pl-skoczow', limit: 50 });
+    assert.ok(night.items.some(({ open }) => open.why === 'eve'));
+    assert.ok(night.items.every(({ open }) => !open.opensAt || !open.opensAt.startsWith('2027-01-01')));
+    const usual = await (await bench('2027-01-04', '12:00')).api.call('venues.list', { town: 'pl-skoczow', limit: 50 });
+    assert.ok(usual.items.some(({ open }) => open.open && open.why === 'hours'));
+  });
+  test('plan na święto mówi przy lokalu „zadzwoń”, a w Krakowie prawdziwe miejsca idą przed zmyślonymi', async () => {
+    const { api } = await bench('2027-01-01', '09:00');
+    const day = await api.call('plans.generate', { ...plan, town: 'pl-skoczow' } as never);
+    assert.ok(day.stops.some(({ place }) => place.type === 'venue'));
+    for (const { place } of day.stops) assert.equal(Boolean(place.holiday), place.type === 'venue', place.name.pl);
+    const city = (await api.call('venues.list', { town: 'pl-krakow', limit: 50 })).items.map(({ sample }) => Boolean(sample));
+    assert.deepEqual(city, city.toSorted());
+    assert.ok(city.includes(false) && city.includes(true));
+    const there = await api.call('plans.generate', { ...plan, date: '2027-01-04', town: 'pl-krakow' } as never);
+    assert.ok(there.stops.length > 1 && there.stops.every(({ place }) => !place.sample));
+  });
+});

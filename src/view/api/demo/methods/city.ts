@@ -54,6 +54,8 @@ const known = (ctx: Ctx, venue: VenueRow): number =>
 function smart(ctx: Ctx, venues: VenueRow[], near: LatLng | undefined, size: number): { venue: VenueRow; sponsored: boolean }[] {
   const score = (venue: VenueRow): number =>
     (openState(venue, ctx.now).open ? 100 : 0) + likes(ctx.me?.interests ?? [], venue) * 10 + (firstOffer(ctx, venue) ? 5 : 0) + known(ctx, venue) - (near ? Math.min(20, distanceM(near, venue) / 250) : 0);
+  // Where we know real places, the invented ones of the demo wait behind them.
+  if (venues.some(isListed) && !venues.every(isListed)) return [...smart(ctx, venues.filter((venue) => !marksOf(venue).sample), near, size), ...smart(ctx, venues.filter((venue) => marksOf(venue).sample), near, size)];
   const ranked = venues.map((venue) => ({ venue, score: score(venue) })).sort((a, b) => b.score - a.score || (a.venue.id < b.venue.id ? -1 : 1));
   const paid = ranked.filter(({ venue }) => limitsOf(ctx, venue).sponsored).map(({ venue }) => venue);
   const rest = ranked.map(({ venue }) => venue).filter((venue) => !paid.includes(venue));
@@ -124,7 +126,7 @@ export const city: Handlers = {
     check.done();
     const visited = new Set(ctx.me ? ctx.db.by('taps', 'personId', ctx.me.id).map((tap) => tap.venueId) : []);
     return publicVenues(ctx, town).slice(0, 1000).map((venue) => ({
-      id: venue.id, name: venue.name, kind: venue.kind, lat: venue.lat, lng: venue.lng, open: openState(venue, ctx.now).open,
+      id: venue.id, name: venue.name, kind: venue.kind, lat: venue.lat, lng: venue.lng, open: openState(venue, ctx.now).open, why: openState(venue, ctx.now).why,
       offer: firstOffer(ctx, venue) !== null, sponsored: limitsOf(ctx, venue).sponsored, visited: visited.has(venue.id),
       district: venue.district, traits: venue.traits ?? [], rating: ratingOf(ctx, venue.id)?.average ?? null, cover: venue.photos[0] ?? null,
       followed: followOf(ctx, venue.id) !== undefined, saved: isSaved(ctx, 'venue', venue.id), isNew: isFresh(ctx, venue), hue: hueOf(venue), logo: venue.logo ?? null, ...marksOf(venue),
@@ -155,7 +157,9 @@ export const city: Handlers = {
     // With a location: one of the five nearest, otherwise the draw would send people across the city.
     if (near) open.sort((a, b) => distanceM(near, a) - distanceM(near, b)).splice(5);
     const [byte = 0] = ctx.random(1);
-    const drawn = open[Math.floor((byte / 256) * open.length)];
+    const real = open.filter(isListed);
+    const from = real.length ? real : open;
+    const drawn = from[Math.floor((byte / 256) * from.length)];
     return drawn ? venueCard(ctx, drawn, near) : null;
   },
 
