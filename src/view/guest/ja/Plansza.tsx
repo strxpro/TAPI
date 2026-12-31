@@ -104,6 +104,7 @@ function Me({ session, active, own }: { session: Session; active: boolean; own: 
   const f = useFormat();
   const { me } = session;
   const points = usePoints(session);
+  const failed = useQuery('points.get', {}, { enabled: own }).status === 'error';
   const shown = useShown(points?.balance ?? 0, active);
   useLooked(points && me?.id, shown);
   const skin = useRef<HTMLSpanElement>(null);
@@ -118,7 +119,7 @@ function Me({ session, active, own }: { session: Session; active: boolean; own: 
   return (
     <div className="ty-me">
       <button type="button" className="ty-me-main" onClick={() => enter('level')} {...soft}
-        aria-label={points && level ? `${t('rLevel')}: ${f.points(points.balance)}, ${f.pick(level.name)}. ${way}` : `${t('rLevel')}: +${POINTS.visit + POINTS.firstVisit}, ${t('forFirst')}`}>
+        aria-label={points && level ? `${t('rLevel')}: ${f.points(points.balance)}, ${f.pick(level.name)}. ${way}` : own ? t(failed ? 'pointsFailed' : 'rLevel') : `${t('rLevel')}: +${POINTS.visit + POINTS.firstVisit}, ${t('forFirst')}`}>
         <span ref={skin} className="ty-pin" style={{ width: PIN, height: (PIN * 23) / 22 }}>
           <span className="ty-pin-full" data-room="level" data-shape="pin" style={{ clipPath: `path('${pinPath(PIN)}')` }}>
             <i {...barwa(HUE.level)} style={{ '--share': own ? Math.max(0.05, share) : 0 } as CSSProperties} />
@@ -134,7 +135,7 @@ function Me({ session, active, own }: { session: Session; active: boolean; own: 
               <b>{f.pick(level.name)}</b>
               <small>{way}</small>
             </>
-          ) : own ? <Wait blocks={[0.7]} /> : (
+          ) : own ? (failed ? <small>{t('pointsFailed')}</small> : <Wait blocks={[0.7]} />) : (
             <>
               <strong>+{POINTS.visit + POINTS.firstVisit}</strong>
               <small>{t('forFirst')}</small>
@@ -188,7 +189,7 @@ function Rewards({ own }: { own: boolean }) {
   const some = first ?? list?.[0];
   return (
     <Block id="rewards" at={0} big={list ? String(list.length) : null} sub={!list ? null : own && ready?.length ? t('nowYours') : list.length ? t('inTown', { town: f.pick(town.name) }) : t('noPrizes')}>
-      <span className="ty-thing" data-art="">{some ? <Rzecz picture={some.photo ?? some.venue.cover} kind={some.venue.kind} hue={some.venue} size={136} turn={6} /> : null}</span>
+      <span className="ty-thing" data-art="">{some ? <Rzecz picture={some.photo ?? some.venue.cover} kind={some.venue.kind} hue={some.venue} size={136} turn={6} /> : list ? <Icon name="crown" size={92} weight={1.6} /> : null}</span>
     </Block>
   );
 }

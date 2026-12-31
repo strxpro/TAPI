@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { useQuery, useTown } from '../../api';
 import type { VenuePin } from '../../api/contract';
 import { useFormat, useT } from '../../i18n/core';
-import { feel, Photo, PinShape, pinPath, pressOf, TextButton, Wait, ZnakLokalu } from '../../kit';
-import { router } from '../../shell/app';
+import { Empty, feel, Offline, Photo, PinShape, pinPath, pressOf, Problem, TextButton, Wait, ZnakLokalu } from '../../kit';
+import { router, sheets } from '../../shell/app';
 import { barwa } from '../../theme';
 import { Group, Row } from '../ustawienia/parts';
 import { copy } from './copy';
@@ -36,11 +36,14 @@ export default function Album() {
   const t = useT(copy);
   const f = useFormat();
   const { town } = useTown();
-  const pins = useQuery('venues.pins', { town: town.id }).data?.filter((pin) => !pin.listed);
+  const all = useQuery('venues.pins', { town: town.id });
+  // In a town where no venue has joined yet the album holds the places from the list, like the block on the board.
+  const joined = all.data?.filter((pin) => !pin.listed);
+  const pins = joined?.length ? joined : all.data;
   const quarters = useQuery('map.stats', { town: town.id }).data?.my?.quarters;
   const [whole, setWhole] = useState(false);
-  if (!pins) return <Wait rows={4} />;
-  if (!pins.length) return null;
+  if (!pins) return all.status !== 'error' ? <Wait rows={4} /> : all.error.code === 'offline' ? <Offline onAgain={all.refetch} /> : <Problem onAgain={all.refetch} />;
+  if (!pins.length) return <Empty icon="map" title={f.pick(town.name)} next={{ name: t('otherTown'), onPress: () => void sheets.open('town', {}) }}>{t('noPlaces')}</Empty>;
   const seen = pins.filter(({ visited }) => visited);
   const rest = pins.filter(({ visited }) => !visited);
   // Some of what is missing always stands beside what is there.

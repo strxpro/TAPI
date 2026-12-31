@@ -5,7 +5,7 @@ const FIRST = POINTS.visit + POINTS.firstVisit;
 
 export const copy = defineCopy({
   pl: {
-    hey: 'Cześć!', toBoard: 'Wróć na planszę', editMe: 'Zmień imię i zdjęcie', rLevel: 'Poziom', rRewards: 'Nagrody', rAlbum: 'Album', rNews: 'Nowości', rSettings: 'Ustawienia',
+    hey: 'Cześć!', noPlaces: 'Tu jeszcze nie ma ani jednego miejsca.', toBoard: 'Wróć na planszę', editMe: 'Zmień imię i zdjęcie', rLevel: 'Poziom', rRewards: 'Nagrody', rAlbum: 'Album', rNews: 'Nowości', rSettings: 'Ustawienia',
     toLevel: '{points} do poziomu {level}', topLevel: 'Wyżej już nic nie ma', weekWord: { one: 'tydzień z rzędu', few: 'tygodnie z rzędu', many: 'tygodni z rzędu' }, fromStart: 'na start', levelDone: 'masz to', levelFrom: 'od {points}',
     nowYours: 'do wzięcia teraz', inTown: 'Czeka: {town}', savedHint: 'na później', tableWord: 'Stolik', couponsHint: 'z punktów i stuknięć', unreadWord: 'do przeczytania', quietWord: 'wszystko wiesz', newsHint: 'damy Ci znać',
     prizesTitle: 'Weź je za punkty', prizesStranger: `Pierwsza wizyta w lokalu to od razu ${FIRST} punktów.`, couponsTitle: 'Kupony trzymaj tutaj', couponsStranger: 'Odbierasz w telefonie, pokazujesz przy kasie.', plansTitle: 'Dzień ułożony za Ciebie', tables: 'Stoliki',
@@ -47,7 +47,7 @@ export const copy = defineCopy({
     myVenue: 'Twoja firma', myVenueText: 'Rezerwacje, oferty i menu', panel: 'Panel TAPI', panelText: 'Zgłoszenia, lokale i stojaki', haveVenue: 'Prowadzisz lokal?', haveVenueText: `Załóż konto firmowe, ${TRIAL.days} dni próby za 0 zł`,
   },
   en: {
-    hey: 'Hi there!', toBoard: 'Back to the board', editMe: 'Change your name and photo', rLevel: 'Level', rRewards: 'Rewards', rAlbum: 'Album', rNews: 'News', rSettings: 'Settings',
+    hey: 'Hi there!', noPlaces: 'There is not a single place here yet.', toBoard: 'Back to the board', editMe: 'Change your name and photo', rLevel: 'Level', rRewards: 'Rewards', rAlbum: 'Album', rNews: 'News', rSettings: 'Settings',
     toLevel: '{points} until {level}', topLevel: 'This is the very top', weekWord: { one: 'week in a row', other: 'weeks in a row' }, fromStart: 'to start with', levelDone: 'done', levelFrom: 'from {points}',
     nowYours: 'yours right now', inTown: 'Waiting: {town}', savedHint: 'for later', tableWord: 'Table', couponsHint: 'from points and taps', unreadWord: 'to read', quietWord: 'all caught up', newsHint: 'we’ll let you know',
     prizesTitle: 'Swap points for them', prizesStranger: `A first visit to a venue is ${FIRST} points straight away.`, couponsTitle: 'Keep your coupons here', couponsStranger: 'Get them on the phone, show them at the till.', plansTitle: 'A day planned for you', tables: 'Tables',
@@ -89,7 +89,7 @@ export const copy = defineCopy({
     myVenue: 'Your business', myVenueText: 'Bookings, offers and the menu', panel: 'TAPI panel', panelText: 'Reports, venues and stands', haveVenue: 'Do you run a venue?', haveVenueText: `Set up a business account, ${TRIAL.days} days’ trial for 0 zł`,
   },
   it: {
-    hey: 'Ciao!', toBoard: 'Torna alla bacheca', editMe: 'Cambia nome e foto', rLevel: 'Livello', rRewards: 'Premi', rAlbum: 'Album', rNews: 'Novità', rSettings: 'Impostazioni',
+    hey: 'Ciao!', noPlaces: 'Qui non c’è ancora nessun posto.', toBoard: 'Torna alla bacheca', editMe: 'Cambia nome e foto', rLevel: 'Livello', rRewards: 'Premi', rAlbum: 'Album', rNews: 'Novità', rSettings: 'Impostazioni',
     toLevel: '{points} al livello {level}', topLevel: 'Più in alto non si va', weekWord: { one: 'settimana di fila', other: 'settimane di fila' }, fromStart: 'si parte da qui', levelDone: 'fatto', levelFrom: 'da {points}',
     nowYours: 'subito per te', inTown: 'Ti aspettano: {town}', savedHint: 'per dopo', tableWord: 'Tavolo', couponsHint: 'con punti e tocchi', unreadWord: 'da leggere', quietWord: 'tutto letto', newsHint: 'ti avvisiamo noi',
     prizesTitle: 'Prendili con i punti', prizesStranger: `La prima visita in un locale vale subito ${FIRST} punti.`, couponsTitle: 'I coupon stanno qui', couponsStranger: 'Li prendi sul telefono, li mostri alla cassa.', plansTitle: 'La giornata già pronta', tables: 'Tavoli',

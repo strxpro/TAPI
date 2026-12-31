@@ -4,7 +4,7 @@ import { useQuery, useTown } from '../../api';
 import type { Offer } from '../../api/contract';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Button, Offline, Problem, TextButton, Wait, Wiersz } from '../../kit';
+import { Empty, Offline, Problem, TextButton, Wait, Wiersz } from '../../kit';
 import { router, sheets } from '../../shell/app';
 import type { CardProps } from '../../shell/cards';
 import { Group, Row } from '../ustawienia/parts';
@@ -54,9 +54,7 @@ function Nothing() {
   const f = useFormat();
   const { town } = useTown();
   return (
-    <Group title={t('noPrizes')} note={t('noPrizesText', { town: f.pick(town.name) })}>
-      <Button size="small" look="soft" icon="pin" onPress={() => void sheets.open('town', {})}>{t('otherTown')}</Button>
-    </Group>
+    <Empty icon="crown" title={t('noPrizes')} next={{ name: t('otherTown'), onPress: () => void sheets.open('town', {}) }}>{t('noPrizesText', { town: f.pick(town.name) })}</Empty>
   );
 }
 
