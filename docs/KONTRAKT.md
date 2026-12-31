@@ -93,11 +93,15 @@ Lokal, którego nie ma, odpowiada tak samo jak cudzy: `not_allowed: role`. Baza 
 | `bookings.mine` | konto | czyta | Moje rezerwacje. |
 | `bookings.get` | konto | czyta | Jedna rezerwacja, status na żywo. |
 | `bookings.cancel` | konto | zmienia | Odwołuje, najpóźniej do początku. |
-| `plans.generate` | każdy | czyta | Układa dzień z prawdziwych, otwartych miejsc. |
+| `plans.generate` | każdy | czyta | Układa plan z prawdziwych, otwartych miejsc: od kilku godzin do 60 dni. |
+| `plans.refill` | każdy | czyta | Układa od nowa jeden dzień, reszta zostaje. |
 | `plans.swaps` | każdy | czyta | Inne miejsca na jeden przystanek. |
+| `plans.options` | każdy | czyta | Co można dołożyć do dnia: propozycje albo szukanie po nazwie. |
 | `plans.fit` | każdy | czyta | Liczy godziny od nowa po przestawieniu. |
 | `plans.save` | konto | zmienia | Zapisuje plan. |
+| `plans.rename` | konto | zmienia | Zmienia nazwę. |
 | `plans.mine` | konto | czyta | Moje plany. |
+| `plans.today` | konto | czyta | Mój plan na dziś albo `null`. |
 | `plans.get` | każdy | czyta | Plan mój albo z linku. |
 | `plans.share` | konto | zmienia | Tworzy link albo go unieważnia. |
 | `plans.remove` | konto | zmienia | Usuwa plan. |
@@ -459,14 +463,24 @@ Punkty: 50 za wizytę, 50 za pierwszą w tym lokalu, a przy pierwszej wizycie w 
 ## Plan dnia
 
 1. Kandydaci: sprawdzone lokale, atrakcje z panelu i wydarzenia, otwarte przez cały pobyt i w budżecie.
-2. Ocena: klimat, zainteresowania, oferta, wydarzenie i opinie na plus, odległość na minus. Wagi są w `PLANNER`.
-3. Układamy od najwcześniejszej godziny, zawsze z najlepszym, co jeszcze pasuje.
+2. Ocena: klimat, zainteresowania, z kim idziesz, pora dnia, posiłek o swojej porze, oferta, wydarzenie i opinie na plus, odległość i powtarzanie rodzaju na minus. Wagi są w `PLANNER`.
+3. Układamy dzień po dniu od najwcześniejszej godziny, zawsze z najlepszym, co jeszcze pasuje.
 
-Miejsce startu służy tylko do policzenia trasy. Nie zapisujemy go, więc link do planu nie zdradza, gdzie mieszkasz. Wysłanie planu do pokoju włącza jego link.
+**Dni.** `days` od 1 do 60, `from` i `to` to godziny każdego dnia, `firstFrom` i `lastTo` to przyjazd i powrót. Dzień wyjazdu i każdy dzień dłuższy niż 8 godzin rozkładamy od rana do wieczora, z czasem wolnym między przystankami. Krótszy układamy jeden przystanek za drugim. Numer dnia stoi przy przystanku (`day`, 0 = pierwszy), a lista idzie zawsze dniami.
 
-Ten sam `seed` musi dać ten sam plan w obrębie jednego silnika. Demo i baza mogą wybrać inne miejsca, testy sprawdzają zasady, nie nazwy.
+**Gdy miejsc zabraknie**, dzień jest krótszy albo pusty i mówi dlaczego: `days[n].short` to `places` (nie mamy tylu miejsc), `budget` albo `time`. Nie powtarzamy miejsc i nie dopychamy zamkniętymi. Mówi to `generate` i `refill`, `fit` już nie.
 
-Zawsze prawda: żadne miejsce dwa razy, najwyżej dwa z rzędu tego samego rodzaju, godziny się nie nakładają, budżet nie jest przekroczony. To samo pytanie z tym samym `seed` daje ten sam plan, dopóki dane się nie zmienią. Gdy otwartych miejsc jest mało, plan jest krótszy. Nigdy nie dopychamy go zamkniętymi.
+**Z kim.** `who` zmienia wybór według `PLANNER.who`: z dziećmi bez barów i klubów i z krótszym spacerem, ekipa bez miejsc, które przy włączonej rezerwacji nie wezmą tylu osób. Budżet i każdy koszt są na jedną osobę, za całość.
+
+**Atrakcje bez lokalu** (`type: spot`) nie mają godzin ani cen, których nikt nie sprawdził. `check` mówi, co gość ma sprawdzić u nich (`hours`, `price`), a `link` prowadzi na ich stronę. Taki przystanek planujemy tylko między 10:00 a 16:00 i nigdy w poniedziałek.
+
+**Droga** (`fromPreviousM`, `travelMin`, `by`) jest policzona z odległości, nie z mapy ulic. Zawsze z „ok.”. Między wyjściem a następną godziną może zostać czas wolny: to nie jest droga.
+
+**Prywatność.** Miejsce startu służy tylko do policzenia trasy i nie jest zapisywane, więc link do planu nie zdradza, gdzie mieszkasz. Kto dostał link, nie widzi, z kim idziesz, co lubisz i jaki masz budżet. „Idziemy teraz” liczy telefon: położenie i odhaczone punkty nigdzie nie wychodzą. Wysłanie planu do rozmowy włącza jego link.
+
+Zawsze prawda: żadne miejsce dwa razy w całym planie, najwyżej dwa z rzędu tego samego rodzaju, najwyżej 8 przystanków dziennie, godziny się nie nakładają, budżet nie jest przekroczony. Pokaz i baza z tych samych danych i z tym samym `seed` układają ten sam plan. Pilnuje tego `npm test -- plan-zgodnosc`.
+
+Rachunki dla ekranów są w `src/view/guest/plan`: `days.ts` (zakładki, przenoszenie dni i przystanków, pieniądze), `times.ts` (godziny i czas wolny), `now.ts` („idziemy teraz”), a całość trzyma `useBench`.
 
 ## Rozmowa
 
@@ -762,3 +776,6 @@ Plik działa dopiero, gdy metoda go podepnie, i tylko temu, kto go wysłał. Nie
   - „Dziś” pokazuje też wzięte kupony i opublikowane relacje, wyniki mają pełne porównanie z poprzednim okresem.
   - Nowe powiadomienia `biz_month_report` i `biz_taps`, nowe przełączniki `taps`, `hints` i `orders`.
   - W paczce z danymi są lokal, dane do faktury i te przełączniki. Znikają razem z lokalem albo z kontem.
+- **Dopisek** (31.12.2026): plan dnia na wiele dni, 4 metody: `plans.refill`, `plans.options`, `plans.rename`, `plans.today`. Wszystkie nowe pola są nieobowiązkowe, dawne zapisane plany działają.
+  - Pytanie: `days`, `firstFrom`, `lastTo`, `who`, `people`, `interests`. Przystanek: rodzaj, dzielnica, dzień, minuty drogi i czym, co sprawdzić u nich. Odpowiedź: lista dni z kosztem i powodem, gdy dzień jest krótszy.
+  - W mieście jest 60 prawdziwych atrakcji bez lokalu, bez zmyślonych godzin i cen.
