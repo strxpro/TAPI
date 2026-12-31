@@ -30,7 +30,8 @@ const VIEW: Record<Stage, (props: StageProps) => JSX.Element> = { hour: HourStag
 /** As many as one answer may hold: enough to count a town by the hour. */
 const MOST = 50;
 
-const GHOST_MS = 300;
+/** This much of a stage may lie under the button before the page moves for it. */
+const NEARLY = 24;
 
 const searching = () => router.nav.sheets.some(({ sheet }) => sheet === 'search');
 
@@ -49,7 +50,8 @@ export default function Filters({ close }: SheetProps<'filters'>) {
   const [asking, setAsking] = useState(false);
   const go = useRef<HTMLDivElement>(null);
   const floor = useRef<HTMLDivElement>(null);
-  const changed = useRef(-GHOST_MS);
+  const changed = useRef(0);
+  const pressed = useRef(1);
   const venues = useMemo<readonly VenueCard[]>(() => all.data?.items ?? [], [all.data]);
 
   const [list] = useState(listUnder);
@@ -105,15 +107,18 @@ export default function Filters({ close }: SheetProps<'filters'>) {
   const choose = (id: Stage) => {
     changed.current = performance.now();
     setStage(id);
-    requestAnimationFrame(() => floor.current?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }));
+    requestAnimationFrame(() => {
+      const end = floor.current?.lastElementChild?.getBoundingClientRect().bottom ?? 0;
+      if (go.current && end > go.current.getBoundingClientRect().top + NEARLY) floor.current?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
+    });
   };
   /** The click of the same touch comes after the stage has changed its height, and lands on whatever has moved under the finger. */
   const late = (event: MouseEvent) => {
-    if (event.detail && performance.now() - changed.current < GHOST_MS) event.stopPropagation();
+    if (event.detail && pressed.current < changed.current) event.stopPropagation();
   };
   const View = VIEW[stage];
   return (
-    <div className="f" onClickCapture={late}>
+    <div className="f" onPointerDownCapture={() => { pressed.current = performance.now(); }} onClickCapture={late}>
       <header className="q-bar">
         <button type="button" className="q-round" data-press="" aria-label={w.buttons.close} onClick={() => { feel('dotyk'); close(); }}><Icon name="close" size={21} weight={2.6} /></button>
         <h2>{t('filters')}</h2>

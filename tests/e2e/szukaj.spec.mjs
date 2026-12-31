@@ -1,4 +1,5 @@
 import { expect, test } from './harness.mjs';
+import { phone, signIn } from './ekipa/lib.mjs';
 
 const city = { now: '2027-01-05T13:00:00Z', boot: { start: 'recovered' } };
 const field = (h) => h.page.getByRole('searchbox');
@@ -177,4 +178,29 @@ test('G-SZUKAJ-03 bez sieci: zdanie i guzik, a gdy sieć wróci, wyniki pojawiaj
   await h.page.context().setOffline(false);
   await h.page.evaluate(() => { globalThis.__tapiFaults = {}; });
   await expect(button(h, /^Żarko/)).toBeVisible();
+});
+
+test('G-SZUKAJ-02 lupa znajduje też znajomego, rozmowę, nagrodę i ustawienie', phone, async (h) => {
+  await signIn(h);
+  const find = async (q) => {
+    await h.page.evaluate((text) => window.sheets.open('search', { q: text }), q);
+    await h.wait(900);
+  };
+  const other = (kind) => sheet(h).locator(`[data-other^=${kind}]`);
+  await find('zosia');
+  await expect(other('friend')).toHaveCount(1);
+  await expect(other('talk')).toHaveCount(1);
+  await h.emit('back', {});
+  await h.wait(500);
+  await find('lemoniada');
+  await expect(other('offer').first()).toBeVisible();
+  await h.emit('back', {});
+  await h.wait(500);
+  await find('ciemny');
+  await expect(other('set').first()).toBeVisible();
+  await h.emit('back', {});
+  await h.wait(500);
+  await find('zosia');
+  await h.tap(other('talk'));
+  await expect.poll(() => h.page.evaluate(() => window.router.screen.name)).toBe('guest.talk');
 });
