@@ -1,11 +1,13 @@
 /** The card itself: it springs out from behind its pin, puts itself together, tilts under the finger and turns over. */
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react';
+import { useT } from '../../i18n/core';
 import { feel, PinShape, ZnakLokalu } from '../../kit';
 import { pinPath } from '../../kit/okno/shape';
 import type { Mini } from '../../map/mini';
 import { calm, clamp, onDraw, rubber, Spring, SPRINGS, useDrag, wake } from '../../motion';
 import { barwa } from '../../theme';
 import { BLEED, type Art } from './art';
+import { copy } from './copy';
 import { DEPTH, faceOf, paperOf, RIM, sealHue, sealPath, wallPath } from './look';
 import type { Words } from './picture';
 import { sealFont } from './picture';
@@ -62,6 +64,7 @@ export function Card({ ref, card, plan, arts, mini, words, show, label, text, on
   const seal = useRef<HTMLDivElement>(null);
   const things = useRef<(HTMLElement | null)[]>([]);
   const hurry = useRef<(() => void) | null>(null);
+  const t = useT(copy);
   const [reached, setReached] = useState(show === 'whole' && !calm() ? 0 : day.stops.length);
   const [behind, setBehind] = useState(false);
   const [{ angle, tx, ty, lift }] = useState(() => ({ angle: new Spring(0, SPRINGS.swipe), tx: new Spring(0, SPRINGS.gum), ty: new Spring(0, SPRINGS.gum), lift: new Spring(0, SPRINGS.snap) }));
@@ -236,8 +239,8 @@ export function Card({ ref, card, plan, arts, mini, words, show, label, text, on
             </div>
             <span className="pz-count" style={{ left: plan.count.x, bottom: h - plan.count.y }} data-in={reached ? '' : undefined}>
               <b key={reached} style={{ fontSize: plan.count.font }}>{reached === day.stops.length ? words.count : reached || ''}</b>
-              <small style={{ fontSize: small }}>{words.places}</small>
-              {words.fresh ? <small style={{ fontSize: small }}>{words.fresh}</small> : null}
+              <small style={{ fontSize: small }}>{t('places', { count: reached })}</small>
+              {words.fresh ? <small style={{ fontSize: small }} data-later={reached < day.stops.length || undefined}>{words.fresh}</small> : null}
             </span>
             <div ref={seal} className="pz-seal" style={{ ...raised(plan.points.x - plan.points.d / 2, plan.points.y - plan.points.d / 2, HIGH.seal), width: plan.points.d, height: plan.points.d }}>
               <span {...barwa(sealHue(face))}>

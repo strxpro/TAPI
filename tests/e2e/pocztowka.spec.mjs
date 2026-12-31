@@ -91,6 +91,25 @@ test('pocztówka: dotyk w trakcie kończy składanie, potem obraca; palec prowad
   await expect(card(h).locator('textarea')).toHaveValue('Croissant wygrał');
 });
 
+test('pocztówka: przechylona kartka słucha palca na całej szerokości', phone, async (h) => {
+  await signIn(h);
+  await open(h);
+  await done(h);
+  const box = await card(h).boundingBox();
+  const side = (part) => h.page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('.pz-front, .pz-back')?.className ?? null, [box.x + box.width * part, box.y + box.height * 0.3]);
+  for (const part of [0.92, 0.08]) {
+    // It leans towards the finger, so the other half goes back in space.
+    const held = await h.finger({ x: box.x + box.width * part, y: box.y + box.height * 0.5 });
+    await h.wait(400);
+    expect([await side(0.1), await side(0.9)]).toEqual(['pz-front', 'pz-front']);
+    // Drawn away before it lets go: a long touch is a tap on one phone and nothing on another.
+    await held.move(part > 0.5 ? -24 : 24, 0);
+    await held.up();
+    await h.wait(900);
+    await expect(card(h)).toHaveAttribute('data-side', 'front');
+  }
+});
+
 test('pocztówka: idzie w rozmowę ze zdjęciem i zdaniem', phone, async (h) => {
   await signIn(h);
   await open(h);
@@ -128,6 +147,8 @@ test('pocztówka: do relacji wchodzi z obrazem na cały ekran i zdaniem', phone,
   await expect.poll(() => screenName(h), { timeout: 15_000 }).toBe('guest.moment');
 });
 
+/** The sheet has stopped: its rows are where the finger will come down. */
+const settled = async (h) => { await expect(dialog(h)).toBeVisible(); await h.wait(500); };
 test('pocztówka: wpada do kapsuły, a kto zawróci, zabiera ją ze sobą', phone, async (h) => {
   await signIn(h);
   const opensOn = await h.page.evaluate(() => new Date(window.data.serverNow() + 40 * 86_400_000).toISOString().slice(0, 10));
@@ -135,6 +156,7 @@ test('pocztówka: wpada do kapsuły, a kto zawróci, zabiera ją ze sobą', phon
   await open(h);
   await done(h);
   await h.tap(button(top(h), 'Do kapsuły'));
+  await settled(h);
   await h.tap(button(dialog(h), /Nowa kapsuła/));
   await expect.poll(() => screenName(h), { timeout: 15_000 }).toBe('guest.capsule-new');
   await h.emit('back', {});
@@ -147,6 +169,7 @@ test('pocztówka: wpada do kapsuły, a kto zawróci, zabiera ją ze sobą', phon
   await expect.poll(() => screenName(h)).toBe('guest.postcard');
   await h.wait(500);
   await h.tap(button(top(h), 'Do kapsuły'));
+  await settled(h);
   await h.tap(button(dialog(h), /Na potem/));
   await expect.poll(() => screenName(h), { timeout: 15_000 }).toBe('guest.capsule');
   await expect.poll(async () => (await call(h, 'capsules.get', { capsuleId: made.id })).value.people[0].added, { timeout: 10_000 }).toBe(true);

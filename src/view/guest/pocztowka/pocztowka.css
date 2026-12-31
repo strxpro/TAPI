@@ -13,12 +13,13 @@
 
 /* ── the card in space ── */
 .pz { position: relative; -webkit-user-select: none; user-select: none; }
-.pz-sway, .pz-body { position: absolute; inset: 0; transform-style: preserve-3d; }
+/* The two holders are planes in space too: when the card leans, half of it is behind them. Only its own sides take the finger. */
+.pz-sway, .pz-body { position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: none; }
 .pz-sway { animation: pz-sway 7s ease-in-out 3s infinite alternate; }
 .pz[data-held] .pz-sway, .pz:focus-within .pz-sway, .pz-room[data-still] .pz-sway { animation-play-state: paused; }
 @keyframes pz-sway { from { transform: rotateY(0) rotateX(0); } 30% { transform: rotateY(-3.4deg) rotateX(1.6deg); } 70% { transform: rotateY(3.4deg) rotateX(-1.2deg); } to { transform: rotateY(0) rotateX(1deg); } }
 .pz-body { cursor: pointer; will-change: transform; }
-.pz-front, .pz-back { position: absolute; inset: 0; transform-style: preserve-3d; color: var(--onfull); }
+.pz-front, .pz-back { position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: auto; color: var(--onfull); }
 .pz-back { transform: rotateY(180deg); color: var(--ink); }
 .pz[data-side=front] .pz-back, .pz[data-side=back] .pz-front { visibility: hidden; }
 .pz-paper, .pz-letter { position: absolute; inset: 0; border-radius: var(--r-card); }
@@ -63,7 +64,8 @@
 .pz-count { position: absolute; display: flex; flex-direction: column; gap: .12em; pointer-events: none; }
 .pz-count:not([data-in]) { visibility: hidden; }
 .pz-count b { align-self: flex-start; font-family: var(--font-head); font-weight: 900; letter-spacing: -.04em; line-height: .8; margin-bottom: .1em; animation: k-popin 260ms var(--ease-spring); }
-.pz-count small { font-weight: 740; line-height: 1.15; letter-spacing: -.01em; }
+.pz-count small { font-weight: 740; line-height: 1.15; letter-spacing: -.01em; transition: opacity var(--fade) linear; }
+.pz-count small[data-later] { opacity: 0; }
 .pz-seal { position: absolute; pointer-events: none; }
 .pz-seal > span { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; rotate: -10deg; color: var(--onfull); text-align: center; }
 .pz-seal svg { position: absolute; inset: 0; fill: var(--full); }
