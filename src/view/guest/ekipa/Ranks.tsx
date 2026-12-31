@@ -33,7 +33,7 @@ export function Podium() {
   const order = best.length === 3 ? [1, 0, 2] : [0, 1];
   return (
     <button type="button" className="zn-podium" data-press="" data-morph="ranking" onClick={(event) => { feel('rosnie'); router.push('guest.ranking', {}, pressOf(event, event.currentTarget, 'ranking')); }}>
-      <span className="zn-podium-head"><b>{t('ranking')}</b><small>{mine ? t('youAreIn', { place: placeIn(rows, mine.points) }) : t('thisMonth')}</small><Icon name="next" size={20} weight={2.8} /></span>
+      <span className="zn-podium-head"><b>{t('ranking')}<i>{t('earnedMonth')}</i></b><small>{mine ? t('youAreIn', { place: placeIn(rows, mine.points) }) : t('thisMonth')}</small><Icon name="next" size={20} weight={2.8} /></span>
       <span className="zn-steps" aria-hidden="true">
         {order.map((i) => {
           const { person, me, points } = best[i]!;
@@ -69,6 +69,7 @@ export function Ranks({ enabled = true }: { enabled?: boolean }) {
   return (
     <>
       <Segments label={t('ranking')} value={period} onChange={setPeriod} options={[{ id: 'month', name: t('month') }, { id: 'all', name: t('all') }]} />
+      <p className="zn-note">{n(period === 'month' ? 'earnedNote' : 'earnedAllNote')}</p>
       <div ref={box} className="zn-ranks">
         {rows.map(({ person, points: many, me: mine, level, places }, i) => {
           const place = placeIn(rows, many);
@@ -85,7 +86,6 @@ export function Ranks({ enabled = true }: { enabled?: boolean }) {
           );
         })}
       </div>
-      <p className="zn-note">{t('rankNote')}</p>
       {me ? <SwitchRow icon="eye" sub={n('inRankingText')} value={visible} disabled={update.busy} onChange={(next) => void update.run({ privacy: { inFriendsRanking: next } })}>{n('inRanking')}</SwitchRow> : null}
       <Refusal error={update.error} />
     </>

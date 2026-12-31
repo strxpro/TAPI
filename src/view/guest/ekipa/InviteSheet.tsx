@@ -62,6 +62,7 @@ export default function InviteSheet({ params }: SheetProps<'crew-invite'>) {
             <TextButton disabled={invite.busy} onPress={async () => { const done = await invite.run({ renew: true }); if (done.ok) { feel('klocek'); say(t('newLinkDone')); } }}>{t('newLink')}</TextButton>
           </div>
           <Refusal error={code ? invite.error : null} />
+          <ol className="zn-steps3" aria-label={n('steps')}>{(['step1', 'step2', 'step3'] as const).map((step, i) => <li key={step}><i aria-hidden="true">{i + 1}</i>{n(step)}</li>)}</ol>
         </>
       ) : null}
     </>

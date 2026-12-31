@@ -28,6 +28,9 @@
 .re-more { margin-left: auto; }
 .re-reacts { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; }
 .re-reacts > button { aspect-ratio: 1; min-height: 38px; width: 100%; max-height: 50px; display: grid; place-items: center; border-radius: 36%; background: var(--full); color: var(--onfull); transition: transform 260ms var(--ease-spring), opacity var(--quick) linear; }
+/* Eight in a row are narrower than a finger: each is taken from a little further up and down. */
+.re-reacts > button { position: relative; }
+.re-reacts > button::after { content: ''; position: absolute; inset: -6px -2.5px; }
 .re-reacts > button:active { transform: scale(.82); transition-duration: var(--press); }
 .re-reacts[data-chosen] > button:not([aria-pressed=true]) { opacity: .5; }
 .re-reacts > button[aria-pressed=true] { transform: translateY(-7px) scale(1.12) rotate(-6deg); }

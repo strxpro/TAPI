@@ -29,6 +29,19 @@ test('G-EKIPA-01 G-01 bez konta ekran zaprasza, a kod nie wymaga konta', phone, 
   await expect(dialog(h).getByText(/Nie znamy takiego kodu/)).toBeVisible();
 });
 
+test('kod stałej ekipy działa w tym samym polu co kod wieczoru i znajomego', phone, async (h) => {
+  await signIn(h);
+  const { value: list } = await call(h, 'friends.list');
+  const { value: talk } = await call(h, 'talks.create', { name: 'Trzecia zmiana', personIds: [list[0].id] });
+  expect(talk?.code ?? '').not.toBe('');
+  await crew(h);
+  await h.page.evaluate(() => window.sheets.open('crew-code', {}));
+  await expect(dialog(h).getByText('Osiem znaków')).toBeVisible();
+  await h.wait(900);
+  await h.page.keyboard.type(talk.code);
+  await expect(top(h).getByText('Trzecia zmiana').first()).toBeVisible();
+});
+
 test('G-EKIPA-01 G-EKIPA-05 lista to prawdziwi znajomi, a ostatnia wizyta ma tylko dzień', phone, async (h) => {
   await signIn(h);
   await crew(h);

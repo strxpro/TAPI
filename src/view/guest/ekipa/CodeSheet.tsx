@@ -20,7 +20,13 @@ export default function CodeSheet({ close }: SheetProps<'crew-code'>) {
     setBusy(true);
     setWrong(null);
     const tries = await Promise.all((['room', 'friend'] as const).map(async (kind: InvitePreview['kind']) => ({ kind, answer: await data.ask('invites.preview', { kind, code: typed }) })));
+    // The third kind, a standing crew, answers from the conversations.
+    const crew = tries.some(({ answer }) => answer.ok) ? null : await data.ask('talks.preview', { code: typed });
     setBusy(false);
+    if (crew?.ok) {
+      close();
+      return router.push('guest.talk-join', { code: typed });
+    }
     // An invitation that ran out is still an invitation: its own screen says what now.
     const found = tries.find(({ answer }) => answer.ok) ?? tries.find(({ answer }) => !answer.ok && !isApiError(answer.error, 'not_found'));
     if (!found) return setWrong(t('codeWrong'));

@@ -298,6 +298,9 @@ body { font-weight: 560; }
 .k-switch > svg { position: absolute; z-index: 1; left: 5px; top: 8.5px; width: 26px; height: 27.2px; fill: color-mix(in srgb, var(--i, var(--ink)) 74%, transparent); transition: transform 380ms cubic-bezier(.3, 1.7, .5, 1), fill var(--quick) linear; }
 [aria-checked=true] > .k-switch::after, .k-switch[aria-checked=true]::after { opacity: 1; }
 [aria-checked=true] > .k-switch > svg, .k-switch[aria-checked=true] > svg { transform: translateX(22px); fill: var(--onfull); }
+/* Straight on a full colour the lit track would melt into the ground. */
+.k-screen[data-ground=full] .k-switch::after { background: var(--ink); }
+.k-screen[data-ground=full] :is([aria-checked=true] > .k-switch, .k-switch[aria-checked=true]) > svg { fill: var(--full); }
 .k-switch:active > svg { scale: .92; }
 .k-switch:disabled, .k-switchrow:disabled { opacity: .5; }
 .k-switchrow { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 60px; padding: 6px 0; }
