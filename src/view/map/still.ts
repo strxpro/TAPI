@@ -51,6 +51,8 @@ interface Flight {
 /** The whole town at once, pixels: 12 MB of memory, less on a weak phone. */
 const FAR_PIXELS = { high: 3_200_000, low: 1_600_000 } as const;
 const SHARPEN_MS = 90;
+/** The whole town is painted in so many strips. */
+const STRIPS = 16;
 /** A finger that moved less than this wanted to touch, not to push, px. */
 const SLOP = 7;
 const LONG_MS = 520;
@@ -153,6 +155,7 @@ export class StillMap implements Ground {
     if (look.colors === colors && look.font === font && look.quality === quality && look.mist === mist) return;
     this.#look = look;
     this.#farAt = null;
+    this.#far.width = this.#far.height = 0;
     this.#draw();
     this.#place();
   }
@@ -431,21 +434,22 @@ export class StillMap implements Ground {
     if (!this.#farAt) this.#idle = setTimeout(() => this.#drawFar(), 700);
   }
 
-  #drawFar(): void {
+  /** A strip at a time, and none while something moves: the next one can wait, a finger cannot. */
+  #drawFar(at = 0, zoom = this.#at.zoom - 0.3): void {
     const mini = this.#mini;
     if (!mini || this.#hidden) return;
-    if (this.moving) return void (this.#idle = setTimeout(() => this.#drawFar(), 400));
+    if (this.moving) return void (this.#idle = setTimeout(() => this.#drawFar(at, zoom), 300));
     const units = unitsOf(mini);
-    const zoom = this.#at.zoom - 0.3;
     const tile = 512 * 2 ** (zoom - 14);
     const width = (mini.size[0] / units) * tile;
     const height = (mini.size[1] / units) * tile;
     const middle = { x: mini.at[0] + mini.size[0] / units / 2, y: mini.at[1] + mini.size[1] / units / 2 };
-    const { colors, mist } = this.#look;
+    const { colors, mist, quality } = this.#look;
     drawMini(this.#far, mini, {
       center: toLatLng(middle), zoom, width, height, colors, ...(mist ? { mist } : {}),
-      ratio: Math.min(1.5, Math.sqrt(FAR_PIXELS[this.#look.quality] / (width * height))),
+      ratio: Math.min(1.5, Math.sqrt(FAR_PIXELS[quality] / (width * height))), strip: { at, of: STRIPS },
     });
+    if (at < STRIPS - 1) return void (this.#idle = setTimeout(() => this.#drawFar(at + 1, zoom), 60));
     this.#far.style.width = `${width}px`;
     this.#far.style.height = `${height}px`;
     this.#farAt = { ...middle, zoom, mx: width / 2, my: height / 2 };

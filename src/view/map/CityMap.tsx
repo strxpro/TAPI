@@ -55,6 +55,9 @@ function useSystemReducedMotion(): boolean {
   return reduced;
 }
 
+/** A live map nobody needs now waits this long before it gives its memory back. */
+const KEEP_MS = 25_000;
+const QUIET_MS = 110;
 /** Closer than this two cameras show the same picture. */
 const sameView = (a: CameraAt, b: CameraAt): boolean => Math.abs(a.zoom - b.zoom) < 0.002 && Math.abs(a.lat - b.lat) < 2e-6 && Math.abs(a.lng - b.lng) < 2e-6;
 const viewOf = (ground: Ground): CameraAt => ({ ...ground.center(), zoom: ground.zoom() });
@@ -79,7 +82,14 @@ export function CityMap(props: CityMapProps) {
     element.className = 'tmap-room';
     return element;
   });
-  const wanted = useOnScreen(root).lately && !props.paused && live;
+  // Not needed for a while is not gone: waking it up costs a weak phone more than keeping it.
+  const [kept, setKept] = useState(live);
+  useEffect(() => {
+    if (live) return setKept(true);
+    const timer = setTimeout(() => setKept(false), KEEP_MS);
+    return () => clearTimeout(timer);
+  }, [live]);
+  const wanted = useOnScreen(root).lately && !props.paused && kept;
   const [ready, setReady] = useState(code);
   const [ground, setGround] = useState<Ground | null>(null);
   const [engine, setEngine] = useState<MapEngine | null>(null);
@@ -123,6 +133,8 @@ export function CityMap(props: CityMapProps) {
 
   const still = useRef<StillMap | null>(null);
   const now = useRef<Ground | null>(null);
+  /** Which of the two is on top. */
+  const side = useRef<{ comeOut(): void; goUnder(): void } | null>(null);
   /** Calls that need the mist; `null` = there will be none. */
   const waiting = useRef(new Set<(engine: MapEngine | null) => void>());
   const put = useCallback((next: Ground) => {
@@ -180,31 +192,56 @@ export function CityMap(props: CityMapProps) {
     if (!box || !wanted || !ready) return;
     let made: MapEngine | null = null;
     let isOut = false;
+    /** Its picture is complete where it stands. */
+    let whole = false;
     let later: ReturnType<typeof setTimeout> | undefined;
+    const inAWhile = (run: () => void, ms: number) => {
+      clearTimeout(later);
+      later = setTimeout(run, ms);
+    };
     /** Comes out only standing in the same place, or the town would jump. */
     const comeOut = () => {
       const below = still.current;
-      if (!made || isOut || !below) return;
-      clearTimeout(later);
-      if (below.moving) return void (later = setTimeout(comeOut, 80));
+      if (!made || isOut || !whole || !below || latest.current.live === false) return;
+      if (below.moving) return inAWhile(comeOut, 80);
       const view = viewOf(below);
-      if (!sameView(view, viewOf(made))) return made.stand(view);
+      if (!sameView(view, viewOf(made))) {
+        whole = false;
+        return made.stand(view);
+      }
       isOut = true;
       setOut(true);
       now.current = made;
       setGround(made);
-      later = setTimeout(covered, made.motion.colorMs);
+      inAWhile(covered, made.motion.colorMs);
     };
     /** The pins stay above the fading picture and change places when nobody can see it. */
     const covered = () => {
       if (!made || !isOut) return;
-      if (getComputedStyle(box).opacity !== '1') return void (later = setTimeout(covered, 60));
+      if (getComputedStyle(box).opacity !== '1') return inAWhile(covered, 60);
       put(made);
       still.current?.hide(true);
     };
+    /** Back to the one below, which shows the same. */
+    const goUnder = () => {
+      if (!made) return;
+      clearTimeout(later);
+      const below = still.current;
+      if (isOut && below) {
+        below.look(viewOf(made));
+        below.hide(false);
+        put(below);
+      }
+      isOut = false;
+      setOut(false);
+    };
+    side.current = { comeOut, goUnder };
     const events: EngineEvents = {
       frame: () => isOut && drawn(),
-      complete: comeOut,
+      complete: () => {
+        whole = true;
+        comeOut();
+      },
       status: changeStatus,
       tap: (at) => {
         // In the picker a tap brings that point under the pin.
@@ -220,40 +257,46 @@ export function CityMap(props: CityMapProps) {
         latest.current.picker?.onPick(view.center);
       },
     };
+    const build = () => {
+      const { labelFont: font, mist: _, ...options } = looks.current;
+      const { tilesUrl = TILES_URL } = latest.current;
+      whole = false;
+      try {
+        made = new ready.MapEngine({ ...options, container: box, city, start: still.current ? viewOf(still.current) : latest.current.start, tilesUrl, font }, events);
+      } catch {
+        changeStatus('none');
+        for (const go of waiting.current) go(null);
+        waiting.current.clear();
+        return;
+      }
+      changeStatus('loading');
+      setEngine(made);
+    };
+    /** Waking up takes the whole processor for a moment: not under a finger, and not in the middle of a movement. */
+    const whenQuiet = (calm = 0) => {
+      if (!hasMini(city.id) || calm > 1) return build();
+      inAWhile(() => whenQuiet(still.current?.moving || latest.current.live === false ? 0 : calm + 1), QUIET_MS);
+    };
     const leave = holdGl({
-      take() {
-        const { labelFont: font, mist: _, ...options } = looks.current;
-        const { tilesUrl = TILES_URL } = latest.current;
-        try {
-          made = new ready.MapEngine({ ...options, container: box, city, start: still.current ? viewOf(still.current) : latest.current.start, tilesUrl, font }, events);
-        } catch {
-          changeStatus('none');
-          for (const go of waiting.current) go(null);
-          waiting.current.clear();
-          return;
-        }
-        changeStatus('loading');
-        setEngine(made);
-      },
+      take: whenQuiet,
       drop() {
-        if (!made) return;
         clearTimeout(later);
-        const below = still.current;
-        if (isOut && below) {
-          const view = viewOf(made);
-          below.hide(false);
-          below.look(view);
-          put(below);
-        }
-        isOut = false;
-        setOut(false);
+        if (!made) return;
+        goUnder();
         setEngine(null);
         made.destroy();
         made = null;
       },
     });
-    return leave;
+    return () => {
+      side.current = null;
+      leave();
+    };
   }, [wanted, ready, city, changeStatus, drawn, put]);
+  useEffect(() => {
+    if (live) side.current?.comeOut();
+    else side.current?.goUnder();
+  }, [live]);
   useEffect(() => {
     const calls = waiting.current;
     return () => {

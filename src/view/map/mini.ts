@@ -183,12 +183,14 @@ export interface MiniLook extends MiniView {
   font?: string;
   /** The mist over the town, thin where somebody has been: like fogLayer.ts, without its billows. */
   mist?: { opacity: number; holes: readonly LatLng[] };
+  /** Only one of so many strips from the top: a large picture is painted a strip at a time, so that no finger waits for it. */
+  strip?: { at: number; of: number };
 }
 
 /** Paints the town once. Returns the milliseconds it took. */
 export function drawMini(canvas: HTMLCanvasElement, mini: Mini, look: MiniLook): number {
   const began = performance.now();
-  const { colors, zoom, width, height, font } = look;
+  const { colors, zoom, width, height, font, strip = { at: 0, of: 1 } } = look;
   const ratio = look.ratio ?? Math.min(window.devicePixelRatio || 1, 2);
   const w = Math.round(width * ratio);
   const h = Math.round(height * ratio);
@@ -208,13 +210,20 @@ export function drawMini(canvas: HTMLCanvasElement, mini: Mini, look: MiniLook):
 
   /** The view in units, with room for wide lines and for roofs that stand north of their houses. */
   const air = 40 / unit;
+  const [first, last] = [Math.floor((h * strip.at) / strip.of), Math.floor((h * (strip.at + 1)) / strip.of)];
   const seen = mini.cells.filter(({ box: [x0, y0, x1, y1] }) =>
-    x1 > -left / unit - air && y1 > -top / unit - air && x0 < (width - left) / unit + air && y0 < (height - top) / unit + air);
+    x1 > -left / unit - air && y1 > (first / ratio - top) / unit - air && x0 < (width - left) / unit + air && y0 < (last / ratio - top) / unit + air);
 
+  ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (strip.of > 1) {
+    ctx.beginPath();
+    ctx.rect(0, first, w, last - first);
+    ctx.clip();
+  }
   ctx.globalAlpha = 1;
   ctx.fillStyle = colors.land;
-  ctx.fillRect(0, 0, w, h);
+  ctx.fillRect(0, first, w, last - first);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
@@ -251,6 +260,7 @@ export function drawMini(canvas: HTMLCanvasElement, mini: Mini, look: MiniLook):
   ctx.globalAlpha = 1;
   if (look.mist && look.mist.opacity > 0) layMist(ctx, look, look.mist, ratio);
   if (font && mini.names) writeNames(ctx, mini, { ...look, ratio, font }, { unit, left, top });
+  ctx.restore();
   return performance.now() - began;
 }
 

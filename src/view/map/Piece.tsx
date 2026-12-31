@@ -145,6 +145,9 @@ export function MapPiece({ ref, className = '', height, tip = height / 2, full =
     told.current = stage;
     latest.current.onStage?.(stage);
   }, [stage]);
+  // The live map starts when the movement is over, and stays on top until the strip is shut.
+  const [live, setLive] = useState(false);
+  if (live ? stage === 'shut' : stage === 'full') setLive(!live);
   // The page stays where it is while the map lies over it.
   const shut = stage === 'shut';
   useLayoutEffect(() => {
@@ -290,7 +293,7 @@ export function MapPiece({ ref, className = '', height, tip = height / 2, full =
   return (
     <div ref={slot} className={`tmap-piece ${className}`} style={{ height }} data-stage={stage} data-own-drag="">
       <div ref={layer} className="tmap-piece-layer" style={frame ? { width: frame.width, height: frame.height } : undefined} onPointerDown={stage === 'full' ? undefined : (event) => touch(event, false)}>
-        {frame ? <CityMap {...map} ref={city} start={first} padding={padding} live={!shut} fixed={stage !== 'full'} /> : null}
+        {frame ? <CityMap {...map} ref={city} start={first} padding={padding} live={live} fixed={stage !== 'full'} /> : null}
         {typeof children === 'function' ? children(handle) : children}
         <span ref={credit} className="tmap-piece-credit">© OpenStreetMap</span>
         {button ? (
