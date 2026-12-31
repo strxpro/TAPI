@@ -11,6 +11,7 @@ import { calm } from '../../motion';
 import { router, sheets } from '../../shell/app';
 import { copy } from './copy';
 import type { Shown } from './Head';
+import { Here } from './Here';
 import { average, todayAt, useFollow, useKeep, useMetres, useOpenWords } from './parts';
 
 /** The way there: the same sheet as on the map. */
@@ -99,6 +100,7 @@ export function Card({ venue, refetch, onHours, onTable }: { venue: Shown; refet
         {website ? <IconWord icon="globe" onPress={() => void phone.url(website)}>{t('site')}</IconWord> : null}
         <IconWord icon="people" label={t('invite')} onPress={() => sheets.open('venue-invite', { venueId: venue.id })}>{t('inviteShort')}</IconWord>
       </div>
+      <Here venue={venue} />
     </>
   );
 }

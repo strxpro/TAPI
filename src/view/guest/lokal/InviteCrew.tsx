@@ -18,10 +18,10 @@ import './lokal.css';
 
 const CREWS = 4;
 const HURRY_MS = 700;
-const first = (name: string): string => name.trim().split(/\s+/)[0] ?? name;
+export const first = (name: string): string => name.trim().split(/\s+/)[0] ?? name;
 
 /** An evening has its own screen until every conversation shares one. */
-const screenOf = (talk: { id: Id; evening: boolean }) =>
+export const screenOf = (talk: { id: Id; evening: boolean }) =>
   talk.evening ? () => router.push('guest.room', { roomId: talk.id }) : hasScreen('guest.talk') ? () => router.push('guest.talk', { talkId: talk.id }) : null;
 
 export default function InviteCrew({ params, close }: SheetProps<'venue-invite'>) {

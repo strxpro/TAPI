@@ -212,6 +212,25 @@ test('„Tego jeszcze Ci brakuje”: liczby z miejscowości, lód tylko tam, gdz
   await expect(h.page.getByRole('tab', { name: /W pobliżu/, selected: true }).or(h.page.locator('.nav-tab[aria-current]', { hasText: 'W pobliżu' })).first()).toBeVisible();
 });
 
+test('znajomy, który tu jest: jedno dotknięcie mówi mu, o której będę, i nie wysyła dwa razy', phone, async (h) => {
+  await venue(h, 'v-siorb');
+  await expect(top(h).locator('.l-here')).toHaveCount(0);
+  await signIn(h);
+  const there = (await call(h, 'friends.here')).value.friends.filter((one) => one.venue?.id === 'v-siorb');
+  expect(there).toHaveLength(1);
+  await venue(h, 'v-siorb');
+  await expect(top(h).locator('.l-here')).toContainText(`${there[0].person.name.split(' ')[0]} tu jest`);
+  await top(h).locator('.l-here').scrollIntoViewIfNeeded();
+  await h.page.evaluate(() => [...document.querySelectorAll('.layer:not([data-away]) .k-view')].at(-1).scrollBy(0, 160));
+  await h.wait(300);
+  await h.tap(top(h).locator('.l-here').getByRole('button', { name: /Będę\s+o\s+14:/ }));
+  await expect(top(h).locator('.l-here')).toContainText(/Widzicie się\s+o\s+14:\d\d/);
+  const said = (await call(h, 'talks.messages', { talkId: there[0].talkId })).value.items.filter((one) => one.content.type === 'eta');
+  expect(said).toHaveLength(1);
+  await venue(h, 'v-mlask');
+  await expect(top(h).locator('.l-here')).toHaveCount(0);
+});
+
 test('nagroda dla ekipy stoi na kuponie i przy zapraszaniu tylko wtedy, gdy lokal naprawdę ją daje', phone, async (h) => {
   await signIn(h);
   await sheet(h, 'venue-invite', { venueId: 'v-zorzyk' });

@@ -164,6 +164,19 @@
 .l-near small { margin-top: 2px; font-size: .84375rem; font-weight: 600; color: var(--sub); }
 .l-end { display: flex; justify-content: center; margin-top: 28px; }
 
+/* „Obserwujesz” is long: on a narrow phone the five still stand in one row. */
+@media (max-width: 379px) {
+  .l-icons { gap: 4px; }
+  .l-icons > .k-iconword { min-width: clamp(48px, 12.5rem - 152px, 31%); padding-inline: 0; }
+}
+
+/* ── a friend is here now ── */
+.l-here { display: grid; gap: 8px; margin-top: 10px; }
+.l-here > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 10px 10px 12px; border-radius: 22px; background: var(--pale); }
+.l-here-who { flex: 1 1 88px; min-width: 0; line-height: 1.2; }
+.l-here b { display: block; font-size: 1.0625rem; font-weight: 820; letter-spacing: -.01em; overflow-wrap: break-word; }
+.l-here small { display: block; margin-top: 2px; font-size: .875rem; font-weight: 640; color: var(--sub); }
+
 /* ── what I still miss here: a pin under broken ice ── */
 .l-ice { display: block; width: 100%; padding: 20px 18px 16px 20px; border-radius: var(--r-card); background: var(--pale); text-align: left; transition: transform var(--press) var(--ease); }
 .l-ice:active { transform: scale(.98); }
