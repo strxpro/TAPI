@@ -4,6 +4,9 @@
 /* The next floor slides over it, and needs no handle any more. */
 .od-screen #stories + .pietro { z-index: 11; margin-top: -34px; }
 .od-screen #stories + #kinds::before { display: none; }
+/* The next floor lies on the yellow with its round corners: full colour there, or the yellow shows through as a strip. */
+.od-screen #stories + #kinds { background: linear-gradient(var(--glow) 34px, transparent 420px); }
+[data-theme=dark] .od-screen #stories + #kinds { background: linear-gradient(var(--pale) 34px, transparent 420px); }
 .or-row { display: flex; gap: 6px; margin: calc(-1 * var(--rise) - 14px) 0 0; padding: 14px calc(var(--edge) - 4px) 0; list-style: none; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
 .or-row::-webkit-scrollbar { display: none; }
 .or-row > li { flex: none; width: calc(var(--pin) + 24px); }
