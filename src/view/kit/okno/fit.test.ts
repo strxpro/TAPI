@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { fit, LEADING, type Measure } from './fit';
+import { fit, LEADING, tie, type Measure } from './fit';
 
 /** Letters of one width, close to the real ones. */
 const measure: Measure = (text) => text.length * 0.55;
@@ -40,4 +40,9 @@ test('all lines fit in the height, nothing is written in no room', () => {
   assert.ok(lines.reduce((sum, { size }) => sum + size * LEADING, 0) <= 70.01);
   assert.deepEqual(name('Ulep', 0), []);
   assert.deepEqual(name('  ', 300), []);
+});
+
+test('a unit stays with its number', () => {
+  assert.equal(tie('Lemoniada za 0 zł'), 'Lemoniada za\u00a00\u00a0zł');
+  assert.equal(tie('5 miejsc, 6 min pieszo'), '5 miejsc, 6\u00a0min pieszo');
 });

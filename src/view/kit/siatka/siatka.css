@@ -28,17 +28,27 @@
 .kafel-hit:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .kafel-text { position: absolute; left: 15px; top: 12px; width: max-content; transform-origin: 0 0; }
 .kafel-big, .kafel-note { display: block; }
-.kafel-title { font-family: var(--font-head); font-weight: 850; letter-spacing: -0.03em; line-height: 1.06; font-size: 1.25rem; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow-wrap: anywhere;
+.kafel-title { font-family: var(--font-head); font-weight: 900; letter-spacing: -0.03em; line-height: 1.06; font-size: 1.25rem; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow-wrap: anywhere;
   /* Room for the tails of "g" and "y" that the clipped box would cut. */
   padding-bottom: 0.14em; margin-bottom: -0.06em; }
 .kafel-big { font-family: var(--font-head); font-weight: 860; letter-spacing: -0.005em; line-height: 0.96; font-size: 2.75rem; }
 .kafel-note { font-size: var(--t-small); font-weight: 620; line-height: 1.25; }
 .kafel:is([data-field=surf], [data-field=glow]) .kafel-note { color: var(--ink); }
-.kafel-clear { float: right; width: 34px; height: 34px; }
-/* On a photograph the letters have a plate of their own: its corner is the corner of the field less the gap. */
-.kafel[data-look=zdjecie] { --kt: var(--ink); }
-.kafel[data-look=zdjecie] .kafel-text { left: 8px; top: auto; bottom: 8px; padding: 8px 13px 9px; border-radius: calc(var(--r-card) - 8px); background: var(--surf); transform-origin: 0 100%; }
-.kafel[data-look=zdjecie] .kafel-note { color: var(--sub); }
+.kafel-clear { float: right; width: 36px; height: 34px; }
+.kafel:is([data-sign=before], [data-sign=above]):not([data-corner]) .kafel-clear { display: none; }
+/* A photograph hangs in a frame of the colour of the place; its corner is the corner of the field less the frame. */
+.kafel-frame { position: absolute; inset: 0; display: block; background: var(--shade); }
+/* A drawing stands in a light pin, so a place without a photograph is as good a sight as the others. */
+.kafel-drawn { position: absolute; inset: 0; display: block; background: color-mix(in srgb, var(--white) 36%, var(--kf)); }
+.kafel:is([data-field=glow], [data-field=surf]) .kafel-drawn { background: var(--pale); }
+[data-theme=dark] .kafel[data-field=glow] .kafel-drawn { background: var(--glow); }
+.kafel-drawn > .rysunek { position: absolute; left: 19%; top: 15%; width: 62%; height: auto; aspect-ratio: 1; }
+
+/* The sign of the place: in the corner of a narrow field, before the name in a wide one. */
+.kafel-sign { position: absolute; top: 10px; pointer-events: none; }
+.kafel[data-sign=corner] > .kafel-sign { right: 10px; }
+.kafel:is([data-sign=before], [data-sign=above]) > .kafel-sign { left: 13px; top: 13px; }
+.kafel[data-dim] > .kafel-sign { opacity: 0.75; }
 
 .kafel-corner { position: absolute; right: 4px; top: 4px; display: grid; min-width: 44px; min-height: 44px; place-items: center; }
 

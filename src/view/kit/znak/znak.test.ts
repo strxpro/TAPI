@@ -1,13 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { SAMPLE_LOGOS, sampleLogo } from './loga';
-import { letterOf, letterSign, sampleSign } from './znak';
+import { SAMPLE_LOGOS, sampleLogo } from './samples';
+import { letterOf, letterSign, loadSigns, sampleSign } from './znak';
 
-test('every sample logo has a drawing with all of its paints', () => {
+test('every sample logo has a drawing with all of its paints', async () => {
+  assert.equal(sampleSign(sampleLogo('mlask')), undefined, 'not fetched before it is needed');
+  await loadSigns();
   assert.ok(SAMPLE_LOGOS.length >= 24);
   for (const key of SAMPLE_LOGOS) {
     const sign = sampleSign(sampleLogo(key));
     assert.ok(sign, key);
+    assert.equal(sign.plate.toLowerCase(), sampleLogo(key)!.color, key);
     for (const [, paint] of sign.inside.matchAll(/var\((--znak-[a-z])\)/g)) assert.match(sign.paints[paint as '--znak-p'], /^var\(--l, #[0-9A-Fa-f]{6}\) var\(--d, #[0-9A-Fa-f]{6}\)$/, key);
     assert.doesNotMatch(sign.inside, /undefined|https?:|<script|url\(/, key);
   }

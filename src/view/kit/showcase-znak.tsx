@@ -2,7 +2,7 @@
 import type { VenueKind } from '../api/contract';
 import { barwa } from '../theme';
 import { Photo, PodpisLokalu, Screen, SectionHead, ZnakLokalu, type OfPlace } from './index';
-import { SAMPLE_LOGOS, sampleLogo } from './znak/loga';
+import { SAMPLE_LOGOS, sampleLogo } from './znak/samples';
 
 const BARE: readonly [name: string, kind: VenueKind, hue?: number][] = [
   ['Żabka Zosi', 'shop', 156], ['Łukasz strzyże', 'beauty'], ['„Szewc”', 'restaurant'], ['5 Smaków', 'cafe'], ['Ósemka', 'bar'], ['Kino Pod Baranami', 'culture'], ['È Buono', 'sweets'], ['...', 'other'],

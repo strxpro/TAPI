@@ -2,8 +2,8 @@
  * The signs of the sample places, one square drawing (96 × 96, to the edges) for each, readable at 24 px. Everything
  * that matters keeps to a circle of 80 in the middle, so the plate may have any corner. `light` and `dark` are the same
  * drawing in other colours, where the plate would sink into the ground. Real places send a picture of their own.
+ * Fetched when the first of them is shown; the data knows only their names (`samples.ts`).
  */
-import type { Photo } from '../../api/contract';
 import { registerSigns } from './znak';
 
 type Paints = readonly [plate: string, a: string, b: string, c?: string];
@@ -98,10 +98,3 @@ registerSigns(
     }),
   ),
 );
-
-/** The logo of a sample place, for the data of the demo: `logo: sampleLogo('mlask')`. */
-export function sampleLogo(key: string): Photo | null {
-  const sign = SIGNS[key];
-  return sign ? { id: `logo-${key}`, ref: `sample/logo-${key}`, width: 96, height: 96, color: sign.light[0], focal: { x: 0.5, y: 0.5 } } : null;
-}
-export const SAMPLE_LOGOS: readonly string[] = Object.keys(SIGNS);

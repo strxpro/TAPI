@@ -40,8 +40,8 @@ function* ways(words: readonly string[], count: number): Generator<string[]> {
   for (let i = 1; i <= words.length - count + 1; i++) for (const rest of ways(words.slice(i), count - 1)) yield [words.slice(0, i).join(' '), ...rest];
 }
 
-/** Words of one or two letters stay with the next one: "do 21:00", "u Ciotki". */
-export const tie = (text: string): string => text.replace(/(^|[\s\u00a0])(\p{L}{1,2})\s+(?=\S)/gu, '$1$2\u00a0');
+/** Words of one or two letters stay with the next one, a unit with its number: "do 21:00", "u Ciotki", "0 zł". */
+export const tie = (text: string): string => text.replace(/(^|[\s\u00a0])(\p{L}{1,2})\s+(?=\S)/gu, '$1$2\u00a0').replace(/(\d)\s+(?=(?:zł|€|min|km|m|h)(?!\p{L}))/gu, '$1\u00a0');
 
 /** How to write `text` in `width` px. A new line in the text is a line that has to stay. */
 export function fit(text: string, width: number, { max, height = Infinity, lines = 3 }: FitOptions, measure: Measure): Line[] {

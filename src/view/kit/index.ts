@@ -67,3 +67,4 @@ export { Wiersz, type WierszProps } from './Wiersz';
 export { Talia, type Karta, type KartaAct, type TaliaHandle, type TaliaProps, type WizytowkaActs } from './Wizytowka';
 export { PodpisLokalu, ZnakLokalu, type PodpisLokaluProps, type ZnakLokaluProps } from './znak/ZnakLokalu';
 export { letterSign, loadSigns, sampleSign, ZNAK_CORNER, type OfPlace, type Sign } from './znak/znak';
+export { sampleLogo } from './znak/samples';
