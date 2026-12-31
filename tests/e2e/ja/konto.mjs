@@ -10,6 +10,14 @@ export async function go(h, name) {
   await h.tap(part(h, name));
   await expect(part(h, name)).toHaveAttribute('aria-checked', 'true');
 }
+/** The one way in for somebody without an account. */
+export const signIn = (h) => panel(h).locator('.k-button').filter({ hasText: /^Zaloguj się$/ });
+/** One of the six drawers of „Zapisane”. */
+export async function drawer(h, name) {
+  const one = panel(h).locator('.me-drawers').getByRole('radio', { name: new RegExp(`^${name},`) });
+  await h.tap(one);
+  await expect(one).toHaveAttribute('aria-checked', 'true');
+}
 export const screen = (h, name) => expect(h.page.locator(`[data-screen="${name}"]`)).toBeVisible();
 export const back = async (h, to) => {
   await h.emit('back', {});
@@ -32,8 +40,12 @@ export async function become(h, role) {
   await expect(panel(h).getByRole('heading', { level: 2 }).first()).toBeVisible();
 }
 
+/** Taps one after another, each brought to the middle first: a person scrolls it out from under the bottom bar as well. */
 export async function open(h, ...path) {
-  for (const name of path) await h.tap(button(h, name));
+  for (const name of path) {
+    await button(h, name).evaluate((one) => one.scrollIntoView({ block: 'center' }), undefined, { timeout: 8000 });
+    await h.tap(button(h, name));
+  }
 }
 
 export const faults = (h, broken) => h.page.evaluate((next) => void (globalThis.__tapiFaults = next), broken);

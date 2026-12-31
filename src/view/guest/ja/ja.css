@@ -1,5 +1,7 @@
 .me-card { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .me-card > *, .me-kept > * { flex: none; min-width: 0; }
+/* The paint of a strip reaches past its fields and would let the whole card be dragged sideways. */
+.me-card .k-pasek:not([data-rolls]), .u-sheet .k-pasek:not([data-rolls]) { overflow-x: clip; }
 /* What scrolls away under the four fields goes softly. */
 .pan-page > .me-card::before { content: ''; position: sticky; top: -14px; z-index: 4; height: 14px; margin: -14px -18px; background: linear-gradient(var(--ground), color-mix(in srgb, var(--ground) 0%, transparent)); pointer-events: none; flex: none; }
 .me-card > .u-group:first-child { padding-top: 2px; }

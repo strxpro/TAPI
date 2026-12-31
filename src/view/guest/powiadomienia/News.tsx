@@ -5,9 +5,10 @@ import type { Notification, NotificationKind } from '../../api/contract';
 import { dateKey, useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
 import { Empty, feel, Offline, Problem, say, TextButton, Wait, ZnakLokalu, type IconName } from '../../kit';
-import { router, worlds } from '../../shell/app';
+import { router, useAccess, worlds } from '../../shell/app';
 import type { CardProps } from '../../shell/cards';
-import { openTarget } from '../../shell/deeplinks';
+import { openTarget, targetOf } from '../../shell/deeplinks';
+import { isTab, worldOf } from '../../shell/routes';
 import { barwa } from '../../theme';
 import { Going, Outside } from '../ja/parts';
 import { DANGER, Pinned, Row, sayWhy } from '../ustawienia/parts';
@@ -20,6 +21,8 @@ const SIGNS: readonly (readonly [start: string, icon: IconName, hue: number])[] 
   ['friend', 'people', 293], ['group', 'people', 293], ['room', 'chat', 293], ['pair', 'chat', 293], ['crew', 'chat', 293], ['talk', 'chat', 293], ['review', 'star', 78], ['report', 'flag', DANGER], ['content', 'flag', DANGER],
   ['email', 'mail', DANGER], ['quarter', 'map', 195], ['biz_booking', 'calendar', 37], ['biz_review', 'star', 78], ['biz', 'shop', 78], ['admin', 'flag', DANGER],
 ];
+/** `targetOf` pairs each name with its own parameters; the pair is lost only for the compiler. */
+const push = router.push.bind(router) as (name: string, params: object) => void;
 const signOf = (kind: NotificationKind) => SIGNS.find(([start]) => kind.startsWith(start)) ?? ['', 'bell' as const, 172];
 
 export default function Card({ session, close }: CardProps) {
@@ -39,6 +42,7 @@ export function List({ onLeave }: { onLeave?(): void }) {
   const read = useMutation('inbox.markRead', {
     optimistic: (change, { ids }) => change('inbox.list', (page) => ({ ...page, items: page.items.map((one) => (ids === 'all' || ids.includes(one.id) ? { ...one, read: true } : one)) })),
   });
+  const business = useAccess('biz') === 'open';
   const end = useRef<HTMLDivElement>(null);
   // What was new when the list was opened keeps its mark until it is left.
   const [going, setGoing] = useState<string | null>(null);
@@ -62,6 +66,9 @@ export function List({ onLeave }: { onLeave?(): void }) {
     feel('dotyk');
     if (!one.read) void read.run({ ids: [one.id] });
     if (one.link.to === 'inbox') return;
+    // A screen of the city opens over the panel, so the way back leads here.
+    const place = targetOf({ from: 'notification', link: one.link }, business)?.place;
+    if (place && worldOf(place.name) === 'guest' && !isTab(place.name)) return push(place.name, place.params);
     setGoing(one.id);
     const result = await openTarget(worlds, { from: 'notification', link: one.link });
     setGoing(null);

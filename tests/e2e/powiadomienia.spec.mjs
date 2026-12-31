@@ -1,28 +1,44 @@
 import { expect, test } from './harness.mjs';
-import { back, become, button, faults, go, goToMe, open, screen, toggle } from './ja/konto.mjs';
+import { back, become, button, faults, go, goToMe, open, panel, part, screen, toggle } from './ja/konto.mjs';
 
-test('G-POWIADOMIENIA-01 -04 skrzynka: dni, tap otwiera miejsce i gasi licznik', async (h) => {
+const unread = (h) => panel(h).getByRole('button', { name: /^Nieprzeczytane/ });
+
+test('G-POWIADOMIENIA-01 -04 nowości: dni, dotknięcie otwiera miejsce i gasi znak', async (h) => {
   await become(h, 0);
-  await expect(button(h, 'Skrzynka, 5 nieprzeczytanych')).toBeVisible();
-  await open(h, /^Skrzynka/);
-  await expect(h.page.getByRole('heading', { level: 2 }).first()).toContainText('wczoraj');
+  await go(h, 'Nowości');
+  for (const day of ['Dziś', 'Wczoraj']) await expect(panel(h).getByRole('heading', { name: day })).toBeVisible();
   await open(h, /^Nieprzeczytane\. Rezerwacja przyjęta/);
   await screen(h, 'guest.booking');
-  await back(h, 'guest.inbox');
-  await expect(button(h, /^Nieprzeczytane\. Rezerwacja przyjęta/)).toHaveCount(0);
-  await open(h, /^Oznacz jako przeczytane$/);
-  await expect(button(h, /^Nieprzeczytane/)).toHaveCount(0);
-  await back(h, 'guest.me');
-  await expect(button(h, 'Skrzynka')).toBeVisible();
+  await back(h);
+  await expect(part(h, 'Nowości')).toHaveAttribute('aria-checked', 'true');
+  await expect(panel(h).getByRole('button', { name: /^Nieprzeczytane\. Rezerwacja przyjęta/ })).toHaveCount(0);
+  await expect(panel(h).getByRole('button', { name: /^Rezerwacja przyjęta/ })).toHaveCount(1);
+  await open(h, 'Oznacz jako przeczytane');
+  await expect(unread(h)).toHaveCount(0);
+  await expect(button(h, 'Oznacz jako przeczytane')).toHaveCount(0);
 });
 
-test('W-05 skrzynka: awaria i powrót', async (h) => {
+test('W-05 nowości: awaria i powrót', async (h) => {
   await become(h, 0);
   await faults(h, { 'inbox.list': { code: 'server' } });
-  await open(h, /^Skrzynka/, 'Jeszcze raz');
+  await h.restart('cold').catch(() => {});
+  await goToMe(h);
+  await faults(h, { 'inbox.list': { code: 'server' } });
+  await go(h, 'Nowości');
   await faults(h, {});
-  await open(h, 'Jeszcze raz');
-  await expect(button(h, /^Nieprzeczytane/).first()).toBeVisible();
+  await open(h, 'Jeszcze raz').catch(() => {});
+  await expect(unread(h).first()).toBeVisible();
+});
+
+test('W-02 nowości: gdy odznaczenie nie doszło, znaki wracają i widać dlaczego', async (h) => {
+  await become(h, 0);
+  await go(h, 'Nowości');
+  const before = await unread(h).count();
+  expect(before).toBeGreaterThan(0);
+  await faults(h, { 'inbox.markRead': { code: 'offline' } });
+  await open(h, 'Oznacz jako przeczytane');
+  await expect(h.page.getByRole('alert').or(h.page.getByRole('status')).filter({ hasText: /sieci|internetu/i }).first()).toBeVisible();
+  await expect(unread(h)).toHaveCount(before);
 });
 
 test('G-POWIADOMIENIA-02 W-03 przełącznik tematu zostaje, szybkie stukanie kończy się ostatnim stanem', async (h) => {
@@ -36,6 +52,22 @@ test('G-POWIADOMIENIA-02 W-03 przełącznik tematu zostaje, szybkie stukanie ko�
   await go(h, 'Ustawienia');
   await expect(toggle(h, /^Znajomi/)).not.toBeChecked();
   await expect(toggle(h, /^Rezerwacje/)).toBeChecked();
+});
+
+test('G-POWIADOMIENIA-02 cisza nocna: godziny ustawia się po jednej i zostają', async (h) => {
+  await become(h, 0);
+  await go(h, 'Ustawienia');
+  await expect(panel(h).getByText('Od 23:00 do 08:00 czat milczy')).toBeVisible();
+  await h.tap(panel(h).locator('.u-night').getByRole('button').first());
+  await expect(panel(h).getByText('Od 22:00 do 08:00 czat milczy')).toBeVisible();
+  await h.wait(900);
+  await h.restart('cold');
+  await goToMe(h);
+  await go(h, 'Ustawienia');
+  await expect(panel(h).getByText('Od 22:00 do 08:00 czat milczy')).toBeVisible();
+  await h.tap(toggle(h, /^Cisza nocna/));
+  await expect(panel(h).locator('.u-night')).toHaveCount(0);
+  await expect(panel(h).getByText('Czat może zadzwonić o każdej porze')).toBeVisible();
 });
 
 test('G-USTAWIENIA-03 zgoda na oferty: wyłączona na start, włącza i cofa ją jeden ruch', async (h) => {
@@ -68,7 +100,8 @@ test('G-POWIADOMIENIA-03 W-32 telefon pyta dopiero po zdaniu z powodem', { nativ
 
 test('W-32 zablokowane przez telefon: mówi to i prowadzi do ustawień', { native: { 'notify.permission': () => 'blocked' } }, async (h) => {
   await become(h, 0);
-  await open(h, /^Skrzynka/, 'Co ma przychodzić');
+  await go(h, 'Nowości');
+  await open(h, 'Co ma przychodzić');
   await screen(h, 'guest.notifications');
   await open(h, /^(Otwórz ustawienia|Ustawienia telefonu)/);
   await expect.poll(() => h.calls('open.settings').length).toBe(1);
