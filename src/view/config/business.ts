@@ -1161,8 +1161,8 @@ export const NOTIFICATIONS: Record<
   },
   letter_reply: {
     topic: 'always', push: true, to: 'letters',
-    title: { pl: '{venue} odpowiada', en: '{venue} replied', it: '{venue} ha risposto' },
-    body: { pl: '{text}', en: '{text}', it: '{text}' },
+    title: { pl: 'Odpowiedź na Twoją wiadomość', en: 'A reply to your message', it: 'Risposta al tuo messaggio' },
+    body: { pl: '{venue}: {text}', en: '{venue}: {text}', it: '{venue}: {text}' },
   },
   report_accepted: {
     topic: 'always', push: false, to: 'inbox',

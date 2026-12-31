@@ -567,7 +567,9 @@ export async function scenario(world) {
     const l = (pl) => ({ pl, en: pl, it: pl });
     const listed = { key: 'bar-z-listy', name: 'Bar z Listy', kind: 'bar', address: 'Rynek 1, 43-430 Skoczów', lat: 49.8, lng: 18.79, website: 'https://example.com', checkedOn: '2026-12-30',
       sources: [{ name: 'example.com', url: 'https://example.com' }], menu: [{ section: l('Kuchnia'), items: [{ name: l('Placki'), price: 28.5 }] }], hoursNote: l('Zapytaj w lokalu') };
-    await ask('Ania', 'admin.venues.saveListed', { place: listed });
+    const { venue: bar } = await ask('Ania', 'admin.venues.saveListed', { place: listed });
+    await ask('Ania', 'admin.venues.checked', { venueId: bar.id });
+    await no('Ania', 'admin.venues.checked', { venueId: made.id });
     await ask('Celina', 'venues.get', { slug: 'bar-z-listy' });
     await no('Ania', 'admin.venues.saveListed', { place: { ...listed, sources: [] } });
     await ask('Celina', 'biz.venues.search', { q: 'bez szefa' });

@@ -131,6 +131,8 @@ export async function demoWorld({ empty = false } = {}) {
     storage: { get: (key) => storage.get(key) ?? null, set: (key, value) => void (value === null ? storage.delete(key) : storage.set(key, value)) },
     shrink: async (_, purpose) => ({ dataUrl: 'data:image/jpeg;base64,AAAA', ...sizeOf(purpose), color: '#445566' }),
   };
+  // The first person of the evening runs the sample: is the admin and has venues.
+  globalThis.__tapiSample = true;
   let api = await createEngine(options);
   const ids = {};
   let inside = null;

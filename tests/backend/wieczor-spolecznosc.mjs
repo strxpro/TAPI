@@ -222,7 +222,8 @@ export async function groupTalk({ ask, no, world }) {
   await no('Celina', 'reports.create', { target: 'group', targetId: groupId, reason: 'spam' });
   await ask('Darek', 'reports.create', { target: 'group', targetId: groupId, reason: 'spam', text: 'To reklama.' });
   const { items } = await ask('Ania', 'admin.queue.list', { kinds: ['report'] });
-  const { id: itemId } = items.find(({ report }) => report?.social === 'group');
+  // The sample brings reports of its own: this is about the group of this evening.
+  const { id: itemId } = items.find(({ report }) => report?.social === 'group' && report.targetId === groupId);
   await ask('Ania', 'admin.queue.reveal', { itemId });
   const { decisionId } = await ask('Ania', 'admin.queue.decide', { itemId, approve: true, reason: 'spam', text: 'To reklama, a nie grupa.' });
   await ask('Darek', 'groups.list', {});

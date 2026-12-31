@@ -49,7 +49,7 @@ describe('a word with a venue', () => {
       const mine = await api.call('letters.get', { venueId: HOME });
       assert.deepEqual([mine.unread, mine.letters.at(-1)?.text], [1, 'Tak, dwa.']);
       const news = (await api.call('inbox.list', {})).items.find(({ kind }) => kind === 'letter_reply');
-      assert.deepEqual([news?.link, news?.body, news?.read], [{ to: 'letters', venueId: HOME }, 'Tak, dwa.', false]);
+      assert.deepEqual([news?.link, news?.body.endsWith(': Tak, dwa.'), news?.read], [{ to: 'letters', venueId: HOME }, true, false]);
       await api.call('letters.seen', { venueId: HOME });
       assert.equal((await api.call('letters.get', { venueId: HOME })).unread, 0);
       assert.equal((await api.call('inbox.list', {})).items.find(({ kind }) => kind === 'letter_reply')?.read, true);

@@ -211,7 +211,8 @@ export const reviews: Handlers = {
           venues: db.by('members', 'personId', me.id).map((row) => ({
             venue: name(row.venueId), role: row.role, access: row.access, since: row.since, notifications: bizPrefsOf(row), ...papersOf(row),
           })),
-          reports: db.by('reports', 'personId', me.id).map(strip),
+          // The address is only written down by somebody without an account.
+          reports: db.by('reports', 'personId', me.id).map(strip).map(({ email: _none, ...row }) => row),
           inbox: db.by('notifications', 'personId', me.id).map(({ at, title, body, read }) => ({ at, title, body, read })),
         },
       };
