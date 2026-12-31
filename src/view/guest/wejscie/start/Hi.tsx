@@ -10,7 +10,6 @@ import { watchSize } from '../../../kit/okno/watch';
 import { calm, clamp, onDraw, Spring, SPRINGS } from '../../../motion';
 import { useT } from '../../../i18n/core';
 import { barwa } from '../../../theme';
-import { burst } from './burst';
 import { play } from './copy';
 import { Held } from './held';
 import { PinView } from './Pin';
@@ -44,15 +43,13 @@ function placeOf(sign: HTMLElement): { x: number; y: number } {
 export interface HiProps {
   /** Somebody we know already. */
   name: string | null;
-  /** The account is a minute old. */
-  party: boolean;
   open: Door | null;
   onPick(door: Door): void;
   /** Straight to the city; the place of the pin, for the city to come out of it. */
   onSkip(from: Box): void;
 }
 
-export function Hi({ name, party, open, onPick, onSkip }: HiProps) {
+export function Hi({ name, open, onPick, onSkip }: HiProps) {
   const t = useT(play);
   const doors = name === null ? GUEST : KNOWN;
   const box = useRef<HTMLDivElement>(null);
@@ -129,12 +126,8 @@ export function Hi({ name, party, open, onPick, onSkip }: HiProps) {
     timers.push(setTimeout(() => { pin.y.tune({ k: 210, c: 17 }); pin.to(home.current); }, 330));
     // It hits the letter, and the whole word feels it.
     timers.push(setTimeout(() => {
-      feel(party ? 'konfetti' : 'laduje');
+      feel('laduje');
       jumps.forEach(({ y, turn }, i) => { const near = 1 / (1 + Math.abs(i - lines.dot)); y.kick(5.5 * near); turn.kick((i - lines.dot) * 34 * near); });
-      if (!party) return;
-      const el = box.current;
-      burst(el, 0, rest.word * 0.9, { count: 20, power: 1200, way: 28, fan: 60, hues: [355, 232, 293], size: 28, ms: 1600 });
-      burst(el, room.w, rest.word * 0.9, { count: 20, power: 1200, way: -28, fan: 60, hues: [92, 232, 325], size: 28, ms: 1600 });
     }, 640));
     return () => timers.forEach(clearTimeout);
   }, [room, lines, letters]);
@@ -215,7 +208,7 @@ export function Hi({ name, party, open, onPick, onSkip }: HiProps) {
           <span className="ws-hi-line" style={{ fontSize: lines.size }} aria-hidden="true">{lines.first.map((sign, i) => <i key={i} ref={(el) => { signs.current[i] = el; }} data-dot={i === lines.dot || undefined}>{sign}</i>)}</span>
           {lines.second ? <span className="ws-hi-line" style={{ fontSize: lines.own }} aria-hidden="true"><i ref={(el) => { signs.current[lines.first.length] = el; }}>{lines.second}</i></span> : null}
         </h1>
-        <p>{t(party ? 'hiNew' : name ? 'hiBack' : 'hiFirst')}</p>
+        <p>{t(name ? 'hiBack' : 'hiFirst')}</p>
       </div>
       {room.h ? doors.map(({ door, cut, size, x, turn }, i) => {
         const { height } = rest.doors[i]!;

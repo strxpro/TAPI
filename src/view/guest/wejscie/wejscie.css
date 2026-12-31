@@ -5,6 +5,9 @@
 .we .k-sheethead .k-textbutton { display: inline-flex; margin: -12px 0; padding-inline: 0; }
 .we-small { font-size: 0.90625rem; font-weight: 600; line-height: 1.4; text-align: center; text-wrap: pretty; }
 .we-small .k-textbutton { display: inline-flex; margin: -12px 0; padding-inline: 2px; }
+/* Over everything, the menu too. The sheet it came from is only waiting for the answer. */
+.we-join { position: absolute; z-index: 20; inset: 0; }
+.sheet-room[data-joined] { visibility: hidden; }
 .we-shown { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 56px; padding: 8px 16px; border-radius: var(--r-button); background: var(--field); font-size: 0.9375rem; font-weight: 640; transition: transform 350ms var(--ease); }
 .we-shown:active { transform: scale(0.97); transition-duration: var(--press); }
 .we-shown > b { flex: none; font-weight: 800; }
@@ -26,8 +29,8 @@
 .we .we-ways-row button { box-shadow: inset 0 0 0 1.5px var(--hair); }
 .we-ways-row button:active:not([aria-disabled]) { transform: scale(0.95); }
 .we-last { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 0.9375rem; font-weight: 600; }
-.we-last p { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; }
-.we-last p .k-textbutton { padding-inline: 6px; }
+.we-last p { column-gap: 0.4em; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; }
+.we-last p .k-textbutton { margin-inline: 0; padding-inline: 0; }
 .we-credit { margin-top: auto; font-size: 0.78125rem; font-weight: 600; }
 .we-credit button { min-height: 44px; }
 

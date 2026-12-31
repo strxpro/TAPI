@@ -12,7 +12,7 @@ export const play = defineCopy({
     voteSay: 'Wybierzcie razem,\ngdzie dziś', voteDo: 'Twój głos', left: 'Głos na kawę', right: 'Głos na tort', votes: '{n} z {of}',
     seatsSay: 'Zajmij stolik\nbez dzwonienia', seatsDo: 'Ile osób przy stoliku', people: { one: 'osoba', few: 'osoby', many: 'osób' },
     shutSay: 'Zamknij ten dzień\nw kapsule czasu', shutDo: 'Zamknij kapsułę', shutUntil: 'Otworzysz ją',
-    hi: 'Siemka', hiFirst: 'Miasto już na Ciebie czeka.', hiBack: 'Miło, że jesteś.', hiNew: 'Masz konto. Punkty i kupony już się zapisują.', hiPin: 'Pinezka TAPI',
+    hi: 'Siemka', hiFirst: 'Miasto już na Ciebie czeka.', hiBack: 'Miło, że jesteś.', hiPin: 'Pinezka TAPI',
     start: 'Zaczynajmy', have: 'Mam już konto', biz: 'Prowadzę lokal', city: 'Od razu do miasta',
   },
   en: {
@@ -25,7 +25,7 @@ export const play = defineCopy({
     voteSay: 'Pick the place\nwith friends', voteDo: 'Your vote', left: 'Vote for coffee', right: 'Vote for cake', votes: '{n} of {of}',
     seatsSay: 'Book a table\nwithout calling', seatsDo: 'How many at the table', people: { one: 'person', other: 'people' },
     shutSay: 'Close this day in\na time capsule', shutDo: 'Close the capsule', shutUntil: 'You will open it on',
-    hi: 'Hiya', hiFirst: 'The city is waiting for you.', hiBack: 'Good to see you.', hiNew: 'Your account is ready. Points and coupons are being kept.', hiPin: 'The TAPI pin',
+    hi: 'Hiya', hiFirst: 'The city is waiting for you.', hiBack: 'Good to see you.', hiPin: 'The TAPI pin',
     start: 'Let’s go', have: 'I have an account', biz: 'I run a venue', city: 'Straight to the city',
   },
   it: {
@@ -38,7 +38,7 @@ export const play = defineCopy({
     voteSay: 'Scegliete insieme\ndove andare', voteDo: 'Il tuo voto', left: 'Voto per il caffè', right: 'Voto per la torta', votes: '{n} su {of}',
     seatsSay: 'Prenota un tavolo\nsenza telefonare', seatsDo: 'Quanti siete al tavolo', people: { one: 'persona', other: 'persone' },
     shutSay: 'Chiudi la giornata\nin una capsula', shutDo: 'Chiudi la capsula', shutUntil: 'La aprirai il',
-    hi: 'Ciao', hiFirst: 'La città ti aspetta.', hiBack: 'Che bello rivederti.', hiNew: 'Il tuo account è pronto. Punti e coupon restano salvati.', hiPin: 'Il segnaposto di TAPI',
+    hi: 'Ciao', hiFirst: 'La città ti aspetta.', hiBack: 'Che bello rivederti.', hiPin: 'Il segnaposto di TAPI',
     start: 'Si parte', have: 'Ho già un account', biz: 'Gestisco un locale', city: 'Subito in città',
   },
 });
@@ -55,7 +55,7 @@ export const steps = defineCopy({
     likesAsk: 'Co lubisz?', likesHint: 'Tym zaczniemy na pierwszym ekranie.', likesCount: { one: 'Wybrane: {count}', few: 'Wybrane: {count}', many: 'Wybrane: {count}' },
     faceAsk: 'Pokaż się znajomym', camera: 'Zrób zdjęcie', library: 'Z galerii', faceDone: 'Dobrze wyglądasz', faceOther: 'Inne zdjęcie',
     nickAsk: 'Po czym Cię znajdą?', nickLabel: 'Nick', nickSample: 'ola.krk', nickHint: 'Od {min} do {max} liter, cyfr, kropek i podkreśleń.', nickFree: '@{nick} jest wolny', nickTaken: 'Ten nick ktoś już ma.', nickLooking: 'Sprawdzam…', nickKeep: 'Biorę ten nick',
-    venueAsk: 'Jak nazywa się Twój lokal?', venueLabel: 'Nazwa lokalu', venueSample: 'Mleczna', venueNone: 'Nie ma go jeszcze w TAPI. Dodasz go w kilka minut.', venueAdd: 'Dodaj {name}', venueMine: 'To mój lokal: {name}', venueOther: 'To nie ten, dodaję nowy',
+    venueAsk: 'Jak nazywa się Twój lokal?', venueLabel: 'Nazwa lokalu', venueSample: 'Mleczna', venueNone: 'Nie ma go jeszcze w TAPI. Dodasz go w kilka minut.', venueAdd: 'Dodaj {name}', goGuide: 'Zaczynajmy', venueMine: 'To mój lokal', savedBiz: 'Konto gotowe. Jeszcze kilka słów o lokalu.', venueOther: 'To nie ten, dodaję nowy',
     venueTaken: 'Ten lokal ma już właściciela. Jeśli to pomyłka, napisz do nas z Pomocy.', photoWait: 'Wgrywam zdjęcie…',
   },
   en: {
@@ -68,7 +68,7 @@ export const steps = defineCopy({
     likesAsk: 'What do you like?', likesHint: 'Your first screen starts with it.', likesCount: { one: 'Chosen: {count}', other: 'Chosen: {count}' },
     faceAsk: 'Show your friends a face', camera: 'Take a photo', library: 'From the gallery', faceDone: 'Looking good', faceOther: 'Another photo',
     nickAsk: 'How will friends find you?', nickLabel: 'Nick', nickSample: 'kate.krk', nickHint: '{min} to {max} letters, digits, dots and underscores.', nickFree: '@{nick} is free', nickTaken: 'Somebody already has this nick.', nickLooking: 'Checking…', nickKeep: 'Take this nick',
-    venueAsk: 'What is your venue called?', venueLabel: 'Name of the venue', venueSample: 'Mleczna', venueNone: 'It is not on TAPI yet. You can add it in a few minutes.', venueAdd: 'Add {name}', venueMine: 'This one is mine: {name}', venueOther: 'Not this one, add a new venue',
+    venueAsk: 'What is your venue called?', venueLabel: 'Name of the venue', venueSample: 'Mleczna', venueNone: 'It is not on TAPI yet. You can add it in a few minutes.', venueAdd: 'Add {name}', goGuide: 'Let’s go', venueMine: 'This one is mine', savedBiz: 'Your account is ready. Just a few words about the venue.', venueOther: 'Not this one, add a new venue',
     venueTaken: 'This venue already has an owner. If that is a mistake, write to us from Help.', photoWait: 'Uploading the photo…',
   },
   it: {
@@ -81,7 +81,7 @@ export const steps = defineCopy({
     likesAsk: 'Che cosa ti piace?', likesHint: 'La prima schermata parte da qui.', likesCount: { one: 'Scelti: {count}', other: 'Scelti: {count}' },
     faceAsk: 'Fatti vedere dagli amici', camera: 'Scatta una foto', library: 'Dalla galleria', faceDone: 'Stai benissimo', faceOther: 'Un’altra foto',
     nickAsk: 'Come ti trovano gli amici?', nickLabel: 'Nick', nickSample: 'anna.bo', nickHint: 'Da {min} a {max} lettere, cifre, punti e trattini bassi.', nickFree: '@{nick} è libero', nickTaken: 'Questo nick è già di qualcuno.', nickLooking: 'Controllo…', nickKeep: 'Prendo questo nick',
-    venueAsk: 'Come si chiama il tuo locale?', venueLabel: 'Nome del locale', venueSample: 'Mleczna', venueNone: 'Non è ancora su TAPI. Puoi aggiungerlo in pochi minuti.', venueAdd: 'Aggiungi {name}', venueMine: 'È il mio: {name}', venueOther: 'Non è questo, ne aggiungo uno nuovo',
+    venueAsk: 'Come si chiama il tuo locale?', venueLabel: 'Nome del locale', venueSample: 'Mleczna', venueNone: 'Non è ancora su TAPI. Puoi aggiungerlo in pochi minuti.', venueAdd: 'Aggiungi {name}', goGuide: 'Si parte', venueMine: 'È il mio', savedBiz: 'Account pronto. Ancora due parole sul locale.', venueOther: 'Non è questo, ne aggiungo uno nuovo',
     venueTaken: 'Questo locale ha già un proprietario. Se è un errore, scrivici da Aiuto.', photoWait: 'Carico la foto…',
   },
 });

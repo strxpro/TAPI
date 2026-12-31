@@ -68,6 +68,6 @@ export const stage = ({ w, h, safe }: Room) => {
   const low = h < 700;
   const words = { top: safe + 56, height: low ? 84 : 118 };
   const top = words.top + words.height + (low ? 6 : 14);
-  const bottom = h - (low ? 92 : 112);
+  const bottom = h - (low ? 108 : 112);
   return { low, words, top, bottom, middle: (top + bottom) / 2, height: bottom - top, w, h };
 };

@@ -48,7 +48,7 @@ export function Prize({ room, pin, cup, on, onDone, ref }: SceneProps) {
     burst(host.current, room.w / 2, at.seam - 20, { count: 22, power: 980, hues: [92, 232, 37], size: 26, ms: 1300 });
     setMine(true);
     onDone();
-    setTimeout(() => { if (!pin.held) pin.to({ x: at.left + at.w - 34, y: at.top + 40, s: 62, turn: 12 }); }, 260);
+    setTimeout(() => { if (!pin.held) pin.to({ x: room.w / 2, y: at.seam + at.height * 0.15, s: at.low ? 62 : 78, turn: 0 }); }, 260);
   };
   const tear = (part: number) => {
     live.torn.set(clamp(part, 0, 1));
@@ -67,7 +67,7 @@ export function Prize({ room, pin, cup, on, onDone, ref }: SceneProps) {
       tear((to - at.left) / at.w);
     },
     free() {
-      if (live.done) return pin.to({ x: at.left + at.w - 34, y: at.top + 40, s: 62, turn: 12 });
+      if (live.done) return pin.to({ x: room.w / 2, y: at.seam + at.height * 0.15, s: at.low ? 62 : 78, turn: 0 });
       live.torn.tune(SPRINGS.gum).to(0);
       live.step = 0;
       pin.to({ x: at.left + 6, y: at.seam, s: 62 });

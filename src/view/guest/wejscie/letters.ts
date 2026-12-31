@@ -47,13 +47,16 @@ export function lay(text: string, room: Room, advance: (sign: string) => number,
   const good = breaksOf(signs, mail);
   let rows: number[] = [];
   let size = fits(rows);
-  const better = (next: number[]): void => {
+  const better = (next: number[], worth = 1.12): void => {
     // Another line has to be worth it.
     const now = fits(next);
-    if (now > size * 1.12) [rows, size] = [next, now];
+    if (now > size * worth) [rows, size] = [next, now];
   };
-  for (const a of good) better([a]);
-  for (const a of good) for (const b of good) if (b > a) better([a, b]);
+  // A name in an address stays whole as long as the letters stay big: "ola.k" and "@poczta.pl", not "ola" and ".k@poczta.pl".
+  const sign = mail ? signs.indexOf('@') : -1;
+  if (sign > 0) better([sign]);
+  for (const a of good) better([a], sign > 0 ? 1.5 : 1.12);
+  for (const a of good) for (const b of good) if (b > a) better([a, b], sign > 0 ? 1.5 : 1.12);
   // Nothing to break at and still small: cut into equal pieces.
   for (let n = 2; n <= MOST_LINES && size < Math.min(room.most, room.width / 7) && signs.length > 11; n++) {
     better(Array.from({ length: n - 1 }, (_, i) => Math.round(((i + 1) * signs.length) / n)));
@@ -63,13 +66,13 @@ export function lay(text: string, room: Room, advance: (sign: string) => number,
   const stops: { x: number; y: number }[] = [];
   let line = 0;
   let from = 0;
-  signs.forEach((sign, i) => {
+  signs.forEach((one, i) => {
     if (rows[line] === i) {
       line++;
       from = i;
     }
     const spot = { x: span(from, i) * size, y: line * LINE * size };
-    letters.push({ sign, ...spot });
+    letters.push({ sign: one, ...spot });
     stops.push(spot);
   });
   stops.push({ x: span(from, signs.length) * size, y: line * LINE * size });

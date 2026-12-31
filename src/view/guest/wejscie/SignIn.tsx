@@ -1,5 +1,6 @@
 /** An account in the middle of something else: e-mail, 6 digits, and only a new person says who they are. */
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Button, feel, Problem, say, SheetHead, TextButton, Wait } from '../../kit';
 import { useT } from '../../i18n/core';
 import { worlds } from '../../shell/app';
@@ -10,6 +11,18 @@ import { CodeFields, MailField, SentTo, useEntry } from './entry';
 import { steps } from './start/copy';
 import { Ways } from './Ways';
 import './wejscie.css';
+
+const Rejestracja = lazy(() => import('../rejestracja/Rejestracja'));
+/** A new person leaves the sheet for the whole screen; the app opens again under the last word, with the thing they came for. */
+function Join({ onDone, onLeave }: { onDone(): void; onLeave(): void }) {
+  const mark = useRef<HTMLDivElement>(null);
+  useEffect(() => { mark.current?.closest('.sheet-room')?.setAttribute('data-joined', ''); }, []);
+  return (
+    <div ref={mark} className="we">
+      {createPortal(<div className="we-join"><Suspense fallback={<Wait blocks={[1, 1, 1]} height={260} />}><Rejestracja onDone={onDone} onLeave={onLeave} /></Suspense></div>, document.querySelector('.frame') ?? document.body)}
+    </div>
+  );
+}
 
 export default function SignIn({ params, close }: SheetProps<'sign-in'>) {
   const t = useT(copy);
@@ -27,7 +40,11 @@ export default function SignIn({ params, close }: SheetProps<'sign-in'>) {
     if (name) say(t('welcome', { name }), { at: 'top' });
     close(true);
   };
-  const ready = Boolean(me?.termsAccepted);
+  /** New: more than the terms is missing. For a desk the name is enough, the questions are for guests. */
+  const [joining, setJoining] = useState(false);
+  const desk = params.reason === 'venue' || params.reason === 'panel';
+  useEffect(() => { if (me && !me.termsAccepted && !me.birthYear && !desk) setJoining(true); }, [me, desk]);
+  const ready = Boolean(me?.termsAccepted) && !joining;
   useEffect(() => {
     if (!ready || done.current) return;
     feel('zgoda');
@@ -35,6 +52,7 @@ export default function SignIn({ params, close }: SheetProps<'sign-in'>) {
     close(true);
   }, [ready, close]);
 
+  if (joining) return <Join onDone={() => finish()} onLeave={() => close()} />;
   if (me && session.data && !me.termsAccepted) return <Consents session={session.data} onDone={finish} />;
   if (verified || me)
     return (
@@ -52,7 +70,7 @@ export default function SignIn({ params, close }: SheetProps<'sign-in'>) {
         <Ways ways={by.ways} onIn={() => setVerified(true)} />
         <div className="we-last">
           <TextButton onPress={() => close()}>{t('later')}</TextButton>
-          {params.reason === 'venue' || params.reason === 'panel' ? null : <p>{t('bizAsk')} <TextButton onPress={() => { close(); void worlds.enter('biz'); }}>{t('bizGo')}</TextButton></p>}
+          {desk ? null : <p>{t('bizAsk')} <TextButton onPress={() => { close(); void worlds.enter('biz'); }}>{t('bizGo')}</TextButton></p>}
         </div>
       </form>
     );

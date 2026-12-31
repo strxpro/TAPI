@@ -4,7 +4,7 @@ import type { Session } from '../../../api/contract';
 import { feel, PIN, say, windowPath, type Box } from '../../../kit';
 import { calm, lerp, onDraw, smooth, Spring } from '../../../motion';
 import { useT } from '../../../i18n/core';
-import { gate, worlds } from '../../../shell/app';
+import { gate, router, worlds } from '../../../shell/app';
 import { barwa } from '../../../theme';
 import { Account } from './Account';
 import { finish } from './copy';
@@ -18,6 +18,12 @@ export interface StartProps {
   onEnd(): void;
 }
 
+/** Whoever already runs a venue lands on its desk: the one named here is opened over it. */
+async function toVenue(venueId?: string): Promise<void> {
+  if (venueId) return void worlds.enter('biz', { venueId });
+  if ((await worlds.enter('biz')) === 'entered' && router.screen.name !== 'biz.start') router.push('biz.start');
+}
+
 export default function Start({ session, onEnd }: StartProps) {
   const t = useT(finish);
   const box = useRef<HTMLDivElement>(null);
@@ -26,7 +32,6 @@ export default function Start({ session, onEnd }: StartProps) {
   const [inside, setInside] = useState<'have' | 'biz' | null>(null);
   /** Every return to the greeting is a new one: the pin falls again. */
   const [visit, setVisit] = useState(0);
-  const [party, setParty] = useState(false);
   const busy = useRef(false);
   const name = session?.me?.name.trim() || null;
 
@@ -73,12 +78,17 @@ export default function Start({ session, onEnd }: StartProps) {
   };
   return (
     <div ref={box} className="ws" tabIndex={-1}>
-      {part === 'hi' ? <Hi key={visit} name={name} party={party} open={door} onPick={pick} onSkip={(from) => leave(from, asGuest)} />
-        : <Guide onEnd={(from) => leave(from, () => say(t('bye'), { at: 'top' }))} onLeave={(from) => leave(from, asGuest)} onBackOut={() => { feel('cofnij'); setParty(false); greet(); }} />}
+      {part === 'hi' ? <Hi key={visit} name={name} open={door} onPick={pick} onSkip={(from) => leave(from, asGuest)} />
+        : <Guide onEnd={(from) => leave(from, () => say(t('bye'), { at: 'top' }))} onLeave={(from) => leave(from, asGuest)} onBackOut={() => { feel('cofnij'); greet(); }} />}
       {inside ? (
-        <div className="ws-layer ws-inside" {...barwa(DOOR_HUE[inside])}><Account kind={inside} onBackOut={() => { setParty(false); greet(); }} onDone={({ isNew, biz }) => {
-          if (biz) return leave(null, () => void worlds.enter('biz'));
-          setParty(isNew);
+        <div className="ws-layer ws-inside" {...barwa(DOOR_HUE[inside])}><Account kind={inside} onBackOut={greet} onDone={({ isNew, biz, venueId }) => {
+          if (biz) return leave(null, () => void toVenue(venueId));
+          // The registration has already said hello and „Zaczynajmy”.
+          if (isNew) {
+            setInside(null);
+            setDoor(null);
+            return setPart('guide');
+          }
           greet();
         }} /></div>
       ) : null}

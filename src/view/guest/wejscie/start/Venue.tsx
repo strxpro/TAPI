@@ -31,7 +31,9 @@ export function VenueAsk({ value, onType, onMine, onBack }: { value: string; onT
   const long = asked.length >= 2;
   const found = useQuery('venues.list', { q: asked, limit: SHOWN }, { enabled: long, keepPrevious: true });
   const problem = useProblem(found.error);
-  const rows = long && found.status === 'ready' ? found.data.items : [];
+  // The search looks at streets and districts too; here somebody types a name.
+  const named = ({ name }: VenueCard): number => (name.toLowerCase().startsWith(asked.toLowerCase()) ? 0 : name.toLowerCase().includes(asked.toLowerCase()) ? 1 : 2);
+  const rows = long && found.status === 'ready' ? [...found.data.items].sort((a, b) => named(a) - named(b)) : [];
   const none = long && asked === clean && found.status === 'ready' && !rows.length;
   const [picked, setPicked] = useState<VenueCard | null>(null);
   const mine = rows.find(({ id }) => id === picked?.id) ?? null;
@@ -41,7 +43,7 @@ export function VenueAsk({ value, onType, onMine, onBack }: { value: string; onT
   };
   return (
     <Step ask={t('venueAsk')} onBack={onBack} onSubmit={go}
-      foot={<Button arrow disabled={clean.length < 2} onPress={go}>{mine ? t('venueMine', { name: mine.name }) : t('venueAdd', { name: clean })}</Button>}>
+      foot={<Button arrow disabled={clean.length < 2} onPress={go}>{mine ? t('venueMine') : t('venueAdd', { name: clean })}</Button>}>
       <Live label={t('venueLabel')} sample={t('venueSample')} value={value} onChange={(next) => { onType(next); setPicked(null); }} room="132px" most={92} maxLength={TEXT.venueName} autoComplete="organization" autoCapitalize="words" autoCorrect="off" spellCheck={false} enterKeyHint="search" />
       {rows.length ? (
         <ul className="ws-cards" aria-live="polite">{rows.map((venue) => (
