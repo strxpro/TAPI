@@ -2007,7 +2007,7 @@ export interface StandOrder {
   /** To pay: `itemsGrosze + shippingGrosze`. The discount is already taken off. */
   itemsGrosze: Grosze;
   shippingGrosze: Grosze;
-  /** What the plan took off the items, 0 = nothing. */
+  /** How much less than without the plan, the delivery included. 0 = nothing. */
   discountGrosze?: Grosze;
   /** The plan the price was counted for. */
   plan?: PlanId;
@@ -2234,7 +2234,7 @@ export interface AdminBusiness {
   /** Paying or trial venues without a tap for 10 days, the longest silence first: call them. The phone is the public one. */
   quietVenues: (VenueRef & { lastTapAt: Iso | null; phone: string | null })[];
   /** Paid periods that end within 10 days: time for the next invoice. */
-  renewals: { venue: VenueRef; plan: PlanId; until: Iso }[];
+  renewals: { venue: VenueRef; plan: PlanId; until: Iso; /** `false` = the owner said „nie przedłużaj”. */ renew?: boolean }[];
   /** The last 12 months, oldest first. */
   months: { month: string; mrrGrosze: Grosze; paying: number; joined: number; left: number }[];
   guests: { total: number; active30: number; twoPlaces30: number; offersConsent: number };
