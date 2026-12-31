@@ -336,7 +336,7 @@ select pg_temp.no(:A, 'admin.broadcast.send', '{"title":{"pl":"Piwo gratis"},"bo
 select pg_temp.no(:A, 'admin.broadcast.send', '{"title":{},"body":{"pl":"x"},"link":{"to":"venue","venueId":"v-nowy"},"audience":{}}', 'invalid', '{"fields":{"title.pl":"required","link":"unknown"}}');
 select pg_temp.call(:A, 'admin.broadcast.send', jsonb_build_object('title', '{"pl":"Nowe miejsca"}'::jsonb, 'body', '{"pl":"Zobacz mapę"}'::jsonb, 'link', '{"to":"city"}'::jsonb, 'audience', '{"visitedVenueId":"v-mlask"}'::jsonb,
   'sendAt', private.iso(now() + interval '2 days'))) as w \gset
-select pg_temp.yes('kształt wysyłki', pg_temp.keys(:'w', 'id title body link audience status sendAt people pushes opened') and :'w'::jsonb ->> 'status' = 'scheduled');
+select pg_temp.yes('kształt wysyłki', pg_temp.keys(:'w', 'id title body link audience topic status sendAt people pushes opened') and :'w'::jsonb ->> 'status' = 'scheduled');
 select pg_temp.yes('odwołana, dwa razy to samo', pg_temp.call(:A, 'admin.broadcast.cancel', jsonb_build_object('broadcastId', :'w'::jsonb ->> 'id')) = pg_temp.call(:A, 'admin.broadcast.cancel', jsonb_build_object('broadcastId', :'w'::jsonb ->> 'id')));
 begin;
 update public.app_config set value = value || '{"quietFrom":"24:00","quietTo":"00:00"}' where key = 'limits';

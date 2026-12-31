@@ -57,13 +57,16 @@ create table public.handle_holds (
 );
 create index handle_holds_user on public.handle_holds (user_id);
 
-/** Prośby po nicku. `refused` i `taken_back` zostają do końca terminu, żeby odmowy nie dało się poznać po niczym. */
+/**
+ * Prośby po nicku. Zamknięte zostają do końca terminu, żeby odmowy nie dało się poznać po niczym: cofnięcie odmówionej
+ * (`refused_back`) wygląda jak cofnięcie czekającej, a wysłana znowu wygląda jak czekanie i nie wraca do tej drugiej osoby.
+ */
 create table public.friend_asks (
   id      uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.profiles on delete cascade,
   to_id   uuid not null references public.profiles on delete cascade,
   at      timestamptz not null default now(),
-  state   text not null default 'waiting' check (state in ('waiting', 'refused', 'taken_back')),
+  state   text not null default 'waiting' check (state in ('waiting', 'refused', 'taken_back', 'refused_back')),
   unique (user_id, to_id),
   check (user_id <> to_id)
 );
@@ -117,7 +120,7 @@ create or replace function private.viewer() returns uuid
 language plpgsql stable security definer set search_path = '' as $$
 declare s uuid := private.session_id();
 begin
-  if s is not null and not exists (select 1 from auth.sessions x where x.id = s) then
+  if s is not null and not exists (select 1 from auth.sessions x where x.id = s and x.user_id = auth.uid()) then
     return null;
   end if;
   return (select p.id from public.profiles p where p.id = auth.uid());
@@ -278,6 +281,10 @@ begin
   return null;
 end $$;
 create trigger friend_blocks_asks after insert on public.friend_blocks for each row execute function private.block_drops_asks();
+-- Kto mnie prosi, tego też mogę zablokować. Bez tego odmowa wystarczałaby tylko do następnej prośby.
+select pg_temp.patch('public.api_friends_block(jsonb)', 'elsif not private.are_friends(me, who) and not private.share_room(me, who) then',
+  $new$elsif not private.are_friends(me, who) and not private.share_room(me, who)
+    and not exists (select 1 from public.friend_asks x where x.user_id = who and x.to_id = me and x.state <> 'taken_back' and private.ask_open(x.at)) then$new$);
 
 create function private.places_of(who uuid) returns integer
 language sql stable security definer set search_path = '' as $$
@@ -390,7 +397,7 @@ language sql stable security definer set search_path = '' as $$
     when who = me then 'me'
     when private.are_friends(me, who) then 'friend'
     when exists (select 1 from public.friend_asks x where x.user_id = who and x.to_id = me and x.state = 'waiting' and private.ask_open(x.at)) then 'asks'
-    when exists (select 1 from public.friend_asks x where x.user_id = me and x.to_id = who and x.state <> 'taken_back' and private.ask_open(x.at)) then 'asked'
+    when exists (select 1 from public.friend_asks x where x.user_id = me and x.to_id = who and x.state in ('waiting', 'refused') and private.ask_open(x.at)) then 'asked'
     else 'stranger' end;
 $$;
 
@@ -450,11 +457,11 @@ begin
   if state = 'asks' then
     perform private.befriend(me, who);
   elsif state = 'stranger' then
-    if (select count(*) from public.friend_asks x where x.user_id = me and x.state <> 'taken_back' and private.ask_open(x.at)) >= most then
+    if (select count(*) from public.friend_asks x where x.user_id = me and x.state in ('waiting', 'refused') and private.ask_open(x.at)) >= most then
       perform private.over_limit('friend_asks', most);
     end if;
     -- cofnięta i wysłana jeszcze raz: czeka jak przedtem i drugi raz nie dzwoni
-    update public.friend_asks x set state = 'waiting' where x.user_id = me and x.to_id = who and private.ask_open(x.at);
+    update public.friend_asks x set state = case x.state when 'refused_back' then 'refused' else 'waiting' end where x.user_id = me and x.to_id = who and private.ask_open(x.at);
     if not found then
       insert into public.friend_asks as x (user_id, to_id) values (me, who)
       on conflict (user_id, to_id) do update set id = gen_random_uuid(), at = now(), state = 'waiting';
@@ -481,7 +488,7 @@ begin
       from private.asks_to(me) x join public.profiles o on o.id = x.user_id), '[]'),
     -- odmowa wygląda jak czekanie, także tutaj
     'mine', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'person', private.stranger(o.id), 'handle', o.handle, 'at', private.iso(x.at)) order by x.at desc, x.id desc)
-      from public.friend_asks x join public.profiles o on o.id = x.to_id where x.user_id = me and x.state <> 'taken_back' and private.ask_open(x.at)), '[]'));
+      from public.friend_asks x join public.profiles o on o.id = x.to_id where x.user_id = me and x.state in ('waiting', 'refused') and private.ask_open(x.at)), '[]'));
 end $$;
 select private.expose('friends.asks', 'user');
 
@@ -500,7 +507,7 @@ begin
   select x.user_id into who from public.friend_asks x where x.id = ask and x.to_id = me;
   if who is not null then
     perform private.lock_pair(me, who);
-    perform 1 from public.friend_asks x where x.id = ask and x.to_id = me and x.state <> 'taken_back' and private.ask_open(x.at);
+    perform 1 from public.friend_asks x where x.id = ask and x.to_id = me and x.state in ('waiting', 'refused') and private.ask_open(x.at);
   end if;
   if who is null or not found then
     perform private.not_found();
@@ -521,7 +528,7 @@ declare
 begin
   perform private.ok();
   perform private.throttle(me);
-  update public.friend_asks x set state = 'taken_back' where x.id = ask and x.user_id = me and x.state = 'waiting';
+  update public.friend_asks x set state = case x.state when 'waiting' then 'taken_back' else 'refused_back' end where x.id = ask and x.user_id = me and x.state in ('waiting', 'refused');
   return '{"ok":true}';
 end $$;
 select private.expose('friends.cancelAsk', 'user');
@@ -1106,7 +1113,7 @@ select pg_temp.patch('private.may_open_file(text, text)', 'p.id = auth.uid()', '
 /* ─────────────────────────────────────────────── kopia moich danych ── */
 
 select pg_temp.patch('public.api_account_export(jsonb)', '    ''blocked'', (select coalesce(', $new$    'friendRequests', (select coalesce(jsonb_agg(jsonb_build_object('to', private.stranger_name(a.to_id), 'at', private.iso(a.at)) order by a.at), '[]')
-      from public.friend_asks a where a.user_id = me and a.state <> 'taken_back'),
+      from public.friend_asks a where a.user_id = me and a.state in ('waiting', 'refused')),
     'oldHandles', (select coalesce(jsonb_agg(jsonb_build_object('handle', h.handle, 'heldUntil', private.iso(h.until)) order by h.until), '[]') from public.handle_holds h where h.user_id = me),
     'collections', (select coalesce(jsonb_agg(jsonb_build_object('name', c.name, 'updatedAt', private.iso(c.updated_at),
         'venues', (select coalesce(jsonb_agg(v.name order by u.i), '[]') from unnest(c.venue_ids) with ordinality u(id, i) join public.venues v on v.id = u.id)) order by c.updated_at), '[]')

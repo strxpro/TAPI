@@ -48,6 +48,15 @@ export async function meTalk({ ask, no, world }, { v }) {
   await ask('Bartek', 'friends.find', { handle: 'darek_7' });
   await ask('Darek', 'friends.cancelAsk', { askId: mine.id });
   await ask('Darek', 'friends.asks');
+  // Sent again after a refusal it waits for him, and Bartek still does not see it. He may block him all the same.
+  await ask('Darek', 'friends.ask', { handle: 'bartek.z' });
+  await ask('Bartek', 'friends.asks');
+  await no('Bartek', 'friends.block', { personId: 'nie-ma' });
+  await ask('Bartek', 'friends.block', { personId: Darek });
+  await no('Darek', 'friends.ask', { handle: 'bartek.z' });
+  await ask('Darek', 'friends.asks');
+  await ask('Bartek', 'friends.blocked');
+  await ask('Bartek', 'friends.unblock', { personId: Darek });
   // He changes his mind the other way: Bartek asks, and Darek's own request is a yes.
   await ask('Bartek', 'friends.ask', { handle: 'darek_7' });
   await ask('Darek', 'inbox.list', {});

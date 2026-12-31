@@ -15,13 +15,14 @@ import { data } from './hooks';
 import { LiveAuth, reasonFor, type Project, type SessionNeed } from './session';
 import { NOTE, type Notes, type Vault } from './storage';
 
-export { data, useAsk, useCountdown, useMedia, useMutation, useOnline, usePages, useQuery, useSession, useSignIn } from './hooks';
-export type { Ask, Mutation, MutationOptions, Pages, Query, QueryOptions, SignIn } from './hooks';
+export { data, useAsk, useCountdown, useMedia, useMutation, useNewEmail, useOnline, usePages, useQuery, useSession, useSignIn } from './hooks';
+export type { Ask, CodeSteps, Mutation, MutationOptions, Pages, Query, QueryOptions, SignIn } from './hooks';
 export type { Change, Outcome, ReadState } from './client';
 export { useTalk, useTalkDraft, useUnsent, type TalkOptions, type TalkScreen } from './useTalk';
-export { mentionsIn, readersOf, tally, wordsOf, type LocalDraft, type LocalOption, type SendMore, type TalkEvent, type TalkItem } from './talk';
+export { canForward, mentionsIn, readersOf, tally, wordsOf, type LocalDraft, type LocalOption, type SendMore, type TalkEvent, type TalkItem } from './talk';
 export { countPins, districtAt, highlight, metresBetween, minutesByBike, minutesOnFoot, type Here, type PinCounts } from './nearby';
 export { useNearAlert, useNearWatch, type NearSwitch } from './useNear';
+export { listsOnPhone, moveCollections } from './moveCollections';
 export { describeError, useProblem, type Problem } from './errors';
 export type { Lack, SessionNeed } from './session';
 export { ApiError, isApiError } from './contract';

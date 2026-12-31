@@ -399,7 +399,8 @@ export interface FriendAskRow extends Row {
   personId: Id;
   toId: Id;
   at: Iso;
-  state: 'waiting' | 'refused' | 'taken_back';
+  /** `refused_back`: refused, then taken back. For whoever asked it looks exactly like `taken_back`. */
+  state: 'waiting' | 'refused' | 'taken_back' | 'refused_back';
 }
 /** id = a nick somebody has given up. It still waits for them. */
 export interface HandleRow extends Row {

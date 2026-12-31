@@ -34,8 +34,18 @@ Lokal, którego nie ma, odpowiada tak samo jak cudzy: `not_allowed: role`. Baza 
 | Metoda | Kto | | Co robi |
 |---|---|---|---|
 | `session.get` | każdy | czyta | Kim jestem, co jest włączone, ile mam nieprzeczytanych, która godzina na serwerze. |
-| `profile.acceptTerms` | konto, zawsze | zmienia | Akceptacja regulaminu i wieku 16+, osobno zgoda na oferty. Za pierwszym razem także imię. |
-| `profile.update` | konto | zmienia | Imię, zdjęcie, język, zainteresowania, prywatność. |
+| `profile.acceptTerms` | konto, zawsze | zmienia | Akceptacja regulaminu, rok urodzenia (16+), osobno zgoda na oferty. Za pierwszym razem także imię. |
+| `profile.update` | konto | zmienia | Imię, zdjęcie, język, zainteresowania, prywatność, nick, telefon, miasto, rok urodzenia. |
+| `profile.checkHandle` | konto | czyta | Czy nick jest wolny. Nie mówi, czyj jest. |
+| `profile.counts` | konto | czyta | Liczniki w profilu: zapisane, listy, kupony, plany, rezerwacje, miejsca, znajomi. |
+| `profile.wishes` | konto | czyta | O jakie miasta i języki proszę. |
+| `profile.wish` | konto | zmienia | Dopisuje albo cofa taką prośbę. |
+| `collections.list` | konto | czyta | Moje listy miejsc. |
+| `collections.get` | konto | czyta | Jedna lista z kartami lokali. |
+| `collections.save` | konto | zmienia | Nowa lista albo zmiana nazwy i miejsc. |
+| `collections.put` | konto | zmienia | Jedno miejsce do listy albo z listy. |
+| `collections.remove` | konto | zmienia | Usuwa listę. |
+| `collections.import` | konto | zmienia | Przenosi listy z telefonu na konto. |
 | `profile.setOffersConsent` | konto, zawsze | zmienia | Włącza lub cofa zgodę na oferty w telefonie. |
 | `push.register` | konto | zmienia | Ten telefon chce powiadomień. |
 | `push.unregister` | konto, zawsze | zmienia | Ten telefon już nie chce (też przy wylogowaniu). |
@@ -118,7 +128,17 @@ Lokal, którego nie ma, odpowiada tak samo jak cudzy: `not_allowed: role`. Baza 
 | `friends.block` | konto | zmienia | Blokuje osobę, bez informowania jej. |
 | `friends.unblock` | konto | zmienia | Odblokowuje. |
 | `friends.blocked` | konto | czyta | Kogo blokuję. |
-| `friends.ranking` | konto | czyta | Ranking z prawdziwych punktów, tylko wśród znajomych. |
+| `friends.ranking` | konto | czyta | Ranking z prawdziwych punktów, tylko wśród znajomych. Obok liczba miejsc i tytuł. |
+| `friends.invited` | konto | czyta | Kto przyszedł z mojego linku i czy był już gdzieś. |
+| `friends.find` | konto | czyta | Osoba o dokładnie takim nicku. |
+| `friends.ask` | konto | zmienia | Prośba o znajomość po nicku. |
+| `friends.asks` | konto | czyta | Prośby do mnie i moje. |
+| `friends.answer` | konto | zmienia | Przyjmuje prośbę albo odmawia. |
+| `friends.cancelAsk` | konto | zmienia | Cofa moją prośbę. |
+| `friends.badge` | konto | czyta | Liczba na zakładce Znajomi. |
+| `friends.here` | konto | czyta | Kto ze znajomych jest teraz na mieście, i ja. |
+| `friends.endHere` | konto | zmienia | „Już mnie tu nie ma”, we wszystkich rozmowach naraz. |
+| `friends.comeOver` | konto | zmienia | „Idę do ciebie”: „Będę o…” w naszej rozmowie. |
 | `rooms.mine` | konto | czyta | Moje pokoje. |
 | `rooms.create` | konto | zmienia | Zakłada wspólny wieczór. |
 | `rooms.join` | konto | zmienia | Dołącza kodem. |
@@ -165,6 +185,10 @@ Zasady: „Rozmowa” niżej. Jak zbudować ekran: `docs/CZAT.md`.
 | `talks.votePoll` | konto | zmienia | Głos w ankiecie. |
 | `talks.closePoll` | konto | zmienia | Zamyka ankietę. |
 | `talks.setEta` | konto | zmienia | Przesuwa „Będę o” albo mówi „Jestem”. |
+| `talks.search` | konto | czyta | Szuka słów w jednej rozmowie. |
+| `talks.around` | konto | czyta | Wiadomość razem z sąsiednimi: skok do znalezionej. |
+| `talks.photos` | konto | czyta | Wszystkie zdjęcia z rozmowy. |
+| `talks.forward` | konto | zmienia | Podaje wiadomość dalej, do kilku rozmów naraz. |
 
 ### Opinie, zgłoszenia, usunięcie konta
 
@@ -175,8 +199,11 @@ Zasady: „Rozmowa” niżej. Jak zbudować ekran: `docs/CZAT.md`.
 | `reviews.remove` | konto | zmienia | Usuwa swoją opinię. |
 | `reports.create` | każdy | zmienia | Zgłasza treść. Bez konta trzeba podać e-mail. |
 | `account.export` | konto, zawsze | czyta | Wszystkie moje dane w jednym pliku. |
-| `account.delete` | konto, zawsze | zmienia | Naprawdę usuwa konto. |
+| `account.delete` | konto, zawsze | zmienia | Usuwa konto: od razu albo za 30 dni (`when: 'later'`). |
 | `account.keep` | konto, zawsze | zmienia | Cofa zaplanowane usunięcie. |
+| `account.devices` | konto, zawsze | czyta | Gdzie jestem zalogowana. |
+| `account.signOutDevice` | konto, zawsze | zmienia | Wylogowuje jedno z tych urządzeń. |
+| `account.signOutOthers` | konto, zawsze | zmienia | Wylogowuje wszystkie oprócz tego. |
 
 ### Firma: lokal i wizytówka
 
@@ -308,6 +335,7 @@ Zasady: „Rozmowa” niżej. Jak zbudować ekran: `docs/CZAT.md`.
 | `admin.flags.list` | admin | czyta | Przełączniki funkcji. |
 | `admin.flags.set` | admin | zmienia | Włącza lub wyłącza funkcję. |
 | `admin.audit.list` | admin | czyta | Dziennik: kto, co, kiedy. |
+| `admin.wishes.list` | admin | czyta | O jakie miasta i języki proszą ludzie, ile osób. Bez nazwisk. |
 
 ## Kupon
 
@@ -557,6 +585,12 @@ Supabase Realtime może kiedyś przysyłać samo „coś się zmieniło” (bez 
 - „Dodaje Cię do ekipy” z jednej rozmowy przychodzi najwyżej 3 razy na dobę, choćby ktoś dodawał i usuwał w kółko.
 - Kto ma rozmowę otwartą (`talks.sync` w ostatnich 10 sekundach), nie dostaje powiadomienia. Wystarczy zapisywać to raz na 5 sekund, nie przy każdym pytaniu.
 
+**Karty.** Wydarzenie, oferta i moja rezerwacja (`event`, `offer`, `booking` w `talks.send`) to karty, nie kopie: mówią, co jest prawdą teraz. Odwołane wydarzenie, wyprzedana oferta i nieaktualny stolik zmieniają się w rozmowie same, najpóźniej po minucie. Rezerwację wysyła tylko jej właściciel. Druga osoba widzi lokal, dzień, godzinę i liczbę osób. Notatki, telefonu i nazwiska nie widzi.
+
+**Podaj dalej** (`talks.forward`): do `TALK.forwardTo` rozmów naraz, bez autora, z napisem „podane dalej”. Można podać tekst, lokal, plan, wydarzenie i ofertę, a zdjęcie i głosówkę tylko swoje. Ankiety, losowania, „Jestem tu” i rezerwacji podać się nie da. `canForward(message)` mówi to ekranowi, zanim ktoś naciśnie.
+
+**Szukanie** patrzy tylko w jedną rozmowę i tylko w to, co i tak widzę. Bez ogonków, od `TALK.searchMin` liter. Usunięte wiadomości nie wracają.
+
 **Przełączniki.** `friends` wyłącza rozmowy we dwoje, `rooms` ekipy i wieczory, `room_photos` nowe zdjęcia i głosówki. Odpowiedź: `not_allowed: off`.
 
 ## Miasto: obserwowanie, polecanie, „obok”, „blisko”
@@ -590,6 +624,28 @@ Wszystko, co ekrany liczą z odpowiedzi, stoi w `src/view/biz/silnik/`. Liczy si
 - **Przewodnik i pomoc** (`tourOf`, `helpOf`): czy ktoś je już widział, pamięta telefon, nie konto.
 
 **Menu z kilku stron.** Każde zdjęcie to osobne `media.upload(…, 'menu_scan')` i `biz.menu.scan`, na raz najwyżej `MENU_SCAN.pages`. PDF idzie w całości, do `MENU_SCAN.pdfPages` stron i `MENU_SCAN.pdfBytes` bajtów. Szkice skleja `joinDrafts`, liczy je `countDraft`, a `languagesOf` mówi, które języki są gotowe. Język, którego nie ma na karcie, zostaje pusty: nic nie tłumaczymy po cichu. Za długi plik to `invalid: photo too_long`, za ciężki `too_big`, nieczytelny `format`.
+
+## Ja i moi ludzie
+
+**Nick** to 3–20 znaków: małe litery, cyfry, kropka i podkreślenie, na początku litera. Nowy najwyżej raz na `HANDLE.changeDays` dni, zrezygnować można zawsze. Porzuconego nicku nikt inny nie dostanie przez `HANDLE.holdDays` dni, żeby nikt nie udawał poprzedniej osoby. Znajduje tylko cały nick. „Nie ma takiej osoby”, „nie chce być znaleziona” i „zablokowała mnie” wyglądają tak samo. Można pytać `FRIENDS.findsPerHour` razy na godzinę.
+
+**Prośba o znajomość.** Dzwoni raz, wygasa po `FRIENDS.askDays` dniach. Odmowa niczego nie mówi: dla proszącej osoby wygląda jak czekanie, także po cofnięciu i wysłaniu znowu. Gdy proszą obie strony, są znajomymi od razu. Kto mnie prosi, tego mogę też zablokować.
+
+**Rok urodzenia** zastępuje „mam 16 lat”. Sam rok rozstrzyga, oprócz jednego: w roku szesnastych urodzin ekran pyta jeszcze „Masz już skończone 16 lat?” (`oldEnough` oddaje `ask`) i wysyła `age16: true`. Kto zaakceptował regulamin wcześniej, podaje rok przy następnej zmianie regulaminu. Roku nie widzi nikt poza tą osobą.
+
+**Listy miejsc** są na koncie, więc są na każdym telefonie. Najwyżej `COLLECTION.perPerson` list po `COLLECTION.venues` miejsc. Po pierwszym zalogowaniu ekran woła `moveCollections` z `src/view/api`: łączy listy o tej samej nazwie i kasuje kopię z telefonu dopiero, gdy serwer ją ma.
+
+**„Jestem tu” i „Idę do ciebie”.** `friends.here` zbiera żywe „Jestem tu” z moich rozmów. Nikt nie widzi tam więcej niż w samej rozmowie. Po `TALK.hereShownHours` godzinach nikt już nie jest „teraz”. Nowe „Jestem tu” kończy poprzednie. „Idę do ciebie” pisze „Będę o…” do naszej rozmowy, tylko gdy ta osoba nadal tam jest (`expired`).
+
+**Urządzenia.** Lista mówi, jaki to rodzaj telefonu i kiedy ostatnio był używany, co do godziny. Bez adresu, miasta i modelu. Wylogowane urządzenie przy najbliższym pytaniu nie dostaje już nic i nie dostaje powiadomień. Zdjęcie, które miało już otwarte, zobaczy do wygaśnięcia adresu, najwyżej godzinę.
+
+**Adres e-mail.** `changeEmail(nowy)`, potem `confirmEmail(nowy, kod)`. Kod idzie na nowy adres, na stary list, że adres się zmienił. Do wpisania kodu nic się nie zmienia.
+
+**Trzydzieści dni na zmianę zdania.** `account.delete` z `when: 'later'`: nikt mnie nie widzi i nic do mnie nie przychodzi, przyszłe rezerwacje są odwołane. `session.me.deletion.dueAt` mówi, kiedy koniec. `account.keep` przywraca wszystko oprócz rezerwacji. Bez `when` konto znika od razu, jak dotąd.
+
+**Nowości w TAPI** (`news` w `inbox.setPrefs`) są na start wyłączone, włączenie jest zgodą. Admin wysyła je przez `admin.broadcast.send` z `topic: 'news'`, najwyżej raz na `LIMITS.newsEveryDays` dni.
+
+**Kto przyszedł z mojego linku** (`friends.invited`): imię, od kiedy i czy był już w jakimś miejscu. Gdzie i kiedy, nie mówimy. Punktów za to na razie nie ma.
 
 ## Gdy coś się nie uda
 
@@ -687,7 +743,7 @@ Baza i widok sprawdzają tę samą listę (`ALCOHOL`): oferty, relacje, wydarzen
 - Treści rozmów i cudzych słów telefon nie zapisuje. Zapisuje moje niewysłane wiadomości i zaczęty tekst, do wylogowania.
 - Telefon gościa i notatki przy rezerwacji kasujemy 30 dni po niej.
 - Telefon usuwa ze zdjęcia ukryte dane (miejsce i datę zrobienia), zanim je wyśle.
-- Nie ma szukania ludzi. Znajomym zostaje się tylko przez kod albo link.
+- Listy ludzi nie ma. Znajomym zostaje się przez kod, link albo cały nick wpisany litera w literę, i dopiero po zgodzie drugiej osoby.
 - Adres zakrytego zdjęcia z pokoju nie wychodzi z serwera przed czasem. Czasu odsłonięcia nikt nie może przesunąć.
 - Położenie gościa służy do policzenia odległości i znika razem z odpowiedzią.
 - Kto obserwuje lokal, wie tylko ta osoba. Lokal widzi liczbę. Listy obserwujących nie ma też dla admina.
@@ -779,3 +835,8 @@ Plik działa dopiero, gdy metoda go podepnie, i tylko temu, kto go wysłał. Nie
 - **Dopisek** (31.12.2026): plan dnia na wiele dni, 4 metody: `plans.refill`, `plans.options`, `plans.rename`, `plans.today`. Wszystkie nowe pola są nieobowiązkowe, dawne zapisane plany działają.
   - Pytanie: `days`, `firstFrom`, `lastTo`, `who`, `people`, `interests`. Przystanek: rodzaj, dzielnica, dzień, minuty drogi i czym, co sprawdzić u nich. Odpowiedź: lista dni z kosztem i powodem, gdy dzień jest krótszy.
   - W mieście jest 60 prawdziwych atrakcji bez lokalu, bez zmyślonych godzin i cen.
+- **Dopisek** (31.12.2026): ja, znajomi i czat, 28 metod: `profile.checkHandle/counts/wishes/wish`, `collections.*`, `friends.invited/find/ask/asks/answer/cancelAsk/badge/here/endHere/comeOver`, `talks.search/around/photos/forward`, `account.devices/signOutDevice/signOutOthers`, `admin.wishes.list`. Do tego zmiana adresu e-mail (`changeEmail`, `confirmEmail`).
+  - `profile.acceptTerms` pyta o rok urodzenia (`birthYear`) zamiast samego „mam 16 lat”.
+  - Nowe rodzaje wiadomości: `event`, `offer`, `booking`. Starsza aplikacja pokaże neutralną linię.
+  - Nowe powiadomienia: `friend_ask` i `email_changed`. Nowy temat `news`.
+  - `account.export` ma też moje prośby, dawne nicki, listy, życzenia i nowe pola profilu. Wszystko to znika razem z kontem.

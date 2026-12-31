@@ -1,0 +1,7 @@
+{{ $l := printf "%v" .Data.locale }}<!doctype html>
+<html>
+<body style="margin:0;padding:32px 20px;font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:17px;line-height:1.5;color:#111;background:#fff">
+  <p style="margin:0">{{ if eq $l "en" }}Your TAPI account now signs in with {{ .Email }}. This address no longer opens it.{{ else if eq $l "it" }}Ora al tuo account TAPI si accede con {{ .Email }}. Questo indirizzo non lo apre più.{{ else }}Do Twojego konta TAPI wchodzi się teraz przez {{ .Email }}. Ten adres już go nie otwiera.{{ end }}</p>
+  <p style="margin:12px 0 0">{{ if eq $l "en" }}Wasn’t it you? Write to us straight away, the address is in the app and on our page.{{ else if eq $l "it" }}Non sei stato tu? Scrivici subito, l’indirizzo è nell’app e sulla nostra pagina.{{ else }}To nie Ty? Napisz do nas od razu, adres jest w aplikacji i na naszej stronie.{{ end }}</p>
+</body>
+</html>

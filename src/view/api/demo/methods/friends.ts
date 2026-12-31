@@ -7,7 +7,7 @@ import {
 import type { FriendInviteRow, PersonRow, RoomMessageRow, RoomRow, VenueRow } from '../schema';
 import { DAY, HOUR, MINUTE, dateOf, instant, isIso, iso, ms } from '../time';
 import { attachPhoto } from '../rules/files';
-import { areFriends, befriend, blocks, dropAsks, eitherBlocks, friendsOf, unfriend } from '../rules/friends';
+import { areFriends, askOf, befriend, blocks, dropAsks, eitherBlocks, friendsOf, unfriend } from '../rules/friends';
 import { hideEntries, notify, readEntries } from '../rules/notify';
 import { earnedBy, isAsleep, levelFor, needFlag, personView, visitsOf } from '../rules/people';
 import { headOf, isRevealed, leaveRoom, memberId, membersOf, photoView, revealFor, say, shutOut, wipe } from '../rules/rooms';
@@ -174,7 +174,8 @@ export const friends: Handlers = {
     'friends.block'(ctx, { personId }) {
       if (blocks(ctx, ctx.me.id, personId)) return { ok: true };
       if (personId === ctx.me.id) return invalid('personId', 'unknown');
-      if (!areFriends(ctx, ctx.me.id, personId) && !shareRoom(ctx, ctx.me.id, personId)) return notFound();
+      // Whoever asks me can be blocked too: a refusal alone would hold only until the next request.
+      if (!areFriends(ctx, ctx.me.id, personId) && !shareRoom(ctx, ctx.me.id, personId) && (askOf(ctx, personId, ctx.me.id)?.state ?? 'taken_back') === 'taken_back') return notFound();
       unfriend(ctx, ctx.me.id, personId);
       dropAsks(ctx, ctx.me.id, personId);
       ctx.db.put('blocks', { id: `${ctx.me.id}:${personId}`, personId: ctx.me.id, blockedId: personId, at: ctx.at });

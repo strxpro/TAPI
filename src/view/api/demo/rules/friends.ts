@@ -2,7 +2,8 @@
 import type { Id } from '../../contract';
 import { FRIENDS } from '../../../config/business';
 import { overLimit, type Ctx, type UserCtx } from '../context';
-import type { PersonRow } from '../schema';
+import type { FriendAskRow, PersonRow } from '../schema';
+import { DAY, iso } from '../time';
 
 const awake = (ctx: Ctx, id: Id): boolean => ctx.db.get('people', id)?.deletion?.why !== 'chosen';
 /** Somebody whose account waits to be deleted is nobody's friend until they come back. */
@@ -14,6 +15,13 @@ export const eitherBlocks = (ctx: Ctx, a: Id, b: Id): boolean => blocks(ctx, a, 
 
 /** `TalkRow.pair` of these two, whichever comes first. */
 export const pairOf = (a: Id, b: Id): string => [a, b].sort().join('|');
+
+/** After a month a request is as if it never was, whatever the answer. */
+export const askOpen = (ctx: Ctx, row: FriendAskRow): boolean => row.at > iso(ctx.now - FRIENDS.askDays * DAY);
+export const askOf = (ctx: Ctx, from: Id, to: Id): FriendAskRow | undefined => ctx.db.by('friendAsks', 'personId', from).find((row) => row.toId === to && askOpen(ctx, row));
+
+/** Whoever asked sees these two as the same thing: it waits. */
+export const isAsked = ({ state }: FriendAskRow): boolean => state === 'waiting' || state === 'refused';
 
 /** `invitedBy`: whose link it was. */
 export function befriend(ctx: UserCtx, otherId: Id, invitedBy?: Id): void {

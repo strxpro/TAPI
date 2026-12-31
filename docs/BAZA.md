@@ -29,7 +29,7 @@ npx supabase db push --remote
 npx supabase config push
 ```
 
-Ustawia sześciocyfrowy kod i mail po polsku, angielsku i włosku (`supabase/templates/kod.html`). Bez tego Supabase wysyła link i nikt się nie zaloguje.
+Ustawia sześciocyfrowy kod i mail po polsku, angielsku i włosku (`supabase/templates/kod.html`). Bez tego Supabase wysyła link i nikt się nie zaloguje. To samo polecenie włącza zmianę adresu jednym kodem, na nowy adres, i list na stary (`adres.html`).
 
 **Własna poczta jest konieczna.** Wbudowana poczta Supabase pisze tylko do osób z Twojego zespołu, kilka razy na godzinę. Authentication → Emails → SMTP Settings: wpisz dane od dostawcy poczty. Potem Authentication → Rate Limits: podnieś liczbę maili na godzinę.
 
@@ -139,6 +139,19 @@ Plik `0028`. Bez nowych tabel: plan leży w `plans` razem z pytaniem, a atrakcje
 - Układanie to `private.plan_generate`, te same zasady co w pokazie. Zmieniasz zasadę w jednym miejscu, zmień w drugim: `npm test -- plan-zgodnosc` losuje plany i porównuje każdą odpowiedź.
 - Plik wgrywa 60 atrakcji Krakowa. Położenia wpisano ręcznie, dokładność to około 100 metrów. Godziny i ceny uzupełnia człowiek w panelu admina, wtedy zdejmuje „sprawdź u nich”.
 - Szybkość na 1000 lokali: jeden dzień w ułamku sekundy, 60 dni w półtorej. Dłużej niż 3 sekundy baza nie pozwala pytać nikomu bez konta.
+
+## 11. Ja, znajomi i czat, część druga
+
+Pliki `0026` (profil, znajomi, listy, urządzenia, konto) i `0027` (karty, przekazywanie, szukanie, „Jestem tu”). Cztery nowe tabele: `friend_asks` (prośby po nicku), `handle_holds` (porzucone nicki, zajęte jeszcze przez jakiś czas), `collections` (listy miejsc) i `wishes` (o jakie miasto albo język ktoś prosi). Tabel nie czyta nikt z zewnątrz, wszystko kasuje się z kontem.
+
+- **Każde pytanie sprawdza sesję** w `auth.sessions`. Token działa jeszcze do godziny po wylogowaniu, ale baza widzi, że sesji już nie ma, i odmawia. Lista urządzeń bierze się z tej samej tabeli.
+- Kto czeka na usunięcie konta z wyboru (`profiles.deletion_why = 'chosen'`), ten „śpi”: `private.is_asleep`. Powiadomienia i telefony takiej osoby odrzuca wyzwalacz, więc nowa funkcja nie musi o tym pamiętać.
+- Odmówiona prośba zostaje w tabeli do końca terminu. Inaczej dałoby się poznać odmowę po tym, że prośba znikła.
+- Karta w rozmowie trzyma numer wydarzenia, oferty albo rezerwacji, nie jej treść. `private.tend_cards()` co minutę daje nowy numer wiadomościom, których karta się zmieniła, żeby otwarte rozmowy to zobaczyły.
+- Przekazane zdjęcie to ten sam plik. Znika z dysku dopiero, gdy nie pokazuje go żadna wiadomość.
+- Adres e-mail zmienia Supabase. Wyzwalacz na `auth.users` przepisuje go do profilu i zostawia wiadomość w skrzynce.
+- `0026` i `0027` zmieniają starsze funkcje tą samą małą poprawką co `0025` i muszą stać po nim.
+- Sprawdzenie: `npm run test:db -- ja.sql`, `npm test -- backend/telefon` (urządzenia i adres na prawdziwych sesjach), `npm test -- backend/zgodnosc`.
 
 ## Warto wiedzieć
 

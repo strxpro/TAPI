@@ -193,7 +193,8 @@ export function useAsk<M extends ReadName>(method: M): Ask<M> {
 
 /* ═════════════════════════════════════════════════════════════════════ sign-in ═══ */
 
-export interface SignIn {
+/** `T`: whose account it is, or the new address. */
+export interface CodeSteps<T> {
   step: 'email' | 'code';
   /** Where the code went. */
   email: string;
@@ -206,16 +207,43 @@ export interface SignIn {
   /** Also the button "wyślij jeszcze raz": without an address it goes to the same one. True = the code is on its way. */
   send: (email?: string) => Promise<boolean>;
   /** `null` = see `error`. */
-  verify: (code: string) => Promise<Id | null>;
+  verify: (code: string) => Promise<T | null>;
   /** Back to the address. */
   change: () => void;
 }
+export type SignIn = CodeSteps<Id>;
+
+interface CodeKind<T> {
+  /** Where the phone remembers that a code is on its way. */
+  note: string;
+  send(email: string, locale: Locale): Promise<{ resendAt: Iso; shownCode: string | null }>;
+  verify(email: string, code: string): Promise<T>;
+}
+const SIGN_IN: CodeKind<Id> = {
+  note: NOTE.code,
+  send: (email, locale) => data.engine.auth.sendCode(email, locale),
+  verify: async (email, code) => (await data.engine.auth.verifyCode(email, code)).personId,
+};
+const NEW_EMAIL: CodeKind<string> = {
+  note: NOTE.newEmail,
+  send: (email, locale) => data.engine.auth.changeEmail(email, locale),
+  async verify(email, code) {
+    const changed = await data.engine.auth.confirmEmail(email, code);
+    data.invalidate(['session.get', 'account.devices', 'inbox.list']);
+    return changed.email;
+  },
+};
 
 /** The two steps of the sheet: an address, then six digits. Comes back to the digits after a trip to the mail app. */
-export function useSignIn(locale: Locale): SignIn {
+export const useSignIn = (locale: Locale): SignIn => useCode(SIGN_IN, locale);
+/** The same two steps for somebody who is signed in: a new address of the account. `verify` gives it back when it is done. */
+export const useNewEmail = (locale: Locale): CodeSteps<string> => useCode(NEW_EMAIL, locale);
+
+/** `kind` is one of the two above and never changes. */
+function useCode<T>(kind: CodeKind<T>, locale: Locale): CodeSteps<T> {
   type State = Pick<SignIn, 'step' | 'email' | 'shownCode' | 'resendAt' | 'busy' | 'error'>;
   const [state, setState] = useState<State>(() => {
-    const sent = data.notes ? codeToType(data.notes, data.engine.mode) : null;
+    const sent = data.notes ? codeToType(data.notes, data.engine.mode, undefined, kind.note) : null;
     const waiting = sent?.waiting ?? false;
     return {
       step: waiting ? 'code' : 'email', email: sent?.email ?? '', shownCode: (waiting && sent?.shown) || null, busy: null, error: null,
@@ -234,9 +262,9 @@ export function useSignIn(locale: Locale): SignIn {
       busy.current = true;
       setState((before) => ({ ...before, email, busy: 'send', error: null }));
       try {
-        const { resendAt, shownCode } = await data.engine.auth.sendCode(email, locale);
+        const { resendAt, shownCode } = await kind.send(email, locale);
         // The live client keeps this by itself.
-        if (shownCode !== null) void data.notes?.set(NOTE.code, JSON.stringify({ email: email.trim().toLowerCase(), at: Date.now(), shown: shownCode } satisfies Sent));
+        if (shownCode !== null) void data.notes?.set(kind.note, JSON.stringify({ email: email.trim().toLowerCase(), at: Date.now(), shown: shownCode } satisfies Sent));
         setState({ step: 'code', email: email.trim(), shownCode, resendAt, busy: null, error: null });
         return true;
       } catch (error) {
@@ -246,24 +274,24 @@ export function useSignIn(locale: Locale): SignIn {
         busy.current = false;
       }
     },
-    [locale],
+    [kind, locale],
   );
   const verify = useCallback(async (code: string) => {
     if (busy.current) return null;
     busy.current = true;
     setState((before) => ({ ...before, busy: 'verify', error: null }));
     try {
-      const { personId } = await data.engine.auth.verifyCode(latest.current.email, code);
-      if (data.engine.mode === 'demo') void data.notes?.set(NOTE.code, null);
+      const done = await kind.verify(latest.current.email, code);
+      if (data.engine.mode === 'demo') void data.notes?.set(kind.note, null);
       setState((before) => ({ ...before, busy: null }));
-      return personId;
+      return done;
     } catch (error) {
       setState((before) => ({ ...before, busy: null, error: asApiError(error) }));
       return null;
     } finally {
       busy.current = false;
     }
-  }, []);
+  }, [kind]);
   const change = useCallback(() => setState((before) => ({ ...before, step: 'email', shownCode: null, error: null })), []);
   return { ...state, send, verify, change };
 }

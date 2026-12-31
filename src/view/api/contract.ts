@@ -2585,7 +2585,10 @@ export interface Methods {
   /** Both become friends at once. Already friends: returns the friend. My own code: `conflict: already_member`. */
   'friends.accept': W<'user', { code: string }, Friend>;
   'friends.remove': W<'user', { personId: Id }, Ok>;
-  /** Ends the friendship, hides their messages from me and closes my invites and rooms to them. They are not told. */
+  /**
+   * A friend, somebody from a shared room, or somebody whose request I have (also one I refused).
+   * Ends the friendship, hides their messages from me and closes my invites and rooms to them. They are not told.
+   */
   'friends.block': W<'user', { personId: Id }, Ok>;
   'friends.unblock': W<'user', { personId: Id }, Ok>;
   'friends.blocked': R<'user', None, Person[]>;

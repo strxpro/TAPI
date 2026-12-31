@@ -180,11 +180,21 @@ Po otwarciu nie ma serii wibracji za wszystko, co przyszło wcześniej: silnik o
 - Kolor rozmowy nie jest jedyną informacją: mówią też nazwa i zdjęcie.
 - „Jestem tu” zawsze pyta przed wysłaniem i mówi, że punkt zniknie po 24 godzinach.
 
-## Zanim baza i pokaz będą gotowe
+## Karty, dalej, szukanie, zdjęcia
 
-Metody z listy w `src/view/api/demo/building.ts` odpowiadają „To jest teraz wyłączone”. Ekran da się budować już dziś na małym serwerze z `tests/e2e/talk/page.tsx`: skopiuj plik do swojego testu i dopisz wiadomości funkcją `say`.
+| Co | Jak |
+|---|---|
+| wyślij wydarzenie, ofertę, moją rezerwację | `send({ type: 'event', eventId })`, `{ type: 'offer', offerId }`, `{ type: 'booking', bookingId }` |
+| pokaż kartę | `content.event`, `content.offer`, `content.booking`. `null` albo `state` inny niż dobry: karta zostaje i mówi, że już nieaktualne |
+| podaj dalej | przycisk tylko przy `canForward(message)`, potem `useMutation('talks.forward').run({ talkId, messageId, to })`. Do `TALK.forwardTo` rozmów naraz |
+| „podane dalej” | `message.forwarded` |
+| szukaj | `usePages('talks.search', { talkId, text })` od `TALK.searchMin` liter. Podświetlenie: `highlight` z `src/view/api` |
+| skok do znalezionej | najpierw `find(id)`. Gdy odda `null`: `talks.around` i osobny podgląd z sąsiednimi wiadomościami |
+| wszystkie zdjęcia | `usePages('talks.photos', { talkId })`, adres pliku przez `useMedia` |
+| idę do ciebie | `friends.comeOver` przy osobie z `friends.here`. Odmowa `expired`: już jej tam nie ma, odśwież |
+| liczba na zakładce | `friends.badge`: `talks` + `asks`, mocniejsza przy `called` |
 
-Do zrobienia przy nowym ekranie: adresy w `src/view/shell/deeplinks.ts`. Dziś `talk` otwiera ekran wieczoru, a link `/c/<kod>` zakładkę Znajomi.
+Do zrobienia przy nowym ekranie: adresy w `src/view/shell/deeplinks.ts`. Dziś `talk` otwiera ekran wieczoru, a link `/c/<kod>` zakładkę Znajomi. Potrzebny jest jeden ekran na wszystkie rodzaje (`talkId` wystarcza, wieczór ma ten sam numer co pokój) i zaproszenie do ekipy z `talks.preview`. Kto już jest w ekipie, dostaje z `talks.join` tę samą rozmowę.
 
 ## Kto robi resztę silnika
 

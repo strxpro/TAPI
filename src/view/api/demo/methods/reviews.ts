@@ -11,6 +11,7 @@ import { bookingView } from '../rules/bookings';
 import { claimView } from '../rules/coupons';
 import { bizPrefsOf, notifyAdmins, notifyTeam, prefsOf } from '../rules/notify';
 import { flagOn, meView, memberOf, needFlag, visitsOf, isAsleep } from '../rules/people';
+import { isAsked } from '../rules/friends';
 import { memberId } from '../rules/rooms';
 import { canSee, nameOf, placeOf } from '../rules/talks';
 import { isVisibleEvent, maySee, refById, reviewView } from '../rules/venues';
@@ -150,7 +151,7 @@ export const reviews: Handlers = {
           plans: db.by('plans', 'personId', me.id).map(strip),
           reviews: db.by('reviews', 'personId', me.id).map((row) => ({ ...strip(row), venue: name(row.venueId) })),
           friends: db.by('friends', 'personId', me.id).map((row) => ({ name: db.get('people', row.friendId)?.name ?? null, since: row.since })),
-          friendRequests: db.by('friendAsks', 'personId', me.id).filter(({ state }) => state !== 'taken_back').map((row) => ({ to: firstName(db.get('people', row.toId)?.name ?? ''), at: row.at })),
+          friendRequests: db.by('friendAsks', 'personId', me.id).filter(isAsked).map((row) => ({ to: firstName(db.get('people', row.toId)?.name ?? ''), at: row.at })),
           oldHandles: db.by('handles', 'personId', me.id).map(({ id, until }) => ({ handle: id, heldUntil: until })),
           collections: db.by('collections', 'personId', me.id).map((row) => ({ name: row.name, venues: row.venueIds.map(name), updatedAt: row.updatedAt })),
           wishes: db.by('wishes', 'personId', me.id).map(({ kind, value, at }) => ({ kind, value, at })),

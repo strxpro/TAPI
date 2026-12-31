@@ -338,7 +338,7 @@ do $$
 declare f text; r jsonb;
 begin
   for f in select p.proname from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'api\_%' and p.proname !~ '^api_(biz|admin)_' and not has_function_privilege('anon', p.oid, 'execute')
-     and p.proname not in ('api_account_delete', 'api_account_export', 'api_account_keep', 'api_inbox_list', 'api_inbox_mark_read', 'api_profile_accept_terms', 'api_profile_set_offers_consent', 'api_push_unregister') loop
+     and p.proname not in ('api_account_delete', 'api_account_devices', 'api_account_export', 'api_account_keep', 'api_account_sign_out_device', 'api_account_sign_out_others', 'api_inbox_list', 'api_inbox_mark_read', 'api_profile_accept_terms', 'api_profile_set_offers_consent', 'api_push_unregister') loop
     r := pg_temp.call('a1000000-0000-4000-8000-000000000007', substr(f, 5), '{}');
     if r ->> 'error' is distinct from 'not_allowed' or r #>> '{details,reason}' <> 'blocked' then raise 'DZIURA: zablokowany woła %: %', f, r using errcode = 'XX000'; end if;
   end loop;

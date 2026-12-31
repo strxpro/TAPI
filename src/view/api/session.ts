@@ -392,8 +392,8 @@ export function lastCode(notes: Notes, now = Date.now(), note: string = NOTE.cod
 }
 
 /** What the sheet goes on with. A code of the demo means nothing to the real server, and the other way round. */
-export function codeToType(notes: Notes, mode: 'demo' | 'live', now = Date.now()): (Sent & { waiting: boolean }) | null {
-  const sent = lastCode(notes, now);
+export function codeToType(notes: Notes, mode: 'demo' | 'live', now = Date.now(), note: string = NOTE.code): (Sent & { waiting: boolean }) | null {
+  const sent = lastCode(notes, now, note);
   if (!sent || (mode === 'demo') !== (sent.shown !== undefined)) return null;
   return { ...sent, waiting: now - sent.at < CODE_LIFE_MS };
 }

@@ -22,7 +22,7 @@ import {
 import { LIMITS } from '../config/business';
 import type { GateReason } from '../shell/sheets';
 import { SessionGate, broken, lackIn, reasonFor, signedOut, uuid, type Lack } from './session';
-import { Snapshot, type Notes } from './storage';
+import { NOTE, Snapshot, type Notes } from './storage';
 
 /* ═════════════════════════════════════════════════════════════════ small tools ═══ */
 
@@ -248,6 +248,8 @@ export class DataClient {
       this.#unsure.clear();
       // The next person pressing the same button must not get the answer meant for the last one.
       this.#writing.clear();
+      // An address somebody was about to move to is not for the next person on this phone.
+      void this.notes?.set(NOTE.newEmail, null);
     }
     if (before === null && person !== null) {
       // What a stranger may see stays on the screen while it is asked for again, now with a name.
