@@ -53,6 +53,7 @@ Lokal, którego nie ma, odpowiada tak samo jak cudzy: `not_allowed: role`. Baza 
 | `venues.get` | każdy | czyta | Pełna wizytówka. |
 | `venues.menu` | każdy | czyta | Menu lokalu. |
 | `venues.surprise` | każdy | czyta | „Nie wiem”: jedno otwarte miejsce. |
+| `venues.cards` | każdy | czyta | Polecane e-wizytówki: telefon, strona, Instagram, Facebook, profil Google, e-mail. |
 | `events.list` | każdy | czyta | Wydarzenia lokali i miasta. |
 | `events.get` | każdy | czyta | Jedno wydarzenie. |
 | `stories.list` | każdy | czyta | Relacje lokali, nieobejrzane najpierw. |
@@ -182,6 +183,7 @@ Zasady: „Rozmowa” niżej. Jak zbudować ekran: `docs/CZAT.md`.
 | `biz.hours.setToday` | zespół | zmienia | Przełącznik „Zamknięte dziś”. |
 | `biz.photos.add` | właściciel | zmienia | Dodaje zdjęcie. |
 | `biz.photos.arrange` | właściciel | zmienia | Kolejność zdjęć, pierwsze to okładka. |
+| `biz.photos.setLook` | właściciel | zmienia | Jak zdjęcie leży w oknie: środek kadru, przybliżenie, wycinek. |
 | `biz.menu.get` | zespół | czyta | Menu do edycji. |
 | `biz.menu.saveSection` | właściciel | zmienia | Dodaje lub zmienia dział menu. |
 | `biz.menu.removeSection` | właściciel | zmienia | Usuwa dział. |
@@ -678,3 +680,8 @@ Plik działa dopiero, gdy metoda go podepnie, i tylko temu, kto go wysłał. Nie
 
 - **Wersja 1** (30.12.2026): pierwsza zamrożona. Po przeglądzie ekran po ekranie doszły klucze powtórzeń, blokada całego lokalu przy rezerwacji, kody stojaków przed wysyłką, stuknięcie próbne zespołu, dzień pracy od 5:00, podgląd zaproszeń, odnowienia planu, narzędzia pokazu i węższe dane publiczne. Usunięte: logowanie Apple i osobne `clientId`.
 - **Dopisek** (30.12.2026): rozmowy. 26 metod `talks.*`, nowe rodzaje wiadomości, link do ekipy (`/c/<kod>`), cztery nowe powiadomienia, limit `talks`, pliki `talk` i `talk_picture` oraz głosówki. Nic nie znika: `rooms.*` działa jak dotąd. Liczba metod wcześniej mówiła 166, było 168.
+- **Dopisek** (31.12.2026): wygląd zdjęcia i e-wizytówki, dwie metody. Wszystkie nowe pola są nieobowiązkowe.
+  - Zdjęcie może mieć przybliżenie (`zoom`, 1–3), odcień (`hue`, 0–359; `null` = zdjęcie bez wyraźnego koloru) i wycinek (`cut`): tę samą rzecz bez tła, z miejscem w zdjęciu albo z ustawieniem przed oknem. Odcień i kadr liczy telefon przy wysyłaniu zdjęcia. Wycinek to plik PNG albo WebP wysłany jako `cut`; baza trzyma go tak długo jak zdjęcie.
+  - Odcień lokalu: wybrany przez właściciela albo, gdy nic nie wybrał, z pierwszego zdjęcia.
+  - **E-wizytówka pokazuje tylko to, co wpisał lokal**, i datę ostatniej zmiany. `googleProfile` to link podany przez właściciela. Z Google nie bierzemy żadnych danych i nigdzie tak nie piszemy.
+  - **Kolejność polecanych e-wizytówek** jest taka sama dla wszystkich i nie można jej kupić: najpierw otwarte teraz, dalej losowanie, codziennie nowe, każdy lokal z tą samą szansą. Biorą udział lokale widoczne dla gości, które podały choć jeden kontakt. Ekran mówi o tym jednym zdaniem.

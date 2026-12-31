@@ -240,6 +240,7 @@ export const refById = (ctx: Ctx, id: Id): VenueRef | null => {
 export const venueContact = (venue: VenueRow): VenueContact => ({ ...venueRef(venue), address: venue.address, lat: venue.lat, lng: venue.lng, phone: venue.phone });
 
 /** An e-mail only when the owner said that guests may see it. */
+const linksOf = ({ links }: VenueRow): VenueRow['links'] => ({ ...links, googleProfile: links.googleProfile ?? null });
 const guestEmail = (venue: VenueRow): string | null => (venue.emailPublic ? (venue.email ?? null) : null);
 /** Any way at all to reach it: without one there is nothing to put on a visiting card. */
 export const isReachable = (venue: VenueRow): boolean => {
@@ -248,7 +249,7 @@ export const isReachable = (venue: VenueRow): boolean => {
 };
 export const contactCard = (ctx: Ctx, venue: VenueRow, near?: LatLng): ContactCard => ({
   ...venueContact(venue), tagline: venue.tagline, district: venue.district, open: openState(venue, ctx.now), distanceM: near ? Math.round(distanceM(near, venue)) : null,
-  email: guestEmail(venue), links: venue.links, saved: isSaved(ctx, 'venue', venue.id), updatedAt: venue.updatedAt ?? null,
+  email: guestEmail(venue), links: linksOf(venue), saved: isSaved(ctx, 'venue', venue.id), updatedAt: venue.updatedAt ?? null,
 });
 
 export function ratingOf(ctx: Ctx, venueId: Id): VenueCard['rating'] {
@@ -319,7 +320,7 @@ export function venueDetail(ctx: Ctx, venue: VenueRow, near?: LatLng): VenueDeta
     about: venue.about,
     phone: venue.phone,
     email: guestEmail(venue),
-    links: venue.links,
+    links: linksOf(venue),
     photos: venue.photos.slice(0, limitsOf(ctx, venue).photos),
     timezone: venue.timezone,
     week: venue.week,
@@ -365,7 +366,7 @@ export function bizVenue(ctx: Ctx, venue: VenueRow, role: VenueRole): BizVenue {
     phone: venue.phone,
     email: venue.email ?? null,
     emailPublic: venue.emailPublic === true,
-    links: venue.links,
+    links: linksOf(venue),
     priceLevel: venue.priceLevel,
     moods: venue.moods,
     traits: venue.traits ?? [],

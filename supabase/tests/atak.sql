@@ -100,7 +100,7 @@ select pg_temp.yes('w public nikt niczego nie utworzy', not has_schema_privilege
 -- Wszystko, co telefon może zawołać. Lista pisana ręcznie: nowa otwarta funkcja ma tu boleć.
 select pg_temp.yes('anonim woła tylko: ' || (select string_agg(p.proname, ' ' order by p.proname) from pg_proc p where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and has_function_privilege('anon', p.oid, 'execute')),
   (select string_agg(p.proname, ' ' order by p.proname) from pg_proc p where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and has_function_privilege('anon', p.oid, 'execute')) =
-  'api_bookings_slots api_coupons_list api_events_get api_events_list api_invites_preview api_plans_fit api_plans_generate api_plans_get api_plans_swaps api_reports_create api_reviews_list api_session_get api_stories_list api_stories_seen api_talks_preview api_tap_preview api_venues_get api_venues_list api_venues_menu api_venues_pins api_venues_surprise');
+  'api_bookings_slots api_coupons_list api_events_get api_events_list api_invites_preview api_map_stats api_plans_fit api_plans_generate api_plans_get api_plans_swaps api_reports_create api_reviews_list api_search_suggest api_session_get api_stories_list api_stories_seen api_talks_preview api_tap_preview api_venues_cards api_venues_get api_venues_list api_venues_menu api_venues_nearby api_venues_pins api_venues_surprise');
 select pg_temp.yes('poza api_* zalogowany woła tylko te trzy', (select string_agg(p.proname, ' ' order by p.proname) from pg_proc p
    where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and p.proname not like 'api\_%' and has_function_privilege('authenticated', p.oid, 'execute'))
   = 'edge_menu_scan_begin may_open_file may_upload');
