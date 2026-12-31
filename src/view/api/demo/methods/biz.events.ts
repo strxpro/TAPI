@@ -1,5 +1,5 @@
 /** Events: the same rules for a venue and for the city. */
-import type { CityEventInput, EventInput, NewPhoto } from '../../contract';
+import type { CityEventInput, EventInput, NewPhoto, TownRef } from '../../contract';
 import { EVENT_KINDS, LIMITS, TEXT } from '../../../config/business';
 import { Check, forUsers, newId, notAllowed, notFound, overLimit, page, type Ctx, type Handlers, type UserCtx } from '../context';
 import type { EventRow, VenueRow } from '../schema';
@@ -44,12 +44,13 @@ export function saveEvent(ctx: UserCtx, venue: VenueRow | null, id: string | und
   const priceGrosze = input.priceGrosze === null || input.priceGrosze === undefined ? null : check.int('priceGrosze', input.priceGrosze, 0, 10_000_000);
   const ticketUrl = checkLink(check, 'ticketUrl', input.ticketUrl);
   let where: EventRow['place'] = null;
+  let town: TownRef | null = null;
   if (!venue) {
     where = {
       name: check.text('place.name', place?.name, TEXT.venueName, { required: true }), address: check.text('place.address', place?.address, TEXT.address, { required: true }),
       lat: place?.lat ?? NaN, lng: place?.lng ?? NaN,
     };
-    checkPin(check, where);
+    town = checkPin(check, where);
   }
   check.done();
   refuseAlcohol({ title, about });
@@ -62,7 +63,7 @@ export function saveEvent(ctx: UserCtx, venue: VenueRow | null, id: string | und
   }
   return ctx.db.put('events', {
     id: old?.id ?? newId(ctx), venueId: venue?.id ?? null, title, about, kind: input.kind, startsAt: input.startsAt, endsAt, priceGrosze, ticketUrl,
-    cover: newPhoto(ctx, 'cover', input.cover, 'event', old?.cover ?? null), place: where, cancelled: false, createdAt: old?.createdAt ?? ctx.at, removedAt: null,
+    cover: newPhoto(ctx, 'cover', input.cover, 'event', old?.cover ?? null), place: where, ...(town && { town }), cancelled: false, createdAt: old?.createdAt ?? ctx.at, removedAt: null,
   });
 }
 

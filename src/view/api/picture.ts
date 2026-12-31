@@ -1,5 +1,5 @@
 /** A clean picture for both engines. Apart from the live one, so the demo does not bring the database client along. */
-import { LIMITS, MENU_SCAN } from '../config/business';
+import { LIMITS, LOGO, MENU_SCAN } from '../config/business';
 import { ApiError, type NewPhoto, type PhotoCut } from './contract';
 import { FIT_EDGE, placeOf, thingIn } from './cutout';
 import { TINT_EDGE, tintOf, type Pixels } from './tint';
@@ -16,6 +16,8 @@ export type Drawn = Omit<NewPhoto, 'ref' | 'cut'> & { blob: Blob };
 export interface DrawOptions {
   /** A thing without its background: transparency stays, the empty edges go. Without transparency: `invalid`. */
   cut?: boolean;
+  /** The sign of a venue: a square of at most `LOGO.px`, transparency stays. */
+  logo?: boolean;
   edge?: number;
   /** JPEG, tried one by one until the file is small enough. */
   quality?: readonly number[];
@@ -44,14 +46,14 @@ const encode = (canvas: HTMLCanvasElement, type: string, quality: number): Promi
  * Draws the picture again as a JPEG of at most 2000 px. What the camera hid in the file (place, date, phone)
  * is not drawn, so it never leaves the phone. Counts at once the colour of the picture and where a window should look.
  */
-export async function redraw(file: Blob, { cut = false, edge = MAX_EDGE, quality = [0.82, 0.68, 0.5] }: DrawOptions = {}): Promise<Drawn> {
+export async function redraw(file: Blob, { cut = false, logo = false, edge = MAX_EDGE, quality = [0.82, 0.68, 0.5] }: DrawOptions = {}): Promise<Drawn> {
   const image = await createImageBitmap(file).catch(() => {
     throw refused('format');
   });
   try {
-    const { canvas, blob } = await (cut ? drawThing(image) : drawPhoto(image, edge, quality));
+    const { canvas, blob } = await (logo ? drawLogo(image) : cut ? drawThing(image) : drawPhoto(image, edge, quality));
     const small = paint(canvas, TINT_EDGE).pixels();
-    return { blob, width: canvas.width, height: canvas.height, color: averageColor(small), ...tintOf(small) };
+    return { blob, width: canvas.width, height: canvas.height, color: logo ? plateOf(small) : averageColor(small), ...tintOf(small) };
   } finally {
     image.close();
   }
@@ -81,6 +83,46 @@ async function drawThing(image: ImageBitmap): Promise<{ canvas: HTMLCanvasElemen
     const blob = await encode(canvas, 'image/webp', CUT.quality);
     if (blob) made = { canvas, blob };
     if (blob && blob.size <= CUT.bytes) break;
+  }
+  if (!made) throw broken();
+  return made;
+}
+
+/** The colour behind a sign that does not fill its frame yet. */
+const plateOf = (pixels: Pixels): string => {
+  const back = backdropOf(pixels);
+  return back && back !== 'transparent' ? back : averageColor(pixels);
+};
+/** One colour behind the whole sign, `transparent`, or `null` when the corners differ: that is a photograph. */
+export function backdropOf({ data, width, height }: Pixels): string | null {
+  const corners = [0, width - 1, (height - 1) * width, height * width - 1].map((at) => [0, 1, 2, 3].map((part) => data[at * 4 + part] ?? 0));
+  if (corners.every(([, , , alpha = 0]) => alpha < 16)) return 'transparent';
+  const [first = []] = corners;
+  if (corners.some((one) => (one[3] ?? 0) < 240 || one.some((part, i) => Math.abs(part - (first[i] ?? 0)) > 24))) return null;
+  return `#${first.slice(0, 3).map((part) => part.toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** A wide sign gets room above and below in its own colour, so no letter is lost. A photograph loses its sides instead. */
+async function drawLogo(image: ImageBitmap): Promise<{ canvas: HTMLCanvasElement; blob: Blob }> {
+  const { width: w, height: h } = image;
+  const back = backdropOf(paint(image, TINT_EDGE).pixels());
+  const side = back ? Math.max(w, h) : Math.min(w, h);
+  let made: { canvas: HTMLCanvasElement; blob: Blob } | null = null;
+  for (const edge of [LOGO.px, LOGO.px / 2]) {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = Math.max(1, Math.round(Math.min(edge, side)));
+    const brush = canvas.getContext('2d');
+    if (!brush) throw broken();
+    const scale = canvas.width / side;
+    brush.imageSmoothingQuality = 'high';
+    if (back && back !== 'transparent') {
+      brush.fillStyle = back;
+      brush.fillRect(0, 0, canvas.width, canvas.width);
+    }
+    brush.drawImage(image, ((side - w) / 2) * scale, ((side - h) / 2) * scale, w * scale, h * scale);
+    const blob = await encode(canvas, 'image/webp', CUT.quality);
+    if (blob) made = { canvas, blob };
+    if (blob && blob.size <= LOGO.maxBytes) break;
   }
   if (!made) throw broken();
   return made;

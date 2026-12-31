@@ -1,5 +1,5 @@
 import { LIMITS, QUEUE_DUE_HOURS, REPORT_REASONS, TERMS, TEXT } from '../../../config/business';
-import type { ReportTarget } from '../../contract';
+import type { ReportTarget, SocialTarget } from '../../contract';
 import { firstName } from '../../talk';
 import {
   Check, count, ensureBelow, fail, forUsers, newId, newest, notAllowed, notFound, page, type Ctx, type Handlers,
@@ -25,7 +25,7 @@ export function enqueue(ctx: Ctx, kind: QueueRow['kind'], refId: string, about: 
 }
 
 /** Does the reported thing exist for the person who reports it? */
-function canReport(ctx: Ctx, target: ReportTarget, id: string): boolean {
+function canReport(ctx: Ctx, target: ReportTarget | SocialTarget, id: string): boolean {
   const { db, me } = ctx;
   const seen = (venueId: string): boolean => {
     const venue = db.get('venues', venueId);
@@ -58,11 +58,15 @@ function canReport(ctx: Ctx, target: ReportTarget, id: string): boolean {
       const row = db.get('roomPhotos', id);
       return row !== undefined && me !== null && db.get('roomMembers', memberId(row.roomId, me.id)) !== undefined;
     }
+    case 'moment':
+    case 'capsule_thing':
+    case 'group':
+      return false;
     case 'person':
       return me !== null && me.id !== id && db.get('people', id) !== undefined && (db.get('friends', `${me.id}:${id}`) !== undefined || shareRoom(ctx, me.id, id));
   }
 }
-const TARGETS: readonly ReportTarget[] = ['venue', 'offer', 'event', 'story', 'review', 'room_message', 'room_photo', 'person'];
+const TARGETS: readonly (ReportTarget | SocialTarget)[] = ['venue', 'offer', 'event', 'story', 'review', 'room_message', 'room_photo', 'person', 'moment', 'capsule_thing', 'group'];
 
 export const reviews: Handlers = {
   'reviews.list'(ctx, args) {

@@ -7,7 +7,8 @@
  * life of the view: live, or the demo with the "Pokaz" mark. Changing the engine starts the view again, so
  * sample data and real data can never meet on one screen.
  */
-import { app, boot, native, notify, on, storage, vault } from '../feel/bridge';
+import { providersFor } from '../config/login';
+import { app, boot, login, native, notify, on, storage, vault } from '../feel/bridge';
 import type { GateReason } from '../shell/sheets';
 import { leave, leftByChoice } from './goodbye';
 import type { Api, CallArgs, MethodName, ResultOf, Session } from './contract';
@@ -22,9 +23,13 @@ export { useTalk, useTalkDraft, useUnsent, type TalkOptions, type TalkScreen } f
 export { canForward, mentionsIn, readersOf, tally, wordsOf, type LocalDraft, type LocalOption, type SendMore, type TalkEvent, type TalkItem } from './talk';
 export { countPins, districtAt, highlight, metresBetween, minutesByBike, minutesOnFoot, type Here, type PinCounts } from './nearby';
 export { useNearAlert, useNearWatch, type NearSwitch } from './useNear';
+export { TOWNS_CREDIT, useTown, useTownLocale, useTownSearch, type TownInUse } from './towns/useTown';
+export type { TownFound, TownSource } from './towns/choice';
+export { currencyIn, FIRST_TOWN } from './towns/first';
 export { listsOnPhone, moveCollections } from './moveCollections';
 export { describeError, useProblem, type Problem } from './errors';
 export type { Lack, SessionNeed } from './session';
+export { suggestedName, useProviders, useWays, type Providers, type ProviderTrouble, type Ways } from './useProviders';
 export { ApiError, isApiError } from './contract';
 export { toUtc, toVenueTime, venueToday, isRealTime, type VenueTime } from './time';
 
@@ -112,7 +117,10 @@ async function choose(project: Project | null, demo: StartOptions['demo']): Prom
   };
   if (!project) return pretend('not_configured');
   if (notes.get(NOTE.engine) === 'demo') return pretend('chosen');
-  const auth = new LiveAuth({ ...project, vault: secret, notes, toServer: (at) => data.toServer(at) });
+  const auth = new LiveAuth({
+    ...project, vault: secret, notes, toServer: (at) => data.toServer(at),
+    login: { ...login, providers: providersFor(boot.platform), open: (url, back) => login.open(url, back), onReturn: (listener) => on('login', ({ url }) => listener(url)) },
+  });
   // The client of the server is not even read by the phone in the demo.
   const { createLive } = await import('./live');
   const live = createLive({ ...project, auth });

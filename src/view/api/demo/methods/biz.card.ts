@@ -1,7 +1,7 @@
 /** The card of the venue: getting it checked, data, hours, photos and the menu. */
 import type { HoursException, Id, MenuItem, MenuItemInput, MenuSection, VenuePatch } from '../../contract';
-import { ALLERGENS, LIMITS, LINK_HOSTS, MOODS, TEXT, TRAIT, TRAITS, VENUE_KINDS, findAlcohol } from '../../../config/business';
-import { Check, fail, forUsers, newId, notAllowed, notFound, overLimit, uniq, type Ctx, type Handlers, type UserCtx } from '../context';
+import { ALLERGENS, LIMITS, LINK_HOSTS, LOGO, MOODS, TEXT, TRAIT, TRAITS, VENUE_KINDS, findAlcohol } from '../../../config/business';
+import { Check, fail, forUsers, invalid, newId, notAllowed, notFound, overLimit, uniq, type Ctx, type Handlers, type UserCtx } from '../context';
 import type { VenueRow } from '../schema';
 import { isDate, dateOf, isTime, ms, workDayOf } from '../time';
 import { bookingVars } from '../rules/bookings';
@@ -13,7 +13,7 @@ import { hasHours } from '../rules/hours';
 import { notify } from '../rules/notify';
 import { bizVenue, limitsOf } from '../rules/venues';
 import { enqueue } from './reviews';
-import { checkApplication, checkPin, checkWeek } from './venues';
+import { checkApplication, checkPin, checkWeek, standingAt } from './venues';
 import {
   auditVenue, checkLink, checkOverlaps, checkWeekOverlaps, closeMatters, eventsAhead, newPhoto, venueOf,
 } from './biz.shared';
@@ -146,7 +146,7 @@ function withPending(ctx: UserCtx, venue: VenueRow, change: Partial<VenueRow>): 
   const any = CHECKED.some((key) => pending[key] !== null);
   if (!any) closeMatters(ctx, venue.id, ['venue_change']);
   else if (!ctx.db.by('queue', 'refId', venue.id).some((row) => row.open && row.kind === 'venue_change')) enqueue(ctx, 'venue_change', venue.id);
-  return { ...now, pendingChange: any ? pending : null };
+  return { ...now, ...(now.lat !== undefined && now.lng !== undefined && standingAt({ lat: now.lat, lng: now.lng })), pendingChange: any ? pending : null };
 }
 
 function checkExceptions(ctx: Ctx, venue: VenueRow, days: HoursException[]): HoursException[] {
@@ -276,6 +276,17 @@ export const card: Handlers = forUsers({
     const photos = photoIds.flatMap((id) => venue.photos.find((photo) => photo.id === id) ?? []);
     if (photos.length !== photoIds.length || new Set(photoIds).size !== photoIds.length) return fail('conflict', { reason: 'changed', id: null });
     return edit(ctx, venue.id, { photos }).photos;
+  },
+  'biz.logo.set'(ctx, { venueId, logo }) {
+    const venue = venueOf(ctx, { venueId });
+    if (logo === undefined) return invalid('logo', 'required');
+    const old = venue.logo ?? null;
+    if (logo !== null && logo.ref === old?.ref) return view(ctx, venue.id);
+    const next = logo && attachPhoto(ctx, 'logo', logo, 'logo');
+    if (next && (next.width !== next.height || next.width > LOGO.px)) return invalid('logo.ref', 'format');
+    edit(ctx, venue.id, { logo: next });
+    if (old) ctx.db.remove('uploads', old.ref);
+    return view(ctx, venue.id);
   },
   'biz.photos.setLook'(ctx, { venueId, photoId, ...look }) {
     const venue = venueOf(ctx, { venueId });

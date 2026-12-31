@@ -2,7 +2,7 @@
  * The phone's side of the bridge for a plain browser: `npm run demo` and a stand opened by a guest
  * without the app. It answers the same calls with what the web offers and says plainly what it cannot do.
  */
-import { isAllowedOutside, mapsUrl, openedLink } from '../../bridge/links';
+import { isAllowedOutside, loginReturn, mapsUrl, openedLink } from '../../bridge/links';
 import { PatternPlayer, readPattern, type HapticStep, type SoundName } from '../../bridge/pattern';
 import {
   BridgeError,
@@ -97,7 +97,19 @@ export function browserBoot(): Boot {
       camera: Boolean(navigator.mediaDevices?.getUserMedia),
       voice: canRecord(),
     },
+    loginBack: /^https?:$/.test(window.location.protocol) ? `${window.location.origin}${window.location.pathname}?auth=` : null,
   };
+}
+
+/** Here the page of Google or Apple takes the place of the whole app, and coming back starts it again with an answer in the address. */
+function backFromLogin(): string | null {
+  const answer = new URLSearchParams(window.location.search);
+  const word = answer.get('auth');
+  if (word === null) return null;
+  answer.delete('auth');
+  // A code stays neither in the history nor in what somebody copies.
+  window.history.replaceState(window.history.state, '', window.location.pathname);
+  return loginReturn(`tapi://auth/${word}?${answer}`);
 }
 
 type Emit = <E extends EventName>(name: E, payload: Events[E]) => void;
@@ -120,6 +132,8 @@ export function connectBrowser(to: Emit): void {
     const covered = visible.scale > 1.01 ? 0 : window.innerHeight - visible.height;
     emit('keyboard', { height: covered > 120 ? Math.round(covered) : 0, ms: 0 });
   });
+  const login = backFromLogin();
+  if (login) emit('login', { url: login });
 }
 
 /* ───────────────────────────────────────────────────────── touch and sound ── */
@@ -412,6 +426,13 @@ export const browserHandlers: { [M in Method]: (params: ParamsOf<M>) => ResultOf
   },
 
   'open.url': ({ url }) => openOutside(url),
+  'login.open'({ url }) {
+    if (!isAllowedOutside(url)) throw new BridgeError('invalid', 'address not allowed');
+    window.location.assign(url);
+    // This page is on its way out, unless the person comes straight back with the button of the browser.
+    return new Promise((resolve) => window.addEventListener('pageshow', () => resolve({ status: 'closed' }), { once: true }));
+  },
+  'login.close': () => null,
   'open.maps': ({ lat, lng }) => openOutside(mapsUrl('web', lat, lng)),
   'open.settings'() {
     throw unavailable('settings');

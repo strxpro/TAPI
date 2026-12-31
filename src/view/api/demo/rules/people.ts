@@ -1,8 +1,9 @@
 /** Accounts, points and the settling of things whose time has passed. */
-import type { FlagKey, Flags, Id, LevelProgress, Me, Person, Points, Streak, VenueRole } from '../../contract';
+import type { FlagKey, Flags, Id, LevelProgress, Me, Person, Points, Streak, TownRef, VenueRole } from '../../contract';
 import { LEVELS, POINTS } from '../../../config/business';
 import type { LedgerRow, MemberRow, PersonRow, TapRow } from '../schema';
 import { notAllowed, type Ctx } from '../context';
+import { inTown } from '../towns';
 import { DAY, addDays, dateOf, daysBetween, instant, iso, mondayOf, ms } from '../time';
 
 export const DELETED_NAME = '—';
@@ -24,6 +25,7 @@ export const meView = (row: PersonRow, termsVersion: string): Me => ({
   handle: row.handle ?? null,
   phone: row.phone ?? null,
   city: row.city ?? null,
+  town: row.town ?? null,
   birthYear: row.birthYear ?? null,
 });
 
@@ -52,8 +54,14 @@ const sum = (rows: readonly LedgerRow[]): Points => rows.reduce((total, row) => 
 
 export const balanceOf = (ctx: Ctx, personId: Id): Points => sum(ctx.db.by('ledger', 'personId', personId));
 /** From taps alone; `since` for the ranking of a month. */
-export const earnedBy = (ctx: Ctx, personId: Id, since = ''): Points =>
-  sum(ctx.db.by('ledger', 'personId', personId).filter((row) => FROM_TAPS.has(row.reason) && row.at >= since));
+/** Did it happen in this town? Without a town everything did. */
+export function isIn(ctx: Ctx, venueId: Id | null, town: TownRef | null | undefined): boolean {
+  if (!town) return true;
+  const venue = venueId === null ? undefined : ctx.db.get('venues', venueId);
+  return venue !== undefined && inTown(venue, town);
+}
+export const earnedBy = (ctx: Ctx, personId: Id, since = '', town?: TownRef | null): Points =>
+  sum(ctx.db.by('ledger', 'personId', personId).filter((row) => FROM_TAPS.has(row.reason) && row.at >= since && isIn(ctx, row.venueId, town)));
 
 export function levelFor(earned: Points): LevelProgress {
   const reached = LEVELS.filter(({ from }) => earned >= from);

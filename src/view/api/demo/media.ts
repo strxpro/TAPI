@@ -22,7 +22,7 @@ type Shrunk = Omit<NewPhoto, 'ref' | 'cut' | 'focal'> & Partial<Pick<NewPhoto, '
 export type ShrinkPhoto = (file: Blob, purpose: UploadPurpose) => Promise<Shrunk>;
 
 const shrinkInBrowser: ShrinkPhoto = async (file, purpose) => {
-  const { blob, ...photo } = await redraw(file, { cut: purpose === 'cut', edge: EDGE, quality: [0.72] });
+  const { blob, ...photo } = await redraw(file, { cut: purpose === 'cut', logo: purpose === 'logo', edge: EDGE, quality: [0.72] });
   return { dataUrl: await dataUrlOf(blob, blob.type), ...photo };
 };
 

@@ -3,10 +3,10 @@ import type {
   CityId, WishKind,
   Audience, BizNotifyPrefs, BookingSettings, BookingStatus, BroadcastLink, Broadcast, ClaimStatus, DateKey, DecisionReason, EventCard,
   EventKind, FlagKey, Grosze, HHmm, HoursException, Id, InterestId, InvoiceData, Iso, L10n, LedgerReason, Locale, MediaRef, MenuSection,
-  LatLng, Mood, Notification, NotifyPrefs, OfferAudience, OfferKeep, OfferReward, OfferWindow, Period, Photo, PlanId, PlanPlaceRef, PlanRequest, Points, Privacy, QueueKind,
-  ReactionKey, ReportReason, ReportTarget, Spot, StandDesign, StandOrderStatus, StickerKey, Address, Statement, TalkEffect, TalkInfo, TalkKind,
+  LatLng, Mood, Notification, NotifyPrefs, OfferAudience, OfferKeep, OfferReward, OfferWindow, Period, Photo, PlanId, PlanPlaceRef, PlanRequest, Points, Privacy, Provider, QueueKind,
+  ReactionKey, ReportReason, ReportTarget, SocialTarget, Spot, StandDesign, StandOrderStatus, StickerKey, Address, Statement, TalkEffect, TalkInfo, TalkKind,
   TalkMention, TalkNight, TalkPollTopic, TalkSign, TalkTheme, TapResult, UploadPurpose, VenueApplication, VenueKind, VenueLinks, VenueRole,
-  VenueStatus, VenueTrait, Voice, AuditEntry, WeekHours,
+  Town, TownRef, VenueStatus, VenueTrait, Voice, AuditEntry, WeekHours,
 } from '../contract';
 
 export interface Row {
@@ -41,7 +41,13 @@ export interface PersonRow extends Row {
   handleAt?: Iso;
   phone?: string | null;
   city?: CityId | null;
+  /** The whole town, so that reading an account needs no list of towns. */
+  town?: Town | null;
   birthYear?: number | null;
+  /** Google and Apple. Left out = none. */
+  ways?: { provider: Provider; email: string; since: Iso }[];
+  /** The account was made with one of them and stands on nothing else. */
+  noCode?: boolean;
 }
 /** One row, id 'me': who is signed in on this phone. */
 export interface SessionRow extends Row {
@@ -83,6 +89,8 @@ export interface VenueRow extends Row {
   lat: number;
   lng: number;
   timezone: string;
+  /** Left out = Kraków. */
+  town?: TownRef;
   phone: string | null;
   links: VenueLinks;
   priceLevel: 1 | 2 | 3 | null;
@@ -94,6 +102,7 @@ export interface VenueRow extends Row {
   /** Chosen by the owner. Left out or `null` = that of the first photo. */
   hue?: number | null;
   photos: Photo[];
+  logo?: Photo | null;
   week: WeekHours;
   exceptions: HoursException[];
   /** The working day closed with „Zamknięte dziś”. */
@@ -320,6 +329,8 @@ export interface EventRow extends Row {
   cover: Photo | null;
   /** Only for events of the city; an event of a venue stands where the venue stands. */
   place: EventCard['place'] | null;
+  /** Of the pin, only for events of a city. Left out = Kraków. */
+  town?: TownRef;
   cancelled: boolean;
   createdAt: Iso;
   removedAt: Iso | null;
@@ -566,7 +577,7 @@ export interface ReviewRow extends Row {
   reply: { text: string; at: Iso } | null;
 }
 export interface ReportRow extends Row {
-  target: ReportTarget;
+  target: ReportTarget | SocialTarget;
   targetId: Id;
   reason: ReportReason;
   message: string;
@@ -590,7 +601,10 @@ export interface QueueRow extends Row {
   closedAt: Iso | null;
 }
 
-export interface SpotRow extends Row, Omit<Spot, 'id'> {}
+export interface SpotRow extends Row, Omit<Spot, 'id' | 'town'> {
+  /** Left out = Kraków. */
+  town?: TownRef;
+}
 export interface FlagRow extends Row {
   id: FlagKey;
   on: boolean;

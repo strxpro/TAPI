@@ -32,6 +32,32 @@ export function mapsUrl(platform: 'ios' | 'android' | 'web', lat: number, lng: n
     : `https://www.google.com/maps/dir/?api=1&destination=${point}&travelmode=walking`;
 }
 
+/** How a trip to the page of Google or Apple ends: our address, a word only the view knows, and what they say. */
+const WORD = '[A-Za-z0-9_-]{20,64}';
+const HOME = '(?:tapi:\\/\\/|exps?:\\/\\/[^?#]+?\\/--\\/)auth\\/';
+const RETURN = new RegExp(`^${HOME}(${WORD})(\\?[^#]*)?(?:#.*)?$`, 'i');
+
+/** "tapi://auth/<word>?code=…", whoever opened us with it: whether the word is ours is decided by the view. `null` = something else. */
+export function loginReturn(url: string | null): string | null {
+  if (!url || url.length > 4096) return null;
+  const [, word, answer] = RETURN.exec(url) ?? [];
+  return word ? `tapi://auth/${word}${answer ?? ''}` : null;
+}
+
+/**
+ * The part of our return address before the word, from what Expo makes for this build. `null` in Expo Go on a home network:
+ * the sign-in server sends nobody back to a bare number such as 192.168.0.5. Through `expo start --tunnel` it does.
+ */
+export function loginHome(made: string): string | null {
+  if (!new RegExp(`^${HOME}$`, 'i').test(made)) return null;
+  const host = /^exps?:\/\/(\[|[^/:]+)/i.exec(made)?.[1];
+  return host === '[' || (host && /^[\d.]+$/.test(host)) ? null : made;
+}
+
+/** Only our own address, and with a word at the end. */
+export const isLoginBack = (address: string, home: string | null): boolean =>
+  home !== null && address.startsWith(home) && new RegExp(`^${WORD}$`).test(address.slice(home.length));
+
 /**
  * Turns any address the system opened us with into "tapi://<letter>/<code>".
  * Expo Go wraps it: exp://192.168.0.5:8081/--/s/BR7K2XQM, and a hosted project may have a folder or a channel

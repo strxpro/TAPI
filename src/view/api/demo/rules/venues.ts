@@ -1,11 +1,13 @@
 /** A venue as the guest, its team and lists see it. */
 import type {
   BizVenue, BizVenueRef, ContactCard, EventCard, EventDetail, Id, Iso, LatLng, Offer, OfferStatus, PlanId, PlanLimits, Review, Story, VenueCard, VenueContact,
-  VenueDetail, VenueRef, VenueRole,
+  TownRef, VenueDetail, VenueRef, VenueRole,
 } from '../../contract';
-import { BOOKING, CITY, COUPON, FRESH, PLANS, POPULAR, REMIND, TAP } from '../../../config/business';
+import { currencyIn } from '../../towns/first';
+import { BOOKING, COUNTRIES, COUPON, FRESH, PLANS, POPULAR, REMIND, TAP } from '../../../config/business';
 import type { ClaimRow, EventRow, FollowRow, OfferRow, ReviewRow, StoryRow, VenueRow } from '../schema';
 import { localeOf, newest, strangerName, type Ctx } from '../context';
+import { inTown, townHere } from '../towns';
 import { DAY, HOUR, addDays, dateOf, instant, iso, ms, toLocal, workDayOf } from '../time';
 import { audienceBlock, audienceOf, claimUntil, keepOf, usableBetween, visitsOf, windowOn } from './audience';
 import { openAround, openSpans, openState, windowSpans, hasHours } from './hours';
@@ -23,7 +25,8 @@ export const isPublic = (venue: VenueRow): boolean => venue.status === 'verified
 /** The team and the admin see a venue before the others do. */
 export const maySee = (ctx: Ctx, venue: VenueRow): boolean =>
   venue.removedAt === null && (isPublic(venue) || ctx.me?.isAdmin === true || roleIn(ctx, venue.id) !== null);
-export const publicVenues = (ctx: Ctx): VenueRow[] => ctx.db.all('venues').filter(isPublic);
+/** Of one town, or all of them. */
+export const publicVenues = (ctx: Ctx, town?: TownRef | null): VenueRow[] => ctx.db.all('venues').filter((venue) => isPublic(venue) && inTown(venue, town));
 
 /* ─── new, liked, followed ─── */
 
@@ -207,7 +210,9 @@ export function remindAt(startsAt: Iso, zone: string): number {
   const { date, time } = toLocal(ms(startsAt), zone);
   return instant(addDays(date, -1), time < REMIND.from ? REMIND.from : time > REMIND.to ? REMIND.to : time, zone);
 }
-export const zoneOf = (ctx: Ctx, event: EventRow): string => (event.venueId === null ? undefined : ctx.db.get('venues', event.venueId))?.timezone ?? CITY.timezone;
+/** Where the venue stands, or for an event of a city where its pin is. */
+export const eventTown = (ctx: Ctx, event: EventRow): TownRef => townHere((event.venueId === null ? undefined : ctx.db.get('venues', event.venueId)) ?? event);
+export const zoneOf = (ctx: Ctx, event: EventRow): string => (event.venueId === null ? undefined : ctx.db.get('venues', event.venueId))?.timezone ?? COUNTRIES[eventTown(ctx, event).country].timezone;
 /** When the message about a saved event comes, `null` = it will not. */
 export function remindOf(ctx: Ctx, event: EventRow): Iso | null {
   const save = ctx.me ? ctx.db.get('saves', `${ctx.me.id}:event:${event.id}`) : undefined;
@@ -218,12 +223,13 @@ export function remindOf(ctx: Ctx, event: EventRow): Iso | null {
 
 export function eventCard(ctx: Ctx, event: EventRow, near?: LatLng): EventCard {
   const venue = event.venueId === null ? undefined : ctx.db.get('venues', event.venueId);
+  const town = eventTown(ctx, event);
   const place = event.place ?? { name: venue?.name ?? '', address: venue?.address ?? '', lat: venue?.lat ?? 0, lng: venue?.lng ?? 0 };
   return {
     id: event.id, title: event.title, kind: event.kind, startsAt: event.startsAt, endsAt: event.endsAt, priceGrosze: event.priceGrosze,
     venue: venue ? venueRef(venue) : null, place, distanceM: near ? distanceM(near, place) : null, cover: event.cover,
     cancelled: event.cancelled, saved: isSaved(ctx, 'event', event.id), district: venue?.district ?? null,
-    isNew: ms(event.createdAt) > ctx.now - FRESH.eventHours * HOUR, remindAt: remindOf(ctx, event),
+    isNew: ms(event.createdAt) > ctx.now - FRESH.eventHours * HOUR, remindAt: remindOf(ctx, event), town, timezone: zoneOf(ctx, event), currency: currencyIn(town),
   };
 }
 export const eventDetail = (ctx: Ctx, event: EventRow, near?: LatLng): EventDetail => ({ ...eventCard(ctx, event, near), about: event.about, ticketUrl: event.ticketUrl });
@@ -232,7 +238,10 @@ export const eventDetail = (ctx: Ctx, event: EventRow, near?: LatLng): EventDeta
 
 export const isSaved = (ctx: Ctx, type: 'venue' | 'event', id: Id): boolean => ctx.me !== null && ctx.db.get('saves', `${ctx.me.id}:${type}:${id}`) !== undefined;
 
-export const venueRef = (venue: VenueRow): VenueRef => ({ id: venue.id, slug: venue.slug, name: venue.name, kind: venue.kind, cover: venue.photos[0] ?? null, hue: venue.hue ?? venue.photos[0]?.hue ?? null });
+export const hueOf = (venue: VenueRow): number | null => venue.hue ?? venue.photos[0]?.hue ?? null;
+export const venueRef = (venue: VenueRow): VenueRef => ({
+  id: venue.id, slug: venue.slug, name: venue.name, kind: venue.kind, cover: venue.photos[0] ?? null, hue: hueOf(venue), logo: venue.logo ?? null, currency: currencyIn(venue.town),
+});
 export const refById = (ctx: Ctx, id: Id): VenueRef | null => {
   const venue = ctx.db.get('venues', id);
   return venue ? venueRef(venue) : null;
@@ -248,7 +257,7 @@ export const isReachable = (venue: VenueRow): boolean => {
   return [venue.phone, guestEmail(venue), website, instagram, facebook, googleProfile].some(Boolean);
 };
 export const contactCard = (ctx: Ctx, venue: VenueRow, near?: LatLng): ContactCard => ({
-  ...venueContact(venue), tagline: venue.tagline, district: venue.district, open: openState(venue, ctx.now), distanceM: near ? Math.round(distanceM(near, venue)) : null,
+  ...venueContact(venue), tagline: venue.tagline, district: venue.district, town: townHere(venue), open: openState(venue, ctx.now), distanceM: near ? Math.round(distanceM(near, venue)) : null,
   email: guestEmail(venue), links: linksOf(venue), saved: isSaved(ctx, 'venue', venue.id), updatedAt: venue.updatedAt ?? null,
 });
 
@@ -267,6 +276,7 @@ export function venueCard(ctx: Ctx, venue: VenueRow, near?: LatLng): VenueCard {
     tagline: venue.tagline,
     address: venue.address,
     district: venue.district,
+    town: townHere(venue),
     lat: venue.lat,
     lng: venue.lng,
     priceLevel: venue.priceLevel,
@@ -360,6 +370,7 @@ export function bizVenue(ctx: Ctx, venue: VenueRow, role: VenueRole): BizVenue {
     about: venue.about,
     address: venue.address,
     district: venue.district,
+    town: townHere(venue),
     lat: venue.lat,
     lng: venue.lng,
     timezone: venue.timezone,

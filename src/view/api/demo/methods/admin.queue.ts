@@ -1,5 +1,5 @@
 /** The stack of decisions. A decision works at once, its messages wait for the seconds in which it can be undone. */
-import type { DecisionReason, Id, QueueContact, QueueItem, QueueKind, ReportCase, ReportTarget, Statement, VenueApplication } from '../../contract';
+import type { DecisionReason, Id, QueueContact, QueueItem, QueueKind, ReportCase, ReportTarget, SocialTarget, Statement, VenueApplication } from '../../contract';
 import { LIMITS, QUEUE_KINDS } from '../../../config/business';
 import { Check, count, ensureBelow, fail, forUsers, newId, newest, notAllowed, notFound, page, type Ctx, type Handlers } from '../context';
 import type { BillingRow, DecisionRow, QueueRow, ReportRow, Row, TableName, TalkRow } from '../schema';
@@ -15,6 +15,7 @@ import {
   tooLate, type Mail, type Post,
 } from './admin.shared';
 import { addMonths, audit, auditVenue, billingView, givePlan } from './biz.shared';
+import { standingAt } from './venues';
 
 const KINDS = Object.keys(QUEUE_KINDS) as QueueKind[];
 
@@ -29,7 +30,7 @@ interface Reported {
 }
 
 /** The content as it stands now, `null` = nobody will find it any more. */
-function reported(ctx: Ctx, target: ReportTarget, id: Id): Reported | null {
+function reported(ctx: Ctx, target: ReportTarget | SocialTarget, id: Id): Reported | null {
   const { db } = ctx;
   const nothing: Reported = { text: null, photo: null, venueId: null, personId: null };
   switch (target) {
@@ -66,8 +67,16 @@ function reported(ctx: Ctx, target: ReportTarget, id: Id): Reported | null {
       const row = db.get('people', id);
       return row ? { ...nothing, text: maskName(row.name), personId: row.id } : null;
     }
+    case 'moment':
+    case 'capsule_thing':
+    case 'group':
+      return null;
   }
 }
+
+/** What the admin's screens already have words for. `social` says what it really is. */
+const CLOSEST: Record<SocialTarget, ReportTarget> = { moment: 'story', capsule_thing: 'room_message', group: 'room_message' };
+const isSocial = (target: ReportTarget | SocialTarget): target is SocialTarget => target in CLOSEST;
 
 /** Everybody who said the same about this thing since the matter was opened. */
 const reportsOf = (ctx: Ctx, matter: QueueRow, first: ReportRow): ReportRow[] =>
@@ -82,7 +91,8 @@ function reportCase(ctx: Ctx, matter: QueueRow, first: ReportRow): ReportCase {
   // The one of the newest report that names a coupon.
   const coupon = [...all].sort(newest((row) => row.at)).flatMap(({ claimId }) => (claimId ? (ctx.db.get('claims', claimId) ?? []) : []))[0];
   return {
-    target: first.target, targetId: first.targetId, reason: first.reason, message: first.message, text: what?.text ?? null, photo: what?.photo ?? null,
+    target: isSocial(first.target) ? CLOSEST[first.target] : first.target, social: isSocial(first.target) ? first.target : null,
+    targetId: first.targetId, reason: first.reason, message: first.message, text: what?.text ?? null, photo: what?.photo ?? null,
     venue: venue ? venueRef(venue) : null, count: Math.max(1, all.length), contacts: emailsOf(all).map(maskEmail),
     claim: coupon ? { title: coupon.title, status: coupon.status, at: coupon.createdAt } : null,
   };
@@ -258,8 +268,9 @@ function decide(ctx: Ctx, post: Post, matter: QueueRow, approve: boolean, said: 
     case 'venue_change': {
       const venue = db.get('venues', matter.refId) ?? notFound();
       const { name, address, lat, lng } = venue.pendingChange ?? { name: null, address: null, lat: null, lng: null };
+      const pin = { lat: lat ?? venue.lat, lng: lng ?? venue.lng };
       db.patch('venues', venue.id, {
-        pendingChange: null, ...(approve ? { name: name ?? venue.name, address: address ?? venue.address, lat: lat ?? venue.lat, lng: lng ?? venue.lng } : {}),
+        pendingChange: null, ...(approve ? { name: name ?? venue.name, address: address ?? venue.address, ...pin, ...(lat !== null || lng !== null ? standingAt(pin) : {}) } : {}),
       });
       return postOwners(ctx, post, venue, {
         kind: approve ? 'biz_change_accepted' : 'biz_change_rejected', link: { to: 'biz_venue', venueId: venue.id },

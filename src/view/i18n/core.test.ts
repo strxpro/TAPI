@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import type { OpenState, WeekHours } from '../api/contract';
-import { checkCopy, dateKey, defineCopy, format, locale, pickLocale, setLocale, startI18n, tie, translator } from './core';
+import { checkCopy, dateKey, defineCopy, format, locale, localeForTown, pickLocale, setLocale, startI18n, tie, translator } from './core';
 
 const copy = defineCopy({
   pl: { hi: 'Cześć, {name}', left: { one: 'Zostało {count} miejsce', few: 'Zostały {count} miejsca', many: 'Zostało {count} miejsc' }, plain: 'Kawa i ciasto w ogrodzie' },
@@ -71,6 +71,19 @@ describe('language', () => {
     assert.equal(pickLocale({ saved: 'xx', navigator: ['de'] }), 'en');
   });
 
+  test('a phone that speaks none of ours: the country of the town, then English', () => {
+    assert.equal(pickLocale({ navigator: ['de'], country: 'IT' }), 'it');
+    assert.equal(pickLocale({ navigator: ['de', 'pl'], country: 'IT' }), 'pl');
+    assert.equal(pickLocale({ bridge: 'en', country: 'PL' }), 'en');
+  });
+
+  test('another town: a button for whoever has a language, a change for whoever has none', () => {
+    assert.equal(localeForTown('PL', { locale: 'pl', by: 'phone' }), null);
+    assert.deepEqual(localeForTown('IT', { locale: 'pl', by: 'phone' }), { locale: 'it', how: 'offer' });
+    assert.deepEqual(localeForTown('PL', { locale: 'en', by: 'chosen' }), { locale: 'pl', how: 'offer' });
+    assert.deepEqual(localeForTown('IT', { locale: 'en', by: 'guess' }), { locale: 'it', how: 'switch' });
+  });
+
   test('a choice is saved, the start is not', () => {
     const saved: string[] = [];
     startI18n({ locale: 'pl', save: (name) => saved.push(name) });
@@ -89,6 +102,10 @@ describe('numbers and dates', () => {
     assert.equal(plain(en.money(1850)), '18.50 zł');
     assert.equal(plain(pl.money(-500)), '−5 zł');
     assert.equal(plain(pl.money(1234500)), '12 345 zł');
+    assert.equal(plain(pl.money(1850, { currency: 'EUR' })), '18,50 €');
+    assert.equal(plain(it.money(1200, { currency: 'EUR' })), '12 €');
+    assert.equal(plain(en.money(1850, { currency: 'EUR' })), '€18.50');
+    assert.equal(plain(en.money(-500, { currency: 'EUR' })), '−€5');
     assert.equal(plain(en.points(1)), '1 pt');
     assert.equal(plain(it.points(20, { sign: true })), '+20 punti');
   });

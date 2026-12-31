@@ -6,7 +6,39 @@
  */
 import { ApiError, type MethodName } from './contract';
 
-export const BUILDING: ReadonlySet<MethodName> = new Set<MethodName>([]);
+export const BUILDING: ReadonlySet<MethodName> = new Set<MethodName>([
+  'towns.get',
+  'biz.logo.set',
+  'friends.page',
+  'friends.map',
+  'moments.circles',
+  'moments.at',
+  'moments.add',
+  'moments.remove',
+  'moments.seen',
+  'moments.seenBy',
+  'moments.hideFrom',
+  'moments.hidden',
+  'moments.setHidden',
+  'moments.reply',
+  'moments.react',
+  'capsules.list',
+  'capsules.get',
+  'capsules.create',
+  'capsules.put',
+  'capsules.takeBack',
+  'capsules.seal',
+  'capsules.open',
+  'capsules.removeThing',
+  'capsules.leave',
+  'groups.list',
+  'groups.publish',
+  'groups.unpublish',
+  'groups.ask',
+  'groups.cancelAsk',
+  'groups.asks',
+  'groups.answer',
+]);
 
 /** Reads as „To jest teraz wyłączone”: true, short, and there is nothing to try again. */
 export const underConstruction = (): ApiError<'not_allowed'> => new ApiError('not_allowed', { reason: 'off' });

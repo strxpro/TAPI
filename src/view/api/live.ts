@@ -157,6 +157,7 @@ export function createLive({ url, key, auth, fetch: ask = (input, init) => fetch
 
     let token = await auth.token();
     if (!token && info.auth !== 'public') throw signedOut();
+    if (method === 'account.delete') await auth.forgetApple();
     let answer = await send(method, p, token);
 
     let repeated = false;
@@ -202,7 +203,7 @@ export function createLive({ url, key, auth, fetch: ask = (input, init) => fetch
     auth.onChange(() => signed.clear());
     return {
       async upload(file, purpose) {
-        const { blob, ...photo } = (purpose === 'menu_scan' && (await menuPdf(file))) || (await redraw(file, { cut: purpose === 'cut' }));
+        const { blob, ...photo } = (purpose === 'menu_scan' && (await menuPdf(file))) || (await redraw(file, { cut: purpose === 'cut', logo: purpose === 'logo' }));
         if (!(await auth.token())) throw signedOut();
         const bucket = PRIVATE.has(purpose) ? 'private' : 'public';
         // Random and without the person: the server knows who sent it from the token.

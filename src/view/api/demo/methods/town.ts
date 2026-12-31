@@ -1,14 +1,15 @@
 /** Followed venues, what is beside a place, the words under the search box, the numbers over the map, and venues that recommend each other. */
-import type { FollowedVenue, Id, L10n, NearbyVenue, Recommendation, Recommendations, Suggestion, VenueTrait } from '../../contract';
-import { DAY_STARTS, FOLLOW, POPULAR, RECOMMEND, TRAITS, VENUE_KINDS, fogCell } from '../../../config/business';
+import type { FollowedVenue, Id, L10n, NearbyVenue, Recommendation, Recommendations, Suggestion, Town, VenueTrait } from '../../contract';
+import { DAY_STARTS, FOLLOW, POPULAR, RECOMMEND, TOWN, TRAITS, VENUE_KINDS, fogCell } from '../../../config/business';
 import { Check, fail, forUsers, notAllowed, notFound, overLimit, plain, type Ctx, type Handlers } from '../context';
 import type { RecommendationRow, VenueRow } from '../schema';
 import { DAY, instant, iso, workDayOf } from '../time';
 import { openState } from '../rules/hours';
 import { notifyTeam } from '../rules/notify';
-import { visitsOf } from '../rules/people';
+import { isIn, visitsOf } from '../rules/people';
 import { isMutual, mayTell, newsOf, recommendationOf, recommendedBy } from '../rules/town';
-import { distanceM, eventEnd, isPublic, isVisibleEvent, maySee, publicVenues, venueCard, venueRef } from '../rules/venues';
+import { checkTown, inTown } from '../towns';
+import { distanceM, eventEnd, eventTown, isPublic, isVisibleEvent, maySee, publicVenues, venueCard, venueRef } from '../rules/venues';
 import { venueOf } from './biz.shared';
 import { checkNear } from './city';
 
@@ -24,17 +25,17 @@ function rankOf(q: string, ...texts: string[]): number | null {
 }
 const all = ({ pl, en, it }: L10n): string[] => [pl, en, it];
 
-function suggest(ctx: Ctx, typed: unknown): Suggestion[] {
+function suggest(ctx: Ctx, typed: unknown, town: Town | null): Suggestion[] {
   const q = bare(String(typed ?? '').slice(0, 100));
   if (q.length < LETTERS) return [];
   const found: { rank: number; order: number; name: string; row: Suggestion }[] = [];
   const add = (order: number, rank: number | null, name: string, row: () => Suggestion): void => {
     if (rank !== null) found.push({ rank, order, name: `${bare(name)} ${name}`, row: row() });
   };
-  const venues = publicVenues(ctx);
+  const venues = publicVenues(ctx, town);
   for (const venue of venues) add(0, rankOf(q, venue.name), `${venue.name} ${venue.id}`, () => ({ type: 'venue', venue: venueRef(venue), district: venue.district }));
   for (const event of ctx.db.all('events')) {
-    if (event.cancelled || eventEnd(event) <= ctx.now || !isVisibleEvent(ctx, event)) continue;
+    if (event.cancelled || eventEnd(event) <= ctx.now || !isVisibleEvent(ctx, event) || !inTown({ town: eventTown(ctx, event) }, town)) continue;
     const place = event.place?.name ?? ctx.db.get('venues', event.venueId ?? '')?.name ?? '';
     add(1, rankOf(q, ...all(event.title)), `${event.startsAt} ${event.id}`, () => ({ type: 'event', id: event.id, title: event.title, startsAt: event.startsAt, place }));
   }
@@ -89,24 +90,51 @@ export const town: Handlers = {
     return beside(ctx, venue).map(({ venue: other, why, fromM }) => ({ venue: venueCard(ctx, other, at), why, fromM }));
   },
 
-  'search.suggest': (ctx, { q }) => suggest(ctx, q),
+  'search.suggest'(ctx, { q, town: id }) {
+    const check = new Check();
+    const place = checkTown(check, id);
+    check.done();
+    return suggest(ctx, q, place);
+  },
 
-  'map.stats'(ctx) {
-    const venues = publicVenues(ctx);
-    const today = iso(instant(workDayOf(ctx.now), DAY_STARTS));
-    const guests = new Set(ctx.db.all('taps').flatMap((tap) => (tap.at >= today && !tap.test && tap.personId !== null ? [tap.personId] : []))).size;
+  'towns.get'(ctx, { town: id }) {
+    const check = new Check();
+    if (id === undefined || id === null) check.add('town', 'required');
+    const place = checkTown(check, id);
+    check.done();
+    if (!place) return notFound();
+    const venues = publicVenues(ctx, place).length;
+    const nearest = venues ? [] : publicVenues(ctx).map((venue) => ({ venue, fromM: distanceM(place, venue) }))
+      .sort((a, b) => a.fromM - b.fromM || (a.venue.id < b.venue.id ? -1 : 1)).slice(0, TOWN.nearest);
+    const names = new Set(all(place.name).filter(Boolean).map(bare));
+    return {
+      town: place, venues,
+      events: ctx.db.all('events').filter((event) => !event.cancelled && eventEnd(event) > ctx.now && isVisibleEvent(ctx, event) && inTown({ town: eventTown(ctx, event) }, place)).length,
+      nearest: nearest.map(({ venue, fromM }) => ({ venue: venueCard(ctx, venue), fromM })),
+      wished: ctx.me !== null && ctx.db.by('wishes', 'personId', ctx.me.id).some(({ kind, value }) => kind === 'city' && names.has(bare(value))),
+    };
+  },
+
+  'map.stats'(ctx, { town: id }) {
+    const check = new Check();
+    const place = checkTown(check, id);
+    check.done();
+    const venues = publicVenues(ctx, place);
+    const today = iso(instant(workDayOf(ctx.now, place?.timezone), DAY_STARTS, place?.timezone));
+    const here = (venueId: Id | null): boolean => isIn(ctx, venueId, place);
+    const guests = new Set(ctx.db.all('taps').flatMap((tap) => (tap.at >= today && !tap.test && tap.personId !== null && here(tap.venueId) ? [tap.personId] : []))).size;
     const { me } = ctx;
-    const cells = new Set(me ? ctx.db.by('taps', 'personId', me.id).map(({ cell }) => cell) : []);
-    const visits = me ? visitsOf(ctx, me.id) : [];
+    const cells = new Set(me ? ctx.db.by('taps', 'personId', me.id).filter(({ venueId }) => here(venueId)).map(({ cell }) => cell) : []);
+    const visits = me ? visitsOf(ctx, me.id).filter(({ venueId }) => here(venueId)) : [];
     return {
       city: { venues: venues.length, openNow: venues.filter((venue) => openState(venue, ctx.now).open).length, guestsToday: guests >= POPULAR.minGuests ? guests : null },
       my: me ? {
         quarters: { seen: cells.size, all: new Set([...venues.map(({ lat, lng }) => fogCell(lat, lng)), ...cells]).size },
         venues: new Set(visits.map(({ venueId }) => venueId)).size,
         visits: visits.length,
-        saved: ctx.db.by('saves', 'personId', me.id).filter(({ type, thingId }) => type === 'venue' && isShown(ctx, thingId)).length,
-        followed: ctx.db.by('follows', 'personId', me.id).filter(({ venueId }) => isShown(ctx, venueId)).length,
-        discoveryPoints: ctx.db.by('ledger', 'personId', me.id).filter(({ reason }) => reason === 'first_visit').reduce((sum, { points }) => sum + points, 0),
+        saved: ctx.db.by('saves', 'personId', me.id).filter(({ type, thingId }) => type === 'venue' && isShown(ctx, thingId) && here(thingId)).length,
+        followed: ctx.db.by('follows', 'personId', me.id).filter(({ venueId }) => isShown(ctx, venueId) && here(venueId)).length,
+        discoveryPoints: ctx.db.by('ledger', 'personId', me.id).filter(({ reason, venueId }) => reason === 'first_visit' && here(venueId)).reduce((sum, { points }) => sum + points, 0),
       } : null,
     };
   },

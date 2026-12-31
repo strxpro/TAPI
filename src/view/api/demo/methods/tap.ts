@@ -5,9 +5,10 @@ import { Check, WrongCode, ensureBelow, forUsers, newId, newest, notAllowed, not
 import type { StandRow, TapRow, VenueRow } from '../schema';
 import { HOUR, MINUTE, iso, ms } from '../time';
 import { notify } from '../rules/notify';
-import { balanceOf, earnedBy, levelFor, memberOf, streakBonus, streakOf, visitsOf } from '../rules/people';
+import { balanceOf, earnedBy, isIn, levelFor, memberOf, streakBonus, streakOf, visitsOf } from '../rules/people';
 import { TAP_WINDOW, distanceM, firstOffer, isPublic, nextTapAt, offerView, publicVenues, refById, tapHours, venueCard } from '../rules/venues';
 import { openState } from '../rules/hours';
+import { checkTown } from '../towns';
 
 export const WRONG_CODES = 'wrong_code';
 
@@ -120,8 +121,11 @@ export const tap: Handlers = {
       }));
     },
 
-    'tap.fog'(ctx): Fog {
-      const taps = ctx.db.by('taps', 'personId', ctx.me.id);
+    'tap.fog'(ctx, args): Fog {
+      const check = new Check();
+      const town = checkTown(check, args.town);
+      check.done();
+      const taps = ctx.db.by('taps', 'personId', ctx.me.id).filter(({ venueId }) => isIn(ctx, venueId, town));
       const cells = new Set(taps.map((row) => row.cell));
       const places = new Map<string, Fog['places'][number]>();
       for (const row of taps) {
@@ -133,7 +137,7 @@ export const tap: Handlers = {
           lastAt: known && known.lastAt > row.at ? known.lastAt : row.at,
         });
       }
-      const withVenues = new Set([...publicVenues(ctx).map((venue) => fogCell(venue.lat, venue.lng)), ...cells]);
+      const withVenues = new Set([...publicVenues(ctx, town).map((venue) => fogCell(venue.lat, venue.lng)), ...cells]);
       return { cells: [...cells], places: [...places.values()], total: withVenues.size };
     },
 

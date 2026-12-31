@@ -13,8 +13,11 @@ import type {
   AppLink,
   BookingSettings,
   CityId,
+  CountryCode,
+  Currency,
   DecisionReason,
   EventKind,
+  GroupTopic,
   InterestId,
   L10n,
   LatLng,
@@ -226,6 +229,8 @@ export const PLANNER = {
   },
   /** Estimated spending of one person by price level, used for the budget and always shown with „ok.”. */
   spendGrosze: { 1: 2_500, 2: 5_000, 3: 10_000 },
+  /** The same where one pays in another currency, in its smallest coin. Not converted: what people there spend. */
+  spendIn: { PLN: { 1: 2_500, 2: 5_000, 3: 10_000 }, EUR: { 1: 1_000, 2: 2_000, 3: 4_000 } } satisfies Record<Currency, Record<1 | 2 | 3, number>>,
   /** Metres per minute on foot, after a straight line is stretched by 1.3 for streets. */
   walkMPerMin: 75,
   streetFactor: 1.3,
@@ -455,6 +460,40 @@ export const TALK_PACE = {
   togetherMs: 300_000,
 } as const;
 
+/** Stories of friends (`moments.*`). `stories` off closes them together with those of venues. */
+export const MOMENT = {
+  hours: 24,
+  /** Counted over 24 hours, also those removed since. Above: `limit: moments`. */
+  perDay: 20,
+} as const;
+
+/** The time capsule (`capsules.*`). Numbers for one person: nobody learns how many things somebody else has put in. */
+export const CAPSULE = {
+  /** The furthest day. With „gdy wrócimy” it opens by itself after this long. */
+  years: 5,
+  /** Closes by itself this long after it was started, and always before its day. */
+  fillDays: 7,
+  /** Capsules one person is in that are not open yet. */
+  perPerson: 20,
+  photos: 10,
+  voices: 3,
+  texts: 5,
+  /** The people hear of it on its day, at this hour. It can be opened from midnight. */
+  ringAt: '09:00',
+} as const;
+
+/** Open groups (`groups.*`): crews of `TALK` that a town can see. */
+export const GROUP = {
+  /** A younger account cannot open a group yet. */
+  accountDays: 7,
+  /** Open groups one person leads. */
+  perPerson: 3,
+  /** My requests that wait at the same time. */
+  asks: 10,
+  /** A request runs out after this, refused or not: nobody learns of a refusal. */
+  askDays: 30,
+} as const;
+
 /* ═══════════════════════════════════════════════════════════════════ limits ═══ */
 
 export const LIMITS = {
@@ -556,6 +595,12 @@ export const TEXT = {
   caption: 300,
   pollQuestion: 120,
   pollOption: 60,
+  /** On a story of a friend: words on a colour, or the caption of a photo. */
+  moment: 160,
+  capsuleName: 40,
+  capsuleText: 1_000,
+  groupAbout: 160,
+  groupAsk: 160,
   report: 1_000,
   standCaption: 24,
   broadcastTitle: 40,
@@ -812,6 +857,20 @@ export const TALK_SIGNS: Record<TalkSign, L10n> = {
   key: { pl: 'Klucz', en: 'Key', it: 'Chiave' },
   flag: { pl: 'Flaga', en: 'Flag', it: 'Bandiera' },
 };
+/** What an open group is about. The order of the filter. */
+export const GROUP_TOPICS: Record<GroupTopic, L10n> = {
+  food: { pl: 'Jedzenie', en: 'Food', it: 'Cibo' },
+  coffee: { pl: 'Kawa', en: 'Coffee', it: 'Caffè' },
+  music: { pl: 'Muzyka', en: 'Music', it: 'Musica' },
+  culture: { pl: 'Kultura', en: 'Culture', it: 'Cultura' },
+  games: { pl: 'Gry', en: 'Games', it: 'Giochi' },
+  sport: { pl: 'Ruch', en: 'Sport', it: 'Sport' },
+  walks: { pl: 'Spacery', en: 'Walks', it: 'Passeggiate' },
+  books: { pl: 'Książki', en: 'Books', it: 'Libri' },
+  languages: { pl: 'Języki', en: 'Languages', it: 'Lingue' },
+  parents: { pl: 'Rodzice', en: 'Parents', it: 'Genitori' },
+  other: { pl: 'Inne', en: 'Other', it: 'Altro' },
+};
 /** The starter set. The words stand on the stickers too. */
 export const STICKERS: Record<StickerKey, L10n> = {
   hello: { pl: 'Cześć', en: 'Hello', it: 'Ciao' },
@@ -847,6 +906,8 @@ export const TALK_LINES = {
   event: { pl: 'Wydarzenie: {event}', en: 'Event: {event}', it: 'Evento: {event}' },
   offer: { pl: 'Oferta: {offer}', en: 'Offer: {offer}', it: 'Offerta: {offer}' },
   booking: { pl: 'Stolik: {venue}, {date} o {time}', en: 'A table: {venue}, {date} at {time}', it: 'Un tavolo: {venue}, {date} alle {time}' },
+  /** One reaction to a story. An answer in words is said as it is. */
+  moment: { pl: 'Reakcja na relację', en: 'Reacted to a story', it: 'Reazione a una storia' },
   draw: { pl: 'Losowanie. Zobacz, co wypadło', en: 'A draw. See who or what won', it: 'Sorteggio. Guarda cosa è uscito' },
 } as const satisfies Record<string, L10n>;
 
@@ -993,6 +1054,31 @@ export const NOTIFICATIONS: Record<
     topic: 'social', push: true, to: 'friends',
     title: { pl: '{name} chce do Twojej ekipy', en: '{name} wants to join your crew', it: '{name} vuole unirsi a te' },
     body: { pl: 'Zna Twój nick. Przyjmij albo odmów, o odmowie nikt się nie dowie.', en: 'They know your nickname. Say yes or no: nobody is told about a no.', it: 'Conosce il tuo nick. Accetta o rifiuta: di un no nessuno saprà nulla.' },
+  },
+  capsule_started: {
+    topic: 'social', push: true, to: 'friends',
+    title: { pl: '{name} zakłada z Tobą kapsułę', en: '{name} started a capsule with you', it: '{name} prepara una capsula con te' },
+    body: { pl: '{capsule}. Dorzuć coś, zanim się zamknie.', en: '{capsule}. Put something in before it closes.', it: '{capsule}. Metti dentro qualcosa prima che si chiuda.' },
+  },
+  capsule_ready: {
+    topic: 'social', push: true, to: 'friends',
+    title: { pl: 'Kapsuła czeka na otwarcie', en: 'A capsule is ready to open', it: 'Una capsula si può aprire' },
+    body: { pl: '{capsule}. Zobacz, co się w niej schowało.', en: '{capsule}. See what was hidden inside.', it: '{capsule}. Guarda cosa c’è dentro.' },
+  },
+  capsule_opened: {
+    topic: 'social', push: true, to: 'friends',
+    title: { pl: '{name} otwiera kapsułę', en: '{name} opened a capsule', it: '{name} ha aperto una capsula' },
+    body: { pl: '{capsule}. Zajrzyj do środka.', en: '{capsule}. Take a look inside.', it: '{capsule}. Dai un’occhiata dentro.' },
+  },
+  group_ask: {
+    topic: 'social', push: true, to: 'friends',
+    title: { pl: '{name} chce dołączyć', en: '{name} wants to join', it: '{name} vuole unirsi' },
+    body: { pl: '{room}. {text}', en: '{room}. {text}', it: '{room}. {text}' },
+  },
+  group_accepted: {
+    topic: 'social', push: true, to: 'talk',
+    title: { pl: 'Jesteś w grupie', en: 'You are in the group', it: 'Sei nel gruppo' },
+    body: { pl: '{room}. Przywitaj się.', en: '{room}. Say hello.', it: '{room}. Saluta tutti.' },
   },
   room_message: {
     topic: 'social', push: true, to: 'room',
@@ -1207,6 +1293,35 @@ export const CITY = {
   bounds: [49.96, 19.78, 50.13, 20.23],
 } as const;
 
+/**
+ * Where TAPI can have venues. `bounds` ([south, west, north, east]) only catch a slip of the finger; whether a pin really belongs
+ * here is decided by the nearest of our towns. `language` is offered to a guest who picks a town there.
+ */
+export const COUNTRIES: Record<CountryCode, { name: L10n; language: Locale; currency: Currency; timezone: string; bounds: readonly [number, number, number, number] }> = {
+  PL: { name: { pl: 'Polska', en: 'Poland', it: 'Polonia' }, language: 'pl', currency: 'PLN', timezone: 'Europe/Warsaw', bounds: [48.9, 14.0, 55.0, 24.3] },
+  IT: { name: { pl: 'Włochy', en: 'Italy', it: 'Italia' }, language: 'it', currency: 'EUR', timezone: 'Europe/Rome', bounds: [35.3, 6.5, 47.2, 18.7] },
+};
+export const TOWN = {
+  /** Where everybody starts, and what a method without `town` plans. */
+  first: 'pl-krakow',
+  /**
+   * The town of a point is the one with the smallest `distance − pull × √people` (kilometres): a big town reaches farther, but in the
+   * middle of a suburb the suburb still wins. 0.007 gives Warsaw 9 km, Kraków 6 km, a town of 20 000 one kilometre.
+   */
+  pullKm: 0.007,
+  /** A venue farther than this from every town of ours is abroad, or at sea. */
+  reachKm: 25,
+  /** Closest venues shown for a town that has none. */
+  nearest: 6,
+  /** Remembered on the phone. */
+  recent: 5,
+  /** Rows while typing a name. */
+  found: 8,
+} as const;
+
+/** The sign of a venue: a square, shown from 24 px (a pin) to 160 px (the head of the card). */
+export const LOGO = { px: 512, maxBytes: 512 * 1024 } as const;
+
 /** Raise one when its document changes. `guest`: everyone is asked again. `biz`: asked with the next request of a venue. */
 export const TERMS = { guest: '2027-01-01', biz: '2027-01-01' } as const;
 
@@ -1217,6 +1332,9 @@ export const TERMS = { guest: '2027-01-01', biz: '2027-01-01' } as const;
 export const APP_CONFIG = {
   terms: TERMS,
   city: CITY,
+  countries: COUNTRIES,
+  town: TOWN,
+  logo: LOGO,
   prices: PRICES,
   trial: TRIAL,
   renewal: RENEWAL,
@@ -1247,6 +1365,9 @@ export const APP_CONFIG = {
   cities: Object.keys(CITIES),
   room: ROOM,
   talk: TALK,
+  moment: MOMENT,
+  capsule: CAPSULE,
+  group: GROUP,
   limits: LIMITS,
   queue_due_hours: QUEUE_DUE_HOURS,
   link_hosts: LINK_HOSTS,

@@ -10,14 +10,16 @@ import { balanceOf } from '../rules/people';
 import {
   CLAIMS_WINDOW, activeClaims, claimBlock, distanceM, isPublic, offerStatus, offerView, publicVenues, shortClaim, visibleOffers,
 } from '../rules/venues';
+import { checkTown } from '../towns';
 import { checkNear } from './city';
 
 export const coupons: Handlers = {
   'coupons.list'(ctx, args) {
     const check = new Check();
     const near = checkNear(check, 'near', args.near);
+    const town = checkTown(check, args.town);
     check.done();
-    const rows = publicVenues(ctx)
+    const rows = publicVenues(ctx, town)
       .filter((venue) => args.venueId === undefined || venue.id === args.venueId)
       .flatMap((venue) => visibleOffers(ctx, venue).map((offer) => ({ venue, createdAt: offer.createdAt, view: offerView(ctx, venue, offer) })))
       .filter(({ view }) => !args.claimable || view.my.canClaim);

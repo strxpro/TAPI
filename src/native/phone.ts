@@ -5,6 +5,7 @@ import type { PermissionResponse } from 'expo';
 import { Appearance, Platform } from 'react-native';
 import { COPY } from '../bridge/copy';
 import type { Boot, Capabilities, Locale, Permission } from '../bridge/protocol';
+import { LOGIN_HOME } from './login';
 import { getPrefs } from './store';
 
 export const PLATFORM = Platform.OS === 'ios' ? 'ios' : 'android';
@@ -34,7 +35,7 @@ export function permission({ granted, status, canAskAgain }: PermissionResponse)
 }
 
 /** The part of the start data that comes from the phone itself. */
-export function describePhone(): Pick<Boot, 'platform' | 'appVersion' | 'expoGo' | 'locale' | 'region' | 'uses24h' | 'timeZone' | 'theme' | 'scheme' | 'feel' | 'can'> {
+export function describePhone(): Pick<Boot, 'platform' | 'appVersion' | 'expoGo' | 'locale' | 'region' | 'uses24h' | 'timeZone' | 'theme' | 'scheme' | 'feel' | 'can' | 'loginBack'> {
   const calendar = getCalendars()[0];
   return {
     platform: PLATFORM,
@@ -48,5 +49,6 @@ export function describePhone(): Pick<Boot, 'platform' | 'appVersion' | 'expoGo'
     scheme: scheme(),
     feel: getPrefs().feel,
     can,
+    loginBack: LOGIN_HOME,
   };
 }

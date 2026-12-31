@@ -27,7 +27,7 @@ function checkDay(check: Check, day: number, request: PlanRequest): void {
 }
 
 export function planCard(ctx: Ctx, plan: PlanRow): PlanCard {
-  const places = allPlaces(ctx, dayOf(plan.request));
+  const places = allPlaces(ctx, plan.request);
   const alive = plan.stops.flatMap(({ type, id }) => places.get(`${type}:${id}`) ?? []);
   const days = lengthOf(plan.request);
   return { id: plan.id, name: plan.name, date: plan.request.date, ...(days > 1 && { days }), stops: alive.length, cover: alive.find(({ cover }) => cover)?.cover ?? null, shareCode: plan.shareCode };
@@ -116,7 +116,7 @@ export const plans: Handlers = {
       const old = planId === undefined ? undefined : ctx.db.get('plans', planId);
       if (planId !== undefined && old?.personId !== ctx.me.id) return notFound();
       if (!old && ctx.db.by('plans', 'personId', ctx.me.id).length >= PLANNER.savedPerPerson) return overLimit('plans', PLANNER.savedPerPerson);
-      const known = allPlaces(ctx, dayOf(request));
+      const known = allPlaces(ctx, request);
       if (stops.some(({ type, id }) => !known.has(`${type}:${id}`))) return notFound();
       return planView(ctx, ctx.db.put('plans', {
         id: old?.id ?? newId(ctx), personId: ctx.me.id, name: title,

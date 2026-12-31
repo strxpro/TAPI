@@ -1,14 +1,16 @@
 /**
  * Who is signed in, and what happens when somebody has to be.
  *
- * `LiveAuth` keeps the session of the live engine: e-mail → 6 digits → tokens in the keychain. It speaks
- * to the five sign-in addresses of Supabase itself instead of using the client from supabase-js, because
+ * `LiveAuth` keeps the session of the live engine: e-mail → 6 digits, or a trip to Google or Apple (trip.ts) → tokens in
+ * the keychain. It speaks to the sign-in addresses of Supabase itself instead of using the client from supabase-js, because
  * that one waits up to 30 seconds for a missing network and then refuses for a minute more, and here a
  * phone in a cellar has to hear "no connection" at once and work again the moment it is back.
  */
-import { ApiError, isApiError, type AuthClient, type Id, type Iso, type Locale, type MethodName } from './contract';
+import { ApiError, isApiError, type AuthClient, type Id, type Iso, type Locale, type MethodName, type Provider, type ProviderEnd, type SignInWay } from './contract';
 import type { GateReason } from '../shell/sheets';
+import { challengeOf, newSecret } from './pkce';
 import { NOTE, readNote, type Notes, type Vault } from './storage';
+import { explainProvider, firstNameIn, identitiesIn, readReturn, readTrip, refusalIn, tripQuery, waysIn, type LoginWindow, type Trip } from './trip';
 
 /* ═════════════════════════════════════════════════════════════════ the wire ═══ */
 
@@ -45,6 +47,15 @@ interface Kept {
   refresh: string;
   /** By this phone's clock, counted from the moment of the answer, so a wrong clock does no harm. */
   expiresAt: number;
+  /** Lets us take the permission back at Apple when the way is disconnected or the account deleted. Never leaves the phone otherwise. */
+  apple?: string;
+  /** The first name Google or Apple gave, for the field of the first form. */
+  hint?: string;
+}
+/** Somebody is at Google or Apple right now, and this view waits for them. */
+interface Flight {
+  trip: Trip;
+  land(answer: URLSearchParams | null): void;
 }
 /** The code that was sent last. */
 export interface Sent {
@@ -60,6 +71,14 @@ const MARGIN_MS = 60_000;
 /** Supabase sends one e-mail a minute to an address, and a code works for an hour. */
 export const RESEND_MS = 60_000;
 export const CODE_LIFE_MS = 3_600_000;
+/** Android says "closed" and "here is where it ended" in any order: this long the second one is waited for. */
+const CLOSED_MS = 700;
+const RETURNED_MS = 5_000;
+/** The phone may have no connection for a moment after the switch from the browser. The code is good for a few minutes. */
+const SPEND_AGAIN_MS = [1_000, 2_000];
+/** A trip that ended unheard is worth telling about only just after. */
+const LATE_MS = 60_000;
+const REVOKE_MS = 4_000;
 
 /** Answers after which the session is really over. Everything else is a hiccup: the session stays. */
 const DEAD = new Set([
@@ -86,6 +105,8 @@ export interface LiveAuthOptions extends Project {
   now?: () => number;
   /** A moment of this phone's clock by the clock of the server: everything we hand out as `Iso` is. */
   toServer?: (at: number) => number;
+  /** Left out = no Google and no Apple. */
+  login?: LoginWindow;
 }
 
 export class LiveAuth implements AuthClient {
@@ -95,6 +116,12 @@ export class LiveAuth implements AuthClient {
   #known = false;
   #listeners = new Set<(personId: Id | null) => void>();
   #refreshing: Promise<Kept | null> | null = null;
+  #flight: Flight | null = null;
+  /** What the phone remembers of a trip is written and erased in turn. */
+  #packing: Promise<unknown> = Promise.resolve();
+  #late: Promise<unknown> = Promise.resolve();
+  #ends = new Set<(end: ProviderEnd) => void>();
+  #unheard: { end: ProviderEnd; at: number } | null = null;
   readonly #now: () => number;
   readonly #fetch: typeof fetch;
 
@@ -107,6 +134,7 @@ export class LiveAuth implements AuthClient {
       this.#known = true;
       this.#tell();
     });
+    options.login?.onReturn((url) => this.#returned(url));
   }
 
   #iso(at: number): Iso {
@@ -195,11 +223,18 @@ export class LiveAuth implements AuthClient {
     // The same person with a new address and new tokens. Anybody else would be a mistake nobody may walk into.
     if (!kept || kept.personId !== before) throw broken(answer.ref);
     void this.options.notes.set(NOTE.newEmail, null);
-    const old = this.#kept?.access;
-    await this.#keep(kept);
-    // Confirming opened a second session on this phone: without this the list of devices would show it twice.
-    if (old) void this.#post('logout?scope=local', {}, old).catch(() => {});
+    await this.#replace(kept);
     return { email: address };
+  }
+
+  /** Confirming opened a second session on this phone: without closing the old one the list of devices would show it twice. */
+  async #replace(kept: Kept): Promise<void> {
+    const old = this.#kept;
+    await this.#keep(old?.personId === kept.personId ? carried(old, kept) : kept);
+    if (old) void this.#leave(old.access);
+  }
+  #leave(access: string): Promise<unknown> {
+    return this.#post('logout?scope=local', {}, access).catch(() => {});
   }
 
   async signOut(): Promise<void> {
@@ -217,6 +252,214 @@ export class LiveAuth implements AuthClient {
       if (access) await this.#post('logout?scope=local', {}, access);
     };
     await Promise.race([tell().catch(() => {}), new Promise((resolve) => setTimeout(resolve, 2_500))]);
+  }
+
+  /* ─── Google and Apple ─── */
+
+  get providers(): readonly Provider[] {
+    return this.options.login?.back ? this.options.login.providers : [];
+  }
+
+  async signInWith(provider: Provider, locale: Locale, onBack?: () => void): Promise<{ personId: Id } | null> {
+    const kept = await this.#travel('signIn', provider, locale, onBack);
+    return kept && { personId: kept.personId };
+  }
+
+  async connect(provider: Provider, locale: Locale, onBack?: () => void): Promise<SignInWay[] | null> {
+    return (await this.#travel('connect', provider, locale, onBack)) && this.ways();
+  }
+
+  cancelProvider(): void {
+    const flight = this.#flight;
+    if (!flight) return;
+    this.#flight = null;
+    flight.land(null);
+    void this.#pack(null);
+    this.options.login?.close();
+  }
+
+  onProviderEnd(listener: (end: ProviderEnd) => void): () => void {
+    this.#ends.add(listener);
+    const unheard = this.#unheard;
+    this.#unheard = null;
+    if (unheard && this.#now() - unheard.at < LATE_MS) queueMicrotask(() => listener(unheard.end));
+    return () => void this.#ends.delete(listener);
+  }
+
+  suggestedName(): string | null {
+    return this.#kept?.hint ?? null;
+  }
+
+  async ways(): Promise<SignInWay[]> {
+    return waysIn(await this.#user(), this.providers);
+  }
+
+  async disconnect(provider: Provider): Promise<SignInWay[]> {
+    const user = await this.#user();
+    const all = identitiesIn(user);
+    const one = all.find((identity) => identity.provider === provider);
+    if (!one) return waysIn(user, this.providers);
+    if (all.length < 2) throw explainProvider('single_identity_not_deletable', null);
+    const answer = await this.#send('DELETE', `user/identities/${encodeURIComponent(one.id)}`, null, (await this.token()) ?? undefined);
+    if (!answer.ok && answer.code !== 'identity_not_found') throw explainProvider(answer.code, answer.ref);
+    if (provider === 'apple') await this.forgetApple();
+    return this.ways();
+  }
+
+  /**
+   * Takes back at Apple the permission the person gave us: Apple asks for it when an account is deleted. Called before the
+   * deletion, because afterwards the server knows nobody who could ask. Never in the way: without the key of the owner,
+   * the network or the token (signed in here with a code) the person takes it back in the settings of the iPhone.
+   */
+  async forgetApple(): Promise<void> {
+    const token = this.#kept?.apple;
+    if (!token) return;
+    const access = await this.token().catch(() => null);
+    if (!access) return;
+    const answer = await this.#post('/functions/v1/apple-revoke', { token }, access, REVOKE_MS).catch(() => null);
+    if (!answer?.ok || !this.#kept) return;
+    const { apple: _spent, ...rest } = this.#kept;
+    this.#kept = rest;
+    await this.#write(rest);
+  }
+
+  async #user(): Promise<Record<string, unknown>> {
+    const access = await this.token();
+    if (!access) throw signedOut();
+    const answer = await this.#send('GET', 'user', null, access);
+    if (!answer.ok) throw DEAD.has(answer.code) ? signedOut() : explainProvider(answer.code, answer.ref);
+    return answer.body;
+  }
+
+  async #travel(intent: Trip['intent'], provider: Provider, locale: Locale, onBack?: () => void): Promise<Kept | null> {
+    const window = this.options.login;
+    if (!window?.back || !window.providers.includes(provider)) throw new ApiError('not_allowed', { reason: 'off' });
+    this.cancelProvider();
+    await this.ready;
+    const personId = intent === 'connect' ? this.person() : null;
+    if (intent === 'connect' && !personId) throw signedOut();
+
+    const trip: Trip = { url: this.options.url, provider, intent, word: newSecret(), verifier: newSecret(), at: this.#now(), personId };
+    const back = window.back + trip.word;
+    let land: Flight['land'] = () => {};
+    const landed = new Promise<URLSearchParams | null>((resolve) => (land = resolve));
+    const flight: Flight = { trip, land };
+    this.#flight = flight;
+    const gone = () => this.#flight !== flight;
+    try {
+      const url = await this.#departure(trip, back, locale);
+      if (gone()) return null;
+      await this.#pack(trip);
+      if (gone()) return null;
+      const closed = window.open(url, back).then(
+        ({ status }) => new Promise<null>((resolve) => setTimeout(resolve, status === 'returned' ? RETURNED_MS : CLOSED_MS, null)),
+        () => Promise.reject(broken('login window')),
+      );
+      const answer = await Promise.race([landed, closed]);
+      if (gone() || !answer) return null;
+      await this.#pack(null);
+      onBack?.();
+      return await this.#arrive(trip, answer, gone);
+    } finally {
+      if (!gone()) {
+        this.#flight = null;
+        void this.#pack(null);
+      }
+    }
+  }
+
+  /** The first address of the trip. The server is asked first: without a connection the browser would show its own grey page. */
+  async #departure(trip: Trip, back: string, locale: Locale): Promise<string> {
+    const settings = await this.#send('GET', 'settings', null);
+    if (!settings.ok) throw broken(settings.ref);
+    if (!isRecord(settings.body.external) || settings.body.external[trip.provider] !== true) throw new ApiError('not_allowed', { reason: 'off' });
+    const query = tripQuery(trip.provider, back, challengeOf(trip.verifier), locale);
+    if (trip.intent === 'signIn') return `${this.options.url}/auth/v1/authorize?${query}`;
+    const access = await this.token();
+    if (!access) throw signedOut();
+    const answer = await this.#send('GET', `user/identities/authorize?${query}&skip_http_redirect=true`, null, access);
+    if (!answer.ok) throw explainProvider(answer.code, answer.ref);
+    const url = text(answer.body.url);
+    if (!url) throw broken(answer.ref);
+    return url;
+  }
+
+  #pack(trip: Trip | null): Promise<unknown> {
+    return (this.#packing = this.#packing
+      .then(() => this.options.login?.trip.set(trip && JSON.stringify(trip)))
+      .catch((error) => console.warn('the trip is not saved, it works until the app is closed', error)));
+  }
+
+  /** Whoever comes back without our word is a stranger: not a word to them, and the trip under way goes on. */
+  #returned(url: string): void {
+    const back = readReturn(url);
+    if (!back) return;
+    if (this.#flight) {
+      if (this.#flight.trip.word === back.word) this.#flight.land(back.answer);
+      return;
+    }
+    this.#late = this.#late.then(() => this.#landLate(back.word, back.answer)).catch((error) => console.warn('login', error));
+  }
+
+  /** The app was closed under the page of the company: only the keychain remembers the trip. */
+  async #landLate(word: string, answer: URLSearchParams): Promise<void> {
+    await this.ready;
+    const trip = readTrip((await this.options.login?.trip.get()) ?? null, this.options.url, this.#now());
+    if (!trip || trip.word !== word) return;
+    await this.#pack(null);
+    let end: ProviderEnd | null = null;
+    const { provider, intent } = trip;
+    try {
+      if (await this.#arrive(trip, answer, () => this.#flight !== null)) end = { provider, intent, error: null };
+    } catch (error) {
+      end = { provider, intent, error: isApiError(error) ? error : broken() };
+    }
+    if (!end) return;
+    if (!this.#ends.size) this.#unheard = { end, at: this.#now() };
+    for (const listener of [...this.#ends]) listener(end);
+  }
+
+  /** `null` = the person changed their mind. */
+  async #arrive(trip: Trip, back: URLSearchParams, gone: () => boolean): Promise<Kept | null> {
+    const code = back.get('code');
+    if (!code) {
+      const refusal = refusalIn(back);
+      if (refusal) throw refusal;
+      return null;
+    }
+    const connecting = trip.intent === 'connect';
+    if (connecting && this.person() !== trip.personId) throw signedOut();
+    const answer = await this.#spend(code, trip.verifier);
+    if (!answer.ok) throw explainProvider(answer.code, answer.ref);
+    const kept = this.#session(answer.body);
+    if (!kept) throw broken(answer.ref);
+    const user = isRecord(answer.body.user) ? answer.body.user : {};
+    const refuse = (error: ApiError): never => {
+      void this.#leave(kept.access);
+      throw error;
+    };
+    if (gone()) {
+      void this.#leave(kept.access);
+      return null;
+    }
+    if (connecting && kept.personId !== this.person()) return refuse(broken(answer.ref));
+    // The address had an account already and the company has not confirmed it: Supabase then makes one without any address.
+    if (!connecting && !text(user.email)) return refuse(new ApiError('conflict', { reason: 'taken', id: null }));
+    const [hint, apple] = [firstNameIn(user), trip.provider === 'apple' ? text(answer.body.provider_refresh_token) : ''];
+    void this.options.notes.set(NOTE.code, null);
+    await this.#replace({ ...kept, ...(hint && { hint }), ...(apple && { apple }) });
+    return this.#kept;
+  }
+
+  async #spend(code: string, verifier: string): Promise<AuthAnswer> {
+    for (const pause of SPEND_AGAIN_MS) {
+      try {
+        return await this.#post('token?grant_type=pkce', { auth_code: code, code_verifier: verifier });
+      } catch {
+        await new Promise((resolve) => setTimeout(resolve, pause));
+      }
+    }
+    return this.#post('token?grant_type=pkce', { auth_code: code, code_verifier: verifier });
   }
 
   /* ─── tokens ─── */
@@ -243,8 +486,9 @@ export class LiveAuth implements AuthClient {
     }
     // Signed out, or in as somebody else, while we were asking.
     if (this.#kept !== used) return this.#kept;
-    const next = answer.ok ? this.#session(answer.body) : null;
-    if (next) {
+    const fresh = answer.ok ? this.#session(answer.body) : null;
+    if (fresh) {
+      const next = carried(used, fresh);
       this.#kept = next;
       await this.#write(next);
       return next;
@@ -290,9 +534,9 @@ export class LiveAuth implements AuthClient {
     try {
       const value = JSON.parse((await this.options.vault.get()) ?? 'null') as unknown;
       if (!isRecord(value) || value.url !== this.options.url) return null;
-      const { url, personId, access, refresh, expiresAt } = value;
+      const { url, personId, access, refresh, expiresAt, apple, hint } = value;
       if (!text(personId) || !text(access) || !text(refresh) || typeof expiresAt !== 'number') return null;
-      return { url: text(url), personId: text(personId), access: text(access), refresh: text(refresh), expiresAt };
+      return { url: text(url), personId: text(personId), access: text(access), refresh: text(refresh), expiresAt, ...(text(apple) && { apple: text(apple) }), ...(text(hint) && { hint: text(hint) }) };
     } catch {
       // A locked keychain is not a sign-out: nothing is erased, the next start reads it again.
       return null;
@@ -307,20 +551,21 @@ export class LiveAuth implements AuthClient {
     }
   }
 
-  /* ─── the five addresses ─── */
+  /* ─── the addresses of the sign-in server ─── */
 
-  #post(path: string, body: Record<string, unknown>, bearer?: string): Promise<AuthAnswer> {
-    return this.#send('POST', path, body, bearer);
+  #post(path: string, body: Record<string, unknown>, bearer?: string, wait?: number): Promise<AuthAnswer> {
+    return this.#send('POST', path, body, bearer, wait);
   }
 
-  async #send(method: 'POST' | 'PUT', path: string, body: Record<string, unknown>, bearer?: string): Promise<AuthAnswer> {
+  /** `path` with a slash at the front: an address of the project that is not about signing in. */
+  async #send(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body: Record<string, unknown> | null, bearer?: string, wait = TIMEOUT_MS): Promise<AuthAnswer> {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+    const timer = setTimeout(() => controller.abort(), wait);
     try {
-      const response = await this.#fetch(`${this.options.url}/auth/v1/${path}`, {
+      const response = await this.#fetch(`${this.options.url}${path.startsWith('/') ? '' : '/auth/v1/'}${path}`, {
         method,
-        headers: { apikey: this.options.key, 'content-type': 'application/json', authorization: `Bearer ${bearer ?? this.options.key}` },
-        body: JSON.stringify(body),
+        headers: { apikey: this.options.key, authorization: `Bearer ${bearer ?? this.options.key}`, ...(body && { 'content-type': 'application/json' }) },
+        ...(body && { body: JSON.stringify(body) }),
         signal: controller.signal,
       });
       const raw = await response.text();
@@ -367,6 +612,9 @@ export class LiveAuth implements AuthClient {
     return broken(answer.ref);
   }
 }
+
+/** What a new pair of tokens does not bring with it. */
+const carried = (from: Kept, to: Kept): Kept => ({ ...to, ...(from.apple && !to.apple && { apple: from.apple }), ...(from.hint && !to.hint && { hint: from.hint }) });
 
 /** Trims and checks an address. Rejects like the server would, without asking it. */
 export function cleanEmail(typed: string): string {

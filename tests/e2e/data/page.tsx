@@ -42,6 +42,14 @@ function tinyDemo(): Api {
       return structuredClone(await answer(args));
     },
     auth: {
+      providers: [],
+      signInWith: async () => null,
+      cancelProvider: () => {},
+      onProviderEnd: () => () => {},
+      suggestedName: () => null,
+      ways: async () => [],
+      connect: async () => null,
+      disconnect: async () => [],
       changeEmail: async () => ({ resendAt: now(), shownCode: '123456' }),
       confirmEmail: async (email: string) => ({ email }),
       sendCode: async () => ({ resendAt: now(), shownCode: '123456' }),

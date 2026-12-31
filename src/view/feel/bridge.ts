@@ -62,7 +62,7 @@ let lastId = 0;
 const pending = new Map<number, { resolve: (data: unknown) => void; reject: (error: BridgeError) => void }>();
 
 /** A person is deciding something on the other side: there is no "too long". */
-const PATIENT: readonly Method[] = ['camera.scan', 'photo.get', 'voice.start', 'voice.result', 'notify.ask', 'share.text', 'share.file', 'share.image', 'share.pdf', 'open.url', 'location.get'];
+const PATIENT: readonly Method[] = ['camera.scan', 'photo.get', 'voice.start', 'voice.result', 'notify.ask', 'share.text', 'share.file', 'share.image', 'share.pdf', 'open.url', 'location.get', 'login.open'];
 const LIMIT = 15_000;
 
 window.__tapiReply = (id, ok, data) => {
@@ -118,6 +118,8 @@ type Listener<E extends EventName> = (payload: Events[E]) => void;
 const listeners = new Map<EventName, Set<Listener<never>>>();
 /** Links wait here until somebody is ready to open them. */
 let unopened: Opened[] = boot.opened ? [boot.opened] : [];
+/** Returns from Google or Apple wait for the engine in the same way. */
+let unheard: Events['login'][] = [];
 
 export function on<E extends EventName>(name: E, listener: Listener<E>): () => void {
   const all = listeners.get(name) ?? new Set();
@@ -128,6 +130,11 @@ export function on<E extends EventName>(name: E, listener: Listener<E>): () => v
     unopened = [];
     queueMicrotask(() => events.forEach((event) => (listener as Listener<'opened'>)(event)));
   }
+  if (name === 'login' && unheard.length) {
+    const events = unheard;
+    unheard = [];
+    queueMicrotask(() => events.forEach((event) => (listener as Listener<'login'>)(event)));
+  }
   return () => void all.delete(listener as Listener<never>);
 }
 
@@ -135,6 +142,7 @@ window.__tapiEmit = (name, payload) => {
   const all = listeners.get(name);
   if (all?.size) [...all].forEach((listener) => (listener as Listener<typeof name>)(payload));
   else if (name === 'opened') unopened.push(payload as Opened);
+  else if (name === 'login') unheard.push(payload as Events['login']);
 };
 
 /* ──────────────────────────────────────────────────── screen, notch, keys ── */
@@ -281,6 +289,19 @@ export const vault = {
   getItem: () => call('vault.get', { key: 'session' }),
   setItem: async (_: string, value: string) => void (await call('vault.set', { key: 'session', value })),
   removeItem: async () => void (await call('vault.set', { key: 'session', value: null })),
+};
+
+/** The page of Google or Apple, for the engine only: screens use `useProviders` from `api`. */
+export const login = {
+  /** `null`: nobody can be sent back to this build. */
+  back: boot.loginBack ?? null,
+  open: (url: string, back: string) => call('login.open', { url, back }),
+  close: () => send('login.close', {}),
+  /** The secret of a trip under way. In the keychain: Android may close the whole app meanwhile. */
+  trip: {
+    get: () => call('vault.get', { key: 'login' }),
+    set: (value: string | null) => call('vault.set', { key: 'login', value }),
+  },
 };
 
 export const camera = {

@@ -1,8 +1,9 @@
 /** How a person gets a venue. Everything that happens inside a venue is in part two. */
-import { BOOKING, CITY, LIMITS, TERMS, TEXT, VENUE_KINDS } from '../../../config/business';
+import { BOOKING, COUNTRIES, LIMITS, TERMS, TEXT, VENUE_KINDS } from '../../../config/business';
 import { cleanNip } from '../../../config/nip';
-import type { LatLng, VenueApplication, VenueProof, WeekHours } from '../../contract';
+import type { LatLng, TownRef, VenueApplication, VenueProof, WeekHours } from '../../contract';
 import { cleanCode } from '../../contract';
+import { FIRST_TOWN, townRef } from '../../towns/first';
 import {
   Check, fail, forUsers, newCode, newId, notFound, overLimit, plain, type Ctx, type Handlers, type UserCtx,
 } from '../context';
@@ -13,6 +14,7 @@ import { EMPTY_WEEK } from '../rules/hours';
 import { notifyTeam } from '../rules/notify';
 import { memberOf, needFlag } from '../rules/people';
 import { bizVenue, bizVenueRef, distanceM, isPublic, publicVenues, venueContact } from '../rules/venues';
+import { townAt } from '../towns';
 import { enqueue } from './reviews';
 import { guardCodes, wrongCode } from './tap';
 
@@ -31,14 +33,23 @@ export function checkWeek(check: Check, field: string, week: WeekHours): WeekHou
   return clean;
 }
 
-export function checkPin(check: Check, { lat, lng }: LatLng): void {
-  const [south, west, north, east] = CITY.bounds;
-  for (const [field, value, min, max] of [['lat', lat, south, north], ['lng', lng, west, east]] as const) {
-    if (typeof value !== 'number' || !Number.isFinite(value)) check.add(field, value === undefined ? 'required' : 'format');
-    else if (value < min) check.add(field, 'too_small');
-    else if (value > max) check.add(field, 'too_big');
+/** The town of the pin. A pin in no country of ours, or far from every town, is `lat: unknown`. */
+export function checkPin(check: Check, { lat, lng }: LatLng): TownRef | null {
+  let whole = true;
+  for (const [field, value] of [['lat', lat], ['lng', lng]] as const) {
+    if (typeof value === 'number' && Number.isFinite(value)) continue;
+    check.add(field, value === undefined || value === null ? 'required' : 'format');
+    whole = false;
   }
+  if (!whole) return null;
+  const inside = Object.values(COUNTRIES).some(({ bounds: [south, west, north, east] }) => lat >= south && lat <= north && lng >= west && lng <= east);
+  const town = inside ? townAt({ lat, lng }) : null;
+  if (!town) check.add('lat', 'unknown');
+  return town && townRef(town);
 }
+/** What a venue has from the place it stands in. */
+const standing = (town: TownRef): Pick<VenueRow, 'town' | 'timezone'> => ({ town, timezone: COUNTRIES[town.country].timezone });
+export const standingAt = (pin: LatLng): Pick<VenueRow, 'town' | 'timezone'> => standing(townRef(townAt(pin) ?? FIRST_TOWN));
 
 export function checkApplication(ctx: UserCtx, args: { termsVersion: string; phone: string; message: string; document?: string; nip?: string; proofBy?: VenueProof }): VenueApplication {
   const check = new Check();
@@ -73,12 +84,12 @@ export function newSlug(ctx: Ctx, name: string): string {
 
 /** A venue with a code to print from the first day. */
 export function newVenue(
-  ctx: Ctx, args: { name: string; kind: VenueRow['kind']; address: string; lat: number; lng: number; phone: string | null; week: WeekHours; status: 'draft' | 'verified' },
+  ctx: Ctx, args: { name: string; kind: VenueRow['kind']; address: string; lat: number; lng: number; phone: string | null; week: WeekHours; status: 'draft' | 'verified'; town: TownRef | null },
 ): VenueRow {
   const nothing = { pl: '', en: '', it: '' };
   const venue = ctx.db.put('venues', {
     id: newId(ctx), slug: newSlug(ctx, args.name), name: args.name, kind: args.kind, tagline: nothing, about: nothing, address: args.address, district: null,
-    lat: args.lat, lng: args.lng, timezone: CITY.timezone, phone: args.phone, links: { website: null, instagram: null, facebook: null, googleReview: null },
+    lat: args.lat, lng: args.lng, ...standing(args.town ?? townRef(FIRST_TOWN)), phone: args.phone, links: { website: null, instagram: null, facebook: null, googleReview: null },
     priceLevel: null, moods: [], photos: [], week: args.week, exceptions: [], closedOn: null, hidden: false, status: args.status, inReview: false, statement: null,
     application: null, pendingChange: null, booking: { ...BOOKING.settings }, plan: 'base', planBy: null, planUntil: null, monthGrosze: 0, trialUsedAt: null,
     remindedOf: null, founderUntil: null, createdAt: ctx.at, publicSince: args.status === 'verified' ? ctx.at : null, removedAt: null,
@@ -120,7 +131,7 @@ export const venues: Handlers = {
       const name = check.text('name', args.name, TEXT.venueName, { required: true });
       const address = check.text('address', args.address, TEXT.address, { required: true });
       check.oneOf('kind', args.kind, Object.keys(VENUE_KINDS));
-      checkPin(check, args);
+      const town = checkPin(check, args);
       const phone = check.phone('phone', args.phone);
       const week = args.week === undefined ? EMPTY_WEEK : checkWeek(check, 'week', args.week);
       check.done();
@@ -128,7 +139,7 @@ export const venues: Handlers = {
       if (mine.length >= LIMITS.venuesPerPerson) return overLimit('venues', LIMITS.venuesPerPerson);
       const same = args.notDuplicate ? undefined : duplicateOf(ctx, name, args);
       if (same) return fail('conflict', { reason: 'duplicate_venue', id: same.id });
-      const venue = newVenue(ctx, { name, kind: args.kind, address, lat: args.lat, lng: args.lng, phone, week, status: 'draft' });
+      const venue = newVenue(ctx, { name, kind: args.kind, address, lat: args.lat, lng: args.lng, phone, week, status: 'draft', town });
       ctx.db.put('members', {
         id: newId(ctx), venueId: venue.id, personId: ctx.me.id, role: 'owner', access: 'active', since: ctx.at, decidedAt: null, application: null, notify: { ...NOTIFY_ALL },
       });

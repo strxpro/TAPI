@@ -5,8 +5,8 @@ import { DEFAULT_PREFS, readPrefs, type Prefs } from '../bridge/rules';
 const PREFS = 'shell';
 const VIEW = 'view:';
 const VAULT = 'vault.';
-/** The only secrets the app has. A fixed list, so an uninstalled app leaves nothing behind. */
-const VAULT_KEYS: readonly string[] = ['session'];
+/** The only secrets the app has: the session, and a trip to Google or Apple nobody has come back from yet. A fixed list, so an uninstalled app leaves nothing behind. */
+const VAULT_KEYS: readonly string[] = ['session', 'login'];
 
 let prefs = DEFAULT_PREFS;
 export const getPrefs = (): Prefs => prefs;

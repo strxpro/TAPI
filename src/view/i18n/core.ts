@@ -14,36 +14,53 @@
  * `{value}` in `t()` is a type error. No React component is needed around the app.
  */
 import { useSyncExternalStore, type ReactNode } from 'react';
-import { pickText, type DateKey, type Grosze, type HHmm, type HoursRange, type Iso, type L10n, type Locale, type OpenState, type Points, type WeekHours, type Weekday } from '../api/contract';
+import { COUNTRIES } from '../config/business';
+import { pickText, type CountryCode, type Currency, type DateKey, type Grosze, type HHmm, type HoursRange, type Iso, type L10n, type Locale, type OpenState, type Points, type WeekHours, type Weekday } from '../api/contract';
 
 export type { Locale };
 export const LOCALES: readonly Locale[] = ['pl', 'en', 'it'];
 
 /* ─────────────────────────────────────────────────────── the chosen language ── */
 
+/** Why the app speaks this language: the person chose it, the phone speaks it, or neither and we had to guess. */
+export type LocaleBy = 'chosen' | 'phone' | 'guess';
 interface Settings {
   locale: Locale;
+  /** Left out at the start = `phone`: then a town never changes the language by itself. */
+  by: LocaleBy;
   uses24h: boolean;
-  /** The zone of the city, for moments shown without a venue. */
+  /** The zone of the town, for moments shown without a venue. */
   timeZone: string;
 }
 
 const isLocale = (value: unknown): value is Locale => value === 'pl' || value === 'en' || value === 'it';
 
 /**
- * What the person chose wins, then the phone, then the browser. The bridge has already put the first
+ * Chosen by hand > the phone (Polish, English or Italian) > the country of the town > English. The bridge has already put the first
  * two together in `boot.locale`, so inside the app it is enough to pass `bridge`.
  */
-export function pickLocale(from: { saved?: string | null; bridge?: string | null; navigator?: readonly string[] }): Locale {
+export function pickLocale(from: { saved?: string | null; bridge?: string | null; navigator?: readonly string[]; country?: CountryCode | null }): Locale {
   if (isLocale(from.saved)) return from.saved;
   if (isLocale(from.bridge)) return from.bridge;
-  return (from.navigator ?? []).map((tag) => tag.slice(0, 2).toLowerCase()).find(isLocale) ?? 'en';
+  const spoken = (from.navigator ?? []).map((tag) => tag.slice(0, 2).toLowerCase()).find(isLocale);
+  return spoken ?? (from.country ? COUNTRIES[from.country].language : 'en');
+}
+
+/**
+ * Asked when the town changes. `null`: the app already speaks the language of that country. `offer`: show one button, „Przejdź na
+ * włoski” (`setLocale(locale)` does it), and never change it alone. `switch`: the phone speaks none of our languages, so the app
+ * follows the town by itself: `setLocale(locale, 'guess')`.
+ */
+export function localeForTown(country: CountryCode, now: { locale: Locale; by: LocaleBy } = settings): { locale: Locale; how: 'offer' | 'switch' } | null {
+  const { language } = COUNTRIES[country];
+  return language === now.locale ? null : { locale: language, how: now.by === 'guess' ? 'switch' : 'offer' };
 }
 
 let settings: Settings = {
   locale: pickLocale({ navigator: typeof navigator === 'undefined' ? ['pl'] : navigator.languages }),
+  by: 'phone',
   uses24h: true,
-  timeZone: 'Europe/Warsaw',
+  timeZone: COUNTRIES.PL.timezone,
 };
 let remember: (locale: Locale) => void = () => {};
 const listeners = new Set<() => void>();
@@ -66,11 +83,15 @@ export function startI18n(start: Partial<Settings> & { save?: (locale: Locale) =
 }
 
 export const locale = (): Locale => settings.locale;
-/** The person has chosen a language. The whole app changes at once. */
-export function setLocale(next: Locale): void {
-  if (next === settings.locale) return;
-  apply({ locale: next });
-  remember(next);
+/** The person has chosen a language. The whole app changes at once. A guess is not written down as a choice. */
+export function setLocale(next: Locale, by: 'chosen' | 'guess' = 'chosen'): void {
+  if (next === settings.locale && by === settings.by) return;
+  apply({ locale: next, by });
+  if (by === 'chosen') remember(next);
+}
+/** `useTown` calls it: „dziś” without a venue is the day of the chosen town. */
+export function setTimeZone(timeZone: string): void {
+  if (timeZone !== settings.timeZone) apply({ timeZone });
 }
 const useSettings = (): Settings => useSyncExternalStore(subscribe, () => settings, () => settings);
 export const useLocale = (): Locale => useSettings().locale;
@@ -265,11 +286,12 @@ function makeFormat(name: Locale, uses24h: boolean) {
     locale: name,
     number,
     percent: (share: number): string => numbers({ style: 'percent', maximumFractionDigits: 0 }).format(share),
-    /** Grosze → „99 zł”, „18,50 zł”. `sign` adds a plus. */
-    money(grosze: Grosze, { sign = false } = {}): string {
+    /** Grosze → „99 zł”, „18,50 zł”; cents with `currency: 'EUR'` → „18,50 €”, "€18.50". `sign` adds a plus. */
+    money(grosze: Grosze, { sign = false, currency = 'PLN' }: { sign?: boolean; currency?: Currency } = {}): string {
       const digits = grosze % 100 === 0 ? 0 : 2;
       const amount = numbers({ minimumFractionDigits: digits, maximumFractionDigits: digits }).format(Math.abs(grosze) / 100);
-      return `${grosze < 0 ? '−' : sign && grosze > 0 ? '+' : ''}${amount}${NB}zł`;
+      const shown = currency === 'PLN' ? `${amount}${NB}zł` : name === 'en' ? `€${amount}` : `${amount}${NB}€`;
+      return `${grosze < 0 ? '−' : sign && grosze > 0 ? '+' : ''}${shown}`;
     },
     points: (points: Points, { sign = false } = {}): string =>
       `${sign && points > 0 ? '+' : ''}${number(points, 0)}${NB}${own.points[Math.abs(points) === 1 ? 0 : 1]}`,

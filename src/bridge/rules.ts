@@ -43,15 +43,15 @@ const DOUBTFUL_MS = 4000;
  * Links and tapped notifications on their way to the view. The phone kills the page of a sleeping app and says
  * so only after waking it, so what was tapped may have been handed to nobody. Then it is delivered once more.
  */
-export class Mailbox {
-  #waiting: Opened[] = [];
-  #sent: { event: Opened; at: number }[] = [];
+export class Mailbox<E = Opened> {
+  #waiting: E[] = [];
+  #sent: { event: E; at: number }[] = [];
 
   /** Before the view listens. */
-  keep(event: Opened): void {
+  keep(event: E): void {
     this.#waiting.push(event);
   }
-  handedOver(event: Opened, now: number): void {
+  handedOver(event: E, now: number): void {
     this.#sent = [...this.#sent.filter(({ at }) => now - at < DOUBTFUL_MS), { event, at: now }];
   }
   /** The view is gone: what it was given a moment ago waits for the next one. */
@@ -60,7 +60,7 @@ export class Mailbox {
     this.#sent = [];
   }
   /** Everything that waits; the caller hands it over. */
-  take(): Opened[] {
+  take(): E[] {
     return this.#waiting.splice(0);
   }
 }

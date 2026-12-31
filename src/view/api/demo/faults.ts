@@ -8,7 +8,7 @@
  */
 import { ApiError, type ErrorCode, type ErrorDetails, type MethodName } from '../contract';
 
-export type FaultPoint = MethodName | 'auth.sendCode' | 'auth.verifyCode' | 'media.upload' | '*';
+export type FaultPoint = MethodName | 'auth.sendCode' | 'auth.verifyCode' | 'auth.provider' | 'media.upload' | '*';
 export interface Fault {
   delayMs?: number;
   /** Refuses with this code instead of answering. */

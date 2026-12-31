@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { deflateSync } from 'node:zlib';
+import { COUNTRIES, TOWN } from '../../config/business';
+import { openAtlas, townName } from './atlas';
+import { unpack } from './code';
+import { FIRST_TOWN } from './first';
+import { LIST } from './list';
+import { OWN_NAMES, REGIONS } from './names';
+
+const atlas = openAtlas();
+const found = (typed: string, limit?: number) => atlas.search(typed, limit).map(({ id }) => id);
+const at = (lat: number, lng: number) => atlas.nearest({ lat, lng })?.town.id;
+
+test('the list: both countries, every id once, every region with a name, light enough', () => {
+  const { count, regions } = unpack(LIST);
+  assert.ok(count > 7_000, `${count} towns`);
+  for (const country of Object.keys(COUNTRIES)) assert.ok(regions.some((region) => region.startsWith(country)), country);
+  assert.deepEqual([...new Set(regions)].filter((region) => !REGIONS[region]), []);
+  assert.ok(deflateSync(JSON.stringify({ LIST, OWN_NAMES, REGIONS }), { level: 9 }).length < 59 * 1024);
+});
+
+test('the first town is the one from the list', () => {
+  assert.equal(TOWN.first, FIRST_TOWN.id);
+  assert.deepEqual(atlas.get(TOWN.first), FIRST_TOWN);
+});
+
+test('own names of towns: three languages, and none points at nothing', () => {
+  for (const [id, name] of Object.entries(OWN_NAMES)) assert.deepEqual(atlas.get(id)?.name, name, id);
+  const bologna = atlas.get('it-bologna');
+  assert.ok(bologna);
+  assert.deepEqual(['pl', 'en', 'it'].map((locale) => townName(bologna, locale as 'pl')), ['Bolonia', 'Bologna', 'Bologna']);
+  assert.equal(bologna.timezone, 'Europe/Rome');
+  assert.equal(atlas.get('it-atlantide'), null);
+  assert.equal(atlas.get(undefined), null);
+});
+
+test('search: any of the languages, with signs and without, the biggest first', () => {
+  for (const [typed, id] of [
+    ['Kraków', 'pl-krakow'], ['krakow', 'pl-krakow'], ['Cracovia', 'pl-krakow'], ['lodz', 'pl-lodz'], ['ŁÓDŹ', 'pl-lodz'], ['Rzym', 'it-roma'], ['rome', 'it-roma'], ['Roma', 'it-roma'],
+    ['bolon', 'it-bologna'], ['Varsavia', 'pl-warszawa'], ['Forli', 'it-forli'], ['forlì', 'it-forli'], ["l'aquila", 'it-l-aquila'], ['laquila', 'it-l-aquila'], ['Bielsko Biała', 'pl-bielsko-biala'],
+    ['bielskobiala', 'pl-bielsko-biala'], ['  San   Lazzaro ', 'it-san-lazzaro-di-savena'], ['Hel', 'pl-hel'],
+  ] as const) assert.equal(found(typed)[0], id, typed);
+  assert.deepEqual(found('w', 2), ['pl-warszawa', 'pl-wroclaw']);
+  // A later word is enough, after those that begin with it.
+  assert.ok(found('wielkopolski').includes('pl-gorzow-wielkopolski'));
+  const san = atlas.search('san');
+  assert.equal(san.length, TOWN.found);
+  assert.deepEqual(san.map(({ people }) => people), [...san.map(({ people }) => people)].sort((a, b) => b - a));
+});
+
+test('search: strange things find nothing and break nothing', () => {
+  for (const typed of ['', '   ', '%', '_', '\\', "'; drop table towns; --", '🍕', '\u0000', '(((', '__proto__', 'constructor', '中文', 'ﷺ']) assert.deepEqual(found(typed), [], JSON.stringify(typed));
+  const since = performance.now();
+  for (let i = 0; i < 50; i++) atlas.search('san '.repeat(20_000) + i);
+  assert.ok(performance.now() - since < 1_000);
+});
+
+test('the nearest: a city takes its quarters, a town beside it keeps its own middle', () => {
+  assert.equal(at(50.0614, 19.9366), 'pl-krakow');
+  // Nowa Huta, Podgórze, Ursynów, the navigli, Borgo Panigale.
+  assert.equal(at(50.072, 20.037), 'pl-krakow');
+  assert.equal(at(50.03, 19.95), 'pl-krakow');
+  assert.equal(at(52.1505, 21.0504), 'pl-warszawa');
+  assert.equal(at(45.45, 9.17), 'it-milano');
+  assert.equal(at(44.52, 11.26), 'it-bologna');
+  assert.equal(at(49.9871, 20.0647), 'pl-wieliczka');
+  assert.equal(at(54.4418, 18.5601), 'pl-sopot');
+  assert.equal(at(45.533, 9.226), 'it-sesto-san-giovanni');
+  // Far away it still answers, and says how far that is.
+  assert.ok((atlas.nearest({ lat: 48.8566, lng: 2.3522 })?.km ?? 0) > 100);
+  assert.equal(atlas.nearest({ lat: Number.NaN, lng: 1 }), null);
+});

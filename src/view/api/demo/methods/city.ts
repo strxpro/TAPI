@@ -1,13 +1,14 @@
 import type { EventKind, InterestId, LatLng, VenueCard } from '../../contract';
-import { CARDS, CITY, EVENT_KINDS, INTERESTS, TRAITS, VENUE_KINDS } from '../../../config/business';
+import { CARDS, EVENT_KINDS, INTERESTS, TRAITS, VENUE_KINDS } from '../../../config/business';
 import { Check, fail, forUsers, notFound, page, pageSize, plain, type Ctx, type Handlers } from '../context';
 import type { VenueRow } from '../schema';
 import { dateOf, instant, isDate, iso, addDays, ms } from '../time';
 import {
-  contactCard, distanceM, eventCard, eventDetail, eventEnd, firstOffer, followOf, guestsLately, isFresh, isPublic, isReachable, isSaved, isVisibleEvent, limitsOf, ratingOf, remindOf, liveStories, maySee, publicVenues, sawStory, storyView,
+  contactCard, distanceM, eventCard, eventDetail, eventEnd, eventTown, firstOffer, followOf, guestsLately, hueOf, isFresh, isPublic, isReachable, isSaved, isVisibleEvent, limitsOf, ratingOf, remindOf, liveStories, maySee, publicVenues, sawStory, storyView,
   venueCard, venueDetail, venueRef,
 } from '../rules/venues';
 import { openState } from '../rules/hours';
+import { checkTown, inTown } from '../towns';
 
 /** Locations are used for the answer and forgotten. */
 export function checkNear(check: Check, field: string, near: LatLng | undefined | null): LatLng | undefined {
@@ -65,13 +66,14 @@ export const city: Handlers = {
   'venues.list'(ctx, args) {
     const check = new Check();
     const near = checkNear(check, 'near', args.near);
+    const town = checkTown(check, args.town);
     if (args.sort === 'near' && !near) check.add('near', 'required');
     if (args.minRating !== undefined && !(typeof args.minRating === 'number' && args.minRating >= 1 && args.minRating <= 5)) check.add('minRating', 'format');
     if (args.traits !== undefined && (!Array.isArray(args.traits) || args.traits.some((trait) => !(trait in TRAITS)))) check.add('traits', 'unknown');
     check.done();
     if (args.followed) needMe(ctx);
     const q = String(args.q ?? '').slice(0, 100);
-    const found = publicVenues(ctx).filter((venue) =>
+    const found = publicVenues(ctx, town).filter((venue) =>
       (!args.kinds?.length || args.kinds.includes(venue.kind))
       && (!args.moods?.length || venue.moods.some((mood) => args.moods?.includes(mood)))
       && (!args.maxPriceLevel || (venue.priceLevel !== null && venue.priceLevel <= args.maxPriceLevel))
@@ -111,13 +113,16 @@ export const city: Handlers = {
     return { ...page(order, args, ({ venue }) => venue.id, ({ venue, sponsored }) => (sponsored === undefined ? card(venue) : { ...card(venue), sponsored })), total: order.length };
   },
 
-  'venues.pins': (ctx) => {
+  'venues.pins'(ctx, args) {
+    const check = new Check();
+    const town = checkTown(check, args.town);
+    check.done();
     const visited = new Set(ctx.me ? ctx.db.by('taps', 'personId', ctx.me.id).map((tap) => tap.venueId) : []);
-    return publicVenues(ctx).slice(0, 1000).map((venue) => ({
+    return publicVenues(ctx, town).slice(0, 1000).map((venue) => ({
       id: venue.id, name: venue.name, kind: venue.kind, lat: venue.lat, lng: venue.lng, open: openState(venue, ctx.now).open,
       offer: firstOffer(ctx, venue) !== null, sponsored: limitsOf(ctx, venue).sponsored, visited: visited.has(venue.id),
       district: venue.district, traits: venue.traits ?? [], rating: ratingOf(ctx, venue.id)?.average ?? null, cover: venue.photos[0] ?? null,
-      followed: followOf(ctx, venue.id) !== undefined, saved: isSaved(ctx, 'venue', venue.id), isNew: isFresh(ctx, venue),
+      followed: followOf(ctx, venue.id) !== undefined, saved: isSaved(ctx, 'venue', venue.id), isNew: isFresh(ctx, venue), hue: hueOf(venue), logo: venue.logo ?? null,
     }));
   },
 
@@ -138,8 +143,9 @@ export const city: Handlers = {
   'venues.surprise'(ctx, args) {
     const check = new Check();
     const near = checkNear(check, 'near', args.near);
+    const town = checkTown(check, args.town);
     check.done();
-    const open = publicVenues(ctx).filter((venue) =>
+    const open = publicVenues(ctx, town).filter((venue) =>
       openState(venue, ctx.now).open && (!args.kinds?.length || args.kinds.includes(venue.kind)) && !args.notIds?.includes(venue.id));
     // With a location: one of the five nearest, otherwise the draw would send people across the city.
     if (near) open.sort((a, b) => distanceM(near, a) - distanceM(near, b)).splice(5);
@@ -152,9 +158,10 @@ export const city: Handlers = {
     const check = new Check();
     const near = checkNear(check, 'near', args.near);
     const limit = args.limit === undefined ? CARDS.shown : check.int('limit', args.limit, 1, CARDS.max);
+    const town = checkTown(check, args.town);
     check.done();
-    const date = dateOf(ctx.now, CITY.timezone);
-    const drawn = publicVenues(ctx).filter(isReachable).map((venue) => ({ venue, open: openState(venue, ctx.now).open, lot: lotOf(`${date}:${venue.id}`) }));
+    const date = dateOf(ctx.now, town?.timezone);
+    const drawn = publicVenues(ctx, town).filter(isReachable).map((venue) => ({ venue, open: openState(venue, ctx.now).open, lot: lotOf(`${date}:${venue.id}`) }));
     drawn.sort((a, b) => Number(b.open) - Number(a.open) || a.lot - b.lot);
     return { date, cards: drawn.slice(0, limit).map(({ venue }) => contactCard(ctx, venue, near)) };
   },
@@ -164,15 +171,17 @@ export const city: Handlers = {
     const near = checkNear(check, 'near', args.near);
     if (args.from !== undefined && !isDate(args.from)) check.add('from', 'format');
     if (args.to !== undefined && !isDate(args.to)) check.add('to', 'format');
+    const town = checkTown(check, args.town);
     check.done();
     if (args.followed) needMe(ctx);
-    const from = args.from ? iso(instant(args.from, '00:00')) : '';
-    const to = args.to ? iso(instant(addDays(args.to, 1), '00:00')) : '9';
+    const from = args.from ? iso(instant(args.from, '00:00', town?.timezone)) : '';
+    const to = args.to ? iso(instant(addDays(args.to, 1), '00:00', town?.timezone)) : '9';
     const q = String(args.q ?? '').slice(0, 100);
     const rows = ctx.db.all('events')
       .filter((event) => eventEnd(event) > ctx.now && !event.cancelled && isVisibleEvent(ctx, event)
         // Something that began earlier and still goes on belongs to these days as well.
         && iso(eventEnd(event)) > from && event.startsAt < to
+        && inTown({ town: eventTown(ctx, event) }, town)
         && (!args.kinds?.length || args.kinds.includes(event.kind))
         && (!args.free || event.priceGrosze === 0)
         && (!args.followed || (event.venueId !== null && followOf(ctx, event.venueId) !== undefined))
@@ -195,11 +204,12 @@ export const city: Handlers = {
     return event && isVisibleEvent(ctx, event) ? eventDetail(ctx, event, at) : notFound();
   },
 
-  'stories.list'(ctx, { venueId, near }) {
+  'stories.list'(ctx, { venueId, near, town: townId }) {
     const check = new Check();
     const at = checkNear(check, 'near', near);
+    const town = checkTown(check, townId);
     check.done();
-    return publicVenues(ctx)
+    return publicVenues(ctx, town)
       .filter((venue) => venueId === undefined || venue.id === venueId)
       .map((venue) => ({ venue, rows: liveStories(ctx, venue) }))
       .filter(({ rows }) => rows.length > 0)

@@ -3,14 +3,16 @@
  * live in the database (`0028_plan.sql`); the numbers of both are `PLANNER`.
  */
 import type {
-  EventKind, Grosze, HHmm, InterestId, L10n, LatLng, Mood, Photo, PlanDay, PlanDraft, PlanPlaceRef, PlanRequest, PlanStop, SpotCheck, SpotKind, VenueKind,
+  Currency, EventKind, Grosze, HHmm, InterestId, L10n, LatLng, Mood, Photo, PlanDay, PlanDraft, PlanPlaceRef, PlanRequest, PlanStop, SpotCheck, SpotKind, VenueKind,
 } from '../../contract';
-import { CITY, EVENT_KINDS, INTERESTS, MOODS, PLANNER, SPOT_KINDS, VENUE_KINDS } from '../../../config/business';
+import { CITY, COUNTRIES, EVENT_KINDS, INTERESTS, MOODS, PLANNER, SPOT_KINDS, VENUE_KINDS } from '../../../config/business';
 import { Check, plain, type Ctx } from '../context';
 import type { Hours, Span } from './hours';
 import { hasHours, openSpans, openThrough } from './hours';
 import { DAY, HOUR, MINUTE, addDays, dateOf, daysBetween, instant, isDate, isTime, minutesOf, ms, toLocal, weekdayOf } from '../time';
-import { distanceM, eventEnd, firstOffer, isVisibleEvent, publicVenues, ratingOf, takesBookings } from './venues';
+import { currencyIn, FIRST_TOWN } from '../../towns/first';
+import { checkTown, townById, townHere } from '../towns';
+import { distanceM, eventEnd, firstOffer, isVisibleEvent, publicVenues, ratingOf, takesBookings, zoneOf } from './venues';
 
 interface Place {
   ref: PlanPlaceRef;
@@ -25,6 +27,7 @@ interface Place {
   at: LatLng;
   address: string | null;
   district: string | null;
+  zone: string;
   cover: Photo | null;
   cost: Grosze | null;
   moods: readonly Mood[];
@@ -62,13 +65,22 @@ const includes = (list: readonly string[], one: string): boolean => list.include
 export const lengthOf = (request: Pick<PlanRequest, 'days'>): number => request.days ?? 1;
 const overnight = (request: PlanRequest): boolean => minutesOf(request.to) <= minutesOf(request.from);
 
+/** Where the plan is laid: a plan without a town is one for Kraków. */
+function groundOf({ town: id }: Pick<PlanRequest, 'town'>): { center: LatLng; zone: string; currency: Currency; reaches: (at: LatLng) => boolean } {
+  const town = (id && townById(id)) || FIRST_TOWN;
+  const center = town.id === FIRST_TOWN.id ? CITY.center : { lat: town.lat, lng: town.lng };
+  // As far as a trip may go, so a plan in Bologna knows nothing of Kraków.
+  return { center, zone: town.timezone, currency: currencyIn(town), reaches: (at) => !id || distanceM(center, at) <= PLANNER.ride.maxM };
+}
+
 export function checkRequest(check: Check, request: PlanRequest, now: number, fromToday: boolean): void {
   const field = (name: string) => `request.${name}`;
+  const town = checkTown(check, request?.town, field('town'));
   const days = request?.days;
   if (days !== undefined) check.int(field('days'), days, 1, PLANNER.maxDays);
   if (!isDate(request?.date)) check.add(field('date'), 'format');
   else {
-    const ahead = daysBetween(dateOf(now), request.date);
+    const ahead = daysBetween(dateOf(now, town?.timezone), request.date);
     // A trip that is under way began in the past.
     if (fromToday && ahead + (Number.isInteger(days) ? Number(days) : 1) - 1 < 0) check.add(field('date'), 'in_past');
     if (ahead > 365) check.add(field('date'), 'too_far_ahead');
@@ -91,9 +103,11 @@ export function checkRequest(check: Check, request: PlanRequest, now: number, fr
 }
 
 /** Only the fields of the contract, so nothing else is answered or kept. */
-export function cleanRequest({ date, days, from, to, firstFrom, lastTo, who, people, interests, moods, pace, budgetGrosze, start, seed }: PlanRequest): PlanRequest {
+export function cleanRequest({ town, date, days, from, to, firstFrom, lastTo, who, people, interests, moods, pace, budgetGrosze, start, seed }: PlanRequest): PlanRequest {
   return {
-    date, from, to, moods, pace, budgetGrosze, start, seed,
+    date, from, to, moods, pace, budgetGrosze, seed,
+    // Planned from another town: the way there is not a part of the day.
+    start: start && groundOf({ town }).reaches(start) ? start : null, ...(town && { town }),
     ...(days !== undefined && { days }), ...(firstFrom !== undefined && { firstFrom }), ...(lastTo !== undefined && { lastTo }),
     ...(who !== undefined && { who }), ...(people !== undefined && { people }), ...(interests !== undefined && { interests: [...new Set(interests)] }),
   };
@@ -102,12 +116,13 @@ export function cleanRequest({ date, days, from, to, firstFrom, lastTo, who, peo
 function windowsOf(request: PlanRequest): Window[] {
   const count = lengthOf(request);
   const next = overnight(request);
+  const { zone } = groundOf(request);
   return Array.from({ length: count }, (_, day) => {
     const date = addDays(request.date, day);
     const from = (count > 1 && day === 0 && request.firstFrom) || request.from;
     const to = (count > 1 && day === count - 1 && request.lastTo) || request.to;
     // The last day of the nights may end the same day (13:00) or after midnight as well (00:30).
-    return { day, date, from, to, start: instant(date, from), end: instant(next && to <= request.to ? addDays(date, 1) : date, to) };
+    return { day, date, from, to, start: instant(date, from, zone), end: instant(next && to <= request.to ? addDays(date, 1) : date, to, zone) };
   });
 }
 /** From when to when, as moments: the first start and the last end. */
@@ -118,9 +133,12 @@ export function dayOf(request: PlanRequest): Span {
 
 /* ─────────────────────────────────────────────────────────────── the places ── */
 
-export function allPlaces(ctx: Ctx, day: Span, likes: readonly InterestId[] = ctx.me?.interests ?? []): Map<string, Place> {
+export function allPlaces(ctx: Ctx, request: PlanRequest, likes: readonly InterestId[] = ctx.me?.interests ?? []): Map<string, Place> {
+  const day = dayOf(request);
+  const { reaches } = groundOf(request);
   const places = new Map<string, Place>();
   const add = (place: Omit<Place, 'key' | 'sort'>): void => {
+    if (!reaches(place.at)) return;
     const key = `${place.ref.type}:${place.ref.id}`;
     places.set(key, { ...place, key, sort: place.ref.type === 'event' ? 'event' : place.kind });
   };
@@ -128,8 +146,8 @@ export function allPlaces(ctx: Ctx, day: Span, likes: readonly InterestId[] = ct
   for (const venue of publicVenues(ctx)) {
     add({
       ref: { type: 'venue', id: venue.id }, kind: venue.kind, group: venue.id, name: { pl: venue.name, en: venue.name, it: venue.name }, note: venue.tagline,
-      at: { lat: venue.lat, lng: venue.lng }, address: venue.address, district: venue.district, cover: venue.photos[0] ?? null,
-      cost: venue.priceLevel === null ? null : PLANNER.spendGrosze[venue.priceLevel], moods: venue.moods,
+      at: { lat: venue.lat, lng: venue.lng }, address: venue.address, district: venue.district, zone: venue.timezone, cover: venue.photos[0] ?? null,
+      cost: venue.priceLevel === null ? null : PLANNER.spendIn[currencyIn(venue.town)][venue.priceLevel], moods: venue.moods,
       interests: liked((id) => includes(INTERESTS[id].kinds, venue.kind)), offer: firstOffer(ctx, venue) !== null,
       rating: ratingOf(ctx, venue.id)?.average ?? 0, stayMin: null, hours: hasHours(venue) ? venue : 'unknown', check: [], link: null,
       maxParty: takesBookings(ctx, venue) ? venue.booking.maxParty : null, event: null,
@@ -138,11 +156,12 @@ export function allPlaces(ctx: Ctx, day: Span, likes: readonly InterestId[] = ct
   for (const spot of ctx.db.all('spots')) {
     if (!spot.active) continue;
     const check = spot.check ?? [];
+    const { timezone: zone } = COUNTRIES[townHere(spot).country];
     add({
       ref: { type: 'spot', id: spot.id }, kind: spot.kind ?? 'landmark', group: spot.id, name: spot.name, note: spot.note, at: { lat: spot.lat, lng: spot.lng },
-      address: spot.address, district: spot.district ?? null, cover: spot.cover, cost: check.includes('price') ? null : spot.priceGrosze, moods: spot.moods,
+      address: spot.address, district: spot.district ?? null, zone, cover: spot.cover, cost: check.includes('price') ? null : spot.priceGrosze, moods: spot.moods,
       interests: liked((id) => spot.interests.includes(id)), offer: false, rating: 0, stayMin: spot.stayMin,
-      hours: spot.week === null ? null : { week: spot.week, exceptions: [], closedOn: null, timezone: CITY.timezone }, check, link: spot.link ?? null, maxParty: null, event: null,
+      hours: spot.week === null ? null : { week: spot.week, exceptions: [], closedOn: null, timezone: zone }, check, link: spot.link ?? null, maxParty: null, event: null,
     });
   }
   for (const event of ctx.db.all('events')) {
@@ -154,7 +173,7 @@ export function allPlaces(ctx: Ctx, day: Span, likes: readonly InterestId[] = ct
     const place = event.place?.name ?? venue?.name ?? '';
     add({
       ref: { type: 'event', id: event.id }, kind: event.kind, group: venue?.id ?? event.id, name: event.title, note: { pl: place, en: place, it: place },
-      at: { lat: at.lat, lng: at.lng }, address: at.address, district: venue?.district ?? null, cover: event.cover, cost: event.priceGrosze, moods: EVENT_MOODS[event.kind] ?? [],
+      at: { lat: at.lat, lng: at.lng }, address: at.address, district: venue?.district ?? null, zone: zoneOf(ctx, event), cover: event.cover, cost: event.priceGrosze, moods: EVENT_MOODS[event.kind] ?? [],
       interests: liked((id) => includes(INTERESTS[id].events, event.kind)), offer: false, rating: 0, stayMin: null, hours: null, check: [], link: null, maxParty: null,
       event: { start, end: eventEnd(event) },
     });
@@ -165,7 +184,7 @@ export function allPlaces(ctx: Ctx, day: Span, likes: readonly InterestId[] = ct
 /* ───────────────────────────────────────────────────────── time and distance ── */
 
 const roundUp = (at: number, minutes: number): number => Math.ceil(at / (minutes * MINUTE)) * minutes * MINUTE;
-const clock = (at: number): HHmm => toLocal(at).time;
+const clock = (at: number, { zone }: Place): HHmm => toLocal(at, zone).time;
 const within = (ranges: readonly (readonly [string, string])[], time: HHmm): boolean =>
   ranges.some(([from, to]) => (from < to ? from <= time && time < to : from <= time || time < to));
 
@@ -254,7 +273,7 @@ function works({ place, arrive, leave }: Point, open: Open): boolean {
 /** What the planner may propose by itself: not a park at night and not a museum that is probably shut. */
 function sensible({ place, arrive, leave }: Point): boolean {
   if (place.ref.type !== 'spot' || place.hours !== null) return true;
-  const [a, b] = [toLocal(arrive), toLocal(leave)];
+  const [a, b] = [toLocal(arrive, place.zone), toLocal(leave, place.zone)];
   const unsure = place.check.includes('hours');
   const { from, to } = unsure ? PLANNER.unsure : PLANNER.outdoors;
   return a.date === b.date && a.time >= from && b.time <= to && !(unsure && (PLANNER.unsure.notOn as readonly number[]).includes(weekdayOf(a.date)));
@@ -266,7 +285,7 @@ const peopleIn = (request: PlanRequest): number => request.people ?? (request.wh
 const reach = (request: PlanRequest): number => (request.who ? PLANNER.who[request.who].maxHopM : PLANNER.maxHopM);
 const suits = (place: Place, request: PlanRequest): boolean =>
   (place.maxParty === null || peopleIn(request) <= place.maxParty) && !(request.who && includes(PLANNER.who[request.who].avoid, place.kind));
-const outOfTown = (place: Place): boolean => distanceM(CITY.center, place.at) > PLANNER.ride.farM;
+const outOfTown = (place: Place, request: PlanRequest): boolean => distanceM(groundOf(request).center, place.at) > PLANNER.ride.farM;
 
 /** What the day already holds, for the taste of the next stop. */
 interface Today {
@@ -302,7 +321,7 @@ function charm(place: Place, request: PlanRequest): number {
 function score({ place, arrive, fromPreviousM, by }: Point, request: PlanRequest, { sorts, ate }: Today): number {
   const w = PLANNER.weights;
   const good: readonly (readonly [string, string])[] | undefined = PLANNER.goodHours[place.sort];
-  const time = clock(arrive);
+  const time = clock(arrive, place);
   const food = includes(PLANNER.meals.kinds, place.sort);
   const hungry = ate === null || arrive - ate >= PLANNER.meals.afterMin * MINUTE;
   const meal = !food ? 0 : !hungry ? -w.full : within(PLANNER.meals.hours, time) ? w.meal : 0;
@@ -321,7 +340,7 @@ function stopOf(point: Point, request: PlanRequest, warning: PlanStop['warning']
       ...place.ref, day: point.day, ...(point.chosen !== undefined && { stayMin: point.chosen }), name: place.name, note: place.note, lat: place.at.lat, lng: place.at.lng,
       address: place.address, cover: place.cover, kind: place.kind, district: place.district, check: [...place.check], link: place.link,
     },
-    arrive: clock(point.arrive), leave: clock(point.leave), costGrosze: place.cost, fromPreviousM: point.fromPreviousM, by: point.by, travelMin: point.travelMin,
+    arrive: clock(point.arrive, place), leave: clock(point.leave, place), costGrosze: place.cost, fromPreviousM: point.fromPreviousM, by: point.by, travelMin: point.travelMin,
     why: reasons(place, request, point.fromPreviousM), warning,
   };
 }
@@ -330,7 +349,7 @@ function draft(request: PlanRequest, stops: PlanStop[], shorts: ReadonlyMap<numb
   const cost = (list: readonly PlanStop[]) => list.reduce((sum, stop) => sum + (stop.costGrosze ?? 0), 0);
   const walk = (list: readonly PlanStop[]) => list.reduce((sum, stop) => sum + (stop.by === 'ride' ? 0 : (stop.fromPreviousM ?? 0)), 0);
   return {
-    request, stops, costGrosze: cost(stops), walkM: walk(stops),
+    request, stops, costGrosze: cost(stops), walkM: walk(stops), currency: groundOf(request).currency,
     days: windowsOf(request).map(({ day, date, from, to }) => {
       const mine = stops.filter(({ place }) => (place.day ?? 0) === day);
       return { day, date, from, to, stops: mine.length, costGrosze: cost(mine), walkM: walk(mine), short: shorts.get(day) ?? null };
@@ -345,7 +364,7 @@ export function generate(ctx: Ctx, request: PlanRequest, kept: readonly PlanPlac
   const windows = windowsOf(request);
   const span = dayOf(request);
   const hours = hoursIn(span);
-  const places = [...allPlaces(ctx, span, request.interests).values()].filter((place) => suits(place, request)
+  const places = [...allPlaces(ctx, request, request.interests).values()].filter((place) => suits(place, request)
     && (place.event ? place.event.start <= span.end : place.hours === null || (place.hours !== 'unknown' && hours(place as Known).length > 0)));
   const open: Open = (place, start, end) => hours(place).some((one) => one.start <= start && end <= one.end);
   const charms = new Map(places.map((place) => [place.key, exact(charm(place, request))]));
@@ -385,7 +404,7 @@ export function generate(ctx: Ctx, request: PlanRequest, kept: readonly PlanPlac
         const point = visit(place, from, free, early, window, request);
         const near = point.fromPreviousM !== null && point.fromPreviousM <= reach(request);
         // Coming from home, or already in the middle of the day.
-        const trip = !near && (last !== undefined || outOfTown(place));
+        const trip = !near && (last !== undefined || outOfTown(place, request));
         if (trip && !(trips && rides < PLANNER.ride.perDay && (point.fromPreviousM ?? 0) <= PLANNER.ride.maxM && (point.by === 'ride' || point.fromPreviousM === null))) return [];
         if (point.leave > window.end || !works(point, open) || !sensible(point)) return [];
         // An hour on a bench before a concert is not a plan.
@@ -425,7 +444,7 @@ const warningOf = (point: Point, windows: readonly Window[], open: Open): PlanSt
 /** Nothing is thrown out, only marked. `plus`: the day that is about to get one more stop. */
 function follow(ctx: Ctx, request: PlanRequest, refs: readonly { ref: PlanPlaceRef; index: number }[], plus?: number): { points: Point[]; windows: Window[]; places: Map<string, Place> } {
   const windows = windowsOf(request);
-  const places = allPlaces(ctx, dayOf(request), request.interests);
+  const places = allPlaces(ctx, request, request.interests);
   const points: Point[] = [];
   const known = refs.flatMap(({ ref: { type, id, stayMin, day = 0 }, index }) => {
     const [place, window] = [places.get(`${type}:${id}`), windows[day]];
@@ -465,9 +484,9 @@ function between(ctx: Ctx, request: PlanRequest, refs: readonly PlanPlaceRef[], 
     const hop = point.fromPreviousM;
     const on = next ? distanceM(place.at, next.place.at) : 0;
     return {
-      point, near: (previous ? (hop ?? 0) <= far : trips || !outOfTown(place) || (hop !== null && hop <= far)) && on <= far,
+      point, near: (previous ? (hop ?? 0) <= far : trips || !outOfTown(place, request) || (hop !== null && hop <= far)) && on <= far,
       score: score(point, request, taste) - (on > PLANNER.maxHopM ? PLANNER.weights.ride : (PLANNER.weights.perKm * on) / 1000)
-        - (hop === null && outOfTown(place) ? PLANNER.weights.ride : 0),
+        - (hop === null && outOfTown(place, request) ? PLANNER.weights.ride : 0),
     };
   });
   const budget = request.budgetGrosze === null ? Infinity : Math.max(0, request.budgetGrosze - rest.reduce((sum, { place }) => sum + (place.cost ?? 0), 0));

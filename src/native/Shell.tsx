@@ -7,7 +7,7 @@ import { memo, useCallback, useEffect, useRef, useState, type RefObject } from '
 import { Appearance, AppState, BackHandler, Dimensions, Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
-import { isAllowedOutside, isOwnDocument, openedLink } from '../bridge/links';
+import { isAllowedOutside, isOwnDocument, loginReturn, openedLink } from '../bridge/links';
 import {
   BridgeError,
   emitScript,
@@ -72,6 +72,8 @@ async function firstLink(): Promise<Opened | null> {
   const url = openedLink(await Linking.getInitialURL());
   return url ? { from: 'link', url } : null;
 }
+/** Android closed the whole app under the page of Google or Apple, and the way back opened it again. */
+const firstLogin = async (): Promise<string | null> => loginReturn(await Linking.getInitialURL());
 
 /** The package's default type parameter turns the props into `never`. */
 type Web = WebView<object>;
@@ -88,6 +90,7 @@ export function Shell() {
   /** The view on the screen has called `app.ready` and listens to events. */
   const ready = useRef(false);
   const [mail] = useState(() => new Mailbox());
+  const [logins] = useState(() => new Mailbox<Events['login']>());
   const insetsNow = useRef<Insets>(insets);
   const answer = useRef<((result: ScanResult) => void) | null>(null);
   const restarts = useRef<number[]>([]);
@@ -98,8 +101,10 @@ export function Shell() {
     if (ready.current) {
       web.current?.injectJavaScript(emitScript(name, payload));
       if (name === 'opened') mail.handedOver(payload as Opened, Date.now());
+      if (name === 'login') logins.handedOver(payload as Events['login'], Date.now());
     } else if (name === 'opened') mail.keep(payload as Opened);
-  }, [mail]);
+    else if (name === 'login') logins.keep(payload as Events['login']);
+  }, [mail, logins]);
 
   const answerScan = useCallback((result: ScanResult) => {
     answer.current?.(result);
@@ -114,7 +119,9 @@ export function Shell() {
     setScan(null);
     answer.current = null;
     try {
-      const [document, storage, opened] = await Promise.all([readView(), loadStore(), start === 'cold' ? firstLink() : null]);
+      const cold = start === 'cold';
+      const [document, storage, opened, login] = await Promise.all([readView(), loadStore(), cold ? firstLink() : null, cold ? firstLogin() : null]);
+      if (login) logins.keep({ url: login });
       const { theme } = getPrefs();
       if (theme !== 'system') {
         Appearance.setColorScheme(theme);
@@ -128,11 +135,12 @@ export function Shell() {
       setBroken(true);
       SplashScreen.hide();
     }
-  }, []);
+  }, [logins]);
 
   const recover = useCallback(() => {
     ready.current = false;
     mail.viewLost(Date.now());
+    logins.viewLost(Date.now());
     if (AppState.currentState !== 'active') {
       revive.current = true;
       return;
@@ -147,7 +155,7 @@ export function Shell() {
     } else {
       void open('recovered');
     }
-  }, [mail, open]);
+  }, [mail, logins, open]);
 
   useEffect(() => {
     void open('cold');
@@ -192,7 +200,9 @@ export function Shell() {
       }),
       Linking.addEventListener('url', ({ url }) => {
         const link = openedLink(url);
+        const login = loginReturn(url);
         if (link) emit('opened', { from: 'link', url: link });
+        if (login) emit('login', { url: login });
       }),
       BackHandler.addEventListener('hardwareBackPress', () => {
         if (!ready.current) return false;
@@ -210,6 +220,7 @@ export function Shell() {
       ready.current = true;
       SplashScreen.hide();
       mail.take().forEach((event) => emit('opened', event));
+      logins.take().forEach((event) => emit('login', event));
     },
     setChrome: (look) => setChrome((before) => ({ ...before, ...look })),
     restart: () => void open('restarted'),

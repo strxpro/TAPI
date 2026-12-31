@@ -6,7 +6,7 @@ import * as SystemUI from 'expo-system-ui';
 import * as WebBrowser from 'expo-web-browser';
 import { Camera } from 'expo-camera';
 import { Appearance, BackHandler, Linking, Share } from 'react-native';
-import { isAllowedOutside, mailOf, mapsUrl } from '../bridge/links';
+import { isAllowedOutside, isLoginBack, mailOf, mapsUrl } from '../bridge/links';
 import {
   BridgeError,
   TEXT_FILES,
@@ -22,6 +22,7 @@ import {
 } from '../bridge/protocol';
 import { changeFeel, playPattern, stopPattern, warmUpFeel } from './feel';
 import { getLocation, locationPermission } from './location';
+import { closeLogin, LOGIN_HOME, openLogin } from './login';
 import { askToNotify, cancel, clearDelivered, nameChannels, notifyPermission, pushToken, schedule, setBadge } from './notifications';
 import { can, permission, PLATFORM } from './phone';
 import { getPhoto } from './photo';
@@ -239,6 +240,18 @@ const handlers: Handlers = {
         await Share.share({ message: address });
       });
     }
+    return null;
+  },
+  async 'login.open'({ url, back }, stage) {
+    check(typeof url === 'string' && /^https:/i.test(url) && isAllowedOutside(url), 'address not allowed');
+    check(typeof back === 'string' && isLoginBack(back, LOGIN_HOME), 'return address');
+    const returned = await openLogin(url, back);
+    // The view may have been killed under the window: the event waits for the next one, an answer would be lost.
+    if (returned) stage.emit('login', { url: returned });
+    return { status: returned ? 'returned' : 'closed' };
+  },
+  'login.close'() {
+    closeLogin();
     return null;
   },
   async 'open.maps'({ lat, lng }) {

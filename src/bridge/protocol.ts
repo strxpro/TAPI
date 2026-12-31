@@ -77,6 +77,11 @@ export interface Boot {
   storage: Record<string, string>;
   opened: Opened | null;
   can: Capabilities;
+  /**
+   * Where the pages of Google and Apple send the person back, for example "tapi://auth/". The view adds a word of its own.
+   * Missing or `null`: nobody can be sent back to this build, so there are no such buttons.
+   */
+  loginBack?: string | null;
 }
 
 /* ──────────────────────────────────────────────────────────── phone → view ── */
@@ -91,6 +96,8 @@ export interface Events {
   /** Android back. Answer with `app.leave` when there is nowhere to go back to. */
   back: Record<string, never>;
   opened: Opened;
+  /** Back from the page of Google or Apple: always "tapi://auth/<word>?…". The same one can come twice, or from a stranger. */
+  login: { url: string };
   /** A notification that arrived while the app is open. The system shows nothing, the view should. */
   notification: { title: string; body: string; link: unknown };
   /** The push address of this phone changed: send it to `push.register` again. */
@@ -264,6 +271,12 @@ export interface Calls {
 
   /** https, tel and mailto only. `inside`: a browser sheet over the app instead of leaving it. */
   'open.url': Call<{ url: string; inside?: boolean }, null>;
+  /**
+   * The page of Google or Apple in the system's sign-in window, which shares the browser's cookies and shows us nothing of what
+   * is typed there. `back`: `Boot.loginBack` and the word. Answers when the window is gone; where it ended comes as the event `login`.
+   */
+  'login.open': Call<{ url: string; back: string }, { status: 'returned' | 'closed' }>;
+  'login.close': Call<Nothing, null>;
   /** Walking directions in the phone's own maps. */
   'open.maps': Call<{ lat: number; lng: number }, null>;
   /** This app in the phone's settings. */

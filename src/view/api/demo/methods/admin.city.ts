@@ -9,6 +9,7 @@ import { DAY, addDays, dateOf, instant, isIso, iso, ms, toLocal, workDayOf } fro
 import { notify } from '../rules/notify';
 import { FLAGS, flagOn, isAsleep } from '../rules/people';
 import { eventDetail, isPublic, isVisibleEvent, planOf, venueRef } from '../rules/venues';
+import { townHere } from '../towns';
 import { adminOrder, moveOrder, orderTarget, postNow } from './admin.shared';
 import { auditView, isQuiet } from './admin.venues';
 import { cancelEvent, saveEvent, sortEvents } from './biz.events';
@@ -157,7 +158,7 @@ function business(ctx: Ctx): AdminBusiness {
 
 /* ─── places ─── */
 
-const spotView = ({ demo: _demo, ...spot }: SpotRow): Spot => spot;
+const spotView = ({ demo: _demo, ...spot }: SpotRow): Spot => ({ ...spot, town: townHere(spot) });
 
 export const adminCity: Handlers = forUsers({
   'admin.broadcast.estimate'(ctx, { audience, topic = 'offers' }) {
@@ -268,7 +269,7 @@ export const adminCity: Handlers = forUsers({
     const check = new Check();
     const name = check.l10n('name', input.name, TEXT.venueName, true);
     const note = check.l10n('note', input.note, TEXT.menuNote);
-    checkPin(check, input);
+    const town = checkPin(check, input);
     const address = check.optional('address', input.address, TEXT.address);
     const priceGrosze = check.int('priceGrosze', input.priceGrosze, 0, 1_000_000);
     const stayMin = check.int('stayMin', input.stayMin, 5, 480);
@@ -287,7 +288,7 @@ export const adminCity: Handlers = forUsers({
       // A panel that does not know these fields yet leaves them as they were.
       kind: input.kind ?? old?.kind ?? 'landmark', district: input.district === undefined ? (old?.district ?? null) : district,
       check: input.check ? uniq(input.check) : (old?.check ?? []), link: input.link === undefined ? (old?.link ?? null) : link,
-      cover: newPhoto(ctx, 'cover', input.cover, 'spot', old?.cover ?? null), active: input.active, ...(old?.demo ? { demo: true as const } : {}),
+      cover: newPhoto(ctx, 'cover', input.cover, 'spot', old?.cover ?? null), active: input.active, ...(town && { town }), ...(old?.demo ? { demo: true as const } : {}),
     });
     audit(ctx, 'admin.spots.save', { type: 'spot', id: row.id, label: name.pl });
     return spotView(row);

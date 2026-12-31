@@ -99,11 +99,11 @@ export const adminVenues: Handlers = forUsers({
     const name = check.text('name', args.name, TEXT.venueName, { required: true });
     const address = check.text('address', args.address, TEXT.address, { required: true });
     check.oneOf('kind', args.kind, Object.keys(VENUE_KINDS));
-    checkPin(check, args);
+    const town = checkPin(check, args);
     check.done();
     const same = args.notDuplicate ? undefined : duplicateOf(ctx, name, args);
     if (same) return fail('conflict', { reason: 'duplicate_venue', id: same.id });
-    const venue = newVenue(ctx, { name, kind: args.kind, address, lat: args.lat, lng: args.lng, phone: null, week: EMPTY_WEEK, status: 'verified' });
+    const venue = newVenue(ctx, { name, kind: args.kind, address, lat: args.lat, lng: args.lng, phone: null, week: EMPTY_WEEK, status: 'verified', town });
     auditVenue(ctx, 'admin.venues.create', venue);
     return bizVenue(ctx, venue, 'owner');
   },

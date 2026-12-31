@@ -9,10 +9,11 @@ import { DAY, HOUR, MINUTE, dateOf, instant, isIso, iso, ms } from '../time';
 import { attachPhoto } from '../rules/files';
 import { areFriends, askOf, befriend, blocks, dropAsks, eitherBlocks, friendsOf, unfriend } from '../rules/friends';
 import { hideEntries, notify, readEntries } from '../rules/notify';
-import { earnedBy, isAsleep, levelFor, needFlag, personView, visitsOf } from '../rules/people';
+import { earnedBy, isAsleep, isIn, levelFor, needFlag, personView, visitsOf } from '../rules/people';
 import { headOf, isRevealed, leaveRoom, memberId, membersOf, photoView, revealFor, say, shutOut, wipe } from '../rules/rooms';
 import { announce, contentView, isSaid, leadingOf, lineOf } from '../rules/talks';
 import { isPublic, refById, venueCard, venueRef } from '../rules/venues';
+import { checkTown } from '../towns';
 import { sharedPlan } from './plans';
 import { guardCodes, wrongCode } from './tap';
 
@@ -187,15 +188,16 @@ export const friends: Handlers = {
       return { ok: true };
     },
     'friends.blocked': (ctx) => ctx.db.by('blocks', 'personId', ctx.me.id).flatMap(({ blockedId }) => ctx.db.get('people', blockedId) ?? []).map(personView),
-    'friends.ranking'(ctx, { period }) {
+    'friends.ranking'(ctx, { period, town: id }) {
       const check = new Check();
+      const town = checkTown(check, id);
       check.oneOf('period', period, ['month', 'all']);
       check.done();
-      const since = period === 'month' ? iso(instant(`${dateOf(ctx.now).slice(0, 7)}-01`, '00:00')) : '';
+      const since = period === 'month' ? iso(instant(`${dateOf(ctx.now, town?.timezone).slice(0, 7)}-01`, '00:00', town?.timezone)) : '';
       const others = friendsOf(ctx, ctx.me.id).filter(({ privacy }) => privacy.inFriendsRanking);
       const rows = [ctx.me, ...others].map((person) => ({
-        person: personView(person), points: earnedBy(ctx, person.id, since), me: person.id === ctx.me.id,
-        places: new Set(visitsOf(ctx, person.id).map(({ venueId }) => venueId)).size, level: levelFor(earnedBy(ctx, person.id)).level,
+        person: personView(person), points: earnedBy(ctx, person.id, since, town), me: person.id === ctx.me.id,
+        places: new Set(visitsOf(ctx, person.id).flatMap(({ venueId }) => (isIn(ctx, venueId, town) ? [venueId] : []))).size, level: levelFor(earnedBy(ctx, person.id)).level,
       }));
       return { rows: rows.sort((a, b) => b.points - a.points || a.person.name.localeCompare(b.person.name, 'pl')) };
     },

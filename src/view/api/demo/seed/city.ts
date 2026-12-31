@@ -6,8 +6,8 @@ import type { BaseRows } from '../store';
 import { DAY, HOUR, addDays, instant, iso, weekdayOf } from '../time';
 import { KNOWN_FOR, OPENED } from './known';
 import { samplePhoto, type SampleId } from './photos';
-import { VENUES, l } from './venues';
 import { SPOTS } from './spots';
+import { VENUES, l } from './venues';
 
 export interface Calendar {
   now: number;

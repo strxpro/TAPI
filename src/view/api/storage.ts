@@ -10,7 +10,7 @@ export interface Notes {
   /** `null` removes. */
   set(key: string, value: string | null): Promise<unknown> | void;
 }
-/** One secret: the session. */
+/** One secret: the session, or a trip to Google or Apple under way. */
 export interface Vault {
   get(): Promise<string | null>;
   set(value: string | null): Promise<unknown>;
@@ -48,6 +48,8 @@ export const NOTE = {
   outbox: 'api.outbox',
   /** Venues to be told about when they are close, of one person. Never sent anywhere. Gone with the sign-out. */
   near: 'api.near',
+  /** The chosen town and the last few of them: like the language, it stays on the phone after the sign-out. Never a position. */
+  town: 'api.town',
   /** Venue cards already counted today (`venues.viewed`). Replaced on the next day. */
   views: 'api.views',
 } as const;

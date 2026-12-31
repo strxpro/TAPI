@@ -34,8 +34,13 @@ export type Iso = string;
 export type DateKey = string;
 /** A wall-clock time in the venue's time zone: "18:30", from "00:00" to "23:59". */
 export type HHmm = string;
-/** Money: a whole number of grosze. */
+/**
+ * Money: a whole number of the smallest coin of a currency: grosze, or cents where the venue is in Italy. Which one is said by
+ * `VenueRef.currency` (events, plans: their own `currency`), and `useFormat().money(price, { currency })` writes it.
+ * What TAPI itself sells (plans, stands) is always in złoty.
+ */
 export type Grosze = number;
+export type Currency = 'PLN' | 'EUR';
 export type Points = number;
 
 export type Locale = 'pl' | 'en' | 'it';
@@ -58,6 +63,41 @@ export function pickText(text: L10n, locale: Locale): string {
 export interface LatLng {
   lat: number;
   lng: number;
+}
+
+/** Where TAPI can have venues. A new country = a row in `COUNTRIES` (config/business.ts) and its towns (supabase/towns). */
+export type CountryCode = 'PL' | 'IT';
+/** From our own list of towns, for example "it-bologna". Never build it by hand and never show it. */
+export type TownId = string;
+export interface TownRef {
+  id: TownId;
+  /** The name of the town itself in `pl` when a language has no name of its own: `useFormat().pick(town.name)`. */
+  name: L10n;
+  country: CountryCode;
+}
+/** A town with at least 1000 people. From GeoNames (CC BY 4.0). */
+export interface Town extends TownRef {
+  region: L10n;
+  /** The middle of the town, to about a kilometre. */
+  lat: number;
+  lng: number;
+  timezone: string;
+  /** About how many people live there: good for the order of a list, not to be printed as a fact. */
+  people: number;
+}
+/** What there is in a town now. One question for the head of the city screen. */
+export interface TownNow {
+  town: Town;
+  venues: number;
+  /** Events still to come. */
+  events: number;
+  /**
+   * Only when `venues` is 0: the closest public venues, at most `TOWN.nearest`. `fromM` is a straight line from the middle of the
+   * town (not from the guest), `venue.town` says where that is: „Kraków · 14 km stąd”.
+   */
+  nearest: { venue: VenueCard; fromM: number }[];
+  /** I have asked to be told when TAPI comes here (`profile.wish` with the name of the town). Without an account: false. */
+  wished: boolean;
 }
 
 /** Lists that grow. Order is fixed per method; `cursor: null` = that was the last page. */
@@ -227,7 +267,14 @@ export type LimitName =
   | 'lookups'
   | 'friend_asks'
   | 'collections'
-  | 'wishes';
+  | 'wishes'
+  /** Stories of mine in one day, capsules that are not open yet, what one person puts into one of them. */
+  | 'moments'
+  | 'capsules'
+  | 'capsule_things'
+  /** Open groups one person leads, and requests to join that wait for an answer. */
+  | 'groups'
+  | 'group_asks';
 
 export type ErrorCode = keyof ErrorDetails;
 
@@ -310,8 +357,10 @@ export interface Me extends Person {
   handle?: string | null;
   /** Private: only I see it. The booking form starts with it, the venue gets it only with a booking. */
   phone?: string | null;
-  /** Where the app starts, one of `CITIES` in config/business.ts. */
+  /** Where the app starts, one of `CITIES` in config/business.ts. The older way to say it: `krakow` when `town` is Kraków, otherwise `null`. */
   city?: CityId | null;
+  /** The town I chose last, on any phone. `null` = never chosen. Private. */
+  town?: Town | null;
   /** Private. The year alone: it answers „16?” when the account starts and „18?” at events for adults, and nothing else. */
   birthYear?: number | null;
 }
@@ -326,6 +375,8 @@ export interface Privacy {
   inFriendsRanking: boolean;
   /** Default true, but it means something only with a nick: whoever types exactly `Me.handle` may ask to be my friend. */
   findableByHandle?: boolean;
+  /** Default true: how many places I have been to, on my page and in the ranking. A number, never the names. */
+  friendsSeePlaces?: boolean;
 }
 
 /** What is waiting behind the tab Znajomi. The number on it: `talks + asks`. */
@@ -336,6 +387,10 @@ export interface FriendsBadge {
   called: boolean;
   /** Friend requests waiting for my answer. */
   asks: number;
+  /** People who want to join a group I lead. */
+  groupAsks?: number;
+  /** Capsules I can open now. */
+  capsules?: number;
 }
 /** The small numbers of the profile, so that no list has to be read for them. */
 export interface ProfileCounts {
@@ -469,6 +524,12 @@ export type NotificationKind =
   | 'friend_joined'
   /** Somebody who knows my nick asks to be my friend. */
   | 'friend_ask'
+  /** Somebody started a capsule with me: there is time to put something in. */
+  | 'capsule_started'
+  | 'capsule_ready'
+  | 'capsule_opened'
+  | 'group_ask'
+  | 'group_accepted'
   | 'room_message'
   | 'room_photos'
   | 'pair_message'
@@ -523,7 +584,9 @@ export type AppLink =
   | { to: 'room'; roomId: Id }
   /** Any conversation; for an evening `talkId` is its `roomId`. */
   | { to: 'talk'; talkId: Id }
-  | { to: 'friends' | 'inbox' }
+  /** The tab Znajomi. When it says more: on this capsule, on the people who want to join this group. */
+  | { to: 'friends'; capsuleId?: Id; groupId?: Id }
+  | { to: 'inbox' }
   /** Opens the day and lights up this booking. */
   | { to: 'biz_bookings'; venueId: Id; date: DateKey; bookingId: Id }
   | { to: 'biz_today' | 'biz_reviews' | 'biz_team' | 'biz_plan' | 'biz_stands' | 'biz_results' | 'biz_venue' | 'biz_settings'; venueId: Id }
@@ -618,6 +681,11 @@ export interface VenueRef {
   cover: Photo | null;
   /** The hue it is painted in, 0–359: chosen by the owner, otherwise that of the cover. `null` = that of its kind. */
   hue?: number | null;
+  /* Added on 31.12.2026, always sent. */
+  /** A square picture, `color` is that of its corners. `null` = none: draw the first letter in the hue of the venue, the same shape and size. */
+  logo?: Photo | null;
+  /** Of every price this venue gives. */
+  currency?: Currency;
 }
 
 /** Enough to call and to walk there. */
@@ -640,6 +708,7 @@ export interface ContactCard extends VenueContact {
   saved: boolean;
   /** „Dane podaje lokal, zmienione 5 sty”. `null` = never since it was added. */
   updatedAt: Iso | null;
+  town?: TownRef | null;
 }
 
 export interface VenueCard extends VenueRef {
@@ -675,6 +744,8 @@ export interface VenueCard extends VenueRef {
   isNew?: boolean;
   /** Enough different guests lately to be compared with others (`POPULAR`). Never a number. */
   popular?: boolean;
+  /** Counted from the pin: a venue in a suburb belongs to the suburb. */
+  town?: TownRef | null;
 }
 
 export interface VenuePin {
@@ -696,6 +767,9 @@ export interface VenuePin {
   followed?: boolean;
   saved?: boolean;
   isNew?: boolean;
+  /** As in `VenueRef`. */
+  hue?: number | null;
+  logo?: Photo | null;
 }
 
 export interface VenueLinks {
@@ -865,6 +939,11 @@ export interface EventCard {
   isNew?: boolean;
   /** When TAPI reminds me: the day before. `null` = not saved, switched off, or too late for that. */
   remindAt?: Iso | null;
+  /** Of `priceGrosze`, also for a city event, which has no venue. */
+  currency?: Currency;
+  town?: TownRef | null;
+  /** The zone of `startsAt` on the poster: `useFormat().moment(startsAt, { timeZone })`. */
+  timezone?: string;
 }
 export interface EventDetail extends EventCard {
   about: L10n;
@@ -1157,6 +1236,8 @@ export interface PlanRequest {
   start: LatLng | null;
   /** The same request with the same seed gives the same plan. */
   seed: number;
+  /** Which town is planned. Missing = Kraków. Its middle is the centre, its country gives the currency of `budgetGrosze`. */
+  town?: TownId;
 }
 
 export interface PlanPlaceRef {
@@ -1224,6 +1305,8 @@ export interface PlanDraft {
   walkM: number;
   /** Every day of the request, the empty ones too. */
   days?: PlanDay[];
+  /** Of the budget and of every cost. */
+  currency?: Currency;
 }
 export interface PlanCard {
   id: Id;
@@ -1310,8 +1393,8 @@ export interface FriendsRanking {
     person: Person;
     points: Points;
     me: boolean;
-    /** Different places, ever, whatever the period. A number and never the names. */
-    places?: number;
+    /** Different places, ever, whatever the period. A number and never the names. `null` = this person keeps it to themselves. */
+    places?: number | null;
     /** The title: `LEVELS` in config/business.ts. */
     level?: Level;
   }[];
@@ -1518,6 +1601,8 @@ export type TalkContent =
   | { type: 'event'; event: EventRef }
   | { type: 'offer'; offer: OfferRef }
   | { type: 'booking'; booking: BookingRef }
+  /** An answer to a story of one of us (`moments.reply`, `moments.react`): words, or one reaction. */
+  | { type: 'moment'; moment: TalkMoment; text: string | null; reaction: ReactionKey | null }
   | { type: 'info'; info: TalkInfo; /** Whom it is about, when not the author. */ person: Person | null; venue: VenueRef | null; /** The new name. */ text: string | null }
   /** `tapi` = after a report. */
   | { type: 'removed'; by: 'author' | 'tapi' };
@@ -1699,6 +1784,175 @@ export interface TalkNight {
   to: HHmm;
 }
 
+/* ══════════════════════════════════════ stories of friends, capsules, groups ═══ */
+
+/**
+ * „Relacja znajomego”: a photo, or a few words on a colour. It lives `MOMENT.hours`, only friends see it and never those
+ * the author hides it from. In the code a moment, because `Story` is the story of a venue.
+ */
+export interface Moment {
+  id: Id;
+  /** Either a photo (then `text` is its caption) or a colour (then there is always a `text`). */
+  photo: Photo | null;
+  theme: TalkTheme | null;
+  text: string | null;
+  /** The author says so. Then friends see it also on the card of this venue (`moments.at`). */
+  venue: VenueRef | null;
+  at: Iso;
+  until: Iso;
+  /** My own: always `true`. */
+  seen: boolean;
+  /** What I answered it with. */
+  reaction: ReactionKey | null;
+  /** How many people have seen it. Only in my own, `null` in all others. Who they are: `moments.seenBy`. */
+  views: number | null;
+}
+export interface MomentRing {
+  person: Person;
+  me: boolean;
+  /** Oldest first, only live ones, at least one. */
+  moments: Moment[];
+  allSeen: boolean;
+}
+/** The row of circles. A friend and a venue are never mixed up: `of` says whose it is, and the screen has to show it. */
+export type Circle = { of: 'friend'; ring: MomentRing } | { of: 'venue'; ring: StoryRing };
+export interface Circles {
+  /** `null` = nothing of mine is live. */
+  mine: MomentRing | null;
+  /** How many more I may add today. */
+  left: number;
+  /** Friends and the venues I follow. What I have not seen comes first, then the newest. */
+  circles: Circle[];
+}
+export interface MomentViews {
+  /** The newest first. */
+  people: { person: Person; at: Iso; reaction: ReactionKey | null }[];
+  /** Whom this one is hidden from. Nobody but me ever learns it. */
+  hiddenFrom: Person[];
+}
+/** A story quoted in the conversation of two. It goes away from here when it ends: then `gone` and nothing of it is left. */
+export interface TalkMoment {
+  id: Id;
+  /** Whose it is: mine or of the other person. */
+  mine: boolean;
+  gone: boolean;
+  photo: Photo | null;
+  theme: TalkTheme | null;
+  text: string | null;
+  venue: VenueRef | null;
+}
+
+/**
+ * filling: everybody inside may put things in. sealed: closed, and nobody looks inside. ready: `capsules.open` works for me
+ * now (its day has come, or I came back to its place). opened: for good and for everybody in it.
+ */
+export type CapsuleState = 'filling' | 'sealed' | 'ready' | 'opened';
+/** `return`: whoever of us taps in that venue on a later day may open it. */
+export type CapsuleOpening = { on: 'date'; date: DateKey } | { on: 'return'; venue: VenueRef };
+export interface CapsuleCard {
+  id: Id;
+  kind: 'solo' | 'pair' | 'crew';
+  name: string;
+  theme: TalkTheme;
+  /** The place it is about. With `return` the same as there. */
+  venue: VenueRef | null;
+  /** pair and crew: our conversation, `null` when there is none (any more). */
+  talkId: Id | null;
+  state: CapsuleState;
+  opens: CapsuleOpening;
+  /** The countdown: the beginning of its day. For `return` the last day, on which it opens by itself (`CAPSULE.years`). */
+  opensAt: Iso;
+  /** filling: then it closes by itself. Otherwise `null`. An empty one is gone at that moment. */
+  closesAt: Iso | null;
+  sealedAt: Iso | null;
+  openedAt: Iso | null;
+  /** `added`: has put something in. Never what and never how much. */
+  people: { person: Person; me: boolean; added: boolean }[];
+  /** I look after it: only this person closes it (`capsules.seal`). */
+  mine: boolean;
+  createdAt: Iso;
+}
+export interface Capsule extends CapsuleCard {
+  /** Oldest first. `null` until it is opened, for everybody, also for whoever put them in: the server does not give them away. */
+  things: CapsuleThing[] | null;
+}
+export type CapsuleThing = { id: Id; by: Person; me: boolean; at: Iso } & (
+  | { type: 'photo'; photo: Photo; text: string | null }
+  | { type: 'voice'; voice: Voice }
+  | { type: 'text'; text: string }
+);
+export type NewCapsuleThing =
+  /** The photo sent with the purpose `capsule`, the recording as for a conversation (`uploadVoice`). */
+  | { type: 'photo'; photo: NewPhoto; text?: string }
+  | { type: 'voice'; voice: NewVoice }
+  | { type: 'text'; text: string };
+
+/** What a friend lets me see, on one page. `null` = switched off by that person, or there is none. */
+export interface FriendPage {
+  person: Person;
+  /** It is my own page, as my friends see it. */
+  me: boolean;
+  since: Iso;
+  handle: string | null;
+  level: Level;
+  /** Different places, ever (`Privacy.friendsSeePlaces`). A number and never the names. */
+  places: number | null;
+  /** This month among my friends and me (`Privacy.inFriendsRanking`). */
+  ranking: { place: number; of: number; points: Points } | null;
+  /** „Jestem tu”, only in a venue and only when I can read the conversation it was said in. */
+  here: HereNow | null;
+  /** The day, never the hour (`Privacy.friendsSeeVisits`). */
+  lastVisit: { venue: VenueRef; date: DateKey } | null;
+  moments: Moment[];
+  /** We are both in them. */
+  crews: { id: Id; name: string; sign: TalkSign | null; theme: TalkTheme; picture: Photo | null; members: number }[];
+  /** Both of us are in them. The order of `capsules.list`. */
+  capsules: CapsuleCard[];
+  /** Our conversation, `null` = not started: `talks.openPair`. */
+  talkId: Id | null;
+}
+/** One pin: a venue and my friends who said „Jestem tu” there. Whoever pointed at a spot on the map instead is never here. */
+export interface VenueWithFriends {
+  venue: VenueRef;
+  lat: number;
+  lng: number;
+  /** Who came last stands first. */
+  people: { person: Person; since: Iso; until: Iso; talkId: Id; messageId: Id }[];
+}
+
+export type GroupTopic = 'food' | 'coffee' | 'music' | 'culture' | 'games' | 'sport' | 'walks' | 'books' | 'languages' | 'parents' | 'other';
+/** A crew that anybody in the town may ask to join. How many people are in it is said, who they are is not. */
+export interface OpenGroup {
+  /** For whoever is inside: the `talkId` of the crew. */
+  id: Id;
+  name: string;
+  sign: TalkSign | null;
+  theme: TalkTheme;
+  topic: GroupTopic;
+  about: string | null;
+  town: TownRef;
+  members: number;
+  full: boolean;
+  /** asked: I wait for an answer. lead: I decide who comes in. */
+  my: 'none' | 'asked' | 'in' | 'lead';
+  /** How many people wait. Only for `lead`, `null` for all others. */
+  asks: number | null;
+}
+export interface GroupList extends Page<OpenGroup> {
+  /** My own crews that match the words, open or not: only on the first page. */
+  mine: (TalkCard & { open: OpenGroup | null })[];
+}
+export interface GroupAsk {
+  id: Id;
+  group: { id: Id; name: string };
+  /** First name only, unless we are friends. */
+  person: Person;
+  handle: string | null;
+  /** What the person wrote to whoever leads the group. */
+  text: string | null;
+  at: Iso;
+}
+
 /* ══════════════════════════════════════════════════════ reviews and reports ═══ */
 
 export interface Review {
@@ -1715,6 +1969,8 @@ export interface Review {
 }
 
 export type ReportTarget = 'venue' | 'offer' | 'event' | 'story' | 'review' | 'room_message' | 'room_photo' | 'person';
+/** moment: a story of a friend. capsule_thing: something in an opened capsule. group: an open group, its `id`. */
+export type SocialTarget = 'moment' | 'capsule_thing' | 'group';
 export type ReportReason =
   | 'wrong_info'
   | 'closed_for_good'
@@ -1790,6 +2046,8 @@ export interface BizVenue extends BizVenueRef {
   hueChosen?: boolean;
   /** When the card last changed: guests read it under the contact. */
   updatedAt?: Iso | null;
+  /** Counted from the pin, with it the zone and the currency. */
+  town?: TownRef | null;
 }
 
 /** One line of „Kogo polecasz” or of „Kto poleca Ciebie”. */
@@ -2181,7 +2439,10 @@ export interface VenueApplication {
 /** „Jak mamy cię sprawdzić?”: a photo of a document, our call to the number of the venue, or in person. */
 export type VenueProof = 'document' | 'phone' | 'visit';
 export interface ReportCase {
+  /** Something between friends has the closest of these here and its own name in `social`. */
   target: ReportTarget;
+  /** What exactly it is, always sent, `null` = just `target`. A photo or words from a capsule, a story, an open group (approving hides it from the town). */
+  social?: SocialTarget | null;
   targetId: Id;
   reason: ReportReason;
   message: string;
@@ -2322,8 +2583,10 @@ export interface Spot {
   week: WeekHours | null;
   cover: Photo | null;
   active: boolean;
+  /** Counted from the pin, always sent. */
+  town?: TownRef | null;
 }
-export type SpotInput = Omit<Spot, 'id' | 'cover'> & { cover: NewPhoto | null };
+export type SpotInput = Omit<Spot, 'id' | 'cover' | 'town'> & { cover: NewPhoto | null };
 /** A city event has its own place instead of a venue. */
 export type CityEventInput = EventInput & { place: EventCard['place'] };
 
@@ -2382,6 +2645,8 @@ export interface Methods {
     {
       name?: string; avatar?: MediaRef | null; locale?: Locale; interests?: InterestId[]; privacy?: Partial<Privacy>;
       handle?: string | null; phone?: string | null; city?: CityId | null; birthYear?: number | null;
+      /** `useTown` does it. Only the town: where exactly the phone is never leaves it. */
+      town?: TownId | null;
     },
     Me
   >;
@@ -2401,6 +2666,11 @@ export interface Methods {
   'inbox.setPrefs': W<'user', Partial<NotifyPrefs>, NotifyPrefs>;
 
   /* ─── city ─── */
+  /**
+   * Whatever takes `town` answers about that town alone. Without it: everything we have, as before there were towns.
+   * An unknown town: `invalid: { town: 'unknown' }`.
+   */
+  'towns.get': R<'public', { town: TownId }, TownNow>;
   /** Only verified, not hidden venues. `smart` = sponsored (max 1 per page), open now, matching interests, near. */
   'venues.list': R<
     'public',
@@ -2409,6 +2679,7 @@ export interface Methods {
       q?: string;
       /** Used for distances and never stored. */
       near?: LatLng;
+      town?: TownId;
       withinM?: number;
       kinds?: VenueKind[];
       moods?: Mood[];
@@ -2436,7 +2707,7 @@ export interface Methods {
     Page<VenueCard> & { total?: number }
   >;
   /** All public venues at once for the map, at most 1000. */
-  'venues.pins': R<'public', None, VenuePin[]>;
+  'venues.pins': R<'public', { town?: TownId }, VenuePin[]>;
   /** By id or by slug. A venue that is not public answers its team and the admin, `not_found` to others. */
   'venues.get': R<'public', ({ venueId: Id } | { slug: string }) & { near?: LatLng }, VenueDetail>;
   'venues.menu': R<'public', V, MenuSection[]>;
@@ -2445,9 +2716,9 @@ export interface Methods {
    * everybody and cannot be bought: open now first, then drawn anew every day (`date`), each venue with the same chance.
    * Say so beside the deck. `limit`: 1–30, by itself 12.
    */
-  'venues.cards': R<'public', { near?: LatLng; limit?: number }, { date: DateKey; cards: ContactCard[] }>;
+  'venues.cards': R<'public', { near?: LatLng; town?: TownId; limit?: number }, { date: DateKey; cards: ContactCard[] }>;
   /** „Nie wiem”: one open place at random, `null` when nothing is open. */
-  'venues.surprise': R<'public', { near?: LatLng; kinds?: VenueKind[]; notIds?: Id[] }, VenueCard | null>;
+  'venues.surprise': R<'public', { near?: LatLng; town?: TownId; kinds?: VenueKind[]; notIds?: Id[] }, VenueCard | null>;
   /** Not finished, by start. Without dates: from today on. */
   'events.list': R<
     'public',
@@ -2458,6 +2729,8 @@ export interface Methods {
       kinds?: EventKind[];
       free?: boolean;
       near?: LatLng;
+      /** City events count to the town nearest to their pin. */
+      town?: TownId;
       /** Of the venue. City events have none and drop out. */
       district?: string;
       /** Only of venues I follow. Without an account: `not_signed_in`. */
@@ -2472,10 +2745,10 @@ export interface Methods {
    */
   'venues.nearby': R<'public', V & { near?: LatLng }, NearbyVenue[]>;
   /** While typing, from 2 letters on, at most 6 rows. The best match first, whatever its kind. */
-  'search.suggest': R<'public', { q: string }, Suggestion[]>;
-  'map.stats': R<'public', None, MapStats>;
+  'search.suggest': R<'public', { q: string; town?: TownId }, Suggestion[]>;
+  'map.stats': R<'public', { town?: TownId }, MapStats>;
   /** Unseen first, at most 30 venues. */
-  'stories.list': R<'public', { venueId?: Id; near?: LatLng }, StoryRing[]>;
+  'stories.list': R<'public', { venueId?: Id; near?: LatLng; town?: TownId }, StoryRing[]>;
   /** Without an account nothing is stored: the view remembers it on the phone. */
   'stories.seen': W<'public', { storyIds: Id[] }, Ok>;
   'saves.list': R<'user', { near?: LatLng }, { venues: VenueCard[]; events: EventCard[] }>;
@@ -2516,11 +2789,11 @@ export interface Methods {
   /** `at` only when the guest gave the location: checked, not stored. */
   'tap.checkIn': W<'user', { code: string; at?: LatLng & { accuracyM: number } }, TapResult>;
   'tap.history': R<'user', Paged & { venueId?: Id }, Page<Visit>>;
-  'tap.fog': R<'user', None, Fog>;
+  'tap.fog': R<'user', { town?: TownId }, Fog>;
   'points.get': R<'user', None, PointsSummary>;
   'points.ledger': R<'user', Paged, Page<LedgerEntry>>;
   /** Live offers in the city, those within reach first. */
-  'coupons.list': R<'public', Paged & { venueId?: Id; near?: LatLng; claimable?: boolean }, Page<Offer>>;
+  'coupons.list': R<'public', Paged & { venueId?: Id; near?: LatLng; town?: TownId; claimable?: boolean }, Page<Offer>>;
   /**
    * Takes the points and gives a ten-minute coupon. The same offer claimed again returns the active coupon.
    * `offer_per_guest` counts active and used coupons, the daily `claims` limit every coupon taken.
@@ -2592,8 +2865,8 @@ export interface Methods {
   'friends.block': W<'user', { personId: Id }, Ok>;
   'friends.unblock': W<'user', { personId: Id }, Ok>;
   'friends.blocked': R<'user', None, Person[]>;
-  /** Points from taps alone. */
-  'friends.ranking': R<'user', { period: 'month' | 'all' }, FriendsRanking>;
+  /** Points from taps alone. With `town`: points and places from there, the level stays the whole one. */
+  'friends.ranking': R<'user', { period: 'month' | 'all'; town?: TownId }, FriendsRanking>;
   /** Friends who came by my link and still are my friends, the newest first, at most 50. */
   'friends.invited': R<'user', None, InvitedFriend[]>;
   /** Only the whole nick, "@" and capitals do not matter. `null`: nobody, or somebody who does not want to be found. */
@@ -2618,6 +2891,78 @@ export interface Methods {
    * They are no longer there: `expired`.
    */
   'friends.comeOver': W<'user', { personId: Id; arriveAt: Iso }, { talkId: Id; message: TalkMessage }>;
+
+  /** One friend, everything at once. My own `personId`: my page as my friends see it. Anybody else: `not_found`. */
+  'friends.page': R<'user', { personId: Id }, FriendPage>;
+  /** Everybody who said „Jestem tu” in a venue, one pin for one venue. `town`: only from there. */
+  'friends.map': R<'user', { town?: TownId }, VenueWithFriends[]>;
+
+  /** The row of circles above Znajomi: my own stories, my friends' and those of the venues I follow. */
+  'moments.circles': R<'user', None, Circles>;
+  /** For the card of a venue: its own stories beside those my friends (and I) made there. */
+  'moments.at': R<'user', { venueId: Id }, { venue: StoryRing | null; friends: MomentRing[] }>;
+  /**
+   * Either `photo` (purpose `moment`, with an optional `text`) or `theme` with a `text`. `hideFrom`: friends who will not see
+   * this one; whoever is on `moments.hidden` never does. Above `MOMENT.perDay`: `limit: moments`.
+   */
+  'moments.add': W<'user', { photo?: NewPhoto; theme?: TalkTheme; text?: string; venueId?: Id; hideFrom?: Id[] }, Moment>;
+  /** Mine, at once and everywhere, also where it was quoted. One that is not there any more is no error. */
+  'moments.remove': W<'user', { momentId: Id }, Ok>;
+  /** Unknown ones are left out silently. */
+  'moments.seen': W<'user', { momentIds: Id[] }, Ok>;
+  /** Only for the author, everybody else gets `not_found`. */
+  'moments.seenBy': R<'user', { momentId: Id }, MomentViews>;
+  /** Whom this one is hidden from, from now on: the whole list. Only for the author. */
+  'moments.hideFrom': W<'user', { momentId: Id; personIds: Id[] }, MomentViews>;
+  /** Friends who never see my stories. They are not told. */
+  'moments.hidden': R<'user', None, Person[]>;
+  'moments.setHidden': W<'user', { personId: Id; hidden: boolean }, Ok>;
+  /** An answer is a message in our conversation (`talks.openPair` is done here): `TalkContent` `moment`. */
+  'moments.reply': W<'user', { momentId: Id; text: string }, { talkId: Id; messageId: Id }>;
+  /** The first one writes to the conversation, another changes that message, `null` takes it back. */
+  'moments.react': W<'user', { momentId: Id; key: ReactionKey | null }, Moment>;
+
+  /** ready, filling, sealed (the nearest first), opened (the newest first). */
+  'capsules.list': R<'user', None, CapsuleCard[]>;
+  'capsules.get': R<'user', { capsuleId: Id }, Capsule>;
+  /**
+   * Alone, with `personId` (a friend) or with `talkId` (a crew of mine: everybody who is in it now). Opens on `opensOn`, from
+   * tomorrow to `CAPSULE.years` ahead, or with `onReturn` in `venueId`: exactly one of the two.
+   */
+  'capsules.create': W<
+    'user',
+    { name: string; theme?: TalkTheme; personId?: Id; talkId?: Id; venueId?: Id; opensOn?: DateKey; onReturn?: boolean },
+    Capsule
+  >;
+  /** While it is `filling`, later `not_allowed: state`. Limits for one person: `CAPSULE`. */
+  'capsules.put': W<'user', { capsuleId: Id; thing: NewCapsuleThing }, Capsule>;
+  /** All my things out, while it is `filling`. One by one is not possible: nobody sees them. */
+  'capsules.takeBack': W<'user', { capsuleId: Id }, Capsule>;
+  /** For good. Only whoever looks after it; an empty one cannot be closed (`not_allowed: state`). */
+  'capsules.seal': W<'user', { capsuleId: Id }, Capsule>;
+  /** For everybody in it. Before its day `too_soon`; before I came back to its place `not_allowed: needs_tap`. */
+  'capsules.open': W<'user', { capsuleId: Id }, Capsule>;
+  /** One thing of mine, after the opening. */
+  'capsules.removeThing': W<'user', { capsuleId: Id; thingId: Id }, Capsule>;
+  /** I leave, at any time, and take everything of mine with me. Leaving the crew does the same. The last one takes the capsule. */
+  'capsules.leave': W<'user', { capsuleId: Id }, Ok>;
+
+  /** `text` searches the names (and what an open one says about itself). Open ones: `town` (missing = everywhere), the biggest first. */
+  'groups.list': R<'user', Paged & { town?: TownId; topic?: GroupTopic; text?: string }, GroupList>;
+  /**
+   * Whoever leads the crew shows it to the town, or changes what stands there. The account has to be `GROUP.accountDays` old
+   * (`too_soon`); one that TAPI took down stays down (`not_allowed: blocked`).
+   */
+  'groups.publish': W<'user', { talkId: Id; topic: GroupTopic; about?: string; town: TownId }, OpenGroup>;
+  /** A closed crew again. Nobody leaves, requests are dropped. */
+  'groups.unpublish': W<'user', { talkId: Id }, Ok>;
+  'groups.ask': W<'user', { groupId: Id; text?: string }, OpenGroup>;
+  /** One that is not there is no error. */
+  'groups.cancelAsk': W<'user', { groupId: Id }, Ok>;
+  /** What waits for my decision, in one group or in all I lead. */
+  'groups.asks': R<'user', { groupId?: Id }, GroupAsk[]>;
+  /** A refusal is silent: the other person keeps seeing `asked`. */
+  'groups.answer': W<'user', { askId: Id; accept: boolean }, Ok>;
 
   'rooms.mine': R<'user', None, RoomCard[]>;
   /** At most `ROOM.daysAhead` ahead. */
@@ -2732,7 +3077,7 @@ export interface Methods {
    * `email` is required without an account. `claimId` only with `coupon_refused`: my own coupon from that venue
    * (`coupons.mine`), so that a person can check what happened.
    */
-  'reports.create': W<'public', { target: ReportTarget; targetId: Id; reason: ReportReason; message?: string; email?: string; claimId?: Id }, Ok>;
+  'reports.create': W<'public', { target: ReportTarget | SocialTarget; targetId: Id; reason: ReportReason; message?: string; email?: string; claimId?: Id }, Ok>;
   /** Everything we hold about the person, ready to save as a file. */
   'account.export': R<'user', None, { generatedAt: Iso; data: Record<string, unknown> }>;
   /**
@@ -2756,7 +3101,9 @@ export interface Methods {
   'biz.venues.mine': R<'user', None, BizVenueRef[]>;
   /** Public venues on the TAPI list. Drafts of other people never appear. Our own data only. */
   'biz.venues.search': R<'user', { q: string }, (VenueContact & { claimable: boolean })[]>;
-  /** A draft only the owner sees. `duplicate_venue` compares with public venues only; `notDuplicate` = I know. */
+  /**
+   * A draft only the owner sees. The pin may stand in any country of `COUNTRIES`, at most `TOWN.reachKm` from one of our towns:
+   * otherwise `invalid: { lat: 'unknown' }`. The town, the zone and the currency come from it. `duplicate_venue` compares with public venues only; `notDuplicate` = I know. */
   'biz.venues.create': W<
     'user',
     { name: string; kind: VenueKind; address: string; lat: number; lng: number; phone?: string; week?: WeekHours; notDuplicate?: boolean },
@@ -2790,6 +3137,8 @@ export interface Methods {
   'biz.photos.add': W<'biz', V & { photo: NewPhoto }, Photo[]>;
   /** The full new order, the first is the cover. A photo left out is deleted. */
   'biz.photos.arrange': W<'biz', V & { photoIds: Id[] }, Photo[]>;
+  /** The sign of the venue, sent with the purpose `logo`; `null` takes it away. The old file is deleted. */
+  'biz.logo.set': W<'biz', V & { logo: NewPhoto | null }, BizVenue>;
   /** How a photo looks in the window. What is left out stays as it was; `cut: null` takes the thing away. */
   'biz.photos.setLook': W<'biz', V & { photoId: Id; focal?: { x: number; y: number }; zoom?: number; cut?: PhotoCut | null }, Photo[]>;
   'biz.menu.get': R<'biz', V, MenuSection[]>;
@@ -2998,7 +3347,7 @@ export interface WriteInfo extends CommonInfo {
 type InfoOf<M extends MethodName> = { auth: Methods[M]['auth'] } & (Methods[M]['kind'] extends 'read' ? ReadInfo : WriteInfo);
 
 /** What the guest sees of a venue. */
-const VENUE = ['venues.list', 'venues.pins', 'venues.get', 'venues.cards', 'venues.nearby', 'saves.list', 'follows.list', 'map.stats'] as const satisfies readonly ReadName[];
+const VENUE = ['towns.get', 'venues.list', 'venues.pins', 'venues.get', 'venues.cards', 'venues.nearby', 'saves.list', 'follows.list', 'map.stats'] as const satisfies readonly ReadName[];
 /** Everything that appears or disappears together with a venue. */
 const PUBLIC = [...VENUE, 'coupons.list', 'events.list', 'events.get', 'stories.list'] as const satisfies readonly ReadName[];
 /** What pauses or wakes up when the plan of a venue changes. */
@@ -3016,18 +3365,22 @@ const ORDERS = ['biz.stands.list', 'biz.invoices.list', 'biz.today.get', 'admin.
 const MENU = ['biz.menu.get', 'venues.menu', 'venues.get', 'biz.venue.get', 'biz.today.get'] as const satisfies readonly ReadName[];
 const COLLECTIONS = ['collections.list', 'collections.get', 'profile.counts'] as const satisfies readonly ReadName[];
 /** Who my friends are changed. */
-const FRIENDS = ['friends.list', 'friends.ranking', 'friends.invited', 'friends.asks', 'friends.badge', 'friends.here', 'friends.find'] as const satisfies readonly ReadName[];
+const FRIENDS = ['friends.list', 'friends.ranking', 'friends.invited', 'friends.asks', 'friends.badge', 'friends.here', 'friends.find', 'friends.page', 'friends.map', 'moments.circles', 'moments.at'] as const satisfies readonly ReadName[];
 /** Whatever a list of conversations or the head of one shows. */
 const TALKS = ['talks.list', 'talks.get', 'friends.badge'] as const satisfies readonly ReadName[];
 /** One message changed. The open conversation asks by itself (`talks.sync`), this is for whoever read it another way. */
 const TALK_LINE = ['talks.messages', 'rooms.messages', 'talks.photos', 'talks.search'] as const satisfies readonly ReadName[];
+/** Stories of friends, wherever they show. */
+const MOMENTS = ['moments.circles', 'moments.at', 'moments.seenBy', 'friends.page'] as const satisfies readonly ReadName[];
+const CAPSULES = ['capsules.list', 'capsules.get', 'friends.page', 'friends.badge'] as const satisfies readonly ReadName[];
+const GROUPS = ['groups.list', 'groups.asks', 'friends.badge'] as const satisfies readonly ReadName[];
 const QUEUE = ['admin.queue.list', 'admin.audit.list'] as const satisfies readonly ReadName[];
 const PERSON = ['admin.people.get', 'admin.people.list', 'admin.audit.list'] as const satisfies readonly ReadName[];
 /** A decision can touch almost everything a venue or a person has. */
 const DECISION = [
   ...QUEUE, ...CARD, ...PUBLIC, ...PLAN, 'session.get', 'biz.stands.list', 'biz.reviews.list', 'reviews.list',
   'rooms.messages', 'rooms.photos', 'admin.stands.list', 'admin.business.get', 'admin.people.list', 'admin.people.get',
-  ...TALKS, 'talks.messages',
+  ...TALKS, 'talks.messages', ...MOMENTS, 'capsules.get', 'groups.list',
 ] as const satisfies readonly ReadName[];
 
 export const METHODS = {
@@ -3037,7 +3390,7 @@ export const METHODS = {
   'profile.checkHandle': { auth: 'user', kind: 'read', errors: [] },
   'profile.counts': { auth: 'user', kind: 'read', errors: [] },
   'profile.wishes': { auth: 'user', kind: 'read', errors: [] },
-  'profile.wish': { auth: 'user', kind: 'write', errors: ['limit'], invalidates: ['profile.wishes', 'admin.wishes.list'] },
+  'profile.wish': { auth: 'user', kind: 'write', errors: ['limit'], invalidates: ['profile.wishes', 'admin.wishes.list', 'towns.get'] },
   'profile.setOffersConsent': { auth: 'user', kind: 'write', always: true, errors: [], invalidates: ['session.get'] },
   'push.register': { auth: 'user', kind: 'write', errors: [], invalidates: [] },
   'push.unregister': { auth: 'user', kind: 'write', always: true, errors: [], invalidates: [] },
@@ -3046,6 +3399,7 @@ export const METHODS = {
   'inbox.prefs': { auth: 'user', kind: 'read', errors: [] },
   'inbox.setPrefs': { auth: 'user', kind: 'write', errors: [], invalidates: ['inbox.prefs'] },
 
+  'towns.get': { auth: 'public', kind: 'read', errors: [] },
   'venues.list': { auth: 'public', kind: 'read', errors: [] },
   'venues.pins': { auth: 'public', kind: 'read', errors: [] },
   'venues.get': { auth: 'public', kind: 'read', errors: ['not_found'] },
@@ -3131,8 +3485,41 @@ export const METHODS = {
   'friends.cancelAsk': { auth: 'user', kind: 'write', errors: [], invalidates: ['friends.asks', 'friends.find'] },
   'friends.badge': { auth: 'user', kind: 'read', pollMs: 20_000, errors: [] },
   'friends.here': { auth: 'user', kind: 'read', pollMs: 30_000, errors: [] },
-  'friends.endHere': { auth: 'user', kind: 'write', errors: [], invalidates: ['friends.here', ...TALK_LINE] },
+  'friends.endHere': { auth: 'user', kind: 'write', errors: [], invalidates: ['friends.here', 'friends.map', 'friends.page', ...TALK_LINE] },
   'friends.comeOver': { auth: 'user', kind: 'write', once: true, errors: ['not_found', 'expired', 'limit'], invalidates: [...TALK_LINE, ...TALKS] },
+
+  'friends.page': { auth: 'user', kind: 'read', errors: ['not_found'] },
+  'friends.map': { auth: 'user', kind: 'read', pollMs: 30_000, errors: [] },
+
+  'moments.circles': { auth: 'user', kind: 'read', pollMs: 60_000, errors: [] },
+  'moments.at': { auth: 'user', kind: 'read', errors: ['not_found'] },
+  'moments.add': { auth: 'user', kind: 'write', once: true, errors: ['not_found', 'limit'], invalidates: MOMENTS },
+  'moments.remove': { auth: 'user', kind: 'write', errors: [], invalidates: [...MOMENTS, ...TALK_LINE] },
+  'moments.seen': { auth: 'user', kind: 'write', errors: [], invalidates: MOMENTS },
+  'moments.seenBy': { auth: 'user', kind: 'read', errors: ['not_found'] },
+  'moments.hideFrom': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: ['moments.seenBy'] },
+  'moments.hidden': { auth: 'user', kind: 'read', errors: [] },
+  'moments.setHidden': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: ['moments.hidden', 'moments.seenBy'] },
+  'moments.reply': { auth: 'user', kind: 'write', once: true, errors: ['not_found', 'limit'], invalidates: [...TALK_LINE, ...TALKS] },
+  'moments.react': { auth: 'user', kind: 'write', errors: ['not_found', 'limit'], invalidates: [...MOMENTS, ...TALK_LINE, ...TALKS] },
+
+  'capsules.list': { auth: 'user', kind: 'read', errors: [] },
+  'capsules.get': { auth: 'user', kind: 'read', errors: ['not_found'] },
+  'capsules.create': { auth: 'user', kind: 'write', once: true, errors: ['not_found', 'limit'], invalidates: CAPSULES },
+  'capsules.put': { auth: 'user', kind: 'write', once: true, errors: ['not_found', 'limit'], invalidates: CAPSULES },
+  'capsules.takeBack': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: CAPSULES },
+  'capsules.seal': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: CAPSULES },
+  'capsules.open': { auth: 'user', kind: 'write', errors: ['not_found', 'too_soon'], invalidates: CAPSULES },
+  'capsules.removeThing': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: CAPSULES },
+  'capsules.leave': { auth: 'user', kind: 'write', errors: [], invalidates: CAPSULES },
+
+  'groups.list': { auth: 'user', kind: 'read', errors: [] },
+  'groups.publish': { auth: 'user', kind: 'write', errors: ['not_found', 'too_soon', 'limit'], invalidates: GROUPS },
+  'groups.unpublish': { auth: 'user', kind: 'write', errors: [], invalidates: GROUPS },
+  'groups.ask': { auth: 'user', kind: 'write', errors: ['not_found', 'full', 'conflict', 'limit'], invalidates: GROUPS },
+  'groups.cancelAsk': { auth: 'user', kind: 'write', errors: [], invalidates: GROUPS },
+  'groups.asks': { auth: 'user', kind: 'read', errors: [] },
+  'groups.answer': { auth: 'user', kind: 'write', once: true, errors: ['not_found', 'full', 'limit'], invalidates: [...GROUPS, ...TALKS] },
 
   'rooms.mine': { auth: 'user', kind: 'read', pollMs: 30_000, errors: [] },
   'rooms.create': { auth: 'user', kind: 'write', once: true, errors: ['limit'], invalidates: ['rooms.mine', 'talks.list'] },
@@ -3208,6 +3595,7 @@ export const METHODS = {
   'biz.recommend.refuse': { auth: 'biz', kind: 'write', owner: true, errors: ['not_found'], invalidates: ['biz.recommend.list', 'venues.nearby'] },
   'biz.photos.add': { auth: 'biz', kind: 'write', once: true, owner: true, errors: ['limit'], invalidates: [...CARD, ...VENUE, 'biz.plan.get'] },
   'biz.photos.arrange': { auth: 'biz', kind: 'write', owner: true, errors: ['conflict'], invalidates: [...CARD, ...VENUE, 'biz.plan.get'] },
+  'biz.logo.set': { auth: 'biz', kind: 'write', owner: true, errors: [], invalidates: [...CARD, ...PUBLIC, 'bookings.mine', 'bookings.get'] },
   'biz.photos.setLook': { auth: 'biz', kind: 'write', owner: true, errors: ['not_found'], invalidates: [...CARD, ...VENUE] },
   'biz.menu.get': { auth: 'biz', kind: 'read', errors: [] },
   'biz.menu.saveSection': { auth: 'biz', kind: 'write', once: true, owner: true, errors: ['not_found'], invalidates: MENU },
@@ -3378,7 +3766,55 @@ export type CallArgs<M extends MethodName> = None extends ArgsOf<M>
   ? [args?: ArgsOf<M>, options?: CallOptions]
   : [args: ArgsOf<M>, options?: CallOptions];
 
+/** A company that can say who somebody is, beside the code from the e-mail. */
+export type Provider = 'google' | 'apple';
+/** A way into the account. The code is always there, for `me.email`, and is not on this list. */
+export interface SignInWay {
+  provider: Provider;
+  /** `null` = not connected. `hidden`: Apple gave an address of its own that sends letters on; do not print it. */
+  connected: null | { email: string | null; hidden: boolean; since: Iso };
+  /** `false` when the account was made with it and stands on nothing else: `disconnect` would be refused. */
+  removable: boolean;
+}
+/** The end of a trip nobody waits for any more: Android closed the app under the page of the company, or a browser started it again. */
+export interface ProviderEnd {
+  provider: Provider;
+  intent: 'signIn' | 'connect';
+  /** `null` = done: signed in, or connected. */
+  error: ApiError | null;
+}
+
 export interface AuthClient {
+  /**
+   * The buttons to draw, in this order, all of the same size. Empty = draw none: the keys of the owner are missing
+   * (`LOGIN` in config/login.ts) or this build cannot be sent back to. In the demo both, and they lead to sample accounts:
+   * the screen says so. Screens use `useProviders`, not this.
+   */
+  readonly providers: readonly Provider[];
+  /**
+   * Opens the page of the company in the browser of the phone and comes back signed in. `null` = the person closed it, or
+   * `cancelProvider` was called: say nothing. `onBack`: the person is back, the last request is on its way. The terms and
+   * the age are asked for afterwards, as with the code (`me.termsAccepted`). An address the company has confirmed leads to
+   * the account that already has it, any other never does.
+   * Rejects with `offline`, `limit`, `expired` (it took too long), `not_allowed` (`off`, `blocked`), `conflict: taken` (the
+   * address has an account and the company has not confirmed it), `invalid` ({ email }) (not confirmed), `server`.
+   */
+  signInWith(provider: Provider, locale: Locale, onBack?: () => void): Promise<{ personId: Id } | null>;
+  /** Closes the page of the company; `signInWith` and `connect` answer `null`. */
+  cancelProvider(): void;
+  /** Also tells about one that ended just before. */
+  onProviderEnd(listener: (end: ProviderEnd) => void): () => void;
+  /** The first name the company gave: put it in the field of the first form, it is not saved anywhere else. `null` = none. */
+  suggestedName(): string | null;
+  /** One row for each of `providers`, and for one that is connected although its button is gone. */
+  ways(): Promise<SignInWay[]>;
+  /** Another way into this account, any address will do. Rejects like `signInWith`; `conflict: taken`: it opens somebody else's account. */
+  connect(provider: Provider, locale: Locale, onBack?: () => void): Promise<SignInWay[] | null>;
+  /**
+   * `conflict: last_one`: the account stands on nothing else. When the address of the account came from this company, the one
+   * of the way that is left takes its place: read `session.get` again.
+   */
+  disconnect(provider: Provider): Promise<SignInWay[]>;
   /**
    * Sends a 6-digit code. Rejects with `invalid`, `limit`, `offline`.
    * `shownCode`: only in the demo, where no e-mail goes out. The screen shows the code and says so.
@@ -3406,7 +3842,7 @@ export interface AuthClient {
  * Files go straight to storage, methods get only the ref. The server attaches a ref only if the same
  * person sent it for the same purpose and it is not used yet; what nobody attached is deleted after a day.
  */
-export type UploadPurpose = 'avatar' | 'venue' | 'menu' | 'offer' | 'story' | 'event' | 'spot' | 'room' | 'document' | 'menu_scan' | 'talk' | 'talk_picture' | 'cut';
+export type UploadPurpose = 'avatar' | 'venue' | 'menu' | 'offer' | 'story' | 'event' | 'spot' | 'room' | 'document' | 'menu_scan' | 'talk' | 'moment' | 'capsule' | 'talk_picture' | 'cut' | 'logo';
 export interface MediaClient {
   /**
    * JPEG, PNG or WebP; for `menu_scan` also a PDF of at most `MENU_SCAN.pdfBytes`, sent as it is. The client draws it again as a JPEG no longer than 2000 px on a side, which also drops
@@ -3414,6 +3850,8 @@ export interface MediaClient {
    * and `talk_picture` (the picture of a crew) become private.
    * `cut` is a thing without its background: it stays transparent, the empty edges are trimmed, and a picture with a
    * background is refused with `invalid` ({ photo: 'format' }). The answer goes to `biz.photos.setLook` as `cut`.
+   * `logo` becomes a square of at most `LOGO.px`: a sign on one plain colour (or on none) gets room around it, a photograph
+   * is cut from the middle; a transparent one stays transparent. The answer goes to `biz.logo.set`.
    * The answer already says `hue`, `focal` and `zoom`, counted from the picture itself (`tint.ts`).
    * Rejects with `invalid` (type, size), `limit`, `offline`.
    */

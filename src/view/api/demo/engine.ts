@@ -5,7 +5,7 @@
 import { TERMS } from '../../config/business';
 import {
   ApiError, METHODS, isApiError, methodInfo,
-  type Api, type ArgsOf, type AuthClient, type CallArgs, type DemoTools, type Id, type Locale, type MethodName, type ResultOf,
+  type Api, type ArgsOf, type AuthClient, type CallArgs, type DemoTools, type Id, type Locale, type MethodName, type Provider, type ResultOf, type SignInWay,
 } from '../contract';
 import { underConstruction } from '../building';
 import { CODE_LIFE_MS, RESEND_MS, cleanDigits, cleanEmail } from '../session';
@@ -24,6 +24,7 @@ import type { PersonRow } from './schema';
 import { FIRST_PERSON, seed, seedInBreaks, welcomeFirst } from './seed';
 import { Store, type DemoStorage, type Overlay } from './store';
 import { DAY, MINUTE, dateOf, iso } from './time';
+import { loadTowns, needsTowns } from './towns';
 
 const STATE_KEY = 'demo.state';
 /**
@@ -202,6 +203,7 @@ export async function createEngine({ storage, now = Date.now, random = randomByt
     if (!(method in METHODS)) throw new ApiError('server', { ref: `demo:${String(method)}` });
     await faultFor(method);
     await ownTask();
+    if (needsTowns(method, (args ?? {}) as { town?: unknown })) await loadTowns();
     const result = wire(run(method, wire((args ?? {}) as ArgsOf<M>), options?.onceKey ?? null));
     tellListeners();
     return result;
@@ -210,7 +212,7 @@ export async function createEngine({ storage, now = Date.now, random = randomByt
   /* ─── signing in ─── */
 
   /** The first person on this phone finds a history, runs sample venues and is the admin. */
-  function newPerson(ctx: Ctx, email: string): PersonRow {
+  function newPerson(ctx: Ctx, email: string, by: Partial<Pick<PersonRow, 'ways' | 'noCode'>> = {}): PersonRow {
     const first = db.get('session', 'first') === undefined;
     const id = first ? FIRST_PERSON : [...random(12)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
     if (first) db.put('session', { id: 'first', personId: id });
@@ -219,7 +221,7 @@ export async function createEngine({ storage, now = Date.now, random = randomByt
     const person = db.put('people', {
       id, email, name: '', avatar: null, locale, interests: [], createdAt, terms: null, bizTerms: first ? TERMS.biz : null, offersConsent: false,
       privacy: { friendsSeeVisits: false, inFriendsRanking: true }, notify: { bookings: true, points: true, social: true, follows: true, discover: false },
-      isAdmin: first, blocked: null, deletion: null, lastSeenAt: ctx.at,
+      isAdmin: first, blocked: null, deletion: null, lastSeenAt: ctx.at, ...by,
     });
     if (first) welcomeFirst(ctx);
     return person;
@@ -236,7 +238,82 @@ export async function createEngine({ storage, now = Date.now, random = randomByt
     fail('invalid', { fields: { code: 'unknown' } });
   }
 
+  /** There is no Google and no Apple here: each leads to one sample account, and the screens say so. */
+  const PROVIDERS = {
+    google: { email: 'ola.google@tapi.app', name: 'Ola' },
+    apple: { email: 'ola.apple@tapi.app', name: 'Ola' },
+  } satisfies Record<Provider, { email: string; name: string }>;
+  let trip: { cancelled: boolean } | null = null;
+  /** `null` = called off on the way. */
+  async function away(onBack?: () => void): Promise<true | null> {
+    if (trip) trip.cancelled = true;
+    const mine = (trip = { cancelled: false });
+    await faultFor('auth.provider');
+    await ownTask();
+    if (mine.cancelled) return null;
+    trip = null;
+    onBack?.();
+    return true;
+  }
+  const withWay = (provider: Provider): PersonRow | undefined => db.all('people').find((person) => person.ways?.some((way) => way.provider === provider));
+  const waysOf = (person: PersonRow): SignInWay[] => (['google', 'apple'] as const).map((provider) => {
+    const way = person.ways?.find((one) => one.provider === provider);
+    return {
+      provider,
+      connected: way ? { email: way.email, hidden: false, since: way.since } : null,
+      removable: way !== undefined && (!person.noCode || (person.ways?.length ?? 0) > 1),
+    };
+  });
+
   const auth: AuthClient = {
+    providers: ['google', 'apple'],
+    async signInWith(provider, language, onBack) {
+      if (!(await away(onBack))) return null;
+      locale = language;
+      const personId = transaction(() => {
+        const ctx = context();
+        const { email } = PROVIDERS[provider];
+        const ways = [{ provider, email, since: ctx.at }];
+        // Both addresses are sure here, so one that has an account already leads to it, as in the real app.
+        const known = withWay(provider) ?? db.by('people', 'email', email)[0];
+        if (known && !known.ways?.some((way) => way.provider === provider)) db.patch('people', known.id, { ways: [...(known.ways ?? []), ...ways] });
+        const person = known ?? newPerson(ctx, email, { ways, noCode: true });
+        db.put('session', { id: 'me', personId: person.id, at: ctx.at });
+        return person.id;
+      });
+      tellListeners();
+      return { personId };
+    },
+    cancelProvider() {
+      if (trip) trip.cancelled = true;
+      trip = null;
+    },
+    onProviderEnd: () => () => {},
+    suggestedName() {
+      const made = whoIsIn()?.ways?.[0];
+      return made ? PROVIDERS[made.provider].name : null;
+    },
+    async ways() {
+      return waysOf(whoIsIn() ?? fail('not_signed_in', {}));
+    },
+    async connect(provider, _language, onBack) {
+      const before = whoIsIn() ?? fail('not_signed_in', {});
+      if (!(await away(onBack))) return null;
+      const me = whoIsIn() ?? fail('not_signed_in', {});
+      if (me.id !== before.id) return fail('not_signed_in', {});
+      const owner = withWay(provider);
+      if (owner && owner.id !== me.id) return fail('conflict', { reason: 'taken', id: null });
+      if (!owner) transaction(() => db.patch('people', me.id, { ways: [...(me.ways ?? []), { provider, email: PROVIDERS[provider].email, since: iso(now()) }] }));
+      return waysOf(whoIsIn() ?? me);
+    },
+    async disconnect(provider) {
+      await faultFor('auth.provider');
+      const me = whoIsIn() ?? fail('not_signed_in', {});
+      const row = waysOf(me).find((way) => way.provider === provider);
+      if (row?.connected && !row.removable) return fail('conflict', { reason: 'last_one', id: null });
+      transaction(() => db.patch('people', me.id, { ways: me.ways?.filter((way) => way.provider !== provider) }));
+      return waysOf(whoIsIn() ?? me);
+    },
     async sendCode(typed, language) {
       const email = cleanEmail(typed);
       await faultFor('auth.sendCode');
@@ -284,7 +361,7 @@ export async function createEngine({ storage, now = Date.now, random = randomByt
       transaction(() => {
         const ctx = context();
         db.remove('codes', `${me.id}:${email}`);
-        db.patch('people', me.id, { email });
+        db.patch('people', me.id, { email, noCode: false });
         notify(ctx, { to: me.id, kind: 'email_changed', link: { to: 'inbox' }, vars: { text: email } });
       });
       return { email };

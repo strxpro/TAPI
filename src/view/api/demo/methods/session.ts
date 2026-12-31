@@ -1,5 +1,5 @@
 import type { Notification, Session } from '../../contract';
-import { CITIES, INTERESTS, LIMITS, TERMS, TEXT, cleanHandle, isHandle, oldEnough } from '../../../config/business';
+import { CITIES, INTERESTS, LIMITS, TERMS, TEXT, TOWN, cleanHandle, isHandle, oldEnough } from '../../../config/business';
 import type { InterestId } from '../../contract';
 import { Check, fail, forUsers, invalid, newest, notAllowed, page, uniq, type Ctx, type Handlers, type UserCtx } from '../context';
 import type { NotificationRow } from '../schema';
@@ -8,6 +8,7 @@ import { attach } from '../rules/files';
 import { takeHandle } from '../rules/handles';
 import { prefsOf } from '../rules/notify';
 import { allFlags, meView } from '../rules/people';
+import { checkTown, townById } from '../towns';
 
 const LOCALES = ['pl', 'en', 'it'];
 
@@ -58,7 +59,7 @@ export const session: Handlers = {
       update(ctx, { terms: version, locale, offersConsent, name: typed || ctx.me.name, ...(birthYear === undefined ? {} : { birthYear }) });
       return sessionView(ctx);
     },
-    'profile.update'(ctx, { name, avatar, locale, interests, privacy, handle, phone, city, birthYear }) {
+    'profile.update'(ctx, { name, avatar, locale, interests, privacy, handle, phone, city, town, birthYear }) {
       const check = new Check();
       const change: Partial<UserCtx['me']> = {};
       if (name !== undefined) change.name = check.text('name', name, TEXT.personName, { required: true });
@@ -78,6 +79,12 @@ export const session: Handlers = {
       if (city !== undefined) {
         if (city !== null) check.oneOf('city', city, Object.keys(CITIES));
         change.city = city;
+        // The older way to say it: whoever says „nowhere” says it about the town as well.
+        change.town = city === null ? null : townById(TOWN.first);
+      }
+      if (town !== undefined) {
+        change.town = checkTown(check, town);
+        change.city = town === TOWN.first ? 'krakow' : null;
       }
       if (birthYear !== undefined) {
         if (birthYear !== null && checkYear(ctx, check, birthYear) && oldEnough(birthYear, thisYear(ctx), LIMITS.minAge) === 'no') check.add('birthYear', 'too_big');
