@@ -76,7 +76,7 @@ test('przewodnik: kolor idzie za kciukiem, puszczony nisko wraca, puszczony wyż
   await expect(next(h)).toBeVisible();
 });
 
-test('przewodnik: pinezka u góry rozkłada się w tęczę poznanych kroków i wchodzi w wybrany', first(390, 844), async (h) => {
+test('przewodnik: pinezka u góry rozkłada się w tęczę poznanych kroków i wchodzi w wybrany', first(320, 568), async (h) => {
   await begin(h);
   for (let i = 0; i < 3; i++) {
     await next(h).tap();
@@ -85,7 +85,10 @@ test('przewodnik: pinezka u góry rozkłada się w tęczę poznanych kroków i w
   await h.page.locator('.ws-sign').tap();
   const stripes = h.page.locator('button.ws-pas');
   await expect(stripes).toHaveCount(4);
-  await h.wait(500);
+  await h.wait(1500);
+  // Every word is whole on its own stripe: the next one lies over the end of it.
+  const cut = await stripes.evaluateAll((all) => all.slice(0, -1).filter((one, i) => one.querySelector('.nazwa').getBoundingClientRect().bottom > all[i + 1].getBoundingClientRect().top).length);
+  expect(cut).toBe(0);
   await h.page.getByRole('button', { name: 'Mapa', exact: true }).tap();
   await h.wait(1200);
   await expect(stripes).toHaveCount(0);

@@ -44,7 +44,8 @@
 .ws-tecza-off { position: absolute; inset: 0; }
 .ws-tecza-in { position: absolute; inset: 0; pointer-events: none; }
 .ws-pas { position: absolute; left: 0; right: 0; top: 0; display: block; width: 100%; background: var(--full); color: var(--onfull); text-align: left; pointer-events: auto; outline: 0; will-change: transform; }
-.ws-pas > span { position: relative; display: flex; align-items: center; padding-left: 20px; overflow: visible; transition: transform 200ms cubic-bezier(0.3, 1.5, 0.5, 1); }
+/* The stripe goes on under the next one: a button would put its words in the middle of all of it. */
+.ws-pas > span { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; padding-left: 20px; overflow: visible; transition: transform 200ms cubic-bezier(0.3, 1.5, 0.5, 1); }
 .ws-pas:active > span { transform: translateX(10px); }
 .ws-pas .nazwa { font-weight: 900; }
 .ws-pas-cut { position: absolute; right: 22px; top: 50%; translate: 0 -50%; pointer-events: none; }
