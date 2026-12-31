@@ -505,7 +505,9 @@ export type FlagKey =
   | 'reviews'
   | 'menu_scan'
   | 'vip'
-  | 'biz_signup';
+  | 'biz_signup'
+  /** Google's own card inside the app. Off = the same button opens Google Maps. */
+  | 'google';
 export type Flags = Record<FlagKey, boolean>;
 
 export interface Session {
@@ -930,6 +932,12 @@ export interface VenueDetail extends VenueCard {
 
 /** The latest true thing a venue has to say: an offer that works, an event to come, a story that is still there. */
 export interface VenueNews {
+/** For the page that lets Google draw its card (config/google.ts). The key works only there. */
+export interface GoogleCard {
+  placeId: string;
+  key: string;
+}
+
   kind: 'offer' | 'event' | 'story';
   id: Id;
   /** Of a story its text, which may be empty: then say „Nowa relacja”. */
@@ -3232,6 +3240,12 @@ export interface Methods {
   /** My private conversation with a venue; an empty one when nobody has written yet. */
   'letters.get': R<'user', V, VenueLetters>;
   /** `not_allowed: off`: nobody reads there (`reads`) or the venue closed the conversation. `own_venue`: I work there. */
+  /**
+   * Which place of Google this is, so Google can draw its own card of it: rating, number of opinions, photographs with their
+   * authors. Nothing of that comes through us or is kept. `null` = Google does not know the place. Every answer is counted
+   * (`GOOGLE_CARD`), so ask only when somebody opens the card, and when it is refused open Google Maps instead.
+   */
+  'venues.google': W<'public', V, GoogleCard | null>;
   'letters.send': W<'user', V & { text: string }, VenueLetters>;
   /** The answers were on the screen. */
   'letters.seen': W<'user', V, Ok>;
@@ -3752,6 +3766,7 @@ export const METHODS = {
   'letters.remove': { auth: 'user', kind: 'write', errors: [], invalidates: ['letters.get', 'biz.letters.list', 'biz.today.get', 'inbox.list'] },
   'reports.create': { auth: 'public', kind: 'write', once: true, errors: ['not_found', 'limit'], invalidates: ['admin.queue.list'] },
   'account.export': { auth: 'user', kind: 'read', always: true, errors: ['limit'] },
+  'venues.google': { auth: 'public', kind: 'write', edge: true, errors: ['not_found', 'limit'], invalidates: [] },
   'account.delete': { auth: 'user', kind: 'write', always: true, errors: ['conflict'], invalidates: ['session.get', 'admin.queue.list'] },
   'account.keep': { auth: 'user', kind: 'write', always: true, errors: ['conflict'], invalidates: ['session.get', 'admin.queue.list'] },
   'account.devices': { auth: 'user', kind: 'read', always: true, errors: [] },

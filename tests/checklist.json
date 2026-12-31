@@ -646,7 +646,7 @@
     "folder": "*",
     "severity": "P1",
     "steps": [
-      "Wyłącz flagę funkcji (bookings, planner, stories, friends, rooms, room_photos, reviews, menu_scan, vip, biz_signup)"
+      "Wyłącz flagę funkcji (bookings, planner, stories, friends, rooms, room_photos, reviews, menu_scan, vip, biz_signup, google)"
     ],
     "expect": [
       "Wejścia do funkcji nie ma, a ekran nie ma po niej dziury",

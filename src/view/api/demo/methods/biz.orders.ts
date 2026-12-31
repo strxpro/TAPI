@@ -81,6 +81,8 @@ const invoiceData = ({ invoice = null, nip = null }: VenueRow): { invoice: Invoi
 
 export const seen: Handlers = {
   /** Only a number for the venue and the day. Who opened it is written nowhere, so nobody can ever ask for it. */
+  /** Nothing leaves the phone here, so Google is not asked and no rating is made up. */
+  'venues.google': () => notAllowed('off'),
   'venues.viewed'(ctx, { venueId }) {
     const venue = ctx.db.get('venues', venueId);
     if (!venue || venue.removedAt !== null) return notFound();

@@ -62,7 +62,7 @@ for (const name of ['push', 'clean-files']) read(`functions/${name}/index.ts`);
 
 /* funkcje brzegowe → baza */
 const calls = new Set();
-for (const file of globSync('functions/{_shared,biz-menu-scan,clean-files,plan-day,push}/*.ts', { cwd: root })) {
+for (const file of globSync('functions/{_shared,biz-menu-scan,clean-files,plan-day,push,venues-google}/*.ts', { cwd: root })) {
   for (const [, who, name] of read(file).matchAll(/as(Service|Caller)\(\s*'(\w+)'/g)) calls.add(`${name} ${who === 'Service' ? 'service_role' : 'authenticated'}`);
 }
 assert.ok(calls.size >= 9, [...calls].join());

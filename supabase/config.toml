@@ -5,6 +5,7 @@ project_id = "tapi"
 # public one through anyway, so it protects nothing. Each function checks its caller itself:
 #   push, clean-files   the header x-cron-secret (forClock in _shared/http.ts)
 #   biz-menu-scan       the person's token, judged by the database (edge_menu_scan_begin)
+#   venues-google       open for everybody, every opening counted first (edge_google_begin): per person or address and for all
 #   plan-day            open for everybody, the paid part only for a signed-in person within a daily limit
 #   apple-revoke        the person's token, judged by the sign-in server (personOf)
 
@@ -21,6 +22,9 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.apple-revoke]
+verify_jwt = false
+
+[functions.venues-google]
 verify_jwt = false
 
 # Google and Apple (docs/LOGOWANIE.md). Their keys are typed into the dashboard and stay out of this file: `config push`

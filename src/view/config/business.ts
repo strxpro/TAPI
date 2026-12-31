@@ -568,6 +568,19 @@ export const LINK_HOSTS = {
   googleProfile: ['g.page', 'google.com', 'google.pl', 'maps.app.goo.gl'],
 } as const;
 
+/** „Oceny i zdjęcia w Google”: the card that Google itself draws in the app. Why these numbers: docs/GOOGLE.md. */
+export const GOOGLE_CARD = {
+  /** Of everybody together in 24 hours. Google gives 10 000 a month for nothing, so 31 days of this never cost anything. */
+  perDay: 320,
+  /** Of one person, or of one connection without an account. */
+  perPerson: 20,
+  /** A place id is looked for again after so many days (Google asks for once a year), a place Google did not know after so many. */
+  keepDays: 330,
+  missDays: 30,
+  /** Only this close to our pin: the same name two streets away is another place. */
+  nearM: 200,
+} as const;
+
 /** „Zostaw wiadomość”: private words between a guest and a venue. */
 export const LETTERS = {
   /** Of one guest in 24 hours: to one venue and to all of them. */
@@ -1422,6 +1435,7 @@ export const APP_CONFIG = {
   sticker_order: STICKER_ORDER,
   venue_ranks: VENUE_RANKS.map(({ key, from }) => ({ key, from })),
   menu_scan: MENU_SCAN,
+  google: GOOGLE_CARD,
   months: MONTHS,
   stickers: STICKERS,
   poll_questions: POLL_QUESTIONS,

@@ -32,7 +32,7 @@ function session(who: Who | null): Session {
     },
     hasVenues: who?.hasVenues ?? false,
     unread: 0,
-    flags: { bookings: on, planner: on, stories: on, friends: on, rooms: on, room_photos: on, reviews: on, menu_scan: on, vip: on, biz_signup: who?.biz_signup ?? on },
+    flags: { bookings: on, planner: on, stories: on, friends: on, rooms: on, room_photos: on, reviews: on, menu_scan: on, vip: on, biz_signup: who?.biz_signup ?? on, google: on },
     terms: { guest: '1', biz: '1' },
     now: '2027-01-05T12:00:00Z',
   };

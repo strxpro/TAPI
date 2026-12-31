@@ -36,8 +36,8 @@ export const isAsleep = (row: PersonRow): boolean => row.deletion?.why === 'chos
 
 /* ─── switches ─── */
 
-export const FLAGS: readonly FlagKey[] = ['bookings', 'planner', 'stories', 'friends', 'rooms', 'room_photos', 'reviews', 'menu_scan', 'vip', 'biz_signup'];
-export const flagOn = (ctx: Ctx, key: FlagKey): boolean => ctx.db.get('flags', key)?.on ?? key !== 'menu_scan';
+export const FLAGS: readonly FlagKey[] = ['bookings', 'planner', 'stories', 'friends', 'rooms', 'room_photos', 'reviews', 'menu_scan', 'vip', 'biz_signup', 'google'];
+export const flagOn = (ctx: Ctx, key: FlagKey): boolean => ctx.db.get('flags', key)?.on ?? (key !== 'menu_scan' && key !== 'google');
 export const allFlags = (ctx: Ctx): Flags => Object.fromEntries(FLAGS.map((key) => [key, flagOn(ctx, key)])) as Flags;
 export const needFlag = (ctx: Ctx, key: FlagKey): void => {
   if (!flagOn(ctx, key)) notAllowed('off');

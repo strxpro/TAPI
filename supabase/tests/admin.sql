@@ -415,7 +415,7 @@ select pg_temp.yes('okładka atrakcji', pg_temp.call(:A, 'admin.spots.save', jso
 
 /* ───────────────────────────────────────── przełączniki i dziennik ── */
 
-select pg_temp.yes('dziesięć przełączników', jsonb_array_length(pg_temp.call(:A, 'admin.flags.list')) = 10 and pg_temp.keys(pg_temp.call(:A, 'admin.flags.list') -> 0, 'key on updatedAt'));
+select pg_temp.yes('jedenaście przełączników', jsonb_array_length(pg_temp.call(:A, 'admin.flags.list')) = 11 and pg_temp.keys(pg_temp.call(:A, 'admin.flags.list') -> 0, 'key on updatedAt'));
 select pg_temp.yes('wyłączone', pg_temp.call(:A, 'admin.flags.set', '{"key":"stories","on":false}') @> '[{"key":"stories","on":false}]');
 select pg_temp.yes('i naprawdę wyłączone', not private.flag('stories'));
 select pg_temp.no(:A, 'admin.flags.set', '{"key":"stories"}', 'invalid');
