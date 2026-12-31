@@ -76,6 +76,8 @@
 .pl-rest { margin-top: 4px; font-size: var(--t-row); font-weight: 780; }
 .pl-purse .pl-each { justify-content: flex-start; margin-top: 10px; gap: 5px; }
 .pl-purse .pl-each > .k-chip { padding-inline: 12px; }
+.pl-purse > .pl-fine { padding-inline: 4px; text-align: left; text-wrap: pretty; }
+.pl-purse > .pl-note + .pl-fine { margin-top: -10px; }
 .pl-bar { display: flex; gap: 4px; height: 50px; transition: opacity var(--fade) linear; }
 .pl-bar > i { flex: 1 1 0; min-width: 10px; display: grid; place-items: center; overflow: hidden; border-radius: 13px; background: var(--full); color: var(--onfull); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--white) 55%, transparent); font-style: normal; font-size: var(--t-small); font-weight: 820; white-space: nowrap; transform-origin: 0 50%; animation: pl-fill 460ms var(--ease-spring) calc(180ms + var(--i, 0) * 110ms) backwards; }
 .pl-bar > i:first-child { border-radius: 22px 13px 13px 22px; }
@@ -119,7 +121,7 @@
 .plan-edge { position: relative; z-index: 2; display: flex; align-items: center; min-height: 40px; padding: 0 18px; font-size: var(--t-small); font-weight: 720; transition: opacity var(--fade) linear; }
 .plan-edge > span { flex: 1; display: flex; align-items: center; gap: 6px; }
 .plan-edge { touch-action: pan-y; }
-.plan-grip { position: absolute; left: 50%; top: 50%; width: 64px; height: 44px; margin: -22px 0 0 -32px; display: grid; place-items: center; cursor: ns-resize; touch-action: pan-y; -webkit-touch-callout: none; user-select: none; }
+.plan-grip { position: absolute; left: 66%; top: 50%; width: 64px; height: 44px; margin: -22px 0 0 -32px; display: grid; place-items: center; cursor: ns-resize; touch-action: pan-y; -webkit-touch-callout: none; user-select: none; }
 .plan-grip > i { width: 46px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 62%, transparent); transition: transform 200ms var(--ease-spring); }
 .plan-grip[data-held] > i { transform: scale(1.4, 1.5); background: var(--ink); }
 .plan-sample { flex: none; margin-left: 3px; padding: 2px 8px; border-radius: 8px; background: var(--white); color: var(--black); font-style: normal; font-size: var(--t-note); font-weight: 720; }

@@ -16,7 +16,7 @@ import { Going } from './Going';
 import { PLAN_HUE } from './hue';
 import { dayAt, minuteOf, restFrom } from './now';
 import { Table } from './parts';
-import { Purse, useWallet } from './Purse';
+import { plentyOf, Purse, timesOf, useWallet } from './Purse';
 import { clockOf, hoursOf, refOf, refsWith, staysOf } from './times';
 import './plan.css';
 
@@ -112,15 +112,16 @@ function Open({ plan, entryKey }: { plan: PlanData; entryKey: string }) {
   );
   const { from, to } = hoursOf(bench.request, bench.day);
   const days = lengthOf(bench.request);
+  const times = timesOf(bench, plan.mine ? wallet : undefined);
   return (
     <div className="pl" {...barwa(PLAN_HUE)}>
       <Screen ground="full" scroll scrollRef={scroller} onClose={back} left={plan.mine ? <IconButton icon="edit" label={t('rename')} onPress={() => sheets.open('plan-name', { planId: plan.id })} /> : <Chip icon="route" onPress={() => router.push('guest.planner')}>{t('ownPlan')}</Chip>} footer={footer}>
         <Nazwa as="h1" max={50} lines={3}>{plan.name}</Nazwa>
         <p className="pl-when">{[days > 1 ? spanOf(plan.date, days, (date) => f.date(date)) : `${cap(f.day(plan.date, { now: serverNow() }))}, ${clockOf(from)}–${clockOf(to)}`, t('people', { count: peopleOf(bench.request) }), ...(plan.mine ? [] : [t('author', { name: plan.author })])].join(' · ')}</p>
         <Purse bench={bench} wallet={plan.mine ? wallet : undefined} />
-        <DayRow bench={bench} editable={plan.mine} />
+        <DayRow bench={bench} editable={plan.mine} times={times} />
         {bench.status === 'loading' ? <Wait blocks={saved.map(() => 1.4)} /> : bench.status === 'error' ? <Trouble error={bench.error} height={360} onAgain={bench.refetch} />
-          : <Table bench={bench} board={entryKey} scroller={scroller} editable={plan.mine} busy={wallet.busy} />}
+          : <Table bench={bench} board={entryKey} scroller={scroller} editable={plan.mine} busy={wallet.busy} times={times} plenty={plentyOf(bench, wallet)} />}
         <p className="pl-fine">{t('honest')}</p>
       </Screen>
     </div>

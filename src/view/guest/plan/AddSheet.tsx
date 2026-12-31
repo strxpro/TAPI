@@ -38,7 +38,7 @@ export default function AddSheet({ params: { board }, close }: SheetProps<'plan-
           <Stack gap={0}>
             {found.data.map((stop) => (
               <Wiersz key={`${stop.place.type}:${stop.place.id}`} start={<span className="pl-add" data-bare={stop.place.cover?.cut ? undefined : stop.place.cover ? '' : undefined} aria-hidden="true" {...hueOf(stop.place)}><Thing place={stop.place} size={50} /></span>} end={stop.arrive} onPress={() => take(stop)}
-                sub={[stop.place.district, stop.costGrosze === null ? null : stop.costGrosze ? t('about', { what: f.money(stop.costGrosze, { currency }) }) : t('free')].filter(Boolean).join(' · ')}>{f.pick(stop.place.name)}</Wiersz>
+                sub={[stop.place.district, stop.costGrosze === null ? t('priceThere') : stop.costGrosze ? t('costPerson', { money: f.money(stop.costGrosze, { currency }) }) : t('free')].filter(Boolean).join(' · ')}>{f.pick(stop.place.name)}</Wiersz>
             ))}
           </Stack>
         )}

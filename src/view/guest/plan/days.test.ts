@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { PlanDraft, PlanPlaceRef, PlanRequest } from '../../api/contract';
+import type { PlanDraft, PlanPlaceRef, PlanRequest, PlanStop } from '../../api/contract';
 import { PLANNER } from '../../config/business';
-import { added, carried, dayAdded, dayCarried, dayDropped, gapOf, indexOf, moneyOf, nightsOf, ofDay, partOf, perDay, shortsOf, signOf, tabsOf, withDays } from './days';
+import { added, carried, dayAdded, dayCarried, dayDropped, gapOf, indexOf, isPlenty, moneyOf, nightsOf, ofDay, partOf, perDay, shortsOf, signOf, tabsOf, withDays } from './days';
 
 const wish = (change: Partial<PlanRequest> = {}): PlanRequest => ({ date: '2026-12-30', days: 3, from: '10:00', to: '20:00', moods: [], pace: 'normal', budgetGrosze: 60_000, start: null, seed: 1, ...change });
 const at = (id: string, day = 0): PlanPlaceRef => (day ? { type: 'venue', id, day } : { type: 'venue', id });
@@ -77,4 +77,19 @@ test('dni planu: pieniądze na dzień i dla wszystkich, pasek i ponad budżet', 
 test('dni planu: pora dnia', () => {
   assert.deepEqual(['04:59', '05:00', '12:59', '13:00', '17:59', '18:00', '00:30'].map(partOf), ['evening', 'morning', 'morning', 'afternoon', 'afternoon', 'evening', 'evening']);
   assert.equal(ofDay(refs, 2).length, 2);
+});
+
+test('kwota: „nic lepszego tu nie mamy” tylko przy dużej, z której większość zostaje', () => {
+  const [, , rich] = PLANNER.purse.PLN;
+  const stops = (...costs: (number | null)[]) => costs.map((costGrosze) => ({ costGrosze }) as PlanStop);
+  const day = wish({ days: 1, budgetGrosze: rich });
+  assert.equal(isPlenty(day, stops(2_500, null, 5_000), [null], 'PLN'), true);
+  assert.equal(isPlenty(day, stops(2_500, 5_000), ['places'], 'PLN'), true, 'a town with few places is the reason to say it');
+  assert.equal(isPlenty(day, stops(2_500, 5_000), ['budget'], 'PLN'), false, 'more money would help');
+  assert.equal(isPlenty(day, stops(10_000, 10_000), [null], 'PLN'), false, 'most of it is spent');
+  assert.equal(isPlenty({ ...day, budgetGrosze: rich - 1 }, stops(0), [null], 'PLN'), false);
+  assert.equal(isPlenty({ ...day, budgetGrosze: null }, stops(0), [null], 'PLN'), false);
+  assert.equal(isPlenty(day, [], [null], 'PLN'), false, 'an empty table is not the best we have');
+  assert.equal(isPlenty({ ...day, days: 3 }, stops(0), [null], 'PLN'), false, 'the sum is for all the days');
+  assert.equal(isPlenty({ ...day, budgetGrosze: PLANNER.purse.EUR[2] }, stops(0), [null], 'EUR'), true);
 });

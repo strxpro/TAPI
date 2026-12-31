@@ -218,17 +218,61 @@ const turn = async (h, at) => {
   const { x, y, width, height } = await top(h).locator('.od-knob').boundingBox();
   await h.page.touchscreen.tap(x + width * at[0], y + height * at[1]);
 };
+const number = (text) => Number((text.match(/(\d[\d\s\u00a0]*)\s?(?:zł|€)/)?.[1] ?? '0').replace(/\D/g, ''));
+/** Everything about money on the screen says the same: the knob, what is spent, what is left, the bar and the cards. */
+const adds = async (h) => {
+  // The number runs to its place.
+  await h.wait(1400);
+  const screen = top(h);
+  const [knob, spent, left] = [await screen.locator('.od-knob').innerText(), await screen.locator('.pl-spent').innerText(), await screen.locator('.pl-rest').innerText()].map(number);
+  const bar = (await screen.locator('.pl-bar').getAttribute('aria-label')).split(', ').filter((part) => part.includes(': '));
+  expect(bar.reduce((all, part) => all + number(part), 0), 'the bar').toBe(spent);
+  expect((await screen.locator('.plan-price').allInnerTexts()).reduce((all, one) => all + number(one), 0), 'the cards').toBe(spent);
+  expect(spent + left, 'the knob').toBe(knob);
+  return { spent, left };
+};
 test('G-PLAN-07 kwota na pokrętle od razu przestawia plan, a pasek się zgadza', phone, async (h) => {
   await build(h, 'dziś cały dzień, do 50 zł');
   const before = await stops(h);
+  expect((await adds(h)).spent).toBeLessThanOrEqual(50);
   await turn(h, [0.85, 0.7]);
   await expect.poll(() => stops(h)).not.toEqual(before);
-  // The number runs to its place.
-  await h.wait(1200);
-  const spent = await top(h).locator('.pl-spent').innerText();
-  const { value } = await h.page.evaluate(() => ({ value: [...document.querySelectorAll('.pl-bar')].at(-1).getAttribute('aria-label') }));
-  const sum = [...value.matchAll(/: ([\d\s\u00a0]+)\u00a0?zł/g)].reduce((all, [, n]) => all + Number(n.replace(/\D/g, '')), 0);
-  expect(sum).toBe(Number(spent.replace(/\D/g, '')));
+  await adds(h);
+  // More would not make it better, and the screen says so. What nobody knows is said too.
+  await expect(top(h).locator('[data-plenty]')).toBeVisible();
+  const unknown = await top(h).locator('.plan-price', { hasText: 'cena na miejscu' }).count();
+  await expect(top(h).locator('[data-unknown]')).toHaveCount(unknown ? 1 : 0);
+  // Back to the first sum, back to the first plan.
+  await turn(h, [0.09, 0.53]);
+  await expect(top(h).locator('.od-knob')).toContainText('50 zł');
+  await expect.poll(() => stops(h)).toEqual(before);
+  await expect(top(h).locator('[data-plenty]')).toHaveCount(0);
+});
+
+const PSZCZYNA = { id: 'pl-pszczyna', name: { pl: 'Pszczyna', en: '', it: '' }, country: 'PL', region: { pl: 'śląskie', en: 'Silesia', it: 'Slesia' }, lat: 49.98, lng: 18.95, timezone: 'Europe/Warsaw', people: 27000 };
+test('G-PLAN-07 małe miasto: gdy lepszego planu nie ma, ekran mówi to jednym zdaniem, a „razem” liczy wszystko za wszystkich', { ...phone, storage: { 'api.town.demo': { town: PSZCZYNA, source: 'typed', recent: [] } } }, async (h) => {
+  await build(h, 'dziś cały dzień, do 400 zł');
+  const best = await stops(h);
+  const plenty = top(h).locator('[data-plenty]');
+  await expect(plenty).toHaveText('To najlepsze, co tu mamy, a reszta zostaje w kieszeni.');
+  await turn(h, [0.85, 0.7]);
+  await expect(top(h).locator('.od-knob')).toContainText('5000');
+  const { spent } = await adds(h);
+  expect(await stops(h)).toEqual(best);
+  await expect(plenty).toBeVisible();
+  await h.tap(button(top(h), 'razem'));
+  expect((await adds(h)).spent).toBe(spent * 2);
+  // Moved by hand it is nobody’s best any more.
+  await h.tap(top(h).locator('.plan-card').first());
+  await h.tap(button(dialog(h), 'Usuń z planu'));
+  await expect(top(h).locator('[data-stop]')).toHaveCount(best.length - 1);
+  await expect(plenty).toHaveCount(0);
+  // The sheet has to be gone from over the knob.
+  await h.wait(700);
+  await turn(h, [0.2, 0.86]);
+  await expect(top(h).getByText('Za tyle nic nie mamy')).toBeVisible();
+  await turn(h, [0.85, 0.7]);
+  await expect.poll(() => stops(h)).toEqual(best);
 });
 
 test('G-PLAN-07 zdanie ustawia kwotę, ludzi i dzień, a to, czego nie sprawdzimy, mówimy', phone, async (h) => {

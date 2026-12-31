@@ -4,7 +4,8 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { currencyIn, data, useTown, type ApiError } from '../../api';
-import type { PlanDraft, PlanRequest } from '../../api/contract';
+import type { PlanDraft, PlanPlaceRef, PlanRequest } from '../../api/contract';
+import { PLANNER } from '../../config/business';
 import { useFormat, useT } from '../../i18n/core';
 import { Chip, Count, feel, say } from '../../kit';
 import { barwa } from '../../theme';
@@ -13,7 +14,7 @@ import { Knob } from '../miasto/Knob';
 import { draftOf, perPerson, stepOf, SUMS, turned, type Money } from './asked';
 import type { Bench } from './bench';
 import { copy } from './copy';
-import { lengthOf, peopleOf, signOf } from './days';
+import { isPlenty, lengthOf, peopleOf, signOf } from './days';
 import { keepMoney, readMoney } from './money';
 
 /** A day of a trip has a colour of its own, in the bar and on its tab. */
@@ -25,12 +26,16 @@ export interface Wallet {
   money: Money;
   busy: boolean;
   error: ApiError | null;
+  /** What lies on the table is the planner’s own, stop by stop. */
+  own: boolean;
+  /** „Inaczej” is the planner’s own too. */
+  laid(refs: readonly PlanPlaceRef[]): void;
   turn(sum: number | null): void;
   each(each: boolean): void;
 }
 
-/** The sum on the knob, and the plan that follows it. */
-export function useWallet(bench: Bench, asked: PlanRequest): Wallet {
+/** The sum on the knob, and the plan that follows it. `fresh` = the planner has just laid it, nobody has saved or cut it yet. */
+export function useWallet(bench: Bench, asked: PlanRequest, fresh = false): Wallet {
   const t = useT(copy);
   const currency = usePlanCurrency(bench.draft);
   const people = peopleOf(asked);
@@ -46,6 +51,7 @@ export function useWallet(bench: Bench, asked: PlanRequest): Wallet {
   const nth = useRef(0);
   /** What the planner laid itself. Anything else on the table was moved by hand. */
   const own = useRef(signOf(bench.refs));
+  const known = useRef(fresh);
   useEffect(() => () => {
     clearTimeout(timer.current);
     nth.current = -1;
@@ -64,6 +70,7 @@ export function useWallet(bench: Bench, asked: PlanRequest): Wallet {
     const before = signOf(refs);
     const byHand = refs.length > 0 && before !== own.current;
     own.current = signOf(laid.stops);
+    known.current = true;
     // An empty answer has nothing to hold on to: the wish itself stays, with the new sum.
     latest.current.put(laid.stops, {}, laid.stops.length ? laid.request : wish, laid.shorts);
     if (own.current === before) return;
@@ -71,7 +78,11 @@ export function useWallet(bench: Bench, asked: PlanRequest): Wallet {
     if (byHand) say(t('laidAnew'), { undo: () => { nth.current++; latest.current.put(refs, stays, request); setMoney(money); } });
   };
   return {
-    money, busy, error,
+    money, busy, error, own: known.current && signOf(bench.refs) === own.current,
+    laid(refs) {
+      own.current = signOf(refs);
+      known.current = true;
+    },
     turn(sum) {
       const next = { ...money, sum };
       setMoney(next);
@@ -95,6 +106,13 @@ export function usePlanCurrency(draft: PlanDraft | undefined) {
   return draft?.currency ?? currencyIn(town);
 }
 
+/** „Razem” multiplies every price on the screen, so the cards, the days and the bar always add up. */
+export const timesOf = (bench: Bench, wallet: Wallet | undefined): number => (wallet && !wallet.money.each ? peopleOf(bench.request) : 1);
+
+/** The planner’s own plan, and more money would not make it any better. */
+export const plentyOf = ({ request, refs, days, draft }: Bench, wallet: Wallet | undefined): boolean =>
+  Boolean(wallet?.own && refs.length && draft && isPlenty(request, draft.stops, days.map(({ short }) => short), draft.currency ?? 'PLN'));
+
 /** Without a wallet nothing can be turned: somebody else’s plan. */
 export function Purse({ bench, wallet }: { bench: Bench; wallet?: Wallet | undefined }) {
   const t = useT(copy);
@@ -103,16 +121,21 @@ export function Purse({ bench, wallet }: { bench: Bench; wallet?: Wallet | undef
   const currency = usePlanCurrency(draft);
   const people = peopleOf(request);
   const each = wallet?.money.each ?? true;
-  const times = each ? 1 : people;
+  const times = timesOf(bench, wallet);
   const stops = bench.refs.length ? (draft?.stops ?? []) : [];
   const spent = stops.reduce((all, { costGrosze }) => all + (costGrosze ?? 0), 0) * times;
-  const unknown = stops.filter(({ costGrosze }) => costGrosze === null).length;
+  const asks = stops.filter(({ costGrosze }) => costGrosze === null);
+  const unknown = asks.length;
+  /** Looking around a shop costs nothing, a table without a price does. */
+  const reserve = asks.some(({ place }) => !(PLANNER.browse as readonly string[]).includes(place.kind ?? ''));
   const whole = wallet ? (wallet.money.sum === null ? null : wallet.money.sum * 100) : request.budgetGrosze === null ? null : request.budgetGrosze * times;
   const left = whole === null ? null : whole - spent;
-  const over = left !== null && left <= -100;
+  const over = left !== null && left < 0;
   const all = Math.max(spent, whole ?? 0) || 1;
   const long = lengthOf(request) > 1;
-  const cash = (grosze: number) => f.money(Math.round(grosze / 100) * 100, { currency });
+  const cash = (grosze: number) => f.money(grosze, { currency });
+  // With a price nobody knows „at least” is spent, so „up to” is left, and never „to the last coin”.
+  const rest = left === null ? null : over ? t('over', { money: cash(-left) }) : left ? t(unknown ? 'leftMost' : 'left', { money: cash(left) }) : whole && !unknown ? t('exact') : null;
   const parts = long
     ? bench.days.map(({ day, costGrosze }) => ({ key: `d${day}`, hue: dayHue(day), name: t('dayN', { n: day + 1 }), grosze: costGrosze * times }))
     : stops.map(({ place, costGrosze }) => ({ key: `${place.type}:${place.id}`, hue: { id: place.id }, name: f.pick(place.name), grosze: (costGrosze ?? 0) * times }));
@@ -125,8 +148,9 @@ export function Purse({ bench, wallet }: { bench: Bench; wallet?: Wallet | undef
           <Knob size={146} step={stepOf(sums, wallet.money.sum)} last={sums.length} label={t('budgetLabel')} text={wallet.money.sum === null ? '∞' : cash(wallet.money.sum * 100)} note={wallet.money.sum === null ? t('noLimit') : t(each ? 'perPerson' : 'perAll')} onStep={(step) => wallet.turn(sums[step] ?? null)} />
         ) : null}
         <div>
-          <p className="pl-spent"><small>{t(unknown ? 'spendAtLeast' : 'spend')}</small><b><Count value={spent} format={cash} /></b></p>
-          {left === null ? null : <p className="pl-rest" role="status">{Math.abs(left) < 100 ? t('exact') : t(over ? 'over' : 'left', { money: cash(Math.abs(left)) })}</p>}
+          {unknown && !spent ? <p className="pl-spent"><small>{t('priceThere')}</small><b>?</b></p>
+            : <p className="pl-spent"><small>{t(unknown ? 'spendAtLeast' : 'spend')}</small><b><Count value={spent} format={(now) => cash(now === spent ? now : Math.round(now / 100) * 100)} /></b></p>}
+          {rest ? <p className="pl-rest" role="status">{rest}</p> : null}
           {wallet && people > 1 ? (
             <div className="pl-each" role="group" aria-label={t('budgetLabel')}>
               <Chip on={each} onPress={() => wallet.each(true)}>{t('perPerson')}</Chip>
@@ -135,13 +159,16 @@ export function Purse({ bench, wallet }: { bench: Bench; wallet?: Wallet | undef
           ) : null}
         </div>
       </div>
-      <div className="pl-bar" role="img" aria-label={[...paid.map(({ name, grosze }) => `${name}: ${cash(grosze)}`), left !== null && left > 0 ? t('left', { money: cash(left) }) : null].filter(Boolean).join(', ')}>
-        {paid.map(({ key, hue, grosze }, i) => (
-          <i key={key} {...barwa(hue)} style={{ flexGrow: grosze / all, '--i': i } as React.CSSProperties}>{grosze / all > 0.15 ? <span>{cash(grosze)}</span> : null}</i>
-        ))}
-        {left !== null && left > 0 ? <i data-left="" style={{ flexGrow: left / all }} /> : null}
-      </div>
-      {unknown ? <p className="pl-fine">{t('unknownN', { count: unknown })}</p> : null}
+      {paid.length || (left !== null && left > 0) ? (
+        <div className="pl-bar" role="img" aria-label={[...paid.map(({ name, grosze }) => `${name}: ${cash(grosze)}`), left !== null && left > 0 ? rest : null].filter(Boolean).join(', ')}>
+          {paid.map(({ key, hue, grosze }, i) => (
+            <i key={key} {...barwa(hue)} style={{ flexGrow: grosze / all, '--i': i } as React.CSSProperties}>{grosze / all > (grosze % 100 ? 0.23 : 0.15) ? <span>{cash(grosze)}</span> : null}</i>
+          ))}
+          {left !== null && left > 0 ? <i data-left="" style={{ flexGrow: left / all }} /> : null}
+        </div>
+      ) : null}
+      {plentyOf(bench, wallet) ? <p className="pl-note" data-plenty="" role="status">{t('plenty')}</p> : null}
+      {unknown ? <p className="pl-fine" data-unknown="">{t(reserve ? 'reserveN' : 'unknownN', { count: unknown })}</p> : null}
       {wallet ? <Refusal error={wallet.error} /> : null}
     </section>
   );

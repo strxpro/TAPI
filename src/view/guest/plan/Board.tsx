@@ -30,7 +30,7 @@ export const Thing = ({ place, size }: { place: PlanStop['place']; size: number 
   : <Icon name={iconOf(place)} size={Math.round(size * 0.66)} weight={1.9} />);
 
 /** The day as a pile of coloured cards. They change places by themselves when the plan does, and under the finger when it is carried. */
-export function Board({ bench, board, scroller, editable }: { bench: Bench; board: string; scroller: RefObject<HTMLDivElement | null>; editable: boolean }) {
+export function Board({ bench, board, scroller, editable, times }: { bench: Bench; board: string; scroller: RefObject<HTMLDivElement | null>; editable: boolean; times: number }) {
   const t = useT(copy);
   const f = useFormat();
   const box = useRef<HTMLDivElement>(null);
@@ -84,7 +84,7 @@ export function Board({ bench, board, scroller, editable }: { bench: Bench; boar
                   <strong>{name}</strong>
                   {warning || place.holiday ? <em>{warning ? t(warning) : t('dayOff')}</em> : null}
                   <span className="plan-under"><Icon name={iconOf(place)} size={16} weight={2.4} />{[t(partOf(clockOf(slot.from))), place.district].filter(Boolean).join(' · ')}{place.sample ? <i className="plan-sample">{t('sample')}</i> : null}</span>
-                  <span className="plan-price">{costGrosze === null ? t('priceThere') : costGrosze ? t('about', { what: f.money(costGrosze, { currency }) }) : t('free')}</span>
+                  <span className="plan-price">{costGrosze === null ? t('priceThere') : costGrosze ? t('about', { what: f.money(costGrosze * times, { currency }) }) : t('free')}</span>
                 </span>
                 <span className="plan-thing" aria-hidden="true"><Thing place={place} size={118} /></span>
               </button>

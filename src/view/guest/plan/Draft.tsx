@@ -15,7 +15,7 @@ import { DayRow } from './DayRow';
 import { lengthOf, peopleOf, signOf, spanOf } from './days';
 import { PLAN_HUE } from './hue';
 import { Table } from './parts';
-import { Purse, useWallet } from './Purse';
+import { plentyOf, Purse, timesOf, useWallet } from './Purse';
 import { clockOf, hoursOf, refsWith } from './times';
 import './plan.css';
 
@@ -26,7 +26,7 @@ export default function Draft({ params: { request, stops, name, shorts }, entryK
   useScroll(entryKey, scroller);
   useLight(entryKey, PLAN_HUE);
   const bench = useBench(entryKey, request, stops, {}, shorts);
-  const wallet = useWallet(bench, request);
+  const wallet = useWallet(bench, request, shorts !== undefined);
   const save = useMutation('plans.save', { reason: 'plan' });
   const again = useAsk('plans.generate');
   const keep = async () => {
@@ -48,6 +48,7 @@ export default function Draft({ params: { request, stops, name, shorts }, entryK
     }
     feel('klocek');
     const { refs, stays, request: before } = bench;
+    wallet.laid(next.stops);
     bench.put(next.stops, {}, next.request, next.shorts);
     scroller.current?.scrollTo({ top: 0, behavior: 'smooth' });
     say(t('otherDone'), { undo: () => bench.put(refs, stays, before) });
@@ -79,9 +80,9 @@ export default function Draft({ params: { request, stops, name, shorts }, entryK
         <Nazwa as="h1" max={50} lines={2}>{name}</Nazwa>
         <p className="pl-when">{[lengthOf(bench.request) > 1 ? spanOf(bench.request.date, lengthOf(bench.request), (date) => f.date(date)) : `${cap(f.day(bench.request.date, { now: serverNow() }))}, ${clockOf(from)}–${clockOf(to)}`, t('people', { count: people })].join(' · ')}</p>
         <Purse bench={bench} wallet={wallet} />
-        <DayRow bench={bench} editable />
+        <DayRow bench={bench} editable times={timesOf(bench, wallet)} />
         {bench.status === 'loading' ? <Wait blocks={stops.map(() => 1.4)} /> : bench.status === 'error' ? <Trouble error={bench.error} height={360} onAgain={bench.refetch} />
-          : <Table bench={bench} board={entryKey} scroller={scroller} editable busy={wallet.busy} />}
+          : <Table bench={bench} board={entryKey} scroller={scroller} editable busy={wallet.busy} times={timesOf(bench, wallet)} plenty={plentyOf(bench, wallet)} />}
         <p className="pl-fine">{t('honest')}</p>
       </Screen>
     </div>

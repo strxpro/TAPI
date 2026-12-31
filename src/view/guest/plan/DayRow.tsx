@@ -12,7 +12,7 @@ import { dayHue, usePlanCurrency } from './Purse';
 
 const weekdayOf = (date: string, locale: string) => new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }).format(new Date(`${date}T12:00:00Z`));
 
-export function DayRow({ bench, editable }: { bench: Bench; editable: boolean }) {
+export function DayRow({ bench, editable, times }: { bench: Bench; editable: boolean; times: number }) {
   const t = useT(copy);
   const f = useFormat();
   const row = useRef<HTMLDivElement>(null);
@@ -31,7 +31,7 @@ export function DayRow({ bench, editable }: { bench: Bench; editable: boolean })
       <div ref={row} className="pl-days" role="tablist" aria-label={t('daysLabel')}>
         {days.map((one) => (
           <button key={one.day} type="button" role="tab" data-press="" data-day={one.day} aria-selected={one.day === day} {...barwa(dayHue(one.day))} onClick={() => { if (one.day !== day) feel('zatrzask'); bench.setDay(one.day); }}>
-            <small>{weekdayOf(one.date, f.locale)}</small><b>{Number(one.date.slice(8))}</b><small>{one.stops ? (one.costGrosze ? f.money(one.costGrosze, { currency }) : one.partly ? '?' : t('free')) : t('emptyShort')}</small>
+            <small>{weekdayOf(one.date, f.locale)}</small><b>{Number(one.date.slice(8))}</b><small>{one.stops ? (one.costGrosze ? f.money(one.costGrosze * times, { currency }) : one.partly ? '?' : t('free')) : t('emptyShort')}</small>
           </button>
         ))}
         {editable && days.length < PLANNER.maxDays ? <button type="button" className="pl-days-more" data-press="" aria-label={t('addDay')} onClick={() => { feel('klocek'); bench.addDay(); }}><Icon name="plus" size={24} weight={2.8} /></button> : null}

@@ -3,7 +3,7 @@
  * the server; after every change `plans.fit` says the new hours. The list always goes day by day, as the server wants it.
  */
 import { PLANNER } from '../../config/business';
-import type { DateKey, Grosze, HHmm, PlanDay, PlanDraft, PlanPlaceRef, PlanRequest } from '../../api/contract';
+import type { Currency, DateKey, Grosze, HHmm, PlanDay, PlanDraft, PlanPlaceRef, PlanRequest, PlanStop } from '../../api/contract';
 
 export interface Trip {
   request: PlanRequest;
@@ -93,6 +93,15 @@ export interface DayTab {
   partly: boolean;
   short: PlanDay['short'];
   full: boolean;
+}
+/**
+ * The planner has laid its best and most of a big sum is still there: more money would lay the same. Then the screen says so,
+ * because a plan that does not move under the knob looks broken. All sums for one person.
+ */
+export function isPlenty({ budgetGrosze, days = 1 }: PlanRequest, stops: readonly PlanStop[], shorts: readonly PlanDay['short'][], currency: Currency): boolean {
+  if (budgetGrosze === null || !stops.length || shorts.includes('budget')) return false;
+  const spent = stops.reduce((all, { costGrosze }) => all + (costGrosze ?? 0), 0);
+  return budgetGrosze >= PLANNER.purse[currency][2] * days && spent * 2 <= budgetGrosze;
 }
 /** For the tabs over the timeline. `shorts` = what `plans.generate` said, because `plans.fit` no longer knows it. */
 export const tabsOf = (draft: PlanDraft, shorts: Shorts = {}): DayTab[] =>

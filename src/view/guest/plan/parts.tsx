@@ -8,7 +8,7 @@ import { Board } from './Board';
 import { copy } from './copy';
 import { DayTools } from './DayRow';
 
-export function Table({ bench, board, scroller, editable, busy = false }: { bench: Bench; board: string; scroller: RefObject<HTMLDivElement | null>; editable: boolean; busy?: boolean }) {
+export function Table({ bench, board, scroller, editable, busy = false, times, plenty }: { bench: Bench; board: string; scroller: RefObject<HTMLDivElement | null>; editable: boolean; busy?: boolean; times: number; plenty: boolean }) {
   const t = useT(copy);
   const [filling, setFilling] = useState(false);
   const { days, day, refs, slots } = bench;
@@ -29,7 +29,8 @@ export function Table({ bench, board, scroller, editable, busy = false }: { benc
   if (!refs.length) return busy ? null : <Empty title={t(bench.request.budgetGrosze === null ? 'emptyPlan' : 'tooLittle')} {...(editable && { next: { name: t('again'), onPress: () => router.replace('guest.planner', {}) } })}>{t(bench.request.budgetGrosze === null ? 'emptyPlanText' : 'tooLittleText')}</Empty>;
   return (
     <>
-      {short && slots.length ? <p className="pl-note" role="status">{t(`short_${short}`)}</p> : null}
+      {/* „Nothing better here” has already been said over the board. */}
+      {short && slots.length && !(plenty && short === 'places') ? <p className="pl-note" role="status">{t(`short_${short}`)}</p> : null}
       {!slots.length && !bench.counting ? (
         <div className="pl-blank">
           <h2>{t('emptyDay')}</h2>
@@ -40,7 +41,7 @@ export function Table({ bench, board, scroller, editable, busy = false }: { benc
             </div>
           ) : null}
         </div>
-      ) : <Board key={day} bench={bench} board={board} scroller={scroller} editable={editable} />}
+      ) : <Board key={day} bench={bench} board={board} scroller={scroller} editable={editable} times={times} />}
       {editable ? <DayTools bench={bench} /> : null}
     </>
   );
