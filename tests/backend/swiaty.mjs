@@ -152,6 +152,13 @@ export async function demoWorld({ empty = false } = {}) {
     async rest() {},
     /** What happens by itself, happens here before the next call. */
     async tick() {},
+    /** The seconds in which the admin can take a decision back are over. */
+    async undoIsOver() {
+      const state = JSON.parse(storage.get('demo.state'));
+      for (const row of Object.values(state.overlay.decisions ?? {})) if (row && !row.settled) row.undoUntil = new Date(clock()).toISOString();
+      storage.set('demo.state', JSON.stringify(state));
+      api = await createEngine(options);
+    },
     /** The account is a month old. What takes a week cannot take it in a test, so the saved state is changed and read again. */
     async grow(name) {
       const state = JSON.parse(storage.get('demo.state'));
@@ -209,6 +216,11 @@ export async function liveWorld(shim, { probing = true, fetch: ask = fetch } = {
     },
     async tick() {
       await shim.sql('select private.tick()');
+    },
+    async undoIsOver() {
+      const now = new Date(clock()).toISOString();
+      await shim.sql('update public.notifications n set at = $1::timestamptz, visible_at = $1::timestamptz from public.queue_items q where q.id = n.decision_id and n.visible_at > $1::timestamptz', [now]);
+      await shim.sql('update public.queue_items set undo_until = $1::timestamptz where undo_until > $1::timestamptz', [now]);
     },
     async grow(name) {
       await shim.sql("update public.profiles set created_at = created_at - interval '30 days' where id = $1", [ids[name]]);

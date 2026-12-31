@@ -2,7 +2,7 @@
 import { BUILDING as WITHOUT_DATABASE } from '../../src/view/api/building.ts';
 import { METHODS, isApiError } from '../../src/view/api/contract.ts';
 import { BUILDING as WITHOUT_DEMO } from '../../src/view/api/demo/building.ts';
-import { LIMITS, TERMS } from '../../src/view/config/business.ts';
+import { TERMS } from '../../src/view/config/business.ts';
 import { ALWAYS, APPLY, NONE, PIN, address, dateIn, inDays, l10n, workDay } from './swiaty.mjs';
 import { closedDoorTalk } from './wieczor-drzwi.mjs';
 import { cityEvening } from './wieczor-miasto.mjs';
@@ -31,15 +31,15 @@ export async function scenario(world) {
   const steps = [];
   const broken = [];
   let chapter = '';
-  let decidedAt = -Infinity;
-  async function step(who, method, args, options) {
+  async function step(who, method, args, { takenBack = false, ...options } = {}) {
     const api = await world.phone(who);
     const entry = { chapter, who, method, args };
     steps.push(entry);
     try {
       entry.value = await api.call(method, args, options);
-      if (method === 'admin.queue.decide') decidedAt = performance.now();
       await world.probe?.(who, method, args);
+      // The news of a decision waits for "undo". On a busy computer it comes between other steps in one world than in the other.
+      if (method === 'admin.queue.decide' && !takenBack) await world.undoIsOver();
     } catch (error) {
       if (!isApiError(error)) throw error;
       entry.error = { code: error.code, details: error.details };
@@ -135,7 +135,7 @@ export async function scenario(world) {
     await no('Ania', 'admin.queue.decide', { itemId: mine.id, approve: false });
     await ask('Ania', 'admin.queue.reveal', { itemId: mine.id });
     await no('Ania', 'admin.queue.reveal', { itemId: 'nie-ma' });
-    const { decisionId } = await ask('Ania', 'admin.queue.decide', { itemId: mine.id, approve: false, reason: 'wrong_data', text: 'Popraw adres.' });
+    const { decisionId } = await ask('Ania', 'admin.queue.decide', { itemId: mine.id, approve: false, reason: 'wrong_data', text: 'Popraw adres.' }, { takenBack: true });
     await ask('Ola', 'biz.venue.get', { venueId: v });
     await ask('Ania', 'admin.queue.undo', { decisionId });
     await ask('Ania', 'admin.queue.decide', { itemId: mine.id, approve: true });
@@ -672,9 +672,6 @@ export async function scenario(world) {
   await part('trzydzieści dni', () => awayTalk({ ask, no, world }));
 
   await part('koniec', async () => {
-    // What the admin decided is told after the time for "undo". On a busy computer it runs out for one world and not for the other.
-    const rest = decidedAt + LIMITS.undoSeconds * 1_000 + 300 - performance.now();
-    if (rest > 0) await new Promise((resolve) => setTimeout(resolve, rest));
     await ask('Celina', 'account.export');
     // Nothing planned, nothing to undo: the answer is simply me.
     await ask('Bartek', 'account.keep');
