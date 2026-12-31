@@ -27,6 +27,8 @@ export function lastMonth(today: DateKey): { from: DateKey; to: DateKey } {
 /* ─────────────────────────── now and before ─── */
 
 export interface Change {
+  /** How much more or less. Print this one, not the percent, beside an average or a share: „−0,5”, „+3 p.p.”. */
+  by: number;
   /** A whole percent with a sign, `null` when there was nothing before: „nowe”, never „+∞%”. */
   percent: number | null;
   trend: 'up' | 'down' | 'same';
@@ -35,7 +37,7 @@ export interface Change {
 export function changeOf(now: number | null | undefined, before: number | null | undefined): Change | null {
   if (typeof now !== 'number' || typeof before !== 'number') return null;
   const trend = now > before ? 'up' : now < before ? 'down' : 'same';
-  return { trend, percent: trend === 'same' ? 0 : before === 0 ? null : Math.round(((now - before) / before) * 100) };
+  return { trend, by: Math.round((now - before) * 100) / 100, percent: trend === 'same' ? 0 : before === 0 ? null : Math.round(((now - before) / before) * 100) };
 }
 
 export type Metric = 'views' | 'taps' | 'guests' | 'newGuests' | 'returning' | 'claimed' | 'used' | 'bookings' | 'bookedGuests' | 'noShows' | 'reviews' | 'average';
@@ -146,7 +148,7 @@ const cell = (value: string | number): string => {
   return /[";\n\r]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 };
 /**
- * Days and totals as CSV, for `shareFile({ text, mime: 'text/csv', name })`. Semicolons and the mark at the front are what a
+ * Days and totals as CSV, ready for `shareFile`; the bridge adds `.csv` to the name. Semicolons and the mark at the front are what a
  * Polish and an Italian spreadsheet needs to open it with one tap. Numbers only, nothing about any guest.
  */
 export function resultsCsv(results: BizResults, venue: string, locale: Locale): { text: string; mime: 'text/csv'; name: string } {
@@ -164,7 +166,7 @@ export function resultsCsv(results: BizResults, venue: string, locale: Locale): 
     ...results.days.map(({ date, taps, coupons, bookings }) => [date, taps, coupons, bookings]),
     ...(results.offers.length ? [[], [t('offers'), t('used')], ...results.offers.map(({ title, used }) => [f.pick(title), used])] : []),
   ];
-  return { text: `\ufeff${rows.map((row) => row.map(cell).join(';')).join('\r\n')}\r\n`, mime: 'text/csv', name: `${fileName(venue)}-${results.from}-${results.to}.csv` };
+  return { text: `\ufeff${rows.map((row) => row.map(cell).join(';')).join('\r\n')}\r\n`, mime: 'text/csv', name: `${fileName(venue)}-${results.from}-${results.to}` };
 }
 /** Letters every phone and computer takes: „Żółta Filiżanka” → „zolta-filizanka”. */
 export const fileName = (text: string): string =>

@@ -3,6 +3,7 @@ import { defineCopy } from '../../i18n/core';
 /** What the engine of the panel says by itself: the file with the numbers, the report of a month, the picture of a story. */
 export const copy = defineCopy({
   pl: {
+    fresh: 'nowe',
     period: 'Okres',
     before: 'Poprzednio',
     now: 'Teraz',
@@ -30,9 +31,9 @@ export const copy = defineCopy({
     assumption: 'Twoje założenie: średni rachunek {bill} × odebrane kupony ({count}). TAPI nie zna rachunków.',
     source: 'Policzone w TAPI ze skanów i kuponów. Bez danych gości.',
     empty: 'W tym miesiącu nikt nie zeskanował kodu.',
-    storyTap: 'Zeskanuj na miejscu',
   },
   en: {
+    fresh: 'new',
     period: 'Period',
     before: 'Before',
     now: 'Now',
@@ -60,9 +61,9 @@ export const copy = defineCopy({
     assumption: 'Your assumption: an average bill of {bill} × coupons used ({count}). TAPI doesn’t see any bills.',
     source: 'Counted by TAPI from scans and coupons. No guest data.',
     empty: 'Nobody scanned the code this month.',
-    storyTap: 'Scan it when you’re here',
   },
   it: {
+    fresh: 'novità',
     period: 'Periodo',
     before: 'Prima',
     now: 'Adesso',
@@ -90,6 +91,5 @@ export const copy = defineCopy({
     assumption: 'Una tua ipotesi: scontrino medio di {bill} × coupon usati ({count}). TAPI non vede gli scontrini.',
     source: 'Contato da TAPI su scansioni e coupon. Senza dati degli ospiti.',
     empty: 'Questo mese nessuno ha scansionato il codice.',
-    storyTap: 'Scansiona quando sei qui',
   },
 });

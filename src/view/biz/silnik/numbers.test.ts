@@ -13,9 +13,9 @@ const RESULTS: BizResults = {
 
 describe('numbers of the panel', () => {
   test('a change is a percent only when there was something before', () => {
-    assert.deepEqual(changeOf(40, 50), { trend: 'down', percent: -20 });
-    assert.deepEqual(changeOf(8, 0), { trend: 'up', percent: null });
-    assert.deepEqual(changeOf(0, 0), { trend: 'same', percent: 0 });
+    assert.deepEqual(changeOf(40, 50), { trend: 'down', by: -10, percent: -20 });
+    assert.deepEqual(changeOf(8, 0), { trend: 'up', by: 8, percent: null });
+    assert.deepEqual(changeOf(0, 0), { trend: 'same', by: 0, percent: 0 });
     assert.equal(changeOf(8, null), null);
     assert.deepEqual([figure(RESULTS, 'taps')?.change?.percent, figure(RESULTS, 'views')?.change?.percent, figure(RESULTS, 'noShows')?.good], [-20, 100, false]);
     assert.ok([figure({ ...RESULTS, before: null }, 'taps')].every((one) => one?.change === null && one.before === null));
@@ -55,7 +55,7 @@ describe('numbers of the panel', () => {
   test('the file opens in a spreadsheet and carries no formula', () => {
     const { text, name } = resultsCsv(RESULTS, 'Żółta Filiżanka', 'pl');
     const rows = text.split('\r\n');
-    assert.equal(name, 'zolta-filizanka-2027-03-01-2027-03-02.csv');
+    assert.equal(name, 'zolta-filizanka-2027-03-01-2027-03-02');
     assert.ok(text.startsWith('\ufeffŻółta Filiżanka'));
     assert.ok(rows.includes('Skany;40;50') && rows.includes('Średnia ocena;4,5;') && rows.includes('2027-03-02;25;1;0'));
     assert.ok(rows.includes('"\'=2+2; ""kawa""";8'));
