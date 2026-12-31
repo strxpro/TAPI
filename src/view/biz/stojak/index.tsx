@@ -3,8 +3,8 @@ import { defineFeature } from '../../shell/routes';
 
 declare module '../../shell/sheets' {
   interface SheetMap {
-    /** Orders a stand. Answers true once TAPI really has the order. */
-    'stand-order': { params: { color: StandDesign['color'] }; result: true };
+    /** Orders a stand or a roll of stickers. Answers true once TAPI really has the order. */
+    'stand-order': { params: { color: StandDesign['color']; kind?: 'stand' | 'stickers' }; result: true };
     /** One code: big, to send as a picture, to change when it got lost. */
     'stand-code': { params: { standId: Id }; result: void };
   }

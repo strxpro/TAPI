@@ -3,13 +3,13 @@ import { data, useMutation, useProblem, useQuery } from '../../api';
 import { makeLink } from '../../api/contract';
 import { copyText, shareImage } from '../../feel/bridge';
 import { useT } from '../../i18n/core';
-import { Button, feel, Hold, Line, Qr, say, SheetHead, Wait } from '../../kit';
+import { Button, feel, Hold, Line, Qr, say, Segments, SheetHead, Wait } from '../../kit';
 import { useVenueId } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
 import { Trouble } from '../wyniki/Trouble';
 import { copy } from './copy';
 import './stojak.css';
-import { printOf } from './print';
+import { printOf, type Paper } from './print';
 
 export default function Code({ params: { standId } }: SheetProps<'stand-code'>) {
   const t = useT(copy);
@@ -18,6 +18,7 @@ export default function Code({ params: { standId } }: SheetProps<'stand-code'>) 
   const list = useQuery('biz.stands.list', { venueId }, on);
   const venue = useQuery('biz.venue.get', { venueId }, on);
   const [drawing, setDrawing] = useState(false);
+  const [paper, setPaper] = useState<Paper>('a6');
   const replace = useMutation('biz.stands.replaceCode', {
     onSuccess: () => {
       feel('zgoda');
@@ -35,7 +36,7 @@ export default function Code({ params: { standId } }: SheetProps<'stand-code'>) 
     if (drawing) return;
     setDrawing(true);
     try {
-      await shareImage(await printOf({ venue: venue.data?.name ?? 'TAPI', link, code: stand.code, hint: t('printHint') }), `TAPI-${stand.code}`, venue.data?.name);
+      await shareImage(await printOf({ venue: venue.data?.name ?? 'TAPI', link, code: stand.code, hint: t('printHint'), paper }), `TAPI-${stand.code}-${paper.toUpperCase()}`, venue.data?.name);
       feel('zatrzask');
     } catch {
       say(t('picture'), { urgent: true });
@@ -53,11 +54,12 @@ export default function Code({ params: { standId } }: SheetProps<'stand-code'>) 
 
   return (
     <div className="b-form">
-      <SheetHead eyebrow={t(stand.type === 'qr' ? 'own' : 'ours')} title={t('yours')} />
+      <SheetHead title={t(stand.type === 'qr' ? 'yours' : stand.type === 'sticker' ? 'stickers' : 'ours')} />
       <figure className="bs-print">
         <Qr value={link} size={232} />
         <figcaption key={stand.code} aria-label={stand.code.split('').join(' ')} className="k-quick">{stand.code}</figcaption>
       </figure>
+      <Segments label={t('paper')} value={paper} onChange={setPaper} options={[{ id: 'a6', name: t('a6') }, { id: 'a5', name: t('a5') }]} />
       <Button icon="download" busy={drawing} label={t('shareSay')} onPress={() => void send()}>{t('share')}</Button>
       <Line><Button look="quiet" icon="share" onPress={() => void copyIt()}>{t('copyLink')}</Button></Line>
       {stand.type === 'qr' ? (

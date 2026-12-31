@@ -1,9 +1,22 @@
-.zs-add { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; padding: 10px 14px; border-radius: 18px; border: 1.5px dashed color-mix(in srgb, var(--acc) 55%, transparent); color: var(--acct); font-size: var(--t-body); font-weight: 600; text-align: start; transition: transform 320ms var(--ease-spring); }
-.zs-add:active { transform: scale(.98); transition-duration: 90ms; }
-.zs-who { display: flex; flex-direction: column; gap: 8px; padding-top: 6px; }
-.k-tag.zs-quiet { background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--sub); }
+.zs-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; padding-bottom: 22px; }
+.zs-faces { flex: none; display: flex; padding-bottom: 10px; }
+.zs-faces > * + * { margin-left: -10px; }
+.zs-faces > * { box-shadow: 0 0 0 4px var(--full); border-radius: 50%; }
+.zs-who { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.zs-who > button { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-height: 172px; padding: 16px; border-radius: 28px; background: var(--onfull); color: var(--full); text-align: left; transition: transform var(--press) var(--ease); }
+.zs-who > button:active { transform: scale(.96); }
+.zs-who > button > span { position: relative; display: block; margin-bottom: auto; }
+.zs-who > button > span > svg:last-child { position: absolute; left: 12.5px; top: 11px; color: var(--onfull); }
+.zs-who b { font-family: var(--font-head); font-size: calc(21px + var(--more)); font-weight: 900; letter-spacing: -.025em; line-height: 1; overflow-wrap: anywhere; }
+.zs-who small { font-size: .9375rem; font-weight: 640; line-height: 1.25; }
+.zs-role { padding: 7px 12px; border-radius: 15px; background: var(--field); font-size: .9375rem; font-weight: 780; line-height: 1.1; }
+.zs-role[data-role=owner] { background: var(--full); color: var(--onfull); }
+.zs-invite { display: block; width: 100%; padding: 17px; border-radius: 26px; background: var(--full); color: var(--onfull); text-align: left; transition: transform var(--press) var(--ease); }
+.zs-invite:active { transform: scale(.97); }
+.zs-invite > b { display: block; font-family: var(--font-head); font-size: 2rem; font-weight: 900; letter-spacing: -.01em; line-height: 1; }
+.zs-invite > small { display: block; margin-top: 7px; font-size: .9375rem; font-weight: 660; }
 .zs-head { display: flex; align-items: center; gap: 14px; }
 .zs-head > .k-sheethead { flex: 1; min-width: 0; }
 .zs-head > :first-child { flex: none; }
-.zs-ticket { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 22px 16px 20px; border-radius: var(--r-card); background: #fff; color: #16181c; box-shadow: inset 0 0 0 1px rgba(22, 24, 28, .1), var(--lift); }
-.zs-code { font-family: var(--font-head); font-size: clamp(1.75rem, 9vw, 2.5rem); font-weight: 500; letter-spacing: .05em; line-height: 1; white-space: nowrap; }
+.zs-ticket { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 22px 16px 22px; border-radius: 30px; background: #fff; color: #1c1626; }
+.zs-code { font-family: var(--font-head); font-size: clamp(2rem, 11vw, 3rem); font-weight: 900; letter-spacing: 0; line-height: .9; white-space: nowrap; }

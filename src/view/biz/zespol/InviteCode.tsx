@@ -29,7 +29,7 @@ export default function InviteCode({ params, close }: SheetProps<'biz-invite'>) 
   };
   return (
     <div className="b-form">
-      <SheetHead eyebrow={words.role[role]} title={t('codeTitle')} sub={t('works', { date: f.date(invite.expiresAt, 'long', { now: data.serverNow() }) })} />
+      <SheetHead title={`${t('codeTitle')}: ${words.role[role]}`} sub={t('works', { date: f.date(invite.expiresAt, 'long', { now: data.serverNow() }) })} />
       <div className="zs-ticket">
         <Qr value={link} size={176} label={t('code', { code })} />
         <p className="zs-code" role="img" aria-label={t('code', { code: [...code].join(' ') })}>{code.replace(/(.{4})/, '$1 ')}</p>

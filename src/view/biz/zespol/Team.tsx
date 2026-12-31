@@ -3,11 +3,13 @@ import type { VenueRole } from '../../api/contract';
 import { data, describeError, isApiError, useMutation, useQuery } from '../../api';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Button, feel, Icon, Item, List, Person, say, Screen, Wait } from '../../kit';
+import { Button, feel, Icon, Item, List, Person, PinShape, say, Wait } from '../../kit';
 import { router, sheets, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
+import { barwa } from '../../theme';
+import { Big, HUE, Part, Sun } from '../dzis/Sun';
 import { Trouble, useHere, useLostAccess } from '../dzis/venue';
-import { Title } from '../lokal/common';
+import '../lokal/common.css';
 import { copy } from './copy';
 import './zespol.css';
 
@@ -39,51 +41,61 @@ export default function Team({ entryKey }: ScreenProps<'biz.team'>) {
     sheets.open('biz-invite', { inviteId: made.value.id });
   };
 
+  const head = { hue: HUE.guests, name: t('title'), help: 'biz.team', onClose: () => router.back(), scrollRef: box } as const;
+  if (team.status === 'error') return <Sun {...head} top={<Trouble error={team.error} onAgain={team.refetch} />} />;
+  if (team.status === 'loading') return <Sun {...head} top={<Wait blocks={[1.8, 1, 1]} />} />;
+  const { members, invites } = team.data;
   return (
-    <Screen scroll scrollRef={box} left={<Title>{t('title')}</Title>} onClose={() => router.back()}>
-      {team.status === 'error' ? <Trouble error={team.error} onAgain={team.refetch} /> : team.status === 'loading' ? <Wait rows={4} /> : (
+    <Sun
+      {...head}
+      top={
         <>
-          <p className="b-lead">{t('lead', { count: team.data.members.length })}</p>
-          <List label={t('title')}>
-            {team.data.members.map(({ id: memberId, person, role, me, since }) => (
-              <Item
-                key={memberId}
-                start={<Person name={person.name} id={person.id} avatar={person.avatar} silent />}
-                end={<span className={role === 'staff' ? 'k-tag zs-quiet' : 'k-tag'}>{words.role[role]}</span>}
-                sub={t('since', { date: f.date(since, 'long', { now }) })}
-                {...((owner || me) && { onPress: () => sheets.open('biz-member', { memberId }) })}
-              >
-                {me ? `${person.name} (${t('me')})` : person.name}
-              </Item>
-            ))}
-          </List>
-          {!owner ? <p className="b-hint">{t('onlyOwner')}</p> : full ? (
-            <div className="b-refused">
+          <div className="zs-top">
+            <Big value={members.length} unit={t('people', { count: members.length })} share={0.46} />
+            <span className="zs-faces" aria-hidden="true">{members.slice(0, 3).map(({ id: key, person }) => <Person key={key} name={person.name} id={person.id} avatar={person.avatar} size={58} silent />)}</span>
+          </div>
+          {!owner ? <p className="su-note">{t('onlyOwner')}</p> : full ? (
+            <div className="b-refused" role="alert">
               <span className="k-square"><Icon name="people" size={16} /></span>
-              <div><b>{t('full')}</b><p>{t('fullText')}</p><Button size="small" look="soft" onPress={(press) => router.push('biz.plan', {}, press)}>{t('plans')}</Button></div>
+              <div><b>{t('full')}</b><p>{t('fullText')}</p><Button size="small" onPress={(press) => router.push('biz.plan', {}, press)}>{t('plans')}</Button></div>
             </div>
           ) : choosing ? (
             <div className="zs-who k-rise" role="group" aria-label={t('whom')}>
-              <p className="k-eyebrow">{t('whom')}</p>
-              <List label={t('whom')}>
-                {(['staff', 'owner'] as const).map((role) => (
-                  <Item key={role} icon={role === 'staff' ? 'scan' : 'crown'} sub={t(role === 'owner' ? 'owns' : 'works2')} disabled={invite.busy} onPress={() => void make(role)}>{words.role[role]}</Item>
-                ))}
-              </List>
-            </div>
-          ) : (
-            <button type="button" className="zs-add" data-press="" onClick={() => (feel('dotyk'), setChoosing(true))}><span className="k-square"><Icon name="plus" size={17} /></span>{t('invite')}</button>
-          )}
-          {owner && team.data.invites.length ? (
-            <List title={t('waiting')}>
-              {team.data.invites.map((one) => (
-                <Item key={one.id} icon="clock" end={<span className="k-tag zs-quiet">{words.role[one.role]}</span>} sub={t('works', { date: f.date(one.expiresAt, 'long', { now }) })} onPress={() => sheets.open('biz-invite', { inviteId: one.id })}>{one.code.replace(/(.{4})/, '$1 ')}</Item>
+              {(['staff', 'owner'] as const).map((role) => (
+                <button key={role} type="button" data-press="" disabled={invite.busy} onPointerDown={() => feel('dotyk')} onClick={() => void make(role)}>
+                  <span aria-hidden="true"><PinShape size={46} /><Icon name={role === 'staff' ? 'scan' : 'crown'} size={21} weight={2.1} /></span><b>{words.role[role]}</b><small>{t(role === 'owner' ? 'owns' : 'works2')}</small>
+                </button>
               ))}
-            </List>
-          ) : null}
-          {owner ? <p className="b-hint">{t(team.data.members.length === 1 ? 'alone' : 'note')}</p> : null}
+            </div>
+          ) : <Button icon="plus" onPress={() => setChoosing(true)}>{t('invite')}</Button>}
         </>
-      )}
-    </Screen>
+      }
+    >
+      <Part title={t('panel')}>
+        <div className="su-list"><List label={t('title')}>
+          {members.map(({ id: memberId, person, role, me, since }) => (
+            <Item
+              key={memberId}
+              start={<Person name={person.name} id={person.id} avatar={person.avatar} silent />}
+              end={<span className="zs-role" data-role={role}>{words.role[role]}</span>}
+              sub={t('since', { date: f.date(since, 'long', { now }) })}
+              {...((owner || me) && { onPress: () => sheets.open('biz-member', { memberId }) })}
+            >
+              {me ? `${person.name} (${t('me')})` : person.name}
+            </Item>
+          ))}
+        </List></div>
+        {owner ? <p className="su-text">{t(members.length === 1 ? 'alone' : 'note')}</p> : null}
+      </Part>
+      {owner && invites.length ? (
+        <Part title={t('waiting')}>
+          {invites.map((one) => (
+            <button key={one.id} type="button" className="zs-invite" data-press="" {...barwa(HUE.points)} onPointerDown={() => feel('dotyk')} onClick={() => sheets.open('biz-invite', { inviteId: one.id })}>
+              <b>{one.code.replace(/(.{4})/, '$1 ')}</b><small>{words.role[one.role]}. {t('works', { date: f.date(one.expiresAt, 'long', { now }) })}</small>
+            </button>
+          ))}
+        </Part>
+      ) : null}
+    </Sun>
   );
 }
