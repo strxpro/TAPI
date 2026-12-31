@@ -113,11 +113,11 @@ const WAVE = Array.from({ length: TALK.waveBars }, (_, i) => (i * 7) % 101);
 
 export const address = (name) => `${name.toLowerCase()}@zgodnosc.test`;
 
-/** `empty`: a city without the sample venues, like a fresh database. */
+/** `empty`: a city without the sample venues, like a fresh database. The sights of the planner are real and stand in both. */
 export async function demoWorld({ empty = false } = {}) {
   const storage = new Map();
   if (empty) {
-    const gone = Object.entries(seed(clock())).map(([table, rows]) => [table, Object.fromEntries(rows.map(({ id }) => [id, null]))]);
+    const gone = Object.entries(seed(clock())).filter(([table]) => table !== 'spots').map(([table, rows]) => [table, Object.fromEntries(rows.map(({ id }) => [id, null]))]);
     storage.set('demo.state', JSON.stringify({ version: 1, overlay: Object.fromEntries(gone) }));
   }
   const api = await createEngine({

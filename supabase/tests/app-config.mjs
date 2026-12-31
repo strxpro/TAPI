@@ -11,8 +11,8 @@ import { pathToFileURL } from 'node:url';
 export const businessUrl = new URL('../../src/view/config/business.ts', import.meta.url);
 /** Wiersze `app_config`: APP_CONFIG i nazwy rodzajów, po których szuka wyszukiwarka. */
 export async function loadConfig() {
-  const { APP_CONFIG, VENUE_KINDS, EVENT_KINDS } = await import(businessUrl.href);
-  return { ...APP_CONFIG, venue_kinds: VENUE_KINDS, event_kinds: EVENT_KINDS };
+  const { APP_CONFIG, VENUE_KINDS, EVENT_KINDS, SPOT_KINDS } = await import(businessUrl.href);
+  return { ...APP_CONFIG, venue_kinds: VENUE_KINDS, event_kinds: EVENT_KINDS, spot_kinds: SPOT_KINDS };
 }
 
 export function configSql(config) {

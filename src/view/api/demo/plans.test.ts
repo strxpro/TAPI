@@ -10,6 +10,7 @@ import { addDays, weekdayOf } from './time';
 const base: PlanRequest = { date: '2027-03-06', from: '10:00', to: '20:00', moods: ['culture', 'foodie'], pace: 'normal', budgetGrosze: null, start: null, seed: 1 };
 const refs = (draft: PlanDraft): PlanPlaceRef[] => draft.stops.map(({ place: { type, id, day } }) => ({ type, id, day: day ?? 0 }));
 const key = ({ place }: PlanStop): string => `${place.type}:${place.id}`;
+const minutes = (time: string): number => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
 const dayOf = ({ place }: PlanStop): number => place.day ?? 0;
 
 test('the sights are real enough to be shown: a kind, a district, a position in or near the city, words in three languages', () => {
@@ -44,6 +45,19 @@ describe('a plan for several days', () => {
         if (days <= 7) assert.ok(day.short === null && stops.length >= PLANNER.stops.normal, `day ${day.day} of ${days}`);
       }
     }
+  });
+
+  test('a whole day lasts till the evening, a few hours go one after another', async () => {
+    const { api } = await bench();
+    const whole = await api.call('plans.generate', { ...base, days: 3, to: '22:00' });
+    for (const day of [0, 1, 2]) {
+      const hours = whole.stops.filter((stop) => dayOf(stop) === day).map(({ arrive }) => arrive);
+      assert.ok((hours.at(-1) ?? '') >= '17:00' && hours.length === PLANNER.stops.normal, hours.join(' '));
+    }
+    const few = await api.call('plans.generate', { ...base, from: '12:00', to: '18:00' });
+    few.stops.slice(1).forEach((stop, i) => assert.ok(minutes(stop.arrive) - minutes(few.stops[i]?.leave ?? '') - (stop.travelMin ?? 0) <= PLANNER.wait.maxMin));
+    // Asked again with the same stops, the hours stay.
+    assert.deepEqual(await api.call('plans.fit', { request: whole.request, stops: refs(whole) }), whole);
   });
 
   test('sixty days: what is missing stays empty and says so', async () => {

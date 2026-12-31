@@ -385,8 +385,10 @@ select pg_temp.no(:A, 'admin.events.save', jsonb_build_object('eventId', :'e'::j
 select pg_temp.no(:A, 'admin.events.cancel', '{"eventId":"nie"}', 'not_found');
 
 select pg_temp.call(:A, 'admin.spots.save', '{"spot":{"name":{"pl":"Kopiec"},"note":{},"lat":50.055,"lng":19.89,"address":null,"priceGrosze":0,"stayMin":45,"moods":["outdoors"],"interests":[],"week":null,"cover":null,"active":true}}') as s \gset
-select pg_temp.yes('kształt atrakcji', pg_temp.keys(:'s', 'id name note lat lng address priceGrosze stayMin moods interests week cover active') and pg_temp.call(:A, 'admin.spots.list') @> jsonb_build_array(:'s'::jsonb));
+select pg_temp.yes('kształt atrakcji', pg_temp.keys(:'s', 'id name note lat lng address priceGrosze stayMin moods interests week cover active kind district check link') and pg_temp.call(:A, 'admin.spots.list') @> jsonb_build_array(:'s'::jsonb));
 select pg_temp.no(:A, 'admin.spots.save', '{"spotId":"nie","spot":{}}', 'not_found');
+select pg_temp.yes('czego panel nie zna, tego nie rusza', pg_temp.call(:A, 'admin.spots.save', jsonb_build_object('spotId', 'spot-wawel', 'spot', x - 'id' - 'kind' - 'district' - 'check' - 'link')) = x) from (select private.adm_spot(s) as x from public.spots s where id = 'spot-wawel') y;
+select pg_temp.no(:A, 'admin.spots.save', '{"spot":{"name":{"pl":"x"},"note":{},"lat":50.05,"lng":19.9,"address":null,"priceGrosze":0,"stayMin":45,"moods":["outdoors"],"interests":[],"week":null,"cover":null,"active":true,"kind":"golf","check":["x"],"link":"zle"}}', 'invalid', '{"fields":{"kind":"unknown","check":"unknown","link":"format"}}');
 select pg_temp.no(:A, 'admin.spots.save', '{"spot":{"stayMin":1}}', 'invalid', '{"fields":{"stayMin":"too_small","name.pl":"required","moods":"required"}}');
 select pg_temp.yes('usunięta, dwa razy', pg_temp.call(:A, 'admin.spots.remove', jsonb_build_object('spotId', :'s'::jsonb ->> 'id')) = '{"ok":true}' and pg_temp.call(:A, 'admin.spots.remove', jsonb_build_object('spotId', :'s'::jsonb ->> 'id')) = '{"ok":true}');
 

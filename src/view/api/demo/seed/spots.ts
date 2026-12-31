@@ -1,5 +1,5 @@
 /**
- * Sights and walks of Kraków for the planner: real places, the same in the demo and in the database (`supabase/tests/spots-sql.mjs`
+ * Sights and walks of Kraków for the planner: real places, the same in the demo and in the database (`supabase/tests/atrakcje.mjs`
  * writes the migration from this file). Hours and prices are here only when there is nothing to open and nothing to pay: the
  * rest says `check`, and `link` leads to the page of the place. The owner fills them in the panel.
  *

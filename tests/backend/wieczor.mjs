@@ -441,6 +441,24 @@ export async function scenario(world) {
     await no('Celina', 'plans.get', { shareCode });
     await ask('Bartek', 'plans.get', { planId: plan.id });
     await ask('Bartek', 'plans.mine', {});
+    const TRIP = { ...PLAN, days: 3, firstFrom: '15:00', lastTo: '13:00', who: 'pair', people: 2, interests: ['art'], budgetGrosze: 60_000 };
+    const trip = await ask(null, 'plans.generate', TRIP);
+    const kept = trip.stops.map(({ place: { type, id, day } }) => ({ type, id, day }));
+    await ask('Bartek', 'plans.refill', { request: TRIP, stops: kept, day: 1 });
+    await no('Bartek', 'plans.refill', { request: TRIP, stops: kept, day: 3 });
+    await ask('Bartek', 'plans.options', { request: TRIP, stops: kept, day: 2 });
+    await ask(null, 'plans.options', { request: TRIP, stops: kept, day: 0, index: 0, q: 'muzeum', types: ['spot'] });
+    await no('Bartek', 'plans.options', { request: TRIP, stops: kept, day: 0, types: ['bar'] });
+    await no('Bartek', 'plans.fit', { request: TRIP, stops: kept.toReversed() });
+    await ask('Bartek', 'plans.today', {});
+    const now = await ask('Bartek', 'plans.save', { name: 'Trwa', request: { ...TRIP, date: dateIn(0), firstFrom: undefined, lastTo: undefined }, stops: kept });
+    await ask('Bartek', 'plans.today', {});
+    await ask('Bartek', 'plans.rename', { planId: now.id, name: 'Weekend we dwoje' });
+    await no('Bartek', 'plans.rename', { planId: now.id, name: '' });
+    await no('Celina', 'plans.rename', { planId: now.id, name: 'Moje' });
+    await ask('Celina', 'plans.get', { shareCode: (await ask('Bartek', 'plans.share', { planId: now.id, on: true })).shareCode });
+    await ask('Bartek', 'plans.remove', { planId: now.id });
+    await no(null, 'plans.today', {});
   });
 
   await part('znajomi', async () => {

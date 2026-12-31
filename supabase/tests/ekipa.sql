@@ -255,9 +255,10 @@ select pg_temp.is('ostatni gasi światło', (select count(*) from public.rooms),
 
 select pg_temp.put('q', jsonb_build_object('date', current_date + 3, 'from', '14:00', 'to', '23:30', 'moods', '["foodie","culture"]'::jsonb, 'pace', 'fast', 'budgetGrosze', 25000, 'start', '{"lat":50.0605,"lng":19.9405}'::jsonb, 'seed', 7));
 select pg_temp.put('plan', pg_temp.call(null, 'plans.generate', pg_temp.get('q')));
-select pg_temp.is('kształt planu', pg_temp.keys(pg_temp.get('plan')), 'costGrosze request stops walkM');
+select pg_temp.is('kształt planu', pg_temp.keys(pg_temp.get('plan')), 'costGrosze days request stops walkM');
+select pg_temp.is('kształt dnia', pg_temp.keys(pg_temp.get('plan') #> '{days,0}'), 'costGrosze date day from short stops to walkM');
 select pg_temp.is('kształt przystanku', pg_temp.keys(pg_temp.get('plan') #> '{stops,0}') || '|' || pg_temp.keys(pg_temp.get('plan') #> '{stops,0,place}'),
-  'arrive costGrosze fromPreviousM leave place warning why|address cover id lat lng name note type');
+  'arrive by costGrosze fromPreviousM leave place travelMin warning why|address check cover day district id kind lat link lng name note type');
 select pg_temp.is('ten sam seed, ten sam plan', pg_temp.call(null, 'plans.generate', pg_temp.get('q')), pg_temp.get('plan'));
 select pg_temp.is('szybkie tempo, bez budżetu: pięć przystanków', jsonb_array_length(pg_temp.call(null, 'plans.generate', pg_temp.get('q') || '{"budgetGrosze":null}') -> 'stops'), 5);
 select pg_temp.is('zasady planu: ' || seed, (

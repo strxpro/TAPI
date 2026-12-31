@@ -100,7 +100,7 @@ select pg_temp.yes('w public nikt niczego nie utworzy', not has_schema_privilege
 -- Wszystko, co telefon może zawołać. Lista pisana ręcznie: nowa otwarta funkcja ma tu boleć.
 select pg_temp.yes('anonim woła tylko: ' || (select string_agg(p.proname, ' ' order by p.proname) from pg_proc p where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and has_function_privilege('anon', p.oid, 'execute')),
   (select string_agg(p.proname, ' ' order by p.proname) from pg_proc p where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and has_function_privilege('anon', p.oid, 'execute')) =
-  'api_bookings_slots api_coupons_list api_events_get api_events_list api_invites_preview api_map_stats api_plans_fit api_plans_generate api_plans_get api_plans_swaps api_reports_create api_reviews_list api_search_suggest api_session_get api_stories_list api_stories_seen api_talks_preview api_tap_preview api_venues_cards api_venues_get api_venues_list api_venues_menu api_venues_nearby api_venues_pins api_venues_surprise api_venues_viewed');
+  'api_bookings_slots api_coupons_list api_events_get api_events_list api_invites_preview api_map_stats api_plans_fit api_plans_generate api_plans_get api_plans_options api_plans_refill api_plans_swaps api_reports_create api_reviews_list api_search_suggest api_session_get api_stories_list api_stories_seen api_talks_preview api_tap_preview api_venues_cards api_venues_get api_venues_list api_venues_menu api_venues_nearby api_venues_pins api_venues_surprise api_venues_viewed');
 select pg_temp.yes('poza api_* zalogowany woła tylko te trzy', (select string_agg(p.proname, ' ' order by p.proname) from pg_proc p
    where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and p.proname not like 'api\_%' and has_function_privilege('authenticated', p.oid, 'execute'))
   = 'edge_menu_scan_begin may_open_file may_upload');
@@ -189,6 +189,8 @@ insert into public.room_messages (id, room_id, user_id, type, text, data) values
 -- „Jestem tu” o lokalu wymaga stuknięcia; po śmieciach znika, bo dalej liczymy punkty.
 insert into public.taps (user_id, venue_id, at, visit_no, cell) values (:ola, 'trzeci', now() - interval '5 minutes', 1, '0_0');
 
+insert into public.plans (id, user_id, name, date, request, stops) values ('d4000000-0000-4000-8000-000000000002', :ola, 'Do nazwania', current_date + 1, '{}', '[]');
+
 create temp table base (who text, m text, p jsonb);
 insert into base
   with x as (select '{"pl":"Kawa","en":"","it":""}'::jsonb as t, to_char(now() + interval '3 days', 'YYYY-MM-DD"T"HH24:MI:00"Z"') as soon,
@@ -197,12 +199,15 @@ insert into base
     '[{"type":"venue","id":"mlask"},{"type":"venue","id":"sasiad"}]'::jsonb as stops, '{"1":[{"open":"08:00","close":"20:00"}],"2":[],"3":[],"4":[],"5":[],"6":[],"7":[]}'::jsonb as week)
   select b.who, b.m, b.p from x cross join lateral (values
     ('anon', 'plans.generate', wish), ('anon', 'plans.fit', jsonb_build_object('request', wish, 'stops', stops)), ('anon', 'plans.swaps', jsonb_build_object('request', wish, 'stops', stops, 'index', 0)),
+    ('anon', 'plans.refill', jsonb_build_object('request', wish || '{"days":3,"who":"pair","people":2,"interests":["art"],"firstFrom":"15:00","lastTo":"13:00"}', 'stops', stops, 'day', 1)),
+    ('anon', 'plans.options', jsonb_build_object('request', wish || '{"days":2}', 'stops', stops, 'day', 1, 'index', 2, 'q', 'muzeum', 'types', '["spot"]'::jsonb)),
     ('anon', 'venues.list', '{"q":"mlask","near":{"lat":50,"lng":20},"withinM":100000,"kinds":["cafe"],"moods":[],"openNow":false,"maxPriceLevel":3,"sort":"near","cursor":"1.mlask","limit":5}'),
     ('anon', 'venues.surprise', '{"near":{"lat":50,"lng":20},"kinds":["cafe"],"notIds":["mlask"]}'), ('anon', 'stories.seen', '{"storyIds":["b0000000-0000-4000-8000-000000000001"]}'),
     ('anon', 'events.list', jsonb_build_object('from', current_date, 'to', current_date + 5, 'q', 'x', 'free', true, 'near', '{"lat":50,"lng":20}'::jsonb, 'cursor', '1.x')),
     ('anon', 'bookings.slots', jsonb_build_object('venueId', 'mlask', 'date', current_date + 1, 'party', 2)),
     ('anon', 'reports.create', '{"target":"venue","targetId":"mlask","reason":"spam","message":"x","email":"a@b.pl"}'), ('anon', 'invites.preview', '{"kind":"room","code":"ABCDEF"}'),
     ('ola', 'plans.save', jsonb_build_object('name', 'Plan', 'request', wish, 'stops', stops)), ('ola', 'rooms.create', jsonb_build_object('name', 'Pokój', 'startsAt', soon)),
+    ('ola', 'plans.rename', '{"planId":"d4000000-0000-4000-8000-000000000002","name":"x"}'),
     ('ola', 'rooms.send', '{"roomId":"c0000000-0000-4000-8000-000000000001","content":{"type":"text","text":"hej","venueId":"mlask","planId":"x"}}'),
     ('ola', 'rooms.send', '{"roomId":"c0000000-0000-4000-8000-000000000001","content":{"type":"venue","venueId":"mlask"}}'),
     ('ola', 'rooms.vote', '{"roomId":"c0000000-0000-4000-8000-000000000001","venueId":"mlask"}'), ('ola', 'rooms.messages', '{"roomId":"c0000000-0000-4000-8000-000000000001","cursor":"1.1","limit":3}'),

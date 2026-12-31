@@ -168,20 +168,20 @@ const clock = (at: number): HHmm => toLocal(at).time;
 const within = (ranges: readonly (readonly [string, string])[], time: HHmm): boolean =>
   ranges.some(([from, to]) => (from < to ? from <= time && time < to : from <= time || time < to));
 
-/** Always an estimate: a straight line stretched for streets. */
-function travel(metres: number): { by: 'walk' | 'ride'; took: number } {
+/** Whole minutes, always an estimate: a straight line stretched for streets. */
+function travel(metres: number): { by: 'walk' | 'ride'; min: number } {
   const way = metres * PLANNER.streetFactor;
   return metres > PLANNER.maxHopM
-    ? { by: 'ride', took: (PLANNER.ride.waitMin + way / PLANNER.ride.mPerMin) * MINUTE }
-    : { by: 'walk', took: (way / PLANNER.walkMPerMin) * MINUTE };
+    ? { by: 'ride', min: PLANNER.ride.waitMin + Math.ceil(way / PLANNER.ride.mPerMin - 1e-9) }
+    : { by: 'walk', min: Math.ceil(way / PLANNER.walkMPerMin - 1e-9) };
 }
 
-/** 0–1, the same for the same seed and place on every phone. */
+/** 0–1, the same for the same seed and place on every phone and in the database (`private.plan_luck`). */
 function luck(seed: number, key: string): number {
   let h = Math.floor(seed) ^ 0x9e3779b9;
-  for (const letter of plain(key)) h = Math.imul(h ^ letter.charCodeAt(0), 0x01000193);
-  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
-  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 0x01000193);
+  h = Math.imul(h ^ (h >>> 16), 0x045d9f3b);
+  h = Math.imul(h ^ (h >>> 16), 0x045d9f3b);
   return ((h ^ (h >>> 16)) >>> 0) / 2 ** 32;
 }
 
@@ -193,38 +193,54 @@ interface Point {
   fromPreviousM: number | null;
   by: 'walk' | 'ride';
   travelMin: number | null;
+  /** Until an event begins. */
+  idle: number;
   /** Its place in the list of stops the guest sent. */
   index: number;
   /** Minutes the guest set by hand. */
   chosen?: number;
 }
 
-/** When could a person be there, coming from the previous stop? */
-function visit(place: Place, from: LatLng | null, free: number, window: Window, request: PlanRequest, index = -1, chosen?: number): Point {
-  const metres = from ? distanceM(from, place.at) : null;
-  const { by, took } = travel(metres ?? 0);
-  const soonest = metres === null ? free : roundUp(free + took, 5);
-  const way = { place, day: window.day, fromPreviousM: metres, by, travelMin: metres === null ? null : Math.ceil(took / MINUTE), index };
-  // An event of quite another day has no hour here.
-  if (place.event && place.event.end > window.start && place.event.start < window.start + DAY) {
-    const arrive = Math.max(soonest, place.event.start);
-    return { ...way, arrive, leave: Math.max(arrive, Math.min(place.event.end, arrive + 3 * HOUR)) };
-  }
-  return { ...way, arrive: soonest, leave: soonest + (chosen ?? place.stayMin ?? PLANNER.stay[request.pace]) * MINUTE, ...(chosen !== undefined && { chosen }) };
+/** How many places a day gets. A trip keeps to the pace; one day alone gets more when it is long. */
+function targetOf(request: PlanRequest, { start, end }: Span): number {
+  const extra = Math.floor(((end - start) / MINUTE - PLANNER.longDay.overMin) / PLANNER.longDay.everyMin);
+  return Math.min(PLANNER.maxStops, PLANNER.stops[request.pace] + (lengthOf(request) > 1 ? 0 : Math.max(0, extra)));
+}
+/**
+ * The soonest hour of the `nth` stop out of `count`. A few hours go one after another; a whole day is spread from morning till
+ * evening, with free time in between, or it would be over by two o'clock.
+ */
+function soonestOf(request: PlanRequest, { start, end }: Span, nth: number, count: number): number {
+  if (lengthOf(request) === 1 && end - start <= PLANNER.longDay.overMin * MINUTE) return start;
+  return Math.floor((start + (nth * (end - start)) / Math.max(count, targetOf(request, { start, end }))) / (5 * MINUTE)) * 5 * MINUTE;
 }
 
-type Open = (place: Place & { hours: Hours }, start: number, end: number) => boolean;
+/** When could a person be there, coming from the previous stop? Not sooner than `early`, unless something begins. */
+function visit(place: Place, from: LatLng | null, free: number, early: number, window: Window, request: PlanRequest, index = -1, chosen?: number): Point {
+  const metres = from ? distanceM(from, place.at) : null;
+  const { by, min } = travel(metres ?? 0);
+  const there = metres === null ? free : roundUp(free + min * MINUTE, 5);
+  const soonest = Math.max(there, early);
+  const way = { place, day: window.day, fromPreviousM: metres, by, travelMin: metres === null ? null : min, index };
+  // An event of quite another day has no hour here.
+  if (place.event && place.event.end > window.start && place.event.start < window.start + DAY) {
+    const arrive = Math.max(there, place.event.start);
+    return { ...way, idle: arrive - soonest, arrive, leave: Math.max(arrive, Math.min(place.event.end, arrive + 3 * HOUR)) };
+  }
+  return { ...way, idle: 0, arrive: soonest, leave: soonest + (chosen ?? place.stayMin ?? PLANNER.stay[request.pace]) * MINUTE, ...(chosen !== undefined && { chosen }) };
+}
+
+type Known = Place & { hours: Hours };
+type Open = (place: Known, start: number, end: number) => boolean;
 const askHours: Open = (place, start, end) => openThrough(place.hours, start, end);
 /** The hours of all the days at once, for whoever asks thousands of times. */
-function openIn({ start, end }: Span): Open {
+function hoursIn({ start, end }: Span): (place: Known) => readonly Span[] {
   const known = new Map<string, Span[]>();
-  return (place, a, b) => {
-    let spans = known.get(place.key);
-    if (!spans) {
-      const first = addDays(dateOf(start, place.hours.timezone), -1);
-      known.set(place.key, (spans = openSpans(place.hours, first, daysBetween(first, dateOf(end, place.hours.timezone)) + 1)));
-    }
-    return spans.some((span) => span.start <= a && b <= span.end);
+  return (place) => {
+    const first = addDays(dateOf(start, place.hours.timezone), -1);
+    const spans = known.get(place.key) ?? openSpans(place.hours, first, daysBetween(first, dateOf(end, place.hours.timezone)) + 1);
+    known.set(place.key, spans);
+    return spans;
   };
 }
 
@@ -232,7 +248,7 @@ function openIn({ start, end }: Span): Open {
 function works({ place, arrive, leave }: Point, open: Open): boolean {
   if (place.event) return arrive >= place.event.start && arrive <= place.event.start + 15 * MINUTE;
   if (place.hours === null) return true;
-  return place.hours !== 'unknown' && open(place as Place & { hours: Hours }, arrive, leave);
+  return place.hours !== 'unknown' && open(place as Known, arrive, leave);
 }
 /** What the planner may propose by itself: not a park at night and not a museum that is probably shut. */
 function sensible({ place, arrive, leave }: Point): boolean {
@@ -273,22 +289,29 @@ function reasons(place: Place, request: PlanRequest, metres: number | null): Pla
   return why;
 }
 
-function score({ place, arrive, fromPreviousM, by }: Point, request: PlanRequest, { sorts, ate }: Today): number {
+/** What does not depend on the hour or on the way. */
+function charm(place: Place, request: PlanRequest): number {
   const w = PLANNER.weights;
   const who = request.who ? PLANNER.who[request.who] : null;
+  return w.mood * Number(place.moods.some((mood) => request.moods.includes(mood))) + w.interest * Math.min(2, place.interests) + w.offer * Number(place.offer)
+    + w.event * Number(place.event !== null) + w.rating * place.rating
+    + w.who * Number(who !== null && (includes(who.kinds, place.kind) || place.moods.some((mood) => includes(who.moods, mood))))
+    + w.luck * luck(request.seed, place.key);
+}
+function score({ place, arrive, fromPreviousM, by }: Point, request: PlanRequest, { sorts, ate }: Today): number {
+  const w = PLANNER.weights;
   const good: readonly (readonly [string, string])[] | undefined = PLANNER.goodHours[place.sort];
   const time = clock(arrive);
   const food = includes(PLANNER.meals.kinds, place.sort);
   const hungry = ate === null || arrive - ate >= PLANNER.meals.afterMin * MINUTE;
   const meal = !food ? 0 : !hungry ? -w.full : within(PLANNER.meals.hours, time) ? w.meal : 0;
   const km = (fromPreviousM ?? 0) / 1000;
-  return w.mood * Number(place.moods.some((mood) => request.moods.includes(mood))) + w.interest * Math.min(2, place.interests) + w.offer * Number(place.offer)
-    + w.event * Number(place.event !== null) + w.rating * place.rating
-    + w.who * Number(who !== null && (includes(who.kinds, place.kind) || place.moods.some((mood) => includes(who.moods, mood))))
-    + w.hours * Number(!good || within(good, time)) + meal - w.again * sorts.filter((sort) => sort === place.sort).length
-    - (by === 'ride' ? w.ride + (w.perKm * km) / 10 : w.perKm * km) + 2 * luck(request.seed, place.key);
+  return charm(place, request) + w.hours * Number(!good || within(good, time)) + meal - w.again * sorts.filter((sort) => sort === place.sort).length
+    - (by === 'ride' ? w.ride + (w.perKm * km) / 10 : w.perKm * km);
 }
-const best = <T extends { score: number; point: Point }>(a: T, b: T): number => b.score - a.score || (a.point.place.key < b.point.place.key ? -1 : 1);
+/** Rounded, so the same sum in another order is the same sum. */
+const exact = (value: number): number => Math.round(value * 1e6);
+const best = <T extends { score: number; point: Point }>(a: T, b: T): number => exact(b.score) - exact(a.score) || (a.point.place.key < b.point.place.key ? -1 : 1);
 
 function stopOf(point: Point, request: PlanRequest, warning: PlanStop['warning']): PlanStop {
   const { place } = point;
@@ -320,55 +343,61 @@ function draft(request: PlanRequest, stops: PlanStop[], shorts: ReadonlyMap<numb
 export function generate(ctx: Ctx, request: PlanRequest, kept: readonly PlanPlaceRef[] = [], only?: number): PlanDraft {
   const windows = windowsOf(request);
   const span = dayOf(request);
-  const places = [...allPlaces(ctx, span, request.interests).values()];
-  const open = openIn(span);
+  const hours = hoursIn(span);
+  const places = [...allPlaces(ctx, span, request.interests).values()].filter((place) => suits(place, request)
+    && (place.event ? place.event.start <= span.end : place.hours === null || (place.hours !== 'unknown' && hours(place as Known).length > 0)));
+  const open: Open = (place, start, end) => hours(place).some((one) => one.start <= start && end <= one.end);
+  const charms = new Map(places.map((place) => [place.key, exact(charm(place, request))]));
+  const isAwake = (place: Place, { start, end }: Window): boolean =>
+    place.event ? place.event.end > start && place.event.start < end
+      : place.hours === null || (place.hours !== 'unknown' && hours(place as Known).some((one) => one.start <= end && start <= one.end));
   const others = only === undefined ? [] : follow(ctx, request, kept.map((ref, index) => ({ ref, index })).filter(({ ref }) => (ref.day ?? 0) !== only)).points;
   const taken = new Set(others.map(({ place }) => place.group));
   // Asked for the day again, the guest did not like what stood there.
   const was = new Set(kept.filter((ref) => (ref.day ?? 0) === only).map(({ type, id }) => `${type}:${id}`));
   const chosen: Point[] = [];
   const shorts = new Map<number, PlanDay['short']>();
-  const usual = PLANNER.stops[request.pace];
-  const room = (((windows[0]?.end ?? 0) - (windows[0]?.start ?? 0)) / MINUTE - PLANNER.longDay.overMin) / PLANNER.longDay.everyMin;
-  const many = Math.min(PLANNER.maxStops, usual + Math.max(0, Math.floor(room)));
-  // On a long trip the places have to last for all the days.
-  const target = new Set(places.filter((place) => suits(place, request)).map(({ group }) => group)).size >= windows.length * many ? many : usual;
   const todo = windows.filter(({ day }) => only === undefined || day === only);
   let spent = others.reduce((sum, { place }) => sum + (place.cost ?? 0), 0);
 
   todo.forEach((window, nth) => {
     // For today the plan starts now, not this morning.
-    let free = roundUp(Math.max(window.start, ctx.now), 5);
+    const rest = { start: roundUp(Math.max(window.start, ctx.now), 5), end: window.end };
+    let free = rest.start;
     let from: LatLng | null = window.day === 0 ? request.start : null;
     let rides = 0;
     // Money lasts until the last day.
-    let left = request.budgetGrosze === null ? Infinity : (request.budgetGrosze - spent) / (todo.length - nth);
+    let left = request.budgetGrosze === null ? Infinity : Math.max(0, Math.floor((request.budgetGrosze - spent) / (todo.length - nth)));
     const today: Point[] = [];
     const trips = windows.length > 1;
-    const pick = (money: number, ending: boolean): { point: Point; rides: number } | null => {
+    const target = targetOf(request, rest);
+    const pool = places.filter((place) => !taken.has(place.group) && isAwake(place, window))
+      .sort((a, b) => (charms.get(b.key) ?? 0) - (charms.get(a.key) ?? 0) || (a.key < b.key ? -1 : 1)).slice(0, PLANNER.pool);
+    const pick = (money: number): { point: Point; rides: number } | null => {
+      const early = soonestOf(request, rest, today.length, target);
       const [before, last] = [today.at(-2), today.at(-1)];
       const taste = todayOf(today);
-      const options = places.flatMap((place) => {
-        if (taken.has(place.group) || !suits(place, request)) return [];
+      const options = pool.flatMap((place) => {
+        if (taken.has(place.group)) return [];
         if (before && last && before.place.sort === place.sort && last.place.sort === place.sort) return [];
         if ((place.cost ?? 0) > money) return [];
-        const point = visit(place, from, free, window, request);
+        const point = visit(place, from, free, early, window, request);
         const near = point.fromPreviousM !== null && point.fromPreviousM <= reach(request);
         // Coming from home, or already in the middle of the day.
         const trip = !near && (last !== undefined || outOfTown(place));
         if (trip && !(trips && rides < PLANNER.ride.perDay && (point.fromPreviousM ?? 0) <= PLANNER.ride.maxM && (point.by === 'ride' || point.fromPreviousM === null))) return [];
         if (point.leave > window.end || !works(point, open) || !sensible(point)) return [];
-        const finale = ending && place.event !== null;
-        if (point.arrive - free > ((finale ? PLANNER.wait.lastMaxMin : PLANNER.wait.maxMin) + (point.travelMin ?? 0)) * MINUTE) return [];
-        return [{ point, rides: Number(trip), score: score(point, request, taste) - (trip && point.by === 'walk' ? PLANNER.weights.ride : 0) - (was.has(place.key) ? 2 * PLANNER.weights.again : 0) + (finale ? PLANNER.weights.last : 0) }];
+        // An hour on a bench before a concert is not a plan.
+        if (point.idle > PLANNER.wait.maxMin * MINUTE) return [];
+        return [{ point, rides: Number(trip), score: score(point, request, taste) - (trip && point.by === 'walk' ? PLANNER.weights.ride : 0) - (was.has(place.key) ? 2 * PLANNER.weights.again : 0) }];
       });
       return options.sort(best)[0] ?? null;
     };
     while (today.length < target) {
-      const found = pick(left, trips && today.length === target - 1) ?? (trips ? pick(left, true) : null);
+      const found = pick(left);
       if (!found) {
-        const time = window.end - free >= PLANNER.stay[request.pace] * MINUTE;
-        if (today.length < usual) shorts.set(window.day, left !== Infinity && pick(Infinity, trips) ? 'budget' : time ? 'places' : 'time');
+        const time = window.end - Math.max(free, soonestOf(request, rest, today.length, target)) >= PLANNER.stay[request.pace] * MINUTE;
+        if (today.length < PLANNER.stops[request.pace]) shorts.set(window.day, left !== Infinity && pick(Infinity) ? 'budget' : time ? 'places' : 'time');
         break;
       }
       const { point } = found;
@@ -392,17 +421,20 @@ export function generate(ctx: Ctx, request: PlanRequest, kept: readonly PlanPlac
 const warningOf = (point: Point, windows: readonly Window[], open: Open): PlanStop['warning'] =>
   !works(point, open) ? 'closed' : point.leave > (windows[point.day]?.end ?? 0) ? 'late' : null;
 
-/** Nothing is thrown out, only marked. */
-function follow(ctx: Ctx, request: PlanRequest, refs: readonly { ref: PlanPlaceRef; index: number }[]): { points: Point[]; windows: Window[]; places: Map<string, Place> } {
+/** Nothing is thrown out, only marked. `plus`: the day that is about to get one more stop. */
+function follow(ctx: Ctx, request: PlanRequest, refs: readonly { ref: PlanPlaceRef; index: number }[], plus?: number): { points: Point[]; windows: Window[]; places: Map<string, Place> } {
   const windows = windowsOf(request);
   const places = allPlaces(ctx, dayOf(request), request.interests);
   const points: Point[] = [];
-  for (const { ref: { type, id, stayMin, day = 0 }, index } of refs) {
-    const place = places.get(`${type}:${id}`);
-    const window = windows[day];
-    if (!place || !window) continue;
-    const last = points.at(-1)?.day === day ? points.at(-1) : undefined;
-    points.push(visit(place, last ? last.place.at : day === 0 ? request.start : null, last?.leave ?? window.start, window, request, index, place.event ? undefined : stayMin));
+  const known = refs.flatMap(({ ref: { type, id, stayMin, day = 0 }, index }) => {
+    const [place, window] = [places.get(`${type}:${id}`), windows[day]];
+    return place && window ? [{ place, window, stayMin, index }] : [];
+  });
+  for (const { place, window, stayMin, index } of known) {
+    const same = points.filter(({ day }) => day === window.day);
+    const last = same.at(-1);
+    const count = known.filter((one) => one.window === window).length + Number(plus === window.day);
+    points.push(visit(place, last ? last.place.at : window.day === 0 ? request.start : null, last?.leave ?? window.start, soonestOf(request, window, same.length, count), window, request, index, place.event ? undefined : stayMin));
   }
   return { points, windows, places };
 }
@@ -414,35 +446,37 @@ export function fit(ctx: Ctx, request: PlanRequest, refs: readonly PlanPlaceRef[
 }
 
 /** Everything that could stand between two stops of a day, with how good it is there. */
-function between(ctx: Ctx, request: PlanRequest, refs: readonly PlanPlaceRef[], day: number, index: number, instead: boolean): { found: { point: Point; score: number; near: boolean }[]; end: number; budget: number } {
-  const { points, windows, places } = follow(ctx, request, numbered(refs));
+function between(ctx: Ctx, request: PlanRequest, refs: readonly PlanPlaceRef[], day: number, index: number, instead: boolean): { found: { point: Point; score: number; near: boolean }[]; window: Span; budget: number } {
+  const { points, windows, places } = follow(ctx, request, numbered(refs), instead ? undefined : day);
   const window = windows[day];
-  if (!window) return { found: [], end: 0, budget: 0 };
+  if (!window) return { found: [], window: { start: 0, end: 0 }, budget: 0 };
   const rest = instead ? points.filter((point) => point.index !== index) : points;
   const mine = rest.filter((point) => point.day === day);
   const previous = mine.findLast((point) => point.index < index);
   const next = mine.find((point) => point.index >= index);
+  const early = soonestOf(request, window, mine.filter((point) => point.index < index).length, mine.length + 1);
   const taken = new Set(points.map(({ place }) => place.group));
   const trips = lengthOf(request) > 1;
   const far = trips ? PLANNER.ride.maxM : reach(request);
   const taste = { ...todayOf(mine), ate: todayOf(mine.filter((point) => point.index < index)).ate };
   const found = [...places.values()].filter(({ group }) => !taken.has(group)).map((place) => {
-    const point = visit(place, previous?.place.at ?? (day === 0 ? request.start : null), previous?.leave ?? window.start, window, request);
+    const point = visit(place, previous?.place.at ?? (day === 0 ? request.start : null), previous?.leave ?? window.start, early, window, request);
     const hop = point.fromPreviousM;
     const on = next ? distanceM(place.at, next.place.at) : 0;
     return {
       point, near: (previous ? (hop ?? 0) <= far : trips || !outOfTown(place) || (hop !== null && hop <= far)) && on <= far,
-      score: score(point, request, taste) - (on > PLANNER.maxHopM ? PLANNER.weights.ride : (PLANNER.weights.perKm * on) / 1000),
+      score: score(point, request, taste) - (on > PLANNER.maxHopM ? PLANNER.weights.ride : (PLANNER.weights.perKm * on) / 1000)
+        - (hop === null && outOfTown(place) ? PLANNER.weights.ride : 0),
     };
   });
-  const budget = request.budgetGrosze === null ? Infinity : request.budgetGrosze - rest.reduce((sum, { place }) => sum + (place.cost ?? 0), 0);
-  return { found: found.sort(best), end: window.end, budget };
+  const budget = request.budgetGrosze === null ? Infinity : Math.max(0, request.budgetGrosze - rest.reduce((sum, { place }) => sum + (place.cost ?? 0), 0));
+  return { found: found.sort(best), window, budget };
 }
 
 export function swaps(ctx: Ctx, request: PlanRequest, refs: readonly PlanPlaceRef[], index: number): PlanStop[] {
   const old = refs[index];
   if (!old) return [];
-  const { found, end, budget } = between(ctx, request, refs, old.day ?? 0, index, true);
+  const { found, window: { end }, budget } = between(ctx, request, refs, old.day ?? 0, index, true);
   return found
     .filter(({ point, near }) => near && suits(point.place, request) && (point.place.cost ?? 0) <= budget && point.leave <= end && works(point, askHours) && sensible(point))
     .slice(0, 5)
@@ -452,7 +486,7 @@ export function swaps(ctx: Ctx, request: PlanRequest, refs: readonly PlanPlaceRe
 const KINDS: Record<PlanPlaceRef['type'], Record<string, L10n>> = { venue: VENUE_KINDS, spot: SPOT_KINDS, event: EVENT_KINDS };
 export function options(ctx: Ctx, request: PlanRequest, refs: readonly PlanPlaceRef[], day: number, index: number | undefined, q: string, types: readonly PlanPlaceRef['type'][] | undefined): PlanStop[] {
   const at = index ?? refs.filter((ref) => (ref.day ?? 0) <= day).length;
-  const { found, end, budget } = between(ctx, request, refs, day, at, false);
+  const { found, window: { start, end }, budget } = between(ctx, request, refs, day, at, false);
   const words = plain(q).split(/\s+/).filter(Boolean);
   const list = found.filter(({ point: { place } }) => !types || types.includes(place.ref.type));
   if (!words.length) {
@@ -463,7 +497,7 @@ export function options(ctx: Ctx, request: PlanRequest, refs: readonly PlanPlace
   }
   const named = list.filter(({ point: { place } }) => {
     // An event of another day cannot be moved to this one.
-    if (place.event && !(place.event.end > (end - DAY) && place.event.start < end)) return false;
+    if (place.event && !(place.event.end > start && place.event.start < end)) return false;
     const kind = KINDS[place.ref.type][place.kind];
     const text = plain([...Object.values(place.name), ...Object.values(kind ?? {}), place.district ?? ''].join(' '));
     return words.every((word) => text.includes(word));

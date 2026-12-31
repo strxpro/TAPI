@@ -202,7 +202,10 @@ export const BOOKING = {
 
 export const PLANNER = {
   stops: { slow: 3, normal: 4, fast: 5 } satisfies Record<Pace, number>,
-  /** A day longer than `overMin` gets one more stop for every `everyMin`, as long as there are enough places for all the days. */
+  /**
+   * Longer than `overMin` is a whole day: spread from morning till evening, with free time in between. The same goes for every
+   * day of a trip. One day alone also gets one more stop for every `everyMin` above that.
+   */
   longDay: { overMin: 480, everyMin: 120 },
   /** The longest day that is accepted, and the most days in one plan. */
   maxStops: 8,
@@ -234,11 +237,8 @@ export const PLANNER = {
    * goes there only when it starts there.
    */
   ride: { mPerMin: 300, waitMin: 10, maxM: 14_000, perDay: 3, farM: 3_500 },
-  /**
-   * An hour on a bench before a concert is not a plan. A day of a longer trip may end with one all the same, after an
-   * afternoon off: say how long it is.
-   */
-  wait: { maxMin: 60, lastMaxMin: 240 },
+  /** An hour on a bench before a concert is not a plan. */
+  wait: { maxMin: 60 },
   /** Always open, but nobody walks around the Planty at four. */
   outdoors: { from: '06:00', to: '23:00' },
   /** Hours nobody has confirmed (`check: hours`): planned only when nearly every museum is open, never on a Monday. */
@@ -264,12 +264,13 @@ export const PLANNER = {
   meals: { kinds: ['restaurant', 'cafe', 'sweets'], hours: [['08:00', '10:30'], ['12:00', '15:00'], ['18:00', '21:00']], afterMin: 150 },
   /**
    * score = mood + interest + offer + event + who + good hours + meal (or − `full`, when the last one was just now) − the same
-   * kind again today − distance × km − a ride. `last` = an event that ends a day of a trip.
-   * Closed or too expensive places are out.
+   * kind again today − distance × km − a ride + luck of the seed. Closed or too expensive places are out.
    */
-  weights: { mood: 3, interest: 2, offer: 1, event: 2, rating: 0.5, perKm: 1.5, who: 1.5, hours: 2, meal: 3, full: 2.5, last: 3, again: 1.5, ride: 2.5 },
+  weights: { mood: 3, interest: 2, offer: 1, event: 2, rating: 0.5, perKm: 1.5, who: 1.5, hours: 2, meal: 3, full: 2.5, again: 1.5, ride: 2.5, luck: 2 },
   /** Proposals when a stop is being added. */
   options: 12,
+  /** For every day only so many places are weighed: the best of those open that day. */
+  pool: 250,
   savedPerPerson: 50,
 } as const;
 

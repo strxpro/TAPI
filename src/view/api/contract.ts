@@ -2545,7 +2545,10 @@ export interface Methods {
   'bookings.cancel': W<'user', { bookingId: Id }, Booking>;
 
   /* ─── day plan ─── */
-  /** Nothing is saved. Fewer stops than usual, or none, when not enough is open: `days[n].short` says why. */
+  /**
+   * Nothing is saved. Fewer stops than usual, or none, when not enough is open: `days[n].short` says why. A whole day (a trip, or
+   * more than 8 hours) is spread from morning till evening: what is left between `leave`, the way and the next `arrive` is free time.
+   */
   'plans.generate': R<'public', PlanRequest, PlanDraft>;
   /** One day again from nothing, the other days stay as they are. Fills an empty day too. */
   'plans.refill': R<'public', { request: PlanRequest; stops: PlanPlaceRef[]; day: number }, PlanDraft>;
