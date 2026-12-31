@@ -32,7 +32,7 @@ export interface Coloured {
 }
 export type Barwa = Coloured | VenueKind | World | number;
 
-/** A green wall in the photograph does not make a green screen: what lies between lime and lagoon goes to the nearer one. */
+/** No field is mint or forest, whoever asks for it (a green wall in a photograph, a number in a screen): what lies between lime and lagoon goes to the nearer one. */
 const airy = (hue: number): number => (hue <= KIND_HUE.culture || hue >= KIND_HUE.other ? hue : hue < 160 ? KIND_HUE.culture : KIND_HUE.other);
 /** Its own light, or that of its kind. */
 const ownOf = ({ hue, kind }: Coloured): number | undefined => (typeof hue === 'number' ? airy(whole(hue)) : kind && KIND_HUE[kind]);
@@ -58,7 +58,7 @@ function spread(id: string): number {
 const whole = (hue: number) => ((Math.round(hue) % 360) + 360) % 360;
 /** The hue of anything, 0–359, always the same for the same thing. An id nobody has described gets one of twelve. */
 export function hueFor(what: Barwa | string): number {
-  if (typeof what === 'number') return whole(what);
+  if (typeof what === 'number') return airy(whole(what));
   if (typeof what === 'string') return what in KIND_HUE ? KIND_HUE[what as VenueKind] : what in WORLD_HUE ? WORLD_HUE[what as World] : whole(known.get(what) ?? spread(what));
   return whole(ownOf(what) ?? known.get(what.id) ?? spread(what.id));
 }

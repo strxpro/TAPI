@@ -342,7 +342,7 @@
 #table .od-line { margin-top: 4px; }
 
 /* ═══════════════════════════ screens opened from the town ═══════════════════════════ */
-.od-bar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 12px; min-height: 56px; margin: 12px 0 2px; }
+.od-bar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 12px; min-height: 56px; margin: 0 0 6px; padding-right: var(--avatar-room, 0px); }
 .od-bar::before { content: ''; position: absolute; z-index: -1; left: calc(-1 * var(--edge)); right: calc(-1 * var(--edge)); top: calc(-1 * var(--safe-top, 0px) - 8px); bottom: -16px; background: linear-gradient(var(--f, var(--paper)) calc(100% - 20px), transparent); pointer-events: none; }
 .od-round { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: var(--f, var(--paper)); transition: transform 180ms var(--ease); }
 .od-round:active { transform: scale(.92); }
@@ -354,6 +354,8 @@
 /* ── the places as fields ── */
 .ms-filter { flex: none; display: flex; align-items: center; gap: 7px; min-height: 48px; padding: 0 15px; border-radius: 17px; background: var(--field); font-size: var(--t-body); font-weight: 750; transition: transform 180ms var(--ease), background-color var(--quick) linear; }
 .ms-filter:active { transform: scale(.95); }
+/* Beside search there is room for the sign only; the button says the word to who cannot see it. */
+@media (max-width: 439px) { .ms-filter { min-width: 48px; justify-content: center; padding: 0 12px; } .ms-filter > span { display: none; } }
 .ms-filter[data-on] { background: var(--full); color: var(--onfull); }
 .ms-filter > b { min-width: 24px; height: 24px; margin-right: -4px; padding: 0 6px; border-radius: 12px; background: var(--black); color: var(--white); font-size: var(--t-small); line-height: 24px; text-align: center; }
 /* A field shows its thing on its colour; chosen, it says the word too. */

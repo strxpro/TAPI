@@ -27,7 +27,7 @@ export default function Floors({ city, room, venue, onTop }: FloorsProps) {
   const t = useT(words);
   const floors: ReactNode[] = [
     <Kinds key="kinds" city={city} hue={230} />,
-    <Now key="now" city={city} room={room} hue={172} />,
+    <Now key="now" city={city} room={room} hue={330} />,
     <Rings key="rings" city={city} hue={60} />,
     <PlanFloor key="plan" city={city} hue={244} />,
     <EventsFloor key="events" city={city} hue={296} />,

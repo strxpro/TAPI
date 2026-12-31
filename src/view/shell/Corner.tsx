@@ -1,6 +1,6 @@
 /**
- * Search and the face in the top right corner of every tab, on the line of its heading. They are always there: a page
- * scrolls under them. The ring is the way to the next level.
+ * Search has the top right corner of the glass, on every screen and over every sheet: always the same place, a page
+ * scrolls under it. The face stands beside it on the tabs. The ring is the way to the next level.
  */
 import { memo } from 'react';
 import { useQuery } from '../api';
@@ -12,7 +12,6 @@ import { defineCopy, useT } from '../i18n/core';
 import { Icon } from '../kit/icons';
 import { barwa } from '../theme';
 import { openPanel, sheets } from './app';
-import type { World } from './routes';
 import './corner.css';
 
 const copy = defineCopy({
@@ -49,22 +48,27 @@ export function Face({ session, share }: { session: Session | undefined; share: 
 
 interface Props {
   session: Session | undefined;
-  world: World;
   frameRef: (element: HTMLElement | null) => void;
   /** The scanner fills the glass, or nothing has been set up yet (`useNoAvatar`). */
   away: boolean;
 }
-export const Corner = memo(function Corner({ session, world, frameRef, away }: Props) {
+
+/** `gone`: its own sheet has grown out of it, a sheet asks who the person is, or something fills the whole glass. */
+export const Find = memo(function Find({ gone }: { gone: boolean }) {
+  const t = useT(copy);
+  return (
+    <button type="button" className="find" aria-label={t('search')} inert={gone} data-gone={gone || undefined} onClick={() => { feel('dotyk'); sheets.open('search'); }}>
+      <Icon name="search" size={22} weight={2.4} />
+    </button>
+  );
+});
+
+export const Corner = memo(function Corner({ session, frameRef, away }: Props) {
   const t = useT(copy);
   const points = usePoints(session);
   const unread = session?.unread ?? 0;
   return (
     <div ref={frameRef} className="corner" hidden={away}>
-      {world === 'guest' && (
-        <button type="button" className="find" aria-label={t('search')} onClick={() => { feel('dotyk'); sheets.open('search'); }}>
-          <Icon name="search" size={22} weight={2.2} />
-        </button>
-      )}
       <button type="button" className="ava" aria-haspopup="dialog" aria-label={unread ? `${t('open')}. ${t('unread')}` : t('open')} onClick={() => { feel('dotyk'); openPanel(); }}>
         <Face session={session} share={points ? levelShare(points.level) : 0} />
         {unread > 0 && <i className="ava-dot" {...barwa(37)} />}

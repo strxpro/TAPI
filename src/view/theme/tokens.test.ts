@@ -65,6 +65,7 @@ test('the hue of a place: its own, then of its kind, then a steady one from its 
   assert.equal(hueFor({ id: 'a', kind: 'cafe', hue: null }), KIND_HUE.cafe);
   assert.equal(hueFor({ id: 'a', hue: 165 }), KIND_HUE.other, 'a green wall makes a lagoon');
   assert.equal(hueFor({ id: 'a', hue: 140 }), KIND_HUE.culture, '… or a lime, never a forest');
+  for (let hue = 126; hue < 203; hue++) assert.ok([KIND_HUE.culture, KIND_HUE.other].includes(hueFor(hue)), `${hue} is mint or forest`);
   assert.equal(hueFor('cafe'), KIND_HUE.cafe);
   assert.equal(hueFor('biz'), WORLD_HUE.biz);
   assert.equal(hueFor(-10), 350);

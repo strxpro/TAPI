@@ -10,7 +10,7 @@ import { onTheme, setLook, setWorld, groundNow } from '../theme';
 import { gate, router, useNav, useSessionInShell, useStarting, useVenueId } from './app';
 import { useOpening } from './Boot';
 import { DemoBadge } from './DemoBadge';
-import { Corner } from './Corner';
+import { Corner, Find } from './Corner';
 import { wearAccent } from './accent';
 import { Flood, type FloodOrder } from './Flood';
 import { Nav } from './Nav';
@@ -19,10 +19,14 @@ import { hasAvatar, isFull, navStands, navVersion, subscribeNav } from './bar';
 import { isTab, preload, preloadRest, TABS, type Tab } from './routes';
 import { PANEL, PANEL_TAB, screenOn } from './router';
 import { SheetRoom } from './SheetRoom';
+import type { SheetName } from './sheets';
 import { watchTouches } from './source';
 import { Layer, layersOf, stage } from './Transitions';
 import { Welcome } from './Welcome';
 import './frame.css';
+
+/** Sheets without search over them: search itself, and the steps that ask who the person is. */
+const ASKS: ReadonlySet<string> = new Set<SheetName>(['search', 'sign-in', 'terms']);
 
 /** A finger on a venue: its card is on the way before the finger is lifted. */
 const warm = (event: PointerEvent): void => {
@@ -176,7 +180,8 @@ export function Frame({ session, online, demo, queue = 0, welcome = false }: Fra
         ))}
       </main>
       <Nav world={world} tab={panel && world === 'guest' ? PANEL_TAB : shown.nav.tabs[world]} screen={panel && world === 'guest' ? null : top} badges={badges} frameRef={stage.nav} />
-      <Corner session={session} world={world} frameRef={stage.corner} away={!stands || !hasAvatar(top)} />
+      <Corner session={session} frameRef={stage.corner} away={!stands || !hasAvatar(top)} />
+      {world === 'guest' && <Find gone={door || !stands || !hasAvatar(top) || nav.sheets.some(({ sheet }) => ASKS.has(sheet))} />}
       <Near shown={world === 'guest' && stands && !nav.sheets.length && !transition} />
       {door && <Welcome session={session} onEnd={closeDoor} />}
       {demo && !door && <DemoBadge shown={stands && !transition} screen={top} world={world} night={night} />}
@@ -187,7 +192,7 @@ export function Frame({ session, online, demo, queue = 0, welcome = false }: Fra
         </p>
       )}
       {sheets.map((entry) => (
-        <SheetRoom key={entry.key} entry={entry} active={entry.key === nav.sheets.at(-1)?.key} leaving={!nav.sheets.includes(entry)} />
+        <SheetRoom key={entry.key} entry={entry} asks={ASKS.has(entry.sheet)} active={entry.key === nav.sheets.at(-1)?.key} leaving={!nav.sheets.includes(entry)} />
       ))}
       <Messages screen={top} above={stands && !nav.sheets.length ? 'nav' : 'edge'} />
       <Flood order={order} onCovered={onCovered} />

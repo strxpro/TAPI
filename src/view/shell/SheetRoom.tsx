@@ -27,7 +27,7 @@ function Arrived({ tell }: { tell: () => void }) {
   return null;
 }
 
-export const SheetRoom = memo(function SheetRoom({ entry, active, leaving }: { entry: SheetEntry; active: boolean; /** Closed already, only still on its way out. */ leaving: boolean }) {
+export const SheetRoom = memo(function SheetRoom({ entry, active, leaving, asks }: { entry: SheetEntry; /** It has the corner of search as well. */ asks: boolean; active: boolean; /** Closed already, only still on its way out. */ leaving: boolean }) {
   const box = useRef<HTMLElement | null>(null);
   const opened = useRef(0);
   const words = glossary[useLocale()];
@@ -52,7 +52,7 @@ export const SheetRoom = memo(function SheetRoom({ entry, active, leaving }: { e
   }, []);
 
   return (
-    <div className="sheet-room" data-leaving={leaving || undefined}>
+    <div className="sheet-room" data-leaving={leaving || undefined} data-asks={asks || undefined}>
       <div className="scrim" onClick={() => performance.now() - opened.current > EAGER_MS && dismiss(entry.key)} aria-hidden="true" />
       <div className="sheet-lift">
         <section

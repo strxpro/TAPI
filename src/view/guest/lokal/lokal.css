@@ -1,6 +1,6 @@
 /* ── the page of a venue ── */
 /* The colour of the place from edge to edge; the card with everything else lies on it. */
-.l-room { position: absolute; inset: 0; --bar: calc(var(--safe-top, 0px) + 60px); --side: 20px; --p-ink: var(--ink); --p-sub: var(--sub); --p-field: var(--field); --p-paper: var(--surf); }
+.l-room { position: absolute; inset: 0; --bar: calc(var(--safe-top, 0px) + 68px); --side: 20px; --p-ink: var(--ink); --p-sub: var(--sub); --p-field: var(--field); --p-paper: var(--surf); }
 /* Paper that lies on the full colour has its own letters again: in the dark they are light, on the colour they are not. */
 .l-room :is(.l-card, .c-ticket, .c-back, .l-moment-frame) { --ink: var(--p-ink); --sub: var(--p-sub); --field: var(--p-field); --paper: var(--p-paper); --f: var(--surf); --i: var(--p-ink); }
 @media (max-width: 359px) { .l-room { --side: 16px; } }
@@ -10,7 +10,7 @@
 .l-page.k-screen[data-nav] > .k-view, .l-page > .k-view { padding: 0; }
 .l-page .k-main { display: block; position: relative; }
 .l-bar { position: sticky; top: 0; z-index: 6; height: 0; }
-.l-bar > div { position: relative; display: flex; align-items: center; gap: 8px; height: var(--bar); padding: var(--safe-top, 0px) 12px 0; pointer-events: none; }
+.l-bar > div { position: relative; display: flex; align-items: center; gap: 8px; height: var(--bar); padding: var(--safe-top, 0px) calc(var(--edge) + var(--avatar-room, 0px)) 0 var(--edge); pointer-events: none; }
 .l-bar > div::before, .l-bar > div::after { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--full); }
 .l-bar > div::after { bottom: -1px; background: var(--surf); opacity: 0; transition: opacity var(--fade) linear; }
 .l-bar[data-paper] > div::after { opacity: 1; }

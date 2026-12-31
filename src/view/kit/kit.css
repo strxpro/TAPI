@@ -85,7 +85,7 @@ body { font-weight: 560; }
 .k-main { flex: 1 0 auto; display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
 .k-main > .k-state:only-child { margin-block: auto; }
 .k-head { flex: none; display: flex; align-items: center; gap: 10px; min-height: 56px; margin-bottom: 8px; font-family: var(--font-head); font-size: calc(24px + var(--more)); font-weight: 900; letter-spacing: -.02em; line-height: 1.05; }
-.k-screen[data-nav] .k-head { padding-right: var(--avatar-room, 56px); }
+.k-head { padding-right: var(--avatar-room, 0px); }
 /* A long screen opened from another one: the way back never scrolls away. */
 .k-screen[data-scroll]:not([data-nav]) .k-head { position: sticky; top: 0; z-index: 6; }
 .k-screen[data-scroll]:not([data-nav]) .k-head::before { content: ''; position: absolute; z-index: -1; left: calc(-1 * var(--edge)); right: calc(-1 * var(--edge)); top: calc(-1 * var(--safe-top, 0px) - 8px); bottom: -10px; background: linear-gradient(var(--f, var(--paper)) calc(100% - 14px), transparent); pointer-events: none; }

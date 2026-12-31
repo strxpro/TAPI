@@ -60,7 +60,7 @@ interface LayerProps {
   entry: Entry;
   active: boolean;
   deep: boolean;
-  /** Search and the face stand in its corner. */
+  /** The face stands beside search in its corner. */
   face: boolean;
   /** Nothing of the frame lies over it, not even the menu. */
   full: boolean;

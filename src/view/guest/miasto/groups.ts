@@ -16,11 +16,11 @@ export const GROUPS: readonly Group[] = [
   group('coffee', ['cafe'], 91, 'kawa'),
   group('food', ['restaurant'], 38, 'burger'),
   group('night', ['bar', 'club'], 291, 'latarnia'),
-  group('shops', ['shop'], 156, 'ksiazki'),
-  group('art', ['culture'], 210, 'mariacki'),
+  group('shops', ['shop'], 232, 'ksiazki'),
+  group('art', ['culture'], 125, 'mariacki'),
   group('beauty', ['beauty'], 325, 'hortensje'),
   group('stay', ['stay'], 262, 'kapelusz'),
-  group('rest', ['other'], 195, 'rower'),
+  group('rest', ['other'], 203, 'rower'),
 ];
 export const groupsIn = (venues: readonly VenueCard[]): readonly Group[] => GROUPS.filter(({ kinds }) => venues.some(({ kind }) => kinds.includes(kind)));
 /** The group that is chosen in the filters, when they name exactly one. */
