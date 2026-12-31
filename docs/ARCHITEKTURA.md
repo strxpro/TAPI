@@ -43,3 +43,13 @@ Folder funkcji: `index.tsx` (eksportuje ekrany), `*.tsx`, `*.css`, `copy.ts` (`{
 - `npm run view` składa `src/view` w `assets/app.html` (jeden plik, bez żadnego skryptu z sieci; build odmawia złożenia zepsutego kodu).
 - `npm run typecheck`, `npm test`, `npm run e2e`.
 - `npm run demo` podaje widok pod adresem lokalnym, żeby obejrzeć go w przeglądarce.
+- `node tools/waga.mjs` pokazuje, ile waży każdy folder i każda paczka. Limity są w tym pliku (cały widok 5 MB, start 1,4 MB). `npm run view` tylko ostrzega, wydanie (`--check`) się zatrzymuje.
+- `node tools/start.mjs stary.html nowy.html` mierzy start na 4× wolniejszym procesorze. Po pierwszym skrypcie żadne zadanie nie powinno trwać dłużej niż 100 ms.
+
+**Paczki.** Build sam dzieli kod: każdy `import('./Ekran')` to osobna paczka, spakowany tekst w tym samym pliku, otwierany dopiero przy wejściu na ekran (`tools/packs.mjs`, `tools/packs-loader.js`). Twoja grupa nic nie ustawia, ale pilnuje trzech rzeczy:
+
+- W `index.tsx` funkcji są tylko `import()`, bez zwykłych importów ekranów, danych i obrazków. Ten plik jest czytany przy starcie.
+- Ciężka biblioteka wchodzi przez `import()` w miejscu, w którym jest potrzebna, nigdy w `kit`, `shell` ani `theme`.
+- Długie liczenie dziel na kawałki z przerwą, żeby palec nie czekał.
+
+Paczkę otwiera `DecompressionStream`, a gdzie go nie ma, zwykły kod w `packs-loader.js`. Nowy ekran i nowy arkusz sprawdza sam test `tests/e2e/paczki.spec.mjs`: jeśli potrzebuje parametrów, dopisz je w `paramsOf()`.
