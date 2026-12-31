@@ -93,8 +93,7 @@
 .ty-route { position: absolute; right: 12px; top: 10px; }
 [data-cell=news] > .ty-block { border-radius: 26px 26px 6px 26px; }
 .ty-bell { position: absolute; right: 12px; top: 10px; transform-origin: 50% 0; }
-.ty-bell[data-rings] > .k-icon { transform-origin: 50% 6%; animation: ty-swing 900ms 620ms ease-in-out; }
-@keyframes ty-swing { 0%, 100% { rotate: 0deg; } 18% { rotate: 20deg; } 38% { rotate: -16deg; } 58% { rotate: 10deg; } 78% { rotate: -5deg; } }
+.ty-bell[data-rings] > .k-icon { transform-origin: 50% 6%; animation: u-swing 900ms 620ms ease-in-out; }
 
 /* ── under the thumb ── */
 .ty-foot { flex: none; padding: 8px 12px calc(var(--bar-top) + 9px); display: flex; flex-direction: column; gap: 10px; }
@@ -117,7 +116,7 @@
 [data-on] .ty-sun > i:last-child { transform: translate(7px, -6px) scale(1.06); }
 .ty-hop { animation: ty-hop 420ms var(--ease-spring); }
 @keyframes ty-hop { from { transform: translateY(-14px) scale(1.15); } }
-.ty-ring { transform-origin: 50% 6%; animation: ty-swing 900ms ease-in-out; }
+.ty-ring { transform-origin: 50% 6%; animation: u-swing 900ms ease-in-out; }
 .ty-speaks { position: absolute; inset: 0; display: flex; gap: 8px; align-items: center; opacity: 0; transition: opacity 160ms linear; }
 .ty-speaks > button { flex: 1; min-width: 0; min-height: 60px; border-radius: 22px; background: var(--surf); color: var(--ink); text-align: center; font: 860 1.0625rem/1 var(--font-head); transform: translateX(calc(-1 * var(--far, 60px))) scale(.3); transition: transform 420ms var(--ease-spring); }
 .ty-speaks > button:nth-child(2) { --far: 130px; }

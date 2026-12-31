@@ -4,16 +4,16 @@ import type { NotifyPrefs, NotifyTopic } from '../../api/contract';
 import { open as phone } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Button, feel, say, Stepper, SwitchRow } from '../../kit';
+import { Button, feel, say, Stepper, type IconName } from '../../kit';
 import { barwa } from '../../theme';
 import { usePush } from '../powiadomienia/push';
 import { copy } from './copy';
-import { Group, Row, sayWhy, useStanding, useWish } from './parts';
+import { Group, Live, Row, sayWhy, useStanding, useWish } from './parts';
 
 const TOPICS = [
-  ['bookings', 'nBookings', 'nBookingsText'], ['social', 'nSocial', 'nSocialText'], ['points', 'nPoints', 'nPointsText'],
-  ['follows', 'nFollows', 'nFollowsText'], ['discover', 'nDiscover', 'nDiscoverText'], ['news', 'nNews', 'nNewsText'],
-] as const satisfies readonly (readonly [NotifyTopic, string, string])[];
+  ['bookings', 'nBookings', 'nBookingsText', 'calendar', 'hop'], ['social', 'nSocial', 'nSocialText', 'chat', 'hop'], ['points', 'nPoints', 'nPointsText', 'coin', 'turn'],
+  ['follows', 'nFollows', 'nFollowsText', 'bell', 'swing'], ['discover', 'nDiscover', 'nDiscoverText', 'spark', 'turn'], ['news', 'nNews', 'nNewsText', 'flag', 'swing'],
+] as const satisfies readonly (readonly [NotifyTopic, string, string, IconName, 'hop' | 'turn' | 'swing'])[];
 const START: NotifyPrefs = { bookings: true, points: true, social: true, follows: true, discover: false, news: false };
 /** Whole hours, round and round the clock. */
 const at = (hour: number) => `${String((hour + 24) % 24).padStart(2, '0')}:00`;
@@ -45,7 +45,7 @@ export function NotifyRows({ active, title }: { active: boolean; title?: string 
   const silent = push.state === 'browser' ? t('nBrowser') : push.state === 'no_push' ? t('nNoPush') : null;
   const waits = prefs.status !== 'ready';
   return (
-    <Group {...(title && { title })} note={<>{silent ? `${silent} ` : ''}{legal.offersConsentNote}</>}>
+    <Group {...(title && { title, hue: 325 as const, part: 'notify' as const })} note={<>{silent ? `${silent} ` : ''}{legal.offersConsentNote}</>}>
       {push.state === 'ask' || push.state === 'unsent' ? (
         <div className="u-box u-ask-field" {...barwa(78)}>
           <b>{t('nAsk')}</b>
@@ -60,11 +60,11 @@ export function NotifyRows({ active, title }: { active: boolean; title?: string 
           <Button size="small" look="ink" onPress={() => void phone.settings()}>{buttons.openSettings}</Button>
         </div>
       ) : null}
-      {prefs.status === 'error' ? <Row sub={t('nAgain')} onPress={prefs.refetch}>{t('nFailed')}</Row> : TOPICS.map(([topic, name, text]) => (
-        <SwitchRow key={topic} sub={t(text)} value={now[topic] ?? START[topic] ?? false} disabled={waits} onChange={(on) => wish({ ...now, [topic]: on })}>{t(name)}</SwitchRow>
+      {prefs.status === 'error' ? <Row sub={t('nAgain')} onPress={prefs.refetch}>{t('nFailed')}</Row> : TOPICS.map(([topic, name, text, icon, move]) => (
+        <Live key={topic} icon={icon} move={move} sub={t(text)} value={now[topic] ?? START[topic] ?? false} disabled={waits} onChange={(on) => wish({ ...now, [topic]: on })}>{t(name)}</Live>
       ))}
       <Night ready={ready} />
-      <SwitchRow sub={legal.offersConsent} value={offers} onChange={wishOffers}>{t('nOffers')}</SwitchRow>
+      <Live icon="tag" move="swing" sub={legal.offersConsent} value={offers} onChange={wishOffers}>{t('nOffers')}</Live>
     </Group>
   );
 }
@@ -86,7 +86,7 @@ function Night({ ready }: { ready: boolean }) {
   );
   return (
     <>
-      <SwitchRow sub={now.on ? t('nightOn', { from: f.time(now.from), to: f.time(now.to) }) : t('nightOff')} value={now.on} onChange={(on) => wish({ ...now, on })}>{t('night')}</SwitchRow>
+      <Live icon="moon" move="turn" sub={now.on ? t('nightOn', { from: f.time(now.from), to: f.time(now.to) }) : t('nightOff')} value={now.on} onChange={(on) => wish({ ...now, on })}>{t('night')}</Live>
       {now.on ? <div className="u-night k-quick">{pick('from')}{pick('to')}</div> : null}
     </>
   );

@@ -1,10 +1,10 @@
 /** Small shared pieces of „Profil”, „Ustawienia” and „Powiadomienia”. */
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { data, describeError, useSession, type ApiError } from '../../api';
 import type { GateReason } from '../../shell/sheets';
 import { gate } from '../../shell/app';
 import { useT } from '../../i18n/core';
-import { Button, feel, Icon, pinPath, pressOf, say, type IconName, type Press } from '../../kit';
+import { Button, feel, Icon, pinPath, pressOf, say, SwitchRow, type IconName, type Press } from '../../kit';
 import { barwa, type Barwa } from '../../theme';
 import { copy } from './copy';
 import './ustawienia.css';
@@ -13,16 +13,23 @@ const PIN = { clipPath: `path('${pinPath(42)}')` };
 /** What cannot be undone, and what is about to go. */
 export const DANGER = 24;
 
-/** Rows straight on the ground under a big word. */
-export function Group({ title, aside, note, children }: { title?: string; aside?: ReactNode; /** One quiet sentence under the rows. */ note?: ReactNode; children: ReactNode }) {
+/** Rows straight on the ground under a big word, or, with a `hue`, a block of that colour. */
+export function Group({ title, aside, note, hue, part, children }: { title?: string; aside?: ReactNode; /** One quiet sentence under the rows. */ note?: ReactNode; hue?: Barwa; /** The name the search calls it by. */ part?: Part; children: ReactNode }) {
   return (
-    <section className="u-group">
+    <section className="u-group" data-part={part} {...(hue !== undefined && { 'data-block': '', ...barwa(hue) })}>
       {title ? <div className="u-group-head"><h2>{title}</h2>{aside}</div> : null}
       {children}
       {note ? <p className="u-note">{note}</p> : null}
     </section>
   );
 }
+
+export type Part = 'looks' | 'language' | 'notify' | 'privacy' | 'feel' | 'help';
+
+/** A switch whose sign comes alive when it is turned on: the bell swings, the phone shakes, the sound spreads. */
+export const Live = ({ move, ...row }: ComponentProps<typeof SwitchRow> & { move: 'swing' | 'shake' | 'spread' | 'hop' | 'turn' }) => (
+  <div className="u-live" data-move={move}><SwitchRow {...row} /></div>
+);
 
 /** The sign of a row: an icon in a pin of its own colour. */
 export const Pinned = ({ icon, hue }: { icon: IconName; hue: Barwa }) => (

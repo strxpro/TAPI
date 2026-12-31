@@ -23,6 +23,46 @@ button.u-row:active { transform: scale(.975); transition-duration: var(--press);
 .u-ask-field > b { font: 900 1.25rem/1.12 var(--font-head); letter-spacing: -.02em; }
 .u-ask-field > p { color: var(--ink); }
 
+/* ── a block of colour ── */
+.u-group[data-block] { margin: 0 -6px; padding: 16px 16px 14px; border-radius: 30px; background: var(--glow); color: var(--ink); --sub: color-mix(in srgb, var(--ink) 80%, var(--glow)); scroll-margin-top: 10px; }
+.u-group[data-block] > .u-group-head { padding-bottom: 10px; }
+.u-group[data-block] > .u-group-head > h2 { font-size: 1.625rem; line-height: 1.05; letter-spacing: -.035em; }
+.u-group[data-block] .u-pin { background: var(--surf); }
+.u-group[data-block] .k-pasek { --field: color-mix(in srgb, var(--surf) 62%, transparent); }
+.u-group[data-block] .k-switch::before { background: color-mix(in srgb, var(--surf) 72%, transparent); }
+.u-group[data-block] > .u-ask-field { background: var(--surf); }
+
+/* ── a switch that comes alive ── */
+.u-live .k-square { width: 44px; height: 44px; border-radius: 50%; background: color-mix(in srgb, var(--surf) 72%, transparent); color: var(--ink); transition: background-color 160ms linear, transform 420ms var(--ease-spring); transform: scale(.84); }
+.u-live > [aria-checked=true] > .k-square { background: var(--full); color: var(--onfull); transform: none; }
+.u-live > [aria-checked=true] .k-icon { animation: u-hop 620ms var(--ease-spring); }
+.u-live[data-move=swing] > [aria-checked=true] .k-icon { transform-origin: 50% 0; animation: u-swing 820ms ease-in-out; }
+.u-live[data-move=shake] > [aria-checked=true] .k-icon { animation: u-shake 420ms linear; }
+.u-live[data-move=spread] > [aria-checked=true] .k-icon { animation: u-spread 620ms var(--ease-spring); }
+.u-live[data-move=turn] > [aria-checked=true] .k-icon { animation: u-turn 720ms var(--ease-spring); }
+@keyframes u-swing { 0%, 100% { rotate: 0deg; } 18% { rotate: 20deg; } 38% { rotate: -16deg; } 58% { rotate: 10deg; } 78% { rotate: -5deg; } }
+@keyframes u-hop { from { transform: translateY(15px) scale(.6); } }
+@keyframes u-turn { from { transform: rotate(-200deg) scale(.4); } }
+@keyframes u-spread { from { transform: scale(2.1); opacity: .2; } }
+@keyframes u-shake { 0%, 100% { transform: none; } 15%, 45%, 75% { transform: translateX(-3px) rotate(-9deg); } 30%, 60%, 90% { transform: translateX(3px) rotate(9deg); } }
+
+/* ── three skies: the sun, the moon, and both ── */
+.u-skies { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.u-skies > button { display: flex; flex-direction: column; align-items: center; gap: 7px; min-width: 0; transition: transform 380ms var(--ease-spring); }
+.u-skies > button:active { transform: scale(.94); transition-duration: var(--press); }
+.u-skies b { font-size: 1rem; font-weight: 700; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
+.u-skies > [aria-checked=true] b { font-weight: 860; }
+.u-sky { position: relative; width: 100%; height: 104px; overflow: hidden; border-radius: 999px 999px 22px 22px; box-shadow: 0 0 0 0 var(--ink); transform: scale(.93); transition: transform 420ms var(--ease-spring); }
+.u-skies > [aria-checked=true] > .u-sky { transform: none; box-shadow: 0 0 0 3px var(--ink); }
+.u-sky > i { position: absolute; inset: 0; background: var(--glow); }
+.u-sky > i + i { clip-path: inset(0 0 0 50%); }
+.u-sky > i > i { position: absolute; }
+.u-sky > i > i:first-child { left: 50%; top: 24px; width: 46px; height: 46px; margin-left: -23px; border-radius: 50%; background: var(--full); transform: translateY(17px) scale(.86); transition: transform 640ms var(--ease-spring); }
+.u-sky > i[data-theme=dark] { background: var(--mist); }
+.u-sky > i[data-theme=dark] > i:first-child { background: var(--ink); }
+.u-sky > i > i:last-child { left: -20%; right: -20%; bottom: -44px; height: 76px; border-radius: 50%; background: var(--full); }
+.u-skies > [aria-checked=true] > .u-sky > i > i:first-child { transform: none; }
+
 /* ── the colour of the app ── */
 .u-inks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .u-ink { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 4px 0; font-size: var(--t-small); font-weight: 650; line-height: 1.2; color: var(--sub); }
@@ -32,8 +72,8 @@ button.u-row:active { transform: scale(.975); transition-duration: var(--press);
 .u-ink:active > span { transform: scale(.76); transition-duration: var(--press); }
 
 /* ── the size of letters: the example grows with the choice ── */
-.u-sizes { display: flex; align-items: flex-end; gap: 6px; }
-.u-sizes > button { flex: 1; display: grid; place-items: center; min-height: 58px; border-radius: 16px; background: var(--field); color: var(--ink); font-weight: 860; font-family: var(--font-head); line-height: 1; transition: transform 320ms var(--ease-spring); }
+.u-sizes { display: flex; align-items: flex-end; gap: 9px; padding: 14px 0; }
+.u-sizes > button { flex: 1; display: grid; place-items: center; min-height: 62px; border-radius: 22px; background: color-mix(in srgb, var(--surf) 66%, transparent); color: var(--ink); font-weight: 900; font-family: var(--font-head); line-height: 1; transition: transform 320ms var(--ease-spring); }
 .u-sizes > button[aria-checked=true] { background: var(--full); color: var(--onfull); }
 .u-sizes > button:active { transform: scale(.95); transition-duration: var(--press); }
 
@@ -102,5 +142,6 @@ button.u-row:active { transform: scale(.975); transition-duration: var(--press);
 
 @media (prefers-reduced-motion: reduce) {
   .u-row, .u-plain, .u-lang, .u-ink > span, .u-hit i, .u-tiles > button, .u-sizes > button, .u-ask > button > .k-icon { transition-duration: 1ms !important; }
-  .u-hit i + i { animation: none; }
+  .u-hit i + i, .u-live .k-icon { animation: none !important; }
+  .u-live .k-square, .u-skies *, .u-skies > button { transition-duration: 1ms !important; }
 }

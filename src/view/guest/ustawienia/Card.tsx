@@ -2,28 +2,23 @@
 import { useEffect, useRef, useState } from 'react';
 import { engineInfo, useTown } from '../../api';
 import type { Locale } from '../../api/contract';
-import { boot, feel as bridge, location, open as phone, type Theme } from '../../feel/bridge';
+import { boot, feel as bridge, location, open as phone } from '../../feel/bridge';
 import { pickLocale, setLocale, useFormat, useLocale, useT } from '../../i18n/core';
-import { Button, feel, Icon, Pasek, Person, pinPath, say, SwitchRow } from '../../kit';
-import { walk } from '../../kit/Pasek';
-import { gate, pointOf, router, sheets, useAccess } from '../../shell/app';
-import { ACCENT_NAMES, useAccent } from '../../shell/accent';
+import { Button, feel, Pasek, Person, say } from '../../kit';
+import { gate, router, sheets, useAccess } from '../../shell/app';
 import type { CardProps } from '../../shell/cards';
 import { Logo } from '../../shell/Logo';
-import type { Point } from '../../shell/router';
 import { showSteps, showWelcome } from '../../shell/Welcome';
-import { ACCENT_HUE, barwa } from '../../theme';
+import { barwa } from '../../theme';
 import { Going, Outside } from '../ja/parts';
 import { copy, LANGUAGE_NAMES } from './copy';
 import { Firm } from './Firm';
-import { chooseLetters, LETTERS, useLetters, type Letters } from './letters';
 import { useKeepLocale } from './locale';
-import { chooseLook, useChosenLook, wearAccentFrom } from './look';
 import { NotifyRows } from './Notify';
-import { DANGER, Group, Row, useStanding } from './parts';
+import { DANGER, Group, Live, Row, useStanding } from './parts';
+import { useWay } from './spis';
+import { Looks } from './Wyglad';
 
-const SWATCH = { clipPath: `path('${pinPath(52)}')` };
-const SIZES = [['normal', 'lettersNormal'], ['big', 'lettersBig'], ['huge', 'lettersHuge']] as const satisfies readonly (readonly [Letters, string])[];
 
 export default function Settings({ session, active, close }: CardProps) {
   const t = useT(copy);
@@ -32,27 +27,30 @@ export default function Settings({ session, active, close }: CardProps) {
   const touch = useTouch();
   const manyWorlds = [useAccess('biz'), useAccess('admin')].some((access) => access === 'open') || engineInfo().mode === 'demo';
   const ready = standing === 'ready';
+  const box = useRef<HTMLDivElement>(null);
+  useWay(box);
   return (
-    <div className="me-card">
+    <div ref={box} className="me-card">
       {me?.deletion ? <Going deletion={me.deletion} /> : null}
       {ready && me ? (
         <Row start={<Person name={me.name} id={me.id} avatar={me.avatar} size={52} silent />} sub={me.handle ? `@${me.handle}, ${me.email}` : me.email} label={`${t('yours')}: ${me.name}`} onPress={() => sheets.open('profile')}>{me.name}</Row>
       ) : me ? <Outside session={session} /> : <Button arrow onPress={() => void gate.ask('account')}>{t('signIn')}</Button>}
+      {ready ? <Row icon="star" hue={325} sub={t('likesText')} onPress={(press) => router.push('guest.interests', {}, press)}>{t('likes')}</Row> : null}
       {session.hasVenues ? <Firm /> : null}
       <Looks />
       <Speaks />
       {ready ? <NotifyRows active={active} title={t('notify')} /> : null}
-      <Group title={t('privacy')}>
+      <Group title={t('privacy')} hue={293} part="privacy">
         <Row icon="eye" hue={293} sub={t('privacyText')} onPress={(press) => router.push('guest.privacy', {}, press)}>{t('whoSees')}</Row>
         <Here active={active} />
         {me ? <Row icon="lock" hue={195} sub={t('accountRowText')} onPress={(press) => router.push('guest.account', {}, press)}>{t('accountRow')}</Row> : null}
       </Group>
-      <Group title={t('feel')}>
-        <SwitchRow value={touch.on.haptics && boot.can.haptics} disabled={!boot.can.haptics} onChange={(haptics) => touch.change({ haptics })} {...(!boot.can.haptics && { sub: t('noHaptics') })}>{t('haptics')}</SwitchRow>
-        <SwitchRow value={touch.on.sounds} onChange={(sounds) => touch.change({ sounds })}>{t('sounds')}</SwitchRow>
+      <Group title={t('feel')} hue={62} part="feel">
+        <Live icon="tap" move="shake" value={touch.on.haptics && boot.can.haptics} disabled={!boot.can.haptics} onChange={(haptics) => touch.change({ haptics })} {...(!boot.can.haptics && { sub: t('noHaptics') })}>{t('haptics')}</Live>
+        <Live icon="music" move="spread" value={touch.on.sounds} onChange={(sounds) => touch.change({ sounds })}>{t('sounds')}</Live>
         <Row icon="spark" hue={318} onPress={(press) => router.push('guest.feel', {}, press)}>{t('playground')}</Row>
       </Group>
-      <Group title={t('help')}>
+      <Group title={t('help')} hue={232} part="help">
         <Row icon="info" hue={172} sub={t('helpText')} onPress={(press) => router.push('guest.help', {}, press)}>{t('help')}</Row>
         <Row icon="spark" hue={37} sub={t('helloText')} onPress={() => { close(); showWelcome(); }}>{t('hello')}</Row>
         <Row icon="pin" hue={92} sub={t('firstStepsText')} onPress={() => { close(); showSteps(); }}>{t('firstSteps')}</Row>
@@ -69,43 +67,6 @@ export default function Settings({ session, active, close }: CardProps) {
   );
 }
 
-function Looks() {
-  const t = useT(copy);
-  const chosen = useChosenLook();
-  const letters = useLetters();
-  const accent = useAccent();
-  // The field that was touched is not known to the strip, and the new look opens from there.
-  const at = useRef<Point>({ x: 0, y: 0 });
-  return (
-    <Group title={t('looks')}>
-      <div className="u-box" onClickCapture={(event) => void (at.current = pointOf(event))}>
-        <Pasek<Theme> label={t('look')} value={chosen} onChange={(next) => chooseLook(next, at.current)} height={54}
-          options={[{ id: 'light', name: t('light'), icon: 'sun', hue: 78 }, { id: 'dark', name: t('dark'), icon: 'moon' }, { id: 'system', name: t('phone'), icon: 'phone', hue: 172 }]} />
-      </div>
-      <div className="u-box">
-        <b>{t('letters')}</b>
-        <div className="u-sizes" role="radiogroup" aria-label={t('letters')} onKeyDown={walk} {...barwa(78)}>
-          {SIZES.map(([size, name]) => (
-            <button key={size} type="button" role="radio" aria-checked={size === letters} aria-label={t(name)} tabIndex={size === letters ? 0 : -1} data-press="" style={{ fontSize: `${(22 * LETTERS[size]) / 100}px` }}
-              onClick={() => { feel('wybor'); chooseLetters(size); }}>Aa</button>
-          ))}
-        </div>
-      </div>
-      <div className="u-box">
-        <b>{t('accent')}</b>
-        <div className="u-inks" role="radiogroup" aria-label={t('accent')} onKeyDown={walk}>
-          {ACCENT_NAMES.map((name) => (
-            <button key={name} type="button" className="u-ink" role="radio" aria-checked={name === accent} tabIndex={name === accent ? 0 : -1} data-press="" {...barwa(ACCENT_HUE[name])}
-              onClick={(event) => { if (name === accent) return; feel('zatrzask'); wearAccentFrom(name, pointOf(event)); }}>
-              <span style={SWATCH}>{name === accent ? <Icon name="check" size={22} weight={3} className="k-pop" /> : null}</span>{t(name)}
-            </button>
-          ))}
-        </div>
-      </div>
-    </Group>
-  );
-}
-
 function Speaks() {
   const t = useT(copy);
   const f = useFormat();
@@ -115,8 +76,8 @@ function Speaks() {
   const phoneSpeaks = pickLocale({ navigator: navigator.languages });
   const same = phoneSpeaks === locale;
   return (
-    <Group title={t('language')}>
-      <Pasek<Locale> label={t('language')} value={locale} height={54} onChange={(next) => setLocale(next)}
+    <Group title={t('language')} hue={203} part="language">
+      <Pasek<Locale> label={t('language')} value={locale} height={54} onChange={setLocale}
         options={(['pl', 'en', 'it'] as const).map((id) => ({ id, name: LANGUAGE_NAMES[id], hue: 172 }))} />
       <p className="u-note">{t(same ? 'byPhone' : 'byHand')}</p>
       {same ? null : <Row icon="phone" onPress={() => { feel('zatrzask'); setLocale(phoneSpeaks); }}>{t('likePhone', { language: LANGUAGE_NAMES[phoneSpeaks] })}</Row>}
