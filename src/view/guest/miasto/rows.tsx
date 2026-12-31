@@ -4,6 +4,7 @@ import { useMutation } from '../../api';
 import { EventCard, EventRow, feel, KIND_ICON, say, VenueRow, type IconName, type Press } from '../../kit';
 import { useFormat, useLocale, useT, type Format } from '../../i18n/core';
 import { glossary, type Glossary } from '../../i18n/glossary';
+import { kindText } from '../../i18n/kind';
 import { router } from '../../shell/app';
 import { copy } from './copy';
 import { openEvent, rememberVenues } from './known';
@@ -50,7 +51,8 @@ export function VenueLine({ venue, turn, dish, onOpen }: VenueLineProps) {
   const t = useT(copy);
   const o = useT(words);
   const f = useFormat();
-  const w = glossary[useLocale()];
+  const locale = useLocale();
+  const w = glossary[locale];
   const save = useSave('venue', venue);
   const tags = [dish, venue.mine ? o('yours') : null, venue.isNew ? o('fresh') : null, venue.takesBookings ? o('bookOnline') : null].filter(Boolean) as string[];
   const open = f.open(venue.open);
@@ -58,12 +60,12 @@ export function VenueLine({ venue, turn, dish, onOpen }: VenueLineProps) {
   const place = [venue.district, away].filter(Boolean).join(' · ') || null;
   return (
     <VenueRow
-      id={venue.id} name={venue.name} photo={venue.cover} icon={KIND_ICON[venue.kind]} kind={w.venueKinds[venue.kind]} price={venue.priceLevel}
+      id={venue.id} name={venue.name} photo={venue.cover} icon={KIND_ICON[venue.kind]} kind={kindText(venue, locale)} price={venue.priceLevel}
       rating={venue.rating && { average: venue.rating.average.toLocaleString(f.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), count: f.number(venue.rating.count, 0) }}
       open={{ text: open, now: venue.open.open }} place={place} ad={venue.sponsored ? w.legal.ad : null}
       sign={venue}
       note={tags.length ? tags.map((tag) => <span key={tag} className="k-tag">{tag}</span>) : null}
-      label={[venue.name, ...tags, w.venueKinds[venue.kind], open, away, venue.sponsored ? w.legal.ad : null].filter(Boolean).join(', ')}
+      label={[venue.name, ...tags, kindText(venue, locale), open, away, venue.sponsored ? w.legal.ad : null].filter(Boolean).join(', ')}
       morph={`venue-${venue.id}`} turn={turn} onPress={onOpen ?? openVenue(venue)}
       saved={venue.saved} onSave={save.toggle} saveLabel={t(venue.saved ? 'unsaveNamed' : 'saveNamed', { name: venue.name })}
     />

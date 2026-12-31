@@ -4,7 +4,7 @@ import { Check, fail, forUsers, notFound, page, pageSize, plain, type Ctx, type 
 import type { VenueRow } from '../schema';
 import { dateOf, instant, isDate, iso, addDays, ms } from '../time';
 import {
-  contactCard, distanceM, eventCard, eventDetail, eventEnd, eventTown, firstOffer, followOf, guestsLately, hueOf, isFresh, isPublic, isReachable, isSaved, isVisibleEvent, limitsOf, ratingOf, remindOf, liveStories, maySee, publicVenues, sawStory, storyView,
+  contactCard, distanceM, eventCard, eventDetail, eventEnd, eventTown, firstOffer, followOf, guestsLately, hueOf, isFresh, isListed, isPublic, isReachable, isSaved, isVisibleEvent, limitsOf, ratingOf, remindOf, liveStories, maySee, publicVenues, sawStory, storyView,
   marksOf, venueCard, venueDetail, venueRef,
 } from '../rules/venues';
 import { openState } from '../rules/hours';
@@ -46,10 +46,14 @@ const inDistrict = (venue: VenueRow | undefined, district: string | undefined): 
 const hasEvent = (ctx: Ctx, venue: VenueRow): boolean =>
   ctx.db.by('events', 'venueId', venue.id).some((event) => !event.cancelled && eventEnd(event) > ctx.now && isVisibleEvent(ctx, event));
 
+/** A place from our list has no offers to be judged by: the one we know more about comes first. */
+const known = (ctx: Ctx, venue: VenueRow): number =>
+  (isListed(venue) ? (venue.logo ? 2 : 0) + (ctx.db.get('menus', venue.id)?.sections.length ? 1 : 0) : 0);
+
 /** Order of „Miasto”: open first, then what the person likes, an offer, near. The same answer for the same question. */
 function smart(ctx: Ctx, venues: VenueRow[], near: LatLng | undefined, size: number): { venue: VenueRow; sponsored: boolean }[] {
   const score = (venue: VenueRow): number =>
-    (openState(venue, ctx.now).open ? 100 : 0) + likes(ctx.me?.interests ?? [], venue) * 10 + (firstOffer(ctx, venue) ? 5 : 0) - (near ? Math.min(20, distanceM(near, venue) / 250) : 0);
+    (openState(venue, ctx.now).open ? 100 : 0) + likes(ctx.me?.interests ?? [], venue) * 10 + (firstOffer(ctx, venue) ? 5 : 0) + known(ctx, venue) - (near ? Math.min(20, distanceM(near, venue) / 250) : 0);
   const ranked = venues.map((venue) => ({ venue, score: score(venue) })).sort((a, b) => b.score - a.score || (a.venue.id < b.venue.id ? -1 : 1));
   const paid = ranked.filter(({ venue }) => limitsOf(ctx, venue).sponsored).map(({ venue }) => venue);
   const rest = ranked.map(({ venue }) => venue).filter((venue) => !paid.includes(venue));

@@ -131,6 +131,7 @@
 .od-who > span:last-child { flex: 1; min-width: 0; }
 .od-who b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-family: var(--font-head); font-size: 1.1875rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.12; text-wrap: balance; }
 .od-who small { display: flex; align-items: center; gap: 8px; margin-top: 2px; font-size: var(--t-body); font-weight: 620; line-height: 1.2; }
+.od-source { position: absolute; left: 20px; max-width: 30%; font-size: 10px; font-weight: 600; line-height: 1.2; pointer-events: none; }
 .od-mark { flex: none; padding: 3px 8px; border-radius: 9px; background: var(--black); color: var(--white); font-size: var(--t-note); font-style: normal; font-weight: 750; line-height: 1.25; }
 .od-mark[data-look=mine] { background: var(--white); color: var(--black); }
 .od-frames { position: absolute; left: 50%; width: 0; }
@@ -391,3 +392,8 @@
 .ms-save { z-index: 0; }
 .ms-save:active { transform: scale(.88); }
 .ms-save[aria-busy] { opacity: .5; }
+/* A town where nobody is in TAPI yet: the pin fills up when somebody waits for the place. */
+.od-voice .od-ring-pic > i { background: var(--hair); transition: background-color 200ms; }
+.od-voice[aria-pressed=true] .od-ring-pic > i { background: var(--full); }
+.od-voice[aria-busy] { opacity: .7; }
+.od-voice-yes { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 12px; background: var(--black); color: var(--white); }

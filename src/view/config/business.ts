@@ -374,7 +374,7 @@ export const WISH_LANGUAGES = {
   hr: 'Hrvatski', bg: 'Български', ru: 'Русский', be: 'Беларуская', tr: 'Türkçe', ka: 'ქართული', he: 'עברית', ar: 'العربية', hi: 'हिन्दी',
   vi: 'Tiếng Việt', zh: '中文', ja: '日本語', ko: '한국어',
 } as const satisfies Record<string, string>;
-export const WISH = { cities: 5, languages: 5, cityName: 40 } as const;
+export const WISH = { cities: 5, languages: 5, venues: 40, cityName: 40 } as const;
 
 /**
  * Is somebody born in `birthYear` already `age`? The year alone settles it except in one year of life, when the birthday

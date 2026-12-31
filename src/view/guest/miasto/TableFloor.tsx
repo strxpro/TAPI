@@ -5,7 +5,7 @@ import type { Id, Slot } from '../../api/contract';
 import { Button, feel, Icon, Pasek, Pietro, PodpisLokalu, say, Stol, TextButton, useAct, Wait } from '../../kit';
 import { open as phone } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
-import { glossary } from '../../i18n/glossary';
+import { kindText } from '../../i18n/kind';
 import { router, sheets } from '../../shell/app';
 import type { City } from './data';
 import { openVenue } from './rows';
@@ -19,7 +19,7 @@ const free = ({ state }: Slot) => state !== 'full';
 export const TableFloor = memo(function TableFloor({ city, hue, start }: { city: City; hue: number; start: Id | null }) {
   const t = useT(words);
   const f = useFormat();
-  const w = glossary[useLocale()];
+  const locale = useLocale();
   const { venues, today, town } = city;
   // The place from the first screen comes first when it takes guests.
   const tables = useMemo(() => {
@@ -63,9 +63,10 @@ export const TableFloor = memo(function TableFloor({ city, hue, start }: { city:
 
   if (!venue) {
     const calls = venues.filter(({ kind, open }) => kind === 'restaurant' && open.open).slice(0, CALLS);
+    if (!calls.length && city.listed) return null;
     return (
       <Pietro hue={hue} title={t('table')} full={false} id="table">
-        <p className="od-lead">{t('noTables')}</p>
+        <p className="od-lead">{t(city.listed ? 'tableCall' : 'noTables')}</p>
         {calls.map((one) => <button key={one.id} type="button" className="od-line" data-press="" onClick={() => { feel('dotyk'); void call(one.id); }}><PodpisLokalu venue={one} size={38} note={f.open(one.open, { timeZone: town.timezone })} /><Icon name="phone" size={19} /></button>)}
       </Pietro>
     );
@@ -78,7 +79,7 @@ export const TableFloor = memo(function TableFloor({ city, hue, start }: { city:
         <b>{slot ? f.time(slot.time) : t('pickHour')}</b>, {t('company', { count: people })}
       </Stol>
       <button type="button" className="od-line" data-press="" aria-label={t('enterNamed', { name: venue.name })} onClick={(event) => { feel('dotyk'); openVenue(venue)({ point: { x: event.clientX, y: event.clientY }, rect: event.currentTarget.getBoundingClientRect() }); }}>
-        <PodpisLokalu venue={venue} size={40} note={[w.venueKinds[venue.kind], venue.district].filter(Boolean).join(' · ')} /><Icon name="next" size={16} weight={2.6} />
+        <PodpisLokalu venue={venue} size={40} note={[kindText(venue, locale), venue.district].filter(Boolean).join(' · ')} /><Icon name="next" size={16} weight={2.6} />
       </button>
       <div className="od-hours">
         {slots.status === 'loading' ? <Wait blocks={[[1, 1, 1, 1, 1]]} height={50} />

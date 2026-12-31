@@ -133,4 +133,16 @@ describe('real places from our list', () => {
     const venue = await b.api.call('venues.get', { venueId: 'v-zamkowa' });
     assert.deepEqual([venue.saved, venue.followed], [true, true]);
   });
+
+  test('waits for a place from the list, and for no other', async () => {
+    const b = await bench();
+    await b.enter('Ania');
+    const [one] = (await b.api.call('profile.wish', { kind: 'venue', value: 'cokolwiek', wanted: true, venueId: 'v-zamkowa' }));
+    assert.deepEqual([one?.kind, one?.value, one?.venueId], ['venue', 'Zamkowa', 'v-zamkowa']);
+    await b.api.call('profile.wish', { kind: 'venue', value: 'Zamkowa', wanted: true, venueId: 'v-zamkowa' });
+    assert.equal((await b.api.call('profile.wishes')).length, 1);
+    await refusal(b.api.call('profile.wish', { kind: 'venue', value: 'Gałgan', wanted: true, venueId: 'v-galgan' }), 'not_found');
+    await refusal(b.api.call('profile.wish', { kind: 'venue', value: 'x', wanted: true }), 'not_found');
+    assert.equal((await b.api.call('profile.wish', { kind: 'venue', value: 'Zamkowa', wanted: false, venueId: 'v-zamkowa' })).length, 0);
+  });
 });

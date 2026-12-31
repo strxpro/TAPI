@@ -755,6 +755,8 @@ export interface ContactCard extends VenueContact {
   saved: boolean;
   /** „Dane podaje lokal, zmienione 5 sty”. `null` = never since it was added. */
   updatedAt: Iso | null;
+  /** Only when `listed`: the day somebody last compared the data with the source. */
+  checkedOn?: string | null;
   town?: TownRef | null;
 }
 

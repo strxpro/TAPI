@@ -25,6 +25,8 @@ export interface City {
   /** Everything in the town, the open ones first, a shut advertisement never at the front. */
   venues: readonly VenueCard[];
   hasMore: boolean;
+  /** Everything here comes from our list: nobody has a stand, rewards or stories yet. */
+  listed: boolean;
   /** Still to come and not cancelled, the soonest first. */
   events: readonly EventCard[];
   eventsKnown: boolean;
@@ -53,7 +55,7 @@ export function useCity(town: Town, active: boolean) {
   const known = events.status !== 'loading';
   const { hasMore } = venues;
   const city = useMemo<City>(
-    () => ({ town, now, today: dateKey(now, town.timezone), active, session, at, venues: list, hasMore, events: coming, eventsKnown: known, args }),
+    () => ({ town, now, today: dateKey(now, town.timezone), active, session, at, venues: list, hasMore, listed: list.length > 0 && list.every((venue) => venue.listed), events: coming, eventsKnown: known, args }),
     [town, now, active, session, at, list, hasMore, coming, known, args],
   );
   return { city, venues, district: districtOf(list) };

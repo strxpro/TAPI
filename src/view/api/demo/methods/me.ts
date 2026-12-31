@@ -9,7 +9,7 @@ import { checkTown } from '../towns';
 import { friendsOf } from '../rules/friends';
 import { isTaken } from '../rules/handles';
 import { visitsOf } from '../rules/people';
-import { eventEnd, isPublic, isVisibleEvent, maySee, venueCard, venueRef } from '../rules/venues';
+import { eventEnd, isListed, isPublic, isVisibleEvent, maySee, venueCard, venueRef } from '../rules/venues';
 import { checkNear } from './city';
 
 const THIS_PHONE = 'this';
@@ -38,7 +38,23 @@ function ensureRoom(ctx: UserCtx): void {
 
 /* ─── wishes ─── */
 
-const wishesOf = (ctx: UserCtx): Wish[] => [...ctx.db.by('wishes', 'personId', ctx.me.id)].sort(newest(({ at }) => at)).map(({ kind, value, at }) => ({ kind, value, at }));
+const wishesOf = (ctx: UserCtx): Wish[] => [...ctx.db.by('wishes', 'personId', ctx.me.id)].sort(newest(({ at }) => at)).map(({ kind, value, venueId, at }) => ({ kind, value, ...(venueId && { venueId }), at }));
+
+/** „Zaproś ten lokal”: a voice for a place from our list. Its name comes from the list, never from the phone. */
+function wishVenue(ctx: UserCtx, venueId: Id | undefined, wanted: boolean): Wish[] {
+  const venue = venueId ? ctx.db.get('venues', venueId) : null;
+  const id = `${ctx.me.id}:venue:${venueId}`;
+  // Taking the voice back works also when the place has come to TAPI or left the list in the meantime.
+  if (!wanted) ctx.db.remove('wishes', id);
+  else {
+    if (!venue || !isPublic(venue) || !isListed(venue)) return notFound();
+    if (!ctx.db.get('wishes', id)) {
+      if (ctx.db.by('wishes', 'personId', ctx.me.id).filter((row) => row.kind === 'venue').length >= WISH.venues) return overLimit('wishes', WISH.venues);
+      ctx.db.put('wishes', { id, personId: ctx.me.id, kind: 'venue', value: venue.name, venueId: venue.id, at: ctx.at });
+    }
+  }
+  return wishesOf(ctx);
+}
 
 export const me: Handlers = forUsers({
   'profile.checkHandle'(ctx, { handle }) {
@@ -60,10 +76,14 @@ export const me: Handlers = forUsers({
     };
   },
   'profile.wishes': wishesOf,
-  'profile.wish'(ctx, { kind, value, wanted, town: townId }) {
+  'profile.wish'(ctx, { kind, value, wanted, town: townId, venueId }) {
     const check = new Check();
-    check.oneOf('kind', kind, ['city', 'language'] satisfies WishKind[]);
+    check.oneOf('kind', kind, ['city', 'language', 'venue'] satisfies WishKind[]);
     check.oneOf('wanted', wanted, [true, false]);
+    if (kind === 'venue') {
+      check.done();
+      return wishVenue(ctx, venueId, wanted);
+    }
     const said = check.text('value', value, WISH.cityName, { required: true }).replace(/\s+/g, ' ');
     if (kind === 'language' && said) check.oneOf('value', said, Object.keys(WISH_LANGUAGES));
     // „Kraków 30-001”, a link or a telephone is no city.

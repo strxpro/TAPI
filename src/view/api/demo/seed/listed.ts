@@ -3,7 +3,7 @@
  * offers, stories, events, guests and opinions here either: only what the place says about itself in public, and where we read it.
  */
 import type { DietTag, L10n, Mood, Photo, PhotoCut, PhotoSource, TownRef, VenueKind, VenueTrait, WeekHours, Weekday } from '../../contract';
-import { BOOKING, COUNTRIES } from '../../../config/business';
+import { BOOKING, COUNTRIES, PLANNER } from '../../../config/business';
 import { FIRST_TOWN } from '../../towns/first';
 import { addDays, instant, iso } from '../time';
 import { venueId } from './city';
@@ -74,6 +74,15 @@ const MOODS: Partial<Record<VenueKind, Mood[]>> = {
   restaurant: ['foodie'], sweets: ['foodie', 'calm'], cafe: ['calm'], bar: ['party'], club: ['party'], culture: ['culture'],
 };
 
+/** Taken from the prices in its menu, so that a plan and a filter know what to expect. Fewer prices than this say nothing. */
+const ENOUGH = 5;
+function levelOf({ kind, menu }: ListedPlace, spend: Record<1 | 2 | 3, number>): 1 | 2 | 3 | null {
+  const prices = kind === 'culture' || kind === 'shop' ? [] : menu.flatMap(({ items }) => items.flatMap(({ price }) => price ?? [])).sort((a, b) => a - b);
+  if (prices.length < ENOUGH) return null;
+  const usual = prices[prices.length >> 1]! * 100;
+  return ([1, 2] as const).find((level) => usual <= (spend[level] + spend[(level + 1) as 2 | 3]) / 2) ?? 3;
+}
+
 function photoOf({ id, w, h, color, focal, kind, label, about, author, url, cut }: ListedPhoto, hue: number | null): Photo {
   return {
     id: `photo-${id}`, ref: PREFIX + id, width: w, height: h, color, focal, hue, about, source: { kind, label, author, url },
@@ -83,7 +92,7 @@ function photoOf({ id, w, h, color, focal, kind, label, about, author, url, cut 
 
 export const listedSeed = (town: TownRef, places: readonly ListedPlace[], pictures: Record<string, unknown>): Part => ({ today }) => {
   for (const [name, file] of Object.entries(pictures)) files.set(name, file);
-  const { timezone } = COUNTRIES[town.country];
+  const { timezone, currency } = COUNTRIES[town.country];
   // Older than any „Nowe”: the place is not new, only our list is.
   const since = iso(instant(addDays(today, -120), '10:00', timezone));
   return {
@@ -91,7 +100,7 @@ export const listedSeed = (town: TownRef, places: readonly ListedPlace[], pictur
       id: venueId(v.key), demo: true, slug: v.key, name: v.name, kind: v.kind, tagline: v.tagline, about: v.about, address: v.address, district: v.district,
       ...(town.id !== FIRST_TOWN.id && { town }), lat: v.lat, lng: v.lng, timezone, phone: v.phone, email: null, emailPublic: false,
       links: { website: v.website, instagram: v.instagram, facebook: v.facebook, googleReview: null },
-      priceLevel: null, moods: MOODS[v.kind] ?? [], traits: v.traits, updatedAt: null, photos: v.photos.map((photo) => photoOf(photo, v.hue)),
+      priceLevel: levelOf(v, PLANNER.spendIn[currency]), moods: MOODS[v.kind] ?? [], traits: v.traits, updatedAt: null, photos: v.photos.map((photo) => photoOf(photo, v.hue)),
       logo: v.logo && { id: v.logo.id, ref: PREFIX + v.logo.id, width: v.logo.w, height: v.logo.h, color: v.logo.color, focal: { x: 0.5, y: 0.5 } }, hue: v.hue,
       week: Object.fromEntries(DAYS.map((day) => [day, (v.week?.[day] ?? []).map(([open, close]) => ({ open, close }))])) as WeekHours,
       exceptions: [], closedOn: null, hidden: false, status: 'verified' as const, inReview: false, statement: null, application: null, pendingChange: null,

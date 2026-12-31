@@ -35,6 +35,8 @@ export const EventsFloor = memo(function EventsFloor({ city, hue }: { city: City
   const [chosen, setChosen] = useState<string | null>(null);
   const day = days.find(([key]) => key === chosen) ?? days[0];
   const whole = (press: Press) => router.push('guest.events', {}, press);
+  // Nobody there has a way to announce anything yet, so there is nothing to say either.
+  if (!day && city.listed) return null;
   if (!day) {
     return (
       <Pietro hue={hue} title={t('events')} full={false} id="events">

@@ -2,6 +2,8 @@
 import { memo } from 'react';
 import type { VenueCard } from '../../api/contract';
 import { feel, Icon, Kafel, Pietro } from '../../kit';
+import { TOWN } from '../../config/business';
+import { cutOf } from '../../kit/okno/picture';
 import { useT } from '../../i18n/core';
 import { router } from '../../shell/app';
 import { NO_FILTERS, want } from '../szukaj/store';
@@ -14,18 +16,23 @@ const NONE: readonly VenueCard[] = [];
 
 export const Kinds = memo(function Kinds({ city, hue }: { city: City; hue: number }) {
   const t = useT(words);
-  const shown = groupsIn(city.venues).map((group) => {
+  // A tile invites, and nobody is invited for wine: such a shop alone makes no tile. It is on the list of all places and on the map.
+  const shown = groupsIn(city.venues.filter(({ alcohol }) => !alcohol)).map((group) => {
     const here = city.venues.filter(({ kind }) => group.kinds.includes(kind));
-    return { ...group, all: here.length, open: here.filter(({ open }) => open.open).length };
+    const open = here.filter((venue) => venue.open.open).length;
+    // The church in Kraków stands in Kraków. Elsewhere culture is what the place there shows.
+    const own = group.id === 'art' && city.town.id !== TOWN.first ? here.map(({ cover }) => cutOf(cover)).find(Boolean) : null;
+    const note = open ? t('open', { count: open }) : here.some((venue) => !venue.open.open && venue.open.why === 'no_hours') ? t('places', { count: here.length }) : t('shut');
+    return { ...group, thing: own ?? group.thing, all: here.length, open, note, dim: note === t('shut') };
   });
   const name = city.session?.me?.name?.split(' ')[0];
   const all = t('places', { count: city.venues.length }).replace(/\d+/, (n) => (city.hasMore ? `${n}+` : n));
   return (
     <Pietro hue={hue} title={name ? t('wantNamed', { name }) : t('want')} full={false} id="kinds">
       <div className="od-kinds" data-odd={shown.length % 2 || undefined}>
-        {shown.map(({ id, kinds, hue: colour, thing, all, open }) => (
-          <div key={id}><Kafel title={t(id)} note={open ? t('open', { count: open }) : t('shut')} dim={!open} hue={colour} field="full" look="rzecz" photo={null} cut={thing} kind={kinds[0]} height={148}
-            label={`${t(id)}, ${open ? t('open', { count: open }) : t('shut')}, ${t('places', { count: all })}`}
+        {shown.map(({ id, kinds, hue: colour, thing, all, open, note, dim }) => (
+          <div key={id}><Kafel title={t(id)} note={note} dim={dim} hue={colour} field="full" look="rzecz" photo={null} cut={thing} kind={kinds[0]} height={148}
+            label={[t(id), note, open ? t('places', { count: all }) : null].filter(Boolean).join(', ')}
             onPress={() => {
               feel('wybor');
               want({ ...NO_FILTERS, q: '', kinds });

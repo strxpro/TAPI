@@ -8,6 +8,7 @@ import type { VenueCard } from '../../api/contract';
 import { feel, Nazwa, Okno, PIN, pressOf, ZnakLokalu } from '../../kit';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
+import { kindText } from '../../i18n/kind';
 import { clamp, onDraw, rubber, Spring, SPRINGS, useDrag, wake } from '../../motion';
 import { pinPath } from '../../kit/okno/shape';
 import type { PieceHandle } from '../../map';
@@ -61,6 +62,7 @@ export interface TopProps {
 export const Top = memo(function Top({ city, room, start, onVenue }: TopProps) {
   const { venues } = city;
   const t = useT(words);
+  const f = useFormat();
   const geo = useMemo(() => layOut(room), [room]);
   const first = Math.max(0, venues.findIndex(({ id }) => id === start));
   const [pos] = useState(() => new Spring(first, SPRINGS.swipe));
@@ -189,6 +191,7 @@ export const Top = memo(function Top({ city, room, start, onVenue }: TopProps) {
           ))}
         </div>
       </div>
+      {venue.cover?.source ? <small className="od-source" style={{ top: geo.pin.y + geo.pin.h - 16 }}>{f.pick(venue.cover.source.label)}</small> : null}
       <div className="od-hidden" role="status">{venue.name}</div>
       {/* The same way for a keyboard and a screen reader. */}
       <button type="button" className="od-hidden" onClick={() => go(now - 1)} disabled={now === 0}>{t('back')}</button>
@@ -201,15 +204,16 @@ export const Top = memo(function Top({ city, room, start, onVenue }: TopProps) {
 function Who({ venue, size }: { venue: VenueCard; size: number }) {
   const t = useT(words);
   const f = useFormat();
-  const w = glossary[useLocale()];
+  const locale = useLocale();
+  const w = glossary[locale];
   const warm = f.pick(venue.tagline).trim();
-  const kind = w.venueKinds[venue.kind];
+  const kind = kindText(venue, locale);
   return (
     <p className="od-who">
       <ZnakLokalu venue={venue} size={size} />
       <span>
         <b>{warm || kind}</b>
-        <small>{[warm ? kind : null, venue.open.open || venue.open.why === 'no_hours' ? null : t('shut')].filter(Boolean).join(', ')}{venue.sponsored ? <i className="od-mark">{w.legal.ad}</i> : null}</small>
+        <small>{[warm ? kind : null, venue.open.open || venue.open.why === 'no_hours' ? null : t('shut')].filter(Boolean).join(', ')}{venue.sponsored ? <i className="od-mark">{w.legal.ad}</i> : null}{venue.sample ? <i className="od-mark" data-look="mine">{t('example')}</i> : null}</small>
       </span>
     </p>
   );

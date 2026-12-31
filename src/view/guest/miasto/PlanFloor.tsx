@@ -154,7 +154,7 @@ function Money({ stops, times, whole, left, money, busy }: { stops: readonly Pla
   const over = left !== null && left < 0;
   return (
     <div className="od-money" data-busy={busy || undefined}>
-      <p><b>{t('spent', { sum: money(known) })}</b>{left === null ? null : <span>{t(over ? 'over' : 'left', { sum: money(Math.abs(left)) })}</span>}</p>
+      <p><b>{paid.length ? t('spent', { sum: money(known) }) : t('askPrice')}</b>{left === null || !paid.length ? null : <span>{t(over ? 'over' : 'left', { sum: money(Math.abs(left)) })}</span>}</p>
       <div className="od-money-bar" role="img" aria-label={[...paid.map(({ place, costGrosze }) => `${f.pick(place.name)}: ${money((costGrosze ?? 0) * times)}`), left !== null && left > 0 ? t('left', { sum: money(left) }) : null].filter(Boolean).join(', ')}>
         {paid.map(({ place, costGrosze }) => {
           const part = ((costGrosze ?? 0) * times) / all;

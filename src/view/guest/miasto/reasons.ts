@@ -54,7 +54,7 @@ export interface Facts {
  * „ocena 4,8” says nothing. A paid place is not a recommendation, so it is never here.
  */
 export function pickOut(venues: readonly VenueCard[], facts: Facts, most: number): Pick[] {
-  const all = venues.filter((venue) => venue.open.open && !venue.sponsored && !venue.mine).map((venue) => ({ venue, reasons: reasonsFor(venue, facts) })).filter(({ reasons }) => reasons.length > 0);
+  const all = venues.filter((venue) => venue.open.open && !venue.sponsored && !venue.mine && !venue.alcohol).map((venue) => ({ venue, reasons: reasonsFor(venue, facts) })).filter(({ reasons }) => reasons.length > 0);
   const said = new Map<Reason['why'], number>();
   const picked: Pick[] = [];
   while (picked.length < most && all.length) {

@@ -3,6 +3,8 @@ import { defineCopy } from '../../i18n/core';
 /** The floors of „Odkrywaj”, from the town at the top to the way back up. What other screens say as well stays in copy.ts. */
 export const words = defineCopy({
   pl: {
+    openTill: 'Do {time}', opensFrom: 'Od {time}', example: 'Przykład', tableCall: 'Stolik weźmiesz tu przez telefon.', cardsListed: 'Z publicznych danych, sprawdzone {date}.',
+    invite: 'Zaproś do TAPI', inviteText: 'Tych lokali jeszcze z nami nie ma. Stuknij w te, na które czekasz.', inviteNamed: 'Zaproś: {name}', invitedNamed: 'Zaproszone: {name}', invited: 'Czekasz',
     bookOnline: 'Zarezerwuj online', savedEvent: 'Zapisane. Przypomnimy dzień wcześniej.', openAtTitle: 'Otwarte o {time}', noEventsIn: 'W dzielnicy {district} nic teraz nie ma w kalendarzu.', wholeTown: 'Pokaż całe miasto', noneAt: 'O tej porze nikt nie podał, że ma otwarte.',
     less: 'Mniej',
     mapFold: 'Zwiń mapę', mapUnfold: 'Rozwiń mapę',
@@ -54,6 +56,8 @@ export const words = defineCopy({
     placesTitle: 'Miejsca', filter: 'Filtry', range: 'Zasięg', rangeAll: 'Całe miasto', off: 'Wyłącz: {name}', openNow: 'Otwarte teraz', withOffer: 'Z nagrodą', cheap: 'Do {dots}', savedSay: 'Zapisano w twojej liście.', savedSee: 'Zobacz', unsaved: 'Usunięto z zapisanych.',
   },
   en: {
+    openTill: 'Till {time}', opensFrom: 'From {time}', example: 'Example', tableCall: 'Here you get a table by phone.', cardsListed: 'From public data, checked {date}.',
+    invite: 'Invite to TAPI', inviteText: 'These places are not with us yet. Tap the ones you are waiting for.', inviteNamed: 'Invite: {name}', invitedNamed: 'Invited: {name}', invited: 'You are waiting',
     bookOnline: 'Book online', savedEvent: 'Saved. We’ll remind you the day before.', openAtTitle: 'Open at {time}', noEventsIn: 'Nothing in the calendar for {district} right now.', wholeTown: 'Show the whole town', noneAt: 'Nobody says they are open at that hour.',
     less: 'Fewer',
     mapFold: 'Fold the map', mapUnfold: 'Unfold the map',
@@ -92,6 +96,8 @@ export const words = defineCopy({
     placesTitle: 'Places', filter: 'Filters', range: 'Range', rangeAll: 'Whole town', off: 'Turn off: {name}', openNow: 'Open now', withOffer: 'With a reward', cheap: 'Up to {dots}', savedSay: 'Saved to your list.', savedSee: 'See it', unsaved: 'Removed from saved.',
   },
   it: {
+    openTill: 'Fino alle {time}', opensFrom: 'Dalle {time}', example: 'Esempio', tableCall: 'Qui il tavolo si prenota al telefono.', cardsListed: 'Da dati pubblici, controllati il {date}.',
+    invite: 'Invita su TAPI', inviteText: 'Questi locali non sono ancora con noi. Tocca quelli che aspetti.', inviteNamed: 'Invita: {name}', invitedNamed: 'Invitato: {name}', invited: 'Lo aspetti',
     bookOnline: 'Prenota online', savedEvent: 'Salvato. Te lo ricordiamo il giorno prima.', openAtTitle: 'Aperti alle {time}', noEventsIn: 'Per ora in zona {district} non c’è niente in programma.', wholeTown: 'Mostra tutta la città', noneAt: 'A quell’ora nessuno risulta aperto.',
     less: 'Meno',
     mapFold: 'Chiudi la mappa', mapUnfold: 'Apri la mappa',

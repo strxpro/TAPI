@@ -3,7 +3,7 @@
  * floor after floor: what one feels like, what goes on now, stories, a plan, events, a table and cards of the businesses.
  * The first screen is built at once, the floors one by one after it.
  */
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useProblem, useTown } from '../../api';
 import type { Town, VenueCard } from '../../api/contract';
 import { Offline, Pietra, Pietro, Problem, Screen, Wait } from '../../kit';
@@ -59,6 +59,11 @@ function OfTown({ town, entryKey, active }: ScreenProps<'guest.city'> & { town: 
   const day = new Intl.DateTimeFormat(f.locale, { weekday: 'short', timeZone: town.timezone }).format(city.now).replace('.', '');
   const note = old ? t('asOf', { time: f.time(old) }) : [`${day}, ${f.time(new Date(city.now).toISOString())}`, district].filter(Boolean).join(' · ');
   const full = city.venues.length > 0;
+  // The first screen praises, so a place that lives from alcohol is not in it. The list, the map and the search have it.
+  const lead = useMemo(() => {
+    const praised = city.venues.filter(({ alcohol }) => !alcohol);
+    return praised.length && praised.length < city.venues.length ? { ...city, venues: praised } : city;
+  }, [city]);
   return (
     <div className="od">
       <Screen scroll scrollRef={box} className="od-screen">
@@ -67,7 +72,7 @@ function OfTown({ town, entryKey, active }: ScreenProps<'guest.city'> & { town: 
             {venues.status === 'loading' || !room ? <Bones /> : venues.status === 'error' ? (
               venues.error.code === 'offline' ? <Offline onAgain={venues.refetch} /> : <Problem onAgain={venues.refetch}>{problem?.body}</Problem>
             ) : full ? (
-              <Top city={city} room={room} start={middle.get(town.id) ?? null} onVenue={onVenue} />
+              <Top city={lead} room={room} start={middle.get(town.id) ?? null} onVenue={onVenue} />
             ) : <Suspense fallback={<Wait rows={3} />}><Quiet city={city} /></Suspense>}
           </Pietro>
           {full && room ? <After><Floors city={city} room={room} venue={venue} box={box} onTop={toTop} /></After> : null}

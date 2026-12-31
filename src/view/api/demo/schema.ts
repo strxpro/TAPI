@@ -440,6 +440,7 @@ export interface WishRow extends Row {
   value: string;
   /** Chosen from the list. */
   town?: Id;
+  venueId?: Id;
   at: Iso;
 }
 /** id = the code. */

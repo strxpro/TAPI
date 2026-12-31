@@ -6,6 +6,7 @@ import { useFormat, useT } from '../../i18n/core';
 import { router, sheets } from '../../shell/app';
 import { barwa } from '../../theme';
 import type { City } from './data';
+import { Invite } from './Invite';
 import { newestMoment, newestPhoto, useCircles, useRings } from './told';
 import { isSeen, useSeen } from './seen';
 import { words } from './words';
@@ -20,6 +21,7 @@ export const Rings = memo(function Rings({ city, hue }: { city: City; hue: numbe
   const rings = useRings(city);
   const { mine, friends, signedIn } = useCircles(city);
   const none = !rings.length && !friends.length && !mine;
+  if (none && city.listed) return <Invite city={city} hue={hue} />;
   return (
     <Pietro hue={hue} title={t('stories')} full={false} id="stories">
       {none ? <p className="od-lead">{t('storiesNone')}</p> : (

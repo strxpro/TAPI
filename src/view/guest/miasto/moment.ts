@@ -15,6 +15,16 @@ export function openAt({ open }: Pick<VenueCard, 'open'>, at: number, now: numbe
   return at < Date.parse(open.opensAt) + SAFE_MS || null;
 }
 
+export interface Till { venue: VenueCard; at: string }
+/** Two facts for a town where nobody has a reward or an event: who is open the longest, and who shuts first (or, when nobody does, opens next). */
+export function edgesAt(venues: readonly VenueCard[], at: number, now: number): { last: Till | null; next: (Till & { opens: boolean }) | null } {
+  const till = venues.flatMap((venue) => (openAt(venue, at, now) === true && venue.open.open && venue.open.closesAt ? [{ venue, at: venue.open.closesAt }] : [])).sort((a, b) => (a.at < b.at ? -1 : 1));
+  const from = venues.flatMap((venue) => (!venue.open.open && venue.open.opensAt && Date.parse(venue.open.opensAt) > at ? [{ venue, at: venue.open.opensAt }] : [])).sort((a, b) => (a.at < b.at ? -1 : 1));
+  const last = till.at(-1) ?? null;
+  const first = till[0];
+  return { last, next: first && last && first.at < last.at ? { ...first, opens: false } : from[0] ? { ...from[0], opens: true } : null };
+}
+
 export interface Count { sure: number; more: boolean }
 export function countOpen(venues: readonly VenueCard[], at: number, now: number): Count {
   const all = venues.map((venue) => openAt(venue, at, now));

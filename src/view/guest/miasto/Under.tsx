@@ -7,7 +7,7 @@ import { metresBetween } from '../../api';
 import type { Town, VenueCard } from '../../api/contract';
 import { feel, Icon, PodpisLokalu, pressOf, ZnakLokalu } from '../../kit';
 import { useFormat, useLocale, useT } from '../../i18n/core';
-import { glossary } from '../../i18n/glossary';
+import { kindText } from '../../i18n/kind';
 import { cityOf, MapPiece, type MapPin, type PieceHandle, type PieceStage, type PinState } from '../../map';
 import { clamp, lerp, onDraw, smooth, type Spring } from '../../motion';
 import { onBack } from '../../feel/bridge';
@@ -48,7 +48,6 @@ export const Under = memo(function Under({ city, room, at, y, height, tip, chose
   const t = useT(words);
   const f = useFormat();
   const locale = useLocale();
-  const w = glossary[locale];
   const { venues, town, active } = city;
   const theme = useLook();
   const host = useRef<HTMLDivElement>(null);
@@ -158,7 +157,7 @@ export const Under = memo(function Under({ city, room, at, y, height, tip, chose
               {nearest.map((venue) => (
                 <li key={venue.id} data-on={venue.id === chosen.id || undefined} {...barwa(venue)}>
                   <button type="button" data-press="" aria-pressed={venue.id === chosen.id} onClick={() => go(venue.id)}>
-                    <PodpisLokalu venue={venue} size={44} note={[city.at || venue.id !== chosen.id ? f.distance(metresBetween(from, venue)) : w.venueKinds[venue.kind], f.open(venue.open, { timeZone: town.timezone })].join(' · ')} />
+                    <PodpisLokalu venue={venue} size={44} note={[city.at || venue.id !== chosen.id ? f.distance(metresBetween(from, venue)) : kindText(venue, locale), f.open(venue.open, { timeZone: town.timezone })].join(' · ')} />
                   </button>
                   <button type="button" className="od-in" data-press="" aria-label={t('enterNamed', { name: venue.name })} onClick={(event) => { feel('rosnie'); openVenue(venue)(pressOf(event, event.currentTarget)); }}><Icon name="next" size={18} weight={2.6} /></button>
                 </li>

@@ -5,7 +5,7 @@ import { makeLink, type ContactCard, type VenueLinks } from '../../api/contract'
 import { Button, Pietro, Talia, say, type Karta, type KartaAct } from '../../kit';
 import { open as phone, shareContact } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
-import { glossary } from '../../i18n/glossary';
+import { kindText } from '../../i18n/kind';
 import { router, sheets } from '../../shell/app';
 import type { City } from './data';
 import { words } from './words';
@@ -15,13 +15,13 @@ const siteOf = ({ website, facebook }: VenueLinks) => website ?? facebook;
 export const Cards = memo(function Cards({ city, hue }: { city: City; hue: number }) {
   const t = useT(words);
   const f = useFormat();
-  const w = glossary[useLocale()];
+  const locale = useLocale();
   const all = useQuery('venues.cards', { ...city.args, limit: 30 }, { keepPrevious: true });
   const cards = all.data?.cards;
   const byId = useMemo(() => new Map((cards ?? []).map((card) => [card.id, card])), [cards]);
   const deck = useMemo<Karta[]>(() => (cards ?? []).map((card) => ({
-    id: card.id, name: card.name, what: w.venueKinds[card.kind], street: card.address.split(',')[0]!, picture: card.cover, kind: card.kind, hue: card, logo: card.logo ?? null, phone: card.phone && spaced(card.phone),
-  })), [cards, w]);
+    id: card.id, name: card.name, what: kindText(card, locale), street: card.address.split(',')[0]!, picture: card.cover, kind: card.kind, hue: card, logo: card.logo ?? null, phone: card.phone && spaced(card.phone),
+  })), [cards, locale]);
   const [top, setTop] = useState<string | null>(null);
   const first = byId.get(top ?? '') ?? cards?.[0];
   const of = (card: Karta): ContactCard => byId.get(card.id)!;
@@ -37,7 +37,7 @@ export const Cards = memo(function Cards({ city, hue }: { city: City; hue: numbe
   if (!deck.length) return all.status === 'ready' ? null : <Pietro hue={hue} title={t('cards')} full={false} id="cards"><p className="od-lead">{t('building')}</p></Pietro>;
   return (
     <Pietro hue={hue} title={t('cards')} full={false} id="cards">
-      <Talia cards={deck} label={t('cards')} note={first?.updatedAt ? t('cardsGiven', { date: f.date(first.updatedAt, 'short') }) : t('cardsNote')} onTop={setTop}
+      <Talia cards={deck} label={t('cards')} note={first?.listed ? t('cardsListed', { date: first.checkedOn ? f.date(first.checkedOn, 'short') : '' }) : first?.updatedAt ? t('cardsGiven', { date: f.date(first.updatedAt, 'short') }) : t('cardsNote')} onTop={setTop}
         onCall={(card) => void phone.phone(of(card).phone ?? '').catch(() => say(t('callFailed'), { urgent: true }))}
         acts={acts} onSave={(card) => shareContact(of(card), { page: makeLink('venue', of(card).slug), ...(of(card).updatedAt && { note: t('cardsGiven', { date: f.date(of(card).updatedAt!, 'short') }) }) })} />
       {first ? <div className="od-do"><Button look="soft" arrow onPress={(press) => router.push('guest.venue', { venueId: first.id }, press)}>{t('enterNamed', { name: first.name })}</Button></div> : null}

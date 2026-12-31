@@ -7,6 +7,7 @@ import { cutOf } from '../../kit/okno/picture';
 import { calm } from '../../motion';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
+import { kindText } from '../../i18n/kind';
 import { router, sheets, useScroll } from '../../shell/app';
 import { useLight } from '../../shell/light';
 import type { ScreenProps } from '../../shell/routes';
@@ -127,7 +128,8 @@ function Place({ venue, turn }: { venue: VenueCard; turn: number }) {
   const t = useT(copy);
   const o = useT(words);
   const f = useFormat();
-  const w = glossary[useLocale()];
+  const locale = useLocale();
+  const w = glossary[locale];
   const save = useSave('venue', venue);
   const card = useRef<HTMLDivElement>(null);
   const open = f.open(venue.open);
@@ -139,7 +141,7 @@ function Place({ venue, turn }: { venue: VenueCard; turn: number }) {
   return (
     <li className="k-rise" style={{ '--turn': Math.min(turn, 8) } as CSSProperties}>
       <div ref={card} className="ms-card" data-morph={`venue-${venue.id}`} data-shut={!venue.open.open || undefined} {...barwa(venue)}>
-      <button type="button" className="ms-in" data-press="" aria-label={[venue.name, mark, w.venueKinds[venue.kind], open, rating ? o('whyRated', { rating }) : null, away ?? venue.district, online].filter(Boolean).join(', ')} onClick={(event) => { feel('rosnie'); openVenue(venue)(pressOf(event, card.current ?? event.currentTarget, `venue-${venue.id}`)); }}>
+      <button type="button" className="ms-in" data-press="" aria-label={[venue.name, mark, kindText(venue, locale), open, rating ? o('whyRated', { rating }) : null, away ?? venue.district, online].filter(Boolean).join(', ')} onClick={(event) => { feel('rosnie'); openVenue(venue)(pressOf(event, card.current ?? event.currentTarget, `venue-${venue.id}`)); }}>
         <span className="ms-pic" data-thing={cut || !venue.cover ? '' : undefined}>
           {cut || !venue.cover ? <Wycinek cut={cut} kind={venue.kind} size={118} /> : <Photo photo={venue.cover} />}
         </span>
@@ -150,7 +152,7 @@ function Place({ venue, turn }: { venue: VenueCard; turn: number }) {
           <span>{open}</span>
           <span className="ms-more">
             {rating ? <em><Icon name="star" size={13} filled />{rating}</em> : null}
-            <span>{away ?? venue.district ?? w.venueKinds[venue.kind]}</span>
+            <span>{away ?? venue.district ?? kindText(venue, locale)}</span>
             {venue.priceLevel ? <span aria-hidden="true">{'•'.repeat(venue.priceLevel)}</span> : null}
           </span>
           {online ? <i>{online}</i> : null}

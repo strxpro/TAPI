@@ -2,18 +2,20 @@
  * „Teraz w mieście”: four unequal fields around a pin with the hour. A finger on a field gives it more room and takes it from the
  * others. The pin pulled sideways moves the hour, and all four say what will be then; a tap brings the present back.
  */
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type KeyboardEvent, type PointerEvent } from 'react';
 import { useQuery } from '../../api';
+import type { VenueCard } from '../../api/contract';
 import { feel, Icon, Photo, Pietro, PIN, PinShape, say, Wycinek, type Press } from '../../kit';
 import { cutOf } from '../../kit/okno/picture';
 import { THINGS } from '../../kit/samples';
 import { calm, clamp, onDraw, Spring, SPRINGS, wake } from '../../motion';
 import { useFormat, useT } from '../../i18n/core';
 import { router } from '../../shell/app';
+import { barwa } from '../../theme';
 import type { Room, City } from './data';
 import { openEvent } from './known';
-import { countOpen, isoOf, nextAt, rewardAt } from './moment';
-import { isOn } from './rows';
+import { countOpen, edgesAt, isoOf, nextAt, rewardAt } from './moment';
+import { isOn, openVenue } from './rows';
 import { newestPhoto, useRings } from './told';
 import { words } from './words';
 
@@ -49,7 +51,12 @@ export const Now = memo(function Now({ city, room, hue }: { city: City; room: Ro
   const byId = useMemo(() => new Map(venues.map((venue) => [venue.id, venue])), [venues]);
   const rewards = useMemo(() => (offers.data?.items ?? []).filter((offer) => rewardAt(offer, byId, at, now, town.timezone)), [offers.data, byId, at, now, town.timezone]);
   const event = useMemo(() => nextAt(events, at), [events, at]);
-  const wall = venues.find((venue) => venue.cover && !cutOf(venue.cover))?.cover ?? venues[0]?.cover ?? null;
+  // A shop with wine is counted and stands on the map. It never stands here as a picture.
+  const plain = useMemo(() => venues.filter(({ alcohol }) => !alcohol), [venues]);
+  const wall = plain.find((venue) => venue.cover && !cutOf(venue.cover))?.cover ?? plain[0]?.cover ?? null;
+  const edges = useMemo(() => edgesAt(plain, at, now), [plain, at, now]);
+  const longest = !offers.data?.items.length ? edges.last : null;
+  const first = !events.length ? edges.next : null;
   const story = rings.length ? newestPhoto(rings[0]!) : null;
   const eventWord = !event ? t('nothingNext')
     : isOn(event, at) ? (event.endsAt ? t('goesTill', { time: Date.parse(event.endsAt) - at > 86_400_000 ? f.date(event.endsAt, 'short') : f.time(event.endsAt) }) : t('goesOn'))
@@ -200,17 +207,19 @@ export const Now = memo(function Now({ city, room, hue }: { city: City; room: Ro
           <span data-part="word" className="od-word"><b className="od-big">{many}</b><em>{t('openLabel', { count: open.sure })}</em></span>
         </button>
         <button {...field(1, rings.length ? `${t('stories')}: ${rings.length}` : t('mapOpen'), (el) => (rings.length ? router.push('guest.stories', { venueId: rings[0]!.venue.id }, press(el, `story-${rings[0]!.venue.id}`)) : router.select('guest.map')))}>
-          <span data-part="photo" style={{ width: width * 0.5, height: height * 0.62 }}><Photo photo={story ?? venues.find(({ cover }) => cover && cover !== wall)?.cover ?? null} /></span>
+          <span data-part="photo" style={{ width: width * 0.5, height: height * 0.62 }}><Photo photo={story ?? plain.find(({ cover }) => cover && cover !== wall)?.cover ?? null} /></span>
           <span data-part="word" className="od-word" data-end=""><em>{rings.length ? t('stories') : t('mapWord')}</em></span>
         </button>
-        <button {...field(2, rewards.length ? t('rewards', { count: rewards.length }) : t('noRewards'), () => router.push('guest.coupons'))}>
+        {longest ? <Edge {...field(2, `${longest.venue.name}: ${t('openTill', { time: f.time(longest.at) })}`, (el) => openVenue(longest.venue)(press(el, `venue-${longest.venue.id}`)))} venue={longest.venue} size={120}>{t('openTill', { time: f.time(longest.at) })}</Edge>
+        : <button {...field(2, rewards.length ? t('rewards', { count: rewards.length }) : t('noRewards'), () => router.push('guest.coupons'))}>
           <span data-part="thing"><Wycinek cut={cutOf(rewards.find((offer) => cutOf(offer.photo))?.photo ?? null) ?? THINGS.kawa} size={112} /></span>
           <span data-part="word" className="od-word"><em>{rewards.length ? t('rewards', { count: rewards.length }) : t('noRewards')}</em></span>
-        </button>
-        <button {...field(3, event ? `${eventWord}, ${f.pick(event.title)}` : t('whole'), (el) => (event ? openEvent(event)(press(el, `event-${event.id}`)) : router.push('guest.events')))}>
+        </button>}
+        {first ? <Edge {...field(3, `${first.venue.name}: ${t(first.opens ? 'opensFrom' : 'openTill', { time: f.time(first.at) })}`, (el) => openVenue(first.venue)(press(el, `venue-${first.venue.id}`)))} venue={first.venue} size={150} end>{t(first.opens ? 'opensFrom' : 'openTill', { time: f.time(first.at) })}</Edge>
+        : <button {...field(3, event ? `${eventWord}, ${f.pick(event.title)}` : t('whole'), (el) => (event ? openEvent(event)(press(el, `event-${event.id}`)) : router.push('guest.events')))}>
           {event && !eventCut ? <span data-part="photo" style={{ width: width * 0.8, height: height * 0.6 }}><Photo photo={event.cover ?? event.venue?.cover ?? null} /></span> : <span data-part="thing"><Wycinek cut={eventCut ?? THINGS.latarnia} size={140} /></span>}
           <span data-part="word" className="od-word" data-end=""><em>{eventWord}</em>{event ? <small>{f.pick(event.title)}</small> : null}</span>
-        </button>
+        </button>}
         <button ref={knob} type="button" className="od-hour" role="slider" aria-label={t('dial')} aria-valuemin={0} aria-valuemax={AHEAD * 2} aria-valuenow={step} aria-valuetext={time} data-moved={step ? '' : undefined} style={{ width: HOLE_W, height: HOLE_W * PIN }}
           onKeyDown={keys}
           onPointerDown={(event) => {
@@ -227,4 +236,13 @@ export const Now = memo(function Now({ city, room, hue }: { city: City; room: Ro
     </Pietro>
   );
 });
+/** A field that says until when a place is open. It wears the colour of the place. */
+function Edge({ venue, size, end, children, ref, ...rest }: ComponentProps<'button'> & { venue: VenueCard; size: number; end?: boolean; children: string }) {
+  return (
+    <button ref={ref} {...rest} {...barwa(venue)}>
+      <span data-part="thing"><Wycinek cut={cutOf(venue.cover) ?? THINGS.latarnia} size={size} /></span>
+      <span data-part="word" className="od-word" data-end={end ? '' : undefined}><em>{children}</em><small>{venue.name}</small></span>
+    </button>
+  );
+}
 const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);

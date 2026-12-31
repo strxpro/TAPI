@@ -268,7 +268,7 @@ export const isReachable = (venue: VenueRow): boolean => {
 };
 export const contactCard = (ctx: Ctx, venue: VenueRow, near?: LatLng): ContactCard => ({
   ...venueContact(venue), tagline: venue.tagline, district: venue.district, town: townHere(venue), open: openState(venue, ctx.now), distanceM: near ? Math.round(distanceM(near, venue)) : null,
-  email: guestEmail(venue), links: linksOf(venue), saved: isSaved(ctx, 'venue', venue.id), updatedAt: venue.updatedAt ?? null,
+  email: guestEmail(venue), links: linksOf(venue), saved: isSaved(ctx, 'venue', venue.id), updatedAt: venue.updatedAt ?? null, checkedOn: venue.listing?.checkedOn ?? null,
 });
 
 export function ratingOf(ctx: Ctx, venueId: Id): VenueCard['rating'] {
