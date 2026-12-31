@@ -191,3 +191,13 @@ Pliki `0034` (tabele), `0035` (funkcje) i `0036` (liczby). Zachowanie: `docs/KON
 - `npm run test:db` sprawdza całą bazę na komputerze programisty, na pustym PostgreSQL, nigdy na prawdziwym projekcie.
 
 Sprawdzone na zwykłym PostgreSQL 16 z atrapą Supabase: wgranie wszystkich migracji poleceniem `db push` (Supabase CLI 3.8), także na bazę ze starymi plikami 0001–0005, reguły zdjęć, zegar i funkcje. Rozmowy: 200 rozmów i 50 tysięcy wiadomości jednej osoby, lista w kilkadziesiąt milisekund. Nie sprawdzone na działającym projekcie Supabase: rozmowy i ich pliki, `config push`, wgranie funkcji, prawdziwa poczta.
+
+## 14. Lokale z listy
+
+Plik `0040`. Trzy kolumny w `venues`: `listing` (skąd i kiedy to wiemy; null = zwykły lokal), `kind_name` (własne słowo na rodzaj, na przykład „Restauracja i pizzeria”) i `alcohol`. Zachowanie: `docs/KONTRAKT.md`, „Lokal z listy”.
+
+- Wpisuje je tylko admin, przez `api_admin_venues_save_listed`. Każde pole jest sprawdzane od nowa, bo plik przychodzi z czyjegoś komputera.
+- Na prawdziwym serwerze lista jest na początku pusta. Lokale wstawia się w panelu: Lokale, plus, „Z pliku”, a w nim po kolei `src/view/assets/lokale/skoczow.json`, `krakow.json` i `santa-teresa-gallura.json`. Zdjęcia nie idą z plikiem.
+- `town` ustawia wyzwalacz z pinezki, a plik może to poprawić. Gdy właściciel przejmie lokal i przesunie pinezkę, znów decyduje pinezka.
+- `private.tell_towns()` i `private.tell_curious()` pomijają te lokale: nikt nie dostanie wieści „TAPI już u Ciebie jest”, dopóki nie ma tam prawdziwego uczestnika.
+- Sprawdzenie: `npm run test:db -- katalog`, `npm test -- backend/miasto-zgodnosc demo`, w telefonie `npm run e2e -- skoczow`.
