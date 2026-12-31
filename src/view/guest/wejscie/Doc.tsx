@@ -1,5 +1,6 @@
 /** A legal text inside the sheet: it opens without a connection, and what was typed before is still there after. */
 import { useLayoutEffect, useRef } from 'react';
+import { useSession } from '../../api';
 import { Button, SheetHead, Text } from '../../kit';
 import { useLocale, useT } from '../../i18n/core';
 import { getLegalDoc, isTable, legalParts, type Block as LegalBlock, type DocId } from '../../legal';
@@ -24,7 +25,7 @@ function Paragraph({ block }: { block: LegalBlock }) {
 export function Doc({ id, onBack }: { id: DocId; onBack(): void }) {
   const t = useT(copy);
   const locale = useLocale();
-  const doc = getLegalDoc(id, locale);
+  const doc = getLegalDoc(id, locale, undefined, { google: useSession()?.flags.google === true });
   const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const scroller = box.current?.closest('.sheet-body');

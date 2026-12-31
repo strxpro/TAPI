@@ -147,7 +147,7 @@ function Me({ session, active, own }: { session: Session; active: boolean; own: 
           )}
         </span>
       </button>
-      {own ? <button type="button" className="ty-edit" aria-label={t('editMe')} data-press="" onClick={() => { feel('dotyk'); sheets.open('profile'); }}><Icon name="edit" size={19} weight={2.4} /></button> : null}
+      {own ? <button type="button" className="ty-edit" aria-label={t('editMe')} data-press="" onClick={() => { feel('dotyk'); sheets.open('my-data'); }}><Icon name="edit" size={19} weight={2.4} /></button> : null}
       {weeks > 0 ? (
         <button type="button" className="ty-streak" {...barwa(125)} data-press="" aria-label={t('weeks', { count: weeks })} onClick={() => enter('level')}>
           <b>{weeks}</b><small>{t('weekWord', { count: weeks })}</small>

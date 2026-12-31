@@ -168,7 +168,7 @@ select pg_temp.ok('kolejności', jsonb_path_query_array(pg_temp.call(null, 'venu
 select pg_temp.ok('blisko bez miejsca', r #>> '{details,fields,near}' = 'required', r) from pg_temp.call(null, 'venues.list', '{"sort":"near"}') r;
 select pg_temp.ok('strony się nie powtarzają', a #>> '{items,0,id}' = 't-vip' and b #>> '{items,0,id}' = 't-otwarty', b)
   from pg_temp.call(null, 'venues.list', '{"limit":1}') a, lateral pg_temp.call(null, 'venues.list', jsonb_build_object('limit', 1, 'cursor', a ->> 'cursor')) b;
-select pg_temp.ok('venues.pins', jsonb_array_length(r) = 3 and pg_temp.keys(r -> 0) = 'cover district followed hue id isNew kind lat listed lng logo name offer open rating sample saved sponsored traits visited'
+select pg_temp.ok('venues.pins', jsonb_array_length(r) = 3 and pg_temp.keys(r -> 0) = 'cover district followed hue id isNew kind lat listed lng logo name offer open rating sample saved sponsored traits visited why'
   and jsonb_path_query_array(r, '$[*] ? (@.visited == true).id') = '["t-otwarty"]' and jsonb_path_query_array(r, '$[*] ? (@.open == true).id') = '["t-otwarty","t-vip"]', r) from pg_temp.call(:bartek, 'venues.pins') r;
 select pg_temp.ok('venues.get po adresie', r ->> 'id' = 't-otwarty' and r -> 'hasMenu' = 'true' and r #>> '{booking,maxParty}' = '8' and jsonb_array_length(r -> 'offers') = 1 and jsonb_array_length(r -> 'events') = 1
   and r -> 'preview' = 'false' and r #> '{my,canReview}' = 'true' and r #>> '{my,review,author}' = 'Bartek' and r #>> '{my,nextTapAt}' is not null
