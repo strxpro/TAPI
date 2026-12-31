@@ -67,7 +67,7 @@
 .pt-ladder em { font-style: normal; font-size: .9375rem; font-weight: 800; }
 
 .pt-ways { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.pt-ways > li { display: grid; grid-template-columns: 112px 1fr; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 19px; background: var(--full); color: var(--onfull); }
+.pt-ways > li { display: grid; grid-template-columns: 7.4rem 1fr; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 19px; background: var(--full); color: var(--onfull); }
 .pt-ways > li > b { font-family: var(--font-head); font-size: 2.125rem; font-weight: 900; letter-spacing: -.045em; line-height: 1; white-space: nowrap; }
 .pt-ways > li:last-child > b { font-size: 1.5rem; }
 .pt-ways span > b { display: block; font-size: 1.0625rem; font-weight: 800; line-height: 1.15; }
@@ -116,7 +116,7 @@
 .st-pin[data-empty] + small { color: var(--sub); }
 
 @media (max-width: 359px) {
-  .pt-ways > li { grid-template-columns: 96px 1fr; padding: 12px; }
+  .pt-ways > li { grid-template-columns: 6rem 1fr; padding: 12px; }
   .pt-ways > li > b { font-size: 1.75rem; }
   .pt-ways > li:last-child > b { font-size: 1.1875rem; }
   .pt-weeks { padding-inline: 12px; }
