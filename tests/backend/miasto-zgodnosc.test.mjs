@@ -337,17 +337,51 @@ async function days(world, later) {
     await no('Gosia', 'follows.set', { venueId: kawka, following: true }, 'not_found');
   });
 
+  await part('real places from our list', async () => {
+    const skoczow = { town: 'pl-skoczow' };
+    const l = (pl, en = pl, it = pl) => ({ pl, en, it });
+    const place = (more = {}) => ({ place: {
+      key: 'zamkowa', name: 'Zamkowa', fullName: 'Restauracja Zamkowa', kind: 'restaurant', kindName: l('Restauracja i pizzeria', 'Restaurant and pizzeria', 'Ristorante e pizzeria'),
+      address: 'ul. Zamkowa 5, 43-430 Skoczów', lat: 49.802, lng: 18.7893, phone: '+48 33 444 55 66', website: 'https://example.com', checkedOn: '2026-12-30',
+      sources: [{ name: 'example.com', url: 'https://example.com' }], tagline: l('Pizza przy rynku'), hue: 6, traits: ['kids'],
+      week: { 1: [['10:00', '22:00']], 2: [['10:00', '22:00']], 3: [['10:00', '22:00']], 4: [['10:00', '22:00']], 5: [['10:00', '23:00']], 6: [['10:00', '23:00']], 7: [] },
+      menu: [{ section: l('Pizza'), items: [32, 41, 46, 47, 61, null].map((price, i) => ({ name: l(`Pizza ${i + 1}`), price, note: null, diet: i ? [] : ['vegetarian'] })) }], menuNote: l('Ceny ze strony lokalu'), ...more,
+    } });
+    await no('Gosia', 'admin.venues.saveListed', place(), 'not_allowed: role');
+    const { venue } = await ask('Ania', 'admin.venues.saveListed', place());
+    const { venue: wine } = await ask('Ania', 'admin.venues.saveListed', place({ key: 'kapka', name: 'Kapka', fullName: null, kind: 'shop', kindName: null, alcohol: true, lat: 49.8, lng: 18.788, week: null, hoursNote: l('Zapytaj w lokalu'), menu: [], traits: [] }));
+    for (const more of [{ key: 'Nie taki' }, { website: 'javascript:alert(1)' }, { sources: [] }, { checkedOn: '2099-01-01' }, { menu: [{ section: l('A'), items: [{ name: l('B'), price: 'tanio' }] }] }, { months: [13] }, { week: 'zawsze' }]) {
+      assert.equal((await step('Ania', 'admin.venues.saveListed', place(more))).error?.code, 'invalid', JSON.stringify(more));
+    }
+    await ask('Gosia', 'venues.get', { venueId: venue.id });
+    await ask('Gosia', 'venues.get', { venueId: wine.id });
+    await ask('Gosia', 'venues.menu', { venueId: venue.id });
+    for (const method of ['venues.list', 'venues.pins', 'venues.cards']) await ask('Gosia', method, skoczow);
+    assert.equal((await ask('Gosia', 'venues.list', { ...skoczow, q: 'restauracja zamkowa' })).items.length, 1);
+    assert.deepEqual((await ask('Gosia', 'venues.cards', skoczow)).cards.map(({ name }) => name), ['Zamkowa']);
+    await ask('Gosia', 'venues.nearby', { venueId: venue.id });
+    const vote = { kind: 'venue', value: 'cokolwiek', wanted: true, venueId: venue.id };
+    assert.equal((await ask('Gosia', 'profile.wish', vote)).filter(({ value }) => value === 'Zamkowa').length, 1);
+    await no('Gosia', 'profile.wish', { ...vote, venueId: 'nie-ma' }, 'not_found');
+    await ask('Gosia', 'profile.wish', { ...vote, wanted: false });
+    await ask('Gosia', 'reports.create', { target: 'venue', targetId: wine.id, reason: 'take_down' });
+    // The same file again: the same place with a new date, and its menu once.
+    assert.equal((await ask('Ania', 'admin.venues.saveListed', place({ checkedOn: '2026-12-31' }))).venue.id, venue.id);
+    assert.equal((await ask('Gosia', 'venues.menu', { venueId: venue.id })).flatMap(({ items }) => items).length, 6);
+    assert.equal((await step('Ania', 'admin.venues.saveListed', place({ key: 'zamkowa-druga' }))).error?.code, 'conflict');
+  });
+
   return { steps };
 }
 
-const MINE = /^(towns\.|venues\.(list|pins|get|nearby|cards|surprise)|search\.|map\.|follows\.|events\.|saves\.|inbox\.|biz\.(recommend\.|venue\.|results\.)|admin\.queue\.list)/;
+const MINE = /^(towns\.|venues\.(list|pins|get|nearby|cards|surprise)|search\.|map\.|follows\.|events\.|saves\.|inbox\.|biz\.(recommend\.|venue\.|results\.)|admin\.queue\.list|admin\.venues\.saveListed|profile\.wish)/;
 /**
  * The admin of the demo is one from the start; the export tells its story in the words of its own tables; the live client
  * adds a key by itself; every morning the demo has sample guests again, also in an empty city.
  */
 const FAIR = /Ania profile\.|account\.export |\.key: null ↔|\.document: "|\.city\.guestsToday: /;
 /** What another part of the app has in the demo and not yet in the database is for its own test to notice. */
-const OURS = /\.(traits|updatedAt|followed|followers|mine|isNew|popular|district|rating|cover|saved|remindAt|total|claim|followNotify|follows|discover|notify|why|fromM|town|logo|currency|timezone|hue|nearest|wished)(\.\w+)*: .* ↔ undefined$/;
+const OURS = /\.(traits|updatedAt|followed|followers|mine|isNew|popular|district|rating|cover|saved|remindAt|total|claim|followNotify|follows|discover|notify|why|fromM|town|logo|currency|timezone|hue|nearest|wished|listed|sample|kindName|alcohol|listing|checkedOn|venueId)(\.\w+)*: .* ↔ undefined$/;
 const matters = (what) => !FAIR.test(what) && (!what.endsWith(' ↔ undefined') || (OURS.test(what) && !/prefs \.news: /i.test(what)));
 /** Pins, and equals on a list, stand in the order of their ids, and those are random. Where the order means something, the scenario says so. */
 const byName = (rows) => rows.toSorted((a, b) => a.name.localeCompare(b.name));
