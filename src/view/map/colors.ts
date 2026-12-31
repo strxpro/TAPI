@@ -22,11 +22,12 @@ export interface MapColors {
   /** The thin edge of roads. The same as `land` = no edge. */
   roadEdge: string;
   rail: string;
-  /** Names of districts, of streets, of water, and what lies behind the names. */
+  /** Names of districts, of streets, of water, and what lies behind the names (behind those of water: the water itself). */
   labelDistrict: string;
   labelStreet: string;
   labelWater: string;
   labelHalo: string;
+  waterHalo: string;
   /** The ice over everything that is still to be found: the plate, its cracks and the side one sees where it ends. */
   fog: string;
   crack: string;
@@ -38,8 +39,8 @@ export interface MapColors {
 }
 
 /**
- * Kraków on fresh paper: a living river, the green ring of Planty, warm houses with a side to them. The ice is
- * thin and lets the city through, as if it were waiting. At night the roofs turn violet and the walls under them glow
+ * Kraków on fresh paper: a living river, the green ring of Planty, warm houses with a side to them. The ice over
+ * the rest is cold and blue, so that one look tells what has been found. At night the roofs turn violet and the walls under them glow
  * like lit windows; never black. Letters keep 4.5 : 1 on every one of these fields: map.test.ts.
  */
 export const GUEST_LIGHT: MapColors = {
@@ -61,9 +62,10 @@ export const GUEST_LIGHT: MapColors = {
   labelStreet: '#2c463e',
   labelWater: '#052f52',
   labelHalo: '#ffffff',
-  fog: '#bcdffb',
+  waterHalo: '#8ad3ff',
+  fog: '#a9d0f2',
   crack: '#ffffff',
-  iceSide: '#5fa9de',
+  iceSide: '#2f78b8',
   trail: '#2c36f0',
   route: '#10241f',
   routeEdge: '#ffffff',
@@ -88,7 +90,8 @@ export const GUEST_DARK: MapColors = {
   labelStreet: '#dbe8ff',
   labelWater: '#ffffff',
   labelHalo: '#111c33',
-  fog: '#40609c',
+  waterHalo: '#16477e',
+  fog: '#4a6ea9',
   crack: '#a9cbff',
   iceSide: '#14213f',
   trail: '#8ff0c4',
@@ -96,8 +99,8 @@ export const GUEST_DARK: MapColors = {
   routeEdge: '#111c33',
 };
 
-/** How much of the city the ice hides: enough to see where one has been, never so much that the town loses its colours. */
-export const VEIL = { light: 0.45, dark: 0.5 } as const;
+/** How much of the city the ice hides: its colours go out, its streets and houses can still be found. */
+export const VEIL = { light: 0.7, dark: 0.68 } as const;
 
 /** What stands there before the first street is drawn: the land, seen through the ice when there is any. */
 export function groundUnder({ land, fog }: MapColors, fogOpacity: number | null): string {

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { FOG } from '../config/business';
 import { KRAKOW } from './cities';
 import { distanceM } from './geo';
-import { cellOf, edges, keyOf, metresFrom, openPlates, PLATE_M, plateAt, platesAround, REPEAT } from './ice';
+import { cellOf, edges, keyOf, lightOn, metresFrom, openPlates, PLATE_M, plateAt, platesAround, REPEAT, toneOf } from './ice';
 import { pack, unpack, walk, type Trail } from './trail';
 
 const here = KRAKOW.center;
@@ -56,15 +56,39 @@ test('lód: wokół lokalu znika tyle, ile mówi kontrakt, a brzeg idzie po tafl
   const whole = (Math.PI * FOG.clearRadiusM ** 2) / PLATE_M ** 2;
   assert.ok(Math.abs(open.size / whole - 1) < 0.2, `${open.size} tafli`);
   assert.deepEqual(openPlates(here, [at]), open);
-  let [sides, north, sum] = [0, 0, 0];
-  edges(open, (i, j) => open.has(keyOf(i, j)), (_ax, ay, _bx, by, above) => {
-    sides += 1;
-    if (!above) return;
-    north += 1;
+  const inside = (x: number, y: number) => [...open].some((key) => {
+    const [i, j] = cellOf(key);
+    const { rim } = plateAt(i, j);
+    return rim.every((_, k) => k % 2 || (rim[(k + 2) % rim.length]! - rim[k]!) * (y - j * PLATE_M - rim[k + 1]!) - (rim[(k + 3) % rim.length]! - rim[k + 1]!) * (x - i * PLATE_M - rim[k]!) > -0.5);
+  });
+  let [teeth, south, sum] = [0, 0, 0];
+  const ends = new Map<string, number>();
+  edges(open, (i, j) => open.has(keyOf(i, j)), (_ax, _ay, _bx, _by, tx, ty) => {
+    teeth += 1;
+    assert.ok(inside(tx, ty), 'a tooth stands in the opening');
+  }, (ax, ay, bx, by, below) => {
+    for (const [x, y] of [[ax, ay], [bx, by]] as const) ends.set(`${x.toFixed(1)} ${y.toFixed(1)}`, (ends.get(`${x.toFixed(1)} ${y.toFixed(1)}`) ?? 0) + 1);
+    if (!below) return;
+    south += 1;
     sum += (ay + by) / 2;
   });
-  assert.ok(sides > 12 && north > 4 && north < sides);
-  assert.ok(sum / north < middle.y - FOG.clearRadiusM / 2, 'the ice whose thickness is seen stands north of the opening');
+  assert.ok(teeth > 12 && south > 4);
+  assert.ok([...ends.values()].every((times) => times % 2 === 0), 'the edge has no beginning and no end');
+  assert.ok(sum / south < middle.y - FOG.clearRadiusM / 3, 'the ice whose thickness is seen stands north of the opening');
+});
+
+test('lód: tafle różnią się jasnością, światło pada od północnego zachodu', () => {
+  const tones = new Map<number, number>();
+  for (let id = 0; id < REPEAT ** 2; id++) {
+    const tone = toneOf(plateAt(id % REPEAT, Math.floor(id / REPEAT)).luck);
+    tones.set(tone, (tones.get(tone) ?? 0) + 1);
+  }
+  assert.equal(tones.size, 4);
+  assert.ok([...tones.values()].every((count) => count > REPEAT ** 2 / 8), 'none of the tones is rare');
+  assert.equal(lightOn(0, 0, 1, 0), 1, 'the side turned north');
+  assert.ok(lightOn(0, 1, 0, 0) > 0, 'west');
+  assert.ok(lightOn(0, 0, 0, 1) < 0, 'east');
+  assert.equal(lightOn(1, 0, 0, 0), -1, 'south');
 });
 
 test('lód: przejście odsłania drogę, nie tylko jej końce', () => {

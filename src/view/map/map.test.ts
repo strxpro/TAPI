@@ -7,6 +7,7 @@ import { cellCentre, fogHoles, fogProgress } from './fog';
 import { alongM, distanceM, formatDistance, lengthM, partOfLine, tilesOf, toLatLng, toWorld, worldPerMetre, worldPx } from './geo';
 import { contrast, mix } from '../theme/colour';
 import { GUEST_DARK, GUEST_LIGHT, VEIL } from './colors';
+import { LOOK } from './ice';
 import { DATA as bologna } from '../assets/mapy/it-bologna';
 import { DATA as santaTeresa } from '../assets/mapy/it-santa-teresa-gallura';
 import { DATA as krakow } from '../assets/mapy/pl-krakow';
@@ -108,14 +109,19 @@ test('teksty: te same klucze w trzech językach, polska liczba mnoga', () => {
 test('every name on the map can be read on every field it may lie on, also under the ice', () => {
   for (const [look, c] of [['light', GUEST_LIGHT], ['dark', GUEST_DARK]] as const) {
     const fields = [c.land, c.park, c.meadow, c.sand, c.wall, ...c.roofs, c.roadMain, c.roadStreet, c.roadPath, c.labelHalo];
+    // The sheet itself, then its lightest plate and its darkest one.
+    const iced = (field: string): string[] => {
+      const sheet = mix(field, c.fog, VEIL[look]);
+      return [sheet, mix(sheet, c.crack, LOOK.lighter), mix(sheet, c.iceSide, LOOK.darker)];
+    };
     for (const field of fields) {
-      for (const under of [field, mix(field, c.fog, VEIL[look])]) {
+      for (const under of [field, ...iced(field)]) {
         // A name has a halo of 1.8 px around it, so it lies half on its halo and half on the field.
         assert.ok(contrast([c.labelDistrict, mix(under, c.labelHalo, 0.5)]) >= 4.5, `${look}: district on ${under}: ${contrast([c.labelDistrict, mix(under, c.labelHalo, 0.5)])}`);
         assert.ok(contrast([c.labelStreet, mix(under, c.labelHalo, 0.5)]) >= 4.5, `${look}: street on ${field}`);
       }
     }
-    for (const field of [c.water, c.shine, c.bank]) for (const under of [field, mix(field, c.fog, VEIL[look])]) assert.ok(contrast([c.labelWater, mix(under, c.shine, 0.4)]) >= 4.5, `${look}: river on ${field}`);
+    for (const field of [c.water, c.shine, c.bank]) for (const under of [field, ...iced(field)]) assert.ok(contrast([c.labelWater, mix(under, c.waterHalo, 0.4)]) >= 4.5, `${look}: river on ${field}`);
   }
 });
 

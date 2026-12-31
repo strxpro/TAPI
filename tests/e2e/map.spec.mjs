@@ -304,10 +304,13 @@ test('trasa mówi wprost, że to linia prosta', { view, network, scale: 2, path:
 test('zmiana motywu i utrata pamięci grafiki: lód i mapa wracają', { view, network, path: '/?fog=1&pins=30&zoom=15' }, async (h) => {
   await until(h, 'tiles');
   const ICE = { x: 40, y: 90 };
+  await h.wait(600);
+  const light = await colourAt(h, ICE, 40);
   await lab(h, { dark: true });
   await h.wait(900);
   const dark = await colourAt(h, ICE, 40);
-  expect(dark[0]).toBeLessThan(110);
+  // The same plate, at night: every part of its colour goes down.
+  light.slice(0, 3).forEach((value, i) => expect(dark[i]).toBeLessThan(value - 30));
   await h.page.evaluate(() => {
     const gl = document.querySelector('.tmap-live canvas').getContext('webgl2').getExtension('WEBGL_lose_context');
     gl.loseContext();

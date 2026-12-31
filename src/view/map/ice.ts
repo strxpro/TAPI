@@ -13,9 +13,14 @@ export const PLATE_M = 84;
 export const REPEAT = 16;
 /** So far on both sides of a walked path the ice is gone, m. */
 export const WALK_M = 52;
-/** Plates smaller than this on the screen have no lines between them, px. */
-export const LINES_FROM = 11;
-export const LINES = { all: 24, width: 1.15, strength: 0.62 } as const;
+/** Plates smaller than this on the screen are one sheet, px; from `LINES_ALL` on each of them is a block of its own. */
+export const LINES_FROM = 9;
+const LINES_ALL = 40;
+/**
+ * What makes it ice and not a pale map: every plate has a tone of its own, light on the sides turned to the sun and shade on the others,
+ * and between two plates one looks into the dark. How strongly, 0–1.
+ */
+export const LOOK = { lighter: 0.42, darker: 0.2, light: 0.78, shade: 0.34, gap: 0.62, rim: 1.8, drop: 0.2 } as const;
 
 export interface Plate {
   /** Middle of the plate, m from the corner of its square. */
@@ -163,22 +168,58 @@ export function openPlates(anchor: LatLng, places: readonly LatLng[], trail: Ice
   return open;
 }
 
+const between = (low: number, value: number, high: number): number => Math.min(high, Math.max(low, value));
 /** How thick the ice looks at its edge, px. */
-export const thickness = (platePx: number): number => Math.min(6, Math.max(1.5, platePx * 0.075));
-/** 0–1: how well the lines between plates of this size are seen. */
-export const linesAt = (platePx: number): number => Math.min(1, Math.max(0, (platePx - LINES_FROM) / (LINES.all - LINES_FROM)));
+export const thickness = (platePx: number): number => between(1.5, platePx * 0.11, 10);
+/** Half of the gap between two plates, and how far the light on their sides reaches in, px. */
+export const gapAt = (platePx: number): number => between(0.45, platePx * 0.013, 1.5);
+export const bevelAt = (platePx: number): number => between(1, platePx * 0.05, 5);
+/** 0–1: how much of all that is seen on plates of this size. */
+export const linesAt = (platePx: number): number => between(0, (platePx - LINES_FROM) / (LINES_ALL - LINES_FROM), 1);
 
-/** Sides where the ice ends: calls with both corners (m from the anchor) and whether the ice lies north of them, so that its thickness is seen. */
-export function edges(open: Iterable<number>, isOpen: (i: number, j: number) => boolean, each: (ax: number, ay: number, bx: number, by: number, north: boolean) => void): void {
+const TONES = [-1, -0.3, 0.35, 1] as const;
+/** −1…1: how much darker or lighter this plate is than the others. */
+export const toneOf = (luck: number): number => TONES[Math.min(3, Math.floor(((luck * 5) % 1) * 4))]!;
+/** −1…1: how much light falls on a side of a plate. The sun stands in the north-west, as it does over the houses. */
+export function lightOn(ax: number, ay: number, bx: number, by: number): number {
+  // Corners go around clockwise (y is down), so the way out of the plate is on the left.
+  const sun = ((by - ay) * -0.5 - (bx - ax) * -0.866) / (Math.hypot(bx - ax, by - ay) || 1);
+  return sun > 0.5 ? 1 : sun > 0 ? 0.4 : sun > -0.5 ? -0.4 : -1;
+}
+
+/**
+ * The broken edge. Every side where the ice ends keeps teeth of the plate that is gone: `tooth` gets their corners (the last one is the tip),
+ * `rim` the free sides between ice and town, and whether the town lies south of them, so that the thickness of the ice is seen. m from the anchor.
+ */
+export function edges(
+  open: Iterable<number>, isOpen: (i: number, j: number) => boolean,
+  tooth: (ax: number, ay: number, bx: number, by: number, tx: number, ty: number) => void,
+  rim: (ax: number, ay: number, bx: number, by: number, south: boolean) => void,
+): void {
   for (const key of open) {
     const [i, j] = cellOf(key);
-    const { rim, beside } = plateAt(i, j);
-    for (let k = 0; k < rim.length; k += 2) {
-      if (isOpen(i + beside[k]!, j + beside[k + 1]!)) continue;
-      const next = (k + 2) % rim.length;
-      const [ax, bx] = [i * PLATE_M + rim[k]!, i * PLATE_M + rim[next]!];
-      // Corners go around clockwise (y is down), so the ice above a side is the one passed to the right.
-      each(ax, j * PLATE_M + rim[k + 1]!, bx, j * PLATE_M + rim[next + 1]!, bx > ax);
+    const plate = plateAt(i, j);
+    const [ox, oy, sides] = [i * PLATE_M, j * PLATE_M, plate.rim];
+    const [mx, my] = [ox + plate.x, oy + plate.y];
+    for (let k = 0; k < sides.length; k += 2) {
+      if (isOpen(i + plate.beside[k]!, j + plate.beside[k + 1]!)) continue;
+      const next = (k + 2) % sides.length;
+      const [ax, ay, bx, by] = [ox + sides[k]!, oy + sides[k + 1]!, ox + sides[next]!, oy + sides[next + 1]!];
+      const some = (n: number): number => (plate.luck * 97 + k * 0.618 + n * 0.381) % 1;
+      // Two teeth on a long side, one on a short one.
+      const split = Math.hypot(bx - ax, by - ay) > PLATE_M * 0.45 ? 0.32 + 0.36 * some(1) : 1;
+      let [px, py] = [ax, ay];
+      for (const [from, to, n] of split < 1 ? [[0, split, 2], [split, 1, 4]] as const : [[0, 1, 2]] as const) {
+        const [ex, ey] = [ax + (bx - ax) * to, ay + (by - ay) * to];
+        const along = from + (to - from) * (0.25 + 0.5 * some(n));
+        const deep = 0.08 + 0.34 * some(n + 1) ** 1.5;
+        const [cx, cy] = [ax + (bx - ax) * along, ay + (by - ay) * along];
+        const [tx, ty] = [cx + (mx - cx) * deep, cy + (my - cy) * deep];
+        tooth(px, py, ex, ey, tx, ty);
+        rim(px, py, tx, ty, tx > px);
+        rim(tx, ty, ex, ey, ex > tx);
+        [px, py] = [ex, ey];
+      }
     }
   }
 }
@@ -195,71 +236,106 @@ export interface IceView {
   from?: number;
   to?: number;
 }
+/** A tooth of the broken edge hides nearly everything: it is seen from its side. */
+export const TOOTH = 0.9;
 export const iceScale = (anchor: LatLng, zoom: number): number => worldPerMetre(anchor.lat) * worldPx(zoom);
 
-/** The ice on an ordinary canvas. The transform of `ctx` already says how many of its pixels are one of the screen. */
+/** The ice on an ordinary canvas, in the same order as in iceLayer.ts. The transform of `ctx` already says how many of its pixels are one of the screen. */
 export function layIce(ctx: CanvasRenderingContext2D, { open, opacity }: Ice, colors: MapColors, { x, y, scale, width, height, from = 0, to = height }: IceView): void {
   const size = PLATE_M * scale;
   const [left, top] = [Math.floor(-x / size) - 1, Math.floor((from - y) / size) - 1];
   const [right, bottom] = [Math.floor((width - x) / size) + 1, Math.floor((to - y) / size) + 1];
-  const outline = (i: number, j: number) => {
-    const { rim } = plateAt(i, j);
-    for (let k = 0; k < rim.length; k += 2) {
-      const [px, py] = [x + (i * PLATE_M + rim[k]!) * scale, y + (j * PLATE_M + rim[k + 1]!) * scale];
-      if (k) ctx.lineTo(px, py);
-      else ctx.moveTo(px, py);
-    }
-    ctx.closePath();
-  };
   const seen: number[] = [];
   for (const key of open) {
     const [i, j] = cellOf(key);
     if (i >= left && i <= right && j >= top && j <= bottom) seen.push(key);
   }
+  const shape = (path: CanvasPath, points: readonly number[], ox = 0, oy = 0) => {
+    for (let k = 0; k < points.length; k += 2) {
+      const [px, py] = [x + (ox + points[k]!) * scale, y + (oy + points[k + 1]!) * scale];
+      if (k) path.lineTo(px, py);
+      else path.moveTo(px, py);
+    }
+    path.closePath();
+  };
+  const fill = (path: Path2D, color: string, alpha: number) => {
+    ctx.fillStyle = color;
+    ctx.globalAlpha = alpha;
+    ctx.fill(path);
+  };
   ctx.save();
   // All around, the other way than the plates: they are holes in it.
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.lineTo(0, height);
-  ctx.lineTo(width, height);
-  ctx.lineTo(width, 0);
-  ctx.closePath();
-  for (const key of seen) outline(...cellOf(key));
-  ctx.fillStyle = colors.fog;
-  ctx.globalAlpha = opacity;
-  ctx.fill();
+  const sheet = new Path2D();
+  sheet.moveTo(0, 0);
+  sheet.lineTo(0, height);
+  sheet.lineTo(width, height);
+  sheet.lineTo(width, 0);
+  sheet.closePath();
+  for (const key of seen) {
+    const [i, j] = cellOf(key);
+    shape(sheet, plateAt(i, j).rim, i * PLATE_M, j * PLATE_M);
+  }
+  fill(sheet, colors.fog, opacity);
 
   const lines = linesAt(size);
   if (lines > 0) {
-    ctx.beginPath();
-    for (let j = top; j <= bottom; j++) for (let i = left; i <= right; i++) if (!open.has(keyOf(i, j))) outline(i, j);
-    ctx.strokeStyle = colors.crack;
-    ctx.lineWidth = LINES.width;
+    const bevel = bevelAt(size) / scale;
+    const [tones, lights, gaps] = [new Map<number, Path2D>(), new Map<number, Path2D>(), new Path2D()];
+    const of = (paths: Map<number, Path2D>, level: number): Path2D => {
+      const path = paths.get(level) ?? new Path2D();
+      paths.set(level, path);
+      return path;
+    };
+    for (let j = top; j <= bottom; j++) {
+      for (let i = left; i <= right; i++) {
+        if (open.has(keyOf(i, j))) continue;
+        const { rim, x: mx, y: my, luck } = plateAt(i, j);
+        const [ox, oy] = [i * PLATE_M, j * PLATE_M];
+        shape(of(tones, toneOf(luck)), rim, ox, oy);
+        shape(gaps, rim, ox, oy);
+        for (let k = 0; k < rim.length; k += 2) {
+          const next = (k + 2) % rim.length;
+          const [ax, ay, bx, by] = [rim[k]!, rim[k + 1]!, rim[next]!, rim[next + 1]!];
+          const far = ((bx - ax) * (my - ay) - (by - ay) * (mx - ax)) / (Math.hypot(bx - ax, by - ay) || 1);
+          const t = Math.min(1, bevel / Math.max(far, 0.1));
+          shape(of(lights, lightOn(ax, ay, bx, by)), [ax, ay, bx, by, bx + (mx - bx) * t, by + (my - by) * t, ax + (mx - ax) * t, ay + (my - ay) * t], ox, oy);
+        }
+      }
+    }
+    for (const [tone, path] of tones) fill(path, tone > 0 ? colors.crack : colors.iceSide, lines * Math.abs(tone) * (tone > 0 ? LOOK.lighter : LOOK.darker));
+    for (const [light, path] of lights) fill(path, light > 0 ? colors.crack : colors.iceSide, lines * Math.abs(light) * (light > 0 ? LOOK.light : LOOK.shade));
+    ctx.strokeStyle = colors.iceSide;
+    ctx.lineWidth = gapAt(size) * 2;
     ctx.lineJoin = 'round';
-    ctx.globalAlpha = LINES.strength * lines;
-    ctx.stroke();
+    ctx.globalAlpha = LOOK.gap * lines;
+    ctx.stroke(gaps);
   }
 
   const thick = thickness(size);
-  const [side, rim] = [new Path2D(), new Path2D()];
-  edges(seen, (i, j) => open.has(keyOf(i, j)), (ax, ay, bx, by, north) => {
+  const [drops, sides, teeth, rims] = [new Path2D(), new Path2D(), new Path2D(), new Path2D()];
+  const wall = (path: Path2D, x1: number, y1: number, x2: number, y2: number, down: number) => {
+    path.moveTo(x1, y1);
+    path.lineTo(x2, y2);
+    path.lineTo(x2, y2 + down);
+    path.lineTo(x1, y1 + down);
+    path.closePath();
+  };
+  edges(seen, (i, j) => open.has(keyOf(i, j)), (...points) => shape(teeth, points), (ax, ay, bx, by, south) => {
     const [x1, y1, x2, y2] = [x + ax * scale, y + ay * scale, x + bx * scale, y + by * scale];
-    rim.moveTo(x1, y1);
-    rim.lineTo(x2, y2);
-    if (!north) return;
-    side.moveTo(x1, y1);
-    side.lineTo(x2, y2);
-    side.lineTo(x2, y2 + thick);
-    side.lineTo(x1, y1 + thick);
-    side.closePath();
+    rims.moveTo(x1, y1);
+    rims.lineTo(x2, y2);
+    if (!south) return;
+    wall(drops, x1, y1, x2, y2, thick * 2);
+    wall(sides, x1, y1, x2, y2, thick);
   });
-  ctx.fillStyle = colors.iceSide;
-  ctx.globalAlpha = 1;
-  ctx.fill(side);
+  fill(drops, colors.iceSide, LOOK.drop);
+  fill(sides, colors.iceSide, 1);
+  fill(teeth, colors.fog, TOOTH);
   ctx.strokeStyle = colors.crack;
+  ctx.globalAlpha = 1;
   ctx.lineCap = 'round';
-  ctx.lineWidth = LINES.width * 1.5;
-  ctx.stroke(rim);
+  ctx.lineWidth = LOOK.rim;
+  ctx.stroke(rims);
   ctx.restore();
 }
 

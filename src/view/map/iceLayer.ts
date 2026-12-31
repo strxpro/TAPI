@@ -9,7 +9,7 @@
  */
 import type { CustomLayerInterface, Map as MapLibre } from 'maplibre-gl';
 import type { LatLng } from '../api/contract';
-import { cellOf, edges, iceScale, keyOf, LINES, linesAt, LINES_FROM, metresFrom, PLATE_M, plateAt, REPEAT, thickness } from './ice';
+import { bevelAt, cellOf, edges, gapAt, iceScale, keyOf, lightOn, linesAt, LINES_FROM, LOOK, metresFrom, PLATE_M, plateAt, REPEAT, thickness, toneOf, TOOTH } from './ice';
 
 export interface IcePaint {
   color: string;
@@ -35,8 +35,8 @@ export function rgb(css: string): [number, number, number] {
 const TABLE = 256;
 /** Of the whole time of a break: how far the cracks and the falling are at the edge, and how long one piece falls. */
 const WAVE = { crack: 0.17, first: 0.17, last: 0.6, luck: 0.09, fall: 0.31 } as const;
-/** Numbers of one corner of a piece: place, middle of the piece, way out, crack, fall, luck, which corner. */
-const PIECE = 10;
+/** Numbers of one corner of a piece: place, middle of the piece, way out, crack, fall, luck, which corner, tone of the plate, light on its side. */
+const PIECE = 12;
 const RIM = 5;
 
 const PLACE = `
@@ -44,10 +44,11 @@ uniform vec2 origin; uniform vec2 size; uniform float scale;
 vec4 put(vec2 metres, vec2 px) { return vec4((origin + metres * scale + px) / size * vec2(2., -2.) + vec2(-1., 1.), 0., 1.); }`;
 /** The middle of a plate is the first corner of each of its pieces, the other two lie on its rim. */
 const PLATE_VS = `#version 300 es
-in vec2 at; in vec3 cell; ${PLACE}
+in vec2 at; in vec4 cell; ${PLACE}
 uniform vec2 shift; uniform ivec2 table; uniform highp sampler2D gone;
-out vec3 way; out vec3 state;
+out vec3 way; out vec3 state; flat out vec2 own;
 void main() {
+  own = (cell.zw - 128.) / 127.;
   ivec2 here = ivec2(cell.xy + shift) - table;
   float open = any(lessThan(here, ivec2(0))) || any(greaterThanEqual(here, ivec2(${TABLE}))) ? 0. : texelFetch(gone, here, 0).r;
   int corner = gl_VertexID % 3;
@@ -55,10 +56,11 @@ void main() {
   gl_Position = open > .5 ? vec4(2., 2., 2., 1.) : put(at * .1 + shift * ${PLATE_M.toFixed(1)}, vec2(0.));
 }`;
 const PIECE_VS = `#version 300 es
-in vec2 at; in vec2 middle; in vec2 out_; in vec4 when; ${PLACE}
+in vec2 at; in vec2 middle; in vec2 out_; in vec4 when; in vec2 looks; ${PLACE}
 uniform float now; uniform float fall; uniform float calm; uniform float plate;
-out vec3 way; out vec3 state;
+out vec3 way; out vec3 state; flat out vec2 own;
 void main() {
+  own = looks;
   float cracked = clamp((now - when.x) / .09, 0., 1.);
   float t = clamp((now - when.y) / fall, 0., 1.);
   float luck = when.z;
@@ -77,28 +79,39 @@ void main() {
   state = vec3(cracked, t, exp(-pow((t - .1 - .16 * luck) / .085, 2.)) * step(.001, t) * (1. - calm));
   gl_Position = put(middle + arm + away, px);
 }`;
+const n = (value: number): string => value.toFixed(3);
 const ICE_FS = `#version 300 es
 precision highp float;
-in vec3 way; in vec3 state; out vec4 color;
-uniform vec3 paint; uniform vec3 crack; uniform float opacity; uniform float lines; uniform float line;
+in vec3 way; in vec3 state; flat in vec2 own; out vec4 color;
+uniform vec3 paint; uniform vec3 crack; uniform vec3 under; uniform float opacity; uniform float lines; uniform float gap; uniform float bevel; uniform float ratio;
+void lay(vec3 top, float strength) { color = vec4(mix(color.rgb, top, strength), mix(color.a, 1., strength)); }
 void main() {
-  vec3 far = way / max(fwidth(way), vec3(1e-5));
-  float rim = (1. - smoothstep(line - .5, line + .5, far.x)) * ${LINES.strength.toFixed(2)};
-  float inside = (1. - smoothstep(line - .5, line + .6, min(far.y, far.z))) * state.x;
-  float seam = max(rim, inside) * lines * (1. - state.y);
-  float alpha = opacity * (1. + .5 * state.x) * (1. - state.y * state.y);
-  vec3 tone = mix(paint, crack, state.z * .9);
-  alpha = min(1., alpha + state.z * .45);
-  color = vec4(mix(tone * alpha, crack, seam), mix(alpha, 1., seam));
+  vec3 far = way / max(fwidth(way), vec3(1e-5)) / ratio;
+  float soft = .5 / ratio;
+  float seen = lines * (1. - state.y);
+  float alpha = min(1., opacity * (1. + .25 * state.x) * (1. - state.y * state.y));
+  color = vec4(paint * alpha, alpha);
+  lay(own.x > 0. ? crack : under, seen * abs(own.x) * (own.x > 0. ? ${n(LOOK.lighter)} : ${n(LOOK.darker)}));
+  float side = 1. - smoothstep(bevel - soft, bevel + soft, far.x);
+  lay(own.y > 0. ? crack : under, seen * side * abs(own.y) * (own.y > 0. ? ${n(LOOK.light)} : ${n(LOOK.shade)}));
+  lay(under, seen * (1. - smoothstep(gap - soft, gap + soft, far.x)) * ${n(LOOK.gap)});
+  float inside = 1. - smoothstep(.7 - soft, .7 + soft, min(far.y, far.z));
+  lay(crack, inside * state.x * (1. - state.y));
+  lay(crack, state.z * .75);
 }`;
+/** 0: the bright rim, 1: the side of the ice, 2: its shadow on the town, 3: a tooth of a broken plate. */
 const RIM_VS = `#version 300 es
 in vec2 at; in vec2 push; in float side; ${PLACE}
 uniform float thick; out float tone;
 void main() { tone = side; gl_Position = put(at, side > .5 ? push * thick : push); }`;
 const RIM_FS = `#version 300 es
 precision highp float;
-in float tone; out vec4 color; uniform vec3 crack; uniform vec3 under;
-void main() { color = vec4(mix(crack, under, tone), 1.); }`;
+in float tone; out vec4 color; uniform vec3 crack; uniform vec3 under; uniform vec3 paint;
+void main() {
+  vec3 what = tone < .5 ? crack : tone < 2.5 ? under : paint;
+  float alpha = tone < 1.5 ? 1. : tone < 2.5 ? ${n(LOOK.drop)} : ${n(TOOTH)};
+  color = vec4(what * alpha, alpha);
+}`;
 /** From high above: no plates, only what is open and what is not. */
 const FAR_VS = `#version 300 es
 in vec2 corner; out vec2 uv;
@@ -154,7 +167,9 @@ function tool(gl: WebGL2RenderingContext, vs: string, fs: string, attributes: re
   return { use, array, buffer, uniform };
 }
 
-/** All plates of the pattern: x and y in decimetres, the square of the plate. Eight bytes for a corner. */
+/** −1…1 in one byte. */
+const byte = (value: number): number => Math.round(128 + 127 * value);
+/** All plates of the pattern: x and y in decimetres, the square of the plate, its tone and the light on this side. Eight bytes for a corner. */
 function pattern(): { data: ArrayBuffer; count: number } {
   const plates = Array.from({ length: REPEAT * REPEAT }, (_, id) => ({ i: id % REPEAT, j: Math.floor(id / REPEAT), plate: plateAt(id % REPEAT, Math.floor(id / REPEAT)) }));
   const count = plates.reduce((sum, { plate }) => sum + (plate.rim.length / 2) * 3, 0);
@@ -162,18 +177,23 @@ function pattern(): { data: ArrayBuffer; count: number } {
   const [places, bytes] = [new Int16Array(data), new Uint8Array(data)];
   let n = 0;
   for (const { i, j, plate } of plates) {
-    const corner = (x: number, y: number) => {
+    const tone = byte(toneOf(plate.luck));
+    const corner = (x: number, y: number, light: number) => {
       places[n * 4] = Math.round((i * PLATE_M + x) * 10);
       places[n * 4 + 1] = Math.round((j * PLATE_M + y) * 10);
       bytes[n * 8 + 4] = i;
       bytes[n * 8 + 5] = j;
+      bytes[n * 8 + 6] = tone;
+      bytes[n * 8 + 7] = light;
       n += 1;
     };
     for (let k = 0; k < plate.rim.length; k += 2) {
       const next = (k + 2) % plate.rim.length;
-      corner(plate.x, plate.y);
-      corner(plate.rim[k]!, plate.rim[k + 1]!);
-      corner(plate.rim[next]!, plate.rim[next + 1]!);
+      const side = [plate.rim[k]!, plate.rim[k + 1]!, plate.rim[next]!, plate.rim[next + 1]!] as const;
+      const light = byte(lightOn(...side));
+      corner(plate.x, plate.y, light);
+      corner(side[0], side[1], light);
+      corner(side[2], side[3], light);
     }
   }
   return { data, count };
@@ -258,7 +278,8 @@ export class IceLayer implements CustomLayerInterface {
         const [mx, my] = [ox + (corners[0]! + corners[2]! + corners[4]!) / 3, oy + (corners[1]! + corners[3]! + corners[5]!) / 3];
         const away = Math.hypot(mx - x, my - y) || 1;
         const luck = (plate.luck * 7 + k * 0.37) % 1;
-        for (let c = 0; c < 3; c++) numbers.push(ox + corners[c * 2]!, oy + corners[c * 2 + 1]!, mx, my, (mx - x) / away, (my - y) / away, cracks, lets + luck * 0.05, luck, c);
+        const light = lightOn(corners[2]!, corners[3]!, corners[4]!, corners[5]!);
+        for (let c = 0; c < 3; c++) numbers.push(ox + corners[c * 2]!, oy + corners[c * 2 + 1]!, mx, my, (mx - x) / away, (my - y) / away, cracks, lets + luck * 0.05, luck, c, toneOf(plate.luck), light);
       }
     }
     return new Promise((done) => {
@@ -277,10 +298,10 @@ export class IceLayer implements CustomLayerInterface {
   onAdd(map: MapLibre, gl: WebGL2RenderingContext): void {
     this.map = map;
     const { data, count } = pattern();
-    const plate = tool(gl, PLATE_VS, ICE_FS, [['at', 2, 'SHORT', 8, 0], ['cell', 3, 'UNSIGNED_BYTE', 8, 4]]);
+    const plate = tool(gl, PLATE_VS, ICE_FS, [['at', 2, 'SHORT', 8, 0], ['cell', 4, 'UNSIGNED_BYTE', 8, 4]]);
     gl.bindBuffer(gl.ARRAY_BUFFER, plate.buffer);
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-    const piece = tool(gl, PIECE_VS, ICE_FS, [['at', 2, 'FLOAT', PIECE * 4, 0], ['middle', 2, 'FLOAT', PIECE * 4, 8], ['out_', 2, 'FLOAT', PIECE * 4, 16], ['when', 4, 'FLOAT', PIECE * 4, 24]]);
+    const piece = tool(gl, PIECE_VS, ICE_FS, [['at', 2, 'FLOAT', PIECE * 4, 0], ['middle', 2, 'FLOAT', PIECE * 4, 8], ['out_', 2, 'FLOAT', PIECE * 4, 16], ['when', 4, 'FLOAT', PIECE * 4, 24], ['looks', 2, 'FLOAT', PIECE * 4, 40]]);
     const rim = tool(gl, RIM_VS, RIM_FS, [['at', 2, 'FLOAT', RIM * 4, 0], ['push', 2, 'FLOAT', RIM * 4, 8], ['side', 1, 'FLOAT', RIM * 4, 16]]);
     const far = tool(gl, FAR_VS, FAR_FS, [['corner', 2, 'FLOAT', 0, 0]]);
     gl.bindBuffer(gl.ARRAY_BUFFER, far.buffer);
@@ -359,21 +380,27 @@ export class IceLayer implements CustomLayerInterface {
     const away = new Set<number>();
     for (const { keys, falls, start, ms } of this.breaks) for (const key of keys) if ((now - start) / ms > falls.get(key)!) away.add(key);
     const isOpen = (key: number) => this.open.has(key) || away.has(key);
-    const numbers: number[] = [];
-    const quad = (ax: number, ay: number, bx: number, by: number, from: [number, number], to: [number, number], side: number) => {
-      for (const [px, py, push] of [[ax, ay, from], [bx, by, from], [ax, ay, to], [ax, ay, to], [bx, by, from], [bx, by, to]] as const) numbers.push(px, py, push[0], push[1], side);
+    const [drops, sides, teeth, rims]: [number[], number[], number[], number[]] = [[], [], [], []];
+    const quad = (into: number[], ax: number, ay: number, bx: number, by: number, from: [number, number], to: [number, number], what: number) => {
+      for (const [px, py, push] of [[ax, ay, from], [bx, by, from], [ax, ay, to], [ax, ay, to], [bx, by, from], [bx, by, to]] as const) into.push(px, py, push[0], push[1], what);
     };
     const near = (keys: Iterable<number>) => [...keys].filter((key) => {
       const [i, j] = cellOf(key);
       return i >= ti && j >= tj && i < ti + TABLE && j < tj + TABLE;
     });
-    const wide = (LINES.width * 1.5) / 2;
-    edges([...near(this.open), ...near(away)], (i, j) => isOpen(keyOf(i, j)), (ax, ay, bx, by, north) => {
-      if (north) quad(ax, ay, bx, by, [0, 0], [0, 1], 1);
+    const wide = LOOK.rim / 2;
+    edges([...near(this.open), ...near(away)], (i, j) => isOpen(keyOf(i, j)), (...points) => {
+      for (let k = 0; k < 6; k += 2) teeth.push(points[k]!, points[k + 1]!, 0, 0, 3);
+    }, (ax, ay, bx, by, south) => {
+      if (south) {
+        quad(drops, ax, ay, bx, by, [0, 0], [0, 2], 2);
+        quad(sides, ax, ay, bx, by, [0, 0], [0, 1], 1);
+      }
       const long = Math.hypot(bx - ax, by - ay) || 1;
       const [nx, ny] = [(-(by - ay) / long) * wide, ((bx - ax) / long) * wide];
-      quad(ax, ay, bx, by, [-nx, -ny], [nx, ny], 0);
+      quad(rims, ax, ay, bx, by, [-nx, -ny], [nx, ny], 0);
     });
+    const numbers = [...drops, ...sides, ...teeth, ...rims];
     this.rims = numbers.length / RIM;
     gl.bindBuffer(gl.ARRAY_BUFFER, kit.rim.buffer);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(numbers), gl.DYNAMIC_DRAW);
@@ -410,7 +437,10 @@ export class IceLayer implements CustomLayerInterface {
       gl.uniform3f(uniform('crack'), crack[0]!, crack[1]!, crack[2]!);
       gl.uniform1f(uniform('opacity'), opacity);
       gl.uniform1f(uniform('lines'), linesAt(size));
-      gl.uniform1f(uniform('line'), (LINES.width / 2) * ratio);
+      gl.uniform3f(uniform('under'), side[0]!, side[1]!, side[2]!);
+      gl.uniform1f(uniform('gap'), gapAt(size));
+      gl.uniform1f(uniform('bevel'), bevelAt(size));
+      gl.uniform1f(uniform('ratio'), ratio);
       gl.uniform1i(uniform('gone'), 0);
       gl.uniform2i(uniform('table'), ...this.table!);
       return uniform;
@@ -434,7 +464,6 @@ export class IceLayer implements CustomLayerInterface {
     if (this.rims) {
       const uniform = start(kit.rim);
       gl.uniform1f(uniform('thick'), thickness(size));
-      gl.uniform3f(uniform('under'), side[0]!, side[1]!, side[2]!);
       gl.drawArrays(gl.TRIANGLES, 0, this.rims);
     }
     for (const { data, start: began, ms, calm } of this.breaks) {

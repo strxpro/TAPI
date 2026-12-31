@@ -175,7 +175,7 @@ export function layers({ colors: c, font, riverM }: Pick<StyleOptions, 'colors' 
         'symbol-placement': 'line', 'symbol-spacing': 500, 'text-field': ['get', 'name'], 'text-font': street,
         'text-size': 14, 'text-letter-spacing': 0.12, 'text-max-angle': 30,
       },
-      paint: { 'text-color': c.labelWater, 'text-halo-color': c.shine, 'text-halo-width': 1 },
+      paint: { 'text-color': c.labelWater, 'text-halo-color': c.waterHalo, 'text-halo-width': 1 },
     },
 
     place('place-small', ['quarter', 'neighbourhood', 'village', 'hamlet'], [[13, 12.5], [17, 16]], 13, 16.4),
