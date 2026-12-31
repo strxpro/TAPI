@@ -19,7 +19,10 @@ export function DayRow({ bench, editable }: { bench: Bench; editable: boolean })
   const { days, day } = bench;
   const currency = usePlanCurrency(bench.draft);
   useEffect(() => {
-    row.current?.querySelector('[aria-selected=true]')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
+    // Sideways only: the page itself stays where the finger left it.
+    const box = row.current;
+    const tab = box?.querySelector<HTMLElement>('[aria-selected=true]');
+    if (box && tab) box.scrollTo({ left: tab.offsetLeft - (box.clientWidth - tab.offsetWidth) / 2, behavior: calm() ? 'auto' : 'smooth' });
   }, [day, days.length]);
   if (days.length < 2) return null;
   const gap = gapOf(days);

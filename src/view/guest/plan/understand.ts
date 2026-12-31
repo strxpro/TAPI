@@ -65,7 +65,7 @@ const RULES = [
   rule('bez limitu|no limit|senza limite', (_, out) => void (out.sum = null)),
   // „do 150”, without a word for the money. Up to 24 it is an hour.
   rule('(?:do|under|up to|fino a|entro)\\s+(\\d{2,4})', (found, out) => (num(found[3]) > 24 && out.sum === undefined ? void (out.sum = num(found[3])) : false)),
-  rule('tani\\p{L}*|niedrog\\p{L}*|cheap|economic\\p{L}*', (_, out) => void (out.sum ??= -1)),
+  rule('(?:jak )?(?:naj)?tani\\p{L}*|taniej|niedrog\\p{L}*|cheap(?:ly|est)?|economic\\p{L}*', (_, out) => void (out.sum ??= -1)),
   rule(EACH, (_, out) => void (out.each = true)),
   rule(ALL, (_, out) => void (out.each = false)),
 
@@ -147,6 +147,8 @@ export function understand(text: string, today: DateKey): Understood {
     into(out.traits, 'kids');
     out.moods = out.moods.filter((mood) => mood !== 'party');
   }
+  // „Kolacja o 8”, „o 7 wieczorem”: nobody means the morning.
+  if (out.from !== undefined && out.from < 12 * 60 && (out.part === 'evening' || out.part === 'afternoon')) out.from += 12 * 60;
   out.marks.sort((a, b) => a.from - b.from);
   return out;
 }

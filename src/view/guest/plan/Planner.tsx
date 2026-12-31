@@ -78,7 +78,7 @@ export default function Planner({ entryKey }: ScreenProps<'guest.planner'>) {
   const likes = asked.moods.length + (asked.interests?.length ?? 0);
   const said: Record<Stage, string> = {
     money: asked.sum === null ? '∞' : f.money(asked.sum * 100, { currency }),
-    who: asked.who === 'kids' || asked.people < 3 ? t(asked.who === 'kids' ? 'kidsShort' : asked.people === 1 ? 'solo' : 'pairShort') : t('people', { count: asked.people }),
+    who: asked.who === 'kids' || asked.people < 3 ? t(asked.who === 'kids' ? 'kidsShort' : asked.people === 1 ? 'soloName' : 'pairShort') : t('people', { count: asked.people }),
     when: hours.now ? t('now') : hours.date === today ? t('todayShort') : `${weekday} ${Number(hours.date.slice(8))}`,
     long: 'days' in length ? t('days', { count: length.days }) : t('hoursShort', { count: length.hours }),
     mood: asked.moods.length === 1 && likes === 1 ? (asked.moods[0] === 'romantic' ? t('romantic') : f.pick(MOODS[asked.moods[0]!])) : likes ? t('likesN', { count: likes }) : t('anyMood'),

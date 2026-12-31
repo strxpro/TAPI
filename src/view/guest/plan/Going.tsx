@@ -1,5 +1,5 @@
 /** „Idziemy teraz”: one place on the whole screen, in its colour, and how much time there is. A tick sends it away and the next one comes. */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { venueToday } from '../../api';
 import { open, storage } from '../../feel/bridge';
 import { useFormat, useT } from '../../i18n/core';
@@ -22,6 +22,7 @@ export function Going({ planId, bench, zone, entryKey, onEnd }: { planId: string
   const today = venueToday(serverNow(), zone);
   const [gone, setGone] = useState(() => goneIn(storage.get(GOING), planId, today));
   const [, tick] = useState(0);
+  const page = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const timer = setInterval(() => tick((n) => n + 1), AGAIN_MS);
     return () => clearInterval(timer);
@@ -57,7 +58,7 @@ export function Going({ planId, bench, zone, entryKey, onEnd }: { planId: string
   return (
     <div className="pl" {...hueOf(place)}>
       <Screen
-        ground="full" onClose={onEnd} left={<Chip onPress={() => { feel('rozped'); mark(shown.key); }}>{t('skip')}</Chip>}
+        ground="full" scroll scrollRef={page} onClose={onEnd} left={<Chip onPress={() => { feel('rozped'); mark(shown.key); }}>{t('skip')}</Chip>}
         footer={(
           <div className="pl-two">
             <Button look="quiet" icon="route" onPress={() => void open.maps(place.lat, place.lng)}>{t('go')}</Button>

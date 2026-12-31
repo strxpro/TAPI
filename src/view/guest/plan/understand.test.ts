@@ -35,6 +35,8 @@ test('kiedy i na ile', () => {
   assert.equal(read('na trzy dni').days, 3);
   assert.equal(read('dinner at 7 pm').from, 19 * 60);
   assert.equal(read('po południu kawa').part, 'afternoon');
+  assert.deepEqual([read('kolacja o 8').from, read('o 7 wieczorem').from, read('jutro o 4 rano').from], [20 * 60, 19 * 60, 4 * 60]);
+  assert.equal(read('najtaniej jak się da').sum, -1);
 });
 test('ludzie', () => {
   assert.deepEqual([read('dla 5 osób').people, read('dla 5 osób').who], [5, 'crew']);

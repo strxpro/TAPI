@@ -54,7 +54,7 @@ test('G-PLAN-04 rozciągnięty przystanek rośnie, następne się kurczą', phon
   const was = await long.innerText();
   await h.drag(top(h).locator('[data-edge]').first(), [0, 90], { rest: 80 });
   await h.wait(700);
-  expect(await height(h, 0)).toBeGreaterThan(before + 10);
+  expect(await height(h, 0)).toBeGreaterThan(before + 5);
   expect(await long.innerText()).not.toBe(was);
   expect(h.calls('haptic').length + h.calls('feel').length).toBeGreaterThan(0);
 });

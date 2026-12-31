@@ -26,13 +26,16 @@
 .pl-tabs > button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: calc(62px + var(--more)); padding: 6px 2px; border-radius: var(--r-button); background: var(--field); transition: transform 320ms var(--ease-spring), background-color var(--fade) linear, color var(--fade) linear; }
 .pl-tabs > button:active { transform: scale(.93); transition-duration: 90ms; }
 .pl-tabs > [aria-selected=true] { background: var(--black); color: var(--white); transform: translateY(-3px); }
-.pl-tabs b { max-width: 100%; padding: 0 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: min(.875rem, 3.75vw); font-weight: 800; letter-spacing: -.03em; animation: pl-hop 360ms var(--ease-spring) backwards; }
+.pl-tabs b { max-width: 100%; padding: 0 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: min(.875rem, 3.5vw); font-weight: 800; letter-spacing: -.035em; animation: pl-hop 360ms var(--ease-spring) backwards; }
 
 /* ── the five things ── */
 .pl-stage { display: flex; flex-direction: column; align-items: stretch; gap: 14px; padding-top: 4px; }
 .pl-stage > * { animation: pl-come 420ms var(--ease-spring) backwards; }
 .pl-stage > :nth-child(2) { animation-delay: 50ms; }
 .pl-stage > :nth-child(3) { animation-delay: 90ms; }
+/* On a full colour the ground stays the same in the dark, so what lies on it does too. */
+.pl [data-tone=active] { --f: var(--black); --i: var(--white); }
+.pl .od-knob { --surf: var(--white); --ink: var(--black); --sub: color-mix(in srgb, var(--black) 78%, var(--white)); --hair: color-mix(in srgb, var(--black) 11%, transparent); }
 .pl .od-knob b { font-size: 1.75rem; font-weight: 880; }
 .pl .od-knob b[data-long] { font-size: 1.3125rem; }
 .pl-stage .od-knob b { font-size: 2.125rem; }
@@ -84,7 +87,7 @@
 .pl-purse[data-over] .pl-bar { transform: rotate(-1.2deg); }
 
 /* ── days ── */
-.pl-days { display: flex; gap: 6px; margin-inline: calc(-1 * var(--edge)); padding: 4px var(--edge); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.pl-days { position: relative; display: flex; gap: 6px; margin-inline: calc(-1 * var(--edge)); padding: 4px var(--edge); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
 .pl-days::-webkit-scrollbar { display: none; }
 .pl-days > button { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 66px; min-height: 78px; padding: 6px 8px; border-radius: 22px; background: var(--full); color: var(--onfull); line-height: 1.1; transition: transform 320ms var(--ease-spring), background-color var(--fade) linear, color var(--fade) linear; }
 .pl-days > button:active { transform: scale(.93); transition-duration: 90ms; }
@@ -131,15 +134,15 @@
 .pl-one-head > span { height: 148px; display: grid; place-items: center; }
 
 /* ── „idziemy teraz” ── */
-.pl-now { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; animation: pl-come 520ms var(--ease-spring); }
+.pl-now { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; animation: pl-come 520ms var(--ease-spring); }
 .pl-now > h1 { align-self: stretch; text-align: center; }
 .pl-now .k-chip { margin-top: 4px; }
-.pl-now-thing { display: grid; place-items: center; height: 236px; transform: rotate(-4deg); }
+.pl-now-thing { display: grid; place-content: center; height: 236px; transform: rotate(-4deg); }
 .pl-now-time { font-size: 1.625rem; font-weight: 860; letter-spacing: -.03em; line-height: 1.1; }
 .pl-now-way { display: flex; align-items: center; gap: 7px; font-size: var(--t-row); font-weight: 700; }
 .pl-now-road { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.pl-now-road > li { display: grid; place-items: center; min-width: 56px; height: 38px; padding: 0 9px; border-radius: 14px; background: var(--field); font-size: var(--t-small); font-weight: 820; font-variant-numeric: tabular-nums; transition: opacity var(--fade) linear, transform 320ms var(--ease-spring); }
-.pl-now-road > [aria-current] { background: var(--black); color: var(--white); transform: scale(1.1); }
+.pl-now-road > li { display: grid; place-items: center; min-width: 56px; height: 38px; padding: 0 9px; border-radius: 14px; background: var(--full); color: var(--onfull); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--white) 55%, transparent); font-size: var(--t-small); font-weight: 820; font-variant-numeric: tabular-nums; transition: opacity var(--fade) linear, transform 320ms var(--ease-spring); }
+.pl-now-road > [aria-current] { background: var(--black); color: var(--white); box-shadow: none; transform: scale(1.1); }
 .pl-now-road > [data-gone] { opacity: .45; text-decoration: line-through; }
 
 /* ── saved ── */
@@ -152,7 +155,7 @@
 @media (max-height: 700px) {
   .pl-stage { gap: 10px; }
   .pl-now-thing { height: 150px; }
-  .pl-now-thing > * { scale: .64; }
+  .pl-now-thing > * { scale: .62; }
 }
 @keyframes pl-lit { from { opacity: 0; transform: scale(.8); } }
 @keyframes pl-hop { from { transform: translateY(5px) scale(.9); opacity: 0; } }

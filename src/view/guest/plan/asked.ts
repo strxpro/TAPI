@@ -71,7 +71,7 @@ export function heard(now: Understood, was: Understood, asked: Asked, today: Dat
     next.start = minutesOf(PLANNER.parts[now.part!].from);
     if (now.part === 'day' && !now.hours && !now.days) next.long = WHOLE;
   }
-  if (fresh('from')) next.start = now.from!;
+  if (now.from !== undefined && (fresh('from') || fresh('part'))) next.start = now.from;
   if (fresh('hours')) next.long = nearestHours(now.hours!);
   if (fresh('days')) next.long = nearestDays(now.days!);
   if (fresh('pace')) next.pace = now.pace!;
