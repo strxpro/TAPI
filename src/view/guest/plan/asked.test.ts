@@ -20,6 +20,11 @@ test('pokrętło ruszone po zdaniu zostaje, dopóki zdanie nie powie innej kwoty
   assert.equal(after('do 150 zł z muzyką', 'do 150 zł', turnedBy).sum, 300);
   assert.equal(after('do 80 zł z muzyką', 'do 150 zł', turnedBy).sum, 80);
 });
+test('obca waluta nie udaje tutejszej, także gdy liczba przyszła przed słowem', () => {
+  const typed = after('do 60');
+  assert.equal(typed.sum, 60);
+  assert.equal(after('do 60 euro', 'do 60', typed).sum, 150);
+});
 test('skreślone słowo zabiera to, co przyniosło', () => {
   const both = after('kawa i koncert');
   assert.deepEqual(both.interests, ['coffee', 'live_music']);

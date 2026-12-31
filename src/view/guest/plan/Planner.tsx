@@ -123,6 +123,7 @@ export default function Planner({ entryKey }: ScreenProps<'guest.planner'>) {
           <>
             <Nazwa as="h1" max={56} lines={2} className="pl-want">{t('want')}</Nazwa>
             <Say value={text} marks={known.marks} onChange={write} label={t('want')} placeholder={t('wantHint')} clear={t('clear')} />
+            {known.coin && known.coin !== currency ? <p className="pl-note" role="status">{t('otherCoin')}</p> : null}
             {unchecked ? <p className="pl-note" role="status">{t('cantCheck', { what: cap(unchecked) })}</p> : null}
             <div ref={tabs} className="pl-tabs" role="tablist" aria-label={t('want')}>
               {STAGES.map((id) => (

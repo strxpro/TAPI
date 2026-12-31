@@ -59,7 +59,10 @@ const nearestDays = (days: number) => {
 export function heard(now: Understood, was: Understood, asked: Asked, today: DateKey, currency: Currency): Asked {
   const next = { ...asked };
   const fresh = <K extends keyof Understood>(key: K): boolean => now[key] !== undefined && now[key] !== was[key];
-  if (fresh('sum')) next.sum = now.sum === -1 ? TIERS[currency][0]! : now.sum!;
+  // Sixty euro are not sixty złoty: the planner says so instead of guessing the rate, and forgets the number read a letter ago.
+  const other = now.coin !== undefined && now.coin !== currency;
+  if (other && was.coin !== now.coin) next.sum = TIERS[currency][1]!;
+  if (fresh('sum') && !other) next.sum = now.sum === -1 ? TIERS[currency][0]! : now.sum!;
   if (fresh('each')) next.each = now.each!;
   if (fresh('people')) next.people = now.people!;
   if (fresh('who')) {

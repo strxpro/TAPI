@@ -37,6 +37,7 @@ test('kiedy i na ile', () => {
   assert.equal(read('po południu kawa').part, 'afternoon');
   assert.deepEqual([read('kolacja o 8').from, read('o 7 wieczorem').from, read('jutro o 4 rano').from], [20 * 60, 19 * 60, 4 * 60]);
   assert.equal(read('najtaniej jak się da').sum, -1);
+  assert.deepEqual([read('do 60 euro').coin, read('za 80 złotych').coin, read('€50').coin, read('do 150').coin], ['EUR', 'PLN', 'EUR', undefined]);
 });
 test('ludzie', () => {
   assert.deepEqual([read('dla 5 osób').people, read('dla 5 osób').who], [5, 'crew']);

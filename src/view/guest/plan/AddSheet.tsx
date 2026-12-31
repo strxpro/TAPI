@@ -7,8 +7,9 @@ import { Empty, feel, SearchField, SheetHead, Stack, Wait, Wiersz } from '../../
 import type { SheetProps } from '../../shell/sheets';
 import { Trouble, useWords } from '../ekipa/parts';
 import { useBenchOf } from './bench';
-import { drawnAs } from './Board';
+import { hueOf, Thing } from './Board';
 import { copy } from './copy';
+import { usePlanCurrency } from './Purse';
 import { refOf } from './times';
 import './plan.css';
 
@@ -17,6 +18,7 @@ export default function AddSheet({ params: { board }, close }: SheetProps<'plan-
   const f = useFormat();
   const words = useWords();
   const bench = useBenchOf(board);
+  const currency = usePlanCurrency(bench?.draft);
   const [typed, setTyped] = useState('');
   const q = useDeferredValue(typed.trim());
   const [at] = useState(() => ({ request: bench?.request, stops: bench ? [...bench.refs] : [], day: bench?.day ?? 0 }));
@@ -35,8 +37,8 @@ export default function AddSheet({ params: { board }, close }: SheetProps<'plan-
         : !found.data.length ? <p className="pl-fine" role="status">{t('addNone')}</p> : (
           <Stack gap={0}>
             {found.data.map((stop) => (
-              <Wiersz key={`${stop.place.type}:${stop.place.id}`} picture={stop.place.cover} kind={drawnAs(stop.place)} hue={{ id: stop.place.id }} end={stop.arrive} onPress={() => take(stop)}
-                sub={[stop.place.district, stop.costGrosze === null ? null : stop.costGrosze ? t('about', { what: f.money(stop.costGrosze) }) : t('free')].filter(Boolean).join(' · ')}>{f.pick(stop.place.name)}</Wiersz>
+              <Wiersz key={`${stop.place.type}:${stop.place.id}`} start={<span className="pl-add" data-bare={stop.place.cover?.cut ? undefined : stop.place.cover ? '' : undefined} aria-hidden="true" {...hueOf(stop.place)}><Thing place={stop.place} size={50} /></span>} end={stop.arrive} onPress={() => take(stop)}
+                sub={[stop.place.district, stop.costGrosze === null ? null : stop.costGrosze ? t('about', { what: f.money(stop.costGrosze, { currency }) }) : t('free')].filter(Boolean).join(' · ')}>{f.pick(stop.place.name)}</Wiersz>
             ))}
           </Stack>
         )}

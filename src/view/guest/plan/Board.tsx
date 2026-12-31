@@ -24,9 +24,10 @@ const FREE_MIN = 45;
 
 export const iconOf = ({ type, kind }: PlanStop['place']): IconName => (type === 'venue' ? KIND_ICON[(kind ?? 'other') as VenueKind] : type === 'event' ? EVENT_ICON[(kind ?? 'other') as EventKind] : 'flag') ?? 'pin';
 export const hueOf = ({ id }: PlanStop['place']) => barwa({ id });
-/** Which drawing stands for a place without a photograph. */
-export const drawnAs = ({ type, kind }: PlanStop['place']): VenueKind => (type === 'venue' ? ((kind ?? 'other') as VenueKind) : 'culture');
-export const Thing = ({ place, size }: { place: PlanStop['place']; size: number }) => <Rzecz picture={place.cover} kind={drawnAs(place)} hue={{ id: place.id }} size={size} />;
+/** The thing of a place. A square or a park without a photograph has no thing of its own: its sign stands there, not somebody else's drawing. */
+export const Thing = ({ place, size }: { place: PlanStop['place']; size: number }) => (place.type === 'venue' || place.cover
+  ? <Rzecz picture={place.cover} {...(place.type === 'venue' && { kind: (place.kind ?? 'other') as VenueKind })} hue={{ id: place.id }} size={size} />
+  : <Icon name={iconOf(place)} size={Math.round(size * 0.66)} weight={1.9} />);
 
 /** The day as a pile of coloured cards. They change places by themselves when the plan does, and under the finger when it is carried. */
 export function Board({ bench, board, scroller, editable }: { bench: Bench; board: string; scroller: RefObject<HTMLDivElement | null>; editable: boolean }) {

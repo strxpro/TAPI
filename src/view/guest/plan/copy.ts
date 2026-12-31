@@ -2,7 +2,7 @@ import { defineCopy } from '../../i18n/core';
 
 export const copy = defineCopy({
   pl: {
-    want: 'Na co masz ochotę?', wantHint: 'Kolacja we dwoje, do 150 zł, z muzyką', clear: 'Wyczyść', cantCheck: '{what}: tego nie wiem, zajrzyj do menu', mine: 'Zapisane', make: 'Ułóż plan',
+    want: 'Na co masz ochotę?', wantHint: 'Kolacja we dwoje, do 150 zł, z muzyką', clear: 'Wyczyść', cantCheck: '{what}: tego nie wiem, zajrzyj do menu', otherCoin: 'Tu płaci się w innej walucie, kwotę ustaw pokrętłem', mine: 'Zapisane', make: 'Ułóż plan',
     tab_money: 'Kwota', tab_who: 'Z kim', tab_when: 'Kiedy', tab_long: 'Na ile', tab_mood: 'Klimat', anyMood: 'klimat', likesN: { one: '{count} rzecz', few: '{count} rzeczy', many: '{count} rzeczy' },
     budgetLabel: 'Ile pieniędzy', noLimit: 'bez limitu', perPerson: 'na osobę', perAll: 'razem', perDay: '{money} na dzień', tier1: 'Skromnie', tier2: 'Wygodnie', tier3: 'Na bogato', tier4: 'Bez limitu', less: 'Mniej', more: 'Więcej',
     solo: 'Solo', pair: 'We dwoje', crew: 'Ekipa', kids: 'Z dziećmi', pairShort: 'we dwoje', kidsShort: 'z dziećmi', soloName: 'solo', crewName: 'z ekipą', people: { one: '{count} osoba', few: '{count} osoby', many: '{count} osób' }, peopleLabel: 'Ile osób',
@@ -29,7 +29,7 @@ export const copy = defineCopy({
     plansTitle: 'Twoje plany', newPlan: 'Nowy plan', rename: 'Zmień nazwę', name: 'Nazwa planu', delete: 'Usuń plan', unsavedTitle: 'Zapisać zmiany?', unsavedText: 'Bez zapisu plan zostanie taki, jak był.', dontSave: 'Nie zapisuj',
   },
   en: {
-    want: 'What are you up for?', wantHint: 'Dinner for two, up to 150 zł, with music', clear: 'Clear', cantCheck: '{what}: not sure, check the menu', mine: 'Saved', make: 'Make a plan',
+    want: 'What are you up for?', wantHint: 'Dinner for two, up to 150 zł, with music', clear: 'Clear', cantCheck: '{what}: not sure, check the menu', otherCoin: 'They use another currency here, set the amount with the knob', mine: 'Saved', make: 'Make a plan',
     tab_money: 'Money', tab_who: 'Who', tab_when: 'When', tab_long: 'How long', tab_mood: 'Mood', anyMood: 'mood', likesN: { one: '{count} thing', other: '{count} things' },
     budgetLabel: 'How much money', noLimit: 'no limit', perPerson: 'each', perAll: 'together', perDay: '{money} a day', tier1: 'Thrifty', tier2: 'Comfy', tier3: 'Generous', tier4: 'No limit', less: 'Less', more: 'More',
     solo: 'Just me', pair: 'Two of us', crew: 'The crew', kids: 'With kids', pairShort: 'for two', kidsShort: 'with kids', soloName: 'solo', crewName: 'with the crew', people: { one: '{count} person', other: '{count} people' }, peopleLabel: 'How many people',
@@ -56,7 +56,7 @@ export const copy = defineCopy({
     plansTitle: 'Your plans', newPlan: 'New plan', rename: 'Rename', name: 'Name of the plan', delete: 'Delete plan', unsavedTitle: 'Save the changes?', unsavedText: 'Otherwise the plan stays as it was.', dontSave: 'Don’t save',
   },
   it: {
-    want: 'Di cosa hai voglia?', wantHint: 'Cena in due, fino a 60 €, con musica', clear: 'Cancella', cantCheck: '{what}: non lo so, guarda il menu', mine: 'Salvati', make: 'Crea il piano',
+    want: 'Di cosa hai voglia?', wantHint: 'Cena in due, fino a 60 €, con musica', clear: 'Cancella', cantCheck: '{what}: non lo so, guarda il menu', otherCoin: 'Qui si usa un’altra valuta, imposta la cifra con la manopola', mine: 'Salvati', make: 'Crea il piano',
     tab_money: 'Soldi', tab_who: 'Con chi', tab_when: 'Quando', tab_long: 'Quanto', tab_mood: 'Atmosfera', anyMood: 'stile', likesN: { one: '{count} cosa', other: '{count} cose' },
     budgetLabel: 'Quanti soldi', noLimit: 'senza limite', perPerson: 'a testa', perAll: 'in tutto', perDay: '{money} al giorno', tier1: 'Al risparmio', tier2: 'Comodo', tier3: 'Alla grande', tier4: 'Senza limite', less: 'Meno', more: 'Più',
     solo: 'Per conto mio', pair: 'In due', crew: 'Con amici', kids: 'Con bambini', pairShort: 'in due', kidsShort: 'con bambini', soloName: 'da solo', crewName: 'con gli amici', people: { one: '{count} persona', other: '{count} persone' }, peopleLabel: 'Quante persone',

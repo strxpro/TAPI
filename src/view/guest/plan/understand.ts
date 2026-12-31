@@ -3,12 +3,14 @@
  * languages: no AI, no network, the same answer every time. `marks` are the pieces that were understood, so the screen can
  * show them and nobody has to guess what went through.
  */
-import type { DateKey, InterestId, Mood, Pace, PlanWho, VenueTrait } from '../../api/contract';
+import type { Currency, DateKey, InterestId, Mood, Pace, PlanWho, VenueTrait } from '../../api/contract';
 
 export type Part = 'morning' | 'afternoon' | 'evening' | 'day';
 export interface Understood {
   /** Whole złoty or euro. `null` = „bez limitu”. Missing = nothing was said. */
   sum?: number | null;
+  /** The money that was named with it. */
+  coin?: Currency;
   /** „Na osobę” or „razem”. Missing = nothing was said. */
   each?: boolean;
   who?: PlanWho;
@@ -59,8 +61,8 @@ const EACH = '(?:na|od|za)\\s+(?:osob[ęe]|osoby|g[łl]ow[ęe])|per person|each|
 const ALL = '(?:na|za)\\s+wszystk\\p{L}*|razem|[łl][ąa]cznie|na (?:dwoje|dw[óo]ch)|in total|altogether|in tutto|in totale';
 
 const RULES = [
-  rule(`(?:(?:do|za|max\\.?|up to|under|fino a|massimo|entro)\\s+)?(\\d+)(?:[.,]\\d{1,2})?\\s*(?:z[łl]|z[łl]ot\\p{L}*|pln|€|eur|euro)`, (found, out) => void (out.sum = num(found[3]))),
-  rule('€\\s*(\\d+)', (found, out) => void (out.sum = num(found[3]))),
+  rule(`(?:(?:do|za|max\\.?|up to|under|fino a|massimo|entro)\\s+)?(\\d+)(?:[.,]\\d{1,2})?\\s*(z[łl]|z[łl]ot\\p{L}*|pln|€|eur|euro)`, (found, out) => { out.sum = num(found[3]); out.coin = /^[zp]/i.test(found[4]!) ? 'PLN' : 'EUR'; }),
+  rule('€\\s*(\\d+)', (found, out) => { out.sum = num(found[3]); out.coin = 'EUR'; }),
   rule('(?:do\\s+)?st[óo]w(?:k\\p{L}*|y|[ęe])', (_, out) => void (out.sum ??= 100)),
   rule('bez limitu|no limit|senza limite', (_, out) => void (out.sum = null)),
   // „do 150”, without a word for the money. Up to 24 it is an hour.
