@@ -1,10 +1,11 @@
 /** Choosing a table: how many, which day, what time, done. The rest (phone, a note) waits one touch deeper. */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { data, useProblem, useQuery, useSession } from '../../api';
 import { BOOKING, TEXT } from '../../config/business';
 import { open as phone } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
+import { calm } from '../../motion';
 import { Area, Button, Days, feel, Field, PodpisLokalu, SheetHead, Stepper, Stol, Text, TextButton, Times, useAct, Wait } from '../../kit';
 import type { SheetProps } from '../../shell/sheets';
 import type { Photo } from '../../api/contract';
@@ -84,6 +85,21 @@ function Form({ venue, start, draft, done }: { venue: Whole; start: string | und
     return bookingId !== null;
   }, { busy: t('asking'), done: t('asked') });
 
+  // Until an hour is chosen the big button would only stand on the hours. It is there when they are further down, and leads to them.
+  const hours = useRef<HTMLDivElement>(null);
+  const [inSight, setInSight] = useState(true);
+  useEffect(() => {
+    const watch = new IntersectionObserver((all) => setInSight((all.at(-1)?.intersectionRatio ?? 0) > 0.75), { threshold: [0, 0.75, 1] });
+    if (hours.current) watch.observe(hours.current);
+    return () => watch.disconnect();
+  }, []);
+  const toHours = () => hours.current?.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' });
+  /** The button comes up from below with the first hour, so the hours move up and the chosen one stays in sight. */
+  const pickHour = (time: string) => {
+    if (!slot) requestAnimationFrame(() => requestAnimationFrame(toHours));
+    table.setTime(time);
+  };
+
   const people = t('people', { count: party });
   // The hours did not come: the reason stands in their place and the big button asks again.
   const lost = useProblem(table.error, data.serverNow());
@@ -93,13 +109,13 @@ function Form({ venue, start, draft, done }: { venue: Whole; start: string | und
       <PodpisLokalu venue={venue} size={44} />
       {draft?.instead ? <Text kind="small">{t('changeText')}</Text> : null}
       {maxParty > CHAIRS ? <Stepper label={t('howMany')} value={party} min={1} max={maxParty} onChange={table.setParty} text={people} />
-        : <Stol label={t('howMany')} height={218} people={party} onPeople={table.setParty} max={maxParty} tables={[{ id: venue.id, picture: onPlate(venue.cover), kind: venue.kind }]}><b key={party} className="k-pop">{people}</b></Stol>}
+        : <Stol label={t('howMany')} height={192} people={party} onPeople={table.setParty} max={maxParty} tables={[{ id: venue.id, picture: onPlate(venue.cover), kind: venue.kind }]}><b key={party} className="k-pop">{people}</b></Stol>}
       {party >= maxParty && venue.phone ? <Button look="soft" size="small" icon="phone" onPress={() => void phone.phone(venue.phone ?? '')}>{t('morePeople')}</Button> : null}
       <Days key={date0 ?? 'near'} label={t('day')} days={days} today={today} value={date} onChange={table.setDate} />
-      <div className="b-hours">
+      <div className="b-hours" ref={hours}>
         {lost ? <p className="l-none" role="alert"><b>{lost.title}.</b> {lost.body}</p>
           : !slots || table.looking ? <Wait blocks={[[1, 1, 1, 1], [1, 1, 1, 1]]} height={106} />
-            : table.some ? <Times label={t('hour')} columns={4} value={slot?.time ?? null} onChange={table.setTime} times={slots.map(({ time, state }) => ({ time, disabled: state === 'full' }))} />
+            : table.some ? <Times label={t('hour')} columns={4} value={slot?.time ?? null} onChange={pickHour} times={slots.map(({ time, state }) => ({ time, disabled: state === 'full' }))} />
               : <p className="l-none">{slots.length || table.open ? t('fullDay') : t('closedDay')}</p>}
       </div>
       {more ? (
@@ -110,10 +126,9 @@ function Form({ venue, start, draft, done }: { venue: Whole; start: string | und
         </div>
       ) : slot ? <div className="b-more k-quick"><TextButton onPress={() => setMore(true)}>{t('addMore')}</TextButton></div> : null}
       <Refused table={table} />
-      <div className="sheet-foot">
-{lost ? <Button icon="refresh" onPress={table.again}>{w.buttons.retry}</Button>
-          : <Button icon="calendar" act={send} disabled={!slot}>{slot ? t('bookAt', { day: f.day(date, { timeZone: venue.timezone, now: data.serverNow() }), time: f.time(slot.time) }) : t('pickHour')}</Button>}
-      </div>
+      {lost ? <div className="sheet-foot"><Button icon="refresh" onPress={table.again}>{w.buttons.retry}</Button></div>
+        : slot ? <div className="sheet-foot"><Button icon="calendar" act={send}>{t('bookAt', { day: f.day(date, { timeZone: venue.timezone, now: data.serverNow() }), time: f.time(slot.time) })}</Button></div>
+          : inSight ? null : <div className="sheet-foot"><Button look="soft" icon="calendar" onPress={toHours}>{t('pickHour')}</Button></div>}
     </Leaf>
   );
 }
