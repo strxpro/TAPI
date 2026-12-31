@@ -1,6 +1,6 @@
 # Zestaw
 
-Wszystko z `../../kit`. Ekran nie ma własnych kolorów, czasów ani wibracji. Podgląd: `node tools/build-view.mjs --entry=src/view/kit/showcase.tsx --out=/tmp/kit.html`, potem `kit.html#s=city` (też `okno kafle siatka choosing venue today queue form dense states hard scanner icons`, dalej `&zoom=130`). Kod przykładów: `src/view/kit/showcase-scenes.tsx`. Wzorzec całego ekranu: `src/view/guest/miasto/City.tsx`.
+Wszystko z `../../kit`. Ekran nie ma własnych kolorów, czasów ani wibracji. Podgląd: `node tools/build-view.mjs --entry=src/view/kit/showcase.tsx --out=/tmp/kit.html`, potem `kit.html#s=city` (też `okno kafle siatka znak guziki papier stolik adresy choosing venue today queue form dense states hard scanner icons`, dalej `&zoom=130`). Kod przykładów: `src/view/kit/showcase-scenes.tsx`. Wzorzec całego ekranu: `src/view/guest/miasto/City.tsx`.
 
 ```tsx
 <Screen scroll>
@@ -27,9 +27,12 @@ Wszystko z `../../kit`. Ekran nie ma własnych kolorów, czasów ani wibracji. P
 |---|---|
 | `Okno` | `<Okno size={96} photo={v.cover} kind={v.kind} />`: nieruchome. Rosnące: element w rozmiarze rodzica, `open={sprężyna}` albo `ref.draw(część, { box, pop })`, w środku napisy, które pojawiają się razem ze zdjęciem |
 | `Siatka` + `Kafel` | `<Siatka label="Miejsca">{lista.map((v) => <Kafel key={v.id} title note kind photo onPress />)}</Siatka>`. Zmień listę, a pola pojadą na nowe miejsca. `key` musi iść za lokalem, nie za numerem |
-| `Kafel` | `size` (`s m l wysokie szerokie`, bez niego rytm), `look` (`rzecz zdjecie okno`, dobiera się sam), `field` (`full glow surf ink`), `big` (liczba), `dim` (zamknięte), `mine` (biała krawędź), `corner` (zakładka), `wait`. Poza siatką podaj `height` |
+| `Kafel` | `logo={v.logo}` przy każdym lokalu (`null` = pierwsza litera; bez tej właściwości pole nie jest lokalem), `size` (`s m l wysokie szerokie`, bez niego rytm), `look` (`rzecz zdjecie okno`, dobiera się sam), `field` (`full glow surf ink`), `big` (liczba), `dim` (zamknięte), `mine` (biała krawędź), `corner` (zakładka), `wait`. Poza siatką podaj `height` |
 | `Wycinek` | sama rzecz: `<Wycinek cut={…} size={120} edge />`, bez `cut` rysunek rodzaju |
-| `Nazwa` | nazwa na całą szerokość: `<Nazwa max={96}>Mlask</Nazwa>` |
+| `Nazwa` | nazwa na całą szerokość, zawsze jedną szerokością liter: `<Nazwa max={96} lines={2}>Mlask</Nazwa>`. Długa maleje albo bierze następny wiersz |
+| `ZnakLokalu` | logo lokalu: `<ZnakLokalu venue={v} size={40} />`, 24–96 px. `rim` na zdjęciu, `alt` tylko wtedy, gdy nazwy nie ma obok. Przyjmuje `VenueRef`, `VenueCard`, `ContactCard` |
+| `PodpisLokalu` | logo z nazwą: `<PodpisLokalu venue={v} note="Burgery, do 1:00" size={44} />`; `plate` = biała tabliczka na zdjęcie, `as="h2"` = nagłówek, `end` = coś po prawej |
+| `sampleLogo` | logo lokalu z pokazu: `sampleLogo('mlask')`. Rysunki są w osobnej paczce i wczytują się, gdy pierwszy jest na widoku |
 | `PinShape`, `pinPath`, `windowPath` | sam kształt: znak, ramka, `clip-path`, SVG |
 | `useElastic` | uginanie i rozciąganie dla rzeczy, która nie jest kaflem |
 
@@ -40,7 +43,8 @@ Wszystko z `../../kit`. Ekran nie ma własnych kolorów, czasów ani wibracji. P
 | Komponent | Użycie |
 |---|---|
 | `Block` | biała karta 20 px: `pad morph onPress(press)`. Bez `onPress` to zwykłe pudełko |
-| `VenueRow` | zdjęcie 72 × 84, nazwa, ocena, godziny, zakładka: `saved onSave saveLabel ad note turn` |
+| `VenueRow` | zdjęcie w pinezce, nazwa, ocena, godziny, zakładka: `saved onSave saveLabel ad note turn`. `sign={v}` kładzie na zdjęciu logo lokalu |
+| `Talia` | stos wizytówek: `cards={[{ id, name, what, street, picture, logo, kind, hue, phone }]}`; logo jest na przodzie, z tyłu i na wystających kartach |
 | `EventCard` w `Rail` | karta ze zdjęciem w rzędzie przesuwanym w bok |
 | `EventRow` | wydarzenie z kafelkiem daty |
 | `List` + `Item` | ustawienia i spisy: `icon sub end onPress swipe`; strzałka pojawia się sama przy `onPress` |

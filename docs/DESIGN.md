@@ -1,10 +1,10 @@
 # Wygląd TAPI: Okno
 
-**Pinezka z logo to okno na miasto.** Jeden kształt w każdej wielkości: kropka nad „i”, znak na mapie, awatar, pole w siatce, zdjęcie na cały ekran. W oknie jest zdjęcie, a rzecz z tego zdjęcia (burger, tort, płyta) wychodzi przed ramę. Dotknięte okno rośnie w cały ekran i wraca tą samą drogą; palec może je złapać w połowie.
+**Pinezka z logo to okno na miasto.** Jeden kształt w każdej wielkości: kropka nad „i”, znak na mapie, awatar, pole w siatce, zdjęcie na cały ekran. W oknie jest zdjęcie, a rzecz z tego zdjęcia (burger, tort, płyta) lekko wychodzi przed ramę. Obok zawsze stoją nazwa i logo lokalu. Dotknięte okno rośnie w cały ekran i wraca tą samą drogą; palec może je złapać w połowie.
 
 Po drugie: **wycinanka**. Każdy rodzaj miejsca ma swój mocny kolor i swoją rzecz wyciętą ze zdjęcia. Biała krawędź naklejki znaczy „to twoje”.
 
-Części zestawu i przykłady kodu: `docs/ZESTAW.md`. Podgląd: `node tools/build-view.mjs --entry=src/view/kit/showcase.tsx --out=/tmp/kit.html`, potem `kit.html#s=okno`, `#s=kafle`, `#s=siatka` (dalej `&theme=dark&zoom=130`).
+Części zestawu i przykłady kodu: `docs/ZESTAW.md`. Podgląd: `node tools/build-view.mjs --entry=src/view/kit/showcase.tsx --out=/tmp/kit.html`, potem `kit.html#s=okno`, `#s=kafle`, `#s=siatka`, `#s=znak` (dalej `&theme=dark&zoom=130`).
 
 ## Siedem zasad
 
@@ -39,12 +39,13 @@ Z **jednego odcienia** (0–360) wychodzi cały zestaw, osobno na dzień i na no
 
 ## Pismo
 
-Jeden krój, **TAPI Sans** (Mona Sans, OFL), z osią szerokości 75–125. Krótka nazwa stoi szerokimi literami, długa wąskimi: `<Nazwa>` sama wypełnia szerokość i łamie wiersze.
+Jeden krój, **TAPI Sans** (Mona Sans, OFL), cztery stałe pliki: 560, 700, 800, 900. **Wszystkie litery mają jedną szerokość**; `font-stretch` nie istnieje w kodzie. Długa nazwa jest mniejsza albo bierze drugi wiersz, a wiersze jednej nazwy mają zawsze tę samą wielkość. Robi to `<Nazwa>`.
 
 - Osiem wielkości w `rem`, od `--t-hero` (44 px) do `--t-note` (12,5 px). Mniejszych nie ma. Tekst 15–17 px.
 - Tytuł w kaflu 20–30 px, zależnie od pola; liczba, która jest treścią kafla, 42–100 px.
 - Cyfry obok siebie nie mogą się sklejać: `.t-num`.
-- „w”, „u”, „do” nie zostają na końcu wiersza.
+- „w”, „u”, „do” nie zostają na końcu wiersza, a jednostka trzyma się liczby: „0 zł”, „6 min” (`tie()`).
+- Słowo dłuższe niż jego miejsce łamie się (`overflow-wrap`), nigdy nie jest ucięte ani ściśnięte.
 
 ## Miary
 
@@ -61,6 +62,9 @@ Menu na dole, awatar z pierścieniem punktów i nagłówki sekcji: miary dopisze
 
 ## Okno
 
+- **Rzecz siedzi w oknie.** Wystaje najwyżej 6 % szerokości okna (`OUT` w `okno/place.ts`), po bokach i u góry; dołem wchodzi za ramę. Nie dotyka krawędzi ekranu, nazwy ani guzika. Pilnuje tego test na zrzucie (`tests/e2e/siatka.spec.mjs`).
+- Rzecz wycięta z innego zdjęcia (`Cut.pose`) sama zmniejsza się i przesuwa, aż zmieści się w ramie. Rysunek stoi cały w środku.
+- Okno lokalu na ekranie głównym zajmuje najwyżej 45 % wysokości ekranu, a przy nim stoją logo i nazwa.
 - Najniższa pinezka ma proporcje logo (`PIN`, 23 : 22), wyższa do 1,9 szerokości. Szpic zawsze taki sam.
 - `open` 0 to pinezka, 1 cały element. Rzecz jedzie razem ze zdjęciem, dokładnie na swoim miejscu.
 - Rzecz ucięta przez krawędź zdjęcia (rękaw, stół) kończy się na ramie, więc nigdzie nie widać prostego cięcia w powietrzu.
@@ -70,12 +74,29 @@ Menu na dole, awatar z pierścieniem punktów i nagłówki sekcji: miary dopisze
 - Światło (`glow`) wychodzi poza pole okna i pada na sąsiadów. Co ma zostać czyste, dostaje `position: relative` i stoi wyżej.
 - Sprawdzaj zawsze trzy lokale: z wycinkiem, z samym zdjęciem, bez niczego.
 
+## Logo lokalu
+
+- Jeden kształt w każdej wielkości: kwadrat z rogiem 28 % boku, od 24 do 96 px. `<ZnakLokalu>` rysuje go wszędzie: na oknie, kaflu, karcie lokalu, wizytówce, pinezce mapy, rezerwacji, w czacie.
+- Bez logo: pierwsza litera nazwy w jasnej pinezce, w kolorze lokalu. Ten sam kształt i rozmiar, więc nikt nie wygląda na pominiętego.
+- Na zdjęciu i na krawędzi okna logo dostaje białą obwódkę (`rim`). Cienka linia wewnątrz trzyma białe logo na białym tle.
+- Nazwa stoi obok logo (`<PodpisLokalu>`); litery rosną razem z nim. Na zdjęciu oboje leżą na białej tabliczce, której róg pasuje do rogu logo.
+
+| Gdzie | Bok |
+|---|---|
+| wiersz listy, na zdjęciu | 30 px |
+| wizytówka | 32 px |
+| kafel wąski / szeroki | 34 / 42 px |
+| nazwa z podpisem w liście | 40–48 px |
+| nagłówek lokalu | do 96 px |
+
 ## Kafel i siatka
 
 - Pięć wielkości: `s`, `m`, `l`, `wysokie`, `szerokie`. Wielkość jest **życzeniem**: siatka nie zostawia dziur i nie zmienia kolejności, więc lista „najbliżej” pozostaje listą „najbliżej”.
 - Bez podanych wielkości siatka sama robi rytm różnych pól. Równe kafelki są zakazane.
-- Trzy wyglądy: **rzecz** na kolorze (domyślny), **zdjęcie** z literami na tabliczce (gdy nie ma wycinka), **okno** z rzeczą przed ramą (duże pola).
-- Rzecz stoi w prawym dolnym rogu i wychodzi 7 px poza krawędź, w szerokim polu także ponad nią. To mniej niż droga do liter sąsiada.
+- Każdy kafel lokalu ma **nazwę i logo**. W wąskim polu logo (34 px) stoi w prawym górnym rogu, w szerokim (od 250 px) przed nazwą (42 px). Gdy słowo nie mieści się obok logo, logo wchodzi nad nazwę, a nazwa dostaje całą szerokość.
+- Litery mają swój pas u góry na czystym kolorze. Rzecz, rama zdjęcia i logo nigdy na nie nie wchodzą.
+- Trzy wyglądy: **rzecz** na kolorze (domyślny), **zdjęcie** w ramie pod literami, 7 px od krawędzi, róg 19 px (gdy nie ma wycinka), **okno** (duże pola). Bez zdjęcia rysunek stoi w jasnej pinezce.
+- Rzecz stoi w prawym dolnym rogu, 10 px od krawędzi, i zajmuje najwyżej 74 % szerokości pola (w wysokim do 90 %). Ręka albo stół ucięte na zdjęciu dochodzą do samej krawędzi. Nic nie wychodzi poza pole.
 - Zamknięte: spokojniejsze pole i przygaszona rzecz, litery tak samo czytelne.
 - Pod palcem pole bierze sąsiadom 22 px szerokości i 12 px wysokości, odstępy zostają. Po filtrze pola jadą na nowe miejsca, usunięte maleją i znikają, nowe wchodzą jedno po drugim.
 
