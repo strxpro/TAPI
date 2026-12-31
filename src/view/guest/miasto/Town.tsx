@@ -36,7 +36,7 @@ export default function TownSheet({ close }: SheetProps<'town'>) {
   const [typed, setTyped] = useState('');
   const [trouble, setTrouble] = useState<string | null>(null);
   const [denied, setDenied] = useState(false);
-  const { towns, failed, retry } = useTownSearch(typed);
+  const { towns, guessed, failed, retry } = useTownSearch(typed);
   const offered = useTownLocale();
   const field = useRef<HTMLInputElement>(null);
 
@@ -79,7 +79,7 @@ export default function TownSheet({ close }: SheetProps<'town'>) {
         onKeyDown={(event) => { if (event.key === 'Enter' && typing && towns?.[0]) pick(towns[0]); }} />
       {failed ? <p className="od-say">{t('townFailed')} <TextButton onPress={retry}>{w.buttons.retry}</TextButton></p> : null}
       {typing ? (
-        towns === null && !failed ? <Wait rows={3} /> : towns?.length ? <ul className="od-towns" aria-live="polite">{towns.map(row)}</ul> : failed ? null : <p className="od-say">{t('townNone')}</p>
+        towns === null && !failed ? <Wait rows={3} /> : towns?.length ? <>{guessed ? <p className="od-say" role="status">{t('townGuess')}</p> : null}<ul className="od-towns" aria-live="polite">{towns.map(row)}</ul></> : failed ? null : <p className="od-say">{t('townNone')}</p>
       ) : (
         <>
           <ul className="od-towns">{row(town)}</ul>

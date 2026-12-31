@@ -79,7 +79,7 @@ export function Miasto({ part, typed, onType, onPick, onHop, onMoved }: { part: 
   const f = useFormat();
   const w = glossary[useLocale()];
   const { town, find } = useTown();
-  const { towns, failed, retry } = useTownSearch(typed);
+  const { towns, guessed, failed, retry } = useTownSearch(typed);
   const [trouble, setTrouble] = useState<{ text: string; denied: boolean } | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const typing = typed.trim().length > 0;
@@ -108,9 +108,9 @@ export function Miasto({ part, typed, onType, onPick, onHop, onMoved }: { part: 
       <Live label={s('townLabel')} sample={f.pick(town.name)} value={typed} onChange={(value) => { onType(value); onHop(); }} room="clamp(62px, calc((100vh - var(--kb, 0px)) * 0.16), 128px)" most={96} autoComplete="off" autoCorrect="off" autoCapitalize="words" spellCheck={false} enterKeyHint="go" />
       {typing ? (
         towns?.length ? (
-          <ul className="rj-rows" aria-live="polite" aria-label={t('townAsk')}>{towns.slice(0, 4).map((one) => (
+          <>{guessed ? <p className="we-note" role="status">{m('townGuess')}</p> : null}<ul className="rj-rows" aria-live="polite" aria-label={t('townAsk')}>{towns.slice(0, 4).map((one) => (
             <li key={one.id}><button type="button" data-press="" onClick={() => onPick(one)}><Icon name="pin" size={22} weight={2.2} /><b>{f.pick(one.name)}</b><small>{f.pick(one.region)}</small></button></li>
-          ))}</ul>
+          ))}</ul></>
         ) : failed ? <p className="we-note">{m('townFailed')} <TextButton onPress={retry}>{w.buttons.retry}</TextButton></p> : towns ? <p className="we-note">{m('townNone')}</p> : null
       ) : (
         <>

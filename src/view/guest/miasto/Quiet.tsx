@@ -19,7 +19,7 @@ export default function Quiet({ city }: { city: City }) {
   const now = useQuery('towns.get', { town: town.id });
   const signedIn = Boolean(useSession()?.me);
   const wish = useMutation('profile.wish', { reason: 'save' });
-  const wait = useAct(() => wish.run({ kind: 'city', value: name, wanted: true }), { busy: t('wishing'), done: t('wished'), back: false });
+  const wait = useAct(() => wish.run({ kind: 'city', value: name, wanted: true, town: town.id }), { busy: t('wishing'), done: t('wished'), back: false });
   const wished = signedIn && now.data?.wished;
   const nearest = now.data?.nearest ?? [];
   return (

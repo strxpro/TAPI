@@ -1,9 +1,10 @@
-/** Everything the magnifier finds that is not a place or an event: friends, conversations, rewards, saved plans and settings. */
+/** Everything the magnifier finds that is not a place or an event: friends, conversations, rewards, saved plans, settings and another town. */
 import type { CSSProperties, ReactNode } from 'react';
-import { usePages, useQuery, useSession, useTown } from '../../api';
+import { usePages, useQuery, useSession, useTown, useTownSearch } from '../../api';
 import { feel, Icon, Person, Photo, pressOf, Wycinek, type Press } from '../../kit';
 import { cutOf } from '../../kit/okno/picture';
 import { useFormat, useT } from '../../i18n/core';
+import { hasMini } from '../../map';
 import { router, sheets } from '../../shell/app';
 import { barwa } from '../../theme';
 import { ZnakRozmowy } from '../rozmowa/parts';
@@ -13,7 +14,7 @@ import { Marked, plain } from './rows';
 
 /** A list of one's own things, not a second search page: this many of each kind. */
 const EACH = 3;
-export interface Other { key: string; hue: number; name: string; sub: string; picture: ReactNode; /** Its own shape, not a drawing on a coloured field. */ bare?: boolean; open(press: Press): void }
+export interface Other { key: string; hue: number; name: string; sub: string; picture: ReactNode; /** Its own shape, not a drawing on a coloured field. */ bare?: boolean; /** Changes what is behind the search, so the search does not come back over it. */ stays?: boolean; open(press: Press): void }
 
 /** Every typed word begins some word of it. */
 export const says = (text: string, q: string): boolean => {
@@ -25,9 +26,10 @@ export const says = (text: string, q: string): boolean => {
 export function useOthers(q: string, on: boolean): Other[] {
   const t = useT(copy);
   const f = useFormat();
-  const { town } = useTown();
+  const { town, set } = useTown();
   const me = useSession()?.me;
   const asks = on && q.length > 1;
+  const { towns, guessed } = useTownSearch(asks ? q : '', undefined, asks);
   const mine = { enabled: asks && Boolean(me) };
   const friends = useQuery('friends.list', {}, mine).data ?? [];
   const talks = usePages('talks.list', {}, mine).data?.items ?? [];
@@ -35,7 +37,17 @@ export function useOthers(q: string, on: boolean): Other[] {
   const offers = usePages('coupons.list', { town: town.id }, { enabled: asks }).data?.items ?? [];
   const settings = useSettings();
   if (!asks) return [];
+  // The whole name of any town, but the beginning of a name, or a slip in it, only of a town with a map here: a dish must not bring a list of villages.
+  const whole = (names: object) => Object.values(names).some((name: string) => plain(name) === plain(q));
+  const elsewhere = q.length > 3 ? (towns ?? []).filter((one) => one.id !== town.id && (hasMini(one.id) || (!guessed && whole(one.name)))).slice(0, EACH) : [];
   return [
+    ...elsewhere.map((one): Other => ({
+      key: `town-${one.id}`, hue: 203, name: f.pick(one.name), sub: `${t('goTown')}, ${f.pick(one.region)}`, picture: <Icon name="map" size={30} weight={2.2} />, stays: true,
+      open: () => {
+        void set(one);
+        if (router.screen.name !== 'guest.map') router.select('guest.city');
+      },
+    })),
     ...friends.filter((one) => says(`${one.name} ${one.handle ?? ''}`, q)).slice(0, EACH).map((one): Other => ({
       key: `friend-${one.id}`, hue: 330, name: one.name, sub: t('friend'), bare: true, picture: <Person name={one.name} id={one.id} avatar={one.avatar} size={62} silent />,
       open: (press) => router.push('guest.friend', { personId: one.id }, press),

@@ -8,7 +8,7 @@
  *
  * Any number of screens may use it: there is one choice for the whole app.
  */
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { TOWN } from '../../config/business';
 import { location, on, storage } from '../../feel/bridge';
 import { localeForTown, setLocale, setTimeZone, useLocale } from '../../i18n/core';
@@ -92,15 +92,18 @@ export function useTown(): TownInUse {
 }
 
 /** Rows for what is typed, the best first. `towns` is `null` until the list is on the phone (a moment, once). An empty field: no rows. */
-export function useTownSearch(typed: string, limit: number = TOWN.found): { towns: Town[] | null; failed: boolean; retry: () => void } {
+/** `on`: false until somebody really types, where a town is only one of many answers: the list is a pack of its own. */
+export function useTownSearch(typed: string, limit: number = TOWN.found, on = true): { towns: Town[] | null; /** Nothing is called that: these are our guesses. */ guessed: boolean; failed: boolean; retry: () => void } {
   const [list, setList] = useState<Atlas | null>(null);
   const [failed, setFailed] = useState(false);
   const load = useCallback(() => {
     setFailed(false);
     atlas().then(setList, () => setFailed(true));
   }, []);
-  useEffect(load, [load]);
-  return { towns: list && list.search(typed, limit), failed, retry: load };
+  useEffect(() => { if (on) load(); }, [load, on]);
+  const found = useMemo(() => list && list.search(typed, limit), [list, typed, limit]);
+  const guesses = useMemo(() => (list && !found?.length ? list.guess(typed) : []), [list, found, typed]);
+  return { towns: guesses.length ? guesses : found, guessed: guesses.length > 0, failed, retry: load };
 }
 
 /** The language to offer in this town, as one button: `setLocale(offered)`. `null` = the app speaks it already. */

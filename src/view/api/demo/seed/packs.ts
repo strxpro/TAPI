@@ -4,11 +4,15 @@
  */
 import { LISTED } from '../../../assets/lokale/spis';
 import { cleanCode, type TownId } from '../../contract';
+import { distanceM } from '../rules/venues';
+import { townById } from '../towns';
 import type { Part } from './index';
 import { listedSeed } from './listed';
 
 interface Pack {
-  /** Towns whose guests should see it, also as „the nearest places”. */
+  /** Where its places stand. */
+  at: TownId;
+  /** Towns whose guests should see it, also as „the nearest places”. A town nobody names gets the closest pack. */
   covers(town: TownId): boolean;
   /** What a link may name: its venues and events, and the codes of its stands. The test compares it with the rows. */
   names: ReadonlySet<string>;
@@ -20,6 +24,7 @@ const words = (...lists: string[]): ReadonlySet<string> => new Set(lists.flatMap
 const listed = Object.fromEntries(Object.entries(LISTED).map(([id, { town, towns, names, read }]) => {
   const near = words(towns);
   const pack: Pack = {
+    at: id,
     covers: (asked) => near.has(asked),
     names: words(names),
     read: async () => {
@@ -33,7 +38,8 @@ const listed = Object.fromEntries(Object.entries(LISTED).map(([id, { town, towns
 export const PACKS = {
   ...listed,
   bologna: {
-    covers: (town) => town.startsWith('it-'),
+    at: 'it-bologna',
+    covers: (town) => town === 'it-bologna',
     names: words(
       'v-bruciapelo v-lume v-sveglio v-ondina v-sbrodolo v-buonora v-fracasso v-fruscio v-segnalibro v-gomiti',
       'e-portici e-mercatino e-cuore e-sfoglia e-giuggiole e-muto e-pagina e-comando',
@@ -45,11 +51,26 @@ export const PACKS = {
 export type PackId = keyof typeof PACKS;
 export const PACK_IDS = Object.keys(PACKS) as PackId[];
 
+/** A town without places of its own looks at the closest one that has some: Hażlach at Cieszyn, not at Kraków. */
+function closestTo(asked: TownId): PackId | null {
+  const from = PACK_IDS.some((id) => PACKS[id].covers(asked)) ? null : townById(asked);
+  if (!from) return null;
+  let closest: PackId | null = null;
+  let least = Infinity;
+  for (const id of PACK_IDS) {
+    const to = townById(PACKS[id].at);
+    const far = to ? distanceM(from, to) : Infinity;
+    if (far < least) [closest, least] = [id, far];
+  }
+  return closest;
+}
+
 /** The packs a call speaks about. */
 export function packsFor(towns: readonly TownId[], args: Record<string, unknown>): PackId[] {
   const named = Object.values(args).filter((value) => typeof value === 'string');
+  const near = towns.map(closestTo);
   return PACK_IDS.filter((id) => {
     const { covers, names }: Pack = PACKS[id];
-    return towns.some(covers) || named.some((value) => names.has(value) || names.has(cleanCode(value)));
+    return near.includes(id) || towns.some(covers) || named.some((value) => names.has(value) || names.has(cleanCode(value)));
   });
 }

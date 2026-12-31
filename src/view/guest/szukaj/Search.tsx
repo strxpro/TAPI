@@ -107,7 +107,7 @@ export default function Search({ params, active, close }: SheetProps<'search'>) 
     </>
   ) : null;
   // Each says itself what it is, so they need no headline.
-  const otherRows = others.length ? others.map((one, i) => <OtherFound key={one.key} one={one} q={q} turn={i} onOpen={leaving(one.open)} />) : null;
+  const otherRows = others.length ? others.map((one, i) => <OtherFound key={one.key} one={one} q={q} turn={i} onOpen={one.stays ? (press) => { close(); one.open(press); } : leaving(one.open)} />) : null;
 
   return (
     <form className="q" noValidate onSubmit={(event) => { event.preventDefault(); rememberSearch(wanted.q); (document.activeElement as HTMLElement | null)?.blur(); }}>

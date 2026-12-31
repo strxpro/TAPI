@@ -19,6 +19,40 @@ const kmBetween = (lat: number, lng: number, toLat: number, toLng: number): numb
 export const bareName = (text: string): string =>
   text.slice(0, 80).toLowerCase().replace(/ł/g, 'l').replace(/ß/g, 'ss').normalize('NFD').replace(/\p{Mn}/gu, '').replace(/[^a-z0-9]+/g, ' ').trim();
 
+/** Fewer letters than this are too few to tell a slip of the finger from another town. */
+const SLIP_FROM = 4;
+/** Longer than any name of ours: somebody pasted a page. */
+const SLIP_TO = 32;
+/** Rows when nothing is called that. */
+const GUESSED = 3;
+/**
+ * How many slips (a wrong, missing, extra or swapped letter) lie between what was typed and a name: `whole` to all of it, `start` to
+ * the beginning of it, for somebody who is still typing. Stops when both are over `most`.
+ */
+function slips(typed: string, name: string, most: number): { whole: number; start: number } {
+  const wide = typed.length + most;
+  const long = Math.min(name.length, wide + 1);
+  let before: number[] = [];
+  let last = Array.from({ length: typed.length + 1 }, (_, i) => i);
+  let start = typed.length;
+  for (let n = 1; n <= long; n++) {
+    const now = [n];
+    let least = n;
+    for (let i = 1; i <= typed.length; i++) {
+      const same = typed[i - 1] === name[n - 1];
+      let cost = Math.min(last[i]! + 1, now[i - 1]! + 1, last[i - 1]! + (same ? 0 : 1));
+      if (i > 1 && n > 1 && typed[i - 1] === name[n - 2] && typed[i - 2] === name[n - 1]) cost = Math.min(cost, before[i - 2]! + 1);
+      now.push(cost);
+      if (cost < least) least = cost;
+    }
+    start = Math.min(start, now[typed.length]!);
+    before = last;
+    last = now;
+    if (least > most) return { whole: most + 1, start };
+  }
+  return { whole: long < name.length ? most + 1 : last[typed.length]!, start };
+}
+
 export class Atlas {
   readonly #towns: PackedTowns;
   readonly #ids: string[];
@@ -90,6 +124,24 @@ export class Atlas {
       else if (inside.length < limit && names.some((name) => name.spaced.includes(` ${q}`))) inside.push(n);
     }
     return [...exact, ...starts, ...inside].slice(0, limit).map((n) => this.#open(n));
+  }
+
+  /** For a name `search` does not know: towns one slip away („Pszcyna”, „skoczuw”), two in a long name, the closest first, then the biggest. */
+  guess(typed: string, limit = GUESSED): Town[] {
+    const joined = bareName(typed).replace(/ /g, '');
+    if (joined.length < SLIP_FROM || joined.length > SLIP_TO) return [];
+    const most = joined.length < 7 ? 1 : 2;
+    const close: { n: number; far: number }[] = [];
+    for (const { n, names } of (this.#rows ??= this.#searchable())) {
+      let far = Infinity;
+      for (const name of names) {
+        const { whole, start } = slips(joined, name.joined, most);
+        // The whole name before the beginning of a longer one with as many slips.
+        far = Math.min(far, whole <= most ? whole * 2 : Infinity, start <= most ? start * 2 + 1 : Infinity);
+      }
+      if (far < Infinity) close.push({ n, far });
+    }
+    return close.sort((a, b) => a.far - b.far).slice(0, limit).map(({ n }) => this.#open(n));
   }
 
   #searchable(): { n: number; names: { spaced: string; joined: string }[] }[] {

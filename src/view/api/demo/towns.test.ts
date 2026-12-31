@@ -67,6 +67,20 @@ describe('the places of another town', () => {
     await refusal(b.api.call('towns.get', { town: 'it-nowhere' }), 'invalid');
   });
 
+  test('a town nobody named looks at the closest one with places, not at Kraków', async () => {
+    const b = await bench();
+    for (const [town, closest] of [['pl-debowiec-83', 'pl-skoczow'], ['pl-bielsko-biala', 'pl-'], ['it-sassari', 'it-santa-teresa-gallura'], ['pl-wieliczka', 'pl-krakow']] as const) {
+      const { venues, nearest } = await b.api.call('towns.get', { town });
+      assert.deepEqual([venues, nearest.length > 0], [0, true], town);
+      assert.ok(nearest[0]?.venue.town?.id.startsWith(closest), `${town}: ${nearest[0]?.venue.town?.id}`);
+    }
+    // Cieszyn and Pszczyna: their own places, or while there are none those of a town nearby.
+    for (const town of ['pl-cieszyn', 'pl-pszczyna']) {
+      const { venues, nearest } = await b.api.call('towns.get', { town });
+      assert.ok(venues || (nearest[0]?.fromM ?? Infinity) < 30_000, `${town}: ${venues} ${nearest[0]?.fromM}`);
+    }
+  });
+
   test('a pack knows the links and the stands that lead to it, and nothing else brings it', async () => {
     const b = await bench();
     for (const { names, read } of Object.values(PACKS)) {
