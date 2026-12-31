@@ -25,6 +25,33 @@ check('B-REZERWACJE-01 lekkie przesunięcie nic nie robi, mocne decyduje; odmowa
   await expect.poll(async () => (await one(h, first.id)).status).toBe('confirmed');
 });
 
+check('B-REZERWACJE-01 po „Przyjmij” dymek nie zasłania tytułu ani następnej karty, a „Cofnij” prosi o powód', { at }, async (h) => {
+  const [first, second] = await pending(h);
+  expect(second).toBeTruthy();
+  await press(h, 'Przyjmij');
+  await h.wait(900);
+  const say = h.page.locator('.k-say-one');
+  await expect(say).toContainText(`Przyjęta, ${first.time}`);
+  const box = await say.boundingBox();
+  for (const free of [h.page.getByRole('heading', { name: 'Rezerwacje' }).last(), button(h, 'Zasady rezerwacji'), button(h, 'Przyjmij'), button(h, 'Odmów')]) {
+    const it = await free.boundingBox();
+    expect(it.y + it.height <= box.y || it.y >= box.y + box.height).toBe(true);
+  }
+  // A sheet that opens takes it away.
+  await press(h, 'Odmów');
+  await h.wait(500);
+  await expect(say).toHaveCount(0);
+  await h.emit('back', {});
+  await h.wait(1200);
+  await press(h, 'Przyjmij');
+  await h.wait(900);
+  await press(h, 'Cofnij');
+  await expect(h.page.getByRole('heading', { name: 'Dlaczego cofasz?' })).toBeVisible();
+  await press(h, 'Zamknięte');
+  await expect.poll(async () => (await one(h, second.id)).status).toBe('cancelled');
+  expect((await one(h, first.id)).status).toBe('confirmed');
+});
+
 check('B-REZERWACJE-01 zamknięte pytanie o powód: karta wraca, nic nie wysłane', { at }, async (h) => {
   const [first] = await pending(h);
   await press(h, 'Odmów');

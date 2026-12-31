@@ -3,10 +3,10 @@ import { defineCopy } from '../../i18n/core';
 export const copy = defineCopy({
   pl: {
     // the card with a question
-    accept: 'Przyjmij', decline: 'Odmów', accepted: 'Przyjęta', accepting: 'Przyjmuję', declining: 'Odmawiam', declined: 'Odmowa', takeBack: 'Odwołaj', acceptAnyway: 'Przyjmij jednak',
+    accept: 'Przyjmij', decline: 'Odmów', accepted: 'Przyjęta', accepting: 'Przyjmuję', declining: 'Odmawiam', declined: 'Odmowa', acceptAnyway: 'Przyjmij jednak',
     changed: 'Ktoś już odpowiedział', people: { one: '{count} osoba', few: '{count} osoby', many: '{count} osób' },
     // reasons
-    whyDecline: 'Dlaczego nie?', whyCancel: 'Dlaczego odwołujesz?', whyText: 'Gość dostanie dokładnie te słowa.', noRoom: 'Brak miejsc', closing: 'Zamknięte', other: 'Inny powód', ownWords: 'Napisz gościowi', sendReason: 'Wyślij gościowi',
+    whyDecline: 'Dlaczego nie?', whyCancel: 'Dlaczego odwołujesz?', whyText: 'Gość dostanie dokładnie te słowa.', whyUndo: 'Dlaczego cofasz?', undoText: 'Gość już wie, że ma stolik. Dostanie dokładnie te słowa.', noRoom: 'Brak miejsc', closing: 'Zamknięte', other: 'Inny powód', ownWords: 'Napisz gościowi', sendReason: 'Wyślij gościowi',
     reasonRoom: 'Nie mamy już wolnych miejsc o tej porze.', reasonClosed: 'O tej porze jesteśmy zamknięci.',
     // the day
     hoursOf: 'Kto o której', add: 'Dopisz', rules: 'Zasady rezerwacji', day: 'Dzień', guests: { one: 'gość', few: 'goście', many: 'gości' }, 
@@ -25,9 +25,9 @@ export const copy = defineCopy({
     onlyOwner: 'Zasady zmienia właściciel.', plans: 'Zobacz plany', unsaved: 'Najpierw zapisz albo cofnij zmiany', drop: 'Porzuć',
   },
   en: {
-    accept: 'Accept', decline: 'Decline', accepted: 'Accepted', accepting: 'Accepting', declining: 'Declining', declined: 'Declined', takeBack: 'Cancel it', acceptAnyway: 'Accept after all',
+    accept: 'Accept', decline: 'Decline', accepted: 'Accepted', accepting: 'Accepting', declining: 'Declining', declined: 'Declined', acceptAnyway: 'Accept after all',
     changed: 'Someone has already answered', people: { one: '{count} person', other: '{count} people' },
-    whyDecline: 'Why not?', whyCancel: 'Why cancel?', whyText: 'The guest gets exactly these words.', noRoom: 'No room', closing: 'Closed', other: 'Another reason', ownWords: 'Write to the guest', sendReason: 'Send to the guest',
+    whyDecline: 'Why not?', whyCancel: 'Why cancel?', whyText: 'The guest gets exactly these words.', whyUndo: 'Why take it back?', undoText: 'The guest already knows you said yes. They get exactly these words.', noRoom: 'No room', closing: 'Closed', other: 'Another reason', ownWords: 'Write to the guest', sendReason: 'Send to the guest',
     reasonRoom: 'We have no free tables at that time.', reasonClosed: 'We are closed at that time.',
     hoursOf: 'Who comes when', add: 'Add', rules: 'Booking rules', day: 'Day', guests: { one: 'guest', other: 'guests' }, 
     waits: '{count} waiting', waitElsewhere: '{count} waiting, {day}', fullest: 'fullest at {time}: {taken} of {seats} seats', here: 'here', night: 'After midnight',
@@ -42,9 +42,9 @@ export const copy = defineCopy({
     onlyOwner: 'The owner changes the rules.', plans: 'See the plans', unsaved: 'Save or drop the changes first', drop: 'Drop',
   },
   it: {
-    accept: 'Accetta', decline: 'Rifiuta', accepted: 'Accettata', accepting: 'Accetto', declining: 'Rifiuto', declined: 'Rifiutata', takeBack: 'Disdici', acceptAnyway: 'Accetta comunque',
+    accept: 'Accetta', decline: 'Rifiuta', accepted: 'Accettata', accepting: 'Accetto', declining: 'Rifiuto', declined: 'Rifiutata', acceptAnyway: 'Accetta comunque',
     changed: 'Qualcuno ha già risposto', people: { one: '{count} persona', other: '{count} persone' },
-    whyDecline: 'Perché no?', whyCancel: 'Perché disdici?', whyText: 'L’ospite riceve proprio queste parole.', noRoom: 'Pieno', closing: 'Chiuso', other: 'Altro motivo', ownWords: 'Scrivi all’ospite', sendReason: 'Invia all’ospite',
+    whyDecline: 'Perché no?', whyCancel: 'Perché disdici?', whyText: 'L’ospite riceve proprio queste parole.', whyUndo: 'Perché annulli?', undoText: 'L’ospite sa già che hai accettato. Riceve proprio queste parole.', noRoom: 'Pieno', closing: 'Chiuso', other: 'Altro motivo', ownWords: 'Scrivi all’ospite', sendReason: 'Invia all’ospite',
     reasonRoom: 'A quell’ora non abbiamo più posti.', reasonClosed: 'A quell’ora siamo chiusi.',
     hoursOf: 'Chi arriva e quando', add: 'Aggiungi', rules: 'Regole delle prenotazioni', day: 'Giorno', guests: { one: 'ospite', other: 'ospiti' }, 
     waits: '{count} attesa', waitElsewhere: '{count} in attesa, {day}', fullest: 'più pieno alle {time}: {taken} posti su {seats}', here: 'arrivati', night: 'Dopo mezzanotte',

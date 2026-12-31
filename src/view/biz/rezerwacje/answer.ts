@@ -1,4 +1,5 @@
 /** The answers to a booking, the same from „Dziś”, from the day and from an opened booking. */
+import { useRef } from 'react';
 import type { BizBooking, Id } from '../../api/contract';
 import { data, describeError, isApiError, useMutation, type Mutation } from '../../api';
 import { useT } from '../../i18n/core';
@@ -17,12 +18,14 @@ export interface Answers {
   mark(booking: BizBooking, status: 'arrived' | 'no_show'): Promise<boolean>;
 }
 
-export function useAnswers(venueId: Id): Answers {
+/** @param place the upper edge of the card that is being answered: what came of it is said right above it. */
+export function useAnswers(venueId: Id, place?: () => number | undefined): Answers {
   const t = useT(copy);
+  const over = useRef<number>(undefined);
   const set: SetStatus = useMutation('biz.bookings.setStatus', {
     onError: (error) => {
       const late = isApiError(error, 'conflict') || (isApiError(error, 'not_allowed') && error.details.reason === 'state');
-      say(late ? t('changed') : describeError(error).title, { urgent: true, at: 'top' });
+      say(late ? t('changed') : describeError(error).title, { urgent: true, over: over.current });
       // Another pair of hands was faster: show what is true now.
       if (late) data.refreshAll();
     },
@@ -30,24 +33,28 @@ export function useAnswers(venueId: Id): Answers {
   const run = async (booking: BizBooking, status: BizBooking['status'], reason?: string) =>
     (await set.run({ venueId, bookingId: booking.id, status, ...(reason && { reason }) })).ok;
 
-  const cancel = async (booking: BizBooking) => {
-    const why = await sheets.ask('biz-reason', { what: 'cancel' });
+  /** Taking back a yes calls the booking off as well: the guest has already read it, so they are told why. */
+  const cancel = async (booking: BizBooking, what: 'cancel' | 'undo' = 'cancel') => {
+    const why = await sheets.ask('biz-reason', { what });
     return why ? run(booking, 'cancelled', why.text) : false;
   };
   const accept = async (booking: BizBooking) => {
+    over.current = place?.();
     const done = await run(booking, 'confirmed');
-    if (done) say(`${t('accepted')}, ${booking.time}`, { at: 'top', tone: 'yes', action: t('takeBack'), undo: () => void cancel(booking) });
+    if (done) say(`${t('accepted')}, ${booking.time}`, { tone: 'yes', over: over.current, undo: () => void cancel(booking, 'undo') });
     return done;
   };
   return {
     busy: set.busy,
     accept,
-    cancel,
+    cancel: (booking) => cancel(booking),
     async decline(booking) {
+      over.current = place?.();
       const why = await sheets.ask('biz-reason', { what: 'decline' });
       if (!why || !(await run(booking, 'declined', why.text))) return false;
       say(`${t('declined')}, ${booking.time}`, {
-        at: 'top', action: t('acceptAnyway'),
+        over: over.current,
+        action: t('acceptAnyway'),
         undo: () => void run(booking, 'confirmed').then((ok) => ok && feel('cofnij')),
       });
       return true;

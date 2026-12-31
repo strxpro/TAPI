@@ -77,7 +77,7 @@ Wszystko z `../../kit`. Ekran nie ma własnych kolorów, czasów ani wibracji. P
 |---|---|
 | `Wait` | `rows={5}` albo `blocks={[1, [1, 1]]}`: miejsce na treść, ten sam układ |
 | `Empty`, `Problem`, `Offline` | rysunek, zdanie, jedno wyjście: `next={{ name, onPress }}`, `onAgain` |
-| `say(tekst, { undo })` | krótka wiadomość nad paskiem |
+| `say(tekst, { undo })` | krótka wiadomość nad paskiem; `over: y` stawia ją tuż nad kartą, na którą odpowiada palec; znika, gdy otwiera się arkusz |
 | `Icon`, `Doodle`, `KIND_ICON` | jedyny zestaw ikon: `kit/icons.tsx`. Brakuje ikony = prośba w raporcie |
 | `Text`, `Word`, `Count`, `Pair` | tekst (`row body sub small note`), nagłówek, liczba, para obok siebie |
 

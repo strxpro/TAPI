@@ -94,3 +94,26 @@ test('[B-MENU-05] obsługa mówi, czego dziś nie ma, i nic więcej w daniu nie 
   await expect(h.page.locator('.b-off')).toHaveCount(0);
   await h.close();
 });
+
+for (const size of [{ width: 390, height: 844 }, { width: 360, height: 640 }]) {
+  test(`[B-MENU-03] ${size.width}×${size.height}: otwarte danie wjeżdża całe nad pasek, także ostatnie i przy innym otwartym`, async () => {
+    const h = await phone(size);
+    await part(h, 'biz-menu');
+    const nav = (await h.page.locator('.nav').boundingBox()).y;
+    const rows = h.page.locator('.b-menu-section .k-item');
+    for (const name of [await rows.nth(1).innerText(), await rows.last().innerText()].map((text) => text.split('\n')[0])) {
+      const row = h.page.locator('.b-menu-section .k-item', { hasText: name });
+      // The row lies right over the bar: what opens would be under it.
+      await row.evaluate((el, at) => { el.closest('.k-view').scrollTop += el.getBoundingClientRect().bottom - at; }, nav - 12);
+      await h.wait(200);
+      await h.tap(row);
+      await h.wait(1100);
+      const field = await h.page.getByLabel('Nazwa', { exact: true }).boundingBox();
+      const done = await h.page.locator('.b-dish').getByRole('button', { name: 'Gotowe' }).boundingBox();
+      expect(field.y).toBeGreaterThan(110);
+      expect(done.y + done.height).toBeLessThanOrEqual(nav);
+    }
+    expect(h.errors).toEqual([]);
+    await h.close();
+  });
+}

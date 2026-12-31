@@ -6,7 +6,7 @@ declare module '../../shell/sheets' {
     'biz-booking': { params: { bookingId: Id; date: DateKey }; result: void };
     'biz-booking-new': { params: { date: DateKey }; result: void };
     /** The words the guest gets with a refusal. */
-    'biz-reason': { params: { what: 'decline' | 'cancel' }; result: { text: string } };
+    'biz-reason': { params: { what: 'decline' | 'cancel' | 'undo' }; result: { text: string } };
   }
 }
 

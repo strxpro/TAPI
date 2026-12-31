@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import type { BizBooking, Id } from '../../api/contract';
 import { Decide, Text, Word, type Tone } from '../../kit';
 import { useT } from '../../i18n/core';
@@ -18,12 +19,13 @@ interface Props {
 /** A booking that waits for an answer: to the right yes, to the left no, or a button. */
 export function AskCard({ venueId, booking, behind = 0, day }: Props) {
   const t = useT(copy);
-  const answers = useAnswers(venueId);
+  const box = useRef<HTMLDivElement>(null);
+  const answers = useAnswers(venueId, () => box.current?.getBoundingClientRect().top);
   const waiting: Tone[] = Array.from({ length: Math.min(3, behind) }, () => 'block');
   const { name, party, note, time } = booking;
   const show = () => sheets.open('biz-booking', { bookingId: booking.id, date: booking.date });
   return (
-    <div className="k-rise">
+    <div ref={box} className="k-rise">
       <Decide
         id={booking.id}
         yes={t('accept')}

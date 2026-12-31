@@ -202,7 +202,7 @@ export function Frame({ session, online, demo, queue = 0, welcome = false }: Fra
         <SheetRoom key={entry.key} entry={entry} asks={ASKS.has(entry.sheet)} active={entry.key === nav.sheets.at(-1)?.key} leaving={!nav.sheets.includes(entry)} />
       ))}
       {world === 'guest' && !door && !starting && <Suspense fallback={null}><HeldVenue frame={frame} /></Suspense>}
-      <Messages screen={top} above={stands && !nav.sheets.length ? 'nav' : 'edge'} />
+      <Messages screen={top} sheets={nav.sheets.length} above={stands && !nav.sheets.length ? 'nav' : 'edge'} />
       <Flood order={order} onCovered={onCovered} />
     </div>
   );

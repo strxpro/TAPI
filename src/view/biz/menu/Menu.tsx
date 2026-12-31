@@ -1,10 +1,11 @@
 /** The menu as the guest reads it. A dish is a row that opens where it stands. */
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useSession } from '../../api';
 import type { Id, MenuItem, MenuSection } from '../../api/contract';
 import { LIMITS, TEXT } from '../../config/business';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { Button, Empty, feel, Icon, IconButton, Item, Line, List, say, TextButton, Wait } from '../../kit';
+import { calm } from '../../motion';
 import { router, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { Big, HUE, Part, Sun, Way } from '../dzis/Sun';
@@ -119,11 +120,11 @@ export default function Menu({ entryKey }: ScreenProps<'biz.menu'>) {
             )}
           {section.items.length || open?.section === section.id ? <List label={f.pick(section.name)}>
             {section.items.map((item) => open?.item === item.id ? (
-              <li key={item.id}>{!owner ? <DishToday item={item} onAvailable={() => void toggle(item)} onClose={() => setOpen(null)} /> : <Dish venueId={venueId} sections={sections} sectionId={section.id} item={item} onDirty={onDirty} onAvailable={() => void toggle(item)} onClose={() => (setDirty(false), setOpen(null))} onRemove={() => {
+              <Opened key={item.id}>{!owner ? <DishToday item={item} onAvailable={() => void toggle(item)} onClose={() => setOpen(null)} /> : <Dish venueId={venueId} sections={sections} sectionId={section.id} item={item} onDirty={onDirty} onAvailable={() => void toggle(item)} onClose={() => (setDirty(false), setOpen(null))} onRemove={() => {
                 setDirty(false);
                 setOpen(null);
                 remove(item.id, t('removed', { name: f.pick(item.name) }));
-              }} />}</li>
+              }} />}</Opened>
             ) : (
               <Item
                 key={item.id}
@@ -136,7 +137,7 @@ export default function Menu({ entryKey }: ScreenProps<'biz.menu'>) {
               </Item>
             ))}
             {open?.item === 'new' && open.section === section.id ? (
-              <li><Dish venueId={venueId} sections={sections} sectionId={section.id} item={null} onDirty={onDirty} onClose={() => (setDirty(false), setOpen(null))} onRemove={() => setOpen(null)} /></li>
+              <Opened><Dish venueId={venueId} sections={sections} sectionId={section.id} item={null} onDirty={onDirty} onClose={() => (setDirty(false), setOpen(null))} onRemove={() => setOpen(null)} /></Opened>
             ) : null}
           </List> : null}
           {owner && !(open?.item === 'new' && open.section === section.id) ? (
@@ -150,6 +151,14 @@ export default function Menu({ entryKey }: ScreenProps<'biz.menu'>) {
       )}
     </Sun>
   );
+}
+
+/** The place of an open dish. What opened under the bar, or slid away when the dish above it closed, comes into sight whole. */
+function Opened({ children }: { children: ReactNode }) {
+  const place = useRef<HTMLLIElement>(null);
+  // `void`: newer browsers give back a promise here, and an effect may not.
+  useLayoutEffect(() => void place.current?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }), []);
+  return <li ref={place} className="m-open">{children}</li>;
 }
 
 /** The corners of a camera with a pin in them: the fastest way to a whole menu. */

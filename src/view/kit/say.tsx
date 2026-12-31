@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { feel } from '../feel/feel';
 import { useT } from '../i18n/core';
 import { useDrag } from '../motion/gestures';
-import { calm, onDraw, rubber, Spring, SPRINGS } from '../motion/spring';
+import { calm, clamp, onDraw, rubber, Spring, SPRINGS } from '../motion/spring';
 import type { Tone } from '../theme/tokens';
 import { copy } from './copy';
 import { Icon, type IconName } from './icons';
@@ -17,6 +17,11 @@ export interface SayOptions {
   urgent?: boolean;
   /** By itself over the bar, and at the top while something stands over the bar. `top` for a screen whose own button lies there. */
   at?: 'bottom' | 'top';
+  /**
+   * Just above this height of the screen: the upper edge of a card answered under the finger, after which the next
+   * one comes in the same place. Its buttons stay free, and so does the title of the screen.
+   */
+  over?: number | undefined;
   /** Before the words. By itself none; a warning when it is `urgent`. */
   icon?: IconName;
 }
@@ -54,22 +59,34 @@ const subscribe = (listener: () => void) => {
 
 /** A message said together with the change of a screen belongs to the new one. */
 const FRESH_MS = 700;
+const dropOld = (): void => change(queue.filter(({ born }) => performance.now() - born < FRESH_MS));
 
-/** Mounted once by the shell: over the bar, or at the top edge when the bar is covered. Another screen takes the old words away. */
-export function Messages({ above = 'nav', screen }: { above?: 'nav' | 'edge'; screen?: string }) {
+/**
+ * Mounted once by the shell: over the bar, or at the top edge when the bar is covered.
+ * Another screen, and a sheet that opens (`sheets` = how many stand), take the old words away.
+ */
+export function Messages({ above = 'nav', screen, sheets = 0 }: { above?: 'nav' | 'edge'; screen?: string; sheets?: number }) {
   const all = useSyncExternalStore(subscribe, () => queue);
   const now = all[0];
-  useEffect(() => change(queue.filter(({ born }) => performance.now() - born < FRESH_MS)), [screen]);
-  const at = now?.at === 'top' ? 'edge' : now?.at === 'bottom' ? 'nav' : above;
-  return <div className="k-say" role="region" aria-live="polite" data-at={at}>{now ? <Bubble key={now.id} message={now} hurry={all.length > 1} up={at === 'edge'} /> : null}</div>;
+  useEffect(dropOld, [screen]);
+  const stood = useRef(sheets);
+  // Before anything is drawn: else the words would jump to the top edge for a moment.
+  useLayoutEffect(() => {
+    if (sheets > stood.current) dropOld();
+    stood.current = sheets;
+  }, [sheets]);
+  const at = now?.over !== undefined ? 'near' : now?.at === 'top' ? 'edge' : now?.at === 'bottom' ? 'nav' : above;
+  const style = now?.over !== undefined ? { bottom: innerHeight - now.over + 8 } : undefined;
+  return <div className="k-say" role="region" aria-live="polite" data-at={at} data-over={sheets ? 'sheet' : undefined} style={style}>{now ? <Bubble key={now.id} message={now} hurry={all.length > 1} up={at !== 'nav'} near={at === 'near'} /> : null}</div>;
 }
 
-function Bubble({ message, hurry, up }: { message: Message; hurry: boolean; up: boolean }) {
+/** `near` = it stands in the middle of the screen: it rises out of the card and fades, there is no edge to hide behind. */
+function Bubble({ message, hurry, up, near }: { message: Message; hurry: boolean; up: boolean; near: boolean }) {
   const t = useT(copy);
   const el = useRef<HTMLDivElement>(null);
   /** Which way it goes away: to the edge it hangs at. */
   const way = up ? -1 : 1;
-  const away = way * 110;
+  const away = near ? 44 : way * 110;
   // Time to read, and to reach for "Cofnij".
   const time = Math.max(message.undo ? 5200 : 2800, message.text.length * 70);
   const [y] = useState(() => new Spring(calm() ? 0 : away, SPRINGS.snap));
@@ -78,19 +95,21 @@ function Bubble({ message, hurry, up }: { message: Message; hurry: boolean; up: 
   const leave = (velocity?: number) => {
     if (leaving.current) return;
     leaving.current = true;
-    y.tune(SPRINGS.press).to(way * 170, velocity);
+    y.tune(SPRINGS.press).to(way * (near ? 48 : 170), velocity);
     setTimeout(() => change(queue.filter((other) => other.id !== message.id)), calm() ? 0 : 240);
   };
   useLayoutEffect(() => {
     const off = onDraw(() => {
-      if (el.current) el.current.style.transform = `translateY(${y.p.toFixed(1)}px)`;
+      if (!el.current) return;
+      el.current.style.transform = `translateY(${y.p.toFixed(1)}px)`;
+      if (near) el.current.style.opacity = String(1 - clamp((Math.abs(y.p) - 6) / 36, 0, 1));
     });
     y.to(0);
     return () => {
       off();
       y.stop();
     };
-  }, [y]);
+  }, [y, near]);
   useEffect(() => {
     let timer = setTimeout(function end() {
       if (held.current || el.current?.contains(document.activeElement)) timer = setTimeout(end, 800);
@@ -109,7 +128,7 @@ function Bubble({ message, hurry, up }: { message: Message; hurry: boolean; up: 
     },
   });
   return (
-    <div ref={el} className="k-say-one" role={message.urgent ? 'alert' : undefined} style={{ ...drag.style, transform: calm() ? undefined : `translateY(${away}px)` }} onPointerDown={drag.onPointerDown}>
+    <div ref={el} className="k-say-one" role={message.urgent ? 'alert' : undefined} style={{ ...drag.style, transform: calm() ? undefined : `translateY(${away}px)`, opacity: near && !calm() ? 0 : undefined }} onPointerDown={drag.onPointerDown}>
       {message.icon || message.urgent ? <Icon name={message.icon ?? 'warning'} size={20} weight={2.2} /> : null}
       <p>{message.text}</p>
       {message.undo ? (

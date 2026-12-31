@@ -6,13 +6,15 @@ import type { SheetProps } from '../../shell/sheets';
 import { copy } from './copy';
 import './rezerwacje.css';
 
+const TITLE = { decline: 'whyDecline', cancel: 'whyCancel', undo: 'whyUndo' } as const;
+
 /** Why not: two reasons ready to send, or own words. The guest reads exactly this. */
 export default function Reason({ params, close }: SheetProps<'biz-reason'>) {
   const t = useT(copy);
   const [own, setOwn] = useState<string | null>(null);
   return (
     <Stack>
-      <SheetHead title={t(params.what === 'decline' ? 'whyDecline' : 'whyCancel')} {...(own === null && { sub: t('whyText') })} />
+      <SheetHead title={t(TITLE[params.what])} {...(own === null && { sub: t(params.what === 'undo' ? 'undoText' : 'whyText') })} />
       {own === null ? (
         <List>
           <Item icon="people" sub={t('reasonRoom')} onPress={() => close({ text: t('reasonRoom') })}>{t('noRoom')}</Item>
