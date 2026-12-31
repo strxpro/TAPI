@@ -30,9 +30,5 @@ export function placesIn(text: string): ListedInput[] | null {
   const inside = typeof read === 'object' && read !== null && 'places' in read ? read.places : read;
   const all: unknown[] = Array.isArray(inside) ? inside : [inside];
   if (!all.length || !all.every((one) => typeof one === 'object' && one !== null && 'key' in one && 'name' in one)) return null;
-  // Pictures have a way of their own, with an author and a label.
-  return all.map((one) => {
-    const { photos: _photos, logo: _logo, ...place } = one as ListedInput & { photos?: unknown; logo?: unknown };
-    return place;
-  });
+  return all as ListedInput[];
 }

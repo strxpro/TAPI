@@ -106,7 +106,14 @@ WORDS = {
         'en': 'Until 16:00 in winter, until 19:00 from April to August, until 17:00 or 18:00 in the other months. Closed on 1 January, Easter Sunday, 1 November and 25 December.',
         'it': 'D’inverno fino alle 16:00, da aprile ad agosto fino alle 19:00, negli altri mesi fino alle 17:00 o 18:00. Chiuso il 1° gennaio, a Pasqua, il 1° novembre e il 25 dicembre.',
     }},
+    'torre-longonsardo': {'hoursNote': {
+        'pl': 'Lipiec i sierpień: codziennie 10:00–13:00 i 17:30–20:30. Od kwietnia do czerwca, we wrześniu i w październiku zadzwoń.',
+        'en': 'July and August: daily 10:00–13:00 and 17:30–20:30. From April to June, in September and in October, call.',
+        'it': 'Luglio e agosto: tutti i giorni 10:00–13:00 e 17:30–20:30. Da aprile a giugno, a settembre e a ottobre chiama.',
+    }},
 }
+# The name of a part of a menu has at most 40 letters, here and in the panel.
+SECTIONS = {'Menu z „Kuchennych rewolucji”': {'pl': 'Menu z „Kuchennych rewolucji”', 'en': 'Menu from the “Kuchenne rewolucje” show', 'it': 'Menù del programma “Kuchenne rewolucje”'}}
 PICTURES = {
     'il-baretto-1': {'pl': 'Napój z miętą i limonką w słoiku', 'en': 'A jar with mint and lime', 'it': 'Una bevanda con menta e lime in un barattolo'},
     'il-baretto-2': {'pl': 'Szklanka z miętą, lodem i limonką', 'en': 'A glass with mint, ice and lime', 'it': 'Un bicchiere con menta, ghiaccio e lime'},
@@ -175,6 +182,7 @@ def careful(place):
     for photo in place['photos']:
         photo['about'] = PICTURES.get(photo['id'], photo['about'])
     for section in place['menu']:
+        section['section'] = SECTIONS.get(section['section']['pl'], section['section'])
         for item in section['items']:
             if item['name']['pl'] in DRINKS:
                 item['alcohol'] = True

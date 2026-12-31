@@ -12,7 +12,7 @@
 .ls dl { border-radius: var(--r-small); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; background: var(--paper); font-size: var(--t-small); }
 .ls dt { font-weight: 600; }
 .ls dd { margin: 0; color: var(--sub); }
-.ls a { display: inline-block; padding: 6px 0; margin: -6px 0; color: var(--acct); text-decoration: underline; text-underline-offset: 3px; }
+.ls a { padding: 6px 0; color: var(--acct); text-decoration: underline; text-underline-offset: 3px; }
 .ls mark { background: var(--soft); color: var(--acct); padding: 1px 6px; border-radius: 6px; font-weight: 600; }
 .ls-ways { display: flex; gap: var(--gap); }
 .ls-ways > * { flex: 1; width: auto; }
