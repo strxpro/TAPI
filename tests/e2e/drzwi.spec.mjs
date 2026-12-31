@@ -1,32 +1,92 @@
 /** The first minute with TAPI and what the frame keeps at hand: the door, the tour, the bar, the avatar. */
 import { expect, test } from './harness.mjs';
 
-const first = { storage: { 'shell.welcome': null }, width: 390, height: 844 };
+const first = { storage: { 'shell.siemka': null }, width: 390, height: 844 };
 const ready = { boot: { start: 'recovered' }, width: 390, height: 844 };
 const lit = (h) => h.page.locator('.nav-tab[data-lit]');
 const screen = (h, name) => h.page.locator(`.layer[data-screen="${name}"]:not([data-away])`);
 
-test('pierwszy start: drzwi, trzy kroki, miasto; za drugim razem od razu miasto', first, async (h) => {
-  const skip = h.page.getByRole('button', { name: 'Pomiń i przeglądaj' });
-  await expect(skip).toBeVisible({ timeout: 8000 });
-  await skip.tap();
-  for (let i = 0; i < 2; i++) { await h.page.getByRole('button', { name: 'Dalej' }).tap(); await h.wait(500); }
-  await expect(h.page.getByRole('button', { name: 'Dalej' })).toHaveCount(0);
-  await h.page.locator('.tour').getByRole('button').last().tap();
-  await expect(h.page.locator('.tour')).toHaveCount(0);
+const door = (h, n) => h.page.locator('.ws-door').nth(n);
+/** The greeting stands still and takes a finger. */
+const greeted = async (h) => {
+  await expect(h.page.locator('.intro')).toHaveCount(0, { timeout: 8000 });
+  await expect(door(h, 0)).toBeVisible({ timeout: 8000 });
+  await h.wait(900);
+};
+const step = (h) => h.page.locator('.ws-guide').getByRole('button', { name: /^(Dalej|Do miasta)$/ });
+
+test('pierwszy start: „Siemka!”, osiem scen, miasto; za drugim razem od razu miasto', first, async (h) => {
+  await greeted(h);
+  await door(h, 0).tap();
+  const said = new Set();
+  for (let i = 0; i < 8; i++) {
+    await h.wait(900);
+    said.add(await h.page.locator('.ws-paint:not([inert]) .ws-words').first().textContent());
+    await step(h).tap();
+  }
+  expect(said.size).toBe(8);
+  await expect(h.page.locator('.ws')).toHaveCount(0);
   await expect(screen(h, 'guest.city')).toBeVisible();
   await h.restart('recovered');
   await expect(screen(h, 'guest.city')).toBeVisible();
-  await expect(skip).toHaveCount(0);
+  await expect(h.page.locator('.ws')).toHaveCount(0);
 });
 
-test('drzwi: e-mail otwiera logowanie, a rezygnacja zostawia przy drzwiach', first, async (h) => {
-  await expect(h.page.locator('.intro')).toHaveCount(0, { timeout: 8000 });
-  await h.tap(h.page.getByRole('button', { name: /e-mail/i }));
-  await expect(h.page.locator('.sheet')).toBeVisible();
+test('przewodnik: wstecz telefonu cofa scenę, z pierwszej wraca do powitania, „Pomiń” prowadzi do miasta bez konta', first, async (h) => {
+  await greeted(h);
+  await door(h, 0).tap();
+  await h.wait(900);
+  await step(h).tap();
+  await h.wait(900);
   await h.emit('back', {});
+  await h.wait(900);
+  await h.emit('back', {});
+  await greeted(h);
+  await h.page.getByRole('button', { name: 'Pomiń', exact: true }).tap();
+  await expect(h.page.locator('.ws')).toHaveCount(0);
+  await expect(screen(h, 'guest.city')).toBeVisible();
   await expect(h.page.locator('.sheet')).toHaveCount(0);
-  await expect(h.page.getByRole('button', { name: 'Pomiń i przeglądaj' })).toBeVisible();
+});
+
+test('„Mam już konto”: zły adres mówi, co poprawić; wstecz wraca do powitania', first, async (h) => {
+  await greeted(h);
+  await door(h, 1).tap();
+  const mail = h.page.locator('.ws-account input[inputmode=email]');
+  await expect(mail).toBeVisible();
+  await h.wait(700);
+  await mail.fill('ola@');
+  await h.page.getByRole('button', { name: 'Wyślij kod' }).tap();
+  await expect(h.page.locator('.ws-account [role=alert]')).toBeVisible();
+  await mail.fill('ola@poczta.pl');
+  await h.page.getByRole('button', { name: 'Wyślij kod' }).tap();
+  await expect(h.page.locator('.we-code input')).toBeVisible();
+  await h.wait(700);
+  await h.emit('back', {});
+  await expect(mail).toBeVisible();
+  await h.wait(500);
+  await h.emit('back', {});
+  await greeted(h);
+});
+
+test('pierwsze kroki: pinezka prowadzi po pięciu ekranach, krok liczy się po obejrzeniu, a potem jej nie ma', first, async (h) => {
+  await greeted(h);
+  await h.page.getByRole('button', { name: 'Pomiń', exact: true }).tap();
+  const line = h.page.locator('.wk-line[data-open]');
+  await expect(line).toContainText('Krok 1 z 5');
+  // Another way than the pin counts too.
+  await h.page.locator('[data-tab="guest.map"]').tap();
+  await expect(screen(h, 'guest.map')).toBeVisible();
+  await h.page.locator('[data-tab="guest.city"]').tap();
+  await expect(line).toContainText('miejscowość', { timeout: 9000 });
+  await line.getByRole('button').first().tap();
+  await expect(h.page.locator('.sheet[data-sheet=town]')).toBeVisible();
+  await h.emit('back', {});
+  await expect(line).toContainText('Krok 3 z 5', { timeout: 9000 });
+  await line.getByRole('button', { name: 'Pomiń pierwsze kroki' }).tap();
+  await expect(h.page.locator('.wk')).toHaveCount(0);
+  await h.restart('recovered');
+  await expect(screen(h, 'guest.city')).toBeVisible();
+  await expect(h.page.locator('.wk')).toHaveCount(0);
 });
 
 test('kulka menu idzie za palcem, a drzwi otwierają się tam, gdzie ją puszczono', ready, async (h) => {
