@@ -133,6 +133,12 @@ def opened(path, ground=None):
     return picture.convert('RGB')
 
 
+def bare(thing):
+    """A cut-out thing without the shadow it had where it stood: cut off at the edge of the picture it would show that edge."""
+    thing.putalpha(thing.getchannel('A').point(lambda a: 255 if a > 245 else 0))
+    return thing
+
+
 def mean(picture):
     return hexed(picture.resize((1, 1), Image.BOX).getpixel((0, 0)))
 
@@ -212,8 +218,8 @@ def town(folder, path):
                 w, h = THINGS[cut.removeprefix('sample/')]
                 photo['cut'] = {'ref': cut, 'w': w, 'h': h, 'pose': look['pose']}
             elif cut:
-                whole = Image.open(next((folder / slug).glob(f'{cut}.*'))).convert('RGBA')
-                box = whole.getchannel('A').point(lambda a: 255 if a > 150 else 0).getbbox()
+                whole = bare(Image.open(next((folder / slug).glob(f'{cut}.*'))).convert('RGBA'))
+                box = whole.getchannel('A').getbbox()
                 data, (cw, ch) = small(whole.crop(box), 620, CUT_KB)
                 keep(f'{cut.removesuffix("-cut")}-cut', data)
                 photo['cut'] = {'ref': f'{cut.removesuffix("-cut")}-cut', 'w': cw, 'h': ch, 'pose': look['pose']}
@@ -274,7 +280,7 @@ def main():
              "import type { TownRef } from '../../api/contract';", "import type { ListedPlace } from '../../api/demo/seed/listed';", '',
              'export interface ListedTown {', '  town: TownRef;', '  /** Its own guests, and those of the towns around who have nothing nearer. */', '  towns: string;',
              '  /** Ids and slugs of its places, for links. */', '  names: string;',
-             '  read(): Promise<{ default: { places: ListedPlace[]; files: Record<string, string> } }>;', '}', '', 'export const LISTED = {']
+             '  read(): Promise<{ default: { places: ListedPlace[]; files: Record<string, unknown> } }>;', '}', '', 'export const LISTED = {']
     for town_id, slug, name, keys in towns:
         same = ', '.join(f"{code}: '{name}'" for code in ('pl', 'en', 'it'))
         lines += [f"  '{town_id}': {{", f"    town: {{ id: '{town_id}', name: {{ {same} }}, country: '{town_id[:2].upper()}' }},", f"    towns: '{(town_id + ' ' + NEAR.get(town_id, '')).strip()}',",

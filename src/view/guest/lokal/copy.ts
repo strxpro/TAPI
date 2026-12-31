@@ -13,7 +13,7 @@ export const copy = defineCopy({
     follow: 'Obserwuj', following: 'Obserwujesz', followed: '{name}: nowości znajdziesz w Profilu.', ring: 'Powiadamiaj', ringsOn: '{name}: damy znać o nowościach.',
     ringRow: 'Powiadomienia o nowościach', ringSub: 'Wydarzenia, nagrody i relacje tego lokalu',
     inviteShort: 'Zaproś', tableShort: 'Stolik', toPlan: 'Do planu', inPlan: 'W planie', planToday: 'Dzisiaj',
-    photos: 'Galeria', seeAll: 'Zobacz wszystkie', allPhotos: { one: 'zdjęcie', few: 'zdjęcia', many: 'zdjęć' }, illustrative: 'zdjęcie poglądowe', illustrativeAll: 'Zdjęcia poglądowe', illustrativeSome: 'Część zdjęć jest poglądowa. Które, piszemy pod każdym.', photoBy: 'fot. {author}',
+    photos: 'Galeria', seeAll: 'Zobacz wszystkie', allPhotos: { one: 'zdjęcie', few: 'zdjęcia', many: 'zdjęć' }, illustrative: 'zdjęcie poglądowe', illustrativeAll: 'Zdjęcia poglądowe', illustrativeSome: 'Część to zdjęcia poglądowe, każde jest podpisane.', photoBy: 'fot. {author}',
     reward: 'Nagroda', free: 'gratis', tearHint: 'Oderwij odcinek przy kasie.', details: 'Szczegóły', showBar: 'Pokaż przy barze, {time}',
     hereNow: '{name} tu jest', hereSince: 'Od {time}', hereCome: 'Będę o {time}', hereTold: 'Widzicie się o {time}',
     forFirst: 'Na pierwszą wizytę', forVisits: 'Od {from}. wizyty', forCrew: { one: 'Dla ekipy od {count} osoby', few: 'Dla ekipy od {count} osób', many: 'Dla ekipy od {count} osób' },
