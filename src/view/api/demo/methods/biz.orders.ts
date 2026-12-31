@@ -13,7 +13,7 @@ import { enqueue } from './reviews';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 export function checkEmail(check: Check, field: string, value: unknown, required = false): string | null {
-  const email = check.text(field, value, 200, { required });
+  const email = check.text(field, value, 254, { required }).toLowerCase();
   if (email && !EMAIL.test(email)) check.add(field, 'format');
   return email || null;
 }

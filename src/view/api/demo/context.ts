@@ -102,7 +102,7 @@ export class Check {
   }
   oneOf(field: string, value: unknown, allowed: readonly unknown[]): void {
     if (value === undefined || value === null) this.add(field, 'required');
-    else if (!allowed.includes(value)) this.add(field, 'unknown');
+    else if (!allowed.includes(value)) this.add(field, typeof allowed[0] === 'boolean' ? 'format' : 'unknown');
   }
   phone(field: string, value: unknown, required = false): string | null {
     const text = this.text(field, value, 30, { required });
