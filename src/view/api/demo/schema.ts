@@ -3,7 +3,7 @@ import type {
   CityId, WishKind,
   Audience, BizNotifyPrefs, BookingSettings, BookingStatus, BroadcastLink, Broadcast, ClaimStatus, DateKey, DecisionReason, EventCard,
   EventKind, FlagKey, Grosze, HHmm, HoursException, Id, InterestId, InvoiceData, Iso, L10n, LedgerReason, Locale, MediaRef, MenuSection,
-  LatLng, Mood, Notification, NotifyPrefs, OfferAudience, OfferKeep, OfferReward, OfferWindow, Period, Photo, PlanId, PlanPlaceRef, PlanRequest, Points, Privacy, Provider, QueueKind,
+  GroupTopic, LatLng, Mood, Notification, NotifyPrefs, OfferAudience, OfferKeep, OfferReward, OfferWindow, Period, Photo, PlanId, PlanPlaceRef, PlanRequest, Points, Privacy, Provider, QueueKind,
   ReactionKey, ReportReason, ReportTarget, SocialTarget, Spot, StandDesign, StandOrderStatus, StickerKey, Address, Statement, TalkEffect, TalkInfo, TalkKind,
   TalkMention, TalkNight, TalkPollTopic, TalkSign, TalkTheme, TapResult, UploadPurpose, VenueApplication, VenueKind, VenueLinks, VenueRole,
   Town, TownRef, VenueStatus, VenueTrait, Voice, AuditEntry, WeekHours,
@@ -74,6 +74,8 @@ export interface NotificationRow extends Row, Omit<Notification, 'id'> {
   rang?: boolean;
   /** Entries of conversations: the message it quotes. */
   messageId?: Id;
+  /** Whose doing it is. It goes with their account, and when the person blocks them. */
+  byId?: Id;
   /** The admin's message it came from, to count who opened it. */
   broadcastId?: Id;
 }
@@ -536,6 +538,7 @@ export type MessageContent =
   | { type: 'event'; eventId: Id }
   | { type: 'offer'; offerId: Id }
   | { type: 'booking'; bookingId: Id }
+  | { type: 'moment'; momentId: Id; ownerId: Id; text: string | null; reaction: ReactionKey | null }
   | { type: 'info'; info: TalkInfo; venueId: Id | null; personId?: Id | null; text?: string | null }
   /** `by` left out = the author, as before there was a choice. */
   | { type: 'removed'; by?: 'author' | 'tapi' };
@@ -565,6 +568,87 @@ export interface RoomPhotoRow extends Row {
   personId: Id;
   at: Iso;
   photo: Photo;
+}
+
+/** A story of a friend. Gone when its day is over or when the author takes it away, unless a report about it waits. */
+export interface MomentRow extends Row {
+  personId: Id;
+  photo: Photo | null;
+  theme: TalkTheme | null;
+  text: string | null;
+  venueId: Id | null;
+  at: Iso;
+  until: Iso;
+  /** Friends who do not see this one. Those who never see any are in `momentHidden`. */
+  hiddenFrom: Id[];
+  removedAt: Iso | null;
+}
+/** id = `person:moment`. */
+export interface MomentSeenRow extends Row {
+  personId: Id;
+  momentId: Id;
+  at: Iso;
+  reaction: ReactionKey | null;
+  /** The message the reaction stands in. */
+  messageId: Id | null;
+}
+/** id = `person:hidden`. */
+export interface MomentHiddenRow extends Row {
+  personId: Id;
+  hiddenId: Id;
+}
+export interface CapsuleRow extends Row {
+  kind: 'solo' | 'pair' | 'crew';
+  name: string;
+  theme: TalkTheme;
+  venueId: Id | null;
+  /** crew. */
+  talkId: Id | null;
+  /** Opens when one of its people taps in `venueId` on a later day, at the latest on `opensOn`. */
+  onReturn: boolean;
+  opensOn: DateKey;
+  opensAt: Iso;
+  closesAt: Iso;
+  createdAt: Iso;
+  sealedAt: Iso | null;
+  openedAt: Iso | null;
+  /** Who has heard already that it can be opened. */
+  told: Id[];
+}
+/** id = `capsule:person`. */
+export interface CapsulePersonRow extends Row {
+  capsuleId: Id;
+  personId: Id;
+  owner: boolean;
+  joinedAt: Iso;
+}
+export interface CapsuleThingRow extends Row {
+  capsuleId: Id;
+  personId: Id;
+  at: Iso;
+  content: { type: 'photo'; photo: Photo; text: string | null } | { type: 'voice'; voice: Voice } | { type: 'text'; text: string };
+}
+/** A crew its town can see. id = the crew. */
+export interface GroupRow extends Row {
+  topic: GroupTopic;
+  about: string | null;
+  /** Left out = Kraków. */
+  town?: TownRef;
+  at: Iso;
+  /** By TAPI, for good. */
+  takenDown?: true;
+}
+/** The states are those of `FriendAskRow`. */
+export interface GroupAskRow extends Row {
+  groupId: Id;
+  personId: Id;
+  text: string | null;
+  at: Iso;
+  state: 'waiting' | 'refused' | 'taken_back' | 'refused_back';
+  /** The lead has heard of it. */
+  told: boolean;
+  /** When the lead of a sample group says yes. */
+  answerAt?: Iso;
 }
 
 export interface ReviewRow extends Row {
@@ -700,6 +784,14 @@ export interface Tables {
   talks: TalkRow;
   talkLeavers: TalkLeaverRow;
   acts: ActRow;
+  moments: MomentRow;
+  momentSeen: MomentSeenRow;
+  momentHidden: MomentHiddenRow;
+  capsules: CapsuleRow;
+  capsulePeople: CapsulePersonRow;
+  capsuleThings: CapsuleThingRow;
+  groups: GroupRow;
+  groupAsks: GroupAskRow;
   reviews: ReviewRow;
   reports: ReportRow;
   queue: QueueRow;
@@ -718,7 +810,7 @@ export type TableName = keyof Tables;
 export const TABLES = [
   'people', 'session', 'codes', 'push', 'notifications', 'venues', 'menus', 'members', 'teamInvites', 'stands', 'standOrders', 'billing', 'planSpans',
   'taps', 'views', 'ledger', 'offers', 'claims', 'bookings', 'events', 'stories', 'storySeen', 'saves', 'plans', 'friends', 'friendInvites', 'blocks', 'friendAsks', 'handles', 'collections', 'wishes',
-  'rooms', 'roomMembers', 'roomMessages', 'roomPhotos', 'talks', 'talkLeavers', 'acts', 'reviews', 'reports', 'queue', 'spots', 'flags', 'broadcasts',
+  'rooms', 'roomMembers', 'roomMessages', 'roomPhotos', 'talks', 'talkLeavers', 'acts', 'moments', 'momentSeen', 'momentHidden', 'capsules', 'capsulePeople', 'capsuleThings', 'groups', 'groupAsks', 'reviews', 'reports', 'queue', 'spots', 'flags', 'broadcasts',
   'audit', 'goal', 'once', 'attempts', 'uploads', 'decisions',
   'follows', 'recommendations', 'newsSent',
 ] as const satisfies readonly TableName[];

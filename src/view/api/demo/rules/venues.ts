@@ -1,7 +1,7 @@
 /** A venue as the guest, its team and lists see it. */
 import type {
   BizVenue, BizVenueRef, ContactCard, EventCard, EventDetail, Id, Iso, LatLng, Offer, OfferStatus, PlanId, PlanLimits, Review, Story, VenueCard, VenueContact,
-  TownRef, VenueDetail, VenueRef, VenueRole,
+  StoryRing, TownRef, VenueDetail, VenueRef, VenueRole,
 } from '../../contract';
 import { currencyIn } from '../../towns/first';
 import { BOOKING, COUNTRIES, COUPON, FRESH, PLANS, POPULAR, REMIND, TAP } from '../../../config/business';
@@ -184,6 +184,12 @@ export function storyView(ctx: Ctx, story: StoryRow): Story {
     id: story.id, photo: story.photo, text: story.text, action: works ? action : null,
     publishedAt: story.publishedAt, expiresAt: story.expiresAt, seen: sawStory(ctx, story.id),
   };
+}
+
+/** Everything live from one venue, as whoever asks has seen it. */
+export function storyRing(ctx: Ctx, venue: VenueRow): StoryRing {
+  const stories = liveStories(ctx, venue).map((story) => storyView(ctx, story));
+  return { venue: venueRef(venue), stories, allSeen: stories.every(({ seen }) => seen) };
 }
 
 /* ─── events ─── */

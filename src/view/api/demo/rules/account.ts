@@ -3,6 +3,7 @@ import { newId, type Ctx } from '../context';
 import type { BookingRow, PersonRow, VenueRow } from '../schema';
 import { ms } from '../time';
 import { bookingVars } from './bookings';
+import { leaveCapsule } from './capsules';
 import { notifyTeam } from './notify';
 import { change, closeRoom, changeHead, headOf, leaveRoom } from './rooms';
 
@@ -82,12 +83,17 @@ export function erasePerson(ctx: Ctx, person: PersonRow): void {
     else db.remove('claims', row.id);
   }
   eraseFromTalks(ctx, id);
-  for (const table of ['ledger', 'saves', 'follows', 'newsSent', 'plans', 'reviews', 'roomMessages', 'roomPhotos', 'talkLeavers', 'acts', 'notifications', 'push', 'storySeen', 'friendInvites', 'friendAsks', 'handles', 'collections', 'wishes', 'friends', 'blocks', 'members'] as const) {
+  for (const row of db.by('capsulePeople', 'personId', id)) leaveCapsule(ctx, row.capsuleId, id);
+  for (const row of db.by('moments', 'personId', id)) for (const seen of db.by('momentSeen', 'momentId', row.id)) db.remove('momentSeen', seen.id);
+  for (const row of db.all('moments')) if (row.hiddenFrom.includes(id)) db.patch('moments', row.id, { hiddenFrom: row.hiddenFrom.filter((one) => one !== id) });
+  for (const row of db.by('notifications', 'byId', id)) db.remove('notifications', row.id);
+  for (const row of db.by('momentHidden', 'hiddenId', id)) db.remove('momentHidden', row.id);
+  for (const table of ['ledger', 'saves', 'follows', 'newsSent', 'plans', 'reviews', 'roomMessages', 'roomPhotos', 'talkLeavers', 'acts', 'notifications', 'push', 'storySeen', 'friendInvites', 'friendAsks', 'handles', 'collections', 'wishes', 'moments', 'momentSeen', 'momentHidden', 'groupAsks', 'friends', 'blocks', 'members'] as const) {
     for (const row of db.by(table, 'personId', id)) db.remove(table, row.id);
   }
   for (const row of db.by('uploads', 'personId', id)) {
     // Pictures of a venue belong to the venue.
-    if (['avatar', 'room', 'document', 'menu_scan', 'talk', 'talk_picture'].includes(row.purpose) || !row.used) db.remove('uploads', row.id);
+    if (['avatar', 'room', 'document', 'menu_scan', 'talk', 'talk_picture', 'moment', 'capsule'].includes(row.purpose) || !row.used) db.remove('uploads', row.id);
     else db.patch('uploads', row.id, { personId: '' });
   }
   for (const row of db.by('friends', 'friendId', id)) db.remove('friends', row.id);

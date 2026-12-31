@@ -18,7 +18,7 @@ export const meView = (row: PersonRow, termsVersion: string): Me => ({
   createdAt: row.createdAt,
   termsAccepted: row.terms === termsVersion,
   offersConsent: row.offersConsent,
-  privacy: { findableByHandle: true, ...row.privacy },
+  privacy: { findableByHandle: true, friendsSeePlaces: true, ...row.privacy },
   isAdmin: row.isAdmin,
   blocked: row.blocked,
   deletion: row.deletion,

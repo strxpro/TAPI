@@ -154,7 +154,7 @@ export const firstName = (name: string): string => name.trim().split(/\s+/)[0] ?
 const QUOTE_LENGTH = 120;
 /** The words in a message, without any of ours. `null` = it has none (a recording, a sticker, a point). A title comes in the language of the reader. */
 export function wordsOf(content: TalkContent, locale: Locale = 'pl'): string | null {
-  const text = content.type === 'text' || content.type === 'photo' ? content.text
+  const text = content.type === 'text' || content.type === 'photo' || content.type === 'moment' ? content.text
     : content.type === 'venue' ? content.venue.name
     : content.type === 'plan' ? content.plan.name
     : content.type === 'poll' ? content.poll.question

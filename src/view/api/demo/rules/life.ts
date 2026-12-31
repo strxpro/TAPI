@@ -5,10 +5,11 @@
  */
 import type { Id, Iso } from '../../contract';
 import { newId, plain, type Ctx, type UserCtx } from '../context';
-import type { ActRow, MessageContent, PersonRow, RoomMessageRow } from '../schema';
+import type { ActRow, CapsuleRow, MessageContent, MomentRow, PersonRow, RoomMessageRow } from '../schema';
 import { HOUR, iso, ms } from '../time';
-import { areFriends, eitherBlocks } from './friends';
-import { FEELS, LINES, STICKER_FOR, TOPIC_OF_STICKER, castOf, topicOf, type Key, type Topic } from './life.lines';
+import { areFriends, eitherBlocks, friendsOf, pairOf } from './friends';
+import { CAPSULE_LINES, FEELS, LINES, STICKER_FOR, TOPIC_OF_STICKER, castOf, topicOf, type Key, type Topic } from './life.lines';
+import { seesMoment } from './moments';
 import { visitsOf } from './people';
 import { change, headOf, memberId, membersOf, say } from './rooms';
 import { announce, isSaid } from './talks';
@@ -65,6 +66,7 @@ function topicFor(ctx: Ctx, { content }: RoomMessageRow, person: PersonRow): Top
     case 'sticker': return content.key ? TOPIC_OF_STICKER[content.key] : 'agree';
     case 'draw': return content.winner === person.id ? 'won' : 'drawn';
     case 'event': case 'offer': case 'booking': return 'plan';
+    case 'moment': return content.text === null ? null : topicOf(plain(content.text));
     case 'info': case 'removed': return null;
     default: return content.type;
   }
@@ -84,7 +86,7 @@ export function enliven(ctx: UserCtx, message: RoomMessageRow): void {
   if (!speaker) return;
   const isPoll = message.content.type === 'poll';
   // I am still writing: whoever was about to answer the message before answers this one.
-  for (const row of ctx.db.by('acts', 'roomId', talkId)) if (!row.done && row.act.do === 'say') ctx.db.remove('acts', row.id);
+  for (const row of ctx.db.by('acts', 'roomId', talkId)) if (!row.done && row.act.do === 'say' && row.act.content.type !== 'moment') ctx.db.remove('acts', row.id);
   const soon = between(ctx, 2_000, 5_000);
   for (const { id } of friends) plan(ctx, talkId, id, message.id, { do: 'read' }, id === speaker.id ? soon : between(ctx, 3_000, 25_000));
   if (isPoll) [speaker, ...friends.filter(({ id }) => id !== speaker.id)].forEach(({ id }, n) => plan(ctx, talkId, id, message.id, { do: 'vote' }, soon + n * 4_000 + between(ctx, 1_000, 4_000)));
@@ -132,6 +134,30 @@ export function greet(ctx: UserCtx, talkId: Id): void {
   if (first && content) plan(ctx, talkId, first.id, null, { do: 'say', content }, between(ctx, 6_000, 9_000), 3_500);
 }
 
+/** A story of mine: sample friends come across it one by one, and one of them says so in our conversation. */
+export function sampleViews(ctx: UserCtx, moment: MomentRow): void {
+  if (ctx.me.demo) return;
+  const friends = friendsOf(ctx, ctx.me.id).filter((one) => one.demo && castOf(one.id) && seesMoment(ctx, one.id, moment));
+  const fan = pick(ctx, friends.filter(({ id }) => ctx.db.by('talks', 'pair', pairOf(ctx.me.id, id)).length > 0));
+  const talkId = fan && ctx.db.by('talks', 'pair', pairOf(ctx.me.id, fan.id))[0]?.id;
+  for (const { id } of friends) {
+    const inMs = between(ctx, 9_000, id === fan?.id ? 25_000 : 5 * 60_000);
+    const reaction = id === fan?.id && talkId && lately(ctx, talkId, 'say') < SAYS ? (pick(ctx, FEELS.photo ?? []) ?? null) : null;
+    ctx.db.put('momentSeen', { id: `${id}:${moment.id}`, personId: id, momentId: moment.id, at: iso(ctx.now + inMs), reaction, messageId: null });
+    if (reaction && talkId) plan(ctx, talkId, id, null, { do: 'say', content: { type: 'moment', momentId: moment.id, ownerId: moment.personId, text: null, reaction } }, inMs);
+  }
+}
+
+/** A capsule started with sample friends: each puts a few words in after a while. */
+export function sampleThings(ctx: UserCtx, capsule: CapsuleRow): void {
+  if (ctx.me.demo) return;
+  for (const { personId } of ctx.db.by('capsulePeople', 'capsuleId', capsule.id)) {
+    const who = castOf(personId);
+    const text = who && ctx.db.get('people', personId)?.demo ? pick(ctx, CAPSULE_LINES[who]) : undefined;
+    if (text) ctx.db.put('capsuleThings', { id: newId(ctx), capsuleId: capsule.id, personId, at: iso(ctx.now + between(ctx, 12_000, 90_000)), content: { type: 'text', text } });
+  }
+}
+
 /* ─── carrying it out ─── */
 
 /** May this person still do it, or has something happened in between: gone, blocked, not a friend any more, or it is them who holds the phone. */
@@ -166,6 +192,11 @@ function perform(ctx: Ctx, row: ActRow): void {
   }
   if (act.do === 'vote' && message) vote(ctx, message, personId);
   if (act.do === 'say') {
+    // Taken away before they said it.
+    if (act.content.type === 'moment') {
+      const moment = ctx.db.get('moments', act.content.momentId);
+      if (!moment || !seesMoment(ctx, personId, moment)) return;
+    }
     // Somebody has written in between: then it is said what this answers.
     const late = message !== undefined && seen > message.no && ctx.db.by('roomMessages', 'roomId', roomId).some((one) => one.no > message.no && one.personId !== personId && isSaid(one));
     announce(ctx, say(ctx, roomId, personId, act.content, null, { replyId: late ? message.id : null, effect: null, mentions: [] }));

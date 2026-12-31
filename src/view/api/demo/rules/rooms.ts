@@ -5,6 +5,8 @@ import { newId, type Ctx } from '../context';
 import type { MessageContent, RoomMemberRow, RoomMessageRow, RoomPhotoRow, RoomRow, TalkRow } from '../schema';
 import { DAY, addDays, instant, iso, ms, workDayOf } from '../time';
 import { dropEntries, notify } from './notify';
+import { leaveCapsulesOf } from './capsules';
+import { closeGroup } from './groups';
 import { personView } from './people';
 
 export const memberId = (roomId: Id, personId: Id): Id => `${roomId}:${personId}`;
@@ -12,6 +14,13 @@ export const memberId = (roomId: Id, personId: Id): Id => `${roomId}:${personId}
 export const membersOf = (ctx: Ctx, roomId: Id): RoomMemberRow[] =>
   [...ctx.db.by('roomMembers', 'roomId', roomId)].sort((a, b) =>
     (a.joinedAt === b.joinedAt ? Number(b.owner) - Number(a.owner) : a.joinedAt < b.joinedAt ? -1 : 1));
+
+/** Crews this person is in. */
+export const crewsOf = (ctx: Ctx, personId: Id): number => ctx.db.by('roomMembers', 'personId', personId).filter(({ roomId }) => ctx.db.get('talks', roomId)?.kind === 'crew').length;
+export function enter(ctx: Ctx, talkId: Id, personId: Id, from: Partial<RoomMemberRow> = {}): RoomMemberRow {
+  ctx.db.remove('talkLeavers', memberId(talkId, personId));
+  return ctx.db.put('roomMembers', { id: memberId(talkId, personId), roomId: talkId, personId, owner: false, joinedAt: ctx.at, readNo: 0, voteId: null, ...from });
+}
 
 /** The next day at ten. An evening that starts after midnight belongs to the day before. */
 export const revealFor = (startsAt: number): number => instant(addDays(workDayOf(startsAt), 1), ROOM.revealAt);
@@ -100,6 +109,8 @@ export function closeRoom(ctx: Ctx, roomId: Id): void {
   for (const table of ['roomMembers', 'roomMessages', 'roomPhotos', 'talkLeavers', 'acts'] as const) {
     for (const row of ctx.db.by(table, 'roomId', roomId)) ctx.db.remove(table, row.id);
   }
+  closeGroup(ctx, roomId);
+  ctx.db.remove('groups', roomId);
   dropEntries(ctx, roomId);
   ctx.db.remove('talks', roomId);
   ctx.db.remove('rooms', roomId);
@@ -109,6 +120,7 @@ export function closeRoom(ctx: Ctx, roomId: Id): void {
 export function leaveRoom(ctx: Ctx, roomId: Id, personId: Id, owner: Id | null = null): void {
   const member = ctx.db.get('roomMembers', memberId(roomId, personId));
   if (!member) return;
+  leaveCapsulesOf(ctx, roomId, personId);
   ctx.db.remove('roomMembers', member.id);
   dropEntries(ctx, roomId, personId);
   const rest = membersOf(ctx, roomId);

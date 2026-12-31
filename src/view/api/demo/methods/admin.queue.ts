@@ -7,6 +7,7 @@ import type { Store } from '../store';
 import { DAY, iso, ms } from '../time';
 import { onlyOwnerOf } from '../rules/account';
 import { notify, shortDate } from '../rules/notify';
+import { leadOf } from '../rules/groups';
 import { changeHead, wipe } from '../rules/rooms';
 import { contentView, lineOf } from '../rules/talks';
 import { bizVenue, venueRef } from '../rules/venues';
@@ -67,10 +68,21 @@ function reported(ctx: Ctx, target: ReportTarget | SocialTarget, id: Id): Report
       const row = db.get('people', id);
       return row ? { ...nothing, text: maskName(row.name), personId: row.id } : null;
     }
-    case 'moment':
-    case 'capsule_thing':
-    case 'group':
-      return null;
+    case 'moment': {
+      const row = db.get('moments', id);
+      return row && row.removedAt === null ? { ...nothing, text: row.text, photo: row.photo, personId: row.personId, venueId: row.venueId } : null;
+    }
+    case 'capsule_thing': {
+      const row = db.get('capsuleThings', id);
+      // Only what somebody could see and reported: nobody can report what is still closed.
+      if (!row || (db.get('capsules', row.capsuleId)?.openedAt ?? null) === null) return null;
+      return { ...nothing, text: row.content.type === 'voice' ? null : row.content.text, photo: row.content.type === 'photo' ? row.content.photo : null, personId: row.personId };
+    }
+    case 'group': {
+      const row = db.get('groups', id);
+      const head = db.get('talks', id);
+      return row && head && !row.takenDown ? { ...nothing, text: [head.name, row.about].filter(Boolean).join('\n'), personId: leadOf(ctx, id)?.id ?? null } : null;
+    }
   }
 }
 
@@ -212,6 +224,13 @@ function removeContent(ctx: Ctx, post: Post, first: ReportRow, statement: Statem
     if (message) wipe(ctx, message, 'tapi');
   }
   if (target === 'room_photo') db.remove('roomPhotos', id);
+  if (target === 'moment') db.patch('moments', id, { removedAt: ctx.at });
+  if (target === 'capsule_thing') db.remove('capsuleThings', id);
+  if (target === 'group') {
+    // The crew stays with its people, the town does not see it any more.
+    db.patch('groups', id, { takenDown: true });
+    for (const row of db.by('groupAsks', 'groupId', id)) db.remove('groupAsks', row.id);
+  }
   const authors = what.personId !== null ? [what.personId] : what.venueId !== null ? ownersOf(ctx, what.venueId).map(({ personId }) => personId) : [];
   for (const to of authors) post({ to, kind: 'content_removed', link: { to: 'inbox' }, vars: because(statement) });
 }

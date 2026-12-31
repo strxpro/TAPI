@@ -9,6 +9,7 @@ import type { BookingRow, PersonRow, RoomMemberRow, RoomMessageRow, RoomRow, Tal
 import { HOUR, iso, ms, toLocal } from '../time';
 import { areFriends, blocks, eitherBlocks } from './friends';
 import { fillTemplate, notify, shortDate, shortTime } from './notify';
+import { talkMoment } from './moments';
 import { DELETED_NAME, needFlag, personView } from './people';
 import { change, headOf, isRevealed, memberId, membersOf } from './rooms';
 import { eventCard, isLiveOffer, isPublic, isVisibleEvent, refById, venueRef } from './venues';
@@ -147,6 +148,8 @@ export function contentView(ctx: Ctx, viewer: Id, row: RoomMessageRow): TalkCont
       const { startsAt, date, time, party } = booking;
       return { type: 'booking', booking: { id: row.personId === viewer ? booking.id : null, venue: place, startsAt, date, time, party, state: bookingState(ctx, booking) } };
     }
+    case 'moment':
+      return { type: 'moment', moment: talkMoment(ctx, viewer, content.momentId, content.ownerId), text: content.text, reaction: content.reaction };
     case 'info':
       return { type: 'info', info: content.info, person: content.personId ? personBy(ctx, content.personId) : null, venue: venue(content.venueId), text: content.text ?? null };
     case 'removed':
@@ -164,7 +167,7 @@ const bookingState = (ctx: Ctx, { status, startsAt, endsAt }: BookingRow): Booki
 /** Cards show what is true now. When that changed, everybody who has the conversation open hears of it. */
 export function tendCards(ctx: Ctx): void {
   for (const row of ctx.db.all('roomMessages')) {
-    if (row.content.type !== 'event' && row.content.type !== 'offer' && row.content.type !== 'booking') continue;
+    if (row.content.type !== 'event' && row.content.type !== 'offer' && row.content.type !== 'booking' && row.content.type !== 'moment') continue;
     const card = cardMark(ctx, row);
     if (row.card !== card) change(ctx, row, { card });
   }
@@ -213,6 +216,7 @@ export function lineOf(content: TalkContent, locale: Locale): string {
     case 'event': return line('event', { event: content.event.title[locale] || content.event.title.pl });
     case 'offer': return line('offer', { offer: content.offer.title[locale] || content.offer.title.pl });
     case 'booking': return line('booking', { venue: content.booking.venue.name, date: shortDate(ms(content.booking.startsAt), locale), time: content.booking.time });
+    case 'moment': return content.text ?? line('moment');
     default: return '';
   }
 }

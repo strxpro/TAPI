@@ -72,8 +72,8 @@ export const session: Handlers = {
         else change.interests = uniq<InterestId>(interests);
       }
       if (privacy) {
-        const { friendsSeeVisits = ctx.me.privacy.friendsSeeVisits, inFriendsRanking = ctx.me.privacy.inFriendsRanking, findableByHandle = ctx.me.privacy.findableByHandle ?? true } = privacy;
-        change.privacy = { friendsSeeVisits, inFriendsRanking, findableByHandle };
+        const { friendsSeeVisits = ctx.me.privacy.friendsSeeVisits, inFriendsRanking = ctx.me.privacy.inFriendsRanking, findableByHandle = ctx.me.privacy.findableByHandle ?? true, friendsSeePlaces = ctx.me.privacy.friendsSeePlaces ?? true } = privacy;
+        change.privacy = { friendsSeeVisits, inFriendsRanking, findableByHandle, friendsSeePlaces };
       }
       if (phone !== undefined) change.phone = check.phone('phone', phone);
       if (city !== undefined) {

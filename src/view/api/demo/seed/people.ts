@@ -7,6 +7,7 @@ import { levelFor, streakBonus, streakOf } from '../rules/people';
 import { memberId, revealFor } from '../rules/rooms';
 import { DAY, HOUR, MINUTE, addDays, instant, iso, ms, toLocal, weekdayOf } from '../time';
 import { bookingVars } from '../rules/bookings';
+import { keepCapsule } from '../rules/capsules';
 import { notify } from '../rules/notify';
 import type { Ctx } from '../context';
 import { venueId, type Calendar } from './city';
@@ -214,6 +215,8 @@ export function peopleSeed(calendar: Calendar): BaseRows {
 /** Messages that wait for the first person, in the language of the account. */
 export function welcomeFirst(ctx: Ctx): void {
   const today = toLocal(ctx.now).date;
+  // From now on their days are counted: a sample that moved with the calendar would never be opened.
+  for (const row of ctx.db.all('capsules')) if (row.demo) keepCapsule(ctx, row);
   const offer = VENUES.find(({ key }) => key === 'wieloryb')?.offers[0];
   notify(ctx, { to: FIRST_PERSON, kind: 'friend_joined', link: { to: 'friends' }, vars: { name: 'Zosia' }, at: iso(instant(addDays(today, -19), '20:00')) });
   notify(ctx, {

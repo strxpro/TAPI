@@ -14,7 +14,7 @@ import { areFriends, blocks, eitherBlocks, pairOf } from '../rules/friends';
 import { dropEntries, notify, readEntries } from '../rules/notify';
 import { enliven, greet, voteAlong } from '../rules/life';
 import { needFlag, visitsOf } from '../rules/people';
-import { change, changeHead, headOf, isRevealed, keepSample, leaveRoom, memberId, membersOf, newHead, say, shutOut, wipe, type MessageExtras } from '../rules/rooms';
+import { change, changeHead, crewsOf, enter, headOf, isRevealed, keepSample, leaveRoom, memberId, membersOf, newHead, say, shutOut, wipe, type MessageExtras } from '../rules/rooms';
 import {
   announce, cardMark, contentView, doingIn, endHere, isClosed, isSaid, messageIn, messageView, messagesFor, myPlace, myTalks, needKind, nightOf, openPlace, reword, signOfLife, talkAgain, talkOf,
   type Place,
@@ -27,13 +27,7 @@ const keys = (words: Record<string, unknown>): string[] => Object.keys(words);
 
 /* ─── people ─── */
 
-const crewsOf = (ctx: Ctx, personId: Id): number => ctx.db.by('roomMembers', 'personId', personId).filter(({ roomId }) => ctx.db.get('talks', roomId)?.kind === 'crew').length;
 const crewCode = (ctx: Ctx): string => newCode(ctx, 8, (code) => ctx.db.by('talks', 'code', code).length > 0);
-
-function enter(ctx: Ctx, talkId: Id, personId: Id, from: Partial<RoomMemberRow> = {}): RoomMemberRow {
-  ctx.db.remove('talkLeavers', memberId(talkId, personId));
-  return ctx.db.put('roomMembers', { id: memberId(talkId, personId), roomId: talkId, personId, owner: false, joinedAt: ctx.at, readNo: 0, voteId: null, ...from });
-}
 
 /** The ids of people I may bring. One that is not my friend and not here yet spoils the whole call: „I do not know them” sounds like „nobody like that”. */
 function friendIds(ctx: UserCtx, ids: unknown, here: ReadonlySet<Id> = new Set()): Id[] {
@@ -223,7 +217,7 @@ function post(ctx: UserCtx, place: Place, content: MessageContent, extras: Messa
   // Nobody is in two places: the one said before in another conversation is over.
   if (content.type === 'here') endHere(ctx, (old) => old.venueId === content.venueId && JSON.stringify(old.point) === JSON.stringify(content.point));
   const said = say(ctx, place.id, ctx.me.id, content, ctx.onceKey, extras);
-  const row = ['event', 'offer', 'booking'].includes(content.type) ? ctx.db.patch('roomMessages', said.id, { card: cardMark(ctx, said) }) : said;
+  const row = ['event', 'offer', 'booking', 'moment'].includes(content.type) ? ctx.db.patch('roomMessages', said.id, { card: cardMark(ctx, said) }) : said;
   announce(ctx, row);
   enliven(ctx, row);
   return row;
@@ -243,6 +237,7 @@ function wordsIn(content: TalkContent): string {
     case 'event': return [...Object.values(content.event.title), content.event.place].join(' ');
     case 'offer': return [...Object.values(content.offer.title), content.offer.venue.name].join(' ');
     case 'booking': return content.booking.venue.name;
+    case 'moment': return content.text ?? '';
     default: return '';
   }
 }
@@ -325,6 +320,24 @@ function sync(ctx: UserCtx, { talkId, since, readTo: upTo, doing }: { talkId: Id
   };
 }
 
+/** The conversation with this friend, new when there was none. */
+function openPair(ctx: UserCtx, personId: Id): Id {
+  needKind(ctx, 'pair');
+  if (!areFriends(ctx, ctx.me.id, personId) || eitherBlocks(ctx, ctx.me.id, personId) || !ctx.db.get('people', personId)) return notFound();
+  const pair = pairOf(ctx.me.id, personId);
+  const known = ctx.db.by('talks', 'pair', pair)[0];
+  if (known) return known.id;
+  const head = ctx.db.put('talks', newHead(ctx, { id: newId(ctx), kind: 'pair', pair }));
+  for (const one of [ctx.me.id, personId]) enter(ctx, head.id, one);
+  return head.id;
+}
+/** An answer to a story: a message like any other, with the same limits. */
+export function answerFriend(ctx: UserCtx, personId: Id, content: Extract<MessageContent, { type: 'moment' }>): RoomMessageRow {
+  const place = openPlace(ctx, openPair(ctx, personId));
+  ensurePace(ctx, place.id);
+  return post(ctx, place, content, {});
+}
+
 export const talks: Handlers = {
   'talks.preview'(ctx, { code }) {
     needFlag(ctx, 'rooms');
@@ -384,16 +397,7 @@ export const talks: Handlers = {
       return night;
     },
 
-    'talks.openPair'(ctx, { personId }) {
-      needKind(ctx, 'pair');
-      if (!areFriends(ctx, ctx.me.id, personId) || eitherBlocks(ctx, ctx.me.id, personId) || !ctx.db.get('people', personId)) return notFound();
-      const pair = pairOf(ctx.me.id, personId);
-      const known = ctx.db.by('talks', 'pair', pair)[0];
-      if (known) return talkAgain(ctx, known.id);
-      const head = ctx.db.put('talks', newHead(ctx, { id: newId(ctx), kind: 'pair', pair }));
-      for (const one of [ctx.me.id, personId]) enter(ctx, head.id, one);
-      return talkAgain(ctx, head.id);
-    },
+    'talks.openPair': (ctx, { personId }) => talkAgain(ctx, openPair(ctx, personId)),
     'talks.create'(ctx, { name, personIds, picture, sign, theme }) {
       needKind(ctx, 'crew');
       const check = new Check();

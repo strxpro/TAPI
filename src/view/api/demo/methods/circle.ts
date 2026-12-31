@@ -1,5 +1,5 @@
 /** Friends by a nick, who is somewhere right now, and the number on the tab. The old part of friends is in `friends.ts`. */
-import type { FoundPerson, FriendAsk, HereNow, Id, Person } from '../../contract';
+import type { FoundPerson, FriendAsk, HereNow, Id, Person, TownRef } from '../../contract';
 import { FRIENDS, cleanHandle } from '../../../config/business';
 import { firstName } from '../../talk';
 import { count, ensureBelow, fail, forUsers, invalid, localeOf, newId, newest, notFound, overLimit, strangerName, type Ctx, type Handlers, type UserCtx } from '../context';
@@ -8,7 +8,9 @@ import type { FriendAskRow, PersonRow } from '../schema';
 import { areFriends, askOf, askOpen, befriend, eitherBlocks, friendsOf, isAsked } from '../rules/friends';
 import { byHandle } from '../rules/handles';
 import { notify } from '../rules/notify';
-import { isAsleep, needFlag, personView, visitsOf } from '../rules/people';
+import { capsulesOf } from '../rules/capsules';
+import { ledBy, waitingIn } from '../rules/groups';
+import { isAsleep, isIn, needFlag, personView, visitsOf } from '../rules/people';
 import { endHere, hereOf, myTalks } from '../rules/talks';
 import { isPublic, venueRef } from '../rules/venues';
 import { friendView } from './friends';
@@ -44,7 +46,7 @@ const asksToMe = (ctx: UserCtx): { row: FriendAskRow; person: PersonRow }[] =>
     return person && !person.blocked && !isAsleep(person) ? [{ row, person }] : [];
   });
 
-function hereNow(ctx: Ctx, personId: Id, reader: Id): HereNow | null {
+export function hereNow(ctx: Ctx, personId: Id, reader: Id): HereNow | null {
   for (const { row, content, until } of hereOf(ctx, personId, reader)) {
     const venue = content.venueId === null ? undefined : ctx.db.get('venues', content.venueId);
     const point = venue && isPublic(venue) ? venue : content.point;
@@ -52,6 +54,13 @@ function hereNow(ctx: Ctx, personId: Id, reader: Id): HereNow | null {
   }
   return null;
 }
+
+/** Friends who have said where they are, the latest first. */
+export const peopleHere = (ctx: UserCtx, town?: TownRef | null): (HereNow & { person: Person })[] =>
+  friendsOf(ctx, ctx.me.id).flatMap((person) => {
+    const here = eitherBlocks(ctx, ctx.me.id, person.id) ? null : hereNow(ctx, person.id, ctx.me.id);
+    return here && (!town || isIn(ctx, here.venue?.id ?? null, town)) ? [{ ...here, person: personView(person) }] : [];
+  }).sort((a, b) => (a.since < b.since ? 1 : -1));
 
 export const circle: Handlers = forUsers({
   'friends.invited': (ctx) =>
@@ -121,14 +130,14 @@ export const circle: Handlers = forUsers({
 
   'friends.badge'(ctx) {
     const loud = myTalks(ctx).filter(({ unread, called, muted }) => unread > 0 && (!muted || called));
-    return { talks: loud.length, called: loud.some(({ called }) => called), asks: asksToMe(ctx).length };
+    return {
+      talks: loud.length, called: loud.some(({ called }) => called), asks: asksToMe(ctx).length,
+      groupAsks: ledBy(ctx, ctx.me.id).reduce((all, { id }) => all + waitingIn(ctx, id, ctx.me.id).length, 0), capsules: capsulesOf(ctx, ctx.me.id).filter(({ state }) => state === 'ready').length,
+    };
   },
   'friends.here': (ctx) => ({
     mine: hereNow(ctx, ctx.me.id, ctx.me.id),
-    friends: friendsOf(ctx, ctx.me.id).flatMap((person) => {
-      const here = eitherBlocks(ctx, ctx.me.id, person.id) ? null : hereNow(ctx, person.id, ctx.me.id);
-      return here ? [{ ...here, person: personView(person) }] : [];
-    }).sort((a, b) => (a.since < b.since ? 1 : -1)),
+    friends: peopleHere(ctx),
   }),
   'friends.endHere'(ctx) {
     endHere(ctx);

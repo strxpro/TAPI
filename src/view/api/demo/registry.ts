@@ -5,10 +5,14 @@ import { admin } from './methods/admin';
 import { biz } from './methods/biz';
 import { bookings } from './methods/bookings';
 import { city } from './methods/city';
+import { capsules } from './methods/capsules';
 import { circle } from './methods/circle';
 import { coupons } from './methods/coupons';
 import { friends } from './methods/friends';
+import { groups } from './methods/groups';
 import { me, wishes } from './methods/me';
+import { moments } from './methods/moments';
+import { pages } from './methods/page';
 import { plans } from './methods/plans';
 import { reviews } from './methods/reviews';
 import { session } from './methods/session';
@@ -26,6 +30,6 @@ function merge(...groups: Handlers[]): Handlers {
   return all;
 }
 
-export const handlers: Handlers = merge(session, city, town, tap, coupons, bookings, plans, friends, circle, me, wishes, talks, reviews, venues, biz, admin);
+export const handlers: Handlers = merge(session, city, town, tap, coupons, bookings, plans, friends, circle, pages, moments, capsules, groups, me, wishes, talks, reviews, venues, biz, admin);
 
 export const unwritten = (): MethodName[] => (Object.keys(METHODS) as MethodName[]).filter((method) => !handlers[method]);

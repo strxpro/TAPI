@@ -184,8 +184,10 @@ describe('the engine', () => {
     await b.enter('Ania');
     const { api } = b;
     const { id: collectionId } = await api.call('collections.save', { name: 'Na potem' });
+    const own = await api.call('moments.add', { theme: 'sky', text: 'Testuję nową kawę.' });
     const args: Partial<Record<MethodName, object>> = {
       'venues.nearby': { venueId: 'v-zorzyk' }, 'search.suggest': { q: 'kaw' }, 'towns.get': { town: 'pl-krakow' },
+      'friends.page': { personId: 'p-ola' }, 'moments.at': { venueId: 'v-hortensja' }, 'moments.seenBy': { momentId: own.id }, 'capsules.get': { capsuleId: 'cp-ola' },
       'collections.get': { collectionId }, 'talks.search': { talkId: 't-ola', text: 'pizza' }, 'talks.around': { talkId: 't-ola', messageId: 't-ola-4' }, 'talks.photos': { talkId: 't-ola' },
       'venues.get': { slug: 'lomot' }, 'venues.menu': { venueId: 'v-siorb' }, 'events.get': { eventId: 'e-jazz' }, 'tap.preview': { code: code('siorb') },
       'coupons.status': { claimId: 'c-lemoniada' }, 'bookings.slots': { venueId: 'v-knotek', date: '2027-03-06', party: 2 }, 'bookings.mine': { when: 'upcoming' },

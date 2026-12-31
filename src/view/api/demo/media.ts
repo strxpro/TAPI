@@ -5,6 +5,8 @@ import { ApiError, type MediaClient, type NewPhoto, type UploadPurpose, type Voi
 import { endingOf, menuPdf, redraw } from '../picture';
 import { fail, invalid, newId, overLimit, type Ctx } from './context';
 import { faultFor } from './faults';
+import { seesThing } from './rules/capsules';
+import { seesMoment } from './rules/moments';
 import { isRevealed, memberId } from './rules/rooms';
 import { canSee, placeOf } from './rules/talks';
 import type { UploadRow } from './schema';
@@ -13,7 +15,7 @@ import { sampleVoiceUrl } from './seed/voice';
 import type { DemoStorage } from './store';
 
 export const FILE_KEY = 'demo.file.';
-const PRIVATE: ReadonlySet<UploadPurpose> = new Set<UploadPurpose>(['room', 'document', 'menu_scan', 'talk', 'talk_picture']);
+const PRIVATE: ReadonlySet<UploadPurpose> = new Set<UploadPurpose>(['room', 'document', 'menu_scan', 'talk', 'talk_picture', 'moment', 'capsule']);
 /** The storage of a browser holds about 5 MB together, so the demo keeps smaller pictures than the server. */
 const EDGE = 1_000;
 const MAX_FILES = 40;
@@ -41,13 +43,25 @@ async function dataUrlOf(file: Blob, type: string): Promise<string> {
   return `data:${type};base64,${btoa(text)}`;
 }
 
+/** Nobody before the opening, whoever put it in as little as the others. */
+function mayOpenCapsule(ctx: Ctx, me: string, isAdmin: boolean, ref: string): boolean {
+  const thing = ctx.db.all('capsuleThings').find(({ content }) => (content.type === 'photo' ? content.photo.ref : content.type === 'voice' ? content.voice.ref : null) === ref);
+  return thing !== undefined && (seesThing(ctx, me, thing) || (isAdmin && ctx.db.by('reports', 'targetId', thing.id).some(({ target }) => target === 'capsule_thing')));
+}
+
+/** A story: as long as this person sees it; the admin when somebody has reported it. */
+function mayOpenMoment(ctx: Ctx, me: string, isAdmin: boolean, ref: string): boolean {
+  const row = ctx.db.all('moments').find(({ photo }) => photo?.ref === ref);
+  return row !== undefined && (seesMoment(ctx, me, row) || (isAdmin && ctx.db.by('reports', 'targetId', row.id).some(({ target }) => target === 'moment')));
+}
+
 /** What is in a conversation opens for those who see that message; also for the admin when somebody reported it. */
 function mayOpenTalk(ctx: Ctx, me: string, isAdmin: boolean, { id, personId, used }: UploadRow): boolean {
   if (!used) return personId === me;
   const head = ctx.db.all('talks').find(({ picture }) => picture?.ref === id);
   if (head) return placeOf(ctx, head.id, me) !== null;
   const message = ctx.db.all('roomMessages').find(({ content }) => (content.type === 'photo' ? content.photo.ref : content.type === 'voice' ? content.voice.ref : null) === id);
-  if (!message) return false;
+  if (!message) return mayOpenCapsule(ctx, me, isAdmin, id);
   const place = placeOf(ctx, message.roomId, me);
   return (place !== null && canSee(ctx, place.mine, message)) || (isAdmin && ctx.db.by('reports', 'targetId', message.id).some(({ target }) => target === 'room_message'));
 }
@@ -57,6 +71,10 @@ function mayOpen(ctx: Ctx, upload: UploadRow): boolean {
   if (!upload.id.startsWith('private/')) return true;
   if (!ctx.me) return false;
   if (upload.purpose === 'talk' || upload.purpose === 'talk_picture') return mayOpenTalk(ctx, ctx.me.id, ctx.me.isAdmin, upload);
+  if (upload.purpose === 'moment' || upload.purpose === 'capsule') {
+    if (!upload.used) return upload.personId === ctx.me.id;
+    return (upload.purpose === 'moment' ? mayOpenMoment : mayOpenCapsule)(ctx, ctx.me.id, ctx.me.isAdmin, upload.id);
+  }
   if (upload.purpose !== 'room') return ctx.me.isAdmin || upload.personId === ctx.me.id;
   const photo = ctx.db.all('roomPhotos').find((row) => row.photo.ref === upload.id);
   if (!photo) return upload.personId === ctx.me.id;

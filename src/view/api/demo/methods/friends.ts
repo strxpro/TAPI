@@ -8,6 +8,7 @@ import type { FriendInviteRow, PersonRow, RoomMessageRow, RoomRow, VenueRow } fr
 import { DAY, HOUR, MINUTE, dateOf, instant, isIso, iso, ms } from '../time';
 import { attachPhoto } from '../rules/files';
 import { areFriends, askOf, befriend, blocks, dropAsks, eitherBlocks, friendsOf, unfriend } from '../rules/friends';
+import { asksIn, dropGroupAsks } from '../rules/groups';
 import { hideEntries, notify, readEntries } from '../rules/notify';
 import { earnedBy, isAsleep, isIn, levelFor, needFlag, personView, visitsOf } from '../rules/people';
 import { headOf, isRevealed, leaveRoom, memberId, membersOf, photoView, revealFor, say, shutOut, wipe } from '../rules/rooms';
@@ -176,9 +177,10 @@ export const friends: Handlers = {
       if (blocks(ctx, ctx.me.id, personId)) return { ok: true };
       if (personId === ctx.me.id) return invalid('personId', 'unknown');
       // Whoever asks me can be blocked too: a refusal alone would hold only until the next request.
-      if (!areFriends(ctx, ctx.me.id, personId) && !shareRoom(ctx, ctx.me.id, personId) && (askOf(ctx, personId, ctx.me.id)?.state ?? 'taken_back') === 'taken_back') return notFound();
+      if (!areFriends(ctx, ctx.me.id, personId) && !shareRoom(ctx, ctx.me.id, personId) && !asksIn(ctx, ctx.me.id, personId) && (askOf(ctx, personId, ctx.me.id)?.state ?? 'taken_back') === 'taken_back') return notFound();
       unfriend(ctx, ctx.me.id, personId);
       dropAsks(ctx, ctx.me.id, personId);
+      dropGroupAsks(ctx, ctx.me.id, personId);
       ctx.db.put('blocks', { id: `${ctx.me.id}:${personId}`, personId: ctx.me.id, blockedId: personId, at: ctx.at });
       hideEntries(ctx, ctx.me.id, personId);
       return { ok: true };
@@ -197,7 +199,7 @@ export const friends: Handlers = {
       const others = friendsOf(ctx, ctx.me.id).filter(({ privacy }) => privacy.inFriendsRanking);
       const rows = [ctx.me, ...others].map((person) => ({
         person: personView(person), points: earnedBy(ctx, person.id, since, town), me: person.id === ctx.me.id,
-        places: new Set(visitsOf(ctx, person.id).flatMap(({ venueId }) => (isIn(ctx, venueId, town) ? [venueId] : []))).size, level: levelFor(earnedBy(ctx, person.id)).level,
+        places: person.id !== ctx.me.id && person.privacy.friendsSeePlaces === false ? null : new Set(visitsOf(ctx, person.id).flatMap(({ venueId }) => (isIn(ctx, venueId, town) ? [venueId] : []))).size, level: levelFor(earnedBy(ctx, person.id)).level,
       }));
       return { rows: rows.sort((a, b) => b.points - a.points || a.person.name.localeCompare(b.person.name, 'pl')) };
     },

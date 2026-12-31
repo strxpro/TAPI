@@ -13,6 +13,13 @@ export type Topic =
   | 'photo' | 'voice' | 'known' | 'unknown' | 'plan' | 'poll' | 'eta' | 'arrived' | 'here' | 'point' | 'won' | 'drawn' | 'crew';
 
 type Lines = Record<Key, readonly string[]>;
+/** What each of them puts into a capsule. Read months later, so nothing about „today”. */
+export const CAPSULE_LINES: Lines = {
+  ola: ['Jeśli to czytasz, to znaczy, że wytrzymaliśmy i nikt nie podejrzał. Jestem z nas dumna.', 'Zostawiam tu jedno zdanie: dobrze mi się z Wami siedzi.'],
+  kuba: ['Kto to otwiera, ten stawia pierogi. Zapisałem, żeby nie było.', 'Mam nadzieję, że dalej jesteśmy głodni.'],
+  mati: ['Zakładam, że rower dalej jeździ. Jeśli nie, proszę o chwilę ciszy.', 'Fajnie, że jesteśmy. Tyle.'],
+  zosia: ['Piszę to ołówkiem w głowie. Mam nadzieję, że będzie wtedy ciepło.', 'Pamiętaj, żeby mi oddać szalik.'],
+};
 export const LINES: Partial<Record<Topic, Lines>> = {
   hello: { ola: ['Cześć. Właśnie opowiadałam o Tobie mojej roślinie.', 'No cześć!'], kuba: ['Siema. Jest już jakiś głód?', 'Elo!'], mati: ['No hej! Gdzie dziś?', 'Hej!'], zosia: ['Hejka! Siedzę pod kocem, mów.', 'Hej hej!'] },
   thanks: { ola: ['Do usług.'], kuba: ['Spoko, odbiorę w pierogach.'], mati: ['Luz.'], zosia: ['Drobiazg!'] },

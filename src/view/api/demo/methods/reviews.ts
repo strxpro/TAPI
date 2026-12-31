@@ -12,6 +12,9 @@ import { claimView } from '../rules/coupons';
 import { bizPrefsOf, notifyAdmins, notifyTeam, prefsOf } from '../rules/notify';
 import { flagOn, meView, memberOf, needFlag, visitsOf, isAsleep } from '../rules/people';
 import { isAsked } from '../rules/friends';
+import { seesThing } from '../rules/capsules';
+import { asksIn, groupFor, isWaiting } from '../rules/groups';
+import { seesMoment } from '../rules/moments';
 import { memberId } from '../rules/rooms';
 import { canSee, nameOf, placeOf } from '../rules/talks';
 import { isVisibleEvent, maySee, refById, reviewView } from '../rules/venues';
@@ -58,12 +61,18 @@ function canReport(ctx: Ctx, target: ReportTarget | SocialTarget, id: string): b
       const row = db.get('roomPhotos', id);
       return row !== undefined && me !== null && db.get('roomMembers', memberId(row.roomId, me.id)) !== undefined;
     }
-    case 'moment':
-    case 'capsule_thing':
+    case 'moment': {
+      const row = db.get('moments', id);
+      return row !== undefined && me !== null && row.personId !== me.id && seesMoment(ctx, me.id, row);
+    }
+    case 'capsule_thing': {
+      const row = db.get('capsuleThings', id);
+      return row !== undefined && me !== null && row.personId !== me.id && seesThing(ctx, me.id, row);
+    }
     case 'group':
-      return false;
+      return me !== null && groupFor(ctx, id, me.id) !== null && !db.get('roomMembers', memberId(id, me.id))?.owner;
     case 'person':
-      return me !== null && me.id !== id && db.get('people', id) !== undefined && (db.get('friends', `${me.id}:${id}`) !== undefined || shareRoom(ctx, me.id, id));
+      return me !== null && me.id !== id && db.get('people', id) !== undefined && (db.get('friends', `${me.id}:${id}`) !== undefined || shareRoom(ctx, me.id, id) || asksIn(ctx, me.id, id));
   }
 }
 const TARGETS: readonly (ReportTarget | SocialTarget)[] = ['venue', 'offer', 'event', 'story', 'review', 'room_message', 'room_photo', 'person', 'moment', 'capsule_thing', 'group'];
@@ -167,6 +176,21 @@ export const reviews: Handlers = {
           pollVotes: db.all('roomMessages').flatMap(({ roomId, content }) => (content.type !== 'poll' ? [] : content.votes
             .filter(({ personId }) => personId === me.id)
             .flatMap(({ optionIds }) => content.options.filter(({ id }) => optionIds.includes(id)).map(({ id: _id, ...option }) => ({ room: talk(roomId), option }))))),
+          stories: db.by('moments', 'personId', me.id).filter(({ removedAt }) => removedAt === null).map((row) => ({
+            at: row.at, until: row.until, venue: name(row.venueId), text: row.text, colour: row.theme, photo: row.photo?.ref ?? null,
+            hiddenFrom: row.hiddenFrom.map((id) => firstName(db.get('people', id)?.name ?? '')),
+          })),
+          storyReactions: db.by('momentSeen', 'personId', me.id).filter(({ at }) => at <= ctx.at).map(({ at, reaction }) => ({ seenAt: at, reaction })),
+          storiesHiddenFrom: db.by('momentHidden', 'personId', me.id).map(({ hiddenId }) => firstName(db.get('people', hiddenId)?.name ?? '')),
+          // Before the opening not even its author gets back what is inside: here stands only that it is there.
+          capsules: db.by('capsulePeople', 'personId', me.id).flatMap(({ capsuleId, joinedAt }) => {
+            const row = db.get('capsules', capsuleId);
+            return row ? [{
+              name: row.name, joinedAt, venue: name(row.venueId), opensOn: row.opensOn, opensOnReturn: row.onReturn, sealedAt: row.sealedAt, openedAt: row.openedAt,
+              mine: db.by('capsuleThings', 'capsuleId', capsuleId).filter(({ personId }) => personId === me.id).map(({ at, content }) => ({ at, type: content.type, content: row.openedAt === null ? null : content })),
+            }] : [];
+          }),
+          groupRequests: db.by('groupAsks', 'personId', me.id).filter(isWaiting).map((row) => ({ group: db.get('talks', row.groupId)?.name ?? null, text: row.text, at: row.at })),
           photos: db.by('roomPhotos', 'personId', me.id).map((row) => ({ at: row.at, room: db.get('rooms', row.roomId)?.name ?? null })),
           venues: db.by('members', 'personId', me.id).map((row) => ({
             venue: name(row.venueId), role: row.role, access: row.access, since: row.since, notifications: bizPrefsOf(row), ...papersOf(row),

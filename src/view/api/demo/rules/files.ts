@@ -69,8 +69,8 @@ export function attachPhoto(ctx: UserCtx, field: string, photo: NewPhoto, purpos
   }, `${field}.`);
 }
 
-const IN_TALKS: ReadonlySet<UploadPurpose> = new Set<UploadPurpose>(['talk', 'talk_picture', 'room']);
-/** Files of messages, pictures and sealed photos that are not there any more. One the admin has just removed waits until it cannot be undone. */
+const IN_TALKS: ReadonlySet<UploadPurpose> = new Set<UploadPurpose>(['talk', 'talk_picture', 'room', 'moment', 'capsule']);
+/** Files of messages, pictures, stories, capsules and sealed photos that are not there any more. One the admin has just removed waits until it cannot be undone. */
 export function sweepFiles(ctx: Ctx): void {
   const used = ctx.db.all('uploads').filter((row) => row.used && IN_TALKS.has(row.purpose));
   if (!used.length) return;
@@ -81,6 +81,8 @@ export function sweepFiles(ctx: Ctx): void {
   }
   for (const { picture } of ctx.db.all('talks')) if (picture) needed.add(picture.ref);
   for (const { photo } of ctx.db.all('roomPhotos')) needed.add(photo.ref);
+  for (const { photo } of ctx.db.all('moments')) if (photo) needed.add(photo.ref);
+  for (const { content } of ctx.db.all('capsuleThings')) if (content.type !== 'text') needed.add(content.type === 'photo' ? content.photo.ref : content.voice.ref);
   for (const { before } of ctx.db.by('decisions', 'settled', false)) for (const [ref] of JSON.stringify(before).matchAll(/private\/[\w./-]+/g)) needed.add(ref);
   for (const { id } of used) if (!needed.has(id)) ctx.db.remove('uploads', id);
 }

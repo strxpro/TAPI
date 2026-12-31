@@ -41,6 +41,8 @@ export interface Message {
   vars?: Vars | ((locale: Locale) => Vars);
   /** Team messages: the member's own switch for this venue. */
   venueId?: Id;
+  /** Whose doing it is, when it names somebody. */
+  byId?: Id;
   /** A message in this conversation: one entry for the whole conversation, whatever its kind, and one sound until the person looks in. */
   talk?: { id: Id; messageId: Id; /** The person has quiet hours now: it comes, but does not use up the sound. */ quiet: boolean };
   at?: Iso;
@@ -68,7 +70,7 @@ export function dropEntries(ctx: Ctx, talkId: Id, personId?: Id): void {
 export function hideEntries(ctx: Ctx, personId: Id, blockedId: Id): void {
   for (const { id } of ctx.db.by('talks', 'pair', pairOf(personId, blockedId))) dropEntries(ctx, id);
   for (const row of ctx.db.by('notifications', 'personId', personId)) {
-    if (row.messageId && ctx.db.get('roomMessages', row.messageId)?.personId === blockedId) ctx.db.remove('notifications', row.id);
+    if (row.byId === blockedId || (row.messageId && ctx.db.get('roomMessages', row.messageId)?.personId === blockedId)) ctx.db.remove('notifications', row.id);
   }
 }
 
@@ -120,6 +122,7 @@ export function notify(ctx: Ctx, message: Message): NotificationRow | null {
     read: false,
     link: message.link,
     push,
+    ...(message.byId ? { byId: message.byId } : {}),
     ...(talk ? { rang: rang || push, messageId: talk.messageId } : {}),
   });
 }
