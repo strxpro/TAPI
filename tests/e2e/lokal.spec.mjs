@@ -231,6 +231,28 @@ test('znajomy, który tu jest: jedno dotknięcie mówi mu, o której będę, i n
   await expect(top(h).locator('.l-here')).toHaveCount(0);
 });
 
+test('zgłoszenie: nieuznany kupon idzie razem z numerem kuponu, relację znajomego też można zgłosić', phone, async (h) => {
+  await signIn(h);
+  const mine = (await call(h, 'coupons.mine')).value.items[0];
+  await sheet(h, 'report', { target: 'venue', targetId: mine.venue.id });
+  await h.tap(h.page.getByRole('radio', { name: 'Kupon nie został uznany' }));
+  await expect(h.page.getByRole('radiogroup', { name: 'Który kupon?' }).getByRole('radio', { checked: true })).toContainText(mine.title.pl);
+  await h.tap(h.page.getByRole('button', { name: 'Wyślij zgłoszenie' }));
+  await expect(h.page.getByRole('heading', { name: 'Dzięki' })).toBeVisible();
+  // The person who checks it sees which coupon it was.
+  const queue = (await call(h, 'admin.queue.list')).value.items;
+  expect(queue.map((one) => one.report?.claim?.at).filter(Boolean)).toEqual([mine.createdAt]);
+  await h.emit('back', {});
+  await h.wait(500);
+  const one = (await call(h, 'moments.at', { venueId: 'v-siorb' })).value.friends.find((ring) => !ring.me);
+  await show(h, 'guest.moments-here', { venueId: 'v-siorb', personId: one.person.id });
+  await h.tap(top(h).getByRole('button', { name: 'Zgłoś' }));
+  await h.wait(500);
+  await h.tap(h.page.getByRole('radio', { name: 'Spam' }));
+  await h.tap(h.page.getByRole('button', { name: 'Wyślij zgłoszenie' }));
+  await expect(h.page.getByRole('heading', { name: 'Dzięki' })).toBeVisible();
+});
+
 test('nagroda dla ekipy stoi na kuponie i przy zapraszaniu tylko wtedy, gdy lokal naprawdę ją daje', phone, async (h) => {
   await signIn(h);
   await sheet(h, 'venue-invite', { venueId: 'v-zorzyk' });
@@ -306,6 +328,8 @@ test('ekipa: dwie osoby i godzina to jeden wieczór z lokalem i z nimi, także p
   expect(made.map((one) => [one.name, one.members])).toEqual([['Zorzyk, 18:00', 3]]);
   const { value: messages } = await call(h, 'rooms.messages', { roomId: made[0].id });
   expect(messages.items.filter((one) => one.me && one.content.type === 'venue' && one.content.venue.id === 'v-zorzyk')).toHaveLength(1);
+  const { value: room } = await call(h, 'rooms.get', { roomId: made[0].id });
+  expect(room.votes.map((one) => [one.venue.id, one.mine])).toEqual([['v-zorzyk', true]]);
 });
 
 test('ekipa: jedna osoba dostaje pytanie z godziną, gotowy wieczór dostaje lokal raz', { ...phone, allowErrors: true }, async (h) => {

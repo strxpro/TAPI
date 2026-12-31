@@ -1,5 +1,5 @@
 import { defineFeature } from '../../shell/routes';
-import type { Id } from '../../api/contract';
+import type { Id, SocialTarget } from '../../api/contract';
 
 declare module '../../shell/routes' {
   interface RouteParams {
@@ -16,6 +16,8 @@ declare module '../../shell/sheets' {
     'venue-more': { params: { venueId: Id }; result: void };
     /** Sends a venue to one of my evenings, to a new one, or as a link. */
     'venue-invite': { params: { venueId: Id }; result: void };
+    /** The same as `report`, for what friends share: a story, a thing from a capsule, an open group. */
+    'report-social': { params: { target: SocialTarget; targetId: Id }; result: void };
   }
 }
 
@@ -27,5 +29,5 @@ export default defineFeature({
     'guest.photos': () => import('./Photos'),
     'guest.moments-here': () => import('./Moments'),
   },
-  sheets: { offer: () => import('./Offer'), report: () => import('./Report'), 'venue-more': () => import('./More'), 'venue-invite': () => import('./InviteCrew') },
+  sheets: { offer: () => import('./Offer'), report: () => import('./Report'), 'report-social': () => import('./Report'), 'venue-more': () => import('./More'), 'venue-invite': () => import('./InviteCrew') },
 });

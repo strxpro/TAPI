@@ -4,8 +4,8 @@ import { data, useMutation, useQuery } from '../../api';
 import type { Moment } from '../../api/contract';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Button, Empty, feel, Field, Hold, Person, Photo, Screen, Steps, Text, useAct, Wait } from '../../kit';
-import { router } from '../../shell/app';
+import { Button, Empty, feel, Field, Hold, IconButton, Person, Photo, Screen, Steps, Text, useAct, Wait } from '../../kit';
+import { router, sheets } from '../../shell/app';
 import { useLight } from '../../shell/light';
 import type { ScreenProps } from '../../shell/routes';
 import { barwa } from '../../theme';
@@ -83,6 +83,7 @@ export default function Moments({ params, entryKey, active }: ScreenProps<'guest
           {one.photo ? <Photo key={one.id} photo={one.photo} {...(one.text && { alt: one.text })} radius={0} style={{ width: '100%', height: '100%' }} /> : <p>{one.text}</p>}
           <button type="button" data-side="back" aria-label={t('momentBack')} onClick={step(-1)} />
           <button type="button" data-side="next" aria-label={t('momentNext')} onClick={step(1)} />
+          {me ? null : <IconButton icon="flag" look="glass" label={w.buttons.report} onPress={() => sheets.open('report-social', { target: 'moment', targetId: one.id })} />}
         </div>
         {one.photo && one.text ? <Text>{one.text}</Text> : null}
       </Screen>

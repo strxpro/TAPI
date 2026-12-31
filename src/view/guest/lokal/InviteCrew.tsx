@@ -81,6 +81,8 @@ function Invite({ venue, close }: { venue: VenueDetail; close(): void }) {
     const room = await once(`room-${key}`, () => data.write('rooms.create', { name: `${venue.name}, ${f.time(when.time)}`.slice(0, TEXT.roomName), startsAt: toUtc(when.date, when.time, venue.timezone) }, { reason: 'crew' }));
     await once(`people-${key}`, () => data.write('talks.addPeople', { talkId: room.id, personIds: chosen.map(({ id }) => id) }));
     await once(`venue-${key}`, () => data.write('rooms.send', { roomId: room.id, content: { type: 'venue', venueId: venue.id } }));
+    // The place stands first under „Dokąd idziemy?”, the others may still choose another one.
+    await once(`vote-${key}`, () => data.write('rooms.vote', { roomId: room.id, venueId: venue.id }));
     setTimeout(() => open({ id: room.id, evening: true }), READ_MS);
     return true;
   }, { done: t('goSent'), back: false });
@@ -91,6 +93,7 @@ function Invite({ venue, close }: { venue: VenueDetail; close(): void }) {
     if (!made) return;
     const joined = !chosen.length || (await data.write('talks.addPeople', { talkId: made.roomId, personIds: chosen.map(({ id }) => id) })).ok;
     const sent = await data.write('rooms.send', { roomId: made.roomId, content: { type: 'venue', venueId: venue.id } });
+    if (sent.ok) await data.write('rooms.vote', { roomId: made.roomId, venueId: venue.id });
     if (!sent.ok || !joined) say(t('notSent', { name: venue.name }), { urgent: true });
     open({ id: made.roomId, evening: true });
   };

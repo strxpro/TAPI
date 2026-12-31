@@ -204,7 +204,7 @@
 /* ── sheets ── */
 .l-sheet > .sheet-foot { margin-inline: calc(-1 * var(--edge)); padding-inline: var(--edge); }
 /* White paper, as every sheet of the pattern. */
-.sheet:has(.l-sheet) { --paper: var(--surf); }
+.sheet:has(.l-sheet, .l-thanks) { --paper: var(--surf); }
 .l-faces { display: flex; gap: 14px; margin: 0 calc(-1 * var(--edge)); padding: 4px var(--edge) 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
 .l-faces::-webkit-scrollbar { display: none; }
 .l-faces > button { flex: none; width: 68px; text-align: center; transition: transform var(--press) var(--ease), opacity var(--fade) linear; }
@@ -229,6 +229,7 @@
 .l-reasons { display: flex; flex-direction: column; }
 .l-reasons > button { display: flex; align-items: center; gap: 14px; min-height: 50px; padding: 8px 0; border-bottom: 2px solid var(--field); text-align: left; font-size: 1.0625rem; font-weight: 700; line-height: 1.2; }
 .l-reasons > button:last-child { border: 0; }
+.l-reasons small { display: block; margin-top: 2px; font-size: .9375rem; font-weight: 640; color: var(--sub); }
 .l-reasons svg { flex: none; fill: var(--field); transition: transform 320ms var(--ease-spring); }
 .l-reasons [aria-checked=true] svg { fill: var(--full); transform: scale(1.2); }
 .l-thanks { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 26px 0 0; text-align: center; }
@@ -243,9 +244,10 @@
 .l-whose small { display: block; font-family: var(--font-text); font-size: .875rem; font-weight: 640; letter-spacing: 0; }
 .l-moment-frame { position: relative; flex: 1 1 0px; min-height: 280px; border-radius: 34px; overflow: hidden; background: var(--surf); color: var(--ink); }
 .l-moment-frame > p { display: grid; align-items: center; height: 100%; padding: 24px; font-family: var(--font-head); font-size: calc(33px + var(--more)); font-weight: 900; letter-spacing: -.025em; line-height: 1.05; overflow-wrap: break-word; }
-.l-moment-frame > button { position: absolute; top: 0; bottom: 0; width: 34%; }
+.l-moment-frame > [data-side] { position: absolute; top: 0; bottom: 0; width: 34%; }
 .l-moment-frame > [data-side=back] { left: 0; }
 .l-moment-frame > [data-side=next] { right: 0; width: 66%; }
+.l-moment-frame > .k-iconbutton { position: absolute; right: 12px; bottom: 12px; }
 .l-answer { display: flex; align-items: flex-start; gap: 8px; }
 .l-answer > .k-field { flex: 1; min-width: 0; }
 .l-answer > .k-button { flex: none; width: auto; padding-inline: 20px; }

@@ -1,16 +1,15 @@
 import { useState } from 'react';
-import { data, useMutation, useProblem, useSession } from '../../api';
-import type { ReportReason, ReportTarget } from '../../api/contract';
+import { data, useMutation, useProblem, useQuery, useSession } from '../../api';
+import type { Id, ReportReason, ReportTarget, SocialTarget } from '../../api/contract';
 import { TEXT } from '../../config/business';
-import { useLocale, useT } from '../../i18n/core';
+import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
 import { Area, Button, feel, Field, Icon, PinShape, SheetHead, Text } from '../../kit';
-import type { SheetProps } from '../../shell/sheets';
 import { copy } from './copy';
 import './lokal.css';
 
 /** What can be wrong with what: nobody is asked whether a review is closed for good. */
-const REASONS: Record<ReportTarget, readonly ReportReason[]> = {
+const REASONS: Record<ReportTarget | SocialTarget, readonly ReportReason[]> = {
   venue: ['wrong_info', 'closed_for_good', 'coupon_refused', 'wrong_photos', 'fake', 'offensive', 'illegal', 'other'],
   offer: ['wrong_info', 'alcohol', 'fake', 'offensive', 'illegal', 'other'],
   event: ['wrong_info', 'alcohol', 'fake', 'offensive', 'illegal', 'other'],
@@ -19,10 +18,16 @@ const REASONS: Record<ReportTarget, readonly ReportReason[]> = {
   room_message: ['offensive', 'spam', 'privacy', 'illegal', 'other'],
   room_photo: ['offensive', 'privacy', 'illegal', 'other'],
   person: ['offensive', 'spam', 'fake', 'privacy', 'illegal', 'other'],
+  moment: ['offensive', 'privacy', 'spam', 'illegal', 'other'],
+  capsule_thing: ['offensive', 'privacy', 'illegal', 'other'],
+  group: ['offensive', 'spam', 'fake', 'illegal', 'other'],
 };
 
-export default function Report({ params, close }: SheetProps<'report'>) {
+const COUPONS = 3;
+
+export default function Report({ params, close }: { params: { target: ReportTarget | SocialTarget; targetId: Id }; close(): void }) {
   const t = useT(copy);
+  const f = useFormat();
   const w = glossary[useLocale()];
   const signedIn = Boolean(useSession()?.me);
   const [reason, setReason] = useState<ReportReason | null>(null);
@@ -31,6 +36,11 @@ export default function Report({ params, close }: SheetProps<'report'>) {
   const send = useMutation('reports.create');
   const problem = useProblem(send.error, data.serverNow());
   const [done, setDone] = useState(false);
+  // „Kupon nie został uznany”: a person can check it only with the coupon in hand. The newest one is taken until another is chosen.
+  const refused = reason === 'coupon_refused' && params.target === 'venue';
+  const coupons = (useQuery('coupons.mine', {}, { enabled: refused && signedIn }).data?.items ?? []).filter((one) => one.venue.id === params.targetId).slice(0, COUPONS);
+  const [picked, setPicked] = useState<Id | null>(null);
+  const claimId = refused ? (coupons.find((one) => one.id === picked) ?? coupons[0])?.id : undefined;
 
   if (done) {
     return (
@@ -45,7 +55,7 @@ export default function Report({ params, close }: SheetProps<'report'>) {
   const go = async () => {
     if (!reason) return;
     const answer = await send.run({
-      ...params, reason, ...(message.trim() && { message: message.trim() }), ...(!signedIn && { email: email.trim() }),
+      ...params, reason, ...(message.trim() && { message: message.trim() }), ...(!signedIn && { email: email.trim() }), ...(claimId && { claimId }),
     });
     if (answer.ok) {
       feel('zgoda');
@@ -63,6 +73,14 @@ export default function Report({ params, close }: SheetProps<'report'>) {
       </div>
       {reason ? (
         <div className="l-own-more k-quick">
+          {coupons.length ? (
+            <div className="l-reasons" role="radiogroup" aria-label={t('reportCoupon')}>
+              <h3>{t('reportCoupon')}</h3>
+              {coupons.map((one) => (
+                <button key={one.id} type="button" role="radio" data-press="" aria-checked={claimId === one.id} onClick={() => { feel('wybor'); setPicked(one.id); }}><PinShape size={22} /><span>{f.pick(one.title)}<small>{f.moment(one.createdAt, { now: data.serverNow() })}</small></span></button>
+              ))}
+            </div>
+          ) : null}
           <Area label={t('reportMore')} value={message} onChange={setMessage} max={TEXT.report} rows={2} error={problem?.fields.message} />
           {signedIn ? null : <Field label={t('reportMail')} type="email" inputMode="email" autoComplete="email" value={email} onChange={setEmail} hint={t('reportMailHint')} error={problem?.fields.email} />}
           {problem && !Object.keys(problem.fields).length ? <Text kind="small">{problem.title}. {problem.body}</Text> : null}
