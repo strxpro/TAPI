@@ -1,11 +1,12 @@
 /** Venues, stands, events, stories and places of the city, all counted from today. */
-import type { DateKey, EventKind, L10n, Mood, InterestId, Weekday } from '../../contract';
+import type { DateKey, EventKind, L10n, Weekday } from '../../contract';
 import { BOOKING, CITY } from '../../../config/business';
 import type { EventRow, SpotRow } from '../schema';
 import type { BaseRows } from '../store';
 import { DAY, HOUR, addDays, instant, iso, weekdayOf } from '../time';
 import { samplePhoto, type SampleId } from './photos';
 import { VENUES, l } from './venues';
+import { SPOTS } from './spots';
 
 export interface Calendar {
   now: number;
@@ -108,18 +109,8 @@ function stories({ now, today }: Calendar): BaseRows['stories'] {
   }));
 }
 
-function spots(): SpotRow[] {
-  const list: [id: string, name: L10n, note: L10n, lat: number, lng: number, address: string, stay: number, moods: Mood[], interests: InterestId[], cover: SampleId | null][] = [
-    ['planty', l('Planty', 'Planty park ring', 'I giardini Planty'), l('Zielony pierścień wokół Starego Miasta', 'The green ring around the Old Town', 'L’anello verde intorno alla Città Vecchia'), 50.0594, 19.9331, 'Planty, Kraków', 30, ['calm', 'outdoors', 'romantic'], [], null],
-    ['rynek', l('Rynek Główny', 'Main Square', 'Piazza del Mercato'), l('Usiądź pod pomnikiem i popatrz na ludzi', 'Sit by the monument and watch people', 'Siediti sotto il monumento e guarda la gente'), 50.0617, 19.9373, 'Rynek Główny, Kraków', 40, ['culture', 'outdoors'], ['art'], 'miasto-mariacki'],
-    ['wawel', l('Wzgórze Wawelskie', 'Wawel Hill', 'Collina del Wawel'), l('Dziedzińce i widok na zakole Wisły', 'Courtyards and a view of the river bend', 'Cortili e vista sull’ansa della Vistola'), 50.0541, 19.9354, 'Wawel, Kraków', 60, ['culture', 'romantic', 'outdoors'], ['art'], 'miasto-wawel'],
-    ['kladka', l('Kładka Bernatka', 'Bernatka Footbridge', 'Passerella Bernatka'), l('Akrobaci wiszący nad rzeką', 'Acrobats hanging over the river', 'Acrobati sospesi sul fiume'), 50.0466, 19.9478, 'Bulwar Wołyński, Kraków', 20, ['romantic', 'outdoors', 'calm'], [], 'miasto-wisla'],
-    ['krakus', l('Kopiec Krakusa', 'Krakus Mound', 'Tumulo di Krakus'), l('Najlepszy zachód słońca w mieście', 'The best sunset in town', 'Il tramonto più bello della città'), 50.0381, 19.9585, 'ul. Maryewskiego, Kraków', 45, ['outdoors', 'romantic', 'calm'], [], 'miasto-panorama'],
-  ];
-  return list.map(([id, name, note, lat, lng, address, stayMin, moods, interests, cover]) => ({
-    id: `spot-${id}`, demo: true, name, note, lat, lng, address, priceGrosze: 0, stayMin, moods, interests, week: null, cover: cover ? samplePhoto(cover) : null, active: true,
-  }));
-}
+const spots = (): SpotRow[] =>
+  SPOTS.map(({ cover, ...spot }) => ({ ...spot, demo: true, priceGrosze: 0, week: null, cover: cover ? samplePhoto(cover) : null, active: true }));
 
 export const citySeed = (calendar: Calendar): BaseRows => ({ ...venues(calendar), events: events(calendar), stories: stories(calendar), spots: spots() });
 

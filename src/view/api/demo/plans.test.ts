@@ -1,0 +1,219 @@
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import { PLANNER, SPOT_KINDS } from '../../config/business';
+import type { PlanDraft, PlanPlaceRef, PlanRequest, PlanStop } from '../contract';
+import { SPOTS } from './seed/spots';
+import { bench, refusal } from './testing';
+import { addDays, weekdayOf } from './time';
+
+/** A Saturday, far enough from the first day of the bench. */
+const base: PlanRequest = { date: '2027-03-06', from: '10:00', to: '20:00', moods: ['culture', 'foodie'], pace: 'normal', budgetGrosze: null, start: null, seed: 1 };
+const refs = (draft: PlanDraft): PlanPlaceRef[] => draft.stops.map(({ place: { type, id, day } }) => ({ type, id, day: day ?? 0 }));
+const key = ({ place }: PlanStop): string => `${place.type}:${place.id}`;
+const dayOf = ({ place }: PlanStop): number => place.day ?? 0;
+
+test('the sights are real enough to be shown: a kind, a district, a position in or near the city, words in three languages', () => {
+  assert.ok(SPOTS.length >= 40);
+  assert.equal(new Set(SPOTS.map(({ id }) => id)).size, SPOTS.length);
+  for (const spot of SPOTS) {
+    assert.ok(spot.kind in SPOT_KINDS && spot.district && spot.address.includes(','), spot.id);
+    assert.ok(spot.lat > 49.95 && spot.lat < 50.12 && spot.lng > 19.79 && spot.lng < 20.1, spot.id);
+    for (const text of [spot.name, spot.note]) assert.ok(text.pl && text.en && text.it, spot.id);
+    assert.ok(spot.stayMin >= PLANNER.stayMin && spot.stayMin <= 480, spot.id);
+    if (spot.link) assert.match(spot.link, /^https:\/\//);
+    // Whoever sells a ticket also opens and closes.
+    if (spot.check.includes('price')) assert.ok(spot.check.includes('hours'), spot.id);
+    if (spot.kind === 'museum') assert.deepEqual(spot.check, ['hours', 'price'], spot.id);
+  }
+});
+
+describe('a plan for several days', () => {
+  test('goes day by day, never repeats a place and adds up', async () => {
+    const { api } = await bench();
+    for (const days of [2, 3, 7, 14]) {
+      const draft = await api.call('plans.generate', { ...base, days });
+      assert.equal(draft.days?.length, days);
+      assert.deepEqual(draft.days?.map(({ day, date }) => [day, date]), Array.from({ length: days }, (_, day) => [day, addDays(base.date, day)]));
+      assert.equal(new Set(draft.stops.map(key)).size, draft.stops.length);
+      assert.deepEqual(draft.stops.map(dayOf), draft.stops.map(dayOf).sort((a, b) => a - b));
+      assert.equal(draft.days?.reduce((sum, one) => sum + one.costGrosze, 0), draft.costGrosze);
+      assert.equal(draft.days?.reduce((sum, one) => sum + one.stops, 0), draft.stops.length);
+      for (const day of draft.days ?? []) {
+        const stops = draft.stops.filter((stop) => dayOf(stop) === day.day);
+        stops.slice(1).forEach((stop, i) => assert.ok(stop.arrive >= (stops[i]?.leave ?? ''), 'one after another'));
+        if (days <= 7) assert.ok(day.short === null && stops.length >= PLANNER.stops.normal, `day ${day.day} of ${days}`);
+      }
+    }
+  });
+
+  test('sixty days: what is missing stays empty and says so', async () => {
+    const { api } = await bench();
+    const draft = await api.call('plans.generate', { ...base, days: 60 });
+    assert.equal(new Set(draft.stops.map(key)).size, draft.stops.length);
+    const last = draft.days?.at(-1);
+    assert.deepEqual([last?.stops, last?.short], [0, 'places']);
+    assert.ok((draft.days?.findIndex(({ stops }) => stops === 0) ?? 0) >= 14, 'two weeks are full');
+    assert.deepEqual(await refusal(api.call('plans.generate', { ...base, days: 61 }), 'invalid'), { fields: { days: 'too_big' } });
+    assert.deepEqual(await refusal(api.call('plans.generate', { ...base, days: 0 }), 'invalid'), { fields: { days: 'too_small' } });
+  });
+
+  test('hours nobody has confirmed: only in the middle of the day and never on a Monday', async () => {
+    const { api } = await bench();
+    const draft = await api.call('plans.generate', { ...base, days: 21, from: '08:00', to: '22:00' });
+    const unsure = draft.stops.filter(({ place }) => place.check?.includes('hours'));
+    assert.ok(unsure.length > 10);
+    for (const stop of unsure) {
+      assert.ok(stop.arrive >= '10:00' && stop.leave <= '16:00', key(stop));
+      assert.notEqual(weekdayOf(addDays(base.date, dayOf(stop))), 1, key(stop));
+      assert.equal(stop.warning, null);
+    }
+    for (const { place, costGrosze } of draft.stops) if (place.check?.includes('price')) assert.equal(costGrosze, null);
+  });
+
+  test('the first day may start later and the last one end earlier', async () => {
+    const { api } = await bench();
+    const draft = await api.call('plans.generate', { ...base, days: 3, firstFrom: '15:00', lastTo: '13:00' });
+    assert.deepEqual(draft.days?.map(({ from, to }) => [from, to]), [['15:00', '20:00'], ['10:00', '20:00'], ['10:00', '13:00']]);
+    for (const stop of draft.stops) {
+      if (dayOf(stop) === 0) assert.ok(stop.arrive >= '15:00');
+      if (dayOf(stop) === 2) assert.ok(stop.leave <= '13:00');
+    }
+    assert.deepEqual(await refusal(api.call('plans.generate', { ...base, days: 3, to: '02:00', firstFrom: '15:00' }), 'invalid'), { fields: { firstFrom: 'format' } });
+  });
+
+  test('the money lasts until the last day', async () => {
+    const { api } = await bench();
+    const budgetGrosze = 20_000;
+    const draft = await api.call('plans.generate', { ...base, days: 5, budgetGrosze });
+    assert.ok(draft.costGrosze <= budgetGrosze);
+    assert.ok((draft.days?.filter(({ costGrosze }) => costGrosze > 0).length ?? 0) >= 3, 'not all of it on the first day');
+  });
+
+  test('out of town by tram or car, close by on foot, and a plan of one day stays in town', async () => {
+    const { api } = await bench();
+    const long = await api.call('plans.generate', { ...base, days: 14 });
+    assert.ok(long.stops.some(({ by }) => by === 'ride'));
+    for (const stop of long.stops) {
+      if (stop.fromPreviousM === null) assert.equal(stop.travelMin, null);
+      else assert.equal(stop.by, stop.fromPreviousM > PLANNER.maxHopM ? 'ride' : 'walk');
+    }
+    assert.equal(long.walkM, long.stops.reduce((sum, { by, fromPreviousM }) => sum + (by === 'walk' ? (fromPreviousM ?? 0) : 0), 0));
+    for (let seed = 1; seed <= 10; seed++) assert.ok((await api.call('plans.generate', { ...base, seed })).stops.every(({ by }) => by === 'walk'), String(seed));
+  });
+
+  test('an event stands only on its own day', async () => {
+    const { api } = await bench();
+    const events = (await Promise.all([1, 2, 3, 4, 5, 6].map((seed) => api.call('plans.generate', { ...base, date: '2027-03-01', days: 14, moods: ['party', 'culture'], to: '23:00', seed })))).flatMap(({ request, stops }) => stops.filter(({ place }) => place.type === 'event').map((stop) => ({ request, stop })));
+    assert.ok(events.length > 0);
+    for (const { request, stop } of events) {
+      const { startsAt } = await api.call('events.get', { eventId: stop.place.id });
+      assert.equal(new Date(startsAt).toLocaleDateString('sv', { timeZone: 'Europe/Warsaw' }), addDays(request.date, dayOf(stop)));
+      assert.equal(stop.warning, null);
+    }
+  });
+});
+
+describe('with whom and what they like', () => {
+  test('with children: no bars, no clubs, short ways', async () => {
+    const { api } = await bench();
+    for (let seed = 1; seed <= 8; seed++) {
+      const { stops } = await api.call('plans.generate', { ...base, days: 3, who: 'kids', moods: ['party'], to: '23:00', seed });
+      for (const { place, by, fromPreviousM } of stops) {
+        assert.ok(!['bar', 'club', 'party'].includes(place.kind ?? ''), place.id);
+        if (by === 'walk') assert.ok((fromPreviousM ?? 0) <= PLANNER.who.kids.maxHopM);
+      }
+    }
+  });
+
+  test('a big group goes only where it can sit down', async () => {
+    const { api } = await bench();
+    const small = await api.call('plans.options', { request: base, stops: [], day: 0, types: ['venue'] });
+    const big = await api.call('plans.options', { request: { ...base, who: 'crew', people: 30 }, stops: [], day: 0, types: ['venue'] });
+    const limits = await Promise.all(small.map(async ({ place }) => ({ id: place.id, venue: await api.call('venues.get', { venueId: place.id }) })));
+    const shut = limits.filter(({ venue }) => venue.takesBookings);
+    assert.ok(shut.length > 0);
+    for (const { id } of shut) assert.ok(!big.some(({ place }) => place.id === id), id);
+  });
+
+  test('interests of this trip instead of those in the profile', async () => {
+    const { api, enter } = await bench();
+    await enter('Ania');
+    const art = await api.call('plans.options', { request: { ...base, moods: [], interests: ['art'] }, stops: [], day: 0 });
+    const none = await api.call('plans.options', { request: { ...base, moods: [], interests: [] }, stops: [], day: 0 });
+    assert.ok(art.some(({ why }) => why.includes('interest')));
+    assert.ok(none.every(({ why }) => !why.includes('interest')));
+    assert.deepEqual(await refusal(api.call('plans.generate', { ...base, interests: ['golf' as never] }), 'invalid'), { fields: { interests: 'unknown' } });
+  });
+});
+
+describe('changes by hand', () => {
+  test('one day again leaves the others alone', async () => {
+    const { api } = await bench();
+    const draft = await api.call('plans.generate', { ...base, days: 3 });
+    const again = await api.call('plans.refill', { request: { ...base, days: 3, seed: 2 }, stops: refs(draft), day: 1 });
+    const on = (one: PlanDraft, day: number) => one.stops.filter((stop) => dayOf(stop) === day).map(key);
+    assert.deepEqual([on(again, 0), on(again, 2)], [on(draft, 0), on(draft, 2)]);
+    assert.notDeepEqual(on(again, 1), on(draft, 1));
+    assert.equal(new Set(again.stops.map(key)).size, again.stops.length);
+    assert.deepEqual(await refusal(api.call('plans.refill', { request: { ...base, days: 3 }, stops: [], day: 3 }), 'invalid'), { fields: { day: 'too_big' } });
+  });
+
+  test('what can be added is not in the plan yet, and a search finds what is shut and says so', async () => {
+    const { api } = await bench();
+    const request = { ...base, days: 2 };
+    const draft = await api.call('plans.generate', request);
+    const stops = refs(draft);
+    const free = await api.call('plans.options', { request, stops, day: 1 });
+    assert.ok(free.length > 0 && free.length <= PLANNER.options);
+    for (const stop of free) {
+      assert.ok(!draft.stops.some((one) => key(one) === key(stop)));
+      assert.deepEqual([stop.warning, stop.place.day], [null, 1]);
+    }
+    const [wawel] = await api.call('plans.options', { request, stops: [], day: 0, q: 'wawel katedra' });
+    assert.equal(wawel?.place.id, 'spot-katedra');
+    const museums = await api.call('plans.options', { request, stops: [], day: 0, q: 'muzeum', types: ['spot'] });
+    assert.ok(museums.length > 3 && museums.every(({ place }) => place.type === 'spot'));
+    const kazimierz = await api.call('plans.options', { request, stops: [], day: 0, q: 'kazimierz' });
+    assert.ok(kazimierz.length > 0);
+    // Łomot is a club: at noon it is closed, but the guest asked for it by name.
+    const [club] = await api.call('plans.options', { request, stops: [], day: 0, q: 'lomot' });
+    assert.deepEqual([club?.place.kind, club?.warning], ['club', 'closed']);
+    const placed = await api.call('plans.fit', { request, stops: [{ type: 'spot', id: 'spot-katedra', day: 1 }] });
+    assert.deepEqual(placed.days?.map(({ stops: count, short }) => [count, short]), [[0, null], [1, null]]);
+  });
+
+  test('a list that is not in order, too long for a day or for another trip is refused', async () => {
+    const { api } = await bench();
+    const spot = (n: number, day: number): PlanPlaceRef => ({ type: 'spot', id: SPOTS[n]?.id ?? '', day });
+    const send = (stops: PlanPlaceRef[]) => api.call('plans.fit', { request: { ...base, days: 2 }, stops });
+    assert.deepEqual(await refusal(send([spot(0, 1), spot(1, 0)]), 'invalid'), { fields: { stops: 'format' } });
+    assert.deepEqual(await refusal(send([spot(0, 2)]), 'invalid'), { fields: { stops: 'format' } });
+    assert.deepEqual(await refusal(send([spot(0, 0), spot(0, 1)]), 'invalid'), { fields: { stops: 'format' } });
+    const nine = Array.from({ length: PLANNER.maxStops + 1 }, (_, n) => spot(n, 0));
+    assert.deepEqual(await refusal(send(nine), 'invalid'), { fields: { stops: 'too_big' } });
+    assert.equal((await send([...nine.slice(0, -1), spot(20, 1)])).stops.length, PLANNER.maxStops + 1);
+  });
+});
+
+describe('a saved plan', () => {
+  test('keeps its days, has a name to change and is there on its day', async () => {
+    const { api, enter } = await bench('2027-03-01', '09:00');
+    await enter('Ania');
+    const request: PlanRequest = { ...base, date: '2027-03-01', days: 3, who: 'pair', people: 2, interests: ['art'], budgetGrosze: 40_000, start: { lat: 50.05, lng: 19.94 } };
+    const draft = await api.call('plans.generate', request);
+    const plan = await api.call('plans.save', { name: 'Weekend', request, stops: refs(draft) });
+    assert.deepEqual([plan.days, plan.draft.request.start, plan.draft.request.who], [3, null, 'pair']);
+    const today = await api.call('plans.today');
+    assert.equal(today?.id, plan.id);
+    assert.equal((await api.call('plans.rename', { planId: plan.id, name: '  Trzy dni  ' })).name, 'Trzy dni');
+    assert.deepEqual(await refusal(api.call('plans.rename', { planId: plan.id, name: ' ' }), 'invalid'), { fields: { name: 'required' } });
+    const { shareCode } = await api.call('plans.share', { planId: plan.id, on: true });
+
+    await enter('Bartek');
+    await refusal(api.call('plans.rename', { planId: plan.id, name: 'Moje' }), 'not_found');
+    const theirs = await api.call('plans.get', { shareCode: shareCode ?? '' });
+    assert.deepEqual([theirs.mine, theirs.draft.stops.length], [false, plan.draft.stops.length]);
+    assert.deepEqual(theirs.draft.request, { date: request.date, days: 3, from: '10:00', to: '20:00', moods: request.moods, pace: 'normal', budgetGrosze: null, start: null, seed: 1 });
+    assert.notEqual((await api.call('plans.today'))?.id, plan.id);
+  });
+});

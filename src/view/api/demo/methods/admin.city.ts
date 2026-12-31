@@ -1,6 +1,6 @@
 /** Messages to guests, the business in numbers, stands to send, events and places of the city, switches and the log. */
 import type { AdminBusiness, Audience, Broadcast, FlagKey, InterestId, Locale, Mood, Spot, StandOrderStatus } from '../../contract';
-import { INTERESTS, GOAL, LIMITS, MOODS, RENEWAL, TEXT } from '../../../config/business';
+import { INTERESTS, GOAL, LIMITS, MOODS, RENEWAL, SPOT_KINDS, TEXT } from '../../../config/business';
 import {
   Check, fail, forUsers, newId, newest, notAllowed, notFound, overLimit, page, plain, uniq, type Ctx, type Handlers,
 } from '../context';
@@ -12,7 +12,7 @@ import { eventDetail, isPublic, isVisibleEvent, planOf, venueRef } from '../rule
 import { adminOrder, moveOrder, orderTarget, postNow } from './admin.shared';
 import { auditView, isQuiet } from './admin.venues';
 import { cancelEvent, saveEvent, sortEvents } from './biz.events';
-import { audit, checkWeekOverlaps, founderPlaces, lastTapOf, newPhoto, refuseAlcohol } from './biz.shared';
+import { audit, checkLink, checkWeekOverlaps, founderPlaces, lastTapOf, newPhoto, refuseAlcohol } from './biz.shared';
 import { enqueue } from './reviews';
 import { checkPin, checkWeek } from './venues';
 
@@ -269,11 +269,18 @@ export const adminCity: Handlers = forUsers({
     if (!Array.isArray(input.moods) || input.moods.some((one) => !(one in MOODS))) check.add('moods', 'unknown');
     if (!Array.isArray(input.interests) || input.interests.some((one) => !(one in INTERESTS))) check.add('interests', 'unknown');
     check.oneOf('active', input.active, [true, false]);
+    if (input.kind !== undefined) check.oneOf('kind', input.kind, Object.keys(SPOT_KINDS));
+    if (input.check !== undefined && (!Array.isArray(input.check) || input.check.some((one) => one !== 'hours' && one !== 'price'))) check.add('check', 'unknown');
+    const district = check.optional('district', input.district, TEXT.venueName);
+    const link = checkLink(check, 'link', input.link);
     const week = input.week ? checkWeek(check, 'week', input.week) : null;
     if (week) checkWeekOverlaps(check, 'week', week);
     check.done();
     const row = ctx.db.put('spots', {
       id: old?.id ?? newId(ctx), name, note, lat: input.lat, lng: input.lng, address, priceGrosze, stayMin, moods: uniq<Mood>(input.moods), interests: uniq<InterestId>(input.interests), week,
+      // A panel that does not know these fields yet leaves them as they were.
+      kind: input.kind ?? old?.kind ?? 'landmark', district: input.district === undefined ? (old?.district ?? null) : district,
+      check: input.check ? uniq(input.check) : (old?.check ?? []), link: input.link === undefined ? (old?.link ?? null) : link,
       cover: newPhoto(ctx, 'cover', input.cover, 'spot', old?.cover ?? null), active: input.active, ...(old?.demo ? { demo: true as const } : {}),
     });
     audit(ctx, 'admin.spots.save', { type: 'spot', id: row.id, label: name.pl });
