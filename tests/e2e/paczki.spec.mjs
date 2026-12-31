@@ -3,69 +3,12 @@
  * everywhere: every tab of the three worlds with a finger, then every other screen and every sheet the router
  * knows. A new one is found by itself; one that needs parameters asks for them below.
  */
-import { readFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { ask, check, enter, expect, place, top } from './journeys/lib.mjs';
+import { DOORS, free, OVER, paramsOf, real, ROUTES, SHEETS, worldOf, WORLDS } from './journeys/places.mjs';
 
-const SHELL = resolve(dirname(fileURLToPath(import.meta.url)), '../../src/view/shell');
-/** The names listed in an interface, with what stands behind each. */
-function listed(file, name) {
-  const text = readFileSync(join(SHELL, file), 'utf8');
-  const body = text.slice(text.indexOf(`export interface ${name} {`)).split('\n}')[0];
-  return Object.fromEntries([...body.matchAll(/^ {2}'?([\w.-]+)'?: (.+);$/gm)].map(([, key, type]) => [key, type]));
-}
-const ROUTES = listed('routes.ts', 'RouteParams');
-const SHEETS = listed('sheets.ts', 'SheetMap');
-const WORLDS = ['guest', 'biz', 'admin'];
-
-/** Things that exist in the demo, asked for the way the screens ask. */
-async function real(h) {
-  const get = async (method, args, pick) => {
-    const done = await ask(h, method, args);
-    if (!done.ok) throw new Error(`${method}: ${done.code} ${JSON.stringify(done.details)}`);
-    const value = pick(Array.isArray(done.value) ? done.value : (done.value.items ?? done.value));
-    if (value === undefined) throw new Error(`${method}: w pokazie nie ma czego otworzyć`);
-    return value;
-  };
-  const venueId = 'v-zorzyk';
-  const offer = await get('coupons.list', { claimable: true }, ([one]) => one);
-  return {
-    venueId,
-    offer: { offerId: offer.id, venueId: offer.venue.id },
-    claimId: await get('coupons.claim', { offerId: offer.id }, ({ id }) => id),
-    eventId: await get('events.list', {}, ([one]) => one.id),
-    bookingId: await get('bookings.mine', { when: 'past' }, ([one]) => one.id),
-    planId: await get('plans.mine', {}, ([one]) => one.id),
-    roomId: await get('rooms.mine', {}, ([one]) => one.id),
-    personId: await get('admin.people.list', {}, ([one]) => one.id),
-    storyVenueId: await get('stories.list', {}, ([one]) => one.venue.id),
-  };
-}
-
-const paramsOf = (it) => ({
-  'guest.venue': { venueId: it.venueId },
-  'guest.menu': { venueId: it.venueId },
-  'guest.reviews': { venueId: it.venueId },
-  'guest.event': { eventId: it.eventId },
-  'guest.stories': { venueId: it.storyVenueId },
-  'guest.stamp': { code: 'BR7K2XQM', via: 'typed' },
-  'guest.claim': { claimId: it.claimId },
-  'guest.booking': { bookingId: it.bookingId },
-  'guest.plan': { planId: it.planId },
-  'guest.room': { roomId: it.roomId },
-  'guest.invite': { kind: 'friend', code: 'NIEZNANY' },
-  'admin.venue': { venueId: it.venueId },
-  'admin.person': { personId: it.personId },
-  'sign-in': { reason: 'points' },
-  terms: { reason: 'points' },
-  offer: it.offer,
-  book: { venueId: it.venueId },
-  report: { target: 'venue', targetId: it.venueId },
-  legal: { doc: 'privacy', section: 'rozmowy' },
-});
-/** Every parameter in the type is optional. */
-const free = (type) => !/\w: /.test(type.replace(/^\{ params: (.*); result: .*$/, '$1').replace(/\w+\?: [^;}]+/g, ''));
+/** The panel of the person: a tab that opens a sheet over the screen it was called from. */
+const PANEL = 'guest.me';
+const panel = (h) => h.page.locator('[role=dialog][data-sheet=me]');
 
 /** The screen came, not its placeholder and not the words for a broken one. */
 async function stands(h, layer, name) {
@@ -96,8 +39,9 @@ for (const [phone, prepare] of [['nowy telefon', null], ['telefon bez Decompress
       for (let i = 0; i < tabs; i++) {
         await h.tap(h.page.locator('.nav button').nth(i));
         await h.wait(700);
-        const name = await place(h);
-        await stands(h, top(h), name);
+        const door = await h.page.locator('.nav button').nth(i).getAttribute('data-tab');
+        const name = door === PANEL ? PANEL : await place(h);
+        await stands(h, name === PANEL ? panel(h) : top(h), name);
         seen.add(name);
       }
       expect(seen.size).toBeGreaterThanOrEqual(5);
@@ -112,11 +56,12 @@ for (const world of WORLDS) {
     expect(names.length).toBeGreaterThan(5);
     await enter(h, world);
     for (const name of names) {
+      if (params[name] === null) continue;
       if (!params[name] && !free(ROUTES[name])) throw new Error(`${name}: dopisz parametry w paramsOf()`);
       await h.page.evaluate(([to, given]) => globalThis.__shell.router.open({ name: to, params: given }), [name, params[name] ?? {}]);
-      await expect.poll(() => place(h), { message: name }).toBe(name);
+      if (name !== PANEL) await expect.poll(() => place(h), { message: name }).toBe(name);
       await h.wait(500);
-      await stands(h, top(h), name);
+      await stands(h, name === PANEL ? panel(h) : top(h), name);
     }
   });
 }
@@ -129,16 +74,22 @@ async function sheet(h, name, params, where) {
   await h.page.evaluate((it) => globalThis.__shell.sheets.close(it), key);
   await expect(h.page.locator('[role=dialog]'), `${where}: ${name} nie zniknął`).toHaveCount(0);
 }
-/** For somebody signed in there is nothing to do here: these two answer and close by themselves. */
-const DOORS = ['sign-in', 'terms'];
-
 check('każdy arkusz otwiera się i zamyka w każdym świecie', {}, async (h) => {
   const params = paramsOf(await real(h));
   const names = Object.keys(SHEETS).filter((name) => !DOORS.includes(name));
   expect(names.length).toBeGreaterThan(8);
   for (const world of WORLDS) {
     await enter(h, world);
-    for (const name of names) await sheet(h, name, params, world);
+    // The shell's own open over any world, the others over the one they were made for.
+    for (const name of names) {
+      if (params[name] === null || (worldOf(name) ?? world) !== world) continue;
+      if (OVER[name]) {
+        await h.page.evaluate(([to, given]) => globalThis.__shell.router.open({ name: to, params: given }), [OVER[name], params[OVER[name]]]);
+        await stands(h, top(h), OVER[name]);
+        await h.wait(700);
+      }
+      await sheet(h, name, params, world);
+    }
   }
 });
 
