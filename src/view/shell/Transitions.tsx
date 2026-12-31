@@ -10,15 +10,20 @@ import { router, worlds } from './app';
 import { navStands } from './bar';
 import { hueOfTab, Light } from './light';
 import { tabWord } from './Nav';
+import { barwa } from '../theme';
 import { Stage } from './stage';
 
-/** A neighbour that a finger pulls in before it was ever opened: its name and the shape of a list, made by hand because React is not asked during a pull. */
+/** A neighbour that a finger pulls in before it was ever opened: its sign, its name and the shape of a list in its own colour, made by hand because React is not asked during a pull. */
 function peek(tab: Tab): HTMLElement {
   const box = document.createElement('div');
   box.className = 'peek';
   box.ariaHidden = 'true';
+  const colour = barwa(hueOfTab(tab));
+  if ('data-hue' in colour) box.dataset.hue = String(colour['data-hue']);
+  else box.dataset.world = colour['data-world'];
   const name = document.createElement('h2');
-  name.textContent = tabWord(currentLocale(), tab);
+  const sign = document.querySelector(`[data-tab="${tab}"] .nav-icon svg`)?.cloneNode(true);
+  name.append(...(sign ? [sign] : []), tabWord(currentLocale(), tab));
   box.append(name);
   for (let i = 0; i < 5; i++) {
     const row = document.createElement('div');
@@ -28,6 +33,25 @@ function peek(tab: Tab): HTMLElement {
     box.append(row);
   }
   return box;
+}
+
+/** The screen under a finger that slides along the bar, seen before it is chosen. `null` takes it away; `chosen` leaves it there for the real one to grow over it. */
+let glimpse: { tab: Tab; box: HTMLElement } | null = null;
+export function glance(tab: Tab | null, chosen = false): void {
+  if (glimpse?.tab === tab) return;
+  const old = glimpse?.box;
+  glimpse = null;
+  if (tab) {
+    const box = peek(tab);
+    box.dataset.held = '';
+    glimpse = { tab, box };
+    document.querySelector('.layer')?.parentElement?.append(box);
+  }
+  if (!old) return;
+  // Under the next one there is no need to see it go.
+  if (tab) return void setTimeout(() => old.remove(), 160);
+  old.dataset[chosen ? 'under' : 'gone'] = '';
+  setTimeout(() => old.remove(), chosen ? 600 : 220);
 }
 
 export const stage = new Stage(router, (nav) => navStands(nav, worlds.starting()), peek);

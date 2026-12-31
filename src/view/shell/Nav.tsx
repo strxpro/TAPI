@@ -34,6 +34,8 @@ interface Props {
   /** How many things wait behind a tab. 0 and missing draw nothing. */
   badges: Partial<Record<Tab, number>>;
   frameRef: (element: HTMLElement | null) => void;
+  /** The tab under a finger that slides along the bar, `null` when it is the open one or the finger is gone. */
+  onHeld?: (tab: Tab | null, chosen?: boolean) => void;
 }
 
 /** The orange of everything that is new. */
@@ -52,7 +54,7 @@ function lengthOf(words: readonly string[]): number {
 
 const amount = (count: number): string => (count > 99 ? '99+' : String(count));
 
-export const Nav = memo(function Nav({ world, tab, screen, badges, frameRef }: Props) {
+export const Nav = memo(function Nav({ world, tab, screen, badges, frameRef, onHeld }: Props) {
   const locale = useLocale();
   const light = useLightOf(screen);
   const bar = useRef<HTMLDivElement>(null);
@@ -102,7 +104,9 @@ export const Nav = memo(function Nav({ world, tab, screen, badges, frameRef }: P
     const before = held.under;
     held.under = menu.hold(event.clientX - held.left);
     const name = tabs[held.under];
-    if (name && held.under !== before) void preload(name).catch(() => {});
+    if (!name || held.under === before) return;
+    void preload(name).catch(() => {});
+    onHeld?.(name === tab ? null : name);
   };
   const up = (event: PointerEvent<HTMLElement>) => {
     const held = finger.current;
@@ -111,6 +115,7 @@ export const Nav = memo(function Nav({ world, tab, screen, badges, frameRef }: P
     menu.press(-1);
     if (held.under === null) return;
     const next = event.type === 'pointercancel' ? tab : (tabs[held.under] ?? tab);
+    onHeld?.(null, next !== tab);
     menu.to(tabs.indexOf(next));
     if (next === tab) return;
     feel('zatrzask');

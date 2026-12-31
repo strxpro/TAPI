@@ -44,8 +44,16 @@
 
 /* A tab that was never opened, seen while a finger pulls it in: its sign, its name, the shape of a list. */
 .layer[data-swiped] { background: var(--paper); box-shadow: 0 0 60px -20px rgb(22 24 28 / 0.35); }
-.peek { position: absolute; inset: 0; z-index: 2; padding: calc(var(--safe-top, 0px) + var(--mark-row, 0px) + 24px) var(--edge) 0; background: var(--paper); box-shadow: 0 0 60px -20px rgb(22 24 28 / 0.35); overflow: hidden; pointer-events: none; }
-.peek h2 { font: 500 var(--t-title)/1.05 var(--font-head); letter-spacing: -0.03em; margin-bottom: 22px; }
+.peek { position: absolute; inset: 0; z-index: 2; padding: calc(var(--safe-top, 0px) + var(--mark-row, 0px) + 24px) var(--edge) 0; background: var(--full); color: var(--onfull); box-shadow: 0 0 60px -20px rgb(22 24 28 / 0.35); overflow: hidden; pointer-events: none; }
+.peek h2 { display: flex; align-items: center; gap: 12px; margin-bottom: 26px; font: 900 calc(40px + var(--more, 0px))/1 var(--font-head); letter-spacing: -0.045em; }
+.peek h2 > svg { flex: none; width: .9em; height: .9em; }
+.peek .peek-row { border-color: transparent; background: color-mix(in srgb, var(--onfull) 10%, transparent); }
+.peek .peek-row :is(i, b, small) { background: color-mix(in srgb, var(--onfull) 16%, transparent); }
+.peek[data-held] { z-index: 3; animation: peek-in 160ms var(--ease) both; }
+.peek[data-held][data-under] { z-index: 0; }
+.peek[data-gone] { opacity: 0; transition: opacity 200ms var(--ease); animation: none; }
+@keyframes peek-in { from { opacity: 0; transform: translateY(18px); } }
+@media (prefers-reduced-motion: reduce) { .peek[data-held] { animation-name: stand-in; } }
 .peek-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; padding: 11px; border-radius: 16px; background: var(--surf); border: 1px solid var(--hair); }
 .peek-row > i { flex: none; width: 58px; height: 58px; border-radius: 12px; background: var(--soft); }
 .peek-row > span { flex: 1; }

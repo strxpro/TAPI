@@ -21,7 +21,7 @@ import { PANEL, PANEL_TAB, screenOn } from './router';
 import { SheetRoom } from './SheetRoom';
 import type { SheetName } from './sheets';
 import { watchTouches } from './source';
-import { Layer, layersOf, stage } from './Transitions';
+import { glance, Layer, layersOf, stage } from './Transitions';
 import { FirstSteps, onWelcomeAsked, Welcome } from './Welcome';
 import './frame.css';
 
@@ -183,7 +183,7 @@ export function Frame({ session, online, demo, queue = 0, welcome = false }: Fra
           <Layer key={entry.key} entry={entry} deep={!isTab(entry.name)} face={hasAvatar(entry.key)} full={starting || isFull(entry.key)} active={entry.key === top && !nav.sheets.length} />
         ))}
       </main>
-      <Nav world={world} tab={panel && world === 'guest' ? PANEL_TAB : shown.nav.tabs[world]} screen={panel && world === 'guest' ? null : top} badges={badges} frameRef={stage.nav} />
+      <Nav world={world} tab={panel && world === 'guest' ? PANEL_TAB : shown.nav.tabs[world]} screen={panel && world === 'guest' ? null : top} badges={badges} frameRef={stage.nav} onHeld={glance} />
       <Corner session={session} frameRef={stage.corner} away={!stands || !hasAvatar(top)} />
       {world === 'guest' && <Find gone={door || !stands || !hasAvatar(top) || nav.sheets.some(({ sheet }) => ASKS.has(sheet))} />}
       <Near shown={world === 'guest' && stands && !nav.sheets.length && !transition} />
