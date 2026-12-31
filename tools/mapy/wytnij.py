@@ -1,7 +1,7 @@
 """
 Cuts the maps of the example towns out of OpenStreetMap. Once a year is plenty: streets change slowly.
 
-    python3 -m venv /tmp/mapy && /tmp/mapy/bin/pip install pmtiles shapely mapbox-vector-tile
+    python3 -m venv /tmp/mapy && /tmp/mapy/bin/pip install pmtiles shapely mapbox-vector-tile numpy
     /tmp/mapy/bin/python tools/mapy/wytnij.py pl-skoczow --source=<file.pmtiles or address>
 
 It writes src/view/assets/mapy/<town>.ts: the middle of the town as short numbers. The app draws it in the first frame, before
@@ -11,6 +11,7 @@ The source is a build of Protomaps (basemap 4.x), a local file or an address tha
 """
 import argparse, collections, gzip, json, math, pathlib, sys, urllib.request, zlib
 import mapbox_vector_tile as mvt
+import numpy as np
 import shapely
 from concurrent.futures import ThreadPoolExecutor
 from pmtiles.reader import MmapSource, Reader
@@ -302,23 +303,27 @@ def named(found, frame, x0, y0, q):
     return [entry for *_, entry in sorted(best.values(), key=lambda b: (b[1], -b[0]))][:70]
 
 
+#: What lies around the middle, kilometres from it: west, north, east, south. Water, greens and main roads, no houses.
+AROUND = (4.5, 6, 4.5, 6)
 #: the same order as GROUPS in src/view/map/mini.ts
 NAMES = ['green', 'garden', 'sand', 'stream', 'water', 'river', 'square', 'path', 'street', 'avenue', 'motorway', 'rail', 'roof0', 'roof1', 'roof2']
 
 
-def mini(found, town, origin):
+def mini(found, area, q, origin, houses=(2, 25), middle=None):
     """
-    The middle of the town as short numbers: src/view/map/mini.ts reads it. One number = `grid` units of zoom 14 (0.38 m each).
+    A piece of the world as short numbers: src/view/map/mini.ts reads it. One number = `q` units of zoom 14 (0.38 m each).
     For every layer: how many shapes; for every shape: how many corners, then the way from one corner to the next.
+    `middle`: this is what lies around that box, which has a map of its own: only what one sees from far away.
     """
-    x0, y0, x1, y1 = [v for v in area_of(town['center'], town['reach'], origin)]
-    frame = box(x0, y0, x1, y1)
-    q = town.get('grid', 2)
+    x0, y0, x1, y1 = area
+    frame = box(*area)
     out = []
     pen = [0, 0]
     weights = []
 
-    def put(shapes, flat, tolerance, shortest=0):
+    def put(shapes, flat, tolerance, shortest=0, under=60):
+        """`under`: how far it goes below the map of the middle, so that no line shows where they meet."""
+        frame = around(under) if middle else box(*area)
         rings = []
         for shape in shapes:
             shape = shape if shape.is_valid else shapely.make_valid(shape)
@@ -344,10 +349,8 @@ def mini(found, town, origin):
                         break
                 if whole:
                     rings.append(whole)
-        # Neighbours one after another: the way between them is one short number.
         before = len(out)
-        rings.sort(key=lambda w: (w[0][0][1] // 60, w[0][0][0] if (w[0][0][1] // 60) % 2 else -w[0][0][0]))
-        rings = [ring for whole in rings for ring in whole]
+        rings = by_way(rings, flat, pen)
         number(len(rings), out)
         for ring in rings:
             number(len(ring), out)
@@ -357,10 +360,30 @@ def mini(found, town, origin):
                 pen[0], pen[1] = x, y
         weights.append((NAMES[len(weights)], len(zlib.compress(''.join(out[before:]).encode(), 9))))
 
+    def around(under):
+        a, b, c, d = middle
+        return box(*area).difference(box(a + under, b + under, c - under, d - under))
+
     def of(layer, test):
         return [g for tags, shape, ident in found.get(layer, []) if test(tags, shape, ident) for g in shape.geoms]
 
     flat = lambda s: 'Polygon' in s.geom_type  # noqa: E731
+    if middle:
+        # The greens let the land through: far below the other map they would be darker. 16 is what rounding may take away.
+        ha = 1e4 / 0.38 ** 2
+        put(large(of('landcover', lambda t, s, i: t['class'] in ('grass', 'wood') and 'subclass' not in t), 12 * ha, 60), True, 90, under=16)
+        put(large(of('landcover', lambda t, s, i: t.get('subclass') == 'park'), 4 * ha, 20), True, 50, under=16)
+        put(large(of('landcover', lambda t, s, i: t['class'] == 'sand'), ha, 0), True, 30)
+        put([], False, 0)
+        put(large(of('water', lambda t, s, i: True), ha, 0), True, 24)
+        put(of('waterway', lambda t, s, i: t['class'] == 'river'), False, 24)
+        put([], True, 0)
+        put([], False, 0)
+        for kinds in (('tertiary',), ('primary', 'secondary'), ('motorway', 'trunk'), ('rail',)):
+            put(of('transportation', lambda t, s, i, kinds=kinds: not flat(s) and t['class'] in kinds), False, 24, 700)
+        for _ in range(3):
+            put([], True, 0)
+        return ready(x0, y0, x1, y1, q, origin, out), weights
     put(of('landcover', lambda t, s, i: t['class'] in ('grass', 'wood') and 'subclass' not in t), True, 8)
     put(of('landcover', lambda t, s, i: t.get('subclass') == 'park'), True, 4)
     put(of('landcover', lambda t, s, i: t['class'] == 'sand'), True, 3)
@@ -368,19 +391,75 @@ def mini(found, town, origin):
     put(of('water', lambda t, s, i: True), True, 3)
     put(of('waterway', lambda t, s, i: t['class'] == 'river'), False, 4)
     put(of('transportation', lambda t, s, i: flat(s)), True, 3)
-    put(of('transportation', lambda t, s, i: not flat(s) and t['class'] in ('path', 'track')), False, 6 if q > 2 else 4, 260 if q > 2 else 90)
+    put(of('transportation', lambda t, s, i: not flat(s) and t['class'] in ('path', 'track')), False, 6 if q > 3 else 4, 400 if q > 3 else 90)
     put(of('transportation', lambda t, s, i: not flat(s) and t['class'] in ('tertiary', 'minor', 'service', 'busway')), False, 2.5)
     put(of('transportation', lambda t, s, i: not flat(s) and t['class'] in ('primary', 'secondary')), False, 2.5)
     put(of('transportation', lambda t, s, i: not flat(s) and t['class'] in ('motorway', 'trunk')), False, 2.5)
     put(of('transportation', lambda t, s, i: not flat(s) and t['class'] in ('rail', 'transit')), False, 4)
     # Neighbours under roofs of one colour become one house: nobody sees it, and a dense town weighs half as much.
-    coarse, least = town.get('houses', (2, 25))
+    coarse, least = houses
     for roof in range(3):
-        some = [p for p in of('building', lambda t, s, i, roof=roof: i == roof) if p.intersects(frame)]
+        some = [p for p in of('building', lambda t, s, i, roof=roof: i == roof) if p.intersects(frame) and stays(p.centroid, area)]
         put(filled(some, coarse, least / 0.38 ** 2, 0.8), True, 0)
-    at = [round((x0 + origin[0]) / E, 6), round((y0 + origin[1]) / E, 6)]
-    size = [round((x1 - x0) / q), round((y1 - y0) / q)]
-    return at, size, ''.join(out), named(found, frame, x0, y0, q), weights
+    return {**ready(x0, y0, x1, y1, q, origin, out), 'names': named(found, frame, x0, y0, q)}, weights
+
+
+def patchy(x, y):
+    """0-1, the same for a whole block of houses, and never by chance: the next cut has the same edge."""
+    def corner(i, j):
+        v = math.sin(i * 127.1 + j * 311.7) * 43758.5453
+        return v - math.floor(v)
+    i, j = math.floor(x), math.floor(y)
+    u, v = [t * t * (3 - 2 * t) for t in (x - i, y - j)]
+    return (corner(i, j) * (1 - u) + corner(i + 1, j) * u) * (1 - v) + (corner(i, j + 1) * (1 - u) + corner(i + 1, j + 1) * u) * v
+
+
+def stays(at, area, wide=240 / 0.38, block=70 / 0.38):
+    """Towards the edge of the map there are fewer and fewer blocks of houses, or the town would end like a cut cake."""
+    inside = min(at.x - area[0], at.y - area[1], area[2] - at.x, area[3] - at.y) / wide
+    return inside >= 1 or patchy(at.x / block, at.y / block) < inside * 0.9
+
+
+def by_way(shapes, flat, pen):
+    """Always the nearest shape next, and from its nearest corner: the way there is a short number, and there are thousands of them."""
+    if not shapes:
+        return []
+    spots, owner, place = [], [], []
+    for i, whole in enumerate(shapes):
+        ring = whole[0]
+        for k in range(len(ring)) if flat else (0, len(ring) - 1):
+            spots.append(ring[k])
+            owner.append(i)
+            place.append(k)
+    spots, owner = np.array(spots, dtype=np.int64), np.array(owner)
+    free = np.ones(len(spots), dtype=bool)
+    at, out = np.array(pen), []
+    turned = lambda ring, k: ring[k:] + ring[:k]  # noqa: E731
+    for _ in shapes:
+        way = np.abs(spots - at).sum(axis=1)
+        way[~free] = 1 << 40
+        best = int(way.argmin())
+        free[owner == owner[best]] = False
+        first, *holes = shapes[owner[best]]
+        out.append(turned(first, place[best]) if flat else first if place[best] == 0 else first[::-1])
+        for hole in holes:
+            x, y = out[-1][-1]
+            out.append(turned(hole, min(range(len(hole)), key=lambda k: abs(hole[k][0] - x) + abs(hole[k][1] - y))))
+        at = np.array(out[-1][-1])
+    return out
+
+
+def large(shapes, least, near):
+    """Fields a road runs through become one; what is small, and small holes, are gone."""
+    whole = unary_union([shape.buffer(near, join_style='mitre') for shape in shapes]).buffer(-near, join_style='mitre') if shapes else Polygon()
+    return [Polygon(p.exterior, [hole for hole in p.interiors if Polygon(hole).area >= least]) for p in polygons(whole) if p.area >= least]
+
+
+def ready(x0, y0, x1, y1, q, origin, out):
+    return {
+        'at': [round((x0 + origin[0]) / E, 6), round((y0 + origin[1]) / E, 6)],
+        'size': [round((x1 - x0) / q), round((y1 - y0) / q)], 'grid': q, 'shapes': ''.join(out),
+    }
 
 
 def area_of(center, reach, origin):
@@ -405,25 +484,35 @@ def main():
     x, y = tile_of(*town['center'], TOP)
     origin = (math.floor(x) * E, math.floor(y) * E)
     raw = Raw(reader, origin)
-    x0, y0, x1, y1 = area_of(town['center'], town['reach'], origin)
-    area = (x0 - 120, y0 - 120, x1 + 120, y1 + 120)
-    if web:
-        raw.ahead(15, area)
-    at, size, shapes, names, parts = mini(take(raw, 15, area, TOP), town, origin)
+    middle = area_of(town['center'], town['reach'], origin)
+    far = area_of(town['center'], AROUND, origin)
+
+    def found(z, zoom, area, more=120):
+        wide = (area[0] - more, area[1] - more, area[2] + more, area[3] + more)
+        if web:
+            raw.ahead(z, wide)
+        return take(raw, z, wide, zoom)
+
+    data, parts = mini(found(15, TOP, middle), middle, town.get('grid', 2), origin, town.get('houses', (2, 25)))
+    around, far_parts = mini(found(12, 12, far), far, 32, origin, middle=middle)
     if raw.gone:
         print(f'  {len(raw.gone)} raw tiles are missing in the source')
 
     file = pathlib.Path(options.out) / 'src/view/assets/mapy' / f'{options.town}.ts'
     file.parent.mkdir(parents=True, exist_ok=True)
+    number_of = lambda key: json.dumps(data[key])  # noqa: E731
     file.write_text(
         "/** Made by tools/mapy/wytnij.py. © OpenStreetMap contributors, ODbL. */\n"
         "import type { MiniData } from '../../map/mini';\n\n"
         "export const DATA: MiniData = {\n"
-        f"  at: {json.dumps(at)},\n  size: {json.dumps(size)},\n  grid: {town.get('grid', 2)},\n  riverM: {town['river']},\n"
-        f"  names: {json.dumps(names, ensure_ascii=False, separators=(',', ':'))},\n"
-        f"  shapes: '{shapes}',\n}};\n", encoding='utf8')
+        f"  at: {number_of('at')},\n  size: {number_of('size')},\n  grid: {data['grid']},\n  riverM: {town['river']},\n"
+        f"  names: {json.dumps(data['names'], ensure_ascii=False, separators=(',', ':'))},\n"
+        f"  shapes: '{data['shapes']}',\n"
+        f"  around: {{ at: {json.dumps(around['at'])}, size: {json.dumps(around['size'])}, grid: {around['grid']}, shapes: '{around['shapes']}' }},\n}};\n", encoding='utf8')
+    packed = lambda text: len(zlib.compress(text.encode(), 9)) / 1024  # noqa: E731
     print('  ' + ', '.join(f'{name} {weight / 1024:.1f}' for name, weight in parts))
-    print(f'  {options.town}: {len(shapes) / 1024:.0f} kB of text, {len(zlib.compress(shapes.encode(), 9)) / 1024:.0f} kB in a pack, {len(names)} names')
+    print('  around: ' + ', '.join(f'{name} {weight / 1024:.1f}' for name, weight in far_parts))
+    print(f"  {options.town}: {packed(data['shapes']):.0f} + {packed(around['shapes']):.0f} kB in a pack, {len(data['names'])} names")
     if web:
         print(f'  read from the network: {web.sum / 1024 / 1024:.1f} MB in {web.asked} requests')
 

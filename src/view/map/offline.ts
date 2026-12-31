@@ -39,8 +39,13 @@ const areaOf = (points: readonly number[]): number => {
   return sum;
 };
 
-/** In portions: all of it at once would hold the main thread of a slow phone for a third of a second. */
-export function townPortions(data: MiniData): TownFeature[][] {
+/** In portions: all of it at once would hold the main thread of a slow phone for a third of a second. The town first, then what lies around. */
+export function townPortions({ around, ...town }: MiniData): TownFeature[][] {
+  const first = sheetPortions(town, 0);
+  return around ? [...first, ...sheetPortions(around, first.flat().length)] : first;
+}
+
+function sheetPortions(data: Pick<MiniData, 'at' | 'grid' | 'shapes' | 'names'>, before: number): TownFeature[][] {
   const units = unitsOf(data) * 2 ** 14;
   const [ox, oy] = data.at;
   const degrees = (x: number, y: number): [number, number] => {
@@ -51,7 +56,7 @@ export function townPortions(data: MiniData): TownFeature[][] {
   const portions: TownFeature[][] = [];
   let some: TownFeature[] = [];
   let corners = 0;
-  let id = 0;
+  let id = before;
   let now: Group | null = null;
   /** Lines, or the first ring of a shape with its holes behind it. */
   let lines: Ring[] = [];

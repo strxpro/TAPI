@@ -1,9 +1,9 @@
 # Mapy zapisane w aplikacji
 
-`wytnij.py` wycina środek miejscowości z mapy świata Protomaps (dane OpenStreetMap, licencja ODbL: na mapie zawsze stoi „© OpenStreetMap”), upraszcza ją i zapisuje jako tekst w `src/view/assets/mapy/`. Czyta z sieci tylko potrzebne kawałki, około 1 MB na miejscowość.
+`wytnij.py` wycina środek miejscowości z mapy świata Protomaps (dane OpenStreetMap, licencja ODbL: na mapie zawsze stoi „© OpenStreetMap”), upraszcza ją i zapisuje jako tekst w `src/view/assets/mapy/`. Czyta z sieci tylko potrzebne kawałki, około 2 MB na miejscowość. Dookoła środka dokłada kilka kilometrów samej wody, zieleni i głównych dróg (`around`), żeby mapa po oddaleniu nie kończyła się linią; domy przy brzegu wycinka rzedną.
 
 ```
-python3 -m venv /tmp/mapy && /tmp/mapy/bin/pip install pmtiles mapbox-vector-tile shapely
+python3 -m venv /tmp/mapy && /tmp/mapy/bin/pip install pmtiles mapbox-vector-tile shapely numpy
 /tmp/mapy/bin/python tools/mapy/wytnij.py pl-skoczow --source=https://build.protomaps.com/RRRRMMDD.pmtiles
 ```
 

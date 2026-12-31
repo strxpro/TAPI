@@ -12,7 +12,7 @@ import { DATA as santaTeresa } from '../assets/mapy/it-santa-teresa-gallura';
 import { DATA as krakow } from '../assets/mapy/pl-krakow';
 import { DATA as skoczow } from '../assets/mapy/pl-skoczow';
 import { cityOf } from './cities';
-import { atZoom, coversMini, eachShape, FILLED, projectMini, type Group, type MiniData } from './mini';
+import { atZoom, coversMini, eachShape, FILLED, projectMini, unitsOf, type Group, type MiniData } from './mini';
 import { townPortions } from './offline';
 
 const RYNEK = { lat: 50.0619, lng: 19.9369 };
@@ -139,6 +139,27 @@ test('mapy w aplikacji: każda ma ulice, domy, wodę i zieleń wokół środka s
   }
   assert.ok(eachGroup(santaTeresa).has('sand'), 'a beach');
 });
+test('dookoła miejscowości: woda, zieleń i główne drogi, a pod mapą środka nie ma nic drugi raz', () => {
+  for (const [id, { around, ...town }] of Object.entries(TOWNS)) {
+    assert.ok(around, id);
+    const { center } = cityOf({ id, lat: 0, lng: 0 });
+    assert.ok(coversMini(around, { center, zoom: 12.6, width: 390, height: 844 }), `${id}: the whole phone, far away`);
+    const seen = new Set<Group>();
+    /** Around → units of the middle. */
+    const k = around.grid / town.grid;
+    const [dx, dy] = [0, 1].map((i) => (around.at[i]! - town.at[i]!) * unitsOf(town)) as [number, number];
+    const edge = 90 / town.grid;
+    eachShape(around.shapes, (group, points) => {
+      seen.add(group);
+      for (let i = 0; i < points.length; i += 2) {
+        const [x, y] = [points[i]! * k + dx, points[i + 1]! * k + dy];
+        assert.ok(x < edge || y < edge || x > town.size[0] - edge || y > town.size[1] - edge, `${id} ${group}: ${x} ${y}`);
+      }
+    });
+    for (const group of ['green', 'water', 'street', 'avenue'] as const) assert.ok(seen.has(group), `${id} has no ${group} around`);
+    assert.ok(!seen.has('roof0') && !seen.has('path'), id);
+  }
+});
 const eachGroup = ({ shapes }: MiniData): Set<Group> => {
   const seen = new Set<Group>();
   eachShape(shapes, (group) => void seen.add(group));
@@ -156,7 +177,7 @@ test('bez sieci: ta sama miejscowość dla żywej mapy, w porcjach, dziury zosta
       if (geometry.type !== 'MultiPolygon') continue;
       for (const [outside, ...inside] of geometry.coordinates) {
         const [x0, x1] = [Math.min(...outside!.map(([x]) => x)), Math.max(...outside!.map(([x]) => x))];
-        assert.ok(Math.abs(x0 - center.lng) < 0.03 && Math.abs(outside![0]![1] - center.lat) < 0.022, `${id}: ${x0} ${outside![0]![1]}`);
+        assert.ok(Math.abs(x0 - center.lng) < 0.075 && Math.abs(outside![0]![1] - center.lat) < 0.065, `${id}: ${x0} ${outside![0]![1]}`);
         assert.deepEqual(outside![0], outside!.at(-1));
         for (const hole of inside) {
           holes++;

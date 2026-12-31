@@ -14,7 +14,7 @@ const map = useRef<CityMapHandle>(null);
 - Po stuknięciu: podaj `hold={miejsce}`, a w chwili odsłonięcia wywołaj `map.current.reveal(miejsce)`. Od razu po otwarciu mapy zrób to w `onReady={(map) => …}`.
 - Uchwyt: `flyTo(at, { zoom, ms })`, `fit(points)`, `reveal(at)`, `center()`, `zoom()`. Lot zwraca `arrived` albo `interrupted` (palec przejął). Wywołane przed startem mapy czekają na nią.
 - `padding` = miejsce zajęte przez paski i arkusz; środek mapy sam się przesuwa.
-- `town={town}` z `useTown()`: mapa tej miejscowości (bez `town` Kraków). Skoczów, Kraków, Bolonia i Santa Teresa Gallura mają środek miasta zapisany w aplikacji: widać go w pierwszej klatce i bez sieci, a żywa mapa wchodzi potem dokładnie w to samo miejsce. Inne miejscowości czekają na sieć. `preloadMini(town.id)` wczytuje paczkę wcześniej.
+- `town={town}` z `useTown()`: mapa tej miejscowości (bez `town` Kraków). Skoczów, Kraków, Bolonia i Santa Teresa Gallura mają środek miasta zapisany w aplikacji: widać go w pierwszej klatce i bez sieci (dalej, na kilka kilometrów, woda, zieleń i główne drogi), a żywa mapa wchodzi potem dokładnie w to samo miejsce. Inne miejscowości czekają na sieć. `preloadMini(town.id)` wczytuje paczkę wcześniej.
 - `live={false}`: zostaje sama mapa z aplikacji (zwykłe płótno, bez WebGL). Jeździ do pinezek i słucha palców tak samo, tylko kończy się tam, gdzie wycinek. `fixed`: palec dotyka pinezek, ale nie przesuwa mapy.
 - `picker={{ onPick }}`: ustawianie drzwi lokalu, pinezka stoi, mapa jeździ. Mgły i lokali wtedy nie ma.
 - `route={{ kind: 'straight', points }}` zawsze mówi „w linii prostej”. `walk` tylko z prawdziwej usługi tras.

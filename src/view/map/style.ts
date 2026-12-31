@@ -46,6 +46,10 @@ export interface StyleOptions {
 
 /** How far north a roof stands from its house, px. About nine metres, less when very close: a wall must not hide a street. */
 const RISE: Zooms = [[14.2, 0], [15.4, 5], [17, 17], [19, 34]];
+/** How far north each copy of a house stands, as a part of the way to its roof. */
+const SHARES = [0, 0.25, 0.5, 0.75, 0.125, 0.375, 0.625, 0.875];
+const FEW_WALLS = 4;
+export const WALLS = SHARES.length;
 const rise = (share: number): ExpressionSpecification =>
   ['interpolate', ['linear'], ['zoom'], ...RISE.flatMap(([zoom, px]) => [zoom, ['literal', [0, -px * share]]])] as unknown as ExpressionSpecification;
 
@@ -85,7 +89,8 @@ export function layers({ colors: c, font, riverM }: Pick<StyleOptions, 'colors' 
    * roof. All of them share one piece of geometry in the graphics memory, so depth costs a few flat fills and no 3D.
    */
   const wall = (share: number, i: number): LayerSpecification => ({
-    id: `wall-${i}`, type: 'fill', source: TILES, 'source-layer': 'building', minzoom: 13,
+    // Close to the houses the steps between four of them would show.
+    id: `wall-${i}`, type: 'fill', source: TILES, 'source-layer': 'building', minzoom: i < FEW_WALLS ? 13 : 15.4,
     paint: { 'fill-color': c.wall, 'fill-opacity': byZoom([[13, 0], [13.9, 1]], 1), 'fill-translate': rise(share), 'fill-antialias': i === 0 },
   });
 
@@ -141,7 +146,7 @@ export function layers({ colors: c, font, riverM }: Pick<StyleOptions, 'colors' 
       filter: ['all', isLine, surface, isClass('rail', 'transit')],
       paint: { 'line-color': c.rail, 'line-width': byZoom([[12, 0.7], [16, 1.6], [19, 3]]) },
     },
-    ...[0, 0.25, 0.5, 0.75].map(wall),
+    ...SHARES.map(wall),
     {
       id: 'roof', type: 'fill', source: TILES, 'source-layer': 'building', minzoom: 13,
       paint: {

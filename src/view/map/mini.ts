@@ -14,7 +14,7 @@ import type { MapColors } from './colors';
 import { FOG } from '../config/business';
 import { smooth } from '../motion/spring';
 import { tilesOf, worldPerMetre, worldPx } from './geo';
-import { layers } from './style';
+import { layers, WALLS } from './style';
 
 /** Written by tools/mapy/wytnij.py into src/view/assets/mapy. */
 export interface MiniData {
@@ -30,6 +30,8 @@ export interface MiniData {
   shapes: string;
   /** Street names: where, which way (degrees), how long the straight piece is, and the name. The most important first. */
   names?: readonly (readonly [x: number, y: number, turn: number, length: number, name: string])[];
+  /** What lies around it for a few kilometres, with a hole where this map is: water, greens and main roads. */
+  around?: Pick<MiniData, 'at' | 'size' | 'grid' | 'shapes'>;
 }
 
 const GROUPS = ['green', 'garden', 'sand', 'stream', 'water', 'river', 'square', 'path', 'street', 'avenue', 'motorway', 'rail', 'roof0', 'roof1', 'roof2'] as const;
@@ -45,9 +47,12 @@ interface Cell {
   box: [number, number, number, number];
   paths: Partial<Record<Group, Path2D>>;
 }
-export interface Mini extends Omit<MiniData, 'shapes'> {
+interface Sheet extends Pick<MiniData, 'at' | 'size' | 'grid'> {
   /** Quarters of a tile, so that a street far away costs nothing. */
   cells: Cell[];
+}
+export interface Mini extends Omit<MiniData, 'shapes' | 'around'>, Sheet {
+  around?: Sheet;
 }
 const CELLS_IN_TILE = 4;
 
@@ -89,8 +94,12 @@ export function eachShape(shapes: string, take: (group: Group, points: readonly 
   }
 }
 
-export function openMini({ shapes, ...rest }: MiniData): Mini {
-  const side = unitsOf(rest) / CELLS_IN_TILE;
+export const openMini = ({ around, shapes, ...rest }: MiniData): Mini => ({
+  ...rest, cells: cellsOf(rest, shapes), ...(around ? { around: { at: around.at, size: around.size, grid: around.grid, cells: cellsOf(around, around.shapes) } } : {}),
+});
+
+function cellsOf(sheet: Pick<MiniData, 'grid'>, shapes: string): Cell[] {
+  const side = unitsOf(sheet) / CELLS_IN_TILE;
   const cells = new Map<number, Cell>();
   eachShape(shapes, (group, points) => {
     const key = Math.floor(points[0]! / side) * 4096 + Math.floor(points[1]! / side);
@@ -110,7 +119,7 @@ export function openMini({ shapes, ...rest }: MiniData): Mini {
     }
     if (FILLED.has(group)) path.closePath();
   });
-  return { ...rest, cells: [...cells.values()] };
+  return [...cells.values()];
 }
 
 export interface MiniView {
@@ -172,7 +181,7 @@ export function atZoom(value: unknown, zoom: number, fallback: number | readonly
 const PAINTS: Record<string, readonly Group[]> = {
   green: ['green'], garden: ['garden'], sand: ['sand'], stream: ['stream'], 'water-bank': ['water'], water: ['water'], shine: ['river'], square: ['square'], path: ['path'],
   'street-edge': ['street'], 'avenue-edge': ['avenue'], 'motorway-edge': ['motorway'], street: ['street'], avenue: ['avenue'], motorway: ['motorway'], rail: ['rail'],
-  ...Object.fromEntries([0, 1, 2, 3].map((i) => [`wall-${i}`, ['roof0', 'roof1', 'roof2']])),
+  ...Object.fromEntries(Array.from({ length: WALLS }, (_, i) => [`wall-${i}`, ['roof0', 'roof1', 'roof2']])),
 };
 
 export interface MiniLook extends MiniView {
@@ -199,20 +208,24 @@ export function drawMini(canvas: HTMLCanvasElement, mini: Mini, look: MiniLook):
   const ctx = canvas.getContext('2d', { alpha: false });
   if (!ctx) return 0;
 
-  /** CSS pixels in one unit. */
-  const units = unitsOf(mini);
-  const unit = (512 * 2 ** (zoom - 14)) / units;
   const { x: cx, y: cy } = tilesOf(look.center);
   const [mx, my] = middle(look);
-  const left = mx - (cx - mini.at[0]) * units * unit;
-  const top = my - (cy - mini.at[1]) * units * unit;
-  const stand = (dx = 0, dy = 0) => ctx.setTransform(ratio * unit, 0, 0, ratio * unit, ratio * (left + dx), ratio * (top + dy));
-
-  /** The view in units, with room for wide lines and for roofs that stand north of their houses. */
-  const air = 40 / unit;
+  const tile = 512 * 2 ** (zoom - 14);
   const [first, last] = [Math.floor((h * strip.at) / strip.of), Math.floor((h * (strip.at + 1)) / strip.of)];
-  const seen = mini.cells.filter(({ box: [x0, y0, x1, y1] }) =>
-    x1 > -left / unit - air && y1 > (first / ratio - top) / unit - air && x0 < (width - left) / unit + air && y0 < (last / ratio - top) / unit + air);
+  const lay = (sheet: Sheet) => {
+    /** CSS pixels in one unit. */
+    const unit = tile / unitsOf(sheet);
+    const left = mx - (cx - sheet.at[0]) * tile;
+    const top = my - (cy - sheet.at[1]) * tile;
+    /** The view in units, with room for wide lines and for roofs that stand north of their houses. */
+    const air = 40 / unit;
+    const seen = sheet.cells.filter(({ box: [x0, y0, x1, y1] }) =>
+      x1 > -left / unit - air && y1 > (first / ratio - top) / unit - air && x0 < (width - left) / unit + air && y0 < (last / ratio - top) / unit + air);
+    const stand = (dx = 0, dy = 0) => ctx.setTransform(ratio * unit, 0, 0, ratio * unit, ratio * (left + dx), ratio * (top + dy));
+    return { unit, left, top, seen, stand };
+  };
+  const town = lay(mini);
+  const sheets = mini.around ? [lay(mini.around), town] : [town];
 
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -232,34 +245,40 @@ export function drawMini(canvas: HTMLCanvasElement, mini: Mini, look: MiniLook):
     const groups = layer.id === 'roof' ? roofs : PAINTS[layer.id];
     if (!groups || zoom < (layer.minzoom ?? 0) || zoom >= (layer.maxzoom ?? 24)) continue;
     const paint = (layer.paint ?? {}) as Record<string, unknown>;
+    // One layer after another over both sheets: where they meet, the water of one covers the bank of the other.
     if (layer.type === 'line') {
       ctx.globalAlpha = atZoom(paint['line-opacity'], zoom, 1);
       ctx.strokeStyle = paint['line-color'] as string;
-      ctx.lineWidth = atZoom(paint['line-width'], zoom, 1) / unit;
-      stand();
-      for (const group of groups) for (const { paths } of seen) paths[group] && ctx.stroke(paths[group]);
+      for (const { unit, seen, stand } of sheets) {
+        ctx.lineWidth = atZoom(paint['line-width'], zoom, 1) / unit;
+        stand();
+        for (const group of groups) for (const { paths } of seen) paths[group] && ctx.stroke(paths[group]);
+      }
     } else if (layer.type === 'fill') {
       const alpha = atZoom(paint['fill-opacity'], zoom, 1);
       if (alpha <= 0) continue;
       ctx.globalAlpha = alpha;
-      stand(...atZoom(paint['fill-translate'], zoom, [0, 0]));
-      for (const [i, group] of groups.entries()) {
-        ctx.fillStyle = layer.id === 'roof' ? colors.roofs[i]! : (paint['fill-color'] as string);
-        ctx.strokeStyle = colors.wall;
-        ctx.lineWidth = 1 / (unit * ratio);
-        for (const { paths } of seen) {
-          const path = paths[group];
-          if (!path) continue;
-          // Without the even-odd rule the yards of houses would be full.
-          ctx.fill(path, 'evenodd');
-          if (layer.id === 'roof') ctx.stroke(path);
+      const shift = atZoom(paint['fill-translate'], zoom, [0, 0]);
+      for (const { unit, seen, stand } of sheets) {
+        stand(...shift);
+        for (const [i, group] of groups.entries()) {
+          ctx.fillStyle = layer.id === 'roof' ? colors.roofs[i]! : (paint['fill-color'] as string);
+          ctx.strokeStyle = colors.wall;
+          ctx.lineWidth = 1 / (unit * ratio);
+          for (const { paths } of seen) {
+            const path = paths[group];
+            if (!path) continue;
+            // Without the even-odd rule the yards of houses would be full.
+            ctx.fill(path, 'evenodd');
+            if (layer.id === 'roof') ctx.stroke(path);
+          }
         }
       }
     }
   }
   ctx.globalAlpha = 1;
   if (look.mist && look.mist.opacity > 0) layMist(ctx, look, look.mist, ratio);
-  if (font && mini.names) writeNames(ctx, mini, { ...look, ratio, font }, { unit, left, top });
+  if (font && mini.names) writeNames(ctx, mini, { ...look, ratio, font }, town);
   ctx.restore();
   return performance.now() - began;
 }
