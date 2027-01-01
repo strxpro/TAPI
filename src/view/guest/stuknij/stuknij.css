@@ -34,8 +34,9 @@
 .sk-door { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 20px 0 24px; text-align: center; }
 .sk-door > p { max-width: 20em; font-size: 1.0625rem; font-weight: 650; line-height: 1.35; text-wrap: balance; }
 .sk-pin { padding: 0; border: 0; background: none; color: inherit; touch-action: pan-y; }
-.sk-skin { display: block; }
+.sk-skin { display: block; width: fit-content; margin-inline: auto; }
 .sk-mark { display: block; }
+.sk-under { display: block; margin-top: 8px; font-size: 1.0625rem; font-weight: 800; line-height: 1.1; }
 .sk-black-in > b { max-width: 78%; font-size: .9375rem; font-weight: 800; line-height: 1.1; color: var(--full); }
 .sk-home section { margin-bottom: 20px; }
 .sk-home h2 { font-family: var(--font-head); font-size: calc(24px + var(--more)); font-weight: 900; letter-spacing: -.025em; line-height: 1.05; }
@@ -139,7 +140,7 @@ span.sk-gift { background: var(--field); opacity: .5; }
   .sk-patch { padding: 0; }
   .sk-gift-top { height: 26px; }
   .sk-gift > b { font-size: .9375rem; -webkit-line-clamp: 1; }
-  .sk-door { padding: 18px 0 22px; }
+  .sk-door { padding: 14px 0 16px; gap: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sk-ground[data-runs], .sk-level-flood { animation: k-in var(--fade) linear both; }

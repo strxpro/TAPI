@@ -18,6 +18,8 @@ async function filters(h) {
   await h.tap(button(h, 'Filtruj i sortuj'));
   await expect(sheet(h).getByRole('heading', { name: 'Filtry' })).toBeVisible();
   await expect(button(h, /^Pokaż \d/)).toBeVisible();
+  // The sheet is still on its way up: a finger waits until it stands.
+  await h.wait(500);
 }
 
 test('G-SZUKAJ-01 pusty ekran: cztery pytania, plan i prawdziwe rodzaje; dotknięcie prowadzi na siatkę z filtrem', city, async (h) => {
@@ -53,6 +55,7 @@ test('G-SZUKAJ-01 filtry: kolejność, cena, ocena i dzielnica trafiają do zdan
   await filters(h);
   const go = async (stage, name) => {
     await h.tap(sheet(h).getByRole('radio', { name: stage, exact: true }));
+    await h.wait(500);
     await h.tap(name);
   };
   await go('Kolejność', sheet(h).getByRole('radio', { name: 'Najtańsze' }));

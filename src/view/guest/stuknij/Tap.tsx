@@ -99,9 +99,9 @@ export default function Tap({ active }: ScreenProps<'guest.tap'>) {
   };
   const elastic = useElastic(skin, { onDown: () => feel('ugiecie') });
   const word = trouble === 'off' ? t('cameraOff') : trouble === 'broken' ? t('cameraDead') : t('openCamera');
-  /** A small pin has no room for its word. */
+  /** A small pin has no room for its word: there it stands under it. */
   const roomy = pin >= 120;
-  const why = trouble ? (roomy ? t('noCamera') : `${word}. ${t('noCamera')}`) : nfc ? t('nearWhy') : null;
+  const why = trouble ? t('noCamera') : nfc ? t('nearWhy') : null;
   return (
     <div className="sk sk-home" {...barwa(SCAN_HUE)}>
       <Screen ground="full">
@@ -116,6 +116,7 @@ export default function Tap({ active }: ScreenProps<'guest.tap'>) {
                 </Black>
               </PinDots>
             </span>
+            {roomy ? null : <b className="sk-under">{word}</b>}
           </button>
           {why ? <p role={trouble ? 'alert' : undefined}>{why}</p> : null}
         </div>

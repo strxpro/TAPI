@@ -176,6 +176,10 @@
 .od-on { display: flex; flex-wrap: wrap; gap: 8px; }
 .od-on button { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 14px; border-radius: 22px; background: var(--ink); color: var(--paper); font-size: var(--t-small); font-weight: 650; transition: transform 180ms var(--ease); }
 .od-on button:active { transform: scale(.95); }
+/* Over the list it stays one row, however many are on. */
+.ms .od-on { flex-wrap: nowrap; margin-inline: calc(-1 * var(--edge)); padding-inline: var(--edge); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.ms .od-on::-webkit-scrollbar { display: none; }
+.ms .od-on button { flex: none; }
 .od-up { margin: 10px 0 18px; }
 
 /* ── now: four fields around the hour ── */
@@ -228,6 +232,8 @@
 .od-people > span { flex: 1; min-width: 0; text-align: center; line-height: 1.05; }
 .od-people b { display: block; font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .od-people small { font-size: var(--t-note); font-weight: 650; color: var(--sub); }
+/* „osoby” stands between the two buttons, not on them. */
+@media (max-width: 379px) { .od-set { gap: 10px; } .od-people { padding: 0 3px; } .od-people button { width: 44px; } .od-people small { font-size: min(var(--t-note), 12px); } }
 .od-money { margin-bottom: 14px; transition: opacity var(--fade) linear; }
 .od-money[data-busy] { opacity: .55; }
 .od-money > p { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; font-size: 1.0625rem; font-weight: 650; }
