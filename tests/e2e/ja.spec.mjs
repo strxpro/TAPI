@@ -282,6 +282,20 @@ test('G-JA-01 pokój łapie się w połowie, wraca na swoje miejsce, a przewijan
   await expect(panel(h)).toBeVisible();
 });
 
+test('G-JA-01 z szukania prosto do pokoju, a powrót zostawia na wierszu, do którego pokój należy', async (h) => {
+  await become(h, 0);
+  await h.emit('back', {});
+  await expect(panel(h)).toHaveCount(0);
+  await h.tap(h.page.getByRole('button', { name: 'Szukaj', exact: true }));
+  await h.page.getByRole('searchbox').fill('język');
+  await h.tap(h.page.getByRole('button', { name: /^Język/ }).first());
+  await expect(board(h)).toHaveAttribute('data-open', 'settings');
+  await home(h);
+  const [row, nav] = [await board(h).getByRole('button', { name: /^Ustawienia/ }).boundingBox(), await h.page.locator('nav').boundingBox()];
+  expect(row.y).toBeGreaterThan(80);
+  expect(row.y + row.height).toBeLessThan(nav.y);
+});
+
 test('G-JA-01 teraz: najbliższa rzecz pierwsza, palec i kropki prowadzą do następnej, każda otwiera swój ekran', async (h) => {
   await become(h, 0);
   const row = board(h).locator('.ty-slips');

@@ -53,6 +53,7 @@ button.ty-points:active { transform: scale(.98); transition-duration: var(--pres
 .ty-tile > small { font-size: 1rem; font-weight: 680; line-height: 1.2; overflow-wrap: anywhere; }
 .ty-tile strong { font-weight: 860; font-variant-numeric: tabular-nums; }
 .ty-thing { margin: auto 0 0 auto; display: flex; align-items: flex-end; justify-content: flex-end; pointer-events: none; }
+.ty-signs { display: flex; gap: 7px; margin: 0 4px 5px 0; }
 /* A place in the album is a pin, full or still waiting. */
 .ty-place { position: relative; display: grid; place-items: center; padding-bottom: 6px; background: var(--glow); }
 .ty-place > .k-photo { position: absolute; inset: 0; min-height: 0; border-radius: 0; background: none; }

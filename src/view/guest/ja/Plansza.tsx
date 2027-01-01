@@ -192,7 +192,11 @@ function Rewards() {
   const ready = useQuery('coupons.list', { claimable: true, town: town.id }).data?.items;
   const all = useQuery('coupons.list', { town: town.id }).data?.items;
   const list = ready?.length ? ready : all;
-  const some = list && (list.find((one) => (one.photo ?? one.venue.cover)?.cut) ?? list[0]);
+  // What somebody already has stands on the card above: here comes something else.
+  const had = useKept()?.[0]?.id;
+  const inside = list && [...list, ...(all ?? [])];
+  const cut = inside?.filter((one) => (one.photo ?? one.venue.cover)?.cut);
+  const some = cut?.find(({ venue }) => venue.id !== had) ?? cut?.[0] ?? inside?.[0];
   return (
     <Tile id="rewards" icon="crown" count={ready && list?.length} word={t(ready?.length ? 'toTake' : 'toEarn')}>
       {some ? <Rzecz picture={some.photo ?? some.venue.cover} kind={some.venue.kind} hue={some.venue} size={THING} turn={6} /> : undefined}
@@ -200,15 +204,20 @@ function Rewards() {
   );
 }
 
-function Coupons() {
-  const t = useT(copy);
+/** The places where a coupon or a table waits, the coupons first. */
+function useKept() {
   const coupons = useCoupons(true).live;
   const tables = useTables(true).ahead;
-  const count = coupons && tables && coupons.length + tables.length;
-  const venue = (coupons?.[0] ?? tables?.[0])?.venue;
+  return coupons && tables && [...coupons, ...tables].map(({ venue }) => venue);
+}
+
+function Coupons() {
+  const t = useT(copy);
+  const kept = useKept();
+  const venues = kept?.filter(({ id }, i) => kept.findIndex((one) => one.id === id) === i).slice(0, 2);
   return (
-    <Tile id="coupons" icon="ticket" count={count} word={t('waits', { count: count ?? 0 })}>
-      {venue ? <Rzecz picture={venue.cover} kind={venue.kind} hue={venue} size={THING} turn={-5} /> : undefined}
+    <Tile id="coupons" icon="ticket" count={kept?.length} word={t('waits', { count: kept?.length ?? 0 })}>
+      {venues?.length ? <span className="ty-signs">{venues.map((venue) => <ZnakLokalu key={venue.id} venue={venue} size={54} rim />)}</span> : undefined}
     </Tile>
   );
 }
