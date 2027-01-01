@@ -7,13 +7,15 @@
 /* What lies under a sheet that is leaving can be touched at once. */
 .sheet-room[data-leaving] .scrim { pointer-events: none; }
 .sheet-lift {
+  /* Its lower corners are tucked under the edge of the menu: no strip of the page shows between the two. */
+  --low: calc(var(--nav) + var(--nav-low) - var(--r-sheet));
   position: absolute;
-  inset: calc(var(--safe-top, 0px) + var(--find-row) + 8px) 10px calc(var(--bar-top) + 8px);
+  inset: calc(var(--safe-top, 0px) + var(--find-row) + 8px) 10px var(--low);
   pointer-events: none;
   display: flex;
   align-items: flex-end;
   /* Over the keyboard, which is higher than the menu. */
-  transform: translateY(min(0px, calc(var(--bar-top) - var(--kb, 0px))));
+  transform: translateY(min(0px, calc(var(--low) - 8px - var(--kb, 0px))));
   transition: transform var(--kb-ms, 250ms) cubic-bezier(0.17, 0.59, 0.4, 0.77);
 }
 /* The colour it is born in lies over the paper and under the finger of nobody. */
@@ -26,7 +28,7 @@
   position: relative;
   pointer-events: auto;
   width: 100%;
-  max-height: calc(100% - max(0px, var(--kb, 0px) - var(--bar-top)));
+  max-height: calc(100% - max(0px, var(--kb, 0px) + 8px - var(--low)));
   border-radius: var(--r-sheet);
   background: var(--paper);
   color: var(--ink);
@@ -46,11 +48,13 @@
   touch-action: pan-y;
   scrollbar-width: none;
   margin-top: 28px;
-  --end: 20px;
+  /* The open door of the menu stands 17 px out of its edge. */
+  --end: calc(var(--r-sheet) + 25px);
   padding: 8px calc(var(--edge) - 2px) var(--end);
 }
 /* The main button of a long sheet: always whole at its end, with paper under it, so nothing shows below. */
 .sheet-foot { position: sticky; bottom: calc(-1 * var(--end, 0px)); z-index: 2; margin-bottom: calc(-1 * var(--end, 0px)); padding: 8px 0 var(--end, 0px); background: var(--paper); box-shadow: 0 -14px 14px -4px var(--paper); }
+html[data-typing] .sheet > .sheet-body { --end: 20px; }
 .sheet-body::-webkit-scrollbar { display: none; }
 /* The handle: a thin line to see, a whole thumb to touch. */
 .sheet-x { position: absolute; top: 0; left: 50%; width: 96px; height: 44px; margin-left: -48px; }

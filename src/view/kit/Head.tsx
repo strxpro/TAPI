@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { CloseButton } from './Button';
 import { setCompact } from './compact';
 
 /** From here on the small bar replaces the big title, px. */
@@ -71,8 +72,8 @@ export function SectionHead({ children, aside, sub, live }: { children: string; 
   );
 }
 
-/** The head of a sheet: a title and one word at the right ("Wyczyść"). The shell draws the handle above it. */
-export function SheetHead({ title, eyebrow, action, sub }: { title: string; eyebrow?: ReactNode; action?: ReactNode; sub?: ReactNode }) {
+/** The head of a sheet: a title, one word at the right ("Wyczyść"), and with `onClose` the round × in the corner. The shell draws the handle above it. */
+export function SheetHead({ title, eyebrow, action, sub, onClose }: { title: string; eyebrow?: ReactNode; action?: ReactNode; sub?: ReactNode; onClose?(): void }) {
   return (
     <header className="k-sheethead">
       <div>
@@ -81,6 +82,7 @@ export function SheetHead({ title, eyebrow, action, sub }: { title: string; eyeb
         {sub ? <p className="k-pagehead-sub">{sub}</p> : null}
       </div>
       {action}
+      {onClose ? <CloseButton look="ink" onPress={onClose} /> : null}
     </header>
   );
 }

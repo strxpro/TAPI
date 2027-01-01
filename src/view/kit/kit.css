@@ -126,6 +126,9 @@ body { font-weight: 560; }
 .k-sheethead > div { min-width: 0; }
 .k-sheethead h1 { font-size: calc(27px + var(--more)); line-height: 1.04; }
 .k-sheethead > .k-textbutton { margin-bottom: -9px; }
+/* One line of a title stands in the middle of the ×, a longer one begins beside it. */
+.k-sheethead:has(> .k-x) { align-items: flex-start; }
+.k-sheethead:has(> .k-x) > div { min-height: 48px; display: flex; flex-direction: column; justify-content: center; }
 .k-steps { display: flex; gap: 5px; }
 .k-steps i { position: relative; flex: 1; height: 8px; border-radius: 4px; background: var(--field); overflow: hidden; }
 .k-steps i::after { content: ''; position: absolute; inset: 0; background: var(--i, var(--ink)); transform: scaleX(0); transform-origin: 0 50%; transition: transform 550ms var(--ease); }

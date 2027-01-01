@@ -61,10 +61,10 @@ Jeden krój, **TAPI Sans** (Mona Sans, OFL), cztery stałe pliki: 560, 700, 800,
 | cel dotyku | co najmniej 44 px |
 | miejsce pod treścią na pasek | `--nav-room` |
 
-**Lupa ma prawy górny róg i nikomu go nie oddaje** (`Find` w `shell/Corner.tsx`): na zakładce, na ekranie otwartym z boku i nad arkuszem stoi w tym samym punkcie, nie rusza się przy przewijaniu, a szukanie wyrasta z niej i do niej wraca. Awatar stoi obok, tylko na zakładkach.
+**Lupa ma prawy górny róg i nikomu go nie oddaje** (`Find` w `shell/Corner.tsx`): na zakładce, na ekranie otwartym z boku i nad arkuszem stoi w tym samym punkcie, nie rusza się przy przewijaniu, a szukanie wyrasta z niej i do niej wraca. Awatar stoi obok, tylko na zakładkach, ale nie w Znajomych (`useNoFace`): tam pełno twarzy, a moja jest w rzędzie kółek.
 
 - Nagłówek ekranu zostawia jej miejsce: `padding-right: var(--avatar-room, 0px)`. Rama sama liczy, ile to jest. Guziki ekranu stoją przed lupą.
-- Arkusz kończy się pod jej linią.
+- Arkusz kończy się pod jej linią. U dołu wchodzi dolnymi rogami pod menu, więc między nimi nie widać paska strony.
 - Ustępuje tylko wtedy, gdy zasłaniałaby coś ważniejszego: aparat (`useFullScreen`), relację na cały ekran (`useNoAvatar`), powitanie i logowanie, własne szukanie, arkusz z klawiaturą. Firma i Panel jej nie mają: szuka się w nich lokali i gości we własnych listach.
 
 ## Menu

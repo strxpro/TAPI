@@ -17,7 +17,7 @@ Wszystko z `../../kit`. Ekran nie ma własnych kolorów, czasów ani wibracji. P
 | `Screen` | `scroll` = zwykły ekran. `onClose` daje strzałkę „Wróć” po lewej, `left` tekst obok (× mają tylko arkusze), `footer` stoi nad klawiaturą, `nav={false}` bez miejsca na pasek |
 | `PageHead` | `eyebrow title sub small tool end`: duży tytuł zakładki; po przewinięciu zostaje niski pasek: `tool`, `small`, `end`. Na ekranie z × dodaj `bar={false}` |
 | `SectionHead` | `<SectionHead aside={6} live>Dziś w mieście</SectionHead>`; `aside` to liczba albo mały przycisk |
-| `SheetHead` | `<SheetHead title="Filtruj i sortuj" action={<TextButton …/>} />`; pierwszy w arkuszu, × w arkuszu nie ma |
+| `SheetHead` | `<SheetHead title="Filtruj i sortuj" action={<TextButton …/>} onClose={() => close()} />`; pierwszy w arkuszu. `onClose` stawia okrągły × w prawym rogu: ma go każdy arkusz Znajomych i rozmowy, bo kreski u góry nikt nie czyta jako „zamknij” |
 | `Eyebrow`, `Steps` | mały nagłówek grupy; `<Steps at={2} of={4} label="Krok 2 z 4" />` |
 | `Line`, `Stack` | obok siebie (zawijają się, gdy ciasno) i pod sobą, odstęp 10 px |
 

@@ -4,6 +4,7 @@ import { screenOn, type Nav } from './router';
 
 const claims = new Map<string, number>();
 const faceless = new Map<string, number>();
+const crowded = new Map<string, number>();
 const listeners = new Set<() => void>();
 let version = 0;
 
@@ -42,6 +43,15 @@ export function useNoAvatar(entryKey: string, on = true): void {
   }, [entryKey, on]);
 }
 export const hasAvatar = (key: string): boolean => !faceless.has(key);
+
+/** A tab that is full of faces: mine in the corner would be one more. The search stays. */
+export function useNoFace(entryKey: string): void {
+  useEffect(() => {
+    claim(crowded, entryKey, 1);
+    return () => claim(crowded, entryKey, -1);
+  }, [entryKey]);
+}
+export const hasFace = (key: string): boolean => hasAvatar(key) && !crowded.has(key);
 
 export const isFull = (key: string): boolean => claims.has(key);
 
