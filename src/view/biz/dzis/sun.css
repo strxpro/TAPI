@@ -24,6 +24,8 @@ header.su-name { z-index: 6; min-height: 56px; margin-bottom: 8px; padding-right
 .su-name > h1 { flex: 1; min-width: 0; font-size: calc(30px + var(--more)); font-weight: 900; letter-spacing: -.03em; line-height: 1; text-wrap: balance; overflow-wrap: anywhere; }
 span.su-name > h1 { font-size: calc(24px + var(--more)); letter-spacing: -.02em; line-height: 1.05; }
 .su-help { position: relative; flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--p-paper, var(--surf)); color: var(--p-ink, var(--ink)); font-family: var(--font-head); font-size: 22px; font-weight: 900; line-height: 1; transition: transform var(--press) var(--ease); }
+.su-key { align-content: center; gap: 2px; width: auto; min-width: 48px; height: 48px; padding: 0 7px; border-radius: 17px; }
+.su-key > small { font-family: var(--font-text, inherit); font-size: min(.75rem, 14px); font-weight: 780; letter-spacing: -.01em; white-space: nowrap; }
 .su-help:active { transform: scale(.9); }
 .su-help[data-waits]::after { content: ''; position: absolute; right: 1px; top: 1px; width: 12px; height: 12px; border-radius: 50%; background: var(--p-ink, var(--ink)); box-shadow: 0 0 0 3px var(--full); }
 
@@ -36,7 +38,7 @@ span.su-name > h1 { font-size: calc(24px + var(--more)); letter-spacing: -.02em;
 .su[data-plate] .k-head-left { display: flex; min-width: 0; pointer-events: none; }
 .su[data-plate] .k-head-left > * { pointer-events: auto; }
 .su[data-plate] header.su-name { z-index: 4; min-height: 48px; margin-bottom: 6px; padding-right: 0; }
-.su[data-plate] header.su-name > h1 { font-size: calc(30px + var(--more)); letter-spacing: -.03em; line-height: 1; }
+.su[data-plate] header.su-name > h1 { font-size: min(calc(30px + var(--more)), 9vw); letter-spacing: -.03em; line-height: 1; }
 .su[data-plate] header.su-name[data-quiet] { min-height: 0; margin: 0; }
 .su-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 

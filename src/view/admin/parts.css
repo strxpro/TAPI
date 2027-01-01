@@ -96,7 +96,7 @@
 .ap-glance > button > .k-icon { flex: none; opacity: .8; }
 .ap-find { display: flex; align-items: center; gap: 8px; }
 .ap-find > .k-search { flex: 1; min-width: 0; background: var(--p-paper); color: var(--p-ink); --i: var(--p-ink); --sub: var(--p-sub); --ink: var(--p-ink); }
-.ap-find > .su-help { width: 52px; height: 52px; }
+.ap-find > .su-key { min-width: 52px; height: 52px; }
 /* The title of an opened screen, as large as it can be. */
 .ap-title { padding: 2px 0 6px; }
 .ap-title > h1 { font-family: var(--font-head); font-size: calc(46px + var(--more)); font-weight: 900; letter-spacing: -.045em; line-height: .93; overflow-wrap: anywhere; text-wrap: balance; }

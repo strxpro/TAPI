@@ -53,7 +53,7 @@ export default function Catalog({ entryKey }: ScreenProps<'admin.catalog'>) {
           <Big value={all.length} unit={t('catalogUnit', { count: all.length })} note={stale ? t('toCheck', { count: stale }) : t('allFresh')} share={0.6} />
           <div className="ap-find lo-find">
             <SearchField label={t('search')} placeholder={t('searchHint')} value={typed} onChange={setTyped} clearLabel={t('clear')} inputMode="search" enterKeyHint="search" autoComplete="off" autoCapitalize="off" />
-            <Key icon="plus" label={t('file')} onPress={(press) => router.push('admin.venue-file', {}, press)} />
+            <Key icon="plus" word={t('file')} onPress={(press) => router.push('admin.venue-file', {}, press)} />
           </div>
         </>
       ) : places.error ? <div className="su-card"><Trouble error={places.error} onAgain={places.refetch} height={330} /></div> : <Wait blocks={[2]} />}

@@ -64,7 +64,7 @@ export default function Venues({ entryKey }: ScreenProps<'admin.venues'>) {
           </div>
           <div className="ap-find">
             <SearchField label={t('search')} placeholder={t('searchHint')} value={typed} onChange={setTyped} clearLabel={t('clear')} inputMode="search" enterKeyHint="search" autoComplete="off" autoCapitalize="off" />
-            <Key icon="plus" label={t('add')} onPress={(press) => router.push('admin.venue-new', {}, press)} />
+            <Key icon="plus" word={t('add')} onPress={(press) => router.push('admin.venue-new', {}, press)} />
           </div>
         </>
       }

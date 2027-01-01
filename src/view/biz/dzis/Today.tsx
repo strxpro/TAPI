@@ -114,7 +114,7 @@ function Morning({ venue, now }: { venue: BizVenueRef; now: BizToday }) {
     <>
       <div className="dz-row">
         <OpenPill venueId={venueId} now={now} />
-        <Key icon="qr" label={t('code')} onPress={(press) => router.push('biz.stands', {}, press)} />
+        <Key icon="qr" word={t('codeWord')} label={t('code')} onPress={(press) => router.push('biz.stands', {}, press)} />
         <Help screen="biz.today" />
       </div>
       <div className="dz-hero" data-digits={Math.min(4, wide)}>

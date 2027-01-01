@@ -102,7 +102,7 @@ function Book({ venueId, base, owner, params, entryKey }: { venueId: Id; base: b
     </>
   );
   return (
-    <Sun name={t('title')} scrollRef={box} help="biz.bookings" tools={<Key icon="gear" label={t('rules')} onPress={settings} />} top={top}>
+    <Sun name={t('title')} scrollRef={box} help="biz.bookings" tools={<Key icon="gear" word={t('rulesWord')} label={t('rules')} onPress={settings} />} top={top}>
       {rest.length || late.length ? (
         <>
           {rest.length ? <Guests venueId={venueId} title={spoken.charAt(0).toUpperCase() + spoken.slice(1)} bookings={rest} /> : null}

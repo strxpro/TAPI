@@ -97,9 +97,9 @@ export function Help({ screen }: { screen: RouteName }) {
   );
 }
 
-/** A round white key on the sun. */
-export function Key({ icon, label, onPress }: { icon: IconName; label: string; onPress(press: Press): void }) {
-  return <button type="button" className="su-help" data-press="" aria-label={label} onPointerDown={() => feel('dotyk')} onClick={(event) => onPress(pressOf(event, event.currentTarget))}><Icon name={icon} size={21} weight={2.1} /></button>;
+/** A small white key on the sun: a sign with its word. `label` says it in full. */
+export function Key({ icon, word, label, onPress }: { icon: IconName; word: string; label?: string; onPress(press: Press): void }) {
+  return <button type="button" className="su-help su-key" data-press="" aria-label={label} onPointerDown={() => feel('dotyk')} onClick={(event) => onPress(pressOf(event, event.currentTarget))}><Icon name={icon} size={19} weight={2.2} /><small>{word}</small></button>;
 }
 
 export function Part({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
