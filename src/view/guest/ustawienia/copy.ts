@@ -9,7 +9,7 @@ const N = {
 
 export const copy = defineCopy({
   pl: {
-    settings: 'Ustawienia', likes: 'Co lubisz', likesText: 'Od tego zależy, co widzisz pierwsze', look: 'Motyw', light: 'Papier', dark: 'Noc', phone: 'Jak telefon', accent: 'Kolor akcentu', las: 'Malina', kobalt: 'Kobalt', glina: 'Glina', sliwka: 'Śliwka',
+    settings: 'Ustawienia', likes: 'Co lubisz', likesText: 'Od tego zależy, co widzisz pierwsze', look: 'Motyw', light: 'Dzień', dark: 'Noc', phone: 'Jak telefon', accent: 'Kolor akcentu', las: 'Malina', kobalt: 'Kobalt', glina: 'Glina', sliwka: 'Śliwka',
     feel: 'Dotyk i dźwięk', feelText: 'Telefon odpowiada na to, co robisz.', notify: 'Powiadomienia', privacy: 'Prywatność', privacyText: 'Znajomi, nick i zablokowane osoby', help: 'Pomoc', account: 'Konto', documents: 'Dokumenty',
     signIn: 'Zaloguj się', finish: 'Dokończ',
     language: 'Język', languageTitle: 'Język aplikacji', pl: 'Polski', en: 'Angielski', it: 'Włoski',
@@ -76,7 +76,7 @@ export const copy = defineCopy({
     hMe1: 'Punkty pokażą, na co Cię stać.', hMe2: 'Album zapełnia się po każdej nowej wizycie.', hMe3: 'Zapisane miejsca, kupony i plany leżą obok.',
   },
   en: {
-    settings: 'Settings', likes: 'What you like', likesText: 'It decides what you see first', look: 'Theme', light: 'Paper', dark: 'Night', phone: 'Like phone', accent: 'Accent colour', las: 'Raspberry', kobalt: 'Cobalt', glina: 'Clay', sliwka: 'Plum',
+    settings: 'Settings', likes: 'What you like', likesText: 'It decides what you see first', look: 'Theme', light: 'Day', dark: 'Night', phone: 'Like phone', accent: 'Accent colour', las: 'Raspberry', kobalt: 'Cobalt', glina: 'Clay', sliwka: 'Plum',
     feel: 'Touch and sound', feelText: 'The phone answers what you do.', notify: 'Notifications', privacy: 'Privacy', privacyText: 'Friends, nickname and blocked people', help: 'Help', account: 'Account', documents: 'Documents',
     signIn: 'Sign in', finish: 'Finish',
     language: 'Language', languageTitle: 'App language', pl: 'Polish', en: 'English', it: 'Italian',
@@ -143,7 +143,7 @@ export const copy = defineCopy({
     hMe1: 'Points show what you can afford.', hMe2: 'The album fills up with every new visit.', hMe3: 'Saved places, coupons and plans lie next to it.',
   },
   it: {
-    settings: 'Impostazioni', likes: 'Cosa ti piace', likesText: 'Decide cosa vedi per primo', look: 'Tema', light: 'Carta', dark: 'Notte', phone: 'Come telefono', accent: 'Colore d’accento', las: 'Lampone', kobalt: 'Cobalto', glina: 'Argilla', sliwka: 'Prugna',
+    settings: 'Impostazioni', likes: 'Cosa ti piace', likesText: 'Decide cosa vedi per primo', look: 'Tema', light: 'Giorno', dark: 'Notte', phone: 'Come telefono', accent: 'Colore d’accento', las: 'Lampone', kobalt: 'Cobalto', glina: 'Argilla', sliwka: 'Prugna',
     feel: 'Tatto e suono', feelText: 'Il telefono risponde a quello che fai.', notify: 'Notifiche', privacy: 'Privacy', privacyText: 'Amici, nickname e persone bloccate', help: 'Aiuto', account: 'Account', documents: 'Documenti',
     signIn: 'Accedi', finish: 'Completa',
     language: 'Lingua', languageTitle: 'Lingua dell’app', pl: 'Polacco', en: 'Inglese', it: 'Italiano',

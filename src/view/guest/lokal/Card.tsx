@@ -6,7 +6,7 @@ import { open as phone } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
 import { kindText } from '../../i18n/kind';
-import { Button, feel, Icon, IconWord, useAct } from '../../kit';
+import { Button, feel, IconWord, useAct } from '../../kit';
 import { pressOf } from '../../kit/press';
 import { calm } from '../../motion';
 import { router, sheets } from '../../shell/app';
@@ -14,7 +14,7 @@ import { copy } from './copy';
 import type { Shown } from './Head';
 import { Here } from './Here';
 import { isHoliday } from '../../api/holiday';
-import { average, todayAt, useFollow, useKeep, useMetres, useOpenWords } from './parts';
+import { average, todayAt, useKeep, useMetres, useOpenWords } from './parts';
 
 /** The way there: the same sheet as on the map. */
 export const goThere = (venue: { lat: number; lng: number; name: string }, distanceM: number | null): void => void sheets.open('way', { lat: venue.lat, lng: venue.lng, name: venue.name, distanceM });
@@ -58,13 +58,11 @@ export function Card({ venue, refetch, onHours, onTable }: { venue: Shown; refet
   const w = glossary[locale];
   const open = useOpenWords(venue, refetch);
   const { on: saved, keep } = useKeep(venue);
-  const follow = useFollow(venue);
   const metres = useMetres(venue);
   const plan = useToPlan(venue);
   const whole = venue.offers !== undefined;
   const books = venue.booking ? true : whole ? false : venue.takesBookings;
   const { rating, priceLevel, phone: number } = venue;
-  const website = venue.links?.website;
   const signedIn = Boolean(useSession()?.me);
   const table = useQuery('bookings.mine', { when: 'upcoming' }, { enabled: signedIn && books }).data?.items
     .find((one) => one.venue.id === venue.id && (one.status === 'confirmed' || one.status === 'pending'));
@@ -73,15 +71,10 @@ export function Card({ venue, refetch, onHours, onTable }: { venue: Shown; refet
   const known = venue.open.why !== 'no_hours';
   const far = metres === null ? null : minutesOnFoot(metres) <= 40 ? t('walk', { count: minutesOnFoot(metres) }) : f.distance(metres);
   const line = [kindText(venue, locale), far ?? venue.district].filter(Boolean).join(', ');
-  const more = [venue.my?.nextTapAt ? t('scanned') : null, venue.mine ? t('yours') : null, venue.popular ? t('popular') : null, venue.sponsored ? w.legal.ad : null, venue.sample ? t('example') : null].filter((one): one is string => one !== null);
+  const tags = [venue.preview ? t('onlyYou') : null, venue.my?.nextTapAt ? t('scanned') : null, venue.mine ? t('yours') : null, venue.popular ? t('popular') : null, venue.sponsored ? w.legal.ad : null, venue.sample ? t('example') : null].filter((one): one is string => one !== null);
   return (
     <>
-      {venue.preview || more.length ? (
-        <p className="l-tags">
-          {venue.preview ? <span><Icon name="eye" size={15} weight={2.2} />{t('onlyYou')}</span> : null}
-          {more.map((tag) => <span key={tag}>{tag}</span>)}
-        </p>
-      ) : null}
+      {tags.length ? <p className="l-tags">{tags.join(', ')}</p> : null}
       <div className="l-facts">
         <button type="button" className="l-open" data-press="" data-now={open.now || undefined} disabled={!whole || !known} onClick={() => { feel('dotyk'); onHours(); }}>
           <b>{open.text}</b>
@@ -94,17 +87,16 @@ export function Card({ venue, refetch, onHours, onTable }: { venue: Shown; refet
       </div>
       {festive ? <p className="l-given l-fest">{t('holiday')}</p> : null}
       <div className="l-do">
-        <Button icon="near" onPress={() => goThere(venue, metres)}>{t('route')}</Button>
+        <Button icon="route" onPress={() => goThere(venue, metres)}>{t('route')}</Button>
         {table ? <Button look="full" icon="calendar" morph={`booking-${table.id}`} label={t('yourTable')} onPress={(press) => router.push('guest.booking', { bookingId: table.id }, press)}>{t('tableTime', { time: f.time(table.time) })}</Button>
           : books ? <Button look="full" icon="calendar" onPress={onTable}>{t('tableShort')}</Button>
             : <Button look="full" icon={plan.act.state === 'done' ? 'check' : 'plus'} act={plan.act.state === 'done' ? undefined : plan.act} onPress={plan.act.state === 'done' ? plan.open : undefined}>{t(plan.act.state === 'done' ? 'inPlan' : 'toPlan')}</Button>}
       </div>
       <div className="l-icons">
         <IconWord icon="bookmark" on={saved} onPress={keep}>{t(saved ? 'saved' : 'save')}</IconWord>
-        <IconWord icon="bell" on={follow.on} onPress={() => void follow.set(!follow.on)}>{t(follow.on ? 'following' : 'follow')}</IconWord>
         {number ? <IconWord icon="phone" onPress={() => void phone.phone(number)}>{t('call')}</IconWord> : null}
-        {website ? <IconWord icon="globe" onPress={() => void phone.url(website)}>{t('site')}</IconWord> : null}
         <IconWord icon="people" label={t('invite')} onPress={() => sheets.open('venue-invite', { venueId: venue.id })}>{t('inviteShort')}</IconWord>
+        <IconWord icon="more" label={t('more3')} onPress={() => sheets.open('venue-more', { venueId: venue.id })}>{t('moreShort')}</IconWord>
       </div>
       <Here venue={venue} />
     </>

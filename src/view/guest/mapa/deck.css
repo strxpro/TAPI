@@ -50,13 +50,14 @@
 .tuz-rate { display: inline-flex; align-items: center; gap: 3px; font-weight: 800; }
 .tuz-win { flex: none; align-self: center; }
 .tuz[data-closed] .tuz-win { opacity: .8; }
-.tuz-do { flex: none; display: flex; gap: 6px; padding: 8px 12px 12px; }
+.tuz-do { flex: none; container-type: inline-size; display: flex; gap: 6px; padding: 8px 12px 12px; }
 .tuz-do > button { min-width: 0; min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 14px; border-radius: 16px; background: var(--glow); color: var(--ink); font-size: 1rem; font-weight: 750; letter-spacing: -.015em; white-space: nowrap; transition: transform var(--press) var(--ease); }
 .tuz-do > button:active { transform: scale(.94); }
 .tuz-do > .tuz-go { flex: 1; background: var(--ink); color: var(--mist); font-weight: 800; }
-.tuz-do > [data-round] { flex: none; width: 46px; padding: 0; }
+/* The word is worth more than its picture: where both do not fit, the word stays. */
+.tuz-do > button > .k-icon { display: none; }
+@container (min-width: 20rem) { .tuz-do > button > .k-icon { display: block; } }
 .tuz-do > [aria-pressed=true] { background: var(--surf); color: var(--ink); }
-.tuz-do > [data-busy] { opacity: .55; }
 
 /* ── the list ── */
 .bands { margin: 0; padding: 0 0 22px; list-style: none; }
@@ -81,7 +82,6 @@
 .tuz[data-small] .tuz-in { padding: 10px 12px 0 14px; }
 .tuz[data-small] .tuz-do { padding: 6px 10px 10px; }
 .tuz[data-small] .tuz-do > button { min-height: 44px; }
-.tuz[data-small] .tuz-do > [data-round] { width: 44px; }
 
 @media (max-width: 374px) {
   .tuz-in { gap: 9px; padding-left: 14px; }

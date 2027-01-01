@@ -16,7 +16,7 @@ const KEEPS: readonly Keep[] = ['anyStars', 'only5', 'from4', 'from3'];
 const LEAST: Record<Keep, number> = { anyStars: 1, only5: 5, from4: 4, from3: 3 };
 const FEW = 3;
 
-/** `few`: the first three, on the page of the venue. */
+/** `few`: the newest three, on the page of the venue. Sorting them waits on the page with all of them. */
 export function ReviewList({ venue, few = false }: { venue: VenueDetail; few?: boolean }) {
   const t = useT(copy);
   const w = glossary[useLocale()];
@@ -39,7 +39,7 @@ export function ReviewList({ venue, few = false }: { venue: VenueDetail; few?: b
   const items = few ? shown.slice(0, FEW) : shown;
   return (
     <>
-      {all.length > 1 ? <Pasek label={t('sort')} value={sort} onChange={setSort} options={SORTS.map((id) => ({ id, name: t(id) }))} /> : null}
+      {!few && all.length > 1 ? <Pasek label={t('sort')} value={sort} onChange={setSort} options={SORTS.map((id) => ({ id, name: t(id) }))} /> : null}
       {!few && all.length > 1 ? (
         <div className="l-diets" role="radiogroup" aria-label={t('byStars')}>
           {KEEPS.map((id) => <button key={id} type="button" role="radio" data-press="" aria-checked={keep === id} onClick={() => setKeep(id)}>{t(id)}</button>)}

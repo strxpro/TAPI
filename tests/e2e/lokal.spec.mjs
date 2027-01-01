@@ -44,12 +44,16 @@ test('G-LOKAL-03 dzwoń, strona, wyślij i trasa wołają telefon', phone, async
   expect(h.calls('open.url')[0].params.url).toContain(encodeURIComponent(`${value.lat.toFixed(6)},${value.lng.toFixed(6)}`));
   await h.wait(600);
   await h.tap(top(h).getByRole('button', { name: 'Zadzwoń' }));
-  await h.tap(top(h).getByRole('button', { name: 'Strona', exact: true }));
+  const more = async (name) => {
+    await h.tap(top(h).getByRole('button', { name: 'Więcej o lokalu' }));
+    await h.wait(500);
+    await h.tap(h.page.getByRole('dialog').getByRole('button', { name }));
+  };
+  await more('Strona');
   await expect.poll(() => h.calls('open.url').length).toBe(3);
   expect(h.calls('open.url').slice(1).map((one) => one.params.url)).toEqual([expect.stringContaining('tel:'), value.links.website]);
-  await h.tap(top(h).getByRole('button', { name: 'Więcej o lokalu' }));
   await h.wait(500);
-  await h.tap(h.page.getByRole('button', { name: /^Udostępnij/ }));
+  await more(/^Udostępnij/);
   await expect.poll(() => h.calls('share.text')[0]?.params.url ?? '').toContain(value.slug);
 });
 
@@ -384,6 +388,21 @@ test('menu otwarte ze strony lokalu: pasek działów idzie za listą', phone, as
   await expect(top(h).locator('.m-strip button').last()).toHaveAttribute('aria-current', 'true');
 });
 
+test('G-MAPA-05 „Powiadom, gdy będę blisko”: najpierw powód, potem prawdziwy przełącznik', { ...phone, native: { 'location.permission': 'undetermined', 'location.get': { status: 'ok', lat: 50.0614, lng: 19.9366, accuracyM: 15 } } }, async (h) => {
+  await venue(h, 'v-zarko');
+  const bell = top(h).getByRole('switch', { name: /^Powiadom, gdy będę blisko/ });
+  await bell.scrollIntoViewIfNeeded();
+  await expect(bell).toHaveAttribute('aria-checked', 'false');
+  await h.tap(bell);
+  expect(h.calls('location.get')).toHaveLength(0);
+  await h.wait(500);
+  await h.tap(h.page.getByRole('button', { name: 'Zezwól' }));
+  await expect(bell).toHaveAttribute('aria-checked', 'true');
+  await h.wait(500);
+  await h.tap(bell);
+  await expect(bell).toHaveAttribute('aria-checked', 'false');
+});
+
 test('opinie: filtr i kolejność liczą się ze wszystkich', phone, async (h) => {
   await show(h, 'guest.reviews', { venueId: 'v-siorb' });
   const { value } = await call(h, 'reviews.list', { venueId: 'v-siorb' });
@@ -476,10 +495,14 @@ test('obserwowanie: widać od razu, zostaje, a dzwonek pyta osobno', phone, asyn
   await signIn(h);
   await venue(h, 'v-zarko');
   const was = (await call(h, 'venues.get', { venueId: 'v-zarko' })).value.followed;
-  const block = top(h).locator('.l-icons').getByRole('button', { name: /^Obserwuj/ });
+  await h.tap(top(h).getByRole('button', { name: 'Więcej o lokalu' }));
+  await h.wait(500);
+  const block = h.page.getByRole('dialog').getByRole('switch', { name: /^Obserwuj/ });
   await h.tap(block);
   await expect.poll(async () => (await call(h, 'venues.get', { venueId: 'v-zarko' })).value.followed).toBe(!was);
-  await expect(block).toHaveAttribute('aria-pressed', String(!was));
+  await expect(block).toHaveAttribute('aria-checked', String(!was));
+  // The phone rings only after a question of its own, and only about a followed place.
+  await expect(h.page.getByRole('dialog').getByRole('switch', { name: 'Powiadomienia o nowościach' })).toHaveCount(was ? 0 : 1);
 });
 
 test('relacja znajomej osoby z tego miejsca: podpisana, obejrzana, odpowiedź idzie do rozmowy', phone, async (h) => {

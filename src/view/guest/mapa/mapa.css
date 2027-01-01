@@ -42,23 +42,24 @@
 .map-kinds[data-before], .map-kinds[data-after] { --_a: 0px; --_z: 0px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--_a), #000 calc(100% - var(--_z)), transparent); mask-image: linear-gradient(90deg, transparent, #000 var(--_a), #000 calc(100% - var(--_z)), transparent); }
 .map-kinds[data-before] { --_a: 40px; }
 .map-kinds[data-after] { --_z: 56px; }
-.map-kinds > button { flex: 0 0 auto; height: 52px; min-width: 50px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 26px; color: var(--ink); transition: transform 220ms var(--ease-spring); }
-.map-kinds > button > .k-icon { width: 44px; height: 44px; padding: 10px; box-sizing: border-box; border-radius: 50%; background: var(--full); color: var(--onfull); }
-.map-kinds > button > .k-dots { width: 44px; height: 44px; padding: 11px; box-sizing: border-box; border-radius: 50%; background: var(--surf); }
-.map-kinds > button:active { transform: scale(.9); }
-.map-kinds > button[aria-checked=true] { padding: 0 18px 0 8px; background: var(--full); color: var(--onfull); }
-.map-kinds > button[aria-checked=true]:first-child { padding: 0 20px; background: var(--ink); color: var(--mist); }
-.map-kinds > button[aria-checked=true] > .k-icon { padding: 9px 0 9px 6px; width: 34px; background: none; }
-.map-kinds b { font-size: 1.0625rem; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; animation: k-in var(--quick) linear both; }
+/* A picture with its word, always: the chosen one only gets the colour. */
+.map-kinds > button { flex: 0 0 auto; height: 50px; display: flex; align-items: center; gap: 5px; padding: 0 16px 0 9px; border-radius: 25px; background: var(--surf); color: var(--ink); box-shadow: 0 10px 24px -14px var(--cast), 0 0 0 1px var(--hair); transition: transform 220ms var(--ease-spring), background-color var(--fade) linear; }
+.map-kinds > button:first-child { padding: 0 17px; }
+.map-kinds > button > .k-icon { margin-left: 4px; }
+.map-kinds > button:active { transform: scale(.94); }
+.map-kinds > button[aria-checked=true] { background: var(--full); color: var(--onfull); }
+.map-kinds > button[aria-checked=true]:first-child { background: var(--ink); color: var(--mist); }
+.map-kinds b { font-size: 1rem; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; }
 
 /* ── round things on the map ── */
-.map-round { flex: none; position: relative; width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; background: var(--surf); color: var(--ink); box-shadow: 0 10px 24px -14px var(--cast), 0 0 0 1px var(--hair); transition: scale var(--press) var(--ease); }
+.map-round { flex: none; position: relative; width: 50px; height: 50px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--surf); color: var(--ink); box-shadow: 0 10px 24px -14px var(--cast), 0 0 0 1px var(--hair); transition: scale var(--press) var(--ease); }
 .map-round:active, .map-list:active { scale: .94; }
 .map-round[data-on] { color: var(--deep); }
 .map-round[data-busy]::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--full); animation: map-ping 1.2s var(--ease) infinite; }
-.map-round > b { position: absolute; right: -2px; top: -3px; min-width: 21px; height: 21px; padding: 0 6px; border-radius: 11px; background: var(--ink); color: var(--mist); font-size: 12.5px; line-height: 21px; font-weight: 800; text-align: center; }
 .map-list { flex: none; min-width: 50px; height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; border-radius: 25px; background: var(--surf); color: var(--ink); box-shadow: 0 10px 24px -14px var(--cast), 0 0 0 1px var(--hair); transition: scale var(--press) var(--ease); }
-.map-list > b { margin-top: -2px; font: 900 15px/1 var(--font-head); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+/* The word is what the button does; under it how many there are. In a circle of 50 px it cannot grow with the letters of the phone without end. */
+:is(.map-list, .map-round) > small { font-size: min(.8125rem, 15px); font-weight: 780; line-height: 1.1; letter-spacing: -.01em; }
+.map-list > b { font: 900 min(1.0625rem, 19px)/1 var(--font-head); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 /* Friends stand at the shoulder of the pin of their place. */
 .map-friends { position: relative; display: flex; padding: 5px; transform: translate(calc(50% + 12px), -18px); transition: transform 320ms var(--ease-spring); }
 .map-friends[data-by=chosen] { transform: translate(calc(50% + 32px), -46px); }

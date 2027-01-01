@@ -43,7 +43,8 @@ export interface RouteParams {
   /* ─── guest ─── */
   'guest.city': None;
   /** `venueId`: opens with this pin chosen. */
-  'guest.map': { venueId?: Id };
+  /** `kind`: only these, the way the list of places was. */
+  'guest.map': { venueId?: Id; kind?: string };
   'guest.tap': None;
   'guest.crew': None;
   'guest.me': None;

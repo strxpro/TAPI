@@ -395,23 +395,6 @@ test('G-MAPA-08 raz na telefon obie krawędzie wychylają się same, bez słów,
   }
 });
 
-test('G-MAPA-05 dzwonek na karcie: najpierw powód, potem prawdziwy przełącznik', { ...phone, native: { 'location.permission': 'undetermined', 'location.get': { status: 'ok', lat: 50.0614, lng: 19.9366, accuracyM: 15 } } }, async (h) => {
-  await h.page.waitForFunction(() => Boolean(window.data?.engine));
-  const [pin] = await pins(h);
-  await choose(h, pin.id);
-  const bell = button(h, new RegExp(`^(Powiadom|Nie powiadamiaj), gdy będę blisko: ${pin.name}$`));
-  await expect(bell).toHaveAttribute('aria-pressed', 'false');
-  await h.tap(bell);
-  expect(h.calls('location.get')).toHaveLength(0);
-  await h.wait(500);
-  await h.tap(h.page.getByRole('button', { name: 'Zezwól' }));
-  await expect(bell).toHaveAttribute('aria-pressed', 'true');
-  await expect(h.page.getByText('Działa, gdy TAPI jest otwarte.')).toBeVisible();
-  await h.wait(500);
-  await h.tap(bell);
-  await expect(bell).toHaveAttribute('aria-pressed', 'false');
-});
-
 test('G-MAPA-09 lód pęka pod nogami, ślad zostaje w telefonie i da się go wymazać', { ...phone, native: { 'location.permission': 'granted', 'location.get': { status: 'ok', lat: 50.0614, lng: 19.9366, accuracyM: 8 } } }, async (h) => {
   await signIn(h);
   await show(h, 'guest.map');
@@ -437,8 +420,16 @@ test('G-MAPA-10 wydarzenia są tą samą karuzelą i prowadzą na mapę', phone,
 });
 
 /** Where the ball of the ring is. */
+/** Where the ball stands, once it stands still: on a slow machine the spring of the last touch is still running. */
 const ball = async (h) => {
-  const box = await top(h).locator('.krag-ball').boundingBox();
+  const where = () => top(h).locator('.krag-ball').boundingBox();
+  let box = await where();
+  for (let i = 0; i < 20; i++) {
+    await h.wait(120);
+    const now = await where();
+    if (Math.hypot(now.x - box.x, now.y - box.y) < 0.5) break;
+    box = now;
+  }
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 };
 const minutes = async (h) => Number(await top(h).locator('.krag-ball > b').textContent());

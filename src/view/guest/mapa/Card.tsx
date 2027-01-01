@@ -1,9 +1,7 @@
 /** The place in the middle of the deck: its colour from edge to edge, its sign and name, the photograph in a frame and what one does with it. */
 import { useEffect, useRef, useState } from 'react';
-import { data, minutesOnFoot, useMutation, useNearAlert, useQuery } from '../../api';
+import { data, minutesOnFoot, useMutation, useQuery } from '../../api';
 import type { EventCard, VenuePin } from '../../api/contract';
-import { NEARBY } from '../../config/business';
-import { location, open } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
 import { feel, Icon, Nazwa, Okno, pressOf, say, ZnakLokalu, zoom } from '../../kit';
@@ -52,30 +50,6 @@ function useKeep(pin: VenuePin): { on: boolean; toggle(): void } {
   };
 }
 
-/** The bell: the phone says it when the guest is close, as long as the app is open. The question of the system comes after ours. */
-function useBell(pin: VenuePin): { on: boolean; busy: boolean; toggle(): void } {
-  const t = useT(copy);
-  const { on, set } = useNearAlert(pin.id);
-  const [busy, setBusy] = useState(false);
-  const toggle = async () => {
-    if (on) {
-      feel('cofnij');
-      return void set(false);
-    }
-    const allowed = await location.permission().catch(() => null);
-    if (allowed === 'blocked') return void ((await sheets.ask('where', { off: true })) && open.settings());
-    if (allowed !== 'granted' && !(await sheets.ask('where', { off: false }))) return;
-    const now = await set(true);
-    feel(now === 'on' ? 'zatrzask' : 'opor');
-    say(now === 'on' ? t('nearOn', { name: pin.name }) : now === 'full' ? t('nearFull', { max: NEARBY.max }) : now === 'denied' ? t('nearDenied') : t('noSignal'));
-  };
-  return { on, busy, toggle: () => {
-    if (busy) return;
-    setBusy(true);
-    void toggle().finally(() => setBusy(false));
-  } };
-}
-
 /** The whole card is the way in. The buttons lie on it. */
 export function Card({ pin, distance, middle, small, width }: Props) {
   const t = useT(copy);
@@ -112,14 +86,13 @@ export function Card({ pin, distance, middle, small, width }: Props) {
 
 function Acts({ pin, distance, onEnter }: { pin: VenuePin; distance: number | null; onEnter(event: React.MouseEvent): void }) {
   const t = useT(copy);
+  const w = glossary[useLocale()];
   const keep = useKeep(pin);
-  const bell = useBell(pin);
   return (
     <div className="tuz-do">
-      <button type="button" className="tuz-go" data-press="" onClick={(event) => (feel('rosnie'), onEnter(event))}>{t('enter')}<Icon name="next" size={17} weight={2.8} /></button>
+      <button type="button" className="tuz-go" data-press="" onClick={(event) => (feel('rosnie'), onEnter(event))}>{t('enter')}</button>
       <button type="button" data-press="" aria-label={t('goTo', { name: pin.name })} onClick={() => (feel('dotyk'), sheets.open('way', { lat: pin.lat, lng: pin.lng, name: pin.name, distanceM: distance }))}><Icon name="route" size={19} weight={2.2} />{t('route')}</button>
-      <button type="button" data-press="" data-round="" aria-pressed={bell.on} data-busy={bell.busy || undefined} aria-label={t(bell.on ? 'nearStop' : 'nearStart', { name: pin.name })} onClick={bell.toggle}><Icon name="bell" size={20} weight={2.1} filled={bell.on} /></button>
-      <button type="button" data-press="" data-round="" aria-pressed={keep.on} aria-label={t(keep.on ? 'unsaveNamed' : 'saveNamed', { name: pin.name })} onClick={keep.toggle}><Icon name="bookmark" size={20} weight={2.1} filled={keep.on} /></button>
+      <button type="button" data-press="" aria-pressed={keep.on} aria-label={t(keep.on ? 'unsaveNamed' : 'saveNamed', { name: pin.name })} onClick={keep.toggle}><Icon name="bookmark" size={19} weight={2.2} filled={keep.on} />{keep.on ? w.terms.saved : w.buttons.save}</button>
     </div>
   );
 }
@@ -144,7 +117,7 @@ export function EventOn({ event: one, middle, small, width }: { event: EventCard
       </button>
       {small ? null : (
         <div className="tuz-do">
-          <button type="button" className="tuz-go" data-press="" onClick={(event) => (feel('rosnie'), enter(event))}>{t('see')}<Icon name="next" size={17} weight={2.8} /></button>
+          <button type="button" className="tuz-go" data-press="" onClick={(event) => (feel('rosnie'), enter(event))}>{t('see')}</button>
           <button type="button" data-press="" aria-label={t('goTo', { name: one.place.name })} onClick={() => (feel('dotyk'), sheets.open('way', { lat: one.place.lat, lng: one.place.lng, name: one.place.name, distanceM: null }))}><Icon name="route" size={19} weight={2.2} />{t('route')}</button>
         </div>
       )}

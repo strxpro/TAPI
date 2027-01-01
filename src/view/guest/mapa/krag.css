@@ -38,9 +38,6 @@
 .modes-ball circle { fill: var(--white); }
 .modes-ball path { fill: var(--full); }
 
-/* The list: a small tab beside the switch. */
-.map-list { flex: none; min-width: 50px; height: 50px; }
-
 /* ── a friend on the deck ── */
 .some-face { flex: none; align-self: center; display: grid; place-items: center; border-radius: 50%; box-shadow: 0 0 0 4px var(--white); margin: 0 14px 0 4px; }
 

@@ -42,10 +42,17 @@ for (const slug of TOWNS) {
         await h.tap(icon(/Zadzwoń|Chiama/));
         await expect.poll(() => opened(h).replace(/[^\d+]/g, ''), say('telefon')).toBe(place.phone.replace(/[^\d+]/g, ''));
       } else await expect(icon(/Zadzwoń|Chiama/), say('bez telefonu')).toHaveCount(0);
+      await h.tap(icon(/Więcej|Altro/));
+      await h.wait(450);
+      const site = h.page.getByRole('dialog').last().getByRole('button', { name: /^(Strona|Sito)$/ });
       if (place.website) {
-        await h.tap(icon(/Strona|Sito/));
+        await h.tap(site);
         await expect.poll(() => opened(h).replace(/\/$/, ''), say('strona')).toBe(place.website.replace(/\/$/, ''));
-      } else await expect(icon(/Strona|Sito/), say('bez strony')).toHaveCount(0);
+      } else {
+        await expect(site, say('bez strony')).toHaveCount(0);
+        await back(h);
+      }
+      await h.wait(450);
       await h.tap(icon(/Zapisz|Salva/));
       await expect.poll(async () => (await call(h, 'venues.get', { slug: place.key })).saved, say('zapis')).toBe(true);
       await h.tap(card.locator('.l-do button').first());

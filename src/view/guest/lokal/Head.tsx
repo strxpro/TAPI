@@ -10,7 +10,7 @@ import { glossary } from '../../i18n/glossary';
 import { Icon, IconButton, Nazwa, ZnakLokalu, zoom } from '../../kit';
 import { pressOf } from '../../kit/press';
 import { calm, clamp, lerp } from '../../motion';
-import { router, sheets } from '../../shell/app';
+import { router } from '../../shell/app';
 import { Halo, openStory } from '../miasto/Halo';
 import { useAlbum } from './album';
 import { copy } from './copy';
@@ -24,7 +24,7 @@ export const LOGO = { big: 80, small: 40 } as const;
 /** A long name takes more lines rather than smaller letters. Its room is the same at every size of text, so the letters are too. */
 const LONG = 58;
 /** From the left edge: under the name, and beside the way back. */
-const AT = { big: 20, small: 70 } as const;
+const AT = { big: 20, small: 78 } as const;
 
 /** Follows the page without rendering: the logo travels sideways and gets smaller, the bar turns to paper over the card. */
 function useTravel(box: RefObject<HTMLDivElement | null>, live: boolean) {
@@ -113,7 +113,7 @@ export function Head({ venue, box, travel }: { venue: Shown; box: RefObject<HTML
         <div>
           <IconButton icon="back" look="glass" label={w.buttons.back} onPress={() => void router.back()} />
           <div className="l-bar-name" aria-hidden="true" onClick={() => box.current?.scrollTo({ top: 0, behavior: calm() ? 'instant' : 'smooth' })}><Nazwa as="b" max={23} lines={2} height={46}>{venue.name}</Nazwa></div>
-          <IconButton icon="more" look="glass" label={t('more3')} onPress={() => sheets.open('venue-more', { venueId: venue.id })} />
+          {/* The page has the word „Zapisz” under the big buttons: up here the bookmark comes only when that has gone. */}
           <IconButton icon="bookmark" look="glass" on={on} label={t(on ? 'saved' : 'save')} onPress={keep} />
           <i /><i />
         </div>

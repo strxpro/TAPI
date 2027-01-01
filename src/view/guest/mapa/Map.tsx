@@ -351,9 +351,15 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
   };
   // Asked for from another screen. A place of another town takes the whole map there.
   useEffect(() => {
-    const { venueId } = params;
-    if (!venueId || !query.data) return;
+    const { venueId, kind } = params;
+    if ((!venueId && !kind) || !query.data) return;
     const done = () => router.setParams<'guest.map'>(entryKey, {});
+    const group = GROUPS.find(({ id }) => id === kind);
+    if (group) {
+      setMode('places');
+      change({ ...NO_FILTER, category: group.id });
+    }
+    if (!venueId) return done();
     if (all.some((pin) => pin.id === venueId)) {
       setMode('places');
       setFilter(NO_FILTER);
@@ -547,8 +553,8 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
           over={() => (
             <>
               <Modes mode={mode} onMode={roll} people={people.length} fresh={opening && mode !== 'ice'} />
-              <button type="button" className="map-list" data-press="" aria-label={t('list')} onClick={toList}><Icon name="up" size={18} weight={2.8} />{items.length ? <b>{items.length}</b> : null}</button>
-              <button type="button" className="map-round" data-press="" data-on={me ? '' : undefined} data-busy={locating || undefined} aria-label={t('show')} onClick={() => (feel('dotyk'), void locate())}><Icon name="near" size={22} weight={2.1} /></button>
+              <button type="button" className="map-list" data-press="" aria-label={t('list')} onClick={toList}><small>{t('list')}</small>{items.length ? <b>{items.length}</b> : null}</button>
+              <button type="button" className="map-round" data-press="" data-on={me ? '' : undefined} data-busy={locating || undefined} aria-label={t('show')} onClick={() => (feel('dotyk'), void locate())}><Icon name="near" size={19} weight={2.3} /><small>{t('me')}</small></button>
             </>
           )}
           deck={(pull) => (found && !note ? <Found discovery={discovery} tall={small ? 0 : tall - 20} small={small} onOpen={() => (feel('rosnie'), void uncovered())} /> : note ? <div className="deck-note" style={{ minHeight: small ? 0 : tall - 40 }}>{note}</div>
@@ -582,11 +588,11 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
           <div className="map-top">
             {extras ? <Sift extras={extras} onPress={() => void sift()} /> : null}
             <div ref={strips} onScroll={(event) => fade(event.currentTarget)} className="map-kinds" role="radiogroup" aria-label={t('category')}>
-              <button type="button" role="radio" data-press="" aria-checked={filter.category === 'all'} aria-label={t('all')} onClick={() => pick('all')}>{filter.category === 'all' ? <b>{t('all')}</b> : <Dots />}</button>
+              <button type="button" role="radio" data-press="" aria-checked={filter.category === 'all'} onClick={() => pick('all')}><b>{t('all')}</b></button>
               {kinds.map(({ id, hue, thing }) => (
-                <button key={id} type="button" role="radio" data-press="" aria-checked={filter.category === id} aria-label={o(id)} {...barwa(hue)} onClick={() => pick(id)}><Wycinek cut={thing} size={42} />{filter.category === id ? <b>{o(id)}</b> : null}</button>
+                <button key={id} type="button" role="radio" data-press="" aria-checked={filter.category === id} {...barwa(hue)} onClick={() => pick(id)}><Wycinek cut={thing} size={36} /><b>{o(id)}</b></button>
               ))}
-              <button type="button" role="radio" data-press="" aria-checked={isEvents} aria-label={t('events')} {...barwa('culture')} onClick={() => pick('events')}><Icon name="calendar" size={23} weight={2.2} />{isEvents ? <b>{t('events')}</b> : null}</button>
+              <button type="button" role="radio" data-press="" aria-checked={isEvents} {...barwa('culture')} onClick={() => pick('events')}><Icon name="calendar" size={22} weight={2.2} /><b>{t('events')}</b></button>
             </div>
           </div>
         ) : null}
@@ -604,7 +610,6 @@ function fade(row: HTMLElement): void {
   row.toggleAttribute('data-before', row.scrollLeft > 6);
   row.toggleAttribute('data-after', row.scrollLeft + row.clientWidth < row.scrollWidth - 6);
 }
-const Dots = () => <svg className="k-dots" viewBox="0 0 22 22" fill="currentColor" aria-hidden="true"><circle cx="6" cy="6" r="4" /><circle cx="16" cy="6" r="4" /><circle cx="6" cy="16" r="4" /><circle cx="16" cy="16" r="4" /></svg>;
 
 function Sift({ extras, onPress }: { extras: number; onPress(): void }) {
   const t = useT(copy);
