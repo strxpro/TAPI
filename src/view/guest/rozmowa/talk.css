@@ -238,6 +238,8 @@ button.t-older { border-radius: 22px; background: var(--surf); }
 .t-start { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 26px 20px 14px; text-align: center; }
 .t-start strong { font: 900 1.25rem/1.1 var(--font-head); letter-spacing: -0.03em; text-wrap: balance; }
 .t-start[data-empty] strong { font-size: 2rem; margin-top: 10px; overflow-wrap: anywhere; }
+/* A short phone: the sign and the name whole under the header, with the buttons in sight. */
+@media (max-height: 700px) { .t-start[data-empty] { padding-top: 10px; } .t-start[data-empty] > :first-child { zoom: .68; } .t-start[data-empty] strong { margin-top: 2px; font-size: 1.6rem; } .t-start[data-empty] > span { margin: 6px 0; } }
 .t-start p { max-width: 280px; margin: 0; font-weight: 600; text-wrap: balance; }
 .t-start small { font-size: var(--t-note); font-weight: 600; color: var(--sub); }
 .t-start > span:not(.t-pin) { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 12px 0; }

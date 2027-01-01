@@ -11,8 +11,8 @@ import { feel, say, useAct, type Act } from '../../kit';
 
 export const coming = defineCopy({
   pl: { tell: 'Daj znać: będę o {time}', knows: '{name} wie: {time}', knowsHere: '{name} wie, że jesteś', move: 'Zmień na {time}', never: 'Jednak nie idę', neverText: 'Jednak nie dam rady.', neverSaid: '{name} wie, że nie przyjdziesz' },
-  en: { tell: 'Let them know: there at {time}', knows: '{name} expects you at {time}', knowsHere: '{name} knows you’re there', move: 'Change to {time}', never: 'Not coming after all', neverText: 'I can’t make it after all.', neverSaid: '{name} knows you’re not coming' },
-  it: { tell: 'Avvisa: arrivo alle {time}', knows: '{name} ti aspetta alle {time}', knowsHere: '{name} sa che sei lì', move: 'Cambia: {time}', never: 'Non vengo più', neverText: 'Alla fine non ce la faccio.', neverSaid: '{name} sa che non vieni' },
+  en: { tell: 'Let them know: there at {time}', knows: '{name} knows: {time}', knowsHere: '{name} knows you’re there', move: 'Change to {time}', never: 'Not coming after all', neverText: 'I can’t make it after all.', neverSaid: '{name} knows you’re not coming' },
+  it: { tell: 'Avvisa: arrivo alle {time}', knows: '{name} lo sa: {time}', knowsHere: '{name} sa che sei lì', move: 'Cambia: {time}', never: 'Non vengo più', neverText: 'Alla fine non ce la faccio.', neverSaid: '{name} sa che non vieni' },
 });
 
 export interface Told {
