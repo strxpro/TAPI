@@ -2,7 +2,7 @@ import { expect, test } from './harness.mjs';
 
 const city = { now: '2027-01-05T13:00:00Z', boot: { start: 'recovered' } };
 const button = (h, name) => h.page.getByRole('button', { name });
-const email = (h) => h.page.getByRole('textbox', { name: 'E-mail' });
+const email = (h) => h.page.getByRole('textbox', { name: 'Twój e-mail' });
 const code = (h) => h.page.getByRole('textbox', { name: /6 cyfr/ });
 const dialog = (h) => h.page.getByRole('dialog');
 
@@ -35,43 +35,34 @@ async function toCode(h, address = 'ala@poczta.pl') {
   return text.replace(/\D/g, '');
 }
 
-/* ── the questions after the code, one on a screen ── */
-const joining = (h) => h.page.getByRole('dialog', { name: 'Zakładam konto' });
-const ask = (h, name) => joining(h).getByRole('heading', { name });
-/** The step stands still: only then a finger knows where things are. */
-async function still(h, step) {
-  await expect(h.page.locator(`.rj-ball[data-step=${step}]`)).toBeAttached({ timeout: 8000 });
-  await expect(h.page.locator('.rj-step')).toHaveCount(1);
+/* ── after the code: one page with the name, two ticks and the offers ── */
+const name = (h) => h.page.getByRole('textbox', { name: 'Imię' });
+const age = (h) => h.page.getByRole('checkbox', { name: 'Mam skończone 16 lat' });
+const terms = (h) => h.page.getByRole('checkbox', { name: 'Akceptuję regulamin' });
+const enter = (h) => button(h, 'Wchodzę');
+/** The page stands still: only then a finger knows where things are. */
+async function toPage(h, digits) {
+  if (digits) await code(h).fill(digits);
+  await expect(enter(h)).toBeVisible({ timeout: 8000 });
+  await h.wait(600);
 }
-const main = (h) => h.page.locator('.rj-foot .k-button').last();
-const next = (h) => h.tap(main(h));
-const terms = (h) => joining(h).getByRole('checkbox', { name: 'Akceptuję regulamin' });
-const ALL = ['name', 'surname', 'year', 'likes', 'town', 'heard', 'face', 'ticks'];
-
-/** Says only what has to be said and goes on with the button of the step. `seen(step)` is called on every one. */
-async function answer(h, { from = 'name', to = 'ticks', name = 'Ala', seen } = {}) {
-  for (const step of ALL.slice(ALL.indexOf(from), ALL.indexOf(to) + 1)) {
-    await still(h, step);
-    if (step === 'name') {
-      await h.tap('.rj-step input');
-      await h.page.keyboard.type(name);
-    }
-    if (step === 'year') {
-      await h.tap('.rj-lata-year input');
-      await h.page.keyboard.type('1990');
-      await h.page.keyboard.press('Enter');
-      await h.wait(600);
-    }
-    await seen?.(step);
-    if (step !== to) await next(h);
+/** Out from under the button at the bottom, as a thumb would pull it. */
+const middle = async (h, one) => {
+  await one.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await h.wait(150);
+};
+async function fillIn(h, who = 'Ala') {
+  if (who) await name(h).fill(who);
+  for (const one of [age(h), terms(h)]) {
+    await middle(h, one);
+    await h.tap(one);
   }
 }
-/** Nothing is ticked for anybody, and without the terms there is no way in. */
+/** Nothing is ticked for anybody. */
 async function nothingTicked(h) {
-  await expect(joining(h).getByRole('checkbox')).toHaveCount(1);
-  await expect(terms(h)).toHaveAttribute('aria-checked', 'false');
-  for (const one of await joining(h).getByRole('switch').all()) await expect(one).toHaveAttribute('aria-checked', 'false');
-  await expect(button(h, 'Wchodzę')).toBeDisabled();
+  await expect(h.page.getByRole('checkbox')).toHaveCount(2);
+  for (const one of [age(h), terms(h)]) await expect(one).toHaveAttribute('aria-checked', 'false');
+  await expect(dialog(h).getByRole('switch')).toHaveAttribute('aria-checked', 'false');
 }
 /** Every method the app asks the server for from now on. */
 const listen = (h) => h.page.evaluate(() => {
@@ -86,7 +77,7 @@ const toProfile = async (h) => {
   await h.wait(900);
 };
 
-test('G-WEJSCIE-03 G-WEJSCIE-07 G-WEJSCIE-09 od „Zapisz” przez kod, pytania i zgody z powrotem do „Zapisane”', city, async (h) => {
+test('G-WEJSCIE-03 G-WEJSCIE-07 G-WEJSCIE-09 od „Zapisz” przez kod i jedną stronę z imieniem z powrotem do „Zapisane”', city, async (h) => {
   const title = await toSignIn(h);
   await expect(dialog(h).getByRole('heading')).toHaveText('Zapisz na potem');
   // The two other ways in are there, and the demo says that they are not the real ones.
@@ -96,29 +87,27 @@ test('G-WEJSCIE-03 G-WEJSCIE-07 G-WEJSCIE-09 od „Zapisz” przez kod, pytania 
   const digits = await toCode(h);
   expect(digits).toHaveLength(6);
   // Pasted in one go, sent by itself with the sixth digit.
-  await code(h).fill(digits);
-  await still(h, 'name');
-  await expect(ask(h, 'Jak masz na imię?')).toBeVisible();
-  await expect(joining(h).getByLabel('Krok 1 z 9')).toBeVisible();
-  await expect(main(h)).toBeDisabled();
-  await listen(h);
-  await answer(h);
+  await toPage(h, digits);
+  await expect(dialog(h).getByRole('heading', { name: 'Jak masz na imię?' })).toBeVisible();
   await nothingTicked(h);
-  // A finger on the sleeping button changes nothing.
-  const { x, y, width, height } = await main(h).boundingBox();
-  await h.tap({ x: x + width / 2, y: y + height / 2 });
-  await h.wait(500);
-  await still(h, 'ticks');
+  await listen(h);
+  // The button is never asleep: it says what is missing, one thing at a time, and nothing is written.
+  await h.tap(enter(h));
+  await expect(h.page.getByText('Wpisz imię, najwyżej 40 znaków.')).toBeVisible();
+  await name(h).fill('Ala');
+  await h.tap(enter(h));
+  await expect(h.page.getByText('Zaznacz, że masz skończone 16 lat.')).toBeVisible();
+  await h.tap(age(h));
+  await h.tap(enter(h));
+  await expect(h.page.getByText('Zaznacz, że akceptujesz regulamin.')).toBeVisible();
   expect(await written(h)).toEqual([]);
   await h.tap(terms(h));
-  await expect(terms(h)).toHaveAttribute('aria-checked', 'true');
-  await h.tap(button(h, 'Wchodzę'));
-  await still(h, 'hello');
-  await expect(ask(h, /Ala/)).toBeVisible();
-  expect(await written(h)).toContain('profile.acceptTerms');
-  await next(h);
+  await expect(h.page.getByText('Zaznacz, że akceptujesz regulamin.')).toHaveCount(0);
+  await h.tap(enter(h));
   // Exactly where it began, and what was asked for is done.
   await expect(dialog(h)).toHaveCount(0, { timeout: 8000 });
+  await expect(h.page.getByText('Cześć, Ala. Punkty i kupony są już zapisywane.')).toBeVisible();
+  expect(await written(h)).toContain('profile.acceptTerms');
   await expect(event(h).getByRole('heading').first()).toHaveText(title);
   await expect(saved(h)).toHaveAttribute('aria-pressed', 'true');
   // The account is real: a cold start still knows it, and saving asks for nothing.
@@ -129,21 +118,14 @@ test('G-WEJSCIE-03 G-WEJSCIE-07 G-WEJSCIE-09 od „Zapisz” przez kod, pytania 
   await expect(dialog(h)).toHaveCount(0);
 });
 
-test('G-WEJSCIE-03 Google w pokazie: pyta tylko o to, czego brakuje, a za drugim razem o nic', city, async (h) => {
+test('G-WEJSCIE-03 Google w pokazie: imię już jest, a za drugim razem nie pyta o nic', city, async (h) => {
   const title = await toSignIn(h);
   await h.tap(button(h, 'Wejdź przez Google'));
-  // The name and the surname came with the account.
-  await still(h, 'year');
-  await expect(joining(h).getByLabel('Krok 1 z 7')).toBeVisible();
-  const steps = [];
-  await answer(h, { from: 'year', seen: (step) => steps.push(step) });
-  expect(steps).toEqual(['year', 'likes', 'town', 'heard', 'face', 'ticks']);
+  await toPage(h);
+  await expect(name(h)).toHaveValue('Ola');
   await nothingTicked(h);
-  await h.tap(terms(h));
-  await h.tap(button(h, 'Wchodzę'));
-  await still(h, 'hello');
-  await expect(ask(h, /Ola/)).toBeVisible();
-  await next(h);
+  await fillIn(h, null);
+  await h.tap(enter(h));
   await expect(dialog(h)).toHaveCount(0, { timeout: 8000 });
   await expect(event(h).getByRole('heading').first()).toHaveText(title);
   await expect(saved(h)).toHaveAttribute('aria-pressed', 'true');
@@ -166,7 +148,7 @@ test('G-WEJSCIE-03 Google w pokazie: pyta tylko o to, czego brakuje, a za drugim
   await h.tap(button(h, 'Wejdź przez Google'));
   await expect(h.page.getByRole('heading', { name: 'Ola', exact: true })).toBeVisible({ timeout: 8000 });
   await expect(email(h)).toHaveCount(0);
-  await expect(joining(h)).toHaveCount(0);
+  await expect(enter(h)).toHaveCount(0);
 });
 
 test('G-WEJSCIE-05 zły adres zostaje w pierwszym kroku, zły kod czyści pola jednym zdaniem', city, async (h) => {
@@ -185,33 +167,23 @@ test('G-WEJSCIE-05 zły adres zostaje w pierwszym kroku, zły kod czyści pola j
 
 test('G-WEJSCIE-08 regulamin i polityka otwierają się w środku i oddają to, co wpisane i zaznaczone', city, async (h) => {
   await toSignIn(h);
-  await code(h).fill(await toCode(h));
-  await answer(h);
-  const doc = h.page.locator('.rj-doc');
+  await toPage(h, await toCode(h));
+  await name(h).fill('Ala');
   // Read first, then agree: opening a document ticks nothing.
   for (const ticked of ['false', 'true']) {
     if (ticked === 'true') await h.tap(terms(h));
-    for (const open of ['Regulamin', 'Jak dbamy o Twoje dane']) {
-      await h.tap(joining(h).getByRole('button', { name: open }));
-      await expect(doc.getByText('W skrócie')).toBeVisible();
+    for (const open of [/^Czytaj/, 'Polityka prywatności']) {
+      const link = button(h, open);
+      await middle(h, link);
+      await h.tap(link);
+      await expect(h.page.getByText('W skrócie')).toBeVisible();
       await h.wait(400);
-      await h.tap(doc.getByRole('button', { name: 'Wróć' }));
-      await expect(doc).toHaveCount(0);
+      await h.tap(dialog(h).getByRole('button', { name: 'Wróć' }));
+      await expect(h.page.getByText('W skrócie')).toHaveCount(0);
       await expect(terms(h)).toHaveAttribute('aria-checked', ticked);
+      await expect(name(h)).toHaveValue('Ala');
     }
   }
-  // The phone's own „back” closes the document too, not the registration.
-  await h.tap(joining(h).getByRole('button', { name: 'Regulamin' }));
-  await expect(doc.getByText('W skrócie')).toBeVisible();
-  await h.emit('back', {});
-  await expect(doc).toHaveCount(0);
-  await still(h, 'ticks');
-  // All the way back to the first question: the answers are where they were.
-  for (const step of ALL.slice(0, -1).reverse()) {
-    await h.tap(joining(h).getByRole('button', { name: 'Wróć' }));
-    await still(h, step);
-  }
-  await expect(joining(h).getByRole('textbox')).toHaveValue('Ala');
 });
 
 test('G-WEJSCIE-05 bez sieci kod nie udaje, że poszedł', { ...city, allowErrors: true }, async (h) => {
@@ -231,15 +203,13 @@ test('G-WEJSCIE rezygnacja nic nie zapisuje', city, async (h) => {
   await expect(save(h)).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('G-WEJSCIE rezygnacja w połowie pytań nic nie zapisuje, a „Dokończ” wraca do tego samego pytania', city, async (h) => {
+test('G-WEJSCIE rezygnacja przy imieniu nic nie zapisuje, a „Dokończ” otwiera tę samą stronę z nagłówkiem', city, async (h) => {
   const title = await toSignIn(h);
-  await code(h).fill(await toCode(h));
-  await still(h, 'name');
+  await toPage(h, await toCode(h));
   await listen(h);
-  await answer(h, { to: 'heard' });
-  await h.tap(joining(h).getByRole('button', { name: 'Dokończę później' }));
+  await name(h).fill('Ala');
+  await h.emit('back', {});
   await expect(dialog(h)).toHaveCount(0, { timeout: 8000 });
-  await expect(h.page.getByText('Dokończysz, kiedy zechcesz. Odpowiedzi czekają w tym telefonie.')).toBeVisible();
   await expect(event(h).getByRole('heading').first()).toHaveText(title);
   await expect(save(h)).toHaveAttribute('aria-pressed', 'false');
   // Not a word of it has gone to the server, and nobody asks again by themselves.
@@ -251,20 +221,14 @@ test('G-WEJSCIE rezygnacja w połowie pytań nic nie zapisuje, a „Dokończ” 
   await h.restart('cold');
   await toProfile(h);
   await h.tap(button(h, 'Dokończ'));
-  await still(h, 'heard');
-  await expect(joining(h).getByLabel('Krok 6 z 9')).toBeVisible();
-  for (const step of ['town', 'likes', 'year', 'surname', 'name']) {
-    await h.emit('back', {});
-    await still(h, step);
-  }
-  await expect(joining(h).getByRole('textbox')).toHaveValue('Ala');
-  // On the first question the phone's „back” is the way out.
-  await h.emit('back', {});
-  await expect(joining(h)).toHaveCount(0);
-  await expect(button(h, 'Dokończ')).toBeVisible();
+  await toPage(h);
+  await expect(dialog(h).getByRole('heading', { name: 'Jak masz na imię?' })).toBeInViewport({ ratio: 1 });
+  await fillIn(h);
+  await h.tap(enter(h));
+  await expect(h.page.getByRole('heading', { name: 'Ala', exact: true })).toBeVisible({ timeout: 8000 });
 });
 
-test('G-WEJSCIE rezygnacja przy pierwszym starcie: znów „Siemka!”, a „Mam już konto” prowadzi prosto do pytania', { storage: { 'shell.siemka': null }, now: city.now }, async (h) => {
+test('G-WEJSCIE pierwszy start: z imienia da się zawrócić do „Siemka!”, a „Mam już konto” prowadzi prosto do niego', { storage: { 'shell.siemka': null }, now: city.now }, async (h) => {
   const door = h.page.locator('.ws-door').nth(1);
   const greeted = async () => {
     await expect(h.page.locator('.intro')).toHaveCount(0, { timeout: 8000 });
@@ -275,13 +239,18 @@ test('G-WEJSCIE rezygnacja przy pierwszym starcie: znów „Siemka!”, a „Mam
   await h.tap(door);
   await expect(email(h)).toBeVisible();
   await h.wait(700);
-  await code(h).fill(await toCode(h));
-  await answer(h, { to: 'surname' });
-  await h.tap(joining(h).getByRole('button', { name: 'Dokończę później' }));
+  await toPage(h, await toCode(h));
+  await h.emit('back', {});
   await greeted();
   await h.tap(door);
-  await still(h, 'surname');
-  await expect(joining(h).getByLabel('Krok 2 z 9')).toBeVisible();
+  await toPage(h);
+  await fillIn(h);
+  await h.tap(enter(h));
+  await expect(h.page.getByRole('heading', { name: 'Cześć, Ala' })).toBeVisible();
+  await h.wait(900);
+  await h.tap(button(h, 'Dalej'));
+  // A new person goes on to the three steps.
+  await expect(h.page.locator('.ws-guide')).toHaveAttribute('data-step', 'seek', { timeout: 8000 });
 });
 
 /** The whole button is on the screen, over the keyboard, and nothing lies on it. */
@@ -308,33 +277,26 @@ test('G-WEJSCIE-03 niski telefon: na każdym kroku przycisk widać w całości, 
   await expect(email(h)).toBeVisible();
   await h.wait(600);
   await whole(h, button(h, 'Wyślij kod'), { step: 'e-mail' });
-  const digits = await toCode(h);
-  await code(h).fill(digits);
-  const seen = [];
-  await answer(h, {
-    async seen(step) {
-      seen.push(step);
-      await whole(h, main(h), { step });
-      if (step !== 'name' && step !== 'surname') return;
-      await h.emit('keyboard', { height: 270, ms: 200 });
-      await h.wait(500);
-      await whole(h, main(h), { keyboard: 270, step: `${step} + keyboard` });
-      await h.emit('keyboard', { height: 0, ms: 200 });
-      await h.wait(500);
-    },
-  });
-  expect(seen).toEqual(ALL);
+  await toPage(h, await toCode(h));
+  await whole(h, enter(h), { step: 'name' });
+  await h.tap(name(h));
+  await h.emit('keyboard', { height: 270, ms: 200 });
+  await h.wait(500);
+  await whole(h, enter(h), { keyboard: 270, step: 'name + keyboard' });
+  await h.emit('keyboard', { height: 0, ms: 200 });
+  await h.wait(500);
   // Everything about the terms can be reached above the button.
-  for (const one of [terms(h), joining(h).getByRole('button', { name: 'Regulamin' }), joining(h).getByRole('button', { name: 'Jak dbamy o Twoje dane' }), joining(h).getByRole('switch')]) {
-    await one.scrollIntoViewIfNeeded();
+  for (const one of [age(h), terms(h), button(h, /^Czytaj/), button(h, 'Polityka prywatności'), dialog(h).getByRole('switch')]) {
+    await middle(h, one);
     await whole(h, one, { step: 'ticks' });
   }
-  await h.tap(terms(h));
-  await h.tap(button(h, 'Wchodzę'));
-  await still(h, 'hello');
-  await whole(h, main(h), { step: 'hello' });
-  await next(h);
-  await expect(joining(h)).toHaveCount(0, { timeout: 8000 });
+  await name(h).fill('Ala');
+  for (const one of [age(h), terms(h)]) {
+    await middle(h, one);
+    await h.tap(one);
+  }
+  await h.tap(enter(h));
+  await expect(enter(h)).toHaveCount(0, { timeout: 8000 });
   await expect(h.page.getByRole('heading', { name: 'Ala', exact: true })).toBeVisible();
 });
 
@@ -359,11 +321,11 @@ for (const [locale, hello, mine, ask1, doors] of [
     await h.page.keyboard.press('Enter');
     const digits = (await h.page.locator('.we-shown').textContent()).replace(/\D/g, '');
     await h.page.getByRole('textbox', { name: /6/ }).fill(digits);
-    await still(h, 'name');
-    await expect(h.page.getByRole('heading', { name: ask1 })).toBeVisible();
+    await expect(h.page.getByRole('heading', { name: ask1 })).toBeVisible({ timeout: 8000 });
+    await h.wait(900);
 
-    // Out of the questions, back to the greeting, and through its first door into the city.
-    await h.tap('.rj-out');
+    // Back to the greeting, and past it into the city.
+    await h.emit('back', {});
     await expect(h.page.getByRole('heading', { name: hello })).toBeVisible({ timeout: 8000 });
     await h.wait(900);
     await h.tap(h.page.locator('.ws-hi-skip'));

@@ -296,7 +296,7 @@ test('G-MIASTO-09 wydarzenie: godzina, miejsce, cena z danych, przypomnienie nap
   await expect.poll(() => h.calls('share').at(-1)?.params.url ?? '').toContain('/w/');
   // Without an account a plan has nowhere to go: it asks for one instead of pretending.
   await h.tap(h.page.locator('.ev-page').getByRole('button', { name: 'Do planu' }));
-  await expect(h.page.getByRole('textbox', { name: 'E-mail' })).toBeVisible();
+  await expect(h.page.getByRole('textbox', { name: 'Twój e-mail' })).toBeVisible();
 });
 
 test('W dwa szybkie dotknięcia otwierają jeden ekran i jedno „wstecz” wraca', city, async (h) => {

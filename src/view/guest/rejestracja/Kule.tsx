@@ -4,7 +4,7 @@
  *
  *   <Kule label="Co lubisz?" value={ids} onChange={setIds} />     fills its parent, which gives it a height
  */
-import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { InterestId } from '../../api/contract';
 import { INTERESTS } from '../../config/business';
 import { useFormat } from '../../i18n/core';
@@ -16,15 +16,10 @@ import { bend, CELLS, RADIUS, settle, wrap } from './kula';
 import { LIKES, Thing } from './rzeczy';
 import './kule.css';
 
-export interface KuleHandle {
-  /** 0 = everything in one point in the middle, 1 = the whole ball. `leaving`: only what was chosen flies there. */
-  draw(shown: number, leaving: boolean): void;
-}
 export interface KuleProps {
   value: readonly InterestId[];
   onChange(next: InterestId[]): void;
   label: string;
-  ref?: Ref<KuleHandle>;
 }
 /** A ball in front at its own size, px; everything else is `scale`. */
 const BASE = 132;
@@ -39,13 +34,12 @@ export function Kule(props: KuleProps) {
   return flat ? <Flat {...props} /> : <Globe {...props} />;
 }
 
-function Globe({ value, onChange, label, ref }: KuleProps) {
+function Globe({ value, onChange, label }: KuleProps) {
   const f = useFormat();
   const host = useRef<HTMLDivElement>(null);
   const globe = useRef<HTMLElement>(null);
   const balls = useRef<(HTMLButtonElement | null)[]>([]);
   const size = useRef({ step: 100, tall: 1, w: 0, h: 0 });
-  const open = useRef({ shown: 1, leaving: false });
   const chosen = useRef(value);
   chosen.current = value;
   const [at] = useState(() => ({ x: new Spring(0, SPRINGS.camera), y: new Spring(0, SPRINGS.camera), front: 0, silent: true }));
@@ -54,10 +48,9 @@ function Globe({ value, onChange, label, ref }: KuleProps) {
   const draw = useCallback(() => {
     const { step, tall, w, h } = size.current;
     if (!w) return;
-    const { shown, leaving } = open.current;
     let front = 0;
     let least = 9;
-    LIKES.forEach(({ id }, i) => {
+    LIKES.forEach((_, i) => {
       const el = balls.current[i];
       const own = springs[i];
       const cell = CELLS[i];
@@ -66,16 +59,7 @@ function Globe({ value, onChange, label, ref }: KuleProps) {
       const far = Math.hypot(flat.x, flat.y);
       if (far < least) [least, front] = [far, i];
       const seen = bend(flat);
-      const mine = chosen.current.includes(id);
-      let [out, grown] = [1, 1];
-      if (shown < 1) {
-        // The middle goes first, the edge last; on the way out what was not chosen is gone before the rest has started.
-        const own = leaving && !mine ? smooth(shown, 0.62, 1) : smooth(shown, far * 0.1, 0.62 + far * 0.15);
-        out = leaving && !mine ? 0.6 + 0.4 * own : own + (leaving ? 0 : Math.sin(own * Math.PI) * 0.16);
-        grown = leaving && !mine ? own : 0.2 + 0.8 * own;
-        if (shown <= 0.001) grown = 0;
-      }
-      const scale = seen.scale * grown * (1 + own.on.p * 0.1 * seen.scale - own.press.p * 0.1) * ((step * FILL) / BASE);
+      const scale = seen.scale * (1 + own.on.p * 0.1 * seen.scale - own.press.p * 0.1) * ((step * FILL) / BASE);
       if (scale < 0.035) {
         if (el.style.visibility !== 'hidden') el.style.visibility = 'hidden';
         return;
@@ -84,21 +68,14 @@ function Globe({ value, onChange, label, ref }: KuleProps) {
       // Whoever is nearer covers the one that goes behind the edge.
       const over = String(Math.round(seen.scale * 12) + (own.on.t ? 1 : 0));
       if (el.style.zIndex !== over) el.style.zIndex = over;
-      el.style.transform = `translate3d(${(w / 2 + seen.x * step * out - BASE / 2).toFixed(2)}px,${(h / 2 + seen.y * step * tall * out - BASE / 2).toFixed(2)}px,0) scale(${scale.toFixed(4)})`;
+      el.style.transform = `translate3d(${(w / 2 + seen.x * step - BASE / 2).toFixed(2)}px,${(h / 2 + seen.y * step * tall - BASE / 2).toFixed(2)}px,0) scale(${scale.toFixed(4)})`;
       el.style.setProperty('--say', smooth(seen.scale, 0.5, 0.72).toFixed(2));
     });
-    if (globe.current) globe.current.style.transform = `translate(-50%,-50%) scale(${(leaving ? smooth(shown, 0.4, 1) : smooth(shown, 0, 0.7)).toFixed(3)})`;
     if (front !== at.front) {
       at.front = front;
-      if (!at.silent && shown >= 1) feel(dragging.current ? 'przeskok' : 'szept');
+      if (!at.silent) feel(dragging.current ? 'przeskok' : 'szept');
     }
   }, [at, springs]);
-  useImperativeHandle(ref, () => ({
-    draw(shown, leaving) {
-      open.current = { shown, leaving };
-      draw();
-    },
-  }), [draw]);
 
   useLayoutEffect(() => {
     const el = host.current;
@@ -160,16 +137,14 @@ function Globe({ value, onChange, label, ref }: KuleProps) {
       goTo(at.x.p + sx * GOES_ON, at.y.p + sy * GOES_ON, sx, sy);
     },
   });
-  const flip = (i: number, tapped: boolean) => {
+  const flip = (i: number) => {
     const like = LIKES[i];
-    const cell = CELLS[i];
     const el = balls.current[i];
-    if (!like || !cell || !el) return;
+    if (!like || !el) return;
     const on = chosen.current.includes(like.id);
     feel(on ? 'cofnij' : 'klocek');
     if (!on) splash(host.current, el, like.hue);
     onChange(on ? chosen.current.filter((id) => id !== like.id) : [...chosen.current, like.id]);
-    if (tapped) toFront(i);
   };
   const toFront = (i: number) => {
     const cell = CELLS[i];
@@ -206,7 +181,7 @@ function Globe({ value, onChange, label, ref }: KuleProps) {
       <i ref={globe} className="kule-globe" />
       {LIKES.map(({ id, hue, thing }, i) => (
         <button key={id} ref={(el) => { balls.current[i] = el; }} type="button" role="checkbox" aria-checked={value.includes(id)} aria-label={f.pick(INTERESTS[id].name)} className="kule-ball" {...barwa(hue)}
-          onClick={(event) => flip(i, event.detail > 0)} onFocus={(event) => { if (event.currentTarget.matches(':focus-visible')) toFront(i); }}>
+          onClick={() => flip(i)} onFocus={(event) => { if (event.currentTarget.matches(':focus-visible')) toFront(i); }}>
           <Face name={f.pick(INTERESTS[id].name)} thing={thing} />
         </button>
       ))}

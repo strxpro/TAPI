@@ -2,8 +2,8 @@
 .sheet-room { --find-row: 0px; position: absolute; inset: 0; z-index: 5; }
 [data-frame=guest] > .sheet-room { --find-row: calc(56px + var(--mark-row, 0px) + var(--strip-row, 0px)); }
 [data-frame=guest] > .sheet-room[data-asks], html[data-typing] .sheet-room.sheet-room { --find-row: 0px; }
-/* A light mist, never ink: ink over lime is olive and over sky a cold teal. */
-.scrim { position: absolute; inset: 0; background: var(--l, color-mix(in srgb, var(--white) 56%, transparent)) var(--d, color-mix(in srgb, var(--paper) 62%, transparent)); }
+/* By day a light mist, never ink: ink over lime is olive and over sky a cold teal. By night the room behind goes dark, and a thin line shows where the sheet ends. */
+.scrim { position: absolute; inset: 0; background: var(--l, color-mix(in srgb, var(--white) 56%, transparent)) var(--d, color-mix(in srgb, var(--black) 64%, transparent)); }
 /* What lies under a sheet that is leaving can be touched at once. */
 .sheet-room[data-leaving] .scrim { pointer-events: none; }
 .sheet-lift {
@@ -30,6 +30,7 @@
   width: 100%;
   max-height: calc(100% - max(0px, var(--kb, 0px) + 8px - var(--low)));
   border-radius: var(--r-sheet);
+  box-shadow: var(--l, 0 0) var(--d, 0 0 0 1.5px var(--hair));
   background: var(--paper);
   color: var(--ink);
   display: flex;

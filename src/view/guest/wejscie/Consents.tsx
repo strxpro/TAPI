@@ -1,5 +1,5 @@
 /**
- * The last step for a new person, and the only one when the terms have changed: the name, the age, the terms.
+ * All that a new account needs, on one page: the name, the age, the terms. When the terms have changed, only the terms.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { suggestedName } from '../../api';
@@ -33,14 +33,14 @@ export function Consents({ session, onDone, intro }: { session: Session; onDone(
     <>
       {doc ? <Doc id={doc} onBack={() => setDoc(null)} /> : null}
       {/* It stays: what was ticked and typed is there after reading. */}
-      <form ref={form} className="we" hidden={doc !== null} noValidate onSubmit={(event) => { event.preventDefault(); if (ticks.ready) void send(); }}>
+      <form ref={form} className="we" hidden={doc !== null} noValidate onSubmit={(event) => { event.preventDefault(); void send(); }}>
         {intro ?? <SheetHead title={s('nameAsk')} />}
         {known ? null : (
           <Live label={t('name')} sample={s('nameSample')} value={name} onChange={(value) => { setName(value); setWrong(null); }} autoComplete="given-name" autoCapitalize="words" enterKeyHint="next" maxLength={NAME_MOST}
-            error={wrong ?? ticks.nameError} hint={t('nameHint')} room="96px" most={84} focus="sheet" />
+            error={wrong ?? ticks.nameError} hint={t('nameHint')} room="clamp(54px, 12vh, 96px)" most={84} focus="sheet" />
         )}
         {ticks.fields}
-        <div className="sheet-foot"><Button onPress={() => void send()} busy={ticks.busy} disabled={!ticks.ready}>{known ? t('accept') : t('enter')}</Button></div>
+        <div className="sheet-foot"><Button onPress={() => void send()} busy={ticks.busy}>{known ? t('accept') : t('enter')}</Button></div>
       </form>
     </>
   );

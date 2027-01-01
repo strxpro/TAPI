@@ -8,7 +8,7 @@ import { Button, feel, Pasek, Person, say } from '../../kit';
 import { gate, router, sheets, useAccess } from '../../shell/app';
 import type { CardProps } from '../../shell/cards';
 import { Logo } from '../../shell/Logo';
-import { showSteps, showWelcome } from '../../shell/Welcome';
+import { showWelcome } from '../../shell/Welcome';
 import { barwa } from '../../theme';
 import { Going, Outside } from '../ja/parts';
 import { copy, LANGUAGE_NAMES } from './copy';
@@ -53,7 +53,6 @@ export default function Settings({ session, active, close }: CardProps) {
       <Group title={t('help')} hue={232} part="help">
         <Row icon="info" hue={172} sub={t('helpText')} onPress={(press) => router.push('guest.help', {}, press)}>{t('help')}</Row>
         <Row icon="spark" hue={37} sub={t('helloText')} onPress={() => { close(); showWelcome(); }}>{t('hello')}</Row>
-        <Row icon="pin" hue={92} sub={t('firstStepsText')} onPress={() => { close(); showSteps(); }}>{t('firstSteps')}</Row>
         {ready ? <Row icon="people" hue={293} sub={t('inviteText')} onPress={() => sheets.open('crew-invite', { kind: 'friend' })}>{t('invite')}</Row> : null}
         {manyWorlds ? <Row icon="swap" hue={78} sub={t('worldsText')} onPress={() => sheets.open('worlds')}>{t('worlds')}</Row> : null}
         <Row icon="doc" hue={250} onPress={() => sheets.open('legal', { doc: 'terms' })}>{t('terms')}</Row>

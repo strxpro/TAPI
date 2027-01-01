@@ -51,6 +51,8 @@
   .sheet .we-ways { gap: 6px; }
   .sheet .we-or { display: none; }
   .sheet .we-ways-row button { min-height: 50px; }
+  .sheet .we .k-sheethead p { font-size: var(--t-small); }
+  .sheet .we-ways + .we-small { margin-top: 0; }
   .sheet .we-code-tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
   .sheet .we-code-tiles > i { --tile: 68px; border-radius: var(--r-small); }
   .sheet .we-code-ok { scale: 0.72; }

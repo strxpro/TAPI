@@ -4,6 +4,7 @@
 .we > .k-sheethead { padding-bottom: 2px; }
 .we .k-sheethead .k-textbutton { display: inline-flex; margin: -12px 0; padding-inline: 0; }
 .we-small { font-size: 0.90625rem; font-weight: 600; line-height: 1.4; text-align: center; text-wrap: pretty; }
+.we-more { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 22px; }
 .we-small .k-textbutton { display: inline-flex; margin: -12px 0; padding-inline: 2px; }
 /* Over everything, the menu too. The sheet it came from is only waiting for the answer. */
 .we-join { position: absolute; z-index: 20; inset: 0; overflow: hidden; }
@@ -44,3 +45,7 @@
 .we-doc dd { margin: 0 0 8px; }
 .we-doc a { color: var(--acct); }
 @media (prefers-reduced-motion: reduce) { .we-tick > i > svg { animation: none; } }
+@media (max-height: 700px) {
+  .we-tick { min-height: 54px; padding-block: 5px; font-size: 1rem; }
+  .we-tick > i { scale: 0.8; margin: -4px; }
+}

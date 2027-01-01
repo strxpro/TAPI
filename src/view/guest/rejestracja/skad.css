@@ -1,0 +1,12 @@
+/* Six tiles, one question. */
+.sd { display: flex; flex-direction: column; gap: 12px; }
+.sd > .k-textbutton { align-self: center; }
+.sd-ways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: clamp(104px, 17vh, 142px); gap: 10px; }
+.sd-ways > button { position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden; padding: 13px 14px; border-radius: var(--r-card); background: var(--full); color: var(--onfull); text-align: left; transition: transform 220ms var(--ease-spring); }
+.sd-ways > button:active { transform: scale(0.97); transition-duration: var(--press); }
+.sd-ways b { font: 900 clamp(21px, 6.6vw, 28px)/1 var(--font-head); letter-spacing: -0.03em; overflow-wrap: anywhere; }
+.sd-ways small { max-width: 62%; margin-top: 4px; font-size: 0.875rem; font-weight: 680; line-height: 1.15; text-wrap: balance; }
+.sd-thing { position: absolute; right: 8px; bottom: 8px; transform: scale(0.82); transform-origin: 100% 100%; transition: transform 320ms var(--ease-spring); }
+.sd-thing[data-from=venue] { right: -4px; bottom: -26px; }
+.sd-ways > button:active .sd-thing { transform: scale(0.92) rotate(-6deg); }
+@media (prefers-reduced-motion: reduce) { .sd-ways > button, .sd-thing { transition: none; } }

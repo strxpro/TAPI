@@ -1,13 +1,11 @@
-/** The first evening with the app: a greeting, eight steps to play with, and the city through the pin. The account is a door, not a wall. */
+/** The first evening with the app: a greeting, three steps to play with, and the city through the pin. The account is a door, not a wall. */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Session } from '../../../api/contract';
-import { feel, PIN, say, windowPath, type Box } from '../../../kit';
+import { feel, PIN, windowPath, type Box } from '../../../kit';
 import { calm, lerp, onDraw, smooth, Spring } from '../../../motion';
-import { useT } from '../../../i18n/core';
-import { gate, router, worlds } from '../../../shell/app';
+import { router, worlds } from '../../../shell/app';
 import { barwa } from '../../../theme';
 import { Account } from './Account';
-import { finish } from './copy';
 import { Guide } from './Guide';
 import type { Flight, Spot } from './held';
 import { DOOR_HUE, Hi, type Door } from './Hi';
@@ -26,11 +24,10 @@ async function toVenue(venueId?: string): Promise<void> {
 }
 
 export default function Start({ session, onEnd }: StartProps) {
-  const t = useT(finish);
   const box = useRef<HTMLDivElement>(null);
   const [part, setPart] = useState<'hi' | 'guide'>('hi');
   const [door, setDoor] = useState<Door | null>(null);
-  const [inside, setInside] = useState<'have' | 'biz' | null>(null);
+  const [inside, setInside] = useState<'have' | 'new' | 'biz' | null>(null);
   /** Every return to the greeting is a new one: the pin falls again. */
   const [visit, setVisit] = useState(0);
   /** The ice cream between the greeting and the guide: it is the same one, and it flies. */
@@ -73,7 +70,6 @@ export default function Start({ session, onEnd }: StartProps) {
     });
     p.to(0);
   }, [onEnd]);
-  const asGuest = () => { if (!name) say(t('guest'), { action: t('signIn'), undo: () => void gate.ask('account'), at: 'bottom' }); };
 
   const greet = useCallback((from: Flight | null = null) => {
     setThing(from);
@@ -94,12 +90,13 @@ export default function Start({ session, onEnd }: StartProps) {
   };
   return (
     <div ref={box} className="ws" tabIndex={-1}>
-      {part === 'hi' ? <Hi key={visit} name={name} open={door} back={thing} onPick={pick} onSkip={(from) => leave(from, asGuest)} />
-        : <Guide thing={thing} onEnd={(from) => leave(from, () => say(t('bye'), { at: 'bottom' }), true)} onLeave={(from) => leave(from, asGuest)} onBackOut={(from) => { feel('cofnij'); greet(onGlass(from)); }} />}
+      {part === 'hi' ? <Hi key={visit} name={name} open={door} back={thing} onPick={pick} onSkip={leave} />
+        : <Guide thing={thing} onEnd={(from) => leave(from, undefined, true)} onLeave={leave} onAccount={name ? undefined : () => setInside('new')} onBackOut={(from) => { feel('cofnij'); greet(onGlass(from)); }} />}
       {inside ? (
-        <div className="ws-layer ws-inside" {...barwa(DOOR_HUE[inside])}><Account kind={inside} onBackOut={() => greet()} onDone={({ isNew, biz, venueId }) => {
+        <div className="ws-layer ws-inside" {...barwa(DOOR_HUE[inside === 'new' ? 'have' : inside])}><Account kind={inside} onBackOut={() => (inside === 'new' ? setInside(null) : greet())} onDone={({ isNew, biz, venueId }) => {
           if (biz) return leave(null, () => void toVenue(venueId));
-          // The registration has already said hello and „Zaczynajmy”.
+          // From the end of the guide there is only the city left.
+          if (inside === 'new') return leave(null);
           if (isNew) {
             setInside(null);
             setDoor(null);

@@ -1,15 +1,14 @@
 /** Coming in, the same in the sheet and on the whole screen: e-mail, six figures, and for a new person two ticks. */
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { isApiError, useCountdown, useMutation, useProblem, useProviders, useQuery, useSignIn } from '../../api';
 import type { Session } from '../../api/contract';
-import { Button, feel, Icon, say, SwitchRow, TextButton } from '../../kit';
-import { TEXT } from '../../config/business';
+import { Button, feel, Field, Icon, say, shake, SwitchRow, TextButton } from '../../kit';
+import { LIMITS, TEXT } from '../../config/business';
 import { calm } from '../../motion';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { CONSENTS, DOC_NAMES, type DocId } from '../../legal';
 import { Code } from './Code';
 import { copy } from './copy';
-import { Live } from './Live';
 
 /** Only what is surely not an address; the rest is decided by the letter that arrives. */
 const looksRight = (email: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$/.test(email);
@@ -74,11 +73,12 @@ export function useEntry() {
 }
 export type Entry = ReturnType<typeof useEntry>;
 
-export function MailField({ by, sample, room, most, focus }: { by: Entry; sample: string; room?: string; most?: number; focus?: 'sheet' | 'now' | undefined }) {
+export function MailField({ by, focus }: { by: Entry; focus?: 'sheet' | undefined }) {
   const t = useT(copy);
   return (
-    <Live label={t('email')} mail sample={sample} value={by.email} onChange={by.type} error={by.mailError} focus={focus} {...(room && { room })} {...(most && { most })}
-      type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="send" />
+    <Field look="word" label={t('email')} value={by.email} onChange={by.type} error={by.mailError} data-autofocus={focus === 'sheet' ? '' : undefined}
+      // A field of the type "email" keeps its caret for itself. The keyboard comes from `inputMode`, the filling in from `autoComplete`.
+      type="text" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="send" />
   );
 }
 
@@ -105,13 +105,14 @@ export function SentTo({ by, onChange }: { by: Entry; onChange?: () => void }) {
   return <>{t('sentTo', { email: by.entry.email })} <TextButton onPress={() => { by.setCode(''); by.entry.change(); onChange?.(); }}>{t('change')}</TextButton></>;
 }
 
-function Tick({ checked, onChange, children }: { checked: boolean; onChange(value: boolean): void; children: string }) {
+function Tick({ id, checked, onChange, missed, children }: { id: Tickable; checked: boolean; onChange(value: boolean): void; missed: boolean; children: string }) {
   return (
-    <button type="button" role="checkbox" aria-checked={checked} className="we-tick" data-press="" onClick={() => { feel(checked ? 'cofnij' : 'zatrzask'); onChange(!checked); }}>
+    <button type="button" role="checkbox" aria-checked={checked} aria-invalid={missed || undefined} aria-describedby={missed ? 'we-missed' : undefined} className="we-tick" data-tick={id} data-press="" onClick={() => { feel(checked ? 'cofnij' : 'zatrzask'); onChange(!checked); }}>
       <i>{checked ? <Icon name="check" size={24} weight={3.4} /> : null}</i><span>{children}</span>
     </button>
   );
 }
+type Tickable = 'age' | 'terms';
 
 /** The age, the terms, and apart from them the offers. Nothing is ticked in advance; saying no to offers costs nothing. */
 export function useTicks(session: Session | undefined, onDoc: (id: DocId) => void) {
@@ -121,6 +122,10 @@ export function useTicks(session: Session | undefined, onDoc: (id: DocId) => voi
   const [age, setAge] = useState(false);
   const [terms, setTerms] = useState(false);
   const [offers, setOffers] = useState(session?.me?.offersConsent ?? false);
+  /** The button was pressed without this one: it says so itself. */
+  const [missed, setMissed] = useState<Tickable | null>(null);
+  const [how, setHow] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
   const accept = useMutation('profile.acceptTerms');
   const problem = useProblem(accept.error);
   const labelOf = (id: 'terms' | 'age' | 'offers') => {
@@ -129,23 +134,38 @@ export function useTicks(session: Session | undefined, onDoc: (id: DocId) => voi
   };
   const fields: ReactNode = (
     <>
-      <div className="we-ticks">
-        <Tick checked={age} onChange={setAge}>{labelOf('age')}</Tick>
+      <div ref={box} className="we-ticks">
+        <Tick id="age" checked={age} missed={missed === 'age'} onChange={(on) => { setAge(on); setMissed(null); }}>{labelOf('age')}</Tick>
+        {missed === 'age' ? <p id="we-missed" className="we-note" role="alert">{t('ageMissed', { age: LIMITS.minAge })}</p> : null}
         <div className="we-pair">
-          <Tick checked={terms} onChange={setTerms}>{labelOf('terms')}</Tick>
+          <Tick id="terms" checked={terms} missed={missed === 'terms'} onChange={(on) => { setTerms(on); setMissed(null); }}>{labelOf('terms')}</Tick>
           <TextButton label={`${t('read')}: ${f.pick(DOC_NAMES.terms)}`} onPress={() => onDoc('terms')}>{t('read')}</TextButton>
         </div>
+        {missed === 'terms' ? <p id="we-missed" className="we-note" role="alert">{t('termsMissed')}</p> : null}
       </div>
-      <SwitchRow value={offers} onChange={setOffers} sub={<>{CONSENTS.offers.detail ? f.pick(CONSENTS.offers.detail) : ''} {t('optional')}</>}>{labelOf('offers')}</SwitchRow>
+      <SwitchRow value={offers} onChange={setOffers} sub={t('offersShort', { count: LIMITS.broadcastsPerWeek })}>{labelOf('offers')}</SwitchRow>
       {problem && !problem.fields.name ? <p className="we-note" role="alert">{isApiError(accept.error, 'conflict') ? t('changed') : `${problem.title}. ${problem.body}`}</p> : null}
-      <p className="we-small"><TextButton onPress={() => onDoc('privacy')}>{t('privacy')}</TextButton></p>
+      <p className="we-small we-more">
+        {how ? null : <TextButton onPress={() => setHow(true)}>{t('offersHow')}</TextButton>}
+        <TextButton onPress={() => onDoc('privacy')}>{t('privacy')}</TextButton>
+      </p>
+      {how && CONSENTS.offers.detail ? <p className="we-small k-rise">{f.pick(CONSENTS.offers.detail)}</p> : null}
     </>
   );
   return {
-    fields, ready: age && terms, busy: accept.busy, nameError: problem?.fields.name,
+    fields, busy: accept.busy, nameError: problem?.fields.name,
     /** `name`: only for somebody who has none yet. */
     async send(name: string | null): Promise<boolean> {
-      if (!session || !age || !terms) return false;
+      const lacks: Tickable | null = !age ? 'age' : !terms ? 'terms' : null;
+      if (lacks) {
+        feel('odmowa');
+        setMissed(lacks);
+        const row = box.current?.querySelector<HTMLElement>(`[data-tick=${lacks}]`) ?? null;
+        row?.scrollIntoView({ block: 'nearest' });
+        shake(row);
+        return false;
+      }
+      if (!session) return false;
       const done = await accept.run({ version: session.terms.guest, ...(name && { name }), age16: true, offersConsent: offers, locale });
       if (!done.ok && isApiError(done.error, 'conflict')) setTerms(false);
       if (done.ok) feel('zgoda');

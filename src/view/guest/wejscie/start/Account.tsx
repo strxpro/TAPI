@@ -4,12 +4,11 @@ import { data, suggestedName } from '../../../api';
 import { emptyDraft, keepDraft } from '../../../biz/start/draft';
 import { onBack } from '../../../feel/bridge';
 import { useT } from '../../../i18n/core';
-import { Button, feel, Icon, Nazwa, Problem, say, Wait, zoom, type Box } from '../../../kit';
+import { Button, feel, Nazwa, PIN, Problem, say, Wait, zoom, type Box } from '../../../kit';
 import type { DocId } from '../../../legal';
 import { barwa } from '../../../theme';
 import { copy } from '../copy';
 import { cleanName, CodeFields, MailField, NAME_MOST, SentTo, useEntry, useTicks } from '../entry';
-import { pinOn, readyToJoin } from '../Join';
 import { Live } from '../Live';
 import { Ways } from '../Ways';
 import { burst } from './burst';
@@ -19,15 +18,22 @@ import { Opening } from './Opening';
 import { Step } from './Step';
 import { VenueAsk, type Mine } from './Venue';
 
-/** What a new person is asked after the code: a pack of its own, it knows by itself what is missing. */
-const Rejestracja = lazy(() => import('../../rejestracja/Rejestracja'));
 const Doc = lazy(() => import('../Doc').then(({ Doc: found }) => ({ default: found })));
 
-type Kind = 'have' | 'biz';
-type Name = 'venue' | 'mail' | 'code' | 'wait' | 'join' | 'name' | 'ticks' | 'hello';
-const HUES: Record<Name, number | null> = { venue: null, mail: null, code: 293, wait: 293, join: 92, name: 37, ticks: 232, hello: 92 };
+type Kind = 'have' | 'new' | 'biz';
+type Name = 'venue' | 'mail' | 'code' | 'wait' | 'name' | 'hello';
+const HUES: Record<Name, number | null> = { venue: null, mail: null, code: 293, wait: 293, name: 37, hello: 92 };
 /** Where the phone's "back" leads. Not there: nowhere, the step before is over for good. */
-const BEFORE: Partial<Record<Name, Name>> = { code: 'mail', ticks: 'name' };
+const BEFORE: Partial<Record<Name, Name>> = { code: 'mail' };
+
+/** A small pin in the middle of `el`, in the corner of the frame of the app. */
+function pinOn(el: Element | null | undefined, room: Element | null | undefined): Box | null {
+  const box = el?.getBoundingClientRect();
+  const frame = room?.getBoundingClientRect();
+  if (!box || !frame || !box.width) return null;
+  const w = 58;
+  return { x: box.left - frame.left + box.width / 2 - w / 2, y: box.top - frame.top + box.height / 2 - (w * PIN) / 2, w, h: w * PIN };
+}
 
 export interface AccountProps {
   kind: Kind;
@@ -44,13 +50,15 @@ export function Account({ kind, onBackOut, onDone }: AccountProps) {
   const { entry, session, me } = by;
   const box = useRef<HTMLDivElement>(null);
   const [{ at, under, from }, setAt] = useState<{ at: Name; under: Name | null; from: Box | null }>(() => (
-    // Somebody who left the questions half-way is known already: straight back to them.
-    { at: kind === 'biz' ? 'venue' : data.lack() === 'terms' ? 'join' : 'mail', under: null, from: null }));
+    // Somebody who left half-way is known already: straight to what is missing.
+    { at: kind === 'biz' ? 'venue' : data.lack() === 'terms' ? 'wait' : 'mail', under: null, from: null }));
   const [venueName, setVenueName] = useState('');
   const [mine, setMine] = useState<Mine | null>(null);
   const [name, setName] = useState('');
   const [nameWrong, setNameWrong] = useState<string | null>(null);
   const [isNew, setIsNew] = useState(false);
+  /** Has a name already: only the terms are new. */
+  const [known, setKnown] = useState(false);
   const [doc, setDoc] = useState<DocId | null>(null);
   const ticks = useTicks(session.data, setDoc);
 
@@ -63,7 +71,7 @@ export function Account({ kind, onBackOut, onDone }: AccountProps) {
     feel('cofnij');
     if (at === 'code') by.setCode('');
     if (at === 'mail' && kind === 'biz') return setAt({ at: 'venue', under: null, from: null });
-    if (at === 'mail' || at === 'venue') return onBackOut();
+    if (at === 'mail' || at === 'venue' || at === 'name') return onBackOut();
     const to = BEFORE[at];
     if (at === 'code') entry.change();
     if (to) setAt({ at: to, under: null, from: null });
@@ -73,9 +81,7 @@ export function Account({ kind, onBackOut, onDone }: AccountProps) {
   useEffect(() => onBack(() => latest.current()), []);
 
   const send = async () => {
-    if (!(await by.send())) return;
-    go('code');
-    if (kind === 'have') void readyToJoin().catch(() => undefined);
+    if (await by.send()) go('code');
   };
   /** The code was right. Who it is comes with the session. */
   const settled = useRef(false);
@@ -87,22 +93,17 @@ export function Account({ kind, onBackOut, onDone }: AccountProps) {
     settled.current = true;
     if (me.termsAccepted) return kind === 'biz' ? go('hello') : end();
     setIsNew(true);
-    // Whoever comes to run a venue says only their name: the questions of a guest can wait.
-    if (kind === 'have') return go('join');
+    setKnown(Boolean(me.name));
     setName(me.name || suggestedName());
     go('name');
   }, [at, me, go, kind, right]);
-  const toTicks = () => {
+  const enter = async () => {
     const clean = cleanName(name);
-    if (!clean || clean.length > NAME_MOST) {
+    if (!known && (!clean || clean.length > NAME_MOST)) {
       feel('odmowa');
       return setNameWrong(t('nameWrong', { max: NAME_MOST }));
     }
-    go('ticks');
-  };
-  const enter = async () => {
-    if (await ticks.send(me?.name ? null : cleanName(name))) go('hello');
-    else if (ticks.nameError) setAt({ at: 'name', under: null, from: null });
+    if (await ticks.send(known ? null : clean)) go('hello');
   };
 
   /** What was found before signing in is checked again now: somebody may run it already. */
@@ -134,10 +135,10 @@ export function Account({ kind, onBackOut, onDone }: AccountProps) {
         return <VenueAsk value={venueName} onType={setVenueName} onBack={back} onMine={(next) => { setMine(next); go('mail'); }} />;
       case 'mail':
         return (
-          <Step ask={s(kind === 'have' ? 'mailHave' : 'mailBiz')} onBack={back} onSubmit={() => void send()}
+          <Step ask={s(kind === 'have' ? 'mailHave' : kind === 'new' ? 'mailNew' : 'mailBiz')} onBack={back} onSubmit={() => void send()}
             sub={kind === 'biz' && mine ? s(mine.id ? 'mailBizSub' : 'mailBizNew', { name: mine.name }) : undefined}
             foot={<Button busy={entry.busy === 'send'} onPress={() => void send()}>{t('send')}</Button>}>
-            <MailField by={by} sample={s('mailSample')} room="clamp(120px, 22vh, 190px)" most={84} />
+            <MailField by={by} />
             <Ways ways={by.ways} onIn={() => go('wait')} />
           </Step>
         );
@@ -155,21 +156,16 @@ export function Account({ kind, onBackOut, onDone }: AccountProps) {
         );
       case 'name':
         return (
-          <Step ask={s('nameAsk')} onSubmit={toTicks} foot={<Button arrow onPress={toTicks}>{s('go')}</Button>}>
-            <Live label={t('name')} sample={s('nameSample')} value={name} onChange={(value) => { setName(value); setNameWrong(null); }} focus="now" room="clamp(120px, 24vh, 210px)" most={150} maxLength={NAME_MOST}
-              autoComplete="given-name" autoCapitalize="words" autoCorrect="off" enterKeyHint="next" error={nameWrong ?? ticks.nameError} hint={t('nameHint')} />
-          </Step>
-        );
-      case 'ticks':
-        return (
-          <Step ask={s('termsAsk')} onBack={back} onSubmit={() => void enter()} foot={<Button busy={ticks.busy} disabled={!ticks.ready} onPress={() => void enter()}>{t('enter')}</Button>}>
+          <Step ask={known ? t('newTerms') : s('nameAsk')} sub={known ? t('newTermsText') : undefined} onBack={back} onSubmit={() => void enter()} foot={<Button busy={ticks.busy} onPress={() => void enter()}>{t('enter')}</Button>}>
+            {known ? null : (
+              <Live label={t('name')} sample={s('nameSample')} value={name} onChange={(value) => { setName(value); setNameWrong(null); }} focus="now" room="clamp(70px, 14vh, 120px)" most={104} maxLength={NAME_MOST}
+                autoComplete="given-name" autoCapitalize="words" autoCorrect="off" enterKeyHint="done" error={nameWrong ?? ticks.nameError} hint={t('nameHint')} />
+            )}
             {ticks.fields}
           </Step>
         );
       case 'hello':
-        return <Hello name={me?.name || cleanName(name)} isNew={isNew} busy={handing} onNext={() => void toVenue()} biz={kind === 'biz'} />;
-      case 'join':
-        return null;
+        return <Hello name={me?.name || cleanName(name)} isNew={isNew} busy={handing} onNext={() => (kind === 'biz' ? void toVenue() : end())} kind={kind} />;
     }
   };
   const shown = under && under !== at ? [under, at] : [at];
@@ -177,11 +173,7 @@ export function Account({ kind, onBackOut, onDone }: AccountProps) {
     <div ref={box} className="ws-account" role="dialog" aria-modal="true" aria-label={t('hello')}>
       {shown.map((step) => (
         <Opening key={step} from={step === at ? from : null} onOpen={step === at ? () => setAt((old) => (old.at === step && old.under ? { ...old, under: null } : old)) : undefined}>
-          {step === 'join' ? (
-            <Suspense fallback={<div className="ws-paint" {...barwa(92)}><Wait blocks={[1, 1, 1]} height={260} /></div>}>
-              <Rejestracja iris={false} go={s('goGuide')} onDone={({ name: said }) => onDone({ name: said, isNew: true, biz: false })} onLeave={onBackOut} />
-            </Suspense>
-          ) : <div className="ws-paint" {...barwa(HUES[step] ?? DOOR_HUE[kind])} data-step={step} inert={step !== at || doc !== null}>{screen(step)}</div>}
+          <div className="ws-paint" {...barwa(HUES[step] ?? DOOR_HUE[kind === 'new' ? 'have' : kind])} data-step={step} inert={step !== at || doc !== null}>{screen(step)}</div>
         </Opening>
       ))}
       {doc ? <div className="ws-layer ws-doc"><Suspense fallback={<Wait rows={6} />}><Doc id={doc} onBack={() => setDoc(null)} /></Suspense></div> : null}
@@ -189,7 +181,7 @@ export function Account({ kind, onBackOut, onDone }: AccountProps) {
   );
 }
 
-function Hello({ name, isNew, biz, busy, onNext }: { name: string; isNew: boolean; biz: boolean; busy: boolean; onNext(): void }) {
+function Hello({ name, isNew, kind, busy, onNext }: { name: string; isNew: boolean; kind: Kind; busy: boolean; onNext(): void }) {
   const s = useT(steps);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -203,7 +195,8 @@ function Hello({ name, isNew, biz, busy, onNext }: { name: string; isNew: boolea
     }, 320);
     return () => clearTimeout(timer);
   }, []);
-  const go = isNew && !biz ? s('go') : s(biz ? 'toVenue' : 'toCity');
+  const biz = kind === 'biz';
+  const go = s(biz ? 'toVenue' : kind === 'have' && isNew ? 'go' : 'toCity');
   return (
     <div ref={box} className="ws-hello">
       <div role="status"><Nazwa as="h1" lines={3} max={150 / zoom()}>{s('hello', { name })}</Nazwa></div>

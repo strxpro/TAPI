@@ -6,12 +6,12 @@ import { calm, clamp, lerp, onDraw, rubber, Spring, SPRINGS } from '../../../mot
 import { barwa } from '../../../theme';
 import { stage, type SceneProps, type Spot } from './held';
 
-/** `null`: the coffee, which belongs to the whole evening and not to this scene. */
+/** Never the colour of the hill under them, which is the next step's. `null`: the coffee, which belongs to the whole evening and not to this scene. */
 const PLACES = [
   { hue: 355, cut: THINGS.lody, size: 0.94, turn: 7 },
-  { hue: 232, cut: null, size: 0.86, turn: -5 },
-  { hue: 37, cut: THINGS.burger, size: 0.96, turn: 5 },
-  { hue: 293, cut: THINGS.latarnia, size: 1.12, turn: -6 },
+  { hue: 293, cut: null, size: 0.86, turn: -5 },
+  { hue: 232, cut: THINGS.burger, size: 0.96, turn: 5 },
+  { hue: 325, cut: THINGS.latarnia, size: 1.12, turn: -6 },
   { hue: 125, cut: THINGS.ksiazki, size: 1.16, turn: 4 },
 ] as const;
 const CUP = 1;

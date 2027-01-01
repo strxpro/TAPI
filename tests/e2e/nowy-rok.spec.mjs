@@ -59,16 +59,6 @@ test('nowy rok: w każdy inny dzień nic', { ...phone, now: '2027-01-02T00:10:00
   await expect(show(h)).toHaveCount(0);
 });
 
-test('nowy rok: pierwsze kroki czekają, aż zdanie zejdzie', { ...phone, storage: { 'tapi.newyear': null, 'shell.kroki': 'town' } }, async (h) => {
-  await town(h);
-  await expect(card(h)).toBeVisible({ timeout: 6000 });
-  const hill = h.page.locator('.wk-hill');
-  await expect(hill).toBeHidden();
-  await h.tap(card(h));
-  await expect(show(h)).toHaveCount(0);
-  await expect(hill).toBeVisible();
-});
-
 test('nowy rok: aplikacja otwarta od wczoraj też go zauważa', { ...phone, now: '2027-01-02T12:00:00+01:00' }, async (h) => {
   await town(h);
   await h.wait(1200);

@@ -15,7 +15,6 @@ import { PANEL } from '../../shell/router';
 import { cardOf } from '../../shell/routes';
 import { barwa, look, onTheme, type Barwa } from '../../theme';
 import { useLooked, useShown } from '../nagrody/seen';
-import { started } from '../rejestracja/pamiec';
 import { LANGUAGE_NAMES } from '../ustawienia/copy';
 import { chooseLook } from '../ustawienia/look';
 import { Pinned, Row } from '../ustawienia/parts';
@@ -119,7 +118,7 @@ const FACE = 76;
 function Head({ me, own, active }: { me: Me; own: boolean; active: boolean }) {
   const t = useT(copy);
   const { url, error } = useMedia(me.avatar ?? null);
-  const name = me.name || started(me.id)?.draft.name.trim() || t('hey');
+  const name = me.name || t('hey');
   const letter = (me.name || me.email || '').trim().charAt(0).toUpperCase();
   const face = (
     <span className="ty-face" style={{ width: FACE, height: (FACE * 23) / 22, clipPath: `path('${pinPath(FACE)}')` }}>

@@ -22,8 +22,6 @@ export interface LiveProps extends Native {
   sample?: string;
   hint?: string | undefined;
   error?: string | undefined;
-  /** An address: breaks before "@". */
-  mail?: boolean;
   /** The biggest letters, px. */
   most?: number;
   /** Height of the room for letters: any CSS length. */
@@ -33,7 +31,7 @@ export interface LiveProps extends Native {
   ref?: Ref<HTMLInputElement>;
 }
 
-export function Live({ label, value, onChange, sample = '', hint, error, mail = false, most = 104, room = '168px', focus, ref, ...native }: LiveProps) {
+export function Live({ label, value, onChange, sample = '', hint, error, most = 104, room = '168px', focus, ref, ...native }: LiveProps) {
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement | null>(null);
@@ -52,7 +50,7 @@ export function Live({ label, value, onChange, sample = '', hint, error, mail = 
     if (error) shake(box.current);
   }, [error]);
 
-  const place = (text: string): Laid | null => (size.w ? lay(text, { width: size.w, height: size.h, most, least: 22 }, advance, mail) : null);
+  const place = (text: string): Laid | null => (size.w ? lay(text, { width: size.w, height: size.h, most, least: 22 }, advance) : null);
   const laid = place(value || sample);
   const last = useRef<{ value: string; laid: Laid | null }>({ value, laid });
   const count = useRef(0);
@@ -112,8 +110,6 @@ export function Live({ label, value, onChange, sample = '', hint, error, mail = 
             else if (ref) ref.current = el;
           }}
           id={id}
-          // A field of the type "email" keeps its caret for itself. The keyboard comes from `inputMode`, the filling in from `autoComplete`.
-          type={native.type === 'email' ? 'text' : native.type}
           aria-label={label}
           aria-invalid={error ? true : undefined}
           aria-describedby={note ? `${id}n` : undefined}

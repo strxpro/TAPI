@@ -1,44 +1,34 @@
 /**
- * Eight steps to play with, one sentence each: everything the app can do. One pin and one coffee go through all of them.
+ * Three steps to play with, one sentence each: a place, the points, the friends. One pin and one coffee go through all of them.
  *
  * The way between two steps is one number (`pos`), and everything reads it: the shape of the next colour, the pin and the coffee on
- * their way, the layer in the pin at the top. A spring moves it after a tap, the thumb on the hill of „Dalej” moves it itself; either
+ * their way. A spring moves it after a tap, the thumb on the hill of „Dalej” moves it itself; either
  * can take over from the other at any moment. The pin always has exactly one owner: the scene in front, or the way between two.
  */
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FC, type PointerEvent as ReactPointerEvent } from 'react';
-import { feel, Icon, IconButton, Nazwa, PIN, windowPath, Wycinek, zoom, type Box } from '../../../kit';
+import { feel, Icon, IconButton, Nazwa, PIN, Wycinek, zoom, type Box } from '../../../kit';
 import { THINGS } from '../../../kit/samples';
 import { swallowClick } from '../../../kit/swallow';
 import { watchSize } from '../../../kit/okno/watch';
 import { calm, clamp, lerp, onDraw, onTick, smooth, Speed, Spring, SPRINGS } from '../../../motion';
 import { onBack } from '../../../feel/bridge';
 import { useT } from '../../../i18n/core';
-import { preloadMini } from '../../../map/minis';
 import { barwa } from '../../../theme';
 import { play } from './copy';
 import { Discover } from './Discover';
 import { Held, hillOf, Loan, stage, type Room, type Scene, type SceneProps, type Spot } from './held';
-import { Ice } from './Ice';
-import { Layers } from './Layers';
 import { PinView } from './Pin';
 import { hill, POURS, pulled, type Glass } from './pour';
-import { Prize, prizeAt } from './Prize';
-import { Seats, tableAt } from './Seats';
-import { Shut, shellAt } from './Shut';
-import { coffeeAt, Sum } from './Sum';
 import { standAt, Tap } from './Tap';
-import { stripes, Tecza } from './Tecza';
 import { halfAt, Vote } from './Vote';
 import './start.css';
 
-type Step = 'seek' | 'ice' | 'tap' | 'prize' | 'sum' | 'vote' | 'seats' | 'shut';
+type Step = 'seek' | 'tap' | 'vote';
 interface Part {
   id: Step;
   hue: number;
   /** The colour that runs ahead of this one when it comes in. */
   rim: number;
-  /** What stands on its stripe of the rainbow. */
-  cut: (typeof THINGS)[keyof typeof THINGS];
   View: FC<SceneProps>;
   /** Where the pin waits for the finger, and where the coffee stands. */
   home(room: Room): Spot;
@@ -47,17 +37,13 @@ interface Part {
 const seekHome = (room: Room): Spot => { const at = stage(room); return { x: room.w / 2, y: at.bottom - (at.low ? 22 : 34), s: 62 }; };
 const Seek: FC<SceneProps> = (props) => <Discover {...props} home={seekHome(props.room)} />;
 const PARTS: readonly Part[] = [
-  { id: 'seek', hue: 355, rim: 92, cut: THINGS.lody, View: Seek, home: seekHome, cup: (room) => ({ x: room.w * 1.8, y: stage(room).middle, s: room.w * 0.6 }) },
-  { id: 'ice', hue: 232, rim: 92, cut: THINGS.mariacki, View: Ice, home: (room) => { const at = stage(room); return { x: room.w * 0.58, y: at.top + at.height * 0.66, s: 74 }; }, cup: (room) => { const at = stage(room); return { x: room.w * 0.24, y: at.top + at.height * 0.6, s: at.low ? 96 : 128, turn: -8 }; } },
-  { id: 'tap', hue: 37, rim: 355, cut: THINGS.kawa, View: Tap, home: (room) => { const at = stage(room); return { x: room.w * 0.36, y: at.bottom - (at.low ? 74 : 104), s: 62 }; }, cup: (room) => { const at = standAt(room); const s = Math.min(at.low ? 160 : 190, at.x - at.size / 2 - 26); return { x: s / 2 + 14, y: at.table - s * 0.2, s, turn: -5 }; } },
-  { id: 'prize', hue: 325, rim: 92, cut: THINGS.tort, View: Prize, home: (room) => { const at = prizeAt(room); return { x: Math.max(at.left + 6, 31 + 14), y: at.seam, s: 62 }; }, cup: (room) => { const at = prizeAt(room); const high = at.seam - at.top; return { x: room.w / 2, y: at.top + high * (at.low ? 0.66 : 0.6), s: Math.min(at.w * 0.7, high * (at.low ? 0.8 : 0.95)), turn: 4 }; } },
-  { id: 'sum', hue: 293, rim: 125, cut: THINGS.rower, View: Sum, home: (room) => { const at = stage(room); const x = 44 + (40 / 240) * (room.w - 88); return { x, y: at.bottom - (at.low ? 66 : 82), s: 66 }; }, cup: coffeeAt },
-  { id: 'vote', hue: 37, rim: 92, cut: THINGS.burger, View: Vote, home: (room) => { const at = stage(room); return { x: room.w * 0.5, y: at.top + at.height * 0.71, s: 70 }; }, cup: (room) => halfAt(room, room.w / 4, 0.5) },
-  { id: 'seats', hue: 125, rim: 355, cut: THINGS.ksiazki, View: Seats, home: (room) => { const at = tableAt(room); const a = Math.PI / 2 + Math.PI / 8; return { x: at.x + Math.cos(a) * at.ring, y: at.y + Math.sin(a) * at.ring, s: 58 }; }, cup: (room) => { const at = tableAt(room); return { x: at.x + at.r * 0.62, y: at.y - at.r * 0.66, s: at.r * 0.86, turn: 6 }; } },
-  { id: 'shut', hue: 262, rim: 37, cut: THINGS.hortensje, View: Shut, home: (room) => { const at = shellAt(room); return { x: at.x, y: at.lid - at.travel, s: 62 }; }, cup: (room) => { const at = shellAt(room); return { x: at.x + at.size * 0.28, y: at.y + at.size * 0.03, s: at.size * 0.5, turn: 9 }; } },
+  { id: 'seek', hue: 355, rim: 92, View: Seek, home: seekHome, cup: (room) => ({ x: room.w * 1.8, y: stage(room).middle, s: room.w * 0.6 }) },
+  { id: 'tap', hue: 37, rim: 355, View: Tap, home: (room) => { const at = stage(room); return { x: room.w * 0.36, y: at.bottom - (at.low ? 74 : 104), s: 62 }; }, cup: (room) => { const at = standAt(room); const s = Math.min(at.low ? 160 : 190, at.x - at.size / 2 - 26); return { x: s / 2 + 14, y: at.table - s * 0.2, s, turn: -5 }; } },
+  { id: 'vote', hue: 232, rim: 92, View: Vote, home: (room) => { const at = stage(room); return { x: room.w * 0.5, y: at.top + at.height * 0.71, s: 70 }; }, cup: (room) => halfAt(room, room.w / 4, 0.5) },
 ];
 const LAST = PARTS.length - 1;
-const HUES = PARTS.map(({ hue }) => hue);
+/** What runs out from under the finger at the end: the colours of the way. */
+const HUES = [355, 37, 232, 92] as const;
 const CUP = 240;
 const SLOP = 7;
 /** One step into another: no overshoot, or the next but one would show. */
@@ -66,8 +52,8 @@ const POUR = { k: 62, c: 15.8 };
 const THERE = 0.012;
 /** From here on letting the hill go means going on. */
 const ENOUGH = 0.34;
-/** The pin with the layers: its width and the middle of it under the notch, px. */
-const SIGN = { s: 38, y: 32 };
+/** Where the pin falls from, under the notch, px. */
+const HIGH = 32;
 /** A tap on „Do miasta” holds by itself; a held finger takes the same time. */
 const TAP_MS = 260;
 const RINGS_S = 1.15;
@@ -79,11 +65,13 @@ export interface GuideProps {
   /** The place the city opens from. */
   onEnd(from: Box): void;
   onLeave(from: Box): void;
+  /** In the last scene, for somebody without an account. */
+  onAccount?: (() => void) | undefined;
   /** On the phone's "back" in the first scene, with the place of the thing in it. */
   onBackOut?: ((thing: Spot | null) => void) | undefined;
 }
 
-export function Guide({ thing, onEnd, onLeave, onBackOut }: GuideProps) {
+export function Guide({ thing, onEnd, onLeave, onAccount, onBackOut }: GuideProps) {
   const t = useT(play);
   const box = useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState<Room>({ w: 0, h: 0, safe: 0 });
@@ -92,25 +80,22 @@ export function Guide({ thing, onEnd, onLeave, onBackOut }: GuideProps) {
   const [own, setOwn] = useState<number | null>(0);
   const [mounted, setMounted] = useState<readonly number[]>([0]);
   const [done, setDone] = useState<ReadonlySet<number>>(() => new Set());
-  const [reached, setReached] = useState(0);
-  const [rainbow, setRainbow] = useState(false);
   const pin = useRef(new Held()).current;
   const cup = useRef(new Held()).current;
   const cupEl = useRef<HTMLDivElement>(null);
   const layers = useRef(new Map<number, HTMLElement>()).current;
   const rims = useRef(new Map<number, HTMLElement>()).current;
   const rings = useRef<HTMLCanvasElement>(null);
+  const inks = useRef<HTMLDivElement>(null);
   const refs = useMemo(() => PARTS.map(() => ({ current: null as Scene | null })), []);
   /** Everything a frame needs, away from React. */
   const live = useRef({
-    pos: new Spring(0, POUR), at: 0, own: 0 as number | null, mounted: [0] as readonly number[], room, reached: 0, dir: 1,
+    pos: new Spring(0, POUR), at: 0, own: 0 as number | null, mounted: [0] as readonly number[], room, dir: 1,
     /** The hill pulls the colour up: where the finger is, and how high the hill was. `null`: the step comes in its own way. */
     hill: null as { x: number; rest: number } | null,
-    /** Out of a stripe of the rainbow straight to a step. */
-    leap: null as { to: number; part: Spring; box: Box; pin: Required<Spot>; cup: Required<Spot> } | null,
     /** What the pin and the coffee still had to go when the way took them over. */
     slip: { pin: new Held(), cup: new Held() }, crest: false,
-    ups: PARTS.map(() => new Spring(0, SPRINGS.gum)), press: new Spring(0, SPRINGS.gum), open: new Spring(0, SPRINGS.gum),
+    ups: PARTS.map(() => new Spring(0, SPRINGS.gum)), press: new Spring(0, SPRINGS.gum),
   }).current;
   live.room = room;
   const loans = useMemo(() => PARTS.map((_, i) => ({ pin: new Loan(pin, () => live.own === i), cup: new Loan(cup, () => live.own === i) })), []);
@@ -124,7 +109,6 @@ export function Guide({ thing, onEnd, onLeave, onBackOut }: GuideProps) {
     const [safe, foot] = ['--safe-top', '--safe-bottom'].map((name) => parseFloat(css.getPropertyValue(name)) || 0) as [number, number];
     setRoom((old) => (old.w === w && old.h === h && old.safe === safe && old.foot === foot ? old : { w, h, safe, foot }));
   }) : undefined), []);
-  useEffect(() => preloadMini('pl-krakow'), []);
 
   /* ─── who stands on the glass ─── */
   const settle = (i: number) => {
@@ -142,10 +126,10 @@ export function Guide({ thing, onEnd, onLeave, onBackOut }: GuideProps) {
   /** Where the pin (the coffee) is on the way between the steps, by the same number as the colour. */
   const along = (which: 'pin' | 'cup'): Required<Spot> => {
     const arc = which === 'pin' ? 96 : 120;
-    const { leap, pos } = live;
+    const { pos } = live;
     const low = clamp(Math.floor(pos.p + 1e-4), 0, LAST - 1);
-    const p = clamp(leap ? leap.part.p : pos.p - low, 0, 1);
-    const [a, b] = leap ? [leap[which], loans[leap.to]![which].want] : [loans[low]![which].want, loans[low + 1]![which].want];
+    const p = clamp(pos.p - low, 0, 1);
+    const [a, b] = [loans[low]![which].want, loans[low + 1]![which].want];
     const air = Math.sin(Math.PI * p);
     return { x: lerp(a.x, b.x, p), y: lerp(a.y, b.y, p) - air * arc, s: lerp(a.s, b.s, p) * (1 + air * 0.14), turn: lerp(a.turn, b.turn, p) + air * (which === 'pin' ? 22 : 40) * (live.dir || 1) };
   };
@@ -166,8 +150,7 @@ export function Guide({ thing, onEnd, onLeave, onBackOut }: GuideProps) {
     pin.held = false;
     pin.press.to(1);
     setOwn(null);
-    if (!live.pos.still || live.leap) return slipFrom();
-    live.pos.set(from);
+    if (live.pos.still) live.pos.set(from);
     slipFrom();
   };
   /** The scene in front takes the pin over just where it is. */
@@ -178,11 +161,9 @@ export function Guide({ thing, onEnd, onLeave, onBackOut }: GuideProps) {
     cup.to(loans[i]!.cup.want);
     setOwn(i);
   };
-  const reach = (i: number) => { if (i > live.reached) setReached((live.reached = i)); };
   const arrive = (i: number) => {
     const came = live.own === null;
     live.pos.set(i);
-    live.leap = null;
     live.hill = null;
     if (i) begun.current = null;
     give(i);
@@ -191,41 +172,29 @@ export function Guide({ thing, onEnd, onLeave, onBackOut }: GuideProps) {
       pin.turn.kick(live.dir * 130);
       cup.turn.kick(live.dir * 90);
     }
-    reach(i);
     stand([i]);
   };
-  const go = (to: number, how?: { speed?: number; from?: Box }) => {
+  const go = (to: number, speed?: number) => {
     const goal = clamp(to, 0, LAST);
-    // Still on the way out of the rainbow: that step is reached at once, and from there it goes on.
-    if (live.leap) arrive(live.leap.to);
     take();
     live.dir = goal < live.pos.p ? -1 : 1;
     live.at = goal;
     setAt(goal);
-    if (how?.from && Math.abs(goal - live.pos.p) > 0.01) {
-      const here = { pin: { x: pin.x.p, y: pin.y.p, s: pin.s.p, turn: pin.turn.p }, cup: { x: cup.x.p, y: cup.y.p, s: cup.s.p, turn: cup.turn.p } };
-      stand([...live.mounted, goal]);
-      live.leap = { to: goal, part: new Spring(0, SPRINGS.grow), box: how.from, ...here };
-      live.slip.pin.put({ x: 0, y: 0, s: 0 });
-      live.slip.cup.put({ x: 0, y: 0, s: 0 });
-      return void live.leap.part.to(1);
-    }
     const [low, high] = [Math.min(Math.floor(live.pos.p), goal), Math.max(Math.ceil(live.pos.p), goal)];
     stand(Array.from({ length: high - low + 1 }, (_, i) => low + i));
-    live.pos.tune(POUR).to(goal, how?.speed);
+    live.pos.tune(POUR).to(goal, speed);
   };
 
   /* ─── one frame ─── */
   useLayoutEffect(() => {
     // Before anything in the scenes: they read the pin that has been put here.
     const draw = () => {
-      const { pos, leap, hill: held } = live;
+      const { pos, hill: held } = live;
       const { w, h, safe } = live.room;
       if (!w) return;
-      if (leap && leap.part.p > 1 - THERE) return arrive(leap.to);
       const still = pos.still && !held;
       // With less motion it is there at once, without having moved.
-      if ((!still || (live.own === null && !held)) && !pulling.current && !leap && (pos.t - pos.p) * live.dir < THERE) arrive(pos.t);
+      if ((!still || (live.own === null && !held)) && !pulling.current && (pos.t - pos.p) * live.dir < THERE) arrive(pos.t);
       const p = clamp(pos.p, 0, LAST);
       const low = Math.min(LAST, Math.floor(p + 1e-4));
       const f = p - low;
@@ -235,26 +204,16 @@ export function Guide({ thing, onEnd, onLeave, onBackOut }: GuideProps) {
           one.put({ x: to.x + slip.x.p, y: to.y + slip.y.p, s: to.s + slip.s.p, turn: to.turn + slip.turn.p });
         }
         // The crest of the way: from here it goes down to the other side.
-        const crest = leap ? leap.part.p > 0.5 : f > 0.5;
+        const crest = f > 0.5;
         if (crest !== live.crest) feel('przeskok');
         live.crest = crest;
       }
-      const from = loans[Math.min(low, LAST)]!.pin.want;
-      const glass: Glass = { w, h, sign: { x: w / 2, y: safe + SIGN.y }, pin: from, stand: standAt(live.room), seam: prizeAt(live.room).seam, table: tableAt(live.room), shell: shellAt(live.room).y };
+      const glass: Glass = { w, h, pin: loans[low]!.pin.want, stand: standAt(live.room) };
       pin.glass = { left: 6, right: w - 6, top: safe + 6, bottom: h - hillOf(live.room).awake - 10 };
-      const moving = leap !== null || f > 0.002;
-      if (box.current) box.current.toggleAttribute('data-moving', moving);
+      box.current?.toggleAttribute('data-moving', f > 0.002);
       for (const [i, el] of layers) {
         let [seen, clip, rim] = [i === low, '', ''];
-        if (leap) {
-          seen = i === low || i === leap.to;
-          if (i === leap.to) {
-            const q = leap.part.p;
-            const shape = (q: number) => `path('${windowPath({ x: 0, y: lerp(leap.box.y, 0, q), w, h: lerp(leap.box.h, h, q) }, 1, 34 * Math.sin(Math.PI * clamp(q, 0, 1)))}')`;
-            clip = shape(q);
-            rim = shape(Math.min(1, q + 0.05));
-          }
-        } else if (i === low + 1 && f > 0.002) {
+        if (i === low + 1 && f > 0.002) {
           seen = true;
           const ahead = Math.min(0.9999, f + 0.085 * Math.sin(Math.PI * f));
           clip = `path('${held ? pulled(f, glass, held.rest, held.x) : POURS[low]!(f, glass)}')`;
@@ -263,16 +222,14 @@ export function Guide({ thing, onEnd, onLeave, onBackOut }: GuideProps) {
         el.style.visibility = seen ? 'visible' : 'hidden';
         // Things in a scene show and hide themselves: only a closed window hides them all.
         el.style.clipPath = seen ? clip : SHUT;
-        el.style.zIndex = leap && i === leap.to ? '1' : '';
         const edge = rims.get(i);
         if (edge) {
           edge.style.visibility = rim ? 'visible' : 'hidden';
           edge.style.clipPath = rim;
-          edge.style.zIndex = leap && i === leap.to ? '1' : '';
         }
         const words = el.querySelector<HTMLElement>('.ws-words');
         // What comes in brings its words up with it, and pushes the old ones a little.
-        if (words) words.style.transform = calm() ? '' : `translateY(${(i === low ? -26 * f : 74 * (1 - f) * (leap ? 1 - clamp(leap.part.p, 0, 1) : 1) * (f || leap ? 1 : 0)).toFixed(1)}px)`;
+        if (words) words.style.transform = calm() ? '' : `translateY(${(i === low ? -26 * f : f && 74 * (1 - f)).toFixed(1)}px)`;
         drawHill(i, el);
       }
       const coffee = cupEl.current;
@@ -320,7 +277,7 @@ export function Guide({ thing, onEnd, onLeave, onBackOut }: GuideProps) {
     if (first.current) {
       first.current = false;
       // It drops out of the pin at the top, never from under the button.
-      pin.put({ x: room.w / 2, y: room.safe + SIGN.y, s: calm() ? want.s : 24 });
+      pin.put({ x: room.w / 2, y: room.safe + HIGH, s: calm() ? want.s : 24 });
       cup.put(loans[live.own]!.cup.want);
     }
     pin.to(want);
@@ -332,10 +289,10 @@ export function Guide({ thing, onEnd, onLeave, onBackOut }: GuideProps) {
     const timer = setTimeout(() => { if (live.own === own && live.pos.still) stand([own, own + 1]); }, 650);
     return () => clearTimeout(timer);
   }, [own, room]);
-  /** Nobody touched it: the pin hops once, that is all the help there is. */
+  /** Nobody touched it: the pin leans the way it can be pulled, once, and that is all the help there is. */
   useEffect(() => {
     if (calm() || !room.w || own === null) return;
-    const timer = setTimeout(() => { if (!pin.held && !done.has(own)) { loans[own]!.pin.y.kick(-520); loans[own]!.pin.turn.kick(90); feel('ugiecie'); } }, 2600);
+    const timer = setTimeout(() => { if (!pin.held && !done.has(own)) { if (own) loans[own]!.pin.y.kick(-520); else loans[own]!.pin.x.kick(-900); loans[own]!.pin.turn.kick(90); feel('ugiecie'); } }, own ? 2600 : 1400);
     return () => clearTimeout(timer);
   }, [own, room, done]);
 
@@ -346,7 +303,6 @@ export function Guide({ thing, onEnd, onLeave, onBackOut }: GuideProps) {
     go(live.at + 1);
   };
   const back = () => {
-    if (rainbow) return fold();
     if (live.at === 0) {
       if (!onBackOut || leaving.current) return;
       leaving.current = true;
@@ -383,7 +339,6 @@ export function Guide({ thing, onEnd, onLeave, onBackOut }: GuideProps) {
       const up = y0 - now.clientY;
       if (!pulling.current) {
         if (up < SLOP || calm()) return;
-        if (live.leap) arrive(live.leap.to);
         if (!live.pos.still) arrive(live.at);
         base = live.at;
         live.dir = 1;
@@ -409,7 +364,7 @@ export function Guide({ thing, onEnd, onLeave, onBackOut }: GuideProps) {
       swallowClick();
       const v = clamp(-speed.read(now.timeStamp).vy / reachUp(), -6, 6);
       const p = live.pos.p - base;
-      if (now.type === 'pointerup' && p + v * 0.22 > ENOUGH) return go(base + 1, { speed: Math.max(0, v) });
+      if (now.type === 'pointerup' && p + v * 0.22 > ENOUGH) return go(base + 1, Math.max(0, v));
       feel('cofnij');
       live.dir = -1;
       live.pos.tune(POUR).to(base, Math.min(0, v));
@@ -459,7 +414,7 @@ export function Guide({ thing, onEnd, onLeave, onBackOut }: GuideProps) {
     canvas.width = Math.round(w * ratio);
     canvas.height = Math.round(h * ratio);
     canvas.style.visibility = 'visible';
-    const colours = [...box.current!.querySelectorAll('.ws-layer-of')].map((one) => getComputedStyle(one).fill);
+    const colours = [...inks.current!.children].map((one) => getComputedStyle(one).backgroundColor);
     const whole = Math.hypot(Math.max(ring.x, w - ring.x), Math.max(ring.y, h - ring.y)) * 1.5;
     ring.beat = 0;
     ring.stop = onTick((dt) => {
@@ -468,14 +423,14 @@ export function Guide({ thing, onEnd, onLeave, onBackOut }: GuideProps) {
       pen.setTransform(ratio, 0, 0, ratio, 0, 0);
       pen.clearRect(0, 0, w, h);
       colours.forEach((colour, i) => {
-        const r = whole * (ring.p * 1.12 - i / PARTS.length);
+        const r = whole * (ring.p * 1.12 - i / HUES.length);
         if (r <= 0) return;
         pen.beginPath();
         pen.arc(ring.x, ring.y, r, 0, Math.PI * 2);
         pen.fillStyle = colour;
         pen.fill();
       });
-      const beat = Math.floor(ring.p * PARTS.length * 2);
+      const beat = Math.floor(ring.p * HUES.length * 2);
       if (going && beat > ring.beat) feel('narasta');
       ring.beat = beat;
       if (ring.p >= 1) {
@@ -490,54 +445,6 @@ export function Guide({ thing, onEnd, onLeave, onBackOut }: GuideProps) {
       canvas.style.visibility = 'hidden';
       return false;
     });
-  };
-
-  /* ─── the pin at the top, and the rainbow in it ─── */
-  const known = reached + 1;
-  const top = room.safe + 62;
-  const fold = () => { feel('cofnij'); live.open.tune(SPRINGS.shrink).to(0); if (calm()) setRainbow(false); };
-  const unfold = () => { feel('rosnie'); setRainbow(true); live.open.tune(SPRINGS.gum).to(1); };
-  useEffect(() => (rainbow ? onDraw(() => { if (live.open.t === 0 && live.open.p < 0.015) { live.open.set(0); setRainbow(false); } }) : undefined), [rainbow]);
-  const stretch = (event: ReactPointerEvent<HTMLElement>) => {
-    if (event.button || !event.isPrimary) return;
-    const [y0, id, begin] = [event.clientY, event.pointerId, live.open.p];
-    const all = stripes(PARTS.length, known, top, room.h).at(-1)!;
-    const tall = all.y + all.h - top;
-    const speed = new Speed();
-    let [moved, tooth] = [false, 0];
-    feel('dotyk');
-    const move = (now: PointerEvent) => {
-      if (now.pointerId !== id) return;
-      const down = now.clientY - y0;
-      if (!moved && Math.abs(down) < SLOP) return;
-      if (!moved) { moved = true; setRainbow(true); }
-      speed.add(now.clientX, now.clientY, now.timeStamp);
-      const raw = begin + down / tall;
-      live.open.set(raw > 1 ? 1 + (raw - 1) * 0.25 : Math.max(0, raw));
-      const now8 = Math.floor(clamp(raw, 0, 0.99) * PARTS.length);
-      if (now8 !== tooth) feel('przeskok');
-      tooth = now8;
-    };
-    const end = (now: PointerEvent) => {
-      if (now.pointerId !== id) return;
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', end);
-      window.removeEventListener('pointercancel', end);
-      if (!moved) return;
-      swallowClick();
-      const v = speed.read(now.timeStamp).vy / tall;
-      if (live.open.p + v * 0.18 > 0.3) { feel('zatrzask'); live.open.tune(SPRINGS.gum).to(1, v); } else fold();
-    };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', end);
-    window.addEventListener('pointercancel', end);
-  };
-  const pick = (i: number, from: Box) => {
-    live.open.set(0);
-    setRainbow(false);
-    if (i === live.at) return void feel('cofnij');
-    feel('rosnie');
-    go(i, { from });
   };
 
   /** The whole screen is the toy: the finger may start anywhere, the pin comes to it. */
@@ -609,17 +516,16 @@ export function Guide({ thing, onEnd, onLeave, onBackOut }: GuideProps) {
       }) : null}
       <div ref={cupEl} className="ws-cup" aria-hidden="true"><Wycinek cut={THINGS.kawa} size={CUP} /></div>
       {room.w ? <PinView held={pin} label={t(`${part.id}Do`)} onPlay={() => { if (live.own !== null) refs[live.own]!.current?.show(); }} /> : null}
-      {rainbow ? <Tecza all={PARTS.map(({ id, hue, cut }) => ({ id, hue, cut, word: t(`${id}Name`) }))} known={known} at={at} room={room} top={top} open={live.open} sign={{ x: room.w / 2, y: room.safe + SIGN.y, s: SIGN.s }} onPick={pick} onClose={fold} /> : null}
       <button type="button" className="ws-next" data-chrome="" data-ready={done.has(at) || undefined} style={{ height: hillOf(room).awake + 6 }} aria-label={t(last ? 'last' : 'next')}
         onPointerDown={pull} onClick={(event) => { if (live.at !== LAST) next(); else if (event.detail === 0) hold(room.w / 2, room.h - 60, true); }} />
       <div className="ws-chrome" {...barwa(part.hue)} data-chrome="">
         {at || onBackOut ? <IconButton icon="back" label={t('back')} look="soft" onPress={back} /> : <span />}
-        <button type="button" className="ws-sign" aria-label={`${step}. ${t('rainbow')}`} aria-expanded={rainbow} onPointerDown={stretch} onClick={() => (rainbow ? fold() : unfold())}>
-          <Layers hues={HUES} level={() => Math.max(live.reached, live.leap ? 0 : live.pos.p) + 1} size={SIGN.s} />
-        </button>
-        <button type="button" className="ws-skip" onClick={() => { feel('dotyk'); onLeave({ ...pin.box }); }}>{t('skip')}</button>
+        <p className="ws-count">{step}</p>
+        {last && onAccount ? <button type="button" className="ws-skip" onClick={() => { feel('dotyk'); onAccount(); }}>{t('account')}</button>
+          : <button type="button" className="ws-skip" onClick={() => { feel('dotyk'); onLeave({ ...pin.box }); }}>{t('skip')}</button>}
       </div>
       <canvas ref={rings} className="ws-rings" aria-hidden="true" />
+      <div ref={inks} className="ws-inks" aria-hidden="true">{HUES.map((hue) => <i key={hue} {...barwa(hue)} />)}</div>
       <p className="k-sr" role="status">{step}: {t(`${part.id}Say`)}</p>
     </div>
   );

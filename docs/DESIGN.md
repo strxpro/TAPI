@@ -89,18 +89,17 @@ Najpierw stoi samo „t” i podskakuje w miejscu, gdy aplikacja się wczytuje. 
 - Co nie jest potrzebne na pierwszym ekranie (silnik mapy, kod następnych ekranów, dalsze piętra), czeka na `whenCalm()` albo `afterCalm()` z `shell/calm.ts`.
 - Gdy aplikacja nie wczyta się w 12 s, zamiast powitania stoi „Spróbuj ponownie”; gdy nie ruszy sam widok, otwiera się raz od nowa (`native/Shell.tsx`).
 
-## Rejestracja
+## Konto
 
-Jedna czarna kulka, kropka z logo, idzie przez wszystkie pytania (`guest/rejestracja/`). Krok zwija się w kulkę, kulka skacze, spod niej rozlewa się kolor następnego kroku i z niej wyrasta następna rzecz: ostatnia litera imienia, wskazówka na kole roczników, środek kuli z kulek, wielka pinezka miejscowości, sześć kafli, buzia, na końcu dziura w kształcie pinezki, przez którą widać aplikację. Całe przejście to jedna liczba od 0 do 1 (`stage.ts`: `spot()` mówi, gdzie stoi kulka, `draw()` rysuje krok w dowolnym momencie), więc „Wróć” w połowie zawraca od miejsca, w którym jest. Kolor każdego kroku jest inny i pełny, żaden nie jest zielony. Przy ograniczonym ruchu kroki się przenikają, a kula jest zwykłą siatką.
+- Nowe konto to jedna strona (`guest/wejscie/Consents.tsx`, ta sama w arkuszu i na pełnym ekranie): imię, wiek, regulamin, przełącznik ofert, „Wchodzę”. Guzik nigdy nie jest szary: naciśnięty za wcześnie mówi, czego brakuje, i potrząsa tym miejscem.
+- Reszta pytań czeka w Profilu na karcie „O Tobie” (`ja/Teraz.tsx`), po jednym: co lubisz, zdjęcie i nick, skąd o nas wiesz. Nikt nie musi na nie odpowiadać, żeby wejść.
+- Kula zainteresowań (`guest/rejestracja/Kule.tsx`) nie ma końca: dziewiętnaście kulek w plastrze miodu wypełnia płaszczyznę bez dziur, więc ta, która schowa się za krawędzią, wychodzi po drugiej stronie, a każda jest dokładnie raz. Stuknięcie wybiera i niczego nie przesuwa. Przy ograniczonym ruchu jest zwykłą siatką.
 
-Kula zainteresowań (`Kule.tsx`) nie ma końca: dziewiętnaście kulek w plastrze miodu wypełnia płaszczyznę bez dziur, więc ta, która schowa się za krawędzią, wychodzi po drugiej stronie, a każda jest dokładnie raz.
+## Przewodnik
 
-## Przewodnik i pierwsze kroki
-
-- Osiem scen to jedna liczba (`guest/wejscie/start/Guide.tsx`, `live.pos`): palec prowadzi ją kciukiem z górki „Dalej”, stuknięcie sprężyną. W połowie można stanąć, cofnąć albo złapać. Kształt wejścia każdej sceny jest w `start/pour.ts`.
+- Trzy sceny to jedna liczba (`guest/wejscie/start/Guide.tsx`, `live.pos`): znajdź lokal, zbierz punkty przy kasie, umów się ze znajomymi. Palec prowadzi ją kciukiem z górki „Dalej”, stuknięcie sprężyną. W połowie można stanąć, cofnąć albo złapać. Kształt wejścia każdej sceny jest w `start/pour.ts`. Więcej niż trzy sceny nikt nie czyta: reszta tłumaczy się sama na swoim ekranie.
 - **Żółta pinezka ma jednego właściciela.** Scena rusza nią tylko wtedy, gdy ma ją na własność (`Loan` w `start/held.ts`); spóźnione polecenie jest tylko zapamiętane. Zawsze widać ją całą i stoi nad „Dalej”; pilnuje tego w każdej klatce `tests/e2e/przewodnik.spec.mjs`.
-- Pinezka u góry stoi w miejscu i zbiera warstwę koloru z każdej sceny. Rozłożona jest spisem scen, w które można wejść.
-- Pierwsze kroki (`kroki/Kroki.tsx`) nie mają nic, co lata po ekranie: rośnie zakładka, której dotyczą, z jednym zdaniem. Jedna naraz, sama się składa, znika przy przewijaniu.
+- Ostatnia scena daje „Do miasta” i „Załóż konto”. Po wejściu do miasta nic nie zasłania relacji, a dolne menu przez pół sekundy nie słucha: palec, który stukał „Dalej”, nie otwiera aparatu.
 
 ## Profil
 

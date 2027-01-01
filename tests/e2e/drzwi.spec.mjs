@@ -15,16 +15,16 @@ const greeted = async (h) => {
 };
 const step = (h) => h.page.locator('.ws-guide').getByRole('button', { name: /^(Dalej|Do miasta)$/ });
 
-test('pierwszy start: „Siemka!”, osiem scen, miasto; za drugim razem od razu miasto', first, async (h) => {
+test('pierwszy start: „Siemka!”, trzy sceny, miasto; za drugim razem od razu miasto', first, async (h) => {
   await greeted(h);
   await door(h, 0).tap();
   const said = new Set();
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 3; i++) {
     await h.wait(900);
     said.add(await h.page.locator('.ws-paint:not([inert]) .ws-words').first().textContent());
     await step(h).tap();
   }
-  expect(said.size).toBe(8);
+  expect(said.size).toBe(3);
   await expect(h.page.locator('.ws')).toHaveCount(0);
   await expect(screen(h, 'guest.city')).toBeVisible();
   await h.restart('recovered');
@@ -66,28 +66,6 @@ test('„Mam już konto”: zły adres mówi, co poprawić; wstecz wraca do powi
   await h.wait(500);
   await h.emit('back', {});
   await greeted(h);
-});
-
-test('pierwsze kroki: zakładka sama mówi, co dalej, krok liczy się po obejrzeniu, a potem jest spokój', first, async (h) => {
-  await greeted(h);
-  await h.page.getByRole('button', { name: 'Pomiń', exact: true }).tap();
-  const line = h.page.locator('.wk-line[data-open]');
-  // The words of the welcome go first: one thing is said at a time.
-  await expect(line).toContainText('Krok 1 z 5', { timeout: 9000 });
-  // Another way than the hill counts too.
-  await h.page.locator('[data-tab="guest.map"]').tap();
-  await expect(screen(h, 'guest.map')).toBeVisible();
-  await h.page.locator('[data-tab="guest.city"]').tap();
-  await expect(line).toContainText('miejscowość', { timeout: 9000 });
-  await line.getByRole('button').first().tap();
-  await expect(h.page.locator('.sheet[data-sheet=town]')).toBeVisible();
-  await h.emit('back', {});
-  await expect(line).toContainText('Krok 3 z 5', { timeout: 9000 });
-  await line.getByRole('button', { name: 'Pomiń pierwsze kroki' }).tap();
-  await expect(h.page.locator('.wk')).toHaveCount(0);
-  await h.restart('recovered');
-  await expect(screen(h, 'guest.city')).toBeVisible();
-  await expect(h.page.locator('.wk')).toHaveCount(0);
 });
 
 test('kulka menu idzie za palcem, a drzwi otwierają się tam, gdzie ją puszczono', ready, async (h) => {

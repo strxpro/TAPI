@@ -4,7 +4,7 @@ import { POURS, pulled, type Glass } from './pour';
 
 /** The corners and the middle of the glass, a pixel inside. */
 const spots = ({ w, h }: Glass) => [[1, 1], [w - 1, 1], [1, h - 1], [w - 1, h - 1], [w / 2, h / 2], [w * 0.2, h * 0.7], [w * 0.8, h * 0.3]] as const;
-const glass = (w: number, h: number): Glass => ({ w, h, sign: { x: w / 2, y: 34 }, pin: { x: w * 0.58, y: h * 0.6, s: 74 }, stand: { x: w * 0.7, y: h * 0.45 }, seam: h * 0.68, table: { x: w / 2, y: h * 0.55 }, shell: h * 0.56 });
+const glass = (w: number, h: number): Glass => ({ w, h, pin: { x: w * 0.58, y: h * 0.6, s: 74 }, stand: { x: w * 0.7, y: h * 0.45 } });
 /** Curves as short straight lines, then: how often does the outline go around the spot. */
 function rings(d: string): [number, number][][] {
   const out: [number, number][][] = [];

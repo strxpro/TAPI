@@ -63,6 +63,7 @@ export function oklch(L: number, C: number, H: number): string {
  * The night is plum, and the colour of the screen shines into it: the two are added, not painted over each other.
  * Dark orange, yellow, lime and mint are brown, olive and forest, so what they add is their brighter neighbour, red on
  * one side and blue on the other, and less of it the closer they are to `MOSS`. `plum` and `own`: how strong each is.
+ * What such a colour may not add, plum adds for it, or the night of yellow would be a dusty grey.
  */
 const PLUM = 304;
 const MOSS = 110;
@@ -72,8 +73,9 @@ function night(L: number, plum: number, own: number, hue: number): string {
   const far = Math.abs(hue - MOSS) / (hue < MOSS ? MOSS - RED : BLUE - MOSS);
   const lent = murky ? own * far ** 0.6 : own;
   const [p, h] = [PLUM, murky ? (hue < MOSS ? RED : BLUE) : hue].map((deg) => (deg * Math.PI) / 180) as [number, number];
-  const a = plum * Math.cos(p) + lent * Math.cos(h);
-  const b = plum * Math.sin(p) + lent * Math.sin(h);
+  const deep = plum + own - lent;
+  const a = deep * Math.cos(p) + lent * Math.cos(h);
+  const b = deep * Math.sin(p) + lent * Math.sin(h);
   return oklch(L, Math.hypot(a, b), (Math.atan2(b, a) * 180) / Math.PI);
 }
 

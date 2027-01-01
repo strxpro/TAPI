@@ -1,39 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import type { Me } from '../../api/contract';
 import { bend, CELLS, RADIUS, settle, wrap } from './kula';
-import { lacking, nickFrom } from './braki';
-
-const none = { name: '', surname: '' };
-const me = (more: Partial<Me> = {}): Me => ({ id: 'p', name: '', avatar: null, interests: [], termsAccepted: false, ...more }) as Me;
-
-describe('which steps', () => {
-  test('a new person hears everything, in this order', () => {
-    assert.deepEqual(lacking(me(), none, false), ['name', 'surname', 'year', 'likes', 'town', 'heard', 'face', 'ticks', 'hello']);
-  });
-  test('after Google only what is missing', () => {
-    assert.deepEqual(lacking(me(), { name: 'Ola', surname: 'Nowak' }, true), ['year', 'likes', 'heard', 'face', 'ticks', 'hello']);
-  });
-  test('somebody known only says hello', () => {
-    const known = me({ name: 'Ola', surname: 'Nowak', birthYear: 1990, interests: ['coffee'], town: { id: 'pl-krakow' } as unknown as Me['town'] & object, heardFrom: 'friend', avatar: 'x' as Me['avatar'], handle: 'ola.n', termsAccepted: true });
-    assert.deepEqual(lacking(known, none, false), ['hello']);
-  });
-});
-
-describe('a nick', () => {
-  test('from any alphabet we can write', () => {
-    assert.equal(nickFrom('Łucja Żaneta', 0, 'a'), 'lucjazaneta');
-    assert.equal(nickFrom('Zoë', 0, 'a'), 'zoe');
-    assert.equal(nickFrom('Ив', 0, 'a'), '');
-    assert.equal(nickFrom('Bo', 0, 'a'), '');
-    assert.ok(nickFrom('Bartłomiejowskiemuuuuuu', 1, 'a').length <= 20);
-  });
-  test('the next idea is another one', () => {
-    const ideas = [0, 1, 2, 3].map((turn) => nickFrom('Ola', turn, 'person-1'));
-    assert.equal(new Set(ideas).size, 4);
-    assert.match(ideas[1]!, /^ola\.\d\d$/);
-  });
-});
 
 describe('the ball of balls', () => {
   test('nineteen, the first in front, neighbours one apart', () => {

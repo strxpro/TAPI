@@ -23,7 +23,7 @@ import { SheetRoom } from './SheetRoom';
 import type { SheetName } from './sheets';
 import { watchTouches } from './source';
 import { glance, Layer, layersOf, stage } from './Transitions';
-import { FirstSteps, onWelcomeAsked, Welcome } from './Welcome';
+import { onWelcomeAsked, Welcome } from './Welcome';
 import './frame.css';
 
 /** Nobody holds a venue before there is one to hold: it is not part of the start. */
@@ -189,7 +189,6 @@ export function Frame({ session, online, demo, queue = 0, welcome = false }: Fra
       <Corner session={session} frameRef={stage.corner} away={!stands || !hasFace(top)} />
       {world === 'guest' && <Find gone={door || !stands || !hasAvatar(top) || nav.sheets.some(({ sheet }) => ASKS.has(sheet))} />}
       <Near shown={world === 'guest' && stands && !nav.sheets.length && !transition} />
-      <FirstSteps shown={world === 'guest' && stands && !nav.sheets.length && !transition && !door} />
       {door && <Welcome session={session} onEnd={closeDoor} />}
       {demo && !door && <DemoBadge shown={stands && !transition} screen={top} world={world} night={night} />}
       {/* The demo needs no network. */}

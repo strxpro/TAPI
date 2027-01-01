@@ -4,17 +4,19 @@
  * sideways, and the dots under it are a button to the next one. Nothing to say: nothing at all.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { data, useCountdown, useQuery } from '../../api';
+import { data, useCountdown, useQuery, useSession } from '../../api';
 import type { Booking, Claim } from '../../api/contract';
 import { POINTS } from '../../config/business';
 import { useFormat, useT } from '../../i18n/core';
 import { feel, Icon, pinPath, pressOf, Rzecz, type Press } from '../../kit';
 import { calm } from '../../motion/spring';
-import { router } from '../../shell/app';
+import { router, sheets } from '../../shell/app';
 import { afterCalm } from '../../shell/calm';
 import { preload } from '../../shell/routes';
 import { barwa } from '../../theme';
 import { useCard, type CardOfDay } from '../pocztowka/useCard';
+import { maybeAsked } from '../rejestracja/asked';
+import { Thing } from '../rejestracja/rzeczy';
 import { copy } from './copy';
 import { useCoupons, useTables } from './mine';
 
@@ -86,8 +88,27 @@ function Start() {
   );
 }
 
+/** The account asks only for a name. The rest is asked here, one thing at a time, and only until it is told. */
+type Ask = 'askLikes' | 'askFace' | 'askHeard';
+const ASKS: Record<Ask, { thing: Parameters<typeof Thing>[0]['thing']; open(press: Press): void }> = {
+  askLikes: { thing: { cut: ['wycinek-pizza', 632, 640] }, open: (press) => router.push('guest.interests', {}, press) },
+  askFace: { thing: { cut: ['rzecz-kapelusz', 220, 174] }, open: () => void sheets.open('my-data') },
+  askHeard: { thing: { cut: ['rzecz-rower', 420, 259] }, open: () => void sheets.open('heard') },
+};
+function useAsk(): Ask | null {
+  const me = useSession()?.me;
+  if (!me) return null;
+  return !me.interests.length ? 'askLikes' : !me.avatar && !me.handle ? 'askFace' : !me.heardFrom && maybeAsked() ? 'askHeard' : null;
+}
+function Asked({ ask }: { ask: Ask }) {
+  const t = useT(copy);
+  const { thing, open } = ASKS[ask];
+  return <Slip what={t('nowAsk')} big={t(ask)} sub={t(`${ask}Why`)} picture={<Thing thing={thing} size={THING} />} onPress={open} />;
+}
+
 export function Teraz() {
   const t = useT(copy);
+  const ask = useAsk();
   const tables = useTables(true);
   const coupons = useCoupons(true);
   const { card } = useCard();
@@ -100,6 +121,7 @@ export function Teraz() {
   all.sort((a, b) => a.at - b.at);
   if (card) all.push({ id: 'postcard', name: t('nowPostcard'), at: Infinity, slip: <Postcard card={card} /> });
   if (!all.length && points && !points.visits) all.push({ id: 'start', name: t('nowStart'), at: 0, slip: <Start /> });
+  if (ask) all.push({ id: 'ask', name: t(ask), at: Infinity, slip: <Asked ask={ask} /> });
 
   const row = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(0);
