@@ -102,6 +102,12 @@ Kula zainteresowań (`Kule.tsx`) nie ma końca: dziewiętnaście kulek w plastrz
 - Pinezka u góry stoi w miejscu i zbiera warstwę koloru z każdej sceny. Rozłożona jest spisem scen, w które można wejść.
 - Pierwsze kroki (`kroki/Kroki.tsx`) nie mają nic, co lata po ekranie: rośnie zakładka, której dotyczą, z jednym zdaniem. Jedna naraz, sama się składa, znika przy przewijaniu.
 
+## Profil
+
+- Na malinie: twarz, imię, jedno zdanie o punktach i jeden pasek. Pod nimi jedna karta „teraz” (`ja/Teraz.tsx`): najbliższa rzecz pierwsza, do następnej prowadzi palec albo kropki. Nie ma o czym mówić, nie ma karty.
+- Na jasnej kartce cztery równe pola (`Tile` w `ja/Plansza.tsx`): nazwa, liczba ze słowem i jedna prawdziwa rzecz ze środka, inna niż na karcie wyżej. Pod nimi spokojne wiersze. Nowa rzecz dostaje wiersz albo miejsce w pokoju, nigdy nowy kształt.
+- Pole, wiersz i pasek rosną w pokój w swoim kolorze (`ja/Pokoj.tsx`) i wracają na swoje miejsce: guzikiem, gestem w dół albo „wstecz” telefonu.
+
 ## Okno
 
 - **Rzecz siedzi w oknie.** Wystaje najwyżej 6 % szerokości okna (`OUT` w `okno/place.ts`), po bokach i u góry; dołem wchodzi za ramę. Nie dotyka krawędzi ekranu, nazwy ani guzika. Pilnuje tego test na zrzucie (`tests/e2e/siatka.spec.mjs`).

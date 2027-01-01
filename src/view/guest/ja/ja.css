@@ -46,7 +46,7 @@
 .me-ways > li { display: grid; grid-template-columns: minmax(4.75rem, max-content) minmax(0, 1fr); align-items: baseline; gap: 14px; padding: 9px 2px; }
 .me-ways b { font: 900 1.25rem/1.15 var(--font-head); letter-spacing: -.03em; white-space: nowrap; }
 .me-ways span { font-size: 1.0625rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
-.me-ways small { display: block; margin-top: 2px; font-size: .9375rem; font-weight: 600; line-height: 1.32; color: var(--sub); }
+.me-ways small { display: block; margin-top: 2px; font-size: .9375rem; font-weight: 600; line-height: 1.32; color: var(--sub); text-wrap: balance; }
 .me-coin { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--glow); color: var(--ink); }
 
 /* ── saved ── */

@@ -150,6 +150,8 @@ test('G-WEJSCIE-03 Google w pokazie: pyta tylko o to, czego brakuje, a za drugim
 
   await h.restart('cold');
   await toProfile(h);
+  // The page of the profile scrolls: a person brings the row out from under the bottom bar.
+  await button(h, 'Ustawienia').first().evaluate((one) => one.scrollIntoView({ block: 'center' }));
   await h.tap(button(h, 'Ustawienia').first());
   await h.wait(700);
   await h.tap(button(h, 'Wyloguj').last());
@@ -158,7 +160,7 @@ test('G-WEJSCIE-03 Google w pokazie: pyta tylko o to, czego brakuje, a za drugim
   await expect(button(h, 'Wyloguj')).toHaveCount(0);
   await h.restart('cold');
   await toProfile(h);
-  await h.tap(button(h, 'Zaloguj').first());
+  await h.tap(button(h, 'Załóż konto').first());
   await expect(email(h)).toBeVisible();
   await h.wait(600);
   await h.tap(button(h, 'Wejdź przez Google'));
@@ -301,7 +303,7 @@ async function whole(h, one, { keyboard = 0, step = '' } = {}) {
 test('G-WEJSCIE-03 niski telefon: na każdym kroku przycisk widać w całości, także nad klawiaturą', { ...city, width: 360, height: 640 }, async (h) => {
   await expect(button(h, /^Gałgan/)).toBeVisible();
   await toProfile(h);
-  await h.tap(button(h, 'Zaloguj').first());
+  await h.tap(button(h, 'Załóż konto').first());
   await expect(email(h)).toBeVisible();
   await h.wait(600);
   await whole(h, button(h, 'Wyślij kod'), { step: 'e-mail' });
