@@ -61,13 +61,13 @@ export const privacyIt = (o: Filled): Content => ({
               `Telefono e note: ${BOOKING.keepContactDays} giorni dopo la prenotazione. Il resto fino all’eliminazione dell’account, poi nelle statistiche del locale senza di te`,
             ],
             [
-              'Amici: elenco di amici e persone bloccate, richieste, inviti, squadre',
-              'Perché possano scriverti solo gli amici e chi è nelle tue squadre, e perché il blocco funzioni',
+              'Amici: elenco di amici e persone bloccate, richieste, inviti, gruppi',
+              'Perché possano scriverti solo gli amici e chi è nei tuoi gruppi, e perché il blocco funzioni',
               'Contratto (lett. b)',
               'Finché li togli o elimini l’account',
             ],
             [
-              `Chat in due e di squadra: messaggi, foto, messaggi vocali fino a ${TALK.voiceSeconds} secondi, reazioni, voti nei sondaggi e ciò che hai già letto`,
+              `Chat in due e di gruppo: messaggi, foto, messaggi vocali fino a ${TALK.voiceSeconds} secondi, reazioni, voti nei sondaggi e ciò che hai già letto`,
               'Perché un messaggio arrivi e tu possa ritrovarlo',
               'Contratto (lett. b)',
               `${TALK.keepDays} giorni dall’invio. Prima, se cancelli il messaggio o l’account`,
@@ -91,7 +91,7 @@ export const privacyIt = (o: Filled): Content => ({
               'Finché esci dalla capsula o elimini l’account. Dopo l’apertura puoi togliere anche una cosa sola',
             ],
             [
-              'Gruppi aperti: tema, descrizione e località della squadra che mostri agli altri, e le tue richieste di entrare',
+              'Gruppi aperti: tema, descrizione e località del gruppo che mostri agli altri, e le tue richieste di entrare',
               'Perché chi è nella località possa trovare il gruppo e chiedere di entrare',
               'Contratto (lett. b)',
               `La descrizione: finché il gruppo è aperto, anche se ne esci. La richiesta: fino all’accettazione, al massimo ${GROUP.askDays} giorni`,
@@ -137,7 +137,7 @@ export const privacyIt = (o: Filled): Content => ({
         },
         'Nome, e-mail ed età sono necessari per creare l’account. Il resto è facoltativo. L’anno di nascita e il telefono del profilo li vedi solo tu; il locale riceve il telefono solo con una prenotazione.',
         'Nelle note della prenotazione non scrivere della tua salute se non è necessario. Un’allergia è meglio dirla al personale.',
-        `Puoi eliminare l’account subito oppure tra ${LIMITS.deletionDays} giorni, per avere il tempo di ripensarci. Una volta eliminato, i dati spariscono subito dall’app e dai backup entro ${o.keepBackups}. Restano solo segnalazioni e fatture, per il tempo indicato nelle tabelle. Una chat in due sparisce allora anche per l’altra persona, e dalle squadre spariscono i tuoi messaggi. Una foto inviata e mai usata viene cancellata dopo un giorno.`,
+        `Puoi eliminare l’account subito oppure tra ${LIMITS.deletionDays} giorni, per avere il tempo di ripensarci. Una volta eliminato, i dati spariscono subito dall’app e dai backup entro ${o.keepBackups}. Restano solo segnalazioni e fatture, per il tempo indicato nelle tabelle. Una chat in due sparisce allora anche per l’altra persona, e dai gruppi spariscono i tuoi messaggi. Una foto inviata e mai usata viene cancellata dopo un giorno.`,
       ],
     },
     {
@@ -189,11 +189,11 @@ export const privacyIt = (o: Filled): Content => ({
       title: 'Le chat con gli amici',
       body: [
         [
-          'Chi vede una chat: solo chi ne fa parte. Chi entra in una squadra non vede ciò che c’era prima. In una serata insieme vede tutto.',
+          'Chi vede una chat: solo chi ne fa parte. Chi entra in un gruppo non vede ciò che c’era prima. In una serata insieme vede tutto.',
           'Messaggi vocali: il microfono è acceso solo mentre registri. La registrazione lascia il telefono solo quando la invii.',
           'Foto e messaggi vocali non hanno un indirizzo pubblico. Li apre solo chi può vedere il messaggio.',
           'Un messaggio cancellato: il contenuto sparisce subito per tutti. La foto o la registrazione non si può più aprire, e la eliminiamo dal server al più tardi la seconda notte.',
-          'Blocco: la chat tra voi due sparisce per entrambi, con foto e messaggi vocali. Non diciamo all’altra persona il perché. Se la sblocchi, puoi rileggerla. In una squadra non vedi più ciò che scrive, ma lei continua a vedere te.',
+          'Blocco: la chat tra voi due sparisce per entrambi, con foto e messaggi vocali. Non diciamo all’altra persona il perché. Se la sblocchi, puoi rileggerla. In un gruppo non vedi più ciò che scrive, ma lei continua a vedere te.',
           'Gli altri vedono quando scrivi o registri, e che cosa hai letto. La seconda cosa si disattiva nelle impostazioni della chat, ma allora nemmeno tu vedi chi ha letto.',
           'La notifica mostra l’inizio del messaggio sulla schermata di blocco. L’anteprima si disattiva nelle impostazioni del telefono.',
         ],
@@ -241,7 +241,7 @@ export const privacyIt = (o: Filled): Content => ({
           'Il locale: con una prenotazione, ciò che ci scrivi; con un coupon, il nome. Di ciò che il locale fa poi con i dati della prenotazione risponde il locale.',
           'Tutti: la tua recensione con il nome e il giorno della visita. Un programma della giornata, con il tuo nome, lo vede chi riceve il link da te.',
           'Chi conosce il tuo nickname e lo scrive per intero: nome e foto, per poterti chiedere l’amicizia. Lo disattivi nelle impostazioni sulla privacy.',
-          'Gli amici: nome, nickname, foto, livello, punti in classifica (puoi uscirne), il numero di locali diversi visitati, senza i nomi (lo disattivi nelle impostazioni sulla privacy), e le squadre in comune. Ciò che invii in una chat lo vede chiunque ne faccia parte.',
+          'Gli amici: nome, nickname, foto, livello, punti in classifica (puoi uscirne), il numero di locali diversi visitati, senza i nomi (lo disattivi nelle impostazioni sulla privacy), e i gruppi in comune. Ciò che invii in una chat lo vede chiunque ne faccia parte.',
           'L’amministratore di TAPI: nel pannello nome ed e-mail sono nascosti. Li scopre solo quando serve, e ogni volta il motivo resta nel registro.',
           'Tribunali, polizia e autorità: quando lo impone la legge. Le fatture per i locali passano dal sistema polacco delle fatture elettroniche.',
         ],

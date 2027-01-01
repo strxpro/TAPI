@@ -2,7 +2,7 @@ import { defineCopy } from '../../i18n/core';
 
 export const copy = defineCopy({
   pl: {
-    where: 'Dokąd', chat: 'Czat', photos: 'Zdjęcia', people: 'Ekipa wieczoru',
+    where: 'Dokąd', chat: 'Czat', photos: 'Zdjęcia', people: 'Kto idzie',
     votes: { one: '{count} głos', few: '{count} głosy', many: '{count} głosów' }, fresh: { one: '{count} nowa', few: '{count} nowe', many: '{count} nowych' },
     myVote: 'Twój głos', leads: 'Prowadzi', about: 'O miejscu: {name}', quick1: 'Brzmi super', quick2: 'Będę za 15 min', quick3: 'Nie dam rady', noVotes: 'Bez głosu', addPlace: 'Dodaj miejsce', whereEmpty: 'Dokąd idziemy?', whereEmptyText: 'Rzuć pierwsze miejsce. Reszta zagłosuje.', whereOver: 'Tym razem bez głosowania.',
     write: 'Napisz', send: 'Wyślij', sending: 'Wysyłam', failed: 'Nie poszło', again: 'Ponów', drop: 'Usuń', someone: 'Ktoś', removed: 'Wiadomość usunięta', left: { one: 'Został {count} znak', few: 'Zostały {count} znaki', many: 'Zostało {count} znaków' },
@@ -13,7 +13,7 @@ export const copy = defineCopy({
     take: 'Zrób zdjęcie', pick: 'Z galerii', uploading: 'Wysyłam zdjęcie', noPhotos: 'Bez zdjęć', noPhotosText: 'Tym razem nikt nic nie dodał.', photoBy: 'Zdjęcie: {name}', removeSealed: 'Usuń moje ostatnie', badPhoto: 'Tego zdjęcia nie da się odczytać. Wybierz inne.',
     keep: 'Wieczór zniknie: {date}', settings: 'Ustawienia', days: { one: '{count} dzień', few: '{count} dni', many: '{count} dni' },
     leave: 'Wyjdź z wieczoru', you: 'Ty', host: 'Zakłada wieczór', invite: 'Zaproś',
-    gone: 'Nie ma takiego', goneText: 'Tego wieczoru już nie ma albo nie ma Cię na liście.', back: 'Do ekipy',
+    gone: 'Nie ma takiego', goneText: 'Tego wieczoru już nie ma albo nie ma Cię na liście.', back: 'Do znajomych',
     search: 'Jakie miejsce?', morePlaces: 'Pokaż więcej', clear: 'Wyczyść', nothing: 'Nie mamy takiego miejsca. Spróbuj inaczej.', copyText: 'Skopiuj', message: 'Wiadomość', openMessage: '{name}: {text}',
   },
   en: {
@@ -28,7 +28,7 @@ export const copy = defineCopy({
     take: 'Take a photo', pick: 'From library', uploading: 'Sending the photo', noPhotos: 'No photos', noPhotosText: 'Nobody added any this time.', photoBy: 'Photo by {name}', removeSealed: 'Delete my last one', badPhoto: 'This photo can’t be read. Pick another one.',
     keep: 'This night goes away: {date}', settings: 'Settings', days: { one: '{count} day', other: '{count} days' },
     leave: 'Leave this night', you: 'You', host: 'Hosting', invite: 'Invite',
-    gone: 'Not here', goneText: 'This night is gone, or you are not on the list.', back: 'To the crew',
+    gone: 'Not here', goneText: 'This night is gone, or you are not on the list.', back: 'To friends',
     search: 'Which place?', morePlaces: 'Show more', clear: 'Clear', nothing: 'We don’t have that place. Try another way.', copyText: 'Copy', message: 'Message', openMessage: '{name}: {text}',
   },
   it: {
@@ -43,7 +43,7 @@ export const copy = defineCopy({
     take: 'Scatta', pick: 'Dalla galleria', uploading: 'Invio la foto', noPhotos: 'Niente foto', noPhotosText: 'Stavolta nessuno ne ha aggiunte.', photoBy: 'Foto di {name}', removeSealed: 'Elimina la mia ultima', badPhoto: 'Questa foto non si legge. Scegline un’altra.',
     keep: 'La serata sparisce: {date}', settings: 'Impostazioni', days: { one: '{count} giorno', other: '{count} giorni' },
     leave: 'Esci dalla serata', you: 'Tu', host: 'Organizza', invite: 'Invita',
-    gone: 'Non c’è', goneText: 'Questa serata non c’è più, oppure non sei in lista.', back: 'Alla squadra',
+    gone: 'Non c’è', goneText: 'Questa serata non c’è più, oppure non sei in lista.', back: 'Agli amici',
     search: 'Quale posto?', morePlaces: 'Mostra altri', clear: 'Cancella', nothing: 'Non abbiamo questo posto. Prova in un altro modo.', copyText: 'Copia', message: 'Messaggio', openMessage: '{name}: {text}',
   },
 });

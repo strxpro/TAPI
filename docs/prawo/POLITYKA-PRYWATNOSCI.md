@@ -3,7 +3,7 @@
 > **PROJEKT do sprawdzenia przez prawnika.** To nie jest porada prawna ani gotowy dokument.
 >
 > Plik powstaje z `src/view/legal/` poleceniem `node src/view/legal/check.mjs --export`. Uwagi nanoś tu, poprawki wchodzą tam.
-> Odcisk treści: `c067bfeafa088631` (wspólny dla wszystkich języków).
+> Odcisk treści: `a6abe360d943c24d` (wspólny dla wszystkich języków).
 
 Obowiązuje od 2 stycznia 2027.
 
@@ -32,12 +32,12 @@ Możesz oglądać TAPI bez konta. Wtedy nie wiemy, kim jesteś. Gdy masz konto, 
 | Punkty i kupony: historia punktów, odebrane i wykorzystane kupony | Rozliczenie punktów i nagród, wykrywanie nadużyć | Umowa (lit. b), nasz uzasadniony interes: uczciwe zasady (lit. f) | Do usunięcia konta |
 | Zapisane lokale i wydarzenia, Twoje kolekcje lokali, plany dnia, obejrzane relacje | Powrót do nich i relacje od najnowszych, jeszcze nieobejrzanych. W zapisanym planie nie ma miejsca, z którego ruszasz | Umowa (lit. b) | Do usunięcia przez Ciebie albo do usunięcia konta |
 | Rezerwacje: lokal, data, godzina, liczba osób, imię oraz telefon i uwagi, jeśli je podasz | Przekazanie rezerwacji lokalowi, przypomnienie, zmiana statusu | Umowa (lit. b) | Telefon i uwagi: 30 dni po terminie. Reszta do usunięcia konta, potem w statystyce lokalu bez Ciebie |
-| Znajomi: lista znajomych i zablokowanych, prośby, zaproszenia, ekipy | Żeby pisały do Ciebie tylko osoby, z którymi się znasz albo jesteś w ekipie, i żeby działała blokada | Umowa (lit. b) | Do usunięcia przez Ciebie albo do usunięcia konta |
-| Rozmowy we dwoje i w ekipie: wiadomości, zdjęcia, głosówki do 60 sekund, reakcje, głosy w ankietach i to, co masz już przeczytane | Żeby wiadomość doszła i dało się do niej wrócić | Umowa (lit. b) | 365 dni od wysłania. Wcześniej, gdy usuniesz wiadomość albo konto |
+| Znajomi: lista znajomych i zablokowanych, prośby, zaproszenia, grupy | Żeby pisały do Ciebie tylko osoby, z którymi się znasz albo jesteś w grupie, i żeby działała blokada | Umowa (lit. b) | Do usunięcia przez Ciebie albo do usunięcia konta |
+| Rozmowy we dwoje i w grupie: wiadomości, zdjęcia, głosówki do 60 sekund, reakcje, głosy w ankietach i to, co masz już przeczytane | Żeby wiadomość doszła i dało się do niej wrócić | Umowa (lit. b) | 365 dni od wysłania. Wcześniej, gdy usuniesz wiadomość albo konto |
 | „Jestem tu”: punkt na mapie, który wskażesz, albo lokal, w którym było Twoje stuknięcie | Żeby znajomi z rozmowy wiedzieli, gdzie Cię znaleźć. Tylko gdy to wyślesz | Umowa (lit. b) | Punkt: 24 godziny. Sama wiadomość i nazwa lokalu: jak reszta rozmowy |
 | Relacje dla znajomych: zdjęcie albo napis, lokal, jeśli go wskażesz, kto je widział i jak odpowiedział, komu ich nie pokazujesz | Żeby znajomi zobaczyli, co u Ciebie, a wybrane osoby nie | Umowa (lit. b) | 24 godziny, razem z listą, kto widział. Zgłoszona: do decyzji. Lista osób, którym ich nie pokazujesz: do zmiany albo do usunięcia konta |
 | Kapsuła czasu: zdjęcia, głosówki i słowa, które do niej włożysz, kto w niej jest, lokal i dzień otwarcia | Żeby otworzyć ją wybranego dnia albo po powrocie do lokalu | Umowa (lit. b) | Do wyjścia z kapsuły albo do usunięcia konta. Po otwarciu usuniesz też jedną rzecz |
-| Otwarte grupy: temat, opis i miejscowość ekipy, którą pokażesz innym, oraz Twoje prośby o wejście | Żeby ktoś z miejscowości mógł znaleźć grupę i poprosić o wejście | Umowa (lit. b) | Opis: dopóki grupa jest otwarta, także gdy z niej wyjdziesz. Prośba: do przyjęcia, najwyżej 30 dni |
+| Otwarte grupy: temat, opis i miejscowość grupy, którą pokażesz innym, oraz Twoje prośby o wejście | Żeby ktoś z miejscowości mógł znaleźć grupę i poprosić o wejście | Umowa (lit. b) | Opis: dopóki grupa jest otwarta, także gdy z niej wyjdziesz. Prośba: do przyjęcia, najwyżej 30 dni |
 | Wspólne wieczory: kto idzie, wiadomości, głosy, zdjęcia | Umówienie się i wspólne zdjęcia następnego dnia | Umowa (lit. b) | Całość: 30 dni po odsłonięciu zdjęć |
 | Opinie: gwiazdki, tekst, dzień wizyty, pierwsze imię | Żeby inni wiedzieli, czego się spodziewać | Umowa (lit. b) | Do usunięcia przez Ciebie albo do usunięcia konta |
 | Powiadomienia: skrzynka w aplikacji i co w niej przeczytane, wybrane tematy, adres telefonu do powiadomień (token) | Wiadomości o rezerwacjach, punktach i znajomych | Umowa (lit. b). Na wyświetlanie zgadzasz się w telefonie | Token do wyłączenia powiadomień lub wylogowania. Skrzynka do usunięcia konta |
@@ -50,7 +50,7 @@ Imię, e-mail i wiek są konieczne do założenia konta. Reszta jest dobrowolna.
 
 W uwagach do rezerwacji nie wpisuj informacji o zdrowiu, jeśli nie musisz. O alergii najlepiej powiedz obsłudze.
 
-Konto usuniesz od razu albo za 30 dni, żeby mieć czas na zmianę zdania. Po usunięciu dane znikają z aplikacji od razu, a z kopii zapasowych w ciągu [do uzupełnienia: czas trzymania kopii zapasowych]. Zostają tylko zgłoszenia i faktury, tak długo, jak mówią tabele. Rozmowa we dwoje znika wtedy także u drugiej osoby, a z ekip znikają Twoje wiadomości. Zdjęcie, które wyślesz, ale nigdzie nie użyjesz, kasujemy po dobie.
+Konto usuniesz od razu albo za 30 dni, żeby mieć czas na zmianę zdania. Po usunięciu dane znikają z aplikacji od razu, a z kopii zapasowych w ciągu [do uzupełnienia: czas trzymania kopii zapasowych]. Zostają tylko zgłoszenia i faktury, tak długo, jak mówią tabele. Rozmowa we dwoje znika wtedy także u drugiej osoby, a z grup znikają Twoje wiadomości. Zdjęcie, które wyślesz, ale nigdzie nie użyjesz, kasujemy po dobie.
 
 ## 3. Gdy prowadzisz lokal albo w nim pracujesz
 
@@ -80,11 +80,11 @@ Podstawą jest Twoja zgoda (art. 6 ust. 1 lit. a RODO). Cofniesz ją w ustawieni
 
 ## 5. Rozmowy ze znajomymi
 
-- Kto widzi: tylko osoby, które są w rozmowie. Kto dołącza do ekipy, nie widzi tego, co było przed nim. We wspólnym wieczorze widzi wszystko.
+- Kto widzi: tylko osoby, które są w rozmowie. Kto dołącza do grupy, nie widzi tego, co było przed nim. We wspólnym wieczorze widzi wszystko.
 - Głosówki: mikrofon działa tylko wtedy, gdy nagrywasz. Nagranie wychodzi z telefonu dopiero, gdy je wyślesz.
 - Zdjęcia i głosówki: nie mają publicznego adresu. Otworzy je tylko ktoś, kto widzi wiadomość.
 - Usunięta wiadomość: treść od razu znika u wszystkich. Zdjęcia albo nagrania nikt już nie otworzy, a z serwera kasujemy je najpóźniej drugiej nocy.
-- Blokada: rozmowa we dwoje znika u Was obojga, razem ze zdjęciami i głosówkami. Nie mówimy tej osobie dlaczego. Gdy ją odblokujesz, wraca do czytania. W ekipie nie widzisz tego, co ona pisze, ale ona dalej widzi Ciebie.
+- Blokada: rozmowa we dwoje znika u Was obojga, razem ze zdjęciami i głosówkami. Nie mówimy tej osobie dlaczego. Gdy ją odblokujesz, wraca do czytania. W grupie nie widzisz tego, co ona pisze, ale ona dalej widzi Ciebie.
 - Inni widzą, że piszesz albo nagrywasz, i co masz przeczytane. To drugie wyłączysz w ustawieniach rozmowy, ale wtedy Ty też nie zobaczysz, kto przeczytał.
 - Powiadomienie pokazuje na ekranie blokady początek wiadomości. Podgląd wyłączysz w ustawieniach telefonu.
 
@@ -123,7 +123,7 @@ Obraz z aparatu służy do odczytania kodu i zostaje w telefonie. Wysyłamy tylk
 - Lokal: przy rezerwacji dane, które w niej podasz, a przy kuponie pierwsze imię. Za to, co lokal zrobi dalej z danymi rezerwacji, odpowiada on sam.
 - Wszyscy: Twoja opinia z pierwszym imieniem i dniem wizyty. Plan dnia z pierwszym imieniem widzi każdy, komu wyślesz link.
 - Kto zna Twój nick i wpisze go w całości: imię i zdjęcie, żeby mógł poprosić o znajomość. Wyłączysz to w ustawieniach prywatności.
-- Znajomi: imię, nick, zdjęcie, poziom, punkty w rankingu (możesz z niego wyjść), liczba różnych miejsc bez ich nazw (wyłączysz ją w ustawieniach prywatności) i Wasze wspólne ekipy. To, co wysyłasz w rozmowie, widzi każdy, kto w niej jest.
+- Znajomi: imię, nick, zdjęcie, poziom, punkty w rankingu (możesz z niego wyjść), liczba różnych miejsc bez ich nazw (wyłączysz ją w ustawieniach prywatności) i Wasze wspólne grupy. To, co wysyłasz w rozmowie, widzi każdy, kto w niej jest.
 - Administrator TAPI: w panelu imię i e-mail są zakryte. Odsłania je tylko wtedy, gdy musi, a każde odsłonięcie z powodem trafia do dziennika.
 - Sąd, policja i urzędy: gdy wymaga tego prawo. Faktury dla lokali trafiają do Krajowego Systemu e-Faktur.
 

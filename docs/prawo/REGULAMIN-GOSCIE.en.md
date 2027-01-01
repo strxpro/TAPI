@@ -3,7 +3,7 @@
 > **PROJEKT do sprawdzenia przez prawnika.** To nie jest porada prawna ani gotowy dokument.
 >
 > Plik powstaje z `src/view/legal/` poleceniem `node src/view/legal/check.mjs --export`. Uwagi nanoś tu, poprawki wchodzą tam.
-> Odcisk treści: `3bb207c572588438` (wspólny dla wszystkich języków).
+> Odcisk treści: `3a54e6ecb938e8f0` (wspólny dla wszystkich języków).
 
 Valid from 1 January 2027.
 
@@ -30,7 +30,7 @@ TAPI is a city guide on your phone. With it you can:
 - swap points for coupons from venues,
 - book a table at venues that take bookings on TAPI,
 - plan a day out and save places,
-- add friends, chat with them in pairs and in crews, and plan a night out together with a vote and photos,
+- add friends, chat with them in pairs and in groups, and plan a night out together with a vote and photos,
 - show stories to your friends, close time capsules and look for open groups in your town,
 - write reviews and report content.
 

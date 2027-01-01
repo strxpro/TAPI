@@ -2,9 +2,9 @@ import { defineCopy } from '../../i18n/core';
 
 /** The headline says what the account is for: the thing the person has just touched. */
 export const reasons = defineCopy({
-  pl: { points: 'Zbieraj punkty', coupon: 'Weź kupon', booking: 'Twój stolik', save: 'Zapisz na potem', crew: 'Twoja ekipa', review: 'Twoja opinia', plan: 'Twój plan', venue: 'Twój lokal', panel: 'Panel TAPI', account: 'Twoje konto' },
+  pl: { points: 'Zbieraj punkty', coupon: 'Weź kupon', booking: 'Twój stolik', save: 'Zapisz na potem', crew: 'Twoi znajomi', review: 'Twoja opinia', plan: 'Twój plan', venue: 'Twój lokal', panel: 'Panel TAPI', account: 'Twoje konto' },
   en: { points: 'Collect points', coupon: 'Take the coupon', booking: 'Your table', save: 'Save for later', crew: 'Your crew', review: 'Your review', plan: 'Your plan', venue: 'Your venue', panel: 'TAPI panel', account: 'Your account' },
-  it: { points: 'Raccogli punti', coupon: 'Prendi il coupon', booking: 'Il tuo tavolo', save: 'Salva per dopo', crew: 'La tua squadra', review: 'La tua recensione', plan: 'Il tuo itinerario', venue: 'Il tuo locale', panel: 'Pannello TAPI', account: 'Il tuo account' },
+  it: { points: 'Raccogli punti', coupon: 'Prendi il coupon', booking: 'Il tuo tavolo', save: 'Salva per dopo', crew: 'I tuoi amici', review: 'La tua recensione', plan: 'Il tuo itinerario', venue: 'Il tuo locale', panel: 'Pannello TAPI', account: 'Il tuo account' },
 });
 
 export const copy = defineCopy({
@@ -16,7 +16,7 @@ export const copy = defineCopy({
     sixDigits: 'Wpisz kod z maila', sentTo: 'Kod poszedł na {email}', change: 'Inny adres', codeLabel: 'Kod z e-maila, 6 cyfr',
     demoCode: 'Pokaz: Twój kod {code}', demoUse: 'Wpisz za mnie', codeWrong: 'To nie ten kod. Wpisz go jeszcze raz.', codeOld: 'Ten kod już wygasł. Poproś o nowy.',
     resend: 'Wyślij nowy kod', resendIn: 'Nowy kod za {time}', resent: 'Nowy kod już leci',
-    hello: 'Opowiedz o sobie', name: 'Imię', nameHint: 'Tak zobaczy Cię ekipa i obsługa.', nameWrong: 'Wpisz imię, najwyżej {max} znaków.', read: 'Czytaj', privacy: 'Polityka prywatności',
+    hello: 'Opowiedz o sobie', name: 'Imię', nameHint: 'Tak zobaczą Cię znajomi i obsługa.', nameWrong: 'Wpisz imię, najwyżej {max} znaków.', read: 'Czytaj', privacy: 'Polityka prywatności',
     offersOn: 'Tak, chcę', offersYes: 'Tak', offersOff: 'Nie, dzięki', offersNo: 'Nie', offersLabel: 'Oferty na telefon', optional: 'Bez tego też wszystko działa.', enter: 'Wchodzę',
     newTerms: 'Nowy regulamin', newTermsText: 'Zmienił się od Twojej ostatniej wizyty. Zajrzyj i zdecyduj.', accept: 'Akceptuję', changed: 'Regulamin właśnie się zmienił. Przeczytaj nową wersję.',
     inShort: 'W skrócie', polishOnly: 'Ten dokument jest tylko po polsku.', back: 'Wróć',
@@ -29,7 +29,7 @@ export const copy = defineCopy({
     sixDigits: 'Enter the code', sentTo: 'The code went to {email}', change: 'Other address', codeLabel: 'The code from the e-mail, 6 digits',
     demoCode: 'Demo: your code is {code}', demoUse: 'Fill it in', codeWrong: 'That is not the code. Type it again.', codeOld: 'This code has expired. Ask for a new one.',
     resend: 'Send a new code', resendIn: 'New code in {time}', resent: 'A new code is on its way',
-    hello: 'Tell us about you', name: 'First name', nameHint: 'Your crew and the staff will see it.', nameWrong: 'Enter your name, at most {max} characters.', read: 'Read', privacy: 'Privacy policy',
+    hello: 'Tell us about you', name: 'First name', nameHint: 'Your friends and the staff will see it.', nameWrong: 'Enter your name, at most {max} characters.', read: 'Read', privacy: 'Privacy policy',
     offersOn: 'Yes, please', offersYes: 'Yes', offersOff: 'No, thanks', offersNo: 'No', offersLabel: 'Offers on the phone', optional: 'Everything works without it too.', enter: 'Let me in',
     newTerms: 'New terms', newTermsText: 'They have changed since your last visit. Have a look and decide.', accept: 'I accept', changed: 'The terms have just changed. Read the new version.',
     inShort: 'In short', polishOnly: 'This document is in Polish only.', back: 'Back',
@@ -42,7 +42,7 @@ export const copy = defineCopy({
     sixDigits: 'Inserisci il codice', sentTo: 'Il codice è partito per {email}', change: 'Altro indirizzo', codeLabel: 'Il codice dell’e-mail, 6 cifre',
     demoCode: 'Demo: il tuo codice è {code}', demoUse: 'Inseriscilo', codeWrong: 'Il codice non è questo. Riscrivilo.', codeOld: 'Questo codice è scaduto. Chiedine uno nuovo.',
     resend: 'Invia un nuovo codice', resendIn: 'Nuovo codice tra {time}', resent: 'Il nuovo codice è in arrivo',
-    hello: 'Parlaci di te', name: 'Nome', nameHint: 'Lo vedranno la tua squadra e il personale.', nameWrong: 'Scrivi il tuo nome, al massimo {max} caratteri.', read: 'Leggi', privacy: 'Informativa sulla privacy',
+    hello: 'Parlaci di te', name: 'Nome', nameHint: 'Lo vedranno gli amici e il personale.', nameWrong: 'Scrivi il tuo nome, al massimo {max} caratteri.', read: 'Leggi', privacy: 'Informativa sulla privacy',
     offersOn: 'Sì, volentieri', offersYes: 'Sì', offersOff: 'No, grazie', offersNo: 'No', offersLabel: 'Offerte sul telefono', optional: 'Tutto funziona anche senza.', enter: 'Entro',
     newTerms: 'Nuove condizioni', newTermsText: 'Sono cambiate dalla tua ultima visita. Dai un’occhiata e decidi.', accept: 'Accetto', changed: 'Le condizioni sono appena cambiate. Leggi la nuova versione.',
     inShort: 'In breve', polishOnly: 'Questo documento è solo in polacco.', back: 'Indietro',

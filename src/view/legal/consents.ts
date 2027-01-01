@@ -114,7 +114,7 @@ export const CONSENTS: Record<ConsentId, Consent> = {
   },
   photo_room: {
     id: 'photo_room', kind: 'explain', version: V1, doc: null,
-    label: { pl: 'To zdjęcie zobaczy Twoja ekipa', en: 'Your crew will see this photo', it: 'Questa foto la vedrà la tua squadra' },
+    label: { pl: 'To zdjęcie zobaczą osoby z tego wieczoru', en: 'The people on this night out will see the photo', it: 'La foto la vedrà chi è in questa serata' },
     detail: {
       pl: `Odsłoni się następnego dnia o ${ROOM.revealAt} i zniknie po ${ROOM.keepDays} dniach.`,
       en: `It unlocks the next day at ${ROOM.revealAt} and disappears after ${ROOM.keepDays} days.`,

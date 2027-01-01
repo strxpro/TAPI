@@ -25,7 +25,7 @@ Jeden słownik dla wszystkich ekranów. Ekrany biorą gotowe słowa z `src/view/
 | Byłeś tu 12 grudnia | Wizyta: 12 grudnia |
 | Nie znalazłeś lokalu? | Nie ma Twojego lokalu? |
 | Jesteś pewien? | Usunąć ofertę? |
-| Janek dołączył | Janek dołącza do ekipy |
+| Janek dołączył | Janek jest już wśród znajomych |
 
 - Nazwy ról (Gość, Właściciel, Obsługa) i słowa „ktoś, kto stuknął” zostają: to nazwy, nie zwrot do osoby.
 - TAPI mówi o sobie „my”: „sprawdzimy”, „nie zapisujemy”.
@@ -48,9 +48,9 @@ Jeden słownik dla wszystkich ekranów. Ekrany biorą gotowe słowa z `src/view/
 | krótka wiadomość ze zdjęciem | relacja | story | storia | stories |
 | to samo od znajomego | relacja znajomego | friend’s story | storia di un amico | status, post, moment |
 | zdjęcia i słowa zamknięte na później | kapsuła czasu | time capsule | capsula del tempo | sejf, list w butelce |
-| ekipa, do której można poprosić o wejście | grupa, otwarta grupa | group, open group | gruppo, gruppo aperto | kanał, społeczność |
+| stała rozmowa kilku osób | grupa; gdy można poprosić o wejście: otwarta grupa | group, open group | gruppo, gruppo aperto | ekipa, kanał, społeczność |
 | trasa na dzień | plan dnia | day plan | itinerario | trip, AI Planner |
-| znajomi w TAPI | ekipa | crew | squadra | kontakty |
+| znajomi w TAPI | znajomi | friends | amici | ekipa, kontakty |
 | pokój z czatem i głosowaniem | wspólny wieczór | night out | serata | pokój, room, grupa |
 | wyróżnienie płatne | Reklama | Ad | Pubblicità | Polecane, Promowane, Partner |
 | dane przykładowe | Pokaz | Demo | Demo | wersja testowa |
@@ -101,7 +101,7 @@ Brak godzin to „Godziny nieznane”, nigdy „Zamknięte”. Brak alergenów t
 
 **Przytrzymanie:** „Przytrzymaj, żeby …”. Tylko tam, gdzie ruszają punkty, ludzie albo nie ma powrotu.
 
-**Pusty ekran:** co tu będzie + jeden krok. „Ekipa czeka na ludzi. Wyślij link, znajomi dołączą jednym ruchem.” [Zaproś]. Gdy nie ma co zrobić, nie ma przycisku.
+**Pusty ekran:** co tu będzie + jeden krok. „Brakuje tu ludzi. Wyślij link, znajomi dołączą jednym ruchem.” [Zaproś]. Gdy nie ma co zrobić, nie ma przycisku.
 
 **Błąd:** co się stało + co zrobić. Nigdy sam kod, nigdy „Wystąpił błąd”, nigdy wina człowieka. Gotowe zdanie daje `errorWords(error, locale, when)`. Błąd pola stoi pod polem (`fields`).
 
@@ -191,7 +191,7 @@ Teksty ze starej aplikacji (`logic.js`, `template.html`, `discover/copy.ts`) i t
 | 16 | Zbyt ciasne filtry albo literówka w wyszukiwaniu. Zacznij od czystej listy — miasto ma więcej do pokazania. | Sprawdź literówkę albo zdejmij któryś filtr. | jedno zdanie, jeden krok |
 | 17 | Twój kupon wygasa za 5 minut · Nokturn · NKT·4192 | *(zegar na kuponie)* | kupon żyje 10 minut, powiadomienie nie zdąży pomóc |
 | 18 | Zapisz pojawia się tylko wtedy, gdy naprawdę coś zmieniłeś. | *(przycisk „Zapisz zmiany” po prostu się pojawia)* | interfejs, który trzeba tłumaczyć, trzeba poprawić |
-| 19 | Zaproś ekipę do lokalu (Zniżka -15%) | Zaproś ekipę | zniżki nikt lokalowi nie obiecał |
+| 19 | Zaproś ekipę do lokalu (Zniżka -15%) | Zaproś znajomych | zniżki nikt lokalowi nie obiecał |
 | 20 | Kod działa 24/7 — także gdy lokal jest zamknięty. | Stukaj, gdy lokal jest otwarty. | punkty są za wizytę; poza godzinami stuknięcie nie działa |
 
 ## Zanim oddasz ekran

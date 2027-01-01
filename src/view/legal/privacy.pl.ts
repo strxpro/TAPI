@@ -61,13 +61,13 @@ export const privacyPl = (o: Filled): Content => ({
               `Telefon i uwagi: ${BOOKING.keepContactDays} dni po terminie. Reszta do usunięcia konta, potem w statystyce lokalu bez Ciebie`,
             ],
             [
-              'Znajomi: lista znajomych i zablokowanych, prośby, zaproszenia, ekipy',
-              'Żeby pisały do Ciebie tylko osoby, z którymi się znasz albo jesteś w ekipie, i żeby działała blokada',
+              'Znajomi: lista znajomych i zablokowanych, prośby, zaproszenia, grupy',
+              'Żeby pisały do Ciebie tylko osoby, z którymi się znasz albo jesteś w grupie, i żeby działała blokada',
               'Umowa (lit. b)',
               'Do usunięcia przez Ciebie albo do usunięcia konta',
             ],
             [
-              `Rozmowy we dwoje i w ekipie: wiadomości, zdjęcia, głosówki do ${TALK.voiceSeconds} sekund, reakcje, głosy w ankietach i to, co masz już przeczytane`,
+              `Rozmowy we dwoje i w grupie: wiadomości, zdjęcia, głosówki do ${TALK.voiceSeconds} sekund, reakcje, głosy w ankietach i to, co masz już przeczytane`,
               'Żeby wiadomość doszła i dało się do niej wrócić',
               'Umowa (lit. b)',
               `${TALK.keepDays} dni od wysłania. Wcześniej, gdy usuniesz wiadomość albo konto`,
@@ -91,7 +91,7 @@ export const privacyPl = (o: Filled): Content => ({
               'Do wyjścia z kapsuły albo do usunięcia konta. Po otwarciu usuniesz też jedną rzecz',
             ],
             [
-              'Otwarte grupy: temat, opis i miejscowość ekipy, którą pokażesz innym, oraz Twoje prośby o wejście',
+              'Otwarte grupy: temat, opis i miejscowość grupy, którą pokażesz innym, oraz Twoje prośby o wejście',
               'Żeby ktoś z miejscowości mógł znaleźć grupę i poprosić o wejście',
               'Umowa (lit. b)',
               `Opis: dopóki grupa jest otwarta, także gdy z niej wyjdziesz. Prośba: do przyjęcia, najwyżej ${GROUP.askDays} dni`,
@@ -142,7 +142,7 @@ export const privacyPl = (o: Filled): Content => ({
         },
         'Imię, e-mail i wiek są konieczne do założenia konta. Reszta jest dobrowolna. Rok urodzenia i telefon z profilu widzisz tylko Ty, a lokal poznaje telefon dopiero z rezerwacji.',
         'W uwagach do rezerwacji nie wpisuj informacji o zdrowiu, jeśli nie musisz. O alergii najlepiej powiedz obsłudze.',
-        `Konto usuniesz od razu albo za ${LIMITS.deletionDays} dni, żeby mieć czas na zmianę zdania. Po usunięciu dane znikają z aplikacji od razu, a z kopii zapasowych w ciągu ${o.keepBackups}. Zostają tylko zgłoszenia i faktury, tak długo, jak mówią tabele. Rozmowa we dwoje znika wtedy także u drugiej osoby, a z ekip znikają Twoje wiadomości. Zdjęcie, które wyślesz, ale nigdzie nie użyjesz, kasujemy po dobie.`,
+        `Konto usuniesz od razu albo za ${LIMITS.deletionDays} dni, żeby mieć czas na zmianę zdania. Po usunięciu dane znikają z aplikacji od razu, a z kopii zapasowych w ciągu ${o.keepBackups}. Zostają tylko zgłoszenia i faktury, tak długo, jak mówią tabele. Rozmowa we dwoje znika wtedy także u drugiej osoby, a z grup znikają Twoje wiadomości. Zdjęcie, które wyślesz, ale nigdzie nie użyjesz, kasujemy po dobie.`,
       ],
     },
     {
@@ -194,11 +194,11 @@ export const privacyPl = (o: Filled): Content => ({
       title: 'Rozmowy ze znajomymi',
       body: [
         [
-          'Kto widzi: tylko osoby, które są w rozmowie. Kto dołącza do ekipy, nie widzi tego, co było przed nim. We wspólnym wieczorze widzi wszystko.',
+          'Kto widzi: tylko osoby, które są w rozmowie. Kto dołącza do grupy, nie widzi tego, co było przed nim. We wspólnym wieczorze widzi wszystko.',
           'Głosówki: mikrofon działa tylko wtedy, gdy nagrywasz. Nagranie wychodzi z telefonu dopiero, gdy je wyślesz.',
           'Zdjęcia i głosówki: nie mają publicznego adresu. Otworzy je tylko ktoś, kto widzi wiadomość.',
           'Usunięta wiadomość: treść od razu znika u wszystkich. Zdjęcia albo nagrania nikt już nie otworzy, a z serwera kasujemy je najpóźniej drugiej nocy.',
-          'Blokada: rozmowa we dwoje znika u Was obojga, razem ze zdjęciami i głosówkami. Nie mówimy tej osobie dlaczego. Gdy ją odblokujesz, wraca do czytania. W ekipie nie widzisz tego, co ona pisze, ale ona dalej widzi Ciebie.',
+          'Blokada: rozmowa we dwoje znika u Was obojga, razem ze zdjęciami i głosówkami. Nie mówimy tej osobie dlaczego. Gdy ją odblokujesz, wraca do czytania. W grupie nie widzisz tego, co ona pisze, ale ona dalej widzi Ciebie.',
           'Inni widzą, że piszesz albo nagrywasz, i co masz przeczytane. To drugie wyłączysz w ustawieniach rozmowy, ale wtedy Ty też nie zobaczysz, kto przeczytał.',
           'Powiadomienie pokazuje na ekranie blokady początek wiadomości. Podgląd wyłączysz w ustawieniach telefonu.',
         ],
@@ -246,7 +246,7 @@ export const privacyPl = (o: Filled): Content => ({
           'Lokal: przy rezerwacji dane, które w niej podasz, a przy kuponie pierwsze imię. Za to, co lokal zrobi dalej z danymi rezerwacji, odpowiada on sam.',
           'Wszyscy: Twoja opinia z pierwszym imieniem i dniem wizyty. Plan dnia z pierwszym imieniem widzi każdy, komu wyślesz link.',
           'Kto zna Twój nick i wpisze go w całości: imię i zdjęcie, żeby mógł poprosić o znajomość. Wyłączysz to w ustawieniach prywatności.',
-          'Znajomi: imię, nick, zdjęcie, poziom, punkty w rankingu (możesz z niego wyjść), liczba różnych miejsc bez ich nazw (wyłączysz ją w ustawieniach prywatności) i Wasze wspólne ekipy. To, co wysyłasz w rozmowie, widzi każdy, kto w niej jest.',
+          'Znajomi: imię, nick, zdjęcie, poziom, punkty w rankingu (możesz z niego wyjść), liczba różnych miejsc bez ich nazw (wyłączysz ją w ustawieniach prywatności) i Wasze wspólne grupy. To, co wysyłasz w rozmowie, widzi każdy, kto w niej jest.',
           'Administrator TAPI: w panelu imię i e-mail są zakryte. Odsłania je tylko wtedy, gdy musi, a każde odsłonięcie z powodem trafia do dziennika.',
           'Sąd, policja i urzędy: gdy wymaga tego prawo. Faktury dla lokali trafiają do Krajowego Systemu e-Faktur.',
         ],

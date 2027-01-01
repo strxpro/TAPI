@@ -3,7 +3,7 @@
 > **PROJEKT do sprawdzenia przez prawnika.** To nie jest porada prawna ani gotowy dokument.
 >
 > Plik powstaje z `src/view/legal/` poleceniem `node src/view/legal/check.mjs --export`. Uwagi nanoś tu, poprawki wchodzą tam.
-> Odcisk treści: `c067bfeafa088631` (wspólny dla wszystkich języków).
+> Odcisk treści: `a6abe360d943c24d` (wspólny dla wszystkich języków).
 
 Valid from 2 January 2027.
 
@@ -32,12 +32,12 @@ You can look around TAPI without an account. Then we do not know who you are. If
 | Points and coupons: points history, claimed and used coupons | Keeping points and rewards right, spotting abuse | Contract (b), our legitimate interest in fair play (f) | Until you delete the account |
 | Saved venues and events, your collections of venues, day plans, stories you have seen | So that you can come back to them and stories start with new ones. A saved plan does not include the place you start from | Contract (b) | Until you remove them or delete the account |
 | Bookings: venue, date, time, number of people, name, and phone number and note if you add them | Passing the booking to the venue, a reminder, status changes | Contract (b) | Phone number and note: 30 days after the booking. The rest until you delete the account, then in the venue’s statistics without you |
-| Friends: your friends and the people you blocked, requests, invitations, crews | So that only friends and people from your crews can write to you, and blocking works | Contract (b) | Until you remove them or delete the account |
-| Chats in pairs and crews: messages, photos, voice messages of up to 60 seconds, reactions, votes in polls and what you have already read | So that a message arrives and you can come back to it | Contract (b) | 365 days from sending. Sooner if you delete the message or your account |
+| Friends: your friends and the people you blocked, requests, invitations, groups | So that only friends and people from your groups can write to you, and blocking works | Contract (b) | Until you remove them or delete the account |
+| Chats in pairs and groups: messages, photos, voice messages of up to 60 seconds, reactions, votes in polls and what you have already read | So that a message arrives and you can come back to it | Contract (b) | 365 days from sending. Sooner if you delete the message or your account |
 | “I’m here”: a spot you point to on the map, or a venue where you tapped | So that friends in the chat know where to find you. Only when you send it | Contract (b) | The spot: 24 hours. The message itself and the name of the venue: like the rest of the chat |
 | Stories for friends: a photo or a few words, the venue if you name one, who has seen them and how they answered, whom you hide them from | So that your friends see what you are up to, and the people you choose do not | Contract (b) | 24 hours, together with the list of who has seen it. A reported one: until the decision. The list of people you hide them from: until you change it or delete the account |
 | Time capsule: photos, voice messages and words you put in, who is in it, the venue and the opening day | So that it can be opened on the chosen day or after coming back to the venue | Contract (b) | Until you leave the capsule or delete the account. After the opening you can also remove a single thing |
-| Open groups: the topic, description and town of a crew you show to others, and your requests to join | So that someone in the town can find the group and ask to join | Contract (b) | The description: as long as the group is open, also after you leave it. A request: until it is accepted, 30 days at most |
+| Open groups: the topic, description and town of a group you show to others, and your requests to join | So that someone in the town can find the group and ask to join | Contract (b) | The description: as long as the group is open, also after you leave it. A request: until it is accepted, 30 days at most |
 | Nights out: who is coming, messages, votes, photos | Making plans and sharing the photos the next day | Contract (b) | All of it: 30 days after the photos unlock |
 | Reviews: stars, text, the day of the visit, your first name | So that others know what to expect | Contract (b) | Until you remove the review or delete the account |
 | Notifications: the inbox in the app and what you have read there, the topics you chose, your phone’s address for notifications (token) | News about bookings, points and friends | Contract (b). You allow showing them in your phone | The token until you turn notifications off or sign out. The inbox until you delete the account |
@@ -50,7 +50,7 @@ Your name, e-mail and age are needed to open an account. Everything else is up t
 
 Do not write about your health in a booking note unless you have to. It is best to tell the staff about an allergy.
 
-You can delete your account at once or in 30 days, to have time to change your mind. Once it is deleted, the data disappear from the app at once and from backups within [to be filled in: how long backups are kept]. Only reports and invoices stay, for as long as the tables say. A chat between two people then disappears for the other person too, and your messages disappear from crews. A photo you send but never use is deleted after a day.
+You can delete your account at once or in 30 days, to have time to change your mind. Once it is deleted, the data disappear from the app at once and from backups within [to be filled in: how long backups are kept]. Only reports and invoices stay, for as long as the tables say. A chat between two people then disappears for the other person too, and your messages disappear from groups. A photo you send but never use is deleted after a day.
 
 ## 3. If you run a venue or work in one
 
@@ -80,11 +80,11 @@ The basis is your consent (Art. 6(1)(a) GDPR). You can take it back in your phon
 
 ## 5. Chats with friends
 
-- Who can see a chat: only the people in it. Someone who joins a crew does not see what came before. On a night out they see everything.
+- Who can see a chat: only the people in it. Someone who joins a group does not see what came before. On a night out they see everything.
 - Voice messages: the microphone is on only while you record. The recording leaves your phone only when you send it.
 - Photos and voice messages have no public address. Only someone who can see the message can open them.
 - A deleted message: its content disappears for everyone at once. Nobody can open the photo or recording any more, and we erase it from the server by the second night at the latest.
-- Blocking: a chat between the two of you disappears for both, with its photos and voice messages. We do not tell the other person why. If you unblock them, you can read it again. In a crew you no longer see what they write, but they still see you.
+- Blocking: a chat between the two of you disappears for both, with its photos and voice messages. We do not tell the other person why. If you unblock them, you can read it again. In a group you no longer see what they write, but they still see you.
 - Others can see that you are typing or recording, and what you have read. You can switch the second one off in the chat’s settings, but then you will not see who has read yours.
 - A notification shows the beginning of a message on your lock screen. You can turn previews off in your phone’s settings.
 
@@ -123,7 +123,7 @@ The camera picture is used to read a code and stays on your phone. We send only 
 - The venue: with a booking, what you put in it; with a coupon, your first name. What the venue later does with the booking data is its own responsibility.
 - Everybody: your review with your first name and the day of the visit. A day plan with your first name is visible to anyone you send the link to.
 - Anyone who knows your nickname and types it in full: your name and photo, so they can ask to be friends. You can turn this off in the privacy settings.
-- Friends: your name, nickname, photo, level, points in the ranking (you can leave it), how many different places you have been to without their names (you can switch it off in the privacy settings) and the crews you share. What you send in a chat is visible to everyone in it.
+- Friends: your name, nickname, photo, level, points in the ranking (you can leave it), how many different places you have been to without their names (you can switch it off in the privacy settings) and the groups you share. What you send in a chat is visible to everyone in it.
 - TAPI’s administrator: in the panel your name and e-mail are masked. They are uncovered only when needed, and every time is logged with the reason.
 - Courts, the police and authorities: when the law requires it. Invoices for venues go to the Polish national e-invoice system.
 

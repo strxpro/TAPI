@@ -31,7 +31,7 @@ export const termsPl = (o: Filled): Content => ({
           'zamieniać punkty na kupony lokali,',
           'rezerwować stolik w lokalach, które przyjmują rezerwacje w TAPI,',
           'układać plan dnia i zapisywać miejsca,',
-          'dodawać znajomych, pisać z nimi we dwoje i w ekipie, umawiać wspólny wieczór z głosowaniem i zdjęciami,',
+          'dodawać znajomych, pisać z nimi we dwoje i w grupie, umawiać wspólny wieczór z głosowaniem i zdjęciami,',
           'pokazywać znajomym relacje, zamykać kapsuły czasu i szukać otwartych grup w swojej miejscowości,',
           'pisać opinie i zgłaszać treści.',
         ],

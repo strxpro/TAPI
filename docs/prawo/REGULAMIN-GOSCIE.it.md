@@ -3,7 +3,7 @@
 > **PROJEKT do sprawdzenia przez prawnika.** To nie jest porada prawna ani gotowy dokument.
 >
 > Plik powstaje z `src/view/legal/` poleceniem `node src/view/legal/check.mjs --export`. Uwagi nanoś tu, poprawki wchodzą tam.
-> Odcisk treści: `3bb207c572588438` (wspólny dla wszystkich języków).
+> Odcisk treści: `3a54e6ecb938e8f0` (wspólny dla wszystkich języków).
 
 In vigore dal 1 gennaio 2027.
 
@@ -30,7 +30,7 @@ TAPI è una guida della città sul telefono. Con TAPI puoi:
 - trasformare i punti in coupon dei locali,
 - prenotare un tavolo nei locali che accettano prenotazioni su TAPI,
 - organizzare la giornata e salvare i posti,
-- aggiungere amici, scrivere in due o nella squadra e preparare una serata insieme, con voto e foto,
+- aggiungere amici, scrivere in due o nel gruppo e preparare una serata insieme, con voto e foto,
 - mostrare storie agli amici, chiudere capsule del tempo e cercare gruppi aperti nella tua località,
 - scrivere recensioni e segnalare contenuti.
 

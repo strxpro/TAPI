@@ -154,7 +154,7 @@ export const OFFER = {
   maxStock: 1_000,
   /** Suggested price of a small reward: three first visits. */
   suggestedCost: 300,
-  /** „Od której wizyty” and „ekipa od ilu osób”: [least, most], and what stands there first. */
+  /** „Od której wizyty” and „grupa od ilu osób”: [least, most], and what stands there first. */
   visitsFrom: [2, 20],
   suggestedVisits: 3,
   crew: [2, 20],
@@ -843,7 +843,7 @@ export const SPOT_KINDS: Record<SpotKind, L10n> = {
 export const PLAN_WHO: Record<PlanWho, L10n> = {
   solo: { pl: 'Solo', en: 'Just me', it: 'Da solo' },
   pair: { pl: 'We dwoje', en: 'Two of us', it: 'In due' },
-  crew: { pl: 'Ekipa', en: 'A group', it: 'In gruppo' },
+  crew: { pl: 'Grupa', en: 'A group', it: 'In gruppo' },
   kids: { pl: 'Z dziećmi', en: 'With kids', it: 'Con bambini' },
 };
 
@@ -1129,12 +1129,12 @@ export const NOTIFICATIONS: Record<
   },
   friend_joined: {
     topic: 'social', push: true, to: 'friends',
-    title: { pl: '{name} dołącza do ekipy', en: '{name} joined your crew', it: '{name} è nella tua squadra' },
+    title: { pl: '{name} jest już wśród znajomych', en: '{name} is now your friend', it: '{name} è tra i tuoi amici' },
     body: { pl: 'Załóżcie wspólny wieczór.', en: 'Plan a night out together.', it: 'Organizzate una serata insieme.' },
   },
   friend_ask: {
     topic: 'social', push: true, to: 'friends',
-    title: { pl: '{name} chce do Twojej ekipy', en: '{name} wants to join your crew', it: '{name} vuole unirsi a te' },
+    title: { pl: '{name} chce być w znajomych', en: '{name} wants to be friends', it: '{name} vuole fare amicizia' },
     body: { pl: 'Zna Twój nick. Przyjmij albo odmów, o odmowie nikt się nie dowie.', en: 'They know your nickname. Say yes or no: nobody is told about a no.', it: 'Conosce il tuo nick. Accetta o rifiuta: di un no nessuno saprà nulla.' },
   },
   capsule_started: {

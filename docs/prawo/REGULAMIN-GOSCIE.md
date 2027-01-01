@@ -3,7 +3,7 @@
 > **PROJEKT do sprawdzenia przez prawnika.** To nie jest porada prawna ani gotowy dokument.
 >
 > Plik powstaje z `src/view/legal/` poleceniem `node src/view/legal/check.mjs --export`. Uwagi nanoś tu, poprawki wchodzą tam.
-> Odcisk treści: `3bb207c572588438` (wspólny dla wszystkich języków).
+> Odcisk treści: `3a54e6ecb938e8f0` (wspólny dla wszystkich języków).
 
 Obowiązuje od 1 stycznia 2027.
 
@@ -30,7 +30,7 @@ TAPI to przewodnik po mieście w telefonie. Za jego pomocą możesz:
 - zamieniać punkty na kupony lokali,
 - rezerwować stolik w lokalach, które przyjmują rezerwacje w TAPI,
 - układać plan dnia i zapisywać miejsca,
-- dodawać znajomych, pisać z nimi we dwoje i w ekipie, umawiać wspólny wieczór z głosowaniem i zdjęciami,
+- dodawać znajomych, pisać z nimi we dwoje i w grupie, umawiać wspólny wieczór z głosowaniem i zdjęciami,
 - pokazywać znajomym relacje, zamykać kapsuły czasu i szukać otwartych grup w swojej miejscowości,
 - pisać opinie i zgłaszać treści.
 

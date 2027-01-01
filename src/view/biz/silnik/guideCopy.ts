@@ -13,8 +13,8 @@ export const guideCopy = defineCopy({
 
     todayHelp: 'Dzień w pracy zaczyna się o 5:00, więc o pierwszej w nocy to nadal „dziś”.\nPrzy skanach widzisz ten sam dzień tydzień temu, do tej samej godziny.\nNa liście jest, co się stało i kiedy. Kto to był, wie tylko gość.',
     bookingsHelp: 'Prośba czeka na odpowiedź. Potwierdź, zaproponuj inną godzinę albo odmów i napisz dlaczego.\nIle osób i co ile minut, ustalasz w zasadach rezerwacji.',
-    redeemHelp: 'Zeskanuj kod z telefonu gościa albo wpisz {code} znaków.\nPrzy TAK widzisz, która to wizyta tej osoby u Ciebie. Przytrzymaj, żeby wydać.\nKupon dla ekipy: najpierw policz osoby.\nKod działa raz. Drugi raz zobaczysz „już odebrany”.',
-    offersHelp: 'Kupon może być za każdy skan, tylko za pierwszą wizytę, od trzeciej wizyty, za punkty albo dla ekipy.\nWażny {minutes} minut, do końca dnia albo {days} dni.\nWstrzymana oferta znika z aplikacji, ale kupony, które goście już mają, działają dalej.',
+    redeemHelp: 'Zeskanuj kod z telefonu gościa albo wpisz {code} znaków.\nPrzy TAK widzisz, która to wizyta tej osoby u Ciebie. Przytrzymaj, żeby wydać.\nKupon dla grupy: najpierw policz osoby.\nKod działa raz. Drugi raz zobaczysz „już odebrany”.',
+    offersHelp: 'Kupon może być za każdy skan, tylko za pierwszą wizytę, od trzeciej wizyty, za punkty albo dla grupy.\nWażny {minutes} minut, do końca dnia albo {days} dni.\nWstrzymana oferta znika z aplikacji, ale kupony, które goście już mają, działają dalej.',
     venueHelp: 'To widzą goście. „Oczami gościa” pokazuje wizytówkę tak samo jak w ich telefonie.\nGdy coś się zepsuje, możesz schować lokal i włączyć go z powrotem.',
     cardHelp: 'Opis, telefon i linki zmieniają się od razu.\nNową nazwę i adres najpierw sprawdza TAPI, stara wersja zostaje do tego czasu.\nE-mail lokalu goście widzą tylko, jeśli to włączysz.',
     photosHelp: 'Pierwsze zdjęcie jest na okładce. Ułóż je przeciąganiem.\nNajlepiej działa jedna rzecz z bliska, w dziennym świetle.',
@@ -42,7 +42,7 @@ export const guideCopy = defineCopy({
 
     todayHelp: 'A working day starts at 5:00, so at one in the morning it’s still “today”.\nNext to the scans you see the same weekday last week, up to the same hour.\nThe list says what happened and when. Who it was stays with the guest.',
     bookingsHelp: 'A request waits for your answer. Confirm it, suggest another time, or decline and say why.\nHow many people and how often is up to you, in the booking rules.',
-    redeemHelp: 'Scan the code on the guest’s phone or type in the {code} characters.\nWith a YES you see which visit this is for that person. Hold the button to hand it over.\nA crew coupon: count the people first.\nA code works once. The second time you’ll see “already used”.',
+    redeemHelp: 'Scan the code on the guest’s phone or type in the {code} characters.\nWith a YES you see which visit this is for that person. Hold the button to hand it over.\nA group coupon: count the people first.\nA code works once. The second time you’ll see “already used”.',
     offersHelp: 'A coupon can come with every scan, only with the first visit, from the third visit, for points, or for a crew.\nIt’s valid for {minutes} minutes, until the end of the day, or for {days} days.\nA paused offer leaves the app, but coupons guests already have keep working.',
     venueHelp: 'This is what guests see. The preview shows your page exactly as it looks on their phones.\nIf something goes wrong, you can hide the venue and switch it back on.',
     cardHelp: 'Your description, phone and links change right away.\nA new name or address is checked by TAPI first; until then the old one stays.\nGuests see the venue’s e-mail only if you turn it on.',

@@ -109,7 +109,7 @@ select pg_temp.is('znajomy', pg_temp.get('fr') ->> 'name', 'Ola Nowak');
 select pg_temp.is('powtórka daje to samo', pg_temp.call(:jan, 'friends.accept', pg_temp.get('inv') || '{"onceKey":"b0000000-0000-4000-8000-000000000001"}'), pg_temp.get('fr'));
 select pg_temp.is('już znajomi', pg_temp.call(:jan, 'friends.accept', pg_temp.get('inv')), pg_temp.get('fr'));
 select pg_temp.is('zaproszenie zużyte raz', (select uses from public.friend_invites where code = pg_temp.get('inv') ->> 'code'), 1);
-select pg_temp.is('Ola dostała wiadomość', (select title from public.notifications where user_id = :ola and kind = 'friend_joined'), 'Jan dołącza do ekipy');
+select pg_temp.is('Ola dostała wiadomość', (select title from public.notifications where user_id = :ola and kind = 'friend_joined'), 'Jan jest już wśród znajomych');
 select pg_temp.is('widać się w obie strony', (pg_temp.call(:ola, 'friends.list') -> 0 ->> 'id')::uuid, :jan);
 
 -- odwołane zaproszenie = nie ma go; wygasłe mówi, kiedy wygasło

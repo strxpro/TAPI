@@ -3,7 +3,7 @@
 > **PROJEKT do sprawdzenia przez prawnika.** To nie jest porada prawna ani gotowy dokument.
 >
 > Plik powstaje z `src/view/legal/` poleceniem `node src/view/legal/check.mjs --export`. Uwagi nanoś tu, poprawki wchodzą tam.
-> Odcisk treści: `c067bfeafa088631` (wspólny dla wszystkich języków).
+> Odcisk treści: `a6abe360d943c24d` (wspólny dla wszystkich języków).
 
 In vigore dal 2 gennaio 2027.
 
@@ -32,12 +32,12 @@ Puoi guardare TAPI senza account. In quel caso non sappiamo chi sei. Se hai un a
 | Punti e coupon: storico dei punti, coupon presi e usati | Conteggio corretto di punti e premi, ricerca di abusi | Contratto (lett. b), nostro legittimo interesse a regole eque (lett. f) | Fino all’eliminazione dell’account |
 | Locali ed eventi salvati, le tue raccolte di locali, programmi della giornata, storie viste | Per ritrovarli e per far partire le storie da quelle nuove. Un programma salvato non contiene il punto di partenza | Contratto (lett. b) | Finché li togli o elimini l’account |
 | Prenotazioni: locale, data, ora, numero di persone, nome e, se li indichi, telefono e note | Passare la prenotazione al locale, promemoria, cambi di stato | Contratto (lett. b) | Telefono e note: 30 giorni dopo la prenotazione. Il resto fino all’eliminazione dell’account, poi nelle statistiche del locale senza di te |
-| Amici: elenco di amici e persone bloccate, richieste, inviti, squadre | Perché possano scriverti solo gli amici e chi è nelle tue squadre, e perché il blocco funzioni | Contratto (lett. b) | Finché li togli o elimini l’account |
-| Chat in due e di squadra: messaggi, foto, messaggi vocali fino a 60 secondi, reazioni, voti nei sondaggi e ciò che hai già letto | Perché un messaggio arrivi e tu possa ritrovarlo | Contratto (lett. b) | 365 giorni dall’invio. Prima, se cancelli il messaggio o l’account |
+| Amici: elenco di amici e persone bloccate, richieste, inviti, gruppi | Perché possano scriverti solo gli amici e chi è nei tuoi gruppi, e perché il blocco funzioni | Contratto (lett. b) | Finché li togli o elimini l’account |
+| Chat in due e di gruppo: messaggi, foto, messaggi vocali fino a 60 secondi, reazioni, voti nei sondaggi e ciò che hai già letto | Perché un messaggio arrivi e tu possa ritrovarlo | Contratto (lett. b) | 365 giorni dall’invio. Prima, se cancelli il messaggio o l’account |
 | “Sono qui”: un punto che indichi sulla mappa, o un locale in cui hai fatto un tocco | Perché gli amici della chat sappiano dove trovarti. Solo quando lo invii | Contratto (lett. b) | Il punto: 24 ore. Il messaggio e il nome del locale: come il resto della chat |
 | Storie per gli amici: una foto o una scritta, il locale se lo indichi, chi le ha viste e come ha risposto, a chi non le mostri | Perché gli amici vedano che cosa fai, e le persone che scegli no | Contratto (lett. b) | 24 ore, insieme all’elenco di chi l’ha vista. Se segnalata: fino alla decisione. L’elenco di chi non le vede: finché lo cambi o elimini l’account |
 | Capsula del tempo: le foto, i messaggi vocali e le parole che ci metti, chi ne fa parte, il locale e il giorno di apertura | Per aprirla il giorno scelto o quando si torna nel locale | Contratto (lett. b) | Finché esci dalla capsula o elimini l’account. Dopo l’apertura puoi togliere anche una cosa sola |
-| Gruppi aperti: tema, descrizione e località della squadra che mostri agli altri, e le tue richieste di entrare | Perché chi è nella località possa trovare il gruppo e chiedere di entrare | Contratto (lett. b) | La descrizione: finché il gruppo è aperto, anche se ne esci. La richiesta: fino all’accettazione, al massimo 30 giorni |
+| Gruppi aperti: tema, descrizione e località del gruppo che mostri agli altri, e le tue richieste di entrare | Perché chi è nella località possa trovare il gruppo e chiedere di entrare | Contratto (lett. b) | La descrizione: finché il gruppo è aperto, anche se ne esci. La richiesta: fino all’accettazione, al massimo 30 giorni |
 | Serate insieme: chi viene, messaggi, voti, foto | Mettersi d’accordo e condividere le foto il giorno dopo | Contratto (lett. b) | Tutto: 30 giorni dopo lo sblocco delle foto |
 | Recensioni: stelle, testo, giorno della visita, nome | Perché gli altri sappiano che cosa aspettarsi | Contratto (lett. b) | Finché togli la recensione o elimini l’account |
 | Notifiche: posta nell’app e che cosa hai letto, argomenti scelti, indirizzo del telefono per le notifiche (token) | Notizie su prenotazioni, punti e amici | Contratto (lett. b). Autorizzi tu la visualizzazione sul telefono | Il token finché disattivi le notifiche o esci. La posta fino all’eliminazione dell’account |
@@ -50,7 +50,7 @@ Nome, e-mail ed età sono necessari per creare l’account. Il resto è facoltat
 
 Nelle note della prenotazione non scrivere della tua salute se non è necessario. Un’allergia è meglio dirla al personale.
 
-Puoi eliminare l’account subito oppure tra 30 giorni, per avere il tempo di ripensarci. Una volta eliminato, i dati spariscono subito dall’app e dai backup entro [da completare: durata dei backup]. Restano solo segnalazioni e fatture, per il tempo indicato nelle tabelle. Una chat in due sparisce allora anche per l’altra persona, e dalle squadre spariscono i tuoi messaggi. Una foto inviata e mai usata viene cancellata dopo un giorno.
+Puoi eliminare l’account subito oppure tra 30 giorni, per avere il tempo di ripensarci. Una volta eliminato, i dati spariscono subito dall’app e dai backup entro [da completare: durata dei backup]. Restano solo segnalazioni e fatture, per il tempo indicato nelle tabelle. Una chat in due sparisce allora anche per l’altra persona, e dai gruppi spariscono i tuoi messaggi. Una foto inviata e mai usata viene cancellata dopo un giorno.
 
 ## 3. Se gestisci un locale o ci lavori
 
@@ -80,11 +80,11 @@ La base è il tuo consenso (art. 6, par. 1, lett. a GDPR). Puoi revocarlo nelle 
 
 ## 5. Le chat con gli amici
 
-- Chi vede una chat: solo chi ne fa parte. Chi entra in una squadra non vede ciò che c’era prima. In una serata insieme vede tutto.
+- Chi vede una chat: solo chi ne fa parte. Chi entra in un gruppo non vede ciò che c’era prima. In una serata insieme vede tutto.
 - Messaggi vocali: il microfono è acceso solo mentre registri. La registrazione lascia il telefono solo quando la invii.
 - Foto e messaggi vocali non hanno un indirizzo pubblico. Li apre solo chi può vedere il messaggio.
 - Un messaggio cancellato: il contenuto sparisce subito per tutti. La foto o la registrazione non si può più aprire, e la eliminiamo dal server al più tardi la seconda notte.
-- Blocco: la chat tra voi due sparisce per entrambi, con foto e messaggi vocali. Non diciamo all’altra persona il perché. Se la sblocchi, puoi rileggerla. In una squadra non vedi più ciò che scrive, ma lei continua a vedere te.
+- Blocco: la chat tra voi due sparisce per entrambi, con foto e messaggi vocali. Non diciamo all’altra persona il perché. Se la sblocchi, puoi rileggerla. In un gruppo non vedi più ciò che scrive, ma lei continua a vedere te.
 - Gli altri vedono quando scrivi o registri, e che cosa hai letto. La seconda cosa si disattiva nelle impostazioni della chat, ma allora nemmeno tu vedi chi ha letto.
 - La notifica mostra l’inizio del messaggio sulla schermata di blocco. L’anteprima si disattiva nelle impostazioni del telefono.
 
@@ -123,7 +123,7 @@ L’immagine della fotocamera serve a leggere un codice e resta sul telefono. In
 - Il locale: con una prenotazione, ciò che ci scrivi; con un coupon, il nome. Di ciò che il locale fa poi con i dati della prenotazione risponde il locale.
 - Tutti: la tua recensione con il nome e il giorno della visita. Un programma della giornata, con il tuo nome, lo vede chi riceve il link da te.
 - Chi conosce il tuo nickname e lo scrive per intero: nome e foto, per poterti chiedere l’amicizia. Lo disattivi nelle impostazioni sulla privacy.
-- Gli amici: nome, nickname, foto, livello, punti in classifica (puoi uscirne), il numero di locali diversi visitati, senza i nomi (lo disattivi nelle impostazioni sulla privacy), e le squadre in comune. Ciò che invii in una chat lo vede chiunque ne faccia parte.
+- Gli amici: nome, nickname, foto, livello, punti in classifica (puoi uscirne), il numero di locali diversi visitati, senza i nomi (lo disattivi nelle impostazioni sulla privacy), e i gruppi in comune. Ciò che invii in una chat lo vede chiunque ne faccia parte.
 - L’amministratore di TAPI: nel pannello nome ed e-mail sono nascosti. Li scopre solo quando serve, e ogni volta il motivo resta nel registro.
 - Tribunali, polizia e autorità: quando lo impone la legge. Le fatture per i locali passano dal sistema polacco delle fatture elettroniche.
 

@@ -328,7 +328,7 @@ test('„To mój lokal” stoi tylko tam, gdzie nikt jeszcze nie prowadzi lokalu
 test('nagroda dla ekipy stoi na kuponie i przy zapraszaniu tylko wtedy, gdy lokal naprawdę ją daje', phone, async (h) => {
   await signIn(h);
   await sheet(h, 'venue-invite', { venueId: 'v-zorzyk' });
-  await expect(h.page.getByText('Dla ekipy od')).toHaveCount(0);
+  await expect(h.page.getByText('Dla grupy od')).toHaveCount(0);
   await h.emit('back', {});
   const same = (pl) => ({ pl, en: pl, it: pl });
   const made = await call(h, 'biz.offers.save', {
@@ -337,10 +337,10 @@ test('nagroda dla ekipy stoi na kuponie i przy zapraszaniu tylko wtedy, gdy loka
   });
   expect(made.code).toBe(undefined);
   await venue(h, 'v-zorzyk');
-  await expect(part(h, 'rewards')).toContainText('Dla ekipy od 4 osób');
+  await expect(part(h, 'rewards')).toContainText('Dla grupy od 4 osób');
   await sheet(h, 'venue-invite', { venueId: 'v-zorzyk' });
   const gift = h.page.locator('.l-sheet').getByRole('button', { name: /Dzbanek lemoniady/ });
-  await expect(gift).toContainText('Dla ekipy od 4 osób');
+  await expect(gift).toContainText('Dla grupy od 4 osób');
   await h.tap(gift);
   await expect(h.page.locator('.sheet').last().getByRole('heading', { name: 'Dzbanek lemoniady' })).toBeVisible();
 });
