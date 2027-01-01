@@ -4,7 +4,7 @@ import { BOOKING, COUPON, LIMITS, POINTS, TAP } from '../../config/business';
 /** Numbers of the business, so that an answer in „Pomoc” never says something else than the app does. */
 const N = {
   visit: POINTS.visit, first: POINTS.visit + POINTS.firstVisit, again: TAP.againAfterHours,
-  coupon: COUPON.minutes, answer: BOOKING.answerHours, days: LIMITS.deletionDays, exports: LIMITS.exportsPerDay,
+  coupon: COUPON.minutes, answer: BOOKING.answerHours, exports: LIMITS.exportsPerDay,
 };
 
 export const copy = defineCopy({
@@ -37,9 +37,11 @@ export const copy = defineCopy({
 
     signOut: 'Wyloguj', signOutAsk: 'Wylogować?', signOutText: 'Punkty i rezerwacje poczekają na koncie.', signOutLists: 'Punkty i rezerwacje poczekają na koncie. Kolekcje są tylko w tym telefonie i znikną.', stay: 'Zostaję',
     deleteAccount: 'Usuń konto', deleteTitle: 'Usunąć konto na stałe?',
-    losePoints: '{points} i wszystkie nagrody', loseRewards: 'Punkty i wszystkie nagrody', loseSaved: 'Zapisane miejsca, kupony i plany', loseBookings: 'Rezerwacje, odwołamy je w lokalach', loseTraces: 'Opinie, wiadomości, zdjęcia i znajomi',
-    deleteStays: 'Lokale zachowają samą liczbę wizyt, bez Twojego imienia. Zniknie:',
-    deleteVenue: `Masz lokal. Jeśli nikt inny za niego nie odpowiada, najpierw go zamkniemy: potrwa to do ${N.days} dni i do tego czasu możesz się rozmyślić. Potem zniknie:`,
+    backUntil: 'Do {date} możesz wrócić', noBack: 'Tego już nie cofniesz', venueFirst: 'Najpierw zamkniemy {name}', venuesFirst: 'Najpierw zamkniemy Twoje lokale',
+    fateNow: 'Dziś', fateThen: 'Potem', fateStays: 'Zostaje',
+    sleeps: 'Znajomi przestaną Cię widzieć, a powiadomienia ucichną.', venueText: 'Nic nie znika i możesz się rozmyślić. Skończymy najpóźniej {date}.',
+    goes: 'Znika wszystko: {points}, nagrody, mapa, plany, opinie, zdjęcia, znajomi i rozmowy, także u nich.', goesPoints: 'punkty', stays: 'Liczba wizyt bez Twojego imienia, a jeśli były: zgłoszenia i faktury.',
+    tablesLost: { one: 'Odwołamy {count}\u00a0rezerwację i ona już nie wróci.', few: 'Odwołamy {count}\u00a0rezerwacje i one już nie wrócą.', many: 'Odwołamy {count}\u00a0rezerwacji i one już nie wrócą.' }, tablesSome: 'Rezerwacje odwołamy i one już nie wrócą.',
     deleteHold: 'Przytrzymaj, żeby usunąć', deleteLabel: 'Usuń konto na zawsze', keepAccount: 'Zostawiam konto',
 
     hello: 'Pokaż powitanie jeszcze raz', helloText: 'Osiem scen do ruszania palcem', firstSteps: 'Pierwsze kroki', firstStepsText: 'Pinezka oprowadzi Cię po ekranach', helpTitle: 'Na czym polega odkrywanie?', h1: 'Miasto jest zamglone', h1Text: 'Na starcie mapa jest wyszarzona. Widzisz tylko to, co już znasz.', h2: 'Chodzisz i odkrywasz', h2Text: 'Każdy nowy kwartał odsłania się po wizycie w lokalu, który w nim stoi.', h3: 'Skanujesz i zbierasz', h3Text: 'Telefon przy stojaku w lokalu to punkty. Wymieniasz je na nagrody.',
@@ -64,7 +66,7 @@ export const copy = defineCopy({
     ways: 'Sposoby logowania', wayCode: 'Kod z e-maila działa zawsze.', waySample: 'W pokazie to przykładowe konta, nie prawdziwy Google ani Apple.', wayOn: 'Połączone', wayHidden: 'Połączone, adres ukryty', wayOff: 'Niepołączone', wayConnect: 'Połącz', wayDrop: 'Odłącz', wayBack: 'Przerwij', wayFailed: 'Nie udało się. Spróbuj jeszcze raz.', wayTaken: 'To konto jest już połączone z kimś innym', wayLast: 'To Twój jedyny sposób logowania', wayLate: 'Trwało to za długo. Spróbuj jeszcze raz.', wayOffline: 'Nie ma internetu',
     devices: 'Urządzenia', devicesText: 'Nie zapisujemy, gdzie są.', dIphone: 'iPhone', dIpad: 'iPad', dAndroid: 'Android', dComputer: 'Komputer', dOther: 'Inne urządzenie', dBrowser: '{name}, przeglądarka', dThis: 'To urządzenie', dSeen: 'Ostatnio {when}', dOut: 'Wyloguj', dOutName: 'Wyloguj: {name}', dGone: 'Wylogowane', dOthers: 'Wyloguj wszystkie inne', dOthersDone: { one: 'Wylogowano {count} urządzenie', few: 'Wylogowano {count} urządzenia', many: 'Wylogowano {count} urządzeń' }, devicesFailed: 'Urządzenia się nie wczytały',
     firm: 'Twoja firma', firmToday: 'Dziś', firmTaps: { one: '{count} skan dziś', few: '{count} skany dziś', many: '{count} skanów dziś' }, firmOffers: 'Oferty', firmOffersText: 'Nagrody za punkty', firmCode: 'Kod QR', firmCodeText: 'Stojak i kody', firmCard: 'Dane firmy', firmCardText: 'Wizytówka i godziny', firmStand: 'Postaw stojak na stole', firmStandText: 'Goście stukają telefonem i zbierają punkty. Od {price}.', firmStandGo: 'Zamów stojak',
-    later: 'Za 30 dni', now: 'Od razu', eraseWhen: 'Kiedy usunąć', eraseLater: `Konto zniknie za ${N.days} dni. Do tego czasu wszystko działa i możesz się rozmyślić.`, eraseNow: 'Od razu i bez powrotu.', loseMap: 'Odkryta mapa i stemple',
+    later: 'Za 30 dni', now: 'Od razu', eraseWhen: 'Kiedy usunąć',
     hWhere: 'Na którym ekranie?', hCity: 'Odkrywaj', hMap: 'W pobliżu', hTap: 'Skanuj', hPlan: 'Plan dnia', hCrew: 'Znajomi', hMe: 'Profil', hGo: 'Jasne, zaczynam',
     hCity1: 'Przesuń palcem, a zobaczysz następny lokal.', hCity2: 'Dotknij zdjęcia, żeby wejść do środka.', hCity3: 'U góry zmienisz miejscowość i znajdziesz lupę.',
     hMap1: 'Pełna pinezka to miejsce, które już znasz.', hMap2: 'Pusta czeka na pierwszą wizytę.', hMap3: 'Karty na dole idą od najbliższej.',
@@ -102,9 +104,11 @@ export const copy = defineCopy({
 
     signOut: 'Sign out', signOutAsk: 'Sign out?', signOutText: 'Points and bookings wait in your account.', signOutLists: 'Points and bookings wait in your account. Collections live only on this phone and will go.', stay: 'Stay',
     deleteAccount: 'Delete account', deleteTitle: 'Delete your account for good?',
-    losePoints: '{points} and every reward', loseRewards: 'Points and every reward', loseSaved: 'Saved places, coupons and plans', loseBookings: 'Bookings, we cancel them with the venues', loseTraces: 'Reviews, messages, photos and friends',
-    deleteStays: 'Venues keep only the number of visits, without your name. What goes:',
-    deleteVenue: `You run a venue. If nobody else is responsible for it, we close it first: that takes up to ${N.days} days, and until then you can change your mind. Then this goes:`,
+    backUntil: 'You can come back until {date}', noBack: 'There is no way back', venueFirst: 'First we close {name}', venuesFirst: 'First we close your venues',
+    fateNow: 'Today', fateThen: 'Then', fateStays: 'Stays',
+    sleeps: 'Friends stop seeing you and notifications go quiet.', venueText: 'Nothing goes away and you can change your mind. We finish by {date} at the latest.',
+    goes: 'Everything goes: {points}, rewards, the map, plans, reviews, photos, friends and chats, on their phones too.', goesPoints: 'points', stays: 'The number of visits without your name, and any reports and invoices.',
+    tablesLost: { one: 'We cancel {count}\u00a0booking, and it will not come back.', other: 'We cancel {count}\u00a0bookings, and they will not come back.' }, tablesSome: 'We cancel your bookings, and they will not come back.',
     deleteHold: 'Hold to delete', deleteLabel: 'Delete the account for good', keepAccount: 'Keep my account',
 
     hello: 'Show the greeting again', helloText: 'Eight scenes to play with', firstSteps: 'First steps', firstStepsText: 'The pin shows you around', helpTitle: 'How does exploring work?', h1: 'The city starts foggy', h1Text: 'The map is greyed out at first. You only see what you have already visited.', h2: 'Walk to uncover', h2Text: 'Each new block clears after a visit to a venue that stands in it.', h3: 'Scan and collect', h3Text: 'Your phone at the stand in a venue means points. Swap them for rewards.',
@@ -129,7 +133,7 @@ export const copy = defineCopy({
     ways: 'Ways to sign in', wayCode: 'The code by e-mail always works.', waySample: 'In the demo these are sample accounts, not the real Google or Apple.', wayOn: 'Connected', wayHidden: 'Connected, address hidden', wayOff: 'Not connected', wayConnect: 'Connect', wayDrop: 'Disconnect', wayBack: 'Stop', wayFailed: 'It did not work. Try again.', wayTaken: 'That account is already connected to someone else', wayLast: 'This is your only way to sign in', wayLate: 'That took too long. Try again.', wayOffline: 'There is no internet',
     devices: 'Devices', devicesText: 'We do not record where they are.', dIphone: 'iPhone', dIpad: 'iPad', dAndroid: 'Android', dComputer: 'Computer', dOther: 'Another device', dBrowser: '{name}, browser', dThis: 'This device', dSeen: 'Last used {when}', dOut: 'Sign out', dOutName: 'Sign out: {name}', dGone: 'Signed out', dOthers: 'Sign out all the others', dOthersDone: { one: '{count} device signed out', other: '{count} devices signed out' }, devicesFailed: 'The devices did not load',
     firm: 'Your business', firmToday: 'Today', firmTaps: { one: '{count} scan today', other: '{count} scans today' }, firmOffers: 'Offers', firmOffersText: 'Rewards for points', firmCode: 'QR code', firmCodeText: 'Stand and codes', firmCard: 'Business details', firmCardText: 'Card and opening hours', firmStand: 'Put a stand on the table', firmStandText: 'Guests tap it with a phone and collect points. From {price}.', firmStandGo: 'Order a stand',
-    later: 'In 30 days', now: 'Right now', eraseWhen: 'When to delete', eraseLater: `The account goes in ${N.days} days. Until then everything works and you can change your mind.`, eraseNow: 'At once, with no way back.', loseMap: 'The uncovered map and stamps',
+    later: 'In 30 days', now: 'Right now', eraseWhen: 'When to delete',
     hWhere: 'On which screen?', hCity: 'Discover', hMap: 'Nearby', hTap: 'Scan', hPlan: 'Day plan', hCrew: 'Friends', hMe: 'Profile', hGo: 'Got it, let’s go',
     hCity1: 'Swipe to see the next venue.', hCity2: 'Tap the picture to step inside.', hCity3: 'The town and the search are at the top.',
     hMap1: 'A full pin is a place you know.', hMap2: 'An empty one waits for your first visit.', hMap3: 'The cards at the bottom start with the nearest.',
@@ -167,9 +171,11 @@ export const copy = defineCopy({
 
     signOut: 'Esci', signOutAsk: 'Vuoi uscire?', signOutText: 'Punti e prenotazioni restano nell’account.', signOutLists: 'Punti e prenotazioni restano nell’account. Le raccolte sono solo su questo telefono e spariranno.', stay: 'Resto',
     deleteAccount: 'Elimina account', deleteTitle: 'Eliminare l’account per sempre?',
-    losePoints: '{points} e tutti i premi', loseRewards: 'Punti e tutti i premi', loseSaved: 'Locali salvati, coupon e itinerari', loseBookings: 'Prenotazioni, le disdiciamo nei locali', loseTraces: 'Recensioni, messaggi, foto e amici',
-    deleteStays: 'Ai locali resta solo il numero di visite, senza il tuo nome. Sparisce:',
-    deleteVenue: `Hai un locale. Se nessun altro ne è responsabile, prima lo chiudiamo: servono fino a ${N.days} giorni e nel frattempo puoi ripensarci. Poi sparisce:`,
+    backUntil: 'Puoi tornare fino al {date}', noBack: 'Non si torna indietro', venueFirst: 'Prima chiudiamo {name}', venuesFirst: 'Prima chiudiamo i tuoi locali',
+    fateNow: 'Oggi', fateThen: 'Poi', fateStays: 'Resta',
+    sleeps: 'Gli amici non ti vedono più e le notifiche tacciono.', venueText: 'Non sparisce nulla e puoi ripensarci. Finiamo al più tardi il {date}.',
+    goes: 'Sparisce tutto: {points}, premi, mappa, itinerari, recensioni, foto, amici e chat, anche sui loro telefoni.', goesPoints: 'punti', stays: 'Il numero di visite senza il tuo nome e, se ci sono, segnalazioni e fatture.',
+    tablesLost: { one: 'Disdiciamo {count}\u00a0prenotazione, e quella non torna.', other: 'Disdiciamo {count}\u00a0prenotazioni, e quelle non tornano.' }, tablesSome: 'Disdiciamo le tue prenotazioni, e quelle non tornano.',
     deleteHold: 'Tieni premuto per eliminare', deleteLabel: 'Elimina l’account per sempre', keepAccount: 'Tengo l’account',
 
     hello: 'Mostra di nuovo il benvenuto', helloText: 'Otto scene da toccare', firstSteps: 'Primi passi', firstStepsText: 'La puntina ti accompagna tra le schermate', helpTitle: 'Come funziona l’esplorazione?', h1: 'La città è nella nebbia', h1Text: 'All’inizio la mappa è grigia. Vedi solo quello che hai già visitato.', h2: 'Cammini e scopri', h2Text: 'Ogni nuovo isolato si svela dopo una visita al locale che ci sta dentro.', h3: 'Scansioni e raccogli', h3Text: 'Il telefono vicino all’espositore del locale vale punti. Li scambi con i premi.',
@@ -194,7 +200,7 @@ export const copy = defineCopy({
     ways: 'Modi per accedere', wayCode: 'Il codice via e-mail funziona sempre.', waySample: 'Nella demo sono account di esempio, non i veri Google o Apple.', wayOn: 'Collegato', wayHidden: 'Collegato, indirizzo nascosto', wayOff: 'Non collegato', wayConnect: 'Collega', wayDrop: 'Scollega', wayBack: 'Interrompi', wayFailed: 'Non ha funzionato. Riprova.', wayTaken: 'Quell’account è già collegato a un’altra persona', wayLast: 'È il tuo unico modo per accedere', wayLate: 'Ci è voluto troppo. Riprova.', wayOffline: 'Non c’è internet',
     devices: 'Dispositivi', devicesText: 'Non registriamo dove si trovano.', dIphone: 'iPhone', dIpad: 'iPad', dAndroid: 'Android', dComputer: 'Computer', dOther: 'Altro dispositivo', dBrowser: '{name}, browser', dThis: 'Questo dispositivo', dSeen: 'Ultimo uso {when}', dOut: 'Esci', dOutName: 'Esci da: {name}', dGone: 'Disconnesso', dOthers: 'Esci da tutti gli altri', dOthersDone: { one: '{count} dispositivo disconnesso', other: '{count} dispositivi disconnessi' }, devicesFailed: 'I dispositivi non si sono caricati',
     firm: 'La tua attività', firmToday: 'Oggi', firmTaps: { one: '{count} scansione oggi', other: '{count} scansioni oggi' }, firmOffers: 'Offerte', firmOffersText: 'Premi in cambio di punti', firmCode: 'Codice QR', firmCodeText: 'Espositore e codici', firmCard: 'Dati del locale', firmCardText: 'Scheda e orari', firmStand: 'Metti un espositore sul tavolo', firmStandText: 'Gli ospiti lo toccano con il telefono e raccolgono punti. Da {price}.', firmStandGo: 'Ordina l’espositore',
-    later: 'Tra 30 giorni', now: 'Subito', eraseWhen: 'Quando eliminare', eraseLater: `L’account sparisce tra ${N.days} giorni. Fino ad allora funziona tutto e puoi ripensarci.`, eraseNow: 'Subito e senza ritorno.', loseMap: 'La mappa scoperta e i timbri',
+    later: 'Tra 30 giorni', now: 'Subito', eraseWhen: 'Quando eliminare',
     hWhere: 'In quale schermata?', hCity: 'Scopri', hMap: 'Vicino', hTap: 'Scansiona', hPlan: 'Itinerario', hCrew: 'Amici', hMe: 'Profilo', hGo: 'Chiaro, comincio',
     hCity1: 'Scorri con il dito per vedere il prossimo locale.', hCity2: 'Tocca la foto per entrare.', hCity3: 'In alto trovi la località e la ricerca.',
     hMap1: 'Una puntina piena è un posto che conosci.', hMap2: 'Una vuota aspetta la tua prima visita.', hMap3: 'Le schede in basso partono dalla più vicina.',

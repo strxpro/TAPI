@@ -134,7 +134,6 @@ button.u-row:active { transform: scale(.975); transition-duration: var(--press);
 .u-sheet h1 { font: 900 1.875rem/1.04 var(--font-head); letter-spacing: -.035em; text-wrap: balance; }
 .u-sheet h1 + p { margin-top: -6px; }
 .u-sheet > p { font-size: 1rem; font-weight: 560; line-height: 1.45; color: var(--sub); text-wrap: pretty; }
-.u-sheet .u-hold { text-align: center; font-weight: 800; font-size: 1.0625rem; }
 .u-got { display: inline-flex; align-items: center; gap: 8px; }
 .u-night { padding-bottom: 8px; }
 .u-night > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; padding: 3px 0; }
@@ -166,7 +165,30 @@ button.u-row:active { transform: scale(.975); transition-duration: var(--press);
 .pole > .u-me-since { font-size: .9375rem; color: var(--sub); }
 .u-keep { width: 100%; }
 
+/* ── an account that goes away ── */
+.u-erase { gap: 12px; }
+/* The face, and around it a notch for every day there is still a way back. */
+.u-gone { flex: none; position: relative; display: grid; place-items: center; width: 86px; height: 86px; transition: transform 420ms var(--ease-spring); }
+.u-gone > * { grid-area: 1 / 1; }
+.u-gone > span { position: relative; display: grid; border-radius: 50%; box-shadow: 0 0 0 4px var(--onfull); }
+.u-gone > i { width: 4px; height: 9px; border-radius: 4px; background: var(--onfull); transform: rotate(calc(var(--n) * 360deg)) translateY(-38px); transition: transform 380ms var(--ease-spring) calc(var(--n) * 220ms); }
+.u-gone[data-when=now] > i { transform: rotate(calc(var(--n) * 360deg)) translateY(-22px) scaleY(.4); transition: transform 240ms var(--ease) calc((1 - var(--n)) * 220ms); }
+.u-gone[data-held] { transform: scale(.08) rotate(-34deg); transition: transform var(--hold) linear; }
+.u-gone[data-gone] { transform: scale(.08) rotate(-34deg); }
+.u-when, .u-fate, .u-last, .u-hold { width: 100%; }
+.u-when:not([data-rolls]) { overflow-x: clip; }
+.u-fate { display: grid; text-align: left; }
+.u-fate > * { grid-area: 1 / 1; }
+.u-fate > [data-off] { visibility: hidden; }
+.u-fate b { display: block; font-family: var(--font-head); font-size: calc(23px + var(--more)); font-weight: 900; letter-spacing: -.035em; line-height: 1.06; text-wrap: balance; }
+.u-fate dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 14px; margin: 9px 0 0; font-size: 1rem; line-height: 1.3; }
+.u-fate dl > div { display: contents; }
+.u-fate dt { font-weight: 850; }
+.u-fate dd { margin: 0; font-weight: 620; text-wrap: pretty; }
+
 @media (prefers-reduced-motion: reduce) {
+  .u-gone.u-gone { transform: none; transition: none; }
+  .u-gone > i, .u-gone[data-when=now] > i { transition: none; }
   .u-row, .u-plain, .u-lang, .u-ink > span, .u-hit i, .u-tiles > button, .u-sizes > button, .u-ask > button > .k-icon { transition-duration: 1ms !important; }
   .u-hit i + i, .u-live .k-icon { animation: none !important; }
   .u-face[data-busy] { animation: none; }
