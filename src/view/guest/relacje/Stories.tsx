@@ -17,7 +17,9 @@ import { useClock } from './clock';
 import { useFilm } from './film';
 import { copy } from '../miasto/copy';
 import { isSeen, markSeen, useSeen } from '../miasto/seen';
+import { goalOf, useGoal } from './Look';
 import { Show, type Beside } from './Show';
+import { copy as own } from './show-copy';
 import { askWay, closesInto, useSpot } from './spot';
 
 const alive = (ring: StoryRing, now: number): Story[] => ring.stories.filter((story) => Date.parse(story.expiresAt) > now);
@@ -57,6 +59,7 @@ export default function Stories({ params, entryKey, active }: ScreenProps<'guest
 
 function Player({ queue, entryKey, active, close }: { queue: readonly StoryRing[]; entryKey: string; active: boolean; close(): void }) {
   const t = useT(copy);
+  const n = useT(own);
   const f = useFormat();
   const words = glossary[useLocale()];
   const known = useSeen();
@@ -136,6 +139,7 @@ function Player({ queue, entryKey, active, close }: { queue: readonly StoryRing[
     return () => clearTimeout(timer);
   }, [expires]);
 
+  const goal = useGoal(goalOf(story?.action ?? null), ring?.venue.kind ?? 'other');
   if (!ring || !story) return null;
   const { action } = story;
   const at = list.indexOf(story);
@@ -153,7 +157,7 @@ function Player({ queue, entryKey, active, close }: { queue: readonly StoryRing[
         if (one) setPlace({ ring: to, story: by > 0 ? startOf(one) : listOf(one).length - 1 });
       }}
       head={(
-        <button type="button" className="s-who" data-press="" aria-label={`${ring.venue.name}, ${t('seeVenue')}`} onClick={() => { feel('dotyk'); router.push('guest.venue', { venueId: ring.venue.id }); }}>
+        <button type="button" className="s-who" data-press="" aria-label={`${ring.venue.name}, ${n('seeVenue')}`} onClick={() => { feel('dotyk'); router.push('guest.venue', { venueId: ring.venue.id }); }}>
           <ZnakLokalu venue={ring.venue} size={44} />
           <span><b>{ring.venue.name}</b><small>{f.relative(story.publishedAt, { now: client.serverNow() })}</small></span>
         </button>
@@ -161,13 +165,14 @@ function Player({ queue, entryKey, active, close }: { queue: readonly StoryRing[
     >
       <div className="s-do">
         <Button
-          icon={action?.to === 'event' ? 'calendar' : action ? 'ticket' : 'pin'}
+          icon={goal.icon}
           onPress={(press) => {
             if (action?.to === 'event') router.push('guest.event', { eventId: action.id }, press);
-            else if (action) sheets.open('offer', { offerId: action.id, venueId: ring.venue.id });
+            else if (action?.to === 'offer') sheets.open('offer', { offerId: action.id, venueId: ring.venue.id });
+            else if (action) router.push('guest.menu', { venueId: ring.venue.id }, press);
             else router.push('guest.venue', { venueId: ring.venue.id }, press);
           }}
-        >{action ? t(action.to === 'event' ? 'seeEvent' : 'seeOffer') : t('seeVenue')}</Button>
+        >{goal.word}</Button>
         <IconButton icon="flag" size={56} label={words.buttons.report} onPress={() => sheets.open('report', { target: 'story', targetId: story.id })} />
       </div>
     </Show>

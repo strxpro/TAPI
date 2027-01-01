@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { PLANS } from '../../../config/business';
-import type { MethodName } from '../../contract';
+import type { MethodName, StoryAction } from '../../contract';
 import { FIRST_VENUES, seed } from '../seed';
 import { bench, refusal, type Bench } from '../testing';
 import { DAY, HOUR, MINUTE, addDays, dateOf, instant, iso } from '../time';
@@ -17,6 +17,33 @@ async function hire(b: Bench, name: string): Promise<void> {
   await b.enter(name);
   await b.api.call('biz.team.join', { code });
 }
+
+describe('the button under a story', () => {
+  const tell = (b: Bench, action: StoryAction | null) => b.api.call('biz.stories.publish', { venueId: ZORZYK, story: { photo: null, text: l10n('Dziś'), action, hours: 6 } });
+
+  test('what the venue chooses is what the guest gets', async () => {
+    const b = await bench();
+    await b.enter('Ania');
+    const offer = (await b.api.call('biz.offers.list', { venueId: ZORZYK })).find(({ status }) => status === 'live')!;
+    const event = (await b.api.call('biz.events.list', { venueId: ZORZYK, when: 'upcoming' })).items[0]!;
+    for (const action of [null, { to: 'menu' }, { to: 'offer', id: offer.id }, { to: 'event', id: event.id }] as const) {
+      const { id } = await tell(b, action);
+      const [ring] = await b.api.call('stories.list', { venueId: ZORZYK });
+      assert.deepEqual(ring!.stories.find((story) => story.id === id)!.action, action);
+      await b.api.call('biz.stories.remove', { venueId: ZORZYK, storyId: id });
+    }
+  });
+
+  test('no menu, no way to it, and the one that is out leads to the venue', async () => {
+    const b = await bench();
+    await b.enter('Ania');
+    const { id } = await tell(b, { to: 'menu' });
+    for (const { items } of await b.api.call('biz.menu.get', { venueId: ZORZYK })) for (const item of items) await b.api.call('biz.menu.removeItem', { venueId: ZORZYK, itemId: item.id });
+    await refusal(tell(b, { to: 'menu' }), 'not_found');
+    const [ring] = await b.api.call('stories.list', { venueId: ZORZYK });
+    assert.equal(ring!.stories.find((story) => story.id === id)!.action, null);
+  });
+});
 
 describe('the sample weeks', () => {
   test('are the same yesterday, whichever day it is', () => {

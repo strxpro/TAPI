@@ -53,7 +53,7 @@ describe('sample data', () => {
           if (row.personId && table !== 'taps' && table !== 'claims') assert.ok(people.has(row.personId), `${table}/${row.id} → ${row.personId}`);
         }
       }
-      for (const { action } of rows.stories ?? []) if (action) assert.ok((action.to === 'offer' ? offers : events).has(action.id), action.id);
+      for (const { action } of rows.stories ?? []) if (action && action.to !== 'menu') assert.ok((action.to === 'offer' ? offers : events).has(action.id), action.id);
       for (const story of rows.stories ?? []) assert.ok(story.publishedAt <= iso(now) && story.expiresAt > iso(now));
       for (const review of rows.reviews ?? []) {
         assert.ok((rows.taps ?? []).some((tap) => tap.personId === review.personId && tap.venueId === review.venueId && tap.at < review.at), `${review.id} without a visit`);

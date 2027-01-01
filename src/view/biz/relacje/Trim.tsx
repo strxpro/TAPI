@@ -5,10 +5,10 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { FILM } from '../../config/business';
 import { useFormat, useT } from '../../i18n/core';
-import { feel, Icon } from '../../kit';
+import { feel } from '../../kit';
 import { clamp, onTick, useDrag } from '../../motion';
 import { copy } from './copy';
-import type { HeldFilm, StoryMedia } from './media';
+import type { Desk, HeldFilm } from './media';
 
 export function FilmLook({ film, video, still }: { film: HeldFilm; video: RefObject<HTMLVideoElement | null>; still: boolean }) {
   const part = useRef(film);
@@ -31,7 +31,7 @@ export function FilmLook({ film, video, still }: { film: HeldFilm; video: RefObj
 type Grip = 'from' | 'to' | 'all';
 const EDGE = 26;
 
-export function Trim({ media, film, video }: { media: StoryMedia; film: HeldFilm; video: RefObject<HTMLVideoElement | null> }) {
+export function Trim({ desk, film, video }: { desk: Desk; film: HeldFilm; video: RefObject<HTMLVideoElement | null> }) {
   const t = useT(copy);
   const f = useFormat();
   const strip = useRef<HTMLDivElement>(null);
@@ -87,7 +87,7 @@ export function Trim({ media, film, video }: { media: StoryMedia; film: HeldFilm
       const second = next.stopped ? -1 : Math.floor(edge);
       if (second !== was.second) feel(next.stopped ? 'opor' : 'przeskok');
       was.second = second;
-      media.cut(next.from, next.to);
+      desk.cut(next.from, next.to);
       look(edge);
     },
     onEnd() {
@@ -106,7 +106,7 @@ export function Trim({ media, film, video }: { media: StoryMedia; film: HeldFilm
     if (!step) return;
     event.preventDefault();
     const next = move(by, film, step);
-    media.cut(next.from, next.to);
+    desk.cut(next.from, next.to);
     look(by === 'to' ? next.to : next.from);
   };
   const said = (n: number) => t('second', { n: f.number(Math.round(n * 10) / 10) });
@@ -137,11 +137,7 @@ export function Trim({ media, film, video }: { media: StoryMedia; film: HeldFilm
       </div>
       <div className="r-length">
         <p><b className="k-num">{said(to - from)}</b>{seconds - (to - from) > 0.05 ? <span>{t('ofAll', { all: said(seconds) })}</span> : null}</p>
-        {film.movie.sound ? (
-          <button type="button" className="r-hush" data-press="" aria-pressed={film.sound} onClick={() => { feel('zatrzask'); media.hush(!film.sound); }}>
-            <Icon name={film.sound ? 'check' : 'close'} size={15} weight={2.6} />{t(film.sound ? 'withSound' : 'noSound')}
-          </button>
-        ) : <span>{t('noSound')}</span>}
+        {film.movie.sound ? null : <span>{t('noSound')}</span>}
       </div>
     </div>
   );

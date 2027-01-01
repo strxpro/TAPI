@@ -15,7 +15,7 @@ test('[B-RELACJE-01, B-RELACJE-02] relacja ze zdjęciem: przerwane wysyłanie cz
   await part(h, 'story-new');
   await write(h, 'Jedno zdanie', 'Burgery prosto z rusztu');
   await faults(h, { 'media.upload': { code: 'offline', times: 1 } });
-  await press(h, 'Galeria', 1500);
+  await press(h, 'Z galerii', 1500);
   await expect(h.page.getByRole('alert')).toContainText('Zdjęcie nie doszło');
   await press(h, 'Spróbuj ponownie', 1500);
   await press(h, '6 h');
@@ -41,11 +41,50 @@ test('[B-RELACJE-01, B-RELACJE-02] relacja ze zdjęciem: przerwane wysyłanie cz
   await h.close();
 });
 
+test('[B-RELACJE-01] guzik pod relacją: to, co widzi firma, dostaje gość', async () => {
+  const h = await phone({ native: { 'photo.get': picture, 'film.get': picture } });
+  await tab(h, 'Oferty');
+  await part(h, 'story-new');
+  await press(h, 'Zrób zdjęcie', 1500);
+  const words = h.page.getByRole('radiogroup', { name: 'Przycisk pod relacją' }).getByRole('radio');
+  const seen = h.page.locator('.s-look .s-do > .k-button').last();
+  for (const word of await words.allInnerTexts()) {
+    await press(h, word);
+    await expect(seen).toHaveText(word);
+  }
+  await press(h, 'Zobacz menu');
+  await show(h);
+  await expect(h.page.locator('.r-seen .s-do > .k-button')).toHaveText('Zobacz menu');
+  await h.close();
+});
+
+test('[B-LOKAL-06] zdjęcie i zdanie czekają w szkicu po każdym wyjściu, także przez otwartą zakładkę', async () => {
+  const h = await phone({ native: { 'photo.get': picture, 'film.get': picture } });
+  await tab(h, 'Oferty');
+  const ways = [() => tab(h, 'Oferty'), () => press(h, 'Zamknij'), () => back(h)];
+  for (const [i, leave] of ways.entries()) {
+    await part(h, 'story-new');
+    if (!i) {
+      await press(h, 'Zrób zdjęcie', 1500);
+      await write(h, 'Jedno zdanie', 'Burgery prosto z rusztu');
+    }
+    await expect(h.page.locator('.s-look img').last()).toBeVisible();
+    await expect(h.page.getByLabel('Jedno zdanie')).toHaveValue('Burgery prosto z rusztu');
+    await leave();
+    await expect(h.page.getByLabel('Jedno zdanie')).toHaveCount(0);
+  }
+  await part(h, 'story-new');
+  await press(h, 'Zacznij od nowa');
+  await expect(h.page.getByRole('button', { name: 'Zrób zdjęcie' })).toBeVisible();
+  await expect(h.page.getByLabel('Jedno zdanie')).toHaveValue('');
+  await h.close();
+});
+
 test('[B-RELACJE-02] odmowa dostępu do aparatu prowadzi do ustawień', async () => {
   const h = await phone({ native: { 'photo.get': { status: 'denied' } } });
   await tab(h, 'Oferty');
   await part(h, 'story-new');
-  await press(h, 'Aparat');
+  await press(h, 'Zrób zdjęcie');
   await press(h, 'Otwórz ustawienia');
   expect(h.calls('open').length + h.calls('settings').length).toBeGreaterThan(0);
   await h.close();
@@ -55,7 +94,7 @@ test('[B-RELACJE-05] na BASE relacja mówi, co daje PRO, bez udawanego formularz
   const h = await phone({ venue: 'v-ulep', name: 'Klemens' });
   await tab(h, 'Oferty');
   await expect(h.page.getByRole('heading', { name: 'Relacje są w PRO' })).toBeVisible();
-  await expect(h.page.getByRole('button', { name: 'Aparat' })).toHaveCount(0);
+  await expect(h.page.getByRole('button', { name: 'Zrób zdjęcie' })).toHaveCount(0);
   await h.close();
 });
 

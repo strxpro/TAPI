@@ -1134,14 +1134,16 @@ export interface EventDetail extends EventCard {
   ticketUrl: string | null;
 }
 
+/** Where the button under a story leads. `menu`: the menu of the venue itself. */
+export type StoryAction = { to: 'offer' | 'event'; id: Id } | { to: 'menu' };
 export interface Story {
   id: Id;
   photo: Photo | null;
   /** Left out or `null`: no film. Otherwise `photo` is its first picture and is always there. Gone once the story is over. */
   video?: Film | null;
   text: L10n;
-  /** What the button under the story opens, `null` also when that offer or event is over. */
-  action: { to: 'offer' | 'event'; id: Id } | null;
+  /** What the button under the story opens, `null` (the venue) also when that offer, event or menu is gone. */
+  action: StoryAction | null;
   publishedAt: Iso;
   expiresAt: Iso;
   seen: boolean;
@@ -2362,7 +2364,7 @@ export interface StoryInput {
   /** What `media.uploadFilm` answered. Then `photo` is its first picture and is required. */
   video?: Film | null;
   text: L10n;
-  action: { to: 'offer' | 'event'; id: Id } | null;
+  action: StoryAction | null;
   hours: 6 | 24 | 48;
 }
 export interface BizStory extends Omit<Story, 'seen'> {

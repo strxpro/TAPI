@@ -31,7 +31,7 @@ export const copy = defineCopy({
     when: 'Kiedy', where: 'Gdzie', price: 'Wstęp', about: 'O wydarzeniu',
     eventGone: 'Nie ma go', eventGoneText: 'Tego wydarzenia już nie ma w TAPI.', city: 'Miasto',
     storyGone: 'Zniknęła', storyGoneText: 'Relacje znikają po dobie. Lokal dalej tu jest.', venue: 'Lokal',
-    storyNext: 'Następna', storyBack: 'Poprzednia', storyPlace: '{index} z {count}', seeOffer: 'Zobacz ofertę', seeEvent: 'Zobacz wydarzenie', seeVenue: 'Zobacz lokal',
+    storyNext: 'Następna', storyBack: 'Poprzednia', storyPlace: '{index} z {count}', 
   },
   en: {
     hello: 'Hi, {name}', morning: 'Good morning', evening: 'Good evening',
@@ -56,7 +56,7 @@ export const copy = defineCopy({
     when: 'When', where: 'Where', price: 'Entry', about: 'About',
     eventGone: 'Not here', eventGoneText: 'This event is no longer on TAPI.', city: 'City',
     storyGone: 'Gone', storyGoneText: 'Stories disappear after a day. The venue is still here.', venue: 'Venue',
-    storyNext: 'Next', storyBack: 'Previous', storyPlace: '{index} of {count}', seeOffer: 'See the offer', seeEvent: 'See the event', seeVenue: 'See the venue',
+    storyNext: 'Next', storyBack: 'Previous', storyPlace: '{index} of {count}', 
   },
   it: {
     hello: 'Ciao, {name}', morning: 'Buongiorno', evening: 'Buonasera',
@@ -81,6 +81,6 @@ export const copy = defineCopy({
     when: 'Quando', where: 'Dove', price: 'Ingresso', about: 'L’evento',
     eventGone: 'Non c’è più', eventGoneText: 'Questo evento non è più su TAPI.', city: 'Città',
     storyGone: 'Sparita', storyGoneText: 'Le storie spariscono dopo un giorno. Il locale è ancora qui.', venue: 'Locale',
-    storyNext: 'Avanti', storyBack: 'Indietro', storyPlace: '{index} di {count}', seeOffer: 'Vedi l’offerta', seeEvent: 'Vedi l’evento', seeVenue: 'Vedi il locale',
+    storyNext: 'Avanti', storyBack: 'Indietro', storyPlace: '{index} di {count}', 
   },
 });

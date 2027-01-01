@@ -35,7 +35,7 @@
 .s-pane { position: absolute; z-index: 0; inset: 0; overflow: hidden; background: var(--black); color: var(--white); transform-origin: 0 0; }
 .s-pane[data-plain] { background: linear-gradient(165deg, var(--full) 40%, var(--glow)); color: var(--onfull); }
 [data-theme=dark] .s-pane[data-plain] { background: var(--full); }
-.s-pane > :is(.k-photo, video) { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; object-fit: cover; }
+.s-pane > :is(.k-photo, video, img) { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; object-fit: cover; }
 /* Loaded and waiting. A picture that is not on the screen costs nothing to draw. */
 .s-pane:is([data-at=soon], [data-at=was]) { visibility: hidden; }
 .s-pane:is([data-at=next], [data-at=back]) { z-index: 3; visibility: hidden; }
@@ -74,3 +74,7 @@
   .s-room[data-cut] > .s-pane[data-at=now] { animation: k-in var(--fade) linear; }
   .s-hit[data-hit] { animation: none; }
 }
+
+/* ── the same story small, for whoever writes it (Look.tsx) ── */
+.s-look { position: relative; flex: none; width: calc(var(--w) * var(--k)); height: 100%; border-radius: 26px; overflow: hidden; }
+.s-look > .s-show { width: var(--w); height: var(--h); transform: scale(var(--k)); transform-origin: 0 0; }

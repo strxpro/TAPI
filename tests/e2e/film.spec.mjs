@@ -26,7 +26,7 @@ async function chosen(options) {
   const h = await phone(options);
   await tab(h, 'Oferty');
   await part(h, 'story-new');
-  await press(h, 'Galeria', 1800);
+  await press(h, 'Z galerii', 1800);
   return h;
 }
 
@@ -89,7 +89,7 @@ test('[B-RELACJE-06] film za długi, nie do otwarcia i brak zgody na aparat mów
   const shut = await phone({ native: { ...native, 'film.get': { status: 'denied', permission: 'blocked' } } });
   await tab(shut, 'Oferty');
   await part(shut, 'story-new');
-  await press(shut, 'Nagraj film');
+  await press(shut, 'Nagraj film, do 15 s');
   await press(shut, 'Otwórz ustawienia');
   await shut.close();
 });

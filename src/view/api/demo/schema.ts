@@ -5,7 +5,7 @@ import type {
   EventKind, FlagKey, Grosze, HeardFrom, HHmm, HoursException, Id, InterestId, InvoiceData, Iso, L10n, LedgerReason, Locale, MediaRef, MenuSection,
   GroupTopic, LatLng, Mood, Notification, NotifyPrefs, OfferAudience, OfferKeep, OfferReward, OfferWindow, Period, Photo, PlanId, PlanPlaceRef, PlanRequest, Points, Privacy, Provider, QueueKind,
   ReactionKey, ReportReason, ReportTarget, SocialTarget, Spot, StandDesign, StandOrderStatus, StickerKey, Address, Statement, TalkEffect, TalkInfo, TalkKind,
-  TalkMention, TalkNight, TalkPollTopic, TalkSign, TalkTheme, TapResult, UploadPurpose, VenueApplication, VenueKind, VenueLinks, VenueListing, VenueRole,
+  TalkMention, TalkNight, TalkPollTopic, TalkSign, TalkTheme, TapResult, StoryAction, UploadPurpose, VenueApplication, VenueKind, VenueLinks, VenueListing, VenueRole,
   Town, TownRef, VenueStatus, VenueTrait, Voice, AuditEntry, WeekHours, Film,
 } from '../contract';
 
@@ -349,7 +349,7 @@ export interface StoryRow extends Row {
   photo: Photo | null;
   video?: Film | null;
   text: L10n;
-  action: { to: 'offer' | 'event'; id: Id } | null;
+  action: StoryAction | null;
   publishedAt: Iso;
   expiresAt: Iso;
   removedAt: Iso | null;

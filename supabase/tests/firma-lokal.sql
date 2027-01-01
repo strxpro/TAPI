@@ -342,7 +342,10 @@ begin
   perform pg_temp.bad('staff', 'biz.stories.publish', '{"story":{"photo":null,"text":{"pl":""},"action":null,"hours":5}}', 'invalid', 'hours');
   perform pg_temp.bad('staff', 'biz.stories.publish', '{"story":{"photo":null,"text":{"pl":"Wódka"},"action":null,"hours":6}}', 'alcohol', 'text.pl');
   perform pg_temp.bad('staff', 'biz.stories.publish', '{"story":{"photo":null,"text":{"pl":"A"},"action":{"to":"offer","id":"x"},"hours":6}}', 'not_found');
-  for i in 1..3 loop
+  perform pg_temp.bad('staff', 'biz.stories.publish', '{"story":{"photo":null,"text":{"pl":"A"},"action":{"to":"place"},"hours":6}}', 'invalid', 'action');
+  v := pg_temp.good('staff', 'biz.stories.publish', '{"story":{"photo":null,"text":{"pl":"A"},"action":{"to":"menu","id":"x"},"hours":48}}');
+  perform pg_temp.yes('przycisk do menu, u gościa ten sam', v -> 'action' = '{"to":"menu"}' and (select private.story_view(x, null) -> 'action' = '{"to":"menu"}' from public.stories x where x.id = (v ->> 'id')::uuid));
+  for i in 1..2 loop
     perform pg_temp.good('staff', 'biz.stories.publish', '{"story":{"photo":null,"text":{"pl":"A"},"action":null,"hours":48}}');
   end loop;
   perform pg_temp.bad('staff', 'biz.stories.publish', '{"story":{"photo":null,"text":{"pl":"A"},"action":null,"hours":6}}', 'limit', 'stories');

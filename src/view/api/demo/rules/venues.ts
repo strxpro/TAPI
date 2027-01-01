@@ -169,6 +169,8 @@ export function liveStories(ctx: Ctx, venue: VenueRow): StoryRow[] {
     .slice(0, limitsOf(ctx, venue).liveStories)
     .reverse();
 }
+/** Is there anything on it to read? */
+export const hasMenu = (ctx: Ctx, venueId: Id): boolean => (ctx.db.get('menus', venueId)?.sections ?? []).some(({ items }) => items.length > 0);
 export const sawStory = (ctx: Ctx, storyId: Id): boolean => ctx.me !== null && ctx.db.get('storySeen', `${ctx.me.id}:${storyId}`) !== undefined;
 export function storyView(ctx: Ctx, story: StoryRow): Story {
   const { action } = story;
@@ -176,6 +178,8 @@ export function storyView(ctx: Ctx, story: StoryRow): Story {
   if (action?.to === 'offer') {
     const offer = ctx.db.get('offers', action.id);
     works = offer !== undefined && offer.removedAt === null && offerStatus(ctx, offer) === 'live';
+  } else if (action?.to === 'menu') {
+    works = hasMenu(ctx, story.venueId);
   } else if (action) {
     const event = ctx.db.get('events', action.id);
     works = event !== undefined && !event.cancelled && isVisibleEvent(ctx, event);
@@ -352,7 +356,7 @@ export function venueDetail(ctx: Ctx, venue: VenueRow, near?: LatLng): VenueDeta
       .sort((a, b) => (a.startsAt < b.startsAt ? -1 : 1))
       .slice(0, 5)
       .map((event) => eventCard(ctx, event, near)),
-    hasMenu: (ctx.db.get('menus', venue.id)?.sections ?? []).some(({ items }) => items.length > 0),
+    hasMenu: hasMenu(ctx, venue.id),
     booking: takesBookings(ctx, venue) ? { maxParty: venue.booking.maxParty, lastDate: addDays(today, BOOKING.daysAhead) } : null,
     preview: !isPublic(venue),
     my: {
@@ -380,7 +384,6 @@ export const bizVenueRef = (ctx: Ctx, venue: VenueRow, role: VenueRole, access: 
 });
 
 export function bizVenue(ctx: Ctx, venue: VenueRow, role: VenueRole): BizVenue {
-  const menu = ctx.db.get('menus', venue.id)?.sections ?? [];
   const working = workDayOf(ctx.now, venue.timezone);
   return {
     ...bizVenueRef(ctx, venue, role),
@@ -414,7 +417,7 @@ export function bizVenue(ctx: Ctx, venue: VenueRow, role: VenueRole): BizVenue {
     done: {
       photo: venue.photos.length > 0,
       hours: hasHours(venue),
-      menu: menu.some(({ items }) => items.length > 0),
+      menu: hasMenu(ctx, venue.id),
       offer: ctx.db.by('offers', 'venueId', venue.id).some((offer) => offer.published && offer.removedAt === null),
       about: venue.about.pl.trim() !== '',
     },

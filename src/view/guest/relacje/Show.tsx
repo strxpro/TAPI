@@ -19,6 +19,7 @@ import { router } from '../../shell/app';
 import { elementOf } from '../../shell/source';
 import { barwa, hueFor, look, paint, tones, WHITE, type Barwa } from '../../theme';
 import { copy } from '../miasto/copy';
+import { Arrow } from './Look';
 import { copy as own } from './show-copy';
 import { pointsOf, Strings, type Bars } from './strings';
 import './show.css';
@@ -523,7 +524,7 @@ export function Show(props: ShowProps) {
       <footer ref={low} className="s-low">
         {photo && text ? <p className="s-text">{text}</p> : null}
         {children}
-        {spot ? <button type="button" className="s-way" data-press="" aria-label={n('wayTo', { name: spot.name })} onClick={() => { feel('rosnie'); void drop(); }}><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><path d="M2.5 8L11 2.4 19.5 8" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>{n('way')}</button> : null}
+        {spot ? <button type="button" className="s-way" data-press="" aria-label={n('wayTo', { name: spot.name })} onClick={() => { feel('rosnie'); void drop(); }}><Arrow />{n('way')}</button> : null}
       </footer>
       {frame ? createPortal(<canvas ref={sheet} className="s-strings" aria-hidden="true" />, frame) : null}
     </div>
