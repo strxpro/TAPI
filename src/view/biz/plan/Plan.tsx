@@ -76,15 +76,14 @@ export default function Plan({ entryKey }: ScreenProps<'biz.plan'>) {
         <div className="bp-top" role="group" aria-label={open.toUpperCase()}>
           <Dial value={open} onChange={pick} label={t('plans')} names={Object.fromEntries(ORDER.map((id) => [id, `${id.toUpperCase()}, ${id === 'base' ? t('forever') : priceWords(t, f, priceOf(id, id === 'pro' ? period : 'month', state.proMonthGrosze) ?? 0, id === 'pro' ? period : 'month')}`])) as Record<PlanId, string>}>
             <h2 key={open}>{open.toUpperCase()}</h2>
-            <p key={`${open}${price}`}>{mine && state.by === 'trial' ? t('trialNow') : <><b>{f.money(price)}</b> {open === 'base' ? t('forever') : t(paid === 'year' ? 'yearly' : 'monthly')}{founder ? <s>{f.money(PRICES.pro.month)}</s> : null}</>}</p>
+            <p key={`${open}${price}`}><b>{f.money(price)}</b> {open === 'base' ? t('forever') : t(paid === 'year' ? 'aYear' : 'monthly')}<small>{paid === 'year' ? t('aMonth', { price: f.money(Math.round(price / 12)) }) : founder ? t('insteadOf', { price: f.money(PRICES.pro.month) }) : '\u00a0'}</small></p>
           </Dial>
           {asked ? <Asked venueId={venueId} state={state} /> : null}
           <div className="bp-about">
             {mine && state.until ? <Days state={state} /> : <p className="bp-say">{mine && state.trialAvailable ? t('nowFree', { days: TRIAL.days }) : words.plan[open].line}</p>}
             {mine && state.by === 'paid' && day ? <Renewal venueId={venueId} renew={state.renew !== false} date={day} /> : null}
             {open === 'pro' && !(mine && state.by === 'paid') ? <Segments label={t('period')} value={period} onChange={setPeriod} options={[{ id: 'month', name: t('month') }, { id: 'year', name: t('year') }]} /> : null}
-            {paid === 'year' && saving > 0 ? <p className="bp-line"><b>{t('savingTag', { price: f.money(saving) })}</b></p> : null}
-            {founder ? <p className="bp-line">{t('founder', { price: f.money(PRICES.founder.month), months: PRICES.founder.months, then: f.money(PRICES.pro.month), count: state.founderPlaces })}</p> : mine && state.by === 'trial' && paid === 'month' ? <p className="bp-line">{priceWords(t, f, price, paid)}</p> : null}
+            {paid === 'year' ? <p className="bp-line bp-deal">{saving > 0 ? <b>{t('savingTag', { price: f.money(saving) })}</b> : t('oneBill')}</p> : founder ? <p className="bp-line bp-deal">{t('founder', { price: f.money(PRICES.founder.month), months: PRICES.founder.months, then: f.money(PRICES.pro.month), count: state.founderPlaces })}</p> : null}
           </div>
           <Places state={state} plan={open} />
           {state.by === 'trial' && open !== 'base' ? <p className="bp-line">{t('paidOnly')}</p> : null}
@@ -130,7 +129,6 @@ function Bills({ venueId }: { venueId: string }) {
 function Next({ venueId, state, open, period, onSee }: { venueId: string; state: PlanState; open: PlanId; period: Period; onSee(plan: PlanId): void }) {
   const t = useT(copy);
   const f = useFormat();
-  const words = glossary[useLocale()];
   const start = useMutation('biz.plan.startTrial', {
     onSuccess: ({ until }) => {
       feel('zgoda');
@@ -153,7 +151,7 @@ function Next({ venueId, state, open, period, onSee }: { venueId: string; state:
   }
   return (
     <div className="bp-next">
-      <Button arrow onPress={() => void sheets.ask('plan-request', { plan: open, period })}>{mine && state.by === 'paid' ? t('askMore') : words.buttons.requestPlan}</Button>
+      <Button arrow onPress={() => void sheets.ask('plan-request', { plan: open, period })}>{t(mine && state.by === 'paid' ? 'askMore' : 'askFor', { plan: open.toUpperCase(), price: f.money(priceOf(open, open === 'pro' ? period : 'month', state.proMonthGrosze) ?? 0) })}</Button>
       {refused ? <p>{`${t('refused', { plan: refused.plan.toUpperCase() })}${refused.reason ? `. ${refused.reason}` : ''}`}</p> : null}
     </div>
   );

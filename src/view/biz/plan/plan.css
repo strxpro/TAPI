@@ -9,43 +9,47 @@
 .bp-top { display: flex; flex-direction: column; gap: 22px; }
 
 /* ── the clock ── */
-.bp-dial { position: relative; margin: 0 calc(-1 * var(--edge)); aspect-ratio: 390 / 214; user-select: none; -webkit-user-select: none; }
+.bp-dial { --bp-wide: min(100% + 2 * var(--edge), 46dvh); position: relative; align-self: center; width: var(--bp-wide); max-width: none; margin: 0 calc((100% - var(--bp-wide)) / 2); aspect-ratio: 390 / 214; container-type: inline-size; user-select: none; -webkit-user-select: none; }
 .bp-dial > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; }
 .bp-rim { stroke: var(--p-paper); stroke-width: 58; stroke-linecap: round; }
-.bp-zone { stroke: var(--full); stroke-width: 42; stroke-linecap: round; }
+.bp-zone { stroke: var(--full); stroke-width: 42; stroke-linecap: round; transition: stroke 160ms linear; }
+/* The chosen one is the darkest thing on the rim, and the ball on it the lightest. */
+.bp-zone[data-on] { stroke: var(--p-ink); }
 .bp-zone-name { fill: var(--onfull); font-family: var(--font-head); font-size: 23px; font-weight: 900; letter-spacing: -.03em; transition: opacity 160ms linear; }
 .bp-zone-name[data-on] { opacity: 0; }
 .bp-zone-hit { position: absolute; left: 0; top: 30%; width: 26%; height: 52%; border-radius: 40px; }
 .bp-zone-hit[data-at='1'] { left: 28%; top: 0; width: 44%; height: 36%; }
 .bp-zone-hit[data-at='2'] { left: auto; right: 0; }
-.bp-ball { position: absolute; left: -32px; top: -32px; width: 64px; height: 64px; border-radius: 50%; background: var(--p-ink); color: var(--p-paper); box-shadow: 0 8px 16px -8px var(--cast); pointer-events: none; }
+.bp-ball { position: absolute; left: -32px; top: -32px; width: 64px; height: 64px; border: 6px solid var(--p-ink); border-radius: 50%; background: var(--p-paper); color: var(--p-ink); box-shadow: 0 8px 16px -8px var(--cast); pointer-events: none; }
 .bp-ball > i { display: grid; place-items: center; width: 100%; height: 100%; }
 .bp-ball .logo :is(.logo-letter, .logo-pin) { fill: currentColor; }
 .bp-mid { position: absolute; left: 21%; right: 21%; bottom: 0; text-align: center; pointer-events: none; }
-.bp-mid > h2 { font-family: var(--font-head); font-size: min(21vw, 98px); font-weight: 900; letter-spacing: -.065em; line-height: .82; animation: k-popin 360ms var(--ease-spring); }
-.bp-mid > p { margin-top: 8px; font-size: 1.0625rem; font-weight: 740; line-height: 1.15; animation: k-in 220ms linear; }
+.bp-mid > h2 { font-family: var(--font-head); font-size: 19cqw; font-weight: 900; letter-spacing: -.06em; line-height: .86; animation: k-popin 360ms var(--ease-spring); }
+/* The price has one place and one size, whatever is chosen: only the number changes. */
+.bp-mid > p { margin-top: 2.5cqw; font-size: min(1.125rem, 5.4cqw); font-weight: 740; line-height: 1.15; white-space: nowrap; animation: k-in 220ms linear; }
 .bp-mid > p > b { font-weight: 900; }
-.bp-mid s { margin-left: 6px; opacity: .72; }
+.bp-mid small { display: block; font-size: max(12.5px, .84em); font-weight: 660; }
 
 .bp-about { display: flex; flex-direction: column; gap: 14px; }
 .bp-say { font-family: var(--font-head); font-size: calc(22px + var(--more)); font-weight: 860; letter-spacing: -.025em; line-height: 1.12; text-align: center; text-wrap: balance; }
+.bp-deal { min-height: 2.7em; display: grid; place-content: center; }
 .bp-line { font-size: 1rem; font-weight: 640; line-height: 1.35; text-align: center; text-wrap: balance; }
 
-/* ── the ring of days, rolled out ── */
-.bp-days-say { min-height: 3.4rem; text-align: center; }
-.bp-days-say > b { display: block; font-family: var(--font-head); font-size: calc(30px + var(--more)); font-weight: 900; letter-spacing: -.035em; line-height: 1; }
+/* ── the days that are left ── */
+.bp-days-say { min-height: 3.1rem; text-align: center; }
+.bp-days-say > b { display: block; text-wrap: balance; font-family: var(--font-head); font-size: calc(30px + var(--more)); font-weight: 900; letter-spacing: -.035em; line-height: 1; }
 .bp-days-say > span { display: block; margin-top: 4px; font-size: 1rem; font-weight: 680; line-height: 1.25; }
 .bp-line-days { position: relative; display: flex; align-items: center; height: 58px; cursor: grab; }
 .bp-day { flex: 1; height: 26px; }
 .bp-day::before { content: ''; display: block; width: 5px; height: 100%; margin: 0 auto; border-radius: 3px; background: var(--onfull); opacity: .26; }
 .bp-day[data-on]::before { opacity: 1; }
-.bp-day { animation: bp-unroll 560ms cubic-bezier(.2, .9, .25, 1) calc(var(--n) * 9ms) both; }
-@keyframes bp-unroll { from { transform: translate(var(--fx, 0), var(--fy, 0)) rotate(var(--fr, 0deg)) scale(.3); } }
+.bp-day[data-tall] { height: 40px; }
+.bp-day { animation: bp-spread 460ms var(--ease) both; }
+/* They come apart from today, along their own line and nowhere else. */
+@keyframes bp-spread { from { transform: translateX(calc(var(--n) * -62%)) scaleY(.5); } }
 .bp-day-ball { position: absolute; left: -21px; top: 8px; width: 42px; height: 42px; border: 4px solid var(--full); border-radius: 50%; background: var(--p-ink); }
-.bp-stops { display: flex; justify-content: space-between; gap: 6px; }
-.bp-stops > button { min-width: 64px; min-height: 48px; padding: 5px 9px; border-radius: 16px; text-align: center; transition: transform var(--press) var(--ease); }
-.bp-stops > button:first-child { margin-left: -9px; text-align: left; }
-.bp-stops > button:last-child { margin-right: -9px; text-align: right; }
+.bp-stops { position: relative; }
+.bp-stops > button { position: absolute; min-width: 44px; min-height: 44px; padding: 4px 6px; border-radius: 14px; text-align: center; white-space: nowrap; transition: transform var(--press) var(--ease); }
 .bp-stops > button:active { transform: scale(.94); }
 .bp-stops > button[aria-pressed=true] { background: var(--onfull); color: var(--full); }
 .bp-stops b, .bp-stops small { display: block; font-size: 1rem; font-weight: 820; line-height: 1.15; }
@@ -96,3 +100,4 @@
 .bp-bills strong { flex: none; font-family: var(--font-head); font-size: 1.25rem; font-weight: 900; letter-spacing: -.02em; }
 .bp-form { display: flex; flex-direction: column; gap: 16px; }
 .bp-fields { display: flex; flex-direction: column; gap: 10px; }
+@media (max-height: 720px) { .bp-top { gap: 14px; } .bp-line-days { height: 46px; } .bp-day-ball { top: 2px; } .bp-day[data-tall] { height: 34px; } .bp-days-say { min-height: 2.5rem; } .bp-days-say > b { font-size: calc(26px + var(--more)); } }

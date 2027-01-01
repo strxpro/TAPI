@@ -8,12 +8,15 @@ import { data } from '../../api';
 import { RENEWAL, TRIAL } from '../../config/business';
 import { useFormat, useT } from '../../i18n/core';
 import { feel } from '../../kit';
-import { calm, clamp, onDraw, Spring, SPRINGS, useDrag } from '../../motion';
+import { clamp, onDraw, Spring, SPRINGS, useDrag } from '../../motion';
 import { leftCopy, leftWords } from '../dzis/Plate';
 import { copy } from './copy';
 import { dayAt, leftOf, PIECES } from './left';
 
 const DAY = 86_400_000;
+/** Between two dates, and how far over its piece a date that leans to one side still reaches, px. */
+const GAP = 4;
+const LEAN = 12;
 
 export function Days({ state }: { state: PlanState }) {
   const t = useT(copy);
@@ -42,21 +45,40 @@ export function Days({ state }: { state: PlanState }) {
   }, [draw, pos]);
   useEffect(() => void pos.to(today), [pos, today]);
 
-  // The pieces come out of the ring round the sign, wherever it stands on this phone.
+  // Every date stands under its own piece. Where two would meet, the later one in this order steps aside or a row lower.
+  const row = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const box = line.current;
-    const sign = box?.closest('.su')?.querySelector('.tl-sign')?.getBoundingClientRect();
-    if (!box || !sign || calm()) return;
-    const own = box.getBoundingClientRect();
-    const [cx, cy] = [sign.left + sign.width / 2, sign.top + sign.height / 2];
-    [...box.querySelectorAll<HTMLElement>('.bp-day')].forEach((el, i) => {
-      const turn = (i / PIECES) * 2 * Math.PI - Math.PI / 2;
-      const x = own.left + ((i + 0.5) / PIECES) * own.width;
-      el.style.setProperty('--fx', `${(cx + Math.cos(turn) * 23 - x).toFixed(0)}px`);
-      el.style.setProperty('--fy', `${(cy + Math.sin(turn) * 23 - own.top - own.height / 2).toFixed(0)}px`);
-      el.style.setProperty('--fr', `${((turn * 180) / Math.PI + 90).toFixed(0)}deg`);
-    });
-  }, []);
+    const box = row.current;
+    if (!box) return;
+    const place = () => {
+      const wide = box.clientWidth;
+      const taken: { at: number; from: number; to: number }[] = [];
+      const free = (at: number, from: number, to: number) => from >= -1 && to <= wide + 1 && !taken.some((one) => one.at === at && from < one.to + GAP && to > one.from - GAP);
+      let high = 0;
+      for (const id of ['now', 'end', 'start', 'warn']) {
+        const el = box.querySelector<HTMLElement>(`[data-id=${id}]`);
+        if (!el) continue;
+        const [w, h] = [el.offsetWidth, el.offsetHeight];
+        const tick = Number(el.dataset.part) * wide;
+        const middle = clamp(tick - w / 2, 0, wide - w);
+        const spots = [0, 1].flatMap((at) => [{ at, x: middle }, { at, x: tick - w + LEAN }, { at, x: tick - LEAN }]);
+        const spot = spots.find(({ at, x }) => free(at, x, x + w));
+        // The first day says the least: with no room for it, it goes.
+        el.style.visibility = spot && !(id === 'start' && spot.at) ? '' : 'hidden';
+        if (!spot || el.style.visibility) continue;
+        taken.push({ at: spot.at, from: spot.x, to: spot.x + w });
+        el.style.left = `${spot.x.toFixed(1)}px`;
+        el.style.top = `${spot.at * h}px`;
+        high = Math.max(high, (spot.at + 1) * h);
+      }
+      box.style.height = `${high}px`;
+    };
+    place();
+    const see = new ResizeObserver(place);
+    see.observe(box);
+    for (const el of box.children) see.observe(el);
+    return () => see.disconnect();
+  });
 
   const was = useRef(-1);
   const show = (part: number) => {
@@ -88,27 +110,32 @@ export function Days({ state }: { state: PlanState }) {
   const means = (time: number) => (time >= until - DAY / 2 ? t(state.by === 'paid' && state.renew !== false ? 'axPaid' : 'axEnd') : reminds && time >= warned ? t(state.by === 'trial' ? 'axRemind' : 'axBill') : time < now - DAY / 2 ? t('axGone') : t('axWorks', { plan }));
   const seen = look === null ? null : dayAt(look, since, until);
   const goTo = (time: number) => () => {
-    const part = clamp((time - since) / (until - since), 0, 1);
+    const part = partAt(time);
     feel('przeskok');
     pos.tune(SPRINGS.swipe).to(part);
     setLook(part);
   };
+  const partAt = (time: number) => clamp((time - since) / (until - since), 0, 1);
+  /** The middle of the piece this moment falls in. */
+  const pieceAt = (time: number) => Math.min(PIECES - 1, Math.floor(partAt(time) * PIECES + 0.01));
   const stops = [
+    ...(now - since > DAY ? [{ id: 'start', name: t('axStart'), date: day(since), at: since }] : []),
     { id: 'now', name: t('axNow'), date: day(now), at: now },
     ...(reminds && warned > now ? [{ id: 'warn', name: t('axRemindShort'), date: day(warned), at: warned }] : []),
     { id: 'end', name: t('axEndShort'), date: day(until), at: until },
   ];
+  const marks = new Set(stops.filter(({ id }) => id !== 'now').map(({ at }) => pieceAt(at)));
   return (
     <div className="bp-days">
       <p className="bp-days-say" role="status">
-        {seen === null ? <><b>{left.days < 1 ? words('today') : t('stillLeft', { left: leftWords(words, left) })}</b></> : <><b key="day">{f.date(new Date(seen).toISOString(), 'short')}</b><span>{means(seen)}</span></>}
+        {seen === null ? <><b>{left.days < 1 ? words('today') : t(state.by === 'trial' ? 'trialLeft' : 'stillLeft', { left: leftWords(words, left) })}</b></> : <><b key="day">{f.date(new Date(seen).toISOString(), 'short')}</b><span>{means(seen)}</span></>}
       </p>
       <div ref={line} className="bp-line-days" data-own-drag="" {...drag}>
-        {Array.from({ length: PIECES }, (_, i) => <i key={i} className="bp-day" data-on={i >= PIECES - left.pieces || undefined} style={{ '--n': i } as CSSProperties} />)}
+        {Array.from({ length: PIECES }, (_, i) => <i key={i} className="bp-day" data-on={i >= PIECES - left.pieces || undefined} data-tall={marks.has(i) || undefined} style={{ '--n': i - today * PIECES } as CSSProperties} />)}
         <b ref={ball} className="bp-day-ball" aria-hidden="true" />
       </div>
-      <div className="bp-stops">
-        {stops.map(({ id, name, date, at }) => <button key={id} type="button" data-press="" aria-pressed={look !== null && Math.abs(dayAt(look, since, until) - at) < DAY / 2} aria-label={`${date}. ${means(at)}`} onClick={goTo(at)}><b>{date}</b><small>{name}</small></button>)}
+      <div ref={row} className="bp-stops">
+        {stops.map(({ id, name, date, at }) => <button key={id} type="button" data-id={id} data-part={id === 'now' ? partAt(at) : (pieceAt(at) + 0.5) / PIECES} data-press="" aria-pressed={look !== null && Math.abs(dayAt(look, since, until) - at) < DAY / 2} aria-label={`${date}. ${means(at)}`} onClick={goTo(at)}><b>{date}</b><small>{name}</small></button>)}
       </div>
     </div>
   );

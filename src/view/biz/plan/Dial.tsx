@@ -108,7 +108,7 @@ export function Dial({ value, onChange, label, names, children }: { value: PlanI
         <path d={arc(180, 0)} className="bp-rim" />
         {ORDER.map((id, i) => (
           <g key={id} {...barwa(PLAN_HUE[id])}>
-            <path d={ZONE[i]} className="bp-zone" />
+            <path d={ZONE[i]} className="bp-zone" data-on={id === value || undefined} />
             <text className="bp-zone-name" data-on={id === value || undefined} transform={`translate(${at(FROM - i * STEP).map((n) => n.toFixed(1)).join(' ')}) rotate(${90 - (FROM - i * STEP)})`} textAnchor="middle" dy=".36em">{id.toUpperCase()}</text>
           </g>
         ))}

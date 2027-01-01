@@ -25,8 +25,34 @@ test('[B-PLAN-01] trzy plany, prawdziwe ceny i liczba miejsc, żadnego „Kup”
   await expect(h.page.locator('.su').last()).not.toContainText(/\b(kup|zapłać|subskryb)/i);
 });
 
+test('[B-PLAN-01] po wybraniu roku cena, guzik i prośba mówią o roku', trial, async (h) => {
+  const pro = h.page.getByRole('group', { name: 'PRO' });
+  const price = pro.locator('.bp-mid > p');
+  await expect(price).toContainText(/79\szł\s*miesięcznie/);
+  await expect(h.page.getByRole('button', { name: /^Poproś o PRO, 79\szł$/ })).toBeVisible();
+  const was = await price.boundingBox();
+  await h.tap(h.page.getByRole('radio', { name: /^Rocznie/ }));
+  await h.wait(500);
+  await expect(price).toContainText(/990\szł\s*za rok\s*82,50\szł na miesiąc/);
+  expect((await price.boundingBox()).height).toBe(was.height);
+  await h.tap(h.page.getByRole('button', { name: /^Poproś o PRO, 990\szł$/ }));
+  await expect(h.page.getByRole('heading', { name: /^PRO, 990\szł rocznie$/ })).toBeVisible();
+});
+
+test('[B-PLAN-03] każda data stoi pod swoją kreską, a dwie nigdy na sobie', trial, async (h) => {
+  await h.wait(900);
+  const spots = await h.page.locator('.bp-stops > button').evaluateAll((all) => all.filter((el) => el.style.visibility !== 'hidden').map((el) => {
+    const line = el.closest('.bp-days').querySelector('.bp-line-days').getBoundingClientRect();
+    const { left, right, top, bottom } = el.getBoundingClientRect();
+    return { id: el.dataset.id, left, right, top, bottom, tick: line.left + Number(el.dataset.part) * line.width };
+  }));
+  expect(spots.map(({ id }) => id)).toEqual(expect.arrayContaining(['now', 'warn', 'end']));
+  for (const one of spots) expect(one.tick > one.left - 2 && one.tick < one.right + 2).toBe(true);
+  for (const a of spots) for (const b of spots) if (a !== b) expect(a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom).toBe(false);
+});
+
 test('[B-PLAN-02] pomyłka w NIP zatrzymuje prośbę, dobra prośba dochodzi raz i można ją cofnąć', trial, async (h) => {
-  await h.tap('role=button[name="Poproś o plan"]');
+  await h.tap('role=button[name=/^Poproś o PRO/]');
   await fill(h, '525-244-57-61');
   await send(h);
   await expect(screen(h)).toContainText('Ten NIP ma pomyłkę w cyfrach');
@@ -38,13 +64,13 @@ test('[B-PLAN-02] pomyłka w NIP zatrzymuje prośbę, dobra prośba dochodzi raz
   await expect(screen(h)).toContainText('jagna@example.com');
   await h.restart();
   await expect(screen(h)).toContainText('Prośba wysłana');
-  await expect(h.page.getByRole('button', { name: 'Poproś o plan' })).toHaveCount(0);
+  await expect(h.page.getByRole('button', { name: /^Poproś o PRO/ })).toHaveCount(0);
   await h.tap('role=button[name="Cofnij"]');
-  await expect(h.page.getByRole('button', { name: 'Poproś o plan' })).toBeVisible();
+  await expect(h.page.getByRole('button', { name: /^Poproś o PRO/ })).toBeVisible();
 });
 
 test('[B-PLAN-02] odmowa serwera nie udaje sukcesu, a wpisane dane zostają', { ...trial, allowErrors: true }, async (h) => {
-  await h.tap('role=button[name="Poproś o plan"]');
+  await h.tap('role=button[name=/^Poproś o PRO/]');
   await fill(h, '5252445767');
   await faults(h, { 'biz.plan.request': { code: 'server' } });
   await send(h);
