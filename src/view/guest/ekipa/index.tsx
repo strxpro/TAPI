@@ -5,6 +5,10 @@ declare module '../../shell/routes' {
   interface RouteParams {
     /** The page of one friend: where they are, their stories, what we share. */
     'guest.friend': { personId: Id };
+    /** My crews and the open groups of the town. */
+    'guest.groups': Record<string, never>;
+    /** All my time capsules. */
+    'guest.capsules': Record<string, never>;
   }
 }
 declare module '../../shell/sheets' {
@@ -14,6 +18,8 @@ declare module '../../shell/sheets' {
     'crew-friends': { params: Record<string, never>; result: void };
     'crew-new': { params: Record<string, never>; result: { roomId: Id } };
     'crew-code': { params: Record<string, never>; result: void };
+    /** The one „+” of the conversations: write to somebody, a crew, an evening, a capsule or a code. */
+    'crew-start': { params: Record<string, never>; result: void };
     /** One person. With `roomId` also what the host of that evening may do. */
     'crew-person': { params: { personId: Id; roomId?: Id }; result: void };
     /** One crew: its people, and whether others in the town may ask to join. */
@@ -27,12 +33,15 @@ export default defineFeature({
     'guest.invite': () => import('./Invite'),
     'guest.ranking': () => import('./Ranking'),
     'guest.friend': () => import('./Friend'),
+    'guest.groups': () => import('./Groups'),
+    'guest.capsules': () => import('./Capsules'),
   },
   sheets: {
     'crew-invite': () => import('./InviteSheet'),
     'crew-friends': () => import('./FriendsSheet'),
     'crew-new': () => import('./NewEvening'),
     'crew-code': () => import('./CodeSheet'),
+    'crew-start': () => import('./StartSheet'),
     'crew-person': () => import('./PersonSheet'),
     'crew-open': () => import('./OpenSheet'),
   },

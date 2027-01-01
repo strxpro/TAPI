@@ -156,7 +156,7 @@ export function Frame({ session, online, demo, queue = 0, welcome = false }: Fra
   }, [transition, top, world, opening, door]);
   const unread = session?.unread ?? 0;
   const friends = useQuery('friends.badge', {}, { enabled: world === 'guest' && Boolean(session?.me?.termsAccepted) }).data;
-  const waiting = friends ? friends.talks + friends.asks : 0;
+  const waiting = friends ? friends.talks + friends.asks + (friends.groupAsks ?? 0) + (friends.capsules ?? 0) : 0;
   // The same read as the first screen over there keeps fresh: bookings nobody has answered yet, for today and for any later day.
   const venueId = useVenueId();
   const today = useQuery('biz.today.get', { venueId: venueId ?? '' }, { enabled: world === 'biz' && venueId !== null && Boolean(session?.me?.termsAccepted) }).data;

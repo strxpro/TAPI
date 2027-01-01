@@ -4,7 +4,7 @@ export const copy = defineCopy({
   pl: {
 
     nextText: 'Zbierz ekipę i zagłosujcie, dokąd.',
-    other: 'Inne wieczory',
+
     haveCode: 'Mam kod', ranking: 'Ranking',
     nextEvening: 'To kiedy wychodzimy?', create: 'Zakładamy',
     inviteText: 'Dodaj mnie do znajomych w TAPI.', inviteRoomText: 'Idziemy razem: {name}. Dołącz i zagłosuj, dokąd.',
@@ -27,7 +27,7 @@ export const copy = defineCopy({
   en: {
 
     nextText: 'Get your crew and vote on a place.',
-    other: 'Other nights',
+
     haveCode: 'I have a code', ranking: 'Ranking',
     nextEvening: 'So when are we going?', create: 'Set it up',
     inviteText: 'Add me as a friend on TAPI.', inviteRoomText: 'We’re going out: {name}. Join in and vote on where.',
@@ -50,7 +50,7 @@ export const copy = defineCopy({
   it: {
 
     nextText: 'Raduna la squadra e votate un posto.',
-    other: 'Altre serate',
+
     haveCode: 'Ho un codice', ranking: 'Classifica',
     nextEvening: 'Allora, quando si esce?', create: 'Creiamola',
     inviteText: 'Aggiungimi agli amici su TAPI.', inviteRoomText: 'Usciamo insieme: {name}. Entra e vota dove andare.',

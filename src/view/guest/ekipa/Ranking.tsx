@@ -8,18 +8,18 @@ import { barwa } from '../../theme';
 import { Bar } from '../miasto/Bar';
 import { useLook } from '../miasto/known';
 import '../miasto/miasto.css';
+import { KIND } from './part';
 import { Ranks } from './Ranks';
 import { words } from './words';
 import './ekipa.css';
 
-const HUE = 92;
 export default function Ranking({ entryKey }: ScreenProps<'guest.ranking'>) {
   const t = useT(words);
   const box = useRef<HTMLDivElement>(null);
   useScroll(entryKey, box);
-  useLight(entryKey, HUE);
+  useLight(entryKey, KIND.ranking);
   return (
-    <div className="zn" {...barwa(HUE)}>
+    <div className="zn" {...barwa(KIND.ranking)}>
       <Screen scroll scrollRef={box} ground={useLook() === 'dark' ? 'glow' : 'full'}><Bar title={t('ranking')} /><Ranks /></Screen>
     </div>
   );

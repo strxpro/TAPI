@@ -22,7 +22,7 @@ test('G-EKIPA-01 G-01 bez konta ekran zaprasza, a kod nie wymaga konta', phone, 
   await crew(h);
   await expect(top(h).getByRole('heading', { level: 1 })).toContainText('Znajomi');
   await expect(top(h).getByText(/online|aktywn/i)).toHaveCount(0);
-  await expect(button(top(h), 'Wejdź')).toBeVisible();
+  await expect(button(top(h), 'Załóż konto')).toBeVisible();
   await h.tap(button(top(h), 'Mam kod'));
   await h.wait(600);
   await h.page.keyboard.type('ZZZZ2222');
@@ -42,46 +42,94 @@ test('kod stałej ekipy działa w tym samym polu co kod wieczoru i znajomego', p
   await expect(top(h).getByText('Trzecia zmiana').first()).toBeVisible();
 });
 
-test('G-EKIPA-01 G-EKIPA-05 lista to prawdziwi znajomi, a ostatnia wizyta ma tylko dzień', phone, async (h) => {
+test('G-EKIPA-01 G-EKIPA-05 każdy znajomy jest na ekranie raz: kto jest na mieście, na dużej karcie, reszta na liście z samym dniem', phone, async (h) => {
   await signIn(h);
   await crew(h);
   const list = await friends(h);
   expect(list.length).toBeGreaterThan(1);
-  for (const { name } of list) await expect(top(h).locator('.zn-list').getByText(name, { exact: true })).toBeVisible();
-  await expect(top(h).locator('.zn-row')).toHaveCount(list.length);
   const { value: here } = await call(h, 'friends.here');
-  for (const { person } of here.friends) await expect(top(h).locator('.zn-row', { hasText: person.name })).toContainText('do ');
-  // Whoever is not „Jestem tu” has a day at most, never an hour.
+  expect(here.friends.length).toBeGreaterThan(0);
+  await expect(top(h).locator('.zn-now')).toHaveCount(here.friends.length);
+  for (const { person, venue } of here.friends) {
+    const card = top(h).locator('.zn-now', { hasText: person.name.split(' ')[0] });
+    await expect(card).toContainText(venue?.name ?? 'Na mapie');
+    await expect(card).toContainText('do ');
+  }
   const quiet = list.filter(({ id }) => !here.friends.some(({ person }) => person.id === id));
+  await expect(top(h).locator('.zn-row')).toHaveCount(quiet.length);
+  // Whoever is not „Jestem tu” has a day at most, never an hour.
   for (const { name } of quiet) expect(await top(h).locator('.zn-row', { hasText: name }).innerText()).not.toMatch(/\d{1,2}:\d{2}/);
 });
 
-test('G-EKIPA-08 „Teraz w” pokazuje tylko tych, którzy powiedzieli „Jestem tu”, i mówi im, kiedy będę', phone, async (h) => {
+test('G-EKIPA-08 „Idę tam” mówi znajomemu, kiedy będę, i zamienia się w drogę do niego', phone, async (h) => {
   await signIn(h);
   await crew(h);
   const { value: here } = await call(h, 'friends.here');
-  await expect(top(h).locator('.zn-herecard')).toHaveCount(here.friends.length);
-  const card = top(h).locator('.zn-herecard').first();
-  await h.tap(card.getByRole('button', { name: /^Będę o/ }));
-  await expect(card.getByRole('button', { name: /^Czekają na Ciebie o/ })).toBeVisible();
+  const card = top(h).locator('.zn-now').first();
+  await expect(card.getByRole('status')).toContainText(/dowie się, że będziesz o\s\d{1,2}:\d{2}/);
+  await h.tap(button(card, 'Idę tam'));
+  await expect(card.getByRole('status')).toContainText(/ wie, że będziesz o\s\d{1,2}:\d{2}/);
   const { value } = await call(h, 'talks.messages', { talkId: here.friends[0].talkId });
   expect((value.messages ?? value.items).some(({ me, content }) => me && content.type === 'eta')).toBe(true);
+  await h.wait(500);
+  await h.tap(button(card, 'Pokaż drogę'));
+  await expect(dialog(h)).toHaveAttribute('data-sheet', 'way');
 });
 
-test('G-EKIPA-01 szukanie: ze znajomych od razu, obcy nick dopiero na prośbę', phone, async (h) => {
+test('dymek przy osobie otwiera rozmowę, a cały wiersz jej stronę', phone, async (h) => {
   await signIn(h);
   await crew(h);
-  const [one] = await friends(h);
-  const field = top(h).locator('.zn-find input');
-  await field.fill(one.name.slice(0, 4).toLowerCase());
+  const row = top(h).locator('.zn-row').first();
+  const name = await row.locator('.zn-row-main > b').innerText();
+  await reach(h, button(row, `Napisz do: ${name}`));
+  await expect.poll(() => screenName(h)).toBe('guest.talk');
+  await crew(h);
+  await reach(h, top(h).locator('.zn-row-in').first());
+  await expect.poll(() => screenName(h)).toBe('guest.friend');
+});
+
+test('dwudziestu znajomych: najpierw kilku, reszta na życzenie, a imienia szuka się od razu', phone, async (h) => {
+  // The first person of the sample has friends already, the second one has nobody.
+  await signIn(h);
+  await signIn(h, other, 'Kasia');
+  const { value: invite } = await call(h, 'friends.invite', {});
+  const names = ['Aniela', 'Bartek', 'Celina', 'Dawid', 'Ewa', 'Filip', 'Gosia', 'Hubert', 'Iga', 'Janek'];
+  for (const [i, name] of names.entries()) {
+    await signIn(h, `kto${i}@example.org`, name);
+    await call(h, 'friends.accept', { code: invite.code });
+  }
+  await signIn(h, other, 'Kasia');
+  await crew(h);
+  await expect(top(h).locator('.zn-row')).toHaveCount(6);
+  await reach(h, button(top(h), `Pokaż wszystkich (${names.length})`));
+  await expect(top(h).locator('.zn-row')).toHaveCount(names.length);
+  await top(h).getByRole('searchbox').or(top(h).locator('input')).first().fill('jan');
   await expect(top(h).locator('.zn-row')).toHaveCount(1);
-  await expect(top(h).locator('.zn-row')).toContainText(one.name);
-  await field.fill('nikt_taki_nie_istnieje');
+  await top(h).locator('input').first().fill('nikt_taki_nie_istnieje');
   await expect(top(h).locator('.zn-row')).toHaveCount(0);
+  // A stranger's nick is looked up only when asked for.
   await expect(top(h).getByText(/Nikt nie ma nicku/)).toHaveCount(0);
-  await field.fill('nikt_taki');
+  await top(h).locator('input').first().fill('nikt_taki');
   await h.tap(button(top(h), 'Szukaj @nikt_taki w TAPI'));
   await expect(top(h).getByText('Nikt nie ma nicku @nikt_taki')).toBeVisible();
+});
+
+test('Rozmowy: najbliższy wieczór na górze, kapsuły i grupy pod spodem, a „Nowa” zna cztery drogi', phone, async (h) => {
+  await signIn(h);
+  await crew(h, 'Rozmowy');
+  const { value: rooms } = await call(h, 'rooms.mine');
+  await expect(top(h).locator('.zn-big').first()).toContainText(rooms[0].name);
+  await h.tap(button(top(h), 'Nowa'));
+  await h.wait(600);
+  for (const way of ['Ekipa', 'Wieczór', 'Kapsuła czasu', 'Mam kod']) await expect(dialog(h).locator('.zn-choice', { hasText: way })).toBeVisible();
+  await h.tap(dialog(h).locator('.zn-choice', { hasText: 'Wieczór' }));
+  await expect(dialog(h)).toHaveAttribute('data-sheet', 'crew-new');
+  await crew(h, 'Rozmowy');
+  await reach(h, top(h).locator('.zn-big', { hasText: 'Kapsuły czasu' }));
+  await expect.poll(() => screenName(h)).toBe('guest.capsules');
+  await crew(h, 'Rozmowy');
+  await reach(h, top(h).locator('.zn-line', { hasText: 'Grupy w okolicy' }));
+  await expect.poll(() => screenName(h)).toBe('guest.groups');
 });
 
 test('G-EKIPA-03 dodanie po nicku: prośba, cisza po odmowie, zgoda łączy oboje', phone, async (h) => {
@@ -92,9 +140,9 @@ test('G-EKIPA-03 dodanie po nicku: prośba, cisza po odmowie, zgoda łączy oboj
   await crew(h);
   await h.tap(button(top(h), 'Dodaj'));
   await h.wait(800);
-  await dialog(h).getByLabel(/^Nick/).fill('kasia_je');
+  await dialog(h).getByLabel(/^Nick albo kod/).fill('kasia_je');
   await h.tap(button(dialog(h), 'Szukaj @kasia_je w TAPI'));
-  await h.tap(button(dialog(h).locator('.zn-found'), 'Dodaj'));
+  await h.tap(button(dialog(h).locator('.zn-ask'), 'Dodaj'));
   await expect.poll(async () => (await call(h, 'friends.asks')).value.mine.length).toBe(1);
   // Her side: two answers, and a refusal that I never hear about.
   await signIn(h, other, 'Kasia');
@@ -143,6 +191,18 @@ test('G-EKIPA-02 zaproszenie mówi prawdę o ważności, a dotknięcie kodu kopi
   await expect.poll(() => h.calls('clipboard.set').at(-1)?.params.text ?? '').toMatch(/^https:\/\/tapi\.app\/z\/[A-Z0-9]{8}$/);
 });
 
+test('jedno pole przy dodawaniu zna też kod i cały link', phone, async (h) => {
+  await signIn(h);
+  await sheet(h, 'crew-invite', { kind: 'friend' });
+  const field = dialog(h).getByLabel(/^Nick albo kod/);
+  await field.fill('ZZZZ2222');
+  await h.tap(dialog(h).locator('.zn-nick .k-button'));
+  await expect(dialog(h).getByText(/Nikt nie ma nicku|Nie znamy takiego kodu/).first()).toBeVisible();
+  await field.fill('https://tapi.app/p/PATEK234');
+  await h.tap(button(dialog(h), 'Otwórz zaproszenie'));
+  await expect.poll(() => screenName(h)).not.toBe('guest.home');
+});
+
 test('G-EKIPA-03 blokada zdejmuje z listy, odblokowanie jest w tym samym miejscu', phone, async (h) => {
   await signIn(h);
   const [{ name }] = await friends(h);
@@ -172,8 +232,8 @@ test('strona znajomego: tylko to, co ta osoba pokazuje, i trzy rzeczy do zrobien
   const { value: page } = await call(h, 'friends.page', { personId: person.id });
   await show(h, 'guest.friend', { personId: person.id });
   await expect(top(h).getByRole('heading', { level: 1 })).toContainText(person.name.split(' ')[0]);
-  await expect(top(h).getByText('Teraz tutaj')).toBeVisible();
-  if (page.ranking) await expect(top(h).locator('.zn-facts')).toContainText(`${page.ranking.place}.`);
+  await expect(button(top(h).locator('.zn-now'), 'Idę tam')).toBeVisible();
+  if (page.ranking) await expect(top(h).locator('.zn-end')).toContainText(`${page.ranking.place}. miejsce`);
   await expect(top(h).locator('.ka-tile')).toHaveCount(page.capsules.length);
   await h.tap(button(top(h), 'Napisz'));
   await expect.poll(() => screenName(h)).toBe('guest.talk');
@@ -181,7 +241,7 @@ test('strona znajomego: tylko to, co ta osoba pokazuje, i trzy rzeczy do zrobien
 
 test('G-EKIPA-09 grupa z okolicy: prośba, cofnięcie, a ludzi z zewnątrz nie widać', phone, async (h) => {
   await signIn(h);
-  await crew(h, 'Grupy');
+  await show(h, 'guest.groups');
   const group = top(h).locator('.zn-group', { has: h.page.getByRole('button', { name: 'Poproś o wejście' }) }).first();
   await group.scrollIntoViewIfNeeded();
   const name = await group.locator('b').first().innerText();
@@ -195,7 +255,7 @@ test('G-EKIPA-09 grupa z okolicy: prośba, cofnięcie, a ludzi z zewnątrz nie w
 
 test('G-EKIPA-09 grupy da się szukać i zawęzić tematem', phone, async (h) => {
   await signIn(h);
-  await crew(h, 'Grupy');
+  await show(h, 'guest.groups');
   const before = await top(h).locator('.zn-group').count();
   expect(before).toBeGreaterThan(1);
   await h.tap(button(top(h).locator('.zn-topics'), 'Kawa'));

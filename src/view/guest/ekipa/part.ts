@@ -1,10 +1,11 @@
-/** The four places of „Znajomi”. Which one is open is remembered, and other screens may choose it before they lead here. */
+/** The two places of „Znajomi”. Which one is open is remembered as long as the app runs. */
 import { useSyncExternalStore } from 'react';
-import { router } from '../../shell/app';
 
-export type Part = 'people' | 'talks' | 'groups' | 'capsules';
-/** Each place has its own light. */
-export const PART_HUE: Record<Part, number> = { people: 293, talks: 232, groups: 92, capsules: 355 };
+export type Part = 'people' | 'talks';
+/** The tab is one room in one light, whichever part is open. */
+export const HUE = 293;
+/** What a kind of thing is painted with, wherever it shows: an evening is blue, a capsule pink, the ranking and a crew gold. */
+export const KIND = { evening: 232, capsule: 355, crew: 92, ranking: 92 } as const;
 
 let part: Part = 'people';
 const ears = new Set<() => void>();
@@ -13,8 +14,3 @@ export function choosePart(next: Part): void {
   for (const ear of ears) ear();
 }
 export const usePart = (): Part => useSyncExternalStore((ear) => { ears.add(ear); return () => void ears.delete(ear); }, () => part);
-/** To one place of the tab from anywhere in the app. */
-export function openPart(next: Part): void {
-  choosePart(next);
-  router.select('guest.crew');
-}

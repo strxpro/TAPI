@@ -1,23 +1,42 @@
-/** My crews and the open groups of the town, under one search. Whoever leads a group answers here who may come in. */
-import { useDeferredValue, useState, type CSSProperties } from 'react';
+/** My crews and the open groups of the town, under one search. */
+import { useDeferredValue, useRef, useState, type CSSProperties } from 'react';
 import { useMutation, usePages, useQuery, useTown } from '../../api';
 import type { GroupAsk, GroupList, GroupTopic, OpenGroup } from '../../api/contract';
 import { GROUP_TOPICS } from '../../config/business';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { counted } from '../../i18n/glossary';
-import { Button, feel, Icon, IconButton, Person, pressOf, SearchField, useAct, Wait } from '../../kit';
-import { router, sheets } from '../../shell/app';
+import { Button, feel, Icon, IconButton, Person, pressOf, Screen, SearchField, useAct, Wait } from '../../kit';
+import { router, sheets, useScroll } from '../../shell/app';
+import { useLight } from '../../shell/light';
+import type { ScreenProps } from '../../shell/routes';
 import { barwa } from '../../theme';
+import { Bar } from '../miasto/Bar';
+import { useLook } from '../miasto/known';
 import { THEME_HUE } from '../rozmowa/look';
 import { Twarze, ZnakRozmowy } from '../rozmowa/parts';
 import { dye, openCard } from './go';
 import { firstName, Trouble, useWords } from './parts';
-import { PART_HUE } from './part';
+import { KIND } from './part';
 import { words } from './words';
+import '../miasto/miasto.css';
+import '../rozmowa/talk.css';
+import './ekipa.css';
 
 const TOPICS = Object.keys(GROUP_TOPICS) as GroupTopic[];
 
-export function Groups() {
+export default function Groups({ entryKey }: ScreenProps<'guest.groups'>) {
+  const t = useT(words);
+  const box = useRef<HTMLDivElement>(null);
+  useScroll(entryKey, box);
+  useLight(entryKey, KIND.crew);
+  return (
+    <div className="zn" {...barwa(KIND.crew)}>
+      <Screen scroll scrollRef={box} ground={useLook() === 'dark' ? 'glow' : 'full'}><Bar title={t('groups')} /><All /></Screen>
+    </div>
+  );
+}
+
+function All() {
   const t = useT(words);
   const f = useFormat();
   const g = useWords();
@@ -71,7 +90,7 @@ function Crew({ one, turn }: { one: GroupList['mine'][number]; turn: number }) {
   const t = useT(words);
   const locale = useLocale();
   return (
-    <li className="zn-crew k-rise" style={{ '--turn': turn } as CSSProperties} {...barwa(dye(THEME_HUE[one.theme], PART_HUE.groups))}>
+    <li className="zn-crew k-rise" style={{ '--turn': turn } as CSSProperties} {...barwa(dye(THEME_HUE[one.theme], KIND.crew))}>
       <button type="button" data-press="" data-morph={`talk-${one.id}`} onClick={(event) => { feel('rosnie'); openCard(one, pressOf(event, event.currentTarget, `talk-${one.id}`)); }}>
         <ZnakRozmowy talk={one} size={54} /><b>{one.name}</b><span className="zn-crew-who"><Twarze people={one.faces} size={30} max={3} /><small>{counted(locale, one.members, 'person')}{one.open ? `, ${t('isOpen')}` : ''}</small></span>
         {one.unread ? <i className="zn-count">{one.unread}</i> : null}
@@ -95,7 +114,7 @@ function Open({ one, turn }: { one: OpenGroup; turn: number }) {
   });
   const take = useAct(() => back.run({ groupId: one.id }));
   return (
-    <article className="zn-group k-rise" style={{ '--turn': turn } as CSSProperties} {...barwa(dye(THEME_HUE[one.theme], PART_HUE.groups))}>
+    <article className="zn-group k-rise" style={{ '--turn': turn } as CSSProperties} {...barwa(dye(THEME_HUE[one.theme], KIND.crew))}>
       <header><ZnakRozmowy talk={{ ...one, kind: 'crew' }} size={56} /><span><b>{one.name}</b><small>{f.pick(GROUP_TOPICS[one.topic])}, {counted(locale, one.members, 'person')}</small></span></header>
       {one.about ? <p>{one.about}</p> : null}
       {one.my === 'asked' ? <div className="zn-asked"><span><Icon name="clock" size={18} weight={2.4} />{t('groupAsked')}</span><Button size="small" look="soft" act={take}>{t('takeBack')}</Button></div>

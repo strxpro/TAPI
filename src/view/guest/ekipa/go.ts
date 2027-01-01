@@ -1,11 +1,13 @@
 /** Where a touch on a person or a conversation leads, and when somebody who sets out now will be there. */
-import { useEffect, useState } from 'react';
-import { data, metresBetween, minutesOnFoot } from '../../api';
-import type { HereNow, Id, TalkCard } from '../../api/contract';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { data, isApiError, metresBetween, minutesOnFoot } from '../../api';
+import type { HereNow, Id, Person, TalkCard } from '../../api/contract';
 import { location } from '../../feel/bridge';
+import { useT } from '../../i18n/core';
 import { hueFor, type Barwa } from '../../theme';
-import type { Press } from '../../kit';
-import { router } from '../../shell/app';
+import { feel, useAct, type Act, type Press } from '../../kit';
+import { router, sheets } from '../../shell/app';
+import { words } from './words';
 
 const MINUTE = 60_000;
 /** When the phone does not say how far it is, and farther than anybody walks. */
@@ -49,6 +51,34 @@ export function arrival(here: Pick<HereNow, 'lat' | 'lng'>, spot: { lat: number;
   const walk = spot ? minutesOnFoot(metresBetween(spot, here)) : USUAL.min;
   const on = walk > USUAL.walk ? USUAL.min : walk;
   return new Date(Math.ceil((now + on * MINUTE) / (5 * MINUTE)) * 5 * MINUTE).toISOString();
+}
+
+/** To whom I have said that I am coming, by the message with their „Jestem tu”: the card, the page and the sheet of one person say the same. */
+const told = new Map<Id, string>();
+const ears = new Set<() => void>();
+export interface Coming {
+  /** When I would be there. */
+  at: string;
+  /** I have already said so, and for this hour. */
+  told: string | null;
+  act: Act;
+  way(): void;
+}
+export function useComing(person: Person, here: HereNow): Coming {
+  const t = useT(words);
+  const at = arrival(here, useSpot(), data.serverNow());
+  const said = useSyncExternalStore((ear) => { ears.add(ear); return () => void ears.delete(ear); }, () => told.get(here.messageId) ?? null);
+  const act = useAct(async () => {
+    const done = await data.write('friends.comeOver', { personId: person.id, arriveAt: at }, { reason: 'crew' });
+    if (done.ok) {
+      feel('poszlo');
+      told.set(here.messageId, at);
+      for (const ear of ears) ear();
+    }
+    return done;
+  }, { fail: (error) => (isApiError(error, 'expired') ? t('leftAlready') : undefined) });
+  const name = person.name.trim().split(/\s+/)[0] ?? person.name;
+  return { at, told: said, act, way: () => { feel('dotyk'); sheets.open('way', { lat: here.lat, lng: here.lng, name: here.venue?.name ?? t('onMap'), distanceM: null, person: { id: person.id, name } }); } };
 }
 
 /** A card must not melt into the ground it lies on: a colour close to it takes the one across the circle. */

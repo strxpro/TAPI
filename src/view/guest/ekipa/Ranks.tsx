@@ -10,37 +10,25 @@ import { barwa } from '../../theme';
 import { copy } from './copy';
 import { useFlip } from './flip';
 import { openFriend } from './go';
-import { firstName, Refusal, Trouble, useWords } from './parts';
+import { Refusal, Trouble, useWords } from './parts';
+import { KIND } from './part';
 import { words } from './words';
 
 type Row = FriendsRanking['rows'][number];
 /** Equal points share a place. */
 const placeIn = (rows: readonly Row[], many: number) => 1 + rows.filter((row) => row.points > many).length;
-/** Gold, silver and bronze of our own palette. */
-const STEP_HUE = [92, 232, 37] as const;
 /** On the yellow page of the ranking the first one is not yellow. */
 const BEST_HUE = [355, 232, 37] as const;
 
-/** The three best of the month on their steps: the way to the whole ranking. */
-export function Podium() {
+/** Where I stand this month, in one line: it grows into the whole ranking. */
+export function RankRow() {
   const t = useT(words);
-  const f = useFormat();
   const rows = useQuery('friends.ranking', { period: 'month' }).data?.rows ?? [];
   if (rows.length < 2 || !rows[0]?.points) return null;
-  const best = rows.slice(0, 3);
   const mine = rows.find(({ me }) => me);
-  // The winner stands in the middle.
-  const order = best.length === 3 ? [1, 0, 2] : [0, 1];
   return (
-    <button type="button" className="zn-podium" data-press="" data-morph="ranking" onClick={(event) => { feel('rosnie'); router.push('guest.ranking', {}, pressOf(event, event.currentTarget, 'ranking')); }}>
-      <span className="zn-podium-head"><b>{t('ranking')}<i>{t('earnedMonth')}</i></b><small>{mine ? t('youAreIn', { place: placeIn(rows, mine.points) }) : t('thisMonth')}</small><Icon name="next" size={20} weight={2.8} /></span>
-      <span className="zn-steps" aria-hidden="true">
-        {order.map((i) => {
-          const { person, me, points } = best[i]!;
-          const place = placeIn(rows, points);
-          return <span key={person.id} data-place={place} {...barwa(STEP_HUE[Math.min(place, 3) - 1]!)}><Person name={person.name} id={person.id} avatar={person.avatar} size={place === 1 ? 58 : 46} silent /><small>{me ? t('you') : firstName(person.name)}</small><i><b>{place}</b>{f.points(points)}</i></span>;
-        })}
-      </span>
+    <button type="button" className="zn-rankrow" data-press="" data-morph="ranking" {...barwa(KIND.ranking)} onClick={(event) => { feel('rosnie'); router.push('guest.ranking', {}, pressOf(event, event.currentTarget, 'ranking')); }}>
+      <Icon name="crown" size={26} weight={2.2} /><b>{mine?.points ? t('youAreIn', { place: placeIn(rows, mine.points) }) : t('seeRanking')}</b><Icon name="next" size={20} weight={2.8} />
     </button>
   );
 }
