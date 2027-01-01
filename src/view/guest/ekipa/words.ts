@@ -9,7 +9,7 @@ export const words = defineCopy({
     find: 'Znajdź znajomego', findHint: 'Imię albo nick', clear: 'Wyczyść', add: 'Dodaj', friendsAll: 'Znajomi', showEveryone: 'Pokaż wszystkich ({count})', privacy: 'Kto co o Tobie widzi',
     onMap: 'Na mapie', till: 'do\u00a0{time}', today: 'Dziś: {venue}', level: 'Poziom {level}', writeTo: 'Napisz do: {name}',
     goThere: 'Idę tam', theyWillKnow: '{name} dowie się, że będziesz o {time}', theyKnow: '{name} wie, że będziesz o {time}', showWay: 'Pokaż drogę', leftAlready: 'Już tam nikogo nie ma',
-    youAre: 'Jesteś w: {venue}', youAreMap: 'Jesteś na mapie', endHere: 'Już mnie nie ma', asksIn: '{name} chce Cię dodać', wantsIn: 'Chce Cię dodać do znajomych', accept: 'Dodaj', refuse: 'Nie teraz, {name}',
+    youAre: 'Jesteś w: {venue}', youAreMap: 'Jesteś na mapie', endHere: 'Już mnie nie ma', asksIn: '{name} chce Cię dodać', wantsIn: 'Chce Cię dodać', accept: 'Dodaj', refuse: 'Nie teraz, {name}',
     nobodyHere: 'Nie ma nikogo o nazwie „{word}”', inviteThem: 'Zaproś', lookFor: 'Szukaj {handle} w TAPI', noNick: 'Nikt nie ma nicku {handle}', noNickText: 'Sprawdź litery albo wyślij link.',
     asked: 'Zapytano', open: 'Otwórz', itsYou: 'To Ty',
 
@@ -44,7 +44,7 @@ export const words = defineCopy({
     find: 'Find a friend', findHint: 'Name or handle', clear: 'Clear', add: 'Add', friendsAll: 'Friends', showEveryone: 'Show everyone ({count})', privacy: 'Who sees what about you',
     onMap: 'On the map', till: 'until\u00a0{time}', today: 'Today: {venue}', level: 'Level {level}', writeTo: 'Write to {name}',
     goThere: 'I’m coming', theyWillKnow: '{name} will hear you’ll be there at {time}', theyKnow: '{name} knows you’ll be there at {time}', showWay: 'Show the way', leftAlready: 'Nobody’s there any more',
-    youAre: 'You’re at {venue}', youAreMap: 'You’re on the map', endHere: 'I’ve left', asksIn: '{name} wants to add you', wantsIn: 'Wants to be your friend', accept: 'Add', refuse: 'Not now, {name}',
+    youAre: 'You’re at {venue}', youAreMap: 'You’re on the map', endHere: 'I’ve left', asksIn: '{name} wants to add you', wantsIn: 'Wants to add you', accept: 'Add', refuse: 'Not now, {name}',
     nobodyHere: 'Nobody called “{word}”', inviteThem: 'Invite', lookFor: 'Look for {handle} in TAPI', noNick: 'Nobody has the handle {handle}', noNickText: 'Check the letters, or send them a link.',
     asked: 'Asked', open: 'Open', itsYou: 'That’s you',
 
@@ -79,7 +79,7 @@ export const words = defineCopy({
     find: 'Trova un amico', findHint: 'Nome o nick', clear: 'Cancella', add: 'Aggiungi', friendsAll: 'Amici', showEveryone: 'Mostra tutti ({count})', privacy: 'Chi vede cosa di te',
     onMap: 'Sulla mappa', till: 'fino alle\u00a0{time}', today: 'Oggi: {venue}', level: 'Livello {level}', writeTo: 'Scrivi a {name}',
     goThere: 'Arrivo', theyWillKnow: '{name} saprà che arrivi alle {time}', theyKnow: '{name} sa che arrivi alle {time}', showWay: 'Mostra la strada', leftAlready: 'Non c’è più nessuno',
-    youAre: 'Sei da {venue}', youAreMap: 'Sei sulla mappa', endHere: 'Non sono più qui', asksIn: '{name} vuole aggiungerti', wantsIn: 'Vuole aggiungerti agli amici', accept: 'Aggiungi', refuse: 'Non ora, {name}',
+    youAre: 'Sei da {venue}', youAreMap: 'Sei sulla mappa', endHere: 'Non sono più qui', asksIn: '{name} vuole aggiungerti', wantsIn: 'Vuole aggiungerti', accept: 'Aggiungi', refuse: 'Non ora, {name}',
     nobodyHere: 'Nessuno si chiama “{word}”', inviteThem: 'Invita', lookFor: 'Cerca {handle} su TAPI', noNick: 'Nessuno ha il nick {handle}', noNickText: 'Controlla le lettere o manda un link.',
     asked: 'Inviata', open: 'Apri', itsYou: 'Sei tu',
 
