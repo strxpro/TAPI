@@ -148,9 +148,19 @@ test('P-LOK-PLAN plan i termin stoją przy lokalu, a filtr zostawia tylko ten pl
   const vip = (await call(h, 'admin.venues.list', { plan: 'vip' })).items.map(({ name }) => name);
   await expect(rows).toHaveCount(vip.length);
   for (const name of vip) await expect(rows.filter({ hasText: name })).toContainText('VIP');
+  // A name is looked for among all of them, whatever was picked before.
+  await here.getByRole('searchbox').or(here.getByRole('textbox')).first().fill('zorz');
+  await expect(here.getByRole('button', { name: 'VIP', exact: true })).toHaveAttribute('aria-pressed', 'false');
+  await expect(rows.filter({ hasNotText: 'Zorzyk' })).toHaveCount(0);
+  await expect(rows.filter({ hasText: 'PRO' })).toContainText('Zorzyk');
   await here.getByRole('button', { name: 'VIP', exact: true }).click();
+  await expect(rows).toHaveCount(vip.length);
   await here.getByRole('button', { name: 'Kończą się w 7 dni' }).click();
-  await expect(here).toContainText('żaden plan się nie kończy');
+  await expect(here.getByRole('button', { name: 'VIP', exact: true })).toHaveAttribute('aria-pressed', 'false');
+  await expect(here.locator('.lo-none')).toContainText('Kończą się w 7 dni');
+  await here.getByRole('button', { name: 'Pokaż wszystkie' }).click();
+  expect(await rows.count()).toBeGreaterThan(vip.length);
+  await here.getByRole('button', { name: 'Kończą się w 7 dni' }).click();
   await call(h, 'admin.venues.setPlan', { venueId: 'v-zorzyk', plan: 'vip', until: '2027-01-17T22:59:00.000Z', monthGrosze: 19900, note: '' });
   await expect(rows).toHaveCount(1);
   await expect(rows).toContainText(/VIP/);

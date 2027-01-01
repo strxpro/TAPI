@@ -4,13 +4,14 @@ import { data, usePages, useQuery } from '../../api';
 import type { QueueItem } from '../../api/contract';
 import { Big, Key, Part, Tile, Tiles, Way } from '../../biz/dzis/Sun';
 import { useFormat, useLocale, useT } from '../../i18n/core';
-import { Chips, Empty, KIND_ICON, SearchField, VenueRow, Wait } from '../../kit';
+import { Chips, KIND_ICON, SearchField, VenueRow, Wait } from '../../kit';
 import { router, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { showMatter } from '../kolejka/top';
 import { More, Trouble, useSlow, useWords } from '../ludzie/shared';
 import { Desk } from '../parts';
 import { copy } from './copy';
+import { None } from './None';
 import './lokale.css';
 
 /** After this many days a card is worth another look at its source. */
@@ -52,7 +53,7 @@ export default function Catalog({ entryKey }: ScreenProps<'admin.catalog'>) {
         <>
           <Big value={all.length} unit={t('catalogUnit', { count: all.length })} note={stale ? t('toCheck', { count: stale }) : t('allFresh')} share={0.6} />
           <div className="ap-find lo-find">
-            <SearchField label={t('search')} placeholder={t('searchHint')} value={typed} onChange={setTyped} clearLabel={t('clear')} inputMode="search" enterKeyHint="search" autoComplete="off" autoCapitalize="off" />
+            <SearchField label={t('search')} placeholder={t('searchHint')} value={typed} onChange={(text) => { if (text.trim()) setTown(null); setTyped(text); }} clearLabel={t('clear')} inputMode="search" enterKeyHint="search" autoComplete="off" autoCapitalize="off" />
             <Key icon="plus" word={t('file')} onPress={(press) => router.push('admin.venue-file', {}, press)} />
           </div>
         </>
@@ -88,7 +89,7 @@ export default function Catalog({ entryKey }: ScreenProps<'admin.catalog'>) {
                   <VenueRow key={venue.id} id={venue.id} turn={turn} morph={`venue-${venue.id}`} name={venue.name} photo={venue.cover} icon={KIND_ICON[venue.kind]} kind={[words.venueKinds[venue.kind], venue.town?.name[locale]].filter(Boolean).join(', ')}
                     open={{ text: old(venue.checkedOn) ? `${day}, ${t('stale')}` : day, now: !old(venue.checkedOn) }} label={`${venue.name}, ${day}`} onPress={(press) => router.push('admin.venue', { venueId: venue.id }, press)} />
                 );
-              }) : <Empty title={t('noneTitle')} next={{ name: t('all'), onPress: () => { setTyped(''); setTown(null); } }}>{t('none')}</Empty>}
+              }) : <None picked={[q && `„${q}”`, towns.find(([id]) => id === town)?.[1]]} onAll={() => { setTyped(''); setTown(null); }} />}
               <More pages={places} />
             </div>
           </Part>

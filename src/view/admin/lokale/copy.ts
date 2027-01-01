@@ -2,7 +2,7 @@ import { defineCopy } from '../../i18n/core';
 
 export const copy = defineCopy({
   pl: {
-    byPlan: 'Który plan', ending: 'Kończą się w 7 dni', noneEnding: 'W ciągu najbliższych 7 dni żaden plan się nie kończy.', noRenew: 'nie przedłuża',
+    byPlan: 'Który plan', ending: 'Kończą się w 7 dni', endingShort: 'Kończą się', noRenew: 'nie przedłuża',
     searchHint: 'Szukaj lokalu', quietOnes: 'Ciche', hours: 'Godziny',
     catalog: 'Katalog', catalogUnit: { one: 'lokal z listy', few: 'lokale z listy', many: 'lokali z listy' }, trials: { one: 'próbuje', few: 'próbują', many: 'próbuje' }, quietShort: { one: 'cichy', few: 'ciche', many: 'cichych' }, glance: 'Na skróty',
     toCheck: 'do sprawdzenia: {count}', allFresh: 'wszystkie sprawdzone', towns: 'Miejscowość', asks: 'Zgłoszenia z listy', asksNone: '„To mój lokal”, „Usuń” i „Popraw” z kart lokali przyjdą tutaj. Na razie nikt się nie odezwał.', claims: 'To mój lokal', takesDown: 'Usuń', fixes: 'Popraw',
@@ -22,8 +22,7 @@ export const copy = defineCopy({
     noOwner: 'bez właściciela',
     taps: { one: '{count} skan', few: '{count} skany', many: '{count} skanów' },
     hidden: 'ukryty',
-    noneTitle: 'Nic takiego',
-    none: 'Żaden lokal tu nie pasuje.',
+    noneTitle: 'Nie ma takich lokali',
     asGuest: 'Oczami gościa',
     edit: 'Popraw',
     decide: 'Rozstrzygnij w kolejce',
@@ -102,7 +101,7 @@ export const copy = defineCopy({
     stay: 'Zostaję',
   },
   en: {
-    byPlan: 'Which plan', ending: 'Ending in 7 days', noneEnding: 'No plan ends in the next 7 days.', noRenew: 'not renewing',
+    byPlan: 'Which plan', ending: 'Ending in 7 days', endingShort: 'Ending', noRenew: 'not renewing',
     searchHint: 'Find a venue', quietOnes: 'Quiet', hours: 'Hours',
     catalog: 'Catalogue', catalogUnit: { one: 'venue from our list', other: 'venues from our list' }, trials: { one: 'on trial', other: 'on trial' }, quietShort: { one: 'quiet', other: 'quiet' }, glance: 'Shortcuts',
     toCheck: 'to check: {count}', allFresh: 'all checked', towns: 'Town', asks: 'Asked from the list', asksNone: '“This is my venue”, “Remove” and “Correct” from the cards come here. Nobody has written yet.', claims: 'This is my venue', takesDown: 'Remove', fixes: 'Correct',
@@ -122,8 +121,7 @@ export const copy = defineCopy({
     noOwner: 'no owner',
     taps: { one: '{count} scan', other: '{count} scans' },
     hidden: 'hidden',
-    noneTitle: 'No match',
-    none: 'No venue fits this.',
+    noneTitle: 'No such venues',
     asGuest: 'As a guest',
     edit: 'Edit',
     decide: 'Decide in the queue',
@@ -202,7 +200,7 @@ export const copy = defineCopy({
     stay: 'Stay',
   },
   it: {
-    byPlan: 'Quale piano', ending: 'Finiscono in 7 giorni', noneEnding: 'Nei prossimi 7 giorni non finisce nessun piano.', noRenew: 'non rinnova',
+    byPlan: 'Quale piano', ending: 'In scadenza entro 7 giorni', endingShort: 'In scadenza', noRenew: 'non rinnova',
     searchHint: 'Cerca un locale', quietOnes: 'Fermi', hours: 'Orari',
     catalog: 'Catalogo', catalogUnit: { one: 'locale in lista', other: 'locali in lista' }, trials: { one: 'in prova', other: 'in prova' }, quietShort: { one: 'silenzioso', other: 'silenziosi' }, glance: 'Scorciatoie',
     toCheck: 'da verificare: {count}', allFresh: 'tutti verificati', towns: 'Località', asks: 'Richieste dalla lista', asksNone: '“È il mio locale”, “Rimuovi” e “Correggi” dalle schede arrivano qui. Per ora nessuno ha scritto.', claims: 'È il mio locale', takesDown: 'Rimuovi', fixes: 'Correggi',
@@ -222,8 +220,7 @@ export const copy = defineCopy({
     noOwner: 'senza titolare',
     taps: { one: '{count} scansione', other: '{count} scansioni' },
     hidden: 'nascosto',
-    noneTitle: 'Niente',
-    none: 'Nessun locale corrisponde.',
+    noneTitle: 'Nessun locale così',
     asGuest: 'Come un ospite',
     edit: 'Modifica',
     decide: 'Decidi nella coda',

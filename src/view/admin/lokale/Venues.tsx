@@ -5,14 +5,16 @@ import { Key } from '../../biz/dzis/Sun';
 import { PLAN_HUE } from '../../biz/plan/left';
 import { useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Chips, Empty, feel, Icon, KIND_ICON, SearchField, VenueRow, Wait, type Press } from '../../kit';
+import { Chips, feel, Icon, KIND_ICON, SearchField, VenueRow, Wait, type Press } from '../../kit';
 import { router, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
 import { More, Trouble, useSlow } from '../ludzie/shared';
+import { calm } from '../../motion';
 import { barwa } from '../../theme';
 import { Desk, Figure, Glance } from '../parts';
 import { PlanMark, usePlanWords, type PlanLine } from '../PlanMark';
 import { copy } from './copy';
+import { None } from './None';
 
 type Which = VenueStatus | 'quiet';
 const PLANS_OF: readonly PlanId[] = ['base', 'pro', 'vip'];
@@ -42,12 +44,31 @@ export default function Venues({ entryKey }: ScreenProps<'admin.venues'>) {
   const quiet = business.data?.quietVenues.length ?? 0;
 
   const find = business.data;
+  /** On a small phone the list begins under the edge: after a pick the page moves up to where the answer is seen. */
+  const reveal = () => requestAnimationFrame(() => {
+    const [page, find, list] = [box.current, box.current?.querySelector('.ap-find'), box.current?.querySelector('.ap-venues')];
+    if (!page || !find || !list || list.getBoundingClientRect().top < page.clientHeight * 0.6) return;
+    page.scrollTo({ top: page.scrollTop + find.getBoundingClientRect().top - Number.parseFloat(getComputedStyle(find).scrollMarginTop), behavior: calm() ? 'auto' : 'smooth' });
+  });
   const only = (id: Which | null) => {
     setWhich(id);
     setPlan(null);
     setEnding(false);
     setTyped('');
+    reveal();
   };
+  /** A name is looked for among all the venues, so what was picked before steps aside; and a pick starts from all of them again. */
+  const look = (text: string) => {
+    if (text.trim()) only(null);
+    setTyped(text);
+  };
+  const byPlan = (id: PlanId | null) => {
+    setPlan(id);
+    setEnding(false);
+    setTyped('');
+    reveal();
+  };
+  const nameOf = (id: Which): string => t(id === 'quiet' ? 'quietOnes' : id);
   return (
     <Desk
       name={t('list')}
@@ -63,20 +84,20 @@ export default function Venues({ entryKey }: ScreenProps<'admin.venues'>) {
             ]} />
           </div>
           <div className="ap-find">
-            <SearchField label={t('search')} placeholder={t('searchHint')} value={typed} onChange={setTyped} clearLabel={t('clear')} inputMode="search" enterKeyHint="search" autoComplete="off" autoCapitalize="off" />
+            <SearchField label={t('search')} placeholder={t('searchHint')} value={typed} onChange={look} clearLabel={t('clear')} inputMode="search" enterKeyHint="search" autoComplete="off" autoCapitalize="off" />
             <Key icon="plus" word={t('add')} onPress={(press) => router.push('admin.venue-new', {}, press)} />
           </div>
         </>
       }
     >
       <div className="pm-pick" role="group" aria-label={t('byPlan')}>
-        {PLANS_OF.map((id) => <button key={id} type="button" data-press="" aria-pressed={plan === id} {...barwa(PLAN_HUE[id])} onClick={() => { feel('zatrzask'); setPlan(plan === id ? null : id); }}>{id.toUpperCase()}</button>)}
-        <button type="button" className="pm-ending" data-press="" aria-pressed={ending} onClick={() => { feel('zatrzask'); setEnding(!ending); }}><Icon name="clock" size={20} weight={2.4} /><span>{t('ending')}</span></button>
+        {PLANS_OF.map((id) => <button key={id} type="button" data-press="" aria-pressed={plan === id} {...barwa(PLAN_HUE[id])} onClick={() => { feel('zatrzask'); byPlan(plan === id ? null : id); }}>{id.toUpperCase()}</button>)}
+        <button type="button" className="pm-ending" data-press="" aria-pressed={ending} aria-label={t('ending')} onClick={() => { feel('zatrzask'); only(null); setEnding(!ending); }}><Icon name="clock" size={20} weight={2.4} /><span>{t('endingShort')}</span></button>
       </div>
-      <Chips<Which> line label={t('filter')} value={which ? [which] : []} onChange={(next) => setWhich(next.at(-1) ?? null)} options={FILTERS.map((id) => ({ id, name: t(id === 'quiet' ? 'quietOnes' : id) }))} />
+      <Chips<Which> line label={t('filter')} value={which ? [which] : []} onChange={(next) => { setWhich(next.at(-1) ?? null); setEnding(false); setTyped(''); reveal(); }} options={FILTERS.map((id) => ({ id, name: nameOf(id) }))} />
       <div className="ap-venues">
         {venues.status === 'loading' ? <Wait rows={5} /> : venues.status === 'error' ? <Trouble error={venues.error} onAgain={venues.refetch} height={330} /> : items.length === 0 ? (
-          <Empty title={t('noneTitle')} next={{ name: t('all'), onPress: () => only(null) }}>{t(ending ? 'noneEnding' : 'none')}</Empty>
+          <None picked={[q && `„${q}”`, plan?.toUpperCase(), ending && t('ending'), which && nameOf(which)]} onAll={() => only(null)} />
         ) : items.map((venue, turn) => (
           <div key={venue.id} className="pm-row">
             <VenueRow id={venue.id} turn={turn} morph={`venue-${venue.id}`} name={venue.name} photo={venue.cover} icon={KIND_ICON[venue.kind]} kind={about(venue)} place={ends(lineOf(venue)) || undefined}
