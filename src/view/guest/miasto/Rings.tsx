@@ -161,8 +161,7 @@ function Add({ size }: { size: number }) {
 function Bare({ size, turn, icon, label, name, onPress }: ItemProps & { icon: 'plus' | 'people'; label: string; name: string; onPress(): void }) {
   return (
     <button type="button" className="or-one" style={enter(turn)} aria-label={label} onClick={onPress}>
-      <span className="or-pic" style={{ height: size * PIN }}><span className="or-in or-bare" data-round=""><Icon name={icon} size={size * 0.42} weight={2.8} /></span></span>
-      <b>{name}</b>
+      <span className="or-pic" style={{ height: size * PIN }}><span className="or-in or-bare" data-round=""><Icon name={icon} size={size * 0.34} weight={2.8} /><small>{name}</small></span></span>
     </button>
   );
 }

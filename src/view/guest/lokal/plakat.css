@@ -4,6 +4,8 @@
 .l-card > :not(.l-floor) + .l-floor { margin-top: 78px; }
 .l-floor[data-paint=soft] { --floor: var(--pale); --field: var(--glow); }
 .l-floor[data-paint=full] { --floor: var(--full); --ink: var(--onfull); --sub: color-mix(in oklab, var(--onfull) 84%, var(--full)); --field: color-mix(in oklab, var(--full) 58%, var(--sheen)); --glow: color-mix(in oklab, var(--full) 58%, var(--sheen)); }
+/* A row brings the colours of its own place; here it lies on the floor, so its second line follows the floor. */
+.l-floor[data-paint=full] .wiersz-main > small { color: inherit; opacity: .84; }
 /* The edge lies on the sheet above it, in the colour of its own. */
 .l-edge { position: absolute; left: 0; bottom: calc(100% - 1px); width: 100%; fill: var(--floor); pointer-events: none; }
 .l-floor[data-edge=dome] { padding-top: 4px; }

@@ -19,7 +19,8 @@
 .or-in { position: absolute; inset: 0; overflow: hidden; display: grid; place-items: center; background: var(--glow); color: var(--ink); }
 .or-in[data-round] { bottom: auto; height: var(--pin); border-radius: 50%; }
 .or-in .k-photo { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; background: none; }
-.or-bare { background: var(--white); color: var(--black); }
+.or-bare { align-content: center; gap: 1px; background: var(--white); color: var(--black); }
+.or-bare > small { font-size: min(.75rem, 11.5px); font-weight: 780; letter-spacing: -.02em; line-height: 1.1; }
 .or-sign { position: absolute; right: -9px; bottom: 2px; }
 .or-sign[data-round] { border: 2.5px solid var(--white); border-radius: 50%; }
 .or-one > b { max-width: 100%; margin-top: 21px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-size: .875rem; font-weight: 750; letter-spacing: -.01em; line-height: 1.15; }
