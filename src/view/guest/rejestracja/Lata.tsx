@@ -32,13 +32,13 @@ export function Lata({ value, onChange, start, from, to, part, onEnter, onMoved 
   const number = useRef<HTMLDivElement>(null);
   const labels = useRef<(HTMLElement | null)[]>([]);
   const [turn] = useState(() => new Spring(value ?? start, SPRINGS.page));
-  const [size, setSize] = useState({ r: 300, top: 0, text: 120 });
+  const [size, setSize] = useState({ r: 300, top: 0, text: 120, seen: 13 });
   const [typed, setTyped] = useState<string | null>(null);
   const shown = useRef({ year: Math.round(value ?? start), t: 1 });
   const touched = useRef(value !== null);
   const dragging = useRef(false);
-  const latest = useRef({ onChange, onMoved, r: size.r });
-  latest.current = { onChange, onMoved, r: size.r };
+  const latest = useRef({ onChange, onMoved, r: size.r, seen: size.seen });
+  latest.current = { onChange, onMoved, r: size.r, seen: size.seen };
   useLayoutEffect(() => latest.current.onMoved(), [size]);
 
   const write = useCallback((year: number, way: number) => {
@@ -63,7 +63,7 @@ export function Lata({ value, onChange, start, from, to, part, onEnter, onMoved 
       const text = year < from || year > to ? '' : String(year);
       if (el.textContent !== text) el.textContent = text;
       // What has gone down behind the button is not read through it.
-      el.style.opacity = smooth(Math.abs(year - at), 13.4, 11.4).toFixed(2);
+      el.style.opacity = smooth(Math.abs(year - at), latest.current.seen, latest.current.seen - 2).toFixed(2);
     });
     const year = clamp(Math.round(at), from, to);
     if (year === shown.current.year) return;
@@ -100,7 +100,13 @@ export function Lata({ value, onChange, start, from, to, part, onEnter, onMoved 
       if (!w || !h) return;
       // Letters as wide as the screen, the rim right under them.
       const text = Math.min(w * 0.4, h * 0.36);
-      setSize({ r: Math.max(210, w * 0.74), top: text * 1.02 + clamp(h * 0.12, 46, 74), text });
+      const r = Math.max(210, w * 0.74);
+      const top = text * 1.02 + clamp(h * 0.12, 46, 74);
+      // How many years from the pin a label still stands whole above the button.
+      const button = h + parseFloat(getComputedStyle(el).marginBottom);
+      let seen = 0;
+      while (seen < 13 && top + r - (r - 85) * Math.cos(seen * PITCH * RAD) + 40 * Math.sin(seen * PITCH * RAD) < button) seen += 0.5;
+      setSize({ r, top, text, seen: seen + 1 });
     };
     measure({ w: el.clientWidth, h: el.clientHeight });
     return watchSize(el, measure);

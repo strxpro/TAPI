@@ -14,6 +14,7 @@ import { cleanHandle, isHandle, LIMITS, oldEnough, TEXT } from '../../config/bus
 import { onBack as onPhoneBack } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { Button, feel, IconButton, Nazwa, PIN, pathOf, pinPath, pinPts, boxPts, mixPts, Problem, say, shake, TextButton, Wait, windowPath, zoom } from '../../kit';
+import { watchSize } from '../../kit/okno/watch';
 import type { DocId } from '../../legal';
 import { calm, clamp, lerp, onDraw, onTick, smooth, Spring, SPRINGS } from '../../motion';
 import { barwa } from '../../theme';
@@ -591,8 +592,8 @@ function Way({ session, start, onDone, onLeave, iris = true, go: goSays }: Rejes
       {young ? (
         <div className="rj-young" {...barwa(355)}>
           <div className="rj-paint" />
-          <div className="rj-young-cake"><Thing thing={{ cut: ['rzecz-tort', 440, 299] }} size={330} edge /></div>
-          <Nazwa as="h1" lines={3} max={84 / zoom()}>{t('youngTitle')}</Nazwa>
+          <Cake />
+          <Nazwa as="h1" lines={3} max={(innerHeight < 720 ? 58 : 84) / zoom()}>{t('youngTitle')}</Nazwa>
           <p>{young === 'year' ? t('youngText', { age: LIMITS.minAge, year: (draft.year ?? thisYear) + LIMITS.minAge }) : t('youngSoon', { age: LIMITS.minAge })}</p>
           <Button onPress={() => void lookAround()}>{t('youngLook')}</Button>
           <TextButton onPress={() => setYoung(null)}>{t('youngFix')}</TextButton>
@@ -604,6 +605,20 @@ function Way({ session, start, onDone, onLeave, iris = true, go: goSays }: Rejes
 }
 
 /** The ball of balls as a step. */
+/** The cake is as big as the words under it leave it, and never lies under them. */
+function Cake() {
+  const box = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState(0);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const measure = ({ w, h }: { w: number; h: number }) => setSize(Math.floor(Math.min(330, w * 0.94, (h - 20) / 0.78)));
+    measure({ w: el.clientWidth, h: el.clientHeight });
+    return watchSize(el, measure);
+  }, []);
+  return <div ref={box} className="rj-young-cake">{size > 72 ? <Thing thing={{ cut: ['rzecz-tort', 440, 299] }} size={size} edge /> : null}</div>;
+}
+
 function Likes({ part, ...props }: { part: { current: Part | null }; label: string; value: Draft['likes']; onChange(next: Draft['likes']): void }) {
   const box = useRef<HTMLDivElement>(null);
   const kule = useRef<KuleHandle>(null);

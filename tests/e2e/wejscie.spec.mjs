@@ -293,11 +293,12 @@ async function whole(h, one, { keyboard = 0, step = '' } = {}) {
   expect(box.x + box.width, step).toBeLessThanOrEqual(width);
   expect(box.y, step).toBeGreaterThanOrEqual(0);
   expect(box.y + box.height, step).toBeLessThanOrEqual(height - keyboard);
-  const covered = await one.evaluate((el) => {
+  const covered = () => one.evaluate((el) => {
     const { left, top, width: w, height: tall } = el.getBoundingClientRect();
-    return [[0.5, 0.5], [0.12, 0.5], [0.88, 0.5], [0.5, 0.12], [0.5, 0.88]].filter(([x, y]) => !el.contains(document.elementFromPoint(left + w * x, top + tall * y)));
+    return [[0.5, 0.5], [0.12, 0.5], [0.88, 0.5], [0.5, 0.12], [0.5, 0.88]].map(([x, y]) => document.elementFromPoint(left + w * x, top + tall * y)).filter((found) => !el.contains(found)).map((found) => found?.outerHTML.slice(0, 120) ?? 'nothing');
   });
-  expect(covered, step).toEqual([]);
+  // The screen grows out of the sheet: for that moment the bar underneath is still seen at the edges.
+  await expect.poll(covered, { message: step, timeout: 1500, intervals: [50] }).toEqual([]);
 }
 
 test('G-WEJSCIE-03 niski telefon: na każdym kroku przycisk widać w całości, także nad klawiaturą', { ...city, width: 360, height: 640 }, async (h) => {
@@ -336,3 +337,45 @@ test('G-WEJSCIE-03 niski telefon: na każdym kroku przycisk widać w całości, 
   await expect(joining(h)).toHaveCount(0, { timeout: 8000 });
   await expect(h.page.getByRole('heading', { name: 'Ala', exact: true })).toBeVisible();
 });
+
+/* ── another language: a phone reads only the words of the one it speaks ── */
+const NAV = {
+  it: [/^Scopri/, /^Pannello/, /^Coda/],
+  en: [/^Discover/, /^Dashboard/, /^Queue/],
+};
+for (const [locale, hello, mine, ask1, doors] of [
+  ['it', 'Ciao!', 'Ho già un account', 'Come ti chiami?', ['Azienda', 'Admin', 'Città']],
+  ['en', 'Hiya!', 'I have an account', 'What’s your name?', ['Business', 'Admin', 'City']],
+]) {
+  test(`G-WEJSCIE pierwszy start bez sieci, telefon mówi „${locale}”: powitanie, konto, a przez pokaz także Firma i Panel`, { locale, offline: true, sample: false, now: city.now, storage: { 'shell.siemka': null } }, async (h) => {
+    await expect(h.page.locator('.intro')).toHaveCount(0, { timeout: 8000 });
+    await expect(h.page.getByRole('heading', { name: hello })).toBeVisible();
+    await expect(h.page.locator('html')).toHaveAttribute('lang', locale);
+    await h.wait(900);
+    await h.tap(h.page.locator('.ws-door').filter({ hasText: mine }));
+    await h.wait(700);
+    const mail = h.page.getByRole('textbox', { name: /E-?mail/i });
+    await mail.fill('ala@poczta.pl');
+    await h.page.keyboard.press('Enter');
+    const digits = (await h.page.locator('.we-shown').textContent()).replace(/\D/g, '');
+    await h.page.getByRole('textbox', { name: /6/ }).fill(digits);
+    await still(h, 'name');
+    await expect(h.page.getByRole('heading', { name: ask1 })).toBeVisible();
+
+    // Out of the questions, back to the greeting, and through its first door into the city.
+    await h.tap('.rj-out');
+    await expect(h.page.getByRole('heading', { name: hello })).toBeVisible({ timeout: 8000 });
+    await h.wait(900);
+    await h.tap(h.page.locator('.ws-hi-skip'));
+    await expect(h.page.locator('.demo-mark')).toBeVisible({ timeout: 8000 });
+    await h.wait(900);
+    for (const [i, door] of [[1, doors[0]], [2, doors[1]], [0, doors[2]]]) {
+      await h.tap('.demo-mark');
+      await h.wait(700);
+      await h.tap(h.page.getByRole('dialog').last().locator('button').filter({ hasText: door }).first());
+      await expect(h.page.locator('.nav').getByRole('button').first()).toHaveAccessibleName(NAV[locale][i], { timeout: 8000 });
+      await expect(h.page.locator('.layer:not([data-away]) .k-screen').last()).toBeVisible();
+      await h.wait(900);
+    }
+  });
+}
