@@ -34,7 +34,7 @@ span.su-name > h1 { font-size: calc(24px + var(--more)); letter-spacing: -.02em;
 .su[data-plate] .k-head > * { pointer-events: auto; }
 .su[data-plate] .k-head::before { display: none; }
 /* The way out stands over the sun and over the paper: a key of its own like the plate, or on dark paper it is dark on dark. */
-.su[data-plate] .k-head .k-x { background: var(--p-paper, var(--surf)); color: var(--p-ink, var(--ink)); box-shadow: 0 6px 18px -8px var(--cast), 0 0 0 1px var(--p-hair, var(--hair)); }
+.su[data-plate] .k-head .k-back { background: var(--p-paper, var(--surf)); color: var(--p-ink, var(--ink)); box-shadow: 0 6px 18px -8px var(--cast), 0 0 0 1px var(--p-hair, var(--hair)); }
 .su[data-plate] .k-head-left { display: flex; min-width: 0; pointer-events: none; }
 .su[data-plate] .k-head-left > * { pointer-events: auto; }
 .su[data-plate] header.su-name { z-index: 4; min-height: 48px; margin-bottom: 6px; padding-right: 0; }

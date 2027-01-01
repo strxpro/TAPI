@@ -72,6 +72,7 @@ export const Nav = memo(function Nav({ world, tab, screen, badges, frameRef, onH
   // A door keeps the colour of its screen while it goes down, and has it again before it comes up.
   const [worn] = useState(() => new Map<Tab, Barwa>());
   if (light !== null) worn.set(tab, light);
+  else if (screen === null) worn.delete(tab);
   const wornBy = (name: Tab): Barwa => worn.get(name) ?? hueOfTab(name);
   const [steady, setSteady] = useState(tab);
   useEffect(() => {

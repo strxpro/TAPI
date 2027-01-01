@@ -3,15 +3,13 @@ import { useEffect } from 'react';
 import { useSession } from '../api';
 import { router } from './app';
 import { chooseCard } from './cards';
-import { PANEL, PANEL_TAB, stackOf } from './router';
+import { PANEL, stackOf } from './router';
 import { cardOf } from './routes';
 import type { SheetProps } from './sheets';
 
 export default function Panel({ active, close }: SheetProps<'me'>) {
   const session = useSession();
   const Board = cardOf('points');
-  // „Profil” touched again: the board, from its beginning.
-  useEffect(() => router.onReselect((tab) => tab === PANEL_TAB && chooseCard('points')), []);
   // A screen opened from a room comes back to that room; a panel that was put away begins with the board.
   useEffect(() => () => {
     const { nav } = router;

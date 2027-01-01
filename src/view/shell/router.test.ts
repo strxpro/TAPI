@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { HistorySync, Router, screenOn, wayBack, type HistoryPort, type Nav } from './router';
+import { HistorySync, Router, screenOn, tabShown, wayBack, type HistoryPort, type Nav } from './router';
 import { TABS, type Tab } from './routes';
 import { Sheets } from './sheets';
 
@@ -94,6 +94,42 @@ describe('router', () => {
     assert.deepEqual([names(router), router.nav.sheets.map(({ sheet }) => sheet)], [['guest.crew'], ['me']]);
     assert.equal(router.back(), 'sheet');
     assert.equal(router.screen.name, 'guest.crew');
+  });
+
+  test('what the panel has opened belongs to „Profil”: the menu says so, and no other tab keeps it', () => {
+    const router = new Router();
+    router.push('guest.venue', { venueId: 'city' });
+    router.select('guest.me');
+    router.push('guest.bookings');
+    router.push('guest.booking', { bookingId: '1' });
+    assert.deepEqual([router.tab, tabShown(router.nav)], ['guest.city', 'guest.me']);
+    let again = 0;
+    router.onReselect(() => (again += 1));
+    router.select('guest.me');
+    assert.deepEqual([names(router), router.nav.sheets.map(({ sheet }) => sheet), again], [['guest.city', 'guest.venue'], ['me'], 1]);
+    router.push('guest.booking', { bookingId: '1' });
+    router.select('guest.city');
+    assert.deepEqual([names(router), tabShown(router.nav), router.nav.sheets.length], [['guest.city', 'guest.venue'], 'guest.city', 0]);
+    router.select('guest.me');
+    router.push('guest.booking', { bookingId: '1' });
+    router.select('guest.crew');
+    assert.equal(tabShown(router.nav), 'guest.crew');
+    router.select('guest.city');
+    assert.deepEqual(names(router), ['guest.city', 'guest.venue']);
+  });
+
+  test('words that nobody has saved wait in „Profil” when another tab is opened', () => {
+    const router = new Router();
+    router.select('guest.me');
+    router.push('guest.account');
+    let asked = 0;
+    router.block(router.screen.key, () => Boolean(++asked));
+    router.select('guest.crew');
+    router.select('guest.city');
+    assert.deepEqual([names(router), tabShown(router.nav), asked], [['guest.city', 'guest.account'], 'guest.me', 0]);
+    router.select('guest.city');
+    router.select('guest.me');
+    assert.deepEqual([names(router), asked], [['guest.city', 'guest.account'], 2]);
   });
 
   test('what is touched in the panel over a venue opens in the city and leads back to the panel', () => {

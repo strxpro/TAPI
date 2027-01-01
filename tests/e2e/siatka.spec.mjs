@@ -146,7 +146,7 @@ test('okno otwiera się na całe pole i wraca tą samą drogą', scene('okno'), 
   const box = await h.page.locator('.okno-pane').nth(8).evaluate((el) => [el.clientWidth, el.clientHeight]);
   expect(await shape()).toContain(`L ${box[0]} ${box[1]}`);
   await expect(h.page.getByRole('heading', { name: 'Mlask' })).toBeVisible();
-  await h.page.getByRole('button', { name: 'Zamknij' }).click();
+  await h.page.getByRole('button', { name: 'Wróć' }).click();
   await h.wait(1400);
   expect(await shape()).toBe(closed);
 });

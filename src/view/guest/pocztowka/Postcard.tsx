@@ -48,8 +48,8 @@ export default function Postcard({ params, entryKey, active }: ScreenProps<'gues
     <div className="pz-page" {...barwa(hue)}>
       <Screen ground="glow" nav={false}>
         <header className="pz-top">
+          <IconButton icon="back" look="ink" label={t('back')} onPress={close} />
           {card ? <button type="button" className="pz-flip" data-press="" onClick={() => turn.current?.turn()}><Icon name="refresh" size={19} weight={2.6} />{t(back ? 'front' : 'turn')}</button> : <span />}
-          <IconButton icon="close" look="ink" label={t('close')} onPress={close} />
         </header>
         {card ? <Table key={`${markOf(card)};${card.day.stops.length}`} card={card} active={active} handle={turn} onSide={setBack} days={days} onTown={(i) => { feel('przeskok'); setBack(false); setTown(i); }} />
           : found.status === 'loading' ? <div className="pz-room"><Pin /></div>

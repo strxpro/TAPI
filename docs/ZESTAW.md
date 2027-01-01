@@ -14,7 +14,7 @@ Wszystko z `../../kit`. Ekran nie ma własnych kolorów, czasów ani wibracji. P
 
 | Komponent | Użycie |
 |---|---|
-| `Screen` | `scroll` = zwykły ekran. `onClose` daje × po prawej, `left` tekst obok, `footer` stoi nad klawiaturą, `nav={false}` bez miejsca na pasek |
+| `Screen` | `scroll` = zwykły ekran. `onClose` daje strzałkę „Wróć” po lewej, `left` tekst obok (× mają tylko arkusze), `footer` stoi nad klawiaturą, `nav={false}` bez miejsca na pasek |
 | `PageHead` | `eyebrow title sub small tool end`: duży tytuł zakładki; po przewinięciu zostaje niski pasek: `tool`, `small`, `end`. Na ekranie z × dodaj `bar={false}` |
 | `SectionHead` | `<SectionHead aside={6} live>Dziś w mieście</SectionHead>`; `aside` to liczba albo mały przycisk |
 | `SheetHead` | `<SheetHead title="Filtruj i sortuj" action={<TextButton …/>} />`; pierwszy w arkuszu, × w arkuszu nie ma |

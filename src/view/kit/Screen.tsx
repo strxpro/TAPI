@@ -1,15 +1,17 @@
 import { useRef, type CSSProperties, type ReactNode, type Ref, type UIEvent } from 'react';
 import type { Tone } from '../theme/tokens';
-import { CloseButton } from './Button';
+import { useT } from '../i18n/core';
+import { IconButton } from './Button';
 import { InsideContext, ScrollContext } from './context';
+import { copy } from './copy';
 
 export interface ScreenProps {
   children: ReactNode;
   /** One line at the top left. It is the name of the screen for a screen reader too. */
   left?: ReactNode;
-  /** At the top right: a word that does something, or nothing when `onClose` is given. */
+  /** At the top right: a word that does something. */
   right?: ReactNode;
-  /** Shows the ×. */
+  /** A screen that was opened from another one: shows the arrow back at the left. The × belongs to sheets. */
   onClose?(): void;
   /** The whole screen says yes, no or is a door to another world. Any other tone lies on paper. */
   tone?: Tone;
@@ -32,6 +34,7 @@ const WHOLE = new Set<Tone>(['yes', 'action', 'active', 'biz', 'admin']);
 
 /** The frame of a screen: safe edges, one line at the top, room for the bar. */
 export function Screen({ children, left, right, onClose, tone, ground, scroll = false, nav = !onClose, footer, onScroll, scrollRef, className, style }: ScreenProps) {
+  const t = useT(copy);
   const own = useRef<HTMLDivElement>(null);
   const head = left !== undefined || right !== undefined || onClose;
   return (
@@ -41,9 +44,9 @@ export function Screen({ children, left, right, onClose, tone, ground, scroll = 
             <div ref={scrollRef ?? own} className="k-view" onScroll={onScroll}>
               {head ? (
                 <header className="k-head">
+                  {onClose ? <IconButton icon="back" look="ink" label={t('goBack')} onPress={onClose} className="k-back" /> : null}
                   <div className="k-head-left">{left}</div>
                   <div className="k-head-right">{right}</div>
-                  {onClose ? <CloseButton onPress={onClose} /> : null}
                 </header>
               ) : null}
               <div className="k-main">{children}</div>

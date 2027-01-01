@@ -75,7 +75,7 @@ test('pocztówka: składa się sama z tego, co naprawdę było', phone, async (h
   expect(felt.filter((one) => one === 'rysa')).toHaveLength(last.length - 1);
   expect(felt.at(-1)).toBe('stempel');
   // The second time nobody has to wait for the ice.
-  await h.tap(button(top(h), 'Zamknij'));
+  await h.tap(button(top(h), 'Wróć'));
   await expect.poll(() => screenName(h)).not.toBe('guest.postcard');
   await open(h);
   await expect(ways(h)).toBeVisible({ timeout: 1500 });
@@ -102,7 +102,7 @@ test('pocztówka: dotyk w trakcie kończy składanie, potem obraca; palec prowad
   await write(h, 'Croissant wygrał');
   await expect(card(h)).toHaveAttribute('data-side', 'back');
   await h.page.keyboard.press('Enter');
-  await h.tap(button(top(h), 'Zamknij'));
+  await h.tap(button(top(h), 'Wróć'));
   await expect.poll(() => screenName(h)).not.toBe('guest.postcard');
   await open(h);
   await expect(card(h).locator('textarea')).toHaveValue('Croissant wygrał');
@@ -248,12 +248,12 @@ test('pocztówka: zdanie jest tylko tej osoby, która je napisała', phone, asyn
   await done(h);
   await write(h, 'Tylko dla Oli');
   await h.page.keyboard.press('Enter');
-  await h.tap(button(top(h), 'Zamknij'));
+  await h.tap(button(top(h), 'Wróć'));
   await expect.poll(() => screenName(h)).not.toBe('guest.postcard');
   await signIn(h, 'nowa@example.org', 'Nowa');
   await open(h);
   await expect(card(h).locator('textarea')).toHaveValue('');
-  await h.tap(button(top(h), 'Zamknij'));
+  await h.tap(button(top(h), 'Wróć'));
   await expect.poll(() => screenName(h)).not.toBe('guest.postcard');
   await signIn(h);
   await open(h);

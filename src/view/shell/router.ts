@@ -141,6 +141,12 @@ const samePlace = (a: { name: string; params: object }, b: { name: string; param
 export const PANEL_TAB: Tab = 'guest.me';
 export const PANEL = 'me';
 const isPanel = (sheet: SheetEntry): boolean => sheet.sheet === PANEL;
+/** From here on the stack belongs to „Profil”: this screen was opened out of its panel. 0: none was. */
+const outOfPanel = (stack: readonly Entry[]): number => Math.max(0, stack.findIndex(({ over }) => over?.some(isPanel)));
+
+/** The tab the menu shows: „Profil” over its panel and over everything opened out of it, until another one is chosen. */
+export const tabShown = (nav: Nav): Tab =>
+  nav.world === 'guest' && (nav.sheets.some(isPanel) || outOfPanel(stackOf(nav))) ? PANEL_TAB : nav.tabs[nav.world];
 
 /** A visual layer that never reports back must not leave a half-open door. */
 const LONGEST_MS = 2000;
@@ -233,12 +239,25 @@ export class Router {
     const panel = this.#nav.sheets.filter(isPanel);
     if (panel.length && this.world !== 'guest' && worldOf(tab) === 'guest') return this.#toCity({ name: tab, params: {} } as Place, panel);
     this.#mustBeHere(tab);
+    const own = outOfPanel(stackOf(this.#nav));
+    /** The same place without what „Profil” has put on it. */
+    const below = own ? this.#withStack(stackOf(this.#nav).slice(0, own)) : this.#nav;
     if (tab === PANEL_TAB) {
-      if (this.#nav.sheets.some(isPanel)) return this.#onReselect.forEach((listener) => listener(tab));
-      return void this.openSheet(PANEL, {}, { restore: true, alone: true });
+      if (!this.#nav.sheets.some(isPanel)) {
+        if (!own) return void this.openSheet(PANEL, {}, { restore: true, alone: true });
+        if (this.#blocks.get(topOf(this.#nav).key)?.()) return;
+        this.#go({ ...below, sheets: stackOf(this.#nav)[own]?.over ?? [] }, this.screen.motion, 'back');
+      }
+      return this.#onReselect.forEach((listener) => listener(tab));
     }
     if (tab !== this.tab) {
-      return this.#go({ ...this.#nav, sheets: [], tabs: { ...this.#nav.tabs, [this.world]: tab } }, { kind: 'none' }, 'forward');
+      // What was opened out of „Profil” does not wait in another tab, unless it holds words that nobody has saved.
+      const left = this.#blocks.has(topOf(this.#nav).key) ? this.#nav : below;
+      return this.#go({ ...left, sheets: [], tabs: { ...this.#nav.tabs, [this.world]: tab } }, { kind: 'none' }, 'forward');
+    }
+    if (own) {
+      if (this.#blocks.get(topOf(this.#nav).key)?.()) return;
+      return this.#go(below, { kind: 'none' }, 'forward');
     }
     const { motion } = this.screen;
     if (stackOf(this.#nav).length > 1) {

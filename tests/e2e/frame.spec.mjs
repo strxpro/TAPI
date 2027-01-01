@@ -37,12 +37,12 @@ const edge = (h, layer) => h.page.evaluate((one) => {
   return numbers.length ? Math.min(...numbers.filter((_, i) => i % 2)) + element.getBoundingClientRect().top : null;
 }, layer);
 
-test('klocek rośnie w ekran, menu stoi, × wraca tą samą drogą', { view }, async (h) => {
+test('klocek rośnie w ekran, menu stoi, strzałka wraca tą samą drogą', { view }, async (h) => {
   await h.tap(dymka);
   await isOn(h, 'guest.venue');
   await clean(h);
   expect(await navStands(h)).toBe(true);
-  await h.tap('.layer:not([data-away]) .k-close, .layer:not([data-away]) button[aria-label="Zamknij"]');
+  await h.tap('.layer:not([data-away]) .k-close, .layer:not([data-away]) button[aria-label="Wróć"]');
   await isOn(h, 'guest.city');
   await clean(h);
   expect(await navStands(h)).toBe(true);

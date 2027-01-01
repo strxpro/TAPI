@@ -13,7 +13,7 @@ import { startI18n } from '../i18n/core';
 import { openTarget, publicPath, readAddress, type OpenedBy, type OpenResult } from './deeplinks';
 import { Gate, type SessionNeed } from './gate';
 import { preload, registerFeatures, type Feature, type World } from './routes';
-import { HistorySync, PANEL_TAB, Router, type HistoryPort, type Point, type Snapshot } from './router';
+import { HistorySync, PANEL_TAB, Router, tabShown, type HistoryPort, type Point, type Snapshot } from './router';
 import { chooseCard, type Card } from './cards';
 import { Sheets } from './sheets';
 import { lastTouched } from './source';
@@ -50,11 +50,15 @@ export const sheets = new Sheets(router);
 export const gate = new Gate(sheets);
 export const worlds = new Worlds(router, gate, storage);
 
+/** „Profil” touched again, in the panel or on a screen opened out of it: the board, from its beginning. */
+router.onReselect((tab) => tab === PANEL_TAB && chooseCard('points'));
+
 /** The panel „Ty”, at one of its cards, or at the one that was open last time. In another world it opens over that world. */
 export function openPanel(card?: Card): void {
-  if (card) chooseCard(card);
-  if (router.world === 'guest' && router.nav.sheets.length) router.select(PANEL_TAB);
+  if (router.world === 'guest' && (router.nav.sheets.length || tabShown(router.nav) === PANEL_TAB)) router.select(PANEL_TAB);
   else sheets.open('me');
+  // Last: „Profil” touched again begins with the board.
+  if (card) chooseCard(card);
 }
 
 /* ─────────────────────────────────────────────────────────────────── start ── */

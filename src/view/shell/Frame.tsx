@@ -18,7 +18,7 @@ import { Nav } from './Nav';
 import { Near } from './Near';
 import { hasAvatar, isFull, navStands, navVersion, subscribeNav } from './bar';
 import { isTab, preload, preloadRest, TABS, type Tab } from './routes';
-import { PANEL, PANEL_TAB, screenOn } from './router';
+import { PANEL, PANEL_TAB, screenOn, tabShown } from './router';
 import { SheetRoom } from './SheetRoom';
 import type { SheetName } from './sheets';
 import { watchTouches } from './source';
@@ -177,7 +177,7 @@ export function Frame({ session, online, demo, queue = 0, welcome = false }: Fra
   const sheets = transition?.motion.kind === 'sheet' || transition?.direction === 'forward' ? unique([...transition.before.sheets, ...nav.sheets, ...transition.after.sheets]) : nav.sheets;
   const stands = navStands(nav, starting);
   const badges = useMemo(() => ({ 'guest.crew': waiting, 'guest.me': unread, 'biz.bookings': asked, 'admin.queue': queue }) satisfies Partial<Record<Tab, number>>, [waiting, unread, asked, queue]);
-  const panel = nav.sheets.some(({ sheet }) => sheet === PANEL);
+  const panel = world === 'guest' && nav.sheets.some(({ sheet }) => sheet === PANEL);
   return (
     <div ref={frame} className="frame" data-frame={world} data-demo={demo || undefined} data-offline={(!online && !demo) || undefined} data-opening={opening || undefined}>
       <main className="layers" inert={door} onPointerDownCapture={warm}>
@@ -185,7 +185,7 @@ export function Frame({ session, online, demo, queue = 0, welcome = false }: Fra
           <Layer key={entry.key} entry={entry} deep={!isTab(entry.name)} face={hasAvatar(entry.key)} full={starting || isFull(entry.key)} active={entry.key === top && !nav.sheets.length} />
         ))}
       </main>
-      <Nav world={world} tab={panel && world === 'guest' ? PANEL_TAB : shown.nav.tabs[world]} screen={panel && world === 'guest' ? null : top} badges={badges} frameRef={stage.nav} onHeld={glance} />
+      <Nav world={world} tab={tabShown(shown.nav)} screen={panel ? null : top} badges={badges} frameRef={stage.nav} onHeld={glance} />
       <Corner session={session} frameRef={stage.corner} away={!stands || !hasAvatar(top)} />
       {world === 'guest' && <Find gone={door || !stands || !hasAvatar(top) || nav.sheets.some(({ sheet }) => ASKS.has(sheet))} />}
       <Near shown={world === 'guest' && stands && !nav.sheets.length && !transition} />

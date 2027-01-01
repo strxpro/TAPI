@@ -4,6 +4,7 @@ import { defineCopy } from '../i18n/core';
 export const copy = defineCopy({
   pl: {
     close: 'Zamknij',
+    goBack: 'Wróć',
     undo: 'Cofnij',
     holdLonger: 'Przytrzymaj dłużej',
     yes: 'Tak',
@@ -57,6 +58,7 @@ export const copy = defineCopy({
   },
   en: {
     close: 'Close',
+    goBack: 'Back',
     undo: 'Undo',
     holdLonger: 'Hold a little longer',
     yes: 'Yes',
@@ -110,6 +112,7 @@ export const copy = defineCopy({
   },
   it: {
     close: 'Chiudi',
+    goBack: 'Indietro',
     undo: 'Annulla',
     holdLonger: 'Tieni premuto più a lungo',
     yes: 'Sì',
