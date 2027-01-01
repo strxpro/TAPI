@@ -61,7 +61,7 @@
 .r-hold > i { width: 14px; height: 100%; border-radius: 7px; background: var(--ink); display: grid; place-items: center; }
 .r-hold > i::after { content: ''; width: 3px; height: 18px; border-radius: 2px; background: var(--paper); }
 .r-now { position: absolute; left: -1.5px; top: 4px; bottom: 4px; width: 3px; border-radius: 2px; background: var(--paper); pointer-events: none; }
-.r-length { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 2px; font-size: var(--t-small); font-weight: 700; }
+.r-length { scroll-margin-bottom: 26px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 2px; font-size: var(--t-small); font-weight: 700; }
 .r-length > p { display: flex; align-items: baseline; gap: 6px; }
 .r-length b { font-family: var(--font-head); font-size: 1.5rem; font-weight: 900; letter-spacing: -.03em; }
 .r-again { position: absolute; inset: 0; display: grid; place-items: center; color: var(--full); }

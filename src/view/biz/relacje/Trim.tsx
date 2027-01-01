@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import { FILM } from '../../config/business';
 import { useFormat, useT } from '../../i18n/core';
 import { feel } from '../../kit';
-import { clamp, onTick, useDrag } from '../../motion';
+import { calm, clamp, onTick, useDrag } from '../../motion';
 import { copy } from './copy';
 import type { Desk, HeldFilm } from './media';
 
@@ -36,9 +36,14 @@ export function Trim({ desk, film, video }: { desk: Desk; film: HeldFilm; video:
   const f = useFormat();
   const strip = useRef<HTMLDivElement>(null);
   const line = useRef<HTMLElement>(null);
+  const length = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const { from, to, movie: { seconds } } = film;
   const grip = useRef<{ by: Grip; from: number; to: number; second: number }>({ by: 'all', from, to, second: 0 });
+  // A low phone: nobody publishes a film without having seen how much of it goes out.
+  useEffect(() => {
+    length.current?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
+  }, []);
   useEffect(() => {
     const el = strip.current;
     if (!el) return;
@@ -135,7 +140,7 @@ export function Trim({ desk, film, video }: { desk: Desk; film: HeldFilm; video:
           ><i /></span>
         ))}
       </div>
-      <div className="r-length">
+      <div ref={length} className="r-length">
         <p><b className="k-num">{said(to - from)}</b>{seconds - (to - from) > 0.05 ? <span>{t('ofAll', { all: said(seconds) })}</span> : null}</p>
         {film.movie.sound ? null : <span>{t('noSound')}</span>}
       </div>
