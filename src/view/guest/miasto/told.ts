@@ -1,7 +1,7 @@
 /** Whose stories there are now: places of the town and, for somebody signed in, friends. */
 import { useMemo } from 'react';
 import { data, useQuery, useSession, useTown } from '../../api';
-import type { Circles, Id, MomentRing, Photo, Story, StoryRing } from '../../api/contract';
+import type { Circles, Id, Moment, MomentRing, Story, StoryRing } from '../../api/contract';
 import type { City } from './data';
 import { isSeen, useSeen } from './seen';
 
@@ -42,5 +42,16 @@ export function useCircles(city: City): { mine: MomentRing | null; friends: read
   const all: Circles | undefined = useQuery('moments.circles', {}, { pollMs: city.active ? 60_000 : false, keepPrevious: true, enabled: signedIn }).data;
   return useMemo(() => ({ mine: all?.mine ?? null, friends: (all?.circles ?? []).flatMap((one) => (one.of === 'friend' ? [one.ring] : [])), signedIn }), [all, signedIn]);
 }
-export const newestPhoto = (ring: StoryRing): Photo | null => [...ring.stories].reverse().find((story) => story.photo)?.photo ?? ring.venue.cover ?? null;
-export const newestMoment = (ring: MomentRing): MomentRing['moments'][number] | undefined => [...ring.moments].reverse().find((one) => one.photo) ?? ring.moments.at(-1);
+/** Where a story opens: on the first one not seen yet; when all of them have been seen, on the newest. Its circle shows exactly that one. */
+export function opensAt(all: readonly { id: Id; seen: boolean }[], known: readonly Id[] = []): number {
+  const first = all.findIndex((one) => !one.seen && !known.includes(one.id));
+  return first < 0 ? Math.max(0, all.length - 1) : first;
+}
+export const storyIn = (ring: StoryRing, known: readonly Id[]): Story | undefined => {
+  const all = liveOf(ring);
+  return all[opensAt(all, known)];
+};
+export const momentIn = (ring: MomentRing): Moment | undefined => {
+  const all = ring.moments.filter((one) => Date.parse(one.until) > data.serverNow());
+  return all[opensAt(all)];
+};

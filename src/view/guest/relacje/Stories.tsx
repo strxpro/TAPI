@@ -1,6 +1,6 @@
 /**
  * Stories of one venue, then of the next one that has something new. Right half goes on, left third goes back, a resting finger
- * stops the time; sideways the next place, down closes, up falls on the map (all of it in Show.tsx).
+ * stops the time; sideways the next place, down closes, up asks for the way (all of it in Show.tsx).
  * Time runs only while the picture is there to be seen.
  */
 import { useEffect, useRef, useState } from 'react';
@@ -17,6 +17,7 @@ import { useClock } from './clock';
 import { useFilm } from './film';
 import { copy } from '../miasto/copy';
 import { isSeen, markSeen, useSeen } from '../miasto/seen';
+import { opensAt } from '../miasto/told';
 import { goalOf, useGoal } from './Look';
 import { Show, type Beside } from './Show';
 import { copy as own } from './show-copy';
@@ -68,8 +69,7 @@ function Player({ queue, entryKey, active, close }: { queue: readonly StoryRing[
   const signedIn = Boolean(useSession()?.me);
   const tell = useMutation('stories.seen');
   const listOf = (ring: StoryRing | undefined): Story[] => (ring ? alive(ring, client.serverNow()) : []);
-  // From the first one not seen yet; a ring seen to the end starts over.
-  const startOf = (ring: StoryRing): number => Math.max(0, listOf(ring).findIndex((story) => !story.seen && !known.includes(story.id)));
+  const startOf = (ring: StoryRing): number => opensAt(listOf(ring), known);
   const [place, setPlace] = useState(() => ({ ring: 0, story: queue[0] ? startOf(queue[0]) : 0 }));
   const [loaded, setLoaded] = useState<Id | null>(null);
   const [moving, setMoving] = useState(false);
@@ -148,7 +148,7 @@ function Player({ queue, entryKey, active, close }: { queue: readonly StoryRing[
     <Show
       entryKey={entryKey} hue={ring.venue} who={ring.venue.id} id={story.id} photo={story.photo} text={text || ring.venue.name} at={at} of={list.length} seen={list.map((one) => old.has(one.id) || (one.seen && !known.includes(one.id)))}
       film={film.film} extra={film.sound} line={clock.line} held={clock.held} stopped={clock.stopped} onStop={clock.toggle} onClose={close} onHold={clock.hold} onMoving={setMoving} turn={turn}
-      soon={soon ? { id: soon.id, hue: ring.venue, photo: soon.photo, text: f.pick(soon.text) || ring.venue.name } : null} next={beside(after)} back={beside(before, true)} spot={spot} onFall={askWay}
+      soon={soon ? { id: soon.id, hue: ring.venue, photo: soon.photo, text: f.pick(soon.text) || ring.venue.name } : null} next={beside(after)} back={beside(before, true)} spot={spot} onWay={askWay}
       onStep={(by) => { if (!clock.rested.current) step(by, true); }}
       onSide={(by) => {
         const to = by > 0 ? after : before;

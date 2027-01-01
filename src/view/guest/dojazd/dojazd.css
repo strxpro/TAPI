@@ -1,5 +1,6 @@
 /* „Jak tam dotrzesz?”: everything stands straight on the colour of the place. */
 .dj-sheet.dj-sheet { background: var(--full); color: var(--onfull); }
+.sheet-lift[data-moves]:has(> .dj-sheet)::before { background: var(--full); }
 .dj { display: flex; flex-direction: column; color: var(--onfull); }
 .dj-head h1 { font: 900 clamp(1.7rem, 8.4vw, 2.35rem)/1 var(--font-head); letter-spacing: -.035em; text-wrap: balance; }
 .dj-head p { display: flex; align-items: baseline; gap: 8px; margin-top: 6px; font-weight: 760; font-size: 1.0625rem; }

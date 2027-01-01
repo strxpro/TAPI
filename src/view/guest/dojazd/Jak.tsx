@@ -51,7 +51,10 @@ export default function Jak({ params, active, close }: SheetProps<'way'>) {
   const root = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const sheet = root.current?.closest<HTMLElement>('.sheet');
-    if (sheet) paint(sheet, hue), sheet.classList.add('dj-sheet');
+    if (!sheet) return;
+    sheet.classList.add('dj-sheet');
+    // And the paper that its outline is cut out of while it moves.
+    for (const el of [sheet, sheet.parentElement]) if (el) paint(el, hue);
   }, [hue]);
 
   const straight = me ? metresBetween(me, params) : here ? metresBetween(from, params) : distanceM;

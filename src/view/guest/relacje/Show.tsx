@@ -1,10 +1,11 @@
 /**
  * The frame of a story, of a place and of a friend: the picture from edge to edge, whose it is above, big words and what to do with
  * it below. The picture is a window that a finger moves: sideways the next place comes as a pin on a wave of its own colour and
- * spills over the screen; up it shrinks into a pin and falls on the map. Down belongs to the shell, which closes it.
+ * spills over the screen; up it shrinks into a pin that flies to the door on the map of „Jak tam dotrzesz?”, and the story itself
+ * stays where it was. Down belongs to the shell, which closes it.
  * One number says where each of them is, so everything can be caught and turned back half-way.
  */
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode, type Ref } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode, type Ref } from 'react';
 import { createPortal } from 'react-dom';
 import type { LatLng, Photo as PhotoData } from '../../api/contract';
 import { feel, Icon, Nazwa, Photo } from '../../kit';
@@ -16,15 +17,14 @@ import { calm, clamp, lerp, onDraw, rubber, smooth, Spring, SPRINGS } from '../.
 import { Speed } from '../../motion/gestures';
 import { PullFeel } from '../../feel/pull';
 import { router } from '../../shell/app';
+import { preloadSheet } from '../../shell/routes';
 import { elementOf } from '../../shell/source';
-import { barwa, hueFor, look, paint, tones, WHITE, type Barwa } from '../../theme';
+import { barwa, hueFor, look, paint, tones, type Barwa } from '../../theme';
 import { copy } from '../miasto/copy';
 import { Arrow } from './Look';
+import { pointsOf, RingCanvas } from './ring';
 import { copy as own } from './show-copy';
-import { pointsOf, Strings, type Bars } from './strings';
 import './show.css';
-
-const Land = lazy(() => import('./Land'));
 
 /** One picture of a story. */
 export interface Pic {
@@ -67,7 +67,7 @@ export interface ShowProps extends Pic {
   onHold?(event: PointerEvent<HTMLElement>): void;
   onStep(by: 1 | -1): void;
   onClose(): void;
-  /** The screen it lies on: the ring of the place unrolls into the lines of the time while that one opens. */
+  /** The screen it lies on: the ring of the place grows with the picture while that one opens. */
   entryKey?: string;
   /** What comes after this picture in the same story: it is ready before anybody asks. */
   soon?: Pic | null;
@@ -77,11 +77,11 @@ export interface ShowProps extends Pic {
   onSide?(by: 1 | -1): void;
   /** Who should come by itself, without a finger. Every new object once. */
   turn?: { by: 1 | -1 } | null;
-  /** Where the place stands: pulled up, the story falls there. */
+  /** Where the place stands: pulled up, the story asks for the way there. */
   spot?: Spot | null;
-  /** It has fallen. When the promise is over it goes back to the story. */
-  onFall?(spot: Spot): Promise<unknown>;
-  /** Something moves or lies on the map: the time stands. */
+  /** „Jak tam dotrzesz?” over the story, until the promise is over. */
+  onWay?(spot: Spot): Promise<unknown>;
+  /** Something moves or lies over it: the time stands. */
   onMoving?(on: boolean): void;
   /** Under the words. */
   children: ReactNode;
@@ -97,11 +97,23 @@ const EDGE = 28;
 const SLOP = 8;
 /** Closer than this on the wheel two colours are one. */
 const ALIKE = 30;
-/** The pin on the map. */
+/** The pin, px, and how high a finger carries its point, part of the screen. */
 const PIN_W = 92;
 const TIP = 0.2;
+/** Then the sheet has covered it, ms. */
+const COVERED = 240;
 
 const tipOf = (h: number): number => Math.round(h * TIP);
+
+/** The door on the map of the sheet, there where the sheet will stand once it is up. */
+function doorIn(frame: Element | null | undefined): { x: number; y: number } | null {
+  const sheet = frame?.querySelector<HTMLElement>('[data-sheet=way]');
+  if (!frame || !sheet) return null;
+  const [all, own] = [frame.getBoundingClientRect(), sheet.getBoundingClientRect()];
+  const door = sheet.querySelector('.dj-goal')?.getBoundingClientRect();
+  const top = own.top - all.top - new DOMMatrix(getComputedStyle(sheet).transform).f;
+  return door ? { x: door.left - all.left, y: top + door.top - own.top } : { x: all.width / 2, y: top + PIN_W * 2 };
+}
 
 /** A layer as big as the room shows itself in this window; the picture stays whole and as big as the window needs. */
 function cut(el: HTMLElement, box: Box, room: { w: number; h: number }, part: number, corner: number): void {
@@ -122,23 +134,31 @@ export function Show(props: ShowProps) {
   const dye = useRef<HTMLElement>(null);
   const top = useRef<HTMLElement>(null);
   const low = useRef<HTMLElement>(null);
-  const bars = useRef<HTMLDivElement>(null);
-  const hit = useRef<HTMLElement>(null);
+  const dim = useRef<HTMLElement>(null);
   const sheet = useRef<HTMLCanvasElement>(null);
-  const cords = useRef<Strings | null>(null);
-  const stringsNow = () => (cords.current ??= sheet.current && new Strings(sheet.current));
+  const halo = useRef<RingCanvas | null>(null);
+  const haloNow = () => (halo.current ??= sheet.current && new RingCanvas(sheet.current));
   const latest = useRef(props);
   latest.current = props;
   /** −1 … 1: who comes from the left, from the right. */
   const side = useMemo(() => new Spring(0, SPRINGS.swipe), []);
-  /** 0 the story, 1 a pin on the map. */
+  /** 0 the story, 1 a pin. */
   const fall = useMemo(() => new Spring(0, SPRINGS.pop), []);
+  /** From where the finger let it go to the door on the map. */
+  const aim = useMemo(() => new Spring(0, SPRINGS.page), []);
   /** How high the finger is on the wave. */
   const crest = useMemo(() => new Spring(0, SPRINGS.gum), []);
   const landed = useRef(false);
   const goes = useRef(false);
+  /** The sheet lies over the pin: nobody sees it any more. */
+  const gone = useRef(false);
   const dragged = useRef(false);
-  const [land, setLand] = useState<Spot | null>(null);
+  /** It has been pulled up at least once: the same picture lies under the one that flies. */
+  const [stays, setStays] = useState(false);
+  const mayGo = spot !== null && spot !== undefined;
+  useEffect(() => {
+    if (mayGo) void preloadSheet('way').catch(() => {});
+  }, [mayGo]);
 
   // The picture before stays under the new one while that one comes in.
   const before = useRef<{ now: Pic; was: Pic | null; cut?: 'next' | 'back' }>({ now: { id, hue, photo, text }, was: null });
@@ -159,10 +179,6 @@ export function Show(props: ShowProps) {
 
   const size = () => ({ w: root.current?.clientWidth ?? 390, h: root.current?.clientHeight ?? 844 });
   const paneOf = (what: string) => room.current?.querySelector<HTMLElement>(`:scope > .s-pane[data-at="${what}"]`) ?? null;
-  const barsAt = (): Bars => {
-    const [b, h] = [bars.current!, top.current!];
-    return { x: h.offsetLeft + b.offsetLeft, y: h.offsetTop + b.offsetTop, w: b.offsetWidth, gap: 5, high: 4 };
-  };
   const coloursOf = (whose: string, ground: Barwa, many: number): string[] => {
     const candy = candyOf(hueFor(ground), whose);
     return Array.from({ length: many }, (_, i) => tones(candy[i % candy.length]!, look()).full);
@@ -171,19 +187,19 @@ export function Show(props: ShowProps) {
   /* ── everything that a finger moves ── */
 
   useEffect(() => {
-    const strings = stringsNow();
+    const ring = haloNow();
     let last = '';
     const clean = () => {
       for (const el of room.current?.querySelectorAll<HTMLElement>(':scope > .s-pane') ?? []) el.style.transform = el.style.clipPath = '';
       for (const el of [top.current, low.current]) if (el) el.style.opacity = '';
       if (dye.current) dye.current.style.clipPath = '';
       delete root.current?.dataset.flies;
-      strings?.clear();
+      ring?.clear();
     };
     const off = onDraw(() => {
       const [q, f, y] = [side.p, fall.p, crest.p];
-      const key = `${q} ${f} ${y}`;
-      if (key === last || !root.current) return;
+      const key = `${q} ${f} ${y} ${aim.p}`;
+      if (key === last || !root.current || gone.current) return;
       last = key;
       const now = latest.current;
       const { w: W, h: H } = size();
@@ -194,23 +210,21 @@ export function Show(props: ShowProps) {
       for (const el of [top.current, low.current]) if (el) el.style.opacity = away.toFixed(3);
 
       if (f > 0.0005 && mine) {
-        // The lower edge goes with the finger; at the end the pin hops once and comes down on its point.
-        const tip = tipOf(H);
+        // The lower edge goes with the finger; let go, it flies to the door while the sheet comes up over it.
+        const door = goes.current ? doorIn(root.current.closest('.frame')) : null;
+        if (door && aim.t === 0) aim.to(1);
+        const tip = lerp(tipOf(H), door?.y ?? tipOf(H), aim.p);
         const high = PIN_W * PIN * 1.12;
         const k = clamp(f, 0, 1);
-        const hop = goes.current ? Math.sin(Math.PI * smooth(k, 0.55, 1)) * 34 : 0;
-        const over = Math.max(0, f - 1) * 90;
         const width = lerp(W, PIN_W, smooth(k, 0, 0.92));
-        const low = lerp(H, tip, k) - hop + over;
-        const height = lerp(H, high, k) - over;
-        const box = { x: W / 2 - width / 2, y: low - height, w: width, h: height };
+        const low = lerp(H, tip, k);
+        const height = lerp(H, high, k);
+        const box = { x: lerp(W / 2, lerp(W / 2, door?.x ?? W / 2, aim.p), k) - width / 2, y: low - height, w: width, h: height };
         const part = 1 - smooth(k, 0.1, 0.62);
         const corner = 30 * smooth(k, 0, 0.12);
         cut(mine, box, { w: W, h: H }, part, corner);
-        strings?.draw({
-          window: mixPts(pinPts(box), boxPts(box, corner), part), part: 1 - smooth(k, 0.06, 0.6), colours: coloursOf(now.who ?? '', now.hue, now.of),
-          seen: Array.from({ length: now.of }, (_, i) => i <= now.at || Boolean(now.seen?.[i])), full: (i) => (i <= now.at ? 1 : 0), bars: barsAt(), ink: inkOf(now),
-        });
+        if (dim.current) dim.current.style.opacity = (0.6 * smooth(k, 0, 0.4)).toFixed(3);
+        ring?.draw({ window: mixPts(pinPts(box), boxPts(box, corner), part), alpha: smooth(k, 0.5, 0.8), colours: coloursOf(now.who ?? '', now.hue, now.of), seen: Array.from({ length: now.of }, (_, i) => i <= now.at || Boolean(now.seen?.[i])) });
         return;
       }
 
@@ -241,10 +255,7 @@ export function Show(props: ShowProps) {
       const part = smooth(grown, 0.12, 0.9);
       const corner = 36 * (1 - smooth(grown, 0.9, 1));
       cut(pane, box, { w: W, h: H }, part, corner);
-      strings?.draw({
-        window: mixPts(pinPts(box), boxPts(box, corner), part), part: smooth(grown, 0.3, 1), colours: coloursOf(beside.of, beside.hue, beside.seen.length),
-        seen: beside.seen, full: (i) => (i < beside.at ? 1 : 0), bars: barsAt(), ink: inkOf(beside),
-      });
+      ring?.draw({ window: mixPts(pinPts(box), boxPts(box, corner), part), alpha: 1 - smooth(grown, 0.15, 0.5), colours: coloursOf(beside.of, beside.hue, beside.seen.length), seen: beside.seen });
       // It has filled the screen: from now on it is the story.
       if (Math.abs(side.t) === 1 && a > 0.996 && Math.sign(side.t) === way && !landed.current) {
         landed.current = true;
@@ -254,9 +265,9 @@ export function Show(props: ShowProps) {
     });
     return () => {
       off();
-      strings?.clear();
+      ring?.clear();
     };
-  }, [side, fall, crest]);
+  }, [side, fall, crest, aim]);
 
   // The one from the side is the one in the middle now.
   useLayoutEffect(() => {
@@ -286,40 +297,44 @@ export function Show(props: ShowProps) {
 
   const drop = async (velocity = 0) => {
     const to = latest.current.spot;
-    if (!to) return;
+    if (!to || goes.current) return;
     latest.current.onMoving?.(true);
-    setLand(to);
     goes.current = true;
-    fall.tune(calm() ? SPRINGS.page : { k: 150, c: 19 }).to(1, velocity);
-    await new Promise<void>((done) => {
+    const asked = latest.current.onWay?.(to);
+    if (calm()) rise();
+    else {
+      setStays(true);
+      aim.set(0);
+      fall.tune({ k: 190, c: 24 }).to(1, velocity);
       const off = onDraw(() => {
-        if (fall.p < 0.985 && !calm()) return;
+        if (fall.t !== 1) return off();
+        if (fall.p < 0.97) return;
         off();
-        done();
+        gone.current = true;
+        root.current?.setAttribute('data-flies', 'gone');
+        for (const el of [top.current, low.current, dim.current]) if (el) el.style.opacity = '';
+        haloNow()?.clear();
+        setTimeout(() => {
+          gone.current = false;
+          if (fall.t === 1) fall.set(0);
+        }, COVERED);
       });
-    });
-    if (fall.t !== 1) return;
-    feel('klocek');
-    if (hit.current) {
-      hit.current.dataset.hit = '';
-      setTimeout(() => void delete hit.current?.dataset.hit, 700);
     }
-    await new Promise((done) => setTimeout(done, calm() ? 0 : 340));
-    if (fall.t !== 1) return;
-    await latest.current.onFall?.(to);
-    // Time for the guide or the maps to come first: then nobody sees it go back.
-    setTimeout(rise, 60);
+    await asked;
+    goes.current = false;
+    if (fall.t === 1 && !gone.current) rise();
+    else if (fall.p === 0 || gone.current) latest.current.onMoving?.(false);
   };
+  /** Back into the whole picture, e.g. let go too early. */
   const rise = () => {
     if (fall.t === 0 && fall.p === 0) return;
-    goes.current = false;
     fall.tune(SPRINGS.regrow).to(0);
     const off = onDraw(() => {
       if (fall.t !== 0) return off();
       if (fall.p > 0.002) return;
       off();
       fall.set(0);
-      latest.current.onMoving?.(false);
+      if (!goes.current) latest.current.onMoving?.(false);
     });
   };
 
@@ -363,8 +378,8 @@ export function Show(props: ShowProps) {
           crest.set(event.clientY - el.getBoundingClientRect().top);
         } else {
           feel('ugiecie');
-          goes.current = false;
-          setLand(place!);
+          setStays(true);
+          aim.set(0);
         }
       }
       if (f.way === 'side') {
@@ -425,20 +440,24 @@ export function Show(props: ShowProps) {
       window.removeEventListener('pointercancel', up);
       el.removeEventListener('touchmove', touch);
     };
-  }, [side, fall, crest]);
+  }, [side, fall, crest, aim]);
 
-  /* ── the ring unrolls into the time while the screen opens, and curls back while it closes ── */
+  /* ── the ring grows with the picture, as one whole, and is gone early; on the way back it waits until the picture sits in it ── */
 
   useEffect(() => {
-    const strings = stringsNow();
-    if (!entryKey || !strings || calm()) return;
+    const canvas = haloNow();
+    if (!entryKey || !canvas || calm()) return;
     const layer = root.current?.closest<HTMLElement>('.layer');
     let ring: HTMLElement | null = null;
     let worn: string[] | null = null;
     const rest = () => {
-      strings.clear();
-      delete root.current?.dataset.rolls;
-      if (ring) ring.style.visibility = '';
+      canvas.clear();
+      if (ring) {
+        const back = ring;
+        back.style.visibility = '';
+        back.dataset.back = '';
+        setTimeout(() => void delete back.dataset.back, 400);
+      }
       ring = worn = null;
     };
     const follow = () => {
@@ -447,21 +466,16 @@ export function Show(props: ShowProps) {
       const window = layer ? pointsOf(layer.style.clipPath) : null;
       const now = latest.current;
       if (!window || !root.current || side.p !== 0 || fall.p !== 0) return;
-      const opening = transition.to.key === entryKey;
       if (!worn) {
-        // The ring it left behind lends its strings and its colours, and is not there meanwhile.
+        // The ring it left behind lends its colours, and is not there meanwhile.
         const holder = elementOf(transition.motion.id, document.querySelector('.layers'));
         ring = holder?.parentElement?.querySelector<HTMLElement>('.otoczka') ?? null;
         const own = ring ? [...ring.querySelectorAll('[data-piece]:not([data-seen])')].map((piece) => getComputedStyle(piece).stroke) : [];
         worn = own.length === now.of ? own : coloursOf(now.who ?? '', now.hue, now.of);
         if (ring) ring.style.visibility = 'hidden';
       }
-      root.current.dataset.rolls = '';
-      const open = opening ? router.progress() : 1 - router.progress();
-      strings.draw({
-        window, part: smooth(open, 0.12, 0.94), colours: worn, bars: barsAt(), ink: inkOf(now),
-        seen: Array.from({ length: now.of }, (_, i) => Boolean(now.seen?.[i]) || (!opening && i <= now.at)), full: (i) => (i < now.at || (!opening && i === now.at) ? 1 : 0),
-      });
+      const opening = transition.to.key === entryKey;
+      canvas.draw({ window, alpha: opening ? 1 - smooth(router.progress(), 0.05, 0.33) : 0, colours: worn, seen: now.seen ?? [] });
     };
     follow();
     const offs = [router.onProgress(follow), router.subscribe(follow)];
@@ -496,7 +510,7 @@ export function Show(props: ShowProps) {
   const frame = typeof document === 'undefined' ? null : document.querySelector('.frame');
   return (
     <div ref={root} className="s-show" data-held={held || undefined} data-plain={photo ? undefined : ''} {...barwa(hue)}>
-      {land ? <div className="s-land" aria-hidden="true"><Suspense fallback={null}><Land at={land} tip={tipOf(size().h)} /></Suspense><i ref={hit} className="s-hit" style={{ top: tipOf(size().h) }} /></div> : null}
+      {stays ? <div className="s-stays" aria-hidden="true">{photo ? <Photo photo={photo} alt="" radius={0} /> : null}<i ref={dim} /></div> : null}
       <div ref={room} className="s-room" data-cut={comes} onPointerDown={start} onContextMenu={(event) => event.preventDefault()}>
         {panes.map((one) => (
           <div key={one.id} className="s-pane" data-at={one.at} data-plain={one.photo ? undefined : ''} aria-hidden={one.at === 'now' ? undefined : true} {...barwa(one.hue)}>
@@ -509,7 +523,7 @@ export function Show(props: ShowProps) {
         <button type="button" className="s-tap" data-side="next" aria-label={t('storyNext')} onClick={() => step(1)} />
       </div>
       <header ref={top} className="s-head">
-        <div ref={bars} className="s-bars" role="img" aria-label={t('storyPlace', { index: at + 1, count: of })}>
+        <div className="s-bars" role="img" aria-label={t('storyPlace', { index: at + 1, count: of })}>
           {Array.from({ length: of }, (_, i) => <i key={i}><b key={i === at ? id : 'other'} ref={i === at ? line : undefined} style={{ transform: `scaleX(${i < at || (i === at && !line) ? 1 : 0})` }} /></i>)}
         </div>
         <div>
@@ -526,9 +540,7 @@ export function Show(props: ShowProps) {
         {children}
         {spot ? <button type="button" className="s-way" data-press="" aria-label={n('wayTo', { name: spot.name })} onClick={() => { feel('rosnie'); void drop(); }}><Arrow />{n('way')}</button> : null}
       </footer>
-      {frame ? createPortal(<canvas ref={sheet} className="s-strings" aria-hidden="true" />, frame) : null}
+      {frame ? createPortal(<canvas ref={sheet} className="s-ring" aria-hidden="true" />, frame) : null}
     </div>
   );
 }
-
-const inkOf = ({ photo, hue }: Pick<Pic, 'photo' | 'hue'>): string => (photo ? WHITE : tones(hueFor(hue), look()).onfull);

@@ -1,0 +1,3 @@
+/* Words of a story in its circle stand a little higher: the sign of whoever it is stands at the lower right. */
+.re-words { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-bottom: 7%; background: var(--full); color: var(--onfull); }
+.re-words > b { font-size: .8125rem; font-weight: 820; letter-spacing: -.02em; line-height: 1.08; white-space: nowrap; }

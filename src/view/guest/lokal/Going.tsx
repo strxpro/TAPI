@@ -8,7 +8,8 @@ import { router } from '../../shell/app';
 import { barwa } from '../../theme';
 import { THEME_HUE } from '../rozmowa/look';
 import { rememberEvents } from '../miasto/known';
-import { newestMoment, newestPhoto, useRelacja } from '../miasto/told';
+import { useSeen } from '../miasto/seen';
+import { momentIn, storyIn, useRelacja } from '../miasto/told';
 import { copy } from './copy';
 import { Floor } from './Floor';
 import { first } from './InviteCrew';
@@ -26,7 +27,8 @@ export function Going({ venue }: { venue: VenueDetail }) {
   const now = data.serverNow();
   const { events } = venue;
   useEffect(() => rememberEvents(events), [events]);
-  const last = told?.ring.stories.findLast((one) => Date.parse(one.expiresAt) > now);
+  const known = useSeen();
+  const last = told && storyIn(told.ring, known);
   if (!told && !events.length && !friends.length) return null;
   const when = (event: EventCard) => (event.cancelled ? t('eventOff') : capital(f.moment(event.startsAt, { timeZone: event.timezone ?? venue.timezone, now })));
   const from = told ? 0 : 1;
@@ -40,13 +42,13 @@ export function Going({ venue }: { venue: VenueDetail }) {
               type="button" data-press="" data-morph={`stories-${venue.id}`} aria-label={`${t('storyOf', { name: venue.name })}, ${f.pick(last.text)}`}
               onClick={(event) => { feel('dotyk'); router.push('guest.stories', { venueId: venue.id }, pressOf(event, event.currentTarget)); }}
             >
-              <span className="l-story-pic" data-share="photo"><Okno photo={newestPhoto(told.ring)} kind={venue.kind} size={SIZES[0]} cut={null} /><Otoczka size={SIZES[0]} parts={told.parts} fresh={told.fresh} runs={`going-${venue.id}`} /><ZnakLokalu venue={venue} size={50} rim /></span>
+              <span className="l-story-pic" data-share="photo"><Okno photo={last.photo} kind={venue.kind} size={SIZES[0]} cut={null} /><Otoczka size={SIZES[0]} parts={told.parts} fresh={told.fresh} runs={`going-${venue.id}`} /><ZnakLokalu venue={venue} size={50} rim /></span>
               <b>{f.pick(last.text) || t('storyNew')}</b>
               <small>{f.relative(last.publishedAt, { now })}</small>
             </button>
           ) : null}
           {friends.map((ring, i) => {
-            const one = newestMoment(ring);
+            const one = momentIn(ring);
             if (!one) return null;
             const { person, me, moments } = ring;
             const size = SIZES[(i + from) % SIZES.length]!;

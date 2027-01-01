@@ -30,6 +30,26 @@ test('relacje stoją na pierwszym ekranie, a otoczka blednie po obejrzeniu', cit
   await expect.poll(fresh).toBe(before - 1);
 });
 
+test('kółko pokazuje tę relację, którą otwiera, a lokale z czymś nowym stoją przed resztą', city, async (h) => {
+  await expect(row(h).first()).toBeVisible();
+  await h.wait(1500);
+  const srcOf = (where) => h.page.locator(where).first().evaluate((el) => (el.querySelector('img')?.currentSrc ?? '').replace(/-\d+(?=\.\w+$)/, '').slice(-200));
+  const many = await row(h).count();
+  for (let i = 0; i < Math.min(3, many - 1); i++) {
+    const one = row(h).nth(i);
+    await one.evaluate((el) => el.scrollIntoView({ inline: 'center', block: 'nearest' }));
+    await h.wait(300);
+    const shown = await one.locator('.or-in').evaluate((el) => ({ photo: el.querySelector('img')?.currentSrc ?? null, words: el.innerText }));
+    await h.tap(one);
+    await h.wait(1100);
+    if (shown.photo) expect(await srcOf('.s-pane[data-at=now]')).toBe(shown.photo.replace(/-\d+(?=\.\w+$)/, '').slice(-200));
+    else expect(await h.page.locator('.s-pane[data-at=now] img').count()).toBe(0);
+    await h.tap(h.page.getByRole('button', { name: 'Zamknij' }).last());
+    await expect(room(h)).toHaveCount(0);
+    await h.wait(400);
+  }
+});
+
 test('w bok: krótkie pociągnięcie wraca, długie daje następny lokal i z powrotem', city, async (h) => {
   await watch(h);
   const first = await who(h).innerText();
@@ -45,7 +65,7 @@ test('w bok: krótkie pociągnięcie wraca, długie daje następny lokal i z pow
   await expect(who(h)).toHaveText(first);
 });
 
-test('w górę: relacja spada na mapę i pyta o drogę, zamknięte pytanie oddaje relację', city, async (h) => {
+test('w górę: pytanie o drogę przychodzi od razu, pod nim stoi ta sama relacja, zamknięte ją oddaje', city, async (h) => {
   await watch(h);
   const first = await who(h).innerText();
   // Not far enough: it is still the story.
@@ -56,7 +76,9 @@ test('w górę: relacja spada na mapę i pyta o drogę, zamknięte pytanie oddaj
   const way = h.page.locator('[data-sheet=way]');
   await expect(way).toBeVisible();
   await expect(way).toContainText(first);
-  await h.wait(700);
+  await h.wait(900);
+  await expect(h.page.locator('.s-show')).not.toHaveAttribute('data-flies');
+  await expect(who(h)).toHaveText(first);
   await h.emit('back', {});
   await expect(way).toHaveCount(0);
   await expect(h.page.locator('.s-show')).not.toHaveAttribute('data-flies');

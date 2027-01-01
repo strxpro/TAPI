@@ -2,13 +2,16 @@
 import { memo } from 'react';
 import { useQuery, useSession } from '../../api';
 import type { MomentRing, StoryRing } from '../../api/contract';
-import { useT } from '../../i18n/core';
-import { feel, Icon, Otoczka, Person, Photo, PIN, pinPath, pressOf, ZnakLokalu } from '../../kit';
+import { useFormat, useT } from '../../i18n/core';
+import { feel, Icon, Otoczka, Person, PIN, pinPath, pressOf, ZnakLokalu } from '../../kit';
 import { router } from '../../shell/app';
 import { barwa } from '../../theme';
 import { Halo } from '../miasto/Halo';
+import { useSeen } from '../miasto/seen';
+import { momentIn, storyIn } from '../miasto/told';
 import { THEME_HUE } from '../rozmowa/look';
 import { copy } from './copy';
+import { InCircle } from './InCircle';
 import './relacje.css';
 
 const IN = 64;
@@ -37,9 +40,8 @@ export const Circles = memo(function Circles({ active }: { active: boolean }) {
 });
 
 function Newest({ ring }: { ring: MomentRing }) {
-  const one = [...ring.moments].reverse().find((moment) => moment.photo) ?? ring.moments.at(-1);
-  if (one?.photo) return <Photo photo={one.photo} radius={0} />;
-  return <em {...barwa(THEME_HUE[one?.theme ?? 'peach'])}><span>{one?.text}</span></em>;
+  const one = momentIn(ring);
+  return <InCircle photo={one?.photo ?? null} text={one?.text ?? ''} hue={one?.theme ? THEME_HUE[one.theme] : { id: ring.person.id }} size={IN} />;
 }
 function Friend({ ring, late }: { ring: MomentRing; late: number }) {
   const t = useT(copy);
@@ -56,11 +58,12 @@ function Friend({ ring, late }: { ring: MomentRing; late: number }) {
 function Place({ ring, late }: { ring: StoryRing; late: number }) {
   const t = useT(copy);
   const { venue } = ring;
-  const photo = [...ring.stories].reverse().find((story) => story.photo)?.photo ?? venue.cover;
+  const f = useFormat();
+  const one = storyIn(ring, useSeen());
   return (
     <button type="button" className="re-ring" data-place="" data-press="" aria-label={t('storyOfPlace', { name: venue.name })} {...barwa(venue)}
       onClick={(event) => { feel('rosnie'); router.push('guest.stories', { venueId: venue.id }, pressOf(event, event.currentTarget.querySelector('.re-in') ?? event.currentTarget, `story-${venue.id}`)); }}>
-      <span className="re-pic"><Halo venue={venue} size={IN} spot="friends" late={late} /><span className="re-in" data-pin="" data-morph={`story-${venue.id}`} style={cut(IN)}><Photo photo={photo} radius={0} /></span></span>
+      <span className="re-pic"><Halo venue={venue} size={IN} spot="friends" late={late} /><span className="re-in" data-pin="" data-morph={`story-${venue.id}`} style={cut(IN)}><InCircle photo={one?.photo ?? null} text={one ? f.pick(one.text) : ''} hue={venue} size={IN} /></span></span>
       <i className="re-who"><ZnakLokalu venue={venue} size={28} rim /></i>
       <b>{venue.name}</b>
     </button>

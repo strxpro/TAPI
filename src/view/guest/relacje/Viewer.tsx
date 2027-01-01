@@ -19,6 +19,7 @@ import { askWay, closesInto, useSpot } from './spot';
 import { Glyph, REACTION_GLYPH } from '../rozmowa/glyphs';
 import { REACTION_HUE, THEME_HUE } from '../rozmowa/look';
 import { Trouble } from '../rozmowa/parts';
+import { opensAt } from '../miasto/told';
 import { copy } from './copy';
 import './relacje.css';
 
@@ -59,11 +60,11 @@ export default function Viewer({ params, entryKey, active }: ScreenProps<'guest.
 function Player({ queue, rings, first, entryKey, active, close }: { queue: readonly string[]; rings: ReadonlyMap<string, MomentRing>; first: string | undefined; entryKey: string; active: boolean; close(): void }) {
   const t = useT(copy);
   const f = useFormat();
-  const startOf = (ring: MomentRing | undefined): number => (ring ? Math.max(0, alive(ring).findIndex((one) => !one.seen)) : 0);
+  const startOf = (ring: MomentRing | undefined): number => (ring ? opensAt(alive(ring)) : 0);
   const [place, setPlace] = useState(() => {
     const ring = rings.get(queue[0]!);
     const at = first && ring ? alive(ring).findIndex(({ id }) => id === first) : -1;
-    return { ring: 0, at: at >= 0 ? at : ring?.me ? 0 : startOf(ring) };
+    return { ring: 0, at: at >= 0 ? at : startOf(ring) };
   });
   const [writing, setWriting] = useState(false);
   const [loaded, setLoaded] = useState<string | null>(null);
@@ -131,7 +132,7 @@ function Player({ queue, rings, first, entryKey, active, close }: { queue: reado
       entryKey={entryKey} hue={hue} who={person.id} id={one.id} photo={one.photo} text={one.text ?? ''} at={at} of={list.length} seen={list.map((it) => old.has(it.id))}
       line={clock.line} held={clock.held} stopped={clock.stopped} onStop={clock.toggle} onClose={close} onMoving={setMoving} turn={turn}
       onHold={() => { if (!writing) clock.hold(); }}
-      soon={soon ? { id: soon.id, hue: hueOf(soon, person.id), photo: soon.photo, text: soon.text ?? '' } : null} next={beside(after)} back={beside(before, true)} spot={spot} onFall={askWay}
+      soon={soon ? { id: soon.id, hue: hueOf(soon, person.id), photo: soon.photo, text: soon.text ?? '' } : null} next={beside(after)} back={beside(before, true)} spot={spot} onWay={askWay}
       onStep={(by) => { if (writing) return (document.activeElement as HTMLElement | null)?.blur(); if (!clock.rested.current) step(by, true); }}
       onSide={(by) => {
         const to = by > 0 ? after : before;

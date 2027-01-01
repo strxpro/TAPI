@@ -14,7 +14,7 @@ export function useSpot(venue: Pick<VenueRef, 'id' | 'name'> | null | undefined)
   const at = near ?? card;
   return venue && at ? { lat: at.lat, lng: at.lng, name: venue.name } : null;
 }
-/** „Jak tam dotrzesz?” over the map with the fallen pin. Resolves when it is shut. */
+/** „Jak tam dotrzesz?” over the story. Resolves when it is shut. */
 export const askWay = (spot: Spot): Promise<unknown> => sheets.ask('way', { ...spot, distanceM: null });
 
 /**
