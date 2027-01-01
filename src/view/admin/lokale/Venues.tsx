@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { usePages, useQuery } from '../../api';
 import type { AdminVenueRow, PlanId, VenueStatus } from '../../api/contract';
 import { Key } from '../../biz/dzis/Sun';
@@ -44,12 +44,22 @@ export default function Venues({ entryKey }: ScreenProps<'admin.venues'>) {
   const quiet = business.data?.quietVenues.length ?? 0;
 
   const find = business.data;
-  /** On a small phone the list begins under the edge: after a pick the page moves up to where the answer is seen. */
-  const reveal = () => requestAnimationFrame(() => {
+  /** On a small phone the list begins under the edge: after a pick the page moves up to where the answer is seen, and once more when it has come, because its height is known only then. */
+  const picked = useRef(false);
+  const show = () => requestAnimationFrame(() => {
     const [page, find, list] = [box.current, box.current?.querySelector('.ap-find'), box.current?.querySelector('.ap-venues')];
     if (!page || !find || !list || list.getBoundingClientRect().top < page.clientHeight * 0.6) return;
     page.scrollTo({ top: page.scrollTop + find.getBoundingClientRect().top - Number.parseFloat(getComputedStyle(find).scrollMarginTop), behavior: calm() ? 'auto' : 'smooth' });
   });
+  const reveal = () => {
+    picked.current = true;
+    show();
+  };
+  useEffect(() => {
+    if (!picked.current || venues.status !== 'ready') return;
+    picked.current = false;
+    show();
+  }, [venues.data, venues.status]);
   const only = (id: Which | null) => {
     setWhich(id);
     setPlan(null);

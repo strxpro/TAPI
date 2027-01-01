@@ -18,7 +18,10 @@
 .lo-name { min-width: 0; }
 .lo-name > h1 { font-family: var(--font-head); font-size: calc(36px + var(--more)); font-weight: 900; letter-spacing: -.04em; line-height: .94; overflow-wrap: anywhere; text-wrap: balance; }
 .lo-name > p { margin-top: 8px; font-size: 1.0625rem; font-weight: 700; }
-.ap-find { scroll-margin-top: calc(var(--safe-top, 0px) + 14px); }
+/* Under the round button of the account, which stays where it is. */
+.ap-find { scroll-margin-top: calc(var(--safe-top, 0px) + 68px); }
+/* An empty answer leaves the page long enough to be moved up to it. */
+.ap-venues { align-content: start; min-height: 34dvh; }
 /* Nothing fits: what is picked and the way out of it, high enough to be seen over the menu. */
 .lo-none { display: grid; gap: 6px; padding: 14px 0 20px; }
 .lo-none > h2 { font-family: var(--font-head); font-size: 1.5rem; font-weight: 900; letter-spacing: -.035em; line-height: 1.05; }
