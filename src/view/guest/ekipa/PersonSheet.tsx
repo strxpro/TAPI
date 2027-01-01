@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery } from '../../api';
 import { useFormat, useT } from '../../i18n/core';
-import { Button, Empty, feel, Icon, Item, List, Person, say, SwitchRow, useAct, Wait } from '../../kit';
+import { Button, CloseButton, Empty, feel, Icon, Item, List, Person, say, SwitchRow, useAct, Wait } from '../../kit';
 import { router, sheets } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
 import { copy } from './copy';
@@ -51,6 +51,7 @@ export default function PersonSheet({ params: { personId, roomId }, close }: She
   return (
     <Gap>
       <header className="zn-sheetwho" data-big={!onPage || undefined}>
+        <CloseButton look="ink" onPress={() => close()} />
         <Person name={person.name} id={person.id} avatar={person.avatar} size={onPage ? 60 : 88} silent />
         <span><h1>{person.name}</h1>
           {onPage ? null : here ? <p data-now=""><Icon name="pin" size={16} weight={2.6} filled />{here.venue?.name ?? n('onMap')}, {n('till', { time: f.time(here.until) })}</p>

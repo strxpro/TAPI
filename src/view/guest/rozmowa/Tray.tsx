@@ -23,18 +23,20 @@ const MapPick = lazy(() => import('./MapPick'));
 
 type Send = (draft: LocalDraft) => void;
 
-const TILES: readonly { id: AddStep; hue: number; icon?: IconName; glyph?: GlyphName }[] = [
+interface Tile { id: AddStep; hue: number; icon?: IconName; glyph?: GlyphName }
+/** „Będę za…”, „Jestem tu” and „Losuj” stand above the keyboard all the time, so they are not here again. */
+const TILES: readonly Tile[] = [
   { id: 'camera', hue: 232, icon: 'camera' }, { id: 'library', hue: 195, icon: 'image' }, { id: 'stickers', hue: 92, glyph: 'sticker' },
-  { id: 'place', hue: 37, icon: 'pin' }, { id: 'poll', hue: 293, glyph: 'poll' }, { id: 'draw', hue: 355, glyph: 'dice' },
-  { id: 'eta', hue: 156, icon: 'clock' }, { id: 'here', hue: 62, icon: 'near' }, { id: 'plan', hue: 214, icon: 'route' },
-  { id: 'event', hue: 325, icon: 'calendar' }, { id: 'offer', hue: 76, icon: 'tag' }, { id: 'booking', hue: 172, icon: 'fork' },
+  { id: 'place', hue: 37, icon: 'pin' }, { id: 'plan', hue: 355, icon: 'route' }, { id: 'poll', hue: 293, glyph: 'poll' },
 ];
+const MORE: readonly Tile[] = [{ id: 'event', hue: 325, icon: 'calendar' }, { id: 'offer', hue: 76, icon: 'tag' }, { id: 'booking', hue: 172, icon: 'fork' }];
 
 export default function Tray({ params: { talkId, step: first }, close }: SheetProps<'talk-add'>) {
   const t = useT(copy);
   const [step, setStep] = useState<AddStep | null>(first ?? null);
   const [shot, setShot] = useState<{ file: Blob; width: number; height: number } | null>(null);
   const [looking, setLooking] = useState(false);
+  const [more, setMore] = useState(false);
   const send: Send = (draft) => close(draft);
   const back = () => {
     feel('dotyk');
@@ -70,9 +72,9 @@ export default function Tray({ params: { talkId, step: first }, close }: SheetPr
   if (!step || ((step === 'camera' || step === 'library') && !shot)) {
     return (
       <Lista>
-        <SheetHead title={t('trayTitle')} />
+        <SheetHead title={t('trayTitle')} onClose={() => close()} />
         <div className="t-tiles">
-          {TILES.map(({ id, hue, icon, glyph }) => (
+          {[...TILES, ...(more ? MORE : [])].map(({ id, hue, icon, glyph }) => (
             <button key={id} type="button" data-press="" data-step={id} {...barwa(hue)} onClick={() => {
               feel('wybor');
               if (id === 'camera' || id === 'library') void photo(id);
@@ -82,6 +84,7 @@ export default function Tray({ params: { talkId, step: first }, close }: SheetPr
             </button>
           ))}
         </div>
+        {more ? null : <Button look="soft" onPress={() => { feel('rosnie'); setMore(true); }}>{t('more')}</Button>}
       </Lista>
     );
   }
@@ -102,7 +105,9 @@ export default function Tray({ params: { talkId, step: first }, close }: SheetPr
   };
   return (
     <Lista>
-      <div className="t-stephead"><button type="button" className="t-circle" data-press="" aria-label={t('back')} onClick={back}><Icon name="back" size={20} weight={2.5} /></button><h1>{titles[step]}</h1></div>
+      {/* Opened straight at one thing: there is nothing behind it to go back to. */}
+      {step === first ? <SheetHead title={titles[step]} onClose={() => close()} />
+        : <div className="t-stephead"><button type="button" className="t-circle" data-press="" aria-label={t('back')} onClick={back}><Icon name="back" size={20} weight={2.5} /></button><h1>{titles[step]}</h1></div>}
       {steps[step]()}
     </Lista>
   );
@@ -287,13 +292,15 @@ function DrawMaker({ talkId, onSend }: { talkId: Id; onSend: Send }) {
   );
 }
 
-/** Faces to choose from. */
-export function Heads({ people, on, onToggle }: { people: readonly Somebody[]; on(id: Id): boolean; onToggle(id: Id): void }) {
+/** Faces to choose from. Two people of one name are told apart by their nicks. `first`: what stands before them. */
+export function Heads({ people, on, onToggle, first }: { people: readonly (Somebody & { handle?: string | null })[]; on(id: Id): boolean; onToggle(id: Id): void; first?: ReactNode }) {
+  const twin = (one: Somebody) => people.some(({ id, name }) => id !== one.id && firstName(name) === firstName(one.name));
   return (
     <div className="t-heads" role="group">
+      {first}
       {people.map((one) => (
         <button key={one.id} type="button" data-press="" aria-pressed={on(one.id)} {...barwa({ id: one.id })} onClick={() => { feel(on(one.id) ? 'dotyk' : 'wybor'); onToggle(one.id); }}>
-          <span><Twarz who={one} size={54} rim />{on(one.id) ? <i className="k-pop"><Icon name="check" size={13} weight={3.2} /></i> : null}</span><b>{firstName(one.name)}</b>
+          <span><Twarz who={one} size={54} rim />{on(one.id) ? <i className="k-pop"><Icon name="check" size={13} weight={3.2} /></i> : null}</span><b>{firstName(one.name)}</b>{twin(one) ? <small>{one.handle ? `@${one.handle}` : one.name}</small> : null}
         </button>
       ))}
     </div>

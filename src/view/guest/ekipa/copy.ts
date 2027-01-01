@@ -3,7 +3,7 @@ import { defineCopy } from '../../i18n/core';
 export const copy = defineCopy({
   pl: {
 
-    nextText: 'Zbierz ekipę i zagłosujcie, dokąd.',
+    nextText: 'Zaproś znajomych i zagłosujcie, dokąd.',
 
     haveCode: 'Mam kod', ranking: 'Ranking',
     nextEvening: 'To kiedy wychodzimy?', create: 'Zakładamy',
@@ -16,7 +16,7 @@ export const copy = defineCopy({
     city: 'Do miasta', teamDone: 'Witamy w zespole', openVenue: 'Mój lokal',
     month: 'Ten miesiąc', all: 'Od zawsze', you: 'Ty', onlyYou: 'Na razie tylko Ty', onlyYouText: 'Ranking rusza, gdy masz tu kogoś jeszcze.',
     place: 'Miejsce {place}: {name}, {points}',
-    level: 'Poziom {level}', since: 'W ekipie od: {date}',
+    level: 'Poziom {level}', since: 'W znajomych od: {date}',
     remove: 'Usuń ze znajomych', removeAsk: 'Usunąć ze znajomych?', removeText: 'Zniknie z listy u Was obojga. Żeby wrócić, trzeba nowego linku.', removed: 'Już nie w znajomych',
     kick: 'Usuń z wieczoru', kickAsk: 'Usunąć z wieczoru?', kickText: 'Straci dostęp do czatu i zdjęć. Link wymienimy na nowy.', kicked: 'Poza wieczorem',
     noFriends: 'Pusto tu', nobody: 'Nie ma tu już tej osoby.',
@@ -26,7 +26,7 @@ export const copy = defineCopy({
   },
   en: {
 
-    nextText: 'Get your crew and vote on a place.',
+    nextText: 'Invite friends and vote on a place.',
 
     haveCode: 'I have a code', ranking: 'Ranking',
     nextEvening: 'So when are we going?', create: 'Set it up',
@@ -39,7 +39,7 @@ export const copy = defineCopy({
     city: 'To the city', teamDone: 'Welcome aboard', openVenue: 'My venue',
     month: 'This month', all: 'All time', you: 'You', onlyYou: 'Just you for now', onlyYouText: 'The ranking starts once you’ve added a friend.',
     place: 'Place {place}: {name}, {points}',
-    level: 'Level {level}', since: 'In the crew since {date}',
+    level: 'Level {level}', since: 'Friends since {date}',
     remove: 'Remove from friends', removeAsk: 'Remove from friends?', removeText: 'You both disappear from each other’s list. Coming back takes a new link.', removed: 'No longer friends',
     kick: 'Remove from this night', kickAsk: 'Remove from this night?', kickText: 'They lose the chat and the photos. The link gets replaced.', kicked: 'Out of this night',
     noFriends: 'Quiet here', nobody: 'This person is no longer here.',
@@ -49,7 +49,7 @@ export const copy = defineCopy({
   },
   it: {
 
-    nextText: 'Raduna la squadra e votate un posto.',
+    nextText: 'Invita gli amici e votate un posto.',
 
     haveCode: 'Ho un codice', ranking: 'Classifica',
     nextEvening: 'Allora, quando si esce?', create: 'Creiamola',
@@ -62,7 +62,7 @@ export const copy = defineCopy({
     city: 'In città', teamDone: 'Benvenuti nel team', openVenue: 'Il mio locale',
     month: 'Questo mese', all: 'Da sempre', you: 'Tu', onlyYou: 'Per ora solo tu', onlyYouText: 'La classifica parte quando aggiungi un amico.',
     place: 'Posto {place}: {name}, {points}',
-    level: 'Livello {level}', since: 'In squadra dal {date}',
+    level: 'Livello {level}', since: 'Amici dal {date}',
     remove: 'Togli dagli amici', removeAsk: 'Togliere dagli amici?', removeText: 'Sparite dalla lista l’uno dell’altro. Per tornare serve un nuovo link.', removed: 'Non siete più amici',
     kick: 'Togli dalla serata', kickAsk: 'Togliere dalla serata?', kickText: 'Perde chat e foto. Il link viene sostituito.', kicked: 'Fuori dalla serata',
     noFriends: 'Tutto vuoto', nobody: 'Questa persona non è più qui.',

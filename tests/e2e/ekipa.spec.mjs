@@ -16,6 +16,8 @@ const reach = async (h, what) => {
 };
 const friends = async (h) => (await call(h, 'friends.list')).value;
 const other = 'druga@example.org';
+/** One „+” on both parts of the tab. */
+const plus = (h) => top(h).locator('.zn-top .k-iconbutton');
 
 test('G-EKIPA-01 G-01 bez konta ekran zaprasza, a kod nie wymaga konta', phone, async (h) => {
   await h.page.waitForFunction(() => Boolean(window.data?.engine));
@@ -158,15 +160,35 @@ test('dwudziestu znajomych: najpierw kilku, reszta na życzenie, a imienia szuka
   await expect(top(h).getByText('Nikt nie ma nicku @nikt_taki')).toBeVisible();
 });
 
-test('Rozmowy: najbliższy wieczór na górze, kapsuły i grupy pod spodem, a „Nowa” zna cztery drogi', phone, async (h) => {
+test('Rozmowy: najbliższy wieczór na górze, kapsuły i grupy pod spodem, a „+” zaczyna od ludzi', phone, async (h) => {
   await signIn(h);
   await crew(h, 'Rozmowy');
   const { value: rooms } = await call(h, 'rooms.mine');
   await expect(top(h).locator('.zn-big').first()).toContainText(rooms[0].name);
-  await h.tap(button(top(h), 'Nowa'));
+  await h.tap(plus(h));
   await h.wait(600);
-  for (const way of ['Ekipa', 'Wieczór', 'Kapsuła czasu', 'Mam kod']) await expect(dialog(h).locator('.zn-choice', { hasText: way })).toBeVisible();
-  await h.tap(dialog(h).locator('.zn-choice', { hasText: 'Wieczór' }));
+  const list = await friends(h);
+  const face = (name) => dialog(h).locator('.t-heads > button', { hasText: name });
+  await expect(dialog(h).locator('.t-heads > button')).toHaveCount(list.length + 1);
+  for (const way of ['Wieczór', 'Kapsuła czasu']) await expect(dialog(h).locator('.zn-extra', { hasText: way })).toBeVisible();
+  // One is a conversation, two are a group, and the faces never move under the finger.
+  const second = await face(list[1].name).boundingBox();
+  await h.tap(face(list[0].name));
+  await expect(button(dialog(h), `Napisz do: ${list[0].name}`)).toBeVisible();
+  await h.wait(400);
+  expect(Math.abs((await face(list[1].name).boundingBox()).y - second.y)).toBeLessThan(2);
+  await h.tap(face(list[1].name));
+  await h.tap(button(dialog(h), 'Załóż grupę: 2 osoby i Ty'));
+  await expect(dialog(h)).toHaveAttribute('data-sheet', 'talk-new');
+  await expect(dialog(h).getByLabel('Nazwa grupy')).toHaveValue(new RegExp(`${list[0].name}, ${list[1].name}`));
+  await h.wait(600);
+  await h.tap(button(dialog(h), 'Załóż grupę'));
+  await expect.poll(() => screenName(h)).toBe('guest.talk');
+  await crew(h, 'Rozmowy');
+  await expect(top(h).locator('.zn-talk', { hasText: list[0].name }).first()).toContainText('Grupa założona');
+  await h.tap(plus(h));
+  await h.wait(600);
+  await h.tap(dialog(h).locator('.zn-extra', { hasText: 'Wieczór' }));
   await expect(dialog(h)).toHaveAttribute('data-sheet', 'crew-new');
   await crew(h, 'Rozmowy');
   await reach(h, top(h).locator('.zn-big', { hasText: 'Kapsuły czasu' }));
@@ -182,9 +204,18 @@ test('G-EKIPA-03 dodanie po nicku: prośba, cisza po odmowie, zgoda łączy oboj
   await call(h, 'profile.update', { handle: 'kasia_je' });
   await signIn(h);
   await crew(h);
-  await h.tap(button(top(h), 'Dodaj'));
+  await h.tap(plus(h));
+  await h.wait(600);
+  await h.tap(button(dialog(h), 'Dodaj osobę'));
   await h.wait(800);
-  await dialog(h).getByLabel(/^Nick albo kod/).fill('kasia_je');
+  const field = dialog(h).getByLabel(/^Znasz nick/);
+  await h.tap(field);
+  // While a nick is being written there is only the field and its button: the keyboard covers nothing.
+  await expect(dialog(h).getByRole('button', { name: 'Kopiuj link' })).toHaveCount(0);
+  await field.fill('Kasia Nowak');
+  await expect(dialog(h).getByText(/Po imieniu i\snazwisku nie szukamy/)).toBeVisible();
+  await expect(button(dialog(h), 'Wyślij link')).toBeVisible();
+  await field.fill('kasia_je');
   await h.tap(button(dialog(h), 'Szukaj @kasia_je w TAPI'));
   await h.tap(button(dialog(h).locator('.zn-ask'), 'Dodaj'));
   await expect.poll(async () => (await call(h, 'friends.asks')).value.mine.length).toBe(1);
@@ -238,7 +269,7 @@ test('G-EKIPA-02 zaproszenie mówi prawdę o ważności, a dotknięcie kodu kopi
 test('jedno pole przy dodawaniu zna też kod i cały link', phone, async (h) => {
   await signIn(h);
   await sheet(h, 'crew-invite', { kind: 'friend' });
-  const field = dialog(h).getByLabel(/^Nick albo kod/);
+  const field = dialog(h).getByLabel(/^Znasz nick/);
   await field.fill('ZZZZ2222');
   await h.tap(dialog(h).locator('.zn-nick .k-button'));
   await expect(dialog(h).getByText(/Nikt nie ma nicku|Nie znamy takiego kodu/).first()).toBeVisible();

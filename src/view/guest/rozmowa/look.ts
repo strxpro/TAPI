@@ -1,5 +1,5 @@
 /** Which colour is what in a conversation. Everything else follows from `barwa()`. */
-import type { Id, ReactionKey, StickerKey, TalkTheme } from '../../api/contract';
+import type { Id, ReactionKey, StickerKey, TalkCard, TalkSign, TalkTheme } from '../../api/contract';
 import type { SampleId } from '../../kit';
 import { hueFor } from '../../theme/tokens';
 
@@ -27,3 +27,9 @@ export const STICKER_ART: Record<StickerKey, { cut: { ref: string; width: number
   thanks: { cut: thing('rzecz-hortensje', 393, 440), hue: 355, turn: -5 },
   where: { cut: thing('wycinek-trabka', 720, 448), hue: 62, turn: 8 },
 };
+
+/** The colour and the sign of a new group: ones that none of mine has yet, so two of them never look alike. */
+export function freshLook(mine: readonly Pick<TalkCard, 'theme' | 'sign'>[]): { theme: TalkTheme; sign: TalkSign } {
+  const rarest = <K extends string>(all: readonly K[], used: readonly (K | null)[]): K => [...all].sort((a, b) => used.filter((one) => one === a).length - used.filter((one) => one === b).length)[0]!;
+  return { theme: rarest(['peach', 'mint', 'rose', 'lemon', 'sky', 'coral', 'lilac', 'sand'], mine.map(({ theme }) => theme)), sign: rarest(['pizza', 'cup', 'star', 'sun', 'note', 'cat', 'bike', 'dice', 'plant', 'moon', 'flag', 'key'], mine.map(({ sign }) => sign)) };
+}

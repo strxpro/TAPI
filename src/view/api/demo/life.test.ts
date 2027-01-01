@@ -136,7 +136,7 @@ describe('in a crew', () => {
     await b.api.call('talks.send', { talkId: crew.id, content: text('@Zosia co robisz?'), mentions: [{ personId: 'p-zosia', name: 'Zosia' }] });
     b.pass(MINUTE);
     const got = await answers(b, crew.id);
-    assert.deepEqual(got.map(({ author }) => author.name), ['Zosia Kredka']);
+    assert.deepEqual(got.map(({ author }) => author.name), ['Zosia']);
     const poll = await b.api.call('talks.send', { talkId: crew.id, content: { type: 'poll', topic: 'own', question: 'Gramy?', many: false, options: [{ text: 'Tak' }, { text: 'Nie' }] } });
     b.pass(MINUTE);
     const { reads, messages } = await b.api.call('talks.sync', { talkId: crew.id });

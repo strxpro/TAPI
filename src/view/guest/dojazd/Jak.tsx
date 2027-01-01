@@ -7,7 +7,7 @@ import type { Travel } from '../../../bridge/links';
 import { data, metresBetween, minutesByBike, minutesOnFoot, useQuery, useTown } from '../../api';
 import { storage } from '../../feel/bridge';
 import { useFormat, useT } from '../../i18n/core';
-import { feel, Icon, say, useAct, type IconName } from '../../kit';
+import { CloseButton, feel, Icon, say, useAct, type IconName } from '../../kit';
 import { minutesOf, wholeM } from '../../map/streets';
 import { onDraw, Spring, SPRINGS, useDrag } from '../../motion';
 import type { Rect } from '../../shell/router';
@@ -133,6 +133,7 @@ export default function Jak({ params, active, close }: SheetProps<'way'>) {
   return (
     <div ref={root} className="dj" data-person={person ? '' : undefined}>
       <header className="dj-head">
+        <CloseButton look="ink" onPress={() => close()} />
         <h1>{t('how')}</h1>
         <p><span>{person ? t('person', { name: person.name }) : name}</span>{far && !counted ? <small>{far}</small> : null}</p>
         {counted ? (

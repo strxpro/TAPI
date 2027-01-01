@@ -11,7 +11,10 @@
 
 /* ═══ Znajomi: people, conversations, groups, a friend's page ═══
    The ground is the colour of the place, letters stand straight on it, what may be touched is a big card in a colour of its own. */
-.zn { width: 100%; height: 100%; }
+/* Only the search stands in the corner here. */
+.zn { --avatar-room: 58px; width: 100%; height: 100%; }
+/* The small bar ends with a straight edge: a soft one smears over the big buttons below. */
+.zn .k-pagebar::after { display: none; }
 .zn .k-main { display: flex; flex-direction: column; gap: 16px; }
 .zn-part { display: flex; flex-direction: column; gap: 14px; }
 .zn-part > :not(.zn-start) { flex: none; }
@@ -28,11 +31,8 @@
 .zn-floor { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
 
 /* the two places and the one „+” */
-.zn-top { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; }
-.zn-top > .k-pasek { flex: 1 1 190px; }
-/* It comes in the very place where a finger has just let go of a tab: not to be touched before that finger is gone. */
-.zn-top > .zn-add { background: var(--surf); color: var(--ink); animation: zn-come 340ms steps(1, start) both; }
-@keyframes zn-come { from { visibility: hidden; } }
+.zn-top { display: flex; align-items: center; gap: 8px; }
+.zn-top > .k-pasek { flex: 1; min-width: 0; }
 
 /* nobody here yet: one sentence and a table that waits */
 .k-main:has(> .zn-start), .zn-part:has(> .zn-start) { flex: 1; }
@@ -113,6 +113,8 @@ div.zn-knows { display: flex; flex-wrap: wrap; align-items: center; justify-cont
 .zn-line > span { flex: 1; min-width: 0; overflow-wrap: break-word; }
 .zn-line small { display: block; margin-top: 2px; font-size: var(--t-body); font-weight: 620; color: var(--sub); }
 .zn-line > svg { flex: none; }
+.zn-photo { padding: 11px 18px 11px 12px; border-radius: 26px; background: var(--surf); color: var(--ink); --rim: var(--surf); }
+.zn-photo b { font-weight: 820; }
 .zn-rankrow { width: 100%; min-height: 66px; display: flex; align-items: center; gap: 13px; padding: 10px 16px 10px 15px; border-radius: 24px; background: var(--full); color: var(--onfull); text-align: left; }
 .zn-rankrow > b { flex: 1; min-width: 0; font-size: 1.0625rem; font-weight: 820; letter-spacing: -.015em; line-height: 1.15; text-wrap: balance; }
 .zn-rankrow > svg { flex: none; }
@@ -243,33 +245,25 @@ div.zn-knows { display: flex; flex-wrap: wrap; align-items: center; justify-cont
 .zn-send > .k-button { flex: 1 1 130px; width: auto; }
 .zn-send > .k-button:first-child { flex-grow: 1.7; }
 .zn-nick { display: flex; flex-direction: column; gap: 10px; }
-.zn-startsheet { display: flex; flex-direction: column; gap: 6px; }
-.zn-startsheet ul { margin: 0; padding: 0; list-style: none; }
-.zn-startsheet > .zn-heads { display: flex; gap: 6px; margin: 0 calc(-1 * var(--edge)); padding: 2px var(--edge) 10px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
-.zn-heads::-webkit-scrollbar { display: none; }
-.zn-heads button { width: 78px; display: flex; flex-direction: column; align-items: center; gap: 7px; transition: transform 200ms var(--ease-spring); }
-.zn-heads button:active { transform: scale(.94); }
-.zn-heads button[data-s=busy] { opacity: .55; }
-.zn-heads button > b { max-width: 100%; font-size: var(--t-body); font-weight: 740; line-height: 1.12; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.zn-choices { display: flex; flex-direction: column; gap: 7px; }
-.zn-choice { width: 100%; min-height: 74px; display: flex; align-items: center; gap: 13px; padding: 9px 15px 9px 11px; border-radius: 22px; background: var(--field); text-align: left; transition: transform 200ms var(--ease-spring); }
-.zn-choice:active { transform: scale(.97); }
-.zn-choice > i { flex: none; width: 50px; min-height: 50px; display: grid; place-items: center; }
-.zn-choice > i > svg { box-sizing: content-box; padding: 10px; border-radius: 17px; background: var(--full); color: var(--onfull); }
-.zn-choice > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.zn-choice > span > b { font-size: 1.1875rem; font-weight: 850; letter-spacing: -.025em; line-height: 1.12; }
-.zn-choice small { font-size: var(--t-body); font-weight: 610; line-height: 1.22; color: var(--sub); }
-.zn-choice > svg { flex: none; }
+.zn-startsheet { display: flex; flex-direction: column; gap: 14px; }
+.zn-startsheet > .t-heads { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.zn-startsheet > .zn-two[data-away] { visibility: hidden; margin-bottom: -80px; }
+.zn-extra { min-width: 0; display: grid; align-content: start; justify-items: start; gap: 2px; padding: 13px 14px 14px; border-radius: 24px; background: var(--full); color: var(--onfull); --rim: var(--full); text-align: left; transition: transform 200ms var(--ease-spring); }
+.zn-extra:active { transform: scale(.96); }
+.zn-extra > :first-child { margin-bottom: 7px; }
+.zn-extra > b { font: 900 1.25rem/1.05 var(--font-head); letter-spacing: -.035em; overflow-wrap: anywhere; }
+.zn-extra > small { font-size: var(--t-small); font-weight: 660; line-height: 1.22; }
 .zn-crewhead { display: flex; align-items: center; gap: 14px; }
 .zn-crewhead > :last-child { flex: 1; min-width: 0; }
 .zn-tool { min-width: 0; min-height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; padding: 10px 6px; border-radius: 20px; background: var(--field); font-size: var(--t-body); font-weight: 760; line-height: 1.12; text-align: center; text-wrap: balance; }
 .zn-tool:active { transform: scale(.95); }
 .zn-publish { display: flex; flex-direction: column; gap: 12px; }
 .zn-publish > p { font-weight: 600; line-height: 1.4; }
-.zn-sheetwho { display: flex; align-items: center; gap: 14px; }
+.zn-sheetwho { position: relative; display: flex; align-items: center; gap: 14px; padding-right: 58px; }
+.zn-sheetwho > .k-x { position: absolute; top: 0; right: 0; }
 .zn-sheetwho h1 { font: 900 1.75rem/1.02 var(--font-head); letter-spacing: -.045em; overflow-wrap: break-word; }
 .zn-sheetwho p { font-weight: 640; color: var(--sub); line-height: 1.3; margin-top: 3px; }
-.zn-sheetwho[data-big] { flex-direction: column; gap: 10px; padding-top: 4px; text-align: center; }
+.zn-sheetwho[data-big] { flex-direction: column; gap: 10px; padding: 4px 0 0; text-align: center; }
 .zn-sheetwho p[data-now] { display: flex; align-items: center; justify-content: center; gap: 4px; color: inherit; font-weight: 780; }
 .zn-two > .zn-knows { grid-column: 1 / -1; }
 .zn-two > .k-button:only-child { grid-column: 1 / -1; }

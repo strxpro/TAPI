@@ -151,11 +151,11 @@ function Room({ talk, line, heard, active, entryKey, back, at, first }: { talk: 
   /** Also an hour that was promised on a card outside. */
   const take = useCallback((id: Id) => remove(id).then((done) => { if (done.ok) forgetTold(id); return done; }), [remove]);
   const acts = useMemo<Acts>(() => ({
-    talkId, pair, me, mine, canWrite: talk.can.write, people, jump, look: setShown,
+    talkId, pair, crew: talk.kind === 'crew', me, mine, canWrite: talk.can.write, people, jump, look: setShown,
     vote: (id, optionIds) => settle(vote(id, optionIds)), closePoll: (id) => settle(closePoll(id)), moveEta: (id, arriveAt) => settle(setEta(id, arriveAt).then((done) => { if (done.ok) moveTold(id, arriveAt); return done; })),
     never: (id) => { post({ type: 'text', text: tOf(coming)('neverText') }); settle(take(id)); },
     who: ({ id }) => sheets.open('talk-who', { talkId, messageId: id }), again: resend, drop: (key) => void discard(key), send: post,
-  }), [talkId, pair, me, mine, talk.can.write, people, jump, vote, closePoll, setEta, take, resend, discard, post, settle]);
+  }), [talkId, pair, talk.kind, me, mine, talk.can.write, people, jump, vote, closePoll, setEta, take, resend, discard, post, settle]);
 
   const answer = useCallback((item: TalkItem) => {
     setEdited(null);
@@ -326,7 +326,7 @@ function Start({ talk, empty, onAdd, onSend }: { talk: TalkData; empty: boolean;
       {empty && talk.can.write ? (
         <span>
           <button type="button" data-press="" data-main="" onClick={() => onSend({ type: 'sticker', key: 'hello' })}>{t('wave')}</button>
-          {talk.code && talk.kind !== 'pair' ? <button type="button" data-press="" onClick={() => { feel('dotyk'); void share(t(talk.kind === 'crew' ? 'inviteText' : 'inviteEvening', { name: talk.name }), makeLinkOf(talk)); }}>{t('invite')}</button> : <button type="button" data-press="" onClick={() => { feel('dotyk'); onAdd('place'); }}>{t('place')}</button>}
+          {talk.code && talk.kind !== 'pair' ? <button type="button" data-press="" onClick={() => { feel('dotyk'); void share(t(talk.kind === 'crew' ? 'inviteText' : 'inviteEvening', { name: talk.name }), makeLinkOf(talk)); }}>{t('invite')}</button> : <button type="button" data-press="" onClick={() => { feel('dotyk'); onAdd('place'); }}>{t('sendPlace')}</button>}
         </span>
       ) : null}
       <small>{talk.evening ? t('keepEvening', { date: f.date(new Date(Date.parse(talk.evening.revealAt) + ROOM.keepDays * 86_400_000).toISOString()) }) : t('keepDays')}</small>

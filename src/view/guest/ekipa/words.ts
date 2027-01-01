@@ -13,11 +13,11 @@ export const words = defineCopy({
     nobodyHere: 'Nie ma nikogo o nazwie „{word}”', inviteThem: 'Zaproś', lookFor: 'Szukaj {handle} w TAPI', noNick: 'Nikt nie ma nicku {handle}', noNickText: 'Sprawdź litery albo wyślij link.',
     asked: 'Zapytano', open: 'Otwórz', itsYou: 'To Ty',
 
-    startNew: 'Nowa', startTitle: 'Nowa rozmowa', startFirst: 'Zacznij rozmowę', writeWhom: 'Napisz do kogoś', crew: 'Ekipa', crewText: 'Stała rozmowa dla kilku osób', evening: 'Wieczór', eveningText: 'Kiedy i dokąd, z głosowaniem', capsuleText: 'Otworzycie ją za jakiś czas', codeText: 'Od znajomego albo z wieczoru',
-    voteNow: 'Zagłosuj, dokąd idziecie', leadsNow: 'Na razie prowadzi {venue}', noPlaceYet: 'Jeszcze bez miejsca', noCapsules: 'Schowajcie coś na później', groupsAround: 'Grupy w okolicy',
+    startNew: 'Dodaj osobę albo zacznij rozmowę', startTitle: 'Z kim?', startText: 'Jedna osoba to rozmowa, kilka to grupa.', startFirst: 'Zacznij rozmowę', addPerson: 'Dodaj osobę', foundOf: { one: 'Załóż grupę: {count} osoba i Ty', few: 'Załóż grupę: {count} osoby i Ty', many: 'Załóż grupę: {count} osób i Ty' }, evening: 'Wieczór', eveningText: 'Kiedy i dokąd, z głosowaniem', capsuleText: 'Otworzycie ją za jakiś czas',
+    voteNow: 'Zagłosuj, dokąd idziecie', leadsNow: 'Na razie prowadzi {venue}', noPlaceYet: 'Jeszcze bez miejsca', addPhoto: 'Dodaj swoje zdjęcie', addPhotoText: 'Znajomi widzą na razie tylko literę', noCapsules: 'Schowajcie coś na później', groupsAround: 'Grupy w okolicy',
 
-    newCrew: 'Nowa ekipa', findTalk: 'Znajdź rozmowę', noTalksText: 'Napisz do kogoś albo zbierz ekipę na wieczór.', quiet: 'Jeszcze nikt nic nie napisał',
-    youSaid: 'Ty', sVoted: 'Głos oddany', lastChange: 'Zmiana w ekipie', sPhoto: 'Zdjęcie', sVoice: 'Nagranie', sSticker: 'Naklejka', sEta: 'W drodze', sHere: 'Jestem tu', sDraw: 'Losowanie', sPoll: 'Ankieta', sPlan: 'Plan', sMoment: 'Odpowiedź na relację', sRemoved: 'Wiadomość usunięta',
+    newCrew: 'Nowa grupa', findTalk: 'Znajdź rozmowę', noTalksText: 'Napisz do kogoś albo zaproś znajomych na wieczór.', quiet: 'Jeszcze nikt nic nie napisał',
+    youSaid: 'Ty', sVoted: 'Głos oddany', lastChange: 'Zmiana w grupie', founded: '{name} zakłada grupę', iFounded: 'Grupa założona', cameIn: 'Dołącza: {name}', sPhoto: 'Zdjęcie', sVoice: 'Nagranie', sSticker: 'Naklejka', sEta: 'W drodze', sHere: 'Jestem tu', sDraw: 'Losowanie', sPoll: 'Ankieta', sPlan: 'Plan', sMoment: 'Odpowiedź na relację', sRemoved: 'Wiadomość usunięta',
     unread: { one: '{count} nowa', few: '{count} nowe', many: '{count} nowych' }, pinned: 'Przypięta', muted: 'Wyciszona',
 
     findGroup: 'Znajdź grupę', found: 'Załóż grupę', mineCrews: 'Moje', noCrews: 'Zbierz swoich: jedno miejsce na rozmowę, plany i głosowania.', openGroups: 'Otwarte w okolicy', topic: 'Temat', noneSuch: 'Nie ma takiej grupy', noneOpen: 'Jeszcze żadnej w okolicy', noneOpenText: 'Załóż pierwszą. Inni będą mogli poprosić o wejście.',
@@ -27,13 +27,13 @@ export const words = defineCopy({
 
     seeVisits: 'Moje wizyty', seeVisitsText: 'Lokal i dzień, nigdy godzina', seePlaces: 'Ile miejsc znam', seePlacesText: 'Sama liczba, bez nazw', hiddenFrom: 'Nie widzą Twoich relacji', showAgain: 'Pokaż znowu', blocked: 'Zablokowani', cameByMe: 'Przyszli dzięki Tobie', hasBeen: 'Już po pierwszej wizycie', since: 'Znacie się od {date}',
 
-    addTitle: 'Dodaj znajomego', addText: 'Link, kod albo nick', showCode: 'Pokaż ten kod', copyCodeOnly: 'Kod {code}. Dotknij, żeby skopiować', codeCopied: 'Kod skopiowany', linkWorks: 'Link działa {days} dni i dla {people} osób.', linkRoom: 'Kto ma link, wchodzi prosto na ten wieczór.', theyGet: 'Za pierwszą wizytę ta osoba dostaje 100 punktów.', copyLink: 'Kopiuj link',
-    nickOrCode: 'Nick albo kod tej osoby', openCode: 'Otwórz zaproszenie', noCode: 'Nie znamy takiego kodu. Sprawdź znaki.', nickShape: 'Nick ma od 3 do 20 znaków: litery, cyfry i podkreślnik.', sentAsks: 'Czekają na odpowiedź', takeBackFrom: 'Cofnij prośbę do: {name}',
+    addTitle: 'Dodaj znajomego', showCode: 'Pokaż ten kod', copyCodeOnly: 'Kod {code}. Dotknij, żeby skopiować', codeCopied: 'Kod skopiowany', linkWorks: 'Link działa {days} dni i dla {people} osób.', linkRoom: 'Kto ma link, wchodzi prosto na ten wieczór.', theyGet: 'Za pierwszą wizytę ta osoba dostaje 100 punktów.', copyLink: 'Kopiuj link',
+    knowNick: 'Znasz nick? np. ania_k', search: 'Szukaj', noSurnames: 'Po imieniu i nazwisku nie szukamy, bo nazwisk nikomu nie pokazujemy. Wyślij tej osobie link.', openCode: 'Otwórz zaproszenie', noCode: 'Nie znamy takiego kodu. Sprawdź znaki.', nickShape: 'Nick ma od 3 do 20 znaków: litery, cyfry i podkreślnik.', sentAsks: 'Czekają na odpowiedź', takeBackFrom: 'Cofnij prośbę do: {name}',
 
     isOpenIn: 'Otwarta: {town}', write: 'Napisz', peopleAndLook: 'Ludzie i wygląd', peopleIn: 'Ludzie', capsule: 'Kapsuła czasu', change: 'Zmień opis', openIt: 'Otwórz dla innych', openText: 'Zobaczą ją ludzie z miejscowości {town}. O wejściu decydujesz Ty.', aboutGroup: 'O czym jest', aboutHint: 'Np. co środę gramy w planszówki', save: 'Zapisz', openNow: 'Otwórz grupę', pickTopic: 'Wybierz temat', closeGroup: 'Zamknij dla innych',
 
     back: 'Wróć', moreOf: 'Więcej: {name}', friendGone: 'Nie ma tej strony', friendGoneText: 'Nie jesteście już znajomymi.', toFriends: 'Do znajomych', storyOf: 'Relacja: {name}', storyNew: 'Nowa relacja', eveningTogether: 'Wspólny wieczór',
-    inMonth: '{place}. miejsce w tym miesiącu, z {of}', placesKnown: { one: '{count} poznane miejsce', few: '{count} poznane miejsca', many: '{count} poznanych miejsc' }, lastBeen: 'Ostatnio: {venue}', stories: 'Relacje', ourCapsules: 'Wasze kapsuły', ourCrews: 'Wasze ekipy',
+    inMonth: '{place}. miejsce w tym miesiącu, z {of}', placesKnown: { one: '{count} poznane miejsce', few: '{count} poznane miejsca', many: '{count} poznanych miejsc' }, lastBeen: 'Ostatnio: {venue}', stories: 'Relacje', ourCapsules: 'Wasze kapsuły', ourCrews: 'Wspólne grupy',
 
     otherDay: 'Inny dzień', openPage: 'Zobacz stronę', removeBlockReport: 'Usuń, zablokuj albo zgłoś', hideMine: 'Ukrywaj moje relacje', hideMineText: 'Ta osoba się o tym nie dowie.',
   },
@@ -48,11 +48,11 @@ export const words = defineCopy({
     nobodyHere: 'Nobody called “{word}”', inviteThem: 'Invite', lookFor: 'Look for {handle} in TAPI', noNick: 'Nobody has the handle {handle}', noNickText: 'Check the letters, or send them a link.',
     asked: 'Asked', open: 'Open', itsYou: 'That’s you',
 
-    startNew: 'New', startTitle: 'New chat', startFirst: 'Start a chat', writeWhom: 'Write to someone', crew: 'Crew', crewText: 'One lasting chat for a few people', evening: 'Night out', eveningText: 'When and where, with a vote', capsuleText: 'Opens when the time comes', codeText: 'From a friend or a night out',
-    voteNow: 'Vote on where you’re going', leadsNow: '{venue} is leading so far', noPlaceYet: 'No place yet', noCapsules: 'Hide something for later', groupsAround: 'Groups near you',
+    startNew: 'Add someone or start a chat', startTitle: 'Who with?', startText: 'One person is a chat, a few are a group.', startFirst: 'Start a chat', addPerson: 'Add someone', foundOf: { one: 'Start a group: {count} person and you', other: 'Start a group: {count} people and you' }, evening: 'Night out', eveningText: 'When and where, with a vote', capsuleText: 'Opens when the time comes',
+    voteNow: 'Vote on where you’re going', leadsNow: '{venue} is leading so far', noPlaceYet: 'No place yet', addPhoto: 'Add your photo', addPhotoText: 'Friends only see a letter for now', noCapsules: 'Hide something for later', groupsAround: 'Groups near you',
 
-    newCrew: 'New crew', findTalk: 'Find a chat', noTalksText: 'Write to someone, or get a crew together for tonight.', quiet: 'Nobody has written yet',
-    youSaid: 'You', sVoted: 'Voted', lastChange: 'A change in the crew', sPhoto: 'Photo', sVoice: 'Recording', sSticker: 'Sticker', sEta: 'On the way', sHere: 'I’m here', sDraw: 'Draw', sPoll: 'Poll', sPlan: 'Plan', sMoment: 'Reply to a story', sRemoved: 'Message removed',
+    newCrew: 'New group', findTalk: 'Find a chat', noTalksText: 'Write to someone, or invite friends out tonight.', quiet: 'Nobody has written yet',
+    youSaid: 'You', sVoted: 'Voted', lastChange: 'A change in the group', founded: '{name} started the group', iFounded: 'Group started', cameIn: '{name} joined', sPhoto: 'Photo', sVoice: 'Recording', sSticker: 'Sticker', sEta: 'On the way', sHere: 'I’m here', sDraw: 'Draw', sPoll: 'Poll', sPlan: 'Plan', sMoment: 'Reply to a story', sRemoved: 'Message removed',
     unread: { one: '{count} new', other: '{count} new' }, pinned: 'Pinned', muted: 'Muted',
 
     findGroup: 'Find a group', found: 'Start a group', mineCrews: 'Mine', noCrews: 'Get your people together: one place for chats, plans and votes.', openGroups: 'Open near you', topic: 'Topic', noneSuch: 'No group like that', noneOpen: 'None around here yet', noneOpenText: 'Start the first one. Others will be able to ask to join.',
@@ -62,13 +62,13 @@ export const words = defineCopy({
 
     seeVisits: 'My visits', seeVisitsText: 'The venue and the day, never the hour', seePlaces: 'How many places I know', seePlacesText: 'Just the number, no names', hiddenFrom: 'Can’t see your stories', showAgain: 'Show again', blocked: 'Blocked', cameByMe: 'Here thanks to you', hasBeen: 'Has had a first visit', since: 'Friends since {date}',
 
-    addTitle: 'Add a friend', addText: 'A link, a code or a handle', showCode: 'Show this code', copyCodeOnly: 'Code {code}. Touch to copy', codeCopied: 'Code copied', linkWorks: 'The link works for {days} days and {people} people.', linkRoom: 'Anyone with the link goes straight to this night out.', theyGet: 'They get 100 points for their first visit.', copyLink: 'Copy link',
-    nickOrCode: 'Their handle or code', openCode: 'Open the invitation', noCode: 'We don’t know this code. Check the characters.', nickShape: 'A handle has 3 to 20 characters: letters, digits and underscores.', sentAsks: 'Waiting for an answer', takeBackFrom: 'Take back the request to {name}',
+    addTitle: 'Add a friend', showCode: 'Show this code', copyCodeOnly: 'Code {code}. Touch to copy', codeCopied: 'Code copied', linkWorks: 'The link works for {days} days and {people} people.', linkRoom: 'Anyone with the link goes straight to this night out.', theyGet: 'They get 100 points for their first visit.', copyLink: 'Copy link',
+    knowNick: 'Know their handle? e.g. ania_k', search: 'Search', noSurnames: 'We don’t search by full name, because we never show surnames. Send them a link.', openCode: 'Open the invitation', noCode: 'We don’t know this code. Check the characters.', nickShape: 'A handle has 3 to 20 characters: letters, digits and underscores.', sentAsks: 'Waiting for an answer', takeBackFrom: 'Take back the request to {name}',
 
     isOpenIn: 'Open in {town}', write: 'Write', peopleAndLook: 'People and look', peopleIn: 'People', capsule: 'Time capsule', change: 'Edit description', openIt: 'Open it to others', openText: 'People in {town} will see it. You decide who gets in.', aboutGroup: 'What it’s about', aboutHint: 'E.g. board games every Wednesday', save: 'Save', openNow: 'Open the group', pickTopic: 'Pick a topic', closeGroup: 'Close it to others',
 
     back: 'Back', moreOf: 'More: {name}', friendGone: 'This page isn’t here', friendGoneText: 'You’re no longer friends.', toFriends: 'To friends', storyOf: 'Story: {name}', storyNew: 'New story', eveningTogether: 'Night out together',
-    inMonth: 'Number {place} of {of} this month', placesKnown: { one: '{count} place discovered', other: '{count} places discovered' }, lastBeen: 'Last visit: {venue}', stories: 'Stories', ourCapsules: 'Your capsules', ourCrews: 'Your crews',
+    inMonth: 'Number {place} of {of} this month', placesKnown: { one: '{count} place discovered', other: '{count} places discovered' }, lastBeen: 'Last visit: {venue}', stories: 'Stories', ourCapsules: 'Your capsules', ourCrews: 'Groups in common',
 
     otherDay: 'Another day', openPage: 'See their page', removeBlockReport: 'Remove, block or report', hideMine: 'Hide my stories', hideMineText: 'They won’t find out.',
   },
@@ -83,11 +83,11 @@ export const words = defineCopy({
     nobodyHere: 'Nessuno si chiama “{word}”', inviteThem: 'Invita', lookFor: 'Cerca {handle} su TAPI', noNick: 'Nessuno ha il nick {handle}', noNickText: 'Controlla le lettere o manda un link.',
     asked: 'Inviata', open: 'Apri', itsYou: 'Sei tu',
 
-    startNew: 'Nuova', startTitle: 'Nuova chat', startFirst: 'Inizia una chat', writeWhom: 'Scrivi a qualcuno', crew: 'Gruppo', crewText: 'Una chat fissa per più persone', evening: 'Serata', eveningText: 'Quando e dove, con una votazione', capsuleText: 'La aprite più avanti', codeText: 'Da un amico o da una serata',
-    voteNow: 'Vota dove andate', leadsNow: 'Per ora è in testa {venue}', noPlaceYet: 'Ancora nessun posto', noCapsules: 'Nascondete qualcosa per dopo', groupsAround: 'Gruppi in zona',
+    startNew: 'Aggiungi qualcuno o inizia una chat', startTitle: 'Con chi?', startText: 'Una persona è una chat, più persone un gruppo.', startFirst: 'Inizia una chat', addPerson: 'Aggiungi', foundOf: { one: 'Crea un gruppo: {count} persona e tu', other: 'Crea un gruppo: {count} persone e tu' }, evening: 'Serata', eveningText: 'Quando e dove, con una votazione', capsuleText: 'La aprite più avanti',
+    voteNow: 'Vota dove andate', leadsNow: 'Per ora è in testa {venue}', noPlaceYet: 'Ancora nessun posto', addPhoto: 'Aggiungi la tua foto', addPhotoText: 'Per ora gli amici vedono solo una lettera', noCapsules: 'Nascondete qualcosa per dopo', groupsAround: 'Gruppi in zona',
 
     newCrew: 'Nuovo gruppo', findTalk: 'Trova una chat', noTalksText: 'Scrivi a qualcuno o raduna un gruppo per la serata.', quiet: 'Nessuno ha ancora scritto',
-    youSaid: 'Tu', sVoted: 'Voto dato', lastChange: 'Una novità nel gruppo', sPhoto: 'Foto', sVoice: 'Registrazione', sSticker: 'Adesivo', sEta: 'In arrivo', sHere: 'Sono qui', sDraw: 'Sorteggio', sPoll: 'Sondaggio', sPlan: 'Piano', sMoment: 'Risposta a una storia', sRemoved: 'Messaggio rimosso',
+    youSaid: 'Tu', sVoted: 'Voto dato', lastChange: 'Una novità nel gruppo', founded: '{name} ha creato il gruppo', iFounded: 'Gruppo creato', cameIn: '{name} è nel gruppo', sPhoto: 'Foto', sVoice: 'Registrazione', sSticker: 'Adesivo', sEta: 'In arrivo', sHere: 'Sono qui', sDraw: 'Sorteggio', sPoll: 'Sondaggio', sPlan: 'Piano', sMoment: 'Risposta a una storia', sRemoved: 'Messaggio rimosso',
     unread: { one: '{count} nuovo', other: '{count} nuovi' }, pinned: 'In alto', muted: 'Silenziata',
 
     findGroup: 'Trova un gruppo', found: 'Crea un gruppo', mineCrews: 'I miei', noCrews: 'Raduna i tuoi: un posto solo per chat, piani e voti.', openGroups: 'Aperti in zona', topic: 'Tema', noneSuch: 'Nessun gruppo così', noneOpen: 'Ancora nessuno in zona', noneOpenText: 'Crea il primo. Gli altri potranno chiedere di entrare.',
@@ -97,8 +97,8 @@ export const words = defineCopy({
 
     seeVisits: 'Le mie visite', seeVisitsText: 'Il locale e il giorno, mai l’ora', seePlaces: 'Quanti posti conosco', seePlacesText: 'Solo il numero, senza nomi', hiddenFrom: 'Non vedono le tue storie', showAgain: 'Mostra di nuovo', blocked: 'Bloccati', cameByMe: 'Arrivati grazie a te', hasBeen: 'Ha già fatto la prima visita', since: 'Amici dal {date}',
 
-    addTitle: 'Aggiungi un amico', addText: 'Link, codice o nick', showCode: 'Mostra questo codice', copyCodeOnly: 'Codice {code}. Tocca per copiarlo', codeCopied: 'Codice copiato', linkWorks: 'Il link vale {days} giorni e per {people} persone.', linkRoom: 'Chi ha il link entra direttamente in questa serata.', theyGet: 'Per la prima visita riceve 100 punti.', copyLink: 'Copia il link',
-    nickOrCode: 'Il suo nick o codice', openCode: 'Apri l’invito', noCode: 'Non conosciamo questo codice. Controlla i caratteri.', nickShape: 'Il nick ha da 3 a 20 caratteri: lettere, cifre e trattino basso.', sentAsks: 'In attesa di risposta', takeBackFrom: 'Annulla la richiesta a {name}',
+    addTitle: 'Aggiungi un amico', showCode: 'Mostra questo codice', copyCodeOnly: 'Codice {code}. Tocca per copiarlo', codeCopied: 'Codice copiato', linkWorks: 'Il link vale {days} giorni e per {people} persone.', linkRoom: 'Chi ha il link entra direttamente in questa serata.', theyGet: 'Per la prima visita riceve 100 punti.', copyLink: 'Copia il link',
+    knowNick: 'Conosci il nick? es. ania_k', search: 'Cerca', noSurnames: 'Non cerchiamo per nome e cognome, perché i cognomi non li mostriamo a nessuno. Manda un link.', openCode: 'Apri l’invito', noCode: 'Non conosciamo questo codice. Controlla i caratteri.', nickShape: 'Il nick ha da 3 a 20 caratteri: lettere, cifre e trattino basso.', sentAsks: 'In attesa di risposta', takeBackFrom: 'Annulla la richiesta a {name}',
 
     isOpenIn: 'Aperto a {town}', write: 'Scrivi', peopleAndLook: 'Persone e aspetto', peopleIn: 'Persone', capsule: 'Capsula del tempo', change: 'Cambia la descrizione', openIt: 'Aprilo agli altri', openText: 'Lo vedrà chi è a {town}. Chi entra lo decidi tu.', aboutGroup: 'Di cosa si tratta', aboutHint: 'Es. giochi da tavolo ogni mercoledì', save: 'Salva', openNow: 'Apri il gruppo', pickTopic: 'Scegli un tema', closeGroup: 'Chiudilo agli altri',
 

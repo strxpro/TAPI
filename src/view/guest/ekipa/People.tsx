@@ -34,13 +34,13 @@ export function People({ active }: { active: boolean }) {
   const now = serverNow();
   const there = useMemo(() => new Map((here?.friends ?? []).filter((one) => Date.parse(one.until) > now).map((one) => [one.person.id, one])), [here, now]);
   const list = useMemo(() => {
-    const today = venueToday(now);
-    const weight = (one: Friend) => (one.lastVisit?.date === today ? 0 : 1);
+    /** Whoever was somewhere lately comes first, the rest by name. */
+    const seen = (one: Friend) => one.lastVisit?.date ?? '';
     const word = bare(late).replace(/^@/, '');
     return (friends.data ?? [])
       // Whoever stands on a big card above is not told twice.
       .filter(({ id, name, handle }) => (word ? bare(name).includes(word) || (handle ?? '').includes(word) : !there.has(id)))
-      .sort((a, b) => weight(a) - weight(b) || a.name.localeCompare(b.name));
+      .sort((a, b) => seen(b).localeCompare(seen(a)) || a.name.localeCompare(b.name));
   }, [friends.data, there, late, now]);
 
   if (friends.status === 'loading') return <Wait blocks={[2, 0.8, 0.8, 0.8]} />;
@@ -64,6 +64,7 @@ export function People({ active }: { active: boolean }) {
       {shown.length < list.length ? <Button look="soft" onPress={() => { feel('rosnie'); setWhole(true); }}>{t('showEveryone', { count: all })}</Button> : null}
       {looking ? <Outside typed={typed} none={!list.length} /> : all ? (
         <div className="zn-end">
+          {few ? <MyPhoto /> : null}
           <RankRow />
           <button type="button" className="zn-line" data-press="" onClick={() => { feel('dotyk'); sheets.open('crew-friends', {}); }}><Icon name="eye" size={22} /><span>{t('privacy')}</span><Icon name="next" size={18} weight={2.6} /></button>
         </div>
@@ -75,22 +76,34 @@ export function People({ active }: { active: boolean }) {
 const Row = memo(function Row({ friend, here, turn, face }: { friend: Friend; here: HereNow | undefined; turn: number; face: number }) {
   const t = useT(words);
   const f = useFormat();
-  const { id, name, avatar, lastVisit, level } = friend;
+  const { id, name, avatar, lastVisit } = friend;
   const today = lastVisit?.date === venueToday(serverNow());
   const line = here ? [here.venue?.name ?? t('onMap'), t('till', { time: f.time(here.until) })].join(', ')
     : lastVisit ? (today ? t('today', { venue: lastVisit.venue.name }) : `${lastVisit.venue.name}, ${f.day(lastVisit.date, { now: serverNow() })}`)
-      : t('level', { level });
+      : null;
   const write = useAct(() => writeTo(id));
   return (
     <li className="zn-row k-rise" style={{ '--turn': turn } as CSSProperties}>
-      <button type="button" className="zn-row-in" data-press="" aria-label={`${name}, ${line}`} onClick={(event) => { feel('rosnie'); openFriend(id, pressOf(event, event.currentTarget.querySelector('.zn-row-face') ?? event.currentTarget, `person-${id}`)); }}>
+      <button type="button" className="zn-row-in" data-press="" aria-label={line ? `${name}, ${line}` : name} onClick={(event) => { feel('rosnie'); openFriend(id, pressOf(event, event.currentTarget.querySelector('.zn-row-face') ?? event.currentTarget, `person-${id}`)); }}>
         <span className="zn-row-face" data-morph={`person-${id}`}><Person name={name} id={id} avatar={avatar} size={face} silent /></span>
-        <span className="zn-row-main"><b>{name}</b><small data-now={here ? '' : undefined}>{here ? <Icon name="pin" size={15} weight={2.6} filled /> : null}{line}</small></span>
+        <span className="zn-row-main"><b>{name}</b>{line ? <small data-now={here ? '' : undefined}>{here ? <Icon name="pin" size={15} weight={2.6} filled /> : null}{line}</small> : null}</span>
       </button>
       <IconButton icon="chat" look="soft" label={t('writeTo', { name })} busy={write.state === 'busy'} onPress={() => { feel('dotyk'); void write.run(); }} />
     </li>
   );
 });
+
+/** The first friends still have only a letter to know me by. */
+function MyPhoto() {
+  const t = useT(words);
+  const me = useSession()?.me;
+  if (!me || me.avatar) return null;
+  return (
+    <button type="button" className="zn-line zn-photo" data-press="" onClick={() => { feel('rosnie'); sheets.open('my-data', {}); }}>
+      <Person name={me.name} id={me.id} avatar={null} size={54} silent /><span><b>{t('addPhoto')}</b><small>{t('addPhotoText')}</small></span><Icon name="camera" size={24} weight={2.4} />
+    </button>
+  );
+}
 
 /** What my friends see of me right now, and the way to take it back. */
 function Mine({ here }: { here: HereNow }) {
@@ -171,17 +184,17 @@ function Found({ one }: { one: FoundPerson }) {
   );
 }
 
-/** Nobody here yet. The stories of places I follow are still mine to see. */
+/** Nobody here yet. */
 function Alone({ active }: { active: boolean }) {
   const t = useT(words);
-  const stories = useQuery('moments.circles').data;
+  const mine = useQuery('moments.circles').data?.mine;
   return (
     <>
       <Start text={t('aloneText')}>
         <Button icon="plus" onPress={() => sheets.open('crew-invite', { kind: 'friend' })}>{t('addFirst')}</Button>
         <Button look="soft" onPress={() => sheets.open('crew-code', {})}>{t('haveCode')}</Button>
       </Start>
-      {stories?.mine || stories?.circles.length ? <Circles active={active} /> : null}
+      {mine ? <Circles active={active} /> : null}
     </>
   );
 }

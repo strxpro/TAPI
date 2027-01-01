@@ -12,9 +12,18 @@ const open = async (h, talkId = CREW) => {
   await expect.poll(async () => (await top(h).locator('.t-screen').boundingBox()).width).toBe(h.page.viewportSize().width);
 };
 const last = async (h, talkId = CREW) => (await said(h, talkId)).find(({ me, content }) => me && content.type !== 'info');
+/** Three of them stand over the keyboard, six under the plus, and the rest under „Więcej”. */
+const CHIPS = { eta: 'Będę za…', here: 'Jestem tu', draw: 'Losuj' };
 const plus = async (h, step) => {
+  if (CHIPS[step]) {
+    await h.tap(button(top(h).locator('.t-quick'), CHIPS[step]));
+    await h.wait(300);
+    if (step === 'eta') await h.tap(button(top(h).locator('.t-quick'), 'Inna godzina'));
+    return h.wait(500);
+  }
   await h.tap(top(h).locator('.t-side'));
   await h.wait(500);
+  if (['event', 'offer', 'booking'].includes(step)) await h.tap(button(dialog(h), 'Więcej'));
   await h.tap(dialog(h).locator(`[data-step=${step}]`));
   await h.wait(500);
 };
@@ -342,13 +351,13 @@ test('ROZMOWA-13 przekazanie dalej: do kilku rozmów naraz, każda dostaje raz',
   await deed(h, 'forward');
   await h.wait(500);
   await h.tap(dialog(h).locator('.t-pick', { hasText: 'Zosia' }));
-  await h.tap(dialog(h).locator('.t-pick', { hasText: 'Ola Kapelusz' }));
+  await h.tap(dialog(h).locator('.t-pick', { hasText: 'Ola' }));
   await h.tap(button(dialog(h), 'Wyślij do 2 rozmów'));
   for (const to of [ZOSIA, 't-ola']) await expect.poll(async () => (await words(h, to)).filter((text) => text === 'przekaż to dalej').length).toBe(1);
   await expect(h.page.getByText('Poszło do 2 rozmów')).toBeVisible();
 });
 
-test('ROZMOWA-14 ekipa: nazwa, kolor, znak, wyciszenie, nowy link, wyjście po pytaniu', phone, async (h) => {
+test('ROZMOWA-14 grupa: nazwa, kolor, znak, wyciszenie, nowy link, wyjście po pytaniu', phone, async (h) => {
   await signIn(h);
   await sheet(h, 'talk-new', {});
   await h.tap(dialog(h).locator('.sheet-foot button').last());
@@ -374,7 +383,7 @@ test('ROZMOWA-14 ekipa: nazwa, kolor, znak, wyciszenie, nowy link, wyjście po p
   await h.tap(button(top(h), 'Na godzinę'));
   await expect.poll(async () => Boolean((await about()).muted)).toBe(true);
   await expect(top(h).locator('.t-about')).toContainText('Cicho do');
-  await h.tap(button(top(h), 'Wyjdź z ekipy'));
+  await h.tap(button(top(h), 'Wyjdź z grupy'));
   await h.wait(300);
   expect((await about()).id).toBe(id);
   await h.tap(button(top(h), 'Tak, wychodzę'));

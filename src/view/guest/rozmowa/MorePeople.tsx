@@ -18,7 +18,7 @@ export default function MorePeople({ params: { talkId }, close }: SheetProps<'ta
   if (!talk) return <Wait height={300} blocks={[0.5, 1.4]} />;
   return (
     <Lista>
-      <SheetHead title={t('whoIn')} sub={talk.name} />
+      <SheetHead title={t('whoIn')} sub={talk.name} onClose={() => close()} />
       <FriendPick chosen={chosen} onToggle={(id) => setChosen(toggled(chosen, id))} without={talk.people.map(({ id }) => id)} />
       {isApiError(add.error, 'not_allowed') ? <p className="t-refusal" role="alert">{t('notBack')}</p> : <Odmowa error={add.error} />}
       <div className="sheet-foot t-pairbtn">

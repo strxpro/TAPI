@@ -3,12 +3,12 @@
  * signs and lies in the deck, the rest are dots. The deck goes under the finger and the map goes with it; pulled up it is the whole
  * list. The ball in the switch rolls to the people, and to the ice, which is only there.
  */
-import { lazy, Suspense, useCallback, useEffect, useMemo, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { data, districtAt, metresBetween, useQuery, useSession, useTown } from '../../api';
 import type { EventCard, LatLng, Town, VenuePin } from '../../api/contract';
 import { onBack, open } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
-import { Button, feel, Icon, Person, PinShape, Screen, Wycinek, zoom } from '../../kit';
+import { Button, feel, Icon, Person, PinShape, Screen, TextButton, Wycinek, zoom } from '../../kit';
 import { cityOf, CityMap, useTrail, type CityMapHandle, type MapMarker, type MapPin, type PinState } from '../../map';
 import { lightOver } from '../../map/hours';
 import { calm } from '../../motion';
@@ -16,6 +16,7 @@ import { router, sheets, useNav } from '../../shell/app';
 import { useLight } from '../../shell/light';
 import type { ScreenProps } from '../../shell/routes';
 import { barwa, look, onTheme } from '../../theme';
+import { sayWhere } from '../ekipa/go';
 import type { City } from '../miasto/data';
 import { GROUPS } from '../miasto/groups';
 import { rememberEvents } from '../miasto/known';
@@ -482,7 +483,7 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
   const kinds = GROUPS.filter((group) => all.some((pin) => group.kinds.includes(pin.kind)));
   const note = lost ? <Note title={t('lost')} text={t('lostText')} action={t('retry')} busy={query.refreshing} onPress={query.refetch} />
     : quiet ? <Note title={o('quiet', { town: name })} action={t('quietMore')} onPress={toList} />
-    : mode === 'people' ? (people.length ? null : <Note title={t('nobodyHere')} text={t('friendsText')} action={t('allFriends')} onPress={() => (feel('dotyk'), router.select('guest.crew'))} />)
+    : mode === 'people' ? (people.length ? null : <Note title={t('nobodyHere')} text={t('friendsText')} action={t('iAmHere')} onPress={() => (feel('dotyk'), void sayWhere())} other={<TextButton onPress={() => (feel('dotyk'), router.select('guest.crew'))}>{t('allFriends')}</TextButton>} />)
     : gap ? <Note title={t('ringEmpty')} action={t('ringWider')} onPress={wider} />
     : nothing ? <Note title={t(isEvents ? 'noEvents' : 'nothingHere')} action={t('showAll')} onPress={() => (feel('cofnij'), change(NO_FILTER))} />
     : null;
@@ -616,6 +617,6 @@ function Sift({ extras, onPress }: { extras: number; onPress(): void }) {
   return <button type="button" className="map-sift" data-press="" data-on={extras || undefined} aria-label={extras ? t('filtersOn', { count: extras }) : t('filters')} onClick={() => (feel('dotyk'), onPress())}><Icon name="filter" size={20} weight={2.3} />{extras ? <b>{extras}</b> : null}</button>;
 }
 
-function Note({ title, text, action, busy, onPress }: { title: string; text?: string; action?: string; busy?: boolean; onPress?(): void }) {
-  return <div className="map-note" role="status"><p><b>{title}</b>{text ? <small>{text}</small> : null}</p>{action && onPress ? <Button size="small" busy={busy} onPress={onPress}>{action}</Button> : null}</div>;
+function Note({ title, text, action, busy, onPress, other }: { title: string; text?: string; action?: string; busy?: boolean; onPress?(): void; other?: ReactNode }) {
+  return <div className="map-note" role="status"><p><b>{title}</b>{text ? <small>{text}</small> : null}</p>{action && onPress ? <div><Button size="small" busy={busy} onPress={onPress}>{action}</Button>{other}</div> : null}</div>;
 }

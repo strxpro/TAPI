@@ -3,7 +3,7 @@ import { defineCopy } from '../../i18n/core';
 export const copy = defineCopy({
   pl: {
     make: 'Nowa kapsuła', noneTitle: 'Schowajcie coś na później', noneText: 'Zdjęcia, głos, kilka słów. Otworzycie razem za rok albo gdy wrócicie w to samo miejsce.',
-    ready: 'Do otwarcia', filling: 'Czekają na rzeczy', sealed: 'Zamknięte', opened: 'Otwarte',
+    what: 'Wrzućcie zdjęcia i słowa. Otworzycie je razem za jakiś czas.', ready: 'Otwórz teraz', filling: 'Dorzuć coś', sealed: 'Zamknięte', opened: 'Otwarte',
     withThem: 'Z: {names}', justYou: 'Tylko Ty', fills: { one: 'Zamknie się jutro', few: 'Zamknie się za {count} dni', many: 'Zamknie się za {count} dni' }, isReady: 'Można otworzyć', wasOpened: 'Otwarta {date}', opensOn: 'Otworzy się {date}', opensThere: 'Otworzy się, gdy wrócisz do: {venue}',
     daysWord: { one: 'dzień', few: 'dni', many: 'dni' }, daysLeft: { one: 'dzień do otwarcia', few: 'dni do otwarcia', many: 'dni do otwarcia' }, toOpening: 'do otwarcia',
     close: 'Zamknij', back: 'Wróć', more: 'Więcej', next: 'Dalej', clear: 'Wyczyść', stepOf: 'Krok {step} z 3',
@@ -20,7 +20,7 @@ export const copy = defineCopy({
   },
   en: {
     make: 'New capsule', noneTitle: 'Hide something for later', noneText: 'Photos, voices, a few words. Open it together in a year, or when you’re back in the same place.',
-    ready: 'Ready to open', filling: 'Taking things in', sealed: 'Closed', opened: 'Opened',
+    what: 'Put in photos and words. You open them together some time later.', ready: 'Open now', filling: 'Add something', sealed: 'Closed', opened: 'Opened',
     withThem: 'With {names}', justYou: 'Just you', fills: { one: 'Closes tomorrow', other: 'Closes in {count} days' }, isReady: 'You can open it', wasOpened: 'Opened {date}', opensOn: 'Opens {date}', opensThere: 'Opens when you’re back at {venue}',
     daysWord: { one: 'day', other: 'days' }, daysLeft: { one: 'day to go', other: 'days to go' }, toOpening: 'to go',
     close: 'Close', back: 'Back', more: 'More', next: 'Next', clear: 'Clear', stepOf: 'Step {step} of 3',
@@ -37,7 +37,7 @@ export const copy = defineCopy({
   },
   it: {
     make: 'Nuova capsula', noneTitle: 'Nascondete qualcosa per dopo', noneText: 'Foto, voci, due parole. La aprite insieme tra un anno o quando tornate nello stesso posto.',
-    ready: 'Da aprire', filling: 'Da riempire', sealed: 'Chiuse', opened: 'Aperte',
+    what: 'Metteteci foto e parole. Le aprirete insieme più avanti.', ready: 'Aprite ora', filling: 'Aggiungi qualcosa', sealed: 'Chiuse', opened: 'Aperte',
     withThem: 'Con {names}', justYou: 'Solo tu', fills: { one: 'Si chiude domani', other: 'Si chiude tra {count} giorni' }, isReady: 'Si può aprire', wasOpened: 'Aperta {date}', opensOn: 'Si apre {date}', opensThere: 'Si apre quando torni da {venue}',
     daysWord: { one: 'giorno', other: 'giorni' }, daysLeft: { one: 'giorno all’apertura', other: 'giorni all’apertura' }, toOpening: 'all’apertura',
     close: 'Chiudi', back: 'Indietro', more: 'Altro', next: 'Avanti', clear: 'Cancella', stepOf: 'Passo {step} di 3',

@@ -48,7 +48,7 @@ export default function OpenSheet({ params: { talkId }, close }: SheetProps<'cre
   const leave = (run: () => void) => { close(); run(); };
   return (
     <div {...barwa(THEME_HUE[talk.data.theme])}>
-      <header className="zn-crewhead"><ZnakRozmowy talk={talk.data} size={72} /><SheetHead title={name} sub={`${counted(locale, members, 'person')}${open ? `, ${t('isOpenIn', { town: f.pick(open.town.name) })}` : ''}`} /></header>
+      <header className="zn-crewhead"><ZnakRozmowy talk={talk.data} size={72} /><SheetHead title={name} sub={`${counted(locale, members, 'person')}${open ? `, ${t('isOpenIn', { town: f.pick(open.town.name) })}` : ''}`} onClose={() => close()} /></header>
       <Gap>
         {editing ? null : (
           <div className="zn-three">

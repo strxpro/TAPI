@@ -483,7 +483,8 @@ test('G-MAPA-12 przełącznik: kulka toczy się za palcem do ludzi i do lodu, l�
   await h.drag({ x: 60, y: word.y + 25 }, [110, 0], { ms: 260, rest: 120 });
   await expect(mode(h, /^Ludzie/)).toHaveAttribute('aria-checked', 'true');
   await expect(top(h).locator('.krag-ball')).toBeHidden();
-  // Nobody has said where they are: a word and the way to friends.
+  // Nobody has said where they are: a word, a way to be the first one, and the way to friends.
+  await expect(button(h, 'Jestem tu')).toBeVisible();
   await expect(button(h, 'Wszyscy znajomi')).toBeVisible();
   await h.tap(mode(h, /^Odkryte/));
   await expect(button(h, /^Odkryta mapa/)).toBeVisible();

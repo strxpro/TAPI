@@ -24,7 +24,7 @@ export default function Search({ params: { talkId }, close }: SheetProps<'talk-s
   const rows = ready ? (found.data?.items ?? []) : [];
   return (
     <Lista className="t-search">
-      <SheetHead title={t('searchIn')} />
+      <SheetHead title={t('searchIn')} onClose={() => close()} />
       <SearchField autoFocus label={t('searchIn')} clearLabel={t('close')} value={typed} onChange={setTyped} enterKeyHint="search" autoComplete="off" />
       {!ready ? <p className="t-note">{t('searchHint')}</p>
         : found.status === 'loading' ? <Wait rows={4} />

@@ -238,7 +238,7 @@ test('pocztówka: kto nie ma tu jeszcze rozmów, wysyła poza TAPI albo zakłada
   await h.tap(button(top(h), 'Wyślij znajomemu'));
   await settled(h);
   await h.tap(button(dialog(h), 'Załóż ekipę'));
-  await expect(dialog(h).getByText('Nowa ekipa')).toBeVisible();
+  await expect(dialog(h).getByText('Nowa grupa')).toBeVisible();
 });
 
 test('pocztówka: zdanie jest tylko tej osoby, która je napisała', phone, async (h) => {

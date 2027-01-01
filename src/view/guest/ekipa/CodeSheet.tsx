@@ -33,7 +33,7 @@ export default function CodeSheet({ close }: SheetProps<'crew-code'>) {
   };
   return (
     <>
-      <SheetHead title={t('haveCode')} sub={t('codeText')} />
+      <SheetHead title={t('haveCode')} sub={t('codeText')} onClose={() => close()} />
       <Gap>
         <div ref={field}><Digits label={t('code')} letters length={CODE_LENGTH} value={code} onChange={change} onDone={(typed) => void open(typed)} busy={busy} error={wrong} /></div>
       </Gap>

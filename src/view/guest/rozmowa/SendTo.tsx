@@ -17,6 +17,7 @@ import './talk.css';
 
 const draftOf = (sent: Exclude<Sent, { what: 'forward' }>): TalkDraft => {
   if (sent.what === 'photo') return { type: 'photo', photo: sent.photo, ...(sent.text && { text: sent.text }) };
+  if (sent.what === 'here') return { type: 'here', ...sent.here };
   const { what, id } = sent;
   return what === 'venue' ? { type: 'venue', venueId: id } : what === 'plan' ? { type: 'plan', planId: id } : what === 'event' ? { type: 'event', eventId: id } : what === 'offer' ? { type: 'offer', offerId: id } : { type: 'booking', bookingId: id };
 };
@@ -71,7 +72,7 @@ export default function SendTo({ params, close }: SheetProps<'talk-to'>) {
   };
   return (
     <Lista>
-      <SheetHead title={t('sendTo')} />
+      <SheetHead title={t('sendTo')} onClose={() => close()} />
       {params.what === 'forward' ? <What from={params.from} id={params.id} /> : null}
       {(list.data?.items.length ?? 0) > 7 ? <SearchField label={t('findTalk')} clearLabel={t('close')} value={typed} onChange={setTyped} autoComplete="off" /> : null}
       {list.status === 'loading' ? <Wait rows={5} /> : list.status === 'error' ? <Trouble error={list.error} onAgain={() => void list.refetch()} /> : nobody ? <Empty icon="chat" title={t('noTalks')}>{t(outside ? 'noTalksOutside' : 'noTalksText')}</Empty> : (

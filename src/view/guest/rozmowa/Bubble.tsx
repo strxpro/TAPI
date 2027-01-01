@@ -196,13 +196,14 @@ function MomentBubble({ content }: { content: Extract<TalkContent, { type: 'mome
 
 function Info({ message: { author, me }, content }: { message: TalkMessage; content: Extract<TalkContent, { type: 'info' }> }) {
   const t = useT(copy);
+  const { crew } = useActs();
   useLocale();
   const name = firstName(author.name || t('someone'));
   const person = firstName(content.person?.name || t('someone'));
   const venue = content.venue?.name ?? '';
   const text = content.text ?? '';
   const said: Record<typeof content.info, string> = {
-    created: me ? t('iCreated') : t('created', { name }), joined: me ? t('iJoined') : t('joined', { name }), added: me ? t('iAdded', { person }) : t('added', { name, person }), left: me ? t('iLeft') : t('infoLeft', { name }),
+    created: crew ? (me ? t('iFounded') : t('founded', { name })) : me ? t('iCreated') : t('created', { name }), joined: me ? t('iJoined') : t('joined', { name }), added: me ? t('iAdded', { person }) : t('added', { name, person }), left: me ? t('iLeft') : t('infoLeft', { name }),
     removed: me ? t('iTookOut', { person }) : t('tookOut', { name, person }), renamed: me ? t('iRenamed', { text }) : t('renamed', { name, text }), picture: me ? t('iNewPicture') : t('newPicture', { name }), theme: me ? t('iNewTheme') : t('newTheme', { name }),
     pinned: me ? t('iPinnedInfo') : t('pinnedInfo', { name }), voted: me ? t('iVotedInfo', { venue }) : t('votedInfo', { name, venue }), photo: me ? t('iPhotoInfo') : t('photoInfo', { name }),
   };

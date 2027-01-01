@@ -32,11 +32,12 @@ export function Shelf() {
   }
   return (
     <>
-      {make}
+      <p className="ka-what">{t('what')}</p>
       {ORDER.map((state) => {
         const some = all.data.filter((one) => one.state === state);
         return some.length ? <section key={state} className="ka-shelf"><h2>{t(state)}</h2>{some.map((one) => <CapsuleTile key={one.id} capsule={one} ground={HUE} />)}</section> : null;
       })}
+      <div className="ka-make">{make}</div>
     </>
   );
 }

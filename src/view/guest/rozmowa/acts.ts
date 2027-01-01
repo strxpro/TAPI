@@ -6,6 +6,8 @@ import type { LocalDraft, SendMore } from '../../api';
 export interface Acts {
   talkId: Id;
   pair: boolean;
+  /** A standing group, not a pair and not an evening. */
+  crew: boolean;
   me: Id;
   people: ReadonlyMap<Id, Person>;
   /** Hue of my own bubbles here. */
@@ -28,7 +30,7 @@ export interface Acts {
 }
 const nothing = () => {};
 /** In a search or a preview a bubble only shows. */
-export const SHOWS: Acts = { talkId: '', pair: false, me: '', people: new Map(), mine: 166, canWrite: false, jump: nothing, look: nothing, vote: nothing, closePoll: nothing, moveEta: nothing, never: nothing, who: nothing, again: nothing, drop: nothing, send: nothing };
+export const SHOWS: Acts = { talkId: '', pair: false, crew: false, me: '', people: new Map(), mine: 166, canWrite: false, jump: nothing, look: nothing, vote: nothing, closePoll: nothing, moveEta: nothing, never: nothing, who: nothing, again: nothing, drop: nothing, send: nothing };
 export const ActsContext = createContext<Acts>(SHOWS);
 export const useActs = (): Acts => useContext(ActsContext);
 

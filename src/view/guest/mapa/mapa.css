@@ -79,7 +79,7 @@
 .map-note { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 12px; min-height: inherit; padding: 18px 20px 20px; border-radius: var(--r-sheet); background: var(--full); color: var(--onfull); box-shadow: var(--lift); }
 .near-list > .map-note { margin-bottom: 14px; }
 .map-note b { display: block; font: 900 1.5rem/1.05 var(--font-head); letter-spacing: -.03em; text-wrap: balance; }
-.map-note > .k-button { align-self: flex-start; }
+.map-note > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; }
 .map-note small { display: block; margin-top: 5px; font-size: 1rem; line-height: 1.3; font-weight: 600; text-wrap: pretty; }
 .map-all[data-low] .map-note { padding: 13px 16px 14px; gap: 9px; border-radius: var(--r-card); }
 .map-all[data-low] .map-note b { font-size: 1.25rem; }

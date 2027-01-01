@@ -85,3 +85,9 @@ export function dye(what: Barwa, ground: number): number {
 }
 
 export const bare = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').replace(/ł/g, 'l').replace(/Ł/g, 'L').toLocaleLowerCase().trim();
+
+/** „Jestem tu” from outside a conversation: where I am, and then who may know. Nobody is told by himself. */
+export async function sayWhere(): Promise<void> {
+  const said = await sheets.ask('talk-add', { talkId: '', step: 'here' });
+  if (said?.type === 'here') await sheets.ask('talk-to', { what: 'here', here: 'venue' in said ? { venueId: said.venue.id } : { point: said.point } });
+}

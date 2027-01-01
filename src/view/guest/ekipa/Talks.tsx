@@ -74,8 +74,13 @@ function useLast(): (talk: TalkCard) => string {
   const t = useT(words);
   return ({ last, kind }) => {
     if (!last) return t('quiet');
-    if (last.type === 'info' && last.info !== 'voted' && last.info !== 'photo') return t('lastChange');
-    const who = last.me ? t('youSaid') : kind === 'pair' ? '' : firstName(last.author.name);
+    const author = firstName(last.author.name);
+    if (last.type === 'info' && last.info !== 'voted' && last.info !== 'photo') {
+      if (last.info === 'created' && kind === 'crew') return last.me ? t('iFounded') : t('founded', { name: author });
+      if (last.info === 'joined' && !last.me) return t('cameIn', { name: author });
+      return kind === 'crew' ? t('lastChange') : t('quiet');
+    }
+    const who = last.me ? t('youSaid') : kind === 'pair' ? '' : author;
     const sort = last.type === 'text' ? null : last.type === 'info' ? (last.info === 'voted' ? 'sVoted' : 'sPhoto') : SORT[last.type];
     const what = [sort && t(sort), last.text].filter(Boolean).join(': ');
     return who ? `${who}: ${what}` : what;
@@ -97,7 +102,7 @@ const Row = memo(function Row({ talk, turn }: { talk: TalkCard; turn: number }) 
         <span className="zn-row-main"><b>{talk.name}</b><small>{last}</small></span>
         <span className="zn-talk-end">
           <time>{talk.pinned ? <Icon name="pin" size={13} weight={2.6} label={t('pinned')} /> : null}{talk.muted ? <Icon name="bell" size={13} weight={2.4} label={t('muted')} /> : null}{when}</time>
-          {talk.unread ? <i data-called={talk.called || undefined}>{talk.called ? '@' : ''}{Math.min(talk.unread, 99)}</i> : null}
+          {talk.unread ? <i>{Math.min(talk.unread, 99)}</i> : null}
         </span>
       </button>
     </li>

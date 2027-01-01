@@ -1,9 +1,9 @@
 import type { LocalDraft } from '../../api';
-import type { Id, NewPhoto } from '../../api/contract';
+import type { Id, LatLng, NewPhoto } from '../../api/contract';
 import { defineFeature } from '../../shell/routes';
 
 /** What goes to a conversation from another place of the app. `forward`: a message of the conversation `from`. */
-export type Sent = { what: 'venue' | 'plan' | 'event' | 'offer' | 'booking'; id: Id } | { what: 'forward'; id: Id; from: Id } | {
+export type Sent = { what: 'venue' | 'plan' | 'event' | 'offer' | 'booking'; id: Id } | { what: 'forward'; id: Id; from: Id } | { what: 'here'; here: { venueId: Id } | { point: LatLng } } | {
   what: 'photo'; photo: NewPhoto; text?: string;
   /** Whoever asks can also send it past TAPI: the sheet offers that to somebody who has nobody here yet, and answers `outside`. */
   outside?: boolean;

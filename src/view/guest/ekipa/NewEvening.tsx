@@ -37,7 +37,7 @@ export default function NewEvening({ close }: SheetProps<'crew-new'>) {
   };
   return (
     <>
-      <SheetHead title={t('nextEvening')} sub={t('nextText')} />
+      <SheetHead title={t('nextEvening')} sub={t('nextText')} onClose={() => close()} />
       <Gap>
         <DayPick value={date} onChange={(next) => { setDate(next); if (next === today && time <= clock) setTime(first); }} />
         <label className="zn-day" data-on={date >= plus(today, 7) || undefined}>

@@ -19,7 +19,8 @@ export const FIRST_PERSON: Id = 'p-first';
 /** Zorzyk is theirs, in Ulep they work: both sides of the business world on one phone. */
 export const FIRST_VENUES = { pro: venueId('zorzyk'), base: venueId('ulep') } as const;
 
-const FRIENDS = { ola: 'Ola Kapelusz', kuba: 'Kuba Latarnia', mati: 'Mati Rower', zosia: 'Zosia Kredka' } as const;
+/** What friends see of each other: the first name. The surname is a field of its own, and nobody else ever gets it. */
+const FRIENDS = { ola: 'Ola', kuba: 'Kuba', mati: 'Mati', zosia: 'Zosia' } as const;
 const OTHERS = {
   hortek: 'Hortensjusz Wąs', bronka: 'Bronka Kapsel', zenobia: 'Zenobia Pędzel', gustaw: 'Gustaw Rondel', lucjan: 'Lucjan Precel', pelagia: 'Pelagia Kompas',
   tytus: 'Tytus Parasol', eulalia: 'Eulalia Guzik',

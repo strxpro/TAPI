@@ -2,8 +2,9 @@
 import { useEffect, useRef } from 'react';
 import { requireSession, usePages, useQuery, useSession } from '../../api';
 import { useT } from '../../i18n/core';
-import { Button, feel, Icon, PageHead, Pasek, Screen, Wait } from '../../kit';
+import { Button, IconButton, PageHead, Pasek, Screen, Wait } from '../../kit';
 import { sheets, useScroll } from '../../shell/app';
+import { useNoFace } from '../../shell/bar';
 import { useLight } from '../../shell/light';
 import { preload, type RouteName, type ScreenProps } from '../../shell/routes';
 import { barwa } from '../../theme';
@@ -29,6 +30,7 @@ export default function Crew({ entryKey, active }: ScreenProps<'guest.crew'>) {
   const box = useRef<HTMLDivElement>(null);
   useScroll(entryKey, box);
   useLight(entryKey, HUE);
+  useNoFace(entryKey);
   useEffect(() => {
     if (!inside || !active) return;
     const timer = setTimeout(() => { for (const name of NEXT) void preload(name).catch(() => undefined); }, 250);
@@ -36,15 +38,12 @@ export default function Crew({ entryKey, active }: ScreenProps<'guest.crew'>) {
   }, [inside, active]);
   const ground = useLook() === 'dark' ? 'glow' : 'full';
   const badge = useQuery('friends.badge', {}, { enabled: inside, pollMs: active ? 20_000 : false }).data;
-  /** With nothing here yet the „+” is the one big button of the page. */
-  const none: Record<Part, boolean> = { people: useQuery('friends.list', {}, { enabled: inside }).data?.length === 0, talks: usePages('talks.list', {}, { enabled: inside }).data?.items.length === 0 };
+  /** With nobody and nothing here yet the one big button of the page does what the „+” does. The same on both parts: the row never moves under a finger. */
+  const people = useQuery('friends.list', {}, { enabled: inside }).data;
+  const talks = usePages('talks.list', {}, { enabled: inside }).data?.items;
+  const none = people?.length === 0 && !talks?.length;
   const count: Record<Part, number> = { people: badge?.asks ?? 0, talks: (badge?.talks ?? 0) + (badge?.groupAsks ?? 0) + (badge?.capsules ?? 0) };
   if (session && !inside) return <Door ground={ground} />;
-  const add = () => {
-    feel('dotyk');
-    if (part === 'people') sheets.open('crew-invite', { kind: 'friend' });
-    else sheets.open('crew-start', {});
-  };
   return (
     <div className="zn" {...barwa(HUE)}>
       <Screen scroll scrollRef={box} ground={ground}>
@@ -54,7 +53,7 @@ export default function Crew({ entryKey, active }: ScreenProps<'guest.crew'>) {
             <div className="zn-top">
               <Pasek<Part> label={t('title')} className="zn-parts" height={54} even value={part} onChange={(next) => { choosePart(next); box.current?.scrollTo({ top: 0 }); }}
                 options={PARTS.map((id) => ({ id, name: t(id), ...(count[id] > 0 && { art: <b className="zn-count">{count[id]}</b>, label: `${t(id)}, ${t('waiting', { count: count[id] })}` }) }))} />
-              {none[part] ? null : <button type="button" className="zn-add" data-press="" onClick={add}><Icon name="plus" size={21} weight={2.8} />{t(part === 'people' ? 'add' : 'startNew')}</button>}
+              {none ? null : <IconButton icon="plus" look="glass" size={54} label={t('startNew')} onPress={() => sheets.open('crew-start', {})} />}
             </div>
             <div key={part} className="zn-part k-rise">{part === 'people' ? <People active={active} /> : <Talks active={active} />}</div>
           </>

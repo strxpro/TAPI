@@ -14,7 +14,7 @@ const SWITCHES: readonly { key: Switch; icon: IconName; name: 'seeVisits' | 'see
   { key: 'inFriendsRanking', icon: 'crown', name: 'inRanking', sub: 'inRankingText' },
 ];
 
-export default function FriendsSheet(_: SheetProps<'crew-friends'>) {
+export default function FriendsSheet({ close }: SheetProps<'crew-friends'>) {
   const t = useT(words);
   const f = useFormat();
   const g = useWords();
@@ -36,7 +36,7 @@ export default function FriendsSheet(_: SheetProps<'crew-friends'>) {
   ) : null);
   return (
     <>
-      <SheetHead title={t('privacy')} />
+      <SheetHead title={t('privacy')} onClose={() => close()} />
       <Gap>
         {SWITCHES.map(({ key, icon, name, sub }) => (
           <SwitchRow key={key} icon={icon} sub={t(sub)} value={me.privacy[key] ?? true} disabled={update.busy} onChange={(next) => void update.run({ privacy: { [key]: next } })}>{t(name)}</SwitchRow>

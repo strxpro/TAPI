@@ -23,10 +23,10 @@ export function CapsuleTile({ capsule: one, ground }: { capsule: CapsuleCard; gr
       <Shell size={74} part={APART[one.state]} />
       <span className="ka-tile-main">
         <b>{one.name}</b>
-        <small>{line}</small>
-        <span className="ka-tile-who"><Twarze people={one.people.map(({ person }) => person)} size={27} max={5} />{one.people.length < 3 ? <i>{who}</i> : null}</span>
+        <small>{one.state === 'ready' ? who : line}</small>
+        {one.state === 'ready' ? <span className="ka-go">{t('openIt')}</span> : <span className="ka-tile-who"><Twarze people={one.people.map(({ person }) => person)} size={27} max={5} />{one.people.length < 3 ? <i>{who}</i> : null}</span>}
       </span>
-      {one.state === 'sealed' && days !== null ? <span className="ka-days"><b>{days}</b><small>{t('daysWord', { count: days })}</small></span> : one.state === 'ready' ? <span className="ka-go"><Icon name="sparks" size={24} weight={2.3} /></span> : <Icon name="next" size={20} weight={2.6} />}
+      {one.state === 'sealed' && days !== null ? <span className="ka-days"><b>{days}</b><small>{t('daysWord', { count: days })}</small></span> : one.state === 'ready' ? null : <Icon name="next" size={20} weight={2.6} />}
     </button>
   );
 }

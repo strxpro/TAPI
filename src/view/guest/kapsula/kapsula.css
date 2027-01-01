@@ -31,7 +31,8 @@
 .ka-days { flex: none; display: flex; flex-direction: column; align-items: flex-end; line-height: 1; }
 .ka-days > b { font: 900 2.5rem/.86 var(--font-head); letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
 .ka-days > small { font-size: var(--t-small); font-weight: 750; margin-top: 5px; }
-.ka-go { flex: none; width: 54px; height: 54px; display: grid; place-items: center; border-radius: 19px; background: var(--black); color: var(--white); }
+.ka-go { align-self: flex-start; min-height: 44px; display: grid; place-items: center; margin-top: 8px; padding: 0 22px; border-radius: 16px; background: var(--black); color: var(--white); font-size: 1.0625rem; font-weight: 820; }
+.ka-what { font-size: 1.0625rem; font-weight: 660; line-height: 1.36; text-wrap: pretty; }
 
 /* ── one capsule and making one ── */
 .ka { width: 100%; height: 100%; }
@@ -140,7 +141,6 @@
 @media (max-width: 370px) {
   .ka-tile { gap: 13px; padding: 18px 14px 13px; }
   .ka-tile > .ka-shell { width: 58px !important; height: 61px !important; }
-  .ka-go { width: 46px; height: 46px; }
 }
 @media (max-height: 700px) { .ka-press { padding-top: 46px; gap: 14px; } .ka-preview { padding: 34px 0 18px; } }
 @media (prefers-reduced-motion: reduce) { .ka-out { animation: k-in var(--fade) linear both; transform: translate(var(--x), var(--y)); } .ka-puts > button[aria-busy] > svg { animation: none; opacity: .5; } .ka-tile, .ka-who, .ka-when > button { transition: none; } }

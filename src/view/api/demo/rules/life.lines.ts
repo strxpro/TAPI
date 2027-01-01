@@ -71,7 +71,7 @@ export const LINES: Partial<Record<Topic, Lines>> = {
   point: { ola: ['Mam Cię na mapie.'], kuba: ['Widzę. Stój tam.'], mati: ['Widzę punkt, znam skrót.'], zosia: ['Mam! Nie ruszaj się.'] },
   won: { ola: ['Wiedziałam, że tak będzie.'], kuba: ['Wiedziałem. Zawsze ja.'], mati: ['No dobra, los tak chciał.'], zosia: ['Ja? Ojej. Dobra!'] },
   drawn: { ola: ['Z losem się nie dyskutuje.', 'Losujemy jeszcze raz? Żartuję.'], kuba: ['Los wie, co robi.', 'Przyjmuję wyrok.'], mati: ['Może być!', 'Uczciwie. Klepnięte.'], zosia: ['Po cichu na to liczyłam.', 'O, fajnie wyszło.'] },
-  crew: { ola: ['O, nowa ekipa. Kto spisuje zasady?'], kuba: ['Jestem. Kiedy pierwsze jedzenie?'], mati: ['Melduję się.'], zosia: ['Hej! Ładnie tu.'] },
+  crew: { ola: ['O, nowa grupa. Kto spisuje zasady?'], kuba: ['Jestem. Kiedy pierwsze jedzenie?'], mati: ['Melduję się.'], zosia: ['Hej! Ładnie tu.'] },
 };
 
 /** What a friend may put under such a message. Left out = nothing. */

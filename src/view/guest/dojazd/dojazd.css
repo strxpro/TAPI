@@ -2,8 +2,10 @@
 .dj-sheet.dj-sheet { background: var(--full); color: var(--onfull); }
 .sheet-lift[data-moves]:has(> .dj-sheet)::before { background: var(--full); }
 .dj { display: flex; flex-direction: column; color: var(--onfull); }
-.dj-head h1 { font: 900 clamp(1.7rem, 8.4vw, 2.35rem)/1 var(--font-head); letter-spacing: -.035em; text-wrap: balance; }
-.dj-head p { display: flex; align-items: baseline; gap: 8px; margin-top: 6px; font-weight: 760; font-size: 1.0625rem; }
+.dj-head { position: relative; }
+.dj-head > .k-x { position: absolute; top: -4px; right: 0; }
+.dj-head h1 { padding-right: 54px; font: 900 clamp(1.7rem, 8.4vw, 2.35rem)/1 var(--font-head); letter-spacing: -.035em; text-wrap: balance; }
+.dj-head p { padding-right: 54px; display: flex; align-items: baseline; gap: 8px; margin-top: 6px; font-weight: 760; font-size: 1.0625rem; }
 .dj-head p > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 820; }
 .dj-head small { font-size: var(--t-small); line-height: 1.2; font-weight: 640; }
 .dj-head p > small { flex: none; }
