@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from './harness.mjs';
 import { call, enter, faults, onScreen, phone } from './admin-kolejka/admin.mjs';
 
@@ -157,4 +158,48 @@ test('A-KOLEJKA-02 W-15 Wstecz przy powodach oddaje kartę, nic nie rozstrzyga',
   await expect(h.page.locator('.aq-why')).toHaveCount(0);
   await expect(h.page.locator('.aq-ask')).toContainText('Usunąć');
   expect(await left(h)).toEqual(before);
+});
+
+/** The films of the demo lie beside the app, as on the site. */
+const films = (url) => {
+  const name = /\/foto\/film\/([\w-]+\.mp4)$/.exec(url)?.[1];
+  return name && { contentType: 'video/mp4', headers: { 'accept-ranges': 'bytes', 'access-control-allow-origin': '*' }, body: readFileSync(new URL(`../../assets/foto/film/${name}`, import.meta.url)) };
+};
+test('A-KOLEJKA-06 zgłoszoną relację z filmem widać całą i z dźwiękiem', { ...phone, network: films }, async (h) => {
+  await enter(h);
+  const row = onScreen(h).locator('.aq-tab, .ap-rows > *').filter({ hasText: /Relacja lokalu/ }).first();
+  await row.scrollIntoViewIfNeeded();
+  await h.wait(300);
+  await h.tap(row);
+  const play = h.page.getByRole('button', { name: 'Obejrzyj film' });
+  await expect(play).toBeVisible();
+  await h.wait(600);
+  await h.tap(play);
+  const film = h.page.locator('.aq-film video');
+  await expect(film).toHaveCount(1);
+  await expect.poll(() => film.evaluate((one) => !one.paused && !one.muted && one.currentTime > 0.2)).toBe(true);
+  // The film closes and the matter is still there, undecided.
+  const before = await left(h);
+  await h.page.keyboard.press('Escape');
+  await expect(film).toHaveCount(0);
+  await expect(play).toBeVisible();
+  expect(await left(h)).toEqual(before);
+});
+
+test('A-KOLEJKA-06 film, który się nie wczytał, mówi o tym i wczytuje się jeszcze raz', { ...phone, network: (url) => (/film/.test(url) && !globalThis.__filmOk ? { status: 404, body: '' } : films(url)) }, async (h) => {
+  globalThis.__filmOk = false;
+  await enter(h);
+  const row = onScreen(h).locator('.aq-tab, .ap-rows > *').filter({ hasText: /Relacja lokalu/ }).first();
+  await row.scrollIntoViewIfNeeded();
+  await h.wait(300);
+  await h.tap(row);
+  await h.wait(900);
+  await h.tap(h.page.getByRole('button', { name: 'Obejrzyj film' }));
+  const again = h.page.getByRole('button', { name: 'Wczytaj jeszcze raz' });
+  await expect(again).toBeVisible();
+  globalThis.__filmOk = true;
+  await h.wait(500);
+  await h.tap(again);
+  await expect(again).toHaveCount(0);
+  await expect.poll(() => h.page.locator('.aq-film video').evaluate((one) => one.currentTime > 0.2)).toBe(true);
 });

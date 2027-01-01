@@ -26,6 +26,7 @@ interface Reported {
   text: string | null;
   photo: ReportCase['photo'];
   voice?: ReportCase['voice'];
+  video?: ReportCase['video'];
   venueId: Id | null;
   /** Who answers for it. */
   personId: Id | null;
@@ -50,7 +51,7 @@ function reported(ctx: Ctx, target: ReportTarget | SocialTarget, id: Id): Report
     }
     case 'story': {
       const row = db.get('stories', id);
-      return row ? { ...nothing, text: row.text.pl || null, photo: row.photo, venueId: row.venueId } : null;
+      return row ? { ...nothing, text: row.text.pl || null, photo: row.photo, video: row.video ?? null, venueId: row.venueId } : null;
     }
     case 'review': {
       const row = db.get('reviews', id);
@@ -110,7 +111,7 @@ function reportCase(ctx: Ctx, matter: QueueRow, first: ReportRow): ReportCase {
   const coupon = [...all].sort(newest((row) => row.at)).flatMap(({ claimId }) => (claimId ? (ctx.db.get('claims', claimId) ?? []) : []))[0];
   return {
     target: isSocial(first.target) ? CLOSEST[first.target] : first.target, social: isSocial(first.target) ? first.target : null,
-    targetId: first.targetId, reason: first.reason, message: first.message, text: what?.text ?? null, photo: what?.photo ?? null, voice: what?.voice ?? null,
+    targetId: first.targetId, reason: first.reason, message: first.message, text: what?.text ?? null, photo: what?.photo ?? null, voice: what?.voice ?? null, video: what?.video ?? null,
     venue: venue ? venueRef(venue) : null, count: Math.max(1, all.length), contacts: emailsOf(all).map(maskEmail),
     claim: coupon ? { title: coupon.title, status: coupon.status, at: coupon.createdAt } : null,
   };

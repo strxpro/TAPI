@@ -2686,6 +2686,8 @@ export interface ReportCase {
   photo: Photo | null;
   /** The reported recording from a conversation or an opened capsule: the admin may play it for as long as the matter is open. */
   voice?: Voice | null;
+  /** The film of a reported story, over its `photo`: the admin watches it for as long as the matter is open. */
+  video?: Film | null;
   venue: VenueRef | null;
   /** How many people reported the same thing. */
   count: number;

@@ -2,12 +2,13 @@ import type { CSSProperties, ReactNode } from 'react';
 import { makeLink, type AdminStandOrder, type BizVenue, type QueueItem, type ReportCase, type VenuePin } from '../../api/contract';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Icon, Photo, PinShape, Text, TextButton, toneFor, Word } from '../../kit';
+import { feel, Icon, Photo, PinShape, Text, TextButton, toneFor, Word } from '../../kit';
 import { Warn as Notice } from '../parts';
 import { CityMap, formatDistance, distanceM, type MapPin } from '../../map';
 import { open } from '../../feel/bridge';
 import { VoiceBubble } from '../../guest/rozmowa/voice';
 import '../../guest/rozmowa/talk.css';
+import { sheets } from '../../shell/app';
 import { Stand3D } from '../../stand';
 import { look, pairOf } from '../../theme';
 import { copy } from './copy';
@@ -76,14 +77,19 @@ function VenueFacts({ venue, similar, warn }: { venue: BizVenue; similar: readon
 
 function Reported({ report }: { report: ReportCase }) {
   const t = useT(copy);
-  const { text, photo, voice, claim } = report;
+  const { text, photo, voice, video, claim } = report;
   /** It speaks about somebody, not about something they wrote: then what the reporter says is all there is to read. */
   const bare = !text && !photo && !voice && (report.target === 'venue' || report.target === 'person');
   const locale = useLocale();
   return (
     <>
       {voice ? <div className="aq-voice" onClick={(event) => event.stopPropagation()}><VoiceBubble id={`report-${report.targetId}`} voice={voice} file={null} /></div> : null}
-      {photo ? <Photo photo={photo} className="aq-photo" radius={12} /> : null}
+      {photo && video ? (
+        <div className="aq-has-film">
+          <Photo photo={photo} className="aq-photo" radius={12} />
+          <button type="button" data-press="" onPointerDown={(event) => (event.stopPropagation(), feel('dotyk'))} onClick={(event) => (event.stopPropagation(), sheets.open('admin-film', { film: video, photo }))}><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M6 3.6v10.8L14.4 9z" fill="currentColor" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /></svg>{t('playFilm')}</button>
+        </div>
+      ) : photo ? <Photo photo={photo} className="aq-photo" radius={12} /> : null}
       {text && !voice ? <blockquote className="aq-quote" data-short={photo ? '' : undefined}>{`„${text}”`}</blockquote> : photo || voice || bare ? null : <Warn>{t('contentGone')}</Warn>}
       {bare && report.message ? <blockquote className="aq-quote">{`„${report.message}”`}</blockquote> : null}
       {claim ? <Text kind="small" className="aq-sub">{t('coupon', { title: claim.title[locale] })}</Text> : null}
