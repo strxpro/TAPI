@@ -102,7 +102,7 @@
 .me-coupon h2 { font: 900 1.4375rem/1.06 var(--font-head); letter-spacing: -.03em; overflow-wrap: anywhere; }
 .me-coupon > p { display: flex; align-items: center; gap: 7px; font-size: 1rem; font-weight: 760; }
 .me-coupon > i { display: block; position: relative; height: 6px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--ink) 14%, transparent); }
-.me-coupon > i::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--ink); transform-origin: 0 50%; transform: scaleX(var(--part)); transition: transform 1s linear; }
+.me-coupon > i::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--ink); transform-origin: 0 50%; transform: scaleX(var(--part)); }
 .me-coupon footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
 .me-coupon footer > b { font: 900 1.5rem/1 var(--font-head); letter-spacing: .05em; }
 .me-coupon footer > .k-button { width: auto; flex: 0 1 auto; }

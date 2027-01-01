@@ -53,7 +53,7 @@ button.ty-points:active { transform: scale(.98); transition-duration: var(--pres
 .ty-tile > small { font-size: 1rem; font-weight: 680; line-height: 1.2; overflow-wrap: anywhere; }
 .ty-tile strong { font-weight: 860; font-variant-numeric: tabular-nums; }
 .ty-thing { margin: auto 0 0 auto; display: flex; align-items: flex-end; justify-content: flex-end; pointer-events: none; }
-.ty-signs { display: flex; gap: 7px; margin: 0 4px 5px 0; }
+.ty-signs { display: flex; gap: 7px; margin: 6px 4px 5px 0; }
 /* A place in the album is a pin, full or still waiting. */
 .ty-place { position: relative; display: grid; place-items: center; padding-bottom: 6px; background: var(--glow); }
 .ty-place > .k-photo { position: absolute; inset: 0; min-height: 0; border-radius: 0; background: none; }
@@ -79,7 +79,8 @@ button.ty-points:active { transform: scale(.98); transition-duration: var(--pres
 .ty-room > header { flex: none; display: flex; align-items: center; gap: 12px; padding: calc(var(--edge-top, 0px) + 10px) 78px 14px 16px; }
 .ty-room-name { flex: 1; min-width: 0; }
 .ty-room-name > * { transform-origin: 0 0; }
-.ty-room-page { flex: 1; min-height: 0; padding: 14px 18px calc(var(--bar-top) + 18px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; border-radius: 30px 30px 0 0; background: var(--paper); color: var(--ink); }
+/* A gradient, not a plain colour: with a plain one Chromium takes the scroller for a full rectangle and paints its round corners black whenever something inside moves. */
+.ty-room-page { flex: 1; min-height: 0; padding: 14px 18px calc(var(--bar-top) + 18px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; border-radius: 30px 30px 0 0; background: linear-gradient(var(--paper), var(--paper)); color: var(--ink); }
 .ty-room-page::-webkit-scrollbar { display: none; }
 
 /* Low phones: less air, the same things. */
