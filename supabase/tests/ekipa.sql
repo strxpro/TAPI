@@ -271,7 +271,8 @@ select pg_temp.refused('złe pytanie', pg_temp.call(null, 'plans.generate', pg_t
 select pg_temp.is('noc bez otwartych miejsc: krótszy plan', jsonb_array_length(pg_temp.call(null, 'plans.generate', pg_temp.get('q') || '{"from":"03:00","to":"03:30"}') -> 'stops'), 0);
 
 create function pg_temp.refs() returns jsonb language sql as $$ select jsonb_agg(jsonb_build_object('type', x #> '{place,type}', 'id', x #> '{place,id}') order by i) from jsonb_array_elements(pg_temp.get('plan') -> 'stops') with ordinality u(x, i) $$;
-select pg_temp.is('policzone od nowa: to samo', pg_temp.call(null, 'plans.fit', jsonb_build_object('request', pg_temp.get('q'), 'stops', pg_temp.refs())), pg_temp.get('plan'));
+-- dlaczego dzień jest krótszy (`short`), wie tylko układanie: miejsca wybrane przez gościa nie mają czego tłumaczyć
+select pg_temp.is('policzone od nowa: to samo', pg_temp.call(null, 'plans.fit', jsonb_build_object('request', pg_temp.get('q'), 'stops', pg_temp.refs())), jsonb_set(pg_temp.get('plan'), '{days,0,short}', 'null'));
 select pg_temp.is('tyle, ile chce gość', (select (x #>> '{place,stayMin}') || ' ' || (x ->> 'leave')::time - (x ->> 'arrive')::time from jsonb_array_elements(pg_temp.call(null, 'plans.fit', jsonb_build_object('request', pg_temp.get('q'), 'stops',
   jsonb_set(pg_temp.refs(), '{0,stayMin}', '35'))) -> 'stops') with ordinality u(x, i) where i = 1), '35 00:35:00');
 select pg_temp.is('zamknięte jest zaznaczone, nie wyrzucone', pg_temp.call(null, 'plans.fit', jsonb_build_object('request', pg_temp.get('q'), 'stops', '[{"type":"venue","id":"ek-8"},{"type":"venue","id":"nie-ma"},{"type":"venue","id":"ek-9"}]'::jsonb)) #>> '{stops,1,warning}', 'closed');

@@ -30,7 +30,7 @@ export function leftOf({ by, until, since }: Pick<PlanState, 'by' | 'until' | 's
   // An older engine does not say when it began: then the usual period that would hold it.
   const total = since ? Math.max(1, Math.round((end - Date.parse(since)) / DAY)) : by === 'trial' ? TRIAL.days : days <= 31 ? 30 : days <= 92 ? 91 : 365;
   const share = Math.min(1, Math.max(0, (end - now) / DAY / total));
-  return { days, total, share, pieces: Math.min(PIECES, Math.ceil(share * PIECES - 1e-6)), soon: days <= SOON };
+  return { days, total, share, pieces: Math.min(PIECES, Math.max(0, Math.ceil(share * PIECES - 1e-6))), soon: days <= SOON };
 }
 
 /** Which day a place on the line means: 0 = the first, 1 = the last. */
