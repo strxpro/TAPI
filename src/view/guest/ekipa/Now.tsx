@@ -27,15 +27,13 @@ export function Now({ person, here, ground, page = false }: { person: Person; he
       <button type="button" className="zn-now-in" data-press="" aria-label={page ? `${where}, ${till}` : `${person.name}, ${where}, ${till}`}
         onClick={(event) => {
           feel('rosnie');
-          if (!page) return openFriend(person.id, pressOf(event, event.currentTarget.querySelector('.zn-now-pins > :first-child') ?? event.currentTarget, `person-${person.id}`));
+          if (!page) return openFriend(person.id, pressOf(event, event.currentTarget.querySelector('.zn-now-who') ?? event.currentTarget, `person-${person.id}`));
           if (venue) router.push('guest.venue', { venueId: venue.id }, pressOf(event, event.currentTarget));
           else router.select('guest.map');
         }}>
         <span className="zn-now-pic">{venue?.cover ? <Photo photo={venue.cover} radius={0} /> : <Icon name="map" size={64} weight={1.6} />}</span>
-        <span className="zn-now-pins">
-          {page ? null : <span data-morph={`person-${person.id}`}><Twarz who={person} size={88} rim /></span>}
-          {told && me ? <span className="k-pop"><Twarz who={me} size={page ? 74 : 62} rim /></span> : null}
-        </span>
+        {page ? null : <span className="zn-now-who" data-morph={`person-${person.id}`}><Twarz who={person} size={88} rim /></span>}
+        {told && me ? <span className="zn-now-me k-pop"><Twarz who={me} size={58} rim /></span> : null}
         <span className="zn-now-say">
           <b>{page ? where : name}</b>
           <small>{page ? till : <><Icon name="pin" size={16} weight={2.6} filled />{where}, {till}</>}</small>

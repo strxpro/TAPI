@@ -2,7 +2,7 @@ import { defineCopy } from '../../i18n/core';
 
 export const copy = defineCopy({
   pl: {
-    stories: 'Relacje', add: 'Dodaj relację', yours: 'Twoja relacja', yoursShort: 'Twoja', storyOf: 'Relacja: {name}', storyOfPlace: 'Relacja lokalu {name}',
+    stories: 'Relacje', add: 'Dodaj relację', addShort: 'Dodaj relację', yours: 'Twoja relacja', yoursShort: 'Twoja', storyOf: 'Relacja: {name}', storyOfPlace: 'Relacja lokalu {name}',
     gone: 'Już zniknęła', goneText: 'Relacje znajomych żyją dobę.', back: 'Wróć', close: 'Zamknij', more: 'Więcej', pageOf: 'Strona: {name}', page: 'Zobacz stronę',
     left: { one: 'jeszcze godzinę', few: 'jeszcze {count} godz.', many: 'jeszcze {count} godz.' },
     views: { one: 'Widziała {count} osoba', few: 'Widziały {count} osoby', many: 'Widziało {count} osób' }, noViews: 'Nikt nie widział', noViewsText: 'Gdy ktoś zajrzy, zobaczysz go tutaj.',
@@ -15,7 +15,7 @@ export const copy = defineCopy({
     cameraOff: 'Aparat jest wyłączony dla TAPI.', libraryOff: 'TAPI nie widzi Twoich zdjęć.', settings: 'Ustawienia', photoBroken: 'Z tym zdjęciem się nie udało. Wybierz inne.',
   },
   en: {
-    stories: 'Stories', add: 'Add a story', yours: 'Your story', yoursShort: 'Yours', storyOf: 'Story: {name}', storyOfPlace: 'Story from {name}',
+    stories: 'Stories', add: 'Add a story', addShort: 'Add a story', yours: 'Your story', yoursShort: 'Yours', storyOf: 'Story: {name}', storyOfPlace: 'Story from {name}',
     gone: 'It’s gone', goneText: 'Friends’ stories last one day.', back: 'Back', close: 'Close', more: 'More', pageOf: 'Page: {name}', page: 'See their page',
     left: { one: '{count} h left', other: '{count} h left' },
     views: { one: 'Seen by {count} person', other: 'Seen by {count} people' }, noViews: 'Nobody yet', noViewsText: 'You’ll see here who had a look.',
@@ -28,7 +28,7 @@ export const copy = defineCopy({
     cameraOff: 'The camera is off for TAPI.', libraryOff: 'TAPI can’t see your photos.', settings: 'Settings', photoBroken: 'That photo didn’t work. Pick another one.',
   },
   it: {
-    stories: 'Storie', add: 'Aggiungi una storia', yours: 'La tua storia', yoursShort: 'La tua', storyOf: 'Storia: {name}', storyOfPlace: 'Storia di {name}',
+    stories: 'Storie', add: 'Aggiungi una storia', addShort: 'Nuova storia', yours: 'La tua storia', yoursShort: 'La tua', storyOf: 'Storia: {name}', storyOfPlace: 'Storia di {name}',
     gone: 'Non c’è più', goneText: 'Le storie degli amici durano un giorno.', back: 'Indietro', close: 'Chiudi', more: 'Altro', pageOf: 'Pagina: {name}', page: 'Vedi la pagina',
     left: { one: 'ancora {count} ora', other: 'ancora {count} ore' },
     views: { one: 'Vista da {count} persona', other: 'Vista da {count} persone' }, noViews: 'Ancora nessuno', noViewsText: 'Qui vedrai chi l’ha guardata.',

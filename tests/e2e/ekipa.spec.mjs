@@ -225,6 +225,45 @@ test('G-EKIPA-03 blokada zdejmuje z listy, odblokowanie jest w tym samym miejscu
   await expect.poll(async () => (await call(h, 'friends.blocked')).value.length).toBe(0);
 });
 
+test('arkusz osoby: Napisz i Idę tam od razu, a usuwanie, blokada i zgłoszenie o jedno dotknięcie dalej', phone, async (h) => {
+  await signIn(h);
+  await crew(h);
+  const { value: here } = await call(h, 'friends.here');
+  await sheet(h, 'crew-person', { personId: here.friends[0].person.id });
+  for (const first of ['Napisz', 'Idę tam', 'Zobacz stronę']) await expect(button(dialog(h), first)).toBeVisible();
+  for (const last of ['Usuń ze znajomych', 'Zablokuj', 'Zgłoś']) await expect(button(dialog(h), last)).toHaveCount(0);
+  await reach(h, button(dialog(h), 'Usuń, zablokuj albo zgłoś'));
+  for (const last of ['Usuń ze znajomych', 'Zablokuj', 'Zgłoś']) await expect(button(dialog(h), last)).toBeVisible();
+});
+
+test('liczba przy zakładce na dole jest sumą liczb w środku', phone, async (h) => {
+  await signIn(h);
+  await crew(h);
+  const inside = (await top(h).locator('.zn-parts .zn-count').allInnerTexts()).reduce((sum, one) => sum + Number(one), 0);
+  expect(inside).toBeGreaterThan(0);
+  const { value: badge } = await call(h, 'friends.badge');
+  expect(badge.talks + badge.asks + (badge.groupAsks ?? 0) + (badge.capsules ?? 0)).toBe(inside);
+  await expect(h.page.locator('nav').getByRole('tab', { name: /Znajomi/ }).or(h.page.locator('nav button', { hasText: 'Znajomi' })).first()).toContainText(String(inside));
+});
+
+test('mały telefon: pusta zakładka i strona osoby pokazują główny guzik bez przewijania', { ...phone, width: 360, height: 640 }, async (h) => {
+  await signIn(h);
+  const { value: here } = await call(h, 'friends.here');
+  const there = new Set(here.friends.map(({ person }) => person.id));
+  const seen = async (what) => {
+    const box = await what.boundingBox();
+    const shelf = await h.page.locator('nav').last().boundingBox();
+    expect(box.y + box.height).toBeLessThanOrEqual(shelf.y + 1);
+  };
+  await show(h, 'guest.friend', { personId: (await friends(h)).find(({ id }) => !there.has(id)).id });
+  await seen(button(top(h), 'Napisz'));
+  await show(h, 'guest.friend', { personId: here.friends[0].person.id });
+  await seen(button(top(h), 'Idę tam'));
+  await signIn(h, other, 'Kasia');
+  await crew(h);
+  await seen(button(top(h), 'Dodaj pierwszą osobę'));
+});
+
 test('strona znajomego: tylko to, co ta osoba pokazuje, i trzy rzeczy do zrobienia razem', phone, async (h) => {
   await signIn(h);
   const { value: here } = await call(h, 'friends.here');

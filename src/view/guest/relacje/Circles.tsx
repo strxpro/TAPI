@@ -27,7 +27,7 @@ export const Circles = memo(function Circles({ active }: { active: boolean }) {
         <button type="button" className="re-ring" data-mine="" data-press="" aria-label={mine ? t('yours') : t('add')} {...barwa({ id: me?.id ?? '' })}
           onClick={(event) => { feel('rosnie'); if (mine) router.push('guest.moment', { personId: mine.person.id }, pressOf(event, event.currentTarget)); else router.push('guest.moment-new', {}, pressOf(event, event.currentTarget)); }}>
           <span className="re-pic" data-round="">{mine ? <Otoczka size={IN} shape="kolo" parts={mine.moments.length} fresh={mine.moments.length} runs={`mine-${mine.moments.at(-1)?.id}`} /> : null}<span className="re-face">{mine ? <Newest ring={mine} /> : <Person name={me?.name ?? ''} id={me?.id ?? ''} avatar={me?.avatar ?? null} size={IN} silent />}</span></span>
-          <b>{t(mine ? 'yoursShort' : 'add')}</b>
+          <b>{t(mine ? 'yoursShort' : 'addShort')}</b>
         </button>
         <button type="button" className="re-plus" data-press="" aria-label={t('add')} onClick={(event) => { feel('rosnie'); router.push('guest.moment-new', {}, pressOf(event, event.currentTarget)); }}><Icon name="plus" size={17} weight={3.2} /></button>
       </li>
