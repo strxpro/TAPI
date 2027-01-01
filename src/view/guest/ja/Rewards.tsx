@@ -49,7 +49,7 @@ function Waiting({ town, onAway }: Where) {
   return (
     <Group title={t('inTown', { town: f.pick(town.name) })}>
       {items.map((offer) => (
-        <Wiersz key={offer.id} picture={offer.photo ?? offer.venue.cover} kind={offer.venue.kind} hue={offer.venue} end={offer.cost ? f.number(offer.cost) : t('free')} label={`${f.pick(offer.title)}, ${offer.venue.name}, ${offer.cost ? f.points(offer.cost) : t('free')}`} sub={<Who venue={offer.venue} />} onPress={() => void show(offer)}>{f.pick(offer.title)}</Wiersz>
+        <Wiersz key={offer.id} picture={offer.photo ?? offer.venue.cover} kind={offer.venue.kind} hue={offer.venue} end={offer.cost ? f.points(offer.cost) : t('free')} label={`${f.pick(offer.title)}, ${offer.venue.name}, ${offer.cost ? f.points(offer.cost) : t('free')}`} sub={<Who venue={offer.venue} />} onPress={() => void show(offer)}>{f.pick(offer.title)}</Wiersz>
       ))}
     </Group>
   );
@@ -73,7 +73,7 @@ function Prize({ offer, balance }: { offer: Offer; balance: number }) {
   const f = useFormat();
   const ready = offer.my.canClaim;
   return (
-    <Wiersz picture={offer.photo ?? offer.venue.cover} kind={offer.venue.kind} hue={offer.venue} dim={!ready} end={offer.cost ? f.number(offer.cost) : t('free')}
+    <Wiersz picture={offer.photo ?? offer.venue.cover} kind={offer.venue.kind} hue={offer.venue} dim={!ready} end={offer.cost ? f.points(offer.cost) : t('free')}
       label={`${f.pick(offer.title)}, ${offer.venue.name}, ${offer.cost ? f.points(offer.cost) : t('free')}${ready ? '' : `, ${t('missing', { points: f.points(offer.cost - balance) })}`}`}
       sub={<Who venue={offer.venue} note={ready ? null : t('missing', { points: f.points(offer.cost - balance) })} />} onPress={() => void show(offer)}>
       {f.pick(offer.title)}
@@ -100,12 +100,12 @@ function Afford({ balance, town, onAway }: Where & { balance: number }) {
   return (
     <>
       {now.length ? (
-        <Group title={town.id === here.id ? t('afford') : t('inTown', { town: f.pick(town.name) })}>
+        <Group title={town.id === here.id ? t('afford') : t('inTown', { town: f.pick(town.name) })} aside={<b className="me-have">{t('youHave', { points: f.points(balance) })}</b>}>
           {(whole ? now : now.slice(0, READY)).map((offer) => <Prize key={offer.id} offer={offer} balance={balance} />)}
           {!whole && now.length > READY ? <TextButton onPress={() => setWhole(true)}>{t('morePrizes', { count: now.length - READY })}</TextButton> : null}
         </Group>
       ) : null}
-      {near.length ? <Group title={t('soon')}>{near.map((offer) => <Prize key={offer.id} offer={offer} balance={balance} />)}</Group> : null}
+      {near.length ? <Group title={t('soon')} {...(!now.length && { aside: <b className="me-have">{t('youHave', { points: f.points(balance) })}</b> })}>{near.map((offer) => <Prize key={offer.id} offer={offer} balance={balance} />)}</Group> : null}
     </>
   );
 }

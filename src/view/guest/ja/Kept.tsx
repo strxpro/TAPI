@@ -1,64 +1,49 @@
-/** „Zapisane”: places, events, collections, followed venues with their news, coupons and plans. A card of the panel and a screen of its own. */
+/** „Zapisane”: places with their collections, events, plans, and followed venues with their news. A card of the panel and a screen of its own. */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { data, useMutation, useQuery, type ApiError } from '../../api';
+import { data, useMutation, useQuery } from '../../api';
 import type { EventCard, FollowedVenue, Me, PlanCard, VenueCard } from '../../api/contract';
 import { useFormat, useLocale, useT, type Format, type T } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Button, Empty, feel, Icon, IconButton, Offline, pressOf, Problem, Rzecz, TextButton, Wait, Wiersz, Wycinek, ZnakLokalu, type IconName } from '../../kit';
+import { Button, Empty, feel, Icon, IconButton, Pasek, pressOf, Rzecz, TextButton, Wiersz, Wycinek, ZnakLokalu } from '../../kit';
 import { cutOf } from '../../kit/okno/picture';
-import { walk } from '../../kit/Pasek';
 import { router, sheets } from '../../shell/app';
 import type { CardProps } from '../../shell/cards';
 import { barwa } from '../../theme';
 import { openEvent, rememberEvents, rememberVenues } from '../miasto/known';
 import { Row, sayWhy } from '../ustawienia/parts';
 import { copy } from './copy';
-import { Coupon } from './Coupon';
 import { Lists } from './Lists';
-import { Going, Outside, Who } from './parts';
+import { Going, Outside, Trouble, Who } from './parts';
 
-type Part = 'places' | 'events' | 'lists' | 'follows' | 'coupons' | 'plans';
-const PARTS = [
-  ['places', 'kPlaces', 'bookmark', 172], ['events', 'kEvents', 'calendar', 318], ['lists', 'kLists', 'box', 250], ['follows', 'kFollows', 'bell', 37], ['coupons', 'kCoupons', 'ticket', 78], ['plans', 'kPlans', 'route', 293],
-] as const satisfies readonly (readonly [Part, string, IconName, number])[];
+type Part = 'places' | 'events' | 'plans' | 'follows';
+const PARTS = [['places', 'kPlaces'], ['events', 'kEvents'], ['plans', 'kPlans'], ['follows', 'kFollows']] as const satisfies readonly (readonly [Part, string])[];
 
 /** Remembered while the app is open. */
 let last: Part = 'places';
 
-export default function KeptCard({ session }: CardProps) {
+export default function KeptCard({ session, part }: CardProps & { part?: Part }) {
   const t = useT(copy);
   const { me } = session;
-  if (!me?.termsAccepted || me.blocked) return <Outside session={session} title={t('savedTitle')} text={t('savedStranger')} reason="save" />;
-  return <>{me.deletion ? <Going deletion={me.deletion} /> : null}<Kept me={me} /></>;
+  if (!me?.termsAccepted || me.blocked) return part === 'plans' ? <Outside session={session} title={t('plansTitle')} text={t('noPlansText')} reason="plan" /> : <Outside session={session} title={t('savedTitle')} text={t('savedStranger')} reason="save" />;
+  return <>{me.deletion ? <Going deletion={me.deletion} /> : null}<Kept me={me} part={part} /></>;
 }
 
-export function Kept({ me }: { me: Me }) {
+function Kept({ me, part }: { me: Me; part: Part | undefined }) {
   const t = useT(copy);
-  const [now, setNow] = useState(last);
+  const [now, setNow] = useState(() => (last = part ?? last));
   const counts = useQuery('profile.counts').data;
   const follows = useQuery('follows.list').data;
-  const count = { places: counts?.savedVenues, events: counts?.savedEvents, lists: counts?.collections, follows: follows?.items.length, coupons: counts?.coupons, plans: counts?.plans };
+  /** Not known yet is not zero. */
+  const count = { places: counts?.savedVenues, events: counts?.savedEvents, plans: counts?.plans, follows: follows?.items.length };
   return (
     <div className="me-card">
-      <div className="me-drawers" role="radiogroup" aria-label={t('saved')} onKeyDown={walk}>
-        {PARTS.map(([id, name, icon, hue]) => (
-          <button key={id} type="button" role="radio" aria-checked={id === now} aria-label={count[id] === undefined ? t(name) : `${t(name)}, ${count[id]}`} tabIndex={id === now ? 0 : -1} data-press="" {...barwa(hue)} onClick={() => { feel('wybor'); setNow((last = id)); }}>
-            <Icon name={icon} size={20} weight={2.4} />{/* Not known yet is not zero. */}<b>{count[id]}</b><span>{t(name)}</span>
-          </button>
-        ))}
-      </div>
+      <Pasek<Part> label={t('saved')} value={now} height={54} onChange={(next) => setNow((last = next))}
+        options={PARTS.map(([id, name]) => ({ id, name: t(name), hue: 293, ...(count[id] !== undefined && { note: String(count[id]), label: `${t(name)}, ${count[id]}` }) }))} />
       <div key={now} className="me-kept k-quick">
-        {now === 'places' ? <Places /> : now === 'events' ? <Events /> : now === 'lists' ? <Lists me={me} /> : now === 'follows' ? <Follows /> : now === 'coupons' ? <Coupons /> : <Plans />}
+        {now === 'places' ? <Places me={me} collections={counts?.collections ?? 0} /> : now === 'events' ? <Events /> : now === 'plans' ? <Plans /> : <Follows />}
       </div>
     </div>
   );
-}
-
-/** Waiting, no network, or a failure, in one place for all the lists. */
-export function Trouble({ list, rows = 3 }: { list: { status: 'loading' | 'error' | 'ready'; error: ApiError | null; refetch(): void }; rows?: number }) {
-  const t = useT(copy);
-  if (list.status === 'loading') return <Wait rows={rows} />;
-  return list.error?.code === 'offline' ? <Offline onAgain={list.refetch} /> : <Problem title={t('savedFailed')} onAgain={list.refetch}>{t('again')}</Problem>;
 }
 
 /** What was taken off stays where it stood, with „Cofnij” in its place, until the list is left. */
@@ -95,7 +80,10 @@ function Gone({ name, onPress }: { name: string; onPress(): void }) {
 
 /* ─────────────────────────────────────────────────────── places and events ── */
 
-function Places() {
+/** The collections were open: coming back from a venue leads to them again. */
+let sorted = false;
+
+function Places({ me, collections }: { me: Me; collections: number }) {
   const f = useFormat();
   const t = useT(copy);
   const words = glossary[useLocale()];
@@ -103,26 +91,33 @@ function Places() {
   const venues = list.data?.venues;
   useEffect(() => { if (venues) rememberVenues(venues); }, [venues]);
   const { all, set } = useShelf<VenueCard>('venue', venues ?? []);
+  const [lists, setLists] = useState(sorted);
+  const show = (next: boolean) => setLists((sorted = next));
+  if (lists) return <Lists me={me} onClose={() => show(false)} />;
   if (list.status !== 'ready') return <Trouble list={list} />;
-  if (!all.length) return <Empty icon="bookmark" title={words.empty.saved.title} next={{ name: words.buttons.findPlaces, onPress: () => router.select('guest.city') }}>{words.empty.saved.body}</Empty>;
+  const shelf = <Row icon="box" hue={293} {...(collections && { value: String(collections) })} onPress={() => show(true)}>{t('kLists')}</Row>;
+  if (!all.length) return <>{collections ? shelf : null}<Empty icon="bookmark" title={words.empty.saved.title} next={{ name: words.buttons.findPlaces, onPress: () => router.select('guest.city') }}>{words.empty.saved.body}</Empty></>;
   return (
-    <div className="me-grid">
-      {all.map(({ card, off }, i) => {
-        if (off) return <Gone key={card.id} name={card.name} onPress={() => void set(card, true, i)} />;
-        const cut = card.visits > 0 ? cutOf(card.cover) : null;
-        return (
-          <div key={card.id} className="me-keep" {...barwa(card)}>
-            <button type="button" data-press="" data-morph={`venue-${card.id}`} onClick={(event) => { feel('dotyk'); router.push('guest.venue', { venueId: card.id }, pressOf(event, event.currentTarget, `venue-${card.id}`)); }}>
-              <span className="me-keep-thing">{cut ? <Wycinek cut={cut} kind={card.kind} size={100} edge /> : <Rzecz picture={card.cover} kind={card.kind} hue={card} size={100} field />}</span>
-              <span className="me-keep-name"><ZnakLokalu venue={card} size={28} /><b>{card.name}</b></span>
-              {card.rating || card.district ? <small className="me-keep-where">{card.rating ? <span><Icon name="star" size={13} weight={2.6} />{card.rating.average.toLocaleString(f.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</span> : null}{card.district ? <span>{card.district}</span> : null}</small> : null}
-              <small data-open={card.open.open || undefined}>{f.open(card.open)}</small>
-            </button>
-            <Off label={t('takeOff', { name: card.name })} onPress={() => void set(card, false, i)} />
-          </div>
-        );
-      })}
-    </div>
+    <>
+      {shelf}
+      <div className="me-grid">
+        {all.map(({ card, off }, i) => {
+          if (off) return <Gone key={card.id} name={card.name} onPress={() => void set(card, true, i)} />;
+          const cut = card.visits > 0 ? cutOf(card.cover) : null;
+          return (
+            <div key={card.id} className="me-keep">
+              <button type="button" data-press="" {...barwa(card)} data-morph={`venue-${card.id}`} onClick={(event) => { feel('dotyk'); router.push('guest.venue', { venueId: card.id }, pressOf(event, event.currentTarget, `venue-${card.id}`)); }}>
+                <span className="me-keep-thing">{cut ? <Wycinek cut={cut} kind={card.kind} size={100} edge /> : <Rzecz picture={card.cover} kind={card.kind} hue={card} size={100} field />}</span>
+                <span className="me-keep-name"><ZnakLokalu venue={card} size={28} /><b>{card.name}</b></span>
+                {card.rating || card.district ? <small className="me-keep-where">{card.rating ? <span><Icon name="star" size={13} weight={2.6} />{card.rating.average.toLocaleString(f.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</span> : null}{card.district ? <span>{card.district}</span> : null}</small> : null}
+                <small data-open={card.open.open || undefined}>{f.open(card.open)}</small>
+              </button>
+              <Off label={t('takeOff', { name: card.name })} onPress={() => void set(card, false, i)} />
+            </div>
+          );
+        })}
+      </div>
+    </>
   );
 }
 
@@ -193,8 +188,8 @@ function Follows() {
     const { venue, news } = one;
     if (off) return <Gone key={venue.id} name={venue.name} onPress={() => void set(one, true, i)} />;
     return (
-      <div key={venue.id} className="me-follow" {...barwa(venue)}>
-        <button type="button" className="me-follow-main" data-press="" onClick={(event) => { feel('dotyk'); rememberVenues([venue]); router.push('guest.venue', { venueId: venue.id }, pressOf(event, event.currentTarget)); }}>
+      <div key={venue.id} className="me-follow">
+        <button type="button" className="me-follow-main" data-press="" {...barwa(venue)} onClick={(event) => { feel('dotyk'); rememberVenues([venue]); router.push('guest.venue', { venueId: venue.id }, pressOf(event, event.currentTarget)); }}>
           <ZnakLokalu venue={venue} size={56} />
           <span><b>{venue.name}</b><small>{news?.isNew ? <i>{t('fresh')}</i> : null}{newsOf(t, f, one)}</small></span>
         </button>
@@ -206,24 +201,9 @@ function Follows() {
   });
 }
 
-/* ──────────────────────────────────────────────────────── coupons and plans ── */
+/* ────────────────────────────────────────────────────────────────── plans ── */
 
-/** `brief`: something else stands above, so nothing at all is said in one line. */
-export function Coupons({ brief = false }: { brief?: boolean }) {
-  const t = useT(copy);
-  const list = useQuery('coupons.mine', { status: 'active' });
-  if (list.status !== 'ready') return <Trouble list={list} rows={2} />;
-  const live = list.data.items.filter(({ expiresAt }) => Date.parse(expiresAt) > data.serverNow());
-  return (
-    <>
-      {live.map((claim) => <Coupon key={claim.id} claim={claim} onOver={list.refetch} />)}
-      {live.length ? null : brief ? <Row icon="plus" hue={62} onPress={() => router.select('guest.tap')} value={t('scan')}>{t('noCoupons')}</Row> : <Empty icon="ticket" title={t('noCoupons')} next={{ name: t('scan'), onPress: () => router.select('guest.tap') }}>{t('noCouponsText')}</Empty>}
-      <Row icon="ticket" hue={78} onPress={(press) => router.push('guest.coupons', {}, press)}>{t('usedCoupons')}</Row>
-    </>
-  );
-}
-
-export function Plans() {
+function Plans() {
   const t = useT(copy);
   const list = useQuery('plans.mine');
   if (list.status !== 'ready') return <Trouble list={list} />;

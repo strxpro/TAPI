@@ -3,13 +3,13 @@ import { expect } from '../harness.mjs';
 
 export const button = (h, name) => h.page.getByRole('button', { name }).last();
 export const toggle = (h, name) => h.page.getByRole('switch', { name }).last();
-/** The panel „Profil”: a board, and rooms its blocks grow into. */
+/** The panel „Profil”: one page with tiles and rows, and the rooms they grow into. */
 export const panel = (h) => h.page.locator('.pan');
-const ROOMS = { Poziom: 'level', Nagrody: 'rewards', Zapisane: 'saved', Kupony: 'coupons', Album: 'album', Plany: 'plans', Nowości: 'news', Ustawienia: 'settings' };
+const ROOMS = { Poziom: 'level', Nagrody: 'rewards', Zapisane: 'saved', 'Kupony i stoliki': 'coupons', Album: 'album', Nowości: 'news', Ustawienia: 'settings' };
 export const rooms = Object.values(ROOMS);
 export const board = (h) => panel(h).locator('.ty');
 export const room = (h) => panel(h).locator('.ty-room');
-/** Back on the board. */
+/** Back on the page of the profile. */
 export async function home(h) {
   if (await room(h).count()) await h.tap(room(h).locator('> header button'));
   await expect(room(h)).toHaveCount(0);
@@ -18,15 +18,18 @@ export async function home(h) {
 export async function go(h, name) {
   const id = ROOMS[name] ?? name;
   await home(h);
-  await h.tap(board(h).locator(`button[data-room=${id}], button:has([data-room=${id}])`).first());
+  const door = board(h).locator(`button[data-room=${id}], button:has([data-room=${id}])`).first();
+  // The page scrolls: a person brings the row out from under the bottom bar as well.
+  await door.evaluate((one) => one.scrollIntoView({ block: 'center' }));
+  await h.tap(door);
   await expect(board(h)).toHaveAttribute('data-open', id);
   await expect.poll(() => room(h).evaluate((one) => one.style.clipPath)).toBe('');
 }
 /** The one way in for somebody without an account. */
-export const signIn = (h) => panel(h).locator('.k-button').filter({ hasText: /^Zaloguj się$/ });
-/** One of the six drawers of „Zapisane”. */
+export const signIn = (h) => panel(h).locator('.k-button').filter({ hasText: /^Załóż konto$/ });
+/** One of the four parts of „Zapisane”. */
 export async function drawer(h, name) {
-  const one = panel(h).locator('.me-drawers').getByRole('radio', { name: new RegExp(`^${name}(,|$)`) });
+  const one = room(h).getByRole('radio', { name: new RegExp(`^${name}(,|$)`) });
   await h.tap(one);
   await expect(one).toHaveAttribute('aria-checked', 'true');
 }

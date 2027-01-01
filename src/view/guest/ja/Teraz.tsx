@@ -1,0 +1,133 @@
+/**
+ * The one thing that matters now, right under the points: a table, a coupon that runs out, the card of the day; for
+ * somebody who has been nowhere yet, where to begin. The soonest stands first. With more of them the row is pulled
+ * sideways, and the dots under it are a button to the next one. Nothing to say: nothing at all.
+ */
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { data, useCountdown, useQuery } from '../../api';
+import type { Booking, Claim } from '../../api/contract';
+import { POINTS } from '../../config/business';
+import { useFormat, useT } from '../../i18n/core';
+import { feel, Icon, pinPath, pressOf, Rzecz, type Press } from '../../kit';
+import { calm } from '../../motion/spring';
+import { router } from '../../shell/app';
+import { afterCalm } from '../../shell/calm';
+import { preload } from '../../shell/routes';
+import { barwa } from '../../theme';
+import { useCard, type CardOfDay } from '../pocztowka/useCard';
+import { copy } from './copy';
+import { useCoupons, useTables } from './mine';
+
+/** Its own entrance goes first. */
+const WAITS_MS = 700;
+const THING = 78;
+
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+interface SlipProps {
+  /** What kind of thing it is. */
+  what: string;
+  big: string;
+  sub: string;
+  morph?: string;
+  picture: ReactNode;
+  onPress(press: Press): void;
+}
+function Slip({ what, big, sub, morph, picture, onPress }: SlipProps) {
+  return (
+    <button type="button" className="ty-slip" data-press="" data-morph={morph} onClick={(event) => { feel('klocek'); onPress(pressOf(event, event.currentTarget, morph)); }}>
+      <span><small>{what}</small><b>{big}</b><i>{sub}</i></span>
+      <span className="ty-slip-thing" aria-hidden="true">{picture}</span>
+    </button>
+  );
+}
+
+function Table({ booking }: { booking: Booking }) {
+  const t = useT(copy);
+  const f = useFormat();
+  const { venue } = booking;
+  return (
+    <Slip what={t(booking.status === 'pending' ? 'nowTableWaits' : 'nowTable')} big={`${capital(f.day(booking.date, { now: data.serverNow() }))}, ${f.time(booking.time)}`} sub={`${venue.name}, ${t('people', { count: booking.party })}`}
+      morph={`booking-${booking.id}`} picture={<Rzecz picture={venue.cover} kind={venue.kind} hue={venue} size={THING} turn={5} />} onPress={(press) => router.push('guest.booking', { bookingId: booking.id }, press)} />
+  );
+}
+
+function Coupon({ claim, onOver }: { claim: Claim; onOver(): void }) {
+  const t = useT(copy);
+  const f = useFormat();
+  const left = useCountdown(claim.expiresAt);
+  const over = left <= 0;
+  useEffect(() => { if (over) onOver(); }, [over, onOver]);
+  return (
+    <Slip what={t('nowCoupon')} big={f.pick(claim.title)} sub={`${claim.venue.name}, ${t('left', { time: f.countdown(left) })}`}
+      morph={`claim-${claim.id}`} picture={<Rzecz picture={claim.venue.cover} kind={claim.venue.kind} hue={claim.venue} size={THING} turn={-5} />} onPress={(press) => router.push('guest.claim', { claimId: claim.id }, press)} />
+  );
+}
+
+/** The card of the last day somewhere. */
+function Postcard({ card: { day, town } }: { card: CardOfDay }) {
+  const t = useT(copy);
+  const f = useFormat();
+  const last = day.stops.at(-1)?.venue;
+  // The screen grows out of this one, so it has to be here before the finger is.
+  useEffect(() => afterCalm(() => void preload('guest.postcard').catch(() => {}), WAITS_MS), []);
+  return (
+    <Slip what={t('nowPostcard')} big={capital(f.day(day.day, { now: data.serverNow() }))} sub={`${f.pick(town.name)}, ${t('places', { count: day.stops.length })}`}
+      morph="postcard" picture={last ? <Rzecz picture={last.cover} kind={last.kind} hue={last} size={THING} turn={-6} /> : null} onPress={(press) => router.push('guest.postcard', {}, press)} />
+  );
+}
+
+const PIN = 66;
+function Start() {
+  const t = useT(copy);
+  return (
+    <Slip what={t('nowStart')} big={t('firstVisit', { points: POINTS.visit + POINTS.firstVisit })} sub={t('firstHow')} onPress={() => router.select('guest.tap')}
+      picture={<span className="ty-start" {...barwa(91)} style={{ width: PIN, height: (PIN * 23) / 22, clipPath: `path('${pinPath(PIN)}')` }}><Icon name="scan" size={30} weight={2.4} /></span>} />
+  );
+}
+
+export function Teraz() {
+  const t = useT(copy);
+  const tables = useTables(true);
+  const coupons = useCoupons(true);
+  const { card } = useCard();
+  const points = useQuery('points.get').data;
+  const soonest = coupons.live && [...coupons.live].sort((a, b) => Date.parse(a.expiresAt) - Date.parse(b.expiresAt))[0];
+  const table = tables.ahead?.[0];
+  const all: { id: string; name: string; at: number; slip: ReactNode }[] = [];
+  if (table) all.push({ id: 'table', name: t('nowTable'), at: Date.parse(table.startsAt), slip: <Table booking={table} /> });
+  if (soonest) all.push({ id: 'coupon', name: t('nowCoupon'), at: Date.parse(soonest.expiresAt), slip: <Coupon claim={soonest} onOver={coupons.list.refetch} /> });
+  all.sort((a, b) => a.at - b.at);
+  if (card) all.push({ id: 'postcard', name: t('nowPostcard'), at: Infinity, slip: <Postcard card={card} /> });
+  if (!all.length && points && !points.visits) all.push({ id: 'start', name: t('nowStart'), at: 0, slip: <Start /> });
+
+  const row = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState(0);
+  const now = Math.min(at, all.length - 1);
+  const see = () => {
+    const el = row.current;
+    const step = (el?.children[1] as HTMLElement | undefined)?.offsetLeft;
+    if (!el || !step) return;
+    const first = (el.children[0] as HTMLElement).offsetLeft;
+    // The last one cannot come all the way to the left edge.
+    const end = el.scrollLeft >= el.scrollWidth - el.clientWidth - 2;
+    const next = end ? all.length - 1 : Math.round(el.scrollLeft / (step - first));
+    if (next === at) return;
+    setAt(next);
+    feel('przeskok');
+  };
+  if (!all.length) return null;
+  const next = all[(now + 1) % all.length]!;
+  const turn = () => {
+    const el = row.current;
+    const to = el?.children[(now + 1) % all.length] as HTMLElement | undefined;
+    if (!el || !to) return;
+    el.scrollTo({ left: to.offsetLeft - (el.children[0] as HTMLElement).offsetLeft, behavior: calm() ? 'instant' : 'smooth' });
+  };
+  return (
+    <section className="ty-now" aria-label={t('now')}>
+      <div ref={row} className="ty-slips" data-more={all.length > 1 || undefined} onScroll={see}>{all.map(({ id, slip }) => <div key={id}>{slip}</div>)}</div>
+      {all.length > 1 ? <button type="button" className="ty-dots" aria-label={t('nextOne', { name: next.name })} onClick={turn}>{all.map(({ id }, i) => <i key={id} data-on={i === now || undefined} />)}</button> : null}
+    </section>
+  );
+}

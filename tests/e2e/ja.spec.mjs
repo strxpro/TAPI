@@ -1,20 +1,23 @@
 import { expect, test } from './harness.mjs';
 import { back, become, board, button, decide, drawer, faults, go, goToMe, home, open, panel, room, rooms, screen, signIn } from './ja/konto.mjs';
 
-test('G-JA-01 nieznajomy widzi całą planszę i jedno wejście, ustawienia działają bez konta', async (h) => {
+test('G-JA-01 bez konta: jedno zdanie, jedno wejście, a nagrody, noc, język i firma działają od razu', async (h) => {
   await goToMe(h);
   await expect(signIn(h)).toHaveCount(1);
   // The rewards of this town are real, and nobody is told he lacks points before he has any.
-  await expect(board(h).getByRole('button', { name: /^Nagrody, \d+/ })).toBeVisible();
+  await expect(board(h).getByRole('button', { name: /^Nagrody \d+ do zdobycia/ })).toBeVisible();
   await go(h, 'Nagrody');
   await expect(room(h).locator('.wiersz').first()).toBeVisible();
   await expect(room(h)).not.toContainText(/brakuje/i);
-  await go(h, 'Poziom');
-  await expect(panel(h).getByRole('heading', { name: /zbierać punkty/ })).toBeVisible();
-  await go(h, 'Zapisane');
-  await expect(panel(h).locator('.me-drawers')).toHaveCount(0);
+  await home(h);
+  // Nothing that needs an account pretends to be here.
+  for (const name of [/^Zapisane/, /^Album/, /^Kupony/]) await expect(board(h).getByRole('button', { name })).toHaveCount(0);
+  await h.tap(board(h).getByRole('switch', { name: 'Noc' }));
+  await expect.poll(() => h.page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark');
+  await expect(board(h).getByRole('switch', { name: 'Noc' })).toBeChecked();
+  await expect(board(h).getByRole('button', { name: /^Mam lokal/ })).toBeVisible();
   await go(h, 'Ustawienia');
-  await expect(panel(h).getByRole('radio', { name: 'Noc' })).toBeVisible();
+  await expect(panel(h).getByRole('radio', { name: 'Italiano' })).toBeVisible();
   await expect(button(h, 'Usuń konto')).toHaveCount(0);
   await expect(button(h, /^Konto i bezpieczeństwo/)).toHaveCount(0);
   await home(h);
@@ -25,21 +28,29 @@ test('G-JA-01 nieznajomy widzi całą planszę i jedno wejście, ustawienia dzia
 // As on a phone: without the history that tests give to the first account.
 test('G-JA-01 nowe konto jest puste, a każda pustka ma jeden następny krok', { sample: false }, async (h) => {
   await become(h, 1);
-  await expect(board(h).getByRole('button', { name: /0 z 12/ })).toBeVisible();
+  await expect(board(h).getByRole('button', { name: /^Album 12 do odkrycia/ })).toBeVisible();
+  // Nothing is ahead and there is no day to put on a postcard, so the one card says where to begin.
+  await expect(board(h).locator('.ty-slip')).toHaveCount(1);
+  await expect(board(h).getByRole('button', { name: /^Zacznij tutaj/ })).toBeVisible();
   await go(h, 'Nagrody');
   await expect(panel(h).getByRole('heading', { name: 'Jeszcze trochę' })).toBeVisible();
   await go(h, 'Zapisane');
-  for (const [name, next] of [['Miejsca', 'Znajdź miejsce'], ['Wydarzenia', 'Zobacz wydarzenia'], ['Kolekcje', 'Nowa kolekcja'], ['Obserwujesz', 'Znajdź miejsca'], ['Kupony', 'Skanuj'], ['Plany', 'Zaplanuj dzień']]) {
+  for (const [name, next] of [['Miejsca', 'Znajdź miejsce'], ['Wydarzenia', 'Zobacz wydarzenia'], ['Plany', 'Zaplanuj dzień'], ['Obserwujesz', 'Znajdź miejsca']]) {
     await drawer(h, name);
     await expect(panel(h).getByRole('button', { name: next, exact: true })).toBeVisible();
   }
+  await go(h, 'Kupony i stoliki');
+  await expect(panel(h).getByRole('button', { name: 'Znajdź miejsca', exact: true })).toBeVisible();
   await go(h, 'Nowości');
   await expect(button(h, 'Co ma przychodzić')).toBeVisible();
+  await home(h);
+  await h.tap(board(h).getByRole('button', { name: /^Zacznij tutaj/ }));
+  await screen(h, 'guest.tap');
 });
 
 test('G-JA-01 punkty: na co stać, album z tym, co znane, poziomy i droga do całej historii', async (h) => {
   await become(h, 0);
-  await expect(board(h).getByRole('button', { name: /7 z 12/ })).toBeVisible();
+  await expect(board(h).getByRole('button', { name: /^Album 7 z 12 miejsc/ })).toBeVisible();
   await go(h, 'Album');
   await expect(room(h).getByRole('button', { name: /, (jeszcze nie)?odkryte$/ })).toHaveCount(12);
   await go(h, 'Nagrody');
@@ -50,8 +61,7 @@ test('G-JA-01 punkty: na co stać, album z tym, co znane, poziomy i droga do ca�
   await expect(h.page.getByRole('dialog').last()).toContainText(name);
   await back(h);
   await go(h, 'Poziom');
-  await h.tap(room(h).getByRole('radio', { name: 'Odkrywca' }));
-  await expect(room(h).getByRole('status').first()).toContainText('10 pkt');
+  await expect(room(h).getByText('Jeszcze 10 punktów i Odkrywca')).toHaveCount(1);
   await open(h, /^Cała historia/);
   await screen(h, 'guest.points');
   await back(h);
@@ -199,8 +209,7 @@ test('W-27 zablokowane konto: powód, własne dane i usunięcie', { sample: fals
   await h.wait(800);
   await decide(h, { blocked: { reason: 'spam', text: 'Trzy razy ta sama reklama w opiniach.', at: '2026-12-20T10:00:00.000Z' } });
   await expect(panel(h).getByText('Trzy razy ta sama reklama')).toBeVisible();
-  await go(h, 'Zapisane');
-  await expect(panel(h).locator('.me-drawers')).toHaveCount(0);
+  await expect(board(h).locator('.ty-tile')).toHaveCount(0);
   await go(h, 'Ustawienia');
   await expect(button(h, 'Usuń konto')).toBeVisible();
   await open(h, /^Kto Cię widzi/);
@@ -230,7 +239,7 @@ test('G-USTAWIENIA-01 usuwanie już ruszyło: odmowa mówi prawdę', { sample: f
 });
 
 test('G-JA-03 kolekcja: nazwa, dwa miejsca, zostaje po zamknięciu, usunięcie da się cofnąć', async (h) => {
-  const lists = async () => { await go(h, 'Zapisane'); await drawer(h, 'Kolekcje'); };
+  const lists = async () => { await go(h, 'Zapisane'); await open(h, /^Kolekcje/); };
   await become(h, 0);
   await lists();
   await open(h, 'Nowa kolekcja');
@@ -273,22 +282,46 @@ test('G-JA-01 pokój łapie się w połowie, wraca na swoje miejsce, a przewijan
   await expect(panel(h)).toBeVisible();
 });
 
-test('G-JA-01 pod kciukiem: noc, język, miejscowość i dzwonek działają bez wchodzenia do ustawień', async (h) => {
-  const night = () => h.page.evaluate(() => document.documentElement.dataset.theme);
+test('G-JA-01 teraz: najbliższa rzecz pierwsza, palec i kropki prowadzą do następnej, każda otwiera swój ekran', async (h) => {
   await become(h, 0);
-  await h.tap(board(h).getByRole('switch', { name: 'Noc' }));
-  await expect.poll(night).toBe('dark');
-  await expect(board(h).getByRole('switch', { name: 'Noc' })).toBeChecked();
-  await h.tap(board(h).getByRole('button', { name: /^Język/ }));
-  await h.tap(board(h).getByRole('radio', { name: 'Italiano' }));
-  await expect(board(h).getByRole('switch', { name: 'Notte' })).toBeChecked();
-  await h.tap(board(h).getByRole('button', { name: /^Località/ }));
-  await expect(h.page.getByRole('dialog').last()).toContainText(/Dove sei/);
-  await h.emit('back', {});
-  await h.wait(700);
-  await h.tap(board(h).getByRole('button', { name: /^Avvisi/ }));
-  await screen(h, 'guest.notifications');
+  const row = board(h).locator('.ty-slips');
+  const slip = (name) => row.getByRole('button', { name });
+  const left = () => row.evaluate((one) => one.scrollLeft);
+  await expect(row.locator('.ty-slip').first()).toContainText('Twój stolik');
+  await expect(slip(/^Kartka z dnia/)).toHaveCount(1);
+  await h.wait(600);
+  await h.tap(board(h).getByRole('button', { name: 'Pokaż następne: Kartka z dnia' }));
+  await expect.poll(left).toBeGreaterThan(200);
+  await expect(board(h).getByRole('button', { name: 'Pokaż następne: Twój stolik' })).toBeVisible();
+  await h.wait(500);
+  const at = await row.boundingBox();
+  await h.drag({ x: 120, y: at.y + 50 }, [220, 0], { ms: 160 });
+  await expect.poll(left).toBeLessThan(5);
+  // A sideways finger turns the row and never the panel.
+  await expect(panel(h)).toBeVisible();
+  await h.wait(500);
+  await h.tap(slip(/^Twój stolik/));
+  await screen(h, 'guest.booking');
   await back(h);
+});
+
+test('G-JA-01 cały Profil bez sieci: żadnych zmyślonych liczb, zdanie zamiast punktów, ustawienia działają', async (h) => {
+  await become(h, 0);
+  // Gone before the app starts, so that nothing at all is known yet.
+  await h.page.addInitScript(() => { globalThis.__tapiFaults = { '*': { code: 'offline' }, 'session.get': {} }; });
+  await h.restart('cold');
+  await goToMe(h);
+  await expect(board(h).getByText('Nie ma sieci. Punkty pokażą się, gdy wróci.')).toBeVisible();
+  await expect(board(h).locator('.ty-tile')).toHaveCount(4);
+  await expect(board(h).locator('.ty-tile small')).toHaveCount(0);
+  await go(h, 'Kupony i stoliki');
+  // One sentence for both lists, and one way to ask again.
+  await expect(room(h).getByRole('button', { name: 'Jeszcze raz' })).toHaveCount(1);
+  await go(h, 'Ustawienia');
+  await expect(panel(h).getByRole('radio', { name: 'Noc' })).toBeVisible();
+  await home(h);
+  await faults(h, {});
+  await expect(board(h).getByRole('button', { name: /^790 punktów/ })).toBeVisible({ timeout: 40_000 });
 });
 
 for (const [width, height, locale, theme, letters] of [[320, 640, 'it', 'light', 'normal'], [360, 740, 'pl', 'dark', 'huge'], [430, 932, 'en', 'light', 'normal']]) {

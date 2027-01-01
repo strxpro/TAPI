@@ -10,14 +10,14 @@ import { router } from '../../shell/app';
 import { barwa } from '../../theme';
 import { sayWhy } from '../ustawienia/parts';
 import { copy } from './copy';
-import { Trouble } from './Kept';
+import { Trouble } from './parts';
 
 const NAME = TEXT.roomName;
 const PIN = { clipPath: `path('${pinPath(64)}')` };
 /** Which one is open. It outlives a visit to a venue from inside of it. */
 let opened: Id | null = null;
 
-export function Lists({ me }: { me: Me }) {
+export function Lists({ me, onClose }: { me: Me; onClose(): void }) {
   const t = useT(copy);
   const list = useQuery('collections.list');
   const save = useMutation('collections.save');
@@ -53,6 +53,7 @@ export function Lists({ me }: { me: Me }) {
   );
   return (
     <>
+      <header className="me-listhead"><IconButton icon="back" label={t('allPlaces')} onPress={onClose} /><div><h2>{t('kLists')}</h2></div></header>
       {stuck ? <p className="u-note" role="status">{t('listsMove')} <TextButton onPress={move}>{t('again')}</TextButton></p> : null}
       {form}
       {!list.data.length && !form ? <Empty icon="box" title={t('noLists')} next={{ name: t('newList'), onPress: () => setName('') }}>{t('noListsText')}</Empty> : (

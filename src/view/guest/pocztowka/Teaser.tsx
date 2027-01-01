@@ -1,4 +1,4 @@
-/** The way to the card of the day: a corner of it that sticks out of something else. Nothing at all when there is no card. */
+/** The way to the card of today: a whole small card beside a button, right after a tap. The profile shows the day in its own way (`ja/Teraz.tsx`). */
 import { useEffect } from 'react';
 import { data } from '../../api';
 import { useFormat, useT } from '../../i18n/core';
@@ -16,32 +16,28 @@ import './teaser.css';
 /** Its own entrance goes first. */
 const WAITS_MS = 700;
 
-/**
- * `pocket`: as wide as its parent, one line of it over the next thing, the rest behind. `small`: a whole small card of today beside a
- * button, right after a tap; its place is kept from the start, so that the button does not move away from under a finger.
- */
-export function Teaser({ look }: { look: 'pocket' | 'small' }) {
+/** Its place is kept from the start, so that the button beside it does not move away from under a finger. */
+export function Teaser(_: { look?: 'small' }) {
   const t = useT(copy);
   const f = useFormat();
   const { card, status } = useCard();
-  const small = look === 'small';
-  const shown = card && (!small || card.day.day === dayOf(data.serverNow())) ? card : null;
+  const shown = card?.day.day === dayOf(data.serverNow()) ? card : null;
   const there = shown !== null;
   // The page grows out of this corner in the colour of the card, so it has to be here before the finger is.
   useEffect(() => { if (there) return afterCalm(() => void preload('guest.postcard').catch(() => {}), WAITS_MS); }, [there]);
-  if (!shown) return small && status !== 'error' ? <span className="pz-peek" data-look={look} /> : null;
+  if (!shown) return status === 'error' ? null : <span className="pz-peek" />;
   const { day, town } = shown;
   const name = f.pick(town.name);
   return (
     <button
-      type="button" className="pz-peek" data-look={look} data-press="" data-theme="light" {...barwa(faceOf(day))}
+      type="button" className="pz-peek" data-press="" data-theme="light" {...barwa(faceOf(day))}
       aria-label={t('open', { town: name, date: f.date(day.day, 'weekday') })}
       onClick={(event) => { feel('klocek'); router.push('guest.postcard', {}, pressOf(event, event.currentTarget, 'postcard')); }}
     >
       <span className="pz-peek-paper">
-        <span className="pz-peek-words"><small>{t('after')}</small>{small ? <Nazwa as="b" max={21} lines={1}>{name}</Nazwa> : <b>{name}</b>}</span>
+        <span className="pz-peek-words"><small>{t('after')}</small><Nazwa as="b" max={21} lines={1}>{name}</Nazwa></span>
         <span className="pz-peek-things" aria-hidden="true">
-          {day.stops.slice(small ? -1 : -3).map(({ venue }, i) => <Rzecz key={venue.id} picture={venue.cover} kind={venue.kind} hue={venue} size={small ? 50 : 38} turn={[-9, 7, -4][i]!} />)}
+          {day.stops.slice(-1).map(({ venue }) => <Rzecz key={venue.id} picture={venue.cover} kind={venue.kind} hue={venue} size={50} turn={-9} />)}
         </span>
       </span>
     </button>

@@ -18,19 +18,6 @@ interface Way {
   /** The name flies from the block to the head of the room. */
   name: { x: number; y: number; scale: number } | null;
 }
-/** Where a curve's handle lies, as in the pin of the logo. */
-const HANDLE = 1 - 0.5523;
-
-/** A box whose four corners are of their own size: an arch, a leaf, a ticket. */
-function cornerPts({ x, y, w, h }: Box, [a, b, c, d]: readonly [number, number, number, number]): Points {
-  const [cx, right, bottom] = [x + w / 2, x + w, y + h];
-  const q = (r: number) => r * HANDLE;
-  return [
-    x, y + a, x, y + q(a), x + q(a), y, cx, y, right - q(b), y, right, y + q(b), right, y + b,
-    right, bottom - c, right, bottom - q(c), right - q(c), bottom, cx, bottom, x + q(d), bottom, x, bottom - q(d), x, bottom - d,
-  ];
-}
-
 export interface RoomProps {
   title: string;
   hue: Barwa;
@@ -62,14 +49,13 @@ export function Room({ title, hue, home, open, instant, onWish, onGone, children
     const block = latest.current.home();
     const at = block?.getBoundingClientRect();
     const place: Box = at ? { x: at.left - all.left, y: at.top - all.top, w: at.width, h: at.height } : { x: all.width / 2 - 24, y: all.height, w: 48, h: 50 };
-    const looks = block && getComputedStyle(block);
-    const round = (value: string | undefined) => Math.min(parseFloat(value ?? '') || 0, place.w / 2, place.h / 2);
-    const from = !looks || block.dataset.shape === 'pin' ? pinPts(place) : cornerPts(place, [round(looks.borderTopLeftRadius), round(looks.borderTopRightRadius), round(looks.borderBottomRightRadius), round(looks.borderBottomLeftRadius)]);
+    const from = !block || block.dataset.shape === 'pin' ? pinPts(place) : boxPts(place, parseFloat(getComputedStyle(block).borderRadius) || 0);
     const to = boxPts({ x: 0, y: 0, w: all.width, h: all.height });
     const path = to.map((v, i) => (i % 2 ? 0 : Math.hypot(from[i]! - v, from[i + 1]! - to[i + 1]!)));
     const most = Math.max(1, ...path);
     const word = el.querySelector<HTMLElement>('.ty-room-name > *');
-    const other = block?.querySelector<HTMLElement>('[data-title]');
+    // A tile holds its name; the sign of a row stands beside it.
+    const other = block?.querySelector<HTMLElement>('[data-title]') ?? block?.closest('button.u-row')?.querySelector<HTMLElement>('b');
     let name: Way['name'] = null;
     if (word && other) {
       const head = page.current?.previousElementSibling as HTMLElement;

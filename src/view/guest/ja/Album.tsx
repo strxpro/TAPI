@@ -37,7 +37,7 @@ export default function Album() {
   const f = useFormat();
   const { town } = useTown();
   const all = useQuery('venues.pins', { town: town.id });
-  // In a town where no venue has joined yet the album holds the places from the list, like the block on the board.
+  // In a town where no venue has joined yet the album holds the places from the list, like the tile of the profile.
   const joined = all.data?.filter((pin) => !pin.listed);
   const pins = joined?.length ? joined : all.data;
   const quarters = useQuery('map.stats', { town: town.id }).data?.my?.quarters;
@@ -50,8 +50,8 @@ export default function Album() {
   const few = Math.max(PAGE - rest.length, Math.min(seen.length, PAGE - 3));
   const shown = whole ? [...seen, ...rest].slice(0, ALBUM) : [...seen.slice(0, few), ...rest].slice(0, PAGE);
   return (
-    <Group title={f.pick(town.name)} aside={<b className="me-of">{t('albumOf', { seen: seen.length, all: pins.length })}</b>}>
-      <p className="me-lead">{rest.length ? t('albumLeft', { count: rest.length }) : t('albumDone')}</p>
+    <Group title={f.pick(town.name)}>
+      <p className="me-lead">{!seen.length ? t('albumNone', { count: pins.length }) : rest.length ? t('albumKnown', { seen: seen.length, count: pins.length }) : t('albumDone')}</p>
       <div className="me-album">{shown.map((pin) => <Slot key={pin.id} pin={pin} />)}</div>
       {!whole && pins.length > PAGE ? <TextButton onPress={() => setWhole(true)}>{t('albumMore')}</TextButton> : null}
       {quarters?.all ? <Row icon="map" hue={195} sub={t('quartersOf', { seen: quarters.seen, count: quarters.all })} onPress={() => router.select('guest.map')}>{t('quarters')}</Row> : null}

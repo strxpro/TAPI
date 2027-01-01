@@ -348,43 +348,19 @@ test('pocztówka: przy ograniczonym ruchu wszystko stoi od razu i nic nie pęka'
   await expect(card(h)).toHaveAttribute('data-side', 'back', { timeout: 300 });
 });
 
-test('pocztówka: wystaje z panelu profilu i wchodzi pod palcem; kto nigdzie nie był, ma sam panel', phone, async (h) => {
+test('pocztówka: czeka w Profilu wśród tego, co teraz, i rośnie pod palcem', phone, async (h) => {
   await become(h, 0);
-  const peek = panel(h).locator('.pz-peek');
-  await expect(peek).toHaveAttribute('aria-label', /Kraków, wtorek, 12 stycznia/);
+  const peek = panel(h).getByRole('button', { name: /^Kartka z dnia/ });
+  await expect(peek).toContainText('Kraków');
   await h.wait(900);
-  // The whole board still stands on one glass of an ordinary phone.
-  const [plans, foot] = [await panel(h).locator('[data-room=plans]').boundingBox(), await panel(h).locator('.ty-foot').boundingBox()];
-  expect(plans.y + plans.height).toBeLessThanOrEqual(foot.y + 1);
+  await h.tap(panel(h).getByRole('button', { name: 'Pokaż następne: Kartka z dnia' }));
+  await h.wait(900);
   await h.tap(peek);
   await expect.poll(() => screenName(h)).toBe('guest.postcard');
   await expect(ways(h)).toBeVisible({ timeout: 6000 });
   await h.emit('back', {});
   await expect.poll(() => screenName(h)).not.toBe('guest.postcard');
 });
-
-for (const [width, height, locale, name] of [[390, 844, 'pl', 'Kartka z dnia'], [360, 640, 'pl', 'Kartka z dnia'], [320, 640, 'it', 'Cartolina']]) {
-  test(`pocztówka: w panelu mówi, czym jest, a „Nagrody” i to, co pod nimi, stoi tam, gdzie bez niej (${width}×${height}, ${locale})`, { ...phone, width, height, locale }, async (h) => {
-    await become(h, 0);
-    const peek = panel(h).locator('.pz-peek');
-    await expect(peek).toBeVisible();
-    await h.wait(900);
-    await expect(peek.locator('small')).toHaveText(name);
-    // All of the letters can be seen, and a finger on them means the card.
-    const { low, first, free, high } = await panel(h).evaluate((page) => {
-      const box = page.querySelector('.pz-peek small').getBoundingClientRect();
-      return {
-        low: box.bottom, first: page.querySelector('[data-cell=rewards] > *').getBoundingClientRect().top,
-        free: [0.04, 0.5, 0.96].every((x) => [0.2, 0.8].every((y) => document.elementFromPoint(box.x + box.width * x, box.y + box.height * y)?.closest('.pz-peek'))),
-        high: page.querySelector('.ty-page').scrollHeight,
-      };
-    });
-    expect(low).toBeLessThanOrEqual(first + 3);
-    expect(free).toBe(true);
-    const without = await panel(h).evaluate((page) => { page.querySelector('.pz-peek').remove(); return page.querySelector('.ty-page').scrollHeight; });
-    expect(Math.abs(high - without)).toBeLessThanOrEqual(3);
-  });
-}
 
 test('pocztówka: po zeskanowaniu czeka obok „Dalej”, z miejscem, w którym się właśnie jest', phone, async (h) => {
   await signIn(h);
