@@ -14,8 +14,8 @@ import './intro.css';
 const KEY = 'shell.intro';
 /** The yellow of the sign. */
 const SUN = 92;
-/** The papers of the city, from outside in: food, sweets, the evening, shops, culture. */
-const WAVES = [37, 355, 293, 232, 150] as const;
+/** The papers of the city, from outside in: food, sweets, the evening, shops, and the sun again. None of them is green. */
+const WAVES = [37, 355, 293, 232, SUN] as const;
 
 function paints(): Paints {
   const sun = tones(SUN).full;
