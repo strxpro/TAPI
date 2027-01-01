@@ -18,6 +18,8 @@ export interface Acts {
   vote(messageId: Id, optionIds: Id[]): void;
   closePoll(messageId: Id): void;
   moveEta(messageId: Id, arriveAt: Iso | null): void;
+  /** „Jednak nie idę”: a word to them, and the card goes away. */
+  never(messageId: Id): void;
   /** Who reacted, who read. */
   who(message: TalkMessage): void;
   again(key: string): void;
@@ -26,7 +28,7 @@ export interface Acts {
 }
 const nothing = () => {};
 /** In a search or a preview a bubble only shows. */
-export const SHOWS: Acts = { talkId: '', pair: false, me: '', people: new Map(), mine: 166, canWrite: false, jump: nothing, look: nothing, vote: nothing, closePoll: nothing, moveEta: nothing, who: nothing, again: nothing, drop: nothing, send: nothing };
+export const SHOWS: Acts = { talkId: '', pair: false, me: '', people: new Map(), mine: 166, canWrite: false, jump: nothing, look: nothing, vote: nothing, closePoll: nothing, moveEta: nothing, never: nothing, who: nothing, again: nothing, drop: nothing, send: nothing };
 export const ActsContext = createContext<Acts>(SHOWS);
 export const useActs = (): Acts => useContext(ActsContext);
 

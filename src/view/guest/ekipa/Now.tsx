@@ -7,6 +7,7 @@ import { router } from '../../shell/app';
 import { barwa } from '../../theme';
 import { Twarz } from '../rozmowa/parts';
 import { dye, openFriend, useComing, writeTo } from './go';
+import { Knows } from './Knows';
 import { firstName } from './parts';
 import { words } from './words';
 
@@ -15,7 +16,8 @@ export function Now({ person, here, ground, page = false }: { person: Person; he
   const t = useT(words);
   const f = useFormat();
   const me = useSession()?.me;
-  const { at, told, act, way } = useComing(person, here);
+  const coming = useComing(person, here);
+  const { told, act, way } = coming;
   const write = useAct(() => writeTo(person.id, here.talkId));
   const { venue } = here;
   const name = firstName(person.name);
@@ -42,7 +44,7 @@ export function Now({ person, here, ground, page = false }: { person: Person; he
       {page ? null : <IconButton icon="chat" look="soft" label={t('writeTo', { name: person.name })} busy={write.state === 'busy'} onPress={() => void write.run()} />}
       <div className="zn-now-do">
         {page ? <div className="zn-two"><Button look="soft" icon="chat" act={write}>{t('write')}</Button>{go}</div> : go}
-        <p role="status">{t(told ? 'theyKnow' : 'theyWillKnow', { name, time: f.time(told ?? at) })}</p>
+        <Knows name={name} coming={coming} />
       </div>
     </article>
   );

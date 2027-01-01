@@ -4,12 +4,13 @@ import type { Id, Talk as TalkData, TalkMention, TalkMessage, TalkPhoto } from '
 import { canForward, isApiError, requireSession, useProblem, useTalk, wordsOf, type ApiError, type LocalDraft, type SendMore, type TalkEvent, type TalkItem } from '../../api';
 import { ROOM, TALK } from '../../config/business';
 import { notify } from '../../feel/bridge';
-import { useFormat, useT } from '../../i18n/core';
+import { tOf, useFormat, useT } from '../../i18n/core';
 import { Empty, feel, Icon, Pasek, say, Wait } from '../../kit';
 import { router, sheets } from '../../shell/app';
 import { useLight } from '../../shell/light';
 import type { ScreenProps } from '../../shell/routes';
 import { barwa } from '../../theme';
+import { coming, forgetTold, moveTold } from '../ekipa/told';
 import { ActsContext, stage, type Acts } from './acts';
 import { Composer, type ComposerHandle } from './Composer';
 import { copy } from './copy';
@@ -147,11 +148,14 @@ function Room({ talk, line, heard, active, entryKey, back, at, first }: { talk: 
   // The server says who is in it again and again. Only a real change may draw every message anew.
   const crowd = talk.people.map(({ id, name, avatar }) => [id, name, JSON.stringify(avatar)].join()).join();
   const people = useMemo(() => new Map(talk.people.map((one) => [one.id, one])), [crowd]);
+  /** Also an hour that was promised on a card outside. */
+  const take = useCallback((id: Id) => remove(id).then((done) => { if (done.ok) forgetTold(id); return done; }), [remove]);
   const acts = useMemo<Acts>(() => ({
     talkId, pair, me, mine, canWrite: talk.can.write, people, jump, look: setShown,
-    vote: (id, optionIds) => settle(vote(id, optionIds)), closePoll: (id) => settle(closePoll(id)), moveEta: (id, arriveAt) => settle(setEta(id, arriveAt)),
+    vote: (id, optionIds) => settle(vote(id, optionIds)), closePoll: (id) => settle(closePoll(id)), moveEta: (id, arriveAt) => settle(setEta(id, arriveAt).then((done) => { if (done.ok) moveTold(id, arriveAt); return done; })),
+    never: (id) => { post({ type: 'text', text: tOf(coming)('neverText') }); settle(take(id)); },
     who: ({ id }) => sheets.open('talk-who', { talkId, messageId: id }), again: resend, drop: (key) => void discard(key), send: post,
-  }), [talkId, pair, me, mine, talk.can.write, people, jump, vote, closePoll, setEta, resend, discard, post, settle]);
+  }), [talkId, pair, me, mine, talk.can.write, people, jump, vote, closePoll, setEta, take, resend, discard, post, settle]);
 
   const answer = useCallback((item: TalkItem) => {
     setEdited(null);
@@ -190,7 +194,7 @@ function Room({ talk, line, heard, active, entryKey, back, at, first }: { talk: 
       ...(talk.can.write && !gone ? [{ id: 'pin', name: t(talk.pin?.id === id ? 'unpin' : 'pin'), sign: <Glyph name="thumbtack" size={23} />, run: () => settle(change('talks.pin', { messageId: talk.pin?.id === id ? null : id })) }] : []),
       ...(own && !gone && (content.type === 'text' || content.type === 'photo') && young ? [{ id: 'edit', name: t('edit'), sign: icon('edit'), run: () => { setReply(null); setEdited(message); } }] : []),
       { id: 'more', name: t('more'), sign: icon('info'), run: () => sheets.open('talk-who', { talkId, messageId: id }) },
-      ...(own && !gone ? [{ id: 'remove', name: t('remove'), sure: t('removeSure'), sign: icon('trash'), run: () => settle(remove(id)) }] : []),
+      ...(own && !gone ? [{ id: 'remove', name: t('remove'), sure: t('removeSure'), sign: icon('trash'), run: () => settle(take(id)) }] : []),
     ];
   };
 

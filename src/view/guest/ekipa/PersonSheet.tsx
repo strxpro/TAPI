@@ -8,6 +8,7 @@ import type { SheetProps } from '../../shell/sheets';
 import { copy } from './copy';
 import type { HereNow, Person as Somebody } from '../../api/contract';
 import { openFriend, useComing, writeTo } from './go';
+import { Knows } from './Knows';
 import { Ask, firstName, Gap, Refusal, serverNow, Trouble, useWords } from './parts';
 import { words } from './words';
 import './ekipa.css';
@@ -98,12 +99,11 @@ function Together({ person, here, onLeave }: { person: Somebody; here: HereNow |
 }
 function Come({ person, here }: { person: Somebody; here: HereNow }) {
   const n = useT(words);
-  const f = useFormat();
-  const { at, told, act, way } = useComing(person, here);
+  const coming = useComing(person, here);
   return (
     <>
-      {told ? <Button icon="route" onPress={way}>{n('showWay')}</Button> : <Button icon="walk" act={act}>{n('goThere')}</Button>}
-      <p role="status">{n(told ? 'theyKnow' : 'theyWillKnow', { name: firstName(person.name), time: f.time(told ?? at) })}</p>
+      {coming.told ? <Button icon="route" onPress={coming.way}>{n('showWay')}</Button> : <Button icon="walk" act={coming.act}>{n('goThere')}</Button>}
+      <Knows name={firstName(person.name)} coming={coming} />
     </>
   );
 }

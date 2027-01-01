@@ -172,6 +172,7 @@ button.t-older { border-radius: 22px; background: var(--surf); }
 .t-road > .t-pin { position: absolute; z-index: 1; left: 0; bottom: 5px; }
 .t-road > i { position: absolute; z-index: 1; right: 0; bottom: 0; width: 11px; height: 11px; border-radius: 50%; background: var(--ink); }
 .t-venue { width: 100%; margin-top: 10px; padding: 8px 10px; border-radius: 16px; background: var(--pale); color: inherit; text-align: left; }
+.t-eta > .k-textbutton { align-self: center; margin-bottom: -8px; }
 .t-do { display: flex; gap: 8px; margin-top: 12px; }
 .t-do button { flex: 1; min-height: 44px; text-align: center; border-radius: 16px; background: var(--pale); color: inherit; font-weight: 800; font-size: var(--t-body); }
 .t-do button[data-main] { background: var(--ink); color: var(--surf); }

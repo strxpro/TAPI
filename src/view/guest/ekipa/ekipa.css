@@ -74,7 +74,9 @@
 .zn-now-say > small > svg { display: inline; vertical-align: -2px; margin-right: 3px; }
 .zn-now > .k-iconbutton { position: absolute; right: 13px; top: calc(clamp(104px, 17vh, 150px) + 11px); }
 .zn-now-do { display: flex; flex-direction: column; gap: 8px; padding: 6px 13px 13px; }
-.zn-now-do > p { font-size: var(--t-small); font-weight: 680; line-height: 1.2; text-align: center; text-wrap: balance; }
+p.zn-knows { font-size: var(--t-small); font-weight: 680; line-height: 1.2; text-align: center; text-wrap: balance; }
+div.zn-knows { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 14px; margin: -2px 2px -7px 4px; }
+.zn-knows > p { display: flex; align-items: center; gap: 6px; font-size: 1rem; font-weight: 800; line-height: 1.2; }
 .zn-now[data-page] .zn-now-pic { height: clamp(92px, 13vh, 116px); }
 @media (max-height: 720px) { .zn-now[data-page] .zn-now-pic { display: none; } }
 .zn-now[data-page] .zn-now-in { grid-template-columns: minmax(0, 1fr); }
@@ -269,7 +271,7 @@
 .zn-sheetwho p { font-weight: 640; color: var(--sub); line-height: 1.3; margin-top: 3px; }
 .zn-sheetwho[data-big] { flex-direction: column; gap: 10px; padding-top: 4px; text-align: center; }
 .zn-sheetwho p[data-now] { display: flex; align-items: center; justify-content: center; gap: 4px; color: inherit; font-weight: 780; }
-.zn-two > p { grid-column: 1 / -1; font-size: var(--t-small); font-weight: 660; text-align: center; }
+.zn-two > .zn-knows { grid-column: 1 / -1; }
 .zn-two > .k-button:only-child { grid-column: 1 / -1; }
 @media (max-width: 370px) {
   .zn-card { gap: 10px; padding: 11px; }

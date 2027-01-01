@@ -1,51 +1,35 @@
 /** Friends who said „Jestem tu” in this very place. One touch tells them when I come. Nobody is measured or followed: they said it themselves. */
-import { useRef } from 'react';
-import { data, minutesOnFoot, useQuery, useSession } from '../../api';
+import { data, useQuery, useSession } from '../../api';
 import type { FriendHere, Id } from '../../api/contract';
 import { useFormat, useT } from '../../i18n/core';
-import { Button, Person, useAct } from '../../kit';
+import { Button, Person, TextButton } from '../../kit';
+import { useComing } from '../ekipa/go';
+import { coming as comingCopy } from '../ekipa/told';
 import { copy } from './copy';
-import { first, screenOf } from './InviteCrew';
-import { useMetres } from './parts';
+import { first } from './InviteCrew';
 
 const MOST = 3;
-const MINUTE = 60_000;
-/** When the phone does not say how far it is, and farther than anybody walks. */
-const USUAL = { min: 30, walk: 45 } as const;
 
-export function Here({ venue }: { venue: { id: Id; lat: number; lng: number; distanceM?: number | null } }) {
+export function Here({ venue }: { venue: { id: Id } }) {
   const signedIn = Boolean(useSession()?.me);
   const found = useQuery('friends.here', {}, { enabled: signedIn }).data?.friends ?? [];
-  const metres = useMetres(venue);
   const now = data.serverNow();
   const people = found.filter((one) => one.venue?.id === venue.id && Date.parse(one.until) > now).slice(0, MOST);
-  if (!people.length) return null;
-  const walk = metres === null ? USUAL.min : minutesOnFoot(metres);
-  const on = walk > USUAL.walk ? USUAL.min : walk;
-  // To the next full five minutes: „Będę o 14:20”, not 14:17.
-  const arrive = Math.ceil((now + on * MINUTE) / (5 * MINUTE)) * 5 * MINUTE;
-  return <div className="l-here">{people.map((one) => <One key={one.person.id} friend={one} arrive={arrive} />)}</div>;
+  return people.length ? <div className="l-here">{people.map((one) => <One key={one.person.id} friend={one} />)}</div> : null;
 }
 
-function One({ friend: { person, since }, arrive }: { friend: FriendHere; arrive: number }) {
+function One({ friend }: { friend: FriendHere }) {
   const t = useT(copy);
+  const c = useT(comingCopy);
   const f = useFormat();
-  const talk = useRef<Id | null>(null);
-  // The hour that was sent stays on the button while the clock goes on.
-  const said = useRef(arrive);
-  const come = useAct(async () => {
-    said.current = arrive;
-    const done = await data.write('friends.comeOver', { personId: person.id, arriveAt: new Date(arrive).toISOString() }, { reason: 'crew' });
-    if (done.ok) talk.current = done.value.talkId;
-    return done;
-  }, { back: false });
-  const sent = come.state === 'done';
-  const open = () => talk.current && screenOf({ id: talk.current, evening: false })?.();
+  const { person, since } = friend;
+  const { at, told, act, never } = useComing(person, friend);
+  const name = first(person.name);
   return (
     <div>
       <Person name={person.name} id={person.id} avatar={person.avatar} size={48} silent />
-      <span className="l-here-who"><b>{t('hereNow', { name: first(person.name) })}</b><small>{sent ? t('hereTold', { time: f.time(new Date(said.current).toISOString()) }) : t('hereSince', { time: f.time(since) })}</small></span>
-      {sent ? <Button size="small" look="soft" icon="check" onPress={open}>{t('goGiven')}</Button> : <Button size="small" act={come}>{t('hereCome', { time: f.time(new Date(arrive).toISOString()) })}</Button>}
+      <span className="l-here-who"><b>{t('hereNow', { name })}</b><small role="status">{!told ? t('hereSince', { time: f.time(since) }) : told.at ? c('knows', { name, time: f.time(told.at) }) : c('knowsHere', { name })}</small></span>
+      {!told ? <Button size="small" act={act}>{t('hereCome', { time: f.time(at) })}</Button> : told.at ? <TextButton disabled={never.state === 'busy'} onPress={() => void never.run()}>{never.words ?? c('never')}</TextButton> : null}
     </div>
   );
 }

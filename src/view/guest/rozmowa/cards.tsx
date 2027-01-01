@@ -4,10 +4,11 @@ import type { BookingRef, EventRef, Id, OfferRef, Person as Somebody, PlanCard, 
 import { useCountdown } from '../../api';
 import { STICKERS } from '../../config/business';
 import { useFormat, useT } from '../../i18n/core';
-import { feel, Icon, Kafel, PodpisLokalu, Wycinek, ZnakLokalu, pressOf } from '../../kit';
+import { feel, Icon, Kafel, PodpisLokalu, Wycinek, ZnakLokalu, pressOf, TextButton } from '../../kit';
 import { onDraw, Spring, SPRINGS, wake } from '../../motion';
 import { router, sheets } from '../../shell/app';
 import { barwa } from '../../theme';
+import { coming } from '../ekipa/told';
 import { useActs } from './acts';
 import { copy } from './copy';
 import { STICKER_ART } from './look';
@@ -81,9 +82,12 @@ export function BookingTile({ booking }: { booking: BookingRef }) {
 
 /* ─────────────────────────────────────────────────────── time and place ── */
 
+/** So long after the promised hour nobody is on the way any more. */
+const ON_THE_WAY_MS = 60 * 60_000;
 /** „Będę o”. The pin of the person walks along the line as the minutes go; „Jestem” sets it down at the end. */
 export function EtaCard({ messageId, at, eta, author, me }: { messageId: Id; at: string; eta: TalkEta; author: Somebody; me: boolean }) {
   const t = useT(copy);
+  const c = useT(coming);
   const f = useFormat();
   const acts = useActs();
   const left = useCountdown(eta.arrivedAt ? null : eta.arriveAt);
@@ -115,11 +119,14 @@ export function EtaCard({ messageId, at, eta, author, me }: { messageId: Id; at:
       <span className="t-road" ref={setRoad} aria-hidden="true"><Twarz who={author} size={30} rim /><i /></span>
       <small>{[eta.arrivedAt ? null : later ? t('etaLate', { time }) : t('etaAt', { time }), eta.moved && !eta.arrivedAt ? t('etaMoved') : null].filter(Boolean).join(', ')}</small>
       {eta.venue ? <VenueLine venue={eta.venue} /> : null}
-      {me && !eta.arrivedAt && acts.canWrite ? (
+      {me && !eta.arrivedAt && acts.canWrite && serverNow() - Date.parse(eta.arriveAt) < ON_THE_WAY_MS ? (
+        <>
         <div className="t-do">
           <button type="button" data-press="" onClick={() => { feel('klocek'); acts.moveEta(messageId, new Date(Math.max(Date.parse(eta.arriveAt), serverNow()) + 5 * 60_000).toISOString()); }}>{t('plusFive')}</button>
           <button type="button" data-press="" data-main="" onClick={() => { feel('stempel'); acts.moveEta(messageId, null); }}>{t('imThere')}</button>
         </div>
+        <TextButton onPress={() => acts.never(messageId)}>{c('never')}</TextButton>
+        </>
       ) : null}
     </div>
   );

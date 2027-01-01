@@ -186,7 +186,7 @@ test('G-MAPA-03 filtry z arkusza liczą się od razu i można je zdjąć jednym 
   await expect(button(h, 'Filtry, włączone: 1').first()).toBeVisible();
 });
 
-test('G-MAPA-06 kierunek na mapie: pasek „Idę do” i powrót do miejsc', phone, async (h) => {
+test('G-MAPA-06 kierunek na mapie: pasek „W drodze” i powrót do miejsc', phone, async (h) => {
   await h.page.waitForFunction(() => Boolean(window.data?.engine));
   const [pin] = await pins(h);
   await choose(h, pin.id);

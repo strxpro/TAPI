@@ -83,7 +83,12 @@
 .dj-come { width: 100%; min-height: 50px; margin: 4px 0 9px; padding: 6px 16px; display: flex; align-items: center; justify-content: center; gap: 9px; border-radius: 25px; background: var(--glow); color: var(--ink); transition: scale var(--press) var(--ease); }
 .dj-come b { font-size: 1.0625rem; line-height: 1.15; font-weight: 820; letter-spacing: -.02em; }
 .dj-come:active { scale: .97; }
-.dj-come[data-state=busy] { opacity: .6; }
+.dj-come[data-state=busy], .dj-told > button:disabled { opacity: .6; }
+/* They know the hour: said, not asked again. Another way of going may still move it. */
+.dj-told { min-height: 50px; margin: 4px 0 9px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 12px; }
+.dj-told > p { display: flex; align-items: center; gap: 7px; font-size: 1.0625rem; line-height: 1.15; font-weight: 820; letter-spacing: -.02em; }
+.dj-told > button { min-height: 44px; padding: 0 16px; border-radius: 22px; background: var(--glow); color: var(--ink); font-size: 1rem; font-weight: 800; transition: scale var(--press) var(--ease); }
+.dj-told > button:active { scale: .96; }
 @media (max-height: 700px) {
   .dj-head h1 { font-size: 1.6rem; }
   .dj-head p { margin-top: 2px; }

@@ -13,6 +13,8 @@ import { onDraw, Spring, SPRINGS, useDrag } from '../../motion';
 import type { Rect } from '../../shell/router';
 import type { SheetProps } from '../../shell/sheets';
 import { barwa, hueFor, paint } from '../../theme';
+import { roundUp } from '../ekipa/go';
+import { coming, tell, useTold } from '../ekipa/told';
 import { startGoing } from '../mapa/going';
 import { inTown } from '../mapa/places';
 import { appsHere, lastApp, openMaps, type MapsApp } from './apps';
@@ -35,6 +37,7 @@ const FALL = 240;
 export default function Jak({ params, active, close }: SheetProps<'way'>) {
   const { lat, lng, name, distanceM, person } = params;
   const t = useT(copy);
+  const c = useT(coming);
   const f = useFormat();
   const { town } = useTown();
   const here = inTown(params, town);
@@ -115,12 +118,16 @@ export default function Jak({ params, active, close }: SheetProps<'way'>) {
   };
   const things = useRef<Partial<Record<Travel, ThingHandle>>>({});
 
+  /** Somebody who said „Jestem tu”: they hear one hour from me, the same one on every card. */
+  const friend = useQuery('friends.here', {}, { enabled: person !== undefined }).data?.friends.find((one) => one.person.id === person?.id);
+  const told = useTold(friend?.messageId);
+  const hour = time === null ? null : roundUp(data.serverNow() + time * MINUTE);
   const come = useAct(async () => {
-    if (!person || !there) return false;
-    const done = await data.write('friends.comeOver', { personId: person.id, arriveAt: there }, { reason: 'crew' });
+    if (!friend || !hour) return false;
+    const done = await tell(friend, hour);
     if (done.ok) feel('poszlo');
     return done;
-  }, { back: false, done: person ? t('told', { name: person.name }) : '' });
+  }, { back: 0 });
 
   const why = !here || (legs && found.state === 'far') ? t('farWhy') : travel === 'car' ? t('carWhy') : travel === 'tram' ? t('tramWhy') : null;
   return (
@@ -152,8 +159,13 @@ export default function Jak({ params, active, close }: SheetProps<'way'>) {
           );
         })}
       </div>
-      {person && there && !why ? (
-        <button type="button" className="dj-come" data-press="" data-state={come.state} disabled={come.state === 'busy'} onClick={() => void come.run()}><Icon name={come.state === 'done' ? 'check' : 'walk'} size={20} weight={2.4} /><b>{come.words ?? t('comeOver', { time: f.time(there) })}</b></button>
+      {friend && person && told ? (
+        <div className="dj-told">
+          <p role="status"><Icon name="check" size={19} weight={3} />{told.at ? c('knows', { name: person.name, time: f.time(told.at) }) : c('knowsHere', { name: person.name })}</p>
+          {told.at && hour && hour !== told.at && !why ? <button type="button" data-press="" disabled={come.state === 'busy'} onClick={() => void come.run()}>{come.words ?? c('move', { time: f.time(hour) })}</button> : null}
+        </div>
+      ) : friend && hour && !why ? (
+        <button type="button" className="dj-come" data-press="" data-state={come.state} disabled={come.state === 'busy'} onClick={() => void come.run()}><Icon name="chat" size={20} weight={2.4} /><b>{come.words ?? c('tell', { time: f.time(hour) })}</b></button>
       ) : <p className="dj-say" role="status" data-why={why ? '' : undefined}>{why ?? (there ? t('aboutAt', { count: time!, time: f.time(there) }) : found.state === 'opening' ? t('opening') : '')}</p>}
       {choosing ? (
         <div className="dj-apps" role="group" aria-label={t('openIn')}>

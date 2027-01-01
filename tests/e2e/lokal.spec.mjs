@@ -282,7 +282,7 @@ test('znajomy, który tu jest: jedno dotknięcie mówi mu, o której będę, i n
   await h.page.evaluate(() => [...document.querySelectorAll('.layer:not([data-away]) .k-view')].at(-1).scrollBy(0, 160));
   await h.wait(300);
   await h.tap(top(h).locator('.l-here').getByRole('button', { name: /Będę\s+o\s+14:/ }));
-  await expect(top(h).locator('.l-here')).toContainText(/Widzicie się\s+o\s+14:\d\d/);
+  await expect(top(h).locator('.l-here')).toContainText(/ wie: 14:\d\d/);
   const said = (await call(h, 'talks.messages', { talkId: there[0].talkId })).value.items.filter((one) => one.content.type === 'eta');
   expect(said).toHaveLength(1);
   await venue(h, 'v-mlask');

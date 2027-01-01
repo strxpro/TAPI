@@ -125,15 +125,15 @@ test('z lokalizacją: idzie razem ze mną, liczy nową trasę i kończy się pod
   await expect.poll(() => screenName(h)).toBe('guest.tap');
 });
 
-test('do znajomego: jego twarz w pinezce i „Idę do Ciebie” jednym ruchem', phone, async (h) => {
+test('do znajomego: jego twarz w pinezce i „Daj znać” jednym ruchem', phone, async (h) => {
   await signIn(h);
   const { value } = await call(h, 'friends.here');
   const [one] = value.friends;
   await sheet(h, 'way', { lat: one.lat, lng: one.lng, name: one.venue?.name ?? 'Na mapie', distanceM: null, person: { id: one.person.id, name: one.person.name } });
   await h.wait(700);
   await expect(way(h).locator('.dj-goal .k-person')).toBeVisible();
-  await h.tap(way(h).getByRole('button', { name: /^Idę do Ciebie, będę o \d+:\d\d$/ }));
-  await expect(way(h).getByText(`${one.person.name} już wie`)).toBeVisible();
+  await h.tap(way(h).getByRole('button', { name: /^Daj znać: będę o \d+:\d\d$/ }));
+  await expect(way(h).getByRole('status')).toContainText(new RegExp(`^${one.person.name} wie: \\d+:\\d\\d$`));
 });
 
 test('mały telefon, duże litery i mniej ruchu: oba pola pod palcem', { ...phone, width: 360, height: 640, locale: 'it', reducedMotion: true, safeArea: { top: 24, bottom: 0 } }, async (h) => {

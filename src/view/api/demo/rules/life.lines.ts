@@ -89,7 +89,7 @@ export const TOPIC_OF_STICKER: Record<StickerKey, Topic> = {
 const TOPICS: readonly [Topic, RegExp][] = [
   ['night', /\b(dobranoc|kolorowych|good ?night|buonanotte)\b/],
   ['late', /\b(spozni\w*|spoznien\w*|bede pozniej|korek|korku|korki|uciekl mi|late)\b/],
-  ['cannot', /\b(nie moge|nie dam rady|nie wyrobie|odpadam|nie ide|nie bedzie mnie|chor[ya]|can ?not|can.?t)\b/],
+  ['cannot', /\b(nie moge|nie dam rady|nie wyrobie|odpadam|nie ide|nie bedzie mnie|chor[ya]|can ?not|can.?t|non ce la faccio)\b/],
   ['thanks', /\b(dzieki|dziekuje|dzieks|dzienks|thx|thanks|grazie)\b/],
   ['where', /\b(gdzie|dokad|jakie miejsce|jakis lokal|where|dove)\b/],
   ['when', /\b(kiedy|o ktorej|ktorego|ktory dzien|when|quando)\b/],

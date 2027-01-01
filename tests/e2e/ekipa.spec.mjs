@@ -73,12 +73,51 @@ test('G-EKIPA-08 „Idę tam” mówi znajomemu, kiedy będę, i zamienia się w
   const card = top(h).locator('.zn-now').first();
   await expect(card.getByRole('status')).toContainText(/dowie się, że będziesz o\s\d{1,2}:\d{2}/);
   await h.tap(button(card, 'Idę tam'));
-  await expect(card.getByRole('status')).toContainText(/ wie, że będziesz o\s\d{1,2}:\d{2}/);
+  await expect(card.getByRole('status')).toContainText(/ wie: \d{1,2}:\d{2}/);
   const { value } = await call(h, 'talks.messages', { talkId: here.friends[0].talkId });
   expect((value.messages ?? value.items).some(({ me, content }) => me && content.type === 'eta')).toBe(true);
   await h.wait(500);
   await h.tap(button(card, 'Pokaż drogę'));
   await expect(dialog(h)).toHaveAttribute('data-sheet', 'way');
+});
+
+test('jedna godzina wszędzie: zmieniona w drodze zmienia się na karcie i w rozmowie, a „Jednak nie idę” ją odwołuje', phone, async (h) => {
+  await signIn(h);
+  await crew(h);
+  const { value: here } = await call(h, 'friends.here');
+  const [{ talkId, person }] = here.friends;
+  const etas = async () => (await call(h, 'talks.messages', { talkId })).value.items.filter(({ me, content }) => me && content.type === 'eta');
+  const card = top(h).locator('.zn-now').first();
+  await h.tap(button(card, 'Idę tam'));
+  const first = (await card.getByRole('status').innerText()).match(/\d{1,2}:\d{2}/)[0];
+  await h.wait(500);
+  await h.tap(button(card, 'Pokaż drogę'));
+  const way = h.page.locator('[data-sheet=way]');
+  await expect(way.getByRole('status')).toContainText(`wie: ${first}`);
+  const move = way.getByRole('button', { name: /^Zmień na \d{1,2}:\d{2}$/ });
+  const second = (await move.innerText()).match(/\d{1,2}:\d{2}/)[0];
+  expect(second).not.toBe(first);
+  await h.wait(500);
+  await h.tap(move);
+  await expect(way.getByRole('status')).toContainText(`wie: ${second}`);
+  await expect(move).toHaveCount(0);
+  expect(await etas()).toHaveLength(1);
+  await h.page.evaluate(() => window.router.back());
+  await h.wait(600);
+  await expect(card.getByRole('status')).toContainText(`wie: ${second}`);
+  await h.tap(button(card, 'Jednak nie idę'));
+  await expect(button(card, 'Idę tam')).toBeVisible();
+  await expect.poll(async () => (await etas()).length).toBe(0);
+  const last = (await call(h, 'talks.messages', { talkId })).value.items.filter(({ me }) => me).sort((a, b) => a.no - b.no).at(-1);
+  expect(last.content).toMatchObject({ type: 'text', text: 'Jednak nie dam rady.' });
+  // The same way out from the conversation itself.
+  await h.wait(3500);
+  await h.tap(button(card, 'Idę tam'));
+  await show(h, 'guest.talk', { talkId });
+  await h.tap(button(top(h), 'Jednak nie idę'));
+  await expect.poll(async () => (await etas()).length).toBe(0);
+  await crew(h);
+  await expect(button(top(h).locator('.zn-now', { hasText: person.name.split(' ')[0] }), 'Idę tam')).toBeVisible();
 });
 
 test('dymek przy osobie otwiera rozmowę, a cały wiersz jej stronę', phone, async (h) => {
