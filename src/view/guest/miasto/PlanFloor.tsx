@@ -10,6 +10,7 @@ import { storage } from '../../feel/bridge';
 import { useFormat, useT } from '../../i18n/core';
 import { router } from '../../shell/app';
 import { barwa } from '../../theme';
+import { isPlenty } from '../plan/days';
 import type { City } from './data';
 import { Knob } from './Knob';
 import { draftOf } from './plans';
@@ -75,6 +76,8 @@ export const PlanFloor = memo(function PlanFloor({ city, hue }: { city: City; hu
   const known = stops.reduce((all, { costGrosze }) => all + (costGrosze ?? 0), 0) * times;
   const whole = set.sum === null || own ? null : set.sum * 100;
   const left = whole === null ? null : whole - known;
+  /** More money would lay the same: said in the words of the plan itself. */
+  const plenty = !own && request !== null && isPlenty(request, stops, (draft?.days ?? []).map(({ short }) => short), currency);
   const turn = (each: boolean) => {
     if (each === set.each) return;
     feel('wybor');
@@ -109,6 +112,7 @@ export const PlanFloor = memo(function PlanFloor({ city, hue }: { city: City; hu
         : stops.length ? (
           <>
             <Money stops={stops} times={times} whole={whole} left={left} money={money} busy={!own && (asked.refreshing || request !== wish)} />
+            {plenty ? <p className="od-plenty" role="status">{t('planPlenty')}</p> : null}
             <Droga label={t('plan')} small stops={stops.map(({ place, arrive }) => ({ id: `${place.type}-${place.id}`, time: arrive, name: f.pick(place.name), picture: place.cover, ...(place.type === 'venue' && place.kind && { kind: place.kind as never }) }))}
               onStop={(id, press) => {
                 const stop = stops.find(({ place }) => `${place.type}-${place.id}` === id);
@@ -121,8 +125,8 @@ export const PlanFloor = memo(function PlanFloor({ city, hue }: { city: City; hu
       <div className="od-do">
         {stops.length || own ? <Button icon="route" onPress={open}>{t('planOpen')}</Button> : <Button icon="route" onPress={() => router.push('guest.planner')}>{t('planGo')}</Button>}
         {stops.length && !own ? <Button look="soft" icon="refresh" busy={asked.refreshing && request === wish} onPress={() => { feel('klocek'); setSeed(seed + 1); }}>{t('planAnother')}</Button> : null}
+        <TextButton onPress={() => router.push('guest.planner')}>{t('planSay')}</TextButton>
       </div>
-      <button type="button" className="od-line" data-press="" onClick={() => { feel('dotyk'); router.push('guest.planner'); }}><Icon name="edit" size={19} />{t('planSay')}<Icon name="next" size={16} weight={2.6} /></button>
       <p className="od-fine">{t('planNote')}</p>
     </Pietro>
   );

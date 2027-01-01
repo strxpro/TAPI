@@ -5,11 +5,13 @@ import type { Iso, LatLng, Mood, VenueKind, VenueTrait } from '../../api/contrac
 import { storage } from '../../feel/bridge';
 import { router, sheets } from '../../shell/app';
 import type { Entry } from '../../shell/router';
+import { metresOf } from '../mapa/minutes';
 
 export type Sort = 'smart' | 'near' | 'rating' | 'new' | 'cheap' | 'popular';
 export const SORTS = ['smart', 'near', 'rating', 'popular', 'cheap', 'new'] as const satisfies readonly Sort[];
-/** As far as ten minutes on foot. */
-export const CLOSE_M = 800;
+/** Minutes on foot, as on the ring of the map. `CLOSE`: the tile „Blisko”. */
+export const WALKS = [5, 10, 20, 30] as const;
+export const CLOSE = 10;
 export const RATINGS = [4, 4.5, 4.8] as const;
 
 export interface Filters {
@@ -30,7 +32,7 @@ export interface Filters {
   event: boolean;
   /** Only those the person follows. Asks for an account before it is switched on. */
   followed: boolean;
-  /** Metres. Counts only when we know where the person is. */
+  /** Minutes on foot. Counts only when we know where the person is. */
   within: number | null;
 }
 export interface Wanted extends Filters {
@@ -51,7 +53,7 @@ export const howMany = (w: Filters): number =>
 export const argsOf = (w: Wanted, near?: LatLng) => ({
   ...(w.q && { q: w.q }),
   ...(near && { near }),
-  ...(near && w.within !== null && { withinM: w.within }),
+  ...(near && w.within !== null && { withinM: Math.round(metresOf(w.within)) }),
   ...(w.district && { district: w.district }),
   ...(w.kinds.length > 0 && { kinds: [...w.kinds] }),
   ...(w.moods.length > 0 && { moods: [...w.moods] }),

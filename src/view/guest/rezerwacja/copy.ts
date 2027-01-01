@@ -56,7 +56,7 @@ export const copy = defineCopy({
     freeBack: 'Weź nowy, gdy staniesz przy barze.',
     backToVenue: 'Wróć do lokalu',
     coupons: 'Kupony',
-    noCoupons: 'Bez kuponów',
+    noCoupons: 'Bez kuponów', seeRewards: 'Zobacz nagrody',
   },
   en: {
     bookAt: 'Book: {day}, {time}',
@@ -113,7 +113,7 @@ export const copy = defineCopy({
     freeBack: 'Take a new one when you are at the bar.',
     backToVenue: 'Back to the venue',
     coupons: 'Coupons',
-    noCoupons: 'No coupons',
+    noCoupons: 'No coupons', seeRewards: 'See the rewards',
   },
   it: {
     bookAt: 'Prenota: {day}, {time}',
@@ -170,6 +170,6 @@ export const copy = defineCopy({
     freeBack: 'Prendine uno nuovo quando sei al banco.',
     backToVenue: 'Torna al locale',
     coupons: 'Coupon',
-    noCoupons: 'Niente coupon',
+    noCoupons: 'Niente coupon', seeRewards: 'Vedi i premi',
   },
 });

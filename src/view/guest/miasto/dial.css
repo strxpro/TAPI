@@ -48,4 +48,7 @@
 .td-knob > small { top: 53%; font-size: var(--t-note); font-weight: 720; line-height: 1.1; }
 .td-knob[data-moved] { color: var(--black); }
 .td-knob[data-moved] > :is(b, small) { color: var(--white); }
+.td-hop { position: absolute; z-index: 2; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; color: var(--ink); background: color-mix(in srgb, var(--surf) 62%, transparent); transition: transform 180ms var(--ease), opacity var(--quick) linear; }
+.td-hop:active { transform: scale(.92); }
+.td-hop:disabled { opacity: .3; }
 @media (prefers-reduced-motion: reduce) { .td-beside { animation: none; } }

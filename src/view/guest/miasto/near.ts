@@ -42,10 +42,6 @@ export function findMe(): Promise<NearState> {
   });
   return asking;
 }
-export const forgetMe = (): void => {
-  quiet = null;
-  set({ status: 'off' });
-};
 
 /** For the map alone, when the phone has allowed it long ago: nothing on this screen changes by it. */
 let quiet: LatLng | null = null;

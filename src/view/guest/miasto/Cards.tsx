@@ -40,7 +40,7 @@ export const Cards = memo(function Cards({ city, hue }: { city: City; hue: numbe
       <Talia cards={deck} label={t('cards')} note={first?.listed ? t('cardsListed', { date: first.checkedOn ? f.date(first.checkedOn, 'short') : '' }) : first?.updatedAt ? t('cardsGiven', { date: f.date(first.updatedAt, 'short') }) : t('cardsNote')} onTop={setTop}
         onCall={(card) => void phone.phone(of(card).phone ?? '').catch(() => say(t('callFailed'), { urgent: true }))}
         acts={acts} onSave={(card) => shareContact(of(card), { page: makeLink('venue', of(card).slug), ...(of(card).updatedAt && { note: t('cardsGiven', { date: f.date(of(card).updatedAt!, 'short') }) }) })} />
-      {first ? <div className="od-do"><Button look="soft" arrow onPress={(press) => router.push('guest.venue', { venueId: first.id }, press)}>{t('enterNamed', { name: first.name })}</Button></div> : null}
+      {first ? <div className="od-do"><Button arrow onPress={(press) => router.push('guest.venue', { venueId: first.id }, press)}>{t('enterNamed', { name: first.name })}</Button></div> : null}
     </Pietro>
   );
 });

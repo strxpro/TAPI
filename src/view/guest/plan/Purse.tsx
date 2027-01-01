@@ -11,6 +11,7 @@ import { Chip, Count, feel, say } from '../../kit';
 import { barwa } from '../../theme';
 import { Refusal } from '../ekipa/parts';
 import { Knob } from '../miasto/Knob';
+import { words } from '../miasto/words';
 import { draftOf, perPerson, stepOf, SUMS, turned, type Money } from './asked';
 import type { Bench } from './bench';
 import { copy } from './copy';
@@ -116,6 +117,7 @@ export const plentyOf = ({ request, refs, days, draft }: Bench, wallet: Wallet |
 /** Without a wallet nothing can be turned: somebody else’s plan. */
 export function Purse({ bench, wallet }: { bench: Bench; wallet?: Wallet | undefined }) {
   const t = useT(copy);
+  const o = useT(words);
   const f = useFormat();
   const { draft, request } = bench;
   const currency = usePlanCurrency(draft);
@@ -167,7 +169,7 @@ export function Purse({ bench, wallet }: { bench: Bench; wallet?: Wallet | undef
           {left !== null && left > 0 ? <i data-left="" style={{ flexGrow: left / all }} /> : null}
         </div>
       ) : null}
-      {plentyOf(bench, wallet) ? <p className="pl-note" data-plenty="" role="status">{t('plenty')}</p> : null}
+      {plentyOf(bench, wallet) ? <p className="pl-note" data-plenty="" role="status">{o('planPlenty')}</p> : null}
       {unknown ? <p className="pl-fine" data-unknown="">{t(reserve ? 'reserveN' : 'unknownN', { count: unknown })}</p> : null}
       {wallet ? <Refusal error={wallet.error} /> : null}
     </section>

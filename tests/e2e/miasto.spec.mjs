@@ -28,6 +28,13 @@ const places = async (h) => {
   await expect(h.page.locator('.ms-in').first()).toBeVisible();
   await h.wait(600);
 };
+/** What narrows the list stands in one window: touch its tile there and go back to the list. */
+const filter = async (h, name) => {
+  const sheet = h.page.getByRole('dialog', { name: 'Filtry' });
+  await h.tap(button(h, /^Filtruj i sortuj/));
+  await h.tap(sheet.getByRole('button', { name }));
+  return { sheet, go: () => h.tap(sheet.getByRole('button', { name: /^Pokaż/ })) };
+};
 const names = (h) => h.page.locator('.ms-in').evaluateAll((all) => all.map((el) => el.getAttribute('aria-label')));
 const show = async (h, locator) => {
   await expect(locator).toBeAttached();
@@ -108,7 +115,7 @@ test('W przewijanie zaczęte na pinezce godziny i na środku budżetu przewija s
   expect(Number(await hour.getAttribute('aria-valuenow'))).toBeGreaterThan(0);
 });
 
-test('G-MIASTO-01 kategoria i „Rezerwuj online” zmieniają listę, „Wszystko” ją oddaje', city, async (h) => {
+test('G-MIASTO-01 kategoria i „Stolik online” z filtrów zmieniają listę, „Wszystko” ją oddaje', city, async (h) => {
   await places(h);
   const kinds = h.page.getByRole('radiogroup', { name: 'Co Cię interesuje?' });
   const all = await names(h);
@@ -117,10 +124,21 @@ test('G-MIASTO-01 kategoria i „Rezerwuj online” zmieniają listę, „Wszyst
   await expect.poll(async () => (await names(h)).every((name) => name.includes('Kawiarnia'))).toBe(true);
   await h.tap(kinds.getByRole('radio', { name: 'Wszystko' }));
   await expect.poll(async () => (await names(h)).length).toBe(all.length);
-  await h.tap(h.page.getByRole('button', { name: 'Rezerwuj online', exact: true }));
+  await (await filter(h, 'Stolik online')).go();
   await expect(button(h, 'Filtruj i sortuj, włączone: 1')).toBeVisible();
   await expect.poll(async () => (await names(h)).every((name) => name.includes('Zarezerwuj online'))).toBe(true);
   await expect(h.page.getByRole('heading', { level: 1, name: `${(await names(h)).length} miejsc` })).toBeVisible();
+  // What is on is written over the list, and a touch takes it off.
+  await h.tap(button(h, /^Wyłącz: /));
+  await expect.poll(async () => (await names(h)).length).toBe(all.length);
+});
+
+test('W „Mapa” z listy otwiera mapę z tym samym rodzajem', city, async (h) => {
+  await places(h);
+  await h.tap(h.page.getByRole('radio', { name: 'Kawa' }));
+  await h.wait(500);
+  await h.tap(h.page.getByRole('radiogroup', { name: 'Jak pokazać' }).getByRole('radio', { name: 'Mapa' }));
+  await expect(h.page.getByRole('radio', { name: 'Kawa', checked: true }).last()).toBeInViewport();
 });
 
 test('W kategoria z ekranu miasta otwiera listę od razu tylko z nią', city, async (h) => {
@@ -157,11 +175,11 @@ test('G-MIASTO-03 G-MIASTO-04 „Blisko” pyta dopiero po dotknięciu, a w Krak
   await places(h);
   expect(h.calls('location.get')).toHaveLength(0);
   await expect(h.page.getByText(/\d (m|km)\b/)).toHaveCount(0);
-  await h.tap(button(h, 'Blisko mnie'));
-  await expect(button(h, 'Blisko mnie')).toHaveAttribute('aria-pressed', 'true');
+  await (await filter(h, /^Blisko/)).go();
   await expect(button(h, /, \d+ m$|, \d+ m, |km/).first()).toBeVisible();
-  await h.tap(button(h, 'Blisko mnie'));
-  await expect(h.page.getByText(/\d (m|km)\b/)).toHaveCount(0);
+  expect((await names(h)).length).toBeLessThan(21);
+  await h.tap(button(h, /^Wyłącz: /));
+  await expect.poll(async () => (await names(h)).length).toBeGreaterThan(19);
 });
 
 test('G-MIASTO-03 z Warszawy: mówi, że tam jeszcze nikogo nie ma, i podaje prawdziwe kilometry', { ...city, location: WARSAW }, async (h) => {
@@ -172,15 +190,15 @@ test('G-MIASTO-03 z Warszawy: mówi, że tam jeszcze nikogo nie ma, i podaje pra
   await h.tap(town(h, 'Kraków'));
   await expect(button(h, `Wejdź: ${FIRST}`)).toBeVisible();
   await places(h);
-  if (await button(h, 'Blisko mnie').getAttribute('aria-pressed') !== 'true') await h.tap(button(h, 'Blisko mnie'));
+  await filter(h, /^Blisko/);
   await expect(h.page.getByText(/TAPI działa na razie.*Kraków.*2\d\d.km/s)).toBeVisible();
 });
 
 test('G-MIASTO-04 odmowa zostawia listę i prowadzi do ustawień, a po powrocie odległości są same', city, async (h) => {
   await places(h);
-  await h.tap(button(h, 'Blisko mnie'));
+  const { sheet } = await filter(h, /^Blisko/);
   await expect(h.page.getByText(/Lokalizacja jest wyłączona/)).toBeVisible();
-  await expect(h.page.locator('.ms-in[aria-label^="Gałgan, "]')).toBeVisible();
+  await expect(sheet.getByText('Wszystkie miejsca, najpierw polecane.')).toBeVisible();
   await h.tap(button(h, 'Otwórz ustawienia'));
   await expect.poll(() => h.calls('open.settings').length).toBe(1);
 });

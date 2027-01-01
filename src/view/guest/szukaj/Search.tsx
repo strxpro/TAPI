@@ -22,7 +22,7 @@ import { copy, sorts } from './copy';
 import { capital, useParts } from './parts';
 import { OtherFound, useDoorNames, useOthers } from './Others';
 import { EventFound, Hints, plain, PlaceFound } from './rows';
-import { argsOf, CLOSE_M, comeBack, forgetSearches, howMany, listUnder, NOTHING, rememberSearch, useHourOf, useRecent, useWanted, want, type Wanted } from './store';
+import { argsOf, CLOSE, comeBack, forgetSearches, howMany, listUnder, NOTHING, rememberSearch, useHourOf, useRecent, useWanted, want, type Wanted } from './store';
 import { SHOWN } from './things';
 import { Tile } from './Tile';
 import './szukaj.css';
@@ -118,7 +118,7 @@ export default function Search({ params, active, close }: SheetProps<'search'>) 
         <button type="button" className="q-round" data-press="" aria-label={w.buttons.back} onClick={() => { feel('dotyk'); close(); }}><Icon name="back" size={22} weight={2.6} /></button>
         <SearchField label={t('title')} placeholder={t('field')} clearLabel={t('clear')} enterKeyHint="search" autoComplete="off" maxLength={LONGEST} value={wanted.q} onChange={(value) => want({ q: value })} {...(idle && { 'data-autofocus': '' })} />
         <button type="button" className="q-round q-filter" data-press="" data-on={filters || undefined} {...barwa(91)} aria-label={t('openFilters')} onClick={() => { feel('dotyk'); (document.activeElement as HTMLElement | null)?.blur(); sheets.open('filters', {}); }}>
-          <Icon name="filter" size={20} weight={2.4} />{filters ? <b key={filters} className="k-pop">{filters}</b> : null}
+          <Icon name="filter" size={18} weight={2.6} /><small>{t('filters')}</small>{filters ? <b key={filters} className="k-pop">{filters}</b> : null}
         </button>
       </div>
       {parts.length ? (
@@ -182,7 +182,7 @@ function Idle({ onPlan, close }: { onPlan(press: Press): void; close(): void }) 
       <div className="q-tiles">
         <Tile {...SHOWN.open} name={t('askOpen')} size={86} onPress={look({ open: true })} />
         <Tile {...SHOWN.offer} name={t('askOffer')} size={92} onPress={look({ offer: true })} />
-        <Tile {...SHOWN.cheap} name={t('askCheap')} size={88} onPress={look({ price: 1, ...(near.status === 'on' ? { sort: 'near' as const, within: CLOSE_M } : { sort: 'cheap' as const }) })} />
+        <Tile {...SHOWN.cheap} name={t('askCheap')} size={88} onPress={look({ price: 1, ...(near.status === 'on' ? { sort: 'near' as const, within: CLOSE } : { sort: 'cheap' as const }) })} />
         <Tile {...SHOWN.booking} name={t('askTable')} size={92} onPress={(press) => look({ booking: true, ...evening() })(press)} />
       </div>
       <button type="button" className="q-plan" data-press="" {...barwa(SHOWN.plan.hue)} onClick={(event) => { feel('rosnie'); onPlan(pressOf(event, event.currentTarget)); }}>

@@ -12,7 +12,7 @@ import { words as town } from '../miasto/words';
 import { barwa } from '../../theme';
 import { copy, sorts } from './copy';
 import { dots } from './parts';
-import { RATINGS, SORTS, want, type Sort, type Wanted } from './store';
+import { RATINGS, SORTS, WALKS, want, type Sort, type Wanted } from './store';
 
 export interface StageProps {
   wanted: Wanted;
@@ -148,20 +148,33 @@ export function PriceStage({ wanted }: StageProps) {
   );
 }
 
-export function DistrictStage({ wanted, venues, whole }: StageProps) {
+/** How far to walk, and which part of the town. */
+export function WhereStage({ wanted, venues, whole }: StageProps) {
   const t = useT(copy);
+  const near = useNear();
+  const askNear = useAskNear();
   const districts = useMemo(() => {
     const counted = new Map<string, number>();
     for (const { district } of venues) if (district) counted.set(district, (counted.get(district) ?? 0) + 1);
     return [...counted].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   }, [venues]);
-  if (!districts.length) return <p className="f-note">{t('noDistricts')}</p>;
+  const walk = async (id: string) => {
+    if (id === ANY) return want({ within: null });
+    if (near.status === 'on' || (await askNear())) want({ within: Number(id) });
+  };
   // A number stands only when every place has been counted.
   const dot = (count: number) => (whole > venues.length ? null : <i className="q-dot">{count}</i>);
   return (
-    <div className="k-chips">
-      <Chip on={!wanted.district} onPress={() => want({ district: null })}>{t('wholeTown')}{dot(whole)}</Chip>
-      {districts.map(([name, many]) => <Chip key={name} on={wanted.district === name} onPress={() => want({ district: wanted.district === name ? null : name })}>{name}{dot(many)}</Chip>)}
-    </div>
+    <>
+      <h3>{t('howFar')}</h3>
+      <Pasek label={t('howFar')} value={String(wanted.within ?? 0)} onChange={(id) => void walk(id)} options={[{ id: ANY, name: t('anyFar') }, ...WALKS.map((count) => ({ id: String(count), name: t('walkMin', { count }), short: String(count), label: t('walkMin', { count }) }))]} />
+      <h3>{t('district')}</h3>
+      {districts.length ? (
+        <div className="k-chips">
+          <Chip on={!wanted.district} onPress={() => want({ district: null })}>{t('wholeTown')}{dot(whole)}</Chip>
+          {districts.map(([name, many]) => <Chip key={name} on={wanted.district === name} onPress={() => want({ district: wanted.district === name ? null : name })}>{name}{dot(many)}</Chip>)}
+        </div>
+      ) : <p className="f-note">{t('noDistricts')}</p>}
+    </>
   );
 }

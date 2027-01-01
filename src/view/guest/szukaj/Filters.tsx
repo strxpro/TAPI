@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState, type JSX, type MouseEvent } from 'react';
 import { data, requireSession, useQuery, useTown } from '../../api';
 import type { TownId, VenueCard } from '../../api/contract';
-import { Button, feel, Icon, Pasek, TextButton, type IconName, type PasekOption } from '../../kit';
+import { Button, feel, Icon, TextButton, type IconName } from '../../kit';
 import { shake } from '../../kit/Button';
 import { useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
@@ -14,19 +14,19 @@ import { openAt } from '../miasto/moment';
 import { useNear } from '../miasto/near';
 import { copy } from './copy';
 import { useParts, useSentence } from './parts';
-import { DistrictStage, HourStage, KindStage, PriceStage, SortStage, type StageProps } from './Stages';
-import { argsOf, CLOSE_M, howMany, listUnder, NOTHING, useHourOf, useWanted, want, type Wanted } from './store';
+import { HourStage, KindStage, PriceStage, SortStage, WhereStage, type StageProps } from './Stages';
+import { argsOf, CLOSE, howMany, listUnder, NOTHING, useHourOf, useWanted, want, type Wanted } from './store';
 import { Tile } from './Tile';
 import { SHOWN } from './things';
 import './szukaj.css';
 
 const STAGES = ['hour', 'kind', 'sort', 'price', 'district'] as const;
 type Stage = (typeof STAGES)[number];
-const TAB = { hour: 'tabHour', kind: 'tabKind', sort: 'tabSort', price: 'tabPrice', district: 'tabDistrict' } as const;
+const TAB = { hour: 'tabHour', kind: 'tabKind', sort: 'tabSort', price: 'tabPrice', district: 'tabWhere' } as const;
 const ICON: Record<Stage, IconName> = { hour: 'clock', kind: 'fork', sort: 'swap', price: 'star', district: 'pin' };
 const isOn = (stage: Stage, w: Wanted): boolean =>
-  ({ hour: w.at !== null, kind: w.kinds.length + w.moods.length + w.traits.length > 0, sort: w.sort !== 'smart', price: w.price !== null || w.rating !== null, district: w.district !== null })[stage];
-const VIEW: Record<Stage, (props: StageProps) => JSX.Element> = { hour: HourStage, kind: KindStage, sort: SortStage, price: PriceStage, district: DistrictStage };
+  ({ hour: w.at !== null, kind: w.kinds.length + w.moods.length + w.traits.length > 0, sort: w.sort !== 'smart', price: w.price !== null || w.rating !== null, district: w.district !== null || w.within !== null })[stage];
+const VIEW: Record<Stage, (props: StageProps) => JSX.Element> = { hour: HourStage, kind: KindStage, sort: SortStage, price: PriceStage, district: WhereStage };
 /** As many as one answer may hold: enough to count a town by the hour. */
 const MOST = 50;
 
@@ -76,7 +76,7 @@ export default function Filters({ close }: SheetProps<'filters'>) {
 
   const nearby = async () => {
     if (wanted.within) return want({ within: null });
-    if (near.status === 'on' || (await askNear())) want({ within: CLOSE_M });
+    if (near.status === 'on' || (await askNear())) want({ within: CLOSE });
   };
   const followed = async () => {
     if (wanted.followed) return want({ followed: false });
@@ -87,7 +87,7 @@ export default function Filters({ close }: SheetProps<'filters'>) {
     { id: 'open', name: t('open'), on: wanted.open, press: () => want({ open: !wanted.open, at: null }) },
     { id: 'booking', name: t('booking'), on: wanted.booking, press: () => want({ booking: !wanted.booking }) },
     { id: 'offer', name: t('offer'), on: wanted.offer, press: () => want({ offer: !wanted.offer }) },
-    { id: 'near', name: t('near'), note: t('nearMin'), on: wanted.within !== null, busy: near.status === 'asking', press: () => void nearby() },
+    { id: 'near', name: t('near'), note: t('nearMin', { count: wanted.within ?? CLOSE }), on: wanted.within !== null, busy: near.status === 'asking', press: () => void nearby() },
     { id: 'event', name: t('event'), on: wanted.event, press: () => want({ event: !wanted.event }) },
     { id: 'followed', name: t('followed'), on: wanted.followed, busy: asking, press: () => void followed() },
   ] as const;
@@ -98,13 +98,9 @@ export default function Filters({ close }: SheetProps<'filters'>) {
     close();
     if (away) router.push('guest.places', hour ? { at: hour } : {});
   };
-  const tabs: PasekOption<Stage>[] = STAGES.map((id) => ({
-    // Narrow, a field is only its icon.
-    id, name: t(TAB[id]), short: '\u00a0', label: id === 'price' ? t('priceRating') : t(TAB[id]),
-    art: <span className="f-tab" data-on={isOn(id, wanted) || undefined}><Icon name={ICON[id]} size={19} weight={2.2} /></span>,
-  }));
   /** On a low phone the stage lies under the button: it comes up with the touch that asked for it. */
   const choose = (id: Stage) => {
+    if (id !== stage) feel('zatrzask');
     changed.current = performance.now();
     setStage(id);
     requestAnimationFrame(() => {
@@ -128,7 +124,13 @@ export default function Filters({ close }: SheetProps<'filters'>) {
       <div className="f-tiles">
         {tiles.map((tile) => <Tile key={tile.id} {...SHOWN[tile.id]} name={tile.name} note={'note' in tile ? tile.note : undefined} on={tile.on} busy={'busy' in tile && tile.busy} onPress={tile.press} />)}
       </div>
-      <Pasek className="f-tabs" label={t('more_filters')} options={tabs} value={stage} onChange={choose} height={50} />
+      <div className="f-tabs" role="radiogroup" aria-label={t('more_filters')}>
+        {STAGES.map((id) => (
+          <button key={id} type="button" role="radio" data-press="" data-set={isOn(id, wanted) || undefined} aria-checked={id === stage} aria-label={id === 'price' ? t('priceRating') : undefined} onClick={() => choose(id)}>
+            <Icon name={ICON[id]} size={19} weight={2.2} /><b>{t(TAB[id])}</b>
+          </button>
+        ))}
+      </div>
       <div ref={floor} className="f-stage" role="group" aria-label={t(TAB[stage])}><View key={stage} wanted={wanted} venues={venues} whole={all.data?.total ?? venues.length} now={now} zone={town.timezone} /></div>
       <div ref={go} className="sheet-foot f-go" onClick={() => { if (count === 0) shake(go.current); }}>
         <Button disabled={count === 0} busy={found.status === 'loading'} onPress={show}>{found.status === 'loading' ? t('counting') : count === null ? t('showMore') : count ? t('show', { count }) : t('showNone')}</Button>

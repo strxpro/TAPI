@@ -28,7 +28,7 @@ export default function Coupons({ entryKey }: ScreenProps<'guest.coupons'>) {
     return <Screen {...frame}>{head}{list.error.code === 'not_signed_in' ? <SignedOut reason="coupon" title={t('noCoupons')} /> : <Trouble error={list.error} onAgain={list.refetch} what="thing" />}</Screen>;
   }
   if (list.status === 'loading') return <Screen {...frame}>{head}<Wait rows={7} /></Screen>;
-  const none = <Empty title={t('noCoupons')} next={{ name: w.buttons.show, onPress: () => router.push('guest.points') }}>{w.empty.coupons.body}</Empty>;
+  const none = <Empty icon="ticket" title={t('noCoupons')} next={{ name: t('seeRewards'), onPress: () => router.push('guest.points') }}>{w.empty.coupons.body}</Empty>;
   const all = list.data.items;
   if (!all.length) return <Screen {...frame}>{head}{none}</Screen>;
   const live = all.filter((claim) => claim.status === 'active' && Date.parse(claim.expiresAt) > data.serverNow());

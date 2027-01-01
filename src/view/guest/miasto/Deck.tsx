@@ -12,6 +12,9 @@ import { words } from './words';
 
 /** How many places on both sides are ready. */
 const NEAR = 1;
+/** What stands over and under the window, px: on a low phone it gets smaller, so that the way back to the list stays on the screen. */
+const AROUND = 560;
+const LEAST = 160;
 /** Where the deck stood, for the way back from a place. */
 let last = { key: '', at: 0 };
 
@@ -25,7 +28,7 @@ export function Deck({ venues, of, hasMore, onMore }: DeckProps) {
   const [at, setAt] = useState(() => clamp(last.key === of ? last.at : 0, 0, Math.max(0, most)));
   const [pos] = useState(() => new Spring(at, SPRINGS.swipe));
   const box = useRef<HTMLDivElement>(null);
-  const pin = Math.round(Math.min(W * 0.64, 270));
+  const pin = Math.round(Math.min(W * 0.64, 270, Math.max(LEAST, (innerHeight - AROUND) / PIN)));
   const from = useRef(0);
   const now = useRef(at);
   const step = W * 0.82;

@@ -42,7 +42,7 @@ export function useParts(wanted: Wanted): Part[] {
     ...wanted.traits.map((trait: VenueTrait) => ({ key: trait, name: small(f.pick(TRAITS[trait].name)), off: { traits: wanted.traits.filter((one) => one !== trait) } })),
     ...(wanted.price ? [{ key: 'price', name: t('isPrice', { dots: dots(wanted.price) }), off: { price: null } }] : []),
     ...(wanted.rating ? [{ key: 'rating', name: t('isRating', { rating: wanted.rating.toLocaleString(f.locale, { minimumFractionDigits: 1 }) }), off: { rating: null } }] : []),
-    ...(wanted.within ? [{ key: 'within', name: t('isNear'), off: { within: null } }] : []),
+    ...(wanted.within ? [{ key: 'within', name: t('isNear', { count: wanted.within }), off: { within: null } }] : []),
     ...(wanted.district ? [{ key: 'district', name: wanted.district, off: { district: null } }] : []),
     ...(wanted.sort !== 'smart' ? [{ key: 'sort', name: t(`first_${wanted.sort}`), off: { sort: 'smart' as const } }] : []),
   ];

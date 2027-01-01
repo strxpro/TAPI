@@ -60,7 +60,7 @@ test('G-SZUKAJ-01 filtry: kolejność, cena, ocena i dzielnica trafiają do zdan
   await go('Cena i ocena', sheet(h).getByRole('radio', { name: 'Średnio' }));
   await h.tap(sheet(h).getByRole('radio', { name: 'Od 4,5' }));
   await expect(sheet(h).getByText('Przy tym wyborze znikają lokale bez opinii.')).toBeVisible();
-  await go('Dzielnica', button(h, /^Kazimierz/));
+  await go('Gdzie', button(h, /^Kazimierz/));
   await expect(sheet(h).getByText('Najwyżej ••, ocena od 4,5, Kazimierz, najpierw najtańsze.')).toBeVisible();
   await h.tap(button(h, 'Wyczyść'));
   await expect(sheet(h).getByText('Wszystkie miejsca, najpierw polecane.')).toBeVisible();
@@ -87,7 +87,7 @@ test('G-SZUKAJ-01 nic nie pasuje: guzik mówi to wprost i nie zamyka filtrów', 
   await h.tap(button(h, 'Wydarzenia', true));
   await h.tap(sheet(h).getByRole('radio', { name: 'Rodzaj' }));
   await h.tap(button(h, 'Słodkie', true));
-  await h.tap(sheet(h).getByRole('radio', { name: 'Dzielnica' }));
+  await h.tap(sheet(h).getByRole('radio', { name: 'Gdzie' }));
   await h.tap(button(h, /^Stare Miasto/));
   const none = button(h, 'Nic nie pasuje, zdejmij coś');
   await expect(none).toHaveAttribute('aria-disabled', 'true');

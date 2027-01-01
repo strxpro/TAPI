@@ -41,7 +41,7 @@ export default function Floors({ city, room, venue, onTop }: FloorsProps) {
   return (
     <>
       {floors.slice(0, ready)}
-      {ready < floors.length ? <div className="od-below" /> : <Button className="od-up" icon="up" onPress={() => { feel('rosnie'); onTop(); }}>{t('up')}</Button>}
+      {ready < floors.length ? <div className="od-below" /> : <Button look="soft" className="od-up" icon="up" onPress={() => { feel('rosnie'); onTop(); }}>{t('up')}</Button>}
     </>
   );
 }

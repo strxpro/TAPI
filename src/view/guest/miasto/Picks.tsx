@@ -15,6 +15,8 @@ import { words } from './words';
 
 const MOST = 5;
 const LATER = 'city.interests.later';
+/** So many to choose from at first; the rest one touch further. */
+const FEW = 6;
 /** „Później” is a no for a month, not for ever. */
 const LATER_MS = 30 * 86_400_000;
 const NONE: readonly never[] = [];
@@ -88,6 +90,7 @@ function Likes({ interests, signedIn }: { interests: readonly InterestId[]; sign
   const f = useFormat();
   const [later, setLater] = useState(() => Date.now() - Number(storage.get(LATER) ?? 0) < LATER_MS);
   const [mine, setMine] = useState<readonly InterestId[]>([]);
+  const [all, setAll] = useState(false);
   const update = useMutation('profile.update', { reason: 'save' });
   const prefs = useQuery('inbox.prefs', {}, { enabled: signedIn && interests.length > 0 });
   const set = useMutation('inbox.setPrefs', { reason: 'save' });
@@ -117,7 +120,7 @@ function Likes({ interests, signedIn }: { interests: readonly InterestId[]; sign
     <div className="od-likes">
       <h3>{t('interests')}</h3>
       <p>{t('interestsText')}</p>
-      <div>{(Object.keys(INTERESTS) as InterestId[]).map((id) => <Chip key={id} on={mine.includes(id)} onPress={() => setMine(mine.includes(id) ? mine.filter((one) => one !== id) : [...mine, id])}>{f.pick(INTERESTS[id].name)}</Chip>)}</div>
+      <div>{(Object.keys(INTERESTS) as InterestId[]).slice(0, all ? undefined : FEW).map((id) => <Chip key={id} on={mine.includes(id)} onPress={() => setMine(mine.includes(id) ? mine.filter((one) => one !== id) : [...mine, id])}>{f.pick(INTERESTS[id].name)}</Chip>)}{all ? null : <Chip icon="plus" onPress={() => setAll(true)}>{t('likesMore')}</Chip>}</div>
       <p className="od-pair">
         <Button size="small" busy={update.busy} disabled={!mine.length} onPress={() => void update.run({ interests: [...mine] }).then((done) => done.ok && feel('zgoda'))}>{t('keep')}</Button>
         <Button size="small" look="soft" onPress={() => { setLater(true); void storage.set(LATER, String(Date.now())).catch(() => undefined); }}>{t('later')}</Button>

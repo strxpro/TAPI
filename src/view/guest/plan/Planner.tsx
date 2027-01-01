@@ -118,7 +118,7 @@ export default function Planner({ entryKey }: ScreenProps<'guest.planner'>) {
     <div className="pl" {...barwa(PLAN_HUE)}>
       <Screen
         ground="full" scroll scrollRef={view} onClose={() => router.back()}
-        left={<Chip icon="bookmark" onPress={() => router.push('guest.plans')}>{t('mine')}</Chip>}
+        left={<Chip icon="bookmark" onPress={() => router.push('guest.plans')}>{t('plansTitle')}</Chip>}
         footer={nothing ? undefined : <><Refusal error={ask.error} /><span data-build=""><Button icon="spark" busy={ask.busy} onPress={(press) => void build(press)}>{t('make')}</Button></span></>}
       >
         {nothing ? (

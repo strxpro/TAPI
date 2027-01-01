@@ -189,6 +189,9 @@ export const Dial = memo(function Dial({ city, room, hue }: { city: City; room: 
     const by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 4, PageDown: -4, Home: -99, End: 99 }[event.key];
     if (by === undefined) return;
     event.preventDefault();
+    hop(by);
+  };
+  const hop = (by: number) => {
     const next = clamp(latest.current.step + by, 0, MOST);
     go(next);
     turn.tune(SPRINGS.page).to(hourOf(next, h0));
@@ -230,6 +233,10 @@ export const Dial = memo(function Dial({ city, room, hue }: { city: City; room: 
         <button ref={knob} type="button" className="td-knob od-hour" role="slider" aria-label={t('dial')} aria-valuemin={0} aria-valuemax={MOST} aria-valuenow={step} aria-valuetext={time} data-moved={step ? '' : undefined} style={{ width: face, height: face * PIN, left: W / 2 - face / 2 }} onKeyDown={keys} onClick={tapped}>
           <PinShape size={face} /><b style={{ fontSize: face * 0.262 * Math.min(1.15, zoom) }}>{time}</b><small>{step ? t('toNowShort') : t('nowShort')}</small>
         </button>
+        {/* The wheel turns under a finger; these say so, and do it by the hour. */}
+        {([[-2, 'back', t('hourBack'), step === 0], [2, 'next', t('hourNext'), step === MOST]] as const).map(([by, icon, name, end]) => (
+          <button key={icon} type="button" className="td-hop" data-press="" aria-label={name} disabled={end} style={{ top: face * 0.5 - 24, [by < 0 ? 'right' : 'left']: W / 2 + face / 2 + 8 }} onClick={() => hop(by)}><Icon name={icon} size={21} weight={2.8} /></button>
+        ))}
       </div>
     </Pietro>
   );

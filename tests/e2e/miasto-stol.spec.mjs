@@ -93,7 +93,7 @@ test('lista: pas pociągnięty za próg zapisuje, puszczony wcześniej wraca', c
 
 test('talia: palcem i strzałką po jednym, a powrót z lokalu oddaje to samo miejsce', city, async (h) => {
   await places(h);
-  await h.tap(h.page.getByRole('radio', { name: 'Talia' }));
+  await h.tap(h.page.getByRole('radio', { name: 'Karty' }));
   await h.wait(600);
   const at = h.page.locator('.mt-at');
   await expect(at).toContainText('1 z');
@@ -123,7 +123,7 @@ test('bez animacji: stół leży, koło skacze o pół godziny, talia zmienia ka
   await h.page.keyboard.press('ArrowRight');
   await expect(knob).toHaveAttribute('aria-valuenow', '1');
   await places(h);
-  await h.tap(h.page.getByRole('radio', { name: 'Talia' }));
+  await h.tap(h.page.getByRole('radio', { name: 'Karty' }));
   await h.tap(button(h, 'Następne miejsce'));
   await expect(h.page.locator('.mt-at')).toContainText('2 z');
 });
