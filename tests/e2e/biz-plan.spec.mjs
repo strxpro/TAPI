@@ -145,14 +145,22 @@ test('[B-PLAN-06] plan stoi na górze każdego ekranu i otwiera się stamtąd; o
     await h.tap(h.page.getByRole('button', { name: tab }).last());
     await expect(plate).toBeVisible();
   }
+  // The screens change places for a quarter of a second, and a finger that comes then is not for either of them.
+  await h.wait(600);
   await h.tap(plate);
   await expect(h.page.getByRole('group', { name: 'PRO' })).toBeVisible();
   await expect(h.page.locator('.bp-days')).toContainText('Jeszcze 18 dni');
 });
 
-test('[B-PLAN-06] obsługa: słowo PRO bez dni i bez wejścia w plan', { ...(await phoneOf(asStaff)), ...at('biz_today') }, async (h) => {
-  await expect(h.page.getByRole('img', { name: 'Plan PRO', exact: true })).toBeVisible();
-  await expect(h.page.getByRole('button', { name: /^Plan PRO/ })).toHaveCount(0);
+test('[B-PLAN-06] obsługa: słowo PRO bez dni, a stuknięcie mówi, co daje plan i kto go zmienia', { ...(await phoneOf(asStaff)), ...at('biz_today') }, async (h) => {
+  await h.tap(h.page.getByRole('button', { name: 'Plan PRO', exact: true }));
+  const sheet = h.page.getByRole('dialog').last();
+  await expect(sheet).toContainText('Plan zmienia właściciel.');
+  await expect(sheet).not.toContainText(/\d+ dni|zł/);
+  await h.wait(500);
+  await h.tap(sheet.getByRole('button', { name: 'Zamknij' }).last());
+  await expect(h.page.getByText('Plan zmienia właściciel.')).toHaveCount(0);
+  await expect(h.page.getByRole('group', { name: 'PRO' })).toHaveCount(0);
 });
 
 test('[B-PLAN-01] obsługa widzi, czyje to jest, a nie pusty ekran', staff, async (h) => {

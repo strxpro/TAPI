@@ -21,6 +21,8 @@
 .rz-example .su-big .k-word { --size: 76px; }
 .rz-example .su-big > b { margin-top: 8px; font-size: 1.125rem; }
 .rz-example .su-dots-say { display: none; }
+/* On a low phone the one button stays above the bar. */
+@media (max-height: 700px) { .rz-pro { gap: 8px; padding-top: 0; } .rz-pro > h2 { font-size: min(calc(38px + var(--more)), 11.5vw); } .rz-example { margin: 2px 0; padding: 10px 16px 12px; } .rz-example > small { margin-bottom: 4px; } .rz-example .su-big .k-word { --size: 62px; } }
 .rz-asks { display: flex; flex-direction: column; gap: 10px; }
 .rz-asks:empty { display: none; }
 .rz-empty { padding: 26px 0 10px; }
