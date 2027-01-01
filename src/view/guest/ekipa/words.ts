@@ -7,7 +7,7 @@ export const words = defineCopy({
     makeAccount: 'Załóż konto', haveCode: 'Mam kod', doorText: 'Zobacz, kto z Twoich jest teraz na mieście, i dołącz.', aloneText: 'Dodaj kogoś, a zobaczysz, kiedy jest na mieście.', addFirst: 'Dodaj pierwszą osobę',
 
     find: 'Znajdź znajomego', findHint: 'Imię albo nick', clear: 'Wyczyść', add: 'Dodaj', friendsAll: 'Znajomi', showEveryone: 'Pokaż wszystkich ({count})', privacy: 'Kto co o Tobie widzi',
-    onMap: 'Na mapie', till: 'do\u00a0{time}', today: 'Dziś: {venue}', level: 'Poziom {level}', writeTo: 'Napisz do: {name}',
+    onMap: 'Na mapie', till: 'do\u00a0{time}', today: 'Dziś: {venue}', writeTo: 'Napisz do: {name}',
     goThere: 'Idę tam', theyWillKnow: '{name} dowie się, że będziesz o {time}', showWay: 'Pokaż drogę', leftAlready: 'Już tam nikogo nie ma',
     youAre: 'Jesteś w: {venue}', youAreMap: 'Jesteś na mapie', endHere: 'Już mnie nie ma', asksIn: '{name} chce Cię dodać', wantsIn: 'Chce Cię dodać', accept: 'Dodaj', refuse: 'Nie teraz, {name}',
     nobodyHere: 'Nie ma nikogo o nazwie „{word}”', inviteThem: 'Zaproś', lookFor: 'Szukaj {handle} w TAPI', noNick: 'Nikt nie ma nicku {handle}', noNickText: 'Sprawdź litery albo wyślij link.',
@@ -42,7 +42,7 @@ export const words = defineCopy({
     makeAccount: 'Create an account', haveCode: 'I have a code', doorText: 'See which of your friends are out right now, and join them.', aloneText: 'Add someone and you’ll see when they’re out.', addFirst: 'Add your first friend',
 
     find: 'Find a friend', findHint: 'Name or handle', clear: 'Clear', add: 'Add', friendsAll: 'Friends', showEveryone: 'Show everyone ({count})', privacy: 'Who sees what about you',
-    onMap: 'On the map', till: 'until\u00a0{time}', today: 'Today: {venue}', level: 'Level {level}', writeTo: 'Write to {name}',
+    onMap: 'On the map', till: 'until\u00a0{time}', today: 'Today: {venue}', writeTo: 'Write to {name}',
     goThere: 'I’m coming', theyWillKnow: '{name} will hear you’ll be there at {time}', showWay: 'Show the way', leftAlready: 'Nobody’s there any more',
     youAre: 'You’re at {venue}', youAreMap: 'You’re on the map', endHere: 'I’ve left', asksIn: '{name} wants to add you', wantsIn: 'Wants to add you', accept: 'Add', refuse: 'Not now, {name}',
     nobodyHere: 'Nobody called “{word}”', inviteThem: 'Invite', lookFor: 'Look for {handle} in TAPI', noNick: 'Nobody has the handle {handle}', noNickText: 'Check the letters, or send them a link.',
@@ -77,7 +77,7 @@ export const words = defineCopy({
     makeAccount: 'Crea un account', haveCode: 'Ho un codice', doorText: 'Guarda chi dei tuoi è in giro adesso e raggiungilo.', aloneText: 'Aggiungi qualcuno e vedrai quando è in giro.', addFirst: 'Aggiungi il primo amico',
 
     find: 'Trova un amico', findHint: 'Nome o nick', clear: 'Cancella', add: 'Aggiungi', friendsAll: 'Amici', showEveryone: 'Mostra tutti ({count})', privacy: 'Chi vede cosa di te',
-    onMap: 'Sulla mappa', till: 'fino alle\u00a0{time}', today: 'Oggi: {venue}', level: 'Livello {level}', writeTo: 'Scrivi a {name}',
+    onMap: 'Sulla mappa', till: 'fino alle\u00a0{time}', today: 'Oggi: {venue}', writeTo: 'Scrivi a {name}',
     goThere: 'Arrivo', theyWillKnow: '{name} saprà che arrivi alle {time}', showWay: 'Mostra la strada', leftAlready: 'Non c’è più nessuno',
     youAre: 'Sei da {venue}', youAreMap: 'Sei sulla mappa', endHere: 'Non sono più qui', asksIn: '{name} vuole aggiungerti', wantsIn: 'Vuole aggiungerti', accept: 'Aggiungi', refuse: 'Non ora, {name}',
     nobodyHere: 'Nessuno si chiama “{word}”', inviteThem: 'Invita', lookFor: 'Cerca {handle} su TAPI', noNick: 'Nessuno ha il nick {handle}', noNickText: 'Controlla le lettere o manda un link.',

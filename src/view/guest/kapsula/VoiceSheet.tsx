@@ -35,7 +35,7 @@ export default function VoiceSheet({ close }: SheetProps<'capsule-voice'>) {
   const wave = take ? take.wave : Array.from({ length: BARS }, (_, i) => levels[levels.length - BARS + i] ?? 0);
   return (
     <>
-      <SheetHead title={t('voiceTitle')} />
+      <SheetHead title={t('voiceTitle')} onClose={() => close()} />
       <div className="ka-voice" {...barwa(355)}>
         <output aria-live="off">{lengthOf(take ? take.seconds : seconds)}</output>
         <Wave wave={wave} height={64} />

@@ -20,7 +20,7 @@ export default function ToCapsule({ close }: SheetProps<'postcard-capsule'>) {
   const choose = (capsuleId: string | null) => { feel('wybor'); close({ capsuleId }); };
   return (
     <div className="pz-choose">
-      <SheetHead title={t('toCapsule')} />
+      <SheetHead title={t('toCapsule')} onClose={() => close()} />
       {list.status === 'error' ? (isApiError(list.error, 'offline') ? <Offline onAgain={() => void list.refetch()} /> : <Problem title={t('noCapsule')} onAgain={() => void list.refetch()} />) : !open.length ? <Wait rows={2} /> : (
         <>
           {open.map(({ id, name, theme, opens, closesAt }) => (

@@ -27,7 +27,7 @@ export default function Who({ params: { talkId, messageId }, close }: SheetProps
   const others = talk.people.filter((one) => !one.me).length;
   return (
     <Lista>
-      <SheetHead title={me ? t('you') : name} sub={f.moment(at, { now: serverNow() })} />
+      <SheetHead title={me ? t('you') : name} sub={f.moment(at, { now: serverNow() })} onClose={() => close()} />
       {asks ? (
         <div className="t-sure" role="alertdialog" aria-label={t('blockAsk')}>
           <h2>{t('blockAsk')}</h2><p>{t('blockText', { name })}</p>

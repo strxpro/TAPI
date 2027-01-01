@@ -8,5 +8,5 @@ import { copy } from './copy';
 
 export default function Place({ close }: SheetProps<'moment-place'>) {
   const t = useT(copy);
-  return <Lista><SheetHead title={t('whereAreYou')} /><Places onPick={(venue) => close({ venue })} /></Lista>;
+  return <Lista><SheetHead title={t('whereAreYou')} onClose={() => close()} /><Places onPick={(venue) => close({ venue })} /></Lista>;
 }

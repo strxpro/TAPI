@@ -1,6 +1,7 @@
 /** One person from close: who, where they are, a word to them. Quieter under it: hide my stories from them, part ways, block, report. With `roomId` also what the host of that evening may do. */
 import { useState } from 'react';
 import { useMutation, useQuery } from '../../api';
+import { LEVELS } from '../../config/business';
 import { useFormat, useT } from '../../i18n/core';
 import { Button, CloseButton, Empty, feel, Icon, Item, List, Person, say, SwitchRow, useAct, Wait } from '../../kit';
 import { router, sheets } from '../../shell/app';
@@ -55,7 +56,7 @@ export default function PersonSheet({ params: { personId, roomId }, close }: She
         <Person name={person.name} id={person.id} avatar={person.avatar} size={onPage ? 60 : 88} silent />
         <span><h1>{person.name}</h1>
           {onPage ? null : here ? <p data-now=""><Icon name="pin" size={16} weight={2.6} filled />{here.venue?.name ?? n('onMap')}, {n('till', { time: f.time(here.until) })}</p>
-            : friend ? <p>{friend.lastVisit ? n('lastBeen', { venue: friend.lastVisit.venue.name }) : n('level', { level: friend.level })}</p> : member?.owner ? <p>{t('host')}</p> : null}
+            : friend ? <p>{friend.lastVisit ? n('lastBeen', { venue: friend.lastVisit.venue.name }) : f.pick(LEVELS.find(({ level }) => level === friend.level)?.name ?? LEVELS[0].name)}</p> : member?.owner ? <p>{t('host')}</p> : null}
         </span>
       </header>
       {asking === 'block' ? <Ask what="blockPerson" busy={block.busy} error={block.error} onYes={() => void block.run({ personId })} onNo={() => setAsking(null)} /> : null}

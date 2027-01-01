@@ -4,7 +4,7 @@ import { data, isApiError, requireSession, useProblem, type ApiError } from '../
 import { copyText, share } from '../../feel/bridge';
 import { glossary, type AskKey, type Glossary } from '../../i18n/glossary';
 import { useLocale } from '../../i18n/core';
-import { Button, feel, Line, Offline, Problem, say, SheetHead, Stack, Text } from '../../kit';
+import { Button, feel, Line, Offline, Problem, say, Stack, Text } from '../../kit';
 import './ekipa.css';
 
 export const useWords = (): Glossary => glossary[useLocale()];
@@ -66,7 +66,6 @@ export const Call = ({ title, text, children }: { title: string; text: string; c
   </section>
 );
 
-export const SheetTitle = ({ children }: { children: string }) => <SheetHead title={children} />;
 
 export const Gap = ({ children }: { children: ReactNode }) => <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--gap)' }}>{children}</div>;
 

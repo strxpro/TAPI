@@ -13,7 +13,7 @@ export default function Hide({ params, close }: SheetProps<'moment-hide'>) {
   const [chosen, setChosen] = useState<ReadonlySet<Id>>(new Set(params.personIds));
   return (
     <Lista>
-      <SheetHead title={t('hideTitle')} sub={t('hideText')} />
+      <SheetHead title={t('hideTitle')} sub={t('hideText')} onClose={() => close()} />
       <FriendPick chosen={chosen} onToggle={(id) => setChosen(toggled(chosen, id))} />
       <div className="sheet-foot"><Button onPress={() => close({ personIds: [...chosen] })}>{chosen.size ? t('hideFromN', { count: chosen.size }) : t('allSee')}</Button></div>
     </Lista>

@@ -16,7 +16,7 @@ export default function More({ params: { momentId, personId, name }, close }: Sh
   });
   return (
     <div className="re-sheet">
-      <SheetHead title={name} />
+      <SheetHead title={name} onClose={() => close()} />
       <List label={name}><Item icon="user" onPress={() => { close(); router.push('guest.friend', { personId }); }}>{t('page')}</Item></List>
       <SwitchRow icon="eye" sub={t('hideMineText')} value={hidden} disabled={hide.busy} onChange={(on) => void hide.run({ personId, hidden: on })}>{t('hideMine')}</SwitchRow>
       <Odmowa error={hide.error} />

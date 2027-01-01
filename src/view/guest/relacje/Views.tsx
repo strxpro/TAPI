@@ -28,7 +28,7 @@ export default function Views({ params: { momentId }, close }: SheetProps<'momen
   };
   return (
     <div className="re-sheet">
-      <SheetHead title={people.length ? t('views', { count: people.length }) : t('noViews')} />
+      <SheetHead title={people.length ? t('views', { count: people.length }) : t('noViews')} onClose={() => close()} />
       {people.length ? <ul>{people.map(({ person, at, reaction }) => (
         <li key={person.id}><button type="button" data-press="" onClick={() => { feel('rosnie'); close(); router.push('guest.friend', { personId: person.id }); }}>
           <Person name={person.name} id={person.id} avatar={person.avatar} size={46} silent /><span><b>{person.name}</b><small>{f.time(at)}</small></span>

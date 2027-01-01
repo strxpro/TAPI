@@ -19,7 +19,7 @@ export default function More({ params: { capsuleId }, close }: SheetProps<'capsu
   const { name, people, state } = one.data;
   return (
     <div className="ka-more">
-      <SheetHead title={name} />
+      <SheetHead title={name} onClose={() => close()} />
       {asking ? <Ask title={t('leaveAsk')} body={t(people.length > 1 ? 'leaveText' : 'leaveAlone')} yes={t('leaveYes')} busy={leave.busy} error={leave.error} onYes={() => void leave.run({ capsuleId })} onNo={() => setAsking(false)} /> : (
         <>
           <ul>{people.map(({ person, me, added }) => <li key={person.id}><Person name={person.name} id={person.id} avatar={person.avatar} size={44} silent /><b>{me ? t('you') : person.name}</b><small>{added ? <><Icon name="check" size={16} weight={3} />{t('added')}</> : state === 'filling' ? t('notYet') : t('nothing')}</small></li>)}</ul>
