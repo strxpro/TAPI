@@ -3,7 +3,7 @@ import { defineCopy } from '../../i18n/core';
 /** The way through the first questions. Words shared with other screens of the entrance stay in `wejscie/start/copy.ts`. */
 export const copy = defineCopy({
   pl: {
-    all: 'Zakładam konto', step: 'Krok {at} z {of}', back: 'Wróć', next: 'Dalej', skip: 'Pomiń',
+    all: 'Zakładam konto', step: 'Krok {at} z {of}', back: 'Wróć', next: 'Dalej', skip: 'Pomiń', finishLater: 'Dokończę później', waits: 'Dokończysz, kiedy zechcesz. Odpowiedzi czekają w tym telefonie.',
     nameAsk: 'Jak masz na imię?', name: 'Imię', nameSample: 'Ola', nameWrong: 'Wpisz imię, najwyżej {max} znaków.',
     surnameAsk: 'A dalej?', surname: 'Nazwisko', surnameSample: 'Nowak', surnameHint: 'Nazwisko widzisz tylko Ty.', surnameWrong: 'Najwyżej {max} znaków.',
     yearAsk: 'Który rocznik?', yearSay: 'Rok urodzenia', yearType: 'Wpisz rok urodzenia',
@@ -19,7 +19,7 @@ export const copy = defineCopy({
     hello: 'Siemka, {name}!', open: 'Do miasta', saveWait: 'Zapisuję', saveAgain: 'Spróbuj jeszcze raz', photoLost: 'Zdjęcie się nie wgrało. Dodasz je w profilu.',
   },
   en: {
-    all: 'Making an account', step: 'Step {at} of {of}', back: 'Back', next: 'Next', skip: 'Skip',
+    all: 'Making an account', step: 'Step {at} of {of}', back: 'Back', next: 'Next', skip: 'Skip', finishLater: 'Finish later', waits: 'Finish whenever you like. Your answers wait on this phone.',
     nameAsk: 'What’s your name?', name: 'First name', nameSample: 'Kate', nameWrong: 'Enter your name, at most {max} characters.',
     surnameAsk: 'And the rest?', surname: 'Surname', surnameSample: 'Miller', surnameHint: 'Only you can see your surname.', surnameWrong: 'At most {max} characters.',
     yearAsk: 'Born in?', yearSay: 'Year of birth', yearType: 'Type your year of birth',
@@ -35,7 +35,7 @@ export const copy = defineCopy({
     hello: 'Hey, {name}!', open: 'To the city', saveWait: 'Saving', saveAgain: 'Try again', photoLost: 'The photo did not upload. You can add it in your profile.',
   },
   it: {
-    all: 'Creo l’account', step: 'Passo {at} di {of}', back: 'Indietro', next: 'Avanti', skip: 'Salta',
+    all: 'Creo l’account', step: 'Passo {at} di {of}', back: 'Indietro', next: 'Avanti', skip: 'Salta', finishLater: 'Finisco dopo', waits: 'Finisci quando vuoi. Le risposte aspettano su questo telefono.',
     nameAsk: 'Come ti chiami?', name: 'Nome', nameSample: 'Anna', nameWrong: 'Scrivi il nome, al massimo {max} caratteri.',
     surnameAsk: 'E poi?', surname: 'Cognome', surnameSample: 'Rossi', surnameHint: 'Il cognome lo vedi solo tu.', surnameWrong: 'Al massimo {max} caratteri.',
     yearAsk: 'Di che anno sei?', yearSay: 'Anno di nascita', yearType: 'Scrivi l’anno di nascita',

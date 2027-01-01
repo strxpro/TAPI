@@ -43,7 +43,9 @@ export function Account({ kind, onBackOut, onDone }: AccountProps) {
   const by = useEntry();
   const { entry, session, me } = by;
   const box = useRef<HTMLDivElement>(null);
-  const [{ at, under, from }, setAt] = useState<{ at: Name; under: Name | null; from: Box | null }>({ at: kind === 'biz' ? 'venue' : 'mail', under: null, from: null });
+  const [{ at, under, from }, setAt] = useState<{ at: Name; under: Name | null; from: Box | null }>(() => (
+    // Somebody who left the questions half-way is known already: straight back to them.
+    { at: kind === 'biz' ? 'venue' : data.lack() === 'terms' ? 'join' : 'mail', under: null, from: null }));
   const [venueName, setVenueName] = useState('');
   const [mine, setMine] = useState<Mine | null>(null);
   const [name, setName] = useState('');

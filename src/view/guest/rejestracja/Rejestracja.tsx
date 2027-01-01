@@ -13,7 +13,7 @@ import type { ArgsOf, HeardFrom, Me, Session, Town } from '../../api/contract';
 import { cleanHandle, isHandle, LIMITS, oldEnough, TEXT } from '../../config/business';
 import { onBack as onPhoneBack } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
-import { Button, feel, IconButton, Nazwa, PIN, pathOf, pinPath, pinPts, boxPts, mixPts, Problem, say, shake, TextButton, Wait, zoom } from '../../kit';
+import { Button, feel, IconButton, Nazwa, PIN, pathOf, pinPath, pinPts, boxPts, mixPts, Problem, say, shake, TextButton, Wait, windowPath, zoom } from '../../kit';
 import type { DocId } from '../../legal';
 import { calm, clamp, lerp, onDraw, onTick, smooth, Spring, SPRINGS } from '../../motion';
 import { barwa } from '../../theme';
@@ -33,7 +33,10 @@ const Doc = lazy(() => import('../wejscie/Doc').then(({ Doc: found }) => ({ defa
 export interface RejestracjaProps {
   /** All answers are saved. With `iris` the screen has already opened into a pin and what lies under it is seen. */
   onDone(how: { name: string }): void;
-  /** Too young, or changed their mind: signed out, nothing was saved. */
+  /**
+   * Out of it before the end: nothing has gone to the account. Too young: signed out. „Dokończę później” (×, there only
+   * with this handler): still signed in, and the answers wait on this phone for the next time.
+   */
   onLeave?(): void;
   /** The app under it opens through a growing pin. `false` = whoever holds this screen does the ending itself. */
   iris?: boolean;
@@ -378,8 +381,10 @@ function Way({ session, start, onDone, onLeave, iris = true, go: goSays }: Rejes
     if (doc) return setDoc(null);
     if (young) return setYoung(null);
     if (asking) return setAsking(false);
+    // Everything is saved: the phone's „back” means the same as the button.
+    if (at === 'hello') return leave();
     const last = list[index - 1];
-    if (!last || at === 'hello') return;
+    if (!last) return quit();
     feel('cofnij');
     setWrong(null);
     go(last);
@@ -477,6 +482,32 @@ function Way({ session, start, onDone, onLeave, iris = true, go: goSays }: Rejes
     hole.to(last);
   };
 
+  /** Not now. The whole screen goes back into the × that was touched, and there is what the person was doing. */
+  const quit = () => {
+    const el = box.current;
+    if (!el || !onLeave || leaving.current || busy.current) return;
+    leaving.current = true;
+    feel('cofnij');
+    const end = () => {
+      if (index > 0) say(t('waits'));
+      onLeave();
+    };
+    if (!iris || calm()) return end();
+    const { x, y } = middle(el.querySelector('.rj-out'));
+    const [w, h] = [el.clientWidth, el.clientHeight];
+    const size = 44;
+    const left = new Spring(1, SPRINGS.shrink);
+    const off = onDraw(() => {
+      const p = left.p;
+      if (p > 0.012) return void (el.style.clipPath = `path('${windowPath({ x: lerp(x - size / 2, 0, p), y: lerp(y - size / 2, 0, p), w: lerp(size, w, p), h: lerp(size * PIN, h, p) }, smooth(p, 0.4, 0.97), 0)}')`);
+      off();
+      left.stop();
+      el.style.visibility = 'hidden';
+      end();
+    });
+    left.to(0);
+  };
+
   const typing = typedTown.trim().length > 0;
   const nickOk = Boolean(draft.nick) && free;
   const label: Record<StepId, string> = {
@@ -545,8 +576,8 @@ function Way({ session, start, onDone, onLeave, iris = true, go: goSays }: Rejes
       </div>
       <header className="rj-head" inert={young !== null}>
         {index > 0 && at !== 'hello' ? <IconButton icon="back" label={t('back')} look="soft" onPress={back} /> : <span />}
-        {list.length > 1 ? <p className="rj-rail" aria-label={t('step', { at: index + 1, of: list.length })} role="img">{list.map((step, i) => <i key={step} data-is={i < index ? 'done' : i === index ? 'now' : undefined} />)}</p> : null}
-        <span />
+        {list.length > 1 ? <p className="rj-rail" aria-label={t('step', { at: index + 1, of: list.length })} role="img">{list.map((step, i) => <i key={step} data-is={i < index ? 'done' : i === index ? 'now' : undefined} />)}</p> : <span />}
+        {onLeave && at !== 'hello' ? <IconButton className="rj-out" icon="close" label={t('finishLater')} look="soft" disabled={saving} onPress={quit} /> : <span />}
       </header>
       <footer className="rj-foot" inert={young !== null}>
         {note ? <p className="we-note" role="alert">{note}</p> : null}
