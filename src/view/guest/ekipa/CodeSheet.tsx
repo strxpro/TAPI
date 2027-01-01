@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { parseLink } from '../../api/contract';
 import { useT } from '../../i18n/core';
 import { Digits, SheetHead } from '../../kit';
@@ -13,6 +13,9 @@ export default function CodeSheet({ close }: SheetProps<'crew-code'>) {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [wrong, setWrong] = useState<string | null>(null);
+  const field = useRef<HTMLDivElement>(null);
+  // Not `autoFocus`: a sheet that is already loaded takes the focus for itself right after the field got it.
+  useEffect(() => field.current?.querySelector('input')?.focus({ preventScroll: true }), []);
 
   const open = async (typed: string) => {
     if (busy) return;
@@ -32,7 +35,7 @@ export default function CodeSheet({ close }: SheetProps<'crew-code'>) {
     <>
       <SheetHead title={t('haveCode')} sub={t('codeText')} />
       <Gap>
-        <Digits label={t('code')} letters length={CODE_LENGTH} value={code} onChange={change} onDone={(typed) => void open(typed)} busy={busy} error={wrong} autoFocus />
+        <div ref={field}><Digits label={t('code')} letters length={CODE_LENGTH} value={code} onChange={change} onDone={(typed) => void open(typed)} busy={busy} error={wrong} /></div>
       </Gap>
     </>
   );

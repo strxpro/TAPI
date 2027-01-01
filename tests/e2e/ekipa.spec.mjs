@@ -23,10 +23,15 @@ test('G-EKIPA-01 G-01 bez konta ekran zaprasza, a kod nie wymaga konta', phone, 
   await expect(top(h).getByRole('heading', { level: 1 })).toContainText('Znajomi');
   await expect(top(h).getByText(/online|aktywn/i)).toHaveCount(0);
   await expect(button(top(h), 'Załóż konto')).toBeVisible();
-  await h.tap(button(top(h), 'Mam kod'));
-  await h.wait(600);
-  await h.page.keyboard.type('ZZZZ2222');
-  await expect(dialog(h).getByText(/Nie znamy takiego kodu/)).toBeVisible();
+  // The second time the sheet is already loaded: the cursor has to stand in the field just the same.
+  for (const _ of [1, 2]) {
+    await h.tap(button(top(h), 'Mam kod'));
+    await expect(dialog(h).locator('input')).toBeFocused();
+    await h.page.keyboard.type('ZZZZ2222');
+    await expect(dialog(h).getByText(/Nie znamy takiego kodu/)).toBeVisible();
+    await h.page.keyboard.press('Escape');
+    await expect(h.page.locator('[role=dialog]')).toHaveCount(0);
+  }
 });
 
 test('kod stałej ekipy działa w tym samym polu co kod wieczoru i znajomego', phone, async (h) => {
