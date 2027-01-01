@@ -241,7 +241,11 @@ export class Router {
       return this.#go({ ...this.#nav, sheets: [], tabs: { ...this.#nav.tabs, [this.world]: tab } }, { kind: 'none' }, 'forward');
     }
     const { motion } = this.screen;
-    if (stackOf(this.#nav).length > 1) return this.#go(this.#withStack(stackOf(this.#nav).slice(0, 1)), motion, 'back');
+    if (stackOf(this.#nav).length > 1) {
+      // The same question as on the way back: a form does not lose its words under a tap on its own tab.
+      if (this.#blocks.get(topOf(this.#nav).key)?.()) return;
+      return this.#go(this.#withStack(stackOf(this.#nav).slice(0, 1)), motion, 'back');
+    }
     if (this.#nav.sheets.length) return this.#go({ ...this.#nav, sheets: [] }, { kind: 'sheet' }, 'back');
     this.#onReselect.forEach((listener) => listener(tab));
   }

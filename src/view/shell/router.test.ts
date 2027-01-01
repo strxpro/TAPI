@@ -133,6 +133,10 @@ describe('router', () => {
     assert.equal(router.back(), 'blocked');
     assert.equal(router.beginBack('screen'), null);
     assert.equal(asked, 1);
+    // A touch of the open tab goes back too: to its first screen.
+    router.select(router.tab);
+    assert.equal(router.screen.name, 'biz.offer-edit');
+    assert.equal(asked, 2);
     free();
     assert.equal(router.back(), 'screen');
   });
