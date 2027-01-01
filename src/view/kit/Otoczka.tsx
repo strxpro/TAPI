@@ -47,6 +47,8 @@ export function Otoczka({ size, shape = 'pin', tall = shape === 'pin' ? PIN : 1,
   const root = useRef<HTMLSpanElement>(null);
   const ball = useRef<HTMLElement>(null);
   const button = useRef<HTMLButtonElement>(null);
+  /** Only what is seen grows with the ball: the place for the finger is there from the first moment. */
+  const sign = useRef<HTMLSpanElement>(null);
   const high = size * tall;
   const way = useMemo(() => {
     const out = gap + line / 2;
@@ -71,10 +73,11 @@ export function Otoczka({ size, shape = 'pin', tall = shape === 'pin' ? PIN : 1,
         ball.current.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${grown.toFixed(3)})`;
       }
       pieces.forEach((piece, i) => { piece.style.opacity = smooth(part, i / pieces.length, (i + 0.5) / pieces.length).toFixed(3); });
-      if (button.current) button.current.style.transform = `scale(${smooth(part, 0.9, 1).toFixed(3)})`;
+      if (sign.current) sign.current.style.scale = smooth(part, 0.9, 1).toFixed(3);
     };
     const rest = () => {
-      for (const node of [ball.current, button.current]) if (node) node.style.transform = '';
+      if (ball.current) ball.current.style.transform = '';
+      if (sign.current) sign.current.style.scale = '';
       pieces.forEach((piece) => { piece.style.opacity = ''; });
     };
     // Only for somebody who is looking, and never under the welcome.
@@ -132,7 +135,7 @@ export function Otoczka({ size, shape = 'pin', tall = shape === 'pin' ? PIN : 1,
             feel('rosnie');
             go.onPress(pressOf(event, event.currentTarget));
           }}>
-          <span><svg width="11" height="13" viewBox="0 0 11 13" aria-hidden="true"><path d="M1.6 1.8v9.4L9.4 6.5z" /></svg>{parts}</span>
+          <span ref={sign}><svg width="11" height="13" viewBox="0 0 11 13" aria-hidden="true"><path d="M1.6 1.8v9.4L9.4 6.5z" /></svg>{parts}</span>
         </button>
       ) : null}
     </span>

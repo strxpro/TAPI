@@ -50,6 +50,34 @@ test('kółko pokazuje tę relację, którą otwiera, a lokale z czymś nowym st
   }
 });
 
+test('dymek „▶ 3” na dużym zdjęciu przyjmuje dotyk od pierwszej chwili, zanim kulka do niego dojedzie', city, async (h) => {
+  await expect(row(h).first()).toBeVisible();
+  // The first place in the middle that has a story; measured in the frame in which its button comes, while the ball is still at its start.
+  const place = await h.page.evaluate(async () => {
+    const frame = () => new Promise((done) => requestAnimationFrame(done));
+    for (let i = 0; i < 12; i++) {
+      const el = document.querySelector('.od-frames .otoczka-go');
+      if (el) {
+        let seen = null;
+        for (let n = 0; n < 240; n++) {
+          const { x, y, width, height } = el.getBoundingClientRect();
+          const middle = x > 0 && x + width < innerWidth;
+          if (middle) { seen = { width, height, hit: el.contains(document.elementFromPoint(x + width / 2, y + height / 2)), sign: el.querySelector('span').getBoundingClientRect().width }; break; }
+          await frame();
+        }
+        return seen;
+      }
+      [...document.querySelectorAll('.od-top > button.od-hidden')].at(-1).click();
+      for (let n = 0; n < 20; n++) await frame();
+    }
+    return null;
+  });
+  expect(place).not.toBeNull();
+  expect(place.height).toBeGreaterThanOrEqual(44);
+  expect(place.width).toBeGreaterThanOrEqual(44);
+  expect(place.hit).toBe(true);
+});
+
 test('w bok: krótkie pociągnięcie wraca, długie daje następny lokal i z powrotem', city, async (h) => {
   await watch(h);
   const first = await who(h).innerText();
