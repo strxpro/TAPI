@@ -152,6 +152,7 @@ export class Worlds {
   readonly venueId = (): Id | null => this.#venueId;
   setVenue(venueId: Id | null): void {
     if (venueId === this.#venueId) return;
+    if (this.#venueId) this.router.forgetScroll('biz');
     this.#venueId = venueId;
     this.memory.set(VENUE_KEY, venueId);
     this.#emit();

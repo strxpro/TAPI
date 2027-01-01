@@ -1,8 +1,9 @@
 /**
  * Whose panel this is and what plan it has: at the top left of every screen of the firm, like the town of a guest. The coloured
- * half opens the plan out of itself, the name changes the venue. Staff see the name of the plan, never its days or prices.
+ * half opens the plan out of itself, the name changes the venue. Staff see the name of the plan, never its days or prices, and a
+ * touch tells them what it gives and who can change it.
  */
-import type { PlanId } from '../../api/contract';
+import type { BizVenueRef, PlanId } from '../../api/contract';
 import { data, useQuery } from '../../api';
 import { defineCopy, useT, type T } from '../../i18n/core';
 import { feel, Icon, pressOf, ZnakLokalu } from '../../kit';
@@ -20,6 +21,16 @@ export const leftCopy = defineCopy({
 });
 /** „18 dni”, and beyond two months „5 mies.”: a day more or less says nothing there. */
 export const leftWords = (t: T<(typeof leftCopy)['pl']>, { days }: Left): string => (days < 1 ? t('todayShort') : days > 60 ? t('months', { count: Math.floor(days / 30) }) : t('days', { count: days }));
+
+/** The plan in the list of my venues: the same colour, name and days as on the plate. */
+export function PlanTag({ venue }: { venue: BizVenueRef }) {
+  const t = useT(leftCopy);
+  const owner = venue.role === 'owner';
+  const state = useQuery('biz.plan.get', { venueId: venue.id }, { enabled: owner }).data;
+  const plan = state?.plan ?? venue.plan;
+  const left = state ? leftOf(state, data.serverNow()) : null;
+  return <span className="tl-tag" {...barwa(PLAN_HUE[plan])}><b>{plan.toUpperCase()}</b>{left ? <small>{leftWords(t, left)}</small> : null}</span>;
+}
 
 export function Plate({ still = false }: { /** On the screen of the plan itself: it says the same, and leads nowhere. */ still?: boolean }) {
   const t = useT(leftCopy);
@@ -44,6 +55,8 @@ export function Plate({ still = false }: { /** On the screen of the plan itself:
     <span className="tl">
       {!works ? null : owner && !still ? (
         <button type="button" className="tl-plan" data-press="" data-morph="biz-plan" aria-label={say} {...barwa(PLAN_HUE[plan])} onPointerDown={() => feel('dotyk')} onClick={(event) => router.push('biz.plan', {}, pressOf(event, event.currentTarget, 'biz-plan'))}>{inside}</button>
+      ) : !owner && !still ? (
+        <button type="button" className="tl-plan" data-press="" aria-haspopup="dialog" aria-label={say} {...barwa(PLAN_HUE[plan])} onPointerDown={() => feel('dotyk')} onClick={() => sheets.open('biz-plan-about')}>{inside}</button>
       ) : <span className="tl-plan" role="img" aria-label={say} {...barwa(PLAN_HUE[plan])}>{inside}</span>}
       <button type="button" className="tl-name" data-press="" aria-haspopup="dialog" aria-label={t('change', { name: venue.name })} onPointerDown={() => feel('dotyk')} onClick={() => sheets.open('biz-venues')}>
         {works ? null : <ZnakLokalu venue={venue} size={33} />}

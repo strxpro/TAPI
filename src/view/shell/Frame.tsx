@@ -33,9 +33,10 @@ const HeldVenue = lazy(() => import('./Held'));
 const ASKS: ReadonlySet<string> = new Set<SheetName>(['search']);
 
 /** What opens out of what: a finger lies on a thing, and its screen is on the way before the finger is lifted. */
-const NEXT = { venue: 'guest.venue', event: 'guest.event', person: 'guest.friend', moment: 'guest.moment', story: 'guest.stories', talk: 'guest.talk', capsule: 'guest.capsule' } as const;
+const NEXT = { venue: 'guest.venue', event: 'guest.event', person: 'guest.friend', moment: 'guest.moment', story: 'guest.stories', talk: 'guest.talk', capsule: 'guest.capsule', 'biz-plan': 'biz.plan', 'story-new': 'biz.story-new' } as const;
 const warm = (event: PointerEvent): void => {
-  const kind = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-morph]')?.dataset.morph?.split('-')[0] : undefined;
+  const id = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-morph]')?.dataset.morph : undefined;
+  const kind = id && (id in NEXT ? id : id.split('-')[0]);
   if (kind && kind in NEXT) void preload(NEXT[kind as keyof typeof NEXT]).catch(() => {});
 };
 

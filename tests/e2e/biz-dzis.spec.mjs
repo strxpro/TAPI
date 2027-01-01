@@ -168,3 +168,21 @@ check('B-DZIS-08 pinezki dnia: pociągnięta pochyla się za palcem i wraca, stu
   await h.tap(pin.getByRole('button', { name: /^Kupony odebrane/ }));
   await expect(h.page.locator('.layer:not([data-away])').last()).toHaveAttribute('data-screen', 'biz.offers');
 });
+
+check('B-DZIS-05 obsługa: plakietka planu mówi, co on daje i kto go zmienia; lista lokali ma plany, a inny lokal zaczyna się od góry', {}, async (h) => {
+  const layer = h.page.locator('.layer[data-screen="biz.today"]');
+  const scrolled = () => layer.evaluate((el) => Math.max(0, ...[...el.querySelectorAll('*')].map(({ scrollTop }) => scrollTop)));
+  await layer.evaluate((el) => [...el.querySelectorAll('*')].find((one) => one.scrollHeight > one.clientHeight + 200 && getComputedStyle(one).overflowY !== 'visible')?.scrollTo(0, 400));
+  await h.wait(300);
+  expect(await scrolled()).toBeGreaterThan(200);
+  await press(h, /Zmień lokal/);
+  await h.wait(600);
+  await expect(h.page.getByRole('button', { name: /Zorzyk.*PRO/ }).last()).toBeVisible();
+  await press(h, /^Ulep/);
+  await h.wait(900);
+  expect(await scrolled()).toBe(0);
+  await press(h, /^Plan BASE/);
+  await h.wait(600);
+  await expect(h.page.locator('.bp-tell')).toContainText('Plan zmienia właściciel.');
+  await expect(h.page.locator('.bp-tell')).toContainText('Wizytówka i jedna oferta');
+});

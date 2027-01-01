@@ -1,9 +1,10 @@
-import { Icon, Item, KIND_ICON, List, SheetHead, Stack } from '../../kit';
+import { Item, List, SheetHead, Stack, ZnakLokalu } from '../../kit';
 import { useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
 import { router, worlds } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
 import { copy } from './copy';
+import { PlanTag } from './Plate';
 import { Trouble, useHere } from './venue';
 
 /** My venues, and the two ways out of them: back to the city, or one more. */
@@ -19,11 +20,10 @@ export default function Venues({ close }: SheetProps<'biz-venues'>) {
         {mine.map((venue) => (
           <Item
             key={venue.id}
-            icon={KIND_ICON[venue.kind]}
-            arrow={false}
+            start={<ZnakLokalu venue={venue} size={46} />}
             strong={venue.id === id}
-            sub={venue.access === 'active' ? (venue.status === 'verified' ? words.role[venue.role] : words.venue[venue.status].title) : words.venue.pending.title}
-            end={venue.id === id ? <Icon name="check" size={18} weight={2.4} className="k-acc" /> : undefined}
+            sub={<>{venue.access === 'active' ? (venue.status === 'verified' ? words.role[venue.role] : words.venue[venue.status].title) : words.venue.pending.title}{venue.id === id ? `, ${t('hereNow')}` : ''}</>}
+            end={venue.access === 'active' ? <PlanTag venue={venue} /> : undefined}
             onPress={() => {
               worlds.setVenue(venue.id);
               close();

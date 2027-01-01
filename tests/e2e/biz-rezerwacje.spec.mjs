@@ -146,6 +146,26 @@ check('B-REZERWACJE-08 obsługa widzi zasady, ale ich nie zmienia; bez PRO jedno
   await expect(h.page.getByRole('heading', { name: /Stoliki\s*z PRO/ }).last()).toBeVisible();
   // Plans are the owner's; and the server takes no booking on BASE, so nothing here offers one.
   await expect(h.page.getByRole('button', { name: /Nowe tylko z PRO|^Dopisz|Zobacz plany/ })).toHaveCount(0);
+  // The example says that it is one, and the one button hands the matter to the owner.
+  await expect(h.page.getByRole('img', { name: /^Przykład/ })).toBeVisible();
+  await press(h, 'Poproś właściciela o PRO');
+  await h.wait(300);
+  expect(h.calls('share').at(-1).params.text).toContain('Ulep');
+});
+
+check('B-REZERWACJE-02 duża liczba to przyjęci, kto czeka, stoi osobno i jest pustą kropką', { at }, async (h) => {
+  const { bookings } = await day(h);
+  const people = (...states) => bookings.filter(({ status }) => states.includes(status)).reduce((sum, { party }) => sum + party, 0);
+  const [sure, waits] = [people('confirmed', 'arrived'), people('pending')];
+  expect(waits).toBeGreaterThan(0);
+  const top = h.page.locator('.rz-top').last();
+  await expect(top.locator('.su-big')).toContainText(new RegExp(`i\\s${waits}\\sos\\S+\\sczeka`));
+  await expect(top.locator('.su-big [role=img], .su-big [aria-label]').first()).toHaveAttribute('aria-label', new RegExp(`^${sure} `));
+  const said = await top.locator('.su-cols button').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')));
+  const sumOf = (rule) => said.reduce((sum, text) => sum + Number(rule.exec(text)?.[1] ?? 0), 0);
+  expect(sumOf(/, (\d+) os/)).toBe(sure);
+  expect(sumOf(/, (\d+) czeka/)).toBe(waits);
+  expect(await top.locator('.su-dot[data-waits]').count()).toBeGreaterThan(0);
 });
 
 check('B-REZERWACJE-06 przytrzymany plus biegnie sam i staje z palcem; krótkie stuknięcie to jeden krok', {}, async (h) => {

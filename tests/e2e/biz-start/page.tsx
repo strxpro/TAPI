@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { data, onSessionNeeded, startApi, useOnline, useSession } from '../../../src/view/api';
 import dzis from '../../../src/view/biz/dzis';
 import odbierz from '../../../src/view/biz/odbierz';
+import plan from '../../../src/view/biz/plan';
 import rezerwacje from '../../../src/view/biz/rezerwacje';
 import start from '../../../src/view/biz/start';
 import zespol from '../../../src/view/biz/zespol';
@@ -15,7 +16,7 @@ const App = () => <Frame session={useSession()} online={useOnline()} demo queue=
 
 async function load() {
   const api = await startApi({ demo: () => import('../../../src/view/api/demo').then(({ createDemo }) => createDemo()) });
-  startShell({ api, features: [dzis, odbierz, rezerwacje, start, zespol, shellFeature], onSessionNeeded, onLinkFailed: linkFailed });
+  startShell({ api, features: [dzis, odbierz, plan, rezerwacje, start, zespol, shellFeature], onSessionNeeded, onLinkFailed: linkFailed });
   // The doors other teams build (the switch of worlds, buttons of the card): a test opens the place itself.
   Object.assign(globalThis, { __shell: { router, sheets, worlds, data } });
   return <App />;

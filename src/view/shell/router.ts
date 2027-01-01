@@ -420,6 +420,10 @@ export class Router {
   scrollOf(entryKey: string, part = 'main'): number {
     return this.#scroll.get(entryKey)?.[part] ?? 0;
   }
+  /** The screens of a world are about something else now: each starts from its top. */
+  forgetScroll(world: World): void {
+    for (const tab of TABS[world]) for (const { key } of this.#nav.stacks[tab]) this.#scroll.delete(key);
+  }
   keepScroll(entryKey: string, top: number, part = 'main'): void {
     this.#scroll.set(entryKey, { ...this.#scroll.get(entryKey), [part]: Math.round(top) });
   }

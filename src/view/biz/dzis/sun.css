@@ -101,6 +101,7 @@ button.su-tile:active { transform: scale(.96); }
 .su-cols > button[data-now] > small { padding: 0 6px; margin: 0 -6px; border-radius: 9px; background: var(--i, var(--ink)); color: var(--f, var(--surf)); }
 .su-dots[data-many] .su-cols > button { padding-inline: .75px; }
 .su-dot { fill: currentColor; animation: su-drop 420ms calc(min(var(--c, 0) * 22ms, 330ms) + var(--d, 0) * 38ms) cubic-bezier(.3, 1.35, .5, 1) both; }
+.su-dot[data-waits] { fill: none; stroke: currentColor; stroke-width: 2.4; }
 .su-none { fill: currentColor; opacity: .3; }
 @keyframes su-drop { from { opacity: 0; transform: translateY(-34px); } 45% { opacity: 1; } }
 

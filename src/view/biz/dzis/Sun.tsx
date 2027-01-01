@@ -156,6 +156,8 @@ export interface DotCol {
   /** Under the column. Empty = nothing is written there. */
   name: string;
   value: number;
+  /** Those that nobody has answered yet: empty dots on top of the full ones. */
+  waits?: number;
   /** The whole sentence: „10:00, 3 skany”. */
   label: string;
   /** The hour or the day it is now: a ring round its name. */
@@ -172,9 +174,9 @@ export function Dots({ cols, label, value, onSelect, rows = 6, idle, of }: { col
   const t = useT(copy);
   const box = useRef<HTMLDivElement>(null);
   const was = useRef<string | null>(null);
-  const most = Math.max(...cols.map((one) => one.value), 1);
-  const per = perDot(most, rows);
-  const high = Math.max(2, Math.ceil(most / per));
+  const per = perDot(Math.max(...cols.map(({ value: sure, waits = 0 }) => sure + waits), 1), rows);
+  const dotsOf = (count = 0) => (count ? Math.max(1, Math.round(count / per)) : 0);
+  const high = Math.max(2, ...cols.map((one) => dotsOf(one.value) + dotsOf(one.waits)));
   const height = W + 1 + (high - 1) * STEP;
   const picked = cols.find(({ id }) => id === value);
   const every = Math.ceil(cols.length / 12);
@@ -214,13 +216,14 @@ export function Dots({ cols, label, value, onSelect, rows = 6, idle, of }: { col
         onPointerUp={() => { if (was.current !== null && was.current === value) onSelect(null); }}
       >
         {cols.map((one, i) => {
-          const dots = one.value ? Math.max(1, Math.round(one.value / per)) : 0;
+          const full = dotsOf(one.value);
+          const dots = full + dotsOf(one.waits);
           return (
             <button key={one.id} type="button" role="radio" aria-checked={one.id === value} aria-label={one.label} data-now={one.now || undefined} style={{ '--c': i } as CSSProperties}
               onClick={(event) => { if (event.detail === 0) (feel('przeskok'), onSelect(one.id)); }}>
               <svg viewBox={`0 0 ${W} ${height}`} aria-hidden="true">
-                {dots ? <path d={PIN_AT(height)} className="su-dot" /> : <circle cx={W / 2} cy={height - 4} r={2.6} className="su-none" />}
-                {Array.from({ length: Math.max(0, dots - 1) }, (_, n) => <circle key={n} cx={W / 2} cy={height - 12 - (n + 1) * STEP} r={W / 2 - 0.4} className="su-dot" style={{ '--d': n + 1 } as CSSProperties} />)}
+                {dots ? <path d={PIN_AT(height)} className="su-dot" data-waits={!full || undefined} /> : <circle cx={W / 2} cy={height - 4} r={2.6} className="su-none" />}
+                {Array.from({ length: Math.max(0, dots - 1) }, (_, n) => <circle key={n} cx={W / 2} cy={height - 12 - (n + 1) * STEP} r={n + 1 < full ? W / 2 - 0.4 : W / 2 - 1.6} className="su-dot" data-waits={n + 1 >= full || undefined} style={{ '--d': n + 1 } as CSSProperties} />)}
               </svg>
               <small>{(cols.length - 1 - i) % every === 0 ? one.name : '\u00a0'}</small>
             </button>

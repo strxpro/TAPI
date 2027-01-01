@@ -4,7 +4,7 @@ import type { BizBooking, Id } from '../../api/contract';
 import { data, useQuery } from '../../api';
 import { BOOKING, DAY_STARTS } from '../../config/business';
 import { useFormat, useT } from '../../i18n/core';
-import { Button, Days, Empty, feel, Icon, IconButton, Wait } from '../../kit';
+import { Button, Days, feel, Icon, IconButton, Wait } from '../../kit';
 import { calm } from '../../motion';
 import { router, sheets, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
@@ -15,18 +15,22 @@ import { AskCard } from './AskCard';
 import { useAnswers } from './answer';
 import { copy } from './copy';
 import { addDays, minutes, workday } from './day';
+import { WithPro } from './WithPro';
 import './rezerwacje.css';
 
 const SITS = new Set<BizBooking['status']>(['pending', 'confirmed', 'arrived']);
+/** One rule for every number here: who comes is who has been accepted. Those who still wait are always counted apart. */
+const peopleOf = (bookings: readonly BizBooking[], waiting = false): number =>
+  bookings.reduce((sum, { party, status }) => sum + ((waiting ? status === 'pending' : SITS.has(status) && status !== 'pending') ? party : 0), 0);
 
 export default function Bookings({ params, entryKey }: ScreenProps<'biz.bookings'>) {
   const t = useT(copy);
   const here = useHere();
   if (here.status === 'loading' || !here.id) return <Sun name={t('title')} top={here.status === 'error' ? <Trouble error={here.error} onAgain={here.again} /> : <Wait blocks={[0.8, 1.6, 2]} />} />;
-  return <Book key={here.id} venueId={here.id} base={here.venue?.plan === 'base'} owner={here.owner} params={params} entryKey={entryKey} />;
+  return <Book key={here.id} venueId={here.id} venue={here.venue?.name ?? ''} base={here.venue?.plan === 'base'} owner={here.owner} params={params} entryKey={entryKey} />;
 }
 
-function Book({ venueId, base, owner, params, entryKey }: { venueId: Id; base: boolean; owner: boolean; params: ScreenProps<'biz.bookings'>['params']; entryKey: string }) {
+function Book({ venueId, venue, base, owner, params, entryKey }: { venueId: Id; venue: string; base: boolean; owner: boolean; params: ScreenProps<'biz.bookings'>['params']; entryKey: string }) {
   const t = useT(copy);
   const f = useFormat();
   const box = useRef<HTMLDivElement>(null);
@@ -64,7 +68,8 @@ function Book({ venueId, base, owner, params, entryKey }: { venueId: Id; base: b
   const all = fresh?.bookings ?? [];
   const asks = all.filter(({ status }) => status === 'pending');
   const rest = all.filter(({ status }) => status !== 'pending');
-  const guests = all.filter(({ status }) => status === 'confirmed' || status === 'arrived').reduce((sum, { party }) => sum + party, 0);
+  const guests = peopleOf(all);
+  const waiting = peopleOf(all, true);
   const late = (night.data?.date === addDays(date, 1) ? night.data.bookings : []).filter(({ time, status }) => time < DAY_STARTS && SITS.has(status));
   const ask = asks[0];
   const add = () => sheets.open('biz-booking-new', { date });
@@ -74,7 +79,7 @@ function Book({ venueId, base, owner, params, entryKey }: { venueId: Id; base: b
 
   // Without a plan nothing new can be written down, so nobody is asked to fill in a form that ends in a refusal.
   if (base && strip.data && !strip.data.some((one) => one.pending || one.guests || one.confirmed) && fresh && !all.length) {
-    return <Sun name={t('title')} help="biz.bookings" top={<Empty title={t('proTitle')} {...(owner && { next: { name: t('plans'), onPress: () => router.push('biz.plan') } })}>{t('proText')}</Empty>} />;
+    return <Sun name={t('title')} help="biz.bookings" top={<WithPro owner={owner} venue={venue} />} />;
   }
   const settings = (press: Parameters<typeof router.push>[2]) => router.push('biz.booking-settings', {}, press);
   const top = (
@@ -84,8 +89,9 @@ function Book({ venueId, base, owner, params, entryKey }: { venueId: Id; base: b
         <div className="rz-top" key={date}>
           {all.length || late.length ? (
             <>
-              <Big value={guests} unit={`${t('guests', { count: guests })}, ${spoken}`} share={guests > 99 ? 0.8 : 0.6} {...(peak && { note: t('fullest', { time: peak.hour, taken: peak.taken, seats: fresh.seats }) })} />
+              <Big value={guests} unit={`${t('guests', { count: guests })}, ${spoken}`} share={guests > 99 ? 0.8 : 0.6} {...(waiting && { note: <><i className="rz-open" aria-hidden="true" />{t('andWait', { count: waiting })}</> })} />
               <Hours bookings={all} />
+              {peak ? <p className="rz-peak">{t('fullest', { time: peak.hour, taken: peak.taken, seats: fresh.seats })}</p> : null}
             </>
           ) : (
             <div className="rz-empty"><h2>{t(fresh.open ? 'freeDay' : 'closedDay')}</h2><p>{fresh.open ? (base ? '' : t('freeDayText')) : t('closedDayText')}</p></div>
@@ -118,25 +124,26 @@ function Hours({ bookings }: { bookings: readonly BizBooking[] }) {
   const t = useT(copy);
   const [picked, setPicked] = useState<string | null>(null);
   const cols = useMemo(() => {
-    const sums = new Map<number, number>();
-    for (const { time, party, status } of bookings) if (SITS.has(status)) sums.set(Number(time.slice(0, 2)), (sums.get(Number(time.slice(0, 2))) ?? 0) + party);
-    if (!sums.size) return [];
+    const at = new Map<number, BizBooking[]>();
+    for (const one of bookings) if (SITS.has(one.status)) at.set(Number(one.time.slice(0, 2)), [...(at.get(Number(one.time.slice(0, 2))) ?? []), one]);
+    if (!at.size) return [];
     // Never fewer columns than a hand can tell apart.
-    const last = Math.max(...sums.keys());
-    const first = Math.max(0, Math.min(...sums.keys(), last - 6));
+    const last = Math.max(...at.keys());
+    const first = Math.max(0, Math.min(...at.keys(), last - 6));
     return Array.from({ length: last - first + 1 }, (_, i): DotCol => {
       const hour = first + i;
-      const value = sums.get(hour) ?? 0;
-      return { id: String(hour), name: String(hour), value, label: `${hour}:00, ${t('people', { count: value })}` };
+      const value = peopleOf(at.get(hour) ?? []);
+      const waits = peopleOf(at.get(hour) ?? [], true);
+      return { id: String(hour), name: String(hour), value, waits, label: [`${hour}:00`, (value || !waits) && t('people', { count: value }), waits && t('waitPeople', { count: waits })].filter(Boolean).join(', ') };
     });
   }, [bookings, t]);
   if (!cols.length) return null;
   return <Dots label={t('hoursOf')} cols={cols} value={picked} onSelect={setPicked} rows={4} idle={t('hoursOf')} of={(count) => t('people', { count })} />;
 }
 
-/** The hour with most people at the tables. */
+/** The hour with most accepted people at the tables at once. */
 function fullest(bookings: readonly BizBooking[]): { hour: string; taken: number } | null {
-  const sitting = bookings.filter(({ status }) => SITS.has(status));
+  const sitting = bookings.filter(({ status }) => SITS.has(status) && status !== 'pending');
   let best: { hour: string; taken: number } | null = null;
   for (const { time } of sitting) {
     const at = minutes(time);
@@ -154,7 +161,7 @@ function Guests({ venueId, title, bookings }: { venueId: Id; title: string; book
   const t = useT(copy);
   const answers = useAnswers(venueId);
   return (
-    <Part title={title} aside={t('people', { count: bookings.filter(({ status }) => SITS.has(status)).reduce((sum, { party }) => sum + party, 0) })}>
+    <Part title={title} aside={t('people', { count: peopleOf(bookings) })}>
       <ul className="rz-guests">
         {bookings.map((booking, i) => {
           const { id, name, party, time, status, note, staffNote, date, next } = booking;

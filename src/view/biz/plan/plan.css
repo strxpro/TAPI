@@ -101,3 +101,5 @@
 .bp-form { display: flex; flex-direction: column; gap: 16px; }
 .bp-fields { display: flex; flex-direction: column; gap: 10px; }
 @media (max-height: 720px) { .bp-top { gap: 14px; } .bp-line-days { height: 46px; } .bp-day-ball { top: 2px; } .bp-day[data-tall] { height: 34px; } .bp-days-say { min-height: 2.5rem; } .bp-days-say > b { font-size: calc(26px + var(--more)); } }
+.bp-tell { display: flex; flex-direction: column; gap: 12px; }
+.bp-tell > p:first-of-type { padding: 16px 18px; border-radius: var(--r-card); background: var(--full); color: var(--onfull); font-size: 1.125rem; font-weight: 750; line-height: 1.3; }
