@@ -59,7 +59,7 @@ for (const slug of TOWNS) {
       await expect(h.page.getByRole('dialog').last(), say('trasa')).toContainText(place.name);
       await h.wait(250);
       await back(h);
-      await h.tap(icon(/Zaproś|Invita/));
+      await h.tap(icon(/Weź kogoś|Porta amici/));
       await expect(h.page.getByRole('dialog').last(), say('zaproszenie')).toContainText(place.name.split(' ')[0]);
       await h.wait(250);
       await back(h);
