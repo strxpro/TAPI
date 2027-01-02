@@ -103,6 +103,9 @@ function phone({ locale, theme, location, safeArea, storage, boot: changes }) {
     'notify.schedule': { status: 'scheduled' },
     'share.text': { shared: true },
     'review.ask': { asked: true },
+    // Shake it with h.emit('shake', { force: 0.8 }); cover the view with h.emit('covered', { covered: true }).
+    'motion.watch': 'granted',
+    'app.probe': { startMs: 900, scans: [], phoneMb: 6144, scriptMb: 20, model: 'iPhone', system: 'iOS 20' },
   };
   return {
     boot,

@@ -3,6 +3,7 @@
     "NSCameraUsageDescription": "The camera reads the QR code on the stand in a venue and guests' coupons, and takes the photos and films you choose to add.",
     "NSLocationWhenInUseUsageDescription": "Your location shows what is close to you and how to walk there.",
     "NSMicrophoneUsageDescription": "The microphone records the voice messages you send in chats and the sound of the films you make.",
+    "NSMotionUsageDescription": "Shaking your phone is how you uncover a reward. We don’t store how it moves.",
     "NSPhotoLibraryUsageDescription": "This is where you pick the photos and films you want to add to TAPI.",
     "NSPhotoLibraryAddUsageDescription": "This saves a poster, a coupon or a photo from TAPI to your library."
   }

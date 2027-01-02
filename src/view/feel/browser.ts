@@ -20,6 +20,7 @@ import {
   type ResultOf,
   type Theme,
 } from '../../bridge/protocol';
+import { SHAKE_EVERY, ShakeMeter } from '../../bridge/shake';
 import type { Booth } from '../../bridge/voice';
 
 /** Our own entries, hidden from `storage`. */
@@ -308,6 +309,30 @@ export async function encodePhoto(file: Blob, { maxEdge = 1600, quality = 0.78, 
   return { status: 'photo', base64, mime, width: canvas.width, height: canvas.height };
 }
 
+/* ── a shaken phone ── */
+
+let meter: ShakeMeter | null = null;
+let readAt = -Infinity;
+const G = 9.81;
+function feelMotion({ accelerationIncludingGravity: force, timeStamp }: DeviceMotionEvent): void {
+  if (!meter || !force || timeStamp - readAt < SHAKE_EVERY - 4) return;
+  readAt = timeStamp;
+  const shake = meter.read({ x: (force.x ?? 0) / G, y: (force.y ?? 0) / G, z: (force.z ?? 0) / G }, timeStamp);
+  if (shake !== null) emit('shake', { force: shake });
+}
+async function watchMotion(on: boolean): Promise<'granted' | 'unavailable'> {
+  window.removeEventListener('devicemotion', feelMotion);
+  meter = null;
+  // A computer has the event, but no hand that would shake it.
+  if (!on || typeof DeviceMotionEvent === 'undefined' || !matchMedia('(pointer: coarse)').matches) return on ? 'unavailable' : 'granted';
+  // Safari asks the person, and only right after a touch. The TypeScript library does not know it.
+  const { requestPermission } = DeviceMotionEvent as unknown as { requestPermission?: () => Promise<string> };
+  if (requestPermission && (await requestPermission().catch(() => 'denied')) !== 'granted') return 'unavailable';
+  meter = new ShakeMeter();
+  window.addEventListener('devicemotion', feelMotion);
+  return 'granted';
+}
+
 let hold = false;
 let lock: WakeLockSentinel | null = null;
 /** The browser lets go by itself when the tab is hidden. */
@@ -363,6 +388,7 @@ export const browserHandlers: { [M in Method]: (params: ParamsOf<M>) => ResultOf
     window.location.reload();
     return null;
   },
+  'app.probe': () => ({ startMs: null, scans: [], phoneMb: null, scriptMb: null, model: null, system: null }),
 
   'feel.play'({ pattern, id }) {
     const steps = readPattern(pattern);
@@ -475,6 +501,7 @@ export const browserHandlers: { [M in Method]: (params: ParamsOf<M>) => ResultOf
   },
 
   'review.ask': () => ({ asked: false }),
+  'motion.watch': ({ on }) => watchMotion(on),
   async 'screen.hold'({ awake }) {
     if (awake !== undefined) hold = awake;
     await keepAwake();

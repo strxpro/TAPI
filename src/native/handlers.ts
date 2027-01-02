@@ -25,9 +25,11 @@ import { changeFeel, playPattern, stopPattern, warmUpFeel } from './feel';
 import { dropFilm, filmPart, getFilm } from './film';
 import { getLocation, locationPermission } from './location';
 import { closeLogin, LOGIN_HOME, openLogin } from './login';
+import { watchMotion } from './motion';
 import { askToNotify, cancel, clearDelivered, nameChannels, notifyPermission, pushToken, schedule, setBadge } from './notifications';
 import { can, permission, PLATFORM } from './phone';
 import { getPhoto } from './photo';
+import { probe } from './probe';
 import { holdScreen } from './screen';
 import { getSecret, isVaultKey, setItem, setPrefs, setSecret } from './store';
 import { voice, voicePermission } from './voice';
@@ -112,6 +114,7 @@ const handlers: Handlers = {
     stage.restart();
     return null;
   },
+  'app.probe': probe.read,
 
   'feel.play'({ pattern, id, at }) {
     check(optional(id, (v) => isText(v, 64)) && optional(at, (v) => typeof v === 'number') && playPattern(pattern, id, at), 'pattern');
@@ -143,9 +146,9 @@ const handlers: Handlers = {
   },
 
   'camera.scan'(request, stage) {
-    const { title, hint, wrong, accept, accent } = request;
+    const { title, hint, wrong, accept, accent, at } = request;
     check([title, hint, wrong].every((v) => optional(v, (t) => isText(t, 200))), 'scanner texts');
-    check(optional(accept, (list) => Array.isArray(list) && list.every((v) => isText(v, 200))) && optional(accent, isColor), 'scanner');
+    check(optional(accept, (list) => Array.isArray(list) && list.every((v) => isText(v, 200))) && optional(accent, isColor) && optional(at, (v) => typeof v === 'number'), 'scanner');
     return stage.scan(request);
   },
   'camera.close'(_, stage) {
@@ -285,6 +288,10 @@ const handlers: Handlers = {
     if (!(await StoreReview.hasAction())) return { asked: false };
     await StoreReview.requestReview();
     return { asked: true };
+  },
+  'motion.watch'({ on }, stage) {
+    check(typeof on === 'boolean', 'motion');
+    return watchMotion(on ? (force) => stage.emit('shake', { force }) : null);
   },
   async 'screen.hold'({ awake, bright }) {
     await holdScreen({ ...(awake === undefined ? {} : { awake }), ...(bright === undefined ? {} : { bright }) });

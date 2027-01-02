@@ -101,6 +101,38 @@ test('wibracja leci bez czekania, przytrzymanie można puścić', { view }, asyn
   expect(hold.params.id).toBe(stop.params.id);
 });
 
+test('dziesięć dotknięć naraz to najwyżej jedno na 60 ms, a to, co mówi więcej, nie ginie', { view }, async (h) => {
+  await h.page.evaluate(async () => {
+    const tooth = [{ t: 0, type: 'selection' }];
+    for (let i = 0; i < 10; i++) {
+      bridge.feel.play(i === 4 ? [{ t: 0, type: 'heavy' }, { t: 60, sound: 'stamp' }] : tooth);
+      await new Promise((r) => setTimeout(r, 5));
+    }
+  });
+  await h.wait(150);
+  const played = h.calls('feel.play').map((c) => c.params.pattern.length);
+  expect(played.length).toBeLessThanOrEqual(3);
+  expect(played).toContain(2);
+});
+
+test('aparat zasłania widok: strona o tym wie, a potrząśnięcie dochodzi', { view }, async (h) => {
+  const seen = () => h.page.evaluate(() => [bridge.covered(), document.documentElement.hasAttribute('data-covered')]);
+  expect(await seen()).toEqual([false, false]);
+  await h.emit('covered', { covered: true });
+  expect(await seen()).toEqual([true, true]);
+  await h.emit('covered', { covered: false });
+  expect(await seen()).toEqual([false, false]);
+
+  expect(await h.page.evaluate(async () => {
+    window.shaken = [];
+    bridge.on('shake', ({ force }) => shaken.push(force));
+    return bridge.motion.watch({ on: true });
+  })).toBe('granted');
+  await h.emit('shake', { force: 0.8 });
+  expect(await h.page.evaluate(() => shaken)).toEqual([0.8]);
+  expect(h.calls('motion.watch').map((c) => c.params)).toEqual([{ on: true }]);
+});
+
 test('link w tekście otwiera telefon, nie widok', { view }, async (h) => {
   await h.page.locator('#link').scrollIntoViewIfNeeded();
   await h.page.locator('#link').click();
@@ -304,7 +336,13 @@ test('otwarta rozmowa zdejmuje z ekranu blokady tylko swoje powiadomienia', { vi
 test('każdy moment czatu dochodzi do telefonu z dotykiem i dźwiękiem', { view }, async (h) => {
   const names = ['poszlo', 'przyszlo', 'reakcja', 'glosno', 'konfetti', 'losowanie', 'naklejka'];
   const before = h.calls('feel.play').length;
-  await h.page.evaluate((all) => all.forEach((name) => feel(name)), names);
+  // One after another: closer than 60 ms two of them become one.
+  await h.page.evaluate(async (all) => {
+    for (const name of all) {
+      feel(name);
+      await new Promise((r) => setTimeout(r, 90));
+    }
+  }, names);
   await expect.poll(() => h.calls('feel.play').length).toBe(before + names.length);
   for (const { params } of h.calls('feel.play').slice(before)) {
     expect([params.pattern.some((step) => step.type), params.pattern.some((step) => step.sound)]).toEqual([true, true]);

@@ -1,186 +1,279 @@
-import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
+import { useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, AppState, BackHandler, Easing, Linking, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ScanRequest, ScanResult } from '../bridge/protocol';
 import { playPattern } from './feel';
-import { copy } from './phone';
+import { Ball, Corners, Glass, MIDDLE, Plate, Rings, type Spot } from './Frame';
+import { FADE, Lens } from './Lens';
+import { copy, PLATFORM } from './phone';
+import { probe } from './probe';
 
 const INK = '#1C1626';
 const WHITE = '#FFFFFF';
 const SUN = '#FFCB1F';
-/** The papers of the city: the trail of the ball and the rings that run out of a read code. */
-const TRAIL = ['#FF6F43', '#FF9CC9', '#AB9BFF', '#5CC3F8', '#BAEA4A'];
-const FADE = 180;
 /** How long the window hugs a read code before the scanner leaves. */
 const HOLD = 420;
 const WRONG = 2200;
-/** One way of the ball round the window. */
-const LAP = 2800;
+/** The camera stays built that long for the next time, but it does not run. Android cannot keep one without running it. */
+const WARM = PLATFORM === 'ios' ? 75_000 : 0;
 
-/**
- * The camera fills the phone; round a clear window lies coloured glass, and the ball of the welcome runs along its edge.
- * Nothing has to be pressed: the first code that fits is read, the window jumps onto it and the scanner leaves. A
- * stranger's QR on the table does not end the scan. It answers exactly once.
- */
-interface Props {
+export interface Scan {
+  id: number;
   request: ScanRequest;
-  /** At once, so the view can ask the server while the camera is still fading out. */
-  onResult: (result: ScanResult) => void;
-  /** The scanner is invisible now and can be removed. */
-  onGone: () => void;
 }
 
-export function Scanner({ request, onResult, onGone }: Props) {
-  const text = copy();
-  const insets = useSafeAreaInsets();
+interface Props {
+  /** `null`: nothing to see, perhaps a camera that sleeps. */
+  scan: Scan | null;
+  /** At once, so the view can ask the server while the camera is still fading out. Exactly once for a scan. */
+  onResult: (result: ScanResult) => void;
+  /** The scanner is invisible now and can be removed. */
+  onGone: (id: number) => void;
+}
+
+/** What has happened in one scan. */
+interface Course {
+  id: number;
+  torch: boolean;
+  failed: boolean;
+  wrong: boolean;
+  got: Spot | null;
+  leaving: boolean;
+}
+const FRESH: Omit<Course, 'id'> = { torch: false, failed: false, wrong: false, got: null, leaving: false };
+
+/**
+ * In the frame of the touch there is paper of the colour of the tab, a window, a title and „Wpisz kod”: nothing but
+ * plain views. Only after that frame the camera is built, and its picture comes in softly over the whole phone. Nothing
+ * has to be pressed: the first code that fits is read, the window jumps onto it and the scanner leaves. A stranger's QR
+ * on the table does not end the scan.
+ */
+export function Scanner({ scan, onResult, onGone }: Props) {
   const { width, height } = useWindowDimensions();
   const [permission, ask, look] = useCameraPermissions();
-  const [torch, setTorch] = useState(false);
-  const [ready, setReady] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [wrong, setWrong] = useState(false);
-  const [got, setGot] = useState(false);
-  const [still, setStill] = useState(true);
+  const [course, setCourse] = useState<Course>({ id: 0, ...FRESH });
+  const [lens, setLens] = useState(false);
+  /** What the camera sees is on the screen. */
+  const [picture, setPicture] = useState(false);
+  const [still, setStill] = useState(false);
 
-  const shown = useRef(new Animated.Value(0)).current;
-  const breath = useRef(new Animated.Value(0)).current;
-  const lap = useRef(new Animated.Value(0)).current;
-  const burst = useRef(new Animated.Value(0)).current;
-  const hug = useRef({ x: new Animated.Value(0), y: new Animated.Value(0), size: new Animated.Value(1) }).current;
+  const id = scan?.id ?? 0;
+  const now = course.id === id ? course : FRESH;
+  const change = useCallback((part: Partial<Omit<Course, 'id'>>) => {
+    // A word about a scan that is over does not touch the next one.
+    setCourse((before) => (before.id > id ? before : { ...(before.id === id ? before : { id, ...FRESH }), ...part }));
+  }, [id]);
+
+  const finished = useRef(0);
+  const refused = useRef({ text: '', at: 0 });
+  const timers = useRef<{ wrong?: ReturnType<typeof setTimeout>; leave?: ReturnType<typeof setTimeout> }>({});
   const nudge = useRef(new Animated.Value(0)).current;
 
-  const finished = useRef(false);
-  const refused = useRef({ text: '', at: 0 });
-  const wrongTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-
-  const finish = useCallback(
-    (result: ScanResult, wait = 0) => {
-      if (finished.current) return;
-      finished.current = true;
-      onResult(result);
-      Animated.timing(shown, { toValue: 0, duration: FADE, delay: wait, easing: Easing.out(Easing.quad), useNativeDriver: true }).start(onGone);
-    },
-    [onGone, onResult, shown],
-  );
+  const finish = useCallback((result: ScanResult, wait = 0) => {
+    if (finished.current === id) return;
+    finished.current = id;
+    onResult(result);
+    if (wait) timers.current.leave = setTimeout(() => change({ leaving: true }), wait);
+    else change({ leaving: true });
+  }, [change, id, onResult]);
 
   useEffect(() => {
-    Animated.timing(shown, { toValue: 1, duration: FADE, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
-    const back = BackHandler.addEventListener('hardwareBackPress', () => {
-      finish({ status: 'cancelled' });
-      return true;
-    });
-    let loop: Animated.CompositeAnimation | undefined;
-    void AccessibilityInfo.isReduceMotionEnabled().then((reduced) => {
-      if (reduced || finished.current) return;
-      const half = (toValue: number) => Animated.timing(breath, { toValue, duration: 1100, easing: Easing.inOut(Easing.sin), useNativeDriver: true });
-      setStill(false);
-      loop = Animated.parallel([
-        Animated.loop(Animated.sequence([half(1), half(0)])),
-        Animated.loop(Animated.timing(lap, { toValue: 1, duration: LAP, easing: Easing.linear, useNativeDriver: true })),
-      ]);
-      loop.start();
-    });
-    return () => {
-      back.remove();
-      loop?.stop();
-      clearTimeout(wrongTimer.current);
-    };
-  }, [breath, finish, lap, shown]);
-
-  const status = permission?.status;
-  useEffect(() => {
-    if (status === 'undetermined') void ask();
-  }, [ask, status]);
-  useEffect(() => {
-    // Back from the phone's settings, perhaps with the camera switched on.
-    const active = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void look();
-    });
-    return () => active.remove();
+    void AccessibilityInfo.isReduceMotionEnabled().then(setStill);
+    const listeners = [
+      AccessibilityInfo.addEventListener('reduceMotionChanged', setStill),
+      AppState.addEventListener('change', (state) => {
+        // Back from the phone's settings, perhaps with the camera switched on.
+        if (state === 'active') void look();
+      }),
+    ];
+    return () => listeners.forEach((listener) => listener.remove());
   }, [look]);
 
+  useLayoutEffect(() => {
+    if (!id) return;
+    const { leave, wrong } = timers.current;
+    clearTimeout(leave);
+    clearTimeout(wrong);
+    refused.current = { text: '', at: 0 };
+    probe.screen(scan?.request.at, lens);
+    // Only a new scan: what the camera does in the meantime is not another one.
+  }, [id]);
+
+  const granted = permission?.granted ?? false;
+  const undecided = permission?.status === 'undetermined';
+  useEffect(() => {
+    if (id && undecided) void ask();
+  }, [ask, id, undecided]);
+
+  // The light screen first. Building a camera stops the phone for a moment, and by then there is nothing left to wait for.
+  const wanted = id !== 0 && granted && !now.failed;
+  useEffect(() => {
+    if (wanted && !lens) {
+      let frame = requestAnimationFrame(() => (frame = requestAnimationFrame(() => setLens(true))));
+      return () => cancelAnimationFrame(frame);
+    }
+    if (wanted || !lens) return;
+    if (now.failed || !granted) return setLens(false);
+    const timer = setTimeout(() => setLens(false), Math.max(WARM, FADE));
+    const away = AppState.addEventListener('change', (state) => {
+      if (state === 'background') setLens(false);
+    });
+    return () => {
+      clearTimeout(timer);
+      away.remove();
+    };
+  }, [granted, lens, now.failed, wanted]);
+
   const frame = Math.min(width - 80, height * 0.4, 320);
-  const onCode = ({ data, bounds }: BarcodeScanningResult) => {
-    if (finished.current || !data) return;
-    const { accept } = request;
+  const read = useRef<(code: BarcodeScanningResult) => void>(undefined);
+  read.current = ({ data, bounds }) => {
+    if (!scan || finished.current === id || !data) return;
+    const { accept, wrong } = scan.request;
     if (accept && !accept.some((start) => data.toLowerCase().startsWith(start.toLowerCase()))) {
       // The camera reports the same code many times a second.
-      const now = Date.now();
-      if (refused.current.text === data && now - refused.current.at < WRONG) return;
-      refused.current = { text: data, at: now };
+      const at = Date.now();
+      if (refused.current.text === data && at - refused.current.at < WRONG) return;
+      refused.current = { text: data, at };
       playPattern([{ t: 0, type: 'warning' }]);
-      AccessibilityInfo.announceForAccessibility(request.wrong ?? text.wrongCode);
-      setWrong(true);
+      AccessibilityInfo.announceForAccessibility(wrong ?? copy().wrongCode);
+      change({ wrong: true });
       nudge.setValue(1);
       Animated.spring(nudge, { toValue: 0, speed: 40, bounciness: 18, useNativeDriver: true }).start();
-      clearTimeout(wrongTimer.current);
-      wrongTimer.current = setTimeout(() => setWrong(false), WRONG);
+      clearTimeout(timers.current.wrong);
+      timers.current.wrong = setTimeout(() => change({ wrong: false }), WRONG);
       return;
     }
     // From here and not from the view: the hand feels it in the frame the code was read.
     playPattern([{ t: 0, type: 'rigid' }, { t: 70, type: 'soft' }]);
-    setGot(true);
     const { origin, size } = bounds;
     const [x, y] = [origin.x + size.width / 2 - width / 2, origin.y + size.height / 2 - height * MIDDLE];
     // Some phones do not say where the code is: then the window only closes a little where it stands.
     const known = size.width > 8 && Math.abs(x) < width / 2 && Math.abs(y) < height * 0.6;
-    const jump = (value: Animated.Value, toValue: number) => Animated.spring(value, { toValue, speed: 26, bounciness: 9, useNativeDriver: true });
-    Animated.parallel([
-      jump(hug.x, known ? x : 0),
-      jump(hug.y, known ? y : 0),
-      jump(hug.size, known ? Math.min(1.1, Math.max(0.3, (Math.max(size.width, size.height) * 1.24) / frame)) : 0.86),
-      Animated.timing(burst, { toValue: 1, duration: HOLD + FADE, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-    ]).start();
+    change({ got: known ? { x, y, scale: Math.min(1.1, Math.max(0.3, (Math.max(size.width, size.height) * 1.24) / frame)) } : { x: 0, y: 0, scale: 0.86 } });
     finish({ status: 'code', text: data }, HOLD);
   };
+  const onCode = useCallback((code: BarcodeScanningResult) => read.current?.(code), []);
+  const onPicture = useCallback((here: boolean) => {
+    if (here) probe.picture();
+    setPicture(here);
+  }, []);
+  const onFailed = useCallback(() => change({ failed: true }), [change]);
 
-  const paper = request.accent ?? SUN;
-  /** The glass is one frame, so thick that it covers the whole phone also when the window is small and in a corner. */
-  const cover = Math.max(width, height) * 2.4;
-  const blocked = permission !== null && !permission.granted && status !== 'undetermined';
-  const askAgain = blocked && permission.canAskAgain;
-  const manual = request.manual ?? true;
-  const cancel = () => finish({ status: 'cancelled' });
+  /** One for every scan: a value the phone has faded out does not come back in the same frame. */
+  const shown = useMemo(() => new Animated.Value(id ? 1 : 0), [id]);
+  const paper = scan?.request.accent ?? SUN;
+  const blocked = permission !== null && !granted && !undecided;
+  const bare = blocked || now.failed;
 
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, styles.root, { opacity: shown, backgroundColor: blocked || failed ? paper : INK }]} accessibilityViewIsModal onAccessibilityEscape={cancel}>
-      <StatusBar style={blocked || failed ? 'dark' : 'light'} animated />
-      {permission?.granted && !failed && (
-        <CameraView
-          style={[StyleSheet.absoluteFill, { opacity: ready ? 1 : 0 }]}
-          facing="back"
-          mute
-          enableTorch={torch}
-          barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-          onBarcodeScanned={onCode}
-          onCameraReady={() => setReady(true)}
-          onMountError={() => setFailed(true)}
+    <>
+      {scan && (
+        <Animated.View key={`ground-${id}`} style={[StyleSheet.absoluteFill, { backgroundColor: paper, opacity: shown }]}>
+          {!bare && <View style={[styles.middle, { top: height * MIDDLE, left: width / 2 }]}><Plate size={frame} /></View>}
+        </Animated.View>
+      )}
+      {lens && <Lens key="lens" state={!scan || now.leaving || bare ? 'off' : now.got ? 'held' : 'on'} torch={now.torch} onCode={onCode} onPicture={onPicture} onFailed={onFailed} />}
+      {scan && (
+        <Session
+          key={`scan-${id}`}
+          request={scan.request}
+          course={now}
+          picture={picture}
+          frame={frame}
+          paper={paper}
+          shown={shown}
+          nudge={nudge}
+          still={still}
+          blocked={blocked}
+          onAllow={blocked && permission.canAskAgain ? () => void ask() : null}
+          onTorch={() => change({ torch: !now.torch })}
+          onFinish={finish}
+          onGone={() => onGone(id)}
         />
       )}
+    </>
+  );
+}
 
-      {!blocked && !failed && (
-        <View style={[styles.middle, { top: height * MIDDLE, left: width / 2 }]} pointerEvents="none">
-          <Animated.View
-            style={{
-              alignItems: 'center',
-              justifyContent: 'center',
-              transform: [{ translateX: hug.x }, { translateY: hug.y }, { translateX: nudge.interpolate({ inputRange: [-1, 1], outputRange: [-18, 18] }) }, { scale: hug.size }],
-            }}
-          >
-            <View style={[styles.glass, { width: frame + 2 * cover, height: frame + 2 * cover, borderWidth: cover, borderRadius: cover + frame * ROUND, borderColor: paper }]} />
-            {TRAIL.map((colour, n) => <Ring key={colour} colour={colour} n={n} size={frame * OUTER} burst={burst} />)}
-            <Animated.View style={{ position: 'absolute', transform: [{ scale: breath.interpolate({ inputRange: [0, 1], outputRange: [1, 1.03] }) }] }}>
-              <Corners size={frame * OUTER} />
-            </Animated.View>
-            {!got && !still && <Runner size={frame * OUTER} lap={lap} />}
+interface SessionProps {
+  request: ScanRequest;
+  course: Omit<Course, 'id'>;
+  picture: boolean;
+  frame: number;
+  paper: string;
+  shown: Animated.Value;
+  nudge: Animated.Value;
+  still: boolean;
+  blocked: boolean;
+  /** `null`: only the settings of the phone can change it. */
+  onAllow: (() => void) | null;
+  onTorch: () => void;
+  onFinish: (result: ScanResult) => void;
+  onGone: () => void;
+}
+
+/** What lies over the camera: the window, the title and the buttons. */
+function Session({ request, course: { torch, failed, wrong, got, leaving }, picture, frame, paper, shown, nudge, still, blocked, onAllow, onTorch, onFinish, onGone }: SessionProps) {
+  const text = copy();
+  const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const hug = useRef({ x: new Animated.Value(0), y: new Animated.Value(0), scale: new Animated.Value(1), glass: new Animated.Value(1) }).current;
+  const gone = useRef(onGone);
+  gone.current = onGone;
+  const cancel = useRef(() => {});
+  cancel.current = () => onFinish({ status: 'cancelled' });
+
+  useEffect(() => {
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      cancel.current();
+      return true;
+    });
+    return () => back.remove();
+  }, []);
+  useEffect(() => {
+    // The window wakes up with the picture and not before: while the camera is being built the phone stands still.
+    if (picture && !still) Animated.spring(hug.scale, { toValue: 1, velocity: 1.4, speed: 16, bounciness: 8, useNativeDriver: true }).start();
+  }, [hug, picture, still]);
+  useEffect(() => {
+    if (!got) return;
+    const jump = (value: Animated.Value, toValue: number) => Animated.spring(value, { toValue, speed: 26, bounciness: 9, useNativeDriver: true });
+    Animated.parallel([
+      jump(hug.x, got.x),
+      jump(hug.y, got.y),
+      jump(hug.scale, got.scale),
+      Animated.timing(hug.glass, { toValue: 0, duration: FADE, useNativeDriver: true }),
+    ]).start();
+  }, [got, hug]);
+  useEffect(() => {
+    if (leaving) Animated.timing(shown, { toValue: 0, duration: FADE, easing: Easing.out(Easing.quad), useNativeDriver: true }).start(() => gone.current());
+  }, [leaving, shown]);
+
+  const bare = blocked || failed;
+  const middle = [styles.middle, { top: height * MIDDLE, left: width / 2 }];
+
+  return (
+    <Animated.View style={[StyleSheet.absoluteFill, styles.root, { opacity: shown }]} accessibilityViewIsModal onAccessibilityEscape={() => cancel.current()}>
+      <StatusBar style={picture && !bare ? 'light' : 'dark'} animated />
+      {!bare && (
+        <>
+          <Animated.View style={[middle, { opacity: hug.glass }]} pointerEvents="none">
+            <Glass size={frame} width={width} height={height} colour={paper} />
           </Animated.View>
-        </View>
+          <Animated.View
+            style={[middle, { transform: [{ translateX: hug.x }, { translateY: hug.y }, { translateX: nudge.interpolate({ inputRange: [-1, 1], outputRange: [-18, 18] }) }, { scale: hug.scale }] }]}
+            pointerEvents="none"
+          >
+            {got && <Rings size={frame} ms={HOLD + FADE} />}
+            <Corners size={frame} />
+            {picture && !got && !still && <Ball size={frame} />}
+          </Animated.View>
+        </>
       )}
 
       <View style={[styles.top, got && styles.gone, { paddingTop: insets.top + 10 }]} pointerEvents={got ? 'none' : 'box-none'}>
-        <View style={[styles.titles, (blocked || failed) && styles.bare]}>
+        <View style={[styles.titles, bare && styles.bare]}>
           <Text style={styles.title} accessibilityRole="header" maxFontSizeMultiplier={1.3}>
             {blocked ? text.noCamera : (request.title ?? text.scanTitle)}
           </Text>
@@ -188,7 +281,7 @@ export function Scanner({ request, onResult, onGone }: Props) {
             {blocked ? text.noCameraWhy : failed ? text.cameraFailed : wrong ? (request.wrong ?? text.wrongCode) : (request.hint ?? text.scanHint)}
           </Text>
         </View>
-        <Pressable onPress={cancel} accessibilityRole="button" accessibilityLabel={text.close} hitSlop={8} style={({ pressed }) => [styles.close, pressed && styles.pressed]}>
+        <Pressable onPress={() => cancel.current()} accessibilityRole="button" accessibilityLabel={text.close} hitSlop={8} style={({ pressed }) => [styles.close, pressed && styles.pressed]}>
           <View style={[styles.stroke, { transform: [{ rotate: '45deg' }] }]} />
           <View style={[styles.stroke, { transform: [{ rotate: '-45deg' }] }]} />
         </Pressable>
@@ -196,97 +289,13 @@ export function Scanner({ request, onResult, onGone }: Props) {
 
       <View pointerEvents={got ? 'none' : 'box-none'} style={[styles.bottom, blocked && styles.stacked, got && styles.gone, { paddingBottom: Math.max(insets.bottom, 12) + 12 }]}>
         {blocked ? (
-          <Pill label={askAgain ? text.allowCamera : text.openSettings} filled onPress={() => void (askAgain ? ask() : Linking.openSettings())} />
+          <Pill label={onAllow ? text.allowCamera : text.openSettings} filled onPress={onAllow ?? (() => void Linking.openSettings())} />
         ) : (
-          !failed && <Pill label={text.torch} filled={torch} selected={torch} onPress={() => setTorch(!torch)} />
+          !failed && <Pill label={text.torch} filled={torch} selected={torch} onPress={onTorch} />
         )}
-        {manual && <Pill label={text.typeCode} onPress={() => finish({ status: 'manual' })} />}
+        {(request.manual ?? true) && <Pill label={text.typeCode} onPress={() => onFinish({ status: 'manual' })} />}
       </View>
     </Animated.View>
-  );
-}
-
-/** Where the middle of the window is, as a part of the height. */
-const MIDDLE = 0.52;
-/** The corner of the window, and how much further out its edge marks run, as a part of the window. */
-const ROUND = 0.22;
-const OUTER = 1.07;
-const LINE = 9;
-const BALL = 19;
-
-/** The way round the window as `transform` samples: the middle of the line, and which way it goes there. */
-function wayRound(size: number) {
-  const r = size * ROUND;
-  const side = size - 2 * r;
-  const arc = (Math.PI / 2) * r;
-  const quarter = side + arc;
-  const steps = 72;
-  const at = Array.from({ length: steps + 1 }, (_, i) => {
-    const s = (i / steps) * 4 * quarter;
-    const turn = Math.min(3, Math.floor(s / quarter));
-    const rest = s - turn * quarter;
-    const bow = Math.max(0, rest - side) / r;
-    // One side and its corner, as if it were the top one; the others are the same, turned.
-    const x = -side / 2 + Math.min(rest, side) + r * Math.sin(bow);
-    const y = -size / 2 + r * (1 - Math.cos(bow));
-    const [cos, sin] = [[1, 0], [0, 1], [-1, 0], [0, -1]][turn]!;
-    return { x: x * cos! - y * sin!, y: x * sin! + y * cos!, deg: turn * 90 + (bow * 180) / Math.PI };
-  });
-  return { inputRange: at.map((_, i) => i / steps), at, long: 4 * quarter };
-}
-
-/** The ball twice, on opposite sides; behind each every paper of the city leaves its trace. */
-function Runner({ size, lap }: { size: number; lap: Animated.Value }) {
-  const pieces = useMemo(() => {
-    const { inputRange, at, long } = wayRound(size);
-    // Two short pieces of every colour, so the trail bends in the corners.
-    const dash = long * 0.0165;
-    const colours = TRAIL.flatMap((colour) => [colour, colour]);
-    const put = (behind: number) => {
-      const where = Animated.modulo(Animated.add(lap, 2 - behind), 1);
-      return [
-        { translateX: where.interpolate({ inputRange, outputRange: at.map(({ x }) => x) }) },
-        { translateY: where.interpolate({ inputRange, outputRange: at.map(({ y }) => y) }) },
-        { rotate: where.interpolate({ inputRange, outputRange: at.map(({ deg }) => `${deg}deg`) }) },
-      ];
-    };
-    return [0, 0.5].flatMap((from) => [
-      ...colours.map((colour, n) => ({ key: `${from}-${n}`, style: { width: dash + LINE, height: LINE, borderRadius: LINE / 2, backgroundColor: colour }, transform: put(from + 0.022 + n * 0.0165) })).reverse(),
-      { key: `${from}`, style: { width: BALL, height: BALL, borderRadius: BALL / 2, backgroundColor: INK }, transform: put(from) },
-    ]);
-  }, [lap, size]);
-  return <>{pieces.map(({ key, style, transform }) => <Animated.View key={key} style={[styles.piece, style, { transform }]} />)}</>;
-}
-
-function Ring({ colour, n, size, burst }: { colour: string; n: number; size: number; burst: Animated.Value }) {
-  const from = n * 0.08;
-  const to = from + 0.68;
-  return (
-    <Animated.View
-      style={[styles.piece, {
-        width: size + LINE,
-        height: size + LINE,
-        borderRadius: size * ROUND + LINE / 2,
-        borderWidth: LINE,
-        borderColor: colour,
-        opacity: burst.interpolate({ inputRange: [from, from + 0.01, from + 0.48, to], outputRange: [0, 1, 1, 0], extrapolate: 'clamp' }),
-        transform: [{ scale: burst.interpolate({ inputRange: [from, to], outputRange: [1, 1.5 + n * 0.42], extrapolate: 'clamp' }) }],
-      }]}
-    />
-  );
-}
-
-function Corners({ size }: { size: number }) {
-  const side = size * 0.335 + LINE / 2;
-  const box = { width: side, height: side };
-  return (
-    <View style={{ width: size + LINE, height: size + LINE }}>
-      {CORNERS.map(({ round, ...corner }, i) => <View key={i} style={[styles.corner, box, corner, { [round]: size * ROUND + LINE / 2 }]} />)}
-      {(['top', 'bottom'] as const).flatMap((y) => (['left', 'right'] as const).flatMap((x) => [
-        <View key={`${y}${x}-`} style={[styles.end, { [y]: 0, [x]: side - LINE / 2 }]} />,
-        <View key={`${y}${x}|`} style={[styles.end, { [y]: side - LINE / 2, [x]: 0 }]} />,
-      ]))}
-    </View>
   );
 }
 
@@ -312,14 +321,6 @@ const styles = StyleSheet.create({
   root: { justifyContent: 'space-between', overflow: 'hidden' },
   /** A point, not a box: everything about the window is laid round it. */
   middle: { position: 'absolute', width: 0, height: 0, alignItems: 'center', justifyContent: 'center' },
-  /**
-   * `overflow`: only a view that clips gets its border from the graphics chip (`invalidateLayer` in RCTViewComponentView.mm).
-   * Any other is painted by the processor into a picture as big as its border: here 12 600 × 12 600 pixels, over 600 MB.
-   */
-  glass: { position: 'absolute', opacity: 0.3, overflow: 'hidden' },
-  piece: { position: 'absolute', overflow: 'hidden' },
-  corner: { position: 'absolute', borderColor: WHITE },
-  end: { position: 'absolute', width: LINE, height: LINE, borderRadius: LINE / 2, backgroundColor: WHITE },
   top: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, paddingHorizontal: 16 },
   gone: { opacity: 0 },
   titles: { flexShrink: 1, maxWidth: 300, gap: 4, borderRadius: 28, backgroundColor: WHITE, paddingHorizontal: 20, paddingTop: 14, paddingBottom: 16 },
@@ -337,10 +338,3 @@ const styles = StyleSheet.create({
   filledLabel: { color: WHITE },
   pressed: { transform: [{ scale: 0.96 }] },
 });
-
-const CORNERS = [
-  { top: 0, left: 0, borderTopWidth: LINE, borderLeftWidth: LINE, round: 'borderTopLeftRadius' },
-  { top: 0, right: 0, borderTopWidth: LINE, borderRightWidth: LINE, round: 'borderTopRightRadius' },
-  { bottom: 0, left: 0, borderBottomWidth: LINE, borderLeftWidth: LINE, round: 'borderBottomLeftRadius' },
-  { bottom: 0, right: 0, borderBottomWidth: LINE, borderRightWidth: LINE, round: 'borderBottomRightRadius' },
-] as const;

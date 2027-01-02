@@ -20,7 +20,6 @@ import {
   type Events,
   type Insets,
   type Opened,
-  type ScanRequest,
   type ScanResult,
 } from '../bridge/protocol';
 import { Mailbox } from '../bridge/rules';
@@ -28,7 +27,9 @@ import { stopPattern } from './feel';
 import { handle, type Stage } from './handlers';
 import { firstOpened, watchNotifications } from './notifications';
 import { copy, describePhone, PLATFORM, scheme } from './phone';
-import { Scanner } from './Scanner';
+import { watchMotion } from './motion';
+import { probe } from './probe';
+import { Scanner, type Scan } from './Scanner';
 import { holdScreen, screenActive } from './screen';
 import { getPrefs, loadStore } from './store';
 import { voice } from './voice';
@@ -95,7 +96,11 @@ export function Shell() {
   const [page, setPage] = useState<Page | null>(null);
   const [broken, setBroken] = useState(false);
   const [chrome, setChrome] = useState(splash);
-  const [scan, setScan] = useState<{ id: number; request: ScanRequest } | null>(null);
+  const [scan, setScan] = useState<Scan | null>(null);
+  const scans = useRef(0);
+  /** The scanner hides the whole view, and nobody draws the view under it. */
+  const [covered, setCovered] = useState(false);
+  const told = useRef(false);
 
   const web = useRef<Web>(null);
   /** The view on the screen has called `app.ready` and listens to events. */
@@ -120,18 +125,30 @@ export function Shell() {
     else if (name === 'login') logins.keep(payload as Events['login']);
   }, [mail, logins]);
 
+  const cover = useCallback((now: boolean) => {
+    setCovered(now);
+    if (told.current === now) return;
+    told.current = now;
+    emit('covered', { covered: now });
+  }, [emit]);
+
   const answerScan = useCallback((result: ScanResult) => {
+    // First it may draw again, then it hears what was read: the scanner lies over it for a moment longer.
+    cover(false);
     answer.current?.(result);
     answer.current = null;
-  }, []);
+  }, [cover]);
 
   const open = useCallback(async (start: Boot['start']) => {
     ready.current = false;
     clearTimeout(stuck.current);
     stopPattern();
     voice.cancel();
+    void watchMotion(null);
     void holdScreen({ awake: false, bright: false });
     setScan(null);
+    setCovered(false);
+    told.current = false;
     answer.current = null;
     try {
       const cold = start === 'cold';
@@ -259,6 +276,7 @@ export function Shell() {
       stuckBefore.current = false;
       clearTimeout(stuck.current);
       SplashScreen.hide();
+      probe.started();
       mail.take().forEach((event) => emit('opened', event));
       logins.take().forEach((event) => emit('login', event));
     },
@@ -269,7 +287,8 @@ export function Shell() {
         answerScan({ status: 'cancelled' });
         Keyboard.dismiss();
         answer.current = resolve;
-        setScan((before) => ({ id: (before?.id ?? 0) + 1, request }));
+        setScan({ id: ++scans.current, request });
+        cover(true);
       }),
     closeScanner() {
       answerScan({ status: 'cancelled' });
@@ -304,16 +323,19 @@ export function Shell() {
     }, PATIENCE);
   }, []);
 
+  const onGone = useCallback((id: number) => setScan((now) => (now?.id === id ? null : now)), []);
+
   const scanning = scan !== null;
   return (
     <View style={[styles.fill, { backgroundColor: chrome.background }]}>
       <StatusBar style={chrome.statusBar} animated />
       {page && (
-        <View style={styles.fill} accessibilityElementsHidden={scanning} importantForAccessibility={scanning ? 'no-hide-descendants' : 'auto'}>
+        // Not `display: 'none'`: it would make the document 0 × 0 and lay it out twice.
+        <View style={[styles.fill, covered && styles.covered]} accessibilityElementsHidden={scanning} importantForAccessibility={scanning ? 'no-hide-descendants' : 'auto'}>
           <Document key={page.run} web={web} html={page.html} onMessage={onMessage} onLoaded={onLoaded} onLost={recover} />
         </View>
       )}
-      {scan && <Scanner key={scan.id} request={scan.request} onResult={answerScan} onGone={() => setScan((now) => (now?.id === scan.id ? null : now))} />}
+      <Scanner scan={scan} onResult={answerScan} onGone={onGone} />
       {broken && <Broken onRetry={() => void open('restarted')} />}
     </View>
   );
@@ -420,6 +442,7 @@ const ANYTHING = ['*'];
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  covered: { opacity: 0 },
   web: { flex: 1, backgroundColor: 'transparent' },
   broken: { ...StyleSheet.absoluteFill, backgroundColor: SUN, justifyContent: 'flex-end', padding: 24, paddingBottom: 56, gap: 8 },
   title: { color: INK, fontSize: 36, lineHeight: 38, fontWeight: '800', letterSpacing: -1.2 },

@@ -4,22 +4,32 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { data, useSession } from '../../api';
+import type { ScanRequest, ScanResult } from '../../../bridge/protocol';
 import { parseLink, type VenueRef } from '../../api/contract';
 import { boot, camera, open, type Permission } from '../../feel/bridge';
-import { useT } from '../../i18n/core';
+import { tOf, useT } from '../../i18n/core';
 import { Button, feel, Icon, PageHead, Screen, useElastic, ZnakLokalu } from '../../kit';
 import { preloadMap } from '../../map';
 import { calm } from '../../motion';
 import { router } from '../../shell/app';
+import { afterCalm } from '../../shell/calm';
 import { Mark } from '../../shell/Logo';
 import { preload, type ParamsOf, type ScreenProps } from '../../shell/routes';
 import { barwa, tones } from '../../theme';
 import { PinDots } from '../nagrody/PinDots';
 import { CodeField, LENGTH } from './CodeField';
 import { copy } from './copy';
+import { askEarly, takeEarly } from './early';
 import { Black, SCAN_HUE, sizes } from './Stage';
 
 const OURS = ['https://tapi.app/s/', 'https://www.tapi.app/s/', 'tapi://s/'];
+/** What is read after the camera is open waits this long: first its picture. */
+const LATER = 900;
+function request(): ScanRequest {
+  const t = tOf(copy);
+  return { title: t('scanTitle'), hint: t('scanHint'), wrong: t('scanWrong'), accept: OURS, manual: true, accent: tones(SCAN_HUE).full, at: Date.now() };
+}
+askEarly(request);
 interface Sample { code: string; venue: VenueRef }
 
 export default function Tap({ active }: ScreenProps<'guest.tap'>) {
@@ -43,17 +53,24 @@ export default function Tap({ active }: ScreenProps<'guest.tap'>) {
       if (scanning.current) camera.close();
       return;
     }
-    preloadMap();
-    void preload('guest.stamp');
     // This tab is the camera: nothing to press on the way to it.
-    if (boot.can.camera && !served.current) void once(scan);
+    const early = takeEarly();
+    if (early) {
+      busy.current = false;
+      void once(() => scan(early));
+    } else if (boot.can.camera && !served.current) void once(scan);
     served.current = false;
+    const later = afterCalm(() => {
+      preloadMap();
+      void preload('guest.stamp');
+    }, LATER);
     let gone = false;
     data.engine.demo?.stands().then((all) => !gone && setSamples(all.slice(0, 12)), () => {});
     // The door of the menu is touched again: that is asking for the camera.
     const off = router.onReselect((tab) => tab === 'guest.tap' && boot.can.camera && void once(scan));
     return () => {
       gone = true;
+      later();
       off();
     };
   }, [active]);
@@ -73,10 +90,10 @@ export default function Tap({ active }: ScreenProps<'guest.tap'>) {
     }
   };
   const type = () => field.current?.querySelector('input')?.focus();
-  const scan = async () => {
+  const scan = async (asked?: Promise<ScanResult>) => {
     scanning.current = true;
     try {
-      const found = await camera.scan({ title: t('scanTitle'), hint: t('scanHint'), wrong: t('scanWrong'), accept: OURS, manual: true, accent: tones(SCAN_HUE).full });
+      const found = await (asked ?? camera.scan(request()));
       setTrouble(null);
       setWrong(false);
       if (found.status === 'manual') return type();

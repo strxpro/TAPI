@@ -25,6 +25,7 @@ import {
   type ParamsOf,
   type Permission,
   type PhotoRequest,
+  type Probe,
   type PushToken,
   type Reminder,
   type ResultOf,
@@ -35,6 +36,7 @@ import {
 } from '../../bridge/protocol';
 import { fileNameOf, vcardOf, type Contact, type ContactMore } from './vcard';
 import type { Pattern } from '../../bridge/pattern';
+import { FEEL_EVERY, Pacer } from '../../bridge/rules';
 import { browserBoot, browserHandlers, connectBrowser } from './browser';
 
 export type { HapticStep, HapticType, Pattern, SoundName, SoundStep, Step } from '../../bridge/pattern';
@@ -171,7 +173,7 @@ on('scheme', (event) => {
 let fullWidth = window.innerWidth;
 let fullHeight = window.innerHeight;
 /** What the phone says, before subtracting what the window already gave up. */
-let covered = 0;
+let keysNow = 0;
 let keyboardNow = 0;
 /** Height of the keyboard in CSS pixels, 0 when hidden. */
 export const keyboard = (): number => keyboardNow;
@@ -181,16 +183,16 @@ root.style.setProperty('--kb-ms', '250ms');
 function placeKeyboard(): void {
   // Some Androids shrink the window themselves, before or after they tell us. Only what is still covered counts.
   const shrunk = native ? Math.max(0, fullHeight - window.innerHeight) : 0;
-  const next = Math.max(0, covered - shrunk);
+  const next = Math.max(0, keysNow - shrunk);
   if (next === keyboardNow) return;
   keyboardNow = next;
   root.style.setProperty('--kb', `${next}px`);
 }
 on('keyboard', ({ height, ms }) => {
-  covered = height;
+  keysNow = height;
   root.style.setProperty('--kb-ms', `${ms || 180}ms`);
   placeKeyboard();
-  if (covered) setTimeout(revealFocused, (ms || 180) + 30);
+  if (keysNow) setTimeout(revealFocused, (ms || 180) + 30);
 });
 window.addEventListener('resize', () => {
   fullHeight = window.innerWidth === fullWidth ? Math.max(fullHeight, window.innerHeight) : window.innerHeight;
@@ -211,6 +213,18 @@ function revealFocused(): void {
     }
   }
 }
+
+let coveredNow = false;
+/**
+ * The camera lies over the whole view. Whoever draws stops and lets go of what is heavy; `on('covered', …)` says when
+ * it begins and ends, and `html[data-covered]` stands for the same time.
+ */
+export const covered = (): boolean => coveredNow;
+// First in the line, so every other listener already sees the new answer.
+on('covered', (event) => {
+  coveredNow = event.covered;
+  root.toggleAttribute('data-covered', coveredNow);
+});
 
 /* ─────────────────────────────────────────────────────────── Android back ── */
 
@@ -248,22 +262,35 @@ export const app = {
   setTheme: (theme: Theme) => send('app.theme', { theme }),
   setLocale: (locale: Locale) => send('app.locale', { locale }),
   restart: () => send('app.restart', {}),
+  /** For „Sprawdź płynność” only. */
+  probe: (): Promise<Probe> => call('app.probe', {}),
 };
 
 let feelNow = boot.feel;
 let holds = 0;
+/** The one of two that says more, for example a stamp against a tooth, waits; of two equal ones the newer. */
+const pacer = new Pacer<{ pattern: Pattern; at: number }>(FEEL_EVERY, {
+  send: (one) => send('feel.play', one),
+  now: () => performance.now(),
+  wait: (ms, then) => void setTimeout(then, ms),
+  outranks: (newer, older) => newer.pattern.length >= older.pattern.length,
+});
 /** Touch and sound. The switches are remembered by the phone and obeyed there. */
 export const feel = {
   play: (pattern: Pattern) => {
-    if (feelNow.haptics || feelNow.sounds) send('feel.play', { pattern, at: Date.now() });
+    if (feelNow.haptics || feelNow.sounds) pacer.offer({ pattern, at: Date.now() });
   },
   /** For a pattern under a finger that may lift early: call the returned function and it goes silent. */
   hold(pattern: Pattern): () => void {
     const id = `hold-${++holds}`;
+    pacer.passed();
     send('feel.play', { pattern, id });
     return () => send('feel.stop', { id });
   },
-  stop: () => send('feel.stop', {}),
+  stop() {
+    pacer.forget();
+    send('feel.stop', {});
+  },
   settings: (): FeelSettings => feelNow,
   async set(change: Partial<FeelSettings>): Promise<void> {
     feelNow = { ...feelNow, ...change };
@@ -377,6 +404,11 @@ export const open = {
 };
 
 export const askForReview = () => call('review.ask', {});
+
+/** Listening for a shaken phone: `on('shake', …)` while it is on. 'unavailable': a finger and a button have to do. */
+export const motion = {
+  watch: (request: ParamsOf<'motion.watch'>) => call('motion.watch', request),
+};
 
 /** While the staff reads a code from this screen: bright and awake. Call the result when leaving. */
 export function holdScreen(): () => void {

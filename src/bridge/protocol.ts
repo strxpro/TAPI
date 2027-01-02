@@ -104,6 +104,10 @@ export interface Events {
   pushToken: { token: string };
   /** While a voice is being recorded, every `VOICE.everyMs`: how loud it is now (0–100) and how long it has been. */
   voice: { level: number; seconds: number };
+  /** The camera lies over the whole view: nothing that is drawn can be seen. `false` comes while it is still going away. */
+  covered: { covered: boolean };
+  /** The phone has been shaken: once for each time. `force` 0–1. Comes only after `motion.watch`. */
+  shake: { force: number };
 }
 export type EventName = keyof Events;
 
@@ -128,6 +132,8 @@ export interface ScanRequest {
   manual?: boolean;
   /** The paper round the window of the camera, "#rrggbb". Dark letters lie on it, so a light one. */
   accent?: string;
+  /** When the finger asked for it, `Date.now()`: for `app.probe` only. */
+  at?: number;
 }
 export type ScanResult =
   | { status: 'code'; text: string }
@@ -217,6 +223,21 @@ export interface Reminder {
 }
 export type ScheduleResult = { status: 'scheduled' } | { status: 'denied'; permission: Permission } | { status: 'past' };
 
+/** What „Sprawdź płynność” can only learn from the phone. `null`: this phone does not say. */
+export interface Probe {
+  /** From the first line of our code to the first screen, ms. */
+  startMs: number | null;
+  /** The last openings of the camera, the newest first, in ms from the finger. `pictureMs` is missing when it was closed before. */
+  scans: { screenMs: number; pictureMs: number | null; warm: boolean }[];
+  /** All the memory of the phone, MB. An iPhone does not tell an app how much of it the app takes. */
+  phoneMb: number | null;
+  /** The memory of our script on the phone's side, MB. */
+  scriptMb: number | null;
+  /** „iPhone 15 Pro”, „iOS 20.1”. */
+  model: string | null;
+  system: string | null;
+}
+
 type Nothing = Record<string, never>;
 type Call<P, R> = { params: P; result: R };
 
@@ -232,6 +253,7 @@ export interface Calls {
   'app.leave': Call<Nothing, null>;
   /** Loads the view again, e.g. after signing out or an error nobody can recover from. */
   'app.restart': Call<Nothing, null>;
+  'app.probe': Call<Nothing, Probe>;
 
   /** `id` names a pattern that may have to be stopped, e.g. a hold the user lets go of. */
   /** `at`: when it was sent, `Date.now()`. One tap that comes too late is left out. */
@@ -309,6 +331,12 @@ export interface Calls {
 
   /** `asked`: the system was asked. It decides alone whether anything shows, and does not tell. */
   'review.ask': Call<Nothing, { asked: boolean }>;
+  /**
+   * Listens for shaking (the event `shake`) until told to stop. Only while the thing to shake is on the screen; in the
+   * background the sensor is off by itself. Nobody is asked for anything inside the app; a browser may ask, so call it
+   * from a touch there. 'unavailable': a finger and a button have to do.
+   */
+  'motion.watch': Call<{ on: boolean }, 'granted' | 'unavailable'>;
   /** While a code is shown to the staff: no sleep, full brightness. Undone in the background. */
   'screen.hold': Call<{ awake?: boolean; bright?: boolean }, null>;
 }

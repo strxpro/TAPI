@@ -71,3 +71,50 @@ export function isFromTalk(link: unknown, talkId: string): boolean {
   const { talkId: talk, roomId: room } = link as Record<string, unknown>;
   return talk === talkId || room === talkId;
 }
+
+/** Touch and sound cross the bridge at most this often, ms: every one of them stops the view for a moment. */
+export const FEEL_EVERY = 60;
+
+interface PacerParts<T> {
+  send(thing: T): void;
+  now(): number;
+  wait(ms: number, then: () => void): void;
+  /** Two things wait for one place: does the newer one take it? */
+  outranks(newer: T, older: T): boolean;
+}
+
+/** Lets the first through at once; of those that come right after it one waits for its turn and the rest are left out. */
+export class Pacer<T> {
+  #last = -Infinity;
+  #held: { thing: T } | null = null;
+  #waiting = false;
+
+  constructor(private readonly every: number, private readonly parts: PacerParts<T>) {}
+
+  offer(thing: T): void {
+    const left = this.#last + this.every - this.parts.now();
+    if (left <= 0 && !this.#held) return this.#send(thing);
+    if (!this.#held || this.parts.outranks(thing, this.#held.thing)) this.#held = { thing };
+    if (this.#waiting) return;
+    this.#waiting = true;
+    this.parts.wait(Math.max(0, left), () => {
+      this.#waiting = false;
+      const held = this.#held;
+      this.#held = null;
+      if (held) this.#send(held.thing);
+    });
+  }
+  /** What waits is not wanted any more. */
+  forget(): void {
+    this.#held = null;
+  }
+  /** Something else has just gone through the same door. */
+  passed(): void {
+    this.#last = this.parts.now();
+  }
+
+  #send(thing: T): void {
+    this.passed();
+    this.parts.send(thing);
+  }
+}

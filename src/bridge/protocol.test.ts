@@ -43,3 +43,12 @@ test('answers and events arrive as they were sent, also strange characters', () 
   runInNewContext(replyScript(8, true, undefined), page);
   assert.equal(JSON.stringify(got), JSON.stringify([[7, true, { text }], ['opened', { from: 'link', url: text }], [8, true, null]]));
 });
+
+test('the camera over the view and a shaken phone are told the view in one line each', () => {
+  const got: unknown[] = [];
+  const page = { window: {}, __tapiEmit: (...args: unknown[]) => got.push(args) };
+  Object.assign(page.window, page);
+  runInNewContext(emitScript('covered', { covered: true }), page);
+  runInNewContext(emitScript('shake', { force: 0.5 }), page);
+  assert.equal(JSON.stringify(got), JSON.stringify([['covered', { covered: true }], ['shake', { force: 0.5 }]]));
+});

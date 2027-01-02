@@ -155,7 +155,13 @@
           "locationFullAccuracyPermission": false
         }
       ],
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "Ruch telefonu mówi, że nim potrząsasz: tak odkrywasz nagrodę. Nigdzie go nie zapisujemy."
+        }
+      ]
     ],
     "extra": {
       "eas": {

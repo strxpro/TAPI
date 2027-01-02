@@ -55,3 +55,13 @@ Folder funkcji: `index.tsx` (eksportuje ekrany), `*.tsx`, `*.css`, `copy.ts` (`{
 Słownik (`src/view/i18n/words/`) leży w dokumencie po jednym niespakowanym kawałku na język. Pierwsze pytanie o słowo otwiera go od ręki, bez czekania, więc zmiana języka nie mignie i nie potrzebuje sieci. Pokaz czyta metody firmy i panelu TAPI dopiero, gdy ktoś tam wejdzie (`api/demo/methods/panel.ts`).
 
 Paczkę otwiera `DecompressionStream`, a gdzie go nie ma, zwykły kod w `packs-loader.js`. Nowy ekran i nowy arkusz sprawdza sam test `tests/e2e/paczki.spec.mjs`: jeśli potrzebuje parametrów, dopisz je w `paramsOf()`.
+
+## Aparat i most
+
+- **Skaner** (`src/native/Scanner.tsx`) to trzy rzeczy osobno: lekki ekran z kolorem, okienkiem i guzikami, który stoi w klatce dotknięcia; sam aparat (`Lens.tsx`), budowany dopiero po tej klatce; ruch wokół okienka (`Frame.tsx`). Aparat zamontowany po zamknięciu śpi 75 s i wtedy nie pracuje, w tle znika. Na Androidzie zamyka się od razu, bo tam nie umie spać.
+- **Obwódka w natywnym widoku ma zawsze `overflow: 'hidden'`.** Bez tego React Native maluje ją procesorem do obrazka tak dużego jak cały widok.
+- Zakładka „Skanuj” prosi o aparat już w dotknięciu (`guest/stuknij/early.ts`), zanim React narysuje ekran pod spodem.
+- `on('covered', …)`, `covered()` i `<html data-covered>`: aparat leży na całym widoku. Kto rysuje, ten staje i oddaje ciężkie płótna.
+- `motion.watch({ on })` i `on('shake', ({ force }) => …)`: potrząśnięcie telefonem. Czujnik działa tylko, gdy ktoś czeka i aplikacja jest na ekranie. W Expo Go potrząśnięcie otwiera też menu Expo (Settings → Tool Menu Gestures → Shake device), więc palec zawsze musi wystarczyć.
+- `feel` puszcza przez most najwyżej jeden wzór na 60 ms; z kilku naraz zostaje ten, który mówi więcej.
+- `app.probe()` mówi, ile trwał start i otwarcie aparatu na tym telefonie. `null` znaczy, że telefon tego nie podaje.
