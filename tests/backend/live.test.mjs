@@ -7,7 +7,7 @@ import { after, before, describe, test } from 'node:test';
 import { createLive } from '../../src/view/api/live.ts';
 import { LiveAuth } from '../../src/view/api/session.ts';
 import { memoryNotes, memoryVault } from '../../src/view/api/storage.ts';
-import { hasPostgres, prepareDatabase, startShim } from './shim.mjs';
+import { databaseFor, hasPostgres, prepareDatabase, startShim } from './shim.mjs';
 
 const SQL = `
 create role anon; create role authenticated;
@@ -56,8 +56,8 @@ describe('the live engine', { skip: ready ? false : 'no PostgreSQL to test on' }
   const requests = (match) => shim.log.filter(({ path }) => path.includes(match)).length;
 
   before(async () => {
-    await prepareDatabase('tapi_client', [{ sql: SQL }]);
-    shim = await startShim({ database: 'tapi_client' });
+    await prepareDatabase(databaseFor('live'), [{ sql: SQL }]);
+    shim = await startShim({ database: databaseFor('live') });
   });
   after(() => shim?.close());
 

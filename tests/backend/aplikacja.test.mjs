@@ -10,10 +10,10 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { after, before, describe, test } from 'node:test';
-import { hasPostgres, prepareDatabase, startShim } from './shim.mjs';
+import { databaseFor, hasPostgres, prepareDatabase, startShim } from './shim.mjs';
 import { ALWAYS, APPLY, GUEST_TERMS, MIGRATIONS, PIN, SUPABASE, address, dateIn, inDays, l10n, liveWorld } from './swiaty.mjs';
 
-const DATABASE = `${process.env.TAPI_DB ?? 'tapi_aplikacja'}_app`;
+const DATABASE = databaseFor('aplikacja');
 const ready = process.env.TAPI_APP && (await hasPostgres());
 
 describe('the app on the database', { skip: ready ? false : 'only with TAPI_APP=1' }, () => {

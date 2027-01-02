@@ -13,11 +13,11 @@ import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import { BUILDING } from '../../src/view/api/building.ts';
 import { METHODS } from '../../src/view/api/contract.ts';
-import { hasPostgres, prepareDatabase, startShim } from './shim.mjs';
+import { databaseFor, hasPostgres, prepareDatabase, startShim } from './shim.mjs';
 import { MIGRATIONS, PROBE, SUPABASE, apart, clockedDatabase, contractChecker, demoWorld, differences, liveWorld, lossy, name, plain, setAhead } from './swiaty.mjs';
 import { scenario } from './wieczor.mjs';
 
-const DATABASE = process.env.TAPI_DB ?? 'tapi_zgodnosc';
+const DATABASE = databaseFor('zgodnosc');
 
 const ready = await hasPostgres();
 

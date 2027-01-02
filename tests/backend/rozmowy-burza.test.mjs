@@ -6,7 +6,7 @@
  *
  *   npm test -- backend/rozmowy-burza
  *
- * Needs a PostgreSQL (TAPI_PG_PORT), resets the database `tapi_burza` (TAPI_DB = another name), skips itself without a server.
+ * Needs a PostgreSQL (TAPI_PG_PORT), resets the database `tapi_rozmowy_burza` (TAPI_DB = another word for `tapi`), skips itself without a server.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -15,10 +15,10 @@ import { DataClient } from '../../src/view/api/client.ts';
 import { memoryNotes } from '../../src/view/api/storage.ts';
 import { Talks } from '../../src/view/api/talks.ts';
 import { TALK } from '../../src/view/config/business.ts';
-import { hasPostgres, prepareDatabase, startShim } from './shim.mjs';
+import { databaseFor, hasPostgres, prepareDatabase, startShim } from './shim.mjs';
 import { MIGRATIONS, SUPABASE, liveWorld } from './swiaty.mjs';
 
-const DATABASE = process.env.TAPI_DB ?? 'tapi_burza';
+const DATABASE = databaseFor('rozmowy-burza');
 const NAMES = Array.from({ length: 12 }, (_, n) => `Osoba${n}`);
 const MESSAGES = 500;
 const REACTIONS = ['heart', 'haha', 'wow', 'fire'];

@@ -10,9 +10,9 @@ import { createLive } from '../../src/view/api/live.ts';
 import { LiveAuth } from '../../src/view/api/session.ts';
 import { memoryNotes, memoryVault } from '../../src/view/api/storage.ts';
 import { LIMITS, TERMS } from '../../src/view/config/business.ts';
-import { hasPostgres, prepareDatabase, startShim } from './shim.mjs';
+import { databaseFor, hasPostgres, prepareDatabase, startShim } from './shim.mjs';
 
-const DATABASE = 'tapi_magazyn';
+const DATABASE = databaseFor('magazyn');
 const ready = await hasPostgres();
 
 describe('files', { skip: ready ? false : 'no PostgreSQL to test on' }, () => {

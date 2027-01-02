@@ -8,10 +8,10 @@
  */
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
-import { hasPostgres, startShim } from './shim.mjs';
+import { databaseFor, hasPostgres, startShim } from './shim.mjs';
 import { APPLY, GUEST_TERMS, PIN, clock, clockedDatabase, contractChecker, dateIn, demoWorld, differences, jump, l10n, liveWorld, plain, setAhead, workDay } from './swiaty.mjs';
 
-const DATABASE = `${process.env.TAPI_DB ?? 'tapi_godziny'}_bar`;
+const DATABASE = databaseFor('godziny');
 const START = Date.parse('2027-03-15T09:00:00Z');
 const shift = (open, close) => [{ open, close }];
 const WEEK = {

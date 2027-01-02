@@ -6,17 +6,17 @@
  *   npm test -- backend/miasto-zgodnosc
  *   TAPI_DIFF=1 …      also prints every step
  *
- * Needs a PostgreSQL (TAPI_PG_PORT), resets the database `tapi_miasto_zgodnosc` (TAPI_DB = another name), skips itself without a server.
+ * Needs a PostgreSQL (TAPI_PG_PORT), resets the database `tapi_miasto_zgodnosc` (TAPI_DB = another word for `tapi`), skips itself without a server.
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isApiError } from '../../src/view/api/contract.ts';
 import { openAtlas } from '../../src/view/api/towns/atlas.ts';
 import { COUNTRIES, TERMS, TOWN, TRAITS } from '../../src/view/config/business.ts';
-import { hasPostgres, startShim } from './shim.mjs';
+import { databaseFor, hasPostgres, startShim } from './shim.mjs';
 import { ALWAYS, apart, clock, clockedDatabase, contractChecker, demoWorld, differences, jump, l10n, liveWorld, name, plain, setAhead } from './swiaty.mjs';
 
-const DATABASE = process.env.TAPI_DB ?? 'tapi_miasto_zgodnosc';
+const DATABASE = databaseFor('miasto-zgodnosc');
 /** A Tuesday in Warsaw, 10:00. */
 const START = Date.parse('2027-01-05T09:00:00Z');
 const MINUTE = 60_000;

@@ -4,16 +4,16 @@
  *
  *   npm test -- backend/wyglad-zgodnosc
  *
- * Needs a PostgreSQL (TAPI_PG_PORT), resets the database `tapi_wyglad_zgodnosc` (TAPI_DB = another name), skips itself without a server.
+ * Needs a PostgreSQL (TAPI_PG_PORT), resets the database `tapi_wyglad_zgodnosc` (TAPI_DB = another word for `tapi`), skips itself without a server.
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isApiError } from '../../src/view/api/contract.ts';
 import { TERMS } from '../../src/view/config/business.ts';
-import { hasPostgres, startShim } from './shim.mjs';
+import { databaseFor, hasPostgres, startShim } from './shim.mjs';
 import { ALWAYS, apart, clock, clockedDatabase, contractChecker, demoWorld, differences, l10n, liveWorld, name, plain, setAhead } from './swiaty.mjs';
 
-const DATABASE = process.env.TAPI_DB ?? 'tapi_wyglad_zgodnosc';
+const DATABASE = databaseFor('wyglad-zgodnosc');
 /** A Tuesday in Warsaw, 10:00. */
 const START = Date.parse('2027-01-05T09:00:00Z');
 

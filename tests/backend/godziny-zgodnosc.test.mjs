@@ -5,7 +5,7 @@
  *
  *   npm test -- backend/godziny-zgodnosc
  *
- * Needs a PostgreSQL (TAPI_PG_PORT), resets the database `tapi_godziny_zgodnosc` (TAPI_DB = another name), skips itself without a server.
+ * Needs a PostgreSQL (TAPI_PG_PORT), resets the database `tapi_godziny_zgodnosc` (TAPI_DB = another word for `tapi`), skips itself without a server.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -15,10 +15,10 @@ import { placesIn } from '../../src/view/admin/lokale/listed.ts';
 import { isDayOff } from '../../src/view/api/holiday.ts';
 import { hasHours, openState, weekAhead } from '../../src/view/api/demo/rules/hours.ts';
 import { listedCard } from '../../src/view/api/demo/seed/listed.ts';
-import { hasPostgres, startShim } from './shim.mjs';
+import { databaseFor, hasPostgres, startShim } from './shim.mjs';
 import { GUEST_TERMS, clockedDatabase, demoWorld, differences, jump, liveWorld, plain, setAhead } from './swiaty.mjs';
 
-const DATABASE = process.env.TAPI_DB ?? 'tapi_godziny_zgodnosc';
+const DATABASE = databaseFor('godziny-zgodnosc');
 const DAY = 86_400_000;
 const START = Date.parse('2026-12-31T09:00:00Z');
 /** The way of the panel: from the text of the file. */
@@ -124,8 +124,9 @@ async function asked(world, go) {
       const ania = await world.phone('Ania');
       const { stops } = await ania.call('plans.generate', { date: moment.slice(0, 10), from: '16:30', to: '20:30', moods: [], interests: [], pace: 'normal', budgetGrosze: null, start: null, seed: 4, town: 'pl-pszczyna' });
       const noon = (await ania.call('plans.generate', { date: moment.slice(0, 10), from: '12:30', to: '15:30', moods: [], interests: [], pace: 'normal', budgetGrosze: null, start: null, seed: 4, town: 'pl-cieszyn' })).stops;
-      const told = ({ arrive, leave, place }) => ({ name: place.name.pl, arrive, leave, holiday: place.holiday === true });
-      plans[moment] = { evening: stops.map(told), noon: noon.map(told) };
+      // Squares and parks are never shut, so they say nothing about hours.
+      const told = (list) => list.filter(({ place }) => place.type !== 'spot').map(({ arrive, leave, place }) => ({ name: place.name.pl, arrive, leave, holiday: place.holiday === true }));
+      plans[moment] = { evening: told(stops), noon: told(noon) };
     }
     days.push({ moment, seen, pins: pins.map(({ name, open: is, why }) => ({ name, is, why: why ?? null })).sort((a, b) => a.name.localeCompare(b.name)), open: open.sort() });
   }

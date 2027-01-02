@@ -6,17 +6,17 @@
  *   npm test -- backend/firma-zgodnosc
  *   TAPI_DIFF=1 …      also prints every step
  *
- * Needs a PostgreSQL (TAPI_PG_PORT), resets the database `tapi_firma_zgodnosc` (TAPI_DB = another name), skips itself without a server.
+ * Needs a PostgreSQL (TAPI_PG_PORT), resets the database `tapi_firma_zgodnosc` (TAPI_DB = another word for `tapi`), skips itself without a server.
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isApiError } from '../../src/view/api/contract.ts';
 import { COUPON, LIMITS, TERMS } from '../../src/view/config/business.ts';
 import { STICKER_QUANTITIES, orderBill } from '../../src/view/config/orders.ts';
-import { hasPostgres, startShim } from './shim.mjs';
+import { databaseFor, hasPostgres, startShim } from './shim.mjs';
 import { ALWAYS, PROBE, apart, clock, clockedDatabase, contractChecker, demoWorld, differences, inDays, jump, l10n, liveWorld, name, plain, setAhead, workDay } from './swiaty.mjs';
 
-const DATABASE = process.env.TAPI_DB ?? 'tapi_firma_zgodnosc';
+const DATABASE = databaseFor('firma-zgodnosc');
 /** A Friday in Warsaw, noon. */
 const START = Date.parse('2027-03-05T11:00:00Z');
 const MINUTE = 60_000;

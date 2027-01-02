@@ -6,10 +6,10 @@
  */
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
-import { hasPostgres, startShim } from './shim.mjs';
+import { databaseFor, hasPostgres, startShim } from './shim.mjs';
 import { ALWAYS, APPLY, DAY, GUEST_TERMS, PIN, address, clock, clockedDatabase, dateIn, jump, l10n, liveWorld, setAhead } from './swiaty.mjs';
 
-const DATABASE = `${process.env.TAPI_DB ?? 'tapi_telefon'}_telefon`;
+const DATABASE = databaseFor('telefon');
 const OFFER = { title: l10n('Ciastko do kawy'), terms: l10n(''), reward: { type: 'gift' }, cost: 50, stock: null, perGuest: 1, validFrom: null, validTo: null, window: null, photo: null };
 const SETTINGS = { enabled: true, slotMin: 30, seats: 8, stayMin: 90, maxParty: 8, leadMin: 0, autoConfirmUpTo: 8, hours: null };
 const GUESTS = ['Jan', 'Ewa', 'Iga', 'Leo', 'Maja', 'Olek'];

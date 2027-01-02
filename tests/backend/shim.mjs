@@ -34,6 +34,8 @@ const SERVER = {
   port: Number(process.env.TAPI_PG_PORT ?? 55432),
   user: process.env.TAPI_PG_USER ?? 'postgres',
 };
+/** The database one test file resets: its own, also when all files run at once under another name (TAPI_DB). */
+export const databaseFor = (file) => `${process.env.TAPI_DB ?? 'tapi'}_${file.replace(/\W/g, '_')}`;
 const SECRET = 'shim-secret-that-is-only-for-tests';
 const KEY = 'sb_publishable_shim';
 const SERVICE_KEY = 'sb_secret_shim';

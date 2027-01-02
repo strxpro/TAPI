@@ -7,11 +7,11 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { METHODS } from '../../src/view/api/contract.ts';
-import { hasPostgres, prepareDatabase, startShim } from './shim.mjs';
+import { databaseFor, hasPostgres, prepareDatabase, startShim } from './shim.mjs';
 import { MIGRATIONS, SUPABASE, dateIn, liveWorld, workDay } from './swiaty.mjs';
 import { scenario } from './wieczor.mjs';
 
-const DATABASE = `${process.env.TAPI_DB ?? 'tapi_szybkosc'}_miasto`;
+const DATABASE = databaseFor('szybkosc');
 const LIMIT_MS = 300;
 
 const CITY = `

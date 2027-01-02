@@ -6,16 +6,16 @@
  *   npm test -- backend/rozmowy-zgodnosc
  *   TAPI_DIFF=1 …      also prints every step
  *
- * Needs a PostgreSQL (TAPI_PG_PORT), resets the database `tapi_rozmowy_zgodnosc` (TAPI_DB = another name), skips itself without a server.
+ * Needs a PostgreSQL (TAPI_PG_PORT), resets the database `tapi_rozmowy_zgodnosc` (TAPI_DB = another word for `tapi`), skips itself without a server.
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isApiError } from '../../src/view/api/contract.ts';
 import { TALK, TERMS } from '../../src/view/config/business.ts';
-import { hasPostgres, startShim } from './shim.mjs';
+import { databaseFor, hasPostgres, startShim } from './shim.mjs';
 import { apart, clock, clockedDatabase, contractChecker, demoWorld, differences, jump, liveWorld, name, plain, setAhead } from './swiaty.mjs';
 
-const DATABASE = process.env.TAPI_DB ?? 'tapi_rozmowy_zgodnosc';
+const DATABASE = databaseFor('rozmowy-zgodnosc');
 /** A Tuesday in Warsaw, 17:00. */
 const START = Date.parse('2027-01-05T16:00:00Z');
 const SECOND = 1_000;
