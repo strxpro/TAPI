@@ -289,6 +289,8 @@ body { font-weight: 560; }
 /* Words that do not fit even in two lines: the row scrolls to the edge of the phone. */
 /* What scrolls also cuts: some air above and below for the badge that sits on a corner. */
 .k-pasek[data-rolls] { box-sizing: border-box; height: calc(var(--pasek-h, 48px) + var(--more) * 1.2 + 24px); padding-block: 12px; margin-block: -12px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x pan-y; margin-inline: calc(-1 * var(--bleed, 0px)); padding-inline: var(--bleed, 0px); }
+/* The skins are as wide as the whole row and only cut to size: without this the row could be scrolled past its last word. */
+.k-pasek[data-rolls] > .k-pasek-row { overflow-x: clip; }
 .k-pasek::-webkit-scrollbar { display: none; }
 .k-main > .k-pasek, .k-footer > .k-pasek { --bleed: var(--edge); }
 

@@ -335,6 +335,29 @@ test('G-MIASTO-06 wydarzenia: wszystkie, dziś, weekend i powrót', { ...city, n
   await expect(day('Weekend')).toHaveAttribute('aria-checked', 'true');
 });
 
+test('G-MIASTO-06 dni, które nie mieszczą się w pasku, przewijają się do końca i żadne słowo nie jest ucięte', { ...city, now: FRIDAY, width: 360, height: 640, locale: 'it' }, async (h) => {
+  await h.page.addStyleTag({ content: ':root { font-size: 130% !important }' });
+  await show(h, button(h, 'Tutto il calendario'));
+  await h.tap(button(h, 'Tutto il calendario'));
+  const days = h.page.getByRole('radiogroup', { name: 'Quando' });
+  await expect(days).toBeVisible();
+  // Measured again with the width of a real phone that turned a little: this used to count its own edges as room.
+  await h.page.setViewportSize({ width: 364, height: 640 });
+  await h.page.setViewportSize({ width: 360, height: 640 });
+  await expect(days).toHaveAttribute('data-rolls', '');
+  await h.wait(500);
+  await h.drag(days, [-330, 0], { ms: 250 });
+  await h.wait(700);
+  const [word, field, edge] = await days.evaluate((row) => {
+    const last = [...row.querySelectorAll('[role=radio]')].at(-1);
+    return [last.querySelector('.k-pasek-names').getBoundingClientRect().right, last.getBoundingClientRect().right, row.getBoundingClientRect().right];
+  });
+  expect(word).toBeLessThan(field);
+  expect(field).toBeLessThanOrEqual(edge);
+  // Nothing behind the last day: the row ends where the words end.
+  expect(edge - field).toBeLessThan(60);
+});
+
 test('G-MIASTO-02 dotknięty lokal ma nazwę i zdjęcie od pierwszej klatki, także gdy sieć jest wolna albo jej nie ma', city, async (h) => {
   await places(h);
   await faults(h, { 'venues.get': { delayMs: 4000 } });

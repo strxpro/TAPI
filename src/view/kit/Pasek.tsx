@@ -55,6 +55,8 @@ const GAP = 5;
 const shareFor = (n: number) => (n < 3 ? 0.56 : n === 3 ? 0.4 : n === 4 ? 0.34 : 0.3);
 /** Room beside the words: comfortable, then tight. */
 const PADS = [12, 7] as const;
+/** The same in a row that scrolls: the first that lets the edge of the phone cut a field, never the gap between two. Otherwise nobody knows that there is more. */
+const ROLL_PADS = [14, 11, 17] as const;
 
 interface Plan {
   total: number;
@@ -100,7 +102,7 @@ export function Pasek<T extends string>({ options, value, onChange, label, share
     own.strip?.again();
     if (own.rolls && host.current && now.current.chosen >= 0) {
       const { x, w } = own.goal[now.current.chosen]!;
-      host.current.scrollTo({ left: x + w / 2 - host.current.clientWidth / 2, behavior: jump ? 'instant' : 'smooth' });
+      host.current.scrollTo({ left: box.offsetLeft + x + w / 2 - host.current.clientWidth / 2, behavior: jump ? 'instant' : 'smooth' });
     }
   }, [sharesOf]);
   /** Asks the letters how much room they need. */
@@ -108,7 +110,10 @@ export function Pasek<T extends string>({ options, value, onChange, label, share
     const box = row.current;
     const own = state.current;
     if (!box || !host.current) return;
-    const room = host.current.clientWidth + GAP;
+    // A row that scrolls reaches the edges of the screen: what it takes there is padding, not room for the words.
+    const skin = getComputedStyle(host.current);
+    const edges = parseFloat(skin.paddingLeft) + parseFloat(skin.paddingRight);
+    const room = host.current.clientWidth - edges + GAP;
     if (room <= GAP) return;
     const cells = [...box.children] as HTMLElement[];
     delete box.dataset.lines;
@@ -133,7 +138,12 @@ export function Pasek<T extends string>({ options, value, onChange, label, share
     if (own.rolls) {
       delete box.dataset.lines;
       size = sizes();
-      least = need(PADS[0] + 2);
+      const seen = room - GAP + (parseFloat(skin.getPropertyValue('--bleed')) || 0);
+      const cuts = (pad: number) => {
+        let edge = 0;
+        return need(pad).some((w) => (edge += w) - w + 18 < seen && seen < edge - GAP - 8);
+      };
+      least = need(ROLL_PADS.find(cuts) ?? ROLL_PADS[0]);
     }
     const long = size.map(({ long: w }) => w + 2 * (PADS[0] + 2) + GAP);
     const spare = own.rolls ? Math.max(0, ...long.map((w, i) => w - least[i]!)) : 0;
