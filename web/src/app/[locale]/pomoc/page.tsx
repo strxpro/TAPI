@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { COUPON, TAP } from '@tapi/config/business';
+import { BOOKING, COUPON, POINTS, TAP } from '@tapi/config/business';
 import { pages } from '@/copy/pages';
 import { barwa } from '@/lib/barwa';
 import { fill, localePath } from '@/lib/i18n';
@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: LocaleParams): Promise<Metada
 export default async function Help({ params }: LocaleParams) {
   const locale = await localeOf(params);
   const t = pages[locale].help;
-  const numbers = { hours: TAP.againAfterHours, max: TAP.maxPerDay, minutes: COUPON.minutes };
+  const numbers = { first: POINTS.visit + POINTS.firstVisit, visit: POINTS.visit, again: TAP.againAfterHours, coupon: COUPON.minutes, answer: BOOKING.answerHours };
   return (
     <div className={s.page} {...barwa(92)}>
       <Lead title={t.title} thing="kapelusz" />

@@ -24,15 +24,16 @@ const pl = {
     soon: 'Zobacz, co już działa',
     soonHow: 'Lokal dodajesz w aplikacji. Nie ma jej jeszcze w sklepach.',
   },
-  card: { title: 'Twoja wizytówka', body: 'Gość ma ją w telefonie po pierwszym stuknięciu: nazwa, adres, telefon i trasa. Dotknij którejś i zobacz stronę lokalu.' },
-  scene: {
-    title: 'Co dostajesz',
-    items: [
-      { word: '+1', body: 'Każde stuknięcie się liczy. Widzisz, ile ich było dziś, ile osób przyszło pierwszy raz i ile wróciło. Same liczby, bez nazwisk.' },
-      { word: 'Menu', body: 'Karta otwiera się w telefonie gościa od razu, także bez aplikacji. Zmieniasz cenę raz i wszędzie jest nowa.' },
-      { word: 'TAK', body: 'Gość pokazuje kupon, obsługa go skanuje i widzi TAK albo NIE. Ty decydujesz, co dajesz i za ile punktów.' },
-      { word: '{fee}%', body: 'Tyle bierzemy od rezerwacji. Gość wybiera godzinę, Ty przyjmujesz albo odmawiasz jednym ruchem.' },
-    ],
+  app: {
+    label: 'Panel firmy w TAPI',
+    how: 'Stuknij w menu telefonu, a zmieni się ekran.', howApp: 'Stuknij w menu telefonu, a zmieni się ekran. Stuknięcie wyżej otworzy panel przykładowego lokalu.',
+    say: {
+      pulpit: ['Wiesz,\nkto wraca', 'Ile wizyt dziś, ile osób pierwszy raz i ile wróciło. Same liczby, bez nazwisk.'],
+      rezerwacje: ['{fee}% od\nrezerwacji', 'Gość pyta o stolik, Ty stukasz „Przyjmij”. Prowizji nie ma.'],
+      odbierz: ['TAK\nalbo NIE', 'Gość pokazuje kupon, obsługa go skanuje i od razu wie.'],
+      oferty: ['Powód,\nżeby wrócić', 'Ty decydujesz, co dajesz i za ile punktów.'],
+      wizytowka: ['Jedna zmiana,\nwszędzie nowa', 'Menu, zdjęcia i godziny poprawiasz raz. Gość widzi je od razu, także bez aplikacji.'],
+    } as Record<'pulpit' | 'rezerwacje' | 'odbierz' | 'oferty' | 'wizytowka', [title: string, body: string]>,
   },
   calc: {
     title: 'Policz\nsobie',
@@ -122,15 +123,16 @@ const en: typeof pl = {
     soon: 'See what already works',
     soonHow: 'You add your place in the app. It is not in the stores yet.',
   },
-  card: { title: 'Your card', body: 'It is on the guest’s phone after the first tap: name, address, number and the way there. Touch one to see the page of that place.' },
-  scene: {
-    title: 'What you get',
-    items: [
-      { word: '+1', body: 'Every tap counts. You see how many there were today, how many people came for the first time and how many came back. Just numbers, no names.' },
-      { word: 'Menu', body: 'Your menu opens on the guest’s phone right away, even without the app. Change a price once and it is new everywhere.' },
-      { word: 'YES', body: 'A guest shows a coupon, your staff scan it and see YES or NO. You decide what you give and for how many points.' },
-      { word: '{fee}%', body: 'That is our cut of a booking. The guest picks a time, you accept or decline in one move.' },
-    ],
+  app: {
+    label: 'The venue’s side of TAPI',
+    how: 'Tap the menu on the phone to change the screen.', howApp: 'Tap the menu on the phone to change the screen. Tap above it to open a sample venue.',
+    say: {
+      pulpit: ['See who\ncomes back', 'Today’s visits, first-time guests and those who returned. Just numbers, no names.'],
+      rezerwacje: ['{fee}% on\nbookings', 'A guest asks for a table, you tap “Accept”. No commission.'],
+      odbierz: ['YES\nor NO', 'A guest shows a coupon, your staff scan it and know at once.'],
+      oferty: ['A reason\nto return', 'You decide what you give and for how many points.'],
+      wizytowka: ['Change it once,\nit’s new everywhere', 'The menu, photos and opening hours. Guests see them at once, even without the app.'],
+    },
   },
   calc: {
     title: 'Do the\nmaths',
@@ -220,15 +222,16 @@ const it: typeof pl = {
     soon: 'Guarda cosa funziona già',
     soonHow: 'Il locale si aggiunge nell’app. Non è ancora negli store.',
   },
-  card: { title: 'Il tuo biglietto', body: 'Dopo il primo tocco è sul telefono del cliente: nome, indirizzo, numero e percorso. Toccane uno per vedere la pagina del locale.' },
-  scene: {
-    title: 'Cosa ottieni',
-    items: [
-      { word: '+1', body: 'Ogni tocco conta. Vedi quanti sono stati oggi, quante persone sono venute per la prima volta e quante sono tornate. Solo numeri, niente nomi.' },
-      { word: 'Menu', body: 'Il menu si apre subito sul telefono del cliente, anche senza app. Cambi un prezzo una volta e vale ovunque.' },
-      { word: 'SÌ', body: 'Il cliente mostra il coupon, lo staff lo scansiona e vede SÌ o NO. Decidi tu cosa offrire e per quanti punti.' },
-      { word: '{fee}%', body: 'È quello che prendiamo su una prenotazione. Il cliente sceglie l’ora, tu accetti o rifiuti con un gesto.' },
-    ],
+  app: {
+    label: 'TAPI per chi ha un locale',
+    how: 'Tocca il menu del telefono per cambiare schermata.', howApp: 'Tocca il menu del telefono per cambiare schermata. Un tocco più in alto apre il pannello di un locale di prova.',
+    say: {
+      pulpit: ['Vedi\nchi ritorna', 'Le visite di oggi, chi viene per la prima volta e chi è tornato. Solo numeri, niente nomi.'],
+      rezerwacje: ['{fee}% sulle\nprenotazioni', 'Il cliente chiede un tavolo, tu tocchi «Accetta». Nessuna commissione.'],
+      odbierz: ['SÌ\no NO', 'Il cliente mostra il coupon, lo staff lo scansiona e lo sa subito.'],
+      oferty: ['Un motivo\nper tornare', 'Decidi tu cosa offrire e per quanti punti.'],
+      wizytowka: ['Cambi una volta,\nvale ovunque', 'Menu, foto e orari. Il cliente li vede subito, anche senza app.'],
+    },
   },
   calc: {
     title: 'Fai\ni conti',

@@ -1,9 +1,9 @@
-/* ── 2. six equal papers in one row; the chosen one floods what lies below ── */
+/* ── 2. equal papers in one row; the chosen one floods what lies below ── */
 .cats { position: relative; padding-top: var(--air); background: var(--paper); overflow: clip; }
 .cats h2 { margin-bottom: clamp(1.25rem, 3vw, 2.5rem); }
 .cats h2 span { display: block; }
 .pick { position: absolute; opacity: 0; pointer-events: none; }
-.tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
 .tab { position: relative; display: grid; grid-template-rows: auto auto; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .tabThing { position: relative; z-index: 1; display: grid; grid-template-rows: minmax(0, 1fr); justify-items: center; height: clamp(4.5rem, 15vw, 12rem); margin-bottom: -0.5rem; pointer-events: none; transform-origin: 50% 100%; transition: transform 0.6s var(--ease-gum); }
 .tabThing img { width: 94%; height: 100%; min-height: 0; object-fit: contain; object-position: 50% 100%; }
@@ -42,20 +42,22 @@
   .place { --size: 4rem; }
 }
 
-/* ── 3. the phone one can touch ── */
-.play { position: relative; overflow: clip; padding-block: var(--air); color: var(--onfield); }
-.play h2 { font-size: var(--t-1); justify-self: start; }
-
-/* ── 4. papers that lie down on each other while the page goes by ── */
+/* ── 3. papers that lie down on each other while the page goes by: a word, and a piece of the screen it names ── */
 .stack { padding-block: var(--air) calc(var(--air) * 0.6); background: var(--paper); }
 .stack ol { display: grid; gap: 0.75rem; }
-.paper { position: sticky; top: calc(1rem + var(--n) * 4.25rem); display: grid; align-content: space-between; min-height: 26rem; padding: 1.125rem 1.375rem 1.375rem; overflow: hidden; border-radius: var(--r-sheet); background: var(--field); color: var(--onfield); }
+.paper { position: sticky; top: calc(1rem + var(--n) * 4.25rem); min-height: 31rem; padding: 1.125rem 1.375rem; overflow: hidden; border-radius: var(--r-sheet); background: var(--field); color: var(--onfield); }
 .paper h2 { font-size: min(9.5rem, calc((min(100vw, var(--wrap)) - 4.75rem) / var(--em, 4.2))); max-height: 1em; line-height: 0.9; letter-spacing: -0.045em; white-space: nowrap; }
-.paper p { position: relative; max-width: 15em; font-size: var(--t-lead); font-weight: 700; line-height: 1.28; text-wrap: balance; }
-.paper > img { position: absolute; right: 0.75rem; bottom: 6.25rem; width: 58%; height: 11.5rem; object-fit: contain; object-position: 100% 100%; }
-@media (min-width: 60rem) { .paper { top: calc(1.5rem + var(--n) * 6.5rem); min-height: 34rem; padding: 1.25rem 2.5rem 2.5rem; } .paper > img { right: 4%; bottom: 2rem; width: 44%; height: 28rem; } .paper p { font-size: 1.625rem; max-width: 17em; } }
+.paper p { max-width: 17em; margin-top: 0.875rem; font-size: var(--t-lead); font-weight: 700; line-height: 1.28; text-wrap: balance; }
+.paper > span { top: 13.5rem; left: 50%; width: min(17.5rem, 76%); translate: -50% 0; rotate: -3deg; }
+.paper:nth-child(2) > span { rotate: 3deg; }
+@media (min-width: 60rem) {
+  .paper { top: calc(1.5rem + var(--n) * 6.5rem); min-height: 36rem; padding: 1.25rem 2.5rem 2.5rem; }
+  .paper h2 { font-size: min(11rem, calc((min(100vw, var(--wrap)) * 0.6 - 4.75rem) / var(--em, 4.2))); }
+  .paper p { font-size: 1.625rem; max-width: 17em; margin-top: 1.5rem; }
+  .paper > span { top: 2.5rem; left: auto; right: 7%; width: 24.5rem; translate: none; }
+}
 
-/* ── 5. the sun: a door for venues, with their cards in a fan ── */
+/* ── 4. the sun: a door for venues, with their cards in a fan ── */
 .sun { position: relative; overflow: clip; padding-block: var(--air); background: var(--field); color: var(--onfield); }
 .sunIn { display: grid; gap: var(--space-4); }
 .sunWords { display: grid; gap: var(--space-3); align-content: center; justify-items: start; }
@@ -64,10 +66,10 @@
 @media (max-width: 47.99rem) { .sunWords > a { width: 100%; } }
 @media (min-width: 60rem) { .sunIn { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 4rem; } }
 
-/* ── 6. questions, 7. the end ── */
+/* ── 5. questions, 6. the end ── */
 .ask { display: grid; gap: var(--space-3); padding-block: var(--air); }
 .ask h2 { font-size: var(--t-1); }
-@media (min-width: 60rem) { .ask { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); gap: 4rem; } }
+@media (min-width: 60rem) { .ask { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); gap: 4rem; } .ask h2 { font-size: min(var(--t-1), 7vw); } }
 .end { background: var(--field); color: var(--onfield); padding-block: var(--air) var(--space-4); }
 .endIn { display: grid; gap: var(--space-3); justify-items: start; }
 .end h2 { font-size: 14.6vw; line-height: 0.88; letter-spacing: -0.045em; }

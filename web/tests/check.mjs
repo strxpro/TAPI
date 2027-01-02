@@ -96,7 +96,7 @@ const json = async (page) => JSON.parse(await page.locator('script[type="applica
 
 /* ── without a database ── */
 console.log('\nBez bazy');
-const demo = await site(3310, { TAPI_SUPABASE_URL: '', TAPI_SUPABASE_KEY: '' });
+const demo = await site(3310, { TAPI_SUPABASE_URL: '', TAPI_SUPABASE_KEY: '', NEXT_PUBLIC_APP_URL: '' });
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1';
 try {
   await test('before the stores an iPhone and a computer are never sent to an app that is not there', async () => {
@@ -122,22 +122,22 @@ try {
     }
     await context.close();
   });
-  await test('the words beside the phone keep their tails off the sentence below', async () => {
-    for (const width of [390, 1280]) for (const [, prefix] of LOCALES) {
-      const context = await phone('pl-PL', { viewport: { width, height: 844 } });
+  await test('the first screen: the words fit, the name stands clear of the pin, the button needs no scrolling', async () => {
+    for (const [width, height] of [[320, 568], [360, 640], [390, 844], [768, 1024], [1024, 768], [1440, 900]]) for (const [, prefix] of LOCALES) {
+      const context = await phone('pl-PL', { viewport: { width, height }, reducedMotion: 'reduce' });
       const page = await visit(context, `${demo.url}${prefix}/`);
-      const gaps = await page.evaluate(() => [...document.querySelectorAll('button[aria-pressed] b')].filter((b) => b.offsetParent && b.nextElementSibling).map((b) => {
-        const style = getComputedStyle(b);
-        const pen = document.createElement('canvas').getContext('2d');
-        pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-        const ink = pen.measureText(b.textContent);
-        const line = parseFloat(style.lineHeight);
-        // Where the ink of the last line ends: half of the leading is above the letters, half below.
-        const below = (line - ink.fontBoundingBoxAscent - ink.fontBoundingBoxDescent) / 2 + ink.fontBoundingBoxDescent - ink.actualBoundingBoxDescent;
-        return below + parseFloat(style.paddingBottom);
-      }));
-      assert.ok(gaps.length, `${width}${prefix}`);
-      assert.ok(Math.min(...gaps) >= 0, `${width}${prefix}: ${gaps}`);
+      const wrong = await page.evaluate(() => {
+        const hero = document.querySelector('main section');
+        const range = document.createRange();
+        range.selectNodeContents(hero.querySelector('h1').firstChild);
+        const box = (e) => e.getBoundingClientRect();
+        const [title, pin, name, word, button] = [box(range), box(hero.querySelector('button')), box(hero.querySelector('a[href*="/v/"]')), box(hero.querySelector('button').parentElement.parentElement), box(hero.querySelector('a[class*=button]'))];
+        const meet = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+        // The box of a text ends under its longest tail, and the pin has a rim of 6 px.
+        const tail = title.bottom - parseFloat(getComputedStyle(hero.querySelector('h1')).fontSize) * 0.12 + 6;
+        return [title.right > innerWidth && 'title', word.right > innerWidth && 'word', meet(pin, name) && 'name on the pin', meet(pin, { left: title.left, right: title.right, top: title.top, bottom: tail }) && 'pin on the title', button.bottom > innerHeight && innerHeight > 600 && `button ends at ${button.bottom}`].filter(Boolean);
+      });
+      assert.deepEqual(wrong, [], `${width} ${prefix}`);
       await context.close();
     }
   });
@@ -225,57 +225,71 @@ try {
     console.log(`       skrypty ${Math.round(bytes / 1000)} kB`);
     await fresh.close();
   });
-  await test('home: a name floods the page with its paint, and a push of the window brings the next place', async () => {
+  await test('home: a tap on the pin and a push of it bring the next place, its name opens it', async () => {
     const finger = await phone('pl-PL', { hasTouch: true, isMobile: true });
     const page = await visit(finger, demo.url);
-    const [names, chosen] = [page.locator('[role=tablist][aria-orientation] [role=tab]'), page.locator('[role=tab][aria-selected=true]').first()];
-    const door = () => page.locator('main section').first().locator('a[href*="/v/"]:not([aria-hidden=true])').first().getAttribute('href');
-    const first = await door();
-    await names.nth(2).tap();
-    assert.equal(await chosen.textContent(), await names.nth(2).textContent());
-    assert.notEqual(await door(), first);
+    const hero = page.locator('main section').first();
+    const pin = hero.locator('button');
+    const name = hero.locator('a[href*="/v/"]');
+    const seen = [await name.getAttribute('href')];
+    await page.waitForTimeout(900);
     // Three taps in a row: no waiting for the flood before.
-    for (const i of [3, 1, 4]) await names.nth(i).tap();
-    assert.equal(await chosen.textContent(), await names.nth(4).textContent());
-    const box = await page.locator('main section').first().locator('a[href*="/v/"]:not([aria-hidden=true])').first().boundingBox();
+    for (let i = 0; i < 3; i++) { await pin.tap(); seen.push(await name.getAttribute('href')); }
+    assert.equal(new Set(seen).size, 4);
+    const box = await pin.boundingBox();
     const [x, y] = [box.x + box.width * 0.8, box.y + box.height / 2];
     const cdp = await finger.newCDPSession(page);
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-    for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - i * 14, y }] });
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    await page.waitForTimeout(100);
-    assert.equal(await chosen.textContent(), await names.nth(0).textContent(), 'after the last comes the first');
+    const push = async (way) => {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + way * i * 14, y }] });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await page.waitForTimeout(100);
+      return name.getAttribute('href');
+    };
+    assert.ok(!seen.includes(await push(-1)));
+    assert.equal(await push(-1), seen[0], 'after the last comes the first');
+    assert.ok(!seen.includes(await push(1)), 'and back again');
     assert.equal(new URL(page.url()).pathname, '/', 'a push is not a tap');
-    await page.locator('main section').first().locator('a[href*="/v/"]:not([aria-hidden=true])').first().tap();
-    await page.waitForURL(/\/v\//);
+    const to = await name.getAttribute('href');
+    await name.tap();
+    await page.waitForURL(`${demo.url}${to}`);
     await finger.close();
   });
-  await test('home: the phone opens a place, its ice cracks and the stand gives points from the rules', async () => {
-    const finger = await phone('pl-PL', { hasTouch: true, isMobile: true });
-    const page = await visit(finger, demo.url);
-    const demoPhone = page.locator('#pokaz-aplikacji');
-    const tabs = demoPhone.locator('[role=tab]');
-    await tabs.nth(0).scrollIntoViewIfNeeded();
-    await demoPhone.locator('button[aria-label*="Menu"]').tap();
-    assert.ok(await demoPhone.locator('li').first().isVisible());
-    await demoPhone.locator('button[aria-label="Wróć"]').tap();
-    await tabs.nth(1).tap();
-    const ice = demoPhone.locator('polygon:not([data-broken])');
-    const before = await ice.count();
-    const map = await demoPhone.locator('[class*=map]').first().boundingBox();
-    for (const [x, y] of [[0.6, 0.3], [0.7, 0.25], [0.75, 0.3], [0.7, 0.2]]) await page.touchscreen.tap(map.x + map.width * x, map.y + map.height * y);
-    assert.ok(await ice.count() < before, 'the ice cracks');
-    await demoPhone.getByRole('button', { name: 'Zamroź' }).tap();
-    assert.equal(await demoPhone.locator('polygon[data-broken]').count(), 0);
-    await tabs.nth(2).tap();
-    await demoPhone.getByRole('button', { name: 'Stuknij w stojak' }).tap();
-    await demoPhone.getByText('+100').waitFor();
-    await finger.close();
+  await test('the phones: every word of the menu opens its screen, with a finger, with the keyboard and without a script', async () => {
+    for (const more of [{}, { javaScriptEnabled: false }]) {
+      const finger = await phone('pl-PL', { hasTouch: true, isMobile: true, ...more });
+      for (const [path, set, count] of [['/', 'ekran', 6], ['/dla-lokali', 'panel', 5]]) {
+        const page = await finger.newPage();
+        await page.goto(`${demo.url}${path}`, { waitUntil: 'networkidle' });
+        const phones = page.locator(`section:has(input[name=${set}])`);
+        assert.equal(await phones.locator(`input[name=${set}]`).count(), count);
+        const heading = async () => { await page.waitForTimeout(250); return phones.locator('h2').evaluateAll((all) => all.filter((e) => e.checkVisibility({ visibilityProperty: true })).map((e) => e.textContent)); };
+        const said = new Set(await heading());
+        if (set === 'ekran') { await phones.locator('label[title]').tap(); (await heading()).forEach((words) => said.add(words)); }
+        const words = phones.locator('[role=presentation] label');
+        for (let i = 1; i < 5; i++) {
+          await words.nth(i).tap();
+          const now = await heading();
+          assert.equal(now.length, 1);
+          said.add(now[0]);
+          assert.ok(await phones.locator('img').evaluateAll((all) => all.filter((e) => e.checkVisibility({ visibilityProperty: true })).every((e) => e.complete || e.loading === 'lazy')));
+        }
+        assert.equal(said.size, count);
+        // No app in the browser: then nothing pretends to open it.
+        assert.equal(await phones.locator('a[href^=http]').count(), 0);
+        await phones.locator(`input[name=${set}]`).first().focus();
+        await page.keyboard.press('ArrowRight');
+        assert.equal((await heading()).length, 1);
+        await page.close();
+      }
+      await finger.close();
+    }
   });
-  await test('home: twelve places behind six papers, with the keyboard too', async () => {
+  await test('home: the places behind five papers, with the keyboard too', async () => {
     const page = await contexts.pl.newPage();
     await page.goto(demo.url, { waitUntil: 'networkidle' });
-    assert.equal(await page.locator('#miejsca li a').count(), 12);
+    assert.equal(await page.locator('#miejsca input').count(), 5);
+    assert.ok(await page.locator('#miejsca li a').count() >= 10);
     await page.locator('#miejsca input').first().focus();
     await page.keyboard.press('ArrowRight');
     await page.waitForTimeout(700);
@@ -285,6 +299,44 @@ try {
     await page.keyboard.press('Enter');
     await page.waitForURL(/\/v\//);
     await page.close();
+  });
+  await test('no heading breaks a word in two, on any width', async () => {
+    const context = await phone('pl-PL', { reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    for (const [, prefix] of LOCALES) for (const path of [...PAGES, '/z/ZZZZZZZZ', '/v/ksiegarnia-pod-zaczytanym-wielorybem']) {
+      await page.goto(`${demo.url}${prefix}${path === '/' && prefix ? '' : path}`, { waitUntil: 'networkidle' });
+      for (const width of [320, 360, 390, 768, 1024, 1440]) {
+        await page.setViewportSize({ width, height: 800 });
+        const look = () => page.evaluate(() => {
+          const found = [];
+          for (const heading of document.querySelectorAll('h1, h2, h3')) {
+            const walk = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
+            for (let node = walk.nextNode(); node; node = walk.nextNode()) for (const word of node.data.matchAll(/[^\s-]+/g)) {
+              const range = document.createRange();
+              range.setStart(node, word.index);
+              range.setEnd(node, word.index + word[0].length);
+              if (new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1) found.push(word[0]);
+            }
+          }
+          return found;
+        });
+        // The page needs a moment after the window has changed its size.
+        let broken = await look();
+        for (let i = 0; i < 10 && broken.length; i++) { await page.waitForTimeout(100); broken = await look(); }
+        assert.deepEqual(broken, [], `${prefix}${path} ${width}`);
+      }
+    }
+    await context.close();
+  });
+  await test('the words of the app: nobody is a crew, nothing leads to a page that is not there', async () => {
+    const links = new Set();
+    for (const [, prefix] of LOCALES) for (const path of PAGES) {
+      const html = await (await fetch(`${demo.url}${prefix}${path === '/' && prefix ? '' : path}`)).text();
+      assert.doesNotMatch(html, /ekip[ayęąi]|\bcrew\b|squadra/i, `${prefix}${path}`);
+      for (const [, href] of html.matchAll(/<a [^>]*?href="([^"]+)"/g)) if (href.startsWith('/')) links.add(href.split('#')[0]);
+      for (const [, id] of html.matchAll(/<a [^>]*?href="#([^"]+)"/g)) assert.match(html, new RegExp(`id="${id}"`), `${prefix}${path}#${id}`);
+    }
+    for (const href of links) assert.equal((await fetch(`${demo.url}${href}`)).status, 200, href);
   });
   await test('less motion, and no script at all: every word and picture visible', async () => {
     for (const more of [{ reducedMotion: 'reduce' }, { javaScriptEnabled: false }]) {
@@ -297,9 +349,8 @@ try {
         for (let y = 0, end = await page.evaluate(() => document.documentElement.scrollHeight); y < end; y += 600) { await page.mouse.wheel(0, 600); await page.waitForTimeout(60); }
         await page.screenshot();
         const hidden = await page.evaluate(() => [...document.querySelectorAll('main h1, main h1 span, main h2, main h2 span, main p, main li, #miejsca [class*=spot] > span, [data-rise], [data-pop], [data-drop]')]
-          // The screens of the phone lie on each other: only the last one is meant to be seen. A pale line of a drawing says so itself,
-          // and the drawing behind the first screen is for wide screens only.
-          .filter((e) => !e.closest('[class*=under], [class*=scan]') && !e.hasAttribute('opacity') && e.closest('svg')?.getClientRects().length !== 0 && Number(getComputedStyle(e).opacity) < 0.6).map((e) => e.textContent.slice(0, 40)));
+          // The screens of the phone lie on each other: only the chosen one is meant to be seen. A pale line of a drawing says so itself.
+          .filter((e) => !e.closest('[class*=under], [class*=scan]') && !(e.closest('[class*=says]') && !e.checkVisibility({ visibilityProperty: true })) && !e.hasAttribute('opacity') && e.closest('svg')?.getClientRects().length !== 0 && Number(getComputedStyle(e).opacity) < 0.6).map((e) => e.textContent.slice(0, 40)));
         assert.deepEqual(hidden, [], path);
         if (shots && more.reducedMotion) await page.screenshot({ path: join(shots, `demo-calm${path.replace('/', '-')}.png`), fullPage: true });
         await page.close();
@@ -362,7 +413,7 @@ try {
   });
   await test('the first screen of a phone says what to do, and it works', async () => {
     const page = await context.newPage();
-    for (const [path, words, href] of [['/', 'Spróbuj w przeglądarce', APP], ['/pobierz', 'Spróbuj w przeglądarce', APP], ['/dla-lokali', 'Zacznij za 0', '#start']]) {
+    for (const [path, words, href] of [['/', 'Otwórz aplikację', APP], ['/pobierz', 'Otwórz aplikację', APP], ['/dla-lokali', 'Zacznij za 0', '#start']]) {
       await page.goto(`${shown.url}${path}`, { waitUntil: 'networkidle' });
       const button = page.locator(`main a:has-text("${words}")`).first();
       assert.equal(await button.getAttribute('href'), href);
@@ -370,6 +421,10 @@ try {
       assert.ok(box.y + box.height < 740, `${path}: ${box.y + box.height}`);
     }
     assert.equal(await page.getAttribute('a:has-text("Otwórz pokaz")', 'href'), `${APP}/#/firma`);
+    // A tap on the picture of a phone opens what it shows.
+    assert.equal(await page.locator('section:has(input[name=panel]) a[href^=http]').first().getAttribute('href'), `${APP}/#/firma`);
+    await page.goto(shown.url);
+    assert.equal(await page.locator('#aplikacja a[href^=http]').getAttribute('href'), APP);
     await page.close();
   });
   await test('no button asks for an app nobody can install', async () => {
@@ -393,6 +448,15 @@ try {
   await context.close();
 } finally {
   shown.stop();
+}
+/* ── as the site is put up today: nothing set at all ── */
+const plain = await site(3313, { TAPI_SUPABASE_URL: '', TAPI_SUPABASE_KEY: '', NEXT_PUBLIC_APP_URL: undefined });
+try {
+  await test('with nothing set every „Otwórz aplikację” leads to the public show', async () => {
+    for (const path of ['/', '/pobierz', '/en', '/it/dla-lokali']) assert.match(await (await fetch(`${plain.url}${path}`)).text(), /href="https:\/\/tapi-pokaz\.vercel\.app/, path);
+  });
+} finally {
+  plain.stop();
 }
 
 /* ── with a database and an app in the stores ── */
@@ -448,7 +512,7 @@ try {
     }
   });
   await test('invitations: friend, evening, team, crew, day plan, event', async () => {
-    for (const [path, words, button] of [['/z/ekpa2345', 'Ola zaprasza Cię do ekipy', 'tapi://z/EKPA2345'], ['/p/EKPA2345', 'Ola zaprasza na wieczór', 'tapi://p/EKPA2345'], ['/t/EKPA2345', 'Zaproszenie do zespołu', 'tapi://t/EKPA2345'], ['/c/ekpa2345', 'Ola zaprasza Cię do ekipy „Czwartkowi”', 'tapi://c/EKPA2345'], ['/d/plan-Jeden_1', 'Plan dnia: Sobota', 'tapi://d/plan-Jeden_1'], ['/w/33333333-3333-4333-8333-333333333333', 'Koncert', 'tapi://w/33333333-3333-4333-8333-333333333333']]) {
+    for (const [path, words, button] of [['/z/ekpa2345', 'Ola zaprasza Cię do znajomych', 'tapi://z/EKPA2345'], ['/p/EKPA2345', 'Ola zaprasza na wieczór', 'tapi://p/EKPA2345'], ['/t/EKPA2345', 'Zaproszenie do zespołu', 'tapi://t/EKPA2345'], ['/c/ekpa2345', 'Ola zaprasza Cię do grupy „Czwartkowi”', 'tapi://c/EKPA2345'], ['/d/plan-Jeden_1', 'Plan dnia: Sobota', 'tapi://d/plan-Jeden_1'], ['/w/33333333-3333-4333-8333-333333333333', 'Koncert', 'tapi://w/33333333-3333-4333-8333-333333333333']]) {
       const page = await visit(context, `${live.url}${path}`, { shot: `live${path.slice(0, 2).replace('/', '-')}` });
       await basics(page);
       assert.ok((await page.innerText('h1')).includes(words), path);

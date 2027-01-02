@@ -1,12 +1,12 @@
 import type { CSSProperties } from 'react';
 import type { Metadata } from 'next';
 import type { VenueCard } from '@tapi/api/contract';
-import { CITY, VENUE_KINDS } from '@tapi/config/business';
+import { CITY, POINTS, VENUE_KINDS } from '@tapi/config/business';
 import { Icon } from '@tapi/kit/icons';
 import { Miasto, type Slide } from '@/components/Miasto';
 import { Okno } from '@/components/Okno';
-import { PokazApki } from '@/components/PokazApki';
 import { Rzecz } from '@/components/Rzecz';
+import { Telefon, Wycinek } from '@/components/Telefon';
 import { Wizytowki } from '@/components/Wizytowki';
 import { Znak } from '@/components/Znak';
 import { common } from '@/copy/common';
@@ -15,10 +15,11 @@ import { barwa } from '@/lib/barwa';
 import { data, orEmpty } from '@/lib/data';
 import { appUrl, inStores } from '@/lib/env';
 import { openShort } from '@/lib/format';
-import { localePath } from '@/lib/i18n';
+import { GOSC, menuOf } from '@/lib/ekrany';
+import { fill, localePath } from '@/lib/i18n';
 import { pageMeta } from '@/lib/meta';
 import { localeOf, type LocaleParams } from '@/lib/page';
-import { DZIALY, longest, type RzeczId } from '@/lib/rzeczy';
+import { DZIALY, longest } from '@/lib/rzeczy';
 import { chosen, inOrder } from '@/lib/wybrane';
 import m from '@/styles/home.module.css';
 import s from '@/styles/site.module.css';
@@ -30,8 +31,8 @@ export async function generateMetadata({ params }: LocaleParams): Promise<Metada
 
 const Lines = ({ children }: { children: string }) => children.split('\n').map((line, i) => <span key={line}>{i > 0 && ' '}{line}</span>);
 
-/** What stands on each of the four papers, and their hues. */
-const PAPERS: { hue: number; thing: RzeczId }[] = [{ hue: 232, thing: 'rower' }, { hue: 92, thing: 'burger' }, { hue: 303, thing: 'kapelusz' }, { hue: 355, thing: 'tort' }];
+/** What the app does for more people than one: a hue, the screen that shows it and how much of its top says nothing. */
+const PAPERS = [{ hue: 232, screen: 'plan', from: 0.162 }, { hue: 92, screen: 'grupa', from: 0.084 }, { hue: 355, screen: 'kapsula', from: 0.164 }] as const;
 
 export default async function Home({ params }: LocaleParams) {
   const locale = await localeOf(params);
@@ -40,23 +41,33 @@ export default async function Home({ params }: LocaleParams) {
   const places = inOrder(all);
   const stars = chosen(places, 5);
   const more = <Icon name="arrow" size={20} weight={2.4} />;
-  const button = <a className={s.button} href={appUrl ?? '#pokaz-aplikacji'}>{appUrl ? t.start : t.show}{more}</a>;
+  const button = <a className={s.button} href={appUrl ?? '#aplikacja'}>{appUrl ? t.start : t.show}{more}</a>;
   const kindOf = (place: VenueCard): string => `${VENUE_KINDS[place.kind][locale]}, ${openShort(place.open, CITY.timezone, common[locale].open)}`;
   const slides: Slide[] = stars.map((place, i) => ({
-    id: place.id, name: place.name, note: openShort(place.open, CITY.timezone, common[locale].open), href: localePath(locale, `/v/${place.slug}`), paint: barwa(place).style,
-    window: <Okno photo={place.cover} kind={place.kind} shape="okno" sizes="(min-width: 48rem) 36rem, 60vw" first={i === 0} />,
-    sign: <Znak venue={place} size={40} />,
+    id: place.id, name: place.name, href: localePath(locale, `/v/${place.slug}`), paint: barwa(place).style,
+    window: <Okno photo={place.cover} kind={place.kind} shape="okno" sizes="(min-width: 48rem) 32rem, 70vw" first={i === 0} />,
+    sign: <Znak venue={place} size={56} />,
   }));
-  const shelves = DZIALY.map((shelf) => ({ ...shelf, places: places.filter((place) => (shelf.kinds as readonly string[]).includes(place.kind)) }));
+  // Five papers at most, and whoever has places goes before whoever has none.
+  const all5 = DZIALY.map((shelf, order) => ({ ...shelf, order, places: places.filter((place) => (shelf.kinds as readonly string[]).includes(place.kind)) }));
+  const shelves = all5.sort((a, b) => Number(b.places.length > 0) - Number(a.places.length > 0)).slice(0, 5).sort((a, b) => a.order - b.order);
   const open = Math.max(0, shelves.findIndex((shelf) => shelf.places.length > 0));
+  const points = { first: POINTS.visit + POINTS.firstVisit, visit: POINTS.visit };
 
   return (
     <>
-      <Miasto slides={slides} em={Math.max(1, ...stars.map((place) => longest(place.name)))} title={<Lines>{t.title}</Lines>} words={{ pick: t.pick, enter: t.enter }}>
+      <Miasto slides={slides} title={t.title} em={longest(t.title[1]) * 0.93} words={{ next: t.next, enter: t.enter }}>
         <p>{t.lead}</p>
         {button}
         {appUrl && <span className={s.small}>{t.hint}</span>}
       </Miasto>
+
+      <section id="aplikacja" aria-label={t.app.label}>
+        <Telefon
+          name="ekran" locale={locale} app={appUrl} words={{ tabs: menuOf(locale, 'guest'), enter: t.app.enter, how: appUrl ? t.app.howApp : t.app.how, open: t.start }}
+          screens={GOSC.map((screen) => ({ ...screen, title: t.app.say[screen.id][0], body: fill(t.app.say[screen.id][1], points) }))}
+        />
+      </section>
 
       <section id="miejsca" className={m.cats} aria-labelledby="ochota">
         <h2 id="ochota" className={s.wrap}><Lines>{t.see.title}</Lines></h2>
@@ -94,20 +105,16 @@ export default async function Home({ params }: LocaleParams) {
         </div>
       </section>
 
-      <section id="pokaz-aplikacji" className={m.play} aria-label={t.play.title.replace('\n', ' ')}>
-        <div className={s.wrap}><PokazApki places={stars} locale={locale} title={<h2><Lines>{t.play.title}</Lines></h2>} /></div>
-      </section>
-
       <section className={m.stack}>
         <ol role="list" className={s.wrap}>
           {t.papers.map(({ word, body }, i) => {
-            const { hue, thing } = PAPERS[i] ?? { hue: 5, thing: 'rower' as const };
+            const { hue, screen, from } = PAPERS[i] ?? PAPERS[0];
             const { style, ...dressed } = barwa(hue);
             return (
               <li key={word} className={m.paper} {...dressed} style={{ ...style, '--n': i, '--em': longest(word) } as CSSProperties}>
                 <h2>{word}</h2>
-                <Rzecz id={thing} sizes="(min-width: 60rem) 34rem, 56vw" />
                 <p>{body}</p>
+                <Wycinek id={screen} locale={locale} from={from} />
               </li>
             );
           })}

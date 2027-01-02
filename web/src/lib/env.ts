@@ -38,8 +38,8 @@ export const inStores = Boolean(stores.apple || stores.google);
 /** Search engines come in only when the venues are real and it is known who runs the site. */
 export const indexable = Boolean(database && operatorKnown);
 
-/** The app that runs in a browser, when the owner has published it. Only a real https address counts. */
-const preview = text('NEXT_PUBLIC_APP_URL') ?? '';
+/** The app that runs in a browser: the public show, until there is a database. `NEXT_PUBLIC_APP_URL` names another one, and an empty one says there is none. */
+const preview = (process.env.NEXT_PUBLIC_APP_URL ?? (database ? '' : 'https://tapi-pokaz.vercel.app')).trim();
 export const appUrl = /^https?:\/\/[^\s]+$/.test(preview) ? preview : null;
 /** Nothing to install yet: every „open” button leads to the app in the browser. */
 export const webApp = inStores ? null : appUrl;

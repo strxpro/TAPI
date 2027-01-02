@@ -1,0 +1,59 @@
+/* The phone: pictures of real screens, and radios that lie on the menu of the picture. */
+.set { position: relative; isolation: isolate; overflow: clip; padding-block: clamp(2.5rem, 2rem + 3vw, 6rem); color: var(--ink); }
+.pick { position: absolute; opacity: 0; pointer-events: none; }
+
+/* A chosen thing grows over the others, and they stay whole until it covers them. */
+.paints, .paints > i { position: absolute; inset: 0; }
+.paints { z-index: -1; }
+.paints > i { --x: calc(50% + (var(--at) - 2) * 3.5rem); --y: 82%; background: var(--field); }
+.paints > i, .screens > img { clip-path: circle(0 at var(--x) var(--y)); visibility: hidden; transition: clip-path 0s 0.7s, visibility 0s 0.7s; }
+.pick:nth-of-type(1):checked ~ .paints > :nth-child(1), .pick:nth-of-type(2):checked ~ .paints > :nth-child(2), .pick:nth-of-type(3):checked ~ .paints > :nth-child(3),
+.pick:nth-of-type(4):checked ~ .paints > :nth-child(4), .pick:nth-of-type(5):checked ~ .paints > :nth-child(5), .pick:nth-of-type(6):checked ~ .paints > :nth-child(6),
+.pick:nth-of-type(1):checked ~ .in .screens > :nth-child(1), .pick:nth-of-type(2):checked ~ .in .screens > :nth-child(2), .pick:nth-of-type(3):checked ~ .in .screens > :nth-child(3),
+.pick:nth-of-type(4):checked ~ .in .screens > :nth-child(4), .pick:nth-of-type(5):checked ~ .in .screens > :nth-child(5), .pick:nth-of-type(6):checked ~ .in .screens > :nth-child(6) { z-index: 1; clip-path: circle(150% at var(--x) var(--y)); visibility: visible; transition: clip-path 0.62s cubic-bezier(0.4, 0, 0.1, 1), visibility 0s; }
+
+.in { display: grid; gap: 1.25rem; justify-items: center; }
+.says { display: grid; justify-self: stretch; }
+.say { grid-area: 1 / 1; display: grid; align-content: end; gap: 0.5rem; opacity: 0; visibility: hidden; transform: translateY(0.75rem); transition: opacity 0.14s linear, transform 0s 0.16s, visibility 0s 0.16s; }
+.say h2 { font-size: min(var(--t-1), 10.6vw); line-height: 0.92; letter-spacing: -0.04em; }
+.say h2 span { display: block; }
+.say p { max-width: 24em; font-size: var(--t-lead); font-weight: 700; line-height: 1.28; text-wrap: balance; }
+.pick:nth-of-type(1):checked ~ .in .say:nth-child(1), .pick:nth-of-type(2):checked ~ .in .say:nth-child(2), .pick:nth-of-type(3):checked ~ .in .say:nth-child(3),
+.pick:nth-of-type(4):checked ~ .in .say:nth-child(4), .pick:nth-of-type(5):checked ~ .in .say:nth-child(5), .pick:nth-of-type(6):checked ~ .in .say:nth-child(6) { opacity: 1; visibility: visible; transform: none; transition: opacity 0.3s linear 0.14s, transform 0.6s var(--ease) 0.14s, visibility 0s 0.14s; }
+
+/* ── the phone ── */
+.phone { --w: clamp(14.5rem, (100svh - 12rem) / 2.2, min(19.5rem, 78vw)); position: relative; width: var(--w); padding: calc(var(--w) * 0.024); border-radius: calc(var(--w) * 0.15); background: var(--onfull); box-shadow: var(--lift-high); }
+.glass { position: relative; overflow: hidden; aspect-ratio: 390 / 844; border-radius: calc(var(--w) * 0.128); isolation: isolate; }
+.glass::after { content: ''; position: absolute; z-index: 4; top: 1.25%; left: 50%; width: 27%; height: 3.5%; translate: -50% 0; border-radius: 99px; background: var(--onfull); pointer-events: none; }
+.screens { position: absolute; inset: 0; }
+.screens > img { --x: calc(10% + var(--at) * 20%); --y: 94%; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.live, .door, .menu { position: absolute; z-index: 2; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.live { inset: 0 0 9.5%; } .live[data-whole] { bottom: 0; }
+.only { width: 100%; height: 100%; object-fit: cover; }
+/* The window of the first screen is the door to the place. */
+.door { z-index: 3; top: 35%; left: 8%; width: 84%; height: 39%; border-radius: 50%; cursor: pointer; display: none; }
+.pick:nth-of-type(1):checked ~ .in .door { display: block; }
+.menu { inset: auto 0 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); height: 10%; min-height: 2.75rem; }
+.menu label { position: relative; cursor: pointer; }
+.menu label::after { content: ''; position: absolute; top: 34%; left: 50%; width: 2.75rem; aspect-ratio: 1; margin: -1.375rem; border-radius: 50%; background: var(--ink); opacity: 0; transform: scale(0.4); }
+.menu label:active::after { opacity: 0.16; transform: none; }
+.pick:focus-visible ~ .in .phone { outline: 3px solid var(--ink); outline-offset: 4px; }
+/* Until the first tap a ring calls from the word next to the chosen one. */
+@media (prefers-reduced-motion: no-preference) { .pick:nth-of-type(1):checked ~ .in .phone[data-seen] .menu label:nth-child(2)::after { animation: ring 1.5s var(--ease) 1.2s 4; background: none; box-shadow: inset 0 0 0 3px var(--ink); } }
+
+.low { display: grid; gap: 1rem; justify-items: center; justify-self: stretch; }
+.low > p { max-width: 24em; font-size: var(--t-small); font-weight: 700; text-align: center; text-wrap: balance; }
+.low > a { width: 100%; }
+
+/* ── a piece of a screen on a paper ── */
+.piece { position: absolute; overflow: hidden; border: 7px solid var(--onfull); border-radius: 2.25rem; background: var(--onfull); transform-origin: 50% 100%; }
+.piece > img { width: 100%; height: auto; margin-top: calc(var(--from) * -216.4%); border-radius: 1.75rem; }
+
+@media (min-width: 48rem) { .low > a { width: auto; } }
+@media (min-width: 60rem) {
+  .paints > i { --x: 73%; --y: 86%; }
+  .in { grid-template: auto auto / minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 4rem; row-gap: 2rem; align-items: start; }
+  .says { align-self: end; } .say { gap: 1.25rem; } .say h2 { font-size: min(5.2vw, 5.5rem); }
+  .phone { --w: min(22.5rem, (100svh - 7rem) / 2.2); grid-area: 1 / 2 / 3 / 3; align-self: center; }
+  .low { justify-items: start; } .low > p { order: 2; text-align: start; }
+}

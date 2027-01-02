@@ -4,7 +4,7 @@ const pl = {
   skip: 'Przejdź do treści',
   menu: 'Menu strony',
   language: 'Język',
-  nav: { guests: 'Dla gości', venues: 'Dla lokali', help: 'Pomoc', download: 'Pobierz', open: 'Otwórz TAPI' },
+  nav: { guests: 'Dla gości', venues: 'Dla lokali', help: 'Pomoc', download: 'Pobierz', open: 'Otwórz aplikację' },
   footer: {
     label: 'Stopka',
     terms: 'Regulamin',
@@ -35,7 +35,7 @@ const en: typeof pl = {
   skip: 'Skip to content',
   menu: 'Site menu',
   language: 'Language',
-  nav: { guests: 'For guests', venues: 'For venues', help: 'Help', download: 'Get the app', open: 'Open TAPI' },
+  nav: { guests: 'For guests', venues: 'For venues', help: 'Help', download: 'Get the app', open: 'Open the app' },
   footer: {
     label: 'Footer',
     terms: 'Terms',
@@ -66,7 +66,7 @@ const it: typeof pl = {
   skip: 'Vai al contenuto',
   menu: 'Menu del sito',
   language: 'Lingua',
-  nav: { guests: 'Per i clienti', venues: 'Per i locali', help: 'Aiuto', download: 'Scarica', open: 'Apri TAPI' },
+  nav: { guests: 'Per i clienti', venues: 'Per i locali', help: 'Aiuto', download: 'Scarica', open: 'Apri l’app' },
   footer: {
     label: 'Piè di pagina',
     terms: 'Condizioni d’uso',

@@ -20,22 +20,7 @@
   .words { align-self: end; } .heroLow { align-self: start; padding-top: 1.75rem; }
 }
 
-/* ── 2. what the owner gets: four papers, a huge word on each ── */
-.gives { padding-block: var(--air); }
-.gives h2 { font-size: var(--t-1); margin-bottom: clamp(1.25rem, 3vw, 2.5rem); }
-.list { display: grid; gap: 8px; }
-.list > li { display: grid; align-content: space-between; gap: 2.5rem; min-height: 15rem; padding: 1.125rem 1.375rem 1.375rem; border-radius: var(--r-sheet); background: var(--field); color: var(--onfield); }
-.list h3 { padding-top: 0.08em; font-size: clamp(5.5rem, 26vw, 11rem); letter-spacing: -0.055em; line-height: 0.82; font-variant-numeric: tabular-nums; }
-.list p { max-width: 24em; font-size: 1.125rem; font-weight: 700; line-height: 1.32; }
-@media (min-width: 48rem) { .list { grid-template-columns: 1.2fr 1fr; gap: 10px; } .list > li { min-height: 24rem; padding: 1.75rem 2rem 2rem; } .list > li:nth-child(4n) { grid-column: 1; } .list > li:nth-child(4n + 3) { grid-row: 2; grid-column: 2; } .list h3 { padding-top: 0.08em; font-size: clamp(6rem, 13vw, 12.5rem); } }
-
-/* ── 3. cards ── */
-.cards { overflow: clip; padding-block: var(--air); background: var(--field); color: var(--onfield); }
-.cardsIn { display: grid; gap: var(--space-3); }
-.cards h2 { font-size: var(--t-1); }
-@media (min-width: 60rem) { .cardsIn { grid-template-columns: 1fr 1fr; align-items: center; gap: 4rem; } }
-
-/* ── 4. three steps ── */
+/* ── 2. three steps ── */
 .begin { display: grid; gap: var(--space-4); padding-block: var(--air); }
 .begin h2 { font-size: var(--t-1); }
 .steps { display: grid; gap: 1.75rem; }
@@ -49,7 +34,7 @@
 @media (min-width: 30rem) { .show > a { width: auto; } }
 @media (min-width: 60rem) { .begin h2 { font-size: var(--t-1); } .steps { grid-template-columns: repeat(3, 1fr); gap: 2.5rem; } .steps > li { grid-template-columns: 1fr; } .steps > li > span { width: 6rem; font-size: 2.75rem; } }
 
-/* ── 5. prices ── */
+/* ── 3. prices ── */
 .white { padding-block: var(--air); background: var(--field); color: var(--onfield); }
 .big { font-size: var(--t-hero); line-height: 0.86; letter-spacing: -0.045em; margin-bottom: clamp(1.5rem, 4vw, 3rem); }
 .plans { display: grid; gap: 8px; }
@@ -68,7 +53,7 @@
 .notes p:last-child { max-width: var(--measure); color: inherit; }
 @media (min-width: 60rem) { .plans { grid-template-columns: 1fr 1.12fr 1fr; align-items: center; } .plan { padding: 2rem; } .notes { grid-template-columns: 1.2fr 1fr; gap: var(--space-5); align-items: center; } }
 
-/* ── 6. the reader's own sum: radios, so it works without a script ── */
+/* ── 4. the reader's own sum: radios, so it works without a script ── */
 .calc { padding-block: var(--air); }
 .sums { display: grid; gap: var(--space-3); }
 .ask { display: grid; gap: var(--space-2); }
@@ -91,7 +76,7 @@
   .results { grid-area: 1 / 2 / 4 / 3; justify-content: end; }
 }
 
-/* ── 7. the stand and its price ── */
+/* ── 5. the stand and its price ── */
 .standOut { overflow: clip; background: var(--field); color: var(--onfield); }
 .stand { display: grid; align-items: center; padding-block: var(--space-3) var(--air); }
 .stand > img { width: min(100%, 26rem); height: auto; margin: -1rem auto; }
@@ -100,7 +85,7 @@
 .standPrice { font-family: var(--font-head); font-weight: 900; font-size: var(--t-hero); letter-spacing: -0.045em; line-height: 0.9; }
 @media (min-width: 60rem) { .stand { grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); gap: var(--space-5); padding-bottom: 0; } .stand > img { width: 100%; max-width: 40rem; margin-block: 0; } }
 
-/* ── 8. fair play, and a letter ── */
+/* ── 6. fair play, and a letter ── */
 .rules { display: grid; gap: var(--space-3); padding-block: var(--air); }
 .rules h2 { font-size: var(--t-1); }
 .rules p:last-child { margin-top: 1rem; }

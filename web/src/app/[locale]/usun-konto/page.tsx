@@ -20,7 +20,7 @@ export default async function RemoveAccount({ params }: LocaleParams) {
   const t = pages[locale].remove;
   return (
     <div className={s.page} {...barwa(303)}>
-      <Lead title={t.title}><p className={s.lead}>{t.lead}</p>
+      <Lead title={t.title}><p className={s.lead}>{fill(t.lead, { days: LIMITS.deletionDays })}</p>
       {database ? <DeleteForm locale={locale} copy={t} timeZone={CITY.timezone} /> : <p>{t.unavailable}</p>}
       </Lead>
       <div className={s.grid}>

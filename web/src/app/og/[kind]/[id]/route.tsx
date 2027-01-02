@@ -57,7 +57,7 @@ async function framed(photo: Photo | null): Promise<string | null> {
 
 interface Card { title: string; lines: string[]; photo: Photo | null; hue: Barwa }
 async function cardOf(kind: string, id: string, locale: Locale): Promise<Card | null> {
-  if (kind === 'strona') return { title: home[locale].title.replace('\n', ' ').replace(/ (\S) /, ' $1\u00a0'), lines: [home[locale].lead], photo: null, hue: 92 };
+  if (kind === 'strona') return { title: home[locale].title.join(' ').replace(/ (\S) /, ' $1\u00a0'), lines: [home[locale].lead], photo: null, hue: 92 };
   if (kind === 'v') {
     const venue = await venueBy(id);
     return venue && {

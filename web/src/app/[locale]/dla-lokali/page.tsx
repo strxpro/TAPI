@@ -3,11 +3,12 @@ import Image from 'next/image';
 import type { ReactNode } from 'react';
 import type { PlanId } from '@tapi/api/contract';
 import { LeadForm } from '@/components/LeadForm';
-import { Wizytowki } from '@/components/Wizytowki';
+import { Telefon } from '@/components/Telefon';
 import { venues as copy } from '@/copy/venues';
 import { barwa } from '@/lib/barwa';
-import { data, orEmpty } from '@/lib/data';
+import { data } from '@/lib/data';
 import { getApp } from '@/lib/appLink';
+import { FIRMA, menuOf } from '@/lib/ekrany';
 import { appUrl, contactEmail, inStores } from '@/lib/env';
 import { count, money } from '@/lib/format';
 import { fill, localePath } from '@/lib/i18n';
@@ -31,8 +32,6 @@ export async function generateMetadata({ params }: LocaleParams): Promise<Metada
   return pageMeta({ locale, path: '/dla-lokali', title, description: fill(description, { base: money(0, locale), pro: money(PRICES.pro.month, locale) }) });
 }
 
-/** The paints of the four things an owner gets. */
-const GIVES = [5, 37, 293, 232] as const;
 const PLAN_IDS: readonly PlanId[] = ['base', 'pro', 'vip'];
 /** What one guest leaves after costs, in złoty: the reader picks, nothing is claimed. */
 const LEFT = [10, 20, 30, 50] as const;
@@ -61,8 +60,7 @@ export default async function ForVenues({ params }: LocaleParams) {
   const start = appUrl ? { href: `${appUrl.replace(/\/+$/, '')}/#/firma`, word: sample ? t.begin.demo : t.begin.app, how: sample ? t.begin.demoHow : t.begin.appHow }
     : contactEmail && !inStores ? { href: '#kontakt', word: t.begin.write, how: t.begin.writeHow }
       : { href: getApp(locale), word: inStores ? t.begin.get : t.begin.soon, how: inStores ? t.begin.getHow : t.begin.soonHow };
-  const { items: places } = await orEmpty(data.read('venues.list', { limit: 24 }), { items: [], cursor: null });
-  const cards = places.filter((place) => place.cover && !place.sponsored && place.name.length < 11).slice(0, 5);
+  const door = appUrl ? start.href : null;
   const more = <Icon name="arrow" size={20} weight={2.4} />;
   return (
     <>
@@ -82,25 +80,12 @@ export default async function ForVenues({ params }: LocaleParams) {
         </div>
       </section>
 
-      <section className={b.gives} aria-labelledby="dostajesz">
-        <div className={s.wrap}>
-          <h2 id="dostajesz">{t.scene.title}</h2>
-          <ul role="list" className={b.list}>
-            {t.scene.items.map((item, i) => (
-              <li key={item.word} {...barwa(GIVES[i] ?? 92)}><h3>{fill(item.word, { fee: PRICES.bookingFeePercent })}</h3><p>{fill(item.body, { fee: PRICES.bookingFeePercent })}</p></li>
-            ))}
-          </ul>
-        </div>
+      <section aria-label={t.app.label}>
+        <Telefon
+          name="panel" locale={locale} app={door} words={{ tabs: menuOf(locale, 'biz'), how: door ? t.app.howApp : t.app.how, open: start.word }}
+          screens={FIRMA.map((screen) => ({ ...screen, title: fill(t.app.say[screen.id][0], { fee: PRICES.bookingFeePercent }), body: t.app.say[screen.id][1] }))}
+        />
       </section>
-
-      {cards.length > 2 && (
-        <section className={b.cards} {...barwa(303)} aria-labelledby="wizytowka">
-          <div className={`${s.wrap} ${b.cardsIn}`}>
-            <div className={s.stack}><h2 id="wizytowka">{t.card.title}</h2><p className={s.lead}>{t.card.body}</p></div>
-            <Wizytowki places={cards} locale={locale} />
-          </div>
-        </section>
-      )}
 
       <section className={`${s.wrap} ${b.begin}`} aria-labelledby="start">
         <h2 id="start">{flat(t.begin.title)}</h2>

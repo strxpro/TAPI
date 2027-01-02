@@ -7,14 +7,14 @@ export const RZECZY = ['lody', 'kawa', 'burger', 'latarnia', 'ksiazki', 'mariack
 export type RzeczId = (typeof RZECZY)[number];
 export const rzecz = (id: RzeczId): StaticImageData | null => SAMPLE_PHOTOS[`rzecz-${id}`] ?? null;
 
-/** The six papers of the first design, in one row: whose places stand on each and which thing stands above it. */
+/** The papers of „Na co masz ochotę?”: whose places stand on each and which thing stands above it. */
 export const DZIALY = [
   { id: 'jedzenie', hue: 'restaurant', kinds: ['restaurant'], thing: 'burger' },
   { id: 'kawa', hue: 'cafe', kinds: ['cafe'], thing: 'kawa' },
   { id: 'slodkie', hue: 'sweets', kinds: ['sweets'], thing: 'lody' },
   { id: 'wieczor', hue: 'bar', kinds: ['bar', 'club'], thing: 'latarnia' },
   { id: 'sklepy', hue: 'shop', kinds: ['shop'], thing: 'ksiazki' },
-  { id: 'kultura', hue: 'culture', kinds: ['culture', 'beauty', 'stay', 'other'], thing: 'mariacki' },
+  { id: 'kultura', hue: 'stay', kinds: ['culture', 'beauty', 'stay', 'other'], thing: 'mariacki' },
 ] as const satisfies readonly { id: string; hue: VenueKind; kinds: readonly VenueKind[]; thing: RzeczId }[];
 
 /** How wide a name is in TAPI Sans 900, in em: near enough to choose a size on the server. */

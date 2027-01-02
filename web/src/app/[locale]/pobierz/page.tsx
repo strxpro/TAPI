@@ -1,12 +1,10 @@
 import type { Metadata } from 'next';
-import { PokazApki } from '@/components/PokazApki';
+import { Ekranik } from '@/components/Telefon';
 import { pages } from '@/copy/pages';
 import { barwa } from '@/lib/barwa';
-import { data, orEmpty } from '@/lib/data';
-import { appUrl, inStores, stores } from '@/lib/env';
+import { appUrl, inStores, stores, webApp } from '@/lib/env';
 import { fill, localePath } from '@/lib/i18n';
 import { pageMeta } from '@/lib/meta';
-import { chosen, inOrder } from '@/lib/wybrane';
 import { localeOf, type LocaleParams } from '@/lib/page';
 import { Lead } from '@/components/Note';
 import s from '@/styles/site.module.css';
@@ -19,8 +17,7 @@ export async function generateMetadata({ params }: LocaleParams): Promise<Metada
 export default async function Download({ params }: LocaleParams) {
   const locale = await localeOf(params);
   const t = pages[locale].download;
-  const { items } = await orEmpty(data.read('venues.list', { limit: 24 }), { items: [], cursor: null });
-  const phone = <PokazApki places={chosen(inOrder(items), 4)} locale={locale} bare />;
+  const phone = <Ekranik id="odkrywaj" locale={locale} app={webApp} open={t.preview} />;
   const places = <a className={`${s.button} ${s.quiet}`} href={`${localePath(locale, '/')}#miejsca`}>{t.places}</a>;
   if (!inStores) {
     return (

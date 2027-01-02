@@ -12,7 +12,6 @@
   --t-lead: clamp(1.125rem, 1rem + 0.55vw, 1.4375rem);
   --t-body: 1.0625rem;
   --t-small: 0.9375rem;
-  --t-eyebrow: 0.75rem;
 
   --edge: max(1.25rem, env(safe-area-inset-left));
   --wrap: 82rem;
