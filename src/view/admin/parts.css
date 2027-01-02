@@ -86,7 +86,7 @@
 .ap-now .su-big .k-word { --size: min(calc((min(100vw, 460px) - 2 * var(--edge)) * var(--share, 1) / var(--signs) / .66), 15.5dvh, 140px); }
 .ap-now .su-big > b { margin-top: 6px; }
 .ap-now .su-note { margin-top: 2px; }
-.ap-glance { display: grid; }
+.ap-glance { display: grid; container-type: inline-size; }
 .ap-glance > button { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 46px; color: inherit; text-align: left; border-top: 2px solid color-mix(in srgb, var(--onfull) 34%, transparent); transition: transform var(--press) var(--ease); }
 .ap-glance > button:first-child { border-top: 0; }
 .ap-glance > button:active { transform: scale(.96); }
@@ -94,6 +94,12 @@
 .ap-glance b .k-word { --size: 1em; letter-spacing: inherit; line-height: inherit; font-weight: inherit; }
 .ap-glance > button > span { flex: 1; min-width: 0; font-size: .9375rem; font-weight: 720; line-height: 1.1; }
 .ap-glance > button > .k-icon { flex: none; opacity: .8; }
+/* Large letters on a narrow phone: the word comes first, and the line under each row says that it leads on. */
+@container (max-width: 8.5rem) {
+  .ap-glance > button { gap: 6px; }
+  .ap-glance > button > .k-icon { display: none; }
+  .ap-glance > button > span { font-size: min(.9375rem, 11.8cqi); }
+}
 .ap-find { display: flex; align-items: center; gap: 8px; }
 .ap-find > .k-search { flex: 1; min-width: 0; background: var(--p-paper); color: var(--p-ink); --i: var(--p-ink); --sub: var(--p-sub); --ink: var(--p-ink); }
 .ap-find > .su-key { min-width: 52px; height: 52px; }
