@@ -435,3 +435,19 @@ test('G-EKIPA W-01 brak sieci: zdanie, ponowienie i wyjście', phone, async (h) 
   await button(top(h), 'Jeszcze raz').tap({ timeout: 1500 }).catch(() => undefined);
   await expect(top(h).getByText('Ty', { exact: true })).toBeVisible();
 });
+
+test('pierwsza osoba: prośba o moje zdjęcie ma okrągłą twarz i prowadzi do moich danych', { ...phone, width: 360, height: 640 }, async (h) => {
+  await signIn(h);
+  await signIn(h, other, 'Nela');
+  const { code } = (await call(h, 'friends.invite', {})).value;
+  await signIn(h, 'ktos@example.org', 'Aniela');
+  await call(h, 'friends.accept', { code });
+  await signIn(h, other, 'Nela');
+  await show(h, 'guest.crew');
+  const ask = top(h).getByRole('button', { name: /^Dodaj swoje zdjęcie/ });
+  const face = await ask.locator('.k-person').boundingBox();
+  expect(Math.abs(face.width - face.height)).toBeLessThan(1);
+  await ask.evaluate((one) => one.scrollIntoView({ block: 'center' }));
+  await h.tap(ask);
+  await expect(h.page.locator('.sheet').last()).toBeVisible();
+});

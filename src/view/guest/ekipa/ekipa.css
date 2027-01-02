@@ -110,7 +110,7 @@ div.zn-knows { display: flex; flex-wrap: wrap; align-items: center; justify-cont
 /* the quiet end of a page: where I stand, and what else there is */
 .zn-end { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
 .zn-line { width: 100%; min-height: 60px; display: flex; align-items: center; gap: 14px; padding: 0 16px; font-size: 1.0625rem; font-weight: 760; line-height: 1.2; text-align: left; }
-.zn-line > span { flex: 1; min-width: 0; overflow-wrap: break-word; }
+.zn-line > span:not(.k-person) { flex: 1; min-width: 0; overflow-wrap: break-word; }
 .zn-line small { display: block; margin-top: 2px; font-size: var(--t-body); font-weight: 620; color: var(--sub); }
 .zn-line > svg { flex: none; }
 .zn-photo { padding: 11px 18px 11px 12px; border-radius: 26px; background: var(--surf); color: var(--ink); --rim: var(--surf); }
